@@ -43,6 +43,18 @@ function surfaceFor(filePath: string): "code" | "docs" | null {
 }
 
 /**
+ * Resolves `rawPath` against `cwd` and returns its repository-relative path,
+ * or null when it sits outside the repository.
+ */
+function repoRelativePath(rawPath: string, cwd: string): string | null {
+	const repoRelative = relative(repoRootPath(), resolvePath(cwd, rawPath))
+
+	// A scratch file outside the checkout isn't a prose surface.
+	// After resolution, `..` marks a path outside the checkout.
+	return repoRelative.startsWith("..") ? null : repoRelative
+}
+
+/**
  * The edited path the payload names, repo-relative, or null when it names none
  * or identifies one outside the repository.
  */
@@ -55,11 +67,47 @@ function editedPath(payload: Record<string, unknown> | null): string | null {
 
 	if (typeof filePath !== "string" || !filePath) return null
 
-	const repoRelative = relative(repoRootPath(), resolvePath(filePath))
+	const cwd = typeof payload?.cwd === "string" ? payload.cwd : repoRootPath()
 
-	// A scratch file outside the checkout isn't a prose surface.
-	// After resolution, `..` marks a path outside the checkout.
-	return repoRelative.startsWith("..") ? null : repoRelative
+	return repoRelativePath(filePath, cwd)
+}
+
+/**
+ * Runs the repository's Vale prose check on one edited file and returns a formatted finding message
+ * when error-severity alerts are present, or null when the file is clean or outside scope.
+ */
+export async function lintEditedFile(rawPath: string, cwd: string = repoRootPath()): Promise<string | null> {
+	const filePath = repoRelativePath(rawPath, cwd)
+
+	if (!filePath) return null
+
+	const surface = surfaceFor(filePath)
+
+	if (!surface) return null
+
+	const linter = repoRootPathBuilder("config", "vale", "lint-prose.ts")
+
+	// Vale exits non-zero when it has error-severity findings, so the report is on stdout
+	// in both cases and the exit code provides no separate signal.
+	const report = await runFile(process.execPath, [linter, surface, filePath], {
+		cwd: repoRootPathBuilder(),
+		maxBuffer: 8 * 1024 * 1024,
+	}).catch((error: unknown) => (isProcessError(error) ? error : null))
+
+	const output = (report?.stdout ?? "").trim()
+	// The count off Vale's summary, never the word: a clean run ends `✔ 0 errors, 0 warnings …`,
+	// so a substring test for "error" blocks on every clean file.
+	// Absent summary means absent output means there's no report.
+	const errorCount = Number(/^[✔✖]\s+(\d+)\s+error/mu.exec(output)?.[1] ?? 0)
+
+	if (!errorCount) return null
+
+	return (
+		`Prose check on ${filePath}, the same rules \`yarn lint\` runs:\n\n${output}\n\n` +
+		"Fix the flagged lines in this file now. Replace each flagged phrase with the concrete claim it hides " +
+		"rather than deleting the word. A comment states the invariant, the constraint, or why an obvious " +
+		"implementation is unsafe."
+	)
 }
 
 async function main(): Promise<void> {
@@ -68,37 +116,16 @@ async function main(): Promise<void> {
 
 	if (!filePath) return
 
-	const surface = surfaceFor(filePath)
+	const reason = await lintEditedFile(filePath, repoRootPath())
 
-	if (!surface) return
+	if (!reason) return
 
-	const linter = repoRootPathBuilder("config", "vale", "lint-prose.ts")
-
-	// Vale exits non-zero when it has error-severity findings, so the REPORT is on stdout
-	// in both cases and the exit code provides no separate signal.
-	const report = await runFile(process.execPath, [linter, surface, filePath], {
-		cwd: repoRootPathBuilder(),
-		maxBuffer: 8 * 1024 * 1024,
-	}).catch((error: unknown) => (isProcessError(error) ? error : null))
-
-	const output = (report?.stdout ?? "").trim()
-	// The COUNT off Vale's summary, never the word: a clean run ends `✔ 0 errors, 0 warnings …`,
-	// so a substring test for "error" blocks on every clean file.
-	// Absent summary means absent output means there's no report.
-	const errorCount = Number(/^[✔✖]\s+(\d+)\s+error/mu.exec(output)?.[1] ?? 0)
-
-	if (!errorCount) return
-
-	process.stdout.write(
-		stringifyJSON({
-			decision: "block",
-			reason:
-				`Prose check on ${filePath}, the same rules \`yarn lint\` runs:\n\n${output}\n\n` +
-				"Fix the flagged lines in this file now. Replace each flagged phrase with the concrete claim it hides " +
-				"rather than deleting the word. A comment states the invariant, the constraint, or why an obvious " +
-				"implementation is unsafe.",
-		})
-	)
+	process.stdout.write(stringifyJSON({ decision: "block", reason }))
 }
 
-await main().catch(() => void 0)
+// oxlint-disable-next-line sister-software/no-process-globals -- executable-entry detection has no project helper.
+const entryPath = process.argv[1]
+
+if (entryPath && import.meta.filename === resolvePath(entryPath)) {
+	await main().catch(() => void 0)
+}

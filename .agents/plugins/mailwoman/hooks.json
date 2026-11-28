@@ -1,0 +1,49 @@
+{
+	"mailwoman-harness": {
+		"SessionStart": [
+			{
+				"type": "command",
+				"command": "node ../../../lib/dev-mcp/hooks/antigravity/session-start.ts",
+				"timeout": 20
+			}
+		],
+		"PreToolUse": [
+			{
+				"matcher": "run_command|read_file",
+				"hooks": [
+					{
+						"type": "command",
+						"command": "node ../../../lib/dev-mcp/hooks/antigravity/pre-tool-use.ts",
+						"timeout": 10
+					}
+				]
+			}
+		],
+		"PostToolUse": [
+			{
+				"matcher": "update_steps|write_file|edit_file",
+				"hooks": [
+					{
+						"type": "command",
+						"command": "node ../../../lib/dev-mcp/hooks/antigravity/post-tool-use.ts",
+						"timeout": 15
+					}
+				]
+			}
+		],
+		"PostInvocation": [
+			{
+				"type": "command",
+				"command": "node ../../../lib/dev-mcp/hooks/antigravity/post-invocation.ts",
+				"timeout": 30
+			}
+		],
+		"Stop": [
+			{
+				"type": "command",
+				"command": "node ../../../lib/dev-mcp/hooks/antigravity/stop.ts",
+				"timeout": 30
+			}
+		]
+	}
+}

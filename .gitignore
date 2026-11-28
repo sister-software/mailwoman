@@ -111,7 +111,10 @@ docs/static/mailwoman/sqlite/
 docs/static/mailwoman/pair-index/
 
 # Agents
-.agents
+.agents/*
+!.agents/plugins/
+.agents/plugins/*
+!.agents/plugins/mailwoman/
 
 # Claude local files
 .claude/settings.local.json

@@ -1,0 +1,12 @@
+{
+	"mcpServers": {
+		"mailwoman-dev": {
+			"command": "node",
+			"args": ["../../../lib/dev-mcp/cli.ts"]
+		},
+		"mailwoman-browser": {
+			"command": "node",
+			"args": ["../../../lib/browser-mcp/cli.ts"]
+		}
+	}
+}

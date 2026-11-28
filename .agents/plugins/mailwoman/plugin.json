@@ -1,0 +1,6 @@
+{
+	"name": "mailwoman",
+	"displayName": "Mailwoman",
+	"version": "1.0.0",
+	"description": "Mailwoman repository MCP servers, lifecycle hooks, and development voice rules."
+}

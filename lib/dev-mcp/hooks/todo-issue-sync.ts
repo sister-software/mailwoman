@@ -65,21 +65,12 @@ export function renderTaskList(todos: TodoItem[]): string {
 }
 
 /**
- * Hook mode: stash the payload and hand off to a detached worker, so the turn never waits on `gh`.
+ * Stashes a session todo list and hands off to a detached worker when the checkout has a linked issue.
  */
-async function hookMain(): Promise<void> {
-	const payload = await readStandardInputJSON<Record<string, unknown>>().catch(() => null)
-
-	if (payload?.tool_name !== "TodoWrite") return
-
-	const cwd = typeof payload.cwd === "string" ? payload.cwd : process.cwd()
+export async function queueTodoSync(cwd: PathBuilderLike, todos: TodoItem[]): Promise<void> {
 	const issue = await linkedIssue(cwd)
 
 	if (issue === null) return
-
-	const todos = (payload.tool_input as { todos?: TodoItem[] } | null)?.todos
-
-	if (!Array.isArray(todos)) return
 
 	const dir = stateDir(cwd)("todo-sync")
 
@@ -90,12 +81,28 @@ async function hookMain(): Promise<void> {
 	await writeLocalJSONFile({ issue, todos }, pendingPath)
 	await movePath(pendingPath, payloadPath)
 
-	const child = spawnProcess(process.execPath, [import.meta.filename, "--worker", "--cwd", cwd], {
+	const child = spawnProcess(process.execPath, [import.meta.filename, "--worker", "--cwd", cwd.toString()], {
 		detached: true,
 		stdio: "ignore",
 	})
 
 	child.unref()
+}
+
+/**
+ * Hook mode: stash the payload and hand off to a detached worker, so the turn never waits on `gh`.
+ */
+async function hookMain(): Promise<void> {
+	const payload = await readStandardInputJSON<Record<string, unknown>>().catch(() => null)
+
+	if (payload?.tool_name !== "TodoWrite") return
+
+	const cwd = typeof payload.cwd === "string" ? payload.cwd : process.cwd()
+	const todos = (payload.tool_input as { todos?: TodoItem[] } | null)?.todos
+
+	if (!Array.isArray(todos)) return
+
+	await queueTodoSync(cwd, todos)
 }
 
 /**

@@ -95,8 +95,13 @@ async function main(): Promise<void> {
 	process.stdout.write(stringifyJSON({ hookSpecificOutput: { hookEventName: "SessionStart", additionalContext } }))
 }
 
-try {
-	await main()
-} catch {
-	// A session without orientation is better than one that fails to start.
+// oxlint-disable-next-line sister-software/no-process-globals -- executable-entry detection has no project helper.
+const entryPath = process.argv[1]
+
+if (entryPath && import.meta.filename === resolvePath(entryPath)) {
+	try {
+		await main()
+	} catch {
+		// A session without orientation is better than one that fails to start.
+	}
 }
