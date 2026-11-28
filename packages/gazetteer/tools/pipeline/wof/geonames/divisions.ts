@@ -47,6 +47,10 @@ export interface GeoNamesDivisionSpec {
 	 */
 	nameSuffixes?: readonly string[]
 	/**
+	 * Openings a GeoNames name has and a WOF name leaves out, such as `Kabupaten `.
+	 */
+	namePrefixes?: readonly string[]
+	/**
 	 * Fork records that are a GeoNames division without holding its id: GeoNames id to WOF id.
 	 */
 	existing?: Readonly<Record<string, number>>
@@ -197,7 +201,8 @@ export async function backfillGeoNamesDivisions(options: GeoNamesDivisionOptions
 			}
 
 			const suffix = (spec.nameSuffixes ?? []).find((ending) => division.name.endsWith(ending))
-			const name = suffix ? division.name.slice(0, -suffix.length) : division.name
+			const prefix = (spec.namePrefixes ?? []).find((opening) => division.name.startsWith(opening))
+			const name = division.name.slice(prefix?.length ?? 0, suffix ? -suffix.length : division.name.length)
 
 			const url = `https://www.geonames.org/${division.geonamesID}`
 			const geonames = `GeoNames division ${division.geonamesID} (${division.name})`
