@@ -1,0 +1,18 @@
+{
+	"country": "NL",
+	"source": {
+		"name": "nl-kadaster",
+		"citation": "Kadaster, Bestuurlijke Gebieden (Rijks-, provincie- en gemeentegrenzen), the 2022 municipal boundaries, as geoBoundaries release NLD-ADM2-6326949 reproduces them.",
+		"license": "CC BY 4.0. The Nationaal Georegister record 208bc283-7c66-4ce7-8ad3-1cf3e8933fb5, read on 2026-11-29, states \"Naamsvermelding verplicht, Kadaster, Bestuurlijke Gebieden\" with a link to creativecommons.org/licenses/by/4.0.",
+		"url": "https://nationaalgeoregister.nl/geonetwork/srv/dut/catalog.search#/metadata/208bc283-7c66-4ce7-8ad3-1cf3e8933fb5"
+	},
+	"featureKey": "shapeID",
+	"units": [
+		{ "id": 9895094948, "feature": "6326949B76926686027911" },
+		{ "id": 9895094949, "feature": "6326949B49925038629159" },
+		{ "id": 9895094951, "feature": "6326949B95625047897274" },
+		{ "id": 9895094952, "feature": "6326949B63985747686653" },
+		{ "id": 9895094954, "feature": "6326949B16660020709385" },
+		{ "id": 9895094955, "feature": "6326949B5414348034711" }
+	]
+}
