@@ -177,6 +177,30 @@ test("every added locality gets its self-ancestor row, with or without the admin
 	expect(localities.n).toBe(3)
 })
 
+test("a place GeoNames codes as abandoned, destroyed or historical gets no row", async () => {
+	using db = freshDB()
+
+	const place = (id: number, name: string, code: string) =>
+		row({ 0: String(id), 1: name, 2: name, 4: "18.1", 5: "102.6", 6: "P", 7: code, 8: "LA" })
+
+	await writeLocalTextFile(
+		[
+			place(1_000_001, "Ban Song", "PPLQ"),
+			place(1_000_002, "Ban Senkeo", "PPLW"),
+			place(1_000_003, "Ban Naphiang", "PPLH"),
+			place(1_000_004, "Muang Xua", "PPLCH"),
+			place(1_000_005, "Ban Vangboung", "PPL"),
+		].join("\n"),
+		dir.path("LA.txt")
+	)
+
+	await ingestGeonamesAliases(db, ["LA"], dir.path, () => {})
+
+	const written = db.prepare(`SELECT name FROM spr WHERE id >= ? ORDER BY id`).all(GEONAMES_ID_BASE) as Row[]
+
+	expect(written.map((entry) => entry.name)).toEqual(["Ban Vangboung"])
+})
+
 test("the purge stops at the GeoNames-POSTAL namespace above it", async () => {
 	using db = freshDB()
 

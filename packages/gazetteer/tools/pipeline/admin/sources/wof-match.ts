@@ -66,6 +66,19 @@ export function matchTier(placetype: string): MatchTier | null {
 }
 
 /**
+ * The WOF placetypes below the settlement tier that a settlement may match by a shared source id.
+ *
+ * WOF files a village inside a larger municipality as a `neighbourhood`,
+ * and the record holds the GeoNames id of the populated place: 12,697 GeoNames places
+ * in the 2026-11-25 admin build, 7,280 of them in Switzerland.
+ * The shared id is the evidence, so a name without the id never matches across this boundary.
+ *
+ * A `county` that holds a populated place's GeoNames id stays a separate place.
+ * The 12 such records in that build each hold the id of the county's seat town.
+ */
+export const SUBSETTLEMENT_PLACETYPES: readonly string[] = ["neighbourhood", "macrohood", "microhood"]
+
+/**
  * A place another source is about to add.
  */
 export interface IncomingPlace {
@@ -137,7 +150,10 @@ const NAME_KEY_TABLE = "source_match_wof_name_key"
  */
 export interface WOFPlaceIndex {
 	/**
-	 * The WOF record a candidate is, or null when no current WOF record of its tier matches it.
+	 * The WOF record a candidate is, or null when no current WOF record matches it.
+	 *
+	 * A match is a record of the candidate's tier, or for a settlement a record of
+	 * {@link SUBSETTLEMENT_PLACETYPES} that holds the candidate's GeoNames id.
 	 */
 	match(candidate: IncomingPlace): WOFMatch | null
 	/**
@@ -161,7 +177,9 @@ export interface WOFPlaceIndex {
  * so a name the matcher treats as the same is one retrieval also treats as the same.
  */
 export function buildWOFPlaceIndex(db: DatabaseClient<WOFDatabase>): WOFPlaceIndex {
-	const placetypes = [...TIER_OF_PLACETYPE.keys()].map((placetype) => `'${placetype}'`).join(",")
+	const placetypes = [...TIER_OF_PLACETYPE.keys(), ...SUBSETTLEMENT_PLACETYPES]
+		.map((placetype) => `'${placetype}'`)
+		.join(",")
 
 	// 22,980 Wikidata ids and 9,923 GeoNames ids each sit on more than one current WOF record
 	// (2026-11-14 admin build), so an id maps to every record holding it, in id order.
@@ -260,6 +278,13 @@ export function buildWOFPlaceIndex(db: DatabaseClient<WOFDatabase>): WOFPlaceInd
 
 	const sameTier = (placetype: string, tier: MatchTier) => matchTier(placetype) === tier
 
+	/**
+	 * Whether a record that shares a source id with a candidate of `tier` is the same place:
+	 * a record of the tier, or a record below the settlement tier for a settlement.
+	 */
+	const sameTierByID = (placetype: string, tier: MatchTier) =>
+		sameTier(placetype, tier) || (tier === "settlement" && SUBSETTLEMENT_PLACETYPES.includes(placetype))
+
 	return {
 		match(candidate) {
 			const tier = matchTier(candidate.placetype)
@@ -278,10 +303,12 @@ export function buildWOFPlaceIndex(db: DatabaseClient<WOFDatabase>): WOFPlaceInd
 
 			if (wikidata) return { ...wikidata, by: "wikidata" }
 
+			// A record of the candidate's own tier is preferred over one below it.
+			const geonamesRecords = candidate.geonamesID != null ? byGeonames.get(String(candidate.geonamesID)) : undefined
+
 			const geonames =
-				candidate.geonamesID != null
-					? byGeonames.get(String(candidate.geonamesID))?.find((record) => sameTier(record.placetype, tier))
-					: undefined
+				geonamesRecords?.find((record) => sameTier(record.placetype, tier)) ??
+				geonamesRecords?.find((record) => sameTierByID(record.placetype, tier))
 
 			if (geonames) return { ...geonames, by: "geonames" }
 

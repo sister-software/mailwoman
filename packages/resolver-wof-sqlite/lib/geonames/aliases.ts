@@ -254,8 +254,19 @@ function addAdminRows(
 }
 
 /**
+ * The GeoNames feature codes of a populated place that no longer exists: abandoned (`PPLQ`),
+ * destroyed (`PPLW`), historical (`PPLH`) and a historical capital (`PPLCH`).
+ *
+ * A row with one of these codes is left out, because every row this step writes is a current locality.
+ * WOF marks its own record of such a place as ceased.
+ */
+export const FORMER_PLACE_FEATURE_CODES: ReadonlySet<string> = new Set(["PPLQ", "PPLW", "PPLH", "PPLCH"])
+
+/**
  * Purges the GeoNames alias id range, then adds GeoNames `P`-class places
  * and their alternate names for `countries` to `db`.
+ *
+ * A place of {@link FORMER_PLACE_FEATURE_CODES} is left out.
  * It returns the number of places ingested.
  *
  * The caller must then rebuild `place_search` with `buildPlaceSearchFTS(db, { drop: true })`
@@ -382,7 +393,7 @@ export async function ingestGeonamesAliases(
 			: { countryID: -1, adminMap: new Map<string, number>() }
 
 		for await (const f of readUnquotedTSV(file)) {
-			if (f[6] !== "P") continue
+			if (f[6] !== "P" || FORMER_PLACE_FEATURE_CODES.has(f[7] ?? "")) continue
 			const lat = Number(f[4])
 			const lon = Number(f[5])
 

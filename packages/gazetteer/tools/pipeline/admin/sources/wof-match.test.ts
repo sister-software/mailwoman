@@ -103,6 +103,52 @@ describe("buildWOFPlaceIndex", () => {
 		).toEqual({ id: 102_049_925, placetype: "county", by: "name" })
 	})
 
+	it("matches a populated place to the `neighbourhood` record that holds its GeoNames id, and never by name without the id", async () => {
+		using db = await stagingDatabase()
+
+		db.prepare(
+			`INSERT INTO spr (id, parent_id, name, placetype, country, latitude, longitude, is_current) VALUES (890434547, 421168573, 'Mbare', 'neighbourhood', 'ZW', -17.86, 31.04, 1)`
+		).run()
+
+		db.prepare(`INSERT INTO concordances (id, other_id, other_source) VALUES (890434547, '1819609', 'gn:id')`).run()
+
+		const index = buildWOFPlaceIndex(db)
+		const mbare = { name: "Mbare", placetype: "locality", country: "ZW", latitude: -17.86, longitude: 31.04 }
+
+		expect(index.match({ ...mbare, geonamesID: 1_819_609 })).toEqual({
+			id: 890_434_547,
+			placetype: "neighbourhood",
+			by: "geonames",
+		})
+
+		expect(index.match(mbare)).toBeNull()
+		// The record's own name is known, so the place's name is written on it once at most.
+		expect(index.claimName({ id: 890_434_547, placetype: "neighbourhood" }, "ZW", "Mbare")).toBe(false)
+	})
+
+	it("keeps a populated place apart from a county that holds its GeoNames id", async () => {
+		using db = await stagingDatabase()
+
+		db.prepare(
+			`INSERT INTO spr (id, parent_id, name, placetype, country, latitude, longitude, is_current) VALUES (102049925, 85678001, 'Mazowe', 'county', 'ZW', -17.4, 30.9, 1)`
+		).run()
+
+		db.prepare(`INSERT INTO concordances (id, other_id, other_source) VALUES (102049925, '886763', 'gn:id')`).run()
+
+		const index = buildWOFPlaceIndex(db)
+
+		expect(
+			index.match({
+				name: "Mazowe",
+				placetype: "locality",
+				country: "ZW",
+				latitude: -17.4,
+				longitude: 30.9,
+				geonamesID: 886_763,
+			})
+		).toBeNull()
+	})
+
 	it("claims a name once per record and refuses one the record already carries", async () => {
 		using db = await stagingDatabase()
 		const index = buildWOFPlaceIndex(db)
