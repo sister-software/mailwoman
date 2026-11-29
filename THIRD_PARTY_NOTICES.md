@@ -150,6 +150,11 @@ breaker (`chooseBreaks`) and the width options around it are ours. It runs as
 postcode databases and the training corpus, under
 [CC-BY 4.0](https://creativecommons.org/licenses/by/4.0/).
 
+GeoNames is also the source of populated places and administrative divisions in the admin gazetteer
+database. The admin build adds GeoNames places that Who's On First lacks, and the
+`mailwoman/whosonfirst-data-admin-*` forks hold locality and division records whose name, point and
+`gn:id` come from GeoNames. Each such fork record cites its GeoNames row in `mailwoman:sources`.
+
 ### Ordnance Survey Code-Point Open — Open Government Licence v3.0
 
 [Code-Point Open](https://osdatahub.os.uk/downloads/open/CodePointOpen) is the source of the GB
