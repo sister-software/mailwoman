@@ -6920,7 +6920,7 @@ __metadata:
     "@mailwoman/structures": "workspace:*"
     "@mailwoman/undersea": "workspace:*"
     "@mailwoman/universe": "workspace:*"
-    "@math.gl/core": "npm:^4.1.0"
+    "@math.gl/core": "npm:^5.0.4"
     "@math.gl/geospatial": "npm:^4.1.0"
     "@playwright/test": "npm:^1.64.1"
     "@sister.software/h3": "npm:^1.1.0"
@@ -8212,6 +8212,20 @@ __metadata:
   languageName: node
   linkType: hard
 
+"@math.gl/core@npm:^5.0.4":
+  version: 5.0.4
+  resolution: "@math.gl/core@npm:5.0.4"
+  dependencies:
+    "@math.gl/tasks": "npm:5.0.4"
+  peerDependencies:
+    apache-arrow: ">=17.0.0"
+  peerDependenciesMeta:
+    apache-arrow:
+      optional: true
+  checksum: 10/b39aff8dca53b05fad56933197e9c136c1d93467fa5b8c3547f021833955cb453493e01f69ab391ccf1b5e3f84267ee3a2bad1736b8589a5e2440d2492885b6c
+  languageName: node
+  linkType: hard
+
 "@math.gl/culling@npm:^4.1.0":
   version: 4.1.0
   resolution: "@math.gl/culling@npm:4.1.0"
@@ -8245,6 +8259,13 @@ __metadata:
   version: 4.1.0
   resolution: "@math.gl/sun@npm:4.1.0"
   checksum: 10/7af974887e82a84c6ca2c3bc79e44e51d4f2b6588bd0f67ea6948f1821ee941362ce19e2da38e93253729793b7a741d1a64b067ec6044542dc60e33a86bdfa2c
+  languageName: node
+  linkType: hard
+
+"@math.gl/tasks@npm:5.0.4":
+  version: 5.0.4
+  resolution: "@math.gl/tasks@npm:5.0.4"
+  checksum: 10/e9e0d26cb4f0d2be661a47aabb202cdf40e8259f5894cc64dc63a5a70b3f856f3c4b499876e5df1c6de8ca43208aea3b06f969be46becdb1f5e1bee8d815a475
   languageName: node
   linkType: hard
 

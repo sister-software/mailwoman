@@ -71,7 +71,7 @@
 		"@mailwoman/structures": "workspace:*",
 		"@mailwoman/undersea": "workspace:*",
 		"@mailwoman/universe": "workspace:*",
-		"@math.gl/core": "^4.1.0",
+		"@math.gl/core": "^5.0.4",
 		"@math.gl/geospatial": "^4.1.0",
 		"@sister.software/h3": "^1.1.0",
 		"async-init": "^2.0.0",
