@@ -383,11 +383,13 @@ The citations in `mailwoman:sources` name GeoNames, the US Geological Survey, th
 Wikidata, ISO 3166-2 and four national publications of statute or statistics.
 
 **Attribution.** GeoNames requires attribution under CC BY 4.0, and 84,831 of the 94,179 records take
-their point from it. `THIRD_PARTY_NOTICES.md` attributes GeoNames, under the heading for sources used
-only when developing in this repository and for "postal and centroid data". That placement predates
-these records. A database built from the forks ships GeoNames-derived locality records, so its
-attribution output must list GeoNames. Whether `mailwoman license attribution` does so for the admin
-database is unmeasured on this page.
+their point from it. `THIRD_PARTY_NOTICES.md` attributes GeoNames under the heading for sources that
+no published npm package redistributes. That heading is right for these records: a gazetteer database
+is downloaded separately, and the notice for Code-Point Open sits under the same heading. The GeoNames
+entry states that the admin gazetteer database and the forks take places and divisions from GeoNames.
+A database built from the forks ships GeoNames-derived locality records, so its attribution output
+must list GeoNames. Whether `mailwoman license attribution` does so for the admin database is
+unmeasured on this page.
 
 **Not measured.** This count reads the fork clones. Which of these records a published
 `admin-global-priority.db` contains depends on the build that made it, and no published database has
