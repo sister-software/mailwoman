@@ -46,6 +46,6 @@
 	"dependencies": {
 		"@mailwoman/codex": "workspace:*",
 		"@mailwoman/recognizer": "workspace:*",
-		"spliterator": "^10.1.1"
+		"spliterator": "^11.0.0"
 	}
 }

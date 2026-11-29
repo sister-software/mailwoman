@@ -6776,7 +6776,7 @@ __metadata:
     mailwoman: "workspace:*"
     path-ts: "npm:^2.5.0"
     react: "npm:^19.3.1"
-    spliterator: "npm:^10.1.1"
+    spliterator: "npm:^11.0.0"
     wrangler: "npm:^4.169.0"
     zod: "npm:^4.6.7"
   bin:
@@ -6796,7 +6796,7 @@ __metadata:
     "@mailwoman/sqlite": "workspace:*"
     "@sister.software/h3": "npm:^1.1.0"
     path-ts: "npm:^2.5.0"
-    spliterator: "npm:^10.1.1"
+    spliterator: "npm:^11.0.0"
   languageName: unknown
   linkType: soft
 
@@ -6814,7 +6814,7 @@ __metadata:
     "@sister.software/h3": "npm:^1.1.0"
     kysely: "npm:^0.29.9"
     path-ts: "npm:^2.5.0"
-    spliterator: "npm:^10.1.1"
+    spliterator: "npm:^11.0.0"
     type-fest: "npm:^6.0.3"
     zod: "npm:^4.6.7"
   languageName: unknown
@@ -6827,7 +6827,7 @@ __metadata:
     "@mailwoman/core": "workspace:*"
     adm-zip: "npm:^0.6.1"
     path-ts: "npm:^2.5.0"
-    spliterator: "npm:^10.1.1"
+    spliterator: "npm:^11.0.0"
   languageName: unknown
   linkType: soft
 
@@ -6878,7 +6878,7 @@ __metadata:
   resolution: "@mailwoman/codex@workspace:packages/codex"
   dependencies:
     "@mailwoman/annotations": "workspace:*"
-    spliterator: "npm:^10.1.1"
+    spliterator: "npm:^11.0.0"
     type-fest: "npm:^6.0.3"
   languageName: unknown
   linkType: soft
@@ -6914,7 +6914,7 @@ __metadata:
     path-ts: "npm:^2.5.0"
     pino: "npm:^10.4.0"
     regenerate: "npm:^1.5.0"
-    spliterator: "npm:^10.1.1"
+    spliterator: "npm:^11.0.0"
     trusted-types: "npm:^2.0.0"
     type-fest: "npm:^6.0.3"
     yauzl-promise: "npm:^4.0.0"
@@ -6961,7 +6961,7 @@ __metadata:
     parquet-wasm: "npm:0.9.0"
     path-ts: "npm:^2.5.0"
     read-excel-file: "npm:^9.3.20"
-    spliterator: "npm:^10.1.1"
+    spliterator: "npm:^11.0.0"
     write-excel-file: "npm:^4.1.1"
     yaml: "npm:^2.9.1"
     zod: "npm:^4.6.7"
@@ -6974,7 +6974,7 @@ __metadata:
   dependencies:
     "@mailwoman/core": "workspace:*"
     path-ts: "npm:^2.5.0"
-    spliterator: "npm:^10.1.1"
+    spliterator: "npm:^11.0.0"
   languageName: unknown
   linkType: soft
 
@@ -7037,7 +7037,7 @@ __metadata:
     react: "npm:^19.3.1"
     react-dom: "npm:^19.3.1"
     react-map-gl: "npm:^8.1.3"
-    spliterator: "npm:^10.1.1"
+    spliterator: "npm:^11.0.0"
     storybook: "npm:^10.6.9"
     typescript: "npm:@typescript/typescript6@^6.0.2"
     unist: "npm:^0.0.1"
@@ -7100,7 +7100,7 @@ __metadata:
     react: "npm:^19.3.1"
     react-dom: "npm:^19.3.1"
     react-map-gl: "npm:^8.1.3"
-    spliterator: "npm:^10.1.1"
+    spliterator: "npm:^11.0.0"
     three: "npm:0.187.0"
     vite: "npm:^8.4.0"
     vite-plugin-pwa: "npm:^2.0.0"
@@ -7154,7 +7154,7 @@ __metadata:
     "@types/node": "npm:^26.6.11"
     path-ts: "npm:^2.5.0"
     playwright: "npm:^1.65.1"
-    spliterator: "npm:^10.1.1"
+    spliterator: "npm:^11.0.0"
   languageName: unknown
   linkType: soft
 
@@ -7203,7 +7203,7 @@ __metadata:
     kysely: "npm:^0.29.9"
     path-ts: "npm:^2.5.0"
     read-excel-file: "npm:^9.3.20"
-    spliterator: "npm:^10.1.1"
+    spliterator: "npm:^11.0.0"
     type-fest: "npm:^6.0.3"
     write-excel-file: "npm:^4.1.1"
     zod: "npm:^4.6.7"
@@ -7275,7 +7275,7 @@ __metadata:
     kysely: "npm:^0.29.9"
     mailwoman: "workspace:*"
     path-ts: "npm:^2.5.0"
-    spliterator: "npm:^10.1.1"
+    spliterator: "npm:^11.0.0"
   languageName: unknown
   linkType: soft
 
@@ -7442,7 +7442,7 @@ __metadata:
     "@types/node": "npm:^26.6.11"
     onnxruntime-node: "npm:^1.31.1"
     path-ts: "npm:^2.5.0"
-    spliterator: "npm:^10.1.1"
+    spliterator: "npm:^11.0.0"
   peerDependencies:
     onnxruntime-node: ^1.26.0
   peerDependenciesMeta:
@@ -7588,7 +7588,7 @@ __metadata:
     onnxruntime-web: "npm:1.31.1"
     path-ts: "npm:^2.5.0"
     playwright: "npm:^1.65.1"
-    spliterator: "npm:^10.1.1"
+    spliterator: "npm:^11.0.0"
     zod: "npm:^4.6.7"
   peerDependencies:
     onnxruntime-node: ^1.26.0
@@ -7622,7 +7622,7 @@ __metadata:
     hono: "npm:^4.13.23"
     mailwoman: "workspace:*"
     path-ts: "npm:^2.5.0"
-    spliterator: "npm:^10.1.1"
+    spliterator: "npm:^11.0.0"
     zod: "npm:^4.6.7"
   bin:
     nominatim: ./out/cli/main.js
@@ -7635,7 +7635,7 @@ __metadata:
   dependencies:
     "@mailwoman/codex": "workspace:*"
     "@mailwoman/recognizer": "workspace:*"
-    spliterator: "npm:^10.1.1"
+    spliterator: "npm:^11.0.0"
   languageName: unknown
   linkType: soft
 
@@ -7658,7 +7658,7 @@ __metadata:
   dependencies:
     "@mailwoman/core": "workspace:*"
     path-ts: "npm:^2.5.0"
-    spliterator: "npm:^10.1.1"
+    spliterator: "npm:^11.0.0"
   languageName: unknown
   linkType: soft
 
@@ -7732,7 +7732,7 @@ __metadata:
     "@mailwoman/sqlite": "workspace:*"
     "@sister.software/h3": "npm:^1.1.0"
     path-ts: "npm:^2.5.0"
-    spliterator: "npm:^10.1.1"
+    spliterator: "npm:^11.0.0"
   languageName: unknown
   linkType: soft
 
@@ -7811,7 +7811,7 @@ __metadata:
   dependencies:
     "@mailwoman/core": "workspace:*"
     path-ts: "npm:^2.5.0"
-    spliterator: "npm:^10.1.1"
+    spliterator: "npm:^11.0.0"
   languageName: unknown
   linkType: soft
 
@@ -7826,7 +7826,7 @@ __metadata:
     "@vitest/browser-playwright": "npm:5.1.2"
     oxfmt: "npm:0.80.0"
     playwright: "npm:^1.65.1"
-    spliterator: "npm:^10.1.1"
+    spliterator: "npm:^11.0.0"
     vite: "npm:^8.4.0"
     vitest: "npm:^5.1.2"
     wrangler: "npm:^4.169.0"
@@ -7907,7 +7907,7 @@ __metadata:
     "@mailwoman/codex": "workspace:*"
     "@mailwoman/spatial": "workspace:*"
     "@types/node": "npm:^26.6.11"
-    spliterator: "npm:^10.1.1"
+    spliterator: "npm:^11.0.0"
   languageName: unknown
   linkType: soft
 
@@ -7940,7 +7940,7 @@ __metadata:
     "@sister.software/h3": "npm:^1.1.0"
     kysely: "npm:^0.29.9"
     path-ts: "npm:^2.5.0"
-    spliterator: "npm:^10.1.1"
+    spliterator: "npm:^11.0.0"
     type-fest: "npm:^6.0.3"
     zod: "npm:^4.6.7"
   languageName: unknown
@@ -7977,7 +7977,7 @@ __metadata:
     "@mailwoman/registry": "workspace:*"
     "@mailwoman/spatial": "workspace:*"
     path-ts: "npm:^2.5.0"
-    spliterator: "npm:^10.1.1"
+    spliterator: "npm:^11.0.0"
   languageName: unknown
   linkType: soft
 
@@ -8014,7 +8014,7 @@ __metadata:
     "@sister.software/h3": "npm:^1.1.0"
     kysely: "npm:^0.29.9"
     path-ts: "npm:^2.5.0"
-    spliterator: "npm:^10.1.1"
+    spliterator: "npm:^11.0.0"
   languageName: unknown
   linkType: soft
 
@@ -8030,7 +8030,7 @@ __metadata:
     "@types/google.maps": "npm:^3.67.0"
     geo-coordinates-parser: "npm:^1.7.4"
     path-ts: "npm:^2.5.0"
-    spliterator: "npm:^10.1.1"
+    spliterator: "npm:^11.0.0"
     type-fest: "npm:^6.0.3"
     wkx: "npm:^0.5.0"
   languageName: unknown
@@ -8070,7 +8070,7 @@ __metadata:
     "@turf/boolean-contains": "npm:^7.4.0"
     kysely: "npm:^0.29.9"
     path-ts: "npm:^2.5.0"
-    spliterator: "npm:^10.1.1"
+    spliterator: "npm:^11.0.0"
     type-fest: "npm:^6.0.3"
   languageName: unknown
   linkType: soft
@@ -8110,7 +8110,7 @@ __metadata:
     "@mailwoman/annotations": "workspace:*"
     "@mailwoman/spatial": "workspace:*"
     "@mailwoman/sqlite": "workspace:*"
-    spliterator: "npm:^10.1.1"
+    spliterator: "npm:^11.0.0"
   bin:
     un-locode-lookup: ./out/cli/main.js
   languageName: unknown
@@ -8186,7 +8186,7 @@ __metadata:
     release-it: "npm:^19.2.4"
     semver: "npm:^7.8.6"
     sherif: "npm:^1.13.0"
-    spliterator: "npm:^10.1.1"
+    spliterator: "npm:^11.0.0"
     ts-morph: "npm:^28.0.0"
     typescript: "npm:@typescript/typescript6@^6.0.2"
     vite: "npm:^8.4.0"
@@ -8219,7 +8219,7 @@ __metadata:
     "@sister.software/h3": "npm:^1.1.0"
     kysely: "npm:^0.29.9"
     path-ts: "npm:^2.5.0"
-    spliterator: "npm:^10.1.1"
+    spliterator: "npm:^11.0.0"
   languageName: unknown
   linkType: soft
 
@@ -22696,7 +22696,7 @@ __metadata:
     oxfmt: "npm:0.80.0"
     path-ts: "npm:^2.5.0"
     react: "npm:^19.3.1"
-    spliterator: "npm:^10.1.1"
+    spliterator: "npm:^11.0.0"
     zod: "npm:^4.6.7"
   peerDependencies:
     "@duckdb/node-api": ^2.0.0-r.1
@@ -29473,12 +29473,12 @@ __metadata:
   languageName: node
   linkType: hard
 
-"spliterator@npm:^10.1.1":
-  version: 10.1.1
-  resolution: "spliterator@npm:10.1.1"
+"spliterator@npm:^11.0.0":
+  version: 11.0.0
+  resolution: "spliterator@npm:11.0.0"
   peerDependencies:
     read-excel-file: ^9.3.5
-    type-fest: ^5.8.0
+    type-fest: ">=5.8.0"
     write-excel-file: ^4.1.1
   peerDependenciesMeta:
     read-excel-file:
@@ -29489,7 +29489,7 @@ __metadata:
       optional: true
   bin:
     spliterator: out/node/cli/index.js
-  checksum: 10/8849ef40078c20cac31a01e756e71f29c19e392e20e5dfa8860eb5c3c2c552c644bd826db140d3432c128cdab088b52a0032df5c532c1df2a5ce9bf212954585
+  checksum: 10/17c537cf6842e9a336274998b4f2a8acd9bebe1dc228d121e0e687c7781e8140e2522c7370f036911944b35c93292cf4f1fb3778f671d8e109b8293e0379d7cd
   languageName: node
   linkType: hard
 

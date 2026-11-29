@@ -91,7 +91,7 @@
 		"@mailwoman/sqlite": "workspace:*",
 		"@sister.software/h3": "^1.1.0",
 		"path-ts": "^2.5.0",
-		"spliterator": "^10.1.1"
+		"spliterator": "^11.0.0"
 	},
 	"engines": {
 		"node": "^24.22.3 || >=26.13.1"

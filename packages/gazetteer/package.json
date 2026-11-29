@@ -95,7 +95,7 @@
 		"kysely": "^0.29.9",
 		"mailwoman": "workspace:*",
 		"path-ts": "^2.5.0",
-		"spliterator": "^10.1.1"
+		"spliterator": "^11.0.0"
 	},
 	"devDependencies": {
 		"@mailwoman/resolver-wof-wasm": "workspace:*",

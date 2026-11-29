@@ -63,6 +63,6 @@
 		"@mailwoman/annotations": "workspace:*",
 		"@mailwoman/spatial": "workspace:*",
 		"@mailwoman/sqlite": "workspace:*",
-		"spliterator": "^10.1.1"
+		"spliterator": "^11.0.0"
 	}
 }
