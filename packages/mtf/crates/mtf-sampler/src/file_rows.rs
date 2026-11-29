@@ -510,13 +510,7 @@ impl FileRows {
 				))
 			};
 			let labels = group.labels.get(i)?.ok_or_else(|| at("null labels"))?;
-			if shared.coarse_filter && !shared.active_components_present(&labels) {
-				drops.coarse += 1;
-				continue;
-			}
-			let raw = group.raw.get(i).ok_or_else(|| at("null raw"))?.to_owned();
-			let tokens = group.tokens.get(i)?.ok_or_else(|| at("null tokens"))?;
-			let source = source.ok_or_else(|| at("null source"))?.to_owned();
+			let raw = group.raw.get(i).ok_or_else(|| at("null raw"))?;
 			let spans = match &group.spans {
 				None => None,
 				Some((starts, ends, tags)) => {
@@ -535,7 +529,7 @@ impl FileRows {
 							 span-schema file — never a silent fallback to token labels",
 							path.display(),
 							group.index,
-							quote(&raw)
+							quote(raw)
 						)));
 					}
 					let (starts, ends, tags) = (s.expect("checked"), e.expect("checked"), t.expect("checked"));
@@ -544,16 +538,29 @@ impl FileRows {
 					if starts.is_empty() && ends.is_empty() && tags.is_empty() && labels.iter().any(|l| l != "O") {
 						return Err(Error::Row(format!(
 							"corrupt row in {} (row-group {}, raw={}): every span column is EMPTY while the BIO \
-							 labels carry a tag — the file declares the span triple and its writer did not \
+							 labels hold a tag — the file declares the span triple and its writer did not \
 							 populate it, so this row would train as all-O",
 							path.display(),
 							group.index,
-							quote(&raw)
+							quote(raw)
 						)));
 					}
 					Some(SpanTriple { starts, ends, tags })
 				}
 			};
+			if shared.coarse_filter {
+				let active = match &spans {
+					Some(triple) => shared.active_span_tags_present(&triple.tags),
+					None => shared.active_components_present(&labels),
+				};
+				if !active {
+					drops.coarse += 1;
+					continue;
+				}
+			}
+			let raw = raw.to_owned();
+			let tokens = group.tokens.get(i)?.ok_or_else(|| at("null tokens"))?;
+			let source = source.ok_or_else(|| at("null source"))?.to_owned();
 			group.taken += 1;
 			return Ok(Some(Row {
 				raw,

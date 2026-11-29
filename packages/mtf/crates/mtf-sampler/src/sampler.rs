@@ -204,7 +204,7 @@ impl Shared {
 		}
 	}
 
-	/// Whether one of a row's labels names an active tag: the tag after the first `-` of each label except `O`.
+	/// Whether one of a row's labels has an active tag: the tag after the first `-` of each label except `O`.
 	pub fn active_components_present(&self, labels: &[String]) -> bool {
 		labels.iter().any(|label| {
 			label != "O"
@@ -212,6 +212,12 @@ impl Shared {
 					.split_once('-')
 					.is_some_and(|(_, tag)| self.active_tags.contains(tag))
 		})
+	}
+
+	/// Whether one of a span-schema row's span tags is active. Unspaced CJK rows have `["O"]` for their
+	/// word-level BIO labels and place their authoritative tags in `span_tags`.
+	pub fn active_span_tags_present(&self, span_tags: &[String]) -> bool {
+		span_tags.iter().any(|tag| self.active_tags.contains(tag.as_str()))
 	}
 }
 
