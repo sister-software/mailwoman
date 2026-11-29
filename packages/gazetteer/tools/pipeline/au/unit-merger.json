@@ -1,0 +1,39 @@
+{
+	"country": "AU",
+	"placetype": "county",
+	"source": {
+		"citation": "Wikidata, read on 2026-11-29: the item of each merged local government area states the areas it replaces (P1365) and its inception (P571), 2016-05-12 for each of these nine New South Wales councils.",
+		"url": "https://www.wikidata.org/wiki/Property:P1365"
+	},
+	"units": [
+		{ "id": 9895094936, "wikidata": "Q24053098", "formed": "2016-05-12", "predecessors": [102049347, 102049445] },
+		{
+			"id": 9895094937,
+			"wikidata": "Q24053159",
+			"formed": "2016-05-12",
+			"predecessors": [102048445, 102049073, 102049663]
+		},
+		{
+			"id": 9895094938,
+			"wikidata": "Q24067070",
+			"formed": "2016-05-12",
+			"predecessors": [102048531, 102048919, 102049643]
+		},
+		{
+			"id": 9895094939,
+			"wikidata": "Q24056504",
+			"formed": "2016-05-12",
+			"predecessors": [102048833, 102049121, 102049617]
+		},
+		{ "id": 9895094940, "wikidata": "Q24053061", "formed": "2016-05-12", "predecessors": [102049015, 102049043] },
+		{
+			"id": 9895094941,
+			"wikidata": "Q24050090",
+			"formed": "2016-05-12",
+			"predecessors": [102048751, 102049077, 102049493]
+		},
+		{ "id": 9895094942, "wikidata": "Q24052505", "formed": "2016-05-12", "predecessors": [102048727, 102049049] },
+		{ "id": 9895094943, "wikidata": "Q24052509", "formed": "2016-05-12", "predecessors": [102048553, 102048635] },
+		{ "id": 9895094944, "wikidata": "Q24069989", "formed": "2016-05-12", "predecessors": [102048961, 102049593] }
+	]
+}
