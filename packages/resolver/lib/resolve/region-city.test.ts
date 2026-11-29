@@ -10,6 +10,7 @@ import {
 	applyLocalityAsRegion,
 	applyRegionCity,
 	applyStreetAsTown,
+	applyVenueAsSublocality,
 	applyVenueAsTown,
 } from "#resolve/region-city"
 
@@ -332,5 +333,47 @@ describe("applyRegionCity", () => {
 		await applyRegionCity(roots, backendOf([CITY]))
 
 		expect(roots[2]!.tag).toBe("region")
+	})
+})
+
+describe("applyVenueAsSublocality", () => {
+	const LA_SALLAZ: ResolvedPlace = {
+		...EMPTY_PLACE_FIELDS,
+		id: 85_800_129,
+		name: "La Sallaz",
+		placetype: "neighbourhood",
+		country: "CH",
+		lat: 46.533343,
+		lon: 6.647512,
+		score: 7,
+		exactMatch: true,
+	}
+
+	const switzerlandNode = () =>
+		node("country", "Switzerland", 11, { placeID: "wof:85633051", metadata: { resolver_country: "CH" } })
+
+	it("reads an unresolved venue beside a country as an exact sub-locality in that country", async () => {
+		const roots = [node("venue", "La Sallaz", 0), switzerlandNode()]
+
+		await applyVenueAsSublocality(roots, backendOf([LA_SALLAZ]))
+
+		expect(roots[0]).toMatchObject({ tag: "locality", lat: 46.533343, placeID: "wof:85800129" })
+	})
+
+	it("leaves a venue already resolved by the landmark layer", async () => {
+		const roots = [node("venue", "La Sallaz", 0, { placeID: "landmark:1", lat: 1, lon: 2 }), switzerlandNode()]
+
+		await applyVenueAsSublocality(roots, backendOf([LA_SALLAZ]))
+
+		expect(roots[0]).toMatchObject({ tag: "venue", placeID: "landmark:1" })
+	})
+
+	it("leaves an unresolved venue when only a fuzzy sub-locality matches", async () => {
+		const roots = [node("venue", "La Sallaz", 0), switzerlandNode()]
+
+		await applyVenueAsSublocality(roots, backendOf([{ ...LA_SALLAZ, exactMatch: false }]))
+
+		expect(roots[0]!.tag).toBe("venue")
+		expect(roots[0]!.placeID).toBeUndefined()
 	})
 })

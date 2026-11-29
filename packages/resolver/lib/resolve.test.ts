@@ -1424,3 +1424,139 @@ describe("ResolveTree — street-centroid tier", () => {
 		expect(streetTier(out)).toBeNull()
 	})
 })
+
+describe("scoped sub-locality fallback", () => {
+	const switzerland: ResolvedPlace = {
+		...EMPTY_PLACE_FIELDS,
+		id: 85_633_051,
+		name: "Switzerland",
+		placetype: "country",
+		country: "CH",
+		lat: 46.8,
+		lon: 8.2,
+		score: 10,
+	}
+
+	const bumplizNeighborhood: ResolvedPlace = {
+		...EMPTY_PLACE_FIELDS,
+		id: 85_905_111,
+		name: "Bümpliz",
+		placetype: "neighbourhood",
+		country: "CH",
+		parent_id: 101_748_283,
+		lat: 46.9426,
+		lon: 7.3924,
+		score: 7.5,
+		exactMatch: true,
+	}
+
+	test("resolves a country-scoped locality miss to an exact located neighborhood", async () => {
+		const backend = new FakeResolverBackend([switzerland, bumplizNeighborhood])
+		const resolver = createWOFResolver(backend)
+		const traces: Array<{ checks: string[]; picked: { id: number | string } | null }> = []
+
+		const input = tree("Bümpliz, Switzerland", [
+			node("country", "Switzerland", 9, 20, [node("locality", "Bümpliz", 0, 7)]),
+		])
+
+		const out = await resolver.resolveTree(input, {
+			traceSink: (record) => traces.push({ checks: record.checks, picked: record.picked }),
+		})
+
+		const loc = out.roots[0]!.children[0]!
+
+		expect(loc.lat).toBeCloseTo(46.9426, 4)
+		expect(loc.lon).toBeCloseTo(7.3924, 4)
+		expect(loc.metadata?.["resolver_name"]).toBe("Bümpliz")
+		expect(loc.sourceID).toBe("neighbourhood:85905111")
+
+		expect(traces.some((t) => t.checks.includes("scoped_sublocality_fallback") && t.picked?.id === 85_905_111)).toBe(
+			true
+		)
+
+		expect(
+			backend.calls.some(
+				(c) =>
+					c.text === "Bümpliz" &&
+					c.placetype === "neighbourhood" &&
+					c.country === "CH" &&
+					c.excludeNameRoles?.includes("abbr") &&
+					c.excludeNameRoles?.includes("gloss")
+			)
+		).toBe(true)
+	})
+
+	test("skips sub-locality probes when the locality query already hit", async () => {
+		const localityHit: ResolvedPlace = {
+			...EMPTY_PLACE_FIELDS,
+			id: 101_748_283,
+			name: "Bern",
+			placetype: "locality",
+			country: "CH",
+			lat: 46.948,
+			lon: 7.4474,
+			score: 9,
+			exactMatch: true,
+		}
+
+		const backend = new FakeResolverBackend([switzerland, localityHit])
+		const resolver = createWOFResolver(backend)
+		const input = tree("Bern, Switzerland", [node("country", "Switzerland", 6, 17, [node("locality", "Bern", 0, 4)])])
+
+		const out = await resolver.resolveTree(input)
+
+		expect(out.roots[0]!.children[0]!.sourceID).toBe("locality:101748283")
+		expect(backend.calls.some((c) => c.placetype === "neighbourhood" || c.placetype === "macrohood")).toBe(false)
+	})
+
+	test("rejects fuzzy and unlocated neighborhood rows in the scoped fallback", async () => {
+		const fuzzyRow: ResolvedPlace = { ...bumplizNeighborhood, id: 1, exactMatch: false }
+		const unlocatedRow: ResolvedPlace = { ...bumplizNeighborhood, id: 2, lat: 0, lon: 0, exactMatch: true }
+		const backend = new FakeResolverBackend([switzerland, fuzzyRow, unlocatedRow])
+		const resolver = createWOFResolver(backend)
+
+		const input = tree("Bümpliz, Switzerland", [
+			node("country", "Switzerland", 9, 20, [node("locality", "Bümpliz", 0, 7)]),
+		])
+
+		const out = await resolver.resolveTree(input)
+
+		expect(out.roots[0]!.children[0]!.lat).toBeUndefined()
+	})
+
+	test("prefers macrohood over neighborhood when both bands hold an exact hit", async () => {
+		const macrohoodRow: ResolvedPlace = {
+			...bumplizNeighborhood,
+			id: 85_905_110,
+			placetype: "macrohood",
+			lat: 46.94,
+			lon: 7.39,
+		}
+
+		const backend = new FakeResolverBackend([switzerland, bumplizNeighborhood, macrohoodRow])
+		const resolver = createWOFResolver(backend)
+
+		const input = tree("Bümpliz, Switzerland", [
+			node("country", "Switzerland", 9, 20, [node("locality", "Bümpliz", 0, 7)]),
+		])
+
+		const out = await resolver.resolveTree(input)
+
+		expect(out.roots[0]!.children[0]!.sourceID).toBe("macrohood:85905110")
+	})
+
+	test("does not run without a country scope on a multi-node tree", async () => {
+		const backend = new FakeResolverBackend([bumplizNeighborhood])
+		const resolver = createWOFResolver(backend)
+
+		const input = tree("Bümpliz, Nowhereland", [
+			node("locality", "Bümpliz", 0, 7),
+			node("country", "Nowhereland", 9, 20),
+		])
+
+		const out = await resolver.resolveTree(input)
+
+		expect(out.roots[0]!.lat).toBeUndefined()
+		expect(backend.calls.some((c) => c.placetype === "neighbourhood")).toBe(false)
+	})
+})

@@ -17,6 +17,7 @@ import type { PlacetypeMap } from "@mailwoman/codex/labels/placetype-map"
 import type { AddressNode, AddressTree } from "@mailwoman/core/decoder"
 import { loneValueNode } from "@mailwoman/core/decoder"
 import type { ResolvedPlace, ResolverBackend } from "@mailwoman/core/resolver"
+import { OutcomeRequestError } from "@mailwoman/core/resolver/outcome"
 import { PLACETYPE_SPECIFICITY } from "@mailwoman/gazetteer/whosonfirst/placetypes/specificity"
 
 /**
@@ -202,6 +203,36 @@ export async function bareSublocalityCandidate(
 	}
 
 	return null
+}
+
+/**
+ * Exact, located sub-locality rows for a country-scoped `locality` query that found no locality.
+ *
+ * Probes {@link BARE_SUBLOCALITY_BANDS} coarse to fine and returns the first band with exact hits.
+ * Keeps the query's country, limit, qualifiers, bias, and outcome filters while excluding
+ * abbreviation and gloss aliases ({@link BARE_RACE_EXCLUDED_NAME_ROLES}).
+ */
+export async function scopedSublocalityCandidates(
+	backend: ResolverBackend,
+	query: Parameters<ResolverBackend["findPlace"]>[0]
+): Promise<ResolvedPlace[]> {
+	for (const band of BARE_SUBLOCALITY_BANDS) {
+		try {
+			const hits = await backend.findPlace({
+				...query,
+				placetype: band,
+				excludeNameRoles: BARE_RACE_EXCLUDED_NAME_ROLES,
+			})
+
+			const exact = hits.filter((c) => c.placetype === band && c.exactMatch !== false && !(c.lat === 0 && c.lon === 0))
+
+			if (exact.length) return exact
+		} catch (error) {
+			if (error instanceof OutcomeRequestError) throw error
+		}
+	}
+
+	return []
 }
 
 /**

@@ -5,6 +5,7 @@ import { walkNodes, type AddressNode } from "@mailwoman/core/decoder"
 import type { ResolverBackend } from "@mailwoman/core/resolver"
 import { haversine } from "@mailwoman/spatial/geometries/point/distance"
 
+import { scopedSublocalityCandidates } from "#bare-toponym-race"
 import { decorateNode } from "#decorate-node"
 import { streetNumberPairs } from "#street/tier"
 
@@ -212,6 +213,29 @@ export async function applyStreetAsTown(roots: AddressNode[], backend: ResolverB
 }
 
 /**
+ * The unresolved venue, country code, and slash-split forms for a venue beside a country.
+ *
+ * Returns null when any other node is present or the venue already resolved.
+ */
+function venueCountryForms(roots: AddressNode[]): { venue: AddressNode; country: string; forms: string[] } | null {
+	const nodes = [...walkNodes(roots)]
+	const venue = nodes.find((node) => node.tag === "venue" && !node.placeID && node.value.trim())
+
+	const country = nodes.find(
+		(node) => node.tag === "country" && typeof node.metadata?.["resolver_country"] === "string"
+	)
+
+	if (!venue || !country || nodes.some((node) => node !== venue && node !== country)) return null
+
+	// A name written in two forms, `Derry/Londonderry` or `Biel/Bienne`, is read whole and then as each form.
+	const forms = [venue.value, ...venue.value.split("/").map((form) => form.trim())].filter(
+		(form, index, all) => form && all.indexOf(form) === index
+	)
+
+	return { venue, country: country.metadata!["resolver_country"] as string, forms }
+}
+
+/**
  * Reads a venue as a town when the input states only a country beside it
  * and the country holds a town of that name.
  *
@@ -220,27 +244,17 @@ export async function applyStreetAsTown(roots: AddressNode[], backend: ResolverB
  * yields to the town that holds the name.
  */
 export async function applyVenueAsTown(roots: AddressNode[], backend: ResolverBackend): Promise<void> {
-	const nodes = [...walkNodes(roots)]
-	const venue = nodes.find((node) => node.tag === "venue" && !node.placeID && node.value.trim())
+	const pair = venueCountryForms(roots)
 
-	const country = nodes.find(
-		(node) => node.tag === "country" && typeof node.metadata?.["resolver_country"] === "string"
-	)
-
-	if (!venue || !country || nodes.some((node) => node !== venue && node !== country)) return
-
-	// A name written in two forms, `Derry/Londonderry` or `Biel/Bienne`, is read whole and then as each form.
-	const forms = [venue.value, ...venue.value.split("/").map((form) => form.trim())].filter(
-		(form, index, all) => form && all.indexOf(form) === index
-	)
+	if (!pair) return
 
 	let found: Awaited<ReturnType<ResolverBackend["findPlace"]>> = []
 
-	for (const form of forms) {
+	for (const form of pair.forms) {
 		found = await backend.findPlace({
 			text: form,
 			placetype: "locality",
-			country: country.metadata!["resolver_country"] as string,
+			country: pair.country,
 		})
 
 		if (found[0]?.exactMatch) break
@@ -250,6 +264,34 @@ export async function applyVenueAsTown(roots: AddressNode[], backend: ResolverBa
 
 	if (!town?.exactMatch) return
 
-	venue.tag = "locality"
-	decorateNode(venue, town, others)
+	pair.venue.tag = "locality"
+	decorateNode(pair.venue, town, others)
+}
+
+/**
+ * Reads an unresolved venue beside a country as an exact sub-locality in that country.
+ *
+ * Runs after the landmark layer so landmarks keep their landmark resolution.
+ * Settlements at `macrohood`, `neighbourhood`, or `microhood` rank remain reachable.
+ */
+export async function applyVenueAsSublocality(roots: AddressNode[], backend: ResolverBackend): Promise<void> {
+	const pair = venueCountryForms(roots)
+
+	if (!pair) return
+
+	for (const form of pair.forms) {
+		const found = await scopedSublocalityCandidates(backend, {
+			text: form,
+			country: pair.country,
+		})
+
+		const [place, ...others] = found
+
+		if (place) {
+			pair.venue.tag = "locality"
+			decorateNode(pair.venue, place, others)
+
+			return
+		}
+	}
 }
