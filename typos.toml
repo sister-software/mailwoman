@@ -24,6 +24,8 @@ extend-exclude = [
 	"packages/poi-taxonomy/data/",
 	# Wikidata's labels of each former country in twenty languages: `Nowe Hebrydy`, `huoltohallintoalue`.
 	"packages/gazetteer/tools/pipeline/xy/former-countries.json",
+	# Each quotes its publisher's license statement and dataset title verbatim: `licence`, `Nationaal Georegister`.
+	"packages/gazetteer/tools/pipeline/*/boundary-import.json",
 	"THIRD_PARTY_NOTICES.md",
 	# Address datasets, frozen evaluations, and published provenance retain source spelling.
 	"data/",

@@ -415,14 +415,29 @@ function roundCoordinates(value: unknown): unknown {
 /**
  * The union of the member geometries of each unit, with its centroid and bounding box.
  */
-export async function unionGeometries(
-	members: ReadonlyMap<string, readonly LoadedRecord[]>
-): Promise<
-	Map<string, { geometry: WOFRecordFeature["geometry"]; bbox: WOFRecordFeature["bbox"]; centroid: [number, number] }>
+export async function unionGeometries(members: ReadonlyMap<string, readonly LoadedRecord[]>): Promise<
+	Map<
+		string,
+		{
+			geometry: WOFRecordFeature["geometry"]
+			bbox: WOFRecordFeature["bbox"]
+			centroid: [number, number]
+			/**
+			 * The union's area in square degrees, as `geom:area` states it.
+			 */
+			area: number
+			/**
+			 * The union's area on the WGS 84 spheroid in square meters, as `geom:area_square_m` states it.
+			 */
+			areaSquareMeters: number
+		}
+	>
 > {
 	using db = await openDuckDB()
 
 	await db.run(/* sql */ `INSTALL spatial; LOAD spatial;`)
+	// A WOF geometry is longitude then latitude, and the spheroid area needs the order stated.
+	await db.run(/* sql */ `SET geometry_always_xy = true`)
 	await db.run(/* sql */ `CREATE TABLE member (unit VARCHAR, geometry GEOMETRY)`)
 
 	for (const [unit, records] of members) {
@@ -437,14 +452,12 @@ export async function unionGeometries(
 
 	const reader = await db.runAndReadAll(/* sql */ `
 		SELECT unit, ST_AsGeoJSON(u) AS geometry, ST_X(ST_Centroid(u)) AS x, ST_Y(ST_Centroid(u)) AS y,
-		       ST_XMin(u) AS min_x, ST_YMin(u) AS min_y, ST_XMax(u) AS max_x, ST_YMax(u) AS max_y
+		       ST_XMin(u) AS min_x, ST_YMin(u) AS min_y, ST_XMax(u) AS max_x, ST_YMax(u) AS max_y,
+		       ST_Area(u) AS area, ST_Area_Spheroid(u) AS area_square_m
 		FROM (SELECT unit, ST_Union_Agg(geometry) AS u FROM member GROUP BY unit)
 	`)
 
-	const unions = new Map<
-		string,
-		{ geometry: WOFRecordFeature["geometry"]; bbox: WOFRecordFeature["bbox"]; centroid: [number, number] }
-	>()
+	const unions: Awaited<ReturnType<typeof unionGeometries>> = new Map()
 
 	for (const row of reader.getRowObjects()) {
 		const parsed = parseJSONStrict<WOFRecordFeature["geometry"]>(String(row.geometry))
@@ -454,6 +467,8 @@ export async function unionGeometries(
 			geometry: { type: parsed.type, coordinates: roundCoordinates(parsed.coordinates) },
 			bbox: [round(row.min_x), round(row.min_y), round(row.max_x), round(row.max_y)],
 			centroid: [round(row.x), round(row.y)],
+			area: round(row.area),
+			areaSquareMeters: Number(row.area_square_m),
 		})
 	}
 
