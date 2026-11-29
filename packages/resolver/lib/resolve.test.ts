@@ -1437,7 +1437,7 @@ describe("scoped sub-locality fallback", () => {
 		score: 10,
 	}
 
-	const bumplizNeighbourhood: ResolvedPlace = {
+	const bumplizNeighborhood: ResolvedPlace = {
 		...EMPTY_PLACE_FIELDS,
 		id: 85_905_111,
 		name: "Bümpliz",
@@ -1450,8 +1450,8 @@ describe("scoped sub-locality fallback", () => {
 		exactMatch: true,
 	}
 
-	test("resolves a country-scoped locality miss to an exact located neighbourhood", async () => {
-		const backend = new FakeResolverBackend([switzerland, bumplizNeighbourhood])
+	test("resolves a country-scoped locality miss to an exact located neighborhood", async () => {
+		const backend = new FakeResolverBackend([switzerland, bumplizNeighborhood])
 		const resolver = createWOFResolver(backend)
 		const traces: Array<{ checks: string[]; picked: { id: number | string } | null }> = []
 
@@ -1509,9 +1509,9 @@ describe("scoped sub-locality fallback", () => {
 		expect(backend.calls.some((c) => c.placetype === "neighbourhood" || c.placetype === "macrohood")).toBe(false)
 	})
 
-	test("rejects fuzzy and unlocated neighbourhood rows in the scoped fallback", async () => {
-		const fuzzyRow: ResolvedPlace = { ...bumplizNeighbourhood, id: 1, exactMatch: false }
-		const unlocatedRow: ResolvedPlace = { ...bumplizNeighbourhood, id: 2, lat: 0, lon: 0, exactMatch: true }
+	test("rejects fuzzy and unlocated neighborhood rows in the scoped fallback", async () => {
+		const fuzzyRow: ResolvedPlace = { ...bumplizNeighborhood, id: 1, exactMatch: false }
+		const unlocatedRow: ResolvedPlace = { ...bumplizNeighborhood, id: 2, lat: 0, lon: 0, exactMatch: true }
 		const backend = new FakeResolverBackend([switzerland, fuzzyRow, unlocatedRow])
 		const resolver = createWOFResolver(backend)
 
@@ -1524,16 +1524,16 @@ describe("scoped sub-locality fallback", () => {
 		expect(out.roots[0]!.children[0]!.lat).toBeUndefined()
 	})
 
-	test("prefers macrohood over neighbourhood when both bands hold an exact hit", async () => {
+	test("prefers macrohood over neighborhood when both bands hold an exact hit", async () => {
 		const macrohoodRow: ResolvedPlace = {
-			...bumplizNeighbourhood,
+			...bumplizNeighborhood,
 			id: 85_905_110,
 			placetype: "macrohood",
 			lat: 46.94,
 			lon: 7.39,
 		}
 
-		const backend = new FakeResolverBackend([switzerland, bumplizNeighbourhood, macrohoodRow])
+		const backend = new FakeResolverBackend([switzerland, bumplizNeighborhood, macrohoodRow])
 		const resolver = createWOFResolver(backend)
 
 		const input = tree("Bümpliz, Switzerland", [
@@ -1546,7 +1546,7 @@ describe("scoped sub-locality fallback", () => {
 	})
 
 	test("does not run without a country scope on a multi-node tree", async () => {
-		const backend = new FakeResolverBackend([bumplizNeighbourhood])
+		const backend = new FakeResolverBackend([bumplizNeighborhood])
 		const resolver = createWOFResolver(backend)
 
 		const input = tree("Bümpliz, Nowhereland", [
