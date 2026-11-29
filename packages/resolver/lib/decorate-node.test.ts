@@ -15,7 +15,7 @@ import type { AddressNode } from "@mailwoman/core/decoder"
 import { EMPTY_PLACE_FIELDS, type ResolvedPlace } from "@mailwoman/core/resolver"
 import { describe, expect, it } from "vitest"
 
-import { decorateNode, isResolvedWithCoord } from "#decorate-node"
+import { decorateNode, isResolvedWithCoord, placeOfNode } from "#decorate-node"
 
 const node = (over: Partial<AddressNode> = {}): AddressNode => ({
 	tag: "postcode",
@@ -257,5 +257,16 @@ describe("decorateNode replacing a place the resolver already wrote (#2994)", ()
 		decorateNode(n, place({ id: 85_861_711, placetype: "neighbourhood", country: "GB" }), [])
 
 		expect((n.considered as ResolvedPlace[]).map((p) => p.id)).toEqual([1_125_788_259, 2, 1])
+	})
+
+	it("writes resolver_name_role when nameRole is present and removes it on replacement", () => {
+		const n = node({ tag: "locality", value: "Фавор" })
+
+		decorateNode(n, place({ id: 404_527_057, name: "Mount Tabor", nameRole: "foreign-script" }), [])
+		expect(n.metadata?.["resolver_name_role"]).toBe("foreign-script")
+		expect(placeOfNode(n)?.nameRole).toBe("foreign-script")
+
+		decorateNode(n, arran, [])
+		expect(n.metadata?.["resolver_name_role"]).toBeUndefined()
 	})
 })

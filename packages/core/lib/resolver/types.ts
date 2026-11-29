@@ -136,6 +136,11 @@ export interface ResolvedPlace {
 	 */
 	matchedAlias?: true | null
 	/**
+	 * The matched alias's `name_role` from the candidate table
+	 * (`"abbr"`, `"variant"`, `"foreign-script"`, `"gloss"`), or `null` when primary or unstamped.
+	 */
+	nameRole?: string | null
+	/**
 	 * True when a hard scope excluded this place: it lies outside the default country
 	 * or the caller's parent place.
 	 *

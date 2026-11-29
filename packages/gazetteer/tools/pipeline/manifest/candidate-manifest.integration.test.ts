@@ -334,4 +334,16 @@ describe("candidateLayerManifest", () => {
 		expect(manifest.sourceVintage).toContain("build-local-inputs=1")
 		expect(manifest.license).toBe("CC-BY-4.0 AND ODbL-1.0 AND OGL-UK-3.0")
 	})
+
+	it("records name_role stamp counts in sourceVintage when supplied", async () => {
+		const adminDBPath = (await scratchDirectory())("n.db")
+
+		const manifest = await candidateLayerManifest({
+			...BASE,
+			adminDBPath,
+			nameRoles: { abbr: 12, variant: 34, foreignScript: 56, gloss: 78 },
+		})
+
+		expect(manifest.sourceVintage).toContain("name-roles=abbr:12,variant:34,foreign-script:56,gloss:78")
+	})
 })

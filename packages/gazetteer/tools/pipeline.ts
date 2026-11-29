@@ -396,6 +396,12 @@ export async function buildCandidate(
 				rowsBySource,
 				overturePart: result.overtureMatches != null,
 				outcomes: outcomes?.pin ?? null,
+				nameRoles: {
+					abbr: result.roleAbbr,
+					variant: result.roleVariant,
+					foreignScript: result.roleForeignScript,
+					gloss: result.roleGloss,
+				},
 			})
 		)
 

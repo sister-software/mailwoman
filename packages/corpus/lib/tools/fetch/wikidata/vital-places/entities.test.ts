@@ -1,6 +1,7 @@
 // SPDX-FileCopyrightText: Teffen Ellis and Mailwoman contributors
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
+import { SUPPORT_PROMISES } from "@mailwoman/codex/support"
 import { createFakeClock, type FakeClock, realDelay } from "@mailwoman/core/api/test-clocks"
 import {
 	type AxiosOverrides,
@@ -17,6 +18,7 @@ import { describe, expect, it } from "vitest"
 import {
 	buildEntitiesURL,
 	createWikidataAPIClient,
+	DEFAULT_LANGUAGES,
 	fetchVitalEntities,
 	readCountryCodes,
 	readEntityRecords,
@@ -66,6 +68,18 @@ const EIFFEL_TOWER: WikidataEntityBody = {
 }
 
 const ROW = { qid: "Q243", qrank: 5_000_000 }
+
+describe("DEFAULT_LANGUAGES", () => {
+	it("covers Hebrew and every input language declared in SUPPORT_PROMISES", () => {
+		expect(DEFAULT_LANGUAGES).toContain("he")
+
+		for (const promise of SUPPORT_PROMISES) {
+			const language = promise.input.split("-")[0]!
+
+			expect(DEFAULT_LANGUAGES, `missing promise language ${language} (${promise.input})`).toContain(language)
+		}
+	})
+})
 
 describe("buildEntitiesURL", () => {
 	it("asks for labels, aliases, claims and sitelinks in the named languages", () => {

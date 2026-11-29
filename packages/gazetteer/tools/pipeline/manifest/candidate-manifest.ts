@@ -94,6 +94,17 @@ export interface CandidateManifestInput {
 	 * The outcome definitions the artifact's outcome tables were compiled from, or null without them.
 	 */
 	outcomes?: OutcomeSpecPin | null
+
+	/**
+	 * The counts of alias rows stamped with each `name_role` during candidate build
+	 * (in pass precedence order: `abbr`, `foreignScript`, `variant`, `gloss`).
+	 */
+	nameRoles?: {
+		abbr: number
+		foreignScript: number
+		variant: number
+		gloss: number
+	}
 }
 
 /**
@@ -332,6 +343,9 @@ export async function candidateLayerManifest(input: CandidateManifestInput): Pro
 				: "importance=none") +
 			(typeof input.populationEstimated === "number" ? ` population-estimates=${input.populationEstimated}` : "") +
 			(input.outcomes ? ` outcomes=${input.outcomes.revision} outcomes-sha256=${input.outcomes.sha256}` : "") +
+			(input.nameRoles
+				? ` name-roles=abbr:${input.nameRoles.abbr},variant:${input.nameRoles.variant},foreign-script:${input.nameRoles.foreignScript},gloss:${input.nameRoles.gloss}`
+				: "") +
 			// Each source's rows and places, measured on the built table. Recorded here because a source's share
 			// is recoverable from the artifact itself only while its upstream release is still served.
 			(input.rowsBySource?.length

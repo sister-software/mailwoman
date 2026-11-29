@@ -128,6 +128,12 @@ export interface PlaceCandidate {
 	matchedAlias?: true | null
 
 	/**
+	 * The matched row's `name_role` (`"abbr"`, `"variant"`, `"foreign-script"`, `"gloss"`),
+	 * or `null` when unstamped or primary, by the candidate-table backend only.
+	 */
+	nameRole?: string | null
+
+	/**
 	 * The place's effective outcome set, read only for a query with `outcome`.
 	 */
 	outcomes?: readonly OutcomeMembership[] | null

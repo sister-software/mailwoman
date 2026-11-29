@@ -303,6 +303,54 @@ function adminConsumedInput(roots: readonly AddressNode[], parseInput: string): 
 }
 
 /**
+ * Tags that qualify an admin query with a parent division, country, or address component.
+ */
+const ENTITY_QUALIFIER_TAGS: ReadonlySet<string> = new Set([
+	"region",
+	"subregion",
+	"country",
+	"postcode",
+	"street",
+	"house_number",
+	"unit",
+	"po_box",
+])
+
+/**
+ * Reports whether the result is a bare (unqualified) admin answer whose winning
+ * node matched through `name_role === "foreign-script"`.
+ *
+ * A query carrying a region, subregion, country, postcode, street, house number,
+ * or comma-separated qualifier returns `false`, so qualified queries such as `Москва, Айдахо`
+ * and `הר תבור, ורמונט` never lose their admin match to the entity probe.
+ */
+function isBareForeignScriptAdminAnswer(
+	result: Pick<
+		ForkEntityAnswerTarget,
+		"lat" | "lon" | "resolution_tier" | "region" | "postcode" | "street" | "house_number"
+	>,
+	resolvedRoots: readonly AddressNode[],
+	parseInput: string
+): boolean {
+	if (result.resolution_tier !== "admin" || result.lat === null || result.lon === null) return false
+
+	if (result.region || result.postcode || result.street || result.house_number) return false
+
+	if (parseInput.includes(",")) return false
+
+	const allNodes = collectNodes(resolvedRoots, () => true)
+
+	if (allNodes.some((node) => ENTITY_QUALIFIER_TAGS.has(node.tag))) return false
+
+	const winner =
+		allNodes.find(
+			(node) => node.lat === result.lat && node.lon === result.lon && node.metadata?.["resolver_name_role"] != null
+		) ?? allNodes.find((node) => node.lat != null && node.metadata?.["resolver_name_role"] != null)
+
+	return winner?.metadata?.["resolver_name_role"] === "foreign-script"
+}
+
+/**
  * Writes the entity's coordinates, venue tier and admin coherence report to the result.
  */
 function applyForkEntityAnswer(
@@ -459,12 +507,14 @@ export function applyEntityTiers(
 		}
 	}
 
+	const bareForeignScriptAdmin = isBareForeignScriptAdminAnswer(result, resolvedRoots, parseInput)
+
 	if (
 		deps.poiVenueTier === true &&
 		deps.kind === "landmark" &&
 		(!result.venue || normalizeLocalityForKey(result.venue) === normalizeLocalityForKey(parseInput)) &&
 		deps.poiLookup &&
-		!adminConsumedInput(resolvedRoots, parseInput)
+		(!adminConsumedInput(resolvedRoots, parseInput) || bareForeignScriptAdmin)
 	) {
 		const entity = probeLandmarkEntity(parseInput, {
 			lookup: deps.poiLookup,
@@ -488,14 +538,15 @@ export function applyEntityTiers(
 		}
 	}
 
-	// An input that still has no coordinate and no venue span takes the exact-name probe on the whole input.
+	// An input that still has no coordinate (or a bare query whose admin winner matched only through
+	// `name_role === "foreign-script"`) and no venue span takes the exact-name probe on the whole input.
 	// The kind classifier's landmark rules read Latin head nouns, so a station written `渋谷駅` parses
 	// as an unresolved locality and would otherwise never reach the POI layer that holds it.
 	// A bare street (`Rodeo Drive`) also has no coordinate, so the probe refuses an input
 	// holding a street-type word and a parse holding a street, as the fork probe does.
 	if (
 		deps.poiVenueTier === true &&
-		result.lat === null &&
+		(result.lat === null || bareForeignScriptAdmin) &&
 		!result.venue &&
 		!result.street &&
 		deps.poiLookup &&
@@ -507,11 +558,15 @@ export function applyEntityTiers(
 			...(deps.rowFitsVenueHead ? { rowFitsVenueHead: deps.rowFitsVenueHead } : {}),
 		})
 
-		// The entity supplies the coordinate.
-		// The parse keeps its components, because a bare `Southbank` is both a locality name
+		// When replacing a bare foreign-script admin namesake, clear its admin components and hierarchy.
+		// Otherwise keep the parse's components, because a bare `Southbank` is both a locality name
 		// and a POI name, and the reading the parse chose stays visible to the caller.
 		if (entity) {
-			applyForkEntityAnswer(result, entity, resolvedRoots)
+			if (bareForeignScriptAdmin) {
+				answerAsWholeInputEntity(result, entity)
+			} else {
+				applyForkEntityAnswer(result, entity, resolvedRoots)
+			}
 		}
 	}
 

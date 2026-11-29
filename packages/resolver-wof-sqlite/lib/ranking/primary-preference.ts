@@ -86,11 +86,11 @@ export type RankedRow<R> = R & {
 	effectiveNegRank: number
 
 	/**
-	 * True when this row is an alias that the penalty moved behind the top primary for the same key.
+	 * True when this row is an alias moved behind a primary or home-script row for the same key.
 	 *
-	 * A demoted row loses `exactMatch`, so the resolver's country pin cannot promote
-	 * a coincidental exonym back over the primary.
-	 * A dominant alias is never demoted.
+	 * A demoted row loses `exactMatch`, so the resolver's country pin and importance rerank
+	 * cannot promote a coincidental exonym back over the primary or home-script match.
+	 * A dominant home-script alias is never demoted.
 	 */
 	demoted: boolean
 
@@ -120,7 +120,11 @@ export type RankedRow<R> = R & {
 /**
  * Re-ranks population-ordered candidate rows.
  *
- * An alias must beat the top primary by `delta` in log10 population, in any country.
+ * Non-primary `foreign-script` rows partition strictly below every primary
+ * or home-script row, even when no primary row is present (`topPrimary == null`).
+ * Within the remaining rows, an alias must beat the top primary by `delta` in
+ * log10 population, in any country.
+ *
  * A `delta` function returns the margin for one alias row against the top primary row.
  * The function returns the top `limit` rows.
  *
@@ -142,9 +146,12 @@ export function rankByPrimaryPreference<R extends PrimaryPreferenceRow>(
 		}
 	}
 
+	const isForeignScript = (r: R): boolean => r.is_primary !== 1 && r.name_role === "foreign-script"
+	const hasHomeOrPrimary = rows.some((r) => !isForeignScript(r))
 	const isAliasOfPrimary = (r: R): boolean => topPrimary != null && r.is_primary !== 1
 
 	const annotate = (r: R): RankedRow<R> => {
+		const foreignScript = isForeignScript(r)
 		const exempted = exemptVariantAliases && r.name_role === "variant" && isAliasOfPrimary(r)
 		const penalized = isAliasOfPrimary(r) && !exempted
 		const margin = penalized ? (typeof delta === "number" ? delta : delta(r, topPrimary!)) : 0
@@ -153,7 +160,7 @@ export function rankByPrimaryPreference<R extends PrimaryPreferenceRow>(
 		return {
 			...r,
 			effectiveNegRank,
-			demoted: penalized && effectiveNegRank > topPrimary!.neg_rank,
+			demoted: (hasHomeOrPrimary && foreignScript) || (penalized && effectiveNegRank > topPrimary!.neg_rank),
 			...(exempted ? { variantExempted: true as const } : {}),
 		}
 	}
@@ -177,6 +184,7 @@ export function rankByPrimaryPreference<R extends PrimaryPreferenceRow>(
 			// oxlint-disable-next-line unicorn/no-array-sort -- sorts a freshly-built array. toSorted would double-allocate on a hot path
 			.sort(
 				(a, b) =>
+					Number(isForeignScript(a.row)) - Number(isForeignScript(b.row)) ||
 					a.row.effectiveNegRank - b.row.effectiveNegRank ||
 					a.row.neg_rank - b.row.neg_rank ||
 					seatPreference(b.row) - seatPreference(a.row) ||

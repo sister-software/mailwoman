@@ -6,6 +6,7 @@
  */
 
 import { isOfficialLanguage } from "@mailwoman/codex/country"
+import { COUNTRY_WRITTEN_SCRIPTS } from "@mailwoman/codex/country/writing-systems"
 import type { DatabaseClient } from "@mailwoman/sqlite/client"
 import { tableExists } from "@mailwoman/sqlite/introspection"
 
@@ -37,9 +38,56 @@ export const GLOSS_EXCLUDED_PLACETYPES: ReadonlySet<string> = new Set([
 	"county",
 ])
 
+const NON_ASCII = /\P{ASCII}/u
+
+const foreignScriptRegexCache = new Map<string, RegExp | null>()
+
 /**
- * Stamp `name_role` on non-primary rows: `abbr` by provenance, `variant` by
- * own-name verdict, then `gloss` by key-volume anomaly.
+ * Compiles a Unicode set-subtraction regex matching any letter whose script is neither
+ * Common/Inherited, Latin (`Latn`), nor one of `country`'s written scripts.
+ *
+ * Returns `null` when `COUNTRY_WRITTEN_SCRIPTS` has no entry for `country`.
+ */
+function foreignScriptPatternFor(country: string): RegExp | null {
+	const cached = foreignScriptRegexCache.get(country)
+
+	if (cached !== undefined) return cached
+
+	const written = COUNTRY_WRITTEN_SCRIPTS[country]
+
+	if (!written?.length) {
+		foreignScriptRegexCache.set(country, null)
+
+		return null
+	}
+
+	const allowed = new Set<string>(["Latn", ...written])
+	const allowedClass = [...allowed].map((script) => `\\p{sc=${script}}`).join("")
+	const pattern = new RegExp(`[\\p{L}--[\\p{sc=Common}\\p{sc=Inherited}${allowedClass}]]`, "v")
+
+	foreignScriptRegexCache.set(country, pattern)
+
+	return pattern
+}
+
+/**
+ * Reports whether `nameKey` contains a non-Latin letter in a script outside `country`'s
+ * national and regional written scripts (`COUNTRY_WRITTEN_SCRIPTS`).
+ *
+ * Latin (`Latn`) is always exempt as the global romanization script, so `moskva` on `RU`,
+ * `peking` on `CN`, and `tokio` on `JP` return `false`.
+ */
+function isForeignScriptNameKey(nameKey: string, country: string): boolean {
+	if (!NON_ASCII.test(nameKey)) return false
+
+	const pattern = foreignScriptPatternFor(country)
+
+	return pattern !== null && pattern.test(nameKey)
+}
+
+/**
+ * Stamp `name_role` on non-primary rows: `abbr` by provenance, `foreign-script` by non-Latin script
+ * outside `COUNTRY_WRITTEN_SCRIPTS`, `variant` by own-name verdict, then `gloss` by key-volume anomaly.
  *
  * @returns The stamp counts plus the census the prototype exists to report:
  * how much of the ≥-threshold key tail has any role.
@@ -53,7 +101,14 @@ export function stampNameRoles(ctx: {
 	ptcodes: Map<string, number>
 	ccodes: Map<string, number>
 	progress: (phase: string, message: string) => void
-}): { roleGloss: number; roleAbbr: number; roleVariant: number; keyTailPlaces: number; keyTailWithRole: number } {
+}): {
+	roleGloss: number
+	roleAbbr: number
+	roleVariant: number
+	roleForeignScript: number
+	keyTailPlaces: number
+	keyTailWithRole: number
+} {
 	const { src, out, attrs, keyCounts, glossThreshold, progress } = ctx
 	progress("roles", "stamping name roles (gloss anomaly + abbr provenance)")
 
@@ -116,7 +171,8 @@ export function stampNameRoles(ctx: {
 		progress("roles", "source carries no `names` table — abbr detector skipped (gloss still runs)")
 	}
 
-	// Stamp order is precedence: abbr first, then the own-name variant verdict, then gloss fills what neither claimed.
+	// Stamp order is precedence: abbr first, then foreign-script, then the own-name
+	// variant verdict, then gloss fills what none of them claimed.
 	const roleAbbr = Number(
 		out
 			.prepare(
@@ -125,6 +181,55 @@ export function stampNameRoles(ctx: {
 					SELECT 1 FROM role_key rk WHERE rk.spr_id = cand_stage.spr_id AND rk.name_key = cand_stage.name_key)`
 			)
 			.run().changes
+	)
+
+	// Runs before variant and gloss so Cyrillic exonyms on Latin-script namesakes
+	// (such as `одесса` on Odessa, US or `лондон` on London, CA) receive `foreign-script` rather
+	// than `variant` (whose Cyrillic romanizer would otherwise match their primary name), and so
+	// zero-population hamlets with scraped non-Latin exonyms receive `foreign-script` rather than `gloss`.
+	// Latin romanizations (`brest` on `Брэст`, `moskva` on `Москва`) and home-script spelling
+	// variants (`харків` on `Харьков` in `UA`) stay unstamped here and proceed to `variant`.
+	out.exec(
+		"CREATE TEMP TABLE foreign_script_key (spr_id INTEGER NOT NULL, name_key TEXT NOT NULL, PRIMARY KEY (spr_id, name_key)) WITHOUT ROWID"
+	)
+
+	const insForeignScriptKey = out.prepare("INSERT OR IGNORE INTO foreign_script_key VALUES (?, ?)")
+	let foreignScriptScanned = 0
+
+	out.exec("BEGIN")
+
+	for (const r of out
+		.prepare("SELECT DISTINCT spr_id, name_key FROM cand_stage WHERE is_primary = 0 AND name_role IS NULL")
+		.iterate()) {
+		foreignScriptScanned++
+		const a = attrs.get(Number(r.spr_id))
+
+		if (!a) continue
+		const iso2 = iso2ByCID.get(a.cid) ?? "??"
+		const nameKey = String(r.name_key)
+
+		if (isForeignScriptNameKey(nameKey, iso2)) {
+			insForeignScriptKey.run(Number(r.spr_id), nameKey)
+		}
+	}
+
+	out.exec("COMMIT")
+
+	const roleForeignScript = Number(
+		out
+			.prepare(
+				`UPDATE cand_stage SET name_role = 'foreign-script'
+				 WHERE is_primary = 0 AND name_role IS NULL AND EXISTS (
+					SELECT 1 FROM foreign_script_key fsk WHERE fsk.spr_id = cand_stage.spr_id AND fsk.name_key = cand_stage.name_key)`
+			)
+			.run().changes
+	)
+
+	out.exec("DROP TABLE foreign_script_key")
+
+	progress(
+		"roles",
+		`foreign-script: ${roleForeignScript.toLocaleString()} of ${foreignScriptScanned.toLocaleString()} unstamped alias keys use a non-Latin foreign script`
 	)
 
 	// Runs before gloss so the place's own name remains its source name.
@@ -212,9 +317,10 @@ export function stampNameRoles(ctx: {
 
 	progress(
 		"roles",
-		`${roleAbbr.toLocaleString()} abbr + ${roleGloss.toLocaleString()} gloss rows stamped; ` +
+		`${roleAbbr.toLocaleString()} abbr + ${roleForeignScript.toLocaleString()} foreign-script + ` +
+			`${roleVariant.toLocaleString()} variant + ${roleGloss.toLocaleString()} gloss rows stamped; ` +
 			`key tail (>= ${glossThreshold} keys): ${keyTailWithRole.toLocaleString()} of ${keyTailPlaces.toLocaleString()} places carry a role`
 	)
 
-	return { roleGloss, roleAbbr, roleVariant, keyTailPlaces, keyTailWithRole }
+	return { roleGloss, roleAbbr, roleVariant, roleForeignScript, keyTailPlaces, keyTailWithRole }
 }

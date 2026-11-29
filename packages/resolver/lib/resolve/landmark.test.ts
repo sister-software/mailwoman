@@ -311,4 +311,66 @@ describe("applyLandmark", () => {
 			expect(roots[0]!.placeID).toBeUndefined()
 		})
 	})
+
+	describe("when the admin match used name_role === foreign-script", () => {
+		const MOUNT_TABOR_IL = hit({
+			qid: "Q193785",
+			name: "Mount Tabor",
+			country: "IL",
+			lat: 32.68625,
+			lon: 35.392917,
+			sitelinks: 58,
+			primary: false,
+		})
+
+		it("replaces a bare foreign-script admin match with a non-primary landmark hit (Фавор)", async () => {
+			const roots = [
+				node("locality", "Фавор", 0, {
+					placeID: "wof:404527057",
+					lat: 43.348996,
+					lon: -72.928151,
+					metadata: { resolver_country: "US", resolver_name_role: "foreign-script" },
+				}),
+			]
+
+			await applyLandmark(roots, "Фавор", lookup([MOUNT_TABOR_IL]))
+
+			expect(roots).toHaveLength(1)
+			expect(roots[0]).toMatchObject({ tag: "venue", placeID: "wikidata:Q193785", lat: 32.68625 })
+		})
+
+		it("never replaces a qualified foreign-script admin match (הר תבור, ורמונט)", async () => {
+			const vtLocality = node("locality", "הר תבור", 0, {
+				placeID: "wof:404527057",
+				lat: 43.348996,
+				lon: -72.928151,
+				metadata: { resolver_country: "US", resolver_name_role: "foreign-script" },
+			})
+
+			const vtRegion = node("region", "ורמונט", 9, {
+				placeID: "wof:85688913",
+				lat: 44,
+				lon: -72.7,
+				metadata: { resolver_country: "US" },
+			})
+
+			// Even if a US-country non-primary landmark hit existed, the qualified query keeps its admin match.
+			const usLandmarkAlias = hit({
+				qid: "Q999999",
+				name: "Mount Tabor Park",
+				country: "US",
+				lat: 45.51,
+				lon: -122.59,
+				sitelinks: 12,
+				primary: false,
+			})
+
+			const roots = [vtLocality, vtRegion]
+
+			await applyLandmark(roots, "הר תבור, ורמונט", lookup([MOUNT_TABOR_IL, usLandmarkAlias]))
+
+			expect(roots[0]).toBe(vtLocality)
+			expect(roots[0]!.placeID).toBe("wof:404527057")
+		})
+	})
 })

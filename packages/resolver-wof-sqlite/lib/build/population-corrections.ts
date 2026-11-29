@@ -44,13 +44,22 @@ export interface PopulationCorrection {
 /**
  * WOF id → the corrected population.
  *
- * One entry, because one row has been followed.
- * A second correction requires the same review.
+ * Each entry was checked against the record's own `gn:id` concordance and coordinates.
+ * Another correction requires the same review.
  *
  * Read the row's `gn:id` and confirm the coordinates agree.
  * Then record the second source's value.
  */
 export const POPULATION_CORRECTIONS: Readonly<Record<number, PopulationCorrection>> = {
+	101_922_341: {
+		geonamesID: "284315",
+		population: 29_019,
+		recorded: 0,
+		note:
+			"Bethlehem (Beit Lahm), West Bank (`PS`). The WOF record sits at 31.706 / 35.204 with no `wof:population` " +
+			"or `gn:population` (`qs:pop: 0`). GeoNames 284315 — the id that record's own `gn:id` concordance lists — " +
+			"sits at 31.705 / 35.204, about 146 m away, classed `PPLA2`, with population 29,019.",
+	},
 	102_030_887: {
 		geonamesID: "1278149",
 		population: 1_175_116,
