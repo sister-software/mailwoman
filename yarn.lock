@@ -6846,7 +6846,7 @@ __metadata:
     "@protomaps/basemaps": "npm:^5.7.2"
     "@sister.software/docusaurus-theme": "npm:^14.8.0"
     "@sister.software/fonts": "npm:^14.8.0"
-    "@sister.software/theme": "npm:^14.8.0"
+    "@sister.software/theme": "npm:^15.0.0"
     "@storybook/addon-docs": "npm:^10.6.5"
     "@storybook/react-vite": "npm:^10.6.5"
     "@tanstack/react-table": "npm:8.21.3"
@@ -7679,7 +7679,7 @@ __metadata:
     "@mailwoman/recognizer": "workspace:*"
     "@mailwoman/spatial": "workspace:*"
     "@sister.software/fonts": "npm:^14.8.0"
-    "@sister.software/theme": "npm:^14.8.0"
+    "@sister.software/theme": "npm:^15.0.0"
     "@storybook/addon-docs": "npm:^10.6.5"
     "@storybook/react-vite": "npm:^10.6.5"
     "@styleframe/core": "npm:^3.7.0"
@@ -10912,6 +10912,13 @@ __metadata:
   languageName: node
   linkType: hard
 
+"@sister.software/fonts@npm:^15.0.0":
+  version: 15.0.0
+  resolution: "@sister.software/fonts@npm:15.0.0"
+  checksum: 10/bc0413f1d4564522029c64b95ee69f90ef68b436f8e288e7b845fed751a438d42037970c5f730f12b5f371b7d7d207b1d883fc70121c288970bc68e758ff08ab
+  languageName: node
+  linkType: hard
+
 "@sister.software/h3@npm:^1.1.0":
   version: 1.1.0
   resolution: "@sister.software/h3@npm:1.1.0"
@@ -10948,6 +10955,16 @@ __metadata:
     "@sister.software/fonts": "npm:^14.8.0"
     styleframe: "npm:^3.9.1"
   checksum: 10/39cdcd8ec9a2c8095dc399d61dbc5d72e2f05a28afdbd8c265b39602194f383ed018ec32a9b68ee5d1163cb2e8da6add80abdfbf4def63758cd3f1c2982d657f
+  languageName: node
+  linkType: hard
+
+"@sister.software/theme@npm:^15.0.0":
+  version: 15.0.0
+  resolution: "@sister.software/theme@npm:15.0.0"
+  dependencies:
+    "@sister.software/fonts": "npm:^15.0.0"
+    styleframe: "npm:^3.9.1"
+  checksum: 10/6af5923b360d71c079b6971a80ccc5f71628fcce8d65a620d2315d62354552b4f5042e90a8cd27fe1dfcb11e46bfba6d55838fc7ca204634e5148e97cccf35c3
   languageName: node
   linkType: hard
 
