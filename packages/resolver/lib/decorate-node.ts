@@ -46,6 +46,7 @@ export const PICK_METADATA_KEYS = [
 	"resolver_encyclopedic",
 	"resolver_importance",
 	"resolver_matched_alias",
+	"resolver_name_role",
 	"resolver_bbox",
 	"postcode_city_mismatch",
 	"resolution_quality",
@@ -103,6 +104,7 @@ export function placeOfNode(node: AddressNode): ResolvedPlace | null {
 		prominence: number("resolver_prominence"),
 		importance: number("resolver_importance"),
 		...(meta["resolver_matched_alias"] ? { matchedAlias: true as const } : {}),
+		...(typeof meta["resolver_name_role"] === "string" ? { nameRole: meta["resolver_name_role"] } : {}),
 	}
 }
 
@@ -206,6 +208,10 @@ export function decorateNode(
 
 	if (resolved.matchedAlias) {
 		node.metadata["resolver_matched_alias"] = true
+	}
+
+	if (resolved.nameRole) {
+		node.metadata["resolver_name_role"] = resolved.nameRole
 	}
 
 	// A point-only row stores its coordinate as both corners, and a row stored

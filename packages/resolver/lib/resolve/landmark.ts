@@ -44,6 +44,13 @@ import { writtenCountryCode } from "#resolve/country-code"
 const ADDRESS_TAGS: ReadonlySet<string> = new Set(["house_number", "postcode", "unit", "po_box"])
 
 /**
+ * The admin-qualifier tags that mark a query as qualified rather than bare.
+ *
+ * A foreign-script admin match yields to a landmark only on a bare query.
+ */
+const QUALIFIER_TAGS: ReadonlySet<string> = new Set(["region", "subregion", "country"])
+
+/**
  * The namesakes a landmark answer lists: OpenStreetMap can hold hundreds of parks under one name.
  */
 const LISTED_ALTERNATIVES = 8
@@ -199,7 +206,16 @@ export async function applyLandmark(
 
 	// A translation or alias is the weakest claim on a name, so it answers only where the
 	// gazetteer holds none: `Hamburg` is an alias of Hamburg Airport and the name of a city.
+	// On a bare (unqualified) query, an admin match reached through `name_role ===
+	// "foreign-script"` doesn't block the landmark answer, so `Фавор` reaches Mount Tabor in
+	// Israel rather than Mount Tabor, Vermont, while a qualified query such as
+	// `הר תבור, ורמונט` keeps its admin match.
 	const resolved = roots.filter((root) => typeof root.placeID === "string")
+	const hasQualifier = hasContext || nodes.some((node) => QUALIFIER_TAGS.has(node.tag))
+
+	const isForeignScriptAdmin = (node: AddressNode): boolean =>
+		node.metadata?.["resolver_name_role"] === "foreign-script"
+
 	const fromOSM = leader.qid.startsWith(OSM_LANDMARK_PREFIX)
 
 	// The parser reads `Wall Street` and `Times Square` as streets, and `Central Park` as a venue.
@@ -227,13 +243,16 @@ export async function applyLandmark(
 		// in South Carolina yields to the park in Atlanta.
 		const holdsName = (node: AddressNode) =>
 			typeof node.placeID === "string" &&
+			(hasQualifier || !isForeignScriptAdmin(node)) &&
 			foldName(node.value) === foldName(name) &&
 			(!readsAsPark || Number(node.metadata?.["resolver_score"] ?? 0) > 0)
 
 		if (nodes.some(holdsName)) return
 	} else {
 		const nameResolved = resolved.some(
-			(root) => root.start < nameEnd || root.value.toLowerCase() === name.toLowerCase()
+			(root) =>
+				(hasQualifier || !isForeignScriptAdmin(root)) &&
+				(root.start < nameEnd || root.value.toLowerCase() === name.toLowerCase())
 		)
 
 		// `Baker Street` is an alias of the tube station, and the street keeps its name.

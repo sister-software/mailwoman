@@ -28,6 +28,15 @@ const CCODES = new Map([
 	["FR", 0],
 	["US", 1],
 	["ES", 2],
+	["RU", 3],
+	["CN", 4],
+	["JP", 5],
+	["IN", 6],
+	["PS", 7],
+	["ZA", 8],
+	["CA", 9],
+	["BY", 10],
+	["UA", 11],
 ])
 
 const PTCODES = new Map([
@@ -44,7 +53,7 @@ const THRESHOLD = 3
 interface PlaceSpec {
 	sid: number
 	name: string
-	country: "FR" | "US" | "ES"
+	country: "FR" | "US" | "ES" | "RU" | "CN" | "JP" | "IN" | "PS" | "ZA" | "CA" | "BY" | "UA"
 	placetype: "locality" | "country"
 	pop?: number
 	imp?: number | null
@@ -312,5 +321,127 @@ describe("stampNameRoles: the key-tail census", () => {
 		// It has no role.
 		expect(keyTailPlaces).toBe(2)
 		expect(keyTailWithRole).toBe(1)
+	})
+})
+
+describe("stampNameRoles: the foreign-script detector", () => {
+	test("exempts Latin aliases on non-Latin countries (moskva, peking, tokio)", async () => {
+		const { roleForeignScript, roleOf } = await stamp(
+			[
+				{ sid: 1, name: "Москва", country: "RU", placetype: "locality", pop: 11_503_501, aliases: ["Moskva"] },
+				{ sid: 2, name: "北京市", country: "CN", placetype: "locality", pop: 19_612_368, aliases: ["Peking"] },
+				{ sid: 3, name: "東京都", country: "JP", placetype: "locality", pop: 13_159_388, aliases: ["Tokio"] },
+			],
+			[]
+		)
+
+		expect(roleForeignScript).toBe(0)
+		expect(roleOf.get("1:moskva")).not.toBe("foreign-script")
+		expect(roleOf.get("2:peking")).toBeNull()
+		expect(roleOf.get("3:tokio")).toBeNull()
+	})
+
+	test("exempts regional official scripts from COUNTRY_WRITTEN_SCRIPTS (சென்னை in IN, בית לחם in PS)", async () => {
+		const { roleForeignScript, roleOf } = await stamp(
+			[
+				{ sid: 1, name: "Chennai", country: "IN", placetype: "locality", pop: 4_646_732, aliases: ["சென்னை"] },
+				{
+					sid: 2,
+					name: "Bethlehem (Beit Lahm)",
+					country: "PS",
+					placetype: "locality",
+					aliases: ["בית לחם"],
+				},
+			],
+			[]
+		)
+
+		expect(roleForeignScript).toBe(0)
+		expect(roleOf.get("1:சென்னை")).toBeNull()
+		expect(roleOf.get("2:בית לחם")).toBeNull()
+	})
+
+	test("stamps non-Latin foreign-script aliases on US and ZA namesakes, never primary rows", async () => {
+		const { roleForeignScript, roleOf } = await stamp(
+			[
+				{
+					sid: 1,
+					name: "Mount Tabor",
+					country: "US",
+					placetype: "locality",
+					pop: 211,
+					aliases: ["הר תבור", "Фавор", "Berg Tabor"],
+				},
+				{
+					sid: 2,
+					name: "Bethlehem",
+					country: "ZA",
+					placetype: "locality",
+					pop: 83_654,
+					aliases: ["בית לחם"],
+				},
+				{
+					sid: 3,
+					name: "הר תבור",
+					country: "US",
+					placetype: "locality",
+					aliases: [],
+				},
+			],
+			[]
+		)
+
+		expect(roleForeignScript).toBe(3)
+		expect(roleOf.get("1:הר תבור")).toBe("foreign-script")
+		expect(roleOf.get("1:фавор")).toBe("foreign-script")
+		expect(roleOf.get("1:berg tabor")).toBeNull()
+		expect(roleOf.get("2:בית לחם")).toBe("foreign-script")
+		// A primary row never receives foreign-script, whatever its script.
+		expect(roleOf.get("3:הר תבור")).toBeNull()
+	})
+
+	test("runs before gloss so zero-population key-tail hamlets take foreign-script on non-Latin exonyms", async () => {
+		const { roleForeignScript, roleGloss, roleOf } = await stamp(
+			[
+				{
+					sid: 1,
+					name: "Sunset",
+					country: "US",
+					placetype: "locality",
+					pop: 0,
+					aliases: ["Закат", "شروق الشمس", "Coucher de soleil", "Sonnenuntergang"],
+				},
+			],
+			[]
+		)
+
+		expect(roleForeignScript).toBe(2)
+		expect(roleGloss).toBe(2)
+		expect(roleOf.get("1:закат")).toBe("foreign-script")
+		expect(roleOf.get("1:شروق الشمس")).toBe("foreign-script")
+		expect(roleOf.get("1:coucher de soleil")).toBe("gloss")
+		expect(roleOf.get("1:sonnenuntergang")).toBe("gloss")
+	})
+
+	test("runs before variant so Cyrillic exonyms on Latin-script namesakes take foreign-script while legitimate variants stay variant", async () => {
+		const { roleForeignScript, roleVariant, roleOf } = await stamp(
+			[
+				{ sid: 1, name: "Odessa", country: "US", placetype: "locality", pop: 114_428, aliases: ["Одесса"] },
+				{ sid: 2, name: "London", country: "CA", placetype: "locality", pop: 422_324, aliases: ["Лондон"] },
+				{ sid: 3, name: "Брэст", country: "BY", placetype: "locality", pop: 343_985, aliases: ["Brest"] },
+				{ sid: 4, name: "Харьков", country: "UA", placetype: "locality", pop: 1_430_885, aliases: ["Харків"] },
+				{ sid: 5, name: "Одесса", country: "UA", placetype: "locality", pop: 1_015_826, aliases: ["Одеса"] },
+			],
+			[]
+		)
+
+		expect(roleForeignScript).toBe(2)
+		expect(roleVariant).toBe(2)
+		expect(roleOf.get("1:одесса")).toBe("foreign-script")
+		expect(roleOf.get("2:лондон")).toBe("foreign-script")
+		expect(roleOf.get("3:brest")).toBe("variant")
+		expect(roleOf.get("4:харків")).toBe("variant")
+		// Home-script Cyrillic in UA is never foreign-script (0.833 < 0.85 stays unstamped rather than variant).
+		expect(roleOf.get("5:одеса")).toBeNull()
 	})
 })

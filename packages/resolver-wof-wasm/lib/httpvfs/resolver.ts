@@ -33,12 +33,12 @@ type CandidateProbeRow = Pick<
 	| "max_lon"
 	| "neg_rank"
 > &
-	Partial<Pick<CandidateTable, "population" | "is_primary" | "importance">>
+	Partial<Pick<CandidateTable, "population" | "is_primary" | "importance" | "name_role">>
 
 const CANDIDATE_PROBE_COLUMNS =
 	"spr_id, name, country_id, placetype_id, latitude, longitude, min_lat, min_lon, max_lat, max_lon, neg_rank"
 
-const OPTIONAL_CANDIDATE_COLUMNS = ["population", "is_primary", "importance"] as const
+const OPTIONAL_CANDIDATE_COLUMNS = ["population", "is_primary", "importance", "name_role"] as const
 
 interface CandidateCodeMaps {
 	countryToID: Map<string, number>
@@ -246,6 +246,7 @@ export class WOFCandidateTableLookup implements MailwomanLookupLike {
 				...(typeof row.importance === "number" && Number.isFinite(row.importance)
 					? { importance: row.importance }
 					: {}),
+				...(typeof row.name_role === "string" ? { nameRole: row.name_role } : {}),
 				bbox: hasBbox
 					? {
 							minLat: Number(row.min_lat),

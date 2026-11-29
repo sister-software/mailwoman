@@ -801,3 +801,139 @@ describe("the Empire State Building pair (#2570)", () => {
 		expect(result.resolution_tier).toBe("admin")
 	})
 })
+
+describe("applyEntityTiers for a foreign-script admin winner (#3565)", () => {
+	const mountTaborIL = stubLookup([
+		{ name: "הר תבור", categoryID: "mountain", lat: 32.68625, lon: 35.392917, country: "IL" },
+	])
+
+	const bareAdminResult = (name: string) => ({
+		lat: 43.348996 as number | null,
+		lon: -72.928151 as number | null,
+		resolution_tier: "admin" as string | null,
+		countryCode: "US" as string | null,
+		venue: null as string | null,
+		entity: null,
+		admin_coherence: null,
+		locality: name as string | null,
+		region: null as string | null,
+		postcode: null as string | null,
+		street: null as string | null,
+		house_number: null as string | null,
+		components: { locality: name } as Record<string, string | undefined>,
+		hierarchy: [{ tag: "locality", name: "Mount Tabor" }] as unknown[],
+	})
+
+	const adminNode = (value: string, role?: string): AddressNode => ({
+		tag: "locality",
+		value,
+		start: 0,
+		end: value.length,
+		confidence: 0.9,
+		children: [],
+		lat: 43.348996,
+		lon: -72.928151,
+		placeID: "wof:404527057",
+		...(role ? { metadata: { resolver_name_role: role } } : {}),
+	})
+
+	it("lets the entity probe replace a bare foreign-script admin match when a landmark matches", () => {
+		const result = bareAdminResult("הר תבור")
+
+		applyEntityTiers(result, [], "הר תבור", [adminNode("הר תבור", "foreign-script")], {
+			poiLookup: mountTaborIL,
+			isStreetGeneric: NO_GENERICS,
+			poiVenueTier: true,
+			kind: "vague",
+		})
+
+		expect(result.resolution_tier).toBe("venue")
+		expect(result.lat).toBeCloseTo(32.68625)
+		expect(result.countryCode).toBe("IL")
+		expect(result.venue).toBe("הר תבור")
+		expect(result.locality).toBeNull()
+		expect(result.hierarchy).toEqual([])
+	})
+
+	it("keeps a bare foreign-script admin match when no entity matches", () => {
+		const result = bareAdminResult("הר תבור")
+
+		applyEntityTiers(result, [], "הר תבור", [adminNode("הר תבור", "foreign-script")], {
+			poiLookup: stubLookup([]),
+			isStreetGeneric: NO_GENERICS,
+			poiVenueTier: true,
+			kind: "vague",
+		})
+
+		expect(result.resolution_tier).toBe("admin")
+		expect(result.lat).toBeCloseTo(43.348996)
+		expect(result.countryCode).toBe("US")
+	})
+
+	it("keeps a bare home-script admin match even when a same-named entity exists", () => {
+		const result = bareAdminResult("הר תבור")
+
+		applyEntityTiers(result, [], "הר תבור", [adminNode("הר תבור")], {
+			poiLookup: mountTaborIL,
+			isStreetGeneric: NO_GENERICS,
+			poiVenueTier: true,
+			kind: "vague",
+		})
+
+		expect(result.resolution_tier).toBe("admin")
+		expect(result.lat).toBeCloseTo(43.348996)
+	})
+
+	it("never overrides a qualified foreign-script admin match (הר תבור, ורמונט / Москва, Айдахо)", () => {
+		const qualifiedRoots: AddressNode[] = [
+			adminNode("הר תבור", "foreign-script"),
+			{
+				tag: "region",
+				value: "ורמונט",
+				start: 9,
+				end: 15,
+				confidence: 0.9,
+				children: [],
+				lat: 44,
+				lon: -72.7,
+				placeID: "wof:85688913",
+			},
+		]
+
+		const result = { ...bareAdminResult("הר תבור"), region: "ורמונט" as string | null }
+
+		applyEntityTiers(result, [], "הר תבור, ורמונט", qualifiedRoots, {
+			poiLookup: mountTaborIL,
+			isStreetGeneric: NO_GENERICS,
+			poiVenueTier: true,
+			kind: "locality_only",
+		})
+
+		expect(result.resolution_tier).toBe("admin")
+		expect(result.lat).toBeCloseTo(43.348996)
+		expect(result.countryCode).toBe("US")
+
+		// Even without a comma in parseInput, a region node in resolvedRoots marks the query as qualified.
+		const noCommaResult = bareAdminResult("Москва")
+		const moscowEntity = stubLookup([{ name: "Москва Айдахо", lat: 55.75, lon: 37.62, country: "RU" }])
+
+		applyEntityTiers(
+			noCommaResult,
+			[],
+			"Москва Айдахо",
+			[
+				adminNode("Москва", "foreign-script"),
+				{ tag: "region", value: "Айдахо", start: 7, end: 13, confidence: 0.9, children: [] },
+			],
+			{
+				poiLookup: moscowEntity,
+				isStreetGeneric: NO_GENERICS,
+				poiVenueTier: true,
+				kind: "locality_only",
+			}
+		)
+
+		expect(noCommaResult.resolution_tier).toBe("admin")
+		expect(noCommaResult.lat).toBeCloseTo(43.348996)
+	})
+})

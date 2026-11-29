@@ -61,9 +61,8 @@ export interface CandidateTable {
 	 */
 	importance: number | null
 	/**
-	 * The name's detected role on this row (`'abbr'`, `'gloss'` or `'variant'`),
+	 * The name's detected role on this row (`'abbr'`, `'foreign-script'`, `'variant'` or `'gloss'`),
 	 * or NULL when no role was detected.
-	 * The column is write-only in this build generation.
 	 */
 	name_role: string | null
 }

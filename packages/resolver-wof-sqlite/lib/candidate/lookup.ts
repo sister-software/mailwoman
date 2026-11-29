@@ -72,8 +72,8 @@ type CandidateRow = Pick<
 	| "is_primary"
 	| "population"
 > &
-	// Optional because older artifacts may not include `importance`.
-	Partial<Pick<CandidateTable, "importance">>
+	// Optional because older artifacts may not include `importance` or `name_role`.
+	Partial<Pick<CandidateTable, "importance" | "name_role">>
 
 /**
  * What a containment re-rank needs beside the rows: the keys to inject contained
@@ -391,6 +391,13 @@ export class WOFCandidateTableLookup extends SQLiteLookup<CandidateDatabase> imp
 
 		for (const row of rows) {
 			row.containedByQualifier = contained(Number(row.spr_id))
+
+			// A foreign-script namesake contained by the query's stated qualifier
+			// (`Москва, Айдахо`, `בית לחם, פנסילבניה`) re-enters the exact tier
+			// so `partitionByContainment` places it ahead of uncontained home-script candidates.
+			if (row.containedByQualifier && row.name_role === "foreign-script" && row.demoted) {
+				row.demoted = false
+			}
 		}
 
 		const present = new Set(rows.map((row) => Number(row.spr_id)))
@@ -398,7 +405,7 @@ export class WOFCandidateTableLookup extends SQLiteLookup<CandidateDatabase> imp
 
 		const injectSQL = (primaryOnly: boolean): string =>
 			"SELECT spr_id, name, country_id, placetype_id, latitude, longitude, min_lat, min_lon, max_lat, max_lon, neg_rank, is_primary, population" +
-			`${this.#importanceSelect} FROM candidate WHERE ${["name_key = ?", ...opts.shapeFilters, ...(primaryOnly ? ["is_primary = 1"] : [])].join(" AND ")} ` +
+			`${this.#importanceSelect}${this.#roleSelect} FROM candidate WHERE ${["name_key = ?", ...opts.shapeFilters, ...(primaryOnly ? ["is_primary = 1"] : [])].join(" AND ")} ` +
 			"ORDER BY neg_rank ASC LIMIT ?"
 
 		const injectFrom = (key: string, primaryOnly: boolean): void => {
@@ -435,7 +442,7 @@ export class WOFCandidateTableLookup extends SQLiteLookup<CandidateDatabase> imp
 
 			const bandSQL =
 				"SELECT spr_id, name, country_id, placetype_id, latitude, longitude, min_lat, min_lon, max_lat, max_lon, neg_rank, is_primary, population" +
-				`${this.#importanceSelect} FROM candidate WHERE name_key = ? AND placetype_id IN (${bandIDs.map(() => "?").join(",")}) AND ${bandNames} ` +
+				`${this.#importanceSelect}${this.#roleSelect} FROM candidate WHERE name_key = ? AND placetype_id IN (${bandIDs.map(() => "?").join(",")}) AND ${bandNames} ` +
 				`${opts.outcomeFilter ? `AND ${opts.outcomeFilter.sql} ` : ""}ORDER BY neg_rank ASC LIMIT ?`
 
 			const fetched = allRows<CandidateRow>(
@@ -790,7 +797,7 @@ export class WOFCandidateTableLookup extends SQLiteLookup<CandidateDatabase> imp
 
 		this.#placeProbe ??= this.database.prepare(
 			"SELECT spr_id, name, country_id, placetype_id, latitude, longitude, min_lat, min_lon, max_lat, max_lon, neg_rank, is_primary, population" +
-				`${this.#importanceSelect} FROM candidate WHERE spr_id = ? ORDER BY is_primary DESC LIMIT 1`
+				`${this.#importanceSelect}${this.#roleSelect} FROM candidate WHERE spr_id = ? ORDER BY is_primary DESC LIMIT 1`
 		)
 
 		const row = this.#placeProbe.get(id) as CandidateRow | undefined
@@ -831,6 +838,8 @@ export class WOFCandidateTableLookup extends SQLiteLookup<CandidateDatabase> imp
 			variantAliasExempted: row.variantExempted ? true : null,
 
 			matchedAlias: row.is_primary === 0 ? true : null,
+
+			nameRole: typeof row.name_role === "string" ? row.name_role : null,
 
 			population: hasPopulation ? row.population : null,
 			referential: hasPopulation ? referentialFromPopulation(row.population) : null,

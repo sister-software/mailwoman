@@ -1220,3 +1220,65 @@ describe("Admin-containment re-rank through findPlace ( stage 2)", () => {
 		expect(hits.every((h) => h.containedByQualifier === null)).toBe(true)
 	})
 })
+
+describe("foreign-script ranking and containment through buildCandidateTable + findPlace (#3565)", () => {
+	test("propagates nameRole, ranks PS home-script ahead of PA foreign-script on bare query, and lets qualifier reach PA", async () => {
+		const adminPath = scratch.path("admin-foreign-script.db")
+		const outPath = scratch.path("candidate-foreign-script.db")
+
+		using db = new DatabaseClient<WOFDatabase>(adminPath)
+
+		db.exec(`
+			CREATE TABLE spr (
+				id INTEGER PRIMARY KEY, parent_id INTEGER, name TEXT, placetype TEXT, country TEXT,
+				latitude REAL, longitude REAL, min_latitude REAL, min_longitude REAL, max_latitude REAL, max_longitude REAL,
+				is_current INTEGER, is_deprecated INTEGER, is_ceased INTEGER, is_superseded INTEGER, is_superseding INTEGER,
+				lastmodified INTEGER
+			);
+			CREATE TABLE place_population (id INTEGER PRIMARY KEY, population INTEGER);
+			CREATE TABLE place_search (wof_id INTEGER PRIMARY KEY, alt_names TEXT);
+			CREATE TABLE place_abbr (id INTEGER, abbr TEXT);
+			CREATE TABLE ancestors (id INTEGER, ancestor_id INTEGER, ancestor_placetype TEXT);
+			CREATE TABLE names (id INTEGER, name TEXT, language TEXT, privateuse TEXT, official INTEGER);
+
+			INSERT INTO spr VALUES (10, 0, 'Pennsylvania', 'region', 'US', 40.9, -77.8, 39.7, -80.5, 42.3, -74.7, 1, 0, 0, 0, 0, 0);
+			INSERT INTO spr VALUES (101717907, 10, 'Bethlehem', 'locality', 'US', 40.626, -75.369, 40.58, -75.43, 40.67, -75.31, 1, 0, 0, 0, 0, 0);
+			INSERT INTO spr VALUES (101922341, 0, 'Bethlehem (Beit Lahm)', 'locality', 'PS', 31.706, 35.204, 31.69, 35.18, 31.72, 35.22, 1, 0, 0, 0, 0, 0);
+
+			INSERT INTO place_population VALUES (10, 12800000);
+			INSERT INTO place_population VALUES (101717907, 76251);
+
+			INSERT INTO place_search VALUES (10, 'Pennsylvania${ALIAS_SEPARATOR}פנסילבניה');
+			INSERT INTO place_search VALUES (101717907, 'Bethlehem${ALIAS_SEPARATOR}בית לחם');
+			INSERT INTO place_search VALUES (101922341, 'Bethlehem (Beit Lahm)${ALIAS_SEPARATOR}בית לחם');
+
+			INSERT INTO ancestors VALUES (101717907, 10, 'region');
+		`)
+
+		const built = await buildCandidateTable({ input: adminPath, output: outPath })
+
+		expect(built.roleForeignScript).toBeGreaterThanOrEqual(2)
+
+		using lk = new WOFCandidateTableLookup({ databasePath: outPath })
+
+		const bare = await lk.findPlace({ text: "בית לחם", placetype: "locality", limit: 5 })
+
+		expect(bare.map((h) => h.id)).toEqual([101_922_341, 101_717_907])
+		expect(bare[0]!.nameRole).toBeNull()
+		expect(bare[0]!.exactMatch).toBe(true)
+		expect(bare[1]!.nameRole).toBe("foreign-script")
+		expect(bare[1]!.exactMatch).toBe(false)
+
+		const qualified = await lk.findPlace({
+			text: "בית לחם",
+			placetype: "locality",
+			regionQualifier: "פנסילבניה",
+			limit: 5,
+		})
+
+		expect(qualified.map((h) => h.id)).toEqual([101_717_907, 101_922_341])
+		expect(qualified[0]!.containedByQualifier).toBe(true)
+		expect(qualified[0]!.nameRole).toBe("foreign-script")
+		expect(qualified[0]!.exactMatch).toBe(true)
+	})
+})

@@ -222,6 +222,18 @@ export interface BuildCandidateResult {
 	roleAbbr: number
 
 	/**
+	 * The count of alias rows stamped `name_role = 'variant'`, which marks an
+	 * own-name spelling or transliteration variant.
+	 */
+	roleVariant: number
+
+	/**
+	 * The count of alias rows stamped `name_role = 'foreign-script'`, which marks a
+	 * non-Latin alias outside the country's written scripts.
+	 */
+	roleForeignScript: number
+
+	/**
 	 * The count of admin places whose staged key count reached the gloss key threshold.
 	 * It is the denominator for `keyTailWithRole`.
 	 */

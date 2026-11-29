@@ -123,8 +123,26 @@ const WIKIDATA_API_RETRY_BASE_DELAY_MS = 5000
 
 /**
  * The languages whose labels and aliases are kept when a caller passes none.
+ *
+ * Covers every language declared in `SUPPORT_PROMISES` (`en`, `fr`, `es`, `de`, `it`,
+ * `nl`, `pl`, `pt`, `sv`, `ja`) alongside `ru`, `zh`, `ar`, and `he`.
  */
-export const DEFAULT_LANGUAGES: readonly string[] = ["en", "fr", "es", "de", "it", "pt", "ru", "ja", "zh", "ar"]
+export const DEFAULT_LANGUAGES: readonly string[] = [
+	"en",
+	"fr",
+	"es",
+	"de",
+	"it",
+	"pt",
+	"ru",
+	"ja",
+	"zh",
+	"ar",
+	"he",
+	"nl",
+	"pl",
+	"sv",
+]
 
 /**
  * The item for Earth, the globe a kept coordinate must sit on.
