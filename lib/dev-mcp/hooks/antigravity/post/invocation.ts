@@ -3,7 +3,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
 /**
- * Antigravity PostInvocation hook: drains file edits recorded by `post-tool-use.ts` during the
+ * Antigravity PostInvocation hook: drains file edits recorded by `post/tool-use.ts` during the
  * invocation, runs symbol-precheck and Vale prose checks, and injects findings via `injectSteps`.
  *
  * Error-severity Vale findings set `terminationBehavior: "force_continue"`

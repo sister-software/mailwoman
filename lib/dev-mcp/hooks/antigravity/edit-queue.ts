@@ -2,9 +2,9 @@
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
 /**
- * Shared pending-edit queue between Antigravity's `PostToolUse` and `PostInvocation` hooks.
+ * Shared pending-edit queue between Antigravity's PostToolUse and `PostInvocation` hooks.
  *
- * Antigravity's `PostToolUse` hook expects `{}` on stdout and cannot inject feedback directly.
+ * Antigravity's PostToolUse hook expects `{}` on stdout and cannot inject feedback directly.
  * `PostInvocation` runs right after the turn's tool calls finish and accepts `injectSteps`.
  *
  * This module writes file edits to a per-conversation temp file to bridge the two events.

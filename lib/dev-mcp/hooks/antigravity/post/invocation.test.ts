@@ -9,7 +9,7 @@ import { describe, expect, it } from "vitest"
 
 import { recordPendingEdit } from "#dev-mcp/hooks/antigravity/edit-queue"
 
-const HOOK = fileURLToPath(import.meta.resolve("#dev-mcp/hooks/antigravity/post-invocation"))
+const HOOK = fileURLToPath(import.meta.resolve("#dev-mcp/hooks/antigravity/post/invocation"))
 const REPO_ROOT = repoRootPath().replace(/\/$/u, "")
 
 interface PostInvocationOutput {

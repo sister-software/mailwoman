@@ -6,7 +6,7 @@
  * Antigravity PostToolUse hook: mirrors `update_steps` into the linked GitHub issue and queues
  * `write_file` / `edit_file` edits for symbol-precheck and Vale prose checks in `PostInvocation`.
  *
- * Antigravity expects `{}` on stdout from `PostToolUse`.
+ * Antigravity expects `{}` on stdout from the PostToolUse hook.
  * Every error path stays silent and prints `{}` so a hook failure never interrupts tool execution.
  */
 

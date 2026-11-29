@@ -9,7 +9,7 @@ import { describe, expect, it } from "vitest"
 
 import { drainPendingEdits } from "#dev-mcp/hooks/antigravity/edit-queue"
 
-const HOOK = fileURLToPath(import.meta.resolve("#dev-mcp/hooks/antigravity/post-tool-use"))
+const HOOK = fileURLToPath(import.meta.resolve("#dev-mcp/hooks/antigravity/post/tool-use"))
 const REPO_ROOT = repoRootPath().replace(/\/$/u, "")
 
 function runPostToolUse(payload: unknown): Record<string, unknown> {
