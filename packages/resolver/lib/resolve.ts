@@ -44,6 +44,7 @@ import {
 	emptyLocalityPick,
 	logPopulation,
 	loneBareLocalityNode,
+	scopedSublocalityCandidates,
 } from "#bare-toponym-race"
 import { decorateNode } from "#decorate-node"
 import { filterQuery } from "#outcome/fetch"
@@ -81,6 +82,7 @@ import {
 	applyLocalityAsRegion,
 	applyRegionCity,
 	applyStreetAsTown,
+	applyVenueAsSublocality,
 	applyVenueAsTown,
 } from "#resolve/region-city"
 import { applySiblingLocalityContainment } from "#resolve/sibling-locality"
@@ -309,6 +311,8 @@ class WOFResolver implements Resolver {
 		}
 
 		if (opts.adminCoherence) {
+			await applyVenueAsSublocality(newRoots, this.#backend)
+
 			await applyWholeInputPlace(
 				newRoots,
 				opts.writtenInput ?? tree.raw,
@@ -706,6 +710,33 @@ class WOFResolver implements Resolver {
 		return { top: best, alternatives: [], considered: countryWinners.filter((c) => c !== best) }
 	}
 
+	/**
+	 * Exact sub-locality candidates for a country-scoped `locality` miss on a multi-node tree.
+	 *
+	 * Keeps `macrohood`, `neighbourhood`, and `microhood` settlements reachable without a region.
+	 */
+	async #scopedSublocalityFallback(
+		placetype: string,
+		node: AddressNode,
+		query: Parameters<ResolverBackend["findPlace"]>[0],
+		state: ResolutionState,
+		candidates: ResolvedPlace[],
+		rec: NodeTraceRecorder
+	): Promise<ResolvedPlace[]> {
+		if (candidates.length || placetype !== "locality" || node === state.bareLocalityNode || query.country == null) {
+			return candidates
+		}
+
+		const fallback = await scopedSublocalityCandidates(this.#backend, query)
+
+		if (fallback.length) {
+			rec.check("scoped_sublocality_fallback")
+			rec.stage("sublocality_fallback", fallback)
+		}
+
+		return fallback
+	}
+
 	async #lookupAndPick(
 		node: AddressNode,
 		placetype: string,
@@ -868,6 +899,8 @@ class WOFResolver implements Resolver {
 			this.#postcodePrefixPick(node, placetype, query.country, candidates, state, rec)
 
 		if (recovered) return recovered
+
+		candidates = await this.#scopedSublocalityFallback(placetype, node, query, state, candidates, rec)
 
 		// The landmark layers are read for the same span, so their candidates are ordered with the table's.
 		const layered = outcomeSpan
