@@ -14,6 +14,7 @@ import { describe, expect, test } from "vitest"
 import {
 	GEONAMES_ID_BASE,
 	isOverturePartID,
+	MAILWOMAN_RESERVED_WOF_IDS,
 	MAILWOMAN_WOF_ID_BASE,
 	MAILWOMAN_WOF_ID_END,
 	nextMailwomanWOFID,
@@ -78,6 +79,15 @@ describe("nextMailwomanWOFID", () => {
 		expect(nextMailwomanWOFID([85_806_761, MAILWOMAN_WOF_ID_BASE + 4, MAILWOMAN_WOF_ID_BASE + 1])).toBe(
 			MAILWOMAN_WOF_ID_BASE + 5
 		)
+	})
+
+	test("passes over an id reserved for a property definition", () => {
+		for (const reserved of MAILWOMAN_RESERVED_WOF_IDS) {
+			const next = nextMailwomanWOFID([reserved - 1])
+
+			expect(next).toBeGreaterThan(reserved)
+			expect(MAILWOMAN_RESERVED_WOF_IDS.has(next)).toBe(false)
+		}
 	})
 
 	test("refuses to mint past the range", () => {

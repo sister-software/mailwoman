@@ -38,8 +38,19 @@ export function isMailwomanWOFID(id: number): boolean {
 }
 
 /**
+ * Ids of the `mailwoman` WOF range that identify a property definition in
+ * `mailwoman/whosonfirst-properties`, drawn at random from the range.
+ *
+ * A fork holds no record under them, so {@link nextMailwomanWOFID} can't learn them from the
+ * forks and skips them here: `gn:admin2_code`, `mailwoman:sources` and `uscensus:cbsafp`.
+ */
+export const MAILWOMAN_RESERVED_WOF_IDS: ReadonlySet<number> = new Set([9_895_173_981, 9_895_257_979, 9_895_370_366])
+
+/**
  * The next free id in the `mailwoman` WOF range: one past the largest id already
  * minted there, or the range's first id when none is.
+ *
+ * An id of {@link MAILWOMAN_RESERVED_WOF_IDS} is passed over.
  * Ids outside the range are ignored.
  *
  * @throws When the range is exhausted.
@@ -53,7 +64,11 @@ export function nextMailwomanWOFID(minted: Iterable<number>): number {
 		}
 	}
 
-	const next = largest + 1
+	let next = largest + 1
+
+	while (MAILWOMAN_RESERVED_WOF_IDS.has(next)) {
+		next++
+	}
 
 	if (next >= MAILWOMAN_WOF_ID_END) throw new Error(`the mailwoman WOF id range ends at ${MAILWOMAN_WOF_ID_END - 1}`)
 
