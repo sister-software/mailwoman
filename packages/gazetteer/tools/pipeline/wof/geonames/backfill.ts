@@ -32,6 +32,7 @@ import { PathBuilder, type PathBuilderLike } from "path-ts"
 import { TextSpliterator } from "spliterator"
 
 import { readGeonamesDivisions } from "#tools/pipeline/admin/former-divisions"
+import { stateGeoNamesRows } from "#tools/pipeline/wof/geonames/properties"
 import { mailwomanWOFIDs, writeWOFRecord, type WOFRecordFeature } from "#tools/pipeline/wof/record"
 import { concordancesOf, hierarchyOf, streamForkRecords, type LoadedRecord } from "#tools/pipeline/wof/region-reform"
 import { wofGeometryHash, wofRecordNames } from "#tools/pipeline/wof/slim"
@@ -573,6 +574,8 @@ export async function backfillGeoNamesPlaces(options: GeoNamesBackfillOptions): 
 			geometry,
 		})
 	}
+
+	await stateGeoNamesRows(newRecords.filter(isPresent), PathBuilder.from(options.geonamesDir)(`${country}.txt`))
 
 	if (!options.dryRun) {
 		for (const record of newRecords.filter(isPresent)) {

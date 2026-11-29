@@ -24,6 +24,7 @@ import { nextMailwomanWOFID } from "@mailwoman/core/resolver/synthetic-id-ranges
 import { PathBuilder, type PathBuilderLike } from "path-ts"
 
 import { readGeonamesDivisions, type GeonamesCurrentDivision } from "#tools/pipeline/admin/former-divisions"
+import { stateGeoNamesRows } from "#tools/pipeline/wof/geonames/properties"
 import { mailwomanWOFIDs, patchWOFRecordText, writeWOFRecord, type WOFRecordFeature } from "#tools/pipeline/wof/record"
 import { concordancesOf, hierarchyOf, streamForkRecords, type LoadedRecord } from "#tools/pipeline/wof/region-reform"
 import { wofGeometryHash } from "#tools/pipeline/wof/slim"
@@ -345,6 +346,8 @@ export async function backfillGeoNamesDivisions(options: GeoNamesDivisionOptions
 
 		result.descendants++
 	}
+
+	await stateGeoNamesRows(newRecords, PathBuilder.from(options.geonamesDir)(`${country}.txt`))
 
 	if (!options.dryRun) {
 		for (const [path, text] of writes) {

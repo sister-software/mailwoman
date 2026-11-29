@@ -490,6 +490,8 @@ export async function countRenderedPlaces(
 		totals.set(row.placetype, tally)
 		seen.add(id)
 
+		// country-branch: the receipt reports the United States as one extra count beside `all`.
+		// A per-country table in the receipt would replace it.
 		if (country === "US") {
 			usRenderable++
 			usCovered += hit ? 1 : 0
