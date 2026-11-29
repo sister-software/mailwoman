@@ -1,6 +1,6 @@
 # v8.22.0-stage2-corpus-v0824-s42 is stage 2 of the two-stage every-place + outcomes design (#3516, #3531, #3542, #3543),
 # drafted on 2026-11-29. It fine-tunes from stage 1's final checkpoint (`v8.22.0-stage1-everyplace-v0824-s42`
-# `step-037161`, fresh optimizer) on the full 193-source mixture of `v0.8.24-everyplace-overlay` with the outcome hint
+# `step-036185`, fresh optimizer) on the full 193-source mixture of `v0.8.24-everyplace-overlay` with the outcome hint
 # (`outcome_hint_prob: 0.5`) and outcome head (`outcome_loss_weight: 0.3`) active.
 #
 # Every key is `v8.21.0-outcomes-v0822-s42.yaml`'s except these:
@@ -19,7 +19,7 @@
 # 4. `data.outcome_masks_path` is `packages/trainer/data/outcome-masks/v0.8.24-everyplace-overlay.json`
 #    (`22,588` unknown-class GeoNames ids, `11,977` shared surfaces, `805,204,059` address, `78,599,295` venue,
 #    `19,462,077` place, `1,400,768` natural, `797,896` postal targets, and `877,780` masked rows).
-# 5. `train.init_from` is `/data/output-v8220-stage1-everyplace-v0824-s42/checkpoints/step-037161`.
+# 5. `train.init_from` is `/data/output-v8220-stage1-everyplace-v0824-s42/checkpoints/step-036185`.
 # 6. `train.output_dir` and `train.trackio_run_name` identify this stage-2 run.
 
 data:
@@ -776,7 +776,7 @@ model:
   phrase_feature_dim: 10
 
 train:
-  init_from: /data/output-v8220-stage1-everyplace-v0824-s42/checkpoints/step-037161
+  init_from: /data/output-v8220-stage1-everyplace-v0824-s42/checkpoints/step-036185
   output_dir: /data/output-v8220-stage2-corpus-v0824-s42/checkpoints
   seed: 42
   batch_size: 512
