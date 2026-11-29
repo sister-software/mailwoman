@@ -169,6 +169,10 @@ export const LABEL_SUPPORT_SECTION = {
  * Its `PLACES.json` sits beside it.
  *
  * A config that sets it runs the `prominent_place_coverage` receipt in the launch preflight (#3156).
+ *
+ * `required_place_coverage` is the least share of the WOF places the `wof-admin`
+ * adapter renders that must hold a `wof-admin` train row.
+ * A config that sets it runs the `place_coverage` receipt in the launch preflight.
  */
 export const DATA_SECTION = {
 	className: "DataConfig",
@@ -188,6 +192,7 @@ export const DATA_SECTION = {
 		required_validation_coverage: sectionList(VALIDATION_COVERAGE_SECTION),
 		required_validation_label_support: sectionList(LABEL_SUPPORT_SECTION),
 		prominent_place_coverage: optionalStr(),
+		required_place_coverage: optionalFloat(),
 		train_rows_per_epoch: optionalInt(),
 		read_order: readOrder(),
 		val_rows: optionalInt(4096n),

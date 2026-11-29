@@ -72,9 +72,16 @@ import {
 import { RowSampler } from "#adapters/wof/sample"
 import { openStoredRecordEntries } from "#adapters/wof/stored-records"
 import { SourceRegister } from "#registers"
-import { AddressRole, type AdapterOptions, type CanonicalRow, type CorpusAdapter, SurfaceOrigin } from "#types"
+import {
+	AddressRole,
+	type AdapterOptions,
+	type CanonicalRow,
+	type CorpusAdapter,
+	EveryPlaceNames,
+	SurfaceOrigin,
+} from "#types"
 import { nameValues, preferredName, type AncestorRecords, type WOFRecord } from "#utils"
-import { ancestorRecordsOf } from "#utils/wof-json"
+import { ancestorRecordsOf, parseWOFSlotKey } from "#utils/wof-json"
 
 /**
  * Map a WOF placetype to a Mailwoman `ComponentTag`, or `undefined` to skip.
@@ -634,6 +641,33 @@ export function nameSlotsFor(rec: WOFRecord): NameSlot[] {
 }
 
 /**
+ * Whether the adapter renders `record` as a place: its placetype maps to a
+ * component tag, and WOF assigns it to a country.
+ *
+ * The place-coverage audit counts the places a corpus can train against this same rule.
+ */
+export function rendersWOFAdminPlace(record: WOFRecord): boolean {
+	return Boolean(placetypeToTag(record.placetype)) && record.country !== WOF_NO_COUNTRY
+}
+
+/**
+ * The name slots of which every place keeps one row under `names`: the default name,
+ * and under {@linkcode EveryPlaceNames.Official} the first preferred name in
+ * each official language of the place's country.
+ */
+function everyPlaceSlot(names: EveryPlaceNames): (country: string, slotKey: string) => boolean {
+	return (country, slotKey) => {
+		if (slotKey === "default") return true
+
+		if (names !== EveryPlaceNames.Official || /-[0-9]+$/.test(slotKey)) return false
+
+		const { kind, language } = parseWOFSlotKey(slotKey)
+
+		return kind === "preferred" && OFFICIAL_LANGUAGES[country]?.official.includes(language) === true
+	}
+}
+
+/**
  * The `wof:country` WOF writes on a record it assigns to no country,
  * such as a disputed area or a record not yet placed.
  *
@@ -672,7 +706,7 @@ export function createWOFAdminAdapter(): CorpusAdapter {
 			// A record WOF assigns to no country names none for its rows, so it is skipped too.
 			// A country-filtered run keeps only that country's records, ancestors included.
 			using stored = await openStoredRecordEntries(opts, {
-				keep: (record) => Boolean(placetypeToTag(record.placetype)) && record.country !== WOF_NO_COUNTRY,
+				keep: rendersWOFAdminPlace,
 				resolve: (record, lookup) => ancestorRecordsOf(record, lookup, placetypeToTag),
 			})
 
@@ -694,6 +728,7 @@ export function createWOFAdminAdapter(): CorpusAdapter {
 				variantsFor,
 				sampler,
 				rowRule: dualRoleRowRule(WOF_ADMIN_ADAPTER_ID, pairs),
+				...(opts.sample?.everyPlace ? { placeSlot: everyPlaceSlot(opts.sample.everyPlace) } : {}),
 			})
 
 			await sampler?.writeOutputs()

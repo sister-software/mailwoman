@@ -210,6 +210,11 @@ export class RowSampler<T = SampledRow> {
 	readonly #comparisonCandidates = new Map<string, Candidate<T> & { order: number }>()
 	#keptRaws: Set<number> | null = null
 	/**
+	 * Case-folded text hashes of the rows the caller emitted itself
+	 * through {@linkcode RowSampler.observeEmitted}.
+	 */
+	readonly #emittedRaws = new Set<number>()
+	/**
 	 * Renderable rows per full cell, `country|tag order|kind|language`.
 	 */
 	readonly cellCounts = new Map<string, number>()
@@ -251,9 +256,28 @@ export class RowSampler<T = SampledRow> {
 	 * moves no other row's keep decision.
 	 */
 	observe(row: SampledRow, payload: T, required = false): void {
+		this.#observe(row, payload, required ? "required" : "sampled")
+	}
+
+	/**
+	 * Counts a row its caller emits itself, whatever its hash, and returns whether the caller may emit it.
+	 *
+	 * The row enters its cells' heaps as a required row does, so emitting it
+	 * moves no other row's keep decision.
+	 * The sampler holds no payload for it, so emitting a row of every place adds
+	 * no row to the sampler's memory.
+	 *
+	 * A row the aligner would quarantine, or a row in a held-out cell, returns false:
+	 * the first is dropped and the second is held out as {@linkcode RowSampler.observe} holds it.
+	 */
+	observeEmitted(row: SampledRow, payload: T): boolean {
+		return this.#observe(row, payload, "emitted")
+	}
+
+	#observe(row: SampledRow, payload: T, mode: "sampled" | "required" | "emitted"): boolean {
 		const keys = this.#keys(row)
 
-		if (!keys) return
+		if (!keys) return false
 
 		const { hash, structure, order, language, cell } = keys
 		const raw = hashFNV1a(row.raw.normalize("NFC").toLowerCase())
@@ -285,7 +309,7 @@ export class RowSampler<T = SampledRow> {
 				this.#heldOutCandidates.set(row.sourceID, { ...base, group: heldOutGroup })
 			}
 
-			return
+			return false
 		}
 
 		const held = [
@@ -294,8 +318,15 @@ export class RowSampler<T = SampledRow> {
 			lowest(this.#country, row.country, this.#sample.rowsPerCountry),
 		].some(Boolean)
 
-		if (held || required) {
-			this.#candidates.set(row.sourceID, required ? { ...base, required } : base)
+		// An emitted row is kept by construction, so it can't be a comparison row and needs no candidate.
+		if (mode === "emitted") {
+			this.#emittedRaws.add(raw)
+
+			return true
+		}
+
+		if (held || mode === "required") {
+			this.#candidates.set(row.sourceID, mode === "required" ? { ...base, required: true } : base)
 		}
 
 		const compareGroup = [structure, order].find((key) => this.#compare.has(key))
@@ -313,6 +344,8 @@ export class RowSampler<T = SampledRow> {
 				this.#comparisonCandidates.set(row.sourceID, { ...base, group: compareGroup, order: second })
 			}
 		}
+
+		return false
 	}
 
 	#isKept(candidate: Candidate<T>): boolean {
@@ -325,10 +358,13 @@ export class RowSampler<T = SampledRow> {
 	}
 
 	/**
-	 * Case-folded text hashes of every kept row, computed once the pass is over.
+	 * Case-folded text hashes of every kept or emitted row, computed once the pass is over.
 	 */
 	#keptRawHashes(): Set<number> {
-		this.#keptRaws ??= new Set([...this.#candidates.values()].filter((c) => this.#isKept(c)).map((c) => c.raw))
+		this.#keptRaws ??= new Set([
+			...this.#emittedRaws,
+			...[...this.#candidates.values()].filter((c) => this.#isKept(c)).map((c) => c.raw),
+		])
 
 		return this.#keptRaws
 	}

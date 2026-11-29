@@ -34,6 +34,7 @@ import { volumePathOnHost } from "#tools/training/sampler"
 export const PreflightAudit = {
 	CorpusFiles: "corpus_files",
 	CorpusReceipts: "corpus_receipts",
+	PlaceCoverage: "place_coverage",
 	ProminentPlaceCoverage: "prominent_place_coverage",
 	ValidationCoverage: "validation_coverage",
 	ValidationLabelSupport: "validation_label_support",
@@ -61,6 +62,13 @@ const AUDIT_COMMANDS: ReadonlyArray<{
 		script: "epoch/mixture.run.ts",
 		report: "epoch-mixture",
 		args: (config, json) => ["--config", config, "--json", json],
+	},
+	{
+		audit: PreflightAudit.PlaceCoverage,
+		declared: (data) => data.required_place_coverage != null,
+		script: "place/coverage.run.ts",
+		report: "place-coverage",
+		args: (config, json) => [config, "--json", json],
 	},
 	{
 		audit: PreflightAudit.ProminentPlaceCoverage,

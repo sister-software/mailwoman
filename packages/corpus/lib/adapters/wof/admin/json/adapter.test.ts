@@ -519,6 +519,79 @@ describe("wof-admin-json adapter against fixture", () => {
 		expect(slotKeys.has("name-eng-x-colloquial")).toBe(true)
 	})
 
+	it("emits every place's fullest default row under everyPlace when the sample's draws keep none", async () => {
+		const placeID = (sourceID: string) => sourceID.match(/^wof-admin-(\d+)-/)![1]!
+
+		await runAdapter({
+			adapter: createWOFAdminAdapter(),
+			adapterOptions: { inputPath: fixtureRoot, country: "US" },
+			outputDir: scratch.path,
+			corpusVersion: "0.1.0",
+		})
+
+		const full = await loadRows()
+
+		await removePathIfPresent(scratch.path)
+
+		await runAdapter({
+			adapter: createWOFAdminAdapter(),
+			adapterOptions: {
+				inputPath: fixtureRoot,
+				country: "US",
+				sample: { cellFloor: 0, rowsPerCountry: 0, everyPlace: "default" },
+			},
+			outputDir: scratch.path,
+			corpusVersion: "0.1.0",
+		})
+
+		const sampled = await loadRows()
+		const width = (row: { components: object }) => Object.keys(row.components).length
+		const defaultRowsOf = (id: string) => full.filter((r) => r.source_id.startsWith(`wof-admin-${id}-default-`))
+
+		expect(new Set(sampled.map((r) => placeID(r.source_id)))).toEqual(new Set(full.map((r) => placeID(r.source_id))))
+		expect(sampled.every((r) => r.source_id.includes("-default-"))).toBe(true)
+
+		for (const row of sampled) {
+			expect(width(row)).toBe(Math.max(...defaultRowsOf(placeID(row.source_id)).map(width)))
+		}
+	})
+
+	it("keeps official-language preferred names and drops non-official and colloquial slots under everyPlace official", async () => {
+		await runAdapter({
+			adapter: createWOFAdminAdapter(),
+			adapterOptions: {
+				inputPath: fixtureRoot,
+				country: "NL",
+				sample: { cellFloor: 0, rowsPerCountry: 0, everyPlace: "official" },
+			},
+			outputDir: scratch.path,
+			corpusVersion: "0.1.0",
+		})
+
+		const nlRows = await loadRows()
+
+		expect(nlRows.some((r) => r.source_id.startsWith("wof-admin-3001-name-nld-x-preferred-"))).toBe(true)
+		expect(nlRows.some((r) => r.source_id.includes("-name-eng-x-preferred-"))).toBe(false)
+
+		await removePathIfPresent(scratch.path)
+
+		await runAdapter({
+			adapter: createWOFAdminAdapter(),
+			adapterOptions: {
+				inputPath: fixtureRoot,
+				country: "US",
+				sample: { cellFloor: 0, rowsPerCountry: 0, everyPlace: "official" },
+			},
+			outputDir: scratch.path,
+			corpusVersion: "0.1.0",
+		})
+
+		const usRows = await loadRows()
+
+		expect(usRows.some((r) => r.source_id.startsWith("wof-admin-1001-name-eng-x-preferred-"))).toBe(true)
+		expect(usRows.some((r) => r.source_id.includes("-x-colloquial-"))).toBe(false)
+	})
+
 	it("Emits per-hierarchy variants for a vanilla locality (Portland without localized variants)", async () => {
 		await runAdapter({
 			adapter: createWOFAdminAdapter(),

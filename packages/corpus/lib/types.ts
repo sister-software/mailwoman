@@ -504,7 +504,30 @@ export interface RowSample {
 	 * @defaultValue 20
 	 */
 	heldOutPerCell?: number
+	/**
+	 * The names of which every renderable place keeps one row, whatever its hash.
+	 *
+	 * Each kept name is written in the fullest hierarchy the adapter renders for the place.
+	 * Without it, a place reaches training only when one of its rows falls in a cell's or a country's draw.
+	 */
+	everyPlace?: EveryPlaceNames
 }
+
+/**
+ * Which names of a place {@link RowSample.everyPlace} keeps.
+ */
+export const EveryPlaceNames = {
+	/**
+	 * The place's default name.
+	 */
+	Default: "default",
+	/**
+	 * The default name and the place's preferred name in each official language of its country.
+	 */
+	Official: "official",
+} as const
+
+export type EveryPlaceNames = (typeof EveryPlaceNames)[keyof typeof EveryPlaceNames]
 
 /**
  * Adds one to `reason` in an adapter's {@link AdapterOptions.dropped} map, when the caller supplied one.

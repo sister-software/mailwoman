@@ -275,6 +275,14 @@ interface EmitWOFJSONRowsOptions<A extends object> {
 	 * Rows the adapter refuses or requires whatever the sample keeps.
 	 */
 	rowRule?: WOFRowRule
+	/**
+	 * Whether a place keeps one row of a name slot whatever the sample keeps,
+	 * read from the row's country and slot key.
+	 *
+	 * Of a kept slot's rows, the one with the most components is emitted while the
+	 * records are rendered, so the sampler holds no payload for it.
+	 */
+	placeSlot?: (country: string, slotKey: string) => boolean
 }
 
 /**
@@ -301,13 +309,31 @@ export interface WOFRowRule {
  * while the row keeps the record's own country.
  */
 export function* emitWOFJSONRows<A extends object>(options: EmitWOFJSONRowsOptions<A>): Generator<CanonicalRow> {
-	const { adapterOptions, sampler, rowRule } = options
+	const { adapterOptions, sampler, rowRule, placeSlot } = options
 	const limit = adapterOptions.limit
 	let emitted = 0
 
 	if (sampler) {
-		for (const { row, slotKey } of renderWOFRows(options)) {
-			sampler.observe(sampledRow(row, slotKey), row, rowRule?.requires(row) ?? false)
+		for (const place of rowsByRecord(renderWOFRows(options))) {
+			const placeRows = placeSlot ? fullestRowPerSlot(place, placeSlot, rowRule) : new Set<CanonicalRow>()
+
+			for (const { row, slotKey } of place) {
+				const sampled = sampledRow(row, slotKey)
+
+				if (placeRows.has(row)) {
+					if (!sampler.observeEmitted(sampled, row)) continue
+
+					if (typeof limit === "number" && emitted >= limit) return
+
+					yield row
+
+					emitted++
+
+					continue
+				}
+
+				sampler.observe(sampled, row, rowRule?.requires(row) ?? false)
+			}
 		}
 	}
 
@@ -330,16 +356,68 @@ export function* emitWOFJSONRows<A extends object>(options: EmitWOFJSONRowsOptio
 	}
 }
 
+/**
+ * The rendered rows grouped by record, one group per record in the order rendered.
+ *
+ * The renderer writes all of a record's rows before the next record's,
+ * so a group closes when the record id changes.
+ */
+function* rowsByRecord(
+	rows: Iterable<{ row: CanonicalRow; slotKey: string; recordID: number }>
+): Generator<Array<{ row: CanonicalRow; slotKey: string }>> {
+	let group: Array<{ row: CanonicalRow; slotKey: string }> = []
+	let current: number | null = null
+
+	for (const { row, slotKey, recordID } of rows) {
+		if (recordID !== current && group.length) {
+			yield group
+			group = []
+		}
+
+		current = recordID
+		group.push({ row, slotKey })
+	}
+
+	if (group.length) {
+		yield group
+	}
+}
+
+/**
+ * Of each name slot `placeSlot` keeps, the row with the most components, leaving out a row `rowRule` drops.
+ * A tie keeps the row rendered first.
+ */
+function fullestRowPerSlot(
+	place: ReadonlyArray<{ row: CanonicalRow; slotKey: string }>,
+	placeSlot: (country: string, slotKey: string) => boolean,
+	rowRule: WOFRowRule | undefined
+): Set<CanonicalRow> {
+	const fullest = new Map<string, CanonicalRow>()
+
+	for (const { row, slotKey } of place) {
+		if (!placeSlot(row.country, slotKey) || rowRule?.drops(row)) continue
+
+		const held = fullest.get(slotKey)
+
+		if (!held || Object.keys(row.components).length > Object.keys(held.components).length) {
+			fullest.set(slotKey, row)
+		}
+	}
+
+	return new Set(fullest.values())
+}
+
 function sampledRow(row: CanonicalRow, slotKey: string): SampledRow {
 	return { sourceID: row.source_id, country: row.country, slotKey, raw: row.raw, components: row.components }
 }
 
 /**
- * Every row the records render, in WOF-id order, each with the name-slot key it came from.
+ * Every row the records render, in WOF-id order, each with the name-slot key
+ * and the record id it came from.
  */
 function* renderWOFRows<A extends object>(
 	options: EmitWOFJSONRowsOptions<A>
-): Generator<{ row: CanonicalRow; slotKey: string }> {
+): Generator<{ row: CanonicalRow; slotKey: string; recordID: number }> {
 	const {
 		records,
 		adapterOptions,
@@ -367,6 +445,7 @@ function* renderWOFRows<A extends object>(
 
 				yield {
 					slotKey: slot.key,
+					recordID: record.id,
 					row: {
 						raw,
 						components,

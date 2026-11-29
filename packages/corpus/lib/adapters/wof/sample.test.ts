@@ -221,4 +221,63 @@ describe("RowSampler", () => {
 		expect(withRequired).toContain(unkept)
 		expect(keptWith(new Set([unkept]), ["US|locality|default"])).not.toContain(unkept)
 	})
+
+	it("lets the caller emit a row itself, keeping the same other rows and holding no payload for it", () => {
+		const sample = { cellFloor: 3, rowsPerCountry: 50, seed: 11 }
+		const plain = new RowSampler(sample)
+
+		for (const r of rows) {
+			plain.observe(r, r)
+		}
+
+		const plainKept = [...plain.kept()].map((r) => r.sourceID)
+		const unkept = rows.find((r) => !plainKept.includes(r.sourceID))!
+		const sampler = new RowSampler(sample)
+		const emitted: string[] = []
+
+		for (const r of rows) {
+			if (r === unkept) {
+				if (sampler.observeEmitted(r, r)) {
+					emitted.push(r.sourceID)
+				}
+
+				continue
+			}
+
+			sampler.observe(r, r)
+		}
+
+		expect(emitted).toEqual([unkept.sourceID])
+		expect([...sampler.kept()].map((r) => r.sourceID)).toEqual(plainKept)
+	})
+
+	it("refuses to let the caller emit a row of a held-out cell, and holds it out instead", () => {
+		const sampler = new RowSampler({
+			cellFloor: 3,
+			rowsPerCountry: 50,
+			holdOutCells: ["US|locality|preferred"],
+			heldOutPerCell: 5,
+		})
+
+		const finnish = rows.filter((r) => r.slotKey === "name-fin-x-preferred")
+
+		expect(finnish.map((r) => sampler.observeEmitted(r, r))).toEqual([false, false, false, false])
+		expect([...sampler.heldOut()]).toHaveLength(4)
+	})
+
+	it("leaves an emitted row's text out of the comparison rows", () => {
+		const sample = { cellFloor: 3, rowsPerCountry: 50, compareCells: ["US|locality|default"], heldOutPerCell: 2000 }
+		const sampler = new RowSampler(sample)
+		const emitted = rows[0]!
+
+		sampler.observeEmitted(emitted, emitted)
+
+		const twin = { ...emitted, sourceID: "twin", raw: emitted.raw.toUpperCase() }
+
+		for (const r of [...rows.slice(1), twin]) {
+			sampler.observe(r, r)
+		}
+
+		expect([...sampler.comparison()].some((r) => r.sourceID === "twin")).toBe(false)
+	})
 })

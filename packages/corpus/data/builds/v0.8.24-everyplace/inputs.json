@@ -1,0 +1,35 @@
+{
+	"$schema-note": "Adapter inputs for one corpus build. `corpus build --inputs <path>` reads `adapters`. Every `inputPath` is relative to $MAILWOMAN_DATA_ROOT, resolved at launch.",
+	"$draft-note": "Only wof-admin, with v0.8.24-rebuild's sample and seed plus `everyPlace: official`: every place the adapter renders keeps its default name and its first preferred name in each official language of its country, each in the fullest hierarchy rendered for it, whatever its hash. The rows the per-country and per-cell draws keep stay as v0.8.24-rebuild kept them. The build measures the rows a stage that trains every place reads, and its files replace wof-admin in the training corpus by an overlay.",
+	"corpusVersion": "v0.8.24-everyplace",
+	"adapters": {
+		"wof-admin": {
+			"inputPath": "src/wof-repos",
+			"sample": {
+				"cellFloor": 5,
+				"rowsPerCountry": 2500,
+				"seed": 20260922,
+				"everyPlace": "official",
+				"countsFile": "corpus/versioned/v0.8.24-everyplace/wof-admin-cell-counts.json",
+				"compareCells": [
+					"FR|country region subregion",
+					"FR|country region subregion dependent_locality",
+					"GB|country region",
+					"IR|country locality",
+					"IR|country region locality",
+					"IR|country subregion locality",
+					"IR|region locality",
+					"IR|region subregion locality",
+					"KR|country region locality",
+					"KR|region locality",
+					"KR|region subregion locality",
+					"KR|subregion locality",
+					"KZ|country locality",
+					"US|region dependent_locality"
+				],
+				"comparisonFile": "corpus/versioned/v0.8.24-everyplace/wof-admin-comparison-cells.jsonl",
+				"heldOutPerCell": 60
+			}
+		}
+	}
+}

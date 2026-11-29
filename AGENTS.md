@@ -77,10 +77,12 @@ Use repository skills for procedures rather than copying their steps into this f
   output. A pull request's `scope` job writes the effects the change adds and removes to its job summary.
 - `docs/engineering/CONTRIBUTING_MODEL_WORK.mdx` defines model evaluation requirements and the
   release-quality procedure: a default-on model or decoder change ships only on a `pass` verdict
-  against the registered release requirements. Those requirements replaced the D-rule on 2026-10-20. The current
-  specification is v17. `release/current-spec.ts` names that specification. V17 registers model 11.3.0 as the published
-  identity and the v8.13.0 seed 42 artifact as the candidate. Its confirmation read on 2026-11-26 returned `pass` on all 16
-  checks. `docs/records/evals/2026-11-26-release-requirements-v17.md` records that read and the collections it read.
+  against the registered release requirements. Those requirements replaced the D-rule on 2026-10-20. The published model
+  is 11.5.0, the v8.19.0 seed 42 artifact (`release.config.json` holds its lineage and the lineage of each earlier
+  release). It shipped on 2026-11-27 by operator authorization on a `v19` verdict of `insufficient_evidence`, recorded in
+  `docs/records/evals/2026-11-27-release-requirements-v19.md`. `release/current-spec.ts` still names v17, the last
+  specification a verdict passed. Read the latest record under `docs/records/evals/` for the specification and published
+  identity a new candidate is graded against.
 - `docs/engineering/HOLDOUT_AND_EVALUATION.mdx` is the held-out data and evaluation specification: how
   rows are split, the checks that admit a corpus manifest, the comparator, the three-run rule for a corpus
   or recipe change, and the checks a training run passes before launch. Read it before changing the split policy, a
