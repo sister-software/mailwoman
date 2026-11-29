@@ -76,7 +76,7 @@
 		"@mdx-js/react": "^3.1.1",
 		"@protomaps/basemaps": "^5.7.2",
 		"@sister.software/docusaurus-theme": "^14.8.0",
-		"@sister.software/fonts": "^14.8.0",
+		"@sister.software/fonts": "^15.0.0",
 		"@sister.software/theme": "^14.8.0",
 		"@tanstack/react-table": "8.21.3",
 		"clsx": "^2.1.1",

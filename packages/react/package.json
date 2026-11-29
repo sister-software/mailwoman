@@ -262,7 +262,7 @@
 		"@mailwoman/postcode": "workspace:*",
 		"@mailwoman/recognizer": "workspace:*",
 		"@mailwoman/spatial": "workspace:*",
-		"@sister.software/fonts": "^14.8.0",
+		"@sister.software/fonts": "^15.0.0",
 		"@sister.software/theme": "^14.8.0",
 		"@types/geojson": "^7946.0.16"
 	},
