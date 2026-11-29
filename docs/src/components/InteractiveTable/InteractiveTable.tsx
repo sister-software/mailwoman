@@ -14,12 +14,15 @@
 import useIsBrowser from "@docusaurus/useIsBrowser"
 import {
 	type ColumnDef,
+	columnFilteringFeature,
+	createFilteredRowModel,
+	createSortedRowModel,
 	flexRender,
-	getCoreRowModel,
-	getFilteredRowModel,
-	getSortedRowModel,
+	globalFilteringFeature,
+	rowSortingFeature,
 	type SortingState,
-	useReactTable,
+	tableFeatures,
+	useTable,
 } from "@tanstack/react-table"
 import {
 	Children,
@@ -41,6 +44,19 @@ import styles from "./styles.module.css"
  * A shorter table is read whole.
  */
 const MIN_INTERACTIVE_ROWS = 10
+
+/**
+ * The TanStack features a sortable table registers.
+ *
+ * Global filtering runs through the column-filtering pipeline, so it needs that feature registered too.
+ */
+const features = tableFeatures({
+	columnFilteringFeature,
+	globalFilteringFeature,
+	rowSortingFeature,
+	filteredRowModel: createFilteredRowModel(),
+	sortedRowModel: createSortedRowModel(),
+})
 
 interface Cell {
 	node: ReactNode
@@ -134,7 +150,7 @@ function SortableTable({
 	const [filter, setFilter] = useState("")
 	const filterID = useId()
 
-	const columns = useMemo<Array<ColumnDef<Cell[]>>>(
+	const columns = useMemo<Array<ColumnDef<typeof features, Cell[]>>>(
 		() =>
 			head.map((header, index) => {
 				const numeric = isNumericColumn(body.map((row) => row[index]!.key))
@@ -151,7 +167,7 @@ function SortableTable({
 					header: () => header.node,
 					cell: (context) => context.row.original[index]!.node,
 					sortUndefined: "last",
-					sortingFn: (a, b, id) =>
+					sortFn: (a, b, id) =>
 						compareSortKeys(
 							a.getValue<Exclude<SortKey, { kind: "blank" }>>(id),
 							b.getValue<Exclude<SortKey, { kind: "blank" }>>(id),
@@ -163,7 +179,8 @@ function SortableTable({
 	)
 
 	// oxlint-disable-next-line react/incompatible-library -- The table instance is read in this render only and never passed to a memoized child.
-	const table = useReactTable({
+	const table = useTable({
+		features,
 		data: body,
 		columns,
 		state: { sorting, globalFilter: filter },
@@ -173,9 +190,6 @@ function SortableTable({
 		getColumnCanGlobalFilter: () => true,
 		globalFilterFn: (row, columnID, value: string) =>
 			row.original[Number(columnID)]!.text.toLowerCase().includes(value.trim().toLowerCase()),
-		getCoreRowModel: getCoreRowModel(),
-		getSortedRowModel: getSortedRowModel(),
-		getFilteredRowModel: getFilteredRowModel(),
 	})
 
 	const rows = table.getRowModel().rows
@@ -222,7 +236,7 @@ function SortableTable({
 				<tbody>
 					{rows.map((row) => (
 						<tr key={row.id}>
-							{row.getVisibleCells().map((cell) => (
+							{row.getAllCells().map((cell) => (
 								<td key={cell.id} {...row.original[Number(cell.column.id)]!.props}>
 									{flexRender(cell.column.columnDef.cell, cell.getContext())}
 								</td>

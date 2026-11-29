@@ -11,7 +11,7 @@
 	},
 	"type": "module",
 	"dependencies": {
-		"@duckdb/node-api": "^2.0.0-r.1",
+		"@duckdb/node-api": "^2.0.1-r.1",
 		"mailwoman": "workspace:*"
 	}
 }

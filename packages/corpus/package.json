@@ -94,16 +94,16 @@
 		"fastest-levenshtein": "^1.0.16",
 		"parquet-wasm": "0.9.0",
 		"path-ts": "^2.5.0",
-		"read-excel-file": "^9.3.14",
+		"read-excel-file": "^9.3.20",
 		"spliterator": "^10.1.1",
 		"yaml": "^2.9.1",
 		"zod": "^4.6.7"
 	},
 	"devDependencies": {
-		"@types/node": "^26.6.6",
+		"@types/node": "^26.6.11",
 		"adm-zip": "^0.6.1",
-		"dependency-cruiser": "^18.7.0",
-		"kysely": "^0.29.7",
+		"dependency-cruiser": "^18.9.0",
+		"kysely": "^0.29.9",
 		"write-excel-file": "^4.1.1"
 	}
 }

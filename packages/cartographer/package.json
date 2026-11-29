@@ -50,11 +50,11 @@
 	"dependencies": {
 		"@mailwoman/core": "workspace:*",
 		"@mailwoman/tiger": "workspace:*",
-		"@maplibre/maplibre-gl-style-spec": "^26.5.0",
+		"@maplibre/maplibre-gl-style-spec": "^26.11.0",
 		"@protomaps/basemaps": "^5.7.2",
-		"d3-scale-chromatic": "^3.1.0",
-		"maplibre-gl": "^6.16.0",
-		"type-fest": "^5.10.0"
+		"d3-scale-chromatic": "^3.1.1",
+		"maplibre-gl": "^6.20.0",
+		"type-fest": "^6.0.3"
 	},
 	"devDependencies": {
 		"@types/d3-scale-chromatic": "^3.1.0"

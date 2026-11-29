@@ -15,7 +15,7 @@ import type { LicenseWorkerEnv } from "#env"
 /**
  * The version the installed SDK's types describe (`stripe/esm/apiVersion.js`); the two move together.
  */
-export const STRIPE_API_VERSION = "2026-10-28.endive"
+export const STRIPE_API_VERSION = "2026-11-18.endive"
 
 /**
  * The http status Stripe answers for an id it doesn't know.
