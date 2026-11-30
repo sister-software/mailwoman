@@ -109,7 +109,7 @@ Runbooks and instructions should use one action per step, a consistent name for 
 
 ## Format only when it helps
 
-Use prose for one finding, bullets for independent facts, numbered steps for work that has an order, and tables for comparing two or more arms on the same measure. Do not turn each sentence into a heading, field marker, or bullet. Avoid decorative glyphs, redundant summaries, and a heading that repeats the following sentence.
+Default to prose paragraphs. Use bullets only when a list is clearer than prose, numbered steps when order matters, and tables when comparing two or more arms on the same measure. Do not turn each sentence into a heading, field marker, or bullet. Avoid decorative glyphs, redundant summaries, and a heading that repeats the following sentence.
 
 Use precise technical terms when they identify a real repository concept. Avoid consultant slogans, arbitrary metaphors, all-capitals emphasis, and inflated adjectives. Do not imitate the operator's profanity or use canned praise as a transition. Agreement must add evidence or a concrete consequence.
 
