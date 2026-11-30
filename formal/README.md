@@ -18,7 +18,11 @@ Every file under `formal/` must compile with zero `sorry`, zero custom `axiom` d
 
 - `Formal.Decoder.Containment`: canonical `ComponentTag` enumeration with string round-trip, `westernParentOf` / `settlementParentOf` containment DAG acyclicity proofs, strict well-founded parent order for self-nesting venues, `findParent` zero `illegal-edge` soundness, and terminating `rootOf` reachability.
 - `Formal.Decoder.Cardinality`: `isSingletonTag`, `repeatsSingletonTag`, equivalence with `emitSpanTags` singleton counts over a shared span-boundary specification, and `selectCardinalityClean` non-fallback validity.
+- `Formal.Decoder.Viterbi`: exact tropical semiring (`WithBot Int`) Viterbi DP with global optimality (`viterbi_optimal`), attainment (`viterbi_attains_score`), and BIO validity soundness (`viterbi_bio_valid`).
 - `Formal.Resolver.Ordering`: `outcomeSatisfies` partial-order laws (reflexivity, antisymmetry, transitivity), `orderGroup` / `reorderClass` / `partitionByOutcome` permutation and length proofs (`List.Perm`), and slot-by-slot `conformanceKey` preservation.
 - `Formal.Evidence.Coverage`: `CoverageBasis`, `supportsExclusion`, and the `requireExclusionBasis` soundness and refusal theorems proving an `Exclusion` requires designated/surveyed coverage, matching fold identities, and admitted country scope.
 - `Formal.License.Machines`: single-step and multi-step trace precedence safety for `licenseMachine`, absorbing-state trace theorems for `emailMachine` and `jobMachine`, and `publicLicenseStatus` mapping.
+- `Formal.License.Entitlement`: Gregorian `CalendarDate` validation and inclusive UTC expiry arithmetic, `mwl1`/`mwt1` training and deployment entitlement refusal/admission proofs, and structured SPDX AST (`SpdxExpr`) obligation choices.
+- `Formal.Eval.Verdict`: held-out provenance lattice isolation and monotonicity under corpus overlap, per-check bound decision and zero-width refusal soundness, and overall `aggregateVerdict` pass/fail dominance proofs.
+- `Formal.Text.Splice`: monotone single-edit span retargeting (`retargetSpan`) preserving well-formedness, disjointness/order, and untouched substrings (`spliceChars_preserves_before`, `spliceChars_preserves_after`).
 - `Main`: native NDJSON oracle CLI (`lake exe mw-formal-oracle`) exercised by `lib/formal/oracle.test.ts` against the TypeScript implementations.

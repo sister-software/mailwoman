@@ -30,7 +30,14 @@ import {
 } from "@mailwoman/license-worker/ledger/machines"
 import type { LicenseState } from "@mailwoman/license-worker/ledger/schema"
 import { publicLicenseStatus } from "@mailwoman/license-worker/policy"
+import { deploymentAdmission, trainingAdmission } from "@mailwoman/license/product/entitlement"
+import {
+	licenseExpiryInstant,
+	LicenseKeyPayloadSchema,
+	type TrainingGrantVerification,
+} from "@mailwoman/license/product/token"
 import { repeatsSingletonTag } from "@mailwoman/neural/decode/cardinality-filter"
+import { buildBIOEndMask, buildBIOStartMask, buildBIOTransitionMask, viterbi } from "@mailwoman/neural/decode/viterbi"
 import { conformanceKey, type OutcomeOrder, partitionByOutcome } from "@mailwoman/resolver/outcome/ordering"
 import { TextSpliterator } from "spliterator"
 import { describe, expect, it } from "vitest"
@@ -538,6 +545,317 @@ describe.skipIf(!HAS_ORACLE_BINARY)("Lean 4 formal oracle differential checks", 
 
 		for (const [index, c] of jobCases.entries()) {
 			expect(jobMachine.transition(c.state, c.event).next).toBe(jobResponses[index]!.next)
+		}
+	})
+
+	it("matches viterbi BIO decoding across 300 randomized integer score matrices", () => {
+		const rng = createSeededRandom(0x4d_57_01_01)
+
+		const labelSets: readonly (readonly string[])[] = [
+			["O", "B-street", "I-street", "B-locality", "I-locality"],
+			["O", "B-house_number", "I-house_number", "B-street", "I-street", "B-postcode", "I-postcode"],
+			["O", "B-venue", "I-venue"],
+		]
+
+		const cases: Array<{
+			labels: readonly string[]
+			emissions: number[][]
+			transitions: number[][]
+			startTransitions: number[]
+			endTransitions: number[]
+		}> = []
+
+		for (let i = 0; i < 300; i++) {
+			const labels = chooseItem(rng, labelSets)
+			const n = labels.length
+			const seqLen = Math.floor(rng() * 8)
+
+			const emissions = Array.from({ length: seqLen }, () =>
+				Array.from({ length: n }, () => Math.floor(rng() * 41) - 20)
+			)
+
+			const transitions = Array.from({ length: n }, () => Array.from({ length: n }, () => Math.floor(rng() * 11) - 5))
+
+			const startTransitions = Array.from({ length: n }, () => Math.floor(rng() * 11) - 5)
+			const endTransitions = Array.from({ length: n }, () => Math.floor(rng() * 11) - 5)
+
+			cases.push({ labels, emissions, transitions, startTransitions, endTransitions })
+		}
+
+		const responses = runOracleBatch<{ path: number[]; score: number | null }>(
+			cases.map((c) => ({
+				op: "viterbi_decode",
+				labels: c.labels,
+				emissions: c.emissions,
+				transitions: c.transitions,
+				startTransitions: c.startTransitions,
+				endTransitions: c.endTransitions,
+			}))
+		)
+
+		for (const [index, c] of cases.entries()) {
+			const bioTrans = buildBIOTransitionMask(c.labels)
+			const bioStart = buildBIOStartMask(c.labels)
+			const bioEnd = buildBIOEndMask(c.labels)
+
+			const combinedTrans = c.transitions.map((row, from) =>
+				row.map((v, to) => (bioTrans[from]![to]! < 0 ? bioTrans[from]![to]! : v))
+			)
+
+			const combinedStart = c.startTransitions.map((v, k) => (bioStart[k]! < 0 ? bioStart[k]! : v))
+			const combinedEnd = c.endTransitions.map((v, k) => v + bioEnd[k]!)
+
+			const actual = viterbi({
+				emissions: c.emissions,
+				transitions: combinedTrans,
+				startTransitions: combinedStart,
+				endTransitions: combinedEnd,
+			})
+
+			const expected = responses[index]!
+
+			expect(actual.score).toBe(expected.score)
+			expect(actual.path).toEqual(expected.path)
+		}
+	})
+
+	it("matches CalendarDate validation and licenseExpiryInstant across edge and random dates", () => {
+		const rng = createSeededRandom(0x4d_57_01_02)
+
+		const fixedDates = [
+			"1970-01-01",
+			"1999-12-31",
+			"2000-02-29",
+			"1900-02-29",
+			"2100-02-29",
+			"2400-02-29",
+			"2026-11-30",
+			"2027-02-28",
+			"2027-02-29",
+			"2027-02-30",
+			"2028-02-29",
+			"2027-04-31",
+			"2027-00-10",
+			"2027-13-01",
+			"2027-1-01",
+			"2027/01/01",
+			"２０２７-01-01",
+			"",
+		]
+
+		const randomDates = Array.from({ length: 180 }, () => {
+			const year = String(1970 + Math.floor(rng() * 140)).padStart(4, "0")
+			const month = String(Math.floor(rng() * 14)).padStart(2, "0")
+			const day = String(Math.floor(rng() * 33)).padStart(2, "0")
+
+			return `${year}-${month}-${day}`
+		})
+
+		const dates = [...fixedDates, ...randomDates]
+
+		const responses = runOracleBatch<{ valid: boolean; expiryMs: number | null }>(
+			dates.map((text) => ({ op: "calendar_date_check", text }))
+		)
+
+		for (const [index, text] of dates.entries()) {
+			const parsed = LicenseKeyPayloadSchema.safeParse({
+				v: 1,
+				kid: "k1-01234567",
+				licensee: "Test Licensee",
+				issued: "2026-01-01",
+				expires: text,
+				scope: "all",
+				terms: "LicenseRef-Commercial",
+			})
+
+			const expected = responses[index]!
+
+			expect(parsed.success).toBe(expected.valid)
+
+			if (expected.valid) {
+				expect(licenseExpiryInstant(text).getTime()).toBe(expected.expiryMs)
+			}
+		}
+	})
+
+	it("matches trainingAdmission and deploymentAdmission across all statuses and permission sets", () => {
+		const grantIDs = ["mtg_0123456789abcdef01234567", "mtg_fedcba9876543210fedcba98"] as const
+
+		const permitSets: readonly (readonly string[])[] = [["train"], ["deploy"], ["train", "deploy"], ["future_perm"]]
+
+		const verifications: TrainingGrantVerification[] = [
+			{ status: "invalid", reason: "bad signature" },
+			{ status: "unknown_key", kid: "k9-deadbeef", reason: "untrusted" },
+		]
+
+		for (const grant of grantIDs) {
+			for (const permits of permitSets) {
+				const payload = {
+					v: 1 as const,
+					kid: "k1-01234567",
+					grant,
+					holder: "Acme Corp",
+					agreement: "2026-11",
+					issued: "2026-11-01",
+					expires: "2027-11-01",
+					permits: [...permits],
+				}
+
+				verifications.push({ status: "valid", kid: payload.kid, payload })
+				verifications.push({ status: "expired", kid: payload.kid, payload })
+			}
+		}
+
+		const trainResponses = runOracleBatch<{ admitted: boolean; refusal: string | null }>(
+			verifications.map((verification) => ({ op: "entitlement_training", verification }))
+		)
+
+		for (const [index, verification] of verifications.entries()) {
+			const actual = trainingAdmission(verification)
+			const expected = trainResponses[index]!
+
+			expect(actual.admitted).toBe(expected.admitted)
+			expect(actual.admitted ? null : actual.refusal).toBe(expected.refusal)
+		}
+
+		const deployCases = verifications.flatMap((verification) => grantIDs.map((grantID) => ({ verification, grantID })))
+
+		const deployResponses = runOracleBatch<{ admitted: boolean; refusal: string | null }>(
+			deployCases.map((c) => ({ op: "entitlement_deployment", verification: c.verification, grantID: c.grantID }))
+		)
+
+		for (const [index, c] of deployCases.entries()) {
+			const actual = deploymentAdmission(c.verification, c.grantID)
+			const expected = deployResponses[index]!
+
+			expect(actual.admitted).toBe(expected.admitted)
+			expect(actual.admitted ? null : actual.refusal).toBe(expected.refusal)
+		}
+	})
+
+	it("verifies release verdict aggregation and monotone span retargeting invariants", () => {
+		const rng = createSeededRandom(0x4d_57_01_03)
+
+		const verdictCheckCases = [
+			{ priorReasonsEmpty: true, threshold: 90, lower: 91, upper: 95, estimate: 93, expected: "pass" },
+			{ priorReasonsEmpty: true, threshold: 90, lower: 90, upper: 95, estimate: 90, expected: "pass" },
+			{ priorReasonsEmpty: true, threshold: 90, lower: 80, upper: 89, estimate: 85, expected: "fail" },
+			{ priorReasonsEmpty: true, threshold: 90, lower: 85, upper: 92, estimate: 90, expected: "insufficient_evidence" },
+			{ priorReasonsEmpty: true, threshold: 90, lower: 95, upper: 95, estimate: 95, expected: "insufficient_evidence" },
+			{
+				priorReasonsEmpty: false,
+				threshold: 90,
+				lower: 91,
+				upper: 95,
+				estimate: 93,
+				expected: "insufficient_evidence",
+			},
+			{
+				priorReasonsEmpty: true,
+				threshold: null,
+				lower: 91,
+				upper: 95,
+				estimate: 93,
+				expected: "insufficient_evidence",
+			},
+		]
+
+		const checkResponses = runOracleBatch<string>(
+			verdictCheckCases.map((c) => ({
+				op: "verdict_decide_check",
+				priorReasonsEmpty: c.priorReasonsEmpty,
+				threshold: c.threshold,
+				lower: c.lower,
+				upper: c.upper,
+				estimate: c.estimate,
+			}))
+		)
+
+		for (const [index, c] of verdictCheckCases.entries()) {
+			expect(checkResponses[index]).toBe(c.expected)
+		}
+
+		const aggCases = [
+			{ vocabularyFails: false, globalReasonsEmpty: true, checks: ["pass", "pass"], expected: "pass" },
+			{ vocabularyFails: true, globalReasonsEmpty: true, checks: ["pass", "pass"], expected: "fail" },
+			{
+				vocabularyFails: false,
+				globalReasonsEmpty: true,
+				checks: ["pass", "insufficient_evidence", "fail"],
+				expected: "fail",
+			},
+			{
+				vocabularyFails: false,
+				globalReasonsEmpty: false,
+				checks: ["pass", "pass"],
+				expected: "insufficient_evidence",
+			},
+		]
+
+		const aggResponses = runOracleBatch<string>(
+			aggCases.map((c) => ({
+				op: "verdict_aggregate",
+				vocabularyFails: c.vocabularyFails,
+				globalReasonsEmpty: c.globalReasonsEmpty,
+				checks: c.checks,
+			}))
+		)
+
+		for (const [index, c] of aggCases.entries()) {
+			expect(aggResponses[index]).toBe(c.expected)
+		}
+
+		const spliceCases: Array<{
+			raw: string
+			editStart: number
+			editEnd: number
+			replacement: string
+			start: number
+			stop: number
+		}> = []
+
+		for (let i = 0; i < 250; i++) {
+			const len = 4 + Math.floor(rng() * 20)
+			const raw = Array.from({ length: len }, (_, idx) => String.fromCharCode(97 + ((i + idx) % 26))).join("")
+			const a = Math.floor(rng() * (len + 1))
+			const b = Math.floor(rng() * (len + 1))
+			const editStart = Math.min(a, b)
+			const editEnd = Math.max(a, b)
+			const repLen = Math.floor(rng() * 8)
+			const replacement = "X".repeat(repLen)
+			const s1 = Math.floor(rng() * (len + 1))
+			const s2 = Math.floor(rng() * (len + 1))
+			const start = Math.min(s1, s2)
+			const stop = Math.max(s1, s2)
+
+			spliceCases.push({ raw, editStart, editEnd, replacement, start, stop })
+		}
+
+		const spliceResponses = runOracleBatch<{ start: number; stop: number } | null>(
+			spliceCases.map((c) => ({
+				op: "text_retarget_span",
+				editStart: c.editStart,
+				editEnd: c.editEnd,
+				replacementLen: c.replacement.length,
+				start: c.start,
+				stop: c.stop,
+			}))
+		)
+
+		for (const [index, c] of spliceCases.entries()) {
+			const res = spliceResponses[index]!
+			const edited = c.raw.slice(0, c.editStart) + c.replacement + c.raw.slice(c.editEnd)
+
+			if (c.stop <= c.editStart || c.editEnd <= c.start) {
+				expect(res).not.toBeNull()
+				expect(edited.slice(res!.start, res!.stop)).toBe(c.raw.slice(c.start, c.stop))
+			} else if (c.start <= c.editStart && c.editEnd <= c.stop) {
+				expect(res).not.toBeNull()
+				expect(res!.start).toBe(c.start)
+				expect(res!.stop).toBe(c.stop - c.editEnd + c.editStart + c.replacement.length)
+			} else {
+				expect(res).toBeNull()
+			}
 		}
 	})
 })
