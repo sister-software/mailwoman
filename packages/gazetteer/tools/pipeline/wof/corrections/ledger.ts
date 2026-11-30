@@ -30,6 +30,7 @@ export const CorrectionOp = {
 	SetCountry: "set_country",
 	SetPlacetype: "set_placetype",
 	AddConcordance: "add_concordance",
+	ReplaceConcordance: "replace_concordance",
 	MergeDuplicate: "merge_duplicate",
 	AddPlace: "add_place",
 	AddPOI: "add_poi",
@@ -119,6 +120,11 @@ export const correctionValueSchemas = {
 	}),
 	[CorrectionOp.AddConcordance]: z.object({
 		other_source: text,
+		other_id: z.union([text, z.number().int().positive()]),
+	}),
+	[CorrectionOp.ReplaceConcordance]: z.object({
+		other_source: text,
+		expected_other_id: z.union([text, z.number().int()]),
 		other_id: z.union([text, z.number().int().positive()]),
 	}),
 } as const

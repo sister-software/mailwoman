@@ -553,6 +553,41 @@ function setPoint(
 }
 
 /**
+ * Resolves a concordance key and validates the target id it writes.
+ */
+function parseConcordanceTarget(
+	otherSource: string,
+	otherID: string | number
+): { key: string; stated: string; id: string | number } | { key: null; reason: string } {
+	const named = otherSource.toLowerCase()
+	const key = CONCORDANCE_KEYS[named] ?? (CONCORDANCE_KEY.test(named) ? named : null)
+
+	if (!key) {
+		return {
+			key: null,
+			reason: `other_source "${otherSource}" isn't geonames, wikidata or a concordance key such as gn:id`,
+		}
+	}
+
+	const stated = String(otherID).trim()
+	let id: string | number = stated
+
+	if (key === "gn:id") {
+		if (!/^[1-9]\d*$/u.test(stated)) {
+			return { key: null, reason: `other_id "${stated}" isn't a GeoNames id` }
+		}
+
+		id = Number(stated)
+	}
+
+	if (key === "wd:id" && !/^Q[1-9]\d*$/u.test(stated)) {
+		return { key: null, reason: `other_id "${stated}" isn't a Wikidata item id` }
+	}
+
+	return { key, stated, id }
+}
+
+/**
  * Adds one key to `wof:concordances`.
  */
 function addConcordance(
@@ -560,31 +595,11 @@ function addConcordance(
 	entry: CorrectionEntryOf<typeof CorrectionOp.AddConcordance>,
 	source: SourceStatement
 ): CorrectionOutcome {
-	const named = entry.value.other_source.toLowerCase()
-	const key = CONCORDANCE_KEYS[named] ?? (CONCORDANCE_KEY.test(named) ? named : null)
+	const target = parseConcordanceTarget(entry.value.other_source, entry.value.other_id)
 
-	if (!key) {
-		return refuse(
-			CorrectionRefusal.InvalidValue,
-			`other_source "${entry.value.other_source}" isn't geonames, wikidata or a concordance key such as gn:id`
-		)
-	}
+	if (target.key === null) return refuse(CorrectionRefusal.InvalidValue, target.reason)
 
-	const stated = String(entry.value.other_id).trim()
-	let id: string | number = stated
-
-	if (key === "gn:id") {
-		if (!/^[1-9]\d*$/u.test(stated)) {
-			return refuse(CorrectionRefusal.InvalidValue, `other_id "${stated}" isn't a GeoNames id`)
-		}
-
-		id = Number(stated)
-	}
-
-	if (key === "wd:id" && !/^Q[1-9]\d*$/u.test(stated)) {
-		return refuse(CorrectionRefusal.InvalidValue, `other_id "${stated}" isn't a Wikidata item id`)
-	}
-
+	const { key, stated, id } = target
 	const held = feature.properties["wof:concordances"]
 	const concordances = held && typeof held === "object" ? (held as Record<string, unknown>) : {}
 	const before = concordances[key]
@@ -607,6 +622,54 @@ function addConcordance(
 			"mailwoman:sources": sourcesWith(feature, "wof:concordances", source),
 		}),
 		description: `added ${key} ${stated} to wof:concordances`,
+		notes: [],
+	}
+}
+
+/**
+ * Replaces one existing key in `wof:concordances` when the record holds `expected_other_id`.
+ */
+function replaceConcordance(
+	feature: WOFRecordFeature,
+	entry: CorrectionEntryOf<typeof CorrectionOp.ReplaceConcordance>,
+	source: SourceStatement
+): CorrectionOutcome {
+	const target = parseConcordanceTarget(entry.value.other_source, entry.value.other_id)
+
+	if (target.key === null) return refuse(CorrectionRefusal.InvalidValue, target.reason)
+
+	const { key, stated, id } = target
+	const held = feature.properties["wof:concordances"]
+	const concordances = held && typeof held === "object" ? (held as Record<string, unknown>) : {}
+	const before = concordances[key]
+
+	if (before != null && String(before) === String(id)) {
+		return refuse(CorrectionRefusal.AlreadyPresent, `wof:concordances already holds ${key} ${stated}`)
+	}
+
+	if (before == null) {
+		return refuse(
+			CorrectionRefusal.ConflictingValue,
+			`wof:concordances holds no ${key}; adding one is an add_concordance`
+		)
+	}
+
+	const expected = String(entry.value.expected_other_id).trim()
+
+	if (String(before) !== expected) {
+		return refuse(
+			CorrectionRefusal.ConflictingValue,
+			`wof:concordances holds ${key} ${String(before)}, and the entry expects ${expected}`
+		)
+	}
+
+	return {
+		applied: true,
+		feature: withProperties(feature, {
+			"wof:concordances": { ...concordances, [key]: id },
+			"mailwoman:sources": sourcesWith(feature, "wof:concordances", source),
+		}),
+		description: `replaced ${key} ${String(before)} with ${stated} in wof:concordances`,
 		notes: [],
 	}
 }
@@ -824,6 +887,9 @@ export function applyCorrection(
 			break
 		case CorrectionOp.AddConcordance:
 			outcome = addConcordance(feature, entry, source)
+			break
+		case CorrectionOp.ReplaceConcordance:
+			outcome = replaceConcordance(feature, entry, source)
 			break
 		case CorrectionOp.SetParent:
 			outcome = setParent(feature, entry, source, context.parent ?? null)

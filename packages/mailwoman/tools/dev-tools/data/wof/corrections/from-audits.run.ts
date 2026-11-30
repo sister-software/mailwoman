@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
 /**
- *   Converts two reviewed audit outputs into correction ledgers the apply tool reads.
+ *   Converts reviewed audit outputs into correction ledgers the apply tool reads.
  *
  *   The GeoNames gap review takes each GeoNames place whose id no WOF record holds.
  *   It states the WOF record for that place.
@@ -13,16 +13,29 @@
  *   The place-twin review states which Overture division is the same settlement as a WOF record.
  *   This tool turns such a pair into an `add_concordance` entry for `ovtr:id`.
  *
+ *   The reviewed name-role files state whether a WOF record's name belongs to another place,
+ *   a non-settlement feature, or a former name of the same place.
+ *   This tool turns `other_place` and `feature` rows into `remove_name` entries,
+ *   and `same_place_former` rows into `retype_name` entries moving the name to `historical`.
+ *
+ *   `--gn-conflicts` reads a classified GeoNames concordance conflict file and emits
+ *   guarded `replace_concordance` entries for the safe replacement classes.
+ *   `--prominent-parent` and `--prominent-names` read verified high-confidence
+ *   prominent-audit files and emit `set_parent` and `remove_name` entries.
+ *
  *   A reviewing agent's row is a claim.
  *   Each entry is written only when the gazetteer and the GeoNames dump bear the claim out,
  *   and a row that fails a check is counted under its reason and left out.
  *
  *   Usage: node packages/mailwoman/tools/dev-tools/data/wof/corrections/from-audits.run.ts
- *   --gap /path/to/geonames-gap --pairs /path/to/pairs.jsonl --reviewed
- *   /path/to/review --out /path/to/corrections
+ *   --gap /path/to/geonames-gap --pairs /path/to/pairs.jsonl --reviewed /path/to/review
+ *   --roles /path/to/review --gn-conflicts /path/to/gn-id-conflicts-classified.jsonl
+ *   --prominent-parent /path/to/verified-parent-high.jsonl --prominent-names
+ *   /path/to/verified-names-wrong-high.jsonl --out /path/to/corrections
  *
- *   `--gap` is the directory of the gap review's `chunk-*.jsonl` files, and `--reviewed`
- *   the directory of the weak-stratum review's `twins-reviewed-*.jsonl` files.
+ *   `--gap` is the directory of the gap review's `chunk-*.jsonl` files, `--reviewed`
+ *   is the directory of the weak-stratum review's `twins-reviewed-*.jsonl` files,
+ *   and `--roles` is the directory of the reviewed name-role `roles-reviewed-*.jsonl` files.
  */
 
 import { dataRootPath } from "@mailwoman/core/data-root"
@@ -95,11 +108,58 @@ interface ReviewedRow {
 	wof_id: number | null
 }
 
+interface RoleReviewedRow {
+	wof_id: number
+	name: string
+	holder?: string | null
+	verdict: string
+	why?: string | null
+}
+
+interface GeoNamesConflictRow {
+	wof_id: number
+	wof_placetype: string
+	country: string
+	held_gn_id: number
+	held_population: number | null
+	proposed_gn_id: number
+	proposed_name: string
+	proposed_km: number | null
+	classification: string
+}
+
+interface VerifiedParentRow {
+	wof_id: number
+	status: string
+	reason: string
+	proposed_wof_id: number | null
+	defect?: { evidence?: string | null }
+}
+
+interface VerifiedNamesWrongRow {
+	wof_id: number
+	bucket: string
+	reason: string
+	action_kind: string
+	matched_names: string[]
+	matched_sources: string[]
+	leaves_zero_non_overture_names_rows: boolean
+	equals_spr_name?: boolean
+	defect?: { evidence?: string | null }
+}
+
+const ROLE_NAME_LANGUAGE = /^[a-z]{3}(?:_[a-z0-9]+)*$/u
+const ROLE_NAME_KINDS: ReadonlySet<string> = new Set(["preferred", "variant", "colloquial", "unknown"])
+
 const { values } = parseArguments({
 	options: {
 		gap: { type: "string", description: "The directory of the GeoNames gap review's chunk files" },
 		pairs: { type: "string", description: "The place-twin pairs file" },
 		reviewed: { type: "string", description: "The directory of the weak-stratum review's twin files" },
+		roles: { type: "string", description: "The directory of the reviewed name-role files" },
+		"gn-conflicts": { type: "string", description: "The classified GeoNames gn:id conflicts JSONL file" },
+		"prominent-parent": { type: "string", description: "The verified high-confidence parent JSONL file" },
+		"prominent-names": { type: "string", description: "The verified high-confidence names_wrong JSONL file" },
 		out: { type: "string", description: "The directory the ledgers and the summary are written to" },
 	},
 })
@@ -132,7 +192,12 @@ const recordOf = db.prepare(
 )
 
 const namesOf = db.prepare(`SELECT name FROM names WHERE id = ?`)
+const nameRowsOf = db.prepare(`SELECT name, language, privateuse, source FROM names WHERE id = ? AND name = ?`)
 const concordanceOf = db.prepare(`SELECT other_id FROM concordances WHERE id = ? AND other_source = ?`)
+
+const concordanceHoldersOf = db.prepare(
+	`SELECT c.id FROM concordances c JOIN spr s ON s.id = c.id WHERE c.other_source = ? AND c.other_id = ? AND s.is_current = 1`
+)
 
 interface RecordRow {
 	id: number
@@ -373,12 +438,410 @@ if (values.pairs) {
 	pairRefused.second_division_for_a_record = pairsAdmitted - nearest.size
 }
 
-await writeLocalJSONLFile(gapEntries, out("geonames-gap.checked.jsonl"))
-await writeLocalJSONLFile(pairEntries, out("overture-pairs.checked.jsonl"))
+// ── Reviewed name roles ─────────────────────────────────────────────────────
+
+const roleEntries: Array<ReturnType<typeof entry>> = []
+const roleRefused: Record<string, number> = {}
+
+if (values.roles) {
+	const seen = new Set<string>()
+
+	for (const file of await sortedGlob(resolvePath(values.roles), "roles-reviewed-*.jsonl")) {
+		for (const row of await JSONSpliterator.fromAsync<RoleReviewedRow>(file).toArray()) {
+			const isRemove = row.verdict === "other_place" || row.verdict === "feature"
+			const isFormer = row.verdict === "same_place_former"
+
+			if (!isRemove && !isFormer) {
+				count(roleRefused, `verdict_${row.verdict}`)
+
+				continue
+			}
+
+			const record = recordOf.get(row.wof_id) as RecordRow | undefined
+
+			if (!record || record.is_current !== 1 || isOverturePartID(record.id) || record.id >= OVERTURE_ID_BASE) {
+				count(roleRefused, "wof_record_absent_or_added_row")
+
+				continue
+			}
+
+			if (!record.country || !/^[A-Za-z]{2}$/u.test(record.country)) {
+				count(roleRefused, "wof_record_without_country")
+
+				continue
+			}
+
+			if (record.name === row.name) {
+				count(roleRefused, "name_is_record_wof_name")
+
+				continue
+			}
+
+			const rows = (
+				nameRowsOf.all(record.id, row.name) as Array<{
+					name: string
+					language: string
+					privateuse: string
+					source: string
+				}>
+			).filter(
+				(match) =>
+					match.source === "wof" && ROLE_NAME_LANGUAGE.test(match.language) && ROLE_NAME_KINDS.has(match.privateuse)
+			)
+
+			if (!rows.length) {
+				count(roleRefused, "no_wof_name_row")
+
+				continue
+			}
+
+			for (const match of rows) {
+				if (row.verdict === "feature" && match.privateuse === "colloquial") {
+					count(roleRefused, "kept_colloquial_feature")
+
+					continue
+				}
+
+				const dedupeKey = `${record.id}\0${row.name}\0${match.language}\0${match.privateuse}`
+
+				if (seen.has(dedupeKey)) {
+					count(roleRefused, "duplicate_name_property")
+
+					continue
+				}
+
+				seen.add(dedupeKey)
+
+				const reason = row.why?.trim() ? row.why.trim() : row.verdict
+				const sourceID = `names id=${record.id} name=${row.name} language=${match.language} privateuse=${match.privateuse}`
+
+				roleEntries.push(
+					entry({
+						wof_id: record.id,
+						country: record.country,
+						record_name: record.name ?? "",
+						placetype: record.placetype,
+						region_slug: "name-roles",
+						op: isRemove ? "remove_name" : "retype_name",
+						value: isRemove
+							? { name: row.name, language: match.language, kind: match.privateuse }
+							: { name: row.name, language: match.language, from_kind: match.privateuse, to_kind: "historical" },
+						source: { kind: "gazetteer_row", id: sourceID, quote: reason },
+						check_note: `Reviewed as ${row.verdict}: ${reason}`,
+					})
+				)
+			}
+		}
+	}
+}
+
+// ── Classified GeoNames gn:id conflicts ─────────────────────────────────────
+
+const gnConflictEntries: Array<ReturnType<typeof entry>> = []
+const gnConflictRefused: Record<string, number> = {}
+
+function isSafeGeoNamesReplacement(row: GeoNamesConflictRow): boolean {
+	if (
+		row.classification === "both_ppl_held_distant" ||
+		row.classification === "held_missing_from_dump_proposed_ppl" ||
+		row.classification === "held_other_feature_proposed_ppl"
+	) {
+		return true
+	}
+
+	if (row.classification === "both_ppl_proposed_higher_pop") {
+		return row.held_population === 0
+	}
+
+	if (row.classification === "held_admin_distant_proposed_ppl") {
+		return row.wof_placetype === "locality"
+	}
+
+	return false
+}
+
+if (values["gn-conflicts"]) {
+	const seenWOF = new Set<number>()
+	const claimedGN = new Set<number>()
+
+	for await (const row of JSONSpliterator.fromAsync<GeoNamesConflictRow>(resolvePath(values["gn-conflicts"]))) {
+		if (!isSafeGeoNamesReplacement(row)) {
+			count(gnConflictRefused, `class_${row.classification}`)
+
+			continue
+		}
+
+		if (seenWOF.has(row.wof_id)) {
+			count(gnConflictRefused, "duplicate_wof_id")
+
+			continue
+		}
+
+		const record = recordOf.get(row.wof_id) as RecordRow | undefined
+
+		if (!record || record.is_current !== 1 || isOverturePartID(record.id) || record.id >= OVERTURE_ID_BASE) {
+			count(gnConflictRefused, "wof_record_absent_or_added_row")
+
+			continue
+		}
+
+		if (!record.country || !/^[A-Za-z]{2}$/u.test(record.country)) {
+			count(gnConflictRefused, "wof_record_without_country")
+
+			continue
+		}
+
+		const heldRows = concordanceOf.all(record.id, "gn:id") as Array<{ other_id: string | number }>
+
+		if (!heldRows.some((held) => String(held.other_id) === String(row.held_gn_id))) {
+			count(gnConflictRefused, "held_gn_id_mismatch")
+
+			continue
+		}
+
+		const existingHolders = (
+			concordanceHoldersOf.all("gn:id", String(row.proposed_gn_id)) as Array<{ id: number }>
+		).filter((holder) => holder.id !== record.id && !isOverturePartID(holder.id) && holder.id < OVERTURE_ID_BASE)
+
+		if (existingHolders.length || claimedGN.has(row.proposed_gn_id)) {
+			count(gnConflictRefused, "proposed_gn_id_held_by_another_wof_record")
+
+			continue
+		}
+
+		seenWOF.add(record.id)
+		claimedGN.add(row.proposed_gn_id)
+
+		gnConflictEntries.push(
+			entry({
+				wof_id: record.id,
+				country: record.country,
+				record_name: record.name ?? "",
+				placetype: record.placetype,
+				region_slug: "geonames-conflicts",
+				op: "replace_concordance",
+				value: { other_source: "gn:id", expected_other_id: row.held_gn_id, other_id: row.proposed_gn_id },
+				source: { kind: "geonames", id: row.proposed_gn_id, quote: row.proposed_name },
+				check_note: `Classified ${row.classification}: replace gn:id ${row.held_gn_id} with ${row.proposed_gn_id} (${row.proposed_name}${typeof row.proposed_km === "number" ? `, ${row.proposed_km} km` : ""})`,
+			})
+		)
+	}
+}
+
+// ── Verified prominent-audit parents ────────────────────────────────────────
+
+const prominentParentEntries: Array<ReturnType<typeof entry>> = []
+const prominentParentRefused: Record<string, number> = {}
+
+if (values["prominent-parent"]) {
+	const seenWOF = new Set<number>()
+
+	for await (const row of JSONSpliterator.fromAsync<VerifiedParentRow>(resolvePath(values["prominent-parent"]))) {
+		if (row.status !== "verified_ready" || typeof row.proposed_wof_id !== "number") {
+			count(prominentParentRefused, `status_${row.status}`)
+
+			continue
+		}
+
+		if (seenWOF.has(row.wof_id)) {
+			count(prominentParentRefused, "duplicate_wof_id")
+
+			continue
+		}
+
+		const record = recordOf.get(row.wof_id) as RecordRow | undefined
+		const parent = recordOf.get(row.proposed_wof_id) as RecordRow | undefined
+
+		if (!record || record.is_current !== 1 || isOverturePartID(record.id) || record.id >= OVERTURE_ID_BASE) {
+			count(prominentParentRefused, "wof_record_absent_or_added_row")
+
+			continue
+		}
+
+		if (!parent || parent.is_current !== 1 || isOverturePartID(parent.id) || parent.id >= OVERTURE_ID_BASE) {
+			count(prominentParentRefused, "parent_record_absent_or_added_row")
+
+			continue
+		}
+
+		if (!record.country || !/^[A-Za-z]{2}$/u.test(record.country) || parent.country !== record.country) {
+			count(prominentParentRefused, "country_mismatch")
+
+			continue
+		}
+
+		if (parent.id === record.id) {
+			count(prominentParentRefused, "self_parent")
+
+			continue
+		}
+
+		seenWOF.add(record.id)
+
+		const evidence = row.defect?.evidence?.trim() ? row.defect.evidence.trim() : row.reason
+
+		prominentParentEntries.push(
+			entry({
+				wof_id: record.id,
+				country: record.country,
+				record_name: record.name ?? "",
+				placetype: record.placetype,
+				region_slug: "prominent-parent",
+				op: "set_parent",
+				value: { parent_wof_id: parent.id, parent_name: parent.name ?? null },
+				source: { kind: "gazetteer_row", id: `spr id=${parent.id} name=${parent.name ?? ""}`, quote: evidence },
+				check_note: `Verified ${row.reason}: parent ${parent.id} (${parent.name ?? ""})`,
+			})
+		)
+	}
+}
+
+// ── Verified prominent-audit wrong names ────────────────────────────────────
+
+const prominentNamesEntries: Array<ReturnType<typeof entry>> = []
+const prominentNamesRefused: Record<string, number> = {}
+
+if (values["prominent-names"]) {
+	const seen = new Set<string>()
+
+	for await (const row of JSONSpliterator.fromAsync<VerifiedNamesWrongRow>(resolvePath(values["prominent-names"]))) {
+		if (row.bucket !== "verified_exact_names_present" || row.action_kind !== "pure_remove") {
+			count(prominentNamesRefused, `bucket_${row.bucket}_${row.action_kind}`)
+
+			continue
+		}
+
+		if (row.leaves_zero_non_overture_names_rows) {
+			count(prominentNamesRefused, "leaves_zero_names")
+
+			continue
+		}
+
+		if (row.equals_spr_name) {
+			count(prominentNamesRefused, "equals_spr_name")
+
+			continue
+		}
+
+		if (row.matched_sources.length !== 1 || row.matched_sources[0] !== "wof") {
+			count(prominentNamesRefused, "non_wof_source")
+
+			continue
+		}
+
+		const record = recordOf.get(row.wof_id) as RecordRow | undefined
+
+		if (!record || record.is_current !== 1 || isOverturePartID(record.id) || record.id >= OVERTURE_ID_BASE) {
+			count(prominentNamesRefused, "wof_record_absent_or_added_row")
+
+			continue
+		}
+
+		if (!record.country || !/^[A-Za-z]{2}$/u.test(record.country)) {
+			count(prominentNamesRefused, "wof_record_without_country")
+
+			continue
+		}
+
+		const evidence = row.defect?.evidence?.trim() ? row.defect.evidence.trim() : row.reason
+
+		for (const name of row.matched_names) {
+			if (record.name === name) {
+				count(prominentNamesRefused, "name_is_record_wof_name")
+
+				continue
+			}
+
+			const rows = (
+				nameRowsOf.all(record.id, name) as Array<{
+					name: string
+					language: string
+					privateuse: string
+					source: string
+				}>
+			).filter(
+				(match) =>
+					match.source === "wof" && ROLE_NAME_LANGUAGE.test(match.language) && ROLE_NAME_KINDS.has(match.privateuse)
+			)
+
+			if (!rows.length) {
+				count(prominentNamesRefused, "no_wof_name_row")
+
+				continue
+			}
+
+			for (const match of rows) {
+				const dedupeKey = `${record.id}\0${name}\0${match.language}\0${match.privateuse}`
+
+				if (seen.has(dedupeKey)) {
+					count(prominentNamesRefused, "duplicate_name_property")
+
+					continue
+				}
+
+				seen.add(dedupeKey)
+
+				prominentNamesEntries.push(
+					entry({
+						wof_id: record.id,
+						country: record.country,
+						record_name: record.name ?? "",
+						placetype: record.placetype,
+						region_slug: "prominent-names-wrong",
+						op: "remove_name",
+						value: { name, language: match.language, kind: match.privateuse },
+						source: {
+							kind: "gazetteer_row",
+							id: `names id=${record.id} name=${name} language=${match.language} privateuse=${match.privateuse}`,
+							quote: evidence,
+						},
+						check_note: `Verified ${row.reason}: remove "${name}" from ${record.id}`,
+					})
+				)
+			}
+		}
+	}
+}
+
+if (values.gap) {
+	await writeLocalJSONLFile(gapEntries, out("geonames-gap.checked.jsonl"))
+}
+
+if (values.pairs) {
+	await writeLocalJSONLFile(pairEntries, out("overture-pairs.checked.jsonl"))
+}
+
+if (values.roles) {
+	await writeLocalJSONLFile(roleEntries, out("name-roles.checked.jsonl"))
+}
+
+if (values["gn-conflicts"]) {
+	await writeLocalJSONLFile(gnConflictEntries, out("geonames-conflicts.checked.jsonl"))
+}
+
+if (values["prominent-parent"]) {
+	await writeLocalJSONLFile(prominentParentEntries, out("prominent-parent.checked.jsonl"))
+}
+
+if (values["prominent-names"]) {
+	await writeLocalJSONLFile(prominentNamesEntries, out("prominent-names-wrong.checked.jsonl"))
+}
 
 const summary = {
-	geonamesGap: { entries: gapEntries.length, refused: gapRefused },
-	overturePairs: { entries: pairEntries.length, admittedPairs: pairsAdmitted, refused: pairRefused },
+	...(values.gap ? { geonamesGap: { entries: gapEntries.length, refused: gapRefused } } : {}),
+	...(values.pairs
+		? { overturePairs: { entries: pairEntries.length, admittedPairs: pairsAdmitted, refused: pairRefused } }
+		: {}),
+	...(values.roles ? { nameRoles: { entries: roleEntries.length, refused: roleRefused } } : {}),
+	...(values["gn-conflicts"]
+		? { geonamesConflicts: { entries: gnConflictEntries.length, refused: gnConflictRefused } }
+		: {}),
+	...(values["prominent-parent"]
+		? { prominentParent: { entries: prominentParentEntries.length, refused: prominentParentRefused } }
+		: {}),
+	...(values["prominent-names"]
+		? { prominentNamesWrong: { entries: prominentNamesEntries.length, refused: prominentNamesRefused } }
+		: {}),
 }
 
 await writeLocalJSONFile(summary, out("from-audits.summary.json"))

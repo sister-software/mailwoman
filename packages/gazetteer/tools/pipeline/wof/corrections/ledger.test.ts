@@ -43,6 +43,7 @@ describe("parseLedgerLine", () => {
 			set_country: { country: "CA" },
 			set_placetype: { placetype: "localadmin" },
 			add_concordance: { other_source: "wikidata", other_id: "Q28515" },
+			replace_concordance: { other_source: "gn:id", expected_other_id: -1, other_id: 4_250_542 },
 			merge_duplicate: { keep_wof_id: 101, supersede_wof_id: 102 },
 			add_place: { name: "Spfld", latitude: 1, longitude: 2, placetype: "locality", parent_wof_id: 9, names: [] },
 			add_poi: { name: "Spfld", latitude: 1, longitude: 2, category: "museum", parent_wof_id: 9, names: [] },
