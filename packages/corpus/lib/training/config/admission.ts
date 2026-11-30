@@ -21,7 +21,8 @@ import { trainingCorpusVersion } from "#training/config/load"
 import type { TrainingConfig } from "#training/config/schema"
 
 /**
- * The corpus sources a config admits: every positive `source_weights` or `source_reps` key, sorted.
+ * The corpus sources a config admits: every positive `source_weights` or `source_reps` key,
+ * plus any source listed in `tier1_sources`, sorted.
  *
  * A config without `source_weights` admits every source its corpus holds and lists none of them.
  */
@@ -31,7 +32,13 @@ export function admittedTrainingSources(config: TrainingConfig): string[] {
 			.filter(([, weight]) => weight > 0)
 			.map(([source]) => source)
 
-	return [...new Set([...positive(config.data.source_weights), ...positive(config.data.source_reps)])].toSorted()
+	return [
+		...new Set([
+			...positive(config.data.source_weights),
+			...positive(config.data.source_reps),
+			...config.data.tier1_sources,
+		]),
+	].toSorted()
 }
 
 /**

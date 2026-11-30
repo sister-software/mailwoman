@@ -202,4 +202,61 @@ impl SemiMarkovCrf {
 	pub fn nll(&self, span_scores: &Tensor, segments: &[Vec<Segment>], lengths: &Tensor) -> Tensor {
 		self.log_partition(span_scores, lengths) - self.score_segmentation(span_scores, segments)
 	}
+
+	/// Vectorized gold-path score from precomputed segment tensors `(B, K)` with zero host syncs.
+	///
+	/// Valid segments for each row `b` must be packed contiguously in `0..num_segs[b]` with `seg_mask[b, k] != 0`.
+	/// `lens_minus_1` holds `length - 1` (`0..max_span`). Rows with zero valid segments score `0.0`.
+	pub fn score_segmentation_tensors(
+		&self,
+		span_scores: &Tensor,
+		starts: &Tensor,
+		lens_minus_1: &Tensor,
+		types: &Tensor,
+		seg_mask: &Tensor,
+	) -> Tensor {
+		let size = span_scores.size();
+		let (batch, seq_len, max_span, num_types) = (size[0], size[1], size[2], size[3]);
+		let device = span_scores.device();
+		let k_width = starts.size()[1];
+		if k_width == 0 || seq_len == 0 {
+			return Tensor::zeros([batch], (Kind::Float, device));
+		}
+		let scores = span_scores.to_kind(Kind::Float).contiguous();
+		let mask_bool = seg_mask.to_kind(Kind::Bool);
+		let mask_f = mask_bool.to_kind(Kind::Float);
+		let safe_starts = starts.clamp(0, (seq_len - 1).max(0));
+		let safe_lens = lens_minus_1.clamp(0, (max_span - 1).max(0));
+		let safe_types = types.clamp(0, (num_types - 1).max(0));
+
+		let flat_scores = scores.view([batch, seq_len * max_span * num_types]);
+		let flat_idx = (&safe_starts * max_span + &safe_lens) * num_types + &safe_types;
+		let emit = flat_scores.gather(1, &flat_idx, false);
+		let emit_sum = (emit * &mask_f).sum_dim_intlist(&[1i64][..], false, None);
+
+		let has_seg = mask_f.select(1, 0);
+		let start_score = self
+			.start_transitions
+			.to_kind(Kind::Float)
+			.index(&[Some(&safe_types.select(1, 0))])
+			* &has_seg;
+
+		let trans_sum = if k_width > 1 {
+			let prev = safe_types.narrow(1, 0, k_width - 1);
+			let curr = safe_types.narrow(1, 1, k_width - 1);
+			let t_idx = (prev * num_types + curr).reshape([-1]);
+			let trans_flat = self.transitions.to_kind(Kind::Float).reshape([num_types * num_types]);
+			let trans = trans_flat.index(&[Some(&t_idx)]).view([batch, k_width - 1]);
+			(trans * mask_f.narrow(1, 1, k_width - 1)).sum_dim_intlist(&[1i64][..], false, None)
+		} else {
+			Tensor::zeros([batch], (Kind::Float, device))
+		};
+
+		let num_segs = mask_bool.sum_dim_intlist(&[1i64][..], false, None).to_kind(Kind::Int64);
+		let last_k = (&num_segs - 1).clamp_min(0);
+		let last_type = safe_types.gather(1, &last_k.unsqueeze(1), false).squeeze_dim(1);
+		let end_score = self.end_transitions.to_kind(Kind::Float).index(&[Some(&last_type)]) * &has_seg;
+
+		emit_sum + start_score + trans_sum + end_score
+	}
 }

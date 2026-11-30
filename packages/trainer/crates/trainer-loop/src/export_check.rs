@@ -93,10 +93,23 @@ pub fn write_feeds(
 					.map(|(n, f, c)| (n.clone(), one(f), one(c)))
 					.collect(),
 				char_ids: batch.char_ids.as_ref().map(one),
+				byte_ids: batch.byte_ids.as_ref().map(one),
+				grammar_family_ids: batch.grammar_family_ids.as_ref().map(one),
+				outcome_soft_targets: batch.outcome_soft_targets.as_ref().map(one),
+				outcome_soft_mask: batch.outcome_soft_mask.as_ref().map(one),
+				gold_span_starts: batch.gold_span_starts.as_ref().map(one),
+				gold_span_lens: batch.gold_span_lens.as_ref().map(one),
+				gold_span_types: batch.gold_span_types.as_ref().map(one),
+				gold_span_mask: batch.gold_span_mask.as_ref().map(one),
 			};
 			if model.spec.use_char_embed && row.char_ids.is_none() {
 				return Err(fail!(
 					"the record's batches hold no char_ids for a char-path checkpoint"
+				));
+			}
+			if model.spec.use_byte_stem && row.byte_ids.is_none() {
+				return Err(fail!(
+					"the record's batches hold no byte_ids for a byte-stem checkpoint"
 				));
 			}
 			let own = row.address_system_ids.int64_value(&[0]);
@@ -111,6 +124,13 @@ pub fn write_feeds(
 			inputs.locale_ids = None;
 			inputs.address_system_ids = None;
 			inputs.outcome_ids = None;
+			inputs.grammar_family_ids = None;
+			inputs.outcome_soft_targets = None;
+			inputs.outcome_soft_mask = None;
+			inputs.gold_span_starts = None;
+			inputs.gold_span_lens = None;
+			inputs.gold_span_types = None;
+			inputs.gold_span_mask = None;
 			if model.spec.use_locale_hint {
 				inputs.locale_hint_ids = Some(hint.shallow_clone());
 			}
@@ -122,10 +142,13 @@ pub fn write_feeds(
 			inputs.outcome_hint_ids = outcome_hint.as_ref().map(Tensor::shallow_clone);
 			let output = tch::no_grad(|| model.forward(&inputs))?;
 			let mut feeds = Map::new();
-			// The char graph declares `char_ids` in place of `input_ids`.
-			let units = match (&row.char_ids, model.spec.use_char_embed) {
-				(Some(chars), true) => feed("char_ids", chars)?,
-				_ => feed("input_ids", &row.input_ids)?,
+			// The byte-stem or char graph declares `byte_ids` or `char_ids` in place of `input_ids`.
+			let units = if model.spec.use_byte_stem {
+				feed("byte_ids", row.byte_ids.as_ref().expect("checked"))?
+			} else if model.spec.use_char_embed {
+				feed("char_ids", row.char_ids.as_ref().expect("checked"))?
+			} else {
+				feed("input_ids", &row.input_ids)?
 			};
 			for (k, v) in [units, feed("attention_mask", &row.attention_mask)?] {
 				feeds.insert(k, v);
@@ -161,6 +184,10 @@ pub fn write_feeds(
 			}
 			if let Some(l) = &output.outcome_logits {
 				let (k, v) = feed("outcome_logits", l)?;
+				expected.insert(k, v);
+			}
+			if let Some(l) = &output.grammar_logits {
+				let (k, v) = feed("grammar_logits", l)?;
 				expected.insert(k, v);
 			}
 			probes.push(json!({"feeds": feeds, "expected": expected}));

@@ -107,7 +107,7 @@ export interface ParseTraceLike {
 	 * A bundle built before the trace recorded margins leaves the field out.
 	 */
 	margins?: number[]
-	decode: "viterbi" | "argmax"
+	decode: "viterbi" | "argmax" | "semi-crf"
 	repairs: TraceRepairLike[]
 	tokens: TraceTokenLike[]
 }

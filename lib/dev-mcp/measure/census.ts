@@ -64,7 +64,7 @@ export interface CensusRow {
 	emissions_moved: boolean
 	repairs_moved: string[]
 	case_normalized: boolean
-	decode: "viterbi" | "argmax"
+	decode: "viterbi" | "argmax" | "semi-crf"
 	detected_system: string | null
 }
 

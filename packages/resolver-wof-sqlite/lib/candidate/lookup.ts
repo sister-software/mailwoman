@@ -27,7 +27,13 @@ import {
 import { readGazetteerCoverageManifest } from "#candidate/coverage-manifest"
 import { CANDIDATE_FTS_TABLE } from "#candidate/fts"
 import { candidateQueryKeyFold } from "#candidate/key-fold"
-import type { CandidateDatabase, CandidateTable, CountryCodeTable, PlacetypeCodeTable } from "#candidate/schema"
+import {
+	CANDIDATE_SITELINKS_TABLE,
+	type CandidateDatabase,
+	type CandidateTable,
+	type CountryCodeTable,
+	type PlacetypeCodeTable,
+} from "#candidate/schema"
 import {
 	POSTAL_CITY_CANDIDATE_TABLE,
 	type PostalCityCandidateTable,
@@ -125,6 +131,14 @@ function ftsTrigramQuery(s: string): string {
 }
 
 /**
+ * A {@link PlaceCandidate} extended with cross-layer sitelink prominence
+ * when the artifact includes `candidate_sitelinks`.
+ */
+export type CandidatePlace = PlaceCandidate & {
+	sitelinkProminence?: number | null
+}
+
+/**
  * Node {@link PlaceLookup} over `candidate.db`.
  */
 export class WOFCandidateTableLookup extends SQLiteLookup<CandidateDatabase> implements PlaceLookup {
@@ -163,6 +177,7 @@ export class WOFCandidateTableLookup extends SQLiteLookup<CandidateDatabase> imp
 	readonly #missingOutcomeTables: readonly string[]
 	readonly #outcomes: OutcomeMembershipReader | null
 	readonly #wikidataProbe: ReturnType<DatabaseClient["prepare"]> | undefined
+	readonly #sitelinkProbe: ReturnType<DatabaseClient["prepare"]> | undefined
 	/**
 	 * The folds the artifact recorded for its `name_key` column, applied to every query key.
 	 */
@@ -242,6 +257,12 @@ export class WOFCandidateTableLookup extends SQLiteLookup<CandidateDatabase> imp
 				"SELECT other_id FROM concordances WHERE id = ? AND other_source = 'wd:id' LIMIT 1"
 			)
 		}
+
+		if (hasTable(this.database, CANDIDATE_SITELINKS_TABLE)) {
+			this.#sitelinkProbe = this.database.prepare(
+				`SELECT sitelinks FROM ${CANDIDATE_SITELINKS_TABLE} WHERE spr_id = ? LIMIT 1`
+			)
+		}
 	}
 
 	/**
@@ -278,6 +299,17 @@ export class WOFCandidateTableLookup extends SQLiteLookup<CandidateDatabase> imp
 		const row = this.#wikidataProbe?.get(sprID) as { other_id: string } | undefined
 
 		return row ? String(row.other_id) : null
+	}
+
+	/**
+	 * Cross-layer prominence `log10(sitelinks + 1)` from `candidate_sitelinks`, or null when unrecorded.
+	 */
+	#sitelinkProminenceOf(sprID: number): number | null {
+		const row = this.#sitelinkProbe?.get(sprID) as { sitelinks: number } | undefined
+
+		return row && typeof row.sitelinks === "number" && Number.isFinite(row.sitelinks)
+			? Math.log10(row.sitelinks + 1)
+			: null
 	}
 
 	#ancestorLineage(id: number | string): Ancestor[] {
@@ -518,7 +550,7 @@ export class WOFCandidateTableLookup extends SQLiteLookup<CandidateDatabase> imp
 		return { lat: Number(row.latitude), lon: Number(row.longitude) }
 	}
 
-	async findPlace(query: FindPlaceQuery): Promise<PlaceCandidate[]> {
+	async findPlace(query: FindPlaceQuery): Promise<CandidatePlace[]> {
 		let text = (query.text ?? "").trim()
 
 		if (!text) return []
@@ -792,7 +824,7 @@ export class WOFCandidateTableLookup extends SQLiteLookup<CandidateDatabase> imp
 	/**
 	 * One place by its `spr_id`, read from its primary-name row, or null when the table holds no row for it.
 	 */
-	place(id: number): PlaceCandidate | null {
+	place(id: number): CandidatePlace | null {
 		if (!Number.isInteger(id)) return null
 
 		this.#placeProbe ??= this.database.prepare(
@@ -805,13 +837,16 @@ export class WOFCandidateTableLookup extends SQLiteLookup<CandidateDatabase> imp
 		return row ? this.#toCandidate({ ...row, effectiveNegRank: row.neg_rank, demoted: false }, false) : null
 	}
 
-	#toCandidate(row: RankedRow<CandidateRow>, regionScopeMiss: boolean): PlaceCandidate {
+	#toCandidate(row: RankedRow<CandidateRow>, regionScopeMiss: boolean): CandidatePlace {
+		const sprID = Number(row.spr_id)
 		const hasBbox = row.min_lat != null && row.max_lat != null && row.min_lon != null && row.max_lon != null
-		const parent = this.#ancestorLineage(Number(row.spr_id))[0]
+		const parent = this.#ancestorLineage(sprID)[0]
 		const hasPopulation = row.population !== null && row.population > 0
+		const wikidata = this.#wikidataProbe ? this.#wikidataOf(sprID) : null
+		const sitelinkProminence = this.#sitelinkProbe ? this.#sitelinkProminenceOf(sprID) : null
 
 		return {
-			id: Number(row.spr_id),
+			id: sprID,
 			name: String(row.name ?? ""),
 			placetype: (this.#idToPlacetype.get(Number(row.placetype_id)) ?? "") as WOFPlacetype,
 
@@ -855,6 +890,8 @@ export class WOFCandidateTableLookup extends SQLiteLookup<CandidateDatabase> imp
 					}
 				: null,
 			mismatch: null,
+			...(wikidata ? { wikidata } : {}),
+			...(sitelinkProminence != null ? { sitelinkProminence } : {}),
 		}
 	}
 }

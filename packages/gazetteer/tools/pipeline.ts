@@ -228,6 +228,13 @@ export interface BuildOptions {
 	 * @defaultValue {@linkcode wofReposPath}
 	 */
 	outcomesReposRoot?: PathBuilderLike | false
+	/**
+	 * Optional landmarks database whose Wikidata sitelink counts populate `candidate_sitelinks`.
+	 * Pass `false` to build without sitelinks.
+	 *
+	 * @defaultValue `<data-root>/db/poi/landmarks.db` when present on disk.
+	 */
+	landmarksDB?: PathBuilderLike | false
 	onProgress?: (phase: string, message: string) => void
 }
 
@@ -350,9 +357,21 @@ export async function buildCandidate(
 
 	const outcomes = await candidateOutcomes(opts)
 
+	const defaultLandmarksPath = dataRootPath("db", "poi", "landmarks.db")
+
+	const landmarksDBPath =
+		opts.landmarksDB === false
+			? undefined
+			: opts.landmarksDB
+				? opts.landmarksDB.toString()
+				: (await pathExists(defaultLandmarksPath))
+					? defaultLandmarksPath.toString()
+					: undefined
+
 	try {
 		const result = await buildCandidateTable({
 			...(outcomes ? { outcomes } : {}),
+			...(landmarksDBPath ? { landmarksDBPath } : {}),
 			input: opts.adminDB,
 			output: tmp,
 			postcodes: postcodeDatabases,

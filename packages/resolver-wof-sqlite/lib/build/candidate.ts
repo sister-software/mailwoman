@@ -28,14 +28,20 @@ import { stageOvertureTwins } from "#candidate/overture-twins"
 import type { PlaceAttrs } from "#candidate/place-attrs"
 import {
 	CANDIDATE_COLUMNS,
+	CANDIDATE_CONCORDANCES_TABLE,
+	CANDIDATE_SITELINKS_TABLE,
+	createCandidateConcordancesTable,
 	createCandidatePostcodePlaceIndex,
+	createCandidateSitelinksTable,
 	createCandidateStagingTables,
 	createCandidateTable,
 	type CandidateDatabase,
 	POSTCODE_PLACETYPE,
 } from "#candidate/schema"
 import { normalizeLocalityForKey } from "#labels/street/normalize"
+import type { LandmarkDatabase } from "#landmark"
 import type { WOFDatabase } from "#schema"
+import { hasTable } from "#sqlite-utils"
 
 /**
  * Options for {@link buildCandidateTable}.
@@ -131,6 +137,18 @@ export interface BuildCandidateOptions {
 	 * or orders by outcome against it is refused.
 	 */
 	outcomes?: CandidateOutcomeInputs
+
+	/**
+	 * Optional map of Wikidata QID (e.g. `"Q11299"`) to Wikipedia sitelink count,
+	 * joined via `wd:id` concordances into `candidate_sitelinks`.
+	 */
+	sitelinksByQID?: ReadonlyMap<string, number>
+
+	/**
+	 * Optional `landmarks.db` path whose `landmark_name (qid, sitelinks)` table supplies
+	 * sitelink counts joined via `wd:id` concordances into `candidate_sitelinks`.
+	 */
+	landmarksDBPath?: PathBuilderLike
 }
 
 /**
@@ -260,6 +278,17 @@ export interface BuildCandidateResult {
 	 * The outcome tables' counts, or null when no definitions were given.
 	 */
 	outcomes: CandidateOutcomeResult | null
+
+	/**
+	 * Count of `wd:id` rows copied into `concordances`, or null when the source
+	 * admin database lacked `concordances`.
+	 */
+	concordances: number | null
+
+	/**
+	 * Count of rows written to `candidate_sitelinks`, or null when no sitelinks source was supplied.
+	 */
+	sitelinks: number | null
 }
 
 /**
@@ -661,6 +690,8 @@ export async function buildCandidateTable(opts: BuildCandidateOptions): Promise<
 		? await stageCandidateOutcomes({ src, out: kdb, attrs, ptcodes, inputs: opts.outcomes, progress })
 		: null
 
+	const { nConcordances, nSitelinks } = await stageCandidateConcordancesAndSitelinks(src, kdb, attrs, opts, progress)
+
 	if (opts.capitals?.length) {
 		await createCapitalTable<CandidateDatabase>(kdb)
 
@@ -734,5 +765,129 @@ export async function buildCandidateTable(opts: BuildCandidateOptions): Promise<
 		overtureMatches: twins ? twins.matches : null,
 		overtureTwinRowsDropped: twins ? twins.rowsDropped : null,
 		outcomes,
+		concordances: nConcordances,
+		sitelinks: nSitelinks,
 	}
+}
+
+async function stageCandidateConcordancesAndSitelinks(
+	src: DatabaseClient<WOFDatabase>,
+	kdb: DatabaseClient<CandidateDatabase>,
+	attrs: ReadonlyMap<number, PlaceAttrs>,
+	opts: Pick<BuildCandidateOptions, "sitelinksByQID" | "landmarksDBPath">,
+	progress: (stage: string, detail: string) => void
+): Promise<{ nConcordances: number | null; nSitelinks: number | null }> {
+	const { nConcordances, qidBySPRID } = await copyCandidateConcordances(src, kdb, attrs, progress)
+	const nSitelinks = await populateCandidateSitelinks(kdb, qidBySPRID, opts, progress)
+
+	return { nConcordances, nSitelinks }
+}
+
+async function copyCandidateConcordances(
+	src: DatabaseClient<WOFDatabase>,
+	kdb: DatabaseClient<CandidateDatabase>,
+	attrs: ReadonlyMap<number, PlaceAttrs>,
+	progress: (stage: string, detail: string) => void
+): Promise<{ nConcordances: number | null; qidBySPRID: Map<number, string> }> {
+	const qidBySPRID = new Map<number, string>()
+
+	if (!hasTable(src, CANDIDATE_CONCORDANCES_TABLE)) {
+		return { nConcordances: null, qidBySPRID }
+	}
+
+	await createCandidateConcordancesTable(kdb)
+
+	const insConc = kdb.prepare(
+		`INSERT OR IGNORE INTO ${CANDIDATE_CONCORDANCES_TABLE} (id, other_source, other_id) VALUES (?, ?, ?)`
+	)
+
+	let copied = 0
+	kdb.exec("BEGIN")
+
+	for (const r of src
+		.prepare("SELECT id, other_source, other_id FROM concordances WHERE other_source = 'wd:id'")
+		.iterate()) {
+		const id = Number(r.id)
+
+		if (!attrs.has(id)) continue
+		const otherID = String(r.other_id ?? "").trim()
+
+		if (!otherID) continue
+		insConc.run(id, "wd:id", otherID)
+
+		if (!qidBySPRID.has(id)) {
+			qidBySPRID.set(id, otherID)
+		}
+
+		copied++
+	}
+
+	kdb.exec("COMMIT")
+	progress("concordances", `${copied.toLocaleString()} Wikidata concordances copied`)
+
+	return { nConcordances: copied, qidBySPRID }
+}
+
+async function populateCandidateSitelinks(
+	kdb: DatabaseClient<CandidateDatabase>,
+	qidBySPRID: ReadonlyMap<number, string>,
+	opts: Pick<BuildCandidateOptions, "sitelinksByQID" | "landmarksDBPath">,
+	progress: (stage: string, detail: string) => void
+): Promise<number | null> {
+	if (!opts.sitelinksByQID && !opts.landmarksDBPath) {
+		return null
+	}
+
+	const sitelinksMap = new Map<string, number>()
+
+	if (opts.landmarksDBPath && (await pathExists(opts.landmarksDBPath))) {
+		using ldb = new DatabaseClient<LandmarkDatabase>(opts.landmarksDBPath, { readOnly: true })
+
+		if (hasTable(ldb, "landmark_name")) {
+			for (const r of ldb
+				.prepare(
+					"SELECT qid, MAX(sitelinks) AS sitelinks FROM landmark_name WHERE qid IS NOT NULL AND sitelinks IS NOT NULL GROUP BY qid"
+				)
+				.iterate()) {
+				const qid = String(r.qid ?? "").trim()
+				const count = Number(r.sitelinks)
+
+				if (qid && Number.isFinite(count) && count >= 0) {
+					sitelinksMap.set(qid, Math.trunc(count))
+				}
+			}
+		}
+	}
+
+	if (opts.sitelinksByQID) {
+		for (const [qid, count] of opts.sitelinksByQID) {
+			if (qid && Number.isFinite(count) && count >= 0) {
+				sitelinksMap.set(qid, Math.trunc(count))
+			}
+		}
+	}
+
+	await createCandidateSitelinksTable(kdb)
+
+	const insSitelinks = kdb.prepare(
+		`INSERT OR REPLACE INTO ${CANDIDATE_SITELINKS_TABLE} (spr_id, sitelinks) VALUES (?, ?)`
+	)
+
+	let written = 0
+	kdb.exec("BEGIN")
+
+	for (const [sprID, qid] of qidBySPRID) {
+		const count = sitelinksMap.get(qid)
+
+		if (typeof count !== "number") continue
+
+		insSitelinks.run(sprID, count)
+
+		written++
+	}
+
+	kdb.exec("COMMIT")
+	progress("sitelinks", `${written.toLocaleString()} candidate sitelink counts stored`)
+
+	return written
 }

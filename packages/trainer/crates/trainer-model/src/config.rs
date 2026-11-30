@@ -11,6 +11,7 @@
 
 use crate::{fail, Result};
 use serde_json::{json, Map, Value};
+use std::collections::BTreeMap;
 
 /// The phrase-prior feature width, `features.phrase_priors.PHRASE_FEATURE_DIM`.
 pub const PHRASE_FEATURE_DIM: i64 = 10;
@@ -64,6 +65,23 @@ pub struct EncoderSpec {
 	pub char_vocab_size: i64,
 	pub char_embed_dim: i64,
 	pub char_kernel_sizes: Vec<i64>,
+	/// The v9 byte-CNN stem over UTF-8 byte windows (`BYTE_VOCAB_SIZE=257`, `BYTE_PAD_ID=256`).
+	pub use_byte_stem: bool,
+	pub byte_embed_dim: i64,
+	pub byte_kernel_sizes: Vec<i64>,
+	pub byte_window: i64,
+	/// Learned relative-position attention bias per layer.
+	pub use_rel_pos_bias: bool,
+	pub rel_pos_max_dist: i64,
+	/// Layer-2 soft grammar posterior + SMEAR rank-R LoRA/FiLM adapters on upper layers.
+	pub use_grammar_smear: bool,
+	pub grammar_layer: i64,
+	pub num_grammar_families: i64,
+	pub smear_rank: i64,
+	pub smear_start_layer: i64,
+	pub grammar_loss_weight: f64,
+	/// Mapping from address-system id (`0..num_address_systems`) to grammar-family id (`0..num_grammar_families`).
+	pub grammar_system_to_family: Vec<i64>,
 	pub use_address_system_head: bool,
 	pub num_address_systems: i64,
 	pub address_system_loss_weight: f64,
@@ -77,6 +95,18 @@ pub struct EncoderSpec {
 	/// The query-level outcome head over `outcome_head_classes`.
 	pub use_outcome_head: bool,
 	pub outcome_loss_weight: f64,
+	/// Attention pooling for `outcome_head` instead of shared sequence mean pooling.
+	pub use_outcome_attn_pool: bool,
+	/// Probability of corrupting a shown `outcome_hint` to a different random class during training.
+	pub outcome_hint_noise_prob: f64,
+	/// Restrict `outcome_hint_embedding` to top-level parent classes (`head_classes.len() + 1` rows).
+	pub outcome_hint_parent_only: bool,
+	/// Mask rows whose layer-0 `outcome_hint` was shown out of `outcome_loss`.
+	pub outcome_mask_loss_on_hint: bool,
+	/// Per-class weights for `outcome_head` aligned with `outcome_head_classes`.
+	pub outcome_class_weights: Option<Vec<f64>>,
+	/// Unaligned outcome class weights parsed from a training config before `with_outcome_classes` supplies class order.
+	pending_outcome_class_weights: Option<BTreeMap<String, f64>>,
 	/// The outcome ids the hint embedding's rows stand for, in row order.
 	pub outcome_hint_classes: Vec<String>,
 	/// The outcome ids the head's classes stand for, in class order.
@@ -169,16 +199,73 @@ fn strings(obj: &Map<String, Value>, key: &str) -> Result<Vec<String>> {
 	}
 }
 
-fn kernel_sizes(obj: &Map<String, Value>) -> Result<Vec<i64>> {
-	match get(obj, "char_kernel_sizes") {
-		None => Ok(vec![3, 4, 5]),
+fn i64_list_or(obj: &Map<String, Value>, key: &str, default: &[i64]) -> Result<Vec<i64>> {
+	match get(obj, key) {
+		None => Ok(default.to_vec()),
 		Some(v) => v
 			.as_array()
-			.ok_or_else(|| fail!("config char_kernel_sizes is not a list"))?
+			.ok_or_else(|| fail!("config {key} is not a list"))?
 			.iter()
-			.map(|k| k.as_i64().ok_or_else(|| fail!("config char_kernel_sizes holds {k}")))
+			.map(|k| k.as_i64().ok_or_else(|| fail!("config {key} holds {k}")))
 			.collect(),
 	}
+}
+
+fn kernel_sizes(obj: &Map<String, Value>) -> Result<Vec<i64>> {
+	i64_list_or(obj, "char_kernel_sizes", &[3, 4, 5])
+}
+
+fn byte_kernel_sizes(obj: &Map<String, Value>) -> Result<Vec<i64>> {
+	i64_list_or(obj, "byte_kernel_sizes", &[1, 3, 5])
+}
+
+fn f64_map(obj: &Map<String, Value>, key: &str) -> Result<Option<BTreeMap<String, f64>>> {
+	let Some(v) = get(obj, key) else {
+		return Ok(None);
+	};
+	let map = v.as_object().ok_or_else(|| fail!("config {key} is not a mapping"))?;
+	if map.is_empty() {
+		return Ok(None);
+	}
+	map.iter()
+		.map(|(k, w)| {
+			w.as_f64()
+				.map(|w| (k.clone(), w))
+				.ok_or_else(|| fail!("{key} entry {k} is not a number"))
+		})
+		.collect::<Result<BTreeMap<String, f64>>>()
+		.map(Some)
+}
+
+fn outcome_class_weights_from_json(obj: &Map<String, Value>, head_classes: &[String]) -> Result<Option<Vec<f64>>> {
+	let Some(v) = get(obj, "outcome_class_weights") else {
+		return Ok(None);
+	};
+	if let Some(arr) = v.as_array() {
+		if arr.is_empty() {
+			return Ok(None);
+		}
+		return arr
+			.iter()
+			.map(|w| {
+				w.as_f64()
+					.ok_or_else(|| fail!("config outcome_class_weights holds {w}"))
+			})
+			.collect::<Result<Vec<f64>>>()
+			.map(Some);
+	}
+	let Some(map) = f64_map(obj, "outcome_class_weights")? else {
+		return Ok(None);
+	};
+	if head_classes.is_empty() {
+		return Ok(None);
+	}
+	Ok(Some(
+		head_classes
+			.iter()
+			.map(|c| map.get(c).copied().unwrap_or(1.0))
+			.collect(),
+	))
 }
 
 /// `class_weights` as a label → weight map, read in output order with weight 1.0 for an absent label.
@@ -232,6 +319,8 @@ impl EncoderSpec {
 			));
 		}
 		let class_weights = class_weights(obj, &id_to_label)?;
+		let outcome_head_classes = strings(obj, "outcome_head_classes")?;
+		let outcome_class_weights = outcome_class_weights_from_json(obj, &outcome_head_classes)?;
 		Ok(Self {
 			vocab_size: i64_req(obj, "vocab_size")?,
 			hidden_size: i64_req(obj, "hidden_size")?,
@@ -276,6 +365,19 @@ impl EncoderSpec {
 			char_vocab_size: i64_or(obj, "char_vocab_size", 0)?,
 			char_embed_dim: i64_or(obj, "char_embed_dim", 64)?,
 			char_kernel_sizes: kernel_sizes(obj)?,
+			use_byte_stem: bool_or(obj, "use_byte_stem", false)?,
+			byte_embed_dim: i64_or(obj, "byte_embed_dim", 64)?,
+			byte_kernel_sizes: byte_kernel_sizes(obj)?,
+			byte_window: i64_or(obj, "byte_window", 32)?,
+			use_rel_pos_bias: bool_or(obj, "use_rel_pos_bias", false)?,
+			rel_pos_max_dist: i64_or(obj, "rel_pos_max_dist", 32)?,
+			use_grammar_smear: bool_or(obj, "use_grammar_smear", false)?,
+			grammar_layer: i64_or(obj, "grammar_layer", 2)?,
+			num_grammar_families: i64_or(obj, "num_grammar_families", 10)?,
+			smear_rank: i64_or(obj, "smear_rank", 12)?,
+			smear_start_layer: i64_or(obj, "smear_start_layer", 4)?,
+			grammar_loss_weight: f64_or(obj, "grammar_loss_weight", 0.0)?,
+			grammar_system_to_family: i64_list_or(obj, "grammar_system_to_family", &[])?,
 			use_address_system_head: bool_or(obj, "use_address_system_head", false)?,
 			num_address_systems: i64_or(obj, "num_address_systems", 0)?,
 			address_system_loss_weight: f64_or(obj, "address_system_loss_weight", 0.0)?,
@@ -286,8 +388,14 @@ impl EncoderSpec {
 			outcome_hint_prob: f64_or(obj, "outcome_hint_prob", 0.0)?,
 			use_outcome_head: bool_or(obj, "use_outcome_head", false)?,
 			outcome_loss_weight: f64_or(obj, "outcome_loss_weight", 0.0)?,
+			use_outcome_attn_pool: bool_or(obj, "use_outcome_attn_pool", false)?,
+			outcome_hint_noise_prob: f64_or(obj, "outcome_hint_noise_prob", 0.0)?,
+			outcome_hint_parent_only: bool_or(obj, "outcome_hint_parent_only", false)?,
+			outcome_mask_loss_on_hint: bool_or(obj, "outcome_mask_loss_on_hint", false)?,
+			outcome_class_weights,
+			pending_outcome_class_weights: None,
 			outcome_hint_classes: strings(obj, "outcome_hint_classes")?,
-			outcome_head_classes: strings(obj, "outcome_head_classes")?,
+			outcome_head_classes,
 			outcome_definitions: get(obj, "outcome_definitions").cloned().unwrap_or(Value::Null),
 			conventions: defaults.conventions.to_vec(),
 			id_to_label,
@@ -313,7 +421,7 @@ impl EncoderSpec {
 		conventions: &[Vec<String>],
 	) -> Result<Self> {
 		refuse_retired(model)?;
-		if label_set != "stage3" {
+		if label_set != "stage3" && label_set != "stage3-intl" {
 			for flag in ["use_conventions_loss_mask", "use_span_boundary_head", "use_span_scorer"] {
 				if bool_or(model, flag, false)? {
 					return Err(fail!("model.{flag} is not supported with data.label_set={label_set:?}"));
@@ -370,6 +478,19 @@ impl EncoderSpec {
 			char_vocab_size,
 			char_embed_dim: i64_or(model, "char_embed_dim", 64)?,
 			char_kernel_sizes: kernel_sizes(model)?,
+			use_byte_stem: bool_or(model, "use_byte_stem", false)?,
+			byte_embed_dim: i64_or(model, "byte_embed_dim", 64)?,
+			byte_kernel_sizes: byte_kernel_sizes(model)?,
+			byte_window: i64_or(model, "byte_window", 32)?,
+			use_rel_pos_bias: bool_or(model, "use_rel_pos_bias", false)?,
+			rel_pos_max_dist: i64_or(model, "rel_pos_max_dist", 32)?,
+			use_grammar_smear: bool_or(model, "use_grammar_smear", false)?,
+			grammar_layer: i64_or(model, "grammar_layer", 2)?,
+			num_grammar_families: i64_or(model, "num_grammar_families", 10)?,
+			smear_rank: i64_or(model, "smear_rank", 12)?,
+			smear_start_layer: i64_or(model, "smear_start_layer", 4)?,
+			grammar_loss_weight: f64_or(model, "grammar_loss_weight", 0.0)?,
+			grammar_system_to_family: Vec::new(),
 			use_address_system_head: address_head,
 			num_address_systems: if address_head || locale_hint {
 				num_address_systems
@@ -384,6 +505,12 @@ impl EncoderSpec {
 			outcome_hint_prob: f64_or(model, "outcome_hint_prob", 0.0)?,
 			use_outcome_head: bool_or(model, "use_outcome_head", false)?,
 			outcome_loss_weight: f64_or(model, "outcome_loss_weight", 0.0)?,
+			use_outcome_attn_pool: bool_or(model, "use_outcome_attn_pool", false)?,
+			outcome_hint_noise_prob: f64_or(model, "outcome_hint_noise_prob", 0.0)?,
+			outcome_hint_parent_only: bool_or(model, "outcome_hint_parent_only", false)?,
+			outcome_mask_loss_on_hint: bool_or(model, "outcome_mask_loss_on_hint", false)?,
+			outcome_class_weights: None,
+			pending_outcome_class_weights: f64_map(model, "outcome_class_weights")?,
 			outcome_hint_classes: Vec::new(),
 			outcome_head_classes: Vec::new(),
 			outcome_definitions: Value::Null,
@@ -397,9 +524,43 @@ impl EncoderSpec {
 	/// keeps neither list.
 	pub fn with_outcome_classes(mut self, hint: &[String], head: &[String], definitions: &Value) -> Result<Self> {
 		if self.use_outcome_hint || self.use_outcome_head {
-			self.outcome_hint_classes = hint.to_vec();
-			self.outcome_head_classes = head.to_vec();
+			if self.use_outcome_hint {
+				self.outcome_hint_classes = if self.outcome_hint_parent_only {
+					head.to_vec()
+				} else {
+					hint.to_vec()
+				};
+			}
+			if self.use_outcome_head {
+				self.outcome_head_classes = head.to_vec();
+			}
 			self.outcome_definitions = definitions.clone();
+		}
+		if let Some(map) = self.pending_outcome_class_weights.take() {
+			if self.use_outcome_head && !self.outcome_head_classes.is_empty() {
+				self.outcome_class_weights = Some(
+					self.outcome_head_classes
+						.iter()
+						.map(|c| map.get(c).copied().unwrap_or(1.0))
+						.collect(),
+				);
+			}
+		}
+		self.checked()
+	}
+
+	/// Sets `byte_window` from `data.byte_window` when `use_byte_stem` is enabled.
+	pub fn with_byte_window(mut self, byte_window: i64) -> Result<Self> {
+		if self.use_byte_stem {
+			self.byte_window = byte_window;
+		}
+		self.checked()
+	}
+
+	/// Sets the address-system-to-grammar-family lookup table when `use_grammar_smear` is enabled.
+	pub fn with_grammar_families(mut self, system_to_family: &[i64]) -> Result<Self> {
+		if self.use_grammar_smear {
+			self.grammar_system_to_family = system_to_family.to_vec();
 		}
 		self.checked()
 	}
@@ -418,6 +579,54 @@ impl EncoderSpec {
 				self.span_dim
 			));
 		}
+		if self.use_byte_stem && self.use_char_embed {
+			return Err(fail!("use_byte_stem and use_char_embed are mutually exclusive"));
+		}
+		if self.use_byte_stem {
+			if self.byte_embed_dim < 1 || self.byte_window < 1 {
+				return Err(fail!(
+					"use_byte_stem=True requires byte_embed_dim >= 1 and byte_window >= 1, got {} and {}",
+					self.byte_embed_dim,
+					self.byte_window
+				));
+			}
+			if self.byte_kernel_sizes.is_empty() || self.byte_kernel_sizes.iter().any(|&k| k < 1) {
+				return Err(fail!(
+					"use_byte_stem=True requires non-empty positive byte_kernel_sizes, got {:?}",
+					self.byte_kernel_sizes
+				));
+			}
+		}
+		if self.use_rel_pos_bias && self.rel_pos_max_dist < 1 {
+			return Err(fail!(
+				"use_rel_pos_bias=True requires rel_pos_max_dist >= 1, got {}",
+				self.rel_pos_max_dist
+			));
+		}
+		if self.use_grammar_smear {
+			if self.grammar_layer < 1 || self.grammar_layer > self.num_hidden_layers {
+				return Err(fail!(
+					"grammar_layer must lie in 1..={}, got {}",
+					self.num_hidden_layers,
+					self.grammar_layer
+				));
+			}
+			if self.num_grammar_families < 1 || self.smear_rank < 1 {
+				return Err(fail!(
+					"use_grammar_smear requires num_grammar_families >= 1 and smear_rank >= 1, got {} and {}",
+					self.num_grammar_families,
+					self.smear_rank
+				));
+			}
+			if self.smear_start_layer < self.grammar_layer || self.smear_start_layer > self.num_hidden_layers {
+				return Err(fail!(
+					"smear_start_layer must lie in grammar_layer ({})..={}, got {}",
+					self.grammar_layer,
+					self.num_hidden_layers,
+					self.smear_start_layer
+				));
+			}
+		}
 		if self.use_char_embed && self.char_vocab_size <= 0 {
 			return Err(fail!("use_char_embed=True requires char_vocab_size > 0"));
 		}
@@ -432,6 +641,12 @@ impl EncoderSpec {
 				self.outcome_hint_prob
 			));
 		}
+		if !(0.0..=1.0).contains(&self.outcome_hint_noise_prob) {
+			return Err(fail!(
+				"outcome_hint_noise_prob must lie in [0, 1], got {}",
+				self.outcome_hint_noise_prob
+			));
+		}
 		for (on, classes, name) in [
 			(self.use_outcome_hint, &self.outcome_hint_classes, "hint"),
 			(self.use_outcome_head, &self.outcome_head_classes, "head"),
@@ -442,6 +657,15 @@ impl EncoderSpec {
 			}
 			if !on && !classes.is_empty() {
 				return Err(fail!("outcome_{name}_classes is set without use_outcome_{name}"));
+			}
+		}
+		if let Some(w) = &self.outcome_class_weights {
+			if !self.outcome_head_classes.is_empty() && w.len() != self.outcome_head_classes.len() {
+				return Err(fail!(
+					"outcome_class_weights has {} entries for {} outcome head classes",
+					w.len(),
+					self.outcome_head_classes.len()
+				));
 			}
 		}
 		if let Some(w) = &self.class_weights {
@@ -566,6 +790,51 @@ impl EncoderSpec {
 			map.insert("outcome_hint_classes".into(), json!(self.outcome_hint_classes));
 			map.insert("outcome_head_classes".into(), json!(self.outcome_head_classes));
 			map.insert("outcome_definitions".into(), self.outcome_definitions.clone());
+			if self.use_outcome_attn_pool {
+				map.insert("use_outcome_attn_pool".into(), json!(true));
+			}
+			if self.outcome_hint_noise_prob > 0.0 {
+				map.insert("outcome_hint_noise_prob".into(), json!(self.outcome_hint_noise_prob));
+			}
+			if self.outcome_hint_parent_only {
+				map.insert("outcome_hint_parent_only".into(), json!(true));
+			}
+			if self.outcome_mask_loss_on_hint {
+				map.insert("outcome_mask_loss_on_hint".into(), json!(true));
+			}
+			if let Some(w) = &self.outcome_class_weights {
+				let obj: Map<String, Value> = self
+					.outcome_head_classes
+					.iter()
+					.zip(w)
+					.map(|(cls, &weight)| (cls.clone(), json!(weight)))
+					.collect();
+				map.insert("outcome_class_weights".into(), Value::Object(obj));
+			}
+		}
+		if self.use_byte_stem {
+			let map = config.as_object_mut().expect("an object");
+			map.insert("use_byte_stem".into(), json!(true));
+			map.insert("byte_embed_dim".into(), json!(self.byte_embed_dim));
+			map.insert("byte_kernel_sizes".into(), json!(self.byte_kernel_sizes));
+			map.insert("byte_window".into(), json!(self.byte_window));
+		}
+		if self.use_rel_pos_bias {
+			let map = config.as_object_mut().expect("an object");
+			map.insert("use_rel_pos_bias".into(), json!(true));
+			map.insert("rel_pos_max_dist".into(), json!(self.rel_pos_max_dist));
+		}
+		if self.use_grammar_smear {
+			let map = config.as_object_mut().expect("an object");
+			map.insert("use_grammar_smear".into(), json!(true));
+			map.insert("grammar_layer".into(), json!(self.grammar_layer));
+			map.insert("num_grammar_families".into(), json!(self.num_grammar_families));
+			map.insert("smear_rank".into(), json!(self.smear_rank));
+			map.insert("smear_start_layer".into(), json!(self.smear_start_layer));
+			map.insert("grammar_loss_weight".into(), json!(self.grammar_loss_weight));
+			if !self.grammar_system_to_family.is_empty() {
+				map.insert("grammar_system_to_family".into(), json!(self.grammar_system_to_family));
+			}
 		}
 		config
 	}

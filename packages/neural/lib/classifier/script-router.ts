@@ -269,7 +269,13 @@ export class ScriptRoutedClassifier<C extends RoutableClassifier = RoutableClass
 	async forInput(text: string): Promise<C> {
 		const family = scriptFamilyForText(text, this.queryShapeGeneration)
 
-		if (!family || this.primary.encoder === "char" || this.#unavailable.has(family)) {
+		// A primary using `char` or unified `byte-stem` handles every script directly without rerouting.
+		if (
+			!family ||
+			this.primary.encoder === "char" ||
+			this.primary.encoder === "byte-stem" ||
+			this.#unavailable.has(family)
+		) {
 			return this.primary
 		}
 

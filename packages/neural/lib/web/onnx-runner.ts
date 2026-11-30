@@ -7,11 +7,14 @@ import type { NeuralRunner } from "#classifier"
 import { INPUTS_EMBEDS, type EmbeddingTable } from "#embedding/rows"
 import {
 	decodeInferOutput,
+	DEFAULT_MAX_SEQ_LEN,
+	packByteStemFeed,
 	packCharFeed,
 	packLocaleHintFeed,
 	packOutcomeHintFeed,
 	packSoftChannelFeeds,
 	packTokenFeed,
+	type InferByteStemFunction,
 	type InferCharsFunction,
 	type InferFunction,
 	type OutputTensor,
@@ -22,11 +25,18 @@ import {
  */
 export interface WebONNXRunnerOpts {
 	/**
-	 * The fixed input sequence length of the model.
+	 * The fixed input sequence length of the model, or `null` for dynamic sequence length.
 	 *
 	 * @defaultValue {@linkcode DEFAULT_FIXED_SEQ_LEN}
 	 */
-	fixedSeqLen?: number
+	fixedSeqLen?: number | null
+
+	/**
+	 * Maximum sequence length cap when `fixedSeqLen` is `null`.
+	 *
+	 * @defaultValue {@linkcode DEFAULT_MAX_SEQ_LEN}
+	 */
+	maxSequenceLength?: number
 
 	/**
 	 * The URL prefix from which onnxruntime-web loads its `.wasm` files, such as a self-hosted copy.
@@ -96,7 +106,8 @@ export interface WebONNXRunnerDiagnostics {
  * The session is created on the first inference. {@link WebONNXRunner.diagnostics} stays `null` until then.
  */
 export class WebONNXRunner implements NeuralRunner {
-	public readonly fixedSeqLen: number
+	public readonly fixedSeqLen: number | null
+	public readonly maxSequenceLength: number
 	public diagnostics: WebONNXRunnerDiagnostics | null = null
 	#session: ort.InferenceSession | null = null
 	#loadPromise: Promise<ort.InferenceSession> | null = null
@@ -119,7 +130,8 @@ export class WebONNXRunner implements NeuralRunner {
 		this.#modelByteLength = modelBytes.byteLength
 		this.#embeddings = opts.embeddings ?? null
 		this.#wasmBinary = opts.wasmBinary ?? null
-		this.fixedSeqLen = opts.fixedSeqLen ?? DEFAULT_FIXED_SEQ_LEN
+		this.fixedSeqLen = opts.fixedSeqLen === undefined ? DEFAULT_FIXED_SEQ_LEN : opts.fixedSeqLen
+		this.maxSequenceLength = opts.maxSequenceLength ?? DEFAULT_MAX_SEQ_LEN
 	}
 
 	/**
@@ -266,7 +278,12 @@ export class WebONNXRunner implements NeuralRunner {
 	infer: InferFunction = (tokenIDs, anchor, gazetteer, country, evidence) =>
 		this.#inflight(async () => {
 			const session = await this.#ensureSession()
-			const { inputIDs, attentionMask, seqLen } = packTokenFeed(tokenIDs, this.fixedSeqLen)
+
+			const { inputIDs, attentionMask, seqLen, tensorSeqLen } = packTokenFeed(
+				tokenIDs,
+				this.fixedSeqLen,
+				this.maxSequenceLength
+			)
 
 			const feeds: Record<string, ort.Tensor> = {
 				attention_mask: new ort.Tensor("int64", attentionMask.data, attentionMask.dims),
@@ -277,7 +294,7 @@ export class WebONNXRunner implements NeuralRunner {
 					throw new Error(`this graph declares ${INPUTS_EMBEDS}; pass the release's embedding table as \`embeddings\``)
 				}
 
-				const embeds = await this.#embeddings.embed(tokenIDs, this.fixedSeqLen)
+				const embeds = await this.#embeddings.embed(tokenIDs, tensorSeqLen)
 
 				feeds[INPUTS_EMBEDS] = new ort.Tensor("float32", embeds.data, embeds.dims)
 			} else {
@@ -286,7 +303,7 @@ export class WebONNXRunner implements NeuralRunner {
 
 			const packed = packSoftChannelFeeds(
 				session.inputNames,
-				this.fixedSeqLen,
+				tensorSeqLen,
 				seqLen,
 				anchor,
 				gazetteer,
@@ -316,6 +333,7 @@ export class WebONNXRunner implements NeuralRunner {
 			const spanScores = output["span_scores"]
 			const addressSystemLogits = output["address_system_logits"]
 			const outcomeLogits = output["outcome_logits"]
+			const grammarLogits = output["grammar_logits"]
 
 			return decodeInferOutput(
 				{
@@ -324,6 +342,73 @@ export class WebONNXRunner implements NeuralRunner {
 					...(spanScores ? { spanScores: outputTensor(spanScores) } : {}),
 					...(addressSystemLogits ? { addressSystemLogits: outputTensor(addressSystemLogits) } : {}),
 					...(outcomeLogits ? { outcomeLogits: outputTensor(outcomeLogits) } : {}),
+					...(grammarLogits ? { grammarLogits: outputTensor(grammarLogits) } : {}),
+				},
+				seqLen
+			)
+		})
+
+	/**
+	 * Runs a unified v9 byte-stem graph (`byte_ids: Int64[1, S, byteWindow]`) in the browser.
+	 */
+	inferByteStem: InferByteStemFunction = (units, byteWindow, anchor, gazetteer, country, evidence) =>
+		this.#inflight(async () => {
+			const session = await this.#ensureSession()
+
+			const { byteIDs, attentionMask, seqLen, tensorSeqLen } = packByteStemFeed(
+				units,
+				this.fixedSeqLen,
+				byteWindow,
+				this.maxSequenceLength
+			)
+
+			const feeds: Record<string, ort.Tensor> = {
+				byte_ids: new ort.Tensor("int64", byteIDs.data, byteIDs.dims),
+				attention_mask: new ort.Tensor("int64", attentionMask.data, attentionMask.dims),
+			}
+
+			const packed = packSoftChannelFeeds(
+				session.inputNames,
+				tensorSeqLen,
+				seqLen,
+				anchor,
+				gazetteer,
+				country,
+				evidence
+			)
+
+			for (const [name, feed] of packed) {
+				feeds[name] = new ort.Tensor("float32", feed.data, feed.dims)
+			}
+
+			const hint = packLocaleHintFeed(session.inputNames, evidence?.localeHint)
+
+			if (hint) {
+				feeds["locale_hint"] = new ort.Tensor("int64", hint.data, hint.dims)
+			}
+
+			const outcomeHint = packOutcomeHintFeed(session.inputNames, evidence?.outcomeHint)
+
+			if (outcomeHint) {
+				feeds["outcome_hint"] = new ort.Tensor("int64", outcomeHint.data, outcomeHint.dims)
+			}
+
+			const output = await session.run(feeds)
+			const logits = output["logits"]
+			const localeLogits = output["locale_logits"]
+			const spanScores = output["span_scores"]
+			const addressSystemLogits = output["address_system_logits"]
+			const outcomeLogits = output["outcome_logits"]
+			const grammarLogits = output["grammar_logits"]
+
+			return decodeInferOutput(
+				{
+					...(logits ? { logits: outputTensor(logits) } : {}),
+					...(localeLogits ? { localeLogits: outputTensor(localeLogits) } : {}),
+					...(spanScores ? { spanScores: outputTensor(spanScores) } : {}),
+					...(addressSystemLogits ? { addressSystemLogits: outputTensor(addressSystemLogits) } : {}),
+					...(outcomeLogits ? { outcomeLogits: outputTensor(outcomeLogits) } : {}),
+					...(grammarLogits ? { grammarLogits: outputTensor(grammarLogits) } : {}),
 				},
 				seqLen
 			)

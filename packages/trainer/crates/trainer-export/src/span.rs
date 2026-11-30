@@ -14,6 +14,9 @@ use crate::{fail, Result};
 /// The sidecar's file name beside `model.onnx`.
 pub const SEMI_CRF_TRANSITIONS_FILE: &str = "semi-crf-transitions.json";
 
+/// The linear-chain CRF sidecar's file name beside `model.onnx`.
+pub const CRF_TRANSITIONS_FILE: &str = "crf-transitions.json";
+
 /// `_derive_segment_types`: `O`, then each tag in the order the BIO labels first name it.
 pub fn segment_types(labels: &[String]) -> Vec<String> {
 	let mut types = vec!["O".to_owned()];
@@ -125,6 +128,46 @@ pub fn semi_crf_transitions(config: &ModelConfig, state: &StateDict) -> Result<O
 		transitions,
 		start_transitions: row("semi_crf.start_transitions")?,
 		end_transitions: row("semi_crf.end_transitions")?,
+	}))
+}
+
+/// The linear-chain CRF transitions sidecar (`crf-transitions.json`) parsed by `packages/neural/lib/decode/viterbi.ts`.
+#[derive(Debug)]
+pub struct CrfTransitions {
+	pub transitions: Vec<Vec<f64>>,
+	pub start_transitions: Vec<f64>,
+	pub end_transitions: Vec<f64>,
+}
+
+impl CrfTransitions {
+	pub fn to_json(&self) -> Result<String> {
+		let obj = serde_json::json!({
+			"transitions": self.transitions,
+			"start_transitions": self.start_transitions,
+			"end_transitions": self.end_transitions,
+		});
+		let text = serde_json::to_string_pretty(&obj).map_err(|e| fail!("crf-transitions: {e}"))?;
+		Ok(text + "\n")
+	}
+}
+
+/// Extracts the trained `LinearChainCrf` transition matrices when `use_crf && crf_loss_weight > 0.0` and the
+/// checkpoint carries `crf.transitions`.
+pub fn crf_transitions(config: &ModelConfig, state: &StateDict) -> Result<Option<CrfTransitions>> {
+	if !config.use_crf || config.crf_loss_weight <= 0.0 || !state.contains("crf.transitions") {
+		return Ok(None);
+	}
+	let n = config.num_labels;
+	let table = state.f32("crf.transitions", &[n, n])?;
+	let row = |name: &str| -> Result<Vec<f64>> { Ok(state.f32(name, &[n])?.iter().map(|&v| f64::from(v)).collect()) };
+	let transitions: Vec<Vec<f64>> = table
+		.chunks(n)
+		.map(|r| r.iter().map(|&v| f64::from(v)).collect())
+		.collect();
+	Ok(Some(CrfTransitions {
+		transitions,
+		start_transitions: row("crf.start_transitions")?,
+		end_transitions: row("crf.end_transitions")?,
 	}))
 }
 

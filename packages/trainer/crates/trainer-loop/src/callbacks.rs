@@ -19,7 +19,7 @@ pub fn refuse_trackio(run: &crate::config::RunConfig) -> crate::Result<()> {
 }
 
 use crate::checkpoint::{checkpoint_extras, save_checkpoint};
-use crate::metrics::{eval_csv_row, Metrics};
+use crate::metrics::{eval_csv_row_with_extras, Metrics, EXTRA_EVAL_COLUMNS};
 use crate::optim::AdamW;
 use crate::schedules::LambdaLr;
 use crate::Result;
@@ -128,6 +128,41 @@ impl Callback for Console {
 				get("locale_acc", f64::NAN)
 			);
 		}
+		let aux_accs: Vec<String> = [
+			("address_system_acc", "sys_acc"),
+			("grammar_acc", "grammar_acc"),
+			("outcome_acc", "outcome_acc"),
+			("outcome_macro_f1", "outcome_f1"),
+		]
+		.iter()
+		.filter_map(|&(k, label)| m.get(k).map(|v| format!("{label}={v:.3}")))
+		.collect();
+		let outcome_per_class: Vec<String> = m
+			.iter()
+			.filter_map(|(k, v)| k.strip_prefix("outcome_f1.").map(|cls| format!("{cls}={v:.3}")))
+			.collect();
+		if !aux_accs.is_empty() {
+			let detail = if outcome_per_class.is_empty() {
+				String::new()
+			} else {
+				format!("  ({})", outcome_per_class.join("  "))
+			};
+			println!("         [aux] {}{detail}", aux_accs.join("  "));
+		}
+		let val_terms: Vec<String> = [
+			"val_ce",
+			"val_crf",
+			"val_span",
+			"val_outcome",
+			"val_grammar",
+			"val_address_system",
+		]
+		.iter()
+		.filter_map(|&k| m.get(k).map(|v| format!("{k}={v:.4}")))
+		.collect();
+		if !val_terms.is_empty() {
+			println!("         [terms] {}", val_terms.join("  "));
+		}
 		Ok(())
 	}
 }
@@ -137,6 +172,7 @@ pub struct CsvMetrics {
 	file: std::fs::File,
 	log_every: i64,
 	tags: Vec<String>,
+	extra_columns: Vec<String>,
 }
 
 fn write_row(file: &mut std::fs::File, cells: &[String]) -> Result<()> {
@@ -147,8 +183,21 @@ fn write_row(file: &mut std::fs::File, cells: &[String]) -> Result<()> {
 }
 
 impl CsvMetrics {
-	/// Opens the CSV: appended to on a resume that finds it, started with a header otherwise.
+	/// Opens the CSV with default auxiliary columns (`EXTRA_EVAL_COLUMNS`): appended to on a resume that finds it,
+	/// started with a header otherwise.
 	pub fn open(path: &PathBuf, log_every: i64, tags: Vec<String>, resume_step: i64) -> Result<Self> {
+		let extras = EXTRA_EVAL_COLUMNS.iter().map(|s| (*s).to_owned()).collect();
+		Self::open_with_extras(path, log_every, tags, extras, resume_step)
+	}
+
+	/// Opens the CSV with explicit extra scalar columns appended after the tag F1 and support columns.
+	pub fn open_with_extras(
+		path: &PathBuf,
+		log_every: i64,
+		tags: Vec<String>,
+		extra_columns: Vec<String>,
+		resume_step: i64,
+	) -> Result<Self> {
 		if let Some(parent) = path.parent() {
 			std::fs::create_dir_all(parent)?;
 		}
@@ -166,9 +215,15 @@ impl CsvMetrics {
 				.collect();
 			header.extend(tags.iter().map(|t| format!("f1.{t}")));
 			header.extend(tags.iter().map(|t| format!("support.{t}")));
+			header.extend(extra_columns.iter().cloned());
 			write_row(&mut file, &header)?;
 		}
-		Ok(Self { file, log_every, tags })
+		Ok(Self {
+			file,
+			log_every,
+			tags,
+			extra_columns,
+		})
 	}
 }
 
@@ -185,12 +240,18 @@ impl Callback for CsvMetrics {
 			String::new(),
 			String::new(),
 		];
-		cells.extend(std::iter::repeat_n(String::new(), 2 * self.tags.len()));
+		cells.extend(std::iter::repeat_n(
+			String::new(),
+			2 * self.tags.len() + self.extra_columns.len(),
+		));
 		write_row(&mut self.file, &cells)
 	}
 
 	fn on_eval_end(&mut self, view: &StepView, step: i64, metrics: &Metrics) -> Result<()> {
-		write_row(&mut self.file, &eval_csv_row(step, view.elapsed, metrics, &self.tags))
+		write_row(
+			&mut self.file,
+			&eval_csv_row_with_extras(step, view.elapsed, metrics, &self.tags, &self.extra_columns),
+		)
 	}
 }
 

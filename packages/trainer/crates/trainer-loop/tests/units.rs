@@ -428,6 +428,14 @@ fn a_batch_padded_to_its_length_bucket_scores_the_loss_of_the_unpadded_batch() {
 			inputs.channels[0].confidence.as_ref().unwrap().shallow_clone(),
 		)],
 		char_ids: None,
+		byte_ids: None,
+		grammar_family_ids: None,
+		outcome_soft_targets: None,
+		outcome_soft_mask: None,
+		gold_span_starts: None,
+		gold_span_lens: None,
+		gold_span_types: None,
+		gold_span_mask: None,
 	};
 	let buckets = length_buckets(&[4, 10], 10).unwrap();
 	let index = bucket_for(&buckets, batch.input_ids.size()[1]).unwrap();
@@ -446,6 +454,14 @@ fn a_batch_padded_to_its_length_bucket_scores_the_loss_of_the_unpadded_batch() {
 			Tensor::ones([2, 10], (Kind::Float, Device::Cpu)),
 		)],
 		char_ids: None,
+		byte_ids: None,
+		grammar_family_ids: None,
+		outcome_soft_targets: None,
+		outcome_soft_mask: None,
+		gold_span_starts: None,
+		gold_span_lens: None,
+		gold_span_types: None,
+		gold_span_mask: None,
 	};
 	write_padded(&padded, &batch, 0).unwrap();
 	assert_eq!(
@@ -506,6 +522,14 @@ fn padded_batch(width: i64) -> TensorBatch {
 		outcome_ids: Tensor::from_slice(&[0i64, -100, 4]),
 		channels: vec![(mtf_channels::encoder::CHANNEL_NAMES[0].to_owned(), features, confidence)],
 		char_ids: None,
+		byte_ids: None,
+		grammar_family_ids: None,
+		outcome_soft_targets: None,
+		outcome_soft_mask: None,
+		gold_span_starts: None,
+		gold_span_lens: None,
+		gold_span_types: None,
+		gold_span_mask: None,
 	}
 }
 

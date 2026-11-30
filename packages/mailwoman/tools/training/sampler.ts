@@ -23,6 +23,7 @@ import type { TrainingConfig } from "@mailwoman/corpus/training/config/schema"
 import type {
 	EncodedRows,
 	MTFNode,
+	NativeByteStemEncoder,
 	NativeCharEncoder,
 	NativeRawRows,
 	NativeSampler,
@@ -31,7 +32,7 @@ import type {
 	SampledRow,
 	SamplerEvent,
 } from "@mailwoman/mtf/tools/sampler/native"
-import { IGNORE_INDEX, LOCALE_COUNTRIES, STAGE3_TAGS } from "@mailwoman/neural/labels"
+import { IGNORE_INDEX, LABEL_SETS, LOCALE_COUNTRIES, STAGE3_TAGS } from "@mailwoman/neural/labels"
 import { readAddressSystemRegistry } from "@mailwoman/neural/tools/address-system-registry"
 
 /**
@@ -86,17 +87,42 @@ export const AUGMENTATIONS = [
 	"grouping",
 ] as const
 
+/**
+ * The v9 in-place runtime augmentations that replace build-time format copies.
+ */
+export const V9_AUGMENTATIONS = ["drop_commas", "double_space", "line_breaks", "accent_strip"] as const
+
 export type Augmentation = (typeof AUGMENTATIONS)[number]
 
-export type AugmentProbabilities = Record<Augmentation, number>
+export type V9Augmentation = (typeof V9_AUGMENTATIONS)[number]
+
+export type AugmentProbabilities = Record<Augmentation, number> & Partial<Record<V9Augmentation, number>>
+
+/**
+ * Default Tier-1 share and Tier-2 temperature exponent matching `DataConfig` defaults.
+ */
+const DEFAULT_TIER1_SHARE = 0.5
+const DEFAULT_TEMPERATURE_ALPHA = 0.4
 
 /**
  * A config's `data` section as the augmentation probabilities the trainer applies.
  */
 export function configAugment(data: TrainingConfig["data"]): AugmentProbabilities {
-	return Object.fromEntries(
+	const base = Object.fromEntries(
 		AUGMENTATIONS.map((name) => [name, data[`augment_${name}_prob` as keyof typeof data] as number])
-	) as AugmentProbabilities
+	) as Record<Augmentation, number>
+
+	const extra: Partial<Record<V9Augmentation, number>> = {}
+
+	for (const name of V9_AUGMENTATIONS) {
+		const probability = data[`augment_${name}_prob` as keyof typeof data] as number
+
+		if (probability > 0) {
+			extra[name] = probability
+		}
+	}
+
+	return { ...base, ...extra }
 }
 
 /**
@@ -148,12 +174,27 @@ export interface SamplerConfigOptions {
 export function samplerConfigJSON(config: TrainingConfig, options: SamplerConfigOptions = {}): string {
 	const { data, train } = config
 
-	const augment = options.augment
-		? Object.fromEntries(AUGMENTATIONS.map((name) => [name, options.augment?.[name] ?? 0]))
+	const augment: Record<string, number> = options.augment
+		? Object.fromEntries([
+				...AUGMENTATIONS.map((name) => [name, options.augment?.[name] ?? 0]),
+				...V9_AUGMENTATIONS.flatMap((name) => {
+					const probability = options.augment?.[name]
+
+					return probability != null && probability > 0 ? [[name, probability]] : []
+				}),
+			])
 		: configAugment(data)
 
 	const relabel =
 		options.affixRelabelLexiconPath === undefined ? data.affix_relabel_lexicon_path : options.affixRelabelLexiconPath
+
+	const includeStratified =
+		data.read_order === "stratified" ||
+		data.tier1_sources.length > 0 ||
+		data.tier1_share !== DEFAULT_TIER1_SHARE ||
+		data.temperature_alpha !== DEFAULT_TEMPERATURE_ALPHA
+
+	const activeTags = data.label_set === "stage3-intl" ? [...LABEL_SETS["stage3-intl"]] : [...STAGE3_TAGS]
 
 	return stringifyJSON({
 		corpus_dir: options.corpusDir ?? data.corpus_dir,
@@ -169,7 +210,7 @@ export function samplerConfigJSON(config: TrainingConfig, options: SamplerConfig
 		},
 		read_order: data.read_order,
 		coarse_filter: data.coarse_filter,
-		active_tags: [...STAGE3_TAGS],
+		active_tags: activeTags,
 		augment,
 		augment_exclude_sources: data.augment_exclude_sources,
 		affix_relabel_lexicon_path: relabel || null,
@@ -180,6 +221,11 @@ export function samplerConfigJSON(config: TrainingConfig, options: SamplerConfig
 		sha256_cache_path: $public.MAILWOMAN_SHA256_CACHE ?? null,
 		...(options.shuffleBuffer == null ? {} : { shuffle_buffer: options.shuffleBuffer }),
 		...(data.char_mode === "off" ? {} : { char: charSamplerConfig(data) }),
+		...(data.augment_mode === "legacy_copy" ? {} : { augment_mode: data.augment_mode }),
+		...(data.tier1_sources.length ? { tier1_sources: data.tier1_sources } : {}),
+		...(includeStratified ? { tier1_share: data.tier1_share, temperature_alpha: data.temperature_alpha } : {}),
+		...(data.spread_visit_rows == null ? {} : { spread_visit_rows: data.spread_visit_rows }),
+		...(data.use_alias_draw_weights ? { use_alias_draw_weights: true } : {}),
 	})
 }
 
@@ -359,6 +405,28 @@ export function openRawRows(
 	return new mtf.RawRows(samplerConfigJSON(config, document), split, seed, {
 		rowLimit: rowLimit ?? epochRows ?? undefined,
 		events,
+	})
+}
+
+/**
+ * The row encoder a config's byte-stem path encodes with.
+ */
+export function createConfigByteStemEncoder(mtf: MTFNode, data: TrainingConfig["data"]): NativeByteStemEncoder {
+	return mtf.createByteStemEncoder({
+		labelSchemaPath: LABEL_SCHEMA_PATH,
+		labelSet: data.label_set,
+		maxLength: data.max_length,
+		byteWindow: data.byte_window,
+		postalArtifactPath: POSTAL_ARTIFACT_PATH,
+		postalDefinitionPath: POSTAL_DEFINITION_PATH,
+		anchorLookupPath: data.anchor_lookup_path,
+		anchorPaintMode: data.anchor_paint_mode as "gold" | "postal",
+		gazetteerLexiconPath: data.gazetteer_lexicon_path,
+		gazetteerChoreography: data.gazetteer_choreography,
+		countryLexiconPath: data.country_lexicon_path,
+		streetTypeLexiconPath: data.street_type_lexicon_path,
+		localitySurfaceLexiconPath: data.locality_surface_lexicon_path,
+		codeUnits: data.code_unit_features,
 	})
 }
 

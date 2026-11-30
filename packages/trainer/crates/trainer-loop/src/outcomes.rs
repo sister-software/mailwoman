@@ -32,6 +32,12 @@ struct Table {
 	hint_classes: Vec<String>,
 	family_prefixes: HashMap<String, String>,
 	geonames_natural_classes: Vec<String>,
+	#[serde(default)]
+	#[allow(dead_code)]
+	geonames_venue_classes: Vec<String>,
+	#[serde(default)]
+	#[allow(dead_code)]
+	geonames_transit_codes: Vec<String>,
 	sources: HashMap<String, String>,
 }
 
@@ -39,6 +45,18 @@ struct Table {
 struct Masks {
 	geonames_unknown_class_ids: Vec<i64>,
 	shared_surfaces: Vec<String>,
+	#[serde(default)]
+	geonames_feature_readings: HashMap<String, String>,
+	#[serde(default)]
+	soft_targets: HashMap<String, Vec<f32>>,
+}
+
+/// The outcome supervision target for one training row.
+#[derive(Debug, Clone, PartialEq)]
+pub enum OutcomeTarget {
+	Hard(i64),
+	Soft(Vec<f32>),
+	Ignore,
 }
 
 /// The reading table and one corpus's masks.
@@ -52,7 +70,9 @@ pub struct OutcomeReadings {
 	sources: HashMap<String, i64>,
 	prefixes: Vec<(String, i64)>,
 	geonames_unknown: HashSet<i64>,
+	geonames_overrides: HashMap<i64, i64>,
 	shared: HashSet<String>,
+	soft_targets: HashMap<String, Vec<f32>>,
 }
 
 fn read(path: &Path) -> Result<String> {
@@ -123,6 +143,26 @@ impl OutcomeReadings {
 			.map(|(p, r)| Ok((p.clone(), class(r)?)))
 			.collect::<Result<Vec<_>>>()?;
 		prefixes.sort();
+		let mut geonames_overrides = HashMap::with_capacity(m.geonames_feature_readings.len());
+		for (raw_id, reading) in &m.geonames_feature_readings {
+			let id: i64 = raw_id.parse().map_err(|_| {
+				fail!(
+					"{}: geonames_feature_readings key {raw_id:?} is not an integer",
+					masks.display()
+				)
+			})?;
+			geonames_overrides.insert(id, class(reading)?);
+		}
+		for (surface, probs) in &m.soft_targets {
+			if probs.len() != t.head_classes.len() {
+				return Err(fail!(
+					"{}: soft_targets[{surface:?}] has {} entries for {} head classes",
+					masks.display(),
+					probs.len(),
+					t.head_classes.len()
+				));
+			}
+		}
 		Ok(Self {
 			sources: t
 				.sources
@@ -135,8 +175,15 @@ impl OutcomeReadings {
 			head_classes: t.head_classes,
 			hint_classes: t.hint_classes,
 			geonames_unknown: m.geonames_unknown_class_ids.into_iter().collect(),
+			geonames_overrides,
 			shared: m.shared_surfaces.into_iter().collect(),
+			soft_targets: m.soft_targets,
 		})
+	}
+
+	/// Whether the loaded mask file carries any soft-target distributions.
+	pub fn has_soft_targets(&self) -> bool {
+		!self.soft_targets.is_empty()
 	}
 
 	/// The source's reading, refusing a source the table doesn't map.
@@ -151,15 +198,15 @@ impl OutcomeReadings {
 			.ok_or_else(|| fail!("outcome_readings.json maps no reading for source {source:?}"))
 	}
 
-	/// The row's head class, or [`IGNORE_INDEX`] for a masked row.
-	pub fn id(&self, row: &Row) -> Result<i64> {
-		let class = self.source_class(&row.source)?;
+	/// The row's supervision target: a hard class id, a soft distribution over `head_classes`, or [`OutcomeTarget::Ignore`].
+	pub fn target(&self, row: &Row) -> Result<OutcomeTarget> {
+		let mut class = self.source_class(&row.source)?;
 		if class == IGNORE_INDEX {
-			return Ok(IGNORE_INDEX);
+			return Ok(OutcomeTarget::Ignore);
 		}
 		let tags = row.span_triple()?.map(|s| s.tags.as_slice()).unwrap_or_default();
 		if tags.len() == 1 && tags[0] == "postcode" {
-			return Ok(IGNORE_INDEX);
+			return Ok(OutcomeTarget::Ignore);
 		}
 		if row.source == "geonames-features" {
 			let id = row
@@ -167,20 +214,41 @@ impl OutcomeReadings {
 				.as_deref()
 				.and_then(geonames_id)
 				.ok_or_else(|| fail!("a geonames-features row has no GeoNames id: {:?}", row.source_id))?;
-			if self.geonames_unknown.contains(&id) {
-				return Ok(IGNORE_INDEX);
+			if let Some(&override_class) = self.geonames_overrides.get(&id) {
+				if override_class == IGNORE_INDEX {
+					return Ok(OutcomeTarget::Ignore);
+				}
+				class = override_class;
+			} else if self.geonames_unknown.contains(&id) {
+				return Ok(OutcomeTarget::Ignore);
 			}
 		}
-		if tags.len() == 1 && self.shared.contains(&fold_surface(&row.raw)) {
-			return Ok(IGNORE_INDEX);
+		if tags.len() == 1 {
+			let folded = fold_surface(&row.raw);
+			if let Some(probs) = self.soft_targets.get(&folded) {
+				return Ok(OutcomeTarget::Soft(probs.clone()));
+			}
+			if self.shared.contains(&folded) {
+				return Ok(OutcomeTarget::Ignore);
+			}
 		}
-		Ok(class)
+		Ok(OutcomeTarget::Hard(class))
+	}
+
+	/// The row's head class, or [`IGNORE_INDEX`] for a masked or soft-target row.
+	pub fn id(&self, row: &Row) -> Result<i64> {
+		match self.target(row)? {
+			OutcomeTarget::Hard(c) => Ok(c),
+			OutcomeTarget::Soft(_) | OutcomeTarget::Ignore => Ok(IGNORE_INDEX),
+		}
 	}
 }
 
 #[cfg(test)]
 mod tests {
 	use super::*;
+	use crate::config::DataFiles;
+	use mtf_sampler::SpanTriple;
 
 	#[test]
 	fn folds_as_the_mask_writer_does() {
@@ -192,5 +260,83 @@ mod tests {
 	fn reads_the_geonames_id() {
 		assert_eq!(geonames_id("geonames-features-6776906-v+case-upper"), Some(6776906));
 		assert_eq!(geonames_id("wof-admin-1"), None);
+	}
+
+	#[test]
+	fn geonames_overrides_and_soft_targets_resolve_before_unknown_and_shared() {
+		let files = DataFiles::discover();
+		let dir = tempfile::tempdir().unwrap();
+		let masks_path = dir.path().join("masks.json");
+		let masks = serde_json::json!({
+			"geonames_unknown_class_ids": [100, 200],
+			"shared_surfaces": ["victoria", "springfield"],
+			"geonames_feature_readings": {
+				"100": "transit",
+				"300": "venue"
+			},
+			"soft_targets": {
+				"victoria": [0.0, 0.7, 0.0, 0.1, 0.1, 0.1]
+			}
+		});
+		std::fs::write(&masks_path, masks.to_string()).unwrap();
+		let readings = OutcomeReadings::load(&files.outcome_readings, &masks_path).unwrap();
+		assert!(readings.has_soft_targets());
+
+		let transit_idx = readings.head_classes.iter().position(|c| c == "transit").unwrap() as i64;
+		let venue_idx = readings.head_classes.iter().position(|c| c == "venue").unwrap() as i64;
+
+		let make_row = |raw: &str, source: &str, source_id: Option<&str>, tag: &str| Row {
+			raw: raw.into(),
+			tokens: vec![raw.into()],
+			labels: vec![format!("B-{tag}")],
+			country: Some("GB".into()),
+			source: source.into(),
+			source_id: source_id.map(str::to_owned),
+			spans: Some(SpanTriple {
+				starts: vec![0],
+				ends: vec![raw.chars().count() as i64],
+				tags: vec![tag.into()],
+			}),
+		};
+
+		// Override takes precedence over geonames_unknown_class_ids.
+		let row_transit = make_row(
+			"Heathrow Airport",
+			"geonames-features",
+			Some("geonames-features-100-0"),
+			"venue",
+		);
+		assert_eq!(readings.target(&row_transit).unwrap(), OutcomeTarget::Hard(transit_idx));
+		assert_eq!(readings.id(&row_transit).unwrap(), transit_idx);
+
+		// Unoverridden unknown GeoNames id stays ignored.
+		let row_unknown = make_row(
+			"Some Spot",
+			"geonames-features",
+			Some("geonames-features-200-0"),
+			"venue",
+		);
+		assert_eq!(readings.target(&row_unknown).unwrap(), OutcomeTarget::Ignore);
+
+		// Venue override works.
+		let row_venue = make_row(
+			"Hyde Park",
+			"geonames-features",
+			Some("geonames-features-300-0"),
+			"venue",
+		);
+		assert_eq!(readings.target(&row_venue).unwrap(), OutcomeTarget::Hard(venue_idx));
+
+		// Soft target takes precedence over shared_surfaces.
+		let row_soft = make_row("  Victoria  ", "wof-admin", Some("wof-admin-1"), "locality");
+		assert_eq!(
+			readings.target(&row_soft).unwrap(),
+			OutcomeTarget::Soft(vec![0.0, 0.7, 0.0, 0.1, 0.1, 0.1])
+		);
+		assert_eq!(readings.id(&row_soft).unwrap(), IGNORE_INDEX);
+
+		// Shared surface without soft target stays ignored.
+		let row_shared = make_row("Springfield", "wof-admin", Some("wof-admin-2"), "locality");
+		assert_eq!(readings.target(&row_shared).unwrap(), OutcomeTarget::Ignore);
 	}
 }

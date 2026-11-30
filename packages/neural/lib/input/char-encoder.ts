@@ -4,6 +4,7 @@
 import type { TextFragment } from "@mailwoman/core/tokenization/Span"
 import { stringifyJSON } from "@mailwoman/core/values/json"
 
+import { DEFAULT_BYTE_WINDOW, DEFAULT_MAX_BYTE_UNITS } from "#input/byte-units"
 import { familyFallbackFor } from "#weights/families"
 
 /**
@@ -142,6 +143,18 @@ export type EncoderDescriptor =
 			maxUnitWidth: number
 			ctxChars: number
 	  }
+	| {
+			kind: "byte-stem"
+			/**
+			 * Fixed UTF-8 byte window per segmented unit, defaulting to {@linkcode DEFAULT_BYTE_WINDOW}.
+			 */
+			byteWindow: number
+			/**
+			 * Maximum unit sequence length passed to the encoder, defaulting
+			 * to {@linkcode DEFAULT_MAX_BYTE_UNITS}.
+			 */
+			maxLength: number
+	  }
 
 /**
  * Reads a parsed card's `encoder` block, refusing a char card that omits the
@@ -152,6 +165,32 @@ export function encoderDescriptorFromCard(card: Record<string, unknown> | null, 
 	const encoder = card?.encoder
 
 	if (!encoder || encoder === "sentencepiece") return { kind: "sentencepiece" }
+
+	if (encoder === "byte-stem") {
+		const rawWindow = card?.byte_window
+		const rawMaxLength = card?.max_length ?? card?.max_units
+
+		if (rawWindow != null && (typeof rawWindow !== "number" || !Number.isInteger(rawWindow) || rawWindow < 1)) {
+			throw new Error(
+				`model-card at ${source} declares \`encoder: "byte-stem"\` with invalid byte_window ${stringifyJSON(rawWindow)} — expected a positive integer`
+			)
+		}
+
+		if (
+			rawMaxLength != null &&
+			(typeof rawMaxLength !== "number" || !Number.isInteger(rawMaxLength) || rawMaxLength < 1)
+		) {
+			throw new Error(
+				`model-card at ${source} declares \`encoder: "byte-stem"\` with invalid max_length ${stringifyJSON(rawMaxLength)} — expected a positive integer`
+			)
+		}
+
+		return {
+			kind: "byte-stem",
+			byteWindow: (rawWindow as number | undefined) ?? DEFAULT_BYTE_WINDOW,
+			maxLength: (rawMaxLength as number | undefined) ?? DEFAULT_MAX_BYTE_UNITS,
+		}
+	}
 
 	if (encoder !== "char") {
 		throw new Error(`model-card at ${source} declares an unknown \`encoder\` ${stringifyJSON(encoder)}`)

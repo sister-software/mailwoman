@@ -371,12 +371,11 @@ export function geocodeParseInputs(
 		| "channelPins"
 	> &
 		GeocodeDecoderSettingDeps &
-		Partial<Pick<GeocodeDeps, "classifier">>
+		Partial<Pick<GeocodeDeps, "classifier" | "outcome" | "outcomeHeadOrdering">>
 ): GeocodeParseInputs {
+	const switches = geocodeSwitches(deps)
 	// Stage-1 input normalization before parse.
-	const parseInput = geocodeSwitches(deps).normalizeInput
-		? normalizeGeocodeInput(input, deps.classifier).normalized
-		: input
+	const parseInput = switches.normalizeInput ? normalizeGeocodeInput(input, deps.classifier).normalized : input
 
 	// Query shape used as a parse prior, in the generation the model card declares.
 	const queryShape = computeQueryShape(parseInput, queryShapeGenerationOf(deps.classifier))
@@ -406,6 +405,9 @@ export function geocodeParseInputs(
 			inputMode,
 			// The classifier zeros each pinned channel at feed time.
 			...(deps.channelPins ? { channels: deps.channelPins } : {}),
+			// Forward caller outcome hint and runner-up interpretation recording into the model parse.
+			...(deps.outcome?.outcomeHint != null ? { outcomeHint: deps.outcome.outcomeHint } : {}),
+			...(switches.outcomeHeadOrdering ? { runnerUpInterpretations: true } : {}),
 			// Default word-consistency enforcement.
 			enforceWordConsistency: WORD_CONSISTENCY_SHIP_DEFAULT,
 			// The loaded priors, through the options builder every production parse path uses.
@@ -448,7 +450,8 @@ export async function parseForGeocode(
 		| "venueHead"
 		| "venueHeadOpts"
 	> &
-		GeocodeDecoderSettingDeps,
+		GeocodeDecoderSettingDeps &
+		Partial<Pick<GeocodeDeps, "outcome" | "outcomeHeadOrdering">>,
 	context: GeocodeRequestContext = createRequestContext()
 ): Promise<AddressTree> {
 	const classifier = await classifierForInput(deps.classifier, input)
@@ -528,7 +531,7 @@ export async function geocodeAddress(
 			abstained.intent_markers = refusal
 
 			if (outcome) {
-				abstained.outcome_hint_model = outcomeHeadOrderOf(tree) ? "applied" : "unsupported"
+				abstained.outcome_hint_model = tree.outcomeDistribution?.length ? "applied" : "unsupported"
 			}
 
 			return abstained
@@ -991,7 +994,7 @@ async function geocodeAddressOnce(
 	if (outcome) {
 		result = applyOutcomeResult(result, resolved, outcome, {
 			kind: verdict.kind,
-			headLoaded: outcomeHeadOrderOf(tree) != null,
+			headLoaded: Boolean(tree.outcomeDistribution?.length),
 			unresolved: () => extractGeocodeResult(input, tree),
 		})
 	}

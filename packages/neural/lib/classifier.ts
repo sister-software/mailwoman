@@ -43,10 +43,11 @@ import type {
 } from "#classifier/options"
 import { DEFAULT_TOGGLE } from "#classifier/options"
 import { containmentCountry, fstForParse, parsePairPrior } from "#classifier/parse-country"
+import { addTransitionMatrices, applyPostDecodeRepairs } from "#classifier/repairs"
 import type { ScriptRoutedClassifier } from "#classifier/script-router"
 import { countedPieces, decodeViterbi } from "#decode/cardinality-filter"
 import { explainDecode, type DecodeObjective, type EmissionPriorTerm } from "#decode/explanation"
-import type { SemiCRFTransitions } from "#decode/semi-markov"
+import { decodeSemiMarkov, type SemiCRFTransitions } from "#decode/semi-markov"
 import { TRACE_PRIOR_KINDS } from "#decode/trace"
 import type {
 	DecodeOutput,
@@ -66,12 +67,12 @@ import {
 	softmax,
 } from "#decode/viterbi"
 import { enforceWordConsistency } from "#decode/word-consistency"
+import { segmentByteUnits, type ByteUnit } from "#input/byte-units"
 import { encodeCharUnits } from "#input/char-encoder"
 import type { TokenizedPiece } from "#input/tokenizer"
 import { LOCALE_COUNTRIES, STAGE2_BIO_LABELS } from "#labels"
 import { confidentLocaleCountry, localeHintID, resolveSystemVerdict } from "#labels/address-system"
-import { repairPostcodeLabels } from "#labels/postcode/repair"
-import type { InferFunction, InferCharsFunction } from "#onnx/feeds"
+import type { InferByteStemFunction, InferCharsFunction, InferFunction } from "#onnx/feeds"
 import { outcomeDistribution as headDistribution, outcomeHintID } from "#outcome/table"
 import type { PlacetypeCensusLike } from "#placetype/census"
 import { buildPlacetypePairPriors, type PlacetypePairProbeTrace } from "#placetype/pair-prior"
@@ -79,9 +80,6 @@ import { buildFSTEmissionPriors, isStreetAffix } from "#prior/fst"
 import { addEmissionMatrix, buildEmissionPriors } from "#prior/query-shape"
 import { buildStreetMorphologyEmissionPriors } from "#prior/street-morphology"
 import { buildVenueHeadEmissionPriors } from "#prior/venue-head"
-import { repairJPMunicipalityLabels, repairKRSubregionLabels } from "#repair/register-boundary"
-import { repairUnitLabels } from "#repair/unit"
-import { bridgePunctuationGaps } from "#span/bridge"
 import { buildSpanProposalPriors } from "#span/proposal-prior"
 import { buildCodexSpanLexicon } from "#span/proposer-lexicon"
 import type { UnfedChannelReport } from "#weights/channels"
@@ -134,6 +132,11 @@ export interface NeuralRunner {
 	 * by the constructor when the config has a `charEncoder`.
 	 */
 	inferChars?: InferCharsFunction
+	/**
+	 * Runs a unified v9 byte-stem graph (`byte_ids`), required by the constructor
+	 * when the config has `byteStem`.
+	 */
+	inferByteStem?: InferByteStemFunction
 }
 
 /**
@@ -166,7 +169,7 @@ function treeWithLocaleCountry(
  */
 export class NeuralAddressClassifier {
 	private readonly labels: readonly string[]
-	private readonly decodeMode: "viterbi" | "argmax"
+	private readonly decodeMode: "viterbi" | "argmax" | "semi-crf"
 	private readonly transitions: number[][]
 
 	#defaultProposerCfg: SpanProposerConfig | undefined
@@ -179,10 +182,12 @@ export class NeuralAddressClassifier {
 	}
 
 	/**
-	 * The encoder that feeds the graph, where the character path keeps the postal mark 〒
-	 * and the SentencePiece path strips it.
+	 * The encoder that feeds the graph: `byte-stem` (v9 unified), `char` (CJK char-path),
+	 * or `sentencepiece` (v8 Latin subword path).
 	 */
-	get encoder(): "sentencepiece" | "char" {
+	get encoder(): "sentencepiece" | "char" | "byte-stem" {
+		if (this.cfg.byteStem) return "byte-stem"
+
 		return this.cfg.charEncoder ? "char" : "sentencepiece"
 	}
 
@@ -196,20 +201,26 @@ export class NeuralAddressClassifier {
 	}
 
 	constructor(cfg: NeuralAddressClassifierConfig) {
-		if (!cfg.tokenizer && !cfg.charEncoder) {
-			throw new Error("NeuralAddressClassifier needs a tokenizer (SentencePiece graph) or a charEncoder (char graph)")
+		if (!cfg.tokenizer && !cfg.charEncoder && !cfg.byteStem) {
+			throw new Error(
+				"NeuralAddressClassifier needs a tokenizer (SentencePiece graph), a charEncoder (char graph), or a byteStem (byte-stem graph)"
+			)
 		}
 
 		if (cfg.charEncoder && !cfg.runner.inferChars) {
 			throw new Error("NeuralAddressClassifier: a charEncoder needs a runner with inferChars (a char_ids graph)")
 		}
 
+		if (cfg.byteStem && !cfg.runner.inferByteStem) {
+			throw new Error("NeuralAddressClassifier: a byteStem needs a runner with inferByteStem (a byte_ids graph)")
+		}
+
 		this.cfg = cfg
 		this.labels = cfg.labels ?? STAGE2_BIO_LABELS
-		this.decodeMode = cfg.decode ?? "viterbi"
+		this.decodeMode = cfg.decode ?? (cfg.byteStem && cfg.semiCRFGrammar ? "semi-crf" : "viterbi")
 		const structural = buildBIOTransitionMask(this.labels)
 
-		this.transitions = cfg.transitions ? addMatrices(structural, cfg.transitions) : structural
+		this.transitions = cfg.transitions ? addTransitionMatrices(structural, cfg.transitions) : structural
 		this.startTransitions = cfg.startTransitions ?? buildBIOStartMask(this.labels)
 		this.endTransitions = cfg.endTransitions ?? buildBIOEndMask(this.labels)
 	}
@@ -497,12 +508,15 @@ export class NeuralAddressClassifier {
 		const encoded = this.encode(text)
 		// The pieces are truncated after inference to match the runner's sequence length.
 		let pieces = encoded.pieces
-		// Formatted input withholds the street-type and locality-surface channels
-		// because they help fragments and hurt full addresses.
+		// Formatted input withholds the street-type and locality-surface channels for v8 models.
+		// When inputModeSuppression is disabled (v9 byte-stem or requires.input_mode_suppression === false),
+		// both lexicons stay active in formatted mode and localitySurface paints unconditionally.
 		const inputMode: InputMode = opts?.inputMode ?? "fragmented"
-		const evidenceOn = inputMode === "fragmented"
+		const inputModeSuppression = this.cfg.inputModeSuppression ?? !this.cfg.byteStem
+		const evidenceOn = !inputModeSuppression || inputMode === "fragmented"
 
 		// The character path takes no soft-feature channels.
+		// The byte-stem path feeds all 6.
 		const built: SoftFeatures = encoded.charIDs
 			? { anchor: null, gazetteer: null, country: null, streetType: null, localitySurface: null }
 			: buildSoftFeatures(text, pieces, {
@@ -513,38 +527,45 @@ export class NeuralAddressClassifier {
 					suppressGazetteerNearPostcode: this.cfg.suppressGazetteerNearPostcode ?? DEFAULT_TOGGLE,
 					streetTypeLexicon: evidenceOn ? this.cfg.streetTypeLexicon : undefined,
 					localitySurfaceLexicon: evidenceOn ? this.cfg.localitySurfaceLexicon : undefined,
+					gateLocalityOnStreetContext: inputModeSuppression,
 				})
 
 		// A diagnostic pin zeros a built channel at feed time, and the trace records the fed state.
 		const soft = applyChannelPins(built, opts?.channels)
 
+		const evidenceArg =
+			soft.streetType || soft.localitySurface || this.cfg.addressSystems || this.cfg.codeUnits || this.cfg.outcomes
+				? {
+						streetType: soft.streetType,
+						localitySurface: soft.localitySurface,
+						// The code-unit channel reads the raw surface in every input mode.
+						...(this.cfg.codeUnits
+							? {
+									codeUnit: codeUnitChannel(
+										text,
+										pieces.map((piece) => [piece.start, piece.end] as const)
+									),
+								}
+							: {}),
+						...(this.cfg.addressSystems
+							? { localeHint: localeHintID(this.cfg.addressSystems, opts?.localeHint ?? null, text) }
+							: {}),
+						...(this.cfg.outcomes ? { outcomeHint: outcomeHintID(this.cfg.outcomes, opts?.outcomeHint) } : {}),
+					}
+				: undefined
+
 		const { logits, localeLogits, spanScores, outcomeLogits } = encoded.charIDs
 			? await this.cfg.runner.inferChars!(encoded.charIDs, encoded.attentionMask!)
-			: await this.cfg.runner.infer(
-					encoded.ids,
-					soft.anchor,
-					soft.gazetteer,
-					soft.country,
-					soft.streetType || soft.localitySurface || this.cfg.addressSystems || this.cfg.codeUnits || this.cfg.outcomes
-						? {
-								streetType: soft.streetType,
-								localitySurface: soft.localitySurface,
-								// The code-unit channel reads the raw surface in every input mode.
-								...(this.cfg.codeUnits
-									? {
-											codeUnit: codeUnitChannel(
-												text,
-												pieces.map((piece) => [piece.start, piece.end] as const)
-											),
-										}
-									: {}),
-								...(this.cfg.addressSystems
-									? { localeHint: localeHintID(this.cfg.addressSystems, opts?.localeHint ?? null, text) }
-									: {}),
-								...(this.cfg.outcomes ? { outcomeHint: outcomeHintID(this.cfg.outcomes, opts?.outcomeHint) } : {}),
-							}
-						: undefined
-				)
+			: encoded.byteUnits
+				? await this.cfg.runner.inferByteStem!(
+						encoded.byteUnits,
+						this.cfg.byteStem!.byteWindow,
+						soft.anchor,
+						soft.gazetteer,
+						soft.country,
+						evidenceArg
+					)
+				: await this.cfg.runner.infer(encoded.ids, soft.anchor, soft.gazetteer, soft.country, evidenceArg)
 
 		this.assertEmissionWidth(logits)
 
@@ -567,282 +588,295 @@ export class NeuralAddressClassifier {
 			traceRepairs.push({ pass, before, after })
 		}
 
-		// Repair snapshots are per piece.
-		// The span bridge merges tokens, so each piece takes the label of the token covering its start offset.
-		const labelsPerPiece = (toks: readonly DecoderToken[]): string[] => {
-			let t = 0
-
-			return pieces.map((p) => {
-				while (t + 1 < toks.length && toks[t + 1]!.start <= p.start) {
-					t++
-				}
-
-				const tok = toks[t]
-
-				return (tok && tok.start <= p.start && p.start < tok.end ? tok.label : "O") as string
-			})
-		}
-
 		// A prior counts as applied only when at least one cell is nonzero.
 		const matrixHasBias = (m: readonly (readonly number[])[]): boolean => m.some((row) => row.some((v) => v !== 0))
 
 		const { detectedSystem, systemSource } = resolveSystemVerdict(this.conventionsFor(opts), localeLogits)
 		const conventions = conventionsForSystem(detectedSystem)
 
-		const queryShapePrior = opts?.queryShape
-			? buildEmissionPriors(opts.queryShape, pieces, this.labels, {
-					biasScale: opts.queryShapeBiasScale ?? 1,
-					inputText: text,
-				})
-			: null
+		const useSemiCRF = this.decodeMode === "semi-crf" && Boolean(spanScores) && Boolean(this.cfg.semiCRFGrammar)
 
 		let emissions = logits
+		let spanProposals: ProposedSpan[] = []
+		let labelIndices: number[]
+		let decodedPath: number[] | null
+		let explanation: DecodeObjective extends never ? never : ReturnType<typeof explainDecode> | null = null
+		let cardinality: { rank: number; fellBack: boolean } | null = null
 
-		// Each emission prior is added in this order, and a traced parse also keeps the matrix for the decode explanation.
-		const addPrior = (term: EmissionPriorTerm, matrix: number[][]): void => {
-			emissions = addEmissionMatrix(emissions, matrix)
-			traceEmissionPriors?.push({ term, matrix })
-		}
+		if (useSemiCRF) {
+			if (tracePriors) {
+				for (const kind of TRACE_PRIOR_KINDS) {
+					tracePriors.push(untracedPrior(kind, false))
+				}
+			}
 
-		if (queryShapePrior) {
-			addPrior("queryShape", queryShapePrior)
-		}
-
-		tracePriors?.push(untracedPrior("queryShape", Boolean(queryShapePrior && matrixHasBias(queryShapePrior))))
-
-		// The anchor-region prior reads the postcodes the anchor channel fired on,
-		// so it is off on the character path.
-		// That path feeds no channel.
-		const anchorRegionIDs =
-			opts?.fst && opts.anchorRegions && this.cfg.postcodeAnchorLookup && !encoded.charIDs
-				? anchoredRegionIDs(text, this.cfg.postcodeAnchorLookup, this.cfg.postcodeAnchorSpanMode, opts.anchorRegions)
-				: null
-
-		const anchorRegionHits = new Set<number>()
-		const parseFST = await fstForParse(opts, localeLogits)
-
-		const fstPrior =
-			parseFST && opts
-				? buildFSTEmissionPriors(parseFST, pieces, this.labels, {
-						biasScale: opts.fstBiasScale ?? 1,
-						...(anchorRegionIDs?.size ? { anchorRegionIDs, anchorRegionHits } : {}),
-						...(opts.fstImportanceLengthScaleMode
-							? { importanceLengthScaleMode: opts.fstImportanceLengthScaleMode }
-							: {}),
-						// The street-context check reuses the street-morphology FST when one is loaded.
-						...(opts.fstStreetMorphology && opts.fstStreetContextRequirement !== false
-							? {
-									streetContext: {
-										fst: opts.fstStreetMorphology,
-										...(opts.fstStreetContextPositiveScale
-											? { positiveScale: opts.fstStreetContextPositiveScale }
-											: {}),
-									},
-								}
-							: {}),
-					})
-				: null
-
-		if (fstPrior) {
-			addPrior("fst", fstPrior)
-		}
-
-		tracePriors?.push(untracedPrior("fst", Boolean(fstPrior && matrixHasBias(fstPrior))))
-		tracePriors?.push(untracedPrior("anchorRegion", anchorRegionHits.size > 0))
-
-		const morphologyPrior = opts?.fstStreetMorphology
-			? buildStreetMorphologyEmissionPriors(
-					opts.fstStreetMorphology,
-					pieces,
-					this.labels,
-					opts.fstStreetMorphologyOpts ?? {}
-				)
-			: null
-
-		if (morphologyPrior) {
-			addPrior("streetMorphology", morphologyPrior)
-		}
-
-		tracePriors?.push(untracedPrior("streetMorphology", Boolean(morphologyPrior && matrixHasBias(morphologyPrior))))
-
-		// The span proposer adds phrase priors and is on by default.
-		const proposerCfg = this.spanProposerFor(opts)
-		const spanProposals: ProposedSpan[] = proposerCfg ? proposeSpans(text, proposerCfg.lexicon) : []
-
-		if (proposerCfg && spanProposals.length) {
-			addPrior("spanProposer", buildSpanProposalPriors(spanProposals, pieces, this.labels, proposerCfg))
-		}
-
-		tracePriors?.push(untracedPrior("spanProposer", spanProposals.length > 0))
-
-		const morphologyFST = opts?.fstStreetMorphology
-
-		const venueHeadPrior = opts?.venueHead
-			? buildVenueHeadEmissionPriors(opts.venueHead, pieces, this.labels, {
-					...(morphologyFST ? { isStreetAffix: (word: string) => isStreetAffix(morphologyFST, word) } : {}),
-					...opts.venueHeadOpts,
-				})
-			: null
-
-		if (venueHeadPrior) {
-			addPrior("venueHead", venueHeadPrior)
-		}
-
-		tracePriors?.push(untracedPrior("venueHead", Boolean(venueHeadPrior && matrixHasBias(venueHeadPrior))))
-
-		// The placetype-pair prior stays off unless options or config enable it.
-		// It runs before the conventions mask, so the mask still removes any
-		// forbidden tag that the prior favors.
-		const placetypePairOpt = parsePairPrior(this.cfg.placetypePair, opts, localeLogits)
-
-		// This record, allocated only when tracing, receives the probe path that fired.
-		const pairProbeTrace: PlacetypePairProbeTrace | undefined = trace ? {} : undefined
-		// The census is probed only when tracing.
-		// Its observations enter the trace without changing a logit.
-		const censusSelection = opts?.placetypeCensus ?? "inherit"
-
-		const placetypeCensusOpt: PlacetypeCensusLike | undefined =
-			censusSelection === "inherit" ? this.cfg.placetypeCensus : censusSelection === "off" ? undefined : censusSelection
-
-		const censusForProbe: PlacetypeCensusLike | undefined = trace && placetypeCensusOpt ? placetypeCensusOpt : undefined
-
-		const placetypePairResult = placetypePairOpt
-			? buildPlacetypePairPriors(
-					{
-						...placetypePairOpt,
-						...(opts?.pairPriorWordPieces ? { wordPiecesOnly: true } : {}),
-						...(opts?.pairPriorChildPostcodeStrip ? { childKeyPiecesOnly: true } : {}),
+			labelIndices = decodeSemiMarkov(spanScores!, pieces.length, this.cfg.semiCRFGrammar!, this.labels).path
+			decodedPath = trace ? [...labelIndices] : null
+		} else {
+			const queryShapePrior = opts?.queryShape
+				? buildEmissionPriors(opts.queryShape, pieces, this.labels, {
+						biasScale: opts.queryShapeBiasScale ?? 1,
 						inputText: text,
-						postcodeSpanMode: this.cfg.postcodeAnchorSpanMode,
-						probeTrace: pairProbeTrace ?? placetypePairOpt.probeTrace,
-						...(censusForProbe ? { census: censusForProbe } : {}),
-					},
-					pieces,
-					this.labels
-				)
-			: null
-
-		const placetypePairPrior = placetypePairResult?.matrix
-
-		if (placetypePairPrior) {
-			addPrior("placetypePair", placetypePairPrior)
-		}
-
-		// Transition adjustments are converted from label names to label indices,
-		// dropping labels missing from the vocabulary.
-		const pairTransitionAdjustments = placetypePairResult?.transitionAdjustments.length
-			? placetypePairResult.transitionAdjustments.flatMap((adj) => {
-					const toLabel = this.labels.indexOf(adj.toLabel)
-
-					return toLabel !== -1 ? [{ timestep: adj.pieceIndex, toLabel, bonus: adj.bonus }] : []
-				})
-			: null
-
-		const placetypePairApplied = Boolean(placetypePairPrior && matrixHasBias(placetypePairPrior))
-
-		tracePriors?.push({
-			kind: "placetypePair",
-			applied: placetypePairApplied,
-			probePath: (placetypePairApplied && pairProbeTrace?.firedPath) || null,
-			census: null,
-			censusProbedParents: null,
-		})
-
-		// The census adds no bias, so `applied` is always false and the observations
-		// appear only when a census is configured.
-		tracePriors?.push({
-			kind: "placetypeCensus",
-			applied: false,
-			probePath: null,
-			census: !pairProbeTrace?.censusProbedParents ? null : (pairProbeTrace.censusObservations ?? []),
-			censusProbedParents: pairProbeTrace?.censusProbedParents ?? null,
-		})
-
-		// Forbidden tags get an emission of -1e9 (log 0), and the mask copies the matrix
-		// because `emissions` may alias `logits`.
-		let conventionsMaskApplied = false
-		let maskedLabels: Set<number> | null = null
-
-		if (conventions?.forbiddenTags?.length) {
-			const forbidden = new Set<number>()
-
-			for (const tag of conventions.forbiddenTags) {
-				const b = this.labels.indexOf(`B-${tag}`)
-				const i = this.labels.indexOf(`I-${tag}`)
-
-				if (b !== -1) {
-					forbidden.add(b)
-				}
-
-				if (i !== -1) {
-					forbidden.add(i)
-				}
-			}
-
-			if (forbidden.size) {
-				conventionsMaskApplied = true
-				maskedLabels = forbidden
-				emissions = emissions.map((row) => row.map((v, idx) => (forbidden.has(idx) ? -1e9 : v)))
-			}
-		}
-
-		tracePriors?.push(untracedPrior("conventionsMask", conventionsMaskApplied))
-
-		const { result: viterbiResult, cardinality } =
-			this.decodeMode === "viterbi"
-				? decodeViterbi(
-						{
-							emissions,
-							transitions: this.transitions,
-							startTransitions: this.startTransitions,
-							endTransitions: this.endTransitions,
-							// Argmax decoding has no transitions, so it ignores the placetype-pair
-							// prior's per-position transition bonuses.
-							...(pairTransitionAdjustments ? { transitionAdjustments: pairTransitionAdjustments } : {}),
-						},
-						this.labels,
-						opts?.cardinalityFilter ? countedPieces(text, pieces) : null
-					)
-				: { result: null, cardinality: null }
-
-		let labelIndices = viterbiResult ? viterbiResult.path : emissions.map((row) => argmaxWithConfidence(row).idx)
-
-		// The trace records the decoder's path before the word-consistency repair changes it.
-		const decodedPath = trace ? [...labelIndices] : null
-
-		// The explanation reads the quantities this decode summed, and only a traced parse computes it.
-		const explanation =
-			traceEmissionPriors && decodedPath
-				? explainDecode({
-						objective: {
-							decode: this.decodeMode,
-							logits,
-							emissionPriors: traceEmissionPriors,
-							maskedLabels,
-							transitions: this.transitions,
-							startTransitions: this.startTransitions,
-							endTransitions: this.endTransitions,
-							transitionAdjustments: pairTransitionAdjustments,
-						},
-						emissions,
-						path: decodedPath,
-						viterbiScore: viterbiResult?.score ?? null,
-						labels: this.labels,
-						pieces,
-						text,
 					})
 				: null
+
+			// Each emission prior is added in this order, and a traced parse also keeps
+			// the matrix for the decode explanation.
+			const addPrior = (term: EmissionPriorTerm, matrix: number[][]): void => {
+				emissions = addEmissionMatrix(emissions, matrix)
+				traceEmissionPriors?.push({ term, matrix })
+			}
+
+			if (queryShapePrior) {
+				addPrior("queryShape", queryShapePrior)
+			}
+
+			tracePriors?.push(untracedPrior("queryShape", Boolean(queryShapePrior && matrixHasBias(queryShapePrior))))
+
+			// The anchor-region prior reads the postcodes the anchor channel fired on,
+			// so it is off on the character path.
+			// That path feeds no channel.
+			const anchorRegionIDs =
+				opts?.fst && opts.anchorRegions && this.cfg.postcodeAnchorLookup && !encoded.charIDs
+					? anchoredRegionIDs(text, this.cfg.postcodeAnchorLookup, this.cfg.postcodeAnchorSpanMode, opts.anchorRegions)
+					: null
+
+			const anchorRegionHits = new Set<number>()
+			const parseFST = await fstForParse(opts, localeLogits)
+
+			const fstPrior =
+				parseFST && opts
+					? buildFSTEmissionPriors(parseFST, pieces, this.labels, {
+							biasScale: opts.fstBiasScale ?? 1,
+							...(anchorRegionIDs?.size ? { anchorRegionIDs, anchorRegionHits } : {}),
+							...(opts.fstImportanceLengthScaleMode
+								? { importanceLengthScaleMode: opts.fstImportanceLengthScaleMode }
+								: {}),
+							// The street-context check reuses the street-morphology FST when one is loaded.
+							...(opts.fstStreetMorphology && opts.fstStreetContextRequirement !== false
+								? {
+										streetContext: {
+											fst: opts.fstStreetMorphology,
+											...(opts.fstStreetContextPositiveScale
+												? { positiveScale: opts.fstStreetContextPositiveScale }
+												: {}),
+										},
+									}
+								: {}),
+						})
+					: null
+
+			if (fstPrior) {
+				addPrior("fst", fstPrior)
+			}
+
+			tracePriors?.push(untracedPrior("fst", Boolean(fstPrior && matrixHasBias(fstPrior))))
+			tracePriors?.push(untracedPrior("anchorRegion", anchorRegionHits.size > 0))
+
+			const morphologyPrior = opts?.fstStreetMorphology
+				? buildStreetMorphologyEmissionPriors(
+						opts.fstStreetMorphology,
+						pieces,
+						this.labels,
+						opts.fstStreetMorphologyOpts ?? {}
+					)
+				: null
+
+			if (morphologyPrior) {
+				addPrior("streetMorphology", morphologyPrior)
+			}
+
+			tracePriors?.push(untracedPrior("streetMorphology", Boolean(morphologyPrior && matrixHasBias(morphologyPrior))))
+
+			// The span proposer adds phrase priors and is on by default.
+			const proposerCfg = this.spanProposerFor(opts)
+			spanProposals = proposerCfg ? proposeSpans(text, proposerCfg.lexicon) : []
+
+			if (proposerCfg && spanProposals.length) {
+				addPrior("spanProposer", buildSpanProposalPriors(spanProposals, pieces, this.labels, proposerCfg))
+			}
+
+			tracePriors?.push(untracedPrior("spanProposer", spanProposals.length > 0))
+
+			const morphologyFST = opts?.fstStreetMorphology
+
+			const venueHeadPrior = opts?.venueHead
+				? buildVenueHeadEmissionPriors(opts.venueHead, pieces, this.labels, {
+						...(morphologyFST ? { isStreetAffix: (word: string) => isStreetAffix(morphologyFST, word) } : {}),
+						...opts.venueHeadOpts,
+					})
+				: null
+
+			if (venueHeadPrior) {
+				addPrior("venueHead", venueHeadPrior)
+			}
+
+			tracePriors?.push(untracedPrior("venueHead", Boolean(venueHeadPrior && matrixHasBias(venueHeadPrior))))
+
+			// The placetype-pair prior stays off unless options or config enable it.
+			// It runs before the conventions mask, so the mask still removes any
+			// forbidden tag that the prior favors.
+			const placetypePairOpt = parsePairPrior(this.cfg.placetypePair, opts, localeLogits)
+
+			// This record, allocated only when tracing, receives the probe path that fired.
+			const pairProbeTrace: PlacetypePairProbeTrace | undefined = trace ? {} : undefined
+			// The census is probed only when tracing.
+			// Its observations enter the trace without changing a logit.
+			const censusSelection = opts?.placetypeCensus ?? "inherit"
+
+			const placetypeCensusOpt: PlacetypeCensusLike | undefined =
+				censusSelection === "inherit"
+					? this.cfg.placetypeCensus
+					: censusSelection === "off"
+						? undefined
+						: censusSelection
+
+			const censusForProbe: PlacetypeCensusLike | undefined =
+				trace && placetypeCensusOpt ? placetypeCensusOpt : undefined
+
+			const placetypePairResult = placetypePairOpt
+				? buildPlacetypePairPriors(
+						{
+							...placetypePairOpt,
+							...(opts?.pairPriorWordPieces ? { wordPiecesOnly: true } : {}),
+							...(opts?.pairPriorChildPostcodeStrip ? { childKeyPiecesOnly: true } : {}),
+							inputText: text,
+							postcodeSpanMode: this.cfg.postcodeAnchorSpanMode,
+							probeTrace: pairProbeTrace ?? placetypePairOpt.probeTrace,
+							...(censusForProbe ? { census: censusForProbe } : {}),
+						},
+						pieces,
+						this.labels
+					)
+				: null
+
+			const placetypePairPrior = placetypePairResult?.matrix
+
+			if (placetypePairPrior) {
+				addPrior("placetypePair", placetypePairPrior)
+			}
+
+			// Transition adjustments are converted from label names to label indices,
+			// dropping labels missing from the vocabulary.
+			const pairTransitionAdjustments = placetypePairResult?.transitionAdjustments.length
+				? placetypePairResult.transitionAdjustments.flatMap((adj) => {
+						const toLabel = this.labels.indexOf(adj.toLabel)
+
+						return toLabel !== -1 ? [{ timestep: adj.pieceIndex, toLabel, bonus: adj.bonus }] : []
+					})
+				: null
+
+			const placetypePairApplied = Boolean(placetypePairPrior && matrixHasBias(placetypePairPrior))
+
+			tracePriors?.push({
+				kind: "placetypePair",
+				applied: placetypePairApplied,
+				probePath: (placetypePairApplied && pairProbeTrace?.firedPath) || null,
+				census: null,
+				censusProbedParents: null,
+			})
+
+			// The census adds no bias, so `applied` is always false and the observations
+			// appear only when a census is configured.
+			tracePriors?.push({
+				kind: "placetypeCensus",
+				applied: false,
+				probePath: null,
+				census: !pairProbeTrace?.censusProbedParents ? null : (pairProbeTrace.censusObservations ?? []),
+				censusProbedParents: pairProbeTrace?.censusProbedParents ?? null,
+			})
+
+			// Forbidden tags get an emission of -1e9 (log 0), and the mask copies the matrix
+			// because `emissions` may alias `logits`.
+			let conventionsMaskApplied = false
+			let maskedLabels: Set<number> | null = null
+
+			if (conventions?.forbiddenTags?.length) {
+				const forbidden = new Set<number>()
+
+				for (const tag of conventions.forbiddenTags) {
+					const b = this.labels.indexOf(`B-${tag}`)
+					const i = this.labels.indexOf(`I-${tag}`)
+
+					if (b !== -1) {
+						forbidden.add(b)
+					}
+
+					if (i !== -1) {
+						forbidden.add(i)
+					}
+				}
+
+				if (forbidden.size) {
+					conventionsMaskApplied = true
+					maskedLabels = forbidden
+					emissions = emissions.map((row) => row.map((v, idx) => (forbidden.has(idx) ? -1e9 : v)))
+				}
+			}
+
+			tracePriors?.push(untracedPrior("conventionsMask", conventionsMaskApplied))
+
+			const effectiveDecodeMode: "viterbi" | "argmax" = this.decodeMode === "argmax" ? "argmax" : "viterbi"
+
+			const viterbiOut =
+				effectiveDecodeMode === "viterbi"
+					? decodeViterbi(
+							{
+								emissions,
+								transitions: this.transitions,
+								startTransitions: this.startTransitions,
+								endTransitions: this.endTransitions,
+								// Argmax decoding has no transitions, so it ignores the placetype-pair
+								// prior's per-position transition bonuses.
+								...(pairTransitionAdjustments ? { transitionAdjustments: pairTransitionAdjustments } : {}),
+							},
+							this.labels,
+							opts?.cardinalityFilter ? countedPieces(text, pieces) : null
+						)
+					: { result: null, cardinality: null }
+
+			const viterbiResult = viterbiOut.result
+			cardinality = viterbiOut.cardinality
+
+			labelIndices = viterbiResult ? viterbiResult.path : emissions.map((row) => argmaxWithConfidence(row).idx)
+
+			// The trace records the decoder's path before the word-consistency repair changes it.
+			decodedPath = trace ? [...labelIndices] : null
+
+			// The explanation reads the quantities this decode summed, and only a traced parse computes it.
+			explanation =
+				traceEmissionPriors && decodedPath
+					? explainDecode({
+							objective: {
+								decode: effectiveDecodeMode,
+								logits,
+								emissionPriors: traceEmissionPriors,
+								maskedLabels,
+								transitions: this.transitions,
+								startTransitions: this.startTransitions,
+								endTransitions: this.endTransitions,
+								transitionAdjustments: pairTransitionAdjustments,
+							},
+							emissions,
+							path: decodedPath,
+							viterbiScore: viterbiResult?.score ?? null,
+							labels: this.labels,
+							pieces,
+							text,
+						})
+					: null
+		}
 
 		// The word-consistency repair gives all pieces of one whitespace-delimited word the
 		// same tag, chosen by a confidence-weighted vote over the emissions.
 		let healedConfidence: Map<number, number> | null = null
 
-		// The default matches the shipped pipeline so a bare classifier decodes as
-		// production does, but the character path never runs the repair because unspaced
-		// text such as a Japanese address would become one word.
-		const wordConsistency: WordConsistencySetting = this.cfg.charEncoder
-			? "off"
-			: (opts?.enforceWordConsistency ?? this.cfg.enforceWordConsistency ?? WORD_CONSISTENCY_SHIP_DEFAULT)
+		// The default matches the shipped pipeline so a bare classifier decodes as production does,
+		// but the character path and semi-CRF decoder skip word-consistency repair.
+		const wordConsistency: WordConsistencySetting =
+			this.cfg.charEncoder || useSemiCRF
+				? "off"
+				: (opts?.enforceWordConsistency ?? this.cfg.enforceWordConsistency ?? WORD_CONSISTENCY_SHIP_DEFAULT)
 
 		if (wordConsistency !== "off") {
 			const beforeLabels = traceRepairs ? labelIndices.map((i) => (this.labels[i] ?? "O") as string) : []
@@ -859,76 +893,35 @@ export class NeuralAddressClassifier {
 			}
 		}
 
-		let tokens: DecoderToken[] = pieces.map((p, i) => {
-			const idx = labelIndices[i]!
-			const probs = softmax(logits[i]!)
-			const label = (this.labels[idx] ?? "O") as DecoderToken["label"]
-			const runnerUp = emissionRunnerUp(emissions[i]!, idx, this.labels)
+		const tokens = applyPostDecodeRepairs({
+			text,
+			pieces,
+			tokens: pieces.map((p, i) => {
+				const idx = labelIndices[i]!
+				const probs = softmax(logits[i]!)
+				const label = (this.labels[idx] ?? "O") as DecoderToken["label"]
+				const runnerUp = emissionRunnerUp(emissions[i]!, idx, this.labels)
 
-			return {
-				piece: p.piece,
-				start: p.start,
-				end: p.end,
-				label,
-				// Repaired words take the vote's mean probability and other pieces keep their softmax probability.
-				confidence: healedConfidence?.get(i) ?? probs[idx]!,
-				...(runnerUp ? { runnerUp } : {}),
-			}
-		})
-
-		// Postcode repair runs when requested or when the detected system defines a postcode
-		// pattern, extending a truncated span such as "4711" decoded from "47110".
-		if (opts?.postcodeRepair || conventions?.postcodePattern) {
-			const before = traceRepairs ? labelsPerPiece(tokens) : []
-			const country = containmentCountry(confidentLocaleCountry(localeLogits), opts?.localeHint)
-			tokens = repairPostcodeLabels(text, tokens, this.cfg.postcodeAnchorSpanMode, country).tokens
-
-			if (traceRepairs) {
-				recordRepair("postcodeRepair", before, labelsPerPiece(tokens))
-			}
-		}
-
-		if (opts?.unitRepair) {
-			const before = traceRepairs ? labelsPerPiece(tokens) : []
-			tokens = repairUnitLabels(text, tokens).tokens
-
-			if (traceRepairs) {
-				recordRepair("unitRepair", before, labelsPerPiece(tokens))
-			}
-		}
-
-		// On the character path, the register repairs extend an administrative span the model
-		// closed early, matching exact names from `JP_INNER_SHI_TOWNS` and `KR_SIGUNGU`.
-		if (this.cfg.charEncoder) {
-			for (const [pass, repair] of [
-				["jpMunicipality", repairJPMunicipalityLabels],
-				["krSubregion", repairKRSubregionLabels],
-			] as const) {
-				const before = traceRepairs ? labelsPerPiece(tokens) : []
-				tokens = repair(text, tokens).tokens
-
-				if (traceRepairs) {
-					recordRepair(pass, before, labelsPerPiece(tokens))
+				return {
+					piece: p.piece,
+					start: p.start,
+					end: p.end,
+					label,
+					// Repaired words take the vote's mean probability and other pieces keep their softmax probability.
+					confidence: healedConfidence?.get(i) ?? probs[idx]!,
+					...(runnerUp ? { runnerUp } : {}),
 				}
-			}
-		}
-
-		// The opt-in punctuation bridge merges same-tag fragments split by punctuation.
-		// Annotation and quoted spans block merges across their boundaries.
-		const bridgeSelection = opts?.bridgePunctuationGaps ?? "inherit"
-
-		const bridging =
-			bridgeSelection === "inherit" ? (this.cfg.bridgePunctuationGaps ?? DEFAULT_TOGGLE) : bridgeSelection
-
-		if (bridging === "on") {
-			const blockedSpans = spanProposals.filter((p) => p.kind === "ANNOTATION_SPAN" || p.kind === "QUOTED_SPAN")
-			const before = traceRepairs ? labelsPerPiece(tokens) : []
-			tokens = bridgePunctuationGaps(text, tokens, blockedSpans.length ? { blockedSpans } : undefined)
-
-			if (traceRepairs) {
-				recordRepair("spanBridge", before, labelsPerPiece(tokens))
-			}
-		}
+			}),
+			opts,
+			localeLogits,
+			hasPostcodePattern: Boolean(conventions?.postcodePattern),
+			postcodeAnchorSpanMode: this.cfg.postcodeAnchorSpanMode,
+			isCharPath: Boolean(this.cfg.charEncoder),
+			useSemiCRF,
+			defaultBridgePunctuationGaps: this.cfg.bridgePunctuationGaps,
+			spanProposals,
+			traceRepairs,
+		})
 
 		return {
 			tokens,
@@ -956,7 +949,7 @@ export class NeuralAddressClassifier {
 							path: decodedPath!,
 							// The margin reads the decoder's own path against the emissions it decoded.
 							margins: pathMargins(emissions, decodedPath!),
-							explanation: explanation!,
+							explanation,
 							repairs: traceRepairs!,
 							cardinalityFilter: cardinality ? { rank: cardinality.rank, fellBack: cardinality.fellBack } : null,
 						},
@@ -998,13 +991,26 @@ export class NeuralAddressClassifier {
 	 *
 	 * The SentencePiece path returns pieces with vocabulary IDs.
 	 * The character path returns one piece per code point plus the `(S, W)` character IDs read by the graph.
+	 *
+	 * The byte-stem path returns deterministically segmented Unicode units with UTF-8 bytes.
 	 */
 	private encode(text: string): {
 		pieces: TokenizedPiece[]
 		ids: number[]
 		charIDs?: number[][]
 		attentionMask?: number[]
+		byteUnits?: readonly ByteUnit[]
 	} {
+		if (this.cfg.byteStem) {
+			const byteUnits = segmentByteUnits(text).slice(0, this.cfg.byteStem.maxLength)
+
+			return {
+				pieces: byteUnits.map((unit) => ({ piece: unit.text, id: 0, start: unit.start, end: unit.end })),
+				ids: [],
+				byteUnits,
+			}
+		}
+
 		if (this.cfg.charEncoder) {
 			const encoding = encodeCharUnits(text, this.cfg.charEncoder.vocabulary, this.cfg.charEncoder.interface)
 
@@ -1037,23 +1043,6 @@ export class NeuralAddressClassifier {
 			)
 		}
 	}
-}
-
-function addMatrices(a: number[][], b: number[][]): number[][] {
-	const n = a.length
-	const out: number[][] = []
-
-	for (let i = 0; i < n; i++) {
-		const row = new Array<number>(n)
-
-		for (let j = 0; j < n; j++) {
-			row[j] = a[i]![j]! + b[i]![j]!
-		}
-
-		out.push(row)
-	}
-
-	return out
 }
 
 /**

@@ -94,6 +94,8 @@ export async function loadClassifierFromWeights(
 			readLabelsFromModelCard,
 			readAddressSystemsFromModelCard,
 			readOutcomesFromModelCard,
+			readFormatFromModelCard,
+			readDecoderFromModelCard,
 			readCRFTransitions,
 			readRequiredChannels,
 			loadAnchorLookup,
@@ -109,47 +111,25 @@ export async function loadClassifierFromWeights(
 	/* oxlint-enable typescript/no-restricted-imports */
 	const resolved: ResolvedWeights = await resolveWeights(opts)
 
-	const labels =
-		(await readLabelsFromModelCard(resolved.modelCardPath ?? null)) ??
-		(await readLabelsFromModelCard(resolved.baseModelCardPath ?? null))
+	// Graph-owned card metadata lives on the base card when an overlay inherits the base graph.
+	// The base card takes precedence so a v9 candidate governs every overlay package.
+	const graphCardPath = resolved.baseModelCardPath ?? resolved.modelCardPath ?? null
+	const fallbackCardPath = resolved.baseModelCardPath ? (resolved.modelCardPath ?? null) : null
+
+	const labels = (await readLabelsFromModelCard(graphCardPath)) ?? (await readLabelsFromModelCard(fallbackCardPath))
 
 	const crf = await readCRFTransitions(resolved.crfTransitionsPath ?? null)
+	const semiCRFGrammar = await loadOptionalSemiCRFGrammar(resolved.semiCRFTransitionsPath)
 
-	let semiCRFGrammar: SemiCRFTransitions | null = null
+	const { charEncoder, byteStem, tokenizer, runner, decoder } = await loadModelRuntime(
+		resolved,
+		opts,
+		$public.MAILWOMAN_INTRA_OP_THREADS,
+		readFormatFromModelCard,
+		readDecoderFromModelCard
+	)
 
-	if (resolved.semiCRFTransitionsPath) {
-		try {
-			semiCRFGrammar = parseSemiCRFTransitions(await readLocalJSONFile(resolved.semiCRFTransitionsPath))
-		} catch (error) {
-			console.error(
-				`[mailwoman/neural] loadFromWeights: failed to parse ${resolved.semiCRFTransitionsPath} — ` +
-					`the #727 phase-4c k-best rerank is unavailable (spanGrammar undefined): ${(error as Error).message}`
-			)
-		}
-	}
-
-	const charEncoder =
-		resolved.encoder.kind === "char"
-			? {
-					vocabulary: parseCharVocabulary(await readLocalJSONFile(resolved.charVocabPath!), resolved.charVocabPath!),
-					interface: {
-						maxUnits: resolved.encoder.maxUnits,
-						maxUnitWidth: resolved.encoder.maxUnitWidth,
-						ctxChars: resolved.encoder.ctxChars,
-					},
-				}
-			: null
-
-	const [tokenizer, runner] = await Promise.all([
-		charEncoder ? undefined : MailwomanTokenizer.loadFromFile(resolved.tokenizerPath),
-		ONNXRunner.create(resolved.modelPath, {
-			executionProviders: opts.executionProviders,
-
-			intraOpNumThreads: opts.intraOpNumThreads ?? $public.MAILWOMAN_INTRA_OP_THREADS ?? DEFAULT_INTRA_OP_THREADS,
-		}),
-	])
-
-	const declared = await readRequiredChannels(resolved.modelCardPath ?? null)
+	const declared = (await readRequiredChannels(graphCardPath)) ?? (await readRequiredChannels(fallbackCardPath))
 
 	let postcodeAnchorLookup = opts.postcodeAnchorLookup
 
@@ -267,28 +247,29 @@ export async function loadClassifierFromWeights(
 	const declaredConfig = declaredClassifierConfig(declared, opts)
 
 	const addressSystems =
-		(await readAddressSystemsFromModelCard(resolved.modelCardPath ?? null)) ??
-		(await readAddressSystemsFromModelCard(resolved.baseModelCardPath ?? null))
+		(await readAddressSystemsFromModelCard(graphCardPath)) ?? (await readAddressSystemsFromModelCard(fallbackCardPath))
 
 	const outcomes =
-		(await readOutcomesFromModelCard(resolved.modelCardPath ?? null)) ??
-		(await readOutcomesFromModelCard(resolved.baseModelCardPath ?? null))
+		(await readOutcomesFromModelCard(graphCardPath)) ?? (await readOutcomesFromModelCard(fallbackCardPath))
 
 	if (addressSystems) {
 		assertAddressSystemWidth(
 			addressSystems,
 			await runner.outputWidth("address_system_logits"),
-			String(resolved.modelCardPath ?? resolved.baseModelCardPath)
+			String(graphCardPath ?? fallbackCardPath)
 		)
 	}
 
 	return new NeuralAddressClassifier({
 		...(tokenizer ? { tokenizer } : {}),
 		...(charEncoder ? { charEncoder } : {}),
+		...(byteStem ? { byteStem } : {}),
 		runner,
 		...(labels ? { labels } : {}),
 		...(addressSystems ? { addressSystems } : {}),
 		...(outcomes ? { outcomes } : {}),
+		...(declared?.code_unit?.required ? { codeUnits: true } : {}),
+		...(decoder ? { decode: decoder.mode } : byteStem && semiCRFGrammar ? { decode: "semi-crf" as const } : {}),
 		transitions: crf?.transitions,
 		startTransitions: crf?.startTransitions,
 		endTransitions: crf?.endTransitions,
@@ -309,4 +290,66 @@ export async function loadClassifierFromWeights(
 		unfedChannels,
 		...declaredConfig,
 	})
+}
+
+async function loadOptionalSemiCRFGrammar(
+	semiCRFTransitionsPath: PathBuilderLike | null | undefined
+): Promise<SemiCRFTransitions | null> {
+	if (!semiCRFTransitionsPath) return null
+
+	try {
+		return parseSemiCRFTransitions(await readLocalJSONFile(semiCRFTransitionsPath))
+	} catch (error) {
+		console.error(
+			`[mailwoman/neural] loadFromWeights: failed to parse ${semiCRFTransitionsPath} — ` +
+				`the #727 phase-4c k-best rerank is unavailable (spanGrammar undefined): ${(error as Error).message}`
+		)
+
+		return null
+	}
+}
+
+async function loadModelRuntime(
+	resolved: ResolvedWeights,
+	opts: { executionProviders?: string[]; intraOpNumThreads?: number },
+	envThreads: number | undefined,
+	readFormat: (path: PathBuilderLike | null) => Promise<{ dynamicSequenceLength: boolean } | null>,
+	readDecoder: (path: PathBuilderLike | null) => Promise<{ mode: "semi-crf" | "viterbi" } | null>
+) {
+	const charEncoder =
+		resolved.encoder.kind === "char"
+			? {
+					vocabulary: parseCharVocabulary(await readLocalJSONFile(resolved.charVocabPath!), resolved.charVocabPath!),
+					interface: {
+						maxUnits: resolved.encoder.maxUnits,
+						maxUnitWidth: resolved.encoder.maxUnitWidth,
+						ctxChars: resolved.encoder.ctxChars,
+					},
+				}
+			: null
+
+	const byteStem =
+		resolved.encoder.kind === "byte-stem"
+			? { byteWindow: resolved.encoder.byteWindow, maxLength: resolved.encoder.maxLength }
+			: null
+
+	const graphCardPath = resolved.baseModelCardPath ?? resolved.modelCardPath ?? null
+	const fallbackCardPath = resolved.baseModelCardPath ? (resolved.modelCardPath ?? null) : null
+
+	const format = (await readFormat(graphCardPath)) ?? (await readFormat(fallbackCardPath))
+	const decoder = (await readDecoder(graphCardPath)) ?? (await readDecoder(fallbackCardPath))
+
+	const dynamicSequenceLength = format?.dynamicSequenceLength === true || byteStem !== null
+
+	const [tokenizer, runner] = await Promise.all([
+		charEncoder || byteStem ? undefined : MailwomanTokenizer.loadFromFile(resolved.tokenizerPath),
+		ONNXRunner.create(resolved.modelPath, {
+			executionProviders: opts.executionProviders,
+			...(dynamicSequenceLength ? { fixedSeqLen: null } : {}),
+			...(byteStem ? { maxSequenceLength: byteStem.maxLength } : {}),
+			intraOpNumThreads: opts.intraOpNumThreads ?? envThreads ?? DEFAULT_INTRA_OP_THREADS,
+		}),
+	])
+
+	return { charEncoder, byteStem, tokenizer, runner, decoder }
 }

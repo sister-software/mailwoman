@@ -80,6 +80,7 @@ describe("semantic tag registry", () => {
 			"stage3-jp": range(0, 23),
 			"stage3-cn": [...range(0, 16), 23],
 			"stage3-cjk": range(0, 24),
+			"stage3-intl": range(0, 24),
 			stage4: [...range(0, 16), ...range(24, 31)],
 		})
 	})

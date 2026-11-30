@@ -9,11 +9,14 @@ import type { PathBuilderLike } from "path-ts"
 import { INPUTS_EMBEDS, type EmbeddingTable } from "#embedding/rows"
 import {
 	decodeInferOutput,
+	DEFAULT_MAX_SEQ_LEN,
+	packByteStemFeed,
 	packCharFeed,
 	packLocaleHintFeed,
 	packOutcomeHintFeed,
 	packSoftChannelFeeds,
 	packTokenFeed,
+	type InferByteStemFunction,
 	type InferCharsFunction,
 	type InferFunction,
 	type OutputTensor,
@@ -47,14 +50,22 @@ export interface ONNXRunnerOpts {
 	warmup?: boolean
 
 	/**
-	 * The fixed input sequence length of the model.
+	 * The fixed input sequence length of the model, or `null` for dynamic sequence length
+	 * (exact `[1, min(len, maxSequenceLength)]` with zero padding).
 	 *
-	 * Shorter inputs are padded with id 0 and masked out.
+	 * Shorter inputs are padded with id 0 and masked out when a number is set.
 	 * Longer inputs are truncated.
 	 *
 	 * @defaultValue {@linkcode DEFAULT_FIXED_SEQ_LEN}
 	 */
-	fixedSeqLen?: number
+	fixedSeqLen?: number | null
+
+	/**
+	 * Maximum sequence length cap when `fixedSeqLen` is `null`.
+	 *
+	 * @defaultValue {@linkcode DEFAULT_MAX_SEQ_LEN}
+	 */
+	maxSequenceLength?: number
 
 	/**
 	 * ONNX Runtime execution providers in priority order, such as `["cuda", "cpu"]`.
@@ -108,7 +119,8 @@ function outputTensor(tensor: ort.Tensor): OutputTensor {
  */
 export class ONNXRunner {
 	private session: ort.InferenceSession | null = null
-	public readonly fixedSeqLen: number
+	public readonly fixedSeqLen: number | null
+	public readonly maxSequenceLength: number
 
 	/**
 	 * Reads the model and creates its session once, shared by concurrent inferences.
@@ -132,7 +144,8 @@ export class ONNXRunner {
 		this.modelPath = modelPath
 		this.modelBytes = modelBytes
 		this.embeddings = opts.embeddings ?? null
-		this.fixedSeqLen = opts.fixedSeqLen ?? DEFAULT_FIXED_SEQ_LEN
+		this.fixedSeqLen = opts.fixedSeqLen === undefined ? DEFAULT_FIXED_SEQ_LEN : opts.fixedSeqLen
+		this.maxSequenceLength = opts.maxSequenceLength ?? DEFAULT_MAX_SEQ_LEN
 		const requested = opts.executionProviders ?? ["cpu"]
 
 		this.executionProviders = requested.includes("cpu") ? requested : [...requested, "cpu"]
@@ -208,7 +221,12 @@ export class ONNXRunner {
 	 */
 	infer: InferFunction = async (tokenIDs, anchor, gazetteer, country, evidence) => {
 		const session = await this.ensureSession()
-		const { inputIDs, attentionMask, seqLen } = packTokenFeed(tokenIDs, this.fixedSeqLen)
+
+		const { inputIDs, attentionMask, seqLen, tensorSeqLen } = packTokenFeed(
+			tokenIDs,
+			this.fixedSeqLen,
+			this.maxSequenceLength
+		)
 
 		const feeds: Record<string, ort.Tensor> = {
 			attention_mask: new ort.Tensor("int64", attentionMask.data, attentionMask.dims),
@@ -219,22 +237,14 @@ export class ONNXRunner {
 				throw new Error(`this graph declares ${INPUTS_EMBEDS}; pass the release's embedding table as \`embeddings\``)
 			}
 
-			const embeds = await this.embeddings.embed(tokenIDs, this.fixedSeqLen)
+			const embeds = await this.embeddings.embed(tokenIDs, tensorSeqLen)
 
 			feeds[INPUTS_EMBEDS] = new ort.Tensor("float32", embeds.data, embeds.dims)
 		} else {
 			feeds["input_ids"] = new ort.Tensor("int64", inputIDs.data, inputIDs.dims)
 		}
 
-		const packed = packSoftChannelFeeds(
-			session.inputNames,
-			this.fixedSeqLen,
-			seqLen,
-			anchor,
-			gazetteer,
-			country,
-			evidence
-		)
+		const packed = packSoftChannelFeeds(session.inputNames, tensorSeqLen, seqLen, anchor, gazetteer, country, evidence)
 
 		for (const [name, feed] of packed) {
 			feeds[name] = new ort.Tensor("float32", feed.data, feed.dims)
@@ -261,6 +271,59 @@ export class ONNXRunner {
 				...(output.span_scores ? { spanScores: outputTensor(output.span_scores) } : {}),
 				...(output.address_system_logits ? { addressSystemLogits: outputTensor(output.address_system_logits) } : {}),
 				...(output.outcome_logits ? { outcomeLogits: outputTensor(output.outcome_logits) } : {}),
+				...(output.grammar_logits ? { grammarLogits: outputTensor(output.grammar_logits) } : {}),
+			},
+			seqLen
+		)
+	}
+
+	/**
+	 * Runs a unified v9 byte-stem graph (`byte_ids: Int64[1, S, byteWindow]`) alongside
+	 * any declared soft-feature channels and hint inputs.
+	 */
+	inferByteStem: InferByteStemFunction = async (units, byteWindow, anchor, gazetteer, country, evidence) => {
+		const session = await this.ensureSession()
+
+		const { byteIDs, attentionMask, seqLen, tensorSeqLen } = packByteStemFeed(
+			units,
+			this.fixedSeqLen,
+			byteWindow,
+			this.maxSequenceLength
+		)
+
+		const feeds: Record<string, ort.Tensor> = {
+			byte_ids: new ort.Tensor("int64", byteIDs.data, byteIDs.dims),
+			attention_mask: new ort.Tensor("int64", attentionMask.data, attentionMask.dims),
+		}
+
+		const packed = packSoftChannelFeeds(session.inputNames, tensorSeqLen, seqLen, anchor, gazetteer, country, evidence)
+
+		for (const [name, feed] of packed) {
+			feeds[name] = new ort.Tensor("float32", feed.data, feed.dims)
+		}
+
+		const hint = packLocaleHintFeed(session.inputNames, evidence?.localeHint)
+
+		if (hint) {
+			feeds["locale_hint"] = new ort.Tensor("int64", hint.data, hint.dims)
+		}
+
+		const outcomeHint = packOutcomeHintFeed(session.inputNames, evidence?.outcomeHint)
+
+		if (outcomeHint) {
+			feeds["outcome_hint"] = new ort.Tensor("int64", outcomeHint.data, outcomeHint.dims)
+		}
+
+		const output = await session.run(feeds)
+
+		return decodeInferOutput(
+			{
+				...(output.logits ? { logits: outputTensor(output.logits) } : {}),
+				...(output.locale_logits ? { localeLogits: outputTensor(output.locale_logits) } : {}),
+				...(output.span_scores ? { spanScores: outputTensor(output.span_scores) } : {}),
+				...(output.address_system_logits ? { addressSystemLogits: outputTensor(output.address_system_logits) } : {}),
+				...(output.outcome_logits ? { outcomeLogits: outputTensor(output.outcome_logits) } : {}),
+				...(output.grammar_logits ? { grammarLogits: outputTensor(output.grammar_logits) } : {}),
 			},
 			seqLen
 		)

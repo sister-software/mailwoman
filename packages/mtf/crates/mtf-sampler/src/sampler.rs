@@ -18,12 +18,12 @@
 //! straight to the emit step without the shuffle buffer, and ends when the files end.
 
 use crate::augment::postcode_move::PostcodeLayouts;
-use crate::config::{ReadOrder, SamplerConfig, Weights};
+use crate::config::{AugmentMode, ReadOrder, SamplerConfig, Weights};
 use crate::corpus_files::{corpus_split_files, corpus_split_files_listed};
 use crate::emit::EmitPolicy;
 use crate::error::{Error, Result};
 pub use crate::file_rows::RowDrops;
-use crate::mixture::{HeldOut, Mixture, Stored, Upstream};
+use crate::mixture::{HeldOut, Mixture, Stored, Stratified, Upstream, MIN_VISIT_ROWS};
 use crate::pyrandom::{PyRandom, Seed};
 use crate::relabel::AffixRelabelLexicon;
 use crate::row::Row;
@@ -221,6 +221,51 @@ impl Shared {
 	}
 }
 
+/// PRNG ownership for a stream: one shared generator in legacy v8 mode, or three isolated salted generators in v9
+/// `AugmentMode::InPlace` mode so augmentation probabilities and shuffle-buffer sizing never perturb mixture draws.
+enum StreamRngs {
+	Shared(Box<PyRandom>),
+	Isolated {
+		mix: Box<PyRandom>,
+		shuffle: Box<PyRandom>,
+		augment: Box<PyRandom>,
+	},
+}
+
+impl StreamRngs {
+	fn new(seed: i128, mode: AugmentMode) -> Self {
+		match mode {
+			AugmentMode::LegacyCopy => Self::Shared(Box::new(PyRandom::new(Seed::Int(seed)))),
+			AugmentMode::InPlace => Self::Isolated {
+				mix: Box::new(PyRandom::new(Seed::Str(&format!("v9:mix:{seed}")))),
+				shuffle: Box::new(PyRandom::new(Seed::Str(&format!("v9:shuffle:{seed}")))),
+				augment: Box::new(PyRandom::new(Seed::Str(&format!("v9:augment:{seed}")))),
+			},
+		}
+	}
+
+	fn mix(&mut self) -> &mut PyRandom {
+		match self {
+			Self::Shared(rng) => rng,
+			Self::Isolated { mix, .. } => mix,
+		}
+	}
+
+	fn shuffle(&mut self) -> &mut PyRandom {
+		match self {
+			Self::Shared(rng) => rng,
+			Self::Isolated { shuffle, .. } => shuffle,
+		}
+	}
+
+	fn augment(&mut self) -> &mut PyRandom {
+		match self {
+			Self::Shared(rng) => rng,
+			Self::Isolated { augment, .. } => augment,
+		}
+	}
+}
+
 /// The shuffle buffer and emit step over one split's upstream rows.
 struct Stream {
 	upstream: Upstream,
@@ -229,6 +274,7 @@ struct Stream {
 	draining: Option<std::vec::IntoIter<Row>>,
 	pending: VecDeque<Result<Row>>,
 	policy: EmitPolicy,
+	augment_mode: AugmentMode,
 	shuffle_buffer: usize,
 	/// Hand each upstream row straight to the emit step, as a stored-order train split does.
 	unbuffered: bool,
@@ -238,24 +284,34 @@ struct Stream {
 }
 
 impl Stream {
-	fn next(&mut self, rng: &mut PyRandom, shared: &mut Shared) -> Result<Option<Row>> {
+	fn record_emitted(&mut self, row: Row) -> Row {
+		self.emitted += 1;
+		if self.row_limit.is_some_and(|limit| self.emitted >= limit) {
+			self.finished = true;
+			self.pending.clear();
+		}
+		row
+	}
+
+	fn next(&mut self, rngs: &mut StreamRngs, shared: &mut Shared) -> Result<Option<Row>> {
 		loop {
 			if self.finished {
 				return Ok(None);
 			}
 			if let Some(item) = self.pending.pop_front() {
 				let row = item?;
-				self.emitted += 1;
-				if self.row_limit.is_some_and(|limit| self.emitted >= limit) {
-					self.finished = true;
-					self.pending.clear();
-				}
-				return Ok(Some(row));
+				return Ok(Some(self.record_emitted(row)));
 			}
 			shared.check_cancelled()?;
 			if self.unbuffered {
-				match self.upstream.next(rng, shared)? {
-					Some(row) => self.pending.extend(self.policy.emit(row, rng)),
+				match self.upstream.next(rngs.mix(), shared)? {
+					Some(row) => match self.augment_mode {
+						AugmentMode::LegacyCopy => self.pending.extend(self.policy.emit(row, rngs.augment())),
+						AugmentMode::InPlace => {
+							let emitted = self.policy.emit_in_place(row, rngs.augment())?;
+							return Ok(Some(self.record_emitted(emitted)));
+						}
+					},
 					None => {
 						self.finished = true;
 						return Ok(None);
@@ -266,7 +322,7 @@ impl Stream {
 			if !self.filled {
 				self.filled = true;
 				while self.buffer.len() < self.shuffle_buffer {
-					match self.upstream.next(rng, shared)? {
+					match self.upstream.next(rngs.mix(), shared)? {
 						Some(row) => self.buffer.push(row),
 						None => break,
 					}
@@ -281,27 +337,33 @@ impl Stream {
 					}
 				}
 			} else {
-				match self.upstream.next(rng, shared)? {
+				match self.upstream.next(rngs.mix(), shared)? {
 					Some(row) => {
-						let j = rng.randbelow(self.buffer.len() as u128) as usize;
+						let j = rngs.shuffle().randbelow(self.buffer.len() as u128) as usize;
 						std::mem::replace(&mut self.buffer[j], row)
 					}
 					None => {
 						let mut rest = std::mem::take(&mut self.buffer);
-						rng.shuffle(&mut rest);
+						rngs.shuffle().shuffle(&mut rest);
 						self.draining = Some(rest.into_iter());
 						continue;
 					}
 				}
 			};
-			self.pending.extend(self.policy.emit(out, rng));
+			match self.augment_mode {
+				AugmentMode::LegacyCopy => self.pending.extend(self.policy.emit(out, rngs.augment())),
+				AugmentMode::InPlace => {
+					let emitted = self.policy.emit_in_place(out, rngs.augment())?;
+					return Ok(Some(self.record_emitted(emitted)));
+				}
+			}
 		}
 	}
 }
 
 /// One split's sampled rows, in the order the trainer reads them.
 pub struct Sampler {
-	rng: PyRandom,
+	rngs: StreamRngs,
 	shared: Shared,
 	stream: Stream,
 	drop_spans: bool,
@@ -347,7 +409,7 @@ impl Sampler {
 	) -> Result<Self> {
 		let parts = StreamParts::open(config, split, row_limit, cancel, observer, true, epoch_cursor)?;
 		Ok(Self {
-			rng: PyRandom::new(Seed::Int(seed)),
+			rngs: StreamRngs::new(seed, config.augment_mode),
 			shared: parts.shared,
 			stream: Stream {
 				upstream: parts.upstream,
@@ -356,6 +418,7 @@ impl Sampler {
 				draining: None,
 				pending: VecDeque::new(),
 				policy: parts.policy,
+				augment_mode: config.augment_mode,
 				shuffle_buffer: config.shuffle_buffer,
 				unbuffered: parts.stored,
 				row_limit,
@@ -390,16 +453,22 @@ impl StreamParts {
 		check_exclusions: bool,
 		epoch_cursor: Option<EpochCursor>,
 	) -> Result<Self> {
-		if config.country_weights.is_empty() {
-			return Err(Error::Input("country_weights must be non-empty".into()));
-		}
+		config.validate()?;
 		let train = split == "train";
 		let stored = train && config.read_order == ReadOrder::Stored;
+		let stratified = train && config.read_order == ReadOrder::Stratified;
 		// A reps target asks the mixture for a number of draws per row, and a stored-order read reads each row once.
 		if stored && (config.source_reps.is_some() || config.source_emit_factors.is_some()) {
 			return Err(Error::Input(
 				"read_order: stored reads each train row once, so it takes no source_reps or source_emit_factors; \
 				 remove them from the config"
+					.into(),
+			));
+		}
+		if stratified && (config.source_reps.is_some() || config.source_emit_factors.is_some()) {
+			return Err(Error::Input(
+				"read_order: stratified uses two-tier temperature smoothing, so it takes no source_reps or \
+				 source_emit_factors; remove them from the config"
 					.into(),
 			));
 		}
@@ -411,11 +480,15 @@ impl StreamParts {
 			.transpose()?
 			.map(Arc::new);
 		let source_weights = if train {
-			source_reps::resolved_source_weights(config)?
+			if stratified {
+				config.source_weights.clone()
+			} else {
+				source_reps::resolved_source_weights(config)?
+			}
 		} else {
 			None
 		};
-		if let Some(weights) = source_weights.as_ref().filter(|_| check_exclusions) {
+		if let Some(weights) = source_weights.as_ref().filter(|_| check_exclusions && !stratified) {
 			let mut unmatched: Vec<&str> = config
 				.augment_exclude_sources
 				.iter()
@@ -456,8 +529,19 @@ impl StreamParts {
 		let upstream = if stored {
 			let files = corpus_split_files_listed(config, split)?;
 			Upstream::Stored(Box::new(Stored::open(files, &shared, &config.augment_exclude_sources)?))
+		} else if stratified {
+			let files = corpus_split_files(config, split)?;
+			Upstream::Stratified(Box::new(Stratified::open(files, &shared, config, row_limit)?))
 		} else if train {
-			Upstream::Train(Mixture::open(corpus_split_files(config, split)?, &shared, row_limit)?)
+			let visit_floor = config.spread_visit_rows.unwrap_or(MIN_VISIT_ROWS);
+			let use_alias = config.effective_use_alias_draw_weights();
+			Upstream::Train(Mixture::open_with_options(
+				corpus_split_files(config, split)?,
+				&shared,
+				row_limit,
+				visit_floor,
+				use_alias,
+			)?)
 		} else {
 			let files = corpus_split_files(config, split)?;
 			Upstream::HeldOut(Box::new(HeldOut::new(files, split, row_limit.map(|n| n as usize))))
@@ -483,12 +567,14 @@ impl StreamParts {
 /// The audits count what the source mixture draws and what the emit step makes of it. They read the upstream
 /// rows directly, as the Python audits read `_raw_row_stream`: no shuffle buffer, no astral skip, and the
 /// `augment_exclude_sources` list unchecked. [`RawRows::next_emitted`] draws a row and emits it with the one
-/// generator, so a pass that emits consumes the generator as the trainer's emit step does.
+/// generator (or the isolated augment generator under `AugmentMode::InPlace`), so a pass that emits consumes the
+/// generator as the trainer's emit step does.
 pub struct RawRows {
-	rng: PyRandom,
+	rngs: StreamRngs,
 	shared: Shared,
 	upstream: Upstream,
 	policy: EmitPolicy,
+	augment_mode: AugmentMode,
 	row_limit: Option<u64>,
 	drawn: u64,
 }
@@ -504,10 +590,11 @@ impl RawRows {
 	) -> Result<Self> {
 		let parts = StreamParts::open(config, split, row_limit, cancel, observer, false, None)?;
 		Ok(Self {
-			rng: PyRandom::new(Seed::Int(seed)),
+			rngs: StreamRngs::new(seed, config.augment_mode),
 			shared: parts.shared,
 			upstream: parts.upstream,
 			policy: parts.policy,
+			augment_mode: config.augment_mode,
 			row_limit,
 			drawn: 0,
 		})
@@ -516,7 +603,7 @@ impl RawRows {
 	/// The next upstream row, or `None` at exhaustion. A held-out split draws to its row limit as the stream does.
 	pub fn next_raw(&mut self) -> Result<Option<Row>> {
 		self.shared.check_cancelled()?;
-		let row = self.upstream.next(&mut self.rng, &mut self.shared)?;
+		let row = self.upstream.next(self.rngs.mix(), &mut self.shared)?;
 		if row.is_some() {
 			self.drawn += 1;
 		}
@@ -528,11 +615,14 @@ impl RawRows {
 		let Some(row) = self.next_raw()? else {
 			return Ok(None);
 		};
-		let emitted = self
-			.policy
-			.emit(row.clone(), &mut self.rng)
-			.into_iter()
-			.collect::<Result<Vec<_>>>()?;
+		let emitted = match self.augment_mode {
+			AugmentMode::LegacyCopy => self
+				.policy
+				.emit(row.clone(), self.rngs.augment())
+				.into_iter()
+				.collect::<Result<Vec<_>>>()?,
+			AugmentMode::InPlace => vec![self.policy.emit_in_place(row.clone(), self.rngs.augment())?],
+		};
 		Ok(Some((row, emitted)))
 	}
 
@@ -567,7 +657,7 @@ impl Sampler {
 	/// The next row, or `None` once the split is exhausted or the row limit is reached.
 	pub fn next_row(&mut self) -> Result<Option<Row>> {
 		loop {
-			let Some(mut row) = self.stream.next(&mut self.rng, &mut self.shared)? else {
+			let Some(mut row) = self.stream.next(&mut self.rngs, &mut self.shared)? else {
 				return Ok(None);
 			};
 			if self.drop_spans {

@@ -5,7 +5,7 @@
 
 use crate::error::{Error, Result};
 use crate::row::Row;
-use mtf_channels::{EncodedBatch, Encoder, Piece, RowInput};
+use mtf_channels::{ByteStemBatch, EncodedBatch, Encoder, Piece, RowInput};
 use mtf_core::Processor;
 
 /// The code-point index of the character owning each UTF-8 byte of `text`, plus the end.
@@ -63,6 +63,16 @@ pub fn encode_rows(encoder: &Encoder, processor: &Processor, rows: &[Row]) -> Re
 				.map(|(id, _, begin, end)| Piece { id, begin, end })
 				.collect())
 		})
+		.map_err(|e| match e {
+			mtf_channels::Error::Input(m) => Error::Input(m),
+			other => Error::Row(other.to_string()),
+		})
+}
+
+/// A batch of sampled rows encoded with `encoder` using the v9 deterministic Unicode byte-unit segmenter.
+pub fn encode_byte_stem_rows(encoder: &Encoder, rows: &[Row], byte_window: usize) -> Result<ByteStemBatch> {
+	encoder
+		.encode_byte_stem_rows(&row_inputs(rows), byte_window)
 		.map_err(|e| match e {
 			mtf_channels::Error::Input(m) => Error::Input(m),
 			other => Error::Row(other.to_string()),

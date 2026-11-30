@@ -22,6 +22,7 @@ pub mod compare;
 pub mod config;
 pub mod export_check;
 pub mod fisher;
+pub mod grammar;
 #[allow(dead_code)]
 mod latin_letters;
 pub mod masking;

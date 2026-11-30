@@ -241,6 +241,45 @@ export interface NativeRowEncoder {
 }
 
 /**
+ * What a v9 byte-stem encoder reads.
+ * Every lexicon path left unset leaves its channel off.
+ */
+export interface ByteStemEncoderOptions {
+	labelSchemaPath: string
+	labelSet?: string | null
+	maxLength: number
+	byteWindow?: number | null
+	postalArtifactPath: string
+	postalDefinitionPath: string
+	anchorLookupPath?: string | null
+	anchorPaintMode?: "gold" | "postal" | null
+	gazetteerLexiconPath?: string | null
+	gazetteerChoreography?: boolean | null
+	countryLexiconPath?: string | null
+	streetTypeLexiconPath?: string | null
+	localitySurfaceLexiconPath?: string | null
+	codeUnits?: boolean | null
+}
+
+/**
+ * A byte-stem batch: `byteIDs` int64 `[B, L, W]`, `attentionMask` and `labels` int64 `[B, L]`.
+ */
+export interface EncodedByteStemRows {
+	rows: number
+	maxLength: number
+	byteWindow: number
+	byteIDs: BigInt64Array
+	attentionMask: BigInt64Array
+	labels: BigInt64Array
+	channels: EncodedChannel[]
+}
+
+export interface NativeByteStemEncoder {
+	encodeBatch(rows: SampledRow[]): EncodedByteStemRows
+	readonly channelDims: Array<{ name: string; dim: number }>
+}
+
+/**
  * The character path's settings.
  */
 export interface CharEncoderOptions {
@@ -303,6 +342,10 @@ interface NativeModule {
 		encodeBatch(rows: SampledRow[]): RawEncodedRows
 		readonly channelDims: Array<{ name: string; dim: number }>
 	}
+	ByteStemEncoder: new (options: ByteStemEncoderOptions) => {
+		encodeBatch(rows: SampledRow[]): RawEncodedByteStemRows
+		readonly channelDims: Array<{ name: string; dim: number }>
+	}
 	CharEncoder: new (options: CharEncoderOptions) => { encodeBatch(rows: SampledRow[]): RawEncodedChars }
 	PostcodeFinder: new (
 		artifactPath: string,
@@ -357,6 +400,10 @@ type NativeRowEncoderOptions = Omit<RowEncoderOptions, "padID"> & { padId?: numb
 
 interface RawEncodedRows extends Omit<EncodedRows, "inputIDs"> {
 	inputIds: BigInt64Array
+}
+
+interface RawEncodedByteStemRows extends Omit<EncodedByteStemRows, "byteIDs"> {
+	byteIds: BigInt64Array
 }
 
 interface RawEncodedChars extends Omit<EncodedChars, "charIDs"> {
@@ -426,6 +473,7 @@ export interface MTFNode {
 	RawRows: NativeModule["RawRows"]
 	SplitColumns: NativeModule["SplitColumns"]
 	createRowEncoder(options: RowEncoderOptions): NativeRowEncoder
+	createByteStemEncoder(options: ByteStemEncoderOptions): NativeByteStemEncoder
 	createCharEncoder(options: CharEncoderOptions): NativeCharEncoder
 	createPostcodeFinder(
 		artifactPath: string,
@@ -463,6 +511,21 @@ export async function mtfNode(): Promise<MTFNode> {
 					const { inputIds, ...batch } = encoder.encodeBatch(rows)
 
 					return { ...batch, inputIDs: inputIds }
+				},
+			}
+		},
+		createByteStemEncoder(options) {
+			const present = Object.fromEntries(Object.entries(options).filter(([, value]) => value != null))
+			const encoder = new native.ByteStemEncoder(present as ByteStemEncoderOptions)
+
+			return {
+				get channelDims() {
+					return encoder.channelDims
+				},
+				encodeBatch(rows) {
+					const { byteIds, ...batch } = encoder.encodeBatch(rows)
+
+					return { ...batch, byteIDs: byteIds }
 				},
 			}
 		},

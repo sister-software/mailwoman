@@ -174,6 +174,76 @@ pub fn per_locale_tag_f1(
 	out
 }
 
+/// Extra auxiliary accuracy and per-term validation loss columns appended to `train_log.csv`.
+pub const EXTRA_EVAL_COLUMNS: [&str; 9] = [
+	"address_system_acc",
+	"grammar_acc",
+	"outcome_acc",
+	"val_ce",
+	"val_crf",
+	"val_span",
+	"val_outcome",
+	"val_grammar",
+	"val_address_system",
+];
+
+/// Accuracy and per-class F1 over valid (`!= IGNORE_INDEX`) predictions and golds for the outcome head.
+pub fn outcome_metrics(preds: &[i64], golds: &[i64], class_names: &[String]) -> Metrics {
+	let mut out = Metrics::new();
+	let n = class_names.len();
+	if n == 0 {
+		return out;
+	}
+	let (mut tp, mut fp, mut fn_) = (vec![0i64; n], vec![0i64; n], vec![0i64; n]);
+	let (mut valid, mut hits) = (0usize, 0usize);
+	for (&p, &y) in preds.iter().zip(golds) {
+		if y == IGNORE_INDEX {
+			continue;
+		}
+		valid += 1;
+		if p == y {
+			hits += 1;
+		}
+		if let Ok(yi) = usize::try_from(y) {
+			if yi < n {
+				if p == y {
+					tp[yi] += 1;
+				} else {
+					fn_[yi] += 1;
+					if let Ok(pi) = usize::try_from(p) {
+						if pi < n {
+							fp[pi] += 1;
+						}
+					}
+				}
+			}
+		}
+	}
+	if valid == 0 {
+		return out;
+	}
+	out.insert("outcome_acc".into(), hits as f64 / valid as f64);
+	let mut supported_f1 = Vec::new();
+	for (c, name) in class_names.iter().enumerate() {
+		let support = tp[c] + fn_[c];
+		let denom = 2 * tp[c] + fp[c] + fn_[c];
+		let f1 = if denom > 0 {
+			(2 * tp[c]) as f64 / denom as f64
+		} else {
+			0.0
+		};
+		out.insert(format!("outcome_f1.{name}"), f1);
+		if support > 0 {
+			supported_f1.push(f1);
+		}
+	}
+	if !supported_f1.is_empty() {
+		let macro_f1 = supported_f1.iter().sum::<f64>() / supported_f1.len() as f64;
+		out.insert("outcome_macro_f1".into(), macro_f1);
+	}
+	out
+}
+
 /// `eval_csv_row`.
 pub fn eval_csv_row(step: i64, elapsed: f64, val: &Metrics, tags: &[String]) -> Vec<String> {
 	let get = |k: &str, d: f64| val.get(k).copied().unwrap_or(d);
@@ -195,6 +265,24 @@ pub fn eval_csv_row(step: i64, elapsed: f64, val: &Metrics, tags: &[String]) -> 
 	}
 	for tag in tags {
 		cells.push((get(&format!("support_tag.{tag}"), 0.0) as i64).to_string());
+	}
+	cells
+}
+
+/// `eval_csv_row` extended with optional extra scalar metric columns (left blank when absent from `val`).
+pub fn eval_csv_row_with_extras(
+	step: i64,
+	elapsed: f64,
+	val: &Metrics,
+	tags: &[String],
+	extra_columns: &[String],
+) -> Vec<String> {
+	let mut cells = eval_csv_row(step, elapsed, val, tags);
+	for col in extra_columns {
+		cells.push(match val.get(col) {
+			Some(&v) if v.is_finite() => format!("{v:.6}"),
+			_ => String::new(),
+		});
 	}
 	cells
 }

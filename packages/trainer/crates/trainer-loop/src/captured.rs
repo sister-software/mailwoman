@@ -25,6 +25,7 @@
 use crate::batch::TensorBatch;
 use crate::optim::{clip_grad_norm, AdamW, Kernel};
 use crate::{fail, Result};
+use mtf_channels::byte_units::BYTE_PAD_ID;
 use tch::{Device, Kind, Tensor};
 use trainer_model::autocast::Autocast;
 use trainer_model::cuda_graph::{self, CudaGraph, Pool};
@@ -131,6 +132,17 @@ fn allocate_static(like: &TensorBatch, length: i64) -> TensorBatch {
 			})
 			.collect(),
 		char_ids: None,
+		byte_ids: like.byte_ids.as_ref().map(|b| zeros(b, &[rows, length, b.size()[2]])),
+		grammar_family_ids: like.grammar_family_ids.as_ref().map(|g| zeros(g, &[rows])),
+		outcome_soft_targets: like
+			.outcome_soft_targets
+			.as_ref()
+			.map(|t| zeros(t, &[rows, t.size()[1]])),
+		outcome_soft_mask: like.outcome_soft_mask.as_ref().map(|m| zeros(m, &[rows])),
+		gold_span_starts: like.gold_span_starts.as_ref().map(|t| zeros(t, &[rows, length])),
+		gold_span_lens: like.gold_span_lens.as_ref().map(|t| zeros(t, &[rows, length])),
+		gold_span_types: like.gold_span_types.as_ref().map(|t| zeros(t, &[rows, length])),
+		gold_span_mask: like.gold_span_mask.as_ref().map(|t| zeros(t, &[rows, length])),
 	}
 }
 
@@ -163,6 +175,28 @@ pub fn write_padded(dst: &TensorBatch, batch: &TensorBatch, pad_id: i64) -> Resu
 		for ((_, df, dc), (_, sf, sc)) in dst.channels.iter().zip(&batch.channels) {
 			copy_padded(df, sf, 0.0);
 			copy_padded(dc, sc, 0.0);
+		}
+		if let (Some(d), Some(s)) = (&dst.byte_ids, &batch.byte_ids) {
+			copy_padded(d, s, f64::from(BYTE_PAD_ID));
+		}
+		if let (Some(d), Some(s)) = (&dst.grammar_family_ids, &batch.grammar_family_ids) {
+			d.shallow_clone().copy_(s);
+		}
+		if let (Some(d), Some(s)) = (&dst.outcome_soft_targets, &batch.outcome_soft_targets) {
+			d.shallow_clone().copy_(s);
+		}
+		if let (Some(d), Some(s)) = (&dst.outcome_soft_mask, &batch.outcome_soft_mask) {
+			d.shallow_clone().copy_(s);
+		}
+		for (dst_opt, src_opt) in [
+			(&dst.gold_span_starts, &batch.gold_span_starts),
+			(&dst.gold_span_lens, &batch.gold_span_lens),
+			(&dst.gold_span_types, &batch.gold_span_types),
+			(&dst.gold_span_mask, &batch.gold_span_mask),
+		] {
+			if let (Some(d), Some(s)) = (dst_opt, src_opt) {
+				copy_padded(d, s, 0.0);
+			}
 		}
 	});
 	Ok(())

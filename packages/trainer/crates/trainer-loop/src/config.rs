@@ -9,7 +9,7 @@
 //! loader reads it.
 
 use crate::{fail, Result};
-use mtf_sampler::{AugmentProbabilities, CharConfig, ReadOrder, RunLength, SamplerConfig, Weights};
+use mtf_sampler::{AugmentMode, AugmentProbabilities, CharConfig, ReadOrder, RunLength, SamplerConfig, Weights};
 use serde_json::{Map, Value};
 use std::path::{Path, PathBuf};
 
@@ -114,6 +114,45 @@ impl RunConfig {
 		v.as_i64()
 			.map(Some)
 			.ok_or_else(|| fail!("data.{key} is not an integer"))
+	}
+
+	/// Reads an optional string key from `data`, returning `Ok(None)` when absent or null (for backward compatibility
+	/// with configs resolved before v9 fields existed).
+	pub fn data_opt_str(&self, key: &str) -> Result<Option<String>> {
+		match self.data.get(key) {
+			None | Some(Value::Null) => Ok(None),
+			Some(v) => v
+				.as_str()
+				.map(|s| (!s.is_empty()).then(|| s.to_owned()))
+				.ok_or_else(|| fail!("data.{key} is not a string")),
+		}
+	}
+
+	/// Reads an optional integer key from `data`, returning `Ok(None)` when absent or null.
+	pub fn data_opt_i64(&self, key: &str) -> Result<Option<i64>> {
+		match self.data.get(key) {
+			None | Some(Value::Null) => Ok(None),
+			Some(v) => v
+				.as_i64()
+				.map(Some)
+				.ok_or_else(|| fail!("data.{key} is not an integer")),
+		}
+	}
+
+	/// Reads an optional boolean key from `model`, returning `Ok(false)` when absent or null.
+	pub fn model_bool_or(&self, key: &str, default: bool) -> Result<bool> {
+		match self.model.get(key) {
+			None | Some(Value::Null) => Ok(default),
+			Some(v) => v.as_bool().ok_or_else(|| fail!("model.{key} is not a boolean")),
+		}
+	}
+
+	/// Reads an optional integer key from `model`, returning `Ok(default)` when absent or null.
+	pub fn model_i64_or(&self, key: &str, default: i64) -> Result<i64> {
+		match self.model.get(key) {
+			None | Some(Value::Null) => Ok(default),
+			Some(v) => v.as_i64().ok_or_else(|| fail!("model.{key} is not an integer")),
+		}
 	}
 
 	pub fn train_f64(&self, key: &str) -> Result<f64> {
@@ -253,8 +292,8 @@ fn env_path(name: &str) -> Option<PathBuf> {
 	std::env::var_os(name).filter(|v| !v.is_empty()).map(PathBuf::from)
 }
 
-/// Where the trainer finds its repository data files: the postcode layouts and the address-system registry, which live
-/// in `packages/trainer/data/`, the `postal` family's artifact and definition, which live in
+/// Where the trainer finds its repository data files: the postcode layouts, the address-system registry and grammar
+/// families, which live in `packages/trainer/data/`, the `postal` family's artifact and definition, which live in
 /// `packages/postcode/data/`, and the label schema.
 #[derive(Clone, Debug)]
 pub struct DataFiles {
@@ -262,6 +301,7 @@ pub struct DataFiles {
 	pub postal_artifact: PathBuf,
 	pub postal_definition: PathBuf,
 	pub address_systems: PathBuf,
+	pub grammar_families: PathBuf,
 	pub label_schema: PathBuf,
 	/// The source → reading table of the outcome head and hint.
 	pub outcome_readings: PathBuf,
@@ -280,6 +320,7 @@ impl DataFiles {
 			postal_artifact: root.join("packages/postcode/data/artifacts/postal.rca1"),
 			postal_definition: root.join("packages/postcode/data/definitions/postal.definition.json"),
 			address_systems: data.join("address_systems.json"),
+			grammar_families: data.join("grammar_families.json"),
 			label_schema: root.join("packages/neural/data/label-schema.v1.json"),
 		}
 	}
@@ -298,7 +339,52 @@ fn read_order(data: &Map<String, Value>) -> Result<ReadOrder> {
 		None | Some(Value::Null) => Ok(ReadOrder::Mixture),
 		Some(Value::String(order)) if order == "mixture" => Ok(ReadOrder::Mixture),
 		Some(Value::String(order)) if order == "stored" => Ok(ReadOrder::Stored),
-		Some(other) => Err(fail!("data.read_order is {other}, expected \"mixture\" or \"stored\"")),
+		Some(Value::String(order)) if order == "stratified" => Ok(ReadOrder::Stratified),
+		Some(other) => Err(fail!(
+			"data.read_order is {other}, expected \"mixture\", \"stored\" or \"stratified\""
+		)),
+	}
+}
+
+/// `data.augment_mode`. A config resolved before the field existed has no key, and reads as `legacy_copy`.
+fn augment_mode(data: &Map<String, Value>) -> Result<AugmentMode> {
+	match data.get("augment_mode") {
+		None | Some(Value::Null) => Ok(AugmentMode::LegacyCopy),
+		Some(Value::String(mode)) if mode == "legacy_copy" => Ok(AugmentMode::LegacyCopy),
+		Some(Value::String(mode)) if mode == "in_place" => Ok(AugmentMode::InPlace),
+		Some(other) => Err(fail!(
+			"data.augment_mode is {other}, expected \"legacy_copy\" or \"in_place\""
+		)),
+	}
+}
+
+fn opt_f64(data: &Map<String, Value>, key: &str, default: f64) -> Result<f64> {
+	match data.get(key) {
+		None | Some(Value::Null) => Ok(default),
+		Some(v) => v.as_f64().ok_or_else(|| fail!("data.{key} is not a number")),
+	}
+}
+
+fn opt_bool(data: &Map<String, Value>, key: &str, default: bool) -> Result<bool> {
+	match data.get(key) {
+		None | Some(Value::Null) => Ok(default),
+		Some(v) => v.as_bool().ok_or_else(|| fail!("data.{key} is not a boolean")),
+	}
+}
+
+fn opt_strings(data: &Map<String, Value>, key: &str) -> Result<Vec<String>> {
+	match data.get(key) {
+		None | Some(Value::Null) => Ok(Vec::new()),
+		Some(v) => v
+			.as_array()
+			.ok_or_else(|| fail!("data.{key} is not a list"))?
+			.iter()
+			.map(|item| {
+				item.as_str()
+					.map(str::to_owned)
+					.ok_or_else(|| fail!("data.{key} holds {item}"))
+			})
+			.collect(),
 	}
 }
 
@@ -320,6 +406,10 @@ pub fn sampler_config(run: &RunConfig, files: &DataFiles, active_tags: &[String]
 			_ => augment.grouping = p,
 		}
 	}
+	augment.drop_commas = opt_f64(d, "augment_drop_commas_prob", 0.0)?;
+	augment.double_space = opt_f64(d, "augment_double_space_prob", 0.0)?;
+	augment.line_breaks = opt_f64(d, "augment_line_breaks_prob", 0.0)?;
+	augment.accent_strip = opt_f64(d, "augment_accent_strip_prob", 0.0)?;
 	let char_mode = run.char_mode()?;
 	let char = if char_mode == "off" {
 		None
@@ -351,6 +441,11 @@ pub fn sampler_config(run: &RunConfig, files: &DataFiles, active_tags: &[String]
 			grad_accum_steps: run.train_i64("grad_accum_steps")?.max(1) as u64,
 		})
 	});
+	let spread_visit_rows = match run.data_opt_i64("spread_visit_rows")? {
+		None => None,
+		Some(v) if v > 0 => Some(v as usize),
+		Some(v) => return Err(fail!("data.spread_visit_rows must be positive, got {v}")),
+	};
 	Ok(SamplerConfig {
 		corpus_dir: PathBuf::from(
 			run.data_str("corpus_dir")?
@@ -369,6 +464,7 @@ pub fn sampler_config(run: &RunConfig, files: &DataFiles, active_tags: &[String]
 		coarse_filter: run.data_bool("coarse_filter")?,
 		active_tags: active_tags.to_vec(),
 		augment,
+		augment_mode: augment_mode(d)?,
 		augment_exclude_sources: field(d, "data", "augment_exclude_sources")?
 			.as_array()
 			.map(|a| a.iter().filter_map(|v| v.as_str().map(str::to_owned)).collect())
@@ -377,6 +473,11 @@ pub fn sampler_config(run: &RunConfig, files: &DataFiles, active_tags: &[String]
 		postcode_layouts_path: Some(files.postcode_layouts.clone()),
 		shuffle_buffer: 131_072,
 		read_order: read_order(d)?,
+		tier1_sources: opt_strings(d, "tier1_sources")?,
+		tier1_share: opt_f64(d, "tier1_share", 0.5)?,
+		temperature_alpha: opt_f64(d, "temperature_alpha", 0.4)?,
+		spread_visit_rows,
+		use_alias_draw_weights: opt_bool(d, "use_alias_draw_weights", false)?,
 		drop_spans: false,
 		data_root: env_path("MAILWOMAN_DATA_ROOT"),
 		volume_mount: env_path("MAILWOMAN_VOLUME_MOUNT").unwrap_or_else(|| PathBuf::from("/data")),

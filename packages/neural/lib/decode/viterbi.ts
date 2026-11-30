@@ -482,3 +482,33 @@ export function softmax(row: readonly number[]): number[] {
 
 	return exps.map((e) => e / sum)
 }
+
+/**
+ * Learned CRF transition scores from `crf-transitions.json`.
+ */
+export interface CRFTransitions {
+	transitions: number[][]
+	startTransitions: number[]
+	endTransitions: number[]
+}
+
+/**
+ * Parses a parsed `crf-transitions.json` payload, returning `null` when malformed.
+ */
+export function parseCRFTransitions(parsed: unknown): CRFTransitions | null {
+	if (typeof parsed !== "object" || !parsed) return null
+	const obj = parsed as Record<string, unknown>
+	const transitions = obj.transitions
+	const start = obj.start_transitions
+	const end = obj.end_transitions
+
+	if (!Array.isArray(transitions) || !Array.isArray(start) || !Array.isArray(end)) return null
+
+	if (!transitions.length || !start.length || !end.length) return null
+
+	return {
+		transitions: transitions as number[][],
+		startTransitions: start as number[],
+		endTransitions: end as number[],
+	}
+}

@@ -10,7 +10,7 @@ import { ADDRESS_SYSTEM_CONVENTIONS } from "@mailwoman/codex"
 import { dataRootPath } from "@mailwoman/core/data-root"
 import { readLocalJSONFile } from "@mailwoman/core/fs/readers"
 import { pathExists } from "@mailwoman/core/fs/readers/stat"
-import type { PathBuilderLike } from "path-ts"
+import { dirname, resolvePath, type PathBuilderLike } from "path-ts"
 import { z } from "zod"
 
 import { shapedKeyerObligationViolation, type AnchorLookup, type AnchorSpanMode } from "#channels/anchor-inference"
@@ -18,6 +18,7 @@ import { parseCountryLexicon, type CountryLexicon } from "#channels/country-infe
 import { parseGazetteerLexicon, type GazetteerLexicon } from "#channels/gazetteer-inference"
 import { NeuralAddressClassifier } from "#classifier"
 import { type ConventionsSetting, declaredClassifierConfig, type ModelCardToggle } from "#classifier/options"
+import { parseSemiCRFTransitions } from "#decode/semi-markov"
 import { MailwomanTokenizer } from "#input/tokenizer"
 import type { AddressSystemTable } from "#labels/address-system"
 import { ONNXRunner } from "#onnx-runner"
@@ -28,7 +29,12 @@ import {
 	lookupTagCapability,
 	readAddressSystemsFromModelCard,
 	readCapabilityManifest,
+	readCRFTransitions,
+	readDecoderFromModelCard,
+	readEncoderFromModelCard,
+	readFormatFromModelCard,
 	readLabelsFromModelCard,
+	readOutcomesFromModelCard,
 	readRequiredChannels,
 	type RequiredChannels,
 } from "#weights/channels"
@@ -189,7 +195,7 @@ export interface ScorerOverrides {
 export interface CreateScorerOpts {
 	modelPath: PathBuilderLike
 
-	tokenizerPath: PathBuilderLike
+	tokenizerPath?: PathBuilderLike
 
 	/**
 	 * The model card that supplies the labels, the `requires` channel declaration
@@ -341,20 +347,11 @@ export async function createScorer(opts: CreateScorerOpts): Promise<NeuralAddres
 
 	if (!(await pathExists(opts.modelPath))) throw new Error(`createScorer: modelPath does not exist: ${opts.modelPath}`)
 
-	if (!(await pathExists(opts.tokenizerPath))) {
-		throw new Error(`createScorer: tokenizerPath does not exist: ${opts.tokenizerPath}`)
-	}
-
 	if (!(await pathExists(opts.modelCardPath))) {
 		throw new Error(`createScorer: modelCardPath does not exist: ${opts.modelCardPath}`)
 	}
 
-	const labels = await readLabelsFromModelCard(opts.modelCardPath)
-
-	const [tokenizer, runner] = await Promise.all([
-		MailwomanTokenizer.loadFromFile(opts.tokenizerPath),
-		ONNXRunner.create(opts.modelPath),
-	])
+	const { byteStem, labels, decoderOptions, outcomes, tokenizer, runner } = await loadScorerRuntime(opts)
 
 	const declared: RequiredChannels =
 		(await readRequiredChannels(opts.modelCardPath)) ?? inferRequiredChannelsFromInputs(await runner.inputNames())
@@ -545,11 +542,14 @@ export async function createScorer(opts: CreateScorerOpts): Promise<NeuralAddres
 	assertShapedKeyerObligation(postcodeAnchorLookup, declaredSpanMode, anchorSource?.path, strict)
 
 	return new NeuralAddressClassifier({
-		tokenizer,
+		...(tokenizer ? { tokenizer } : {}),
+		...(byteStem ? { byteStem } : {}),
 		runner,
 		...fstPathEntry(opts.fstPath),
 		...(labels ? { labels } : {}),
 		...(await addressSystemsEntry(opts.modelCardPath)),
+		...(outcomes ? { outcomes } : {}),
+		...decoderOptions,
 		...(declared.code_unit?.required ? { codeUnits: true } : {}),
 		...(postcodeAnchorLookup ? { postcodeAnchorLookup } : {}),
 		...(gazetteerLexicon ? { gazetteerLexicon } : {}),
@@ -566,4 +566,52 @@ function fail(strict: boolean, message: string, ErrorClass: new (message: string
 	if (strict) throw new ErrorClass(full)
 
 	console.error(`${full}\n[createScorer] strict=false — continuing despite the violation.`)
+}
+
+async function loadScorerRuntime(opts: CreateScorerOpts) {
+	const encoder = await readEncoderFromModelCard(opts.modelCardPath)
+
+	const byteStem =
+		encoder.kind === "byte-stem" ? { byteWindow: encoder.byteWindow, maxLength: encoder.maxLength } : null
+
+	if (!byteStem && (!opts.tokenizerPath || !(await pathExists(opts.tokenizerPath)))) {
+		throw new Error(`createScorer: tokenizerPath does not exist: ${opts.tokenizerPath ?? "(missing)"}`)
+	}
+
+	const modelDir = dirname(opts.modelPath)
+	const crfPath = resolvePath(modelDir, "crf-transitions.json")
+	const semiCRFPath = resolvePath(modelDir, "semi-crf-transitions.json")
+
+	const [labels, format, decoder, outcomes, crf, semiCRFGrammar] = await Promise.all([
+		readLabelsFromModelCard(opts.modelCardPath),
+		readFormatFromModelCard(opts.modelCardPath),
+		readDecoderFromModelCard(opts.modelCardPath),
+		readOutcomesFromModelCard(opts.modelCardPath),
+		(await pathExists(crfPath)) ? readCRFTransitions(crfPath) : Promise.resolve(null),
+		(await pathExists(semiCRFPath))
+			? readLocalJSONFile(semiCRFPath).then(parseSemiCRFTransitions)
+			: Promise.resolve(null),
+	])
+
+	const dynamicSequenceLength = format?.dynamicSequenceLength === true || byteStem !== null
+
+	const [tokenizer, runner] = await Promise.all([
+		byteStem ? undefined : MailwomanTokenizer.loadFromFile(opts.tokenizerPath!),
+		ONNXRunner.create(opts.modelPath, {
+			...(dynamicSequenceLength ? { fixedSeqLen: null } : {}),
+			...(byteStem ? { maxSequenceLength: byteStem.maxLength } : {}),
+		}),
+	])
+
+	const decodeMode = decoder?.mode ?? (byteStem && semiCRFGrammar ? ("semi-crf" as const) : undefined)
+
+	const decoderOptions = {
+		...(decodeMode ? { decode: decodeMode } : {}),
+		transitions: crf?.transitions,
+		startTransitions: crf?.startTransitions,
+		endTransitions: crf?.endTransitions,
+		...(semiCRFGrammar ? { semiCRFGrammar } : {}),
+	}
+
+	return { byteStem, labels, decoderOptions, outcomes, tokenizer, runner }
 }
