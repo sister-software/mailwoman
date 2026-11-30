@@ -270,7 +270,7 @@ describe("stageWeightsCache", () => {
 		expect(card.byte_window).toBe(32)
 		expect(card.labels).toHaveLength(49)
 		expect(card.format.dynamic_sequence_length).toBe(true)
-		expect(card.decoder.mode).toBe("semi-crf")
+		expect(card.decoder.mode).toBe("viterbi")
 		expect(card.requires.input_mode_suppression).toBe(false)
 		expect(card.requires.code_unit).toEqual({ required: true })
 		expect(await pathExists(baseDir("crf-transitions.json"))).toBe(true)
