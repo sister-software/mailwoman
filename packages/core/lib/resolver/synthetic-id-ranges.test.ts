@@ -13,6 +13,7 @@ import { describe, expect, test } from "vitest"
 
 import {
 	GEONAMES_ID_BASE,
+	isMailwomanWOFID,
 	isOverturePartID,
 	MAILWOMAN_RESERVED_WOF_IDS,
 	MAILWOMAN_WOF_ID_BASE,
@@ -81,13 +82,26 @@ describe("nextMailwomanWOFID", () => {
 		)
 	})
 
-	test("passes over an id reserved for a property definition", () => {
-		for (const reserved of MAILWOMAN_RESERVED_WOF_IDS) {
+	test("passes over an id reserved for a property or source definition", () => {
+		for (const reserved of MAILWOMAN_RESERVED_WOF_IDS.keys()) {
 			const next = nextMailwomanWOFID([reserved - 1])
 
 			expect(next).toBeGreaterThan(reserved)
 			expect(MAILWOMAN_RESERVED_WOF_IDS.has(next)).toBe(false)
 		}
+	})
+
+	test("reserves each id inside the range, for one definition of one repository", () => {
+		const definitions = new Set<string>()
+
+		for (const [id, { repository, definition }] of MAILWOMAN_RESERVED_WOF_IDS) {
+			expect(isMailwomanWOFID(id)).toBe(true)
+			expect(definition).not.toBe("")
+
+			definitions.add(`${repository} ${definition}`)
+		}
+
+		expect(definitions.size).toBe(MAILWOMAN_RESERVED_WOF_IDS.size)
 	})
 
 	test("refuses to mint past the range", () => {

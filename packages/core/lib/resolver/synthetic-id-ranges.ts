@@ -38,13 +38,36 @@ export function isMailwomanWOFID(id: number): boolean {
 }
 
 /**
- * Ids of the `mailwoman` WOF range that identify a property definition in
- * `mailwoman/whosonfirst-properties`, drawn at random from the range.
- *
- * A fork holds no record under them, so {@link nextMailwomanWOFID} can't learn them from the
- * forks and skips them here: `gn:admin2_code`, `mailwoman:sources` and `uscensus:cbsafp`.
+ * What an id of the `mailwoman` WOF range identifies when no fork record holds it.
  */
-export const MAILWOMAN_RESERVED_WOF_IDS: ReadonlySet<number> = new Set([9_895_173_981, 9_895_257_979, 9_895_370_366])
+export interface ReservedWOFID {
+	/**
+	 * The `mailwoman` fork whose definition file states the id.
+	 */
+	repository: "whosonfirst-properties" | "whosonfirst-sources"
+	/**
+	 * The definition the id identifies: a property such as `ovtr:id`, or a source's prefix.
+	 */
+	definition: string
+}
+
+/**
+ * Each id of the `mailwoman` WOF range that identifies a property or source
+ * definition, with what it identifies.
+ *
+ * A fork holds no record under one of these ids, so {@link nextMailwomanWOFID}
+ * can't learn it from the forks and passes over it here.
+ * Each id was drawn at random from the range, above the largest record id the forks held at the time.
+ *
+ * To reserve another, draw one the same way and add its entry in the change that adds the definition file.
+ */
+export const MAILWOMAN_RESERVED_WOF_IDS: ReadonlyMap<number, ReservedWOFID> = new Map([
+	[9_895_173_981, { repository: "whosonfirst-properties", definition: "gn:admin2_code" }],
+	[9_895_257_979, { repository: "whosonfirst-properties", definition: "mailwoman:sources" }],
+	[9_895_370_366, { repository: "whosonfirst-properties", definition: "uscensus:cbsafp" }],
+	[9_895_383_830, { repository: "whosonfirst-properties", definition: "ovtr:id" }],
+	[9_895_877_104, { repository: "whosonfirst-sources", definition: "ovtr" }],
+])
 
 /**
  * The next free id in the `mailwoman` WOF range: one past the largest id already
