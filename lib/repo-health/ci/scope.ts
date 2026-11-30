@@ -70,6 +70,7 @@ export interface CIScope {
 	lexicon: boolean
 	docs: boolean
 	rust: boolean
+	formal: boolean
 }
 
 /**
@@ -118,6 +119,47 @@ const TRAINER_CRATES = join("packages", "trainer")
  * A change to one therefore selects every suite.
  */
 const TRAINER_DATA = join(TRAINER_CRATES, "data")
+
+/**
+ * The Lean 4 formal-verification workspace.
+ *
+ * It has no npm package.
+ * A change under it selects the `formal` job and no unrelated JavaScript or Rust suite.
+ */
+const FORMAL_ROOT = "formal"
+
+/**
+ * Non-`formal/` paths verified against the Lean 4 oracle and certificate checker: the differential
+ * test suite, the soundness health check, and every verified TypeScript or Rust module.
+ */
+const FORMAL_INPUTS = [
+	"lib/formal/",
+	"lib/repo-health/checks/formal-soundness.ts",
+	"lib/repo-health/checks/formal-soundness.test.ts",
+	"packages/codex/lib/component.ts",
+	"packages/codex/lib/labels/house-number/settlement.ts",
+	"packages/core/lib/decoder/build-tree.ts",
+	"packages/core/lib/decoder/containment.ts",
+	"packages/core/lib/decoder/validate-tree.ts",
+	"packages/core/lib/resolver/outcome.ts",
+	"packages/evidence/lib/coverage.ts",
+	"packages/license/crates/product-license/src/entitlement.rs",
+	"packages/license/crates/product-license/src/time.rs",
+	"packages/license/lib/product/entitlement.ts",
+	"packages/license/lib/product/token.ts",
+	"packages/license-worker/lib/ledger/machines.ts",
+	"packages/license-worker/lib/ledger/schema.ts",
+	"packages/license-worker/lib/policy.ts",
+	"packages/mailwoman/tools/eval-harness/release/evaluate.ts",
+	"packages/mtf/crates/mtf-channels/src/byte_units.rs",
+	"packages/mtf/crates/mtf-sampler/src/augment/splice.rs",
+	"packages/neural/lib/decode/cardinality-filter.ts",
+	"packages/neural/lib/decode/viterbi.ts",
+	"packages/neural/lib/input/byte-units.ts",
+	"packages/resolver/lib/outcome/ordering.ts",
+	"packages/trainer/crates/trainer-model/src/crf.rs",
+	"lib/dev-mcp/process/jobs.ts",
+]
 
 /**
  * Whether a repository-relative path lies inside a repository-relative directory.
@@ -295,9 +337,20 @@ export function selectCIScope(
 	const reasons: string[] = forceFull ? ["The event requires every suite."] : []
 	const affected = new Set<string>()
 	let rust = forceFull
+	let formal = forceFull
 
 	for (const file of changed) {
 		if (file.endsWith(".md") || file.startsWith(".agents/") || file === "typos.toml") continue
+
+		if (isInside(file, FORMAL_ROOT)) {
+			formal = true
+
+			continue
+		}
+
+		if (FORMAL_INPUTS.some((input) => file === input || (input.endsWith("/") && file.startsWith(input)))) {
+			formal = true
+		}
 
 		const owner = workspaceForFile(file, workspaces)
 
@@ -330,6 +383,7 @@ export function selectCIScope(
 		}
 
 		rust = true
+		formal = true
 	} else {
 		// The queue terminates when every consumer has been visited, including dependency cycles.
 		const queue = [...affected]
@@ -395,5 +449,6 @@ export function selectCIScope(
 		lexicon: has("mailwoman") || has("@mailwoman/codex"),
 		docs: has("@mailwoman/docs"),
 		rust,
+		formal,
 	}
 }

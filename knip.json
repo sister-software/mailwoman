@@ -9,7 +9,7 @@
 		"packages/sentencepiece-wasm/sentencepiece.mjs",
 		"packages/*/out/**"
 	],
-	"ignoreBinaries": ["ogr2ogr", "rg", "script", "uv", "uvx", "wrangler"],
+	"ignoreBinaries": ["lake", "ogr2ogr", "rg", "script", "uv", "uvx", "wrangler"],
 	"ignoreDependencies": ["@duckdb/node-api", "ts-morph", "onnxruntime-web", "@vvago/vale"],
 	"workspaces": {
 		".": {

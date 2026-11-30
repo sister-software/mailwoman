@@ -106,6 +106,16 @@ export const checkCommands: readonly CheckCommand[] = [
 		reader: CheckReader.Vitest,
 	},
 	{
+		name: "formal",
+		description: "yarn ci:formal: build Lean 4 proofs and run formal-soundness and the differential oracle suite",
+		effect: OperationEffect.LocalWrite,
+		hostLoad: HostLoad.Light,
+		takesPaths: false,
+		args: ["ci:formal"],
+		reader: CheckReader.Script,
+		parse: parseScriptOutput,
+	},
+	{
 		name: "lint",
 		description: "yarn lint: oxlint, oxfmt, code blocks, prose, spelling and health",
 		effect: OperationEffect.LocalWrite,

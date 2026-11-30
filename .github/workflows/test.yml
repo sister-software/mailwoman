@@ -67,6 +67,7 @@ jobs:
       lexicon: ${{ steps.select.outputs.lexicon }}
       docs: ${{ steps.select.outputs.docs }}
       rust: ${{ steps.select.outputs.rust }}
+      formal: ${{ steps.select.outputs.formal }}
       fast_files: ${{ steps.select.outputs.fast_files }}
       slow_files: ${{ steps.select.outputs.slow_files }}
       slow_hosted: ${{ steps.select.outputs.slow_hosted }}
@@ -408,6 +409,41 @@ jobs:
           cargo clippy --workspace --all-targets --locked -- -D warnings
           cargo clippy -p mtf-node --features panic-probe --locked -- -D warnings
           cargo clippy -p trainer-cli --features commercial --all-targets --locked -- -D warnings
+
+  # Builds the Lean 4 proofs (`formal/`), runs the `formal-soundness` health check, and exercises
+  # `mw-formal-oracle` and `mw-verify-verdict` against the verified TypeScript implementations.
+  formal:
+    needs: [data-fleet, scope]
+    if: needs.data-fleet.outputs.up == 'true' && needs.scope.outputs.formal == 'true'
+    runs-on:
+      - self-hosted
+      - Linux
+      - X64
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Ensure Lean 4 toolchain via elan
+        run: |
+          export PATH="$HOME/.elan/bin:$PATH"
+          if ! command -v lake >/dev/null 2>&1; then
+            curl -sSf https://elan.lean-lang.org/elan-init.sh | sh -s -- -y --default-toolchain none --no-modify-path
+          fi
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+
+      - name: Setup Node
+        uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+
+      - name: Enable Corepack (yarn 4)
+        run: corepack enable
+
+      - name: Install dependencies
+        run: yarn install --immutable
+
+      - name: Run Lean 4 formal verification and differential suite
+        run: yarn ci:formal
 
   # The root Vitest sweep runs as three concurrent legs. unit-fast runs the fast suite.
   # unit-slow-hosted runs the slow files that need no model or database, and unit-slow runs the rest.
@@ -1048,7 +1084,7 @@ jobs:
   # The ruleset and release auto-merge require this `test` check. `if: always()` makes it report
   # after a leg fails, because a skipped required check blocks the merge.
   test:
-    needs: [data-fleet, scope, lint, static, rust, unit-fast, unit-slow-hosted, unit-slow, lexicon-full, react, earth, smoke]
+    needs: [data-fleet, scope, lint, static, rust, formal, unit-fast, unit-slow-hosted, unit-slow, lexicon-full, react, earth, smoke]
     if: always()
     # The aggregator runs hosted so that it still reports when the lab fleet is down.
     runs-on: ubuntu-latest
@@ -1061,7 +1097,7 @@ jobs:
           node --input-type=module <<'JS'
           const jobs = JSON.parse(process.env.JOBS);
           const scope = jobs.scope.outputs;
-          for (const key of ['full', 'fast', 'fast_data', 'slow', 'slow_hosted', 'earth', 'react', 'planetary', 'opportunity', 'worker', 'smoke', 'lexicon', 'docs', 'rust']) {
+          for (const key of ['full', 'fast', 'fast_data', 'slow', 'slow_hosted', 'earth', 'react', 'planetary', 'opportunity', 'worker', 'smoke', 'lexicon', 'docs', 'rust', 'formal']) {
             if (!['true', 'false'].includes(scope[key])) {
               throw new Error("Scope didn't report a boolean for " + key);
             }
@@ -1073,6 +1109,7 @@ jobs:
             lint: true,
             static: true,
             rust: scope.rust === 'true',
+            formal: fleet && scope.formal === 'true',
             'unit-fast': scope.fast === 'true',
             'unit-slow-hosted': scope.slow_hosted === 'true',
             'unit-slow': fleet && (scope.slow === 'true' || scope.fast_data === 'true'),
@@ -1108,6 +1145,7 @@ jobs:
             echo "| unit-slow-hosted | hosted | ${{ needs.unit-slow-hosted.result }} |"
             echo "| react | hosted | ${{ needs.react.result }} |"
             echo "| earth | hosted | ${{ needs.earth.result }} |"
+            echo "| formal | self-hosted | ${{ needs.formal.result }} |"
             echo "| unit-slow | \`mailwoman-data\` | ${{ needs.unit-slow.result }} |"
             echo "| smoke | \`mailwoman-data\` | ${{ needs.smoke.result }} |"
             echo "| lexicon-full | \`mailwoman-data\` | ${{ needs.lexicon-full.result }} |"

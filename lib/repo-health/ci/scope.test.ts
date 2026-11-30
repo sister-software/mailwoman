@@ -242,6 +242,40 @@ describe("selectCIScope", () => {
 			slow: true,
 			earth: true,
 			rust: true,
+			formal: true,
+		})
+	})
+
+	it.each(["formal/Formal/Decoder/Viterbi.lean", "formal/lakefile.toml"])(
+		"selects only the formal job for %s without triggering full suites",
+		(file) => {
+			expect(selectCIScope(workspaces, files, [file], [])).toMatchObject({
+				full: false,
+				formal: true,
+				fast: false,
+				slow: false,
+				rust: false,
+			})
+		}
+	)
+
+	it("selects the formal job alongside existing suites for verified TS and Rust modules", () => {
+		expect(selectCIScope(workspaces, files, ["packages/core/lib/decoder/containment.ts"], [])).toMatchObject({
+			full: false,
+			formal: true,
+		})
+
+		expect(selectCIScope(workspaces, files, ["packages/trainer/crates/trainer-model/src/crf.rs"], [])).toMatchObject({
+			full: false,
+			rust: true,
+			formal: true,
+		})
+	})
+
+	it("leaves the formal job unselected for unrelated workspace edits", () => {
+		expect(selectCIScope(workspaces, files, ["packages/core/lib/path.ts"], [])).toMatchObject({
+			full: false,
+			formal: false,
 		})
 	})
 })
