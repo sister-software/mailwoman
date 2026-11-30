@@ -507,6 +507,70 @@ describe("add_concordance", () => {
 	})
 })
 
+describe("replace_concordance", () => {
+	it("replaces a matching GeoNames id and preserves other concordances", () => {
+		const record = springfield()
+
+		record.properties["wof:concordances"] = { "gn:id": 4_250_542, "wd:id": "Q28515" }
+
+		const { feature } = applied(
+			applyCorrection(
+				record,
+				entry("replace_concordance", { other_source: "gn:id", expected_other_id: 4_250_542, other_id: 9_999_999 }),
+				{ lastModified: LAST_MODIFIED }
+			)
+		)
+
+		expect(feature.properties["wof:concordances"]).toEqual({ "gn:id": 9_999_999, "wd:id": "Q28515" })
+	})
+
+	it("replaces a -1 sentinel GeoNames id with a positive id", () => {
+		const record = springfield()
+
+		record.properties["wof:concordances"] = { "gn:id": -1 }
+
+		const { feature } = applied(
+			applyCorrection(
+				record,
+				entry("replace_concordance", { other_source: "gn:id", expected_other_id: -1, other_id: 2_210_247 }),
+				{ lastModified: LAST_MODIFIED }
+			)
+		)
+
+		expect(feature.properties["wof:concordances"]).toEqual({ "gn:id": 2_210_247 })
+	})
+
+	it.each([
+		[
+			"an id the record already holds",
+			{ other_source: "gn:id", expected_other_id: 99, other_id: 4_250_542 },
+			"already_present",
+		],
+		[
+			"an expected id that disagrees with the record",
+			{ other_source: "gn:id", expected_other_id: 99, other_id: 9_999_999 },
+			"conflicting_value",
+		],
+		[
+			"a key the record doesn't hold yet",
+			{ other_source: "wd:id", expected_other_id: "Q1", other_id: "Q28515" },
+			"conflicting_value",
+		],
+		[
+			"a publication with no concordance key",
+			{ other_source: "the census", expected_other_id: "1", other_id: "17" },
+			"invalid_value",
+		],
+		[
+			"a GeoNames replacement that isn't a number",
+			{ other_source: "gn:id", expected_other_id: 4_250_542, other_id: "Q5" },
+			"invalid_value",
+		],
+	])("refuses %s", (_title, value, expected) => {
+		expect(refusal(apply("replace_concordance", value))).toBe(expected)
+	})
+})
+
 describe("set_parent", () => {
 	it("rebuilds the hierarchy and belongsto from each branch of the parent's hierarchy", () => {
 		const { feature } = applied(apply("set_parent", { parent_wof_id: 9, parent_name: "Sangamon" }))
