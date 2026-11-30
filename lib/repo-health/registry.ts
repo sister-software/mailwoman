@@ -10,7 +10,7 @@
  *   `mwops health <id>` and `mwops health all` iterate this array.
  */
 
-import type { RepoCheck } from "#repo-health/check"
+import { checkPassed, type Diagnostic, type RepoCheck, type RepoContext } from "#repo-health/check"
 import { bundleGraphCheck } from "#repo-health/checks/bundle-graph"
 import { cliFlagPropertiesCheck } from "#repo-health/checks/cli-flag-properties"
 import { corpusSourceInputsCheck } from "#repo-health/checks/corpus-source-inputs"
@@ -122,4 +122,33 @@ export const checks: ReadonlyArray<RepoCheck> = [
 
 export function findCheck(id: string): RepoCheck | null {
 	return checks.find((check) => check.id === id) ?? null
+}
+
+/**
+ * Runs `selected` checks with bounded concurrency and returns results in `selected` order.
+ *
+ * Workers pull from the end of `selected` first so slow subprocess checks registered last
+ * (`typecheck-tests`, `exports`, `vocab-census`, `bundle-graph`) start immediately.
+ */
+export async function runHealthChecks(
+	selected: readonly RepoCheck[],
+	context: RepoContext,
+	concurrency = 4
+): Promise<Array<{ id: string; passed: boolean; diagnostics: Diagnostic[] }>> {
+	const results = Array.from<{ id: string; passed: boolean; diagnostics: Diagnostic[] }>({ length: selected.length })
+	const pending = selected.map((_, index) => index).toReversed()
+	const workers = Math.max(1, Math.min(concurrency, selected.length))
+
+	await Promise.all(
+		Array.from({ length: workers }, async () => {
+			for (let index = pending.shift(); index != null; index = pending.shift()) {
+				const check = selected[index]!
+				const diagnostics = await check.run(context)
+
+				results[index] = { id: check.id, passed: checkPassed(diagnostics), diagnostics }
+			}
+		})
+	)
+
+	return results
 }

@@ -89,16 +89,20 @@ export async function lintEditedFile(rawPath: string, cwd: string = repoRootPath
 
 	// Vale exits non-zero when it has error-severity findings, so the report is on stdout
 	// in both cases and the exit code provides no separate signal.
-	const report = await runFile(process.execPath, [linter, surface, filePath], {
+	const report = await runFile(process.execPath, [linter, "-s", surface, filePath], {
 		cwd: repoRootPathBuilder(),
 		maxBuffer: 8 * 1024 * 1024,
 	}).catch((error: unknown) => (isProcessError(error) ? error : null))
 
 	const output = (report?.stdout ?? "").trim()
-	// The count off Vale's summary, never the word: a clean run ends `✔ 0 errors, 0 warnings …`,
-	// so a substring test for "error" blocks on every clean file.
-	// Absent summary means absent output means there's no report.
-	const errorCount = Number(/^[✔✖]\s+(\d+)\s+error/mu.exec(output)?.[1] ?? 0)
+	// Sum across every Vale summary line because `code` runs both `.vale-code.ini`
+	// and `.vale-code-terms.ini`.
+	// A clean run prints `✔ 0 errors, 0 warnings …`, and absent summaries sum to zero.
+	let errorCount = 0
+
+	for (const match of output.matchAll(/^[✔✖⚠]\s+(\d+)\s+error/gmu)) {
+		errorCount += Number(match[1] ?? 0)
+	}
 
 	if (!errorCount) return null
 

@@ -146,11 +146,11 @@ export const checkCommands: readonly CheckCommand[] = [
 	},
 	{
 		name: "fast-suite",
-		description: "yarn test --run: the root Vitest suite",
+		description: "yarn ci:test:fast: the hermetic unit suite (excludes integration and full suites)",
 		effect: OperationEffect.Read,
 		hostLoad: HostLoad.Heavy,
-		takesPaths: false,
-		args: ["test", "--run"],
+		takesPaths: true,
+		args: ["ci:test:fast"],
 		reader: CheckReader.Vitest,
 	},
 	{
@@ -158,7 +158,7 @@ export const checkCommands: readonly CheckCommand[] = [
 		description: "yarn ci:test:slow: the integration suite",
 		effect: OperationEffect.Read,
 		hostLoad: HostLoad.Heavy,
-		takesPaths: false,
+		takesPaths: true,
 		args: ["ci:test:slow"],
 		reader: CheckReader.Vitest,
 	},
@@ -171,9 +171,3 @@ export const checkCommands: readonly CheckCommand[] = [
 export function findCheckCommand(name: string): CheckCommand | null {
 	return checkCommands.find((check) => check.name === name) ?? null
 }
-
-/**
- * The checks `mwops check preflight` runs, in order: the set `AGENTS.md` requires
- * before a direct push to `main`.
- */
-export const PREFLIGHT_CHECKS = ["fast-suite", "prose-code", "prose-vocab", "health", "health-tree"] as const

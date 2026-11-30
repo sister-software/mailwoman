@@ -32,7 +32,13 @@ import { isPresent } from "@mailwoman/core/values/objects"
 import { shopOperations } from "@mailwoman/license-worker/shop/operations"
 import { resolvePath } from "path-ts"
 
-import { HOST_BUSY_EXIT, renderCheckResult, runPreflight, runRegisteredCheck } from "#check-kit/check"
+import {
+	HOST_BUSY_EXIT,
+	renderCheckResult,
+	renderPreflightResult,
+	runPreflight,
+	runRegisteredCheck,
+} from "#check-kit/check"
 import { DEFAULT_MAX_WAIT_MINUTES, HostLoad } from "#check-kit/host"
 import { hostExitCode, hostOperations } from "#check-kit/host/operations"
 import { type ProbeContext, probeExitCode, probeOperationArgs, probeOperations } from "#check-kit/probe/operations"
@@ -46,7 +52,6 @@ import { type WorktreeContext, worktreeExitCode, worktreeOperations } from "#che
 import { operations, type ReleaseContext } from "#release-kit"
 import {
 	applyModuleMoves,
-	checkPassed,
 	checks,
 	DEFAULT_TRIAGE_DATABASE,
 	DiagnosticSeverity,
@@ -55,13 +60,12 @@ import {
 	fixes,
 	planModuleMoves,
 	runCommentInventory,
-	type Diagnostic,
 	type ManifestReplacement,
 	type ModuleMove,
 	type RepoContext,
 	writeBaseline,
 } from "#repo-health"
-import { writeCIScope } from "#repo-health/actions-output"
+import { computeLocalCIScope, writeCIScope } from "#repo-health/actions-output"
 import { type CIReplay, compareCIReplays, replayCIScope } from "#repo-health/ci/replay"
 import { isCITestSuite, runCITests } from "#repo-health/ci/test"
 import { collectRepoContext } from "#repo-health/context"
@@ -76,6 +80,7 @@ import {
 } from "#repo-health/effects/register"
 import { lintCodeBlocks } from "#repo-health/markdown/code/block-lint"
 import { planPathLiteralRewrites } from "#repo-health/move/literals"
+import { runHealthChecks } from "#repo-health/registry"
 import { storageOperations, type StorageContext } from "#storage-kit"
 
 /**
@@ -645,13 +650,7 @@ async function runHealth(args: readonly string[], io: DispatchIO): Promise<numbe
 	}
 
 	const context: RepoContext = { repoRoot: io.repoRoot, trackedFiles: await io.trackedFiles() }
-	const results: Array<{ id: string; passed: boolean; diagnostics: Diagnostic[] }> = []
-
-	for (const check of selected) {
-		const diagnostics = await check.run(context)
-
-		results.push({ id: check.id, passed: checkPassed(diagnostics), diagnostics })
-	}
+	const results = await runHealthChecks(selected, context)
 
 	if (options.json === true) {
 		io.stdout(prettyJSON(results))
@@ -831,6 +830,8 @@ async function runCIReplay(args: readonly string[], io: DispatchIO): Promise<num
 const CHECK_OPTIONS = {
 	json: { type: "boolean", default: false },
 	wait: { type: "boolean", default: true },
+	full: { type: "boolean", default: false },
+	base: { type: "string" },
 	"max-wait-minutes": { type: "string" },
 	"log-dir": { type: "string" },
 } as const satisfies ParseArgsOptionsConfig
@@ -860,7 +861,7 @@ async function runCheckVerb(args: readonly string[], io: DispatchIO): Promise<nu
 		io.stderr(
 			[
 				"mwops check <name> [paths…] [--json] [--no-wait] [--max-wait-minutes N] [--log-dir <dir>]",
-				"mwops check preflight [--json]",
+				"mwops check preflight [--full] [--base <ref>] [--json]",
 				"",
 				...checkCommands.map((check) => `  ${check.name.padEnd(12)} ${check.hostLoad.padEnd(9)}  ${check.description}`),
 				"",
@@ -887,27 +888,13 @@ async function runCheckVerb(args: readonly string[], io: DispatchIO): Promise<nu
 			return 2
 		}
 
-		const result = await runPreflight(common)
+		const result = await runPreflight({
+			...common,
+			full: options.full === true,
+			baseRef: typeof options.base === "string" ? options.base : undefined,
+		})
 
-		if (json) {
-			io.stdout(prettyJSON(result))
-		} else if (!result.results.length) {
-			io.stdout("preflight: not run; the host lock wait expired\n")
-		} else {
-			for (const line of result.lines) {
-				io.stdout(`${line.commandLine}: exit ${line.exitCode}\n`)
-			}
-
-			for (const entry of result.results) {
-				for (const line of renderCheckResult(entry).slice(1)) {
-					io.stdout(`  ${line}\n`)
-				}
-			}
-
-			for (const note of result.omitted) {
-				io.stdout(`not run: ${note}\n`)
-			}
-		}
+		io.stdout(json ? prettyJSON(result) : `${renderPreflightResult(result).join("\n")}\n`)
 
 		return result.passed ? 0 : result.results.length ? 1 : HOST_BUSY_EXIT
 	}
@@ -960,9 +947,20 @@ export async function dispatch(args: readonly string[], io: DispatchIO): Promise
 			return runOperation(probeView, probeOperationArgs(rest), io)
 		case "checkout":
 			return reportCheckoutLocality(io)
-		case "ci-scope":
-			io.stdout(prettyJSON(await writeCIScope(io.repoRoot)))
+		case "ci-scope": {
+			const { options } = parseFlags(rest, { local: { type: "boolean", default: false }, base: { type: "string" } })
+			const baseRef = typeof options.base === "string" ? options.base : undefined
+
+			io.stdout(
+				prettyJSON(
+					options.local === true || baseRef
+						? await computeLocalCIScope(io.repoRoot, { baseRef })
+						: await writeCIScope(io.repoRoot)
+				)
+			)
+
 			return 0
+		}
 		case "code-blocks":
 			return runCodeBlockLint(rest, io)
 		case "ci-replay":

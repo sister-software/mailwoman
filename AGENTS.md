@@ -304,7 +304,7 @@ root, verify the wiring end to end: every new input has a caller, a table is rea
 builder writes, and `yarn health` and `yarn test --run` pass on that commit.
 
 `main` has no branch protection, so a direct push lands before the `test` workflow reports. Before a direct push to `main`,
-run the fast suite (`yarn test --run`), `yarn lint:prose:code`, `yarn lint:prose:vocab`, `yarn health` and the integration
+run the fast suite (`yarn ci:test:fast`), `yarn lint:prose:code`, `yarn lint:prose:vocab`, `yarn health` and the integration
 suites of the workspaces the push touches, and state their exit statuses in the push's PR or commit. Do not push
 while the previous push's `Test` run is still queued or running, because the new push cancels it. A change too large
 to check this way goes through a pull request.

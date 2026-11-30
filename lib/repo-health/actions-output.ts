@@ -104,6 +104,83 @@ export async function readPublishedWorkspaces(root: string): Promise<string[]> {
 }
 
 /**
+ * Local CI scope computed from a checkout's git diff against a base ref.
+ */
+export interface LocalCIScopeResult {
+	base: string | null
+	changed: string[]
+	scope: CIScope
+}
+
+async function hasCommitRef(root: string, ref: string): Promise<boolean> {
+	return git(["rev-parse", "--verify", "--quiet", `${ref}^{commit}`], root).then(
+		(sha) => sha.trim().length > 0,
+		() => false
+	)
+}
+
+async function resolveLocalBaseRef(root: string, explicitBase?: string): Promise<string | null> {
+	if (explicitBase) {
+		if (!(await hasCommitRef(root, explicitBase))) {
+			throw new Error(`Base ref ${explicitBase} does not resolve to a commit in ${root}`)
+		}
+
+		return explicitBase
+	}
+
+	for (const candidate of ["@{upstream}", "origin/main"]) {
+		if (await hasCommitRef(root, candidate)) return candidate
+	}
+
+	return null
+}
+
+function parseNullSeparatedPaths(output: string): string[] {
+	return output.split("\0").filter((path) => path.length > 0)
+}
+
+/**
+ * Computes CI scope for local changes relative to `baseRef` (defaulting to `@{upstream}` or `origin/main`).
+ *
+ * Combines committed branch changes, uncommitted tracked edits, and untracked non-ignored files
+ * so preflight checks cover every file a push or commit will include.
+ */
+export async function computeLocalCIScope(
+	root: string,
+	options: { baseRef?: string } = {}
+): Promise<LocalCIScopeResult> {
+	const base = await resolveLocalBaseRef(root, options.baseRef)
+
+	const [committed, working, untracked, files, published] = await Promise.all([
+		base
+			? git(["diff", "--name-only", "--no-renames", "-z", `${base}...HEAD`, "--"], root, 64 * 1024 * 1024).then(
+					parseNullSeparatedPaths
+				)
+			: Promise.resolve([]),
+		git(["diff", "--name-only", "--no-renames", "-z", "HEAD", "--"], root, 64 * 1024 * 1024).then(
+			parseNullSeparatedPaths
+		),
+		git(["ls-files", "--others", "--exclude-standard", "-z"], root, 64 * 1024 * 1024).then(parseNullSeparatedPaths),
+		trackedFiles(root),
+		readPublishedWorkspaces(root),
+	])
+
+	const changed = [...new Set([...committed, ...working, ...untracked])].toSorted()
+	const allFiles = [...new Set([...files, ...untracked])]
+
+	const scope = await computeCIScope({
+		workspaces: await readCIWorkspaces(root, allFiles),
+		files: allFiles,
+		changed,
+		published,
+		forceFull: base == null,
+		readRelated: (inputs, config) => readRelatedCITests(root, inputs, config),
+	})
+
+	return { base, changed, scope }
+}
+
+/**
  * Writes the selected suites to GitHub Actions outputs and returns the selection.
  */
 export async function writeCIScope(root: string): Promise<CIScope> {
