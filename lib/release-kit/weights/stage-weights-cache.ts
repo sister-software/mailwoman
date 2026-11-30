@@ -317,8 +317,11 @@ async function fitV9RecipeFields(card: ModelCard, recipePath: PathBuilder): Prom
 		max_sequence_length: typed.data.max_length,
 	}
 
+	// Default v9 byte-stem bundles to linear-chain Viterbi with trained `crf-transitions.json`
+	// so production emission priors (FST, street morphology, venue head, placetype pair) remain active.
+	// `semi-crf-transitions.json` is still staged beside the graph for opt-in `semi-crf` decoding.
 	card["decoder"] = {
-		mode: typed.model.use_span_scorer ? "semi-crf" : "viterbi",
+		mode: "viterbi",
 	}
 
 	card["requires"] = {

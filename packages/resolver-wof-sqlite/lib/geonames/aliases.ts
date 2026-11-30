@@ -321,6 +321,31 @@ export async function ingestGeonamesAliases(
 
 	const populationInsert = db.prepare(`INSERT OR REPLACE INTO place_population (id, population) VALUES (?, ?)`)
 
+	const recordedPopulation = db.prepare(`SELECT 1 FROM place_population WHERE id = ? AND population > 0`)
+
+	/**
+	 * The population this run wrote onto each matched record that had none.
+	 */
+	const populationsAdded = new Map<number, number>()
+
+	/**
+	 * Writes a matched place's population onto its record when the record's own sources gave it none.
+	 *
+	 * A record with a population of its own keeps it.
+	 * A record with none takes the largest population among the GeoNames places that matched it,
+	 * so a suburb read before its city doesn't decide the city record's value.
+	 */
+	const addPopulation = (id: number, population: number): void => {
+		const added = populationsAdded.get(id)
+
+		if (population <= (added ?? 0)) return
+
+		if (added == null && recordedPopulation.get(id)) return
+
+		populationInsert.run(id, population)
+		populationsAdded.set(id, population)
+	}
+
 	const ancestorInsert = db.prepare(
 		`INSERT INTO ancestors (id, ancestor_id, ancestor_placetype, lastmodified) VALUES (?, ?, ?, 0)`
 	)
@@ -418,6 +443,8 @@ export async function ingestGeonamesAliases(
 
 			if (matched) {
 				claim(matched, name)
+
+				addPopulation(matched.id, Number(f[14]) || 0)
 
 				for (const raw of alternates) {
 					const alt = cleanAlias(raw)
