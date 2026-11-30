@@ -1,0 +1,90 @@
+---
+slug: mailwoman-12-byte-stem
+title: "Mailwoman 12.0.0: reading addresses a character at a time"
+description: "Mailwoman 12.0.0 drops its 48,000-entry word dictionary and reads raw characters directly. The model file shrinks by 23%, messy-address accuracy jumps 18 points, and parsing improves across 143 countries."
+authors: [teffen]
+tags: [architecture, neural, model, tokenizer, evals, international]
+date: 2026-11-30
+---
+
+Mailwoman 12.0.0 ships a new address-parsing model trained from scratch. The headline change is simple: we threw out the model's word dictionary and taught it to read the raw characters of each word directly.
+
+That single change made the model smaller, faster, and much harder to confuse with messy input. The downloadable model file shrinks by 23% (from 28.5 MiB to 21.9 MiB), parsing runs up to 19% faster on the same hardware, and accuracy on messy addresses with missing commas, lowercase text, or glued words jumps from 70% to 88%. Across 143 countries, average exact-parse accuracy (weighting every country equally) rises from 89.4% to 91.9%.
+
+{/* truncate */}
+
+## Why we threw out the word dictionary
+
+Most text models start by chopping input into pieces from a fixed dictionary of common words and syllables. Earlier Mailwoman releases used a 48,000-entry dictionary that took up more than 60% of the entire model (18.4 million of 29.6 million numbers inside the file).
+
+That dictionary always fought against real-world geography. Place names are full of rare spellings, diacritics, and local conventions that never make the top 48,000 pieces. When someone typed a Polish town like "Grudziądz", the old dictionary split it right at the accented `ą` into broken halves ([we wrote about how that hurt European geocoding back in June](/research/2026/06/23/we-graded-ourselves-against-the-incumbents)). Drop a comma, paste an address in all lowercase, or forget a space between a state and a postcode, and the dictionary broke the same place into completely different pieces.
+
+Model 12.0.0 skips the dictionary. Instead, it scans the raw UTF-8 text inside each word directly in short overlapping chunks. Accented letters, unfamiliar village names, lowercase strings, and minor formatting quirks stay intact instead of shattering at dictionary boundaries.
+
+Without the 48,000-entry lookup table, the file had room to spare. We used some of that space to make the core model deeper (8 layers instead of 6) and still came out 6.5 MiB smaller on disk.
+
+## Smaller download, faster parsing
+
+If you embed Mailwoman in a browser tab, an edge worker, or a lightweight container, download size matters directly. Earlier release notes listed stale size estimates (37.6 MB) left over from an older design, so the numbers below compare the actual shipped `model.onnx` files on disk:
+
+| Release                            |          Shipped model file |            Change |
+| ---------------------------------- | --------------------------: | ----------------: |
+| 11.5.0 (word dictionary, 6 layers) | 29,843,802 bytes (28.5 MiB) |                 — |
+| 12.0.0 (raw characters, 8 layers)  | 22,982,182 bytes (21.9 MiB) | -23.0% (-6.5 MiB) |
+
+Speed moved in the right direction as well. Measured back to back on the same machine (4 workers), 12.0.0 parsed our 136,823-row international test set at 337 addresses per second compared to 283 for 11.5.0 (+19%), and a separate 17,832-row suite at 320 addresses per second compared to 293 (+9%). The compressed file we ship runs twice as fast as the uncompressed training export (12.9 s vs 26.5 s on 2,660 US addresses) while staying within 0.3 percentage points on every benchmark leg.
+
+## Better on messy and international addresses
+
+### Messy input and formatting changes
+
+Real address tables are rarely clean. Users omit commas, paste strings in lowercase, or mash tokens together without spaces. On our 403-case messiness benchmark (151 comma-stripped addresses, 178 lowercase addresses, and 74 glued-token addresses), exact accuracy jumped 18 points, from 70.0% in 11.5.0 to 88.0% in 12.0.0.
+
+We also test stability by applying edits that should keep the parsed answer the same, such as changing casing or punctuation. Model 12.0.0 passed all 87 of 87 stability checks (100%) with zero expected failures. On US street parsing, component accuracy rose from 76.4% to 81.2%. French regions rose from 81.3% to 92.4%, and US PO Boxes hit 100.0%.
+
+### Across 143 countries
+
+We trained 12.0.0 from scratch on 74.9 million rows spanning open national registers, OpenStreetMap extracts, Overture Maps, and Who's On First. On our 136,823-row held-out development set (96,098 addresses across 143 countries plus 40,725 place-name rows), equal-country exact parsing rose from 89.38% to 91.90% (+2.52 points), and place-name rows rose from 75.73% to 76.40%.
+
+Across the 9 countries where we also graded full geocoding (28,942 addresses), 12.0.0 beat 11.5.0 on both parsing and geocoding in 7 of them:
+
+| Country                                     | Exact parse (11.5.0 to 12.0.0) | Geocode (11.5.0 to 12.0.0) |
+| ------------------------------------------- | -----------------------------: | -------------------------: |
+| United States (5,500 parse / 5,000 geocode) |                 94.8% to 95.7% |             83.8% to 85.5% |
+| France (5,700 / 4,999)                      |                 99.5% to 99.9% |             96.3% to 96.9% |
+| United Kingdom (1,200 / 960)                |                 99.2% to 99.3% |             96.8% to 96.9% |
+| Germany (5,500 / 4,231)                     |                 99.1% to 99.2% |             94.2% to 94.3% |
+| India (1,000 / 1,000)                       |                 93.0% to 94.3% |             87.8% to 90.5% |
+| Australia (3,170 / 1,876)                   |                 98.6% to 99.3% |             96.5% to 98.9% |
+| New Zealand (1,700 / 882)                   |                 95.5% to 96.0% |             96.6% to 98.0% |
+| Spain (5,000 / 4,994)                       |                 97.3% to 85.6% |             96.0% to 84.5% |
+| Italy (5,700 / 5,000)                       |                 99.6% to 92.1% |             99.7% to 93.0% |
+
+### PO Boxes, CEDEX, postal units, and India
+
+We also ran a 17,832-address diagnostic comparison on the evaluation set from 11.5.0. Because 11.5.0 already used that set, treat these as diagnostic numbers rather than a fresh confirmation test (an overlap check verified all 5,000 probe rows as unseen by 12.0.0's training data). Overall exact parsing moved from 94.99% to 98.98% (768 fixed vs 56 broken):
+
+- **PO Boxes and French CEDEX (4,000 rows):** 87.7% to 99.9% (+12.3 points), fully recovering the regression 11.5.0 accepted on postal delivery boxes.
+- **Postal units (956 rows):** 80.5% to 100.0% (+19.5 points).
+- **India (632 rows):** exact parsing rose from 86.2% to 91.0%, and geocoding rose from 79.3% to 83.2%.
+
+## Where 12.0.0 still trips up
+
+Model 12.0.0 is built for full, real-world addresses, and four rough edges remain in this release:
+
+1. **Spanish and Italian Overture addresses with single-letter units:** Look at the bottom two rows of the table above. Spain dropped 11.7 points (606 addresses) and Italy dropped 7.6 points (384 addresses). Every single broken row in both countries shares one Overture Maps pattern: a bare single-letter unit tucked between the street name and house number, like `CALLE LA CRUZ A, 45, 38589 Arico` or `VIA NAPOLI A 5, Terralba`. Model 12.0.0 absorbs that stray `A` into the street name because our training-data deduplication removed 700,104 of 1,825,956 Overture rows.
+2. **Bare street names and city-region lookalikes:** On our 1,072-case regression suite, 995 cases pass (34 previously broken cases now work, including all three "Rockefeller Plaza" addresses, "La Croix-Rousse, Lyon", "Montmartre, Paris", and "Georgia") and 77 fail. Most of those failures are short, context-free lookups: bare street names without a house number or city ("Carrer de Balmes", "Gran Vía", "Unter den Linden", "Corso Vittorio Emanuele II", "Paseo de la Reforma") get tagged as a city or venue, and cities that share a name with their region ("Zurich, Switzerland", "Moscow, Russia", "Paro") get tagged as a region instead of a city. That same city-vs-region mix-up shows up on our 760-query famous-places board, where 12.0.0 places 668 within tolerance compared to 689 for 11.5.0.
+3. **French postcodes dipped slightly:** On our benchmark battery, the French postcode score landed at 98.5% (37 missed out of 1,288 postcodes) against our 98.8% floor (11.5.0 scored 99.4%). We signed off on that 0.3-point dip for this release given the larger gains elsewhere.
+4. **Chinese, Japanese, and Korean addresses still use the CJK package:** The new model trained on Latin and global address registers without CJK street registers, so inputs like `上海市黄浦区人民路100号` continue to route automatically to `@mailwoman/neural-weights-cjk`.
+
+## How to upgrade
+
+Install the updated parser and weights together:
+
+```sh
+npm install mailwoman @mailwoman/neural-weights-en-us
+```
+
+Your application code needs zero changes. If you pin model checksums in deployment scripts, `model.onnx` in `@mailwoman/neural-weights-en-us@12.0.0` has MD5 `f310a9b4e31d7772b9112b8c6a84fc5c` and SHA-256 `9a0a31d87754f4a792248fc03b37aef94cd581d174c768215c47fd20be40f21a`.
+
+Next up for this model line: restoring those single-letter Spanish and Italian Overture units, improving short bare-street and city-region queries for search-as-you-type autocomplete, and freezing a fresh unseen test set for the next release check.
