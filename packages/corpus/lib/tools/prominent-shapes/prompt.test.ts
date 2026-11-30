@@ -1,11 +1,13 @@
 // SPDX-FileCopyrightText: Teffen Ellis and Mailwoman contributors
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
+import { parseJSONStrict } from "@mailwoman/core/values/json"
 import { describe, expect, test } from "vitest"
 
 import {
 	renderShapeRequest,
 	SHAPE_RESPONSE_SCHEMA,
+	SHAPE_SYSTEM_PROMPT,
 	shapeRequestID,
 	shapeRequestParams,
 } from "#tools/prominent-shapes/prompt"
@@ -16,6 +18,7 @@ import {
 	type SeedInput,
 	type ShapeSeed,
 } from "#tools/prominent-shapes/seeds"
+import { type ReturnedForm, validateForm } from "#tools/prominent-shapes/validate"
 
 function seedOf(input: Partial<SeedInput>): ShapeSeed {
 	const seed = assembleSeed({
@@ -78,6 +81,40 @@ describe("renderShapeRequest", () => {
 	test("refuses places of more than one country", () => {
 		expect(() => renderShapeRequest([kanazawa, { ...setagaya, country: "US" }], 8)).toThrow(/exactly one country/u)
 		expect(() => renderShapeRequest([], 8)).toThrow(/exactly one country/u)
+	})
+})
+
+describe("SHAPE_SYSTEM_PROMPT", () => {
+	test("states that `uses` takes the numbered keys and shows a form citing them", () => {
+		expect(SHAPE_SYSTEM_PROMPT).toMatch(/`uses` lists the numbered keys exactly as supplied, never the bare letter/u)
+		expect(SHAPE_SYSTEM_PROMPT).toContain('"uses": ["n2", "c2"]')
+	})
+
+	test("its example form is one the validator keeps for the surfaces the example lists", () => {
+		const example = seedOf({
+			country: "DE",
+			names: [
+				{ text: "Munich", language: null, origin: "test" },
+				{ text: "München", language: "deu", origin: "test" },
+			],
+			countries: [
+				{ text: "Germany", language: null, origin: "test" },
+				{ text: "Deutschland", language: "deu", origin: "test" },
+			],
+		})
+
+		// The prompt writes the example's surfaces in the form a request renders them.
+		const rendered = renderShapeRequest([example], 8)
+
+		expect(SHAPE_SYSTEM_PROMPT).toContain(rendered.slice(rendered.lastIndexOf("\n") + 1).trim())
+
+		const form = /\{"raw": "[^"]+", "uses": \[[^\]]+\]\}/u.exec(SHAPE_SYSTEM_PROMPT)
+
+		expect(form).not.toBeNull()
+
+		expect(validateForm(example, parseJSONStrict<ReturnedForm>(form![0]))).toMatchObject({
+			keys_from_letters: false,
+		})
 	})
 })
 

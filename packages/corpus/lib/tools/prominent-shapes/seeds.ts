@@ -108,6 +108,10 @@ export const SeedSkip = {
 	 * A sub-locality whose name equals its parent's, so every query form reads the same for both.
 	 */
 	ParentNamesake: "sublocality_named_as_parent",
+	/**
+	 * Every name of the place is refused as a typed surface, so no form could cite a name.
+	 */
+	NoName: "no_typed_name",
 } as const
 
 /**
@@ -171,12 +175,17 @@ function keyed(slot: SurfaceSlot, drafts: readonly SurfaceDraft[]): SeedSurface[
 /**
  * Builds a place's seed, or returns the reason the label policy writes no form for it.
  *
+ * A place whose every name is refused gets no seed in either band, because every form needs one name.
  * A locality has no parent slot.
+ *
  * A postal pair writes its parent's name in the region slot, and keeps the region's
  * abbreviations only when the region is that same name (`Brooklyn, NY`).
  */
 export function assembleSeed(input: SeedInput): ShapeSeed | SeedSkip {
 	const names = keyed(SurfaceSlot.Name, input.names)
+
+	if (!names.length) return SeedSkip.NoName
+
 	const parents = distinctDrafts(input.parents)
 
 	const base = {

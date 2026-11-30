@@ -7,7 +7,8 @@
  *   Usage:
  *     node --env-file=.env packages/corpus/lib/tools/prominent-shapes/prominent-shapes.run.ts <mode> --out <dir> \
  *       [--places <places.parquet>] [--wof-db <path>] [--model <id>] [--effort <level>] [--forms N] \
- *       [--places-per-request N] [--max-tokens N] [--max-per-band N] [--budget <dollars>] [--probe-request N]
+ *       [--places-per-request N] [--max-tokens N] [--max-per-band N] [--budget <dollars>] [--probe-request N] \
+ *       [--results <results.jsonl>]
  *
  *   `seeds` reads the seeds and writes `seeds.jsonl` and their counts.
  *   `probe` sends one request outside a batch and writes `probe.json`: its token counts, what the
@@ -15,12 +16,14 @@
  *   `submit` creates the batch, and refuses when the probe's projection exceeds `--budget`.
  *   `status` prints the batch's state.
  *   `collect` saves the batch's results, validates them, and writes `candidates.jsonl` and `summary.json`.
+ *   With `--results` it validates that saved results file and sends no request.
+ *   Its summary lists each request whose every form dropped under one reason.
  *
  *   The output is a candidates file for review. No corpus build reads it.
  */
 
 import { pluckResponseData } from "@mailwoman/core/api"
-import { readLocalJSONFile } from "@mailwoman/core/fs/readers"
+import { readLocalJSONFile, readLocalTextFile } from "@mailwoman/core/fs/readers"
 import { makeDirectories, writeLocalJSONFile, writeLocalJSONLFile } from "@mailwoman/core/fs/writers"
 import { parseArguments } from "@mailwoman/core/scripting/arguments"
 import { stringifyJSON } from "@mailwoman/core/values/json"
@@ -35,6 +38,7 @@ import {
 	type MessageBatchRequest,
 	type MessageBatchResult,
 	type MessageUsage,
+	parseMessageBatchResults,
 	readMessageBatch,
 	readMessageBatchResults,
 	resultText,
@@ -45,9 +49,9 @@ import { readShapeSeeds } from "#tools/prominent-shapes/read-seeds"
 import { chunkSeedsByCountry, limitSeedsPerBand, type ShapeSeed } from "#tools/prominent-shapes/seeds"
 import {
 	type FormDrop,
-	parseShapeResponse,
-	validatePlaceForms,
 	type ValidatedForm,
+	validateResponse,
+	wholeResponseDropReason,
 } from "#tools/prominent-shapes/validate"
 
 /**
@@ -71,6 +75,7 @@ const { values, positionals } = parseArguments({
 		"max-per-band": { type: "string" },
 		budget: { type: "string" },
 		"probe-request": { type: "string" },
+		results: { type: "string" },
 	},
 })
 
@@ -139,50 +144,6 @@ async function readSeedFile(): Promise<ShapeSeed[]> {
 	if (!seeds.length) throw new Error(`${outFile("seeds.jsonl")} holds no seed; run the seeds mode first`)
 
 	return seeds
-}
-
-/**
- * Validates the response text of one request against the request's seeds.
- */
-function validateResponse(
-	text: string,
-	seeds: readonly ShapeSeed[]
-): { kept: ValidatedForm[]; drops: Partial<Record<string, number>>; returned: number; answered: Set<number> } | null {
-	const places = parseShapeResponse(text)
-
-	if (!places) return null
-
-	const byID = new Map(seeds.map((seed) => [String(seed.wof_id), seed]))
-	const kept: ValidatedForm[] = []
-	const drops: Partial<Record<string, number>> = {}
-	const answered = new Set<number>()
-	let returned = 0
-
-	for (const place of places) {
-		const seed = byID.get(place.id)
-
-		returned += place.forms.length
-
-		if (!seed || answered.has(seed.wof_id)) {
-			const reason = seed ? "repeated_place" : "place_not_in_request"
-
-			drops[reason] = (drops[reason] ?? 0) + place.forms.length
-
-			continue
-		}
-
-		answered.add(seed.wof_id)
-
-		const result = validatePlaceForms(seed, place.forms)
-
-		kept.push(...result.kept)
-
-		for (const [reason, n] of Object.entries(result.drops)) {
-			drops[reason] = (drops[reason] ?? 0) + n
-		}
-	}
-
-	return { kept, drops, returned, answered }
 }
 
 await makeDirectories(out)
@@ -318,11 +279,20 @@ if (mode === "seeds") {
 	const record = await readLocalJSONFile<BatchRecord>(outFile("batch.json"))
 	const seeds = await readSeedFile()
 	const seedByID = new Map(seeds.map((seed) => [seed.wof_id, seed]))
-	const results = await readMessageBatchResults(createAnthropicClient(), record.batch_id)
+	const savedResults = values.results ? resolvePath(values.results).toString() : null
+	let results: MessageBatchResult[]
 
-	// The paid responses are saved before anything reads them.
-	await writeLocalJSONLFile(results, outFile("results.jsonl"))
+	if (savedResults) {
+		// A saved file is validated again without a request to the API, and is left as it is.
+		results = parseMessageBatchResults(await readLocalTextFile(savedResults), savedResults)
+	} else {
+		results = await readMessageBatchResults(createAnthropicClient(), record.batch_id)
 
+		// The paid responses are saved before anything reads them.
+		await writeLocalJSONLFile(results, outFile("results.jsonl"))
+	}
+
+	const wholeDrops: Array<{ custom_id: string; country: string; places: number; forms: number; reason: string }> = []
 	const resultByID = new Map(results.map((result) => [result.custom_id, result]))
 	const outcomes: Record<string, number> = {}
 	const drops: Record<string, number> = {}
@@ -376,6 +346,18 @@ if (mode === "seeds") {
 		tally("succeeded")
 		formsReturned += validated.returned
 
+		const wholeDrop = wholeResponseDropReason(validated)
+
+		if (wholeDrop != null) {
+			wholeDrops.push({
+				custom_id: request.custom_id,
+				country: requestSeeds[0]?.country ?? "",
+				places: requestSeeds.length,
+				forms: validated.returned,
+				reason: wholeDrop,
+			})
+		}
+
 		for (const id of validated.answered) {
 			answered.add(id)
 		}
@@ -407,7 +389,12 @@ if (mode === "seeds") {
 		places_answered: answered.size,
 		forms_returned: formsReturned,
 		candidates_kept: candidates.length,
+		candidates_with_keys_from_letters: candidates.filter((candidate) => candidate.keys_from_letters).length,
 		drops_by_reason: Object.fromEntries(Object.entries(drops).toSorted(([a], [b]) => a.localeCompare(b))),
+		requests_dropped_whole_for_one_reason: wholeDrops,
+		requests_dropped_whole_by_reason: count(wholeDrops, (drop) => drop.reason),
+		places_without_a_candidate: seeds.length - keptPlaces.size,
+		results_read_from: savedResults ?? "the batch's results endpoint",
 		kept_by_shape: count(candidates, (candidate) => candidate.shape),
 		kept_by_band: count(candidates, (candidate) => candidate.band),
 		kept_by_band_and_shape: count(candidates, (candidate) => `${candidate.band}:${candidate.shape}`),

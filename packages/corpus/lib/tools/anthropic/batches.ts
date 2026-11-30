@@ -160,18 +160,31 @@ export async function readMessageBatchResults(client: APIClient, id: string): Pr
 		cache: false,
 	})
 
+	return parseMessageBatchResults(String(data), `Batch ${id}`)
+}
+
+/**
+ * Parses the JSONL body of a batch's results, as the API returns it or as a run saved it.
+ *
+ * @param source Where the body came from, as an error states it.
+ * @throws When a line fails to parse or lacks a request id or outcome, or when the body holds no result.
+ */
+export function parseMessageBatchResults(body: string, source: string): MessageBatchResult[] {
 	const results: MessageBatchResult[] = []
 
-	for (const line of TextSpliterator.from(String(data))) {
+	for (const line of TextSpliterator.from(body)) {
 		if (line.trim() === "") continue
 
 		const parsed = tryParsingJSON(line) as MessageBatchResult | null
 
-		if (parsed?.custom_id == null)
-			throw new Error(`Batch ${id} returned a result line that is not JSON: ${line.slice(0, 200)}`)
+		if (parsed?.custom_id == null || parsed.result?.type == null) {
+			throw new Error(`${source} holds a result line that is not a batch result: ${line.slice(0, 200)}`)
+		}
 
 		results.push(parsed)
 	}
+
+	if (!results.length) throw new Error(`${source} holds no batch result`)
 
 	return results
 }

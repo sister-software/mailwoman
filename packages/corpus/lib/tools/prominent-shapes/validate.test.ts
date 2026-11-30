@@ -1,10 +1,18 @@
 // SPDX-FileCopyrightText: Teffen Ellis and Mailwoman contributors
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
+import { stringifyJSON } from "@mailwoman/core/values/json"
 import { describe, expect, test } from "vitest"
 
 import { assembleSeed, type SeedInput, type ShapeSeed, type SurfaceDraft } from "#tools/prominent-shapes/seeds"
-import { FormDrop, parseShapeResponse, validateForm, validatePlaceForms } from "#tools/prominent-shapes/validate"
+import {
+	FormDrop,
+	parseShapeResponse,
+	validateForm,
+	validatePlaceForms,
+	validateResponse,
+	wholeResponseDropReason,
+} from "#tools/prominent-shapes/validate"
 
 function drafts(...texts: string[]): SurfaceDraft[] {
 	return texts.map((text) => ({ text, language: null, origin: `test:${text}` }))
@@ -69,6 +77,7 @@ describe("validateForm", () => {
 				{ tag: "region", value: "NEW  YORK", start: 8, end: 17, surface: "New York", origin: "test:New York" },
 				{ tag: "country", value: "usa", start: 18, end: 21, surface: "USA", origin: "test:USA" },
 			],
+			keys_from_letters: false,
 		})
 	})
 
@@ -163,6 +172,108 @@ describe("validateForm", () => {
 	})
 })
 
+describe("validateForm with a bare slot letter", () => {
+	const surfaces = (raw: string, uses: string[], seed: ShapeSeed = albany) => {
+		const result = validateForm(seed, { raw, uses })
+
+		return typeof result === "string" ? result : result.spans.map((span) => span.surface)
+	}
+
+	test("a letter resolves to the one key of its slot the text passes with, and the candidate records it", () => {
+		const kept = validateForm(albany, { raw: "albany usa", uses: ["n", "c"] })
+
+		expect(kept).toEqual({
+			...(validateForm(albany, { raw: "albany usa", uses: ["n1", "c2"] }) as object),
+			keys_from_letters: true,
+		})
+
+		expect(surfaces("Albany, United States", ["n", "c"])).toEqual(["Albany", "United States"])
+	})
+
+	test("a form citing numbered keys records that no letter was resolved", () => {
+		const kept = validateForm(albany, { raw: "albany usa", uses: ["n1", "c2"] })
+
+		expect(typeof kept === "string" ? kept : kept.keys_from_letters).toBe(false)
+	})
+
+	test("a letter beside a numbered key resolves only the letter", () => {
+		expect(surfaces("Albany, USA", ["n1", "c"])).toEqual(["Albany", "USA"])
+		expect(surfaces("Albany, USA", ["n", "c1"])).toBe(FormDrop.LetterUnresolved)
+	})
+
+	test("drops a letter no key of its slot passes with, under its own reason", () => {
+		expect(surfaces("Albany, America", ["n", "c"])).toBe(FormDrop.LetterUnresolved)
+		expect(surfaces("Albany city", ["n"])).toBe(FormDrop.LetterUnresolved)
+		// The seed holds no parent surface, so the letter has no key to stand for.
+		expect(surfaces("Albany, Albany County", ["n", "p"])).toBe(FormDrop.LetterUnresolved)
+	})
+
+	test("drops a letter that two keys of its slot both pass with", () => {
+		// The two names differ only by a final sigma, and the span fold reads both sigmas as one letter.
+		const seed = seedOf({ country: "CY", names: drafts("Πάφος", "Πάφοσ") })
+
+		expect(seed.surfaces.map((surface) => surface.key)).toEqual(["n1", "n2"])
+		expect(surfaces("ΠΆΦΟΣ", ["n"], seed)).toBe(FormDrop.LetterAmbiguous)
+		expect(surfaces("ΠΆΦΟΣ", ["n1"], seed)).toEqual(["Πάφος"])
+	})
+
+	test("a letter keeps every other rule: a slot combination the policy doesn't write stays dropped", () => {
+		expect(surfaces("New York", ["r"])).toBe(FormDrop.LetterUnresolved)
+		expect(surfaces("Setagaya", ["n"], setagaya)).toBe(FormDrop.LetterUnresolved)
+		expect(surfaces("世田谷区, Tokyo", ["n", "p"], setagaya)).toBe(FormDrop.LetterUnresolved)
+	})
+
+	test("a key that is neither a supplied key nor a slot letter is still an unknown key", () => {
+		expect(surfaces("Albany", ["n9"])).toBe(FormDrop.UnknownSurface)
+		expect(surfaces("Albany", ["x"])).toBe(FormDrop.UnknownSurface)
+		expect(surfaces("Albany, USA", ["n", "c9"])).toBe(FormDrop.UnknownSurface)
+		expect(surfaces("Albany", [])).toBe(FormDrop.UnknownSurface)
+	})
+})
+
+describe("wholeResponseDropReason", () => {
+	const response = (texts: Array<{ raw: string; uses: string[] }>) =>
+		validateResponse(stringifyJSON({ places: [{ id: "1", forms: texts }] }), [albany])!
+
+	test("names the reason when every form of a response dropped under it", () => {
+		const dropped = response([
+			{ raw: "Albany", uses: ["n9"] },
+			{ raw: "Albany, USA", uses: ["n9", "c9"] },
+		])
+
+		expect(dropped.returned).toBe(2)
+		expect(wholeResponseDropReason(dropped)).toBe(FormDrop.UnknownSurface)
+	})
+
+	test("is null when a form was kept, when the reasons differ, and when no form was returned", () => {
+		expect(
+			wholeResponseDropReason(
+				response([
+					{ raw: "Albany", uses: ["n1"] },
+					{ raw: "Albany", uses: ["n9"] },
+				])
+			)
+		).toBeNull()
+
+		expect(
+			wholeResponseDropReason(
+				response([
+					{ raw: "Albany", uses: ["n9"] },
+					{ raw: "Albany town", uses: ["n1"] },
+				])
+			)
+		).toBeNull()
+
+		expect(wholeResponseDropReason(response([]))).toBeNull()
+	})
+
+	test("counts the forms of a place the request didn't list under their own reason", () => {
+		const stray = validateResponse('{"places":[{"id":"7","forms":[{"raw":"Albany","uses":["n1"]}]}]}', [albany])!
+
+		expect(wholeResponseDropReason(stray)).toBe("place_not_in_request")
+	})
+})
+
 describe("validatePlaceForms", () => {
 	test("keeps a repeated text once and counts every drop under its reason", () => {
 		const result = validatePlaceForms(albany, [
@@ -200,6 +311,30 @@ describe("assembleSeed", () => {
 
 		expect(assembleSeed(base)).toBe("sublocality_without_parent")
 		expect(assembleSeed({ ...base, parents: drafts("leeds") })).toBe("sublocality_named_as_parent")
+	})
+
+	test("a place whose every name is refused gets no seed, in either band", () => {
+		const base: SeedInput = {
+			wof_id: 3,
+			country: "CH",
+			band: "locality",
+			rank: 1,
+			capital: false,
+			postal_pair: false,
+			names: drafts("Zürich (Kreis 3)", "Zurich (Kreis 3)"),
+			parents: [],
+			regions: drafts("Zürich"),
+			region_abbreviations: [],
+			countries: drafts("Switzerland"),
+		}
+
+		expect(assembleSeed(base)).toBe("no_typed_name")
+		expect(assembleSeed({ ...base, band: "sublocality", parents: drafts("Zürich") })).toBe("no_typed_name")
+		expect(assembleSeed({ ...base, names: [] })).toBe("no_typed_name")
+
+		const named = assembleSeed({ ...base, names: drafts("Zürich (Kreis 3)", "Wiedikon") })
+
+		expect(typeof named === "string" ? named : named.surfaces[0]).toMatchObject({ key: "n1", text: "Wiedikon" })
 	})
 
 	test("keeps one surface per folded text and leaves out an abbreviation the census doesn't write", () => {
