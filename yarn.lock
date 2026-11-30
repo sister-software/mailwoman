@@ -7276,6 +7276,7 @@ __metadata:
     mailwoman: "workspace:*"
     path-ts: "npm:^2.5.0"
     spliterator: "npm:^11.0.0"
+    zod: "npm:^4.6.7"
   languageName: unknown
   linkType: soft
 

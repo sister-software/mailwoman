@@ -4,7 +4,12 @@
 import { parseJSONStrict } from "@mailwoman/core/values/json"
 import { describe, expect, it } from "vitest"
 
-import { formatWOFFeature, patchWOFRecordText, type WOFRecordFeature } from "#tools/pipeline/wof/record"
+import {
+	formatWOFFeature,
+	patchWOFRecordText,
+	wofRecordPropertyBlocks,
+	type WOFRecordFeature,
+} from "#tools/pipeline/wof/record"
 
 // Mission Dolores Park (WOF 1108832255) as whosonfirst-data-admin-us stores it: nested arrays
 // and objects, integral floats (`18.0`), a small float area and an unsorted `wof:belongsto`.
@@ -162,5 +167,26 @@ describe("patchWOFRecordText", () => {
 		)
 
 		expect(patched).toContain('    "wof:id":7\n},')
+	})
+
+	it("drops a removed property, and leaves the last property without a comma when it is the one removed", () => {
+		expect(patchWOFRecordText(record, {}, null, ["mz:is_current"])).toBe(record.replace('    "mz:is_current":1,\n', ""))
+
+		expect(patchWOFRecordText(record, {}, null, ["wof:id"])).toBe(record.replace('    ],\n    "wof:id":7\n', "    ]\n"))
+	})
+})
+
+describe("wofRecordPropertyBlocks", () => {
+	it("returns each property's lines by key, without the separating comma", () => {
+		const blocks = wofRecordPropertyBlocks(MISSION_DOLORES_PARK)
+
+		expect(blocks.get("wof:tags")).toBe('    "wof:tags":[]')
+		expect(blocks.get("lbl:max_zoom")).toBe('    "lbl:max_zoom":18.0')
+		expect(blocks.get("name:fra_x_preferred")).toBe('    "name:fra_x_preferred":[\n        "Dolores Park"\n    ]')
+		expect(blocks.size).toBe(Object.keys(parseJSONStrict<WOFRecordFeature>(MISSION_DOLORES_PARK).properties).length)
+	})
+
+	it("throws on a record that isn't in the exporter's layout", () => {
+		expect(() => wofRecordPropertyBlocks('{"id":1,"properties":{}}')).toThrow("exporter's layout")
 	})
 })

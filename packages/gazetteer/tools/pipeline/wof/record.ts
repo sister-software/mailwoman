@@ -142,6 +142,54 @@ const PROPERTIES_CLOSE = '\n},\n  "bbox": ['
 const PROPERTY_LINE = /^ {4}("(?:[^"\\]|\\.)*"):/u
 
 /**
+ * Where an exported record's properties begin and end in its text, and each property's
+ * lines without the comma that separates it from the next.
+ *
+ * @throws When the text isn't in the exporter's layout.
+ */
+function splitPropertyBlocks(text: string): { open: number; close: number; blocks: Map<string, string> } {
+	const open = text.indexOf(PROPERTIES_OPEN)
+	const close = text.lastIndexOf(PROPERTIES_CLOSE)
+
+	if (open === -1 || close < open) throw new Error("The record isn't in the WOF exporter's layout")
+
+	const blocks = new Map<string, string>()
+	let key: string | null = null
+
+	// oxlint-disable-next-line mailwoman/prefer-spliterator -- One record's properties, already resident and bounded by the record.
+	for (const line of text.slice(open + PROPERTIES_OPEN.length, close).split("\n")) {
+		const match = PROPERTY_LINE.exec(line)
+
+		if (match) {
+			if (key) {
+				blocks.set(key, blocks.get(key)!.replace(/,$/u, ""))
+			}
+
+			key = parseJSONStrict<string>(match[1]!)
+			blocks.set(key, line)
+		} else if (key) {
+			blocks.set(key, `${blocks.get(key)}\n${line}`)
+		} else {
+			throw new Error("The record's properties don't begin with a property line")
+		}
+	}
+
+	return { open, close, blocks }
+}
+
+/**
+ * Each property of an exported record as the file prints it, by key: its lines
+ * at four spaces, without the separating comma.
+ *
+ * Two records' blocks compare property by property without a parse.
+ *
+ * @throws When the text isn't in the exporter's layout.
+ */
+export function wofRecordPropertyBlocks(text: string): Map<string, string> {
+	return splitPropertyBlocks(text).blocks
+}
+
+/**
  * An exported record's text with some properties set, every other byte kept.
  *
  * The exporter prints one property per block at four spaces, in key order,
@@ -152,34 +200,20 @@ const PROPERTY_LINE = /^ {4}("(?:[^"\\]|\\.)*"):/u
  * that {@link WOF_FLOAT_PROPERTIES} doesn't list.
  *
  * With `shape`, the record's `bbox` and `geometry` are replaced as well.
+ * Each property in `removed` is dropped from the record.
  *
  * @throws When the text isn't in the exporter's layout.
  */
 export function patchWOFRecordText(
 	text: string,
 	changes: Readonly<Record<string, unknown>>,
-	shape?: Pick<WOFRecordFeature, "bbox" | "geometry">
+	shape?: Pick<WOFRecordFeature, "bbox" | "geometry"> | null,
+	removed: readonly string[] = []
 ): string {
-	const open = text.indexOf(PROPERTIES_OPEN)
-	const close = text.lastIndexOf(PROPERTIES_CLOSE)
+	const { open, close, blocks } = splitPropertyBlocks(text)
 
-	if (open === -1 || close < open) throw new Error("patchWOFRecordText: the record isn't in the WOF exporter's layout")
-
-	const blocks = new Map<string, string>()
-	let key: string | null = null
-
-	// oxlint-disable-next-line mailwoman/prefer-spliterator -- One record's properties, already resident and bounded by the record.
-	for (const line of text.slice(open + PROPERTIES_OPEN.length, close).split("\n")) {
-		const match = PROPERTY_LINE.exec(line)
-
-		if (match) {
-			key = parseJSONStrict<string>(match[1]!)
-			blocks.set(key, line)
-		} else if (key) {
-			blocks.set(key, `${blocks.get(key)}\n${line}`)
-		} else {
-			throw new Error("patchWOFRecordText: the properties don't begin with a property line")
-		}
+	for (const name of removed) {
+		blocks.delete(name)
 	}
 
 	for (const [name, value] of Object.entries(changes)) {
@@ -188,7 +222,7 @@ export function patchWOFRecordText(
 
 	const body = [...blocks.entries()]
 		.toSorted(([a], [b]) => (a < b ? -1 : 1))
-		.map(([, block]) => block.replace(/,$/u, ""))
+		.map(([, block]) => block)
 		.join(",\n")
 
 	const head = text.slice(0, open + PROPERTIES_OPEN.length) + body
