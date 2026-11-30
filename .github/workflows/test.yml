@@ -4,7 +4,7 @@
 # publish.yml auto-merges the release PR on it, so do not rename that job.
 #
 # The legs split by what they need.
-# - static, unit-fast, unit-slow-hosted, react and earth need no gazetteer data and run on
+# - lint, static, unit-fast, unit-slow-hosted, react and earth need no gazetteer data and run on
 #   GitHub-hosted runners.
 # - unit-slow, lexicon-full and smoke read databases or weights under $MAILWOMAN_DATA_ROOT.
 #   They run on self-hosted runners with the `mailwoman-data` label.
@@ -174,9 +174,55 @@ jobs:
             emit false
           fi
 
-  # The typechecks read the compiled .d.ts files, so this job compiles first.
+  # Fast source checks (oxlint, oxfmt, typos, and Vale prose) read tracked files directly without
+  # waiting on `scope` or `yarn compile`.
+  lint:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Setup Node
+        uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: yarn
+
+      - name: Enable Corepack (yarn 4)
+        run: corepack enable
+
+      - name: Install dependencies
+        run: yarn install --immutable
+
+      # The Vale postinstall downloads its binary anonymously from api.github.com and can hit the
+      # rate limit. `.yarnrc.yml` downgrades that failure to a warning, and the prose lint would then
+      # fail on a missing binary. The cache keeps the binary, keyed on the package version.
+      - name: Read the Vale package version
+        id: vale-version
+        run: echo "version=$(node -p "require('./node_modules/@vvago/vale/package.json').version")" >> "$GITHUB_OUTPUT"
+
+      - name: Restore the Vale binary
+        id: vale-cache
+        uses: actions/cache/restore@v6
+        with:
+          path: node_modules/@vvago/vale/native
+          key: vale-${{ runner.os }}-${{ steps.vale-version.outputs.version }}
+
+      # Saving an empty directory would make later runs restore it instead of downloading.
+      - name: Save the Vale binary
+        if: steps.vale-cache.outputs.cache-hit != 'true' && hashFiles('node_modules/@vvago/vale/native/vale') != ''
+        uses: actions/cache/save@v6
+        with:
+          path: node_modules/@vvago/vale/native
+          key: vale-${{ runner.os }}-${{ steps.vale-version.outputs.version }}
+
+      - name: Lint (fast)
+        run: yarn lint:fast
+
+  # Compiled repository checks (`typecheck:docs`, `lint:code-blocks`, and `health`, which runs
+  # `typecheck-tests` across every workspace's `tsconfig.test.json`). Starts immediately without
+  # waiting on `scope` because `typecheck:docs` takes ~1 s.
   static:
-    needs: scope
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -222,19 +268,11 @@ jobs:
       - name: Compile
         run: yarn compile
 
-      # Build projects exclude test files so tests never reach a tarball. Each workspace's
-      # tsconfig.test.json typechecks them without emitting.
-      - name: Typecheck tests
-        run: yarn typecheck:tests
-
       # docs/ is a Docusaurus app outside the `tsc -b` graph, so it needs its own typecheck.
       - name: Typecheck docs
-        if: needs.scope.outputs.docs == 'true'
         run: yarn typecheck:docs
 
-      # The Vale postinstall downloads its binary anonymously from api.github.com and can hit the
-      # rate limit. `.yarnrc.yml` downgrades that failure to a warning, and the prose lint would then
-      # fail on a missing binary. The cache keeps the binary, keyed on the package version.
+      # `health` invokes `vocab-census`, which spawns the Vale binary.
       - name: Read the Vale package version
         id: vale-version
         run: echo "version=$(node -p "require('./node_modules/@vvago/vale/package.json').version")" >> "$GITHUB_OUTPUT"
@@ -246,7 +284,6 @@ jobs:
           path: node_modules/@vvago/vale/native
           key: vale-${{ runner.os }}-${{ steps.vale-version.outputs.version }}
 
-      # Saving an empty directory would make later runs restore it instead of downloading.
       - name: Save the Vale binary
         if: steps.vale-cache.outputs.cache-hit != 'true' && hashFiles('node_modules/@vvago/vale/native/vale') != ''
         uses: actions/cache/save@v6
@@ -254,9 +291,9 @@ jobs:
           path: node_modules/@vvago/vale/native
           key: vale-${{ runner.os }}-${{ steps.vale-version.outputs.version }}
 
-      # Repository-wide checks inspect relationships across workspaces.
-      - name: Lint
-        run: yarn lint:ci
+      # Repository-wide checks (`lint:code-blocks` and `health`, including `typecheck-tests`).
+      - name: Health and code blocks
+        run: yarn lint:static
 
       - name: Save compiled tree
         if: success() && steps.out-cache.outputs.cache-hit != 'true'
@@ -420,23 +457,26 @@ jobs:
 
       # The dev-mcp symbol index shells out to ripgrep. The hosted image lacks ripgrep.
       - name: Install ripgrep (dev-mcp symbol index)
+        if: needs.scope.outputs.full == 'true' || contains(needs.scope.outputs.fast_files, 'lib/dev-mcp/')
         run: sudo apt-get update -qq && sudo apt-get install -y -qq ripgrep
 
-      # The dev-mcp Vale tests spawn the binary. Without it they fail with a JSON parse error.
-      # This leg shares the Vale cache key with the static leg.
+      # The dev-mcp and repo-health Vale tests spawn the binary. Without it they fail with a JSON parse error.
+      # This leg shares the Vale cache key with the lint and static legs.
       - name: Read the Vale package version
         id: vale-version
+        if: needs.scope.outputs.full == 'true' || contains(needs.scope.outputs.fast_files, 'lib/dev-mcp/') || contains(needs.scope.outputs.fast_files, 'lib/repo-health/')
         run: echo "version=$(node -p "require('./node_modules/@vvago/vale/package.json').version")" >> "$GITHUB_OUTPUT"
 
       - name: Restore the Vale binary
         id: vale-cache
+        if: needs.scope.outputs.full == 'true' || contains(needs.scope.outputs.fast_files, 'lib/dev-mcp/') || contains(needs.scope.outputs.fast_files, 'lib/repo-health/')
         uses: actions/cache/restore@v6
         with:
           path: node_modules/@vvago/vale/native
           key: vale-${{ runner.os }}-${{ steps.vale-version.outputs.version }}
 
       - name: Save the Vale binary
-        if: steps.vale-cache.outputs.cache-hit != 'true' && hashFiles('node_modules/@vvago/vale/native/vale') != ''
+        if: (needs.scope.outputs.full == 'true' || contains(needs.scope.outputs.fast_files, 'lib/dev-mcp/') || contains(needs.scope.outputs.fast_files, 'lib/repo-health/')) && steps.vale-cache.outputs.cache-hit != 'true' && hashFiles('node_modules/@vvago/vale/native/vale') != ''
         uses: actions/cache/save@v6
         with:
           path: node_modules/@vvago/vale/native
@@ -448,6 +488,7 @@ jobs:
       # rustup installs the toolchain while the tests run, and parallel test files race on the
       # download.
       - name: Setup Rust (mtf-node addon)
+        if: needs.scope.outputs.full == 'true' || contains(needs.scope.outputs.fast_files, 'packages/mtf/') || contains(needs.scope.outputs.fast_files, 'packages/mailwoman/tools/training/') || contains(needs.scope.outputs.fast_files, 'packages/mailwoman/tools/dev-tools/corpus/prominent/')
         uses: dtolnay/rust-toolchain@master
         with:
           toolchain: "1.99.1"
@@ -455,6 +496,7 @@ jobs:
           components: rustfmt, clippy
 
       - name: Cache Cargo (mtf-node addon)
+        if: needs.scope.outputs.full == 'true' || contains(needs.scope.outputs.fast_files, 'packages/mtf/') || contains(needs.scope.outputs.fast_files, 'packages/mailwoman/tools/training/') || contains(needs.scope.outputs.fast_files, 'packages/mailwoman/tools/dev-tools/corpus/prominent/')
         uses: Swatinem/rust-cache@v2
         with:
           workspaces: .
@@ -526,10 +568,12 @@ jobs:
         run: yarn compile
 
       - name: Install ripgrep (dev-mcp symbol index)
+        if: contains(needs.scope.outputs.slow_hosted_files, 'lib/dev-mcp/')
         run: sudo apt-get update -qq && sudo apt-get install -y -qq ripgrep
 
       # The mtf sampler tests load the `mtf-node` addon. Cargo builds it on first use.
       - name: Setup Rust (mtf-node addon)
+        if: contains(needs.scope.outputs.slow_hosted_files, 'packages/mtf/') || contains(needs.scope.outputs.slow_hosted_files, 'packages/mailwoman/tools/training/') || contains(needs.scope.outputs.slow_hosted_files, 'packages/mailwoman/tools/dev-tools/corpus/prominent/')
         uses: dtolnay/rust-toolchain@master
         with:
           toolchain: "1.99.1"
@@ -537,6 +581,7 @@ jobs:
           components: rustfmt, clippy
 
       - name: Cache Cargo (mtf-node addon)
+        if: contains(needs.scope.outputs.slow_hosted_files, 'packages/mtf/') || contains(needs.scope.outputs.slow_hosted_files, 'packages/mailwoman/tools/training/') || contains(needs.scope.outputs.slow_hosted_files, 'packages/mailwoman/tools/dev-tools/corpus/prominent/')
         uses: Swatinem/rust-cache@v2
         with:
           workspaces: .
@@ -1003,7 +1048,7 @@ jobs:
   # The ruleset and release auto-merge require this `test` check. `if: always()` makes it report
   # after a leg fails, because a skipped required check blocks the merge.
   test:
-    needs: [data-fleet, scope, static, rust, unit-fast, unit-slow-hosted, unit-slow, lexicon-full, react, earth, smoke]
+    needs: [data-fleet, scope, lint, static, rust, unit-fast, unit-slow-hosted, unit-slow, lexicon-full, react, earth, smoke]
     if: always()
     # The aggregator runs hosted so that it still reports when the lab fleet is down.
     runs-on: ubuntu-latest
@@ -1025,6 +1070,7 @@ jobs:
           const selected = {
             scope: true,
             'data-fleet': true,
+            lint: true,
             static: true,
             rust: scope.rust === 'true',
             'unit-fast': scope.fast === 'true',
@@ -1056,6 +1102,7 @@ jobs:
             echo ""
             echo "| leg | where | result |"
             echo "| --- | --- | --- |"
+            echo "| lint | hosted | ${{ needs.lint.result }} |"
             echo "| static | hosted | ${{ needs.static.result }} |"
             echo "| unit-fast | hosted | ${{ needs.unit-fast.result }} |"
             echo "| unit-slow-hosted | hosted | ${{ needs.unit-slow-hosted.result }} |"
