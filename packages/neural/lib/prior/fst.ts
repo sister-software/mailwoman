@@ -423,20 +423,28 @@ export function buildFSTEmissionPriors(
 }
 
 /**
- * Groups SentencePiece pieces into FST-normalized words, splitting at the `▁` space sentinel.
+ * Groups tokenized pieces into FST-normalized words, splitting at SentencePiece's `▁` space sentinel
+ * or at a whitespace gap between UTF-16 piece spans (as emitted by the byte-stem encoder).
  *
- * An alphanumeric piece without `▁` opens a new word when none is open,
+ * An alphanumeric piece without a word-start marker opens a new word when none is open,
  * because some short words lack a merged `▁word` piece.
  * Punctuation-only pieces become empty placeholder groups so that separated words never merge.
  */
-export function groupPiecesIntoWords(pieces: ReadonlyArray<{ piece: string }>): WordGroup[] {
+export function groupPiecesIntoWords(
+	pieces: ReadonlyArray<{ piece: string; start?: number; end?: number }>
+): WordGroup[] {
 	const groups: WordGroup[] = []
 	let current: WordGroup | null = null
 
 	for (let i = 0; i < pieces.length; i++) {
 		const p = pieces[i]!
+		const prev = i > 0 ? pieces[i - 1] : undefined
 		const hasAlnum = hasWordContent(p.piece)
-		const startsNewWord = p.piece.startsWith(SPACE_SENTINEL) || i === 0
+
+		const hasWhitespaceGap =
+			prev != null && typeof p.start === "number" && typeof prev.end === "number" && p.start > prev.end
+
+		const startsNewWord = p.piece.startsWith(SPACE_SENTINEL) || hasWhitespaceGap || i === 0
 
 		if (startsNewWord) {
 			if (current) {

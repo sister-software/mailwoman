@@ -58,7 +58,7 @@ function isValidTransition(from: string, to: string): boolean {
 		return from === `B-${tag}` || from === `I-${tag}`
 	}
 
-	return true
+	return false
 }
 
 /**

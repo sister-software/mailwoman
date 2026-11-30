@@ -3,19 +3,16 @@
 
 import { dataRootPath, weightsOverlayPath } from "@mailwoman/core/data-root"
 import { walkNodes } from "@mailwoman/core/decoder"
-import { readLocalBuffer, readLocalJSONFile, readLocalTextFile } from "@mailwoman/core/fs/readers"
+import { readLocalTextFile } from "@mailwoman/core/fs/readers"
 import { pathExists } from "@mailwoman/core/fs/readers/stat"
 import { writeLocalTextFile } from "@mailwoman/core/fs/writers"
 import { resolvePackagePath } from "@mailwoman/core/module/resolvers"
 import { workspacePath } from "@mailwoman/core/paths"
 import { allRows } from "@mailwoman/core/utils"
 import { parseJSONStrict, prettyJSON } from "@mailwoman/core/values/json"
-import { NeuralAddressClassifier, parseGazetteerLexicon } from "@mailwoman/neural"
-import { anchorLookupFromPostcodes } from "@mailwoman/neural/channels/anchor-inference"
-import { MailwomanTokenizer } from "@mailwoman/neural/input/tokenizer"
-import { ONNXRunner } from "@mailwoman/neural/onnx-runner"
+import { NeuralAddressClassifier } from "@mailwoman/neural"
+import { createScorer } from "@mailwoman/neural/classifier/scorer"
 import { weightsCachePackageDir } from "@mailwoman/neural/weights"
-import { PostcodeBinaryLookup } from "@mailwoman/postcode/binary-resolver"
 import type { SpineAddressPointDatabase } from "@mailwoman/resolver-wof-sqlite/address/point/spine-schema"
 import { normalizeStreetForKeyLocale, streetLocaleForCountry } from "@mailwoman/resolver-wof-sqlite/labels/street"
 import { DatabaseClient } from "@mailwoman/sqlite/client"
@@ -204,33 +201,30 @@ export async function frParseRecall(
 				.toArray()
 
 	const classifier = await (async (): Promise<NeuralAddressClassifier> => {
-		if (!args.model || !args.tokenizer) return NeuralAddressClassifier.loadFromWeights({ locale: "en-US" })
+		if (!args.model) {
+			return NeuralAddressClassifier.loadFromWeights({
+				locale: "en-US",
+				...(options.weightsCache ? { cacheRoot: options.weightsCache } : {}),
+			})
+		}
 
-		const card = await readLocalJSONFile<{ labels: string[] }>(args.modelCard)
-
-		const anchor = anchorLookupFromPostcodes(
-			new PostcodeBinaryLookup(
-				await readLocalBuffer(await resolveWeightsSibling("postcode-us.bin", options.weightsCache))
-			).groups()
-		)
-
-		const lexiconPath = await resolveWeightsSibling("anchor-lexicon-v1.json", options.weightsCache)
-		const lexicon = parseGazetteerLexicon(await readLocalJSONFile(lexiconPath))
-
-		const [tokenizer, runner] = await Promise.all([
-			MailwomanTokenizer.loadFromFile(args.tokenizer),
-			ONNXRunner.create(args.model),
+		const [anchorLookupPath, gazetteerLexiconPath] = await Promise.all([
+			resolveWeightsSibling("postcode-us.bin", options.weightsCache),
+			resolveWeightsSibling("anchor-lexicon-v1.json", options.weightsCache),
 		])
 
-		return new NeuralAddressClassifier({
-			tokenizer,
-			runner,
-			labels: card.labels,
-			postcodeAnchorLookup: anchor,
-			gazetteerLexicon: lexicon,
-			suppressGazetteerNearPostcode: "on",
-			addressSystemConventions: "auto",
-			bridgePunctuationGaps: "on",
+		return createScorer({
+			modelPath: args.model,
+			...(args.tokenizer ? { tokenizerPath: args.tokenizer } : {}),
+			modelCardPath: args.modelCard,
+			anchorLookupPath,
+			gazetteerLexiconPath: gazetteerLexiconPath.toString(),
+			strict: false,
+			overrides: {
+				conventions: "auto",
+				bridge: "on",
+				suppressGazetteerNearPostcode: "on",
+			},
 		})
 	})()
 

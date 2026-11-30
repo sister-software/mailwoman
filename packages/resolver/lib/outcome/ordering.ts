@@ -91,7 +91,15 @@ function orderGroup(members: readonly ResolvedPlace[]): ResolvedPlace[] {
 	}
 
 	// A merge of the per-layer runs: the next member is the run head with the largest `s(e)`.
-	const runs = LAYER_ORDER.map((layer) => members.filter((m) => (m.layer ?? OutcomeLayer.Candidate) === layer))
+	// Any candidate whose layer sits outside `LAYER_ORDER` joins a trailing run
+	// so `orderGroup` stays a permutation.
+	const knownLayers = new Set<string>(LAYER_ORDER)
+
+	const runs = [
+		...LAYER_ORDER.map((layer) => members.filter((m) => (m.layer ?? OutcomeLayer.Candidate) === layer)),
+		members.filter((m) => !knownLayers.has(m.layer ?? OutcomeLayer.Candidate)),
+	]
+
 	const merged: ResolvedPlace[] = []
 
 	while (runs.some((run) => run.length)) {

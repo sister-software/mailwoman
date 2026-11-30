@@ -219,9 +219,14 @@ export class NeuralAddressClassifier {
 		this.labels = cfg.labels ?? STAGE2_BIO_LABELS
 		this.decodeMode = cfg.decode ?? (cfg.byteStem && cfg.semiCRFGrammar ? "semi-crf" : "viterbi")
 		const structural = buildBIOTransitionMask(this.labels)
+		const startMask = buildBIOStartMask(this.labels)
 
 		this.transitions = cfg.transitions ? addTransitionMatrices(structural, cfg.transitions) : structural
-		this.startTransitions = cfg.startTransitions ?? buildBIOStartMask(this.labels)
+
+		this.startTransitions = cfg.startTransitions
+			? cfg.startTransitions.map((score, idx) => score + startMask[idx]!)
+			: startMask
+
 		this.endTransitions = cfg.endTransitions ?? buildBIOEndMask(this.labels)
 	}
 
@@ -872,9 +877,10 @@ export class NeuralAddressClassifier {
 		let healedConfidence: Map<number, number> | null = null
 
 		// The default matches the shipped pipeline so a bare classifier decodes as production does,
-		// but the character path and semi-CRF decoder skip word-consistency repair.
+		// but the character path, byte-stem encoder, and semi-CRF decoder skip word-consistency
+		// repair because their units omit SentencePiece's `▁` word-boundary sentinel.
 		const wordConsistency: WordConsistencySetting =
-			this.cfg.charEncoder || useSemiCRF
+			this.cfg.charEncoder || this.cfg.byteStem || useSemiCRF
 				? "off"
 				: (opts?.enforceWordConsistency ?? this.cfg.enforceWordConsistency ?? WORD_CONSISTENCY_SHIP_DEFAULT)
 

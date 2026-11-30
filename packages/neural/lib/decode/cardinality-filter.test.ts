@@ -87,4 +87,17 @@ describe("decodeWithCardinalityFilter", () => {
 		expect(choice.rank).toBe(0)
 		expect(choice.fellBack).toBe(false)
 	})
+
+	it("falls back to viterbi when viterbiKBest filters every path below the sentinel cutoff", () => {
+		const deepNegative = [
+			[-1e9, -1e9, -1e9, -1e9, -1e9],
+			[-1e9, -1e9, -1e9, -1e9, -1e9],
+		]
+
+		const choice = decodeWithCardinalityFilter({ emissions: deepNegative, ...masks }, LABELS, all(2))
+
+		expect(choice.result.path).toHaveLength(2)
+		expect(choice.rank).toBe(0)
+		expect(choice.fellBack).toBe(true)
+	})
 })

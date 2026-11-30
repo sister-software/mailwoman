@@ -445,6 +445,37 @@ describe("groupPiecesIntoWords — interior punctuation (real fixture tokenizer)
 		const nonEmptyGroups = groups.filter((g) => g.fstToken !== "")
 		expect(nonEmptyGroups.map((g) => g.fstToken)).toEqual(["stockton", "lancashire"])
 	})
+
+	it("splits byte-stem pieces at UTF-16 whitespace gaps while keeping interior hyphens and apostrophes joined", () => {
+		const spaced = [
+			{ piece: "1600", start: 0, end: 4 },
+			{ piece: "North", start: 5, end: 10 },
+			{ piece: "Avenue", start: 11, end: 17 },
+			{ piece: ",", start: 17, end: 18 },
+			{ piece: "Kasbeer", start: 19, end: 26 },
+			{ piece: ",", start: 26, end: 27 },
+			{ piece: "IL", start: 28, end: 30 },
+		]
+
+		const spacedTokens = groupPiecesIntoWords(spaced)
+			.filter((g) => g.fstToken !== "")
+			.map((g) => g.fstToken)
+
+		expect(spacedTokens).toEqual(["1600", "north", "avenue", "kasbeer", "il"])
+
+		const hyphenated = [
+			{ piece: "Bishop", start: 0, end: 6 },
+			{ piece: "'", start: 6, end: 7 },
+			{ piece: "s", start: 7, end: 8 },
+			{ piece: "Stortford", start: 9, end: 18 },
+		]
+
+		const hyphenTokens = groupPiecesIntoWords(hyphenated)
+			.filter((g) => g.fstToken !== "")
+			.map((g) => g.fstToken)
+
+		expect(hyphenTokens).toEqual(["bishops", "stortford"])
+	})
 })
 
 describe("groupPiecesIntoWords — byte-fallback placeholder never leaks into fstToken (paired-punctuation audit)", () => {

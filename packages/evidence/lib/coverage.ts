@@ -124,7 +124,7 @@ export function requireExclusionBasis(input: RequireExclusionInput): Exclusion |
 
 	if (input.probeFold !== input.layerFold) return null
 
-	if (input.countries && input.country && !input.countries.has(input.country.toUpperCase())) return null
+	if (input.countries && (!input.country || !input.countries.has(input.country.toUpperCase()))) return null
 
 	const basis = input.cell.basis
 

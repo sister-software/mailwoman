@@ -26,27 +26,20 @@
 
 import type { ComponentTag } from "@mailwoman/codex/component"
 import { decodeAsJSON, type TreeViolation, validateTree } from "@mailwoman/core/decoder"
-import { readLocalBuffer, readLocalJSONFile, readLocalTextFile } from "@mailwoman/core/fs/readers"
+import { readLocalBuffer, readLocalTextFile } from "@mailwoman/core/fs/readers"
 import { writeLocalJSONFile } from "@mailwoman/core/fs/writers"
 import { runIfScript } from "@mailwoman/core/scripting"
 import { parseArguments } from "@mailwoman/core/scripting/arguments"
 import type { ClassificationRecord } from "@mailwoman/core/types"
 import { tryParsingJSON, stringifyJSON } from "@mailwoman/core/values/json"
-import {
-	type AnchorLookup,
-	type GazetteerLexicon,
-	NeuralAddressClassifier,
-	parseAnchorLookup,
-	parseGazetteerLexicon,
-} from "@mailwoman/neural"
+import { NeuralAddressClassifier } from "@mailwoman/neural"
 import {
 	type AddressSystemConventions,
 	DEFAULT_TOGGLE,
 	parseAddressSystemConventions,
 	type Toggle,
 } from "@mailwoman/neural/classifier/options"
-import { MailwomanTokenizer } from "@mailwoman/neural/input/tokenizer"
-import { ONNXRunner } from "@mailwoman/neural/onnx-runner"
+import { createScorer } from "@mailwoman/neural/classifier/scorer"
 import { deserializeFST } from "@mailwoman/resolver-wof-sqlite/fst"
 import { loadStreetMorphologyFST } from "@mailwoman/resolver-wof-sqlite/labels/street"
 import { basename, PathBuilder, type PathBuilderLike } from "path-ts"
@@ -713,46 +706,22 @@ async function main(): Promise<void> {
 
 	console.error("Loading neural classifier...")
 
-	let neural: NeuralAddressClassifier
-
-	if (args.modelPath && args.tokenizerPath && args.modelCardPath) {
-		const modelCard = await readLocalJSONFile<{ labels: readonly string[] }>(args.modelCardPath)
-		const labels: readonly string[] = modelCard.labels
-
-		const [tokenizer, runner] = await Promise.all([
-			MailwomanTokenizer.loadFromFile(args.tokenizerPath),
-			ONNXRunner.create(args.modelPath),
-		])
-
-		// Gaz-trained models (v4.2.0+) must be fed the lexicon + the postcode-anchor
-		// lookup with near-postcode suppression.
-		// Zero-filled clues depress country recall and fake an affix crash
-		// (the ship config. See CONTRIBUTING_MODEL_WORK eval invariants).
-		let gazetteerLexicon: GazetteerLexicon | null = null
-
-		if (args.gazetteerLexiconPath) {
-			gazetteerLexicon = parseGazetteerLexicon(await readLocalJSONFile(args.gazetteerLexiconPath))
-		}
-
-		let postcodeAnchorLookup: AnchorLookup | null = null
-
-		if (args.anchorLookupPath) {
-			postcodeAnchorLookup = parseAnchorLookup(await readLocalJSONFile(args.anchorLookupPath))
-		}
-
-		neural = new NeuralAddressClassifier({
-			tokenizer,
-			runner,
-			labels,
-			...(gazetteerLexicon ? { gazetteerLexicon, suppressGazetteerNearPostcode: "on" } : {}),
-			...(postcodeAnchorLookup ? { postcodeAnchorLookup } : {}),
-			// `--conventions auto|<system>` enables the address-system conventions mask.
-			addressSystemConventions: args.conventions,
-			bridgePunctuationGaps: args.bridgePunctuationGaps,
-		})
-	} else {
-		neural = await NeuralAddressClassifier.loadFromWeights()
-	}
+	const neural: NeuralAddressClassifier =
+		args.modelPath && args.modelCardPath
+			? await createScorer({
+					modelPath: args.modelPath,
+					...(args.tokenizerPath ? { tokenizerPath: args.tokenizerPath } : {}),
+					modelCardPath: args.modelCardPath,
+					...(args.gazetteerLexiconPath ? { gazetteerLexiconPath: args.gazetteerLexiconPath } : {}),
+					...(args.anchorLookupPath ? { anchorLookupPath: args.anchorLookupPath } : {}),
+					strict: false,
+					overrides: {
+						conventions: args.conventions,
+						bridge: args.bridgePunctuationGaps,
+						...(args.gazetteerLexiconPath ? { suppressGazetteerNearPostcode: "on" } : {}),
+					},
+				})
+			: await NeuralAddressClassifier.loadFromWeights()
 
 	let adminFST: ReturnType<typeof deserializeFST> | null = null
 

@@ -51,6 +51,11 @@ describe("the license-state policy", () => {
 		expect(licenseStateAfterRefund(current, { amount: 25_000, amount_refunded: refunded })).toBe(expected)
 	})
 
+	it("does not revoke an active license on a zero-amount refund event", () => {
+		expect(licenseStateAfterRefund(LicenseState.Active, { amount: 0, amount_refunded: 0 })).toBe(LicenseState.Review)
+		expect(licenseStateAfterRefund(LicenseState.Revoked, { amount: 0, amount_refunded: 0 })).toBe(LicenseState.Revoked)
+	})
+
 	it("the public word for review is active; every other state is its own word", () => {
 		expect(publicLicenseStatus(LicenseState.Review)).toBe("active")
 		expect(publicLicenseStatus(LicenseState.Active)).toBe("active")

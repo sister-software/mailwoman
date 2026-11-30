@@ -326,10 +326,24 @@ export function buildAddressTree(raw: string, tokens: DecoderToken[], opts: Buil
 	const roots: AddressNode[] = []
 	const parentOf = containmentFor(opts.system, opts.country)
 
+	const parentBySpan = new Map<AddressNode, AddressNode>()
+
+	const wouldCycle = (child: AddressNode, candidate: AddressNode): boolean => {
+		let cur: AddressNode | undefined = candidate
+
+		while (cur) {
+			if (cur === child) return true
+			cur = parentBySpan.get(cur)
+		}
+
+		return false
+	}
+
 	for (const span of spans) {
 		const parent = findParent(span, spans, parentOf)
 
-		if (parent) {
+		if (parent && !wouldCycle(span, parent)) {
+			parentBySpan.set(span, parent)
 			parent.children.push(span)
 		} else {
 			roots.push(span)

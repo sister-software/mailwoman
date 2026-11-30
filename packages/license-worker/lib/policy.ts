@@ -89,7 +89,7 @@ export function licenseStateAfterRefund(
 	current: LicenseState,
 	charge: Pick<Stripe.Charge, "amount" | "amount_refunded">
 ): LicenseState {
-	if (charge.amount_refunded >= charge.amount) return LicenseState.Revoked
+	if (charge.amount > 0 && charge.amount_refunded >= charge.amount) return LicenseState.Revoked
 
 	return current === LicenseState.Revoked ? current : LicenseState.Review
 }

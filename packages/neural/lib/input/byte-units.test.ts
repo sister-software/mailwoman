@@ -400,4 +400,84 @@ describe("v9 NeuralAddressClassifier byte-stem, semi-crf decoder, and ScriptRout
 		expect(await routed.forInput("東京都千代田区1-1")).toBe(classifier)
 		expect(loadFamily).not.toHaveBeenCalled()
 	})
+
+	test("byte-stem with viterbi decode skips SentencePiece word-consistency merging across separate words", async () => {
+		const labels = ["O", "B-house_number", "I-house_number", "B-street", "I-street", "B-locality", "I-locality"]
+
+		const runner: NeuralRunner = {
+			infer: vi.fn(),
+			inferByteStem: vi.fn(async (): Promise<InferResult> => ({
+				// 3 space-separated byte units: "10", "Main", "Boston"
+				logits: [
+					[-5, 6, -5, -5, -5, -5, -5],
+					[-5, -5, -5, 6, -5, -5, -5],
+					[-5, -5, -5, -5, -5, 6, -5],
+				],
+				numLabels: labels.length,
+				localeLogits: null,
+				addressSystemLogits: null,
+				spanScores: null,
+				maxSpan: null,
+			})),
+		}
+
+		const classifier = new NeuralAddressClassifier({
+			byteStem: { byteWindow: 32, maxLength: 128 },
+			runner,
+			labels,
+			decode: "viterbi",
+		})
+
+		const tree = await classifier.parse("10 Main Boston")
+		const trace = await classifier.traceParse("10 Main Boston")
+
+		expect(decodeAsJSON(tree)).toEqual({
+			house_number: "10",
+			street: "Main",
+			locality: "Boston",
+		})
+
+		expect(trace.repairs.find((r) => r.pass === "wordConsistency")).toBeUndefined()
+	})
+
+	test("learned startTransitions still forbid starting a sequence with an I-* BIO label", async () => {
+		const labels = ["O", "B-venue", "I-venue"]
+
+		const runner: NeuralRunner = {
+			infer: vi.fn(),
+			inferByteStem: vi.fn(async (): Promise<InferResult> => ({
+				// Raw logits favor I-venue on position 0, and the structural start mask still blocks it.
+				logits: [
+					[-5, 2, 10],
+					[-5, 1, 5],
+				],
+				numLabels: labels.length,
+				localeLogits: null,
+				addressSystemLogits: null,
+				spanScores: null,
+				maxSpan: null,
+			})),
+		}
+
+		const classifier = new NeuralAddressClassifier({
+			byteStem: { byteWindow: 32, maxLength: 128 },
+			runner,
+			labels,
+			decode: "viterbi",
+			startTransitions: [0, 0, 0],
+		})
+
+		const trace = await classifier.traceParse("North Plaza")
+
+		expect(trace.tokens.map((t) => t.label)).toEqual(["B-venue", "I-venue"])
+	})
+
+	test("leading combining marks group with following word characters matching Rust segment_byte_units", () => {
+		const units = segmentByteUnits("\u0301a \u2E80")
+
+		expect(units.map((u) => ({ text: u.text, start: u.start, end: u.end }))).toEqual([
+			{ text: "\u0301a", start: 0, end: 2 },
+			{ text: "\u2E80", start: 3, end: 4 },
+		])
+	})
 })

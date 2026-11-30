@@ -98,13 +98,15 @@ function isUnicodeSpace(cp: number): boolean {
  */
 function isUnspacedCJK(cp: number, ch: string): boolean {
 	if (
+		(cp >= 0x2e_80 && cp <= 0x2f_df) ||
 		(cp >= 0x30_40 && cp <= 0x30_ff) ||
 		(cp >= 0x31_f0 && cp <= 0x31_ff) ||
 		(cp >= 0x34_00 && cp <= 0x4d_bf) ||
 		(cp >= 0x4e_00 && cp <= 0x9f_ff) ||
 		(cp >= 0xf9_00 && cp <= 0xfa_ff) ||
-		(cp >= 0xff_66 && cp <= 0xff_9f) ||
-		(cp >= 0x2_00_00 && cp <= 0x2_fa_1f)
+		(cp >= 0xff_65 && cp <= 0xff_9f) ||
+		(cp >= 0x2_00_00 && cp <= 0x2_fa_1f) ||
+		(cp >= 0x3_00_00 && cp <= 0x3_23_af)
 	) {
 		return true
 	}
@@ -166,7 +168,7 @@ export function segmentByteUnits(raw: string): readonly ByteUnit[] {
 			continue
 		}
 
-		if (RE_LETTER.test(ch)) {
+		if (RE_LETTER.test(ch) || RE_COMBINING_MARK.test(ch)) {
 			pos += step
 
 			while (pos < len) {

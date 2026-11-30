@@ -95,6 +95,9 @@ export function decodeWithCardinalityFilter(
 	depth = CARDINALITY_FILTER_DEPTH
 ): CardinalityChoice {
 	const candidates = viterbiKBest(input, depth)
+
+	if (!candidates.length) return { result: viterbi(input), rank: 0, fellBack: true }
+
 	const rank = candidates.findIndex((candidate) => !repeatsSingletonTag(candidate.path, labels, counted))
 
 	if (rank === -1) return { result: candidates[0]!, rank: 0, fellBack: true }

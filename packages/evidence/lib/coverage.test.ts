@@ -70,6 +70,25 @@ describe("requireExclusionBasis", () => {
 			})
 		).toBeNull()
 	})
+
+	it("refuses when a probe is country-scoped and the location's country is unknown", () => {
+		expect(
+			requireExclusionBasis({
+				...BASE,
+				country: null,
+				countries: new Set(["GB"]),
+				cell: { basis: CoverageBasis.Designated },
+			})
+		).toBeNull()
+
+		expect(
+			requireExclusionBasis({
+				...BASE,
+				countries: new Set(["GB"]),
+				cell: { basis: CoverageBasis.Designated },
+			})
+		).toBeNull()
+	})
 })
 
 describe("foldIdentity", () => {
