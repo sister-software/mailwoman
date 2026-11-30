@@ -16,17 +16,30 @@ import type { MessageBatchRequest } from "#tools/anthropic/batches"
 import { type SeedSurface, type ShapeSeed, SurfaceSlot } from "#tools/prominent-shapes/seeds"
 
 /**
+ * The worked example of the instructions: a place's surface lines as a request renders them,
+ * and one form citing the second name and the second country by their numbered keys.
+ */
+const SHAPE_KEY_EXAMPLE = {
+	surfaces: 'n1="Munich" n2="München"[deu] with country surfaces c1="Germany" c2="Deutschland"[deu],',
+	form: '{"raw": "München, Deutschland", "uses": ["n2", "c2"]}',
+} as const
+
+/**
  * The instructions every request shares.
  */
 export const SHAPE_SYSTEM_PROMPT = [
 	"You write the short queries people type into a map or geocoder search box to find a well-known place.",
 	"",
-	"Each request names one country and lists places in it. Every place lists its surfaces, each under a key:",
+	"Each request names one country and lists places in it. Every place lists its surfaces, each under a key",
+	"made of a slot letter and a number, such as n1, n2 or c3. The letter is the surface's slot:",
 	"n = the place's own name, p = its parent city, r = its region (state, province, prefecture),",
 	"a = the region's abbreviation, c = the country. A bracket after a surface is its language code.",
 	"",
 	"For each place, write the queries a person would plausibly type, and for each give `raw` (the query text)",
 	"and `uses` (the keys of the surfaces it contains, in the order they appear in `raw`).",
+	"`uses` lists the numbered keys exactly as supplied, never the bare letter: for a place listing",
+	SHAPE_KEY_EXAMPLE.surfaces,
+	`the form ${SHAPE_KEY_EXAMPLE.form} is right, and "uses": ["n", "c"] is wrong.`,
 	"",
 	"Rules:",
 	"- `raw` contains only the cited surfaces and separators (spaces, commas, and the separators the country's",

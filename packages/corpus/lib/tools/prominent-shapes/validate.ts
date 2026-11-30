@@ -6,6 +6,7 @@
  *
  *   A form is kept only when it cites surfaces the seed supplied, each cited surface is found in the
  *   form's text under the case and whitespace fold, and the text outside those spans is separators.
+ *   A form that cites a slot letter in place of a numbered key is kept when one key of that slot passes.
  *   The last rule is what refuses a name the seed didn't supply: an alias, an exonym or a typo
  *   leaves letters outside every span.
  *   A refused form is dropped and counted under its reason.
@@ -39,6 +40,14 @@ export const FormDrop = {
 	 * The form cites a key the seed doesn't hold.
 	 */
 	UnknownSurface: "unknown_surface_key",
+	/**
+	 * The form cites a bare slot letter, and no choice of that slot's keys passes every other rule.
+	 */
+	LetterUnresolved: "slot_letter_without_passing_key",
+	/**
+	 * The form cites a bare slot letter, and more than one choice of that slot's keys passes every other rule.
+	 */
+	LetterAmbiguous: "slot_letter_with_several_passing_keys",
 	/**
 	 * The cited slots are a combination the label policy doesn't write.
 	 */
@@ -105,6 +114,11 @@ export interface ValidatedForm {
 	shape: string
 	raw: string
 	spans: CandidateSpan[]
+	/**
+	 * Whether the form cited a bare slot letter (`n`) rather than a key (`n2`),
+	 * and the letter was resolved to the one key of that slot the text passes with.
+	 */
+	keys_from_letters: boolean
 }
 
 /**
@@ -279,10 +293,37 @@ function locateInOrder(
 }
 
 /**
+ * Every choice of one item from each list, in the lists' order.
+ * A list without an item leaves no choice.
+ */
+function* choices<T>(lists: ReadonlyArray<readonly T[]>): Generator<T[]> {
+	const [head, ...rest] = lists
+
+	if (!head) {
+		yield []
+
+		return
+	}
+
+	for (const item of head) {
+		for (const tail of choices(rest)) {
+			yield [item, ...tail]
+		}
+	}
+}
+
+function isSurfaceSlot(key: string): key is SurfaceSlot {
+	return (Object.values(SurfaceSlot) as string[]).includes(key)
+}
+
+/**
  * Checks one returned form against its seed.
  *
- * The surfaces are located in the cited order first and then in every other order,
- * and the first order that leaves only separators outside the spans is kept.
+ * A bare slot letter cited as a key stands for a key of that slot.
+ * Each choice of keys is checked under the rules a numbered citation passes.
+ *
+ * The form is kept only when exactly one choice passes, so a letter never decides
+ * between two surfaces the text could both be.
  */
 export function validateForm(seed: ShapeSeed, form: ReturnedForm): ValidatedForm | FormDrop {
 	const raw = form.raw.trim()
@@ -290,12 +331,53 @@ export function validateForm(seed: ShapeSeed, form: ReturnedForm): ValidatedForm
 	if (raw === "" || raw.length > MAX_RAW_LENGTH || /[\n\r\t]/u.test(raw)) return FormDrop.Length
 
 	const byKey = new Map(seed.surfaces.map((surface) => [surface.key, surface]))
-	const cited = form.uses.map((key) => byKey.get(key))
+	const options: SeedSurface[][] = []
+	let fromLetters = false
 
-	if (!cited.length || cited.some((surface) => !surface)) return FormDrop.UnknownSurface
+	for (const key of form.uses) {
+		const surface = byKey.get(key)
 
-	const surfaces = cited as SeedSurface[]
+		if (surface) {
+			options.push([surface])
+		} else if (isSurfaceSlot(key)) {
+			fromLetters = true
+			options.push(seed.surfaces.filter((candidate) => candidate.slot === key))
+		} else {
+			return FormDrop.UnknownSurface
+		}
+	}
 
+	if (!options.length) return FormDrop.UnknownSurface
+
+	if (!fromLetters) return validateCitedSurfaces(seed, raw, options.flat(), false)
+
+	let passing: ValidatedForm | null = null
+
+	for (const surfaces of choices(options)) {
+		const result = validateCitedSurfaces(seed, raw, surfaces, true)
+
+		if (typeof result === "string") continue
+
+		if (passing) return FormDrop.LetterAmbiguous
+
+		passing = result
+	}
+
+	return passing ?? FormDrop.LetterUnresolved
+}
+
+/**
+ * Checks a form's text against the surfaces it cites.
+ *
+ * The surfaces are located in the cited order first and then in every other order,
+ * and the first order that leaves only separators outside the spans is kept.
+ */
+function validateCitedSurfaces(
+	seed: ShapeSeed,
+	raw: string,
+	surfaces: readonly SeedSurface[],
+	fromLetters: boolean
+): ValidatedForm | FormDrop {
 	if (!slotsAllowed(seed, surfaces)) return FormDrop.SlotsNotAllowed
 
 	if (
@@ -349,6 +431,7 @@ export function validateForm(seed: ShapeSeed, form: ReturnedForm): ValidatedForm
 				surface: surface.text,
 				origin: surface.origin,
 			})),
+			keys_from_letters: fromLetters,
 		}
 	}
 
@@ -381,6 +464,73 @@ export function validatePlaceForms(
 	}
 
 	return { kept, drops }
+}
+
+/**
+ * What one request's response held: the kept forms, the drops by reason,
+ * the forms returned and the places answered.
+ */
+export interface ValidatedResponse {
+	kept: ValidatedForm[]
+	drops: Partial<Record<string, number>>
+	returned: number
+	answered: Set<number>
+}
+
+/**
+ * Validates the response text of one request against the request's seeds,
+ * or returns `null` when the text isn't the schema's shape.
+ */
+export function validateResponse(text: string, seeds: readonly ShapeSeed[]): ValidatedResponse | null {
+	const places = parseShapeResponse(text)
+
+	if (!places) return null
+
+	const byID = new Map(seeds.map((seed) => [String(seed.wof_id), seed]))
+	const kept: ValidatedForm[] = []
+	const drops: Partial<Record<string, number>> = {}
+	const answered = new Set<number>()
+	let returned = 0
+
+	for (const place of places) {
+		const seed = byID.get(place.id)
+
+		returned += place.forms.length
+
+		if (!seed || answered.has(seed.wof_id)) {
+			const reason = seed ? "repeated_place" : "place_not_in_request"
+
+			drops[reason] = (drops[reason] ?? 0) + place.forms.length
+
+			continue
+		}
+
+		answered.add(seed.wof_id)
+
+		const result = validatePlaceForms(seed, place.forms)
+
+		kept.push(...result.kept)
+
+		for (const [reason, n] of Object.entries(result.drops)) {
+			drops[reason] = (drops[reason] ?? 0) + n
+		}
+	}
+
+	return { kept, drops, returned, answered }
+}
+
+/**
+ * The reason every form of a response dropped under, or `null` when a form was kept,
+ * the response held no form, or its forms dropped under more than one reason.
+ *
+ * One reason taking a whole response is a fault of the request or of the validator rather than of a form.
+ */
+export function wholeResponseDropReason(response: ValidatedResponse): string | null {
+	const reasons = Object.entries(response.drops).filter(([, n]) => (n ?? 0) > 0)
+
+	if (response.kept.length || response.returned === 0 || reasons.length !== 1) return null
+
+	return reasons[0]![0]
 }
 
 /**
