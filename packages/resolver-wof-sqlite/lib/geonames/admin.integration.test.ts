@@ -208,6 +208,63 @@ test("a matched place writes no row, adds its names to the record it matched, an
 	])
 })
 
+test("a matched place gives its population to a record that has none, and a record with one keeps it", async () => {
+	await using fixtureDirectory = await temporaryDirectory("geonames-population-")
+	const fixture = fixtureDirectory.path
+
+	const place = (id: string, name: string, population: string) =>
+		row({ 0: id, 1: name, 2: name, 4: "-35.28", 5: "149.13", 6: "P", 7: "PPL", 8: "AU", 14: population })
+
+	await writeLocalTextFile(
+		[
+			// A suburb row that shares the city's record is read first and has the smaller population.
+			place("1", "Canberra", "12000"),
+			place("2", "Canberra", "367752"),
+			place("3", "Sydney", "4627345"),
+			place("4", "Hall", "0"),
+		].join("\n"),
+		fixture("AU.txt")
+	)
+
+	using matched = DatabaseClient.temp<WOFDatabase>()
+
+	matched.exec(`CREATE TABLE spr (id INTEGER PRIMARY KEY, parent_id INTEGER, name TEXT, placetype TEXT, country TEXT,
+		 latitude REAL, longitude REAL, min_latitude REAL, min_longitude REAL, max_latitude REAL, max_longitude REAL,
+		 is_current INTEGER, is_deprecated INTEGER, is_ceased INTEGER, is_superseded INTEGER, is_superseding INTEGER, lastmodified INTEGER)`)
+
+	matched.exec(
+		`CREATE TABLE names (id INTEGER, name TEXT, placetype TEXT, country TEXT, language TEXT, privateuse TEXT, official INTEGER, lastmodified INTEGER, source TEXT)`
+	)
+
+	matched.exec(
+		`CREATE TABLE ancestors (id INTEGER, ancestor_id INTEGER, ancestor_placetype TEXT, lastmodified INTEGER)`
+	)
+
+	matched.exec(`CREATE TABLE place_population (id INTEGER PRIMARY KEY, population INTEGER)`)
+	// Sydney's record has a population of its own, and Hall's has a zero row.
+	matched.exec(`INSERT INTO place_population (id, population) VALUES (200, 5000000), (300, 0)`)
+
+	const records = new Map([
+		["Canberra", { id: 100, placetype: "locality" }],
+		["Sydney", { id: 200, placetype: "locality" }],
+		["Hall", { id: 300, placetype: "locality" }],
+	])
+
+	await ingestGeonamesAliases(matched, ["AU"], fixture, () => {}, {
+		existing: {
+			match: (candidate) => records.get(candidate.name) ?? null,
+			claimName: () => false,
+			onGap: () => {},
+		},
+	})
+
+	expect(matched.prepare("SELECT id, population FROM place_population ORDER BY id").all()).toEqual([
+		{ id: 100, population: 367_752 },
+		{ id: 200, population: 5_000_000 },
+		{ id: 300, population: 0 },
+	])
+})
+
 test("recognizes a PCLS special-administrative-region as the country (HK/MO/PS)", async () => {
 	await using dDirectory = await temporaryDirectory("geonames-pcls-")
 	const d = dDirectory.path
