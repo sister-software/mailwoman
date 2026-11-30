@@ -40,6 +40,8 @@
 		"osm-": "address"
 	},
 	"geonames_natural_classes": ["H", "T", "U", "V"],
+	"geonames_venue_classes": ["L"],
+	"geonames_transit_codes": ["AIRP", "AIRF", "AIRH", "RSTN", "RSTP", "MTRO", "BUSTN", "BUSTP", "PRT", "FY"],
 	"sources": {
 		"adressur-fo": "address",
 		"ads": "address",

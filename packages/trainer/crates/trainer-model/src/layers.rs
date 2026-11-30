@@ -145,6 +145,7 @@ pub struct MultiheadAttention {
 	pub in_proj_weight: Tensor,
 	pub in_proj_bias: Tensor,
 	pub out_proj: Linear,
+	pub rel_pos_bias: Option<(Embedding, i64)>,
 	embed_dim: i64,
 	num_heads: i64,
 	dropout: f64,
@@ -165,19 +166,35 @@ impl MultiheadAttention {
 			in_proj_weight,
 			in_proj_bias,
 			out_proj,
+			rel_pos_bias: None,
 			embed_dim,
 			num_heads,
 			dropout,
 		}
 	}
 
+	/// Attaches a zero-initialized relative-position bias table `[2 * max_dist + 1, num_heads]` after base init so v8
+	/// models without relative-position bias draw identical RNG sequences.
+	pub fn attach_rel_pos_bias(&mut self, store: &mut Store, prefix: &str, max_dist: i64) {
+		let emb = Embedding::new(
+			store,
+			&name(prefix, "rel_pos_bias"),
+			2 * max_dist + 1,
+			self.num_heads,
+			None,
+		);
+		init::zeros_(&emb.weight);
+		self.rel_pos_bias = Some((emb, max_dist));
+	}
+
 	pub fn num_heads(&self) -> i64 {
 		self.num_heads
 	}
 
-	/// The fast path `MultiheadAttention.forward` takes: eval mode, no autocast, and no gradient needed.
+	/// The fast path `MultiheadAttention.forward` takes: eval mode, no autocast, no relative-position bias, and no
+	/// gradient needed.
 	fn takes_fast_path(&self, mode: Mode, autocast: bool) -> bool {
-		if mode.training() || self.num_heads % 2 != 0 || autocast {
+		if self.rel_pos_bias.is_some() || mode.training() || self.num_heads % 2 != 0 || autocast {
 			return false;
 		}
 		!(crate::autocast::grad_enabled() && self.in_proj_weight.requires_grad())
@@ -231,7 +248,7 @@ impl MultiheadAttention {
 		let src_len = k.size()[0];
 		let k = k.view([src_len, bsz * heads, head_dim]).transpose(0, 1);
 		let v = v.view([src_len, bsz * heads, head_dim]).transpose(0, 1);
-		let attn_mask = kpm.map(|m| {
+		let mut attn_mask = kpm.map(|m| {
 			let merged = m
 				.view([bsz, 1, 1, src_len])
 				.expand([-1, heads, -1, -1], false)
@@ -242,6 +259,16 @@ impl MultiheadAttention {
 				merged.view([bsz, heads, -1, src_len])
 			}
 		});
+		if let Some((rel_emb, max_dist)) = &self.rel_pos_bias {
+			let pos_q = Tensor::arange(tgt_len, (Kind::Int64, x.device())).unsqueeze(1);
+			let pos_k = Tensor::arange(src_len, (Kind::Int64, x.device())).unsqueeze(0);
+			let rel = (pos_q - pos_k).clamp(-*max_dist, *max_dist) + *max_dist;
+			let bias = rel_emb.forward(&rel).permute([2, 0, 1]).unsqueeze(0).to_kind(x.kind());
+			attn_mask = Some(match attn_mask {
+				Some(m) => m + bias,
+				None => bias,
+			});
+		}
 		let dropout_p = if mode.training() { self.dropout } else { 0.0 };
 		let q = q.view([bsz, heads, tgt_len, head_dim]);
 		let k = k.view([bsz, heads, src_len, head_dim]);
@@ -373,4 +400,147 @@ impl CharCnn {
 fn conv_len(x: &Tensor, conv: &Conv1d) -> i64 {
 	let k = conv.weight.size()[2];
 	x.size()[2] + 2 * (k / 2) - k + 1
+}
+
+/// The v9 UTF-8 byte-CNN stem (`BYTE_VOCAB_SIZE = 257`, `BYTE_PAD_ID = 256`): embeds each unit's byte window,
+/// applies parallel 1-D convolutions, masks padding bytes to `-1e4`, max-pools over the byte window, and projects
+/// into the backbone hidden dimension.
+pub struct ByteStem {
+	pub byte_embeddings: Embedding,
+	pub convs: Vec<Conv1d>,
+	pub proj: Linear,
+	pad_byte_id: i64,
+	dropout: f64,
+}
+
+impl ByteStem {
+	pub const VOCAB_SIZE: i64 = 257;
+	pub const PAD_BYTE_ID: i64 = 256;
+
+	pub fn new(
+		store: &mut Store,
+		prefix: &str,
+		byte_embed_dim: i64,
+		hidden: i64,
+		kernel_sizes: &[i64],
+		dropout: f64,
+	) -> Self {
+		let byte_embeddings = Embedding::new(
+			store,
+			&name(prefix, "byte_embeddings"),
+			Self::VOCAB_SIZE,
+			byte_embed_dim,
+			Some(Self::PAD_BYTE_ID),
+		);
+		let stem_target = if hidden >= 384 { 384 } else { hidden };
+		let per_kernel = (stem_target / kernel_sizes.len() as i64).max(1);
+		let convs: Vec<Conv1d> = kernel_sizes
+			.iter()
+			.enumerate()
+			.map(|(i, &k)| {
+				Conv1d::new(
+					store,
+					&name(prefix, &format!("convs.{i}")),
+					byte_embed_dim,
+					per_kernel,
+					k,
+				)
+			})
+			.collect();
+		let proj = Linear::new(
+			store,
+			&name(prefix, "proj"),
+			per_kernel * kernel_sizes.len() as i64,
+			hidden,
+			true,
+		);
+		// Initialize byte embeddings small-normal with padding row zeroed, convs and proj Xavier with zero biases.
+		init::normal_(&byte_embeddings.weight, 0.0, 0.02);
+		tch::no_grad(|| {
+			let _ = byte_embeddings.weight.get(Self::PAD_BYTE_ID).zero_();
+		});
+		for conv in &convs {
+			init::xavier_uniform_(&conv.weight);
+			init::zeros_(&conv.bias);
+		}
+		init::xavier_uniform_(&proj.weight);
+		if let Some(b) = &proj.bias {
+			init::zeros_(b);
+		}
+		Self {
+			byte_embeddings,
+			convs,
+			proj,
+			pad_byte_id: Self::PAD_BYTE_ID,
+			dropout,
+		}
+	}
+
+	pub fn forward(&self, byte_ids: &Tensor, mode: Mode) -> Tensor {
+		let size = byte_ids.size();
+		let (bsz, seq, width) = (size[0], size[1], size[2]);
+		let flat = byte_ids.reshape([bsz * seq, width]);
+		let x = self.byte_embeddings.forward(&flat).transpose(1, 2);
+		let pad_mask = flat.eq(self.pad_byte_id).unsqueeze(1);
+		let feats: Vec<Tensor> = self
+			.convs
+			.iter()
+			.map(|conv| {
+				let c = conv.forward(&x).relu().narrow(-1, 0, width.min(conv_len(&x, conv)));
+				let c = c.masked_fill(&pad_mask, -1e4);
+				c.max_dim(2, false).0
+			})
+			.collect();
+		let h = dropout(&self.proj.forward(&Tensor::cat(&feats, -1)), self.dropout, mode);
+		h.reshape([bsz, seq, -1])
+	}
+}
+
+/// One layer's SMEAR soft-merged FiLM + rank-`R` LoRA adapter conditioned on the layer-2 grammar posterior `p_g`.
+///
+/// Both `film` and `lora_up` start at zero so the adapter is the identity at initialization.
+pub struct SmearAdapter {
+	pub film: Linear,
+	pub lora_down: Tensor,
+	pub lora_up: Tensor,
+	hidden: i64,
+	rank: i64,
+}
+
+impl SmearAdapter {
+	pub fn new(store: &mut Store, prefix: &str, num_families: i64, hidden: i64, rank: i64) -> Self {
+		let film = Linear::new(store, &name(prefix, "film"), num_families, 2 * hidden, true);
+		init::zeros_(&film.weight);
+		if let Some(b) = &film.bias {
+			init::zeros_(b);
+		}
+		let lora_down = store.param(&name(prefix, "lora_down"), empty(&[num_families, hidden * rank]));
+		init::normal_(&lora_down, 0.0, 0.02);
+		let lora_up = store.param(&name(prefix, "lora_up"), empty(&[num_families, rank * hidden]));
+		init::zeros_(&lora_up);
+		Self {
+			film,
+			lora_down,
+			lora_up,
+			hidden,
+			rank,
+		}
+	}
+
+	pub fn forward(&self, h: &Tensor, p_g: &Tensor) -> Tensor {
+		let p_g = p_g.to_kind(h.kind());
+		let film = self.film.forward(&p_g);
+		let gamma = film.narrow(-1, 0, self.hidden);
+		let beta = film.narrow(-1, self.hidden, self.hidden);
+		let h = (gamma + 1.0).unsqueeze(1) * h + beta.unsqueeze(1);
+		let bsz = h.size()[0];
+		let w_down = p_g
+			.matmul(&self.lora_down.to_kind(h.kind()))
+			.view([bsz, self.hidden, self.rank]);
+		let w_up = p_g
+			.matmul(&self.lora_up.to_kind(h.kind()))
+			.view([bsz, self.rank, self.hidden]);
+		let residual = h.bmm(&w_down).gelu("none").bmm(&w_up);
+		h + residual
+	}
 }

@@ -35,10 +35,11 @@ import type { WOFDatabase } from "@mailwoman/resolver-wof-sqlite/schema"
 import { DatabaseClient } from "@mailwoman/sqlite/client"
 import { type Kysely, sql } from "kysely"
 import type { PathBuilderLike } from "path-ts"
-import { afterAll, beforeAll, describe, expect, test } from "vitest"
+import { afterAll, beforeAll, describe, expect, test, vi } from "vitest"
 
+import { geocodeParseInputs, parseForGeocode } from "#geocode/core"
 import { extractGeocodeResult } from "#geocode/result"
-import { applyOutcomeResult, resolveOutcomeFor } from "#geocode/result/outcome"
+import { applyOutcomeResult, outcomeHeadOrderOf, resolveOutcomeFor } from "#geocode/result/outcome"
 
 /**
  * The vocabulary table of the design, numbered in its order.
@@ -599,5 +600,71 @@ describe("outcome kinds: the request", () => {
 			expect(n.metadata?.["outcomes"]).toBeUndefined()
 			expect(n.metadata?.["outcome_target"]).toBeUndefined()
 		}
+	})
+})
+
+describe("outcome head wiring: outcomeHeadOrderOf, outcomeHint, and runnerUpInterpretations", () => {
+	test("outcomeHeadOrderOf returns null when absent/empty or below minMargin, and orders descending above margin", () => {
+		expect(outcomeHeadOrderOf(bareTabor())).toBeNull()
+		expect(outcomeHeadOrderOf({ ...bareTabor(), outcomeDistribution: [] })).toBeNull()
+
+		// Below default 0.05 margin (0.19 vs 0.18 -> diff 0.01) -> abstain
+		const nearTie: AddressTree = {
+			...bareTabor(),
+			outcomeDistribution: [
+				{ outcome: "place", probability: 0.18 },
+				{ outcome: "natural", probability: 0.19 },
+				{ outcome: "venue", probability: 0.15 },
+			],
+		}
+
+		expect(outcomeHeadOrderOf(nearTie)).toBeNull()
+		expect(outcomeHeadOrderOf(nearTie, { minMargin: 0.005 })).toEqual(["natural", "place", "venue"])
+
+		// Clear winner (0.62 vs 0.25 -> diff 0.37 >= 0.05) -> ordered descending
+		const clear: AddressTree = {
+			...bareTabor(),
+			outcomeDistribution: [
+				{ outcome: "place", probability: 0.25 },
+				{ outcome: "venue", probability: 0.13 },
+				{ outcome: "natural", probability: 0.62 },
+			],
+		}
+
+		expect(outcomeHeadOrderOf(clear)).toEqual(["natural", "place", "venue"])
+	})
+
+	test("geocodeParseInputs and parseForGeocode forward outcomeHint and runnerUpInterpretations to classifier.parse", async () => {
+		const parsedOpts = geocodeParseInputs("Mt. Tabor", {
+			outcome: { outcomeHint: "natural.mountain" },
+			outcomeHeadOrdering: true,
+		}).opts
+
+		expect(parsedOpts.outcomeHint).toBe("natural.mountain")
+		expect(parsedOpts.runnerUpInterpretations).toBe(true)
+
+		// Without outcomeHeadOrdering or outcomeHint, neither field is set
+		const plainOpts = geocodeParseInputs("Mt. Tabor", {}).opts
+
+		expect(plainOpts.outcomeHint).toBeUndefined()
+		expect(plainOpts.runnerUpInterpretations).toBeUndefined()
+
+		const parseMock = vi.fn(async (raw: string, _opts?: Record<string, unknown>) => ({
+			raw,
+			roots: [node("locality", raw, 0)],
+		}))
+
+		await parseForGeocode("Mt. Tabor", {
+			classifier: { parse: parseMock },
+			outcome: { outcomeHint: "natural.mountain" },
+			outcomeHeadOrdering: true,
+		})
+
+		expect(parseMock).toHaveBeenCalledTimes(1)
+
+		expect(parseMock.mock.calls[0]![1]).toMatchObject({
+			outcomeHint: "natural.mountain",
+			runnerUpInterpretations: true,
+		})
 	})
 })

@@ -38,7 +38,7 @@ use trainer_export::onnx::tensor_proto::DataType;
 use trainer_export::onnx::ModelProto;
 use trainer_export::provenance;
 use trainer_export::quantize::quantize_dynamic_qint8;
-use trainer_export::span::{semi_crf_transitions, SEMI_CRF_TRANSITIONS_FILE};
+use trainer_export::span::{crf_transitions, semi_crf_transitions, CRF_TRANSITIONS_FILE, SEMI_CRF_TRANSITIONS_FILE};
 use trainer_export::split::{read_counts, split_model_file, HotSelection};
 use trainer_export::{fail, Result};
 
@@ -86,8 +86,21 @@ fn write_model(model: &ModelProto, path: &Path) -> Result<()> {
 /// stage-weights-cache` copies it into the candidate's card.
 const OUTCOMES_FILE: &str = "OUTCOMES.json";
 
+/// The grammar-family lookup sidecar beside a v9 grammar-SMEAR graph.
+const GRAMMAR_FAMILIES_FILE: &str = "grammar-families.json";
+
 /// The trainer's corpus record, `train/corpus_record.py`'s `CORPUS_RECORD_FILE`, beside a run's checkpoints.
 const CORPUS_RECORD_FILE: &str = "CORPUS.json";
+
+/// Every sidecar that provenance manifests bind when present beside a graph.
+const EXPORT_SIDECARS: &[&str] = &[
+	SEMI_CRF_TRANSITIONS_FILE,
+	CRF_TRANSITIONS_FILE,
+	OUTCOMES_FILE,
+	GRAMMAR_FAMILIES_FILE,
+	CORPUS_RECORD_FILE,
+	TRAINING_RECORD_FILE,
+];
 
 /// An initializer's type, dims and elements as `raw_data` would hold them, by name.
 type InitializerIndex = BTreeMap<String, (Option<i32>, Vec<i64>, Vec<u8>)>;
@@ -248,18 +261,61 @@ fn run(args: &[String]) -> Result<bool> {
 				write_text(&sidecar, &transitions.to_json()?)?;
 				println!("span transitions sidecar: {}", sidecar.display());
 			}
+			// Export learned linear-chain CRF transitions when trained with CRF loss.
+			if let Some(transitions) = crf_transitions(&config, &state)? {
+				let sidecar = beside.join(CRF_TRANSITIONS_FILE);
+				write_text(&sidecar, &transitions.to_json()?)?;
+				println!("crf transitions sidecar: {}", sidecar.display());
+			}
+			// Export grammar-family lookup sidecar when grammar SMEAR carries a system-to-family map.
+			if config.use_grammar_smear && !config.grammar_system_to_family.is_empty() {
+				let block = serde_json::json!({
+					"num_families": config.num_grammar_families,
+					"system_to_family": config.grammar_system_to_family,
+				});
+				let sidecar = beside.join(GRAMMAR_FAMILIES_FILE);
+				let text = serde_json::to_string_pretty(&block).map_err(|e| fail!("{e}"))?;
+				write_text(&sidecar, &(text + "\n"))?;
+				println!("grammar families sidecar: {}", sidecar.display());
+			}
 			// The card's `outcomes` block: the ids the hint's rows and the head's classes stand for, and the definitions
 			// revision they follow. Only the checkpoint's config records them.
 			if config.use_outcome_hint || config.use_outcome_head {
 				let definitions = &config.outcome_definitions;
-				let block = serde_json::json!({
-					"revision": definitions.get("revision"),
-					"sha256": definitions.get("sha256"),
-					"hint_classes": if config.use_outcome_hint { &config.outcome_hint_classes[..] } else { &[] },
-					"head_classes": if config.use_outcome_head { &config.outcome_head_classes[..] } else { &[] },
-				});
+				let mut block = serde_json::Map::new();
+				block.insert(
+					"revision".into(),
+					definitions.get("revision").cloned().unwrap_or(serde_json::Value::Null),
+				);
+				block.insert(
+					"sha256".into(),
+					definitions.get("sha256").cloned().unwrap_or(serde_json::Value::Null),
+				);
+				block.insert(
+					"hint_classes".into(),
+					serde_json::json!(if config.use_outcome_hint {
+						if config.outcome_hint_parent_only && !config.outcome_head_classes.is_empty() {
+							&config.outcome_head_classes[..]
+						} else {
+							&config.outcome_hint_classes[..]
+						}
+					} else {
+						&[]
+					}),
+				);
+				block.insert(
+					"head_classes".into(),
+					serde_json::json!(if config.use_outcome_head {
+						&config.outcome_head_classes[..]
+					} else {
+						&[]
+					}),
+				);
+				if config.outcome_hint_parent_only {
+					block.insert("hint_mode".into(), serde_json::json!("parent"));
+				}
 				let sidecar = beside.join(OUTCOMES_FILE);
-				let text = serde_json::to_string_pretty(&block).map_err(|e| fail!("{e}"))?;
+				let text = serde_json::to_string_pretty(&serde_json::Value::Object(block)).map_err(|e| fail!("{e}"))?;
 				write_text(&sidecar, &(text + "\n"))?;
 				println!("outcomes sidecar: {}", sidecar.display());
 			}
@@ -291,12 +347,7 @@ fn run(args: &[String]) -> Result<bool> {
 			}
 			let manifest = provenance::write_beside(
 				output,
-				&[
-					SEMI_CRF_TRANSITIONS_FILE,
-					OUTCOMES_FILE,
-					CORPUS_RECORD_FILE,
-					TRAINING_RECORD_FILE,
-				],
+				EXPORT_SIDECARS,
 				&provenance_id,
 				training.map(|(_, r)| r),
 				None,
@@ -366,11 +417,7 @@ fn run(args: &[String]) -> Result<bool> {
 			if let Some((parent, payload)) = parent {
 				// The sidecars bind again only when the derived graph sits beside them.
 				let same_dir = input.parent() == output.parent();
-				let sidecars: &[&str] = if same_dir {
-					&[SEMI_CRF_TRANSITIONS_FILE, CORPUS_RECORD_FILE, TRAINING_RECORD_FILE]
-				} else {
-					&[]
-				};
+				let sidecars: &[&str] = if same_dir { EXPORT_SIDECARS } else { &[] };
 				let manifest = provenance::write_beside(
 					output,
 					sidecars,

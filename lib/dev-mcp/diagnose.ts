@@ -222,7 +222,7 @@ export interface AccountInput {
  * null statistics is a real state (an empty parse), kept apart from a mean of zero.
  */
 interface DecodeReading {
-	path: "viterbi" | "argmax"
+	path: "viterbi" | "argmax" | "semi-crf"
 	n_tokens: number
 	mean_confidence: number | null
 	min_confidence: number | null

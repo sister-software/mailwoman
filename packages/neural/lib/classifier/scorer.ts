@@ -28,7 +28,11 @@ import {
 	lookupTagCapability,
 	readAddressSystemsFromModelCard,
 	readCapabilityManifest,
+	readDecoderFromModelCard,
+	readEncoderFromModelCard,
+	readFormatFromModelCard,
 	readLabelsFromModelCard,
+	readOutcomesFromModelCard,
 	readRequiredChannels,
 	type RequiredChannels,
 } from "#weights/channels"
@@ -189,7 +193,7 @@ export interface ScorerOverrides {
 export interface CreateScorerOpts {
 	modelPath: PathBuilderLike
 
-	tokenizerPath: PathBuilderLike
+	tokenizerPath?: PathBuilderLike
 
 	/**
 	 * The model card that supplies the labels, the `requires` channel declaration
@@ -341,20 +345,11 @@ export async function createScorer(opts: CreateScorerOpts): Promise<NeuralAddres
 
 	if (!(await pathExists(opts.modelPath))) throw new Error(`createScorer: modelPath does not exist: ${opts.modelPath}`)
 
-	if (!(await pathExists(opts.tokenizerPath))) {
-		throw new Error(`createScorer: tokenizerPath does not exist: ${opts.tokenizerPath}`)
-	}
-
 	if (!(await pathExists(opts.modelCardPath))) {
 		throw new Error(`createScorer: modelCardPath does not exist: ${opts.modelCardPath}`)
 	}
 
-	const labels = await readLabelsFromModelCard(opts.modelCardPath)
-
-	const [tokenizer, runner] = await Promise.all([
-		MailwomanTokenizer.loadFromFile(opts.tokenizerPath),
-		ONNXRunner.create(opts.modelPath),
-	])
+	const { byteStem, labels, decoder, outcomes, tokenizer, runner } = await loadScorerRuntime(opts)
 
 	const declared: RequiredChannels =
 		(await readRequiredChannels(opts.modelCardPath)) ?? inferRequiredChannelsFromInputs(await runner.inputNames())
@@ -545,11 +540,14 @@ export async function createScorer(opts: CreateScorerOpts): Promise<NeuralAddres
 	assertShapedKeyerObligation(postcodeAnchorLookup, declaredSpanMode, anchorSource?.path, strict)
 
 	return new NeuralAddressClassifier({
-		tokenizer,
+		...(tokenizer ? { tokenizer } : {}),
+		...(byteStem ? { byteStem } : {}),
 		runner,
 		...fstPathEntry(opts.fstPath),
 		...(labels ? { labels } : {}),
 		...(await addressSystemsEntry(opts.modelCardPath)),
+		...(outcomes ? { outcomes } : {}),
+		...(decoder ? { decode: decoder.mode } : {}),
 		...(declared.code_unit?.required ? { codeUnits: true } : {}),
 		...(postcodeAnchorLookup ? { postcodeAnchorLookup } : {}),
 		...(gazetteerLexicon ? { gazetteerLexicon } : {}),
@@ -566,4 +564,34 @@ function fail(strict: boolean, message: string, ErrorClass: new (message: string
 	if (strict) throw new ErrorClass(full)
 
 	console.error(`${full}\n[createScorer] strict=false — continuing despite the violation.`)
+}
+
+async function loadScorerRuntime(opts: CreateScorerOpts) {
+	const encoder = await readEncoderFromModelCard(opts.modelCardPath)
+
+	const byteStem =
+		encoder.kind === "byte-stem" ? { byteWindow: encoder.byteWindow, maxLength: encoder.maxLength } : null
+
+	if (!byteStem && (!opts.tokenizerPath || !(await pathExists(opts.tokenizerPath)))) {
+		throw new Error(`createScorer: tokenizerPath does not exist: ${opts.tokenizerPath ?? "(missing)"}`)
+	}
+
+	const [labels, format, decoder, outcomes] = await Promise.all([
+		readLabelsFromModelCard(opts.modelCardPath),
+		readFormatFromModelCard(opts.modelCardPath),
+		readDecoderFromModelCard(opts.modelCardPath),
+		readOutcomesFromModelCard(opts.modelCardPath),
+	])
+
+	const dynamicSequenceLength = format?.dynamicSequenceLength === true || byteStem !== null
+
+	const [tokenizer, runner] = await Promise.all([
+		byteStem ? undefined : MailwomanTokenizer.loadFromFile(opts.tokenizerPath!),
+		ONNXRunner.create(opts.modelPath, {
+			...(dynamicSequenceLength ? { fixedSeqLen: null } : {}),
+			...(byteStem ? { maxSequenceLength: byteStem.maxLength } : {}),
+		}),
+	])
+
+	return { byteStem, labels, decoder, outcomes, tokenizer, runner }
 }

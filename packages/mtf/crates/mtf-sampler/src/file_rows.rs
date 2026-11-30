@@ -24,6 +24,7 @@
 //! the passes a run makes, a row's expected draws are the source's draws per row times its draw weight over the
 //! source's mean draw weight. A read without a bound, a held-out read, and a stored-order read ignore the column.
 
+use crate::alias::AliasTable;
 use crate::columns::{column, F64Column, IntListColumn, StrColumn, StrListColumn};
 use crate::corpus_files::{CorpusFile, RowFilter};
 use crate::error::{quote, Error, Result};
@@ -44,11 +45,13 @@ pub const SPAN_COLUMNS: [&str; 3] = ["span_starts", "span_ends", "span_tags"];
 /// source.
 pub const DRAW_WEIGHT_COLUMN: &str = "draw_weight";
 
-/// The bound a source's draw weights are divided by, so each row's acceptance stays a probability.
+/// The bound and mean a source's draw weights carry.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct DrawWeights {
 	/// The largest draw weight among the source's files, and 1.0 when one of them stores no column.
 	pub bound: f64,
+	/// The arithmetic mean of draw weights across all rows of the source's files (1.0 for files without the column).
+	pub mean: f64,
 }
 
 impl DrawWeights {
@@ -60,10 +63,15 @@ impl DrawWeights {
 	pub fn of_files(files: &[CorpusFile]) -> Result<Option<Self>> {
 		let mut bound: Option<f64> = None;
 		let mut unweighted = false;
+		let mut weight_sum = 0.0f64;
+		let mut total_rows = 0u64;
 		for file in files {
 			let parquet = ParquetFile::open(&file.path)?;
 			if !parquet.has_column(DRAW_WEIGHT_COLUMN) {
 				unweighted = true;
+				let rows = parquet.num_rows() as u64;
+				weight_sum += rows as f64;
+				total_rows += rows;
 				continue;
 			}
 			for batch in parquet.batches(&[DRAW_WEIGHT_COLUMN], 65_536)? {
@@ -72,11 +80,18 @@ impl DrawWeights {
 				for i in 0..weights.len() {
 					let weight = draw_weight_at(&weights, i, &file.path)?;
 					bound = Some(bound.map_or(weight, |b: f64| b.max(weight)));
+					weight_sum += weight;
+					total_rows += 1;
 				}
 			}
 		}
 		Ok(bound.map(|b| Self {
 			bound: if unweighted { b.max(1.0) } else { b },
+			mean: if total_rows > 0 {
+				weight_sum / total_rows as f64
+			} else {
+				1.0
+			},
 		}))
 	}
 }
@@ -97,6 +112,14 @@ struct GroupDrawWeights {
 	/// `None` for a file without the column, whose rows read 1.0.
 	column: Option<F64Column>,
 	bound: f64,
+	mean: f64,
+}
+
+/// Precomputed Walker/Vose $O(1)$ alias table over eligible rows in a row group, achieving 1.0 acceptance per draw.
+struct AliasState {
+	eligible: Vec<usize>,
+	table: AliasTable,
+	pass_quota: usize,
 }
 
 /// The rows of the expected source a read passed over, by the check that refused them.
@@ -133,6 +156,8 @@ struct RowGroup {
 	draw_weights: Option<GroupDrawWeights>,
 	admitted: Option<Vec<bool>>,
 	order: Vec<usize>,
+	/// Present when Walker/Vose alias sampling replaces per-row rejection sampling.
+	alias: Option<AliasState>,
 	position: usize,
 	taken: usize,
 }
@@ -144,6 +169,7 @@ pub struct FileRows {
 	row_filter: Option<Arc<RowFilter>>,
 	row_group_limit: Option<usize>,
 	draw_weights: Option<DrawWeights>,
+	use_alias_draw_weights: bool,
 	file: Option<ParquetFile>,
 	has_spans: bool,
 	row_groups: Vec<usize>,
@@ -200,6 +226,174 @@ fn span_schema(file: &ParquetFile, path: &std::path::Path) -> Result<bool> {
 	Ok(!present.is_empty())
 }
 
+/// Extracts and validates row `i` from `group`, optionally checking the coarse filter.
+fn read_row_at(
+	group: &RowGroup,
+	path: &std::path::Path,
+	i: usize,
+	shared: &Shared,
+	check_coarse: bool,
+	drops: &mut RowDrops,
+) -> Result<Option<Row>> {
+	let at = |what: &str| {
+		Error::Row(format!(
+			"{} (row group {}, row {i}): {what}",
+			path.display(),
+			group.index
+		))
+	};
+	let labels = group.labels.get(i)?.ok_or_else(|| at("null labels"))?;
+	let raw = group.raw.get(i).ok_or_else(|| at("null raw"))?;
+	let spans = match &group.spans {
+		None => None,
+		Some((starts, ends, tags)) => {
+			let (s, e, t) = (starts.get(i)?, ends.get(i)?, tags.get(i)?);
+			let nulls: Vec<&str> = [
+				("span_starts", s.is_none()),
+				("span_ends", e.is_none()),
+				("span_tags", t.is_none()),
+			]
+			.into_iter()
+			.filter_map(|(name, null)| null.then_some(name))
+			.collect();
+			if !nulls.is_empty() {
+				return Err(Error::Row(format!(
+					"corrupt row in {} (row-group {}, raw={}): null span column(s) {nulls:?} in a \
+					 span-schema file — never a silent fallback to token labels",
+					path.display(),
+					group.index,
+					quote(raw)
+				)));
+			}
+			let (starts, ends, tags) = (s.expect("checked"), e.expect("checked"), t.expect("checked"));
+			// A writer that projects rows without the span triple emits `[]` for all three; those pass the
+			// null check and would train as all-`O`.
+			if starts.is_empty() && ends.is_empty() && tags.is_empty() && labels.iter().any(|l| l != "O") {
+				return Err(Error::Row(format!(
+					"corrupt row in {} (row-group {}, raw={}): every span column is EMPTY while the BIO \
+					 labels hold a tag — the file declares the span triple and its writer did not \
+					 populate it, so this row would train as all-O",
+					path.display(),
+					group.index,
+					quote(raw)
+				)));
+			}
+			Some(SpanTriple { starts, ends, tags })
+		}
+	};
+	if check_coarse && shared.coarse_filter {
+		let active = match &spans {
+			Some(triple) => shared.active_span_tags_present(&triple.tags),
+			None => shared.active_components_present(&labels),
+		};
+		if !active {
+			drops.coarse += 1;
+			return Ok(None);
+		}
+	}
+	let raw = raw.to_owned();
+	let tokens = group.tokens.get(i)?.ok_or_else(|| at("null tokens"))?;
+	let source = group.source.get(i).ok_or_else(|| at("null source"))?.to_owned();
+	let country = group.country.get(i).map(str::to_owned);
+	Ok(Some(Row {
+		raw,
+		tokens,
+		labels,
+		country,
+		source,
+		source_id: group.source_id.as_ref().and_then(|ids| ids.get(i)).map(str::to_owned),
+		spans,
+	}))
+}
+
+/// Builds a Walker/Vose $O(1)$ alias table over every eligible row in `group`, weighted by
+/// `country_weight * draw_weight`, achieving 1.0 acceptance per draw with zero rejection waste.
+fn build_alias_state(
+	group: &RowGroup,
+	path: &std::path::Path,
+	expected_source: Option<&str>,
+	shared: &Shared,
+	quota_rng: &mut PyRandom,
+	drops: &mut RowDrops,
+) -> Result<Option<AliasState>> {
+	let Some(draw) = &group.draw_weights else {
+		return Ok(None);
+	};
+	let num_rows = group.raw.len();
+	let mut eligible = Vec::with_capacity(num_rows);
+	let mut weights = Vec::with_capacity(num_rows);
+	let mut weight_sum = 0.0f64;
+
+	for i in 0..num_rows {
+		let source = group.source.get(i);
+		if let Some(expected) = expected_source {
+			if source != Some(expected) {
+				continue;
+			}
+		}
+		if let Some(admitted) = &group.admitted {
+			if !admitted[i] {
+				drops.filtered += 1;
+				continue;
+			}
+		}
+		let country = group.country.get(i);
+		let Some(country_weight) = country.and_then(|c| shared.country_weights.get(c)).filter(|&w| w > 0.0) else {
+			drops.country += 1;
+			continue;
+		};
+		if shared.coarse_filter {
+			let active = if let Some((starts, ends, tags)) = &group.spans {
+				let (s, e, t) = (starts.get(i)?, ends.get(i)?, tags.get(i)?);
+				match (s, e, t) {
+					(Some(_), Some(_), Some(tag_list)) => shared.active_span_tags_present(&tag_list),
+					_ => {
+						// Trigger standard corrupt-row error immediately rather than silently dropping.
+						let _ = read_row_at(group, path, i, shared, false, drops)?;
+						false
+					}
+				}
+			} else {
+				let labels = group.labels.get(i)?.ok_or_else(|| {
+					Error::Row(format!(
+						"{} (row group {}, row {i}): null labels",
+						path.display(),
+						group.index
+					))
+				})?;
+				shared.active_components_present(&labels)
+			};
+			if !active {
+				drops.coarse += 1;
+				continue;
+			}
+		}
+		let row_weight = match &draw.column {
+			Some(column) => draw_weight_at(column, i, path)?,
+			None => 1.0,
+		};
+		let combined = country_weight * row_weight;
+		eligible.push(i);
+		weights.push(combined);
+		weight_sum += combined;
+	}
+
+	if eligible.is_empty() {
+		return Ok(None);
+	}
+	let table = AliasTable::new(&weights)?;
+	let denom = (shared.max_country_weight * draw.mean).max(f64::MIN_POSITIVE);
+	let expected = weight_sum / denom;
+	let whole = expected.floor() as usize;
+	let extra = usize::from(quota_rng.random() < expected - whole as f64);
+	let pass_quota = whole + extra;
+	Ok(Some(AliasState {
+		eligible,
+		table,
+		pass_quota,
+	}))
+}
+
 /// Reads one row group, with its row order shuffled by `shuffle` once the group is read.
 fn read_row_group(
 	file: &ParquetFile,
@@ -244,13 +438,14 @@ fn read_row_group(
 	};
 	let draw_weights = match draw_weights {
 		None => None,
-		Some(DrawWeights { bound }) => Some(GroupDrawWeights {
+		Some(DrawWeights { bound, mean }) => Some(GroupDrawWeights {
 			column: if has_draw_weight {
 				Some(F64Column::new(get(DRAW_WEIGHT_COLUMN)?, DRAW_WEIGHT_COLUMN)?)
 			} else {
 				None
 			},
 			bound,
+			mean,
 		}),
 	};
 	let mut order: Vec<usize> = (0..batch.num_rows()).collect();
@@ -267,6 +462,7 @@ fn read_row_group(
 		draw_weights,
 		admitted,
 		order,
+		alias: None,
 		position: 0,
 		taken: 0,
 	})
@@ -289,13 +485,17 @@ impl RowGroupVisit {
 	/// Reads row group `index` of `path`, positioned at `position` of the order `order_seed` shuffles, to yield at
 	/// most `limit` accepted rows.
 	///
-	/// The shuffled order starts `rotation` rows in and wraps, so a pass still reads each row once.
+	/// The shuffled order starts `rotation` rows in and wraps, so a pass still reads each row once. When
+	/// `use_alias_draw_weights` is `true` and `draw_weights` is present, builds a Walker/Vose $O(1)$ alias table
+	/// instead of rejection sampling.
 	#[allow(clippy::too_many_arguments)]
 	pub fn open(
 		path: PathBuf,
 		expected_source: Arc<str>,
 		row_filter: Option<&RowFilter>,
 		draw_weights: Option<DrawWeights>,
+		use_alias_draw_weights: bool,
+		shared: &Shared,
 		index: usize,
 		order_seed: i128,
 		rotation: usize,
@@ -304,19 +504,38 @@ impl RowGroupVisit {
 	) -> Result<Self> {
 		let file = ParquetFile::open(&path)?;
 		let has_spans = span_schema(&file, &path)?;
+		let use_alias = use_alias_draw_weights && draw_weights.is_some();
+		let mut drops = RowDrops::default();
 		let mut group = read_row_group(&file, &path, has_spans, row_filter, draw_weights, index, |order| {
-			PyRandom::new(crate::pyrandom::Seed::Int(order_seed)).shuffle(order);
-			if !order.is_empty() {
-				order.rotate_left(rotation % order.len());
+			if !use_alias {
+				PyRandom::new(crate::pyrandom::Seed::Int(order_seed)).shuffle(order);
+				if !order.is_empty() {
+					order.rotate_left(rotation % order.len());
+				}
 			}
 		})?;
-		group.position = position.min(group.order.len());
+		if use_alias {
+			let mut quota_rng = PyRandom::new(crate::pyrandom::Seed::Int(order_seed));
+			group.order.clear();
+			group.alias = build_alias_state(
+				&group,
+				&path,
+				Some(&*expected_source),
+				shared,
+				&mut quota_rng,
+				&mut drops,
+			)?;
+			let cap = group.alias.as_ref().map_or(0, |a| a.pass_quota);
+			group.position = position.min(cap);
+		} else {
+			group.position = position.min(group.order.len());
+		}
 		Ok(Self {
 			path,
 			expected_source,
 			group,
 			limit,
-			drops: RowDrops::default(),
+			drops,
 		})
 	}
 
@@ -333,14 +552,17 @@ impl RowGroupVisit {
 		)
 	}
 
-	/// How far into the group's order the visit has read.
+	/// How far into the group's order (or alias pass quota) the visit has read.
 	pub fn position(&self) -> usize {
 		self.group.position
 	}
 
-	/// Whether the visit has read every row of the group.
+	/// Whether the visit has read every row (or completed its alias pass quota) of the group.
 	pub fn exhausted(&self) -> bool {
-		self.group.position >= self.group.order.len()
+		match &self.group.alias {
+			Some(alias) => self.group.position >= alias.pass_quota,
+			None => self.group.position >= self.group.order.len(),
+		}
 	}
 }
 
@@ -357,6 +579,7 @@ impl FileRows {
 			row_filter,
 			row_group_limit,
 			draw_weights: None,
+			use_alias_draw_weights: false,
 			file: None,
 			has_spans: false,
 			row_groups: Vec::new(),
@@ -381,6 +604,14 @@ impl FileRows {
 		Self { draw_weights, ..self }
 	}
 
+	/// Enables Walker/Vose $O(1)$ alias sampling per row group when `draw_weights` is present.
+	pub fn with_alias_draw_weights(self, enabled: bool) -> Self {
+		Self {
+			use_alias_draw_weights: enabled,
+			..self
+		}
+	}
+
 	/// The rows of the expected source this read has passed over so far.
 	pub fn drops(&self) -> RowDrops {
 		self.drops
@@ -397,23 +628,37 @@ impl FileRows {
 		Ok(())
 	}
 
-	fn read_group(&mut self, index: usize, rng: &mut PyRandom) -> Result<RowGroup> {
+	fn read_group(&mut self, index: usize, rng: &mut PyRandom, shared: &Shared) -> Result<RowGroup> {
 		let file = self.file.as_ref().expect("started");
 		let stored_order = self.stored_order;
-		read_row_group(
+		let draw_weights = self.draw_weights.filter(|_| !stored_order);
+		let use_alias = self.use_alias_draw_weights && draw_weights.is_some();
+		let mut group = read_row_group(
 			file,
 			&self.path,
 			self.has_spans,
 			self.row_filter.as_deref(),
 			// A stored-order read draws nothing, so it has no acceptance draw to scale.
-			self.draw_weights.filter(|_| !stored_order),
+			draw_weights,
 			index,
 			|order| {
-				if !stored_order {
+				if !stored_order && !use_alias {
 					rng.shuffle(order);
 				}
 			},
-		)
+		)?;
+		if use_alias {
+			group.order.clear();
+			group.alias = build_alias_state(
+				&group,
+				&self.path,
+				self.expected_source.as_deref(),
+				shared,
+				rng,
+				&mut self.drops,
+			)?;
+		}
+		Ok(group)
 	}
 
 	/// The next accepted row, or `None` once the file is exhausted.
@@ -430,7 +675,7 @@ impl FileRows {
 				}
 				let index = self.row_groups[self.next_group];
 				self.next_group += 1;
-				self.current = Some(self.read_group(index, rng)?);
+				self.current = Some(self.read_group(index, rng, shared)?);
 			}
 			let group = self.current.as_mut().expect("read above");
 			let row = Self::next_in_group(
@@ -449,8 +694,8 @@ impl FileRows {
 		}
 	}
 
-	/// The next accepted row of `group`. `rng` draws the country acceptance test; `None` accepts every row of a
-	/// positively weighted country, as a stored-order read does.
+	/// The next accepted row of `group`. `rng` draws the country acceptance test (or alias sample); `None` accepts
+	/// every row of a positively weighted country, as a stored-order read does.
 	fn next_in_group(
 		group: &mut RowGroup,
 		path: &std::path::Path,
@@ -460,6 +705,19 @@ impl FileRows {
 		shared: &Shared,
 		drops: &mut RowDrops,
 	) -> Result<Option<Row>> {
+		if let Some(alias) = &group.alias {
+			if group.position >= alias.pass_quota || row_group_limit.is_some_and(|limit| group.taken >= limit) {
+				return Ok(None);
+			}
+			let rng = rng.expect("alias draw sampling requires a random generator");
+			let slot = alias.table.sample(rng);
+			let i = alias.eligible[slot];
+			group.position += 1;
+			group.taken += 1;
+			let row =
+				read_row_at(group, path, i, shared, false, drops)?.expect("eligible alias row already passed filters");
+			return Ok(Some(row));
+		}
 		while group.position < group.order.len() {
 			if row_group_limit.is_some_and(|limit| group.taken >= limit) {
 				return Ok(None);
@@ -502,75 +760,10 @@ impl FileRows {
 					}
 				}
 			}
-			let at = |what: &str| {
-				Error::Row(format!(
-					"{} (row group {}, row {i}): {what}",
-					path.display(),
-					group.index
-				))
-			};
-			let labels = group.labels.get(i)?.ok_or_else(|| at("null labels"))?;
-			let raw = group.raw.get(i).ok_or_else(|| at("null raw"))?;
-			let spans = match &group.spans {
-				None => None,
-				Some((starts, ends, tags)) => {
-					let (s, e, t) = (starts.get(i)?, ends.get(i)?, tags.get(i)?);
-					let nulls: Vec<&str> = [
-						("span_starts", s.is_none()),
-						("span_ends", e.is_none()),
-						("span_tags", t.is_none()),
-					]
-					.into_iter()
-					.filter_map(|(name, null)| null.then_some(name))
-					.collect();
-					if !nulls.is_empty() {
-						return Err(Error::Row(format!(
-							"corrupt row in {} (row-group {}, raw={}): null span column(s) {nulls:?} in a \
-							 span-schema file — never a silent fallback to token labels",
-							path.display(),
-							group.index,
-							quote(raw)
-						)));
-					}
-					let (starts, ends, tags) = (s.expect("checked"), e.expect("checked"), t.expect("checked"));
-					// A writer that projects rows without the span triple emits `[]` for all three; those pass the
-					// null check and would train as all-`O`.
-					if starts.is_empty() && ends.is_empty() && tags.is_empty() && labels.iter().any(|l| l != "O") {
-						return Err(Error::Row(format!(
-							"corrupt row in {} (row-group {}, raw={}): every span column is EMPTY while the BIO \
-							 labels hold a tag — the file declares the span triple and its writer did not \
-							 populate it, so this row would train as all-O",
-							path.display(),
-							group.index,
-							quote(raw)
-						)));
-					}
-					Some(SpanTriple { starts, ends, tags })
-				}
-			};
-			if shared.coarse_filter {
-				let active = match &spans {
-					Some(triple) => shared.active_span_tags_present(&triple.tags),
-					None => shared.active_components_present(&labels),
-				};
-				if !active {
-					drops.coarse += 1;
-					continue;
-				}
+			if let Some(row) = read_row_at(group, path, i, shared, true, drops)? {
+				group.taken += 1;
+				return Ok(Some(row));
 			}
-			let raw = raw.to_owned();
-			let tokens = group.tokens.get(i)?.ok_or_else(|| at("null tokens"))?;
-			let source = source.ok_or_else(|| at("null source"))?.to_owned();
-			group.taken += 1;
-			return Ok(Some(Row {
-				raw,
-				tokens,
-				labels,
-				country: country.map(str::to_owned),
-				source,
-				source_id: group.source_id.as_ref().and_then(|ids| ids.get(i)).map(str::to_owned),
-				spans,
-			}));
 		}
 		Ok(None)
 	}

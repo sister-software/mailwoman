@@ -18,6 +18,13 @@ import {
 	BinaryAnchorLookup,
 	parseAnchorLookup,
 } from "#channels/anchor-inference"
+import {
+	parseModelCardDecoder,
+	parseModelCardFormat,
+	type ModelCardDecoder,
+	type ModelCardFormat,
+} from "#classifier/options"
+import { type CRFTransitions, parseCRFTransitions } from "#decode/viterbi"
 import { type EncoderDescriptor, encoderDescriptorFromCard } from "#input/char-encoder"
 import { type AddressSystemTable, parseAddressSystemTable } from "#labels/address-system"
 import { type OutcomeTable, parseOutcomeTable } from "#outcome/table"
@@ -64,6 +71,12 @@ export interface RequiredChannels {
 	 * Whether the gazetteer channel is zeroed next to postcode-anchor hits.
 	 */
 	suppress_gazetteer_near_postcode?: boolean
+	/**
+	 * Whether `inputMode: "formatted"` suppresses `street_type` and `locality_surface` lexicons.
+	 *
+	 * Defaults to `true` for v8 models and `false` for v9 `byte-stem` models.
+	 */
+	input_mode_suppression?: boolean
 	/**
 	 * The street-type evidence channel.
 	 *
@@ -385,6 +398,13 @@ export async function readRequiredChannels(
 		)
 	}
 
+	if (obj.input_mode_suppression != null && typeof obj.input_mode_suppression !== "boolean") {
+		throw new Error(
+			`model-card.json at ${modelCardPath} has a malformed \`requires.input_mode_suppression\` ` +
+				`field — expected a boolean, got ${stringifyJSON(obj.input_mode_suppression)}.`
+		)
+	}
+
 	return requires as RequiredChannels
 }
 
@@ -470,15 +490,6 @@ export function lookupTagCapability(
 }
 
 /**
- * Learned CRF transition scores from `crf-transitions.json`.
- */
-export interface CRFTransitions {
-	transitions: number[][]
-	startTransitions: number[]
-	endTransitions: number[]
-}
-
-/**
  * Reads learned CRF transition scores from `crf-transitions.json`.
  *
  * @returns `null` when the file is missing or malformed.
@@ -494,23 +505,7 @@ export async function readCRFTransitions(crfPath: PathBuilderLike | null | undef
 		return null
 	}
 
-	const parsed = tryParsingJSON(raw)
-
-	if (typeof parsed !== "object" || !parsed) return null
-	const obj = parsed as Record<string, unknown>
-	const transitions = obj.transitions
-	const start = obj.start_transitions
-	const end = obj.end_transitions
-
-	if (!Array.isArray(transitions) || !Array.isArray(start) || !Array.isArray(end)) return null
-
-	if (!transitions.length || !start.length || !end.length) return null
-
-	return {
-		transitions: transitions as number[][],
-		startTransitions: start as number[],
-		endTransitions: end as number[],
-	}
+	return parseCRFTransitions(tryParsingJSON(raw))
 }
 
 /**
@@ -574,10 +569,32 @@ export async function readOutcomesFromModelCard(
 }
 
 /**
+ * Reads the optional `format` block (`format.dynamic_sequence_length`) from a `model-card.json` file.
+ */
+export async function readFormatFromModelCard(
+	modelCardPath: PathBuilderLike | null | undefined
+): Promise<ModelCardFormat | null> {
+	const card = await readModelCardObject(modelCardPath)
+
+	return card ? parseModelCardFormat(card.format, String(modelCardPath)) : null
+}
+
+/**
+ * Reads the optional `decoder` block (`decoder.mode`) from a `model-card.json` file.
+ */
+export async function readDecoderFromModelCard(
+	modelCardPath: PathBuilderLike | null | undefined
+): Promise<ModelCardDecoder | null> {
+	const card = await readModelCardObject(modelCardPath)
+
+	return card ? parseModelCardDecoder(card.decoder, String(modelCardPath)) : null
+}
+
+/**
  * Returns whether a directory holds a package's binaries.
  *
- * The binaries are `model.onnx` plus either `tokenizer.model` or, when the card declares
- * a character encoder, the character vocabulary the card names.
+ * The binaries are `model.onnx` plus either `tokenizer.model`, the declared character
+ * vocabulary (for a character encoder), or no vocabulary artifact (for a `byte-stem` encoder).
  */
 export async function packageHasBinaries(dir: PathBuilderLike): Promise<boolean> {
 	if (!(await pathExists(resolvePath(dir, "model.onnx")))) return false
@@ -588,6 +605,8 @@ export async function packageHasBinaries(dir: PathBuilderLike): Promise<boolean>
 	const encoder = await readEncoderFromModelCard(cardPath)
 
 	if (encoder.kind === "char") return pathExists(resolvePath(dir, encoder.charVocab))
+
+	if (encoder.kind === "byte-stem") return true
 
 	await assertNoOrphanedCharVocab(dir, cardPath)
 

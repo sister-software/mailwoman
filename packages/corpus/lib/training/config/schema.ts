@@ -67,12 +67,31 @@ const optionalInt = (value: bigint | null = null) => ({
  * `mixture` draws each row's source from the weights and shuffles.
  * `stored` reads each positively weighted source's rows once, in the order `source_weights`
  * lists the sources and the corpus stores the rows, and ends the run when the files end.
+ *
+ * `stratified` mixes exact shuffled passes over `tier1_sources` at `tier1_share`
+ * with temperature-smoothed sampling over Tier-2 sources.
  */
-export const READ_ORDERS = ["mixture", "stored"] as const
+export const READ_ORDERS = ["mixture", "stored", "stratified"] as const
 
 export type ReadOrder = (typeof READ_ORDERS)[number]
 
 const readOrder = () => ({ annotation: "str", default: (): PythonValue => "mixture", output: z.enum(READ_ORDERS) })
+
+/**
+ * How runtime augmentations are emitted by `mtf-sampler`.
+ *
+ * `legacy_copy` emits augmented rows beside the original row, preserving v8 parity.
+ * `in_place` transforms each popped row 1-to-1 after the shuffle buffer with an isolated PRNG.
+ */
+export const AUGMENT_MODES = ["legacy_copy", "in_place"] as const
+
+export type AugmentMode = (typeof AUGMENT_MODES)[number]
+
+const augmentMode = () => ({
+	annotation: "str",
+	default: (): PythonValue => "legacy_copy",
+	output: z.enum(AUGMENT_MODES),
+})
 
 const optionalFloat = () => ({ annotation: "float | None", default: () => null, output: z.number().nullable() })
 const strList = () => ({ annotation: "list[str]", default: (): PythonValue => [], output: z.array(z.string()) })
@@ -230,6 +249,23 @@ export const DATA_SECTION = {
 		 * A model with the outcome hint or head reads it (`packages/trainer/crates/trainer-loop/src/outcomes.rs`).
 		 */
 		outcome_masks_path: optionalStr(),
+		byte_window: int(32n),
+		augment_mode: augmentMode(),
+		augment_drop_commas_prob: float(0),
+		augment_double_space_prob: float(0),
+		augment_line_breaks_prob: float(0),
+		augment_accent_strip_prob: float(0),
+		tier1_sources: strList(),
+		tier1_share: float(0.5),
+		temperature_alpha: float(0.4),
+		spread_visit_rows: optionalInt(),
+		use_alias_draw_weights: bool(false),
+		/**
+		 * The grammar-family partition table, relative to the checkout.
+		 *
+		 * Defaults to `packages/trainer/data/grammar_families.json` when configured for v9.
+		 */
+		grammar_families_path: optionalStr(),
 	},
 } as const satisfies ConfigSectionSpec
 
@@ -288,6 +324,22 @@ export const MODEL_SECTION = {
 		use_char_embed: bool(false),
 		char_embed_dim: int(64n),
 		char_kernel_sizes: intList([3n, 4n, 5n]),
+		use_byte_stem: bool(false),
+		byte_embed_dim: int(64n),
+		byte_kernel_sizes: intList([1n, 3n, 5n]),
+		use_rel_pos_bias: bool(false),
+		rel_pos_max_dist: int(32n),
+		use_grammar_smear: bool(false),
+		grammar_layer: int(2n),
+		num_grammar_families: int(10n),
+		smear_rank: int(12n),
+		smear_start_layer: int(4n),
+		grammar_loss_weight: float(0),
+		use_outcome_attn_pool: bool(false),
+		outcome_hint_noise_prob: float(0),
+		outcome_hint_parent_only: bool(false),
+		outcome_mask_loss_on_hint: bool(false),
+		outcome_class_weights: optionalFloatMap(),
 	},
 } as const satisfies ConfigSectionSpec
 

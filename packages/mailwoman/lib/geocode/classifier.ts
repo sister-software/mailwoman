@@ -30,7 +30,7 @@ export interface GeocodeClassifier {
 	 * The character path keeps the postal mark 〒 the normalizer otherwise strips:
 	 * the CJK model was trained with it and misreads the prefecture boundary without it.
 	 */
-	encoder?: "sentencepiece" | "char"
+	encoder?: "sentencepiece" | "char" | "byte-stem"
 	/**
 	 * The classifier this text will run on, when the implementation routes by script
 	 * (`ScriptRoutedClassifier`): a kanji or Hangul line answers the character-path family.
@@ -46,6 +46,8 @@ export interface GeocodeClassifier {
 			queryShape?: QueryShape
 			inputMode?: InputMode
 			enforceWordConsistency?: ClassifierOpts["enforceWordConsistency"]
+			outcomeHint?: ClassifierOpts["outcomeHint"]
+			runnerUpInterpretations?: ClassifierOpts["runnerUpInterpretations"]
 			/**
 			 * The gazetteer FST prior.
 			 *
@@ -94,6 +96,6 @@ export function normalizeGeocodeInput(
 	return normalize(input, {
 		expandAbbreviations: true,
 		locale: "und",
-		postalMark: classifier?.encoder === "char" ? "keep" : "strip",
+		postalMark: classifier?.encoder === "char" || classifier?.encoder === "byte-stem" ? "keep" : "strip",
 	})
 }

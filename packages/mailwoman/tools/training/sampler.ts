@@ -86,17 +86,42 @@ export const AUGMENTATIONS = [
 	"grouping",
 ] as const
 
+/**
+ * The v9 in-place runtime augmentations that replace build-time format copies.
+ */
+export const V9_AUGMENTATIONS = ["drop_commas", "double_space", "line_breaks", "accent_strip"] as const
+
 export type Augmentation = (typeof AUGMENTATIONS)[number]
 
-export type AugmentProbabilities = Record<Augmentation, number>
+export type V9Augmentation = (typeof V9_AUGMENTATIONS)[number]
+
+export type AugmentProbabilities = Record<Augmentation, number> & Partial<Record<V9Augmentation, number>>
+
+/**
+ * Default Tier-1 share and Tier-2 temperature exponent matching `DataConfig` defaults.
+ */
+const DEFAULT_TIER1_SHARE = 0.5
+const DEFAULT_TEMPERATURE_ALPHA = 0.4
 
 /**
  * A config's `data` section as the augmentation probabilities the trainer applies.
  */
 export function configAugment(data: TrainingConfig["data"]): AugmentProbabilities {
-	return Object.fromEntries(
+	const base = Object.fromEntries(
 		AUGMENTATIONS.map((name) => [name, data[`augment_${name}_prob` as keyof typeof data] as number])
-	) as AugmentProbabilities
+	) as Record<Augmentation, number>
+
+	const extra: Partial<Record<V9Augmentation, number>> = {}
+
+	for (const name of V9_AUGMENTATIONS) {
+		const probability = data[`augment_${name}_prob` as keyof typeof data] as number
+
+		if (probability > 0) {
+			extra[name] = probability
+		}
+	}
+
+	return { ...base, ...extra }
 }
 
 /**
@@ -148,12 +173,25 @@ export interface SamplerConfigOptions {
 export function samplerConfigJSON(config: TrainingConfig, options: SamplerConfigOptions = {}): string {
 	const { data, train } = config
 
-	const augment = options.augment
-		? Object.fromEntries(AUGMENTATIONS.map((name) => [name, options.augment?.[name] ?? 0]))
+	const augment: Record<string, number> = options.augment
+		? Object.fromEntries([
+				...AUGMENTATIONS.map((name) => [name, options.augment?.[name] ?? 0]),
+				...V9_AUGMENTATIONS.flatMap((name) => {
+					const probability = options.augment?.[name]
+
+					return probability != null && probability > 0 ? [[name, probability]] : []
+				}),
+			])
 		: configAugment(data)
 
 	const relabel =
 		options.affixRelabelLexiconPath === undefined ? data.affix_relabel_lexicon_path : options.affixRelabelLexiconPath
+
+	const includeStratified =
+		data.read_order === "stratified" ||
+		data.tier1_sources.length > 0 ||
+		data.tier1_share !== DEFAULT_TIER1_SHARE ||
+		data.temperature_alpha !== DEFAULT_TEMPERATURE_ALPHA
 
 	return stringifyJSON({
 		corpus_dir: options.corpusDir ?? data.corpus_dir,
@@ -180,6 +218,11 @@ export function samplerConfigJSON(config: TrainingConfig, options: SamplerConfig
 		sha256_cache_path: $public.MAILWOMAN_SHA256_CACHE ?? null,
 		...(options.shuffleBuffer == null ? {} : { shuffle_buffer: options.shuffleBuffer }),
 		...(data.char_mode === "off" ? {} : { char: charSamplerConfig(data) }),
+		...(data.augment_mode === "legacy_copy" ? {} : { augment_mode: data.augment_mode }),
+		...(data.tier1_sources.length ? { tier1_sources: data.tier1_sources } : {}),
+		...(includeStratified ? { tier1_share: data.tier1_share, temperature_alpha: data.temperature_alpha } : {}),
+		...(data.spread_visit_rows == null ? {} : { spread_visit_rows: data.spread_visit_rows }),
+		...(data.use_alias_draw_weights ? { use_alias_draw_weights: true } : {}),
 	})
 }
 

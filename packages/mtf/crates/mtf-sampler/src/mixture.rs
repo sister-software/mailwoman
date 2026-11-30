@@ -23,6 +23,8 @@
 //! `file_rows`). The multinomial picks the source first, so the weights move draws between the source's rows and
 //! never between sources. A held-out split and a stored-order read ignore the column.
 
+use crate::alias::AliasTable;
+use crate::config::SamplerConfig;
 use crate::corpus_files::{file_source_counts, files_source_counts, indexed, CorpusFile};
 use crate::error::{Error, Result};
 use crate::file_rows::{DrawWeights, FileRows, RowDrops, RowGroupVisit, StartState};
@@ -102,8 +104,12 @@ struct SourceRows {
 	files: Arc<Vec<CorpusFile>>,
 	/// The share of the source's rows one epoch is expected to draw, when below 1.
 	fraction: Option<f64>,
-	/// The bound of the source's per-row draw weights, when one of its files stores them.
+	/// The minimum accepted rows per spread visit from the source's largest row group.
+	visit_floor: usize,
+	/// The bound and mean of the source's per-row draw weights, when one of its files stores them.
 	draw_weights: Option<DrawWeights>,
+	/// Whether Walker/Vose $O(1)$ alias sampling replaces per-row rejection sampling when `draw_weights` is present.
+	use_alias_draw_weights: bool,
 	plan: Option<Plan>,
 }
 
@@ -112,13 +118,17 @@ impl SourceRows {
 		source: Arc<str>,
 		files: Arc<Vec<CorpusFile>>,
 		fraction: Option<f64>,
+		visit_floor: usize,
 		draw_weights: Option<DrawWeights>,
+		use_alias_draw_weights: bool,
 	) -> Self {
 		Self {
 			source,
 			files,
 			fraction,
+			visit_floor,
 			draw_weights,
+			use_alias_draw_weights,
 			plan: None,
 		}
 	}
@@ -162,7 +172,7 @@ impl SourceRows {
 		// The floor raises the fraction for the whole source, so a short group, such as a file's last, is still
 		// visited in proportion to its size.
 		let largest = sizes.iter().copied().max().unwrap_or(0).max(1);
-		let fraction = fraction.max(MIN_VISIT_ROWS as f64 / largest as f64).min(1.0);
+		let fraction = fraction.max(self.visit_floor as f64 / largest as f64).min(1.0);
 		for (unit, &rows) in units.iter_mut().zip(&sizes) {
 			unit.take = ((fraction * rows as f64).ceil() as usize).max(1);
 		}
@@ -204,6 +214,7 @@ impl SourceRows {
 				&self.source,
 				&self.files,
 				self.draw_weights,
+				self.use_alias_draw_weights,
 				order,
 				position,
 				current,
@@ -221,6 +232,7 @@ impl SourceRows {
 				&self.source,
 				&self.files,
 				self.draw_weights,
+				self.use_alias_draw_weights,
 				units,
 				next,
 				live,
@@ -238,6 +250,7 @@ impl SourceRows {
 		source: &Arc<str>,
 		files: &[CorpusFile],
 		draw_weights: Option<DrawWeights>,
+		use_alias_draw_weights: bool,
 		units: &mut [Unit],
 		next: &mut usize,
 		live: &mut usize,
@@ -272,6 +285,8 @@ impl SourceRows {
 						source.clone(),
 						file.filter.as_deref(),
 						draw_weights,
+						use_alias_draw_weights,
+						shared,
 						unit.group,
 						order_seed,
 						rotation,
@@ -306,6 +321,7 @@ impl SourceRows {
 		source: &Arc<str>,
 		files: &[CorpusFile],
 		draw_weights: Option<DrawWeights>,
+		use_alias_draw_weights: bool,
 		order: &[usize],
 		position: &mut usize,
 		current: &mut Option<FileRows>,
@@ -321,7 +337,8 @@ impl SourceRows {
 				*position += 1;
 				*current = Some(
 					FileRows::new(file.path.clone(), Some(source.clone()), file.filter.clone(), None)
-						.with_draw_weights(draw_weights),
+						.with_draw_weights(draw_weights)
+						.with_alias_draw_weights(use_alias_draw_weights),
 				);
 			}
 			match current.as_mut().expect("set above").next(rng, shared)? {
@@ -439,6 +456,17 @@ impl Mixture {
 	/// expected to draw fewer rows than it holds reads its pass spread over its row groups; every other source, and
 	/// every source of an epoch with no limit, reads its pass file by file.
 	pub fn open(files: Vec<CorpusFile>, shared: &Shared, epoch_rows: Option<u64>) -> Result<Self> {
+		Self::open_with_options(files, shared, epoch_rows, MIN_VISIT_ROWS, false)
+	}
+
+	/// Opens the mixture with explicit spread visit floor and alias draw-weight setting.
+	pub fn open_with_options(
+		files: Vec<CorpusFile>,
+		shared: &Shared,
+		epoch_rows: Option<u64>,
+		visit_floor: usize,
+		use_alias_draw_weights: bool,
+	) -> Result<Self> {
 		let TrainSources {
 			by_source,
 			source_rows,
@@ -463,7 +491,14 @@ impl Mixture {
 			.map(|((s, f), &w)| {
 				let share = fraction(&s, w);
 				let draw_weights = DrawWeights::of_files(&f)?;
-				Ok(SourceRows::new(Arc::from(s.as_str()), Arc::new(f), share, draw_weights))
+				Ok(SourceRows::new(
+					Arc::from(s.as_str()),
+					Arc::new(f),
+					share,
+					visit_floor,
+					draw_weights,
+					use_alias_draw_weights,
+				))
 			})
 			.collect::<Result<Vec<_>>>()?;
 		Ok(Self {
@@ -521,9 +556,21 @@ impl Mixture {
 				});
 				self.pass_rows[chosen] = 0;
 				let restarted = &self.sources[chosen];
-				let (files, fraction, draw_weights) =
-					(restarted.files.clone(), restarted.fraction, restarted.draw_weights);
-				self.sources[chosen] = SourceRows::new(Arc::from(source.as_str()), files, fraction, draw_weights);
+				let (files, fraction, visit_floor, draw_weights, use_alias_draw_weights) = (
+					restarted.files.clone(),
+					restarted.fraction,
+					restarted.visit_floor,
+					restarted.draw_weights,
+					restarted.use_alias_draw_weights,
+				);
+				self.sources[chosen] = SourceRows::new(
+					Arc::from(source.as_str()),
+					files,
+					fraction,
+					visit_floor,
+					draw_weights,
+					use_alias_draw_weights,
+				);
 				self.sources[chosen].next(rng, shared)?.ok_or_else(|| {
 					Error::Input(format!(
 						"source {source:?} yielded rows in an earlier pass and none in its restarted pass"
@@ -787,9 +834,396 @@ impl Stored {
 	}
 }
 
+/// Computes temperature-smoothed Tier 2 source probabilities `p(s) ∝ N_s^alpha` with water-filling simplex
+/// projection for optional explicit `source_weights` floors (`floors[i] > 0.0`).
+pub fn compute_tier2_probabilities(rows: &[u64], floors: &[f64], alpha: f64) -> Vec<f64> {
+	let n = rows.len();
+	if n == 0 {
+		return Vec::new();
+	}
+	let base: Vec<f64> = rows.iter().map(|&r| (r.max(1) as f64).powf(alpha)).collect();
+	let floor_sum: f64 = floors.iter().copied().sum();
+	if floor_sum >= 1.0 {
+		return floors.iter().map(|&f| f / floor_sum).collect();
+	}
+	let mut locked = vec![false; n];
+	loop {
+		let locked_mass: f64 = (0..n).filter(|&i| locked[i]).map(|i| floors[i]).sum();
+		let free_mass = (1.0 - locked_mass).max(0.0);
+		let free_base: f64 = (0..n).filter(|&i| !locked[i]).map(|i| base[i]).sum();
+		let mut newly_locked = false;
+		for i in 0..n {
+			if !locked[i] && floors[i] > 0.0 {
+				let share = if free_base > 0.0 {
+					free_mass * (base[i] / free_base)
+				} else {
+					0.0
+				};
+				if share < floors[i] {
+					locked[i] = true;
+					newly_locked = true;
+				}
+			}
+		}
+		if !newly_locked {
+			return (0..n)
+				.map(|i| {
+					if locked[i] {
+						floors[i]
+					} else if free_base > 0.0 {
+						free_mass * (base[i] / free_base)
+					} else {
+						0.0
+					}
+				})
+				.collect();
+		}
+	}
+}
+
+/// Two-tier temperature-balanced train sampler (`read_order: stratified`).
+///
+/// Tier 1 sources perform exact globally-shuffled finite-epoch passes (each admitted row appears once per Tier 1
+/// pass, interleaved across Tier 1 sources in proportion to remaining rows, and buffered through `shuffle_buffer`).
+/// Tier 2 sources draw via $O(1)$ alias sampling over temperature-smoothed probabilities `p(s) ∝ N_s^alpha`
+/// (with optional `source_weights` floors), mixed with Tier 1 at `tier1_share`.
+pub struct Stratified {
+	tier1: Vec<SourceRows>,
+	tier1_total_rows: Vec<u64>,
+	tier1_remaining: Vec<u64>,
+	tier1_exhausted: Vec<bool>,
+	tier1_passes: Vec<u64>,
+	tier1_pass_rows: Vec<u64>,
+	tier1_realized: Vec<u64>,
+	tier2: Vec<SourceRows>,
+	tier2_alias: Option<AliasTable>,
+	tier2_probs: Vec<f64>,
+	tier2_passes: Vec<u64>,
+	tier2_pass_rows: Vec<u64>,
+	tier2_realized: Vec<u64>,
+	tier1_share: f64,
+	/// When `row_limit` is `None`, stop once every active source has completed at least one pass.
+	/// When `row_limit` is `Some`, restart sources cleanly across pass boundaries until `Stream` hits `row_limit`.
+	stop_on_epoch: bool,
+	done: bool,
+}
+
+impl Stratified {
+	/// Opens the train split under two-tier stratified sampling.
+	pub fn open(
+		files: Vec<CorpusFile>,
+		shared: &Shared,
+		config: &SamplerConfig,
+		epoch_rows: Option<u64>,
+	) -> Result<Self> {
+		let mut by_source: Vec<(String, Vec<CorpusFile>)> = Vec::new();
+		let mut source_rows: Vec<(String, u64)> = Vec::new();
+		for (file, counted) in files.iter().zip(files_source_counts(&files)) {
+			let counted = indexed(file, counted)?;
+			for (source, rows) in counted {
+				match source_rows.iter_mut().find(|(s, _)| *s == source) {
+					Some((_, total)) => *total += rows,
+					None => source_rows.push((source.clone(), rows)),
+				}
+				match by_source.iter_mut().find(|(s, _)| *s == source) {
+					Some((_, listed)) => listed.push(file.clone()),
+					None => by_source.push((source, vec![file.clone()])),
+				}
+			}
+		}
+
+		if let Some(configured) = &shared.source_weights {
+			let mut missing: Vec<&str> = configured
+				.0
+				.iter()
+				.filter(|(s, w)| *w > 0.0 && !by_source.iter().any(|(b, _)| b == s))
+				.map(|(s, _)| s.as_str())
+				.collect();
+			missing.sort_unstable();
+			if !missing.is_empty() {
+				return Err(Error::Input(format!(
+					"positive source_weights entries have no parquet files in the 'train' split: {missing:?}. \
+					 Remove the stale weights or rebuild the corpus with those sources."
+				)));
+			}
+			// Any source explicitly set to 0.0 is declined; unnamed sources stay active under temperature smoothing.
+			by_source.retain(|(s, _)| configured.get(s).is_none_or(|w| w > 0.0));
+		}
+
+		if by_source.is_empty() {
+			return Err(Error::Input(
+				"no parquet files remain in 'train' split for read_order: stratified".into(),
+			));
+		}
+
+		let visit_floor = config.spread_visit_rows.unwrap_or(MIN_VISIT_ROWS);
+		let use_alias = config.effective_use_alias_draw_weights();
+
+		let mut tier1_entries = Vec::new();
+		let mut tier2_entries = Vec::new();
+		for (source, source_files) in by_source {
+			let rows = source_rows.iter().find(|(s, _)| s == &source).map_or(0, |&(_, n)| n);
+			if config.tier1_sources.iter().any(|t| t == &source) {
+				tier1_entries.push((source, source_files, rows));
+			} else {
+				let floor = shared
+					.source_weights
+					.as_ref()
+					.and_then(|w| w.get(&source))
+					.unwrap_or(0.0);
+				tier2_entries.push((source, source_files, rows, floor));
+			}
+		}
+
+		if !config.tier1_sources.is_empty() && tier1_entries.is_empty() {
+			return Err(Error::Input(format!(
+				"tier1_sources {:?} matched no train source in the corpus",
+				config.tier1_sources
+			)));
+		}
+
+		let tier1_share = if tier1_entries.is_empty() {
+			0.0
+		} else if tier2_entries.is_empty() {
+			1.0
+		} else {
+			config.tier1_share
+		};
+
+		let mut tier1 = Vec::with_capacity(tier1_entries.len());
+		let mut tier1_total_rows = Vec::with_capacity(tier1_entries.len());
+		for (source, source_files, rows) in tier1_entries {
+			let draw_weights = DrawWeights::of_files(&source_files)?;
+			tier1.push(SourceRows::new(
+				Arc::from(source.as_str()),
+				Arc::new(source_files),
+				None,
+				visit_floor,
+				draw_weights,
+				use_alias,
+			));
+			tier1_total_rows.push(rows.max(1));
+		}
+
+		let tier2_rows: Vec<u64> = tier2_entries.iter().map(|(_, _, r, _)| *r).collect();
+		let tier2_floors: Vec<f64> = tier2_entries.iter().map(|(_, _, _, f)| *f).collect();
+		let tier2_probs = compute_tier2_probabilities(&tier2_rows, &tier2_floors, config.temperature_alpha);
+		let tier2_alias = if tier2_probs.is_empty() {
+			None
+		} else {
+			Some(AliasTable::new(&tier2_probs)?)
+		};
+
+		let mut tier2 = Vec::with_capacity(tier2_entries.len());
+		for ((source, source_files, rows, _), &prob) in tier2_entries.into_iter().zip(&tier2_probs) {
+			let share = epoch_rows.and_then(|limit| {
+				let expected = limit as f64 * (1.0 - tier1_share) * prob;
+				let frac = expected / rows.max(1) as f64;
+				(rows > 0 && frac < 1.0).then_some(frac)
+			});
+			let draw_weights = DrawWeights::of_files(&source_files)?;
+			tier2.push(SourceRows::new(
+				Arc::from(source.as_str()),
+				Arc::new(source_files),
+				share,
+				visit_floor,
+				draw_weights,
+				use_alias,
+			));
+		}
+
+		let n1 = tier1.len();
+		let n2 = tier2.len();
+		Ok(Self {
+			tier1,
+			tier1_remaining: tier1_total_rows.clone(),
+			tier1_total_rows,
+			tier1_exhausted: vec![false; n1],
+			tier1_passes: vec![0; n1],
+			tier1_pass_rows: vec![0; n1],
+			tier1_realized: vec![0; n1],
+			tier2,
+			tier2_alias,
+			tier2_probs,
+			tier2_passes: vec![0; n2],
+			tier2_pass_rows: vec![0; n2],
+			tier2_realized: vec![0; n2],
+			tier1_share,
+			stop_on_epoch: epoch_rows.is_none(),
+			done: false,
+		})
+	}
+
+	/// The realized draws per source across Tier 1 and Tier 2.
+	pub fn realized(&self) -> Vec<(String, u64)> {
+		self.tier1
+			.iter()
+			.zip(&self.tier1_realized)
+			.chain(self.tier2.iter().zip(&self.tier2_realized))
+			.map(|(s, &n)| (s.source.to_string(), n))
+			.collect()
+	}
+
+	/// The computed Tier 2 temperature-smoothed probabilities, in Tier 2 source order.
+	pub fn tier2_probabilities(&self) -> Vec<(String, f64)> {
+		self.tier2
+			.iter()
+			.zip(&self.tier2_probs)
+			.map(|(s, &p)| (s.source.to_string(), p))
+			.collect()
+	}
+
+	fn all_sources_passed(&self) -> bool {
+		let t1_active = !self.tier1.is_empty() && self.tier1_share > 0.0;
+		let t2_active = !self.tier2.is_empty() && self.tier1_share < 1.0;
+		(!t1_active || self.tier1_passes.iter().all(|&p| p >= 1))
+			&& (!t2_active || self.tier2_passes.iter().all(|&p| p >= 1))
+	}
+
+	fn restart_source(source: &SourceRows) -> SourceRows {
+		SourceRows::new(
+			source.source.clone(),
+			source.files.clone(),
+			source.fraction,
+			source.visit_floor,
+			source.draw_weights,
+			source.use_alias_draw_weights,
+		)
+	}
+
+	fn next_tier1(&mut self, rng: &mut PyRandom, shared: &mut Shared) -> Result<Option<Row>> {
+		loop {
+			let total_rem: u64 = self
+				.tier1_remaining
+				.iter()
+				.zip(&self.tier1_exhausted)
+				.filter(|(_, &ex)| !ex)
+				.map(|(&rem, _)| rem.max(1))
+				.sum();
+			if total_rem == 0 {
+				if self.stop_on_epoch && self.all_sources_passed() {
+					self.done = true;
+					shared.emit(Event::EpochComplete {
+						realized: self.realized(),
+					});
+					return Ok(None);
+				}
+				// Cleanly restart the entire Tier 1 finite-epoch pass.
+				for i in 0..self.tier1.len() {
+					shared.emit(Event::SourceRestarted {
+						source: self.tier1[i].source.to_string(),
+						passes: self.tier1_passes[i],
+					});
+					self.tier1[i] = Self::restart_source(&self.tier1[i]);
+					self.tier1_exhausted[i] = false;
+					self.tier1_pass_rows[i] = 0;
+					self.tier1_remaining[i] = self.tier1_total_rows[i];
+				}
+				continue;
+			}
+			let mut target = rng.randbelow(u128::from(total_rem)) as u64;
+			let mut chosen = 0usize;
+			for i in 0..self.tier1.len() {
+				if self.tier1_exhausted[i] {
+					continue;
+				}
+				let w = self.tier1_remaining[i].max(1);
+				if target < w {
+					chosen = i;
+					break;
+				}
+				target -= w;
+			}
+			match self.tier1[chosen].next(rng, shared)? {
+				Some(row) => {
+					self.tier1_remaining[chosen] = self.tier1_remaining[chosen].saturating_sub(1);
+					self.tier1_pass_rows[chosen] += 1;
+					self.tier1_realized[chosen] += 1;
+					return Ok(Some(row));
+				}
+				None => {
+					let source = self.tier1[chosen].source.to_string();
+					if self.tier1_pass_rows[chosen] == 0 {
+						return Err(Error::Input(format!(
+							"Tier 1 source {source:?} yielded zero selectable rows in a full pass \
+							 (country_weights / coarse_filter admit nothing)"
+						)));
+					}
+					self.tier1_exhausted[chosen] = true;
+					self.tier1_remaining[chosen] = 0;
+					self.tier1_passes[chosen] += 1;
+				}
+			}
+		}
+	}
+
+	fn next_tier2(&mut self, rng: &mut PyRandom, shared: &mut Shared) -> Result<Option<Row>> {
+		let alias = self
+			.tier2_alias
+			.as_ref()
+			.expect("next_tier2 called only when Tier 2 is non-empty");
+		let chosen = alias.sample(rng);
+		let row = match self.tier2[chosen].next(rng, shared)? {
+			Some(row) => row,
+			None => {
+				let source = self.tier2[chosen].source.to_string();
+				if self.tier2_pass_rows[chosen] == 0 {
+					return Err(Error::Input(format!(
+						"Tier 2 source {source:?} yielded zero selectable rows in a full pass \
+						 (country_weights / coarse_filter admit nothing)"
+					)));
+				}
+				self.tier2_passes[chosen] += 1;
+				if self.stop_on_epoch && self.all_sources_passed() {
+					self.done = true;
+					shared.emit(Event::EpochComplete {
+						realized: self.realized(),
+					});
+					return Ok(None);
+				}
+				shared.emit(Event::SourceRestarted {
+					source: source.clone(),
+					passes: self.tier2_passes[chosen],
+				});
+				self.tier2_pass_rows[chosen] = 0;
+				self.tier2[chosen] = Self::restart_source(&self.tier2[chosen]);
+				self.tier2[chosen].next(rng, shared)?.ok_or_else(|| {
+					Error::Input(format!(
+						"Tier 2 source {source:?} yielded rows in an earlier pass and none in its restarted pass"
+					))
+				})?
+			}
+		};
+		self.tier2_pass_rows[chosen] += 1;
+		self.tier2_realized[chosen] += 1;
+		Ok(Some(row))
+	}
+
+	pub fn next(&mut self, rng: &mut PyRandom, shared: &mut Shared) -> Result<Option<Row>> {
+		if self.done {
+			return Ok(None);
+		}
+		let use_tier1 = if self.tier1.is_empty() {
+			false
+		} else if self.tier2.is_empty() || self.tier1_share >= 1.0 {
+			true
+		} else if self.tier1_share <= 0.0 {
+			false
+		} else {
+			rng.random() < self.tier1_share
+		};
+		if use_tier1 {
+			self.next_tier1(rng, shared)
+		} else {
+			self.next_tier2(rng, shared)
+		}
+	}
+}
+
 /// The rows a split's stream reads before the shuffle buffer.
 pub enum Upstream {
 	Train(Mixture),
+	Stratified(Box<Stratified>),
 	Stored(Box<Stored>),
 	HeldOut(Box<HeldOut>),
 }
@@ -798,6 +1232,7 @@ impl Upstream {
 	pub fn next(&mut self, rng: &mut PyRandom, shared: &mut Shared) -> Result<Option<Row>> {
 		match self {
 			Upstream::Train(m) => m.next(rng, shared),
+			Upstream::Stratified(s) => s.next(rng, shared),
 			Upstream::Stored(s) => s.next(rng, shared),
 			Upstream::HeldOut(h) => h.next(rng, shared),
 		}

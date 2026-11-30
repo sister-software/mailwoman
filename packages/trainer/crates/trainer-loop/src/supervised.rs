@@ -17,7 +17,7 @@ use crate::checkpoint::{
 };
 use crate::config::{sampler_config, DataFiles, RunConfig};
 use crate::fisher::{EwcPenalty, FisherAccumulator};
-use crate::metrics::{cross_pollution, per_locale_tag_f1, token_f1, Metrics};
+use crate::metrics::{cross_pollution, outcome_metrics, per_locale_tag_f1, token_f1, Metrics, EXTRA_EVAL_COLUMNS};
 use crate::noise::{apply_curricula, Curricula};
 use crate::optim::{build_groups, clip_grad_norm, AdamW};
 use crate::realized::RealizedRows;
@@ -92,6 +92,15 @@ pub fn build_model(run: &RunConfig, encoder: &RunEncoder) -> Result<CoarseEncode
 		encoder.address_systems.count(),
 		&encoder.conventions,
 	)?;
+	let spec = if encoder.byte_window > 0 {
+		spec.with_byte_window(encoder.byte_window)?
+	} else {
+		spec
+	};
+	let spec = match &encoder.grammar_families {
+		Some(gf) => spec.with_grammar_families(&gf.system_to_family_table(encoder.address_systems.count()))?,
+		None => spec,
+	};
 	let spec = match &encoder.outcomes {
 		Some(o) => spec.with_outcome_classes(&o.hint_classes, &o.head_classes, &o.definitions)?,
 		None => spec,
@@ -329,7 +338,8 @@ impl Default for ValidationDraw {
 	}
 }
 
-/// `_eval_val`: mean loss, token F1, cross-pollution and per-locale F1 over the validation draw.
+/// `_eval_val`: mean loss, per-term losses, token F1, cross-pollution, per-locale F1, and auxiliary head accuracies
+/// (`locale_acc`, `address_system_acc`, `grammar_acc`, `outcome_acc`, `outcome_f1.<cls>`) over the validation draw.
 pub fn evaluate(
 	model: &mut CoarseEncoder,
 	batches: &[TensorBatch],
@@ -340,8 +350,15 @@ pub fn evaluate(
 	let device = model.device();
 	let (mut loss_total, mut seen, mut rows) = (0.0, 0usize, 0i64);
 	let (mut preds, mut golds, mut locale_ids, mut locale_preds) = (Vec::new(), Vec::new(), Vec::new(), Vec::new());
+	let (mut sys_ids, mut sys_preds) = (Vec::new(), Vec::new());
+	let (mut grammar_ids, mut grammar_preds) = (Vec::new(), Vec::new());
+	let (mut outcome_ids, mut outcome_preds) = (Vec::new(), Vec::new());
+	let mut term_totals: std::collections::BTreeMap<&'static str, (f64, usize)> = std::collections::BTreeMap::new();
 	let mut seq = 0usize;
 	let mut has_locale_logits = false;
+	let mut has_sys_logits = false;
+	let mut has_grammar_logits = false;
+	let mut has_outcome_logits = false;
 	for batch in batches {
 		let b = batch.to_device(device);
 		let out = tch::no_grad(|| model.forward(&b.inputs()))?;
@@ -349,6 +366,11 @@ pub fn evaluate(
 			.loss
 			.ok_or_else(|| fail!("the validation forward returned no loss"))?;
 		loss_total += loss.double_value(&[]);
+		for (name, val) in &out.terms {
+			let entry = term_totals.entry(*name).or_insert((0.0, 0));
+			entry.0 += val.double_value(&[]);
+			entry.1 += 1;
+		}
 		seen += 1;
 		rows += b.rows();
 		seq = b.labels.size()[1] as usize;
@@ -361,6 +383,21 @@ pub fn evaluate(
 			has_locale_logits = true;
 			locale_preds.extend(Vec::<i64>::try_from(ll.argmax(-1, false).to_device(Device::Cpu))?);
 		}
+		if let Some(sl) = out.address_system_logits {
+			has_sys_logits = true;
+			sys_ids.extend(Vec::<i64>::try_from(batch.address_system_ids.view([-1]))?);
+			sys_preds.extend(Vec::<i64>::try_from(sl.argmax(-1, false).to_device(Device::Cpu))?);
+		}
+		if let (Some(gl), Some(gids)) = (out.grammar_logits, &batch.grammar_family_ids) {
+			has_grammar_logits = true;
+			grammar_ids.extend(Vec::<i64>::try_from(gids.view([-1]))?);
+			grammar_preds.extend(Vec::<i64>::try_from(gl.argmax(-1, false).to_device(Device::Cpu))?);
+		}
+		if let Some(ol) = out.outcome_logits {
+			has_outcome_logits = true;
+			outcome_ids.extend(Vec::<i64>::try_from(batch.outcome_ids.view([-1]))?);
+			outcome_preds.extend(Vec::<i64>::try_from(ol.argmax(-1, false).to_device(Device::Cpu))?);
+		}
 	}
 	if seen == 0 {
 		let mut m = Metrics::new();
@@ -372,6 +409,11 @@ pub fn evaluate(
 	let mut m = token_f1(&preds, &golds, labels);
 	m.insert("val_loss".into(), loss_total / seen as f64);
 	m.insert("val_rows".into(), rows as f64);
+	for (name, (sum, count)) in term_totals {
+		if count > 0 {
+			m.insert(format!("val_{name}"), sum / count as f64);
+		}
+	}
 	m.extend(cross_pollution(&preds, &golds, seq, Some(&locale_ids), labels, locales));
 	m.extend(per_locale_tag_f1(
 		&preds,
@@ -387,6 +429,27 @@ pub fn evaluate(
 			let hits = valid.iter().filter(|&&i| locale_preds[i] == locale_ids[i]).count();
 			m.insert("locale_acc".into(), f64::from(hits as f32 / valid.len() as f32));
 		}
+	}
+	if has_sys_logits {
+		let valid: Vec<usize> = (0..sys_ids.len()).filter(|&i| sys_ids[i] != -100).collect();
+		if !valid.is_empty() {
+			let hits = valid.iter().filter(|&&i| sys_preds[i] == sys_ids[i]).count();
+			m.insert("address_system_acc".into(), hits as f64 / valid.len() as f64);
+		}
+	}
+	if has_grammar_logits {
+		let valid: Vec<usize> = (0..grammar_ids.len()).filter(|&i| grammar_ids[i] != -100).collect();
+		if !valid.is_empty() {
+			let hits = valid.iter().filter(|&&i| grammar_preds[i] == grammar_ids[i]).count();
+			m.insert("grammar_acc".into(), hits as f64 / valid.len() as f64);
+		}
+	}
+	if has_outcome_logits {
+		m.extend(outcome_metrics(
+			&outcome_preds,
+			&outcome_ids,
+			&model.spec.outcome_head_classes,
+		));
 	}
 	Ok(m)
 }
@@ -662,9 +725,25 @@ pub fn train(run: &RunConfig, options: &TrainOptions) -> Result<()> {
 	let log_every = run.train_i64("log_every_steps")?.max(1);
 	let save_every = run.train_i64("save_every_steps")?.max(1);
 	let tags = encoder.schema.set(&encoder.label_set)?.tags.clone();
+	let mut csv_extras: Vec<String> = EXTRA_EVAL_COLUMNS.iter().map(|s| (*s).to_owned()).collect();
+	if model.spec.use_outcome_head {
+		csv_extras.extend(
+			model
+				.spec
+				.outcome_head_classes
+				.iter()
+				.map(|cls| format!("outcome_f1.{cls}")),
+		);
+	}
 	let mut callbacks: Vec<Box<dyn Callback>> = vec![
 		Box::new(Console { log_every, max_steps }),
-		Box::new(CsvMetrics::open(&run.csv_log_path, log_every, tags, resume_step)?),
+		Box::new(CsvMetrics::open_with_extras(
+			&run.csv_log_path,
+			log_every,
+			tags,
+			csv_extras,
+			resume_step,
+		)?),
 		Box::new(Checkpointer { save_every }),
 	];
 	let labels = encoder.labels()?;
@@ -768,11 +847,10 @@ pub fn train(run: &RunConfig, options: &TrainOptions) -> Result<()> {
 				waited += asked.elapsed();
 				realized.add(&rows)?;
 				model.mode = Mode::Train;
-				let mut batch = encoded.to_device(device);
-				// The curricula draw and roll over the encoder's full width, and the step then reads the positions up to
-				// the batch's longest row: the positions dropped are padding, which the loss doesn't read.
+				let mut batch = encoded.to_device(device).trimmed(width);
+				// Trim before curricula so evidence noise operates strictly inside live `[0..row_len)` positions and
+				// zero noise lands on padding tokens.
 				apply_curricula(&curricula, &mut batch, step)?;
-				let batch = batch.trimmed(width);
 				widths = (widths.0 + width, widths.1 + 1);
 				let in_fisher_window = fisher.is_some() && fisher_window_start.is_some_and(|start| step >= start);
 				// The captured step runs unless this step reads the gradients for the Fisher capture or the batch fits

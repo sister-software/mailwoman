@@ -166,6 +166,13 @@ export const CJK_FINE_TAGS = [...JP_FINE_TAGS, ...CN_FINE_TAGS] as const
 export const STAGE3_CJK_TAGS = [...STAGE3_TAGS, ...CJK_FINE_TAGS] as const
 
 /**
+ * Unified multilingual tag set for the v9 byte-stem encoder.
+ *
+ * Extends `stage3` with all East Asian fine tags so one model parses Latin, CJK, and all other scripts.
+ */
+const STAGE3_INTL_TAGS = [...STAGE3_TAGS, ...CJK_FINE_TAGS] as const
+
+/**
  * Expand a tag list into its BIO labels: `O`, then `B-` and `I-` for each tag in order.
  */
 export function bioLabelsOf(tags: readonly string[]): readonly string[] {
@@ -186,6 +193,7 @@ export const LABEL_SETS = {
 	"stage3-jp": STAGE3_JP_TAGS,
 	"stage3-cn": STAGE3_CN_TAGS,
 	"stage3-cjk": STAGE3_CJK_TAGS,
+	"stage3-intl": STAGE3_INTL_TAGS,
 	stage4: STAGE4_TAGS,
 } as const satisfies Record<string, readonly string[]>
 

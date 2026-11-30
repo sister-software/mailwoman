@@ -1,0 +1,334 @@
+{
+	"byteVocabSize": 257,
+	"bytePadId": 256,
+	"defaultByteWindow": 32,
+	"cases": [
+		{
+			"name": "us_standard",
+			"text": "350 5th Ave, New York, NY 10118-0110",
+			"units": [
+				{ "text": "350", "begin": 0, "end": 3, "bytes": [51, 53, 48] },
+				{ "text": "5", "begin": 4, "end": 5, "bytes": [53] },
+				{ "text": "th", "begin": 5, "end": 7, "bytes": [116, 104] },
+				{ "text": "Ave", "begin": 8, "end": 11, "bytes": [65, 118, 101] },
+				{ "text": ",", "begin": 11, "end": 12, "bytes": [44] },
+				{ "text": "New", "begin": 13, "end": 16, "bytes": [78, 101, 119] },
+				{ "text": "York", "begin": 17, "end": 21, "bytes": [89, 111, 114, 107] },
+				{ "text": ",", "begin": 21, "end": 22, "bytes": [44] },
+				{ "text": "NY", "begin": 23, "end": 25, "bytes": [78, 89] },
+				{ "text": "10118", "begin": 26, "end": 31, "bytes": [49, 48, 49, 49, 56] },
+				{ "text": "-", "begin": 31, "end": 32, "bytes": [45] },
+				{ "text": "0110", "begin": 32, "end": 36, "bytes": [48, 49, 49, 48] }
+			]
+		},
+		{
+			"name": "fr_apostrophe_accents",
+			"text": "15 Rue de l'Église, 75001 Paris",
+			"units": [
+				{ "text": "15", "begin": 0, "end": 2, "bytes": [49, 53] },
+				{ "text": "Rue", "begin": 3, "end": 6, "bytes": [82, 117, 101] },
+				{ "text": "de", "begin": 7, "end": 9, "bytes": [100, 101] },
+				{ "text": "l", "begin": 10, "end": 11, "bytes": [108] },
+				{ "text": "'", "begin": 11, "end": 12, "bytes": [39] },
+				{ "text": "Église", "begin": 12, "end": 18, "bytes": [195, 137, 103, 108, 105, 115, 101] },
+				{ "text": ",", "begin": 18, "end": 19, "bytes": [44] },
+				{ "text": "75001", "begin": 20, "end": 25, "bytes": [55, 53, 48, 48, 49] },
+				{ "text": "Paris", "begin": 26, "end": 31, "bytes": [80, 97, 114, 105, 115] }
+			]
+		},
+		{
+			"name": "de_umlaut_eszett",
+			"text": "Kurfürstendamm 26a, 10719 Berlin, Straße",
+			"units": [
+				{
+					"text": "Kurfürstendamm",
+					"begin": 0,
+					"end": 14,
+					"bytes": [75, 117, 114, 102, 195, 188, 114, 115, 116, 101, 110, 100, 97, 109, 109]
+				},
+				{ "text": "26", "begin": 15, "end": 17, "bytes": [50, 54] },
+				{ "text": "a", "begin": 17, "end": 18, "bytes": [97] },
+				{ "text": ",", "begin": 18, "end": 19, "bytes": [44] },
+				{ "text": "10719", "begin": 20, "end": 25, "bytes": [49, 48, 55, 49, 57] },
+				{ "text": "Berlin", "begin": 26, "end": 32, "bytes": [66, 101, 114, 108, 105, 110] },
+				{ "text": ",", "begin": 32, "end": 33, "bytes": [44] },
+				{ "text": "Straße", "begin": 34, "end": 40, "bytes": [83, 116, 114, 97, 195, 159, 101] }
+			]
+		},
+		{
+			"name": "gb_alnum_postcode",
+			"text": "10 Downing St, London SW1A 2AA",
+			"units": [
+				{ "text": "10", "begin": 0, "end": 2, "bytes": [49, 48] },
+				{ "text": "Downing", "begin": 3, "end": 10, "bytes": [68, 111, 119, 110, 105, 110, 103] },
+				{ "text": "St", "begin": 11, "end": 13, "bytes": [83, 116] },
+				{ "text": ",", "begin": 13, "end": 14, "bytes": [44] },
+				{ "text": "London", "begin": 15, "end": 21, "bytes": [76, 111, 110, 100, 111, 110] },
+				{ "text": "SW", "begin": 22, "end": 24, "bytes": [83, 87] },
+				{ "text": "1", "begin": 24, "end": 25, "bytes": [49] },
+				{ "text": "A", "begin": 25, "end": 26, "bytes": [65] },
+				{ "text": "2", "begin": 27, "end": 28, "bytes": [50] },
+				{ "text": "AA", "begin": 28, "end": 30, "bytes": [65, 65] }
+			]
+		},
+		{
+			"name": "jp_unspaced_kanji_kana_digits",
+			"text": "〒100-0005 東京都千代田区丸の内1-9-1",
+			"units": [
+				{ "text": "〒", "begin": 0, "end": 1, "bytes": [227, 128, 146] },
+				{ "text": "100", "begin": 1, "end": 4, "bytes": [49, 48, 48] },
+				{ "text": "-", "begin": 4, "end": 5, "bytes": [45] },
+				{ "text": "0005", "begin": 5, "end": 9, "bytes": [48, 48, 48, 53] },
+				{ "text": "東", "begin": 10, "end": 11, "bytes": [230, 157, 177] },
+				{ "text": "京", "begin": 11, "end": 12, "bytes": [228, 186, 172] },
+				{ "text": "都", "begin": 12, "end": 13, "bytes": [233, 131, 189] },
+				{ "text": "千", "begin": 13, "end": 14, "bytes": [229, 141, 131] },
+				{ "text": "代", "begin": 14, "end": 15, "bytes": [228, 187, 163] },
+				{ "text": "田", "begin": 15, "end": 16, "bytes": [231, 148, 176] },
+				{ "text": "区", "begin": 16, "end": 17, "bytes": [229, 140, 186] },
+				{ "text": "丸", "begin": 17, "end": 18, "bytes": [228, 184, 184] },
+				{ "text": "の", "begin": 18, "end": 19, "bytes": [227, 129, 174] },
+				{ "text": "内", "begin": 19, "end": 20, "bytes": [229, 134, 133] },
+				{ "text": "1", "begin": 20, "end": 21, "bytes": [49] },
+				{ "text": "-", "begin": 21, "end": 22, "bytes": [45] },
+				{ "text": "9", "begin": 22, "end": 23, "bytes": [57] },
+				{ "text": "-", "begin": 23, "end": 24, "bytes": [45] },
+				{ "text": "1", "begin": 24, "end": 25, "bytes": [49] }
+			]
+		},
+		{
+			"name": "jp_katakana_halfwidth",
+			"text": "渋谷区道玄坂 ビルディング ｱﾊﾟｰﾄ 2F",
+			"units": [
+				{ "text": "渋", "begin": 0, "end": 1, "bytes": [230, 184, 139] },
+				{ "text": "谷", "begin": 1, "end": 2, "bytes": [232, 176, 183] },
+				{ "text": "区", "begin": 2, "end": 3, "bytes": [229, 140, 186] },
+				{ "text": "道", "begin": 3, "end": 4, "bytes": [233, 129, 147] },
+				{ "text": "玄", "begin": 4, "end": 5, "bytes": [231, 142, 132] },
+				{ "text": "坂", "begin": 5, "end": 6, "bytes": [229, 157, 130] },
+				{ "text": "ビ", "begin": 7, "end": 8, "bytes": [227, 131, 147] },
+				{ "text": "ル", "begin": 8, "end": 9, "bytes": [227, 131, 171] },
+				{ "text": "デ", "begin": 9, "end": 10, "bytes": [227, 131, 135] },
+				{ "text": "ィ", "begin": 10, "end": 11, "bytes": [227, 130, 163] },
+				{ "text": "ン", "begin": 11, "end": 12, "bytes": [227, 131, 179] },
+				{ "text": "グ", "begin": 12, "end": 13, "bytes": [227, 130, 176] },
+				{ "text": "ｱ", "begin": 14, "end": 15, "bytes": [239, 189, 177] },
+				{ "text": "ﾊ", "begin": 15, "end": 16, "bytes": [239, 190, 138] },
+				{ "text": "ﾟ", "begin": 16, "end": 17, "bytes": [239, 190, 159] },
+				{ "text": "ｰ", "begin": 17, "end": 18, "bytes": [239, 189, 176] },
+				{ "text": "ﾄ", "begin": 18, "end": 19, "bytes": [239, 190, 132] },
+				{ "text": "2", "begin": 20, "end": 21, "bytes": [50] },
+				{ "text": "F", "begin": 21, "end": 22, "bytes": [70] }
+			]
+		},
+		{
+			"name": "cn_simplified_han",
+			"text": "北京市朝阳区建国门外大街1号",
+			"units": [
+				{ "text": "北", "begin": 0, "end": 1, "bytes": [229, 140, 151] },
+				{ "text": "京", "begin": 1, "end": 2, "bytes": [228, 186, 172] },
+				{ "text": "市", "begin": 2, "end": 3, "bytes": [229, 184, 130] },
+				{ "text": "朝", "begin": 3, "end": 4, "bytes": [230, 156, 157] },
+				{ "text": "阳", "begin": 4, "end": 5, "bytes": [233, 152, 179] },
+				{ "text": "区", "begin": 5, "end": 6, "bytes": [229, 140, 186] },
+				{ "text": "建", "begin": 6, "end": 7, "bytes": [229, 187, 186] },
+				{ "text": "国", "begin": 7, "end": 8, "bytes": [229, 155, 189] },
+				{ "text": "门", "begin": 8, "end": 9, "bytes": [233, 151, 168] },
+				{ "text": "外", "begin": 9, "end": 10, "bytes": [229, 164, 150] },
+				{ "text": "大", "begin": 10, "end": 11, "bytes": [229, 164, 167] },
+				{ "text": "街", "begin": 11, "end": 12, "bytes": [232, 161, 151] },
+				{ "text": "1", "begin": 12, "end": 13, "bytes": [49] },
+				{ "text": "号", "begin": 13, "end": 14, "bytes": [229, 143, 183] }
+			]
+		},
+		{
+			"name": "kr_spaced_hangul",
+			"text": "서울특별시 강남구 테헤란로 152",
+			"units": [
+				{
+					"text": "서울특별시",
+					"begin": 0,
+					"end": 5,
+					"bytes": [236, 132, 156, 236, 154, 184, 237, 138, 185, 235, 179, 132, 236, 139, 156]
+				},
+				{ "text": "강남구", "begin": 6, "end": 9, "bytes": [234, 176, 149, 235, 130, 168, 234, 181, 172] },
+				{
+					"text": "테헤란로",
+					"begin": 10,
+					"end": 14,
+					"bytes": [237, 133, 140, 237, 151, 164, 235, 158, 128, 235, 161, 156]
+				},
+				{ "text": "152", "begin": 15, "end": 18, "bytes": [49, 53, 50] }
+			]
+		},
+		{
+			"name": "hi_devanagari_combining",
+			"text": "12 महात्मा गांधी रोड, मुंबई 400001",
+			"units": [
+				{ "text": "12", "begin": 0, "end": 2, "bytes": [49, 50] },
+				{
+					"text": "महात्मा",
+					"begin": 3,
+					"end": 10,
+					"bytes": [
+						224, 164, 174, 224, 164, 185, 224, 164, 190, 224, 164, 164, 224, 165, 141, 224, 164, 174, 224, 164, 190
+					]
+				},
+				{
+					"text": "गांधी",
+					"begin": 11,
+					"end": 16,
+					"bytes": [224, 164, 151, 224, 164, 190, 224, 164, 130, 224, 164, 167, 224, 165, 128]
+				},
+				{ "text": "रोड", "begin": 17, "end": 20, "bytes": [224, 164, 176, 224, 165, 139, 224, 164, 161] },
+				{ "text": ",", "begin": 20, "end": 21, "bytes": [44] },
+				{
+					"text": "मुंबई",
+					"begin": 22,
+					"end": 27,
+					"bytes": [224, 164, 174, 224, 165, 129, 224, 164, 130, 224, 164, 172, 224, 164, 136]
+				},
+				{ "text": "400001", "begin": 28, "end": 34, "bytes": [52, 48, 48, 48, 48, 49] }
+			]
+		},
+		{
+			"name": "ar_arabic_comma_digits",
+			"text": "شارع الملك فهد، الرياض 12214",
+			"units": [
+				{ "text": "شارع", "begin": 0, "end": 4, "bytes": [216, 180, 216, 167, 216, 177, 216, 185] },
+				{ "text": "الملك", "begin": 5, "end": 10, "bytes": [216, 167, 217, 132, 217, 133, 217, 132, 217, 131] },
+				{ "text": "فهد", "begin": 11, "end": 14, "bytes": [217, 129, 217, 135, 216, 175] },
+				{ "text": "،", "begin": 14, "end": 15, "bytes": [216, 140] },
+				{
+					"text": "الرياض",
+					"begin": 16,
+					"end": 22,
+					"bytes": [216, 167, 217, 132, 216, 177, 217, 138, 216, 167, 216, 182]
+				},
+				{ "text": "12214", "begin": 23, "end": 28, "bytes": [49, 50, 50, 49, 52] }
+			]
+		},
+		{
+			"name": "ru_cyrillic",
+			"text": "ул. Тверская 13, Москва 125009",
+			"units": [
+				{ "text": "ул", "begin": 0, "end": 2, "bytes": [209, 131, 208, 187] },
+				{ "text": ".", "begin": 2, "end": 3, "bytes": [46] },
+				{
+					"text": "Тверская",
+					"begin": 4,
+					"end": 12,
+					"bytes": [208, 162, 208, 178, 208, 181, 209, 128, 209, 129, 208, 186, 208, 176, 209, 143]
+				},
+				{ "text": "13", "begin": 13, "end": 15, "bytes": [49, 51] },
+				{ "text": ",", "begin": 15, "end": 16, "bytes": [44] },
+				{
+					"text": "Москва",
+					"begin": 17,
+					"end": 23,
+					"bytes": [208, 156, 208, 190, 209, 129, 208, 186, 208, 178, 208, 176]
+				},
+				{ "text": "125009", "begin": 24, "end": 30, "bytes": [49, 50, 53, 48, 48, 57] }
+			]
+		},
+		{
+			"name": "mixed_latin_han_gb",
+			"text": "Far East Chinese 口福羊汤, 13 Gerrard St, London W1D 5PS",
+			"units": [
+				{ "text": "Far", "begin": 0, "end": 3, "bytes": [70, 97, 114] },
+				{ "text": "East", "begin": 4, "end": 8, "bytes": [69, 97, 115, 116] },
+				{ "text": "Chinese", "begin": 9, "end": 16, "bytes": [67, 104, 105, 110, 101, 115, 101] },
+				{ "text": "口", "begin": 17, "end": 18, "bytes": [229, 143, 163] },
+				{ "text": "福", "begin": 18, "end": 19, "bytes": [231, 166, 143] },
+				{ "text": "羊", "begin": 19, "end": 20, "bytes": [231, 190, 138] },
+				{ "text": "汤", "begin": 20, "end": 21, "bytes": [230, 177, 164] },
+				{ "text": ",", "begin": 21, "end": 22, "bytes": [44] },
+				{ "text": "13", "begin": 23, "end": 25, "bytes": [49, 51] },
+				{ "text": "Gerrard", "begin": 26, "end": 33, "bytes": [71, 101, 114, 114, 97, 114, 100] },
+				{ "text": "St", "begin": 34, "end": 36, "bytes": [83, 116] },
+				{ "text": ",", "begin": 36, "end": 37, "bytes": [44] },
+				{ "text": "London", "begin": 38, "end": 44, "bytes": [76, 111, 110, 100, 111, 110] },
+				{ "text": "W", "begin": 45, "end": 46, "bytes": [87] },
+				{ "text": "1", "begin": 46, "end": 47, "bytes": [49] },
+				{ "text": "D", "begin": 47, "end": 48, "bytes": [68] },
+				{ "text": "5", "begin": 49, "end": 50, "bytes": [53] },
+				{ "text": "PS", "begin": 50, "end": 52, "bytes": [80, 83] }
+			]
+		},
+		{
+			"name": "cross_locale_fr_tokyo",
+			"text": "Rue de la Paix, Tokyo",
+			"units": [
+				{ "text": "Rue", "begin": 0, "end": 3, "bytes": [82, 117, 101] },
+				{ "text": "de", "begin": 4, "end": 6, "bytes": [100, 101] },
+				{ "text": "la", "begin": 7, "end": 9, "bytes": [108, 97] },
+				{ "text": "Paix", "begin": 10, "end": 14, "bytes": [80, 97, 105, 120] },
+				{ "text": ",", "begin": 14, "end": 15, "bytes": [44] },
+				{ "text": "Tokyo", "begin": 16, "end": 21, "bytes": [84, 111, 107, 121, 111] }
+			]
+		},
+		{
+			"name": "romanized_jp_hyphenated",
+			"text": "1-1-1 Jinnan, Shibuya-ku, Tokyo 150-0041",
+			"units": [
+				{ "text": "1", "begin": 0, "end": 1, "bytes": [49] },
+				{ "text": "-", "begin": 1, "end": 2, "bytes": [45] },
+				{ "text": "1", "begin": 2, "end": 3, "bytes": [49] },
+				{ "text": "-", "begin": 3, "end": 4, "bytes": [45] },
+				{ "text": "1", "begin": 4, "end": 5, "bytes": [49] },
+				{ "text": "Jinnan", "begin": 6, "end": 12, "bytes": [74, 105, 110, 110, 97, 110] },
+				{ "text": ",", "begin": 12, "end": 13, "bytes": [44] },
+				{ "text": "Shibuya", "begin": 14, "end": 21, "bytes": [83, 104, 105, 98, 117, 121, 97] },
+				{ "text": "-", "begin": 21, "end": 22, "bytes": [45] },
+				{ "text": "ku", "begin": 22, "end": 24, "bytes": [107, 117] },
+				{ "text": ",", "begin": 24, "end": 25, "bytes": [44] },
+				{ "text": "Tokyo", "begin": 26, "end": 31, "bytes": [84, 111, 107, 121, 111] },
+				{ "text": "150", "begin": 32, "end": 35, "bytes": [49, 53, 48] },
+				{ "text": "-", "begin": 35, "end": 36, "bytes": [45] },
+				{ "text": "0041", "begin": 36, "end": 40, "bytes": [48, 48, 52, 49] }
+			]
+		},
+		{
+			"name": "decimal_house_number",
+			"text": "101.5 Old Richardson Highway",
+			"units": [
+				{ "text": "101", "begin": 0, "end": 3, "bytes": [49, 48, 49] },
+				{ "text": ".", "begin": 3, "end": 4, "bytes": [46] },
+				{ "text": "5", "begin": 4, "end": 5, "bytes": [53] },
+				{ "text": "Old", "begin": 6, "end": 9, "bytes": [79, 108, 100] },
+				{ "text": "Richardson", "begin": 10, "end": 20, "bytes": [82, 105, 99, 104, 97, 114, 100, 115, 111, 110] },
+				{ "text": "Highway", "begin": 21, "end": 28, "bytes": [72, 105, 103, 104, 119, 97, 121] }
+			]
+		},
+		{
+			"name": "spaced_number_letter",
+			"text": "6 A",
+			"units": [
+				{ "text": "6", "begin": 0, "end": 1, "bytes": [54] },
+				{ "text": "A", "begin": 2, "end": 3, "bytes": [65] }
+			]
+		},
+		{
+			"name": "multiline_nbsp_tab",
+			"text": "Flat 4B,\n12\u00a0High St\tLondon",
+			"units": [
+				{ "text": "Flat", "begin": 0, "end": 4, "bytes": [70, 108, 97, 116] },
+				{ "text": "4", "begin": 5, "end": 6, "bytes": [52] },
+				{ "text": "B", "begin": 6, "end": 7, "bytes": [66] },
+				{ "text": ",", "begin": 7, "end": 8, "bytes": [44] },
+				{ "text": "12", "begin": 9, "end": 11, "bytes": [49, 50] },
+				{ "text": "High", "begin": 12, "end": 16, "bytes": [72, 105, 103, 104] },
+				{ "text": "St", "begin": 17, "end": 19, "bytes": [83, 116] },
+				{ "text": "London", "begin": 20, "end": 26, "bytes": [76, 111, 110, 100, 111, 110] }
+			]
+		},
+		{
+			"name": "decomposed_combining_accent",
+			"text": "Cafe\u0301 42",
+			"units": [
+				{ "text": "Cafe\u0301", "begin": 0, "end": 5, "bytes": [67, 97, 102, 101, 204, 129] },
+				{ "text": "42", "begin": 6, "end": 8, "bytes": [52, 50] }
+			]
+		}
+	]
+}

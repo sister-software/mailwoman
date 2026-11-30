@@ -14,6 +14,7 @@
 //! which run the `postal` family's artifact through `recognizer-core`.
 
 pub mod anchor;
+pub mod byte_units;
 pub mod channel;
 pub mod code_units;
 pub mod encoder;
@@ -27,8 +28,12 @@ pub mod python_text;
 #[cfg(feature = "finders")]
 pub mod resources;
 
+pub use byte_units::{
+	encode_byte_window, segment_byte_units, units_to_pieces, ByteUnit, BYTE_PAD_ID, BYTE_VOCAB_SIZE,
+	DEFAULT_BYTE_WINDOW,
+};
 pub use channel::{Channel, Piece};
-pub use encoder::{AnchorMode, EncodedBatch, Encoder, EncoderConfig, Finders, Lexicons, RowInput};
+pub use encoder::{AnchorMode, ByteStemBatch, EncodedBatch, Encoder, EncoderConfig, Finders, Lexicons, RowInput};
 pub use error::Error;
 
 #[cfg(feature = "finders")]

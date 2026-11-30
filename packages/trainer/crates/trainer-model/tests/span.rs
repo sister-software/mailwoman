@@ -96,3 +96,49 @@ fn the_partition_function_is_the_log_sum_over_every_segmentation() {
 	let nll = crf.nll(&scores, &gold, &lengths).double_value(&[0]);
 	assert!(nll.is_finite() && nll >= -1e-4, "nll {nll}");
 }
+
+#[test]
+fn vectorized_score_segmentation_matches_cpu_segments() {
+	tch::manual_seed(17);
+	let (types, max_span, seq) = (4i64, 3i64, 6i64);
+	let mut store = Store::default();
+	let crf = SemiMarkovCrf::new(&mut store, "semi_crf", max_span, types);
+	tch::no_grad(|| {
+		let _ = crf.transitions.shallow_clone().uniform_(-1.0, 1.0);
+		let _ = crf.start_transitions.shallow_clone().uniform_(-1.0, 1.0);
+		let _ = crf.end_transitions.shallow_clone().uniform_(-1.0, 1.0);
+	});
+	let scores = Tensor::randn([3, seq, max_span, types], (Kind::Float, Device::Cpu));
+	let segs: Vec<Vec<Segment>> = vec![
+		vec![(0, 2, 2), (2, 1, 0), (3, 2, 1)],
+		vec![(0, 1, 3)],
+		vec![], // empty / unrepresentable row
+	];
+	let expected = crf.score_segmentation(&scores, &segs);
+
+	let mut starts = vec![0i64; 3 * seq as usize];
+	let mut lens = vec![0i64; 3 * seq as usize];
+	let mut seg_types = vec![0i64; 3 * seq as usize];
+	let mut mask = vec![0i64; 3 * seq as usize];
+	for (b, row) in segs.iter().enumerate() {
+		for (k, &(s, l, t)) in row.iter().enumerate() {
+			let idx = b * seq as usize + k;
+			starts[idx] = s as i64;
+			lens[idx] = (l - 1) as i64;
+			seg_types[idx] = t as i64;
+			mask[idx] = 1;
+		}
+	}
+	let got = crf.score_segmentation_tensors(
+		&scores,
+		&Tensor::from_slice(&starts).view([3, seq]),
+		&Tensor::from_slice(&lens).view([3, seq]),
+		&Tensor::from_slice(&seg_types).view([3, seq]),
+		&Tensor::from_slice(&mask).view([3, seq]),
+	);
+	let diff = (&got - &expected).abs().max().double_value(&[]);
+	assert!(
+		diff < 1e-6,
+		"vectorized vs cpu diff {diff}: got={got:?}, expected={expected:?}"
+	);
+}

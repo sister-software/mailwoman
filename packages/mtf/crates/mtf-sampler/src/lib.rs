@@ -10,6 +10,7 @@
 //! stage drew. [`batch::encode_rows`] encodes a batch through `mtf-channels`, and [`char_path::CharEncoder`] encodes
 //! it for the CharCNN front end.
 
+pub mod alias;
 pub mod augment;
 pub mod batch;
 pub mod char_path;
@@ -30,7 +31,7 @@ pub mod source_reps;
 pub mod split_columns;
 mod text;
 
-pub use config::{AugmentProbabilities, CharConfig, ReadOrder, RunLength, SamplerConfig, Weights};
+pub use config::{AugmentMode, AugmentProbabilities, CharConfig, ReadOrder, RunLength, SamplerConfig, Weights};
 pub use error::{Error, Result};
 pub use row::{Row, SpanTriple};
 pub use sampler::{

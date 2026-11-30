@@ -25,15 +25,29 @@ import {
 import { OUTCOME_SET_KEY, OUTCOME_TARGET_KEY } from "@mailwoman/resolver/outcome/fetch"
 
 /**
- * The outcome head's identity top levels for a parse, most probable first, or null
- * when the loaded model has no outcome head.
- *
- * The parse holds no head distribution on this tree shape, so every parse reads null
- * and a response states `outcome_hint_model: "unsupported"`.
- * The model lane's `AddressTree.outcomeDistribution` is the value this reads once it lands.
+ * Default minimum top-1 minus top-2 probability margin required before the outcome
+ * head orders candidates without an explicit hint.
  */
-export function outcomeHeadOrderOf(_tree: AddressTree): readonly string[] | null {
-	return null
+const DEFAULT_OUTCOME_HEAD_MIN_MARGIN = 0.05
+
+/**
+ * The outcome head's identity top levels for a parse, most probable first, or null
+ * when the loaded model has no outcome distribution or the top-1 vs top-2 probability
+ * margin falls below `minMargin` (default {@linkcode DEFAULT_OUTCOME_HEAD_MIN_MARGIN}).
+ */
+export function outcomeHeadOrderOf(tree: AddressTree, options?: { minMargin?: number }): readonly string[] | null {
+	const distribution = tree.outcomeDistribution
+
+	if (!distribution?.length) return null
+
+	const sorted = [...distribution].toSorted((a, b) => b.probability - a.probability)
+	const minMargin = options?.minMargin ?? DEFAULT_OUTCOME_HEAD_MIN_MARGIN
+
+	if (sorted.length >= 2 && sorted[0]!.probability - sorted[1]!.probability < minMargin) {
+		return null
+	}
+
+	return sorted.map((entry) => entry.outcome)
 }
 
 /**

@@ -415,3 +415,102 @@ describe("writeResolvedTrainingConfig", () => {
 		).rejects.toBeInstanceOf(SourceRightsError)
 	})
 })
+
+describe("v9 training config extensions", () => {
+	it("applies backward-compatible defaults to v8 configs", async () => {
+		const config = typedTrainingConfig(
+			await readTrainingConfig(resolvePath(CONFIG_DIR, "v8.22.1-stage2-corpus-v0824-s42.yaml")),
+			"v8.22.1"
+		)
+
+		expect(config.data.byte_window).toBe(32)
+		expect(config.data.augment_mode).toBe("legacy_copy")
+		expect(config.data.augment_drop_commas_prob).toBe(0)
+		expect(config.data.augment_double_space_prob).toBe(0)
+		expect(config.data.augment_line_breaks_prob).toBe(0)
+		expect(config.data.augment_accent_strip_prob).toBe(0)
+		expect(config.data.read_order).toBe("mixture")
+		expect(config.data.tier1_sources).toEqual([])
+		expect(config.data.tier1_share).toBe(0.5)
+		expect(config.data.temperature_alpha).toBe(0.4)
+		expect(config.data.spread_visit_rows).toBeNull()
+		expect(config.data.use_alias_draw_weights).toBe(false)
+		expect(config.data.grammar_families_path).toBeNull()
+
+		expect(config.model.use_byte_stem).toBe(false)
+		expect(config.model.byte_embed_dim).toBe(64)
+		expect(config.model.byte_kernel_sizes).toEqual([1, 3, 5])
+		expect(config.model.use_rel_pos_bias).toBe(false)
+		expect(config.model.rel_pos_max_dist).toBe(32)
+		expect(config.model.use_grammar_smear).toBe(false)
+		expect(config.model.grammar_layer).toBe(2)
+		expect(config.model.num_grammar_families).toBe(10)
+		expect(config.model.smear_rank).toBe(12)
+		expect(config.model.smear_start_layer).toBe(4)
+		expect(config.model.grammar_loss_weight).toBe(0)
+		expect(config.model.use_outcome_attn_pool).toBe(false)
+		expect(config.model.outcome_hint_noise_prob).toBe(0)
+		expect(config.model.outcome_hint_parent_only).toBe(false)
+		expect(config.model.outcome_mask_loss_on_hint).toBe(false)
+		expect(config.model.outcome_class_weights).toBeNull()
+	})
+
+	it("validates and admits v9.0.0-bytestem-v090-s42.yaml cleanly", async () => {
+		const resolved = await buildResolvedTrainingConfig(resolvePath(CONFIG_DIR, "v9.0.0-bytestem-v090-s42.yaml"), {
+			rights,
+		})
+
+		expect(resolved.source_rights.shippable).toBe(true)
+		expect(resolved.config.data.label_set).toBe("stage3-intl")
+		expect(resolved.config.data.read_order).toBe("stratified")
+		expect(resolved.config.data.augment_mode).toBe("in_place")
+		expect(resolved.config.data.byte_window).toBe(32)
+		expect(resolved.config.data.use_alias_draw_weights).toBe(true)
+		expect(resolved.config.data.tier1_share).toBe(0.5)
+		expect(resolved.config.data.temperature_alpha).toBe(0.4)
+		expect(resolved.config.data.spread_visit_rows).toBe(2048)
+		expect(resolved.config.data.grammar_families_path).toBe("packages/trainer/data/grammar_families.json")
+		expect(resolved.config.data.tier1_sources).toContain("wof-admin")
+
+		expect(resolved.config.model.use_byte_stem).toBe(true)
+		expect(resolved.config.model.hidden_size).toBe(512)
+		expect(resolved.config.model.num_hidden_layers).toBe(8)
+		expect(resolved.config.model.num_attention_heads).toBe(8)
+		expect(resolved.config.model.intermediate_size).toBe(1536)
+		expect(resolved.config.model.use_rel_pos_bias).toBe(true)
+		expect(resolved.config.model.use_phrase_priors).toBe(false)
+		expect(resolved.config.model.use_grammar_smear).toBe(true)
+		expect(resolved.config.model.grammar_layer).toBe(2)
+		expect(resolved.config.model.num_grammar_families).toBe(10)
+		expect(resolved.config.model.smear_rank).toBe(12)
+		expect(resolved.config.model.smear_start_layer).toBe(4)
+		expect(resolved.config.model.grammar_loss_weight).toBe(0.2)
+		expect(resolved.config.model.use_crf).toBe(true)
+		expect(resolved.config.model.crf_loss_weight).toBe(0.3)
+		expect(resolved.config.model.use_span_scorer).toBe(true)
+		expect(resolved.config.model.span_loss_weight).toBe(0.5)
+		expect(resolved.config.model.use_conventions_loss_mask).toBe(true)
+		expect(resolved.config.model.use_outcome_head).toBe(true)
+		expect(resolved.config.model.use_outcome_attn_pool).toBe(true)
+		expect(resolved.config.model.use_outcome_hint).toBe(true)
+		expect(resolved.config.model.outcome_hint_prob).toBe(0.35)
+		expect(resolved.config.model.outcome_hint_noise_prob).toBe(0.15)
+		expect(resolved.config.model.outcome_hint_parent_only).toBe(true)
+		expect(resolved.config.model.outcome_mask_loss_on_hint).toBe(true)
+		expect(resolved.config.model.outcome_loss_weight).toBe(0.3)
+
+		expect(resolved.config.model.outcome_class_weights).toEqual({
+			address: 1,
+			place: 1,
+			postal: 1,
+			natural: 1.5,
+			venue: 1.2,
+			transit: 2,
+		})
+	})
+
+	it("refuses unknown read_order and augment_mode values", () => {
+		expect(() => typedOf("data:\n  read_order: invalid\n")).toThrow("data.read_order")
+		expect(() => typedOf("data:\n  augment_mode: invalid\n")).toThrow("data.augment_mode")
+	})
+})

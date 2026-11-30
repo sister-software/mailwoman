@@ -101,6 +101,14 @@ export interface SoftFeatureSources {
 	streetTypeLexicon?: GazetteerLexicon
 
 	localitySurfaceLexicon?: GazetteerLexicon
+
+	/**
+	 * Whether to paint `localitySurface` only when `streetTypeLexicon` is absent
+	 * or matched at least one piece.
+	 *
+	 * @defaultValue `true` (v8 behavior). Set `false` for v9 byte-stem models so `localitySurface` matches `mtf-channels`.
+	 */
+	gateLocalityOnStreetContext?: boolean
 }
 
 /**
@@ -132,10 +140,11 @@ export function buildSoftFeatures(
 
 	const streetType = sources.streetTypeLexicon ? buildGazetteerFeatures(text, pieces, sources.streetTypeLexicon) : null
 
+	const gateLocality = sources.gateLocalityOnStreetContext ?? true
 	const streetContext = streetType && streetType.confidence.some((c) => c > 0)
 
 	const localitySurface =
-		sources.localitySurfaceLexicon && (streetContext || !sources.streetTypeLexicon)
+		sources.localitySurfaceLexicon && (!gateLocality || streetContext || !sources.streetTypeLexicon)
 			? buildGazetteerFeatures(text, pieces, sources.localitySurfaceLexicon)
 			: null
 

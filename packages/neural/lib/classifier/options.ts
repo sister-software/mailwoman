@@ -28,6 +28,7 @@ import type { GazetteerLexicon } from "#channels/gazetteer-inference"
 import type { NeuralRunner } from "#classifier"
 import type { SemiCRFTransitions } from "#decode/semi-markov"
 import type { NeuralParseTrace } from "#decode/trace"
+import type { ByteStemInterface } from "#input/byte-units"
 import type { CharEncoderInterface, CharVocabulary } from "#input/char-encoder"
 import type { MailwomanTokenizer } from "#input/tokenizer"
 import type { AddressSystemTable } from "#labels/address-system"
@@ -58,6 +59,12 @@ export interface NeuralAddressClassifierConfig {
 	 * Its runner must implement `inferChars`.
 	 */
 	charEncoder?: { vocabulary: CharVocabulary; interface: CharEncoderInterface }
+
+	/**
+	 * The deterministic byte-stem unitizer configuration for a unified v9 byte-stem model.
+	 * Its runner must implement `inferByteStem`.
+	 */
+	byteStem?: ByteStemInterface
 	runner: NeuralRunner
 
 	/**
@@ -67,10 +74,10 @@ export interface NeuralAddressClassifierConfig {
 	labels?: readonly string[]
 
 	/**
-	 * The decoding strategy, defaulting to `viterbi`, which applies the BIO structural mask
-	 * so it never emits an orphan `I-*` label.
+	 * The decoding strategy, defaulting to `viterbi`
+	 * (or `semi-crf` for a `byteStem` model with a loaded `semiCRFGrammar`).
 	 */
-	decode?: "viterbi" | "argmax"
+	decode?: "viterbi" | "argmax" | "semi-crf"
 
 	/**
 	 * Learned CRF transition scores as a `labels.length` × `labels.length` matrix,
@@ -252,6 +259,14 @@ export interface NeuralAddressClassifierConfig {
 	 * It never changes decoding and is probed only while tracing with the placetype-pair prior active.
 	 */
 	placetypeCensus?: PlacetypeCensusLike
+
+	/**
+	 * Whether `inputMode: "formatted"` withholds the `street_type` and `locality_surface`
+	 * lexicons and requires street context before painting `locality_surface`.
+	 *
+	 * Defaults to `true` for v8 SentencePiece/char models and `false` for v9 `byteStem` models.
+	 */
+	inputModeSuppression?: boolean
 
 	/**
 	 * The default for the repair that gives every piece of a whitespace-delimited word one
@@ -611,10 +626,77 @@ export type ConventionsSetting = z.infer<typeof ConventionsSettingSchema>
  */
 export interface DeclaredModelBehavior {
 	suppress_gazetteer_near_postcode?: boolean
+	input_mode_suppression?: boolean
 	bridge?: { required: boolean }
 	conventions?: { required: boolean; mode?: string }
 	anchor?: { span_mode?: AnchorSpanMode }
 	query_shape?: QueryShapeGeneration
+}
+
+/**
+ * The `format` block of a `model-card.json`.
+ */
+export interface ModelCardFormat {
+	dynamicSequenceLength: boolean
+}
+
+/**
+ * The `decoder.mode` values a `model-card.json` may declare.
+ */
+export type ModelCardDecoderMode = "semi-crf" | "viterbi"
+
+/**
+ * The `decoder` block of a `model-card.json`.
+ */
+export interface ModelCardDecoder {
+	mode: ModelCardDecoderMode
+}
+
+/**
+ * Parses a model card's optional `format` block (`format.dynamic_sequence_length`).
+ *
+ * @throws When the field is present but malformed.
+ */
+export function parseModelCardFormat(value: unknown, source: string): ModelCardFormat | null {
+	if (value == null) return null
+
+	if (typeof value !== "object" || Array.isArray(value)) {
+		throw new TypeError(`model-card.json at ${source} has a malformed \`format\` field — expected an object.`)
+	}
+
+	const obj = value as Record<string, unknown>
+	const dynamic = obj.dynamic_sequence_length
+
+	if (dynamic != null && typeof dynamic !== "boolean") {
+		throw new TypeError(
+			`model-card.json at ${source} has a malformed \`format.dynamic_sequence_length\` — expected a boolean.`
+		)
+	}
+
+	return { dynamicSequenceLength: dynamic === true }
+}
+
+/**
+ * Parses a model card's optional `decoder` block (`decoder.mode`).
+ *
+ * @throws When the field is present but malformed.
+ */
+export function parseModelCardDecoder(value: unknown, source: string): ModelCardDecoder | null {
+	if (value == null) return null
+
+	if (typeof value !== "object" || Array.isArray(value)) {
+		throw new TypeError(`model-card.json at ${source} has a malformed \`decoder\` field — expected an object.`)
+	}
+
+	const mode = (value as Record<string, unknown>).mode
+
+	if (mode == null) return null
+
+	if (mode !== "semi-crf" && mode !== "viterbi") {
+		throw new Error(`model-card.json at ${source} has a malformed \`decoder.mode\` — expected "semi-crf" or "viterbi".`)
+	}
+
+	return { mode }
 }
 
 /**
@@ -697,6 +779,7 @@ export interface DeclaredBehaviorSettings {
 export type DeclaredClassifierConfig = Pick<
 	NeuralAddressClassifierConfig,
 	| "suppressGazetteerNearPostcode"
+	| "inputModeSuppression"
 	| "bridgePunctuationGaps"
 	| "addressSystemConventions"
 	| "postcodeAnchorSpanMode"
@@ -723,6 +806,9 @@ export function declaredClassifierConfig(
 			settings.suppressGazetteerNearPostcode ?? "declared",
 			declared
 		),
+		...(typeof declared?.input_mode_suppression === "boolean"
+			? { inputModeSuppression: declared.input_mode_suppression }
+			: {}),
 		bridgePunctuationGaps: punctuationBridgingFor(settings.bridgePunctuationGaps ?? "declared", declared),
 		addressSystemConventions: addressSystemConventionsFor(settings.addressSystemConventions ?? "declared", declared),
 		...(spanMode ? { postcodeAnchorSpanMode: spanMode } : {}),

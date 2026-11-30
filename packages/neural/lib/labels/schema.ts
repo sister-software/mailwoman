@@ -128,6 +128,7 @@ export function buildLabelSchema(addressSystems: LabelSchemaAddressSystems): Lab
 		"stage3-jp": set("stage3-jp"),
 		"stage3-cn": set("stage3-cn"),
 		"stage3-cjk": set("stage3-cjk"),
+		"stage3-intl": set("stage3-intl"),
 		stage4: set("stage4"),
 	}
 
@@ -147,6 +148,7 @@ export function buildLabelSchema(addressSystems: LabelSchemaAddressSystems): Lab
 				"stage3-jp": headMapping("stage3-jp"),
 				"stage3-cn": headMapping("stage3-cn"),
 				"stage3-cjk": headMapping("stage3-cjk"),
+				"stage3-intl": headMapping("stage3-intl"),
 				stage4: headMapping("stage4"),
 			},
 		},

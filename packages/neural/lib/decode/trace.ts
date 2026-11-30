@@ -120,7 +120,7 @@ export interface DecodeOutput {
 		emissions: number[][]
 		path: number[]
 		margins: number[]
-		explanation: DecodeExplanation
+		explanation: DecodeExplanation | null
 		repairs: TraceRepair[]
 		cardinalityFilter: { rank: number; fellBack: boolean } | null
 	}
@@ -262,7 +262,7 @@ export interface NeuralParseTrace {
 	 * where a per-token softmax can still read as confident.
 	 */
 	margins: number[]
-	decode: "viterbi" | "argmax"
+	decode: "viterbi" | "argmax" | "semi-crf"
 
 	/**
 	 * The decoded path explained by the objective the decoder summed: per span,

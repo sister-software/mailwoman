@@ -235,7 +235,10 @@ export type GeocodeSessionParseDeps = Pick<
 	| "venueHeadOpts"
 	| "channelPins"
 > &
-	GeocodeDecoderSettingDeps & { classifier: GeocodeSessionServices["routed"] }
+	GeocodeDecoderSettingDeps &
+	Partial<Pick<GeocodeDeps, "outcome" | "outcomeHeadOrdering">> & {
+		classifier: GeocodeSessionServices["routed"]
+	}
 
 /**
  * The scope a session builds from.
@@ -518,6 +521,7 @@ export async function createGeocodeSession(
 		...(streetMorphology ? { streetMorphology } : {}),
 		...(anchorRegions ? { anchorRegions } : {}),
 		...(options.channelPins ? { channelPins: options.channelPins } : {}),
+		...(options.outcomeHeadOrdering ? { outcomeHeadOrdering: true } : {}),
 		streetMorphologyPrior: options.streetMorphologyPrior,
 		...(venueHead
 			? {
@@ -532,7 +536,16 @@ export async function createGeocodeSession(
 
 	const geocode = async (input: string, request: GeocodeRequestOptions = {}): Promise<GeocodeRun> => {
 		const startedAt = performance.now()
-		const requestParseDeps = request.inputMode ? { ...parseDeps, inputMode: request.inputMode } : parseDeps
+
+		const requestParseDeps: GeocodeSessionParseDeps =
+			request.inputMode || request.outcomeHint != null
+				? {
+						...parseDeps,
+						...(request.inputMode ? { inputMode: request.inputMode } : {}),
+						...(request.outcomeHint != null ? { outcome: { outcomeHint: request.outcomeHint } } : {}),
+					}
+				: parseDeps
+
 		const requestBias = request.bias?.length ? request.bias : bias
 		const stageRecords: GeocodeTrace["stages"] = []
 		let decode: DecodeRecord | null = null

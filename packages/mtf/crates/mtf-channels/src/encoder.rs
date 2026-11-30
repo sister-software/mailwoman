@@ -94,6 +94,14 @@ pub struct EncodedBatch {
 	pub channels: Vec<PackedChannel>,
 }
 
+/// A byte-stem encoded batch: packed UTF-8 byte windows `[rows * max_length * byte_window]` alongside the standard
+/// [`EncodedBatch`] (`attention_mask`, `labels`, and every configured soft channel).
+pub struct ByteStemBatch {
+	pub batch: EncodedBatch,
+	pub byte_window: usize,
+	pub byte_ids: Vec<u32>,
+}
+
 /// The encoder for one configuration.
 pub struct Encoder<'a> {
 	pub config: &'a EncoderConfig,
@@ -325,6 +333,27 @@ impl<'a> Encoder<'a> {
 			}
 		}
 		Ok(batch)
+	}
+
+	/// Encodes a batch with the deterministic Unicode byte-unit segmenter (`crate::byte_units::segment_byte_units`),
+	/// packing `[rows * max_length * byte_window]` byte ids alongside `attention_mask`, `labels`, and all configured
+	/// soft channels.
+	pub fn encode_byte_stem_rows(&self, rows: &[RowInput], byte_window: usize) -> Result<ByteStemBatch, Error> {
+		if byte_window == 0 {
+			return Err(Error::Input("byte_window must be positive".into()));
+		}
+		let max_length = self.config.max_length;
+		let mut byte_ids = Vec::with_capacity(rows.len() * max_length * byte_window);
+		let batch = self.encode_rows(rows, |_, raw| {
+			let units = crate::byte_units::segment_byte_units(raw);
+			byte_ids.extend_from_slice(&crate::byte_units::encode_byte_window(&units, max_length, byte_window));
+			Ok(crate::byte_units::units_to_pieces(&units))
+		})?;
+		Ok(ByteStemBatch {
+			batch,
+			byte_window,
+			byte_ids,
+		})
 	}
 }
 

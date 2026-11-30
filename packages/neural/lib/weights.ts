@@ -311,47 +311,62 @@ export async function resolveWeights(input: ResolveWeightsOpts): Promise<Resolve
 
 	const tried: PathBuilder[] = []
 
-	if (opts.modelPath && (opts.tokenizerPath || opts.charVocabPath)) {
-		if (!(await pathExists(opts.modelPath))) {
-			throw new Error(`Explicit modelPath does not exist: ${opts.modelPath}`)
-		}
-
-		if (opts.tokenizerPath && !(await pathExists(opts.tokenizerPath))) {
-			throw new Error(`Explicit tokenizerPath does not exist: ${opts.tokenizerPath}`)
-		}
-
-		if (opts.charVocabPath && !(await pathExists(opts.charVocabPath))) {
-			throw new Error(`Explicit charVocabPath does not exist: ${opts.charVocabPath}`)
-		}
-
+	if (opts.modelPath) {
 		const coLocatedCard = resolvePath(dirname(opts.modelPath), "model-card.json")
 		const modelCardPath = opts.modelCardPath ?? ((await pathExists(coLocatedCard)) ? coLocatedCard : null)
 		const encoder = await readEncoderFromModelCard(modelCardPath ?? null)
 
-		if (encoder.kind === "char" ? !opts.charVocabPath : !opts.tokenizerPath) {
-			throw new Error(
-				`The card at ${modelCardPath ?? "(none)"} ${encoder.kind === "char" ? "declares a char encoder; pass charVocabPath" : "declares no char encoder; pass tokenizerPath"} beside modelPath`
-			)
-		}
+		if (opts.tokenizerPath || opts.charVocabPath || encoder.kind === "byte-stem") {
+			if (!(await pathExists(opts.modelPath))) {
+				throw new Error(`Explicit modelPath does not exist: ${opts.modelPath}`)
+			}
 
-		return {
-			modelPath: opts.modelPath,
-			tokenizerPath: opts.tokenizerPath ?? resolvePath(dirname(opts.modelPath), "tokenizer.model"),
-			encoder,
-			...(opts.charVocabPath ? { charVocabPath: opts.charVocabPath } : {}),
-			modelCardPath,
-			source: "explicit",
-			artifacts: buildArtifactReport(
-				[
-					["model.onnx", opts.modelPath],
-					encoder.kind === "char" ? ["char-vocab.json", opts.charVocabPath] : ["tokenizer.model", opts.tokenizerPath],
-					["model-card.json", modelCardPath],
-				],
-				{
-					[WeightsOrigin.Explicit]: dirname(opts.modelPath),
-					...(modelCardPath ? { [WeightsOrigin.Package]: dirname(modelCardPath) } : {}),
-				}
-			),
+			if (opts.tokenizerPath && !(await pathExists(opts.tokenizerPath))) {
+				throw new Error(`Explicit tokenizerPath does not exist: ${opts.tokenizerPath}`)
+			}
+
+			if (opts.charVocabPath && !(await pathExists(opts.charVocabPath))) {
+				throw new Error(`Explicit charVocabPath does not exist: ${opts.charVocabPath}`)
+			}
+
+			if (encoder.kind === "char" && !opts.charVocabPath) {
+				throw new Error(
+					`The card at ${modelCardPath ?? "(none)"} declares a char encoder; pass charVocabPath beside modelPath`
+				)
+			}
+
+			if (encoder.kind === "sentencepiece" && !opts.tokenizerPath) {
+				throw new Error(
+					`The card at ${modelCardPath ?? "(none)"} declares no char encoder; pass tokenizerPath beside modelPath`
+				)
+			}
+
+			const vocabArtifact: [string, string | undefined] | null =
+				encoder.kind === "char"
+					? ["char-vocab.json", opts.charVocabPath]
+					: encoder.kind === "sentencepiece"
+						? ["tokenizer.model", opts.tokenizerPath]
+						: null
+
+			return {
+				modelPath: opts.modelPath,
+				tokenizerPath: opts.tokenizerPath ?? resolvePath(dirname(opts.modelPath), "tokenizer.model"),
+				encoder,
+				...(opts.charVocabPath ? { charVocabPath: opts.charVocabPath } : {}),
+				modelCardPath,
+				source: "explicit",
+				artifacts: buildArtifactReport(
+					[
+						["model.onnx", opts.modelPath],
+						...(vocabArtifact ? [vocabArtifact] : []),
+						["model-card.json", modelCardPath],
+					],
+					{
+						[WeightsOrigin.Explicit]: dirname(opts.modelPath),
+						...(modelCardPath ? { [WeightsOrigin.Package]: dirname(modelCardPath) } : {}),
+					}
+				),
+			}
 		}
 	}
 
@@ -466,9 +481,15 @@ async function resolveFromPackageDir(
 
 	const charVocabPath = encoder.kind === "char" ? await resolveCharVocab(packageDir, baseDir, encoder.charVocab) : null
 
-	tried.push(modelPath, charVocabPath ?? tokenizerPath)
+	if (encoder.kind === "byte-stem") {
+		tried.push(modelPath)
+	} else {
+		tried.push(modelPath, charVocabPath ?? tokenizerPath)
+	}
 
-	if (!(await pathExists(modelPath)) || !(await pathExists(charVocabPath ?? tokenizerPath))) {
+	const missingVocab = encoder.kind !== "byte-stem" && !(await pathExists(charVocabPath ?? tokenizerPath))
+
+	if (!(await pathExists(modelPath)) || missingVocab) {
 		throw new Error(
 			`Weights package resolved at ${packageDir} but is missing model files.\n` +
 				`Tried:\n  ${tried.join("\n  ")}\n` +
@@ -543,7 +564,11 @@ async function resolveFromPackageDir(
 	const artifacts = buildArtifactReport(
 		[
 			["model.onnx", modelPath],
-			encoder.kind === "char" ? ["char-vocab.json", charVocabPath] : ["tokenizer.model", tokenizerPath],
+			...(encoder.kind === "char"
+				? ([["char-vocab.json", charVocabPath]] as const)
+				: encoder.kind === "sentencepiece"
+					? ([["tokenizer.model", tokenizerPath]] as const)
+					: ([] as const)),
 			["model-card.json", modelCardPath],
 			["crf-transitions.json", crfTransitionsPath],
 			["semi-crf-transitions.json", semiCRFTransitionsPath],

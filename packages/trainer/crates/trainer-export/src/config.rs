@@ -44,6 +44,27 @@ fn char_kernel_sizes() -> Vec<usize> {
 	vec![3, 4, 5]
 }
 
+/// `ByteStem`'s default `kernel_sizes`.
+fn byte_kernel_sizes() -> Vec<usize> {
+	vec![1, 3, 5]
+}
+
+fn thirty_two() -> usize {
+	32
+}
+
+fn ten() -> usize {
+	10
+}
+
+fn twelve() -> usize {
+	12
+}
+
+fn four() -> usize {
+	4
+}
+
 /// The fields of `config.json` the export reads.
 #[derive(Clone, Debug, Deserialize)]
 pub struct ModelConfig {
@@ -55,6 +76,10 @@ pub struct ModelConfig {
 	pub max_position_embeddings: usize,
 	pub num_labels: usize,
 	pub pad_token_id: i64,
+	#[serde(default)]
+	pub use_crf: bool,
+	#[serde(default)]
+	pub crf_loss_weight: f64,
 	#[serde(default)]
 	pub use_phrase_priors: bool,
 	#[serde(default)]
@@ -102,6 +127,30 @@ pub struct ModelConfig {
 	#[serde(default = "char_kernel_sizes")]
 	pub char_kernel_sizes: Vec<usize>,
 	#[serde(default)]
+	pub use_byte_stem: bool,
+	#[serde(default = "sixty_four")]
+	pub byte_embed_dim: usize,
+	#[serde(default = "byte_kernel_sizes")]
+	pub byte_kernel_sizes: Vec<usize>,
+	#[serde(default = "thirty_two")]
+	pub byte_window: usize,
+	#[serde(default)]
+	pub use_rel_pos_bias: bool,
+	#[serde(default = "thirty_two")]
+	pub rel_pos_max_dist: usize,
+	#[serde(default)]
+	pub use_grammar_smear: bool,
+	#[serde(default = "two")]
+	pub grammar_layer: usize,
+	#[serde(default = "ten")]
+	pub num_grammar_families: usize,
+	#[serde(default = "twelve")]
+	pub smear_rank: usize,
+	#[serde(default = "four")]
+	pub smear_start_layer: usize,
+	#[serde(default)]
+	pub grammar_system_to_family: Vec<i64>,
+	#[serde(default)]
 	pub use_address_system_head: bool,
 	#[serde(default)]
 	pub num_address_systems: usize,
@@ -111,6 +160,10 @@ pub struct ModelConfig {
 	pub use_outcome_hint: bool,
 	#[serde(default)]
 	pub use_outcome_head: bool,
+	#[serde(default)]
+	pub use_outcome_attn_pool: bool,
+	#[serde(default)]
+	pub outcome_hint_parent_only: bool,
 	#[serde(default)]
 	pub outcome_hint_classes: Vec<String>,
 	#[serde(default)]

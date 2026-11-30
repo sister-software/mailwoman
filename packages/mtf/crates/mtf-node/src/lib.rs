@@ -13,6 +13,7 @@
 #![deny(clippy::all)]
 
 use mtf_channels::anchor::AnchorLookup;
+use mtf_channels::byte_units::{segment_byte_units as rust_segment_byte_units, DEFAULT_BYTE_WINDOW};
 use mtf_channels::encoder::{require_whole_triple, CHANNEL_NAMES};
 use mtf_channels::finders::PostalFinders;
 use mtf_channels::label_schema::LabelSchema;
@@ -679,6 +680,184 @@ impl RowEncoder {
 pub struct EncodedChannelDim {
 	pub name: String,
 	pub dim: u32,
+}
+
+/// One deterministic Unicode byte unit from `segmentByteUnits`.
+#[napi(object)]
+pub struct JsByteUnit {
+	pub begin: u32,
+	pub end: u32,
+	pub bytes: Vec<u32>,
+}
+
+/// Segments `raw` into deterministic Unicode byte units for the v9 byte-CNN stem.
+#[napi(catch_unwind)]
+pub fn segment_byte_units(raw: String) -> Vec<JsByteUnit> {
+	rust_segment_byte_units(&raw)
+		.into_iter()
+		.map(|u| JsByteUnit {
+			begin: u.begin as u32,
+			end: u.end as u32,
+			bytes: u.bytes.into_iter().map(u32::from).collect(),
+		})
+		.collect()
+}
+
+/// Settings for the v9 byte-stem encoder (no SentencePiece model required).
+#[napi(object)]
+pub struct ByteStemEncoderOptions {
+	/// `packages/neural/data/label-schema.v1.json`.
+	pub label_schema_path: String,
+	/// The label set to encode against (defaults to `"stage3-intl"`).
+	pub label_set: Option<String>,
+	pub max_length: u32,
+	/// Fixed byte window width per unit (defaults to `32`).
+	pub byte_window: Option<u32>,
+	/// `packages/postcode/data/artifacts/postal.rca1`.
+	pub postal_artifact_path: String,
+	/// `packages/postcode/data/definitions/postal.definition.json`.
+	pub postal_definition_path: String,
+	pub anchor_lookup_path: Option<String>,
+	/// `gold` or `postal`.
+	pub anchor_paint_mode: Option<String>,
+	pub gazetteer_lexicon_path: Option<String>,
+	pub gazetteer_choreography: Option<bool>,
+	pub country_lexicon_path: Option<String>,
+	pub street_type_lexicon_path: Option<String>,
+	pub locality_surface_lexicon_path: Option<String>,
+	pub code_units: Option<bool>,
+}
+
+/// A v9 byte-stem encoded batch: `byteIds` int64 `[B, L, W]`, `attentionMask` and `labels` int64 `[B, L]`,
+/// and every configured soft channel.
+#[napi(object, object_from_js = false)]
+pub struct EncodedByteStemRows {
+	pub rows: u32,
+	pub max_length: u32,
+	pub byte_window: u32,
+	pub byte_ids: BigInt64Array,
+	pub attention_mask: BigInt64Array,
+	pub labels: BigInt64Array,
+	pub channels: Vec<EncodedChannel>,
+}
+
+/// A v9 byte-stem row encoder: deterministic Unicode unitizer, label projection, and all six soft channels.
+#[napi]
+pub struct ByteStemEncoder {
+	config: EncoderConfig,
+	byte_window: usize,
+	lexicons: Lexicons,
+	finders: PostalFinders,
+}
+
+impl ByteStemEncoder {
+	fn encoder(&self) -> Result<Encoder<'_>> {
+		Encoder::new(&self.config, &self.lexicons, Some(&self.finders as &dyn Finders)).map_err(channel_error)
+	}
+}
+
+#[napi]
+impl ByteStemEncoder {
+	#[napi(constructor, catch_unwind)]
+	pub fn new(options: ByteStemEncoderOptions) -> Result<Self> {
+		let byte_window = options.byte_window.map_or(DEFAULT_BYTE_WINDOW, |w| w as usize);
+		if byte_window == 0 {
+			return Err(input("byteWindow must be positive"));
+		}
+		let anchor_mode = AnchorMode::parse(options.anchor_paint_mode.as_deref()).map_err(channel_error)?;
+		let EncoderResources { lexicons, finders, .. } = EncoderResources::load(&ResourcePaths {
+			label_schema: Path::new(&options.label_schema_path),
+			label_set: options.label_set.as_deref().unwrap_or("stage3-intl"),
+			postal_artifact: Path::new(&options.postal_artifact_path),
+			postal_definition: Path::new(&options.postal_definition_path),
+			anchor_lookup: optional_file(&options.anchor_lookup_path),
+			gazetteer: optional_file(&options.gazetteer_lexicon_path),
+			country: optional_file(&options.country_lexicon_path),
+			street_type: optional_file(&options.street_type_lexicon_path),
+			locality_surface: optional_file(&options.locality_surface_lexicon_path),
+		})
+		.map_err(channel_error)?;
+		let encoder = Self {
+			config: EncoderConfig {
+				max_length: options.max_length as usize,
+				pad_id: 0,
+				anchor_mode,
+				gazetteer_choreography: options.gazetteer_choreography.unwrap_or(false),
+				code_units: options.code_units.unwrap_or(false),
+			},
+			byte_window,
+			lexicons,
+			finders,
+		};
+		encoder.encoder()?;
+		Ok(encoder)
+	}
+
+	/// Encodes a batch into `byteIds`, `attentionMask`, `labels`, and every configured soft channel.
+	#[napi(catch_unwind)]
+	pub fn encode_batch(&self, rows: Vec<SampledRow>) -> Result<EncodedByteStemRows> {
+		let owned = rows
+			.into_iter()
+			.enumerate()
+			.map(|(i, r)| to_row(r, i))
+			.collect::<Result<Vec<_>>>()?;
+		let encoder = self.encoder()?;
+		let inputs = owned
+			.iter()
+			.enumerate()
+			.map(|(index, row)| {
+				let (starts, ends, tags) = match &row.spans {
+					Some(s) => (Some(&s.starts[..]), Some(&s.ends[..]), Some(&s.tags[..])),
+					None => (None, None, None),
+				};
+				let spans = require_whole_triple(starts, ends, tags, &row.raw).map_err(|e| e.at_row(index))?;
+				Ok(RowInput {
+					raw: &row.raw,
+					tokens: &row.tokens,
+					labels: &row.labels,
+					spans,
+				})
+			})
+			.collect::<std::result::Result<Vec<_>, mtf_channels::Error>>()
+			.map_err(channel_error)?;
+		let encoded = encoder
+			.encode_byte_stem_rows(&inputs, self.byte_window)
+			.map_err(channel_error)?;
+		let byte_ids: Vec<i64> = encoded.byte_ids.into_iter().map(i64::from).collect();
+		Ok(EncodedByteStemRows {
+			rows: encoded.batch.rows as u32,
+			max_length: encoded.batch.max_length as u32,
+			byte_window: encoded.byte_window as u32,
+			byte_ids: BigInt64Array::new(byte_ids),
+			attention_mask: BigInt64Array::new(encoded.batch.attention_mask),
+			labels: BigInt64Array::new(encoded.batch.labels),
+			channels: encoded
+				.batch
+				.channels
+				.into_iter()
+				.map(|c| EncodedChannel {
+					name: c.name.to_string(),
+					dim: c.dim as u32,
+					features: Float32Array::new(c.features),
+					confidence: Float32Array::new(c.confidence),
+				})
+				.collect(),
+		})
+	}
+
+	/// Each configured channel's feature width, in the order `encodeBatch` emits them.
+	#[napi(getter, catch_unwind)]
+	pub fn channel_dims(&self) -> Result<Vec<EncodedChannelDim>> {
+		Ok(self
+			.encoder()?
+			.channel_dims()
+			.into_iter()
+			.map(|(name, dim)| EncodedChannelDim {
+				name: name.to_string(),
+				dim: dim as u32,
+			})
+			.collect())
+	}
 }
 
 /// The character path's settings, as the sampler config's `char` block names them.

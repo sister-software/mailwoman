@@ -9,7 +9,7 @@
 //! function, so the two policies cannot diverge between them (#2243).
 
 use crate::augment::postcode_move::PostcodeLayouts;
-use crate::augment::{augment_row, PostcodeMoveOutcomes};
+use crate::augment::{augment_row, augment_row_in_place, PostcodeMoveOutcomes};
 use crate::config::AugmentProbabilities;
 use crate::error::Result;
 use crate::pyrandom::PyRandom;
@@ -83,5 +83,31 @@ impl EmitPolicy {
 		} else {
 			vec![Ok(row)]
 		}
+	}
+
+	/// Transforms `row` 1-to-1 in place (`AugmentMode::InPlace`), applying augmentation and affix relabeling without
+	/// emitting sibling copies.
+	pub fn emit_in_place(&mut self, row: Row, rng: &mut PyRandom) -> Result<Row> {
+		let mut out = if self.augments_source(&row.source) {
+			let move_prob = if postcode_move_excluded(&row.source) {
+				0.0
+			} else {
+				self.augment.postcode_move
+			};
+			augment_row_in_place(
+				row,
+				rng,
+				&self.augment,
+				move_prob,
+				self.layouts.as_deref(),
+				&mut self.postcode_move_outcomes,
+			)?
+		} else {
+			row
+		};
+		if let Some(lexicon) = &self.relabel {
+			relabel_row(&mut out, lexicon)?;
+		}
+		Ok(out)
 	}
 }

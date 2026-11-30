@@ -30,7 +30,7 @@ use std::path::Path;
 
 use crate::checkpoint::{read_checkpoint, StateDict};
 use crate::config::ModelConfig;
-use crate::graph::{attr_float, attr_int, attr_ints, value_info, Dim, GraphBuilder};
+use crate::graph::{attr_float, attr_int, attr_ints, i64_bytes, value_info, Dim, GraphBuilder};
 use crate::onnx::tensor_proto::DataType;
 use crate::onnx::{GraphProto, ModelProto, OperatorSetIdProto, ValueInfoProto};
 use crate::{fail, Result};
@@ -65,6 +65,23 @@ struct CharFront {
 	convs: Vec<(usize, usize)>,
 }
 
+/// The v9 byte-CNN stem front-end: `ByteStem` over `byte_ids (batch, sequence, byte_window)`.
+struct ByteFront {
+	window: usize,
+	vocab: usize,
+	embed: usize,
+	convs: Vec<(usize, usize)>,
+}
+
+/// Layer-2 soft grammar posterior + SMEAR LoRA/FiLM adapters on upper layers.
+struct GrammarSmear {
+	grammar_layer: usize,
+	num_families: usize,
+	smear_rank: usize,
+	smear_start_layer: usize,
+	system_to_family: Vec<i64>,
+}
+
 /// What the export needs that the checkpoint does not record.
 #[derive(Clone, Debug, Default)]
 pub struct ExportOptions {
@@ -75,6 +92,9 @@ pub struct ExportOptions {
 /// The channel flags read from a checkpoint, as `export/graph.py::detect_channels` reads them from the model.
 pub struct Interface {
 	char: Option<CharFront>,
+	byte_stem: Option<ByteFront>,
+	rel_pos_max_dist: Option<usize>,
+	grammar_smear: Option<GrammarSmear>,
 	channels: Vec<Channel>,
 	locale: bool,
 	address_system: bool,
@@ -83,6 +103,7 @@ pub struct Interface {
 	outcome_hint: Option<usize>,
 	/// The outcome head's class count.
 	outcome_head: Option<usize>,
+	outcome_attn_pool: bool,
 	phrase_width: usize,
 	span: Option<SpanHead>,
 }
@@ -104,6 +125,41 @@ fn enabled(config: &ModelConfig, prefix: &str) -> bool {
 		"code_unit" => config.use_code_unit_anchor,
 		_ => false,
 	}
+}
+
+/// Reads the byte-stem convolutions from the checkpoint.
+fn byte_front(config: &ModelConfig, state: &StateDict) -> Result<ByteFront> {
+	if config.byte_window == 0 {
+		return Err(fail!("config byte_window is 0"));
+	}
+	let table = state.shape("byte_stem.byte_embeddings.weight")?;
+	let [vocab, embed] = table else {
+		return Err(fail!("byte_stem.byte_embeddings.weight has shape {table:?}"));
+	};
+	if *vocab != 257 {
+		return Err(fail!("byte_stem.byte_embeddings.weight has {vocab} rows, expected 257"));
+	}
+	let mut convs = Vec::new();
+	for (i, k) in config.byte_kernel_sizes.iter().enumerate() {
+		let shape = state.shape(&format!("byte_stem.convs.{i}.weight"))?;
+		match shape {
+			[out, inp, kernel] if inp == embed && kernel == k => convs.push((*k, *out)),
+			_ => {
+				return Err(fail!(
+					"byte_stem.convs.{i}.weight has shape {shape:?}, expected [out, {embed}, {k}]"
+				))
+			}
+		}
+	}
+	if convs.is_empty() {
+		return Err(fail!("config byte_kernel_sizes is empty"));
+	}
+	Ok(ByteFront {
+		window: config.byte_window,
+		vocab: *vocab,
+		embed: *embed,
+		convs,
+	})
 }
 
 /// Reads the char path's convolutions from the checkpoint and refuses a char model without its window.
@@ -160,6 +216,9 @@ pub fn interface(config: &ModelConfig, state: &StateDict, options: &ExportOption
 	if let Some((_, what)) = retired.iter().find(|(on, _)| *on) {
 		return Err(fail!("{what} is a retired feature; no exporter builds it"));
 	}
+	if config.use_byte_stem && config.use_char_embed {
+		return Err(fail!("use_byte_stem and use_char_embed are mutually exclusive"));
+	}
 
 	let hidden = config.hidden_size;
 	let mut channels = Vec::new();
@@ -193,6 +252,11 @@ pub fn interface(config: &ModelConfig, state: &StateDict, options: &ExportOption
 	let has = |p: &str| channels.iter().any(|c| c.prefix == p);
 	let bundle = has("street_type") || has("locality_surface");
 	let locale_hint = config.use_locale_hint;
+	let byte_stem = if config.use_byte_stem {
+		Some(byte_front(config, state)?)
+	} else {
+		None
+	};
 	let char = if config.use_char_embed {
 		// The char path is channel-free by interface: `LogitsOnlyChar` declares `char_ids` and `attention_mask` only.
 		// The Python exporter would drop a trained channel's inputs from such a graph; this writer refuses instead.
@@ -209,24 +273,110 @@ pub fn interface(config: &ModelConfig, state: &StateDict, options: &ExportOption
 	} else {
 		None
 	};
-	if has("code_unit") && !(bundle && locale_hint) {
-		return Err(fail!(
-			"use_code_unit_anchor is only exportable on the hinted evidence bundle"
-		));
+	if byte_stem.is_none() {
+		if has("code_unit") && !(bundle && locale_hint) {
+			return Err(fail!(
+				"use_code_unit_anchor is only exportable on the hinted evidence bundle"
+			));
+		}
+		if locale_hint && !bundle {
+			return Err(fail!("use_locale_hint is only exportable on the full evidence bundle"));
+		}
+		if has("country") && !(has("anchor") && has("gazetteer")) {
+			return Err(fail!(
+				"use_country_anchor is only exportable alongside the anchor + gazetteer channels"
+			));
+		}
+		if bundle && !CHANNELS[..5].iter().all(|p| has(p)) {
+			return Err(fail!(
+				"the evidence bundle is only exportable as both channels on top of anchor+gazetteer+country"
+			));
+		}
 	}
-	if locale_hint && !bundle {
-		return Err(fail!("use_locale_hint is only exportable on the full evidence bundle"));
-	}
-	if has("country") && !(has("anchor") && has("gazetteer")) {
-		return Err(fail!(
-			"use_country_anchor is only exportable alongside the anchor + gazetteer channels"
-		));
-	}
-	if bundle && !CHANNELS[..5].iter().all(|p| has(p)) {
-		return Err(fail!(
-			"the evidence bundle is only exportable as both channels on top of anchor+gazetteer+country"
-		));
-	}
+
+	let rel_pos_max_dist = if config.use_rel_pos_bias {
+		if config.rel_pos_max_dist == 0 {
+			return Err(fail!("config rel_pos_max_dist is 0"));
+		}
+		let expected_rows = 2 * config.rel_pos_max_dist + 1;
+		for layer in 0..config.num_hidden_layers {
+			let shape = state.shape(&format!("blocks.{layer}.attn.rel_pos_bias.weight"))?;
+			if shape != [expected_rows, config.num_attention_heads] {
+				return Err(fail!(
+					"blocks.{layer}.attn.rel_pos_bias.weight has shape {shape:?}, expected [{expected_rows}, {}]",
+					config.num_attention_heads
+				));
+			}
+		}
+		Some(config.rel_pos_max_dist)
+	} else {
+		None
+	};
+
+	let grammar_smear = if config.use_grammar_smear {
+		if config.grammar_layer == 0 || config.grammar_layer > config.num_hidden_layers {
+			return Err(fail!(
+				"config grammar_layer {} is outside 1..={}",
+				config.grammar_layer,
+				config.num_hidden_layers
+			));
+		}
+		if config.smear_start_layer < config.grammar_layer || config.smear_start_layer > config.num_hidden_layers {
+			return Err(fail!(
+				"config smear_start_layer {} is outside {}..={}",
+				config.smear_start_layer,
+				config.grammar_layer,
+				config.num_hidden_layers
+			));
+		}
+		let g = config.num_grammar_families;
+		let r = config.smear_rank;
+		let head_shape = state.shape("grammar_head.weight")?;
+		if head_shape != [g, hidden] {
+			return Err(fail!(
+				"grammar_head.weight has shape {head_shape:?}, expected [{g}, {hidden}]"
+			));
+		}
+		let prior_shape = state.shape("grammar_hint_prior.weight")?;
+		if prior_shape != [g + 1, g] {
+			return Err(fail!(
+				"grammar_hint_prior.weight has shape {prior_shape:?}, expected [{}, {g}]",
+				g + 1
+			));
+		}
+		for layer in config.smear_start_layer..config.num_hidden_layers {
+			let film_shape = state.shape(&format!("smear.{layer}.film.weight"))?;
+			if film_shape != [2 * hidden, g] {
+				return Err(fail!(
+					"smear.{layer}.film.weight has shape {film_shape:?}, expected [{}, {g}]",
+					2 * hidden
+				));
+			}
+			let down_shape = state.shape(&format!("smear.{layer}.lora_down"))?;
+			if down_shape != [g, hidden * r] {
+				return Err(fail!(
+					"smear.{layer}.lora_down has shape {down_shape:?}, expected [{g}, {}]",
+					hidden * r
+				));
+			}
+			let up_shape = state.shape(&format!("smear.{layer}.lora_up"))?;
+			if up_shape != [g, r * hidden] {
+				return Err(fail!(
+					"smear.{layer}.lora_up has shape {up_shape:?}, expected [{g}, {}]",
+					r * hidden
+				));
+			}
+		}
+		Some(GrammarSmear {
+			grammar_layer: config.grammar_layer,
+			num_families: g,
+			smear_rank: r,
+			smear_start_layer: config.smear_start_layer,
+			system_to_family: config.grammar_system_to_family.clone(),
+		})
+	} else {
+		None
+	};
 
 	let span = if config.use_span_scorer {
 		let shape = state.shape("span_scorer.start_proj.weight")?;
@@ -273,20 +423,48 @@ pub fn interface(config: &ModelConfig, state: &StateDict, options: &ExportOption
 			(true, n) => Ok(Some(n)),
 		}
 	};
-	let outcome_hint = classes(config.use_outcome_hint, &config.outcome_hint_classes, "hint")?;
 	let outcome_head = classes(config.use_outcome_head, &config.outcome_head_classes, "head")?;
+	let outcome_hint = if config.use_outcome_hint && config.outcome_hint_parent_only {
+		let count = if !config.outcome_head_classes.is_empty() {
+			config.outcome_head_classes.len()
+		} else {
+			config.outcome_hint_classes.len()
+		};
+		if count == 0 {
+			return Err(fail!(
+				"use_outcome_hint is set with outcome_hint_parent_only and config.json lists no outcome classes"
+			));
+		}
+		Some(count)
+	} else {
+		classes(config.use_outcome_hint, &config.outcome_hint_classes, "hint")?
+	};
 	if (outcome_hint.is_some() || outcome_head.is_some()) && char.is_some() {
-		return Err(fail!("the outcome hint and head are exportable on the token path only"));
+		return Err(fail!(
+			"the outcome hint and head are exportable on the token/byte-stem path only"
+		));
+	}
+	if outcome_head.is_some() && config.use_outcome_attn_pool {
+		let q_shape = state.shape("outcome_attn_query.weight")?;
+		if q_shape != [1, hidden] {
+			return Err(fail!(
+				"outcome_attn_query.weight has shape {q_shape:?}, expected [1, {hidden}]"
+			));
+		}
 	}
 
 	Ok(Interface {
 		char,
+		byte_stem,
+		rel_pos_max_dist,
+		grammar_smear,
 		channels,
 		locale: config.use_locale_conditioning,
 		address_system: config.use_address_system_head,
 		locale_hint,
 		outcome_hint,
 		outcome_head,
+		outcome_attn_pool: config.use_outcome_attn_pool && outcome_head.is_some(),
 		phrase_width,
 		span,
 	})
@@ -363,8 +541,41 @@ impl Writer<'_> {
 		self.g.op("Unsqueeze", &[x, &axes], vec![], hint)
 	}
 
+	fn gelu(&mut self, x: &str, prefix: &str) -> String {
+		let root2 = self.g.scalar_f32(std::f32::consts::SQRT_2);
+		let one = self.g.scalar_f32(1.0);
+		let half = self.g.scalar_f32(0.5);
+		let scaled = self.g.op("Div", &[x, &root2], vec![], &format!("{prefix}.div"));
+		let erf = self.g.op("Erf", &[&scaled], vec![], &format!("{prefix}.erf"));
+		let erf = self.g.op("Add", &[&erf, &one], vec![], &format!("{prefix}.add"));
+		let factor = self.g.op("Mul", &[&half, &erf], vec![], &format!("{prefix}.factor"));
+		self.g.op("Mul", &[x, &factor], vec![], prefix)
+	}
+
+	/// Relative position index matrix `[S, S]` in `0..=2*max_dist` shared across layers.
+	fn rel_pos_indices(&mut self, seq_dim: &str, zero: &str, max_dist: usize) -> String {
+		let seq_len = self.g.op("Squeeze", &[seq_dim], vec![], "rel_pos.seq_len");
+		let step = self.g.scalar_i64(1);
+		let pos = self.g.op("Range", &[zero, &seq_len, &step], vec![], "rel_pos.range");
+		let pos_q = self.unsqueeze(&pos, &[1], "rel_pos.q");
+		let pos_k = self.unsqueeze(&pos, &[0], "rel_pos.k");
+		let diff = self.g.op("Sub", &[&pos_q, &pos_k], vec![], "rel_pos.diff");
+		let lo = self.g.scalar_i64(-(max_dist as i64));
+		let hi = self.g.scalar_i64(max_dist as i64);
+		let clamped = self.g.op("Clip", &[&diff, &lo, &hi], vec![], "rel_pos.clamped");
+		self.g.op("Add", &[&clamped, &hi], vec![], "rel_pos.indices")
+	}
+
 	/// One pre-norm block of `nn/blocks.py::EncoderBlock`.
-	fn block(&mut self, x: &str, layer: usize, heads: usize, intermediate: usize, mask: &str) -> Result<String> {
+	fn block(
+		&mut self,
+		x: &str,
+		layer: usize,
+		heads: usize,
+		intermediate: usize,
+		mask: &str,
+		rel_pos: Option<(&str, usize)>,
+	) -> Result<String> {
 		let e = self.hidden;
 		let d = e / heads;
 		let p = format!("blocks.{layer}");
@@ -419,9 +630,28 @@ impl Writer<'_> {
 		let key_t = self
 			.g
 			.op("Mul", &[&key_t, &scale], vec![], &format!("{p}.attn.k.scaled"));
-		let scores = self
+		let mut scores = self
 			.g
 			.op("MatMul", &[&query, &key_t], vec![], &format!("{p}.attn.scores"));
+		if let Some((rel_idx, max_dist)) = rel_pos {
+			let table = self.param(&format!("{p}.attn.rel_pos_bias.weight"), &[2 * max_dist + 1, heads])?;
+			let bias = self.g.op(
+				"Gather",
+				&[&table, rel_idx],
+				vec![attr_int("axis", 0)],
+				&format!("{p}.attn.rel_bias.raw"),
+			);
+			let bias = self.g.op(
+				"Transpose",
+				&[&bias],
+				vec![attr_ints("perm", &[2, 0, 1])],
+				&format!("{p}.attn.rel_bias.t"),
+			);
+			let bias = self.unsqueeze(&bias, &[0], &format!("{p}.attn.rel_bias"));
+			scores = self
+				.g
+				.op("Add", &[&scores, &bias], vec![], &format!("{p}.attn.scores.rel"));
+		}
 		let scores = self
 			.g
 			.op("Add", &[&scores, mask], vec![], &format!("{p}.attn.scores.masked"));
@@ -457,16 +687,141 @@ impl Writer<'_> {
 
 		let h = self.layer_norm(&x, &format!("{p}.ln2"))?;
 		let f = self.linear3(&h, &format!("{p}.ff.0"), intermediate, e, &format!("{p}.ff.0"))?;
-		let root2 = self.g.scalar_f32(std::f32::consts::SQRT_2);
-		let one = self.g.scalar_f32(1.0);
-		let half = self.g.scalar_f32(0.5);
-		let scaled = self.g.op("Div", &[&f, &root2], vec![], &format!("{p}.gelu.div"));
-		let erf = self.g.op("Erf", &[&scaled], vec![], &format!("{p}.gelu.erf"));
-		let erf = self.g.op("Add", &[&erf, &one], vec![], &format!("{p}.gelu.add"));
-		let factor = self.g.op("Mul", &[&half, &erf], vec![], &format!("{p}.gelu.factor"));
-		let gelu = self.g.op("Mul", &[&f, &factor], vec![], &format!("{p}.gelu"));
+		let gelu = self.gelu(&f, &format!("{p}.gelu"));
 		let f = self.linear3(&gelu, &format!("{p}.ff.3"), e, intermediate, &format!("{p}.ff.3"))?;
 		Ok(self.g.op("Add", &[&x, &f], vec![], &format!("{p}.ff.residual")))
+	}
+
+	/// Masked mean pool over sequence axis `1`: `sum(h * m) / max(sum(m), 1)`.
+	fn masked_mean_pool(&mut self, h: &str, prefix: &str) -> String {
+		let m = self.g.op(
+			"Cast",
+			&["attention_mask"],
+			vec![attr_int("to", DataType::Float as i64)],
+			&format!("{prefix}.mask.float"),
+		);
+		let m = self.unsqueeze(&m, &[-1], &format!("{prefix}.mask.column"));
+		let masked = self.g.op("Mul", &[h, &m], vec![], &format!("{prefix}.masked"));
+		let axis = self.g.ints(&[1]);
+		let attrs = || vec![attr_int("keepdims", 0), attr_int("noop_with_empty_axes", 0)];
+		let total = self
+			.g
+			.op("ReduceSum", &[&masked, &axis], attrs(), &format!("{prefix}.sum"));
+		let count = self
+			.g
+			.op("ReduceSum", &[&m, &axis], attrs(), &format!("{prefix}.count"));
+		let one = self.g.scalar_f32(1.0);
+		let count = self
+			.g
+			.op("Clip", &[&count, &one], vec![], &format!("{prefix}.count.clamped"));
+		self.g.op("Div", &[&total, &count], vec![], prefix)
+	}
+
+	/// Layer-2 soft grammar posterior: writes `grammar_logits` output and returns `p_g = softmax(grammar_logits)`.
+	fn grammar_posterior(
+		&mut self,
+		h: &str,
+		gs: &GrammarSmear,
+		config: &ModelConfig,
+		iface: &Interface,
+	) -> Result<String> {
+		let g = gs.num_families;
+		let h_g = self.masked_mean_pool(h, "grammar_pool");
+		let raw = self.gemm(&h_g, "grammar_head", g, self.hidden, None)?;
+		let prior_table = self.param("grammar_hint_prior.weight", &[g + 1, g])?;
+		let prior = if iface.locale_hint && !gs.system_to_family.is_empty() {
+			let mut lut = gs.system_to_family.clone();
+			if lut.len() <= config.num_address_systems {
+				lut.resize(config.num_address_systems, g as i64);
+				lut.push(g as i64);
+			}
+			let lut_init = self.g.initializer(
+				"system_to_grammar_family",
+				DataType::Int64,
+				&[lut.len() as i64],
+				i64_bytes(&lut),
+			);
+			let hint_family = self.g.op(
+				"Gather",
+				&[&lut_init, "locale_hint"],
+				vec![attr_int("axis", 0)],
+				"grammar.hint_family",
+			);
+			self.g.op(
+				"Gather",
+				&[&prior_table, &hint_family],
+				vec![attr_int("axis", 0)],
+				"grammar.hint_prior",
+			)
+		} else {
+			let no_hint_idx = self.g.scalar_i64(g as i64);
+			let row = self.g.op(
+				"Gather",
+				&[&prior_table, &no_hint_idx],
+				vec![attr_int("axis", 0)],
+				"grammar.no_hint_prior.row",
+			);
+			self.unsqueeze(&row, &[0], "grammar.no_hint_prior")
+		};
+		self.g.op_into("Add", &[&raw, &prior], vec![], "grammar_logits");
+		Ok(self.g.op(
+			"Softmax",
+			&["grammar_logits"],
+			vec![attr_int("axis", -1)],
+			"grammar_probs",
+		))
+	}
+
+	/// One layer's SMEAR FiLM + rank-R LoRA adapter conditioned on `p_g`.
+	fn smear_adapter(&mut self, h: &str, p_g: &str, layer: usize, gs: &GrammarSmear) -> Result<String> {
+		let (e, g, r) = (self.hidden, gs.num_families, gs.smear_rank);
+		let p = format!("smear.{layer}");
+		let film = self.gemm(p_g, &format!("{p}.film"), 2 * e, g, None)?;
+		let (start, middle, end, axes, steps) = (
+			self.g.ints(&[0]),
+			self.g.ints(&[e as i64]),
+			self.g.ints(&[i64::MAX]),
+			self.g.ints(&[1]),
+			self.g.ints(&[1]),
+		);
+		let gamma = self.g.op(
+			"Slice",
+			&[&film, &start, &middle, &axes, &steps],
+			vec![],
+			&format!("{p}.gamma"),
+		);
+		let beta = self.g.op(
+			"Slice",
+			&[&film, &middle, &end, &axes, &steps],
+			vec![],
+			&format!("{p}.beta"),
+		);
+		let one = self.g.scalar_f32(1.0);
+		let gamma = self.g.op("Add", &[&gamma, &one], vec![], &format!("{p}.gain"));
+		let gamma = self.unsqueeze(&gamma, &[1], &format!("{p}.gain.row"));
+		let beta = self.unsqueeze(&beta, &[1], &format!("{p}.beta.row"));
+		let scaled = self.g.op("Mul", &[&gamma, h], vec![], &format!("{p}.scaled"));
+		let h_film = self.g.op("Add", &[&scaled, &beta], vec![], &format!("{p}.film_out"));
+
+		let down_w = self.param(&format!("{p}.lora_down"), &[g, e * r])?;
+		let w_down_flat = self
+			.g
+			.op("MatMul", &[p_g, &down_w], vec![], &format!("{p}.w_down.flat"));
+		let down_shape = self.g.ints(&[0, e as i64, r as i64]);
+		let w_down = self
+			.g
+			.op("Reshape", &[&w_down_flat, &down_shape], vec![], &format!("{p}.w_down"));
+		let h_down = self.g.op("MatMul", &[&h_film, &w_down], vec![], &format!("{p}.h_down"));
+		let h_act = self.gelu(&h_down, &format!("{p}.gelu"));
+
+		let up_w = self.param(&format!("{p}.lora_up"), &[g, r * e])?;
+		let w_up_flat = self.g.op("MatMul", &[p_g, &up_w], vec![], &format!("{p}.w_up.flat"));
+		let up_shape = self.g.ints(&[0, r as i64, e as i64]);
+		let w_up = self
+			.g
+			.op("Reshape", &[&w_up_flat, &up_shape], vec![], &format!("{p}.w_up"));
+		let residual = self.g.op("MatMul", &[&h_act, &w_up], vec![], &format!("{p}.residual"));
+		Ok(self.g.op("Add", &[&h_film, &residual], vec![], &format!("{p}.out")))
 	}
 }
 
@@ -546,6 +901,79 @@ impl Writer<'_> {
 		);
 		Ok(self.g.op("Reshape", &[&projected, &shape], vec![], "char_embedding"))
 	}
+
+	/// `ByteStem.forward` in eval mode: each unit's vector from its UTF-8 byte window (`BYTE_PAD_ID = 256`),
+	/// `[B, S, hidden]`.
+	fn byte_front(&mut self, front: &ByteFront, batch_seq: &str) -> Result<String> {
+		let w = front.window as i64;
+		let rows = self.g.ints(&[-1, w]);
+		let flat = self.g.op("Reshape", &["byte_ids", &rows], vec![], "byte_ids.rows");
+		let table = self.param("byte_stem.byte_embeddings.weight", &[front.vocab, front.embed])?;
+		let embedded = self.g.op(
+			"Gather",
+			&[&table, &flat],
+			vec![attr_int("axis", 0)],
+			"byte_stem.embedded",
+		);
+		let x = self.g.op(
+			"Transpose",
+			&[&embedded],
+			vec![attr_ints("perm", &[0, 2, 1])],
+			"byte_stem.channels",
+		);
+		let pad = self.g.scalar_i64(256);
+		let padded = self.g.op("Equal", &[&flat, &pad], vec![], "byte_stem.padding");
+		let padded = self.unsqueeze(&padded, &[1], "byte_stem.padding.row");
+		let floor = self.g.scalar_f32(-1e4);
+		let (start, end, axis) = (self.g.ints(&[0]), self.g.ints(&[w]), self.g.ints(&[2]));
+		let mut features = Vec::new();
+		let mut width = 0;
+		for (i, (k, out)) in front.convs.iter().enumerate() {
+			let p = format!("byte_stem.convs.{i}");
+			let weight = self.param(&format!("{p}.weight"), &[*out, front.embed, *k])?;
+			let bias = self.param(&format!("{p}.bias"), &[*out])?;
+			let half = (*k / 2) as i64;
+			let conv = self.g.op(
+				"Conv",
+				&[&x, &weight, &bias],
+				vec![
+					attr_ints("dilations", &[1]),
+					attr_int("group", 1),
+					attr_ints("kernel_shape", &[*k as i64]),
+					attr_ints("pads", &[half, half]),
+					attr_ints("strides", &[1]),
+				],
+				&p,
+			);
+			let relu = self.g.op("Relu", &[&conv], vec![], &format!("{p}.relu"));
+			let clipped = self
+				.g
+				.op("Slice", &[&relu, &start, &end, &axis], vec![], &format!("{p}.window"));
+			let masked = self
+				.g
+				.op("Where", &[&padded, &floor, &clipped], vec![], &format!("{p}.masked"));
+			features.push(self.g.op(
+				"ReduceMax",
+				&[&masked],
+				vec![attr_ints("axes", &[2]), attr_int("keepdims", 0)],
+				&format!("{p}.max"),
+			));
+			width += out;
+		}
+		let refs: Vec<&str> = features.iter().map(String::as_str).collect();
+		let joined = self
+			.g
+			.op("Concat", &refs, vec![attr_int("axis", -1)], "byte_stem.features");
+		let projected = self.gemm(&joined, "byte_stem.proj", self.hidden, width, None)?;
+		let hidden = self.g.ints(&[self.hidden as i64]);
+		let shape = self.g.op(
+			"Concat",
+			&[batch_seq, &hidden],
+			vec![attr_int("axis", 0)],
+			"byte_stem.shape",
+		);
+		Ok(self.g.op("Reshape", &[&projected, &shape], vec![], "byte_embedding"))
+	}
 }
 
 impl Writer<'_> {
@@ -592,20 +1020,27 @@ impl Writer<'_> {
 	}
 }
 
-/// The graph's declared inputs: the token ids or character windows, the attention mask, each channel's features and
-/// confidence, and the locale hint.
+/// The graph's declared inputs: the token ids, byte windows, or character windows, the attention mask, each channel's
+/// features and confidence, and the locale/outcome hints.
 fn graph_inputs(iface: &Interface) -> Vec<ValueInfoProto> {
 	let batch = || Dim::Param("batch".into());
 	let sequence = || Dim::Param("sequence".into());
 
-	// The char path reads no token ids: an `input_ids` input would bind the runtime to a vocabulary the model lacks.
-	let units = match &iface.char {
-		Some(front) => value_info(
+	// The byte-stem and char paths read no token ids.
+	let units = if let Some(front) = &iface.byte_stem {
+		value_info(
+			"byte_ids",
+			DataType::Int64,
+			&[batch(), sequence(), Dim::Fixed(front.window as i64)],
+		)
+	} else if let Some(front) = &iface.char {
+		value_info(
 			"char_ids",
 			DataType::Int64,
 			&[batch(), sequence(), Dim::Fixed(front.window as i64)],
-		),
-		None => value_info("input_ids", DataType::Int64, &[batch(), sequence()]),
+		)
+	} else {
+		value_info("input_ids", DataType::Int64, &[batch(), sequence()])
 	};
 	let mut inputs = vec![
 		units,
@@ -645,21 +1080,20 @@ struct Dims {
 }
 
 impl Writer<'_> {
-	/// The token (or character-window) and position embeddings, summed. The token path's node order is the one F2
-	/// measured.
+	/// The token (or byte-stem / character-window) and optional position embeddings, summed. The token path's node order
+	/// is the one F2 measured.
 	fn embeddings(&mut self, config: &ModelConfig, iface: &Interface, units: &str) -> Result<(String, Dims)> {
 		let e = self.hidden;
-		let mut tokens = match iface.char {
-			Some(_) => String::new(),
-			None => {
-				let token_table = self.param("token_embeddings.weight", &[config.vocab_size, e])?;
-				self.g.op(
-					"Gather",
-					&[&token_table, "input_ids"],
-					vec![attr_int("axis", 0)],
-					"embedding",
-				)
-			}
+		let mut tokens = if iface.char.is_some() || iface.byte_stem.is_some() {
+			String::new()
+		} else {
+			let token_table = self.param("token_embeddings.weight", &[config.vocab_size, e])?;
+			self.g.op(
+				"Gather",
+				&[&token_table, "input_ids"],
+				vec![attr_int("axis", 0)],
+				"embedding",
+			)
 		};
 		let batch_dim = self.g.op(
 			"Shape",
@@ -674,7 +1108,26 @@ impl Writer<'_> {
 			"sequence_dim",
 		);
 		let mut batch_seq = String::new();
-		if let Some(front) = &iface.char {
+		if let Some(front) = &iface.byte_stem {
+			batch_seq = self.g.op(
+				"Concat",
+				&[&batch_dim, &seq_dim],
+				vec![attr_int("axis", 0)],
+				"batch_sequence",
+			);
+			tokens = self.byte_front(front, &batch_seq)?;
+			if iface.rel_pos_max_dist.is_some() {
+				let zero = self.g.scalar_i64(0);
+				return Ok((
+					tokens,
+					Dims {
+						batch: batch_dim,
+						sequence: seq_dim,
+						zero,
+					},
+				));
+			}
+		} else if let Some(front) = &iface.char {
 			batch_seq = self.g.op(
 				"Concat",
 				&[&batch_dim, &seq_dim],
@@ -688,7 +1141,7 @@ impl Writer<'_> {
 		let step = self.g.scalar_i64(1);
 		let positions = self.g.op("Range", &[&zero, &seq_len, &step], vec![], "positions");
 		let positions = self.unsqueeze(&positions, &[0], "positions.row");
-		if iface.char.is_none() {
+		if iface.char.is_none() && iface.byte_stem.is_none() {
 			batch_seq = self.g.op(
 				"Concat",
 				&[&batch_dim, &seq_dim],
@@ -806,46 +1259,100 @@ impl Writer<'_> {
 		self.unsqueeze(&mask, &[1, 2], "padding.mask")
 	}
 
-	/// The heads over the masked mean of the sequence: the address-system and locale logits, and the locale FiLM that
-	/// conditions `h`. Each head's output is declared in `outputs` where `PlainOutputs._outputs` orders it.
+	/// Disentangled attention pooling for `outcome_head`: `softmax(masked(query(h))) @ h -> outcome_head`.
+	fn outcome_attn_pool(&mut self, h: &str, classes: usize, zero: &str) -> Result<()> {
+		let e = self.hidden;
+		let scores = self.linear3(h, "outcome_attn_query", 1, e, "outcome_attn.scores")?;
+		let last_axis = self.g.ints(&[-1]);
+		let scores = self
+			.g
+			.op("Squeeze", &[&scores, &last_axis], vec![], "outcome_attn.scores.sq");
+		let padded = self
+			.g
+			.op("Equal", &["attention_mask", zero], vec![], "outcome_attn.padding");
+		let neg_large = self.g.scalar_f32(-1e9);
+		let masked = self
+			.g
+			.op("Where", &[&padded, &neg_large, &scores], vec![], "outcome_attn.masked");
+		let weights = self.g.op(
+			"Softmax",
+			&[&masked],
+			vec![attr_int("axis", -1)],
+			"outcome_attn.weights",
+		);
+		let weights = self.unsqueeze(&weights, &[-1], "outcome_attn.weights.col");
+		let weighted = self.g.op("Mul", &[h, &weights], vec![], "outcome_attn.weighted");
+		let axis = self.g.ints(&[1]);
+		let attrs = vec![attr_int("keepdims", 0), attr_int("noop_with_empty_axes", 0)];
+		let h_outcome = self
+			.g
+			.op("ReduceSum", &[&weighted, &axis], attrs, "outcome_attn.pooled");
+		self.gemm(&h_outcome, "outcome_head", classes, e, Some("outcome_logits"))?;
+		Ok(())
+	}
+
+	/// The heads over the masked mean (or attention pool) of the sequence: the address-system, outcome and locale
+	/// logits, and the locale FiLM that conditions `h`. Each head's output is declared in `outputs` where
+	/// `PlainOutputs._outputs` orders it.
 	fn pooled_heads(
 		&mut self,
 		mut h: String,
 		config: &ModelConfig,
 		iface: &Interface,
+		zero: &str,
 		outputs: &mut Vec<ValueInfoProto>,
 	) -> Result<String> {
 		let e = self.hidden;
-		// The masked mean over the sequence: sum(h * m) / max(sum(m), 1).
-		let m = self.g.op(
-			"Cast",
-			&["attention_mask"],
-			vec![attr_int("to", DataType::Float as i64)],
-			"mask.float",
-		);
-		let m = self.unsqueeze(&m, &[-1], "mask.column");
-		let masked = self.g.op("Mul", &[&h, &m], vec![], "pool.masked");
-		let axis = self.g.ints(&[1]);
-		let attrs = || vec![attr_int("keepdims", 0), attr_int("noop_with_empty_axes", 0)];
-		let total = self.g.op("ReduceSum", &[&masked, &axis], attrs(), "pool.sum");
-		let count = self.g.op("ReduceSum", &[&m, &axis], attrs(), "pool.count");
+		let need_mean =
+			iface.locale || iface.address_system || (iface.outcome_head.is_some() && !iface.outcome_attn_pool);
 		let one = self.g.scalar_f32(1.0);
-		let count = self.g.op("Clip", &[&count, &one], vec![], "pool.count.clamped");
-		let pooled = self.g.op("Div", &[&total, &count], vec![], "pooled");
+		let pooled = if need_mean {
+			// The masked mean over the sequence: sum(h * m) / max(sum(m), 1).
+			let m = self.g.op(
+				"Cast",
+				&["attention_mask"],
+				vec![attr_int("to", DataType::Float as i64)],
+				"mask.float",
+			);
+			let m = self.unsqueeze(&m, &[-1], "mask.column");
+			let masked = self.g.op("Mul", &[&h, &m], vec![], "pool.masked");
+			let axis = self.g.ints(&[1]);
+			let attrs = || vec![attr_int("keepdims", 0), attr_int("noop_with_empty_axes", 0)];
+			let total = self.g.op("ReduceSum", &[&masked, &axis], attrs(), "pool.sum");
+			let count = self.g.op("ReduceSum", &[&m, &axis], attrs(), "pool.count");
+			let count = self.g.op("Clip", &[&count, &one], vec![], "pool.count.clamped");
+			Some(self.g.op("Div", &[&total, &count], vec![], "pooled"))
+		} else {
+			None
+		};
 
 		if iface.address_system {
 			let n = config.num_address_systems;
-			self.gemm(&pooled, "address_system_head", n, e, Some("address_system_logits"))?;
+			self.gemm(
+				pooled.as_deref().expect("mean pooled"),
+				"address_system_head",
+				n,
+				e,
+				Some("address_system_logits"),
+			)?;
 			outputs.push(value_info(
 				"address_system_logits",
 				DataType::Float,
 				&[Dim::Fixed(1), Dim::Fixed(n as i64)],
 			));
 		}
-		// The outcome head is the last output, so a runtime that reads outputs by position reads every earlier one
-		// where it was.
 		if let Some(n) = iface.outcome_head {
-			self.gemm(&pooled, "outcome_head", n, e, Some("outcome_logits"))?;
+			if iface.outcome_attn_pool {
+				self.outcome_attn_pool(&h, n, zero)?;
+			} else {
+				self.gemm(
+					pooled.as_deref().expect("mean pooled"),
+					"outcome_head",
+					n,
+					e,
+					Some("outcome_logits"),
+				)?;
+			}
 			outputs.push(value_info(
 				"outcome_logits",
 				DataType::Float,
@@ -853,6 +1360,7 @@ impl Writer<'_> {
 			));
 		}
 		if iface.locale {
+			let pooled = pooled.as_deref().expect("mean pooled");
 			let n = self.state.shape("locale_head.weight")?.first().copied().unwrap_or(0);
 			if let Some(declared) = config.num_locales {
 				if declared != n {
@@ -861,14 +1369,14 @@ impl Writer<'_> {
 					));
 				}
 			}
-			self.gemm(&pooled, "locale_head", n, e, Some("locale_logits"))?;
+			self.gemm(pooled, "locale_head", n, e, Some("locale_logits"))?;
 			outputs.insert(
 				1,
 				value_info("locale_logits", DataType::Float, &[Dim::Fixed(1), Dim::Fixed(n as i64)]),
 			);
 
 			// FiLM: h = (1 + gamma) * h + beta, gamma and beta the two halves of locale_film(pooled).
-			let film = self.gemm(&pooled, "locale_film", 2 * e, e, None)?;
+			let film = self.gemm(pooled, "locale_film", 2 * e, e, None)?;
 			let (start, middle, end, axes, steps) = (
 				self.g.ints(&[0]),
 				self.g.ints(&[e as i64]),
@@ -947,8 +1455,29 @@ pub fn build_model(config: &ModelConfig, state: &StateDict, options: &ExportOpti
 		h = w.outcome_hint(h, classes)?;
 	}
 	let mask = w.padding_mask(&dims.zero);
+	let rel_pos_idx = iface
+		.rel_pos_max_dist
+		.map(|max_dist| (w.rel_pos_indices(&dims.sequence, &dims.zero, max_dist), max_dist));
+	let mut grammar_probs: Option<String> = None;
 	for layer in 0..config.num_hidden_layers {
-		h = w.block(&h, layer, config.num_attention_heads, config.intermediate_size, &mask)?;
+		let rp = rel_pos_idx.as_ref().map(|(name, d)| (name.as_str(), *d));
+		h = w.block(
+			&h,
+			layer,
+			config.num_attention_heads,
+			config.intermediate_size,
+			&mask,
+			rp,
+		)?;
+		if let Some(gs) = &iface.grammar_smear {
+			if layer == gs.grammar_layer - 1 {
+				grammar_probs = Some(w.grammar_posterior(&h, gs, config, &iface)?);
+			}
+			if layer >= gs.smear_start_layer {
+				let p_g = grammar_probs.as_deref().expect("grammar posterior computed");
+				h = w.smear_adapter(&h, p_g, layer, gs)?;
+			}
+		}
 	}
 	h = w.layer_norm(&h, "final_ln")?;
 
@@ -962,7 +1491,7 @@ pub fn build_model(config: &ModelConfig, state: &StateDict, options: &ExportOpti
 		],
 	)];
 	if iface.locale || iface.address_system || iface.outcome_head.is_some() {
-		h = w.pooled_heads(h, config, &iface, &mut outputs)?;
+		h = w.pooled_heads(h, config, &iface, &dims.zero, &mut outputs)?;
 	}
 	w.classifier(&h, config.num_labels)?;
 
@@ -983,6 +1512,13 @@ pub fn build_model(config: &ModelConfig, state: &StateDict, options: &ExportOpti
 				],
 			),
 		);
+	}
+	if let Some(gs) = &iface.grammar_smear {
+		outputs.push(value_info(
+			"grammar_logits",
+			DataType::Float,
+			&[Dim::Fixed(1), Dim::Fixed(gs.num_families as i64)],
+		));
 	}
 
 	let mut graph = GraphProto {

@@ -84,6 +84,34 @@ export interface PlacetypeCodeTable {
 }
 
 /**
+ * Wikidata concordance row copied from the source admin database (`other_source = 'wd:id'`).
+ */
+export interface CandidateConcordanceTable {
+	id: number
+	other_source: string
+	other_id: string
+}
+
+/**
+ * Per-candidate Wikipedia sitelink count joined from Wikidata / landmarks via `wd:id`,
+ * providing cross-layer prominence `log10(sitelinks + 1)`.
+ */
+export interface CandidateSitelinksTable {
+	spr_id: number
+	sitelinks: number
+}
+
+/**
+ * Table name for {@link CandidateConcordanceTable}.
+ */
+export const CANDIDATE_CONCORDANCES_TABLE = "concordances"
+
+/**
+ * Table name for {@link CandidateSitelinksTable}.
+ */
+export const CANDIDATE_SITELINKS_TABLE = "candidate_sitelinks"
+
+/**
  * The candidate database schema, extending the ancestors sidecar so one typed
  * client covers every table in the artifact.
  */
@@ -108,6 +136,14 @@ export interface CandidateDatabase extends CandidateAncestorsDatabase, OutcomeDa
 	 * See overture-match-schema.ts.
 	 */
 	overture_wof_match: OvertureWOFMatchTable
+	/**
+	 * Wikidata (`wd:id`) concordances for candidate `spr_id`s.
+	 */
+	concordances: CandidateConcordanceTable
+	/**
+	 * Wikipedia sitelink counts per `spr_id` for cross-layer prominence.
+	 */
+	candidate_sitelinks: CandidateSitelinksTable
 }
 
 /**
@@ -245,5 +281,33 @@ export async function createCandidatePostcodePlaceIndex(
 		.on("candidate")
 		.columns(["spr_id", "latitude", "longitude", "name"])
 		.where(sql<boolean>`placetype_id = ${sql.lit(placetypeID)} AND is_primary = 1`)
+		.execute()
+}
+
+/**
+ * Create the clustered `without rowid` `concordances` table storing Wikidata
+ * (`wd:id`) links for candidate `spr_id`s.
+ */
+export async function createCandidateConcordancesTable(db: Kysely<CandidateDatabase>): Promise<void> {
+	await db.schema
+		.createTable(CANDIDATE_CONCORDANCES_TABLE)
+		.addColumn("id", "integer", (c) => c.notNull())
+		.addColumn("other_source", "text", (c) => c.notNull())
+		.addColumn("other_id", "text", (c) => c.notNull())
+		.addPrimaryKeyConstraint("concordances_pk", ["id", "other_source", "other_id"])
+		.modifyEnd(sql`without rowid`)
+		.execute()
+}
+
+/**
+ * Create the clustered `without rowid` `candidate_sitelinks` table storing
+ * Wikipedia sitelink counts per candidate `spr_id`.
+ */
+export async function createCandidateSitelinksTable(db: Kysely<CandidateDatabase>): Promise<void> {
+	await db.schema
+		.createTable(CANDIDATE_SITELINKS_TABLE)
+		.addColumn("spr_id", "integer", (c) => c.primaryKey())
+		.addColumn("sitelinks", "integer", (c) => c.notNull())
+		.modifyEnd(sql`without rowid`)
 		.execute()
 }

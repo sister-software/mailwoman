@@ -858,6 +858,18 @@ export interface ClassifierOpts {
 	 * and other classifiers ignore it.
 	 */
 	localeHint?: string
+	/**
+	 * The outcome kind the caller expects (e.g. `natural.mountain`).
+	 *
+	 * A model with an `outcome_hint` input reads it as evidence it can overrule,
+	 * and other classifiers ignore it.
+	 */
+	outcomeHint?: string
+	/**
+	 * When true, a span whose closest other tag scores within `INTERPRETATION_MARGIN`
+	 * records that runner-up tag in `node.interpretations` for outcome head ordering.
+	 */
+	runnerUpInterpretations?: boolean
 	fst?: FSTMatcherLike | null
 	fstBiasScale?: number
 	/**

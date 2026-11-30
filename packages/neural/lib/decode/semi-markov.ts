@@ -184,3 +184,54 @@ export function decodeSegmentationsKBest(
 
 	return finals.slice(0, k)
 }
+
+/**
+ * Decodes the 1-best semi-Markov segmentation from `spanScores` and expands its
+ * segments into BIO label indices aligned with `labels`.
+ */
+export function decodeSemiMarkov(
+	spanScores: number[][][],
+	seqLen: number,
+	grammar: SemiCRFTransitions,
+	labels: readonly string[]
+): { path: number[]; segments: DecodedSegment[]; score: number } {
+	if (seqLen === 0) {
+		return { path: [], segments: [], score: 0 }
+	}
+
+	const best = decodeSegmentationsKBest(spanScores, seqLen, grammar, 1)[0]
+
+	if (!best) {
+		return { path: new Array<number>(seqLen).fill(0), segments: [], score: NEG_INF }
+	}
+
+	const labelIndex = new Map<string, number>()
+
+	for (let i = 0; i < labels.length; i++) {
+		labelIndex.set(labels[i]!, i)
+	}
+
+	const oIdx = labelIndex.get("O") ?? 0
+	const path = new Array<number>(seqLen).fill(oIdx)
+
+	for (const seg of best.segments) {
+		const typeName = grammar.segmentTypes[seg.typeID]
+
+		if (!typeName || typeName === "O") continue
+
+		const bIdx = labelIndex.get(`B-${typeName}`)
+
+		if (bIdx == null) continue
+
+		const iIdx = labelIndex.get(`I-${typeName}`) ?? bIdx
+
+		for (let offset = 0; offset < seg.length; offset++) {
+			const pos = seg.start + offset
+
+			if (pos >= seqLen) break
+			path[pos] = offset === 0 ? bIdx : iIdx
+		}
+	}
+
+	return { path, segments: best.segments, score: best.score }
+}

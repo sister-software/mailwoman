@@ -18,8 +18,13 @@ import {
 	declaredClassifierConfig,
 	type DeclaredModelBehavior,
 	type ModelCardToggle,
+	parseModelCardDecoder,
+	parseModelCardFormat,
 } from "#classifier/options"
+import { parseSemiCRFTransitions, type SemiCRFTransitions } from "#decode/semi-markov"
+import { type CRFTransitions, parseCRFTransitions } from "#decode/viterbi"
 import { EmbeddingTable, httpEmbeddingRangeReader } from "#embedding/rows"
+import { segmentByteUnits } from "#input/byte-units"
 import { type EncoderDescriptor, encoderDescriptorFromCard, parseCharVocabulary } from "#input/char-encoder"
 import { MailwomanTokenizer } from "#input/tokenizer"
 import { parseAddressSystemTable } from "#labels/address-system"
@@ -256,6 +261,20 @@ export interface LoadFromURLsOptions {
 	bridgePunctuationGaps?: ModelCardToggle
 
 	/**
+	 * Optional URL of `crf-transitions.json`.
+	 *
+	 * Undefined probes the sibling file beside `modelURL`; `null` skips the fetch.
+	 */
+	crfTransitionsURL?: string | null
+
+	/**
+	 * Optional URL of `semi-crf-transitions.json`.
+	 *
+	 * Undefined probes the sibling file beside `modelURL`; `null` skips the fetch.
+	 */
+	semiCRFTransitionsURL?: string | null
+
+	/**
 	 * The fetch implementation.
 	 *
 	 * @defaultValue `globalThis.fetch`
@@ -392,13 +411,19 @@ export async function loadNeuralClassifierFromURLs(opts: LoadFromURLsOptions): P
 	const modelCard = opts.modelCardURL ? await fetchModelCardJSON(opts.modelCardURL, fetchImpl) : null
 	const labels = modelCard ? labelsFromModelCard(modelCard, opts.modelCardURL!) : null
 	const encoder = encoderDescriptorFromCard(modelCard, opts.modelCardURL ?? "(no card)")
+	const format = modelCard ? parseModelCardFormat(modelCard.format, opts.modelCardURL!) : null
+	const decoder = modelCard ? parseModelCardDecoder(modelCard.decoder, opts.modelCardURL!) : null
 
 	if (encoder.kind === "char") {
 		return loadCharClassifierFromURLs(opts, modelCard, encoder, labels, fetchImpl, modelBytesLoad)
 	}
 
-	if (!opts.tokenizerURL) {
-		throw new Error("loadNeuralClassifierFromURLs: the card declares no char encoder, so tokenizerURL is required")
+	const isByteStem = encoder.kind === "byte-stem"
+
+	if (!isByteStem && !opts.tokenizerURL) {
+		throw new Error(
+			"loadNeuralClassifierFromURLs: the card declares no char or byte-stem encoder, so tokenizerURL is required"
+		)
 	}
 
 	const gazetteerLexiconURL = lexiconURLFor(opts.gazetteerLexicon, () => defaultGazetteerLexiconURL(opts.modelURL))
@@ -411,6 +436,14 @@ export async function loadNeuralClassifierFromURLs(opts: LoadFromURLsOptions): P
 	const localitySurfaceLexiconURL = lexiconURLFor(opts.localitySurfaceLexicon, () =>
 		defaultLocalitySurfaceLexiconURL(opts.modelURL, declaredLexiconName(modelCard, "locality_surface"))
 	)
+
+	const crfTransitionsURL =
+		opts.crfTransitionsURL === undefined ? siblingURL(opts.modelURL, "crf-transitions.json") : opts.crfTransitionsURL
+
+	const semiCRFTransitionsURL =
+		opts.semiCRFTransitionsURL === undefined
+			? siblingURL(opts.modelURL, "semi-crf-transitions.json")
+			: opts.semiCRFTransitionsURL
 
 	// The postcode binaries and pair indexes are independent of the model group.
 	// Their fetches start beside it.
@@ -437,20 +470,37 @@ export async function loadNeuralClassifierFromURLs(opts: LoadFromURLsOptions): P
 		countryLexicon,
 		streetTypeLexicon,
 		localitySurfaceLexicon,
+		crfTransitions,
+		semiCRFGrammar,
 	] = await Promise.all([
 		modelBytesLoad,
 		embeddingsLoad,
-		tokenizerBytesLoad ?? fetchBytes(opts.tokenizerURL, fetchImpl),
+		isByteStem ? Promise.resolve(null) : (tokenizerBytesLoad ?? fetchBytes(opts.tokenizerURL!, fetchImpl)),
 		gazetteerLexiconURL ? fetchGazetteerLexicon(gazetteerLexiconURL, fetchImpl) : Promise.resolve(null),
 		countryLexiconURL ? fetchCountryLexicon(countryLexiconURL, fetchImpl) : Promise.resolve(null),
 
 		streetTypeLexiconURL ? fetchGazetteerLexicon(streetTypeLexiconURL, fetchImpl) : Promise.resolve(null),
 		localitySurfaceLexiconURL ? fetchGazetteerLexicon(localitySurfaceLexiconURL, fetchImpl) : Promise.resolve(null),
+		crfTransitionsURL
+			? fetchOptionalTolerantJSON<CRFTransitions | null>(crfTransitionsURL, fetchImpl, parseCRFTransitions)
+			: Promise.resolve(null),
+		semiCRFTransitionsURL
+			? fetchOptionalTolerantJSON<SemiCRFTransitions>(semiCRFTransitionsURL, fetchImpl, parseSemiCRFTransitions)
+			: Promise.resolve(null),
 	])
 
+	const dynamicSequenceLength = format?.dynamicSequenceLength === true || isByteStem
+
+	const runnerOpts: WebONNXRunnerOpts = {
+		...(dynamicSequenceLength && opts.runner?.fixedSeqLen === undefined ? { fixedSeqLen: null } : {}),
+		...(isByteStem ? { maxSequenceLength: encoder.maxLength } : {}),
+		...opts.runner,
+		...(embeddings ? { embeddings } : {}),
+	}
+
 	const [tokenizer, runner, postcodeAnchorLookup, pairIndexes, postcodePrefixIndexes] = await Promise.all([
-		MailwomanTokenizer.loadFromBase64(toBase64(tokenizerBytes)),
-		WebONNXRunner.fromBytes(modelBytes, { ...opts.runner, ...(embeddings ? { embeddings } : {}) }),
+		tokenizerBytes ? MailwomanTokenizer.loadFromBase64(toBase64(tokenizerBytes)) : Promise.resolve(undefined),
+		WebONNXRunner.fromBytes(modelBytes, runnerOpts),
 		postcodeAnchorLookupLoad,
 		pairIndexesLoad,
 		postcodePrefixIndexesLoad,
@@ -478,13 +528,32 @@ export async function loadNeuralClassifierFromURLs(opts: LoadFromURLsOptions): P
 	const addressSystems = modelCard ? parseAddressSystemTable(modelCard.address_systems, opts.modelCardURL!) : null
 	const outcomes = modelCard ? parseOutcomeTable(modelCard.outcomes, opts.modelCardURL!) : null
 
+	// Initialize the ONNX session before inspecting `runner.inputNames` so declared graph
+	// inputs such as `code_unit_features` are visible when constructing the classifier.
+	await (isByteStem ? runner.inferByteStem(segmentByteUnits("a"), encoder.byteWindow) : runner.infer([0]))
+
+	const declaredRequires = (modelCard?.requires ?? null) as { code_unit?: { required?: boolean } } | null
+
+	const hasCodeUnits =
+		declaredRequires?.code_unit?.required === true || runner.inputNames?.includes("code_unit_features") === true
+
 	const classifier = new NeuralAddressClassifier({
-		tokenizer,
+		...(tokenizer ? { tokenizer } : {}),
+		...(isByteStem ? { byteStem: { byteWindow: encoder.byteWindow, maxLength: encoder.maxLength } } : {}),
 		runner,
 		...(labels ? { labels } : {}),
 		...(addressSystems ? { addressSystems } : {}),
 		...(outcomes ? { outcomes } : {}),
-		...(runner.inputNames?.includes("code_unit_features") ? { codeUnits: true } : {}),
+		...(hasCodeUnits ? { codeUnits: true } : {}),
+		...(crfTransitions
+			? {
+					transitions: crfTransitions.transitions,
+					startTransitions: crfTransitions.startTransitions,
+					endTransitions: crfTransitions.endTransitions,
+				}
+			: {}),
+		...(semiCRFGrammar ? { semiCRFGrammar } : {}),
+		...(decoder ? { decode: decoder.mode } : isByteStem && semiCRFGrammar ? { decode: "semi-crf" as const } : {}),
 		...(postcodeAnchorLookup ? { postcodeAnchorLookup } : {}),
 		...(gazetteerLexicon ? { gazetteerLexicon } : {}),
 		...(countryLexicon ? { countryLexicon } : {}),
@@ -493,8 +562,6 @@ export async function loadNeuralClassifierFromURLs(opts: LoadFromURLsOptions): P
 		...(configPairIndex ? { placetypePair: { index: configPairIndex } } : {}),
 		...declaredBehavior(opts, modelCard),
 	})
-
-	await runner.infer([0])
 
 	warnOnUnfedTrainedChannels(runner, {
 		gazetteerLexicon,
@@ -640,6 +707,28 @@ async function fetchTolerantJSON<T>(
 	if (!res.ok) return null
 
 	return parse(await res.json())
+}
+
+async function fetchOptionalTolerantJSON<T>(
+	url: string,
+	fetchImpl: typeof fetch,
+	parse: (raw: unknown) => T
+): Promise<T | null> {
+	let res: Response
+
+	try {
+		res = await fetchImpl(url)
+	} catch {
+		return null
+	}
+
+	if (!res.ok) return null
+
+	try {
+		return parse(await res.json())
+	} catch {
+		return null
+	}
 }
 
 async function fetchGazetteerLexicon(url: string, fetchImpl: typeof fetch): Promise<GazetteerLexicon | null> {

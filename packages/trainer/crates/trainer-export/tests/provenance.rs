@@ -215,6 +215,48 @@ fn quantize_and_split_write_derived_manifests_with_parent_references() {
 }
 
 #[test]
+fn quantize_rebinds_outcomes_and_crf_sidecars_in_same_directory() {
+	let run = Run::new("LicenseRef-Commercial", true);
+	assert_eq!(run.export().status.code(), Some(0));
+	// tiny-bundle has use_crf=true, so export-onnx already wrote and bound crf-transitions.json.
+	assert!(run.path("export/crf-transitions.json").is_file());
+	// Place OUTCOMES.json and grammar-families.json beside model.onnx before quantize.
+	std::fs::write(run.path("export/OUTCOMES.json"), "{\"head_classes\":[\"address\"]}\n").unwrap();
+	std::fs::write(
+		run.path("export/grammar-families.json"),
+		"{\"num_families\":10,\"system_to_family\":[]}\n",
+	)
+	.unwrap();
+	let input = run.path("export/model.onnx");
+	let quantized = run.path("export/model-int8.onnx");
+	let output = run.run(&[
+		"quantize",
+		"--input",
+		input.to_str().unwrap(),
+		"--output",
+		quantized.to_str().unwrap(),
+	]);
+	assert_eq!(output.status.code(), Some(0), "{}", text(&output));
+	let manifest = json(&run.path("export/model-int8.provenance.json"));
+	let payload: Value = serde_json::from_slice(&base64_url_decode(manifest["payload"].as_str().unwrap())).unwrap();
+	let paths: Vec<&str> = payload["artifacts"]
+		.as_array()
+		.unwrap()
+		.iter()
+		.filter_map(|a| a["path"].as_str())
+		.collect();
+	assert!(paths.contains(&"OUTCOMES.json"), "missing OUTCOMES.json in {paths:?}");
+	assert!(
+		paths.contains(&"crf-transitions.json"),
+		"missing crf-transitions.json in {paths:?}"
+	);
+	assert!(
+		paths.contains(&"grammar-families.json"),
+		"missing grammar-families.json in {paths:?}"
+	);
+}
+
+#[test]
 fn a_derived_graph_refuses_an_input_whose_manifest_does_not_verify() {
 	let run = Run::new("LicenseRef-Commercial", true);
 	assert_eq!(run.export().status.code(), Some(0));

@@ -17,6 +17,7 @@ import {
 	LOCALITY_SURFACE_FEATURE_DIM,
 	STREET_TYPE_FEATURE_DIM,
 } from "#channels/gazetteer-inference"
+import { DEFAULT_BYTE_WINDOW, DEFAULT_MAX_BYTE_UNITS, packByteUnitsToWindow, type ByteUnit } from "#input/byte-units"
 import { NO_OUTCOME_HINT } from "#outcome/table"
 import type { RequiredChannels } from "#weights/channels"
 
@@ -72,6 +73,24 @@ export type InferCharsFunction = (
 	attentionMask: readonly number[]
 ) => Promise<InferResult>
 
+/**
+ * The byte-stem twin of {@link InferFunction}: segmented UTF-8 byte units in,
+ * plus all 6 soft channels and hints.
+ */
+export type InferByteStemFunction = (
+	units: readonly ByteUnit[],
+	byteWindow: number,
+	anchor?: InferChannel | null,
+	gazetteer?: InferChannel | null,
+	country?: InferChannel | null,
+	evidence?: InferEvidenceChannels
+) => Promise<InferResult>
+
+/**
+ * Default maximum sequence length when dynamic sequence length (`fixedSeqLen: null`) is active.
+ */
+export const DEFAULT_MAX_SEQ_LEN = DEFAULT_MAX_BYTE_UNITS
+
 export interface InferResult {
 	logits: number[][]
 	numLabels: number
@@ -93,6 +112,10 @@ export interface InferResult {
 	 * A runner written before the head existed omits the field.
 	 */
 	outcomeLogits?: number[] | null
+	/**
+	 * The grammar-archetype head's logits (`grammar_logits` output) when the model exports it.
+	 */
+	grammarLogits?: number[] | null
 	/**
 	 * Per-span type scores from the semi-Markov span head, indexed
 	 * `spanScores[tokenIdx][lengthIdx][segmentTypeIdx]` for a segment of `lengthIdx + 1` tokens.
@@ -124,18 +147,38 @@ export interface OutputTensor {
 	readonly dims: readonly number[]
 }
 
+function resolveTensorSeqLen(
+	realCount: number,
+	fixedSeqLen: number | null,
+	maxSeqLen: number = DEFAULT_MAX_SEQ_LEN
+): { tensorSeqLen: number; seqLen: number } {
+	if (fixedSeqLen != null) {
+		return { tensorSeqLen: fixedSeqLen, seqLen: Math.min(realCount, fixedSeqLen) }
+	}
+
+	const seqLen = Math.min(realCount, maxSeqLen)
+
+	return { tensorSeqLen: Math.max(1, seqLen), seqLen }
+}
+
 /**
- * Pack the token ids into the fixed-length `input_ids`/`attention_mask` pair —
- * pad to `fixedSeqLen` with id 0 + mask 0 and truncate if longer — and return the
- * real (unpadded) `seqLen` every downstream read trims to.
+ * Pack the token ids into the `input_ids`/`attention_mask` pair — pad to `fixedSeqLen`
+ * when non-null or pack exact `[1, min(len, maxSeqLen)]` when `fixedSeqLen` is `null` —
+ * and return the real (unpadded) `seqLen` every downstream read trims to.
  */
 export function packTokenFeed(
 	tokenIDs: number[],
-	fixedSeqLen: number
-): { inputIDs: PackedFeed<BigInt64Array>; attentionMask: PackedFeed<BigInt64Array>; seqLen: number } {
-	const seqLen = Math.min(tokenIDs.length, fixedSeqLen)
-	const padded = new BigInt64Array(fixedSeqLen)
-	const mask = new BigInt64Array(fixedSeqLen)
+	fixedSeqLen: number | null,
+	maxSeqLen: number = DEFAULT_MAX_SEQ_LEN
+): {
+	inputIDs: PackedFeed<BigInt64Array>
+	attentionMask: PackedFeed<BigInt64Array>
+	seqLen: number
+	tensorSeqLen: number
+} {
+	const { tensorSeqLen, seqLen } = resolveTensorSeqLen(tokenIDs.length, fixedSeqLen, maxSeqLen)
+	const padded = new BigInt64Array(tensorSeqLen)
+	const mask = new BigInt64Array(tensorSeqLen)
 
 	for (let i = 0; i < seqLen; i++) {
 		padded[i] = BigInt(tokenIDs[i]!)
@@ -143,9 +186,41 @@ export function packTokenFeed(
 	}
 
 	return {
-		inputIDs: { data: padded, dims: [1, fixedSeqLen] },
-		attentionMask: { data: mask, dims: [1, fixedSeqLen] },
+		inputIDs: { data: padded, dims: [1, tensorSeqLen] },
+		attentionMask: { data: mask, dims: [1, tensorSeqLen] },
 		seqLen,
+		tensorSeqLen,
+	}
+}
+
+/**
+ * Pack segmented UTF-8 byte units into `byte_ids` (`Int64[1, tensorSeqLen, byteWindow]`) and
+ * `attention_mask` (`Int64[1, tensorSeqLen]`), using exact dynamic length when `fixedSeqLen` is `null`.
+ */
+export function packByteStemFeed(
+	units: readonly ByteUnit[],
+	fixedSeqLen: number | null,
+	byteWindow: number = DEFAULT_BYTE_WINDOW,
+	maxSeqLen: number = DEFAULT_MAX_SEQ_LEN
+): {
+	byteIDs: PackedFeed<BigInt64Array>
+	attentionMask: PackedFeed<BigInt64Array>
+	seqLen: number
+	tensorSeqLen: number
+} {
+	const { tensorSeqLen, seqLen } = resolveTensorSeqLen(units.length, fixedSeqLen, maxSeqLen)
+	const byteData = packByteUnitsToWindow(units, tensorSeqLen, byteWindow)
+	const mask = new BigInt64Array(tensorSeqLen)
+
+	for (let i = 0; i < seqLen; i++) {
+		mask[i] = 1n
+	}
+
+	return {
+		byteIDs: { data: byteData, dims: [1, tensorSeqLen, byteWindow] },
+		attentionMask: { data: mask, dims: [1, tensorSeqLen] },
+		seqLen,
+		tensorSeqLen,
 	}
 }
 
@@ -185,20 +260,23 @@ export function packCharFeed(
 }
 
 /**
- * Pack one soft-feed channel into its `<prefix>_features` + `<prefix>_confidence` tensors, zero-padded
- * to `fixedSeqLen`; a `null` channel packs the confidence=0 identity the model treats as channel-off.
+ * Pack one soft-feed channel into its `<prefix>_features` + `<prefix>_confidence` tensors,
+ * zero-padded to `fixedSeqLen` (or exact `max(1, seqLen)` when `fixedSeqLen` is `null`);
+ * a `null` channel packs the confidence=0 identity the model treats as channel-off.
  */
 function packChannelFeed(
 	channel: InferChannel | null,
-	fixedSeqLen: number,
+	fixedSeqLen: number | null,
 	seqLen: number,
 	dim: number
 ): { features: PackedFeed; confidence: PackedFeed } {
-	const features = new Float32Array(fixedSeqLen * dim)
-	const confidence = new Float32Array(fixedSeqLen)
+	const tensorSeqLen = fixedSeqLen ?? Math.max(1, seqLen)
+	const limit = Math.min(seqLen, tensorSeqLen)
+	const features = new Float32Array(tensorSeqLen * dim)
+	const confidence = new Float32Array(tensorSeqLen)
 
 	if (channel) {
-		for (let i = 0; i < seqLen; i++) {
+		for (let i = 0; i < limit; i++) {
 			confidence[i] = channel.confidence[i] ?? 0
 			const row = channel.features[i]
 
@@ -211,8 +289,8 @@ function packChannelFeed(
 	}
 
 	return {
-		features: { data: features, dims: [1, fixedSeqLen, dim] },
-		confidence: { data: confidence, dims: [1, fixedSeqLen] },
+		features: { data: features, dims: [1, tensorSeqLen, dim] },
+		confidence: { data: confidence, dims: [1, tensorSeqLen] },
 	}
 }
 
@@ -223,7 +301,7 @@ function packChannelFeed(
  */
 export function packSoftChannelFeeds(
 	inputNames: readonly string[],
-	fixedSeqLen: number,
+	fixedSeqLen: number | null,
 	seqLen: number,
 	anchor?: InferChannel | null,
 	gazetteer?: InferChannel | null,
@@ -317,6 +395,7 @@ export function decodeInferOutput(
 		spanScores?: OutputTensor
 		addressSystemLogits?: OutputTensor
 		outcomeLogits?: OutputTensor
+		grammarLogits?: OutputTensor
 	},
 	seqLen: number
 ): InferResult {
@@ -343,6 +422,7 @@ export function decodeInferOutput(
 	const localeLogits = output.localeLogits ? Array.from(output.localeLogits.data) : null
 	const addressSystemLogits = output.addressSystemLogits ? Array.from(output.addressSystemLogits.data) : null
 	const outcomeLogits = output.outcomeLogits ? Array.from(output.outcomeLogits.data) : null
+	const grammarLogits = output.grammarLogits ? Array.from(output.grammarLogits.data) : null
 
 	const spanTensor = output.spanScores
 	let spanScores: number[][][] | null = null
@@ -380,6 +460,7 @@ export function decodeInferOutput(
 		localeLogits,
 		addressSystemLogits,
 		outcomeLogits,
+		grammarLogits,
 		spanScores: maxSpan === null ? null : spanScores,
 		maxSpan: spanScores ? maxSpan : null,
 	}

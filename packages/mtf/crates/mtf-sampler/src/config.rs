@@ -82,6 +82,14 @@ pub struct AugmentProbabilities {
 	pub postcode_move: f64,
 	#[serde(default)]
 	pub grouping: f64,
+	#[serde(default, alias = "augment_drop_commas_prob")]
+	pub drop_commas: f64,
+	#[serde(default, alias = "augment_double_space_prob")]
+	pub double_space: f64,
+	#[serde(default, alias = "augment_line_breaks_prob")]
+	pub line_breaks: f64,
+	#[serde(default, alias = "augment_accent_strip_prob")]
+	pub accent_strip: f64,
 }
 
 impl AugmentProbabilities {
@@ -97,6 +105,10 @@ impl AugmentProbabilities {
 			self.ordinal,
 			self.postcode_move,
 			self.grouping,
+			self.drop_commas,
+			self.double_space,
+			self.line_breaks,
+			self.accent_strip,
 		]
 		.iter()
 		.any(|&p| p > 0.0)
@@ -142,6 +154,25 @@ fn default_volume_mount() -> PathBuf {
 	PathBuf::from("/data")
 }
 
+fn default_tier1_share() -> f64 {
+	0.5
+}
+
+fn default_temperature_alpha() -> f64 {
+	0.4
+}
+
+/// How runtime augmentation applies to sampled rows.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum AugmentMode {
+	/// Legacy v8 mode: emit the original row followed by additive augmented copies using the shared RNG.
+	#[default]
+	LegacyCopy,
+	/// v9 mode: apply stochastic transforms 1-to-1 in place after popping from the shuffle buffer on an isolated RNG.
+	InPlace,
+}
+
 /// The order the train split's rows are read in.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Deserialize)]
 #[serde(rename_all = "lowercase")]
@@ -153,6 +184,9 @@ pub enum ReadOrder {
 	/// The manifest's train files in listed order, each file's row groups ascending and each group's rows as stored,
 	/// every admitted row once, with no draw before the emit step. The run ends when the files end.
 	Stored,
+	/// Two-tier temperature-balanced sampling: Tier 1 sources perform exact globally-shuffled finite-epoch passes
+	/// mixed at `tier1_share` with Tier 2 sources weighted by temperature smoothing `p(s) ∝ N_s^temperature_alpha`.
+	Stratified,
 }
 
 /// Everything that decides the rows a split yields.
@@ -182,6 +216,9 @@ pub struct SamplerConfig {
 	pub active_tags: Vec<String>,
 	#[serde(default)]
 	pub augment: AugmentProbabilities,
+	/// Whether augmentation emits additive copies (`legacy_copy`) or transforms rows 1-to-1 in place (`in_place`).
+	#[serde(default)]
+	pub augment_mode: AugmentMode,
 	#[serde(default)]
 	pub augment_exclude_sources: Vec<String>,
 	#[serde(default)]
@@ -191,9 +228,25 @@ pub struct SamplerConfig {
 	pub postcode_layouts_path: Option<PathBuf>,
 	#[serde(default = "default_shuffle_buffer")]
 	pub shuffle_buffer: usize,
-	/// How the train split is read. A held-out split reads the same way under either order.
+	/// How the train split is read. A held-out split reads the same way under any order.
 	#[serde(default)]
 	pub read_order: ReadOrder,
+	/// Sources assigned to Tier 1 (exact shuffled finite-epoch passes) under `read_order: stratified`.
+	#[serde(default)]
+	pub tier1_sources: Vec<String>,
+	/// Share of draws allocated to Tier 1 under `read_order: stratified` (default `0.5`).
+	#[serde(default = "default_tier1_share")]
+	pub tier1_share: f64,
+	/// Temperature smoothing exponent `alpha` (`p(s) ∝ N_s^alpha`) for Tier 2 sources under `read_order: stratified`.
+	#[serde(default = "default_temperature_alpha")]
+	pub temperature_alpha: f64,
+	/// Optional override for the spread row-group visit floor (defaults to `MIN_VISIT_ROWS = 256`).
+	#[serde(default)]
+	pub spread_visit_rows: Option<usize>,
+	/// Use Walker/Vose $O(1)$ alias tables for `draw_weight` row groups instead of rejection sampling.
+	/// Defaults to `false` for legacy v8 parity; always active under `read_order: stratified`.
+	#[serde(default)]
+	pub use_alias_draw_weights: bool,
 	/// Remove each row's span triple before the astral check, so the encoder takes the token-label path. The
 	/// encoder-parity token arm sets it.
 	#[serde(default)]
@@ -215,14 +268,40 @@ pub struct SamplerConfig {
 impl SamplerConfig {
 	pub fn from_json(text: &str) -> Result<Self> {
 		let config: Self = serde_json::from_str(text).map_err(|e| Error::Input(format!("sampler config: {e}")))?;
-		if config.country_weights.is_empty() {
+		config.validate()?;
+		Ok(config)
+	}
+
+	/// Validates numeric bounds and invariants on the sampler settings.
+	pub fn validate(&self) -> Result<()> {
+		if self.country_weights.is_empty() {
 			return Err(Error::Input("country_weights must be non-empty".into()));
 		}
 		// The shuffle draws a buffer slot for every upstream row, and an empty buffer has no slot to draw.
-		if config.shuffle_buffer == 0 {
+		if self.shuffle_buffer == 0 {
 			return Err(Error::Input("shuffle_buffer must hold at least one row".into()));
 		}
-		Ok(config)
+		if !self.tier1_share.is_finite() || !(0.0..=1.0).contains(&self.tier1_share) {
+			return Err(Error::Input(format!(
+				"tier1_share must be finite and in [0.0, 1.0], got {}",
+				self.tier1_share
+			)));
+		}
+		if !self.temperature_alpha.is_finite() || self.temperature_alpha < 0.0 {
+			return Err(Error::Input(format!(
+				"temperature_alpha must be finite and non-negative, got {}",
+				self.temperature_alpha
+			)));
+		}
+		if self.spread_visit_rows == Some(0) {
+			return Err(Error::Input("spread_visit_rows must be positive".into()));
+		}
+		Ok(())
+	}
+
+	/// Whether Walker/Vose $O(1)$ alias draw weights are active for this config.
+	pub fn effective_use_alias_draw_weights(&self) -> bool {
+		self.use_alias_draw_weights || self.read_order == ReadOrder::Stratified
 	}
 
 	/// The host copy of a path under the volume mount, when a data root is configured.

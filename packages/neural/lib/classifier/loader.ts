@@ -94,6 +94,8 @@ export async function loadClassifierFromWeights(
 			readLabelsFromModelCard,
 			readAddressSystemsFromModelCard,
 			readOutcomesFromModelCard,
+			readFormatFromModelCard,
+			readDecoderFromModelCard,
 			readCRFTransitions,
 			readRequiredChannels,
 			loadAnchorLookup,
@@ -114,40 +116,15 @@ export async function loadClassifierFromWeights(
 		(await readLabelsFromModelCard(resolved.baseModelCardPath ?? null))
 
 	const crf = await readCRFTransitions(resolved.crfTransitionsPath ?? null)
+	const semiCRFGrammar = await loadOptionalSemiCRFGrammar(resolved.semiCRFTransitionsPath)
 
-	let semiCRFGrammar: SemiCRFTransitions | null = null
-
-	if (resolved.semiCRFTransitionsPath) {
-		try {
-			semiCRFGrammar = parseSemiCRFTransitions(await readLocalJSONFile(resolved.semiCRFTransitionsPath))
-		} catch (error) {
-			console.error(
-				`[mailwoman/neural] loadFromWeights: failed to parse ${resolved.semiCRFTransitionsPath} — ` +
-					`the #727 phase-4c k-best rerank is unavailable (spanGrammar undefined): ${(error as Error).message}`
-			)
-		}
-	}
-
-	const charEncoder =
-		resolved.encoder.kind === "char"
-			? {
-					vocabulary: parseCharVocabulary(await readLocalJSONFile(resolved.charVocabPath!), resolved.charVocabPath!),
-					interface: {
-						maxUnits: resolved.encoder.maxUnits,
-						maxUnitWidth: resolved.encoder.maxUnitWidth,
-						ctxChars: resolved.encoder.ctxChars,
-					},
-				}
-			: null
-
-	const [tokenizer, runner] = await Promise.all([
-		charEncoder ? undefined : MailwomanTokenizer.loadFromFile(resolved.tokenizerPath),
-		ONNXRunner.create(resolved.modelPath, {
-			executionProviders: opts.executionProviders,
-
-			intraOpNumThreads: opts.intraOpNumThreads ?? $public.MAILWOMAN_INTRA_OP_THREADS ?? DEFAULT_INTRA_OP_THREADS,
-		}),
-	])
+	const { charEncoder, byteStem, tokenizer, runner, decoder } = await loadModelRuntime(
+		resolved,
+		opts,
+		$public.MAILWOMAN_INTRA_OP_THREADS,
+		readFormatFromModelCard,
+		readDecoderFromModelCard
+	)
 
 	const declared = await readRequiredChannels(resolved.modelCardPath ?? null)
 
@@ -285,10 +262,13 @@ export async function loadClassifierFromWeights(
 	return new NeuralAddressClassifier({
 		...(tokenizer ? { tokenizer } : {}),
 		...(charEncoder ? { charEncoder } : {}),
+		...(byteStem ? { byteStem } : {}),
 		runner,
 		...(labels ? { labels } : {}),
 		...(addressSystems ? { addressSystems } : {}),
 		...(outcomes ? { outcomes } : {}),
+		...(declared?.code_unit?.required ? { codeUnits: true } : {}),
+		...(decoder ? { decode: decoder.mode } : byteStem && semiCRFGrammar ? { decode: "semi-crf" as const } : {}),
 		transitions: crf?.transitions,
 		startTransitions: crf?.startTransitions,
 		endTransitions: crf?.endTransitions,
@@ -309,4 +289,66 @@ export async function loadClassifierFromWeights(
 		unfedChannels,
 		...declaredConfig,
 	})
+}
+
+async function loadOptionalSemiCRFGrammar(
+	semiCRFTransitionsPath: PathBuilderLike | null | undefined
+): Promise<SemiCRFTransitions | null> {
+	if (!semiCRFTransitionsPath) return null
+
+	try {
+		return parseSemiCRFTransitions(await readLocalJSONFile(semiCRFTransitionsPath))
+	} catch (error) {
+		console.error(
+			`[mailwoman/neural] loadFromWeights: failed to parse ${semiCRFTransitionsPath} — ` +
+				`the #727 phase-4c k-best rerank is unavailable (spanGrammar undefined): ${(error as Error).message}`
+		)
+
+		return null
+	}
+}
+
+async function loadModelRuntime(
+	resolved: ResolvedWeights,
+	opts: { executionProviders?: string[]; intraOpNumThreads?: number },
+	envThreads: number | undefined,
+	readFormat: (path: PathBuilderLike | null) => Promise<{ dynamicSequenceLength: boolean } | null>,
+	readDecoder: (path: PathBuilderLike | null) => Promise<{ mode: "semi-crf" | "viterbi" } | null>
+) {
+	const charEncoder =
+		resolved.encoder.kind === "char"
+			? {
+					vocabulary: parseCharVocabulary(await readLocalJSONFile(resolved.charVocabPath!), resolved.charVocabPath!),
+					interface: {
+						maxUnits: resolved.encoder.maxUnits,
+						maxUnitWidth: resolved.encoder.maxUnitWidth,
+						ctxChars: resolved.encoder.ctxChars,
+					},
+				}
+			: null
+
+	const byteStem =
+		resolved.encoder.kind === "byte-stem"
+			? { byteWindow: resolved.encoder.byteWindow, maxLength: resolved.encoder.maxLength }
+			: null
+
+	const format =
+		(await readFormat(resolved.modelCardPath ?? null)) ?? (await readFormat(resolved.baseModelCardPath ?? null))
+
+	const decoder =
+		(await readDecoder(resolved.modelCardPath ?? null)) ?? (await readDecoder(resolved.baseModelCardPath ?? null))
+
+	const dynamicSequenceLength = format?.dynamicSequenceLength === true || byteStem !== null
+
+	const [tokenizer, runner] = await Promise.all([
+		charEncoder || byteStem ? undefined : MailwomanTokenizer.loadFromFile(resolved.tokenizerPath),
+		ONNXRunner.create(resolved.modelPath, {
+			executionProviders: opts.executionProviders,
+			...(dynamicSequenceLength ? { fixedSeqLen: null } : {}),
+			...(byteStem ? { maxSequenceLength: byteStem.maxLength } : {}),
+			intraOpNumThreads: opts.intraOpNumThreads ?? envThreads ?? DEFAULT_INTRA_OP_THREADS,
+		}),
+	])
+
+	return { charEncoder, byteStem, tokenizer, runner, decoder }
 }
