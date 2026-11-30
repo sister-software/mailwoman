@@ -230,10 +230,13 @@ fn apply_char_deletions(row: &Row, raw: &[char], deleted: &[bool]) -> Result<Opt
 	new_offset[raw.len()] = out_len;
 
 	let spans = if let Some(triple) = row.span_triple()? {
+		let n = raw.len() as i64;
+		if triple.ends.iter().max().is_some_and(|&end| end > n) {
+			return Ok(None);
+		}
 		let mut starts = Vec::with_capacity(triple.starts.len());
 		let mut ends = Vec::with_capacity(triple.ends.len());
 		let mut tags = Vec::with_capacity(triple.tags.len());
-		let n = raw.len() as i64;
 		for ((&s, &e), tag) in triple.starts.iter().zip(&triple.ends).zip(&triple.tags) {
 			let ns = new_offset[s.clamp(0, n) as usize];
 			let ne = new_offset[e.clamp(0, n) as usize];
@@ -331,6 +334,9 @@ pub fn double_space_row(row: &Row) -> Result<Option<Row>> {
 
 	let spans = if let Some(triple) = row.span_triple()? {
 		let n = raw.len() as i64;
+		if triple.ends.iter().max().is_some_and(|&end| end > n) {
+			return Ok(None);
+		}
 		let map = |pos: i64| new_offset[pos.clamp(0, n) as usize];
 		Some(SpanTriple {
 			starts: triple.starts.iter().map(|&s| map(s)).collect(),
@@ -476,6 +482,9 @@ pub fn line_breaks_row(row: &Row) -> Result<Option<Row>> {
 
 		let spans = if let Some(triple) = row.span_triple()? {
 			let n = raw.len() as i64;
+			if triple.ends.iter().max().is_some_and(|&end| end > n) {
+				return Ok(None);
+			}
 			Some(SpanTriple {
 				starts: triple
 					.starts

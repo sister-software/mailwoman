@@ -798,3 +798,27 @@ fn the_ordinal_knob_at_zero_is_bit_identical() {
 	);
 	assert_eq!(a, b);
 }
+
+#[test]
+fn astral_utf16_spans_are_not_clamped_by_in_place_augmentation() {
+	let mut astral = row(
+		"𐌱𐌰𐍂𐌸𐌰𐌹𐌻𐍉𐌽𐌰, Spain",
+		&["𐌱𐌰𐍂𐌸𐌰𐌹𐌻𐍉𐌽𐌰,", "Spain"],
+		&["B-region", "B-country"],
+	);
+	astral.spans = Some(mtf_sampler::row::SpanTriple {
+		starts: vec![0, 22],
+		ends: vec![20, 27],
+		tags: vec!["region".to_owned(), "country".to_owned()],
+	});
+	let p = AugmentProbabilities {
+		double_space: 1.0,
+		drop_commas: 1.0,
+		line_breaks: 1.0,
+		..Default::default()
+	};
+	let mut outcomes = mtf_sampler::augment::PostcodeMoveOutcomes::default();
+	let out = mtf_sampler::augment::augment_row_in_place(astral.clone(), &mut rng(42), &p, 0.0, None, &mut outcomes)
+		.expect("in-place augment should not fail on astral offsets");
+	assert_eq!(out, astral);
+}

@@ -193,6 +193,15 @@ pub fn augment_row_in_place(
 	layouts: Option<&PostcodeLayouts>,
 	outcomes: &mut PostcodeMoveOutcomes,
 ) -> Result<Row> {
+	// Leave rows with UTF-16 astral span offsets untouched so Sampler::next_row skips them under SkipReason::AstralOffsets
+	// instead of letting offset-remapping passes clamp out-of-bounds spans into empty [n, n) ranges.
+	if let Some(spans) = &row.spans {
+		let code_points = row.raw.chars().count() as i64;
+		if spans.ends.iter().max().is_some_and(|&end| end > code_points) {
+			return Ok(row);
+		}
+	}
+
 	let mut current = row;
 
 	if p.directional > 0.0 && rng.random() < p.directional {

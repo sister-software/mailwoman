@@ -544,10 +544,10 @@ model:
   grammar_loss_weight: 0.2
   use_crf: true
   crf_loss_weight: 0.3
-  crf_normalization: per_sequence
-  label_smoothing: 0.1
+  crf_normalization: per_token
+  label_smoothing: 0.05
   use_span_scorer: true
-  span_loss_weight: 0.5
+  span_loss_weight: 0.25
   span_dim: 128
   max_span: 8
   use_conventions_loss_mask: true
@@ -643,7 +643,7 @@ train:
   batch_size: 512
   eval_batch_size: 128
   grad_accum_steps: 1
-  learning_rate: 1.0e-3
+  learning_rate: 5.0e-4
   weight_decay: 0.01
   warmup_steps: 2000
   grad_clip_norm: 1.0
