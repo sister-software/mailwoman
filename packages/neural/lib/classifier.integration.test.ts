@@ -43,9 +43,9 @@ describe.skipIf(!assets)("NeuralAddressClassifier trace on the packaged weights"
 		const cls = await classifier()
 		const tree = await cls.parse(address)
 		const trace = await cls.traceParse(address)
-		// `parse` also attaches the locale head's prediction.
-		// The token-built tree has no field for it.
-		const { localeCountry: _localeCountry, ...built } = tree
+		// `parse` also attaches model-head predictions (`localeCountry`, `outcomeDistribution`).
+		// The token-built tree has no fields for them.
+		const { localeCountry: _localeCountry, outcomeDistribution: _outcomeDistribution, ...built } = tree
 
 		expect(buildAddressTree(trace.text, trace.tokens, { country: trace.containmentCountry })).toEqual(built)
 		await expect(cls.parse(address)).resolves.toEqual(tree)
