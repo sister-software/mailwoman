@@ -64,7 +64,15 @@
 		"unit",
 		"po_box",
 		"intersection_a",
-		"intersection_b"
+		"intersection_b",
+		"prefecture",
+		"municipality",
+		"district",
+		"block",
+		"sub_block",
+		"building_number",
+		"building_name",
+		"locality_unit"
 	],
 	"labels": [
 		"O",
@@ -99,7 +107,23 @@
 		"B-intersection_a",
 		"I-intersection_a",
 		"B-intersection_b",
-		"I-intersection_b"
+		"I-intersection_b",
+		"B-prefecture",
+		"I-prefecture",
+		"B-municipality",
+		"I-municipality",
+		"B-district",
+		"I-district",
+		"B-block",
+		"I-block",
+		"B-sub_block",
+		"I-sub_block",
+		"B-building_number",
+		"I-building_number",
+		"B-building_name",
+		"I-building_name",
+		"B-locality_unit",
+		"I-locality_unit"
 	],
 	"eval": {
 		"$comment": "SUPERSEDED / STALE (#721). The per_component + calibration numbers below are the OLD v0.9.7-step-20000 checkpoint measured ANCHOR-OFF (country 0.21, postcode 0.69 — the #566/#685 OOD crater, NOT this package's real quality). Since the unified release CI ships en-us's v1.5.0 model for fr-fr too, the authoritative FR numbers are en-us v1.5.0-fr-order's, anchor-ON: assembled FR coord p50 1.5km / p90 5.3km, locality-match 76.3%; golden per-tag fr.house_number 99.3, fr.region 41.8 (open gap #330), fr.country 62.7, fr.postcode 99.5. See docs/articles/evals/2026-06-18-v150-vs-v170-head-to-head.md and neural-weights-en-us/model-card.json. Refresh or remove these stale fields per #721.",

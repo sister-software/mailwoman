@@ -25,7 +25,7 @@ import {
 	scriptFamilyForText,
 } from "#index"
 
-function stubClassifier(name: string, encoder: "sentencepiece" | "char") {
+function stubClassifier(name: string, encoder: "sentencepiece" | "char" | "byte-stem") {
 	const tree = (raw: string): AddressTree => ({ raw, roots: [] })
 
 	return {
@@ -209,6 +209,18 @@ describe("ScriptRoutedClassifier", () => {
 		await expect(routed.forInput("富山県中新川郡上市町大岩148-7")).resolves.toBe(primary)
 		await expect(routed.forInput("1 Riverlight Quay, Nine Elms Lane, London SW11 8AY")).resolves.toBe(primary)
 		expect(loadFamily).not.toHaveBeenCalled()
+	})
+
+	it("routes CJK script inputs from a byte-stem primary to the cjk family", async () => {
+		const primary = stubClassifier("latin-bytestem", "byte-stem")
+		const family = stubClassifier("cjk", "char")
+		const loadFamily = vi.fn(async () => family)
+		const routed = new ScriptRoutedClassifier({ primary, loadFamily })
+
+		await expect(routed.forInput("上海市黄浦区人民路100号")).resolves.toBe(family)
+		await expect(routed.forInput("1 Riverlight Quay, Nine Elms Lane, London SW11 8AY")).resolves.toBe(primary)
+		expect(loadFamily).toHaveBeenCalledTimes(1)
+		expect(loadFamily).toHaveBeenCalledWith("cjk")
 	})
 
 	it("withholds the primary's gazetteer priors from a routed parse and passes them to the primary's", async () => {
