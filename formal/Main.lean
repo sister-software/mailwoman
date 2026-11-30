@@ -18,7 +18,9 @@ open Formal.Resolver
 open Formal.License
 open Formal.License.Entitlement
 open Formal.Eval
+open Formal.Eval.Certificate
 open Formal.Text
+open Formal.Text.ByteUnits
 
 private def getField (j : Json) (name : String) : Except String Json :=
   j.getObjVal? name
@@ -473,6 +475,58 @@ private def handleTextRetargetSpan (req : Json) : Except String Json := do
   | none => pure Json.null
   | some sp => pure (Json.mkObj [("start", toJson sp.start), ("stop", toJson sp.stop)])
 
+private def parseCharKind (s : String) : Except String CharKind :=
+  match s with
+  | "space" => pure .space
+  | "cjkSingle" => pure .cjkSingle
+  | "digit" => pure .digit
+  | "word" => pure .word
+  | "single" => pure .single
+  | _ => .error s!"unknown CharKind: {s}"
+
+private def handleByteUnitsPredicates (req : Json) : Except String Json := do
+  let cp ← getNatField req "codepoint"
+  pure (Json.mkObj [
+    ("isSpace", toJson (isUnicodeSpace cp)),
+    ("isUnspacedCjk", toJson (isUnspacedCjkOrKana cp)),
+    ("utf16Len", toJson (if cp > 0xFFFF then (2 : Nat) else 1))
+  ])
+
+private def handleByteUnitsSegment (req : Json) : Except String Json := do
+  let cpsArr ← (← getField req "codepoints").getArr?
+  let cps ← cpsArr.toList.mapM Json.getNat?
+  let kindsArr ← (← getField req "kinds").getArr?
+  let kinds ← kindsArr.toList.mapM fun x => do parseCharKind (← x.getStr?)
+  if cps.length != kinds.length then
+    .error "codepoints and kinds length mismatch"
+  else
+    let indexed := (cps.zip kinds).zipIdx
+    let chars := indexed.map (fun ((cp, _), _) => Char.ofNat cp)
+    let table := cps.zip kinds
+    let classify : Char → CharKind := fun ch =>
+      match table.find? (fun p => Char.ofNat p.1 == ch) with
+      | some (_, k) => k
+      | none => .single
+    let units := segmentByKind classify chars
+    pure (Json.arr (units.map fun u =>
+      Json.mkObj [
+        ("scalarStart", toJson u.scalarStart),
+        ("scalarEnd", toJson u.scalarEnd),
+        ("utf16Start", toJson u.utf16Start),
+        ("utf16End", toJson u.utf16End)
+      ]).toArray)
+
+private def handleByteUnitsPack (req : Json) : Except String Json := do
+  let rowsArr ← (← getField req "unitBytes").getArr?
+  let unitBytes ← rowsArr.toList.mapM fun rowJson => do
+    let arr ← rowJson.getArr?
+    arr.toList.mapM fun bJson => do
+      let n ← bJson.getNat?
+      pure (UInt8.ofNat n)
+  let maxLength ← getNatField req "maxLength"
+  let byteWindow ← getNatField req "byteWindow"
+  pure (toJson (packByteWindow unitBytes maxLength byteWindow))
+
 private def dispatch (line : String) : Json :=
   let outcome : Except String Json := do
     let req ← Json.parse line
@@ -493,6 +547,9 @@ private def dispatch (line : String) : Json :=
     | "verdict_decide_check" => handleVerdictDecideCheck req
     | "verdict_aggregate" => handleVerdictAggregate req
     | "text_retarget_span" => handleTextRetargetSpan req
+    | "byte_units_predicates" => handleByteUnitsPredicates req
+    | "byte_units_segment" => handleByteUnitsSegment req
+    | "byte_units_pack" => handleByteUnitsPack req
     | _ => .error s!"unknown op: {op}"
   match outcome with
   | .ok res => Json.mkObj [("ok", toJson true), ("result", res)]
