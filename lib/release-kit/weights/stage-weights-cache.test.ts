@@ -224,4 +224,56 @@ describe("stageWeightsCache", () => {
 		expect(overlay.omitted).toEqual(["pair-index-gb.bin"])
 		expect(await pathExists(overlay.packageDir("pair-index-gb.bin"))).toBe(false)
 	})
+
+	it("populates v9 byte-stem card fields and copies transition sidecars when recipe enables use_byte_stem", async () => {
+		const { root, options } = await fixtureCheckout()
+		const exportDirectory = await fixtureExport(root)
+
+		await writeLocalTextFile(
+			[
+				"data:",
+				"  label_set: stage3-intl",
+				"  byte_window: 32",
+				"  max_length: 128",
+				"model:",
+				"  use_byte_stem: true",
+				"  use_span_scorer: true",
+				"  use_code_unit_anchor: true",
+				"train:",
+				"  output_dir: /data/out",
+			].join("\n"),
+			root("v9-recipe.yaml")
+		)
+
+		await writeLocalJSONFile({ transitions: [] }, exportDirectory("crf-transitions.json"))
+		await writeLocalJSONFile({ transitions: [] }, exportDirectory("semi-crf-transitions.json"))
+
+		const report = await stageWeightsCache({
+			...options,
+			exportDirectory,
+			graph: "model.onnx",
+			recipe: "v9-recipe.yaml",
+		})
+
+		const baseDir = report.packages.find((staged) => staged.locale === "en-us")!.packageDir
+
+		const card = await readLocalJSONFile<{
+			encoder: string
+			byte_window: number
+			labels: string[]
+			format: { dynamic_sequence_length: boolean }
+			decoder: { mode: string }
+			requires: { input_mode_suppression: boolean; code_unit: { required: boolean } }
+		}>(baseDir("model-card.json"))
+
+		expect(card.encoder).toBe("byte-stem")
+		expect(card.byte_window).toBe(32)
+		expect(card.labels).toHaveLength(49)
+		expect(card.format.dynamic_sequence_length).toBe(true)
+		expect(card.decoder.mode).toBe("semi-crf")
+		expect(card.requires.input_mode_suppression).toBe(false)
+		expect(card.requires.code_unit).toEqual({ required: true })
+		expect(await pathExists(baseDir("crf-transitions.json"))).toBe(true)
+		expect(await pathExists(baseDir("semi-crf-transitions.json"))).toBe(true)
+	})
 })

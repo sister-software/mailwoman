@@ -46,6 +46,8 @@ import {
 } from "@mailwoman/core/fs/writers"
 import { verifyProvenanceManifest } from "@mailwoman/core/license/provenance"
 import { readPackageJSON } from "@mailwoman/core/module/resolve-from"
+import { readTrainingConfig, typedTrainingConfig } from "@mailwoman/corpus/training/config/load"
+import { bioLabelsOf, LABEL_SETS, type LabelSetName } from "@mailwoman/neural/labels"
 import { resolveWeights, weightsCachePackageDir } from "@mailwoman/neural/weights"
 import {
 	DEFAULT_WEIGHTS_LOCALE,
@@ -279,6 +281,81 @@ async function fitOutcomesBlock(card: ModelCard, exportDirectory: PathBuilder): 
 	}
 }
 
+const V9_EXPORT_SIDECARS = ["crf-transitions.json", "semi-crf-transitions.json", "grammar-families.json"] as const
+
+/**
+ * Applies v9 byte-stem, unified label-set, dynamic-sequence-length, and semi-CRF
+ * declarations from the candidate recipe onto the derived model card.
+ */
+async function fitV9RecipeFields(card: ModelCard, recipePath: PathBuilder): Promise<void> {
+	const raw = await readTrainingConfig(recipePath.toString())
+	const rawModel = raw.values.get("model")
+
+	if (
+		!rawModel ||
+		typeof rawModel !== "object" ||
+		!("values" in rawModel) ||
+		!(rawModel.values instanceof Map) ||
+		rawModel.values.get("use_byte_stem") !== true
+	) {
+		return
+	}
+
+	const typed = typedTrainingConfig(raw, recipePath.toString())
+	const labelSet = typed.data.label_set as LabelSetName
+
+	card["encoder"] = "byte-stem"
+	card["byte_window"] = typed.data.byte_window
+	card["max_length"] = typed.data.max_length
+	card["labels"] = [...bioLabelsOf(LABEL_SETS[labelSet])]
+
+	const prevFormat = (card["format"] as Record<string, unknown> | undefined) ?? {}
+
+	card["format"] = {
+		...prevFormat,
+		dynamic_sequence_length: true,
+		max_sequence_length: typed.data.max_length,
+	}
+
+	card["decoder"] = {
+		mode: typed.model.use_span_scorer ? "semi-crf" : "viterbi",
+	}
+
+	card["requires"] = {
+		...(card["requires"] as Record<string, unknown> | undefined),
+		input_mode_suppression: false,
+		...(typed.model.use_code_unit_anchor ? { code_unit: { required: true } } : {}),
+	}
+}
+
+async function applyExportOverrides(
+	repoRoot: PathBuilder,
+	options: StageWeightsCacheOptions,
+	baseOverrides: Map<string, PathBuilder>
+): Promise<Awaited<ReturnType<typeof readExportIdentity>> | null> {
+	if (!options.exportDirectory) return null
+
+	if (baseOverrides.has("model.onnx")) {
+		throw new Error("--export and --file model.onnx=… both name a candidate graph; pass one")
+	}
+
+	const directory = resolvePathBuilder(repoRoot, options.exportDirectory)
+	const graph = options.graph ?? EXPORT_GRAPH
+	const exportIdentity = await readExportIdentity(directory, graph, options.trustedProvenanceKeys)
+
+	baseOverrides.set("model.onnx", directory(graph))
+
+	for (const sidecar of V9_EXPORT_SIDECARS) {
+		const candidateSidecar = directory(sidecar)
+
+		if (!baseOverrides.has(sidecar) && (await isFile(candidateSidecar))) {
+			baseOverrides.set(sidecar, candidateSidecar)
+		}
+	}
+
+	return exportIdentity
+}
+
 /**
  * Splits a `[<locale>:]<rest>` entry.
  *
@@ -424,18 +501,9 @@ export async function stageWeightsCache(options: StageWeightsCacheOptions): Prom
 
 	// The candidate graph and the identity its derived card records.
 	const baseOverrides = overrides.get(baseLocale) ?? new Map<string, PathBuilder>()
-	let exportIdentity: Awaited<ReturnType<typeof readExportIdentity>> | null = null
+	const exportIdentity = await applyExportOverrides(repoRoot, options, baseOverrides)
 
-	if (options.exportDirectory) {
-		if (baseOverrides.has("model.onnx")) {
-			throw new Error("--export and --file model.onnx=… both name a candidate graph; pass one")
-		}
-
-		const directory = resolvePathBuilder(repoRoot, options.exportDirectory)
-		const graph = options.graph ?? EXPORT_GRAPH
-
-		exportIdentity = await readExportIdentity(directory, graph, options.trustedProvenanceKeys)
-		baseOverrides.set("model.onnx", directory(graph))
+	if (exportIdentity) {
 		overrides.set(baseLocale, baseOverrides)
 	}
 
@@ -543,6 +611,7 @@ export async function stageWeightsCache(options: StageWeightsCacheOptions): Prom
 		})
 
 		await fitAddressSystemTable(derivedCard, candidateGraph, publishedCardPath.toString())
+		await fitV9RecipeFields(derivedCard, recipePath)
 
 		if (exportIdentity) {
 			await fitOutcomesBlock(derivedCard, resolvePathBuilder(repoRoot, exportIdentity.identity.directory))

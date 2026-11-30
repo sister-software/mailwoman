@@ -48,6 +48,14 @@ const { values } = parseArguments({
 			type: "string",
 			description: "Optional path prefix stamped into MANIFEST.json file paths",
 		},
+		"memory-limit-gb": {
+			type: "string",
+			description: "DuckDB memory limit in GiB before spilling to data-root tmp (default 12)",
+		},
+		threads: {
+			type: "string",
+			description: "DuckDB worker threads during Tier-2 deduplication (default 8)",
+		},
 	},
 })
 
@@ -57,6 +65,8 @@ if (!values.in || !values.out) {
 
 const skeletonCap = values["skeleton-cap"] ? Number(values["skeleton-cap"]) : DEFAULT_SKELETON_CAP
 const rareSkeletonCap = values["rare-skeleton-cap"] ? Number(values["rare-skeleton-cap"]) : null
+const memoryLimitGB = values["memory-limit-gb"] ? Number(values["memory-limit-gb"]) : 12
+const threads = values.threads ? Number(values.threads) : 8
 
 const tier2Sources = values["tier2-sources"]
 	? values["tier2-sources"]
@@ -73,6 +83,10 @@ const { manifestPath, reportPath, report } = await compactCorpusV9({
 	rareSkeletonCap,
 	tier2Sources,
 	modalRoot: values["modal-root"],
+	limits: {
+		memoryLimitBytes: Math.floor(memoryLimitGB * 1024 * 1024 * 1024),
+		threads,
+	},
 })
 
 const { totals } = report

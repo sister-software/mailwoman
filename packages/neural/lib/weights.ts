@@ -348,21 +348,31 @@ export async function resolveWeights(input: ResolveWeightsOpts): Promise<Resolve
 						? ["tokenizer.model", opts.tokenizerPath]
 						: null
 
+			const modelDir = dirname(opts.modelPath)
+			const explicitCRF = resolvePath(modelDir, "crf-transitions.json")
+			const crfTransitionsPath = (await pathExists(explicitCRF)) ? explicitCRF : null
+			const explicitSemiCRF = resolvePath(modelDir, "semi-crf-transitions.json")
+			const semiCRFTransitionsPath = (await pathExists(explicitSemiCRF)) ? explicitSemiCRF : null
+
 			return {
 				modelPath: opts.modelPath,
-				tokenizerPath: opts.tokenizerPath ?? resolvePath(dirname(opts.modelPath), "tokenizer.model"),
+				tokenizerPath: opts.tokenizerPath ?? resolvePath(modelDir, "tokenizer.model"),
 				encoder,
 				...(opts.charVocabPath ? { charVocabPath: opts.charVocabPath } : {}),
 				modelCardPath,
+				crfTransitionsPath,
+				...(semiCRFTransitionsPath ? { semiCRFTransitionsPath } : {}),
 				source: "explicit",
 				artifacts: buildArtifactReport(
 					[
 						["model.onnx", opts.modelPath],
 						...(vocabArtifact ? [vocabArtifact] : []),
 						["model-card.json", modelCardPath],
+						["crf-transitions.json", crfTransitionsPath],
+						["semi-crf-transitions.json", semiCRFTransitionsPath],
 					],
 					{
-						[WeightsOrigin.Explicit]: dirname(opts.modelPath),
+						[WeightsOrigin.Explicit]: modelDir,
 						...(modelCardPath ? { [WeightsOrigin.Package]: dirname(modelCardPath) } : {}),
 					}
 				),
@@ -514,10 +524,22 @@ async function resolveFromPackageDir(
 			: null
 
 	const crfCandidate = resolvePath(packageDir, "crf-transitions.json")
-	const crfTransitionsPath = (await pathExists(crfCandidate)) ? crfCandidate : null
+	const baseCRFCandidate = baseDir ? resolvePath(baseDir, "crf-transitions.json") : null
 
-	const semiCrfCandidate = resolvePath(packageDir, "semi-crf-transitions.json")
-	const semiCRFTransitionsPath = (await pathExists(semiCrfCandidate)) ? semiCrfCandidate : null
+	const crfTransitionsPath = (await pathExists(crfCandidate))
+		? crfCandidate
+		: baseCRFCandidate && (await pathExists(baseCRFCandidate))
+			? baseCRFCandidate
+			: null
+
+	const semiCRFCandidate = resolvePath(packageDir, "semi-crf-transitions.json")
+	const baseSemiCRFCandidate = baseDir ? resolvePath(baseDir, "semi-crf-transitions.json") : null
+
+	const semiCRFTransitionsPath = (await pathExists(semiCRFCandidate))
+		? semiCRFCandidate
+		: baseSemiCRFCandidate && (await pathExists(baseSemiCRFCandidate))
+			? baseSemiCRFCandidate
+			: null
 
 	const country = locale.split("-")[1] ?? ""
 	const anchorLookupPath = await resolveAnchorLookupSibling(packageDir, country)

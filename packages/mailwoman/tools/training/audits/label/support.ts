@@ -17,7 +17,13 @@ import type { TrainingConfig } from "@mailwoman/corpus/training/config/schema"
 import type { MTFNode, SampledRow } from "@mailwoman/mtf/tools/sampler/native"
 import { bioLabelsOf, IGNORE_INDEX, LABEL_SETS, type LabelSetName } from "@mailwoman/neural/labels"
 
-import { createConfigRowEncoder, LABEL_SCHEMA_PATH, openSampler, sampledBatches } from "../../sampler.ts"
+import {
+	createConfigByteStemEncoder,
+	createConfigRowEncoder,
+	LABEL_SCHEMA_PATH,
+	openSampler,
+	sampledBatches,
+} from "../../sampler.ts"
 import { AuditFloorError } from "../receipt.ts"
 
 /**
@@ -41,10 +47,25 @@ export function headLabels(labelIDs: Iterable<number>, bioLabels: readonly strin
 }
 
 /**
- * The encoder a config's draw is labeled with: the row encoder, or the char encoder on the char path.
- * Either returns each row's label ids.
+ * The encoder a config's draw is labeled with: the byte-stem encoder, the row encoder,
+ * or the char encoder on the char path.
+ * Each returns each row's label ids.
  */
-function labelEncoder(mtf: MTFNode, data: TrainingConfig["data"]): (rows: SampledRow[]) => number[][] {
+function labelEncoder(mtf: MTFNode, config: TrainingConfig): (rows: SampledRow[]) => number[][] {
+	const { data, model } = config
+
+	if (model.use_byte_stem) {
+		const encoder = createConfigByteStemEncoder(mtf, data)
+
+		return (rows) => {
+			const batch = encoder.encodeBatch(rows)
+
+			return rows.map((_, r) =>
+				Array.from(batch.labels.subarray(r * batch.maxLength, (r + 1) * batch.maxLength), Number)
+			)
+		}
+	}
+
 	if (data.char_mode === "off") {
 		const encoder = createConfigRowEncoder(mtf, data)
 
@@ -91,7 +112,7 @@ export function countLabelRows(
 	if (!tags) throw new Error(`unknown label set '${name}'`)
 
 	const bio = bioLabelsOf(tags)
-	const encode = labelEncoder(mtf, config.data)
+	const encode = labelEncoder(mtf, config)
 	const sampler = openSampler(mtf, config, options.split, options.seed, { rowLimit: options.rowLimit })
 	const rowsWith = new Map<string, number>()
 	let total = 0

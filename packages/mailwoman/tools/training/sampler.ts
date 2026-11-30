@@ -23,6 +23,7 @@ import type { TrainingConfig } from "@mailwoman/corpus/training/config/schema"
 import type {
 	EncodedRows,
 	MTFNode,
+	NativeByteStemEncoder,
 	NativeCharEncoder,
 	NativeRawRows,
 	NativeSampler,
@@ -31,7 +32,7 @@ import type {
 	SampledRow,
 	SamplerEvent,
 } from "@mailwoman/mtf/tools/sampler/native"
-import { IGNORE_INDEX, LOCALE_COUNTRIES, STAGE3_TAGS } from "@mailwoman/neural/labels"
+import { IGNORE_INDEX, LABEL_SETS, LOCALE_COUNTRIES, STAGE3_TAGS } from "@mailwoman/neural/labels"
 import { readAddressSystemRegistry } from "@mailwoman/neural/tools/address-system-registry"
 
 /**
@@ -193,6 +194,8 @@ export function samplerConfigJSON(config: TrainingConfig, options: SamplerConfig
 		data.tier1_share !== DEFAULT_TIER1_SHARE ||
 		data.temperature_alpha !== DEFAULT_TEMPERATURE_ALPHA
 
+	const activeTags = data.label_set === "stage3-intl" ? [...LABEL_SETS["stage3-intl"]] : [...STAGE3_TAGS]
+
 	return stringifyJSON({
 		corpus_dir: options.corpusDir ?? data.corpus_dir,
 		country_weights: data.country_weights,
@@ -207,7 +210,7 @@ export function samplerConfigJSON(config: TrainingConfig, options: SamplerConfig
 		},
 		read_order: data.read_order,
 		coarse_filter: data.coarse_filter,
-		active_tags: [...STAGE3_TAGS],
+		active_tags: activeTags,
 		augment,
 		augment_exclude_sources: data.augment_exclude_sources,
 		affix_relabel_lexicon_path: relabel || null,
@@ -402,6 +405,28 @@ export function openRawRows(
 	return new mtf.RawRows(samplerConfigJSON(config, document), split, seed, {
 		rowLimit: rowLimit ?? epochRows ?? undefined,
 		events,
+	})
+}
+
+/**
+ * The row encoder a config's byte-stem path encodes with.
+ */
+export function createConfigByteStemEncoder(mtf: MTFNode, data: TrainingConfig["data"]): NativeByteStemEncoder {
+	return mtf.createByteStemEncoder({
+		labelSchemaPath: LABEL_SCHEMA_PATH,
+		labelSet: data.label_set,
+		maxLength: data.max_length,
+		byteWindow: data.byte_window,
+		postalArtifactPath: POSTAL_ARTIFACT_PATH,
+		postalDefinitionPath: POSTAL_DEFINITION_PATH,
+		anchorLookupPath: data.anchor_lookup_path,
+		anchorPaintMode: data.anchor_paint_mode as "gold" | "postal",
+		gazetteerLexiconPath: data.gazetteer_lexicon_path,
+		gazetteerChoreography: data.gazetteer_choreography,
+		countryLexiconPath: data.country_lexicon_path,
+		streetTypeLexiconPath: data.street_type_lexicon_path,
+		localitySurfaceLexiconPath: data.locality_surface_lexicon_path,
+		codeUnits: data.code_unit_features,
 	})
 }
 

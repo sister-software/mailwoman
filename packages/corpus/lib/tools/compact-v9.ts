@@ -431,6 +431,8 @@ async function buildTier2KeepTable(
 			"FROM tier2_candidates"
 	)
 
+	await db.run("DROP TABLE tier2_candidates")
+
 	const dedupDrops = await db.runAndReadAll(
 		"SELECT source, count(*) AS dropped FROM tier2_deduped WHERE dedup_rn > 1 GROUP BY source"
 	)
@@ -445,6 +447,8 @@ async function buildTier2KeepTable(
 			"row_number() OVER (PARTITION BY skeleton_key ORDER BY tie_hash, source, source_id, file_idx, file_row_number) AS skel_rn " +
 			"FROM tier2_deduped WHERE dedup_rn = 1"
 	)
+
+	await db.run("DROP TABLE tier2_deduped")
 
 	const keepPredicate =
 		rareSkeletonCap == null
@@ -462,6 +466,8 @@ async function buildTier2KeepTable(
 	await db.run(
 		`CREATE TEMP TABLE tier2_kept AS ` + `SELECT file_idx, file_row_number FROM tier2_ranked WHERE ${keepPredicate}`
 	)
+
+	await db.run("DROP TABLE tier2_ranked")
 }
 
 async function writeCompactedFile(

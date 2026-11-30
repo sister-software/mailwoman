@@ -1,7 +1,16 @@
 # v9.0.0-bytestem-v090-s42 trains the unified byte-CNN stem, relative-position backbone,
 # layer-2 grammar posterior with SMEAR LoRA and FiLM adapters, joint semi-Markov CRF and
-# linear-chain CRF, disentangled outcome head with non-leaking parent-only hints, and
-# two-tier stratified in-place sampling over the compacted v0.9.0 corpus.
+# linear-chain CRF, disentangled outcome head with parent-only hints, and two-tier
+# stratified in-place sampling over the compacted v0.9.0 corpus.
+#
+# Corpus budget (from COMPACTION_REPORT.json):
+# - Admitted Tier 1: 165 sources, 16,872,711 base train rows (finite-epoch globally shuffled).
+# - Admitted Tier 2: 19 dense registers, 57,333,929 deduplicated skeleton-capped base rows.
+#   Temperature smoothing runs at alpha = 0.4, and 1.0e-6 source_weights floors register
+#   source rights without overriding temperature probabilities.
+# - Run length: 75,000 steps x 512 batch = 38,400,000 samples (tier1_share = 0.55 gives
+#   21,120,000 Tier-1 draws = 1.25 full Tier-1 passes, plus 17,280,000 Tier-2 draws).
+# - Wall-clock bound on A100-40GB: 19,290 s estimated (5.36 h) under the 32,400 s timeout.
 
 data:
   corpus_dir: /data/corpus/versioned/v0.9.0-compact/corpus-v0.9.0-compact
@@ -12,7 +21,7 @@ data:
   label_set: stage3-intl
   read_order: stratified
   augment_mode: in_place
-  tier1_share: 0.5
+  tier1_share: 0.55
   temperature_alpha: 0.4
   spread_visit_rows: 2048
   use_alias_draw_weights: true
@@ -43,186 +52,448 @@ data:
       WF: 1.0, WS: 1.0, YE: 1.0, YT: 1.0, ZA: 1.0, ZM: 1.0, ZW: 1.0,
     }
   tier1_sources:
-    - wof-admin
-    - wof-postalcode
-    - geonames-features
-    - wikidata-vital-places
+    - adressur-fo
+    - ads
+    - au-acnc-register
+    - ban-nc
+    - bsp-gu
     - codex-bare-postcode
-    - rendered-prominent-places
-    - rendered-former-divisions
-    - rendered-de
-    - rendered-fr-order
-    - rendered-fr-admin-split
-    - rendered-si-bare-village
-    - rendered-cz-pcfirst-preposition-v21
-    - rendered-nl-postcode
-    - rendered-gb-os-open
-    - rendered-pt
-    - rendered-ch
-    - rendered-hr
-    - rendered-sk
-    - rendered-lu
-    - rendered-nz
-    - rendered-sg-register
-    - rendered-pk-register
-    - rendered-bd-register
-    - rendered-us-county
-    - rendered-us-city-county
-    - rendered-us-city-state
+    - cordis
+    - deepseek-kryptonite
+    - es-sanidad-centros-ap
+    - fr-annuaire-education-overseas
+    - fr-finess-overseas
+    - fr-laposte-poincont
     - fragment-assay
     - fragment-fr
     - fragment-fr-bare-street-v22
     - fragment-no
-    - spliced-unit-v30
-    - spliced-affix
-    - spliced-country
-    - spliced-sub-venue
-    - spliced-suffix-boundary
-    - spliced-trailing-region-us
-    - spliced-trailing-region-ca-bare
-    - spliced-trailing-region-es-v28
+    - gbpa-bs
+    - geonames-features
+    - gnaf
+    - ide-uy
+    - invented-anchor-absorption
     - invented-house-venue
     - invented-intersection
     - invented-po-box-cedex
     - invented-po-box-military
     - invented-postal-guideline
     - invented-postal-unit-guideline
-    - invented-anchor-absorption
-    - deepseek-kryptonite
-    - gnaf
-    - usgov-hrsa-fqhc
-    - fr-finess-overseas
-    - fr-annuaire-education-overseas
-    - fr-laposte-poincont
-    - nc-opt-agences
-    - es-sanidad-centros-ap
     - it-miur-scuole
-    - au-acnc-register
-    - ro-retea-scolara
-    - lv-varis
-    - cordis
-    - adressur-fo
-    - ads
-    - bsp-gu
-    - gbpa-bs
-    - ide-uy
     - landregistry-im
     - llv-li
+    - lv-varis
+    - nc-opt-agences
     - opendata-az
-    - ryhti-ax
-    - osm-ru
-    - osm-in
-    - osm-id
-    - osm-ng
-    - osm-vn
-    - osm-pk
+    - osm-ae
+    - osm-al
+    - osm-am
+    - osm-ao
+    - osm-ar
+    - osm-aw
+    - osm-az
+    - osm-ba
+    - osm-bb
     - osm-bd
+    - osm-bh
+    - osm-bm
+    - osm-bn
+    - osm-bs
+    - osm-bt
+    - osm-bw
+    - osm-by
+    - osm-bz
+    - osm-cd
+    - osm-ci
+    - osm-cl
+    - osm-co
+    - osm-cr
+    - osm-cu
+    - osm-cw
+    - osm-do
+    - osm-dz
+    - osm-ec
+    - osm-eg
+    - osm-ge
+    - osm-gg
+    - osm-gh
+    - osm-gl
+    - osm-gt
+    - osm-hk
+    - osm-ht
+    - osm-id
+    - osm-in
+    - osm-iq
+    - osm-ir
+    - osm-je
+    - osm-jm
+    - osm-jo
+    - osm-ke
+    - osm-kg
+    - osm-kh
+    - osm-kw
+    - osm-kz
+    - osm-lb
+    - osm-lk
+    - osm-lr
+    - osm-ma
+    - osm-md
+    - osm-me
+    - osm-mg
+    - osm-mk
+    - osm-mm
+    - osm-mn
+    - osm-mo
+    - osm-mt
+    - osm-mv
+    - osm-my
+    - osm-mz
+    - osm-na
+    - osm-ng
+    - osm-np
+    - osm-om
+    - osm-pa
+    - osm-pe
+    - osm-pf
+    - osm-ph
+    - osm-pk
+    - osm-pr
+    - osm-py
+    - osm-qa
+    - osm-rs
+    - osm-ru
+    - osm-rw
+    - osm-sa
+    - osm-sm
+    - osm-sn
+    - osm-sr
+    - osm-sv
+    - osm-th
+    - osm-tj
+    - osm-tm
+    - osm-tn
+    - osm-tt
+    - osm-tz
+    - osm-ua
+    - osm-ug
+    - osm-uz
+    - osm-ve
+    - osm-vi
+    - osm-vn
+    - osm-zm
+    - osm-zw
+    - rendered-bd-register
+    - rendered-ch
+    - rendered-cz-pcfirst-preposition-v21
+    - rendered-de
+    - rendered-former-divisions
+    - rendered-fr-admin-split
+    - rendered-fr-order
+    - rendered-gb-os-open
+    - rendered-hr
+    - rendered-lu
+    - rendered-nl-postcode
+    - rendered-nz
+    - rendered-pk-register
+    - rendered-prominent-places
+    - rendered-pt
+    - rendered-sg-register
+    - rendered-si-bare-village
+    - rendered-sk
+    - rendered-us-city-county
+    - rendered-us-city-state
+    - rendered-us-county
+    - ro-retea-scolara
+    - ryhti-ax
+    - spliced-affix
+    - spliced-country
+    - spliced-sub-venue
+    - spliced-suffix-boundary
+    - spliced-trailing-region-ca-bare
+    - spliced-trailing-region-es-v28
+    - spliced-trailing-region-us
+    - spliced-unit-v30
+    - usgov-hrsa-fqhc
+    - wikidata-vital-places
+    - wof-admin
+    - wof-postalcode
   source_weights:
-    # Tier-2 dense registers (temperature-smoothed under stratified read_order)
-    usgov-nad: 1.0
-    ban: 1.0
-    ban-gp: 1.0
-    ban-gf: 1.0
-    ban-mq: 1.0
-    ban-re: 1.0
-    ban-yt: 1.0
+    # Tier-2 dense registers use tiny positive floors so source-rights admission checks each
+    # source while compute_tier2_probabilities applies alpha = 0.4 temperature smoothing.
+    ban: 1.0e-6
+    ban-bl: 1.0e-6
+    ban-gf: 1.0e-6
+    ban-gp: 1.0e-6
+    ban-mf: 1.0e-6
+    ban-mq: 1.0e-6
+    ban-pf: 1.0e-6
+    ban-pm: 1.0e-6
+    ban-re: 1.0e-6
+    ban-yt: 1.0e-6
+    gleif-lei: 1.0e-6
+    overture: 1.0e-6
+    overture-latam: 1.0e-6
+    state-ny-notaries: 1.0e-6
+    state-tx-notaries: 1.0e-6
+    tiger: 1.0e-6
+    usgov-nad: 1.0e-6
+    usgov-nppes: 1.0e-6
+    usgov-usgs-structures: 1.0e-6
+    # Explicitly declined sources (unshippable licenses or retired generations).
+    fragment-fr-bare-street: 0.0
+    nz-charities-register: 0.0
+    osm: 0.0
+    osm-cn: 0.0
+    rendered-cz-pcfirst-preposition: 0.0
+    rendered-no-street-led: 0.0
+    spliced-unit: 0.0
+    state-ia-contractors: 0.0
+    usgov-imls-pls: 0.0
+    # Tier-1 finite-epoch sources (drawn once per pass in proportion to remaining rows).
+    adressur-fo: 1.0
+    ads: 1.0
+    au-acnc-register: 1.0
     ban-nc: 1.0
-    ban-bl: 1.0
-    ban-mf: 1.0
-    ban-pm: 1.0
-    ban-pf: 1.0
-    usgov-nppes: 1.0
-    tiger: 1.0
-    usgov-usgs-structures: 1.0
-    state-ny-notaries: 1.0
-    state-tx-notaries: 1.0
-    overture: 1.0
-    overture-latam: 1.0
-    gleif-lei: 1.0
-    # Tier-1 entity-complete sources
-    wof-admin: 1.0
-    wof-postalcode: 1.0
-    geonames-features: 1.0
-    wikidata-vital-places: 1.0
+    bsp-gu: 1.0
     codex-bare-postcode: 1.0
-    rendered-prominent-places: 1.0
-    rendered-former-divisions: 1.0
-    rendered-de: 1.0
-    rendered-fr-order: 1.0
-    rendered-fr-admin-split: 1.0
-    rendered-si-bare-village: 1.0
-    rendered-cz-pcfirst-preposition-v21: 1.0
-    rendered-nl-postcode: 1.0
-    rendered-gb-os-open: 1.0
-    rendered-pt: 1.0
-    rendered-ch: 1.0
-    rendered-hr: 1.0
-    rendered-sk: 1.0
-    rendered-lu: 1.0
-    rendered-nz: 1.0
-    rendered-sg-register: 1.0
-    rendered-pk-register: 1.0
-    rendered-bd-register: 1.0
-    rendered-us-county: 1.0
-    rendered-us-city-county: 1.0
-    rendered-us-city-state: 1.0
+    cordis: 1.0
+    deepseek-kryptonite: 1.0
+    es-sanidad-centros-ap: 1.0
+    fr-annuaire-education-overseas: 1.0
+    fr-finess-overseas: 1.0
+    fr-laposte-poincont: 1.0
     fragment-assay: 1.0
     fragment-fr: 1.0
     fragment-fr-bare-street-v22: 1.0
     fragment-no: 1.0
-    spliced-unit-v30: 1.0
-    spliced-affix: 1.0
-    spliced-country: 1.0
-    spliced-sub-venue: 1.0
-    spliced-suffix-boundary: 1.0
-    spliced-trailing-region-us: 1.0
-    spliced-trailing-region-ca-bare: 1.0
-    spliced-trailing-region-es-v28: 1.0
+    gbpa-bs: 1.0
+    geonames-features: 1.0
+    gnaf: 1.0
+    ide-uy: 1.0
+    invented-anchor-absorption: 1.0
     invented-house-venue: 1.0
     invented-intersection: 1.0
     invented-po-box-cedex: 1.0
     invented-po-box-military: 1.0
     invented-postal-guideline: 1.0
     invented-postal-unit-guideline: 1.0
-    invented-anchor-absorption: 1.0
-    deepseek-kryptonite: 1.0
-    gnaf: 1.0
-    usgov-hrsa-fqhc: 1.0
-    fr-finess-overseas: 1.0
-    fr-annuaire-education-overseas: 1.0
-    fr-laposte-poincont: 1.0
-    nc-opt-agences: 1.0
-    es-sanidad-centros-ap: 1.0
     it-miur-scuole: 1.0
-    au-acnc-register: 1.0
-    ro-retea-scolara: 1.0
-    lv-varis: 1.0
-    cordis: 1.0
-    adressur-fo: 1.0
-    ads: 1.0
-    bsp-gu: 1.0
-    gbpa-bs: 1.0
-    ide-uy: 1.0
     landregistry-im: 1.0
     llv-li: 1.0
+    lv-varis: 1.0
+    nc-opt-agences: 1.0
     opendata-az: 1.0
-    ryhti-ax: 1.0
-    osm-ru: 1.0
-    osm-in: 1.0
-    osm-id: 1.0
-    osm-ng: 1.0
-    osm-vn: 1.0
-    osm-pk: 1.0
+    osm-ae: 1.0
+    osm-al: 1.0
+    osm-am: 1.0
+    osm-ao: 1.0
+    osm-ar: 1.0
+    osm-aw: 1.0
+    osm-az: 1.0
+    osm-ba: 1.0
+    osm-bb: 1.0
     osm-bd: 1.0
+    osm-bh: 1.0
+    osm-bm: 1.0
+    osm-bn: 1.0
+    osm-bs: 1.0
+    osm-bt: 1.0
+    osm-bw: 1.0
+    osm-by: 1.0
+    osm-bz: 1.0
+    osm-cd: 1.0
+    osm-ci: 1.0
+    osm-cl: 1.0
+    osm-co: 1.0
+    osm-cr: 1.0
+    osm-cu: 1.0
+    osm-cw: 1.0
+    osm-do: 1.0
+    osm-dz: 1.0
+    osm-ec: 1.0
+    osm-eg: 1.0
+    osm-ge: 1.0
+    osm-gg: 1.0
+    osm-gh: 1.0
+    osm-gl: 1.0
+    osm-gt: 1.0
+    osm-hk: 1.0
+    osm-ht: 1.0
+    osm-id: 1.0
+    osm-in: 1.0
+    osm-iq: 1.0
+    osm-ir: 1.0
+    osm-je: 1.0
+    osm-jm: 1.0
+    osm-jo: 1.0
+    osm-ke: 1.0
+    osm-kg: 1.0
+    osm-kh: 1.0
+    osm-kw: 1.0
+    osm-kz: 1.0
+    osm-lb: 1.0
+    osm-lk: 1.0
+    osm-lr: 1.0
+    osm-ma: 1.0
+    osm-md: 1.0
+    osm-me: 1.0
+    osm-mg: 1.0
+    osm-mk: 1.0
+    osm-mm: 1.0
+    osm-mn: 1.0
+    osm-mo: 1.0
+    osm-mt: 1.0
+    osm-mv: 1.0
+    osm-my: 1.0
+    osm-mz: 1.0
+    osm-na: 1.0
+    osm-ng: 1.0
+    osm-np: 1.0
+    osm-om: 1.0
+    osm-pa: 1.0
+    osm-pe: 1.0
+    osm-pf: 1.0
+    osm-ph: 1.0
+    osm-pk: 1.0
+    osm-pr: 1.0
+    osm-py: 1.0
+    osm-qa: 1.0
+    osm-rs: 1.0
+    osm-ru: 1.0
+    osm-rw: 1.0
+    osm-sa: 1.0
+    osm-sm: 1.0
+    osm-sn: 1.0
+    osm-sr: 1.0
+    osm-sv: 1.0
+    osm-th: 1.0
+    osm-tj: 1.0
+    osm-tm: 1.0
+    osm-tn: 1.0
+    osm-tt: 1.0
+    osm-tz: 1.0
+    osm-ua: 1.0
+    osm-ug: 1.0
+    osm-uz: 1.0
+    osm-ve: 1.0
+    osm-vi: 1.0
+    osm-vn: 1.0
+    osm-zm: 1.0
+    osm-zw: 1.0
+    rendered-bd-register: 1.0
+    rendered-ch: 1.0
+    rendered-cz-pcfirst-preposition-v21: 1.0
+    rendered-de: 1.0
+    rendered-former-divisions: 1.0
+    rendered-fr-admin-split: 1.0
+    rendered-fr-order: 1.0
+    rendered-gb-os-open: 1.0
+    rendered-hr: 1.0
+    rendered-lu: 1.0
+    rendered-nl-postcode: 1.0
+    rendered-nz: 1.0
+    rendered-pk-register: 1.0
+    rendered-prominent-places: 1.0
+    rendered-pt: 1.0
+    rendered-sg-register: 1.0
+    rendered-si-bare-village: 1.0
+    rendered-sk: 1.0
+    rendered-us-city-county: 1.0
+    rendered-us-city-state: 1.0
+    rendered-us-county: 1.0
+    ro-retea-scolara: 1.0
+    ryhti-ax: 1.0
+    spliced-affix: 1.0
+    spliced-country: 1.0
+    spliced-sub-venue: 1.0
+    spliced-suffix-boundary: 1.0
+    spliced-trailing-region-ca-bare: 1.0
+    spliced-trailing-region-es-v28: 1.0
+    spliced-trailing-region-us: 1.0
+    spliced-unit-v30: 1.0
+    usgov-hrsa-fqhc: 1.0
+    wikidata-vital-places: 1.0
+    wof-admin: 1.0
+    wof-postalcode: 1.0
+  required_validation_coverage:
+    - country: GB
+      min_rows: 1000
+      min_street_rows: 1000
+    - country: FR
+      min_rows: 1000
+      min_street_rows: 1000
+    - country: DE
+      min_rows: 1000
+      min_street_rows: 1000
+    - country: US
+      min_rows: 1000
+      min_street_rows: 1000
+    - country: RU
+      min_rows: 20
+      min_street_rows: 10
+    - country: CN
+      min_rows: 20
+      min_street_rows: 10
+    - country: IN
+      min_rows: 20
+      min_street_rows: 10
+    - country: ID
+      min_rows: 20
+      min_street_rows: 10
+    - country: NG
+      min_rows: 20
+      min_street_rows: 10
+    - country: PK
+      min_rows: 20
+      min_street_rows: 10
+    - country: BD
+      min_rows: 20
+      min_street_rows: 10
+    - country: VN
+      min_rows: 20
+      min_street_rows: 10
+    - country: RO
+      min_rows: 20
+      min_street_rows: 10
+    - country: LV
+      min_rows: 20
+      min_street_rows: 10
+    - country: GP
+      min_rows: 20
+      min_street_rows: 10
+    - country: MQ
+      min_rows: 20
+      min_street_rows: 10
+    - country: GF
+      min_rows: 20
+      min_street_rows: 10
+    - country: RE
+      min_rows: 20
+      min_street_rows: 10
+    - country: YT
+      min_rows: 20
+      min_street_rows: 10
+    - country: NC
+      min_rows: 20
+      min_street_rows: 10
+    - country: PF
+      min_rows: 20
+      min_street_rows: 10
+  required_validation_label_support:
+    - {label: postcode, split: val, min_rows: 7567}
+    - {label: locality, split: val, min_rows: 9478}
+    - {label: street, split: val, min_rows: 8259}
+    - {label: house_number, split: val, min_rows: 7551}
+    - {label: region, split: val, min_rows: 2576}
+    - {label: street_suffix, split: val, min_rows: 884}
+    - {label: street_prefix, split: val, min_rows: 1291}
+    - {label: venue, split: val, min_rows: 2037}
+    - {label: unit, split: val, min_rows: 181}
+    - {label: country, split: val, min_rows: 1260}
   augment_exclude_sources:
     - spliced-suffix-boundary
     - codex-bare-postcode
-    - wof-admin
-    - wof-postalcode
-    - rendered-prominent-places
-    - rendered-former-divisions
-    - wikidata-vital-places
-  train_rows_per_epoch: 1000000
+  train_rows_per_epoch: 38400000
   val_rows: 36864
   coarse_filter: true
   code_unit_features: true
@@ -248,7 +519,7 @@ data:
   anchor_value_mode: posterior_latlon
   street_type_lexicon_path: /data/gazetteer/street-type-lexicon-v3.json
   locality_surface_lexicon_path: /data/gazetteer/locality-surface-lexicon-v7.json
-  outcome_masks_path: packages/trainer/data/outcome-masks/v0.8.24-everyplace-overlay.json
+  outcome_masks_path: packages/trainer/data/outcome-masks/v0.9.0-compact.json
 
 model:
   use_byte_stem: true
@@ -376,9 +647,9 @@ train:
   weight_decay: 0.01
   warmup_steps: 2000
   grad_clip_norm: 1.0
-  max_steps: 90000
-  eval_every_steps: 2500
-  save_every_steps: 2500
+  max_steps: 75000
+  eval_every_steps: 5000
+  save_every_steps: 5000
   log_every_steps: 50
   cuda_graph: false
   precision: bf16

@@ -111,9 +111,12 @@ export async function loadClassifierFromWeights(
 	/* oxlint-enable typescript/no-restricted-imports */
 	const resolved: ResolvedWeights = await resolveWeights(opts)
 
-	const labels =
-		(await readLabelsFromModelCard(resolved.modelCardPath ?? null)) ??
-		(await readLabelsFromModelCard(resolved.baseModelCardPath ?? null))
+	// Graph-owned card metadata lives on the base card when an overlay inherits the base graph.
+	// The base card takes precedence so a v9 candidate governs every overlay package.
+	const graphCardPath = resolved.baseModelCardPath ?? resolved.modelCardPath ?? null
+	const fallbackCardPath = resolved.baseModelCardPath ? (resolved.modelCardPath ?? null) : null
+
+	const labels = (await readLabelsFromModelCard(graphCardPath)) ?? (await readLabelsFromModelCard(fallbackCardPath))
 
 	const crf = await readCRFTransitions(resolved.crfTransitionsPath ?? null)
 	const semiCRFGrammar = await loadOptionalSemiCRFGrammar(resolved.semiCRFTransitionsPath)
@@ -126,7 +129,7 @@ export async function loadClassifierFromWeights(
 		readDecoderFromModelCard
 	)
 
-	const declared = await readRequiredChannels(resolved.modelCardPath ?? null)
+	const declared = (await readRequiredChannels(graphCardPath)) ?? (await readRequiredChannels(fallbackCardPath))
 
 	let postcodeAnchorLookup = opts.postcodeAnchorLookup
 
@@ -244,18 +247,16 @@ export async function loadClassifierFromWeights(
 	const declaredConfig = declaredClassifierConfig(declared, opts)
 
 	const addressSystems =
-		(await readAddressSystemsFromModelCard(resolved.modelCardPath ?? null)) ??
-		(await readAddressSystemsFromModelCard(resolved.baseModelCardPath ?? null))
+		(await readAddressSystemsFromModelCard(graphCardPath)) ?? (await readAddressSystemsFromModelCard(fallbackCardPath))
 
 	const outcomes =
-		(await readOutcomesFromModelCard(resolved.modelCardPath ?? null)) ??
-		(await readOutcomesFromModelCard(resolved.baseModelCardPath ?? null))
+		(await readOutcomesFromModelCard(graphCardPath)) ?? (await readOutcomesFromModelCard(fallbackCardPath))
 
 	if (addressSystems) {
 		assertAddressSystemWidth(
 			addressSystems,
 			await runner.outputWidth("address_system_logits"),
-			String(resolved.modelCardPath ?? resolved.baseModelCardPath)
+			String(graphCardPath ?? fallbackCardPath)
 		)
 	}
 
@@ -332,11 +333,11 @@ async function loadModelRuntime(
 			? { byteWindow: resolved.encoder.byteWindow, maxLength: resolved.encoder.maxLength }
 			: null
 
-	const format =
-		(await readFormat(resolved.modelCardPath ?? null)) ?? (await readFormat(resolved.baseModelCardPath ?? null))
+	const graphCardPath = resolved.baseModelCardPath ?? resolved.modelCardPath ?? null
+	const fallbackCardPath = resolved.baseModelCardPath ? (resolved.modelCardPath ?? null) : null
 
-	const decoder =
-		(await readDecoder(resolved.modelCardPath ?? null)) ?? (await readDecoder(resolved.baseModelCardPath ?? null))
+	const format = (await readFormat(graphCardPath)) ?? (await readFormat(fallbackCardPath))
+	const decoder = (await readDecoder(graphCardPath)) ?? (await readDecoder(fallbackCardPath))
 
 	const dynamicSequenceLength = format?.dynamicSequenceLength === true || byteStem !== null
 
