@@ -114,6 +114,11 @@ const ADMITTED = new Set([
 	// `cargo` builds and tests the Rust crates under `packages/mtf`.
 	// Its outputs are compiled from the crate sources into `target/`.
 	"cargo",
+	// `elan`, `lake`, and `lean` build and verify the Lean 4 proofs under `formal/`.
+	// Lake writes compiled outputs into `formal/.lake/`.
+	"elan",
+	"lake",
+	"lean",
 	"docker",
 	"duckdb",
 	"hf",

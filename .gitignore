@@ -60,6 +60,8 @@ out
 dist
 # The cargo workspace's target directory, and any per-package one an older checkout built.
 target/
+# Lean 4 Lake build cache under `formal/`.
+formal/.lake/
 
 # Storybook build output
 storybook-static

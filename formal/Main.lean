@@ -1,0 +1,363 @@
+/-
+  SPDX-FileCopyrightText: Teffen Ellis and Mailwoman contributors
+  SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
+
+  Native NDJSON differential oracle executable (`mw-formal-oracle`).
+  Reads one JSON request per stdin line, executes the verified Lean 4 specification,
+  and prints one JSON response per stdout line.
+-/
+
+import Lean.Data.Json
+import Formal
+
+open Lean
+open Formal.Decoder
+open Formal.Evidence
+open Formal.Resolver
+open Formal.License
+
+private def getField (j : Json) (name : String) : Except String Json :=
+  j.getObjVal? name
+
+private def getStrField (j : Json) (name : String) : Except String String := do
+  (← getField j name).getStr?
+
+private def getBoolField (j : Json) (name : String) : Except String Bool := do
+  (← getField j name).getBool?
+
+private def getNatField (j : Json) (name : String) : Except String Nat := do
+  (← getField j name).getNat?
+
+private def getIntField (j : Json) (name : String) : Except String Int := do
+  (← getField j name).getInt?
+
+private def getOptStrField (j : Json) (name : String) : Except String (Option String) := do
+  match j.getObjVal? name with
+  | .error _ => pure none
+  | .ok .null => pure none
+  | .ok v => pure (some (← v.getStr?))
+
+private def getOptIntField (j : Json) (name : String) : Except String (Option Int) := do
+  match j.getObjVal? name with
+  | .error _ => pure none
+  | .ok .null => pure none
+  | .ok v => pure (some (← v.getInt?))
+
+private def getStrListField (j : Json) (name : String) : Except String (List String) := do
+  let arr ← (← getField j name).getArr?
+  arr.toList.mapM Json.getStr?
+
+private def parseBioLabel (s : String) : Except String BioLabel :=
+  if s == "O" then
+    pure .o
+  else if s.startsWith "B-" then
+    match ComponentTag.ofString? (s.drop 2).toString with
+    | some t => pure (.b t)
+    | none => .error s!"unknown tag in label: {s}"
+  else if s.startsWith "I-" then
+    match ComponentTag.ofString? (s.drop 2).toString with
+    | some t => pure (.i t)
+    | none => .error s!"unknown tag in label: {s}"
+  else
+    .error s!"invalid BIO label: {s}"
+
+private def parseCoverageBasis (s : String) : Except String CoverageBasis :=
+  match s with
+  | "designated" => pure .designated
+  | "surveyed" => pure .surveyed
+  | "source_present" => pure .source_present
+  | _ => .error s!"unknown CoverageBasis: {s}"
+
+private def coverageBasisToString : CoverageBasis → String
+  | .designated => "designated"
+  | .surveyed => "surveyed"
+  | .source_present => "source_present"
+
+private def parseLicenseState (s : String) : Except String LicenseState :=
+  match s with
+  | "active" => pure .active
+  | "lapsed" => pure .lapsed
+  | "revoked" => pure .revoked
+  | "review" => pure .review
+  | _ => .error s!"unknown LicenseState: {s}"
+
+private def licenseStateToString : LicenseState → String
+  | .active => "active"
+  | .lapsed => "lapsed"
+  | .revoked => "revoked"
+  | .review => "review"
+
+private def publicLicenseStatusToString : PublicLicenseStatus → String
+  | .active => "active"
+  | .lapsed => "lapsed"
+  | .revoked => "revoked"
+
+private def parsePaymentState (s : String) : Except String PaymentState :=
+  match s with
+  | "past_due" => pure .past_due
+  | "disputed" => pure .disputed
+  | "dispute_won" => pure .dispute_won
+  | "refunded" => pure .refunded
+  | _ => .error s!"unknown PaymentState: {s}"
+
+private def paymentStateToString : PaymentState → String
+  | .past_due => "past_due"
+  | .disputed => "disputed"
+  | .dispute_won => "dispute_won"
+  | .refunded => "refunded"
+
+private def parseEmailState (s : String) : Except String EmailState :=
+  match s with
+  | "pending" => pure .pending
+  | "sent" => pure .sent
+  | "failed" => pure .failed
+  | _ => .error s!"unknown EmailState: {s}"
+
+private def emailStateToString : EmailState → String
+  | .pending => "pending"
+  | .sent => "sent"
+  | .failed => "failed"
+
+private def parseJobState (s : String) : Except String JobState :=
+  match s with
+  | "running" => pure .running
+  | "succeeded" => pure .succeeded
+  | "failed" => pure .failed
+  | "cancelled" => pure .cancelled
+  | _ => .error s!"unknown JobState: {s}"
+
+private def jobStateToString : JobState → String
+  | .running => "running"
+  | .succeeded => "succeeded"
+  | .failed => "failed"
+  | .cancelled => "cancelled"
+
+private def handleContainmentParents (req : Json) : Except String Json := do
+  let modeStr ← getStrField req "mode"
+  let mode ← match modeStr with
+    | "western" => pure ContainmentMode.western
+    | "settlement" => pure ContainmentMode.settlement
+    | _ => .error s!"unknown containment mode: {modeStr}"
+  let spansArr ← (← getField req "spans").getArr?
+  let spans ← spansArr.toList.mapM fun sj => do
+    let id ← getNatField sj "id"
+    let tagStr ← getStrField sj "tag"
+    let tag ← match ComponentTag.ofString? tagStr with
+      | some t => pure t
+      | none => .error s!"unknown ComponentTag: {tagStr}"
+    let start ← getNatField sj "start"
+    let stop ← getNatField sj "stop"
+    pure ({ id := id, tag := tag, start := start, stop := stop } : Span)
+  let out := spans.map fun sp =>
+    let parentJson := match findParent mode sp spans with
+      | none => Json.null
+      | some p => toJson p.id
+    let root := rootOf mode spans sp
+    Json.mkObj [
+      ("id", toJson sp.id),
+      ("parentID", parentJson),
+      ("rootID", toJson root.id)
+    ]
+  pure (Json.arr out.toArray)
+
+private def handleCardinalityRepeats (req : Json) : Except String Json := do
+  let piecesArr ← (← getField req "pieces").getArr?
+  let pieces ← piecesArr.toList.mapM fun pj => do
+    let labelStr ← getStrField pj "label"
+    let label ← parseBioLabel labelStr
+    let counted ← getBoolField pj "counted"
+    pure ({ label := label, counted := counted } : LabeledPiece)
+  let repeats := repeatsSingletonTag pieces
+  let emitted := (emitSpanTags pieces).map ComponentTag.toString
+  pure (Json.mkObj [
+    ("repeats", toJson repeats),
+    ("emittedTags", toJson emitted)
+  ])
+
+private def handleEvidenceRequireExclusion (req : Json) : Except String Json := do
+  let layer ← getStrField req "layer"
+  let source ← getStrField req "source"
+  let vintage ← getStrField req "vintage"
+  let h3Cell ← getNatField req "h3Cell"
+  let cell : Option (Option CoverageBasis) ← match req.getObjVal? "cell" with
+    | .error _ => pure none
+    | .ok .null => pure none
+    | .ok cj =>
+        match cj.getObjVal? "basis" with
+        | .error _ => pure (some none)
+        | .ok .null => pure (some none)
+        | .ok bj => pure (some (some (← parseCoverageBasis (← bj.getStr?))))
+  let probeFold ← getStrField req "probeFold"
+  let layerFold ← getStrField req "layerFold"
+  let country ← getOptStrField req "country"
+  let countries : Option (List String) ← match req.getObjVal? "countries" with
+    | .error _ => pure none
+    | .ok .null => pure none
+    | .ok arrJson =>
+        let arr ← arrJson.getArr?
+        pure (some (← arr.toList.mapM Json.getStr?))
+  let input : RequireExclusionInput := {
+    layer := layer
+    source := source
+    vintage := vintage
+    h3Cell := h3Cell
+    cell := cell
+    probeFold := probeFold
+    layerFold := layerFold
+    country := country
+    countries := countries
+  }
+  match requireExclusionBasis input with
+  | none => pure Json.null
+  | some ex =>
+      pure (Json.mkObj [
+        ("source", toJson ex.source),
+        ("vintage", toJson ex.vintage),
+        ("scope", Json.mkObj [
+          ("layer", toJson ex.scope.layer),
+          ("h3Cell", toJson ex.scope.h3Cell),
+          ("basis", toJson (coverageBasisToString ex.scope.basis)),
+          ("fold", toJson ex.scope.fold)
+        ])
+      ])
+
+private def handleResolverOutcomeSatisfies (req : Json) : Except String Json := do
+  let requested ← getStrField req "requested"
+  let member ← getStrField req "member"
+  pure (toJson (outcomeSatisfies requested member))
+
+private def handleResolverPartitionByOutcome (req : Json) : Except String Json := do
+  let orderObj ← getField req "order"
+  let hint ← getOptStrField orderObj "hint"
+  let headOrder ← getStrListField orderObj "headOrder"
+  let order : OutcomeOrder := { hint := hint, headOrder := headOrder }
+  let posterior : Option (List (String × Int)) ← match req.getObjVal? "posterior" with
+    | .error _ => pure none
+    | .ok .null => pure none
+    | .ok pj =>
+        let pairs ← pj.getArr?
+        let parsed ← pairs.toList.mapM fun pairJson => do
+          let pairArr ← pairJson.getArr?
+          if h : pairArr.size = 2 then
+            let cc ← pairArr[0].getStr?
+            let mass ← pairArr[1].getInt?
+            pure (cc, mass)
+          else
+            .error "posterior entry must be [country, mass]"
+        pure (some parsed)
+  let rankedArr ← (← getField req "ranked").getArr?
+  let ranked ← rankedArr.toList.mapM fun cj => do
+    let id ← getStrField cj "id"
+    let exactMatch ← getBoolField cj "exactMatch"
+    let country ← getOptStrField cj "country"
+    let contextAdmits ← getBoolField cj "contextAdmits"
+    let layer ← getStrField cj "layer"
+    let outcomes ← getStrListField cj "outcomes"
+    let sitelinkProminence ← getOptIntField cj "sitelinkProminence"
+    pure ({
+      id := id
+      exactMatch := exactMatch
+      country := country
+      contextAdmits := contextAdmits
+      layer := layer
+      outcomes := outcomes
+      sitelinkProminence := sitelinkProminence
+    } : Candidate)
+  let result := partitionByOutcome ranked order posterior
+  pure (Json.mkObj [
+    ("ids", toJson (result.map (·.id))),
+    ("conformanceKeys", toJson (result.map (fun c => conformanceKey c posterior)))
+  ])
+
+private def handleLicenseStep (req : Json) : Except String Json := do
+  let state ← parseLicenseState (← getStrField req "state")
+  let evObj ← getField req "event"
+  let kind ← getStrField evObj "kind"
+  let event ← match kind with
+    | "subscription" =>
+        let status ← getStrField evObj "status"
+        let deleted ← getBoolField evObj "deleted"
+        let graceUntil ← getOptStrField evObj "graceUntil"
+        let today ← getStrField evObj "today"
+        pure (LicenseEvent.subscription status deleted graceUntil today)
+    | "payment-failed" => pure LicenseEvent.paymentFailed
+    | "dispute-opened" => pure LicenseEvent.disputeOpened
+    | "refund" =>
+        let amount ← getIntField evObj "amount"
+        let amountRefunded ← getIntField evObj "amountRefunded"
+        pure (LicenseEvent.refund amount amountRefunded)
+    | "correction" =>
+        let toState ← parseLicenseState (← getStrField evObj "to")
+        let paymentState ← match (← getOptStrField evObj "paymentState") with
+          | none => pure none
+          | some ps => pure (some (← parsePaymentState ps))
+        pure (LicenseEvent.correction toState paymentState)
+    | _ => .error s!"unknown LicenseEvent kind: {kind}"
+  let step := licenseMachineTransition state event
+  pure (Json.mkObj [
+    ("next", toJson (licenseStateToString step.next)),
+    ("publicStatus", toJson (publicLicenseStatusToString (publicLicenseStatus step.next))),
+    ("subscriptionState", match step.record.subscriptionState with | none => Json.null | some s => toJson s),
+    ("paymentState", match step.record.paymentState with | none => Json.null | some p => toJson (paymentStateToString p))
+  ])
+
+private def handleEmailStep (req : Json) : Except String Json := do
+  let state ← parseEmailState (← getStrField req "state")
+  let evObj ← getField req "event"
+  let kind ← getStrField evObj "kind"
+  let event ← match kind with
+    | "sent" => pure (EmailEvent.sent (← getStrField evObj "messageID"))
+    | "failed" => pure EmailEvent.failed
+    | _ => .error s!"unknown EmailEvent kind: {kind}"
+  let step := emailMachineTransition state event
+  pure (Json.mkObj [
+    ("next", toJson (emailStateToString step.next)),
+    ("messageID", match step.messageID with | none => Json.null | some m => toJson m)
+  ])
+
+private def handleJobStep (req : Json) : Except String Json := do
+  let state ← parseJobState (← getStrField req "state")
+  let evObj ← getField req "event"
+  let kind ← getStrField evObj "kind"
+  let event ← match kind with
+    | "close" =>
+        let code ← getOptIntField evObj "code"
+        let signal ← getOptStrField evObj "signal"
+        pure (JobEvent.close code signal)
+    | "error" => pure JobEvent.error
+    | "cancel" => pure JobEvent.cancel
+    | _ => .error s!"unknown JobEvent kind: {kind}"
+  let next := jobMachineTransition state event
+  pure (Json.mkObj [
+    ("next", toJson (jobStateToString next))
+  ])
+
+private def dispatch (line : String) : Json :=
+  let outcome : Except String Json := do
+    let req ← Json.parse line
+    let op ← getStrField req "op"
+    match op with
+    | "containment_parents" => handleContainmentParents req
+    | "cardinality_repeats" => handleCardinalityRepeats req
+    | "evidence_require_exclusion" => handleEvidenceRequireExclusion req
+    | "resolver_outcome_satisfies" => handleResolverOutcomeSatisfies req
+    | "resolver_partition_by_outcome" => handleResolverPartitionByOutcome req
+    | "license_step" => handleLicenseStep req
+    | "email_step" => handleEmailStep req
+    | "job_step" => handleJobStep req
+    | _ => .error s!"unknown op: {op}"
+  match outcome with
+  | .ok res => Json.mkObj [("ok", toJson true), ("result", res)]
+  | .error msg => Json.mkObj [("ok", toJson false), ("error", toJson msg)]
+
+def main : IO Unit := do
+  let stdin ← IO.getStdin
+  let stdout ← IO.getStdout
+  repeat do
+    let line ← stdin.getLine
+    if line.isEmpty then break
+    let trimmed := line.trimAscii.toString
+    if trimmed.isEmpty then continue
+    let response := dispatch trimmed
+    stdout.putStrLn response.compress
+  stdout.flush

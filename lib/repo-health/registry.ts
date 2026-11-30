@@ -23,6 +23,7 @@ import { duplicateExportedShapeCheck } from "#repo-health/checks/duplicate-expor
 import { exportNameAffixCheck } from "#repo-health/checks/export-name-affix"
 import { exportsCheck } from "#repo-health/checks/exports"
 import { testOnlyExportsCheck } from "#repo-health/checks/exports/test-only"
+import { formalSoundnessCheck } from "#repo-health/checks/formal-soundness"
 import { licenseRegisterCheck } from "#repo-health/checks/license-register"
 import { groupingCoverageCheck } from "#repo-health/checks/locale/grouping-coverage"
 import { layoutCitationsCheck } from "#repo-health/checks/locale/layout-citations"
@@ -71,6 +72,7 @@ export const checks: ReadonlyArray<RepoCheck> = [
 	packageLicenseCheck,
 	rightsChainCheck,
 	spdxHeaderCheck,
+	formalSoundnessCheck,
 	thirdPartyNoticesCheck,
 	licenseRegisterCheck,
 	localeTablesCheck,
