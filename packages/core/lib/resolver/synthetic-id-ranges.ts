@@ -38,13 +38,18 @@ export function isMailwomanWOFID(id: number): boolean {
 }
 
 /**
- * Ids of the `mailwoman` WOF range that identify a property definition in
- * `mailwoman/whosonfirst-properties`, drawn at random from the range.
+ * Ids of the `mailwoman` WOF range that identify a definition in `mailwoman/whosonfirst-properties`
+ * or `mailwoman/whosonfirst-sources`, drawn at random from the range.
  *
- * A fork holds no record under them, so {@link nextMailwomanWOFID} can't learn them from the
- * forks and skips them here: `gn:admin2_code`, `mailwoman:sources` and `uscensus:cbsafp`.
+ * A fork holds no record under them, so {@link nextMailwomanWOFID} can't learn
+ * them from the forks and skips them here.
+ * The first three identify the properties `gn:admin2_code`, `mailwoman:sources` and `uscensus:cbsafp`.
+ *
+ * The fourth identifies the property `ovtr:id`, and the fifth the source `ovtr`, Overture Maps.
  */
-export const MAILWOMAN_RESERVED_WOF_IDS: ReadonlySet<number> = new Set([9_895_173_981, 9_895_257_979, 9_895_370_366])
+export const MAILWOMAN_RESERVED_WOF_IDS: ReadonlySet<number> = new Set([
+	9_895_173_981, 9_895_257_979, 9_895_370_366, 9_895_383_830, 9_895_877_104,
+])
 
 /**
  * The next free id in the `mailwoman` WOF range: one past the largest id already
