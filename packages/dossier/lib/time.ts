@@ -42,7 +42,7 @@ export function compareISODate(a: ISODate, b: ISODate): -1 | 0 | 1 {
 	const left = Date.parse(a.length === 10 ? `${a}T00:00:00Z` : a)
 	const right = Date.parse(b.length === 10 ? `${b}T00:00:00Z` : b)
 
-	if (Number.isNaN(left) || Number.isNaN(right)) throw new Error(`compareISODate: unparseable date in ${a}, ${b}`)
+	if (Number.isNaN(left) || Number.isNaN(right)) throw new TypeError(`compareISODate: unparseable date in ${a}, ${b}`)
 
 	return left < right ? -1 : left > right ? 1 : 0
 }

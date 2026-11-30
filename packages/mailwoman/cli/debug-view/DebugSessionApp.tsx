@@ -255,35 +255,23 @@ export function DebugSessionApp({ initialInput, options }: DebugSessionAppProps)
 		exit(fatalError instanceof Error ? fatalError : new CommandError(messageOf(fatalError)))
 	}, [phase, fatalError, exit])
 
+	const activeViewport = run ? (viewport ?? resultViewport(run.result)) : null
+	const sizeViolation = debugSizeFloorViolation(size.columns, size.rows)
+
+	const blockingMapNote = !run
+		? null
+		: !activeViewport
+			? UNRESOLVED_NOTE
+			: !resources?.renderer
+				? (resources?.mapNote ?? NO_TILES_NOTE)
+				: sizeViolation
+					? `terminal ${sizeViolation}`
+					: null
+
 	useEffect(() => {
-		if (!run) return
-
-		const view = viewport ?? resultViewport(run.result)
-
-		if (!view) {
-			setFrame(null)
-			setMapNote(UNRESOLVED_NOTE)
-
-			return
-		}
-
-		if (!resources?.renderer) {
-			setFrame(null)
-			setMapNote(resources?.mapNote ?? NO_TILES_NOTE)
-
-			return
-		}
-
-		const violation = debugSizeFloorViolation(size.columns, size.rows)
-
-		if (violation) {
-			// A live terminal below the floor is the user's to fix by resizing; `mapPaneCellSize`'s
-			// row math is already non-positive here and would reach `MapRenderer` as a `RangeError`.
-			setFrame(null)
-			setMapNote(`terminal ${violation}`)
-
-			return
-		}
+		// A live terminal below the floor is the user's to fix by resizing; `mapPaneCellSize`'s
+		// row math is already non-positive here and would reach `MapRenderer` as a `RangeError`.
+		if (!run || !activeViewport || !resources?.renderer || sizeViolation) return
 
 		const pane = mapPaneCellSize(size.columns, size.rows)
 		const requestID = ++frameRequestRef.current
@@ -292,7 +280,7 @@ export function DebugSessionApp({ initialInput, options }: DebugSessionAppProps)
 
 		void resources.renderer
 			.renderFrame(
-				{ ...view, columns: pane.columns, rows: pane.rows },
+				{ ...activeViewport, columns: pane.columns, rows: pane.rows },
 				{
 					...(marked ? { markers: [{ lon: result.lon!, lat: result.lat! }] } : {}),
 					...(marked && result.uncertainty_m != null
@@ -319,7 +307,7 @@ export function DebugSessionApp({ initialInput, options }: DebugSessionAppProps)
 			// Invalidates whatever is in flight, including on unmount, where the archive is about to close.
 			frameRequestRef.current++
 		}
-	}, [run, viewport, resources, size.columns, size.rows])
+	}, [run, activeViewport, resources, sizeViolation, size.columns, size.rows])
 
 	// Stable across a keystroke so the memoized input field is too.
 	// A fresh handler identity would drag the whole frame with it.
@@ -447,6 +435,9 @@ export function DebugSessionApp({ initialInput, options }: DebugSessionAppProps)
 		{ isActive: phase === "ready" || phase === "busy" }
 	)
 
+	const displayedFrame = blockingMapNote ? null : frame
+	const displayedMapNote = blockingMapNote ?? mapNote
+
 	// Memoized because `DebugFrame`'s panes are memoized.
 	// The scroll offset uses its own prop so scrolling leaves `data` identical.
 	const data = useMemo<DebugData | null>(
@@ -456,14 +447,14 @@ export function DebugSessionApp({ initialInput, options }: DebugSessionAppProps)
 						input: run.input,
 						tree: run.tree,
 						result: run.result,
-						frame,
-						mapNote,
+						frame: displayedFrame,
+						mapNote: displayedMapNote,
 						applied: run.applied,
 						...(run.trace ? { trace: run.trace } : {}),
 						timing: run.timing,
 					}
 				: null,
-		[run, frame, mapNote]
+		[run, displayedFrame, displayedMapNote]
 	)
 
 	const inputField = useMemo(

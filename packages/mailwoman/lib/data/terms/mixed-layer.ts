@@ -429,7 +429,7 @@ export async function describeMixedAddressLayer(options: {
 		const ledgerPath = `${dirnameOf(region.lookup.path)}/${ADDRESS_LAYER_ATTRIBUTION_FILE}`
 		const entries = (await options.read.readJSON(ledgerPath)) as AddressLayerAttribution[]
 
-		if (!Array.isArray(entries)) throw new Error(`${ledgerPath} is not a list of sources`)
+		if (!Array.isArray(entries)) throw new TypeError(`${ledgerPath} is not a list of sources`)
 
 		for (const entry of entries) {
 			let tally = tallies.get(entry.source)

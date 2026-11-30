@@ -77,7 +77,7 @@ if (!HELDOUT_PROVENANCE_CLASSES.includes(fallback)) {
 
 const seed = Number(values.seed)
 
-if (!Number.isSafeInteger(seed)) throw new Error(`--seed ${values.seed} is not an integer`)
+if (!Number.isSafeInteger(seed)) throw new TypeError(`--seed ${values.seed} is not an integer`)
 
 const spec = await readReleaseSpec(values.spec ?? CURRENT_RELEASE_SPEC)
 const manifests = await Promise.all(datasets.map((path) => readHeldoutDatasetManifest(path)))

@@ -106,7 +106,7 @@ export interface TrainOptions {
 export async function trainSentencePiece(flags: TrainerFlags, options: TrainOptions): Promise<TrainedModel> {
 	const prefix = flags["model_prefix"]
 
-	if (typeof prefix !== "string") throw new Error("a training call needs a model_prefix")
+	if (typeof prefix !== "string") throw new TypeError("a training call needs a model_prefix")
 	const argv: string[] = []
 
 	for (const [name, value] of Object.entries(flags)) {

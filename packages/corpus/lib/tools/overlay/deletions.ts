@@ -202,7 +202,7 @@ export async function matchedSourceIDs(
 export async function readDeletionRequests(path: string): Promise<DeletionRequest[]> {
 	const requests = await readLocalJSONFile<unknown>(path)
 
-	if (!Array.isArray(requests)) throw new Error(`${path} holds no array of deletion requests`)
+	if (!Array.isArray(requests)) throw new TypeError(`${path} holds no array of deletion requests`)
 
 	return requests as DeletionRequest[]
 }

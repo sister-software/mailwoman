@@ -137,7 +137,7 @@ export const createSidebarMegaMenu = (siteDir: string) => (sidebarID: string, op
 	const articlesDir = resolvePath(siteDir, "articles").toString()
 	const sidebar = (sidebars as Record<string, unknown>)[sidebarID]
 
-	if (!Array.isArray(sidebar)) throw new Error(`No sidebar named ${sidebarID}`)
+	if (!Array.isArray(sidebar)) throw new TypeError(`No sidebar named ${sidebarID}`)
 
 	const sections: MenuSection[] = []
 	const loose: MenuLink[] = []

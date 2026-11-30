@@ -95,7 +95,7 @@ test("an offline event reports both signals false without probing", async () => 
 	vi.spyOn(navigator, "onLine", "get").mockReturnValue(false)
 
 	act(() => {
-		self.dispatchEvent(new Event("offline"))
+		globalThis.dispatchEvent(new Event("offline"))
 	})
 
 	await settle()

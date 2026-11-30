@@ -233,7 +233,7 @@ export async function heldOutIDs(splitAttribute: string): Promise<Map<string, st
 	for (const split of ["val", "test"] as const) {
 		const ids = attribute[split]
 
-		if (!Array.isArray(ids)) throw new Error(`split attribute ${splitAttribute} has no ${split} list`)
+		if (!Array.isArray(ids)) throw new TypeError(`split attribute ${splitAttribute} has no ${split} list`)
 
 		for (const id of ids) {
 			held.set(id, split)

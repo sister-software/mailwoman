@@ -64,7 +64,7 @@ const MODEL_TYPES = new Set(["unigram", "bpe", "char", "word"])
 function integer(name: string, value: string): number {
 	const parsed = Number(value)
 
-	if (!Number.isInteger(parsed)) throw new Error(`--${name} is not an integer: ${value}`)
+	if (!Number.isInteger(parsed)) throw new TypeError(`--${name} is not an integer: ${value}`)
 
 	return parsed
 }

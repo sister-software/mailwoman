@@ -96,7 +96,7 @@ function toNumber(value: string, field: string): number | null {
 
 	const parsed = Number(value)
 
-	if (!Number.isFinite(parsed)) throw new Error(`a permit row's ${field} is ${stringifyJSON(value)}, not a number`)
+	if (!Number.isFinite(parsed)) throw new TypeError(`a permit row's ${field} is ${stringifyJSON(value)}, not a number`)
 
 	return parsed
 }

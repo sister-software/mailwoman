@@ -686,7 +686,7 @@ export function hashedPlacesOverCap(
 		const key = `${country}|${region ?? ""}`
 		const total = denominators.get(key)
 
-		if (typeof total !== "number") throw new Error(`no row count for ${key}, the region of ${country} ${place}`)
+		if (typeof total !== "number") throw new TypeError(`no row count for ${key}, the region of ${country} ${place}`)
 
 		if (total < HOLDOUT_CAP_MIN_ROWS || rows / total <= cap) continue
 

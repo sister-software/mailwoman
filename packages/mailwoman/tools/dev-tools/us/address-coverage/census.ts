@@ -100,7 +100,7 @@ export function readCountyHousing(rows: ReadonlyArray<readonly string[]>): Map<s
 	const count = (row: readonly string[], index: number) => {
 		const value = Number(row[index])
 
-		if (!Number.isFinite(value)) throw new Error(`${row[name]}: ${header![index]} is ${row[index]}, not a count`)
+		if (!Number.isFinite(value)) throw new TypeError(`${row[name]}: ${header![index]} is ${row[index]}, not a count`)
 
 		return value
 	}

@@ -43,7 +43,8 @@ const command = "fragment-assay"
 const outParquet = requiredArgument(command, "--out-parquet", values["out-parquet"])
 const cap = Number(values["per-locale-cap"])
 
-if (!Number.isSafeInteger(cap)) throw new Error(`--per-locale-cap must be an integer, got ${values["per-locale-cap"]}`)
+if (!Number.isSafeInteger(cap))
+	throw new TypeError(`--per-locale-cap must be an integer, got ${values["per-locale-cap"]}`)
 
 const admission = await openSourceRightsAdmission({
 	context: "fragment-assay build",

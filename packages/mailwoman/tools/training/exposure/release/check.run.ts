@@ -39,7 +39,7 @@ if (!values.report) throw new Error("--report is required")
 
 const epochs = Number(values.epochs)
 
-if (!Number.isInteger(epochs)) throw new Error(`--epochs expects an integer, got ${values.epochs}`)
+if (!Number.isInteger(epochs)) throw new TypeError(`--epochs expects an integer, got ${values.epochs}`)
 
 const report = await readLocalJSONFile<ExposureForms>(values.report)
 const claims = values.claim.map(claimFromArgument)

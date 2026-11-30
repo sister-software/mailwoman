@@ -267,7 +267,8 @@ export async function sampleReserveRows(input: ReserveDrawInput): Promise<{
 	const list = (value: unknown): unknown[] => {
 		const normalized = normalizeDuckDBValue(value)
 
-		if (!Array.isArray(normalized)) throw new Error(`a reserve row holds a non-list span column: ${String(normalized)}`)
+		if (!Array.isArray(normalized))
+			throw new TypeError(`a reserve row holds a non-list span column: ${String(normalized)}`)
 
 		return normalized
 	}

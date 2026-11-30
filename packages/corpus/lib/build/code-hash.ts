@@ -136,7 +136,7 @@ export async function cruiseModuleGraph(roots: readonly string[], repositoryRoot
 		{}
 	)
 
-	if (typeof result.output === "string") throw new Error("cruiseModuleGraph: dependency-cruiser returned text")
+	if (typeof result.output === "string") throw new TypeError("cruiseModuleGraph: dependency-cruiser returned text")
 
 	const edges = new Map<string, string[]>()
 	const packages = new Map<string, string[]>()

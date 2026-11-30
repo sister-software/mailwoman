@@ -80,7 +80,7 @@ export function requiredArgument(scope: string, name: string, value: string | nu
 export function integerArgument(name: string, value: string): number {
 	const parsed = Number(value)
 
-	if (!Number.isSafeInteger(parsed)) throw new Error(`--${name} must be an integer, got ${value}`)
+	if (!Number.isSafeInteger(parsed)) throw new TypeError(`--${name} must be an integer, got ${value}`)
 
 	return parsed
 }

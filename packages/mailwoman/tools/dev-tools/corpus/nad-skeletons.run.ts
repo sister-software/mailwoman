@@ -41,7 +41,7 @@ const seed = Number(values.seed ?? 20_261_017)
 
 if (!Number.isInteger(cap) || cap < 1) throw new Error(`--cap must be a positive integer, read ${values.cap}`)
 
-if (!Number.isInteger(seed)) throw new Error(`--seed must be an integer, read ${values.seed}`)
+if (!Number.isInteger(seed)) throw new TypeError(`--seed must be an integer, read ${values.seed}`)
 
 const states = values.states ? values.states.split(",").map((s) => s.trim().toUpperCase()) : [...NAD_SKELETON_STATES]
 

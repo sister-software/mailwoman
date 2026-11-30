@@ -304,12 +304,21 @@ export function SearchModal({ open, onClose, onNavigate, search, recentKey }: Se
 		}
 
 		// Options are numbered in display order so the arrow keys follow what the reader sees.
+		const result: Array<{ category: string; entries: Array<{ hit: SearchHit; order: number }> }> = []
 		let order = 0
 
-		return [...byCategory].map(([category, entries]) => ({
-			category,
-			entries: entries.map((hit) => ({ hit, order: order++ })),
-		}))
+		for (const [category, entries] of byCategory) {
+			const numbered: Array<{ hit: SearchHit; order: number }> = []
+
+			for (const hit of entries) {
+				numbered.push({ hit, order })
+				order += 1
+			}
+
+			result.push({ category, entries: numbered })
+		}
+
+		return result
 	}, [response])
 
 	// An empty field lists the recent hits as the options, so the arrow keys and Enter reach them.

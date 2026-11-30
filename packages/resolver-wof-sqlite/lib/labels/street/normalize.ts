@@ -504,7 +504,7 @@ export function withoutApostropheLikeMarks(key: NameKey): NameKey {
  * The tatweel (U+0640), the short-vowel and shadda marks (U+064B–U+065F) and the superscript
  * alef (U+0670), with the hamza and madda that NFKD splits off `أ`, `إ`, `آ`, `ؤ` and `ئ`.
  */
-const ARABIC_MARKS = /[ـً-ٰٟ]/gu
+const ARABIC_MARKS = /\u0640|[\u064B-\u065F\u0670]/gu
 
 /**
  * The key with the Arabic letters that writers interchange folded together, so `الاسماعيليه`
@@ -665,6 +665,7 @@ export function directionalRelaxedKeys(key: StreetKey): StreetKey[] {
 	if (words.length < 2) return []
 
 	const base = words.join(" ")
+
 	const forms = [
 		base,
 		...KEY_DIRECTIONALS.flatMap((directional) => [`${directional} ${base}`, `${base} ${directional}`]),

@@ -260,7 +260,8 @@ export function groupBatteryFailures(report: BatteryReportView, options: Failure
 			if (row.labelConvention) continue
 
 			for (const arm of arms) {
-				if (typeof row.right[arm] !== "boolean") throw new Error(`${suite}: row ${row.raw} has no outcome for ${arm}`)
+				if (typeof row.right[arm] !== "boolean")
+					throw new TypeError(`${suite}: row ${row.raw} has no outcome for ${arm}`)
 			}
 
 			suiteTotals.decision++

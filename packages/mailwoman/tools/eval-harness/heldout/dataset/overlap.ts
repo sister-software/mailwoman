@@ -720,7 +720,7 @@ export async function auditHeldoutOverlap(input: {
 		const label = corpusVersion ?? manifestPath
 
 		for (const descriptor of descriptors) {
-			if (typeof descriptor.path !== "string") throw new Error(`${manifestPath} lists a file with no path`)
+			if (typeof descriptor.path !== "string") throw new TypeError(`${manifestPath} lists a file with no path`)
 
 			const file = descriptor.path.replace(/^\/data/u, input.pathRoot)
 

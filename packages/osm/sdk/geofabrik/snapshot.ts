@@ -31,7 +31,7 @@ const DATED_VINTAGE = /^\d{4}-\d{2}-\d{2}$/u
 export function geofabrikVintage(lastModified: string): string {
 	const date = new Date(lastModified)
 
-	if (!Number.isFinite(date.getTime())) throw new Error(`Last-Modified "${lastModified}" is not a date`)
+	if (!Number.isFinite(date.getTime())) throw new TypeError(`Last-Modified "${lastModified}" is not a date`)
 
 	return isoDate(date)
 }

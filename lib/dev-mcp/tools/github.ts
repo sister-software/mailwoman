@@ -261,7 +261,7 @@ export function githubTools(deps: DevToolDeps, overrides: GitHubToolOverrides = 
 
 				const issueNumber = Number.parseInt(url.split("/").at(-1) ?? "", 10)
 
-				if (!Number.isInteger(issueNumber)) throw new Error(`GitHub returned an unrecognized issue URL: ${url}`)
+				if (!Number.isInteger(issueNumber)) throw new TypeError(`GitHub returned an unrecognized issue URL: ${url}`)
 
 				await linkIssue(cwd, issueNumber)
 

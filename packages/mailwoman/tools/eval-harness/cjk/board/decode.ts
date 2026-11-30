@@ -62,7 +62,7 @@ export function decodeRuns(
 		const id = labelIDs[index]!
 		const label = id >= 0 ? labels[id] : "O"
 
-		if (typeof label !== "string") throw new Error(`label id ${id} is outside the ${labels.length}-label head`)
+		if (typeof label !== "string") throw new TypeError(`label id ${id} is outside the ${labels.length}-label head`)
 
 		if (label === "O") {
 			close(index)

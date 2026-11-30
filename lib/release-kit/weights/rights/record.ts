@@ -224,7 +224,7 @@ export interface DataAccessOffer {
 function readDataAccessOffers(value: unknown, cardPath: string): DataAccessOffer[] {
 	if (value == null) return []
 
-	if (!Array.isArray(value)) throw new Error(`${cardPath}: training.data_access_offers must be an array`)
+	if (!Array.isArray(value)) throw new TypeError(`${cardPath}: training.data_access_offers must be an array`)
 
 	return value.map((entry: Record<string, unknown>, index) => {
 		const field = (name: string): string => {

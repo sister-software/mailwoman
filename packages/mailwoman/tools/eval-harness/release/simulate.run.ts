@@ -45,14 +45,14 @@ const repetitions = Number(values.repetitions)
 const seed = Number(values.seed)
 
 if (!Number.isInteger(repetitions) || !Number.isInteger(seed))
-	throw new Error("--repetitions and --seed must be integers")
+	throw new TypeError("--repetitions and --seed must be integers")
 
 const file = await readLocalJSONFile<{
 	note?: unknown
 	scenarios?: SimulationScenario[]
 }>(values.scenarios)
 
-if (!Array.isArray(file.scenarios)) throw new Error(`${values.scenarios} holds no scenarios array`)
+if (!Array.isArray(file.scenarios)) throw new TypeError(`${values.scenarios} holds no scenarios array`)
 
 const selected = values.only ? file.scenarios.filter((s) => s.id === values.only) : file.scenarios
 

@@ -119,16 +119,17 @@ export async function readQRankDatapackage(client: Pick<APIClient, "fetch">): Pr
 	const hash = typeof resource?.hash === "string" ? resource.hash : null
 	const license = body.licenses?.[0]?.name
 
-	if (typeof body.version !== "string") throw new Error(`${QRANK_DATAPACKAGE_URL}: version is not a string`)
+	if (typeof body.version !== "string") throw new TypeError(`${QRANK_DATAPACKAGE_URL}: version is not a string`)
 
-	if (typeof resource?.path !== "string") throw new Error(`${QRANK_DATAPACKAGE_URL}: resources[0].path is not a string`)
+	if (typeof resource?.path !== "string")
+		throw new TypeError(`${QRANK_DATAPACKAGE_URL}: resources[0].path is not a string`)
 
 	if (typeof resource.bytes !== "number")
-		throw new Error(`${QRANK_DATAPACKAGE_URL}: resources[0].bytes is not a number`)
+		throw new TypeError(`${QRANK_DATAPACKAGE_URL}: resources[0].bytes is not a number`)
 
 	if (!hash?.startsWith("sha256:")) throw new Error(`${QRANK_DATAPACKAGE_URL}: resources[0].hash is not a sha256`)
 
-	if (typeof license !== "string") throw new Error(`${QRANK_DATAPACKAGE_URL}: licenses[0].name is not a string`)
+	if (typeof license !== "string") throw new TypeError(`${QRANK_DATAPACKAGE_URL}: licenses[0].name is not a string`)
 
 	return {
 		version: body.version,

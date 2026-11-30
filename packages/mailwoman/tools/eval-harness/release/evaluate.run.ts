@@ -104,14 +104,14 @@ const collectionReasons = collections
 
 const inferenceRule = typeof report.inference?.rule === "string" && report.inference.rule ? report.inference.rule : null
 
-if (!Array.isArray(report.outcomes)) throw new Error(`${values.report} holds no outcomes array`)
+if (!Array.isArray(report.outcomes)) throw new TypeError(`${values.report} holds no outcomes array`)
 
 const armRows = (arm: string): OutcomeRow[] => {
 	const entry = report.outcomes!.find((candidate) => candidate.arm === arm)
 
 	if (!entry) throw new Error(`${values.report} holds no outcomes for arm ${arm}`)
 
-	if (!Array.isArray(entry.rows)) throw new Error(`${values.report} arm ${arm} holds no rows array`)
+	if (!Array.isArray(entry.rows)) throw new TypeError(`${values.report} arm ${arm} holds no rows array`)
 
 	return entry.rows as OutcomeRow[]
 }

@@ -190,8 +190,8 @@ export const ReachabilityProvider: FC<ReachabilityProviderProps> = ({
 
 		recheckRef.current = refresh
 
-		self.addEventListener("online", refresh)
-		self.addEventListener("offline", refresh)
+		globalThis.addEventListener("online", refresh)
+		globalThis.addEventListener("offline", refresh)
 		document.addEventListener("visibilitychange", onVisibilityChange)
 
 		refresh()
@@ -202,8 +202,8 @@ export const ReachabilityProvider: FC<ReachabilityProviderProps> = ({
 			++revision
 			recheckRef.current = () => {}
 
-			self.removeEventListener("online", refresh)
-			self.removeEventListener("offline", refresh)
+			globalThis.removeEventListener("online", refresh)
+			globalThis.removeEventListener("offline", refresh)
 			document.removeEventListener("visibilitychange", onVisibilityChange)
 
 			clearTimeout(timeoutID)

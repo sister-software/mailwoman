@@ -110,7 +110,7 @@ export function feedsFor(metas: readonly InputMeta[], ids: readonly number[]): R
 			if (dim === "sequence") return ids.length
 			const size = Number(dim)
 
-			if (!Number.isInteger(size)) throw new Error(`input ${meta.name} has the unresolved dimension ${dim}`)
+			if (!Number.isInteger(size)) throw new TypeError(`input ${meta.name} has the unresolved dimension ${dim}`)
 
 			return size
 		})

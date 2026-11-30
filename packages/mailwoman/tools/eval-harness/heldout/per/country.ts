@@ -610,7 +610,7 @@ export async function sampleHeldoutRows(
 		const normalized = normalizeDuckDBValue(value)
 
 		if (!Array.isArray(normalized))
-			throw new Error(`a held-out row holds a non-list span column: ${String(normalized)}`)
+			throw new TypeError(`a held-out row holds a non-list span column: ${String(normalized)}`)
 
 		return normalized
 	}
@@ -621,7 +621,8 @@ export async function sampleHeldoutRows(
 		span_starts: spanList(row.span_starts).map(Number),
 		span_ends: spanList(row.span_ends).map(Number),
 		span_tags: spanList(row.span_tags).map((tag) => {
-			if (typeof tag !== "string") throw new Error(`a held-out row holds a non-string span tag: ${stringifyJSON(tag)}`)
+			if (typeof tag !== "string")
+				throw new TypeError(`a held-out row holds a non-string span tag: ${stringifyJSON(tag)}`)
 
 			return tag
 		}),

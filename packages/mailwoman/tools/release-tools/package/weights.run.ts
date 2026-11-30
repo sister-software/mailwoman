@@ -62,9 +62,10 @@ const tokenizerModelPath = requiredArgument(SCOPE, "tokenizer", values.tokenizer
 const steps = Number(values.steps)
 const duration = Number(values["training-duration-seconds"])
 
-if (!Number.isInteger(steps)) throw new Error(`--steps ${values.steps} is not an integer`)
+if (!Number.isInteger(steps)) throw new TypeError(`--steps ${values.steps} is not an integer`)
 
-if (!Number.isFinite(duration)) throw new Error(`--training-duration-seconds ${values["training-duration-seconds"]}`)
+if (!Number.isFinite(duration))
+	throw new TypeError(`--training-duration-seconds ${values["training-duration-seconds"]}`)
 
 const config = await readLocalJSONFile<{ num_labels?: number; num_address_systems?: number }>(
 	join(checkpoint, "config.json")
@@ -85,7 +86,7 @@ const evalReport = values["eval-report"]
 
 const completedAt = values["completed-at"] ? new Date(values["completed-at"]) : new Date()
 
-if (Number.isNaN(completedAt.getTime())) throw new Error(`--completed-at ${values["completed-at"]} is not a time`)
+if (Number.isNaN(completedAt.getTime())) throw new TypeError(`--completed-at ${values["completed-at"]} is not a time`)
 
 const addressSystems = addressSystemCount ? await readAddressSystemRegistry() : null
 const packagesRoot = values["packages-root"] ?? repoRootPath("packages").toString()
