@@ -89,6 +89,14 @@ export interface IncomingPlace {
 	longitude: number
 	wikidata?: string | null
 	geonamesID?: number | null
+	/**
+	 * The place's other names in its source, such as the values of an Overture division's `names.common`.
+	 *
+	 * The matcher reads them only after the primary name matched no record.
+	 * A source writes the primary name in one language and script, and the WOF record may hold the place
+	 * under another: Overture's `قريطيسه` has the common name `Qaraytaysah`, the WOF record's own name.
+	 */
+	alternateNames?: readonly string[]
 }
 
 /**
@@ -97,7 +105,7 @@ export interface IncomingPlace {
 export interface WOFMatch {
 	id: number
 	placetype: string
-	by: "country" | "wikidata" | "geonames" | "name"
+	by: "country" | "wikidata" | "geonames" | "name" | "alternate_name"
 }
 
 /**
@@ -312,39 +320,58 @@ export function buildWOFPlaceIndex(db: DatabaseClient<WOFDatabase>): WOFPlaceInd
 
 			if (geonames) return { ...geonames, by: "geonames" }
 
-			const key = normalizeLocalityForKey(candidate.name)
+			const country = candidate.country.toUpperCase()
 
-			if (!key) return null
-
-			const rows = byName.all(candidate.country.toUpperCase(), key) as Array<{
-				id: number
-				placetype: string
-				latitude: number
-				longitude: number
-			}>
-
-			const nearest = (within: MatchTier) => {
+			/**
+			 * The nearest record of `within` that holds one of `keys`, inside the tier's radius.
+			 */
+			const nearest = (keys: readonly string[], within: MatchTier) => {
 				const { radiusKm } = MATCH_TIERS[within]
 				let best: { id: number; placetype: string; km: number } | null = null
 
-				for (const row of rows) {
-					if (!sameTier(row.placetype, within)) continue
+				for (const key of keys) {
+					const rows = byName.all(country, key) as Array<{
+						id: number
+						placetype: string
+						latitude: number
+						longitude: number
+					}>
 
-					const km = haversine(candidate.latitude, candidate.longitude, row.latitude, row.longitude)
+					for (const row of rows) {
+						if (!sameTier(row.placetype, within)) continue
 
-					if (km <= radiusKm && (!best || km < best.km)) {
-						best = { id: row.id, placetype: row.placetype, km }
+						const km = haversine(candidate.latitude, candidate.longitude, row.latitude, row.longitude)
+
+						if (km <= radiusKm && (!best || km < best.km)) {
+							best = { id: row.id, placetype: row.placetype, km }
+						}
 					}
 				}
 
-				return best ? { id: best.id, placetype: best.placetype, by: "name" as const } : null
+				return best
 			}
 
 			// Some sources give a localadmin a county's extent: Overture's Belgian localadmins
 			// are arrondissements, and WOF files an arrondissement as a county.
 			// A localadmin with no settlement match therefore tries the county group
 			// before it is written as a place of its own.
-			return nearest(tier) ?? (candidate.placetype === "localadmin" ? nearest("county") : null)
+			const nearestInTiers = (keys: readonly string[]) =>
+				nearest(keys, tier) ?? (candidate.placetype === "localadmin" ? nearest(keys, "county") : null)
+
+			const primaryKey = normalizeLocalityForKey(candidate.name)
+			const primary = primaryKey ? nearestInTiers([primaryKey]) : null
+
+			if (primary) return { id: primary.id, placetype: primary.placetype, by: "name" }
+
+			// The primary name decides first, so a place that matched before alternate
+			// names were read keeps the record it matched.
+			const alternateKeys = [
+				...new Set((candidate.alternateNames ?? []).map((name) => normalizeLocalityForKey(name) as string)),
+			].filter((key) => key && key !== primaryKey)
+
+			const alternate = alternateKeys.length ? nearestInTiers(alternateKeys) : null
+
+			return alternate ? { id: alternate.id, placetype: alternate.placetype, by: "alternate_name" } : null
 		},
 		claimName(match, country, name) {
 			const key = normalizeLocalityForKey(name)

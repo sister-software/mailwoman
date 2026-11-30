@@ -393,6 +393,30 @@ function readDivisionRow(r: Record<string, unknown>): OvertureDivisionRow {
 }
 
 /**
+ * A division's `names.common` entries as aliases: each language's standard name, once,
+ * without the primary name and without a value that fails {@link isDivisionName}.
+ *
+ * A malformed map parses to null, and the division then has no alias.
+ */
+function commonAliasesOf(row: OvertureDivisionRow): Array<{ lang: string; alias: string }> {
+	const common = row.commonJSON ? tryParsingJSON<Record<string, string>>(row.commonJSON) : null
+
+	if (!common) return []
+
+	const seen = new Set([row.name])
+	const aliases: Array<{ lang: string; alias: string }> = []
+
+	for (const [lang, alias] of Object.entries(common)) {
+		if (typeof alias === "string" && !seen.has(alias) && isDivisionName(alias)) {
+			seen.add(alias)
+			aliases.push({ lang, alias })
+		}
+	}
+
+	return aliases
+}
+
+/**
  * What one run of the Overture step wrote.
  */
 export interface OvertureDivisionsResult {
@@ -473,6 +497,7 @@ export async function writeOvertureDivisions(
 			latitude: r.latitude,
 			longitude: r.longitude,
 			wikidata: r.wikidata,
+			alternateNames: commonAliasesOf(r).map(({ alias }) => alias),
 		}
 	}
 
@@ -552,27 +577,8 @@ export async function writeOvertureDivisions(
 		// Each one becomes an alias.
 		// An alias is official when its language is an official language of the country.
 		// A malformed map parses to null, and the row keeps only its primary name.
-		const common = r.commonJSON ? tryParsingJSON<Record<string, string>>(r.commonJSON) : null
-
-		if (common) {
-			const seen = new Set([name])
-
-			for (const [lang, alias] of Object.entries(common)) {
-				if (typeof alias === "string" && !seen.has(alias) && isDivisionName(alias)) {
-					seen.add(alias)
-
-					namesInsert.run(
-						nid,
-						alias,
-						placetype,
-						country,
-						lang,
-						isOfficialLanguage(country, lang) ? 1 : 0,
-						0,
-						"overture"
-					)
-				}
-			}
+		for (const { lang, alias } of commonAliasesOf(r)) {
+			namesInsert.run(nid, alias, placetype, country, lang, isOfficialLanguage(country, lang) ? 1 : 0, 0, "overture")
 		}
 
 		// The Wikidata ID uses the same `wd:id` source as the WOF ingest,

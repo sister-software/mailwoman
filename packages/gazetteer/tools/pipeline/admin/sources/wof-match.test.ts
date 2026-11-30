@@ -80,6 +80,41 @@ describe("buildWOFPlaceIndex", () => {
 		expect(index.match({ ...near, latitude: -18.03 })).toBeNull()
 	})
 
+	it("matches by an alternate name of the added place when its primary name is in no WOF record", async () => {
+		using db = await stagingDatabase()
+		const index = buildWOFPlaceIndex(db)
+
+		const added = {
+			name: "هراري",
+			alternateNames: ["Harare"],
+			placetype: "locality",
+			country: "ZW",
+			latitude: -17.83,
+			longitude: 31.05,
+		}
+
+		expect(index.match(added)).toEqual({ id: 421_168_573, placetype: "locality", by: "alternate_name" })
+		expect(index.match({ ...added, alternateNames: [] })).toBeNull()
+		// About 22 km south, past the 5 km settlement radius.
+		expect(index.match({ ...added, latitude: -18.03 })).toBeNull()
+	})
+
+	it("reports a primary-name match as `name` when an alternate name matches as well", async () => {
+		using db = await stagingDatabase()
+		const index = buildWOFPlaceIndex(db)
+
+		expect(
+			index.match({
+				name: "Harare",
+				alternateNames: ["Salisbury"],
+				placetype: "locality",
+				country: "ZW",
+				latitude: -17.83,
+				longitude: 31.05,
+			})
+		).toEqual({ id: 421_168_573, placetype: "locality", by: "name" })
+	})
+
 	it("keeps a match inside its tier: a region named like a locality matches the region", async () => {
 		using db = await stagingDatabase()
 		const index = buildWOFPlaceIndex(db)
