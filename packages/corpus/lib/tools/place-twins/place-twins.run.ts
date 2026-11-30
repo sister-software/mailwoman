@@ -300,15 +300,24 @@ async function buildCountryItems(
  * Orders the items a budget admits.
  *
  * Names in different scripts come first, because the romanizer cannot compare them and the model can.
- * The romanized pairs follow from the most alike down, and the names outside
- * the romanizer's scripts come last.
+ * The romanized pairs below a similarity of 1 follow from the most alike down.
+ *
+ * A pair at exactly 1 has two names that romanize to one string, so code can pair
+ * it without the model, and it ranks after them.
+ * The names outside the romanizer's scripts come last.
  */
 function rankItems(items: AddedPlaceItem[]): AddedPlaceItem[] {
-	const order = { [NameComparison.CrossScript]: 0, [NameComparison.Romanized]: 1, [NameComparison.Uncovered]: 2 }
+	const tier = (item: AddedPlaceItem) => {
+		if (item.comparison === NameComparison.CrossScript) return 0
+
+		if (item.comparison === NameComparison.Uncovered) return 3
+
+		return item.similarity === 1 ? 2 : 1
+	}
 
 	return items.toSorted(
 		(a, b) =>
-			order[a.comparison] - order[b.comparison] ||
+			tier(a) - tier(b) ||
 			(b.similarity ?? 0) - (a.similarity ?? 0) ||
 			a.country.localeCompare(b.country) ||
 			a.id - b.id
