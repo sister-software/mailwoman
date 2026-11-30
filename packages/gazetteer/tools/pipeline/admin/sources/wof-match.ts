@@ -90,6 +90,10 @@ export interface IncomingPlace {
 	wikidata?: string | null
 	geonamesID?: number | null
 	/**
+	 * The Overture GERS id of an Overture division, matched against WOF `ovtr:id` concordances.
+	 */
+	overtureID?: string | null
+	/**
 	 * The place's other names in its source, such as the values of an Overture division's `names.common`.
 	 *
 	 * The matcher reads them only after the primary name matched no record.
@@ -105,7 +109,7 @@ export interface IncomingPlace {
 export interface WOFMatch {
 	id: number
 	placetype: string
-	by: "country" | "wikidata" | "geonames" | "name" | "alternate_name"
+	by: "country" | "overture" | "wikidata" | "geonames" | "name" | "alternate_name"
 }
 
 /**
@@ -218,6 +222,7 @@ export function buildWOFPlaceIndex(db: DatabaseClient<WOFDatabase>): WOFPlaceInd
 		return index
 	}
 
+	const byOverture = concordance("ovtr:id")
 	const byWikidata = concordance("wd:id")
 	const byGeonames = concordance("gn:id")
 
@@ -304,6 +309,14 @@ export function buildWOFPlaceIndex(db: DatabaseClient<WOFDatabase>): WOFPlaceInd
 
 				return id != null ? { id, placetype: "country", by: "country" } : null
 			}
+
+			const overtureRecords = candidate.overtureID ? byOverture.get(candidate.overtureID) : undefined
+
+			const overture =
+				overtureRecords?.find((record) => sameTier(record.placetype, tier)) ??
+				overtureRecords?.find((record) => sameTierByID(record.placetype, tier))
+
+			if (overture) return { ...overture, by: "overture" }
 
 			const wikidata = candidate.wikidata
 				? byWikidata.get(candidate.wikidata)?.find((record) => sameTier(record.placetype, tier))

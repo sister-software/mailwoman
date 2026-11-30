@@ -496,6 +496,7 @@ export async function writeOvertureDivisions(
 			country,
 			latitude: r.latitude,
 			longitude: r.longitude,
+			overtureID: r.id,
 			wikidata: r.wikidata,
 			alternateNames: commonAliasesOf(r).map(({ alias }) => alias),
 		}

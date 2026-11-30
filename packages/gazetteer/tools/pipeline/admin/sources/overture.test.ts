@@ -226,6 +226,76 @@ describe("writeOvertureDivisions keeps the Overture part apart from the WOF rows
 		expect(db.prepare("SELECT parent_id FROM spr WHERE id = ?").get(suburb)).toEqual({ parent_id: 421_168_573 })
 		expect(gaps.map((gap) => gap.id)).toEqual([suburb])
 	})
+
+	test("matches a division by its WOF ovtr:id concordance when name and coordinates alone would miss", async () => {
+		using db = DatabaseClient.temp<WOFDatabase & OvertureWOFMatchDatabase>()
+
+		await createUnifiedSchema(db)
+
+		db.prepare(
+			`INSERT INTO spr (id, parent_id, name, placetype, country, latitude, longitude, is_current) VALUES (421168573, -1, 'Harare', 'locality', 'ZW', -17.8292, 31.0522, 1)`
+		).run()
+
+		db.prepare(
+			`INSERT INTO concordances (id, other_id, other_source, source) VALUES (421168573, ?, 'ovtr:id', 'wof')`
+		).run(GERS[0]!)
+
+		const gaps: UnmatchedPlace[] = []
+		const index = buildWOFPlaceIndex(db)
+
+		await writeOvertureDivisions(
+			db,
+			[
+				{
+					id: GERS[0]!,
+					name: "Harare Metropolitan",
+					commonJSON: null,
+					subtype: "locality",
+					country: "ZW",
+					latitude: -18.1,
+					longitude: 31.3,
+					minLatitude: -18.2,
+					minLongitude: 31.2,
+					maxLatitude: -18,
+					maxLongitude: 31.4,
+					parentDivisionID: null,
+					population: 0,
+					wikidata: null,
+				},
+				{
+					id: GERS[1]!,
+					name: "Mabelreign",
+					commonJSON: null,
+					subtype: "locality",
+					country: "ZW",
+					latitude: -17.8,
+					longitude: 31.01,
+					minLatitude: -17.85,
+					minLongitude: 30.98,
+					maxLatitude: -17.75,
+					maxLongitude: 31.04,
+					parentDivisionID: GERS[0]!,
+					population: 0,
+					wikidata: null,
+				},
+			],
+			OVERTURE_ID_BASE,
+			{ index, onGap: (gap) => void gaps.push(gap) }
+		)
+
+		index.dispose()
+
+		const ids = assignSyntheticIDs(GERS.slice(0, 2))
+		const harare = ids.get(GERS[0]!)!
+		const suburb = ids.get(GERS[1]!)!
+
+		expect(db.prepare("SELECT overture_id, wof_id, match_by FROM overture_wof_match").all()).toEqual([
+			{ overture_id: harare, wof_id: 421_168_573, match_by: "overture" },
+		])
+
+		expect(db.prepare("SELECT parent_id FROM spr WHERE id = ?").get(suburb)).toEqual({ parent_id: 421_168_573 })
+		expect(gaps.map((gap) => gap.id)).toEqual([suburb])
+	})
 })
 
 describe("placetypeForSubtype", () => {

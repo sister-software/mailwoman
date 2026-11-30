@@ -54,6 +54,37 @@ describe("buildWOFPlaceIndex", () => {
 		).toEqual({ id: 85_632_243, placetype: "country", by: "country" })
 	})
 
+	it("matches an Overture division by its ovtr:id concordance ahead of name and radius, within its tier", async () => {
+		using db = await stagingDatabase()
+		const gers = "08b2a100d2855fff02006943f712f2a1"
+
+		db.prepare(`INSERT INTO concordances (id, other_id, other_source) VALUES (?, ?, 'ovtr:id')`).run(421_168_573, gers)
+
+		const index = buildWOFPlaceIndex(db)
+
+		expect(
+			index.match({
+				name: "Unrelated Spelling",
+				placetype: "locality",
+				country: "ZW",
+				latitude: -18.5,
+				longitude: 31.5,
+				overtureID: gers,
+			})
+		).toEqual({ id: 421_168_573, placetype: "locality", by: "overture" })
+
+		expect(
+			index.match({
+				name: "Unrelated Spelling",
+				placetype: "region",
+				country: "ZW",
+				latitude: -17.8,
+				longitude: 31,
+				overtureID: gers,
+			})
+		).toBeNull()
+	})
+
 	it("matches a GeoNames place by its gn:id concordance", async () => {
 		using db = await stagingDatabase()
 		const index = buildWOFPlaceIndex(db)
