@@ -89,6 +89,8 @@ const { values, positionals } = parseArguments({
 		out: { type: "string" },
 		unmatched: { type: "string" },
 		take: { type: "string" },
+		skip: { type: "string" },
+		items: { type: "string" },
 		model: { type: "string", default: "claude-opus-5-5" },
 		effort: { type: "string", default: "medium" },
 		chunk: { type: "string", default: "15" },
@@ -325,9 +327,13 @@ function rankItems(items: AddedPlaceItem[]): AddedPlaceItem[] {
 }
 
 async function readRankedItems(): Promise<AddedPlaceItem[]> {
-	const items = rankItems(await JSONSpliterator.fromAsync<AddedPlaceItem>(out("items.jsonl")).toArray())
+	// `--items` reads another directory's census, so a second batch over the same census keeps its own batch record.
+	const itemsPath = values.items ? resolvePath(values.items as string) : out("items.jsonl")
+	const items = rankItems(await JSONSpliterator.fromAsync<AddedPlaceItem>(itemsPath).toArray())
 
-	return values.take ? items.slice(0, Number(values.take)) : items
+	const skip = Number(values.skip ?? 0)
+
+	return values.take ? items.slice(skip, skip + Number(values.take)) : items.slice(skip)
 }
 
 if (mode === "census") {
