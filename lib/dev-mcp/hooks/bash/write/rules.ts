@@ -232,16 +232,72 @@ const GITHUB_MUTATION_GUIDANCE =
 	"the closing issue when creating a pull request, and start CI monitoring. Other `gh` operations remain available."
 
 /**
+ * Tool names interpolated into shell refusal guidance for a specific agent harness.
+ */
+export interface CommandGuidanceTools {
+	editTool: string
+	writeTool: string
+	backgroundCommand: string
+	waitTool: string
+}
+
+/**
+ * Default refusal guidance tool names for Claude Code.
+ */
+export const CLAUDE_GUIDANCE_TOOLS: CommandGuidanceTools = {
+	editTool: "the Edit tool",
+	writeTool: "the Write tool",
+	backgroundCommand: "`run_in_background`",
+	waitTool: "the Monitor tool with an until-loop",
+}
+
+/**
+ * Refusal guidance tool names for Antigravity.
+ */
+export const ANTIGRAVITY_GUIDANCE_TOOLS: CommandGuidanceTools = {
+	editTool: "`edit_file`",
+	writeTool: "`write_file`",
+	backgroundCommand: "`run_command` with `WaitMsBeforeAsync` and `NotificationTimeoutSeconds`",
+	waitTool: "`schedule`",
+}
+
+/**
+ * Optional configuration for {@link judgeCommand}.
+ */
+export interface JudgeCommandOptions {
+	tools?: CommandGuidanceTools
+}
+
+function buildDefaultGuidance(tools: CommandGuidanceTools): string {
+	return (
+		`Use ${tools.editTool} for a change to an existing file and ${tools.writeTool} for a new one. Those tools carry ` +
+		"the symbol precheck, which identifies an existing home before a duplicate is written; a shell edit skips it. " +
+		"Reading, searching, git, the toolchain and a file written outside the repository are all admitted — the admitted " +
+		"list is `ADMITTED` in lib/dev-mcp/hooks/bash/write/rules.ts, and adding a command there is a normal change. A " +
+		"redirect target this hook cannot read, such as one behind a variable, counts as inside the repository; specify " +
+		"the path in full."
+	)
+}
+
+function buildNodeTimeoutGuidance(tools: CommandGuidanceTools): string {
+	return (
+		`Run a long \`node\` command with ${tools.backgroundCommand}, which notifies the session when it exits. To wait ` +
+		`for a condition, use ${tools.waitTool}. A script that needs a deadline takes one as a flag and enforces it ` +
+		"itself, so it can report what it saw before exiting."
+	)
+}
+
+/**
  * Forms of an admitted command that the guard refuses.
  *
  * Each pattern is tested against that command's own segment.
- * A rule without `guidance` uses {@link GUIDANCE}.
+ * A rule without `guidance` uses {@link buildDefaultGuidance}.
  */
 const REFUSED_SPELLINGS: ReadonlyArray<{
 	head: string
 	pattern: RegExp
 	because: string
-	guidance?: string
+	guidance?: string | ((tools: CommandGuidanceTools) => string)
 }> = [
 	{
 		head: "modal",
@@ -267,10 +323,7 @@ const REFUSED_SPELLINGS: ReadonlyArray<{
 		pattern: /^\s*(?:(?:[A-Za-z_]\w*=\S*|(?:\S*\/)?(?:env|nohup|command|time)|-\S*|\d\S*)\s+)*(?:\S*\/)?timeout\s/u,
 		because:
 			"a shell `timeout` around `node` kills the script at the deadline without letting it report or clean up, and a wait script under it blocks the session for the whole deadline",
-		guidance:
-			"Run a long `node` command with `run_in_background`, which notifies the session when it exits. To wait for a " +
-			"condition, use the Monitor tool with an until-loop. A script that needs a deadline takes one as a flag and " +
-			"enforces it itself, so it can report what it saw before exiting.",
+		guidance: buildNodeTimeoutGuidance,
 	},
 	{
 		head: "gh",
@@ -527,11 +580,18 @@ export interface CommandRefusal {
 /**
  * Returns the refusal for a command, or `null` when every part of it is admitted.
  *
- * @param command The Bash command as written.
+ * @param command The shell command as written.
  * @param repoRoot The absolute repository path, without a trailing separator.
  * @param sessionCwd The directory that relative paths resolve against before any `cd` in the command.
+ * @param options Optional harness-specific guidance overrides.
  */
-export function judgeCommand(command: string, repoRoot: string, sessionCwd: string): CommandRefusal | null {
+export function judgeCommand(
+	command: string,
+	repoRoot: string,
+	sessionCwd: string,
+	options?: JudgeCommandOptions
+): CommandRefusal | null {
+	const tools = options?.tools ?? CLAUDE_GUIDANCE_TOOLS
 	const stripped = withoutQuotedText(command)
 	const cwd = workingDirectory(stripped, sessionCwd)
 	const segments = commandSegments(stripped)
@@ -546,17 +606,21 @@ export function judgeCommand(command: string, repoRoot: string, sessionCwd: stri
 	// They apply only when an interpreter runs, so `grep -rn writeFile packages` stays admitted.
 	if (segments.some(({ head }) => head === "node")) {
 		if (INTERPRETER_HEREDOC.test(command)) {
-			return refuse("This runs a script from a heredoc, which rewrites a file whole.")
+			return refuse("This runs a script from a heredoc, which rewrites a file whole.", tools)
 		}
 
-		if (INLINE_WRITE.test(command)) return refuse("This inline script reaches the filesystem.")
+		if (INLINE_WRITE.test(command)) return refuse("This inline script reaches the filesystem.", tools)
 	}
 
 	for (const { head, segment } of segments) {
 		if (head === "cd") continue
 
 		for (const { head: refusedHead, pattern, because, guidance } of REFUSED_SPELLINGS) {
-			if (head === refusedHead && pattern.test(segment)) return refuse(`${because}.`, guidance)
+			if (head === refusedHead && pattern.test(segment)) {
+				const resolvedGuidance = typeof guidance === "function" ? guidance(tools) : guidance
+
+				return refuse(`${because}.`, tools, resolvedGuidance)
+			}
 		}
 
 		const writes = PATH_WRITERS[head]
@@ -572,19 +636,19 @@ export function judgeCommand(command: string, repoRoot: string, sessionCwd: stri
 
 			if (guarded.some((target) => insideRepository(target, repoRoot, cwd))) {
 				return head === REMOVER
-					? refuse("`rm` removes a repository path that is not derived output.", REMOVAL_GUIDANCE)
-					: refuse(`\`${head}\` writes inside the repository.`)
+					? refuse("`rm` removes a repository path that is not derived output.", tools, REMOVAL_GUIDANCE)
+					: refuse(`\`${head}\` writes inside the repository.`, tools)
 			}
 
 			continue
 		}
 
-		if (!ADMITTED.has(head)) return refuse(`\`${head}\` is not on the admitted command list.`)
+		if (!ADMITTED.has(head)) return refuse(`\`${head}\` is not on the admitted command list.`, tools)
 	}
 
 	for (const match of stripped.matchAll(REDIRECT)) {
 		if (insideRepository(match.groups?.["target"] ?? "", repoRoot, cwd)) {
-			return refuse("This redirects output into a file inside the repository.")
+			return refuse("This redirects output into a file inside the repository.", tools)
 		}
 	}
 
@@ -592,19 +656,13 @@ export function judgeCommand(command: string, repoRoot: string, sessionCwd: stri
 }
 
 /**
- * Builds a refusal that uses {@link GUIDANCE} unless the rule supplies its own advice.
+ * Builds a refusal that uses {@link buildDefaultGuidance} unless the rule supplies its own advice.
  */
-function refuse(reason: string, guidance?: string): CommandRefusal {
-	return { reason, guidance: guidance ?? GUIDANCE }
+function refuse(reason: string, tools: CommandGuidanceTools, guidance?: string): CommandRefusal {
+	return { reason, guidance: guidance ?? buildDefaultGuidance(tools) }
 }
 
 /**
- * The default advice attached to a refusal.
+ * The default advice attached to a Claude Code refusal.
  */
-export const GUIDANCE =
-	"Use the Edit tool for a change to an existing file and the Write tool for a new one. Those tools carry the " +
-	"symbol precheck, which names an existing home before a duplicate is written; a Bash edit skips it. Reading, " +
-	"searching, git, the toolchain and a file written outside the repository are all admitted — the admitted list is " +
-	"`ADMITTED` in lib/dev-mcp/hooks/bash/write/rules.ts, and adding a command there is a normal change. A " +
-	"redirect target this hook cannot read, such as one behind a variable, counts as inside the repository; name the " +
-	"path in full."
+export const GUIDANCE = buildDefaultGuidance(CLAUDE_GUIDANCE_TOOLS)

@@ -58,4 +58,21 @@ describe("Antigravity PostInvocation hook", () => {
 		expect(output.injectSteps?.[0]?.systemMessage?.systemMessage).toContain("packages/core/lib/math/stats.ts")
 		expect(output.terminationBehavior).toBeUndefined()
 	})
+
+	it("skips symbol-precheck for edits outside the repository", async () => {
+		const conversationID = `post-inv-outside-${process.pid}-${Date.now()}`
+
+		await recordPendingEdit(conversationID, {
+			filePath: "/tmp/antigravity-artifact-scratch.ts",
+			source: "export function percentile(xs: number[], p: number) {\n\treturn 0\n}\n",
+		})
+
+		const output = runPostInvocation({
+			hookEventName: "PostInvocation",
+			conversationId: conversationID,
+			cwd: REPO_ROOT,
+		})
+
+		expect(output).toEqual({})
+	})
 })

@@ -7,8 +7,8 @@
  * and asks Antigravity to continue for one corrective pass when error-severity findings appear.
  *
  * The lint policy lives in `#dev-mcp/hooks/vale/check-core`, shared with the Claude Code and Codex adapters.
- * This module reads Antigravity's `continuationActive` guard and locates the last
- * `PLANNER_RESPONSE` reply in `transcript_full.jsonl` beside `transcriptPath`.
+ * This module checks `continuationActive`, reads `transcriptPath` first, and falls back to
+ * `transcript_full.jsonl` only when the last `PLANNER_RESPONSE` marks `content` as truncated.
  */
 
 import { readLocalTextFile, readStandardInputJSON } from "@mailwoman/core/fs/readers"
@@ -23,17 +23,13 @@ interface TranscriptEntry {
 	type?: unknown
 	content?: unknown
 	tool_calls?: unknown
+	truncated_fields?: unknown
 }
 
-async function readLastReply(transcriptPath: string): Promise<string> {
-	// Compact `transcript.jsonl` truncates long replies.
-	// `transcript_full.jsonl` in the same directory stores the complete text when present.
-	const fullPath = resolvePath(dirname(transcriptPath), "transcript_full.jsonl")
-	const targetPath = (await pathExists(fullPath)) ? fullPath : transcriptPath
+async function findLastReplyEntry(path: string): Promise<TranscriptEntry | null> {
+	if (!(await pathExists(path))) return null
 
-	if (!(await pathExists(targetPath))) return ""
-
-	const candidates = TextSpliterator.from(await readLocalTextFile(targetPath))
+	const candidates = TextSpliterator.from(await readLocalTextFile(path))
 		.filter((line) => line.includes('"PLANNER_RESPONSE"'))
 		.toArray()
 
@@ -44,10 +40,31 @@ async function readLastReply(transcriptPath: string): Promise<string> {
 
 		if (Array.isArray(entry.tool_calls) && entry.tool_calls.length) continue
 
-		if (typeof entry.content === "string" && entry.content.trim()) return entry.content
+		if (typeof entry.content === "string" && entry.content.trim()) return entry
 	}
 
-	return ""
+	return null
+}
+
+async function readLastReply(transcriptPath: string): Promise<string> {
+	const compactEntry = await findLastReplyEntry(transcriptPath)
+
+	const contentTruncated =
+		Array.isArray(compactEntry?.truncated_fields) && compactEntry.truncated_fields.includes("content")
+
+	if (compactEntry && !contentTruncated && typeof compactEntry.content === "string") {
+		return compactEntry.content
+	}
+
+	const fullPath = resolvePath(dirname(transcriptPath), "transcript_full.jsonl")
+
+	if (fullPath !== resolvePath(transcriptPath)) {
+		const fullEntry = await findLastReplyEntry(fullPath)
+
+		if (fullEntry && typeof fullEntry.content === "string") return fullEntry.content
+	}
+
+	return typeof compactEntry?.content === "string" ? compactEntry.content : ""
 }
 
 async function main(): Promise<void> {

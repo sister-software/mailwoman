@@ -81,4 +81,35 @@ describe("Antigravity Vale Stop hook", () => {
 			await runStopWithReply("The robust model returned a result.", { terminationReason: "USER_CANCELED" })
 		).toEqual({})
 	})
+
+	it("uses compact transcript.jsonl without opening transcript_full.jsonl when content is untruncated", async () => {
+		const dir = fixtures.use(await temporaryDirectory("mw-agy-stop-compact-")).path
+		const compactPath = dir("transcript.jsonl")
+		const fullPath = dir("transcript_full.jsonl")
+
+		await writeLocalTextFile(
+			`${stringifyJSON({ step_index: 1, type: "PLANNER_RESPONSE", content: "The test passed.", truncated_fields: ["thinking"] })}\n`,
+			compactPath
+		)
+
+		// Put a failing phrase in transcript_full.jsonl to prove the hook didn't fall back to it.
+		await writeLocalTextFile(
+			`${stringifyJSON({ step_index: 1, type: "PLANNER_RESPONSE", content: "The robust model returned a result." })}\n`,
+			fullPath
+		)
+
+		const result = spawnProcessSync(process.execPath, [HOOK], {
+			input: stringifyJSON({
+				hookEventName: "Stop",
+				transcriptPath: compactPath.toString(),
+				continuationActive: false,
+				terminationReason: "NO_TOOL_CALL",
+			}),
+			encoding: "utf8",
+		})
+
+		expect(result.status).toBe(0)
+		expect(result.stderr).toBe("")
+		expect(parseJSONStrict<StopOutput>(result.stdout)).toEqual({})
+	})
 })

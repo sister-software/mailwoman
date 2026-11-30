@@ -14,11 +14,16 @@
 import { readStandardInputJSON } from "@mailwoman/core/fs/readers"
 import { repoRootPath } from "@mailwoman/core/paths"
 import { stringifyJSON } from "@mailwoman/core/values/json"
-import { relative, resolvePath } from "path-ts"
+import { isAbsolute, relative, resolvePath } from "path-ts"
 
 import { drainPendingEdits } from "#dev-mcp/hooks/antigravity/edit-queue"
-import { lintEditedFile } from "#dev-mcp/hooks/vale/edit/check"
-import { extractDeclaredSymbols, findDeclarations, formatFindings, selectReportable } from "#dev-mcp/symbol"
+
+function isInsideRepository(filePath: string, repoRoot: string, cwd: string): boolean {
+	const resolved = resolvePath(cwd, filePath)
+	const repoRelative = relative(repoRoot, resolved).replaceAll("\\", "/")
+
+	return repoRelative.length > 0 && !repoRelative.startsWith("..") && !isAbsolute(repoRelative)
+}
 
 async function main(): Promise<void> {
 	const payload = await readStandardInputJSON<Record<string, unknown>>().catch(() => null)
@@ -38,11 +43,23 @@ async function main(): Promise<void> {
 		return
 	}
 
-	const cwd = typeof payload?.cwd === "string" && payload.cwd ? payload.cwd : repoRootPath()
+	const repoRoot = repoRootPath().replace(/\/$/u, "")
+	const cwd = typeof payload?.cwd === "string" && payload.cwd ? payload.cwd : repoRoot
+	const repoEdits = edits.filter((edit) => isInsideRepository(edit.filePath, repoRoot, cwd))
+
+	if (!repoEdits.length) {
+		process.stdout.write("{}")
+
+		return
+	}
+
+	const [{ lintEditedFile }, { extractDeclaredSymbols, findDeclarations, formatFindings, selectReportable }] =
+		await Promise.all([import("#dev-mcp/hooks/vale/edit/check"), import("#dev-mcp/symbol")])
+
 	const messages: string[] = []
 	let hasValeErrors = false
 
-	for (const edit of edits) {
+	for (const edit of repoEdits) {
 		const declared = extractDeclaredSymbols(edit.source)
 
 		if (!declared.length) continue
@@ -58,7 +75,7 @@ async function main(): Promise<void> {
 		}
 	}
 
-	const uniquePaths = [...new Set(edits.map((edit) => resolvePath(cwd, edit.filePath)))]
+	const uniquePaths = [...new Set(repoEdits.map((edit) => resolvePath(cwd, edit.filePath)))]
 
 	for (const filePath of uniquePaths) {
 		const report = await lintEditedFile(filePath, cwd)

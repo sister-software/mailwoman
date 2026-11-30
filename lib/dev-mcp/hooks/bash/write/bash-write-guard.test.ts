@@ -10,7 +10,7 @@ import { fileURLToPath } from "@mailwoman/core/module/file-url"
 import { repoRootPath } from "@mailwoman/core/paths"
 import { describe, expect, it } from "vitest"
 
-import { judgeCommand } from "#dev-mcp/hooks/bash/write/rules"
+import { ANTIGRAVITY_GUIDANCE_TOOLS, judgeCommand } from "#dev-mcp/hooks/bash/write/rules"
 import { runHook } from "#dev-mcp/test/hook-harness"
 
 const HOOK = fileURLToPath(import.meta.resolve("#dev-mcp/hooks/bash/write/guard"))
@@ -117,6 +117,22 @@ describe("bash-write-guard: a Modal launch this shell could kill", () => {
 
 	it("still points a file-write refusal at the Write tool", () => {
 		expect(guidanceFor(`sed -i 's/a/b/' AGENTS.md`)).toContain("Edit tool")
+	})
+
+	it("substitutes harness-specific tool names when options.tools is passed", () => {
+		const editGuidance = judgeCommand(`sed -i 's/a/b/' AGENTS.md`, REPO_ROOT, REPO_ROOT, {
+			tools: ANTIGRAVITY_GUIDANCE_TOOLS,
+		})?.guidance
+
+		expect(editGuidance).toContain("`edit_file`")
+		expect(editGuidance).toContain("`write_file`")
+
+		const timeoutGuidance = judgeCommand(`timeout 60 node x.ts`, REPO_ROOT, REPO_ROOT, {
+			tools: ANTIGRAVITY_GUIDANCE_TOOLS,
+		})?.guidance
+
+		expect(timeoutGuidance).toContain("WaitMsBeforeAsync")
+		expect(timeoutGuidance).toContain("`schedule`")
 	})
 
 	it("explains removal rather than the Write tool", () => {
