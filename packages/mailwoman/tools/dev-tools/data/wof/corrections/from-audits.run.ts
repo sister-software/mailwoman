@@ -147,7 +147,9 @@ interface RecordRow {
 function nameKeysOf(record: RecordRow): Set<string> {
 	const names = (namesOf.all(record.id) as Array<{ name: string }>).map((row) => row.name)
 
-	return new Set([record.name ?? "", ...names].map((name) => normalizeLocalityForKey(name) as string).filter(Boolean))
+	return new Set(
+		[record.name ?? "", ...names].map((name) => String(normalizeLocalityForKey(name))).filter((key) => key.length > 0)
+	)
 }
 
 // ── GeoNames gap ────────────────────────────────────────────────────────────

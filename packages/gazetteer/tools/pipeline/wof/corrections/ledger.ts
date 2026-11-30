@@ -153,7 +153,11 @@ export function isSupportedCorrectionOp(op: CorrectionOp | null): op is Supporte
  */
 function issuesOf(error: z.ZodError, prefix = ""): string {
 	return error.issues
-		.map((issue) => `${[prefix, ...issue.path].filter(Boolean).join(".") || "entry"}: ${issue.message}`)
+		.map((issue) => {
+			const segments = prefix ? [prefix, ...issue.path] : issue.path
+
+			return `${segments.map((segment) => String(segment)).join(".") || "entry"}: ${issue.message}`
+		})
 		.join("; ")
 }
 

@@ -345,7 +345,7 @@ export function wofPopulationRank(population: number): number {
 /**
  * Adds a name under `name:<language>_x_<kind>`.
  */
-export function addName(
+function addName(
 	feature: WOFRecordFeature,
 	entry: CorrectionEntryOf<typeof CorrectionOp.AddName>,
 	source: SourceStatement
@@ -386,7 +386,7 @@ export function addName(
 /**
  * Moves a name from `name:<language>_x_<from_kind>` to `name:<language>_x_<to_kind>`.
  */
-export function retypeName(
+function retypeName(
 	feature: WOFRecordFeature,
 	entry: CorrectionEntryOf<typeof CorrectionOp.RetypeName>,
 	source: SourceStatement
@@ -430,7 +430,7 @@ export function retypeName(
 /**
  * Removes a name from `name:<language>_x_<kind>`, and the property with its last name.
  */
-export function removeName(
+function removeName(
 	feature: WOFRecordFeature,
 	entry: CorrectionEntryOf<typeof CorrectionOp.RemoveName>,
 	source: SourceStatement
@@ -468,7 +468,7 @@ export function removeName(
  * A GeoNames figure is written to `gn:population` too, and a Wikidata figure to `wd:population`.
  * `src:population_date` is dropped, because it dated the figure this one replaces.
  */
-export function setPopulation(
+function setPopulation(
 	feature: WOFRecordFeature,
 	entry: CorrectionEntryOf<typeof CorrectionOp.SetPopulation>,
 	source: SourceStatement
@@ -513,7 +513,7 @@ function sixPlaces(value: number): number {
  * The admin ingest stores the label point when a record has one and the geometry point
  * otherwise, so the label point moves the stored point without touching the geometry.
  */
-export function setPoint(
+function setPoint(
 	feature: WOFRecordFeature,
 	entry: CorrectionEntryOf<typeof CorrectionOp.SetPoint>,
 	source: SourceStatement
@@ -555,7 +555,7 @@ export function setPoint(
 /**
  * Adds one key to `wof:concordances`.
  */
-export function addConcordance(
+function addConcordance(
 	feature: WOFRecordFeature,
 	entry: CorrectionEntryOf<typeof CorrectionOp.AddConcordance>,
 	source: SourceStatement
@@ -618,7 +618,7 @@ export function addConcordance(
  * with the parent and the record added under their placetypes.
  * `parent` is the new parent's record, or `null` when the clone holds none.
  */
-export function setParent(
+function setParent(
 	feature: WOFRecordFeature,
 	entry: CorrectionEntryOf<typeof CorrectionOp.SetParent>,
 	source: SourceStatement,

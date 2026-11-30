@@ -1,9 +1,10 @@
 // SPDX-FileCopyrightText: Teffen Ellis and Mailwoman contributors
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
+import { stringifyJSON } from "@mailwoman/core/values/json"
 import { describe, expect, it } from "vitest"
 
-import { extractParsedWOFFeature } from "#tools/pipeline/admin/wof/feature"
+import { extractWOFFeature } from "#tools/pipeline/admin/wof/feature"
 import { correctionEntrySchema, type CorrectionEntry } from "#tools/pipeline/wof/corrections/ledger"
 import {
 	applyCorrection,
@@ -299,7 +300,7 @@ describe("add_name", () => {
 	it("writes each ingested kind as a name the admin ingest reads", () => {
 		for (const kind of INGESTED_NAME_KINDS) {
 			const { feature, notes } = applied(apply("add_name", { name: "Spfld", language: "und", kind }))
-			const extracted = extractParsedWOFFeature(feature as never, new Set(["locality"]))
+			const extracted = extractWOFFeature(stringifyJSON(feature), new Set(["locality"]))
 
 			expect(extracted?.names).toContainEqual(expect.objectContaining({ name: "Spfld", privateuse: kind }))
 			expect(notes).toEqual([])
@@ -308,7 +309,7 @@ describe("add_name", () => {
 
 	it("notes a kind the admin ingest leaves out", () => {
 		const { feature, notes } = applied(apply("add_name", { name: "Calhoun", language: "eng", kind: "historical" }))
-		const extracted = extractParsedWOFFeature(feature as never, new Set(["locality"]))
+		const extracted = extractWOFFeature(stringifyJSON(feature), new Set(["locality"]))
 
 		expect(extracted?.names.map((name) => name.name)).not.toContain("Calhoun")
 		expect(notes).toHaveLength(1)
@@ -412,7 +413,7 @@ describe("set_population", () => {
 		})
 
 		expect("src:population_date" in feature.properties).toBe(false)
-		expect(extractParsedWOFFeature(feature as never, new Set(["locality"]))?.population).toBe(250_000)
+		expect(extractWOFFeature(stringifyJSON(feature), new Set(["locality"]))?.population).toBe(250_000)
 	})
 
 	it("refuses the population the record already states", () => {
@@ -448,7 +449,7 @@ describe("set_point", () => {
 			"geom:latitude": 40.1,
 		})
 
-		expect(extractParsedWOFFeature(feature as never, new Set(["locality"]))?.point).toEqual({
+		expect(extractWOFFeature(stringifyJSON(feature), new Set(["locality"]))?.point).toEqual({
 			latitude: 39.801723,
 			longitude: -89.6437,
 		})
@@ -518,7 +519,7 @@ describe("set_parent", () => {
 		])
 
 		expect(feature.properties["wof:belongsto"]).toEqual([5, 6, 8, 9])
-		expect(extractParsedWOFFeature(feature as never, new Set(["locality"]))?.parent_id).toBe(9)
+		expect(extractWOFFeature(stringifyJSON(feature), new Set(["locality"]))?.parent_id).toBe(9)
 	})
 
 	it("builds one branch under a parent that states no hierarchy", () => {
