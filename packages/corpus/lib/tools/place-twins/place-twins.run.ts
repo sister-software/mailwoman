@@ -42,7 +42,7 @@ import {
 	pilotLabelingRequests,
 	readLabelingBatch,
 	submitLabelingBatch,
-	tally,
+	countEach,
 	toLabelingChunks,
 } from "#tools/anthropic/labeling"
 import {
@@ -409,9 +409,9 @@ if (mode === "census") {
 		unmatchedSettlements: settlements,
 		withAWOFRecordInRadius: comparisons.length,
 		radiusKm: MATCH_RADIUS_KM,
-		bySource: tally(sources),
-		byComparison: tally(comparisons),
-		romanizedSimilarity: tally(similarities.map((value) => (Math.floor(value * 10) / 10).toFixed(1))),
+		bySource: countEach(sources),
+		byComparison: countEach(comparisons),
+		romanizedSimilarity: countEach(similarities.map((value) => (Math.floor(value * 10) / 10).toFixed(1))),
 	}
 
 	await writeLocalJSONFile(census, out("census.json"))
@@ -506,17 +506,17 @@ if (mode === "census") {
 		failedRequests: failed.length,
 		failedItems: failed.reduce((sum, chunk) => sum + chunk.items, 0),
 		paired: paired.length,
-		pairedBySource: tally(paired.map((row) => row.source)),
+		pairedBySource: countEach(paired.map((row) => row.source)),
 		pairedHighConfidence: paired.filter((row) => row.confidence === "high").length,
-		reasons: tally(rows.map((row) => row.reason)),
-		confidences: tally(rows.map((row) => row.confidence)),
+		reasons: countEach(rows.map((row) => row.reason)),
+		confidences: countEach(rows.map((row) => row.confidence)),
 		reasonsByComparison: Object.fromEntries(
 			Object.values(NameComparison).map((comparison) => [
 				comparison,
-				tally(rows.filter((row) => row.comparison === comparison).map((row) => row.reason)),
+				countEach(rows.filter((row) => row.comparison === comparison).map((row) => row.reason)),
 			])
 		),
-		pairedCountries: Object.keys(tally(paired.map((row) => row.country))).length,
+		pairedCountries: Object.keys(countEach(paired.map((row) => row.country))).length,
 		costUSD,
 	}
 

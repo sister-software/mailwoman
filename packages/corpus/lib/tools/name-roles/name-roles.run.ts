@@ -31,7 +31,7 @@ import {
 	pilotLabelingRequests,
 	readLabelingBatch,
 	submitLabelingBatch,
-	tally,
+	countEach,
 	toLabelingChunks,
 } from "#tools/anthropic/labeling"
 import {
@@ -278,11 +278,11 @@ if (mode === "pilot") {
 		labeled: rows.length,
 		failedRequests: failed.length,
 		failedItems: failed.reduce((sum, chunk) => sum + chunk.items, 0),
-		roles: tally(rows.map((row) => row.role)),
-		bases: tally(rows.map((row) => row.basis)),
-		confidences: tally(rows.map((row) => row.confidence)),
-		rolesAmongCollisions: tally(rows.filter((row) => row.collisions > 0).map((row) => row.role)),
-		rolesWithANearCollision: tally(
+		roles: countEach(rows.map((row) => row.role)),
+		bases: countEach(rows.map((row) => row.basis)),
+		confidences: countEach(rows.map((row) => row.confidence)),
+		rolesAmongCollisions: countEach(rows.filter((row) => row.collisions > 0).map((row) => row.role)),
+		rolesWithANearCollision: countEach(
 			rows.filter((row) => row.nearest_km != null && row.nearest_km <= NEAR_COLLISION_KM).map((row) => row.role)
 		),
 		costUSD,

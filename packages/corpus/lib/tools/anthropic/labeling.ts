@@ -244,7 +244,7 @@ export async function collectLabelingBatch<Item, Label>(
 		record,
 		labeled,
 		failed,
-		resultsByType: tally(results.map((result) => result.result.type)),
+		resultsByType: countEach(results.map((result) => result.result.type)),
 		costUSD: Number(batchCostUSD(results, batchPrice(record.model)).toFixed(2)),
 	}
 }
@@ -252,7 +252,7 @@ export async function collectLabelingBatch<Item, Label>(
 /**
  * Counts each distinct value.
  */
-export function tally(values: Iterable<string>): Record<string, number> {
+export function countEach(values: Iterable<string>): Record<string, number> {
 	const counts: Record<string, number> = {}
 
 	for (const value of values) {

@@ -183,7 +183,9 @@ export async function readShapeSeeds(options: { placesParquet: string; wofDataba
 		.execute()
 
 	for (const row of countryRows) {
-		// `XX` is WOF's code for a place of no recorded country, so a record filed under it names none of them.
+		// `XX` is WOF's code for a place of no recorded country, so a record filed under
+		// it belongs to no country's row. country-branch: `XX` is WOF's placeholder for an
+		// unrecorded country, a sentinel of the source and no country's rule.
 		if (row.country && row.country !== "XX" && row.name && !countryRecord.has(row.country)) {
 			countryRecord.set(row.country, { id: row.id, name: row.name })
 		}

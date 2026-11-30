@@ -135,7 +135,7 @@ export interface SeedInput {
 /**
  * A region abbreviation a form may write: one to three Latin letters or digits, the #3156 census's filter.
  */
-export function isWritableRegionAbbreviation(abbreviation: string): boolean {
+function isWritableRegionAbbreviation(abbreviation: string): boolean {
 	return /^[A-Za-z0-9]{1,3}$/u.test(abbreviation)
 }
 
