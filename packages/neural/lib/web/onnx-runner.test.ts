@@ -6,10 +6,11 @@ import { pathExists } from "@mailwoman/core/fs/readers/stat"
 import { describe, expect, test } from "vitest"
 
 import { NeuralAddressClassifier } from "#classifier"
+import { segmentByteUnits } from "#input/byte-units"
 import { MailwomanTokenizer } from "#input/tokenizer"
 import { WebONNXRunner } from "#web/onnx-runner"
 import { resolveWeights } from "#weights"
-import { readLabelsFromModelCard } from "#weights/channels"
+import { readEncoderFromModelCard, readLabelsFromModelCard } from "#weights/channels"
 
 import { installORTWasmBinary } from "../../test/ort-wasm-binary.ts"
 
@@ -37,12 +38,23 @@ await installORTWasmBinary()
 describe.skipIf(!haveWeights)("WebONNXRunner", () => {
 	test("loads a real model and produces logits of the expected shape", async () => {
 		const modelBytes = new Uint8Array(await readLocalBuffer(weights!.modelPath))
+		const encoder = await readEncoderFromModelCard(weights!.modelCardPath ?? null)
 		const runner = await WebONNXRunner.fromBytes(modelBytes)
-		const tokenIDs = [1, 2, 3, 4, 5]
-		const result = await runner.infer(tokenIDs)
+		let expectedLength: number
+		let result: Awaited<ReturnType<WebONNXRunner["infer"]>>
+
+		if (encoder.kind === "byte-stem") {
+			const units = segmentByteUnits("123 Main St, Springfield, IL 62704")
+			expectedLength = units.length
+			result = await runner.inferByteStem(units, encoder.byteWindow)
+		} else {
+			const tokenIDs = [1, 2, 3, 4, 5]
+			expectedLength = tokenIDs.length
+			result = await runner.infer(tokenIDs)
+		}
 
 		expect(result.numLabels).toBeGreaterThan(0)
-		expect(result.logits).toHaveLength(tokenIDs.length)
+		expect(result.logits).toHaveLength(expectedLength)
 		expect(result.logits[0]?.length).toBe(result.numLabels)
 
 		for (const row of result.logits) {
@@ -54,14 +66,22 @@ describe.skipIf(!haveWeights)("WebONNXRunner", () => {
 
 	test("Classifier.parse works with a WebONNXRunner injected", async () => {
 		const modelBytes = new Uint8Array(await readLocalBuffer(weights!.modelPath))
-
-		const [tokenizer, runner] = await Promise.all([
-			MailwomanTokenizer.loadFromFile(weights!.tokenizerPath),
-			WebONNXRunner.fromBytes(modelBytes),
-		])
-
+		const encoder = await readEncoderFromModelCard(weights!.modelCardPath ?? null)
+		const runner = await WebONNXRunner.fromBytes(modelBytes)
 		const labels = await readLabelsFromModelCard(weights!.modelCardPath ?? null)
-		const classifier = new NeuralAddressClassifier({ tokenizer, runner, ...(labels ? { labels } : {}) })
+
+		const classifier =
+			encoder.kind === "byte-stem"
+				? new NeuralAddressClassifier({
+						byteStem: { byteWindow: encoder.byteWindow, maxLength: encoder.maxLength },
+						runner,
+						...(labels ? { labels } : {}),
+					})
+				: new NeuralAddressClassifier({
+						tokenizer: await MailwomanTokenizer.loadFromFile(weights!.tokenizerPath),
+						runner,
+						...(labels ? { labels } : {}),
+					})
 
 		const tree = await classifier.parse("123 Main St, Springfield, IL 62704")
 		expect(tree.raw).toBe("123 Main St, Springfield, IL 62704")

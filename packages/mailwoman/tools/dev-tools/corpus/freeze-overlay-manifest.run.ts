@@ -77,15 +77,29 @@ interface OverlayPlan {
 	appliedAt?: string
 }
 
+interface CompactionReport {
+	compacted_at?: string
+}
+
 const manifest = await readLocalJSONFile<OverlayManifest>(values.manifest)
 const base = await readLocalJSONFile<TrainingManifest>(values["base-training-manifest"])
 const corpusVersion = values["corpus-version"] ?? `v${manifest.corpus_version}`
 
 const planPath = resolvePath(dirname(values.manifest), "OVERLAY_PLAN.json")
 const plan = (await pathExists(planPath)) ? await readLocalJSONFile<OverlayPlan>(planPath) : null
+const compactionPath = resolvePath(dirname(values.manifest), "COMPACTION_REPORT.json")
 
-if (!plan?.appliedAt) {
-	throw new Error(`${planPath} records no appliedAt, so when this corpus came to exist is unknown`)
+const compaction =
+	!plan?.appliedAt && (await pathExists(compactionPath))
+		? await readLocalJSONFile<CompactionReport>(compactionPath)
+		: null
+
+const builtAt = plan?.appliedAt ?? compaction?.compacted_at
+
+if (!builtAt) {
+	throw new Error(
+		`${planPath} records no appliedAt and ${compactionPath} records no compacted_at, so when this corpus came to exist is unknown`
+	)
 }
 
 const files = baseManifestFiles<(typeof manifest)["files"][number]>(manifest).map((file) =>
@@ -115,7 +129,7 @@ console.log(`${corpusVersion}: ${folded} files folded from their records, ${rere
 
 const frozen = freezeTrainingManifest({
 	corpusVersion,
-	builtAt: plan.appliedAt,
+	builtAt,
 	profile: base.profile,
 	rowsBySource: rowsBySourceFromTally(tally),
 	decisionTable: await readSourceDecisionTable(),

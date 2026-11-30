@@ -98,7 +98,23 @@
 		"B-intersection_a",
 		"I-intersection_a",
 		"B-intersection_b",
-		"I-intersection_b"
+		"I-intersection_b",
+		"B-prefecture",
+		"I-prefecture",
+		"B-municipality",
+		"I-municipality",
+		"B-district",
+		"I-district",
+		"B-block",
+		"I-block",
+		"B-sub_block",
+		"I-sub_block",
+		"B-building_number",
+		"I-building_number",
+		"B-building_name",
+		"I-building_name",
+		"B-locality_unit",
+		"I-locality_unit"
 	],
 	"components_supported": [
 		"country",
@@ -116,7 +132,15 @@
 		"unit",
 		"po_box",
 		"intersection_a",
-		"intersection_b"
+		"intersection_b",
+		"prefecture",
+		"municipality",
+		"district",
+		"block",
+		"sub_block",
+		"building_number",
+		"building_name",
+		"locality_unit"
 	],
 	"files": {
 		"model_card": "model-card.json"

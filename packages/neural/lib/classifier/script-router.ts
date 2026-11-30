@@ -269,13 +269,10 @@ export class ScriptRoutedClassifier<C extends RoutableClassifier = RoutableClass
 	async forInput(text: string): Promise<C> {
 		const family = scriptFamilyForText(text, this.queryShapeGeneration)
 
-		// A primary using `char` or unified `byte-stem` handles every script directly without rerouting.
-		if (
-			!family ||
-			this.primary.encoder === "char" ||
-			this.primary.encoder === "byte-stem" ||
-			this.#unavailable.has(family)
-		) {
+		// A primary using the `char` encoder handles CJK inputs directly without rerouting.
+		// A `byte-stem` primary trains on the Latin/global corpus without CJK structured
+		// registers, so CJK script inputs still route to the `cjk` family.
+		if (!family || this.primary.encoder === "char" || this.#unavailable.has(family)) {
 			return this.primary
 		}
 

@@ -48,6 +48,7 @@ import { type Browser, chromium } from "playwright"
 import { afterAll, beforeAll, describe, expect, test } from "vitest"
 
 import { resolveWeights, type ResolvedWeights } from "#index"
+import { readEncoderFromModelCard, readFormatFromModelCard } from "#weights/channels"
 
 /**
  * Raw bytes of `model.onnx`, budgeted to leave room for a quantization change
@@ -536,6 +537,8 @@ interface BrowserSLOAPI {
 	initRunner(options: {
 		modelURL: string
 		tokenizerURL: string
+		byteWindow: number | null
+		dynamicSequenceLength: boolean
 	}): Promise<{ backend: string | null; tokenizerMs: number; sessionMs: number; totalMs: number }>
 	warm(texts: readonly string[], iterations: number, warmupIterations: number): Promise<number[]>
 	heapSupported(): boolean
@@ -593,6 +596,7 @@ const BROWSER_ENTRY_SOURCE = [
 	// A `#` specifier resolves against the nearest `package.json`, so it reads
 	// the root manifest there and fails.
 	// The entry therefore imports the package's public subpaths.
+	'import { segmentByteUnits } from "@mailwoman/neural/input/byte-units"',
 	'import { MailwomanTokenizer } from "@mailwoman/neural/input/tokenizer"',
 	'import { WebONNXRunner } from "@mailwoman/neural/web/onnx-runner"',
 	"",
@@ -604,6 +608,7 @@ const BROWSER_ENTRY_SOURCE = [
 	"const HEAP_SAMPLE_INTERVAL_MS = 50",
 	"const bytesByURL = new Map()",
 	"let tokenizer = null",
+	"let byteWindow = null",
 	"let runner = null",
 	"let peakHeapBytes = 0",
 	"",
@@ -632,13 +637,20 @@ const BROWSER_ENTRY_SOURCE = [
 	"async function initRunner(options) {",
 	"	const modelBytes = bytesByURL.get(options.modelURL)",
 	"	const tokenizerBytes = bytesByURL.get(options.tokenizerURL)",
-	"	if (!modelBytes || !tokenizerBytes) throw new Error('initRunner called before download()')",
+	"	if (!modelBytes || (options.byteWindow == null && !tokenizerBytes)) throw new Error('initRunner called before download()')",
 	"	const t0 = performance.now()",
-	"	tokenizer = await MailwomanTokenizer.loadFromBytes(tokenizerBytes)",
+	"	byteWindow = options.byteWindow",
+	"	if (byteWindow == null) {",
+	"		tokenizer = await MailwomanTokenizer.loadFromBytes(tokenizerBytes)",
+	"	}",
 	"	const tokenizerReady = performance.now()",
-	'	const nextRunner = await WebONNXRunner.fromBytes(modelBytes, { wasmPathsRoot: "/ort/" })',
+	'	const nextRunner = await WebONNXRunner.fromBytes(modelBytes, { wasmPathsRoot: "/ort/", ...(options.dynamicSequenceLength ? { fixedSeqLen: null } : {}) })',
 	"	// The session is built lazily; this forces it, which is the cost the number is about.",
-	"	await nextRunner.infer([0])",
+	"	if (byteWindow != null) {",
+	"		await nextRunner.inferByteStem(segmentByteUnits('a'), byteWindow)",
+	"	} else {",
+	"		await nextRunner.infer([0])",
+	"	}",
 	"	const done = performance.now()",
 	"	runner = nextRunner",
 	"	sampleHeap()",
@@ -651,13 +663,17 @@ const BROWSER_ENTRY_SOURCE = [
 	"}",
 	"",
 	"async function warm(texts, iterations, warmupIterations) {",
-	"	if (!tokenizer || !runner) throw new Error('warm() called before initRunner()')",
+	"	if (!runner || (byteWindow == null && !tokenizer)) throw new Error('warm() called before initRunner()')",
 	"	const durations = []",
 	"	for (let i = 0; i < warmupIterations + iterations; i++) {",
 	"		const text = texts[i % texts.length]",
 	"		const t0 = performance.now()",
-	"		const encoded = tokenizer.encode(text)",
-	"		await runner.infer(encoded.ids)",
+	"		if (byteWindow != null) {",
+	"			await runner.inferByteStem(segmentByteUnits(text), byteWindow)",
+	"		} else {",
+	"			const encoded = tokenizer.encode(text)",
+	"			await runner.infer(encoded.ids)",
+	"		}",
 	"		const elapsed = performance.now() - t0",
 	"		if (i >= warmupIterations) durations.push(elapsed)",
 	"	}",
@@ -889,9 +905,14 @@ async function measure(resolved: ResolvedWeights, ortDistLocator: string): Promi
 		[modelURL, tokenizerURL, ...evidenceURLs]
 	)
 
+	const encoder = await readEncoderFromModelCard(resolved.modelCardPath ?? null)
+	const format = await readFormatFromModelCard(resolved.modelCardPath ?? null)
+
 	const wasmInit = await page.evaluate((options) => globalThis.mwSLO.initRunner(options), {
 		modelURL,
 		tokenizerURL,
+		byteWindow: encoder.kind === "byte-stem" ? encoder.byteWindow : null,
+		dynamicSequenceLength: format?.dynamicSequenceLength === true,
 	})
 
 	const wasmRounds: WarmStats[] = []

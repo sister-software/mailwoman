@@ -29,8 +29,8 @@ components continues to apply and is not waived or relicensed by a commercial ag
 
 ## Attribution the training data requires
 
-The effective training manifest for corpus `v0.8.22-nz-overlay` records the sources one audited epoch of
-`packages/corpus/data/training-configs/v8.19.0-nz-v0822-s42.yaml` drew rows from. Rows under these terms require the statement that follows, reproduced in any redistribution:
+The effective training manifest for corpus `v0.9.0-compact` records the sources one audited epoch of
+`packages/corpus/data/training-configs/v9.0.0-bytestem-v090-s42.yaml` drew rows from. Rows under these terms require the statement that follows, reproduced in any redistribution:
 
 - © OpenStreetMap contributors. Data licensed under the Open Database License (ODbL) 1.0 (https://opendatacommons.org/licenses/odbl/1-0/); see https://www.openstreetmap.org/copyright. (`ODbL-1.0`: osm-ae, osm-al, osm-am, osm-ao, osm-ar, osm-aw, osm-az, osm-ba, osm-bb, osm-bd, osm-bh, osm-bm, osm-bn, osm-bs, osm-bt, osm-bw, osm-by, osm-bz, osm-cd, osm-ci, osm-cl, osm-co, osm-cr, osm-cu, osm-cw, osm-do, osm-dz, osm-ec, osm-eg, osm-ge, osm-gg, osm-gh, osm-gl, osm-gt, osm-hk, osm-ht, osm-id, osm-in, osm-iq, osm-ir, osm-je, osm-jm, osm-jo, osm-ke, osm-kg, osm-kh, osm-kw, osm-kz, osm-lb, osm-lk, osm-lr, osm-ma, osm-md, osm-me, osm-mg, osm-mk, osm-mm, osm-mn, osm-mo, osm-mt, osm-mv, osm-my, osm-mz, osm-na, osm-ng, osm-np, osm-om, osm-pa, osm-pe, osm-pf, osm-ph, osm-pk, osm-pr, osm-py, osm-qa, osm-rs, osm-ru, osm-rw, osm-sa, osm-sm, osm-sn, osm-sr, osm-sv, osm-th, osm-tj, osm-tm, osm-tn, osm-tt, osm-tz, osm-ua, osm-ug, osm-uz, osm-ve, osm-vi, osm-vn, osm-zm, osm-zw, rendered-bd-register, rendered-pk-register, spliced-sub-venue)
 

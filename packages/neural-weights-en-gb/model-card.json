@@ -130,7 +130,23 @@
 		"B-intersection_a",
 		"I-intersection_a",
 		"B-intersection_b",
-		"I-intersection_b"
+		"I-intersection_b",
+		"B-prefecture",
+		"I-prefecture",
+		"B-municipality",
+		"I-municipality",
+		"B-district",
+		"I-district",
+		"B-block",
+		"I-block",
+		"B-sub_block",
+		"I-sub_block",
+		"B-building_number",
+		"I-building_number",
+		"B-building_name",
+		"I-building_name",
+		"B-locality_unit",
+		"I-locality_unit"
 	],
 	"components_supported": [
 		"country",
@@ -148,7 +164,15 @@
 		"unit",
 		"po_box",
 		"intersection_a",
-		"intersection_b"
+		"intersection_b",
+		"prefecture",
+		"municipality",
+		"district",
+		"block",
+		"sub_block",
+		"building_number",
+		"building_name",
+		"locality_unit"
 	],
 	"notes": "6.6.1 is the release where GB dependent_locality actually WORKS on what ships: the prior alone on the untouched v385 base. History for readers of 6.6.0's card: that card's numbers (69/69 @ δ=5 etc.) were measured on a staged candidate checkpoint (feed-8k) that failed the Gauntlet's metamorphic layer and was never promoted — on the SHIPPED model, δ=5 did nothing (0/69). The Option-A sweep found v385's deficit uniform and δ=10 sufficient; the anchored-adjacent probe path (neural 7.7.0) then added comma-free coverage at a 0.062% venue floor, superseding the comma-scoped-v1 framing before it shipped. The two comma'd-board misses of earlier cards are gone (69/69 tag-correct at δ=10); the comma-free board's 19 misses are 17 Viterbi path-level fusions (bias wins per-token, the global path routes through a fused street/locality run — a model-side ceiling the prior cannot cross) + 2 non-adjacent-geometry rows. Venue-confound floors documented honestly: 3.338% on the comma'd board (segment path, 217/6500 — the street-verbatim-child residual), 0.062% on the comma-free board (anchored path, 4/6500). All numbers: .superpowers/sdd/task-8-report.md §§ 'Option A', 'Ship battery', 'Experiment 0', 'v1.1 anchored-mode battery'; design record: docs/superpowers/plans/2026-07-24-pair-prior-comma-scope-{KIMI_HANDOFF,BRAINSTORM_RESPONSE}.md.",
 	"eval": {

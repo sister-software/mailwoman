@@ -105,7 +105,7 @@ async function open(name: string, basis: CoverageBasis) {
 describe("uprnAbsenceAt", () => {
 	it("an empty DESIGNATED cell yields an exclusion", async () => {
 		const deps = await open("designated.db", CoverageBasis.Designated)
-		const e = await uprnAbsenceAt({ ...deps, ...EDINBURGH, radiusM: 250 })
+		const e = await uprnAbsenceAt({ ...deps, ...EDINBURGH, radiusM: 250, country: "GB" })
 
 		expect(e).not.toBeNull()
 		expect(e!.scope.basis).toBe("designated")
@@ -117,24 +117,30 @@ describe("uprnAbsenceAt", () => {
 	it("a point within the radius yields null — presence is not this probe's business", async () => {
 		const deps = await open("present.db", CoverageBasis.Designated)
 
-		await expect(uprnAbsenceAt({ ...deps, ...WESTMINSTER, radiusM: 250 })).resolves.toBeNull()
+		await expect(uprnAbsenceAt({ ...deps, ...WESTMINSTER, radiusM: 250, country: "GB" })).resolves.toBeNull()
 	})
 
 	it("an empty SOURCE_PRESENT cell yields null — the check refuses regardless of emptiness", async () => {
 		const deps = await open("sourcepresent.db", CoverageBasis.SourcePresent)
 
-		await expect(uprnAbsenceAt({ ...deps, ...EDINBURGH, radiusM: 250 })).resolves.toBeNull()
+		await expect(uprnAbsenceAt({ ...deps, ...EDINBURGH, radiusM: 250, country: "GB" })).resolves.toBeNull()
 	})
 
 	it("a point outside any covered cell yields null — unsurveyed is unknown, not absence", async () => {
 		const deps = await open("outside.db", CoverageBasis.Designated)
 
-		await expect(uprnAbsenceAt({ ...deps, ...NEW_YORK, radiusM: 250 })).resolves.toBeNull()
+		await expect(uprnAbsenceAt({ ...deps, ...NEW_YORK, radiusM: 250, country: "GB" })).resolves.toBeNull()
 	})
 
 	it("a non-GB country yields null even inside a covered cell", async () => {
 		const deps = await open("scoped.db", CoverageBasis.Designated)
 
 		await expect(uprnAbsenceAt({ ...deps, ...EDINBURGH, radiusM: 250, country: "FR" })).resolves.toBeNull()
+	})
+
+	it("an omitted country yields null because the probe is country-scoped", async () => {
+		const deps = await open("unknown-country.db", CoverageBasis.Designated)
+
+		await expect(uprnAbsenceAt({ ...deps, ...EDINBURGH, radiusM: 250 })).resolves.toBeNull()
 	})
 })

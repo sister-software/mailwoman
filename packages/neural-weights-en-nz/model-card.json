@@ -111,7 +111,23 @@
 		"B-intersection_a",
 		"I-intersection_a",
 		"B-intersection_b",
-		"I-intersection_b"
+		"I-intersection_b",
+		"B-prefecture",
+		"I-prefecture",
+		"B-municipality",
+		"I-municipality",
+		"B-district",
+		"I-district",
+		"B-block",
+		"I-block",
+		"B-sub_block",
+		"I-sub_block",
+		"B-building_number",
+		"I-building_number",
+		"B-building_name",
+		"I-building_name",
+		"B-locality_unit",
+		"I-locality_unit"
 	],
 	"components_supported": [
 		"country",
@@ -129,7 +145,15 @@
 		"unit",
 		"po_box",
 		"intersection_a",
-		"intersection_b"
+		"intersection_b",
+		"prefecture",
+		"municipality",
+		"district",
+		"block",
+		"sub_block",
+		"building_number",
+		"building_name",
+		"locality_unit"
 	],
 	"notes": "6.6.2 is the NZ replication of GB's 6.6.1 story: the prior alone on the untouched v385 base, plus one NZ-specific decode rule. The NZ suburb board's as-written correct-rate was 74.4% pre-fix — every miss traced 1-for-1 to the 63/246 rows where suburb and town share the identical name (segment mode fused both into one dependent_locality span). The (x,x) rule closes that class completely (246/246). The comma-free anchored path was never affected (99.2% both before and after — the highest tag-correct measured on any NZ or GB board in the task-8 report). Venue-confound evidence is INTERIM (see eval.synthetic_venue_fp): no real NZ venue-name source exists on disk (poi.db has zero NZ rows; no NZ Overture/OSM extract; geonames/NZ.txt is a bare postcode reference) — acquisition tracked as issue #1279. All numbers: .superpowers/sdd/task-8-report.md §§ 'NZ arc: census + δ-sweep scoping (#1277)', 'en-nz battery'. EVIDENCE UPGRADE (2026-07-24, #1279 closed): venue-confound precision re-measured on 6,500 REAL Overture NZ rows — segment 3.569% (GB-comparable), anchored 0.862% (14x GB's floor, 5.8x under the bar; documented honestly, veto contingency not triggered). The synthetic interim board is retired.",
 	"eval": {

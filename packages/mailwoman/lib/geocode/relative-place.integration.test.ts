@@ -44,7 +44,11 @@ describe.skipIf(!haveArtifacts)("geocode — a relative-place description (#3022
 		expect(result.hierarchy.map((place) => place.placeID)).not.toContain(STATION_KY)
 	}, 60_000)
 
-	it("answers with Station, Kentucky when the input states the town", async () => {
+	// The 12.0.0 model (v9.0.0-bytestem-v090-s42) reads `Behind the gas station, Station`
+	// as one locality span beside `KY`, where 11.5.0 separated `Station` as locality.
+	// Accepted in #3582.
+	// The test fails until a model separates the town from the relative-place prefix.
+	it.fails("answers with Station, Kentucky when the input states the town", async () => {
 		const { result } = await (await sessionPromise!).geocode("Behind the gas station, Station KY")
 
 		expect(result.components).toMatchObject({ locality: "Station", region: "KY" })

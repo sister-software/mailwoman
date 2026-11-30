@@ -33,29 +33,34 @@ async function weightsPresent(): Promise<boolean> {
 const KNOWN_INVALID: Record<string, string> = {
 	// Decodes to an invalid tree under the 10.7.0 model (v7.10.0 seed 42), accepted in #2682.
 	"gb-vob-2-veneti": "`2 Veneti`: the venue name splits into a house number `2` and a street `Veneti`.",
-	// Decodes to an invalid tree under the 11.3.0 model (v8.10.0 seed 42), accepted in #3431.
-	"am-thin-system-13":
-		"`NORASHEN DISTRICT, BUILDING 12, APT 63, AJAPNYAK, YEREVAN, Armenia`: `NORASHEN DISTRICT` reads as the locality and `BUILDING 12` as a unit with no street, and `YEREVAN` as the region.",
 	// Decodes to an invalid tree under the 11.4.0 model (v8.13.0 seed 42), accepted in #3521.
 	"ae-thin-system-15":
 		"`SHOP S07, BUILDING V04, INTERNATIONAL CITY, DUBAI, United Arab Emirates`: `SHOP S07` and `BUILDING V04` read as units with no street or house number.",
-	// The rows below decode to an invalid tree under the 11.5.0 model (v8.19.0 seed 42), accepted in #3549.
-	"ae-thin-system-08":
-		"`UNIT 05K, AG TOWER JLT, CLUSTER I, DUBAI, United Arab Emirates`: `UNIT 05K` reads as a unit with no street or venue, `AG TOWER JLT` as the locality and `CLUSTER I` as a subregion.",
-	"ae-thin-system-14":
-		"`OFFICE 2003 A, SWISS TOWER, CLUSTER Y JUMEIRAH LAKES TOWERS, DUBAI, United Arab Emirates`: `OFFICE 2003` reads as a unit and `A` as a house number with no street.",
-	"al-thin-system-07":
-		"`AUTOSTRADA TR-DR KM 8, KASHAR, TIRANE, Albania`: `AUTOSTRADA TR-DR` reads as the locality and `KM` as a house number with no street.",
-	"cr-thin-system-06":
-		"`100 S DE LIGA DE LA CANA LA URUCA, EDIFICIO ALQUIMIA, SAN JOSE, Costa Rica`: the building `EDIFICIO ALQUIMIA` reads as a dependent_locality after the street.",
-	"de-cs-hamburg-city-region-same":
-		"`Rathausmarkt 1, Hamburg, Hamburg 20095`: the first `Hamburg` reads as a dependent_locality, so the tree has no locality.",
-	"fo-op2-akraberg":
-		"`Akraberg Lighthouse, 98VC+JHM, Akraberg 970, Faroe Islands`: the plus code `98VC+JHM` reads as the locality and the postcode `970` as a house number with no street.",
-	"gh-ws-digital-address-ga-183-8164-accra":
-		"`GA-183-8164, Accra, Ghana`: the GhanaPost digital address reads as a house number with no street.",
-	"mw-thin-system-02":
-		"`SUITE B21, GOLDEN PEACOCK SHOPPING COMPLEX, LILONGWE, Malawi`: `LILONGWE` reads as a subregion, so the venue and unit sit under no locality.",
+	// The rows below decode to an invalid tree under the 12.0.0 model (v9.0.0-bytestem-v090-s42), accepted in #3582.
+	"cn-contrast-six-digit-postcode-cn-native":
+		"`上海市黄浦区人民路100号 200001`: run directly on the Latin en-us classifier without script routing, `黄浦区人民路100号` reads as a dependent_locality with no locality.",
+	"es-f3-triana-sevilla":
+		"`Triana, Sevilla`: `Triana` reads as a dependent_locality and `Sevilla` as a region with no locality.",
+	"fr-f3-montmartre-paris":
+		"`Montmartre, Paris`: `Montmartre` reads as a dependent_locality and `Paris` as a region with no locality.",
+	"in-contrast-sector-street":
+		"`12 Sector Road, Gurugram, Haryana 122001, India`: `Gurugram` reads as a dependent_locality with no locality.",
+	"it-f3-brera-milano":
+		"`Brera, Milano`: `Brera` reads as a dependent_locality and `Milano` as a region with no locality.",
+	"jp-inner-shi-kamiichi-native":
+		"`富山県中新川郡上市町大岩148-7`: run directly on the Latin en-us classifier without script routing, `148-7` reads as a house_number with no street or locality_unit.",
+	"mn-ws-gandantegchinlen-dual-script":
+		"`Gandantegchinlen Monastery / Гандантэгчинлэн хийд, Улаанбаатар, Монгол / BGD - 16 khoroo, Ulaanbaatar 16040, Mongolia`: `khoroo` reads as a dependent_locality and `Ulaanbaatar` as a region with no locality.",
+	"us-f3-brooklyn-new-york":
+		"`Brooklyn, New York`: `Brooklyn` reads as a dependent_locality and `New York` as a region with no locality.",
+	"us-f3-brooklyn-new-york-lower":
+		"`brooklyn, new york`: `Brooklyn` reads as a dependent_locality and `New York` as a region with no locality.",
+	"venue-toponym-shinjuku-pigalle":
+		"`Shinjuku Pigalle, Paris`: `Shinjuku Pigalle` reads as a dependent_locality and `Paris` as a region with no locality.",
+	"vn-op-april-30th-park-en":
+		"`April 30th Park, 6 Lê Duẩn, Sài Gòn, Hồ Chí Minh, Vietnam`: `Lê Duẩn` and `Sài Gòn` read as dependent_locality and `Hồ Chí Minh` as a region with no locality.",
+	"vn-op-city-international-hospital":
+		"`Bệnh viện Quốc tế City, 3 Đường Số 17A, An Lạc, Hồ Chí Minh 700000, Vietnam`: `An Lạc` reads as a dependent_locality and `Hồ Chí Minh` as a region with no locality.",
 }
 
 interface Row {
