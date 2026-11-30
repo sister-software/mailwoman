@@ -40,7 +40,8 @@ export interface OvertureWOFMatchTable {
 	 */
 	wof_id: number
 	/**
-	 * The evidence that matched them: `country`, `wikidata`, `geonames` or `name`.
+	 * The evidence that matched them: `country`, `overture`, `wikidata`, `geonames`,
+	 * `name`, or `alternate_name`.
 	 */
 	match_by: string
 }
