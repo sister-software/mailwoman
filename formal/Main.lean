@@ -12,9 +12,13 @@ import Formal
 
 open Lean
 open Formal.Decoder
+open Formal.Decoder.Viterbi
 open Formal.Evidence
 open Formal.Resolver
 open Formal.License
+open Formal.License.Entitlement
+open Formal.Eval
+open Formal.Text
 
 private def getField (j : Json) (name : String) : Except String Json :=
   j.getObjVal? name
@@ -332,6 +336,143 @@ private def handleJobStep (req : Json) : Except String Json := do
     ("next", toJson (jobStateToString next))
   ])
 
+private def parseIntArray (j : Json) : Except String (Array Int) := do
+  let arr ← j.getArr?
+  arr.mapM Json.getInt?
+
+private def handleViterbiDecode (req : Json) : Except String Json := do
+  let labels ← getStrListField req "labels"
+  let emitRowsJson ← (← getField req "emissions").getArr?
+  let emitRows ← emitRowsJson.toList.mapM parseIntArray
+  let transRowsJson ← (← getField req "transitions").getArr?
+  let transRows ← transRowsJson.mapM parseIntArray
+  let startArr ← parseIntArray (← getField req "startTransitions")
+  let endArr ← parseIntArray (← getField req "endTransitions")
+  let numLabels := labels.length
+  let emissions : List (Nat → Score) := emitRows.map fun row =>
+    fun k =>
+      match row[k]? with
+      | some v => .val v
+      | none => .bot
+  let transitions : Nat → Nat → Score := fun i j =>
+    match bioTransitionMask labels i j, transRows[i]? >>= (fun r => r[j]?) with
+    | .val 0, some v => .val v
+    | _, _ => .bot
+  let startTrans : Nat → Score := fun k =>
+    match bioStartMask labels k, startArr[k]? with
+    | .val 0, some v => .val v
+    | _, _ => .bot
+  let endTrans : Nat → Score := fun k =>
+    match endArr[k]? with
+    | some v => .val v
+    | none => .bot
+  let res := viterbi numLabels emissions transitions startTrans endTrans
+  let scoreJson := match res.score with
+    | .bot => Json.null
+    | .val x => toJson x
+  pure (Json.mkObj [
+    ("path", toJson res.path),
+    ("score", scoreJson)
+  ])
+
+private def handleCalendarDateCheck (req : Json) : Except String Json := do
+  let text ← getStrField req "text"
+  match parseCalendarDate text with
+  | none =>
+      pure (Json.mkObj [
+        ("valid", toJson false),
+        ("expiryMs", Json.null)
+      ])
+  | some d =>
+      pure (Json.mkObj [
+        ("valid", toJson true),
+        ("expiryMs", toJson (expiryInstantMs d))
+      ])
+
+private def refusalToString : EntitlementRefusal → String
+  | .missing => "missing"
+  | .notATrainingGrant => "not_a_training_grant"
+  | .invalid => "invalid"
+  | .unknownKey => "unknown_key"
+  | .expired => "expired"
+  | .notPermitted => "not_permitted"
+  | .otherGrant => "other_grant"
+
+private def parseGrantVerification (j : Json) : Except String GrantVerification := do
+  let status ← getStrField j "status"
+  match status with
+  | "unknown_key" => pure .unknownKey
+  | "invalid" => pure .invalid
+  | "valid" | "expired" =>
+      let payloadObj ← getField j "payload"
+      let grant ← getStrField payloadObj "grant"
+      let expires ← getStrField payloadObj "expires"
+      let permStrs ← getStrListField payloadObj "permits"
+      let perms := permStrs.filterMap fun s =>
+        if s == "train" then some TrainingPermission.train
+        else if s == "deploy" then some TrainingPermission.deploy
+        else none
+      let payload : TrainingGrantPayload := { grant := grant, permits := perms, expires := expires }
+      if status == "valid" then pure (.valid payload) else pure (.expired payload)
+  | _ => .error s!"unknown verification status: {status}"
+
+private def admissionToJson : EntitlementAdmission → Json
+  | .admitted _ => Json.mkObj [("admitted", toJson true), ("refusal", Json.null)]
+  | .refused r => Json.mkObj [("admitted", toJson false), ("refusal", toJson (refusalToString r))]
+
+private def handleEntitlementTraining (req : Json) : Except String Json := do
+  let v ← parseGrantVerification (← getField req "verification")
+  pure (admissionToJson (trainingAdmission v))
+
+private def handleEntitlementDeployment (req : Json) : Except String Json := do
+  let v ← parseGrantVerification (← getField req "verification")
+  let grantID ← getStrField req "grantID"
+  pure (admissionToJson (deploymentAdmission v grantID))
+
+private def releaseOutcomeToString : ReleaseOutcome → String
+  | .pass => "pass"
+  | .fail => "fail"
+  | .insufficient_evidence => "insufficient_evidence"
+
+private def parseReleaseOutcome (s : String) : Except String ReleaseOutcome :=
+  match s with
+  | "pass" => pure .pass
+  | "fail" => pure .fail
+  | "insufficient_evidence" => pure .insufficient_evidence
+  | _ => .error s!"unknown ReleaseOutcome: {s}"
+
+private def handleVerdictDecideCheck (req : Json) : Except String Json := do
+  let priorReasonsEmpty ← getBoolField req "priorReasonsEmpty"
+  let threshold ← getOptIntField req "threshold"
+  let lower ← getOptIntField req "lower"
+  let upper ← getOptIntField req "upper"
+  let estimate ← getOptIntField req "estimate"
+  let res := decideCheckOutcome {
+    priorReasonsEmpty := priorReasonsEmpty
+    threshold := threshold
+    lower := lower
+    upper := upper
+    estimate := estimate
+  }
+  pure (toJson (releaseOutcomeToString res))
+
+private def handleVerdictAggregate (req : Json) : Except String Json := do
+  let vocabularyFails ← getBoolField req "vocabularyFails"
+  let globalReasonsEmpty ← getBoolField req "globalReasonsEmpty"
+  let checkStrs ← getStrListField req "checks"
+  let checks ← checkStrs.mapM parseReleaseOutcome
+  pure (toJson (releaseOutcomeToString (aggregateVerdict vocabularyFails globalReasonsEmpty checks)))
+
+private def handleTextRetargetSpan (req : Json) : Except String Json := do
+  let editStart ← getNatField req "editStart"
+  let editEnd ← getNatField req "editEnd"
+  let replacementLen ← getNatField req "replacementLen"
+  let start ← getNatField req "start"
+  let stop ← getNatField req "stop"
+  match retargetSpan editStart editEnd replacementLen { start := start, stop := stop } with
+  | none => pure Json.null
+  | some sp => pure (Json.mkObj [("start", toJson sp.start), ("stop", toJson sp.stop)])
+
 private def dispatch (line : String) : Json :=
   let outcome : Except String Json := do
     let req ← Json.parse line
@@ -345,6 +486,13 @@ private def dispatch (line : String) : Json :=
     | "license_step" => handleLicenseStep req
     | "email_step" => handleEmailStep req
     | "job_step" => handleJobStep req
+    | "viterbi_decode" => handleViterbiDecode req
+    | "calendar_date_check" => handleCalendarDateCheck req
+    | "entitlement_training" => handleEntitlementTraining req
+    | "entitlement_deployment" => handleEntitlementDeployment req
+    | "verdict_decide_check" => handleVerdictDecideCheck req
+    | "verdict_aggregate" => handleVerdictAggregate req
+    | "text_retarget_span" => handleTextRetargetSpan req
     | _ => .error s!"unknown op: {op}"
   match outcome with
   | .ok res => Json.mkObj [("ok", toJson true), ("result", res)]
