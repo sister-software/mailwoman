@@ -1,6 +1,6 @@
 name = "mailwoman_formal"
 version = "0.1.0"
-defaultTargets = ["Formal", "mw-formal-oracle"]
+defaultTargets = ["Formal", "mw-formal-oracle", "mw-verify-verdict"]
 
 [[lean_lib]]
 name = "Formal"
@@ -8,3 +8,7 @@ name = "Formal"
 [[lean_exe]]
 name = "mw-formal-oracle"
 root = "Main"
+
+[[lean_exe]]
+name = "mw-verify-verdict"
+root = "VerifyVerdict"

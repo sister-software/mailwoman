@@ -13,4 +13,6 @@ import Formal.Resolver.Ordering
 import Formal.License.Machines
 import Formal.License.Entitlement
 import Formal.Eval.Verdict
+import Formal.Eval.Certificate
 import Formal.Text.Splice
+import Formal.Text.ByteUnits

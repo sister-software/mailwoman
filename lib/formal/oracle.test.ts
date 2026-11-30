@@ -16,7 +16,7 @@ import { pathExists } from "@mailwoman/core/fs/readers/stat"
 import { repoRootPath } from "@mailwoman/core/paths"
 import type { ResolvedPlace } from "@mailwoman/core/resolver"
 import { type OutcomeLayer, type OutcomeMembership, outcomeSatisfies } from "@mailwoman/core/resolver/outcome"
-import { runFileSync } from "@mailwoman/core/scripting/process"
+import { runFileSync, spawnProcessSync } from "@mailwoman/core/scripting/process"
 import { parseJSONStrict, stringifyJSON } from "@mailwoman/core/values/json"
 import { type CoverageBasis, requireExclusionBasis } from "@mailwoman/evidence/coverage"
 import {
@@ -38,14 +38,18 @@ import {
 } from "@mailwoman/license/product/token"
 import { repeatsSingletonTag } from "@mailwoman/neural/decode/cardinality-filter"
 import { buildBIOEndMask, buildBIOStartMask, buildBIOTransitionMask, viterbi } from "@mailwoman/neural/decode/viterbi"
+import { packByteUnitsToWindow, segmentByteUnits } from "@mailwoman/neural/input/byte-units"
 import { conformanceKey, type OutcomeOrder, partitionByOutcome } from "@mailwoman/resolver/outcome/ordering"
+import { evaluateReleaseSpec, type PairedRow } from "mailwoman/tools/eval-harness/release/evaluate"
+import { type ReleaseRequirementSpec, validateReleaseSpec } from "mailwoman/tools/eval-harness/release/requirements"
 import { TextSpliterator } from "spliterator"
 import { describe, expect, it } from "vitest"
 
 import { type JobEvent, jobMachine, type JobState } from "#dev-mcp/process/jobs"
 
 const ORACLE_BINARY = repoRootPath("formal", ".lake", "build", "bin", "mw-formal-oracle")
-const HAS_ORACLE_BINARY = await pathExists(ORACLE_BINARY)
+const VERDICT_BINARY = repoRootPath("formal", ".lake", "build", "bin", "mw-verify-verdict")
+const HAS_ORACLE_BINARY = (await pathExists(ORACLE_BINARY)) && (await pathExists(VERDICT_BINARY))
 
 interface OracleResponse<T> {
 	ok: boolean
@@ -857,5 +861,241 @@ describe.skipIf(!HAS_ORACLE_BINARY)("Lean 4 formal oracle differential checks", 
 				expect(res).toBeNull()
 			}
 		}
+	})
+
+	it("matches segmentByteUnits and packByteUnitsToWindow across multilingual and astral inputs", () => {
+		const samples = [
+			"12 महात्मा गांधी रोड, मुंबई 400001",
+			"شارع الملك فهد، الرياض 12214",
+			"서울특별시 강남구 테헤란로 152",
+			"〒100-0005 東京都千代田区丸の内1-9-1",
+			"Far East Chinese 口福羊汤, 13 Gerrard St, London W1D 5PS",
+			"𠀀𠀁 12 Paris\u00A075001\u3000東京",
+			"   \t\n\u2000\u202F  ",
+			"cafe\u0301-123, \u0301lead",
+		]
+
+		const predCodepoints = [
+			0x09, 0x0a, 0x20, 0x30, 0x41, 0x85, 0xa0, 0x16_80, 0x20_00, 0x20_0a, 0x20_28, 0x20_29, 0x20_2f, 0x20_5f, 0x2e_80,
+			0x30_00, 0x30_42, 0x30_a2, 0x4e_00, 0xac_00, 0x2_00_00, 0x3_00_00,
+		]
+
+		const predResponses = runOracleBatch<{ isSpace: boolean; isUnspacedCjk: boolean; utf16Len: number }>(
+			predCodepoints.map((codepoint) => ({ op: "byte_units_predicates", codepoint }))
+		)
+
+		for (const [index, cp] of predCodepoints.entries()) {
+			const expected = predResponses[index]!
+			const ch = String.fromCodePoint(cp)
+			const units = segmentByteUnits(ch)
+
+			expect(ch).toHaveLength(expected.utf16Len)
+			expect(units.length === 0).toBe(expected.isSpace)
+
+			if (expected.isUnspacedCjk) {
+				expect(segmentByteUnits(ch + ch)).toHaveLength(2)
+			}
+		}
+
+		const reDecimal = /^\p{Nd}$/u
+		const reLetter = /^\p{L}$/u
+		const reCombining = /^(?:\p{Mn}|\p{Mc})$/u
+
+		const segRequests = samples.map((raw) => {
+			const chars = [...raw]
+			const codepoints = chars.map((ch) => ch.codePointAt(0)!)
+
+			const pred = runOracleBatch<{ isSpace: boolean; isUnspacedCjk: boolean }>(
+				codepoints.map((codepoint) => ({ op: "byte_units_predicates", codepoint }))
+			)
+
+			const kinds = chars.map((ch, idx) => {
+				if (pred[idx]!.isSpace) return "space"
+
+				if (pred[idx]!.isUnspacedCjk) return "cjkSingle"
+
+				if (reDecimal.test(ch)) return "digit"
+
+				if (reLetter.test(ch) || reCombining.test(ch)) return "word"
+
+				return "single"
+			})
+
+			return { op: "byte_units_segment", codepoints, kinds }
+		})
+
+		const segResponses =
+			runOracleBatch<Array<{ scalarStart: number; scalarEnd: number; utf16Start: number; utf16End: number }>>(
+				segRequests
+			)
+
+		for (const [index, raw] of samples.entries()) {
+			const actual = segmentByteUnits(raw)
+			const expected = segResponses[index]!
+
+			expect(actual.map((u) => ({ start: u.start, end: u.end }))).toEqual(
+				expected.map((u) => ({ start: u.utf16Start, end: u.utf16End }))
+			)
+
+			const packedTS = packByteUnitsToWindow(actual, 6, 8)
+
+			const [packedLean] = runOracleBatch<number[]>([
+				{
+					op: "byte_units_pack",
+					unitBytes: actual.map((u) => [...u.bytes]),
+					maxLength: 6,
+					byteWindow: 8,
+				},
+			])
+
+			expect([...packedTS].map(Number)).toEqual(packedLean)
+		}
+	})
+
+	it("verifies live evaluateReleaseSpec verdicts with mw-verify-verdict and rejects tampered certificates", () => {
+		const publishedSha = "a".repeat(64)
+		const candidateSha = "b".repeat(64)
+
+		const makeSpec = (overrides: Partial<ReleaseRequirementSpec> = {}): ReleaseRequirementSpec =>
+			validateReleaseSpec({
+				schemaVersion: 4,
+				specVersion: "v-lean-test",
+				rationale: "formal certificate test",
+				requirements: [{ id: "us", kind: "country", country: "US", reason: "test", minimum: 0.5 }],
+				objective: { countries: ["US", "FR"], minimumImprovement: 0 },
+				identities: {
+					dataset: [{ id: "heldout-confirm-test@0123456789abcdef", sha256: "c".repeat(64) }],
+					scorer: { id: "exact-parse", revision: "test" },
+					inference: { description: "test", options: {} },
+					published: { description: "p", sha256: publishedSha },
+					candidate: { description: "c", sha256: candidateSha },
+				},
+				statistics: {
+					confidenceLevel: 0.95,
+					multipleComparison: "bonferroni",
+					samplingUnit: "group",
+					rowsIndependent: false,
+					groupingAssumption: "grouped by address",
+					requiredPrecision: null,
+				},
+				provenance: {
+					admitted: {
+						minimum: ["verified_unseen", "unseen_by_candidate"],
+						comparative: ["verified_unseen"],
+					},
+				},
+				evaluations: {
+					development: { ids: ["heldout-dev-test@0123456789abcdef"], description: "d" },
+					confirmation: { ids: ["heldout-confirm-test@0123456789abcdef"], description: "c" },
+				},
+				...overrides,
+			})
+
+		const makeRows = (country: string, n: number, publishedCount: number, candidateCount: number): PairedRow[] =>
+			Array.from({ length: n }, (_, i): PairedRow => ({
+				rowID: `${country}:${i}`,
+				country,
+				source: `oa-${country.toLowerCase()}`,
+				kind: "address",
+				provenance: "verified_unseen",
+				group: `${country}:g:${i}`,
+				weightsLocale: "en-us",
+				tags: ["house_number", "street"],
+				published: i < publishedCount,
+				candidate: i < candidateCount,
+				geocode: null,
+			}))
+
+		const runVerifier = (verdict: unknown, extraArgs: string[] = []) => {
+			const proc = spawnProcessSync(VERDICT_BINARY, extraArgs, {
+				input: stringifyJSON(verdict),
+			})
+
+			return {
+				status: proc.status,
+				parsed: parseJSONStrict<{ ok: boolean; outcome?: string; error?: string }>(proc.stdout.trim()),
+			}
+		}
+
+		const passingVerdict = evaluateReleaseSpec(
+			makeSpec(),
+			[...makeRows("US", 80, 48, 72), ...makeRows("FR", 80, 48, 72)],
+			{ published: publishedSha, candidate: candidateSha },
+			{ rule: "byte-stem-default" }
+		)
+
+		expect(passingVerdict.outcome).toBe("pass")
+
+		const passRes = runVerifier(passingVerdict, ["--published-sha", publishedSha, "--candidate-sha", candidateSha])
+
+		expect(passRes.status).toBe(0)
+		expect(passRes.parsed).toEqual({ ok: true, outcome: "pass" })
+
+		const failingVerdict = evaluateReleaseSpec(
+			makeSpec(),
+			[...makeRows("US", 80, 72, 20), ...makeRows("FR", 80, 72, 20)],
+			{ published: publishedSha, candidate: candidateSha },
+			{ rule: "byte-stem-default" }
+		)
+
+		expect(failingVerdict.outcome).toBe("fail")
+
+		const failRes = runVerifier(failingVerdict, ["--published-sha", publishedSha, "--candidate-sha", candidateSha])
+
+		expect(failRes.status).toBe(0)
+		expect(failRes.parsed).toEqual({ ok: true, outcome: "fail" })
+
+		const insufficientVerdict = evaluateReleaseSpec(
+			makeSpec(),
+			[...makeRows("US", 5, 3, 4), ...makeRows("FR", 5, 3, 4)],
+			{ published: publishedSha, candidate: candidateSha },
+			{ rule: null }
+		)
+
+		expect(insufficientVerdict.outcome).toBe("insufficient_evidence")
+
+		const insuffRes = runVerifier(insufficientVerdict)
+
+		expect(insuffRes.status).toBe(0)
+		expect(insuffRes.parsed).toEqual({ ok: true, outcome: "insufficient_evidence" })
+
+		// Tamper 1: mismatched candidate SHA
+		const badSha = runVerifier(passingVerdict, ["--candidate-sha", "f".repeat(64)])
+
+		expect(badSha.status).toBe(1)
+		expect(badSha.parsed.ok).toBe(false)
+
+		// Tamper 2: claim pass when failing verdict was produced
+		const forgedPass = runVerifier({ ...failingVerdict, outcome: "pass" })
+
+		expect(forgedPass.status).toBe(1)
+		expect(forgedPass.parsed.ok).toBe(false)
+
+		// Tamper 3: drop inference rule on a pass verdict
+		const droppedRule = runVerifier({
+			...passingVerdict,
+			inference: { ...passingVerdict.inference, rule: null },
+		})
+
+		expect(droppedRule.status).toBe(1)
+		expect(droppedRule.parsed.ok).toBe(false)
+
+		// Tamper 4: admit known_overlap on a check
+		const taintedProv = runVerifier({
+			...passingVerdict,
+			checks: passingVerdict.checks.map((c, idx) => (idx === 0 ? { ...c, admitted: ["known_overlap"] } : c)),
+		})
+
+		expect(taintedProv.status).toBe(1)
+		expect(taintedProv.parsed.ok).toBe(false)
+
+		// Tamper 5: zero-width interval on a passing check
+		const zeroWidth = runVerifier({
+			...passingVerdict,
+			checks: passingVerdict.checks.map((c, idx) => (idx === 0 ? { ...c, lower: c.upper } : c)),
+		})
+
+		expect(zeroWidth.status).toBe(1)
+		expect(zeroWidth.parsed.ok).toBe(false)
 	})
 })
