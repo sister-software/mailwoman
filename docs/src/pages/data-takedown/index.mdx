@@ -1,0 +1,47 @@
+---
+title: Data Takedown
+description: How to request removal of specific records or datasets from reference-data bundles and corpora maintained by Sister Software.
+---
+
+# Data Takedown
+
+Last updated: December 1, 2026.
+
+Sister Software is operated by **Nirrius LLC**, a Delaware limited liability company.
+
+This page explains how an individual, organization, or dataset publisher can request removal of specific records or source datasets from geographic reference-data bundles hosted by Sister Software (`public.mailwoman.post`), training corpora we maintain, or published data artifacts. For copyright infringement claims under the DMCA, use the [Copyright Takedown](/copyright-takedown) page (`dmca@sister.software`).
+
+## How to submit a data removal request
+
+Send your request by email to [takedown@sister.software](mailto:takedown@sister.software) with the following details:
+
+1. **Requester details:** Your full name, organization (if acting for a company, public body, or data publisher), and contact email address.
+2. **Affected artifact:** The specific bundle, corpus source, or file involved, such as the bundle identifier and vintage from `mailwoman data --list` (`candidate`, `poi`, `fr`, `us`), a source identifier from `PROVENANCE.json` or the CycloneDX data bill of materials, or the URL on `mailwoman.post`.
+3. **Specific records:** Exact information that identifies the affected records, such as the address string, coordinates, place identifier, source row identifier, or dataset URL.
+4. **Reason for the request:** An explanation of why removal is requested (for example, personal data about a natural person, sensitive or inaccurate location information, a withdrawn public release, or an upstream licensing restriction) along with any supporting reference or notice.
+
+We may ask for reasonable verification of identity or authority before acting on a request.
+
+## How we handle requests
+
+We review authenticated requests in good faith and act in accordance with applicable law and our source-admission rules. We also reserve the right to remove or suppress data proactively when we identify inaccurate, improperly licensed, or out-of-scope records.
+
+When removal is warranted, Sister Software can take the following actions on systems we control:
+
+- Remove or suppress the affected records in hosted reference-data bundles on `public.mailwoman.post` or withdraw the affected bundle artifact.
+- Remove the affected records or source from training corpora we hold.
+- Record the source as refused or excluded in `packages/corpus/data/address-source-register.json` so future corpus builds and training runs omit it.
+
+## Technical and operational limits
+
+Mailwoman's architecture separates our hosted distribution from independent operators and upstream publishers:
+
+- **Self-hosted installations:** Mailwoman runs on each operator's own infrastructure. We cannot inspect, modify, or purge copies of bundles or software that third parties have already downloaded.
+- **Published pretrained model weights:** We cannot delete an individual record from frozen model weights that have already been published. When a source is excluded, we remove it from corpora we hold and omit it from future training runs.
+- **Upstream publishers:** Reference-data bundles compile open datasets published by third parties, including OpenStreetMap, Who's On First, GeoNames, Overture Maps, Base Adresse Nationale, the U.S. National Address Database, OpenAddresses, and Census TIGER. Removal from Sister Software's hosted copy leaves the upstream publisher's database intact. Contact the upstream publisher directly if you want the record changed or removed at the source.
+
+## Related policies
+
+- For DMCA copyright claims, see [Copyright Takedown](/copyright-takedown) (`dmca@sister.software`).
+- For our rules on source acquisition, license election, and natural-person exclusion, see [Data Extraction Guidelines](/data-extraction-guidelines) and [Privacy Policy](/privacy).
+- For upstream dataset licenses and publisher links, see [Data and licensing](/product/data-and-licensing).

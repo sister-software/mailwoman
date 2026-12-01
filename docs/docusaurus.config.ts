@@ -5,6 +5,7 @@ import type * as Preset from "@docusaurus/preset-classic"
 import remarkPluginNPM2Yarn from "@docusaurus/remark-plugin-npm2yarn"
 import type { Config } from "@docusaurus/types"
 import { gitSync } from "@mailwoman/core/repo/git"
+import { stringifyJSON } from "@mailwoman/core/values/json"
 import { FontFamilies } from "@sister.software/theme"
 import { themes as prismThemes } from "prism-react-renderer"
 
@@ -96,6 +97,80 @@ const config: Config = {
 				rel: "preconnect",
 				href: "https://tiles.mailwoman.post",
 			},
+		},
+		{
+			tagName: "link",
+			attributes: {
+				rel: "me",
+				href: "https://github.com/sister-software/mailwoman",
+			},
+		},
+		{
+			tagName: "link",
+			attributes: {
+				rel: "me",
+				href: "https://gitlab.opencode.de/sister-software/mailwoman",
+			},
+		},
+		{
+			tagName: "link",
+			attributes: {
+				rel: "me",
+				href: "https://huggingface.co/sister-software",
+			},
+		},
+		{
+			tagName: "link",
+			attributes: {
+				rel: "me",
+				href: "https://www.npmjs.com/package/mailwoman",
+			},
+		},
+		{
+			tagName: "script",
+			attributes: {
+				type: "application/ld+json",
+			},
+			innerHTML: stringifyJSON({
+				"@context": "https://schema.org",
+				"@graph": [
+					{
+						"@type": "Organization",
+						"@id": "https://sister.software/#organization",
+						name: "Sister Software",
+						legalName: "Nirrius LLC",
+						url: "https://sister.software",
+						email: "mailto:hello@sister.software",
+						sameAs: [
+							"https://github.com/sister-software",
+							"https://gitlab.opencode.de/sister-software",
+							"https://huggingface.co/sister-software",
+						],
+					},
+					{
+						"@type": "SoftwareApplication",
+						"@id": "https://mailwoman.post/#software",
+						name: "Mailwoman",
+						url: "https://mailwoman.post",
+						applicationCategory: "DeveloperApplication",
+						operatingSystem: "Linux, macOS, Windows, Web",
+						license: "https://mailwoman.post/license",
+						publisher: { "@id": "https://sister.software/#organization" },
+						codeRepository: [
+							"https://github.com/sister-software/mailwoman",
+							"https://gitlab.opencode.de/sister-software/mailwoman",
+						],
+						sameAs: [
+							"https://github.com/sister-software/mailwoman",
+							"https://gitlab.opencode.de/sister-software/mailwoman",
+							"https://www.npmjs.com/package/mailwoman",
+							"https://huggingface.co/sister-software",
+							"https://wiki.openstreetmap.org/wiki/Mailwoman",
+							"https://interoperable-europe.ec.europa.eu/eu-oss-catalogue/solutions/mailwoman",
+						],
+					},
+				],
+			}),
 		},
 	],
 
@@ -344,41 +419,50 @@ const config: Config = {
 		footer: {
 			links: [
 				{
-					title: "Try it",
+					title: "Product",
 					items: [
 						{ label: "Earth", href: "https://earth.mailwoman.post/" },
+						{ label: "Pricing", to: "/pricing" },
 						{ label: "Field notes", to: "/research" },
 						// /training is a published page with no other route into it.
 						{ label: "Training", to: "/training" },
+						{ label: "About", to: "/about" },
 					],
 				},
 				{
-					title: "More",
+					title: "Ecosystem",
 					items: [
-						{ label: "Pricing", to: "/pricing" },
-						{ label: "License", to: "/license" },
 						{ label: "GitHub", href: "https://github.com/sister-software/mailwoman" },
+						{ label: "openCode (EU Mirror)", href: "https://gitlab.opencode.de/sister-software/mailwoman" },
 						{ label: "npm", href: "https://www.npmjs.com/package/mailwoman" },
+						{ label: "Hugging Face", href: "https://huggingface.co/sister-software" },
+						{ label: "OpenStreetMap Wiki", href: "https://wiki.openstreetmap.org/wiki/Mailwoman" },
+						{
+							label: "Interoperable Europe",
+							href: "https://interoperable-europe.ec.europa.eu/eu-oss-catalogue/solutions/mailwoman",
+						},
+					],
+				},
+				{
+					title: "Licensing & Guidelines",
+					items: [
+						{ label: "License", to: "/license" },
+						{ label: "Data & Licensing", to: "/product/data-and-licensing" },
+						{ label: "Community Guidelines", to: "/community-guidelines" },
+						{ label: "Data Extraction Guidelines", to: "/data-extraction-guidelines" },
 					],
 				},
 				{
 					title: "Legal",
 					items: [
+						{ label: "Privacy Policy", to: "/privacy" },
+						{ label: "Terms of Service", to: "/terms-of-service" },
+						{ label: "Copyright Takedown", to: "/copyright-takedown" },
+						{ label: "Data Takedown", to: "/data-takedown" },
+						{ label: "About Sister Software", href: "https://sister.software" },
 						{
 							label: "Inquiries",
 							href: "mailto:hello@sister.software?subject=Hello%20Sister...",
-						},
-						{
-							label: "About Sister Software",
-							href: "https://sister.software",
-						},
-						{
-							label: "Privacy Policy",
-							to: "/privacy",
-						},
-						{
-							label: "Terms of Service",
-							to: "/terms-of-service",
 						},
 					],
 				},

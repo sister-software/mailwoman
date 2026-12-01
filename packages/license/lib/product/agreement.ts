@@ -54,4 +54,4 @@ export const LICENSE_WORKER_URL = "https://license.mailwoman.post"
 /**
  * Where a buyer writes when the page cannot help.
  */
-export const SUPPORT_EMAIL = "support@sister.software"
+export const SUPPORT_EMAIL = "hello@sister.software"

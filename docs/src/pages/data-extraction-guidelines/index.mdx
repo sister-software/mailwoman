@@ -1,0 +1,53 @@
+---
+title: Data Extraction Guidelines
+description: Standards governing how Mailwoman acquires, filters, and licenses geographic and address data, and requirements for contributed data sources.
+---
+
+# Data Extraction Guidelines
+
+Last updated: December 1, 2026.
+
+These guidelines state how Sister Software acquires, filters, and licenses geographic reference data and address training corpora for Mailwoman, and what requirements apply to any community-contributed data source, adapter, or extraction recipe.
+
+## 1. Prefer official distributions over scraping
+
+Mailwoman draws geographic and address data from documented public distributions whenever they're available, including national and subnational address registers, open-data portals, INSPIRE download services, OpenStreetMap regional extracts, Who's On First, GeoNames, Overture Maps, and Census TIGER.
+
+Prefer official bulk downloads, versioned archives, and documented APIs over automated HTML scraping.
+
+## 2. Automated extraction boundaries
+
+Where automated extraction from web sources is proposed or used to gather geographic or postal data, the extraction must stay within these boundaries:
+
+- **Publicly observable facts only:** Collect only publicly observable geographic, postal, and place facts relevant to address parsing and geocoding (such as street names, administrative boundaries, postcodes, public venues, and published organization addresses). Exclude non-public, access-restricted, or private spaces.
+- **Respect site protocols and terms:** Follow the Robots Exclusion Protocol (`robots.txt`), the Sitemaps Protocol, published rate limits, and the source website's terms of service. Avoid bypassing authentication, access controls, or anti-bot restrictions.
+- **Minimal collection:** Retrieve only the fields required for address structure, provenance, or geographic resolution, and omit unrelated page content or user profiles.
+
+## 3. Personal-data exclusion
+
+Mailwoman corpora built after 2026-09-30 include organization addresses and public geographic records and exclude addresses of identifiable natural persons, as stated in our [Privacy Policy](/privacy#where-our-training-data-comes-from).
+
+Every candidate source in `packages/corpus/data/address-source-register.json` undergoes a personal-data review before ingest. Sources that contain records identifying natural persons (such as sole-trader registers without a documented public-body address boundary) and sources that haven't been reviewed are refused by the corpus build pipeline.
+
+## 4. License election and database rights
+
+Before any dataset enters a Mailwoman training corpus or hosted reference-data bundle, its terms must be recorded and elected in `packages/corpus/data/address-source-register.json`:
+
+- **Explicit operation coverage:** An elected license decision records whether the publisher's grant covers each operation performed (`transform`, `train`, `distribute-rows`, `distribute-derived`, and `distribute-model`) and whether commercial use is permitted.
+- **Jurisdiction-specific database rights:** In jurisdictions that recognize sui generis database rights (including the European Union, the European Economic Area, and the United Kingdom), rows require an explicit grant from the publisher. Public-domain or no-copyright rules for factual data apply only where documented for that jurisdiction and never override restrictive publisher terms.
+- **Primary source verification:** Verify the license directly against the publisher's own metadata or terms document rather than relying solely on a secondary aggregator's label.
+- **Preserved provenance:** Retain source identifiers, release vintages, digests, and required attribution notices in layer manifests, `PROVENANCE.json`, and the CycloneDX data bill of materials. See [Data and licensing](/product/data-and-licensing) for the published bundle inventory.
+
+## 5. Community-contributed sources and recipes
+
+Before opening a pull request that adds a new data adapter, source entry, or extraction recipe:
+
+1. Open an issue on [GitHub](https://github.com/sister-software/mailwoman/issues/new/choose) identifying the publisher, download URL, official license text, and personal-data scope.
+2. Confirm that the acquisition method complies with Sections 1 through 4 above and with the contribution terms in [Community Guidelines](/community-guidelines) and [CONTRIBUTING.md](https://github.com/sister-software/mailwoman/blob/main/CONTRIBUTING.md).
+3. Include provenance metadata so downstream operators can trace every derived artifact back to its publisher and vintage.
+
+## 6. How to report extraction or source concerns
+
+- To request removal of a dataset or specific records from hosted bundles or held corpora, email [takedown@sister.software](mailto:takedown@sister.software) per our [Data Takedown](/data-takedown) procedure.
+- To submit a copyright infringement notice, email [dmca@sister.software](mailto:dmca@sister.software) per our [Copyright Takedown](/copyright-takedown) procedure.
+- For general licensing or data-source questions, email [hello@sister.software](mailto:hello@sister.software).

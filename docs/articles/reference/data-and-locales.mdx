@@ -36,7 +36,7 @@ The published 11.0.0 family declaration lists two model graphs. A locale overlay
 | `@mailwoman/neural-weights-en-us` | SentencePiece subwords. | `en-us`, `en-gb`, `en-au`, `en-in`, `en-nz`, `de-de`, `es-es`, `fr-fr`, `it-it`. | The caller's locale selects the Latin family and any installed locale overlay.                                                                   |
 | `@mailwoman/neural-weights-cjk`   | Character ids.          | `cjk`, `ja-jp`, `zh-cn`.                                                         | Han, Katakana, Hiragana, and Hangul input can route to this graph. Its family declaration includes Japanese, Chinese, and Korean language codes. |
 
-Each listed locale id maps to an `@mailwoman/neural-weights-<id>` package. The `cjk` id identifies its family graph package. The family declaration lists no `ko-kr` or `zh-tw` overlay. <Countries codes="KR TW" /> use the shared character graph through its script route. The [first parse](/docs/start) shows the installed en-US graph. [Inspect a parse](/docs/tutorials/inspect-a-parse) shows the parser's locale and kind trace.
+Each listed locale id maps to an `@mailwoman/neural-weights-<id>` package. The `cjk` id identifies its family graph package. The family declaration lists no `ko-kr` or `zh-tw` overlay. <Countries codes="KR TW" /> use the shared character graph through its script route. Pretrained model artifacts are also published under the [Sister Software Hugging Face organization](https://huggingface.co/sister-software). The [first parse](/docs/start) shows the installed en-US graph. [Inspect a parse](/docs/tutorials/inspect-a-parse) shows the parser's locale and kind trace.
 
 ## Support promises
 

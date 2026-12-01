@@ -212,9 +212,18 @@ Mailwoman is dual-licensed:
   obligation. Contact `hello@sister.software`.
 
 Release notes live on the [GitHub releases page](https://github.com/sister-software/mailwoman/releases).
+An official EU source mirror is hosted on [openCode](https://gitlab.opencode.de/sister-software/mailwoman),
+and pretrained model weights are published on [Hugging Face](https://huggingface.co/sister-software).
+Mailwoman is also listed in the [Interoperable Europe OSS Catalogue](https://interoperable-europe.ec.europa.eu/eu-oss-catalogue/solutions/mailwoman)
+and documented on the [OpenStreetMap Wiki](https://wiki.openstreetmap.org/wiki/Mailwoman).
+
 The [privacy policy](https://mailwoman.post/privacy)
 states what we do and do not collect. Funders and sponsors can read our machine-readable
 [funding.json](https://mailwoman.post/funding.json).
+See [Community Guidelines](https://mailwoman.post/community-guidelines),
+[Data Extraction Guidelines](https://mailwoman.post/data-extraction-guidelines),
+[Copyright Takedown](https://mailwoman.post/copyright-takedown), and
+[Data Takedown](https://mailwoman.post/data-takedown) for governance and takedown procedures.
 Report security vulnerabilities privately per [`SECURITY.md`](./SECURITY.md).
 
 Portions of Mailwoman derived from [Pelias Parser](https://github.com/pelias/parser) remain

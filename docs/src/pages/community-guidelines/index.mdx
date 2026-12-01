@@ -1,0 +1,48 @@
+---
+title: Community Guidelines
+description: How to report bugs, propose changes, contribute code or data, and participate in Mailwoman project spaces.
+---
+
+# Community Guidelines
+
+Last updated: December 1, 2026.
+
+Mailwoman is developed in the open by Sister Software and its contributors. These guidelines cover how to report problems, contribute code or data, and participate productively across project channels.
+
+## Where project work happens
+
+- **Primary repository and issue tracker:** [github.com/sister-software/mailwoman](https://github.com/sister-software/mailwoman)
+- **Official EU mirror:** [gitlab.opencode.de/sister-software/mailwoman](https://gitlab.opencode.de/sister-software/mailwoman)
+- **General inquiries, licensing, and private reports:** [hello@sister.software](mailto:hello@sister.software)
+
+## Bug reports and feature requests
+
+Use the [GitHub issue forms](https://github.com/sister-software/mailwoman/issues/new/choose) for reproducible bugs and feature proposals.
+
+- Include the exact input address, expected result, observed result, first visible divergence, and installed package and data versions. [Report a parsing or geocoding problem](/docs/guides/report-a-problem) walks through capturing a trace.
+- Keep private customer addresses, personal data, and credentials out of public issues. If the only reproducer contains private data, keep the trace local and email [hello@sister.software](mailto:hello@sister.software) to arrange a private report.
+- For changes larger than a small bug fix or documentation correction, open an issue first so scope and design are agreed before implementation begins.
+
+## Code, model, and data contributions
+
+Mailwoman is dual-licensed under `AGPL-3.0-only` and `LicenseRef-Commercial` (see [License](/license)).
+
+- **Contribution terms:** Submitting a pull request or patch certifies the Developer Certificate of Origin (DCO 1.1) and grants Sister Software the license rights required to offer the project under both the AGPL and commercial terms, while you retain copyright in your contribution. Read the full terms in [CONTRIBUTING.md](https://github.com/sister-software/mailwoman/blob/main/CONTRIBUTING.md). Organizations that require a signed corporate CLA can email [hello@sister.software](mailto:hello@sister.software).
+- **Model and evaluation work:** Changes to training data, model architecture, or decoder behavior must satisfy the evaluation and release-verdict requirements in [CONTRIBUTING_MODEL_WORK.mdx](https://github.com/sister-software/mailwoman/blob/main/docs/engineering/CONTRIBUTING_MODEL_WORK.mdx).
+- **Data sources and extraction recipes:** Proposals for new geographic or address sources must follow the [Data Extraction Guidelines](/data-extraction-guidelines), including license verification and personal-data review.
+
+## Conduct and moderation
+
+Project spaces exist to build, evaluate, and maintain address software. Participants are expected to:
+
+- Keep technical discussions direct, specific, and grounded in reproducible evidence. Critique code, measurements, and designs rather than individuals.
+- Respect maintainers' and other contributors' time by searching existing issues, staying on topic, and following repository templates.
+- Refrain from harassment, personal attacks, discriminatory language, spam, and publishing anyone else's private information without explicit permission.
+
+Maintainers may edit, close, remove, or reject comments, issues, or pull requests that violate these standards, and may restrict repeat offenders from project spaces. Report conduct issues privately to [hello@sister.software](mailto:hello@sister.software). The repository also maintains the full Contributor Covenant 2.1 reference in [CODE_OF_CONDUCT.md](https://github.com/sister-software/mailwoman/blob/main/CODE_OF_CONDUCT.md).
+
+## Security and takedown channels
+
+- **Security vulnerabilities:** Email [hello@sister.software](mailto:hello@sister.software) privately with impact, reproduction steps, and affected versions per [SECURITY.md](https://github.com/sister-software/mailwoman/blob/main/SECURITY.md). Keep exploit details out of public issues.
+- **Copyright infringement notices:** Email [dmca@sister.software](mailto:dmca@sister.software) per [Copyright Takedown](/copyright-takedown).
+- **Dataset or record removal requests:** Email [takedown@sister.software](mailto:takedown@sister.software) per [Data Takedown](/data-takedown).
