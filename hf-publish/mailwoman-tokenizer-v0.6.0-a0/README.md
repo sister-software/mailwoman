@@ -26,7 +26,7 @@ tags:
 >
 > - Current Latin and global releases (`v12.0.0`) use a multi-scale **byte-CNN stem** over UTF-8 code-unit windows and require no SentencePiece tokenizer: see [`sister-software/mailwoman-en-us`](https://huggingface.co/sister-software/mailwoman-en-us).
 > - Current CJK releases (`v0.0.3`) use a sealed 4,451-character vocabulary (`char-vocab.json`): see [`sister-software/mailwoman-cjk`](https://huggingface.co/sister-software/mailwoman-cjk).
-> - Try the current models in your browser: [`sister-software/mailwoman-demo`](https://huggingface.co/spaces/sister-software/mailwoman-demo).
+> - Try the current models in your browser: [`sister-software/mailwoman`](https://huggingface.co/spaces/sister-software/mailwoman).
 
 Multi-script SentencePiece tokenizer trained for address parsing in the v0.5 line. Achieved **0% byte-fallback** on CJK, Korean, Thai, and Arabic scripts (down from 36–75% on prior tokenizers).
 

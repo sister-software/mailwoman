@@ -91,7 +91,7 @@
 		"hfModelRepo": "sister-software/mailwoman-${locale}",
 		"hfOrg": "sister-software",
 		"hfCollection": "sister-software/mailwoman-neural-address-parsing-6b0f3f742318decf748ebafe",
-		"hfDemoSpace": "sister-software/mailwoman-demo",
+		"hfDemoSpace": "sister-software/mailwoman",
 		"hfOvertureDivisionsDataset": "sister-software/mailwoman-overture-divisions",
 		"hfFamousPlacesDataset": "sister-software/mailwoman-famous-places"
 	},

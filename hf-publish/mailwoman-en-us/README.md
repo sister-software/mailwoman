@@ -36,7 +36,7 @@ metrics:
 
 Mailwoman is a calibrated, retrieval-augmented postal-address parser that runs in Node.js and in browsers via ONNX Runtime Web. Release `v12.0.0` (`v9.0.0-bytestem-v090-s42`, seed 42, step 75,000) replaces the 48,000-entry SentencePiece vocabulary with a multi-scale byte-CNN stem over UTF-8 code-unit windows. It ships on npm as `@mailwoman/neural-weights-en-us@12.0.0` (the base Latin/global weights graph shared across Mailwoman's locale overlays).
 
-- **Live browser demo (parse-only)**: https://huggingface.co/spaces/sister-software/mailwoman-demo
+- **Live browser demo (parse-only)**: https://huggingface.co/spaces/sister-software/mailwoman
 - **Full geocoder and map**: https://earth.mailwoman.post
 - **Documentation**: https://mailwoman.post/docs
 - **Source code**: https://github.com/sister-software/mailwoman

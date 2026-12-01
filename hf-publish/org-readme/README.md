@@ -12,7 +12,7 @@ pinned: false
 Sister Software builds [**Mailwoman**](https://github.com/sister-software/mailwoman), a calibrated, retrieval-augmented neural postal-address parser and open-data geocoder that runs locally in Node.js and directly in browsers via ONNX Runtime Web.
 
 - **Interactive map and full geocoder**: [earth.mailwoman.post](https://earth.mailwoman.post)
-- **Browser parse-only demo on Hugging Face**: [sister-software/mailwoman-demo](https://huggingface.co/spaces/sister-software/mailwoman-demo)
+- **Browser parse-only demo on Hugging Face**: [sister-software/mailwoman](https://huggingface.co/spaces/sister-software/mailwoman)
 - **Documentation**: [mailwoman.post/docs](https://mailwoman.post/docs)
 - **Source code**: [github.com/sister-software/mailwoman](https://github.com/sister-software/mailwoman)
 - **npm**: [`mailwoman`](https://www.npmjs.com/package/mailwoman)

@@ -33,7 +33,7 @@ A frozen 760-row multilingual evaluation benchmark of sovereign capitals, world 
 This dataset is the Parquet export of `packages/mailwoman/tools/eval-harness/famous-places/famous-places.v0.jsonl` from [sister-software/mailwoman](https://github.com/sister-software/mailwoman).
 
 - **Models evaluated on this set**: [`sister-software/mailwoman-en-us`](https://huggingface.co/sister-software/mailwoman-en-us) (`v12.0.0` scores 668 of 760 within tolerance, 87.9%)
-- **Browser demo**: [`sister-software/mailwoman-demo`](https://huggingface.co/spaces/sister-software/mailwoman-demo)
+- **Browser demo**: [`sister-software/mailwoman`](https://huggingface.co/spaces/sister-software/mailwoman)
 - **License**: `CC0-1.0`
 
 ## Schema

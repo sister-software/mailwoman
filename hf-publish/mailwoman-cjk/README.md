@@ -26,7 +26,7 @@ metrics:
 
 The character-path member of the Mailwoman model family: one ONNX graph (`v0.0.3`, `v8-cjk-regs` step 8,000), one sealed 4,451-character vocabulary, and one 49-label BIO head for Japanese, Korean, Taiwanese, and Chinese addresses. It ships on npm as `@mailwoman/neural-weights-cjk` (in sync with `mailwoman@12.0.0`) and runs under `@mailwoman/neural` in Node.js and browsers via ONNX Runtime Web.
 
-- **Live browser demo (parse-only)**: https://huggingface.co/spaces/sister-software/mailwoman-demo
+- **Live browser demo (parse-only)**: https://huggingface.co/spaces/sister-software/mailwoman
 - **Full geocoder and map**: https://earth.mailwoman.post
 - **Documentation**: https://mailwoman.post/docs
 - **Source code**: https://github.com/sister-software/mailwoman
