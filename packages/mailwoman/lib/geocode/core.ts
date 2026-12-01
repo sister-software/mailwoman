@@ -69,6 +69,11 @@ import { applyEntityTiers, nameDroppingRescoreToWithdraw, repickLocalityByVenue 
 import { applyOutcomeResult, outcomeHeadOrderOf, resolveOutcomeFor } from "#geocode/result/outcome"
 import { applyPlusCodeOverride } from "#geocode/result/plus-code-override"
 import {
+	isCoarseGeocodeResult,
+	isFinerGeocodeResult,
+	rewriteGluedHouseNumber,
+} from "#geocode/rewrites/glued-house-number"
+import {
 	inferredScopeYieldsOnMiss,
 	largerNamesakeChecksInCountryStreet,
 	resolvedStreetInCountry,
@@ -547,6 +552,74 @@ export async function geocodeAddress(
 		}
 	}
 
+	const switches = geocodeSwitches(deps)
+	const rewritten = switches.gluedHouseNumberRetry ? rewriteGluedHouseNumber(input) : null
+
+	if (!rewritten) {
+		return geocodeAddressResolved(input, deps, context)
+	}
+
+	const { parsedTree: _ignoredTree, resolveTraceSink, ...retryBaseDeps } = deps
+	const firstTrace: Parameters<NonNullable<typeof resolveTraceSink>>[0][] = []
+
+	const first = await geocodeAddressResolved(
+		input,
+		{
+			...deps,
+			...(resolveTraceSink ? { resolveTraceSink: (record) => void firstTrace.push(record) } : {}),
+		},
+		context
+	)
+
+	if (!isCoarseGeocodeResult(first)) {
+		for (const record of firstTrace) {
+			resolveTraceSink?.(record)
+		}
+
+		return first
+	}
+
+	const retryTrace: Parameters<NonNullable<typeof resolveTraceSink>>[0][] = []
+
+	// Re-parse the rewritten string without the first pass's parsedTree and with retry disabled.
+	const retried = await geocodeAddressResolved(
+		rewritten,
+		{
+			...retryBaseDeps,
+			gluedHouseNumberRetry: false,
+			...(resolveTraceSink ? { resolveTraceSink: (record) => void retryTrace.push(record) } : {}),
+		},
+		context
+	)
+
+	if (isFinerGeocodeResult(retried, first)) {
+		for (const record of retryTrace) {
+			resolveTraceSink?.(record)
+		}
+
+		return {
+			...retried,
+			input,
+			input_rewrite: {
+				kind: "glued_house_number",
+				from: input,
+				to: rewritten,
+			},
+		}
+	}
+
+	for (const record of firstTrace) {
+		resolveTraceSink?.(record)
+	}
+
+	return first
+}
+
+async function geocodeAddressResolved(
+	input: string,
+	deps: GeocodeDeps,
+	context: GeocodeRequestContext
+): Promise<GeocodeResult> {
 	const tree = deps.parsedTree ?? (await parseForGeocode(input, deps, context))
 	const { defaultCountry: given, resolveTraceSink, ...unscoped } = deps
 	const switches = geocodeSwitches(deps)
