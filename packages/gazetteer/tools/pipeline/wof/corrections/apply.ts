@@ -373,10 +373,17 @@ export async function applyCorrectionLedgers(options: CorrectionLedgerOptions): 
 		if (typeof record === "string") return refusedAs(CorrectionRefusal.RecordUnreadable, record)
 
 		const parent = admitted.op === CorrectionOp.SetParent ? await recordOf(located, admitted.value.parent_wof_id) : null
+		const currentParentID = record.feature.properties["wof:parent_id"]
+
+		const currentParent =
+			admitted.op === CorrectionOp.SetParent && typeof currentParentID === "number" && currentParentID > 0
+				? await recordOf(located, currentParentID)
+				: null
 
 		const outcome = applyCorrection(record.feature, entry, {
 			lastModified: options.lastModified,
 			parent: parent && typeof parent !== "string" ? parent.feature : null,
+			currentParent: currentParent && typeof currentParent !== "string" ? currentParent.feature : null,
 		})
 
 		if (!outcome.applied) return refusedAs(outcome.refusal, outcome.reason)

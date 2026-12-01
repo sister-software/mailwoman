@@ -29,6 +29,7 @@ import {
 	type SupportedCorrectionEntry,
 } from "#tools/pipeline/wof/corrections/ledger"
 import type { WOFRecordFeature } from "#tools/pipeline/wof/record"
+import { isAtLeastAsSpecific, SUB_LOCALITY_PLACETYPES } from "#whosonfirst/placetypes/specificity"
 
 /**
  * Why an entry changed no record.
@@ -111,6 +112,10 @@ export const CorrectionRefusal = {
 	 * The entry's `parent_name` isn't the parent record's `wof:name`.
 	 */
 	ParentNameMismatch: "parent_name_mismatch",
+	/**
+	 * The new parent detaches a sub-locality record from its `locality`.
+	 */
+	ParentDropsLocality: "parent_drops_locality",
 } as const
 
 export type CorrectionRefusal = (typeof CorrectionRefusal)[keyof typeof CorrectionRefusal]
@@ -674,18 +679,96 @@ function replaceConcordance(
 	}
 }
 
+function hierarchyBranches(feature: WOFRecordFeature): Array<Record<string, unknown>> {
+	const held = feature.properties["wof:hierarchy"]
+
+	return (Array.isArray(held) ? held : []).filter(
+		(branch): branch is Record<string, unknown> => !!branch && typeof branch === "object" && !Array.isArray(branch)
+	)
+}
+
+function localityIDsInBranches(branches: readonly Record<string, unknown>[]): number[] {
+	const ids = new Set<number>()
+
+	for (const branch of branches) {
+		const localityID = branch["locality_id"]
+
+		if (typeof localityID === "number" && localityID > 0) {
+			ids.add(localityID)
+		}
+	}
+
+	return [...ids].toSorted((a, b) => a - b)
+}
+
+function currentLocalityIDsOf(feature: WOFRecordFeature, currentParent: WOFRecordFeature | null): number[] {
+	const ids = new Set<number>(localityIDsInBranches(hierarchyBranches(feature)))
+	const currentParentID = feature.properties["wof:parent_id"]
+
+	if (
+		currentParent &&
+		typeof currentParentID === "number" &&
+		currentParentID > 0 &&
+		currentParent.id === currentParentID
+	) {
+		if (currentParent.properties["wof:placetype"] === "locality") {
+			ids.add(currentParent.id)
+		}
+
+		for (const localityID of localityIDsInBranches(hierarchyBranches(currentParent))) {
+			ids.add(localityID)
+		}
+	}
+
+	return [...ids].toSorted((a, b) => a - b)
+}
+
+/**
+ * Reports whether reparenting a sub-locality record would detach it from its
+ * `locality`, or returns `null` when the change keeps a `locality` ancestor
+ * (or the record isn't a sub-locality belonging to a `locality`).
+ *
+ * Sub-locality records (`borough`, `macrohood`, `neighbourhood`, `microhood`) that belong to a
+ * `locality` lose their `locality_id` in `wof:hierarchy` and `ancestors` if reparented to a `county`
+ * or coarser record, or to any parent whose resulting hierarchy holds no `locality_id`.
+ */
+export function checkSetParentLocalityPreservation(params: {
+	placetype: string | null | undefined
+	parentPlacetype: string | null | undefined
+	currentLocalityIDs: readonly number[]
+	resultingLocalityIDs: readonly number[]
+}): { droppedLocalityIDs: number[]; cause: "county_or_coarser" | "no_resulting_locality" } | null {
+	if (!params.placetype || !SUB_LOCALITY_PLACETYPES.has(params.placetype)) return null
+
+	if (!params.currentLocalityIDs.length) return null
+
+	if (isAtLeastAsSpecific("county", params.parentPlacetype) === true) {
+		return { droppedLocalityIDs: [...params.currentLocalityIDs], cause: "county_or_coarser" }
+	}
+
+	if (!params.resultingLocalityIDs.length) {
+		return { droppedLocalityIDs: [...params.currentLocalityIDs], cause: "no_resulting_locality" }
+	}
+
+	return null
+}
+
 /**
  * Sets `wof:parent_id`, and rebuilds `wof:hierarchy` and `wof:belongsto` from the parent's own hierarchy.
  *
  * Each branch of the parent's hierarchy becomes a branch of the record's,
  * with the parent and the record added under their placetypes.
  * `parent` is the new parent's record, or `null` when the clone holds none.
+ *
+ * `currentParent` is the record's existing parent when available, used to detect locality
+ * membership via `wof:parent_id` even if `wof:hierarchy` omits `locality_id`.
  */
 function setParent(
 	feature: WOFRecordFeature,
 	entry: CorrectionEntryOf<typeof CorrectionOp.SetParent>,
 	source: SourceStatement,
-	parent: WOFRecordFeature | null
+	parent: WOFRecordFeature | null,
+	currentParent: WOFRecordFeature | null
 ): CorrectionOutcome {
 	const parentID = entry.value.parent_wof_id
 
@@ -731,6 +814,36 @@ function setParent(
 		[`${placetype}_id`]: feature.id,
 	}))
 
+	const localityViolation = checkSetParentLocalityPreservation({
+		placetype,
+		parentPlacetype,
+		currentLocalityIDs: currentLocalityIDsOf(feature, currentParent),
+		resultingLocalityIDs: localityIDsInBranches(hierarchy),
+	})
+
+	const notes = ["Records below this one keep the hierarchy they state, and aren't rewritten."]
+
+	if (localityViolation) {
+		const dropped = localityViolation.droppedLocalityIDs.join(", ")
+
+		const localityLabel =
+			localityViolation.droppedLocalityIDs.length === 1 ? `locality_id ${dropped}` : `locality_id values ${dropped}`
+
+		if (entry.value.allow_drop_locality !== true) {
+			const cause =
+				localityViolation.cause === "county_or_coarser"
+					? `new parent ${parentID} (${parentPlacetype} ${parentName}) is ${parentPlacetype}, which is county or coarser`
+					: `new parent ${parentID} (${parentPlacetype} ${parentName}) produces a hierarchy with no locality_id`
+
+			return refuse(
+				CorrectionRefusal.ParentDropsLocality,
+				`reparenting ${placetype} ${feature.id} to ${parentID} would drop ${localityLabel} (${cause}); set value.allow_drop_locality to true only when detaching from the locality is intentional`
+			)
+		}
+
+		notes.push(`Dropped ${localityLabel} because allow_drop_locality is true.`)
+	}
+
 	const belongsTo = [...new Set(hierarchy.flatMap((branch) => Object.values(branch)))]
 		.filter((other) => other !== feature.id && other > 0)
 		.toSorted((a, b) => a - b)
@@ -744,7 +857,7 @@ function setParent(
 			"mailwoman:sources": sourcesWith(feature, "wof:parent_id", source),
 		}),
 		description: `set wof:parent_id to ${parentID} (${parentPlacetype} ${parentName}), from ${String(feature.properties["wof:parent_id"])}`,
-		notes: ["Records below this one keep the hierarchy they state, and aren't rewritten."],
+		notes,
 	}
 }
 
@@ -828,6 +941,10 @@ export interface CorrectionContext {
 	 * The record a `set_parent` entry names as the new parent, or `null` when the clone holds none.
 	 */
 	parent?: WOFRecordFeature | null
+	/**
+	 * The record's current parent from `wof:parent_id`, when loaded from the clone.
+	 */
+	currentParent?: WOFRecordFeature | null
 }
 
 /**
@@ -892,7 +1009,7 @@ export function applyCorrection(
 			outcome = replaceConcordance(feature, entry, source)
 			break
 		case CorrectionOp.SetParent:
-			outcome = setParent(feature, entry, source, context.parent ?? null)
+			outcome = setParent(feature, entry, source, context.parent ?? null, context.currentParent ?? null)
 			break
 	}
 

@@ -639,4 +639,451 @@ describe("set_parent", () => {
 			CorrectionRefusal.InvalidValue
 		)
 	})
+
+	it("refuses reparenting a borough under London locality to Camden county and names the dropped locality_id", () => {
+		const londonBorough: WOFRecordFeature = {
+			id: 1_729_792_637,
+			type: "Feature",
+			properties: {
+				"wof:country": "GB",
+				"wof:hierarchy": [{ country_id: 85_633_159, locality_id: 101_750_367, borough_id: 1_729_792_637 }],
+				"wof:id": 1_729_792_637,
+				"wof:name": "Camden",
+				"wof:parent_id": 101_750_367,
+				"wof:placetype": "borough",
+				"wof:superseded_by": [],
+			},
+			bbox: [-0.14, 51.54, -0.14, 51.54],
+			geometry: { type: "Point", coordinates: [-0.14, 51.54] },
+		}
+
+		const camdenCounty: WOFRecordFeature = {
+			id: 1_880_771_863,
+			type: "Feature",
+			properties: {
+				"wof:country": "GB",
+				"wof:hierarchy": [{ country_id: 85_633_159, region_id: 85_683_749, county_id: 1_880_771_863 }],
+				"wof:id": 1_880_771_863,
+				"wof:name": "Camden",
+				"wof:placetype": "county",
+			},
+			bbox: [-0.14, 51.54, -0.14, 51.54],
+			geometry: { type: "Point", coordinates: [-0.14, 51.54] },
+		}
+
+		const outcome = applyCorrection(
+			londonBorough,
+			entry(
+				"set_parent",
+				{ parent_wof_id: 1_880_771_863, parent_name: "Camden" },
+				{ wof_id: 1_729_792_637, country: "GB", record_name: "Camden", placetype: "borough" }
+			),
+			{ lastModified: LAST_MODIFIED, parent: camdenCounty }
+		)
+
+		expect(outcome).toMatchObject({
+			applied: false,
+			refusal: CorrectionRefusal.ParentDropsLocality,
+			reason: expect.stringContaining("101750367"),
+		})
+	})
+
+	it("refuses reparenting a neighborhood under Camden borough inside London to Camden county", () => {
+		const bloomsbury: WOFRecordFeature = {
+			id: 85_907_105,
+			type: "Feature",
+			properties: {
+				"wof:country": "GB",
+				"wof:hierarchy": [
+					{
+						country_id: 85_633_159,
+						locality_id: 101_750_367,
+						borough_id: 1_729_792_637,
+						neighbourhood_id: 85_907_105,
+					},
+				],
+				"wof:id": 85_907_105,
+				"wof:name": "Bloomsbury",
+				"wof:parent_id": 1_729_792_637,
+				"wof:placetype": "neighbourhood",
+				"wof:superseded_by": [],
+			},
+			bbox: [-0.12, 51.52, -0.12, 51.52],
+			geometry: { type: "Point", coordinates: [-0.12, 51.52] },
+		}
+
+		const camdenCounty: WOFRecordFeature = {
+			id: 1_880_771_863,
+			type: "Feature",
+			properties: {
+				"wof:country": "GB",
+				"wof:hierarchy": [{ country_id: 85_633_159, region_id: 85_683_749, county_id: 1_880_771_863 }],
+				"wof:id": 1_880_771_863,
+				"wof:name": "Camden",
+				"wof:placetype": "county",
+			},
+			bbox: [-0.14, 51.54, -0.14, 51.54],
+			geometry: { type: "Point", coordinates: [-0.14, 51.54] },
+		}
+
+		const outcome = applyCorrection(
+			bloomsbury,
+			entry(
+				"set_parent",
+				{ parent_wof_id: 1_880_771_863, parent_name: "Camden" },
+				{ wof_id: 85_907_105, country: "GB", record_name: "Bloomsbury", placetype: "neighbourhood" }
+			),
+			{ lastModified: LAST_MODIFIED, parent: camdenCounty }
+		)
+
+		expect(outcome).toMatchObject({
+			applied: false,
+			refusal: CorrectionRefusal.ParentDropsLocality,
+			reason: expect.stringContaining("101750367"),
+		})
+	})
+
+	it.each(["macrohood", "microhood"] as const)(
+		"refuses reparenting a %s inside a locality to a county or coarser record",
+		(subPlacetype) => {
+			const record: WOFRecordFeature = {
+				id: 500,
+				type: "Feature",
+				properties: {
+					"wof:country": "GB",
+					"wof:hierarchy": [{ country_id: 85_633_159, locality_id: 101_750_367, [`${subPlacetype}_id`]: 500 }],
+					"wof:id": 500,
+					"wof:name": "Central",
+					"wof:parent_id": 101_750_367,
+					"wof:placetype": subPlacetype,
+					"wof:superseded_by": [],
+				},
+				bbox: [0, 0, 0, 0],
+				geometry: { type: "Point", coordinates: [0, 0] },
+			}
+
+			const region: WOFRecordFeature = {
+				id: 85_683_749,
+				type: "Feature",
+				properties: {
+					"wof:country": "GB",
+					"wof:hierarchy": [{ country_id: 85_633_159, region_id: 85_683_749 }],
+					"wof:id": 85_683_749,
+					"wof:name": "Greater London",
+					"wof:placetype": "region",
+				},
+				bbox: [0, 0, 0, 0],
+				geometry: { type: "Point", coordinates: [0, 0] },
+			}
+
+			const outcome = applyCorrection(
+				record,
+				entry(
+					"set_parent",
+					{ parent_wof_id: 85_683_749, parent_name: "Greater London" },
+					{ wof_id: 500, country: "GB", record_name: "Central", placetype: subPlacetype }
+				),
+				{ lastModified: LAST_MODIFIED, parent: region }
+			)
+
+			expect(refusal(outcome)).toBe(CorrectionRefusal.ParentDropsLocality)
+		}
+	)
+
+	it("refuses reparenting a borough whose wof:hierarchy is empty when its currentParent is a locality", () => {
+		const londonBorough: WOFRecordFeature = {
+			id: 1_729_792_637,
+			type: "Feature",
+			properties: {
+				"wof:country": "GB",
+				"wof:hierarchy": [],
+				"wof:id": 1_729_792_637,
+				"wof:name": "Camden",
+				"wof:parent_id": 101_750_367,
+				"wof:placetype": "borough",
+				"wof:superseded_by": [],
+			},
+			bbox: [-0.14, 51.54, -0.14, 51.54],
+			geometry: { type: "Point", coordinates: [-0.14, 51.54] },
+		}
+
+		const london: WOFRecordFeature = {
+			id: 101_750_367,
+			type: "Feature",
+			properties: {
+				"wof:country": "GB",
+				"wof:hierarchy": [{ country_id: 85_633_159, locality_id: 101_750_367 }],
+				"wof:id": 101_750_367,
+				"wof:name": "London",
+				"wof:placetype": "locality",
+			},
+			bbox: [-0.12, 51.5, -0.12, 51.5],
+			geometry: { type: "Point", coordinates: [-0.12, 51.5] },
+		}
+
+		const camdenCounty: WOFRecordFeature = {
+			id: 1_880_771_863,
+			type: "Feature",
+			properties: {
+				"wof:country": "GB",
+				"wof:hierarchy": [{ country_id: 85_633_159, county_id: 1_880_771_863 }],
+				"wof:id": 1_880_771_863,
+				"wof:name": "Camden",
+				"wof:placetype": "county",
+			},
+			bbox: [-0.14, 51.54, -0.14, 51.54],
+			geometry: { type: "Point", coordinates: [-0.14, 51.54] },
+		}
+
+		const outcome = applyCorrection(
+			londonBorough,
+			entry(
+				"set_parent",
+				{ parent_wof_id: 1_880_771_863, parent_name: "Camden" },
+				{ wof_id: 1_729_792_637, country: "GB", record_name: "Camden", placetype: "borough" }
+			),
+			{ lastModified: LAST_MODIFIED, parent: camdenCounty, currentParent: london }
+		)
+
+		expect(outcome).toMatchObject({
+			applied: false,
+			refusal: CorrectionRefusal.ParentDropsLocality,
+			reason: expect.stringContaining("101750367"),
+		})
+	})
+
+	it("refuses reparenting a sub-locality to a borough or localadmin whose resulting hierarchy has no locality_id", () => {
+		const bloomsbury: WOFRecordFeature = {
+			id: 85_907_105,
+			type: "Feature",
+			properties: {
+				"wof:country": "GB",
+				"wof:hierarchy": [{ country_id: 85_633_159, locality_id: 101_750_367, neighbourhood_id: 85_907_105 }],
+				"wof:id": 85_907_105,
+				"wof:name": "Bloomsbury",
+				"wof:parent_id": 101_750_367,
+				"wof:placetype": "neighbourhood",
+				"wof:superseded_by": [],
+			},
+			bbox: [-0.12, 51.52, -0.12, 51.52],
+			geometry: { type: "Point", coordinates: [-0.12, 51.52] },
+		}
+
+		const detachedBorough: WOFRecordFeature = {
+			id: 1_729_792_637,
+			type: "Feature",
+			properties: {
+				"wof:country": "GB",
+				"wof:hierarchy": [{ country_id: 85_633_159, county_id: 1_880_771_863, borough_id: 1_729_792_637 }],
+				"wof:id": 1_729_792_637,
+				"wof:name": "Camden",
+				"wof:placetype": "borough",
+			},
+			bbox: [-0.14, 51.54, -0.14, 51.54],
+			geometry: { type: "Point", coordinates: [-0.14, 51.54] },
+		}
+
+		const outcome = applyCorrection(
+			bloomsbury,
+			entry(
+				"set_parent",
+				{ parent_wof_id: 1_729_792_637, parent_name: "Camden" },
+				{ wof_id: 85_907_105, country: "GB", record_name: "Bloomsbury", placetype: "neighbourhood" }
+			),
+			{ lastModified: LAST_MODIFIED, parent: detachedBorough }
+		)
+
+		expect(outcome).toMatchObject({
+			applied: false,
+			refusal: CorrectionRefusal.ParentDropsLocality,
+			reason: expect.stringContaining("no locality_id"),
+		})
+	})
+
+	it("allows detaching a sub-locality when allow_drop_locality is true and records a note", () => {
+		const londonBorough: WOFRecordFeature = {
+			id: 1_729_792_637,
+			type: "Feature",
+			properties: {
+				"wof:country": "GB",
+				"wof:hierarchy": [{ country_id: 85_633_159, locality_id: 101_750_367, borough_id: 1_729_792_637 }],
+				"wof:id": 1_729_792_637,
+				"wof:name": "Camden",
+				"wof:parent_id": 101_750_367,
+				"wof:placetype": "borough",
+				"wof:superseded_by": [],
+			},
+			bbox: [-0.14, 51.54, -0.14, 51.54],
+			geometry: { type: "Point", coordinates: [-0.14, 51.54] },
+		}
+
+		const camdenCounty: WOFRecordFeature = {
+			id: 1_880_771_863,
+			type: "Feature",
+			properties: {
+				"wof:country": "GB",
+				"wof:hierarchy": [{ country_id: 85_633_159, county_id: 1_880_771_863 }],
+				"wof:id": 1_880_771_863,
+				"wof:name": "Camden",
+				"wof:placetype": "county",
+			},
+			bbox: [-0.14, 51.54, -0.14, 51.54],
+			geometry: { type: "Point", coordinates: [-0.14, 51.54] },
+		}
+
+		const { feature, notes } = applied(
+			applyCorrection(
+				londonBorough,
+				entry(
+					"set_parent",
+					{ parent_wof_id: 1_880_771_863, parent_name: "Camden", allow_drop_locality: true },
+					{ wof_id: 1_729_792_637, country: "GB", record_name: "Camden", placetype: "borough" }
+				),
+				{ lastModified: LAST_MODIFIED, parent: camdenCounty }
+			)
+		)
+
+		expect(feature.properties["wof:parent_id"]).toBe(1_880_771_863)
+		expect(notes).toContain("Dropped locality_id 101750367 because allow_drop_locality is true.")
+	})
+
+	it("allows reparenting a neighborhood to a macrohood or borough that retains locality_id", () => {
+		const bloomsbury: WOFRecordFeature = {
+			id: 85_907_105,
+			type: "Feature",
+			properties: {
+				"wof:country": "GB",
+				"wof:hierarchy": [{ country_id: 85_633_159, locality_id: 101_750_367, neighbourhood_id: 85_907_105 }],
+				"wof:id": 85_907_105,
+				"wof:name": "Bloomsbury",
+				"wof:parent_id": 101_750_367,
+				"wof:placetype": "neighbourhood",
+				"wof:superseded_by": [],
+			},
+			bbox: [-0.12, 51.52, -0.12, 51.52],
+			geometry: { type: "Point", coordinates: [-0.12, 51.52] },
+		}
+
+		const camdenBorough: WOFRecordFeature = {
+			id: 1_729_792_637,
+			type: "Feature",
+			properties: {
+				"wof:country": "GB",
+				"wof:hierarchy": [{ country_id: 85_633_159, locality_id: 101_750_367, borough_id: 1_729_792_637 }],
+				"wof:id": 1_729_792_637,
+				"wof:name": "Camden",
+				"wof:placetype": "borough",
+			},
+			bbox: [-0.14, 51.54, -0.14, 51.54],
+			geometry: { type: "Point", coordinates: [-0.14, 51.54] },
+		}
+
+		const { feature } = applied(
+			applyCorrection(
+				bloomsbury,
+				entry(
+					"set_parent",
+					{ parent_wof_id: 1_729_792_637, parent_name: "Camden" },
+					{ wof_id: 85_907_105, country: "GB", record_name: "Bloomsbury", placetype: "neighbourhood" }
+				),
+				{ lastModified: LAST_MODIFIED, parent: camdenBorough }
+			)
+		)
+
+		expect(feature.properties["wof:parent_id"]).toBe(1_729_792_637)
+
+		expect(feature.properties["wof:hierarchy"]).toEqual([
+			{ country_id: 85_633_159, locality_id: 101_750_367, borough_id: 1_729_792_637, neighbourhood_id: 85_907_105 },
+		])
+	})
+
+	it("allows reparenting a locality to a localadmin or county", () => {
+		const zurichLocality: WOFRecordFeature = {
+			id: 101_831_797,
+			type: "Feature",
+			properties: {
+				"wof:country": "CH",
+				"wof:hierarchy": [{ country_id: 85_633_051, region_id: 85_682_221, locality_id: 101_831_797 }],
+				"wof:id": 101_831_797,
+				"wof:name": "Oerlikon",
+				"wof:parent_id": 85_682_221,
+				"wof:placetype": "locality",
+				"wof:superseded_by": [],
+			},
+			bbox: [8.54, 47.41, 8.54, 47.41],
+			geometry: { type: "Point", coordinates: [8.54, 47.41] },
+		}
+
+		const zurichLocaladmin: WOFRecordFeature = {
+			id: 404_538_105,
+			type: "Feature",
+			properties: {
+				"wof:country": "CH",
+				"wof:hierarchy": [
+					{ country_id: 85_633_051, region_id: 85_682_221, county_id: 102_062_861, localadmin_id: 404_538_105 },
+				],
+				"wof:id": 404_538_105,
+				"wof:name": "Zürich",
+				"wof:placetype": "localadmin",
+			},
+			bbox: [8.54, 47.37, 8.54, 47.37],
+			geometry: { type: "Point", coordinates: [8.54, 47.37] },
+		}
+
+		const { feature } = applied(
+			applyCorrection(
+				zurichLocality,
+				entry(
+					"set_parent",
+					{ parent_wof_id: 404_538_105, parent_name: "Zürich" },
+					{ wof_id: 101_831_797, country: "CH", record_name: "Oerlikon", placetype: "locality" }
+				),
+				{ lastModified: LAST_MODIFIED, parent: zurichLocaladmin }
+			)
+		)
+
+		expect(feature.properties["wof:parent_id"]).toBe(404_538_105)
+
+		expect(feature.properties["wof:hierarchy"]).toEqual([
+			{
+				country_id: 85_633_051,
+				region_id: 85_682_221,
+				county_id: 102_062_861,
+				localadmin_id: 404_538_105,
+				locality_id: 101_831_797,
+			},
+		])
+	})
+
+	it("allows reparenting a neighborhood that has no existing locality_id to a county", () => {
+		const ruralNeighborhood: WOFRecordFeature = {
+			id: 600,
+			type: "Feature",
+			properties: {
+				"wof:country": "US",
+				"wof:hierarchy": [{ country_id: 5, county_id: 7, neighbourhood_id: 600 }],
+				"wof:id": 600,
+				"wof:name": "Oak Ridge",
+				"wof:parent_id": 7,
+				"wof:placetype": "neighbourhood",
+				"wof:superseded_by": [],
+			},
+			bbox: [0, 0, 0, 0],
+			geometry: { type: "Point", coordinates: [0, 0] },
+		}
+
+		const { feature } = applied(
+			applyCorrection(
+				ruralNeighborhood,
+				entry(
+					"set_parent",
+					{ parent_wof_id: 9, parent_name: "Sangamon" },
+					{ wof_id: 600, country: "US", record_name: "Oak Ridge", placetype: "neighbourhood" }
+				),
+				{ lastModified: LAST_MODIFIED, parent: county() }
+			)
+		)
+
+		expect(feature.properties["wof:parent_id"]).toBe(9)
+	})
 })
