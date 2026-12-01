@@ -44,6 +44,14 @@ candidate's own table definitions:
 | `placetype_codes`    | the placetypes `candidate.placetype_id` decodes to                                                                                                  |
 | `layer_manifest`     | the part's license, credit, source candidate md5, Overture release and row counts                                                                   |
 
+## Published files
+
+| File                                          | Gazetteer version | Overture release | Distinct places |                          Size | SHA-256                                                            |
+| --------------------------------------------- | ----------------- | ---------------- | --------------: | ----------------------------: | ------------------------------------------------------------------ |
+| `candidate-overture-divisions-2026-12-01d.db` | `2026-12-01d`     | `2026-11-18.0`   |       1,023,252 | 482,066,432 bytes (459.7 MiB) | `3c70ad9014ea78ee02886aaff099be565c162f778dcc747da171859cb9a47435` |
+
+Row counts in `candidate-overture-divisions-2026-12-01d.db` (source `candidate-global-2026-12-01d.db`, MD5 `8e7e51980aaf1509395f3924af2cf054`): `candidate` 1,538,961, `candidate_ancestor` 5,813,064, `candidate_interval` 714,765, `overture_wof_match` 819,782, `country_codes` 255, `placetype_codes` 12. File digests and table counts are mirrored in `MANIFEST.json`.
+
 `mailwoman gazetteer build overture-part --candidate <candidate.db> --out <file> --release <overture release>
 --part-version <gazetteer version>` writes the file from a built candidate.
 

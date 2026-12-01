@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="en">
+	<head>
+		<meta charset="utf-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1" />
+		<title>Mailwoman — Neural Address Parser</title>
+		<link rel="stylesheet" href="./src/styles.css" />
+	</head>
+	<body>
+		<main class="shell">
+			<header class="hero">
+				<div class="hero-top">
+					<div>
+						<p class="eyebrow">Sister Software · Parse-only Static Space</p>
+						<h1>Mailwoman Address Parser</h1>
+					</div>
+					<a class="cta-link" href="https://earth.mailwoman.post" target="_blank" rel="noopener noreferrer">
+						Open full map &amp; geocoder &rarr;
+					</a>
+				</div>
+				<p class="subtitle">
+					Runs 100% locally in your browser via ONNX Runtime Web, loading
+					<a href="https://huggingface.co/sister-software/mailwoman-en-us" target="_blank" rel="noopener noreferrer">
+						mailwoman-en-us v12.0.0
+					</a>
+					(byte-stem) and
+					<a href="https://huggingface.co/sister-software/mailwoman-cjk" target="_blank" rel="noopener noreferrer">
+						mailwoman-cjk v0.0.3
+					</a>
+					directly from Hugging Face. No address leaves your tab.
+				</p>
+			</header>
+
+			<section class="panel" aria-label="Address input">
+				<form id="parse-form" class="input-row">
+					<label class="sr-only" for="address-input">Postal address</label>
+					<input
+						id="address-input"
+						type="text"
+						autocomplete="off"
+						spellcheck="false"
+						placeholder="Type or paste any postal address…"
+						value="350 5th Ave, New York, NY 10118"
+					/>
+					<select id="model-select" aria-label="Model family">
+						<option value="auto" selected>Auto (Global + CJK)</option>
+						<option value="en-us">Global v12.0.0 (byte-stem)</option>
+						<option value="cjk">CJK v0.0.3 (char)</option>
+					</select>
+					<button id="parse-btn" type="submit">Parse</button>
+				</form>
+
+				<div class="presets" id="presets" aria-label="Example addresses"></div>
+
+				<div class="status-bar" id="status-bar" role="status" aria-live="polite">
+					<span id="status-text">Ready — click Parse or pick an example to load the ONNX model.</span>
+					<span id="meta-text" class="meta-text"></span>
+				</div>
+				<div class="progress-track" id="progress-track" hidden>
+					<div class="progress-fill" id="progress-fill"></div>
+				</div>
+			</section>
+
+			<section class="panel results" id="results-panel" aria-label="Parsed components">
+				<div class="results-header">
+					<h2>Parsed Components</h2>
+					<button id="copy-btn" type="button" class="secondary-btn" disabled>Copy JSON</button>
+				</div>
+				<div id="span-chips" class="span-chips"></div>
+				<div class="table-wrap">
+					<table class="component-table" id="component-table" hidden>
+						<thead>
+							<tr>
+								<th>Component</th>
+								<th>Value</th>
+							</tr>
+						</thead>
+						<tbody id="component-tbody"></tbody>
+					</table>
+				</div>
+				<details class="json-details" open>
+					<summary>JSON output</summary>
+					<pre id="json-output">{}</pre>
+				</details>
+			</section>
+
+			<footer class="footer">
+				<p>
+					Need coordinates, map tiles, and full administrative gazetteer resolution? Use
+					<a href="https://earth.mailwoman.post" target="_blank" rel="noopener noreferrer">earth.mailwoman.post</a>.
+				</p>
+				<p class="links">
+					<a href="https://mailwoman.post/docs" target="_blank" rel="noopener noreferrer">Docs</a>
+					·
+					<a href="https://github.com/sister-software/mailwoman" target="_blank" rel="noopener noreferrer">GitHub</a>
+					·
+					<a href="https://www.npmjs.com/package/mailwoman" target="_blank" rel="noopener noreferrer">npm</a>
+					·
+					<a href="https://huggingface.co/sister-software" target="_blank" rel="noopener noreferrer">
+						Sister Software on Hugging Face
+					</a>
+					·
+					<span>License: AGPL-3.0-only OR LicenseRef-Commercial</span>
+				</p>
+			</footer>
+		</main>
+		<script type="module" src="./src/main.ts"></script>
+	</body>
+</html>

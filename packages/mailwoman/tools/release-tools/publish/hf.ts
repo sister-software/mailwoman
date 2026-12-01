@@ -8,14 +8,16 @@ import { ByteFormatter } from "@mailwoman/core/fs/formatters"
 import { readLocalJSONFile } from "@mailwoman/core/fs/readers"
 import { pathExists, statPath } from "@mailwoman/core/fs/readers/stat"
 import { writeLocalJSONFile } from "@mailwoman/core/fs/writers"
+import { repoRootPathBuilder } from "@mailwoman/core/paths"
 import { extractDelimited } from "@mailwoman/core/scripting/arguments"
 import { CommandError } from "@mailwoman/core/scripting/command"
 import { runProcess } from "@mailwoman/core/scripting/process"
 import { childEnv } from "@mailwoman/core/scripting/utils"
 import { attributionEntries, licenseNamedIn } from "@mailwoman/license/record"
-import { basename, type PathBuilderLike } from "path-ts"
+import { basename, type PathBuilderLike, resolvePath } from "path-ts"
 
 import type { ArtifactIntegrityTable } from "#browser-runtime/integrity"
+import { publishModelToHFHub } from "#tools/release-tools/publish/hub"
 
 type RequiredFileOption = "model" | "tokenizer" | "char-vocab" | "model-card"
 
@@ -44,8 +46,17 @@ const REQUIRED_CHAR_FILES: RequiredFile[] = [
 	{ option: "model-card", remoteName: "model-card.json", description: "Model card JSON" },
 ]
 
-function requiredFilesFor(args: PublishHFOptions): RequiredFile[] {
-	return args.charVocab ? REQUIRED_CHAR_FILES : REQUIRED_FILES
+const REQUIRED_BYTE_STEM_FILES: RequiredFile[] = [
+	{ option: "model", remoteName: "model.onnx", description: "ONNX classifier (byte-stem graph)" },
+	{ option: "model-card", remoteName: "model-card.json", description: "Model card JSON" },
+]
+
+function requiredFilesFor(args: PublishHFOptions, encoderKind: string | null = null): RequiredFile[] {
+	if (args.charVocab || encoderKind === "char") return REQUIRED_CHAR_FILES
+
+	if (encoderKind === "byte-stem") return REQUIRED_BYTE_STEM_FILES
+
+	return REQUIRED_FILES
 }
 
 /**
@@ -101,6 +112,9 @@ export interface PublishHFOptions {
 	countryLexicon?: string
 	streetTypeLexicon?: string
 	localitySurfaceLexicon?: string
+	crfTransitions?: string
+	semiCRFTransitions?: string
+	grammarFamilies?: string
 	polygons?: string
 	fisher?: string
 
@@ -114,6 +128,42 @@ export interface PublishHFOptions {
 	 */
 	splitEmbeddings?: string
 	setDefault?: boolean
+
+	/**
+	 * Also synchronize staged model artifacts to the public Hugging Face Hub model repository.
+	 */
+	syncHub?: boolean
+
+	/**
+	 * Override the target Hugging Face Hub repository ID when {@linkcode syncHub} is set.
+	 */
+	hubRepo?: string
+
+	/**
+	 * Path to the Hugging Face model card Markdown (`README.md`) when {@linkcode syncHub} is set.
+	 *
+	 * Defaults to `hf-publish/mailwoman-<locale>/README.md`.
+	 */
+	hubReadme?: string
+
+	/**
+	 * Path to the license text uploaded as `LICENSE` to the Hub repository.
+	 *
+	 * Defaults to `packages/neural-weights-<locale>/LICENSE.md` when present.
+	 */
+	hubLicense?: string
+
+	/**
+	 * Path to `PROVENANCE.json` uploaded to the Hub repository.
+	 *
+	 * Defaults to `packages/neural-weights-<locale>/PROVENANCE.json` when present.
+	 */
+	hubProvenance?: string
+
+	/**
+	 * Optional git tag for the Hub repository upload (defaults to `version`).
+	 */
+	hubTag?: string
 
 	/**
 	 * A retired option.
@@ -262,8 +312,16 @@ function uploadsByBasename(paths: readonly string[]): ReleaseUpload[] {
 	return paths.map((localPath) => ({ remoteName: localPath.split("/").pop()!, localPath }))
 }
 
-async function verifyRequiredFiles(args: PublishHFOptions): Promise<void> {
-	for (const f of requiredFilesFor(args)) {
+async function readDeclaredEncoder(cardPath: PathBuilderLike | undefined): Promise<string | null> {
+	if (!cardPath || !(await pathExists(cardPath))) return null
+
+	const card = await readLocalJSONFile<{ encoder?: unknown }>(cardPath)
+
+	return typeof card.encoder === "string" && card.encoder ? card.encoder : null
+}
+
+async function verifyRequiredFiles(args: PublishHFOptions, encoderKind: string | null): Promise<void> {
+	for (const f of requiredFilesFor(args, encoderKind)) {
 		const localPath = args[OPTION_TO_FIELD[f.option]]
 
 		if (!localPath) {
@@ -326,6 +384,87 @@ export async function verifyTrainingProvenance(cardPath: PathBuilderLike): Promi
 	}
 }
 
+async function uploadNamedArtifacts(
+	entries: ReadonlyArray<readonly [string, string | null]>,
+	remoteBase: string
+): Promise<void> {
+	for (const [remoteName, localPath] of entries) {
+		if (!localPath) continue
+
+		const dst = `${BUCKET_PATH}/${remoteBase}/${remoteName}`
+
+		console.error(`  → ${dst}`)
+
+		await run("hf", ["buckets", "cp", localPath, dst])
+	}
+}
+
+async function verifyNamedArtifacts(
+	entries: ReadonlyArray<readonly [string, string | null]>,
+	remoteBase: string
+): Promise<void> {
+	for (const [remoteName, localPath] of entries) {
+		if (!localPath) continue
+
+		const url = `${BUCKET_RESOLVE}/${remoteBase}/${remoteName}`
+
+		if (!(await checkRemoteFileExists(url))) {
+			fail(`${remoteName} unreachable at ${url}`)
+		}
+
+		console.error(`  ✓ ${url}`)
+	}
+}
+
+async function syncPublishedReleaseToHub(
+	args: PublishHFOptions,
+	resolved: {
+		crfTransitions: string | null
+		semiCRFTransitions: string | null
+		grammarFamilies: string | null
+		gazetteerLexicon: string | null
+		countryLexicon: string | null
+		streetTypeLexicon: string | null
+		localitySurfaceLexicon: string | null
+	}
+): Promise<void> {
+	const repoRoot = repoRootPathBuilder()
+	const locale = args.locale!.toLowerCase()
+	const defaultReadme = resolvePath(repoRoot, "hf-publish", `mailwoman-${locale}`, "README.md")
+	const defaultLicense = resolvePath(repoRoot, "packages", `neural-weights-${locale}`, "LICENSE.md")
+	const defaultProvenance = resolvePath(repoRoot, "packages", `neural-weights-${locale}`, "PROVENANCE.json")
+
+	const readme = args.hubReadme ?? defaultReadme
+	const license = args.hubLicense ?? ((await pathExists(defaultLicense)) ? defaultLicense : undefined)
+	const provenance = args.hubProvenance ?? ((await pathExists(defaultProvenance)) ? defaultProvenance : undefined)
+
+	await publishModelToHFHub({
+		version: args.version!,
+		locale: args.locale!,
+		repoID: args.hubRepo,
+		model: args.model!,
+		modelCard: args.modelCard!,
+		readme,
+		license,
+		provenance,
+		tokenizer: args.tokenizer,
+		charVocab: args.charVocab,
+		crfTransitions: resolved.crfTransitions ?? undefined,
+		semiCRFTransitions: resolved.semiCRFTransitions ?? undefined,
+		grammarFamilies: resolved.grammarFamilies ?? undefined,
+		gazetteerLexicon: resolved.gazetteerLexicon ?? undefined,
+		countryLexicon: resolved.countryLexicon ?? undefined,
+		streetTypeLexicon: resolved.streetTypeLexicon ?? undefined,
+		localitySurfaceLexicon: resolved.localitySurfaceLexicon ?? undefined,
+		postcodes: args.postcodes,
+		postcodePrefixes: args.postcodePrefixes,
+		pairIndexes: args.pairIndexes,
+		commitMessage: args.label,
+		commitDescription: args.description,
+		tag: args.hubTag,
+	})
+}
+
 /**
  * Uploads a model release and its optional artifacts to the Hugging Face bucket.
  *
@@ -360,24 +499,22 @@ export async function publishReleaseToHF(args: PublishHFOptions): Promise<void> 
 
 	console.error(`Publishing ${args.version} (${args.locale}) to HF Bucket...`)
 
-	await verifyRequiredFiles(args)
+	const encoderKind = await readDeclaredEncoder(args.modelCard)
+
+	await verifyRequiredFiles(args, encoderKind)
 
 	await verifyTrainingProvenance(args.modelCard!)
 
+	const optionalTokenizer =
+		encoderKind === "byte-stem" ? await stageOptionalBinary(args.tokenizer ?? null, "SentencePiece tokenizer") : null
+
 	const postcodeBins = await stageBinaryList(args.postcodes ?? null, "postcode binary")
-
 	const postcodePrefixBins = await stageBinaryList(args.postcodePrefixes ?? null, "postcode-prefix index")
-
 	const postcodeCentroidBins = await stageBinaryList(args.postcodeCentroids ?? null, "postcode centroid binary")
-
 	const pairIndexBins = await stageBinaryList(args.pairIndexes ?? null, "pair-index binary")
-
 	const fstBins = await stageBinaryList(args.fsts ?? null, "FST binary")
-
 	const gazetteerLexicon = await stageOptionalBinary(args.gazetteerLexicon ?? null, "gazetteer lexicon")
-
 	const countryLexicon = await stageOptionalBinary(args.countryLexicon ?? null, "country lexicon")
-
 	const streetTypeLexicon = await stageOptionalBinary(args.streetTypeLexicon ?? null, "street-type lexicon")
 
 	const localitySurfaceLexicon = await stageOptionalBinary(
@@ -385,8 +522,10 @@ export async function publishReleaseToHF(args: PublishHFOptions): Promise<void> 
 		"locality-surface lexicon"
 	)
 
+	const crfTransitions = await stageOptionalBinary(args.crfTransitions ?? null, "CRF transitions")
+	const semiCRFTransitions = await stageOptionalBinary(args.semiCRFTransitions ?? null, "semi-CRF transitions")
+	const grammarFamilies = await stageOptionalBinary(args.grammarFamilies ?? null, "grammar families")
 	const polygonsDB = await stageOptionalBinary(args.polygons ?? null, "polygon DB")
-
 	const fisherArtifacts = await stageBinaryList(args.fisher ?? null, "Fisher artifact")
 
 	const splitEmbeddingFiles = args.splitEmbeddings
@@ -400,123 +539,58 @@ export async function publishReleaseToHF(args: PublishHFOptions): Promise<void> 
 		: []
 
 	const remoteBase = `${args.locale}/${args.version}`
+	const required = requiredFilesFor(args, encoderKind)
 
-	for (const f of requiredFilesFor(args)) {
-		const localPath = args[OPTION_TO_FIELD[f.option]]!
-		const dst = `${BUCKET_PATH}/${remoteBase}/${f.remoteName}`
-
-		console.error(`  → ${dst}`)
-
-		await run("hf", ["buckets", "cp", localPath, dst])
-	}
-
-	await uploadFlatByBasename(postcodeBins, remoteBase)
-	await uploadFlatByBasename(postcodePrefixBins, remoteBase)
-	await uploadFlatByBasename(postcodeCentroidBins, remoteBase)
-	await uploadFlatByBasename(pairIndexBins, remoteBase)
-
-	await uploadFlatByBasename(fstBins, remoteBase)
-
-	if (fstPath) {
-		const dst = `${BUCKET_PATH}/${remoteBase}/${fstRemoteName}`
-
-		console.error(`  → ${dst}`)
-
-		await run("hf", ["buckets", "cp", fstPath, dst])
-	}
-
-	if (gazetteerLexicon) {
-		const dst = `${BUCKET_PATH}/${remoteBase}/anchor-lexicon-v1.json`
-
-		console.error(`  → ${dst}`)
-
-		await run("hf", ["buckets", "cp", gazetteerLexicon, dst])
-	}
-
-	if (countryLexicon) {
-		const dst = `${BUCKET_PATH}/${remoteBase}/country-surface-lexicon-v1.json`
-
-		console.error(`  → ${dst}`)
-
-		await run("hf", ["buckets", "cp", countryLexicon, dst])
-	}
-
-	if (streetTypeLexicon) {
-		const dst = `${BUCKET_PATH}/${remoteBase}/street-type-lexicon-v3.json`
-
-		console.error(`  → ${dst}`)
-
-		await run("hf", ["buckets", "cp", streetTypeLexicon, dst])
-	}
-
-	if (localitySurfaceLexicon) {
-		const dst = `${BUCKET_PATH}/${remoteBase}/${basename(localitySurfaceLexicon)}`
-
-		console.error(`  → ${dst}`)
-
-		await run("hf", ["buckets", "cp", localitySurfaceLexicon, dst])
-	}
-
-	if (polygonsDB) {
-		const dst = `${BUCKET_PATH}/${remoteBase}/wof-polygons.db`
-
-		console.error(`  → ${dst}`)
-
-		await run("hf", ["buckets", "cp", polygonsDB, dst])
-	}
-
-	await uploadFlatByBasename(fisherArtifacts, remoteBase)
-
-	await uploadFlatByBasename(splitEmbeddingFiles, remoteBase)
-
-	const required = requiredFilesFor(args)
-
-	console.error(`Verifying ${required.length} artifacts via HTTPS...`)
-
-	for (const f of required) {
-		const url = `${BUCKET_RESOLVE}/${remoteBase}/${f.remoteName}`
-		const ok = await checkRemoteFileExists(url)
-
-		if (!ok) {
-			fail(`${f.remoteName} unreachable at ${url}`)
-		}
-
-		console.error(`  ✓ ${url}`)
-	}
-
-	if (fstPath) {
-		const fstURL = `${BUCKET_RESOLVE}/${remoteBase}/${fstRemoteName}`
-		const fstOK = await checkRemoteFileExists(fstURL)
-
-		if (!fstOK) {
-			fail(`${fstRemoteName} unreachable at ${fstURL}`)
-		}
-
-		console.error(`  ✓ ${fstURL}`)
-	}
-
-	await verifyFlatByBasename(fstBins, remoteBase)
-
-	await verifyFlatByBasename(postcodePrefixBins, remoteBase)
-
-	await verifyFlatByBasename(postcodeCentroidBins, remoteBase)
-
-	await verifyFlatByBasename(fisherArtifacts, remoteBase)
-
-	await verifyFlatByBasename(splitEmbeddingFiles, remoteBase)
-
-	// Every file uploaded into the release directory above, in upload order.
+	// Every optional single-file artifact uploaded into the release directory, in upload order.
 	const optionalUploads: Array<[string, string | null]> = [
+		["tokenizer.model", optionalTokenizer],
 		[fstRemoteName, fstPath],
 		["anchor-lexicon-v1.json", gazetteerLexicon],
 		["country-surface-lexicon-v1.json", countryLexicon],
 		["street-type-lexicon-v3.json", streetTypeLexicon],
 		[localitySurfaceLexicon ? basename(localitySurfaceLexicon) : "", localitySurfaceLexicon],
+		["crf-transitions.json", crfTransitions],
+		["semi-crf-transitions.json", semiCRFTransitions],
+		["grammar-families.json", grammarFamilies],
 		["wof-polygons.db", polygonsDB],
 	]
 
+	await uploadNamedArtifacts(
+		required.map((f) => [f.remoteName, args[OPTION_TO_FIELD[f.option]]!] as const),
+		remoteBase
+	)
+
+	await uploadFlatByBasename(
+		[...postcodeBins, ...postcodePrefixBins, ...postcodeCentroidBins, ...pairIndexBins, ...fstBins],
+		remoteBase
+	)
+
+	await uploadNamedArtifacts(optionalUploads, remoteBase)
+	await uploadFlatByBasename([...fisherArtifacts, ...splitEmbeddingFiles], remoteBase)
+
+	console.error(`Verifying ${required.length} artifacts via HTTPS...`)
+
+	await verifyNamedArtifacts(
+		[
+			...required.map((f) => [f.remoteName, args[OPTION_TO_FIELD[f.option]]!] as const),
+			["crf-transitions.json", crfTransitions] as const,
+			["semi-crf-transitions.json", semiCRFTransitions] as const,
+			["grammar-families.json", grammarFamilies] as const,
+			[fstRemoteName, fstPath] as const,
+		],
+		remoteBase
+	)
+
+	await verifyFlatByBasename(
+		[...fstBins, ...postcodePrefixBins, ...postcodeCentroidBins, ...fisherArtifacts, ...splitEmbeddingFiles],
+		remoteBase
+	)
+
 	const uploads: ReleaseUpload[] = [
-		...requiredFilesFor(args).map((f) => ({ remoteName: f.remoteName, localPath: args[OPTION_TO_FIELD[f.option]]! })),
+		...required.map((f) => ({
+			remoteName: f.remoteName,
+			localPath: args[OPTION_TO_FIELD[f.option]]!,
+		})),
 		...uploadsByBasename([
 			...postcodeBins,
 			...postcodePrefixBins,
@@ -541,6 +615,7 @@ export async function publishReleaseToHF(args: PublishHFOptions): Promise<void> 
 
 	// A character-encoder release reads code points through its sealed vocabulary, so the browser runtime
 	// must have the character load path, and the vocabulary size stands where a tokenizer's would.
+	// A byte-stem release reads UTF-8 code-unit windows directly without a SentencePiece vocabulary.
 	const encoderEntry: Record<string, unknown> = args.charVocab
 		? {
 				tokenizerVocab: await readCharVocabularySize(args.charVocab),
@@ -549,7 +624,9 @@ export async function publishReleaseToHF(args: PublishHFOptions): Promise<void> 
 				hasCalibration: false,
 				requiresRuntime: [CHAR_ENCODER_CAPABILITY],
 			}
-		: { tokenizerVocab: await readTokenizerVocab(args.modelCard!) }
+		: encoderKind === "byte-stem"
+			? { tokenizerVocab: 0, encoder: "byte-stem" }
+			: { tokenizerVocab: await readTokenizerVocab(args.modelCard!) }
 
 	const newEntry: Record<string, unknown> = {
 		version: args.version,
@@ -589,6 +666,18 @@ export async function publishReleaseToHF(args: PublishHFOptions): Promise<void> 
 	await run("hf", ["buckets", "cp", tmpReleases, `${BUCKET_PATH}/${args.locale}/releases.json`])
 
 	console.error(`  ✓ releases.json updated, defaultVersion=${releases.defaultVersion}`)
+
+	if (args.syncHub) {
+		await syncPublishedReleaseToHub(args, {
+			crfTransitions,
+			semiCRFTransitions,
+			grammarFamilies,
+			gazetteerLexicon,
+			countryLexicon,
+			streetTypeLexicon,
+			localitySurfaceLexicon,
+		})
+	}
 
 	console.error(`\n✓ ${args.version} (${args.locale}) published successfully.`)
 	console.error(`  Demo: https://mailwoman.post/demo/`)

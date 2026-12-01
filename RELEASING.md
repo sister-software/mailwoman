@@ -587,6 +587,51 @@ HF_TOKEN=$(cat ~/.cache/huggingface/token) node packages/mailwoman/out/cli/main.
 `.release-it.json`'s list. It reads the family from `<family>/v<card version>/` and verifies it against the
 family's own `files_md5`. The preflight `--source hf` reports any unstaged object before a dispatch.
 
+#### Public Hugging Face Hub repositories and bucket retention
+
+`hf://buckets/sister-software/mailwoman` is the staging store that CI reads during `publish.yml`. Public discovery,
+model cards, version tags, and Hub download counters live in the public model repositories
+`sister-software/mailwoman-en-us` and `sister-software/mailwoman-cjk`, derived from `release.config.json#assets.hfModelRepo`.
+
+1. Update the model card under `hf-publish/mailwoman-<locale>/README.md` with the release's architecture, evaluation
+   results, known regressions, attribution, and dual-license terms (`AGPL-3.0-only OR LicenseRef-Commercial`). Hugging
+   Face YAML frontmatter accepts one primary identifier (`license: agpl-3.0`), so the commercial branch stays in the
+   card body and in the uploaded `LICENSE` file.
+2. Synchronize the public Hub model repository during bucket staging by passing `--sync-hub` to `mailwoman release hf`,
+   or run `mailwoman release hub` directly against the staged files:
+
+```sh
+node packages/mailwoman/out/cli/main.js release hub v<target> \
+  --locale en-us \
+  --model packages/neural-weights-en-us/model.onnx \
+  --model-card packages/neural-weights-en-us/model-card.json \
+  --readme hf-publish/mailwoman-en-us/README.md \
+  --license packages/neural-weights-en-us/LICENSE.md \
+  --provenance packages/neural-weights-en-us/PROVENANCE.json \
+  --crf-transitions packages/neural-weights-en-us/crf-transitions.json \
+  --semi-crf-transitions packages/neural-weights-en-us/semi-crf-transitions.json \
+  --grammar-families packages/neural-weights-en-us/grammar-families.json \
+  --gazetteer-lexicon packages/neural-weights-en-us/anchor-lexicon-v1.json \
+  --country-lexicon packages/neural-weights-en-us/country-surface-lexicon-v1.json \
+  --street-type-lexicon packages/neural-weights-en-us/street-type-lexicon-v3.json \
+  --locality-surface-lexicon packages/neural-weights-en-us/locality-surface-lexicon-v7.json \
+  --postcodes packages/neural-weights-en-us/postcode-us.bin \
+  --postcode-prefixes packages/neural-weights-en-us/postcode-prefix-us.bin \
+  --pair-indexes packages/neural-weights-en-us/pair-index-us.bin
+```
+
+3. For a gazetteer release that updates `ADMIN_GAZETTEER_VERSION`, build the ODbL 1.0 section 4.6 Overture Divisions
+   part with `mailwoman gazetteer build overture-part`, update `hf-publish/mailwoman-overture-divisions/README.md`, and
+   upload the sealed database and `MANIFEST.json` to `datasets/sister-software/mailwoman-overture-divisions`.
+4. After a release ships, preview and prune superseded staging directories in `hf://buckets/sister-software/mailwoman`.
+   The pruner retains every version listed in the bucket `releases.json`, the public R2 demo `releases.json`, the
+   checkout's `model-card.json` files, and any explicit `--pin`:
+
+```sh
+node packages/mailwoman/out/cli/main.js release hub --prune-bucket --dry-run
+node packages/mailwoman/out/cli/main.js release hub --prune-bucket
+```
+
 #### FST artifacts with no builder — what not to re-publish (#1493)
 
 Four FST binaries in `$MAILWOMAN_DATA_ROOT/db/wof/` predate the `FST_LOCALES` registry (#1318), and

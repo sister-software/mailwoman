@@ -84,11 +84,16 @@
 		}
 	},
 	"assets": {
-		"$comment": "Where the model release lives for the demo + the CI weights pull. The release path embeds `version`; publish.yml derives the same path from the model card so CI and local stay in sync.",
+		"$comment": "Where the model release lives for the demo, the CI weights pull, and public Hugging Face Hub publishing. The release path embeds `version`; publish.yml derives the same path from the model card so CI and local stay in sync.",
 		"r2Bucket": "mailwoman-assets",
 		"r2ReleasePath": "releases/v${version}",
 		"hfBucket": "sister-software/mailwoman",
-		"hfModelRepo": "sister-software/mailwoman-${locale}"
+		"hfModelRepo": "sister-software/mailwoman-${locale}",
+		"hfOrg": "sister-software",
+		"hfCollection": "sister-software/mailwoman-neural-address-parsing-6b0f3f742318decf748ebafe",
+		"hfDemoSpace": "sister-software/mailwoman-demo",
+		"hfOvertureDivisionsDataset": "sister-software/mailwoman-overture-divisions",
+		"hfFamousPlacesDataset": "sister-software/mailwoman-famous-places"
 	},
 	"addressLayers": {
 		"$comment": "The address-layer version this release serves, by country. `mailwoman data bom` reads that version's manifest and per-region ATTRIBUTION.json from the public bucket, or from the data root when it holds the version, to list each source inside the layer with its publisher's terms. `mailwoman situs publish` prints the line to change here after it publishes a version.",
