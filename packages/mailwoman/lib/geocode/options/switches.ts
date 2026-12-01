@@ -126,6 +126,13 @@ export interface GeocodeSwitches {
 	 * Lets `repickLocalityByVenue` consider namesakes in any country when no country is stated.
 	 */
 	venueNamesakeCrossCountry: boolean
+	/**
+	 * Retries a coarse or unresolved geocode after inserting a space between a glued digit run
+	 * and a following word, such as `130Baird Street` to `130 Baird Street`.
+	 *
+	 * Keeps the retry only when it resolves at a strictly finer tier.
+	 */
+	gluedHouseNumberRetry: boolean
 }
 
 /**
@@ -159,6 +166,7 @@ export const GEOCODE_SWITCH_DEFAULTS: Readonly<GeocodeSwitches> = {
 	venueHeadAndStreetProbe: false,
 	venueWholeNameWithStreetGeneric: false,
 	venueNamesakeCrossCountry: false,
+	gluedHouseNumberRetry: false,
 }
 
 /**

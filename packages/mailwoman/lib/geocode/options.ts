@@ -292,6 +292,14 @@ export const GeocodeSessionOptionsSchema = z.strictObject({
 	venueNamesakeCrossCountry: switchOption("venueNamesakeCrossCountry"),
 
 	/**
+	 * Whether a coarse or unresolved geocode retries after inserting a space between a glued
+	 * digit run and a following word, such as `130Baird Street` to `130 Baird Street`.
+	 *
+	 * Accepts the retry only when it resolves at a strictly finer tier.
+	 */
+	gluedHouseNumberRetry: switchOption("gluedHouseNumberRetry"),
+
+	/**
 	 * A parent place that scopes every lookup, such as a borough, city, region or country.
 	 */
 	parentPlace: z

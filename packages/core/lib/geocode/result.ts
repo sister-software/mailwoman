@@ -347,6 +347,25 @@ export const GeocodeEntitySchema = z.object({
 export type GeocodeEntity = z.infer<typeof GeocodeEntitySchema>
 
 /**
+ * The input rewrite whose retry produced the returned answer.
+ */
+export const InputRewriteSchema = z
+	.object({
+		kind: z.enum(["glued_house_number"]),
+		/**
+		 * The original input before the rewrite.
+		 */
+		from: z.string(),
+		/**
+		 * The rewritten input that produced the accepted retry answer.
+		 */
+		to: z.string(),
+	})
+	.meta({ id: "InputRewrite", description: "The input rewrite whose retry produced the returned answer." })
+
+export type InputRewrite = z.infer<typeof InputRewriteSchema>
+
+/**
  * The result of geocoding one input.
  */
 export const GeocodeResultSchema = z
@@ -542,6 +561,14 @@ export const GeocodeResultSchema = z
 		 * The field is present when the request set `outcomeHint` or `outcomeFilter`.
 		 */
 		outcome_hint_model: OutcomeHintModelSchema.optional(),
+
+		/**
+		 * The input rewrite whose retry produced this answer, when a retry option ran
+		 * and resolved at a strictly finer tier than the original input.
+		 *
+		 * Absent when the original input answered directly or no retry improved on it.
+		 */
+		input_rewrite: InputRewriteSchema.optional(),
 	})
 	.meta({ id: "GeocodeResult", description: "One geocoded input: its coordinate, tier, components and evidence." })
 

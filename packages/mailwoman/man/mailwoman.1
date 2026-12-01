@@ -212,6 +212,10 @@ Options:
                                               runner\-up localities in other countries when neither
                                               the caller nor the address stated a country. (default:
                                               false)
+  \-\-glued\-house\-number\-retry                  Retry a coarse or unresolved geocode after splitting a
+                                              glued digit run from a following word (such as
+                                              130Baird Street to 130 Baird Street), keeping the
+                                              retry only at a strictly finer tier. (default: false)
   \-\-capital\-tier <string>                     Bounded national\-capital promotion on bare city names:
                                               auto (skip when the capitals reference is missing),
                                               required (fail when it is missing), or off. (default:

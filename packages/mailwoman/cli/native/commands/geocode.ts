@@ -254,6 +254,12 @@ export const spec = {
 			description:
 				"Let venue namesake locality repicking consider runner-up localities in other countries when neither the caller nor the address stated a country.",
 		},
+		"glued-house-number-retry": {
+			type: "boolean",
+			default: defaults.gluedHouseNumberRetry,
+			description:
+				"Retry a coarse or unresolved geocode after splitting a glued digit run from a following word (such as 130Baird Street to 130 Baird Street), keeping the retry only at a strictly finer tier.",
+		},
 		"capital-tier": {
 			type: "string",
 			default: defaults.capitalTier,

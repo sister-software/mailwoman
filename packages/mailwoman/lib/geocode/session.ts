@@ -603,7 +603,10 @@ export async function createGeocodeSession(
 				...(request.inputMode ? { inputMode: request.inputMode } : {}),
 				...(fst ? { fst } : {}),
 				...(streetMorphology ? { streetMorphology } : {}),
+				streetMorphologyPrior: options.streetMorphologyPrior,
 				...(anchorRegions ? { anchorRegions } : {}),
+				...(options.channelPins ? { channelPins: options.channelPins } : {}),
+				...(parseDeps.venueHead ? { venueHead: parseDeps.venueHead, venueHeadOpts: parseDeps.venueHeadOpts } : {}),
 				resolver,
 				databases,
 				nationalDatabases,
@@ -639,6 +642,7 @@ export async function createGeocodeSession(
 				venueHeadAndStreetProbe: options.venueHeadAndStreetProbe,
 				venueWholeNameWithStreetGeneric: options.venueWholeNameWithStreetGeneric,
 				venueNamesakeCrossCountry: options.venueNamesakeCrossCountry,
+				gluedHouseNumberRetry: options.gluedHouseNumberRetry,
 				...(options.spanRescoreWeakResolution ? { spanRescoreWeakResolution: options.spanRescoreWeakResolution } : {}),
 
 				...(designationRoute ? { authorityDesignationRoute: designationRoute } : {}),

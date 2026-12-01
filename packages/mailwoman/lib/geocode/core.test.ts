@@ -3,6 +3,7 @@
 
 import { AbortKind, AbortReason } from "@mailwoman/core/async/abort"
 import type { AddressNode, AddressTree } from "@mailwoman/core/decoder"
+import { GeocodeResultSchema } from "@mailwoman/core/geocode"
 import { createRequestContext } from "@mailwoman/core/pipeline"
 import {
 	EMPTY_PLACE_FIELDS,
@@ -888,6 +889,10 @@ describe("The lineage-attachment wiring", () => {
 		expect(GEOCODE_SWITCH_DEFAULTS.venueWholeNameWithStreetGeneric).toBe(false)
 		expect(GEOCODE_SWITCH_DEFAULTS.venueNamesakeCrossCountry).toBe(false)
 	})
+
+	it("keeps #3502 gluedHouseNumberRetry off by default", () => {
+		expect(GEOCODE_SWITCH_DEFAULTS.gluedHouseNumberRetry).toBe(false)
+	})
 })
 
 describe(": a famous namesake the model reads as a `street` keeps its candidate list", () => {
@@ -1223,5 +1228,299 @@ describe("geocodeAddress larger_namesake_abroad street verification", () => {
 			resolver: null,
 			withheld: { country: "NZ", reason: "larger_namesake_abroad" },
 		})
+	})
+})
+
+describe("geocodeAddress — gluedHouseNumberRetry (#3502)", () => {
+	const rawGlued = "Carroll Township Municipal Building, 130Baird Street, Monongahela, PA 15063"
+	const splitInput = "Carroll Township Municipal Building, 130 Baird Street, Monongahela, PA 15063"
+
+	function adminTree(raw: string): AddressTree {
+		return {
+			raw,
+			roots: [
+				node({ tag: "street", value: "130Baird Street" }),
+				node({
+					tag: "locality",
+					value: "Monongahela",
+					lat: 40.194644,
+					lon: -79.921813,
+					placeID: "wof:101718465",
+					metadata: { resolver_name: "Monongahela", resolver_country: "US" },
+				}),
+			],
+		}
+	}
+
+	function postcodeTree(raw: string): AddressTree {
+		return {
+			raw,
+			roots: [
+				node({
+					tag: "postcode",
+					value: "15063",
+					lat: 40.18,
+					lon: -79.92,
+					placeID: "wof:554785745",
+					metadata: { resolver_name: "15063", resolver_country: "US" },
+				}),
+			],
+		}
+	}
+
+	function unresolvedTree(raw: string): AddressTree {
+		return {
+			raw,
+			roots: [node({ tag: "street", value: "130Baird Street" })],
+		}
+	}
+
+	function addressPointTree(raw: string): AddressTree {
+		return {
+			raw,
+			roots: [
+				node({
+					tag: "street",
+					value: "Baird Street",
+					children: [node({ tag: "house_number", value: "130" })],
+					metadata: {
+						resolution_tier: "address_point",
+						address_point: { lat: 40.16846, lon: -79.915337, source: "usgov-nad", release: "2026-11-21" },
+					},
+				}),
+				node({
+					tag: "locality",
+					value: "Monongahela",
+					lat: 40.194644,
+					lon: -79.921813,
+					placeID: "wof:101718465",
+					metadata: { resolver_name: "Monongahela", resolver_country: "US" },
+				}),
+			],
+		}
+	}
+
+	function interpolatedTree(raw: string): AddressTree {
+		return {
+			raw,
+			roots: [
+				node({
+					tag: "street",
+					value: "Baird Street",
+					children: [node({ tag: "house_number", value: "130" })],
+					metadata: {
+						resolution_tier: "interpolated",
+						interpolated_point: { lat: 40.1684, lon: -79.9153, source: "tiger", release: "2025" },
+						uncertainty_m: 35,
+					},
+				}),
+			],
+		}
+	}
+
+	function streetCentroidTree(raw: string): AddressTree {
+		return {
+			raw,
+			roots: [
+				node({
+					tag: "street",
+					value: "Baird Street",
+					metadata: {
+						resolution_tier: "street",
+						street_centroid: { lat: 40.1685, lon: -79.9154 },
+						uncertainty_m: 120,
+					},
+				}),
+			],
+		}
+	}
+
+	function venueTree(raw: string): AddressTree {
+		return {
+			raw,
+			roots: [
+				node({
+					tag: "venue",
+					value: "Carroll Township Municipal Building",
+					lat: 40.168456,
+					lon: -79.915367,
+					metadata: { landmark_sitelinks: 1, resolver_name: "Carroll Township Municipal Building" },
+				}),
+			],
+		}
+	}
+
+	function makeFixture(resolve: (raw: string) => AddressTree) {
+		const parsedInputs: string[] = []
+		const resolvedRaws: string[] = []
+
+		const classifier: GeocodeClassifier = {
+			parse: async (text) => {
+				parsedInputs.push(text)
+
+				return { raw: text, roots: [node({ tag: "street", value: text })] }
+			},
+		}
+
+		const resolver: Resolver = {
+			artifactCoverage: null,
+			resolveTree: async (tree) => {
+				resolvedRaws.push(tree.raw)
+
+				return resolve(tree.raw)
+			},
+		}
+
+		return { classifier, resolver, parsedInputs, resolvedRaws }
+	}
+
+	it("skips the retry when gluedHouseNumberRetry is omitted or false", async () => {
+		const { classifier, resolver, parsedInputs } = makeFixture((raw) =>
+			raw === splitInput ? addressPointTree(raw) : adminTree(raw)
+		)
+
+		const defaultResult = await geocodeAddress(rawGlued, { classifier, resolver, placeCountry: "none" })
+
+		const explicitOff = await geocodeAddress(rawGlued, {
+			classifier,
+			resolver,
+			placeCountry: "none",
+			gluedHouseNumberRetry: false,
+		})
+
+		expect(defaultResult.resolution_tier).toBe("admin")
+		expect(defaultResult.input_rewrite).toBeUndefined()
+		expect(explicitOff.resolution_tier).toBe("admin")
+		expect(explicitOff.input_rewrite).toBeUndefined()
+		expect(parsedInputs).toEqual([rawGlued, rawGlued])
+	})
+
+	it("accepts the retry when splitting improves admin to address_point and records provenance", async () => {
+		const { classifier, resolver, parsedInputs, resolvedRaws } = makeFixture((raw) =>
+			raw === splitInput ? addressPointTree(raw) : adminTree(raw)
+		)
+
+		// `parsedTree` mirrors GeocodeSession.geocode, so the retry must re-parse the rewritten input.
+		const result = GeocodeResultSchema.parse(
+			await geocodeAddress(rawGlued, {
+				classifier,
+				resolver,
+				placeCountry: "none",
+				parsedTree: adminTree(rawGlued),
+				gluedHouseNumberRetry: true,
+			})
+		)
+
+		expect(parsedInputs).toEqual([splitInput])
+		expect(resolvedRaws).toEqual([rawGlued, splitInput])
+		expect(result.input).toBe(rawGlued)
+		expect(result.resolution_tier).toBe("address_point")
+		expect(result.lat).toBe(40.16846)
+		expect(result.lon).toBe(-79.915337)
+		expect(result.house_number).toBe("130")
+		expect(result.street).toBe("Baird Street")
+
+		expect(result.input_rewrite).toEqual({
+			kind: "glued_house_number",
+			from: rawGlued,
+			to: splitInput,
+		})
+	})
+
+	it("accepts the retry when splitting improves postcode to interpolated or unresolved to street", async () => {
+		const interpFixture = makeFixture((raw) => (raw === splitInput ? interpolatedTree(raw) : postcodeTree(raw)))
+
+		const interpResult = await geocodeAddress(rawGlued, {
+			classifier: interpFixture.classifier,
+			resolver: interpFixture.resolver,
+			placeCountry: "none",
+			gluedHouseNumberRetry: true,
+		})
+
+		expect(interpResult.resolution_tier).toBe("interpolated")
+		expect(interpResult.input).toBe(rawGlued)
+
+		expect(interpResult.input_rewrite).toEqual({
+			kind: "glued_house_number",
+			from: rawGlued,
+			to: splitInput,
+		})
+
+		const streetFixture = makeFixture((raw) => (raw === splitInput ? streetCentroidTree(raw) : unresolvedTree(raw)))
+
+		const streetResult = await geocodeAddress(rawGlued, {
+			classifier: streetFixture.classifier,
+			resolver: streetFixture.resolver,
+			placeCountry: "none",
+			gluedHouseNumberRetry: true,
+		})
+
+		expect(streetResult.resolution_tier).toBe("street")
+
+		expect(streetResult.input_rewrite).toEqual({
+			kind: "glued_house_number",
+			from: rawGlued,
+			to: splitInput,
+		})
+	})
+
+	it("rejects the retry when the retry stays coarse (admin, postcode, or unresolved)", async () => {
+		for (const [label, firstTree, retryTree] of [
+			["admin -> admin", adminTree, adminTree],
+			["admin -> postcode", adminTree, postcodeTree],
+			["unresolved -> admin", unresolvedTree, adminTree],
+		] as const) {
+			const { classifier, resolver, resolvedRaws } = makeFixture((raw) =>
+				raw === splitInput ? retryTree(raw) : firstTree(raw)
+			)
+
+			const result = await geocodeAddress(rawGlued, {
+				classifier,
+				resolver,
+				placeCountry: "none",
+				gluedHouseNumberRetry: true,
+			})
+
+			expect(resolvedRaws, label).toEqual([rawGlued, splitInput])
+			expect(result.input_rewrite, label).toBeUndefined()
+			expect(result.resolution_tier, label).toBe("admin")
+		}
+	})
+
+	it("skips the retry when the initial result is already finer than coarse", async () => {
+		for (const [label, fineTree] of [
+			["address_point", addressPointTree],
+			["interpolated", interpolatedTree],
+			["street", streetCentroidTree],
+			["venue", venueTree],
+		] as const) {
+			const { classifier, resolver, parsedInputs } = makeFixture((raw) => fineTree(raw))
+
+			const result = await geocodeAddress(rawGlued, {
+				classifier,
+				resolver,
+				placeCountry: "none",
+				gluedHouseNumberRetry: true,
+			})
+
+			expect(parsedInputs, label).toEqual([rawGlued])
+			expect(result.input_rewrite, label).toBeUndefined()
+		}
+	})
+
+	it("skips the retry for intact unit suffixes, ordinals, and French repetition indexes", async () => {
+		for (const intact of ["12A Main St", "1st Ave", "3bis Rue des Lyonnais"]) {
+			const { classifier, resolver, parsedInputs } = makeFixture((raw) => adminTree(raw))
+
+			const result = await geocodeAddress(intact, {
+				classifier,
+				resolver,
+				placeCountry: "none",
+				gluedHouseNumberRetry: true,
+			})
+
+			expect(parsedInputs, intact).toEqual([intact])
+			expect(result.input_rewrite, intact).toBeUndefined()
+		}
 	})
 })
