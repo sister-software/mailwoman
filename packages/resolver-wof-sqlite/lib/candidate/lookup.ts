@@ -25,6 +25,13 @@ import {
 	type IntervalLabel,
 } from "#candidate/ancestors/schema"
 import { readGazetteerCoverageManifest } from "#candidate/coverage-manifest"
+import {
+	CANDIDATE_DEL1_MAX_LENGTH,
+	CANDIDATE_DEL1_TABLE,
+	del1Keys,
+	firstCodePoint,
+	isWithinOneEdit,
+} from "#candidate/del1"
 import { CANDIDATE_FTS_TABLE } from "#candidate/fts"
 import { candidateQueryKeyFold } from "#candidate/key-fold"
 import {
@@ -100,6 +107,8 @@ interface ContainmentOptions {
 
 const FUZZY_FETCH = 40
 
+const DEL1_MAX_MATCHED_KEYS = 128
+
 const WORD_FUZZY_MIN = 0.85
 
 function wordFuzzySimilarity(a: string, b: string): number {
@@ -149,6 +158,8 @@ export class WOFCandidateTableLookup extends SQLiteLookup<CandidateDatabase> imp
 
 	readonly #postalCityProbe: ReturnType<DatabaseClient["prepare"]> | undefined
 
+	readonly #hasDel1Table: boolean
+	readonly #del1Probes = new Map<number, ReturnType<DatabaseClient["prepare"]>>()
 	readonly #ftsProbe: ReturnType<DatabaseClient["prepare"]> | undefined
 	/**
 	 * Prepared unfiltered `name_key` existence probe, so fuzzy fallback runs only for true name misses.
@@ -209,11 +220,15 @@ export class WOFCandidateTableLookup extends SQLiteLookup<CandidateDatabase> imp
 			)
 		}
 
+		this.#hasDel1Table = hasTable(this.database, CANDIDATE_DEL1_TABLE)
+
 		if (hasTable(this.database, CANDIDATE_FTS_TABLE)) {
 			this.#ftsProbe = this.database.prepare(
 				`SELECT name_key FROM ${CANDIDATE_FTS_TABLE} WHERE ${CANDIDATE_FTS_TABLE} MATCH ? ORDER BY bm25(${CANDIDATE_FTS_TABLE}) LIMIT ?`
 			)
+		}
 
+		if (this.#hasDel1Table || this.#ftsProbe) {
 			this.#nameKeyExistsProbe = this.database.prepare("SELECT 1 FROM candidate WHERE name_key = ? LIMIT 1")
 		}
 
@@ -525,6 +540,55 @@ export class WOFCandidateTableLookup extends SQLiteLookup<CandidateDatabase> imp
 		return expandPlacetypeFilter(want as readonly string[]).includes("locality")
 	}
 
+	#del1MatchedNameKeys(nameKey: NameKey, hasCountryEvidence: boolean): string[] {
+		if (!this.#hasDel1Table) return []
+
+		const queryDelKeys = del1Keys(nameKey, CANDIDATE_DEL1_MAX_LENGTH + 1)
+
+		if (!queryDelKeys.length) return []
+
+		let stmt = this.#del1Probes.get(queryDelKeys.length)
+
+		if (!stmt) {
+			const placeholders = queryDelKeys.map(() => "?").join(",")
+
+			stmt = this.database.prepare(
+				`SELECT DISTINCT name_key FROM ${CANDIDATE_DEL1_TABLE} WHERE del_key IN (${placeholders})`
+			)
+
+			this.#del1Probes.set(queryDelKeys.length, stmt)
+		}
+
+		const hits = allRows<{ name_key: string }>(stmt, ...queryDelKeys)
+		const queryFirst = firstCodePoint(nameKey)
+		const matched = new Set<string>()
+
+		for (const hit of hits) {
+			const nk = this.#queryKeyFold(String(hit.name_key) as NameKey)
+
+			if (nk === nameKey || matched.has(nk)) continue
+
+			if (!isWithinOneEdit(nameKey, nk)) continue
+
+			if (!hasCountryEvidence && firstCodePoint(nk) !== queryFirst) continue
+
+			matched.add(nk)
+		}
+
+		const keys = [...matched]
+
+		if (keys.length <= DEL1_MAX_MATCHED_KEYS) return keys
+
+		return (
+			keys
+				.map((nk) => ({ nk, s: wordFuzzySimilarity(nameKey, nk) }))
+				// oxlint-disable-next-line unicorn/no-array-sort -- sorts a freshly-built array on a hot path
+				.sort((a, b) => b.s - a.s)
+				.slice(0, DEL1_MAX_MATCHED_KEYS)
+				.map((h) => h.nk)
+		)
+	}
+
 	#postcodeAnchor(postcode: string, country?: string): { lat: number; lon: number } | null {
 		const placetypeID = this.#placetypeToID.get("postalcode")
 
@@ -689,6 +753,54 @@ export class WOFCandidateTableLookup extends SQLiteLookup<CandidateDatabase> imp
 				: rankByPrimaryPreference(fetched, limit, regionAliasMargin, this.#idToPlacetype)
 		}
 
+		const probeKeys = (
+			keys: readonly string[],
+			regionID: number | null,
+			countryID?: number
+		): Array<RankedRow<CandidateRow>> => {
+			if (!keys.length) return []
+
+			if (keys.length === 1) return probe(keys[0]!, regionID, countryID)
+
+			const conds = [`name_key IN (${keys.map(() => "?").join(",")})`, ...filters]
+			const params: Array<string | number> = [...keys, ...filterParams]
+
+			if (regionID !== null) {
+				conds.push("region_id = ?")
+				params.push(regionID)
+			}
+
+			if (typeof countryID === "number") {
+				conds.push("country_id = ?")
+				params.push(countryID)
+			}
+
+			const sql =
+				"SELECT spr_id, name, country_id, placetype_id, latitude, longitude, min_lat, min_lon, max_lat, max_lon, neg_rank, is_primary, population" +
+				`${this.#importanceSelect}${this.#roleSelect} FROM candidate WHERE ${conds.join(" AND ")} ORDER BY neg_rank ASC LIMIT ?`
+
+			const fetched = allRows<CandidateRow>(this.database.prepare(sql), ...params, Math.max(limit, RERANK_FETCH))
+
+			// A place can appear under multiple 1-edit keys (such as primary and alias).
+			// Keep its best row per spr_id.
+			const bySPR = new Map<number, CandidateRow>()
+
+			for (const row of fetched) {
+				const sprID = Number(row.spr_id)
+				const prev = bySPR.get(sprID)
+
+				if (!prev || (prev.is_primary !== 1 && row.is_primary === 1)) {
+					bySPR.set(sprID, row)
+				}
+			}
+
+			const deduped = [...bySPR.values()]
+
+			return regionID === null
+				? rankByPrimaryPreference(deduped, limit, undefined, this.#idToPlacetype, this.#variantAliasExemption)
+				: rankByPrimaryPreference(deduped, limit, regionAliasMargin, this.#idToPlacetype)
+		}
+
 		const cascade = (regionID: number | null): Array<RankedRow<CandidateRow>> => {
 			let rows = probe(nameKey, regionID)
 
@@ -710,35 +822,45 @@ export class WOFCandidateTableLookup extends SQLiteLookup<CandidateDatabase> imp
 				!rows.length &&
 				!wantsPostcode &&
 				!(query.fuzzyCountry && !query.country && typeof fuzzyCountryID !== "number") &&
-				this.#ftsProbe &&
-				this.#nameKeyExistsProbe &&
+				(this.#hasDel1Table || this.#ftsProbe != null) &&
+				this.#nameKeyExistsProbe != null &&
 				!this.#nameKeyExistsProbe.get(nameKey)
 			) {
-				const match = ftsTrigramQuery(nameKey)
+				if (this.#hasDel1Table) {
+					const matchedKeys = this.#del1MatchedNameKeys(nameKey, hasCountryEvidence)
 
-				if (match) {
-					const hits = allRows<{ name_key: string }>(this.#ftsProbe, match, FUZZY_FETCH)
-
-					const ranked = hits
-						// An index built before the artifact's key folds holds unfolded keys, so each hit is folded too.
-						.map((h) => this.#queryKeyFold(String(h.name_key) as NameKey))
-						.map((nk) => ({ nk, s: wordFuzzySimilarity(nameKey, nk) }))
-						.filter((h) => h.s >= WORD_FUZZY_MIN && (hasCountryEvidence || h.nk[0] === nameKey[0]))
-						// oxlint-disable-next-line unicorn/no-array-sort -- sorts a freshly-built array. toSorted would double-allocate on a hot path
-						.sort((a, b) => b.s - a.s)
-
-					const seen = new Set<string>()
-
-					for (const h of ranked) {
-						if (seen.has(h.nk)) continue
-						seen.add(h.nk)
-
-						rows.push(...probe(h.nk, regionID, fuzzyCountryID).map((r) => ({ ...r, fuzzy: true })))
-
-						if (rows.length >= limit) break
+					if (matchedKeys.length) {
+						rows = probeKeys(matchedKeys, regionID, fuzzyCountryID).map((r) => ({ ...r, fuzzy: true }))
 					}
+				}
 
-					rows = rows.slice(0, limit)
+				if (!rows.length && this.#ftsProbe) {
+					const match = ftsTrigramQuery(nameKey)
+
+					if (match) {
+						const hits = allRows<{ name_key: string }>(this.#ftsProbe, match, FUZZY_FETCH)
+
+						const ranked = hits
+							// An index built before the artifact's key folds holds unfolded keys, so each hit is folded too.
+							.map((h) => this.#queryKeyFold(String(h.name_key) as NameKey))
+							.map((nk) => ({ nk, s: wordFuzzySimilarity(nameKey, nk) }))
+							.filter((h) => h.s >= WORD_FUZZY_MIN && (hasCountryEvidence || h.nk[0] === nameKey[0]))
+							// oxlint-disable-next-line unicorn/no-array-sort -- sorts a freshly-built array. toSorted would double-allocate on a hot path
+							.sort((a, b) => b.s - a.s)
+
+						const seen = new Set<string>()
+
+						for (const h of ranked) {
+							if (seen.has(h.nk)) continue
+							seen.add(h.nk)
+
+							rows.push(...probe(h.nk, regionID, fuzzyCountryID).map((r) => ({ ...r, fuzzy: true })))
+
+							if (rows.length >= limit) break
+						}
+
+						rows = rows.slice(0, limit)
+					}
 				}
 			}
 
