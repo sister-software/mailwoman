@@ -69,6 +69,7 @@ test("mounts the map container + floating control panel", async () => {
 	// The controls and the map wrapper render without waiting for WebGL.
 	expect(container.querySelector(".mw-map-panel")).not.toBeNull()
 	expect(container.querySelector(".mw-map-panel__header")).not.toBeNull()
+	expect(container.querySelector(".mw-map-panel__body")).not.toBeNull()
 	expect(container.querySelector(".mw-map-searchbar")).not.toBeNull()
 	expect(container.querySelector(".mw-map-control-stack")).not.toBeNull()
 	expect(container.querySelector(".mw-geocoder-demo__map .mw-demo-map")).not.toBeNull()

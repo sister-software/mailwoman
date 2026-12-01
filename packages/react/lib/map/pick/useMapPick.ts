@@ -17,18 +17,19 @@ import type { MapGeoJSONFeature, MapInstance, MapLayerMouseEvent } from "react-m
 import type { LngLat } from "#map/overlays/place-render"
 
 /**
- * The protomaps label layers (`<theme>_label`, `places_*`); other layers are geometry
- * rather than readable place names.
+ * Decorative symbol layers (one-way arrows and route shields) that don't name a clickable place.
  */
-const LABEL_LAYER = /_label|^places_/
+const NON_PICK_SYMBOL_LAYER = /oneway|roads_shields/
 
 /**
  * Properties that may contain a label's text, in trust order.
  *
- * `name` comes from Protomaps.
- * Localized variants appear in script-specific styles.
+ * `displayName` comes from the undersea label layer.
+ * English keys precede `name` to match the English basemap style.
+ *
+ * Protomaps renders `coalesce(name:en, name)` while `name` stores the local spelling.
  */
-const NAME_KEYS = ["name", "name:en", "name_en"] as const
+const NAME_KEYS = ["displayName", "name:en", "name_en", "name"] as const
 
 /**
  * Properties that say what kind of feature this is, in trust order: Protomaps writes `kind_detail`
@@ -43,8 +44,10 @@ const EARTH_KIND = "earth"
 
 /**
  * How far from the pointer, in CSS pixels, a label still counts as clicked.
+ *
+ * Twelve pixels bridges inter-letter spacing on wide-tracked and line-placed labels.
  */
-const LABEL_PADDING_PX = 8
+const LABEL_PADDING_PX = 12
 
 /**
  * What a click landed on.
@@ -77,7 +80,9 @@ export interface MapPick {
 function labelLayerIDs(map: MapInstance): string[] {
 	const layers = map.getStyle()?.layers ?? []
 
-	return layers.map((layer) => layer.id).filter((id) => LABEL_LAYER.test(id))
+	return layers
+		.filter((layer) => layer.type === "symbol" && !NON_PICK_SYMBOL_LAYER.test(layer.id))
+		.map((layer) => layer.id)
 }
 
 function nameOf(feature: MapGeoJSONFeature): string | null {
@@ -121,6 +126,11 @@ function pointOf(feature: MapGeoJSONFeature, fallback: LngLat): LngLat {
  */
 function labelAt(map: MapInstance, point: MapLayerMouseEvent["point"], layers: string[]): MapGeoJSONFeature | null {
 	if (!layers.length) return null
+
+	// An exact hit directly under the pointer wins before expanding to the padded box.
+	const direct = map.queryRenderedFeatures(point, { layers }).find((feature) => nameOf(feature) !== null)
+
+	if (direct) return direct
 
 	const box: [[number, number], [number, number]] = [
 		[point.x - LABEL_PADDING_PX, point.y - LABEL_PADDING_PX],

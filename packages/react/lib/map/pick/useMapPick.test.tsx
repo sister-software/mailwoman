@@ -1,0 +1,146 @@
+// SPDX-FileCopyrightText: Teffen Ellis and Mailwoman contributors
+// SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
+
+import type { ReactNode } from "react"
+import type { MapGeoJSONFeature, MapInstance } from "react-map-gl/maplibre"
+import { expect, test, vi } from "vitest"
+
+import { type MapPick, useMapPick } from "#map/pick/useMapPick"
+import { renderComponent } from "#test/render"
+
+type Handler = (event: unknown) => void
+
+interface FakeMapOptions {
+	layers: Array<{ id: string; type: string }>
+	query: (geometry: unknown, options?: { layers?: string[] }) => MapGeoJSONFeature[]
+}
+
+function makeFakeMap({ layers, query }: FakeMapOptions) {
+	const listeners = new Map<string, Set<Handler>>()
+	const canvas = document.createElement("canvas")
+
+	const map = {
+		getStyle: () => ({ layers }),
+		getCanvas: () => canvas,
+		queryRenderedFeatures: vi.fn((geometry: unknown, options?: { layers?: string[] }) => query(geometry, options)),
+		on: (event: string, handler: Handler) => {
+			let set = listeners.get(event)
+
+			if (!set) {
+				set = new Set()
+				listeners.set(event, set)
+			}
+
+			set.add(handler)
+		},
+		off: (event: string, handler: Handler) => {
+			listeners.get(event)?.delete(handler)
+		},
+		fire: (event: string, payload: unknown) => {
+			for (const handler of listeners.get(event) ?? []) {
+				handler(payload)
+			}
+		},
+	}
+
+	return { map: map as unknown as MapInstance, spy: map.queryRenderedFeatures, fire: map.fire, canvas }
+}
+
+function fakeFeature(
+	layerID: string,
+	properties: Record<string, unknown>,
+	coordinates: [number, number] = [-6.9, 62]
+): MapGeoJSONFeature {
+	return {
+		type: "Feature",
+		layer: { id: layerID, type: "symbol" },
+		properties,
+		geometry: { type: "Point", coordinates },
+	} as unknown as MapGeoJSONFeature
+}
+
+function Harness({ map, onPick }: { map: MapInstance; onPick: (pick: MapPick) => void }): ReactNode {
+	useMapPick(map, onPick)
+
+	return null
+}
+
+test("picks English display names and includes POIs and undersea symbol layers", () => {
+	const faroe = fakeFeature("places_country", {
+		name: "Føroyar",
+		"name:en": "Faroe Islands",
+		kind: "country",
+	})
+
+	const oman = fakeFeature(
+		"undersea/undersea-point-labels",
+		{
+			name: "Oman",
+			displayName: "Oman Abyssal Plain",
+			kind: "abyssal plain",
+		},
+		[61.5, 22]
+	)
+
+	const queriedLayerSets: string[][] = []
+
+	const { map, fire } = makeFakeMap({
+		layers: [
+			{ id: "water", type: "fill" },
+			{ id: "planet.v4/oneway-arrows", type: "symbol" },
+			{ id: "roads_oneway", type: "symbol" },
+			{ id: "roads_shields", type: "symbol" },
+			{ id: "pois", type: "symbol" },
+			{ id: "undersea/undersea-line-labels", type: "symbol" },
+			{ id: "undersea/undersea-point-labels", type: "symbol" },
+			{ id: "places_country", type: "symbol" },
+		],
+		query: (geometry, options) => {
+			if (options?.layers) {
+				queriedLayerSets.push(options.layers)
+			}
+
+			if (!Array.isArray(geometry)) {
+				const point = geometry as { x: number; y: number }
+
+				return point.x === 100 ? [faroe] : []
+			}
+
+			// The padded box catches the undersea label when the exact point missed between glyphs.
+			return [oman]
+		},
+	})
+
+	const picks: MapPick[] = []
+
+	renderComponent(<Harness map={map} onPick={(picked) => picks.push(picked)} />)
+
+	fire("click", { point: { x: 100, y: 200 }, lngLat: { lng: -6.8, lat: 62.1 } })
+	fire("click", { point: { x: 300, y: 400 }, lngLat: { lng: 61.4, lat: 21.9 } })
+
+	expect(picks).toHaveLength(2)
+
+	expect(picks[0]).toEqual({
+		kind: "label",
+		name: "Faroe Islands",
+		placetype: "country",
+		lngLat: [-6.9, 62],
+	})
+
+	expect(picks[1]).toEqual({
+		kind: "label",
+		name: "Oman Abyssal Plain",
+		placetype: "abyssal plain",
+		lngLat: [61.5, 22],
+	})
+
+	const layers = queriedLayerSets[0] ?? []
+
+	expect(layers).toContain("pois")
+	expect(layers).toContain("undersea/undersea-line-labels")
+	expect(layers).toContain("undersea/undersea-point-labels")
+	expect(layers).toContain("places_country")
+	expect(layers).not.toContain("planet.v4/oneway-arrows")
+	expect(layers).not.toContain("roads_oneway")
+	expect(layers).not.toContain("roads_shields")
+})

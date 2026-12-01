@@ -57,5 +57,5 @@ export function PlaceMarker({
 	color = MARKER_COLOR,
 	anchor = "center",
 }: PlaceMarkerProps): ReactNode {
-	return <Marker longitude={longitude} latitude={latitude} color={color} anchor={anchor} />
+	return <Marker longitude={longitude} latitude={latitude} color={color} anchor={anchor} opacityWhenCovered="0" />
 }

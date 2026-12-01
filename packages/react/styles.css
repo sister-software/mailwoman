@@ -1436,53 +1436,44 @@
 		top: calc(1rem + var(--mw-safe-area-top));
 		left: calc(1rem + var(--mw-safe-area-left));
 		z-index: 3;
-		display: grid;
-		gap: var(--ss-spacing-2);
-		align-content: start;
+		display: flex;
+		flex-direction: column;
 		width: min(24rem, calc(100vw - 6rem));
 		/* Stops short of the footer strip, so a long result never runs under the credits. */
 		max-height: calc(100% - var(--mw-map-footer-height) - var(--mw-safe-area-top) - var(--mw-safe-area-bottom) - 2rem);
-		/* no TOP PADDING: the grip bar carries it, so the bar's paint can reach the panel's top edge. */
-		padding: 0 var(--ss-spacing-3) var(--ss-spacing-3);
+		padding: 0;
 		border-radius: var(--ss-radius-global);
-		overflow: auto;
-		overscroll-behavior: contain;
+		overflow: hidden;
 		/*
-		 * The MATERIAL is not stated here. It is composed once, with every other glass surface, in the material region
-		 * below — which is also the list the two fallbacks repeat. Written out at the component this panel had the
-		 * vendor pair the wrong way round (so Firefox lost the blur), a hardcoded `blur(20px)` with no saturation, and
-		 * no entry in either fallback, so a viewer asking for reduced transparency still got translucent glass. Only
-		 * the shadow is local, because the panel's is the sheet's rather than the pill's.
+		 * The material is composed once with every other glass surface in the material region below.
+		 * Only the elevation shadow stays local to the panel.
 		 */
 		box-shadow: var(--mw-material-glass-shadow);
 	}
 
 	/*
-	 * The header: the grab bar and the search field as one sticky block.
-	 *
-	 * The field is in here rather than down in the scroll because scrolling a long result used to carry it off the
-	 * top of the panel, and the field is what a visitor reaches for next. The reference map apps pin exactly this
-	 * much and let everything under it move.
-	 *
-	 * It OWNS the panel's top gutter rather than sitting inside it: the panel carries no top padding, so the header's
-	 * paint reaches the panel's top edge. Opaque, because the panel's material is glass and a result read straight
-	 * through a translucent pinned header.
-	 *
-	 * no NEGATIVE TOP MARGIN to reach that edge. In a grid the track is sized from the margin box while the item is
-	 * laid out at the track's start, so a bar pulled up by 12px painted 12px past its own row, onto the field below.
+	 * The header holds the grab bar and search field outside the scroll container so rubber-band
+	 * overscroll in the body never pulls the heading away from the panel's top edge.
 	 */
 	.mw-map-panel__header {
-		position: sticky;
-		top: 0;
-		z-index: 2;
+		flex: 0 0 auto;
 		display: grid;
 		gap: var(--ss-spacing-2);
-		margin-inline: calc(-1 * var(--ss-spacing-3));
 		padding: var(--ss-spacing-3) var(--ss-spacing-3) var(--ss-spacing-2);
 		background: var(--ss-color-background-raised);
-		border-radius: var(--ss-radius-global) var(--ss-radius-global) 0 0;
-		/* A hairline under the pinned block, so a result scrolling beneath it has an edge to disappear at. */
-		box-shadow: 0 1px 0 var(--ss-color-emphasis-300);
+		border-bottom: 1px solid var(--ss-color-emphasis-300);
+	}
+
+	.mw-map-panel__body {
+		flex: 1 1 auto;
+		min-height: 0;
+		display: grid;
+		grid-template-columns: minmax(0, 1fr);
+		gap: var(--ss-spacing-2);
+		align-content: start;
+		overflow-y: auto;
+		overscroll-behavior: contain;
+		padding: var(--ss-spacing-2) var(--ss-spacing-3) var(--ss-spacing-3);
 	}
 
 	/*
@@ -1517,14 +1508,14 @@
 	.mw-map-sheet {
 		position: absolute;
 		z-index: 3;
+		display: flex;
+		flex-direction: column;
 		/*
-		 * `max-height` measures the CONTENT box by default, so a sheet with 1rem of padding stood 34px taller than its
-		 * cap and ran past the bottom of the screen. Every height here is meant as the whole box.
+		 * `max-height` measures the content box by default, so border-box keeps the outer box within the cap.
 		 */
 		box-sizing: border-box;
 		box-shadow: var(--mw-material-glass-shadow);
-		overflow: auto;
-		overscroll-behavior: contain;
+		overflow: hidden;
 	}
 
 	/*
@@ -1537,46 +1528,40 @@
 		right: calc(4rem + var(--mw-safe-area-right));
 		width: min(24rem, calc(100vw - 6rem));
 		/*
-		 * Measured against the VIEWPORT, not the containing block: the map wrapper is taller than the window on a page
-		 * that scrolls, and a percentage there let the sheet run past the bottom of the screen.
+		 * Measured against the viewport rather than the containing block so a sheet never runs past the screen edge.
 		 */
 		max-height: calc(
 			100dvh - 2rem - var(--mw-map-footer-height) - var(--mw-safe-area-top) - var(--mw-safe-area-bottom)
 		);
-		padding: var(--ss-spacing-4);
+		padding: 0;
 		border-radius: var(--ss-radius-global);
 		/*
-		 * the TOP OF the MAP'S LADDER: panel 3 (5 as a drawer), control rail 4, side sheet 6. A side sheet is a
-		 * different task and covers the answer rather than sharing an edge with it. It was 5 — a tie with the drawer,
-		 * resolved by nothing but the order the two happen to render in, and one JSX reorder from inverting.
+		 * The top of the map's stacking order: panel 3 (5 as a drawer), control rail 4, side sheet 6.
 		 */
 		z-index: 6;
 	}
 
 	/*
-	 * A sheet's own furniture: a title, then rows separated by hairlines, then the small print. Without these a sheet
-	 * is a stack of raw form controls behind glass, which reads as a debug panel rather than as part of the app.
-	 */
-	/*
-	 * The title and its close button ride together and stay put while the body scrolls. The close is not decoration:
-	 * on a phone the sheet is the whole panel and covers the control that opened it, so this is the only way out.
-	 */
-	/*
-	 * The negative top offset matches the negative top margin. A sticky header stops at the scroll container's content
-	 * edge, which sits one padding below the sheet's top, so `top: 0` left a band of the sheet above the header.
+	 * The title and close button sit outside the scrolling body so rubber-band overscroll never
+	 * pulls the heading away from the sheet's top edge.
 	 */
 	.mw-map-sheet__header {
-		position: sticky;
-		top: calc(-1 * var(--ss-spacing-4));
-		z-index: 1;
+		flex: 0 0 auto;
 		display: flex;
 		align-items: center;
 		justify-content: space-between;
 		gap: var(--ss-spacing-4);
-		margin: calc(-1 * var(--ss-spacing-4)) calc(-1 * var(--ss-spacing-4)) var(--ss-spacing-3);
 		padding: var(--ss-spacing-3) var(--ss-spacing-4);
 		background: var(--mw-material-glass-fallback-background);
 		border-bottom: 1px solid var(--ss-color-emphasis-300);
+	}
+
+	.mw-map-sheet__body {
+		flex: 1 1 auto;
+		min-height: 0;
+		overflow-y: auto;
+		overscroll-behavior: contain;
+		padding: var(--ss-spacing-3) var(--ss-spacing-4) var(--ss-spacing-4);
 	}
 
 	.mw-map-sheet__title {
@@ -1637,8 +1622,8 @@
 		color: var(--ss-color-emphasis-600);
 	}
 
-	/* An intro paragraph is not a row, so it carries its own space before the first hairline. */
-	.mw-map-sheet > .mw-map-sheet__hint {
+	/* An intro paragraph sits directly in the body and carries its own space before the first hairline. */
+	.mw-map-sheet__body > .mw-map-sheet__hint {
 		margin-bottom: var(--ss-spacing-3);
 	}
 
@@ -1907,21 +1892,21 @@
 			bottom: calc(var(--mw-map-footer-height) + var(--mw-safe-area-bottom));
 			width: auto;
 			/*
-			 * above the control rail (`z-index: 4`), which the desktop column never reaches. Pulled to its tall detent
-			 * the drawer's top edge crosses the rail's corner, and drawn under it the rail sat on the drawer's own
-			 * close. A sheet raised over a map covers what it covers; it does not share a corner with it.
+			 * Above the control rail (`z-index: 4`), which the desktop column never reaches.
 			 */
 			z-index: 5;
-			/*
-			 * `none`, not `contain`. A pull at the top of the scroll is a drag on the drawer here (see
-			 * `onPanelPointerMove`), and the browser's own rubber band fought it: the content bounced while the drawer
-			 * stayed put, which reads as the gesture being heard and refused.
-			 */
-			overscroll-behavior: none;
 			max-height: 55dvh;
 			border-radius: var(--ss-radius-global) var(--ss-radius-global) 0 0;
 			border-inline: 0;
 			border-bottom: 0;
+		}
+
+		/*
+		 * `none`, not `contain`, on the scrolling body so a downward pull at the top promotes to a drawer drag
+		 * instead of rubber-banding while the drawer stays put.
+		 */
+		.mw-map-panel__body {
+			overscroll-behavior: none;
 		}
 
 		.mw-map-panel .mw-map-sheet__handle {
@@ -1963,7 +1948,7 @@
 			max-height: none;
 			border-radius: 0;
 			border: 0;
-			padding: calc(var(--ss-spacing-4) + var(--mw-safe-area-top)) var(--ss-spacing-4) var(--ss-spacing-4);
+			padding: 0;
 		}
 
 		/* The search drawer owns the bottom edge, so the place card opens under the top safe area instead. */
@@ -1981,11 +1966,8 @@
 			mask-image: linear-gradient(to right, black calc(100% - 1.25rem), transparent);
 		}
 
-		/* The header spans the panel's full width once the sheet loses its own inset. */
+		/* The header clears the top safe-area inset once the sheet spans the full screen. */
 		.mw-map-sheet--side .mw-map-sheet__header {
-			top: calc(-1 * (var(--ss-spacing-4) + var(--mw-safe-area-top)));
-			margin: calc(-1 * (var(--ss-spacing-4) + var(--mw-safe-area-top))) calc(-1 * var(--ss-spacing-4))
-				var(--ss-spacing-3);
 			padding-top: calc(var(--ss-spacing-3) + var(--mw-safe-area-top));
 		}
 	}
@@ -2033,6 +2015,19 @@
 		padding: calc(var(--ss-spacing-1) * 1.5) var(--ss-spacing-3);
 		border-radius: var(--ss-radius-tag);
 		box-shadow: var(--mw-material-glass-shadow);
+	}
+
+	/* Inside a panel or sheet, the outer surface owns the elevation shadow and glass blur. */
+	.mw-map-panel .mw-map-searchbar,
+	.mw-map-sheet .mw-map-searchbar {
+		box-shadow: none;
+		-webkit-backdrop-filter: none;
+		backdrop-filter: none;
+	}
+
+	/* Markers behind the far side of the globe receive MapLibre's covered class and must not intercept clicks. */
+	.maplibregl-marker-covered {
+		pointer-events: none;
 	}
 
 	.mw-map-searchbar__field {

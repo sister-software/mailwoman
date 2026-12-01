@@ -4,6 +4,7 @@
 import { describe, expect, test } from "vitest"
 
 import { BaseLayers } from "#base/layers"
+import { MailwomanBaseFlavor, MailwomanDarkFlavor } from "#base/theme"
 
 const indexOf = (id: string) => BaseLayers.findIndex((layer) => layer.id.endsWith(id))
 
@@ -40,5 +41,18 @@ describe("BaseLayers ocean order", () => {
 
 	test("draws no relief shading on the sea floor", () => {
 		expect(BaseLayers.some((layer) => layer.id.endsWith("ocean-floor"))).toBe(false)
+	})
+
+	test("styles ocean and inland water labels for contrast over bathymetry and shallow water", () => {
+		const oceanLabel = BaseLayers.find((layer) => layer.id === "water_label_ocean")
+
+		expect(oceanLabel?.type).toBe("symbol")
+
+		const paint = oceanLabel?.type === "symbol" ? oceanLabel.paint : null
+
+		expect(paint?.["text-color"]).toBe("#f4fbff")
+		expect(paint?.["text-halo-color"]).toBe("rgba(14, 58, 112, 0.78)")
+		expect(MailwomanBaseFlavor.ocean_label).toBe("#124273")
+		expect(MailwomanDarkFlavor.ocean_label).toBe("#9fb8d4")
 	})
 })

@@ -118,6 +118,7 @@ export function GeocoderControls({
 	// The drawer height is in px.
 	// A `null` height leaves the size to the stylesheet.
 	const sheetRef = useRef<HTMLElement>(null)
+	const bodyRef = useRef<HTMLDivElement>(null)
 	const [sheetHeight, setSheetHeight] = useState<number | null>(null)
 	const sheetDragRef = useRef<{ startY: number; startHeight: number; moved: boolean } | null>(null)
 
@@ -240,9 +241,9 @@ export function GeocoderControls({
 
 		if (sheetDragRef.current) return
 
-		const sheet = sheetRef.current
+		const body = bodyRef.current
 
-		if (!sheet || sheet.scrollTop > 0) return
+		if (!sheetRef.current || (body && body.scrollTop > 0)) return
 
 		if (event.target instanceof Element && event.target.closest(".mw-map-panel__header")) return
 
@@ -262,10 +263,11 @@ export function GeocoderControls({
 			if (!armed || armed.pointerId !== event.pointerId) return
 
 			const sheet = sheetRef.current
+			const body = bodyRef.current
 
 			if (!sheet) return
 
-			if (sheet.scrollTop > 0) {
+			if (body && body.scrollTop > 0) {
 				overscrollRef.current = null
 
 				return
@@ -384,18 +386,12 @@ export function GeocoderControls({
 	}, [map, sheetDetents])
 
 	// A click on the map opens the place card for what it landed on and pins that point.
-	// A label click also fills the field with the label's name, without a parse: the tile
-	// feature already holds the coordinate, and a parse could land on a homonym elsewhere.
+	// The search field stays untouched until the visitor activates Search in the place card.
 	const [pick, setPick] = useState<MapPick | null>(null)
 
 	const onMapPick = useCallback(
 		(picked: MapPick) => {
 			const [lon, lat] = picked.lngLat
-
-			if (picked.kind === "label" && picked.name) {
-				geocode.setText(picked.name)
-				geocode.reset()
-			}
 
 			geocode.pin({
 				id: 0,
@@ -574,77 +570,79 @@ export function GeocoderControls({
 					</form>
 				</div>
 
-				<PlaceAutocomplete
-					suggestions={autocomplete.suggestions}
-					activeIndex={autocomplete.activeIndex}
-					onPick={autocomplete.pick}
-					onHover={autocomplete.setActiveIndex}
-					listboxID={autocomplete.listboxID}
-					optionID={autocomplete.optionID}
-				/>
+				<div className="mw-map-panel__body" ref={bodyRef}>
+					<PlaceAutocomplete
+						suggestions={autocomplete.suggestions}
+						activeIndex={autocomplete.activeIndex}
+						onPick={autocomplete.pick}
+						onHover={autocomplete.setActiveIndex}
+						listboxID={autocomplete.listboxID}
+						optionID={autocomplete.optionID}
+					/>
 
-				<MapChipRow
-					chips={chips}
-					label="Example addresses"
-					activeValue={geocode.text}
-					disabled={!runtime.ready || busy}
-					onPick={(value) => {
-						geocode.setText(value)
-						geocode.reset()
-						runQuery(value)
-					}}
-				/>
+					<MapChipRow
+						chips={chips}
+						label="Example addresses"
+						activeValue={geocode.text}
+						disabled={!runtime.ready || busy}
+						onPick={(value) => {
+							geocode.setText(value)
+							geocode.reset()
+							runQuery(value)
+						}}
+					/>
 
-				{panels.bias}
+					{panels.bias}
 
-				{showSheet ? (
-					<div className="mw-map-panel__result">
-						{errorMessage ? (
-							<div className="mw-load-error">
-								<p className="mw-error">{errorMessage}</p>
-								{runtime.errorMessage && runtime.retryLoad ? (
-									<button type="button" className="mw-load-error__retry" onClick={runtime.retryLoad}>
-										Retry
-									</button>
-								) : null}
-							</div>
-						) : null}
+					{showSheet ? (
+						<div className="mw-map-panel__result">
+							{errorMessage ? (
+								<div className="mw-load-error">
+									<p className="mw-error">{errorMessage}</p>
+									{runtime.errorMessage && runtime.retryLoad ? (
+										<button type="button" className="mw-load-error__retry" onClick={runtime.retryLoad}>
+											Retry
+										</button>
+									) : null}
+								</div>
+							) : null}
 
-						{runtime.errorMessage && loading?.ledger ? <LoadLedgerList ledger={loading.ledger} open /> : null}
+							{runtime.errorMessage && loading?.ledger ? <LoadLedgerList ledger={loading.ledger} open /> : null}
 
-						{panels.aboveResult ? panels.aboveResult({ result }) : null}
+							{panels.aboveResult ? panels.aboveResult({ result }) : null}
 
-						{busy ? (
-							<div className="mw-result">
-								<LoadingIndicator mode="staged" steps={runtime.parseStageLabels} activeStep={geocode.parseStage} />
-							</div>
-						) : result ? (
-							panels.result ? (
-								panels.result({
-									result,
-									selectedCandidate,
-									selectedCandidateIndex: geocode.selectedCandidateIndex,
-									onSelectCandidate: geocode.selectCandidate,
-								})
-							) : (
-								<ResultPanel
-									result={result}
-									selectedCandidate={selectedCandidate}
-									selectedCandidateIndex={geocode.selectedCandidateIndex}
-									onSelectCandidate={geocode.selectCandidate}
-									extras={panels.extras}
-									failure={panels.failure}
-								/>
-							)
-						) : null}
+							{busy ? (
+								<div className="mw-result">
+									<LoadingIndicator mode="staged" steps={runtime.parseStageLabels} activeStep={geocode.parseStage} />
+								</div>
+							) : result ? (
+								panels.result ? (
+									panels.result({
+										result,
+										selectedCandidate,
+										selectedCandidateIndex: geocode.selectedCandidateIndex,
+										onSelectCandidate: geocode.selectCandidate,
+									})
+								) : (
+									<ResultPanel
+										result={result}
+										selectedCandidate={selectedCandidate}
+										selectedCandidateIndex={geocode.selectedCandidateIndex}
+										onSelectCandidate={geocode.selectCandidate}
+										extras={panels.extras}
+										failure={panels.failure}
+									/>
+								)
+							) : null}
 
-						{panels.compare
-							? panels.compare({ result, compareMode: compare.compareMode, compareVersion: compare.compareVersion })
-							: null}
+							{panels.compare
+								? panels.compare({ result, compareMode: compare.compareMode, compareVersion: compare.compareVersion })
+								: null}
 
-						{panels.permalink ? <div className="mw-map-sheet__actions">{panels.permalink(geocode.text)}</div> : null}
-					</div>
-				) : null}
+							{panels.permalink ? <div className="mw-map-sheet__actions">{panels.permalink(geocode.text)}</div> : null}
+						</div>
+					) : null}
+				</div>
 			</section>
 
 			{/* Every floating control uses this rail to prevent overlap. The compass has its own group because it appears

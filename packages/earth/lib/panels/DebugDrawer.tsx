@@ -77,7 +77,9 @@ export const DebugDrawer: React.FC<DebugDrawerProps> = ({ result, devMode, trace
 					✕
 				</button>
 			</div>
-			<ModelVisualizer trace={trace} />
+			<div className={demoStyles.debugDrawerBody}>
+				<ModelVisualizer trace={trace} />
+			</div>
 		</aside>
 	)
 }

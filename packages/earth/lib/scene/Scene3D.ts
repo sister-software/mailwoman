@@ -502,7 +502,16 @@ export const Scene3D: React.FC<{ runtimeReady: boolean; budget: ThreeDBudget }> 
 		scheduleRef.current?.()
 	}, [cityDwell.armed])
 
-	const overlay = useControl(() => new MapboxOverlay({ interleaved: true, layers: [] }))
+	// Preserve whatever cursor MapLibre or `useMapPick` placed on the canvas.
+	// Deck's default `getCursor` writes `grab` on every render frame and overrides `pointer` on labels.
+	const overlay = useControl(
+		({ map: controlMap }) =>
+			new MapboxOverlay({
+				interleaved: true,
+				layers: [],
+				getCursor: () => controlMap.getMap().getCanvas().style.cursor,
+			})
+	)
 
 	const meshes = useMemo(
 		() => ({

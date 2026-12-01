@@ -338,7 +338,7 @@ export const MailwomanBaseFlavor: Flavor = {
 	roads_label_major: "#333333",
 	roads_label_major_halo: "#ffffff",
 
-	ocean_label: "#4d6fa8",
+	ocean_label: "#124273",
 	subplace_label: GuideMapPalette.district,
 	subplace_label_halo: "#ffffff",
 
@@ -465,7 +465,7 @@ export const MailwomanDarkFlavor: Flavor = {
 
 	// #endregion
 
-	ocean_label: "#717784",
+	ocean_label: "#9fb8d4",
 	subplace_label: "hsl(50deg 50% 70%)",
 	subplace_label_halo: "hsl(40deg 100% 10%)",
 

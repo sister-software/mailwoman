@@ -274,6 +274,22 @@ function toGuideMapLabel(layer: LayerSpecification): LayerSpecification {
 		}
 	}
 
+	if (layer.id === "water_label_ocean" && layer.type === "symbol") {
+		// Ocean and sea names sit directly over the bathymetry fills, where blue-on-blue loses contrast.
+		// Light ink with a deep-ocean halo stays legible across shelf and abyssal water
+		// and outranks the dimmer undersea labels beneath it.
+		return {
+			...layer,
+			paint: {
+				...layer.paint,
+				"text-color": "#f4fbff",
+				"text-halo-color": "rgba(14, 58, 112, 0.78)",
+				"text-halo-width": 1.5,
+				"text-halo-blur": 0.5,
+			},
+		}
+	}
+
 	if (layer.id !== "address_label" || layer.type !== "symbol") return layer
 
 	return {
