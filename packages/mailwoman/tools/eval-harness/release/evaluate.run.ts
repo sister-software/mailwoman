@@ -41,6 +41,7 @@ import {
 	type VocabularyCensusReading,
 } from "#tools/eval-harness/release/evaluate"
 import { readReleaseSpec } from "#tools/eval-harness/release/requirements"
+import { verifyVerdictCertificate } from "#tools/eval-harness/release/verify-certificate"
 
 const { values } = parseArguments({
 	options: {
@@ -69,6 +70,10 @@ const { values } = parseArguments({
 		"candidate-tokenizer": {
 			type: "string",
 			description: "Which census in --reachability is the candidate's, by its tokenizer path",
+		},
+		"verify-certificate": {
+			type: "boolean",
+			description: "Require the compiled Lean 4 verifier (mw-verify-verdict) to accept the verdict",
 		},
 		out: { type: "string", description: "Where to write the verdict" },
 	},
@@ -143,12 +148,22 @@ if (values.reachability) {
 
 const verdict = evaluateReleaseSpec(spec, paired, artifacts, { rule: inferenceRule }, reachability, collectionReasons)
 
+const certificate = await verifyVerdictCertificate(verdict, {
+	publishedSHA: artifacts.published,
+	candidateSHA: artifacts.candidate,
+})
+
+if (!certificate.verified && (!certificate.unavailable || values["verify-certificate"])) {
+	throw new Error(certificate.reason)
+}
+
 await writeLocalJSONFile(
 	{
 		spec: values.spec,
 		report: values.report,
 		role: collections?.role ?? null,
 		collections: collections?.collections ?? null,
+		certificate,
 		...verdict,
 	},
 	values.out
@@ -157,6 +172,9 @@ await writeLocalJSONFile(
 const show = (value: number | null) => (value == null ? "n/a" : value.toFixed(4))
 
 console.log(`spec ${verdict.specVersion}: ${verdict.outcome}`)
+console.log(
+	`certificate: ${certificate.verified ? "verified (mw-verify-verdict)" : `unverified (${certificate.reason})`}`
+)
 console.log(`role: ${collections?.role ?? "none"}`)
 
 for (const collection of collections?.collections ?? []) {
