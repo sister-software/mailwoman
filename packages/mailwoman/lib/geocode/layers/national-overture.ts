@@ -22,7 +22,7 @@ import { isNationalAddressPointArtifact } from "#geocode/layers/osm"
 // country-branch: the list records which countries have a built database,
 // a fact about the data root's contents.
 // A read of the layer catalog's national address-point artifacts would replace it.
-const NATIONAL_OVERTURE_COUNTRIES = ["tw", "it", "es", "nl"] as const
+const NATIONAL_OVERTURE_COUNTRIES = ["tw", "it", "es", "nl", "mx"] as const
 
 const registry = createStreetLocaleRegistry(
 	NATIONAL_OVERTURE_COUNTRIES,
@@ -142,6 +142,19 @@ const COUNTRY_LICENSES = new Map<string, OvertureCountryLicense>([
 			register: "OpenAddresses/NGR",
 		},
 	],
+	[
+		"mx",
+		{
+			expression: "LicenseRef-INEGI-Terms",
+			// INEGI publishes Mexico's address data under its Términos de Libre Uso.
+			// Commercial use requires `Fuente: INEGI, Censos Económicos`, with no share-alike term.
+			evidence: [
+				"Overture addresses-mx.parquet (2026-05-20.0): OpenAddresses/AddressForAll/INEGI on 100% of rows",
+				"INEGI Términos de Libre Uso receipt (internal/strategy/rights-receipts/mx-gb-2026-09-27/mx-inegi-terminos.html), settled as LicenseRef-INEGI-Terms in packages/license/lib/obligations.ts and elected in packages/corpus/data/license-decisions.json (unchecked-access-free-mx-mx-business-legal-1)",
+			],
+			register: "OpenAddresses/AddressForAll/INEGI",
+		},
+	],
 ])
 
 /**
@@ -248,9 +261,9 @@ export class OvertureNationalDatabaseProvider implements RegionDatabaseProvider<
 		const catalog = this.#catalog ?? (await LayerCatalog.read(this.#dataRoot))
 
 		for (const cc of supportedOvertureCountries()) {
-			// The national Overture countries and the BAN countries are disjoint today (it, es, nl, tw and fr),
-			// so a selection entry for one of these countries lists its Overture database first.
-			// An OpenStreetMap build in the same entry is the OpenStreetMap tier's, consulted after this one.
+			// National Overture countries (it, es, mx, nl, tw) and BAN (fr) are disjoint today.
+			// A selection entry for one of these countries lists its Overture database first.
+			// An OpenStreetMap build in the same entry is consulted after this one.
 			const selected = await catalog.firstPath(
 				ServingRole.AddressPoints,
 				{ country: cc.toUpperCase(), subdivision: null },

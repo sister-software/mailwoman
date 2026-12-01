@@ -155,6 +155,8 @@ export interface OvertureAddressLevelsProjection {
  *   Level 1 is the locality.
  * - `NL`: `[woonplaats]` (1 level).
  *   Level 1 is the locality.
+ * - `MX`: `[estado, municipio/localidad]` (2 levels).
+ *   Level 2 is the locality, and no reader reads `admin_code`.
  */
 // country-branch: Overture publishes each national register's own `address_levels` depth
 // and order without level-type metadata.
@@ -175,6 +177,10 @@ const OVERTURE_ADDRESS_LEVELS_PROJECTIONS: Readonly<Record<string, OvertureAddre
 	},
 	NL: {
 		localitySQL: "nullif(trim(address_levels[1].value), '')",
+		adminCodeSQL: "CAST(NULL AS VARCHAR)",
+	},
+	MX: {
+		localitySQL: "nullif(trim(address_levels[2].value), '')",
 		adminCodeSQL: "CAST(NULL AS VARCHAR)",
 	},
 }
