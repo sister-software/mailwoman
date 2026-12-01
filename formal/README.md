@@ -33,3 +33,4 @@ Every file under `formal/` must compile with zero `sorry`, zero custom `axiom` d
 - `Formal.Text.ByteUnits`: deterministic Unicode byte-unit segmentation proving exact non-whitespace partition, strict scalar and UTF-16 ordering/disjointness, exact UTF-16 width correspondence across astral scalars, and byte-window packing bounds (`0..=256`).
 - `Main`: native NDJSON oracle CLI (`lake exe mw-formal-oracle`) exercised by `lib/formal/oracle.test.ts` against the TypeScript implementations.
 - `VerifyVerdict`: standalone release-verdict certificate verifier CLI (`lake exe mw-verify-verdict`) auditing `ReleaseVerdict` JSON emitted by `evaluateReleaseSpec`.
+- `ExportTables`: canonical table exporter CLI (`lake exe mw-formal-tables`) emitting `formal/generated/tables.json`, checked against production TypeScript tables by the `formal-tables` repository health check.

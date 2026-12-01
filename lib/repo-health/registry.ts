@@ -24,6 +24,7 @@ import { exportNameAffixCheck } from "#repo-health/checks/export-name-affix"
 import { exportsCheck } from "#repo-health/checks/exports"
 import { testOnlyExportsCheck } from "#repo-health/checks/exports/test-only"
 import { formalSoundnessCheck } from "#repo-health/checks/formal-soundness"
+import { formalTablesCheck } from "#repo-health/checks/formal-tables"
 import { licenseRegisterCheck } from "#repo-health/checks/license-register"
 import { groupingCoverageCheck } from "#repo-health/checks/locale/grouping-coverage"
 import { layoutCitationsCheck } from "#repo-health/checks/locale/layout-citations"
@@ -73,6 +74,7 @@ export const checks: ReadonlyArray<RepoCheck> = [
 	rightsChainCheck,
 	spdxHeaderCheck,
 	formalSoundnessCheck,
+	formalTablesCheck,
 	thirdPartyNoticesCheck,
 	licenseRegisterCheck,
 	localeTablesCheck,
