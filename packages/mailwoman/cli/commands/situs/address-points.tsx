@@ -126,6 +126,84 @@ async function manifestTerms(options: {
 const BBOX_FIELDS = 4
 
 /**
+ * DuckDB SQL expressions that project one country's Overture `address_levels` array
+ * into the `locality` and `admin_code` columns of `address_point`.
+ */
+export interface OvertureAddressLevelsProjection {
+	/**
+	 * SQL expression yielding the locality name fed to `normalizeLocalityForKeyLocale`.
+	 */
+	localitySQL: string
+	/**
+	 * SQL expression yielding the `admin_code` column value, or `NULL` when the country's
+	 * Overture levels record no administrative code stored in `address_point`.
+	 */
+	adminCodeSQL: string
+}
+
+/**
+ * Per-country DuckDB projections from Overture `address_levels` to `(locality, admin_code)`.
+ *
+ * Overture writes each national register's administrative hierarchy into `address_levels`
+ * in that register's own depth and order rather than one uniform layout.
+ *
+ * - `TW`: `[縣市, 鄉鎮市區, 村里]` (3 levels).
+ *   The `zh` lookup keys locality as `縣市` + `鄉鎮市區` and stores the 村里 in `admin_code`.
+ * - `IT`: `[regione, provincia, comune]` (3 levels, 0 postcodes in 2026-05-20.0).
+ *   The comune at level 3 is the locality, and no reader reads `admin_code`.
+ * - `ES`: `[municipio]` (1 level).
+ *   Level 1 is the locality.
+ * - `NL`: `[woonplaats]` (1 level).
+ *   Level 1 is the locality.
+ */
+// country-branch: Overture publishes each national register's own `address_levels` depth
+// and order without level-type metadata.
+// A schema column tagging each element's placetype would replace this table.
+const OVERTURE_ADDRESS_LEVELS_PROJECTIONS: Readonly<Record<string, OvertureAddressLevelsProjection>> = {
+	TW: {
+		localitySQL:
+			"nullif(concat(coalesce(trim(address_levels[1].value), ''), coalesce(trim(address_levels[2].value), '')), '')",
+		adminCodeSQL: "nullif(trim(address_levels[3].value), '')",
+	},
+	IT: {
+		localitySQL: "nullif(trim(address_levels[3].value), '')",
+		adminCodeSQL: "CAST(NULL AS VARCHAR)",
+	},
+	ES: {
+		localitySQL: "nullif(trim(address_levels[1].value), '')",
+		adminCodeSQL: "CAST(NULL AS VARCHAR)",
+	},
+	NL: {
+		localitySQL: "nullif(trim(address_levels[1].value), '')",
+		adminCodeSQL: "CAST(NULL AS VARCHAR)",
+	},
+}
+
+/**
+ * Returns the DuckDB SQL expressions that project a country's Overture `address_levels`
+ * array into `locality` and `admin_code`.
+ *
+ * @throws When the country has no registered projection.
+ * Each national Overture parquet orders its administrative levels differently,
+ * so guessing writes the wrong level into `locality_norm`.
+ */
+export function overtureAddressLevelsProjection(country: string): OvertureAddressLevelsProjection {
+	const code = country.trim().toUpperCase()
+	const projection = OVERTURE_ADDRESS_LEVELS_PROJECTIONS[code]
+
+	if (!projection) {
+		const supported = Object.keys(OVERTURE_ADDRESS_LEVELS_PROJECTIONS).toSorted().join(", ")
+
+		throw new CommandError(
+			`No Overture address_levels projection is registered for country "${country}" (registered: ${supported}). ` +
+				"Inspect addresses-<cc>.parquet's address_levels layout and add an entry to OVERTURE_ADDRESS_LEVELS_PROJECTIONS."
+		)
+	}
+
+	return projection
+}
+
+/**
  * Builds an address-point database that maps `(street, number)` within a postcode
  * or locality scope to an exact point, then prints its provenance summary.
  *
@@ -249,7 +327,12 @@ const SitusAddressPoints: CommandComponent<typeof spec> = ({ options }) => {
 		// a country is a United States state build.
 		// An unregistered country throws here, before any file is written,
 		// instead of keying with the wrong rules.
-		const streetLocale = COUNTRY ? streetLocaleForOvertureCountry(COUNTRY) : streetLocaleForCountry("US")
+		const { streetLocale, levelsProjection } = COUNTRY
+			? {
+					streetLocale: streetLocaleForOvertureCountry(COUNTRY),
+					levelsProjection: overtureAddressLevelsProjection(COUNTRY),
+				}
+			: { streetLocale: streetLocaleForCountry("US"), levelsProjection: null }
 
 		// An empty allow-list keeps every dataset.
 		const allowedDatasets: Set<string> = new Set(extractDelimited(options.licenseFilter).map((d) => d.toLowerCase()))
@@ -350,9 +433,8 @@ const SitusAddressPoints: CommandComponent<typeof spec> = ({ options }) => {
 			: COUNTRY
 				? `SELECT
 							number, street, unit, postcode,
-							-- The scope pair: the country's top two admin levels, folded together at insert time.
-							concat(coalesce(trim(address_levels[1].value), ''), coalesce(trim(address_levels[2].value), '')) AS locality,
-							nullif(trim(address_levels[3].value), '') AS admin_code,
+							${levelsProjection!.localitySQL} AS locality,
+							${levelsProjection!.adminCodeSQL} AS admin_code,
 							sources[1].dataset AS dataset,
 							lat, lon
 						FROM read_parquet('${PARQUET}')
@@ -425,7 +507,8 @@ const SitusAddressPoints: CommandComponent<typeof spec> = ({ options }) => {
 					lon,
 					sourceIDOf(dataset),
 					sourceVintage,
-					// Only a national build has an admin code: the third admin level, such as the Taiwanese 村里.
+					// National builds populate `admin_code` only when the country's projection
+					// maps a register code, such as Taiwan's 村里.
 					r.admin_code ? String(r.admin_code) : null,
 					null
 				)
