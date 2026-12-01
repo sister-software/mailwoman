@@ -81,8 +81,12 @@ interface OvertureCorpusRow {
  *   `number` is its district-wide descriptive number (`číslo popisné`).
  *   The two are written `descriptive/orientation`.
  * - `number-suffix`: a letter written against the house number.
+ * - `spaced-number-suffix`: a single letter written after the house number with a space,
+ *   such as a Spanish cadastral portal suffix (`58 B`).
  */
-type OvertureUnitFieldRole = "orientation-number" | "number-suffix"
+type OvertureUnitFieldRole = "orientation-number" | "number-suffix" | "spaced-number-suffix"
+
+const SINGLE_LETTER_UNIT = /^\p{Letter}$/u
 
 /**
  * The role of Overture's `unit` field in each country where it isn't a secondary unit.
@@ -91,6 +95,9 @@ type OvertureUnitFieldRole = "orientation-number" | "number-suffix"
  * beside a digit `number` (101,127 of 394,880 rows, such as `Nad Stadiónem` `320` `28`),
  * and in the first 400,000 German rows 17,250 of the 17,304 filled ones are one
  * or two letters (`Neutrale Straße` `28` `a`).
+ *
+ * In Spanish Overture rows, single-letter `unit` values are cadastral portal letters
+ * (`8 A`, `58 B`) that Spanish INSPIRE cadastres write inside `house_number`.
  */
 const OVERTURE_UNIT_FIELD_ROLES: Readonly<Record<string, OvertureUnitFieldRole>> = {
 	// UPU, Czech Rep. (02/2018): `The street number often consists of two numbers separated by a slash.
@@ -99,6 +106,8 @@ const OVERTURE_UNIT_FIELD_ROLES: Readonly<Record<string, OvertureUnitFieldRole>>
 	CZ: "orientation-number",
 	// UPU, Germany (01/2015): `Wacholderweg 52a`.
 	DE: "number-suffix",
+	// Spanish INSPIRE cadastres write portal letters in `house_number` (`58 B`, `8 Ñ`).
+	ES: "spaced-number-suffix",
 }
 
 /**
@@ -110,7 +119,17 @@ function joinUnitIntoNumber(number: string, unit: string, role: OvertureUnitFiel
 
 	if (role === "orientation-number") return /^\d+\p{Letter}?$/u.test(unit) ? `${number}/${unit}` : null
 
+	if (role === "spaced-number-suffix") return SINGLE_LETTER_UNIT.test(unit) ? `${number} ${unit}` : null
+
 	return /^\p{Letter}{1,2}$/u.test(unit) ? `${number}${unit}` : null
+}
+
+/**
+ * Whether `unit` is a bare single-letter portal suffix for a `spaced-number-suffix` country
+ * that couldn't join because the row has no numeric house number (such as Spanish `S-N` rows).
+ */
+function isOrphanedSpacedNumberSuffix(unit: string, role: OvertureUnitFieldRole | null): boolean {
+	return role === "spaced-number-suffix" && SINGLE_LETTER_UNIT.test(unit)
 }
 
 /**
@@ -218,7 +237,7 @@ export function createOvertureAdapter(): CorpusAdapter {
 
 				components.street = street
 
-				if (!joined && unitFieldIsDesignator(unit)) {
+				if (!joined && !isOrphanedSpacedNumberSuffix(unit, unitRole) && unitFieldIsDesignator(unit)) {
 					components.unit = unit
 				}
 
