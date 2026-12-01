@@ -138,3 +138,13 @@ fi
 if printf '%s\n' "$STAGED" | grep -qE "$DOCS_PAGES|$CODE_BLOCK_SETUP"; then
 	node lib/ops-cli/cli.ts code-blocks
 fi
+
+# Path-layout checks for newly added or renamed TypeScript files:
+# - `yarn health` reads `git ls-files`, so untracked files stay invisible until `git add`.
+# - Running `prefix-directories` and `test-layout` here catches sibling-prefix and colocated-test
+#   violations as soon as a new or renamed `.ts` or `.tsx` path enters the index.
+# - Both read only the Git index path list and need no compile step.
+if git diff --cached --name-only --diff-filter=AR | grep -qE '\.(ts|tsx)$'; then
+	node lib/ops-cli/cli.ts health prefix-directories
+	node lib/ops-cli/cli.ts health test-layout
+fi
