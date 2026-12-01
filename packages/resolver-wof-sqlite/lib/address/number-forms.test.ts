@@ -14,22 +14,65 @@ import { parseStreetLocale } from "#labels/street/normalize"
 const forms = (number: string, locale: string) => [...houseNumberForms(number, parseStreetLocale(locale))]
 
 describe("houseNumberForms", () => {
-	it("tries each spelling of a repetition index under fr, the bare number last", () => {
+	it("tries each spelling of a repetition index under fr, tagging respelled forms before the base number", () => {
 		const spellings = ["3 bis", "3bis", "3 b", "3b", "3"]
 
 		for (const written of ["3bis", "3 bis", "3 b", "3b"]) {
-			expect(forms(written, "fr")).toEqual([written, ...spellings.filter((form) => form !== written)])
+			expect(forms(written, "fr")).toEqual([
+				{ number: written, match: "written" },
+				...spellings
+					.filter((form) => form !== written)
+					.map((form) => ({ number: form, match: form === "3" ? "base" : "respelled" })),
+			])
 		}
 
-		expect(forms("12 ter", "fr")).toEqual(["12 ter", "12ter", "12 t", "12t", "12"])
+		expect(forms("12 ter", "fr")).toEqual([
+			{ number: "12 ter", match: "written" },
+			{ number: "12ter", match: "respelled" },
+			{ number: "12 t", match: "respelled" },
+			{ number: "12t", match: "respelled" },
+			{ number: "12", match: "base" },
+		])
 	})
 
 	it("keeps a locale without repetition indexes to its letter forms", () => {
-		expect(forms("12 b", "us")).toEqual(["12 b", "12b", "12"])
-		expect(forms("3bis", "us")).toEqual(["3bis"])
+		expect(forms("12 b", "us")).toEqual([
+			{ number: "12 b", match: "written" },
+			{ number: "12b", match: "respelled" },
+			{ number: "12", match: "base" },
+		])
+
+		expect(forms("3bis", "us")).toEqual([{ number: "3bis", match: "written" }])
 	})
 
 	it("leaves a French letter that names no index to the letter forms", () => {
-		expect(forms("3 a", "fr")).toEqual(["3 a", "3a", "3"])
+		expect(forms("3 a", "fr")).toEqual([
+			{ number: "3 a", match: "written" },
+			{ number: "3a", match: "respelled" },
+			{ number: "3", match: "base" },
+		])
+	})
+
+	it("tags grid spacing and joined hyphenated forms as respelled, and range or zh sub-number fallbacks as base", () => {
+		expect(forms("n3971", "us")).toEqual([
+			{ number: "n3971", match: "written" },
+			{ number: "n 3971", match: "respelled" },
+		])
+
+		expect(forms("19-4074", "us")).toEqual([
+			{ number: "19-4074", match: "written" },
+			{ number: "194074", match: "respelled" },
+			{ number: "19", match: "base" },
+		])
+
+		expect(forms("385-387", "us")).toEqual([
+			{ number: "385-387", match: "written" },
+			{ number: "385", match: "base" },
+		])
+
+		expect(forms("14之12", "zh")).toEqual([
+			{ number: "14之12", match: "written" },
+			{ number: "14", match: "base" },
+		])
 	})
 })

@@ -74,11 +74,14 @@ export type {
 	FormerDivisionMatch,
 } from "#resolver/types"
 
+export { NUMBER_MATCH_KINDS, STREET_MATCH_KINDS } from "#resolver/lookup-types"
+
 export type {
 	AddressPointHit,
 	AddressPointLookup,
 	InterpolatedPointHit,
 	InterpolationLookup,
+	NumberMatchKind,
 	POIDistanceHit,
 	PostcodePlace,
 	PostcodePrefixAncestor,
@@ -86,6 +89,7 @@ export type {
 	PostcodePrefixNode,
 	StreetCentroidHit,
 	StreetCentroidLookup,
+	StreetMatchKind,
 	WOFAncestor,
 } from "#resolver/lookup-types"
 

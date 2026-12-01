@@ -9,15 +9,17 @@
  */
 
 import type { AddressNode, AddressTree } from "@mailwoman/core/decoder"
-import { isOpenStreetMapSource } from "@mailwoman/core/geocode"
+import { GeocodeResultSchema, isOpenStreetMapSource } from "@mailwoman/core/geocode"
 import {
 	type AddressPointHit,
 	type AddressPointLookup,
 	EMPTY_PLACE_FIELDS,
+	type InterpolatedPointHit,
+	type InterpolationLookup,
 	type ResolvedPlace,
 } from "@mailwoman/core/resolver"
 import { decorateNode } from "@mailwoman/resolver/decorate-node"
-import { applyAddressPoint } from "@mailwoman/resolver/street/tier"
+import { applyAddressPoint, applyInterpolation } from "@mailwoman/resolver/street/tier"
 import { describe, expect, it } from "vitest"
 
 import { extractGeocodeResult } from "#geocode/result"
@@ -328,5 +330,186 @@ describe("coordinate_source", () => {
 		expect(result.resolution_tier).toBe("admin")
 		expect(result.lat).toBe(-37.1368)
 		expect(result.coordinate_source).toBeNull()
+	})
+})
+
+describe("matched_key provenance and unfollowed_components (#3511, #3509)", () => {
+	function parisTree(): AddressTree {
+		const houseNumber: AddressNode = {
+			tag: "house_number",
+			value: "3bis",
+			start: 0,
+			end: 4,
+			confidence: 1,
+			children: [],
+		}
+
+		return {
+			raw: "3bis Rue des Lyonnais, 75005 Paris, France",
+			roots: [
+				{
+					tag: "street",
+					value: "Rue des Lyonnais",
+					start: 5,
+					end: 21,
+					confidence: 1,
+					children: [houseNumber],
+				},
+				{ tag: "postcode", value: "75005", start: 23, end: 28, confidence: 1, children: [] },
+				{ tag: "locality", value: "Paris", start: 29, end: 34, confidence: 1, children: [], lat: 48.8566, lon: 2.3522 },
+			],
+		}
+	}
+
+	function tonopahTree(): AddressTree {
+		const houseNumber: AddressNode = {
+			tag: "house_number",
+			value: "521",
+			start: 0,
+			end: 3,
+			confidence: 1,
+			children: [],
+		}
+
+		const prefix: AddressNode = { tag: "street_prefix", value: "N", start: 4, end: 5, confidence: 1, children: [] }
+		const suffix: AddressNode = { tag: "street_suffix", value: "St", start: 11, end: 13, confidence: 1, children: [] }
+
+		return {
+			raw: "521 N Main St, Tonopah, NV 89049",
+			roots: [
+				{
+					tag: "street",
+					value: "Main",
+					start: 6,
+					end: 10,
+					confidence: 1,
+					children: [houseNumber, prefix, suffix],
+				},
+				{
+					tag: "locality",
+					value: "Tonopah",
+					start: 15,
+					end: 22,
+					confidence: 1,
+					children: [],
+					lat: 38.067,
+					lon: -117.23,
+				},
+				{ tag: "postcode", value: "89049", start: 27, end: 32, confidence: 1, children: [] },
+			],
+		}
+	}
+
+	const interpAnswering = (hit: InterpolatedPointHit): InterpolationLookup => ({
+		radiusCalibration: null,
+		find: () => hit,
+	})
+
+	it("projects written and respelled address-point matches without flagging unfollowed_components", async () => {
+		const tree = parisTree()
+
+		await applyAddressPoint(
+			tree.roots,
+			lookupAnswering({
+				lat: 48.838023,
+				lon: 2.347122,
+				source: "ban:fr",
+				release: "2026-11-01",
+				localityNorm: "paris",
+				postcode: "75005",
+				matchedNumber: "3 b",
+				numberMatch: "respelled",
+			})
+		)
+
+		const result = GeocodeResultSchema.parse(extractGeocodeResult(tree.raw, tree))
+
+		expect(result.resolution_tier).toBe("address_point")
+		expect(result.matched_key).toEqual({ matchedNumber: "3 b", numberMatch: "respelled" })
+		expect(result.unfollowed_components).toBeNull()
+	})
+
+	it("flags a base-number address-point fallback in unfollowed_components while keeping address_point tier", async () => {
+		const tree = parisTree()
+
+		await applyAddressPoint(
+			tree.roots,
+			lookupAnswering({
+				lat: 48.837955,
+				lon: 2.347238,
+				source: "ban:fr",
+				release: "2026-11-01",
+				localityNorm: "paris",
+				postcode: "75005",
+				matchedNumber: "3",
+				numberMatch: "base",
+			})
+		)
+
+		const result = GeocodeResultSchema.parse(extractGeocodeResult(tree.raw, tree))
+
+		expect(result.resolution_tier).toBe("address_point")
+		expect(result.matched_key).toEqual({ matchedNumber: "3", numberMatch: "base" })
+
+		expect(result.unfollowed_components).toEqual([
+			{ tag: "house_number", value: "3bis", reason: "house_number_base_fallback" },
+		])
+	})
+
+	it("projects written and respelled interpolated matches without flagging unfollowed_components", () => {
+		const tree = tonopahTree()
+
+		applyInterpolation(
+			tree.roots,
+			interpAnswering({
+				lat: 38.072,
+				lon: -117.237,
+				interpolated: true,
+				method: "tiger_range",
+				parityMatched: true,
+				bracket: null,
+				uncertaintyM: 80,
+				source: "tiger:edges",
+				release: "TIGER2023",
+				matchedStreet: "north main street",
+				streetMatch: "written",
+			})
+		)
+
+		const result = GeocodeResultSchema.parse(extractGeocodeResult(tree.raw, tree))
+
+		expect(result.resolution_tier).toBe("interpolated")
+		expect(result.matched_key).toEqual({ matchedStreet: "north main street", streetMatch: "written" })
+		expect(result.unfollowed_components).toBeNull()
+	})
+
+	it("flags a directional-relaxed interpolated match in unfollowed_components while keeping interpolated tier", () => {
+		const tree = tonopahTree()
+
+		applyInterpolation(
+			tree.roots,
+			interpAnswering({
+				lat: 38.072,
+				lon: -117.237,
+				interpolated: true,
+				method: "tiger_range",
+				parityMatched: true,
+				bracket: null,
+				uncertaintyM: 80,
+				source: "tiger:edges",
+				release: "TIGER2023",
+				matchedStreet: "main street",
+				streetMatch: "directional-relaxed",
+			})
+		)
+
+		const result = GeocodeResultSchema.parse(extractGeocodeResult(tree.raw, tree))
+
+		expect(result.resolution_tier).toBe("interpolated")
+		expect(result.matched_key).toEqual({ matchedStreet: "main street", streetMatch: "directional-relaxed" })
+
+		expect(result.unfollowed_components).toEqual([
+			{ tag: "street", value: "N Main St", reason: "street_directional_relaxed" },
+		])
 	})
 })

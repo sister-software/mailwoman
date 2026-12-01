@@ -34,7 +34,7 @@
  *   Standalone like the segment tier, wired through the ordered `spatialTiers` list.
  */
 
-import type { InterpolationLookup } from "@mailwoman/core/resolver"
+import type { InterpolationLookup, StreetMatchKind } from "@mailwoman/core/resolver"
 import { haversine } from "@mailwoman/spatial/geometries/point/distance"
 import { DatabaseClient } from "@mailwoman/sqlite/client"
 
@@ -131,17 +131,25 @@ export class AddressPointInterpolator<
 		if (!this.#byPostcode || !query.postcode) return this.#fallback?.find(query) ?? null
 
 		// Key-variant ladder (see `streetKeyVariants`), the same probe order as the exact-point reader.
+		const variants = streetKeyVariants(query.street, EXTRACT_STREET_LOCALE)
 		let rows: PointRow[] = []
+		let matchedStreet: RouteKey | null = null
+		let streetMatch: StreetMatchKind = "written"
 
-		for (const variant of streetKeyVariants(query.street, EXTRACT_STREET_LOCALE)) {
-			const streetKey = canonicalizeRouteKey(variant)
+		for (let i = 0; i < variants.length; i++) {
+			const streetKey = canonicalizeRouteKey(variants[i]!)
 
 			rows = this.#byPostcode(query.postcode.trim(), streetKey, n)
 
-			if (rows.length) break
+			if (rows.length) {
+				matchedStreet = streetKey
+				streetMatch = i === 0 ? "written" : "respelled"
+
+				break
+			}
 		}
 
-		const hit = rows.length >= 2 ? interpolateFromNeighbors(rows, n) : null
+		const hit = rows.length >= 2 && matchedStreet ? interpolateFromNeighbors(rows, n, matchedStreet, streetMatch) : null
 
 		return hit ?? this.#fallback?.find(query) ?? null
 	}
@@ -178,7 +186,12 @@ function anchorsByNumber(rows: readonly PointRow[]): NumberAnchor[] {
 		.toSorted((a, b) => a.n - b.n)
 }
 
-function interpolateFromNeighbors(rows: readonly PointRow[], n: number): InterpolatedHit | null {
+function interpolateFromNeighbors(
+	rows: readonly PointRow[],
+	n: number,
+	matchedStreet: string,
+	streetMatch: StreetMatchKind
+): InterpolatedHit | null {
 	const anchors = anchorsByNumber(rows)
 
 	// Nearest known number below and above the query.
@@ -210,6 +223,8 @@ function interpolateFromNeighbors(rows: readonly PointRow[], n: number): Interpo
 			uncertaintyM: Math.round(spanM / 2),
 			source: below.source,
 			release: below.release,
+			matchedStreet,
+			streetMatch,
 		}
 	}
 
@@ -239,5 +254,7 @@ function interpolateFromNeighbors(rows: readonly PointRow[], n: number): Interpo
 		uncertaintyM: Math.round(pairM + overshootM),
 		source: near.source,
 		release: near.release,
+		matchedStreet,
+		streetMatch,
 	}
 }

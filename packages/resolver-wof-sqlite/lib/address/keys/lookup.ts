@@ -10,6 +10,8 @@
  *   so the three runtimes share one read order.
  */
 
+import type { NumberMatchKind } from "@mailwoman/core/resolver"
+
 import { addressPostcodeKey } from "#address/keys/postcode"
 import { houseNumberForms } from "#address/number-forms"
 import { streetLocaleForCountry } from "#labels/street/locale"
@@ -75,6 +77,14 @@ export interface AddressKeyQuery {
 export interface AddressKeyAnswer {
 	level: AddressKeyLevel
 	hits: AddressKeyHit[]
+	/**
+	 * The stored house-number key that answered.
+	 */
+	matchedNumber: string
+	/**
+	 * How {@link matchedNumber} relates to the query's normalized house number.
+	 */
+	numberMatch: NumberMatchKind
 }
 
 export interface AddressKeyLookupOptions {
@@ -136,16 +146,20 @@ export class AddressKeyLookup {
 			if (!street) continue
 
 			for (const form of houseNumberForms(number, this.#locale)) {
-				const answer = await this.#ladder(query, street, form)
+				const answer = await this.#ladder(query, street, form.number)
 
-				if (answer) return answer
+				if (answer) return { ...answer, matchedNumber: form.number, numberMatch: form.match }
 			}
 		}
 
 		return null
 	}
 
-	async #ladder(query: AddressKeyQuery, street: string, number: string): Promise<AddressKeyAnswer | null> {
+	async #ladder(
+		query: AddressKeyQuery,
+		street: string,
+		number: string
+	): Promise<{ level: AddressKeyLevel; hits: AddressKeyHit[] } | null> {
 		const postcode = addressPostcodeKey(this.#country, query.postcode)
 
 		if (postcode) {

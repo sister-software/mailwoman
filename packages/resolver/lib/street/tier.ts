@@ -236,6 +236,8 @@ export async function applyAddressPoint(
 			release: hit.release,
 			locality_norm: hit.localityNorm || null,
 			postcode: hit.postcode || null,
+			...(hit.matchedNumber != null ? { matched_number: hit.matchedNumber } : {}),
+			...(hit.numberMatch != null ? { number_match: hit.numberMatch } : {}),
 		},
 		resolution_tier: "address_point",
 		...(ancestorLocality ? { address_point_ancestor_locality: ancestorLocality } : {}),
@@ -307,7 +309,14 @@ export function applyInterpolation(
 
 	street.metadata = {
 		...street.metadata,
-		interpolated_point: { lat: hit.lat, lon: hit.lon, source: hit.source, release: hit.release },
+		interpolated_point: {
+			lat: hit.lat,
+			lon: hit.lon,
+			source: hit.source,
+			release: hit.release,
+			...(hit.matchedStreet != null ? { matched_street: hit.matchedStreet } : {}),
+			...(hit.streetMatch != null ? { street_match: hit.streetMatch } : {}),
+		},
 		resolution_tier: "interpolated",
 		uncertainty_m: calibrated,
 		...(factor ? { uncertainty_raw_m: hit.uncertaintyM, uncertainty_calibration: factor } : {}),

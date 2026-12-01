@@ -243,6 +243,11 @@ export interface ForkEntityAnswerTarget {
 	 * The register row behind the coordinate, cleared when an entity's coordinate replaces it.
 	 */
 	coordinate_source?: unknown
+	/**
+	 * The matched register key behind a street-tier coordinate, cleared
+	 * when an entity's coordinate replaces it.
+	 */
+	matched_key?: unknown
 	countryCode: string | null
 	venue: string | null
 	entity: { name: string; categoryID: string | null; confidence: number; country: string } | null
@@ -363,6 +368,7 @@ function applyForkEntityAnswer(
 	result.resolution_tier = "venue"
 	result.epistemic_status = epistemicStatusFor("venue", result.lat)
 	result.coordinate_source = null
+	delete result.matched_key
 	result.countryCode = entity.country
 	result.venue = entity.name
 
@@ -578,6 +584,7 @@ export function applyEntityTiers(
 		result.resolution_tier = "venue"
 		result.epistemic_status = epistemicStatusFor("venue", result.lat)
 		result.coordinate_source = null
+		delete result.matched_key
 		result.entity = { name: hit.name, categoryID: hit.categoryID, confidence: hit.confidence, country: hit.country }
 	}
 }

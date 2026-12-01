@@ -76,6 +76,14 @@ describe("openAddressLayerLookup", () => {
 			release: "2026-11-07",
 			localityNorm: null,
 			postcode: "53001",
+			matchedNumber: "10",
+			numberMatch: "written",
+		})
+
+		expect(await lookup.find({ street: "Main Street", number: "10A", postcode: "53001", bbox: null })).toMatchObject({
+			lat: 43.6,
+			matchedNumber: "10",
+			numberMatch: "base",
 		})
 
 		expect(await lookup.find({ street: "Main St", number: "10", locality: "Allenton", bbox: null })).toMatchObject({
