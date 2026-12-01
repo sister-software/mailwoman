@@ -688,7 +688,7 @@ describe("set_parent", () => {
 		})
 	})
 
-	it("refuses reparenting a neighbourhood under Camden borough inside London to Camden county", () => {
+	it("refuses reparenting a neighborhood under Camden borough inside London to Camden county", () => {
 		const bloomsbury: WOFRecordFeature = {
 			id: 85_907_105,
 			type: "Feature",
@@ -947,7 +947,7 @@ describe("set_parent", () => {
 		expect(notes).toContain("Dropped locality_id 101750367 because allow_drop_locality is true.")
 	})
 
-	it("allows reparenting a neighbourhood to a macrohood or borough that retains locality_id", () => {
+	it("allows reparenting a neighborhood to a macrohood or borough that retains locality_id", () => {
 		const bloomsbury: WOFRecordFeature = {
 			id: 85_907_105,
 			type: "Feature",
@@ -1055,8 +1055,8 @@ describe("set_parent", () => {
 		])
 	})
 
-	it("allows reparenting a neighbourhood that has no existing locality_id to a county", () => {
-		const ruralNeighbourhood: WOFRecordFeature = {
+	it("allows reparenting a neighborhood that has no existing locality_id to a county", () => {
+		const ruralNeighborhood: WOFRecordFeature = {
 			id: 600,
 			type: "Feature",
 			properties: {
@@ -1074,7 +1074,7 @@ describe("set_parent", () => {
 
 		const { feature } = applied(
 			applyCorrection(
-				ruralNeighbourhood,
+				ruralNeighborhood,
 				entry(
 					"set_parent",
 					{ parent_wof_id: 9, parent_name: "Sangamon" },
