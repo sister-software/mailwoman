@@ -223,6 +223,122 @@ describe("a dependent locality inside its parent (#2804)", () => {
 	})
 })
 
+describe("a locality inside a resolved subregion (#3491)", () => {
+	const subregionTree = (withRegion: boolean): AddressTree => {
+		const subregionNode = node({
+			tag: "subregion",
+			value: "Jind",
+			start: 10,
+			end: 14,
+			children: [node({ tag: "locality", value: "Ramnagar", start: 0, end: 8 })],
+		})
+
+		return {
+			raw: withRegion ? "Ramnagar, Jind, Haryana" : "Ramnagar, Jind",
+			roots: withRegion
+				? [node({ tag: "region", value: "Haryana", start: 16, end: 23, children: [subregionNode] })]
+				: [subregionNode],
+		}
+	}
+
+	interface SubregionSeenQuery {
+		text: string
+		placetype?: string | string[]
+		parentID?: number | string
+		parentQualifierID?: number
+		regionQualifier?: string
+	}
+
+	const makeSubregionBackend = (seen: SubregionSeenQuery[]): ResolverBackend => ({
+		async findPlace(query) {
+			seen.push({
+				text: query.text,
+				placetype: query.placetype,
+				parentID: query.parentID,
+				parentQualifierID: query.parentQualifierID,
+				regionQualifier: query.regionQualifier,
+			})
+
+			const place = (id: number, placetype: string, importance: number, contained: boolean | null): ResolvedPlace => ({
+				...EMPTY_PLACE_FIELDS,
+				id,
+				name: query.text,
+				placetype,
+				country: "IN",
+				lat: id,
+				lon: id,
+				score: 10,
+				prominence: 8,
+				exactMatch: true,
+				importance,
+				containedByQualifier: contained,
+			})
+
+			if (query.text === "Haryana") return [place(100, "region", 1, null)]
+
+			if (query.text === "Jind") return [place(200, "county", 0.7, null)]
+
+			const bySubregion = query.parentQualifierID === 200
+			const byRegionOnly = !bySubregion && query.regionQualifier === "Haryana"
+
+			return [
+				place(301, "locality", 0.8, bySubregion ? false : byRegionOnly ? true : null),
+				place(302, "locality", 0.2, bySubregion || byRegionOnly ? true : null),
+			]
+		},
+	})
+
+	it("threads the resolved subregion id as parentQualifierID alongside regionQualifier and partitions by containment", async () => {
+		const seen: SubregionSeenQuery[] = []
+
+		const out = await createWOFResolver(makeSubregionBackend(seen)).resolveTree(subregionTree(true), {
+			adminContainmentRerank: true,
+		})
+
+		const locality = out.roots[0]!.children[0]!.children[0]!
+		const query = seen.find((q) => q.text === "Ramnagar")
+
+		expect(query?.parentID).toBe(200)
+		expect(query?.parentQualifierID).toBe(200)
+		expect(query?.regionQualifier).toBe("Haryana")
+		expect(locality.placeID).toBe("wof:302")
+		expect(locality.metadata?.["admin_containment"]).toBe("contained")
+		expect(locality.metadata?.["contained_by_parent"]).toBeUndefined()
+	})
+
+	it("threads parentQualifierID and partitions even when the address omits the region", async () => {
+		const seen: SubregionSeenQuery[] = []
+
+		const out = await createWOFResolver(makeSubregionBackend(seen)).resolveTree(subregionTree(false), {
+			adminContainmentRerank: true,
+		})
+
+		const locality = out.roots[0]!.children[0]!
+		const query = seen.find((q) => q.text === "Ramnagar")
+
+		expect(query?.parentQualifierID).toBe(200)
+		expect(query?.regionQualifier).toBeUndefined()
+		expect(locality.placeID).toBe("wof:302")
+		expect(locality.metadata?.["admin_containment"]).toBe("contained")
+	})
+
+	it("omits parentQualifierID when adminContainmentRerank is off", async () => {
+		const seen: SubregionSeenQuery[] = []
+
+		const out = await createWOFResolver(makeSubregionBackend(seen)).resolveTree(subregionTree(true), {
+			adminContainmentRerank: false,
+		})
+
+		const locality = out.roots[0]!.children[0]!.children[0]!
+		const query = seen.find((q) => q.text === "Ramnagar")
+
+		expect(query?.parentQualifierID).toBeUndefined()
+		expect(query?.regionQualifier).toBeUndefined()
+		expect(locality.placeID).toBe("wof:301")
+		expect(locality.metadata?.["admin_containment"]).toBeUndefined()
+	})
+})
+
 describe("the walk's deciding site (#1729 reach interface)", () => {
 	const resolveWith = async (
 		specs: StampSpec[],

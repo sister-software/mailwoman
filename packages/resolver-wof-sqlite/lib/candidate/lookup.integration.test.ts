@@ -119,6 +119,18 @@ function buildFixtureAdmin(path: PathBuilderLike): void {
 		-- and an unpopulated hamlet row named 'Setaukton' sits inside its extent. Both rows describe one place.
 		INSERT INTO spr VALUES (982, 'Setaukton-East', 'locality', 'US', 40.94, -73.11, 40.90, -73.16, 40.98, -73.06, -1, 0);
 		INSERT INTO spr VALUES (983, 'Setaukton', 'locality', 'US', 40.935, -73.118, 40.935, -73.118, 40.935, -73.118, -1, 0);
+		-- Subregion containment inside a region (#3491): region Harvia (910) holds two counties, Jindia (911)
+		-- and Gurvia (912). Ramton in Gurvia (914) is larger than Ramton in Jindia (913), and an unpopulated
+		-- Ramton neighborhood (915) also sits in Gurvia. Skippia (916) links directly to Harvia without a county
+		-- ancestor, beside a larger Skippia (917) outside Harvia.
+		INSERT INTO spr VALUES (910, 'Harvia', 'region', 'IN', 29.1, 76.3, 28.0, 75.0, 30.0, 77.5, -1, 0);
+		INSERT INTO spr VALUES (911, 'Jindia', 'county', 'IN', 29.4, 76.3, 29.1, 76.0, 29.7, 76.7, -1, 0);
+		INSERT INTO spr VALUES (912, 'Gurvia', 'county', 'IN', 28.4, 77.0, 28.2, 76.5, 28.6, 77.3, -1, 0);
+		INSERT INTO spr VALUES (913, 'Ramton', 'locality', 'IN', 29.32, 76.59, 29.30, 76.57, 29.34, 76.61, -1, 0);
+		INSERT INTO spr VALUES (914, 'Ramton', 'locality', 'IN', 28.42, 76.95, 28.40, 76.93, 28.44, 76.97, -1, 0);
+		INSERT INTO spr VALUES (915, 'Ramton', 'neighbourhood', 'IN', 28.37, 76.67, 28.36, 76.66, 28.38, 76.68, -1, 0);
+		INSERT INTO spr VALUES (916, 'Skippia', 'locality', 'IN', 29.20, 76.40, 29.18, 76.38, 29.22, 76.42, -1, 0);
+		INSERT INTO spr VALUES (917, 'Skippia', 'locality', 'IN', 25.27, 83.03, 25.25, 83.01, 25.29, 83.05, -1, 0);
 
 		INSERT INTO place_population VALUES (300, 10400000);
 		INSERT INTO place_population VALUES (301, 26000);
@@ -152,6 +164,13 @@ function buildFixtureAdmin(path: PathBuilderLike): void {
 		INSERT INTO place_population VALUES (980, 53);
 		INSERT INTO place_population VALUES (981, 25116);
 		INSERT INTO place_population VALUES (982, 8998);
+		INSERT INTO place_population VALUES (910, 25000000);
+		INSERT INTO place_population VALUES (911, 1334000);
+		INSERT INTO place_population VALUES (912, 1514000);
+		INSERT INTO place_population VALUES (913, 2837);
+		INSERT INTO place_population VALUES (914, 40000);
+		INSERT INTO place_population VALUES (916, 3000);
+		INSERT INTO place_population VALUES (917, 50000);
 
 		-- Region ancestry: build-candidate reads WHERE ancestor_placetype='region' to stamp region_id.
 		INSERT INTO ancestors VALUES (310, 400, 'region');
@@ -173,6 +192,15 @@ function buildFixtureAdmin(path: PathBuilderLike): void {
 		INSERT INTO ancestors VALUES (981, 400, 'region');
 		INSERT INTO ancestors VALUES (982, 400, 'region');
 		INSERT INTO ancestors VALUES (983, 400, 'region');
+		INSERT INTO ancestors VALUES (911, 910, 'region');
+		INSERT INTO ancestors VALUES (912, 910, 'region');
+		INSERT INTO ancestors VALUES (913, 911, 'county');
+		INSERT INTO ancestors VALUES (913, 910, 'region');
+		INSERT INTO ancestors VALUES (914, 912, 'county');
+		INSERT INTO ancestors VALUES (914, 910, 'region');
+		INSERT INTO ancestors VALUES (915, 912, 'county');
+		INSERT INTO ancestors VALUES (915, 910, 'region');
+		INSERT INTO ancestors VALUES (916, 910, 'region');
 
 		-- Alias bag: the Russian city's transliteration, so "Moskva" resolves to it.
 		INSERT INTO place_search VALUES (300, 'Moskva${ALIAS_SEPARATOR}Moscow City');
@@ -1130,6 +1158,88 @@ describe("Admin-containment re-rank through findPlace ( stage 2)", () => {
 
 		expect(qualified.map((h) => h.id)).toEqual(plain.map((h) => h.id))
 		expect(qualified.every((h) => h.containedByQualifier === false)).toBe(true)
+	})
+
+	test("tests parentQualifierID before regionQualifier when both are set (#3491)", async () => {
+		using lk = new WOFCandidateTableLookup({ databasePath: candidatePath })
+
+		const hits = await lk.findPlace({
+			text: "Ramton",
+			placetype: "locality",
+			country: "IN",
+			parentQualifierID: 911,
+			regionQualifier: "Harvia",
+			limit: 5,
+		})
+
+		expect(hits[0]!.id).toBe(913)
+		expect(hits[0]!.containedByQualifier).toBe(true)
+		expect(hits.find((h) => h.id === 914)?.containedByQualifier).toBe(false)
+		expect(hits.find((h) => h.id === 915)).toBeUndefined()
+	})
+
+	test("falls back to regionQualifier when parentQualifierID contains zero candidates (#3491)", async () => {
+		using lk = new WOFCandidateTableLookup({ databasePath: candidatePath })
+
+		// Skippia (916) links directly to region Harvia (910) without a county ancestor.
+		// County Jindia (911) matches zero rows, so containment falls back to regionQualifier "Harvia".
+		const hits = await lk.findPlace({
+			text: "Skippia",
+			placetype: "locality",
+			country: "IN",
+			parentQualifierID: 911,
+			regionQualifier: "Harvia",
+			limit: 5,
+		})
+
+		expect(hits.map((h) => h.id)).toEqual([916, 917])
+		expect(hits[0]!.containedByQualifier).toBe(true)
+		expect(hits[1]!.containedByQualifier).toBe(false)
+	})
+
+	test("resolves region -> subregion -> locality to the subregion's namesake end to end (#3491)", async () => {
+		using lk = new WOFCandidateTableLookup({ databasePath: candidatePath })
+		const resolver = createWOFResolver(lk)
+
+		const tree: AddressTree = {
+			raw: "Ramton, Jindia, Harvia",
+			roots: [
+				{
+					tag: "region",
+					value: "Harvia",
+					start: 16,
+					end: 22,
+					confidence: 0.9,
+					children: [
+						{
+							tag: "subregion",
+							value: "Jindia",
+							start: 8,
+							end: 14,
+							confidence: 0.9,
+							children: [
+								{
+									tag: "locality",
+									value: "Ramton",
+									start: 0,
+									end: 6,
+									confidence: 0.9,
+									children: [],
+								},
+							],
+						},
+					],
+				},
+			],
+		}
+
+		const resolved = await resolver.resolveTree(tree, {
+			defaultCountry: { country: "IN", source: "inferred" },
+		})
+
+		const locality = [...walkNodes(resolved.roots)].find((n) => n.tag === "locality")
+
+		expect(locality?.placeID).toBe("wof:913")
 	})
 
 	test("falls through to the CLOSURE rows where the interval forest cannot see the qualifier (DAG)", async () => {

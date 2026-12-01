@@ -907,24 +907,33 @@ export class WOFCandidateTableLookup extends SQLiteLookup<CandidateDatabase> imp
 		}
 
 		// Admin-containment re-rank runs last.
-		const containmentOptions: ContainmentOptions = {
-			nameKey,
-			strippedKey: strippedNameKey,
-			shapeFilters,
-			shapeParams,
-			limit,
-			outcomeFilter,
-		}
+		// Test the more specific resolved parent id before falling back to the region qualifier's name.
+		if (this.#wantsLocality(query.placetype)) {
+			const containmentOptions: ContainmentOptions = {
+				nameKey,
+				strippedKey: strippedNameKey,
+				shapeFilters,
+				shapeParams,
+				limit,
+				outcomeFilter,
+			}
 
-		if (query.regionQualifier?.trim() && this.#qualifierProbe && this.#wantsLocality(query.placetype)) {
-			rows = this.#applyAdminContainment(rows, query.regionQualifier.trim(), query.country ?? null, containmentOptions)
-		} else if (
-			typeof query.parentQualifierID === "number" &&
-			this.#ancestorsProbe &&
-			this.#wantsLocality(query.placetype)
-		) {
-			// A resolved parent qualifies by id, so no name probe runs (#2804).
-			rows = this.#applyContainment(rows, new Set([query.parentQualifierID]), containmentOptions)
+			let parentMatched = false
+
+			if (typeof query.parentQualifierID === "number" && this.#ancestorsProbe) {
+				// A resolved parent qualifies by id, so no name probe runs.
+				rows = this.#applyContainment(rows, new Set([query.parentQualifierID]), containmentOptions)
+				parentMatched = rows.some((row) => row.containedByQualifier === true)
+			}
+
+			if (!parentMatched && query.regionQualifier?.trim() && this.#qualifierProbe) {
+				rows = this.#applyAdminContainment(
+					rows,
+					query.regionQualifier.trim(),
+					query.country ?? null,
+					containmentOptions
+				)
+			}
 		}
 
 		const candidates = rows.map((row) => this.#toCandidate(row, regionScopeMiss))
