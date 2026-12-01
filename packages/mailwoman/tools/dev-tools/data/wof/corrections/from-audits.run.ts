@@ -53,6 +53,14 @@ import { openBuiltClient } from "@mailwoman/sqlite/sealed"
 import { PathBuilder, resolvePath } from "path-ts"
 import { JSONSpliterator, TextSpliterator } from "spliterator"
 
+import {
+	buildAuditCorrectionEntry,
+	buildProminentParentEntries,
+	type AuditRecordRow,
+	type ProminentParentLookup,
+	type VerifiedParentRow,
+} from "./prominent-parent.ts"
+
 /**
  * The farthest a WOF settlement's point may sit from the GeoNames point of
  * the place the review paired it with.
@@ -128,14 +136,6 @@ interface GeoNamesConflictRow {
 	classification: string
 }
 
-interface VerifiedParentRow {
-	wof_id: number
-	status: string
-	reason: string
-	proposed_wof_id: number | null
-	defect?: { evidence?: string | null }
-}
-
 interface VerifiedNamesWrongRow {
 	wof_id: number
 	bucket: string
@@ -171,24 +171,16 @@ function count(counts: Record<string, number>, key: string): void {
 	counts[key] = (counts[key] ?? 0) + 1
 }
 
-function entry(fields: {
-	wof_id: number
-	country: string
-	record_name: string
-	placetype: string | null
-	region_slug: string
-	op: string
-	value: Record<string, unknown>
-	source: { kind: string; id: string | number; quote: string }
-	check_note: string
-}) {
-	return { ...fields, queries: [], status: "ready", checked: "confirmed" }
-}
+const entry = buildAuditCorrectionEntry
 
 using db = await openBuiltClient<WOFDatabase>(wofDatabasePath("admin-global-priority.db"))
 
 const recordOf = db.prepare(
-	`SELECT id, name, placetype, country, latitude, longitude, is_current FROM spr WHERE id = ?`
+	`SELECT id, parent_id, name, placetype, country, latitude, longitude, is_current FROM spr WHERE id = ?`
+)
+
+const localityAncestorsOf = db.prepare(
+	`SELECT ancestor_id FROM ancestors WHERE id = ? AND ancestor_placetype = 'locality' AND ancestor_id != id AND ancestor_id > 0`
 )
 
 const namesOf = db.prepare(`SELECT name FROM names WHERE id = ?`)
@@ -199,15 +191,7 @@ const concordanceHoldersOf = db.prepare(
 	`SELECT c.id FROM concordances c JOIN spr s ON s.id = c.id WHERE c.other_source = ? AND c.other_id = ? AND s.is_current = 1`
 )
 
-interface RecordRow {
-	id: number
-	name: string | null
-	placetype: string | null
-	country: string | null
-	latitude: number
-	longitude: number
-	is_current: number
-}
+type RecordRow = AuditRecordRow
 
 function nameKeysOf(record: RecordRow): Set<string> {
 	const names = (namesOf.all(record.id) as Array<{ name: string }>).map((row) => row.name)
@@ -630,70 +614,21 @@ if (values["gn-conflicts"]) {
 
 // ── Verified prominent-audit parents ────────────────────────────────────────
 
-const prominentParentEntries: Array<ReturnType<typeof entry>> = []
-const prominentParentRefused: Record<string, number> = {}
+let prominentParentEntries: Array<ReturnType<typeof entry>> = []
+let prominentParentRefused: Record<string, number> = {}
 
 if (values["prominent-parent"]) {
-	const seenWOF = new Set<number>()
-
-	for await (const row of JSONSpliterator.fromAsync<VerifiedParentRow>(resolvePath(values["prominent-parent"]))) {
-		if (row.status !== "verified_ready" || typeof row.proposed_wof_id !== "number") {
-			count(prominentParentRefused, `status_${row.status}`)
-
-			continue
-		}
-
-		if (seenWOF.has(row.wof_id)) {
-			count(prominentParentRefused, "duplicate_wof_id")
-
-			continue
-		}
-
-		const record = recordOf.get(row.wof_id) as RecordRow | undefined
-		const parent = recordOf.get(row.proposed_wof_id) as RecordRow | undefined
-
-		if (!record || record.is_current !== 1 || isOverturePartID(record.id) || record.id >= OVERTURE_ID_BASE) {
-			count(prominentParentRefused, "wof_record_absent_or_added_row")
-
-			continue
-		}
-
-		if (!parent || parent.is_current !== 1 || isOverturePartID(parent.id) || parent.id >= OVERTURE_ID_BASE) {
-			count(prominentParentRefused, "parent_record_absent_or_added_row")
-
-			continue
-		}
-
-		if (!record.country || !/^[A-Za-z]{2}$/u.test(record.country) || parent.country !== record.country) {
-			count(prominentParentRefused, "country_mismatch")
-
-			continue
-		}
-
-		if (parent.id === record.id) {
-			count(prominentParentRefused, "self_parent")
-
-			continue
-		}
-
-		seenWOF.add(record.id)
-
-		const evidence = row.defect?.evidence?.trim() ? row.defect.evidence.trim() : row.reason
-
-		prominentParentEntries.push(
-			entry({
-				wof_id: record.id,
-				country: record.country,
-				record_name: record.name ?? "",
-				placetype: record.placetype,
-				region_slug: "prominent-parent",
-				op: "set_parent",
-				value: { parent_wof_id: parent.id, parent_name: parent.name ?? null },
-				source: { kind: "gazetteer_row", id: `spr id=${parent.id} name=${parent.name ?? ""}`, quote: evidence },
-				check_note: `Verified ${row.reason}: parent ${parent.id} (${parent.name ?? ""})`,
-			})
-		)
+	const lookup: ProminentParentLookup = {
+		recordOf: (id) => recordOf.get(id) as AuditRecordRow | undefined,
+		localityAncestorsOf: (id) =>
+			(localityAncestorsOf.all(id) as Array<{ ancestor_id: number }>).map((row) => row.ancestor_id),
 	}
+
+	const rows = await JSONSpliterator.fromAsync<VerifiedParentRow>(resolvePath(values["prominent-parent"])).toArray()
+	const built = buildProminentParentEntries(rows, lookup)
+
+	prominentParentEntries = built.entries
+	prominentParentRefused = built.refused
 }
 
 // ── Verified prominent-audit wrong names ────────────────────────────────────

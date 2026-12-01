@@ -287,4 +287,74 @@ describe("applyCorrectionLedgers", () => {
 
 		expect(result).toMatchObject({ read: 1, outsideCountry: 1, applied: 1 })
 	})
+
+	it("loads currentParent from the clone and refuses set_parent that drops a borough's locality", async () => {
+		const clone = scratch.path("repos", "whosonfirst-data-admin-gb")
+
+		const london = [
+			"{",
+			'  "id": 101750367,',
+			'  "type": "Feature",',
+			'  "properties": {',
+			'    "wof:hierarchy":[{"country_id":85633159,"locality_id":101750367}],',
+			'    "wof:id":101750367,',
+			'    "wof:name":"London",',
+			'    "wof:placetype":"locality"',
+			"},",
+			'  "bbox": [-0.12, 51.5, -0.12, 51.5],',
+			'  "geometry": {"coordinates":[-0.12,51.5],"type":"Point"}',
+			"}",
+		].join("\n")
+
+		const camdenBorough = [
+			"{",
+			'  "id": 1729792637,',
+			'  "type": "Feature",',
+			'  "properties": {',
+			'    "wof:hierarchy":[],',
+			'    "wof:id":1729792637,',
+			'    "wof:name":"Camden",',
+			'    "wof:parent_id":101750367,',
+			'    "wof:placetype":"borough"',
+			"},",
+			'  "bbox": [-0.14, 51.54, -0.14, 51.54],',
+			'  "geometry": {"coordinates":[-0.14,51.54],"type":"Point"}',
+			"}",
+		].join("\n")
+
+		const camdenCounty = [
+			"{",
+			'  "id": 1880771863,',
+			'  "type": "Feature",',
+			'  "properties": {',
+			'    "wof:hierarchy":[{"country_id":85633159,"county_id":1880771863}],',
+			'    "wof:id":1880771863,',
+			'    "wof:name":"Camden",',
+			'    "wof:placetype":"county"',
+			"},",
+			'  "bbox": [-0.14, 51.54, -0.14, 51.54],',
+			'  "geometry": {"coordinates":[-0.14,51.54],"type":"Point"}',
+			"}",
+		].join("\n")
+
+		await writeLocalTextFile(london, wofRecordPath(clone, 101_750_367))
+		await writeLocalTextFile(camdenBorough, wofRecordPath(clone, 1_729_792_637))
+		await writeLocalTextFile(camdenCounty, wofRecordPath(clone, 1_880_771_863))
+
+		const result = await run([
+			line(
+				"set_parent",
+				{ parent_wof_id: 1_880_771_863, parent_name: "Camden" },
+				{ wof_id: 1_729_792_637, country: "GB", record_name: "Camden", placetype: "borough" }
+			),
+		])
+
+		expect(result).toMatchObject({
+			applied: 0,
+			refused: 1,
+			byRefusal: { parent_drops_locality: 1 },
+		})
+
+		expect(result.entries[0]?.reason).toContain("101750367")
+	})
 })

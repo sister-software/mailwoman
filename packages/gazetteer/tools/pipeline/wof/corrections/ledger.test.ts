@@ -99,6 +99,22 @@ describe("parseLedgerLine", () => {
 		expect(parseCorrectionValue({ ...entry, op: "set_point", value: { latitude: 91, longitude: 0 } })).toMatchObject({
 			reason: expect.stringContaining("value.latitude"),
 		})
+
+		expect(
+			parseCorrectionValue({
+				...entry,
+				op: "set_parent",
+				value: { parent_wof_id: 9, parent_name: "Sangamon", allow_drop_locality: true },
+			}).entry?.value
+		).toEqual({ parent_wof_id: 9, parent_name: "Sangamon", allow_drop_locality: true })
+
+		expect(
+			parseCorrectionValue({
+				...entry,
+				op: "set_parent",
+				value: { parent_wof_id: 9, allow_drop_locality: "yes" },
+			})
+		).toMatchObject({ entry: null, reason: expect.stringContaining("value.allow_drop_locality") })
 	})
 
 	it.each(["", "not json", "[1]", "7"])("refuses the line %j as no JSON object", (line) => {

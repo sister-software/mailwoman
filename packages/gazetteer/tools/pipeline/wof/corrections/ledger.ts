@@ -117,6 +117,7 @@ export const correctionValueSchemas = {
 	[CorrectionOp.SetParent]: z.object({
 		parent_wof_id: z.number().int().positive(),
 		parent_name: z.string().nullish(),
+		allow_drop_locality: z.boolean().optional(),
 	}),
 	[CorrectionOp.AddConcordance]: z.object({
 		other_source: text,
