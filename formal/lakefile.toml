@@ -1,6 +1,6 @@
 name = "mailwoman_formal"
 version = "0.1.0"
-defaultTargets = ["Formal", "mw-formal-oracle", "mw-verify-verdict"]
+defaultTargets = ["Formal", "mw-formal-oracle", "mw-verify-verdict", "mw-formal-tables"]
 
 [[lean_lib]]
 name = "Formal"
@@ -12,3 +12,7 @@ root = "Main"
 [[lean_exe]]
 name = "mw-verify-verdict"
 root = "VerifyVerdict"
+
+[[lean_exe]]
+name = "mw-formal-tables"
+root = "ExportTables"
