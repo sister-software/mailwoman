@@ -130,6 +130,41 @@ describe.skipIf(!haveGazetteer)("the record of what a geocode ran under", () => 
 			countryScope: { resolver: null, withheld: null },
 		})
 	}, 120_000)
+
+	it("keeps an en-NZ inferred scope for NZ street addresses whose locality has a larger namesake abroad, while still yielding for foreign addresses", async () => {
+		await using session = await createGeocodeSession(createGeocodeSessionOptions({ locale: "en-NZ" }))
+
+		const orari = await session.geocode("2 Orari Station Road, Orari")
+		const miramar = await session.geocode("69 Miramar North Road, Miramar")
+		const london = await session.geocode("10 Downing Street, London")
+		const toronto = await session.geocode("100 King St, Toronto")
+
+		expect({
+			orari: {
+				country: orari.result.countryCode,
+				tier: orari.result.resolution_tier,
+				withheld: orari.applied.countryScope?.withheld,
+			},
+			miramar: {
+				country: miramar.result.countryCode,
+				tier: miramar.result.resolution_tier,
+				withheld: miramar.applied.countryScope?.withheld,
+			},
+			london: {
+				country: london.result.countryCode,
+				withheld: london.applied.countryScope?.withheld,
+			},
+			toronto: {
+				country: toronto.result.countryCode,
+				withheld: toronto.applied.countryScope?.withheld,
+			},
+		}).toEqual({
+			orari: { country: "NZ", tier: "address_point", withheld: null },
+			miramar: { country: "NZ", tier: "address_point", withheld: null },
+			london: { country: "GB", withheld: { country: "NZ", reason: "larger_namesake_abroad" } },
+			toronto: { country: "CA", withheld: { country: "NZ", reason: "larger_namesake_abroad" } },
+		})
+	}, 120_000)
 })
 
 describe.skipIf(!haveGazetteer)("a session's coarse placer", () => {

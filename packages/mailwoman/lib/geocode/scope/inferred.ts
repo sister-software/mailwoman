@@ -14,6 +14,7 @@
 import { addressSystemKey, layoutForCountry } from "@mailwoman/codex/address/layouts"
 import type { AddressTree } from "@mailwoman/core/decoder"
 import { firstNodeWhere } from "@mailwoman/core/decoder"
+import type { GeocodeResult } from "@mailwoman/core/geocode"
 import { isBareLocalityTree, isBarePostcodeTree } from "@mailwoman/core/pipeline"
 import { type DefaultCountry, type ResolverBackend, ScopeStrength } from "@mailwoman/core/resolver"
 import { LOCALE_COUNTRIES } from "@mailwoman/neural/labels"
@@ -308,5 +309,56 @@ export function inferredScopeYieldsOnMiss(tree: AddressTree, decision: CountrySc
 
 	return (
 		resolver?.source === "inferred" && resolver.strength !== ScopeStrength.Soft && !localeHeadConfirms(tree, resolver)
+	)
+}
+
+/**
+ * Resolution tiers that match a street or premise coordinate rather than an admin or postcode fallback.
+ */
+const STREET_LEVEL_TIERS: ReadonlySet<NonNullable<GeocodeResult["resolution_tier"]>> = new Set([
+	"address_point",
+	"interpolated",
+	"street",
+])
+
+/**
+ * Whether a street address whose locale-inferred scope was withheld only for
+ * {@linkcode ScopeWithheldReason.LargerNamesakeAbroad} should test that country's street
+ * and address-point layers before falling back abroad.
+ *
+ * Countries outside the locale head's class set (such as New Zealand) cannot be confirmed
+ * by {@linkcode localeHeadConfirms}, and their WOF localities can lack recorded population.
+ * A street address with no explicit country therefore checks the inferred country first.
+ * An explicit country keeps the withheld decision as given.
+ */
+export function largerNamesakeChecksInCountryStreet(
+	tree: AddressTree,
+	given: DefaultCountry | null,
+	decision: CountryScopeDecision
+): boolean {
+	if (given?.source !== "inferred" || given.strength === ScopeStrength.Soft) return false
+
+	if (decision.withheld?.reason !== ScopeWithheldReason.LargerNamesakeAbroad) return false
+
+	if (firstNodeWhere(tree.roots, (node) => node.tag === "country") !== null) return false
+
+	return firstNodeWhere(tree.roots, (node) => node.tag === "street") !== null
+}
+
+/**
+ * Whether a resolve pass matched at street or premise level inside `country`.
+ *
+ * An admin or postcode fallback inside a smaller domestic namesake doesn't outweigh a larger namesake
+ * abroad, whereas an address-point, interpolated or street match inside the locale's own country does.
+ */
+export function resolvedStreetInCountry(
+	result: Pick<GeocodeResult, "lat" | "countryCode" | "resolution_tier">,
+	country: string
+): boolean {
+	return (
+		result.lat != null &&
+		result.countryCode?.toUpperCase() === country.toUpperCase() &&
+		result.resolution_tier != null &&
+		STREET_LEVEL_TIERS.has(result.resolution_tier)
 	)
 }

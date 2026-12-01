@@ -68,7 +68,12 @@ import { traceCollector } from "#geocode/result/derivation"
 import { applyEntityTiers, nameDroppingRescoreToWithdraw, repickLocalityByVenue } from "#geocode/result/fork-entity"
 import { applyOutcomeResult, outcomeHeadOrderOf, resolveOutcomeFor } from "#geocode/result/outcome"
 import { applyPlusCodeOverride } from "#geocode/result/plus-code-override"
-import { inferredScopeYieldsOnMiss, ScopeWithheldReason } from "#geocode/scope/inferred"
+import {
+	inferredScopeYieldsOnMiss,
+	largerNamesakeChecksInCountryStreet,
+	resolvedStreetInCountry,
+	ScopeWithheldReason,
+} from "#geocode/scope/inferred"
 import {
 	countryScopeRecord,
 	countryScopeStage,
@@ -490,10 +495,14 @@ export async function parseForGeocode(
  * Run full geocode cascade for one address.
  *
  * The country scope is decided here, once, by {@linkcode countryScopeStage}.
+ * When a street address has its inferred scope withheld only for a larger namesake abroad,
+ * {@linkcode largerNamesakeChecksInCountryStreet} checks the locale's country first and keeps it
+ * when {@linkcode resolvedStreetInCountry} finds a street or premise match inside that country.
+ *
  * A locale-inferred scope that leaves the address with zero coordinates is
  * then withdrawn for a second pass, under {@linkcode inferredScopeYieldsOnMiss}.
  *
- * Each of the two writes a `country-scope` record to the request's trace,
+ * Each scope adjustment writes a `country-scope` record to the request's trace,
  * and the last one written is the scope the answer was resolved under.
  *
  * The decode, the tree rewrites after it, the scope decision, the choice of address points
@@ -555,6 +564,9 @@ export async function geocodeAddress(
 		context
 	)
 
+	const checkInCountryStreet = largerNamesakeChecksInCountryStreet(tree, given ?? null, scope)
+	const firstPassScope = checkInCountryStreet ? given : scope.resolver
+
 	// The first pass's resolver records reach the caller only when its answer is the one returned.
 	const firstPassTrace: Parameters<NonNullable<typeof resolveTraceSink>>[0][] = []
 
@@ -563,11 +575,36 @@ export async function geocodeAddress(
 		{
 			...unscoped,
 			parsedTree: tree,
-			...(scope.resolver ? { defaultCountry: scope.resolver } : {}),
+			...(firstPassScope ? { defaultCountry: firstPassScope } : {}),
 			...(resolveTraceSink ? { resolveTraceSink: (record) => void firstPassTrace.push(record) } : {}),
 		},
 		context
 	)
+
+	if (checkInCountryStreet && given) {
+		if (resolvedStreetInCountry(result, given.country)) {
+			// The address matched a street or premise inside the locale's country, so the inferred scope stands.
+			context.trace?.(countryScopeRecord({ resolver: given, withheld: null }))
+
+			for (const record of firstPassTrace) {
+				resolveTraceSink?.(record)
+			}
+
+			return result
+		}
+
+		// The locale's country had no street or premise match, so the withheld decision from the stage stands.
+		return geocodeAddressOnce(
+			input,
+			{
+				...unscoped,
+				parsedTree: tree,
+				...(scope.resolver ? { defaultCountry: scope.resolver } : {}),
+				...(resolveTraceSink ? { resolveTraceSink } : {}),
+			},
+			context
+		)
+	}
 
 	if (result.lat != null || !scope.resolver || !inferredScopeYieldsOnMiss(tree, scope)) {
 		for (const record of firstPassTrace) {

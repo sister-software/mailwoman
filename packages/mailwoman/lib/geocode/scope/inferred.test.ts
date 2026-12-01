@@ -22,6 +22,8 @@ import {
 	type CountryScopeEvidence,
 	decideCountryScope,
 	inferredScopeYieldsOnMiss,
+	largerNamesakeChecksInCountryStreet,
+	resolvedStreetInCountry,
 	ScopeWithheldReason,
 } from "#geocode/scope/inferred"
 
@@ -263,5 +265,77 @@ describe("inferredScopeYieldsOnMiss", () => {
 
 		expect(inferredScopeYieldsOnMiss(tree(), { resolver: CALLER_US, withheld: null })).toBe(false)
 		expect(inferredScopeYieldsOnMiss(tree(), { resolver: soft, withheld: null })).toBe(false)
+	})
+})
+
+describe("largerNamesakeChecksInCountryStreet", () => {
+	const INFERRED_NZ = { country: "NZ", source: "inferred" } as const
+
+	const withheldNamesake = {
+		resolver: null,
+		withheld: { country: "NZ", reason: ScopeWithheldReason.LargerNamesakeAbroad },
+	}
+
+	const nestedStreetTree = tree(undefined, [
+		{ ...node("locality", "Orari"), children: [node("house_number", "2"), node("street", "Orari Station Road")] },
+	])
+
+	it("returns true for a street address without an explicit country when withheld for larger_namesake_abroad", () => {
+		expect(largerNamesakeChecksInCountryStreet(nestedStreetTree, INFERRED_NZ, withheldNamesake)).toBe(true)
+	})
+
+	it("returns false when the tree names a country or lacks a street", () => {
+		const withCountry = tree(undefined, [
+			node("street", "Orari Station Road"),
+			node("locality", "Orari"),
+			node("country", "Panama"),
+		])
+
+		const noStreet = tree(undefined, [node("locality", "Johannesburg"), node("postcode", "2000")])
+
+		expect(largerNamesakeChecksInCountryStreet(withCountry, INFERRED_NZ, withheldNamesake)).toBe(false)
+		expect(largerNamesakeChecksInCountryStreet(noStreet, INFERRED_NZ, withheldNamesake)).toBe(false)
+	})
+
+	it("returns false for other withheld reasons, caller scopes and soft scopes", () => {
+		const contradicting = {
+			resolver: null,
+			withheld: { country: "NZ", reason: ScopeWithheldReason.ContradictingEvidence },
+		}
+
+		const soft = { country: "NZ", source: "inferred", strength: ScopeStrength.Soft } as const
+
+		expect(largerNamesakeChecksInCountryStreet(nestedStreetTree, INFERRED_NZ, contradicting)).toBe(false)
+		expect(largerNamesakeChecksInCountryStreet(nestedStreetTree, CALLER_US, withheldNamesake)).toBe(false)
+		expect(largerNamesakeChecksInCountryStreet(nestedStreetTree, soft, withheldNamesake)).toBe(false)
+	})
+})
+
+describe("resolvedStreetInCountry", () => {
+	it("accepts address_point, interpolated and street matches inside the scope country", () => {
+		expect(resolvedStreetInCountry({ lat: -44.137, countryCode: "NZ", resolution_tier: "address_point" }, "nz")).toBe(
+			true
+		)
+
+		expect(resolvedStreetInCountry({ lat: -44.137, countryCode: "NZ", resolution_tier: "interpolated" }, "NZ")).toBe(
+			true
+		)
+
+		expect(resolvedStreetInCountry({ lat: -44.137, countryCode: "NZ", resolution_tier: "street" }, "NZ")).toBe(true)
+	})
+
+	it("rejects admin, postcode, foreign, null-country and null-coordinate answers", () => {
+		expect(resolvedStreetInCountry({ lat: -44.137, countryCode: "NZ", resolution_tier: "admin" }, "NZ")).toBe(false)
+		expect(resolvedStreetInCountry({ lat: -44.137, countryCode: "NZ", resolution_tier: "postcode" }, "NZ")).toBe(false)
+
+		expect(resolvedStreetInCountry({ lat: 8.611, countryCode: "PA", resolution_tier: "address_point" }, "NZ")).toBe(
+			false
+		)
+
+		expect(resolvedStreetInCountry({ lat: 48.86, countryCode: null, resolution_tier: "street" }, "US")).toBe(false)
+
+		expect(resolvedStreetInCountry({ lat: null, countryCode: "NZ", resolution_tier: "address_point" }, "NZ")).toBe(
+			false
+		)
 	})
 })
