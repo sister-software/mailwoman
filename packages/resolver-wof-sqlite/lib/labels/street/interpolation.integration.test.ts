@@ -178,6 +178,8 @@ describe("StreetInterpolator", () => {
 		expect(hit!.lat).toBeCloseTo(0, 9)
 		expect(hit!.source).toBe("tiger:edges")
 		expect(hit!.release).toBe("TIGER2023")
+		expect(hit!.matchedStreet).toBe("main street")
+		expect(hit!.streetMatch).toBe("written")
 	})
 
 	it("routes an odd number to the odd side of the same street", () => {
@@ -337,12 +339,16 @@ describe("StreetInterpolator — a directional the query and the register disagr
 
 		expect(hit).not.toBeNull()
 		expect(hit!.lat).toBeCloseTo(0, 9)
+		expect(hit!.matchedStreet).toBe("main street")
+		expect(hit!.streetMatch).toBe("directional-relaxed")
 	})
 
 	it("answers a directional the query leaves out when the postcode holds one such street", () => {
 		const hit = relaxed.find({ street: "Main Street North", number: "521", postcode: "89049" })
 
 		expect(hit!.lat).toBeCloseTo(0, 9)
+		expect(hit!.matchedStreet).toBe("main street")
+		expect(hit!.streetMatch).toBe("directional-relaxed")
 	})
 
 	it("abstains when the postcode holds two streets that differ only by their directional", () => {
@@ -479,6 +485,8 @@ describe("StreetInterpolator — parity-first ambiguity, near tie-break, key var
 
 			expect(hit).not.toBeNull()
 			expect(hit!.lat).toBeCloseTo(0, 9)
+			expect(hit!.matchedStreet).toBe("st pauls place")
+			expect(hit!.streetMatch).toBe("respelled")
 		})
 	})
 })

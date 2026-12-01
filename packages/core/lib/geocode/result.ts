@@ -15,6 +15,7 @@ import { z } from "zod"
 import { DroppedSpanSchema } from "#decoder/serialize/json"
 import { ComponentTagSchema } from "#decoder/types"
 import { QueryIntentMarkerSchema } from "#pipeline/types"
+import { NUMBER_MATCH_KINDS, STREET_MATCH_KINDS } from "#resolver/lookup-types"
 import { ScoreUnmeasuredReason } from "#resolver/types"
 
 /**
@@ -220,7 +221,7 @@ export const AuthoritativeAssertionSchema = z
 export type AuthoritativeAssertion = z.infer<typeof AuthoritativeAssertionSchema>
 
 /**
- * A parsed component that the answer's coordinate ignored.
+ * A parsed component that the answer's coordinate ignored or relaxed.
  *
  * - `postcode_move_refused`: the postcode resolved too far from the selected locality.
  * - `rooftop_outside_locality`: the address-point row lies too far from the selected
@@ -228,18 +229,61 @@ export type AuthoritativeAssertion = z.infer<typeof AuthoritativeAssertionSchema
  *   The coordinate is the rooftop.
  *   The hierarchy still holds the selected locality.
  *   The rooftop contradicts that locality.
+ * - `house_number_base_fallback`: the address-point lookup missed every
+ *   spelling of the written house number and answered from the base number,
+ *   so the coordinate belongs to a neighboring or parent number.
+ * - `street_directional_relaxed`: the interpolation lookup missed every written street key and
+ *   answered from the unique street in the postcode that differs by a leading or trailing directional.
  */
 export const UnfollowedComponentSchema = z.object({
 	tag: ComponentTagSchema,
 	value: z.string(),
-	reason: z.enum(["postcode_move_refused", "rooftop_outside_locality"]),
+	reason: z.enum([
+		"postcode_move_refused",
+		"rooftop_outside_locality",
+		"house_number_base_fallback",
+		"street_directional_relaxed",
+	]),
 	/**
-	 * The distance in kilometers that following this component would have moved the answer.
+	 * The distance in kilometers that following this component would have moved
+	 * the answer, when the resolver measured one.
 	 */
-	distance_km: z.number(),
+	distance_km: z.number().optional(),
 })
 
 export type UnfollowedComponent = z.infer<typeof UnfollowedComponentSchema>
+
+/**
+ * How an address-point hit's stored house number relates to the query's normalized house number.
+ */
+export const NumberMatchKindSchema = z
+	.enum(NUMBER_MATCH_KINDS)
+	.meta({ id: "NumberMatchKind", description: "How the matched house number relates to the written number." })
+
+/**
+ * How an interpolated hit's stored street key relates to the query's primary normalized street key.
+ */
+export const StreetMatchKindSchema = z
+	.enum(STREET_MATCH_KINDS)
+	.meta({ id: "StreetMatchKind", description: "How the matched street key relates to the written street." })
+
+/**
+ * The stored register key that answered an `address_point` or `interpolated` lookup
+ * and how that key relates to the query's normalized key.
+ */
+export const MatchedKeySchema = z
+	.object({
+		matchedNumber: z.string().optional(),
+		numberMatch: NumberMatchKindSchema.optional(),
+		matchedStreet: z.string().optional(),
+		streetMatch: StreetMatchKindSchema.optional(),
+	})
+	.meta({
+		id: "MatchedKey",
+		description: "The stored house-number or street key that answered an address-point or interpolated lookup.",
+	})
+
+export type MatchedKey = z.infer<typeof MatchedKeySchema>
 
 /**
  * The locality key and postcode stored on the matched address-point row.
@@ -370,6 +414,14 @@ export const GeocodeResultSchema = z
 		 * or a plus code, because that coordinate no longer comes from the row.
 		 */
 		coordinate_source: CoordinateSourceSchema.nullable(),
+
+		/**
+		 * The stored register key that answered an `address_point` or `interpolated` lookup
+		 * and how it relates to the query's normalized key.
+		 *
+		 * Absent when another tier answered or when the lookup recorded no key-match provenance.
+		 */
+		matched_key: MatchedKeySchema.optional(),
 
 		/**
 		 * The uncertainty radius in meters, or null when the tier reports none.

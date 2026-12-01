@@ -11,7 +11,7 @@ import { DatabaseClient } from "@mailwoman/sqlite/client"
 import { indexExists } from "@mailwoman/sqlite/introspection"
 import type { PathBuilderLike } from "path-ts"
 
-import { houseNumberForms } from "#address/number-forms"
+import { type HouseNumberForm, houseNumberForms } from "#address/number-forms"
 import type { AddressPointDatabase, AddressPointTable } from "#address/point/schema"
 import {
 	normalizeHouseNumberForKey,
@@ -189,23 +189,25 @@ export class AddressPointSqliteLookup<DB extends AddressPointDatabase = AddressP
 		// `streetKeyVariants` yields the literal key first.
 		// Each variant runs the full number fallback sequence.
 		// The first variant with a match wins.
-		let row: AddressPointRow | null = null
+		let found: { row: AddressPointRow; form: HouseNumberForm } | null = null
 
 		for (const streetNorm of streetKeyVariants(query.street, streetLocaleForSurface(query.street, this.#locale))) {
-			row = this.#findForKey(streetNorm, number, scoped)
+			found = this.#findForKey(streetNorm, number, scoped)
 
-			if (row) break
+			if (found) break
 		}
 
-		if (!row) return null
+		if (!found) return null
 
 		return {
-			lat: row.lat,
-			lon: row.lon,
-			source: row.source,
-			release: row.release,
-			localityNorm: row.locality_norm || null,
-			postcode: row.postcode || null,
+			lat: found.row.lat,
+			lon: found.row.lon,
+			source: found.row.source,
+			release: found.row.release,
+			localityNorm: found.row.locality_norm || null,
+			postcode: found.row.postcode || null,
+			matchedNumber: found.form.number,
+			numberMatch: found.form.match,
 		}
 	}
 
@@ -224,11 +226,11 @@ export class AddressPointSqliteLookup<DB extends AddressPointDatabase = AddressP
 			localityTail?: NameKey
 			bbox: { minLat: number; maxLat: number; minLon: number; maxLon: number } | null
 		}
-	) {
+	): { row: AddressPointRow; form: HouseNumberForm } | null {
 		for (const form of houseNumberForms(number, this.#locale)) {
-			const row = this.#probe(streetNorm, form, query)
+			const row = this.#probe(streetNorm, form.number, query)
 
-			if (row) return row
+			if (row) return { row, form }
 		}
 
 		return null

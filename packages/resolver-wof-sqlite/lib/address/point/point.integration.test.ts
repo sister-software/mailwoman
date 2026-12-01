@@ -23,6 +23,7 @@ import {
  * The street locales of the two registers the fixtures stand for.
  */
 const US = streetLocaleForCountry("US")
+const FR = streetLocaleForCountry("FR")
 const TW = streetLocaleForCountry("TW")
 
 const fixtures = new AsyncDisposableStack()
@@ -346,10 +347,23 @@ describe("AddressPointSqliteLookup", () => {
 	})
 
 	it("bridges letter-suffix spacing in both directions, then falls to the base number", () => {
-		expect(lookup.find({ street: "Rue de l'Église", number: "3a", postcode: "67530", bbox: null })?.lat).toBe(48.4771)
-		expect(lookup.find({ street: "Rue de l'Église", number: "3 a", postcode: "67530", bbox: null })?.lat).toBe(48.4771)
+		expect(lookup.find({ street: "Rue de l'Église", number: "3a", postcode: "67530", bbox: null })).toMatchObject({
+			lat: 48.4771,
+			matchedNumber: "3 a",
+			numberMatch: "respelled",
+		})
 
-		expect(lookup.find({ street: "Forest Road", number: "19a", postcode: "7250", bbox: null })?.lat).toBe(-41.4316)
+		expect(lookup.find({ street: "Rue de l'Église", number: "3 a", postcode: "67530", bbox: null })).toMatchObject({
+			lat: 48.4771,
+			matchedNumber: "3 a",
+			numberMatch: "written",
+		})
+
+		expect(lookup.find({ street: "Forest Road", number: "19a", postcode: "7250", bbox: null })).toMatchObject({
+			lat: -41.4316,
+			matchedNumber: "19",
+			numberMatch: "base",
+		})
 
 		expect(lookup.find({ street: "Rue de l'Église", number: "4a", postcode: "67530", bbox: null })).toBeNull()
 	})
@@ -590,5 +604,104 @@ describe("a zh extract — the Taiwanese register keyed by 縣市 + 鄉鎮市區
 
 	it("a scope-less query misses rather than answering the first row of the street", () => {
 		expect(zh.find({ street: "重慶南路一段", number: "122號", bbox: null })).toBeNull()
+	})
+})
+
+describe("an fr extract — French repetition indexes and matched-number provenance (#3511)", () => {
+	let fr: AddressPointSqliteLookup
+
+	beforeAll(async () => {
+		const dir = fixtures.use(await temporaryDirectory("ap-lookup-fr-")).path
+		const path = dir("fr.db")
+		using kdb = new DatabaseClient<AddressPointDatabase>(path)
+
+		await createAddressPointTable(kdb)
+
+		const insert = kdb.prepare(`INSERT INTO address_point VALUES (${ADDRESS_POINT_COLUMNS.map(() => "?").join(", ")})`)
+		const lyonnais = normalizeStreetForKeyLocale("Rue des Lyonnais", FR)
+		const baseOnly = normalizeStreetForKeyLocale("Rue Berthollet", FR)
+
+		insert.run(
+			lyonnais,
+			lyonnais,
+			"3",
+			null,
+			"75005",
+			"paris",
+			"Rue des Lyonnais",
+			48.837955,
+			2.347238,
+			"ban:fr",
+			"2026-11-01",
+			null,
+			null
+		)
+
+		insert.run(
+			lyonnais,
+			lyonnais,
+			"3 b",
+			null,
+			"75005",
+			"paris",
+			"Rue des Lyonnais",
+			48.838023,
+			2.347122,
+			"ban:fr",
+			"2026-11-01",
+			null,
+			null
+		)
+
+		insert.run(
+			baseOnly,
+			baseOnly,
+			"3",
+			null,
+			"75005",
+			"paris",
+			"Rue Berthollet",
+			48.8391,
+			2.3465,
+			"ban:fr",
+			"2026-11-01",
+			null,
+			null
+		)
+
+		fr = fixtures.use(new AddressPointSqliteLookup(path, { streetLocale: FR }))
+	})
+
+	it("records numberMatch: written when the query matches the stored repetition spelling verbatim", () => {
+		expect(
+			fr.find({ street: "Rue des Lyonnais", number: "3 b", postcode: "75005", locality: "Paris", bbox: null })
+		).toMatchObject({
+			lat: 48.838023,
+			lon: 2.347122,
+			matchedNumber: "3 b",
+			numberMatch: "written",
+		})
+	})
+
+	it("answers 3bis from BAN's 3 b row with numberMatch: respelled", () => {
+		expect(
+			fr.find({ street: "Rue des Lyonnais", number: "3bis", postcode: "75005", locality: "Paris", bbox: null })
+		).toMatchObject({
+			lat: 48.838023,
+			lon: 2.347122,
+			matchedNumber: "3 b",
+			numberMatch: "respelled",
+		})
+	})
+
+	it("falls back to the base number when no repetition spelling exists, with numberMatch: base", () => {
+		expect(
+			fr.find({ street: "Rue Berthollet", number: "3bis", postcode: "75005", locality: "Paris", bbox: null })
+		).toMatchObject({
+			lat: 48.8391,
+			lon: 2.3465,
+			matchedNumber: "3",
+			numberMatch: "base",
+		})
 	})
 })

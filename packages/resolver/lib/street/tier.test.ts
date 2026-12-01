@@ -250,3 +250,55 @@ describe("applyInterpolation's containment check", () => {
 		expect(streetOf(tree.roots).metadata?.["resolution_tier"]).toBe("interpolated")
 	})
 })
+
+describe("matched-key provenance in street tier metadata (#3511, #3509)", () => {
+	test("writes matched_number and number_match onto address_point metadata", async () => {
+		const tree = hoodTree({ postcode: true })
+
+		const lookup: AddressPointLookup = {
+			find: () => ({
+				...INSIDE,
+				source: "ban:fr",
+				release: "2026-11-01",
+				localityNorm: "paris",
+				postcode: "75005",
+				matchedNumber: "3 b",
+				numberMatch: "respelled",
+			}),
+		}
+
+		await applyAddressPoint(tree.roots, lookup)
+
+		expect(streetOf(tree.roots).metadata?.["address_point"]).toMatchObject({
+			matched_number: "3 b",
+			number_match: "respelled",
+		})
+	})
+
+	test("writes matched_street and street_match onto interpolated_point metadata", () => {
+		const tree = hoodTree({ postcode: true })
+
+		const lookup: InterpolationLookup = {
+			radiusCalibration: null,
+			find: () => ({
+				...INSIDE,
+				interpolated: true,
+				method: "tiger_range",
+				parityMatched: true,
+				bracket: null,
+				uncertaintyM: 100,
+				source: "tiger:edges",
+				release: "TIGER2023",
+				matchedStreet: "main street",
+				streetMatch: "directional-relaxed",
+			}),
+		}
+
+		applyInterpolation(tree.roots, lookup)
+
+		expect(streetOf(tree.roots).metadata?.["interpolated_point"]).toMatchObject({
+			matched_street: "main street",
+			street_match: "directional-relaxed",
+		})
+	})
+})

@@ -96,6 +96,8 @@ describe("AddressKeyLookup", () => {
 		expect(await lookup.find({ street: "North Downer Avenue", number: "3200", postcode: "53211-3333" })).toMatchObject({
 			level: "postcode",
 			hits: [{ lat: 43.07 }],
+			matchedNumber: "3200",
+			numberMatch: "written",
 		})
 
 		// A wrong postcode falls to the stated locality, and an unknown locality to the county.
@@ -126,6 +128,21 @@ describe("AddressKeyLookup", () => {
 
 		expect(await lookup.find({ street: "Sunny Slope Avenue", number: "N3971", postcode: "53011" })).toMatchObject({
 			level: "postcode",
+			matchedNumber: "n 3971",
+			numberMatch: "respelled",
+		})
+	})
+
+	it("records base-number provenance when a suffixed query falls back to the stored base number", async () => {
+		const { dir, db, lookup } = await lookupOver([record("10", "Main St", "53001", "Adell", 43.6)])
+
+		await using _dir = dir
+		using _db = db
+
+		expect(await lookup.find({ street: "Main St", number: "10A", postcode: "53001" })).toMatchObject({
+			level: "postcode",
+			matchedNumber: "10",
+			numberMatch: "base",
 		})
 	})
 

@@ -12,6 +12,30 @@
  */
 
 /**
+ * How an address-point hit's stored house number relates to the query's normalized house number.
+ *
+ * - `written`: matched the normalized query number verbatim.
+ * - `respelled`: matched an equivalent spelling of the same number, such as `3bis` matching `3 b`.
+ * - `base`: matched the base number after dropping a suffix, repetition index,
+ *   sub-number, or range high end.
+ */
+export const NUMBER_MATCH_KINDS = ["written", "respelled", "base"] as const
+
+export type NumberMatchKind = (typeof NUMBER_MATCH_KINDS)[number]
+
+/**
+ * How an interpolated hit's stored street key relates to the query's primary normalized street key.
+ *
+ * - `written`: matched the primary normalized street key verbatim.
+ * - `respelled`: matched an equivalent street-key variant, such as `saint` matching `st`.
+ * - `directional-relaxed`: matched the unique street in the postcode
+ *   after relaxing a leading or trailing directional.
+ */
+export const STREET_MATCH_KINDS = ["written", "respelled", "directional-relaxed"] as const
+
+export type StreetMatchKind = (typeof STREET_MATCH_KINDS)[number]
+
+/**
  * One exact address-point hit, a real situs coordinate for `(street, number)`
  * within a postcode or locality scope.
  *
@@ -39,6 +63,14 @@ export interface AddressPointHit {
 	 */
 	localityNorm: string | null
 	postcode: string | null
+	/**
+	 * The stored house-number key that answered, when the lookup reports key-match provenance.
+	 */
+	matchedNumber?: string
+	/**
+	 * How {@link matchedNumber} relates to the query's normalized house number.
+	 */
+	numberMatch?: NumberMatchKind
 }
 
 /**
@@ -117,6 +149,14 @@ export interface InterpolatedPointHit {
 	uncertaintyM: number
 	source: string
 	release: string
+	/**
+	 * The stored street key that answered, when the lookup reports key-match provenance.
+	 */
+	matchedStreet?: string
+	/**
+	 * How {@link matchedStreet} relates to the query's primary normalized street key.
+	 */
+	streetMatch?: StreetMatchKind
 }
 
 /**

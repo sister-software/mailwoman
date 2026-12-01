@@ -1,9 +1,19 @@
 // SPDX-FileCopyrightText: Teffen Ellis and Mailwoman contributors
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
+import type { NumberMatchKind } from "@mailwoman/core/resolver"
 import { isJoinedHouseNumber } from "@mailwoman/match/address-point"
 
 import { streetKeyRulesOf, type StreetLocale } from "#labels/street/normalize"
+
+/**
+ * One house-number form yielded by {@link houseNumberForms}, paired with how it
+ * relates to the query's normalized number.
+ */
+export interface HouseNumberForm {
+	number: string
+	match: NumberMatchKind
+}
 
 /**
  * The forms a normalized house number is probed under, the written form first,
@@ -26,15 +36,15 @@ import { streetKeyRulesOf, type StreetLocale } from "#labels/street/normalize"
  *
  * Both address readers call this, so they try one number in one order.
  */
-export function* houseNumberForms(number: string, locale: StreetLocale): Generator<string> {
-	yield number
+export function* houseNumberForms(number: string, locale: StreetLocale): Generator<HouseNumberForm> {
+	yield { number, match: "written" }
 
 	const indexes = streetKeyRulesOf(locale).houseNumberRepetition
 	const repetition = indexes ? repetitionForms(number, indexes) : null
 
 	if (repetition) {
 		for (const form of repetition) {
-			if (form !== number) {
+			if (form.number !== number) {
 				yield form
 			}
 		}
@@ -43,36 +53,39 @@ export function* houseNumberForms(number: string, locale: StreetLocale): Generat
 	}
 
 	if (isJoinedHouseNumber(number)) {
-		yield number.replace("-", "")
+		yield { number: number.replace("-", ""), match: "respelled" }
 	}
 
 	const grid = /^([nesw])(?:\s+)?(\d+)$/.exec(number)
 
 	if (grid) {
-		yield number.includes(" ") ? `${grid[1]}${grid[2]}` : `${grid[1]} ${grid[2]}`
+		yield {
+			number: number.includes(" ") ? `${grid[1]}${grid[2]}` : `${grid[1]} ${grid[2]}`,
+			match: "respelled",
+		}
 	}
 
 	const low = /^(\d+[a-z]?)-\d+[a-z]?$/.exec(number)?.[1]
 
 	if (low) {
-		yield low
+		yield { number: low, match: "base" }
 	}
 
 	const joined = /^(\d+)\s+([a-z])$/.exec(number)
 	const spaced = /^(\d+)([a-z])$/.exec(number)
 
 	if (joined) {
-		yield `${joined[1]}${joined[2]}`
-		yield joined[1]!
+		yield { number: `${joined[1]}${joined[2]}`, match: "respelled" }
+		yield { number: joined[1]!, match: "base" }
 	} else if (spaced) {
-		yield `${spaced[1]} ${spaced[2]}`
-		yield spaced[1]!
+		yield { number: `${spaced[1]} ${spaced[2]}`, match: "respelled" }
+		yield { number: spaced[1]!, match: "base" }
 	}
 
 	const base = streetKeyRulesOf(locale).houseNumberBase?.exec(number)?.[1]
 
 	if (base) {
-		yield base
+		yield { number: base, match: "base" }
 	}
 }
 
@@ -82,7 +95,7 @@ export function* houseNumberForms(number: string, locale: StreetLocale): Generat
  *
  * An index is written as its word or its first letter, spaced or joined.
  */
-function repetitionForms(number: string, indexes: readonly string[]): string[] | null {
+function repetitionForms(number: string, indexes: readonly string[]): HouseNumberForm[] | null {
 	const match = /^(\d+)\s*([a-z]+)$/.exec(number)
 	const digits = match?.[1]
 	const suffix = match?.[2]
@@ -93,5 +106,11 @@ function repetitionForms(number: string, indexes: readonly string[]): string[] |
 
 	if (!word) return null
 
-	return [`${digits} ${word}`, `${digits}${word}`, `${digits} ${word[0]}`, `${digits}${word[0]}`, digits]
+	return [
+		{ number: `${digits} ${word}`, match: "respelled" },
+		{ number: `${digits}${word}`, match: "respelled" },
+		{ number: `${digits} ${word[0]}`, match: "respelled" },
+		{ number: `${digits}${word[0]}`, match: "respelled" },
+		{ number: digits, match: "base" },
+	]
 }

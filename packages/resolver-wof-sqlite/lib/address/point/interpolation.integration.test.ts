@@ -87,6 +87,8 @@ describe("AddressPointInterpolator", () => {
 		expect(hit!.uncertaintyM).toBeLessThan(70)
 		expect(hit!.source).toBe("overture:test")
 		expect(hit!.release).toBe("2026-05-20.0")
+		expect(hit!.matchedStreet).toBe("main street")
+		expect(hit!.streetMatch).toBe("written")
 	})
 
 	it("never answers from a point at the queried number itself (non-circular by construction)", () => {

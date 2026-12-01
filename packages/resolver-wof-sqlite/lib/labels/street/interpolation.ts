@@ -7,7 +7,7 @@
  * and linear interpolation along the segment polyline.
  */
 
-import type { InterpolationLookup } from "@mailwoman/core/resolver"
+import type { InterpolationLookup, StreetMatchKind } from "@mailwoman/core/resolver"
 import { parseJSONStrict, stringifyJSON } from "@mailwoman/core/values/json"
 import { haversine } from "@mailwoman/spatial/geometries/point/distance"
 import { clampFraction, pointAlong } from "@mailwoman/spatial/polyline"
@@ -65,6 +65,16 @@ export interface InterpolatedHit {
 	source: string
 
 	release: string
+
+	/**
+	 * The stored street key that answered.
+	 */
+	matchedStreet: string
+
+	/**
+	 * How {@link matchedStreet} relates to the query's primary normalized street key.
+	 */
+	streetMatch: StreetMatchKind
 }
 
 export interface InterpolationQuery {
@@ -235,15 +245,15 @@ export class StreetInterpolator<
 		const variants = streetKeyVariants(query.street, SEGMENT_STREET_LOCALE)
 
 		// A variant advances the ladder when it produces no answer rather than merely no rows.
-		for (const variant of variants) {
-			const streetNorm = canonicalizeRouteKey(variant)
+		for (let i = 0; i < variants.length; i++) {
+			const streetNorm = canonicalizeRouteKey(variants[i]!)
 
 			// A ZIP that scopes to no candidate is a miss rather than a statewide guess.
 			const rows = query.postcode
 				? this.#byPostcode(query.postcode.trim(), streetNorm, n, n)
 				: this.#byStreet(streetNorm, n, n)
 
-			const hit = this.#answerFromRows(rows, n, query)
+			const hit = this.#answerFromRows(rows, n, query, streetNorm, i === 0 ? "written" : "respelled")
 
 			if (hit) return hit
 		}
@@ -272,13 +282,27 @@ export class StreetInterpolator<
 
 		if (stored.length !== 1) return null
 
-		return this.#answerFromRows(this.#byPostcode(postcode, stored[0]!.street_norm as RouteKey, n, n), n, query)
+		const matchedStreet = stored[0]!.street_norm as RouteKey
+
+		return this.#answerFromRows(
+			this.#byPostcode(postcode, matchedStreet, n, n),
+			n,
+			query,
+			matchedStreet,
+			"directional-relaxed"
+		)
 	}
 
 	/**
 	 * Resolve one key variant's covering rows to an answer, or null when the rows do not support one.
 	 */
-	#answerFromRows(rows: SegmentRow[], n: number, query: InterpolationQuery): InterpolatedHit | null {
+	#answerFromRows(
+		rows: SegmentRow[],
+		n: number,
+		query: InterpolationQuery,
+		matchedStreet: string,
+		streetMatch: StreetMatchKind
+	): InterpolatedHit | null {
 		if (!rows.length) return null
 
 		// Parity preference: exact side first, then `mixed`, then the opposite side as a flagged fallback.
@@ -325,6 +349,8 @@ export class StreetInterpolator<
 			uncertaintyM: Math.round((lengthKm * 1000) / 2),
 			source: best.source,
 			release: best.release,
+			matchedStreet,
+			streetMatch,
 		}
 	}
 

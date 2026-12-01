@@ -3,8 +3,21 @@
 
 import type { ResolutionTier } from "@mailwoman/annotations/geo"
 import { slotNodes, decodeAsJSON, type AddressNode, type AddressTree } from "@mailwoman/core/decoder"
-import type { CoordinateSource, GeocodeCandidate, GeocodeResult, UnfollowedComponent } from "@mailwoman/core/geocode"
-import { landmarkPlaceID, ScoreUnmeasuredReason } from "@mailwoman/core/resolver"
+import type {
+	CoordinateSource,
+	GeocodeCandidate,
+	GeocodeResult,
+	MatchedKey,
+	UnfollowedComponent,
+} from "@mailwoman/core/geocode"
+import {
+	landmarkPlaceID,
+	NUMBER_MATCH_KINDS,
+	type NumberMatchKind,
+	ScoreUnmeasuredReason,
+	STREET_MATCH_KINDS,
+	type StreetMatchKind,
+} from "@mailwoman/core/resolver"
 import type { OutcomeMembership } from "@mailwoman/core/resolver/outcome"
 import { isPresent } from "@mailwoman/core/values/objects"
 import { computeQueryShape } from "@mailwoman/postcode/recognizer/query-shape"
@@ -79,6 +92,53 @@ interface RegisterRowPoint {
 	lon: number
 	source?: unknown
 	release?: unknown
+	matched_number?: unknown
+	number_match?: unknown
+	matched_street?: unknown
+	street_match?: unknown
+}
+
+function isNumberMatchKind(value: unknown): value is NumberMatchKind {
+	return typeof value === "string" && (NUMBER_MATCH_KINDS as readonly string[]).includes(value)
+}
+
+function isStreetMatchKind(value: unknown): value is StreetMatchKind {
+	return typeof value === "string" && (STREET_MATCH_KINDS as readonly string[]).includes(value)
+}
+
+function matchedNumberKeyOf(point: RegisterRowPoint): MatchedKey | null {
+	if (typeof point.matched_number !== "string" || !isNumberMatchKind(point.number_match)) return null
+
+	return { matchedNumber: point.matched_number, numberMatch: point.number_match }
+}
+
+function matchedStreetKeyOf(point: RegisterRowPoint): MatchedKey | null {
+	if (typeof point.matched_street !== "string" || !isStreetMatchKind(point.street_match)) return null
+
+	return { matchedStreet: point.matched_street, streetMatch: point.street_match }
+}
+
+function unfollowedKeyMatch(
+	tier: ResolutionTier,
+	matchedKey: MatchedKey | null,
+	allNodes: readonly AddressNode[],
+	street: string | null
+): UnfollowedComponent | null {
+	if (tier === "address_point" && matchedKey?.numberMatch === "base") {
+		const matchedHouseNumber =
+			allNodes.find((n) => n.tag === "house_number" && n.metadata?.["resolution_tier"] === "address_point") ??
+			allNodes.find((n) => n.tag === "house_number")
+
+		const value = matchedHouseNumber?.value.trim()
+
+		return value ? { tag: "house_number", value, reason: "house_number_base_fallback" } : null
+	}
+
+	if (tier === "interpolated" && matchedKey?.streetMatch === "directional-relaxed" && street) {
+		return { tag: "street", value: street, reason: "street_directional_relaxed" }
+	}
+
+	return null
 }
 
 /**
@@ -343,6 +403,8 @@ export function extractGeocodeResult(input: string, tree: AddressTree): GeocodeR
 
 	let coordinateSource: CoordinateSource | null = null
 
+	let matchedKey: MatchedKey | null = null
+
 	let adminWinnerNode: AddressNode | null = null
 
 	if (streetNode?.metadata?.["resolution_tier"] === "address_point") {
@@ -364,6 +426,8 @@ export function extractGeocodeResult(input: string, tree: AddressTree): GeocodeR
 					postcode: ap.postcode || null,
 				}
 			}
+
+			matchedKey = matchedNumberKeyOf(ap)
 		}
 	}
 
@@ -376,6 +440,7 @@ export function extractGeocodeResult(input: string, tree: AddressTree): GeocodeR
 			tier = "interpolated"
 			coordinateSource = coordinateSourceOf(ip)
 			uncertaintyM = (streetNode.metadata["uncertainty_m"] as number | null) ?? null
+			matchedKey = matchedStreetKeyOf(ip)
 		}
 	}
 
@@ -441,6 +506,11 @@ export function extractGeocodeResult(input: string, tree: AddressTree): GeocodeR
 
 	const houseNumber = allNodes.find((n) => n.tag === "house_number")?.value?.trim() || null
 	const street = streetNode ? assembleStreetName(streetNode) || null : null
+	const unfollowedMatch = unfollowedKeyMatch(tier, matchedKey, allNodes, street)
+
+	if (unfollowedMatch) {
+		unfollowed.push(unfollowedMatch)
+	}
 
 	let countryCode: string | null = null
 
@@ -489,6 +559,7 @@ export function extractGeocodeResult(input: string, tree: AddressTree): GeocodeR
 		candidates,
 		rooftop,
 		coordinate_source: coordinateSource,
+		...(matchedKey ? { matched_key: matchedKey } : {}),
 
 		admin_coherence: adminCoherenceField(allNodes, adminWinnerNode, primaryNode),
 		postcode_country_scope: postcodeCountryScopeOf(tree) ?? null,
