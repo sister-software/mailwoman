@@ -11,6 +11,135 @@ use crate::row::{chars, string, Row, SpanTriple};
 use crate::text;
 use mtf_channels::python_text;
 
+/// Single-interval text edit `[start, end) -> replacement_len` in code-point coordinates.
+///
+/// Mirrors `Formal.Text.Splice.retargetSpan`: a span disjoint before the edit is unchanged, a span
+/// disjoint after the edit shifts by `replacement_len - (end - start)`, a span enclosing the edit
+/// stretches or shrinks its end by the same delta when `allow_enclosing` is set, and any boundary
+/// falling strictly inside the edited interval is refused.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct SingleEdit {
+	pub start: i64,
+	pub end: i64,
+	pub replacement_len: i64,
+}
+
+impl SingleEdit {
+	/// Retargets `[span_start, span_end)` across this edit, matching `Formal.Text.Splice.retargetSpan`.
+	///
+	/// Returns `None` when a span boundary falls strictly inside `[self.start, self.end)`.
+	#[must_use]
+	pub fn retarget_span(&self, span_start: i64, span_end: i64) -> Option<(i64, i64)> {
+		let delta = self.replacement_len - (self.end - self.start);
+		if span_end <= self.start {
+			Some((span_start, span_end))
+		} else if span_start >= self.end {
+			Some((span_start + delta, span_end + delta))
+		} else if span_start <= self.start && span_end >= self.end {
+			Some((span_start, span_end + delta))
+		} else {
+			None
+		}
+	}
+
+	/// Retargets every span in `triple`, rejecting partial overlaps (and enclosing spans when
+	/// `allow_enclosing` is `false`) with the error message from `on_error`.
+	fn retarget_spans(
+		&self,
+		triple: &SpanTriple,
+		allow_enclosing: bool,
+		on_error: impl Fn(i64, i64) -> String,
+	) -> Result<SpanTriple> {
+		let mut starts = Vec::with_capacity(triple.starts.len());
+		let mut ends = Vec::with_capacity(triple.ends.len());
+		for (&start, &end) in triple.starts.iter().zip(&triple.ends) {
+			let encloses = start <= self.start && end >= self.end && !(end <= self.start || start >= self.end);
+			if encloses && !allow_enclosing {
+				return Err(Error::Row(on_error(start, end)));
+			}
+			let Some((new_start, new_end)) = self.retarget_span(start, end) else {
+				return Err(Error::Row(on_error(start, end)));
+			};
+			starts.push(new_start);
+			ends.push(new_end);
+		}
+		Ok(SpanTriple {
+			starts,
+			ends,
+			tags: triple.tags.clone(),
+		})
+	}
+}
+
+/// Prefix-sum coordinate map for any monotone per-character length-changing edit.
+///
+/// `offsets[i]` is the output code-point offset corresponding to input boundary `i`, satisfying
+/// `offsets[0] == 0` and `offsets[i] <= offsets[i + 1]` for every `i < source_len`.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct MonotoneEditMap {
+	offsets: Vec<i64>,
+}
+
+impl MonotoneEditMap {
+	/// Builds a monotone offset table from the output width (in scalars) of each input scalar.
+	#[must_use]
+	pub fn from_char_widths(widths: impl IntoIterator<Item = usize>) -> Self {
+		let iter = widths.into_iter();
+		let mut offsets = Vec::with_capacity(iter.size_hint().0 + 1);
+		let mut out_len = 0i64;
+		offsets.push(0);
+		for w in iter {
+			out_len += w as i64;
+			offsets.push(out_len);
+		}
+		Self { offsets }
+	}
+
+	/// Builds a monotone offset table for a per-character deletion mask (`true` -> width 0, `false` -> width 1).
+	#[must_use]
+	pub fn from_deletions(deleted: &[bool]) -> Self {
+		Self::from_char_widths(deleted.iter().map(|&d| usize::from(!d)))
+	}
+
+	/// Number of input code points covered by this map.
+	#[must_use]
+	pub fn source_len(&self) -> usize {
+		self.offsets.len().saturating_sub(1)
+	}
+
+	/// Maps a clamped input code-point boundary into the edited coordinate space.
+	#[must_use]
+	pub fn map_offset(&self, pos: i64) -> i64 {
+		let n = self.source_len() as i64;
+		self.offsets[pos.clamp(0, n) as usize]
+	}
+
+	/// Retargets every span in `triple`, returning `None` if any span end exceeds `source_len`.
+	///
+	/// When `drop_empty` is `true`, spans whose characters were all deleted (`new_start >= new_end`)
+	/// are omitted; otherwise every span is retained.
+	#[must_use]
+	pub fn retarget_spans(&self, triple: &SpanTriple, drop_empty: bool) -> Option<SpanTriple> {
+		let n = self.source_len() as i64;
+		if triple.ends.iter().max().is_some_and(|&end| end > n) {
+			return None;
+		}
+		let mut starts = Vec::with_capacity(triple.starts.len());
+		let mut ends = Vec::with_capacity(triple.ends.len());
+		let mut tags = Vec::with_capacity(triple.tags.len());
+		for ((&s, &e), tag) in triple.starts.iter().zip(&triple.ends).zip(&triple.tags) {
+			let ns = self.map_offset(s);
+			let ne = self.map_offset(e);
+			if !drop_empty || ns < ne {
+				starts.push(ns);
+				ends.push(ne);
+				tags.push(tag.clone());
+			}
+		}
+		Some(SpanTriple { starts, ends, tags })
+	}
+}
+
 /// The `(begin, end)` code-point span of each whitespace token, each found at or after the previous token's end.
 pub fn token_spans(raw: &[char], tokens: &[String]) -> Result<Vec<(usize, usize)>> {
 	let tokens: Vec<Vec<char>> = tokens.iter().map(|t| chars(t)).collect();
@@ -23,7 +152,11 @@ pub fn splice_expansion(row: &Row, idx: usize, expansion: &str) -> Result<Row> {
 	let spans = token_spans(&raw, &row.tokens)?;
 	let (s, e) = spans[idx];
 	let expansion_chars = chars(expansion);
-	let delta = expansion_chars.len() as i64 - (e - s) as i64;
+	let edit = SingleEdit {
+		start: s as i64,
+		end: e as i64,
+		replacement_len: expansion_chars.len() as i64,
+	};
 	let (tokens, labels) = expand_token(&row.tokens, &row.labels, idx, expansion);
 	let mut out = Row {
 		raw: string(&raw[..s]) + expansion + &string(&raw[e..]),
@@ -32,33 +165,14 @@ pub fn splice_expansion(row: &Row, idx: usize, expansion: &str) -> Result<Row> {
 		..row.clone()
 	};
 	if let Some(triple) = row.span_triple()? {
-		let (s, e) = (s as i64, e as i64);
-		let mut starts = Vec::with_capacity(triple.starts.len());
-		let mut ends = Vec::with_capacity(triple.ends.len());
-		for (&start, &end) in triple.starts.iter().zip(&triple.ends) {
-			if end <= s {
-				starts.push(start);
-				ends.push(end);
-			} else if start >= e {
-				starts.push(start + delta);
-				ends.push(end + delta);
-			} else if start <= s && end >= e {
-				starts.push(start);
-				ends.push(end + delta);
-			} else {
-				return Err(Error::Row(format!(
-					"span [{start}, {end}) has a boundary inside the expanded token {:?} at [{s}, {e}) — \
-					 un-retargetable (raw={})",
-					row.tokens[idx],
-					quote(&row.raw)
-				)));
-			}
-		}
-		out.spans = Some(SpanTriple {
-			starts,
-			ends,
-			tags: triple.tags.clone(),
-		});
+		out.spans = Some(edit.retarget_spans(triple, true, |start, end| {
+			format!(
+				"span [{start}, {end}) has a boundary inside the expanded token {:?} at [{s}, {e}) — \
+				 un-retargetable (raw={})",
+				row.tokens[idx],
+				quote(&row.raw)
+			)
+		})?);
 	}
 	Ok(out)
 }
@@ -94,30 +208,22 @@ pub fn glue_region_postcode(row: &Row, idx: usize) -> Result<Row> {
 	let spans = token_spans(&raw, &row.tokens)?;
 	let region_end = spans[idx].1;
 	let postcode_begin = spans[idx + 1].0;
-	let gap = (postcode_begin - region_end) as i64;
+	let edit = SingleEdit {
+		start: region_end as i64,
+		end: postcode_begin as i64,
+		replacement_len: 0,
+	};
 	let mut out = Row {
 		raw: string(&raw[..region_end]) + &string(&raw[postcode_begin..]),
 		..row.clone()
 	};
 	if let Some(triple) = row.span_triple()? {
-		let (region_end, postcode_begin) = (region_end as i64, postcode_begin as i64);
-		let mut starts = Vec::with_capacity(triple.starts.len());
-		let mut ends = Vec::with_capacity(triple.ends.len());
-		for (&start, &end) in triple.starts.iter().zip(&triple.ends) {
-			if start < postcode_begin && postcode_begin < end {
-				return Err(Error::Row(format!(
-					"span [{start}, {end}) straddles the glue gap [{region_end}, {postcode_begin}) (raw={})",
-					quote(&row.raw)
-				)));
-			}
-			starts.push(if start >= postcode_begin { start - gap } else { start });
-			ends.push(if end > region_end { end - gap } else { end });
-		}
-		out.spans = Some(SpanTriple {
-			starts,
-			ends,
-			tags: triple.tags.clone(),
-		});
+		out.spans = Some(edit.retarget_spans(triple, false, |start, end| {
+			format!(
+				"span [{start}, {end}) straddles the glue gap [{region_end}, {postcode_begin}) (raw={})",
+				quote(&row.raw)
+			)
+		})?);
 	}
 	Ok(out)
 }
@@ -152,45 +258,10 @@ pub fn drop_separator_punct(row: &Row) -> Result<Option<Row>> {
 			covered[p as usize] = true;
 		}
 	}
-	let drop: Vec<usize> = (0..raw.len())
-		.filter(|&p| DROP_PUNCT.contains(&raw[p]) && !covered[p])
+	let deleted: Vec<bool> = (0..raw.len())
+		.map(|p| DROP_PUNCT.contains(&raw[p]) && !covered[p])
 		.collect();
-	if drop.is_empty() {
-		return Ok(None);
-	}
-	let dropped = |p: usize| drop.binary_search(&p).is_ok();
-	// The offset less the number of dropped positions before it.
-	let shifted = |offset: i64| offset - drop.partition_point(|&p| (p as i64) < offset) as i64;
-	let new_raw: String = (0..raw.len()).filter(|&p| !dropped(p)).map(|p| raw[p]).collect();
-	let spans = token_spans(&raw, &row.tokens)?;
-	if spans.len() != row.labels.len() {
-		return Err(Error::Row(format!(
-			"tokens/labels length mismatch: {} vs {} (raw={})",
-			spans.len(),
-			row.labels.len(),
-			quote(&row.raw)
-		)));
-	}
-	let mut tokens = Vec::new();
-	let mut labels = Vec::new();
-	for (&(ts, te), label) in spans.iter().zip(&row.labels) {
-		let rebuilt: String = (ts..te).filter(|&j| !dropped(j)).map(|j| raw[j]).collect();
-		if !rebuilt.is_empty() {
-			tokens.push(rebuilt);
-			labels.push(label.clone());
-		}
-	}
-	Ok(Some(Row {
-		raw: new_raw,
-		tokens,
-		labels,
-		spans: Some(SpanTriple {
-			starts: triple.starts.iter().map(|&s| shifted(s)).collect(),
-			ends: triple.ends.iter().map(|&e| shifted(e)).collect(),
-			tags: triple.tags.clone(),
-		}),
-		..row.clone()
-	}))
+	apply_char_edits(row, &raw, &raw, &deleted, false)
 }
 
 /// An upper-cased copy, or `None` when upper-casing a character would change the row's length or the row is already
@@ -211,42 +282,31 @@ pub fn upper_case_row(row: &Row) -> Result<Option<Row>> {
 	}))
 }
 
-/// Rebuilds a row after deleting the characters at indices marked `deleted[p] == true`, shifting spans and updating
-/// tokens/labels consistently.
-fn apply_char_deletions(row: &Row, raw: &[char], deleted: &[bool]) -> Result<Option<Row>> {
+/// Rebuilds a row after replacing characters with `edited_chars` and deleting indices where `deleted[p] == true`,
+/// retargeting spans via [`MonotoneEditMap`] and updating tokens/labels consistently.
+fn apply_char_edits(
+	row: &Row,
+	raw: &[char],
+	edited_chars: &[char],
+	deleted: &[bool],
+	drop_empty_spans: bool,
+) -> Result<Option<Row>> {
 	if !deleted.iter().any(|&d| d) {
 		return Ok(None);
 	}
-	let mut new_offset = vec![0i64; raw.len() + 1];
-	let mut new_raw = String::with_capacity(row.raw.len());
-	let mut out_len = 0i64;
-	for (i, &c) in raw.iter().enumerate() {
-		new_offset[i] = out_len;
-		if !deleted[i] {
-			new_raw.push(c);
-			out_len += 1;
-		}
-	}
-	new_offset[raw.len()] = out_len;
+	let edit_map = MonotoneEditMap::from_deletions(deleted);
+	let new_raw: String = edited_chars
+		.iter()
+		.enumerate()
+		.filter(|&(i, _)| !deleted[i])
+		.map(|(_, &c)| c)
+		.collect();
 
 	let spans = if let Some(triple) = row.span_triple()? {
-		let n = raw.len() as i64;
-		if triple.ends.iter().max().is_some_and(|&end| end > n) {
+		let Some(retargeted) = edit_map.retarget_spans(triple, drop_empty_spans) else {
 			return Ok(None);
-		}
-		let mut starts = Vec::with_capacity(triple.starts.len());
-		let mut ends = Vec::with_capacity(triple.ends.len());
-		let mut tags = Vec::with_capacity(triple.tags.len());
-		for ((&s, &e), tag) in triple.starts.iter().zip(&triple.ends).zip(&triple.tags) {
-			let ns = new_offset[s.clamp(0, n) as usize];
-			let ne = new_offset[e.clamp(0, n) as usize];
-			if ns < ne {
-				starts.push(ns);
-				ends.push(ne);
-				tags.push(tag.clone());
-			}
-		}
-		Some(SpanTriple { starts, ends, tags })
+		};
+		Some(retargeted)
 	} else {
 		None
 	};
@@ -263,7 +323,7 @@ fn apply_char_deletions(row: &Row, raw: &[char], deleted: &[bool]) -> Result<Opt
 	let mut tokens = Vec::with_capacity(row.tokens.len());
 	let mut labels = Vec::with_capacity(row.labels.len());
 	for (&(ts, te), label) in token_ranges.iter().zip(&row.labels) {
-		let rebuilt: String = (ts..te).filter(|&j| !deleted[j]).map(|j| raw[j]).collect();
+		let rebuilt: String = (ts..te).filter(|&j| !deleted[j]).map(|j| edited_chars[j]).collect();
 		if !rebuilt.is_empty() {
 			tokens.push(rebuilt);
 			labels.push(label.clone());
@@ -277,6 +337,12 @@ fn apply_char_deletions(row: &Row, raw: &[char], deleted: &[bool]) -> Result<Opt
 		spans,
 		..row.clone()
 	}))
+}
+
+/// Rebuilds a row after deleting the characters at indices marked `deleted[p] == true`, shifting spans and updating
+/// tokens/labels consistently.
+fn apply_char_deletions(row: &Row, raw: &[char], deleted: &[bool]) -> Result<Option<Row>> {
+	apply_char_edits(row, raw, raw, deleted, true)
 }
 
 /// A copy with commas removed from `raw`, tokens, and spans (replacing the build-time `drop-commas` synthesizer).
@@ -317,32 +383,21 @@ pub fn double_space_row(row: &Row) -> Result<Option<Row>> {
 		return Ok(None);
 	}
 	let raw = row.chars();
-	let mut new_offset = vec![0i64; raw.len() + 1];
+	let edit_map = MonotoneEditMap::from_char_widths(raw.iter().map(|&c| if c == ' ' { 2 } else { 1 }));
 	let mut new_raw = String::with_capacity(row.raw.len() + 8);
-	let mut out_len = 0i64;
-	for (i, &c) in raw.iter().enumerate() {
-		new_offset[i] = out_len;
+	for &c in &raw {
 		if c == ' ' {
 			new_raw.push_str("  ");
-			out_len += 2;
 		} else {
 			new_raw.push(c);
-			out_len += 1;
 		}
 	}
-	new_offset[raw.len()] = out_len;
 
 	let spans = if let Some(triple) = row.span_triple()? {
-		let n = raw.len() as i64;
-		if triple.ends.iter().max().is_some_and(|&end| end > n) {
+		let Some(retargeted) = edit_map.retarget_spans(triple, false) else {
 			return Ok(None);
-		}
-		let map = |pos: i64| new_offset[pos.clamp(0, n) as usize];
-		Some(SpanTriple {
-			starts: triple.starts.iter().map(|&s| map(s)).collect(),
-			ends: triple.ends.iter().map(|&e| map(e)).collect(),
-			tags: triple.tags.clone(),
-		})
+		};
+		Some(retargeted)
 	} else {
 		None
 	};
@@ -467,65 +522,7 @@ pub fn line_breaks_row(row: &Row) -> Result<Option<Row>> {
 		edited_chars[pos] = '\n';
 	}
 	if deleted.iter().any(|&d| d) {
-		// Apply space->'\n' replacements first on an intermediate view, then delete outside-span commas.
-		let mut new_offset = vec![0i64; raw.len() + 1];
-		let mut new_raw = String::with_capacity(row.raw.len());
-		let mut out_len = 0i64;
-		for (i, &c) in edited_chars.iter().enumerate() {
-			new_offset[i] = out_len;
-			if !deleted[i] {
-				new_raw.push(c);
-				out_len += 1;
-			}
-		}
-		new_offset[raw.len()] = out_len;
-
-		let spans = if let Some(triple) = row.span_triple()? {
-			let n = raw.len() as i64;
-			if triple.ends.iter().max().is_some_and(|&end| end > n) {
-				return Ok(None);
-			}
-			Some(SpanTriple {
-				starts: triple
-					.starts
-					.iter()
-					.map(|&s| new_offset[s.clamp(0, n) as usize])
-					.collect(),
-				ends: triple
-					.ends
-					.iter()
-					.map(|&e| new_offset[e.clamp(0, n) as usize])
-					.collect(),
-				tags: triple.tags.clone(),
-			})
-		} else {
-			None
-		};
-		let token_ranges = token_spans(&raw, &row.tokens)?;
-		if token_ranges.len() != row.labels.len() {
-			return Err(Error::Row(format!(
-				"tokens/labels length mismatch: {} vs {} (raw={})",
-				token_ranges.len(),
-				row.labels.len(),
-				quote(&row.raw)
-			)));
-		}
-		let mut tokens = Vec::with_capacity(row.tokens.len());
-		let mut labels = Vec::with_capacity(row.labels.len());
-		for (&(ts, te), label) in token_ranges.iter().zip(&row.labels) {
-			let rebuilt: String = (ts..te).filter(|&j| !deleted[j]).map(|j| edited_chars[j]).collect();
-			if !rebuilt.is_empty() {
-				tokens.push(rebuilt);
-				labels.push(label.clone());
-			}
-		}
-		Ok(Some(Row {
-			raw: new_raw,
-			tokens,
-			labels,
-			spans,
-			..row.clone()
-		}))
+		apply_char_edits(row, &raw, &edited_chars, &deleted, false)
 	} else {
 		// Pure 1-to-1 `' '` -> `'\n'` replacement outside spans and tokens: offsets and tokens stay unchanged.
 		Ok(Some(Row {
@@ -688,4 +685,87 @@ pub fn accent_strip_row(row: &Row) -> Result<Option<Row>> {
 		..row.clone()
 	};
 	apply_char_deletions(&intermediate, &mapped, &deleted)
+}
+
+#[cfg(test)]
+mod tests {
+	use super::*;
+
+	#[test]
+	fn single_edit_retarget_span_preserves_order_and_untouched_substrings() {
+		let text: Vec<char> = "123 Main St, Austin TX 78701".chars().collect();
+		let edit = SingleEdit {
+			start: 9,
+			end: 11,
+			replacement_len: 6, // "St" -> "Street"
+		};
+		let edited: Vec<char> = text[..9]
+			.iter()
+			.copied()
+			.chain("Street".chars())
+			.chain(text[11..].iter().copied())
+			.collect();
+
+		// Disjoint before: "123" [0, 3)
+		let before = edit.retarget_span(0, 3).unwrap();
+		assert_eq!(before, (0, 3));
+		assert_eq!(&edited[before.0 as usize..before.1 as usize], &text[0..3]);
+
+		// Enclosing: "Main St" [4, 11) -> "Main Street" [4, 15)
+		let enclosing = edit.retarget_span(4, 11).unwrap();
+		assert_eq!(enclosing, (4, 15));
+		assert_eq!(
+			string(&edited[enclosing.0 as usize..enclosing.1 as usize]),
+			"Main Street"
+		);
+
+		// Disjoint after: "Austin" [13, 19) -> [17, 23)
+		let after = edit.retarget_span(13, 19).unwrap();
+		assert_eq!(after, (17, 23));
+		assert_eq!(&edited[after.0 as usize..after.1 as usize], &text[13..19]);
+
+		// Partial left/right overlap is refused.
+		assert_eq!(edit.retarget_span(4, 10), None);
+		assert_eq!(edit.retarget_span(10, 15), None);
+		assert_eq!(edit.retarget_span(10, 11), None);
+	}
+
+	#[test]
+	fn monotone_edit_map_preserves_monotonicity_and_disjoint_span_order() {
+		let widths = [1, 0, 2, 1, 0, 0, 3, 1];
+		let map = MonotoneEditMap::from_char_widths(widths);
+		assert_eq!(map.source_len(), widths.len());
+		for a in 0..=widths.len() as i64 {
+			for b in a..=widths.len() as i64 {
+				assert!(map.map_offset(a) <= map.map_offset(b));
+			}
+		}
+
+		let triple = SpanTriple {
+			starts: vec![0, 3, 6],
+			ends: vec![1, 6, 8],
+			tags: vec!["a".into(), "b".into(), "c".into()],
+		};
+		let retargeted = map.retarget_spans(&triple, true).unwrap();
+		assert_eq!(retargeted.starts, vec![0, 3, 4]);
+		assert_eq!(retargeted.ends, vec![1, 4, 8]);
+		assert_eq!(retargeted.tags, vec!["a", "b", "c"]);
+
+		// Span over deleted-only range [4, 6) drops when `drop_empty` is true.
+		let deleted_span = SpanTriple {
+			starts: vec![4],
+			ends: vec![6],
+			tags: vec!["x".into()],
+		};
+		let dropped = map.retarget_spans(&deleted_span, true).unwrap();
+		assert!(dropped.starts.is_empty());
+
+		// Out-of-bounds span end is rejected rather than silently clamped.
+		let oob = SpanTriple {
+			starts: vec![0],
+			ends: vec![99],
+			tags: vec!["oob".into()],
+		};
+		assert!(map.retarget_spans(&oob, false).is_none());
+	}
 }
