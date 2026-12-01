@@ -1,0 +1,155 @@
+/* SPDX-FileCopyrightText: Teffen Ellis and Mailwoman contributors */
+/* SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial */
+
+/*
+ * Page shell for the Hugging Face Static Space demo.
+ * Component rules come from `@mailwoman/react/styles.css` and its token sheet.
+ */
+
+@layer overrides {
+	html,
+	body {
+		margin: 0;
+		min-height: 100%;
+		background: var(--ss-color-background);
+		color: var(--ss-color-content);
+	}
+
+	a {
+		color: var(--ss-link-color);
+	}
+
+	.hf-demo-shell {
+		max-width: 48rem;
+		margin: 0 auto;
+		padding: var(--ss-spacing-6) var(--ss-spacing-4) var(--ss-spacing-8);
+		display: flex;
+		flex-direction: column;
+		gap: var(--ss-spacing-5);
+	}
+
+	.hf-demo-hero {
+		display: flex;
+		flex-direction: column;
+		gap: var(--ss-spacing-2);
+	}
+
+	.hf-demo-hero__top {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: flex-start;
+		justify-content: space-between;
+		gap: var(--ss-spacing-3);
+	}
+
+	.hf-demo-hero__eyebrow {
+		margin: 0 0 var(--ss-spacing-1);
+		font-size: 0.75rem;
+		font-weight: 600;
+		letter-spacing: 0.06em;
+		text-transform: uppercase;
+		color: var(--ss-color-content-secondary);
+	}
+
+	.hf-demo-hero h1 {
+		margin: 0;
+		font-size: clamp(1.4rem, 3vw, 1.85rem);
+		line-height: 1.2;
+	}
+
+	.hf-demo-hero__subtitle {
+		margin: 0;
+		color: var(--ss-color-content-secondary);
+		font-size: 0.92rem;
+	}
+
+	.hf-demo-cta {
+		display: inline-flex;
+		align-items: center;
+		padding: var(--ss-spacing-2) var(--ss-spacing-3);
+		border: 1px solid var(--ss-color-emphasis-300);
+		border-radius: var(--ss-radius-global);
+		background: var(--ss-color-background-raised);
+		color: var(--ss-color-content);
+		text-decoration: none;
+		font-size: 0.85rem;
+		font-weight: 600;
+		white-space: nowrap;
+	}
+
+	.hf-demo-cta:hover {
+		border-color: var(--ss-color-primary);
+		color: var(--ss-color-primary);
+	}
+
+	.hf-demo-panel {
+		background: var(--ss-color-background-surface);
+		border: 1px solid var(--ss-color-emphasis-300);
+		border-radius: var(--ss-radius-global);
+		padding: var(--ss-spacing-4);
+	}
+
+	.hf-demo-panel .mw-pipeline-explorer {
+		max-width: none;
+	}
+
+	.hf-demo-controls {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		justify-content: space-between;
+		gap: var(--ss-spacing-3);
+		margin-bottom: var(--ss-spacing-3);
+	}
+
+	.hf-demo-meta {
+		font-family: var(--ss-font-family-monospace);
+		font-size: 0.78rem;
+		color: var(--ss-color-content-secondary);
+	}
+
+	.hf-demo-details {
+		margin-top: var(--ss-spacing-4);
+		border-top: 1px solid var(--ss-color-emphasis-200);
+		padding-top: var(--ss-spacing-3);
+	}
+
+	.hf-demo-details summary {
+		cursor: pointer;
+		font-size: 0.85rem;
+		font-weight: 600;
+		color: var(--ss-color-content-secondary);
+	}
+
+	.hf-demo-json {
+		margin: var(--ss-spacing-2) 0 0;
+		padding: var(--ss-spacing-3);
+		border: 1px solid var(--ss-color-emphasis-300);
+		border-radius: var(--ss-radius-global);
+		background: var(--ss-color-background-raised);
+		font-family: var(--ss-font-family-monospace);
+		font-size: 0.8rem;
+		line-height: 1.5;
+		overflow-x: auto;
+	}
+
+	.hf-demo-footer {
+		border-top: 1px solid var(--ss-color-emphasis-200);
+		padding-top: var(--ss-spacing-3);
+		color: var(--ss-color-content-secondary);
+		font-size: 0.85rem;
+		display: flex;
+		flex-direction: column;
+		gap: var(--ss-spacing-2);
+	}
+
+	.hf-demo-footer p {
+		margin: 0;
+	}
+
+	.hf-demo-footer__links {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--ss-spacing-2);
+	}
+}

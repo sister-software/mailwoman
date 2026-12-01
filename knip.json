@@ -15,7 +15,7 @@
 		".": {
 			"entry": [
 				"docker/server.ts",
-				"hf-publish/mailwoman-demo/src/main.ts",
+				"hf-publish/mailwoman-demo/src/main.tsx",
 				"hf-publish/mailwoman-demo/vite.config.ts",
 				"*.config.ts",
 				"oxlint.plugin.ts",

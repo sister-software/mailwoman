@@ -3,6 +3,7 @@
 
 import { copyFileTo } from "@mailwoman/core/fs/writers"
 import { resolveModulePath } from "@mailwoman/core/module/resolvers"
+import react from "@vitejs/plugin-react"
 import { dirname, resolvePath } from "path-ts"
 import { defineConfig, type Plugin } from "vite"
 
@@ -23,7 +24,7 @@ function stageORTWASMPlugin(): Plugin {
 export default defineConfig({
 	root: import.meta.dirname,
 	base: "./",
-	plugins: [stageORTWASMPlugin()],
+	plugins: [react(), stageORTWASMPlugin()],
 	build: {
 		outDir: resolvePath(import.meta.dirname, "dist"),
 		emptyOutDir: true,
