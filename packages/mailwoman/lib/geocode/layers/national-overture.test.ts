@@ -41,10 +41,12 @@ describe("OvertureNationalDatabaseProvider", () => {
 	it("registers supported countries under their street locales and refuses an unregistered country loudly", () => {
 		expect(supportedOvertureCountries()).toContain("tw")
 		expect(supportedOvertureCountries()).toContain("nl")
+		expect(supportedOvertureCountries()).toContain("mx")
 		expect(streetLocaleForOvertureCountry("TW")).toBe("zh")
 		expect(streetLocaleForOvertureCountry("IT")).toBe("it")
 		expect(streetLocaleForOvertureCountry("ES")).toBe("es")
 		expect(streetLocaleForOvertureCountry("NL")).toBe("nl")
+		expect(streetLocaleForOvertureCountry("MX")).toBe("es")
 		expect(() => streetLocaleForOvertureCountry("kr")).toThrow(/NATIONAL_OVERTURE_COUNTRIES/)
 	})
 
@@ -65,6 +67,9 @@ describe("OvertureNationalDatabaseProvider", () => {
 		expect(licenseForOvertureCountry("nl")).toBe("CC0-1.0")
 		expect(licenseForOvertureCountry("NL")).toBe("CC0-1.0")
 		expect(overtureCountryLicense("nl")?.register).toBe("OpenAddresses/NGR")
+		expect(licenseForOvertureCountry("mx")).toBe("LicenseRef-INEGI-Terms")
+		expect(licenseForOvertureCountry("MX")).toBe("LicenseRef-INEGI-Terms")
+		expect(overtureCountryLicense("mx")?.register).toBe("OpenAddresses/AddressForAll/INEGI")
 		expect(() => licenseForOvertureCountry("kr")).toThrow(/COUNTRY_LICENSES/)
 	})
 

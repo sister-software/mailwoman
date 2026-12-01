@@ -128,11 +128,33 @@ describe("overtureAddressLevelsProjection", () => {
 		expect(normalizeLocalityForKeyLocale(rows[0]!.locality!, streetLocaleForCountry("NL"))).toBe("sluis")
 	})
 
+	test("projects MX [estado, municipio/localidad] with level 2 as locality and NULL admin_code", async () => {
+		const rows = await projectInDuckDB("MX", [
+			{ id: "1", levels: ["Colima", "Manzanillo"] },
+			{ id: "2", levels: ["Ciudad de México", "  Cuauhtémoc "] },
+			{ id: "3", levels: ["Jalisco", "   "] },
+			{ id: "4", levels: ["Nuevo León", null] },
+			{ id: "5", levels: ["Yucatán"] },
+		])
+
+		expect(rows).toEqual([
+			{ id: "1", locality: "Manzanillo", admin_code: null },
+			{ id: "2", locality: "Cuauhtémoc", admin_code: null },
+			{ id: "3", locality: null, admin_code: null },
+			{ id: "4", locality: null, admin_code: null },
+			{ id: "5", locality: null, admin_code: null },
+		])
+
+		expect(normalizeLocalityForKeyLocale(rows[0]!.locality!, streetLocaleForCountry("MX"))).toBe("manzanillo")
+		expect(normalizeLocalityForKeyLocale(rows[1]!.locality!, streetLocaleForCountry("MX"))).toBe("cuauhtemoc")
+	})
+
 	test("normalizes country casing and whitespace", () => {
 		expect(overtureAddressLevelsProjection("it")).toEqual(overtureAddressLevelsProjection("IT"))
 		expect(overtureAddressLevelsProjection(" tw ")).toEqual(overtureAddressLevelsProjection("TW"))
 		expect(overtureAddressLevelsProjection("es")).toEqual(overtureAddressLevelsProjection("ES"))
 		expect(overtureAddressLevelsProjection("nl")).toEqual(overtureAddressLevelsProjection("NL"))
+		expect(overtureAddressLevelsProjection("mx")).toEqual(overtureAddressLevelsProjection("MX"))
 	})
 
 	test("throws CommandError for an unregistered country", () => {
