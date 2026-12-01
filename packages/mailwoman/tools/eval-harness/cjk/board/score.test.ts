@@ -57,4 +57,35 @@ describe("the CJK board scorer", () => {
 		expect(report).toContain("    雲仙市          0.0312  (1/32)")
 		expect(report).toContain("CHECK >= 0.70: FAIL")
 	})
+
+	it("skips unaligned registry rows and scores rows without coordinates on spans alone", async () => {
+		const unaligned: BoardRow = { raw: "北海道札幌市", aligned: false }
+
+		const coordless: BoardRow = {
+			raw: "雲仙県雲仙市",
+			span_starts: [0, 3],
+			span_ends: [3, 6],
+			span_tags: ["prefecture", "municipality"],
+			aligned: true,
+		}
+
+		let calls = 0
+
+		const result = await scoreBoard(
+			[unaligned, coordless],
+			() => {
+				calls++
+
+				return GOLD
+			},
+			CENTROIDS,
+			{ labels: LABELS, resolveTags: RESOLVE }
+		)
+
+		expect(calls).toBe(1)
+		expect(result.rows).toBe(1)
+		expect(result.acceptable).toBe(0)
+		expect(result.tag_hit.get("prefecture")).toBe(1)
+		expect(result.tag_hit.get("municipality")).toBe(1)
+	})
 })
