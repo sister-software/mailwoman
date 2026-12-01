@@ -15,7 +15,7 @@ use crate::channel::{Channel, Piece};
 use crate::code_units::{self, CodeUnit};
 use crate::error::{quote, Error};
 use crate::gazetteer::{self, Lexicon, COUNTRY_FEATURE_DIM};
-use crate::labels::{char_labels_from_tokens, whitespace_spans, LabelTable, Spans};
+use crate::labels::{char_labels_from_tokens, char_span_labels_from_tokens, whitespace_spans, LabelTable, Spans};
 
 /// Where the anchor channel takes its postcode ranges from.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -218,7 +218,12 @@ impl<'a> Encoder<'a> {
 	}
 
 	/// One row's ids, mask, labels and channels, each fitted to `max_length`.
-	fn encode_row(&self, row: &RowInput, pieces: &[Piece]) -> Result<EncodedRow, Error> {
+	fn encode_row(
+		&self,
+		row: &RowInput,
+		pieces: &[Piece],
+		preserve_span_boundaries: bool,
+	) -> Result<EncodedRow, Error> {
 		let raw: Vec<char> = row.raw.chars().collect();
 		let max_length = self.config.max_length;
 		let table = &self.lexicons.labels;
@@ -227,14 +232,25 @@ impl<'a> Encoder<'a> {
 			Some(spans) => Some(spans.validated(&raw)?),
 			None => None,
 		};
-		let char_labels = match (&row.spans, &span_ranges) {
-			(Some(spans), Some(ranges)) => spans.char_labels(&raw, ranges, table),
-			_ => {
-				let tokens: Vec<Vec<char>> = row.tokens.iter().map(|t| t.chars().collect()).collect();
-				char_labels_from_tokens(&raw, &tokens, row.labels, table)?
-			}
+		let mut label_ids = if preserve_span_boundaries {
+			let char_labels = match (&row.spans, &span_ranges) {
+				(Some(spans), Some(ranges)) => spans.char_span_labels(&raw, ranges, table),
+				_ => {
+					let tokens: Vec<Vec<char>> = row.tokens.iter().map(|t| t.chars().collect()).collect();
+					char_span_labels_from_tokens(&raw, &tokens, row.labels, table)?
+				}
+			};
+			table.project_spans(&raw, &char_labels, pieces)
+		} else {
+			let char_labels = match (&row.spans, &span_ranges) {
+				(Some(spans), Some(ranges)) => spans.char_labels(&raw, ranges, table),
+				_ => {
+					let tokens: Vec<Vec<char>> = row.tokens.iter().map(|t| t.chars().collect()).collect();
+					char_labels_from_tokens(&raw, &tokens, row.labels, table)?
+				}
+			};
+			table.project(&raw, &char_labels, pieces)
 		};
-		let mut label_ids = table.project(&raw, &char_labels, pieces);
 		let mut ids: Vec<i64> = pieces.iter().map(|p| p.id as i64).collect();
 		ids.truncate(max_length);
 		label_ids.truncate(max_length);
@@ -295,8 +311,12 @@ impl<'a> Encoder<'a> {
 		Ok((ids, attention, label_ids, channels))
 	}
 
-	/// Encodes a batch. `pieces_of` tokenizes one row's text; an error names the row's batch index.
-	pub fn encode_rows<F>(&self, rows: &[RowInput], mut pieces_of: F) -> Result<EncodedBatch, Error>
+	fn encode_rows_inner<F>(
+		&self,
+		rows: &[RowInput],
+		preserve_span_boundaries: bool,
+		mut pieces_of: F,
+	) -> Result<EncodedBatch, Error>
 	where
 		F: FnMut(usize, &str) -> Result<Vec<Piece>, Error>,
 	{
@@ -321,7 +341,9 @@ impl<'a> Encoder<'a> {
 		};
 		for (index, row) in rows.iter().enumerate() {
 			let pieces = pieces_of(index, row.raw).map_err(|e| e.at_row(index))?;
-			let (ids, attention, labels, channels) = self.encode_row(row, &pieces).map_err(|e| e.at_row(index))?;
+			let (ids, attention, labels, channels) = self
+				.encode_row(row, &pieces, preserve_span_boundaries)
+				.map_err(|e| e.at_row(index))?;
 			batch.input_ids.extend_from_slice(&ids);
 			batch.attention_mask.extend_from_slice(&attention);
 			batch.labels.extend_from_slice(&labels);
@@ -335,16 +357,24 @@ impl<'a> Encoder<'a> {
 		Ok(batch)
 	}
 
+	/// Encodes a batch. `pieces_of` tokenizes one row's text; an error names the row's batch index.
+	pub fn encode_rows<F>(&self, rows: &[RowInput], pieces_of: F) -> Result<EncodedBatch, Error>
+	where
+		F: FnMut(usize, &str) -> Result<Vec<Piece>, Error>,
+	{
+		self.encode_rows_inner(rows, false, pieces_of)
+	}
+
 	/// Encodes a batch with the deterministic Unicode byte-unit segmenter (`crate::byte_units::segment_byte_units`),
 	/// packing `[rows * max_length * byte_window]` byte ids alongside `attention_mask`, `labels`, and all configured
-	/// soft channels.
+	/// soft channels. Preserves span-start `B-` boundaries between adjacent spans of the same tag.
 	pub fn encode_byte_stem_rows(&self, rows: &[RowInput], byte_window: usize) -> Result<ByteStemBatch, Error> {
 		if byte_window == 0 {
 			return Err(Error::Input("byte_window must be positive".into()));
 		}
 		let max_length = self.config.max_length;
 		let mut byte_ids = Vec::with_capacity(rows.len() * max_length * byte_window);
-		let batch = self.encode_rows(rows, |_, raw| {
+		let batch = self.encode_rows_inner(rows, true, |_, raw| {
 			let units = crate::byte_units::segment_byte_units(raw);
 			byte_ids.extend_from_slice(&crate::byte_units::encode_byte_window(&units, max_length, byte_window));
 			Ok(crate::byte_units::units_to_pieces(&units))

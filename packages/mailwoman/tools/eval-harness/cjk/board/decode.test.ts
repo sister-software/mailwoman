@@ -73,8 +73,8 @@ describe("the CJK board decoder", () => {
 	it("projects multi-character byte-stem units onto code-point BIO ids", () => {
 		const raw = "강원특별자치도 415-12"
 		const units = segmentByteUnits(raw)
-		// Units: ["강원특별자치도", "415", "-", "12"]
-		const ids = projectUnitLabelsToCodePoints(raw, units, [5, 7, 8, 8], LABELS)
+		// Units: ["강", "원", "특", "별", "자", "치", "도", "415", "-", "12"]
+		const ids = projectUnitLabelsToCodePoints(raw, units, [5, 6, 6, 6, 6, 6, 6, 7, 8, 8], LABELS)
 
 		expect(decodeAllSpans(raw, ids, LABELS)).toEqual(
 			new Map([
@@ -87,8 +87,8 @@ describe("the CJK board decoder", () => {
 	it("bridges intervening whitespace on I- continuation and preserves astral code-point offsets", () => {
 		const raw = "𠮷野市 헬스기구 할인마트"
 		const units = segmentByteUnits(raw)
-		// Units: ["𠮷", "野", "市", "헬스기구", "할인마트"]
-		const ids = projectUnitLabelsToCodePoints(raw, units, [3, 4, 4, 9, 10], LABELS)
+		// Units: ["𠮷", "野", "市", "헬", "스", "기", "구", "할", "인", "마", "트"]
+		const ids = projectUnitLabelsToCodePoints(raw, units, [3, 4, 4, 9, 10, 10, 10, 10, 10, 10, 10], LABELS)
 
 		expect(decodeRuns(raw, ids, LABELS)).toEqual(
 			new Map([

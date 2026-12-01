@@ -994,10 +994,22 @@ impl Stratified {
 		let mut tier1_total_rows = Vec::with_capacity(tier1_entries.len());
 		for (source, source_files, rows) in tier1_entries {
 			let draw_weights = DrawWeights::of_files(&source_files)?;
+			let mut row_groups = 0usize;
+			for file in &source_files {
+				row_groups += ParquetFile::open(&file.path)?.num_row_groups();
+				if row_groups > 1 {
+					break;
+				}
+			}
+			// Multi-row-group Tier 1 sources sweep across all files and row groups in `visit_floor` slices
+			// (`Plan::Spread`) rather than draining one file sequentially before starting the next.
+			// `SourceRows::start` raises `f64::MIN_POSITIVE` to `visit_floor / largest_group`, keeping every
+			// group proportional while visiting every row once per finite-epoch pass.
+			let fraction = (row_groups > 1).then_some(f64::MIN_POSITIVE);
 			tier1.push(SourceRows::new(
 				Arc::from(source.as_str()),
 				Arc::new(source_files),
-				None,
+				fraction,
 				visit_floor,
 				draw_weights,
 				use_alias,

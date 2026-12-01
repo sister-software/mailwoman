@@ -26,6 +26,9 @@ pub struct LabelTable {
 /// One character's label after collapsing to the active tag set: the tag's index, or `None` for `O`.
 pub type CharLabel = Option<u16>;
 
+/// One character's collapsed tag index paired with the index of the span (or token BIO run) that produced it.
+pub type CharSpanLabel = Option<(u16, usize)>;
+
 impl LabelTable {
 	/// Builds the table from the label-to-id map and the active tags; every active tag needs both its labels.
 	pub fn new(label_to_id: &HashMap<String, i64>, active_tags: &[String], ignore_index: i64) -> Result<Self, Error> {
@@ -83,6 +86,29 @@ impl LabelTable {
 					let (b, i) = self.ids[tag as usize];
 					out.push(if previous == Some(tag) { i } else { b });
 					previous = Some(tag);
+				}
+			}
+		}
+		out
+	}
+
+	/// Each piece's label id, emitting `B-` whenever either the tag or the source span index changes.
+	pub fn project_spans(&self, raw: &[char], char_labels: &[CharSpanLabel], pieces: &[Piece]) -> Vec<i64> {
+		let mut out = Vec::with_capacity(pieces.len());
+		let mut previous: CharSpanLabel = None;
+		for piece in pieces {
+			let first = (piece.begin..piece.end)
+				.find(|&i| i < raw.len() && !is_space(raw[i]))
+				.and_then(|i| char_labels.get(i).copied().flatten());
+			match first {
+				None => {
+					out.push(self.outside);
+					previous = None;
+				}
+				Some((tag, span_index)) => {
+					let (b, i) = self.ids[tag as usize];
+					out.push(if previous == Some((tag, span_index)) { i } else { b });
+					previous = Some((tag, span_index));
 				}
 			}
 		}
@@ -148,6 +174,53 @@ pub fn char_labels_from_tokens(
 	Ok(out)
 }
 
+/// The per-character `(tag, span_index)` labels of a token-era row, preserving `B-` span boundaries between
+/// consecutive tokens of the same tag.
+pub fn char_span_labels_from_tokens(
+	raw: &[char],
+	tokens: &[Vec<char>],
+	labels: &[String],
+	table: &LabelTable,
+) -> Result<Vec<CharSpanLabel>, Error> {
+	if tokens.len() != labels.len() {
+		return Err(Error::Row(format!(
+			"tokens/labels length mismatch: {} vs {} in {}",
+			tokens.len(),
+			labels.len(),
+			quote(raw)
+		)));
+	}
+	let mut out = vec![None; raw.len()];
+	let mut next_span = 0usize;
+	let mut current: Option<(u16, usize)> = None;
+	for ((begin, end), label) in whitespace_spans(raw, tokens)?.into_iter().zip(labels) {
+		let collapsed = match table.collapse(label) {
+			None => {
+				current = None;
+				None
+			}
+			Some(tag_id) => {
+				let is_begin = label.starts_with("B-");
+				let span_id = match current {
+					Some((prev_tag, prev_span)) if !is_begin && prev_tag == tag_id => prev_span,
+					_ => {
+						let id = next_span;
+						next_span += 1;
+						id
+					}
+				};
+				let entry = (tag_id, span_id);
+				current = Some(entry);
+				Some(entry)
+			}
+		};
+		for slot in &mut out[begin..end] {
+			*slot = collapsed;
+		}
+	}
+	Ok(out)
+}
+
 /// A row's span triple: sorted, non-overlapping `[start, end)` character ranges with a tag each.
 pub struct Spans<'a> {
 	pub starts: &'a [i64],
@@ -201,6 +274,19 @@ impl Spans<'_> {
 		let mut out = vec![None; raw.len()];
 		for (&(start, end), tag) in ranges.iter().zip(self.tags) {
 			let collapsed = table.span_tag(tag);
+			for slot in &mut out[start..end] {
+				*slot = collapsed;
+			}
+		}
+		out
+	}
+
+	/// The per-character `(tag, span_index)` labels of a span-era row, preserving boundaries between adjacent
+	/// same-tag spans.
+	pub fn char_span_labels(&self, raw: &[char], ranges: &[(usize, usize)], table: &LabelTable) -> Vec<CharSpanLabel> {
+		let mut out = vec![None; raw.len()];
+		for (span_index, (&(start, end), tag)) in ranges.iter().zip(self.tags).enumerate() {
+			let collapsed = table.span_tag(tag).map(|tag_id| (tag_id, span_index));
 			for slot in &mut out[start..end] {
 				*slot = collapsed;
 			}

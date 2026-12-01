@@ -36,14 +36,17 @@ def isUnicodeSpace (cp : Nat) : Bool :=
   cp == 0x205F ||
   cp == 0x3000
 
-/-- Exact unspaced East Asian ideograph and kana ranges (`is_unspaced_cjk_or_kana` in `byte_units.rs`). -/
+/-- Exact unspaced East Asian ideograph, kana, and Hangul ranges (`is_unspaced_cjk_or_kana` in `byte_units.rs`). -/
 def isUnspacedCjkOrKana (cp : Nat) : Bool :=
+  (0x1100 ≤ cp && cp ≤ 0x11FF) ||
   (0x2E80 ≤ cp && cp ≤ 0x2FDF) ||
   (0x3040 ≤ cp && cp ≤ 0x309F) ||
   (0x30A0 ≤ cp && cp ≤ 0x30FF) ||
+  (0x3130 ≤ cp && cp ≤ 0x318F) ||
   (0x31F0 ≤ cp && cp ≤ 0x31FF) ||
   (0x3400 ≤ cp && cp ≤ 0x4DBF) ||
   (0x4E00 ≤ cp && cp ≤ 0x9FFF) ||
+  (0xAC00 ≤ cp && cp ≤ 0xD7A3) ||
   (0xF900 ≤ cp && cp ≤ 0xFAFF) ||
   (0xFF65 ≤ cp && cp ≤ 0xFF9F) ||
   (0x20000 ≤ cp && cp ≤ 0x2FA1F) ||

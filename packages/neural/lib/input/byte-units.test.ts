@@ -37,7 +37,7 @@ describe("segmentByteUnits and packByteUnitsToWindow", () => {
 		}
 	})
 
-	test("splits Han, Hiragana, Katakana (including ー) into 1-scalar units while keeping Hangul words intact", () => {
+	test("splits Han, Hiragana, Katakana (including ー), and Hangul syllables/jamo into 1-scalar units", () => {
 		const jp = "〒100-0001 東京都千代田区センター1-2"
 		const jpUnits = segmentByteUnits(jp)
 
@@ -65,7 +65,45 @@ describe("segmentByteUnits and packByteUnitsToWindow", () => {
 		const kr = "서울특별시 강남구 테헤란로 152"
 		const krUnits = segmentByteUnits(kr)
 
-		expect(krUnits.map((u) => u.text)).toEqual(["서울특별시", "강남구", "테헤란로", "152"])
+		expect(krUnits.map((u) => u.text)).toEqual([
+			"서",
+			"울",
+			"특",
+			"별",
+			"시",
+			"강",
+			"남",
+			"구",
+			"테",
+			"헤",
+			"란",
+			"로",
+			"152",
+		])
+
+		const krUnspaced = "경기도안산시단원구풍도1길16"
+		const krUnspacedUnits = segmentByteUnits(krUnspaced)
+
+		expect(krUnspacedUnits.map((u) => u.text)).toEqual([
+			"경",
+			"기",
+			"도",
+			"안",
+			"산",
+			"시",
+			"단",
+			"원",
+			"구",
+			"풍",
+			"도",
+			"1",
+			"길",
+			"16",
+		])
+
+		const jamo = "\u1100\u1161\u3131"
+
+		expect(segmentByteUnits(jamo).map((u) => u.text)).toEqual(["\u1100", "\u1161", "\u3131"])
 	})
 
 	test("keeps Devanagari, Arabic, Cyrillic, and accented Latin words with combining marks intact", () => {

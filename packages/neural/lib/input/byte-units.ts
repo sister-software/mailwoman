@@ -5,7 +5,7 @@
  *   Deterministic Unicode unitizer and byte-window packer for the v9 byte-CNN stem.
  *
  *   Mirrors `packages/mtf/crates/mtf-channels/src/byte_units.rs`: skips Unicode whitespace,
- *   splits unspaced East Asian ideographs and kana into single-scalar units,
+ *   splits unspaced East Asian ideographs, kana, and Hangul syllables/jamo into single-scalar units,
  *   groups decimal digit runs and non-CJK letter+combining-mark runs into single units,
  *   and emits every other punctuation or symbol scalar as its own unit.
  *
@@ -92,17 +92,21 @@ function isUnicodeSpace(cp: number): boolean {
 }
 
 /**
- * Returns whether one scalar belongs to an unspaced East Asian ideograph or kana block.
+ * Returns whether one scalar belongs to an unspaced East Asian ideograph, kana, or Hangul block.
  *
- * Hangul syllables are excluded because Korean addresses are space-delimited and group as word runs.
+ * Covers the same Han, Hiragana, Katakana, CJK Radicals/Kangxi, and Hangul ranges
+ * (`U+1100..=U+11FF`, `U+3130..=U+318F`, `U+AC00..=U+D7A3`) as `is_unspaced_cjk_or_kana` in Rust.
  */
 function isUnspacedCJK(cp: number, ch: string): boolean {
 	if (
+		(cp >= 0x11_00 && cp <= 0x11_ff) ||
 		(cp >= 0x2e_80 && cp <= 0x2f_df) ||
 		(cp >= 0x30_40 && cp <= 0x30_ff) ||
+		(cp >= 0x31_30 && cp <= 0x31_8f) ||
 		(cp >= 0x31_f0 && cp <= 0x31_ff) ||
 		(cp >= 0x34_00 && cp <= 0x4d_bf) ||
 		(cp >= 0x4e_00 && cp <= 0x9f_ff) ||
+		(cp >= 0xac_00 && cp <= 0xd7_a3) ||
 		(cp >= 0xf9_00 && cp <= 0xfa_ff) ||
 		(cp >= 0xff_65 && cp <= 0xff_9f) ||
 		(cp >= 0x2_00_00 && cp <= 0x2_fa_1f) ||
@@ -119,7 +123,7 @@ function isUnspacedCJK(cp: number, ch: string): boolean {
  *
  * Rules:
  * 1. Skip Unicode whitespace.
- * 2. Emit each Han / Hiragana / Katakana / CJK ideograph scalar as a 1-character unit.
+ * 2. Emit each Han / Hiragana / Katakana / Hangul / CJK ideograph scalar as a 1-character unit.
  * 3. Group contiguous `\p{Nd}` decimal digits into one unit.
  * 4. Group contiguous non-CJK `\p{L}` letters and attached `\p{Mn}|\p{Mc}` combining marks into one unit.
  * 5. Emit every remaining punctuation or symbol scalar as a 1-character unit.

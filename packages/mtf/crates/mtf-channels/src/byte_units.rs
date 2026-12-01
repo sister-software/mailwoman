@@ -5,7 +5,7 @@
 //!
 //! `segment_byte_units` scans Unicode scalar values left to right and emits:
 //! - nothing for whitespace (`python_text::is_space`),
-//! - one 1-character unit per unspaced East Asian ideograph or kana,
+//! - one 1-character unit per unspaced East Asian ideograph, kana, or Hangul syllable/jamo,
 //! - one unit per contiguous decimal digit run (`python_text::is_decimal`),
 //! - one unit per contiguous non-CJK letter and combining mark (`Mn`/`Mc`) run,
 //! - one 1-character unit for every other punctuation or symbol character.
@@ -140,21 +140,24 @@ pub fn is_combining_mark(c: char) -> bool {
 		.is_ok()
 }
 
-/// Whether `c` belongs to an unspaced East Asian ideograph or kana block that emits one unit per character.
+/// Whether `c` belongs to an unspaced East Asian ideograph, kana, or Hangul block that emits one unit per character.
 ///
 /// Covers Han (`U+3400..=U+4DBF`, `U+4E00..=U+9FFF`, `U+F900..=U+FAFF`, `U+20000..=U+2FA1F`, `U+30000..=U+323AF`),
-/// Hiragana (`U+3040..=U+309F`), Katakana (`U+30A0..=U+30FF`, `U+31F0..=U+31FF`, `U+FF65..=U+FF9F`), and
-/// CJK Radicals/Kangxi/Compatibility (`U+2E80..=U+2FDF`). Hangul is excluded so space-delimited Korean words stay
-/// grouped as word runs.
+/// Hiragana (`U+3040..=U+309F`), Katakana (`U+30A0..=U+30FF`, `U+31F0..=U+31FF`, `U+FF65..=U+FF9F`),
+/// Hangul (`U+1100..=U+11FF`, `U+3130..=U+318F`, `U+AC00..=U+D7A3`), and
+/// CJK Radicals/Kangxi/Compatibility (`U+2E80..=U+2FDF`).
 pub fn is_unspaced_cjk_or_kana(c: char) -> bool {
 	matches!(
 		c as u32,
-		0x2E80..=0x2FDF
+		0x1100..=0x11FF
+			| 0x2E80..=0x2FDF
 			| 0x3040..=0x309F
 			| 0x30A0..=0x30FF
+			| 0x3130..=0x318F
 			| 0x31F0..=0x31FF
 			| 0x3400..=0x4DBF
 			| 0x4E00..=0x9FFF
+			| 0xAC00..=0xD7A3
 			| 0xF900..=0xFAFF
 			| 0xFF65..=0xFF9F
 			| 0x20000..=0x2FA1F
@@ -276,7 +279,15 @@ mod tests {
 		);
 		assert_eq!(
 			texts("서울특별시 강남구 테헤란로 152"),
-			vec!["서울특별시", "강남구", "테헤란로", "152"]
+			vec!["서", "울", "특", "별", "시", "강", "남", "구", "테", "헤", "란", "로", "152"]
+		);
+		assert_eq!(
+			texts("경기도안산시단원구풍도1길16"),
+			vec!["경", "기", "도", "안", "산", "시", "단", "원", "구", "풍", "도", "1", "길", "16"]
+		);
+		assert_eq!(
+			texts("\u{1100}\u{1161}\u{3131}"),
+			vec!["\u{1100}", "\u{1161}", "\u{3131}"]
 		);
 		assert_eq!(
 			texts("〒100-0005 東京都千代田区丸の内1-9-1"),
