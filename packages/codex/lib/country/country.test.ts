@@ -129,3 +129,20 @@ test("countryRenderForms writes every curated country in a form other than a two
 	// The matcher still reads the codes a renderer leaves out.
 	expect(matchCountry("CA")?.iso2).toBe("CA")
 })
+
+test("countryRenderForms with afterPostcode restores safe own alpha-2 codes without dotted abbreviations (#3519)", () => {
+	expect(countryRenderForms("CA", { afterPostcode: true })).toEqual(["Canada", "CA", "CAN"])
+	expect(countryRenderForms("MX", { afterPostcode: true })).toEqual(["Mexico", "México", "MX", "MEX"])
+	// US never emits CA as a country and keeps dotted U.S. excluded.
+	expect(countryRenderForms("US", { afterPostcode: true })).toContain("US")
+	expect(countryRenderForms("US", { afterPostcode: true })).not.toContain("U.S.")
+	expect(countryRenderForms("US", { afterPostcode: true })).not.toContain("CA")
+
+	// GB restores its ISO alpha-2 code (GB) while keeping non-ISO UK and dotted U.K. excluded.
+	expect(countryRenderForms("GB", { afterPostcode: true })).toEqual([
+		"United Kingdom",
+		"Great Britain",
+		"Britain",
+		"GB",
+	])
+})

@@ -77,6 +77,9 @@ const BARE_COMMA_CUTOFF = 0.25
 const BARE_COMMA_PC_CUTOFF = 0.5
 const SPACE_PC_CUTOFF = 0.7
 const CANONICAL_PC_FIRST_CUTOFF = 0.85
+// Separator split inside postcode-first commune rows: 50% space, 25% comma, 25% dash.
+const PC_FIRST_SPACE_CUTOFF = 0.5
+const PC_FIRST_COMMA_CUTOFF = 0.75
 // Share of rows with an explicit country component.
 const APPEND_COUNTRY_SHARE = 0.2
 
@@ -104,8 +107,17 @@ function render(random: () => number, c: CommuneRow): AdminSplitVariant {
 		// Space-delimited region with postcode.
 		out = { raw: `${loc} ${dep} ${pc}`, components: { locality: loc, region: dep, postcode: pc }, order: "space-pc" }
 	} else if (r < CANONICAL_PC_FIRST_CUTOFF) {
-		// Canonical postcode-first form without département.
-		out = { raw: `${pc} ${loc}`, components: { postcode: pc, locality: loc }, order: "canonical-pc-first" }
+		// Postcode-first commune forms without département, covering space (`37000 Tours`),
+		// comma (`37000, Tours`), and dash (`35650 - Le Rheu`) separators.
+		const sepRoll = random()
+
+		if (sepRoll < PC_FIRST_SPACE_CUTOFF) {
+			out = { raw: `${pc} ${loc}`, components: { postcode: pc, locality: loc }, order: "canonical-pc-first" }
+		} else if (sepRoll < PC_FIRST_COMMA_CUTOFF) {
+			out = { raw: `${pc}, ${loc}`, components: { postcode: pc, locality: loc }, order: "comma-pc-first" }
+		} else {
+			out = { raw: `${pc} - ${loc}`, components: { postcode: pc, locality: loc }, order: "dash-pc-first" }
+		}
 	} else {
 		// Commune and postcode without département.
 		out = { raw: `${loc} ${pc}`, components: { locality: loc, postcode: pc }, order: "commune-pc" }

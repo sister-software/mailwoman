@@ -393,7 +393,7 @@ function keyedRowsSQL(extra: string, table = "agg"): string {
 		`SELECT country, ${extra}` +
 		"CASE WHEN place = 1 THEN s1 ELSE s2 END AS s1, CASE WHEN len(tags) = 1 THEN NULL WHEN place = 1 THEN s2 ELSE s1 END AS s2, " +
 		"CASE WHEN len(tags) = 1 THEN 'bare' ELSE tags[3 - place] END AS second_tag, " +
-		"tags[place] AS place_tag, coalesce(sum(rows) FILTER (WHERE draws > 0), 0)::BIGINT AS rows, " +
+		"tags[place] AS place_tag, coalesce(sum(rows) FILTER (WHERE draws > 0), 0)::DOUBLE AS rows, " +
 		"sum(draws) AS draws FROM (" +
 		"SELECT *, CASE WHEN list_contains(tags, 'dependent_locality') THEN list_position(tags, 'dependent_locality') " +
 		`WHEN list_contains(tags, 'locality') THEN list_position(tags, 'locality') ELSE 1 END AS place FROM ${table} WHERE len(tags) <= 2` +
@@ -454,10 +454,11 @@ export async function createProminentCoverageTables(
 	await db.run(`CREATE OR REPLACE TABLE epoch AS SELECT ${rates.draws}::DOUBLE AS draws`)
 	await createRankedPlacesTable(db, placesPath, rates.admission)
 
-	// A row's expected draws: its source's draws per admitted row times its country's admission chance.
+	// Expected draws per row group: its weighted draw mass (`a.rows`, summing `coalesce(draw_weight, 1.0)`)
+	// times its source's draws per admitted row times its country's admission chance (#3552).
 	await db.run(
 		"CREATE OR REPLACE TABLE agg AS SELECT a.*, string_split(a.shape, '|') AS tags, " +
-			"a.rows * coalesce(s.per_row, 0) * coalesce(c.chance, 0) AS draws " +
+			"a.rows::DOUBLE * coalesce(s.per_row, 0) * coalesce(c.chance, 0) AS draws " +
 			`FROM read_parquet(${quoted(shortAdminPath)}) a LEFT JOIN source_rates s USING (source) ` +
 			"LEFT JOIN admission c USING (country)"
 	)
@@ -482,15 +483,15 @@ export async function createProminentCoverageTables(
 
 	await db.run(`CREATE OR REPLACE TABLE keyed AS ${keyedRowsSQL("")}`)
 
-	// A form's rows: the drawable short rows of its surfaces whose own span holds the required tag.
+	// A form's rows: the drawable short-row mass of its surfaces whose own span holds the required tag.
 	await db.run(
 		"CREATE OR REPLACE TABLE hits AS SELECT f.spr_id, f.country, f.band, f.query_shape, f.decile, f.fold, f.second, " +
-			"coalesce(sum(k.rows), 0)::BIGINT AS rows, coalesce(sum(k.draws), 0)::DOUBLE AS draws " +
+			"coalesce(sum(k.rows), 0)::DOUBLE AS rows, coalesce(sum(k.draws), 0)::DOUBLE AS draws " +
 			`FROM forms f LEFT JOIN keyed k ON ${FORM_MATCH_SQL} GROUP BY ALL`
 	)
 
 	// The forms held out by design: listed rows write the form's own surface, and no drawable train row does.
-	await db.run("CREATE OR REPLACE TABLE held_forms (spr_id BIGINT, query_shape VARCHAR, listed_rows BIGINT)")
+	await db.run("CREATE OR REPLACE TABLE held_forms (spr_id BIGINT, query_shape VARCHAR, listed_rows DOUBLE)")
 
 	if (listedShortAdminPath) {
 		// Every listed row counts once, whatever its source's weight: the match only asks whether one writes the surface.
@@ -502,7 +503,7 @@ export async function createProminentCoverageTables(
 		await db.run(`CREATE OR REPLACE TEMP TABLE listed_keyed AS ${keyedRowsSQL("", "listed_agg")}`)
 
 		await db.run(
-			"INSERT INTO held_forms SELECT f.spr_id, f.query_shape, sum(k.rows)::BIGINT FROM forms f " +
+			"INSERT INTO held_forms SELECT f.spr_id, f.query_shape, sum(k.rows)::DOUBLE FROM forms f " +
 				`JOIN listed_keyed k ON ${FORM_MATCH_SQL} WHERE k.rows > 0 AND NOT EXISTS (` +
 				"SELECT 1 FROM hits h WHERE h.spr_id = f.spr_id AND h.query_shape = f.query_shape AND h.rows > 0) " +
 				"GROUP BY f.spr_id, f.query_shape"
@@ -517,7 +518,7 @@ export async function createProminentCoverageTables(
 
 	// A place with several region abbreviations is covered in that shape by a row in any of them.
 	await db.run(
-		"CREATE OR REPLACE TABLE place_shapes AS SELECT spr_id, country, band, query_shape, sum(rows)::BIGINT AS rows, " +
+		"CREATE OR REPLACE TABLE place_shapes AS SELECT spr_id, country, band, query_shape, sum(rows)::DOUBLE AS rows, " +
 			"sum(draws) AS draws FROM counted_hits GROUP BY ALL"
 	)
 
@@ -537,8 +538,8 @@ export async function createProminentCoverageTables(
 	)
 
 	await db.run(
-		"CREATE OR REPLACE TABLE cells AS SELECT s.country, s.band, s.query_shape, sum(s.rows)::BIGINT AS rows, " +
-			"coalesce(sum(s.rows) FILTER (WHERE s.decile = 1), 0)::BIGINT AS decile1_rows, " +
+		"CREATE OR REPLACE TABLE cells AS SELECT s.country, s.band, s.query_shape, sum(s.rows)::DOUBLE AS rows, " +
+			"coalesce(sum(s.rows) FILTER (WHERE s.decile = 1), 0)::DOUBLE AS decile1_rows, " +
 			"sum(s.draws)::DOUBLE AS draws, coalesce(sum(s.draws) FILTER (WHERE s.decile = 1), 0)::DOUBLE AS decile1_draws, " +
 			"p.decile1_population_share " +
 			"FROM surface_rows s JOIN (SELECT DISTINCT p.country, p.band, p.query_shape FROM place_shapes p " +
@@ -862,7 +863,7 @@ export async function evaluateProminentCoverage(
 
 	const epochSources = await queryRows(
 		db,
-		"SELECT a.source, coalesce(any_value(s.per_row), 0) AS per_row, sum(a.rows)::BIGINT AS rows, sum(a.draws) AS draws " +
+		"SELECT a.source, coalesce(any_value(s.per_row), 0) AS per_row, sum(a.rows)::DOUBLE AS rows, sum(a.draws) AS draws " +
 			"FROM agg a LEFT JOIN source_rates s USING (source) GROUP BY a.source ORDER BY draws DESC, a.source",
 		(row) => ({
 			source: row.text("source"),
@@ -893,7 +894,7 @@ export async function evaluateProminentCoverage(
 
 	const coherence = await queryRows(
 		db,
-		"SELECT source, shape, sum(rows)::BIGINT AS rows FROM agg WHERE list_contains(tags, 'dependent_locality') " +
+		"SELECT source, shape, sum(rows)::DOUBLE AS rows FROM agg WHERE list_contains(tags, 'dependent_locality') " +
 			"AND NOT list_contains(tags, 'locality') GROUP BY ALL ORDER BY rows DESC",
 		(row) => ({ source: row.text("source"), shape: row.text("shape"), rows: row.number("rows") })
 	)

@@ -41,13 +41,14 @@ export const OVERTURE_DEFAULT_LICENSE = "CDLA-Permissive-2.0"
 const DEFAULT_COUNTRY_SEED = 20_260_922
 
 /**
- * One attested written form of a country's name, never a two-letter code (`countryRenderForms`).
+ * One attested written form of a country's name (`countryRenderForms`), including the
+ * country's own bare alpha-2 code only when trailing a postcode of that same country (#3519).
  *
  * Raises rather than returning empty when the codex has no entry, so a requested
  * fraction cannot silently produce no country rows.
  */
-function countrySurfaceForm(country: string, random: () => number): string {
-	const forms = countryRenderForms(country)
+function countrySurfaceForm(country: string, random: () => number, afterPostcode: boolean): string {
+	const forms = countryRenderForms(country, { afterPostcode })
 
 	if (!forms.length) {
 		throw new Error(
@@ -238,7 +239,7 @@ export function createOvertureAdapter(): CorpusAdapter {
 				// Overture rows are country-implicit, so the surface form goes into `components`
 				// and each country's layout decides where the country lands in the rendered string.
 				if (countryFraction > 0 && random() < countryFraction) {
-					components.country = countrySurfaceForm(country, random)
+					components.country = countrySurfaceForm(country, random, Boolean(components.postcode))
 				}
 
 				const rendered = formatCorpusRow(components, country, { singleLine: true })

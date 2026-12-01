@@ -116,4 +116,66 @@ describe("readListedGroups", () => {
 
 		await expect(readListedGroups(manifest)).rejects.toThrow(`records ${"0".repeat(64)}`)
 	})
+
+	it("sums coalesce(draw_weight, 1.0) when draw_weight is present and falls back to 1.0 when absent (#3552)", async () => {
+		await using directory = await temporaryDirectory("prominent-weights-")
+		const path = directory.path.toString()
+
+		{
+			using db = await openDuckDB()
+
+			// Weighted parquet: Alpha gets 6.16 + NULL (coalesced to 1.0) = 7.16.
+			// Beta gets two floor rows at 0.44 = 0.88.
+			await db.run(
+				"COPY (SELECT * FROM (VALUES " +
+					`('Alpha', [0], [5], ['locality'], 'GB', 'wof-admin', 'wof-admin-1', NULL::VARCHAR, 6.16::DOUBLE), ` +
+					`('Alpha', [0], [5], ['locality'], 'GB', 'wof-admin', 'wof-admin-2', NULL::VARCHAR, NULL::DOUBLE), ` +
+					`('Beta', [0], [4], ['locality'], 'GB', 'wof-admin', 'wof-admin-3', NULL::VARCHAR, 0.44::DOUBLE), ` +
+					`('Beta', [0], [4], ['locality'], 'GB', 'wof-admin', 'wof-admin-4', NULL::VARCHAR, 0.44::DOUBLE)` +
+					`) AS t(${COLUMNS}, draw_weight)) TO '${path}/weighted.parquet' (FORMAT PARQUET)`
+			)
+
+			// Unweighted parquet without draw_weight column: Gamma gets 2 rows -> mass 2.0.
+			await db.run(
+				"COPY (SELECT * FROM (VALUES " +
+					`('Gamma', [0], [5], ['locality'], 'GB', 'tiger', 'tiger-1', NULL::VARCHAR), ` +
+					`('Gamma', [0], [5], ['locality'], 'GB', 'tiger', 'tiger-2', NULL::VARCHAR)` +
+					`) AS t(${COLUMNS})) TO '${path}/unweighted.parquet' (FORMAT PARQUET)`
+			)
+		}
+
+		const manifest = `${path}/MANIFEST.json`
+
+		await writeLocalTextFile(
+			stringifyJSON({
+				files: [
+					{ path: `${path}/weighted.parquet`, split: "train", source: "wof-admin" },
+					{ path: `${path}/unweighted.parquet`, split: "train", source: "tiger" },
+				],
+			}),
+			manifest
+		)
+
+		const scan = await scanShortAdminRows({ manifest, out: path })
+
+		expect(scan.short_admin_train_rows).toBe(6)
+
+		using db = await openDuckDB()
+
+		const rows = (
+			await db.runAndReadAll(
+				`SELECT s1, source, rows FROM read_parquet('${path}/short-admin-rows.parquet') ORDER BY s1`
+			)
+		)
+			.getRowObjectsJson()
+			.map((row) => ({ s1: String(row.s1), source: String(row.source), rows: Number(row.rows) }))
+
+		expect(rows).toHaveLength(3)
+		expect(rows[0]!.s1).toBe("alpha")
+		expect(rows[0]!.rows).toBeCloseTo(7.16, 6)
+		expect(rows[1]!.s1).toBe("beta")
+		expect(rows[1]!.rows).toBeCloseTo(0.88, 6)
+		expect(rows[2]!.s1).toBe("gamma")
+		expect(rows[2]!.rows).toBeCloseTo(2, 6)
+	})
 })

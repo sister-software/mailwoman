@@ -5,9 +5,16 @@
  *   `trailing-region` — the `«locality», «region»[, «country»]` admin tail,
  *   built from real `(locality, region)` WOF ancestor pairs.
  *
- *   A tuple's `postcodePlacement` selects where the postcode sits: `leading`
- *   (the default, so a tuples file written before the field existed is unchanged),
+ *   A tuple's `postcodePlacement` selects where the postcode sits: `leading`,
  *   `after_locality`, or `after_region`.
+ *   When absent, placement is inferred from the country's codex layout and postcode format
+ *   (defaulting to `leading` when unknown, so tuples files written before the field existed are unchanged).
+ *
+ *   For `after_locality` tuples (for example `Barcelona 6001, Venezuela`
+ *   and `Barcelona 6001, Anzoátegui, Venezuela`), the recipe emits rows both with
+ *   and without a region, omits synthetic house numbers so the locality-postcode pair
+ *   is never confused with a street-number tail, and adds anchor-varied contrast
+ *   rows for non-US four-digit postcode countries (#1821).
  *
  *   A bare `«region»` form is deliberately absent: teaching it as `region` would fight
  *   the locality/region ambiguity the dominance race arbitrates.
@@ -15,9 +22,16 @@
  *   row begins with the locality and teaches the model that the first segment is the locality.
  */
 
+import { formatAddress } from "@mailwoman/codex/address/format"
 import { lookupCanadianProvince } from "@mailwoman/codex/ca"
-import { lookupUSState } from "@mailwoman/codex/us"
+import { ISO2_TO_NAME } from "@mailwoman/codex/country"
+import { lookupUSState, US_STATE_BY_ABBREVIATION } from "@mailwoman/codex/us"
 import { mulberry32 as makeMulberry32 } from "@mailwoman/core/utils"
+import {
+	hasPostcodeForm,
+	postcodePlacement as codexPostcodePlacement,
+	postcodeSyntaxCountries,
+} from "@mailwoman/postcode/country-formats"
 
 import {
 	alignAndWrite,
@@ -29,6 +43,48 @@ import {
 } from "#recipes/scaffold"
 import { defaultRecipeSource } from "#recipes/sources"
 import { SurfaceOrigin } from "#types"
+
+const US_CONTRAST_REGIONS: readonly string[] = Object.values(US_STATE_BY_ABBREVIATION)
+// country-branch: #1821 anchor contrasts test the US country frame independently of the region anchor.
+const US_COUNTRY_NAME = ISO2_TO_NAME.get("US") ?? "United States"
+
+/**
+ * Infers a country's postcode placement inside the admin tail from its codex
+ * address layout and libaddressinput postcode placement, defaulting to `leading`
+ * when the country is unknown or prints postcodes before the locality.
+ */
+function inferPostcodePlacement(cc: string): PostcodePlacement {
+	const country = cc.trim().toUpperCase()
+
+	if (!country || codexPostcodePlacement(country) !== "after_locality") return "leading"
+
+	const probe = formatAddress({ locality: "__LOC__", region: "__REG__", postcode: "__PC__" }, country, {
+		singleLine: true,
+	})
+
+	if (probe) {
+		const regionAt = probe.indexOf("__REG__")
+		const postcodeAt = probe.indexOf("__PC__")
+
+		if (regionAt !== -1 && postcodeAt !== -1 && regionAt < postcodeAt) {
+			return "after_region"
+		}
+	}
+
+	return "after_locality"
+}
+
+/**
+ * Non-US countries whose postcode syntax accepts a four-digit numeric postcode,
+ * derived from `@mailwoman/postcode` rather than a static country list.
+ */
+function nonUSFourDigitPostcodeCountries(): readonly string[] {
+	// country-branch: #1821 targets non-US four-digit postcode countries whose locality-postcode
+	// tails collapse to street + house_number outside the US country frame.
+	return postcodeSyntaxCountries().filter((cc) => cc !== "US" && hasPostcodeForm("6001", cc))
+}
+
+const FOUR_DIGIT_NON_US_COUNTRIES: ReadonlySet<string> = new Set(nonUSFourDigitPostcodeCountries())
 
 /**
  * The region code an address line in this country writes, or `null` where the region name is written out.
@@ -78,26 +134,45 @@ export const trailingRegionRecipe: CorpusRecipe = {
 			const region = String(t.region ?? "").trim()
 			const country = String(t.country ?? "").trim()
 			const dependentLocality = String(t.dependentLocality ?? "").trim()
+			const postcode = String(t.postcode ?? "").trim()
+
+			const cc = String(t.cc ?? "")
+				.trim()
+				.toUpperCase()
+
+			const placement = (t.postcodePlacement as PostcodePlacement | undefined) ?? inferPostcodePlacement(cc)
+
+			const allowRegionlessAfterLocality = placement === "after_locality" && postcode.length > 0 && country.length > 0
 
 			// A pair whose region equals its locality provides no signal about the boundary this recipe teaches.
-			if (!locality || !region || locality === region) {
+			// Region-less tuples are admitted only for `after_locality` postcode tails with a country
+			// (e.g. `Barcelona 6001, Venezuela`), where the postcode separates locality from country.
+			if (!locality || (region && locality === region) || (!region && !allowRegionlessAfterLocality)) {
 				skipped++
 
 				continue
 			}
 
-			const withCountry = read % 2 === 0 && country.length > 0
-			const postcode = String(t.postcode ?? "").trim()
+			const withCountry = !region ? true : read % 2 === 0 && country.length > 0
+			// For `after_locality` rows with a region and country, alternate between
+			// `«locality» «postcode», «region», «country»` and `«locality» «postcode», «country»`.
+			const includeRegion = Boolean(region) && !(allowRegionlessAfterLocality && withCountry && read % 4 === 0)
 
-			// The house number is the second trigger: the postcode discards the region,
-			// the house number then displaces the locality.
-			const withHouseNumber = postcode.length > 0 && read % 4 === 1
+			// The house number is the second trigger for `leading` / `after_region` rows:
+			// the postcode discards the region, and the house number then displaces the locality.
+			// `after_locality` rows omit synthetic house numbers so `«locality» «postcode»`
+			// never co-occurs with a house number on a streetless tail.
+			const withHouseNumber = postcode.length > 0 && placement !== "after_locality" && read % 4 === 1
 			const houseNumber = withHouseNumber ? String((read % 97) + 1) : ""
 
-			const components: Record<string, string> = { locality, region }
+			const components: Record<string, string> = { locality }
 
 			if (dependentLocality && dependentLocality !== locality) {
 				components["dependent_locality"] = dependentLocality
+			}
+
+			if (includeRegion) {
+				components["region"] = region
 			}
 
 			if (withCountry) {
@@ -112,25 +187,26 @@ export const trailingRegionRecipe: CorpusRecipe = {
 				components["house_number"] = houseNumber
 			}
 
-			const placement = (t.postcodePlacement as PostcodePlacement | undefined) ?? "leading"
 			const bareLocality = postcode && placement === "after_locality" ? `${locality} ${postcode}` : locality
 
 			const localitySegment = components["dependent_locality"] ? `${dependentLocality}, ${bareLocality}` : bareLocality
 
 			// The code alternates with the region name rather than replacing it:
 			// both forms are posted and the resolver matches on the name.
-			const regionCode = read % 3 === 2 ? regionCodeSurface(String(t.cc ?? ""), region) : null
+			const regionCode = includeRegion && read % 3 === 2 ? regionCodeSurface(cc, region) : null
 			const regionSurface = regionCode ?? region
 
-			if (regionCode) {
+			if (includeRegion && regionCode) {
 				components["region"] = regionCode
 			}
 
 			const regionSegment = postcode && placement === "after_region" ? `${regionSurface} ${postcode}` : regionSurface
 
-			const tail = withCountry
-				? `${localitySegment}, ${regionSegment}, ${country}`
-				: `${localitySegment}, ${regionSegment}`
+			const tail = includeRegion
+				? withCountry
+					? `${localitySegment}, ${regionSegment}, ${country}`
+					: `${localitySegment}, ${regionSegment}`
+				: `${localitySegment}, ${country}`
 
 			const leadingPostcode = postcode && placement === "leading" ? `${postcode} ` : ""
 			const head = withHouseNumber ? `${houseNumber}, ${leadingPostcode}` : leadingPostcode
@@ -143,7 +219,7 @@ export const trailingRegionRecipe: CorpusRecipe = {
 			const canonical = {
 				raw,
 				components,
-				country: String(t.cc ?? "").trim() || "und",
+				country: cc || "und",
 				locale: String(t.locale ?? "und"),
 				source: sourceLabel,
 				source_id,
@@ -162,6 +238,60 @@ export const trailingRegionRecipe: CorpusRecipe = {
 				emitted++
 			} else {
 				skipped++
+			}
+
+			// #1821 anchor contrasts: US competence on `«locality» «postcode», «region», «country»`
+			// requires both a US region and `United States`.
+			// These contrast pairs vary each anchor independently so neither anchor by
+			// itself decides the locality-postcode boundary.
+			if (
+				placement === "after_locality" &&
+				includeRegion &&
+				withCountry &&
+				read % 8 === 2 &&
+				FOUR_DIGIT_NON_US_COUNTRIES.has(cc) &&
+				/^\d{4}$/u.test(postcode)
+			) {
+				const usRegion = US_CONTRAST_REGIONS[read % US_CONTRAST_REGIONS.length]!
+
+				const contrastRows: Array<{ suffix: string; regionValue: string; countryValue: string }> = [
+					{ suffix: "contrast-us-region", regionValue: usRegion, countryValue: country },
+					{ suffix: "contrast-us-country", regionValue: regionSurface, countryValue: US_COUNTRY_NAME },
+				]
+
+				for (const contrast of contrastRows) {
+					const contrastComponents: Record<string, string> = {
+						locality,
+						postcode,
+						region: contrast.regionValue,
+						country: contrast.countryValue,
+					}
+
+					if (components["dependent_locality"]) {
+						contrastComponents["dependent_locality"] = components["dependent_locality"]
+					}
+
+					const contrastCanonical = {
+						raw: `${localitySegment}, ${contrast.regionValue}, ${contrast.countryValue}`,
+						components: contrastComponents,
+						country: cc,
+						locale: String(t.locale ?? "und"),
+						source: sourceLabel,
+						source_id: recipeSourceID(sourceLabel, { ...contrastComponents, v: `${read}-${contrast.suffix}` }),
+						license: canonical.license,
+					}
+
+					if (
+						alignAndWrite(write, contrastCanonical, `trailing-region:${contrast.suffix}`, {
+							...TRAILING_REGION_PROVENANCE,
+							baseSourceID: t.sourceID ?? null,
+						})
+					) {
+						emitted++
+					} else {
+						skipped++
+					}
+				}
 			}
 		}
 

@@ -735,8 +735,9 @@ export interface ShortAdminScanRecord {
 
 /**
  * Writes `short-admin-rows.parquet`: the train rows whose spans are one to
- * {@linkcode SHORT_ADMIN_MAX_SPANS} of {@linkcode SHORT_ADMIN_TAGS}, counted by country,
- * source, ordered shape and the folded surface of each span.
+ * {@linkcode SHORT_ADMIN_MAX_SPANS} of {@linkcode SHORT_ADMIN_TAGS}, summed by
+ * `coalesce(draw_weight, 1.0)` (or `1.0` per row when the file has no `draw_weight` column)
+ * across country, source, ordered shape and the folded surface of each span (#3552).
  */
 export async function scanShortAdminRows(options: ShortAdminScanOptions): Promise<ShortAdminScanRecord> {
 	const startedAt = Date.now()
@@ -754,7 +755,7 @@ export async function scanShortAdminRows(options: ShortAdminScanOptions): Promis
 
 	await db.run(
 		"CREATE TEMP TABLE agg (country VARCHAR, source VARCHAR, shape VARCHAR, s1 VARCHAR, s2 VARCHAR, s3 VARCHAR, " +
-			`${options.groups ? "g VARCHAR, " : ""}n BIGINT)`
+			`${options.groups ? "g VARCHAR, " : ""}n DOUBLE)`
 	)
 
 	const tagList = SHORT_ADMIN_TAGS.map(quoted).join(", ")
@@ -765,12 +766,14 @@ export async function scanShortAdminRows(options: ShortAdminScanOptions): Promis
 		[1, 2, 3].map((i) => `CASE WHEN len(span_tags) >= ${i} THEN ${foldSurfaceSQL(surface(i))} END AS s${i}`).join(", ")
 
 	// A row's group is its `base_source_id`, else its own `source_id`, each read up to the last `#`.
-	const groupOf = async (file: TrainManifestFile) => {
-		const columns = await parquetColumnNames(localManifestFilePath(file.path))
+	const groupExprOf = (columns: readonly string[]) => {
 		const base = columns.includes("base_source_id") ? "CAST(base_source_id AS VARCHAR)" : "CAST(NULL AS VARCHAR)"
 
 		return recordIDSQL(`coalesce(${base}, CAST(source_id AS VARCHAR))`)
 	}
+
+	const groupOf = async (file: TrainManifestFile) =>
+		groupExprOf(await parquetColumnNames(localManifestFilePath(file.path)))
 
 	const rowFilter = `len(span_tags) BETWEEN 1 AND ${SHORT_ADMIN_MAX_SPANS} AND list_has_all([${tagList}], span_tags)`
 
@@ -797,14 +800,16 @@ export async function scanShortAdminRows(options: ShortAdminScanOptions): Promis
 		if (options.limitFiles && filesRead >= options.limitFiles) break
 
 		const trainFile = file.split !== "val" && file.split !== "test"
-		const group = trainFile && (options.groups || options.listed) ? await groupOf(file) : null
+		const columns = trainFile ? await parquetColumnNames(localManifestFilePath(file.path)) : null
+		const group = columns && (options.groups || options.listed) ? groupExprOf(columns) : null
+		const weightExpr = columns?.includes("draw_weight") ? "coalesce(draw_weight::DOUBLE, 1.0)" : "1.0::DOUBLE"
 
 		const staged = await stageTrainRows(
 			db,
 			options.manifest,
 			file,
 			manifest.deletions ?? [],
-			surfaces + (options.groups && group ? `, ${group} AS g` : ""),
+			`${surfaces}, ${weightExpr} AS w` + (options.groups && group ? `, ${group} AS g` : ""),
 			options.limits,
 			rowFilter + (options.listed && group ? ` AND ${group} NOT IN (SELECT g FROM listed_groups)` : "")
 		)
@@ -819,11 +824,11 @@ export async function scanShortAdminRows(options: ShortAdminScanOptions): Promis
 		rows += staged
 
 		if (staged) {
-			await db.run(`INSERT INTO agg SELECT ${keys}, count(*) FROM r GROUP BY ALL`)
+			await db.run(`INSERT INTO agg SELECT ${keys}, sum(w) FROM r GROUP BY ALL`)
 		}
 
 		if (filesRead % 50 === 0) {
-			await db.run(`CREATE TEMP TABLE agg_merged AS SELECT ${keys}, sum(n)::BIGINT AS n FROM agg GROUP BY ALL`)
+			await db.run(`CREATE TEMP TABLE agg_merged AS SELECT ${keys}, sum(n)::DOUBLE AS n FROM agg GROUP BY ALL`)
 
 			await db.run("DROP TABLE agg")
 			await db.run("ALTER TABLE agg_merged RENAME TO agg")
@@ -836,7 +841,7 @@ export async function scanShortAdminRows(options: ShortAdminScanOptions): Promis
 	}
 
 	await db.run(
-		`COPY (SELECT ${keys}, sum(n)::BIGINT AS rows FROM agg GROUP BY ALL ` +
+		`COPY (SELECT ${keys}, sum(n)::DOUBLE AS rows FROM agg GROUP BY ALL ` +
 			`ORDER BY country, shape, s1, s2, s3, source${options.groups ? ", g" : ""}) TO ${quoted(`${options.out}/short-admin-rows.parquet`)} (FORMAT PARQUET)`
 	)
 
@@ -951,7 +956,7 @@ export async function measureCoverage(options: { out: string; limits?: DuckDBLim
 	)
 
 	await db.run(
-		"CREATE TABLE hits AS SELECT f.spr_id, f.query_shape, a.tags[1] AS place_tag, sum(a.rows)::BIGINT AS rows " +
+		"CREATE TABLE hits AS SELECT f.spr_id, f.query_shape, a.tags[1] AS place_tag, sum(a.rows)::DOUBLE AS rows " +
 			"FROM forms f JOIN p ON p.spr_id = f.spr_id JOIN a ON a.country = f.country AND a.s1 = p.fold AND " +
 			"((f.query_shape = 'bare' AND len(a.tags) = 1) OR " +
 			"(f.query_shape = 'country' AND len(a.tags) = 2 AND a.tags[2] = 'country') OR " +
@@ -961,10 +966,10 @@ export async function measureCoverage(options: { out: string; limits?: DuckDBLim
 
 	await db.run(
 		`COPY (SELECT p.spr_id, p.country, p.band, p.name, p.decile, p.by_rank, p.capital, p.postal_name, f.query_shape, ` +
-			"coalesce(sum(h.rows), 0)::BIGINT AS rows, " +
-			"coalesce(sum(h.rows) FILTER (WHERE h.place_tag = 'locality'), 0)::BIGINT AS rows_locality, " +
-			"coalesce(sum(h.rows) FILTER (WHERE h.place_tag = 'dependent_locality'), 0)::BIGINT AS rows_dependent_locality, " +
-			"coalesce(sum(h.rows) FILTER (WHERE h.place_tag NOT IN ('locality', 'dependent_locality')), 0)::BIGINT AS rows_other_tag " +
+			"coalesce(sum(h.rows), 0)::DOUBLE AS rows, " +
+			"coalesce(sum(h.rows) FILTER (WHERE h.place_tag = 'locality'), 0)::DOUBLE AS rows_locality, " +
+			"coalesce(sum(h.rows) FILTER (WHERE h.place_tag = 'dependent_locality'), 0)::DOUBLE AS rows_dependent_locality, " +
+			"coalesce(sum(h.rows) FILTER (WHERE h.place_tag NOT IN ('locality', 'dependent_locality')), 0)::DOUBLE AS rows_other_tag " +
 			"FROM (SELECT DISTINCT spr_id, query_shape FROM forms) f JOIN p ON p.spr_id = f.spr_id " +
 			"LEFT JOIN hits h ON h.spr_id = f.spr_id AND h.query_shape = f.query_shape GROUP BY ALL) " +
 			`TO ${quoted(`${options.out}/place-shapes.parquet`)} (FORMAT PARQUET)`
@@ -979,7 +984,7 @@ export async function measureCoverage(options: { out: string; limits?: DuckDBLim
 			"count(*) FILTER (WHERE CASE WHEN band = 'locality' THEN rows_locality > 0 " +
 			"WHEN query_shape = 'parent' THEN rows_dependent_locality > 0 " +
 			"ELSE rows_locality + rows_dependent_locality > 0 END) AS covered_expected_tag, " +
-			"sum(rows)::BIGINT AS rows FROM read_parquet(" +
+			"sum(rows)::DOUBLE AS rows FROM read_parquet(" +
 			quoted(`${options.out}/place-shapes.parquet`) +
 			") GROUP BY ALL) " +
 			`TO ${quoted(`${options.out}/coverage.parquet`)} (FORMAT PARQUET)`

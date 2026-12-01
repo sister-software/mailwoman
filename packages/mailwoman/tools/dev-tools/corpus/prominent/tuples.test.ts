@@ -89,6 +89,61 @@ describe("readSizingCells", () => {
 		expect(sized?.target).toBeCloseTo(0.25)
 		expect(sized?.target).toBe(graded?.target)
 	})
+
+	it("carries weighted expected-draw mass (0.44 floor vs 6.16 high) through readSizingCells (#3552)", async () => {
+		await using directory = await temporaryDirectory("prominent-sizing-weighted-")
+		const path = directory.path.toString()
+
+		{
+			using db = await openDuckDB()
+
+			await db.run(
+				"COPY (SELECT * FROM (VALUES " +
+					"(1, 'GB', 'locality', 'Alpha', 'alpha', 1, 1, true, false, 'importance', NULL, NULL, NULL, 1000, NULL, NULL, []::VARCHAR[], 'none', false), " +
+					"(2, 'GB', 'locality', 'Gamma', 'gamma', 9, 9, false, false, 'importance', NULL, NULL, NULL, 1000, NULL, NULL, []::VARCHAR[], 'none', false)" +
+					") AS t(spr_id, country, band, name, fold, decile, rank, by_rank, capital, score_source, geonames_check, geonames_km, " +
+					`geonames_id, population_used, parent_locality, region, region_abbrs, postal_evidence, postal_pair)) TO '${path}/places.parquet' (FORMAT PARQUET)`
+			)
+
+			// Alpha has high weight 6.16.
+			// Gamma has 50 floor rows (50 * 0.44 = 22.0).
+			await db.run(
+				"COPY (SELECT * FROM (VALUES ('GB', 'wof-admin', 'locality', 'alpha', NULL, NULL::VARCHAR, 6.16::DOUBLE), " +
+					"('GB', 'wof-admin', 'locality', 'gamma', NULL, NULL, 22.0::DOUBLE)) AS t(country, source, shape, s1, s2, s3, rows)) " +
+					`TO '${path}/short-admin-rows.parquet' (FORMAT PARQUET)`
+			)
+		}
+
+		await writeLocalTextFile(
+			stringifyJSON({
+				version: PROMINENT_PLACES_RECORD_VERSION,
+				places_sha256: await sha256File(`${path}/places.parquet`),
+			}),
+			`${path}/PLACES.json`
+		)
+
+		const rates: EpochRates = {
+			draws: 100,
+			perAdmittedRow: new Map([["wof-admin", 2]]),
+			admission: new Map([["GB", 1]]),
+		}
+
+		using sizing = await openDuckDB()
+
+		const bare = (
+			await readSizingCells(sizing, {
+				places: `${path}/places.parquet`,
+				shortAdminRows: `${path}/short-admin-rows.parquet`,
+				rates,
+				listedShortAdminRows: null,
+			})
+		).find((cell) => cell.query_shape === "bare")!
+
+		expect(bare.rows).toBeCloseTo(28.16, 6)
+		expect(bare.decile1_rows).toBeCloseTo(6.16, 6)
+		expect(bare.draws).toBeCloseTo(56.32, 6)
+		expect(bare.decile1_draws).toBeCloseTo(12.32, 6)
+	})
 })
 
 it("gives no place more than the smallest equal share of a deficit, and the parts sum to the deficit", () => {

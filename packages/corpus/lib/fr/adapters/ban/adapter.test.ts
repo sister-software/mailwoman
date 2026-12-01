@@ -9,6 +9,7 @@ import { BAN_ADAPTER_ID, createBanAdapter } from "#fr/adapters/ban/adapter"
 import { runAdapter } from "#runner"
 import { writeStreetIndex } from "#street-index/write"
 import { readCanonicalRows, useScratchDir } from "#test-kit"
+import { alignRow } from "#utils"
 
 const scratch = useScratchDir("ban")
 
@@ -203,5 +204,64 @@ describe("ban adapter against fixture sample.csv", () => {
 		})
 
 		expect(a.sha256).toBe(b.sha256)
+	})
+
+	it("renders a deterministic ~5% share of French postcode-first and separator shapes with exact postcode spans", async () => {
+		const csv = scratch.path("postcode-first.csv")
+		const lines = ["id;id_fantoir;numero;rep;nom_voie;code_postal;code_insee;nom_commune"]
+
+		for (let i = 0; i < 600; i++) {
+			const num = String(i + 1)
+			const cp = String(35_000 + i)
+
+			lines.push(`47252_${String(i).padStart(4, "0")}_${num};472520001;${num};;Rue Mozart;${cp};47252;Commune-${i}`)
+		}
+
+		await writeLocalTextFile(lines.join("\n") + "\n", csv)
+
+		await runAdapter({
+			adapter: createBanAdapter(),
+			adapterOptions: { inputPath: csv },
+			outputDir: scratch.path,
+			corpusVersion: "0.1.0",
+		})
+
+		const rows = await readCanonicalRows(scratch.path, BAN_ADAPTER_ID)
+		expect(rows).toHaveLength(600)
+
+		const canonicalCount = rows.filter((r) => /^\d+ Rue Mozart, \d{5} Commune-\d+$/.test(r.raw)).length
+		const pcStreetLoc = rows.filter((r) => /^\d{5}, \d+ Rue Mozart, Commune-\d+$/.test(r.raw))
+		const pcCommaLoc = rows.filter((r) => /^\d{5}, Commune-\d+$/.test(r.raw))
+		const pcDashLoc = rows.filter((r) => /^\d{5} - Commune-\d+$/.test(r.raw))
+		const pcLocStreet = rows.filter((r) => /^\d{5}, Commune-\d+, \d+ Rue Mozart$/.test(r.raw))
+		const pcDashStreetLoc = rows.filter((r) => /^\d{5} - \d+ Rue Mozart, Commune-\d+$/.test(r.raw))
+
+		// Majority (~95%) stays in canonical French street-first order.
+		expect(canonicalCount).toBeGreaterThan(540)
+		expect(canonicalCount).toBeLessThan(595)
+
+		// All five postcode-first and separator shapes appear.
+		expect(pcStreetLoc.length).toBeGreaterThan(0)
+		expect(pcCommaLoc.length).toBeGreaterThan(0)
+		expect(pcDashLoc.length).toBeGreaterThan(0)
+		expect(pcLocStreet.length).toBeGreaterThan(0)
+		expect(pcDashStreetLoc.length).toBeGreaterThan(0)
+
+		// Every postcode-first and separator row aligns with `postcode` as its first span.
+		for (const row of [...pcStreetLoc, ...pcCommaLoc, ...pcDashLoc, ...pcLocStreet, ...pcDashStreetLoc]) {
+			const aligned = alignRow(row)
+
+			expect(aligned.kind, row.raw).toBe("labeled")
+
+			if (aligned.kind === "labeled") {
+				expect(aligned.row.span_tags?.[0]).toBe("postcode")
+				const start = aligned.row.span_starts?.[0]
+				const end = aligned.row.span_ends?.[0]
+
+				expect(start).toBeDefined()
+				expect(end).toBeDefined()
+				expect(aligned.row.raw.slice(start!, end!)).toBe(row.components.postcode)
+			}
+		}
 	})
 })

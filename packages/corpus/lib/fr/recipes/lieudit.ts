@@ -249,7 +249,7 @@ export const frLieuditRecipe: CorpusRecipe = {
 			// This keeps the byte-stream a function of `countryFraction` rather than of
 			// the mixture of jurisdictions in the input files.
 			if (countryFraction > 0 && random() < countryFraction) {
-				const forms = countryRenderForms(country)
+				const forms = countryRenderForms(country, { afterPostcode: Boolean(components.postcode) })
 
 				if (forms.length) {
 					const form = sample(forms, random)

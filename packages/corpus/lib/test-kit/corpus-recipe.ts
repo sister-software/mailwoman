@@ -31,6 +31,9 @@ export interface RecipeRow {
 	components?: Partial<Record<string, string>>
 	labels?: string[]
 	tokens?: string[]
+	span_tags?: string[]
+	span_starts?: number[]
+	span_ends?: number[]
 }
 
 /**

@@ -355,6 +355,36 @@ describe("applyCountryAppend (country-append fraction, #728 pattern)", () => {
 			"No COUNTRY_SURFACE_FORMS entry for ZZ_FAKE — add it to codex/country/country.ts before using --country-fraction"
 		)
 	})
+
+	it("includes the country's bare alpha-2 code only when the row carries a postcode (#3519)", () => {
+		const withPostcodeForms = new Set<string>()
+		const withoutPostcodeForms = new Set<string>()
+		const rngA = makeMulberry32(7)
+		const rngB = makeMulberry32(7)
+
+		for (let i = 0; i < 40; i++) {
+			const withPostcode: RenderedLocaleRow = {
+				raw: "12572 Township Road 1074, LA CRETE T0H 2H0",
+				components: { house_number: "12572", street: "Township Road 1074", locality: "LA CRETE", postcode: "T0H 2H0" },
+				locale: "en-CA",
+			}
+
+			applyCountryAppend(withPostcode, "CA", 1, rngA)
+			withPostcodeForms.add(withPostcode.components.country!)
+
+			const withoutPostcode: RenderedLocaleRow = {
+				raw: "12572 Township Road 1074, LA CRETE",
+				components: { house_number: "12572", street: "Township Road 1074", locality: "LA CRETE" },
+				locale: "en-CA",
+			}
+
+			applyCountryAppend(withoutPostcode, "CA", 1, rngB)
+			withoutPostcodeForms.add(withoutPostcode.components.country!)
+		}
+
+		expect(withPostcodeForms.has("CA")).toBe(true)
+		expect(withoutPostcodeForms.has("CA")).toBe(false)
+	})
 })
 
 describe("applyDistrictAsLocalityOverride (--district-as-locality tri-state)", () => {

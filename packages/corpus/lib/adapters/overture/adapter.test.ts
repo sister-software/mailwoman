@@ -295,4 +295,95 @@ describe("overture adapter", () => {
 
 		expect(a.sha256).toBe(b.sha256)
 	})
+
+	it("emits CA after a Canadian postcode and MX/MEX after a Mexican postcode, but never CA on a US address (#3519)", async () => {
+		const caRows = Array.from({ length: 30 }, (_, i) => ({
+			street: `Township Road ${1000 + i}`,
+			number: String(12_570 + i),
+			postcode: "T0H2H0",
+			locality: "LA CRETE",
+		}))
+
+		const caInput = await writeFixture(caRows)
+
+		await runAdapter({
+			adapter: createOvertureAdapter(),
+			adapterOptions: { inputPath: caInput, country: "CA", countryFraction: 1, seed: 42 },
+			outputDir: scratch.path,
+			corpusVersion: "0.1.0",
+		})
+
+		const caEmitted = await loadRows()
+		const caAlpha2 = caEmitted.filter((row) => row.components.country === "CA")
+
+		expect(caAlpha2.length).toBeGreaterThan(0)
+		expect(caAlpha2.every((row) => row.raw.endsWith("T0H 2H0, CA"))).toBe(true)
+
+		// Without a postcode, a Canadian row never emits bare `CA`.
+		await removePathIfPresent(scratch.path(OVERTURE_ADAPTER_ID))
+
+		const caNoPostcodeInput = await writeFixture(
+			Array.from({ length: 20 }, (_, i) => ({
+				street: `Main St ${i}`,
+				number: String(10 + i),
+				postcode: null,
+				locality: "LA CRETE",
+			}))
+		)
+
+		await runAdapter({
+			adapter: createOvertureAdapter(),
+			adapterOptions: { inputPath: caNoPostcodeInput, country: "CA", countryFraction: 1, seed: 42 },
+			outputDir: scratch.path,
+			corpusVersion: "0.1.0",
+		})
+
+		expect((await loadRows()).some((row) => row.components.country === "CA")).toBe(false)
+
+		// A US address never emits `CA` as a country.
+		await removePathIfPresent(scratch.path(OVERTURE_ADAPTER_ID))
+
+		const usInput = await writeFixture(
+			Array.from({ length: 30 }, (_, i) => ({
+				street: `Oak Ave ${i}`,
+				number: String(100 + i),
+				postcode: "90001",
+				locality: "Los Angeles",
+			}))
+		)
+
+		await runAdapter({
+			adapter: createOvertureAdapter(),
+			adapterOptions: { inputPath: usInput, country: "US", countryFraction: 1, seed: 42 },
+			outputDir: scratch.path,
+			corpusVersion: "0.1.0",
+		})
+
+		expect((await loadRows()).some((row) => row.components.country === "CA")).toBe(false)
+
+		// A Mexican address with postcode emits both `MX` and `MEX` as country.
+		await removePathIfPresent(scratch.path(OVERTURE_ADAPTER_ID))
+
+		const mxInput = await writeFixture(
+			Array.from({ length: 40 }, (_, i) => ({
+				street: `CALLE FRANCISCO SARABIA ${i}`,
+				number: String(900 + i),
+				postcode: "90337",
+				locality: "Apizaco",
+			}))
+		)
+
+		await runAdapter({
+			adapter: createOvertureAdapter(),
+			adapterOptions: { inputPath: mxInput, country: "MX", countryFraction: 1, seed: 42 },
+			outputDir: scratch.path,
+			corpusVersion: "0.1.0",
+		})
+
+		const mxEmitted = await loadRows()
+		const mxCountries = new Set(mxEmitted.map((row) => row.components.country))
+
+		expect(mxCountries.has("MX")).toBe(true)
+		expect(mxCountries.has("MEX")).toBe(true)
+	})
 })
