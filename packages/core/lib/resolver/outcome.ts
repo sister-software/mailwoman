@@ -247,7 +247,7 @@ export function unionOutcomes(a: readonly OutcomeMembership[], b: readonly Outco
 						contested: held.contested || member.contested,
 						sources: [...new Set([...held.sources, ...member.sources])],
 					}
-				: { ...member, sources: [...member.sources] }
+				: { ...member, sources: [...new Set(member.sources)] }
 		)
 	}
 

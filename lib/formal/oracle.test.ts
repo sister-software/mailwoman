@@ -15,7 +15,14 @@ import { validateTree } from "@mailwoman/core/decoder/validate-tree"
 import { pathExists } from "@mailwoman/core/fs/readers/stat"
 import { repoRootPath } from "@mailwoman/core/paths"
 import type { ResolvedPlace } from "@mailwoman/core/resolver"
-import { type OutcomeLayer, type OutcomeMembership, outcomeSatisfies } from "@mailwoman/core/resolver/outcome"
+import {
+	checkOutcomeOptions,
+	type OutcomeLayer,
+	type OutcomeMembership,
+	OutcomeRequestError,
+	outcomeSatisfies,
+	unionOutcomes,
+} from "@mailwoman/core/resolver/outcome"
 import { runFileSync, spawnProcessSync } from "@mailwoman/core/scripting/process"
 import { parseJSONStrict, stringifyJSON } from "@mailwoman/core/values/json"
 import { type CoverageBasis, requireExclusionBasis } from "@mailwoman/evidence/coverage"
@@ -30,15 +37,27 @@ import {
 } from "@mailwoman/license-worker/ledger/machines"
 import type { LicenseState } from "@mailwoman/license-worker/ledger/schema"
 import { publicLicenseStatus } from "@mailwoman/license-worker/policy"
+import { summarizeLicense } from "@mailwoman/license/obligations"
 import { deploymentAdmission, trainingAdmission } from "@mailwoman/license/product/entitlement"
 import {
 	licenseExpiryInstant,
 	LicenseKeyPayloadSchema,
 	type TrainingGrantVerification,
 } from "@mailwoman/license/product/token"
+import {
+	routeFamilyForText,
+	routeFamilyWithLeadingRun,
+	routeFamilyWithPostcode,
+} from "@mailwoman/neural/classifier/script-router"
 import { repeatsSingletonTag } from "@mailwoman/neural/decode/cardinality-filter"
+import {
+	decodeSegmentationsKBest,
+	decodeSemiMarkov,
+	type SemiCRFTransitions,
+} from "@mailwoman/neural/decode/semi-markov"
 import { buildBIOEndMask, buildBIOStartMask, buildBIOTransitionMask, viterbi } from "@mailwoman/neural/decode/viterbi"
 import { packByteUnitsToWindow, segmentByteUnits } from "@mailwoman/neural/input/byte-units"
+import { adminContainmentVerdict, partitionByContainment } from "@mailwoman/resolver/admin/containment"
 import { conformanceKey, type OutcomeOrder, partitionByOutcome } from "@mailwoman/resolver/outcome/ordering"
 import { evaluateReleaseSpec, type PairedRow } from "mailwoman/tools/eval-harness/release/evaluate"
 import { type ReleaseRequirementSpec, validateReleaseSpec } from "mailwoman/tools/eval-harness/release/requirements"
@@ -1097,5 +1116,412 @@ describe.skipIf(!HAS_ORACLE_BINARY)("Lean 4 formal oracle differential checks", 
 
 		expect(zeroWidth.status).toBe(1)
 		expect(zeroWidth.parsed.ok).toBe(false)
+	})
+
+	it("matches decodeSegmentationsKBest and decodeSemiMarkov across 120 random semi-Markov instances", () => {
+		const rng = createSeededRandom(0x4d_57_03_01)
+		const segmentTypes = ["O", "street", "locality", "postcode"]
+		const labels = ["O", "B-street", "I-street", "B-locality", "I-locality", "B-postcode", "I-postcode"]
+
+		interface SemiMarkovCase {
+			seqLen: number
+			maxSpan: number
+			k: number
+			spanScores: number[][][]
+			transitions: number[][]
+			startTransitions: number[]
+			endTransitions: number[]
+		}
+
+		const cases: SemiMarkovCase[] = []
+
+		for (let trial = 0; trial < 120; trial++) {
+			const seqLen = 1 + Math.floor(rng() * 7)
+			const maxSpan = 1 + Math.floor(rng() * 3)
+			const k = 1 + Math.floor(rng() * 5)
+			const n = segmentTypes.length
+			const intScore = () => Math.floor(rng() * 21) - 10
+
+			const spanScores: number[][][] = []
+
+			for (let pos = 0; pos < seqLen; pos++) {
+				const perPos: number[][] = []
+
+				for (let lenIdx = 0; lenIdx < maxSpan; lenIdx++) {
+					perPos.push(Array.from({ length: n }, () => intScore()))
+				}
+
+				spanScores.push(perPos)
+			}
+
+			const transitions = Array.from({ length: n }, () => Array.from({ length: n }, () => intScore()))
+			const startTransitions = Array.from({ length: n }, () => intScore())
+			const endTransitions = Array.from({ length: n }, () => intScore())
+
+			cases.push({ seqLen, maxSpan, k, spanScores, transitions, startTransitions, endTransitions })
+		}
+
+		const responses = runOracleBatch<{
+			bestScore: number | null
+			hypotheses: Array<{
+				score: number
+				segments: Array<{ start: number; length: number; typeID: number }>
+				roundTripExact: boolean
+			}>
+		}>(
+			cases.map((c) => ({
+				op: "semi_markov_decode",
+				seqLen: c.seqLen,
+				numTypes: segmentTypes.length,
+				maxSpan: c.maxSpan,
+				k: c.k,
+				spanScores: c.spanScores,
+				transitions: c.transitions,
+				startTransitions: c.startTransitions,
+				endTransitions: c.endTransitions,
+			}))
+		)
+
+		for (const [index, c] of cases.entries()) {
+			const expected = responses[index]!
+
+			const grammar: SemiCRFTransitions = {
+				segmentTypes,
+				maxSpan: c.maxSpan,
+				transitions: c.transitions,
+				startTransitions: c.startTransitions,
+				endTransitions: c.endTransitions,
+			}
+
+			const actualKBest = decodeSegmentationsKBest(c.spanScores, c.seqLen, grammar, c.k)
+
+			expect(actualKBest).toHaveLength(expected.hypotheses.length)
+			expect(actualKBest[0]!.score).toBe(expected.bestScore)
+
+			for (const [rank, hyp] of actualKBest.entries()) {
+				const leanHyp = expected.hypotheses[rank]!
+
+				expect(hyp.score).toBe(leanHyp.score)
+				expect(leanHyp.roundTripExact).toBe(true)
+
+				const covered = hyp.segments.flatMap((s) => Array.from({ length: s.length }, (_, o) => s.start + o))
+
+				expect(covered).toEqual(Array.from({ length: c.seqLen }, (_, i) => i))
+
+				for (const seg of hyp.segments) {
+					if (seg.typeID === 0) {
+						expect(seg).toHaveLength(1)
+					}
+				}
+			}
+
+			const oneBest = decodeSemiMarkov(c.spanScores, c.seqLen, grammar, labels)
+
+			expect(oneBest.score).toBe(expected.bestScore)
+			expect(oneBest.path).toHaveLength(c.seqLen)
+		}
+	})
+
+	it("matches summarizeLicense and verifies SPDX AST branch algebra against flat union", () => {
+		const validCases: Array<{ expression: string; admitted: string[]; expectedSatisfies: boolean }> = [
+			{ expression: "AGPL-3.0-only OR LicenseRef-Commercial", admitted: ["attribution"], expectedSatisfies: true },
+			{ expression: "AGPL-3.0-only OR LicenseRef-Commercial", admitted: [], expectedSatisfies: false },
+			{ expression: "AGPL-3.0-only AND LicenseRef-Commercial", admitted: ["attribution"], expectedSatisfies: false },
+			{
+				expression: "AGPL-3.0-only AND LicenseRef-Commercial",
+				admitted: ["attribution", "share_alike", "source_offer"],
+				expectedSatisfies: true,
+			},
+			{ expression: "(MIT OR Apache-2.0) and CC0-1.0", admitted: ["attribution"], expectedSatisfies: true },
+			{ expression: "CC0-1.0 OR ODbL-1.0", admitted: [], expectedSatisfies: true },
+			{ expression: "CC0-1.0 AND ODbL-1.0", admitted: ["attribution"], expectedSatisfies: false },
+			{
+				expression: "Apache-2.0 WITH LLVM-exception AND DL-DE-ZERO-2.0",
+				admitted: ["attribution"],
+				expectedSatisfies: true,
+			},
+			{ expression: "MIT OR NOASSERTION", admitted: ["attribution"], expectedSatisfies: true },
+			{ expression: "MIT AND NOASSERTION", admitted: ["attribution"], expectedSatisfies: false },
+			{ expression: "LicenseRef-USGov-Public-Domain", admitted: [], expectedSatisfies: true },
+			{ expression: "ODC-By-1.0 OR CC-BY-SA-4.0", admitted: ["attribution"], expectedSatisfies: true },
+		]
+
+		const malformedCases = ["MIT AND", "A AND OR B", "(MIT OR Apache-2.0", ""]
+
+		const responses = runOracleBatch<{
+			valid: boolean
+			terms: string[]
+			obligations: string[]
+			unrecognized: string[]
+			branches: string[][]
+			satisfies: boolean
+		}>([
+			...validCases.map((c) => ({ op: "spdx_eval", expression: c.expression, admitted: c.admitted })),
+			...malformedCases.map((expression) => ({ op: "spdx_eval", expression, admitted: ["attribution"] })),
+		])
+
+		for (const [index, c] of validCases.entries()) {
+			const lean = responses[index]!
+			const tsSummary = summarizeLicense(c.expression)
+
+			expect(lean.valid).toBe(true)
+			expect(lean.satisfies).toBe(c.expectedSatisfies)
+			expect(tsSummary.identifiers).toEqual(lean.terms)
+			expect(tsSummary.obligations).toEqual(lean.obligations)
+			expect(tsSummary.unrecognized).toEqual(lean.unrecognized)
+
+			// DNF soundness: every branch obligation is a subset of the flat union.
+			for (const branch of lean.branches) {
+				for (const ob of branch) {
+					expect(lean.obligations).toContain(ob)
+				}
+			}
+		}
+
+		for (let i = 0; i < malformedCases.length; i++) {
+			const lean = responses[validCases.length + i]!
+
+			expect(lean.valid).toBe(false)
+			expect(lean.satisfies).toBe(false)
+			expect(lean.branches).toEqual([])
+		}
+	})
+
+	it("matches checkOutcomeOptions, unionOutcomes, partitionByContainment, and adminContainmentVerdict", () => {
+		const rng = createSeededRandom(0x4d_57_03_02)
+
+		const vocabulary = [
+			{ id: 1, name: "place", facet: "identity" as const },
+			{ id: 2, name: "place.building", facet: "identity" as const },
+			{ id: 3, name: "place.building.residence", facet: "identity" as const },
+			{ id: 4, name: "place.street", facet: "identity" as const },
+			{ id: 5, name: "admin", facet: "identity" as const },
+			{ id: 6, name: "admin.locality", facet: "identity" as const },
+		]
+
+		const vocabNames = vocabulary.map((v) => v.name)
+
+		const optionCases: Array<{ hint: string | null; filter: string[] | null }> = [
+			{ hint: "place.building.residence", filter: ["place"] },
+			{ hint: "place.building", filter: ["place.building"] },
+			{ hint: "admin.locality", filter: ["place"] },
+			{ hint: "unknown.kind", filter: ["place"] },
+			{ hint: "place", filter: ["admin", "bad.kind"] },
+			{ hint: null, filter: ["place", "admin"] },
+			{ hint: "place.street", filter: null },
+		]
+
+		const optResponses = runOracleBatch<{ ok: boolean; error: string | null; id: string | null }>(
+			optionCases.map((c) => ({
+				op: "resolver_check_outcome_options",
+				vocabulary: vocabNames,
+				hint: c.hint,
+				filter: c.filter,
+			}))
+		)
+
+		for (const [index, c] of optionCases.entries()) {
+			const expected = optResponses[index]!
+
+			let actualError: string | null = null
+
+			try {
+				checkOutcomeOptions(
+					{
+						...(c.hint != null ? { outcomeHint: c.hint } : {}),
+						...(c.filter != null ? { outcomeFilter: c.filter } : {}),
+					},
+					vocabulary
+				)
+			} catch (error) {
+				expect(error).toBeInstanceOf(OutcomeRequestError)
+				actualError = (error as OutcomeRequestError).code
+			}
+
+			expect(actualError === null).toBe(expected.ok)
+			expect(actualError).toBe(expected.error)
+		}
+
+		// Differential test for unionOutcomes across 100 random pairs.
+		const unionCases: Array<{ a: OutcomeMembership[]; b: OutcomeMembership[] }> = []
+		const sourcePool = ["wof", "overture", "osm", "ban", "oa"]
+
+		for (let trial = 0; trial < 100; trial++) {
+			const makeList = (): OutcomeMembership[] => {
+				const count = Math.floor(rng() * 5)
+
+				return Array.from({ length: count }, () => ({
+					outcome: vocabNames[Math.floor(rng() * vocabNames.length)]!,
+					contested: rng() < 0.35,
+					sources: Array.from(
+						{ length: 1 + Math.floor(rng() * 3) },
+						() => sourcePool[Math.floor(rng() * sourcePool.length)]!
+					),
+				}))
+			}
+
+			unionCases.push({ a: makeList(), b: makeList() })
+		}
+
+		const unionResponses = runOracleBatch<OutcomeMembership[]>(
+			unionCases.map((c) => ({ op: "resolver_union_outcomes", a: c.a, b: c.b }))
+		)
+
+		for (const [index, c] of unionCases.entries()) {
+			const actual = unionOutcomes(c.a, c.b)
+			const expected = [...unionResponses[index]!].toSorted((x, y) => x.outcome.localeCompare(y.outcome))
+
+			expect(actual.map((m) => m.outcome)).toEqual(expected.map((m) => m.outcome))
+			expect(actual.map((m) => m.contested)).toEqual(expected.map((m) => m.contested))
+
+			for (const [mIdx, m] of actual.entries()) {
+				expect([...m.sources].toSorted()).toEqual([...expected[mIdx]!.sources].toSorted())
+			}
+		}
+
+		// Differential test for partitionByContainment + adminContainmentVerdict across 150 random lists.
+		const containCases: Array<
+			Array<{ id: number; isContained: boolean; isExact: boolean; containedByQualifier: boolean | null }>
+		> = []
+
+		for (let trial = 0; trial < 150; trial++) {
+			const count = Math.floor(rng() * 12)
+
+			const rows = Array.from({ length: count }, (_, id) => {
+				const stampRoll = rng()
+				const containedByQualifier = stampRoll < 0.33 ? null : stampRoll < 0.66 ? false : true
+
+				return {
+					id,
+					isContained: rng() < 0.5,
+					isExact: rng() < 0.5,
+					containedByQualifier,
+				}
+			})
+
+			containCases.push(rows)
+		}
+
+		const containResponses = runOracleBatch<{ ids: number[]; verdict: string }>(
+			containCases.map((rows) => ({ op: "resolver_partition_by_containment", rows }))
+		)
+
+		for (const [index, rows] of containCases.entries()) {
+			const expected = containResponses[index]!
+
+			const actualRows = partitionByContainment(
+				rows,
+				(r) => r.isContained,
+				(r) => r.isExact
+			)
+
+			const actualVerdict = adminContainmentVerdict(rows)
+
+			expect(actualRows.map((r) => r.id)).toEqual(expected.ids)
+			expect(actualVerdict).toBe(expected.verdict)
+		}
+	})
+
+	it("verifies ScriptRouter declaration-order independence and abstention-extension monotonicity", () => {
+		// Live TS abstention-extension check across diverse multilingual inputs.
+		const texts = [
+			"123 Main St, New York, NY 10001",
+			"〒100-0005 東京都千代田区丸の内1-9-1",
+			"1-9-1 Marunouchi, Chiyoda-ku, Tokyo 100-0005",
+			"Far East Chinese 口福羊汤, 13 Gerrard St, London",
+			"ул. Тверская 12, Москва",
+			"شارع الملك فهد، الرياض 12214",
+			"서울특별시 강남구 테헤란로 152",
+			"12 महात्मा गांधी रोड, मुंबई 400001",
+			"10 Rue de Rivoli, 75001 Paris",
+		]
+
+		for (const text of texts) {
+			const base = routeFamilyForText(text)
+			const withLead = routeFamilyWithLeadingRun(text)
+			const withPost = routeFamilyWithPostcode(text)
+
+			if (base.family != null) {
+				expect(withLead).toEqual(base)
+				expect(withPost).toEqual(base)
+			}
+		}
+
+		// Lean oracle differential check for declaration-order independence and postcode threshold rules.
+		const familiesForward = [
+			{ family: "latin", routingScripts: null },
+			{ family: "cjk", routingScripts: ["Hani", "Hira", "Kana", "Hang"] },
+			{ family: "cyrillic", routingScripts: ["Cyrl"] },
+			{ family: "arabic", routingScripts: ["Arab"] },
+		]
+
+		const familiesReversed = familiesForward.toReversed()
+
+		const routerCases = [
+			{
+				families: familiesForward,
+				wholeScriptFamily: null,
+				segments: [["Hani", "Hira"]],
+				leadingScript: "Latn",
+				postcodeCandidate: null,
+			},
+			{
+				families: familiesReversed,
+				wholeScriptFamily: null,
+				segments: [["Hani", "Hira"]],
+				leadingScript: "Latn",
+				postcodeCandidate: null,
+			},
+			{
+				families: familiesForward,
+				wholeScriptFamily: null,
+				segments: [["Latn"]],
+				leadingScript: null,
+				postcodeCandidate: { family: "cjk", routingScripts: ["Hani"], confidenceBps: 950 },
+			},
+			{
+				families: familiesForward,
+				wholeScriptFamily: null,
+				segments: [["Latn"]],
+				leadingScript: null,
+				postcodeCandidate: { family: "cjk", routingScripts: ["Hani"], confidenceBps: 500 },
+			},
+			{
+				families: familiesForward,
+				wholeScriptFamily: null,
+				segments: [["Latn"]],
+				leadingScript: null,
+				postcodeCandidate: { family: "latin", routingScripts: null, confidenceBps: 950 },
+			},
+			{
+				families: familiesForward,
+				wholeScriptFamily: "cyrillic",
+				segments: [["Cyrl"]],
+				leadingScript: "Arab",
+				postcodeCandidate: { family: "cjk", routingScripts: ["Hani"], confidenceBps: 950 },
+			},
+		]
+
+		const routerResponses = runOracleBatch<{
+			base: { family: string | null; source: string; confidenceBps: number }
+			withLeadingRun: { family: string | null; source: string; confidenceBps: number }
+			withPostcode: { family: string | null; source: string; confidenceBps: number }
+		}>(routerCases.map((c) => ({ op: "router_route", ...c })))
+
+		// Declaration-order independence: forward and reversed families return identical routing.
+		expect(routerResponses[0]!.base).toEqual(routerResponses[1]!.base)
+		expect(routerResponses[0]!.base.family).toBe("cjk")
+
+		// High-confidence postcode on a script-routed family fills abstention.
+		expect(routerResponses[2]!.base.family).toBeNull()
+		expect(routerResponses[2]!.withPostcode).toEqual({ family: "cjk", source: "locale", confidenceBps: 950 })
+
+		// Low-confidence postcode (< 0.9) and family without routingScripts both preserve abstention.
+		expect(routerResponses[3]!.withPostcode.family).toBeNull()
+		expect(routerResponses[4]!.withPostcode.family).toBeNull()
+
+		// Non-abstention is preserved by both extensions.
+		expect(routerResponses[5]!.withLeadingRun).toEqual(routerResponses[5]!.base)
+		expect(routerResponses[5]!.withPostcode).toEqual(routerResponses[5]!.base)
 	})
 })

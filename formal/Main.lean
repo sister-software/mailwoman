@@ -527,6 +527,225 @@ private def handleByteUnitsPack (req : Json) : Except String Json := do
   let byteWindow ← getNatField req "byteWindow"
   pure (toJson (packByteWindow unitBytes maxLength byteWindow))
 
+private def handleSemiMarkovDecode (req : Json) : Except String Json := do
+  let seqLen ← getNatField req "seqLen"
+  let numTypes ← getNatField req "numTypes"
+  let maxSpan ← getNatField req "maxSpan"
+  let k ← getNatField req "k"
+  let spanArr ← (← getField req "spanScores").getArr?
+  let spanScores : Array (Array (Array Int)) ← spanArr.mapM fun perPosJson => do
+    let perPos ← perPosJson.getArr?
+    perPos.mapM fun perLenJson => do
+      let perLen ← perLenJson.getArr?
+      perLen.mapM Json.getInt?
+  let transArr ← (← getField req "transitions").getArr?
+  let transitions : Array (Array Int) ← transArr.mapM fun rowJson => do
+    let row ← rowJson.getArr?
+    row.mapM Json.getInt?
+  let startArr ← (← getField req "startTransitions").getArr?
+  let startTransitions : Array Int ← startArr.mapM Json.getInt?
+  let endArr ← (← getField req "endTransitions").getArr?
+  let endTransitions : Array Int ← endArr.mapM Json.getInt?
+  let grammar : Formal.Decoder.SemiMarkov.SemiMarkovGrammar := {
+    numTypes := numTypes
+    maxSpan := maxSpan
+    spanScore := fun i len t =>
+      if len ≥ 1 then
+        let v := ((spanScores.getD i #[]).getD (len - 1) #[]).getD t 0
+        if i < spanScores.size && (len - 1) < (spanScores.getD i #[]).size &&
+           t < ((spanScores.getD i #[]).getD (len - 1) #[]).size then
+          .val v
+        else
+          .bot
+      else
+        .bot
+    trans := fun f t =>
+      if f < transitions.size && t < (transitions.getD f #[]).size then
+        .val ((transitions.getD f #[]).getD t 0)
+      else
+        .bot
+    startTrans := fun t =>
+      if t < startTransitions.size then .val (startTransitions.getD t 0) else .bot
+    endTrans := fun t =>
+      if t < endTransitions.size then .val (endTransitions.getD t 0) else .bot
+  }
+  let hyps := Formal.Decoder.SemiMarkov.decodeSegmentationsKBest grammar seqLen k
+  let bestScore := Formal.Decoder.SemiMarkov.bestSegmentationScore grammar seqLen
+  let bestScoreJson : Json := match bestScore with | .bot => Json.null | .val v => toJson v
+  let hypsJson := Json.arr (hyps.map fun h =>
+    let roundTrip := Formal.Decoder.SemiMarkov.goldSegments maxSpan
+      (Formal.Decoder.SemiMarkov.expandSegments h.segments)
+    Json.mkObj [
+      ("score", toJson h.score),
+      ("segments", Json.arr (h.segments.map fun s =>
+        Json.mkObj [
+          ("start", toJson s.start),
+          ("length", toJson s.length),
+          ("typeID", toJson s.typeID)
+        ]).toArray),
+      ("roundTripExact", toJson (roundTrip == (h.segments, true)))
+    ]).toArray
+  pure (Json.mkObj [("bestScore", bestScoreJson), ("hypotheses", hypsJson)])
+
+private def obligationToString : Formal.License.Spdx.Obligation → String
+  | .attribution => "attribution"
+  | .shareAlike => "share_alike"
+  | .sourceOffer => "source_offer"
+  | .useRestriction => "use_restriction"
+  | .noticePassThrough => "notice_pass_through"
+  | .indemnity => "indemnity"
+
+private def parseObligationStr (s : String) : Except String Formal.License.Spdx.Obligation :=
+  match s with
+  | "attribution" => pure .attribution
+  | "share_alike" => pure .shareAlike
+  | "source_offer" => pure .sourceOffer
+  | "use_restriction" => pure .useRestriction
+  | "notice_pass_through" => pure .noticePassThrough
+  | "indemnity" => pure .indemnity
+  | _ => .error s!"unknown Obligation: {s}"
+
+private def handleSpdxEval (req : Json) : Except String Json := do
+  let expression ← getStrField req "expression"
+  let admittedStrs ← getStrListField req "admitted"
+  let admittedList ← admittedStrs.mapM parseObligationStr
+  let admittedPred : Formal.License.Spdx.Obligation → Bool := fun o => admittedList.elem o
+  match Formal.License.Spdx.parseSpdx expression with
+  | none =>
+      pure (Json.mkObj [
+        ("valid", toJson false),
+        ("terms", Json.arr #[]),
+        ("obligations", Json.arr #[]),
+        ("unrecognized", Json.arr #[]),
+        ("branches", Json.arr #[]),
+        ("satisfies", toJson false)
+      ])
+  | some expr =>
+      let terms := Formal.License.Spdx.exprTerms expr
+      let obs := Formal.License.Spdx.dedupObligations (Formal.License.Spdx.flatUnionObligations expr)
+      let unrec := Formal.License.Spdx.unrecognizedIdentifiers expr
+      let branches := Formal.License.Spdx.branchObligations expr
+      let sat := Formal.License.Spdx.satisfies admittedPred expr
+      pure (Json.mkObj [
+        ("valid", toJson true),
+        ("terms", toJson terms),
+        ("obligations", toJson (obs.map obligationToString)),
+        ("unrecognized", toJson unrec),
+        ("branches", Json.arr (branches.map fun b => toJson (b.map obligationToString)).toArray),
+        ("satisfies", toJson sat)
+      ])
+
+private def handleResolverCheckOutcomeOptions (req : Json) : Except String Json := do
+  let vocab ← getStrListField req "vocabulary"
+  let hint ← getOptStrField req "hint"
+  let filter : Option (List String) ← match req.getObjVal? "filter" with
+    | .error _ => pure none
+    | .ok .null => pure none
+    | .ok v => do
+        let arr ← v.getArr?
+        pure (some (← arr.toList.mapM Json.getStr?))
+  match Formal.Resolver.Outcome.checkOutcomeOptions vocab hint filter with
+  | .ok => pure (Json.mkObj [("ok", toJson true), ("error", Json.null), ("id", Json.null)])
+  | .unknownOutcome id =>
+      pure (Json.mkObj [("ok", toJson false), ("error", toJson "unknown_outcome"), ("id", toJson id)])
+  | .hintOutsideFilter h =>
+      pure (Json.mkObj [("ok", toJson false), ("error", toJson "hint_outside_filter"), ("id", toJson h)])
+
+private def parseOutcomeMembershipJson (j : Json) :
+    Except String Formal.Resolver.Outcome.OutcomeMembership := do
+  let outcome ← getStrField j "outcome"
+  let contested ← getBoolField j "contested"
+  let sources ← getStrListField j "sources"
+  pure { outcome := outcome, contested := contested, sources := sources }
+
+private def handleResolverUnionOutcomes (req : Json) : Except String Json := do
+  let aArr ← (← getField req "a").getArr?
+  let bArr ← (← getField req "b").getArr?
+  let a ← aArr.toList.mapM parseOutcomeMembershipJson
+  let b ← bArr.toList.mapM parseOutcomeMembershipJson
+  let merged := Formal.Resolver.Outcome.unionOutcomes a b
+  pure (Json.arr (merged.map fun m =>
+    Json.mkObj [
+      ("outcome", toJson m.outcome),
+      ("contested", toJson m.contested),
+      ("sources", toJson m.sources)
+    ]).toArray)
+
+private def handleResolverPartitionByContainment (req : Json) : Except String Json := do
+  let rowsArr ← (← getField req "rows").getArr?
+  let rows ← rowsArr.toList.mapM fun j => do
+    let id ← getNatField j "id"
+    let isContained ← getBoolField j "isContained"
+    let isExact ← getBoolField j "isExact"
+    let stamp : Option Bool ← match j.getObjVal? "containedByQualifier" with
+      | .error _ => pure none
+      | .ok .null => pure none
+      | .ok v => pure (some (← v.getBool?))
+    pure (id, isContained, isExact, stamp)
+  let reordered := Formal.Resolver.Outcome.partitionByContainment
+    (fun r => r.2.1) (fun r => r.2.2.1) rows
+  let verdictStr := match Formal.Resolver.Outcome.adminContainmentVerdict (rows.map fun r => r.2.2.2) with
+    | .contained => "contained"
+    | .noContainedCandidate => "no_contained_candidate"
+    | .unavailable => "unavailable"
+  pure (Json.mkObj [
+    ("ids", toJson (reordered.map fun r => r.1)),
+    ("verdict", toJson verdictStr)
+  ])
+
+private def routeSourceToString : Formal.Router.ScriptRouter.RouteSource → String
+  | .caller => "caller"
+  | .script => "script"
+  | .scriptSegment => "script-segment"
+  | .locale => "locale"
+
+private def decisionToJson (d : Formal.Router.ScriptRouter.RoutingDecision) : Json :=
+  Json.mkObj [
+    ("family", match d.family with | none => Json.null | some f => toJson f),
+    ("source", toJson (routeSourceToString d.source)),
+    ("confidenceBps", toJson d.confidenceBps)
+  ]
+
+private def handleRouterRoute (req : Json) : Except String Json := do
+  let famArr ← (← getField req "families").getArr?
+  let families : List Formal.Router.ScriptRouter.FamilyDecl ← famArr.toList.mapM fun j => do
+    let family ← getStrField j "family"
+    let routingScripts : Option (List String) ← match j.getObjVal? "routingScripts" with
+      | .error _ => pure none
+      | .ok .null => pure none
+      | .ok v => do
+          let arr ← v.getArr?
+          pure (some (← arr.toList.mapM Json.getStr?))
+    pure { family := family, routingScripts := routingScripts }
+  let wholeScriptFamily ← getOptStrField req "wholeScriptFamily"
+  let segsArr ← (← getField req "segments").getArr?
+  let segments : List (List String) ← segsArr.toList.mapM fun s => do
+    let arr ← s.getArr?
+    arr.toList.mapM Json.getStr?
+  let leadingScript ← getOptStrField req "leadingScript"
+  let postcodeCandidate : Option (Formal.Router.ScriptRouter.FamilyDecl × Nat) ←
+    match req.getObjVal? "postcodeCandidate" with
+    | .error _ => pure none
+    | .ok .null => pure none
+    | .ok v => do
+        let family ← getStrField v "family"
+        let routingScripts : Option (List String) ← match v.getObjVal? "routingScripts" with
+          | .error _ => pure none
+          | .ok .null => pure none
+          | .ok rs => do
+              let arr ← rs.getArr?
+              pure (some (← arr.toList.mapM Json.getStr?))
+        let confBps ← getNatField v "confidenceBps"
+        pure (some ({ family := family, routingScripts := routingScripts }, confBps))
+  let base := Formal.Router.ScriptRouter.routeFamilyForText families wholeScriptFamily segments
+  let withLead := Formal.Router.ScriptRouter.routeFamilyWithLeadingRun families wholeScriptFamily segments leadingScript
+  let withPost := Formal.Router.ScriptRouter.routeFamilyWithPostcode families wholeScriptFamily segments postcodeCandidate
+  pure (Json.mkObj [
+    ("base", decisionToJson base),
+    ("withLeadingRun", decisionToJson withLead),
+    ("withPostcode", decisionToJson withPost)
+  ])
+
 private def dispatch (line : String) : Json :=
   let outcome : Except String Json := do
     let req ← Json.parse line
@@ -550,6 +769,12 @@ private def dispatch (line : String) : Json :=
     | "byte_units_predicates" => handleByteUnitsPredicates req
     | "byte_units_segment" => handleByteUnitsSegment req
     | "byte_units_pack" => handleByteUnitsPack req
+    | "semi_markov_decode" => handleSemiMarkovDecode req
+    | "spdx_eval" => handleSpdxEval req
+    | "resolver_check_outcome_options" => handleResolverCheckOutcomeOptions req
+    | "resolver_union_outcomes" => handleResolverUnionOutcomes req
+    | "resolver_partition_by_containment" => handleResolverPartitionByContainment req
+    | "router_route" => handleRouterRoute req
     | _ => .error s!"unknown op: {op}"
   match outcome with
   | .ok res => Json.mkObj [("ok", toJson true), ("result", res)]
