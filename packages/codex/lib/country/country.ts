@@ -12,6 +12,7 @@
 
 import { Alpha3ToCountryRecord, CountryISO2 } from "#country/codes"
 import type { CountryName } from "#country/names"
+import { matchSubdivisionIn } from "#country/subdivision"
 import { foldName } from "#names/normalize"
 
 /**
@@ -264,11 +265,37 @@ export function isTwoLetterCountryCode(form: string): boolean {
 }
 
 /**
+ * Options for {@linkcode countryRenderForms}.
+ */
+export interface CountryRenderFormsOptions {
+	/**
+	 * Include the country's bare ISO 3166-1 alpha-2 code (such as `CA` or `MX`)
+	 * when it cannot match one of that country's own subdivision codes.
+	 *
+	 * Callers must pass `true` only when appending the country after an address that
+	 * includes that same country's postcode, never on another country's address
+	 * (where `CA` reads as California after a US address).
+	 *
+	 * @defaultValue `false`
+	 */
+	afterPostcode?: boolean
+}
+
+/**
  * The forms a corpus renderer writes for a country: its curated surface forms without
- * the two-letter codes ({@linkcode isTwoLetterCountryCode}).
+ * the two-letter codes ({@linkcode isTwoLetterCountryCode}), plus the country's bare
+ * ISO 3166-1 alpha-2 code when `options.afterPostcode` is set and that code cannot
+ * collide with one of the country's own subdivision codes (#3519).
  *
  * The matcher still reads every surface form, so a parsed `CA` resolves to Canada.
  */
-export function countryRenderForms(iso2: string): readonly string[] {
-	return countrySurfaceForms(iso2).filter((form) => !isTwoLetterCountryCode(form))
+export function countryRenderForms(iso2: string, options?: CountryRenderFormsOptions): readonly string[] {
+	const code = iso2.trim().toUpperCase()
+
+	const allowOwnAlpha2 =
+		Boolean(options?.afterPostcode) && isAlpha2CodeShape(code) && matchSubdivisionIn(code, code) === null
+
+	return countrySurfaceForms(code).filter(
+		(form) => !isTwoLetterCountryCode(form) || (allowOwnAlpha2 && form.trim() === code)
+	)
 }

@@ -154,7 +154,7 @@ export const poBoxCedexRecipe: CorpusRecipe = {
 				country = "NZ"
 				locale = "en-NZ"
 			} else if (kind === "po-box-us-military") {
-				const military = synthesizeMilitaryPoBoxRow({ random })
+				const military = synthesizeMilitaryPoBoxRow({ random, varyCase: true })
 				const { country: _country, ...components } = military.components
 				rendered = { fmt: "po-box-military", raw: military.raw, components: components as Record<string, string> }
 				country = "US"

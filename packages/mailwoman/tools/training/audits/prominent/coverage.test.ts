@@ -61,7 +61,7 @@ async function fixture(db: DisposableDuckDB, directory: string, shortRows: reado
 	const values = shortRows
 		.map(
 			([shape, s1, s2, rows, source]) =>
-				`('GB', '${source ?? "wof-admin"}', '${shape}', '${s1}', ${s2 ? `'${s2}'` : "NULL"}, NULL::VARCHAR, ${rows}::BIGINT)`
+				`('GB', '${source ?? "wof-admin"}', '${shape}', '${s1}', ${s2 ? `'${s2}'` : "NULL"}, NULL::VARCHAR, ${rows}::DOUBLE)`
 		)
 		.join(", ")
 
@@ -510,6 +510,38 @@ describe("prominent_place_coverage", () => {
 		)
 
 		await expect(readProminentPlacesRecord(`${path}/places.parquet`)).rejects.toThrow("records 0")
+	})
+
+	it("preserves fractional draw_weight mass (floor 0.44 vs high 6.16) through presence, demand share, and coherence (#3552)", async () => {
+		await using directory = await temporaryDirectory("prominent-weighted-")
+
+		// Floor-weighted required forms (0.44) must still satisfy presence (never truncated to 0), while
+		// high-weighted alpha (6.16) vs 16 floor-weighted beta rows (16 * 0.44 = 7.04) shifts the share.
+		const weightedRows: readonly ShortRow[] = [
+			["locality", "alpha", null, 6.16],
+			["locality", "beta", null, 16 * 0.44],
+			["locality|region", "alpha", "england", 0.44],
+			["locality|region", "alpha", "eng", 0.44],
+			["locality|country", "alpha", null, 0.44],
+			["dependent_locality|locality", "soho", "alpha", 0.44],
+			["dependent_locality|region", "soho", "england", 0.44],
+		]
+
+		const result = await evaluate(directory.path.toString(), weightedRows)
+
+		// All five required forms remain covered even when a form's total draw mass is 0.44 < 1.
+		expect(result.presence.covered_forms).toBe(result.presence.required_forms)
+
+		// Bare cell: alpha mass 6.16 / (6.16 + 7.04) = 0.4667 < target 0.5 * (1000 / 1010) = 0.495.
+		const bare = result.demand_share.failing.find((cell) => cell.band === "locality" && cell.query_shape === "bare")!
+
+		expect(bare).toBeDefined()
+		expect(bare.rows).toBeCloseTo(6.16 + 7.04, 6)
+		expect(bare.decile1_rows).toBeCloseTo(6.16, 6)
+		expect(bare.decile1_draw_share).toBeCloseTo(6.16 / (6.16 + 7.04), 6)
+
+		// Coherence violation with fractional weight 0.44 is reported rather than rounded to 0.
+		expect(result.coherence.rows).toBeCloseTo(0.44, 6)
 	})
 })
 

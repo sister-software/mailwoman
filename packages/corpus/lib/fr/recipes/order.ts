@@ -84,11 +84,14 @@ function renderCanonical(
 	return { raw, components: { house_number: hn, street, postcode, locality } }
 }
 
-// Cumulative cutoffs for three reversed layouts.
-// Each moves the admin tail ahead of the street or splits it around the street.
+// Cumulative cutoffs for five reversed layouts.
+// Each moves the admin tail ahead of the street or splits it around the street, including comma-
+// and dash-separated postcode-first shapes observed in French postcode misses.
 // The training-time `postcode_move` augmentation (#2750) moves the postcode across the locality.
-const REVERSED_VARIANT_A_CUTOFF = 1 / 3
-const REVERSED_VARIANT_B_CUTOFF = 2 / 3
+const REVERSED_VARIANT_A_CUTOFF = 0.2
+const REVERSED_VARIANT_B_CUTOFF = 0.4
+const REVERSED_VARIANT_C_CUTOFF = 0.6
+const REVERSED_VARIANT_D_CUTOFF = 0.8
 
 /**
  * Recipe registered with the corpus builder.
@@ -145,9 +148,15 @@ export const frOrderRecipe: CorpusRecipe = {
 				} else if (variantRoll < REVERSED_VARIANT_B_CUTOFF) {
 					// Locality, postcode, number and street.
 					raw = `${locality}, ${postcode}, ${house_number} ${street}`
-				} else {
+				} else if (variantRoll < REVERSED_VARIANT_C_CUTOFF) {
 					// Postcode, number, street, then locality.
 					raw = `${postcode}, ${house_number} ${street}, ${locality}`
+				} else if (variantRoll < REVERSED_VARIANT_D_CUTOFF) {
+					// Postcode, locality, then number and street.
+					raw = `${postcode}, ${locality}, ${house_number} ${street}`
+				} else {
+					// Dash-separated postcode, number and street, then locality.
+					raw = `${postcode} - ${house_number} ${street}, ${locality}`
 				}
 
 				rendered = { raw, components: { house_number, street, postcode, locality } }

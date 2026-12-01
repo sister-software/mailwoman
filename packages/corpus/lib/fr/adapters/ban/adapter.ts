@@ -32,6 +32,8 @@
  */
 
 import { formatAddressRow } from "@mailwoman/codex/address/format"
+import { hashFNV1a } from "@mailwoman/core/coarse-placer/fnv-hash"
+import { isPresent } from "@mailwoman/core/values/objects"
 import { CSVSpliterator } from "spliterator"
 
 import { UnsupportedCountryError } from "#adapters/errors"
@@ -72,6 +74,53 @@ interface BanRow {
 	code_postal: string
 	code_insee: string
 	nom_commune: string
+}
+
+/**
+ * Number of hash buckets per 100 rows rendered in French postcode-first or separator formats
+ * (5% total: 1% per variant, preserving canonical street-first rendering for 95% of BAN rows).
+ */
+const POSTCODE_FIRST_BUCKET_MODULUS = 100
+const POSTCODE_FIRST_VARIANT_COUNT = 5
+
+/**
+ * Renders a deterministic 5% share of postcode-carrying, unit-free BAN rows in observed French
+ * postcode-first and comma/dash separator shapes, returning `null` for the 95% canonical majority.
+ */
+function maybeFormatPostcodeFirstRow(
+	components: CanonicalRow["components"],
+	sourceID: string
+): { raw: string; components: CanonicalRow["components"] } | null {
+	if (!components.postcode || !components.locality || components.unit) return null
+
+	const bucket = hashFNV1a(`ban-postcode-first:${sourceID}`) % POSTCODE_FIRST_BUCKET_MODULUS
+
+	if (bucket >= POSTCODE_FIRST_VARIANT_COUNT) return null
+
+	const { postcode, locality } = components
+	const streetLine = [components.house_number, components.street_prefix, components.street].filter(isPresent).join(" ")
+
+	if (!streetLine) return null
+
+	switch (bucket) {
+		case 0:
+			// `47110, 14 Rue Mozart, Sainte-Livrade-sur-Lot`
+			return { raw: `${postcode}, ${streetLine}, ${locality}`, components }
+		case 1:
+			// `37000, Tours`
+			return { raw: `${postcode}, ${locality}`, components: { postcode, locality } }
+		case 2:
+			// `35650 - Le Rheu`
+			return { raw: `${postcode} - ${locality}`, components: { postcode, locality } }
+		case 3:
+			// `47110, Sainte-Livrade-sur-Lot, 14 Rue Mozart`
+			return { raw: `${postcode}, ${locality}, ${streetLine}`, components }
+		case 4:
+			// `47110 - 14 Rue Mozart, Sainte-Livrade-sur-Lot`
+			return { raw: `${postcode} - ${streetLine}, ${locality}`, components }
+		default:
+			return null
+	}
 }
 
 export function createBanAdapter(): CorpusAdapter {
@@ -167,7 +216,13 @@ export function createBanAdapter(): CorpusAdapter {
 					components.locality = locality
 				}
 
-				const rendered = formatAddressRow(components, country, { singleLine: true })
+				// BAN repeats an `id` across the postcodes of a merged commune: `27213_0028_00001` is
+				// `1 Grande Rue` in each of Vexin-sur-Epte's 27420, 27510 and 27630 villages (#2894).
+				// The postcode in the id keeps those addresses apart.
+				const recordID = record.id ? `${BAN_ADAPTER_ID}-${record.id}${postcode ? `-${postcode}` : ""}` : null
+				const variant = maybeFormatPostcodeFirstRow(components, recordID ?? stableSourceID(BAN_ADAPTER_ID, components))
+
+				const rendered = variant ?? formatAddressRow(components, country, { singleLine: true })
 
 				if (!rendered) {
 					countDropped(opts, "row:render-failed")
@@ -176,13 +231,7 @@ export function createBanAdapter(): CorpusAdapter {
 				}
 
 				const { raw, components: aligned } = rendered
-
-				// BAN repeats an `id` across the postcodes of a merged commune: `27213_0028_00001` is
-				// `1 Grande Rue` in each of Vexin-sur-Epte's 27420, 27510 and 27630 villages (#2894).
-				// The postcode in the id keeps those addresses apart.
-				const sourceID = record.id
-					? `${BAN_ADAPTER_ID}-${record.id}${postcode ? `-${postcode}` : ""}`
-					: stableSourceID(BAN_ADAPTER_ID, aligned)
+				const sourceID = recordID ?? stableSourceID(BAN_ADAPTER_ID, aligned)
 
 				yield {
 					raw,

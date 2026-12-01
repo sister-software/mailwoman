@@ -51,15 +51,15 @@ export const AU_LEADERS_CURRENT = ["PO Box", "P.O. Box", "Post Office Box", "GPO
 /**
  * Recognized legacy Australian delivery-service leaders.
  */
-export const AU_LEADERS_LEGACY = ["RMB", "RSD", "CMB"]
+export const AU_LEADERS_LEGACY = ["RMB", "RSD", "CMB", "Community Mail Bag"]
 /**
  * Common New Zealand delivery-service leaders.
  */
-export const NZ_LEADERS_COMMON = ["PO Box", "Private Bag"]
+export const NZ_LEADERS_COMMON = ["PO Box", "Private Bag", "Private Box"]
 /**
- * Rare New Zealand delivery-service leader.
+ * Rare New Zealand delivery-service leaders.
  */
-export const NZ_LEADERS_RARE = ["CMB"]
+export const NZ_LEADERS_RARE = ["CMB", "Response Bag", "Community Mail Box"]
 
 /**
  * Quebec first-letter choices from the Canadian FSA prior.

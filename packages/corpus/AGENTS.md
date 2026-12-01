@@ -131,11 +131,14 @@ split every US CSV adapter uses. Call it rather than splitting the line again in
 Overture address rows contain no country token, so training on them at real weight dilutes country
 emission on rows that do name one (measured at −1.6 pp with 456k CA/MX rows, and −5.3 pp with 666k BR
 rows added). A country-implicit source needs a fraction of its rows rendered with a trailing country
-surface (`components.country` set and aligned), using surfaces of three or more characters because a
-bare alpha-2 code collides with US state abbreviations. A renderer draws a country's forms from
-`countryRenderForms` in `@mailwoman/codex/country`, which leaves out every two-letter code (`CA`, `U.S.`)
-for every country. The matcher still reads those codes. `renderCountry()` in `country-balanced.ts` is the
-precedent for the country append.
+surface (`components.country` set and aligned). A renderer draws a country's forms from
+`countryRenderForms` in `@mailwoman/codex/country`, which omits two-letter codes by default so a
+bare alpha-2 code never collides with US state abbreviations (`CA` as California). Single-country
+writers that append the country after that same country's postcode pass `{ afterPostcode: true }`,
+which restores the country's bare ISO alpha-2 code where it cannot collide with one of that
+country's own subdivision codes (`T0H 2H0, CA`, `90337 Apizaco, MX`). The matcher still reads every
+code. `renderCountry()` in `country-balanced.ts` mixes countries across US skeletons and therefore
+keeps the default without two-letter codes.
 
 ## Base corpus build cost
 

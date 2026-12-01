@@ -549,7 +549,7 @@ export function applyCountryAppend(
 	random: () => number
 ): void {
 	if (countryFraction > 0 && random() < countryFraction) {
-		const forms = countryRenderForms(country)
+		const forms = countryRenderForms(country, { afterPostcode: Boolean(synth.components.postcode) })
 
 		if (!forms.length) {
 			throw new Error(

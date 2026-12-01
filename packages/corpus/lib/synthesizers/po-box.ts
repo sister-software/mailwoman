@@ -8,6 +8,7 @@
 
 import type { ComponentDict } from "@mailwoman/codex/address/render"
 import { countryCodeForTable } from "@mailwoman/codex/country"
+import { US_MILITARY_POST_OFFICE_CODES, US_MILITARY_UNIT_DESIGNATORS } from "@mailwoman/codex/us"
 import { sample } from "@mailwoman/core/math/random"
 
 import { formatCorpusRow } from "#surfaces/corpus-row"
@@ -69,11 +70,19 @@ export const PO_BOX_LOCALE_TEMPLATES: ReadonlyArray<LocaleTemplate> = [
 	},
 	{
 		locale: "en-AU",
-		leaders: ["PO Box", "P.O. Box", "Post Office Box", "GPO Box", "Locked Bag"],
+		leaders: ["PO Box", "P.O. Box", "Post Office Box", "GPO Box", "Locked Bag", "Private Bag", "Community Mail Bag"],
 	},
 	{
 		locale: "en-NZ",
-		leaders: ["PO Box", "P.O. Box", "Post Office Box", "Private Bag", "Private Box"],
+		leaders: [
+			"PO Box",
+			"P.O. Box",
+			"Post Office Box",
+			"Private Bag",
+			"Private Box",
+			"Response Bag",
+			"Community Mail Box",
+		],
 	},
 	{
 		locale: "fr-FR",
@@ -157,6 +166,13 @@ export interface PoBoxSynthesisOpts {
 	 * @defaultValue `0`
 	 */
 	pmbRatio?: number
+	/**
+	 * Vary casing of US military PO-box lines across title, uppercase (`UNIT 2050 BOX 4190`),
+	 * and lowercase (`psc 802 box 74, apo ae 09499`).
+	 *
+	 * @defaultValue `false`
+	 */
+	varyCase?: boolean
 }
 
 function defaultPickNumber(random: () => number): string {
@@ -237,13 +253,14 @@ export function synthesizePoBoxRow(
 	}
 }
 
-const MIL_UNITS: ReadonlyArray<{ code: string; boxRequired: boolean }> = [
-	{ code: "PSC", boxRequired: true },
-	{ code: "CMR", boxRequired: true },
-	{ code: "Unit", boxRequired: false },
-]
+const MIL_UNITS: ReadonlyArray<{ code: string; boxRequired: boolean }> = US_MILITARY_UNIT_DESIGNATORS.map(
+	({ code, requiresBox }) => ({
+		code: code === "UNIT" ? "Unit" : code,
+		boxRequired: requiresBox,
+	})
+)
 
-const MIL_PO_CODES = ["APO", "FPO", "DPO"] as const
+const MIL_PO_CODES: ReadonlyArray<string> = US_MILITARY_POST_OFFICE_CODES.map(({ code }) => code)
 
 // Each armed-forces region has its own ZIP range.
 const MIL_REGION_ZIP: ReadonlyArray<{ region: string; zip: (r: () => number) => string }> = [
@@ -263,11 +280,33 @@ export function synthesizeMilitaryPoBoxRow(opts: PoBoxSynthesisOpts = {}): Synth
 	const random = opts.random ?? Math.random
 	const unit = sample(MIL_UNITS, random)
 	const unitID = String(1 + Math.floor(random() * 9999))
-	const { region, zip } = sample(MIL_REGION_ZIP, random)
+	const { region: baseRegion, zip } = sample(MIL_REGION_ZIP, random)
 	const zipStr = zip(random)
-	const po = sample(MIL_PO_CODES, random)
-	const hasBox = unit.boxRequired || random() < 0.5
-	const unitLine = hasBox ? `${unit.code} ${unitID} Box ${1 + Math.floor(random() * 9999)}` : `${unit.code} ${unitID}`
+	const basePo = sample(MIL_PO_CODES, random)
+	const hasBox = unit.boxRequired || random() < 0.75
+	const rawBoxNumber = 1 + Math.floor(random() * 9999)
+
+	const boxNumber =
+		rawBoxNumber < 1000 && random() < 0.15 ? String(rawBoxNumber).padStart(4, "0") : String(rawBoxNumber)
+
+	const baseUnitLine = hasBox ? `${unit.code} ${unitID} Box ${boxNumber}` : `${unit.code} ${unitID}`
+
+	let unitLine = baseUnitLine
+	let po = basePo
+	let region = baseRegion
+
+	if (opts.varyCase) {
+		const caseDraw = random()
+
+		if (caseDraw < 0.2) {
+			unitLine = baseUnitLine.toUpperCase()
+		} else if (caseDraw < 0.35) {
+			unitLine = baseUnitLine.toLowerCase()
+			po = basePo.toLowerCase()
+			region = baseRegion.toLowerCase()
+		}
+	}
+
 	const raw = `${unitLine}, ${po} ${region} ${zipStr}`
 
 	return {

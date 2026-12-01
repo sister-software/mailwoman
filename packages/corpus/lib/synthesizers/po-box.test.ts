@@ -67,17 +67,92 @@ describe("synthesizePoBoxRow", () => {
 		expect(row!.components.po_box!).toMatch(/^(Casilla|Casilla de Correo|CC) 55$/)
 	})
 
-	it("NZ: Private Bag / Private Box leaders, region-less format", () => {
-		const row = synthesizePoBoxRow(
-			{ locality: "Auckland", region: "", postcode: "1010", country: "NZ" },
-			{ random: makeLcg(5), pickNumber: () => "12" }
-		)
+	it("NZ: Private Bag / Private Box / Response Bag / Community Mail Box leaders, region-less format", () => {
+		const seen = new Set<string>()
+		const random = makeLcg(5)
 
-		expect(row).not.toBeNull()
-		expect(row!.locale).toBe("en-NZ")
-		expect(row!.components.po_box!).toMatch(/^(PO Box|P\.O\. Box|Post Office Box|Private Bag|Private Box) 12$/)
-		expect(row!.components.region).toBeUndefined()
-		expect(row!.raw).toBe(`${row!.components.po_box}, Auckland 1010`)
+		for (let i = 0; i < 80; i++) {
+			const row = synthesizePoBoxRow(
+				{ locality: "Auckland", region: "", postcode: "1010", country: "NZ" },
+				{ random, pickNumber: () => "12" }
+			)
+
+			expect(row).not.toBeNull()
+			expect(row!.locale).toBe("en-NZ")
+
+			expect(row!.components.po_box!).toMatch(
+				/^(PO Box|P\.O\. Box|Post Office Box|Private Bag|Private Box|Response Bag|Community Mail Box) (?:12|1 2)$/
+			)
+
+			expect(row!.components.region).toBeUndefined()
+			expect(row!.raw).toBe(`${row!.components.po_box}, Auckland 1010`)
+			seen.add(row!.components.po_box!.replace(/ (?:12|1 2)$/, ""))
+
+			const aligned = alignRow({
+				raw: row!.raw,
+				components: { po_box: row!.components.po_box!, locality: "Auckland", postcode: "1010" },
+				country: "NZ",
+				locale: row!.locale,
+				source: "synth-po-box",
+				source_id: `nz:${i}`,
+				license: "synthetic fixture — not distributed",
+			})
+
+			expect(aligned.kind).toBe("labeled")
+
+			if (aligned.kind === "labeled") {
+				expect(aligned.row.span_tags).toEqual(["po_box", "locality", "postcode"])
+			}
+		}
+
+		expect(seen.has("Private Bag")).toBe(true)
+		expect(seen.has("Private Box")).toBe(true)
+		expect(seen.has("Response Bag")).toBe(true)
+		expect(seen.has("Community Mail Box")).toBe(true)
+	})
+
+	it("AU: GPO Box / Locked Bag / Private Bag / Community Mail Bag leaders align cleanly (#517)", () => {
+		const seen = new Set<string>()
+		const random = makeLcg(19)
+
+		for (let i = 0; i < 80; i++) {
+			const row = synthesizePoBoxRow(
+				{ locality: "Sydney", region: "NSW", postcode: "2001", country: "AU" },
+				{ random, pickNumber: () => "1234" }
+			)
+
+			expect(row).not.toBeNull()
+			expect(row!.locale).toBe("en-AU")
+			expect(row!.components.region).toBe("NSW")
+			expect(row!.components.postcode).toBe("2001")
+			seen.add(row!.components.po_box!.replace(/ [\d,\- ]+$/, ""))
+
+			const aligned = alignRow({
+				raw: row!.raw,
+				components: {
+					po_box: row!.components.po_box!,
+					locality: "Sydney",
+					region: "NSW",
+					postcode: "2001",
+				},
+				country: "AU",
+				locale: row!.locale,
+				source: "synth-po-box",
+				source_id: `au:${i}`,
+				license: "synthetic fixture — not distributed",
+			})
+
+			expect(aligned.kind).toBe("labeled")
+
+			if (aligned.kind === "labeled") {
+				expect(aligned.row.span_tags).toEqual(["po_box", "locality", "region", "postcode"])
+			}
+		}
+
+		expect(seen.has("GPO Box")).toBe(true)
+		expect(seen.has("Locked Bag")).toBe(true)
+		expect(seen.has("Private Bag")).toBe(true)
+		expect(seen.has("Community Mail Bag")).toBe(true)
 	})
 
 	it("PMB variant: when locale supports it and street is provided", () => {
@@ -180,6 +255,65 @@ describe("SynthesizeMilitaryPoBoxRow", () => {
 			expect(result.row.labels).toContain("B-locality")
 			expect(result.row.labels).toContain("B-postcode")
 		}
+	})
+
+	it("covers CMR/PSC/Unit Box formats, APO/FPO/DPO localities, AA/AE/AP regions, and case variants (#517)", () => {
+		const random = makeLcg(517)
+		const units = new Set<string>()
+		const localities = new Set<string>()
+		const regions = new Set<string>()
+		let sawUpper = false
+		let sawLower = false
+		let sawUnitBox = false
+
+		for (let i = 0; i < 150; i++) {
+			const row = synthesizeMilitaryPoBoxRow({ random, varyCase: true })
+			const poBox = row.components.po_box!
+
+			units.add(poBox.split(" ")[0]!.toUpperCase())
+			localities.add(row.components.locality!.toUpperCase())
+			regions.add(row.components.region!.toUpperCase())
+
+			if (/^UNIT \d+ BOX \d+$/u.test(poBox) || /^PSC \d+ BOX \d+$/u.test(poBox) || /^CMR \d+ BOX \d+$/u.test(poBox)) {
+				sawUpper = true
+			}
+
+			if (/^(psc|cmr|unit) \d+/u.test(poBox) && row.components.locality === row.components.locality!.toLowerCase()) {
+				sawLower = true
+			}
+
+			if (/^unit \d+ box \d+$/iu.test(poBox)) {
+				sawUnitBox = true
+			}
+
+			const aligned = alignRow({
+				raw: row.raw,
+				components: {
+					po_box: row.components.po_box!,
+					locality: row.components.locality!,
+					region: row.components.region!,
+					postcode: row.components.postcode!,
+				},
+				country: "US",
+				locale: "en-US",
+				source: "synth-po-box",
+				source_id: `mil-var:${i}`,
+				license: "synthetic fixture — not distributed",
+			})
+
+			expect(aligned.kind).toBe("labeled")
+
+			if (aligned.kind === "labeled") {
+				expect(aligned.row.span_tags).toEqual(["po_box", "locality", "region", "postcode"])
+			}
+		}
+
+		expect([...units].toSorted()).toEqual(["CMR", "PSC", "UNIT"])
+		expect([...localities].toSorted()).toEqual(["APO", "DPO", "FPO"])
+		expect([...regions].toSorted()).toEqual(["AA", "AE", "AP"])
+		expect(sawUpper).toBe(true)
+		expect(sawLower).toBe(true)
+		expect(sawUnitBox).toBe(true)
 	})
 })
 
