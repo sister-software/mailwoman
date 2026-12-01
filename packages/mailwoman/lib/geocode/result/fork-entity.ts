@@ -237,11 +237,11 @@ function probeSingleExactEntity(
 /**
  * Finds the entity worldwide whose name key equals the query's, or returns `null`.
  *
- * A street-type token in the query returns `null` unless `allowWholeNameWithStreetGeneric` is set.
- * When that option is set, one physical POI entity holding the entire input as its name key answers.
+ * A street-type token returns `null` unless `allowWholeNameWithStreetGeneric` is set.
+ * With it set, one physical POI holding the full input as its name key answers.
  *
- * Several entities under the name return `null` unless the decorated rows beside one
- * of them single it out, as {@link pickCorroborated} reads them.
+ * Several entities under the name return `null` unless decorated rows single one
+ * out. {@link pickCorroborated} decides that tie.
  */
 export function probeForkEntity(rawQuery: string, opts: ForkEntityProbeOpts): ForkEntityHit | null {
 	const nameKey = normalizeLocalityForKey(rawQuery)
@@ -880,22 +880,22 @@ function hasExplicitCountryAnchor(roots: readonly AddressNode[]): boolean {
 }
 
 /**
- * Moves a locality node to the runner-up sharing its name that has the parsed
- * venue within the venue tier's 30 km search radius.
+ * Moves a locality node to the runner-up sharing its name that holds the parsed venue.
+ *
+ * The venue must sit within the venue tier's 30 km search radius.
  *
  * A state can hold two towns of one name, such as the two Andersons in Alabama.
- * The resolver ranks them by population, and the venue is the only part of
- * `Anderson Post Office, Anderson, AL` that identifies which town the query means.
+ * The resolver ranks them by population, and the venue identifies which town matches.
  *
- * The node moves only when the venue has no exact-name row near the resolver's pick
- * and every runner-up that has one finds the same venue.
+ * The node moves only when no exact-name row sits near the resolver's pick.
+ * Every runner-up that has a row must find the same venue.
+ *
  * The first such runner-up in the resolver's order replaces the pick.
  *
- * With `venueNamesakeCrossCountry` on and no stated country, runner-up namesakes
- * in other countries also qualify.
+ * Foreign namesakes also qualify when `venueNamesakeCrossCountry` is on with no country.
  *
- * A node with a street, house number or postcode coordinate stays as resolved,
- * because those components anchor the venue search themselves.
+ * A node with a street, house number or postcode coordinate stays as resolved.
+ * Those components anchor the venue search themselves.
  *
  * @returns Whether the node moved.
  */

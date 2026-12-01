@@ -236,6 +236,24 @@ export const spec = {
 			description:
 				"Order a bare name's candidates by the model's outcome head when no --outcome-hint is set. Off by default until a release verdict, and it needs a model with an outcome head.",
 		},
+		"venue-head-and-street-probe": {
+			type: "boolean",
+			default: defaults.venueHeadAndStreetProbe,
+			description:
+				"Split an unresolved query ending in a street span into a venue head and street, answering when one matching POI row sits on that street.",
+		},
+		"venue-whole-name-with-street-generic": {
+			type: "boolean",
+			default: defaults.venueWholeNameWithStreetGeneric,
+			description:
+				"Let the whole-input POI probe answer a query with a street-type word when one physical POI entity holds the entire normalized input as its name key.",
+		},
+		"venue-namesake-cross-country": {
+			type: "boolean",
+			default: defaults.venueNamesakeCrossCountry,
+			description:
+				"Let venue namesake locality repicking consider runner-up localities in other countries when neither the caller nor the address stated a country.",
+		},
 		"capital-tier": {
 			type: "string",
 			default: defaults.capitalTier,

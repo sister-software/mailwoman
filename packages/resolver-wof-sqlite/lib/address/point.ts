@@ -522,8 +522,7 @@ export class AddressPointSqliteLookup<DB extends AddressPointDatabase = AddressP
 	}
 
 	/**
-	 * Reports whether `query.street` has an address point within `query.radiusM`
-	 * meters of `(query.lat, query.lon)`.
+	 * Reports whether `query.street` sits within `query.radiusM` m of the point.
 	 *
 	 * Returns `false` when the extract lacks `idx_ap_h3`.
 	 * An unindexed database therefore never falls back to a table scan.
