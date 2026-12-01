@@ -11,7 +11,6 @@ const sidebars: SidebarsConfig = {
 		{ type: "link", label: "Data and licensing", href: "/product/data-and-licensing" },
 		{ type: "link", label: "Limits and release status", href: "/product/limits-and-status" },
 	],
-	solutions: [{ type: "link", label: "Choose a workflow", href: "/solutions" }],
 	developers: [
 		{ type: "category", label: "Get started", items: ["start"] },
 		{
@@ -104,7 +103,6 @@ const sidebars: SidebarsConfig = {
 			],
 		},
 	],
-	about: [{ type: "link", label: "About Mailwoman", href: "/about" }],
 	resources: [
 		{ type: "link", label: "Benchmark evidence", href: "/evidence/benchmarks" },
 		{ type: "link", label: "Compare geocoders", href: "/evidence/comparisons" },

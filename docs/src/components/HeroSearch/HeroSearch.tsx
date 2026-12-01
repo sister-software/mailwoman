@@ -13,11 +13,7 @@ import "@mailwoman/react/styles.css"
 import { PlaceAutocomplete } from "@mailwoman/react/map/geocoder/PlaceAutocomplete"
 import { usePlaceAutocomplete } from "@mailwoman/react/map/geocoder/usePlaceAutocomplete"
 import type { Suggestion } from "@mailwoman/react/map/types"
-import {
-	openPlaceAutocompleteIndex,
-	type PlaceAutocompleteIndex,
-	suggestionDetail,
-} from "mailwoman/browser-runtime/autocomplete-index"
+import type { PlaceAutocompleteIndex } from "mailwoman/browser-runtime/autocomplete-index"
 import { useCallback, useRef, useState } from "react"
 
 /**
@@ -41,12 +37,25 @@ export interface HeroSearchProps {
 
 export function HeroSearch({ action, placeholder, classes }: HeroSearchProps) {
 	const [text, setText] = useState("")
-	const index = useRef<PlaceAutocompleteIndex | null>(null)
+
+	const runtime = useRef<Promise<{
+		index: PlaceAutocompleteIndex
+		suggestionDetail: (typeof import("mailwoman/browser-runtime/autocomplete-index"))["suggestionDetail"]
+	}> | null>(null)
 
 	const complete = useCallback(async (query: string): Promise<Suggestion[]> => {
-		index.current ??= openPlaceAutocompleteIndex()
+		runtime.current ??= import("mailwoman/browser-runtime/autocomplete-index")
+			.then(({ openPlaceAutocompleteIndex, suggestionDetail }) => ({
+				index: openPlaceAutocompleteIndex(),
+				suggestionDetail,
+			}))
+			.catch((error: unknown) => {
+				runtime.current = null
+				throw error
+			})
 
-		const hits = await index.current.query(query, SUGGESTION_LIMIT)
+		const { index, suggestionDetail } = await runtime.current
+		const hits = await index.query(query, SUGGESTION_LIMIT)
 
 		return hits.map((hit) => ({
 			value: hit.name,

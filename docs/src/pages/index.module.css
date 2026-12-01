@@ -109,13 +109,22 @@
 
 .heroLandmark {
 	display: flex;
-	flex-wrap: wrap;
+	flex-wrap: nowrap;
 	align-items: baseline;
 	gap: 0.5rem;
 	font-weight: var(--ifm-font-weight-bold);
 }
 
+.heroLandmarkName {
+	min-width: 0;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
 .heroTier {
+	flex-shrink: 0;
+	white-space: nowrap;
 	font-family: var(--ifm-font-family-monospace);
 	font-size: 0.7rem;
 	font-weight: var(--ss-font-weight-semibold);
@@ -126,12 +135,12 @@
 	color: var(--ifm-color-emphasis-800);
 }
 
-/* The address-to-coordinate line, as a strip of the brand's code block. */
+/* The address-to-coordinate line, as a single-line strip so cycling stops never shifts card height. */
 .heroTransform {
 	display: flex;
-	flex-wrap: wrap;
+	flex-wrap: nowrap;
 	align-items: baseline;
-	gap: 0.25rem 0.6rem;
+	gap: 0.6rem;
 	margin: 0.5rem 0 0;
 	padding: 0.6rem 0.75rem;
 	font-family: var(--ifm-font-family-monospace);
@@ -141,7 +150,19 @@
 }
 
 .heroIn {
-	overflow-wrap: anywhere;
+	flex: 1 1 auto;
+	min-width: 0;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.heroCoord {
+	display: inline-flex;
+	flex-shrink: 0;
+	align-items: baseline;
+	gap: 0.6rem;
+	white-space: nowrap;
 }
 
 .heroArrow {
@@ -473,11 +494,23 @@
 }
 
 @media screen and (max-width: 996px) {
+	/* Below the desktop breakpoint the map is hidden and skipped, so the hero sizes to its panel. */
+	.hero {
+		display: block;
+		min-height: 0;
+		padding: 2rem 0;
+	}
+
+	.heroMap {
+		display: none;
+	}
+
 	.heroTitle {
 		font-size: 2rem;
 	}
 
 	.heroPanel {
+		margin-inline: auto;
 		padding: 1.5rem;
 	}
 
@@ -492,15 +525,33 @@
 }
 
 @media screen and (max-width: 600px) {
-	/* The panel starts below the navbar on a phone. */
 	.hero {
-		display: block;
-		min-height: 0;
 		padding: 1.5rem 0;
 	}
 
-	.heroMap {
-		display: none;
+	.heroLandmark {
+		flex-direction: column;
+		align-items: flex-start;
+		gap: 0.25rem;
+	}
+
+	.heroLandmarkName {
+		max-width: 100%;
+	}
+
+	.heroTransform {
+		flex-direction: column;
+		align-items: stretch;
+		gap: 0.25rem;
+	}
+
+	.heroIn {
+		flex: none;
+		width: 100%;
+	}
+
+	.heroCoord {
+		gap: 0.4rem;
 	}
 
 	.heroSearch {

@@ -76,6 +76,15 @@ const config: Config = {
 			tagName: "link",
 			attributes: {
 				rel: "preconnect",
+				// The page faces (`@sister.software/fonts`) load from here with CORS.
+				href: "https://public.sister.software",
+				crossorigin: "anonymous",
+			},
+		},
+		{
+			tagName: "link",
+			attributes: {
+				rel: "preconnect",
 				// Map label glyphs (SDF ranges) still load from here.
 				// The page faces come from @sister.software/fonts.
 				href: "https://public.mailwoman.post",
@@ -150,9 +159,11 @@ const config: Config = {
 	],
 
 	// The Sister Software brand: fonts, the Infima bridge, the classic-theme restyle, footer and code blocks.
-	// Its tokens come from @mailwoman/react, the shared tokens with Mailwoman's blue product theme merged in.
+	// Its tokens come from @mailwoman/react, with Mailwoman's blue product theme merged in.
+	// Pixelify Sans (`googleFonts`) is used only by the theme's desktop-window components.
+	// This site omits those components.
 	themes: [
-		["@sister.software/docusaurus-theme", { tokens: "@mailwoman/react/tokens.css" }],
+		["@sister.software/docusaurus-theme", { tokens: "@mailwoman/react/tokens.css", googleFonts: false }],
 		"@docusaurus/theme-mermaid",
 	],
 
@@ -266,7 +277,6 @@ const config: Config = {
 				sidebarMegaMenu("product", {
 					label: "Product",
 					descriptions: { Product: "Turn addresses into useful location data." },
-					footer: { label: "Product overview", to: "/product" },
 					featured: {
 						eyebrow: "Try it",
 						title: "Geocode an address in your browser",
@@ -275,17 +285,11 @@ const config: Config = {
 						linkLabel: "Open Earth",
 					},
 				}),
-				sidebarMegaMenu("solutions", {
+				{
+					to: "/solutions",
 					label: "Solutions",
-					descriptions: { Solutions: "Start from the problem in front of you." },
-					featured: {
-						eyebrow: "Pricing",
-						title: "Flat pricing, at any volume",
-						body: "Move the slider and watch which row moves.",
-						to: "/pricing",
-						linkLabel: "See the calculator",
-					},
-				}),
+					position: "left",
+				},
 				sidebarMegaMenu("developers", {
 					label: "Developers",
 					topGroup: "Docs",
@@ -296,7 +300,6 @@ const config: Config = {
 						Reference: "The APIs, the CLI, packages, and data.",
 						Explanation: "How addresses and the parser work.",
 					},
-					footer: { label: "Start here", to: "/docs/start" },
 					featured: {
 						eyebrow: "Featured",
 						title: "Your first parse",
@@ -311,11 +314,11 @@ const config: Config = {
 						"Evidence and field notes": "Dated measurements and write-ups from the work.",
 					},
 				}),
-				sidebarMegaMenu("about", {
+				{
+					to: "/about",
 					label: "About",
-					descriptions: { About: "Who makes Mailwoman and why." },
-					footer: { label: "About Mailwoman", to: "/about" },
-				}),
+					position: "left",
+				},
 				{
 					// A page of its own, outside the docs.
 					to: "/pricing",

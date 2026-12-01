@@ -219,16 +219,24 @@ variable("mw.map-footer-height", "1.9rem")
 // #region Material
 
 /*
- * The glass material for panels floating over the map: a background, border,
+ * The glass material for panels floating over the map: background, border,
  * blur, saturation, shadow and highlight.
- * Its shadow is the brand's hard offset rather than a blur.
+ *
+ * Translucent panels floating over maps use a soft elevation shadow
+ * instead of the hard left-offset key shadow.
+ * The hard shadow reads as a misaligned slab over map tiles.
  */
 
 const glassBackground = variable("mw.material-glass-background", "rgba(246, 242, 241, 0.78)")
 const glassBorder = variable("mw.material-glass-border", ref("color.emphasis-300"))
 variable("mw.material-glass-blur", "24px")
 variable("mw.material-glass-saturation", "180%")
-const glassShadow = variable("mw.material-glass-shadow", ref("shadow.utility"))
+
+const glassShadow = variable(
+	"mw.material-glass-shadow",
+	"0 4px 24px rgba(0, 9, 58, 0.14), 0 1px 4px rgba(0, 9, 58, 0.08)"
+)
+
 const glassHighlight = variable("mw.material-glass-highlight", "rgba(255, 255, 255, 0.5)")
 
 /**
@@ -242,7 +250,7 @@ theme("dark", ({ variable: themeVariable }) => {
 	// do not show through the blur behind a search field.
 	themeVariable(glassBackground, "rgba(27, 30, 32, 0.86)")
 	themeVariable(glassBorder, "rgba(236, 231, 229, 0.14)")
-	themeVariable(glassShadow, "-6px 9px 0 rgba(0, 0, 0, 0.45)")
+	themeVariable(glassShadow, "0 4px 24px rgba(0, 0, 0, 0.45), 0 1px 4px rgba(0, 0, 0, 0.28)")
 	themeVariable(glassHighlight, "rgba(236, 231, 229, 0.12)")
 })
 

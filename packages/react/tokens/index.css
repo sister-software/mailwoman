@@ -297,7 +297,7 @@
 	--mw-material-glass-border: var(--ss-color-emphasis-300);
 	--mw-material-glass-blur: 24px;
 	--mw-material-glass-saturation: 180%;
-	--mw-material-glass-shadow: var(--ss-shadow-utility);
+	--mw-material-glass-shadow: 0 4px 24px rgba(0, 9, 58, 0.14), 0 1px 4px rgba(0, 9, 58, 0.08);
 	--mw-material-glass-highlight: rgba(255, 255, 255, 0.5);
 	--mw-material-glass-fallback-background: var(--ss-color-background-raised);
 }
@@ -603,6 +603,6 @@
 	--ss-color-selected: var(--mw-color-link-night);
 	--mw-material-glass-background: rgba(27, 30, 32, 0.86);
 	--mw-material-glass-border: rgba(236, 231, 229, 0.14);
-	--mw-material-glass-shadow: -6px 9px 0 rgba(0, 0, 0, 0.45);
+	--mw-material-glass-shadow: 0 4px 24px rgba(0, 0, 0, 0.45), 0 1px 4px rgba(0, 0, 0, 0.28);
 	--mw-material-glass-highlight: rgba(236, 231, 229, 0.12);
 }

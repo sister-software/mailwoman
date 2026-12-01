@@ -256,9 +256,16 @@ export default function mailwomanGlossaryPlugin(context: LoadContext, options: M
 			// Preserved in case a future package version reads it back.
 			await createData("remark-glossary-data.json", stringifyJSON({ terms: glossary.terms ?? [], routePath }))
 
-			// Same shape upstream publishes.
-			// The tooltip theme component reads it via usePluginData.
-			setGlobalData({ terms: glossary.terms ?? [], routePath })
+			// The remark auto-linker passes `term`, `definition`, `routePath`, `id`,
+			// and `documentationPath` as JSX props on every `<GlossaryTerm>`.
+			// `@theme-original/GlossaryTerm` reads `globalData` only to look up `abbreviation`.
+			// This keeps `{ term, abbreviation }` in `globalData` and avoids embedding
+			// unused definitions in `main.js`.
+			const abbreviatedTerms = (glossary.terms ?? [])
+				.filter((term) => typeof term.abbreviation === "string" && term.abbreviation.trim().length > 0)
+				.map((term) => ({ term: term.term, abbreviation: term.abbreviation }))
+
+			setGlobalData({ terms: abbreviatedTerms, routePath })
 		},
 
 		async allContentLoaded({ allContent, actions }) {

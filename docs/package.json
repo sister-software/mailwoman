@@ -10,6 +10,7 @@
 		"#hooks/*": "./src/hooks/*.ts",
 		"#shared/*": "./src/shared/*.ts",
 		"#partials/*": "./src/partials/*.tsx",
+		"#theme/*": "./src/theme/*.tsx",
 		"#plugins/*": "./plugins/*.ts"
 	},
 	"exports": {

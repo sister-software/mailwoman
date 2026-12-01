@@ -122,7 +122,9 @@ const itemLink = (articlesDir: string, item: SidebarItemConfig): MenuLink | null
 
 	if ("id" in item) return docLink(articlesDir, item.id)
 
-	if ("href" in item) return { label: item.label, href: item.href }
+	if ("href" in item) {
+		return item.href.startsWith("/") ? { label: item.label, to: item.href } : { label: item.label, href: item.href }
+	}
 
 	return null
 }

@@ -1,7 +1,6 @@
 // SPDX-FileCopyrightText: Teffen Ellis and Mailwoman contributors
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
-import BrowserOnly from "@docusaurus/BrowserOnly"
 import Link from "@docusaurus/Link"
 import { PRICE_MONTHLY } from "@mailwoman/license/product/plans"
 import CodeBlock from "@theme/CodeBlock"
@@ -23,28 +22,36 @@ import styles from "./index.module.css"
  */
 const STOP_DURATION_MS = 7000
 
+/**
+ * Matches the desktop breakpoint where the hero panel sits beside open map canvas.
+ *
+ * Narrower viewports hide the map and skip loading the MapLibre bundle and tiles.
+ */
+const HERO_MAP_MEDIA_QUERY = "(min-width: 997px)"
+
 const HeroMap = lazy(() => import("#components/HeroMap/HeroMap"))
 
-const usePrefersReducedMotion = () => {
-	const [reduced, setReduced] = useState(false)
+const useMediaQuery = (mediaQuery: string) => {
+	const [matches, setMatches] = useState(false)
 
 	useEffect(() => {
-		const query = globalThis.matchMedia("(prefers-reduced-motion: reduce)")
-		const update = () => setReduced(query.matches)
+		const query = globalThis.matchMedia(mediaQuery)
+		const update = () => setMatches(query.matches)
 
 		update()
 		query.addEventListener("change", update)
 
 		return () => query.removeEventListener("change", update)
-	}, [])
+	}, [mediaQuery])
 
-	return reduced
+	return matches
 }
 
 function HomepageHeader(): ReactNode {
 	const [index, setIndex] = useState(0)
 	const [paused, setPaused] = useState(false)
-	const reducedMotion = usePrefersReducedMotion()
+	const reducedMotion = useMediaQuery("(prefers-reduced-motion: reduce)")
+	const showMap = useMediaQuery(HERO_MAP_MEDIA_QUERY)
 	const stop = TourStops[index]!
 	const holding = paused || reducedMotion
 
@@ -60,15 +67,13 @@ function HomepageHeader(): ReactNode {
 
 	return (
 		<header className={styles.hero}>
-			<div className={styles.heroMap} aria-hidden="true">
-				<BrowserOnly>
-					{() => (
-						<Suspense fallback={null}>
-							<HeroMap stop={stop} reducedMotion={reducedMotion} />
-						</Suspense>
-					)}
-				</BrowserOnly>
-			</div>
+			{showMap ? (
+				<div className={styles.heroMap} aria-hidden="true">
+					<Suspense fallback={null}>
+						<HeroMap stop={stop} reducedMotion={reducedMotion} />
+					</Suspense>
+				</div>
+			) : null}
 
 			<div className={clsx("container", styles.heroInner)}>
 				<div className={clsx(styles.heroPanel, "mw-glass-surface")}>
@@ -97,19 +102,23 @@ function HomepageHeader(): ReactNode {
 
 					<figure className={styles.heroResult} aria-live="polite">
 						<figcaption className={styles.heroLandmark}>
-							{stop.landmark}
+							<span className={styles.heroLandmarkName} title={stop.landmark}>
+								{stop.landmark}
+							</span>
 							<span className={styles.heroTier}>{stop.tier}</span>
 						</figcaption>
 						<p className={styles.heroRecorded}>Recorded {stop.recordedOn}. Current Earth results may differ.</p>
 						<p className={styles.heroTransform}>
-							<span className={styles.heroIn} lang={stop.lang}>
+							<span className={styles.heroIn} lang={stop.lang} title={stop.query}>
 								{stop.query}
 							</span>
-							<span className={styles.heroArrow} aria-hidden="true">
-								→
-							</span>
-							<span className={styles.heroOut}>
-								{latitude.toFixed(4)}, {longitude.toFixed(4)}
+							<span className={styles.heroCoord}>
+								<span className={styles.heroArrow} aria-hidden="true">
+									→
+								</span>
+								<span className={styles.heroOut}>
+									{latitude.toFixed(4)}, {longitude.toFixed(4)}
+								</span>
 							</span>
 						</p>
 						<div className={styles.heroControls}>

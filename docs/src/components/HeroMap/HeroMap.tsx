@@ -10,7 +10,6 @@
  */
 
 import "#shared/maplibre/worker/index"
-import "maplibre-gl/dist/maplibre-gl.css"
 import { MAP_FONT_ITALIC, MAP_FONT_MEDIUM, MAP_FONT_REGULAR } from "@mailwoman/cartographer/styles/fonts"
 import { layers, namedFlavor } from "@protomaps/basemaps"
 import type { StyleSpecification } from "maplibre-gl"

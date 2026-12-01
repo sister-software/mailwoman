@@ -2,8 +2,119 @@
 /* SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial */
 
 /**
- * The hero map's marker: a magenta seal dot on a hard ring, pulsing once per stop unless motion is reduced.
+ * The hero map's marker and the minimal MapLibre container, marker, and compact attribution rules.
+ * Keeping these local avoids pulling the 70 KB `maplibre-gl.css` into the site-wide stylesheet for
+ * one non-interactive map.
  */
+
+:global(.maplibregl-map) {
+	position: relative;
+	overflow: hidden;
+	font: 12px/20px var(--ifm-font-family-base);
+}
+
+:global(.maplibregl-canvas) {
+	position: absolute;
+	top: 0;
+	left: 0;
+}
+
+:global(.maplibregl-marker) {
+	position: absolute;
+	top: 0;
+	left: 0;
+	will-change: transform;
+	transition: opacity 0.2s;
+}
+
+:global(.maplibregl-ctrl-bottom-right) {
+	position: absolute;
+	right: 0;
+	bottom: 0;
+	z-index: 2;
+	pointer-events: none;
+}
+
+:global(.maplibregl-ctrl-bottom-right .maplibregl-ctrl) {
+	clear: both;
+	float: right;
+	margin: 0 10px 10px 0;
+	pointer-events: auto;
+	transform: translate(0);
+}
+
+:global(.maplibregl-ctrl.maplibregl-ctrl-attrib) {
+	margin: 0;
+	padding: 0 5px;
+	background-color: hsla(0, 0%, 100%, 0.5);
+}
+
+:global(.maplibregl-ctrl-attrib.maplibregl-compact) {
+	position: relative;
+	box-sizing: content-box;
+	min-height: 20px;
+	margin: 10px;
+	padding: 2px 24px 2px 0;
+	border-radius: 12px;
+	background-color: #fff;
+	color: #000;
+}
+
+:global(.maplibregl-ctrl-attrib.maplibregl-compact-show) {
+	padding: 2px 28px 2px 8px;
+	visibility: visible;
+}
+
+:global(.maplibregl-ctrl-attrib.maplibregl-compact .maplibregl-ctrl-attrib-inner) {
+	display: none;
+}
+
+:global(.maplibregl-ctrl-attrib.maplibregl-compact-show .maplibregl-ctrl-attrib-inner) {
+	display: block;
+}
+
+:global(.maplibregl-ctrl-attrib-button) {
+	position: absolute;
+	top: 0;
+	right: 0;
+	display: none;
+	box-sizing: border-box;
+	width: 24px;
+	height: 24px;
+	border: 0;
+	border-radius: 12px;
+	background-color: hsla(0, 0%, 100%, 0.5);
+	background-image: url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' fill-rule='evenodd' viewBox='0 0 20 20'%3E %3Cpath d='M4 10a6 6 0 1 0 12 0 6 6 0 1 0-12 0m5-3a1 1 0 1 0 2 0 1 1 0 1 0-2 0m0 3a1 1 0 1 1 2 0v3a1 1 0 1 1-2 0'/%3E %3C/svg%3E");
+	outline: none;
+	cursor: pointer;
+}
+
+:global(.maplibregl-ctrl-attrib summary.maplibregl-ctrl-attrib-button) {
+	appearance: none;
+	list-style: none;
+}
+
+:global(.maplibregl-ctrl-attrib summary.maplibregl-ctrl-attrib-button::-webkit-details-marker) {
+	display: none;
+}
+
+:global(.maplibregl-ctrl-attrib.maplibregl-compact .maplibregl-ctrl-attrib-button) {
+	display: block;
+}
+
+:global(.maplibregl-ctrl-attrib.maplibregl-compact-show .maplibregl-ctrl-attrib-button) {
+	background-color: rgba(0, 0, 0, 0.05);
+}
+
+:global(.maplibregl-ctrl-attrib a) {
+	color: rgba(0, 0, 0, 0.75);
+	text-decoration: none;
+}
+
+:global(.maplibregl-ctrl-attrib a:hover) {
+	color: inherit;
+	text-decoration: underline;
+}
 
 .marker {
 	display: block;
