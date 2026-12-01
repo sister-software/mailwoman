@@ -166,8 +166,24 @@ describe("bash-write-guard: a node script under a shell timeout", () => {
 describe("bash-write-guard: GitHub mutations owned by the development MCP", () => {
 	it.each([
 		["creating an issue", `gh issue create --title "Feature" --body "Body"`],
+		["creating an upstream issue", `gh issue create --repo whosonfirst-data/whosonfirst-data --title "T"`],
 		["editing an issue", `gh issue edit 2365 --body "Body"`],
+		["editing an upstream issue", `gh issue edit 2282 --repo whosonfirst-data/whosonfirst-data --body "Body"`],
 		["commenting on an issue", `gh issue comment 2365 --body "Comment"`],
+		[
+			"commenting on a sister-software issue",
+			`gh issue comment 2365 --repo sister-software/mailwoman --body "Comment"`,
+		],
+		["commenting on another sister-software repo", `gh issue comment 12 --repo Sister-Software/other --body "Comment"`],
+		[
+			"commenting on a mailwoman org issue",
+			`gh issue comment 12 -R mailwoman/whosonfirst-data-admin-us --body "Comment"`,
+		],
+		["commenting with an unreadable variable repo", `gh issue comment 2282 --repo "$REPO" --body "Comment"`],
+		[
+			"commenting with a mixed external and owned repo flag",
+			`gh issue comment 2282 --repo whosonfirst-data/whosonfirst-data --repo sister-software/mailwoman --body "Comment"`,
+		],
 		["creating a pull request", `gh pr create --title "Feature" --body "Body"`],
 		["editing a pull request", `gh pr edit 2366 --body "Body"`],
 		["commenting on a pull request", `gh pr comment 2366 --body "Comment"`],
@@ -181,6 +197,22 @@ describe("bash-write-guard: GitHub mutations owned by the development MCP", () =
 	it.each([
 		["viewing an issue", `gh issue view 2365`],
 		["closing an issue", `gh issue close 2365`],
+		[
+			"commenting on an external issue via --repo",
+			`gh issue comment 2282 --repo whosonfirst-data/whosonfirst-data --body "Status"`,
+		],
+		[
+			"commenting on an external issue via --repo=",
+			`gh issue comment 2282 --repo=whosonfirst-data/whosonfirst-data --body "Status"`,
+		],
+		[
+			"commenting on an external issue via -R",
+			`gh issue comment 117 -R whosonfirst/whosonfirst-properties --body-file /tmp/note.md`,
+		],
+		[
+			"commenting on an external issue with host prefix",
+			`gh issue comment 2282 --repo github.com/whosonfirst-data/whosonfirst-data --body "Status"`,
+		],
 		["viewing a pull request", `gh pr view 2366`],
 		["watching checks", `gh pr checks 2366 --watch`],
 		["merging a pull request", `gh pr merge 2366 --squash`],

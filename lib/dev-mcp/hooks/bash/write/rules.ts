@@ -292,6 +292,28 @@ function buildNodeTimeoutGuidance(tools: CommandGuidanceTools): string {
 	)
 }
 
+const OWNED_GITHUB_ORGS = new Set(["sister-software", "mailwoman"])
+const GITHUB_REPO_SPEC = /^(?:[A-Za-z0-9.-]+\.[A-Za-z0-9.-]+\/)?(?<owner>[A-Za-z0-9_.-]+)\/(?<name>[A-Za-z0-9_.-]+)$/u
+
+/**
+ * Returns whether a `gh` command segment explicitly targets a repository outside our GitHub organizations.
+ */
+function targetsExternalGitHubOrg(segment: string): boolean {
+	const matches = [...segment.matchAll(/(?:^|\s)(?:--repo(?:=|\s+)|-R(?:=|\s+))(?<repo>\S+)/gu)]
+
+	if (!matches.length) return false
+
+	// Every explicit repo flag must point outside our organizations so a later flag cannot override an earlier one.
+	return matches.every((match) => {
+		const parsed = GITHUB_REPO_SPEC.exec(match.groups?.["repo"] ?? "")
+		const owner = parsed?.groups?.["owner"]
+
+		if (!owner) return false
+
+		return !OWNED_GITHUB_ORGS.has(owner.toLowerCase())
+	})
+}
+
 /**
  * Forms of an admitted command that the guard refuses.
  *
@@ -301,6 +323,7 @@ function buildNodeTimeoutGuidance(tools: CommandGuidanceTools): string {
 const REFUSED_SPELLINGS: ReadonlyArray<{
 	head: string
 	pattern: RegExp
+	unless?: (segment: string) => boolean
 	because: string
 	guidance?: string | ((tools: CommandGuidanceTools) => string)
 }> = [
@@ -332,7 +355,16 @@ const REFUSED_SPELLINGS: ReadonlyArray<{
 	},
 	{
 		head: "gh",
-		pattern: /(?:^|\s)issue\s+(?:create|edit|comment)\b/u,
+		pattern: /(?:^|\s)issue\s+(?:create|edit)\b/u,
+		because: "the development MCP owns this GitHub issue mutation",
+		guidance: GITHUB_MUTATION_GUIDANCE,
+	},
+	{
+		head: "gh",
+		// `mwdev_issue` owns issue comments for our own organizations (`sister-software` and `mailwoman`).
+		// Comments targeting an external repository via `--repo` or `-R` remain admitted.
+		pattern: /(?:^|\s)issue\s+comment\b/u,
+		unless: targetsExternalGitHubOrg,
 		because: "the development MCP owns this GitHub issue mutation",
 		guidance: GITHUB_MUTATION_GUIDANCE,
 	},
@@ -620,8 +652,8 @@ export function judgeCommand(
 	for (const { head, segment } of segments) {
 		if (head === "cd") continue
 
-		for (const { head: refusedHead, pattern, because, guidance } of REFUSED_SPELLINGS) {
-			if (head === refusedHead && pattern.test(segment)) {
+		for (const { head: refusedHead, pattern, unless, because, guidance } of REFUSED_SPELLINGS) {
+			if (head === refusedHead && pattern.test(segment) && !unless?.(segment)) {
 				const resolvedGuidance = typeof guidance === "function" ? guidance(tools) : guidance
 
 				return refuse(`${because}.`, tools, resolvedGuidance)
