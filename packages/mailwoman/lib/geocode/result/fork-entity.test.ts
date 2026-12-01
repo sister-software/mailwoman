@@ -17,6 +17,7 @@ import {
 	applyEntityTiers,
 	nameDroppingRescoreToWithdraw,
 	probeForkEntity,
+	probeVenueHeadAndStreet,
 	probeVenueNearAnchor,
 	probeVenueNearAnchorFolded,
 	repickLocalityByVenue,
@@ -29,7 +30,15 @@ import type { POIExecutorLookup } from "#poi"
  * A stub over fixed rows: FTS-ish name matching (case-folded substring), same hit shape as POILookup.
  */
 function stubLookup(
-	rows: Array<{ name: string; categoryID?: string; lat: number; lon: number; country?: string; confidence?: number }>
+	rows: Array<{
+		name: string
+		categoryID?: string
+		lat: number
+		lon: number
+		country?: string
+		confidence?: number
+		street?: string
+	}>
 ): POIExecutorLookup {
 	return {
 		search: (query) => {
@@ -48,6 +57,7 @@ function stubLookup(
 					confidence: r.confidence ?? 0.9,
 					gersID: null,
 					distanceM: null,
+					...(r.street !== undefined ? { street: r.street } : {}),
 				}))
 		},
 	}
@@ -935,5 +945,342 @@ describe("applyEntityTiers for a foreign-script admin winner (#3565)", () => {
 
 		expect(noCommaResult.resolution_tier).toBe("admin")
 		expect(noCommaResult.lat).toBeCloseTo(43.348996)
+	})
+})
+
+describe("head-and-street split probe (#3513)", () => {
+	const unplacedVenue = (venue: string): Parameters<typeof applyEntityTiers>[0] => ({
+		lat: null,
+		lon: null,
+		resolution_tier: null,
+		countryCode: null,
+		venue,
+		entity: null,
+		admin_coherence: null,
+	})
+
+	const alchemistWithStreet = stubLookup([
+		{
+			name: "The Alchemist",
+			categoryID: "bar",
+			lat: 53.48017058,
+			lon: -2.2395416,
+			country: "GB",
+			street: "New York Street",
+		},
+		{
+			name: "The Alchemist",
+			categoryID: "bar",
+			lat: 53.7983948,
+			lon: -1.5485314,
+			country: "GB",
+			street: "Greek Street",
+		},
+	])
+
+	it("answers at the venue tier when one matching POI row holds the stated street and the switch is on", () => {
+		const hit = probeVenueHeadAndStreet("The Alchemist New York Street", {
+			lookup: alchemistWithStreet,
+			isStreetGeneric: REAL_GENERICS,
+		})
+
+		expect(hit).not.toBeNull()
+		expect(hit!.name).toBe("The Alchemist")
+		expect(hit!.latitude).toBeCloseTo(53.48017058, 5)
+		expect(hit!.country).toBe("GB")
+
+		const withSwitchOff = unplacedVenue("The Alchemist New York Street")
+
+		applyEntityTiers(withSwitchOff, [], "The Alchemist New York Street", [], {
+			poiLookup: alchemistWithStreet,
+			isStreetGeneric: REAL_GENERICS,
+			poiVenueTier: true,
+			venueHeadAndStreetProbe: false,
+		})
+
+		expect(withSwitchOff.lat).toBeNull()
+
+		const withSwitchOn = unplacedVenue("The Alchemist New York Street")
+
+		applyEntityTiers(withSwitchOn, [], "The Alchemist New York Street", [], {
+			poiLookup: alchemistWithStreet,
+			isStreetGeneric: REAL_GENERICS,
+			poiVenueTier: true,
+			venueHeadAndStreetProbe: true,
+		})
+
+		expect(withSwitchOn.resolution_tier).toBe("venue")
+		expect(withSwitchOn.lat).toBeCloseTo(53.48017058, 5)
+		expect(withSwitchOn.lon).toBeCloseTo(-2.2395416, 5)
+		expect(withSwitchOn.entity?.name).toBe("The Alchemist")
+	})
+
+	it("abstains when the venue rows sit on a different street", () => {
+		expect(
+			probeVenueHeadAndStreet("The Alchemist Oxford Street", {
+				lookup: alchemistWithStreet,
+				isStreetGeneric: REAL_GENERICS,
+			})
+		).toBeNull()
+	})
+
+	it("abstains when two distinct venues of the same name sit on the stated street", () => {
+		const twoOnSameStreet = stubLookup([
+			{ name: "The Alchemist", lat: 53.48017, lon: -2.23954, country: "GB", street: "New York Street" },
+			{ name: "The Alchemist", lat: 53.79663, lon: -1.53927, country: "GB", street: "New York Street" },
+		])
+
+		expect(
+			probeVenueHeadAndStreet("The Alchemist New York Street", {
+				lookup: twoOnSameStreet,
+				isStreetGeneric: REAL_GENERICS,
+			})
+		).toBeNull()
+	})
+
+	it("corroborates via hasStreetNear when the POI rows omit a street column", () => {
+		const alchemistNoStreet = stubLookup([
+			{ name: "The Alchemist", categoryID: "bar", lat: 53.48017058, lon: -2.2395416, country: "GB" },
+			{ name: "The Alchemist", categoryID: "bar", lat: 53.7983948, lon: -1.5485314, country: "GB" },
+		])
+
+		const hit = probeVenueHeadAndStreet("The Alchemist New York Street", {
+			lookup: alchemistNoStreet,
+			isStreetGeneric: REAL_GENERICS,
+			hasStreetNear: ({ street, lat, country }) =>
+				country === "GB" && street.toLowerCase() === "new york street" && Math.abs(lat - 53.48017) < 0.01,
+		})
+
+		expect(hit).not.toBeNull()
+		expect(hit!.latitude).toBeCloseTo(53.48017058, 5)
+	})
+
+	it("abstains on a bare street and on a house-number-led street address", () => {
+		const bareLookup = stubLookup([
+			{ name: "Church", lat: 51.52, lon: -0.16, country: "GB", street: "Street" },
+			{ name: "30", lat: 40.7587, lon: -73.9787, country: "US", street: "Rockefeller Plaza" },
+		])
+
+		expect(probeVenueHeadAndStreet("Church Street", { lookup: bareLookup, isStreetGeneric: REAL_GENERICS })).toBeNull()
+
+		expect(
+			probeVenueHeadAndStreet("30 Rockefeller Plaza", {
+				lookup: bareLookup,
+				isStreetGeneric: (token) => token === "plaza",
+			})
+		).toBeNull()
+	})
+
+	it("handles prefix street types such as Rue de Rivoli", () => {
+		const paris = stubLookup([
+			{ name: "Le Bistrot", lat: 48.8606, lon: 2.3376, country: "FR", street: "Rue de Rivoli" },
+			{ name: "Le Bistrot", lat: 48.8842, lon: 2.3324, country: "FR", street: "Rue Lepic" },
+		])
+
+		const hit = probeVenueHeadAndStreet("Le Bistrot Rue de Rivoli", {
+			lookup: paris,
+			isStreetGeneric: REAL_GENERICS,
+		})
+
+		expect(hit?.latitude).toBeCloseTo(48.8606, 4)
+	})
+})
+
+describe("whole-input single-row POI match with street-type token (#3513)", () => {
+	const numberOne = stubLookup([
+		{
+			name: "Number One Church Street",
+			categoryID: "cafe",
+			lat: 51.524581,
+			lon: -0.168397,
+			country: "GB",
+		},
+	])
+
+	const unplaced = (venue: string): Parameters<typeof applyEntityTiers>[0] => ({
+		lat: null,
+		lon: null,
+		resolution_tier: null,
+		countryCode: null,
+		venue,
+		entity: null,
+		admin_coherence: null,
+	})
+
+	it("stays null when the switch is off and answers when one POI row holds the whole name and the switch is on", () => {
+		expect(
+			probeForkEntity("Number One Church Street", {
+				lookup: numberOne,
+				isStreetGeneric: REAL_GENERICS,
+			})
+		).toBeNull()
+
+		const hit = probeForkEntity("Number One Church Street", {
+			lookup: numberOne,
+			isStreetGeneric: REAL_GENERICS,
+			allowWholeNameWithStreetGeneric: true,
+		})
+
+		expect(hit).not.toBeNull()
+		expect(hit!.latitude).toBeCloseTo(51.524581, 5)
+		expect(hit!.country).toBe("GB")
+
+		const switchOff = unplaced("Number One Church Street")
+
+		applyEntityTiers(switchOff, [], "Number One Church Street", [], {
+			poiLookup: numberOne,
+			isStreetGeneric: REAL_GENERICS,
+			poiVenueTier: true,
+			venueWholeNameWithStreetGeneric: false,
+		})
+
+		expect(switchOff.lat).toBeNull()
+
+		const switchOn = unplaced("Number One Church Street")
+
+		applyEntityTiers(switchOn, [], "Number One Church Street", [], {
+			poiLookup: numberOne,
+			isStreetGeneric: REAL_GENERICS,
+			poiVenueTier: true,
+			venueWholeNameWithStreetGeneric: true,
+		})
+
+		expect(switchOn.resolution_tier).toBe("venue")
+		expect(switchOn.lat).toBeCloseTo(51.524581, 5)
+		expect(switchOn.entity?.name).toBe("Number One Church Street")
+	})
+
+	it("still returns null for Church Street alone when no POI row has that exact full name", () => {
+		expect(
+			probeForkEntity("Church Street", {
+				lookup: numberOne,
+				isStreetGeneric: REAL_GENERICS,
+				allowWholeNameWithStreetGeneric: true,
+			})
+		).toBeNull()
+	})
+
+	it("abstains when two distinct POI rows share the full name", () => {
+		const duplicate = stubLookup([
+			{ name: "Number One Church Street", lat: 51.524581, lon: -0.168397, country: "GB" },
+			{ name: "Number One Church Street", lat: 53.4801, lon: -2.2395, country: "GB" },
+		])
+
+		expect(
+			probeForkEntity("Number One Church Street", {
+				lookup: duplicate,
+				isStreetGeneric: REAL_GENERICS,
+				allowWholeNameWithStreetGeneric: true,
+			})
+		).toBeNull()
+	})
+})
+
+describe("cross-country repickLocalityByVenue (#3513)", () => {
+	const US_UXBRIDGE = { lat: 42.07732, lon: -71.62951 }
+	const GB_UXBRIDGE = { name: "Uxbridge", placetype: "locality", country: "GB", lat: 51.542143, lon: -0.479459 }
+
+	const lake = { name: "Little Britain Lake", lat: 51.5195735, lon: -0.4897194, country: "GB" }
+
+	function uxbridgeRoots(extra: AddressNode[] = []): AddressNode[] {
+		return [
+			{ tag: "venue", value: "Little Britain Lake", start: 0, end: 19, confidence: 0.9, children: [] },
+			{
+				tag: "locality",
+				value: "Uxbridge",
+				start: 21,
+				end: 29,
+				confidence: 0.9,
+				children: [],
+				...US_UXBRIDGE,
+				placeID: "wof:1125845247",
+				source: "resolver",
+				metadata: { resolver_name: "Uxbridge", resolver_country: "US" },
+				alternatives: [{ ...GB_UXBRIDGE, id: 85_791_255, score: 1, exactMatch: true }],
+			},
+			...extra,
+		]
+	}
+
+	it("keeps the US pick when the cross-country switch is off", () => {
+		const tree = uxbridgeRoots()
+
+		expect(
+			repickLocalityByVenue(tree, {
+				poiLookup: stubLookup([lake]),
+				poiVenueTier: true,
+				venueNamesakeCrossCountry: false,
+			})
+		).toBe(false)
+
+		expect(tree[1]!.placeID).toBe("wof:1125845247")
+	})
+
+	it("moves a foreign pick to the GB namesake holding the venue when the switch is on and no country is stated", () => {
+		const tree = uxbridgeRoots()
+
+		const moved = repickLocalityByVenue(tree, {
+			poiLookup: stubLookup([lake]),
+			poiVenueTier: true,
+			venueNamesakeCrossCountry: true,
+			explicitCountry: false,
+		})
+
+		expect(moved).toBe(true)
+		expect(tree[1]!.placeID).toBe("wof:85791255")
+		expect(tree[1]!.lat).toBeCloseTo(GB_UXBRIDGE.lat, 5)
+		expect(tree[1]!.metadata?.["resolver_country"]).toBe("GB")
+		expect(tree[1]!.metadata?.["venue_namesake_repick"]).toBe(true)
+	})
+
+	it("keeps the same-country filter when the caller stated an explicit country", () => {
+		const tree = uxbridgeRoots()
+
+		expect(
+			repickLocalityByVenue(tree, {
+				poiLookup: stubLookup([lake]),
+				poiVenueTier: true,
+				venueNamesakeCrossCountry: true,
+				explicitCountry: true,
+			})
+		).toBe(false)
+
+		expect(tree[1]!.placeID).toBe("wof:1125845247")
+	})
+
+	it("keeps the same-country filter when the address tree states a country or resolved region", () => {
+		const withCountry = uxbridgeRoots([
+			{ tag: "country", value: "United States", start: 31, end: 44, confidence: 0.9, children: [] },
+		])
+
+		expect(
+			repickLocalityByVenue(withCountry, {
+				poiLookup: stubLookup([lake]),
+				poiVenueTier: true,
+				venueNamesakeCrossCountry: true,
+				explicitCountry: false,
+			})
+		).toBe(false)
+
+		const withRegion = uxbridgeRoots([
+			{
+				tag: "region",
+				value: "MA",
+				start: 31,
+				end: 33,
+				confidence: 0.9,
+				children: [],
+				metadata: { resolver_country: "US" },
+			},
+		])
+
+		expect(
+			repickLocalityByVenue(withRegion, {
+				poiLookup: stubLookup([lake]),
+				poiVenueTier: true,
+				venueNamesakeCrossCountry: true,
+				explicitCountry: false,
+			})
+		).toBe(false)
 	})
 })

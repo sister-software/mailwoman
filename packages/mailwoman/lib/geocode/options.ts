@@ -274,6 +274,24 @@ export const GeocodeSessionOptionsSchema = z.strictObject({
 	outcomeHeadOrdering: switchOption("outcomeHeadOrdering"),
 
 	/**
+	 * Whether an unresolved query ending in a street span splits into a venue head
+	 * and a street, answering when one matching POI row sits on that street.
+	 */
+	venueHeadAndStreetProbe: switchOption("venueHeadAndStreetProbe"),
+
+	/**
+	 * Whether the whole-input POI exact-name probe answers a query with a street-type token
+	 * when one POI entity holds the entire normalized input as its name key.
+	 */
+	venueWholeNameWithStreetGeneric: switchOption("venueWholeNameWithStreetGeneric"),
+
+	/**
+	 * Whether `repickLocalityByVenue` considers namesake localities across every country
+	 * in the candidate list when neither the caller nor the address stated a country.
+	 */
+	venueNamesakeCrossCountry: switchOption("venueNamesakeCrossCountry"),
+
+	/**
 	 * A parent place that scopes every lookup, such as a borough, city, region or country.
 	 */
 	parentPlace: z
