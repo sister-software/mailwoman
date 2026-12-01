@@ -10,7 +10,7 @@ import { useCompareState } from "#map/geocoder/useCompareState"
 import { useGeocode } from "#map/geocoder/useGeocode"
 import { usePlaceAutocomplete } from "#map/geocoder/usePlaceAutocomplete"
 import { useMapPlaceRender } from "#map/overlays/useMapPlaceRender"
-import type { GeocoderPanels, GeocoderRuntime, MapBias } from "#map/types"
+import type { GeocoderPanels, GeocoderRuntime, MapBias, PlaceTarget } from "#map/types"
 
 import { ClientOnly } from "../../common/ClientOnly.tsx"
 import type { Preset } from "../../common/PresetChips.tsx"
@@ -58,6 +58,10 @@ export interface GeocoderProps {
 	 */
 	query?: string | null
 	/**
+	 * Optional structured place target paired with {@link query} (such as from `?place=wd:Q4628`).
+	 */
+	target?: PlaceTarget | null
+	/**
 	 * Called with each parse result, and with `null` when the result is cleared.
 	 *
 	 * The host decides what to do with it, such as setting the document title.
@@ -76,12 +80,12 @@ export interface GeocoderProps {
 	 */
 	developer?: boolean
 	/**
-	 * Called with each user-submitted query.
+	 * Called with each user-submitted query and any structured target attached to it.
 	 *
 	 * The host decides how to write the query to its URL.
 	 * This package never touches `location`.
 	 */
-	onSubmitQuery?: (query: string) => void
+	onSubmitQuery?: (query: string, target?: PlaceTarget | null) => void
 	/**
 	 * The minimum map zoom at which the viewport is sent as a location bias.
 	 *
@@ -105,7 +109,8 @@ interface GeocoderInnerProps extends Required<
 	panels: GeocoderPanels
 	presets: ReadonlyArray<Preset>
 	query: string | null
-	onSubmitQuery?: (query: string) => void
+	target: PlaceTarget | null
+	onSubmitQuery?: (query: string, target?: PlaceTarget | null) => void
 	onResult?: (result: ParseResult | null) => void
 }
 
@@ -119,6 +124,7 @@ function GeocoderInner({
 	applyResultCamera,
 	developer,
 	query,
+	target,
 	onSubmitQuery,
 	onResult,
 }: GeocoderInnerProps): ReactNode {
@@ -138,8 +144,8 @@ function GeocoderInner({
 		;(globalThis as { __mailwomanMapCanvas?: ReturnType<MapRef["getMap"]> }).__mailwomanMapCanvas = event.target
 
 		// Measurement tools move the camera through the same function a result uses.
-		Reflect.set(globalThis, "__mailwomanApplyCameraTarget", (target: Parameters<typeof applyCameraTarget>[1]) =>
-			applyCameraTarget(event.target, target, true, createJumpCurtain(event.target))
+		Reflect.set(globalThis, "__mailwomanApplyCameraTarget", (cameraTarget: Parameters<typeof applyCameraTarget>[1]) =>
+			applyCameraTarget(event.target, cameraTarget, true, createJumpCurtain(event.target))
 		)
 
 		setMap(event.target)
@@ -238,6 +244,7 @@ function GeocoderInner({
 				presets={presets}
 				placeholder={placeholder}
 				query={query}
+				target={target}
 				map={map}
 				onSubmitQuery={onSubmitQuery}
 				onSelectVersion={onSelectVersion}
@@ -278,6 +285,7 @@ export function Geocoder({
 	applyResultCamera = true,
 	developer = false,
 	query = null,
+	target = null,
 	onSubmitQuery,
 	onResult,
 }: GeocoderProps): ReactNode {
@@ -300,6 +308,7 @@ export function Geocoder({
 					applyResultCamera={applyResultCamera}
 					developer={developer}
 					query={query}
+					target={target}
 					onSubmitQuery={onSubmitQuery}
 					onResult={onResult}
 				/>

@@ -11,7 +11,7 @@ import type { UseCompareState } from "#map/geocoder/useCompareState"
 import type { UseGeocode } from "#map/geocoder/useGeocode"
 import type { UsePlaceAutocomplete } from "#map/geocoder/usePlaceAutocomplete"
 import { type MapPick, useMapPick } from "#map/pick/useMapPick"
-import type { GeocoderPanels, GeocoderRuntime } from "#map/types"
+import type { AmbientContext, GeocoderPanels, GeocoderRuntime, PlaceTarget } from "#map/types"
 
 import { LoadingIndicator } from "../../common/LoadingIndicator.tsx"
 import type { Preset } from "../../common/PresetChips.tsx"
@@ -44,6 +44,10 @@ export interface GeocoderControlsProps {
 	 * Each new value is submitted once the runtime is ready, unless it is the query submitted last.
 	 */
 	query?: string | null
+	/**
+	 * Optional structured place target restored from the host URL (such as `?place=wd:Q4628`).
+	 */
+	target?: PlaceTarget | null
 	panels: GeocoderPanels
 	presets: ReadonlyArray<Preset>
 	/**
@@ -55,9 +59,9 @@ export interface GeocoderControlsProps {
 	placeholder: string
 	map?: MapInstance | null
 	/**
-	 * Called before each user-initiated query, so the host can write the query to its URL.
+	 * Called before each user-initiated query, so the host can write the query and target to its URL.
 	 */
-	onSubmitQuery?: (query: string) => void
+	onSubmitQuery?: (query: string, target?: PlaceTarget | null) => void
 	onSelectVersion: (version: string) => void
 	/**
 	 * Whether the developer panel starts open.
@@ -86,6 +90,19 @@ const DRAG_TRAVEL_PX = 3
 const OVERSCROLL_PROMOTE_PX = 8
 
 /**
+ * Renders the host's ambient overlay through a component boundary so callback
+ * props aren't treated as invoked during render.
+ */
+function AmbientSlot({
+	render,
+	map,
+	idle,
+	openTarget,
+}: AmbientContext & { render: (context: AmbientContext) => ReactNode }): ReactNode {
+	return render({ map, idle, openTarget })
+}
+
+/**
  * Renders the search and result panels, map control rail and side sheets over the map.
  *
  * On narrow screens, users can drag the search panel between bottom-drawer detents.
@@ -100,6 +117,7 @@ export function GeocoderControls({
 	placeholder,
 	map = null,
 	query = null,
+	target = null,
 	onSubmitQuery,
 	onSelectVersion,
 	developer = false,
@@ -294,19 +312,31 @@ export function GeocoderControls({
 	const toggleSheet = (name: Exclude<SheetName, null>) => setOpenSheet((current) => (current === name ? null : name))
 	const closeSheet = useCallback(() => setOpenSheet(null), [])
 
-	// The query submitted last, from the field or from the host's URL, so the URL's query
-	// isn't submitted a second time after the host records the submit it heard.
+	// The query and target key submitted last, from the field or from the host's URL, so the
+	// URL's query isn't submitted a second time after the host records the submit it heard.
 	const lastSubmitted = useRef<string | null>(null)
+
+	const submissionKey = (text: string, placeTarget?: PlaceTarget | null): string => {
+		const id = placeTarget?.wofID
+			? `wof:${placeTarget.wofID}`
+			: placeTarget?.wikidataID
+				? `wd:${placeTarget.wikidataID}`
+				: placeTarget?.underseaID
+					? `undersea:${placeTarget.underseaID}`
+					: ""
+
+		return id ? `${text}\u0000${id}` : text
+	}
 
 	// Every user-initiated query goes through this function, so `onSubmitQuery` fires from one place.
 	const runQuery = useCallback(
-		(text: string) => {
+		(text: string, placeTarget?: PlaceTarget | null) => {
 			// A new query shows the result panel again at its default height.
 			setResultDismissed(false)
 			setSheetHeight(null)
-			lastSubmitted.current = text
-			onSubmitQuery?.(text)
-			void geocode.submit(text)
+			lastSubmitted.current = submissionKey(text, placeTarget)
+			onSubmitQuery?.(text, placeTarget ?? null)
+			void geocode.submit(text, placeTarget ?? null)
 		},
 		[onSubmitQuery, geocode]
 	)
@@ -317,7 +347,7 @@ export function GeocoderControls({
 		geocode.reset()
 		setSheetHeight(null)
 		lastSubmitted.current = null
-		onSubmitQuery?.("")
+		onSubmitQuery?.("", null)
 	}, [onSubmitQuery, geocode])
 
 	// The URL's query waits for `runtime.ready` because the parse pipeline drops
@@ -326,7 +356,9 @@ export function GeocoderControls({
 	// A URL with no query after one with a query is the entry before the first search.
 	// It clears the field and the result.
 	useEffect(() => {
-		if (query === lastSubmitted.current) return
+		const nextKey = query ? submissionKey(query, target) : null
+
+		if (nextKey === lastSubmitted.current) return
 
 		if (!query) {
 			if (lastSubmitted.current === null) return
@@ -340,13 +372,13 @@ export function GeocoderControls({
 
 		if (!runtime.ready) return
 
-		lastSubmitted.current = query
+		lastSubmitted.current = nextKey
 		geocode.setText(query)
 		// oxlint-disable-next-line react/set-state-in-effect -- The history is the external system here: a restored entry's result shows again as a submitted one would.
 		setResultDismissed(false)
 		// This calls `geocode.submit` directly because the query is already in the URL.
-		void geocode.submit(query)
-	}, [query, runtime.ready, geocode])
+		void geocode.submit(query, target)
+	}, [query, target, runtime.ready, geocode])
 
 	// A drawer-breakpoint crossing clears any dragged height.
 	// The height could clip the desktop column.
@@ -434,13 +466,43 @@ export function GeocoderControls({
 
 	useMapPick(map, onMapPick)
 
-	// A search from the map fills the field and runs the text, as a typed query would.
+	// A search from a clicked map feature fills the field with its formatted name and passes
+	// its structured identity (`wikidataID`, `wofID`, `underseaID`, `lngLat`) beside the text.
 	const searchFromMap = useCallback(
-		(text: string) => {
+		(text: string, picked?: MapPick) => {
 			setPick(null)
 			geocode.setText(text)
 			geocode.reset()
-			runQuery(text)
+
+			const placeTarget: PlaceTarget | null =
+				picked && picked.kind !== "ground"
+					? {
+							name: picked.name,
+							placetype: picked.placetype,
+							lngLat: picked.lngLat,
+							wofID: picked.wofID ?? null,
+							wikidataID: picked.wikidataID ?? null,
+							underseaID: picked.underseaID ?? null,
+							bbox: picked.bbox ?? null,
+						}
+					: null
+
+			runQuery(text, placeTarget)
+		},
+		[geocode, runQuery]
+	)
+
+	const openTarget = useCallback(
+		(placeTarget: PlaceTarget) => {
+			const text =
+				placeTarget.name ?? (placeTarget.lngLat ? coordinatePairText(placeTarget.lngLat[1], placeTarget.lngLat[0]) : "")
+
+			if (!text) return
+
+			setPick(null)
+			geocode.setText(text)
+			geocode.reset()
+			runQuery(text, placeTarget)
 		},
 		[geocode, runQuery]
 	)
@@ -739,6 +801,15 @@ export function GeocoderControls({
 					{panels.contextMenu?.(menuPoint)}
 					<MapContextMenuAction onSelect={searchMenuPoint}>Search this point</MapContextMenuAction>
 				</MapContextMenu>
+			) : null}
+
+			{panels.ambient ? (
+				<AmbientSlot
+					render={panels.ambient}
+					map={map}
+					idle={!showSheet && !pick && !openSheet && !menuPoint}
+					openTarget={openTarget}
+				/>
 			) : null}
 
 			{panels.footer}

@@ -1,0 +1,94 @@
+/* SPDX-FileCopyrightText: Teffen Ellis and Mailwoman contributors */
+/* SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial */
+
+.card {
+	display: grid;
+	gap: 0.55rem;
+	padding-bottom: 0.75rem;
+	margin-bottom: 0.5rem;
+	border-bottom: 1px solid var(--ss-color-emphasis-300);
+}
+
+.media {
+	overflow: hidden;
+	border-radius: var(--ss-radius-global);
+	background: var(--ss-color-emphasis-100);
+	max-height: 8.5rem;
+}
+
+.thumbnail {
+	display: block;
+	width: 100%;
+	height: 8.5rem;
+	object-fit: cover;
+}
+
+.header {
+	display: grid;
+	gap: 0.15rem;
+}
+
+.title {
+	margin: 0;
+	font-family: var(--ss-font-family-heading);
+	font-size: var(--mw-font-size-headline);
+	font-weight: var(--ss-font-weight-bold);
+	color: var(--ss-color-content);
+	line-height: 1.25;
+}
+
+.subtitle {
+	margin: 0;
+	font-size: var(--mw-font-size-footnote);
+	color: var(--ss-color-content-secondary);
+}
+
+.subtitle::first-letter {
+	text-transform: uppercase;
+}
+
+.extract {
+	margin: 0;
+	font-size: var(--mw-font-size-footnote);
+	line-height: 1.48;
+	color: var(--ss-color-content);
+	display: -webkit-box;
+	-webkit-line-clamp: 4;
+	-webkit-box-orient: vertical;
+	overflow: hidden;
+}
+
+.facts {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.35rem 0.75rem;
+	margin: 0;
+	padding: 0;
+	list-style: none;
+	font-size: var(--mw-font-size-caption);
+	color: var(--ss-color-content-secondary);
+}
+
+.factLabel {
+	font-weight: var(--ss-font-weight-semibold);
+	color: var(--ss-color-content);
+}
+
+.footer {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 0.5rem;
+	font-size: var(--mw-font-size-caption);
+	color: var(--ss-color-emphasis-600);
+}
+
+.link {
+	color: var(--ss-color-primary);
+	text-decoration: none;
+	font-weight: var(--ss-font-weight-semibold);
+}
+
+.link:hover {
+	text-decoration: underline;
+}

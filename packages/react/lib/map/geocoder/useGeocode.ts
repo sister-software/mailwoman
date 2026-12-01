@@ -18,10 +18,10 @@
  *   injected `getBias` callback, so this hook stays independent of the map binding.
  */
 
-import { useCallback, useMemo, useState } from "react"
+import { useCallback, useMemo, useRef, useState } from "react"
 
 import type { ResolvedMapPlace } from "#map/overlays/place-render"
-import type { GeocoderRuntime, MapBias } from "#map/types"
+import type { GeocoderRuntime, MapBias, PlaceTarget } from "#map/types"
 import type { PipelineRuntime } from "#pipeline/types"
 import { useParsePipeline, type UseParsePipeline } from "#pipeline/useParsePipeline"
 
@@ -42,7 +42,11 @@ export interface UseGeocodeOptions {
 	getBias?: () => MapBias | null
 }
 
-export interface UseGeocode extends UseParsePipeline {
+export interface UseGeocode extends Omit<UseParsePipeline, "submit"> {
+	/**
+	 * Submit a query, optionally carrying structured feature identity from a map click or permalink.
+	 */
+	submit: (query?: string, target?: PlaceTarget | null) => Promise<void>
 	/**
 	 * The pinned place when one is set, else the selected candidate enriched into the
 	 * map-render shape (bbox / tier / polygon), or `null`.
@@ -62,8 +66,10 @@ export interface UseGeocode extends UseParsePipeline {
 }
 
 export function useGeocode({ runtime, defaultText, getBias }: UseGeocodeOptions): UseGeocode {
-	// Bind the viewport bias into a derived `runParse` so `useParsePipeline` is reused unchanged.
-	// When the runtime has no bias-aware parse, pass it straight through.
+	const pendingTargetRef = useRef<PlaceTarget | null>(null)
+
+	// Bind the viewport bias and any pending structured target into a derived `runParse`
+	// so `useParsePipeline` is reused unchanged.
 	const geoRuntime = useMemo<PipelineRuntime>(() => {
 		const withBias = runtime.runParseWithBias
 
@@ -71,7 +77,13 @@ export function useGeocode({ runtime, defaultText, getBias }: UseGeocodeOptions)
 
 		return {
 			...runtime,
-			runParse: (input, hooks) => withBias(input, getBias?.() ?? null, hooks),
+			runParse: (input, hooks) => {
+				const target = pendingTargetRef.current
+
+				pendingTargetRef.current = null
+
+				return withBias(input, getBias?.() ?? null, { ...hooks, target })
+			},
 		}
 	}, [runtime, getBias])
 
@@ -90,8 +102,9 @@ export function useGeocode({ runtime, defaultText, getBias }: UseGeocodeOptions)
 	const { submit, reset } = pipeline
 
 	const submitAndUnpin = useCallback(
-		(query?: string) => {
+		(query?: string, target?: PlaceTarget | null) => {
 			pin(null)
+			pendingTargetRef.current = target ?? null
 
 			return submit(query)
 		},
@@ -100,6 +113,7 @@ export function useGeocode({ runtime, defaultText, getBias }: UseGeocodeOptions)
 
 	const resetAndUnpin = useCallback(() => {
 		pin(null)
+		pendingTargetRef.current = null
 		reset()
 	}, [reset])
 

@@ -11,7 +11,7 @@ import "@mailwoman/react/fonts.css"
 import "@mailwoman/react/styles.css"
 import "./styles/app.css"
 import type { ParseResult } from "@mailwoman/core/pipeline/client-result"
-import { Geocoder, type GeocoderPanels, type GeocoderRuntime } from "@mailwoman/react/map"
+import { Geocoder, type GeocoderPanels, type GeocoderRuntime, type PlaceTarget } from "@mailwoman/react/map"
 import { makeFakeGeocoderRuntime } from "@mailwoman/react/map/geocoder/fake-runtime"
 import { ReachabilityProvider } from "@mailwoman/react/network/ReachabilityProvider"
 import { EXAMPLE_ADDRESSES } from "mailwoman/browser-runtime/classify"
@@ -23,6 +23,8 @@ import { pageTitle } from "#page-title"
 import {
 	cameraFromLocation,
 	gazettePlaceFromPath,
+	placeRefFromTarget,
+	placeTargetFromSearch,
 	queryFromSearch,
 	Route,
 	routeForPath,
@@ -92,29 +94,44 @@ function useRuntimeOptions(): GeocoderRuntimeOptions {
  */
 interface URLQuery {
 	query: string | null
+	target: PlaceTarget | null
 	/**
-	 * Record a submitted query as a history entry, or remove the query for an emptied field.
+	 * Record a submitted query and optional place target as a history entry,
+	 * or remove both for an emptied field.
 	 */
-	record: (query: string) => void
+	record: (query: string, target?: PlaceTarget | null) => void
 }
 
 function useURLQuery(): URLQuery {
-	const [query, setQuery] = useState(() => queryFromSearch(location.search))
+	const [state, setState] = useState<{ query: string | null; target: PlaceTarget | null }>(() => ({
+		query: queryFromSearch(location.search),
+		target: placeTargetFromSearch(location.search),
+	}))
 
 	useEffect(() => {
-		const onPopState = () => setQuery(queryFromSearch(location.search))
+		const onPopState = () =>
+			setState({
+				query: queryFromSearch(location.search),
+				target: placeTargetFromSearch(location.search),
+			})
 
 		addEventListener("popstate", onPopState)
 
 		return () => removeEventListener("popstate", onPopState)
 	}, [])
 
-	const record = useCallback((next: string) => {
-		writeQueryToURL(next)
-		setQuery(next.trim() === "" ? null : next)
+	const record = useCallback((next: string, nextTarget?: PlaceTarget | null) => {
+		const placeRef = placeRefFromTarget(nextTarget)
+
+		writeQueryToURL(next, placeRef)
+
+		setState({
+			query: next.trim() === "" ? null : next,
+			target: next.trim() === "" ? null : (nextTarget ?? null),
+		})
 	}, [])
 
-	return { query, record }
+	return { query: state.query, target: state.target, record }
 }
 
 function LocalGeocoder({ route, url }: { route: Route; url: URLQuery }) {
@@ -194,6 +211,7 @@ function GeocoderView({ handle, route, url }: { handle: GeocoderRuntimeHandle; r
 			defaultAddress={url.query ?? ""}
 			placeholder={PLACEHOLDER}
 			query={url.query}
+			target={url.target}
 			presets={PRESETS}
 			// `/debug` exists to show the model's intermediate outputs, so it opens
 			// the disclosure the default view collapses.
@@ -243,8 +261,8 @@ function TracePage({ query }: { query: string | null }) {
  * An emptied field isn't a search, so it rewrites the entry instead, and a query
  * equal to the URL's leaves the history as it is.
  */
-function writeQueryToURL(query: string): void {
-	const next = searchWithQuery(new URL(location.href), query)
+function writeQueryToURL(query: string, placeRef?: string | null): void {
+	const next = searchWithQuery(new URL(location.href), query, placeRef)
 
 	if (next === `${location.pathname}${location.search}${location.hash}`) return
 

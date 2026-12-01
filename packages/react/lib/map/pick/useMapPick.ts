@@ -69,6 +69,22 @@ export interface MapPick {
 	 * The feature's own point for a point feature, else the clicked coordinate, as `[lon, lat]`.
 	 */
 	lngLat: LngLat
+	/**
+	 * Wikidata QID recorded on the tile feature (such as `"Q4628"`), or `null`.
+	 */
+	wikidataID?: string | null
+	/**
+	 * Who's On First or Overture numeric id when the tile layer stores one, or `null`.
+	 */
+	wofID?: number | null
+	/**
+	 * GEBCO undersea feature id when the click landed on an undersea label, or `null`.
+	 */
+	underseaID?: string | null
+	/**
+	 * Feature bounding box `[minLon, minLat, maxLon, maxLat]` when the tile stores one, or `null`.
+	 */
+	bbox?: readonly [number, number, number, number] | null
 }
 
 /**
@@ -207,6 +223,69 @@ function featureAt(
 	return { feature: polygon, name: nameFromLabelInside(map, polygon, layers) }
 }
 
+const WIKIDATA_QID = /^Q\d+$/u
+
+function wikidataIDOf(feature: MapGeoJSONFeature): string | null {
+	const value = feature.properties?.wikidata ?? feature.properties?.["wd:id"]
+
+	if (typeof value !== "string") return null
+
+	const trimmed = value.trim()
+
+	return WIKIDATA_QID.test(trimmed) ? trimmed : null
+}
+
+function wofIDOf(feature: MapGeoJSONFeature): number | null {
+	for (const key of ["wof:id", "wof_id", "spr_id"] as const) {
+		const raw = feature.properties?.[key]
+		const numeric = typeof raw === "number" ? raw : typeof raw === "string" && /^\d+$/u.test(raw) ? Number(raw) : null
+
+		if (numeric != null && Number.isSafeInteger(numeric) && numeric > 0) return numeric
+	}
+
+	return null
+}
+
+function underseaIDOf(feature: MapGeoJSONFeature): string | null {
+	const value = feature.properties?.featureID
+
+	if (typeof value === "string" && value.trim()) return value.trim()
+
+	if (typeof value === "number" && Number.isFinite(value)) return String(value)
+
+	return null
+}
+
+const BBOX_TUPLE_LENGTH = 4
+
+function bboxOf(feature: MapGeoJSONFeature): readonly [number, number, number, number] | null {
+	const raw = feature.properties?.bbox
+
+	if (
+		Array.isArray(raw) &&
+		raw.length === BBOX_TUPLE_LENGTH &&
+		raw.every((n) => typeof n === "number" && Number.isFinite(n))
+	) {
+		return [raw[0]!, raw[1]!, raw[2]!, raw[3]!]
+	}
+
+	return null
+}
+
+function identityOf(feature: MapGeoJSONFeature): Pick<MapPick, "wikidataID" | "wofID" | "underseaID" | "bbox"> {
+	const wikidataID = wikidataIDOf(feature)
+	const wofID = wofIDOf(feature)
+	const underseaID = underseaIDOf(feature)
+	const bbox = bboxOf(feature)
+
+	return {
+		...(wikidataID ? { wikidataID } : {}),
+		...(wofID ? { wofID } : {}),
+		...(underseaID ? { underseaID } : {}),
+		...(bbox ? { bbox } : {}),
+	}
+}
+
 /**
  * What a click at `event` landed on.
  */
@@ -215,13 +294,25 @@ function pickAt(map: MapInstance, event: MapLayerMouseEvent, layers: string[]): 
 	const label = labelAt(map, event.point, layers)
 
 	if (label) {
-		return { kind: "label", name: nameOf(label), placetype: kindOf(label), lngLat: pointOf(label, clicked) }
+		return {
+			kind: "label",
+			name: nameOf(label),
+			placetype: kindOf(label),
+			lngLat: pointOf(label, clicked),
+			...identityOf(label),
+		}
 	}
 
 	const found = featureAt(map, event.point, layers)
 
 	if (found) {
-		return { kind: "feature", name: found.name, placetype: kindOf(found.feature), lngLat: clicked }
+		return {
+			kind: "feature",
+			name: found.name,
+			placetype: kindOf(found.feature),
+			lngLat: clicked,
+			...identityOf(found.feature),
+		}
 	}
 
 	return { kind: "ground", name: null, placetype: null, lngLat: clicked }

@@ -237,3 +237,52 @@ export async function ancestorsOf(gazetteer: Gazetteer, sprID: number): Promise<
 		nameKey: row.parent_name_key,
 	}))
 }
+
+/**
+ * The Wikidata QID recorded for a place's `spr_id` in `concordances`, or `null` when absent.
+ *
+ * Reads the clustered primary key `(id, other_source, other_id)` in one probe.
+ */
+export async function wikidataIDFor(gazetteer: Gazetteer, sprID: number): Promise<string | null> {
+	if (!Number.isSafeInteger(sprID) || sprID <= 0) return null
+
+	try {
+		const rows = await gazetteer.database.query<{ other_id: string }>(
+			"SELECT other_id FROM concordances WHERE id = ? AND other_source = 'wd:id' LIMIT 1",
+			[sprID]
+		)
+
+		return rows[0]?.other_id ?? null
+	} catch {
+		// Older gazetteer artifacts predate the `concordances` table.
+		return null
+	}
+}
+
+/**
+ * Subset of `sprIDs` whose `concordances` row links to `wikidataID` (`other_source = 'wd:id'`).
+ *
+ * Uses primary-key probes so it runs without a secondary index on older `candidate.db` builds.
+ */
+export async function sprIDsMatchingWikidata(
+	gazetteer: Gazetteer,
+	sprIDs: readonly number[],
+	wikidataID: string
+): Promise<number[]> {
+	const unique = [...new Set(sprIDs.filter((id) => Number.isSafeInteger(id) && id > 0))]
+
+	if (!unique.length) return []
+
+	const placeholders = unique.map(() => "?").join(", ")
+
+	try {
+		const rows = await gazetteer.database.query<{ id: number }>(
+			`SELECT id FROM concordances WHERE id IN (${placeholders}) AND other_source = 'wd:id' AND other_id = ?`,
+			[...unique, wikidataID]
+		)
+
+		return rows.map((row) => row.id)
+	} catch {
+		return []
+	}
+}

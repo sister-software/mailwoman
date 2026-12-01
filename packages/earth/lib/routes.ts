@@ -8,6 +8,7 @@
  */
 
 import { stringifyJSON } from "@mailwoman/core/values/json"
+import type { PlaceTarget } from "@mailwoman/react/map"
 import { isValidLatitude, isValidLongitude } from "@mailwoman/spatial/coordinate/bounds"
 import { wrapLongitude } from "@mailwoman/spatial/position"
 
@@ -294,18 +295,81 @@ export function cameraFromSearch(search: string): CameraParams | null {
 }
 
 /**
- * The URL a search should leave behind — `q` set, or removed when the query is blank —
- * carrying every other parameter, including a viewport or runtime flag, through untouched.
+ * Serializes a {@link PlaceTarget}'s canonical id for `?place=` (`wof:<id>`, `wd:<QID>`, or `undersea:<id>`).
+ */
+export function placeRefFromTarget(target: PlaceTarget | null | undefined): string | null {
+	if (!target) return null
+
+	if (target.wofID != null && Number.isSafeInteger(target.wofID) && target.wofID > 0) {
+		return `wof:${target.wofID}`
+	}
+
+	if (target.wikidataID && /^Q\d+$/u.test(target.wikidataID)) {
+		return `wd:${target.wikidataID}`
+	}
+
+	if (target.underseaID) {
+		return `undersea:${target.underseaID}`
+	}
+
+	return null
+}
+
+/**
+ * Restores a {@link PlaceTarget} from `?place=` and `?q=` in a URL search string, or `null` when absent.
+ */
+export function placeTargetFromSearch(search: string): PlaceTarget | null {
+	const params = new URLSearchParams(search)
+	const ref = params.get("place")?.trim()
+
+	if (!ref) return null
+
+	const name = queryFromSearch(search)
+	const wofMatch = /^wof:(\d+)$/u.exec(ref)
+
+	if (wofMatch) {
+		const id = Number(wofMatch[1])
+
+		if (Number.isSafeInteger(id) && id > 0) {
+			return { name, placetype: null, lngLat: null, wofID: id }
+		}
+	}
+
+	const wdMatch = /^wd:(Q\d+)$/u.exec(ref)
+
+	if (wdMatch) {
+		return { name, placetype: null, lngLat: null, wikidataID: wdMatch[1]! }
+	}
+
+	const underseaMatch = /^undersea:(.+)$/u.exec(ref)
+
+	if (underseaMatch) {
+		return { name, placetype: null, lngLat: null, underseaID: underseaMatch[1]! }
+	}
+
+	return null
+}
+
+/**
+ * The URL a search should leave behind — `q` (and optional `place`) set, or removed when the query is
+ * blank — carrying every other parameter, including a viewport or runtime flag, through untouched.
  *
  * It returns a string rather than writing history so the caller chooses `pushState` or `replaceState`.
  */
-export function searchWithQuery(url: URL, query: string): string {
+export function searchWithQuery(url: URL, query: string, placeRef?: string | null): string {
 	const next = new URL(url)
 
 	if (query.trim() === "") {
 		next.searchParams.delete("q")
+		next.searchParams.delete("place")
 	} else {
 		next.searchParams.set("q", query)
+
+		if (placeRef) {
+			next.searchParams.set("place", placeRef)
+		} else {
+			next.searchParams.delete("place")
+		}
 	}
 
 	return `${next.pathname}${next.search}${next.hash}`

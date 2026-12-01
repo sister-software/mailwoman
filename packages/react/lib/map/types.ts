@@ -34,6 +34,35 @@ export interface MapBias {
 }
 
 /**
+ * Structured identity passed from a clicked map label, ambient card, or permalink alongside
+ * the display query so resolution uses exact IDs or coordinates before bare-text parsing.
+ */
+export interface PlaceTarget {
+	name: string | null
+	placetype: string | null
+	lngLat: LngLat | null
+	wofID?: number | null
+	wikidataID?: string | null
+	underseaID?: string | null
+	bbox?: readonly [number, number, number, number] | null
+}
+
+/**
+ * Context passed to {@link GeocoderPanels.ambient} for a host-supplied viewport overlay.
+ */
+export interface AmbientContext {
+	map: MapInstance | null
+	/**
+	 * True while no search result, place card, context menu, or side sheet is open.
+	 */
+	idle: boolean
+	/**
+	 * Populate the search field with `target`'s display name and resolve `target` into the results pane.
+	 */
+	openTarget: (target: PlaceTarget) => void
+}
+
+/**
  * A host-supplied overlay: one map `<Source>` plus one or more `<Layer>`s laid over the basemap.
  */
 export interface OverlaySpec {
@@ -113,7 +142,7 @@ export interface GeocoderRuntime extends PipelineRuntime {
 	runParseWithBias?: (
 		input: string,
 		bias: MapBias | null,
-		hooks: { onStage: (stage: number) => void }
+		hooks: { onStage: (stage: number) => void; target?: PlaceTarget | null }
 	) => ReturnType<PipelineRuntime["runParse"]>
 	/**
 	 * FST prefix-walk autocomplete, wrapped by the host.
@@ -266,4 +295,9 @@ export interface GeocoderPanels {
 	 * The menu itself, its placement and its search action belong to the package.
 	 */
 	contextMenu?: (point: MapContextMenuPoint) => ReactNode
+	/**
+	 * An optional ambient overlay rendered over the map while the UI is idle,
+	 * such as a dwell-triggered viewport highlights panel.
+	 */
+	ambient?: (context: AmbientContext) => ReactNode
 }

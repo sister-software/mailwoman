@@ -95,6 +95,7 @@ const CACHE_PREFIX = "mailwoman-"
 const RANGE_CACHE = roleCacheName(CACHE_PREFIX, "db-ranges")
 const ASSET_CACHE = roleCacheName(CACHE_PREFIX, "release-assets")
 const MANIFEST_CACHE = roleCacheName(CACHE_PREFIX, "manifests")
+const SUMMARY_CACHE = roleCacheName(CACHE_PREFIX, "place-summaries")
 
 /**
  * The generation of the tile cache, part of its name, such as `mailwoman-tiles-g1`.
@@ -116,6 +117,7 @@ const CURRENT_CACHES: ReadonlySet<string> = new Set([
 	RANGE_CACHE,
 	ASSET_CACHE,
 	MANIFEST_CACHE,
+	SUMMARY_CACHE,
 	TILE_CACHE,
 	APP_ASSET_CACHE,
 ])
@@ -154,8 +156,17 @@ const MAX_ASSET_ENTRIES = 200
  */
 const MANIFEST_NETWORK_TIMEOUT_SECONDS = 4
 
+/**
+ * Bounded disk cache limits for place summaries and news highlights so CacheStorage
+ * absorbs repeat lookups without holding payloads in main-thread JS memory.
+ */
+const MAX_SUMMARY_ENTRIES = 64
+const MAX_SUMMARY_AGE_SECONDS = 12 * 60 * 60
+const MAX_HIGHLIGHTS_AGE_SECONDS = 20 * 60
+
 const DATA_HOST = PRODUCTION_CONFIG.dataOriginURL.hostname
 const TILE_HOST = PRODUCTION_CONFIG.tileWorkerURL.hostname
+const PLACES_HOST = PRODUCTION_CONFIG.landmarkAPIURL.hostname
 
 /**
  * A tile path ends in `/<z>/<x>/<y>.<extension>`, the tile Worker's tile route.
@@ -175,6 +186,7 @@ const CACHES_BY_ROLE: Readonly<Record<string, string>> = {
 	"db-ranges": RANGE_CACHE,
 	"release-assets": ASSET_CACHE,
 	manifests: MANIFEST_CACHE,
+	"place-summaries": SUMMARY_CACHE,
 	tiles: TILE_CACHE,
 	"app-assets": APP_ASSET_CACHE,
 }
@@ -289,6 +301,41 @@ registerRoute(
 				purgeOnQuotaError: true,
 			}),
 			missingWhenUnreachablePlugin(),
+		],
+	})
+)
+
+// Place summaries from `places.mailwoman.post/v1/place-summary`: disk-cached with a strict
+// entry cap so repeat views avoid network calls and keep main-thread memory caches small.
+registerRoute(
+	({ url }) => url.hostname === PLACES_HOST && url.pathname === "/v1/place-summary",
+	new CacheFirst({
+		cacheName: SUMMARY_CACHE,
+		plugins: [
+			new CacheableResponsePlugin({ statuses: [200] }),
+			new ExpirationPlugin({
+				maxEntries: MAX_SUMMARY_ENTRIES,
+				maxAgeSeconds: MAX_SUMMARY_AGE_SECONDS,
+				purgeOnQuotaError: true,
+			}),
+		],
+	})
+)
+
+// News highlights from `places.mailwoman.post/v1/highlights`: network-first with a
+// short timeout and 20-minute expiration so stale headlines never linger.
+registerRoute(
+	({ url }) => url.hostname === PLACES_HOST && url.pathname === "/v1/highlights",
+	new NetworkFirst({
+		cacheName: SUMMARY_CACHE,
+		networkTimeoutSeconds: MANIFEST_NETWORK_TIMEOUT_SECONDS,
+		plugins: [
+			new CacheableResponsePlugin({ statuses: [200] }),
+			new ExpirationPlugin({
+				maxEntries: MAX_SUMMARY_ENTRIES,
+				maxAgeSeconds: MAX_HIGHLIGHTS_AGE_SECONDS,
+				purgeOnQuotaError: true,
+			}),
 		],
 	})
 )

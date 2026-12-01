@@ -23,9 +23,12 @@ import {
 	LandmarkSource,
 	type LandmarkRouteResponse,
 } from "@mailwoman/resolver-wof-wasm/remote/landmark"
+import { HIGHLIGHTS_ROUTE, PLACE_SUMMARY_ROUTE } from "@mailwoman/resolver-wof-wasm/remote/place-info"
 import { CROSSING_ROUTE, STREET_ROUTE, type StreetRouteResponse } from "@mailwoman/resolver-wof-wasm/remote/street"
 import { WorkerEntrypoint } from "cloudflare:workers"
 
+import { fetchHighlights, parseHighlightsRegion } from "#highlights"
+import { fetchPlaceSummary, parseQID, parseSummaryTitle } from "#place-summary"
 import {
 	GazetteerServices,
 	type GazetteerWorkerEnv,
@@ -152,6 +155,14 @@ export default class GazetteerWorker extends WorkerEntrypoint<GazetteerWorkerEnv
 	override async fetch(request: Request): Promise<Response> {
 		const url = new URL(request.url)
 
+		if (request.method === "GET" && url.pathname === PLACE_SUMMARY_ROUTE) {
+			return this.#answerCached(request, () => this.#answerPlaceSummary(url))
+		}
+
+		if (request.method === "GET" && url.pathname === HIGHLIGHTS_ROUTE) {
+			return this.#answerCached(request, () => this.#answerHighlights(url))
+		}
+
 		if (request.method === "GET" && (url.pathname === STREET_ROUTE || url.pathname === CROSSING_ROUTE)) {
 			return this.#answerStreetRoute(url)
 		}
@@ -229,6 +240,84 @@ export default class GazetteerWorker extends WorkerEntrypoint<GazetteerWorkerEnv
 			console.error("The street table could not be read", error)
 
 			return new Response("The street table could not be read.", { status: 503, headers: CROSS_ORIGIN })
+		}
+	}
+
+	/**
+	 * Serves a GET route through Cloudflare's edge cache (`caches.default`) when available,
+	 * caching only 200 responses so transient upstream failures are never pinned.
+	 */
+	async #answerCached(request: Request, produce: () => Promise<Response>): Promise<Response> {
+		const cacheStorage = Reflect.get(globalThis, "caches") as { default?: Cache } | undefined
+		const edgeCache = cacheStorage?.default
+		const cacheKey = new Request(request.url, { method: "GET" })
+
+		if (edgeCache) {
+			const cached = await edgeCache.match(cacheKey)
+
+			if (cached) return cached
+		}
+
+		const response = await produce()
+
+		if (edgeCache && response.ok) {
+			this.ctx.waitUntil(edgeCache.put(cacheKey, response.clone()))
+		}
+
+		return response
+	}
+
+	/**
+	 * Answers `GET /v1/place-summary?qid=Q...` or `?title=...` from Wikidata and Wikipedia.
+	 */
+	async #answerPlaceSummary(url: URL): Promise<Response> {
+		const qid = parseQID(url.searchParams.get("qid"))
+		const title = parseSummaryTitle(url.searchParams.get("title"))
+
+		if (!qid && !title) {
+			return new Response("A Wikidata qid (Q…) or title parameter is required.", {
+				status: 400,
+				headers: CROSS_ORIGIN,
+			})
+		}
+
+		try {
+			const summary = await fetchPlaceSummary({ qid, title })
+
+			if (!summary) {
+				return new Response("No summary found for this place.", {
+					status: 404,
+					headers: { ...CROSS_ORIGIN, "Cache-Control": "public, max-age=3600" },
+				})
+			}
+
+			return Response.json(summary, {
+				headers: { ...CROSS_ORIGIN, "Cache-Control": "public, max-age=43200, s-maxage=86400" },
+			})
+		} catch (error) {
+			console.error("The place summary upstream could not be read", error)
+
+			return new Response("The place summary could not be read.", { status: 503, headers: CROSS_ORIGIN })
+		}
+	}
+
+	/**
+	 * Answers `GET /v1/highlights?region=world|europe|...&q=...` from curated public RSS feeds.
+	 */
+	async #answerHighlights(url: URL): Promise<Response> {
+		const region = parseHighlightsRegion(url.searchParams.get("region"))
+		const placeName = url.searchParams.get("q")
+
+		try {
+			const highlights = await fetchHighlights({ region, placeName })
+
+			return Response.json(highlights, {
+				headers: { ...CROSS_ORIGIN, "Cache-Control": "public, max-age=900, s-maxage=1200" },
+			})
+		} catch (error) {
+			console.error("The highlights feeds could not be read", error)
+
+			return new Response("The highlights feeds could not be read.", { status: 503, headers: CROSS_ORIGIN })
 		}
 	}
 }

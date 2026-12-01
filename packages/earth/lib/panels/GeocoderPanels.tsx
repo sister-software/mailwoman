@@ -17,6 +17,7 @@ import { useMemo, useState } from "react"
 
 import type { GeocoderRuntimeHandle } from "#runtime/use/geocoder-runtime"
 
+import { AmbientViewportCard } from "./AmbientViewportCard.tsx"
 import { CachePanel } from "./CachePanel.tsx"
 import { Compare } from "./Compare.tsx"
 import { CalibrationToggle, DevModeToggle, GeoBiasRow } from "./Controls.tsx"
@@ -26,6 +27,7 @@ import { LayerToggleControl } from "./LayerToggleControl/LayerToggleControl.tsx"
 import { MapControls } from "./MapControls.tsx"
 import { MemoryPanel } from "./MemoryPanel.tsx"
 import { PermalinkButton } from "./PermalinkButton/PermalinkButton.tsx"
+import { PlaceSummary } from "./PlaceSummary.tsx"
 import { PointFormats } from "./PointFormats.tsx"
 import { ResultExtras } from "./ResultExtras.tsx"
 
@@ -72,6 +74,7 @@ export function useGeocoderPanels({ handle, debugDefault }: GeocoderPanelsOption
 		reloadStack,
 		reloadGazetteer,
 		reloadModel,
+		lookupWikidataID,
 	} = handle
 
 	const [calibrateConfidence, setCalibrateConfidence] = useState(false)
@@ -139,14 +142,17 @@ export function useGeocoderPanels({ handle, debugDefault }: GeocoderPanelsOption
 					displayResult.candidates[selectedCandidateIndex] ?? displayResult.candidates[0] ?? null
 
 				return (
-					<ResultPanel
-						result={displayResult}
-						selectedCandidate={selectedCandidate}
-						selectedCandidateIndex={selectedCandidateIndex}
-						onSelectCandidate={onSelectCandidate}
-						extras={(r) => <ResultExtras result={r} />}
-						failure={(r) => <FailureDiagnostic nodes={r.nodes} />}
-					/>
+					<>
+						<PlaceSummary place={selectedCandidate} lookupWikidataID={lookupWikidataID} />
+						<ResultPanel
+							result={displayResult}
+							selectedCandidate={selectedCandidate}
+							selectedCandidateIndex={selectedCandidateIndex}
+							onSelectCandidate={onSelectCandidate}
+							extras={(r) => <ResultExtras result={r} />}
+							failure={(r) => <FailureDiagnostic nodes={r.nodes} />}
+						/>
+					</>
 				)
 			},
 			debugDrawer: ({ result }) => (
@@ -159,6 +165,7 @@ export function useGeocoderPanels({ handle, debugDefault }: GeocoderPanelsOption
 			layers: ({ map }) => <LayerToggleControl map={map} />,
 			// The right-click menu lists the point in each encoding the spatial package writes.
 			contextMenu: (point) => <PointFormats point={point} />,
+			ambient: ({ map, idle, openTarget }) => <AmbientViewportCard map={map} idle={idle} openTarget={openTarget} />,
 			// The identity and credits live in `EarthFooter` so this footer and the canned
 			// runtime's cannot differ; `status` is the one thing only this path has.
 			footer: <EarthFooter status={loadStatus} />,
@@ -187,6 +194,7 @@ export function useGeocoderPanels({ handle, debugDefault }: GeocoderPanelsOption
 			reloadStack,
 			reloadGazetteer,
 			reloadModel,
+			lookupWikidataID,
 			runtimeReady,
 		]
 	)

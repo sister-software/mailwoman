@@ -20,20 +20,27 @@ import { SheetClose } from "../chrome/MapSheet.tsx"
 export interface MapPlaceCardProps {
 	pick: MapPick
 	/**
-	 * Search the card's subject: the feature's name, or the coordinate for bare ground.
+	 * Search the card's subject: the feature's formatted name, or the coordinate for bare ground.
 	 */
-	onSearch: (query: string) => void
+	onSearch: (query: string, pick: MapPick) => void
 	onClose: () => void
 	className?: string
+}
+
+/**
+ * Format a clicked map feature into the display text placed in the search field.
+ */
+export function formatFeatureToName(pick: Pick<MapPick, "name" | "lngLat">): string {
+	const [lon, lat] = pick.lngLat
+
+	return pick.name ?? coordinatePairText(lat, lon)
 }
 
 /**
  * The query the card searches: a name when the click had one, else the coordinate pair.
  */
 export function pickQuery(pick: MapPick): string {
-	const [lon, lat] = pick.lngLat
-
-	return pick.name ?? coordinatePairText(lat, lon)
+	return formatFeatureToName(pick)
 }
 
 export function MapPlaceCard({ pick, onSearch, onClose, className }: MapPlaceCardProps): ReactNode {
@@ -52,7 +59,7 @@ export function MapPlaceCard({ pick, onSearch, onClose, className }: MapPlaceCar
 			</div>
 
 			<div className="mw-map-card__actions">
-				<button type="button" className="mw-map-chip" onClick={() => onSearch(pickQuery(pick))}>
+				<button type="button" className="mw-map-chip" onClick={() => onSearch(pickQuery(pick), pick)}>
 					Search
 				</button>
 				<CopyButton value={coordinates} label="Copy coordinates" copiedLabel="Copied" className="mw-map-chip" />

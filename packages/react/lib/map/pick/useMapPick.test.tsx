@@ -15,6 +15,14 @@ interface FakeMapOptions {
 	query: (geometry: unknown, options?: { layers?: string[] }) => MapGeoJSONFeature[]
 }
 
+function asMapInstance(value: object): MapInstance {
+	return value as MapInstance
+}
+
+function asGeoJSONFeature(value: object): MapGeoJSONFeature {
+	return value as MapGeoJSONFeature
+}
+
 function makeFakeMap({ layers, query }: FakeMapOptions) {
 	const listeners = new Map<string, Set<Handler>>()
 	const canvas = document.createElement("canvas")
@@ -43,7 +51,7 @@ function makeFakeMap({ layers, query }: FakeMapOptions) {
 		},
 	}
 
-	return { map: map as unknown as MapInstance, spy: map.queryRenderedFeatures, fire: map.fire, canvas }
+	return { map: asMapInstance(map), spy: map.queryRenderedFeatures, fire: map.fire, canvas }
 }
 
 function fakeFeature(
@@ -51,12 +59,12 @@ function fakeFeature(
 	properties: Record<string, unknown>,
 	coordinates: [number, number] = [-6.9, 62]
 ): MapGeoJSONFeature {
-	return {
+	return asGeoJSONFeature({
 		type: "Feature",
 		layer: { id: layerID, type: "symbol" },
 		properties,
 		geometry: { type: "Point", coordinates },
-	} as unknown as MapGeoJSONFeature
+	})
 }
 
 function Harness({ map, onPick }: { map: MapInstance; onPick: (pick: MapPick) => void }): ReactNode {
@@ -65,11 +73,12 @@ function Harness({ map, onPick }: { map: MapInstance; onPick: (pick: MapPick) =>
 	return null
 }
 
-test("picks English display names and includes POIs and undersea symbol layers", () => {
+test("picks English display names, extracts feature IDs, and includes POIs and undersea symbol layers", () => {
 	const faroe = fakeFeature("places_country", {
 		name: "Føroyar",
 		"name:en": "Faroe Islands",
 		kind: "country",
+		wikidata: "Q4628",
 	})
 
 	const oman = fakeFeature(
@@ -78,6 +87,7 @@ test("picks English display names and includes POIs and undersea symbol layers",
 			name: "Oman",
 			displayName: "Oman Abyssal Plain",
 			kind: "abyssal plain",
+			featureID: "gebco-42",
 		},
 		[61.5, 22]
 	)
@@ -125,6 +135,7 @@ test("picks English display names and includes POIs and undersea symbol layers",
 		name: "Faroe Islands",
 		placetype: "country",
 		lngLat: [-6.9, 62],
+		wikidataID: "Q4628",
 	})
 
 	expect(picks[1]).toEqual({
@@ -132,6 +143,7 @@ test("picks English display names and includes POIs and undersea symbol layers",
 		name: "Oman Abyssal Plain",
 		placetype: "abyssal plain",
 		lngLat: [61.5, 22],
+		underseaID: "gebco-42",
 	})
 
 	const layers = queriedLayerSets[0] ?? []

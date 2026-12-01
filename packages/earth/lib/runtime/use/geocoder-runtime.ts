@@ -53,6 +53,7 @@ import type {
 	GeocoderRuntime,
 	MapBias,
 	OverlaySpec,
+	PlaceTarget,
 	ResolvedMapPlace,
 	Suggestion,
 } from "@mailwoman/react/map"
@@ -85,11 +86,13 @@ import ortWASMURL from "onnxruntime-web/ort-wasm-simd-threaded.wasm?url"
 import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 
 import type { EarthConfig } from "#config"
+import { wikidataIDFor } from "#explorers/Gazette/gazetteer"
 import { pageSearchParam, pageTilesetParam } from "#routes"
 import type { PolygonDB } from "#runtime/basemap"
 import { type BasemapSources, BUILD_ONLY_SOURCE_LAYERS, readBasemapSources } from "#runtime/basemap/sources"
 import { ClosingLRU } from "#runtime/closing-lru"
 import { createPageScope, GazetteerService, PolygonDatabaseService, retireFailedHandle } from "#runtime/page-services"
+import { placeTargetResult, resolvePlaceTarget, wikidataIDForPlace } from "#runtime/place/target"
 import { locatePointQuery, pointQueryResult } from "#runtime/point/place"
 import { loadPointReader } from "#runtime/point/point-reader"
 import { OPEN_STREET_EXTRACT_LIMIT, openStreetLookups, type StreetLookups } from "#runtime/street-lookups"
@@ -160,6 +163,11 @@ export interface GeocoderRuntimeHandle {
 	 * Reloads the classifier and keeps the open gazetteer, or `null` when there's no gazetteer to keep.
 	 */
 	reloadModel: (() => void) | null
+	/**
+	 * Resolves the Wikidata QID for a resolved place, reading any side-channel QID first
+	 * and falling back to the gazetteer's `concordances` table by `spr_id`.
+	 */
+	lookupWikidataID: (place: ResolvedPlaceView) => Promise<string | null>
 }
 
 export interface GeocoderRuntimeOptions {
@@ -523,8 +531,52 @@ export function useGeocoderRuntime({
 		[sqliteRuntimeBaseURL, streetLookups]
 	)
 
+	const lookupWikidataID = useCallback(
+		async (place: ResolvedPlaceView): Promise<string | null> => {
+			const recorded = wikidataIDForPlace(place)
+
+			if (recorded) return recorded
+
+			if (place.id <= 0) return null
+
+			const gazetteer = await pageScope()
+				.resolve(GazetteerService)
+				.catch(() => null)
+
+			return gazetteer ? wikidataIDFor(gazetteer, place.id) : null
+		},
+		[pageScope]
+	)
+
 	const runParseWithBias = useCallback(
-		async (input: string, bias: MapBias | null, hooks: { onStage: (stage: number) => void }): Promise<ParseResult> => {
+		async (
+			input: string,
+			bias: MapBias | null,
+			hooks: { onStage: (stage: number) => void; target?: PlaceTarget | null }
+		): Promise<ParseResult> => {
+			if (hooks.target) {
+				hooks.onStage(0)
+
+				const started = performance.now()
+
+				const place = await resolvePlaceTarget(input, hooks.target, {
+					getGazetteer: () =>
+						pageScope()
+							.resolve(GazetteerService)
+							.catch(() => null),
+					readWOF,
+					underseaFeaturesURL: config.underseaFeaturesURL,
+				})
+
+				if (place) {
+					if (place.bbox) {
+						extrasRef.current.set(place, { bbox: place.bbox, tier: null, uncertaintyM: null })
+					}
+
+					return placeTargetResult(input, place, performance.now() - started)
+				}
+			}
+
 			// A point query has its own decoder, so the classifier never reads it.
 			// The reader takes trimmed text, so the typed input is trimmed here.
 			const point = (await loadPointReader())(input.trim())
@@ -850,6 +902,7 @@ export function useGeocoderRuntime({
 			ensureStreetLookups,
 			familyBundles,
 			geoBias.locationRef,
+			pageScope,
 			readWOF,
 			rt.assets,
 		]
@@ -1052,5 +1105,6 @@ export function useGeocoderRuntime({
 		reloadStack: rt.manifestAbsent ? null : rt.retry,
 		reloadGazetteer,
 		reloadModel,
+		lookupWikidataID,
 	}
 }

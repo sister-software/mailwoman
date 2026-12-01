@@ -26,7 +26,7 @@ export { useMapBearing } from "./map/camera/useMapBearing.ts"
 export type { UseMapBearing } from "./map/camera/useMapBearing.ts"
 export { useMapPick } from "./map/pick/useMapPick.ts"
 export type { MapPick } from "./map/pick/useMapPick.ts"
-export { MapPlaceCard, pickQuery } from "./map/pick/MapPlaceCard.tsx"
+export { formatFeatureToName, MapPlaceCard, pickQuery } from "./map/pick/MapPlaceCard.tsx"
 export type { MapPlaceCardProps } from "./map/pick/MapPlaceCard.tsx"
 
 export {
@@ -62,12 +62,14 @@ export { MapSearchBar, SearchGlyph } from "./map/chrome/MapSearchBar.tsx"
 export type { MapSearchBarProps } from "./map/chrome/MapSearchBar.tsx"
 
 export type {
+	AmbientContext,
 	CompareContext,
 	GeocoderPanels,
 	GeocoderRuntime,
 	LngLatTuple,
 	MapBias,
 	OverlaySpec,
+	PlaceTarget,
 	ResultContext,
 	Suggestion,
 	VersionOption,

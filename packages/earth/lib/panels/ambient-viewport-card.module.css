@@ -1,0 +1,194 @@
+/* SPDX-FileCopyrightText: Teffen Ellis and Mailwoman contributors */
+/* SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial */
+
+/*
+ * Life with PlayStation–inspired ambient viewport overlay anchored at bottom-right.
+ * Uses a soft black-to-transparent gradient scrim rather than a boxed card so headlines
+ * and place summaries read cleanly over both bright land and ocean without dominating the map.
+ */
+.container {
+	position: absolute;
+	right: 0;
+	bottom: calc(var(--mw-map-footer-height) + var(--mw-safe-area-bottom));
+	z-index: 2;
+	width: min(26rem, 40vw);
+	padding: 3.5rem 1.25rem 1rem 3.75rem;
+	box-sizing: border-box;
+	background: radial-gradient(
+		ellipse 100% 100% at 100% 100%,
+		rgba(8, 12, 20, 0.86) 0%,
+		rgba(8, 12, 20, 0.56) 52%,
+		rgba(8, 12, 20, 0) 76%
+	);
+	color: #f4f7fb;
+	text-shadow: 0 1px 3px rgba(0, 0, 0, 0.65);
+	pointer-events: none;
+	animation: ambientFadeIn 0.35s ease-out;
+}
+
+@keyframes ambientFadeIn {
+	from {
+		opacity: 0;
+		transform: translateY(6px);
+	}
+	to {
+		opacity: 1;
+		transform: translateY(0);
+	}
+}
+
+.inner {
+	display: grid;
+	gap: 0.5rem;
+	pointer-events: auto;
+}
+
+.topRow {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 0.5rem;
+}
+
+.eyebrow {
+	font-size: 0.7rem;
+	font-weight: 700;
+	letter-spacing: 0.08em;
+	text-transform: uppercase;
+	color: rgba(244, 247, 251, 0.78);
+}
+
+.dismiss {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	width: 1.5rem;
+	height: 1.5rem;
+	padding: 0;
+	border: 0;
+	border-radius: var(--ss-radius-tag);
+	background: transparent;
+	color: rgba(244, 247, 251, 0.72);
+	font-size: 1rem;
+	line-height: 1;
+	cursor: pointer;
+}
+
+.dismiss:hover {
+	background: rgba(255, 255, 255, 0.14);
+	color: #ffffff;
+}
+
+.dismiss:focus-visible {
+	outline: 2px solid var(--ss-color-primary);
+	outline-offset: 1px;
+}
+
+.placeBlock {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr) auto;
+	gap: 0.6rem;
+	align-items: start;
+}
+
+.placeText {
+	display: grid;
+	gap: 0.2rem;
+	min-width: 0;
+}
+
+.placeButton {
+	padding: 0;
+	border: 0;
+	background: transparent;
+	color: #ffffff;
+	font-family: var(--ss-font-family-heading);
+	font-size: 1.05rem;
+	font-weight: 700;
+	line-height: 1.25;
+	text-align: left;
+	text-shadow: inherit;
+	cursor: pointer;
+}
+
+.placeButton:hover {
+	text-decoration: underline;
+}
+
+.placeButton:focus-visible {
+	outline: 2px solid var(--ss-color-primary);
+	outline-offset: 2px;
+	border-radius: var(--ss-radius-tag);
+}
+
+.description {
+	margin: 0;
+	font-size: 0.76rem;
+	color: rgba(244, 247, 251, 0.8);
+}
+
+.description::first-letter {
+	text-transform: uppercase;
+}
+
+.extract {
+	margin: 0;
+	font-size: 0.8rem;
+	line-height: 1.42;
+	color: rgba(244, 247, 251, 0.92);
+	display: -webkit-box;
+	-webkit-line-clamp: 3;
+	-webkit-box-orient: vertical;
+	overflow: hidden;
+}
+
+.thumb {
+	width: 4rem;
+	height: 4rem;
+	border-radius: var(--ss-radius-global);
+	object-fit: cover;
+	border: 1px solid rgba(255, 255, 255, 0.2);
+}
+
+.headlines {
+	display: grid;
+	gap: 0.4rem;
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+
+.headlineItem {
+	display: grid;
+	gap: 0.08rem;
+}
+
+.headlineLink {
+	color: #f4f7fb;
+	font-size: 0.82rem;
+	font-weight: 600;
+	line-height: 1.3;
+	text-decoration: none;
+}
+
+.headlineLink:hover {
+	text-decoration: underline;
+	color: #ffffff;
+}
+
+.headlineMeta {
+	font-size: 0.7rem;
+	color: rgba(244, 247, 251, 0.72);
+}
+
+@media (max-width: 767px) {
+	.container {
+		display: none;
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.container {
+		animation: none;
+	}
+}

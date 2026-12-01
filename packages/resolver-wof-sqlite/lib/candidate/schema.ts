@@ -290,8 +290,9 @@ export async function createCandidatePostcodePlaceIndex(
 }
 
 /**
- * Create the clustered `without rowid` `concordances` table storing Wikidata
- * (`wd:id`) links for candidate `spr_id`s.
+ * Create the clustered `without rowid` `concordances` table storing Wikidata (`wd:id`)
+ * links for candidate `spr_id`s, with a covering reverse index so a QID from a
+ * clicked map label resolves to its `spr_id` in one index seek.
  */
 export async function createCandidateConcordancesTable(db: Kysely<CandidateDatabase>): Promise<void> {
 	await db.schema
@@ -301,6 +302,12 @@ export async function createCandidateConcordancesTable(db: Kysely<CandidateDatab
 		.addColumn("other_id", "text", (c) => c.notNull())
 		.addPrimaryKeyConstraint("concordances_pk", ["id", "other_source", "other_id"])
 		.modifyEnd(sql`without rowid`)
+		.execute()
+
+	await db.schema
+		.createIndex("concordances_by_other")
+		.on(CANDIDATE_CONCORDANCES_TABLE)
+		.columns(["other_source", "other_id", "id"])
 		.execute()
 }
 

@@ -47,6 +47,14 @@ export interface PWAIdentity {
 	screenshots?: ManifestOptions["screenshots"]
 }
 
+/**
+ * Upper bound for a single precached shell asset in Workbox's `injectManifest` list.
+ *
+ * Earth's bundled entry chunk includes MapLibre GL and the client runtime
+ * (~4 MB uncompressed, ~900 KB gzipped), which exceeds Workbox's 2 MiB default.
+ */
+const MAX_PRECACHE_FILE_BYTES = 6 * 1024 * 1024
+
 export function installablePWA(identity: PWAIdentity): Partial<VitePWAOptions> {
 	const maskable = identity.maskableIcon
 		? [{ src: identity.maskableIcon, sizes: "512x512", type: "image/png", purpose: "maskable" }]
@@ -59,6 +67,7 @@ export function installablePWA(identity: PWAIdentity): Partial<VitePWAOptions> {
 		registerType: "prompt",
 		injectManifest: {
 			globPatterns: ["**/*.{js,css,html,svg,png,webmanifest}"],
+			maximumFileSizeToCacheInBytes: MAX_PRECACHE_FILE_BYTES,
 		},
 		manifest: {
 			id: identity.origin,

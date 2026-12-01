@@ -14,14 +14,15 @@ import type { EngineStamp } from "@mailwoman/core/license"
 import { offlineReason } from "@mailwoman/core/network/connectivity"
 import type { ParseResult, ResolvedPlaceView } from "@mailwoman/core/pipeline/client-result"
 import { type GeocoderProvider, GeocoderService, ProviderPlacement } from "@mailwoman/geocoder-service"
-import type { GeocoderRuntime, MapBias, ResolvedMapPlace, Suggestion } from "@mailwoman/react/map"
+import type { GeocoderRuntime, MapBias, PlaceTarget, ResolvedMapPlace, Suggestion } from "@mailwoman/react/map"
 import { useConnectivity } from "@mailwoman/react/network/ReachabilityProvider"
-import { useCallback, useEffect, useMemo, useState } from "react"
+import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 
 import type { EarthConfig } from "#config"
-import { openGazetteer } from "#explorers/Gazette/gazetteer"
+import { type Gazetteer, openGazetteer, wikidataIDFor } from "#explorers/Gazette/gazetteer"
 import { pageSearchParam } from "#routes"
 import { BROWSER_PROVIDER_ID, type LocalFallbackQuery } from "#runtime/local-fallback"
+import { placeTargetResult, resolvePlaceTarget, wikidataIDForPlace } from "#runtime/place/target"
 import { locatePointQuery, pointQueryResult } from "#runtime/point/place"
 import { loadPointReader } from "#runtime/point/point-reader"
 import { REMOTE_PARSE_STAGE_LABELS, remoteGeocode } from "#runtime/remote-geocoder"
@@ -184,19 +185,83 @@ export function useRemoteGeocoderRuntime(
 		}
 	}, [ruledOut, fallback])
 
-	// A `wof:` query reads the containment chain from the browser gazetteer, opened on the first such query.
-	// The hosted runtime loads no polygon file, so the reader states that the id cannot be placed.
-	const readWOF = useCallback(
-		async (id: number): Promise<ResolvedPlaceView> => {
-			const gazetteer = await openGazetteer(config.sqliteRuntimeBaseURL)
+	// Reuse one browser gazetteer range-worker across lookups in hosted mode and close it on unmount.
+	const gazetteerRef = useRef<Promise<Gazetteer> | null>(null)
 
-			return (await readWOFPlace(gazetteer, id, null)).place
+	const ensureGazetteer = useCallback((): Promise<Gazetteer> => {
+		if (!gazetteerRef.current) {
+			const opened = openGazetteer(config.sqliteRuntimeBaseURL)
+
+			opened.catch(() => {
+				if (gazetteerRef.current === opened) {
+					gazetteerRef.current = null
+				}
+			})
+
+			gazetteerRef.current = opened
+		}
+
+		return gazetteerRef.current
+	}, [config.sqliteRuntimeBaseURL])
+
+	useEffect(
+		() => () => {
+			const opened = gazetteerRef.current
+
+			gazetteerRef.current = null
+			void opened?.then((gazetteer) => gazetteer.database.close?.()).catch(() => {})
 		},
 		[config.sqliteRuntimeBaseURL]
 	)
 
+	// A `wof:` query reads the containment chain from the browser gazetteer, opened on the first such query.
+	// The hosted runtime loads no polygon file, so the reader states that the id cannot be placed.
+	const readWOF = useCallback(
+		async (id: number): Promise<ResolvedPlaceView> => {
+			const gazetteer = await ensureGazetteer()
+
+			return (await readWOFPlace(gazetteer, id, null)).place
+		},
+		[ensureGazetteer]
+	)
+
+	const lookupWikidataID = useCallback(
+		async (place: ResolvedPlaceView): Promise<string | null> => {
+			const recorded = wikidataIDForPlace(place)
+
+			if (recorded) return recorded
+
+			if (place.id <= 0) return null
+
+			const gazetteer = await ensureGazetteer().catch(() => null)
+
+			return gazetteer ? wikidataIDFor(gazetteer, place.id) : null
+		},
+		[ensureGazetteer]
+	)
+
 	const runParseWithBias = useCallback(
-		async (input: string, viewport: MapBias | null, hooks: { onStage: (stage: number) => void }) => {
+		async (
+			input: string,
+			viewport: MapBias | null,
+			hooks: { onStage: (stage: number) => void; target?: PlaceTarget | null }
+		) => {
+			if (hooks.target) {
+				hooks.onStage(0)
+
+				const started = performance.now()
+
+				const place = await resolvePlaceTarget(input, hooks.target, {
+					getGazetteer: () => ensureGazetteer().catch(() => null),
+					readWOF,
+					underseaFeaturesURL: config.underseaFeaturesURL,
+				})
+
+				if (place) {
+					return placeTargetResult(input, place, performance.now() - started)
+				}
+			}
+
 			// A point query has its own decoder, so it is answered without a request to the API.
 			// The reader takes trimmed text, so the typed input is trimmed here.
 			const point = (await loadPointReader())(input.trim())
@@ -227,7 +292,7 @@ export function useRemoteGeocoderRuntime(
 
 			return answer.result
 		},
-		[service, geoBias.locationRef, readWOF]
+		[service, geoBias.locationRef, readWOF, ensureGazetteer, config.underseaFeaturesURL]
 	)
 
 	const runParse = useCallback(
@@ -274,5 +339,6 @@ export function useRemoteGeocoderRuntime(
 		reloadStack: null,
 		reloadGazetteer: null,
 		reloadModel: null,
+		lookupWikidataID,
 	}
 }
