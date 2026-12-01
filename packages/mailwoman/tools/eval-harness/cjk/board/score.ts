@@ -30,12 +30,13 @@ export const CHECK = 0.7
  * The two predicted tags concatenated into the centroid-table key, per label set.
  *
  * `stage3` maps prefecture to region and municipality to locality.
- * `stage3-jp` gives them their own tags, and the CJK head is `stage3-jp` plus `locality_unit`.
+ * `stage3-jp` gives them their own tags, and `stage3-cjk` and `stage3-intl` add `locality_unit`.
  */
 export const RESOLVE_TAGS: Readonly<Record<string, readonly [string, string]>> = {
 	stage3: ["region", "locality"],
 	"stage3-jp": ["prefecture", "municipality"],
 	"stage3-cjk": ["prefecture", "municipality"],
+	"stage3-intl": ["prefecture", "municipality"],
 }
 
 /**
@@ -43,12 +44,16 @@ export const RESOLVE_TAGS: Readonly<Record<string, readonly [string, string]>> =
  */
 export interface BoardRow {
 	raw: string
-	span_starts: number[]
-	span_ends: number[]
-	span_tags: string[]
+	span_starts?: number[]
+	span_ends?: number[]
+	span_tags?: string[]
+	/**
+	 * Registry boards mark unaligned strings with `aligned: false` and omit their span arrays.
+	 */
+	aligned?: boolean | null
 	register?: string | null
-	lon: number
-	lat: number
+	lon?: number | null
+	lat?: number | null
 	/**
 	 * The JP board's kanji prefecture and municipality.
 	 * The KR board stores them as `region` and `city`.
@@ -108,13 +113,19 @@ export function scoreRow(
 	const predicted = decodeAllSpans(row.raw, labelIDs.slice(0, codePoints.length), options.labels)
 	const firstPredicted = (tag: string) => predicted.get(tag)?.[0]
 
-	if (row.span_starts.length !== row.span_ends.length || row.span_starts.length !== row.span_tags.length) {
-		throw new Error(`board row ${stringifyJSON(row.raw)}: span arrays differ in length`)
+	if (
+		!Array.isArray(row.span_starts) ||
+		!Array.isArray(row.span_ends) ||
+		!Array.isArray(row.span_tags) ||
+		row.span_starts.length !== row.span_ends.length ||
+		row.span_starts.length !== row.span_tags.length
+	) {
+		throw new Error(`board row ${stringifyJSON(row.raw)}: span arrays are missing or differ in length`)
 	}
 
 	// A gold span hits when the model emitted that exact surface under that tag anywhere in the row.
 	const goldSpans = row.span_tags.map(
-		(tag, index) => [tag, codePoints.slice(row.span_starts[index], row.span_ends[index]).join("")] as const
+		(tag, index) => [tag, codePoints.slice(row.span_starts![index], row.span_ends![index]).join("")] as const
 	)
 
 	const tagTotals = goldSpans.map(([tag]) => tag)
@@ -131,11 +142,13 @@ export function scoreRow(
 	const goldMunicipality = gold.get(localityTag) ?? null
 	const key = normalizeCentroidKey(`${firstPredicted(regionTag) ?? ""}|${firstPredicted(localityTag) ?? ""}`)
 	const hit = centroids[key]
-	const acceptable = hit != null && boardArcKm(hit[0], hit[1], row.lon, row.lat) <= acceptKm
+	const hasCoords = typeof row.lon === "number" && typeof row.lat === "number"
+	const acceptable = hit != null && hasCoords && boardArcKm(hit[0], hit[1], row.lon!, row.lat!) <= acceptKm
 	let goldExact = false
 
 	if (
 		hit == null &&
+		hasCoords &&
 		firstPredicted(regionTag) === gold.get(regionTag) &&
 		firstPredicted(localityTag) === gold.get(localityTag)
 	) {
@@ -144,7 +157,7 @@ export function scoreRow(
 		const goldKey = normalizeCentroidKey(`${row.pref || row.region || ""}|${row.muni || row.city || ""}`)
 		const goldHit = centroids[goldKey]
 
-		goldExact = goldHit != null && boardArcKm(goldHit[0], goldHit[1], row.lon, row.lat) <= acceptKm
+		goldExact = goldHit != null && boardArcKm(goldHit[0], goldHit[1], row.lon!, row.lat!) <= acceptKm
 	}
 
 	return {
@@ -332,6 +345,8 @@ export async function scoreBoard(
 	const tallies = new BoardTallies()
 
 	for await (const row of rows) {
+		if (row.aligned === false) continue
+
 		tallies.add(scoreRow(row, await predict(row.raw), centroids, options))
 	}
 

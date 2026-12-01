@@ -22,7 +22,7 @@ import { isNationalAddressPointArtifact } from "#geocode/layers/osm"
 // country-branch: the list records which countries have a built database,
 // a fact about the data root's contents.
 // A read of the layer catalog's national address-point artifacts would replace it.
-const NATIONAL_OVERTURE_COUNTRIES = ["tw", "it", "es"] as const
+const NATIONAL_OVERTURE_COUNTRIES = ["tw", "it", "es", "nl"] as const
 
 const registry = createStreetLocaleRegistry(
 	NATIONAL_OVERTURE_COUNTRIES,
@@ -128,6 +128,18 @@ const COUNTRY_LICENSES = new Map<string, OvertureCountryLicense>([
 				"IGN license PDF linked by both the CNIG product page and Overture",
 			],
 			register: "OpenAddresses/scne.es",
+		},
+	],
+	[
+		"nl",
+		{
+			expression: "CC0-1.0",
+			// BAG (Basisregistratie Adressen en Gebouwen) published by Kadaster through PDOK / NGR.
+			evidence: [
+				"Overture attribution page, Netherlands entry: BAG via PDOK / NGR under CC0 1.0",
+				"Kadaster INSPIRE Addresses ATOM feed via PDOK (packages/corpus/lib/nl/adapters/kadaster/adapter.ts): CC0-1.0",
+			],
+			register: "OpenAddresses/NGR",
 		},
 	],
 ])
@@ -236,7 +248,7 @@ export class OvertureNationalDatabaseProvider implements RegionDatabaseProvider<
 		const catalog = this.#catalog ?? (await LayerCatalog.read(this.#dataRoot))
 
 		for (const cc of supportedOvertureCountries()) {
-			// The national Overture countries and the BAN countries are disjoint today (it, es, tw and fr),
+			// The national Overture countries and the BAN countries are disjoint today (it, es, nl, tw and fr),
 			// so a selection entry for one of these countries lists its Overture database first.
 			// An OpenStreetMap build in the same entry is the OpenStreetMap tier's, consulted after this one.
 			const selected = await catalog.firstPath(

@@ -38,11 +38,13 @@ const fixtures = new AsyncDisposableStack()
 afterAll(() => fixtures.disposeAsync())
 
 describe("OvertureNationalDatabaseProvider", () => {
-	it("registers Taiwan under the zh locale and refuses an unregistered country loudly", () => {
+	it("registers supported countries under their street locales and refuses an unregistered country loudly", () => {
 		expect(supportedOvertureCountries()).toContain("tw")
+		expect(supportedOvertureCountries()).toContain("nl")
 		expect(streetLocaleForOvertureCountry("TW")).toBe("zh")
 		expect(streetLocaleForOvertureCountry("IT")).toBe("it")
 		expect(streetLocaleForOvertureCountry("ES")).toBe("es")
+		expect(streetLocaleForOvertureCountry("NL")).toBe("nl")
 		expect(() => streetLocaleForOvertureCountry("kr")).toThrow(/NATIONAL_OVERTURE_COUNTRIES/)
 	})
 
@@ -60,6 +62,9 @@ describe("OvertureNationalDatabaseProvider", () => {
 
 		expect(licenseForOvertureCountry("es")).toBe("CC-BY-4.0")
 		expect(licenseForOvertureCountry("IT")).toBe("CC-BY-4.0")
+		expect(licenseForOvertureCountry("nl")).toBe("CC0-1.0")
+		expect(licenseForOvertureCountry("NL")).toBe("CC0-1.0")
+		expect(overtureCountryLicense("nl")?.register).toBe("OpenAddresses/NGR")
 		expect(() => licenseForOvertureCountry("kr")).toThrow(/COUNTRY_LICENSES/)
 	})
 
