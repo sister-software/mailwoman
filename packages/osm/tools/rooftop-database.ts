@@ -20,7 +20,7 @@
 import { pathExists } from "@mailwoman/core/fs/readers/stat"
 import { makeDirectories, removePath } from "@mailwoman/core/fs/writers"
 import { writeLayerManifest } from "@mailwoman/core/layers"
-import { createAddressPointIndexes } from "@mailwoman/resolver-wof-sqlite/address"
+import { createAddressPointIndexes, createStreetScopeIndex } from "@mailwoman/resolver-wof-sqlite/address"
 import {
 	ADDRESS_POINT_H3_RESOLUTION,
 	createSpineAddressPointIndexes,
@@ -261,6 +261,7 @@ export async function buildRooftopDatabase(options: RooftopBuildOptions): Promis
 
 		await createAddressPointIndexes(kdb)
 		await createSpineAddressPointIndexes(kdb)
+		await createStreetScopeIndex(kdb, locale, { country: options.country })
 
 		await writeLayerManifest(
 			kdb,

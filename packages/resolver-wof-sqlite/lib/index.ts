@@ -67,8 +67,20 @@ export { SQLiteStreetNameLookup, type SQLiteStreetNameLookupOpts } from "#labels
 
 export { type GeonamesIngestProgress, ingestGeonamesAliases, purgeGeonamesAliasRange } from "#geonames/aliases"
 
-export { ADDRESS_POINT_COLUMNS, createAddressPointIndexes, createAddressPointTable } from "#address/point/schema"
-export type { AddressPointDatabase, AddressPointTable } from "#address/point/schema"
+export {
+	ADDRESS_POINT_COLUMNS,
+	createAddressPointIndexes,
+	createAddressPointTable,
+	createStreetScopeIndex,
+	createStreetScopeIndexTable,
+} from "#address/point/schema"
+
+export type {
+	AddressPointDatabase,
+	AddressPointTable,
+	StreetScopeIndexHandle,
+	StreetScopeIndexTable,
+} from "#address/point/schema"
 
 export {
 	WOFPostalCityAliasLookup,
@@ -135,6 +147,7 @@ export { readLatestAddressLayerManifest, readLatestAddressLayerManifests } from 
 export {
 	STREET_CENTROID_COLUMNS,
 	createStreetCentroidIndexes,
+	createStreetCentroidScopeIndex,
 	createStreetCentroidTable,
 } from "#labels/street/centroid/schema"
 

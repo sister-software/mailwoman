@@ -57,6 +57,7 @@
 	},
 	"dependencies": {
 		"@mailwoman/core": "workspace:*",
+		"@mailwoman/match": "workspace:*",
 		"path-ts": "^2.5.0"
 	},
 	"devDependencies": {

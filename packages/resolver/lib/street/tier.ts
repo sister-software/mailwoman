@@ -238,6 +238,8 @@ export async function applyAddressPoint(
 			postcode: hit.postcode || null,
 			...(hit.matchedNumber != null ? { matched_number: hit.matchedNumber } : {}),
 			...(hit.numberMatch != null ? { number_match: hit.numberMatch } : {}),
+			...(hit.matchedStreet != null ? { matched_street: hit.matchedStreet } : {}),
+			...(hit.streetMatch != null ? { street_match: hit.streetMatch } : {}),
 		},
 		resolution_tier: "address_point",
 		...(ancestorLocality ? { address_point_ancestor_locality: ancestorLocality } : {}),

@@ -234,6 +234,9 @@ export type AuthoritativeAssertion = z.infer<typeof AuthoritativeAssertionSchema
  *   so the coordinate belongs to a neighboring or parent number.
  * - `street_directional_relaxed`: the interpolation lookup missed every written street key and
  *   answered from the unique street in the postcode that differs by a leading or trailing directional.
+ * - `street_fuzzy_edit1`: the address-point lookup missed exact and canonical-alias keys
+ *   and answered from the unique street in the postcode or locality scope within one
+ *   character edit of the query street core, confirmed by the house number.
  */
 export const UnfollowedComponentSchema = z.object({
 	tag: ComponentTagSchema,
@@ -243,6 +246,7 @@ export const UnfollowedComponentSchema = z.object({
 		"rooftop_outside_locality",
 		"house_number_base_fallback",
 		"street_directional_relaxed",
+		"street_fuzzy_edit1",
 	]),
 	/**
 	 * The distance in kilometers that following this component would have moved
@@ -261,7 +265,8 @@ export const NumberMatchKindSchema = z
 	.meta({ id: "NumberMatchKind", description: "How the matched house number relates to the written number." })
 
 /**
- * How an interpolated hit's stored street key relates to the query's primary normalized street key.
+ * How an address-point or interpolated hit's stored street key relates to the
+ * query's primary normalized street key.
  */
 export const StreetMatchKindSchema = z
 	.enum(STREET_MATCH_KINDS)

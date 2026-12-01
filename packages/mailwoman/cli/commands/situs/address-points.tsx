@@ -313,7 +313,8 @@ const SitusAddressPoints: CommandComponent<typeof spec> = ({ options }) => {
 			)
 		}
 
-		const { ADDRESS_POINT_COLUMNS, createAddressPointTable, createAddressPointIndexes } = pointSchema
+		const { ADDRESS_POINT_COLUMNS, createAddressPointTable, createAddressPointIndexes, createStreetScopeIndex } =
+			pointSchema
 
 		const {
 			canonicalizeRouteKey,
@@ -521,7 +522,10 @@ const SitusAddressPoints: CommandComponent<typeof spec> = ({ options }) => {
 
 		console.error(`${totalReturned} ${SCOPE} rows from ${OA_MODE ? "OpenAddresses" : basename(PARQUET)}`)
 
-		await createAddressPointIndexes(kdb)
+		await createAddressPointIndexes(kdb).then(() =>
+			createStreetScopeIndex(kdb, streetLocale, COUNTRY ? { country: COUNTRY } : undefined)
+		)
+
 		kdb.exec("PRAGMA wal_checkpoint(TRUNCATE); VACUUM;")
 
 		const stats = kdb

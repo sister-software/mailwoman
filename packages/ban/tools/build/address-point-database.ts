@@ -27,6 +27,7 @@ import {
 	type AddressPointDatabase,
 	createAddressPointIndexes,
 	createAddressPointTable,
+	createStreetScopeIndex,
 } from "@mailwoman/resolver-wof-sqlite/address"
 import {
 	canonicalizeRouteKey,
@@ -198,6 +199,7 @@ async function main(): Promise<void> {
 		console.error(`[ban] indexing…`)
 
 		await createAddressPointIndexes(kdb)
+		await createStreetScopeIndex(kdb, locale, { country: args.country })
 		kdb.exec("ANALYZE")
 	}
 

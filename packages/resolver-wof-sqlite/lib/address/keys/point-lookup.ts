@@ -127,6 +127,8 @@ export class AddressKeyPointLookup implements AddressPointLookup {
 			postcode: answer.level === AddressKeyLevel.Postcode ? (query.postcode?.trim() ?? null) : null,
 			matchedNumber: answer.matchedNumber,
 			numberMatch: answer.numberMatch,
+			matchedStreet: answer.matchedStreet,
+			streetMatch: answer.streetMatch,
 		}
 	}
 }

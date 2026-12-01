@@ -11,6 +11,7 @@
  */
 
 import { stringifyJSON } from "@mailwoman/core/values/json"
+import { oneEditDistance } from "@mailwoman/match/comparators"
 
 import { createPhraseIndex } from "#phrase-index"
 import type { CategoryRecord, POITaxonomyTable, SynonymEntry } from "#types"
@@ -391,53 +392,4 @@ export function createLookupCore(table: POITaxonomyTable): POITaxonomyLookup {
 
 function foldDiacritics(text: string): string {
 	return text.normalize("NFD").replaceAll(/\p{M}/gu, "")
-}
-
-function oneEditDistance(a: string, b: string): number {
-	if (a === b) return 0
-
-	if (Math.abs(a.length - b.length) > 1) return 2
-
-	if (a.length === b.length) {
-		const mismatches: number[] = []
-
-		for (let i = 0; i < a.length; i++) {
-			if (a[i] !== b[i]) {
-				mismatches.push(i)
-			}
-
-			if (mismatches.length > 2) return 2
-		}
-
-		if (mismatches.length === 1) return 1
-
-		if (mismatches.length === 2) {
-			const [i, j] = mismatches
-
-			return j === i! + 1 && a[i!] === b[j!] && a[j!] === b[i!] ? 1 : 2
-		}
-
-		return 2
-	}
-
-	const [shorter, longer] = a.length < b.length ? [a, b] : [b, a]
-	let i = 0
-	let j = 0
-	let edits = 0
-
-	while (i < shorter.length && j < longer.length) {
-		if (shorter[i] === longer[j]) {
-			i++
-
-			j++
-		} else {
-			edits++
-
-			j++
-
-			if (edits > 1) return 2
-		}
-	}
-
-	return 1
 }

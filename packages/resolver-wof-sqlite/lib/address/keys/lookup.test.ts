@@ -10,7 +10,13 @@ import { buildAddressLayer } from "#address/keys/build"
 import { localAddressStatementRunner } from "#address/keys/local-runner"
 import { AddressKeyLookup } from "#address/keys/lookup"
 import { AddressNameForm, type AddressRecord } from "#address/record"
-import { canonicalizeRouteKey, normalizeLocalityForKey, normalizeStreetForKey } from "#labels/street/normalize"
+import { streetLocaleForCountry } from "#labels/street/locale"
+import {
+	canonicalizeRouteKey,
+	normalizeLocalityForKey,
+	normalizeStreetForKey,
+	normalizeStreetForKeyLocale,
+} from "#labels/street/normalize"
 
 function record(
 	number: string,
@@ -179,5 +185,103 @@ describe("AddressKeyLookup", () => {
 
 		expect(answer?.level).toBe("region")
 		expect(answer?.hits.map((hit) => hit.lat).toSorted()).toEqual([43.2, 43.4, 43.6])
+	})
+
+	it("recovers canonical-alias and scoped 1-edit street typos via street_alias tables and abstains on ties", async () => {
+		const esLocale = streetLocaleForCountry("ES")
+
+		const esRecord = (
+			number: string,
+			streetRaw: string,
+			postcode: string | null,
+			locality: string,
+			lat: number
+		): AddressRecord => {
+			const streetKey = normalizeStreetForKeyLocale(streetRaw, esLocale)
+
+			return {
+				source: "overture:es",
+				sourceRecordID: `es-${streetRaw}-${number}-${lat}`,
+				country: "ES",
+				subdivision: "ES-MD",
+				number,
+				unit: null,
+				streetRaw,
+				streetKey,
+				routeKey: canonicalizeRouteKey(streetKey),
+				postcode,
+				names: [
+					{
+						level: "locality",
+						form: AddressNameForm.Written,
+						value: locality,
+						key: normalizeLocalityForKey(locality),
+					},
+				],
+				adminCode: null,
+				lat,
+				lon: -3.7,
+				placement: null,
+				authority: null,
+			}
+		}
+
+		await using dir = await temporaryDirectory("address-lookup-es-")
+
+		await buildAddressLayer({
+			records: stream([
+				esRecord("130", "CALLE BARCELONA", "08001", "Barcelona", 41.38),
+				esRecord("15", "CALLE CABESTREROS", "28012", "Madrid", 40.409),
+				esRecord("10", "CALLE MARQUES", "28014", "Madrid", 40.412),
+				esRecord("10", "CALLE MARQUED", "28014", "Madrid", 40.413),
+			]),
+			sources: new Map([["overture:es", { license: "CC-BY-4.0", authority: null }]]),
+			manifest: {
+				name: "addresses-es",
+				version: "test",
+				tier: LayerTier.Shipped,
+				license: "CC-BY-4.0",
+				attribution: null,
+				source: "fixture",
+				sourceVintage: "test",
+				buildCmd: "vitest",
+				buildSHA: "0000000",
+				freshnessPolicy: LayerFreshnessPolicy.Sealed,
+				createdAt: "2026-12-01T00:00:00Z",
+			},
+			lookupPath: dir.path("lookup.db"),
+			detailPath: dir.path("detail.db"),
+		})
+
+		using db = new DatabaseClient<unknown>(dir.path("lookup.db"), { readOnly: true })
+		const lookup = new AddressKeyLookup(localAddressStatementRunner(db), { country: "ES" })
+
+		expect(
+			await lookup.find({ street: "Carrer de Barcelona", number: "130", postcode: "08001", localities: ["Barcelona"] })
+		).toMatchObject({
+			level: "postcode",
+			hits: [{ lat: 41.38 }],
+			matchedStreet: "calle barcelona",
+			streetMatch: "canonical-alias",
+		})
+
+		expect(
+			await lookup.find({ street: "Calle de Cabstreros", number: "15", postcode: "28012", localities: ["Madrid"] })
+		).toMatchObject({
+			level: "postcode",
+			hits: [{ lat: 40.409 }],
+			matchedStreet: "calle cabestreros",
+			streetMatch: "fuzzy-edit1",
+		})
+
+		// Tie on two edit-1 streets with the same house number abstains.
+		expect(
+			await lookup.find({ street: "Calle Marquez", number: "10", postcode: "28014", localities: ["Madrid"] })
+		).toBeNull()
+
+		// House numbers never fuzzy-match.
+		expect(
+			await lookup.find({ street: "Calle de Cabstreros", number: "75", postcode: "28012", localities: ["Madrid"] })
+		).toBeNull()
 	})
 })

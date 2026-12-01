@@ -83,6 +83,16 @@ export interface AddressStreetTable {
 }
 
 /**
+ * One canonical street alias under one scope, mapping a build-time `street_canon` key
+ * to the stored normalized `street` key in `key_postcode` or `key_locality`.
+ */
+export interface AddressStreetAliasTable {
+	scope: string
+	street_canon: string
+	street: string
+}
+
+/**
  * The `lookup.db` schema, for `new DatabaseClient<AddressLookupDatabase>(...)`,
  * with the layer interface's `layer_manifest` and `layer_coverage` tables.
  */
@@ -95,6 +105,8 @@ export interface AddressLookupDatabase extends layerschemadatabase {
 	key_region: AddressRegionKeyTable
 	street_postcode: AddressStreetTable
 	street_locality: AddressStreetTable
+	street_alias_postcode: AddressStreetAliasTable
+	street_alias_locality: AddressStreetAliasTable
 }
 
 /**
@@ -110,6 +122,14 @@ export type AddressScopedKeyTableName = (typeof ADDRESS_SCOPED_KEY_TABLES)[numbe
 export const ADDRESS_STREET_TABLES = ["street_postcode", "street_locality"] as const
 
 export type AddressStreetTableName = (typeof ADDRESS_STREET_TABLES)[number]
+
+/**
+ * The canonical street alias tables, one per scoped level used for `canonical-alias`
+ * and scoped `fuzzy-edit1` lookup.
+ */
+export const ADDRESS_STREET_ALIAS_TABLES = ["street_alias_postcode", "street_alias_locality"] as const
+
+export type AddressStreetAliasTableName = (typeof ADDRESS_STREET_ALIAS_TABLES)[number]
 
 /**
  * One address point's full record, kept apart from the lookup file.
@@ -234,6 +254,23 @@ export async function createAddressStreetTable(
 		.addColumn("max_lon", "real", (c) => c.notNull())
 		.addColumn("points", "integer", (c) => c.notNull())
 		.addPrimaryKeyConstraint(`${table}_pk`, ["scope", "street"])
+		.modifyEnd(sql`without rowid`)
+		.execute()
+}
+
+/**
+ * Creates one canonical street alias table, clustered on `(scope, street_canon, street)`.
+ */
+export async function createAddressStreetAliasTable(
+	db: Kysely<AddressLookupDatabase>,
+	table: AddressStreetAliasTableName
+): Promise<void> {
+	await db.schema
+		.createTable(table)
+		.addColumn("scope", "text", (c) => c.notNull())
+		.addColumn("street_canon", "text", (c) => c.notNull())
+		.addColumn("street", "text", (c) => c.notNull())
+		.addPrimaryKeyConstraint(`${table}_pk`, ["scope", "street_canon", "street"])
 		.modifyEnd(sql`without rowid`)
 		.execute()
 }
