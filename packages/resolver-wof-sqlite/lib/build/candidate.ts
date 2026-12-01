@@ -17,6 +17,7 @@ import { stageBareAdminNames } from "#candidate/bare-admin-names"
 import { createCapitalTable } from "#candidate/capital-schema"
 import type { CapitalPoint } from "#candidate/capitals"
 import { stageCountryDisplayNames } from "#candidate/country-display-names"
+import { createCandidateDel1 } from "#candidate/del1"
 import { stageExtractRows } from "#candidate/extract-rows"
 import { createCandidateFTS } from "#candidate/fts"
 import { IMPORTANCE_JOIN_RADIUS_KM, loadImportanceIndex } from "#candidate/importance"
@@ -289,6 +290,16 @@ export interface BuildCandidateResult {
 	 * Count of rows written to `candidate_sitelinks`, or null when no sitelinks source was supplied.
 	 */
 	sitelinks: number | null
+
+	/**
+	 * Count of distinct prominent `name_key` values indexed in `candidate_del1`.
+	 */
+	del1Keys: number
+
+	/**
+	 * Count of `(del_key, name_key)` rows written to `candidate_del1`.
+	 */
+	del1Rows: number
 }
 
 /**
@@ -726,15 +737,7 @@ export async function buildCandidateTable(opts: BuildCandidateOptions): Promise<
 		progress("key-fold", `${fold}: ${rekeyed.toLocaleString()} rows rekeyed, ${merged.toLocaleString()} merged`)
 	}
 
-	progress("fts", "building FTS5-trigram fuzzy index")
-	createCandidateFTS(kdb)
-
-	const postcodePlacetypeID = ptcodes.get(POSTCODE_PLACETYPE)
-
-	if (postcodePlacetypeID != null) {
-		progress("postcode-index", `indexing postcode places by spr_id (placetype id ${postcodePlacetypeID})`)
-		await createCandidatePostcodePlaceIndex(kdb, postcodePlacetypeID)
-	}
+	const del1 = await buildCandidateIndexes(kdb, ptcodes, progress)
 
 	kdb.exec("PRAGMA page_size=8192")
 	kdb.exec("VACUUM")
@@ -767,7 +770,31 @@ export async function buildCandidateTable(opts: BuildCandidateOptions): Promise<
 		outcomes,
 		concordances: nConcordances,
 		sitelinks: nSitelinks,
+		del1Keys: del1.keys,
+		del1Rows: del1.rows,
 	}
+}
+
+async function buildCandidateIndexes(
+	kdb: DatabaseClient<CandidateDatabase>,
+	ptcodes: ReadonlyMap<string, number>,
+	progress: (stage: string, detail: string) => void
+): Promise<{ keys: number; rows: number }> {
+	progress("fts", "building FTS5-trigram fuzzy index")
+	createCandidateFTS(kdb)
+
+	progress("del1", "building prominent-place SymSpell 1-delete fuzzy index")
+	const del1 = await createCandidateDel1(kdb)
+	progress("del1", `${del1.keys.toLocaleString()} keys, ${del1.rows.toLocaleString()} rows`)
+
+	const postcodePlacetypeID = ptcodes.get(POSTCODE_PLACETYPE)
+
+	if (postcodePlacetypeID != null) {
+		progress("postcode-index", `indexing postcode places by spr_id (placetype id ${postcodePlacetypeID})`)
+		await createCandidatePostcodePlaceIndex(kdb, postcodePlacetypeID)
+	}
+
+	return del1
 }
 
 async function stageCandidateConcordancesAndSitelinks(

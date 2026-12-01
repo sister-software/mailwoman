@@ -5,6 +5,7 @@ import { sql, type Kysely } from "kysely"
 
 import type { CandidateAncestorsDatabase } from "#candidate/ancestors/schema"
 import type { CapitalTable } from "#candidate/capital-schema"
+import type { CandidateDel1Table } from "#candidate/del1"
 import type { NameKey } from "#labels/street/normalize"
 import type { OutcomeDatabase } from "#outcome/schema"
 import type { OvertureWOFMatchTable } from "#schema/overture-match"
@@ -144,6 +145,10 @@ export interface CandidateDatabase extends CandidateAncestorsDatabase, OutcomeDa
 	 * Wikipedia sitelink counts per `spr_id` for cross-layer prominence.
 	 */
 	candidate_sitelinks: CandidateSitelinksTable
+	/**
+	 * SymSpell 1-delete fuzzy index over prominent primary `name_key` values.
+	 */
+	candidate_del1: CandidateDel1Table
 }
 
 /**
