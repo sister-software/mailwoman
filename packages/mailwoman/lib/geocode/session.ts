@@ -636,6 +636,9 @@ export async function createGeocodeSession(
 				...forkEntityDeps,
 
 				poiVenueTier: options.poiVenueTier,
+				venueHeadAndStreetProbe: options.venueHeadAndStreetProbe,
+				venueWholeNameWithStreetGeneric: options.venueWholeNameWithStreetGeneric,
+				venueNamesakeCrossCountry: options.venueNamesakeCrossCountry,
 				...(options.spanRescoreWeakResolution ? { spanRescoreWeakResolution: options.spanRescoreWeakResolution } : {}),
 
 				...(designationRoute ? { authorityDesignationRoute: designationRoute } : {}),

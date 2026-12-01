@@ -201,6 +201,17 @@ Options:
                                               head when no \-\-outcome\-hint is set. Off by default
                                               until a release verdict, and it needs a model with an
                                               outcome head. (default: false)
+  \-\-venue\-head\-and\-street\-probe               Split an unresolved query ending in a street span into
+                                              a venue head and street, answering when one matching
+                                              POI row sits on that street. (default: false)
+  \-\-venue\-whole\-name\-with\-street\-generic      Let the whole\-input POI probe answer a query with a
+                                              street\-type word when one physical POI entity holds
+                                              the entire normalized input as its name key. (default:
+                                              false)
+  \-\-venue\-namesake\-cross\-country              Let venue namesake locality repicking consider
+                                              runner\-up localities in other countries when neither
+                                              the caller nor the address stated a country. (default:
+                                              false)
   \-\-capital\-tier <string>                     Bounded national\-capital promotion on bare city names:
                                               auto (skip when the capitals reference is missing),
                                               required (fail when it is missing), or off. (default:

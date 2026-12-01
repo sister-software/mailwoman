@@ -132,6 +132,14 @@ export interface AddressPointLookup {
 		 */
 		bbox: { minLat: number; maxLat: number; minLon: number; maxLon: number } | null
 	}): AddressPointHit | null | Promise<AddressPointHit | null>
+
+	/**
+	 * Reports whether any address point for `street` sits within `radiusM` meters of `(lat, lon)`.
+	 *
+	 * Implementations backed by an H3-indexed address-point extract supply this check so a
+	 * venue-and-street probe can verify a venue's street when the POI row has no street column.
+	 */
+	hasStreetNear?(query: { street: string; lat: number; lon: number; radiusM?: number }): boolean
 }
 
 /**

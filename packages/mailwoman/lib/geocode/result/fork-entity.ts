@@ -174,7 +174,37 @@ export interface ForkEntityProbeOpts {
 	 * The landmark probe drops a row that disagrees, and a caller without the taxonomy reads every row.
 	 */
 	rowFitsVenueHead?: (name: string, categoryID: string | null) => boolean
+	/**
+	 * Lets {@link probeForkEntity} answer for a query with a street-type token
+	 * when one physical POI entity holds the entire normalized input as its name key.
+	 */
+	allowWholeNameWithStreetGeneric?: boolean
 }
+
+/**
+ * Options for {@link probeVenueHeadAndStreet}.
+ */
+export interface VenueHeadAndStreetProbeOpts extends ForkEntityProbeOpts {
+	/**
+	 * Checks whether `street` sits near `(lat, lon)` in `country` when a POI row stores no `street` field.
+	 */
+	hasStreetNear?: (query: { street: string; lat: number; lon: number; country: string }) => boolean
+	/**
+	 * Explicit `(head, street)` pair already separated by the parser, tried beside the token splits.
+	 */
+	parsedPair?: { head: string; street: string } | null
+}
+
+/**
+ * Matches a normalized token that's only a house number (such as `30` or `12a`).
+ */
+const NUMERIC_HEAD_PATTERN = /^\d+[a-z]?$/u
+
+/**
+ * Minimum token count for splitting a query into a venue head and a street span
+ * (at least one head token, one street-name token, and one street-type token).
+ */
+const MIN_VENUE_AND_STREET_TOKENS = 3
 
 /**
  * Returns the great-circle distance in meters.
@@ -184,22 +214,189 @@ function distanceM(latA: number, lonA: number, latB: number, lonB: number): numb
 }
 
 /**
+ * Finds the entity worldwide whose name key equals the entire query when exactly one
+ * physical entity bears that name, without falling back to decorated-row corroboration.
+ */
+function probeSingleExactEntity(
+	rawQuery: string,
+	opts: Pick<ForkEntityProbeOpts, "lookup" | "rowFitsVenueHead">
+): ForkEntityHit | null {
+	const found = exactEntities(rawQuery, opts)
+
+	if (!found) return null
+
+	const { rowFitsVenueHead } = opts
+
+	const entities = rowFitsVenueHead
+		? found.entities.filter((entity) => rowFitsVenueHead(rawQuery, entity.categoryID))
+		: found.entities
+
+	return entities.length === 1 ? hitOf(entities[0]!, rawQuery) : null
+}
+
+/**
  * Finds the entity worldwide whose name key equals the query's, or returns `null`.
  *
- * A street-type token in the query returns `null`.
- * Several entities under the name return `null` unless the decorated rows beside one
- * of them single it out, as {@link pickCorroborated} reads them.
+ * A street-type token returns `null` unless `allowWholeNameWithStreetGeneric` is set.
+ * With it set, one physical POI holding the full input as its name key answers.
+ *
+ * Several entities under the name return `null` unless decorated rows single one
+ * out. {@link pickCorroborated} decides that tie.
  */
 export function probeForkEntity(rawQuery: string, opts: ForkEntityProbeOpts): ForkEntityHit | null {
 	const nameKey = normalizeLocalityForKey(rawQuery)
 
 	if (!nameKey) return null
 
-	for (const token of nameKey.split(" ")) {
-		if (token && opts.isStreetGeneric(token)) return null
+	const hasStreetGeneric = nameKey.split(" ").some((token) => Boolean(token && opts.isStreetGeneric(token)))
+
+	if (hasStreetGeneric) {
+		if (opts.allowWholeNameWithStreetGeneric !== true) return null
+
+		return probeSingleExactEntity(rawQuery, opts)
 	}
 
 	return probeLandmarkEntity(rawQuery, opts)
+}
+
+/**
+ * Candidate `(head, street)` splits around the last street-type token in `rawQuery`.
+ *
+ * A bare two-word street such as `Church Street` yields zero splits
+ * because no venue head precedes the street name.
+ * A house-number-only head such as `30` in `30 Rockefeller Plaza` is skipped
+ * so street addresses never probe as venues.
+ */
+function venueHeadAndStreetSplits(
+	rawQuery: string,
+	isStreetGeneric: ForkEntityProbeOpts["isStreetGeneric"]
+): Array<{ head: string; street: string }> {
+	const tokens = rawQuery
+		.trim()
+		.split(/\s+/u)
+		.map((token) => token.replaceAll(/^[,;]+|[,;]+$/gu, ""))
+		.filter((token) => token.length)
+
+	if (tokens.length < MIN_VENUE_AND_STREET_TOKENS) return []
+
+	let typeIndex = -1
+
+	for (let index = tokens.length - 1; index >= 0; index--) {
+		const norm = normalizeLocalityForKey(tokens[index]!)
+
+		if (norm && isStreetGeneric(norm)) {
+			typeIndex = index
+
+			break
+		}
+	}
+
+	if (typeIndex <= 0) return []
+
+	const pairs: Array<{ head: string; street: string }> = []
+
+	if (typeIndex === tokens.length - 1) {
+		// Suffix street type (e.g. `The Alchemist New York Street`): try each head length leaving a name + type word.
+		for (let splitAt = 1; splitAt < typeIndex; splitAt++) {
+			const head = tokens.slice(0, splitAt).join(" ")
+			const headKey = normalizeLocalityForKey(head)
+
+			if (!headKey || NUMERIC_HEAD_PATTERN.test(headKey)) continue
+			pairs.push({ head, street: tokens.slice(splitAt).join(" ") })
+		}
+	} else {
+		// Prefix street type (e.g. `Le Bistrot Rue de Rivoli`): split right before the street-type token.
+		const head = tokens.slice(0, typeIndex).join(" ")
+		const headKey = normalizeLocalityForKey(head)
+
+		if (headKey && !NUMERIC_HEAD_PATTERN.test(headKey)) {
+			pairs.push({ head, street: tokens.slice(typeIndex).join(" ") })
+		}
+	}
+
+	return pairs
+}
+
+/**
+ * Reports whether a POI row sits on `street`.
+ *
+ * Compares the row's own `street` field when stored, and falls back to `hasStreetNear`
+ * when the POI layer omits a street column.
+ */
+function rowMatchesStreet(
+	row: POIHit,
+	street: string,
+	streetKey: string,
+	hasStreetNear?: VenueHeadAndStreetProbeOpts["hasStreetNear"]
+): boolean {
+	if (typeof row.street === "string" && row.street.trim().length) {
+		return normalizeLocalityForKey(row.street) === streetKey
+	}
+
+	if (hasStreetNear) {
+		return hasStreetNear({ street, lat: row.latitude, lon: row.longitude, country: row.country })
+	}
+
+	return false
+}
+
+/**
+ * Splits a query into a venue head and a street span, looks up the head in the POI layer,
+ * and answers when exactly one physical venue matches the stated street.
+ *
+ * Zero matches or two or more distinct venues on that street return `null`.
+ */
+export function probeVenueHeadAndStreet(rawQuery: string, opts: VenueHeadAndStreetProbeOpts): ForkEntityHit | null {
+	const candidatePairs: Array<{ head: string; street: string }> = []
+	const seenPairs = new Set<string>()
+
+	const pushPair = (head: string, street: string) => {
+		const headKey = normalizeLocalityForKey(head)
+		const streetKey = normalizeLocalityForKey(street)
+
+		if (!headKey || !streetKey || NUMERIC_HEAD_PATTERN.test(headKey)) return
+		const dedupeKey = `${headKey}\0${streetKey}`
+
+		if (seenPairs.has(dedupeKey)) return
+		seenPairs.add(dedupeKey)
+		candidatePairs.push({ head, street })
+	}
+
+	if (opts.parsedPair) {
+		pushPair(opts.parsedPair.head, opts.parsedPair.street)
+	}
+
+	for (const split of venueHeadAndStreetSplits(rawQuery, opts.isStreetGeneric)) {
+		pushPair(split.head, split.street)
+	}
+
+	if (!candidatePairs.length) return null
+
+	const matched: POIHit[] = []
+
+	for (const { head, street } of candidatePairs) {
+		const streetKey = normalizeLocalityForKey(street)
+
+		if (!streetKey) continue
+
+		const found = exactEntities(head, opts)
+
+		if (!found || !found.entities.length) continue
+
+		const candidates = opts.rowFitsVenueHead
+			? found.entities.filter((entity) => opts.rowFitsVenueHead!(head, entity.categoryID))
+			: found.entities
+
+		for (const entity of candidates) {
+			if (rowMatchesStreet(entity, street, streetKey, opts.hasStreetNear)) {
+				matched.push(entity)
+			}
+		}
+	}
+
+	const unique = mergeSameEntityRows(matched)
+
+	return unique.length === 1 ? hitOf(unique[0]!, unique[0]!.name ?? rawQuery) : null
 }
 
 /**
@@ -490,12 +687,17 @@ export function applyEntityTiers(
 		isStreetGeneric?: ForkEntityProbeOpts["isStreetGeneric"]
 		rowFitsVenueHead?: ForkEntityProbeOpts["rowFitsVenueHead"]
 		poiVenueTier?: boolean
+		venueHeadAndStreetProbe?: boolean
+		venueWholeNameWithStreetGeneric?: boolean
+		hasStreetNear?: VenueHeadAndStreetProbeOpts["hasStreetNear"]
 		/**
 		 * The kind verdict for the input, read for the bare-landmark probe.
 		 */
 		kind?: string
 	}
 ): void {
+	const allowWholeName = deps.venueWholeNameWithStreetGeneric === true
+
 	if (
 		result.lat === null &&
 		markers.some((m) => m.code === "declared_fork") &&
@@ -506,6 +708,7 @@ export function applyEntityTiers(
 			lookup: deps.poiLookup,
 			isStreetGeneric: deps.isStreetGeneric,
 			...(deps.rowFitsVenueHead ? { rowFitsVenueHead: deps.rowFitsVenueHead } : {}),
+			...(allowWholeName ? { allowWholeNameWithStreetGeneric: true } : {}),
 		})
 
 		if (entity) {
@@ -537,6 +740,7 @@ export function applyEntityTiers(
 			lookup: deps.poiLookup,
 			isStreetGeneric: deps.isStreetGeneric,
 			...(deps.rowFitsVenueHead ? { rowFitsVenueHead: deps.rowFitsVenueHead } : {}),
+			...(allowWholeName ? { allowWholeNameWithStreetGeneric: true } : {}),
 		})
 
 		if (entity) {
@@ -562,6 +766,7 @@ export function applyEntityTiers(
 			lookup: deps.poiLookup,
 			isStreetGeneric: deps.isStreetGeneric,
 			...(deps.rowFitsVenueHead ? { rowFitsVenueHead: deps.rowFitsVenueHead } : {}),
+			...(allowWholeName ? { allowWholeNameWithStreetGeneric: true } : {}),
 		})
 
 		// When replacing a bare foreign-script admin namesake, clear its admin components and hierarchy.
@@ -573,6 +778,29 @@ export function applyEntityTiers(
 			} else {
 				applyForkEntityAnswer(result, entity, resolvedRoots)
 			}
+		}
+	}
+
+	if (
+		deps.poiVenueTier === true &&
+		deps.venueHeadAndStreetProbe === true &&
+		result.lat === null &&
+		deps.poiLookup &&
+		deps.isStreetGeneric
+	) {
+		const parsedPair = result.venue && result.street ? { head: result.venue, street: result.street } : null
+		const probeInput = result.venue && !result.street ? result.venue : parseInput
+
+		const entity = probeVenueHeadAndStreet(probeInput, {
+			lookup: deps.poiLookup,
+			isStreetGeneric: deps.isStreetGeneric,
+			...(deps.rowFitsVenueHead ? { rowFitsVenueHead: deps.rowFitsVenueHead } : {}),
+			...(deps.hasStreetNear ? { hasStreetNear: deps.hasStreetNear } : {}),
+			...(parsedPair ? { parsedPair } : {}),
+		})
+
+		if (entity) {
+			applyForkEntityAnswer(result, entity, resolvedRoots)
 		}
 	}
 
@@ -638,19 +866,36 @@ function isLocatedPlace(value: unknown): value is ResolvedPlace {
 }
 
 /**
- * Moves a locality node to the runner-up sharing its name that has the parsed
- * venue within the venue tier's 30 km search radius.
+ * Reports whether the parsed tree states a country or a resolved admin parent that anchors the country.
+ */
+function hasExplicitCountryAnchor(roots: readonly AddressNode[]): boolean {
+	return (
+		collectNodes(
+			roots,
+			(node) =>
+				(node.tag === "country" && !!node.value.trim()) ||
+				((node.tag === "region" || node.tag === "subregion") && typeof node.metadata?.["resolver_country"] === "string")
+		).length > 0
+	)
+}
+
+/**
+ * Moves a locality node to the runner-up sharing its name that holds the parsed venue.
+ *
+ * The venue must sit within the venue tier's 30 km search radius.
  *
  * A state can hold two towns of one name, such as the two Andersons in Alabama.
- * The resolver ranks them by population, and the venue is the only part of
- * `Anderson Post Office, Anderson, AL` that identifies which town the query means.
+ * The resolver ranks them by population, and the venue identifies which town matches.
  *
- * The node moves only when the venue has no exact-name row near the resolver's pick
- * and every runner-up that has one finds the same venue.
+ * The node moves only when no exact-name row sits near the resolver's pick.
+ * Every runner-up that has a row must find the same venue.
+ *
  * The first such runner-up in the resolver's order replaces the pick.
  *
- * A node with a street, house number or postcode coordinate stays as resolved,
- * because those components anchor the venue search themselves.
+ * Foreign namesakes also qualify when `venueNamesakeCrossCountry` is on with no country.
+ *
+ * A node with a street, house number or postcode coordinate stays as resolved.
+ * Those components anchor the venue search themselves.
  *
  * @returns Whether the node moved.
  */
@@ -660,6 +905,8 @@ export function repickLocalityByVenue(
 		poiLookup?: ForkEntityProbeOpts["lookup"]
 		isStreetGeneric?: ForkEntityProbeOpts["isStreetGeneric"]
 		poiVenueTier?: boolean
+		venueNamesakeCrossCountry?: boolean
+		explicitCountry?: boolean
 	}
 ): boolean {
 	const lookup = deps.poiLookup
@@ -689,12 +936,15 @@ export function repickLocalityByVenue(
 	if (typeof pickedName !== "string") return false
 	const nameKey = normalizeLocalityForKey(pickedName)
 
+	const allowCrossCountry =
+		deps.venueNamesakeCrossCountry === true && !deps.explicitCountry && !hasExplicitCountryAnchor(roots)
+
 	const namesakes = (locality.alternatives ?? [])
 		.filter(isLocatedPlace)
 		.filter(
 			(place) =>
 				place.exactMatch !== false &&
-				(typeof pickedCountry !== "string" || place.country === pickedCountry) &&
+				(allowCrossCountry || typeof pickedCountry !== "string" || place.country === pickedCountry) &&
 				normalizeLocalityForKey(place.name) === nameKey
 		)
 		.slice(0, VENUE_NAMESAKE_PROBES)

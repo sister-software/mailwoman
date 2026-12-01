@@ -108,6 +108,10 @@ export interface POISearchHit {
 	 */
 	gersID: string | null
 	distanceM: number | null
+	/**
+	 * Stored street name when the POI layer includes a street column.
+	 */
+	street?: string | null
 }
 
 /**

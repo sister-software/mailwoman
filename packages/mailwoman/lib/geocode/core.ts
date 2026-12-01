@@ -748,7 +748,7 @@ function placerCountrySetting(deps: GeocodeDeps): { use: PlacerCountryUse; safel
 function extractWithoutNameDroppingRescore(
 	input: string,
 	resolved: AddressTree,
-	deps: Parameters<typeof nameDroppingRescoreToWithdraw>[2]
+	deps: Parameters<typeof nameDroppingRescoreToWithdraw>[2] & Parameters<typeof repickLocalityByVenue>[1]
 ): GeocodeResult {
 	repickLocalityByVenue(resolved.roots, deps)
 
@@ -976,7 +976,12 @@ async function geocodeAddressOnce(
 		context
 	)
 
-	let result = extractWithoutNameDroppingRescore(input, resolved, { ...deps, poiVenueTier: switches.poiVenueTier })
+	let result = extractWithoutNameDroppingRescore(input, resolved, {
+		...deps,
+		poiVenueTier: switches.poiVenueTier,
+		venueNamesakeCrossCountry: switches.venueNamesakeCrossCountry,
+		explicitCountry: deps.defaultCountry?.source === "caller",
+	})
 
 	// Compute kind verdict over parseInput for downstream markers and fallback behavior.
 	const verdict = classifyKindSync({ raw: parseInput, normalized: parseInput }, queryShape)
@@ -1016,12 +1021,28 @@ async function geocodeAddressOnce(
 		].filter((marker) => marker !== null)
 	)
 
+	const hasStreetNear =
+		switches.venueHeadAndStreetProbe && (deps.nationalDatabases || deps.osmDatabases)
+			? ({ street, lat, lon, country }: { street: string; lat: number; lon: number; country: string }) => {
+					const slug = country.toLowerCase()
+
+					if (deps.nationalDatabases?.(slug).addressPoints?.hasStreetNear?.({ street, lat, lon })) {
+						return true
+					}
+
+					return deps.osmDatabases?.(slug).addressPoints?.hasStreetNear?.({ street, lat, lon }) ?? false
+				}
+			: undefined
+
 	// Apply entity tiers (declared-fork rescue and the venue tier).
 	// The tier reads the merged switch, so a caller that leaves `poiVenueTier` unset
 	// gets the switch's default as a session does.
 	applyEntityTiers(result, markers, parseInput, resolved.roots, {
 		...deps,
 		poiVenueTier: switches.poiVenueTier,
+		venueHeadAndStreetProbe: switches.venueHeadAndStreetProbe,
+		venueWholeNameWithStreetGeneric: switches.venueWholeNameWithStreetGeneric,
+		...(hasStreetNear ? { hasStreetNear } : {}),
 		kind: verdict.kind,
 	})
 

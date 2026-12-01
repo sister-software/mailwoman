@@ -882,6 +882,12 @@ describe("The lineage-attachment wiring", () => {
 			expect(GEOCODE_SWITCH_DEFAULTS[key]).toBe(RESOLVE_SWITCH_DEFAULTS[key])
 		}
 	})
+
+	it("keeps #3513 venue probe switches off by default", () => {
+		expect(GEOCODE_SWITCH_DEFAULTS.venueHeadAndStreetProbe).toBe(false)
+		expect(GEOCODE_SWITCH_DEFAULTS.venueWholeNameWithStreetGeneric).toBe(false)
+		expect(GEOCODE_SWITCH_DEFAULTS.venueNamesakeCrossCountry).toBe(false)
+	})
 })
 
 describe(": a famous namesake the model reads as a `street` keeps its candidate list", () => {

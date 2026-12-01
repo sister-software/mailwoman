@@ -6,9 +6,12 @@
  */
 
 import type { AddressPointHit, AddressPointLookup, StreetMatchKind } from "@mailwoman/core/resolver"
+import { allRows } from "@mailwoman/core/utils"
+import { haversine, shortCellToInt } from "@mailwoman/spatial"
 import { latLonBoundsContain } from "@mailwoman/spatial/bbox"
 import { DatabaseClient } from "@mailwoman/sqlite/client"
 import { indexExists } from "@mailwoman/sqlite/introspection"
+import { gridDisk, latLngToCell } from "@sister.software/h3"
 import type { PathBuilderLike } from "path-ts"
 
 import { type HouseNumberForm, houseNumberForms } from "#address/number-forms"
@@ -45,6 +48,21 @@ type AddressPointRow = Pick<AddressPointTable, "lat" | "lon" | "source" | "relea
  * It must match the fields of `AddressPointRow`.
  */
 const SELECT_COLS = "lat, lon, source, release, locality_norm, postcode"
+
+/**
+ * H3 resolution stored in `address_point.h3_cell` by the layer sealing step.
+ */
+const ADDRESS_POINT_H3_RESOLUTION = 9
+
+/**
+ * Cell count of a hexagonal H3 1-ring (the center cell plus its six neighbors).
+ */
+const H3_RING_1_CELL_COUNT = 7
+
+/**
+ * Default search radius in meters when checking whether a street runs past a coordinate.
+ */
+const DEFAULT_STREET_NEAR_RADIUS_M = 200
 
 /**
  * Finds an address point by exact normalized `(street, number)` within a postcode,
@@ -87,6 +105,7 @@ export class AddressPointSqliteLookup<DB extends AddressPointDatabase = AddressP
 		| undefined
 	readonly #hasStreetIndex: boolean = false
 	readonly #scopeIndex: StreetScopeIndexQueries | null = null
+	readonly #byH3Street: ReturnType<DatabaseClient<DB>["prepare"]> | undefined
 	readonly #byBbox:
 		| PreparedGet<
 				[street: StreetKey, number: string, minLat: number, maxLat: number, minLon: number, maxLon: number],
@@ -155,6 +174,13 @@ export class AddressPointSqliteLookup<DB extends AddressPointDatabase = AddressP
 			)
 
 			this.#hasStreetIndex = indexExists(this.#db, "idx_ap_street")
+
+			if (indexExists(this.#db, "idx_ap_h3")) {
+				// The unary `+` keeps SQLite on `idx_ap_h3` rather than scanning a high-cardinality street name.
+				this.#byH3Street = this.#db.prepare(
+					"SELECT lat, lon FROM address_point WHERE h3_cell IN (?, ?, ?, ?, ?, ?, ?) AND +street_norm = ?"
+				)
+			}
 
 			this.#byBbox = prepareGet(
 				this.#db,
@@ -493,6 +519,47 @@ export class AddressPointSqliteLookup<DB extends AddressPointDatabase = AddressP
 		if (!bbox) return true
 
 		return latLonBoundsContain(bbox, row.lat, row.lon)
+	}
+
+	/**
+	 * Reports whether `query.street` sits within `query.radiusM` m of the point.
+	 *
+	 * Returns `false` when the extract lacks `idx_ap_h3`.
+	 * An unindexed database therefore never falls back to a table scan.
+	 */
+	hasStreetNear(query: { street: string; lat: number; lon: number; radiusM?: number }): boolean {
+		if (!this.#byH3Street) return false
+
+		const radiusM = query.radiusM ?? DEFAULT_STREET_NEAR_RADIUS_M
+		const disk = gridDisk(latLngToCell(query.lat, query.lon, ADDRESS_POINT_H3_RESOLUTION), 1).map(shortCellToInt)
+
+		if (!disk.length) return false
+
+		// A 1-ring around a pentagon holds 6 cells rather than 7.
+		// The loop pads with the center cell so one prepared statement serves every query.
+		while (disk.length < H3_RING_1_CELL_COUNT) {
+			disk.push(disk[0]!)
+		}
+
+		for (const streetNorm of streetKeyVariants(query.street, streetLocaleForSurface(query.street, this.#locale))) {
+			const rows = allRows<{ lat: number; lon: number }>(
+				this.#byH3Street,
+				disk[0]!,
+				disk[1]!,
+				disk[2]!,
+				disk[3]!,
+				disk[4]!,
+				disk[5]!,
+				disk[6]!,
+				streetNorm
+			)
+
+			if (rows.some((row) => haversine(query.lat, query.lon, row.lat, row.lon) * 1000 <= radiusM)) {
+				return true
+			}
+		}
+
+		return false
 	}
 
 	[Symbol.dispose](): void {

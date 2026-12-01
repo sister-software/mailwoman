@@ -2,7 +2,9 @@
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
 import { temporaryDirectory } from "@mailwoman/core/fs/temporary"
+import { shortCellToInt } from "@mailwoman/spatial"
 import { DatabaseClient } from "@mailwoman/sqlite/client"
+import { latLngToCell } from "@sister.software/h3"
 import { afterAll, beforeAll, describe, expect, it } from "vitest"
 
 import {
@@ -703,5 +705,64 @@ describe("an fr extract — French repetition indexes and matched-number provena
 			matchedNumber: "3",
 			numberMatch: "base",
 		})
+	})
+})
+
+describe("AddressPointSqliteLookup.hasStreetNear", () => {
+	it("checks H3-indexed street proximity within radiusM and returns false when idx_ap_h3 is absent", async () => {
+		const dir = fixtures.use(await temporaryDirectory("mw-ap-h3-"))
+		const path = dir.path("points.db")
+		const GB = streetLocaleForCountry("GB")
+
+		{
+			using db = new DatabaseClient<AddressPointDatabase>(path)
+
+			await createAddressPointTable(db)
+			db.exec("ALTER TABLE address_point ADD COLUMN h3_cell INTEGER NOT NULL DEFAULT 0")
+
+			const lat = 53.4801791
+			const lon = -2.2396132
+			const h3 = shortCellToInt(latLngToCell(lat, lon, 9))
+			const streetNorm = normalizeStreetForKeyLocale("New York Street", GB)
+
+			db.prepare(
+				`INSERT INTO address_point (${ADDRESS_POINT_COLUMNS.join(", ")}, h3_cell)
+				 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+			).run(
+				streetNorm,
+				streetNorm,
+				"1",
+				null,
+				"M1 4HD",
+				"manchester",
+				"New York Street",
+				lat,
+				lon,
+				"osm",
+				"r",
+				null,
+				null,
+				h3
+			)
+		}
+
+		{
+			using unindexed = new AddressPointSqliteLookup(path, { streetLocale: GB })
+
+			expect(unindexed.hasStreetNear({ street: "New York Street", lat: 53.48017058, lon: -2.2395416 })).toBe(false)
+		}
+
+		{
+			using db = new DatabaseClient<AddressPointDatabase>(path)
+
+			db.exec("CREATE INDEX idx_ap_h3 ON address_point (h3_cell)")
+		}
+
+		using indexed = new AddressPointSqliteLookup(path, { streetLocale: GB })
+
+		expect(indexed.hasStreetNear({ street: "New York Street", lat: 53.48017058, lon: -2.2395416 })).toBe(true)
+		expect(indexed.hasStreetNear({ street: "New York St", lat: 53.48017058, lon: -2.2395416 })).toBe(true)
+		expect(indexed.hasStreetNear({ street: "Oxford Street", lat: 53.48017058, lon: -2.2395416 })).toBe(false)
+		expect(indexed.hasStreetNear({ street: "New York Street", lat: 53.7983948, lon: -1.5485314 })).toBe(false)
 	})
 })

@@ -112,6 +112,20 @@ export interface GeocodeSwitches {
 	 * It needs a model with an outcome head, and without one every candidate keeps today's order.
 	 */
 	outcomeHeadOrdering: boolean
+	/**
+	 * Splits an unresolved query ending in a street span into a venue head and a street,
+	 * answering at the `venue` tier when one matching POI row sits on that street.
+	 */
+	venueHeadAndStreetProbe: boolean
+	/**
+	 * Allows the whole-input POI exact-name probe to answer a query with a street-type token
+	 * when one POI entity holds the entire normalized input as its name key.
+	 */
+	venueWholeNameWithStreetGeneric: boolean
+	/**
+	 * Lets `repickLocalityByVenue` consider namesakes in any country when no country is stated.
+	 */
+	venueNamesakeCrossCountry: boolean
 }
 
 /**
@@ -142,6 +156,9 @@ export const GEOCODE_SWITCH_DEFAULTS: Readonly<GeocodeSwitches> = {
 	pairIndexOwnCountry: false,
 	fstCountryRouting: false,
 	outcomeHeadOrdering: false,
+	venueHeadAndStreetProbe: false,
+	venueWholeNameWithStreetGeneric: false,
+	venueNamesakeCrossCountry: false,
 }
 
 /**
