@@ -61,7 +61,9 @@ The adapter renders every row through the country's codex layout, so a row takes
 no query-style order (postcode or town first).
 
 Overture's `unit` field means different things per country. In Czechia it holds the orientation number, joined as
-`320/28`. In Germany it holds a letter suffix, joined as `28a`. Elsewhere it is a secondary unit.
+`320/28`. In Germany it holds a letter suffix, joined as `28a`. In Spain a single-letter value holds a cadastral portal
+suffix, joined as `58 B` when a numeric house number is present and omitted when the house number is absent. Elsewhere
+it is a secondary unit.
 
 The region prints only where Overture's first level reads as the form the operator prints: the Brazilian UF
 (`RS`), the Canadian province code (`QC`), and the Mexican state name mapped to the Correos de México

@@ -164,6 +164,18 @@ describe("overture adapter", () => {
 			components: { house_number: "28a" },
 		},
 		{
+			country: "ES",
+			row: { street: "CALLE MAYOR", number: "58", unit: "B", postcode: "31001", locality: "Pamplona" },
+			raw: "CALLE MAYOR, 58 B, 31001 Pamplona",
+			components: { house_number: "58 B" },
+		},
+		{
+			country: "ES",
+			row: { street: "CALLE ANCLA EL", number: "8", unit: "Ñ", postcode: "38917", locality: "El Pinar de El Hierro" },
+			raw: "CALLE ANCLA EL, 8 Ñ, 38917 El Pinar de El Hierro",
+			components: { house_number: "8 Ñ" },
+		},
+		{
 			country: "NL",
 			row: { street: "St. Annastraat", number: "193", unit: null, postcode: "4524JH", locality: "Sluis" },
 			raw: "St. Annastraat 193, 4524 JH Sluis",
@@ -203,6 +215,72 @@ describe("overture adapter", () => {
 		expect(emitted?.components).toMatchObject(components)
 		expect(emitted?.components.unit).toBeUndefined()
 	})
+
+	it("preserves multi-character and digit units in ES while omitting bare single-letter suffixes without a house number", async () => {
+		const input = await writeFixture([
+			{ street: "CALLE MAYOR", number: "10", unit: "2A", postcode: "28013", locality: "Madrid" },
+			{ street: "CALLE ALCALA", number: "10", unit: "3º B", postcode: "28014", locality: "Madrid" },
+			{ street: "CALLE SERRANO", number: "10", unit: "IZQ", postcode: "28001", locality: "Madrid" },
+			{ street: "CALLE HIBRONES", number: "S-N", unit: "A", postcode: "38914", locality: "El Pinar de El Hierro" },
+			{ street: "CALLE ANCLA EL", number: null, unit: "Ñ", postcode: "38917", locality: "El Pinar de El Hierro" },
+			{ street: "CALLE LA CRUZ A", number: null, unit: null, postcode: "38914", locality: "El Pinar de El Hierro" },
+		])
+
+		await runAdapter({
+			adapter: createOvertureAdapter(),
+			adapterOptions: { inputPath: input, country: "ES" },
+			outputDir: scratch.path,
+			corpusVersion: "0.1.0",
+		})
+
+		const rows = await loadRows()
+
+		expect(rows).toHaveLength(6)
+		expect(rows[0]?.components).toMatchObject({ house_number: "10", unit: "2A" })
+		expect(rows[1]?.components).toMatchObject({ house_number: "10", unit: "3º B" })
+		expect(rows[2]?.components).toMatchObject({ house_number: "10", unit: "IZQ" })
+		expect(rows[3]?.components.house_number).toBeUndefined()
+		expect(rows[3]?.components.unit).toBeUndefined()
+		expect(rows[3]?.raw).toBe("CALLE HIBRONES, 38914 El Pinar de El Hierro")
+		expect(rows[4]?.components.house_number).toBeUndefined()
+		expect(rows[4]?.components.unit).toBeUndefined()
+		expect(rows[4]?.raw).toBe("CALLE ANCLA EL, 38917 El Pinar de El Hierro")
+		expect(rows[5]?.components.street).toBe("CALLE LA CRUZ A")
+		expect(rows[5]?.components.house_number).toBeUndefined()
+		expect(rows[5]?.components.unit).toBeUndefined()
+	})
+
+	it.each([
+		{
+			country: "IT",
+			row: { street: "VIA SICILIA", number: "12", unit: "A", postcode: "00187", locality: "Roma" },
+			houseNumber: "12",
+			unit: "A",
+		},
+		{
+			country: "US",
+			row: { street: "MAIN ST", number: "100", unit: "A", postcode: "90001", locality: "Los Angeles" },
+			houseNumber: "100",
+			unit: "A",
+		},
+	])(
+		"keeps a single-letter unit separate from house_number in $country",
+		async ({ country, row, houseNumber, unit }) => {
+			const input = await writeFixture([row])
+
+			await runAdapter({
+				adapter: createOvertureAdapter(),
+				adapterOptions: { inputPath: input, country },
+				outputDir: scratch.path,
+				corpusVersion: "0.1.0",
+			})
+
+			const [emitted] = await loadRows()
+
+			expect(emitted?.components.house_number).toBe(houseNumber)
+			expect(emitted?.components.unit).toBe(unit)
+		}
+	)
 
 	it("renders no region where Overture's first level isn't a form the operator prints", async () => {
 		const input = await writeFixture([
