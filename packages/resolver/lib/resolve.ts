@@ -33,7 +33,7 @@ import {
 	applyParentFallbackContradiction,
 	applyRegionCountryCoherence,
 } from "#admin/coherence-passes"
-import { adminContainmentVerdict, firstRegionQualifier, partitionByContainment } from "#admin/containment"
+import { firstRegionQualifier, partitionByContainment } from "#admin/containment"
 import { COUNTY_DESIGNATOR_FALLBACK, countyFromDesignatedLocality } from "#admin/county-designator"
 import { acceptFormerDivisions, FORMER_DIVISION_TAGS } from "#admin/former-division"
 import { resolveCompoundMunicipality } from "#admin/jp-municipality"
@@ -63,6 +63,9 @@ import {
 	agreesWithParent,
 	applyCallerParentQualifier,
 	applyParentPlaceCountry,
+	applyParentScope,
+	applySubregionQualifier,
+	containmentStamps,
 	readParentPlace,
 } from "#resolve/parent-place"
 import {
@@ -801,13 +804,15 @@ class WOFResolver implements Resolver {
 			query.fuzzyCountry = state.fuzzyCountryScope
 		}
 
-		// Optional containment rerank for locality using region qualifier.
+		// Optional containment rerank for locality using a resolved subregion or region qualifier.
+		const subregionQualifies = applySubregionQualifier(query, node, placetype, parentResolved, state)
+
 		const containmentEligible =
 			state.adminContainmentRerank &&
 			placetype === "locality" &&
 			state.regionQualifier != null &&
 			!isCallerScope(state.defaultCountry) &&
-			// The backend reads one qualifier, and the caller's parent outranks the parsed region.
+			// The caller's parent outranks the parsed region.
 			!state.parentPlace
 
 		if (containmentEligible) {
@@ -966,7 +971,7 @@ class WOFResolver implements Resolver {
 
 		// Final containment partition.
 		// It reads the address's own qualifier and preserves the exact-match tier.
-		const qualifierPartition = containmentEligible || parentContainment || callerParentQualifies
+		const qualifierPartition = containmentEligible || parentContainment || callerParentQualifies || subregionQualifies
 
 		if (qualifierPartition) {
 			ranked = partitionByContainment(
@@ -1082,54 +1087,4 @@ function bareRepick(
 	}
 
 	return null
-}
-
-/**
- * Scopes a lookup to its resolved parent and reports whether the parent is a containment qualifier.
- *
- * A parent is a `parentID` region scope.
- * A `dependent_locality` node under the `dependentLocalityContainment` switch passes
- * its parent as `parentQualifierID` instead (#2804).
- *
- * The candidate table's region scope holds region ids, so a locality parent never satisfies it.
- *
- * The containment partition admits the sub-locality rows the locality band excludes.
- */
-function applyParentScope(
-	query: Parameters<ResolverBackend["findPlace"]>[0],
-	node: AddressNode,
-	parentResolved: CoordinateOptionalPlace | null,
-	state: ResolutionState
-): boolean {
-	if (!parentResolved || typeof parentResolved.id !== "number") return false
-
-	if (state.dependentLocalityContainment && node.tag === "dependent_locality") {
-		query.parentQualifierID = parentResolved.id
-
-		return true
-	}
-
-	query.parentID = parentResolved.id
-
-	return false
-}
-
-/**
- * The pick metadata a containment partition writes: the tri-state verdict when a qualifier was
- * read, and `contained_by_parent` when a dependent locality's pick sits inside its parent.
- *
- * The geocode result's admin ladder reads the second stamp to let the pick answer ahead of the locality.
- */
-function containmentStamps(
-	qualifierPartition: boolean,
-	parentContainment: boolean,
-	ranked: readonly ResolvedPlace[],
-	top: ResolvedPlace
-): Record<string, unknown> {
-	if (!qualifierPartition) return {}
-
-	return {
-		admin_containment: adminContainmentVerdict(ranked),
-		...(parentContainment && top.containedByQualifier === true ? { contained_by_parent: true } : {}),
-	}
 }

@@ -5,6 +5,8 @@
  * The caller's parent place: reading it from the backend, and the lineage test a hard parent applies.
  */
 
+import { PLACETYPE_FILTER_GROUPS } from "@mailwoman/codex/labels/placetype-map"
+import type { AddressNode } from "@mailwoman/core/decoder"
 import {
 	type ParentPlaceScope,
 	type ResolvedPlace,
@@ -12,7 +14,14 @@ import {
 	ScopeStrength,
 } from "@mailwoman/core/resolver"
 
+import { adminContainmentVerdict } from "#admin/containment"
+import type { CoordinateOptionalPlace } from "#postcode/prefix"
 import type { ResolutionState, ResolvedParentPlace } from "#resolve/passes"
+
+const SUBREGION_QUALIFIER_PLACETYPES: ReadonlySet<string> = new Set([
+	...(PLACETYPE_FILTER_GROUPS["county"] ?? ["county", "macrocounty"]),
+	...(PLACETYPE_FILTER_GROUPS["locality"] ?? ["locality", "borough", "localadmin"]),
+])
 
 /**
  * Applies the country of the caller's parent place: a hard parent's as a caller default
@@ -106,4 +115,86 @@ export function agreesWithParent(
 	if (id === parentID || parent.ancestorIDs.has(id)) return true
 
 	return ancestors(candidate.id).some((ancestor) => Number(ancestor.id) === parentID)
+}
+
+/**
+ * Scopes a lookup to its resolved parent and reports whether the parent is a containment qualifier.
+ *
+ * A parent is a `parentID` region scope.
+ * A `dependent_locality` node under the `dependentLocalityContainment` switch passes
+ * its parent as `parentQualifierID` instead (#2804).
+ *
+ * The candidate table's region scope holds region ids, so a locality parent never satisfies it.
+ * The containment partition admits the sub-locality rows the locality band excludes.
+ */
+export function applyParentScope(
+	query: Parameters<ResolverBackend["findPlace"]>[0],
+	node: AddressNode,
+	parentResolved: CoordinateOptionalPlace | null,
+	state: ResolutionState
+): boolean {
+	if (!parentResolved || typeof parentResolved.id !== "number") return false
+
+	if (state.dependentLocalityContainment && node.tag === "dependent_locality") {
+		query.parentQualifierID = parentResolved.id
+
+		return true
+	}
+
+	query.parentID = parentResolved.id
+
+	return false
+}
+
+/**
+ * Sets `parentQualifierID` to the resolved subregion parent on a locality lookup.
+ *
+ * Returns false when a dependent-locality or caller parent already qualifies the query.
+ *
+ * The candidate table's `region_id` column stores region ids only.
+ * A county or localadmin parent misses that scope and needs ancestor containment.
+ */
+export function applySubregionQualifier(
+	query: Parameters<ResolverBackend["findPlace"]>[0],
+	node: AddressNode,
+	placetype: string,
+	parentResolved: CoordinateOptionalPlace | null,
+	state: Pick<ResolutionState, "adminContainmentRerank" | "parentPlace">
+): boolean {
+	if (
+		!state.adminContainmentRerank ||
+		placetype !== "locality" ||
+		node.tag === "dependent_locality" ||
+		query.parentQualifierID != null ||
+		state.parentPlace != null ||
+		!parentResolved ||
+		typeof parentResolved.id !== "number" ||
+		!SUBREGION_QUALIFIER_PLACETYPES.has(parentResolved.placetype)
+	) {
+		return false
+	}
+
+	query.parentQualifierID = parentResolved.id
+
+	return true
+}
+
+/**
+ * The pick metadata a containment partition writes: the tri-state verdict when a qualifier was
+ * read, and `contained_by_parent` when a dependent locality's pick sits inside its parent.
+ *
+ * The geocode result's admin ladder reads the second stamp to let the pick answer ahead of the locality.
+ */
+export function containmentStamps(
+	qualifierPartition: boolean,
+	parentContainment: boolean,
+	ranked: readonly ResolvedPlace[],
+	top: ResolvedPlace
+): Record<string, unknown> {
+	if (!qualifierPartition) return {}
+
+	return {
+		admin_containment: adminContainmentVerdict(ranked),
+		...(parentContainment && top.containedByQualifier === true ? { contained_by_parent: true } : {}),
+	}
 }
