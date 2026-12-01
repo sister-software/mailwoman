@@ -35,7 +35,7 @@ import type { AddressSystemTable } from "#labels/address-system"
 import type { OutcomeTable } from "#outcome/table"
 import type { PlacetypeCensusLike } from "#placetype/census"
 import type { PlacetypePairPriorOpts } from "#placetype/pair-prior"
-import type { FSTMatcherLike, ImportanceLengthScaleMode } from "#prior/fst"
+import type { FSTDel1SidecarLike, FSTMatcherLike, ImportanceLengthScaleMode } from "#prior/fst"
 import type { QueryShapeLike } from "#prior/query-shape"
 import type { StreetMorphologyPriorOpts } from "#prior/street-morphology"
 import type { SpanProposalPriorOpts } from "#span/proposal-prior"
@@ -417,6 +417,24 @@ export interface ParseOpts {
 	 * Overrides for the street-morphology prior's bias magnitudes.
 	 */
 	fstStreetMorphologyOpts?: StreetMorphologyPriorOpts
+
+	/**
+	 * Enables attenuated decode-time 1-delete fuzzy FST lookup on exact FST misses
+	 * (for non-numeric tokens of at least 5 code points) and punctuation-aware leading
+	 * 1-char street prefixes (`c/`, `c.`, `r.`, `v.`).
+	 *
+	 * Off by default until promoted by a release verdict.
+	 *
+	 * @defaultValue `false`
+	 */
+	fuzzyFSTPrior?: boolean
+
+	/**
+	 * Optional 1-delete fuzzy token sidecar paired with `fst` when `fuzzyFSTPrior` is true.
+	 *
+	 * When omitted, the prior reads `fst.del1Sidecar` if attached.
+	 */
+	fstDel1Sidecar?: FSTDel1SidecarLike | null
 
 	/**
 	 * Venue-head lookups for the session's locale.

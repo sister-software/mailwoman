@@ -10,6 +10,7 @@
 
 import type { AncestrieMatch } from "@mailwoman/ancestrie"
 
+import type { BinaryFSTDel1Lookup } from "#fst/del1-sidecar"
 import type { FSTContinuation, FSTQueryResult, PlaceEntry } from "#fst/types"
 
 interface FSTNode {
@@ -19,9 +20,14 @@ interface FSTNode {
 
 export class FSTMatcher {
 	private nodes: FSTNode[]
+	/**
+	 * Optional 1-delete fuzzy token sidecar paired with this matcher.
+	 */
+	del1Sidecar: BinaryFSTDel1Lookup | null
 
-	constructor(nodes: FSTNode[]) {
+	constructor(nodes: FSTNode[], del1Sidecar: BinaryFSTDel1Lookup | null = null) {
 		this.nodes = nodes
+		this.del1Sidecar = del1Sidecar
 	}
 
 	get stateCount(): number {

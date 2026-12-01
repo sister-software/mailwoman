@@ -14,6 +14,7 @@
 import { tryParsingJSON } from "@mailwoman/core/values/json"
 
 import { BinaryFSTMatcher } from "#fst/binary-matcher"
+import { BinaryFSTDel1Lookup } from "#fst/del1-sidecar"
 import { HEADER_SIZE, VERSION_WITH_METADATA } from "#fst/format"
 import type { FSTProvenance } from "#fst/types"
 
@@ -21,9 +22,20 @@ import type { FSTProvenance } from "#fst/types"
  * Opens an FST binary for matching, answering queries from the bytes in place.
  *
  * The matcher keeps a reference to `input`, so the caller mustn't modify it afterward.
+ * An optional `del1Sidecar` (raw `FD1\0` bytes or a loaded lookup) attaches fuzzy 1-edit recovery.
  */
-export function deserializeFSTWeb(input: ArrayBuffer | Uint8Array): BinaryFSTMatcher {
-	return new BinaryFSTMatcher(input)
+export function deserializeFSTWeb(
+	input: ArrayBuffer | Uint8Array,
+	del1Sidecar?: ArrayBuffer | Uint8Array | BinaryFSTDel1Lookup | null
+): BinaryFSTMatcher {
+	const lookup =
+		del1Sidecar == null
+			? null
+			: del1Sidecar instanceof BinaryFSTDel1Lookup
+				? del1Sidecar
+				: new BinaryFSTDel1Lookup(del1Sidecar)
+
+	return new BinaryFSTMatcher(input, lookup)
 }
 
 export function readFSTProvenanceWeb(input: ArrayBuffer | Uint8Array): FSTProvenance | null {

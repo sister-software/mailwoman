@@ -63,6 +63,16 @@ export interface FSTPlaceEntryLike {
 }
 
 /**
+ * The structural 1-delete token sidecar interface probed on exact FST misses
+ * when `fuzzyFSTPrior` is enabled.
+ *
+ * Keeps `@mailwoman/neural` decoupled from `@mailwoman/resolver-wof-sqlite`'s binary loader.
+ */
+export interface FSTDel1SidecarLike {
+	lookupFuzzyToken(query: string): string[]
+}
+
+/**
  * The structural FST interface that the prior walks.
  *
  * It keeps this package independent of any FST implementation.
@@ -71,6 +81,10 @@ export interface FSTMatcherLike {
 	walk(tokens: string[]): AncestrieMatch | null
 	walkFrom(prev: AncestrieMatch, token: string): AncestrieMatch | null
 	accepting(stateID: number): FSTPlaceEntryLike[]
+	/**
+	 * Optional 1-delete fuzzy token sidecar paired with this matcher.
+	 */
+	del1Sidecar?: FSTDel1SidecarLike | null
 }
 
 /**
@@ -317,9 +331,160 @@ export interface FSTPriorOpts {
 	 * Receives the WOF id of each anchored region the matrix raised, when the caller passes a set.
 	 */
 	anchorRegionHits?: Set<number>
+
+	/**
+	 * When true, probes an attached 1-delete token sidecar on exact FST misses for non-numeric
+	 * tokens of at least 5 code points, emitting an attenuated positive bias with zero street
+	 * suppression, and enables punctuation-aware 1-char street prefixes in street-context checks.
+	 *
+	 * @defaultValue `false`
+	 */
+	fuzzyFSTPrior?: boolean
+
+	/**
+	 * Optional 1-delete token sidecar override.
+	 *
+	 * When omitted, {@link buildFSTEmissionPriors} reads `fst.del1Sidecar` if present.
+	 */
+	del1Sidecar?: FSTDel1SidecarLike | null
+
+	/**
+	 * Positive-bias attenuation multiplier for fuzzy-recovered FST hits.
+	 *
+	 * @defaultValue `0.5`
+	 */
+	fuzzyPositiveScale?: number
 }
 
 const HOUSE_NUMBER_RE = /^\d{1,6}[a-z]?$/
+const FUZZY_MIN_TOKEN_LENGTH = 5
+const FUZZY_DEFAULT_POSITIVE_SCALE = 0.5
+const FUZZY_DOMINANCE_MIN_REFERENTIAL = 0.2
+const FUZZY_DOMINANCE_ABS_MARGIN = 0.25
+const FUZZY_DOMINANCE_REL_RATIO = 1.5
+const LETTER_RE = /\p{L}/u
+
+/**
+ * Punctuation-qualified 1-character leading street prefixes recognized before punctuation
+ * stripping when `fuzzyFSTPrior` is enabled: Spanish/Catalan `c/` and `c.`
+ *
+ * (`Calle`/`Carrer`), Portuguese/French `r.`
+ * (`Rua`/`Rue`), and Italian `v.`
+ * (`Via`/`Viale`).
+ *
+ * Bare single letters (`c`, `r`, `v`) stay excluded so unit designators
+ * (`Apt C`, `Unit V`, `Suite R`) never fire street priors.
+ */
+export const PUNCTUATED_ONE_CHAR_STREET_PREFIXES: ReadonlySet<string> = new Set(["c/", "c.", "r.", "v."])
+
+/**
+ * Reports whether `wordGroups[groupIdx]` is a punctuation-qualified 1-character
+ * street prefix (`c/`, `c.`, `r.`, `v.`) that opens its comma-separated segment
+ * and has at least one following non-empty word in the same segment.
+ */
+export function isLeadingPunctuatedOneCharStreetPrefix(
+	wordGroups: readonly WordGroup[],
+	groupIdx: number,
+	pieces: ReadonlyArray<{ piece: string }>,
+	groupSegments: readonly number[]
+): boolean {
+	const group = wordGroups[groupIdx]
+
+	if (!group || group.fstToken === "") return false
+
+	const raw = group.pieceIndices.map((i) => pieces[i]!.piece).join("")
+	const literal = raw.startsWith(SPACE_SENTINEL) ? raw.slice(SPACE_SENTINEL.length) : raw
+	const normalized = literal.normalize("NFKC").toLowerCase().trim()
+
+	if (!PUNCTUATED_ONE_CHAR_STREET_PREFIXES.has(normalized)) return false
+
+	const segment = groupSegments[groupIdx]!
+
+	// Require the token to open its segment so unit suffixes (`Apt C.`)
+	// and middle initials (`John R. Smith`) never fire.
+	for (let i = groupIdx - 1; i >= 0; i--) {
+		if (groupSegments[i] !== segment) break
+
+		if (wordGroups[i]!.fstToken !== "") return false
+	}
+
+	// Require a following name token in the same segment so a standalone `C.` never fires.
+	for (let i = groupIdx + 1; i < wordGroups.length; i++) {
+		if (groupSegments[i] !== segment) break
+
+		if (wordGroups[i]!.fstToken !== "") return true
+	}
+
+	return false
+}
+
+/**
+ * Reports whether `token` is eligible for decode-time 1-delete fuzzy lookup:
+ * at least 5 Unicode code points, containing a letter and zero digits.
+ */
+export function isFuzzyFSTTokenEligible(token: string): boolean {
+	if (!token || DIGIT_RE.test(token) || !LETTER_RE.test(token)) return false
+
+	return [...token].length >= FUZZY_MIN_TOKEN_LENGTH
+}
+
+interface FuzzyWalkSelection {
+	match: AncestrieMatch
+	entries: FSTPlaceEntryLike[] | null
+}
+
+/**
+ * Selects a fuzzy FST transition from `candidates` only when a single candidate walks in `fst`
+ * or the highest-referential BIO-mapped candidate dominates the runner-up by a clear margin.
+ */
+function selectFuzzyFSTTransition(
+	candidates: readonly string[],
+	walkCandidate: (token: string) => AncestrieMatch | null,
+	fst: FSTMatcherLike
+): FuzzyWalkSelection | null {
+	const viable: Array<{ match: AncestrieMatch; entries: FSTPlaceEntryLike[] | null; score: number }> = []
+
+	for (const candidate of candidates) {
+		const match = walkCandidate(candidate)
+
+		if (!match) continue
+
+		if (match.accepted) {
+			const entries = fst.accepting(match.stateID)
+			let bestScore = 0
+
+			for (const entry of entries) {
+				if (PLACETYPE_TO_BIO.has(entry.placetype) && entry.referential > bestScore) {
+					bestScore = entry.referential
+				}
+			}
+
+			viable.push({ match, entries, score: bestScore })
+		} else {
+			viable.push({ match, entries: null, score: 0 })
+		}
+	}
+
+	if (!viable.length) return null
+
+	if (viable.length === 1) {
+		return { match: viable[0]!.match, entries: viable[0]!.entries }
+	}
+
+	viable.sort((a, b) => b.score - a.score)
+	const top = viable[0]!
+	const second = viable[1]!
+
+	if (
+		top.score >= FUZZY_DOMINANCE_MIN_REFERENTIAL &&
+		top.score - second.score >= FUZZY_DOMINANCE_ABS_MARGIN &&
+		top.score >= second.score * FUZZY_DOMINANCE_REL_RATIO
+	) {
+		return { match: top.match, entries: top.entries }
+	}
+
+	return null
+}
 
 /**
  * Builds a `[seqLen][numLabels]` bias matrix that raises the mapped place labels on every
@@ -339,6 +504,9 @@ export function buildFSTEmissionPriors(
 	const seenWOFIDs = new Set<number>()
 	const maxBias = opts.maxBias ?? 3
 	const suppressionScale = opts.suppressionScale ?? 1.5
+	const fuzzyEnabled = opts.fuzzyFSTPrior === true
+	const fuzzySidecar = fuzzyEnabled ? (opts.del1Sidecar ?? fst.del1Sidecar ?? null) : null
+	const fuzzyPositiveScale = opts.fuzzyPositiveScale ?? FUZZY_DEFAULT_POSITIVE_SCALE
 
 	const lengthMode: ImportanceLengthScaleMode = opts.importanceLengthScaleMode ?? "suppression"
 
@@ -352,6 +520,18 @@ export function buildFSTEmissionPriors(
 		anchorRegionHits: opts.anchorRegionHits ?? null,
 	}
 
+	// Fuzzy-recovered spans emit attenuated positive bias with zero street/venue suppression
+	// and never trigger unscaled anchor-region overrides.
+	const fuzzyTuning: BiasTuning = {
+		biasScale: biasScale * fuzzyPositiveScale,
+		maxBias,
+		suppressionScale: 0,
+		seenWOFIDs,
+		lengthMode,
+		anchorRegionIDs: null,
+		anchorRegionHits: null,
+	}
+
 	const matrix = emptyPriorMatrix(T, L)
 	const labelToCol = labelColumnIndex(labels)
 
@@ -360,23 +540,43 @@ export function buildFSTEmissionPriors(
 	if (!wordGroups.length) return matrix
 
 	const streetContext = opts.streetContext ?? null
+	const groupSegments: number[] | null = streetContext ? wordGroupSegments(wordGroups, pieces) : null
 
 	const streetTypeFlags: boolean[] | null = streetContext
-		? wordGroups.map((g) => g.fstToken !== "" && isStreetAffix(streetContext.fst, g.fstToken))
+		? wordGroups.map(
+				(g, idx) =>
+					g.fstToken !== "" &&
+					(isStreetAffix(streetContext.fst, g.fstToken) ||
+						(fuzzyEnabled && isLeadingPunctuatedOneCharStreetPrefix(wordGroups, idx, pieces, groupSegments!)))
+			)
 		: null
 
 	const houseNumberFlags: boolean[] | null = streetContext
 		? wordGroups.map((g) => HOUSE_NUMBER_RE.test(g.fstToken))
 		: null
 
-	const groupSegments: number[] | null = streetContext ? segmentIndexes(wordGroups, pieces) : null
-
 	for (let start = 0; start < wordGroups.length; start++) {
 		const group = wordGroups[start]!
 
 		if (group.fstToken === "") continue
 
-		const match = fst.walk([group.fstToken])
+		let match = fst.walk([group.fstToken])
+		let spanUsedFuzzy = false
+		let acceptedEntries: FSTPlaceEntryLike[] | null = null
+
+		if (!match && fuzzySidecar && isFuzzyFSTTokenEligible(group.fstToken)) {
+			const recovered = selectFuzzyFSTTransition(
+				fuzzySidecar.lookupFuzzyToken(group.fstToken),
+				(candidate) => fst.walk([candidate]),
+				fst
+			)
+
+			if (recovered) {
+				match = recovered.match
+				acceptedEntries = recovered.entries
+				spanUsedFuzzy = true
+			}
+		}
 
 		if (!match) continue
 
@@ -384,9 +584,9 @@ export function buildFSTEmissionPriors(
 			applyBias(
 				matrix,
 				labelToCol,
-				fst.accepting(match.stateID),
+				acceptedEntries ?? fst.accepting(match.stateID),
 				[group],
-				tuning,
+				spanUsedFuzzy ? fuzzyTuning : tuning,
 				streetContextScale(wordGroups, start, start, streetContext, streetTypeFlags, houseNumberFlags, groupSegments)
 			)
 		}
@@ -398,7 +598,24 @@ export function buildFSTEmissionPriors(
 
 			if (nextGroup.fstToken === "") continue
 
-			const next = fst.walkFrom(current, nextGroup.fstToken)
+			let next = fst.walkFrom(current, nextGroup.fstToken)
+			let nextEntries: FSTPlaceEntryLike[] | null = null
+
+			if (!next && !spanUsedFuzzy && fuzzySidecar && isFuzzyFSTTokenEligible(nextGroup.fstToken)) {
+				const prevState = current
+
+				const recovered = selectFuzzyFSTTransition(
+					fuzzySidecar.lookupFuzzyToken(nextGroup.fstToken),
+					(candidate) => fst.walkFrom(prevState, candidate),
+					fst
+				)
+
+				if (recovered) {
+					next = recovered.match
+					nextEntries = recovered.entries
+					spanUsedFuzzy = true
+				}
+			}
 
 			if (!next) break
 
@@ -408,9 +625,9 @@ export function buildFSTEmissionPriors(
 				applyBias(
 					matrix,
 					labelToCol,
-					fst.accepting(next.stateID),
+					nextEntries ?? fst.accepting(next.stateID),
 					matchedGroups,
-					tuning,
+					spanUsedFuzzy ? fuzzyTuning : tuning,
 					streetContextScale(wordGroups, start, end, streetContext, streetTypeFlags, houseNumberFlags, groupSegments)
 				)
 			}
@@ -591,7 +808,7 @@ function adjacentNonEmptyIndex(groups: WordGroup[], from: number, direction: 1 |
  *
  * A comma, semicolon, bar or newline in a group's pieces closes the segment after that group.
  */
-function segmentIndexes(groups: readonly WordGroup[], pieces: ReadonlyArray<{ piece: string }>): number[] {
+export function wordGroupSegments(groups: readonly WordGroup[], pieces: ReadonlyArray<{ piece: string }>): number[] {
 	let segment = 0
 
 	return groups.map((group) => {

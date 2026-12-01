@@ -18,7 +18,7 @@ import { writeLocalBuffer, changeMode, writeLocalFile } from "@mailwoman/core/fs
 import { resourceDictionaryPath } from "@mailwoman/dictionaries/paths"
 import { afterAll, describe, expect, it } from "vitest"
 
-import { deserializeFSTWeb, serializeFST } from "#fst"
+import { BinaryFSTDel1Lookup, del1SidecarPathFor, deserializeFSTWeb, serializeFST } from "#fst"
 import type { PlaceEntry } from "#fst"
 import { buildStreetMorphologyFST, loadStreetMorphologyFST } from "#labels/street"
 
@@ -105,5 +105,33 @@ describe("loadStreetMorphologyFST", () => {
 		expect(warnings).toHaveLength(1)
 		expect(warnings[0]).toContain(corruptPath)
 		expect(loaded.matcher.query("rue").accepting.length).toBeGreaterThan(0)
+	})
+
+	it("builds and loads an optional sibling FD1 sidecar under 100 KiB without breaking sidecar-less artifacts", async () => {
+		const withoutSidecar = await loadStreetMorphologyFST({ artifactPath })
+		expect(withoutSidecar.del1Sidecar).toBeNull()
+
+		const builtWithSidecar = await buildStreetMorphologyFST({
+			dictionariesDir: DICTIONARIES_DIR,
+			buildDel1Sidecar: true,
+		})
+
+		expect(builtWithSidecar.del1Sidecar).toBeDefined()
+		expect(builtWithSidecar.del1Sidecar!.bytes.byteLength).toBeLessThan(102_400)
+
+		const lookup = new BinaryFSTDel1Lookup(builtWithSidecar.del1Sidecar!.bytes)
+		expect(lookup.lookupFuzzyToken("aveneu")).toContain("avenue")
+		expect(lookup.lookupFuzzyToken("boulvard")).toContain("boulevard")
+
+		const pairedArtifactPath = tempDir.path("paired-street-morphology.bin")
+		const pairedSidecarPath = del1SidecarPathFor(pairedArtifactPath)
+
+		await writeLocalFile(serializeFST(builtWithSidecar.matcher, builtWithSidecar.provenance), pairedArtifactPath)
+		await writeLocalFile(builtWithSidecar.del1Sidecar!.bytes, pairedSidecarPath)
+
+		const loadedPaired = await loadStreetMorphologyFST({ artifactPath: pairedArtifactPath })
+		expect(loadedPaired.del1Sidecar).not.toBeNull()
+		expect(loadedPaired.matcher.del1Sidecar).toBe(loadedPaired.del1Sidecar)
+		expect(loadedPaired.del1Sidecar!.lookupFuzzyToken("aveneu")).toContain("avenue")
 	})
 })

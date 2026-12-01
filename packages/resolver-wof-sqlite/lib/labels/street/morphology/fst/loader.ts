@@ -26,6 +26,7 @@ import { pathExists } from "@mailwoman/core/fs/readers/stat"
 import { resourceDictionaryPath } from "@mailwoman/dictionaries/paths"
 import type { PathBuilder, PathBuilderLike } from "path-ts"
 
+import { BinaryFSTDel1Lookup, del1SidecarPathFor } from "#fst/del1-sidecar"
 import type { FSTMatcher } from "#fst/matcher"
 import { deserializeFST, readFSTProvenance } from "#fst/serialize"
 import type { FSTProvenance } from "#fst/types"
@@ -60,6 +61,12 @@ export interface LoadStreetMorphologyFSTOpts {
 	 */
 	dictionariesDir?: PathBuilderLike
 	/**
+	 * When true, builds an in-memory `FD1\0` sidecar on the dictionary-build fallback path.
+	 *
+	 * @defaultValue `false`
+	 */
+	buildDel1Sidecar?: boolean
+	/**
 	 * Unreadable-artifact diagnostics.
 	 *
 	 * @defaultValue silent (the caller owns its warn channel).
@@ -69,6 +76,11 @@ export interface LoadStreetMorphologyFSTOpts {
 
 export interface LoadedStreetMorphologyFST {
 	matcher: FSTMatcher
+	/**
+	 * Companion `FD1\0` 1-delete sidecar loaded from `<artifact>.del1.bin`
+	 * or built on fallback, or `null` when absent.
+	 */
+	del1Sidecar: BinaryFSTDel1Lookup | null
 	/**
 	 * Which rung produced the matcher: a sealed-artifact deserialize, or the per-process dictionary build.
 	 */
@@ -98,8 +110,22 @@ export async function loadStreetMorphologyFST(
 			const buf = await readLocalBuffer(artifactPath)
 			const matcher = deserializeFST(buf)
 			const provenance = readFSTProvenance(buf)
+			let del1Sidecar: BinaryFSTDel1Lookup | null = null
+			const sidecarPath = del1SidecarPathFor(artifactPath)
 
-			return { matcher, source: "artifact", path: artifactPath, provenance }
+			if (await pathExists(sidecarPath)) {
+				try {
+					const sidecarBuf = await readLocalBuffer(sidecarPath)
+					del1Sidecar = new BinaryFSTDel1Lookup(sidecarBuf)
+					matcher.del1Sidecar = del1Sidecar
+				} catch (sidecarError) {
+					warn(
+						`street-morphology del1 sidecar at ${sidecarPath} unreadable (${(sidecarError as Error).message}) — continuing without fuzzy sidecar`
+					)
+				}
+			}
+
+			return { matcher, del1Sidecar, source: "artifact", path: artifactPath, provenance }
 		} catch (error) {
 			warn(
 				`street-morphology artifact at ${artifactPath} unreadable (${(error as Error).message}) — falling back to the dictionary build`
@@ -109,7 +135,11 @@ export async function loadStreetMorphologyFST(
 
 	const built = await buildStreetMorphologyFST({
 		dictionariesDir: (opts.dictionariesDir ?? resourceDictionaryPath("libpostal")).toString(),
+		...(opts.buildDel1Sidecar ? { buildDel1Sidecar: true } : {}),
 	})
 
-	return { matcher: built.matcher, source: "built", path: null, provenance: built.provenance }
+	const del1Sidecar = built.del1Sidecar ? new BinaryFSTDel1Lookup(built.del1Sidecar.bytes) : null
+	built.matcher.del1Sidecar = del1Sidecar
+
+	return { matcher: built.matcher, del1Sidecar, source: "built", path: null, provenance: built.provenance }
 }

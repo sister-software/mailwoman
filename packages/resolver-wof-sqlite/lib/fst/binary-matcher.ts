@@ -15,6 +15,7 @@
 import type { AncestrieMatch } from "@mailwoman/ancestrie"
 import { hashFNV1a } from "@mailwoman/core/coarse-placer/fnv-hash"
 
+import type { BinaryFSTDel1Lookup } from "#fst/del1-sidecar"
 import {
 	decodePlaceEntry,
 	idTableOffset,
@@ -65,6 +66,11 @@ function edgeHash(stateID: number, stringIndex: number): number {
  */
 export class BinaryFSTMatcher {
 	readonly stateCount: number
+	/**
+	 * Optional 1-delete fuzzy token sidecar (`FD1\0`) paired with this FST binary,
+	 * or `null` when loaded without a sidecar.
+	 */
+	readonly del1Sidecar: BinaryFSTDel1Lookup | null
 	readonly #view: DataView
 	readonly #bytes: Uint8Array
 	readonly #decoder = new TextDecoder("utf-8")
@@ -88,9 +94,11 @@ export class BinaryFSTMatcher {
 	readonly #edgeSlotTarget: Uint32Array
 	#placeCount: number | null = null
 
-	constructor(input: ArrayBuffer | Uint8Array) {
+	constructor(input: ArrayBuffer | Uint8Array, del1Sidecar: BinaryFSTDel1Lookup | null = null) {
 		const bytes = input instanceof ArrayBuffer ? new Uint8Array(input) : input
 		const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength)
+
+		this.del1Sidecar = del1Sidecar
 
 		if (bytes.byteLength < HEADER_SIZE) throw new Error("FST buffer too small for header")
 
