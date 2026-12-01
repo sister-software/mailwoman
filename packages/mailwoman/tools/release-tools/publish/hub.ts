@@ -683,7 +683,7 @@ export async function pruneHFBucket(
 	}
 
 	const topEntries = await listBucketEntries(bucketID)
-	const topLevelNames = topEntries.map((entry) => (entry.path ?? "").replace(/\/+$/u, "")).filter(Boolean)
+	const topLevelNames = topEntries.map((entry) => (entry.path ?? "").replace(/\/+$/u, "")).filter((name) => name !== "")
 
 	const versionedDirs: string[] = []
 
