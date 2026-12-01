@@ -1057,3 +1057,165 @@ describe("decoderSettingOptions", () => {
 		})
 	})
 })
+
+describe("geocodeAddress larger_namesake_abroad street verification", () => {
+	const orariPA: ResolvedPlace = {
+		...EMPTY_PLACE_FIELDS,
+		id: "pa-orari",
+		name: "Orari",
+		placetype: "locality",
+		country: "PA",
+		lat: 8.6112,
+		lon: -80.4807,
+		score: 2.083,
+		population: 120,
+		importance: 0.012,
+		exactMatch: true,
+	}
+
+	const orariNZ: ResolvedPlace = {
+		...EMPTY_PLACE_FIELDS,
+		id: "nz-orari",
+		name: "Orari",
+		placetype: "locality",
+		country: "NZ",
+		lat: -44.1371,
+		lon: 171.2976,
+		score: 0,
+		population: null,
+		importance: null,
+		exactMatch: true,
+	}
+
+	const streetTree = (): AddressTree => ({
+		raw: "2 Orari Station Road, Orari",
+		roots: [
+			node({
+				tag: "locality",
+				value: "Orari",
+				children: [node({ tag: "house_number", value: "2" }), node({ tag: "street", value: "Orari Station Road" })],
+			}),
+		],
+	})
+
+	const dummyClassifier: GeocodeClassifier = {
+		parse: async () => streetTree(),
+	}
+
+	it("keeps the locale scope in one pass when the inferred country resolves to an address point", async () => {
+		const seenCountries: Array<string | null> = []
+		const stageRecords: GeocodeStageRecord[] = []
+
+		const resolver: Resolver = {
+			artifactCoverage: null,
+			findPlace: async (query) => (query.country === "NZ" ? [orariNZ] : [orariPA]),
+			resolveTree: async (_tree, opts) => {
+				seenCountries.push(opts?.defaultCountry?.country ?? null)
+
+				return {
+					raw: "2 Orari Station Road, Orari",
+					roots: [
+						node({
+							tag: "locality",
+							value: "Orari",
+							lat: -44.1371,
+							lon: 171.2976,
+							placeID: "nz-orari",
+							metadata: { resolver_name: "Orari", resolver_country: "NZ" },
+							children: [
+								node({ tag: "house_number", value: "2" }),
+								node({
+									tag: "street",
+									value: "Orari Station Road",
+									lat: -44.1371,
+									lon: 171.2976,
+									metadata: {
+										resolution_tier: "address_point",
+										address_point: { lat: -44.1371, lon: 171.2976 },
+									},
+								}),
+							],
+						}),
+					],
+				}
+			},
+		}
+
+		const result = await geocodeAddress(
+			"2 Orari Station Road, Orari",
+			{
+				classifier: dummyClassifier,
+				resolver,
+				placeCountry: "none",
+				parsedTree: streetTree(),
+				defaultCountry: { country: "NZ", source: "inferred" },
+			},
+			createRequestContext({ trace: (record) => void stageRecords.push(record) })
+		)
+
+		expect(seenCountries).toEqual(["NZ"])
+		expect(result.countryCode).toBe("NZ")
+		expect(result.resolution_tier).toBe("address_point")
+
+		const scopeRecords = stageRecords.filter((record) => record.kind === "country-scope")
+
+		expect(scopeRecords.at(-1)).toMatchObject({
+			resolver: { country: "NZ", source: "inferred" },
+			withheld: null,
+		})
+	})
+
+	it("falls back abroad and keeps larger_namesake_abroad when the inferred country only reaches admin", async () => {
+		const seenCountries: Array<string | null> = []
+		const stageRecords: GeocodeStageRecord[] = []
+
+		const resolver: Resolver = {
+			artifactCoverage: null,
+			findPlace: async (query) => (query.country === "NZ" ? [orariNZ] : [orariPA]),
+			resolveTree: async (_tree, opts) => {
+				const country = opts?.defaultCountry?.country ?? null
+
+				seenCountries.push(country)
+
+				const winner = country === "NZ" ? orariNZ : orariPA
+
+				return {
+					raw: "2 Orari Station Road, Orari",
+					roots: [
+						node({
+							tag: "locality",
+							value: "Orari",
+							lat: winner.lat,
+							lon: winner.lon,
+							placeID: String(winner.id),
+							metadata: { resolver_name: winner.name, resolver_country: winner.country },
+						}),
+					],
+				}
+			},
+		}
+
+		const result = await geocodeAddress(
+			"2 Orari Station Road, Orari",
+			{
+				classifier: dummyClassifier,
+				resolver,
+				placeCountry: "none",
+				parsedTree: streetTree(),
+				defaultCountry: { country: "NZ", source: "inferred" },
+			},
+			createRequestContext({ trace: (record) => void stageRecords.push(record) })
+		)
+
+		expect(seenCountries).toEqual(["NZ", null])
+		expect(result.countryCode).toBe("PA")
+		expect(result.resolution_tier).toBe("admin")
+
+		const scopeRecords = stageRecords.filter((record) => record.kind === "country-scope")
+
+		expect(scopeRecords.at(-1)).toMatchObject({
+			resolver: null,
+			withheld: { country: "NZ", reason: "larger_namesake_abroad" },
+		})
+	})
+})
