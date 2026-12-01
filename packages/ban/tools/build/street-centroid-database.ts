@@ -44,6 +44,7 @@ import { foldStreetSurface } from "@mailwoman/resolver"
 import type { AddressPointDatabase } from "@mailwoman/resolver-wof-sqlite/address"
 import {
 	createStreetCentroidIndexes,
+	createStreetCentroidScopeIndex,
 	createStreetCentroidTable,
 	STREET_CENTROID_COLUMNS,
 	type StreetCentroidDatabase,
@@ -214,6 +215,7 @@ async function main(): Promise<void> {
 		console.error(`[ban] indexing…`)
 
 		await createStreetCentroidIndexes(kdb)
+		await createStreetCentroidScopeIndex(kdb, streetLocaleForBANCountry(args.country), { country: args.country })
 
 		// The layer coverage comes from BAN's certification flag, judged per commune.
 		console.error(`[ban] coverage from certification (per commune, ${STREET_CENTROID_COVERAGE_RESOLUTION} cells)…`)

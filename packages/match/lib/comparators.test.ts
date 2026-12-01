@@ -3,7 +3,14 @@
 
 import { describe, expect, it } from "vitest"
 
-import { jaro, jaroWinkler, levenshteinSimilarity, nameSimilarity } from "#comparators"
+import {
+	damerauLevenshtein,
+	jaro,
+	jaroWinkler,
+	levenshteinSimilarity,
+	nameSimilarity,
+	oneEditDistance,
+} from "#comparators"
 
 describe("jaro", () => {
 	it("is 1 for identical strings and 0 for an empty operand", () => {
@@ -68,5 +75,55 @@ describe("nameSimilarity", () => {
 
 	it("still rewards a typo'd single name via Jaro-Winkler", () => {
 		expect(nameSimilarity("Martha", "Marhta")).toBeGreaterThan(0.9)
+	})
+})
+
+describe("oneEditDistance", () => {
+	it("returns 0 for identical strings", () => {
+		expect(oneEditDistance("", "")).toBe(0)
+		expect(oneEditDistance("cabestreros", "cabestreros")).toBe(0)
+	})
+
+	it("returns 1 for single insertion, deletion, substitution, or adjacent transposition", () => {
+		expect(oneEditDistance("cabstreros", "cabestreros")).toBe(1)
+		expect(oneEditDistance("cabestreros", "cabstreros")).toBe(1)
+		expect(oneEditDistance("cabestreres", "cabestreros")).toBe(1)
+		expect(oneEditDistance("loyn", "lyon")).toBe(1)
+		expect(oneEditDistance("rmoe", "rome")).toBe(1)
+		expect(oneEditDistance("aucklnad", "auckland")).toBe(1)
+		expect(oneEditDistance("", "a")).toBe(1)
+		expect(oneEditDistance("a", "")).toBe(1)
+	})
+
+	it("returns 2 when strings are two or more edits apart, including non-adjacent swaps", () => {
+		expect(oneEditDistance("abc", "cba")).toBe(2)
+		expect(oneEditDistance("abcd", "dcba")).toBe(2)
+		expect(oneEditDistance("ab", "abcd")).toBe(2)
+		expect(oneEditDistance("cabestreros", "cabstrerox")).toBe(2)
+	})
+})
+
+describe("damerauLevenshtein", () => {
+	it("computes exact optimal string alignment distances", () => {
+		expect(damerauLevenshtein("", "")).toBe(0)
+		expect(damerauLevenshtein("abc", "")).toBe(3)
+		expect(damerauLevenshtein("", "abc")).toBe(3)
+		expect(damerauLevenshtein("lyon", "loyn")).toBe(1)
+		expect(damerauLevenshtein("kitten", "sitting")).toBe(3)
+		expect(damerauLevenshtein("ca", "abc")).toBe(3)
+		expect(damerauLevenshtein("barcelona", "brcelona")).toBe(1)
+		expect(damerauLevenshtein("barcelona", "barcelnoa")).toBe(1)
+		expect(damerauLevenshtein("barcelona", "brcelnoa")).toBe(2)
+	})
+
+	it("respects maxDist early exit and matches exact distances within the bound", () => {
+		expect(damerauLevenshtein("abc", "abc", 0)).toBe(0)
+		expect(damerauLevenshtein("abc", "abx", 0)).toBe(1)
+		expect(damerauLevenshtein("loyn", "lyon", 1)).toBe(1)
+		expect(damerauLevenshtein("abc", "cba", 1)).toBe(2)
+		expect(damerauLevenshtein("abc", "cba", 2)).toBe(2)
+		expect(damerauLevenshtein("kitten", "sitting", 2)).toBe(3)
+		expect(damerauLevenshtein("kitten", "sitting", 3)).toBe(3)
+		expect(damerauLevenshtein("short", "muchlongerstring", 2)).toBe(3)
 	})
 })

@@ -78,6 +78,8 @@ describe("openAddressLayerLookup", () => {
 			postcode: "53001",
 			matchedNumber: "10",
 			numberMatch: "written",
+			matchedStreet: "main street",
+			streetMatch: "written",
 		})
 
 		expect(await lookup.find({ street: "Main Street", number: "10A", postcode: "53001", bbox: null })).toMatchObject({

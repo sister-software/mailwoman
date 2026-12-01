@@ -5,6 +5,8 @@ import { HOUSE_NUMBER_REPETITION_INDEXES } from "@mailwoman/codex/labels/house-n
 import { AbbreviationToDirectional, US_STREET_SUFFIX_LOOKUP } from "@mailwoman/codex/us"
 import type { Tagged } from "type-fest"
 
+import { addressPostcodeKey } from "#address/keys/postcode"
+
 /**
  * A place name folded by {@link normalizeLocalityForKey}, minted only by calling the fold.
  */
@@ -272,6 +274,14 @@ export interface StreetKeyRules {
 	 */
 	houseNumberKey: (number: string) => string
 	/**
+	 * Builds the normalized scope key a postcode is indexed and compared under.
+	 */
+	postcodeKey: (postcode: string | null | undefined) => string | null
+	/**
+	 * Street-type morphology used by `canonicalStreetKey` when classifying thoroughfare types.
+	 */
+	canonicalMorphology: "leading" | "trailing-english" | "germanic-fused" | "han"
+	/**
 	 * Matches a house number written as a base number with joined sub-numbers, and captures the base.
 	 * A reader probes the base after the written number misses.
 	 *
@@ -359,6 +369,8 @@ const SHARED_KEY_RULES: StreetKeyRules = {
 	arrondissementAtBaseCity: false,
 	localityFromRegionAndSubregion: false,
 	houseNumberKey: (number) => number.trim().toLowerCase(),
+	postcodeKey: (postcode) => addressPostcodeKey("", postcode),
+	canonicalMorphology: "leading",
 	houseNumberBase: null,
 	houseNumberRepetition: null,
 }
@@ -377,13 +389,21 @@ const SHARED_KEY_RULES: StreetKeyRules = {
  * - `und` has the shared rules only, for a country whose official languages select no one row.
  */
 const STREET_KEY_RULES: Readonly<Record<string, StreetKeyRules>> = {
-	us: { ...SHARED_KEY_RULES, streetKey: normalizeStreetForKey, englishRespellings: true, localityKeys: "abbreviated" },
+	us: {
+		...SHARED_KEY_RULES,
+		streetKey: normalizeStreetForKey,
+		englishRespellings: true,
+		localityKeys: "abbreviated",
+		postcodeKey: (postcode) => addressPostcodeKey("US", postcode),
+		canonicalMorphology: "trailing-english",
+	},
 	en: {
 		...SHARED_KEY_RULES,
 		streetKey: normalizeStreetForKey,
 		// The route reads the surface and never the province, so a bilingual Canadian extract keys each street one way.
 		surfaceRoute: { pattern: FRENCH_LEAD_TYPE, locale: "fr" },
 		englishRespellings: true,
+		canonicalMorphology: "trailing-english",
 	},
 	es: { ...SHARED_KEY_RULES, streetKey: (street) => wordStreetKey(street, expandLeadingWord(ES_STREET_TYPE_ABBREV)) },
 	fr: {
@@ -393,9 +413,17 @@ const STREET_KEY_RULES: Readonly<Record<string, StreetKeyRules>> = {
 		// BAN writes `3 bis` across most of France and `3 b` in Paris, and a query may write either joined.
 		houseNumberRepetition: HOUSE_NUMBER_REPETITION_INDEXES,
 	},
-	de: { ...SHARED_KEY_RULES, streetKey: (street) => wordStreetKey(street, expandStreetSuffix("strasse")) },
+	de: {
+		...SHARED_KEY_RULES,
+		streetKey: (street) => wordStreetKey(street, expandStreetSuffix("strasse")),
+		canonicalMorphology: "germanic-fused",
+	},
 	it: { ...SHARED_KEY_RULES, streetKey: (street) => wordStreetKey(street, expandLeadingWord(IT_STREET_TYPE_ABBREV)) },
-	nl: { ...SHARED_KEY_RULES, streetKey: (street) => wordStreetKey(street, expandStreetSuffix("straat")) },
+	nl: {
+		...SHARED_KEY_RULES,
+		streetKey: (street) => wordStreetKey(street, expandStreetSuffix("straat")),
+		canonicalMorphology: "germanic-fused",
+	},
 	pl: {
 		...SHARED_KEY_RULES,
 		streetKey: (street) =>
@@ -425,6 +453,7 @@ const STREET_KEY_RULES: Readonly<Record<string, StreetKeyRules>> = {
 		streetKey: (street) => foldHan(street) as StreetKey,
 		localityKey: (locality) => foldHan(locality) as NameKey,
 		localityFromRegionAndSubregion: true,
+		canonicalMorphology: "han",
 		// A Taiwanese house number ends in 號 and may be written in full-width digits.
 		houseNumberKey: (number) =>
 			foldHan(number)

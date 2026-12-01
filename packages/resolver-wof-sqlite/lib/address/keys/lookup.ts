@@ -10,10 +10,18 @@
  *   so the three runtimes share one read order.
  */
 
-import type { NumberMatchKind } from "@mailwoman/core/resolver"
+import { memoizeResettable } from "@mailwoman/core/async/memoize"
+import type { NumberMatchKind, StreetMatchKind } from "@mailwoman/core/resolver"
 
 import { addressPostcodeKey } from "#address/keys/postcode"
 import { houseNumberForms } from "#address/number-forms"
+import {
+	canonicalStreetKey,
+	findFuzzyEdit1Streets,
+	FUZZY_SCOPE_ROW_LIMIT,
+	MIN_FUZZY_CORE_LENGTH,
+	type ScopedStreetAliasRow,
+} from "#labels/street/canonical"
 import { streetLocaleForCountry } from "#labels/street/locale"
 import {
 	normalizeHouseNumberForKey,
@@ -85,6 +93,14 @@ export interface AddressKeyAnswer {
 	 * How {@link matchedNumber} relates to the query's normalized house number.
 	 */
 	numberMatch: NumberMatchKind
+	/**
+	 * The stored street key that answered.
+	 */
+	matchedStreet: string
+	/**
+	 * How {@link matchedStreet} relates to the query's primary normalized street key.
+	 */
+	streetMatch: StreetMatchKind
 }
 
 export interface AddressKeyLookupOptions {
@@ -125,6 +141,20 @@ export class AddressKeyLookup {
 	readonly #locale: StreetLocale
 	readonly #cap: number
 
+	/**
+	 * Checks once (lazily, on the first exact miss) which alias and street-aggregate
+	 * tables exist in `lookup.db`, so legacy files built without `street_alias_*` keep
+	 * answering without throwing and exact Step 1 hits issue zero extra queries.
+	 */
+	readonly #optionalTables = memoizeResettable(async (): Promise<ReadonlySet<string>> => {
+		const rows = await this.#runner.query<{ name: string }>(
+			"SELECT name FROM sqlite_master WHERE type = 'table' AND name IN ('street_alias_postcode', 'street_alias_locality', 'street_postcode', 'street_locality')",
+			[]
+		)
+
+		return new Set(rows.map((row) => String(row.name)))
+	})
+
 	constructor(runner: AddressStatementRunner, options: AddressKeyLookupOptions) {
 		this.#runner = runner
 		this.#country = options.country.toUpperCase()
@@ -140,15 +170,169 @@ export class AddressKeyLookup {
 
 		if (!number) return null
 
-		// Every street variant runs every number form, and every form runs the level ladder,
-		// so the literal street and written number answer first.
-		for (const street of streetKeyVariants(query.street, streetLocaleForSurface(query.street, this.#locale))) {
+		const surfaceLocale = streetLocaleForSurface(query.street, this.#locale)
+		const variants = streetKeyVariants(query.street, surfaceLocale)
+
+		// Step 1: exact / existing streetKeyVariants (zero extra queries on exact hits).
+		for (let i = 0; i < variants.length; i++) {
+			const street = variants[i]!
+
 			if (!street) continue
 
 			for (const form of houseNumberForms(number, this.#locale)) {
 				const answer = await this.#ladder(query, street, form.number)
 
-				if (answer) return { ...answer, matchedNumber: form.number, numberMatch: form.match }
+				if (answer) {
+					return {
+						...answer,
+						matchedNumber: form.number,
+						numberMatch: form.match,
+						matchedStreet: street,
+						streetMatch: i === 0 ? "written" : "respelled",
+					}
+				}
+			}
+		}
+
+		const canon = canonicalStreetKey(query.street, surfaceLocale)
+
+		if (!canon.key) return null
+
+		const scopes = this.#aliasScopes(query)
+
+		if (!scopes.length) return null
+
+		const tables = await this.#optionalTables()
+		const tried = new Set<string>(variants)
+
+		// Step 2: canonical-alias via one B-tree seek on `street_alias_postcode` / `street_alias_locality`.
+		for (const scope of scopes) {
+			if (!tables.has(scope.aliasTable)) continue
+
+			const aliasRows = await this.#runner.query<{ street: string }>(
+				`SELECT street FROM ${scope.aliasTable} WHERE scope = ? AND street_canon = ?`,
+				[scope.value, canon.key]
+			)
+
+			for (const { street } of aliasRows) {
+				if (tried.has(street)) continue
+
+				const hit = await this.#probeScopedNumberForms(scope.keyTable, scope.level, scope.value, street, number)
+
+				if (hit) {
+					return { ...hit, matchedStreet: street, streetMatch: "canonical-alias" }
+				}
+			}
+		}
+
+		// Step 3: scoped 1-edit fuzzy recovery, unique confirmed street only.
+		if (canon.core.length < MIN_FUZZY_CORE_LENGTH) return null
+
+		for (const scope of scopes) {
+			let scopeRows: ScopedStreetAliasRow[]
+
+			if (tables.has(scope.aliasTable)) {
+				scopeRows = await this.#runner.query<ScopedStreetAliasRow>(
+					`SELECT street_canon, street AS street_norm FROM ${scope.aliasTable} WHERE scope = ? LIMIT ${FUZZY_SCOPE_ROW_LIMIT + 1}`,
+					[scope.value]
+				)
+			} else if (tables.has(scope.streetTable)) {
+				const rawRows = await this.#runner.query<{ street: string }>(
+					`SELECT street FROM ${scope.streetTable} WHERE scope = ? LIMIT ${FUZZY_SCOPE_ROW_LIMIT + 1}`,
+					[scope.value]
+				)
+
+				scopeRows = rawRows.map((row) => ({
+					street_canon: canonicalStreetKey(row.street, surfaceLocale).key,
+					street_norm: row.street,
+				}))
+			} else {
+				continue
+			}
+
+			const candidates = findFuzzyEdit1Streets(canon, scopeRows)
+
+			if (!candidates.length) continue
+
+			let unique: (Omit<AddressKeyAnswer, "matchedStreet" | "streetMatch"> & { matchedStreet: string }) | null = null
+			let confirmedCount = 0
+
+			for (const candidate of candidates) {
+				const hit = await this.#probeScopedNumberForms(scope.keyTable, scope.level, scope.value, candidate, number)
+
+				if (!hit) continue
+
+				confirmedCount++
+
+				if (confirmedCount > 1) return null
+
+				unique = { ...hit, matchedStreet: candidate }
+			}
+
+			if (confirmedCount === 1 && unique) {
+				return { ...unique, streetMatch: "fuzzy-edit1" }
+			}
+		}
+
+		return null
+	}
+
+	#aliasScopes(query: AddressKeyQuery): Array<{
+		level: AddressKeyLevel
+		keyTable: "key_postcode" | "key_locality"
+		aliasTable: "street_alias_postcode" | "street_alias_locality"
+		streetTable: "street_postcode" | "street_locality"
+		value: string
+	}> {
+		const scopes: Array<{
+			level: AddressKeyLevel
+			keyTable: "key_postcode" | "key_locality"
+			aliasTable: "street_alias_postcode" | "street_alias_locality"
+			streetTable: "street_postcode" | "street_locality"
+			value: string
+		}> = []
+
+		const postcode = addressPostcodeKey(this.#country, query.postcode)
+
+		if (postcode) {
+			scopes.push({
+				level: AddressKeyLevel.Postcode,
+				keyTable: "key_postcode",
+				aliasTable: "street_alias_postcode",
+				streetTable: "street_postcode",
+				value: postcode,
+			})
+		}
+
+		for (const locality of query.localities ?? []) {
+			const key = normalizeLocalityForKey(locality)
+
+			if (!key) continue
+
+			scopes.push({
+				level: AddressKeyLevel.Locality,
+				keyTable: "key_locality",
+				aliasTable: "street_alias_locality",
+				streetTable: "street_locality",
+				value: key,
+			})
+		}
+
+		return scopes
+	}
+
+	async #probeScopedNumberForms(
+		table: "key_postcode" | "key_locality",
+		level: AddressKeyLevel,
+		scope: string,
+		street: string,
+		number: string
+	): Promise<Omit<AddressKeyAnswer, "matchedStreet" | "streetMatch"> | null> {
+		for (const form of houseNumberForms(number, this.#locale)) {
+			const hits = await this.#scoped(table, level, scope, street, form.number)
+
+			if (hits.length) {
+				return { level, hits, matchedNumber: form.number, numberMatch: form.match }
 			}
 		}
 

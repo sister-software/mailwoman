@@ -7811,6 +7811,7 @@ __metadata:
   resolution: "@mailwoman/poi-taxonomy@workspace:packages/poi-taxonomy"
   dependencies:
     "@mailwoman/core": "workspace:*"
+    "@mailwoman/match": "workspace:*"
     path-ts: "npm:^2.5.0"
     spliterator: "npm:^11.0.0"
   languageName: unknown

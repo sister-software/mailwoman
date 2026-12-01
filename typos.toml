@@ -652,3 +652,8 @@ extend-glob = ["publiccode.yml"]
 # The publiccode.yml standard spells its keys `organisation`, `localisation` and `localisationReady`,
 # and a reader of the file matches them verbatim.
 extend-words = { organisation = "organisation", localisation = "localisation" }
+
+[type.thoroughfare-terms]
+# Spanish street-type abbreviation `cll` (`calle`) and Dutch thoroughfare word `singel`.
+extend-glob = ["thoroughfare-classes.ts", "canonical.ts"]
+extend-words = { cll = "cll", singel = "singel" }

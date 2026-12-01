@@ -264,6 +264,8 @@ describe("matched-key provenance in street tier metadata (#3511, #3509)", () => 
 				postcode: "75005",
 				matchedNumber: "3 b",
 				numberMatch: "respelled",
+				matchedStreet: "rue des lyonnais",
+				streetMatch: "canonical-alias",
 			}),
 		}
 
@@ -272,6 +274,8 @@ describe("matched-key provenance in street tier metadata (#3511, #3509)", () => 
 		expect(streetOf(tree.roots).metadata?.["address_point"]).toMatchObject({
 			matched_number: "3 b",
 			number_match: "respelled",
+			matched_street: "rue des lyonnais",
+			street_match: "canonical-alias",
 		})
 	})
 

@@ -120,6 +120,140 @@ export function levenshteinSimilarity(a: string, b: string): number {
 }
 
 /**
+ * Computes whether two strings are equal (`0`), within one restricted Damerau-Levenshtein
+ * edit (`1`), or at least two edits apart (`2`).
+ *
+ * Counts a single substitution, insertion, deletion, or adjacent character transposition as one edit.
+ * Runs in linear time without allocating intermediate DP buffers.
+ */
+export function oneEditDistance(a: string, b: string): 0 | 1 | 2 {
+	if (a === b) return 0
+
+	const lenDiff = Math.abs(a.length - b.length)
+
+	if (lenDiff > 1) return 2
+
+	if (lenDiff === 0) {
+		let firstMismatch = -1
+		let secondMismatch = -1
+
+		for (let i = 0; i < a.length; i++) {
+			if (a[i] === b[i]) continue
+
+			if (firstMismatch === -1) {
+				firstMismatch = i
+			} else if (secondMismatch === -1) {
+				secondMismatch = i
+			} else {
+				return 2
+			}
+		}
+
+		if (secondMismatch === -1) return 1
+
+		return secondMismatch === firstMismatch + 1 &&
+			a[firstMismatch] === b[secondMismatch] &&
+			a[secondMismatch] === b[firstMismatch]
+			? 1
+			: 2
+	}
+
+	const [shorter, longer] = a.length < b.length ? [a, b] : [b, a]
+	let i = 0
+	let j = 0
+	let edits = 0
+
+	while (i < shorter.length && j < longer.length) {
+		if (shorter[i] === longer[j]) {
+			i++
+
+			j++
+		} else {
+			edits++
+
+			j++
+
+			if (edits > 1) return 2
+		}
+	}
+
+	return 1
+}
+
+/**
+ * Computes the restricted Damerau-Levenshtein (optimal string alignment) edit distance between
+ * two strings, counting insertions, deletions, substitutions, and adjacent transpositions as cost 1.
+ *
+ * When `maxDist` is given, exits early once the distance is guaranteed to exceed
+ * `maxDist`, returning `maxDist + 1`.
+ *
+ * @public
+ */
+export function damerauLevenshtein(a: string, b: string, maxDist?: number): number {
+	if (a === b) return 0
+
+	const la = a.length
+	const lb = b.length
+
+	if (maxDist != null) {
+		if (maxDist <= 0) return 1
+
+		if (maxDist === 1) return oneEditDistance(a, b)
+
+		if (Math.abs(la - lb) > maxDist) return maxDist + 1
+	}
+
+	if (la === 0) return maxDist != null ? Math.min(lb, maxDist + 1) : lb
+
+	if (lb === 0) return maxDist != null ? Math.min(la, maxDist + 1) : la
+
+	let prev2 = new Int32Array(lb + 1)
+	let prev = new Int32Array(lb + 1)
+	let curr = new Int32Array(lb + 1)
+
+	for (let j = 0; j <= lb; j++) {
+		prev[j] = j
+	}
+
+	for (let i = 1; i <= la; i++) {
+		curr[0] = i
+		let rowMin = i
+
+		for (let j = 1; j <= lb; j++) {
+			const cost = a[i - 1] === b[j - 1] ? 0 : 1
+			let value = Math.min(prev[j]! + 1, curr[j - 1]! + 1, prev[j - 1]! + cost)
+
+			if (i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) {
+				const transpose = prev2[j - 2]! + 1
+
+				if (transpose < value) {
+					value = transpose
+				}
+			}
+
+			curr[j] = value
+
+			if (value < rowMin) {
+				rowMin = value
+			}
+		}
+
+		if (maxDist != null && rowMin > maxDist) {
+			return maxDist + 1
+		}
+
+		const rotated = prev2
+		prev2 = prev
+		prev = curr
+		curr = rotated
+	}
+
+	const result = prev[lb]!
+
+	return maxDist != null && result > maxDist ? maxDist + 1 : result
+}
+
+/**
  * Name-aware similarity in [0, 1] that floors the score at 0.9 when one name's
  * tokens are a strict subset of the other's.
  *

@@ -1,0 +1,179 @@
+// SPDX-FileCopyrightText: Teffen Ellis and Mailwoman contributors
+// SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
+
+/**
+ * Postcode scope normalization and `street_scope_index` search helpers for `AddressPointSqliteLookup`.
+ *
+ * Kept beside `point.ts` so postcode spacing normalization, `canonical-alias` lookup,
+ * and scoped `fuzzy-edit1` lookup stay isolated and testable.
+ */
+
+import type { DatabaseClient } from "@mailwoman/sqlite/client"
+
+import {
+	canonicalStreetKey,
+	findFuzzyEdit1Streets,
+	FUZZY_SCOPE_ROW_LIMIT,
+	MIN_FUZZY_CORE_LENGTH,
+} from "#labels/street/canonical"
+import { type StreetKey, streetKeyRulesOf, type StreetLocale } from "#labels/street/normalize"
+import { hasTable, prepareAll, type PreparedAll } from "#sqlite-utils"
+
+/**
+ * Computes the normalized postcode scope key for `postcode` under `locale`
+ * (uppercased with whitespace stripped, and ZIP+4 reduced to 5 digits for `us`).
+ */
+export function postcodeScopeKey(postcode: string | null | undefined, locale: StreetLocale): string | null {
+	return streetKeyRulesOf(locale).postcodeKey(postcode)
+}
+
+/**
+ * Returns the postcode strings to probe in `address_point`: the trimmed
+ * written value first, followed by the compact normalized key when it differs
+ * (such as `"4413 ND"` → `"4413ND"` or `"SW1A 1AA"` → `"SW1A1AA"`).
+ */
+export function postcodeProbeForms(postcode: string, locale: StreetLocale): string[] {
+	const raw = postcode.trim()
+
+	if (!raw) return []
+
+	const compact = postcodeScopeKey(raw, locale)
+
+	return compact && compact !== raw ? [raw, compact] : [raw]
+}
+
+/**
+ * Reports whether a stored row postcode and a queried postcode normalize to
+ * the same postcode key under `locale`.
+ */
+export function postcodesAgree(stored: string, queried: string, locale: StreetLocale): boolean {
+	return postcodeScopeKey(stored, locale) === postcodeScopeKey(queried, locale)
+}
+
+/**
+ * Prepared statements over `street_scope_index`, opened once when the table exists.
+ */
+export interface StreetScopeIndexQueries {
+	byCanon: PreparedAll<
+		[scopeKind: "postcode" | "locality", scope: string, streetCanon: string],
+		{ street_norm: StreetKey }
+	>
+	byScope: PreparedAll<
+		[scopeKind: "postcode" | "locality", scope: string],
+		{ street_canon: string; street_norm: StreetKey }
+	>
+}
+
+/**
+ * Prepares the `street_scope_index` statements if the open database contains that table,
+ * or returns `null` for legacy extracts built without it.
+ */
+export function prepareStreetScopeIndexQueries<DB>(db: DatabaseClient<DB>): StreetScopeIndexQueries | null {
+	if (!hasTable(db, "street_scope_index")) return null
+
+	return {
+		byCanon: prepareAll(
+			db,
+			"SELECT street_norm FROM street_scope_index WHERE scope_kind = ? AND scope = ? AND street_canon = ?"
+		),
+		byScope: prepareAll(
+			db,
+			`SELECT street_canon, street_norm FROM street_scope_index WHERE scope_kind = ? AND scope = ? LIMIT ${FUZZY_SCOPE_ROW_LIMIT + 1}`
+		),
+	}
+}
+
+/**
+ * Result of a Step 2 (`canonical-alias`) or Step 3 (`fuzzy-edit1`) match through `street_scope_index`.
+ */
+export interface ScopedStreetMatch<Hit> {
+	hit: Hit
+	matchedStreet: StreetKey
+	streetMatch: "canonical-alias" | "fuzzy-edit1"
+}
+
+/**
+ * Runs Step 2 (`canonical-alias`) and Step 3 (`fuzzy-edit1`) over `street_scope_index`
+ * after Step 1 exact lookup missed.
+ *
+ * Step 2 issues one B-tree seek per available scope on `(scope_kind, scope, street_canon)`.
+ * Step 3 scans contiguous scope rows up to {@link FUZZY_SCOPE_ROW_LIMIT},
+ * filters candidates by thoroughfare class and 1-edit Damerau-Levenshtein distance
+ * on the core (length `>= 5`), confirms the exact house number via `probeInScope`,
+ * and abstains unless exactly one distinct `street_norm` confirms.
+ */
+export function searchStreetScopeIndex<Hit>(params: {
+	queries: StreetScopeIndexQueries
+	streetRaw: string
+	locale: StreetLocale
+	tried: ReadonlySet<string>
+	postcodeScope: string | null
+	localityScope: string | null
+	probeInScope: (scopeKind: "postcode" | "locality", streetNorm: StreetKey) => Hit | null
+}): ScopedStreetMatch<Hit> | null {
+	const { queries, streetRaw, locale, tried, postcodeScope, localityScope, probeInScope } = params
+	const canon = canonicalStreetKey(streetRaw, locale)
+
+	if (!canon.key) return null
+
+	const scopes: Array<{ kind: "postcode" | "locality"; scope: string }> = []
+
+	if (postcodeScope) {
+		scopes.push({ kind: "postcode", scope: postcodeScope })
+	}
+
+	if (localityScope) {
+		scopes.push({ kind: "locality", scope: localityScope })
+	}
+
+	if (!scopes.length) return null
+
+	// Step 2: canonical-alias via one B-tree seek per scope.
+	for (const { kind, scope } of scopes) {
+		const aliasRows = queries.byCanon(kind, scope, canon.key)
+
+		for (const { street_norm: streetNorm } of aliasRows) {
+			if (tried.has(streetNorm)) continue
+
+			const hit = probeInScope(kind, streetNorm)
+
+			if (hit) {
+				return { hit, matchedStreet: streetNorm, streetMatch: "canonical-alias" }
+			}
+		}
+	}
+
+	// Step 3: scoped 1-edit fuzzy recovery, unique confirmed street only.
+	if (canon.core.length < MIN_FUZZY_CORE_LENGTH) return null
+
+	for (const { kind, scope } of scopes) {
+		const scopeRows = queries.byScope(kind, scope)
+		const candidates = findFuzzyEdit1Streets(canon, scopeRows)
+
+		if (!candidates.length) continue
+
+		let unique: { hit: Hit; matchedStreet: StreetKey } | null = null
+		let confirmedCount = 0
+
+		for (const candidate of candidates) {
+			const streetNorm = candidate as StreetKey
+			const hit = probeInScope(kind, streetNorm)
+
+			if (!hit) continue
+
+			confirmedCount++
+
+			if (confirmedCount > 1) {
+				return null
+			}
+
+			unique = { hit, matchedStreet: streetNorm }
+		}
+
+		if (confirmedCount === 1 && unique) {
+			return { hit: unique.hit, matchedStreet: unique.matchedStreet, streetMatch: "fuzzy-edit1" }
+		}
+	}
+
+	return null
+}

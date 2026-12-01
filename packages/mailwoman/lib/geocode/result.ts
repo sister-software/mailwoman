@@ -118,12 +118,23 @@ function matchedStreetKeyOf(point: RegisterRowPoint): MatchedKey | null {
 	return { matchedStreet: point.matched_street, streetMatch: point.street_match }
 }
 
-function unfollowedKeyMatch(
+function matchedKeysOf(point: RegisterRowPoint): MatchedKey | null {
+	const num = matchedNumberKeyOf(point)
+	const street = matchedStreetKeyOf(point)
+
+	if (!num && !street) return null
+
+	return { ...num, ...street }
+}
+
+function unfollowedKeyMatches(
 	tier: ResolutionTier,
 	matchedKey: MatchedKey | null,
 	allNodes: readonly AddressNode[],
 	street: string | null
-): UnfollowedComponent | null {
+): UnfollowedComponent[] {
+	const items: UnfollowedComponent[] = []
+
 	if (tier === "address_point" && matchedKey?.numberMatch === "base") {
 		const matchedHouseNumber =
 			allNodes.find((n) => n.tag === "house_number" && n.metadata?.["resolution_tier"] === "address_point") ??
@@ -131,14 +142,24 @@ function unfollowedKeyMatch(
 
 		const value = matchedHouseNumber?.value.trim()
 
-		return value ? { tag: "house_number", value, reason: "house_number_base_fallback" } : null
+		if (value) {
+			items.push({ tag: "house_number", value, reason: "house_number_base_fallback" })
+		}
+	}
+
+	if (tier === "address_point" && matchedKey?.streetMatch === "fuzzy-edit1" && street) {
+		items.push({ tag: "street", value: street, reason: "street_fuzzy_edit1" })
 	}
 
 	if (tier === "interpolated" && matchedKey?.streetMatch === "directional-relaxed" && street) {
-		return { tag: "street", value: street, reason: "street_directional_relaxed" }
+		items.push({ tag: "street", value: street, reason: "street_directional_relaxed" })
 	}
 
-	return null
+	if (tier === "interpolated" && matchedKey?.streetMatch === "fuzzy-edit1" && street) {
+		items.push({ tag: "street", value: street, reason: "street_fuzzy_edit1" })
+	}
+
+	return items
 }
 
 /**
@@ -427,7 +448,7 @@ export function extractGeocodeResult(input: string, tree: AddressTree): GeocodeR
 				}
 			}
 
-			matchedKey = matchedNumberKeyOf(ap)
+			matchedKey = matchedKeysOf(ap)
 		}
 	}
 
@@ -506,11 +527,7 @@ export function extractGeocodeResult(input: string, tree: AddressTree): GeocodeR
 
 	const houseNumber = allNodes.find((n) => n.tag === "house_number")?.value?.trim() || null
 	const street = streetNode ? assembleStreetName(streetNode) || null : null
-	const unfollowedMatch = unfollowedKeyMatch(tier, matchedKey, allNodes, street)
-
-	if (unfollowedMatch) {
-		unfollowed.push(unfollowedMatch)
-	}
+	unfollowed.push(...unfollowedKeyMatches(tier, matchedKey, allNodes, street))
 
 	let countryCode: string | null = null
 

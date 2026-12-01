@@ -1,6 +1,7 @@
 // SPDX-FileCopyrightText: Teffen Ellis and Mailwoman contributors
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
+export * from "#labels/street/canonical"
 export * from "#labels/street/centroid"
 export * from "#labels/street/centroid/schema"
 export * from "#labels/street/morphology/fst/builder"

@@ -512,4 +512,72 @@ describe("matched_key provenance and unfollowed_components (#3511, #3509)", () =
 			{ tag: "street", value: "N Main St", reason: "street_directional_relaxed" },
 		])
 	})
+
+	it("projects canonical-alias street provenance on address_point without flagging unfollowed_components", async () => {
+		const tree = parisTree()
+
+		await applyAddressPoint(
+			tree.roots,
+			lookupAnswering({
+				lat: 48.838023,
+				lon: 2.347122,
+				source: "ban:fr",
+				release: "2026-11-01",
+				localityNorm: "paris",
+				postcode: "75005",
+				matchedNumber: "3 b",
+				numberMatch: "respelled",
+				matchedStreet: "rue des lyonnais",
+				streetMatch: "canonical-alias",
+			})
+		)
+
+		const result = GeocodeResultSchema.parse(extractGeocodeResult(tree.raw, tree))
+
+		expect(result.resolution_tier).toBe("address_point")
+
+		expect(result.matched_key).toEqual({
+			matchedNumber: "3 b",
+			numberMatch: "respelled",
+			matchedStreet: "rue des lyonnais",
+			streetMatch: "canonical-alias",
+		})
+
+		expect(result.unfollowed_components).toBeNull()
+	})
+
+	it("flags a fuzzy-edit1 address-point street match in unfollowed_components while keeping address_point tier", async () => {
+		const tree = parisTree()
+
+		await applyAddressPoint(
+			tree.roots,
+			lookupAnswering({
+				lat: 48.838023,
+				lon: 2.347122,
+				source: "ban:fr",
+				release: "2026-11-01",
+				localityNorm: "paris",
+				postcode: "75005",
+				matchedNumber: "3 b",
+				numberMatch: "written",
+				matchedStreet: "rue des lyonnais",
+				streetMatch: "fuzzy-edit1",
+			})
+		)
+
+		const result = GeocodeResultSchema.parse(extractGeocodeResult(tree.raw, tree))
+
+		expect(result.resolution_tier).toBe("address_point")
+
+		expect(result.matched_key).toEqual({
+			matchedNumber: "3 b",
+			numberMatch: "written",
+			matchedStreet: "rue des lyonnais",
+			streetMatch: "fuzzy-edit1",
+		})
+
+		expect(result.unfollowed_components).toEqual([
+			{ tag: "street", value: "Rue des Lyonnais", reason: "street_fuzzy_edit1" },
+		])
+	})
 })

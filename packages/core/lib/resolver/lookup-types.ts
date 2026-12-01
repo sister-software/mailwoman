@@ -24,14 +24,25 @@ export const NUMBER_MATCH_KINDS = ["written", "respelled", "base"] as const
 export type NumberMatchKind = (typeof NUMBER_MATCH_KINDS)[number]
 
 /**
- * How an interpolated hit's stored street key relates to the query's primary normalized street key.
+ * How an address-point or interpolated hit's stored street key relates to the
+ * query's primary normalized street key.
  *
  * - `written`: matched the primary normalized street key verbatim.
  * - `respelled`: matched an equivalent street-key variant, such as `saint` matching `st`.
  * - `directional-relaxed`: matched the unique street in the postcode
  *   after relaxing a leading or trailing directional.
+ * - `canonical-alias`: matched via the build-time canonical thoroughfare class
+ *   and connector-stripped key, such as `Carrer de Barcelona` matching `CALLE BARCELONA`.
+ * - `fuzzy-edit1`: matched the unique street in the postcode or locality scope within one
+ *   restricted Damerau-Levenshtein edit of the query core, confirmed by the house number.
  */
-export const STREET_MATCH_KINDS = ["written", "respelled", "directional-relaxed"] as const
+export const STREET_MATCH_KINDS = [
+	"written",
+	"respelled",
+	"directional-relaxed",
+	"canonical-alias",
+	"fuzzy-edit1",
+] as const
 
 export type StreetMatchKind = (typeof STREET_MATCH_KINDS)[number]
 
@@ -71,6 +82,14 @@ export interface AddressPointHit {
 	 * How {@link matchedNumber} relates to the query's normalized house number.
 	 */
 	numberMatch?: NumberMatchKind
+	/**
+	 * The stored street key that answered, when the lookup reports key-match provenance.
+	 */
+	matchedStreet?: string
+	/**
+	 * How {@link matchedStreet} relates to the query's primary normalized street key.
+	 */
+	streetMatch?: StreetMatchKind
 }
 
 /**

@@ -8,7 +8,12 @@
 
 import type { Kysely } from "kysely"
 
-import type { NameKey, StreetKey } from "#labels/street/normalize"
+import {
+	populateStreetScopeIndex,
+	type StreetScopeIndexHandle,
+	type StreetScopeIndexTable,
+} from "#address/point/schema"
+import type { NameKey, StreetKey, StreetLocale } from "#labels/street/normalize"
 
 /**
  * One row per street, postcode and commune.
@@ -83,6 +88,7 @@ export interface StreetCentroidTable {
  */
 export interface StreetCentroidDatabase {
 	street_centroid: StreetCentroidTable
+	street_scope_index?: StreetScopeIndexTable
 }
 
 /**
@@ -146,4 +152,20 @@ export async function createStreetCentroidIndexes(db: Kysely<StreetCentroidDatab
 		.execute()
 
 	await db.schema.createIndex("idx_sc_name").on("street_centroid").columns(["name_key"]).execute()
+}
+
+/**
+ * Creates and populates `street_scope_index` from `street_centroid`, keying postcode
+ * scopes with `addressPostcodeKey` and locality scopes from `locality_base`.
+ */
+export async function createStreetCentroidScopeIndex(
+	db: StreetScopeIndexHandle,
+	streetLocale: StreetLocale,
+	options?: { country?: string }
+): Promise<void> {
+	await populateStreetScopeIndex(db, streetLocale, {
+		sourceTable: "street_centroid",
+		localityColumn: "locality_base",
+		...options,
+	})
 }
