@@ -339,4 +339,54 @@ mod tests {
 		let row_shared = make_row("Springfield", "wof-admin", Some("wof-admin-2"), "locality");
 		assert_eq!(readings.target(&row_shared).unwrap(), OutcomeTarget::Ignore);
 	}
+
+	#[test]
+	fn maps_the_seven_cjk_corpus_sources_to_their_readings() {
+		let files = DataFiles::discover();
+		let dir = tempfile::tempdir().unwrap();
+		let masks_path = dir.path().join("masks.json");
+		std::fs::write(
+			&masks_path,
+			serde_json::json!({
+				"geonames_unknown_class_ids": [],
+				"shared_surfaces": []
+			})
+			.to_string(),
+		)
+		.unwrap();
+		let readings = OutcomeReadings::load(&files.outcome_readings, &masks_path).unwrap();
+		let address_idx = readings.head_classes.iter().position(|c| c == "address").unwrap() as i64;
+		let place_idx = readings.head_classes.iter().position(|c| c == "place").unwrap() as i64;
+
+		let cases = [
+			("overture-jp", "JP", "東京都港区芝公園4-2-8", "street", address_idx),
+			("houjin-jp", "JP", "東京都千代田区霞が関1-1-1", "street", address_idx),
+			("juso-kr", "KR", "서울특별시 중구 세종대로 110", "street", address_idx),
+			("localdata-kr", "KR", "서울특별시 종로구 종로 1", "street", address_idx),
+			("overture-tw", "TW", "臺北市信義區市府路1號", "street", address_idx),
+			("gcis-tw", "TW", "臺北市中正區重慶南路一段122號", "street", address_idx),
+			("coarse-placer-cn-units", "CN", "北京市海淀区", "locality", place_idx),
+		];
+
+		for (source, country, raw, tag, expected_idx) in cases {
+			let row = Row {
+				raw: raw.into(),
+				tokens: vec![raw.into()],
+				labels: vec![format!("B-{tag}")],
+				country: Some(country.into()),
+				source: source.into(),
+				source_id: Some(format!("{source}-1")),
+				spans: Some(SpanTriple {
+					starts: vec![0],
+					ends: vec![raw.chars().count() as i64],
+					tags: vec![tag.into()],
+				}),
+			};
+			assert_eq!(
+				readings.target(&row).unwrap(),
+				OutcomeTarget::Hard(expected_idx),
+				"unexpected reading for {source}"
+			);
+		}
+	}
 }

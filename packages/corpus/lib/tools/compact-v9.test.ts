@@ -10,7 +10,7 @@ import { escapeSQLString, openDuckDB } from "#parquet/duckdb"
 import { PARQUET_COLUMNS, type ParquetRow } from "#parquet/schema"
 import { ParquetColumnKind, writeColumnParquetFile, type ParquetColumns } from "#parquet/writers"
 import { useScratchDir } from "#test-kit"
-import { compactCorpusV9, type CompactionReport } from "#tools/compact-v9"
+import { compactCorpusV9, DEFAULT_TIER2_SOURCES, type CompactionReport } from "#tools/compact-v9"
 import { readSplitAttribute, type SplitAttributeFile } from "#tools/overlay/split/attribute"
 
 const FIXTURE_COLUMNS: ParquetColumns = [
@@ -463,5 +463,143 @@ describe("compactCorpusV9", () => {
 
 		expect(unitIDs).toEqual(["tiger-unit-1", "tiger-unit-2", "tiger-unit-3", "tiger-unit-4"])
 		expect(tier2Out.some((row) => row["source_id"] === "nad-unique-1")).toBe(true)
+	})
+
+	it("keeps overture in Tier 1 by default and preserves bare single-letter ES/IT units even under rareSkeletonCap", async () => {
+		expect(DEFAULT_TIER2_SOURCES).not.toContain("overture")
+
+		const inDir = scratch.path("overture-units-in")
+
+		await makeDirectories(inDir)
+
+		const esUnitLabels = ["B-street", "I-street", "I-street", "B-unit", "B-house_number", "B-postcode", "B-locality"]
+		const esUnitTags = ["street", "unit", "house_number", "postcode", "locality"]
+		const itUnitLabels = ["B-locality", "B-street", "I-street", "B-unit", "B-house_number"]
+		const itUnitTags = ["locality", "street", "unit", "house_number"]
+		const czUnitLabels = ["B-street", "B-unit", "B-house_number", "B-locality"]
+		const czUnitTags = ["street", "unit", "house_number", "locality"]
+
+		const overtureRows: ParquetRow[] = [
+			// 5 ES rows sharing one bare single-letter unit skeleton ("calle cruz chiquita p, #, # agaete").
+			...[1, 2, 3, 4, 5].map((n) =>
+				makeRow({
+					raw: `CALLE CRUZ CHIQUITA P, ${n}, 35480 Agaete`,
+					tokens: ["CALLE", "CRUZ", "CHIQUITA", "P", String(n), "35480", "Agaete"],
+					labels: esUnitLabels,
+					span_tags: esUnitTags,
+					span_starts: [0, 20, 23, 26, 32],
+					span_ends: [19, 21, 24, 31, 38],
+					country: "ES",
+					locale: "es-ES",
+					source: "overture",
+					source_id: `overture-es-unit-${n}`,
+				})
+			),
+			// 5 IT rows sharing one bare single-letter unit skeleton ("oristano, via cagliari a #").
+			...[1, 2, 3, 4, 5].map((n) =>
+				makeRow({
+					raw: `Oristano, VIA CAGLIARI A ${n}`,
+					tokens: ["Oristano", "VIA", "CAGLIARI", "A", String(n)],
+					labels: itUnitLabels,
+					span_tags: itUnitTags,
+					span_starts: [0, 10, 23, 25],
+					span_ends: [8, 22, 24, 26],
+					country: "IT",
+					locale: "it-IT",
+					source: "overture",
+					source_id: `overture-it-unit-${n}`,
+				})
+			),
+			// 5 CZ rows sharing one numeric unit skeleton ("palackeho # # vimperk").
+			...[1, 2, 3, 4, 5].map((n) =>
+				makeRow({
+					raw: `Palackeho ${n} ${370 + n}, Vimperk`,
+					tokens: ["Palackeho", String(n), String(370 + n), "Vimperk"],
+					labels: czUnitLabels,
+					span_tags: czUnitTags,
+					span_starts: [0, 10, 12, 17],
+					span_ends: [9, 11, 15, 24],
+					country: "CZ",
+					locale: "cs-CZ",
+					source: "overture",
+					source_id: `overture-cz-unit-${n}`,
+				})
+			),
+		]
+
+		const overturePath = inDir("overture-train.parquet").toString()
+
+		await writeColumnParquetFile(overtureRows, FIXTURE_COLUMNS, overturePath)
+
+		await writeLocalJSONFile(
+			{
+				corpus_version: "v0.9.1-overture-fixture",
+				schema: PARQUET_COLUMNS,
+				rows_per_file: 1_000_000,
+				row_group_size: 50_000,
+				files: [
+					{
+						path: overturePath,
+						source: "overture",
+						split: "train",
+						rows: overtureRows.length,
+						sha256: await sha256File(overturePath),
+					},
+				],
+				counts: { train: overtureRows.length, val: 0, test: 0 },
+				total_rows: overtureRows.length,
+			},
+			inDir("MANIFEST.json")
+		)
+
+		// Default tiers treat overture as Tier 1 and keep all 15 rows untouched.
+		const defaultResult = await compactCorpusV9({
+			inPath: inDir,
+			outDir: scratch.path("overture-default-out"),
+			skeletonCap: 1,
+			rareSkeletonCap: 2,
+		})
+
+		expect(defaultResult.report.sources[0]).toMatchObject({
+			source: "overture",
+			tier: 1,
+			inputTrainRows: 15,
+			keptTrainRows: 15,
+			droppedSkeletonCapRows: 0,
+		})
+
+		// Even when overture is explicitly placed in Tier 2 with rareSkeletonCap=2, the 5 ES
+		// and 5 IT bare single-letter unit rows stay uncapped while the 5 CZ numeric unit rows cap at 2.
+		const tier2Result = await compactCorpusV9({
+			inPath: inDir,
+			outDir: scratch.path("overture-tier2-out"),
+			skeletonCap: 1,
+			rareSkeletonCap: 2,
+			tier2Sources: ["overture"],
+		})
+
+		expect(tier2Result.report.sources[0]).toMatchObject({
+			source: "overture",
+			tier: 2,
+			inputTrainRows: 15,
+			keptTrainRows: 12,
+			droppedSkeletonCapRows: 3,
+		})
+
+		const manifest = await readLocalJSONFile<{ files: Array<{ path: string }> }>(tier2Result.manifestPath)
+
+		using db = await openDuckDB()
+
+		const kept = (
+			await db.runAndReadAll(
+				`SELECT country, count(*) AS n FROM read_parquet('${escapeSQLString(manifest.files[0]!.path)}') GROUP BY country ORDER BY country`
+			)
+		).getRowObjectsJson()
+
+		expect(kept).toEqual([
+			{ country: "CZ", n: "2" },
+			{ country: "ES", n: "5" },
+			{ country: "IT", n: "5" },
+		])
 	})
 })

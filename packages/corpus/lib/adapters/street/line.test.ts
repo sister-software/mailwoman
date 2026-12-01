@@ -28,6 +28,32 @@ describe("splitStreetLine", () => {
 	it("reads a grid house number with its directional letter before or inside the digits", () => {
 		expect(splitStreetLine("N8722 County Road W")).toEqual({ house_number: "N8722", street: "County Road W" })
 		expect(splitStreetLine("40W514 Illinois Route 64")).toEqual({ house_number: "40W514", street: "Illinois Route 64" })
+
+		expect(splitStreetLine("W330N4361 Lakeland Drive")).toEqual({
+			house_number: "W330N4361",
+			street: "Lakeland Drive",
+		})
+
+		expect(splitStreetLine("N85W16110 Appleton Avenue")).toEqual({
+			house_number: "N85W16110",
+			street: "Appleton Avenue",
+		})
+	})
+
+	it("keeps a hyphenated single-letter suffix on the house number without absorbing lettered streets", () => {
+		expect(splitStreetLine("4001 - B Eagleville Road")).toEqual({
+			house_number: "4001 - B",
+			street: "Eagleville Road",
+		})
+
+		expect(splitStreetLine("10-B West State Street")).toEqual({
+			house_number: "10-B",
+			street: "West State Street",
+		})
+
+		// A bare single-letter street name or a hyphenated multi-letter word stays in the street.
+		expect(splitStreetLine("3201 B Street")).toEqual({ house_number: "3201", street: "B Street" })
+		expect(splitStreetLine("498 - Stockman")).toEqual({ house_number: "498", street: "- Stockman" })
 	})
 
 	it("reads a grid house number with its directional spelled out, when two words of street follow", () => {

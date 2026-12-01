@@ -5,8 +5,8 @@
  * Pure classification and sitelink soft-target helpers for the outcome mask generator.
  *
  * GeoNames rows are routed by both feature class (`c6`) and feature code (`c7`).
- * Natural features (`H`/`T`/`U`/`V`), parks (`L`), and transit hubs
- * (`S` with a configured transit code) each receive their identity top-level reading.
+ * Natural features (`H`/`T`/`U`/`V`), transit hubs (`S` or `L` with a configured transit code,
+ * including ports `L.PRT`), and parks/areas (`L`) each receive their identity top-level reading.
  * Unmapped GeoNames rows stay masked.
  *
  * Ambiguous single-span surfaces receive normalized sitelink-weighted target distributions
@@ -134,11 +134,16 @@ function classifyGeonamesFeature(
 
 	if (table.geonames_natural_classes.includes(featureClass)) return "natural"
 
-	if (table.geonames_venue_classes?.includes(featureClass)) return "venue"
-
-	if (featureClass === "S" && featureCode && table.geonames_transit_codes?.includes(featureCode)) {
+	// Check transit codes before class L venue routing because GeoNames classifies ports as `L.PRT`.
+	if (
+		(featureClass === "S" || featureClass === "L") &&
+		featureCode &&
+		table.geonames_transit_codes?.includes(featureCode)
+	) {
 		return "transit"
 	}
+
+	if (table.geonames_venue_classes?.includes(featureClass)) return "venue"
 
 	return null
 }

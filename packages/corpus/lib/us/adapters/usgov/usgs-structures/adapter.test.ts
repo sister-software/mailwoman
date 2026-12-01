@@ -14,12 +14,14 @@ import { workspacePath } from "@mailwoman/core/paths"
 import { JSONSpliterator } from "spliterator"
 import { describe, expect, it } from "vitest"
 
+import { createUnitSplitter } from "#adapters/street/unit"
 import { runAdapter } from "#runner"
 import { readCanonicalRows, useScratchDir } from "#test-kit"
 import {
 	USGOV_USGS_STRUCTURES_ADAPTER_ID,
 	USGOV_USGS_STRUCTURES_DEFAULT_LICENSE,
 	createUSGovUSGSStructuresAdapter,
+	usgsStructureAddress,
 	type USGSStructureFeature,
 } from "#us/adapters/usgov/usgs-structures/adapter"
 import { usgsStructureLayer } from "#us/structures/usgs/layers"
@@ -148,5 +150,145 @@ describe("usgov-usgs-structures adapter", () => {
 				corpusVersion: "0.1.0",
 			})
 		).rejects.toThrow(/only US supported/)
+	})
+
+	it("labels hyphenated letter suffixes, two-axis grid numbers, repeated cities, and repeated state-ZIP tails (#3506)", async () => {
+		const units = await createUnitSplitter()
+
+		// 1. Hyphenated letter suffix stays on the house number.
+		expect(
+			usgsStructureAddress(
+				{ address: "4001 - B Eagleville Road", city: "Eagleville", state: "PA", zipcode: "19403" },
+				units
+			)
+		).toEqual({
+			house_number: "4001 - B",
+			street: "Eagleville Road",
+			locality: "Eagleville",
+			region: "PA",
+			postcode: "19403",
+		})
+
+		// 2. Repeated city at the end of a street line is stripped from the street.
+		expect(
+			usgsStructureAddress(
+				{ address: "655 Walnut Street Big Stone City", city: "Big Stone City", state: "SD", zipcode: "57216" },
+				units
+			)
+		).toEqual({
+			house_number: "655",
+			street: "Walnut Street",
+			locality: "Big Stone City",
+			region: "SD",
+			postcode: "57216",
+		})
+
+		expect(
+			usgsStructureAddress({ address: "US Highway 70 East Otway", city: "Otway", state: "NC", zipcode: "28516" }, units)
+		).toEqual({
+			street: "US Highway 70 East",
+			locality: "Otway",
+			region: "NC",
+			postcode: "28516",
+		})
+
+		expect(
+			usgsStructureAddress(
+				{ address: "State Highway 27, Ozark, AL 36360", city: "Ozark, AL 36360", state: "AL", zipcode: "36360" },
+				units
+			)
+		).toEqual({
+			street: "State Highway 27",
+			locality: "Ozark",
+			region: "AL",
+			postcode: "36360",
+		})
+
+		// 3. Repeated state and ZIP Code tail in `city` is stripped from `locality`.
+		expect(
+			usgsStructureAddress(
+				{ address: "State Highway 34", city: "Matawan, NJ 07747", state: "NJ", zipcode: "07747" },
+				units
+			)
+		).toEqual({
+			street: "State Highway 34",
+			locality: "Matawan",
+			region: "NJ",
+			postcode: "07747",
+		})
+
+		expect(
+			usgsStructureAddress(
+				{ address: "South Seacrest Boulevard", city: "Boynton Beach, Florida 33435", state: "FL", zipcode: "33435" },
+				units
+			)
+		).toEqual({
+			street: "South Seacrest Boulevard",
+			locality: "Boynton Beach",
+			region: "FL",
+			postcode: "33435",
+		})
+
+		expect(
+			usgsStructureAddress(
+				{ address: "Main Street", city: "Raiford, Florda 32083", state: "FL", zipcode: "32083" },
+				units
+			)
+		).toEqual({
+			street: "Main Street",
+			locality: "Raiford",
+			region: "FL",
+			postcode: "32083",
+		})
+
+		expect(
+			usgsStructureAddress(
+				{ address: "100 Main Street", city: "Grand Rapids, MI", state: "MI", zipcode: "49648" },
+				units
+			)
+		).toEqual({
+			house_number: "100",
+			street: "Main Street",
+			locality: "Grand Rapids",
+			region: "MI",
+			postcode: "49648",
+		})
+
+		// 4. Wisconsin two-axis grid address is split into house_number + street.
+		expect(
+			usgsStructureAddress(
+				{ address: "W330N4361 Lakeland Drive", city: "Nashotah", state: "WI", zipcode: "53058" },
+				units
+			)
+		).toEqual({
+			house_number: "W330N4361",
+			street: "Lakeland Drive",
+			locality: "Nashotah",
+			region: "WI",
+			postcode: "53058",
+		})
+
+		// Street names legitimately sharing words with the locality stay whole.
+		expect(
+			usgsStructureAddress({ address: "1200 Camino Del Mar", city: "Del Mar", state: "CA", zipcode: "92014" }, units)
+		).toMatchObject({ house_number: "1200", street: "Camino Del Mar", locality: "Del Mar" })
+
+		expect(
+			usgsStructureAddress(
+				{ address: "1898 Stanton Terrace Southeast", city: "Southeast", state: "DC", zipcode: "20020" },
+				units
+			)
+		).toMatchObject({ house_number: "1898", street: "Stanton Terrace Southeast", locality: "Southeast" })
+
+		expect(
+			usgsStructureAddress({ address: "Avenida de Mesilla", city: "Mesilla", state: "NM", zipcode: "88046" }, units)
+		).toMatchObject({ street: "Avenida de Mesilla", locality: "Mesilla" })
+
+		expect(
+			usgsStructureAddress(
+				{ address: "US Highway 101 North of Ilwaco", city: "Ilwaco", state: "WA", zipcode: "98624" },
+				units
+			)
+		).toMatchObject({ street: "US Highway 101 North of Ilwaco", locality: "Ilwaco" })
 	})
 })
