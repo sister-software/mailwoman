@@ -42,6 +42,7 @@ function emptyScope(overrides: Partial<LocalCIScopeResult["scope"]> = {}): Local
 			lexicon: false,
 			docs: false,
 			rust: false,
+			formal: false,
 			...overrides,
 		},
 	}
