@@ -144,3 +144,112 @@ export function decodeAllSpans(
 
 	return spans
 }
+
+/**
+ * Projects unit-level BIO label ids (such as those emitted by a `byte-stem` encoder over UTF-16 unit spans)
+ * onto per-code-point BIO label ids for {@link decodeRuns}.
+ *
+ * A `B-<tag>` unit labels its first code point `B-<tag>` and its remaining code points `I-<tag>`,
+ * so a multi-character unit (a Hangul word, digit run or Latin word) reconstructs as one span.
+ * When an `I-<tag>` unit immediately follows a unit of the same tag across whitespace,
+ * the intervening whitespace code points take `I-<tag>` to preserve the single span boundary.
+ */
+export function projectUnitLabelsToCodePoints(
+	raw: string,
+	units: ReadonlyArray<{ start: number; end: number }>,
+	unitLabelIDs: readonly number[],
+	labels: readonly string[]
+): number[] {
+	if (units.length !== unitLabelIDs.length) {
+		throw new Error(`unit/label length mismatch: ${units.length} units for ${unitLabelIDs.length} label ids`)
+	}
+
+	const oID = labels.indexOf("O")
+
+	if (oID === -1) throw new Error(`label list has no O entry (${labels.length} labels)`)
+
+	const codePoints = [...raw]
+	const out = new Array<number>(codePoints.length).fill(oID)
+
+	if (!units.length) return out
+
+	const utf16ToCodePoint = new Map<number, number>()
+	let utf16Offset = 0
+
+	for (let cpIndex = 0; cpIndex < codePoints.length; cpIndex++) {
+		utf16ToCodePoint.set(utf16Offset, cpIndex)
+		utf16Offset += codePoints[cpIndex]!.length
+	}
+
+	utf16ToCodePoint.set(utf16Offset, codePoints.length)
+
+	const insideIDByTag = new Map<string, number>()
+
+	for (let index = 0; index < labels.length; index++) {
+		const entry = labels[index]!
+
+		if (entry.startsWith("I-")) {
+			insideIDByTag.set(entry.slice(2), index)
+		}
+	}
+
+	let prevTag: string | null = null
+	let prevCpEnd = 0
+
+	for (let index = 0; index < units.length; index++) {
+		const unit = units[index]!
+		const cpStart = utf16ToCodePoint.get(unit.start)
+		const cpEnd = utf16ToCodePoint.get(unit.end)
+
+		if (cpStart == null || cpEnd == null || cpStart > cpEnd) {
+			throw new Error(`unit ${index} span [${unit.start}, ${unit.end}) is not on code-point boundaries`)
+		}
+
+		const id = unitLabelIDs[index]!
+		const label = id >= 0 ? labels[id] : "O"
+
+		if (typeof label !== "string") {
+			throw new TypeError(`label id ${id} is outside the ${labels.length}-label head`)
+		}
+
+		if (label === "O" || cpStart === cpEnd) {
+			prevTag = null
+			prevCpEnd = cpEnd
+
+			continue
+		}
+
+		const separator = label.indexOf("-")
+		const prefix = label.slice(0, separator)
+		const tag = label.slice(separator + 1)
+		const insideID = insideIDByTag.get(tag) ?? id
+
+		if (
+			prefix === "I" &&
+			prevTag === tag &&
+			prevCpEnd < cpStart &&
+			codePoints.slice(prevCpEnd, cpStart).join("").trim() === ""
+		) {
+			for (let gap = prevCpEnd; gap < cpStart; gap++) {
+				out[gap] = insideID
+			}
+		}
+
+		if (prefix === "B") {
+			out[cpStart] = id
+
+			for (let pos = cpStart + 1; pos < cpEnd; pos++) {
+				out[pos] = insideID
+			}
+		} else {
+			for (let pos = cpStart; pos < cpEnd; pos++) {
+				out[pos] = id
+			}
+		}
+
+		prevTag = tag
+		prevCpEnd = cpEnd
+	}
+
+	return out
+}
