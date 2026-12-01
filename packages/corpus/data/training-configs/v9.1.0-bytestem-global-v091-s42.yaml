@@ -13,10 +13,10 @@
 #   adding overture-jp (2,000,000), juso-kr (2,000,000), and overture-tw (2,000,000).
 #   Temperature smoothing runs at alpha = 0.4, and 1.0e-6 source_weights floors register
 #   source rights without overriding temperature probabilities.
-# - Run length: 85,000 steps x 512 batch = 43,520,000 samples (tier1_share = 0.55 gives
-#   23,936,000 Tier-1 draws = 1.19 full Tier-1 passes, plus 19,584,000 Tier-2 draws).
-# - Wall-clock bound on A100-40GB: 21,620 s conservative preflight bound (6.01 h) under the
-#   32,400 s timeout (~5.02 h projected from v9.0.0's observed 15,931 s for 75,000 steps).
+# - Run length: 80,000 steps x 512 batch = 40,960,000 samples (tier1_share = 0.55 gives
+#   22,528,000 Tier-1 draws = 1.12 full Tier-1 passes, plus 18,432,000 Tier-2 draws).
+# - Wall-clock bound on A100-40GB: 20,455 s conservative preflight bound (5.68 h) under the
+#   32,400 s timeout (~4.72 h projected from v9.0.0's observed 15,931 s for 75,000 steps).
 
 data:
   corpus_dir: /data/corpus/versioned/v0.9.1-compact/corpus-v0.9.1-compact
@@ -537,7 +537,8 @@ data:
     - overture-tw
     - gcis-tw
     - coarse-placer-cn-units
-  train_rows_per_epoch: 43520000
+    - osm-th
+  train_rows_per_epoch: 40960000
   val_rows: 49152
   coarse_filter: true
   code_unit_features: true
@@ -691,7 +692,7 @@ train:
   weight_decay: 0.01
   warmup_steps: 2000
   grad_clip_norm: 1.0
-  max_steps: 85000
+  max_steps: 80000
   eval_every_steps: 5000
   save_every_steps: 5000
   log_every_steps: 50
