@@ -3,6 +3,7 @@
 
 import { temporaryDirectory, type TemporaryDirectory } from "@mailwoman/core/fs/temporary"
 import { copyFileTo } from "@mailwoman/core/fs/writers"
+import { OVERTURE_ID_BASE } from "@mailwoman/core/resolver/synthetic-id-ranges"
 import { allRows, getRow } from "@mailwoman/core/utils"
 import { DatabaseClient } from "@mailwoman/sqlite/client"
 import type { PathBuilder, PathBuilderLike } from "path-ts"
@@ -324,5 +325,128 @@ describe("the candidate ancestors sidecar", () => {
 		expect(intervalOf(built, 1)).toBeNull()
 		expect(intervalOf(built, 2)).toBeNull()
 		expect(intervalContains(intervalOf(built, 11)!, intervalOf(built, 10)!)).toBe(true)
+	})
+
+	test("resolves a missing dependency ancestor to the territory country row for closure, intervals, and qualifier lookup", async () => {
+		const input = scratch.path("dependency-admin.db")
+		const output = scratch.path("dependency-candidate.db")
+
+		const PUERTO_RICO_COUNTRY = 9_000_004_566_966
+		const PUERTO_RICO_DEP = 85_633_729
+		const SAN_JUAN_COUNTY = 102_080_441
+		const SAN_JUAN_PR = 101_919_427
+		const SAN_JUAN_TX = 101_723_479
+
+		const CYPRUS_COUNTRY = 85_632_437
+		const CYPRUS_DEP = 85_632_387
+		const ORMIDIA_CY = 101_803_543
+
+		const DISPUTED_A = 1_729_945_891
+		const DISPUTED_B = 1_729_945_893
+		const DISPUTED_DEP = 136_251_281
+		const DISPUTED_TOWN = 500_001
+
+		const OVERTURE_TERRITORY = OVERTURE_ID_BASE + 10
+		const OVERTURE_DEP = 85_632_697
+		const WOF_UNDER_OVERTURE_ONLY = 500_002
+
+		using db = new DatabaseClient<WOFDatabase>(input)
+
+		db.exec(`
+			CREATE TABLE spr (
+				id INTEGER PRIMARY KEY, name TEXT, placetype TEXT, country TEXT,
+				latitude REAL, longitude REAL,
+				min_latitude REAL, min_longitude REAL, max_latitude REAL, max_longitude REAL,
+				is_current INTEGER, is_deprecated INTEGER
+			);
+			CREATE TABLE place_population (id INTEGER PRIMARY KEY, population INTEGER NOT NULL DEFAULT 0);
+			CREATE TABLE place_search (wof_id INTEGER PRIMARY KEY, alt_names TEXT);
+			CREATE TABLE place_abbr (id INTEGER PRIMARY KEY, abbr TEXT);
+			CREATE TABLE ancestors (id INTEGER, ancestor_id INTEGER, ancestor_placetype TEXT);
+
+			INSERT INTO spr VALUES (${USA}, 'United States', 'country', 'US', 39.0, -97.0, 24.5, -125.0, 49.4, -66.9, -1, 0);
+			INSERT INTO spr VALUES (${TEXAS}, 'Texas', 'region', 'US', 31.0, -99.0, 25.8, -106.6, 36.5, -93.5, -1, 0);
+			INSERT INTO spr VALUES (${SAN_JUAN_TX}, 'San Juan', 'locality', 'US', 26.19, -98.15, 26.1, -98.2, 26.3, -98.1, -1, 0);
+
+			INSERT INTO spr VALUES (${PUERTO_RICO_COUNTRY}, 'Puerto Rico', 'country', 'PR', 18.22, -66.59, 17.9, -67.3, 18.5, -65.2, -1, 0);
+			INSERT INTO spr VALUES (${SAN_JUAN_COUNTY}, 'San Juan', 'county', 'PR', 18.41, -66.06, 18.3, -66.15, 18.47, -65.98, -1, 0);
+			INSERT INTO spr VALUES (${SAN_JUAN_PR}, 'San Juan', 'locality', 'PR', 18.46, -66.11, 18.4, -66.15, 18.47, -66.05, -1, 0);
+
+			INSERT INTO spr VALUES (${CYPRUS_COUNTRY}, 'Cyprus', 'country', 'CY', 35.1, 33.4, 34.6, 32.2, 35.7, 34.6, -1, 0);
+			INSERT INTO spr VALUES (${ORMIDIA_CY}, 'Ormidia', 'locality', 'CY', 34.99, 33.77, 34.95, 33.75, 35.02, 33.8, -1, 0);
+
+			INSERT INTO spr VALUES (${DISPUTED_A}, 'Northern Cyprus', 'country', 'XX', 35.2, 33.4, 35.0, 32.9, 35.7, 34.6, -1, 0);
+			INSERT INTO spr VALUES (${DISPUTED_B}, 'Spratly Islands', 'country', 'XX', 10.0, 114.0, 8.0, 111.0, 12.0, 116.0, -1, 0);
+			INSERT INTO spr VALUES (${DISPUTED_TOWN}, 'Border Town', 'locality', 'XX', 35.2, 33.4, 35.1, 33.3, 35.3, 33.5, -1, 0);
+
+			INSERT INTO spr VALUES (${OVERTURE_TERRITORY}, 'American Samoa', 'country', 'AS', -14.3, -170.7, -14.4, -170.9, -14.2, -170.5, -1, 0);
+			INSERT INTO spr VALUES (${WOF_UNDER_OVERTURE_ONLY}, 'Pago Pago', 'locality', 'AS', -14.27, -170.7, -14.3, -170.75, -14.25, -170.65, -1, 0);
+
+			INSERT INTO place_population VALUES (${SAN_JUAN_TX}, 500000);
+			INSERT INTO place_population VALUES (${SAN_JUAN_PR}, 418140);
+			INSERT INTO place_population VALUES (${PUERTO_RICO_COUNTRY}, 3200000);
+
+			INSERT INTO ancestors VALUES (${SAN_JUAN_TX}, ${TEXAS}, 'region');
+			INSERT INTO ancestors VALUES (${SAN_JUAN_TX}, ${USA}, 'country');
+			INSERT INTO ancestors VALUES (${TEXAS}, ${USA}, 'country');
+
+			-- WOF files Puerto Rico under dependency 85633729, which has no spr row.
+			INSERT INTO ancestors VALUES (${SAN_JUAN_COUNTY}, ${PUERTO_RICO_DEP}, 'dependency');
+			INSERT INTO ancestors VALUES (${SAN_JUAN_PR}, ${SAN_JUAN_COUNTY}, 'county');
+			INSERT INTO ancestors VALUES (${SAN_JUAN_PR}, ${PUERTO_RICO_DEP}, 'dependency');
+
+			-- Cyprus place already carries its country edge beside the dependency edge.
+			INSERT INTO ancestors VALUES (${ORMIDIA_CY}, ${CYPRUS_DEP}, 'dependency');
+			INSERT INTO ancestors VALUES (${ORMIDIA_CY}, ${CYPRUS_COUNTRY}, 'country');
+
+			-- Disputed XX has two country rows, so dependency fallback refuses to guess.
+			INSERT INTO ancestors VALUES (${DISPUTED_TOWN}, ${DISPUTED_DEP}, 'dependency');
+
+			-- Collective Database boundary: WOF row must not link to an Overture country row.
+			INSERT INTO ancestors VALUES (${WOF_UNDER_OVERTURE_ONLY}, ${OVERTURE_DEP}, 'dependency');
+		`)
+
+		await buildCandidateTable({ input, output })
+
+		using built = new DatabaseClient<WOFDatabase>(output, { readOnly: true })
+		using lk = new WOFCandidateTableLookup({ databasePath: output })
+
+		expect(lk.ancestors!(SAN_JUAN_COUNTY)).toEqual([
+			{ id: PUERTO_RICO_COUNTRY, placetype: "country", name: "Puerto Rico" },
+		])
+
+		expect(lk.ancestors!(SAN_JUAN_PR)).toEqual([
+			{ id: SAN_JUAN_COUNTY, placetype: "county", name: "San Juan" },
+			{ id: PUERTO_RICO_COUNTRY, placetype: "country", name: "Puerto Rico" },
+		])
+
+		const prInterval = intervalOf(built, PUERTO_RICO_COUNTRY)!
+		const sjCountyInterval = intervalOf(built, SAN_JUAN_COUNTY)!
+		const sjLocalityInterval = intervalOf(built, SAN_JUAN_PR)!
+
+		expect(intervalContains(prInterval, sjCountyInterval)).toBe(true)
+		expect(intervalContains(prInterval, sjLocalityInterval)).toBe(true)
+
+		// Admin-containment injects San Juan (PR) ahead of the larger US namesake.
+		const hits = await lk.findPlace({
+			text: "San Juan",
+			placetype: "locality",
+			country: "US",
+			regionQualifier: "PR",
+			limit: 5,
+		})
+
+		expect(hits[0]?.id).toBe(SAN_JUAN_PR)
+		expect(hits[0]?.containedByQualifier).toBe(true)
+
+		// The recorded country edge stays unique.
+		expect(lk.ancestors!(ORMIDIA_CY)).toEqual([{ id: CYPRUS_COUNTRY, placetype: "country", name: "Cyprus" }])
+
+		// Ambiguous XX country code receives no synthesized ancestor.
+		expect(lk.ancestors!(DISPUTED_TOWN)).toEqual([])
+
+		// WOF record stays isolated from the Overture country row.
+		expect(lk.ancestors!(WOF_UNDER_OVERTURE_ONLY)).toEqual([])
+		expect(intervalOf(built, WOF_UNDER_OVERTURE_ONLY)).toBeNull()
 	})
 })
