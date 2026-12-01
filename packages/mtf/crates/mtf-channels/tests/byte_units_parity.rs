@@ -5,9 +5,10 @@
 //! `test/fixtures/byte-units-parity.json`, plus end-to-end `Encoder::encode_byte_stem_rows` verification.
 
 use mtf_channels::byte_units::{
-	encode_byte_window, segment_byte_units, ByteUnit, BYTE_PAD_ID, BYTE_VOCAB_SIZE, DEFAULT_BYTE_WINDOW,
+	encode_byte_window, segment_byte_units, units_to_pieces, ByteUnit, BYTE_PAD_ID, BYTE_VOCAB_SIZE,
+	DEFAULT_BYTE_WINDOW,
 };
-use mtf_channels::labels::LabelTable;
+use mtf_channels::labels::{LabelTable, Spans};
 use mtf_channels::{AnchorMode, Encoder, EncoderConfig, Lexicons, RowInput};
 use serde_json::Value;
 use std::collections::HashMap;
@@ -147,4 +148,177 @@ fn encoder_encode_byte_stem_rows_projects_labels_and_byte_windows() {
 	assert_eq!(&out.batch.attention_mask[6..], &[0; 10]);
 	assert_eq!(&out.batch.labels[..6], &[1, 3, 4, 4, 5, 7]);
 	assert_eq!(&out.batch.labels[6..], &[-100; 10]);
+}
+
+#[test]
+fn encoder_encode_byte_stem_rows_preserves_adjacent_same_tag_span_boundaries() {
+	let id_to_label = [
+		"O",
+		"B-region",
+		"I-region",
+		"B-subregion",
+		"I-subregion",
+		"B-dependent_locality",
+		"I-dependent_locality",
+		"B-street",
+		"I-street",
+		"B-house_number",
+		"I-house_number",
+	];
+	let labels_map: HashMap<String, i64> = id_to_label
+		.iter()
+		.enumerate()
+		.map(|(i, &label)| (label.to_owned(), i as i64))
+		.collect();
+	let table = LabelTable::new(
+		&labels_map,
+		&[
+			"region".into(),
+			"subregion".into(),
+			"dependent_locality".into(),
+			"street".into(),
+			"house_number".into(),
+		],
+		-100,
+	)
+	.unwrap();
+	let lexicons = Lexicons {
+		labels: table,
+		locales: vec!["KR".into()],
+		anchor: None,
+		gazetteer: None,
+		country: None,
+		street_type: None,
+		locality_surface: None,
+	};
+	let config = EncoderConfig {
+		max_length: 24,
+		pad_id: 0,
+		anchor_mode: AnchorMode::Gold,
+		gazetteer_choreography: false,
+		code_units: false,
+	};
+	let encoder = Encoder::new(&config, &lexicons, None).unwrap();
+
+	// Spaced Korean with two adjacent `subregion` spans ("천안시", "동남구")
+	// and two adjacent `dependent_locality` spans ("북면", "오곡리").
+	let spaced_raw = "충청남도 천안시 동남구 북면 오곡리 368-2";
+	let spaced_tags: Vec<String> = vec![
+		"region".into(),
+		"subregion".into(),
+		"subregion".into(),
+		"dependent_locality".into(),
+		"dependent_locality".into(),
+		"house_number".into(),
+	];
+	let spaced_row = RowInput {
+		raw: spaced_raw,
+		tokens: &[],
+		labels: &[],
+		spans: Some(Spans {
+			starts: &[0, 5, 9, 13, 16, 20],
+			ends: &[4, 8, 12, 15, 19, 25],
+			tags: &spaced_tags,
+		}),
+	};
+
+	// Unspaced Korean with two adjacent `subregion` spans ("안산시", "단원구").
+	let unspaced_raw = "경기도안산시단원구풍도1길16";
+	let unspaced_tags: Vec<String> = vec![
+		"region".into(),
+		"subregion".into(),
+		"subregion".into(),
+		"street".into(),
+		"house_number".into(),
+	];
+	let unspaced_row = RowInput {
+		raw: unspaced_raw,
+		tokens: &[],
+		labels: &[],
+		spans: Some(Spans {
+			starts: &[0, 3, 6, 9, 13],
+			ends: &[3, 6, 9, 13, 15],
+			tags: &unspaced_tags,
+		}),
+	};
+
+	let out = encoder
+		.encode_byte_stem_rows(&[spaced_row, unspaced_row], DEFAULT_BYTE_WINDOW)
+		.unwrap();
+
+	let decode_row = |row_idx: usize, len: usize| -> Vec<&'static str> {
+		let start = row_idx * 24;
+		out.batch.labels[start..start + len]
+			.iter()
+			.map(|&id| id_to_label[id as usize])
+			.collect()
+	};
+
+	// Units: 충 청 남 도 | 천 안 시 | 동 남 구 | 북 면 | 오 곡 리 | 368 - 2 (18 units)
+	let spaced_labels = decode_row(0, 18);
+	assert_eq!(
+		spaced_labels,
+		vec![
+			"B-region",
+			"I-region",
+			"I-region",
+			"I-region",
+			"B-subregion",          // 천
+			"I-subregion",          // 안
+			"I-subregion",          // 시
+			"B-subregion",          // 동 (new subregion span!)
+			"I-subregion",          // 남
+			"I-subregion",          // 구
+			"B-dependent_locality", // 북
+			"I-dependent_locality", // 면
+			"B-dependent_locality", // 오 (new dependent_locality span!)
+			"I-dependent_locality", // 곡
+			"I-dependent_locality", // 리
+			"B-house_number",       // 368
+			"I-house_number",       // -
+			"I-house_number",       // 2
+		]
+	);
+
+	// Units: 경 기 도 | 안 산 시 | 단 원 구 | 풍 도 1 길 | 16 (14 units)
+	let unspaced_labels = decode_row(1, 14);
+	assert_eq!(
+		unspaced_labels,
+		vec![
+			"B-region",
+			"I-region",
+			"I-region",
+			"B-subregion", // 안
+			"I-subregion", // 산
+			"I-subregion", // 시
+			"B-subregion", // 단 (new subregion span!)
+			"I-subregion", // 원
+			"I-subregion", // 구
+			"B-street",    // 풍
+			"I-street",    // 도
+			"I-street",    // 1
+			"I-street",    // 길
+			"B-house_number",
+		]
+	);
+
+	// Legacy `encode_rows` (SentencePiece path) preserves its original tag-collapsing behavior for v8 parity.
+	let legacy_row = RowInput {
+		raw: spaced_raw,
+		tokens: &[],
+		labels: &[],
+		spans: Some(Spans {
+			starts: &[0, 5, 9, 13, 16, 20],
+			ends: &[4, 8, 12, 15, 19, 25],
+			tags: &spaced_tags,
+		}),
+	};
+	let legacy = encoder
+		.encode_rows(&[legacy_row], |_, raw| Ok(units_to_pieces(&segment_byte_units(raw))))
+		.unwrap();
+	let legacy_labels: Vec<&str> = legacy.labels[..18].iter().map(|&id| id_to_label[id as usize]).collect();
+	assert_eq!(legacy_labels[4], "B-subregion");
+	assert_eq!(legacy_labels[7], "I-subregion");
+	assert_eq!(legacy_labels[10], "B-dependent_locality");
+	assert_eq!(legacy_labels[12], "I-dependent_locality");
 }

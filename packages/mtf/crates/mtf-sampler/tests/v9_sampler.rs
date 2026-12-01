@@ -454,3 +454,80 @@ fn alias_draw_weights_match_exact_ratios_in_o1_across_single_and_multi_file_sour
 		"alias single-file 10:1 ratio {gamma_heavy}/{gamma_light} = {gamma_ratio:.3}, expected ~10.0"
 	);
 }
+
+#[test]
+fn stratified_tier1_multi_file_source_spreads_across_files_and_visits_every_row_once() {
+	let dir = tempfile::tempdir().unwrap();
+	let corpus = dir.path().join("corpus");
+
+	// One Tier 1 source split across two files (1,024 rows per file, 1 row group per file),
+	// so with the default 256-row visit floor each 512-row sweep spans one quarter and visits both files.
+	let per_file = 1_024usize;
+	let total = per_file * 2;
+	let in_rows: Vec<Row> = (0..per_file).map(|i| fixture_row(i, "IN", "multi")).collect();
+	let in_ids: Vec<Option<String>> = (0..per_file).map(|i| Some(format!("in-{i}"))).collect();
+	let us_rows: Vec<Row> = (0..per_file).map(|i| fixture_row(i, "US", "multi")).collect();
+	let us_ids: Vec<Option<String>> = (0..per_file).map(|i| Some(format!("us-{i}"))).collect();
+
+	write_corpus_parquet(
+		&in_rows,
+		&corpus.join("train/multi-in.parquet"),
+		per_file,
+		&WriteOptions {
+			source_ids: Some(in_ids),
+			..Default::default()
+		},
+	);
+	write_corpus_parquet(
+		&us_rows,
+		&corpus.join("train/multi-us.parquet"),
+		per_file,
+		&WriteOptions {
+			source_ids: Some(us_ids),
+			..Default::default()
+		},
+	);
+
+	let cfg = config(
+		&corpus,
+		json!({
+			"country_weights": {"IN": 1.0, "US": 1.0},
+			"read_order": "stratified",
+			"augment_mode": "in_place",
+			"tier1_sources": ["multi"],
+			"tier1_share": 1.0,
+			"shuffle_buffer": 1,
+		}),
+	);
+
+	let rows: Vec<Row> = Sampler::open(&cfg, "train", 19, Some((total * 2) as u64))
+		.unwrap()
+		.rows()
+		.map(|r| r.unwrap())
+		.collect();
+	assert_eq!(rows.len(), total * 2);
+
+	let quarter = total / 4;
+	for (pass_idx, pass) in [rows[..total].as_ref(), rows[total..].as_ref()].into_iter().enumerate() {
+		let unique: HashSet<&str> = pass.iter().map(|r| r.source_id.as_deref().unwrap()).collect();
+		assert_eq!(
+			unique.len(),
+			total,
+			"pass {} must visit every row of both files once (got {} unique of {total})",
+			pass_idx + 1,
+			unique.len()
+		);
+
+		for q in 0..4 {
+			let slice = &pass[q * quarter..(q + 1) * quarter];
+			let in_count = slice.iter().filter(|r| r.country.as_deref() == Some("IN")).count();
+			let us_count = slice.iter().filter(|r| r.country.as_deref() == Some("US")).count();
+			assert!(
+				in_count > 0 && us_count > 0,
+				"pass {} quarter {} must draw from both files, got IN={in_count}, US={us_count}",
+				pass_idx + 1,
+				q + 1
+			);
+		}
+	}
+}

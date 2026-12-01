@@ -150,7 +150,7 @@ export function decodeAllSpans(
  * onto per-code-point BIO label ids for {@link decodeRuns}.
  *
  * A `B-<tag>` unit labels its first code point `B-<tag>` and its remaining code points `I-<tag>`,
- * so a multi-character unit (a Hangul word, digit run or Latin word) reconstructs as one span.
+ * so a multi-character unit (a digit run or Latin word) reconstructs as one span.
  * When an `I-<tag>` unit immediately follows a unit of the same tag across whitespace,
  * the intervening whitespace code points take `I-<tag>` to preserve the single span boundary.
  */
