@@ -22,9 +22,12 @@ import {
 } from "@mailwoman/core/resolver"
 import type { ResolveOutcome } from "@mailwoman/core/resolver/outcome"
 import { PLACETYPE_SPECIFICITY } from "@mailwoman/gazetteer/whosonfirst/placetypes/specificity"
+import type { LatLonBounds } from "@mailwoman/spatial"
+import { latLonBoundsContain } from "@mailwoman/spatial/bbox"
 import { haversine } from "@mailwoman/spatial/geometries/point/distance"
 
 import { decorateNode, isResolvedWithCoord, placeOfNode } from "#decorate-node"
+import { resolvedNodeExtent } from "#extent-winner"
 import { findRescoreCandidate, hasResolvedPlace, postcodeCodeSubset } from "#span-rescore"
 
 const TRACE_CANDIDATE_CAP = 10
@@ -528,7 +531,8 @@ async function reconcileLocalitiesToAnchor(
 	roots: readonly AddressNode[],
 	anchor: { lat: number; lon: number },
 	thresholdKm: number,
-	findNear?: (node: AddressNode) => Promise<readonly ResolvedPlace[]>
+	findNear?: (node: AddressNode) => Promise<readonly ResolvedPlace[]>,
+	anchorBounds?: LatLonBounds | null
 ): Promise<Array<{ node: AddressNode; gapKm: number; repicked: boolean }>> {
 	const far: Array<{ node: AddressNode; gapKm: number; repicked: boolean }> = []
 
@@ -542,6 +546,10 @@ async function reconcileLocalitiesToAnchor(
 
 	for (const node of walkNodes(roots)) {
 		if ((node.tag !== "locality" && node.tag !== "dependent_locality") || !isResolvedWithCoord(node)) continue
+
+		// A locality whose coordinate lies inside the postcode's own bounding box is spatially
+		// consistent with a wide rural postcode even when their centroids sit far apart.
+		if (anchorBounds && latLonBoundsContain(anchorBounds, node.lat!, node.lon!)) continue
 
 		const gapKm = haversine(anchor.lat, anchor.lon, node.lat!, node.lon!)
 
@@ -646,21 +654,31 @@ export const DEFAULT_POSTCODE_MAX_MOVE_KM = 300
 export async function applyPostcodeConsistency(
 	roots: readonly AddressNode[],
 	thresholdKm: number,
-	maxMoveKm = DEFAULT_POSTCODE_MAX_MOVE_KM
+	maxMoveKm = DEFAULT_POSTCODE_MAX_MOVE_KM,
+	respectPostcodeExtent = false
 ): Promise<void> {
-	let anchor: { lat: number; lon: number } | null = null
+	let anchorNode: AddressNode | null = null
 
 	for (const n of walkNodes(roots)) {
 		if (n.tag === "postcode" && !isShapeExcludedPostcode(n) && isResolvedWithCoord(n)) {
-			anchor = { lat: n.lat!, lon: n.lon! }
+			anchorNode = n
 
 			break
 		}
 	}
 
-	if (!anchor) return
+	if (!anchorNode) return
 
-	for (const { node, gapKm, repicked } of await reconcileLocalitiesToAnchor(roots, anchor, thresholdKm)) {
+	const anchor = { lat: anchorNode.lat!, lon: anchorNode.lon! }
+	const anchorBounds = respectPostcodeExtent ? resolvedNodeExtent(anchorNode) : null
+
+	for (const { node, gapKm, repicked } of await reconcileLocalitiesToAnchor(
+		roots,
+		anchor,
+		thresholdKm,
+		undefined,
+		anchorBounds
+	)) {
 		if (repicked) {
 			node.metadata = { ...node.metadata, postcode_repicked: true }
 

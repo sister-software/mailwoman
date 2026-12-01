@@ -12,6 +12,8 @@ import type { AddressNode } from "@mailwoman/core/decoder"
 import { PLACETYPE_SPECIFICITY } from "@mailwoman/gazetteer/whosonfirst/placetypes/specificity"
 import { areaPostcodeLeadsLocality, isUnitGradePostcodeHit } from "@mailwoman/postcode/systems"
 
+import { readExtentWinner } from "#extent-winner"
+
 /**
  * The admin fallback order when the postcode leads, with the JP rungs beside their
  * Latin counterparts and `municipality` above `district`.
@@ -97,10 +99,26 @@ export function adminLadderFor(postcode: ResolvedPostcodeHit | null): ReadonlyAr
 }
 
 /**
- * The ladder for a flat list of resolved nodes, reading `country` from the resolver's
- * placement rather than a caller's requested scope.
+ * The ladder for a flat list of resolved nodes.
+ *
+ * It reads `country` from the resolver's placement rather than a caller's requested scope.
+ * An `extent_winner` stamp on a resolved `postcode` or `locality` overrides the ladder.
  */
 export function adminLadderForNodes(nodes: readonly AddressNode[]): ReadonlyArray<string> {
+	for (const node of nodes) {
+		if (node.lat == null || node.lon == null) continue
+
+		const extentWinner = readExtentWinner(node)
+
+		if (extentWinner?.chosenTier === "postcode" && node.tag === "postcode") {
+			return ADMIN_LADDER_POSTCODE_FIRST
+		}
+
+		if (extentWinner?.chosenTier === "locality" && node.tag === "locality") {
+			return ADMIN_LADDER_LOCALITY_FIRST
+		}
+	}
+
 	const node = nodes.find((n) => n.tag === "postcode" && n.lat != null && n.lon != null)
 
 	if (!node) return ADMIN_LADDER_LOCALITY_FIRST

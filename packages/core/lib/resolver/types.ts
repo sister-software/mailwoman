@@ -483,6 +483,7 @@ export interface ResolveSwitches {
 	formerDivisions: boolean
 	scopeCountryRetrieval: boolean
 	siblingLocalityContainment: boolean
+	extentAdminWinner: boolean
 	diagnoseUnreachable: boolean
 }
 
@@ -507,6 +508,7 @@ export const RESOLVE_SWITCH_DEFAULTS: Readonly<ResolveSwitches> = {
 	formerDivisions: false,
 	scopeCountryRetrieval: false,
 	siblingLocalityContainment: true,
+	extentAdminWinner: false,
 	diagnoseUnreachable: false,
 }
 
@@ -786,6 +788,18 @@ export interface ResolveOpts {
 	 * @defaultValue {@linkcode RESOLVE_SWITCH_DEFAULTS}
 	 */
 	siblingLocalityContainment?: boolean
+	/**
+	 * Picks the smallest-extent coherent `street`, `postcode`, or `locality` candidate.
+	 *
+	 * Applies only when rooftop and interpolation tiers miss.
+	 * A finer candidate beats a coarser one only inside the coarser bounding box.
+	 *
+	 * Both places must agree on country when resolved.
+	 * A missing bounding box falls back to the existing admin ladder instead of zero area.
+	 *
+	 * @defaultValue {@linkcode RESOLVE_SWITCH_DEFAULTS}
+	 */
+	extentAdminWinner?: boolean
 	/**
 	 * The request's outcome hint, filter and head order.
 	 *

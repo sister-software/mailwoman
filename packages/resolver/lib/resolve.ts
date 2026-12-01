@@ -47,6 +47,7 @@ import {
 	scopedSublocalityCandidates,
 } from "#bare-toponym-race"
 import { decorateNode } from "#decorate-node"
+import { applyExtentAdminWinner } from "#extent-winner"
 import { filterQuery } from "#outcome/fetch"
 import { orderSpanByOutcome, outcomeFetches, outcomePickStamps, outcomeState, spanLayerCandidates } from "#outcome/walk"
 import {
@@ -326,7 +327,12 @@ class WOFResolver implements Resolver {
 
 		// Postcode/locality consistency pass (default on).
 		if (opts.postcodeConsistency) {
-			await applyPostcodeConsistency(newRoots, consistencyThresholdKm, opts.postcodeConsistencyMaxMoveKm)
+			await applyPostcodeConsistency(
+				newRoots,
+				consistencyThresholdKm,
+				opts.postcodeConsistencyMaxMoveKm,
+				opts.extentAdminWinner
+			)
 		}
 
 		// A register can key a borough's or neighborhood's addresses to an ancestor's name,
@@ -374,6 +380,11 @@ class WOFResolver implements Resolver {
 		// Optional street-centroid tier runs last.
 		if (opts.streetCentroids) {
 			applyStreetCentroid(newRoots, tree.raw, opts.streetCentroids, opts.streetCountryHints ?? [])
+		}
+
+		// Optional extent-based selection across coherent street, postcode, and locality candidates.
+		if (opts.extentAdminWinner) {
+			applyExtentAdminWinner(newRoots)
 		}
 
 		// A value no current division answered is accepted when a former division of that name covered the settlement.
