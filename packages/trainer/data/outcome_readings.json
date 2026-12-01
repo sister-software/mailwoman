@@ -120,6 +120,7 @@
 		"spliced-suffix-boundary": "address",
 		"spliced-trailing-region-ca-bare": "place",
 		"spliced-trailing-region-es-v28": "address",
+		"spliced-trailing-region-structured": "place",
 		"spliced-trailing-region-us": "address",
 		"spliced-unit": "address",
 		"spliced-unit-v30": "address",
