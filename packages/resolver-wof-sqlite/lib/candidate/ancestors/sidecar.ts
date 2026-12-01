@@ -21,10 +21,38 @@ import type { PlaceAttrs } from "#candidate/place-attrs"
 import type { CandidateDatabase } from "#candidate/schema"
 import type { WOFDatabase } from "#schema"
 
+interface CountryLookup {
+	overture: Map<number, number | null>
+	rest: Map<number, number | null>
+}
+
 /**
- * Build the ancestors sidecar (closure rows plus interval labels) from the source
- * `ancestors` table, excluding self rows and placetypes outside the containment ladder.
- * an edge to a parent with no current `spr` row is dropped and counted.
+ * Indexes each country code that has a unique current `country` row per part.
+ *
+ * A code shared by multiple `country` rows in a part (such as `XX`) maps to null.
+ */
+function indexUniqueCountries(attrs: ReadonlyMap<number, PlaceAttrs>, countryPtID: number): CountryLookup {
+	const overture = new Map<number, number | null>()
+	const rest = new Map<number, number | null>()
+
+	for (const [sid, place] of attrs) {
+		if (place.ptid !== countryPtID) continue
+
+		const target = isOverturePartID(sid) ? overture : rest
+		target.set(place.cid, target.has(place.cid) ? null : sid)
+	}
+
+	return { overture, rest }
+}
+
+/**
+ * Build the ancestors sidecar (closure rows and interval labels) from `ancestors`.
+ *
+ * Excludes self rows and placetypes outside the containment ladder.
+ * An edge to a parent with no current `spr` row is dropped and counted.
+ *
+ * WOF files territories such as Puerto Rico under `dependency` with no `spr` row.
+ * A place with a `dependency` edge links to its part's unique `country` row.
  */
 export async function buildAncestorsSidecar(ctx: {
 	src: DatabaseClient<WOFDatabase>
@@ -39,6 +67,23 @@ export async function buildAncestorsSidecar(ctx: {
 	await createCandidateAncestorTable(ctx.out)
 	await createCandidateIntervalTable(ctx.out)
 
+	const countryPtID = ptID("country")
+	const countriesByPart = indexUniqueCountries(attrs, countryPtID)
+
+	const resolveDependencyCountry = (id: number): number | null => {
+		const child = attrs.get(id)
+
+		if (!child || child.ptid === countryPtID) return null
+
+		const countryID = isOverturePartID(id)
+			? countriesByPart.overture.has(child.cid)
+				? countriesByPart.overture.get(child.cid)
+				: countriesByPart.rest.get(child.cid)
+			: countriesByPart.rest.get(child.cid)
+
+		return typeof countryID === "number" && countryID !== id ? countryID : null
+	}
+
 	const insAncestor = out.prepare(
 		`INSERT INTO ${CANDIDATE_ANCESTOR_TABLE} VALUES (${CANDIDATE_ANCESTOR_COLUMNS.map(() => "?").join(", ")})`
 	)
@@ -51,14 +96,28 @@ export async function buildAncestorsSidecar(ctx: {
 
 	let ancestorRows = 0
 	let ancestorPlaces = 0
+	let dependencyFallbacks = 0
 	let droppedParents = 0
 
 	// The stream is grouped by child id, so each flush owns one place.
 	let childID = -1
 	let edges: Array<{ aid: number; apt: string }> = []
+	let hasDependency = false
 
 	const flush = (): void => {
-		if (childID < 0 || !edges.length) return
+		if (childID < 0) return
+
+		if (hasDependency && !edges.some((edge) => edge.apt === "country")) {
+			const countryID = resolveDependencyCountry(childID)
+
+			if (typeof countryID === "number") {
+				edges.push({ aid: countryID, apt: "country" })
+
+				dependencyFallbacks++
+			}
+		}
+
+		if (!edges.length) return
 
 		// Deterministic nearest-first: containment depth descending, then ancestor id ascending,
 		// matching the FTS backend's `ancestorLineage` ordering across rebuilds.
@@ -113,11 +172,18 @@ export async function buildAncestorsSidecar(ctx: {
 			flush()
 			childID = id
 			edges = []
+			hasDependency = false
 		}
 
 		if (!attrs.has(id)) continue
 
 		const apt = String(r.ancestor_placetype ?? "")
+
+		if (apt === "dependency") {
+			hasDependency = true
+
+			continue
+		}
 
 		if (placetypeDepth(apt) === 0) continue
 
@@ -200,6 +266,9 @@ export async function buildAncestorsSidecar(ctx: {
 		"ancestors",
 		`${ancestorRows.toLocaleString()} closure rows across ${ancestorPlaces.toLocaleString()} places; ` +
 			`${preOf.size.toLocaleString()} interval labels` +
+			(dependencyFallbacks
+				? `; ${dependencyFallbacks.toLocaleString()} dependency ancestors resolved to territory country rows`
+				: "") +
 			(droppedParents ? `; ${droppedParents.toLocaleString()} edges dropped (parent has no current spr row)` : "") +
 			(cycleSkipped ? `; ${cycleSkipped.toLocaleString()} places skipped (canonical-parent cycle)` : "")
 	)
