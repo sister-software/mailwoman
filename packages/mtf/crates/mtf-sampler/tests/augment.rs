@@ -12,7 +12,7 @@ use mtf_sampler::augment::splice::{
 	drop_separator_punct, expand_token, glue_region_postcode, lowercase_row, splice_expansion, token_spans,
 	upper_case_row,
 };
-use mtf_sampler::augment::{augment_row, PostcodeMoveOutcomes};
+use mtf_sampler::augment::{augment_row, augment_row_in_place, PostcodeMoveOutcomes};
 use mtf_sampler::pyrandom::PyRandom;
 use mtf_sampler::{AugmentProbabilities, Row, SpanTriple};
 use std::collections::HashMap;
@@ -399,6 +399,87 @@ fn the_glue_shifts_the_spans_with_the_splice() {
 #[test]
 fn the_glue_of_a_row_without_spans_writes_no_spans() {
 	assert!(glue_region_postcode(&glue_row(), 4).unwrap().spans.is_none());
+}
+
+#[test]
+fn the_glue_skips_comma_gap_with_straddling_region_span_and_still_glues_whitespace_gap() {
+	let thai = with_spans(
+		from(
+			row(
+				"84, Ko Wai, Nakhon Nayok, 26130",
+				&["84", "Ko", "Wai", "Nakhon", "Nayok", "26130"],
+				&[
+					"B-house_number",
+					"B-locality",
+					"I-locality",
+					"B-region",
+					"I-region",
+					"B-postcode",
+				],
+			),
+			"TH",
+			"osm-th",
+		),
+		&[0, 4, 12, 26],
+		&[2, 10, 25, 31],
+		&["house_number", "locality", "region", "postcode"],
+	);
+	assert_eq!(glue_region_postcode(&thai, 4).unwrap(), thai);
+
+	let p = AugmentProbabilities {
+		glue: 1.0,
+		..Default::default()
+	};
+	let in_place = augment_row_in_place(
+		thai.clone(),
+		&mut rng(42),
+		&p,
+		0.0,
+		None,
+		&mut PostcodeMoveOutcomes::default(),
+	)
+	.unwrap();
+	assert_eq!(in_place, thai);
+
+	let austin = with_spans(
+		row(
+			"Austin TX 78701",
+			&["Austin", "TX", "78701"],
+			&["B-locality", "B-region", "B-postcode"],
+		),
+		&[0, 7, 10],
+		&[6, 9, 15],
+		&["locality", "region", "postcode"],
+	);
+	let glued = glue_region_postcode(&austin, 1).unwrap();
+	assert_eq!(glued.raw, "Austin TX78701");
+	assert_eq!(
+		span_texts(&glued),
+		texts(&[("locality", "Austin"), ("region", "TX"), ("postcode", "78701")])
+	);
+	assert_span_invariants(&glued);
+}
+
+#[test]
+fn the_glue_skips_a_span_overlapping_a_pure_whitespace_gap() {
+	let base = row(
+		"Austin TX 78701",
+		&["Austin", "TX", "78701"],
+		&["B-locality", "B-region", "B-postcode"],
+	);
+	let trailing_space_span = with_spans(
+		base.clone(),
+		&[0, 7, 10],
+		&[6, 10, 15],
+		&["locality", "region", "postcode"],
+	);
+	assert_eq!(
+		glue_region_postcode(&trailing_space_span, 1).unwrap(),
+		trailing_space_span
+	);
+
+	let enclosing_span = with_spans(base, &[0, 7], &[6, 15], &["locality", "region"]);
+	assert_eq!(glue_region_postcode(&enclosing_span, 1).unwrap(), enclosing_span);
 }
 
 #[test]

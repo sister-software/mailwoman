@@ -203,21 +203,44 @@ pub fn expand_token(tokens: &[String], labels: &[String], idx: usize, expansion:
 
 /// The row with the whitespace between the region token at `idx` and the postcode token after it removed from `raw`.
 /// The tokens and labels stay split, because the tokens are located by substring search.
+///
+/// Returns `row` unchanged when the gap between the two tokens is empty or holds a non-whitespace character, or when
+/// any span overlaps the gap `[region_end, postcode_begin)`.
 pub fn glue_region_postcode(row: &Row, idx: usize) -> Result<Row> {
 	let raw = row.chars();
 	let spans = token_spans(&raw, &row.tokens)?;
 	let region_end = spans[idx].1;
 	let postcode_begin = spans[idx + 1].0;
+	if region_end >= postcode_begin
+		|| raw[region_end..postcode_begin]
+			.iter()
+			.any(|&c| !python_text::is_space(c))
+	{
+		return Ok(row.clone());
+	}
+	let gap_start = region_end as i64;
+	let gap_end = postcode_begin as i64;
+	let triple = row.span_triple()?;
+	if let Some(triple) = triple {
+		let overlaps_gap = triple
+			.starts
+			.iter()
+			.zip(&triple.ends)
+			.any(|(&start, &end)| end > gap_start && start < gap_end);
+		if overlaps_gap {
+			return Ok(row.clone());
+		}
+	}
 	let edit = SingleEdit {
-		start: region_end as i64,
-		end: postcode_begin as i64,
+		start: gap_start,
+		end: gap_end,
 		replacement_len: 0,
 	};
 	let mut out = Row {
 		raw: string(&raw[..region_end]) + &string(&raw[postcode_begin..]),
 		..row.clone()
 	};
-	if let Some(triple) = row.span_triple()? {
+	if let Some(triple) = triple {
 		out.spans = Some(edit.retarget_spans(triple, false, |start, end| {
 			format!(
 				"span [{start}, {end}) straddles the glue gap [{region_end}, {postcode_begin}) (raw={})",
