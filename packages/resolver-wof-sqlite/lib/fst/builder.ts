@@ -16,6 +16,7 @@ import { allRows, getRow } from "@mailwoman/core/utils"
 import { DatabaseClient } from "@mailwoman/sqlite/client"
 import { resolvePath } from "path-ts"
 
+import { buildFSTDel1Sidecar, type BuiltFSTDel1Sidecar } from "#fst/del1-sidecar"
 import { readWOFSourceIdentity } from "#fst/freshness"
 import type { FSTNode } from "#fst/matcher"
 import { FSTMatcher, normalizeTokens } from "#fst/matcher"
@@ -65,6 +66,7 @@ export async function buildFSTFromWOF(opts: BuildFSTOpts): Promise<{
 	matcher: FSTMatcher
 	provenance: FSTProvenance
 	result: BuildFSTResult
+	del1Sidecar?: BuiltFSTDel1Sidecar
 }> {
 	const countries = opts.countries ?? DEFAULT_COUNTRIES
 	const placetypes = opts.placetypes ?? DEFAULT_PLACETYPES
@@ -382,6 +384,10 @@ export async function buildFSTFromWOF(opts: BuildFSTOpts): Promise<{
 			: { exclusionPolicy: null, excludedInsertions: null }),
 	}
 
+	const del1Sidecar = opts.buildDel1Sidecar
+		? buildFSTDel1Sidecar(matcher, opts.buildDel1Sidecar === true ? {} : opts.buildDel1Sidecar)
+		: undefined
+
 	return {
 		matcher,
 		provenance,
@@ -391,5 +397,6 @@ export async function buildFSTFromWOF(opts: BuildFSTOpts): Promise<{
 			edgeCount,
 			tokenCount: insertCount,
 		},
+		...(del1Sidecar ? { del1Sidecar } : {}),
 	}
 }

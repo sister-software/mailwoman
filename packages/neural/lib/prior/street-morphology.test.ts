@@ -9,7 +9,7 @@
  */
 
 import type { AncestrieMatch } from "@mailwoman/ancestrie"
-import { describe, expect, it } from "vitest"
+import { describe, expect, it, vi } from "vitest"
 
 import { STAGE3_BIO_LABELS } from "#labels"
 import type { FSTMatcherLike, FSTPlaceEntryLike } from "#prior/fst"
@@ -233,6 +233,101 @@ describe("buildStreetMorphologyEmissionPriors", () => {
 			const matrix = buildStreetMorphologyEmissionPriors(fst, pieces, STAGE3_BIO_LABELS)
 
 			expect(matrix[1]![labelCol("B-street_suffix")]!).toBeGreaterThan(0)
+		})
+	})
+
+	describe("punctuation-aware 1-char street prefixes and fuzzy morphology recovery (fuzzyFSTPrior)", () => {
+		const emptyFST = mockAffixFST([])
+
+		it("leaves punctuation-qualified 1-char prefixes off by default", () => {
+			for (const input of ["C/ de Atocha", "C. del Amparo", "R. Augusta", "V. Roma"]) {
+				const matrix = buildStreetMorphologyEmissionPriors(emptyFST, makePieces(input), STAGE3_BIO_LABELS)
+
+				for (const row of matrix) {
+					expect(row.every((v) => v === 0)).toBe(true)
+				}
+			}
+		})
+
+		it.each(["C/ de Atocha", "C. del Amparo", "R. Augusta", "V. Roma"])(
+			"fires street_prefix and following neighbor bias for %s when fuzzyFSTPrior is true",
+			(input) => {
+				const matrix = buildStreetMorphologyEmissionPriors(emptyFST, makePieces(input), STAGE3_BIO_LABELS, {
+					fuzzyFSTPrior: true,
+				})
+
+				expect(matrix[0]![labelCol("B-street_prefix")]).toBe(3)
+				expect(matrix[0]![labelCol("B-street_suffix")]).toBe(0)
+				expect(matrix[1]![labelCol("B-street")]).toBe(2)
+				expect(matrix[1]![labelCol("B-dependent_locality")]).toBe(-2)
+			}
+		)
+
+		it("handles split punctuation pieces such as ['▁C', '/'] and byte-stem ['C', '/']", () => {
+			const spPieces = [
+				{ piece: "▁C", start: 0, end: 1 },
+				{ piece: "/", start: 1, end: 2 },
+				{ piece: "▁de", start: 3, end: 5 },
+				{ piece: "▁Atocha", start: 6, end: 12 },
+			]
+
+			const spMatrix = buildStreetMorphologyEmissionPriors(emptyFST, spPieces, STAGE3_BIO_LABELS, {
+				fuzzyFSTPrior: true,
+			})
+
+			expect(spMatrix[0]![labelCol("B-street_prefix")]).toBe(3)
+			expect(spMatrix[1]![labelCol("I-street_prefix")]).toBe(3)
+			expect(spMatrix[2]![labelCol("B-street")]).toBe(2)
+
+			const byteStemPieces = [
+				{ piece: "C", start: 0, end: 1 },
+				{ piece: ".", start: 1, end: 2 },
+				{ piece: "del", start: 3, end: 6 },
+				{ piece: "Amparo", start: 7, end: 13 },
+			]
+
+			const bsMatrix = buildStreetMorphologyEmissionPriors(emptyFST, byteStemPieces, STAGE3_BIO_LABELS, {
+				fuzzyFSTPrior: true,
+			})
+
+			expect(bsMatrix[0]![labelCol("B-street_prefix")]).toBe(3)
+			expect(bsMatrix[1]![labelCol("I-street_prefix")]).toBe(3)
+			expect(bsMatrix[2]![labelCol("B-street")]).toBe(2)
+		})
+
+		it.each(["Apt C", "Unit V", "Suite R", "100 Main St Apt C.", "John R. Smith", "C.", "C., Madrid"])(
+			"never fires on bare letters, unit designators, middle initials, or standalone tokens: %s",
+			(input) => {
+				const matrix = buildStreetMorphologyEmissionPriors(emptyFST, makePieces(input), STAGE3_BIO_LABELS, {
+					fuzzyFSTPrior: true,
+				})
+
+				for (const row of matrix) {
+					expect(row.every((v) => v === 0)).toBe(true)
+				}
+			}
+		)
+
+		it("recovers a misspelled street affix through del1Sidecar at 0.5x attenuation and skips sidecar on exact hits", () => {
+			const lookupFuzzyToken = vi.fn((q: string) => (q === "aveneu" ? ["avenue"] : []))
+			const fst = { ...mockAffixFST(["avenue"]), del1Sidecar: { lookupFuzzyToken } }
+
+			const fuzzyMatrix = buildStreetMorphologyEmissionPriors(fst, makePieces("5th Aveneu"), STAGE3_BIO_LABELS, {
+				fuzzyFSTPrior: true,
+			})
+
+			expect(fuzzyMatrix[1]![labelCol("B-street_prefix")]).toBeCloseTo(1.5, 5)
+			expect(fuzzyMatrix[1]![labelCol("B-street_suffix")]).toBeCloseTo(1.5, 5)
+			expect(fuzzyMatrix[0]![labelCol("B-street")]).toBeCloseTo(1, 5)
+			expect(fuzzyMatrix[0]![labelCol("B-dependent_locality")]).toBeCloseTo(-1, 5)
+
+			lookupFuzzyToken.mockClear()
+
+			buildStreetMorphologyEmissionPriors(fst, makePieces("5th Avenue"), STAGE3_BIO_LABELS, {
+				fuzzyFSTPrior: true,
+			})
+
+			expect(lookupFuzzyToken).not.toHaveBeenCalled()
 		})
 	})
 })

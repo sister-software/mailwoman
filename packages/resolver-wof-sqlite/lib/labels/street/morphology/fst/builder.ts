@@ -35,6 +35,7 @@ import { PathBuilder, type PathBuilderLike } from "path-ts"
 import { TextSpliterator } from "spliterator"
 import { Globerator } from "spliterator/node/fs"
 
+import { buildFSTDel1Sidecar, type BuildFSTDel1SidecarOpts, type BuiltFSTDel1Sidecar } from "#fst/del1-sidecar"
 import type { FSTNode } from "#fst/matcher"
 import { FSTMatcher, normalizeTokens } from "#fst/matcher"
 import type { FSTProvenance, PlaceEntry } from "#fst/types"
@@ -95,6 +96,12 @@ export interface BuildStreetMorphologyFSTOpts {
 	 */
 	excludedVariants?: ReadonlySet<string>
 	/**
+	 * When set, builds a companion `FD1\0` 1-delete fuzzy token sidecar over the morphology FST.
+	 *
+	 * Pass `true` for defaults or an options object to override thresholds.
+	 */
+	buildDel1Sidecar?: boolean | BuildFSTDel1SidecarOpts
+	/**
 	 * Optional progress callback.
 	 */
 	onProgress?: (phase: string, detail?: string) => void
@@ -107,6 +114,7 @@ export interface BuildStreetMorphologyFSTResult {
 	variantCount: number
 	insertCount: number
 	locales: string[]
+	del1Sidecar?: BuiltFSTDel1Sidecar
 }
 
 /**
@@ -294,6 +302,10 @@ export async function buildStreetMorphologyFST(
 		excludedInsertions: null,
 	}
 
+	const del1Sidecar = opts.buildDel1Sidecar
+		? buildFSTDel1Sidecar(matcher, opts.buildDel1Sidecar === true ? {} : opts.buildDel1Sidecar)
+		: undefined
+
 	return {
 		matcher,
 		provenance,
@@ -301,5 +313,6 @@ export async function buildStreetMorphologyFST(
 		variantCount,
 		insertCount,
 		locales,
+		...(del1Sidecar ? { del1Sidecar } : {}),
 	}
 }

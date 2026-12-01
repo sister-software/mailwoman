@@ -7,6 +7,8 @@
 
 import type { PathBuilderLike } from "path-ts"
 
+import type { BuildFSTDel1SidecarOpts } from "#fst/del1-sidecar"
+
 /**
  * One place that a token sequence in the FST accepts.
  */
@@ -169,6 +171,12 @@ export interface BuildFSTOpts {
 	 * A place reachable under several surfaces records each surface's own count.
 	 */
 	surfaceCountryCounts?: ReadonlyMap<string, number>
+	/**
+	 * When set, builds a companion `FD1\0` 1-delete fuzzy token sidecar from the resulting FST.
+	 *
+	 * Pass `true` for defaults or an options object to override thresholds.
+	 */
+	buildDel1Sidecar?: boolean | BuildFSTDel1SidecarOpts
 	onProgress?: (phase: string, detail?: string) => void
 }
 

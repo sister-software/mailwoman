@@ -5,7 +5,7 @@ import type { AncestrieMatch } from "@mailwoman/ancestrie"
 import { dataRootPath } from "@mailwoman/core/data-root"
 import { pathExists } from "@mailwoman/core/fs/readers/stat"
 import { workspacePath } from "@mailwoman/core/paths"
-import { describe, expect, it, test } from "vitest"
+import { describe, expect, it, test, vi } from "vitest"
 
 import { MailwomanTokenizer } from "#input/tokenizer"
 import { STAGE2_BIO_LABELS } from "#labels"
@@ -729,5 +729,136 @@ describe("buildFSTEmissionPriors — anchor-region boost", () => {
 
 		expect(matrix[0]![labelCol("B-region")]).toBeCloseTo(0.672 * 3, 5)
 		expect(hits.size).toBe(0)
+	})
+})
+
+describe("buildFSTEmissionPriors — fuzzyFSTPrior (default-off attenuated 1-delete recovery)", () => {
+	const makeGazetteer = () =>
+		mockFST(
+			new Map([
+				["auckland", [{ wofID: 101, placetype: "locality", referential: 0.8 }]],
+				["pennsylvania", [{ wofID: 102, placetype: "region", referential: 0.96 }]],
+				["portland", [{ wofID: 103, placetype: "locality", referential: 0.85 }]],
+				["cortland", [{ wofID: 104, placetype: "locality", referential: 0.25 }]],
+				["springtown", [{ wofID: 105, placetype: "locality", referential: 0.55 }]],
+				["stringtown", [{ wofID: 106, placetype: "locality", referential: 0.5 }]],
+				["roma", [{ wofID: 107, placetype: "locality", referential: 0.9 }]],
+				["san", []],
+				["san francisco", [{ wofID: 108, placetype: "locality", referential: 0.92 }]],
+			])
+		)
+
+	it("keeps default behavior unchanged when fuzzyFSTPrior is omitted or false", () => {
+		const lookupFuzzyToken = vi.fn(() => ["auckland"])
+		const fst = { ...makeGazetteer(), del1Sidecar: { lookupFuzzyToken } }
+		const pieces = makePieces("Aucklnad")
+
+		const omitted = buildFSTEmissionPriors(fst, pieces, STAGE2_BIO_LABELS)
+		const explicitFalse = buildFSTEmissionPriors(fst, pieces, STAGE2_BIO_LABELS, { fuzzyFSTPrior: false })
+
+		expect(omitted).toEqual(explicitFalse)
+		expect(omitted[0]!.every((v) => v === 0)).toBe(true)
+		expect(lookupFuzzyToken).not.toHaveBeenCalled()
+	})
+
+	it("emits attenuated (0.5x) positive bias with zero street suppression on Aucklnad and a 1-delete Pennsylvania typo", () => {
+		const paTypo = "Pennsylv" + "nia"
+
+		const sidecarMap = new Map<string, string[]>([
+			["aucklnad", ["auckland"]],
+			[paTypo.toLowerCase(), ["pennsylvania"]],
+		])
+
+		const del1Sidecar = { lookupFuzzyToken: vi.fn((q: string) => sidecarMap.get(q) ?? []) }
+		const fst = makeGazetteer()
+
+		const aucklandMatrix = buildFSTEmissionPriors(fst, makePieces("Aucklnad"), STAGE2_BIO_LABELS, {
+			fuzzyFSTPrior: true,
+			del1Sidecar,
+		})
+
+		expect(aucklandMatrix[0]![labelCol("B-locality")]).toBeCloseTo(0.8 * 3 * 0.5, 5)
+		expect(aucklandMatrix[0]![labelCol("B-street")]).toBe(0)
+		expect(aucklandMatrix[0]![labelCol("I-street")]).toBe(0)
+		expect(aucklandMatrix[0]![labelCol("B-house_number")]).toBe(0)
+		expect(aucklandMatrix[0]![labelCol("B-venue")]).toBe(0)
+
+		const paMatrix = buildFSTEmissionPriors(fst, makePieces(paTypo), STAGE2_BIO_LABELS, {
+			fuzzyFSTPrior: true,
+			del1Sidecar,
+		})
+
+		expect(paMatrix[0]![labelCol("B-region")]).toBeCloseTo(0.96 * 3 * 0.5, 5)
+		expect(paMatrix[0]![labelCol("B-street")]).toBe(0)
+		expect(paMatrix[0]![labelCol("B-venue")]).toBe(0)
+	})
+
+	it("never invokes the sidecar on exact FST hits or on numeric/short tokens", () => {
+		const lookupFuzzyToken = vi.fn(() => ["auckland"])
+		const fst = { ...makeGazetteer(), del1Sidecar: { lookupFuzzyToken } }
+
+		const exactMatrix = buildFSTEmissionPriors(fst, makePieces("Auckland"), STAGE2_BIO_LABELS, {
+			fuzzyFSTPrior: true,
+		})
+
+		expect(exactMatrix[0]![labelCol("B-locality")]).toBeCloseTo(0.8 * 3, 5)
+		expect(exactMatrix[0]![labelCol("B-street")]).toBeLessThan(0)
+		expect(lookupFuzzyToken).not.toHaveBeenCalled()
+
+		buildFSTEmissionPriors(fst, makePieces("12345 sw1a1 yrok"), STAGE2_BIO_LABELS, {
+			fuzzyFSTPrior: true,
+		})
+
+		expect(lookupFuzzyToken).not.toHaveBeenCalled()
+	})
+
+	it("abstains on referential ties and selects a clearly dominant candidate", () => {
+		const fst = makeGazetteer()
+
+		const tieMatrix = buildFSTEmissionPriors(fst, makePieces("spxingtown"), STAGE2_BIO_LABELS, {
+			fuzzyFSTPrior: true,
+			del1Sidecar: { lookupFuzzyToken: () => ["springtown", "stringtown"] },
+		})
+
+		expect(tieMatrix[0]!.every((v) => v === 0)).toBe(true)
+
+		const dominantMatrix = buildFSTEmissionPriors(fst, makePieces("xortland"), STAGE2_BIO_LABELS, {
+			fuzzyFSTPrior: true,
+			del1Sidecar: { lookupFuzzyToken: () => ["portland", "cortland"] },
+		})
+
+		expect(dominantMatrix[0]![labelCol("B-locality")]).toBeCloseTo(0.85 * 3 * 0.5, 5)
+		expect(dominantMatrix[0]![labelCol("B-street")]).toBe(0)
+	})
+
+	it("recovers a fuzzy continuation token in a multi-word place with attenuated bias and zero suppression", () => {
+		const fst = makeGazetteer()
+
+		const matrix = buildFSTEmissionPriors(fst, makePieces("San Frnacisco"), STAGE2_BIO_LABELS, {
+			fuzzyFSTPrior: true,
+			del1Sidecar: { lookupFuzzyToken: (q) => (q === "frnacisco" ? ["francisco"] : []) },
+		})
+
+		expect(matrix[0]![labelCol("B-locality")]).toBeCloseTo(0.92 * 3 * 0.5, 5)
+		expect(matrix[1]![labelCol("I-locality")]).toBeCloseTo(0.92 * 3 * 0.5, 5)
+		expect(matrix[0]![labelCol("B-street")]).toBe(0)
+		expect(matrix[1]![labelCol("B-street")]).toBe(0)
+	})
+
+	it("treats leading punctuation-qualified 1-char street prefixes as street context only when fuzzyFSTPrior is true", () => {
+		const morphology = mockFST(new Map())
+		const pieces = makePieces("V. Roma")
+
+		const defaultOff = buildFSTEmissionPriors(makeGazetteer(), pieces, STAGE2_BIO_LABELS, {
+			streetContext: { fst: morphology },
+		})
+
+		const fuzzyOn = buildFSTEmissionPriors(makeGazetteer(), pieces, STAGE2_BIO_LABELS, {
+			streetContext: { fst: morphology },
+			fuzzyFSTPrior: true,
+		})
+
+		expect(defaultOff[1]![labelCol("B-locality")]).toBeCloseTo(0.9 * 3, 5)
+		expect(fuzzyOn[1]![labelCol("B-locality")]).toBeCloseTo(0.9 * 3 * 0.25, 5)
 	})
 })

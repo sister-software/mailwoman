@@ -657,6 +657,8 @@ export class NeuralAddressClassifier {
 							...(opts.fstImportanceLengthScaleMode
 								? { importanceLengthScaleMode: opts.fstImportanceLengthScaleMode }
 								: {}),
+							...(opts.fuzzyFSTPrior ? { fuzzyFSTPrior: true } : {}),
+							...(opts.fstDel1Sidecar ? { del1Sidecar: opts.fstDel1Sidecar } : {}),
 							// The street-context check reuses the street-morphology FST when one is loaded.
 							...(opts.fstStreetMorphology && opts.fstStreetContextRequirement !== false
 								? {
@@ -679,12 +681,10 @@ export class NeuralAddressClassifier {
 			tracePriors?.push(untracedPrior("anchorRegion", anchorRegionHits.size > 0))
 
 			const morphologyPrior = opts?.fstStreetMorphology
-				? buildStreetMorphologyEmissionPriors(
-						opts.fstStreetMorphology,
-						pieces,
-						this.labels,
-						opts.fstStreetMorphologyOpts ?? {}
-					)
+				? buildStreetMorphologyEmissionPriors(opts.fstStreetMorphology, pieces, this.labels, {
+						...opts.fstStreetMorphologyOpts,
+						...(opts.fuzzyFSTPrior ? { fuzzyFSTPrior: true } : {}),
+					})
 				: null
 
 			if (morphologyPrior) {

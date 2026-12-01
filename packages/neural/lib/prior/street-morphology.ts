@@ -17,8 +17,12 @@
 
 import {
 	groupPiecesIntoWords,
+	isFuzzyFSTTokenEligible,
+	isLeadingPunctuatedOneCharStreetPrefix,
 	numberOpensSegment,
+	wordGroupSegments,
 	wordsWithSegments,
+	type FSTDel1SidecarLike,
 	type FSTMatcherLike,
 	type WordGroup,
 } from "#prior/fst"
@@ -60,6 +64,62 @@ export interface StreetMorphologyPriorOpts {
 	 * @defaultValue `false`
 	 */
 	numberedSegmentOnly?: boolean
+	/**
+	 * When true, enables punctuation-qualified leading 1-char street prefixes
+	 * (`c/`, `c.`, `r.`, `v.`) before punctuation stripping and probes an attached 1-delete
+	 * sidecar on exact misses for non-numeric tokens of at least 5 code points.
+	 *
+	 * @defaultValue `false`
+	 */
+	fuzzyFSTPrior?: boolean
+	/**
+	 * Optional 1-delete token sidecar override.
+	 *
+	 * When omitted, {@link buildStreetMorphologyEmissionPriors} reads `fst.del1Sidecar` if present.
+	 */
+	del1Sidecar?: FSTDel1SidecarLike | null
+	/**
+	 * Positive-bias attenuation multiplier for fuzzy-recovered street-affix hits.
+	 *
+	 * @defaultValue `0.5`
+	 */
+	fuzzyPositiveScale?: number
+}
+
+const FUZZY_DEFAULT_POSITIVE_SCALE = 0.5
+
+/**
+ * Selects a `street_affix` state from 1-delete sidecar candidates when all matching candidates agree on
+ * a single canonical `street_affix` WOF id (for example, `avenu` and `avenue` share one canonical id),
+ * abstaining when candidates point to distinct street affixes.
+ */
+function selectUniqueFuzzyAffixState(fst: FSTMatcherLike, candidates: readonly string[]): number {
+	let matchedStateID = -1
+	let matchedWOFID: number | null = null
+
+	for (const candidate of candidates) {
+		const match = fst.walk([candidate])
+
+		if (!match?.accepted) continue
+
+		const affixEntries = fst.accepting(match.stateID).filter((e) => e.placetype === "street_affix")
+
+		if (!affixEntries.length) continue
+
+		for (const entry of affixEntries) {
+			if (matchedWOFID !== null && matchedWOFID !== entry.wofID) {
+				return -1
+			}
+
+			matchedWOFID = entry.wofID
+		}
+
+		if (matchedStateID === -1) {
+			matchedStateID = match.stateID
+		}
+	}
+
+	return matchedStateID
 }
 
 /**
@@ -78,6 +138,9 @@ export function buildStreetMorphologyEmissionPriors(
 	const maxAffixBias = opts.maxAffixBias ?? 3
 	const maxNeighbourStreetBias = opts.maxNeighbourStreetBias ?? 2
 	const dependentLocalityPenalty = opts.dependentLocalityPenalty ?? 2
+	const fuzzyEnabled = opts.fuzzyFSTPrior === true
+	const fuzzySidecar = fuzzyEnabled ? (opts.del1Sidecar ?? fst.del1Sidecar ?? null) : null
+	const fuzzyPositiveScale = opts.fuzzyPositiveScale ?? FUZZY_DEFAULT_POSITIVE_SCALE
 
 	const matrix = emptyPriorMatrix(T, L)
 	const labelToCol = labelColumnIndex(labels)
@@ -102,11 +165,14 @@ export function buildStreetMorphologyEmissionPriors(
 
 	const segmentWords = wordsWithSegments(wordGroups, pieces)
 	const segmentOf = new Map(segmentWords.map((word) => [word.group, word.segment]))
+	const groupSegments = fuzzyEnabled ? wordGroupSegments(wordGroups, pieces) : null
 
 	// Track matched word-group spans so the neighbor pass needs no second FST walk.
 	interface AffixMatch {
 		startGroupIdx: number
 		endGroupIdx: number // inclusive
+		prefixOnly: boolean
+		scale: number
 	}
 
 	const affixMatches: AffixMatch[] = []
@@ -116,35 +182,63 @@ export function buildStreetMorphologyEmissionPriors(
 
 		if (group.fstToken === "") continue
 
-		const initial = fst.walk([group.fstToken])
+		// Recognize punctuation-qualified leading 1-char street prefixes (`c/`, `c.`, `r.`, `v.`)
+		// before punctuation stripping.
+		// Bare single letters (`Apt C`, `Unit V`, `Suite R`) never match.
+		if (
+			fuzzyEnabled &&
+			!opts.numberedSegmentOnly &&
+			isLeadingPunctuatedOneCharStreetPrefix(wordGroups, start, pieces, groupSegments!)
+		) {
+			affixMatches.push({ startGroupIdx: start, endGroupIdx: start, prefixOnly: true, scale: 1 })
+			const affixBias = biasScale * maxAffixBias
 
-		if (!initial) continue
-
-		let bestEnd = -1
-		let bestStateID = -1
-
-		if (initial.accepted) {
-			bestEnd = start
-			bestStateID = initial.stateID
-		}
-
-		let current = initial
-
-		for (let end = start + 1; end < wordGroups.length; end++) {
-			const nextGroup = wordGroups[end]!
-
-			if (nextGroup.fstToken === "") continue
-
-			const next = fst.walkFrom(current, nextGroup.fstToken)
-
-			if (!next) break
-
-			if (next.accepted) {
-				bestEnd = end
-				bestStateID = next.stateID
+			for (let k = 0; k < group.pieceIndices.length; k++) {
+				const pi = group.pieceIndices[k]!
+				const prefixCol = k === 0 ? bStreetPrefix : (iStreetPrefix ?? bStreetPrefix)
+				matrix[pi]![prefixCol] = Math.max(matrix[pi]![prefixCol]!, affixBias)
 			}
 
-			current = next
+			continue
+		}
+
+		const initial = fst.walk([group.fstToken])
+		let bestEnd = -1
+		let bestStateID = -1
+		let matchScale = 1
+
+		if (initial) {
+			if (initial.accepted) {
+				bestEnd = start
+				bestStateID = initial.stateID
+			}
+
+			let current = initial
+
+			for (let end = start + 1; end < wordGroups.length; end++) {
+				const nextGroup = wordGroups[end]!
+
+				if (nextGroup.fstToken === "") continue
+
+				const next = fst.walkFrom(current, nextGroup.fstToken)
+
+				if (!next) break
+
+				if (next.accepted) {
+					bestEnd = end
+					bestStateID = next.stateID
+				}
+
+				current = next
+			}
+		} else if (fuzzySidecar && isFuzzyFSTTokenEligible(group.fstToken)) {
+			const fuzzyStateID = selectUniqueFuzzyAffixState(fst, fuzzySidecar.lookupFuzzyToken(group.fstToken))
+
+			if (fuzzyStateID !== -1) {
+				bestEnd = start
+				bestStateID = fuzzyStateID
+				matchScale = fuzzyPositiveScale
+			}
 		}
 
 		if (bestEnd === -1) continue
@@ -169,7 +263,7 @@ export function buildStreetMorphologyEmissionPriors(
 			if (next && next.segment === segmentWords[endWordIndex]!.segment) continue
 		}
 
-		affixMatches.push({ startGroupIdx: start, endGroupIdx: bestEnd })
+		affixMatches.push({ startGroupIdx: start, endGroupIdx: bestEnd, prefixOnly: false, scale: matchScale })
 
 		const affixPieceIndices: number[] = []
 
@@ -185,7 +279,7 @@ export function buildStreetMorphologyEmissionPriors(
 
 		// Bias both prefix and suffix BIO labels on the matched tokens rather than pre-committing to one.
 		// A bounded match closes its segment, so only the suffix reading applies.
-		const affixBias = biasScale * maxAffixBias
+		const affixBias = biasScale * maxAffixBias * matchScale
 
 		for (let k = 0; k < affixPieceIndices.length; k++) {
 			const pi = affixPieceIndices[k]!
@@ -202,10 +296,10 @@ export function buildStreetMorphologyEmissionPriors(
 
 	if (!affixMatches.length) return matrix
 
-	const neighbourStreetBias = biasScale * maxNeighbourStreetBias
-
 	for (const match of affixMatches) {
-		const before = findNeighbour(wordGroups, match.startGroupIdx, -1, segmentOf)
+		const neighbourStreetBias = biasScale * maxNeighbourStreetBias * match.scale
+		const depPenalty = dependentLocalityPenalty * match.scale
+		const before = match.prefixOnly ? null : findNeighbour(wordGroups, match.startGroupIdx, -1, segmentOf)
 		// A bounded match closes its segment, so the street's name is the word before it only.
 		const after = opts.numberedSegmentOnly ? null : findNeighbour(wordGroups, match.endGroupIdx, +1, segmentOf)
 
@@ -220,7 +314,7 @@ export function buildStreetMorphologyEmissionPriors(
 
 				if (bDepLoc) {
 					const depLocCol = k === 0 ? bDepLoc : (iDepLoc ?? bDepLoc)
-					matrix[pi]![depLocCol] = Math.min(matrix[pi]![depLocCol]!, -dependentLocalityPenalty)
+					matrix[pi]![depLocCol] = Math.min(matrix[pi]![depLocCol]!, -depPenalty)
 				}
 			}
 		}
