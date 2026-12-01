@@ -195,9 +195,9 @@ describe("del1-sidecar", () => {
 	})
 
 	test("maps FST paths to sibling .del1.bin paths", () => {
-		expect(del1SidecarPathFor("/mnt/mw/db/wof/fst-en-us.bin").toString()).toBe("/mnt/mw/db/wof/fst-en-us.del1.bin")
+		expect(del1SidecarPathFor("/mnt/mw/db/wof/fst-en-us.bin")).toBe("/mnt/mw/db/wof/fst-en-us.del1.bin")
 
-		expect(del1SidecarPathFor("/mnt/mw/db/wof/fst-street-morphology.bin").toString()).toBe(
+		expect(del1SidecarPathFor("/mnt/mw/db/wof/fst-street-morphology.bin")).toBe(
 			"/mnt/mw/db/wof/fst-street-morphology.del1.bin"
 		)
 	})

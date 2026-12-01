@@ -25,7 +25,6 @@
  */
 
 import { hashFNV1a } from "@mailwoman/core/coarse-placer/fnv-hash"
-import { PathBuilder, type PathBuilderLike } from "path-ts"
 
 import { FSTMatcher } from "#fst/matcher"
 import type { FSTContinuation, PlaceEntry } from "#fst/types"
@@ -167,13 +166,14 @@ export interface BuiltFSTDel1Sidecar {
  * Returns the conventional sibling sidecar path for an FST artifact:
  * `fst-en-us.bin` maps to `fst-en-us.del1.bin`.
  *
+ * Uses pure string manipulation so this module stays browser-safe with zero `node:path` imports.
+ *
  * @public
  */
-export function del1SidecarPathFor(fstPath: PathBuilderLike): PathBuilder {
-	const raw = PathBuilder.from(fstPath).toString()
-	const sidecar = raw.endsWith(".bin") ? `${raw.slice(0, -4)}.del1.bin` : `${raw}.del1.bin`
+export function del1SidecarPathFor(fstPath: string | { toString(): string }): string {
+	const raw = typeof fstPath === "string" ? fstPath : fstPath.toString()
 
-	return PathBuilder.from(sidecar)
+	return raw.endsWith(".bin") ? `${raw.slice(0, -4)}.del1.bin` : `${raw}.del1.bin`
 }
 
 function isEligibleToken(token: string, minLength: number, maxLength: number): boolean {
