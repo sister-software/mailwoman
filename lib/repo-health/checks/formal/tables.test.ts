@@ -5,7 +5,7 @@ import { repoRootPath } from "@mailwoman/core/paths"
 import { describe, expect, it } from "vitest"
 
 import type { RepoContext } from "#repo-health/check"
-import { type FormalTables, formalTablesCheck, validateFormalTables } from "#repo-health/checks/formal-tables"
+import { type FormalTables, formalTablesCheck, validateFormalTables } from "#repo-health/checks/formal/tables"
 
 const SAMPLE: FormalTables = {
 	componentTags: ["country", "street"],

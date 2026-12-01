@@ -134,8 +134,7 @@ const FORMAL_ROOT = "formal"
  */
 const FORMAL_INPUTS = [
 	"lib/formal/",
-	"lib/repo-health/checks/formal-soundness.ts",
-	"lib/repo-health/checks/formal-soundness.test.ts",
+	"lib/repo-health/checks/formal/",
 	"packages/codex/lib/component.ts",
 	"packages/codex/lib/labels/house-number/settlement.ts",
 	"packages/core/lib/decoder/build-tree.ts",

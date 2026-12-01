@@ -9,7 +9,7 @@ import { temporaryDirectory } from "@mailwoman/core/fs/temporary"
 import { writeLocalTextFile } from "@mailwoman/core/fs/writers"
 import { afterAll, describe, expect, it } from "vitest"
 
-import { formalSoundnessCheck } from "#repo-health/checks/formal-soundness"
+import { formalSoundnessCheck } from "#repo-health/checks/formal/soundness"
 
 const fixtures = new AsyncDisposableStack()
 
