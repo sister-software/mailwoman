@@ -63,11 +63,19 @@ describe("outcome_readings.json", () => {
 			"PRT",
 			"FY",
 		])
+
+		expect(table.sources["overture-jp"]).toBe("address")
+		expect(table.sources["houjin-jp"]).toBe("address")
+		expect(table.sources["juso-kr"]).toBe("address")
+		expect(table.sources["localdata-kr"]).toBe("address")
+		expect(table.sources["overture-tw"]).toBe("address")
+		expect(table.sources["gcis-tw"]).toBe("address")
+		expect(table.sources["coarse-placer-cn-units"]).toBe("place")
 	})
 })
 
 describe("buildGeonamesFeatureMasks", () => {
-	it("routes natural classes, venue class L, transit S codes, and unknown IDs in sorted order", () => {
+	it("routes natural classes, venue class L, transit S/L codes, and unknown IDs in sorted order", () => {
 		const masks = buildGeonamesFeatureMasks(
 			[
 				{ id: 100, featureClass: "H", featureCode: "STM" },
@@ -79,6 +87,9 @@ describe("buildGeonamesFeatureMasks", () => {
 				{ id: 200, featureClass: "S", featureCode: "AIRP" },
 				{ id: 201, featureClass: "S", featureCode: "RSTN" },
 				{ id: 202, featureClass: "S", featureCode: "MTRO" },
+				{ id: 203, featureClass: "S", featureCode: "BUSTN" },
+				{ id: 204, featureClass: "S", featureCode: "FY" },
+				{ id: 205, featureClass: "L", featureCode: "PRT" },
 				{ id: 400, featureClass: "S", featureCode: "HTL" },
 				{ id: 401, featureClass: "S", featureCode: null },
 				{ id: 402, featureClass: "P", featureCode: "PPL" },
@@ -93,6 +104,9 @@ describe("buildGeonamesFeatureMasks", () => {
 			"200": "transit",
 			"201": "transit",
 			"202": "transit",
+			"203": "transit",
+			"204": "transit",
+			"205": "transit",
 			"300": "venue",
 			"301": "venue",
 		})

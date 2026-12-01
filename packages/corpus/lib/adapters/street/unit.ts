@@ -464,6 +464,10 @@ export interface UnitSplitter {
 	 * @returns `null` when the street ends in no unit the country's vocabulary writes.
 	 */
 	trailingUnit(street: string, place: StreetPlace): { street: string; unit: string } | null
+	/**
+	 * The loaded street-type, directional, and unit vocabulary for `country`, or `null` when none was loaded.
+	 */
+	vocabulary(country: string): UnitVocabulary | null
 }
 
 export interface CreateUnitSplitterOptions {
@@ -516,6 +520,9 @@ export async function createUnitSplitter(options: CreateUnitSplitterOptions = {}
 			if (!vocabulary || vocabulary.origin === "none") return null
 
 			return splitLastUnit(street, vocabulary, place.postcode)
+		},
+		vocabulary(country) {
+			return vocabularies.get(country.toUpperCase()) ?? null
 		},
 	}
 }

@@ -27,13 +27,14 @@
  */
 
 import { formatAddressRow } from "@mailwoman/codex/address/format"
+import { escapeRegExp } from "@mailwoman/core/strings/regexp"
 import { JSONSpliterator } from "spliterator"
 
-import { createUnitSplitter, type UnitSplitter } from "#adapters/street/unit"
+import { createUnitSplitter, type UnitSplitter, type UnitVocabulary } from "#adapters/street/unit"
 import { SourceRegister } from "#registers"
 import { streetIndexOpener } from "#street-index/reader"
 import { AddressRole, type AdapterOptions, type CanonicalRow, type CorpusAdapter, SurfaceOrigin } from "#types"
-import { lookupStateAbbreviation } from "#us/fips-state"
+import { lookupStateAbbreviation, type USStateInfo } from "#us/fips-state"
 import { splitUSStreetLine } from "#us/street-unit"
 import { usgsStructureLayer } from "#us/structures/usgs/layers"
 
@@ -104,6 +105,90 @@ export interface USGSStructureFeature {
 }
 
 /**
+ * Strips stray commas and any repeated state or ZIP Code tail from a USGS `city` value
+ * (such as `Matawan, NJ 07747`, `Boynton Beach, Florida 33435`, or `Grand Rapids, MI`).
+ */
+function cleanUSCity(city: string, state: USStateInfo, zipcode: string): string {
+	const stripped = city
+		.trim()
+		.replaceAll(/^,+\s*|\s*,+$/gu, "")
+		.trim()
+
+	if (!stripped) return ""
+
+	const statePattern = `(?:${escapeRegExp(state.abbreviation)}|${escapeRegExp(state.name)})`
+	const stateTail = new RegExp(`,\\s*${statePattern}(?:\\s*,?\\s*\\d{5}(?:-\\d{4})?)?$`, "iu")
+	let cleaned = stripped.replace(stateTail, "").trim()
+
+	// Catch publisher typos in the state name (such as `Raiford, Florda 32083`)
+	// when the trailing five-digit ZIP Code matches the row's own postcode.
+	const zip5 = zipcode.slice(0, 5)
+
+	if (cleaned === stripped && /^\d{5}$/u.test(zip5)) {
+		const zipTail = new RegExp(`,\\s*[A-Za-z]+(?:\\s+[A-Za-z]+)?\\s*,?\\s*${escapeRegExp(zip5)}(?:-\\d{4})?$`, "iu")
+
+		cleaned = stripped.replace(zipTail, "").trim()
+	}
+
+	return cleaned.replaceAll(/\s*,+$/gu, "").trim()
+}
+
+/**
+ * Strips a trailing repeated locality from a USGS street name when it follows a comma
+ * (`Calle Lina R Corretger, Ciales`) or a complete US street suffix or route number
+ * (`Walnut Street Big Stone City`, `US Highway 70 East Otway`).
+ *
+ * Leaves street names that share words with the locality untouched: `Camino Del Mar`,
+ * `Stanton Terrace Southeast`, `Avenida de Mesilla`, and `US Highway 101 North of Ilwaco`.
+ */
+function stripRepeatedLocality(
+	street: string,
+	locality: string,
+	rawCity: string,
+	vocabulary: UnitVocabulary | null
+): string {
+	const trimmedRawCity = rawCity.trim()
+
+	if (trimmedRawCity && trimmedRawCity.toLowerCase() !== locality.toLowerCase()) {
+		const rawTail = new RegExp(`,\\s*${escapeRegExp(trimmedRawCity)}$`, "iu")
+		const withoutRawCity = street.replace(rawTail, "").trim()
+
+		if (withoutRawCity && withoutRawCity !== street) return withoutRawCity
+	}
+
+	if (vocabulary?.directionals.has(locality.toLowerCase())) return street
+
+	const tailMatch = new RegExp(`(,\\s*|\\s+)${escapeRegExp(locality)}$`, "iu").exec(street)
+
+	if (!tailMatch) return street
+
+	const prefix = street.slice(0, tailMatch.index).trim()
+
+	if (!prefix) return street
+
+	if (tailMatch[1]!.includes(",")) return prefix
+
+	if (!vocabulary) return street
+
+	const words = prefix
+		.split(/\s+/u)
+		.map((word) => word.replaceAll(/[.,]+$/gu, "").toLowerCase())
+		.filter((word) => word.length > 0)
+
+	// Require at least two words before the repeated locality so prefix-led names like
+	// `Camino Del Mar` are never reduced to a bare street-type word (`Camino`).
+	if (words.length < 2) return street
+
+	if (words.length > 2 && vocabulary.directionals.has(words.at(-1)!) && !vocabulary.streetTypes.has(words.at(-1)!)) {
+		words.pop()
+	}
+
+	const last = words.at(-1)!
+
+	return vocabulary.streetTypes.has(last) || /\d/u.test(last) ? prefix : street
+}
+
+/**
  * A structure's address as labeled components, or `null` when it lacks a street address,
  * city, recognized state or ZIP Code.
  *
@@ -115,13 +200,25 @@ export function usgsStructureAddress(
 	units: UnitSplitter
 ): CanonicalRow["components"] | null {
 	const { address, city, state: stateCode, zipcode } = properties
-	const place = { ...(city ? { locality: city } : {}), ...(zipcode ? { postcode: zipcode } : {}) }
-	const line = address ? splitUSStreetLine(address, units, place) : null
 	const state = lookupStateAbbreviation(stateCode)
 
-	if (!line || !city || !state || !zipcode) return null
+	if (!address || !city || !state || !zipcode) return null
 
-	return { ...line, locality: city, region: state.abbreviation, postcode: zipcode }
+	const cleanedCity = cleanUSCity(city, state, zipcode)
+
+	if (!cleanedCity) return null
+
+	const place = { locality: cleanedCity, postcode: zipcode }
+	const line = splitUSStreetLine(address, units, place)
+
+	if (!line) return null
+
+	const cleanedLine =
+		"street" in line && !line.unit
+			? { ...line, street: stripRepeatedLocality(line.street, cleanedCity, city, units.vocabulary("US")) }
+			: line
+
+	return { ...cleanedLine, locality: cleanedCity, region: state.abbreviation, postcode: zipcode }
 }
 
 /**

@@ -2,15 +2,15 @@
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
 /**
- * @file Reads GeoNames physical features (seas and undersea terrain, water, landforms, parks and vegetation) from a
- *   country dump and emits rows that label each feature's name as `venue`.
+ * @file Reads GeoNames physical features (seas and undersea terrain, water, landforms, parks and vegetation)
+ *   and class `S` transit stations from a country dump and emits rows that label each feature's name as `venue`.
  *
- *   A search for `Mariana Trench` or `Lake Tahoe, California` asks for a place that has a name and no address.
- *   The corpus held no such rows before this source (#2897), so the parser had never read a bare physical-feature
- *   name. Each feature renders bare and with its region where GeoNames records one, and one feature in
+ *   A search for `Mariana Trench`, `Lake Tahoe, California`, or `Heathrow Airport` asks for a place that has a name
+ *   and no address. The corpus held no such rows before this source (#2897), so the parser had never read a bare
+ *   physical-feature name. Each feature renders bare and with its region where GeoNames records one, and one feature in
  *   {@linkcode GEONAMES_FEATURES_WITH_COUNTRY_DIVISOR} also renders with its own country.
  *
- *   The dump holds 5,076,239 such features in 16,318 (country, feature code) cells on 2026-11-02, and 991,667 of them
+ *   The dump holds 5,076,239 physical features in 16,318 (country, feature code) cells on 2026-11-02, and 991,667 of them
  *   are streams (feature code `STM`). A cell keeps at most {@linkcode GEONAMES_FEATURES_PER_CELL} features, chosen by the lowest hash of their
  *   geonameid, so every feature code of every country is represented and no one class dominates.
  */
@@ -38,10 +38,27 @@ import { AddressRole, type AdapterOptions, type CanonicalRow, type CorpusAdapter
 export const GEONAMES_FEATURES_ADAPTER_ID = "geonames-features"
 
 /**
- * The GeoNames feature classes this adapter reads: undersea (`U`), water (`H`),
- * terrain (`T`), parks and areas (`L`) and vegetation (`V`).
+ * The GeoNames feature classes this adapter reads unconditionally: undersea (`U`), water (`H`),
+ * terrain (`T`), parks and areas (`L`, which includes ports `PRT`) and vegetation (`V`).
  */
 export const GEONAMES_FEATURE_CLASSES: ReadonlySet<string> = new Set(["U", "H", "T", "L", "V"])
+
+/**
+ * The GeoNames transit feature codes this adapter admits from class `S` (spots/buildings/facilities):
+ * airports (`AIRP`), rail stations (`RSTN`), metro stations (`MTRO`), bus stations (`BUSTN`),
+ * ports (`PRT`, also present under class `L`), and ferries (`FY`).
+ *
+ * `packages/mailwoman/tools/training/outcomes/masks.ts` routes these codes to the `transit`
+ * outcome reading using `geonames_transit_codes` in `packages/trainer/data/outcome_readings.json`.
+ */
+const GEONAMES_TRANSIT_FEATURE_CODES: ReadonlySet<string> = new Set(["AIRP", "RSTN", "MTRO", "BUSTN", "PRT", "FY"])
+
+function isSelectedGeonamesFeature(featureClass: string, featureCode: string): boolean {
+	return (
+		GEONAMES_FEATURE_CLASSES.has(featureClass) ||
+		(featureClass === "S" && GEONAMES_TRANSIT_FEATURE_CODES.has(featureCode))
+	)
+}
 
 /**
  * The most features one (country, feature code) cell contributes.
@@ -82,15 +99,16 @@ async function keptFeatureIDs(input: PathBuilder, country: string | undefined): 
 
 	for await (const rec of readUnquotedTSV(input)) {
 		const cls = rec[COL.featureClass] ?? ""
+		const code = (rec[COL.featureCode] ?? "").trim()
 
-		if (!GEONAMES_FEATURE_CLASSES.has(cls)) continue
+		if (!isSelectedGeonamesFeature(cls, code)) continue
 		const cc = (rec[COL.country] ?? "").trim()
 
 		if (!cc || (country && cc !== country)) continue
 		const geonameid = (rec[COL.geonameid] ?? "").trim()
 
 		if (!geonameid || !(rec[COL.name] ?? "").trim()) continue
-		const key = `${cc}\t${rec[COL.featureCode] ?? ""}`
+		const key = `${cc}\t${code}`
 		const kept = cells.get(key) ?? []
 		const hash = hashFNV1a(geonameid)
 
@@ -126,7 +144,7 @@ export function createGeonamesFeaturesAdapter(): CorpusAdapter {
 		register: SourceRegister.GeoNames,
 		surface: SurfaceOrigin.Rendered,
 		description:
-			"GeoNames physical features (CC-BY-4.0): seas, undersea terrain, water bodies, landforms, parks and forests, labeled as venue.",
+			"GeoNames physical and transit features (CC-BY-4.0): seas, undersea terrain, water bodies, landforms, parks, forests, and transit hubs (airports, rail/metro/bus stations, ports, ferries), labeled as venue.",
 
 		async *rows(opts: AdapterOptions): AsyncIterable<CanonicalRow> {
 			// The input is one dump (`allCountries.txt`) or a directory of country dumps (`US.txt`, `MP.txt`).

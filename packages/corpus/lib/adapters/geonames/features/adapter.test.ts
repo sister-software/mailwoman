@@ -99,10 +99,41 @@ describe("geonames-features adapter", () => {
 		expect(rows.filter((row) => !row.raw.includes(",")).map((row) => row.raw)).toEqual(["Mariana Trench", "Lake Tahoe"])
 	})
 
-	it("reads only the physical classes, leaving populated places and administrative areas to other sources", async () => {
-		const rows = await run([gnRow("1", "Springfield", "P", "PPL", "US"), gnRow("2", "Clark County", "A", "ADM2", "US")])
+	it("reads only the physical classes and configured transit codes, leaving populated places, admin areas, and non-transit spots out", async () => {
+		const rows = await run([
+			gnRow("1", "Springfield", "P", "PPL", "US"),
+			gnRow("2", "Clark County", "A", "ADM2", "US"),
+			gnRow("3", "Grand Hotel", "S", "HTL", "US"),
+			gnRow("4", "Central High School", "S", "SCH", "US"),
+		])
 
 		expect(rows).toEqual([])
+	})
+
+	it("emits class S transit codes and class L ports as venue rows with geonames-features source IDs", async () => {
+		const rows = await run([
+			gnRow("5391959", "San Francisco International Airport", "S", "AIRP", "US", "CA"),
+			gnRow("5391960", "Union Station", "S", "RSTN", "US", "CA"),
+			gnRow("5391961", "Embarcadero Station", "S", "MTRO", "US", "CA"),
+			gnRow("5391962", "Salesforce Transit Center", "S", "BUSTN", "US", "CA"),
+			gnRow("5391963", "Sausalito Ferry Terminal", "S", "FY", "US", "CA"),
+			gnRow("5391964", "Port of Oakland", "L", "PRT", "US", "CA"),
+			gnRow("5391965", "Palace Hotel", "S", "HTL", "US", "CA"),
+		])
+
+		const bare = rows.filter((row) => row.source_id.endsWith("-v"))
+
+		expect(bare.map((row) => row.raw)).toEqual([
+			"San Francisco International Airport",
+			"Union Station",
+			"Embarcadero Station",
+			"Salesforce Transit Center",
+			"Sausalito Ferry Terminal",
+			"Port of Oakland",
+		])
+
+		expect(bare.every((row) => row.components.venue === row.raw)).toBe(true)
+		expect(bare[0]?.source_id).toBe(`${GEONAMES_FEATURES_ADAPTER_ID}-5391959-v`)
 	})
 
 	it("keeps at most the cap of features per country and feature code, choosing the same ones every run", async () => {

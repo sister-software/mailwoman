@@ -37,6 +37,11 @@ export const DEFAULT_SKELETON_CAP = 6
 
 /**
  * Default Tier-2 dense register sources subject to cross-source deduplication and skeleton capping.
+ *
+ * The multi-country European `overture` source stays in Tier 1 rather than here:
+ * its rows span 16 countries at roughly 100k to 150k rows each.
+ * Skeleton-capping it dropped 700,104 of 1,825,956 rows in `v0.9.0-compact`,
+ * including ES and IT single-letter unit rows and CZ/SI addresses.
  */
 export const DEFAULT_TIER2_SOURCES = [
 	"usgov-nad",
@@ -57,7 +62,6 @@ export const DEFAULT_TIER2_SOURCES = [
 	"state-ia-contractors",
 	"state-ny-notaries",
 	"state-tx-notaries",
-	"overture",
 	"overture-latam",
 	"gleif-lei",
 ] as const
@@ -104,6 +108,8 @@ export interface CompactCorpusV9Options {
 	 * `intersection_a`, `venue`, `building_name`, `building_number`).
 	 *
 	 * A `null` value keeps rare patterns uncapped.
+	 * Bare single-letter `unit` rows (one token matching a single letter, such as ES
+	 * `CALLE LA CRUZ A, 45` or IT `VIA NAPOLI A 5`) stay uncapped even when `rareSkeletonCap` is set.
 	 *
 	 * @default null
 	 */
@@ -239,6 +245,7 @@ interface PreparedFile {
 	tier: 1 | 2
 	hasAugmentation: boolean
 	hasSpanTags: boolean
+	hasTokens: boolean
 	splitAttribute: SplitAttributeFile | null
 }
 
@@ -328,6 +335,7 @@ async function prepareInputFiles(
 			tier,
 			hasAugmentation: columns.has("augmentation"),
 			hasSpanTags: columns.has("span_tags"),
+			hasTokens: columns.has("tokens"),
 			splitAttribute,
 		})
 	}
@@ -377,6 +385,7 @@ async function buildTier2KeepTable(
 			"dedup_key VARCHAR, " +
 			"skeleton_key VARCHAR, " +
 			"is_rare BOOLEAN, " +
+			"is_single_letter_unit BOOLEAN, " +
 			"tie_hash VARCHAR)"
 	)
 
@@ -412,6 +421,14 @@ async function buildTier2KeepTable(
 				`OR list_has_any(p.span_tags, ${rareTagsSQL}))`
 			: `list_has_any(list_transform(p.labels, lambda x: regexp_replace(x, '^[BI]-', '')), ${rareTagsSQL})`
 
+		const unitTokensExpr = `list_filter(list_zip(p.tokens, p.labels), lambda x: x[2] IN ('B-unit', 'I-unit'))`
+
+		const singleLetterUnitExpr = file.hasTokens
+			? `(CASE WHEN len(${unitTokensExpr}) = 1 ` +
+				`THEN regexp_matches(${unitTokensExpr}[1][1], '^\\p{L}$') ` +
+				`ELSE FALSE END)`
+			: "FALSE"
+
 		await db.run(
 			`INSERT INTO tier2_candidates ` +
 				`SELECT ${file.index}, p.file_row_number, '${escapeSQLString(file.source)}', p.source_id, ` +
@@ -419,6 +436,7 @@ async function buildTier2KeepTable(
 				`sha256(coalesce(p.country, '') || chr(0) || array_to_string(p.labels, ',') || chr(0) || ` +
 				`regexp_replace(lower(p.raw), '[0-9]+', '#', 'g')), ` +
 				`${rareExpr}, ` +
+				`${singleLetterUnitExpr}, ` +
 				`md5(coalesce(p.source_id, '') || ':' || p.raw) ` +
 				`FROM ${scan} p WHERE (${trainPredicate}) AND (${augPredicate})`
 		)
@@ -426,7 +444,7 @@ async function buildTier2KeepTable(
 
 	await db.run(
 		"CREATE TEMP TABLE tier2_deduped AS " +
-			"SELECT file_idx, file_row_number, source, source_id, skeleton_key, is_rare, tie_hash, " +
+			"SELECT file_idx, file_row_number, source, source_id, skeleton_key, is_rare, is_single_letter_unit, tie_hash, " +
 			"row_number() OVER (PARTITION BY dedup_key ORDER BY source, source_id, file_idx, file_row_number) AS dedup_rn " +
 			"FROM tier2_candidates"
 	)
@@ -443,7 +461,7 @@ async function buildTier2KeepTable(
 
 	await db.run(
 		"CREATE TEMP TABLE tier2_ranked AS " +
-			"SELECT file_idx, file_row_number, source, is_rare, " +
+			"SELECT file_idx, file_row_number, source, is_rare, is_single_letter_unit, " +
 			"row_number() OVER (PARTITION BY skeleton_key ORDER BY tie_hash, source, source_id, file_idx, file_row_number) AS skel_rn " +
 			"FROM tier2_deduped WHERE dedup_rn = 1"
 	)
@@ -453,7 +471,7 @@ async function buildTier2KeepTable(
 	const keepPredicate =
 		rareSkeletonCap == null
 			? `(is_rare OR skel_rn <= ${skeletonCap})`
-			: `((is_rare AND skel_rn <= ${rareSkeletonCap}) OR (NOT is_rare AND skel_rn <= ${skeletonCap}))`
+			: `(is_single_letter_unit OR (is_rare AND skel_rn <= ${rareSkeletonCap}) OR (NOT is_rare AND skel_rn <= ${skeletonCap}))`
 
 	const skelDrops = await db.runAndReadAll(
 		`SELECT source, count(*) AS dropped FROM tier2_ranked WHERE NOT ${keepPredicate} GROUP BY source`

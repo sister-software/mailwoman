@@ -21,10 +21,10 @@
  * This pattern matches a leading house number on a US-style street line,
  * followed by whitespace and the rest.
  *
- * The number is digits, or a grid number with a directional letter before
- * or inside it (Wisconsin's `N8722`, Illinois' `40W514`).
- * An optional hyphenated range may follow, written with or without spaces
- * (Queens `40-12`, Hawaii `91 - 760`).
+ * The number is digits, or a grid number with a directional letter before or inside
+ * it (Wisconsin's `N8722` and two-axis `W330N4361`, Illinois' `40W514`).
+ * An optional hyphenated range or single-letter suffix may follow, written with
+ * or without spaces (Queens `40-12`, Hawaii `91 - 760`, Pennsylvania `4001 - B`).
  *
  * Then come an optional single alpha suffix (`101A`) and an optional half (`111 1/2`, `111 1 / 2`).
  * The half is only `1/2`, so a fractional street name stays in the street (`12345 16 1/2 Mile Rd`).
@@ -37,7 +37,8 @@
  * Group 2 is trimmed by the caller either way, so the two forms are indistinguishable on real input.
  * Only the failure cost differs.
  */
-export const HOUSE_NUMBER_PREFIX = /^((?:[NSEW]\d+|\d+(?:[NSEW]\d+)?)(?: ?- ?\d+)?[A-Za-z]?(?: 1 ?\/ ?2)?)\s+(\S.*)$/
+export const HOUSE_NUMBER_PREFIX =
+	/^((?:[NSEW]\d+(?:[NSEW]\d+)?|\d+(?:[NSEW]\d+)?)(?: ?- ?(?:\d+[A-Za-z]?|[A-Za-z])|[A-Za-z])?(?: 1 ?\/ ?2)?)\s+(\S.*)$/
 
 /**
  * A grid house number written with its directional spelled out (Michigan's `West 17194 Main Street`).
