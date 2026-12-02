@@ -26,6 +26,7 @@
 		"lib/**/*.ts",
 		"tools/**/*.ts",
 		"data/declarations/*.json",
+		"data/definitions/*.json",
 		"data/ir/*.json",
 		"data/artifacts/*.rca1",
 		"data/manifests/*.json",

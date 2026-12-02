@@ -532,10 +532,16 @@ export async function loadNeuralClassifierFromURLs(opts: LoadFromURLsOptions): P
 	// inputs such as `code_unit_features` are visible when constructing the classifier.
 	await (isByteStem ? runner.inferByteStem(segmentByteUnits("a"), encoder.byteWindow) : runner.infer([0]))
 
-	const declaredRequires = (modelCard?.requires ?? null) as { code_unit?: { required?: boolean } } | null
+	const declaredRequires = (modelCard?.requires ?? null) as {
+		code_unit?: { required?: boolean }
+		route?: { required?: boolean }
+	} | null
 
 	const hasCodeUnits =
 		declaredRequires?.code_unit?.required === true || runner.inputNames?.includes("code_unit_features") === true
+
+	const hasRouteDesignators =
+		declaredRequires?.route?.required === true || runner.inputNames?.includes("route_features") === true
 
 	const classifier = new NeuralAddressClassifier({
 		...(tokenizer ? { tokenizer } : {}),
@@ -545,6 +551,7 @@ export async function loadNeuralClassifierFromURLs(opts: LoadFromURLsOptions): P
 		...(addressSystems ? { addressSystems } : {}),
 		...(outcomes ? { outcomes } : {}),
 		...(hasCodeUnits ? { codeUnits: true } : {}),
+		...(hasRouteDesignators ? { routeDesignators: true } : {}),
 		...(crfTransitions
 			? {
 					transitions: crfTransitions.transitions,

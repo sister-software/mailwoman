@@ -78,6 +78,7 @@ fn encode(doc: &Value, case: &str) -> EncodedBatch {
 		},
 		gazetteer_choreography: true,
 		code_units: false,
+		route_features: false,
 	};
 	let finders = finders();
 	let encoder = Encoder::new(&config, &lexicons, Some(&finders)).unwrap();

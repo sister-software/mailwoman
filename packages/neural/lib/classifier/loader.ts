@@ -269,6 +269,7 @@ export async function loadClassifierFromWeights(
 		...(addressSystems ? { addressSystems } : {}),
 		...(outcomes ? { outcomes } : {}),
 		...(declared?.code_unit?.required ? { codeUnits: true } : {}),
+		...(declared?.route?.required ? { routeDesignators: true } : {}),
 		...(decoder ? { decode: decoder.mode } : byteStem && semiCRFGrammar ? { decode: "semi-crf" as const } : {}),
 		transitions: crf?.transitions,
 		startTransitions: crf?.startTransitions,

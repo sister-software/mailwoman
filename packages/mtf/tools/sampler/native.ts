@@ -168,6 +168,8 @@ export interface RowEncoderOptions {
 	padID?: number | null
 	postalArtifactPath: string
 	postalDefinitionPath: string
+	routeArtifactPath?: string | null
+	routeDefinitionPath?: string | null
 	anchorLookupPath?: string | null
 	anchorPaintMode?: "gold" | "postal" | null
 	gazetteerLexiconPath?: string | null
@@ -176,6 +178,7 @@ export interface RowEncoderOptions {
 	streetTypeLexiconPath?: string | null
 	localitySurfaceLexiconPath?: string | null
 	codeUnits?: boolean | null
+	routeFeatures?: boolean | null
 }
 
 /**
@@ -251,6 +254,8 @@ export interface ByteStemEncoderOptions {
 	byteWindow?: number | null
 	postalArtifactPath: string
 	postalDefinitionPath: string
+	routeArtifactPath?: string | null
+	routeDefinitionPath?: string | null
 	anchorLookupPath?: string | null
 	anchorPaintMode?: "gold" | "postal" | null
 	gazetteerLexiconPath?: string | null
@@ -259,6 +264,7 @@ export interface ByteStemEncoderOptions {
 	streetTypeLexiconPath?: string | null
 	localitySurfaceLexiconPath?: string | null
 	codeUnits?: boolean | null
+	routeFeatures?: boolean | null
 }
 
 /**

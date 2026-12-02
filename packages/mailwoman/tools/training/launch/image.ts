@@ -97,6 +97,8 @@ export const TRAINER_DATA_FILES = [
 	"packages/neural/data/label-schema.v1.json",
 	"packages/postcode/data/artifacts/postal.rca1",
 	"packages/postcode/data/definitions/postal.definition.json",
+	"packages/recognizer/data/artifacts/route.rca1",
+	"packages/recognizer/data/definitions/route.definition.json",
 ] as const
 
 /**

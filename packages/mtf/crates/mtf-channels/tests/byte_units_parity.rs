@@ -114,6 +114,7 @@ fn encoder_encode_byte_stem_rows_projects_labels_and_byte_windows() {
 		anchor_mode: AnchorMode::Gold,
 		gazetteer_choreography: false,
 		code_units: false,
+		route_features: false,
 	};
 	let encoder = Encoder::new(&config, &lexicons, None).unwrap();
 
@@ -197,6 +198,7 @@ fn encoder_encode_byte_stem_rows_preserves_adjacent_same_tag_span_boundaries() {
 		anchor_mode: AnchorMode::Gold,
 		gazetteer_choreography: false,
 		code_units: false,
+		route_features: false,
 	};
 	let encoder = Encoder::new(&config, &lexicons, None).unwrap();
 

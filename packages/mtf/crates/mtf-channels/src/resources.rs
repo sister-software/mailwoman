@@ -27,6 +27,10 @@ pub struct ResourcePaths<'a> {
 	pub postal_artifact: &'a Path,
 	/// `packages/postcode/data/definitions/postal.definition.json`, which states each shape's countries and form.
 	pub postal_definition: &'a Path,
+	/// Optional `packages/recognizer/data/artifacts/route.rca1`, required when `route_features` is enabled.
+	pub route_artifact: Option<&'a Path>,
+	/// Optional `packages/recognizer/data/definitions/route.definition.json`, paired with `route_artifact`.
+	pub route_definition: Option<&'a Path>,
 	pub anchor_lookup: Option<&'a Path>,
 	pub gazetteer: Option<&'a Path>,
 	pub country: Option<&'a Path>,
@@ -75,12 +79,30 @@ impl EncoderResources {
 			.transpose()?;
 		let artifact = std::fs::read(paths.postal_artifact)
 			.map_err(|e| Error::Input(format!("cannot read {}: {e}", paths.postal_artifact.display())))?;
-		let finders = PostalFinders::load(
+		let mut finders = PostalFinders::load(
 			&artifact,
 			&named(paths.postal_artifact),
 			&read(paths.postal_definition)?,
 			&named(paths.postal_definition),
 		)?;
+		match (paths.route_artifact, paths.route_definition) {
+			(Some(route_artifact), Some(route_definition)) => {
+				let route_bytes = std::fs::read(route_artifact)
+					.map_err(|e| Error::Input(format!("cannot read {}: {e}", route_artifact.display())))?;
+				finders = finders.with_route(
+					&route_bytes,
+					&named(route_artifact),
+					&read(route_definition)?,
+					&named(route_definition),
+				)?;
+			}
+			(None, None) => {}
+			_ => {
+				return Err(Error::Input(
+					"route_artifact and route_definition must be supplied together".into(),
+				))
+			}
+		}
 		let lexicons = Lexicons {
 			labels,
 			locales: schema.locale_countries.clone(),

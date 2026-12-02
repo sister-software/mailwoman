@@ -1,0 +1,208 @@
+{
+	"format": "mailwoman.recognizer.family-definition",
+	"version": 1,
+	"family": "route",
+	"generator": "node packages/recognizer/tools/generate.run.ts",
+	"shapes": [
+		{
+			"id": "route.us.interstate",
+			"pattern": "(?i-u:(?:I-[0-9]{1,3}[A-Z]?|Interstate[- ]+[0-9]{1,3}[A-Z]?))",
+			"scope": "whole_or_embedded",
+			"boundary": "token",
+			"metadata": {
+				"countries": ["US"],
+				"form": "explicit"
+			}
+		},
+		{
+			"id": "route.us.highway",
+			"pattern": "(?i-u:(?:(?:U\\.?S\\.?|United[- ]+States|State|County)[- ]+)?(?:Highway|Hwy\\.?|Route|Rte\\.?)[- ]+[0-9]{1,4}[A-Z]?)",
+			"scope": "whole_or_embedded",
+			"boundary": "token",
+			"metadata": {
+				"countries": ["AU", "CA", "NZ", "US"],
+				"form": "explicit"
+			}
+		},
+		{
+			"id": "route.us.us_code",
+			"pattern": "(?i-u:U\\.?S\\.?[- ]+[0-9]{1,3}[A-Z]?)",
+			"scope": "whole_or_embedded",
+			"boundary": "token",
+			"metadata": {
+				"countries": ["US"],
+				"form": "explicit"
+			}
+		},
+		{
+			"id": "route.us.county_road",
+			"pattern": "(?i-u:(?:County[- ]+Road|CR)[- ]+[0-9]{1,4}[A-Z]?)",
+			"scope": "whole_or_embedded",
+			"boundary": "token",
+			"metadata": {
+				"countries": ["US"],
+				"form": "explicit"
+			}
+		},
+		{
+			"id": "route.us.farm_market",
+			"pattern": "(?i-u:(?:(?:Farm|Ranch)[- ]+to[- ]+Market|FM|RM)[- ]+[0-9]{1,4}[A-Z]?)",
+			"scope": "whole_or_embedded",
+			"boundary": "token",
+			"metadata": {
+				"countries": ["US"],
+				"form": "explicit"
+			}
+		},
+		{
+			"id": "route.sh_code",
+			"pattern": "(?i-u:SH[- ]+[0-9]{1,3}[A-Z]?)",
+			"scope": "whole_or_embedded",
+			"boundary": "token",
+			"metadata": {
+				"countries": ["NZ", "US"],
+				"form": "explicit"
+			}
+		},
+		{
+			"id": "route.sr_code",
+			"pattern": "(?i-u:SR[- ]?[0-9]{1,4}[A-Z]?)",
+			"scope": "whole_or_embedded",
+			"boundary": "token",
+			"metadata": {
+				"countries": ["IT", "US"],
+				"form": "explicit"
+			}
+		},
+		{
+			"id": "route.it.provincial_state",
+			"pattern": "(?i-u:(?:(?:SP|SS)[- ]?[0-9]{1,4}[A-Z]?|SC[- ]?[0-9]{1,3}[A-Z]?))",
+			"scope": "whole_or_embedded",
+			"boundary": "token",
+			"metadata": {
+				"countries": ["IT"],
+				"form": "explicit"
+			}
+		},
+		{
+			"id": "route.fr.national_dept",
+			"pattern": "(?i-u:(?:(?:RN|RD)[- ]?[0-9]{1,4}[A-Z]?|Autoroute[- ]+A[0-9]{1,3}[A-Z]?))",
+			"scope": "whole_or_embedded",
+			"boundary": "token",
+			"metadata": {
+				"countries": ["FR"],
+				"form": "explicit"
+			}
+		},
+		{
+			"id": "route.de.autobahn",
+			"pattern": "(?i-u:(?:Autobahn|BAB)[- ]+A?[0-9]{1,3}[A-Z]?)",
+			"scope": "whole_or_embedded",
+			"boundary": "token",
+			"metadata": {
+				"countries": ["DE"],
+				"form": "explicit"
+			}
+		},
+		{
+			"id": "route.es.explicit",
+			"pattern": "(?i-u:(?:AP|CV)[- ]?[0-9]{1,4}[A-Z]?)",
+			"scope": "whole_or_embedded",
+			"boundary": "token",
+			"metadata": {
+				"countries": ["ES"],
+				"form": "explicit"
+			}
+		},
+		{
+			"id": "route.ca.rural",
+			"pattern": "(?i-u:(?:RR|Rural[- ]+Route)[- ]+[0-9]{1,3})",
+			"scope": "whole_or_embedded",
+			"boundary": "token",
+			"metadata": {
+				"countries": ["CA", "US"],
+				"form": "explicit"
+			}
+		},
+		{
+			"id": "route.code.a",
+			"pattern": "(?i-u:A-?[0-9]{1,4}[A-Z]?)",
+			"scope": "whole_or_embedded",
+			"boundary": "token",
+			"metadata": {
+				"countries": ["AU", "DE", "ES", "FR", "GB", "IT", "NZ"],
+				"form": "code"
+			}
+		},
+		{
+			"id": "route.code.b",
+			"pattern": "(?i-u:B-?[0-9]{1,4}[A-Z]?)",
+			"scope": "whole_or_embedded",
+			"boundary": "token",
+			"metadata": {
+				"countries": ["AU", "DE", "ES", "GB"],
+				"form": "code"
+			}
+		},
+		{
+			"id": "route.code.m",
+			"pattern": "(?i-u:M-?[0-9]{1,3}[A-Z]?)",
+			"scope": "whole_or_embedded",
+			"boundary": "token",
+			"metadata": {
+				"countries": ["AU", "ES", "GB"],
+				"form": "code"
+			}
+		},
+		{
+			"id": "route.code.d",
+			"pattern": "(?i-u:D-?[0-9]{1,4}[A-Z]?)",
+			"scope": "whole_or_embedded",
+			"boundary": "token",
+			"metadata": {
+				"countries": ["FR"],
+				"form": "code"
+			}
+		},
+		{
+			"id": "route.code.n",
+			"pattern": "(?i-u:N-?[0-9]{1,4}[A-Z]?)",
+			"scope": "whole_or_embedded",
+			"boundary": "token",
+			"metadata": {
+				"countries": ["ES", "FR"],
+				"form": "code"
+			}
+		},
+		{
+			"id": "route.code.l",
+			"pattern": "(?i-u:L-?[0-9]{1,4})",
+			"scope": "whole_or_embedded",
+			"boundary": "token",
+			"metadata": {
+				"countries": ["DE"],
+				"form": "code"
+			}
+		},
+		{
+			"id": "route.code.k",
+			"pattern": "(?i-u:K-?[0-9]{1,4})",
+			"scope": "whole_or_embedded",
+			"boundary": "token",
+			"metadata": {
+				"countries": ["DE"],
+				"form": "code"
+			}
+		},
+		{
+			"id": "route.code.c",
+			"pattern": "(?i-u:C-[0-9]{1,4})",
+			"scope": "whole_or_embedded",
+			"boundary": "token",
+			"metadata": {
+				"countries": ["ES"],
+				"form": "code"
+			}
+		}
+	]
+}

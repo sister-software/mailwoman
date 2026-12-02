@@ -17,6 +17,7 @@ import {
 	LOCALITY_SURFACE_FEATURE_DIM,
 	STREET_TYPE_FEATURE_DIM,
 } from "#channels/gazetteer-inference"
+import { ROUTE_FEATURE_DIM } from "#channels/route-features"
 import { DEFAULT_BYTE_WINDOW, DEFAULT_MAX_BYTE_UNITS, packByteUnitsToWindow, type ByteUnit } from "#input/byte-units"
 import { NO_OUTCOME_HINT } from "#outcome/table"
 import type { RequiredChannels } from "#weights/channels"
@@ -39,6 +40,10 @@ export interface InferEvidenceChannels {
 	 * The code-unit channel (#2845), fed only to a graph that declares `code_unit_features`.
 	 */
 	codeUnit?: InferChannel | null
+	/**
+	 * The route-designator channel (#3647), fed only to a graph that declares `route_features`.
+	 */
+	route?: InferChannel | null
 	/**
 	 * The address-system id for a graph with a `locale_hint` input.
 	 *
@@ -330,6 +335,12 @@ export function packSoftChannelFeeds(
 			absentDim: CODE_UNIT_FEATURE_DIM,
 			suppliedEmptyDim: CODE_UNIT_FEATURE_DIM,
 		},
+		{
+			prefix: "route",
+			channel: evidence?.route,
+			absentDim: ROUTE_FEATURE_DIM,
+			suppliedEmptyDim: ROUTE_FEATURE_DIM,
+		},
 	] as const
 
 	const entries: Array<[string, PackedFeed]> = []
@@ -483,5 +494,6 @@ export function inferRequiredChannelsFromInputs(inputNames: readonly string[]): 
 		...(names.has("street_type_features") ? { street_type: { required: true } } : {}),
 		...(names.has("locality_surface_features") ? { locality_surface: { required: true } } : {}),
 		...(names.has("code_unit_features") ? { code_unit: { required: true } } : {}),
+		...(names.has("route_features") ? { route: { required: true } } : {}),
 	}
 }

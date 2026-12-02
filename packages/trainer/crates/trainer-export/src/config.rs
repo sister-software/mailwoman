@@ -111,6 +111,8 @@ pub struct ModelConfig {
 	#[serde(default)]
 	pub use_code_unit_anchor: bool,
 	#[serde(default)]
+	pub use_route_anchor: bool,
+	#[serde(default)]
 	pub use_affix_head: bool,
 	#[serde(default)]
 	pub use_deploc_head: bool,

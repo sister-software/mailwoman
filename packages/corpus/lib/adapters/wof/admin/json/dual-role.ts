@@ -2,17 +2,21 @@
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
 /**
- * @file The `wof-admin` rule for a region that shares its name with the city inside it (Berlin, Zürich, Madrid).
+ * @file The `wof-admin` rule for a region that shares its name with the city inside it (Berlin, Zürich, Madrid, Kharkiv, Amman, Riyadh).
  *
- *   In the two-part form `<name>, <country>`, the shared name reads as the city: `Berlin, Germany` is the city. The
- *   adapter therefore leaves out the region's `<region>, <country>` rows and keeps the city's `<locality>, <country>`
- *   row whatever the sample would keep (#2909).
+ *   In both the bare `<name>` form and the two-part `<name>, <country>` form, the shared name reads as the city:
+ *   `Berlin`, `Berlin, Germany`, `Kharkiv`, `Amman`, and `Riyadh` refer to the city rather than the surrounding admin-1
+ *   unit. The adapter therefore leaves out the region's bare `<region>` and `<region>, <country>` rows and keeps the
+ *   city's `<locality>, <country>` row whatever the sample would keep (#2909, #3647).
  *
- *   A region qualifies when it holds a same-name locality near its centroid, and that locality is a seat in the
- *   capitals reference for the country or the most populous locality inside the region. The pair test is the one the
- *   gazetteer's coincident-roles relation used, with the names compared without case or diacritics: the canton
- *   `Zurich` holds the city `Zürich`. The locality descends from the region, and the centroids lie within 15% of the
- *   region's bounding-box diagonal, or within 12 km.
+ *   A region qualifies when it holds a same-name locality that descends from it, with names compared without case or
+ *   diacritics (the canton `Zurich` holds the city `Zürich`), and either:
+ *
+ *   - the locality is a seat in the capitals reference for the country and lies inside the region's bounding box (or
+ *     within the centroid tolerance when no bounding box is present), which handles large oblasts, governorates, and
+ *     provinces whose capitals sit off-center.
+ *   - the locality is the most populous locality inside the region and its centroid lies within 15% of the region's
+ *     bounding-box diagonal, or within 12 km.
  */
 
 import { foldToken } from "@mailwoman/codex/names/normalize"
@@ -207,8 +211,12 @@ export function findDualRolePairs(
 				largest.set(regionID, locality)
 			}
 
-			if (dualRoleKey(locality.name) === dualRoleKey(region.name) && isCoincident(region, locality)) {
-				candidates.push({ region, locality })
+			if (dualRoleKey(locality.name) === dualRoleKey(region.name)) {
+				const isSeat = seats.has(`${locality.country}|${dualRoleKey(locality.name)}`)
+
+				if (isCoincident(region, locality) || (isSeat && isInsideBBox(region, locality))) {
+					candidates.push({ region, locality })
+				}
 			}
 		}
 	}
@@ -249,9 +257,26 @@ function isCoincident(region: DualRolePlace, locality: DualRolePlace): boolean {
 }
 
 /**
- * The row rule for `pairs`: a `<region>, <country>` row whose region folds to a paired
- * region's name in the row's country is left out, whichever record or name slot wrote it,
- * and each paired locality's canonical `<locality>, <country>` row is required.
+ * Whether a locality's point lies inside the region's declared bounding box.
+ */
+function isInsideBBox(region: DualRolePlace, locality: DualRolePlace): boolean {
+	if (!region.bbox) return false
+
+	const [west, south, east, north] = region.bbox
+	const latIn = locality.latitude >= south && locality.latitude <= north
+
+	const lonIn =
+		west <= east
+			? locality.longitude >= west && locality.longitude <= east
+			: locality.longitude >= west || locality.longitude <= east
+
+	return latIn && lonIn
+}
+
+/**
+ * The row rule for `pairs`: drops bare `<region>` and `<region>, <country>` rows
+ * whose region folds to a paired region's name in that country, and requires each
+ * paired locality's canonical `<locality>, <country>` row.
  */
 export function dualRoleRowRule(adapterID: string, pairs: readonly DualRolePair[]): WOFRowRule {
 	const regionNames = new Set(pairs.map((pair) => `${pair.country}|${dualRoleKey(pair.name)}`))
@@ -262,12 +287,13 @@ export function dualRoleRowRule(adapterID: string, pairs: readonly DualRolePair[
 			const tags = Object.keys(row.components)
 			const region = row.components.region
 
-			return (
-				tags.length === 2 &&
-				typeof region === "string" &&
-				typeof row.components.country === "string" &&
-				regionNames.has(`${row.country}|${dualRoleKey(region)}`)
-			)
+			if (typeof region !== "string" || !regionNames.has(`${row.country}|${dualRoleKey(region)}`)) {
+				return false
+			}
+
+			if (tags.length === 1) return true
+
+			return tags.length === 2 && typeof row.components.country === "string"
 		},
 		requires: (row: CanonicalRow) => required.has(row.source_id),
 	}

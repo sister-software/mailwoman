@@ -58,6 +58,7 @@ fn v9_spec() -> (EncoderSpec, Vec<String>, Vec<Vec<String>>) {
 		"use_street_type_anchor": true,
 		"use_locality_surface_anchor": true,
 		"use_code_unit_anchor": true,
+		"use_route_anchor": true,
 		"use_conventions_loss_mask": true,
 		"use_span_scorer": true,
 		"span_loss_weight": 0.3,
@@ -371,6 +372,8 @@ fn v9_full_model_trains_evaluates_exports_and_quantizes_end_to_end() {
 	assert_eq!(input_names[0], "byte_ids");
 	assert!(input_names.contains(&"anchor_features"));
 	assert!(input_names.contains(&"code_unit_features"));
+	assert!(input_names.contains(&"route_features"));
+	assert!(input_names.contains(&"route_confidence"));
 	assert!(input_names.contains(&"locale_hint"));
 	assert!(input_names.contains(&"outcome_hint"));
 	let output_names: Vec<&str> = fp32_graph.output.iter().map(|v| v.name.as_deref().unwrap()).collect();

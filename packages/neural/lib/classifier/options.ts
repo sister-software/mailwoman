@@ -227,6 +227,13 @@ export interface NeuralAddressClassifierConfig {
 	codeUnits?: boolean
 
 	/**
+	 * Whether the graph reads the route-designator channel (#3647), from its `route_features` input.
+	 *
+	 * Computed from the compiled `route` recognizer family with no external lexicon.
+	 */
+	routeDesignators?: boolean
+
+	/**
 	 * Whether to merge adjacent same-tag spans separated only by short punctuation.
 	 *
 	 * The model splits these spans because the corpus label format cannot mark punctuation inside a span.

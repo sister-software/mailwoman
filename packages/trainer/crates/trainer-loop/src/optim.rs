@@ -452,6 +452,8 @@ pub fn build_groups(
 				"locality_surface_token_embedding",
 				"code_unit_projection.",
 				"code_unit_token_embedding",
+				"route_projection.",
+				"route_token_embedding",
 			],
 			lr,
 			"classifier_learning_rate",
