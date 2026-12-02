@@ -13,7 +13,9 @@ import { createStreetLocaleRegistry, type StreetLocale } from "@mailwoman/resolv
 /**
  * The countries with an OSM rooftop extract, in ISO 3166-1 alpha-2.
  *
- * AU's extract is built from G-NAF rather than OSM and lives in this provider's home.
+ * AU's G-NAF register lives under `db/address-points/address-points-au.db`,
+ * served by `NationalRegisterDatabaseProvider` ahead of this provider.
+ * The `au` entry stays registered here for OpenStreetMap builds and fallback on older data roots.
  */
 // country-branch: the list records which countries have a built extract,
 // a fact about the data root's contents.

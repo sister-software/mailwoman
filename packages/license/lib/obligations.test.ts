@@ -62,6 +62,16 @@ describe("summarizeLicense", () => {
 
 		expect(summarizeLicense("Apache-2.0 WITH LLVM-exception").recognized).toBe(true)
 	})
+
+	it("records attribution and use_restriction without share_alike for LicenseRef-Open-GNAF-EULA-2016", () => {
+		const summary = summarizeLicense("LicenseRef-Open-GNAF-EULA-2016")
+
+		expect(summary.recognized).toBe(true)
+		expect(summary.unrecognized).toEqual([])
+		expect(summary.obligations).toEqual([LicenseObligation.Attribution, LicenseObligation.UseRestriction])
+		expect(summary.obligations).not.toContain(LicenseObligation.ShareAlike)
+		expect(() => assertAdmissibleLicenseExpression("LicenseRef-Open-GNAF-EULA-2016")).not.toThrow()
+	})
 })
 
 describe("assertAdmissibleLicenseExpression", () => {

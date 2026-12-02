@@ -7,7 +7,7 @@ import { type CommandSpec, CommandTaskResult, type CommandComponent, useCommandT
 
 /**
  * Command specification for `gazetteer build gnaf-rooftop`, which builds the Australian
- * rooftop address-point database from Geoscape G-NAF (CC-BY-4.0).
+ * rooftop address-point database from Geoscape G-NAF (`LicenseRef-Open-GNAF-EULA-2016`).
  *
  * The command imports the pipeline lazily so that `--help` works without the optional
  * `@mailwoman/osm` and `@mailwoman/resolver-wof-sqlite` peers.
@@ -20,7 +20,10 @@ export const spec = {
 			type: "string",
 			description: "Extracted G-NAF Standard/ PSV directory. Default <data-root>/gnaf/may26/extracted/…/Standard",
 		},
-		out: { type: "string", description: "Output database. Default <data-root>/db/osm/address-points-au-au.db" },
+		out: {
+			type: "string",
+			description: "Output database. Default <data-root>/db/address-points/address-points-au.db",
+		},
 		states: {
 			type: "string",
 			description: "Comma-separated state prefixes (e.g. ACT,NSW) — the smoke rung. Default all",

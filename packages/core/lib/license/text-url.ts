@@ -32,6 +32,13 @@ const LICENSE_REF_TEXT_URLS: ReadonlyMap<string, () => string> = new Map([
 		() =>
 			"https://github.com/sister-software/mailwoman/blob/main/docs/engineering/reference/layer-interface.mdx#the-us-address-layers-obligations",
 	],
+	// Australia's Open G-NAF EULA (26 February 2016) adds a §2(a)(2) mail-list verification
+	// use restriction to CC BY 4.0 and has no upstream SPDX page.
+	[
+		"LicenseRef-Open-GNAF-EULA-2016",
+		() =>
+			"https://github.com/sister-software/mailwoman/blob/main/docs/engineering/reference/layer-interface.mdx#open-g-naf-eula-obligations",
+	],
 	// The license page lives on the docs site.
 	// A deployment may configure the site's base URL.
 	["LicenseRef-Commercial", () => licensePageURL()],

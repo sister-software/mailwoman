@@ -16,7 +16,12 @@ import {
 	unavailableLayers,
 } from "#geocode/session/services"
 import { ClassifierService } from "#services/classifier"
-import { BANLayerService, NODE_LAYER_CONTRIBUTIONS, OvertureLayerService } from "#services/entry/node"
+import {
+	BANLayerService,
+	NationalRegistersLayerService,
+	NODE_LAYER_CONTRIBUTIONS,
+	OvertureLayerService,
+} from "#services/entry/node"
 import { ParsePriorArtifactsService, ParsePriorsService } from "#services/parse-priors"
 import { ResolverModuleService } from "#services/resolver-module"
 import { recordServiceTimings, type ServiceTimings } from "#services/timings"
@@ -67,6 +72,7 @@ test("the graph holds every session token, and reading it builds no service", as
 		ParsePriorsService,
 		...Object.values(GenerationServices),
 		BANLayerService,
+		NationalRegistersLayerService,
 		OvertureLayerService,
 	]
 
