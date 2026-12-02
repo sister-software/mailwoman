@@ -79,11 +79,15 @@ describe("summarizeLicense", () => {
 			"LicenseRef-swisstopo-OGD",
 			"LicenseRef-PDL-1.0",
 			"LicenseRef-StatCan-Open-Licence",
+			"LicenseRef-OGL-Yukon-2.0",
+			"LicenseRef-BR-IBGE-Open-Data",
 		]) {
 			const summary = summarizeLicense(id)
 
 			expect(summary.recognized, id).toBe(true)
 			expect(summary.obligations, id).toEqual([LicenseObligation.Attribution])
+			expect(summary.obligations, id).not.toContain(LicenseObligation.ShareAlike)
+			expect(() => assertAdmissibleLicenseExpression(id)).not.toThrow()
 		}
 
 		const poland = summarizeLicense("LicenseRef-PL-GUGiK-Open")

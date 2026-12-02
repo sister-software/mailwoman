@@ -39,6 +39,8 @@ const NATIONAL_OVERTURE_COUNTRIES = [
 	"ch",
 	"pl",
 	"jp",
+	"ca",
+	"br",
 ] as const
 
 const registry = createStreetLocaleRegistry(
@@ -316,15 +318,13 @@ const COUNTRY_LICENSES = new Map<string, OvertureCountryLicense>([
 	[
 		"ca",
 		{
-			// Statistics Canada (68.7%) and Québec MRNF (31.2%) have verified primary receipts.
-			// Yukon (24,012 rows, 0.14%) cites `Open Government Licence - Yukon` in its
-			// shapefile metadata, but both open.yukon.ca and yukon.ca return HTTP 403
-			// anti-bot challenges, leaving the Yukon grant unretrieved.
-			candidates: ["LicenseRef-StatCan-Open-Licence AND CC-BY-4.0 AND LicenseRef-OGL-Yukon"],
+			expression: "LicenseRef-StatCan-Open-Licence AND CC-BY-4.0 AND LicenseRef-OGL-Yukon-2.0",
+			// Statistics Canada (68.7%), Québec MRNF (31.2%), and Yukon (0.14%) all grant reuse
+			// under attribution-only terms with commercial use permitted and zero share-alike.
 			evidence: [
 				"Overture addresses-ca.parquet (2026-05-20.0): OpenAddresses/Statistics Canada (11,546,819 rows), OpenAddresses/Le ministère des Ressources naturelles et des Forêts (5,247,256 rows), OpenAddresses/Yukon (24,012 rows)",
 				"Verified primary receipts: packages/corpus/data/licenses/ca-statcan-open-licence.md (LicenseRef-StatCan-Open-Licence) and packages/corpus/data/licenses/ca-qc-mrnf-cc-by-4.0.md (CC-BY-4.0)",
-				"Unretrieved primary text: GeoYukon Civic_Address_Point.shp.xml (HTTP 200, 2026-12-02) cites https://open.yukon.ca/data/open-government-licence-yukon, but open.yukon.ca and yukon.ca answered HTTP 403 Cloudflare challenge",
+				"Operator-verified receipt (2026-12-02): packages/corpus/data/licenses/ca-yukon-ogl-2.0.md confirms Version 2.0 of the Open Government Licence for Government of Yukon Information (LicenseRef-OGL-Yukon-2.0), cited by GeoYukon Civic_Address_Point.shp.xml and elected in packages/corpus/data/license-decisions.json (unchecked-access-free-ca-government-of-yukon)",
 			],
 			register: "OpenAddresses/{Statistics Canada, Le ministère des Ressources naturelles et des Forêts, Yukon}",
 		},
@@ -332,13 +332,14 @@ const COUNTRY_LICENSES = new Map<string, OvertureCountryLicense>([
 	[
 		"br",
 		{
-			// Overture attribution cites CC0 via distributor AddressForAll, but no primary IBGE
-			// CNEFE grant text has been retrieved: ftp.ibge.gov.br states only public access,
-			// www.ibge.gov.br answers HTTP 403 Cloudflare challenge, and dados.gov.br API answers HTTP 401.
-			candidates: ["CC0-1.0", "CC-BY-4.0"],
+			expression: "LicenseRef-BR-IBGE-Open-Data",
+			// Provisionally registered by operator authorization on 2026-12-02 with attribution,
+			// commercial use permitted, and no share-alike term.
+			// Attribution:
+			// `Fonte: IBGE — Censo Demográfico 2022, Cadastro Nacional de Endereços para Fins Estatísticos (CNEFE), 2024.`
 			evidence: [
-				"Overture addresses-br.parquet (2026-05-20.0): br_ibge (89,899,299 rows); Overture attribution page cites CC0 via distributor AddressForAll",
-				"Primary IBGE verification attempt 2026-12-02: ftp.ibge.gov.br states only `Todos os arquivos aqui disponíveis são públicos.` with no license file, www.ibge.gov.br returned HTTP 403 Cloudflare challenge, and dados.gov.br returned HTTP 401",
+				"Overture addresses-br.parquet (2026-05-20.0): br_ibge (89,899,299 rows)",
+				"Operator provisional registration (2026-12-02): packages/corpus/data/licenses/br-ibge-cnefe-open-data.md (LicenseRef-BR-IBGE-Open-Data, attribution `Fonte: IBGE — Censo Demográfico 2022, Cadastro Nacional de Endereços para Fins Estatísticos (CNEFE), 2024.`), elected in packages/corpus/data/license-decisions.json (unchecked-access-free-br-instituto-brasileiro-de-geografia-e-estat-sti)",
 			],
 			register: "br_ibge",
 		},

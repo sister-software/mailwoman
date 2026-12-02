@@ -13,6 +13,7 @@ import {
 	ADDRESS_POINT_COLUMNS,
 	type AddressPointDatabase,
 	createAddressPointTable,
+	createStreetScopeIndex,
 } from "@mailwoman/resolver-wof-sqlite/address"
 import {
 	canonicalizeRouteKey,
@@ -215,12 +216,26 @@ describe("overtureAddressLevelsProjection", () => {
 			{ id: "1", locality: "Horsens", admin_code: null },
 		])
 
-		expect(await projectInDuckDB("CA", [{ id: "1", levels: ["QC", "Montréal"] }])).toEqual([
+		expect(
+			await projectInDuckDB("CA", [
+				{ id: "1", levels: ["QC", "Montréal"] },
+				{ id: "2", levels: ["BC", "VANCOUVER"] },
+				{ id: "3", levels: ["YT", null] },
+			])
+		).toEqual([
 			{ id: "1", locality: "Montréal", admin_code: null },
+			{ id: "2", locality: "VANCOUVER", admin_code: null },
+			{ id: "3", locality: null, admin_code: null },
 		])
 
-		expect(await projectInDuckDB("BR", [{ id: "1", levels: ["RS", "Chuí"] }])).toEqual([
+		expect(
+			await projectInDuckDB("BR", [
+				{ id: "1", levels: ["RS", "Chuí"] },
+				{ id: "2", levels: ["SP", "São Paulo"] },
+			])
+		).toEqual([
 			{ id: "1", locality: "Chuí", admin_code: null },
+			{ id: "2", locality: "São Paulo", admin_code: null },
 		])
 	})
 
@@ -288,6 +303,8 @@ describe("overtureAddressLevelsProjection", () => {
 		expect(overtureAddressLevelsProjection("mx")).toEqual(overtureAddressLevelsProjection("MX"))
 		expect(overtureAddressLevelsProjection("be")).toEqual(overtureAddressLevelsProjection("BE"))
 		expect(overtureAddressLevelsProjection("jp")).toEqual(overtureAddressLevelsProjection("JP"))
+		expect(overtureAddressLevelsProjection("ca")).toEqual(overtureAddressLevelsProjection("CA"))
+		expect(overtureAddressLevelsProjection("br")).toEqual(overtureAddressLevelsProjection("BR"))
 	})
 
 	test("throws CommandError for an unregistered country", () => {
@@ -380,5 +397,92 @@ describe("surface-routed street indexing parity", () => {
 				bbox: null,
 			})
 		).toMatchObject({ lat: 47.345, lon: -79.412 })
+	})
+
+	test("indexes Brazilian Portuguese streets under BR und and resolves abbreviated queries via street_scope_index", async () => {
+		await using scratch = await temporaryDirectory("situs-br-surface-")
+		const dbPath = scratch.path("address-points-br.db")
+		const brLocale = streetLocaleForCountry("BR")
+
+		expect(brLocale).toBe("und")
+
+		{
+			using kdb = new DatabaseClient<AddressPointDatabase>(dbPath)
+
+			await createAddressPointTable(kdb)
+
+			const insert = kdb.prepare(
+				`INSERT INTO address_point (${ADDRESS_POINT_COLUMNS.join(", ")}) VALUES (${ADDRESS_POINT_COLUMNS.map(() => "?").join(", ")})`
+			)
+
+			for (const row of [
+				{
+					street: "RUA AUGUSTA",
+					number: "1001",
+					postcode: "01305-100",
+					locality: "São Paulo",
+					lat: -23.553461,
+					lon: -46.655411,
+				},
+				{
+					street: "AVENIDA PAULISTA",
+					number: "1578",
+					postcode: "01310-200",
+					locality: "São Paulo",
+					lat: -23.561414,
+					lon: -46.655881,
+				},
+			]) {
+				const streetNorm = normalizeStreetForKeyLocale(row.street, streetLocaleForSurface(row.street, brLocale))
+
+				insert.run(
+					streetNorm,
+					canonicalizeRouteKey(streetNorm),
+					normalizeHouseNumberForKey(row.number, brLocale),
+					null,
+					row.postcode,
+					normalizeLocalityForKeyLocale(row.locality, brLocale),
+					row.street,
+					row.lat,
+					row.lon,
+					"overture:br_ibge",
+					"2026-05-20.0",
+					null,
+					null
+				)
+			}
+
+			await createStreetScopeIndex(kdb, brLocale, { country: "BR" })
+		}
+
+		using lookup = new AddressPointSqliteLookup(dbPath, { streetLocale: brLocale })
+
+		expect(
+			lookup.find({
+				street: "Rua Augusta",
+				number: "1001",
+				locality: "São Paulo",
+				bbox: null,
+			})
+		).toMatchObject({ lat: -23.553461, lon: -46.655411, streetMatch: "written" })
+
+		expect(
+			lookup.find({
+				street: "R. Augusta",
+				number: "1001",
+				locality: "São Paulo",
+				bbox: null,
+			})
+		).toMatchObject({ lat: -23.553461, lon: -46.655411, streetMatch: "canonical-alias" })
+
+		expect(
+			lookup.find({
+				street: "Av. Paulista",
+				number: "1578",
+				postcode: "01310-200",
+				locality: "São Paulo",
+				bbox: null,
+			})
+		).toMatchObject({ lat: -23.561414, lon: -46.655881, streetMatch: "canonical-alias" })
 	})
 })
