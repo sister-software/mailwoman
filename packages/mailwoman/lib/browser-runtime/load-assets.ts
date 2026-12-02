@@ -333,6 +333,7 @@ export async function loadReleaseAssets(
 						pairIndexCountries: pairIndexManifest?.countries ?? [],
 						postcodePrefixes: postcodePrefixFilesOf(release),
 						splitEmbeddings: release.splitEmbeddings,
+						encoder: release.encoder,
 					})
 
 		// The card, model, embedding and vocabulary URLs are known now.
@@ -344,7 +345,7 @@ export async function loadReleaseAssets(
 					classifierURLs.modelCardURL,
 					classifierURLs.modelURL,
 					...(classifierURLs.embeddings ? [classifierURLs.embeddings.hotURL] : []),
-					classifierURLs.tokenizerURL,
+					...(classifierURLs.tokenizerURL ? [classifierURLs.tokenizerURL] : []),
 				]
 
 		const modelFetch = prefetchingFetch(releaseFetch, prefetchURLs)

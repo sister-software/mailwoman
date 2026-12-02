@@ -103,6 +103,24 @@ describe("the default release falls back to one this runtime can load", () => {
 		expect(m.defaultVersion).toBe("v10.1.0")
 	})
 
+	test("keeps a byte-stem default requiring locale_hint and byte_stem", () => {
+		const m = normalizeReleasesManifest({
+			locale: "en-us",
+			defaultVersion: "v12.1.0",
+			releases: [
+				entry({
+					version: "v12.1.0",
+					encoder: "byte-stem",
+					requiresRuntime: ["locale_hint", "byte_stem"],
+				}),
+				entry({ version: "v11.2.0", requiresRuntime: ["locale_hint"] }),
+			],
+		})
+
+		expect(m.defaultVersion).toBe("v12.1.0")
+		expect(m.releases[0]!.encoder).toBe("byte-stem")
+	})
+
 	test("passes over a default that needs a capability the runtime lacks, to the newest release it can load", () => {
 		const m = normalizeReleasesManifest({
 			locale: "en-us",

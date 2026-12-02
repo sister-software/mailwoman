@@ -180,6 +180,46 @@ describe("loadReleaseAssets", () => {
 		}
 	})
 
+	test("a byte-stem release prefetches model-card and model.onnx without requesting tokenizer.model", async () => {
+		const requested: string[] = []
+
+		vi.stubGlobal("fetch", async (input: string | URL | Request) => {
+			requested.push(String(input))
+
+			return new Response("{}", { status: 200 })
+		})
+
+		let loaderTokenizerURL: string | undefined = "sentinel"
+
+		classifierLoad.mockImplementation(
+			async (opts: { modelCardURL: string; modelURL: string; tokenizerURL?: string; fetchImpl: typeof fetch }) => {
+				loaderTokenizerURL = opts.tokenizerURL
+				await opts.fetchImpl(opts.modelCardURL)
+				await opts.fetchImpl(opts.modelURL)
+
+				return { classifier: {}, diagnostics: null }
+			}
+		)
+
+		await loadReleaseAssets(
+			{
+				version: "v12.1.0",
+				label: "v12.1.0",
+				encoder: "byte-stem",
+				hasFST: false,
+				hasWOFDB: false,
+				hasCalibration: false,
+				splitEmbeddings: false,
+			} as Parameters<typeof loadReleaseAssets>[0],
+			makeProgress([])
+		)
+
+		expect(loaderTokenizerURL).toBeUndefined()
+		expect(requested.some((url) => url.endsWith("tokenizer.model"))).toBe(false)
+		expect(requested.filter((url) => url.endsWith("model-card.json"))).toHaveLength(1)
+		expect(requested.filter((url) => url.endsWith("model.onnx"))).toHaveLength(1)
+	})
+
 	test("a failed prefetched card rejects at the loader's read, not before it", async () => {
 		vi.stubGlobal("fetch", async (input: string | URL | Request) => {
 			if (String(input).endsWith("model-card.json")) throw new SyntaxError("card unreadable")
