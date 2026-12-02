@@ -22,8 +22,7 @@ export const HillsLayerID = LayerID(HillshadeTileSetID, "hills")
 /**
  * Splits `layers()` into non-label and label groups.
  *
- * The interval between base geometry and labels holds the footprints.
- * It also holds water outlines and hillshade.
+ * The interval between base geometry and labels holds water outlines, infrastructure, footprints and trees.
  *
  * `@protomaps/basemaps@5.x` doesn't expose a `noLabels` helper.
  * `labelsOnly: true` gives only the label layers.
@@ -369,10 +368,36 @@ const earthFillColor: ExpressionSpecification = [
 const subNationalBoundaryLayers = nonLabelLayers.filter((layer) => SUB_NATIONAL_BOUNDARY_LAYER_IDS.has(layer.id))
 
 /**
- * Places the ocean layers around the Protomaps fills.
+ * Regional terrain hillshade drawn over land fills and beneath the ocean fill.
  *
- * The ocean fill draws opaque over the land layers, with the depth shading over it.
- * Municipal and regional boundaries move under the ocean fill, so a city limit drawn out to sea is hidden.
+ * Terrarium tiles encode 1-arc-minute ETOPO1 bathymetry through z10.
+ * From z11 onward, Tilezen Joerd zeroes every ocean pixel.
+ *
+ * This layer draws before the opaque ocean fill so ocean slopes stay hidden.
+ * ETOPO1 grid steps then stay off the sea floor without a z11 snap.
+ */
+const HillsLayer: LayerSpecification = {
+	id: HillsLayerID,
+	type: "hillshade",
+	source: HillshadeTileSetID,
+	minzoom: 7,
+	// Street maps shade terrain at regional zoom and leave the city ground flat.
+	maxzoom: 13,
+	paint: {
+		"hillshade-exaggeration": 0.15,
+		"hillshade-accent-color": "#8a908c",
+		"hillshade-shadow-color": "#5c625e",
+		"hillshade-highlight-color": "#ffffff",
+	},
+}
+
+/**
+ * Places the ocean layers and land hillshade around the Protomaps fills.
+ *
+ * The opaque ocean fill covers land layers, hillshade and sub-national boundaries.
+ * Depth shading draws over the ocean fill.
+ *
+ * Sub-national boundaries sit under the ocean fill to hide limits drawn at sea.
  * Lakes and rivers keep the Protomaps water fill.
  */
 function withOceanLayers(layer: LayerSpecification): LayerSpecification[] {
@@ -392,7 +417,7 @@ function withOceanLayers(layer: LayerSpecification): LayerSpecification[] {
 
 	// The coast glow draws before inland water, so where a river polygon meets the ocean
 	// polygon the river covers the glow along their shared edge.
-	return [...subNationalBoundaryLayers, ...OceanLayers, ...OceanCoastLayers, inlandWater, FerryLayer]
+	return [HillsLayer, ...subNationalBoundaryLayers, ...OceanLayers, ...OceanCoastLayers, inlandWater, FerryLayer]
 }
 
 /**
@@ -414,8 +439,8 @@ const FerryLayer: LayerSpecification = {
 }
 
 /**
- * The base map's layer stack, in draw order: land, then the boundaries
- * and the ocean over them, then roads, buildings and labels.
+ * The base map's layer stack, in draw order: land, hillshade, sub-national boundaries,
+ * ocean and inland water over them, then roads, buildings and labels.
  */
 export const BaseLayers: LayerSpecification[] = [
 	...nonLabelLayers.flatMap(withOceanLayers),
@@ -428,20 +453,6 @@ export const BaseLayers: LayerSpecification[] = [
 		paint: {
 			"line-color": GuideMapPalette.waterEdge,
 			"line-width": 1,
-		},
-	},
-	{
-		id: HillsLayerID,
-		type: "hillshade",
-		source: HillshadeTileSetID,
-		minzoom: 7,
-		// Street maps shade terrain at regional zoom and leave the city ground flat.
-		maxzoom: 13,
-		paint: {
-			"hillshade-exaggeration": 0.15,
-			"hillshade-accent-color": "#8a908c",
-			"hillshade-shadow-color": "#5c625e",
-			"hillshade-highlight-color": "#ffffff",
 		},
 	},
 	...InfrastructureLayers,

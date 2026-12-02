@@ -3,7 +3,7 @@
 
 import { describe, expect, test } from "vitest"
 
-import { BaseLayers } from "#base/layers"
+import { BaseLayers, HillsLayerID } from "#base/layers"
 import { MailwomanBaseFlavor, MailwomanDarkFlavor } from "#base/theme"
 
 const indexOf = (id: string) => BaseLayers.findIndex((layer) => layer.id.endsWith(id))
@@ -41,6 +41,15 @@ describe("BaseLayers ocean order", () => {
 
 	test("draws no relief shading on the sea floor", () => {
 		expect(BaseLayers.some((layer) => layer.id.endsWith("ocean-floor"))).toBe(false)
+
+		const hills = BaseLayers.findIndex((layer) => layer.id === HillsLayerID)
+		const earth = BaseLayers.findIndex((layer) => layer.id === "earth")
+		const oceanFill = indexOf("ocean-fill")
+		const roads = BaseLayers.findIndex((layer) => layer.id === "roads_major")
+
+		expect(hills).toBeGreaterThan(earth)
+		expect(hills).toBeLessThan(oceanFill)
+		expect(hills).toBeLessThan(roads)
 	})
 
 	test("styles ocean and inland water labels for contrast over bathymetry and shallow water", () => {
