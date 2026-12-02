@@ -1,18 +1,6 @@
 // SPDX-FileCopyrightText: Teffen Ellis and Mailwoman contributors
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
-/**
- *   Life with PlayStation–inspired ambient viewport overlay anchored at the bottom-right.
- *
- *   Triggers only on desktop/tablet viewports (`>= 768px`), while online,
- *   idle (no open search result, place card, context menu, or side sheet), and
- *   after the camera rests for {@link AMBIENT_DWELL_MS}.
- *   Zoomed-out globe views highlight global news.
- *
- *   Country views pair regional highlights with a place summary.
- *   City views highlight the local place nearest viewport center.
- */
-
 import type { AmbientContext, PlaceTarget } from "@mailwoman/react/map"
 import { useReachability } from "@mailwoman/react/network/ReachabilityProvider"
 import type { HighlightsResponse, PlaceSummaryResponse } from "@mailwoman/resolver-wof-wasm/remote/place-info"
@@ -23,7 +11,7 @@ import type { MapGeoJSONFeature, MapInstance } from "react-map-gl/maplibre"
 import { PRODUCTION_CONFIG } from "#config"
 import { placeRefFromTarget } from "#routes"
 import { fetchEarthHighlights, fetchEarthPlaceSummary, regionForCoordinates } from "#runtime/place/info"
-import { type DwellCriteria, useCameraDwell } from "#scene/camera-dwell"
+import { type DwellCriteria, type DwellState, useCameraDwell } from "#scene/camera-dwell"
 
 import styles from "./ambient-viewport-card.module.css"
 
@@ -36,10 +24,9 @@ const AMBIENT_DWELL_MS = 2800
 const WORLD_NEWS_MAX_ZOOM = 4
 
 /**
- * Below this zoom the viewport spans countries and regions, pairing regional
- * headlines with a place overview.
+ * Below this zoom the card considers country and region labels.
  */
-const HYBRID_MAX_ZOOM = 8
+const COUNTRY_SCALE_MAX_ZOOM = 8
 
 const MINUTES_PER_HOUR = 60
 const HOURS_PER_DAY = 24
@@ -63,16 +50,10 @@ const LOCAL_SCALE_LAYERS = [
 
 const WIKIDATA_QID = /^Q\d+$/u
 
-interface ViewportSubject {
-	key: string
-	mode: "world-news" | "hybrid" | "place"
-	region: ReturnType<typeof regionForCoordinates>
-	target: PlaceTarget | null
-}
-
 interface AmbientPayload {
-	key: string
-	subject: ViewportSubject
+	dwell: DwellState
+	map: MapInstance
+	target: PlaceTarget | null
 	summary: PlaceSummaryResponse | null
 	highlights: HighlightsResponse | null
 }
@@ -164,33 +145,6 @@ function centerLabelTarget(map: MapInstance, layerIDs: readonly string[]): Place
 	}
 }
 
-function inspectViewport(map: MapInstance): ViewportSubject {
-	const zoom = map.getZoom()
-	const center = map.getCenter()
-	const region = regionForCoordinates(center.lng, center.lat)
-
-	if (zoom < WORLD_NEWS_MAX_ZOOM) {
-		return { key: "world-news", mode: "world-news", region: "world", target: null }
-	}
-
-	if (zoom < HYBRID_MAX_ZOOM) {
-		const target = centerLabelTarget(map, COUNTRY_SCALE_LAYERS)
-		const idPart = target?.wikidataID ?? target?.name?.toLowerCase() ?? region
-
-		return { key: `hybrid:${region}:${idPart}`, mode: "hybrid", region, target }
-	}
-
-	const target = centerLabelTarget(map, LOCAL_SCALE_LAYERS)
-
-	if (!target) {
-		return { key: `region-news:${region}`, mode: "world-news", region, target: null }
-	}
-
-	const idPart = target.wikidataID ?? target.name?.toLowerCase() ?? region
-
-	return { key: `place:${idPart}`, mode: "place", region, target }
-}
-
 function relativeTimeLabel(iso: string | null): string | null {
 	if (!iso) return null
 
@@ -255,7 +209,7 @@ export const AmbientViewportCard: React.FC<AmbientContext> = ({ map, idle, openT
 	const reachable = useReachability()
 	const [muted, setMuted] = useState(false)
 	const [payload, setPayload] = useState<AmbientPayload | null>(null)
-	const [thumbFailed, setThumbFailed] = useState(false)
+	const [failedThumbnailURL, setFailedThumbnailURL] = useState<string | null>(null)
 
 	const active = Boolean(map && idle && wide && reachable && !muted)
 	const dwell = useCameraDwell(active ? map : null, AMBIENT_DWELL, active)
@@ -263,123 +217,105 @@ export const AmbientViewportCard: React.FC<AmbientContext> = ({ map, idle, openT
 	useEffect(() => {
 		if (!active || !dwell.armed || !map) return
 
-		const subject = inspectViewport(map)
+		const zoom = map.getZoom()
+		const world = zoom < WORLD_NEWS_MAX_ZOOM
+
+		const target = world
+			? null
+			: centerLabelTarget(map, zoom < COUNTRY_SCALE_MAX_ZOOM ? COUNTRY_SCALE_LAYERS : LOCAL_SCALE_LAYERS)
+
+		if (!world && !target) return
+
+		const region = target?.lngLat ? regionForCoordinates(...target.lngLat) : "world"
 		const controller = new AbortController()
-		let current = true
 
 		void (async () => {
-			const summaryPromise = subject.target
-				? fetchEarthPlaceSummary(
+			const highlightsPromise = fetchEarthHighlights(
+				PRODUCTION_CONFIG.landmarkAPIURL,
+				{ region, placeName: target?.name },
+				controller.signal
+			)
+
+			const summary = target
+				? await fetchEarthPlaceSummary(
 						PRODUCTION_CONFIG.landmarkAPIURL,
-						{ qid: subject.target.wikidataID ?? null, title: subject.target.name },
+						{ qid: target.wikidataID ?? null, title: target.name },
 						controller.signal
 					)
-				: Promise.resolve(null)
+				: null
 
-			const highlightsPromise =
-				subject.mode === "world-news" || subject.mode === "hybrid"
-					? fetchEarthHighlights(
-							PRODUCTION_CONFIG.landmarkAPIURL,
-							{ region: subject.region, placeName: subject.target?.name ?? null },
-							controller.signal
-						)
-					: Promise.resolve(null)
+			if (controller.signal.aborted) return
 
-			const [summary, highlights] = await Promise.all([summaryPromise, highlightsPromise])
+			if (summary) {
+				setPayload({ dwell, map, target, summary, highlights: null })
+			}
 
-			if (!current || controller.signal.aborted) return
+			const highlights = await highlightsPromise
 
-			setThumbFailed(false)
-			setPayload({ key: subject.key, subject, summary, highlights })
+			if (controller.signal.aborted || !highlights?.items.length) return
+
+			setPayload({ dwell, map, target, summary, highlights })
 		})()
 
-		return () => {
-			current = false
-			controller.abort()
-		}
-	}, [active, dwell.armed, map])
+		return () => controller.abort()
+	}, [active, dwell, map])
 
 	if (!payload) return null
 
-	const { summary, highlights, subject } = payload
-	const headlines = highlights?.items.slice(0, summary ? 2 : 3) ?? []
-
-	if (!summary && !headlines.length) return null
-
-	const visible = active && dwell.armed
-
-	const eyebrow =
-		subject.mode === "world-news"
-			? `${highlights?.regionLabel ?? "World"} highlights`
-			: subject.mode === "hybrid"
-				? `${highlights?.regionLabel ?? summary?.title ?? "Region"}`
-				: "In view"
+	const { summary, highlights, target } = payload
+	const headlines = highlights?.items.slice(0, target ? 2 : 3) ?? []
+	// The previous result stays mounted for its exit transition.
+	const visible = active && dwell.armed && payload.dwell === dwell && payload.map === map
 
 	const stopMapPropagation = (event: React.SyntheticEvent) => {
 		event.stopPropagation()
 	}
 
 	const onOpenPlace = (event: React.MouseEvent<HTMLAnchorElement>) => {
-		if (!subject.target || !isPlainPrimaryClick(event)) return
+		if (!target || !isPlainPrimaryClick(event)) return
 
 		event.preventDefault()
-		openTarget(subject.target)
+		openTarget(target)
 	}
 
 	return (
 		<aside
 			className={visible ? `${styles.container} ${styles.visible}` : styles.container}
 			aria-label="Viewport highlights"
-			aria-hidden={!visible}
+			inert={!visible}
 		>
 			<div
 				className={styles.inner}
 				onPointerDown={stopMapPropagation}
 				onMouseDown={stopMapPropagation}
 				onClick={stopMapPropagation}
+				onWheel={stopMapPropagation}
 			>
-				<div className={styles.topRow}>
-					<span className={styles.eyebrow}>{eyebrow}</span>
-					<button
-						type="button"
-						className={styles.dismiss}
-						aria-label="Hide viewport highlights"
-						tabIndex={visible ? 0 : -1}
-						onClick={() => setMuted(true)}
-					>
-						×
-					</button>
-				</div>
+				<button
+					type="button"
+					className={styles.dismiss}
+					aria-label="Hide viewport highlights"
+					onClick={() => setMuted(true)}
+				>
+					×
+				</button>
 
-				{summary && subject.target ? (
+				{target ? (
 					<div className={styles.placeBlock}>
 						<div className={styles.placeText}>
-							<a
-								className={styles.placeLink}
-								href={targetHref(subject.target)}
-								tabIndex={visible ? 0 : -1}
-								onClick={onOpenPlace}
-							>
-								{summary.title}
-							</a>
-							{summary.description ? <p className={styles.description}>{summary.description}</p> : null}
-							{summary.extract ? <p className={styles.extract}>{summary.extract}</p> : null}
+							<h2 className={styles.title}>{summary?.title ?? target.name}</h2>
+							{summary?.description ? <p className={styles.description}>{summary.description}</p> : null}
+							{summary?.extract ? <p className={styles.extract}>{summary.extract}</p> : null}
 							<div className={styles.placeActions}>
-								<a
-									className={styles.exploreLink}
-									href={targetHref(subject.target)}
-									tabIndex={visible ? 0 : -1}
-									onClick={onOpenPlace}
-								>
+								<a className={styles.exploreLink} href={targetHref(target)} onClick={onOpenPlace}>
 									Explore place →
 								</a>
-								{summary.wikipediaURL ? (
+								{summary?.wikipediaURL ? (
 									<a
 										className={styles.externalLink}
 										href={summary.wikipediaURL}
 										target="_blank"
 										rel="noopener noreferrer"
-										tabIndex={visible ? 0 : -1}
 									>
 										Wikipedia ↗
 									</a>
@@ -387,43 +323,42 @@ export const AmbientViewportCard: React.FC<AmbientContext> = ({ map, idle, openT
 							</div>
 						</div>
 
-						{summary.thumbnailURL && !thumbFailed ? (
+						{summary?.thumbnailURL && summary.thumbnailURL !== failedThumbnailURL ? (
 							<img
+								key={summary.thumbnailURL}
 								className={styles.thumb}
 								src={summary.thumbnailURL}
-								alt={summary.title}
-								loading="lazy"
+								alt=""
 								decoding="async"
 								crossOrigin="anonymous"
 								referrerPolicy="no-referrer"
-								onError={() => setThumbFailed(true)}
+								onError={(event) => setFailedThumbnailURL(event.currentTarget.getAttribute("src"))}
 							/>
 						) : null}
 					</div>
-				) : null}
+				) : (
+					<h2 className={styles.title}>World headlines</h2>
+				)}
 
-				{headlines.length ? (
-					<ul className={styles.headlines}>
-						{headlines.map((item) => {
-							const age = relativeTimeLabel(item.publishedAt)
+				<div className={headlines.length ? `${styles.news} ${styles.newsVisible}` : styles.news}>
+					<div className={styles.newsInner}>
+						{target && headlines.length ? <h3 className={styles.newsTitle}>Local headlines</h3> : null}
+						<ul className={styles.headlines}>
+							{headlines.map((item) => {
+								const age = relativeTimeLabel(item.publishedAt)
 
-							return (
-								<li key={item.url} className={styles.headlineItem}>
-									<a
-										className={styles.headlineLink}
-										href={item.url}
-										target="_blank"
-										rel="noopener noreferrer"
-										tabIndex={visible ? 0 : -1}
-									>
-										<span className={styles.headlineTitle}>{item.title}</span>
-										<span className={styles.headlineMeta}>{age ? `${item.source} · ${age}` : item.source} ↗</span>
-									</a>
-								</li>
-							)
-						})}
-					</ul>
-				) : null}
+								return (
+									<li key={item.url} className={styles.headlineItem}>
+										<a className={styles.headlineLink} href={item.url} target="_blank" rel="noopener noreferrer">
+											<span className={styles.headlineTitle}>{item.title}</span>
+											<span className={styles.headlineMeta}>{age ? `${item.source} · ${age}` : item.source} ↗</span>
+										</a>
+									</li>
+								)
+							})}
+						</ul>
+					</div>
+				</div>
 			</div>
 		</aside>
 	)

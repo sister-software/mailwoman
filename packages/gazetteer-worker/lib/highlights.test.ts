@@ -66,10 +66,11 @@ describe("highlights feed parser", () => {
 	test("normalizes region query parameters", () => {
 		expect(parseHighlightsRegion("EUROPE")).toBe("europe")
 		expect(parseHighlightsRegion("unknown")).toBe("world")
+		expect(parseHighlightsRegion("constructor")).toBe("world")
 		expect(parseHighlightsRegion(null)).toBe("world")
 	})
 
-	test("filters to country headlines when at least two match and falls back to regional feed otherwise", async () => {
+	test("returns an empty place feed when regional headlines do not mention the place", async () => {
 		const fakeFetch: typeof fetch = async (input) => {
 			const url = String(input)
 
@@ -86,10 +87,33 @@ describe("highlights feed parser", () => {
 		expect(countryScoped.regionLabel).toBe("Faroe Islands")
 		expect(countryScoped.items).toHaveLength(2)
 
-		const regionalFallback = await fetchHighlights({ region: "europe", placeName: "Andorra" }, fakeFetch)
+		const andorra = await fetchHighlights({ region: "europe", placeName: "Andorra" }, fakeFetch)
 
-		expect(regionalFallback.scope).toBe("region")
-		expect(regionalFallback.regionLabel).toBe("Europe")
-		expect(regionalFallback.items.length).toBeGreaterThanOrEqual(2)
+		expect(andorra.scope).toBe("country")
+		expect(andorra.regionLabel).toBe("Andorra")
+		expect(andorra.items).toEqual([])
+	})
+
+	test("finds a single Hawaiʻi headline beyond the general news limit", async () => {
+		const regionalTitles = [
+			"Mass trial begins in El Salvador",
+			"Jensen Huang speaks to the U.S. Congress",
+			"Hawaiian brand opens a new store in London",
+			...Array.from({ length: 10 }, (_, index) => `Regional headline ${index}`),
+		]
+
+		const titles = [...regionalTitles, "Ferry service resumes in Hawaiʻi"]
+
+		const items = titles
+			.map((title, index) => `<item><title>${title}</title><link>https://example.org/news/${index}</link></item>`)
+			.join("")
+
+		const fakeFetch: typeof fetch = async () => new Response(`<rss><channel>${items}</channel></rss>`)
+
+		const result = await fetchHighlights({ region: "americas", placeName: "Hawaii" }, fakeFetch)
+
+		expect(result.scope).toBe("country")
+		expect(result.regionLabel).toBe("Hawaii")
+		expect(result.items.map((item) => item.title)).toEqual(["Ferry service resumes in Hawaiʻi"])
 	})
 })

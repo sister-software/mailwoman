@@ -229,8 +229,8 @@ async function fetchWikinewsFallback(signal?: AbortSignal): Promise<HighlightsRe
 }
 
 /**
- * Fetches cached world or regional news highlights from `places.mailwoman.post/v1/highlights`,
- * falling back to Wikinews CORS headlines when the Worker route is unavailable.
+ * Fetches cached news highlights from the places API.
+ * Only world requests may fall back to Wikinews.
  */
 export async function fetchEarthHighlights(
 	placesAPIURL: URL,
@@ -238,6 +238,7 @@ export async function fetchEarthHighlights(
 	signal?: AbortSignal
 ): Promise<HighlightsResponse | null> {
 	const place = query.placeName?.trim() || null
+	const allowWorldFallback = !place && query.region === "world"
 	const key = `${query.region}:${place?.toLowerCase() ?? ""}`
 	const cached = highlightsMemory.get(key)
 
@@ -257,6 +258,9 @@ export async function fetchEarthHighlights(
 		if (response.ok) {
 			const feed = (await response.json()) as HighlightsResponse
 
+			// A cached response from an earlier Worker may contain regional headlines for a place query.
+			if (place && feed.scope !== "country") return null
+
 			setBounded(
 				highlightsMemory,
 				key,
@@ -267,7 +271,7 @@ export async function fetchEarthHighlights(
 			return feed
 		}
 
-		if (response.status === HTTP_NOT_FOUND) {
+		if (allowWorldFallback && response.status === HTTP_NOT_FOUND) {
 			const fallback = await fetchWikinewsFallback(signal)
 
 			if (fallback) {
@@ -282,7 +286,7 @@ export async function fetchEarthHighlights(
 			return fallback
 		}
 	} catch {
-		if (signal?.aborted) return null
+		if (signal?.aborted || !allowWorldFallback) return null
 
 		try {
 			const fallback = await fetchWikinewsFallback(signal)

@@ -73,7 +73,7 @@ const MIN_TOPIC_LENGTH = 3
 export function parseHighlightsRegion(raw: string | null): HighlightsRegion {
 	const value = raw?.trim().toLowerCase() ?? ""
 
-	return value in REGION_FEEDS ? (value as HighlightsRegion) : "world"
+	return Object.hasOwn(REGION_FEEDS, value) ? (value as HighlightsRegion) : "world"
 }
 
 function decodeXMLEntities(text: string): string {
@@ -139,18 +139,18 @@ function normalizeTimestamp(raw: string | null): string | null {
 /**
  * Extracts normalized headline items from an RSS 2.0 or Atom XML document.
  */
-function parseFeedXML(xml: string, source: string, limit = 12): NewsHighlight[] {
-	const blocks = [...xml.matchAll(/<(?:item|entry)\b[^>]*>([\s\S]*?)<\/(?:item|entry)>/giu)]
+function parseFeedXML(xml: string, source: string, topic: string | null): NewsHighlight[] {
+	const blocks = xml.matchAll(/<(?:item|entry)\b[^>]*>([\s\S]*?)<\/(?:item|entry)>/giu)
 	const items: NewsHighlight[] = []
 
 	for (const match of blocks) {
-		if (items.length >= limit) break
+		if (items.length >= 10) break
 
 		const block = match[1] ?? ""
 		const rawTitle = readTag(block, "title")
 		const url = normalizeHTTPURL(readFeedLink(block))
 
-		if (!rawTitle || !url) continue
+		if (!rawTitle || !url || (topic && !` ${normalizeHeadline(rawTitle)} `.includes(topic))) continue
 
 		const title =
 			rawTitle.length > MAX_TITLE_LENGTH ? `${rawTitle.slice(0, MAX_TITLE_LENGTH - 1).trimEnd()}…` : rawTitle
@@ -170,10 +170,7 @@ function dedupeByTitle(items: readonly NewsHighlight[]): NewsHighlight[] {
 	const unique: NewsHighlight[] = []
 
 	for (const item of items) {
-		const key = item.title
-			.toLowerCase()
-			.replaceAll(/[^a-z0-9]+/gu, " ")
-			.trim()
+		const key = normalizeHeadline(item.title)
 
 		if (!key || seen.has(key)) continue
 
@@ -184,20 +181,36 @@ function dedupeByTitle(items: readonly NewsHighlight[]): NewsHighlight[] {
 	return unique
 }
 
-function matchesPlaceTopic(item: NewsHighlight, query: string): boolean {
-	const escaped = query.replaceAll(/[.*+?^${}()|[\]\\]/gu, "\\$&")
-
-	return new RegExp(`\\b${escaped}\\b`, "iu").test(item.title)
+function normalizeHeadline(text: string): string {
+	return text
+		.normalize("NFD")
+		.toLowerCase()
+		.replaceAll(/[\p{M}ʻ]/gu, "")
+		.replaceAll(/[^\p{L}\p{N}]+/gu, " ")
+		.trim()
 }
 
 /**
- * Fetches curated public RSS highlights for `region`, optionally filtering to headlines
- * mentioning `placeName` before falling back to the broader regional feed.
+ * Fetches curated RSS headlines and filters them by place name when supplied.
  */
 export async function fetchHighlights(
 	query: { region: HighlightsRegion; placeName?: string | null },
 	fetchFn: typeof fetch = fetch
 ): Promise<HighlightsResponse> {
+	const placeName = query.placeName?.trim() || null
+
+	const scope = {
+		scope: placeName ? ("country" as const) : query.region === "world" ? ("world" as const) : ("region" as const),
+		regionLabel: placeName?.slice(0, MAX_QUERY_LENGTH) ?? REGION_LABELS[query.region],
+	}
+
+	const normalized = placeName && placeName.length <= MAX_QUERY_LENGTH ? normalizeHeadline(placeName) : ""
+
+	if (placeName && normalized.length < MIN_TOPIC_LENGTH) {
+		return { ...scope, items: [], fetchedAt: new Date().toISOString() }
+	}
+
+	const topic = normalized ? ` ${normalized} ` : null
 	const feeds = query.region === "world" ? REGION_FEEDS.world : [...REGION_FEEDS[query.region], REGION_FEEDS.world[0]!]
 
 	const settled = await Promise.allSettled(
@@ -208,7 +221,7 @@ export async function fetchHighlights(
 
 			if (!response.ok) return []
 
-			return parseFeedXML(await response.text(), feed.source, 10)
+			return parseFeedXML(await response.text(), feed.source, topic)
 		})
 	)
 
@@ -221,25 +234,5 @@ export async function fetchHighlights(
 		return bTime - aTime
 	})
 
-	const topic = query.placeName?.trim().slice(0, MAX_QUERY_LENGTH) || null
-
-	if (topic && topic.length >= MIN_TOPIC_LENGTH) {
-		const matched = collected.filter((item) => matchesPlaceTopic(item, topic))
-
-		if (matched.length >= 2) {
-			return {
-				scope: "country",
-				regionLabel: topic,
-				items: matched.slice(0, MAX_HIGHLIGHTS),
-				fetchedAt: new Date().toISOString(),
-			}
-		}
-	}
-
-	return {
-		scope: query.region === "world" ? "world" : "region",
-		regionLabel: REGION_LABELS[query.region],
-		items: collected.slice(0, MAX_HIGHLIGHTS),
-		fetchedAt: new Date().toISOString(),
-	}
+	return { ...scope, items: collected.slice(0, MAX_HIGHLIGHTS), fetchedAt: new Date().toISOString() }
 }
