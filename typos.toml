@@ -610,7 +610,12 @@ extend-glob = ["2026-08-16-decoder-interpretability.md"]
 extend-words = { Pinter = "Pinter" }
 
 [type.gdal-and-profession-codes]
-extend-glob = ["2026-09-07-astrogeology-pipeline.md", "organization.ts", "bathymetry.ts", "bathymetry.test.ts"]
+extend-glob = [
+	"2026-09-07-astrogeology-pipeline.md",
+	"organization.ts",
+	"bathymetry.ts",
+	"bathymetry.integration.test.ts",
+]
 extend-identifiers = { ot = "ot" }
 
 [type.source-survey]
