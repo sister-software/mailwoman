@@ -54,6 +54,8 @@ pub struct EncoderSpec {
 	pub locality_surface_feature_dim: i64,
 	pub use_code_unit_anchor: bool,
 	pub code_unit_feature_dim: i64,
+	pub use_route_anchor: bool,
+	pub route_feature_dim: i64,
 	pub use_conventions_loss_mask: bool,
 	pub use_span_boundary_head: bool,
 	pub span_boundary_loss_weight: f64,
@@ -354,6 +356,8 @@ impl EncoderSpec {
 			locality_surface_feature_dim: i64_or(obj, "locality_surface_feature_dim", 2)?,
 			use_code_unit_anchor: bool_or(obj, "use_code_unit_anchor", false)?,
 			code_unit_feature_dim: i64_or(obj, "code_unit_feature_dim", 5)?,
+			use_route_anchor: bool_or(obj, "use_route_anchor", false)?,
+			route_feature_dim: i64_or(obj, "route_feature_dim", 2)?,
 			use_conventions_loss_mask: bool_or(obj, "use_conventions_loss_mask", false)?,
 			use_span_boundary_head: bool_or(obj, "use_span_boundary_head", false)?,
 			span_boundary_loss_weight: f64_or(obj, "span_boundary_loss_weight", 0.0)?,
@@ -467,6 +471,8 @@ impl EncoderSpec {
 			locality_surface_feature_dim: i64_or(model, "locality_surface_feature_dim", 2)?,
 			use_code_unit_anchor: bool_or(model, "use_code_unit_anchor", false)?,
 			code_unit_feature_dim: i64_or(model, "code_unit_feature_dim", 5)?,
+			use_route_anchor: bool_or(model, "use_route_anchor", false)?,
+			route_feature_dim: i64_or(model, "route_feature_dim", 2)?,
 			use_conventions_loss_mask: bool_or(model, "use_conventions_loss_mask", false)?,
 			use_span_boundary_head: bool_or(model, "use_span_boundary_head", false)?,
 			span_boundary_loss_weight: f64_or(model, "span_boundary_loss_weight", 0.0)?,
@@ -685,7 +691,7 @@ impl EncoderSpec {
 	}
 
 	/// The width each channel reads, `0` when it is off: what the constructor records.
-	pub fn channel_dims(&self) -> [i64; 6] {
+	pub fn channel_dims(&self) -> [i64; 7] {
 		let dim = |on: bool, d: i64| if on { d } else { 0 };
 		[
 			dim(self.use_postcode_anchor, self.anchor_feature_dim),
@@ -694,6 +700,7 @@ impl EncoderSpec {
 			dim(self.use_street_type_anchor, self.street_type_feature_dim),
 			dim(self.use_locality_surface_anchor, self.locality_surface_feature_dim),
 			dim(self.use_code_unit_anchor, self.code_unit_feature_dim),
+			dim(self.use_route_anchor, self.route_feature_dim),
 		]
 	}
 
@@ -759,6 +766,8 @@ impl EncoderSpec {
 			"locality_surface_feature_dim": dims[4],
 			"use_code_unit_anchor": self.use_code_unit_anchor,
 			"code_unit_feature_dim": dims[5],
+			"use_route_anchor": self.use_route_anchor,
+			"route_feature_dim": dims[6],
 			"country_ambiguous_scale": self.country_ambiguous_scale,
 			"use_conventions_loss_mask": self.use_conventions_loss_mask,
 			"use_span_boundary_head": self.use_span_boundary_head,

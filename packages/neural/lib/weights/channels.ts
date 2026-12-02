@@ -96,6 +96,10 @@ export interface RequiredChannels {
 	 */
 	code_unit?: { required: boolean }
 	/**
+	 * The route-designator channel (#3647), computed from the compiled `route` family without a lexicon.
+	 */
+	route?: { required: boolean }
+	/**
 	 * The `outcome_hint` input.
 	 *
 	 * The graph declares it as required.

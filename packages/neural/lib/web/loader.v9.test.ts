@@ -122,6 +122,7 @@ describe("web/loader v9 capabilities and codeUnits warmup fix", () => {
 
 		expect(capturedConfig).not.toBeNull()
 		expect(capturedConfig!.codeUnits).toBe(true)
+		expect(capturedConfig!.routeDesignators).toBeUndefined()
 		expect(capturedConfig!.decode).toBe("semi-crf")
 		expect(capturedConfig!.inputModeSuppression).toBe(false)
 		expect(capturedConfig!.byteStem).toEqual({ byteWindow: 32, maxLength: 128 })
@@ -131,5 +132,59 @@ describe("web/loader v9 capabilities and codeUnits warmup fix", () => {
 		expect(runMock).toHaveBeenCalledTimes(1)
 		const warmupFeeds = runMock.mock.calls[0]![0]!
 		expect(warmupFeeds.byte_ids!.dims).toEqual([1, 1, 32])
+	})
+
+	test("enables routeDesignators when model card or ONNX graph declares route_features", async () => {
+		const runMock = vi.fn(async (feeds: Record<string, { dims: readonly number[] }>) => {
+			const seq = feeds.byte_ids?.dims[1] ?? 1
+
+			return { logits: { data: new Float32Array(seq * 3), dims: [1, seq, 3] } }
+		})
+
+		sessionCreateMock.mockResolvedValue({
+			inputNames: [
+				"byte_ids",
+				"attention_mask",
+				"code_unit_features",
+				"code_unit_confidence",
+				"route_features",
+				"route_confidence",
+			],
+			run: runMock,
+		})
+
+		const card = {
+			encoder: "byte-stem",
+			byte_window: 32,
+			format: { dynamic_sequence_length: true },
+			requires: { input_mode_suppression: false, route: { required: true } },
+			labels: ["O", "B-locality", "I-locality"],
+		}
+
+		const fetchImpl: typeof fetch = async (input) => {
+			const url = String(input)
+
+			if (url.endsWith("model-card.json")) return new Response(stringifyJSON(card), { status: 200 })
+
+			if (url.endsWith(".json")) return new Response(null, { status: 404 })
+
+			return new Response(new Uint8Array([1, 2, 3]))
+		}
+
+		await loadNeuralClassifierFromURLs({
+			modelURL: `${BASE}/model.onnx`,
+			modelCardURL: `${BASE}/model-card.json`,
+			postcodeBinaryURLs: [],
+			pairIndexURLs: [],
+			gazetteerLexicon: "none",
+			countryLexicon: "none",
+			streetTypeLexicon: "none",
+			localitySurfaceLexicon: "none",
+			fetchImpl,
+		})
+
+		expect(capturedConfig).not.toBeNull()
+		expect(capturedConfig!.codeUnits).toBe(true)
+		expect(capturedConfig!.routeDesignators).toBe(true)
 	})
 })

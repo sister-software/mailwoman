@@ -16,6 +16,7 @@ use crate::code_units::{self, CodeUnit};
 use crate::error::{quote, Error};
 use crate::gazetteer::{self, Lexicon, COUNTRY_FEATURE_DIM};
 use crate::labels::{char_labels_from_tokens, char_span_labels_from_tokens, whitespace_spans, LabelTable, Spans};
+use crate::route::{self, RouteSpan};
 
 /// Where the anchor channel takes its postcode ranges from.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -35,6 +36,7 @@ pub struct EncoderConfig {
 	pub anchor_mode: AnchorMode,
 	pub gazetteer_choreography: bool,
 	pub code_units: bool,
+	pub route_features: bool,
 }
 
 /// Every lexicon and table a run's channels read, loaded once.
@@ -48,7 +50,7 @@ pub struct Lexicons {
 	pub locality_surface: Option<Lexicon>,
 }
 
-/// The postcode finders a configuration may need, which the `finders` feature implements over the `postal` family.
+/// The postcode and route finders a configuration may need, which the `finders` feature implements over the `postal` and `route` families.
 pub trait Finders: Sync {
 	/// The postcode candidates in `raw`, in the order they compete, each with the countries its shapes belong to.
 	fn postcode_spans(&self, raw: &str) -> Result<Vec<PostcodeCandidate>, Error>;
@@ -56,6 +58,16 @@ pub trait Finders: Sync {
 	fn country_codes(&self) -> &[String];
 	/// The code units of `raw` with their acceptance counts.
 	fn code_units(&self, raw: &[char]) -> Result<Vec<CodeUnit>, Error>;
+	/// Reports whether the compiled `route` family is loaded on this finder.
+	fn has_route(&self) -> bool {
+		false
+	}
+	/// The resolved non-overlapping route designator spans in `raw`, in ascending `start` order.
+	fn route_spans(&self, _raw: &str) -> Result<Vec<RouteSpan>, Error> {
+		Err(Error::Input(
+			"the route channel needs the compiled route artifact, which this finder lacks".into(),
+		))
+	}
 }
 
 /// One sampled row: its text, its whitespace tokens and BIO labels, and its span triple when it has one.
@@ -67,13 +79,14 @@ pub struct RowInput<'a> {
 }
 
 /// The channel names, in the order the encoder writes them.
-pub const CHANNEL_NAMES: [&str; 6] = [
+pub const CHANNEL_NAMES: [&str; 7] = [
 	"anchor",
 	"gazetteer",
 	"country",
 	"street_type",
 	"locality_surface",
 	"code_unit",
+	"route",
 ];
 
 /// One channel packed over the batch: features `[rows * max_length * dim]` and confidence `[rows * max_length]`.
@@ -114,7 +127,7 @@ pub struct Encoder<'a> {
 }
 
 /// One row's channels before packing, in `CHANNEL_NAMES` order with `None` for an unconfigured channel.
-type RowChannels = [Option<Channel>; 6];
+type RowChannels = [Option<Channel>; 7];
 
 /// One row's `input_ids`, `attention_mask`, `labels` and channels.
 type EncodedRow = (Vec<i64>, Vec<i64>, Vec<i64>, RowChannels);
@@ -127,9 +140,14 @@ impl<'a> Encoder<'a> {
 		finders: Option<&'a dyn Finders>,
 	) -> Result<Self, Error> {
 		let postal = lexicons.anchor.is_some() && config.anchor_mode == AnchorMode::Postal;
-		if finders.is_none() && (postal || config.code_units) {
+		if finders.is_none() && (postal || config.code_units || config.route_features) {
 			return Err(Error::Input(
-				"the postal anchor and the code-unit channel need postcode finders, which this encoder lacks".into(),
+				"the postal anchor, code-unit, and route channels need finders, which this encoder lacks".into(),
+			));
+		}
+		if config.route_features && !finders.is_some_and(Finders::has_route) {
+			return Err(Error::Input(
+				"the route channel needs the compiled route artifact, which these finders lack".into(),
 			));
 		}
 		let slots = lexicons
@@ -163,6 +181,7 @@ impl<'a> Encoder<'a> {
 			l.street_type.as_ref().map(|g| g.feature_dim),
 			l.locality_surface.as_ref().map(|g| g.feature_dim),
 			self.config.code_units.then_some(code_units::CODE_UNIT_FEATURE_DIM),
+			self.config.route_features.then_some(route::ROUTE_FEATURE_DIM),
 		];
 		CHANNEL_NAMES
 			.iter()
@@ -307,6 +326,10 @@ impl<'a> Encoder<'a> {
 				&code_units::piece_ranges(pieces),
 				&units,
 			)));
+		}
+		if self.config.route_features {
+			let spans = self.finders().route_spans(row.raw)?;
+			channels[6] = Some(fit(route::channel(&code_units::piece_ranges(pieces), &spans)));
 		}
 		Ok((ids, attention, label_ids, channels))
 	}

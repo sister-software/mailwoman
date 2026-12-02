@@ -1,0 +1,389 @@
+{
+	"format": "mailwoman.recognizer.ir",
+	"version": 1,
+	"hash": "b479049b2f8c86fb809cab59aa505dfc83564b9dd00b03e41b3447bb2085f446",
+	"family": "route",
+	"terms": [],
+	"shapes": [
+		{
+			"id": "route.ca.rural",
+			"grammar": {
+				"op": "pattern",
+				"regex": "(?i-u:(?:RR|Rural[- ]+Route)[- ]+[0-9]{1,3})"
+			},
+			"captures": [],
+			"scope": "whole_or_embedded",
+			"validator": null,
+			"handler": null,
+			"ambiguity": {
+				"policy": "exclusive"
+			},
+			"boundary": "token",
+			"source": {
+				"file": "route.definition.json",
+				"line": 145
+			}
+		},
+		{
+			"id": "route.code.a",
+			"grammar": {
+				"op": "pattern",
+				"regex": "(?i-u:A-?[0-9]{1,4}[A-Z]?)"
+			},
+			"captures": [],
+			"scope": "whole_or_embedded",
+			"validator": null,
+			"handler": null,
+			"ambiguity": {
+				"policy": "exclusive"
+			},
+			"boundary": "token",
+			"source": {
+				"file": "route.definition.json",
+				"line": 158
+			}
+		},
+		{
+			"id": "route.code.b",
+			"grammar": {
+				"op": "pattern",
+				"regex": "(?i-u:B-?[0-9]{1,4}[A-Z]?)"
+			},
+			"captures": [],
+			"scope": "whole_or_embedded",
+			"validator": null,
+			"handler": null,
+			"ambiguity": {
+				"policy": "exclusive"
+			},
+			"boundary": "token",
+			"source": {
+				"file": "route.definition.json",
+				"line": 176
+			}
+		},
+		{
+			"id": "route.code.c",
+			"grammar": {
+				"op": "pattern",
+				"regex": "(?i-u:C-[0-9]{1,4})"
+			},
+			"captures": [],
+			"scope": "whole_or_embedded",
+			"validator": null,
+			"handler": null,
+			"ambiguity": {
+				"policy": "exclusive"
+			},
+			"boundary": "token",
+			"source": {
+				"file": "route.definition.json",
+				"line": 254
+			}
+		},
+		{
+			"id": "route.code.d",
+			"grammar": {
+				"op": "pattern",
+				"regex": "(?i-u:D-?[0-9]{1,4}[A-Z]?)"
+			},
+			"captures": [],
+			"scope": "whole_or_embedded",
+			"validator": null,
+			"handler": null,
+			"ambiguity": {
+				"policy": "exclusive"
+			},
+			"boundary": "token",
+			"source": {
+				"file": "route.definition.json",
+				"line": 205
+			}
+		},
+		{
+			"id": "route.code.k",
+			"grammar": {
+				"op": "pattern",
+				"regex": "(?i-u:K-?[0-9]{1,4})"
+			},
+			"captures": [],
+			"scope": "whole_or_embedded",
+			"validator": null,
+			"handler": null,
+			"ambiguity": {
+				"policy": "exclusive"
+			},
+			"boundary": "token",
+			"source": {
+				"file": "route.definition.json",
+				"line": 242
+			}
+		},
+		{
+			"id": "route.code.l",
+			"grammar": {
+				"op": "pattern",
+				"regex": "(?i-u:L-?[0-9]{1,4})"
+			},
+			"captures": [],
+			"scope": "whole_or_embedded",
+			"validator": null,
+			"handler": null,
+			"ambiguity": {
+				"policy": "exclusive"
+			},
+			"boundary": "token",
+			"source": {
+				"file": "route.definition.json",
+				"line": 230
+			}
+		},
+		{
+			"id": "route.code.m",
+			"grammar": {
+				"op": "pattern",
+				"regex": "(?i-u:M-?[0-9]{1,3}[A-Z]?)"
+			},
+			"captures": [],
+			"scope": "whole_or_embedded",
+			"validator": null,
+			"handler": null,
+			"ambiguity": {
+				"policy": "exclusive"
+			},
+			"boundary": "token",
+			"source": {
+				"file": "route.definition.json",
+				"line": 191
+			}
+		},
+		{
+			"id": "route.code.n",
+			"grammar": {
+				"op": "pattern",
+				"regex": "(?i-u:N-?[0-9]{1,4}[A-Z]?)"
+			},
+			"captures": [],
+			"scope": "whole_or_embedded",
+			"validator": null,
+			"handler": null,
+			"ambiguity": {
+				"policy": "exclusive"
+			},
+			"boundary": "token",
+			"source": {
+				"file": "route.definition.json",
+				"line": 217
+			}
+		},
+		{
+			"id": "route.de.autobahn",
+			"grammar": {
+				"op": "pattern",
+				"regex": "(?i-u:(?:Autobahn|BAB)[- ]+A?[0-9]{1,3}[A-Z]?)"
+			},
+			"captures": [],
+			"scope": "whole_or_embedded",
+			"validator": null,
+			"handler": null,
+			"ambiguity": {
+				"policy": "exclusive"
+			},
+			"boundary": "token",
+			"source": {
+				"file": "route.definition.json",
+				"line": 121
+			}
+		},
+		{
+			"id": "route.es.explicit",
+			"grammar": {
+				"op": "pattern",
+				"regex": "(?i-u:(?:AP|CV)[- ]?[0-9]{1,4}[A-Z]?)"
+			},
+			"captures": [],
+			"scope": "whole_or_embedded",
+			"validator": null,
+			"handler": null,
+			"ambiguity": {
+				"policy": "exclusive"
+			},
+			"boundary": "token",
+			"source": {
+				"file": "route.definition.json",
+				"line": 133
+			}
+		},
+		{
+			"id": "route.fr.national_dept",
+			"grammar": {
+				"op": "pattern",
+				"regex": "(?i-u:(?:(?:RN|RD)[- ]?[0-9]{1,4}[A-Z]?|Autoroute[- ]+A[0-9]{1,3}[A-Z]?))"
+			},
+			"captures": [],
+			"scope": "whole_or_embedded",
+			"validator": null,
+			"handler": null,
+			"ambiguity": {
+				"policy": "exclusive"
+			},
+			"boundary": "token",
+			"source": {
+				"file": "route.definition.json",
+				"line": 109
+			}
+		},
+		{
+			"id": "route.it.provincial_state",
+			"grammar": {
+				"op": "pattern",
+				"regex": "(?i-u:(?:(?:SP|SS)[- ]?[0-9]{1,4}[A-Z]?|SC[- ]?[0-9]{1,3}[A-Z]?))"
+			},
+			"captures": [],
+			"scope": "whole_or_embedded",
+			"validator": null,
+			"handler": null,
+			"ambiguity": {
+				"policy": "exclusive"
+			},
+			"boundary": "token",
+			"source": {
+				"file": "route.definition.json",
+				"line": 97
+			}
+		},
+		{
+			"id": "route.sh_code",
+			"grammar": {
+				"op": "pattern",
+				"regex": "(?i-u:SH[- ]+[0-9]{1,3}[A-Z]?)"
+			},
+			"captures": [],
+			"scope": "whole_or_embedded",
+			"validator": null,
+			"handler": null,
+			"ambiguity": {
+				"policy": "exclusive"
+			},
+			"boundary": "token",
+			"source": {
+				"file": "route.definition.json",
+				"line": 71
+			}
+		},
+		{
+			"id": "route.sr_code",
+			"grammar": {
+				"op": "pattern",
+				"regex": "(?i-u:SR[- ]?[0-9]{1,4}[A-Z]?)"
+			},
+			"captures": [],
+			"scope": "whole_or_embedded",
+			"validator": null,
+			"handler": null,
+			"ambiguity": {
+				"policy": "exclusive"
+			},
+			"boundary": "token",
+			"source": {
+				"file": "route.definition.json",
+				"line": 84
+			}
+		},
+		{
+			"id": "route.us.county_road",
+			"grammar": {
+				"op": "pattern",
+				"regex": "(?i-u:(?:County[- ]+Road|CR)[- ]+[0-9]{1,4}[A-Z]?)"
+			},
+			"captures": [],
+			"scope": "whole_or_embedded",
+			"validator": null,
+			"handler": null,
+			"ambiguity": {
+				"policy": "exclusive"
+			},
+			"boundary": "token",
+			"source": {
+				"file": "route.definition.json",
+				"line": 47
+			}
+		},
+		{
+			"id": "route.us.farm_market",
+			"grammar": {
+				"op": "pattern",
+				"regex": "(?i-u:(?:(?:Farm|Ranch)[- ]+to[- ]+Market|FM|RM)[- ]+[0-9]{1,4}[A-Z]?)"
+			},
+			"captures": [],
+			"scope": "whole_or_embedded",
+			"validator": null,
+			"handler": null,
+			"ambiguity": {
+				"policy": "exclusive"
+			},
+			"boundary": "token",
+			"source": {
+				"file": "route.definition.json",
+				"line": 59
+			}
+		},
+		{
+			"id": "route.us.highway",
+			"grammar": {
+				"op": "pattern",
+				"regex": "(?i-u:(?:(?:U\\.?S\\.?|United[- ]+States|State|County)[- ]+)?(?:Highway|Hwy\\.?|Route|Rte\\.?)[- ]+[0-9]{1,4}[A-Z]?)"
+			},
+			"captures": [],
+			"scope": "whole_or_embedded",
+			"validator": null,
+			"handler": null,
+			"ambiguity": {
+				"policy": "exclusive"
+			},
+			"boundary": "token",
+			"source": {
+				"file": "route.definition.json",
+				"line": 20
+			}
+		},
+		{
+			"id": "route.us.interstate",
+			"grammar": {
+				"op": "pattern",
+				"regex": "(?i-u:(?:I-[0-9]{1,3}[A-Z]?|Interstate[- ]+[0-9]{1,3}[A-Z]?))"
+			},
+			"captures": [],
+			"scope": "whole_or_embedded",
+			"validator": null,
+			"handler": null,
+			"ambiguity": {
+				"policy": "exclusive"
+			},
+			"boundary": "token",
+			"source": {
+				"file": "route.definition.json",
+				"line": 8
+			}
+		},
+		{
+			"id": "route.us.us_code",
+			"grammar": {
+				"op": "pattern",
+				"regex": "(?i-u:U\\.?S\\.?[- ]+[0-9]{1,3}[A-Z]?)"
+			},
+			"captures": [],
+			"scope": "whole_or_embedded",
+			"validator": null,
+			"handler": null,
+			"ambiguity": {
+				"policy": "exclusive"
+			},
+			"boundary": "token",
+			"source": {
+				"file": "route.definition.json",
+				"line": 35
+			}
+		}
+	]
+}

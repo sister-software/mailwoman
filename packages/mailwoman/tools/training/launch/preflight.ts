@@ -34,6 +34,7 @@ import { volumePathOnHost } from "#tools/training/sampler"
 export const PreflightAudit = {
 	CorpusFiles: "corpus_files",
 	CorpusReceipts: "corpus_receipts",
+	CorpusSchemaInvariants: "corpus_schema_invariants",
 	PlaceCoverage: "place_coverage",
 	ProminentPlaceCoverage: "prominent_place_coverage",
 	ValidationCoverage: "validation_coverage",
@@ -56,6 +57,13 @@ const AUDIT_COMMANDS: ReadonlyArray<{
 	report: string
 	args: (config: string, json: string) => string[]
 }> = [
+	{
+		audit: PreflightAudit.CorpusSchemaInvariants,
+		declared: () => true,
+		script: "schema/invariants.run.ts",
+		report: "corpus-schema-invariants",
+		args: (config, json) => ["--config", config, "--json", json],
+	},
 	{
 		audit: PreflightAudit.CorpusReceipts,
 		declared: (data) => data.required_corpus_receipts.length > 0,

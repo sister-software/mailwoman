@@ -551,6 +551,7 @@ export async function createScorer(opts: CreateScorerOpts): Promise<NeuralAddres
 		...(outcomes ? { outcomes } : {}),
 		...decoderOptions,
 		...(declared.code_unit?.required ? { codeUnits: true } : {}),
+		...(declared.route?.required ? { routeDesignators: true } : {}),
 		...(postcodeAnchorLookup ? { postcodeAnchorLookup } : {}),
 		...(gazetteerLexicon ? { gazetteerLexicon } : {}),
 		...(countryLexicon ? { countryLexicon } : {}),

@@ -33,14 +33,15 @@
 import { sha256Hex } from "@mailwoman/core/crypto/hash"
 import { readLocalBuffer, readLocalTextFile } from "@mailwoman/core/fs/readers"
 import { temporaryDirectory } from "@mailwoman/core/fs/temporary"
-import { writeLocalFile } from "@mailwoman/core/fs/writers"
+import { writeLocalFile, writeLocalTextFile } from "@mailwoman/core/fs/writers"
 import { repoRootPath, workspacePath } from "@mailwoman/core/paths"
 import { parseArguments } from "@mailwoman/core/scripting/arguments"
 import { runFile } from "@mailwoman/core/scripting/process"
-import { parseJSONStrict } from "@mailwoman/core/values/json"
+import { parseJSONStrict, prettyJSON } from "@mailwoman/core/values/json"
 import { type FormatConfig, format } from "oxfmt"
 
 import { IR_FORMAT, IR_VERSION } from "#ir"
+import { ROUTE_DEFINITION_FILE, ROUTE_FAMILY_ID, routeDefinition } from "#tools/route/definition"
 
 const { values } = parseArguments({ options: { check: { type: "boolean", default: false } } })
 const recognizerPath = (...segments: string[]): string => workspacePath("recognizer", ...segments)
@@ -201,6 +202,123 @@ for (const { from, to, label } of documents) {
 
 	await settle(to, formatted.code, label)
 }
+
+// Compile the data-defined `route` family via `recognizer-build --definition`.
+async function settleFormattedText(target: string, text: string, label: string): Promise<void> {
+	const formatted = await format(target, text, formatConfig)
+
+	if (formatted.errors.length) {
+		throw new Error(`oxfmt could not format ${target}: ${formatted.errors.map((error) => error.message).join("; ")}`)
+	}
+
+	await settle(target, formatted.code, label)
+}
+
+const routeProbePath = `${built}/route_probe.definition.json`
+
+await writeLocalTextFile(prettyJSON(routeDefinition()), routeProbePath)
+
+const routeOverlapOutput = await runFile(binary, [
+	"--definition",
+	routeProbePath,
+	"--list-overlaps",
+	`${built}/route-overlaps`,
+]).catch((error: { stderr?: string }) => {
+	console.error(error.stderr ?? String(error))
+
+	throw new Error("recognizer-build refused the route family definition during overlap listing", { cause: error })
+})
+
+const routeOverlaps = new Map<string, string[]>()
+
+for (const pair of parseJSONStrict<
+	Array<{ a: { family: string; shape: string }; b: { family: string; shape: string } }>
+>(routeOverlapOutput.stdout)) {
+	const [owner, other] =
+		pair.a.family === ROUTE_FAMILY_ID && pair.b.family === ROUTE_FAMILY_ID
+			? pair.a.shape < pair.b.shape
+				? [pair.a.shape, pair.b.shape]
+				: [pair.b.shape, pair.a.shape]
+			: pair.a.family === ROUTE_FAMILY_ID
+				? [pair.a.shape, pair.b.shape]
+				: [pair.b.shape, pair.a.shape]
+
+	const list = routeOverlaps.get(owner) ?? []
+
+	if (!list.includes(other)) {
+		list.push(other)
+		routeOverlaps.set(owner, list)
+	}
+}
+
+const routeDefPath = `${built}/${ROUTE_DEFINITION_FILE}`
+
+await writeLocalTextFile(prettyJSON(routeDefinition(routeOverlaps)), routeDefPath)
+
+const routeOut = `${built}/out-${ROUTE_FAMILY_ID}`
+
+const routeBuiltOutput = await runFile(binary, ["--definition", routeDefPath, routeOut]).catch(
+	(error: { stderr?: string }) => {
+		console.error(error.stderr ?? String(error))
+
+		throw new Error("recognizer-build refused the route family definition", { cause: error })
+	}
+)
+
+const [routeWritten] = parseJSONStrict<Array<{ family: string; hash: string; sha256: string }>>(routeBuiltOutput.stdout)
+
+if (routeWritten?.family !== ROUTE_FAMILY_ID) {
+	throw new Error(`recognizer-build wrote ${routeWritten?.family ?? "no family"} and not ${ROUTE_FAMILY_ID}`)
+}
+
+const routeArtifact = await readLocalBuffer(`${routeOut}/${ROUTE_FAMILY_ID}.rca1`)
+
+if (sha256Hex(routeArtifact) !== routeWritten.sha256) {
+	throw new Error(`${ROUTE_FAMILY_ID}: the artifact's SHA-256 is not the ${routeWritten.sha256} the binary printed`)
+}
+
+await settle(recognizerPath("data", "artifacts", `${ROUTE_FAMILY_ID}.rca1`), routeArtifact, routeWritten.sha256)
+
+await settleFormattedText(
+	recognizerPath("data", "definitions", ROUTE_DEFINITION_FILE),
+	await readLocalTextFile(routeDefPath),
+	"definition"
+)
+
+await settleFormattedText(
+	recognizerPath("data", "ir", `${ROUTE_FAMILY_ID}.json`),
+	await readLocalTextFile(`${routeOut}/${ROUTE_FAMILY_ID}.json`),
+	routeWritten.hash
+)
+
+await settleFormattedText(
+	recognizerPath("data", "manifests", `${ROUTE_FAMILY_ID}.json`),
+	await readLocalTextFile(`${routeOut}/artifacts.json`),
+	"manifest"
+)
+
+await settleFormattedText(
+	recognizerPath("data", "reports", `${ROUTE_FAMILY_ID}.compiler-report.json`),
+	await readLocalTextFile(`${routeOut}/compiler-report.json`),
+	"report"
+)
+
+const routeGeneratedTS = (await readLocalTextFile(`${routeOut}/ts/${ROUTE_FAMILY_ID}.generated.ts`))
+	.replace(`from "@mailwoman/recognizer/family"`, `from "#family"`)
+	.replace(`from "./artifacts/${ROUTE_FAMILY_ID}.generated.ts"`, `from "#artifacts/${ROUTE_FAMILY_ID}.generated"`)
+
+await settleFormattedText(recognizerPath("lib", `${ROUTE_FAMILY_ID}.generated.ts`), routeGeneratedTS, "declarations")
+
+const routeArtifactTS = (await readLocalTextFile(`${routeOut}/ts/artifacts/${ROUTE_FAMILY_ID}.generated.ts`)).replace(
+	`from "@mailwoman/recognizer/hex"`,
+	`from "#hex"`
+)
+
+await settleFormattedText(
+	recognizerPath("lib", "artifacts", `${ROUTE_FAMILY_ID}.generated.ts`),
+	routeArtifactTS,
+	"artifact"
+)
 
 if (stale) {
 	process.exitCode = 1

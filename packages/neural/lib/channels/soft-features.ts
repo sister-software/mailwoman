@@ -14,14 +14,17 @@ import {
 	buildAnchorFeatures,
 	warnShapedKeyerObligationOnce,
 } from "#channels/anchor-inference"
+import { codeUnitChannel } from "#channels/code-unit-features"
 import { buildCountryFeatures, type CountryLexicon } from "#channels/country-inference"
 import {
 	buildGazetteerFeatures,
 	suppressGazetteerNearPostcode,
 	type GazetteerLexicon,
 } from "#channels/gazetteer-inference"
+import { routeChannel } from "#channels/route-features"
 import type { Toggle } from "#classifier/options"
 import type { TokenizedPiece } from "#input/tokenizer"
+import type { InferEvidenceChannels } from "#onnx/feeds"
 
 /**
  * One soft-feature channel: a feature row and a confidence value per piece.
@@ -209,4 +212,43 @@ export function applyChannelPins(soft: SoftFeatures, pins: ChannelPins | undefin
 	}
 
 	return pinned
+}
+
+/**
+ * Builds the runner's optional evidence-channel bag when at least one evidence channel or hint is active.
+ */
+export function buildEvidenceChannels(
+	text: string,
+	pieces: ReadonlyArray<TokenizedPiece>,
+	soft: SoftFeatures,
+	opts: {
+		codeUnits?: boolean
+		routeDesignators?: boolean
+		localeHint?: number
+		outcomeHint?: number
+	}
+): InferEvidenceChannels | undefined {
+	if (
+		!soft.streetType &&
+		!soft.localitySurface &&
+		!opts.codeUnits &&
+		!opts.routeDesignators &&
+		opts.localeHint == null &&
+		opts.outcomeHint == null
+	) {
+		return undefined
+	}
+
+	const pieceSpans =
+		opts.codeUnits || opts.routeDesignators ? pieces.map((piece) => [piece.start, piece.end] as const) : null
+
+	return {
+		streetType: soft.streetType,
+		localitySurface: soft.localitySurface,
+		// Raw-surface channels read the input text in every input mode.
+		...(opts.codeUnits && pieceSpans ? { codeUnit: codeUnitChannel(text, pieceSpans) } : {}),
+		...(opts.routeDesignators && pieceSpans ? { route: routeChannel(text, pieceSpans) } : {}),
+		...(opts.localeHint != null ? { localeHint: opts.localeHint } : {}),
+		...(opts.outcomeHint != null ? { outcomeHint: opts.outcomeHint } : {}),
+	}
 }

@@ -64,9 +64,36 @@ describe("findDualRolePairs", () => {
 		])
 	})
 
-	it("refuses a same-name locality outside the region or far from its centroid", () => {
+	it("pairs an off-center seat inside a large province bounding box even past 15% of the diagonal", () => {
+		const ammanGovernorate = place({
+			id: 30,
+			name: "Amman",
+			placetype: "region",
+			country: "JO",
+			latitude: 31.65,
+			longitude: 36.4,
+			bbox: [35.75, 31.2, 37.2, 32.1],
+		})
+
+		// Amman city sits in the northwest of Amman Governorate (>25% of the diagonal from the centroid).
+		const ammanCity = place({
+			id: 31,
+			name: "Amman",
+			placetype: "locality",
+			country: "JO",
+			ancestors: [30],
+			latitude: 31.95,
+			longitude: 35.93,
+		})
+
+		expect(findDualRolePairs([ammanGovernorate], [ammanCity], new Set(["JO|amman"]))).toEqual([
+			{ regionID: 30, localityID: 31, country: "JO", name: "Amman", basis: DualRoleBasis.seat },
+		])
+	})
+
+	it("refuses a same-name locality outside the region or outside its bounding box and centroid tolerance", () => {
 		const outside = place({ id: 20, name: "Berlin", placetype: "locality", ancestors: [99] })
-		// About 160 km away, past both 15% of the region's ~46 km diagonal and the 12 km floor.
+		// About 160 km south, outside both the bounding box and the 15% / 12 km centroid tolerance.
 		const far = place({ id: 21, name: "Berlin", placetype: "locality", ancestors: [10], latitude: 51 })
 		const seats = new Set(["DE|berlin"])
 
@@ -118,7 +145,9 @@ describe("dualRoleRowRule", () => {
 		license: "CC0-1.0",
 	})
 
-	it("drops a `<region>, <country>` row of the paired name in any spelling the fold joins, from any slot", () => {
+	it("drops both bare `<region>` and `<region>, <country>` rows of the paired name in any folded spelling", () => {
+		expect(rule.drops(row("wof-admin-10-default-self", { region: "Berlin" }))).toBe(true)
+		expect(rule.drops(row("wof-admin-10-name-deu-x-preferred-self", { region: "BERLÍN" }))).toBe(true)
 		expect(rule.drops(row("wof-admin-10-default-with-country", { region: "Berlin", country: "Germany" }))).toBe(true)
 
 		expect(
@@ -126,10 +155,12 @@ describe("dualRoleRowRule", () => {
 		).toBe(true)
 	})
 
-	it("keeps the region alone, the region in a longer chain, another country's region and the city's own row", () => {
-		expect(rule.drops(row("wof-admin-10-default-self", { region: "Berlin" }))).toBe(false)
+	it("keeps the region in a longer chain, another country's region, unpaired regions, and the city's own rows", () => {
 		expect(rule.drops(row("x", { locality: "Mitte", region: "Berlin", country: "Germany" }))).toBe(false)
 		expect(rule.drops(row("x", { region: "Berlin", country: "United States" }, "US"))).toBe(false)
+		expect(rule.drops(row("x", { region: "Berlin" }, "US"))).toBe(false)
+		expect(rule.drops(row("x", { region: "Brandenburg" }))).toBe(false)
+		expect(rule.drops(row("wof-admin-20-default-self", { locality: "Berlin" }))).toBe(false)
 		expect(rule.drops(row("wof-admin-20-default-with-country", { locality: "Berlin", country: "Germany" }))).toBe(false)
 	})
 

@@ -58,6 +58,16 @@ describe("bundle fixtures", () => {
 
 		expect(text).toContain(await payload("artifacts/coordinates.generated.ts"))
 		expect(text).not.toContain(await payload("artifacts/primitives.generated.ts"))
+		expect(text).not.toContain(await payload("artifacts/route.generated.ts"))
+		expect(text).not.toContain(await payload("embedded.generated.ts"))
+		expect(text).not.toContain("node:")
+	})
+
+	it("the route family module retains its own artifact and no other family", async () => {
+		const text = await bundle(`import { route } from "./out/route.js"; console.log(route.id)`)
+
+		expect(text).toContain(await payload("artifacts/route.generated.ts"))
+		expect(text).not.toContain(await payload("artifacts/coordinates.generated.ts"))
 		expect(text).not.toContain(await payload("embedded.generated.ts"))
 		expect(text).not.toContain("node:")
 	})

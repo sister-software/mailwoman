@@ -517,6 +517,10 @@ pub struct RowEncoderOptions {
 	pub postal_artifact_path: String,
 	/// `packages/postcode/data/definitions/postal.definition.json`.
 	pub postal_definition_path: String,
+	/// Optional `packages/recognizer/data/artifacts/route.rca1`.
+	pub route_artifact_path: Option<String>,
+	/// Optional `packages/recognizer/data/definitions/route.definition.json`.
+	pub route_definition_path: Option<String>,
 	pub anchor_lookup_path: Option<String>,
 	/// `gold` or `postal`.
 	pub anchor_paint_mode: Option<String>,
@@ -526,6 +530,7 @@ pub struct RowEncoderOptions {
 	pub street_type_lexicon_path: Option<String>,
 	pub locality_surface_lexicon_path: Option<String>,
 	pub code_units: Option<bool>,
+	pub route_features: Option<bool>,
 }
 
 /// One configured channel of an encoded batch: `features` `[B, L, dim]` and `confidence` `[B, L]`, float32.
@@ -583,6 +588,8 @@ impl RowEncoder {
 			label_set: options.label_set.as_deref().unwrap_or("stage3"),
 			postal_artifact: Path::new(&options.postal_artifact_path),
 			postal_definition: Path::new(&options.postal_definition_path),
+			route_artifact: optional_file(&options.route_artifact_path),
+			route_definition: optional_file(&options.route_definition_path),
 			anchor_lookup: optional_file(&options.anchor_lookup_path),
 			gazetteer: optional_file(&options.gazetteer_lexicon_path),
 			country: optional_file(&options.country_lexicon_path),
@@ -599,6 +606,7 @@ impl RowEncoder {
 				anchor_mode,
 				gazetteer_choreography: options.gazetteer_choreography.unwrap_or(false),
 				code_units: options.code_units.unwrap_or(false),
+				route_features: options.route_features.unwrap_or(false),
 			},
 			lexicons,
 			finders,
@@ -717,6 +725,10 @@ pub struct ByteStemEncoderOptions {
 	pub postal_artifact_path: String,
 	/// `packages/postcode/data/definitions/postal.definition.json`.
 	pub postal_definition_path: String,
+	/// Optional `packages/recognizer/data/artifacts/route.rca1`.
+	pub route_artifact_path: Option<String>,
+	/// Optional `packages/recognizer/data/definitions/route.definition.json`.
+	pub route_definition_path: Option<String>,
 	pub anchor_lookup_path: Option<String>,
 	/// `gold` or `postal`.
 	pub anchor_paint_mode: Option<String>,
@@ -726,6 +738,7 @@ pub struct ByteStemEncoderOptions {
 	pub street_type_lexicon_path: Option<String>,
 	pub locality_surface_lexicon_path: Option<String>,
 	pub code_units: Option<bool>,
+	pub route_features: Option<bool>,
 }
 
 /// A v9 byte-stem encoded batch: `byteIds` int64 `[B, L, W]`, `attentionMask` and `labels` int64 `[B, L]`,
@@ -770,6 +783,8 @@ impl ByteStemEncoder {
 			label_set: options.label_set.as_deref().unwrap_or("stage3-intl"),
 			postal_artifact: Path::new(&options.postal_artifact_path),
 			postal_definition: Path::new(&options.postal_definition_path),
+			route_artifact: optional_file(&options.route_artifact_path),
+			route_definition: optional_file(&options.route_definition_path),
 			anchor_lookup: optional_file(&options.anchor_lookup_path),
 			gazetteer: optional_file(&options.gazetteer_lexicon_path),
 			country: optional_file(&options.country_lexicon_path),
@@ -784,6 +799,7 @@ impl ByteStemEncoder {
 				anchor_mode,
 				gazetteer_choreography: options.gazetteer_choreography.unwrap_or(false),
 				code_units: options.code_units.unwrap_or(false),
+				route_features: options.route_features.unwrap_or(false),
 			},
 			byte_window,
 			lexicons,

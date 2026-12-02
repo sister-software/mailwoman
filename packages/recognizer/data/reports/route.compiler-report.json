@@ -1,0 +1,352 @@
+{
+	"crossFamily": {
+		"equivalent": [],
+		"overlaps": [
+			{
+				"a": {
+					"family": "identifiers",
+					"shape": "census.geoid_block"
+				},
+				"b": {
+					"family": "primitives",
+					"shape": "number.digit_run"
+				},
+				"declared": true,
+				"witness": "000000000000000"
+			},
+			{
+				"a": {
+					"family": "identifiers",
+					"shape": "census.geoid_block"
+				},
+				"b": {
+					"family": "primitives",
+					"shape": "number.signed_decimal"
+				},
+				"declared": true,
+				"witness": "000000000000000"
+			},
+			{
+				"a": {
+					"family": "identifiers",
+					"shape": "census.geoid_block_group"
+				},
+				"b": {
+					"family": "primitives",
+					"shape": "number.digit_run"
+				},
+				"declared": true,
+				"witness": "000000000000"
+			},
+			{
+				"a": {
+					"family": "identifiers",
+					"shape": "census.geoid_block_group"
+				},
+				"b": {
+					"family": "primitives",
+					"shape": "number.signed_decimal"
+				},
+				"declared": true,
+				"witness": "000000000000"
+			},
+			{
+				"a": {
+					"family": "identifiers",
+					"shape": "census.geoid_county"
+				},
+				"b": {
+					"family": "primitives",
+					"shape": "number.digit_run"
+				},
+				"declared": true,
+				"witness": "00000"
+			},
+			{
+				"a": {
+					"family": "identifiers",
+					"shape": "census.geoid_county"
+				},
+				"b": {
+					"family": "primitives",
+					"shape": "number.signed_decimal"
+				},
+				"declared": true,
+				"witness": "00000"
+			},
+			{
+				"a": {
+					"family": "identifiers",
+					"shape": "census.geoid_state"
+				},
+				"b": {
+					"family": "primitives",
+					"shape": "number.digit_run"
+				},
+				"declared": true,
+				"witness": "00"
+			},
+			{
+				"a": {
+					"family": "identifiers",
+					"shape": "census.geoid_state"
+				},
+				"b": {
+					"family": "primitives",
+					"shape": "number.signed_decimal"
+				},
+				"declared": true,
+				"witness": "00"
+			},
+			{
+				"a": {
+					"family": "identifiers",
+					"shape": "census.geoid_tract"
+				},
+				"b": {
+					"family": "primitives",
+					"shape": "number.digit_run"
+				},
+				"declared": true,
+				"witness": "00000000000"
+			},
+			{
+				"a": {
+					"family": "identifiers",
+					"shape": "census.geoid_tract"
+				},
+				"b": {
+					"family": "primitives",
+					"shape": "number.signed_decimal"
+				},
+				"declared": true,
+				"witness": "00000000000"
+			},
+			{
+				"a": {
+					"family": "identifiers",
+					"shape": "h3.cell"
+				},
+				"b": {
+					"family": "primitives",
+					"shape": "number.digit_run"
+				},
+				"declared": true,
+				"witness": "800000000000000"
+			},
+			{
+				"a": {
+					"family": "identifiers",
+					"shape": "h3.cell"
+				},
+				"b": {
+					"family": "primitives",
+					"shape": "number.signed_decimal"
+				},
+				"declared": true,
+				"witness": "800000000000000"
+			},
+			{
+				"a": {
+					"family": "primitives",
+					"shape": "number.digit_run"
+				},
+				"b": {
+					"family": "spatial",
+					"shape": "digipin.compact"
+				},
+				"declared": true,
+				"witness": "2222222222"
+			},
+			{
+				"a": {
+					"family": "primitives",
+					"shape": "number.signed_decimal"
+				},
+				"b": {
+					"family": "spatial",
+					"shape": "digipin.compact"
+				},
+				"declared": true,
+				"witness": "2222222222"
+			},
+			{
+				"a": {
+					"family": "primitives",
+					"shape": "word.ascii"
+				},
+				"b": {
+					"family": "spatial",
+					"shape": "digipin.compact"
+				},
+				"declared": true,
+				"witness": "CCCCCCCCCC"
+			}
+		]
+	},
+	"families": {
+		"route": {
+			"automata": [
+				{
+					"backend": "dense",
+					"bytes": 67004,
+					"patterns": 20,
+					"role": "whole",
+					"states": 257
+				},
+				{
+					"backend": "dense",
+					"bytes": 67916,
+					"patterns": 20,
+					"role": "embedded",
+					"states": 257
+				}
+			],
+			"equivalent": [],
+			"overlaps": [],
+			"shapes": [
+				{
+					"handler": null,
+					"id": "route.ca.rural",
+					"scope": "whole_or_embedded",
+					"unreachable": null,
+					"validator": null
+				},
+				{
+					"handler": null,
+					"id": "route.code.a",
+					"scope": "whole_or_embedded",
+					"unreachable": null,
+					"validator": null
+				},
+				{
+					"handler": null,
+					"id": "route.code.b",
+					"scope": "whole_or_embedded",
+					"unreachable": null,
+					"validator": null
+				},
+				{
+					"handler": null,
+					"id": "route.code.c",
+					"scope": "whole_or_embedded",
+					"unreachable": null,
+					"validator": null
+				},
+				{
+					"handler": null,
+					"id": "route.code.d",
+					"scope": "whole_or_embedded",
+					"unreachable": null,
+					"validator": null
+				},
+				{
+					"handler": null,
+					"id": "route.code.k",
+					"scope": "whole_or_embedded",
+					"unreachable": null,
+					"validator": null
+				},
+				{
+					"handler": null,
+					"id": "route.code.l",
+					"scope": "whole_or_embedded",
+					"unreachable": null,
+					"validator": null
+				},
+				{
+					"handler": null,
+					"id": "route.code.m",
+					"scope": "whole_or_embedded",
+					"unreachable": null,
+					"validator": null
+				},
+				{
+					"handler": null,
+					"id": "route.code.n",
+					"scope": "whole_or_embedded",
+					"unreachable": null,
+					"validator": null
+				},
+				{
+					"handler": null,
+					"id": "route.de.autobahn",
+					"scope": "whole_or_embedded",
+					"unreachable": null,
+					"validator": null
+				},
+				{
+					"handler": null,
+					"id": "route.es.explicit",
+					"scope": "whole_or_embedded",
+					"unreachable": null,
+					"validator": null
+				},
+				{
+					"handler": null,
+					"id": "route.fr.national_dept",
+					"scope": "whole_or_embedded",
+					"unreachable": null,
+					"validator": null
+				},
+				{
+					"handler": null,
+					"id": "route.it.provincial_state",
+					"scope": "whole_or_embedded",
+					"unreachable": null,
+					"validator": null
+				},
+				{
+					"handler": null,
+					"id": "route.sh_code",
+					"scope": "whole_or_embedded",
+					"unreachable": null,
+					"validator": null
+				},
+				{
+					"handler": null,
+					"id": "route.sr_code",
+					"scope": "whole_or_embedded",
+					"unreachable": null,
+					"validator": null
+				},
+				{
+					"handler": null,
+					"id": "route.us.county_road",
+					"scope": "whole_or_embedded",
+					"unreachable": null,
+					"validator": null
+				},
+				{
+					"handler": null,
+					"id": "route.us.farm_market",
+					"scope": "whole_or_embedded",
+					"unreachable": null,
+					"validator": null
+				},
+				{
+					"handler": null,
+					"id": "route.us.highway",
+					"scope": "whole_or_embedded",
+					"unreachable": null,
+					"validator": null
+				},
+				{
+					"handler": null,
+					"id": "route.us.interstate",
+					"scope": "whole_or_embedded",
+					"unreachable": null,
+					"validator": null
+				},
+				{
+					"handler": null,
+					"id": "route.us.us_code",
+					"scope": "whole_or_embedded",
+					"unreachable": null,
+					"validator": null
+				}
+			],
+			"unreachable": []
+		}
+	}
+}

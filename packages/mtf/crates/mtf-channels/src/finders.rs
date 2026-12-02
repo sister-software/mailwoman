@@ -21,20 +21,29 @@
 
 use crate::anchor::PostcodeCandidate;
 use crate::error::Error;
+use crate::route::{is_preceded_by_unit_leader, RouteForm, RouteSpan};
 use recognizer_core::artifact::ARTIFACT_SCHEMA_VERSION;
 use recognizer_core::{Engine, Expected};
 use serde_json::Value;
 use std::collections::{HashMap, HashSet};
 use std::sync::Mutex;
 
-/// The family the finders read.
+/// The postal family the finders read.
 pub const POSTAL_FAMILY: &str = "postal";
 
-/// The declarations hash of the artifact this crate was written against.
+/// The declarations hash of the postal artifact this crate was written against.
 ///
 /// `packages/postcode/data/manifests/postal.json` records the hash of the committed artifact, and a test compares the
 /// two, so regenerating the family under other declarations fails the crate's tests and not a training run.
 pub const POSTAL_DECLARATIONS_HASH: &str = "fd82868a58a92ce29cde7678516bf3b83d05eca76d02c0c55e630fbf2673c17a";
+
+/// The route family the finders read when `route_features` is enabled.
+pub const ROUTE_FAMILY: &str = "route";
+
+/// The declarations hash of the route artifact this crate was written against.
+///
+/// `packages/recognizer/data/manifests/route.json` records the hash of the committed artifact.
+pub const ROUTE_DECLARATIONS_HASH: &str = "6c56463430996c4d19f42d260abdff63c8bd6eea0eb0b29ffc4969bfe05a756b";
 
 /// What a span of a shape may do, in the order candidates of equal extent compete.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
@@ -115,11 +124,15 @@ fn byte_to_char(text: &str) -> Vec<usize> {
 pub struct PostalFinders {
 	engine: Engine,
 	family: usize,
-	/// Parallel to the family's shapes in the engine's order, which is the byte order of their IDs.
+	/// Parallel to the postal family's shapes in the engine's order, which is the byte order of their IDs.
 	shapes: Vec<ShapeInfo>,
 	/// The country codes of every shape, which a shape's `countries` and a candidate's index into.
 	country_codes: Vec<String>,
 	accepted: Mutex<HashMap<String, usize>>,
+	/// Loaded `route` family index when `with_route` has been called.
+	route_family: Option<usize>,
+	/// Parallel to the route family's shapes in the engine's lexicographical shape-ID order.
+	route_shapes: Vec<RouteForm>,
 }
 
 impl PostalFinders {
@@ -242,7 +255,180 @@ impl PostalFinders {
 			shapes,
 			country_codes: by_index.into_iter().map(|(_, code)| code).collect(),
 			accepted: Mutex::new(HashMap::new()),
+			route_family: None,
+			route_shapes: Vec::new(),
 		})
+	}
+
+	/// Loads the compiled `route` family artifact and definition into the shared engine.
+	///
+	/// Refuses an artifact that is not the `route` family, has a mismatched schema version or
+	/// declarations hash, or whose shapes disagree with the definition file.
+	pub fn with_route(
+		mut self,
+		artifact: &[u8],
+		artifact_file: &str,
+		definition: &str,
+		definition_file: &str,
+	) -> Result<Self, Error> {
+		self.engine
+			.load_checked(
+				artifact,
+				&Expected {
+					ir_hash: None,
+					declarations_hash: Some(ROUTE_DECLARATIONS_HASH),
+				},
+			)
+			.map_err(|e| Error::Input(format!("{artifact_file}: {e}")))?;
+		let not_route = || {
+			Error::Input(format!(
+				"{artifact_file}: the artifact is not the {ROUTE_FAMILY:?} family"
+			))
+		};
+		let header = self.engine.header(ROUTE_FAMILY).ok_or_else(not_route)?;
+		if header.schema_version != ARTIFACT_SCHEMA_VERSION {
+			return Err(Error::Input(format!(
+				"{artifact_file}: artifact schema version {} is not the {ARTIFACT_SCHEMA_VERSION} this encoder reads",
+				header.schema_version
+			)));
+		}
+		let route_family = self
+			.engine
+			.family_ids()
+			.iter()
+			.position(|id| *id == ROUTE_FAMILY)
+			.ok_or_else(not_route)?;
+
+		let doc: Value =
+			serde_json::from_str(definition).map_err(|e| Error::Input(format!("{definition_file}: {e}")))?;
+		let rows = doc
+			.get("shapes")
+			.and_then(Value::as_array)
+			.ok_or_else(|| Error::Input(format!("{definition_file}: \"shapes\" is not an array")))?;
+		let mut by_id: HashMap<&str, &Value> = HashMap::new();
+		for row in rows {
+			let id = row
+				.get("id")
+				.and_then(Value::as_str)
+				.ok_or_else(|| Error::Input(format!("{definition_file}: a shape lacks an id: {row}")))?;
+			by_id.insert(id, row);
+		}
+
+		let mut route_shapes = Vec::new();
+		for id in self.engine.shapes(route_family) {
+			let row = by_id.get(id.as_str()).ok_or_else(|| {
+				Error::Input(format!(
+					"{definition_file}: no shape {id:?}, which {artifact_file} holds"
+				))
+			})?;
+			let metadata = row
+				.get("metadata")
+				.ok_or_else(|| Error::Input(format!("{definition_file}: shape {id:?} states no metadata")))?;
+			let form = match metadata.get("form").and_then(Value::as_str) {
+				Some("explicit") => RouteForm::Explicit,
+				Some("code") => RouteForm::Code,
+				other => {
+					return Err(Error::Input(format!(
+						"{definition_file}: shape {id:?} has form {other:?}, expected \"explicit\" or \"code\""
+					)))
+				}
+			};
+			route_shapes.push(form);
+		}
+		let held: HashSet<&str> = self.engine.shapes(route_family).iter().map(String::as_str).collect();
+		if let Some(extra) = by_id.keys().find(|id| !held.contains(**id)) {
+			return Err(Error::Input(format!(
+				"{definition_file}: shape {extra:?} is not in {artifact_file}"
+			)));
+		}
+
+		self.route_family = Some(route_family);
+		self.route_shapes = route_shapes;
+		Ok(self)
+	}
+
+	/// Reports whether the `route` family artifact has been loaded.
+	pub fn has_route(&self) -> bool {
+		self.route_family.is_some()
+	}
+
+	/// Raw `alnum` and `designated` postal recognition ranges in character offsets, keeping printed
+	/// prefixes (`L-1234`) intact for route-code anti-collision filtering.
+	fn postal_exclusion_ranges(&self, raw: &str, map: &[usize]) -> Result<Vec<(usize, usize, Form)>, Error> {
+		let located = self
+			.engine
+			.locate(raw, |family| family == self.family)
+			.map_err(|e| Error::Finder(format!("postal family on {raw:?}: {e}")))?;
+		let mut out = Vec::new();
+		for found in located {
+			let form = self.shapes[found.shape].form;
+			if form == Form::Alnum || form == Form::Designated {
+				out.push((map[found.start], map[found.end], form));
+			}
+		}
+		Ok(out)
+	}
+
+	/// Resolves non-overlapping route designator spans in `raw` in ascending `start` order.
+	///
+	/// Mirrors `routeSpans` in `packages/recognizer/lib/route/readers.ts`: drops `code` hits
+	/// blocked by a longer `alnum` or any `designated` postal recognition, drops `code` hits
+	/// preceded by a unit leader or `#`/`№`, and deduplicates overlapping hits longest-first
+	/// (tie-breaking by earliest `start`, `Explicit` before `Code`, and lexicographical shape ID).
+	pub fn route_spans(&self, raw: &str) -> Result<Vec<RouteSpan>, Error> {
+		let route_family = self.route_family.ok_or_else(|| {
+			Error::Input("the route channel needs the compiled route artifact, which this finder lacks".into())
+		})?;
+		if raw.is_empty() {
+			return Ok(Vec::new());
+		}
+		let located = self
+			.engine
+			.locate(raw, |family| family == route_family)
+			.map_err(|e| Error::Finder(format!("route family on {raw:?}: {e}")))?;
+		if located.is_empty() {
+			return Ok(Vec::new());
+		}
+		let map = byte_to_char(raw);
+		let chars: Vec<char> = raw.chars().collect();
+		let needs_postal = located.iter().any(|f| self.route_shapes[f.shape] == RouteForm::Code);
+		let postal_exclusions = if needs_postal {
+			self.postal_exclusion_ranges(raw, &map)?
+		} else {
+			Vec::new()
+		};
+
+		let mut candidates: Vec<(usize, usize, RouteForm, usize)> = Vec::with_capacity(located.len());
+		for found in located {
+			let form = self.route_shapes[found.shape];
+			let (start, end) = (map[found.start], map[found.end]);
+			if form == RouteForm::Code {
+				let span_len = end - start;
+				let blocked_by_postal = postal_exclusions.iter().any(|&(p_start, p_end, p_form)| {
+					if p_start > start || end > p_end {
+						return false;
+					}
+					p_form == Form::Designated || (p_form == Form::Alnum && (p_end - p_start) > span_len)
+				});
+				if blocked_by_postal || is_preceded_by_unit_leader(&chars, start) {
+					continue;
+				}
+			}
+			candidates.push((start, end, form, found.shape));
+		}
+
+		// Longest first, earliest start, Explicit before Code, lexicographical shape ID (engine order).
+		candidates.sort_by_key(|&(start, end, form, shape)| (std::cmp::Reverse(end - start), start, form, shape));
+
+		let mut kept: Vec<RouteSpan> = Vec::new();
+		for (start, end, form, _) in candidates {
+			let overlaps = kept.iter().any(|existing| start < existing.end && existing.start < end);
+			if !overlaps {
+				kept.push(RouteSpan { start, end, form });
+			}
+		}
+		kept.sort_by_key(|span| span.start);
+		Ok(kept)
 	}
 
 	/// The postcode candidates of `raw` as character ranges, in the order they compete: longest first, then earliest
@@ -356,6 +542,14 @@ impl crate::encoder::Finders for PostalFinders {
 				})
 			})
 			.collect()
+	}
+
+	fn has_route(&self) -> bool {
+		PostalFinders::has_route(self)
+	}
+
+	fn route_spans(&self, raw: &str) -> Result<Vec<RouteSpan>, Error> {
+		PostalFinders::route_spans(self, raw)
 	}
 }
 

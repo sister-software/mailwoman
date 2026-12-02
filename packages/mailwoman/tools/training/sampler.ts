@@ -62,6 +62,24 @@ export const POSTAL_DEFINITION_PATH = workspacePath(
 ).toString()
 
 /**
+ * The `route` family's compiled artifact.
+ *
+ * The route finders run it through `recognizer-core`.
+ * The serving side reads the same artifact in `@mailwoman/recognizer/route`.
+ */
+export const ROUTE_ARTIFACT_PATH = workspacePath("recognizer", "data", "artifacts", "route.rca1").toString()
+
+/**
+ * The `route` family's definition, declaring each shape's form (`explicit` or `code`) and countries.
+ */
+export const ROUTE_DEFINITION_PATH = workspacePath(
+	"recognizer",
+	"data",
+	"definitions",
+	"route.definition.json"
+).toString()
+
+/**
  * Each country's postcode position relative to its locality-and-region block.
  * The postcode move reads this value.
  */
@@ -419,6 +437,9 @@ export function createConfigByteStemEncoder(mtf: MTFNode, data: TrainingConfig["
 		byteWindow: data.byte_window,
 		postalArtifactPath: POSTAL_ARTIFACT_PATH,
 		postalDefinitionPath: POSTAL_DEFINITION_PATH,
+		...(data.route_features
+			? { routeArtifactPath: ROUTE_ARTIFACT_PATH, routeDefinitionPath: ROUTE_DEFINITION_PATH }
+			: {}),
 		anchorLookupPath: data.anchor_lookup_path,
 		anchorPaintMode: data.anchor_paint_mode as "gold" | "postal",
 		gazetteerLexiconPath: data.gazetteer_lexicon_path,
@@ -427,6 +448,7 @@ export function createConfigByteStemEncoder(mtf: MTFNode, data: TrainingConfig["
 		streetTypeLexiconPath: data.street_type_lexicon_path,
 		localitySurfaceLexiconPath: data.locality_surface_lexicon_path,
 		codeUnits: data.code_unit_features,
+		routeFeatures: data.route_features,
 	})
 }
 
@@ -450,6 +472,9 @@ export function createConfigRowEncoder(mtf: MTFNode, data: TrainingConfig["data"
 		maxLength: data.max_length,
 		postalArtifactPath: POSTAL_ARTIFACT_PATH,
 		postalDefinitionPath: POSTAL_DEFINITION_PATH,
+		...(data.route_features
+			? { routeArtifactPath: ROUTE_ARTIFACT_PATH, routeDefinitionPath: ROUTE_DEFINITION_PATH }
+			: {}),
 		anchorLookupPath: data.anchor_lookup_path,
 		anchorPaintMode: data.anchor_paint_mode as "gold" | "postal",
 		gazetteerLexiconPath: data.gazetteer_lexicon_path,
@@ -458,6 +483,7 @@ export function createConfigRowEncoder(mtf: MTFNode, data: TrainingConfig["data"
 		streetTypeLexiconPath: data.street_type_lexicon_path,
 		localitySurfaceLexiconPath: data.locality_surface_lexicon_path,
 		codeUnits: data.code_unit_features,
+		routeFeatures: data.route_features,
 	})
 }
 

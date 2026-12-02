@@ -21,9 +21,36 @@ import type { CountrySet } from "@mailwoman/codex/country/sets"
 import { createRecognizer } from "@mailwoman/recognizer"
 
 import { postal, type PostalForm, postalSpans, type PostalSpan } from "#recognizer/postal"
+import { PostalMetadata } from "#recognizer/postal.generated"
 import { POSTAL_FORMAT, postalFormatHits } from "#recognizer/postal/formats"
 
 const recognizer = createRecognizer([postal])
+
+/**
+ * Raw `alnum` and `designated` postal recognition ranges in `text`, in UTF-16 offsets.
+ *
+ * Keeps printed prefixes (`L-1234`) intact for route-code anti-collision checks.
+ *
+ * Matches `PostalFinders::postal_exclusion_ranges` in `packages/mtf/crates/mtf-channels/src/finders.rs`.
+ */
+export function findPostalExclusionRanges(
+	text: string
+): Array<{ readonly start: number; readonly end: number; readonly form: "alnum" | "designated" }> {
+	if (!text) return []
+
+	const shapes: Readonly<Record<string, { readonly form: PostalForm }>> = PostalMetadata.shapes
+	const ranges: Array<{ readonly start: number; readonly end: number; readonly form: "alnum" | "designated" }> = []
+
+	for (const recognition of recognizer.recognize(text).recognitions) {
+		const shape = shapes[recognition.kind]
+
+		if (!shape || (shape.form !== "alnum" && shape.form !== "designated")) continue
+
+		ranges.push({ start: recognition.start, end: recognition.end, form: shape.form })
+	}
+
+	return ranges
+}
 
 /**
  * The postcode candidates of `text` in the order they compete, with UTF-16 offsets.

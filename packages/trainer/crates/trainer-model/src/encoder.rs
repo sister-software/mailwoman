@@ -41,7 +41,7 @@ pub struct EncoderInputs {
 	pub phrase_features: Option<Tensor>,
 	pub locale_ids: Option<Tensor>,
 	/// In [`CHANNELS`] order.
-	pub channels: [ChannelInput; 6],
+	pub channels: [ChannelInput; 7],
 	pub char_ids: Option<Tensor>,
 	/// UTF-8 byte windows `(B, S, byte_window)` for `use_byte_stem=True`.
 	pub byte_ids: Option<Tensor>,
@@ -93,10 +93,10 @@ struct Channel {
 }
 
 /// `_build_channels`: each enabled channel's projection and cue, and the country channel's per-feature scale.
-fn build_channels(s: &mut Store, spec: &EncoderSpec) -> ([Option<Channel>; 6], Option<Tensor>) {
+fn build_channels(s: &mut Store, spec: &EncoderSpec) -> ([Option<Channel>; 7], Option<Tensor>) {
 	let h = spec.hidden_size;
 	let dims = spec.channel_dims();
-	let mut channels: [Option<Channel>; 6] = Default::default();
+	let mut channels: [Option<Channel>; 7] = Default::default();
 	let mut country_feature_scale = None;
 	for (i, name) in CHANNELS.iter().enumerate() {
 		if dims[i] > 0 {
@@ -169,7 +169,7 @@ pub struct CoarseEncoder {
 	char_cnn: Option<CharCnn>,
 	byte_stem: Option<ByteStem>,
 	phrase_input_projection: Option<Linear>,
-	channels: [Option<Channel>; 6],
+	channels: [Option<Channel>; 7],
 	country_feature_scale: Option<Tensor>,
 	blocks: Vec<EncoderBlock>,
 	final_ln: LayerNorm,

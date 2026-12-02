@@ -32,8 +32,7 @@ import { QueryShapeGeneration } from "@mailwoman/postcode/recognizer/rule-genera
 import type { PathBuilderLike } from "path-ts"
 
 import { anchoredRegionIDs } from "#channels/anchor-inference"
-import { codeUnitChannel } from "#channels/code-unit-features"
-import { applyChannelPins, buildSoftFeatures, type SoftFeatures } from "#channels/soft-features"
+import { applyChannelPins, buildEvidenceChannels, buildSoftFeatures, type SoftFeatures } from "#channels/soft-features"
 import type {
 	AddressSystemConventions,
 	NeuralAddressClassifierConfig,
@@ -538,26 +537,14 @@ export class NeuralAddressClassifier {
 		// A diagnostic pin zeros a built channel at feed time, and the trace records the fed state.
 		const soft = applyChannelPins(built, opts?.channels)
 
-		const evidenceArg =
-			soft.streetType || soft.localitySurface || this.cfg.addressSystems || this.cfg.codeUnits || this.cfg.outcomes
-				? {
-						streetType: soft.streetType,
-						localitySurface: soft.localitySurface,
-						// The code-unit channel reads the raw surface in every input mode.
-						...(this.cfg.codeUnits
-							? {
-									codeUnit: codeUnitChannel(
-										text,
-										pieces.map((piece) => [piece.start, piece.end] as const)
-									),
-								}
-							: {}),
-						...(this.cfg.addressSystems
-							? { localeHint: localeHintID(this.cfg.addressSystems, opts?.localeHint ?? null, text) }
-							: {}),
-						...(this.cfg.outcomes ? { outcomeHint: outcomeHintID(this.cfg.outcomes, opts?.outcomeHint) } : {}),
-					}
-				: undefined
+		const evidenceArg = buildEvidenceChannels(text, pieces, soft, {
+			codeUnits: this.cfg.codeUnits,
+			routeDesignators: this.cfg.routeDesignators,
+			localeHint: this.cfg.addressSystems
+				? localeHintID(this.cfg.addressSystems, opts?.localeHint ?? null, text)
+				: undefined,
+			outcomeHint: this.cfg.outcomes ? outcomeHintID(this.cfg.outcomes, opts?.outcomeHint) : undefined,
+		})
 
 		const { logits, localeLogits, spanScores, outcomeLogits } = encoded.charIDs
 			? await this.cfg.runner.inferChars!(encoded.charIDs, encoded.attentionMask!)

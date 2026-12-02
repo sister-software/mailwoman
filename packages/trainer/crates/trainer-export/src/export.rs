@@ -123,6 +123,7 @@ fn enabled(config: &ModelConfig, prefix: &str) -> bool {
 		"street_type" => config.use_street_type_anchor,
 		"locality_surface" => config.use_locality_surface_anchor,
 		"code_unit" => config.use_code_unit_anchor,
+		"route" => config.use_route_anchor,
 		_ => false,
 	}
 }
@@ -277,6 +278,11 @@ pub fn interface(config: &ModelConfig, state: &StateDict, options: &ExportOption
 		if has("code_unit") && !(bundle && locale_hint) {
 			return Err(fail!(
 				"use_code_unit_anchor is only exportable on the hinted evidence bundle"
+			));
+		}
+		if has("route") && !(bundle && locale_hint) {
+			return Err(fail!(
+				"use_route_anchor is only exportable on the hinted evidence bundle"
 			));
 		}
 		if locale_hint && !bundle {

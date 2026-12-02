@@ -394,11 +394,14 @@ impl RunEncoder {
 				data_path("street_type_lexicon_path")?,
 				data_path("locality_surface_lexicon_path")?,
 			);
+			let route_features = run.data_bool("route_features")?;
 			let EncoderResources { lexicons, finders, .. } = EncoderResources::load(&ResourcePaths {
 				label_schema: &files.label_schema,
 				label_set: &label_set,
 				postal_artifact: &files.postal_artifact,
 				postal_definition: &files.postal_definition,
+				route_artifact: route_features.then_some(files.route_artifact.as_path()),
+				route_definition: route_features.then_some(files.route_definition.as_path()),
 				anchor_lookup: anchor_lookup.as_deref(),
 				gazetteer: gazetteer.as_deref(),
 				country: country.as_deref(),
@@ -413,6 +416,7 @@ impl RunEncoder {
 				anchor_mode,
 				gazetteer_choreography: run.data_bool("gazetteer_choreography")?,
 				code_units: run.data_bool("code_unit_features")?,
+				route_features,
 			};
 			let out = Self {
 				path: Path_::ByteStem {
@@ -502,11 +506,14 @@ impl RunEncoder {
 			data_path("street_type_lexicon_path")?,
 			data_path("locality_surface_lexicon_path")?,
 		);
+		let route_features = run.data_bool("route_features")?;
 		let EncoderResources { lexicons, finders, .. } = EncoderResources::load(&ResourcePaths {
 			label_schema: &files.label_schema,
 			label_set: &label_set,
 			postal_artifact: &files.postal_artifact,
 			postal_definition: &files.postal_definition,
+			route_artifact: route_features.then_some(files.route_artifact.as_path()),
+			route_definition: route_features.then_some(files.route_definition.as_path()),
 			anchor_lookup: anchor_lookup.as_deref(),
 			gazetteer: gazetteer.as_deref(),
 			country: country.as_deref(),
@@ -521,6 +528,7 @@ impl RunEncoder {
 			anchor_mode,
 			gazetteer_choreography: run.data_bool("gazetteer_choreography")?,
 			code_units: run.data_bool("code_unit_features")?,
+			route_features,
 		};
 		let out = Self {
 			vocab_size: processor.vocab_size() as i64,

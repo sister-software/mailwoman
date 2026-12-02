@@ -27,6 +27,7 @@ pub mod labels;
 pub mod python_text;
 #[cfg(feature = "finders")]
 pub mod resources;
+pub mod route;
 
 pub use byte_units::{
 	encode_byte_window, segment_byte_units, units_to_pieces, ByteUnit, BYTE_PAD_ID, BYTE_VOCAB_SIZE,
