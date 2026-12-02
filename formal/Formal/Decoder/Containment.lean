@@ -122,7 +122,7 @@ def westernParentOf : ComponentTag → List ComponentTag
   | .street_prefix => [.street]
   | .street_prefix_particle => [.street_prefix, .street]
   | .street_suffix => [.street]
-  | .house_number => [.street, .locality_unit]
+  | .house_number => [.street, .locality_unit, .sub_block, .block, .district]
   | .unit => [.street, .house_number, .venue]
   | .intersection_a => [.street, .locality]
   | .intersection_b => [.street, .locality]
@@ -140,7 +140,7 @@ def westernParentOf : ComponentTag → List ComponentTag
 
 /-- Preferred parent ordering for settlement house-numbering countries (`SETTLEMENT_PARENT_OF`). -/
 def settlementParentOf : ComponentTag → List ComponentTag
-  | .house_number => [.street, .locality_unit, .dependent_locality, .locality]
+  | .house_number => [.street, .locality_unit, .sub_block, .block, .district, .dependent_locality, .locality]
   | t => westernParentOf t
 
 /-- Active containment table (`containmentFor`). -/
@@ -195,7 +195,7 @@ theorem parent_rank_lt (mode : ContainmentMode) (c p : ComponentTag)
     (h : p ∈ parentOf mode c) : tagRank p < tagRank c := by
   cases mode <;> cases c <;> simp [parentOf, westernParentOf, settlementParentOf] at h
   all_goals
-    rcases h with rfl | rfl | rfl | rfl | rfl <;> decide
+    rcases h with rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> decide
 
 /-- No tag is its own permitted parent under either containment mode. -/
 theorem parent_irrefl (mode : ContainmentMode) (c : ComponentTag) :

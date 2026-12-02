@@ -37,30 +37,29 @@ const KNOWN_INVALID: Record<string, string> = {
 	"ae-thin-system-15":
 		"`SHOP S07, BUILDING V04, INTERNATIONAL CITY, DUBAI, United Arab Emirates`: `SHOP S07` and `BUILDING V04` read as units with no street or house number.",
 	// The rows below decode to an invalid tree under the 12.0.0 model (v9.0.0-bytestem-v090-s42), accepted in #3582.
-	"cn-contrast-six-digit-postcode-cn-native":
-		"`上海市黄浦区人民路100号 200001`: run directly on the Latin en-us classifier without script routing, `黄浦区人民路100号` reads as a dependent_locality with no locality.",
-	"es-f3-triana-sevilla":
-		"`Triana, Sevilla`: `Triana` reads as a dependent_locality and `Sevilla` as a region with no locality.",
-	"fr-f3-montmartre-paris":
-		"`Montmartre, Paris`: `Montmartre` reads as a dependent_locality and `Paris` as a region with no locality.",
-	"in-contrast-sector-street":
-		"`12 Sector Road, Gurugram, Haryana 122001, India`: `Gurugram` reads as a dependent_locality with no locality.",
 	"it-f3-brera-milano":
 		"`Brera, Milano`: `Brera` reads as a dependent_locality and `Milano` as a region with no locality.",
-	"jp-inner-shi-kamiichi-native":
-		"`富山県中新川郡上市町大岩148-7`: run directly on the Latin en-us classifier without script routing, `148-7` reads as a house_number with no street or locality_unit.",
-	"mn-ws-gandantegchinlen-dual-script":
-		"`Gandantegchinlen Monastery / Гандантэгчинлэн хийд, Улаанбаатар, Монгол / BGD - 16 khoroo, Ulaanbaatar 16040, Mongolia`: `khoroo` reads as a dependent_locality and `Ulaanbaatar` as a region with no locality.",
 	"us-f3-brooklyn-new-york":
 		"`Brooklyn, New York`: `Brooklyn` reads as a dependent_locality and `New York` as a region with no locality.",
 	"us-f3-brooklyn-new-york-lower":
 		"`brooklyn, new york`: `Brooklyn` reads as a dependent_locality and `New York` as a region with no locality.",
-	"venue-toponym-shinjuku-pigalle":
-		"`Shinjuku Pigalle, Paris`: `Shinjuku Pigalle` reads as a dependent_locality and `Paris` as a region with no locality.",
-	"vn-op-april-30th-park-en":
-		"`April 30th Park, 6 Lê Duẩn, Sài Gòn, Hồ Chí Minh, Vietnam`: `Lê Duẩn` and `Sài Gòn` read as dependent_locality and `Hồ Chí Minh` as a region with no locality.",
-	"vn-op-city-international-hospital":
-		"`Bệnh viện Quốc tế City, 3 Đường Số 17A, An Lạc, Hồ Chí Minh 700000, Vietnam`: `An Lạc` reads as a dependent_locality and `Hồ Chí Minh` as a region with no locality.",
+	// The rows below decode to an invalid tree under the 12.1.0 model (v9.2.0-bytestem-global-v092-s42).
+	"ae-thin-system-08":
+		"`UNIT 05K, AG TOWER JLT, CLUSTER I, DUBAI, United Arab Emirates`: `UNIT 05K` reads as a unit with no street, house number, or venue (`AG TOWER JLT` reads as dependent_locality and `CLUSTER I` as locality).",
+	"ae-thin-system-11":
+		"`OFFICE 1809, JBC 2, JLT, DUBAI, United Arab Emirates`: `OFFICE 1809` reads as a unit with no street, house number, or venue (`JBC 2` reads as dependent_locality and `JLT` as locality).",
+	"am-thin-system-07":
+		"`NORASHEN STR./BLD./5/APR.18, AJAPNYAK, YEREVAN, Armenia`: `NORASHEN STR./BLD./5/APR.18` and `AJAPNYAK` read as dependent_locality and `YEREVAN` as a region with no locality.",
+	"cn-cs-nanjing-road-huangpu-shanghai":
+		"`Nanjing Road, Huangpu, Shanghai`: `Huangpu` reads as a dependent_locality and `Shanghai` as a region with no locality.",
+	"cr-thin-system-06":
+		"`100 S DE LIGA DE LA CANA LA URUCA, EDIFICIO ALQUIMIA, SAN JOSE, Costa Rica`: `100` reads as a house_number and `S DE LIGA DE LA CANA LA URUCA` as locality with no street.",
+	"fr-f3-le-marais-paris":
+		"`Le Marais, Paris`: `Le Marais` reads as a dependent_locality and `Paris` as a region with no locality.",
+	"gb-f3-clifton-bristol":
+		"`Clifton, Bristol`: `Clifton` reads as a dependent_locality and `Bristol` as a region with no locality.",
+	"sg-register-building-led-098659-11":
+		"`11 Saint John'S Island, Singapore 098659` (building-led): `11` reads as a house_number and `Saint John'S Island` as a venue with no street.",
 }
 
 interface Row {

@@ -103,4 +103,26 @@ describe("validateTree", () => {
 
 		expect(validateTree(tree).violations.some((x) => x.type === "stranded-dependent" && x.tag === "unit")).toBe(true)
 	})
+
+	test("a Japanese block-addressed house_number anchored by district or block is valid", () => {
+		const tree = buildAddressTree("東京都渋谷区神宮前4-12-10", [
+			tok("東京都", 0, 3, "B-prefecture"),
+			tok("渋谷区", 3, 6, "B-municipality"),
+			tok("神宮前", 6, 9, "B-district"),
+			tok("4-12-10", 9, 16, "B-house_number"),
+		])
+
+		expect(validateTree(tree).violations).toEqual([])
+	})
+
+	test("a dependent_locality anchoring a Chinese locality_unit under region is valid", () => {
+		const tree = buildAddressTree("逊克二分场四队, Heilongjiang, China", [
+			tok("逊克", 0, 2, "B-dependent_locality"),
+			tok("二分场四队", 2, 7, "B-locality_unit"),
+			tok("Heilongjiang", 9, 21, "B-region"),
+			tok("China", 23, 28, "B-country"),
+		])
+
+		expect(validateTree(tree).violations).toEqual([])
+	})
 })

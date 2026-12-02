@@ -214,7 +214,7 @@ function withoutPrimaryArtifacts(opts: ParseOpts | undefined): ParseOpts | undef
 /**
  * A classifier that sends each input to the primary or to the weights family for the input's script.
  *
- * A primary that already uses the character encoder is never rerouted.
+ * A primary that already uses the character encoder or the unified byte-stem encoder is never rerouted.
  */
 export class ScriptRoutedClassifier<C extends RoutableClassifier = RoutableClassifier> {
 	readonly primary: C
@@ -269,10 +269,13 @@ export class ScriptRoutedClassifier<C extends RoutableClassifier = RoutableClass
 	async forInput(text: string): Promise<C> {
 		const family = scriptFamilyForText(text, this.queryShapeGeneration)
 
-		// A primary using the `char` encoder handles CJK inputs directly without rerouting.
-		// A `byte-stem` primary trains on the Latin/global corpus without CJK structured
-		// registers, so CJK script inputs still route to the `cjk` family.
-		if (!family || this.primary.encoder === "char" || this.#unavailable.has(family)) {
+		// A primary using `char` or unified `byte-stem` handles every script directly without rerouting.
+		if (
+			!family ||
+			this.primary.encoder === "char" ||
+			this.primary.encoder === "byte-stem" ||
+			this.#unavailable.has(family)
+		) {
 			return this.primary
 		}
 

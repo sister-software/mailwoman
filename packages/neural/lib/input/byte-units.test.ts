@@ -368,7 +368,7 @@ describe("v9 NeuralAddressClassifier byte-stem, semi-crf decoder, and ScriptRout
 		expect(v8Soft.localitySurface).toBeNull()
 	})
 
-	test("semi-crf decoder uses spanScores + semiCRFGrammar and ScriptRoutedClassifier still routes CJK", async () => {
+	test("semi-crf decoder uses spanScores + semiCRFGrammar and bypasses ScriptRoutedClassifier routing", async () => {
 		const labels = ["O", "B-house_number", "I-house_number", "B-street", "I-street", "B-locality", "I-locality"]
 
 		// 4 units: "10", "Main", "St", "Boston"
@@ -431,18 +431,12 @@ describe("v9 NeuralAddressClassifier byte-stem, semi-crf decoder, and ScriptRout
 			locality: "Boston",
 		})
 
-		// ScriptRoutedClassifier still routes CJK inputs to the CJK family when primary is byte-stem
-		const cjkClassifier = new NeuralAddressClassifier({
-			byteStem: { byteWindow: 32, maxLength: 128 },
-			runner,
-			labels,
-		})
-
-		const loadFamily = vi.fn(async () => cjkClassifier)
+		// ScriptRoutedClassifier never calls loadFamily when primary is byte-stem
+		const loadFamily = vi.fn()
 		const routed = new ScriptRoutedClassifier({ primary: classifier, loadFamily })
 
-		expect(await routed.forInput("東京都千代田区1-1")).toBe(cjkClassifier)
-		expect(loadFamily).toHaveBeenCalledWith("cjk")
+		expect(await routed.forInput("東京都千代田区1-1")).toBe(classifier)
+		expect(loadFamily).not.toHaveBeenCalled()
 	})
 
 	test("byte-stem with viterbi decode skips SentencePiece word-consistency merging across separate words", async () => {

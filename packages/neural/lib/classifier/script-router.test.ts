@@ -211,16 +211,18 @@ describe("ScriptRoutedClassifier", () => {
 		expect(loadFamily).not.toHaveBeenCalled()
 	})
 
-	it("routes CJK script inputs from a byte-stem primary to the cjk family", async () => {
-		const primary = stubClassifier("latin-bytestem", "byte-stem")
+	it("handles CJK script inputs directly on a byte-stem primary without loading the cjk family", async () => {
+		const primary = stubClassifier("global-bytestem", "byte-stem")
 		const family = stubClassifier("cjk", "char")
 		const loadFamily = vi.fn(async () => family)
 		const routed = new ScriptRoutedClassifier({ primary, loadFamily })
 
-		await expect(routed.forInput("上海市黄浦区人民路100号")).resolves.toBe(family)
+		await expect(routed.forInput("富山県中新川郡上市町大岩148-7")).resolves.toBe(primary)
+		await expect(routed.forInput("부산광역시 해운대구 반송로 910-1")).resolves.toBe(primary)
+		await expect(routed.forInput("台北市信義區市府路1號")).resolves.toBe(primary)
+		await expect(routed.forInput("上海市黄浦区人民路100号")).resolves.toBe(primary)
 		await expect(routed.forInput("1 Riverlight Quay, Nine Elms Lane, London SW11 8AY")).resolves.toBe(primary)
-		expect(loadFamily).toHaveBeenCalledTimes(1)
-		expect(loadFamily).toHaveBeenCalledWith("cjk")
+		expect(loadFamily).not.toHaveBeenCalled()
 	})
 
 	it("withholds the primary's gazetteer priors from a routed parse and passes them to the primary's", async () => {

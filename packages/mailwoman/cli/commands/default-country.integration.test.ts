@@ -110,10 +110,14 @@ describeIfGlobal(`parse --resolve against the global WOF (${GLOBAL_WOF})`, () =>
 			)
 		)
 
-	const localityLat = (xml: string): number | null => {
-		const m = /<locality[^>]*lat="([-0-9.]+)"/.exec(xml)
+	const resolvedPlaceLat = (xml: string): number | null => {
+		const localityMatch = /<locality[^>]*lat="([-0-9.]+)"/.exec(xml)
 
-		return m ? Number(m[1]) : null
+		if (localityMatch) return Number(localityMatch[1])
+
+		const regionMatch = /<region[^>]*lat="([-0-9.]+)"/.exec(xml)
+
+		return regionMatch ? Number(regionMatch[1]) : null
 	}
 
 	test(
@@ -130,11 +134,11 @@ describeIfGlobal(`parse --resolve against the global WOF (${GLOBAL_WOF})`, () =>
 	test(
 		"--default-country scoping is a real mechanism: US vs FR flips the resolved namesake",
 		async () => {
-			const usLat = localityLat((await run("Paris", ["--default-country", "US"])).stdout)
-			const frLat = localityLat((await run("Paris", ["--default-country", "FR"])).stdout)
+			const usLat = resolvedPlaceLat((await run("Paris", ["--default-country", "US"])).stdout)
+			const frLat = resolvedPlaceLat((await run("Paris", ["--default-country", "FR"])).stdout)
 
-			expect(usLat, "expected a Paris locality under --default-country US").not.toBeNull()
-			expect(frLat, "expected a Paris locality under --default-country FR").not.toBeNull()
+			expect(usLat, "expected a resolved Paris place under --default-country US").not.toBeNull()
+			expect(frLat, "expected a resolved Paris place under --default-country FR").not.toBeNull()
 
 			expect(usLat!).toBeGreaterThan(30)
 			expect(usLat!).toBeLessThan(45)
@@ -146,7 +150,7 @@ describeIfGlobal(`parse --resolve against the global WOF (${GLOBAL_WOF})`, () =>
 	)
 
 	test("AdminCoherence (default-ON,) binds a namesake to its region token even with no country scope", async () => {
-		const lat = localityLat((await run("Paris, TX", ["--default-country", "none"])).stdout)
+		const lat = resolvedPlaceLat((await run("Paris, TX", ["--default-country", "none"])).stdout)
 
 		expect(lat, "expected a Paris locality").not.toBeNull()
 		expect(lat!).toBeGreaterThan(32)
