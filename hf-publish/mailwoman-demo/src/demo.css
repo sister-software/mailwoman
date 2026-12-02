@@ -287,6 +287,23 @@
 		line-height: 1.5;
 	}
 
+	.hf-demo-locate {
+		display: inline-flex;
+		align-items: center;
+		gap: var(--ss-spacing-2);
+		min-height: 2.75rem;
+		margin-top: var(--ss-spacing-4);
+		padding-inline: var(--ss-spacing-3);
+		border: 1px solid var(--ss-color-primary);
+		font-size: var(--mw-font-size-subheadline);
+		font-weight: 600;
+		text-decoration: none;
+	}
+
+	.hf-demo-locate:hover {
+		background: var(--ss-color-background-surface);
+	}
+
 	.hf-demo-footer {
 		display: flex;
 		justify-content: space-between;
