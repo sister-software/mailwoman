@@ -24,7 +24,7 @@ import { TextSpliterator } from "spliterator"
 import { z } from "zod"
 
 import { computeCIScope, readPublishedWorkspaces } from "#repo-health/actions-output"
-import { readManifestDiffs } from "#repo-health/ci/manifest-diff"
+import { inspectManifestDiffs } from "#repo-health/ci/manifest-diff"
 import { createCIRelatedReader } from "#repo-health/ci/related"
 import { readCIWorkspaces } from "#repo-health/ci/scope"
 
@@ -166,7 +166,7 @@ export async function replayCIScope(root: string, options: CIReplayOptions): Pro
 
 	const select = async (base: string, sha: string): Promise<ReplaySelection> => {
 		const changed = await changedBetween(root, base, sha)
-		const manifestDiffs = await readManifestDiffs({ root, workspaces, changed, baseRef: base, headRef: sha })
+		const manifestDiffs = await inspectManifestDiffs({ root, workspaces, changed, baseRef: base, headRef: sha })
 
 		const scope = await computeCIScope({
 			workspaces,

@@ -13,7 +13,7 @@ import { stringifyJSON } from "@mailwoman/core/values/json"
 import { resolvePath } from "path-ts"
 import { z } from "zod"
 
-import { type ManifestDiffMap, readManifestDiffs } from "#repo-health/ci/manifest-diff"
+import { inspectManifestDiffs, type ManifestDiffMap } from "#repo-health/ci/manifest-diff"
 import { readRelatedCITests, selectRelatedCIScope } from "#repo-health/ci/related"
 import { type CIScope, type CIWorkspace, readCIWorkspaces, selectCIScope } from "#repo-health/ci/scope"
 
@@ -172,7 +172,9 @@ export async function computeLocalCIScope(
 	const allFiles = [...new Set([...files, ...untracked])]
 	const workspaces = await readCIWorkspaces(root, allFiles)
 
-	const manifestDiffs = base ? await readManifestDiffs({ root, workspaces, changed, baseRef: base, headRef: null }) : {}
+	const manifestDiffs = base
+		? await inspectManifestDiffs({ root, workspaces, changed, baseRef: base, headRef: null })
+		: {}
 
 	const scope = await computeCIScope({
 		workspaces,
@@ -213,7 +215,7 @@ export async function writeCIScope(root: string): Promise<CIScope> {
 	const workspaces = await readCIWorkspaces(root, files)
 
 	const manifestDiffs = scoped
-		? await readManifestDiffs({ root, workspaces, changed, baseRef: base!, headRef: head! })
+		? await inspectManifestDiffs({ root, workspaces, changed, baseRef: base!, headRef: head! })
 		: {}
 
 	const scope = await computeCIScope({

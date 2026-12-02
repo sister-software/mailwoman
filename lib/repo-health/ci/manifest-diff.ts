@@ -303,7 +303,7 @@ export function classifyYarnLockDiff(
 /**
  * Inputs for reading and classifying changed workspace manifests and `yarn.lock` from git.
  */
-export interface ReadManifestDiffsOptions {
+export interface InspectManifestDiffsOptions {
 	root: string
 	workspaces: readonly WorkspaceIdentity[]
 	changed: readonly string[]
@@ -346,7 +346,7 @@ async function readHeadContent(
  * Uses `git merge-base <baseRef> <headRef ?? HEAD>` as the base revision so three-dot diffs
  * (`base...head`) compare against the branch fork point and ignore unrelated commits on `baseRef`.
  */
-export async function readManifestDiffs(options: ReadManifestDiffsOptions): Promise<ManifestDiffMap> {
+export async function inspectManifestDiffs(options: InspectManifestDiffsOptions): Promise<ManifestDiffMap> {
 	const manifestByPath = new Map(
 		options.workspaces.map((workspace) => [`${workspace.directory}/package.json`, workspace])
 	)

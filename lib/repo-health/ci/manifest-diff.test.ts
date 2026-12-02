@@ -7,7 +7,7 @@ import { GitClient } from "@mailwoman/core/repo/git"
 import { stringifyJSON } from "@mailwoman/core/values/json"
 import { describe, expect, it } from "vitest"
 
-import { classifyManifestDiff, classifyYarnLockDiff, readManifestDiffs } from "#repo-health/ci/manifest-diff"
+import { classifyManifestDiff, classifyYarnLockDiff, inspectManifestDiffs } from "#repo-health/ci/manifest-diff"
 
 const UNDERSEA = { name: "@mailwoman/undersea", directory: "packages/undersea" }
 const CARTOGRAPHER = { name: "@mailwoman/cartographer", directory: "packages/cartographer" }
@@ -168,7 +168,7 @@ describe("classifyYarnLockDiff", () => {
 	})
 })
 
-describe("readManifestDiffs", () => {
+describe("inspectManifestDiffs", () => {
 	async function initRepo(root: string): Promise<GitClient> {
 		const client = new GitClient({ cwd: root })
 		await client.read(["init", "-b", "main"])
@@ -220,7 +220,7 @@ describe("readManifestDiffs", () => {
 		await client.read(["commit", "-m", "main bump"])
 		const mainSHA = await client.head()
 
-		const diffs = await readManifestDiffs({
+		const diffs = await inspectManifestDiffs({
 			root: root.toString(),
 			workspaces: WORKSPACES,
 			changed: ["packages/undersea/package.json", "yarn.lock"],
@@ -246,7 +246,7 @@ describe("readManifestDiffs", () => {
 		// Uncommitted license edit on disk should select full scope.
 		await writeLocalJSONFile({ name: UNDERSEA.name, license: "MIT" }, root("packages/undersea/package.json"))
 
-		const diffs = await readManifestDiffs({
+		const diffs = await inspectManifestDiffs({
 			root: root.toString(),
 			workspaces: WORKSPACES,
 			changed: ["packages/undersea/package.json"],
@@ -260,7 +260,7 @@ describe("readManifestDiffs", () => {
 	it("returns an empty map when no workspace manifest or lockfile changed", async () => {
 		await using directory = await temporaryDirectory("ci-manifest-empty-")
 
-		const diffs = await readManifestDiffs({
+		const diffs = await inspectManifestDiffs({
 			root: directory.path.toString(),
 			workspaces: WORKSPACES,
 			changed: ["packages/undersea/tools/contours.ts"],
