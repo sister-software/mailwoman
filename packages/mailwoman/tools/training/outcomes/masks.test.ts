@@ -12,6 +12,8 @@ import {
 	buildGeonamesFeatureMasks,
 	computeSoftTargets,
 	readLandmarkSitelinkEntities,
+	readWikidataQIDReadings,
+	SINGLE_SPAN_PLACE_TAGS,
 	type OutcomeReadingTable,
 } from "./masks.ts"
 
@@ -113,6 +115,29 @@ describe("buildGeonamesFeatureMasks", () => {
 	})
 })
 
+describe("SINGLE_SPAN_PLACE_TAGS", () => {
+	it("covers Latin and CJK admin tags without including street or postcode", () => {
+		for (const tag of [
+			"locality",
+			"region",
+			"subregion",
+			"country",
+			"dependent_locality",
+			"neighbourhood",
+			"prefecture",
+			"municipality",
+			"district",
+			"locality_unit",
+		]) {
+			expect(SINGLE_SPAN_PLACE_TAGS).toContain(tag)
+		}
+
+		expect(SINGLE_SPAN_PLACE_TAGS).not.toContain("street")
+		expect(SINGLE_SPAN_PLACE_TAGS).not.toContain("postcode")
+		expect(SINGLE_SPAN_PLACE_TAGS).not.toContain("venue")
+	})
+})
+
 describe("computeSoftTargets", () => {
 	it("normalizes log10(sitelinks + 1) prominence and deduplicates by Wikidata QID", () => {
 		const result = computeSoftTargets(
@@ -147,21 +172,62 @@ describe("computeSoftTargets", () => {
 		expect(result.remainingSharedSurfaces).toEqual(["no sitelinks town", "zero links"])
 	})
 
-	it("splits prominence evenly when a single QID carries multiple readings", () => {
+	it("assigns one primary reading per QID without splitting prominence across classes (#3543)", () => {
+		// Q47476 has both venue and transit assertions -> gets single primary
+		// reading (`transit`, not 50/50 split).
+		// Q752681 is a separate `place` settlement on the same surface.
 		const result = computeSoftTargets(
-			["manhattan"],
+			["alhambra", "single-qid-multi-assertion"],
 			[
-				{ surface: "Manhattan", qid: "Q11299", reading: "place", sitelinks: 99 },
-				{ surface: "Manhattan", qid: "Q11299", reading: "natural", sitelinks: 99 },
+				{ surface: "Alhambra", qid: "Q47476", reading: "venue", sitelinks: 99 },
+				{ surface: "Alhambra", qid: "Q47476", reading: "transit", sitelinks: 99 },
+				{ surface: "Alhambra", qid: "Q752681", reading: "place", sitelinks: 9 },
+				// One QID with two readings never produces a 50/50 soft target by itself.
+				{ surface: "Single-QID-Multi-Assertion", qid: "Q11299", reading: "place", sitelinks: 99 },
+				{ surface: "Single-QID-Multi-Assertion", qid: "Q11299", reading: "natural", sitelinks: 99 },
 			],
 			HEAD_CLASSES
 		)
 
-		const target = result.softTargets["manhattan"]!
+		// Alhambra: Q47476 -> transit (weight 2), Q752681 -> place (weight 1); venue stays 0.
+		const alhambra = result.softTargets["alhambra"]!
 
-		expect(target[1]).toBeCloseTo(0.5, 12)
-		expect(target[3]).toBeCloseTo(0.5, 12)
-		expect(result.remainingSharedSurfaces).toEqual([])
+		expect(alhambra[1]).toBeCloseTo(1 / 3, 12)
+		expect(alhambra[4]).toBe(0)
+		expect(alhambra[5]).toBeCloseTo(2 / 3, 12)
+
+		// Single QID yields only 1 non-zero class, so it falls back to masking instead of 1-hot or 50/50 split.
+		expect(result.softTargets["single-qid-multi-assertion"]).toBeUndefined()
+		expect(result.remainingSharedSurfaces).toEqual(["single-qid-multi-assertion"])
+	})
+
+	it("rejects degenerate 1-hot soft targets and masks surfaces missing any observed corpus reading (#3543)", () => {
+		const corpusReadings = new Map<string, ReadonlySet<string>>([
+			["mount tabor", new Set(["natural", "venue"])],
+			["alhambra", new Set(["place", "venue"])],
+			["copacabana", new Set(["place", "natural", "venue"])],
+		])
+
+		const result = computeSoftTargets(
+			["mount tabor", "alhambra", "copacabana"],
+			[
+				// Mount Tabor: only `natural` has sitelinks -> 1-hot rejected and corpus `venue` missing.
+				{ surface: "Mount Tabor", qid: "Q1", reading: "natural", sitelinks: 19 },
+				// Alhambra: both observed corpus readings (`place` and `venue`) have positive prominence -> emitted.
+				{ surface: "Alhambra", qid: "Q47476", reading: "venue", sitelinks: 99 },
+				{ surface: "Alhambra", qid: "Q752681", reading: "place", sitelinks: 9 },
+				// Copacabana: 2 readings have prominence (`place`, `natural`), but corpus also observes `venue` -> masked.
+				{ surface: "Copacabana", qid: "Q202730", reading: "natural", sitelinks: 62 },
+				{ surface: "Copacabana", qid: "Q202731", reading: "place", sitelinks: 40 },
+			],
+			HEAD_CLASSES,
+			corpusReadings
+		)
+
+		expect(Object.keys(result.softTargets)).toEqual(["alhambra"])
+		expect(result.softTargets["alhambra"]![4]).toBeCloseTo(2 / 3, 12)
+		expect(result.softTargets["alhambra"]![1]).toBeCloseTo(1 / 3, 12)
+		expect(result.remainingSharedSurfaces).toEqual(["copacabana", "mount tabor"])
 	})
 })
 
@@ -222,8 +288,18 @@ describe("readLandmarkSitelinkEntities", () => {
 		// Heathrow: Q1 transit (log10(100) = 2), Q3 place (log10(10) = 1).
 		expect(computed.softTargets["heathrow"]![5]).toBeCloseTo(2 / 3, 12)
 		expect(computed.softTargets["heathrow"]![1]).toBeCloseTo(1 / 3, 12)
-		// Tabor: Q2 natural (100%).
-		expect(computed.softTargets["tabor"]![3]).toBeCloseTo(1, 12)
+		// Tabor has only one reading (`natural`) in landmarks.db, so it stays masked rather than 1-hot.
+		expect(computed.softTargets["tabor"]).toBeUndefined()
+		expect(computed.remainingSharedSurfaces).toEqual(["tabor"])
+
+		// Per-QID Wikidata reading overrides resolve directly from `record_outcome` and `kind` defaults.
+		const qidReadings = readWikidataQIDReadings(dbPath, new Set(["Q1", "Q2", "Q3", "Q999"]), HEAD_CLASSES)
+
+		expect(qidReadings).toEqual({
+			Q1: "transit",
+			Q2: "natural",
+			Q3: "place",
+		})
 	})
 
 	it("folds whitespace identically to DuckDB and Rust fold_surface", () => {
@@ -231,7 +307,9 @@ describe("readLandmarkSitelinkEntities", () => {
 			["  Mt.\t\tTabor  ", "MOUNT  TABOR"],
 			[
 				{ surface: "mt. tabor", qid: "Q10", reading: "natural", sitelinks: 9 },
+				{ surface: "mt. tabor", qid: "Q12", reading: "venue", sitelinks: 9 },
 				{ surface: "mount tabor", qid: "Q11", reading: "venue", sitelinks: 9 },
+				{ surface: "mount tabor", qid: "Q13", reading: "natural", sitelinks: 9 },
 			],
 			HEAD_CLASSES
 		)
