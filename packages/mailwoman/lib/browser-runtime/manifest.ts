@@ -16,6 +16,16 @@ import { fetchWithRetry } from "#browser-runtime/fetch"
 import { type ArtifactIntegrityTable, readArtifactIntegrityTable } from "#browser-runtime/integrity"
 import { pairIndexBaseURL, pairIndexManifestURL, releasesManifestURL } from "#browser-runtime/resources"
 
+/**
+ * How a published release's graph encodes its input text.
+ *
+ * `sentencepiece` reads subword ids from `tokenizer.model`.
+ * `char` reads code points indexed by `char-vocab.json`.
+ *
+ * `byte-stem` reads UTF-8 byte windows directly with no vocabulary file.
+ */
+export type ReleaseEncoder = FamilyEncoder | "byte-stem"
+
 export interface ReleaseInfo {
 	version: string
 	label: string
@@ -59,11 +69,13 @@ export interface ReleaseInfo {
 	/**
 	 * How the release's graph reads its input.
 	 *
-	 * `sentencepiece` reads subword ids from `tokenizer.model`, and `char` reads
-	 * code points indexed by `char-vocab.json`.
+	 * `sentencepiece` reads subword ids from `tokenizer.model`.
+	 * `char` reads code points indexed by `char-vocab.json`.
+	 *
+	 * `byte-stem` reads UTF-8 byte windows directly.
 	 * An entry published before the field is a SentencePiece release.
 	 */
-	encoder?: FamilyEncoder
+	encoder?: ReleaseEncoder
 	/**
 	 * Whether the release directory holds `calibration.json`, the model's held-out reliability table.
 	 *
@@ -90,10 +102,10 @@ export interface ReleaseInfo {
  * A release whose `requiresRuntime` lists one missing from this list is passed over
  * when the manifest picks the default release.
  *
- * `char_encoder` is the character-encoder load path.
- * A character family's release requires it.
+ * `char_encoder` is the character-encoder load path, required by a character family's release.
+ * `byte_stem` is the unified byte-stem encoder load path, required by a byte-stem release.
  */
-export const BROWSER_RUNTIME_CAPABILITIES: readonly string[] = ["locale_hint", "char_encoder"]
+export const BROWSER_RUNTIME_CAPABILITIES: readonly string[] = ["locale_hint", "char_encoder", "byte_stem"]
 
 /**
  * Reports whether this runtime provides every capability a release requires.

@@ -206,6 +206,11 @@ interface ReleaseManifest {
 const CHAR_ENCODER_CAPABILITY = "char_encoder"
 
 /**
+ * The capabilities a browser runtime must have to load a byte-stem release.
+ */
+const BYTE_STEM_CAPABILITIES = ["locale_hint", "byte_stem"] as const
+
+/**
  * The status the bucket answers for a locale that has no `releases.json` yet.
  */
 const HTTP_NOT_FOUND = 404
@@ -625,7 +630,7 @@ export async function publishReleaseToHF(args: PublishHFOptions): Promise<void> 
 				requiresRuntime: [CHAR_ENCODER_CAPABILITY],
 			}
 		: encoderKind === "byte-stem"
-			? { tokenizerVocab: 0, encoder: "byte-stem" }
+			? { tokenizerVocab: 0, encoder: "byte-stem", requiresRuntime: [...BYTE_STEM_CAPABILITIES] }
 			: { tokenizerVocab: await readTokenizerVocab(args.modelCard!) }
 
 	const newEntry: Record<string, unknown> = {

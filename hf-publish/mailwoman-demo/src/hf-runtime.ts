@@ -44,7 +44,7 @@ const HF_MODEL_SPECS: Record<ModelFamily, { baseURL: string; repo: string; versi
 	"en-us": {
 		baseURL: "https://huggingface.co/sister-software/mailwoman-en-us/resolve/main",
 		repo: "sister-software/mailwoman-en-us",
-		version: "v12.0.0",
+		version: "v12.1.0",
 		sizeLabel: "~22 MiB",
 	},
 	cjk: {
@@ -56,11 +56,12 @@ const HF_MODEL_SPECS: Record<ModelFamily, { baseURL: string; repo: string; versi
 }
 
 /**
- * Model choices exposed in the Space's picker: automatic script routing or either published Hub repo.
+ * Model choices exposed in the Space's picker: unified global byte-stem
+ * or the standalone CJK character model.
  */
 export const HF_MODEL_VERSIONS: VersionPickerProps["versions"] = [
-	{ version: "auto", label: "Auto (Global v12.0.0 + CJK v0.0.3)" },
-	{ version: "en-us", label: "Global v12.0.0 (byte-stem)" },
+	{ version: "auto", label: "Auto (Global v12.1.0 byte-stem)" },
+	{ version: "en-us", label: "Global v12.1.0 (byte-stem)" },
 	{ version: "cjk", label: "CJK v0.0.3 (char)" },
 ]
 
@@ -84,8 +85,6 @@ export const DEMO_PRESETS: ReadonlyArray<Preset> = [
 	{ label: "Taipei (TW)", value: "台北市信義區市府路1號", country: "tw" },
 ]
 
-const CJK_SCRIPT_PATTERN = /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Hangul}]/u
-
 const LOAD_STEPS = ["Fetch ONNX model from Hugging Face", "Initialize ONNX Runtime Web"]
 
 const PARSE_STAGE_LABELS = parseStageLabelsFor(false)
@@ -103,10 +102,10 @@ function initialLoadingState(family: ModelFamily): PipelineLoadingState {
 	}
 }
 
-function chooseFamily(text: string, selection: ModelSelection): ModelFamily {
+function chooseFamily(_text: string, selection: ModelSelection): ModelFamily {
 	if (selection !== "auto") return selection
 
-	return CJK_SCRIPT_PATTERN.test(text) ? "cjk" : "en-us"
+	return "en-us"
 }
 
 function trackingFetch(onModelBytes: (loaded: number, total: number | null) => void): typeof fetch {

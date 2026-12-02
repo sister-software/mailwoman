@@ -11,6 +11,7 @@
 import type { FSTProvenance } from "@mailwoman/core/pipeline/client-result"
 
 import { fetchWithRetry } from "#browser-runtime/fetch"
+import type { ReleaseEncoder } from "#browser-runtime/manifest"
 import type { FSTMatcherLike } from "#browser-runtime/types"
 
 /**
@@ -367,6 +368,7 @@ export function neuralClassifierLoadURLs(
 		pairIndexCountries: readonly string[]
 		postcodePrefixes?: readonly string[]
 		splitEmbeddings?: boolean
+		encoder?: ReleaseEncoder
 	}
 ): NeuralClassifierLoadURLs {
 	return {
@@ -381,7 +383,8 @@ export function neuralClassifierLoadURLs(
 					},
 				}
 			: { modelURL: assetURL(locale, version, "model.onnx") }),
-		tokenizerURL: assetURL(locale, version, "tokenizer.model"),
+		// A byte-stem graph encodes UTF-8 byte windows directly and needs no SentencePiece model.
+		...(opts.encoder === "byte-stem" ? {} : { tokenizerURL: assetURL(locale, version, "tokenizer.model") }),
 		modelCardURL: assetURL(locale, version, "model-card.json"),
 		// Gazetteer-trained bundles require the lexicon.
 		// Older releases may not include it.
@@ -397,14 +400,16 @@ export function neuralClassifierLoadURLs(
 }
 
 /**
- * The loader URL configuration of a SentencePiece release, as {@link neuralClassifierLoadURLs} returns it.
+ * The loader URL configuration of a SentencePiece or byte-stem release,
+ * as {@link neuralClassifierLoadURLs} returns it.
  *
  * A split release sets `embeddings`, and its `modelURL` is `encoder.onnx`.
+ * A byte-stem release omits `tokenizerURL`.
  */
 export interface NeuralClassifierLoadURLs {
 	modelURL: string
 	embeddings?: { hotURL: string; rowsURL: string }
-	tokenizerURL: string
+	tokenizerURL?: string
 	modelCardURL: string
 	gazetteerLexicon: { url: string }
 	postcodeBinaryURLs: string[]

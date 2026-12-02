@@ -79,6 +79,24 @@ describe("neuralClassifierLoadURLs — one configuration for the primary and com
 
 		expect(urls.postcodePrefixURLs).toEqual([assetURL("en-US", "v1", "postcode-prefix-us.bin")])
 	})
+
+	test("omits tokenizerURL for a byte-stem release and includes it for SentencePiece", () => {
+		const byteStem = neuralClassifierLoadURLs("en-us", "v12.1.0", {
+			postcodeAnchors: [],
+			pairIndexCountries: [],
+			encoder: "byte-stem",
+		})
+
+		const sentencePiece = neuralClassifierLoadURLs("en-us", "v11.2.0", {
+			postcodeAnchors: [],
+			pairIndexCountries: [],
+			encoder: "sentencepiece",
+		})
+
+		expect(byteStem.tokenizerURL).toBeUndefined()
+		expect(byteStem.modelURL).toBe(assetURL("en-us", "v12.1.0", "model.onnx"))
+		expect(sentencePiece.tokenizerURL).toBe(assetURL("en-us", "v11.2.0", "tokenizer.model"))
+	})
 })
 
 describe("postcodePrefixFilesOf", () => {

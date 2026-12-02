@@ -598,9 +598,9 @@ export function useGeocoderRuntime({
 				return places
 			}
 
-			// An input in a character family's script is read by that family's bundle, loaded on its first input.
-			// A family whose load fails leaves the input with the base release for this parse.
-			const reader = (await familyBundles.forInput(input).catch(() => null)) ?? assets
+			// A unified byte-stem release reads every script directly without loading a character bundle.
+			const isByteStem = rt.selectedRelease?.encoder === "byte-stem"
+			const reader = isByteStem ? assets : ((await familyBundles.forInput(input).catch(() => null)) ?? assets)
 
 			// The classify front half: pipeline import, then query-shape/kind, then neural
 			// runPipeline, then flatten, with `onStage(1)` firing between shape and classify.
@@ -890,6 +890,7 @@ export function useGeocoderRuntime({
 			pageScope,
 			readWOF,
 			rt.assets,
+			rt.selectedRelease,
 		]
 	)
 
@@ -989,8 +990,9 @@ export function useGeocoderRuntime({
 
 	const traceParse = useCallback(
 		async (input: string): Promise<ParseTraceLike | null> => {
-			// The trace reads the same bundle the geocode would: the input's family when it has one, else the base.
-			const reader = (await familyBundles.forInput(input).catch(() => null)) ?? rt.assets
+			// The trace reads the same bundle the geocode would.
+			const isByteStem = rt.selectedRelease?.encoder === "byte-stem"
+			const reader = isByteStem ? rt.assets : ((await familyBundles.forInput(input).catch(() => null)) ?? rt.assets)
 			const classifier = reader?.classifier
 
 			if (!classifier?.traceParse) return null
@@ -1001,7 +1003,7 @@ export function useGeocoderRuntime({
 				return null
 			}
 		},
-		[rt.assets, familyBundles]
+		[rt.assets, rt.selectedRelease, familyBundles]
 	)
 
 	const overlays = useEarthOverlays(config)

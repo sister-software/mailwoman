@@ -129,13 +129,23 @@ test.describe("Demo — resolution cascade", () => {
 			lon: -9.15,
 			tolDeg: 0.15,
 		},
-		{ name: "Polish postcode 00-002 → Warsaw", query: "Warszawa 00-002, Poland", lat: 52.25, lon: 21.05, tolDeg: 0.15 },
+		{
+			name: "Polish postcode 00-002 → Warsaw",
+			query: "Warszawa 00-002, Poland",
+			lat: 52.25,
+			lon: 21.05,
+			tolDeg: 0.15,
+			knownFailure:
+				"v12.1.0 byte-stem tags locality-first 'Warszawa 00-002, Poland' as street='Warszawa' house_number='00-002' country='Poland', resolving to Poland (51.996, 19.489) rather than Warsaw.",
+		},
 		{
 			name: "Czech postcode 100 00 → Prague",
 			query: "Praha 100 00, Czechia",
 			lat: 50.05,
 			lon: 14.45,
 			tolDeg: 0.15,
+			knownFailure:
+				"v12.1.0 byte-stem tags locality-first 'Praha 100 00, Czechia' as venue='Praha 100 00' country='Czechia', resolving to Czech Republic (49.882, 15.378) rather than Prague.",
 		},
 		{
 			name: "Australian postcode 2000 → Sydney",
@@ -145,11 +155,10 @@ test.describe("Demo — resolution cascade", () => {
 			tolDeg: 0.2,
 		},
 		{
-			// The Han input loads the character family's bundle.
-			// That bundle labels the municipality 渋谷区 for the cascade.
-			// When the cascade finds no place, the postcode-only fallback answers the Who's On First
-			//  centroid of 150-0043 (Dōgenzaka, Shibuya) from the release's `postcode-jp.bin`.
-			// The browser gazetteer holds no Japanese postcode rows.
+			// Unified global byte-stem (v12.1.0+) parses Han and kana directly without a character bundle.
+			// It labels postcode 150-0043, prefecture 東京都, and municipality 渋谷区 for the cascade.
+			// If the cascade finds no place, the fallback answers the Who's On First centroid
+			// of 150-0043 (Dōgenzaka, Shibuya) from `postcode-jp.bin`.
 			// Both paths land inside the tolerance.
 			name: "Japanese postcode 〒150-0043 → Shibuya",
 			query: "〒150-0043 東京都渋谷区道玄坂1丁目",

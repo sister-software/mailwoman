@@ -110,6 +110,7 @@ export const Compare: React.FC<CompareProps> = ({ primary, compareMode, compareV
 						pairIndexCountries: pairIndexManifest?.countries ?? [],
 						postcodePrefixes: postcodePrefixFilesOf(release ?? null),
 						splitEmbeddings: release?.splitEmbeddings,
+						encoder: release?.encoder,
 					}),
 					fetchImpl: fetchWithRetry,
 				})) as {
