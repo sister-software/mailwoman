@@ -22,7 +22,24 @@ import { isNationalAddressPointArtifact } from "#geocode/layers/osm"
 // country-branch: the list records which countries have a built database,
 // a fact about the data root's contents.
 // A read of the layer catalog's national address-point artifacts would replace it.
-const NATIONAL_OVERTURE_COUNTRIES = ["tw", "it", "es", "nl", "mx"] as const
+const NATIONAL_OVERTURE_COUNTRIES = [
+	"tw",
+	"it",
+	"es",
+	"nl",
+	"mx",
+	"nz",
+	"cz",
+	"fi",
+	"no",
+	"pt",
+	"dk",
+	"be",
+	"at",
+	"ch",
+	"pl",
+	"jp",
+] as const
 
 const registry = createStreetLocaleRegistry(
 	NATIONAL_OVERTURE_COUNTRIES,
@@ -155,6 +172,177 @@ const COUNTRY_LICENSES = new Map<string, OvertureCountryLicense>([
 			register: "OpenAddresses/AddressForAll/INEGI",
 		},
 	],
+	[
+		"nz",
+		{
+			expression: "CC-BY-4.0",
+			// Land Information New Zealand (LINZ) layer 123113 (`NZ Addresses`) under CC BY 4.0.
+			evidence: [
+				"Overture addresses-nz.parquet (2026-11-18.0): nz/countrywide (2,433,794 rows, CC-BY-4.0)",
+				"LINZ Data Service layer 123113 elected in packages/corpus/data/license-decisions.json (unchecked-corpus-input-nz-land-information-new-zealand): CC-BY-4.0",
+			],
+			register: "nz/countrywide (LINZ)",
+		},
+	],
+	[
+		"cz",
+		{
+			expression: "CC-BY-4.0",
+			// Czech Office for Surveying, Mapping and Cadastre (ČÚZK) RÚIAN address points under CC BY 4.0.
+			evidence: [
+				"Overture addresses-cz.parquet (2026-11-18.0): ČÚZK (3,022,663 rows, CC-BY-4.0)",
+				"ČÚZK Podmínky poskytování prostorových dat elected in packages/corpus/data/license-decisions.json (unchecked-corpus-input-cz-czech-office-for-surveying-mapping-and-cadast): CC-BY-4.0",
+			],
+			register: "ČÚZK",
+		},
+	],
+	[
+		"fi",
+		{
+			expression: "CC-BY-4.0",
+			// Finnish Environment Institute (SYKE) open address data under CC BY 4.0.
+			evidence: [
+				"Overture addresses-fi.parquet (2026-11-18.0): fi/countrywide-fi (3,670,323 rows, CC-BY-4.0); 2026-06-17.0: OpenAddresses/Syke",
+				"SYKE Ryhti open_address elected in packages/corpus/data/license-decisions.json (unchecked-access-free-fi-suomen-ymp-rist-keskus): CC-BY-4.0",
+			],
+			register: "fi/countrywide-fi / OpenAddresses/Syke",
+		},
+	],
+	[
+		"no",
+		{
+			expression: "CC-BY-4.0",
+			// Norwegian Mapping Authority (Kartverket) Matrikkelen - Adresse under CC BY 4.0.
+			evidence: [
+				"Overture addresses-no.parquet (2026-11-18.0): no/countrywide (3,592,681 rows, CC-BY-4.0); 2026-06-17.0: Kartverket",
+				"Kartverket Geonorge metadata record elected in packages/corpus/data/license-decisions.json (unchecked-access-free-no-kartverket): CC-BY-4.0",
+			],
+			register: "no/countrywide / Kartverket",
+		},
+	],
+	[
+		"pt",
+		{
+			expression: "CC-BY-4.0",
+			// Statistics Portugal (INE) national address register under CC BY 4.0.
+			evidence: [
+				"Overture addresses-pt.parquet (2026-11-18.0): pt/countrywide (5,607,450 rows, CC-BY-4.0); 2026-06-17.0: OpenAddresses/PT-INE",
+				"INE Portugal elected in packages/corpus/data/license-decisions.json (unchecked-corpus-input-pt-instituto-nacional-de-estat-stica): CC-BY-4.0",
+			],
+			register: "pt/countrywide / OpenAddresses/PT-INE",
+		},
+	],
+	[
+		"dk",
+		{
+			expression: "CC-BY-4.0",
+			// DMI, Kort og Grunddata (formerly Klimadatastyrelsen / SDFI) transitioned
+			// all open geographic data, including Danmarks Adresseregister (DAWA),
+			// exclusively to CC BY 4.0 effective 2024-05-16.
+			evidence: [
+				"Overture addresses-dk.parquet (2026-11-18.0): dk/countrywide (3,933,282 rows); 2026-06-17.0: OpenAddresses/DAWA",
+				"DMIKG terms receipt (packages/corpus/data/licenses/dk-dmikg-cc-by-4.0.md, retrieved 2026-12-02) and INSPIRE feed elected in packages/corpus/data/license-decisions.json (unchecked-access-free-dk-klimadatastyrelsen): CC-BY-4.0",
+			],
+			register: "dk/countrywide / OpenAddresses/DAWA",
+		},
+	],
+	[
+		"be",
+		{
+			expression: "CC-BY-4.0 AND LicenseRef-Vlaanderen-Gratis-Hergebruik-1.0",
+			// Belgium's three BOSA BeSt Address regional extracts declare CC BY 4.0 on Wallonia (SPW),
+			// Brussels (Paradigm), and BOSA's redistribution metadata, while Flanders' own INSPIRE
+			// register record names Modellicentie voor gratis hergebruik Vlaanderen v1.0.
+			// Both grants require only Attribution and zero share-alike.
+			evidence: [
+				"Overture addresses-be.parquet (2026-11-18.0): be/vlg/bosa-region-flanders-nl (4,189,939 rows), be/wal/bosa-region-wallonia-fr (1,968,875 rows), be/bru/bosa-region-brussels-fr (849,167 rows), all CC-BY-4.0",
+				"Flanders (unchecked-access-free-be-agentschap-digitaal-vlaanderen), Wallonia (unchecked-access-free-be-service-public-de-wallonie-spw), and Brussels (unchecked-access-free-be-paradigm) elected in packages/corpus/data/license-decisions.json",
+			],
+			register: "be/{vlg,wal,bru}/bosa-region-*",
+		},
+	],
+	[
+		"at",
+		{
+			expression: "CC-BY-4.0",
+			// BEV publishes `Adressregister Relationale Tabelle Stichtagsdaten` under CC BY 4.0.
+			evidence: [
+				"Overture addresses-at.parquet (2026-11-18.0): at/countrywide (2,523,030 rows, CC-BY-4.0); 2026-06-17.0: OpenAddresses/Bundesamt für Eich- und Vermessungswesen",
+				"BEV Adressregister primary receipt (packages/corpus/data/licenses/at-bev-adressregister-cc-by-4.0.md, retrieved 2026-12-02), elected in packages/corpus/data/license-decisions.json (unchecked-access-free-at-bundesamt-f-r-eich-und-vermessungswesen-bev): CC-BY-4.0",
+			],
+			register: "at/countrywide / OpenAddresses/Bundesamt für Eich- und Vermessungswesen",
+		},
+	],
+	[
+		"ch",
+		{
+			expression: "LicenseRef-swisstopo-OGD",
+			// swisstopo OGD terms permit commercial use, distribution, enrichment and processing
+			// against source attribution (`Federal Office of Topography swisstopo` / `©swisstopo`).
+			// Overture's addresses-ch.parquet omits `BDG_NAME`, the sole raw GWR column that held person names.
+			evidence: [
+				"Overture addresses-ch.parquet (2026-11-18.0): ch/countrywide (3,306,298 rows; 12 schema columns, BDG_NAME absent); 2026-06-17.0: OpenAddresses/Swisstopo",
+				"swisstopo OGD terms elected in packages/corpus/data/license-decisions.json (unchecked-access-free-ch-bundesamt-f-r-landestopografie-swisstopo) and personalDataReview assessed in packages/corpus/data/source-resolutions.json (ch-property-building-1)",
+			],
+			register: "ch/countrywide / OpenAddresses/Swisstopo",
+		},
+	],
+	[
+		"pl",
+		{
+			expression: "LicenseRef-PL-GUGiK-Open",
+			// Polish Law on Geodesy and Cartography Art. 40a governs this dataset.
+			// GUGiK's INSPIRE record states no conditions apply.
+			evidence: [
+				"Overture addresses-pl.parquet (2026-11-18.0): 16 pl/<województwo> datasets (8,638,513 rows, LicenseRef-Public-Domain-PL-Geodesy-Law); 2026-06-17.0: OpenAddresses/Polish Law on Geodesy and Cartography",
+				"GUGiK INSPIRE dataset record elected in packages/corpus/data/license-decisions.json (unchecked-access-free-pl-g-wny-urz-d-geodezji-i-kartografii): Brak warunków dostępu i użytkowania",
+			],
+			register: "pl/<województwo> / OpenAddresses/Polish Law on Geodesy and Cartography",
+		},
+	],
+	[
+		"jp",
+		{
+			expression: "LicenseRef-PDL-1.0 OR CC-BY-4.0",
+			// MLIT Location Reference Information (ISJ / 位置参照情報) is governed by Japan Public
+			// Data License v1.0 (PDL 1.0), whose section 1.7 also grants reuse under CC BY 4.0.
+			evidence: [
+				"Overture addresses-jp.parquet (2026-06-17.0): OpenAddresses/Japanese Ministry of Land, Infrastructure and Transport (19,587,926 rows)",
+				"MLIT ISJ and Digital Agency PDL 1.0 primary receipt (packages/corpus/data/licenses/jp-mlit-isj-pdl-1.0.md, retrieved 2026-12-02), elected in packages/corpus/data/license-decisions.json (unchecked-access-free-jp-ministry-of-land-infrastructure-transport-and)",
+			],
+			register: "OpenAddresses/Japanese Ministry of Land, Infrastructure and Transport",
+		},
+	],
+	[
+		"ca",
+		{
+			// Statistics Canada (68.7%) and Québec MRNF (31.2%) have verified primary receipts.
+			// Yukon (24,012 rows, 0.14%) cites `Open Government Licence - Yukon` in its
+			// shapefile metadata, but both open.yukon.ca and yukon.ca return HTTP 403
+			// anti-bot challenges, leaving the Yukon grant unretrieved.
+			candidates: ["LicenseRef-StatCan-Open-Licence AND CC-BY-4.0 AND LicenseRef-OGL-Yukon"],
+			evidence: [
+				"Overture addresses-ca.parquet (2026-05-20.0): OpenAddresses/Statistics Canada (11,546,819 rows), OpenAddresses/Le ministère des Ressources naturelles et des Forêts (5,247,256 rows), OpenAddresses/Yukon (24,012 rows)",
+				"Verified primary receipts: packages/corpus/data/licenses/ca-statcan-open-licence.md (LicenseRef-StatCan-Open-Licence) and packages/corpus/data/licenses/ca-qc-mrnf-cc-by-4.0.md (CC-BY-4.0)",
+				"Unretrieved primary text: GeoYukon Civic_Address_Point.shp.xml (HTTP 200, 2026-12-02) cites https://open.yukon.ca/data/open-government-licence-yukon, but open.yukon.ca and yukon.ca answered HTTP 403 Cloudflare challenge",
+			],
+			register: "OpenAddresses/{Statistics Canada, Le ministère des Ressources naturelles et des Forêts, Yukon}",
+		},
+	],
+	[
+		"br",
+		{
+			// Overture attribution cites CC0 via distributor AddressForAll, but no primary IBGE
+			// CNEFE grant text has been retrieved: ftp.ibge.gov.br states only public access,
+			// www.ibge.gov.br answers HTTP 403 Cloudflare challenge, and dados.gov.br API answers HTTP 401.
+			candidates: ["CC0-1.0", "CC-BY-4.0"],
+			evidence: [
+				"Overture addresses-br.parquet (2026-05-20.0): br_ibge (89,899,299 rows); Overture attribution page cites CC0 via distributor AddressForAll",
+				"Primary IBGE verification attempt 2026-12-02: ftp.ibge.gov.br states only `Todos os arquivos aqui disponíveis são públicos.` with no license file, www.ibge.gov.br returned HTTP 403 Cloudflare challenge, and dados.gov.br returned HTTP 401",
+			],
+			register: "br_ibge",
+		},
+	],
 ])
 
 /**
@@ -261,7 +449,7 @@ export class OvertureNationalDatabaseProvider implements RegionDatabaseProvider<
 		const catalog = this.#catalog ?? (await LayerCatalog.read(this.#dataRoot))
 
 		for (const cc of supportedOvertureCountries()) {
-			// National Overture countries (it, es, mx, nl, tw) and BAN (fr) are disjoint today.
+			// National Overture countries and BAN (fr) are disjoint today.
 			// A selection entry for one of these countries lists its Overture database first.
 			// An OpenStreetMap build in the same entry is consulted after this one.
 			const selected = await catalog.firstPath(

@@ -62,7 +62,6 @@ describe("summarizeLicense", () => {
 
 		expect(summarizeLicense("Apache-2.0 WITH LLVM-exception").recognized).toBe(true)
 	})
-
 	it("records attribution and use_restriction without share_alike for LicenseRef-Open-GNAF-EULA-2016", () => {
 		const summary = summarizeLicense("LicenseRef-Open-GNAF-EULA-2016")
 
@@ -71,6 +70,25 @@ describe("summarizeLicense", () => {
 		expect(summary.obligations).toEqual([LicenseObligation.Attribution, LicenseObligation.UseRestriction])
 		expect(summary.obligations).not.toContain(LicenseObligation.ShareAlike)
 		expect(() => assertAdmissibleLicenseExpression("LicenseRef-Open-GNAF-EULA-2016")).not.toThrow()
+	})
+
+	it("recognizes verified national address-register LicenseRef identifiers with zero share-alike", () => {
+		for (const id of [
+			"LicenseRef-Vlaanderen-Gratis-Hergebruik-1.0",
+			"LicenseRef-swisstopo-OGD",
+			"LicenseRef-PDL-1.0",
+			"LicenseRef-StatCan-Open-Licence",
+		]) {
+			const summary = summarizeLicense(id)
+
+			expect(summary.recognized, id).toBe(true)
+			expect(summary.obligations, id).toEqual([LicenseObligation.Attribution])
+		}
+
+		const poland = summarizeLicense("LicenseRef-PL-GUGiK-Open")
+
+		expect(poland.recognized).toBe(true)
+		expect(poland.obligations).toEqual([])
 	})
 })
 

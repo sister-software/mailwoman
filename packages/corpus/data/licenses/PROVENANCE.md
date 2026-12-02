@@ -12,21 +12,26 @@ These files elect no license. They are the texts a license reading would use, an
 
 ## What is here
 
-| file                           | publisher                                           | retrieved  | how                                                  |
-| ------------------------------ | --------------------------------------------------- | ---------- | ---------------------------------------------------- |
-| `licence-ouverte-2.0.md`       | Etalab, for the French government                   | 2026-09-21 | `etalab/licence-ouverte`, `LO.md`                    |
-| `sirene-publication.md`        | INSEE, via data.gouv.fr                             | 2026-09-21 | the dataset page                                     |
-| `whosonfirst-licenses.md`      | Who's On First, originally Mapzen                   | 2026-09-21 | the docs page and the repo `LICENSE.md`              |
-| `geonames-publication.md`      | GeoNames                                            | 2026-09-21 | the export readme and the about page                 |
-| `cdla-permissive-2.0.md`       | The Linux Foundation, stewarding the agreement      | 2026-09-21 | the SPDX license list, plain text                    |
-| `nlod-2.0.md`                  | the responsible Norwegian ministry                  | 2026-09-21 | the SPDX license list, plain text                    |
-| `national-address-database.md` | United States Department of Transportation          | 2026-09-21 | the database's own disclaimer page                   |
-| `es-sanidad-aviso-legal.md`    | Ministerio de Sanidad                               | 2026-11-14 | the ministry's legal notice page                     |
-| `it-miur-iodl-2.0.md`          | Ministero dell'Istruzione e del Merito              | 2026-11-14 | the catalogue page and the IODL text                 |
-| `au-acnc-cc-by-3.0-au.md`      | Australian Charities and Not-for-profits Commission | 2026-11-14 | the data.gov.au record and the legal code            |
-| `nz-charities-cc-by-3.0-nz.md` | Charities Services, Department of Internal Affairs  | 2026-11-14 | the open-data page, in a browser, and the legal code |
+| file                                 | publisher                                            | retrieved  | how                                                                                |
+| ------------------------------------ | ---------------------------------------------------- | ---------- | ---------------------------------------------------------------------------------- |
+| `licence-ouverte-2.0.md`             | Etalab, for the French government                    | 2026-09-21 | `etalab/licence-ouverte`, `LO.md`                                                  |
+| `sirene-publication.md`              | INSEE, via data.gouv.fr                              | 2026-09-21 | the dataset page                                                                   |
+| `whosonfirst-licenses.md`            | Who's On First, originally Mapzen                    | 2026-09-21 | the docs page and the repo `LICENSE.md`                                            |
+| `geonames-publication.md`            | GeoNames                                             | 2026-09-21 | the export readme and the about page                                               |
+| `cdla-permissive-2.0.md`             | The Linux Foundation, stewarding the agreement       | 2026-09-21 | the SPDX license list, plain text                                                  |
+| `nlod-2.0.md`                        | the responsible Norwegian ministry                   | 2026-09-21 | the SPDX license list, plain text                                                  |
+| `national-address-database.md`       | United States Department of Transportation           | 2026-09-21 | the database's own disclaimer page                                                 |
+| `es-sanidad-aviso-legal.md`          | Ministerio de Sanidad                                | 2026-11-14 | the ministry's legal notice page                                                   |
+| `it-miur-iodl-2.0.md`                | Ministero dell'Istruzione e del Merito               | 2026-11-14 | the catalogue page and the IODL text                                               |
+| `au-acnc-cc-by-3.0-au.md`            | Australian Charities and Not-for-profits Commission  | 2026-11-14 | the data.gov.au record and the legal code                                          |
+| `nz-charities-cc-by-3.0-nz.md`       | Charities Services, Department of Internal Affairs   | 2026-11-14 | the open-data page, in a browser, and the legal code                               |
+| `at-bev-adressregister-cc-by-4.0.md` | Bundesamt für Eich- und Vermessungswesen (BEV)       | 2026-12-02 | the BEV Adressregister download page and free-products index                       |
+| `dk-dmikg-cc-by-4.0.md`              | DMI, Kort og Grunddata (formerly Klimadatastyrelsen) | 2026-12-02 | the DMIKG terms page, address register page, and INSPIRE ATOM feed                 |
+| `jp-mlit-isj-pdl-1.0.md`             | MLIT Japan and Digital Agency                        | 2026-12-02 | the ISJ index, MLIT site terms (`agreement.html`), and Digital Agency PDL 1.0 text |
+| `ca-statcan-open-licence.md`         | Statistics Canada                                    | 2026-12-02 | the Statistics Canada Open Licence page (`terms-conditions/open-licence`)          |
+| `ca-qc-mrnf-cc-by-4.0.md`            | Ministère des Ressources naturelles et des Forêts    | 2026-12-02 | the Données Québec CKAN `adresses-quebec` record and portal license page           |
 
-The last four are the terms of the evaluation-only sources (`lib/evaluation/sources.ts`), whose decisions refuse `train`.
+`es-sanidad-aviso-legal.md`, `it-miur-iodl-2.0.md`, `au-acnc-cc-by-3.0-au.md` and `nz-charities-cc-by-3.0-nz.md` are the terms of the evaluation-only sources (`lib/evaluation/sources.ts`), whose decisions refuse `train`. The five 2026-12-02 entries are primary publisher receipts for national Overture address registers.
 
 The first filename keeps the publisher's own spelling, because it is the name of the grant.
 
@@ -57,9 +62,11 @@ A failed automated fetch leaves a text unretrieved, and it does not indicate a p
 that failure separately from a license restriction. A register that listed only decisions would show a source with
 no archived terms and a source whose terms refuse use in the same way.
 
-| target                   | attempt                                                    | result                         |
-| ------------------------ | ---------------------------------------------------------- | ------------------------------ |
-| AusTender copyright page | `www.tenders.gov.au/Content/Copyright`, retried 2026-09-21 | HTTP 403 to an automated fetch |
+| target                          | attempt                                                                                                                                                                                                 | result                                                                                                                                                                                                              |
+| ------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| AusTender copyright page        | `www.tenders.gov.au/Content/Copyright`, retried 2026-09-21                                                                                                                                              | HTTP 403 to an automated fetch                                                                                                                                                                                      |
+| Open Government Licence – Yukon | `open.yukon.ca/open-government-licence-yukon` and `yukon.ca/en/open-government-licence-yukon`, fetched 2026-12-02                                                                                       | HTTP 403 Cloudflare anti-bot challenge; GeoYukon `Civic_Address_Point.shp.xml` (HTTP 200) names the licence URL but does not embed its text                                                                         |
+| IBGE CNEFE open-data terms      | `www.ibge.gov.br/estatisticas/sociais/populacao/38734-cadastro-nacional-de-enderecos-para-fins-estatisticos.html` and `dados.gov.br/dados/api/publico/conjuntos-dados?titulo=CNEFE`, fetched 2026-12-02 | HTTP 403 Cloudflare anti-bot challenge on `www.ibge.gov.br`, HTTP 401 on `dados.gov.br`; `ftp.ibge.gov.br` states only public access (`Todos os arquivos aqui disponíveis são públicos.`) and ships no license file |
 
 That page needs a person with a browser or an authenticated retrieval. The result makes no statement about what those
 terms grant.

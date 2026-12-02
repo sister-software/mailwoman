@@ -157,6 +157,33 @@ export interface OvertureAddressLevelsProjection {
  *   Level 1 is the locality.
  * - `MX`: `[estado, municipio/localidad]` (2 levels).
  *   Level 2 is the locality, and no reader reads `admin_code`.
+ * - `NZ`: `[town_city, suburb_locality]` (2 levels, or 1 level `[locality]` on rural rows, 0 postcodes).
+ *   Level 1 is the city or town matching `locality`.
+ * - `CZ`: `[obec]` (1 level; `postal_city` holds `část obce`).
+ *   Level 1 is the municipality.
+ * - `FI`: `[kunta]` (1 level).
+ *   Level 1 is the municipality.
+ * - `NO`: `[kommune]` (1 level) alongside `postal_city` (`poststed`, 100% populated).
+ *   `postal_city` holds the postal place name Norwegian addresses write, falling back to level 1.
+ * - `PT`: `[localidade]` (1 level).
+ *   Level 1 is the locality.
+ * - `DK`: `[region, postby]` (2 levels).
+ *   Level 2 is the postal town.
+ * - `BE`: `[region_code, municipality]` in `2026-11-18.0` (2 levels)
+ *   and `[municipality]` in `2026-06-17.0` (1 level).
+ *   Level 2 falls back to level 1 so both vintages project the municipality.
+ * - `AT`: `[Gemeinde, Ortschaft]` (2 levels).
+ *   Level 1 holds the unabbreviated municipality name where level 2 abbreviates qualifiers.
+ * - `CH`: `[locality]` (1 level).
+ *   Level 1 is the locality.
+ * - `PL`: `[województwo, gmina, miejscowość]` (3 levels).
+ *   Level 3 is the locality (`miejscowość`).
+ * - `CA`: `[province, municipality]` (2 levels).
+ *   Level 2 is the municipality.
+ * - `BR`: `[uf, município]` (2 levels).
+ *   Level 2 is the municipality.
+ * - `JP`: `[prefecture, municipality]` (2 levels, 0 postcodes).
+ *   The projection joins levels 1 and 2 to match the prefecture + municipality prefix.
  */
 // country-branch: Overture publishes each national register's own `address_levels` depth
 // and order without level-type metadata.
@@ -181,6 +208,59 @@ const OVERTURE_ADDRESS_LEVELS_PROJECTIONS: Readonly<Record<string, OvertureAddre
 	},
 	MX: {
 		localitySQL: "nullif(trim(address_levels[2].value), '')",
+		adminCodeSQL: "CAST(NULL AS VARCHAR)",
+	},
+	NZ: {
+		localitySQL: "nullif(trim(address_levels[1].value), '')",
+		adminCodeSQL: "CAST(NULL AS VARCHAR)",
+	},
+	CZ: {
+		localitySQL: "nullif(trim(address_levels[1].value), '')",
+		adminCodeSQL: "CAST(NULL AS VARCHAR)",
+	},
+	FI: {
+		localitySQL: "nullif(trim(address_levels[1].value), '')",
+		adminCodeSQL: "CAST(NULL AS VARCHAR)",
+	},
+	NO: {
+		localitySQL: "coalesce(nullif(trim(postal_city), ''), nullif(trim(address_levels[1].value), ''))",
+		adminCodeSQL: "CAST(NULL AS VARCHAR)",
+	},
+	PT: {
+		localitySQL: "nullif(trim(address_levels[1].value), '')",
+		adminCodeSQL: "CAST(NULL AS VARCHAR)",
+	},
+	DK: {
+		localitySQL: "nullif(trim(address_levels[2].value), '')",
+		adminCodeSQL: "CAST(NULL AS VARCHAR)",
+	},
+	BE: {
+		localitySQL: "coalesce(nullif(trim(address_levels[2].value), ''), nullif(trim(address_levels[1].value), ''))",
+		adminCodeSQL: "CAST(NULL AS VARCHAR)",
+	},
+	AT: {
+		localitySQL: "nullif(trim(address_levels[1].value), '')",
+		adminCodeSQL: "CAST(NULL AS VARCHAR)",
+	},
+	CH: {
+		localitySQL: "nullif(trim(address_levels[1].value), '')",
+		adminCodeSQL: "CAST(NULL AS VARCHAR)",
+	},
+	PL: {
+		localitySQL: "nullif(trim(address_levels[3].value), '')",
+		adminCodeSQL: "CAST(NULL AS VARCHAR)",
+	},
+	CA: {
+		localitySQL: "nullif(trim(address_levels[2].value), '')",
+		adminCodeSQL: "CAST(NULL AS VARCHAR)",
+	},
+	BR: {
+		localitySQL: "nullif(trim(address_levels[2].value), '')",
+		adminCodeSQL: "CAST(NULL AS VARCHAR)",
+	},
+	JP: {
+		localitySQL:
+			"nullif(concat(coalesce(trim(address_levels[1].value), ''), coalesce(trim(address_levels[2].value), '')), '')",
 		adminCodeSQL: "CAST(NULL AS VARCHAR)",
 	},
 }
@@ -328,6 +408,7 @@ const SitusAddressPoints: CommandComponent<typeof spec> = ({ options }) => {
 			normalizeLocalityForKeyLocale,
 			normalizeStreetForKeyLocale,
 			streetLocaleForCountry,
+			streetLocaleForSurface,
 		} = streetNormalize
 
 		// A build keys with the locale its provider reads with, and a build without
@@ -488,7 +569,10 @@ const SitusAddressPoints: CommandComponent<typeof spec> = ({ options }) => {
 
 				const streetRaw = String(r.street)
 
-				const streetNorm = normalizeStreetForKeyLocale(streetRaw, streetLocale)
+				// Match `AddressPointSqliteLookup.find` in `point.ts`, which routes
+				// each street surface before normalizing so bilingual extracts
+				// (such as Canada's French streets under `en`) index and query under one key.
+				const streetNorm = normalizeStreetForKeyLocale(streetRaw, streetLocaleForSurface(streetRaw, streetLocale))
 
 				if (!streetNorm) continue
 				const lat = Number(r.lat)

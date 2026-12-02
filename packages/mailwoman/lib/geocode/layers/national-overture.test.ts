@@ -10,6 +10,7 @@
 
 import { temporaryDirectory } from "@mailwoman/core/fs/temporary"
 import { makeDirectories } from "@mailwoman/core/fs/writers"
+import { LicenseObligation, summarizeLicense } from "@mailwoman/license/obligations"
 import {
 	ADDRESS_POINT_COLUMNS,
 	type AddressPointDatabase,
@@ -39,14 +40,28 @@ afterAll(() => fixtures.disposeAsync())
 
 describe("OvertureNationalDatabaseProvider", () => {
 	it("registers supported countries under their street locales and refuses an unregistered country loudly", () => {
-		expect(supportedOvertureCountries()).toContain("tw")
-		expect(supportedOvertureCountries()).toContain("nl")
-		expect(supportedOvertureCountries()).toContain("mx")
+		for (const cc of ["tw", "it", "es", "nl", "mx", "nz", "cz", "fi", "no", "pt", "dk", "be", "at", "ch", "pl", "jp"]) {
+			expect(supportedOvertureCountries(), cc).toContain(cc)
+		}
+
+		expect(supportedOvertureCountries()).not.toContain("ca")
+		expect(supportedOvertureCountries()).not.toContain("br")
 		expect(streetLocaleForOvertureCountry("TW")).toBe("zh")
 		expect(streetLocaleForOvertureCountry("IT")).toBe("it")
 		expect(streetLocaleForOvertureCountry("ES")).toBe("es")
 		expect(streetLocaleForOvertureCountry("NL")).toBe("nl")
 		expect(streetLocaleForOvertureCountry("MX")).toBe("es")
+		expect(streetLocaleForOvertureCountry("NZ")).toBe("en")
+		expect(streetLocaleForOvertureCountry("AT")).toBe("de")
+		expect(streetLocaleForOvertureCountry("PL")).toBe("pl")
+		expect(streetLocaleForOvertureCountry("CZ")).toBe("und")
+		expect(streetLocaleForOvertureCountry("FI")).toBe("und")
+		expect(streetLocaleForOvertureCountry("NO")).toBe("und")
+		expect(streetLocaleForOvertureCountry("PT")).toBe("und")
+		expect(streetLocaleForOvertureCountry("DK")).toBe("und")
+		expect(streetLocaleForOvertureCountry("BE")).toBe("und")
+		expect(streetLocaleForOvertureCountry("CH")).toBe("und")
+		expect(streetLocaleForOvertureCountry("JP")).toBe("und")
 		expect(() => streetLocaleForOvertureCountry("kr")).toThrow(/NATIONAL_OVERTURE_COUNTRIES/)
 	})
 
@@ -57,9 +72,15 @@ describe("OvertureNationalDatabaseProvider", () => {
 		for (const country of supportedOvertureCountries()) {
 			const entry = overtureCountryLicense(country)
 
-			expect(entry).toBeDefined()
-			expect(entry?.expression ?? "").not.toMatch(/CDLA/)
-			expect((entry?.candidates ?? []).join(" ")).not.toMatch(/CDLA/)
+			expect(entry, country).toBeDefined()
+			expect(entry?.expression, country).toBeDefined()
+			expect(entry?.expression ?? "", country).not.toMatch(/CDLA/)
+			expect((entry?.candidates ?? []).join(" "), country).not.toMatch(/CDLA/)
+
+			const summary = summarizeLicense(entry!.expression!)
+
+			expect(summary.recognized, country).toBe(true)
+			expect(summary.obligations, country).not.toContain(LicenseObligation.ShareAlike)
 		}
 
 		expect(licenseForOvertureCountry("es")).toBe("CC-BY-4.0")
@@ -70,7 +91,29 @@ describe("OvertureNationalDatabaseProvider", () => {
 		expect(licenseForOvertureCountry("mx")).toBe("LicenseRef-INEGI-Terms")
 		expect(licenseForOvertureCountry("MX")).toBe("LicenseRef-INEGI-Terms")
 		expect(overtureCountryLicense("mx")?.register).toBe("OpenAddresses/AddressForAll/INEGI")
+		expect(licenseForOvertureCountry("nz")).toBe("CC-BY-4.0")
+		expect(licenseForOvertureCountry("cz")).toBe("CC-BY-4.0")
+		expect(licenseForOvertureCountry("fi")).toBe("CC-BY-4.0")
+		expect(licenseForOvertureCountry("no")).toBe("CC-BY-4.0")
+		expect(licenseForOvertureCountry("pt")).toBe("CC-BY-4.0")
+		expect(licenseForOvertureCountry("dk")).toBe("CC-BY-4.0")
+		expect(licenseForOvertureCountry("be")).toBe("CC-BY-4.0 AND LicenseRef-Vlaanderen-Gratis-Hergebruik-1.0")
+		expect(licenseForOvertureCountry("at")).toBe("CC-BY-4.0")
+		expect(licenseForOvertureCountry("ch")).toBe("LicenseRef-swisstopo-OGD")
+		expect(licenseForOvertureCountry("pl")).toBe("LicenseRef-PL-GUGiK-Open")
+		expect(licenseForOvertureCountry("jp")).toBe("LicenseRef-PDL-1.0 OR CC-BY-4.0")
 		expect(() => licenseForOvertureCountry("kr")).toThrow(/COUNTRY_LICENSES/)
+	})
+
+	it("keeps unsettled countries under candidates and refuses to stamp an unverified expression", () => {
+		for (const cc of ["ca", "br"]) {
+			const entry = overtureCountryLicense(cc)
+
+			expect(entry, cc).not.toBeNull()
+			expect(entry?.expression, cc).toBeUndefined()
+			expect(entry?.candidates?.length ?? 0, cc).toBeGreaterThan(0)
+			expect(() => licenseForOvertureCountry(cc), cc).toThrow(/unsettled/u)
+		}
 	})
 
 	it("answers {} for a registered country whose database is not on disk, and for an unregistered one", async () => {

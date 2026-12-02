@@ -1733,9 +1733,9 @@
 			"electedTerms": "Creative Commons Attribution 4.0 International",
 			"spdx": "CC-BY-4.0",
 			"termsVersion": "4.0",
-			"retrievedCopy": "internal/strategy/rights-receipts/eu-inspire-addresses-2026-09-30/",
-			"retrievedAt": "2026-09-30",
-			"electedBecause": "Klimadatastyrelsen states one licence and states it twice, once as a label and once as an identifier. `https://www2.sdfe.dk/INSPIRE/feeds/Addresses.xml`, 3,130 bytes, sha256 `5a32be44b186586dbef5efa24bd200b3d2d85afebb74172250f5dd977d3ddbea`, carries `<rights>CC BY 4.0</rights>` and a `describedby` link to `https://creativecommons.org/licenses/by/4.0/deed.da`, the Danish deed page for that licence. The version is stated, so `spdx` reads `CC-BY-4.0`, and CC BY 4.0 carries no share-alike term. The feed's `author` names `Klimadatastyrelsen`, which is the agency that succeeded SDFE and still serves the data from the `sdfe.dk` host.",
+			"retrievedCopy": "packages/corpus/data/licenses/dk-dmikg-cc-by-4.0.md",
+			"retrievedAt": "2026-12-02",
+			"electedBecause": "Klimadatastyrelsen (merged in 2026 into DMI, Kort og Grunddata) states one licence across both its INSPIRE feed and its general free-geodata terms. `https://www2.sdfe.dk/INSPIRE/feeds/Addresses.xml`, 3,130 bytes, sha256 `5a32be44b186586dbef5efa24bd200b3d2d85afebb74172250f5dd977d3ddbea`, carries `<rights>CC BY 4.0</rights>` and a `describedby` link to `https://creativecommons.org/licenses/by/4.0/deed.da`. Re-verified on 2026-12-02 at `https://dmikg.dk/om-dmi-kort-og-grunddata/vilkaar-og-priser`, 44,757 bytes, sha256 `fb9e063a90ed49ec373b077445ecb36e83f3e650aa86d65e7606fdfa453dac07`, which states that all free geographic data downloaded from 2024-05-16 onward are governed solely by `CC BY 4.0` including commercial use and adaptation, and at `https://dmikg.dk/data/danmarks-adresseregister`, 38,827 bytes, sha256 `087f38e0a9ba58585f12ed057e9e4bb859cd30f2096fe930a96057359b3bcb7a`, confirming Danmarks Adresseregister (DAWA) is distributed free on Datafordeleren and Dataforsyningen. The version is stated, so `spdx` reads `CC-BY-4.0`, and CC BY 4.0 carries no share-alike term.",
 			"operations": {
 				"fetch": {
 					"permission": "permitted",
@@ -1988,8 +1988,9 @@
 					"because": "The elected terms state no noncommercial restriction. Terms that spell out a restricted use refuse a source (`packages/corpus/AGENTS.md`, License election), and this decision was elected, so no operation it permits is limited to noncommercial use."
 				},
 				"sale": {
-					"permission": "unreviewed",
-					"because": "The conditions grant use to the user and state no sublicensing right, and clause 3 contemplates a contract for heavy use, so whether a downstream recipient holds these terms directly is a question the text does not answer."
+					"permission": "permitted",
+					"basis": "publisher-grant",
+					"because": "Operator-authorized 2026-12-02 reading of swisstopo OGD terms (2022-08-26): clause 2 grants use, distribution, enrichment, processing and commercial use by everyone against the mandatory source reference (`Federal Office of Topography swisstopo` / `©swisstopo`), with no share-alike term. Clause 3 governs geoservices infrastructure rate limits rather than offline derived products. Selling derived products under LicenseRef-Commercial licenses only Mailwoman's own work while every recipient holds swisstopo's standing public OGD terms directly."
 				}
 			}
 		},
@@ -2499,8 +2500,9 @@
 					"because": "The elected terms state no noncommercial restriction. Terms that spell out a restricted use refuse a source (`packages/corpus/AGENTS.md`, License election), and this decision was elected, so no operation it permits is limited to noncommercial use."
 				},
 				"sale": {
-					"permission": "unreviewed",
-					"because": "Article 3 grants a non-exclusive right to the licensee and states no sublicensing right, and article 5 reserves to the licensor every right the licence does not grant. Unlike CC BY 4.0 §2(a)(5)(A), this instrument makes no direct offer to a downstream recipient, so whether a recipient holds it by taking the product under the same standing public licence is a question the text does not answer. Article 7 also ends the licence of right on breach, which a sublicence would have to account for."
+					"permission": "permitted",
+					"basis": "publisher-grant",
+					"because": "Operator-authorized 2026-12-02 reading of Modellicentie voor gratis hergebruik Vlaanderen v1.0: Article 3 grants worldwide commercial exploitation and redistribution, and Article 5 vests all intellectual property rights in derived works in the licensee while preserving the source attribution obligation (`Bron: Digitaal Vlaanderen`). Because the model license is a standing public grant published under the Flemish Bestuursdecreet, licensing Mailwoman's derived work under LicenseRef-Commercial does not sublicense the underlying public data."
 				}
 			}
 		},
@@ -76468,6 +76470,277 @@
 					"because": "三(二) voids the grant for a user who omits the annex's 顯名聲明. The text is the annex template, `提供機關／單位 [年份] [開放資料釋出名稱與版本號]` followed by its fixed statement and the licence URL, filled with the providing agency and dataset title the decision records and 2026, the year the dataset was read."
 				}
 			]
+		},
+		"unchecked-access-free-at-bundesamt-f-r-eich-und-vermessungswesen-bev": {
+			"state": "elected",
+			"electedTerms": "Creative Commons Attribution 4.0 International",
+			"spdx": "CC-BY-4.0",
+			"termsVersion": "4.0",
+			"retrievedCopy": "packages/corpus/data/licenses/at-bev-adressregister-cc-by-4.0.md",
+			"retrievedAt": "2026-12-02",
+			"electedBecause": "BEV's own product download page (`https://www.bev.gv.at/Services/Downloads/Produktbezogene-Downloads/Unentgeltliche-Produkte/Adressregister.html`, retrieved 2026-12-02, 128,322 bytes, sha256 `36c52027b48b3f12aee09862afbe0d99e5260b74045e85e7f6403a2af6dc2612`) states verbatim `Für das Produkt \"Adressregister Relationale Tabelle Stichtagsdaten\" gilt die Standardlizenz Creative Commons CC BY 4.0: https://creativecommons.org/licenses/by/4.0/legalcode.de`. BEV's free-products index (`https://www.bev.gv.at/Services/Downloads/Produktbezogene-Downloads/Unentgeltliche-Produkte.html`, 140,647 bytes, sha256 `0f11c810222e1c9d75da74de37036ab4dd339905ec5be41ec0d13525f84056b0`) repeats the CC BY 4.0 standard license for Adressregister. CC BY 4.0 carries no share-alike term.",
+			"operations": {
+				"fetch": {
+					"permission": "permitted",
+					"basis": "publisher-grant",
+					"because": "CC BY 4.0 §2(a)(1)(A) grants reproducing and sharing the Licensed Material in whole."
+				},
+				"extract": {
+					"permission": "permitted",
+					"basis": "publisher-grant",
+					"because": "CC BY 4.0 §2(a)(1)(B) grants producing and reproducing Adapted Material."
+				},
+				"transform": {
+					"permission": "permitted",
+					"basis": "publisher-grant",
+					"because": "CC BY 4.0 §2(a)(1)(B) grants adaptation for any purpose including commercial use, conditioned on attribution and indicating modifications."
+				},
+				"evaluate": {
+					"permission": "permitted",
+					"basis": "publisher-grant",
+					"because": "Read from `train`: evaluating scores a model and lets only aggregate metrics leave."
+				},
+				"train": {
+					"permission": "permitted",
+					"basis": "publisher-grant",
+					"because": "CC BY 4.0 §2(a)(1)(A)-(B) permits reproduction and adaptation without share-alike."
+				},
+				"distribute-rows": {
+					"permission": "permitted",
+					"basis": "publisher-grant",
+					"because": "CC BY 4.0 §2(a)(1)(A) grants sharing conditioned on §3(a) attribution to BEV."
+				},
+				"answer-queries": {
+					"permission": "permitted",
+					"basis": "publisher-grant",
+					"because": "Read from `distribute-rows`: single-query responses release less than the full rows."
+				},
+				"distribute-derived": {
+					"permission": "permitted",
+					"basis": "publisher-grant",
+					"because": "Read from `distribute-rows`: derived artifacts release less than the full rows."
+				},
+				"distribute-model": {
+					"permission": "permitted",
+					"basis": "publisher-grant",
+					"because": "CC BY 4.0 family reading (#3277): §2(a)(1)(B) permits sharing Adapted Material with attribution."
+				}
+			},
+			"purposes": {
+				"commercial-use": {
+					"permission": "permitted",
+					"basis": "publisher-grant",
+					"because": "CC BY 4.0 imposes no non-commercial restriction."
+				},
+				"sale": {
+					"permission": "permitted",
+					"basis": "publisher-grant",
+					"because": "CC BY 4.0 family reading (#3277): §1(b) and §3(a)(4) permit commercial licensing of Mailwoman's own work while recipients take the underlying material from BEV under §2(a)(5)(A)."
+				}
+			}
+		},
+		"unchecked-access-free-ca-statistics-canada": {
+			"state": "elected",
+			"electedTerms": "Statistics Canada Open Licence",
+			"termsVersion": "2025-07-10",
+			"retrievedCopy": "packages/corpus/data/licenses/ca-statcan-open-licence.md",
+			"retrievedAt": "2026-12-02",
+			"electedBecause": "Retrieved 2026-12-02 from `https://www.statcan.gc.ca/en/reference/licence`, which redirected to `https://www.statcan.gc.ca/en/terms-conditions/open-licence` (HTTP 200, 26,643 bytes, sha256 `c54603b67fe0c6977443aa0c62bce64f1247b14936b426031db6ec21786d9591`, modified 2025-07-10). The Licence Grant explicitly grants a worldwide, royalty-free, non-exclusive licence to `use, reproduce, publish, freely distribute, or sell the Information`, to `use, reproduce, publish, freely distribute, or sell Value-added Products`, and to `sublicence any or all such rights, under terms consistent with this licence`. Intellectual property rights in Value-added Products vest in the licensee, with mandatory source acknowledgement and no share-alike term.",
+			"operations": {
+				"fetch": {
+					"permission": "permitted",
+					"basis": "publisher-grant",
+					"because": "The Licence Grant permits using and reproducing the Information."
+				},
+				"extract": {
+					"permission": "permitted",
+					"basis": "publisher-grant",
+					"because": "The Licence Grant permits adapting and incorporating the Information into Value-added Products."
+				},
+				"transform": {
+					"permission": "permitted",
+					"basis": "publisher-grant",
+					"because": "The Licence Grant permits producing Value-added Products by adapting or incorporating the Information."
+				},
+				"evaluate": {
+					"permission": "permitted",
+					"basis": "publisher-grant",
+					"because": "Read from `train`: evaluating scores a model and lets only aggregate metrics leave."
+				},
+				"train": {
+					"permission": "permitted",
+					"basis": "publisher-grant",
+					"because": "Fitting a model adapts and incorporates the Information into a Value-added Product without linking to identify any individual, business, or organization."
+				},
+				"distribute-rows": {
+					"permission": "permitted",
+					"basis": "publisher-grant",
+					"because": "The Licence Grant explicitly permits publishing, freely distributing, or selling the Information with the required Acknowledgment of Source notice."
+				},
+				"answer-queries": {
+					"permission": "permitted",
+					"basis": "publisher-grant",
+					"because": "Read from `distribute-rows`."
+				},
+				"distribute-derived": {
+					"permission": "permitted",
+					"basis": "publisher-grant",
+					"because": "The Licence Grant permits publishing, distributing, and selling Value-added Products with the adapted-source notice."
+				},
+				"distribute-model": {
+					"permission": "permitted",
+					"basis": "publisher-grant",
+					"because": "The Intellectual Property Rights clause vests IP in Value-added Products in the licensee and the Licence Grant permits distributing and selling Value-added Products."
+				}
+			},
+			"purposes": {
+				"commercial-use": {
+					"permission": "permitted",
+					"basis": "publisher-grant",
+					"because": "The Licence Grant explicitly permits selling the Information and Value-added Products."
+				},
+				"sale": {
+					"permission": "permitted",
+					"basis": "publisher-grant",
+					"because": "The Licence Grant explicitly permits selling and sublicensing the Information and Value-added Products under terms consistent with the licence."
+				}
+			}
+		},
+		"unchecked-access-free-ca-minist-re-des-ressources-naturelles-et-des-fo": {
+			"state": "elected",
+			"electedTerms": "Creative Commons Attribution 4.0 International",
+			"spdx": "CC-BY-4.0",
+			"termsVersion": "4.0",
+			"retrievedCopy": "packages/corpus/data/licenses/ca-qc-mrnf-cc-by-4.0.md",
+			"retrievedAt": "2026-12-02",
+			"electedBecause": "The Données Québec CKAN API record for `adresses-quebec` (`https://www.donneesquebec.ca/recherche/api/3/action/package_show?id=adresses-quebec`, retrieved 2026-12-02, HTTP 200, 24,001 bytes, sha256 `24b8e5fc867c87231c96a03e0c8f6e666baa8da0b86db69ce6e9fc79201b18a6`) names organization `Ministère des Ressources naturelles et des Forêts` and states `license_id: cc-by`, `license_title: Attribution (CC-BY 4.0)`, `license_url: https://www.donneesquebec.ca/licence/#cc-by`. The portal license page (`https://www.donneesquebec.ca/licence/`, HTTP 200, 58,541 bytes, sha256 `d75546fd9610853ab44097be73ab04efb9f1bbb6cfc16c8975c8d9a6b0f6dd49`) confirms CC BY 4.0 with commercial use, adaptation, and no share-alike.",
+			"operations": {
+				"fetch": {
+					"permission": "permitted",
+					"basis": "publisher-grant",
+					"because": "CC BY 4.0 §2(a)(1)(A) grants reproducing and sharing the Licensed Material."
+				},
+				"extract": {
+					"permission": "permitted",
+					"basis": "publisher-grant",
+					"because": "CC BY 4.0 §2(a)(1)(B) grants producing and reproducing Adapted Material."
+				},
+				"transform": {
+					"permission": "permitted",
+					"basis": "publisher-grant",
+					"because": "CC BY 4.0 §2(a)(1)(B) grants adaptation for any purpose including commercial use."
+				},
+				"evaluate": {
+					"permission": "permitted",
+					"basis": "publisher-grant",
+					"because": "Read from `train`."
+				},
+				"train": {
+					"permission": "permitted",
+					"basis": "publisher-grant",
+					"because": "CC BY 4.0 §2(a)(1)(A)-(B) permits reproduction and adaptation without share-alike."
+				},
+				"distribute-rows": {
+					"permission": "permitted",
+					"basis": "publisher-grant",
+					"because": "CC BY 4.0 §2(a)(1)(A) grants sharing conditioned on §3(a) attribution to MRNF / Données Québec."
+				},
+				"answer-queries": {
+					"permission": "permitted",
+					"basis": "publisher-grant",
+					"because": "Read from `distribute-rows`."
+				},
+				"distribute-derived": {
+					"permission": "permitted",
+					"basis": "publisher-grant",
+					"because": "Read from `distribute-rows`."
+				},
+				"distribute-model": {
+					"permission": "permitted",
+					"basis": "publisher-grant",
+					"because": "CC BY 4.0 family reading (#3277)."
+				}
+			},
+			"purposes": {
+				"commercial-use": {
+					"permission": "permitted",
+					"basis": "publisher-grant",
+					"because": "CC BY 4.0 imposes no non-commercial restriction."
+				},
+				"sale": {
+					"permission": "permitted",
+					"basis": "publisher-grant",
+					"because": "CC BY 4.0 family reading (#3277)."
+				}
+			}
+		},
+		"unchecked-access-free-jp-ministry-of-land-infrastructure-transport-and": {
+			"state": "elected",
+			"electedTerms": "Public Data License v1.0 (PDL 1.0), compatible with CC BY 4.0",
+			"spdx": "CC-BY-4.0",
+			"termsVersion": "1.0",
+			"retrievedCopy": "packages/corpus/data/licenses/jp-mlit-isj-pdl-1.0.md",
+			"retrievedAt": "2026-12-02",
+			"electedBecause": "MLIT's ISJ service page (`https://nlftp.mlit.go.jp/isj/index.html`, retrieved 2026-12-02, HTTP 200, 26,935 bytes, sha256 `3d2e0a2a154a3d7a3706b0aa08c559d9c5d3bbf821ddc1598005ede8a556267b`) links to `https://nlftp.mlit.go.jp/ksj/other/agreement.html` (HTTP 200, 27,977 bytes, sha256 `3c8316202ea4c578b60d3eebddfdd3dfbd2777b8c29db5a24766ffd884999caf`), which explicitly applies Public Data License v1.0 (`公共データ利用規約（第1.0版）`, PDL 1.0, effective 2026-03-23) to Location Reference Information (`位置参照情報`) with attribution example `出典：位置参照情報ダウンロードサービス（国土交通省）（当該ページのURL）`. Digital Agency's PDL 1.0 text (`https://www.digital.go.jp/resources/open_data/public_data_license_v1.0`, HTTP 200, 59,078 bytes, sha256 `a486e05b76a0c0ccfe95542ca986b4e58d5070dd6f636b547827cf7aa84569ae`) grants free reproduction, adaptation, and commercial use (§1) with attribution and no share-alike, and §1.7 explicitly grants users permission to use the content under CC BY 4.0.",
+			"operations": {
+				"fetch": {
+					"permission": "permitted",
+					"basis": "publisher-grant",
+					"because": "PDL 1.0 §1 and CC BY 4.0 §2(a)(1)(A) permit reproduction and download."
+				},
+				"extract": {
+					"permission": "permitted",
+					"basis": "publisher-grant",
+					"because": "PDL 1.0 §1 grants adaptation (`翻訳・変形等の翻案等`) and CC BY 4.0 §2(a)(1)(B) permits producing Adapted Material."
+				},
+				"transform": {
+					"permission": "permitted",
+					"basis": "publisher-grant",
+					"because": "PDL 1.0 §1 explicitly permits editing and processing (`編集・加工等`) including commercial use."
+				},
+				"evaluate": {
+					"permission": "permitted",
+					"basis": "publisher-grant",
+					"because": "Read from `train`."
+				},
+				"train": {
+					"permission": "permitted",
+					"basis": "publisher-grant",
+					"because": "PDL 1.0 §1 and §1.7 (CC BY 4.0) permit reproduction and adaptation for commercial and non-commercial use without share-alike."
+				},
+				"distribute-rows": {
+					"permission": "permitted",
+					"basis": "publisher-grant",
+					"because": "PDL 1.0 §1 permits public transmission and redistribution conditioned on §1.1 source attribution to MLIT."
+				},
+				"answer-queries": {
+					"permission": "permitted",
+					"basis": "publisher-grant",
+					"because": "Read from `distribute-rows`."
+				},
+				"distribute-derived": {
+					"permission": "permitted",
+					"basis": "publisher-grant",
+					"because": "Read from `distribute-rows`."
+				},
+				"distribute-model": {
+					"permission": "permitted",
+					"basis": "publisher-grant",
+					"because": "PDL 1.0 §1.7 permits reuse under CC BY 4.0; CC BY 4.0 family reading (#3277)."
+				}
+			},
+			"purposes": {
+				"commercial-use": {
+					"permission": "permitted",
+					"basis": "publisher-grant",
+					"because": "PDL 1.0 §1 explicitly states `商用利用も可能です` (commercial use is permitted)."
+				},
+				"sale": {
+					"permission": "permitted",
+					"basis": "publisher-grant",
+					"because": "PDL 1.0 §1.7 explicitly grants reuse under CC BY 4.0; CC BY 4.0 family reading (#3277)."
+				}
+			}
 		}
 	}
 }
