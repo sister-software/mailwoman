@@ -238,7 +238,7 @@ export interface GeocoderPanels {
 	 */
 	footer?: ReactNode
 	/**
-	 * Rendered to the right of the search bar inside the panel header, such as a reticle location button.
+	 * Rendered to the right of the search bar inside the panel header.
 	 */
 	searchAction?: ReactNode
 	/**
@@ -247,6 +247,10 @@ export interface GeocoderPanels {
 	 * Host-owned because the geolocation permission feeds {@link GeocoderRuntime.runParseWithBias}.
 	 */
 	bias?: ReactNode
+	/**
+	 * A location control rendered between the top-right control group and the compass.
+	 */
+	locationControl?: ReactNode
 	/**
 	 * Heavy visualizers (span highlight, tree, timing, BIO, …), rendered from the result.
 	 */

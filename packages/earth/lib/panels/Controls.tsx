@@ -6,6 +6,7 @@
  *   the dev-mode drawer) belongs to the host rather than the package.
  */
 
+import { MapControlButton } from "@mailwoman/react/map"
 import type React from "react"
 
 import type { GeoBiasError } from "#runtime/use/geo-bias"
@@ -35,20 +36,18 @@ export interface GeoBiasControlProps {
 }
 
 /**
- * Reticle icon button placed beside the search input to toggle device-location bias.
+ * Toggles device location as a proximity hint.
  */
 export const GeoBiasButton: React.FC<GeoBiasControlProps> = ({ active, onToggle }) => (
-	<button
-		type="button"
-		className="mw-map-search-action"
-		aria-label={active ? "Using your location" : "Use my location"}
-		aria-pressed={active}
+	<MapControlButton
+		label={active ? "Using your location" : "Use my location"}
+		active={active}
 		title={
 			active
 				? "Using your device location as a proximity hint. Press to turn off."
 				: "Use my location as a soft proximity hint alongside the map view."
 		}
-		onClick={onToggle}
+		onPress={onToggle}
 	>
 		<svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true" focusable="false">
 			<circle cx="10" cy="10" r="5" fill="none" stroke="currentColor" strokeWidth="1.7" />
@@ -58,7 +57,7 @@ export const GeoBiasButton: React.FC<GeoBiasControlProps> = ({ active, onToggle 
 			<line x1="15" y1="10" x2="18" y2="10" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" />
 			{active ? <circle cx="10" cy="10" r="2" fill="currentColor" /> : null}
 		</svg>
-	</button>
+	</MapControlButton>
 )
 
 export interface GeoBiasNoticeProps {

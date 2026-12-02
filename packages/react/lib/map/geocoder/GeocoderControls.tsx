@@ -812,6 +812,8 @@ export function GeocoderControls({
 					</MapControlButton>
 				</MapControlGroup>
 
+				{panels.locationControl ? <MapControlGroup>{panels.locationControl}</MapControlGroup> : null}
+
 				<MapControlGroup className="mw-map-control-group--compass">
 					<MapCompass bearing={bearing} onResetNorth={resetNorth} />
 				</MapControlGroup>

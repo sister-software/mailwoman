@@ -20,6 +20,7 @@ export interface MapControlButtonProps {
 	 * Required: the visible content is a mark rather than a word.
 	 */
 	label: string
+	title?: string
 	onPress: () => void
 	/**
 	 * Reads as active, for a control that toggles a layer or a mode.
@@ -32,6 +33,7 @@ export interface MapControlButtonProps {
 export function MapControlButton({
 	children,
 	label,
+	title = label,
 	onPress,
 	active,
 	disabled,
@@ -43,7 +45,7 @@ export function MapControlButton({
 			className={cx("mw-map-control", active && "mw-map-control--active", className)}
 			aria-label={label}
 			aria-pressed={active}
-			title={label}
+			title={title}
 			disabled={disabled}
 			onClick={onPress}
 		>

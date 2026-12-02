@@ -185,7 +185,7 @@ export function useGeocoderPanels({ handle, debugDefault }: GeocoderPanelsOption
 					{selectedRelease.tokenizerVocab.toLocaleString()} vocab, {selectedRelease.steps.toLocaleString()} steps)
 				</p>
 			) : null,
-			searchAction: <GeoBiasButton active={geoBias.active} onToggle={geoBias.toggle} />,
+			locationControl: <GeoBiasButton active={geoBias.active} onToggle={geoBias.toggle} />,
 			bias: <GeoBiasNotice error={geoBias.error} />,
 			permalink: (text) => <PermalinkButton text={text} />,
 			// The two display toggles read on the model rather than an address, so they live
