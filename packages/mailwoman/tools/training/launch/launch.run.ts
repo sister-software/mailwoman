@@ -61,6 +61,7 @@ import type { ModalBoundary, TrainerImageBuild } from "#tools/training/launch/bo
 import {
 	trainerBaseCommands,
 	trainerBuildScript,
+	trainerDependencyCommands,
 	TRAINER_BASE_IMAGES,
 	trainerImageName,
 	trainerRustToolchain,
@@ -136,8 +137,12 @@ async function modal(): Promise<ModalBoundary> {
 }
 
 async function imageBuild(variant: TrainerVariant, license: TrainerLicense): Promise<TrainerImageBuild> {
-	const toolchain = await trainerRustToolchain()
-	const bundle = await trainerSourceBundle()
+	const [toolchain, bundle, dependencyCommands] = await Promise.all([
+		trainerRustToolchain(),
+		trainerSourceBundle(),
+		trainerDependencyCommands(variant, license),
+	])
+
 	await using scratch = await temporaryDirectory("mailwoman-trainer-bundle-")
 	const list = scratch.path("files.txt").toString()
 	const archive = scratch.path("trainer.tar.gz").toString()
@@ -149,6 +154,7 @@ async function imageBuild(variant: TrainerVariant, license: TrainerLicense): Pro
 		name: trainerImageName(variant, toolchain, bundle.digest, license),
 		baseImage: TRAINER_BASE_IMAGES[variant],
 		baseCommands: trainerBaseCommands(variant, toolchain),
+		dependencyCommands,
 		buildScript: trainerBuildScript(variant, license),
 		bundle: await readLocalBuffer(archive),
 	}

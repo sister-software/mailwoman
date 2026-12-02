@@ -14,6 +14,8 @@ import type { SeededRandom } from "@mailwoman/core/math/random"
 
 import { type CJKRecord, labelTokensByFirstSpan, RowRenderer, verifyRecord } from "#cjk/builder"
 import { intToKanji } from "#cjk/text"
+import type { JPSourceRow } from "#jp/corpus/sources"
+import { splitJPStreet } from "#jp/text"
 
 /**
  * The label set the Japanese corpus is tagged against.
@@ -25,6 +27,17 @@ export const JP_LABEL_SET_NAME = "stage3-jp"
  * Configs use this value as the source weight key.
  */
 export const JP_CORPUS_SOURCE = "overture-jp"
+
+/**
+ * Register label for bare Japanese chō (`district`) rows emitted so `日本`-initial district
+ * names (`日本橋本石町`, `日本橋本町`, `日本橋室町`) aren't misread as `country: 日本` (#2931).
+ */
+const JP_BARE_DISTRICT_REGISTER = "bare_district"
+
+/**
+ * Prefix shared by the Japanese country name (`日本`) and `日本橋`-family chō names (#2931).
+ */
+const JP_COUNTRY_PREFIX = "日本"
 
 const COMPACT = /^[0-9]+(?:-[0-9]+)*$/u
 
@@ -184,4 +197,78 @@ export function chooseJPRegister(rng: SeededRandom, options: readonly string[]):
  */
 export function verifyJPRecord(record: CJKRecord, tagSet: ReadonlySet<string>): void {
 	verifyRecord(record, tagSet, { labelSetName: JP_LABEL_SET_NAME })
+}
+
+/**
+ * Renders one bare Japanese chō name (`日本橋本石町`) labeled as a single `district` span (#2931).
+ */
+function bareJPDistrictRow(district: string): CJKRecord {
+	const renderer = new RowRenderer()
+
+	renderer.put("district", district)
+
+	return {
+		raw: renderer.raw,
+		...labelTokensByFirstSpan(renderer.raw, renderer.starts, renderer.ends, renderer.tags),
+		span_starts: renderer.starts,
+		span_ends: renderer.ends,
+		span_tags: renderer.tags,
+		country: "JP",
+		source: JP_CORPUS_SOURCE,
+		register: JP_BARE_DISTRICT_REGISTER,
+	}
+}
+
+/**
+ * Renders a chō-only Japanese admin chain (`東京都中央区日本橋本石町`) with no block or house number (#2931).
+ */
+function choOnlyJPAdminRow(prefecture: string, municipality: string, district: string): CJKRecord {
+	const renderer = new RowRenderer()
+
+	renderer.put("prefecture", prefecture)
+	renderer.put("municipality", municipality)
+	renderer.put("district", district)
+
+	return {
+		raw: renderer.raw,
+		...labelTokensByFirstSpan(renderer.raw, renderer.starts, renderer.ends, renderer.tags),
+		span_starts: renderer.starts,
+		span_ends: renderer.ends,
+		span_tags: renderer.tags,
+		country: "JP",
+		source: JP_CORPUS_SOURCE,
+		register: JP_BARE_DISTRICT_REGISTER,
+	}
+}
+
+/**
+ * Collects deduplicated bare-district (`日本橋本石町`) and chō-only admin (`東京都中央区日本橋本石町`)
+ * rows from selected JP source rows for districts starting with `日本` (#2931).
+ *
+ * Consumes no RNG state, preserving exact draw parity for all standard registers.
+ */
+export function collectBareJPDistrictRows(rows: readonly JPSourceRow[]): CJKRecord[] {
+	const seenBare = new Set<string>()
+	const seenAdmin = new Set<string>()
+	const records: CJKRecord[] = []
+
+	for (const [prefecture, municipality, street] of rows) {
+		const [district] = splitJPStreet(street)
+
+		if (!district.startsWith(JP_COUNTRY_PREFIX) || district === JP_COUNTRY_PREFIX) continue
+
+		if (!seenBare.has(district)) {
+			seenBare.add(district)
+			records.push(bareJPDistrictRow(district))
+		}
+
+		const adminKey = `${prefecture}\t${municipality}\t${district}`
+
+		if (!seenAdmin.has(adminKey)) {
+			seenAdmin.add(adminKey)
+			records.push(choOnlyJPAdminRow(prefecture, municipality, district))
+		}
+	}
+
+	return records
 }

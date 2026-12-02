@@ -6,7 +6,9 @@ import { describe, expect, it } from "vitest"
 import {
 	TRAINER_BUILD_INPUTS,
 	TRAINER_DATA_FILES,
+	TRAINER_WORKSPACE_CRATES,
 	trainerBuildScript,
+	trainerDependencyCommands,
 	trainerImageName,
 	TrainerLicense,
 	trainerSourceFiles,
@@ -58,5 +60,54 @@ describe("trainerSourceFiles", () => {
 		// A change to any of these keeps the published image, because the release build reads none of them.
 		expect(files.filter((path) => /\/crates\/[^/]+\/(?:tests|benches|examples)\//u.test(path))).toEqual([])
 		expect(files.filter((path) => path.endsWith(".md") || /\.test\.tsx?$/u.test(path))).toEqual([])
+	})
+})
+
+describe("trainerDependencyCommands (#3530)", () => {
+	it("writes manifests, lockfile, toolchain and stubs deterministically and matches the sandbox cargo command", async () => {
+		const [first, second] = await Promise.all([
+			trainerDependencyCommands("cu130", TrainerLicense.Commercial),
+			trainerDependencyCommands("cu130", TrainerLicense.Commercial),
+		])
+
+		expect(first).toEqual(second)
+		const joined = first.join("\n")
+
+		expect(joined).toContain("/repo/Cargo.lock")
+		expect(joined).toContain("/repo/Cargo.toml")
+		expect(joined).toContain("/repo/rust-toolchain.toml")
+		expect(joined).toContain("/repo/packages/trainer/crates/trainer-cli/Cargo.toml")
+		expect(joined).toContain("/repo/packages/trainer/crates/trainer-cli/src/main.rs")
+		expect(joined).toContain("/repo/packages/trainer/crates/trainer-model/build.rs")
+		expect(joined).toContain("export TRAINER_CUDA_INCLUDE=")
+
+		expect(joined).toContain(
+			"cargo build --profile trainer --locked -p trainer-cli -p trainer-export --features trainer-cli/commercial"
+		)
+
+		// Source-only files must stay out of the dependency layer so Rust edits hit Modal's cache.
+		expect(joined).not.toContain("packages/license/crates/product-license/src/token.rs")
+		expect(joined).not.toContain("trust-register.json")
+	})
+
+	it("omits CUDA headers on CPU and commercial feature on open-source builds", async () => {
+		const cpuOpen = (await trainerDependencyCommands("cpu", TrainerLicense.OpenSource)).join("\n")
+
+		expect(cpuOpen).not.toContain("TRAINER_CUDA_INCLUDE")
+		expect(cpuOpen).not.toContain("commercial")
+		expect(cpuOpen).toContain("cargo build --profile trainer --locked -p trainer-cli -p trainer-export")
+	})
+
+	it("unpacks real sources with updated mtimes and cleans cached workspace stubs before building", () => {
+		const script = trainerBuildScript("cu130", TrainerLicense.Commercial)
+
+		expect(script).toContain("tar -xzm -C /repo")
+		expect(script).toContain("cargo clean --profile trainer")
+
+		for (const crate of TRAINER_WORKSPACE_CRATES) {
+			expect(script, crate).toContain(`-p ${crate}`)
+		}
+
+		expect(script).toContain("trainer-export:")
 	})
 })

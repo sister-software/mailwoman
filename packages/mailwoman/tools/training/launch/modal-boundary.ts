@@ -84,14 +84,19 @@ export class SDKModalBoundary implements ModalBoundary {
 			if (!(error instanceof NotFoundError)) throw error
 		}
 
-		this.#options.log(`Trainer image: building ${build.name}`)
+		this.#options.log(`[${new Date().toISOString()}] Trainer image: building ${build.name}`)
 
 		const app = await this.#appHandle()
 
-		const base: Image = await this.#client.images
-			.fromRegistry(build.baseImage)
-			.dockerfileCommands(build.baseCommands)
-			.build(app)
+		let baseBuilder = this.#client.images.fromRegistry(build.baseImage).dockerfileCommands(build.baseCommands)
+
+		if (build.dependencyCommands?.length) {
+			baseBuilder = baseBuilder.dockerfileCommands(build.dependencyCommands)
+		}
+
+		const base: Image = await baseBuilder.build(app)
+
+		this.#options.log(`[${new Date().toISOString()}] Trainer image: base ready (${base.imageId})`)
 
 		const sandbox = await this.#client.sandboxes.create(app, base, {
 			cpu: 8,
@@ -119,7 +124,7 @@ export class SDKModalBoundary implements ModalBoundary {
 			const image = await sandbox.snapshotFilesystem({ timeoutMs: SNAPSHOT_TIMEOUT_MS, ttlMs: null })
 
 			await image.publish(build.name)
-			this.#options.log(`Trainer image: published ${build.name} (${image.imageId})`)
+			this.#options.log(`[${new Date().toISOString()}] Trainer image: published ${build.name} (${image.imageId})`)
 
 			return image.imageId
 		} finally {

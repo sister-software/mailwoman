@@ -47,7 +47,7 @@ const BBOX_2D_LENGTH = 4
 /**
  * The key two spellings of one place name share: diacritics and case removed, ends trimmed.
  */
-function dualRoleKey(name: string): string {
+export function dualRoleKey(name: string): string {
 	return foldToken(name).trim()
 }
 
@@ -274,9 +274,10 @@ function isInsideBBox(region: DualRolePlace, locality: DualRolePlace): boolean {
 }
 
 /**
- * The row rule for `pairs`: drops bare `<region>` and `<region>, <country>` rows
- * whose region folds to a paired region's name in that country, and requires each
- * paired locality's canonical `<locality>, <country>` row.
+ * The row rule for `pairs`: drops bare `<region>`, `<region>, <country>`,
+ * and `<venue>, <region>[, <country>]` rows whose region folds to a paired region's
+ * name in that country without a `locality` beside it, and requires each paired
+ * locality's canonical `<locality>, <country>` row.
  */
 export function dualRoleRowRule(adapterID: string, pairs: readonly DualRolePair[]): WOFRowRule {
 	const regionNames = new Set(pairs.map((pair) => `${pair.country}|${dualRoleKey(pair.name)}`))
@@ -291,9 +292,7 @@ export function dualRoleRowRule(adapterID: string, pairs: readonly DualRolePair[
 				return false
 			}
 
-			if (tags.length === 1) return true
-
-			return tags.length === 2 && typeof row.components.country === "string"
+			return tags.every((tag) => tag === "region" || tag === "country" || tag === "venue")
 		},
 		requires: (row: CanonicalRow) => required.has(row.source_id),
 	}

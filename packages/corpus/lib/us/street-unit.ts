@@ -69,9 +69,22 @@ export function splitUSStreetLine(
 	const box = usPOBoxLine(line)
 
 	if (box) return box
-	const split = splitStreetLine(line)
+	let split = splitStreetLine(line)
 
 	if (!split) return null
+
+	// A hyphenated single-letter suffix (`101 - B Street`) belongs to the street
+	// when the remainder is only a bare street-type word (`Street`, `Ave`, `Road`)
+	// rather than a complete street name (#3506).
+	if (split.house_number) {
+		const letterSuffix = /^(.+?)\s*-\s*([A-Za-z])$/u.exec(split.house_number)
+		const streetWord = split.street.replace(/[.,]$/u, "").toLowerCase()
+
+		if (letterSuffix && !/\s/u.test(split.street) && units.vocabulary("US")?.streetTypes.has(streetWord)) {
+			split = { house_number: letterSuffix[1]!, street: `${letterSuffix[2]!} ${split.street}` }
+		}
+	}
+
 	const trailing = units.split(split.street, { ...place, country: "US" })
 
 	return {

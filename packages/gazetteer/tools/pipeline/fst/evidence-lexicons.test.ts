@@ -194,4 +194,43 @@ describe("street-type lexicon build", () => {
 		expect(j.entries.way).toBe(1)
 		expect(j.entries.court).toBe(1)
 	})
+
+	it("v4 (#2399): includes ES/IT/NL/PT thoroughfare words and case-folded rd without breaking state-code withholding", async () => {
+		const tmp = tempRootPath("street-type-lexicon-v4-test.json")
+		await buildStreetTypeLexicon({ output: tmp })
+		const j = await readLocalJSONFile<StreetTypeLexicon & { version: number }>(tmp)
+
+		expect(j.version).toBe(4)
+
+		for (const word of [
+			"calle",
+			"carrer",
+			"avenida",
+			"paseo",
+			"passeig",
+			"plaça",
+			"via",
+			"viale",
+			"piazza",
+			"corso",
+			"strada",
+			"rua",
+			"estrada",
+			"praça",
+			"calçada",
+			"straat",
+			"laan",
+			"gracht",
+			"plein",
+			"ulica",
+			"rd",
+		]) {
+			expect(j.entries[word], word).toBe(1)
+		}
+
+		// US state abbreviations must remain excluded from code_entries (for example AL, CT, PA, WY).
+		for (const state of ["AL", "CT", "KY", "MT", "PA", "PR", "WY"]) {
+			expect(j.code_entries[state], state).toBeUndefined()
+		}
+	})
 })

@@ -16,6 +16,11 @@
  *   is never confused with a street-number tail, and adds anchor-varied contrast
  *   rows for non-US four-digit postcode countries (#1821).
  *
+ *   For `before_locality` countries (`PL`, `CZ`, `DE`, `FR`, `IT`, `ES`, and peers),
+ *   one tuple in {@linkcode LOCALITY_FIRST_LEADING_MODULUS} (16.7%) renders in locality-first
+ *   order (`Warszawa 00-002, Poland`, `Praha 100 00, Czechia`, and with-region counterparts)
+ *   without a synthetic house number (#3646).
+ *
  *   A bare `«region»` form is deliberately absent: teaching it as `region` would fight
  *   the locality/region ambiguity the dominance race arbitrates.
  *   A `dependentLocality`, when present, becomes `«dep_locality», «locality»…`; without it every
@@ -47,6 +52,12 @@ import { SurfaceOrigin } from "#types"
 const US_CONTRAST_REGIONS: readonly string[] = Object.values(US_STATE_BY_ABBREVIATION)
 // country-branch: #1821 anchor contrasts test the US country frame independently of the region anchor.
 const US_COUNTRY_NAME = ISO2_TO_NAME.get("US") ?? "United States"
+
+/**
+ * Deterministic cadence (1 in 6 = 16.7%) for rendering `before_locality` countries in
+ * locality-first `<locality> <postcode>[, <region>], <country>` order (#3646).
+ */
+const LOCALITY_FIRST_LEADING_MODULUS = 6
 
 /**
  * Infers a country's postcode placement inside the admin tail from its codex
@@ -154,15 +165,33 @@ export const trailingRegionRecipe: CorpusRecipe = {
 			}
 
 			const withCountry = !region ? true : read % 2 === 0 && country.length > 0
+
+			// #3646: emit a deterministic 16.7% (1-in-6) locality-first variant for `before_locality`
+			// countries (`Warszawa 00-002, Poland`, `Praha 100 00, Czechia`), alternating
+			// regionless and with-region tails without synthetic house numbers.
+			const localityFirstVariant =
+				placement === "leading" &&
+				postcode.length > 0 &&
+				country.length > 0 &&
+				codexPostcodePlacement(cc) === "before_locality" &&
+				read % LOCALITY_FIRST_LEADING_MODULUS === 0
+
+			const effectivePlacement: PostcodePlacement = localityFirstVariant ? "after_locality" : placement
+
 			// For `after_locality` rows with a region and country, alternate between
 			// `«locality» «postcode», «region», «country»` and `«locality» «postcode», «country»`.
-			const includeRegion = Boolean(region) && !(allowRegionlessAfterLocality && withCountry && read % 4 === 0)
+			// For locality-first variants of `before_locality` countries, alternate the same way
+			// across every second hit (`read % 12 === 6` regionless, `read % 12 === 0` with region).
+			const includeRegion =
+				Boolean(region) &&
+				!(allowRegionlessAfterLocality && withCountry && read % 4 === 0) &&
+				!(localityFirstVariant && read % (LOCALITY_FIRST_LEADING_MODULUS * 2) !== 0)
 
 			// The house number is the second trigger for `leading` / `after_region` rows:
 			// the postcode discards the region, and the house number then displaces the locality.
-			// `after_locality` rows omit synthetic house numbers so `«locality» «postcode»`
-			// never co-occurs with a house number on a streetless tail.
-			const withHouseNumber = postcode.length > 0 && placement !== "after_locality" && read % 4 === 1
+			// `after_locality` rows (including locality-first variants) omit synthetic house numbers
+			// so `«locality» «postcode»` never co-occurs with a house number on a streetless tail.
+			const withHouseNumber = postcode.length > 0 && effectivePlacement !== "after_locality" && read % 4 === 1
 			const houseNumber = withHouseNumber ? String((read % 97) + 1) : ""
 
 			const components: Record<string, string> = { locality }
@@ -187,7 +216,7 @@ export const trailingRegionRecipe: CorpusRecipe = {
 				components["house_number"] = houseNumber
 			}
 
-			const bareLocality = postcode && placement === "after_locality" ? `${locality} ${postcode}` : locality
+			const bareLocality = postcode && effectivePlacement === "after_locality" ? `${locality} ${postcode}` : locality
 
 			const localitySegment = components["dependent_locality"] ? `${dependentLocality}, ${bareLocality}` : bareLocality
 
@@ -200,7 +229,8 @@ export const trailingRegionRecipe: CorpusRecipe = {
 				components["region"] = regionCode
 			}
 
-			const regionSegment = postcode && placement === "after_region" ? `${regionSurface} ${postcode}` : regionSurface
+			const regionSegment =
+				postcode && effectivePlacement === "after_region" ? `${regionSurface} ${postcode}` : regionSurface
 
 			const tail = includeRegion
 				? withCountry
@@ -208,7 +238,7 @@ export const trailingRegionRecipe: CorpusRecipe = {
 					: `${localitySegment}, ${regionSegment}`
 				: `${localitySegment}, ${country}`
 
-			const leadingPostcode = postcode && placement === "leading" ? `${postcode} ` : ""
+			const leadingPostcode = postcode && effectivePlacement === "leading" ? `${postcode} ` : ""
 			const head = withHouseNumber ? `${houseNumber}, ${leadingPostcode}` : leadingPostcode
 			const raw = `${head}${tail}`
 			// A distinct source for the structured rows: the sampler buckets by `source`,
