@@ -1,0 +1,70 @@
+---
+slug: mailwoman-12-1-one-global-model
+title: "Mailwoman 12.1.0: one 21.9 MiB model for Latin and CJK"
+description: "Part 2 of the Mailwoman 12 series. Model 12.1.0 brings Japanese, Korean, Taiwanese, and Chinese addresses into the same 21.9 MiB file, passes 18 of 18 promotion floors, and stages 12 permissive rooftop registers."
+authors: [teffen]
+tags: [architecture, neural, model, tokenizer, evals, international]
+date: 2026-12-02
+---
+
+Two days ago we shipped [Mailwoman 12.0.0](/research/mailwoman-12-byte-stem), replacing our 48,000-entry word dictionary with a raw-character byte-stem encoder. That first release left four rough edges on the table: CJK addresses still fell back to a separate sidecar package, Spanish single-letter portal suffixes tripped the parser, French postcodes sat 0.3 points below floor, and city-region lookalikes pulled down short queries.
+
+Mailwoman 12.1.0 is Part 2 of that work. The same 22,982,182-byte (21.9 MiB) model file now parses Japanese, Korean, Taiwanese, and Chinese addresses directly on default inference, clears every floor on our promotion battery with zero exceptions, and ships alongside 12 newly staged permissive rooftop registers.
+
+{/* truncate */}
+
+## One 21.9 MiB model for Latin and CJK
+
+In 12.0.0, an input like `〒150-0001 東京都渋谷区神宮前4-12-10` or `서울특별시 종로구 자하문로 104` bypassed the byte-stem model and loaded `@mailwoman/neural-weights-cjk`. For 12.1.0 we trained the byte-stem model from scratch on 82.8 million rows across 247 admitted countries, adding seven open CJK corpora directly to the mixture (`overture-jp`, `houjin-jp`, `juso-kr`, `localdata-kr`, `overture-tw`, `gcis-tw`, and `coarse-placer-cn-units`).
+
+One character-segmentation detail made Korean work. Our first unified draft grouped adjacent Hangul characters into whitespace-delimited chunks. Unspaced Korean addresses scored 0% under that chunking. We changed the segmenter to emit each Hangul syllable as its own byte unit, and unspaced Korean jumped to 99.25% (1,730 of 1,743), ahead of the dedicated CJK sidecar's 97.07%.
+
+On default inference without loading `@mailwoman/neural-weights-cjk`, the unified 21.9 MiB file matches or beats the dedicated sidecar across all seven CJK boards:
+
+| Board                 | Metric                 | Dedicated CJK sidecar | 12.1.0 unified byte-stem |
+| --------------------- | ---------------------- | --------------------: | -----------------------: |
+| `jp` (20,000)         | Geocode @15 km         |        18,786 (93.9%) |           18,818 (94.1%) |
+| `kr` (20,000)         | Geocode @15 km         |        17,766 (88.8%) |           17,804 (89.0%) |
+| `kr-registry` (3,522) | Geocode @15 km         |         3,228 (91.7%) |            3,228 (91.7%) |
+| `tw` (20,000)         | Geocode @15 km         |        17,888 (89.4%) |           17,889 (89.4%) |
+| `tw-registry` (8,164) | Span accuracy (43,286) |                     — |          43,286 (100.0%) |
+| `kr` unspaced (1,743) | Exact parse            |         1,692 (97.1%) |            1,730 (99.3%) |
+| `cn` (49 spans)       | Span accuracy          |            46 (93.9%) |               47 (95.9%) |
+
+Taiwan's `tw-registry` board scored zero errors across all 43,286 spans in 8,164 addresses. Because the model no longer hands CJK inputs off to a second ONNX session, multi-script workloads run through one 21.9 MiB file.
+
+## Fixes for the 12.0.0 rough edges
+
+To grade 12.1.0 against 12.0.0 without overlap, we froze a fresh 17,832-row unseen confirmation set (`v21`) verified against every prior evaluation split and training corpus, with a Lean 4 certificate checking the verdict. Overall exact parsing rose from 98.88% to 99.18% (+0.29 points, 79 rows fixed vs 27 broken). Equal-country exact parsing across all 11 countries rose from 98.44% to 98.82% (+0.38 points), and geocoding rose by 0.25 points.
+
+To be transparent about the formal verdict: `v21` returned `insufficient_evidence` rather than `pass`. Fourteen of 16 checks passed with zero failures, and two comparative intervals crossed zero against 12.0.0's high baselines (98.1% on the 9-country objective and 99.9% on postal units). Given the 14 passes, zero failures, 18 of 18 promotion floors, and seven-board CJK parity, we authorized 12.1.0 to ship.
+
+The targeted fixes landed across the four weak spots from Part 1:
+
+- **Spanish single-letter portal suffixes:** Joining spaced suffixes like `58 B` and `8 Ñ` into `house_number` lifted `es-navarra` exact parsing from 96.0% to 97.9% (+1.8 points) and raised Spain geocoding by 2.0 points.
+- **French postcodes and famous places:** On the promotion battery, French postcodes jumped from 98.5% to 99.9% against the 98.8% floor, retiring 12.0.0's lone operator exception and passing 18 of 18 floors. Our 760-query `famous-places-answers` board rose from 668 to 676 (+8).
+- **India and PO Boxes:** On `v21`, `invented-house-venue` held 100.0% (30 of 30), `gleif-lei` rose from 89.6% to 92.5% (+2.8 points), `osm-in` rose from 91.6% to 93.0% (+1.4 points), and `invented-po-box-cedex` rose from 98.5% to 99.9% (2,498 of 2,500).
+
+## More permissive rooftops and less resolver clutter
+
+Alongside the model update, 12.1.0 benefits from a larger permissive rooftop footprint and a simpler resolver. We re-homed Australian G-NAF out of OpenStreetMap and staged 11 additional Overture national rooftop registers (New Zealand, Czechia, Denmark, Belgium, Austria, Switzerland, Poland, Portugal, Finland, Norway, and Japan), adding 73.3 million address points under permissive terms.
+
+On our 297-address `open-truth` geocoding suite, those 12 registers lifted permissive-only accuracy within 1 km from 60.9% (181 of 297) to 81.8% (243 of 297, +62 addresses). With OpenStreetMap enabled as well, Mailwoman matches Pelias at 273 of 297 (91.9%) within 1 km and reaches 293 of 297 (98.7%) within 25 km. While cleaning up the resolver behind those layers, we deleted 28 legacy switches and nearly 3,000 lines of old branching code.
+
+## What's still on the list
+
+Three known gaps remain in 12.1.0:
+
+1. **US rural highway prefixes:** Routes like `Highway 54` and `Highway 82` still split awkwardly on a handful of rural inputs, accounting for 6 of the 7 US confirmation breaks across two Arkansas address groups (`usgov-nad` moved from 97.7% to 97.1%).
+2. **Bare city-region lookalikes:** Context-free single-name queries such as `Kharkiv`, `Amman`, and `Riyadh` still occasionally read as `region` instead of `locality`.
+3. **Simplified Chinese street registers:** Because `osm-cn` remains weighted at zero in the `v0.9.2-compact` training mixture, Chinese organizational units parse to their expected hierarchy (`逊克二分场四队, HEILONGJIANG, CHINA`), while Mainland street-level addresses still have lower confidence than Japanese, Korean, and Taiwanese streets.
+
+## How to upgrade
+
+Install the updated parser and weights together:
+
+```sh
+npm install mailwoman @mailwoman/neural-weights-en-us
+```
+
+No code changes are required, and CJK inputs now run on the default `@mailwoman/neural-weights-en-us` package automatically. If you pin checksums in deployment scripts, `model.onnx` in `@mailwoman/neural-weights-en-us@12.1.0` has MD5 `8f7156992e442448cecb89bfdd462106` and SHA-256 `2356049307dadbf302e4ac21424da652751d6456cd1c3599f4aef6bf6ee743b4`.
