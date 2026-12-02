@@ -76,8 +76,14 @@ export async function selectRelatedCIScope(
 		readers.filter(([file, reads]) => isTestSource(file) && readsAnyOf(reads, inputs, affected)).map(([file]) => file)
 	)
 
+	const inManifestAffected = (file: string): boolean =>
+		scope.manifestAffected.some((directory) => file.startsWith(`${directory}/`))
+
 	const narrow = (fromGraph: readonly string[], selected: readonly string[]): string[] => {
-		const kept = [...new Set([...fromGraph, ...selected.filter((file) => readingTests.has(file))])]
+		const kept = [
+			...new Set([...fromGraph, ...selected.filter((file) => readingTests.has(file) || inManifestAffected(file))]),
+		]
+
 		const bound = new Set(selected)
 
 		return (nonModules.length ? kept.filter((file) => bound.has(file)) : kept).toSorted()

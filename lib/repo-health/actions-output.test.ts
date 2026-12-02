@@ -3,7 +3,8 @@
 
 import { describe, expect, it } from "vitest"
 
-import { scopesByDiff } from "#repo-health/actions-output"
+import { computeCIScope, scopesByDiff } from "#repo-health/actions-output"
+import type { CIWorkspace } from "#repo-health/ci/scope"
 
 const BASE = "a".repeat(40)
 const HEAD = "b".repeat(40)
@@ -24,5 +25,39 @@ describe("scopesByDiff", () => {
 		await expect(scopesByDiff("push", "0".repeat(40), HEAD, cloneHolds)).resolves.toBe(false)
 		await expect(scopesByDiff("push", BASE, HEAD, cloneLacks)).resolves.toBe(false)
 		await expect(scopesByDiff("workflow_dispatch", undefined, undefined, cloneHolds)).resolves.toBe(false)
+	})
+})
+
+describe("computeCIScope", () => {
+	it("passes manifestDiffs through to selectCIScope and keeps manifest-affected workspace tests", async () => {
+		const workspaces: CIWorkspace[] = [
+			{ name: "@mailwoman/undersea", directory: "packages/undersea", dependencies: [] },
+			{ name: "@mailwoman/core", directory: "packages/core", dependencies: [] },
+		]
+
+		const files = ["packages/undersea/tools/contours.test.ts", "packages/core/lib/path.test.ts"]
+		const changed = ["packages/undersea/package.json", "yarn.lock"]
+
+		const scope = await computeCIScope({
+			workspaces,
+			files,
+			changed,
+			published: [],
+			forceFull: false,
+			manifestDiffs: {
+				"packages/undersea/package.json": { workspaces: ["@mailwoman/undersea"], fullReason: null },
+				"yarn.lock": { workspaces: ["@mailwoman/undersea"], fullReason: null },
+			},
+			readRelated: async () => [],
+		})
+
+		expect(scope).toMatchObject({
+			full: false,
+			affected: ["packages/undersea"],
+			manifestAffected: ["packages/undersea"],
+			fastFiles: ["packages/undersea/tools/contours.test.ts"],
+			rust: false,
+			formal: false,
+		})
 	})
 })

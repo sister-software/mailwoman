@@ -28,6 +28,7 @@ function emptyScope(overrides: Partial<LocalCIScopeResult["scope"]> = {}): Local
 			full: false,
 			reasons: [],
 			affected: ["packages/core"],
+			manifestAffected: [],
 			fastFiles: [],
 			slowFiles: [],
 			dataRootFiles: [],

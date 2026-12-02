@@ -7,7 +7,8 @@
  * Workspace files include fixtures, assets, and configuration.
  * Global changes select every suite.
  *
- * Manifest changes also select every suite because the current graph cannot describe removed edges.
+ * Workspace manifest and `yarn.lock` edits stay scoped when `manifestDiffs` classifies them as
+ * workspace-local, and select every suite when diff context is absent or a global field changes.
  */
 
 import { readLocalTextFile } from "@mailwoman/core/fs/readers"
@@ -18,6 +19,7 @@ import { dirname, isAbsolute, join, relative, resolvePath } from "path-ts"
 import ts from "typescript"
 
 import { declaresDataRunner } from "#repo-health/ci/data-runner"
+import type { ManifestDiffMap } from "#repo-health/ci/manifest-diff"
 import { isTestSource, type RuntimeReads, summarizeRuntimeReads } from "#repo-health/ci/runtime-reads"
 import { readImportedPaths } from "#repo-health/effects/census"
 
@@ -47,6 +49,14 @@ export interface CIScope {
 	full: boolean
 	reasons: string[]
 	affected: string[]
+	/**
+	 * Workspace directories whose `package.json` or `yarn.lock` workspace stanza changed,
+	 * plus their transitive consumers.
+	 *
+	 * Vitest narrowing keeps every test in these directories because module import
+	 * graphs omit `exports`, `imports`, and `scripts`.
+	 */
+	manifestAffected: string[]
 	fastFiles: string[]
 	slowFiles: string[]
 	/**
@@ -333,6 +343,43 @@ export function dataRootReaders(workspaces: readonly CIWorkspace[], selected: re
 }
 
 /**
+ * Workspaces whose Yarn scripts or tests run inside the `rust` CI job.
+ *
+ * A scoped manifest change reaching any of these selects `rust`.
+ */
+const RUST_MANIFEST_WORKSPACES = new Set(["@mailwoman/recognizer", "@mailwoman/postcode", "@mailwoman/mtf"])
+
+/**
+ * Workspaces whose Yarn checks or Vitest suites run inside the `formal` CI job.
+ *
+ * A scoped manifest change reaching any of these selects `formal`.
+ */
+const FORMAL_MANIFEST_WORKSPACES = new Set([
+	"@mailwoman/universe/formal",
+	"@mailwoman/universe/repo-health",
+	"mailwoman",
+])
+
+/**
+ * Expands a seed set of workspace names through reverse dependencies, terminating on cycles.
+ */
+function expandConsumers(workspaces: readonly CIWorkspace[], seeds: Iterable<string>): Set<string> {
+	const closure = new Set(seeds)
+	const queue = [...closure]
+
+	for (let dependency = queue.shift(); dependency; dependency = queue.shift()) {
+		for (const workspace of workspaces) {
+			if (workspace.dependencies.includes(dependency) && !closure.has(workspace.name)) {
+				closure.add(workspace.name)
+				queue.push(workspace.name)
+			}
+		}
+	}
+
+	return closure
+}
+
+/**
  * Computes the suites affected by a diff without executing tests.
  */
 export function selectCIScope(
@@ -340,10 +387,12 @@ export function selectCIScope(
 	files: readonly string[],
 	changed: readonly string[],
 	published: readonly string[],
-	forceFull = false
+	forceFull = false,
+	manifestDiffs: ManifestDiffMap = {}
 ): CIScope {
 	const reasons: string[] = forceFull ? ["The event requires every suite."] : []
 	const affected = new Set<string>()
+	const manifestSeeds = new Set<string>()
 	let rust = forceFull
 	let formal = forceFull
 
@@ -374,7 +423,41 @@ export function selectCIScope(
 			if (!isInside(file, TRAINER_DATA)) continue
 		}
 
+		if (file === "yarn.lock") {
+			const decision = manifestDiffs[file]
+
+			if (!decision) {
+				reasons.push(`The change to ${file} requires every suite.`)
+			} else if (decision.fullReason != null) {
+				reasons.push(decision.fullReason)
+			} else {
+				for (const workspaceName of decision.workspaces) {
+					affected.add(workspaceName)
+					manifestSeeds.add(workspaceName)
+				}
+			}
+
+			continue
+		}
+
 		if (!owner || file === `${owner.directory}/package.json` || file === `${owner.directory}/AGENTS.md`) {
+			if (owner && file === `${owner.directory}/package.json`) {
+				const decision = manifestDiffs[file]
+
+				if (!decision) {
+					reasons.push(`The change to ${file} requires every suite.`)
+				} else if (decision.fullReason != null) {
+					reasons.push(decision.fullReason)
+				} else {
+					for (const workspaceName of decision.workspaces) {
+						affected.add(workspaceName)
+						manifestSeeds.add(workspaceName)
+					}
+				}
+
+				continue
+			}
+
 			reasons.push(`The change to ${file} requires every suite.`)
 
 			continue
@@ -384,6 +467,7 @@ export function selectCIScope(
 	}
 
 	const full = reasons.length > 0
+	let manifestAffectedNames = new Set<string>()
 
 	if (full) {
 		for (const workspace of workspaces) {
@@ -393,16 +477,18 @@ export function selectCIScope(
 		rust = true
 		formal = true
 	} else {
-		// The queue terminates when every consumer has been visited, including dependency cycles.
-		const queue = [...affected]
+		for (const name of expandConsumers(workspaces, affected)) {
+			affected.add(name)
+		}
 
-		for (let dependency = queue.shift(); dependency; dependency = queue.shift()) {
-			for (const workspace of workspaces) {
-				if (workspace.dependencies.includes(dependency) && !affected.has(workspace.name)) {
-					affected.add(workspace.name)
-					queue.push(workspace.name)
-				}
-			}
+		manifestAffectedNames = expandConsumers(workspaces, manifestSeeds)
+
+		if ([...manifestAffectedNames].some((name) => RUST_MANIFEST_WORKSPACES.has(name))) {
+			rust = true
+		}
+
+		if ([...manifestAffectedNames].some((name) => FORMAL_MANIFEST_WORKSPACES.has(name))) {
+			formal = true
 		}
 	}
 
@@ -433,10 +519,16 @@ export function selectCIScope(
 		.map((workspace) => workspace.directory)
 		.toSorted()
 
+	const manifestAffectedDirectories = workspaces
+		.filter((workspace) => manifestAffectedNames.has(workspace.name))
+		.map((workspace) => workspace.directory)
+		.toSorted()
+
 	return {
 		full,
 		reasons,
 		affected: affectedDirectories,
+		manifestAffected: manifestAffectedDirectories,
 		fastFiles,
 		slowFiles,
 		dataRootFiles: dataRootReaders(workspaces, [...fastFiles, ...slowFiles]),

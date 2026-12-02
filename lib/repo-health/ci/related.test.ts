@@ -125,6 +125,22 @@ describe("selectRelatedCIScope", () => {
 
 		expect(scope.dataRootFiles).toEqual(["packages/b/lib/data.test.ts"])
 	})
+
+	it("keeps all workspace-level tests for manifest-affected workspaces and their consumers", async () => {
+		const changed = ["packages/a/package.json", "yarn.lock"]
+
+		const workspaceScope = selectCIScope(workspaces, files, changed, [], false, {
+			"packages/a/package.json": { workspaces: ["a"], fullReason: null },
+			"yarn.lock": { workspaces: ["a"], fullReason: null },
+		})
+
+		// Vitest returns zero related tests for non-module manifest edits.
+		// Every test in `a` and its consumers stays.
+		const scope = await selectRelatedCIScope(workspaceScope, workspaces, changed, graph({}))
+
+		expect(scope.full).toBe(false)
+		expect(scope.fastFiles).toEqual(files.toSorted())
+	})
 })
 
 it("selects transitive imports and excludes independent tests without executing either", async () => {
