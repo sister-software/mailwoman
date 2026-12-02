@@ -1,0 +1,14 @@
+{
+	"extends": "@sister.software/tsconfig/web",
+	"compilerOptions": {
+		"noEmit": true,
+		"module": "preserve",
+		"moduleResolution": "bundler",
+		"allowImportingTsExtensions": true,
+		"jsx": "react-jsx",
+		"skipLibCheck": true,
+		"strict": true,
+		"types": ["vite/client"]
+	},
+	"include": ["./src/**/*.ts", "./src/**/*.tsx"]
+}

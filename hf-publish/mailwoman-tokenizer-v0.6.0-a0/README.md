@@ -1,5 +1,5 @@
 ---
-license: AGPL-3.0
+license: agpl-3.0
 language:
   - en
   - fr
@@ -12,6 +12,7 @@ language:
   - th
 library_name: sentencepiece
 tags:
+  - deprecated
   - tokenizer
   - sentencepiece
   - multi-script
@@ -19,12 +20,18 @@ tags:
   - mailwoman
 ---
 
-# Mailwoman SentencePiece Tokenizer v0.6.0-a0
+# Mailwoman SentencePiece Tokenizer v0.6.0-a0 (Deprecated)
 
-Multi-script SentencePiece tokenizer trained for address parsing. Achieves **0% byte-fallback** on CJK, Korean, Thai, and Arabic scripts (down from 36–75% on prior tokenizers).
+> **Deprecated**: This standalone SentencePiece tokenizer was used by early `v0.5.x` Mailwoman releases (May 2026) and is kept here only for historical reproducibility.
+>
+> - Current Latin and global releases (`v12.0.0`) use a multi-scale **byte-CNN stem** over UTF-8 code-unit windows and require no SentencePiece tokenizer: see [`sister-software/mailwoman-en-us`](https://huggingface.co/sister-software/mailwoman-en-us).
+> - Current CJK releases (`v0.0.3`) use a sealed 4,451-character vocabulary (`char-vocab.json`): see [`sister-software/mailwoman-cjk`](https://huggingface.co/sister-software/mailwoman-cjk).
+> - Try the current models in your browser: [`sister-software/mailwoman`](https://huggingface.co/spaces/sister-software/mailwoman).
+
+Multi-script SentencePiece tokenizer trained for address parsing in the v0.5 line. Achieved **0% byte-fallback** on CJK, Korean, Thai, and Arabic scripts (down from 36–75% on prior tokenizers).
 
 - **Source**: https://github.com/sister-software/mailwoman
-- **License**: AGPL-3.0
+- **License**: `AGPL-3.0-only OR LicenseRef-Commercial`
 
 ## Data used for training
 
@@ -84,4 +91,4 @@ pieces = tokenizer.encode_as_pieces("東京都新宿区西新宿2-8-1")
 | ----------------- | ------------------------------------------------------------------ |
 | `tokenizer.model` | SentencePiece binary (load with `spm.SentencePieceProcessor.load`) |
 | `tokenizer.vocab` | Plain-text vocabulary listing (one piece per line, with score)     |
-| `model_card.json` | Metadata about training provenance (SHA256, training lines, etc.)  |
+| `model_card.json` | Metadata about training provenance (SHA-256, training lines, etc.) |

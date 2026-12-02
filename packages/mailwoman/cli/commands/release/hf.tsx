@@ -1,8 +1,7 @@
 // SPDX-FileCopyrightText: Teffen Ellis and Mailwoman contributors
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
-import { type CommandSpec, CommandTaskResult, type ParsedCommandComponent, useCommandTask } from "#cli-kit"
-import type { PublishHFOptions } from "#tools/release-tools/publish/hf"
+import { type CommandComponent, type CommandSpec, CommandTaskResult, useCommandTask } from "#cli-kit"
 
 /**
  * Native command-line interface consumed by the filesystem command router.
@@ -37,6 +36,9 @@ export const spec = {
 		"country-lexicon": { type: "string", description: "Country-surface lexicon JSON" },
 		"street-type-lexicon": { type: "string", description: "Street-type evidence lexicon JSON" },
 		"locality-surface-lexicon": { type: "string", description: "Locality-surface evidence lexicon JSON" },
+		"crf-transitions": { type: "string", description: "Linear-chain CRF transitions JSON" },
+		"semi-crf-transitions": { type: "string", description: "Semi-Markov CRF transitions JSON" },
+		"grammar-families": { type: "string", description: "Grammar families JSON" },
 		polygons: { type: "string", description: "Crisp-polygon DB" },
 		fisher: { type: "string", description: "Comma-separated Fisher consolidation artifacts" },
 		"split-embeddings": {
@@ -44,17 +46,29 @@ export const spec = {
 			description: "split-embeddings output directory (encoder.onnx, embeddings-hot.bin, embeddings.rows)",
 		},
 		"set-default": { type: "boolean", default: false, description: "Set releases.json defaultVersion" },
+		"sync-hub": {
+			type: "boolean",
+			default: false,
+			description: "Also publish staged artifacts and card to the public Hugging Face Hub model repository",
+		},
+		"hub-repo": { type: "string", description: "Override target Hugging Face Hub model repository ID" },
+		"hub-readme": { type: "string", description: "Hugging Face model card README.md path for --sync-hub" },
+		"hub-license": { type: "string", description: "License text path uploaded as LICENSE for --sync-hub" },
+		"hub-provenance": { type: "string", description: "PROVENANCE.json path for --sync-hub" },
+		"hub-tag": { type: "string", description: "Git tag created on the Hub model repository for --sync-hub" },
 		"wof-hot": { type: "string", description: "Retired compatibility option; accepted and ignored" },
 	},
 } as const satisfies CommandSpec
 
-type Options = Omit<PublishHFOptions, "version">
-
-const ReleaseHF: ParsedCommandComponent<Options, [string]> = ({ options, args }) => {
+const ReleaseHF: CommandComponent<typeof spec> = ({ options, args }) => {
 	const state = useCommandTask(async () => {
 		const { publishReleaseToHF } = await import("#tools/release-tools/publish/hf")
 
-		return publishReleaseToHF({ ...options, version: args[0] })
+		return publishReleaseToHF({
+			...options,
+			semiCRFTransitions: options.semiCrfTransitions,
+			version: args[0],
+		})
 	})
 
 	if (state.status !== "done") return <CommandTaskResult state={state} />

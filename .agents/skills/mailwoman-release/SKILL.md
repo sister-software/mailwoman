@@ -154,6 +154,15 @@ yarn mwops release fetch-hf-weights --into <scratch dir>
 Check that the fetched `packages/neural-weights-en-us/model.onnx` under the scratch dir has the
 Step-1 md5 before dispatching.
 
+**Also synchronize the public Hugging Face Hub model repository** (`sister-software/mailwoman-en-us`, and
+`sister-software/mailwoman-cjk` when the CJK graph changes). Update `hf-publish/mailwoman-<locale>/README.md`
+first, then pass `--sync-hub` to `mailwoman release hf` or run `mailwoman release hub v<target> --locale <locale> …`.
+That step uploads `model.onnx`, `model-card.json`, `README.md`, `LICENSE` (from `LICENSE.md`, preserving the
+`AGPL-3.0-only OR LicenseRef-Commercial` dual license), `PROVENANCE.json`, transition tables, and lexicons, and tags
+the Hub repository with `v<target>`. After the release ships, run
+`mailwoman release hub --prune-bucket --dry-run` to review superseded bucket directories before pruning them.
+Versions listed in `releases.json` or pinned by an active release stay excluded from deletion.
+
 **An additive file into an existing `en-us/v<card>/` goes by hand.** `mailwoman release hf`
 re-uploads the whole set and replaces the version's `releases.json` entry, so adding one artifact to
 a staged version is three steps. Upload the file with `hf buckets cp`, whose destination takes the
