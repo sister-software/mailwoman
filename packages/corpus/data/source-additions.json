@@ -25322,6 +25322,36 @@
 			"origin": "2026-12-02_rights_review"
 		},
 		{
+			"iso2": "CA",
+			"sector": "property_building",
+			"source": "GeoYukon Civic Address Points (address points, through OpenAddresses and Overture addresses)",
+			"owner": "Government of Yukon",
+			"role": "OBSERVATION",
+			"authority_basis": "Government of Yukon maintains GeoYukon Civic_Address_Point and publishes it under Version 2.0 of the Open Government Licence for Government of Yukon Information",
+			"access": "Overture addresses theme, dataset `OpenAddresses/Yukon` (24,012 rows in 2026-05-20.0)",
+			"license": "Free",
+			"geometry": "Y",
+			"status": "VERIFIED_CORPUS",
+			"source_url": "https://open.yukon.ca/data/open-government-licence-yukon",
+			"notes": "GeoYukon Civic_Address_Point.shp.xml citation and operator verification on 2026-12-02 of Version 2.0 recorded at packages/corpus/data/licenses/ca-yukon-ogl-2.0.md.",
+			"origin": "2026-12-02_rights_review"
+		},
+		{
+			"iso2": "BR",
+			"sector": "property_building",
+			"source": "Cadastro Nacional de Endereços para Fins Estatísticos (CNEFE 2022, through Overture addresses)",
+			"owner": "Instituto Brasileiro de Geografia e Estatística (IBGE)",
+			"role": "OBSERVATION",
+			"authority_basis": "IBGE compiles and publishes Brazil's national statistical address register (CNEFE) from the 2022 Demographic Census",
+			"access": "Overture addresses theme, dataset `br_ibge` (89,899,299 rows in 2026-05-20.0)",
+			"license": "Free",
+			"geometry": "Y",
+			"status": "VERIFIED_CORPUS",
+			"source_url": "https://www.ibge.gov.br/estatisticas/sociais/populacao/38734-cadastro-nacional-de-enderecos-para-fins-estatisticos.html",
+			"notes": "Operator-authorized provisional registration on 2026-12-02 as LicenseRef-BR-IBGE-Open-Data with attribution recorded at packages/corpus/data/licenses/br-ibge-cnefe-open-data.md.",
+			"origin": "2026-12-02_rights_review"
+		},
+		{
 			"iso2": "JP",
 			"sector": "property_building",
 			"source": "Location Reference Information (ISJ / 位置参照情報, through OpenAddresses and Overture addresses)",

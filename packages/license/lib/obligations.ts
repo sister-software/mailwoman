@@ -126,6 +126,18 @@ const KNOWN_OBLIGATIONS: ReadonlyMap<string, readonly LicenseObligation[]> = new
 	// against source acknowledgement, with no share-alike term.
 	// Retrieved 2026-12-02 and retained at `packages/corpus/data/licenses/ca-statcan-open-licence.md`.
 	["LicenseRef-StatCan-Open-Licence", [LicenseObligation.Attribution]],
+	// The `Open Government Licence for Government of Yukon Information, Version 2.0`,
+	// governing GeoYukon's civic address points in Overture `addresses-ca.parquet`.
+	// Permits commercial use, reproduction and adaptation against source attribution,
+	// with no share-alike term.
+	// Operator-verified 2026-12-02 and recorded at `packages/corpus/data/licenses/ca-yukon-ogl-2.0.md`.
+	["LicenseRef-OGL-Yukon-2.0", [LicenseObligation.Attribution]],
+	// Brazil's IBGE Censo Demográfico 2022 CNEFE dataset, provisionally registered
+	// by operator authorization on 2026-12-02.
+	// Commercial use is permitted with no share-alike term and mandatory attribution:
+	// `Fonte: IBGE — Censo Demográfico 2022, Cadastro Nacional de Endereços para Fins Estatísticos (CNEFE), 2024.`
+	// Recorded at `packages/corpus/data/licenses/br-ibge-cnefe-open-data.md`.
+	["LicenseRef-BR-IBGE-Open-Data", [LicenseObligation.Attribution]],
 	// The GEBCO undersea gazetteer, under the operator's own election of 2026-11-02 (#2896).
 	// GEBCO and NOAA NCEI publish it with a citation request and no stated restriction.
 	// The disclaimer excludes only navigation and safety-at-sea use.

@@ -1,7 +1,7 @@
 {
 	"registerID": "address-source-register",
 	"version": "0.1.0",
-	"contentDigest": "50fd46e97d8dc15892a5d9fe474576e6cc5d2c711e3465b6c470e861db639798",
+	"contentDigest": "0c422df57b621c03ab69ea88a0266eb189fc89e8f51457afb03cab97b81c6ea0",
 	"provenance": {
 		"source": "mailwoman-research",
 		"sourceVersion": "global-address-corpus-spec-v3",
@@ -481,6 +481,84 @@
 			"note": "An access label from the original memo: the download costs nothing. It states no grant. The research pass recorded no publisher, so this decision is scoped to br-mixed-regulatory-1 alone."
 		},
 		{
+			"state": "elected",
+			"electedTerms": "IBGE CNEFE 2022 Open Data (provisional operator registration)",
+			"spdx": "LicenseRef-BR-IBGE-Open-Data",
+			"termsVersion": "2024",
+			"retrievedCopy": "packages/corpus/data/licenses/br-ibge-cnefe-open-data.md",
+			"retrievedAt": "2026-12-02",
+			"electedBecause": "On 2026-12-02, automated fetches to `www.ibge.gov.br` received HTTP 403 Cloudflare anti-bot challenges, `dados.gov.br` returned HTTP 401, and `ftp.ibge.gov.br` stated only public access (`Todos os arquivos aqui disponíveis são públicos.`) with no license file. The operator authorized provisional registration on 2026-12-02 as `LicenseRef-BR-IBGE-Open-Data` with attribution obligation (`Fonte: IBGE — Censo Demográfico 2022, Cadastro Nacional de Endereços para Fins Estatísticos (CNEFE), 2024.`), commercial use permitted, and no share-alike term.",
+			"obligations": [
+				{
+					"obligation": "attribution",
+					"strength": "required",
+					"quote": "Fonte: IBGE — Censo Demográfico 2022, Cadastro Nacional de Endereços para Fins Estatísticos (CNEFE), 2024.",
+					"text": "Fonte: IBGE — Censo Demográfico 2022, Cadastro Nacional de Endereços para Fins Estatísticos (CNEFE), 2024.",
+					"because": "Operator-authorized provisional registration on 2026-12-02 requiring this IBGE CNEFE 2022 attribution statement."
+				}
+			],
+			"operations": {
+				"fetch": {
+					"permission": "permitted",
+					"basis": "other-documented",
+					"because": "Provisional operator registration on 2026-12-02 for publicly distributed IBGE CNEFE 2022 data (`ftp.ibge.gov.br` and Overture `br_ibge`)."
+				},
+				"extract": {
+					"permission": "permitted",
+					"basis": "other-documented",
+					"because": "Provisional operator registration on 2026-12-02 (`LicenseRef-BR-IBGE-Open-Data`)."
+				},
+				"transform": {
+					"permission": "permitted",
+					"basis": "other-documented",
+					"because": "Provisional operator registration on 2026-12-02 (`LicenseRef-BR-IBGE-Open-Data`)."
+				},
+				"evaluate": {
+					"permission": "permitted",
+					"basis": "other-documented",
+					"because": "Read from `train`."
+				},
+				"train": {
+					"permission": "permitted",
+					"basis": "other-documented",
+					"because": "Provisional operator registration on 2026-12-02 permitting commercial use with attribution and zero share-alike."
+				},
+				"distribute-rows": {
+					"permission": "permitted",
+					"basis": "other-documented",
+					"because": "Provisional operator registration on 2026-12-02 conditioned on the recorded IBGE CNEFE 2022 attribution statement."
+				},
+				"answer-queries": {
+					"permission": "permitted",
+					"basis": "other-documented",
+					"because": "Read from `distribute-rows`."
+				},
+				"distribute-derived": {
+					"permission": "permitted",
+					"basis": "other-documented",
+					"because": "Read from `distribute-rows`."
+				},
+				"distribute-model": {
+					"permission": "permitted",
+					"basis": "other-documented",
+					"because": "Provisional operator registration on 2026-12-02 with zero share-alike."
+				}
+			},
+			"purposes": {
+				"commercial-use": {
+					"permission": "permitted",
+					"basis": "other-documented",
+					"because": "Provisional operator registration on 2026-12-02 permits commercial use with attribution and no share-alike."
+				},
+				"sale": {
+					"permission": "permitted",
+					"basis": "other-documented",
+					"because": "Provisional operator registration on 2026-12-02 permits commercial distribution under attribution with no share-alike."
+				}
+			},
+			"licenseID": "unchecked-access-free-br-instituto-brasileiro-de-geografia-e-estat-sti"
+		},
+		{
 			"licenseID": "unchecked-access-free-ca-ca-business-legal-1",
 			"state": "unchecked",
 			"publisherStatement": "Free",
@@ -515,6 +593,75 @@
 			"state": "unchecked",
 			"publisherStatement": "Free",
 			"note": "An access label from the original memo: the download costs nothing. It states no grant. The research pass recorded no publisher, so this decision is scoped to ca-telecom-1 alone."
+		},
+		{
+			"state": "elected",
+			"electedTerms": "Open Government Licence for Government of Yukon Information, Version 2.0",
+			"spdx": "LicenseRef-OGL-Yukon-2.0",
+			"termsVersion": "2.0",
+			"retrievedCopy": "packages/corpus/data/licenses/ca-yukon-ogl-2.0.md",
+			"retrievedAt": "2026-12-02",
+			"electedBecause": "GeoYukon's `Civic_Address_Point.shp.xml` metadata record (HTTP 200, 2026-12-02) cites `https://open.yukon.ca/data/open-government-licence-yukon` (also published at `https://yukon.ca/en/open-government-licence-yukon`). Automated fetches to `open.yukon.ca` and `yukon.ca` received HTTP 403 Cloudflare anti-bot challenges, and the operator verified directly on 2026-12-02 that Yukon publishes this dataset under Version 2.0 of the Open Government Licence for Government of Yukon Information (`LicenseRef-OGL-Yukon-2.0`), carrying attribution only, commercial use permitted, and no share-alike term.",
+			"operations": {
+				"fetch": {
+					"permission": "permitted",
+					"basis": "publisher-grant",
+					"because": "Open Government Licence for Government of Yukon Information v2.0 permits copying and downloading the Information."
+				},
+				"extract": {
+					"permission": "permitted",
+					"basis": "publisher-grant",
+					"because": "OGL Yukon v2.0 permits adapting and incorporating the Information."
+				},
+				"transform": {
+					"permission": "permitted",
+					"basis": "publisher-grant",
+					"because": "OGL Yukon v2.0 permits adaptation for commercial and non-commercial purposes."
+				},
+				"evaluate": {
+					"permission": "permitted",
+					"basis": "publisher-grant",
+					"because": "Read from `train`."
+				},
+				"train": {
+					"permission": "permitted",
+					"basis": "publisher-grant",
+					"because": "OGL Yukon v2.0 permits commercial adaptation and derived products with attribution and no share-alike term."
+				},
+				"distribute-rows": {
+					"permission": "permitted",
+					"basis": "publisher-grant",
+					"because": "OGL Yukon v2.0 permits publishing and distributing the Information conditioned on source attribution."
+				},
+				"answer-queries": {
+					"permission": "permitted",
+					"basis": "publisher-grant",
+					"because": "Read from `distribute-rows`."
+				},
+				"distribute-derived": {
+					"permission": "permitted",
+					"basis": "publisher-grant",
+					"because": "Read from `distribute-rows`."
+				},
+				"distribute-model": {
+					"permission": "permitted",
+					"basis": "publisher-grant",
+					"because": "OGL Yukon v2.0 permits distributing derived works commercially with attribution and no share-alike term."
+				}
+			},
+			"purposes": {
+				"commercial-use": {
+					"permission": "permitted",
+					"basis": "publisher-grant",
+					"because": "OGL Yukon v2.0 permits commercial use with no non-commercial restriction."
+				},
+				"sale": {
+					"permission": "permitted",
+					"basis": "publisher-grant",
+					"because": "OGL Yukon v2.0 permits commercial distribution of derived products and services with attribution."
+				}
+			},
+			"licenseID": "unchecked-access-free-ca-government-of-yukon"
 		},
 		{
 			"state": "elected",
@@ -122207,6 +122354,38 @@
 			"publisher": "Ministère des Ressources naturelles et des Forêts",
 			"sourceURL": "https://www.donneesquebec.ca/recherche/api/3/action/package_show?id=adresses-quebec",
 			"note": "Primary Données Québec CKAN record and license page retrieved 2026-12-02 and archived at packages/corpus/data/licenses/ca-qc-mrnf-cc-by-4.0.md."
+		},
+		{
+			"sourceID": "ca-property-building-3",
+			"iso2": "CA",
+			"sector": "property-building",
+			"name": "GeoYukon Civic Address Points (address points, through OpenAddresses and Overture addresses)",
+			"status": "verified-corpus",
+			"asserts": ["observation"],
+			"authorityBasis": "Government of Yukon maintains GeoYukon Civic_Address_Point and publishes it under Version 2.0 of the Open Government Licence for Government of Yukon Information",
+			"geometry": "present",
+			"license": "unchecked-access-free-ca-government-of-yukon",
+			"researchPass": "2026-09-30-rights-review",
+			"access": "Overture addresses theme, dataset `OpenAddresses/Yukon` (24,012 rows in 2026-05-20.0)",
+			"publisher": "Government of Yukon",
+			"sourceURL": "https://open.yukon.ca/data/open-government-licence-yukon",
+			"note": "GeoYukon Civic_Address_Point.shp.xml citation and operator verification on 2026-12-02 of Version 2.0 recorded at packages/corpus/data/licenses/ca-yukon-ogl-2.0.md."
+		},
+		{
+			"sourceID": "br-property-building-1",
+			"iso2": "BR",
+			"sector": "property-building",
+			"name": "Cadastro Nacional de Endereços para Fins Estatísticos (CNEFE 2022, through Overture addresses)",
+			"status": "verified-corpus",
+			"asserts": ["observation"],
+			"authorityBasis": "IBGE compiles and publishes Brazil's national statistical address register (CNEFE) from the 2022 Demographic Census",
+			"geometry": "present",
+			"license": "unchecked-access-free-br-instituto-brasileiro-de-geografia-e-estat-sti",
+			"researchPass": "2026-09-30-rights-review",
+			"access": "Overture addresses theme, dataset `br_ibge` (89,899,299 rows in 2026-05-20.0)",
+			"publisher": "Instituto Brasileiro de Geografia e Estatística (IBGE)",
+			"sourceURL": "https://www.ibge.gov.br/estatisticas/sociais/populacao/38734-cadastro-nacional-de-enderecos-para-fins-estatisticos.html",
+			"note": "Operator-authorized provisional registration on 2026-12-02 as LicenseRef-BR-IBGE-Open-Data with attribution recorded at packages/corpus/data/licenses/br-ibge-cnefe-open-data.md."
 		},
 		{
 			"sourceID": "jp-property-building-1",
