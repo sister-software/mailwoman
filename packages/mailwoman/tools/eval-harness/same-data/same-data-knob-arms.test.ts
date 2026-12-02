@@ -10,10 +10,10 @@ describe("parseKnobArms", () => {
 		const arms = parseKnobArms([
 			{ label: "shipped", opts: {} },
 			{ label: "cap 150 km", opts: { postcodeConsistencyMaxMoveKm: 150 } },
-			{ label: "weak either", opts: { spanRescoreWeakResolution: "either", streetCountryHints: ["US"] } },
+			{ label: "extent winner", opts: { extentAdminWinner: true, streetCountryHints: ["US"] } },
 		])
 
-		expect(arms.map((arm) => arm.label)).toEqual(["shipped", "cap 150 km", "weak either"])
+		expect(arms.map((arm) => arm.label)).toEqual(["shipped", "cap 150 km", "extent winner"])
 		expect(arms[1]?.opts).toEqual({ postcodeConsistencyMaxMoveKm: 150 })
 	})
 
@@ -28,11 +28,9 @@ describe("parseKnobArms", () => {
 	})
 
 	it("rejects a value of the wrong type", () => {
-		expect(() => parseKnobArms([{ label: "off", opts: { spanRescore: "false" } }])).toThrow(/expected boolean/)
+		expect(() => parseKnobArms([{ label: "off", opts: { extentAdminWinner: "false" } }])).toThrow(/expected boolean/)
 
-		expect(() => parseKnobArms([{ label: "weak", opts: { spanRescoreWeakResolution: "loose" } }])).toThrow(
-			/expected weak-resolution/
-		)
+		expect(() => parseKnobArms([{ label: "hints", opts: { streetCountryHints: "US" } }])).toThrow(/expected string\[\]/)
 	})
 
 	it("rejects an empty file, a missing opts object and a repeated label", () => {

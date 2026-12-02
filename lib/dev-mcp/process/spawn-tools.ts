@@ -79,7 +79,6 @@ export async function buildSpawnTools(registry: EngineRegistryLike, jobs: JobReg
 					.default("regression")
 					.describe("`all` runs the multi-layer sequence and takes considerably longer."),
 				gazetteer_prior: SwitchPinSchema.default("production"),
-				postcode_country_coherence: SwitchPinSchema.default("production"),
 				candidate: z.string().optional().describe("Candidate ONNX path — required for the held-out layer."),
 				weights_cache: z.string().optional(),
 				tokenizer: z.string().optional(),
@@ -101,10 +100,7 @@ export async function buildSpawnTools(registry: EngineRegistryLike, jobs: JobReg
 					argv.push("--layer", layer)
 				}
 
-				for (const [flag, key] of [
-					["--gazetteer-prior", "gazetteer_prior"],
-					["--postcode-country-coherence", "postcode_country_coherence"],
-				] as const) {
+				for (const [flag, key] of [["--gazetteer-prior", "gazetteer_prior"]] as const) {
 					argv.push(flag, SwitchPinSchema.parse(args[key] ?? "production"))
 				}
 

@@ -9,7 +9,6 @@
 import { dataRootPath } from "@mailwoman/core/data-root"
 import { readLocalJSONFile } from "@mailwoman/core/fs/readers"
 import { pathExists } from "@mailwoman/core/fs/readers/stat"
-import type { VariantAliasExemption } from "@mailwoman/core/geocode"
 import { ServingRole } from "@mailwoman/core/layers"
 import { repoRootPathBuilder } from "@mailwoman/core/paths"
 import type { ResolverBackend } from "@mailwoman/core/resolver"
@@ -148,10 +147,6 @@ export async function createResolverBackend(
 		wofPaths: string | string[]
 		postalCityAliasDB?: string
 		/**
-		 * The candidate backend's variant-alias exemption, defaulting to the backend's own default.
-		 */
-		variantAliasExemption?: VariantAliasExemption
-		/**
 		 * The snapshot of the active selection the caller already read,
 		 * so the backend resolves from its generation.
 		 */
@@ -163,10 +158,7 @@ export async function createResolverBackend(
 	if (candidate) {
 		console.error(`[resolver] candidate-table backend (demo-parity, population-first): ${candidate}`)
 
-		return new mod.WOFCandidateTableLookup({
-			databasePath: candidate,
-			...(opts.variantAliasExemption ? { variantAliasExemption: opts.variantAliasExemption } : {}),
-		})
+		return new mod.WOFCandidateTableLookup({ databasePath: candidate })
 	}
 
 	const wp = opts.wofPaths
@@ -188,29 +180,6 @@ export async function createResolverBackend(
  */
 export function conventionCapitalsPath(): PathBuilder {
 	return repoRootPathBuilder("data", "gazetteer", "capitals-v1.json")
-}
-
-/**
- * How a geocode treats the national-capital promotion among same-name bare-toponym candidates.
- *
- * - `"auto"` promotes when the capitals reference exists and degrades to no
- *   promotion (one stderr line) when it doesn't.
- * - `"required"` promotes and throws when the reference is missing.
- * - `"off"` never promotes.
- */
-export type CapitalTier = "auto" | "required" | "off"
-
-/**
- * Loads the capital index a {@link CapitalTier} asks for, or `null` when the tier is off
- * or the reference is missing under `"auto"`.
- */
-export async function capitalIndexFor(
-	tier: CapitalTier,
-	candidateDB: PathBuilderLike | null
-): Promise<CapitalIndex | null> {
-	if (tier === "off") return null
-
-	return loadCapitalIndex({ candidateDB, missing: tier === "required" ? "throw" : "degrade" })
 }
 
 /**

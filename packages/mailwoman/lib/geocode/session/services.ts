@@ -46,9 +46,9 @@ import type { LayerCatalog } from "#data/catalog"
 import { holdActiveSelection } from "#data/install/retention"
 import { loadBundledPlaceCountry, PlaceCountryService } from "#default/placer"
 import {
-	capitalIndexFor,
 	createResolverBackend,
 	existingWOFDatabasePaths,
+	loadCapitalIndex,
 	resolveCandidateDBPath,
 	resolveWOFDatabasePaths,
 } from "#engine/resolver-backend"
@@ -92,7 +92,7 @@ export const GenerationServices = {
 	candidateDB: createToken<string | null>("candidate-db"),
 	wofPaths: createToken<string[]>("wof-paths"),
 	lookup: createToken<ResolverBackend>("resolver-backend"),
-	capitals: createToken<Awaited<ReturnType<typeof capitalIndexFor>>>("capitals"),
+	capitals: createToken<Awaited<ReturnType<typeof loadCapitalIndex>>>("capitals"),
 	formerDivisions: createToken<FormerDivisionLookup | null>("former-divisions"),
 	regionDatabases: createToken<RegionDatabaseSource>("region-databases"),
 	explicitAddressPoints: createToken<InstanceType<ResolverModule["AddressPointSqliteLookup"]> | null>(
@@ -195,7 +195,6 @@ export function registerLocaleServices(registry: ServiceRegistry, options: Geoco
 
 	registerParsePriorsService(registry, {
 		gazetteerPrior: options.gazetteerPrior,
-		venueHeadPrior: options.venueHeadPrior,
 		label: `locale ${options.locale}`,
 	})
 
@@ -266,13 +265,12 @@ export function registerDataServices(
 				catalog: selection.catalog,
 				dataRoot: options.dataRoot,
 				wofPaths,
-				variantAliasExemption: options.variantAliasExemption,
 			}),
 	})
 
 	defineUnlessProvided(registry, S.capitals, {
 		needs: { candidateDB: S.candidateDB },
-		build: ({ candidateDB }) => capitalIndexFor(options.capitalTier, candidateDB),
+		build: ({ candidateDB }) => loadCapitalIndex({ candidateDB, missing: "degrade" }),
 	})
 
 	// The table is read when the switch is on, and a missing table fails the scope.

@@ -91,7 +91,7 @@ describe("applyAddressPoint's scoping box", () => {
 		const boxes: unknown[] = []
 		const lookup = { find: (query) => (boxes.push(query.bbox), null) } as AddressPointLookup
 
-		await applyAddressPoint(hoodTree({ postcode }).roots, lookup, true)
+		await applyAddressPoint(hoodTree({ postcode }).roots, lookup)
 
 		return boxes[0] as typeof PLACE_BOX
 	}
@@ -113,7 +113,7 @@ describe("applyAddressPoint's ancestor retry", () => {
 		const tree = hoodTree()
 		const { lookup, localities } = registerKeyedTo("City", INSIDE)
 
-		await applyAddressPoint(tree.roots, lookup, false, ancestorsOf)
+		await applyAddressPoint(tree.roots, lookup, ancestorsOf)
 
 		expect(localities).toEqual(["Hood", "Borough", "City"])
 
@@ -126,7 +126,7 @@ describe("applyAddressPoint's ancestor retry", () => {
 		const tree = hoodTree()
 		const { lookup, localities } = registerKeyedTo("County", INSIDE)
 
-		await applyAddressPoint(tree.roots, lookup, false, ancestorsOf)
+		await applyAddressPoint(tree.roots, lookup, ancestorsOf)
 
 		expect(localities).not.toContain("County")
 		expect(localities).not.toContain("Region")
@@ -137,7 +137,7 @@ describe("applyAddressPoint's ancestor retry", () => {
 		const tree = hoodTree()
 		const { lookup } = registerKeyedTo("City", OUTSIDE)
 
-		await applyAddressPoint(tree.roots, lookup, false, ancestorsOf)
+		await applyAddressPoint(tree.roots, lookup, ancestorsOf)
 
 		expect(streetOf(tree.roots).metadata?.["resolution_tier"]).toBeUndefined()
 	})
@@ -146,7 +146,7 @@ describe("applyAddressPoint's ancestor retry", () => {
 		const tree = hoodTree({ box: false })
 		const { lookup, localities } = registerKeyedTo("City", INSIDE)
 
-		await applyAddressPoint(tree.roots, lookup, false, ancestorsOf)
+		await applyAddressPoint(tree.roots, lookup, ancestorsOf)
 
 		expect(localities).toEqual(["Hood"])
 		expect(streetOf(tree.roots).metadata?.["resolution_tier"]).toBeUndefined()
@@ -156,7 +156,7 @@ describe("applyAddressPoint's ancestor retry", () => {
 		const tree = hoodTree()
 		const { lookup, localities } = registerKeyedTo("City", INSIDE)
 
-		await applyAddressPoint(tree.roots, lookup, false)
+		await applyAddressPoint(tree.roots, lookup)
 
 		expect(localities).toEqual(["Hood"])
 	})
@@ -165,7 +165,7 @@ describe("applyAddressPoint's ancestor retry", () => {
 		const tree = hoodTree()
 		const { lookup, localities } = registerKeyedTo("Hood", OUTSIDE)
 
-		await applyAddressPoint(tree.roots, lookup, false, ancestorsOf)
+		await applyAddressPoint(tree.roots, lookup, ancestorsOf)
 
 		expect(localities).toEqual(["Hood"])
 

@@ -1,9 +1,9 @@
 {
 	"definition": "packages/mailwoman/tools/eval-harness/same-data/benchmark-definition.json",
 	"benchmarkID": "same-data-resolver-v1",
-	"version": "1.4.0",
-	"sha256": "edc98b055c5adb45d97e6df2683e15ac26f3127047ba670b4f696130f2b403f0",
-	"frozenAt": "2026-11-05",
+	"version": "1.5.0",
+	"sha256": "f93eacd80d57c19fc3f858877293cb4d82b79f9c52ce75740cc0c37dff4ac099",
+	"frozenAt": "2026-12-02",
 	"note": "Content hash over the definition, keys sorted at every depth. The loader refuses a definition whose hash has moved. What is frozen is the SELECTION RULES, the sampling seed and the decision rule — a rule editable after a result is visible asserts nothing, because the rule that produced the losing panel can be rewritten into the rule that produces the winning one. Changing the definition bumps BOTH the version and this hash.",
 	"changeLog": [
 		{
@@ -35,6 +35,12 @@
 			"frozenAt": "2026-11-05",
 			"sha256": "edc98b055c5adb45d97e6df2683e15ac26f3127047ba670b4f696130f2b403f0",
 			"note": "The ablation arm no longer pins hierarchyCompletion, because the resolver no longer has that option. The pass only ever added a locality interpretation, never a coordinate or a selection, and the default backend never ran it, so the five remaining pins ablate exactly what 1.3.0's six did. Every arm replays exactly as under 1.3.0."
+		},
+		{
+			"version": "1.5.0",
+			"frozenAt": "2026-12-02",
+			"sha256": "f93eacd80d57c19fc3f858877293cb4d82b79f9c52ce75740cc0c37dff4ac099",
+			"note": "Retired the ablation arm and SAME_DATA_RESOLVER_PINS after making the seven always-on resolver passes unconditional (adminCoherence, postcodeConsistency, spanRescore, postalCompoundRecovery, parentFallback, adminContainmentRerank, dependentLocalityContainment). The mailwoman and baseline arms and the five strata are unchanged."
 		}
 	]
 }

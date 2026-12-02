@@ -286,20 +286,6 @@ describe("resolveTree + region-country coherence (Montreal QC)", () => {
 		expect(loc?.metadata?.["region_country_repicked"]).toBeUndefined()
 	})
 
-	it("does not fire when adminCoherence is explicitly false (the opt-out)", async () => {
-		const resolver = createWOFResolver(await makeBackend(CA_POOL))
-
-		const out = await resolver.resolveTree(regionLocalityTree("Montreal", "QC"), {
-			defaultCountry: { country: "US", source: "caller" },
-			adminCoherence: false,
-		})
-
-		const loc = localityOf(out)
-
-		expect(loc?.metadata?.["region_country_repicked"]).toBeUndefined()
-		expect(loc?.metadata?.["resolver_country"]).toBe("US")
-	})
-
 	it("keeps the greedy result when the foreign country has no same-named locality (fail-safe)", async () => {
 		const resolver = createWOFResolver(await makeBackend([QUEBEC, ILLINOIS]))
 

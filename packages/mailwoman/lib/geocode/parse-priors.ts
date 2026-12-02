@@ -16,7 +16,6 @@ import { readLocalBuffer } from "@mailwoman/core/fs/readers"
 import {
 	type AnchorRegionLookupLike,
 	type ClassifierOpts,
-	type CountryFSTLookup,
 	type FSTMatcherLike,
 	streetContextRequirementFor,
 	type VenueHeadLexiconLike,
@@ -72,12 +71,6 @@ export interface LoadParsePriorsOptions {
 	 */
 	fst?: FSTMatcherLike | null
 	/**
-	 * Whether {@link ParsePriors.venueHeadFor} returns a lexicon.
-	 *
-	 * @defaultValue `true`
-	 */
-	venueHeadPrior?: boolean
-	/**
 	 * The directory of dated PFX1 postcode-prefix indexes the anchor-region prior reads
 	 * when the weights package ships none.
 	 *
@@ -124,11 +117,11 @@ export interface ParsePriors {
 	 */
 	anchorRegions: AnchorRegionLookupLike | null
 	/**
-	 * The venue-head lexicon for a country, or `null` when the venue-head prior was not requested.
+	 * The venue-head lexicon for a country.
 	 *
 	 * A `null` country reads the language aggregates and no country table.
 	 */
-	venueHeadFor(country: string | null): VenueHeadLexiconLike | null
+	venueHeadFor(country: string | null): VenueHeadLexiconLike
 	/**
 	 * The venue-head prior's overrides for a country, as {@link venueHeadOptsFor}
 	 * builds them over the loaded street-morphology matcher.
@@ -257,7 +250,6 @@ export async function loadParsePriors(
 		}
 	}
 
-	const venueHeadPrior = options.venueHeadPrior ?? true
 	const lexicons = new Map<string, VenueHeadLexiconLike>()
 	const venueHeadOpts = new Map<string, VenueHeadPriorOpts>()
 
@@ -277,8 +269,6 @@ export async function loadParsePriors(
 			return opts
 		},
 		venueHeadFor: (country) => {
-			if (!venueHeadPrior) return null
-
 			const key = (country ?? "").toUpperCase()
 			let lexicon = lexicons.get(key)
 
@@ -293,80 +283,9 @@ export async function loadParsePriors(
 }
 
 /**
- * Options for {@link createCountryFSTLookup}.
- */
-export interface CountryFSTLookupOptions {
-	/**
-	 * The country of the FST the classifier already parses with, answered without a load.
-	 */
-	primaryCountry: string | null
-	/**
-	 * The FST the classifier already parses with.
-	 */
-	primaryFST: FSTMatcherLike | null
-	/**
-	 * The path of the FST shipped for a country, or `null` when none ships.
-	 */
-	fstPathFor: (country: string) => Promise<PathBuilderLike | string | null>
-	/**
-	 * Receives one message for each country whose FST was found but couldn't be read.
-	 *
-	 * @defaultValue `console.warn`
-	 */
-	onWarn?: (message: string) => void
-}
-
-/**
- * Returns a lookup of the gazetteer FST shipped for each country, loading each one on first use.
- *
- * A country whose FST ships but doesn't load is reported once and answers `null`,
- * so its parse keeps the classifier's own FST.
- */
-export function createCountryFSTLookup(options: CountryFSTLookupOptions): CountryFSTLookup {
-	const warn = options.onWarn ?? ((message: string) => console.warn(`[mailwoman] ${message}`))
-	const primary = options.primaryCountry?.toUpperCase() ?? null
-	const loaded = new Map<string, Promise<FSTMatcherLike | null>>()
-
-	const load = async (country: string): Promise<FSTMatcherLike | null> => {
-		const path = await options.fstPathFor(country)
-
-		if (!path) return null
-
-		try {
-			return deserializeFST(await readLocalBuffer(path))
-		} catch (error) {
-			warn(`failed to load the ${country} gazetteer FST at ${path}: ${(error as Error).message}`)
-
-			return null
-		}
-	}
-
-	return (country) => {
-		const key = country.toUpperCase()
-
-		if (key === primary) return options.primaryFST
-
-		let pending = loaded.get(key)
-
-		if (!pending) {
-			pending = load(key)
-			loaded.set(key, pending)
-		}
-
-		return pending
-	}
-}
-
-/**
- * The switches that select which loaded priors a parse applies.
+ * The selections that pass loaded priors to a parse.
  */
 export interface ParsePriorSelection {
-	/**
-	 * Whether the street-morphology matcher biases a street affix on a numbered segment.
-	 *
-	 * Without it the matcher serves the street-context check at zero emission weight.
-	 */
-	streetMorphologyPrior?: boolean
 	/**
 	 * The venue-head lexicon to apply, or `null` for none.
 	 */
@@ -396,9 +315,8 @@ export type ParsePriorOptions = Partial<
 /**
  * Returns the classifier options that feed the loaded priors to a parse.
  *
- * The FST and the street-context options come from the core helper the runtime pipeline uses,
- * so every path passes the same weights for the same switch.
- * The anchor-region lookup passes only beside an FST, because it confirms an FST match.
+ * The FST and street-context options come from the shared runtime-pipeline helper.
+ * The anchor-region lookup passes only beside an FST because it confirms an FST match.
  */
 export function parsePriorOptions(
 	priors: Pick<ParsePriors, "fst" | "streetMorphology"> & Partial<Pick<ParsePriors, "anchorRegions">>,
@@ -406,10 +324,7 @@ export function parsePriorOptions(
 ): ParsePriorOptions {
 	return {
 		...(priors.fst ? { fst: priors.fst } : {}),
-		...streetContextRequirementFor(
-			{ fst: priors.fst, streetMorphology: priors.streetMorphology },
-			{ streetMorphologyPrior: selection.streetMorphologyPrior ?? false }
-		),
+		...streetContextRequirementFor({ fst: priors.fst, streetMorphology: priors.streetMorphology }),
 		...(priors.fst && priors.anchorRegions ? { anchorRegions: priors.anchorRegions } : {}),
 		...(selection.venueHead ? { venueHead: selection.venueHead } : {}),
 		...(selection.venueHead && selection.venueHeadOpts ? { venueHeadOpts: selection.venueHeadOpts } : {}),

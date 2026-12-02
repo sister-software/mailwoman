@@ -190,8 +190,7 @@ function halfDiagonalM(bbox: unknown): number | null {
  * The admin ladder for a tree, with a dependent locality the resolver placed inside
  * its parent moved ahead of the locality (#2804).
  *
- * The resolver writes the `contained_by_parent` stamp only under its `dependentLocalityContainment`
- * switch, so a tree without the stamp keeps the ladder as it stands.
+ * A tree without the `contained_by_parent` stamp keeps the ladder as it stands.
  */
 function adminPriorityFor(allNodes: readonly AddressNode[]): ReadonlyArray<string> {
 	const ladder = adminLadderForNodes(allNodes)

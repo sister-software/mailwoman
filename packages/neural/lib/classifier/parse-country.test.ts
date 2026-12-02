@@ -3,79 +3,34 @@
 
 import { describe, expect, it } from "vitest"
 
-import { fstForParse, parsePairPrior } from "#classifier/parse-country"
-import { LOCALE_COUNTRIES } from "#labels"
+import { containmentCountry, parsePairPrior } from "#classifier/parse-country"
 import type { PlacetypePairPriorOpts } from "#placetype/pair-prior"
-import type { FSTMatcherLike } from "#prior/fst"
-
-/**
- * Locale logits that read `country` at softmax probability near `probability`.
- */
-function headReading(country: (typeof LOCALE_COUNTRIES)[number], probability: number): number[] {
-	const others = LOCALE_COUNTRIES.length - 1
-	const lead = Math.log(probability / ((1 - probability) / others))
-
-	return LOCALE_COUNTRIES.map((code) => (code === country ? lead : 0))
-}
 
 const pairIndexOf = (country: string): PlacetypePairPriorOpts => ({ index: { country, probe: () => null } })
 
 const US_PAIRS = pairIndexOf("us")
 
 describe("parsePairPrior", () => {
-	it("applies every index when the setting is off, whatever the head reads", () => {
-		expect(parsePairPrior(US_PAIRS, {}, headReading("FR", 0.99))).toBe(US_PAIRS)
+	it("inherits the configured prior by default", () => {
+		expect(parsePairPrior(US_PAIRS, {})).toBe(US_PAIRS)
+		expect(parsePairPrior(US_PAIRS, { placetypePair: "inherit" })).toBe(US_PAIRS)
 	})
 
-	it("refuses the US index on a row the head reads as another country and no caller states one (LB `Mount Lebanon, Lebanon`)", () => {
-		const unstated = { pairIndexOwnCountry: { declaredCountry: null } }
-
-		expect(parsePairPrior(US_PAIRS, unstated, headReading("FR", 0.95))).toBeUndefined()
+	it("disables the prior when placetypePair is off", () => {
+		expect(parsePairPrior(US_PAIRS, { placetypePair: "off" })).toBeUndefined()
 	})
 
-	it("refuses the index when the head is unsure and no caller states a country", () => {
-		const unstated = { pairIndexOwnCountry: { declaredCountry: null } }
-
-		expect(parsePairPrior(US_PAIRS, unstated, headReading("US", 0.5))).toBeUndefined()
-		expect(parsePairPrior(US_PAIRS, unstated, headReading("US", 0.95))).toBe(US_PAIRS)
-	})
-
-	it("lets a stated country decide over the head, so a country outside the head's nine keeps its own index", () => {
+	it("replaces the configured prior with an explicit override", () => {
 		const nz = pairIndexOf("nz")
 
-		expect(parsePairPrior(nz, { pairIndexOwnCountry: { declaredCountry: "NZ" } }, headReading("GB", 0.99))).toBe(nz)
-
-		expect(
-			parsePairPrior(US_PAIRS, { pairIndexOwnCountry: { declaredCountry: "lb" } }, headReading("US", 0.99))
-		).toBeUndefined()
+		expect(parsePairPrior(US_PAIRS, { placetypePair: nz })).toBe(nz)
 	})
 })
 
-/**
- * An FST whose every walk returns null, told apart from another by identity.
- */
-const emptyFST = (): FSTMatcherLike => ({ walk: () => null, walkFrom: () => null, accepting: () => [] })
-
-describe("fstForParse", () => {
-	const usFST = emptyFST()
-	const gbFST = emptyFST()
-	const shipped = (country: string) => (country === "GB" ? gbFST : null)
-
-	it("routes a row the head reads as GB to the GB FST (`Kensington, London` under en-US)", async () => {
-		expect(await fstForParse({ fst: usFST, fstForCountry: shipped }, headReading("GB", 0.99))).toBe(gbFST)
-	})
-
-	it("keeps the session FST when the head reads a country that ships none, or reads none confidently", async () => {
-		expect(await fstForParse({ fst: usFST, fstForCountry: shipped }, headReading("CA", 0.99))).toBe(usFST)
-		expect(await fstForParse({ fst: usFST, fstForCountry: shipped }, headReading("GB", 0.5))).toBe(usFST)
-		expect(await fstForParse({ fst: usFST, fstForCountry: shipped }, null)).toBe(usFST)
-	})
-
-	it("feeds no FST when the parse has none, so routing never turns the prior on", async () => {
-		expect(await fstForParse({ fstForCountry: shipped }, headReading("GB", 0.99))).toBeNull()
-	})
-
-	it("is the session FST without a lookup", async () => {
-		expect(await fstForParse({ fst: usFST }, headReading("GB", 0.99))).toBe(usFST)
+describe("containmentCountry", () => {
+	it("prefers the declared country over the locale head", () => {
+		expect(containmentCountry({ country: "GB", confidence: 0.99 }, "nz")).toBe("NZ")
+		expect(containmentCountry({ country: "GB", confidence: 0.99 }, null)).toBe("GB")
+		expect(containmentCountry(null, null)).toBeNull()
 	})
 })

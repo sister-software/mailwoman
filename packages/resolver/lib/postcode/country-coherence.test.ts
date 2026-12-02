@@ -4,7 +4,6 @@
 import { walkNodes, type AddressNode, type AddressTree } from "@mailwoman/core/decoder"
 import { EMPTY_PLACE_FIELDS } from "@mailwoman/core/resolver"
 import type { ResolvedPlace, ResolverBackend } from "@mailwoman/core/resolver"
-import { stringifyJSON } from "@mailwoman/core/values/json"
 import { describe, expect, it } from "vitest"
 
 import {
@@ -1011,44 +1010,7 @@ describe("firstLocalityValue", () => {
 })
 
 describe("resolveTree + postcode-country coherence", () => {
-	it("resolves '12 Rue de Rivoli, 75001 Paris' to Paris TEXAS with the flag OFF (the reported bug)", async () => {
-		const resolver = createWOFResolver(await makeBackend(RIVOLI_POOL))
-
-		const out = await resolver.resolveTree(addressTree("75001", "Paris"), {
-			defaultCountry: { country: "US", source: "caller" },
-			postcodeCountryCoherence: false,
-		})
-
-		const locality = nodeByTag(out, "locality")
-
-		expect(locality?.metadata?.["resolver_country"]).toBe("US")
-
-		expect(locality?.lat).toBeCloseTo(PC_75001_US.lat, 3)
-		expect(locality?.lon).toBeCloseTo(PC_75001_US.lon, 3)
-		expect(locality?.metadata?.["postcode_city_mismatch"]).toBe(true)
-		expect(locality?.metadata?.["postcode_country_scope"]).toBeUndefined()
-	})
-
-	it("resolves it to Paris, FRANCE with the flag on", async () => {
-		const resolver = createWOFResolver(await makeBackend(RIVOLI_POOL))
-
-		const out = await resolver.resolveTree(addressTree("75001", "Paris"), {
-			defaultCountry: { country: "US", source: "caller" },
-			postcodeCountryCoherence: true,
-		})
-
-		const locality = nodeByTag(out, "locality")
-		expect(locality?.metadata?.["resolver_country"]).toBe("FR")
-		expect(locality?.lat).toBeCloseTo(PARIS_FR.lat, 3)
-		expect(locality?.lon).toBeCloseTo(PARIS_FR.lon, 3)
-		expect(locality?.metadata?.["postcode_city_mismatch"]).toBeUndefined()
-
-		const postcode = nodeByTag(out, "postcode")
-		expect(postcode?.metadata?.["resolver_country"]).toBe("FR")
-		expect(postcode?.lat).toBeCloseTo(PC_75001_FR.lat, 3)
-	})
-
-	it("runs by default when the flag is UNSET (operator-promoted to default-ON 2026-08-05)", async () => {
+	it("resolves '12 Rue de Rivoli, 75001 Paris' to Paris, FRANCE despite US defaultCountry", async () => {
 		const resolver = createWOFResolver(await makeBackend(RIVOLI_POOL))
 
 		const out = await resolver.resolveTree(addressTree("75001", "Paris"), {
@@ -1056,7 +1018,6 @@ describe("resolveTree + postcode-country coherence", () => {
 		})
 
 		const locality = nodeByTag(out, "locality")
-
 		expect(locality?.metadata?.["postcode_country_scope"]).toBe("FR")
 		expect(locality?.metadata?.["resolver_country"]).toBe("FR")
 		expect(locality?.lat).toBeCloseTo(PARIS_FR.lat, 3)
@@ -1073,7 +1034,6 @@ describe("resolveTree + postcode-country coherence", () => {
 
 		const out = await resolver.resolveTree(addressTree("75001", "Paris"), {
 			defaultCountry: { country: "US", source: "caller" },
-			postcodeCountryCoherence: true,
 		})
 
 		for (const tag of ["postcode", "locality"]) {
@@ -1089,7 +1049,6 @@ describe("resolveTree + postcode-country coherence", () => {
 
 		const out = await resolver.resolveTree(addressTree("75001", "Addison"), {
 			defaultCountry: { country: "US", source: "caller" },
-			postcodeCountryCoherence: true,
 		})
 
 		const locality = nodeByTag(out, "locality")
@@ -1098,28 +1057,22 @@ describe("resolveTree + postcode-country coherence", () => {
 		expect(locality?.metadata?.["postcode_country_scope"]).toBeUndefined()
 	})
 
-	it("is byte-identical on the domestic control '62701 Springfield' (flag on vs off)", async () => {
+	it("leaves the domestic control '62701 Springfield' in the US with no override", async () => {
 		const pool = [PC_62701_US, SPRINGFIELD_IL]
 
-		const off = await createWOFResolver(await makeBackend(pool)).resolveTree(addressTree("62701", "Springfield"), {
+		const out = await createWOFResolver(await makeBackend(pool)).resolveTree(addressTree("62701", "Springfield"), {
 			defaultCountry: { country: "US", source: "caller" },
-			postcodeCountryCoherence: false,
 		})
 
-		const on = await createWOFResolver(await makeBackend(pool)).resolveTree(addressTree("62701", "Springfield"), {
-			defaultCountry: { country: "US", source: "caller" },
-			postcodeCountryCoherence: true,
-		})
-
-		expect(stringifyJSON(on)).toBe(stringifyJSON(off))
+		const locality = nodeByTag(out, "locality")
+		expect(locality?.metadata?.["resolver_country"]).toBe("US")
+		expect(locality?.metadata?.["postcode_country_scope"]).toBeUndefined()
 	})
 
 	it("fires WITHOUT a default country when exactly one country makes the pair coherent (the browser-cascade arm)", async () => {
 		const backend = await makeBackend(RIVOLI_POOL)
 
-		const out = await createWOFResolver(backend).resolveTree(addressTree("75001", "Paris"), {
-			postcodeCountryCoherence: true,
-		})
+		const out = await createWOFResolver(backend).resolveTree(addressTree("75001", "Paris"))
 
 		expect(nodeByTag(out, "locality")?.metadata?.["postcode_country_scope"]).toBe("FR")
 	})
@@ -1129,7 +1082,6 @@ describe("resolveTree + postcode-country coherence", () => {
 
 		const out = await createWOFResolver(backend).resolveTree(addressTree(null, "Paris"), {
 			defaultCountry: { country: "US", source: "caller" },
-			postcodeCountryCoherence: true,
 		})
 
 		expect(nodeByTag(out, "locality")?.metadata?.["postcode_country_scope"]).toBeUndefined()
@@ -1141,7 +1093,6 @@ describe("resolveTree + postcode-country coherence", () => {
 
 		const out = await resolver.resolveTree(addressTree("75001", "Paris"), {
 			defaultCountry: { country: "US", source: "caller" },
-			postcodeCountryCoherence: true,
 			postcodeCountryCoherenceThresholdKm: 0.0001,
 		})
 
@@ -1159,7 +1110,6 @@ describe("resolveTree + postcode-country coherence", () => {
 
 		const out = await createWOFResolver(backend).resolveTree(addressTree("75001", "Paris"), {
 			defaultCountry: { country: "US", source: "caller" },
-			postcodeCountryCoherence: true,
 		})
 
 		expect(nodeByTag(out, "locality")?.metadata?.["postcode_country_scope"]).toBeUndefined()

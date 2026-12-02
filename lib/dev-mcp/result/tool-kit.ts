@@ -1,7 +1,6 @@
 // SPDX-FileCopyrightText: Teffen Ellis and Mailwoman contributors
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
-import { VariantAliasExemptionSchema } from "@mailwoman/core/geocode"
 import { ChannelPinsSchema, type QueryIntentMarker } from "@mailwoman/core/pipeline"
 import { stringifyJSON } from "@mailwoman/core/values/json"
 import { ignoreProgress, type ReportProgress } from "@mailwoman/mcp/progress/notifier"
@@ -235,29 +234,14 @@ export const ENGINE_CONFIG_SCHEMA = z
 					"unchecked typo would grade the default model under the candidate's name."
 			),
 		gazetteer_prior: SwitchPinSchema.optional(),
-		venue_head_prior: SwitchPinSchema.optional(),
-		venue_head_bias_scale: z.number().optional(),
-		street_morphology_prior: SwitchPinSchema.optional(),
 		place_country: SwitchPinSchema.optional(),
 		place_country_threshold: z.number().optional(),
-		postcode_country_coherence: SwitchPinSchema.optional(),
 		fork_entity: SwitchPinSchema.optional(),
-		locale_country_prior: SwitchPinSchema.optional(),
-		postcode_shape_coherence: SwitchPinSchema.optional(),
-		postcode_containment_coherence: SwitchPinSchema.optional(),
-		admin_containment_rerank: SwitchPinSchema.optional(),
-		dependent_locality_containment: SwitchPinSchema.optional(),
 		county_designator_fallback: SwitchPinSchema.optional(),
 		former_divisions: SwitchPinSchema.optional(),
 		scope_country_retrieval: SwitchPinSchema.optional(),
-		sibling_locality_containment: SwitchPinSchema.optional(),
 		pair_prior_word_pieces: SwitchPinSchema.optional(),
 		pair_prior_child_postcode_strip: SwitchPinSchema.optional(),
-		pair_index_own_country: SwitchPinSchema.optional(),
-		fst_country_routing: SwitchPinSchema.optional(),
-		poi_venue_tier: SwitchPinSchema.optional(),
-		capital_tier: z.enum(["auto", "required", "off"]).optional(),
-		variant_alias_exemption: VariantAliasExemptionSchema.optional(),
 		channels: ChannelPinsSchema.optional().describe(
 			"Per-channel feed pins over the classifier's five soft-feature channels (anchor, gazetteer, country, " +
 				'street_type, locality_surface). A channel pinned "off" is fed zeros in place of its built features, ' +

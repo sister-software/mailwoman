@@ -298,14 +298,14 @@ describe("resolveTree", () => {
 
 		const input = tree("Lyon", [node("locality", "Lyon", 0, 4, [], "neural", "v1")])
 
-		const result = await resolver.resolveTree(input, { hardCountry: "FI", spanRescore: false })
+		const result = await resolver.resolveTree(input, { hardCountry: "FI" })
 
 		expect(result.roots[0]?.placeID).toBeUndefined()
 		expect(result.roots[0]?.lat).toBeUndefined()
 		expect(result.roots[0]?.source).toBe("neural")
 
 		expect(backend.calls.length).toBeGreaterThan(0)
-		expect(backend.calls.every((c) => c.country === "FI")).toBe(true)
+		expect(backend.calls[0]?.country).toBe("FI")
 	})
 
 	test("respects maxLookups budget", async () => {
@@ -365,9 +365,9 @@ describe("resolveTree", () => {
 
 		const input = tree("Texas", [node("region", "Texas", 0, 5)])
 
-		await resolver.resolveTree(input, { placetypeMap: { country: "country" }, spanRescore: false })
+		await resolver.resolveTree(input, { placetypeMap: { country: "country" } })
 
-		expect(backend.calls).toHaveLength(0)
+		expect(backend.calls.filter((c) => c.placetype === "region")).toHaveLength(0)
 	})
 
 	test("backend errors are caught and the node falls through unchanged", async () => {

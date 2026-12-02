@@ -12,12 +12,12 @@ describe("parseHeldoutArm", () => {
 
 		expect(parseHeldoutArm(root)).toEqual({ label: root, cacheRoot: root, pins: {} })
 
-		const pinned = `${root}#countyDesignatorFallback=on,poiVenueTier=off`
+		const pinned = `${root}#countyDesignatorFallback=on,formerDivisions=off`
 
 		expect(parseHeldoutArm(pinned)).toEqual({
 			label: pinned,
 			cacheRoot: root,
-			pins: { countyDesignatorFallback: "on", poiVenueTier: "off" },
+			pins: { countyDesignatorFallback: "on", formerDivisions: "off" },
 		})
 
 		expect(releaseArmModelPath(pinned)).toBe(releaseArmModelPath(root))
@@ -30,12 +30,15 @@ describe("parseHeldoutArm", () => {
 		expect(() => parseHeldoutArm("#countyDesignatorFallback=on")).toThrow(/no weights cache root/u)
 	})
 
-	it("separates the decoder pins its parses take from the resolver pins, and refuses the FST routing it can't feed", () => {
-		const arm = parseHeldoutArm("/r#pairPriorWordPieces=on,pairIndexOwnCountry=off,poiVenueTier=on")
+	it("separates the decoder pins its parses take from the resolver pins", () => {
+		const arm = parseHeldoutArm("/r#pairPriorWordPieces=on,pairPriorChildPostcodeStrip=off,formerDivisions=on")
 
-		expect(heldoutArmDecoderSettings(arm)).toEqual({ pairPriorWordPieces: true, pairIndexOwnCountry: false })
-		expect(heldoutArmDecoderSettings(parseHeldoutArm("/r#poiVenueTier=on"))).toEqual({})
-		expect(() => parseHeldoutArm("/r#fstCountryRouting=on")).toThrow(/the switches an arm may pin/u)
+		expect(heldoutArmDecoderSettings(arm)).toEqual({
+			pairPriorWordPieces: true,
+			pairPriorChildPostcodeStrip: false,
+		})
+
+		expect(heldoutArmDecoderSettings(parseHeldoutArm("/r#formerDivisions=on"))).toEqual({})
 	})
 })
 
@@ -43,7 +46,7 @@ describe("splitHeldoutArms", () => {
 	it("keeps an arm's comma-separated pins with the arm and splits at the next root", () => {
 		const pinned = "/c#pairPriorWordPieces=on,pairPriorChildPostcodeStrip=on"
 
-		expect(splitHeldoutArms(`${pinned},/d,/e#poiVenueTier=off`)).toEqual([pinned, "/d", "/e#poiVenueTier=off"])
+		expect(splitHeldoutArms(`${pinned},/d,/e#formerDivisions=off`)).toEqual([pinned, "/d", "/e#formerDivisions=off"])
 		expect(splitHeldoutArms("/a, /b")).toEqual(["/a", "/b"])
 
 		expect(parseHeldoutArm(splitHeldoutArms(pinned)[0]!).pins).toEqual({

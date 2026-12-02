@@ -18,7 +18,7 @@ describe("resolveSwitches", () => {
 		}
 	})
 
-	test("an explicit undefined falls back to the default", () => {
-		expect(resolveSwitches({ adminCoherence: null }).adminCoherence).toBe(true)
+	test("an explicit null falls back to the default", () => {
+		expect(resolveSwitches({ includeAncestors: null }).includeAncestors).toBe(false)
 	})
 })

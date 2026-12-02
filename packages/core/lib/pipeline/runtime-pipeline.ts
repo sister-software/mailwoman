@@ -22,7 +22,6 @@ import {
 } from "#pipeline/stage"
 import {
 	DEFAULT_CASE_NORMALIZATION,
-	DEFAULT_PLACER_COUNTRY_USE,
 	WORD_CONSISTENCY_SHIP_DEFAULT,
 	deriveInputMode,
 	isPostcodeFormat,
@@ -37,7 +36,6 @@ import type {
 	LocaleHint,
 	PhraseProposal,
 	PipelineOpts,
-	PlacerCountryUse,
 	PlacetypePairSelection,
 	QueryIntentMarker,
 	QueryKindResult,
@@ -102,18 +100,17 @@ export function isBarePostcodeTree(tree: AddressTree): boolean {
 }
 
 /**
- * Returns the placed country as a hard filter, or `null` when the use is `"prior"`, confidence
- * is too low, the country is outside the safelist, or the caller already set a country.
+ * Returns the placed country as a hard filter when confidence meets the floor.
  *
- * A `null` safelist means {@link HARD_PLACE_COUNTRY_SAFELIST}.
+ * Returns `null` when confidence is low, outside the safelist, or a country is set.
+ *
+ * A `null` safelist falls back to {@link HARD_PLACE_COUNTRY_SAFELIST}.
  */
 export function hardCountryFor(
 	placed: { country: string; confidence: number },
 	existing: Pick<ResolveOpts, "hardCountry" | "defaultCountry">,
-	setting: { use: PlacerCountryUse; safelist: ReadonlySet<string> | null }
+	setting: { safelist: ReadonlySet<string> | null }
 ): string | null {
-	if (setting.use !== "filter") return null
-
 	if (placed.confidence < HARD_PLACE_COUNTRY_MIN_CONF) return null
 
 	if (!(setting.safelist ?? HARD_PLACE_COUNTRY_SAFELIST).has(placed.country)) return null
@@ -319,7 +316,6 @@ export async function runPipeline<FaultStage extends string = PipelineFaultStage
 				{ country: placed.country, confidence: placed.confidence },
 				opts?.resolveOpts ?? {},
 				{
-					use: opts?.placerCountryUse ?? DEFAULT_PLACER_COUNTRY_USE,
 					safelist: opts?.hardCountrySafelist ?? stages.resolver?.artifactCoverage?.hardCountrySafelist ?? null,
 				}
 			)
@@ -443,7 +439,6 @@ export async function runPipeline<FaultStage extends string = PipelineFaultStage
 				caseNormalization: opts?.caseNormalization ?? DEFAULT_CASE_NORMALIZATION,
 				placetypePair: opts?.placetypePair ?? "inherit",
 				streetMorphology: stages.streetMorphology ?? null,
-				streetMorphologyPrior: stages.streetMorphologyPrior ?? false,
 				anchorRegions: stages.anchorRegions ?? null,
 				venueHead: stages.venueHead?.(locale) ?? null,
 				inputMode: deriveInputMode(opts?.inputMode ?? "auto", kind.kind),
@@ -503,24 +498,14 @@ function classifyStage(
 		caseNormalization: CaseNormalization
 		placetypePair: PlacetypePairSelection
 		streetMorphology: FSTMatcherLike | null
-		streetMorphologyPrior: boolean
 		anchorRegions: AnchorRegionLookupLike | null
 		venueHead: VenueHeadStage | null
 		inputMode: InputMode
 		localeHint: string | null
 	}
 ): PipelineStage<string, AddressTree> {
-	const {
-		fst,
-		caseNormalization,
-		placetypePair,
-		streetMorphology,
-		streetMorphologyPrior,
-		anchorRegions,
-		venueHead,
-		inputMode,
-		localeHint,
-	} = knobs
+	const { fst, caseNormalization, placetypePair, streetMorphology, anchorRegions, venueHead, inputMode, localeHint } =
+		knobs
 
 	return {
 		id: StageID.TokenClassify,
@@ -534,7 +519,7 @@ function classifyStage(
 				caseNormalization,
 				enforceWordConsistency: WORD_CONSISTENCY_SHIP_DEFAULT,
 				placetypePair,
-				...streetContextRequirementFor({ fst, streetMorphology }, { streetMorphologyPrior }),
+				...streetContextRequirementFor({ fst, streetMorphology }),
 				...(fst && anchorRegions ? { anchorRegions } : {}),
 				...(venueHead ? { venueHead: venueHead.venueHead } : {}),
 				...(venueHead?.venueHeadOpts ? { venueHeadOpts: venueHead.venueHeadOpts } : {}),
@@ -542,12 +527,6 @@ function classifyStage(
 		recover: (text) => ({ raw: text, roots: [] }),
 	}
 }
-
-/**
- * The street-morphology options the pipeline passes to the classifier.
- * Both weights are zero.
- */
-export const ZEROED_MORPHOLOGY_OPTS = { biasScale: 0, dependentLocalityPenalty: 0 } as const
 
 /**
  * The street-morphology options that bias a street affix at the prior's own weights,
@@ -569,16 +548,12 @@ export const STREET_CONTEXT_POSITIVE_SCALE = 0
  * Returns the street-context classifier options, or an empty object unless both the FST
  * and the street-morphology matcher are available.
  *
- * With `streetMorphologyPrior` the matcher also biases a street affix on a numbered segment.
- * Without it the matcher serves the street-context check at zero emission weight.
+ * The matcher serves the street-context check and biases a street affix on a numbered segment.
  */
-export function streetContextRequirementFor(
-	stages: {
-		fst?: FSTMatcherLike | null
-		streetMorphology?: FSTMatcherLike | null
-	},
-	options: { streetMorphologyPrior?: boolean } = {}
-): {
+export function streetContextRequirementFor(stages: {
+	fst?: FSTMatcherLike | null
+	streetMorphology?: FSTMatcherLike | null
+}): {
 	fstStreetMorphology?: FSTMatcherLike
 	fstStreetMorphologyOpts?: { biasScale: number; dependentLocalityPenalty: number; numberedSegmentOnly?: boolean }
 	fstStreetContextPositiveScale?: number
@@ -586,9 +561,7 @@ export function streetContextRequirementFor(
 	return stages.fst && stages.streetMorphology
 		? {
 				fstStreetMorphology: stages.streetMorphology,
-				fstStreetMorphologyOpts: options.streetMorphologyPrior
-					? { ...NUMBERED_MORPHOLOGY_OPTS }
-					: { ...ZEROED_MORPHOLOGY_OPTS },
+				fstStreetMorphologyOpts: { ...NUMBERED_MORPHOLOGY_OPTS },
 				fstStreetContextPositiveScale: STREET_CONTEXT_POSITIVE_SCALE,
 			}
 		: {}

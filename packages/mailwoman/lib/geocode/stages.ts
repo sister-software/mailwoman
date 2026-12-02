@@ -291,8 +291,6 @@ export function rooftopResolveStage(
 
 			if (addressPoints) {
 				opts.addressPoints = addressPoints
-				// A register's row can state no locality or postcode, so the search around the resolved locality reaches it.
-				opts.addressPointBboxFallback = true
 			}
 
 			let resolved = await runStage(resolveStage, tree, context)
@@ -307,7 +305,6 @@ export function rooftopResolveStage(
 
 				if (scoped) {
 					opts.addressPoints = scoped.lookup
-					opts.addressPointBboxFallback = true
 					changed.push("address-points")
 				}
 

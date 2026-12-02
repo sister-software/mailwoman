@@ -55,7 +55,6 @@ import {
 	type PostcodeCountryScope,
 	stampPostcodeCountryScope,
 } from "#postcode/country-coherence"
-import { type CoordinateOptionalPlace, postcodePrefixResolvedPlace, probePostcodePrefix } from "#postcode/prefix"
 import { applyPostcodeShapeCoherence } from "#postcode/shape-coherence"
 import { applyCountryCode, readRegionCodeAsCountry } from "#resolve/country-code"
 import { applyLandmark } from "#resolve/landmark"
@@ -108,7 +107,7 @@ export function createWOFResolver(backend: ResolverBackend): Resolver {
  * One lookup's pick: the place, its runners-up, and the metadata the walk stamps on the node.
  */
 interface LookupPick {
-	top: CoordinateOptionalPlace
+	top: ResolvedPlace
 	alternatives: ResolvedPlace[]
 	metadata?: Record<string, unknown>
 }
@@ -174,9 +173,9 @@ class WOFResolver implements Resolver {
 		// Every on/off switch resolves against the one defaults table, so the reads below are plain truthiness.
 		const opts: ResolvedOpts = { ...callerOpts, ...resolveSwitches(callerOpts) }
 
-		// Optional early postcode-shape pass.
+		// Early postcode-shape pass.
 		// Runs sync and can only narrow candidates.
-		const shapeVerdict = opts.postcodeShapeCoherence ? applyPostcodeShapeCoherence(tree.roots) : null
+		const shapeVerdict = applyPostcodeShapeCoherence(tree.roots)
 
 		const state: ResolutionState = {
 			lookupsRemaining: opts.maxLookups ?? 10,
@@ -192,15 +191,10 @@ class WOFResolver implements Resolver {
 			scopeCountryRetrieval: opts.scopeCountryRetrieval,
 			parentPlace: opts.parentPlace ? readParentPlace(this.#backend, opts.parentPlace) : null,
 			bareLocalityNode: loneBareLocalityNode(tree, opts.placetypeMap ?? DEFAULT_PLACETYPE_MAP),
-			parentFallback: opts.parentFallback,
+			parentFallback: true,
 			// Only enable unreachable diagnostics when a trace sink exists.
 			...(opts.diagnoseUnreachable && opts.traceSink ? { diagnoseUnreachable: true } : {}),
 			postcode: firstPostcodeValue(tree.roots),
-			// Optional postcode-containment hint for locality lookups.
-			postcodeContainmentCoherence: opts.postcodeContainmentCoherence,
-			// Optional postcode-prefix prior and index.
-			postcodePrefixPrior: opts.postcodePrefixPrior,
-			postcodePrefixIndex: opts.postcodePrefixIndex,
 			// Derive format-implied countries when not provided.
 			postcodeFormatCountries:
 				opts.postcodeFormatCountries ?? countriesFromPostcodeFormat(firstPostcodeValue(tree.roots)),
@@ -211,9 +205,6 @@ class WOFResolver implements Resolver {
 			capitalLevel: opts.capitalLevel,
 			hardCountry: opts.hardCountry,
 			includeAncestors: opts.includeAncestors,
-			// Optional admin containment rerank uses a pre-scanned region qualifier.
-			adminContainmentRerank: opts.adminContainmentRerank,
-			dependentLocalityContainment: opts.dependentLocalityContainment,
 			countyDesignatorFallback: opts.countyDesignatorFallback,
 			...(opts.formerDivisions && opts.formerDivisionLookup
 				? { formerDivisionLookup: opts.formerDivisionLookup, pendingFormerDivisions: new Map() }
@@ -225,7 +216,7 @@ class WOFResolver implements Resolver {
 
 		applyParentPlaceCountry(state)
 
-		// Optional pre-walk postcode-country coherence pass.
+		// Pre-walk postcode-country coherence pass.
 		// This is the only pass allowed to override `defaultCountry`.
 		let postcodeScope: PostcodeCountryScope | null = null
 
@@ -241,11 +232,11 @@ class WOFResolver implements Resolver {
 			}
 		}
 
-		if (opts.postcodeCountryCoherence && state.postcode) {
+		if (state.postcode) {
 			postcodeScope = await findPostcodeCountryScope(tree.roots, this.#backend, {
 				postcode: state.postcode,
 				defaultCountry: state.defaultCountry?.country ?? null,
-				...(shapeVerdict?.narrowing ? { candidateSystems: shapeVerdict.narrowing } : {}),
+				...(shapeVerdict.narrowing ? { candidateSystems: shapeVerdict.narrowing } : {}),
 				...(opts.postcodeCountryCoherenceThresholdKm != null
 					? { thresholdKm: opts.postcodeCountryCoherenceThresholdKm }
 					: {}),
@@ -267,13 +258,11 @@ class WOFResolver implements Resolver {
 		// A later pass that gives one of these nodes a different place removes the walk's ancestors with the old place.
 		const walkedWithAncestors = collectNodes(newRoots, (n) => n.metadata?.["ancestors"] != null)
 
-		if (opts.siblingLocalityContainment) {
-			await applySiblingLocalityContainment(newRoots, this.#backend, {
-				placetype: state.placetypeMap.locality ?? "locality",
-				limit: state.candidatesPerLookup,
-				traceSink: state.traceSink ?? null,
-			})
-		}
+		await applySiblingLocalityContainment(newRoots, this.#backend, {
+			placetype: state.placetypeMap.locality ?? "locality",
+			limit: state.candidatesPerLookup,
+			traceSink: state.traceSink ?? null,
+		})
 
 		// Stamp metadata for postcode-country override.
 		if (postcodeScope) {
@@ -289,54 +278,46 @@ class WOFResolver implements Resolver {
 			}
 		}
 
-		// Admin coherence passes (default on).
-		if (opts.adminCoherence) {
-			// Clear contradictory parent-fallback picks before coherence passes.
-			applyParentFallbackContradiction(newRoots)
-			await applyAdminCoherence(newRoots, this.#backend)
-			// Re-resolve locality when explicit country contradicts it.
-			await applyExplicitCountryCoherence(newRoots, this.#backend)
-			// Re-resolve foreign region/locality pairs blocked by locale scope.
-			await applyRegionCountryCoherence(newRoots, this.#backend, state.defaultCountry?.country ?? null)
-			await applyRegionCity(newRoots, this.#backend)
-			await applyCountryAsRegion(newRoots, this.#backend)
-			await applyVenueAsTown(newRoots, this.#backend)
-			await applyStreetAsTown(newRoots, this.#backend)
+		// Clear contradictory parent-fallback picks before coherence passes.
+		applyParentFallbackContradiction(newRoots)
+		await applyAdminCoherence(newRoots, this.#backend)
+		// Re-resolve locality when explicit country contradicts it.
+		await applyExplicitCountryCoherence(newRoots, this.#backend)
+		// Re-resolve foreign region/locality pairs blocked by locale scope.
+		await applyRegionCountryCoherence(newRoots, this.#backend, state.defaultCountry?.country ?? null)
+		await applyRegionCity(newRoots, this.#backend)
+		await applyCountryAsRegion(newRoots, this.#backend)
+		await applyVenueAsTown(newRoots, this.#backend)
+		await applyStreetAsTown(newRoots, this.#backend)
 
-			if (isCallerScope(state.defaultCountry)) {
-				await applyLocalityAsRegion(newRoots, this.#backend, state.defaultCountry!.country)
-			}
-
-			await applyCountryCode(newRoots, opts.writtenInput ?? tree.raw, this.#backend)
+		if (isCallerScope(state.defaultCountry)) {
+			await applyLocalityAsRegion(newRoots, this.#backend, state.defaultCountry!.country)
 		}
+
+		await applyCountryCode(newRoots, opts.writtenInput ?? tree.raw, this.#backend)
 
 		if (opts.landmarks) {
 			await applyLandmark(newRoots, opts.writtenInput ?? tree.raw, opts.landmarks, opts.outcome ?? null)
 		}
 
-		if (opts.adminCoherence) {
-			await applyVenueAsSublocality(newRoots, this.#backend)
+		await applyVenueAsSublocality(newRoots, this.#backend)
 
-			await applyWholeInputPlace(
-				newRoots,
-				opts.writtenInput ?? tree.raw,
-				this.#backend,
-				isCallerScope(state.defaultCountry) ? state.defaultCountry!.country : null
-			)
-		}
+		await applyWholeInputPlace(
+			newRoots,
+			opts.writtenInput ?? tree.raw,
+			this.#backend,
+			isCallerScope(state.defaultCountry) ? state.defaultCountry!.country : null
+		)
 
 		// The postcode and rooftop passes hold a locality to the same distance from their point.
 		const consistencyThresholdKm = opts.postcodeConsistencyThresholdKm ?? 50
 
-		// Postcode/locality consistency pass (default on).
-		if (opts.postcodeConsistency) {
-			await applyPostcodeConsistency(
-				newRoots,
-				consistencyThresholdKm,
-				opts.postcodeConsistencyMaxMoveKm,
-				opts.extentAdminWinner
-			)
-		}
+		await applyPostcodeConsistency(
+			newRoots,
+			consistencyThresholdKm,
+			opts.postcodeConsistencyMaxMoveKm,
+			opts.extentAdminWinner
+		)
 
 		// A register can key a borough's or neighborhood's addresses to an ancestor's name,
 		// so a miss retries the ancestors.
@@ -344,7 +325,7 @@ class WOFResolver implements Resolver {
 
 		// Optional exact address-point tier.
 		if (opts.addressPoints) {
-			await applyAddressPoint(newRoots, opts.addressPoints, opts.addressPointBboxFallback, ancestorsOf)
+			await applyAddressPoint(newRoots, opts.addressPoints, ancestorsOf)
 		}
 
 		// Optional interpolation tier after exact points.
@@ -352,9 +333,9 @@ class WOFResolver implements Resolver {
 			applyInterpolation(newRoots, opts.interpolation, opts.interpolationRadiusCalibration)
 		}
 
-		// Span-rescore fallback tier (default on).
+		// Span-rescore fallback tier.
 		// Skip when a min-score refusal already occurred.
-		if (opts.spanRescore && state.minScoreRefusals === 0) {
+		if (state.minScoreRefusals === 0) {
 			await applySpanRescore(
 				newRoots,
 				tree.raw,
@@ -372,11 +353,11 @@ class WOFResolver implements Resolver {
 
 		// Retry exact address-point tier once after span-rescore recovery.
 		if (opts.addressPoints) {
-			await applyAddressPoint(newRoots, opts.addressPoints, opts.addressPointBboxFallback, ancestorsOf)
+			await applyAddressPoint(newRoots, opts.addressPoints, ancestorsOf)
 		}
 
 		// A rooftop row keyed by locality name can lie in a namesake of the selected locality.
-		if (opts.addressPoints && opts.postcodeConsistency) {
+		if (opts.addressPoints) {
 			await applyRooftopConsistency(newRoots, consistencyThresholdKm, this.#backend)
 		}
 
@@ -409,18 +390,14 @@ class WOFResolver implements Resolver {
 		return { raw: tree.raw, roots: newRoots }
 	}
 
-	async #walk(
-		node: AddressNode,
-		parentResolved: CoordinateOptionalPlace | null,
-		state: ResolutionState
-	): Promise<AddressNode> {
+	async #walk(node: AddressNode, parentResolved: ResolvedPlace | null, state: ResolutionState): Promise<AddressNode> {
 		// Clone.
 		// The caller's nodes stay as they were passed in.
 		const decorated: AddressNode = { ...node, children: [] }
 
 		const placetype = state.placetypeMap[node.tag as ComponentTag]
 
-		let resolved: CoordinateOptionalPlace | null = null
+		let resolved: ResolvedPlace | null = null
 
 		// Skip lookup for shape-excluded postcode spans.
 		if (placetype && state.lookupsRemaining > 0 && node.value.trim() && !isShapeExcludedPostcode(node)) {
@@ -618,7 +595,7 @@ class WOFResolver implements Resolver {
 		placetype: string,
 		country: string | undefined,
 		candidates: readonly ResolvedPlace[],
-		parentResolved: CoordinateOptionalPlace | null,
+		parentResolved: ResolvedPlace | null,
 		state: ResolutionState,
 		rec: NodeTraceRecorder
 	): Promise<LookupPick | null> {
@@ -649,41 +626,6 @@ class WOFResolver implements Resolver {
 		rec.emit({ id: county.top.id, name: county.top.name, source: COUNTY_DESIGNATOR_FALLBACK })
 
 		return { ...county, metadata: { [COUNTY_DESIGNATOR_FALLBACK]: true } }
-	}
-
-	/**
-	 * The postcode-prefix prior's pick for a `postalcode` lookup that missed,
-	 * when the prior is on and the prefix index holds the code's prefix.
-	 */
-	#postcodePrefixPick(
-		node: AddressNode,
-		placetype: string,
-		country: string | undefined,
-		candidates: readonly ResolvedPlace[],
-		state: ResolutionState,
-		rec: NodeTraceRecorder
-	): LookupPick | null {
-		if (candidates.length || placetype !== "postalcode" || !state.postcodePrefixPrior || !state.postcodePrefixIndex) {
-			return null
-		}
-
-		const probe = probePostcodePrefix(node.value, state.postcodePrefixIndex, country)
-
-		if (!probe) return null
-
-		const metadata: Record<string, unknown> = {
-			postcode_prefix: probe.prefix,
-			postcode_prefix_ancestors: probe.node.ancestors,
-			...(probe.node.radiusP95Km != null ? { postcode_prefix_radius_p95_km: probe.node.radiusP95Km } : {}),
-			...(probe.node.lat != null && probe.node.lon != null ? { coordinate_source: "postcode_prefix" } : {}),
-		}
-
-		rec.check("postcode_prefix_prior")
-		const prefixPlace = postcodePrefixResolvedPlace(probe.prefix, probe.node, state.postcodePrefixIndex)
-
-		rec.emit({ id: prefixPlace.id, name: prefixPlace.name, source: "postcode_prefix" })
-
-		return { top: prefixPlace, alternatives: [], metadata }
 	}
 
 	/**
@@ -754,10 +696,10 @@ class WOFResolver implements Resolver {
 	async #lookupAndPick(
 		node: AddressNode,
 		placetype: string,
-		parentResolved: CoordinateOptionalPlace | null,
+		parentResolved: ResolvedPlace | null,
 		state: ResolutionState
 	): Promise<{
-		top: CoordinateOptionalPlace
+		top: ResolvedPlace
 		alternatives: ResolvedPlace[]
 		/**
 		 * The probe winners the pick passed over.
@@ -779,7 +721,7 @@ class WOFResolver implements Resolver {
 			query.bias = state.bias
 		}
 
-		const parentContainment = applyParentScope(query, node, parentResolved, state)
+		const parentContainment = applyParentScope(query, node, parentResolved)
 
 		const callerParentQualifies = applyCallerParentQualifier(query, state)
 
@@ -808,7 +750,6 @@ class WOFResolver implements Resolver {
 		const subregionQualifies = applySubregionQualifier(query, node, placetype, parentResolved, state)
 
 		const containmentEligible =
-			state.adminContainmentRerank &&
 			placetype === "locality" &&
 			state.regionQualifier != null &&
 			!isCallerScope(state.defaultCountry) &&
@@ -819,13 +760,9 @@ class WOFResolver implements Resolver {
 			query.regionQualifier = state.regionQualifier!
 		}
 
-		// Optional locality postcode hint and containment coherence flag.
+		// Optional locality postcode hint.
 		if (placetype === "locality" && state.postcode) {
 			query.postcode = state.postcode
-
-			if (state.postcodeContainmentCoherence) {
-				query.postcodeContainmentCoherence = true
-			}
 		}
 
 		// The filter is a predicate of each fetch of the span outcome ordering applies to.
@@ -909,10 +846,16 @@ class WOFResolver implements Resolver {
 			}
 		}
 
-		// A designated county span resolves as its region's county, and a missed postcode takes the prefix prior.
-		const recovered =
-			(await this.#countyDesignatorPick(node, placetype, query.country, candidates, parentResolved, state, rec)) ??
-			this.#postcodePrefixPick(node, placetype, query.country, candidates, state, rec)
+		// A designated county span resolves as its region's county.
+		const recovered = await this.#countyDesignatorPick(
+			node,
+			placetype,
+			query.country,
+			candidates,
+			parentResolved,
+			state,
+			rec
+		)
 
 		if (recovered) return recovered
 

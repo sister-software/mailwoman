@@ -317,7 +317,7 @@ export interface PostcodePlace {
 export type PostcodePrefixAncestor = WOFAncestor
 
 /**
- * A PFX1 postcode-prefix node, the partial-code prior's payload ({@link ResolveOpts.postcodePrefixPrior}).
+ * A PFX1 postcode-prefix node.
  *
  * The coordinate is optional and its absence is meaningful.
  * An ancestry-only tier such as Northern Ireland's BT districts includes `ancestors` and no `lat`/`lon`.
@@ -333,16 +333,4 @@ export interface PostcodePrefixNode {
 	lon: number | null
 	radiusP95Km: number | null
 	unitCount: number
-}
-
-/**
- * The PFX1 index the resolver probes, minimal and structural (`probe` plus optional `country`),
- * so `@mailwoman/resolver` consumes an index built in `@mailwoman/neural` without depending on it.
- *
- * `country` is the ISO-3166 alpha-2 the index was built for, in upper case.
- * The resolver only probes an index whose country matches the query's country scope.
- */
-export interface PostcodePrefixIndexLike {
-	probe(prefix: string): PostcodePrefixNode | null
-	readonly country?: string
 }

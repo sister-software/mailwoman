@@ -61,7 +61,6 @@ async function main(): Promise<void> {
 			country: { type: "string" },
 			rows: { type: "string", default: "300" },
 			seed: { type: "string", default: "42" },
-			normalize: { type: "string", default: "true" },
 			"tolerance-km": { type: "string", default: "15" },
 			trace: { type: "string", default: "0" },
 			json: { type: "string" },
@@ -113,8 +112,6 @@ async function main(): Promise<void> {
 			resolver,
 			placeCountry,
 			defaultCountry: { country, source: "caller" },
-			adminContainmentRerank: true,
-			...(values.normalize === "false" ? { normalizeInput: false } : {}),
 		})) as { lat: number | null; lon: number | null; resolution_tier?: string | null }
 
 		const distanceKm =
@@ -152,7 +149,7 @@ async function main(): Promise<void> {
 	}
 
 	console.log(
-		`locale=${locale} country=${country} board=${boardPath} normalize=${values.normalize} rows=${graded.length} resolved=${resolved} accepted@${toleranceKm}km=${accepted} (${((100 * accepted) / graded.length).toFixed(1)}%)`
+		`locale=${locale} country=${country} board=${boardPath} rows=${graded.length} resolved=${resolved} accepted@${toleranceKm}km=${accepted} (${((100 * accepted) / graded.length).toFixed(1)}%)`
 	)
 
 	for (const [register, bucket] of [...byRegister].toSorted()) {

@@ -18,7 +18,7 @@ import { readLocalBuffer, readLocalTextFile } from "@mailwoman/core/fs/readers"
 import { pathExists } from "@mailwoman/core/fs/readers/stat"
 import type { AdminCoherenceReport, GeocodeResult, VariantAliasExemption } from "@mailwoman/core/geocode"
 import { deriveInputMode, type QueryKind } from "@mailwoman/core/pipeline"
-import type { ResolveNodeTrace, WeakResolutionReading } from "@mailwoman/core/resolver"
+import type { ResolveNodeTrace } from "@mailwoman/core/resolver"
 import { tryParsingJSON } from "@mailwoman/core/values/json"
 import { createScorer, NeuralAddressClassifier, type NeuralParseTrace } from "@mailwoman/neural"
 import type { ModelCardToggle } from "@mailwoman/neural/classifier/options"
@@ -29,7 +29,6 @@ import { readDeclaredArtifactFile } from "@mailwoman/neural/weights/channels"
 import type { ServiceRegistry } from "async-init"
 import { resolvePath, type PathBuilder, type PathBuilderLike } from "path-ts"
 
-import type { CapitalTier } from "#engine/resolver-backend"
 import { createBatchGeocodeSessions, type GeocodeBatchConfig } from "#geocode/batch/config"
 import { type DecoderSettings, geocodeParseInputs } from "#geocode/core"
 import type { GeocodeRequestOptions } from "#geocode/session"
@@ -142,24 +141,9 @@ export interface GauntletDepsOptions {
  */
 export interface GauntletResolverPins {
 	/**
-	 * Postcode-country coherence — a (postcode, locality) pair coherent in exactly
-	 * one country overrides a wrong `defaultCountry`.
-	 */
-	postcodeCountryCoherence: SwitchPin
-	/**
 	 * Feed the gazetteer FST prior to the parse.
 	 */
 	gazetteerPrior: SwitchPin
-	/**
-	 * The admin-containment re-rank: a parsed region qualifier participates in
-	 * locality-candidate selection through the candidate gazetteer's ancestors sidecar.
-	 */
-	adminContainmentRerank: SwitchPin
-	/**
-	 * A parsed dependent locality resolves inside its parent through the same sidecar
-	 * and answers the coordinate ahead of the locality (#2804).
-	 */
-	dependentLocalityContainment: SwitchPin
 	/**
 	 * A `locality` span written with its country's county designator resolves as its
 	 * region's county when no locality of that name is in the region.
@@ -175,10 +159,6 @@ export interface GauntletResolverPins {
 	 */
 	scopeCountryRetrieval: SwitchPin
 	/**
-	 * One of two `locality` spans resolves inside the other when the gazetteer contains it there.
-	 */
-	siblingLocalityContainment: SwitchPin
-	/**
 	 * The placetype-pair prior leaves separator pieces unbiased.
 	 */
 	pairPriorWordPieces: SwitchPin
@@ -186,80 +166,18 @@ export interface GauntletResolverPins {
 	 * A segment child's placetype-pair bias leaves out its same-field postcode.
 	 */
 	pairPriorChildPostcodeStrip: SwitchPin
-	/**
-	 * The placetype-pair index applies only when the row's country is the index's country.
-	 *
-	 * A row routed to its own overlay states its country, as a chosen locale does.
-	 * A row routed to the base package states none, and the locale head decides.
-	 */
-	pairIndexOwnCountry: SwitchPin
-	/**
-	 * A row parses with the gazetteer FST of the country the locale head reads, when one ships.
-	 */
-	fstCountryRouting: SwitchPin
-	/**
-	 * The capital-status ranking axis: bounded national-capital promotion on the bare-toponym
-	 * class, read from the candidate `capital` table with a repo-file fallback.
-	 */
-	capitalTier: "production" | CapitalTier
-	/**
-	 * Whether own-name `variant` aliases are exempt from the cross-country primary-preference penalty.
-	 *
-	 * The stamp lives in the candidate build's own-name detector, so against a
-	 * candidate.db without it the exemption matches no row.
-	 */
-	variantAliasExemption: "production" | VariantAliasExemption
-	/**
-	 * The venue tier: upgrade a venue-led address's admin or street answer to the
-	 * poi.db entity with the venue's name near the resolved anchor.
-	 *
-	 * `"on"` degrades to the incumbent answer on a machine without poi.db.
-	 */
-	poiVenueTier: SwitchPin
-	/**
-	 * The venue-head emission prior, read from the head-word table of each row's session country.
-	 */
-	venueHeadPrior: SwitchPin
-	/**
-	 * Multiplier on the venue-head table's biases.
-	 * `"production"` takes the session default.
-	 */
-	venueHeadBiasScale: "production" | number
-	/**
-	 * The street-morphology emission prior on a segment that opens with a house number.
-	 */
-	streetMorphologyPrior: SwitchPin
-	/**
-	 * Which reading of a weak resolution lifts the span-rescore brake.
-	 *
-	 * Three readings exist and the shipped brake is the absence of all of them, so there's no off pin.
-	 */
-	spanRescoreWeakResolution: "production" | WeakResolutionReading
 }
 
 /**
  * The pin set that grades production everywhere.
  */
 export const PRODUCTION_RESOLVER_PINS: Readonly<GauntletResolverPins> = {
-	postcodeCountryCoherence: "production",
 	gazetteerPrior: "production",
-	adminContainmentRerank: "production",
-	dependentLocalityContainment: "production",
 	countyDesignatorFallback: "production",
 	formerDivisions: "production",
 	scopeCountryRetrieval: "production",
-	siblingLocalityContainment: "production",
 	pairPriorWordPieces: "production",
 	pairPriorChildPostcodeStrip: "production",
-	pairIndexOwnCountry: "production",
-	fstCountryRouting: "production",
-	capitalTier: "production",
-	variantAliasExemption: "production",
-	poiVenueTier: "production",
-	venueHeadPrior: "production",
-	venueHeadBiasScale: "production",
-	streetMorphologyPrior: "production",
-	spanRescoreWeakResolution: "production",
 }
 
 /**
@@ -272,25 +190,10 @@ export function resolverPinSessionOptions(pins: GauntletResolverPins): NonNullab
 	return {
 		...switchPinEntry("pairPriorWordPieces", pins.pairPriorWordPieces),
 		...switchPinEntry("pairPriorChildPostcodeStrip", pins.pairPriorChildPostcodeStrip),
-		...switchPinEntry("pairIndexOwnCountry", pins.pairIndexOwnCountry),
-		...switchPinEntry("fstCountryRouting", pins.fstCountryRouting),
-		...switchPinEntry("postcodeCountryCoherence", pins.postcodeCountryCoherence),
-		...switchPinEntry("adminContainmentRerank", pins.adminContainmentRerank),
-		...switchPinEntry("dependentLocalityContainment", pins.dependentLocalityContainment),
 		...switchPinEntry("countyDesignatorFallback", pins.countyDesignatorFallback),
 		...switchPinEntry("formerDivisions", pins.formerDivisions),
 		...switchPinEntry("scopeCountryRetrieval", pins.scopeCountryRetrieval),
-		...switchPinEntry("siblingLocalityContainment", pins.siblingLocalityContainment),
-		...switchPinEntry("poiVenueTier", pins.poiVenueTier),
-		...(pins.spanRescoreWeakResolution === "production"
-			? {}
-			: { spanRescoreWeakResolution: pins.spanRescoreWeakResolution }),
 		...switchPinEntry("gazetteerPrior", pins.gazetteerPrior),
-		...(pins.capitalTier === "production" ? {} : { capitalTier: pins.capitalTier }),
-		...(pins.variantAliasExemption === "production" ? {} : { variantAliasExemption: pins.variantAliasExemption }),
-		...switchPinEntry("venueHeadPrior", pins.venueHeadPrior),
-		...(pins.venueHeadBiasScale === "production" ? {} : { venueHeadBiasScale: pins.venueHeadBiasScale }),
-		...switchPinEntry("streetMorphologyPrior", pins.streetMorphologyPrior),
 	}
 }
 
@@ -304,8 +207,6 @@ export function resolverPinSessionOptions(pins: GauntletResolverPins): NonNullab
 export function describeResolverPins(pins: GauntletResolverPins): string {
 	const entries: string[] = Object.entries(resolverPinSessionOptions(pins)).map(([key, value]) => {
 		if (typeof value === "boolean") return `${key}=${value ? "ON" : "OFF"}`
-
-		if (key === "variantAliasExemption") return `${key}=${value === "applied" ? "ON" : "OFF"}`
 
 		return `${key}=${String(value)}`
 	})

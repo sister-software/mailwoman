@@ -18,7 +18,6 @@ import type { AddressTree } from "@mailwoman/core/decoder"
 import { EMPTY_PLACE_FIELDS } from "@mailwoman/core/resolver"
 import { describe, expect, it } from "vitest"
 
-import { ABLATION_RESOLVE_OPTS } from "#tools/eval-harness/same-data/arms"
 import { BASELINE_SIMILARITY_FLOOR, selectBaseline } from "#tools/eval-harness/same-data/baseline"
 import { loadSameDataDefinition } from "#tools/eval-harness/same-data/definition"
 import { candidatePool, type SameDataCandidate } from "#tools/eval-harness/same-data/fixture"
@@ -130,11 +129,10 @@ describe("same-data scorer (#2261)", () => {
 	})
 })
 
-describe("same-data ablation pins (#2261)", () => {
-	it("pins exactly the options the frozen ruler registers", async () => {
+describe("same-data definition (#2261)", () => {
+	it("loads the frozen ruler with its two registered arms", async () => {
 		const definition = await loadSameDataDefinition()
-		const registered = definition.arms.find((arm) => arm.id === "ablation")?.resolveOpts
 
-		expect(registered).toEqual(ABLATION_RESOLVE_OPTS)
+		expect(definition.arms.map((arm) => arm.id)).toEqual(["mailwoman", "baseline"])
 	})
 })

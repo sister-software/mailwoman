@@ -336,17 +336,4 @@ describe("resolveOptsFrom", () => {
 			postcodeConsistencyMaxMoveKm: 300,
 		})
 	})
-
-	it("turns the whole pass off on its own pin, which is a different arm from any cap", () => {
-		expect(resolveOptsFrom({ postcodeConsistency: "off" }, "none")).toEqual({ postcodeConsistency: false })
-		expect(resolveOptsFrom({ postcodeConsistency: "production" }, "none")).toEqual({})
-	})
-
-	it("carries the #2264 weak-resolution reading verbatim, and nothing when unset", () => {
-		expect(resolveOptsFrom({ spanRescoreWeakResolution: "containment" }, "none")).toEqual({
-			spanRescoreWeakResolution: "containment",
-		})
-
-		expect(resolveOptsFrom({}, "none")).toEqual({})
-	})
 })

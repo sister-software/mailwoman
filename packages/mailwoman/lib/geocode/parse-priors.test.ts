@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
 import { temporaryDirectory } from "@mailwoman/core/fs/temporary"
-import { NUMBERED_MORPHOLOGY_OPTS, ZEROED_MORPHOLOGY_OPTS, type FSTMatcherLike } from "@mailwoman/core/pipeline"
+import { NUMBERED_MORPHOLOGY_OPTS, type FSTMatcherLike } from "@mailwoman/core/pipeline"
 import { createAnchorRegionLookup } from "@mailwoman/neural/labels/postcode/anchor/regions"
 import { describe, expect, it } from "vitest"
 
@@ -42,17 +42,12 @@ describe("loadParsePriors", () => {
 		expect(warnings).toEqual([])
 	})
 
-	it("returns the venue-head lexicon of a country, memoized, and none when the prior is off", async () => {
+	it("returns the venue-head lexicon of a country, memoized", async () => {
 		const priors = await loadParsePriors({}, { gazetteerPrior: false })
 		const gb = priors.venueHeadFor("gb")
 
-		expect(gb).not.toBeNull()
-		expect(gb!.last("gallery")).toBeTypeOf("number")
+		expect(gb.last("gallery")).toBeTypeOf("number")
 		expect(priors.venueHeadFor("GB")).toBe(gb)
-
-		const off = await loadParsePriors({}, { gazetteerPrior: false, venueHeadPrior: false })
-
-		expect(off.venueHeadFor("GB")).toBeNull()
 	})
 })
 
@@ -80,14 +75,10 @@ describe("venueHeadOptsFor", () => {
 })
 
 describe("parsePriorOptions", () => {
-	it("passes the numbered-segment weights with the prior on and the zeroed weights with it off", () => {
+	it("passes the numbered-segment weights whenever both FST matchers are loaded", () => {
 		const priors = { fst: MATCHER, streetMorphology: MATCHER }
 
-		expect(parsePriorOptions(priors, { streetMorphologyPrior: true }).fstStreetMorphologyOpts).toEqual(
-			NUMBERED_MORPHOLOGY_OPTS
-		)
-
-		expect(parsePriorOptions(priors, {}).fstStreetMorphologyOpts).toEqual(ZEROED_MORPHOLOGY_OPTS)
+		expect(parsePriorOptions(priors, {}).fstStreetMorphologyOpts).toEqual(NUMBERED_MORPHOLOGY_OPTS)
 		expect(parsePriorOptions(priors, {}).fst).toBe(MATCHER)
 	})
 

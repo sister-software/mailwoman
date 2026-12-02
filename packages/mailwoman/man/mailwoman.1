@@ -74,10 +74,6 @@ Options:
   \-\-locale <string>                           BCP\-47 locale (default: en\-US)
   \-\-default\-country <string>                  Resolver country scope
   \-\-country\-scope <string>                    Locale country\-scoping policy (default: auto)
-  \-\-[no\-]admin\-coherence                      Joint admin consistency (default: true)
-  \-\-[no\-]postcode\-country\-coherence           Postcode country consistency (default: true)
-  \-\-[no\-]postcode\-shape\-coherence             Postcode shape consistency (default: true)
-  \-\-postcode\-containment\-coherence            Postcode containment reranking (default: false)
   \-\-neural                                    Use neural\-only path (default: false)
   \-\-[no\-]poi                                  Enable POI query detection (default: true)
   \-\-download\-weights                          Download missing weights (default: false)
@@ -126,38 +122,12 @@ Options:
                                               region selection.
   \-\-interp\-calibration <multiplier>           Force one interpolation uncertainty calibration
                                               multiplier.
-  \-\-locale\-country\-prior                      Use a withheld locale country as a soft resolver
-                                              ranking prior. (default: false)
   \-\-[no\-]gazetteer\-prior                      Feed the gazetteer FST prior to the parse;
                                               \-\-no\-gazetteer\-prior disables it. (default: true)
-  \-\-[no\-]venue\-head\-prior                     Feed the venue\-head prior, from
-                                              @mailwoman/poi\-taxonomy's head\-word table, to the
-                                              parse; \-\-no\-venue\-head\-prior disables it. (default:
-                                              true)
-  \-\-venue\-head\-bias\-scale <multiplier>        Multiplier on the venue\-head table's biases. (default:
-                                              2)
-  \-\-[no\-]street\-morphology\-prior              Bias a trailing street\-type affix toward the street
-                                              labels when its segment opens with a house number;
-                                              \-\-no\-street\-morphology\-prior disables it. (default:
-                                              true)
   \-\-[no\-]place\-country                        Use the coarse\-placer country prior;
                                               \-\-no\-place\-country disables it. (default: true)
-  \-\-[no\-]postcode\-country\-coherence           Allow coherent postcode/locality evidence to override
-                                              a wrong country scope. (default: true)
   \-\-[no\-]fork\-entity                          Probe POI data for exact entities when a fork parse
                                               doesn't resolve. (default: true)
-  \-\-[no\-]postcode\-shape\-coherence             Exclude a postcode span whose shape fits no postcode
-                                              syntax of a country the address mentions. (default:
-                                              true)
-  \-\-postcode\-containment\-coherence            Opt into postcode\-centroid locality reranking.
-                                              (default: false)
-  \-\-[no\-]admin\-containment\-rerank             Region\-qualifier containment reranking of locality
-                                              candidates; \-\-no\-admin\-containment\-rerank disables it.
-                                              (default: true)
-  \-\-[no\-]dependent\-locality\-containment       Resolve a parsed dependent locality inside its parent
-                                              and answer its point;
-                                              \-\-no\-dependent\-locality\-containment disables it
-                                              (#2804). (default: true)
   \-\-county\-designator\-fallback                Resolve a locality span written with its country's
                                               county designator (Harris County, TX) as the region's
                                               county when no locality of that name is there.
@@ -170,22 +140,12 @@ Options:
                                               them after the importance rerank. A hard scope also
                                               reports the same\-name places it excluded. (default:
                                               false)
-  \-\-[no\-]sibling\-locality\-containment         Resolve one of two locality spans inside the other
-                                              when the gazetteer contains it there (Kensington,
-                                              London). (default: true)
   \-\-pair\-prior\-word\-pieces                    Leave the comma after a place\-pair child unbiased,
                                               biasing only the pieces with letters or digits.
                                               (default: false)
   \-\-pair\-prior\-child\-postcode\-strip           Keep a place\-pair child's bias off the postcode in its
                                               own segment (Sutton Coldfield B72 1PU). (default:
                                               false)
-  \-\-pair\-index\-own\-country                    Apply the place\-pair index only when the address's
-                                              country is the index's country. The country is the
-                                              default country, a chosen locale's country, or the
-                                              locale head's verdict. (default: false)
-  \-\-fst\-country\-routing                       Parse with the gazetteer FST of the country the locale
-                                              head reads, when one ships for that country. Otherwise
-                                              the locale's FST applies. (default: false)
   \-\-parent <wof id>                           A parent place that scopes every lookup, such as a
                                               borough, city, region or country WOF id.
   \-\-parent\-scope <string>                     How \-\-parent acts. Hard keeps only places its lineage
@@ -201,28 +161,10 @@ Options:
                                               head when no \-\-outcome\-hint is set. Off by default
                                               until a release verdict, and it needs a model with an
                                               outcome head. (default: false)
-  \-\-venue\-head\-and\-street\-probe               Split an unresolved query ending in a street span into
-                                              a venue head and street, answering when one matching
-                                              POI row sits on that street. (default: false)
   \-\-venue\-whole\-name\-with\-street\-generic      Let the whole\-input POI probe answer a query with a
                                               street\-type word when one physical POI entity holds
                                               the entire normalized input as its name key. (default:
                                               false)
-  \-\-venue\-namesake\-cross\-country              Let venue namesake locality repicking consider
-                                              runner\-up localities in other countries when neither
-                                              the caller nor the address stated a country. (default:
-                                              false)
-  \-\-glued\-house\-number\-retry                  Retry a coarse or unresolved geocode after splitting a
-                                              glued digit run from a following word (such as
-                                              130Baird Street to 130 Baird Street), keeping the
-                                              retry only at a strictly finer tier. (default: false)
-  \-\-capital\-tier <string>                     Bounded national\-capital promotion on bare city names:
-                                              auto (skip when the capitals reference is missing),
-                                              required (fail when it is missing), or off. (default:
-                                              auto)
-  \-\-variant\-alias\-exemption <string>          Whether own\-name variant aliases keep their holder's
-                                              rank in cross\-country contests: applied or
-                                              not_applied. (default: applied)
   \-\-place\-country\-threshold <probability>     Coarse\-placer abstention threshold. (default: 0.9)
   \-\-format <string>                           Output format. (default: json)
   \-\-json                                      Shorthand for \-\-format json. (default: false)

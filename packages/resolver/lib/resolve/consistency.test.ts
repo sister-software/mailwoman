@@ -89,7 +89,6 @@ describe("resolveTree + postcodeConsistency (Change A)", () => {
 
 		const out = await resolver.resolveTree(tree([postcodeNode(), localityNode()]), {
 			defaultCountry: { country: "FR", source: "caller" },
-			postcodeConsistency: true,
 		})
 
 		const loc = out.roots.find((n) => n.tag === "locality")!
@@ -103,7 +102,6 @@ describe("resolveTree + postcodeConsistency (Change A)", () => {
 
 		const out = await resolver.resolveTree(tree([postcodeNode(), localityNode()]), {
 			defaultCountry: { country: "FR", source: "caller" },
-			postcodeConsistency: true,
 			postcodeConsistencyMaxMoveKm: Infinity,
 		})
 
@@ -119,7 +117,6 @@ describe("resolveTree + postcodeConsistency (Change A)", () => {
 
 		const out = await resolver.resolveTree(tree([postcodeNode(), localityNode()]), {
 			defaultCountry: { country: "FR", source: "caller" },
-			postcodeConsistency: true,
 			postcodeConsistencyMaxMoveKm: 200,
 		})
 
@@ -137,7 +134,6 @@ describe("resolveTree + postcodeConsistency (Change A)", () => {
 
 		const out = await resolver.resolveTree(tree([postcodeNode(), localityNode()]), {
 			defaultCountry: { country: "FR", source: "caller" },
-			postcodeConsistency: true,
 		})
 
 		const loc = out.roots.find((n) => n.tag === "locality")!
@@ -153,7 +149,6 @@ describe("resolveTree + postcodeConsistency (Change A)", () => {
 
 		const out = await resolver.resolveTree(tree([postcodeNode(), localityNode()]), {
 			defaultCountry: { country: "FR", source: "caller" },
-			postcodeConsistency: true,
 			postcodeConsistencyMaxMoveKm: 1000,
 		})
 
@@ -170,7 +165,6 @@ describe("resolveTree + postcodeConsistency (Change A)", () => {
 
 		const out = await resolver.resolveTree(tree([postcodeNode(), localityNode()]), {
 			defaultCountry: { country: "FR", source: "caller" },
-			postcodeConsistency: true,
 			postcodeConsistencyMaxMoveKm: 1,
 		})
 
@@ -184,7 +178,6 @@ describe("resolveTree + postcodeConsistency (Change A)", () => {
 
 		const out = await resolver.resolveTree(tree([postcodeNode(), localityNode()]), {
 			defaultCountry: { country: "FR", source: "caller" },
-			postcodeConsistency: true,
 		})
 
 		const loc = out.roots.find((n) => n.tag === "locality")!
@@ -193,39 +186,11 @@ describe("resolveTree + postcodeConsistency (Change A)", () => {
 		expect(loc.metadata?.postcode_city_mismatch).toBeUndefined()
 	})
 
-	it("DEFAULT (ON since the 2026-07-04 promote): unset opts re-pick the consistent instance", async () => {
-		const resolver = createWOFResolver(await makeBackend([PC, SP_FAR, SP_NEAR]))
-
-		const out = await resolver.resolveTree(tree([postcodeNode(), localityNode()]), {
-			defaultCountry: { country: "FR", source: "caller" },
-		})
-
-		const loc = out.roots.find((n) => n.tag === "locality")!
-
-		expect(loc.placeID).toBe("wof:2") // the postcode-consistent instance wins by default now
-		expect(loc.metadata?.postcode_repicked).toBe(true)
-	})
-
-	it("is byte-stable when postcodeConsistency is EXPLICITLY false (keeps the wrong top match)", async () => {
-		const resolver = createWOFResolver(await makeBackend([PC, SP_FAR, SP_NEAR]))
-
-		const out = await resolver.resolveTree(tree([postcodeNode(), localityNode()]), {
-			defaultCountry: { country: "FR", source: "caller" },
-			postcodeConsistency: false,
-		})
-
-		const loc = out.roots.find((n) => n.tag === "locality")!
-
-		expect(loc.placeID).toBe("wof:1")
-		expect(loc.lat).toBeCloseTo(44)
-	})
-
 	it("no-ops when no postcode resolved (no anchor to disambiguate against)", async () => {
 		const resolver = createWOFResolver(await makeBackend([SP_FAR, SP_NEAR]))
 
 		const out = await resolver.resolveTree(tree([localityNode()]), {
 			defaultCountry: { country: "FR", source: "caller" },
-			postcodeConsistency: true,
 		})
 
 		const loc = out.roots.find((n) => n.tag === "locality")!

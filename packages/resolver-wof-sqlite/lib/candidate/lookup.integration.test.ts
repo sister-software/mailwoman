@@ -1,11 +1,10 @@
 // SPDX-FileCopyrightText: Teffen Ellis and Mailwoman contributors
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
-import { walkNodes, type AddressNode, type AddressTree } from "@mailwoman/core/decoder"
+import { walkNodes, type AddressTree } from "@mailwoman/core/decoder"
 import { temporaryDirectory, type TemporaryDirectory } from "@mailwoman/core/fs/temporary"
 import { copyFileTo } from "@mailwoman/core/fs/writers"
 import { createWOFResolver } from "@mailwoman/resolver"
-import { haversine } from "@mailwoman/spatial/geometries/point/distance"
 import { DatabaseClient } from "@mailwoman/sqlite/client"
 import type { PathBuilder, PathBuilderLike } from "path-ts"
 import { afterAll, beforeAll, describe, expect, test } from "vitest"
@@ -13,7 +12,6 @@ import { afterAll, beforeAll, describe, expect, test } from "vitest"
 import { buildCandidateTable } from "#build/candidate"
 import { WOFCandidateTableLookup } from "#candidate/lookup"
 import { ALIAS_SEPARATOR } from "#fts"
-import type { FindPlaceQuery } from "#lookup/types"
 import { rankByPrimaryPreference } from "#ranking/primary-preference"
 import type { WOFDatabase } from "#schema"
 
@@ -760,47 +758,10 @@ describe("RankByPrimaryPreference — variant-alias exemption (opt-in)", () => {
 	})
 })
 
-describe("Postcode-containment coherence (Mechanism 2)", () => {
-	const ANCHOR = { lat: 37.75, lon: -122.42 }
-	const SANSOME_BIG = 720
-	const SANSOME_MID = 721
+describe("Postal-city candidate short-circuit", () => {
 	const SANSOME_SMALL = 722
 
-	const node = (over: Partial<AddressNode> & Pick<AddressNode, "tag" | "value">): AddressNode => ({
-		start: 0,
-		end: over.value.length,
-		confidence: 0.95,
-		children: [],
-		...over,
-	})
-
-	const tree = (...roots: AddressNode[]): AddressTree => ({
-		raw: roots.map((r) => r.value).join(" "),
-		roots,
-	})
-
-	const sansomeQuery = (extra: Partial<FindPlaceQuery> = {}): FindPlaceQuery => ({
-		text: "Sansome",
-		placetype: "locality",
-		country: "US",
-		limit: 5,
-		...extra,
-	})
-
-	function tagged(roots: readonly AddressNode[], tag: string): AddressNode[] {
-		const out: AddressNode[] = []
-
-		for (const n of walkNodes(roots)) {
-			if (n.tag === tag) {
-				out.push(n)
-			}
-		}
-
-		return out
-	}
-
-	test("B2-1: the postal-city short-circuit is untouched — an exact (name, postcode) hit wins with the flag on or off", async () => {
-		// The postal-city table is added to a copy, because the B2-2 tests below read the artifact without one.
+	test("an exact (name, postcode) hit in postal_city_candidate wins", async () => {
 		const postalCityPath = scratch.path("candidate-postal-city.db")
 		await copyFileTo(candidatePath, postalCityPath)
 
@@ -821,98 +782,16 @@ describe("Postcode-containment coherence (Mechanism 2)", () => {
 
 		using lk = new WOFCandidateTableLookup({ databasePath: postalCityPath })
 
-		const off = await lk.findPlace(sansomeQuery({ postcode: "94101" }))
-		const on = await lk.findPlace(sansomeQuery({ postcode: "94101", postcodeContainmentCoherence: true }))
-
-		expect(on).toEqual(off)
-		expect(on).toHaveLength(1)
-		expect(on[0]!.id).toBe(SANSOME_SMALL)
-	})
-
-	test("B2-2: in-check rows sort by distance first, the out-check tail keeps its population order", async () => {
-		using lk = new WOFCandidateTableLookup({ databasePath: candidatePath })
-
-		const hits = await lk.findPlace(sansomeQuery({ postcode: "94101", postcodeContainmentCoherence: true }))
-
-		expect(hits.map((c) => c.id)).toEqual([SANSOME_SMALL, SANSOME_BIG, SANSOME_MID])
-
-		expect(haversine(ANCHOR.lat, ANCHOR.lon, hits[0]!.lat, hits[0]!.lon)).toBeLessThanOrEqual(5)
-	})
-
-	test("B2-2: the postcode-removed arm is unchanged — and the gap the bar claims is real", async () => {
-		using lk = new WOFCandidateTableLookup({ databasePath: candidatePath })
-
-		const bare = await lk.findPlace(sansomeQuery())
-		expect(bare.map((c) => c.id)).toEqual([SANSOME_BIG, SANSOME_MID, SANSOME_SMALL])
-
-		const flagless = await lk.findPlace(sansomeQuery({ postcode: "94101" }))
-		expect(flagless.map((c) => c.id)).toEqual([SANSOME_BIG, SANSOME_MID, SANSOME_SMALL])
-
-		expect(haversine(ANCHOR.lat, ANCHOR.lon, bare[0]!.lat, bare[0]!.lon)).toBeGreaterThan(25)
-	})
-
-	test("B2-2: an anchor miss abstains — a postcode the table doesn't carry leaves the order untouched", async () => {
-		using lk = new WOFCandidateTableLookup({ databasePath: candidatePath })
-
-		const hits = await lk.findPlace(sansomeQuery({ postcode: "99999", postcodeContainmentCoherence: true }))
-		expect(hits.map((c) => c.id)).toEqual([SANSOME_BIG, SANSOME_MID, SANSOME_SMALL])
-	})
-
-	test("B2-2: a single-row candidate set is a no-op — the rung only fires when there is a tie to break", async () => {
-		using lk = new WOFCandidateTableLookup({ databasePath: candidatePath })
-
-		const [hit] = await lk.findPlace({
-			text: "Chicago",
+		const hits = await lk.findPlace({
+			text: "Sansome",
 			placetype: "locality",
+			country: "US",
 			postcode: "94101",
-			postcodeContainmentCoherence: true,
+			limit: 5,
 		})
 
-		expect(hit?.id).toBe(200)
-		expect(hit?.name).toBe("Chicago")
-	})
-
-	test("B2-2 resolver-level: postcode present → the ≤5 km locality; postcode removed → population-first far away", async () => {
-		using lk = new WOFCandidateTableLookup({ databasePath: candidatePath })
-
-		const resolver = createWOFResolver(lk)
-
-		const withPC = await resolver.resolveTree(
-			tree(node({ tag: "locality", value: "Sansome" }), node({ tag: "postcode", value: "94101" })),
-			{ postcodeContainmentCoherence: true }
-		)
-
-		const sansPostcode = await resolver.resolveTree(tree(node({ tag: "locality", value: "Sansome" })), {})
-
-		const near = tagged(withPC.roots, "locality")[0]!
-		const far = tagged(sansPostcode.roots, "locality")[0]!
-
-		expect(near.placeID).toBe("wof:722")
-		expect(far.placeID).toBe("wof:720")
-		expect(haversine(ANCHOR.lat, ANCHOR.lon, near.lat!, near.lon!)).toBeLessThanOrEqual(5)
-		expect(haversine(ANCHOR.lat, ANCHOR.lon, far.lat!, far.lon!)).toBeGreaterThan(25)
-	})
-
-	test("B2-3: the double-repair arms agree — postcodeConsistency ON vs OFF pick the same locality", async () => {
-		using lk = new WOFCandidateTableLookup({ databasePath: candidatePath })
-
-		const resolver = createWOFResolver(lk)
-
-		const mkTree = () => tree(node({ tag: "locality", value: "Sansome" }), node({ tag: "postcode", value: "94101" }))
-
-		const withConsistency = await resolver.resolveTree(mkTree(), { postcodeContainmentCoherence: true })
-
-		const withoutConsistency = await resolver.resolveTree(mkTree(), {
-			postcodeContainmentCoherence: true,
-			postcodeConsistency: false,
-		})
-
-		const a = tagged(withConsistency.roots, "locality")[0]!
-		const b = tagged(withoutConsistency.roots, "locality")[0]!
-
-		expect(a.placeID).toBe("wof:722")
-		expect(b.placeID).toBe(a.placeID)
-		expect(a.lat).toBeCloseTo(37.76, 2)
+		expect(hits).toHaveLength(1)
+		expect(hits[0]!.id).toBe(SANSOME_SMALL)
 	})
 })
 

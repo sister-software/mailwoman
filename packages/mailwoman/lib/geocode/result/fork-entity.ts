@@ -659,20 +659,21 @@ export function probeVenueNearAnchor(
 }
 
 /**
- * Applies the fork-entity probe, then the optional near-anchor venue refinement.
+ * Applies the fork-entity probe, then the near-anchor venue refinement.
  *
- * The fork probe runs only for a declared fork with no coordinate.
- * When `poiVenueTier` is set, a parsed venue with no coordinate takes the same exact-name probe,
- * so `Buckingham Palace` parsed as one venue span resolves without a locality to anchor it.
+ * The fork probe runs for a declared fork with no coordinate.
+ * A parsed venue with no coordinate takes the same exact-name probe.
+ *
+ * `Buckingham Palace` as one venue span resolves without a locality.
  *
  * The probe answers only when one entity holds the name.
- * The refinement runs only when `poiVenueTier` is set and the current tier is `admin` or `street`.
+ * The refinement runs when the current tier is `admin`, `postcode`, or `street`.
  *
- * A bare input whose kind verdict is `landmark`, with no resolved node that covers the
- * whole input, takes the exact-name probe on the whole input, so `Empire State Building`
- * answers from the POI layer rather than from the locality Empire its first word matched.
- * The parse may label the name as admin words or as one venue span, and a venue span counts only when
- * it covers the input, because a shorter span beside other components is the near-anchor search's case.
+ * A bare landmark with no full-input resolved node takes the exact-name probe.
+ * `Empire State Building` answers from the POI layer rather than the locality Empire.
+ *
+ * A venue span counts here only when it covers the whole input.
+ * A shorter venue span beside other components takes the near-anchor search instead.
  */
 export function applyEntityTiers(
 	result: ForkEntityAnswerTarget & {
@@ -686,8 +687,6 @@ export function applyEntityTiers(
 		poiLookup?: ForkEntityProbeOpts["lookup"]
 		isStreetGeneric?: ForkEntityProbeOpts["isStreetGeneric"]
 		rowFitsVenueHead?: ForkEntityProbeOpts["rowFitsVenueHead"]
-		poiVenueTier?: boolean
-		venueHeadAndStreetProbe?: boolean
 		venueWholeNameWithStreetGeneric?: boolean
 		hasStreetNear?: VenueHeadAndStreetProbeOpts["hasStreetNear"]
 		/**
@@ -719,7 +718,6 @@ export function applyEntityTiers(
 	const bareForeignScriptAdmin = isBareForeignScriptAdminAnswer(result, resolvedRoots, parseInput)
 
 	if (
-		deps.poiVenueTier === true &&
 		deps.kind === "landmark" &&
 		(!result.venue || normalizeLocalityForKey(result.venue) === normalizeLocalityForKey(parseInput)) &&
 		deps.poiLookup &&
@@ -735,7 +733,7 @@ export function applyEntityTiers(
 		}
 	}
 
-	if (deps.poiVenueTier === true && result.lat === null && result.venue && deps.poiLookup && deps.isStreetGeneric) {
+	if (result.lat === null && result.venue && deps.poiLookup && deps.isStreetGeneric) {
 		const entity = probeForkEntity(result.venue, {
 			lookup: deps.poiLookup,
 			isStreetGeneric: deps.isStreetGeneric,
@@ -755,7 +753,6 @@ export function applyEntityTiers(
 	// A bare street (`Rodeo Drive`) also has no coordinate, so the probe refuses an input
 	// holding a street-type word and a parse holding a street, as the fork probe does.
 	if (
-		deps.poiVenueTier === true &&
 		(result.lat === null || bareForeignScriptAdmin) &&
 		!result.venue &&
 		!result.street &&
@@ -781,13 +778,7 @@ export function applyEntityTiers(
 		}
 	}
 
-	if (
-		deps.poiVenueTier === true &&
-		deps.venueHeadAndStreetProbe === true &&
-		result.lat === null &&
-		deps.poiLookup &&
-		deps.isStreetGeneric
-	) {
+	if (result.lat === null && deps.poiLookup && deps.isStreetGeneric) {
 		const parsedPair = result.venue && result.street ? { head: result.venue, street: result.street } : null
 		const probeInput = result.venue && !result.street ? result.venue : parseInput
 
@@ -827,11 +818,9 @@ function venueNearAnswer(
 	deps: {
 		poiLookup?: ForkEntityProbeOpts["lookup"]
 		isStreetGeneric?: ForkEntityProbeOpts["isStreetGeneric"]
-		poiVenueTier?: boolean
 	}
 ): ForkEntityHit | null {
 	if (
-		deps.poiVenueTier !== true ||
 		!deps.poiLookup ||
 		!result.venue ||
 		result.lat === null ||
@@ -892,7 +881,7 @@ function hasExplicitCountryAnchor(roots: readonly AddressNode[]): boolean {
  *
  * The first such runner-up in the resolver's order replaces the pick.
  *
- * Foreign namesakes also qualify when `venueNamesakeCrossCountry` is on with no country.
+ * Foreign namesakes also qualify when neither the caller nor the address states a country.
  *
  * A node with a street, house number or postcode coordinate stays as resolved.
  * Those components anchor the venue search themselves.
@@ -904,14 +893,12 @@ export function repickLocalityByVenue(
 	deps: {
 		poiLookup?: ForkEntityProbeOpts["lookup"]
 		isStreetGeneric?: ForkEntityProbeOpts["isStreetGeneric"]
-		poiVenueTier?: boolean
-		venueNamesakeCrossCountry?: boolean
 		explicitCountry?: boolean
 	}
 ): boolean {
 	const lookup = deps.poiLookup
 
-	if (deps.poiVenueTier !== true || !lookup) return false
+	if (!lookup) return false
 
 	const venue = collectNodes(roots, (node) => node.tag === "venue" && !!node.value.trim())[0]?.value
 	const locality = collectNodes(roots, (node) => node.tag === "locality" && node.lat != null && node.lon != null)[0]
@@ -936,8 +923,7 @@ export function repickLocalityByVenue(
 	if (typeof pickedName !== "string") return false
 	const nameKey = normalizeLocalityForKey(pickedName)
 
-	const allowCrossCountry =
-		deps.venueNamesakeCrossCountry === true && !deps.explicitCountry && !hasExplicitCountryAnchor(roots)
+	const allowCrossCountry = !deps.explicitCountry && !hasExplicitCountryAnchor(roots)
 
 	const namesakes = (locality.alternatives ?? [])
 		.filter(isLocatedPlace)
@@ -991,7 +977,6 @@ export function nameDroppingRescoreToWithdraw(
 	deps: {
 		poiLookup?: ForkEntityProbeOpts["lookup"]
 		isStreetGeneric?: ForkEntityProbeOpts["isStreetGeneric"]
-		poiVenueTier?: boolean
 	}
 ): AddressNode | null {
 	const node = resolvedRoots.find((n) => n.metadata?.["rescore_drops_name"] === true)

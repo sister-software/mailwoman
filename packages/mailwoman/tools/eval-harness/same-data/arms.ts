@@ -31,7 +31,6 @@ import {
 	type ArmEvidenceObservation,
 	observeEvidence,
 	replayBackend,
-	SAME_DATA_RESOLVER_PINS,
 	type SameDataFixtureRow,
 	type SameDataPanelRow,
 } from "#tools/eval-harness/same-data/fixture"
@@ -40,20 +39,6 @@ import {
  * The distance beyond which a selection is a wrong-area selection, as the frozen ruler registers it.
  */
 export const WRONG_AREA_KM = 25
-
-/**
- * The ablation arm's pinned options, the six library defaults it turns off.
- *
- * Read from the frozen definition at run time.
- * This constant exists so a unit test can assert the two agree.
- */
-export const ABLATION_RESOLVE_OPTS: ResolveOpts = {
-	adminCoherence: false,
-	postcodeConsistency: false,
-	spanRescore: false,
-	postalCompoundRecovery: false,
-	parentFallback: false,
-}
 
 export interface ArmRowResult {
 	arm: string
@@ -207,7 +192,6 @@ export async function runResolverArm(
 		const resolver = createWOFResolver(replayBackend(row, misses))
 
 		const decorated = await resolver.resolveTree(row.tree, {
-			...SAME_DATA_RESOLVER_PINS,
 			...opts,
 			traceSink: (record) => traces.push(record),
 		})

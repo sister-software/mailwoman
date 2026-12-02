@@ -116,7 +116,7 @@ function firstOfTag(roots: readonly AddressNode[], tag: AddressNode["tag"]): Add
  * Stamps the street with an exact address-point coordinate from the first street
  * and number pair the lookup finds.
  *
- * With `bboxFallback`, the lookup is also bounded to a box around the resolved locality's coordinate.
+ * The lookup is also bounded to a box around the resolved locality's coordinate when available.
  *
  * With `ancestorsOf`, a miss is retried with the names of the resolved locality's WOF ancestors,
  * nearest first, for a register that keys a borough or neighborhood to its city.
@@ -127,7 +127,6 @@ function firstOfTag(roots: readonly AddressNode[], tag: AddressNode["tag"]): Add
 export async function applyAddressPoint(
 	roots: AddressNode[],
 	lookup: AddressPointLookup,
-	bboxFallback?: boolean,
 	ancestorsOf?: (id: number | string) => Ancestor[]
 ): Promise<void> {
 	const pairs = streetNumberPairs(roots)
@@ -151,7 +150,7 @@ export async function applyAddressPoint(
 	// repeats in the next town inside any fixed radius.
 	// A stated postcode adds the radius to it, because a rural ZIP Code's mailing town covers
 	// addresses far outside that town's own extent, and a row stating another postcode stays refused.
-	if (bboxFallback && localityNode?.lat != null && localityNode.lon != null) {
+	if (localityNode?.lat != null && localityNode.lon != null) {
 		const extent = resolvedExtent(localityNode)
 
 		const radius = {

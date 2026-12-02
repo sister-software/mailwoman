@@ -599,11 +599,13 @@ export async function runAblationLayer(
 }
 
 function describePins(options: AblationLayerOptions): string {
-	const pin = (options.pins ?? PRODUCTION_RESOLVER_PINS).postcodeCountryCoherence
+	const pins = options.pins ?? PRODUCTION_RESOLVER_PINS
 
-	return pin === "production"
-		? "resolver pins: (none pinned — production defaults)"
-		: `resolver pins: postcodeCountryCoherence=${pin.toUpperCase()}`
+	const entries = Object.entries(pins)
+		.filter(([, value]) => value !== "production")
+		.map(([key, value]) => `${key}=${String(value).toUpperCase()}`)
+
+	return !entries.length ? "resolver pins: (none pinned — production defaults)" : `resolver pins: ${entries.join(", ")}`
 }
 
 function printSummary(

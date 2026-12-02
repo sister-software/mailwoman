@@ -182,11 +182,12 @@ describe("buildRoutedMailwomanArm", () => {
 			{
 				weights_cache: "/candidate",
 				candidate_db: "/staging/candidate-variant.db",
-				postcode_country_coherence: "off",
 				gazetteer_prior: "off",
-				admin_containment_rerank: "on",
-				capital_tier: "required",
-				variant_alias_exemption: "applied",
+				county_designator_fallback: "on",
+				former_divisions: "on",
+				scope_country_retrieval: "on",
+				pair_prior_word_pieces: "on",
+				pair_prior_child_postcode_strip: "on",
 			},
 			[resolvedInput({ id: "us", input: "1 Main St", country: "us" })],
 			deps
@@ -197,11 +198,12 @@ describe("buildRoutedMailwomanArm", () => {
 			candidateDB: "/staging/candidate-variant.db",
 			pins: {
 				...PRODUCTION_RESOLVER_PINS,
-				postcodeCountryCoherence: "off",
 				gazetteerPrior: "off",
-				adminContainmentRerank: "on",
-				capitalTier: "required",
-				variantAliasExemption: "applied",
+				countyDesignatorFallback: "on",
+				formerDivisions: "on",
+				scopeCountryRetrieval: "on",
+				pairPriorWordPieces: "on",
+				pairPriorChildPostcodeStrip: "on",
 			},
 		})
 	})

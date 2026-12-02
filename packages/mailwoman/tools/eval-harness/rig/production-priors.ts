@@ -35,21 +35,17 @@ export async function productionPriorOptions(
 ): Promise<ProductionPriorOptions> {
 	const priors = await loadParsePriors(classifier, {
 		gazetteerPrior: GEOCODE_SESSION_DEFAULTS.gazetteerPrior,
-		venueHeadPrior: GEOCODE_SESSION_DEFAULTS.venueHeadPrior,
 		label: "the graded classifier",
 		onWarn: (message) => reportError(`[priors] ${message}`),
 	})
 
 	reportError(
-		`Priors:     fst ${priors.fst ? "on" : "off"}, street-morphology ${priors.streetMorphology ? "on" : "off"} ` +
-			`(prior ${GEOCODE_SESSION_DEFAULTS.streetMorphologyPrior ? "on" : "off"}), ` +
-			`anchor-region ${priors.anchorRegions ? "on" : "off"}, ` +
-			`venue-head ${GEOCODE_SESSION_DEFAULTS.venueHeadPrior ? "on" : "off"}`
+		`Priors:     fst ${priors.fst ? "on" : "off"}, street-morphology ${priors.streetMorphology ? "on" : "off"}, ` +
+			`anchor-region ${priors.anchorRegions ? "on" : "off"}, venue-head on`
 	)
 
 	return (country) =>
 		parsePriorOptions(priors, {
-			streetMorphologyPrior: GEOCODE_SESSION_DEFAULTS.streetMorphologyPrior,
 			venueHead: priors.venueHeadFor(country),
 			venueHeadOpts: priors.venueHeadOptsFor(country),
 		})

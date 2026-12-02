@@ -36,14 +36,12 @@ import type { CandidateDatabase } from "@mailwoman/resolver-wof-sqlite/candidate
 import { DatabaseClient } from "@mailwoman/sqlite/client"
 
 import { resolveCandidateDBPath } from "#engine/resolver-backend"
-import { GEOCODE_SWITCH_DEFAULTS } from "#geocode/options/switches"
 import { checkCase, isCoordinateIssue } from "#tools/eval-harness/gauntlet/check-case"
 import { assertCorpusStampFresh } from "#tools/eval-harness/gauntlet/corpus-stamp"
 import {
 	buildGauntletDeps,
 	type GauntletDepsOptions,
 	type GauntletResolverPins,
-	PRODUCTION_RESOLVER_PINS,
 	runOne,
 } from "#tools/eval-harness/gauntlet/harness"
 import {
@@ -53,7 +51,6 @@ import {
 } from "#tools/eval-harness/gauntlet/reachability"
 import { routeCountry } from "#tools/eval-harness/gauntlet/routing"
 import type { GauntletDatabase } from "#tools/eval-harness/gauntlet/schema"
-import { pinnedSwitch } from "#tools/eval-harness/rig/switch-pin"
 
 /**
  * Candidate-model selection shared by the regression + metamorphic layers.
@@ -99,7 +96,7 @@ export interface GauntletLayerOptions {
 	 */
 	weightsCacheRoot?: string
 	/**
-	 * Resolver-side pins (`postcodeCountryCoherence` today).
+	 * Resolver-side pins for the gauntlet run.
 	 *
 	 * The resolver counterpart to the model swaps above, so a resolver pin can be graded by the standard eval.
 	 *
@@ -277,20 +274,10 @@ export async function runRegressionLayer(options: GauntletLayerOptions = {}): Pr
 		)
 	}
 
-	// Printed whenever the pass could have fired, except when it is explicitly pinned off.
-	// An enabled-pin key would hide the firing count on the standard unpinned run.
-	// The pass is now enabled by default.
-	if (
-		pinnedSwitch(
-			(options.pins ?? PRODUCTION_RESOLVER_PINS).postcodeCountryCoherence,
-			GEOCODE_SWITCH_DEFAULTS.postcodeCountryCoherence
-		)
-	) {
-		console.log(`\npostcode-country coherence fired on ${overrides.length}/${cases.length} cases:`)
+	console.log(`\npostcode-country coherence fired on ${overrides.length}/${cases.length} cases:`)
 
-		for (const o of overrides) {
-			console.log(o)
-		}
+	for (const o of overrides) {
+		console.log(o)
 	}
 
 	if (newlyPassing.length) {

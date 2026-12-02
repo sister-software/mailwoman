@@ -458,10 +458,7 @@ async function runConstraintAccount(args: {
 		// The street-morphology matcher loads on its own, because the parse-prior
 		// loader loads it only beside a gazetteer FST.
 		const { fst } = classifier.fstPath
-			? await loadParsePriors(
-					{ fstPath: classifier.fstPath },
-					{ venueHeadPrior: false, label: locale, onWarn: () => {} }
-				)
+			? await loadParsePriors({ fstPath: classifier.fstPath }, { label: locale, onWarn: () => {} })
 			: { fst: null }
 
 		const { matcher: streetMorphology } = await loadStreetMorphologyFST(

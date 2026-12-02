@@ -18,7 +18,7 @@ import { stringifyJSON } from "@mailwoman/core/values/json"
  *
  * `null` marks an option that JSON cannot express, such as a function or a map.
  */
-type KnobOptionKind = "number" | "boolean" | "string" | "string[]" | "weak-resolution" | "default-country" | null
+type KnobOptionKind = "number" | "boolean" | "string" | "string[]" | "default-country" | null
 
 /**
  * The JSON type of every `ResolveOpts` field.
@@ -32,7 +32,6 @@ const KNOB_OPTION_KINDS = {
 	defaultCountry: "default-country",
 	fuzzyCountryScope: "string",
 	bias: null,
-	parentFallback: "boolean",
 	placetypeMap: null,
 	locale: "string",
 	anchorPosterior: null,
@@ -42,45 +41,29 @@ const KNOB_OPTION_KINDS = {
 	capitalLevel: null,
 	hardCountry: "string",
 	addressPoints: null,
-	addressPointBboxFallback: "boolean",
 	interpolation: null,
 	interpolationRadiusCalibration: "number",
 	streetCentroids: null,
 	streetCountryHints: "string[]",
-	spanRescore: "boolean",
 	spanRescoreThresholdKm: "number",
 	isVenueCategoryWord: null,
 	landmarks: null,
 	osmPlaces: null,
 	writtenInput: "string",
-	spanRescoreWeakResolution: "weak-resolution",
-	postalCompoundRecovery: "boolean",
-	postcodeConsistency: "boolean",
 	postcodeConsistencyThresholdKm: "number",
 	postcodeConsistencyMaxMoveKm: "number",
-	postcodeCountryCoherence: "boolean",
 	postcodeCountryCoherenceThresholdKm: "number",
-	postcodeShapeCoherence: "boolean",
-	postcodeContainmentCoherence: "boolean",
-	postcodePrefixPrior: "boolean",
 	postcodeFormatCountries: "string[]",
-	postcodePrefixIndex: null,
-	adminCoherence: "boolean",
 	includeAncestors: "boolean",
-	adminContainmentRerank: "boolean",
-	dependentLocalityContainment: "boolean",
 	countyDesignatorFallback: "boolean",
 	formerDivisions: "boolean",
 	formerDivisionLookup: null,
 	scopeCountryRetrieval: "boolean",
-	siblingLocalityContainment: "boolean",
 	extentAdminWinner: "boolean",
 	outcome: null,
 	traceSink: null,
 	diagnoseUnreachable: "boolean",
 } as const satisfies Record<keyof Required<ResolveOpts>, KnobOptionKind>
-
-const WEAK_RESOLUTION_READINGS = new Set(["score", "containment", "either"])
 
 /**
  * One knob arm, with its column label and the options it replays with.
@@ -100,8 +83,6 @@ function matchesKind(value: unknown, kind: Exclude<KnobOptionKind, null>): boole
 			return typeof value === "string"
 		case "string[]":
 			return Array.isArray(value) && value.every((entry) => typeof entry === "string")
-		case "weak-resolution":
-			return typeof value === "string" && WEAK_RESOLUTION_READINGS.has(value)
 		case "default-country": {
 			if (typeof value !== "object" || !value) return false
 			const { country, source, strength } = value as { country?: unknown; source?: unknown; strength?: unknown }

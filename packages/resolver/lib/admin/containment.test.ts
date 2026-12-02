@@ -194,8 +194,8 @@ describe("a dependent locality inside its parent (#2804)", () => {
 		return { locality, district, seen }
 	}
 
-	it("passes the resolved parent as a containment qualifier in place of the region scope when ON", async () => {
-		const { district, seen } = await resolveDistrict({ dependentLocalityContainment: true })
+	it("passes the resolved parent as a containment qualifier in place of the region scope", async () => {
+		const { district, seen } = await resolveDistrict({})
 		const query = seen.find((q) => q.text === "Didsbury")
 
 		expect(query?.parentQualifierID).toBe(10)
@@ -203,23 +203,6 @@ describe("a dependent locality inside its parent (#2804)", () => {
 		expect(district.placeID).toBe("wof:20")
 		expect(district.metadata?.["contained_by_parent"]).toBe(true)
 		expect(district.metadata?.["admin_containment"]).toBe("contained")
-	})
-
-	it("passes the qualifier by default, because the setting defaults on", async () => {
-		const { district, seen } = await resolveDistrict({})
-
-		expect(seen.find((q) => q.text === "Didsbury")?.parentQualifierID).toBe(10)
-		expect(district.placeID).toBe("wof:20")
-	})
-
-	it("keeps the region scope and the importance order when OFF, so the off arm is byte-stable", async () => {
-		const { district, seen } = await resolveDistrict({ dependentLocalityContainment: false })
-		const query = seen.find((q) => q.text === "Didsbury")
-
-		expect(query?.parentID).toBe(10)
-		expect(query?.parentQualifierID).toBeUndefined()
-		expect(district.placeID).toBe("wof:21")
-		expect(district.metadata?.["contained_by_parent"]).toBeUndefined()
 	})
 })
 
@@ -291,9 +274,7 @@ describe("a locality inside a resolved subregion (#3491)", () => {
 	it("threads the resolved subregion id as parentQualifierID alongside regionQualifier and partitions by containment", async () => {
 		const seen: SubregionSeenQuery[] = []
 
-		const out = await createWOFResolver(makeSubregionBackend(seen)).resolveTree(subregionTree(true), {
-			adminContainmentRerank: true,
-		})
+		const out = await createWOFResolver(makeSubregionBackend(seen)).resolveTree(subregionTree(true))
 
 		const locality = out.roots[0]!.children[0]!.children[0]!
 		const query = seen.find((q) => q.text === "Ramnagar")
@@ -309,9 +290,7 @@ describe("a locality inside a resolved subregion (#3491)", () => {
 	it("threads parentQualifierID and partitions even when the address omits the region", async () => {
 		const seen: SubregionSeenQuery[] = []
 
-		const out = await createWOFResolver(makeSubregionBackend(seen)).resolveTree(subregionTree(false), {
-			adminContainmentRerank: true,
-		})
+		const out = await createWOFResolver(makeSubregionBackend(seen)).resolveTree(subregionTree(false))
 
 		const locality = out.roots[0]!.children[0]!
 		const query = seen.find((q) => q.text === "Ramnagar")
@@ -320,22 +299,6 @@ describe("a locality inside a resolved subregion (#3491)", () => {
 		expect(query?.regionQualifier).toBeUndefined()
 		expect(locality.placeID).toBe("wof:302")
 		expect(locality.metadata?.["admin_containment"]).toBe("contained")
-	})
-
-	it("omits parentQualifierID when adminContainmentRerank is off", async () => {
-		const seen: SubregionSeenQuery[] = []
-
-		const out = await createWOFResolver(makeSubregionBackend(seen)).resolveTree(subregionTree(true), {
-			adminContainmentRerank: false,
-		})
-
-		const locality = out.roots[0]!.children[0]!.children[0]!
-		const query = seen.find((q) => q.text === "Ramnagar")
-
-		expect(query?.parentQualifierID).toBeUndefined()
-		expect(query?.regionQualifier).toBeUndefined()
-		expect(locality.placeID).toBe("wof:301")
-		expect(locality.metadata?.["admin_containment"]).toBeUndefined()
 	})
 })
 
@@ -352,40 +315,20 @@ describe("the walk's deciding site (#1729 reach interface)", () => {
 		return { region, locality, seen }
 	}
 
-	it("threads the qualifier onto the locality lookup when the setting is ON", async () => {
+	it("threads the qualifier onto the locality lookup", async () => {
 		const seen: Array<{ placetype?: string | string[]; regionQualifier?: string }> = []
 
-		await resolveWith([{ id: 1, country: "US" }], { adminContainmentRerank: true }, seen)
+		await resolveWith([{ id: 1, country: "US" }], {}, seen)
 
 		const locality = seen.find((q) => q.placetype === "locality")
 
 		expect(locality?.regionQualifier).toBe("Thuria")
 	})
 
-	it("threads the qualifier by default, because the setting defaults on", async () => {
-		const seen: Array<{ placetype?: string | string[]; regionQualifier?: string }> = []
-
-		await resolveWith([{ id: 1, country: "US" }], {}, seen)
-
-		expect(seen.find((q) => q.placetype === "locality")?.regionQualifier).toBe("Thuria")
-	})
-
-	it("does NOT thread the qualifier when the setting is off — the off arm is byte-stable", async () => {
-		const seen: Array<{ placetype?: string | string[]; regionQualifier?: string }> = []
-		const { locality } = await resolveWith([{ id: 1, country: "US" }], { adminContainmentRerank: false }, seen)
-
-		expect(seen.every((q) => !q.regionQualifier)).toBe(true)
-		expect(locality.metadata?.["admin_containment"]).toBeUndefined()
-	})
-
 	it("stands down under an EXPLICIT caller country scope (the #912 posture)", async () => {
 		const seen: Array<{ placetype?: string | string[]; regionQualifier?: string }> = []
 
-		await resolveWith(
-			[{ id: 1, country: "US" }],
-			{ adminContainmentRerank: true, defaultCountry: { country: "US", source: "caller" } },
-			seen
-		)
+		await resolveWith([{ id: 1, country: "US" }], { defaultCountry: { country: "US", source: "caller" } }, seen)
 
 		expect(seen.every((q) => !q.regionQualifier)).toBe(true)
 	})
@@ -393,11 +336,7 @@ describe("the walk's deciding site (#1729 reach interface)", () => {
 	it("threads under a locale-INFERRED scope — the scope the setting exists to see past", async () => {
 		const seen: Array<{ placetype?: string | string[]; regionQualifier?: string }> = []
 
-		await resolveWith(
-			[{ id: 1, country: "US" }],
-			{ adminContainmentRerank: true, defaultCountry: { country: "US", source: "inferred" } },
-			seen
-		)
+		await resolveWith([{ id: 1, country: "US" }], { defaultCountry: { country: "US", source: "inferred" } }, seen)
 
 		expect(seen.find((q) => q.placetype === "locality")?.regionQualifier).toBe("Thuria")
 	})
@@ -409,7 +348,7 @@ describe("the walk's deciding site (#1729 reach interface)", () => {
 				{ id: 1, country: "US", importance: 0.9, contained: false },
 				{ id: 2, country: "DE", importance: 0.4, contained: true },
 			],
-			{ adminContainmentRerank: true }
+			{}
 		)
 
 		expect(locality.placeID).toBe("wof:2")
@@ -426,7 +365,7 @@ describe("the walk's deciding site (#1729 reach interface)", () => {
 				{ id: 1, country: "US", importance: 0.9, contained: true },
 				{ id: 2, country: "DE", importance: 0.4, contained: false },
 			],
-			{ adminContainmentRerank: true }
+			{}
 		)
 
 		expect(locality.placeID).toBe("wof:1")
@@ -438,7 +377,7 @@ describe("the walk's deciding site (#1729 reach interface)", () => {
 				{ id: 1, country: "US", importance: 0.9, contained: false },
 				{ id: 2, country: "DE", importance: 0.4, contained: false },
 			],
-			{ adminContainmentRerank: true }
+			{}
 		)
 
 		// Fame decides as today — the setting changed no pick.
@@ -453,7 +392,7 @@ describe("the walk's deciding site (#1729 reach interface)", () => {
 				{ id: 1, country: "US", importance: 0.9 },
 				{ id: 2, country: "DE", importance: 0.4 },
 			],
-			{ adminContainmentRerank: true }
+			{}
 		)
 
 		expect(locality.placeID).toBe("wof:1")
@@ -466,7 +405,7 @@ describe("the walk's deciding site (#1729 reach interface)", () => {
 				{ id: 1, country: "US", contained: false, exactMatch: true },
 				{ id: 2, country: "DE", contained: true, exactMatch: false },
 			],
-			{ adminContainmentRerank: true }
+			{}
 		)
 
 		expect(locality.placeID).toBe("wof:1")

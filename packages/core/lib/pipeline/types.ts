@@ -49,20 +49,6 @@ export type CaseNormalization = "title-case" | "preserve"
 export type StageSource<T extends object> = "auto" | "none" | T
 
 /**
- * How the pipeline uses the coarse placer's country guess.
- *
- * - `"filter"` turns a confident guess for a country in the hard-country safelist
- *   into a hard country filter, and keeps the soft prior otherwise.
- * - `"prior"` only adds the guess as a soft country prior.
- */
-export type PlacerCountryUse = "filter" | "prior"
-
-/**
- * The placer-country use every parse and geocode applies unless a caller chooses otherwise.
- */
-export const DEFAULT_PLACER_COUNTRY_USE = "filter" satisfies PlacerCountryUse
-
-/**
  * The case normalization every parse uses unless a caller chooses otherwise.
  */
 export const DEFAULT_CASE_NORMALIZATION = "title-case" satisfies CaseNormalization
@@ -179,12 +165,6 @@ export interface PipelineOpts {
 	 * The default `"inherit"` uses the classifier's configured prior.
 	 */
 	placetypePair?: PlacetypePairSelection
-	/**
-	 * How the coarse placer's country guess constrains resolution.
-	 *
-	 * @defaultValue {@linkcode DEFAULT_PLACER_COUNTRY_USE}
-	 */
-	placerCountryUse?: PlacerCountryUse
 	/**
 	 * Replaces the artifact's hard-country safelist.
 	 */
@@ -825,23 +805,6 @@ export interface VenueHeadStage {
 }
 
 /**
- * The stated country that `pairIndexOwnCountry` compares against a placetype-pair index's own country.
- */
-export interface PairIndexOwnCountry {
-	/**
-	 * The country the caller states for the parse, such as its locale's or default country.
-	 *
-	 * `null` leaves the decision to the locale head's confident verdict.
-	 */
-	declaredCountry: string | null
-}
-
-/**
- * Returns the gazetteer FST shipped for an ISO 3166-1 alpha-2 country, or `null` when none ships.
- */
-export type CountryFSTLookup = (country: string) => FSTMatcherLike | null | Promise<FSTMatcherLike | null>
-
-/**
  * Options for {@link AddressClassifier.parse}.
  */
 export interface ClassifierOpts {
@@ -927,14 +890,6 @@ export interface ClassifierOpts {
 	 * Whether a segment child's pair bias leaves out the same-field postcode its probe key stripped.
 	 */
 	pairPriorChildPostcodeStrip?: boolean
-	/**
-	 * Applies the placetype-pair index only when the parse's country is the index's country.
-	 */
-	pairIndexOwnCountry?: PairIndexOwnCountry
-	/**
-	 * The gazetteer FST for the country the locale head reads, used in place of `fst` when one ships.
-	 */
-	fstForCountry?: CountryFSTLookup
 }
 
 /**
@@ -1008,16 +963,10 @@ export interface RuntimePipelineStages {
 	fst?: FSTMatcherLike
 	/**
 	 * The street-morphology matcher.
-	 * The street-context check runs only when `fst` is also set.
+	 *
+	 * The street-context check and numbered-segment affix prior run when `fst` is also set.
 	 */
 	streetMorphology?: FSTMatcherLike
-	/**
-	 * Whether the street-morphology matcher also biases a street affix on a segment that
-	 * opens with a house number, as `Plaza` in `30 Rockefeller Plaza, New York, NY 10112`.
-	 *
-	 * Absent, the matcher serves the street-context check at zero emission weight.
-	 */
-	streetMorphologyPrior?: boolean
 	/**
 	 * The admin ancestry of an anchored postcode, for the anchor-region prior.
 	 * The prior runs only when `fst` is also set.

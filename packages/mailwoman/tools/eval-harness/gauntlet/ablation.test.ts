@@ -466,14 +466,14 @@ describe("runAblationOptions — a CLI flag reaches the layer", () => {
 	it("carries the three ablation options alongside the shared model/pin ladder", () => {
 		const options = runAblationOptions({
 			candidate: "./out/v9/model.onnx",
-			postcodeCountryCoherence: "off",
+			countyDesignatorFallback: "on",
 			out: "/tmp/map",
 			components: ["postcode", "street"],
 			limit: 12,
 		})
 
 		expect(options.model).toBe("./out/v9/model.onnx")
-		expect(options.pins).toEqual({ ...PRODUCTION_RESOLVER_PINS, postcodeCountryCoherence: "off" })
+		expect(options.pins).toEqual({ ...PRODUCTION_RESOLVER_PINS, countyDesignatorFallback: "on" })
 		expect(options.outDir).toBe("/tmp/map")
 		expect(options.components).toEqual(["postcode", "street"])
 		expect(options.limit).toBe(12)

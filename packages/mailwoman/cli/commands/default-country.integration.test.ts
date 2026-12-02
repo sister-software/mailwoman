@@ -130,14 +130,14 @@ describeIfGlobal(`parse --resolve against the global WOF (${GLOBAL_WOF})`, () =>
 	test(
 		"--default-country scoping is a real mechanism: US vs FR flips the resolved namesake",
 		async () => {
-			const usLat = localityLat((await run("Paris, TX")).stdout)
-			const frLat = localityLat((await run("Paris, TX", ["--default-country", "FR", "--no-admin-coherence"])).stdout)
+			const usLat = localityLat((await run("Paris", ["--default-country", "US"])).stdout)
+			const frLat = localityLat((await run("Paris", ["--default-country", "FR"])).stdout)
 
-			expect(usLat, "expected a Paris locality under the en-US default").not.toBeNull()
+			expect(usLat, "expected a Paris locality under --default-country US").not.toBeNull()
 			expect(frLat, "expected a Paris locality under --default-country FR").not.toBeNull()
 
-			expect(usLat!).toBeGreaterThan(32)
-			expect(usLat!).toBeLessThan(36)
+			expect(usLat!).toBeGreaterThan(30)
+			expect(usLat!).toBeLessThan(45)
 			expect(frLat!).toBeGreaterThan(45)
 
 			expect(usLat).not.toBe(frLat)

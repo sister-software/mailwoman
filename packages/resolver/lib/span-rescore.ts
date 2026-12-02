@@ -4,17 +4,10 @@
 /**
  *   Recover a dropped or fragmented locality from the raw text when a parse fails to resolve,
  *   by matching contiguous raw-token spans against the same-country gazetteer.
- *
- *   Default-on with an explicit `ResolveOpts.spanRescore: false` opt-out.
  */
 
 import { firstNodeWhere, walkNodes, type AddressNode } from "@mailwoman/core/decoder"
-import {
-	type ResolvedPlace,
-	type ResolverBackend,
-	ScopeStrength,
-	type WeakResolutionReading,
-} from "@mailwoman/core/resolver"
+import { type ResolvedPlace, type ResolverBackend, ScopeStrength } from "@mailwoman/core/resolver"
 import { acceptPostcode } from "@mailwoman/postcode/country-formats"
 import { isRegionAbbreviationToken } from "@mailwoman/recognizer/labels/region/region-abbreviation"
 import { haversine } from "@mailwoman/spatial/geometries/point/distance"
@@ -76,15 +69,6 @@ export interface SpanRescoreOptions {
 	 * @defaultValue `0.7`
 	 */
 	confidentThreshold?: number
-	/**
-	 * When on, the anchor retries with the postcode's code-shaped token subset and an unresolved
-	 * postcode node blocks only those code tokens, leaving the residual name tokens as span material.
-	 *
-	 * Street/affix blocking is untouched.
-	 *
-	 * @defaultValue `false`
-	 */
-	postalCompoundRecovery?: boolean
 	/**
 	 * Returns whether a word is a POI category, so a venue's last word isn't re-read as a locality.
 	 * A caller without the taxonomy leaves every span eligible.
@@ -203,29 +187,10 @@ function hasAdminQualifier(roots: readonly AddressNode[]): boolean {
 }
 
 /**
- * Whether one node's resolution rests on evidence thin enough to re-open, under `reading`.
- */
-function resolvedWeakly(node: AddressNode, reading: WeakResolutionReading): boolean {
-	const metadata = node.metadata ?? {}
-	const weakScore = metadata["resolver_score"] === 0
-	const weakContainment = metadata["admin_containment"] === "no_contained_candidate"
-
-	if (reading === "score") return weakScore
-
-	if (reading === "containment") return weakContainment
-
-	return weakScore || weakContainment
-}
-
-/**
  * True if any node in the tree already has a resolved place id — the brake on span rescore.
- * with `weakReading`, a node whose resolution is weak under that reading doesn't hold it.
  */
-export function hasResolvedPlace(
-	roots: readonly AddressNode[],
-	weakReading: WeakResolutionReading | false = false
-): boolean {
-	return firstNodeWhere(roots, (n) => Boolean(n.placeID) && !(weakReading && resolvedWeakly(n, weakReading))) != null
+export function hasResolvedPlace(roots: readonly AddressNode[]): boolean {
+	return firstNodeWhere(roots, (n) => Boolean(n.placeID)) != null
 }
 
 /**
@@ -283,12 +248,7 @@ function streetRanges(roots: readonly AddressNode[]): Array<[number, number]> {
 	return out
 }
 
-function confidentRanges(
-	roots: readonly AddressNode[],
-	threshold: number,
-	raw: string,
-	postalCompoundRecovery: boolean
-): ConfidentRanges {
+function confidentRanges(roots: readonly AddressNode[], threshold: number, raw: string): ConfidentRanges {
 	const out: Array<[number, number]> = []
 	const affix: Array<[number, number]> = []
 
@@ -305,7 +265,7 @@ function confidentRanges(
 		) {
 			// An unresolved postcode span blocks only its code-shaped tokens.
 			// Resolved postcodes and the street family keep the full-range block.
-			if (postalCompoundRecovery && n.tag === "postcode" && !n.placeID) {
+			if (n.tag === "postcode" && !n.placeID) {
 				for (const t of tokenizeRaw(raw.slice(n.start, n.end))) {
 					if (/\d/.test(t.text)) {
 						out.push([n.start + t.start, n.start + t.end])
@@ -363,7 +323,7 @@ export async function findRescoreCandidate(
 		}
 
 		// The globbed compound matches no bare-code row, so retry the anchor with the code-shaped token subset.
-		if (!anchor && opts.postalCompoundRecovery) {
+		if (!anchor) {
 			const code = postcodeCodeSubset(postcode)
 
 			if (code && code !== postcode) {
@@ -384,7 +344,7 @@ export async function findRescoreCandidate(
 	}
 
 	const toks = tokenizeRaw(raw)
-	const avoid = confidentRanges(roots, threshold, raw, opts.postalCompoundRecovery ?? false)
+	const avoid = confidentRanges(roots, threshold, raw)
 	const streets = streetRanges(roots)
 
 	const overlapsAvoid = (s: number, e: number) =>
@@ -598,7 +558,7 @@ export async function findRescoreCandidate(
 	// Joint country recovery: when the scoped pass finds no match and a postcode
 	// is present, re-probe unscoped and accept a cross-country promotion only
 	// when its code subset resolves postcode-verified within the radius.
-	if (opts.postalCompoundRecovery && postcode && thresholdKm > 0) {
+	if (postcode && thresholdKm > 0) {
 		const code = postcodeCodeSubset(postcode) || postcode.trim()
 
 		for (const sp of spans) {

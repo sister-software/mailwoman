@@ -101,7 +101,7 @@ describe("repickLocalityByVenue (two towns of one name in a state, #3057)", () =
 
 	it("moves the locality to the runner-up that has the venue nearby", () => {
 		const tree = roots()
-		const moved = repickLocalityByVenue(tree, { poiLookup: stubLookup([postOffice]), poiVenueTier: true })
+		const moved = repickLocalityByVenue(tree, { poiLookup: stubLookup([postOffice]) })
 		const locality = tree[1]!
 
 		expect(moved).toBe(true)
@@ -113,14 +113,7 @@ describe("repickLocalityByVenue (two towns of one name in a state, #3057)", () =
 		const tree = roots()
 		const nearPick = { ...postOffice, lat: PICKED.lat, lon: PICKED.lon }
 
-		expect(repickLocalityByVenue(tree, { poiLookup: stubLookup([nearPick]), poiVenueTier: true })).toBe(false)
-		expect(tree[1]!.placeID).toBe("wof:1125973425")
-	})
-
-	it("keeps the pick when the venue tier is off", () => {
-		const tree = roots()
-
-		expect(repickLocalityByVenue(tree, { poiLookup: stubLookup([postOffice]), poiVenueTier: false })).toBe(false)
+		expect(repickLocalityByVenue(tree, { poiLookup: stubLookup([nearPick]) })).toBe(false)
 		expect(tree[1]!.placeID).toBe("wof:1125973425")
 	})
 })
@@ -370,7 +363,7 @@ describe("applyEntityTiers for an unresolved input with no venue span", () => {
 	it("answers the whole input from the one entity that holds its name", () => {
 		const result = unresolvedLocality()
 
-		applyEntityTiers(result, [], "渋谷駅", [], { poiLookup: station, isStreetGeneric: NO_GENERICS, poiVenueTier: true })
+		applyEntityTiers(result, [], "渋谷駅", [], { poiLookup: station, isStreetGeneric: NO_GENERICS })
 
 		expect(result.lat).toBe(35.65808)
 		expect(result.entity?.name).toBe("渋谷駅")
@@ -384,19 +377,10 @@ describe("applyEntityTiers for an unresolved input with no venue span", () => {
 		applyEntityTiers(result, [], "Rodeo Drive", [], {
 			poiLookup: shop,
 			isStreetGeneric: (token) => token === "drive",
-			poiVenueTier: true,
 		})
 
 		expect(result.lat).toBeNull()
 		expect(result.street).toBe("Rodeo Drive")
-	})
-
-	it("leaves the input unresolved when poiVenueTier is off", () => {
-		const result = unresolvedLocality()
-
-		applyEntityTiers(result, [], "渋谷駅", [], { poiLookup: station, isStreetGeneric: NO_GENERICS })
-
-		expect(result.lat).toBeNull()
 	})
 })
 
@@ -415,25 +399,17 @@ describe("applyEntityTiers for a parsed venue with no coordinate", () => {
 		{ name: "Buckingham Palace", categoryID: "park", lat: 51.500274, lon: -0.14507, country: "GB" },
 	])
 
-	it("places the venue through the exact-name probe when poiVenueTier is on", () => {
+	it("places the venue through the exact-name probe", () => {
 		const result = unplaced("Buckingham Palace")
 
 		applyEntityTiers(result, [], "Buckingham Palace", [], {
 			poiLookup: palace,
 			isStreetGeneric: NO_GENERICS,
-			poiVenueTier: true,
 		})
 
 		expect(result.resolution_tier).toBe("venue")
 		expect(result.lat).toBe(51.500274)
 		expect(result.entity?.name).toBe("Buckingham Palace")
-	})
-
-	it("leaves the result unplaced when poiVenueTier is off", () => {
-		const result = unplaced("Buckingham Palace")
-		applyEntityTiers(result, [], "Buckingham Palace", [], { poiLookup: palace, isStreetGeneric: NO_GENERICS })
-
-		expect(result.lat).toBeNull()
 	})
 
 	it("abstains when two entities share the venue name", () => {
@@ -447,7 +423,6 @@ describe("applyEntityTiers for a parsed venue with no coordinate", () => {
 		applyEntityTiers(result, [], "Thai Palace", [], {
 			poiLookup: twoPalaces,
 			isStreetGeneric: NO_GENERICS,
-			poiVenueTier: true,
 		})
 
 		expect(result.lat).toBeNull()
@@ -464,7 +439,6 @@ describe("applyEntityTiers for a parsed venue with no coordinate", () => {
 		applyEntityTiers(bare, [], "Nine Elms Tavern", [], {
 			poiLookup: twoTaverns,
 			isStreetGeneric: NO_GENERICS,
-			poiVenueTier: true,
 		})
 
 		// The anchor-free probe abstains on two bearers, and the refinement has no anchor to read.
@@ -476,7 +450,6 @@ describe("applyEntityTiers for a parsed venue with no coordinate", () => {
 		applyEntityTiers(anchored, [], "Nine Elms Tavern, London", [], {
 			poiLookup: twoTaverns,
 			isStreetGeneric: NO_GENERICS,
-			poiVenueTier: true,
 		})
 
 		// A placed result skips the anchor-free probe.
@@ -492,7 +465,6 @@ describe("applyEntityTiers for a parsed venue with no coordinate", () => {
 		applyEntityTiers(anchored, [], "Nine Elms Tavern, London SW11 8AY", [], {
 			poiLookup: twoTaverns,
 			isStreetGeneric: NO_GENERICS,
-			poiVenueTier: true,
 		})
 
 		expect(anchored.resolution_tier).toBe("venue")
@@ -537,7 +509,6 @@ describe("nameDroppingRescoreToWithdraw (a sub-span that drops a word of the nam
 			nameDroppingRescoreToWithdraw(answeredBy("The Manchester Art Gallery"), roots, {
 				poiLookup: gallery,
 				isStreetGeneric: NO_GENERICS,
-				poiVenueTier: true,
 			})
 		).toBeNull()
 
@@ -551,7 +522,6 @@ describe("nameDroppingRescoreToWithdraw (a sub-span that drops a word of the nam
 		applyEntityTiers(result, [], "The Manchester Art Gallery", roots, {
 			poiLookup: gallery,
 			isStreetGeneric: NO_GENERICS,
-			poiVenueTier: true,
 		})
 
 		expect(result.resolution_tier).toBe("venue")
@@ -566,7 +536,6 @@ describe("nameDroppingRescoreToWithdraw (a sub-span that drops a word of the nam
 			nameDroppingRescoreToWithdraw(answeredBy("Manchester Grill"), roots, {
 				poiLookup: restaurant,
 				isStreetGeneric: NO_GENERICS,
-				poiVenueTier: true,
 			})
 		).toBe(roots[0])
 
@@ -594,7 +563,6 @@ describe("nameDroppingRescoreToWithdraw (a sub-span that drops a word of the nam
 			nameDroppingRescoreToWithdraw(answeredBy("Evergreen Cemetery"), [rescued("Manchester", false)], {
 				poiLookup: stubLookup([]),
 				isStreetGeneric: NO_GENERICS,
-				poiVenueTier: true,
 			})
 		).toBeNull()
 	})
@@ -606,7 +574,6 @@ describe("nameDroppingRescoreToWithdraw (a sub-span that drops a word of the nam
 			nameDroppingRescoreToWithdraw(result, [rescued("Manchester", true)], {
 				poiLookup: stubLookup([]),
 				isStreetGeneric: NO_GENERICS,
-				poiVenueTier: true,
 			})
 		).toBeNull()
 	})
@@ -711,7 +678,6 @@ describe("the Empire State Building pair (#2570)", () => {
 		applyEntityTiers(result, [], "Empire State Building", [placed("Empire", 37.644839, -120.902851)], {
 			poiLookup: manhattan,
 			isStreetGeneric: (token) => token === "building",
-			poiVenueTier: true,
 			kind: "landmark",
 		})
 
@@ -730,7 +696,6 @@ describe("the Empire State Building pair (#2570)", () => {
 		applyEntityTiers(result, [], "Empire State Building", [placed("Empire", 37.644839, -120.902851)], {
 			poiLookup: manhattan,
 			isStreetGeneric: NO_GENERICS,
-			poiVenueTier: true,
 			kind: "landmark",
 		})
 
@@ -748,7 +713,6 @@ describe("the Empire State Building pair (#2570)", () => {
 		applyEntityTiers(result, [], "Empire State Building, New York", [placed("New York", 40.7127281, -74.0060152)], {
 			poiLookup: manhattan,
 			isStreetGeneric: NO_GENERICS,
-			poiVenueTier: true,
 			kind: "landmark",
 		})
 
@@ -774,7 +738,6 @@ describe("the Empire State Building pair (#2570)", () => {
 			poiLookup: detroit,
 			isStreetGeneric: NO_GENERICS,
 			rowFitsVenueHead: (_name, categoryID) => categoryID === "airport",
-			poiVenueTier: true,
 			kind: "landmark",
 		})
 
@@ -790,7 +753,6 @@ describe("the Empire State Building pair (#2570)", () => {
 		applyEntityTiers(result, [], "Empire City", [placed("Empire City", 41, -74)], {
 			poiLookup: city,
 			isStreetGeneric: NO_GENERICS,
-			poiVenueTier: true,
 			kind: "landmark",
 		})
 
@@ -804,7 +766,6 @@ describe("the Empire State Building pair (#2570)", () => {
 		applyEntityTiers(result, [], "Empire State Building", [placed("Empire", 37.644839, -120.902851)], {
 			poiLookup: manhattan,
 			isStreetGeneric: NO_GENERICS,
-			poiVenueTier: true,
 			kind: "locality_only",
 		})
 
@@ -853,7 +814,6 @@ describe("applyEntityTiers for a foreign-script admin winner (#3565)", () => {
 		applyEntityTiers(result, [], "הר תבור", [adminNode("הר תבור", "foreign-script")], {
 			poiLookup: mountTaborIL,
 			isStreetGeneric: NO_GENERICS,
-			poiVenueTier: true,
 			kind: "vague",
 		})
 
@@ -871,7 +831,6 @@ describe("applyEntityTiers for a foreign-script admin winner (#3565)", () => {
 		applyEntityTiers(result, [], "הר תבור", [adminNode("הר תבור", "foreign-script")], {
 			poiLookup: stubLookup([]),
 			isStreetGeneric: NO_GENERICS,
-			poiVenueTier: true,
 			kind: "vague",
 		})
 
@@ -886,7 +845,6 @@ describe("applyEntityTiers for a foreign-script admin winner (#3565)", () => {
 		applyEntityTiers(result, [], "הר תבור", [adminNode("הר תבור")], {
 			poiLookup: mountTaborIL,
 			isStreetGeneric: NO_GENERICS,
-			poiVenueTier: true,
 			kind: "vague",
 		})
 
@@ -915,7 +873,6 @@ describe("applyEntityTiers for a foreign-script admin winner (#3565)", () => {
 		applyEntityTiers(result, [], "הר תבור, ורמונט", qualifiedRoots, {
 			poiLookup: mountTaborIL,
 			isStreetGeneric: NO_GENERICS,
-			poiVenueTier: true,
 			kind: "locality_only",
 		})
 
@@ -938,7 +895,6 @@ describe("applyEntityTiers for a foreign-script admin winner (#3565)", () => {
 			{
 				poiLookup: moscowEntity,
 				isStreetGeneric: NO_GENERICS,
-				poiVenueTier: true,
 				kind: "locality_only",
 			}
 		)
@@ -989,30 +945,17 @@ describe("head-and-street split probe (#3513)", () => {
 		expect(hit!.latitude).toBeCloseTo(53.48017058, 5)
 		expect(hit!.country).toBe("GB")
 
-		const withSwitchOff = unplacedVenue("The Alchemist New York Street")
+		const resolved = unplacedVenue("The Alchemist New York Street")
 
-		applyEntityTiers(withSwitchOff, [], "The Alchemist New York Street", [], {
+		applyEntityTiers(resolved, [], "The Alchemist New York Street", [], {
 			poiLookup: alchemistWithStreet,
 			isStreetGeneric: REAL_GENERICS,
-			poiVenueTier: true,
-			venueHeadAndStreetProbe: false,
 		})
 
-		expect(withSwitchOff.lat).toBeNull()
-
-		const withSwitchOn = unplacedVenue("The Alchemist New York Street")
-
-		applyEntityTiers(withSwitchOn, [], "The Alchemist New York Street", [], {
-			poiLookup: alchemistWithStreet,
-			isStreetGeneric: REAL_GENERICS,
-			poiVenueTier: true,
-			venueHeadAndStreetProbe: true,
-		})
-
-		expect(withSwitchOn.resolution_tier).toBe("venue")
-		expect(withSwitchOn.lat).toBeCloseTo(53.48017058, 5)
-		expect(withSwitchOn.lon).toBeCloseTo(-2.2395416, 5)
-		expect(withSwitchOn.entity?.name).toBe("The Alchemist")
+		expect(resolved.resolution_tier).toBe("venue")
+		expect(resolved.lat).toBeCloseTo(53.48017058, 5)
+		expect(resolved.lon).toBeCloseTo(-2.2395416, 5)
+		expect(resolved.entity?.name).toBe("The Alchemist")
 	})
 
 	it("abstains when the venue rows sit on a different street", () => {
@@ -1130,7 +1073,6 @@ describe("whole-input single-row POI match with street-type token (#3513)", () =
 		applyEntityTiers(switchOff, [], "Number One Church Street", [], {
 			poiLookup: numberOne,
 			isStreetGeneric: REAL_GENERICS,
-			poiVenueTier: true,
 			venueWholeNameWithStreetGeneric: false,
 		})
 
@@ -1141,7 +1083,6 @@ describe("whole-input single-row POI match with street-type token (#3513)", () =
 		applyEntityTiers(switchOn, [], "Number One Church Street", [], {
 			poiLookup: numberOne,
 			isStreetGeneric: REAL_GENERICS,
-			poiVenueTier: true,
 			venueWholeNameWithStreetGeneric: true,
 		})
 
@@ -1202,27 +1143,11 @@ describe("cross-country repickLocalityByVenue (#3513)", () => {
 		]
 	}
 
-	it("keeps the US pick when the cross-country switch is off", () => {
-		const tree = uxbridgeRoots()
-
-		expect(
-			repickLocalityByVenue(tree, {
-				poiLookup: stubLookup([lake]),
-				poiVenueTier: true,
-				venueNamesakeCrossCountry: false,
-			})
-		).toBe(false)
-
-		expect(tree[1]!.placeID).toBe("wof:1125845247")
-	})
-
-	it("moves a foreign pick to the GB namesake holding the venue when the switch is on and no country is stated", () => {
+	it("moves a foreign pick to the GB namesake holding the venue when no country is stated", () => {
 		const tree = uxbridgeRoots()
 
 		const moved = repickLocalityByVenue(tree, {
 			poiLookup: stubLookup([lake]),
-			poiVenueTier: true,
-			venueNamesakeCrossCountry: true,
 			explicitCountry: false,
 		})
 
@@ -1239,8 +1164,6 @@ describe("cross-country repickLocalityByVenue (#3513)", () => {
 		expect(
 			repickLocalityByVenue(tree, {
 				poiLookup: stubLookup([lake]),
-				poiVenueTier: true,
-				venueNamesakeCrossCountry: true,
 				explicitCountry: true,
 			})
 		).toBe(false)
@@ -1256,8 +1179,6 @@ describe("cross-country repickLocalityByVenue (#3513)", () => {
 		expect(
 			repickLocalityByVenue(withCountry, {
 				poiLookup: stubLookup([lake]),
-				poiVenueTier: true,
-				venueNamesakeCrossCountry: true,
 				explicitCountry: false,
 			})
 		).toBe(false)
@@ -1277,8 +1198,6 @@ describe("cross-country repickLocalityByVenue (#3513)", () => {
 		expect(
 			repickLocalityByVenue(withRegion, {
 				poiLookup: stubLookup([lake]),
-				poiVenueTier: true,
-				venueNamesakeCrossCountry: true,
 				explicitCountry: false,
 			})
 		).toBe(false)

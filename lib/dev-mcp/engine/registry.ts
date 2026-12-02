@@ -6,12 +6,10 @@
  */
 
 import { md5File, sha256Hex } from "@mailwoman/core/crypto/hash"
-import type { VariantAliasExemption } from "@mailwoman/core/geocode"
 import { type ChannelPins, SOFT_CHANNEL_NAMES, type SoftChannelName } from "@mailwoman/core/pipeline"
 import { stringifyJSON } from "@mailwoman/core/values/json"
 import { DEFAULT_WEIGHTS_LOCALE } from "@mailwoman/neural/weights/families"
 import {
-	type CapitalTier,
 	createGeocodeSession,
 	createGeocodeSessionOptions,
 	type GeocodeSession,
@@ -42,36 +40,9 @@ export interface EngineConfig {
 	 */
 	weights_cache?: string
 	gazetteer_prior?: SwitchPin
-	/**
-	 * Whether the venue-head prior feeds the parse.
-	 *
-	 * @defaultValue `GEOCODE_SESSION_DEFAULTS.venueHeadPrior`
-	 */
-	venue_head_prior?: SwitchPin
-	/**
-	 * Multiplier on the venue-head table's biases.
-	 */
-	venue_head_bias_scale?: number
-	/**
-	 * Whether the street-morphology prior biases a street affix on a numbered segment.
-	 *
-	 * @defaultValue `GEOCODE_SESSION_DEFAULTS.streetMorphologyPrior`
-	 */
-	street_morphology_prior?: SwitchPin
 	place_country?: SwitchPin
 	place_country_threshold?: number
-	postcode_country_coherence?: SwitchPin
 	fork_entity?: SwitchPin
-	locale_country_prior?: SwitchPin
-	postcode_shape_coherence?: SwitchPin
-	postcode_containment_coherence?: SwitchPin
-	admin_containment_rerank?: SwitchPin
-	/**
-	 * Whether a parsed dependent locality resolves inside its parent and answers the coordinate (#2804).
-	 *
-	 * @defaultValue `GEOCODE_SESSION_DEFAULTS.dependentLocalityContainment`
-	 */
-	dependent_locality_containment?: SwitchPin
 	/**
 	 * Whether a `locality` span written with its country's county designator resolves as its region's county.
 	 *
@@ -92,12 +63,6 @@ export interface EngineConfig {
 	 */
 	scope_country_retrieval?: SwitchPin
 	/**
-	 * Whether one of two `locality` spans resolves inside the other when the gazetteer contains it there.
-	 *
-	 * @defaultValue `GEOCODE_SESSION_DEFAULTS.siblingLocalityContainment`
-	 */
-	sibling_locality_containment?: SwitchPin
-	/**
 	 * Whether the placetype-pair prior leaves separator pieces unbiased.
 	 *
 	 * @defaultValue `GEOCODE_SESSION_DEFAULTS.pairPriorWordPieces`
@@ -109,35 +74,6 @@ export interface EngineConfig {
 	 * @defaultValue `GEOCODE_SESSION_DEFAULTS.pairPriorChildPostcodeStrip`
 	 */
 	pair_prior_child_postcode_strip?: SwitchPin
-	/**
-	 * Whether the placetype-pair index applies only when the parse's country is the index's.
-	 *
-	 * @defaultValue `GEOCODE_SESSION_DEFAULTS.pairIndexOwnCountry`
-	 */
-	pair_index_own_country?: SwitchPin
-	/**
-	 * Whether a parse takes the gazetteer FST of the country the locale head reads.
-	 *
-	 * @defaultValue `GEOCODE_SESSION_DEFAULTS.fstCountryRouting`
-	 */
-	fst_country_routing?: SwitchPin
-	/**
-	 * Whether `poi.db` entity upgrades reach the venue tier.
-	 *
-	 * @defaultValue `GEOCODE_SESSION_DEFAULTS.poiVenueTier`
-	 */
-	poi_venue_tier?: SwitchPin
-	/**
-	 * The capital-status ranking tier (`"auto"`, `"required"` or `"off"`).
-	 */
-	capital_tier?: CapitalTier
-	/**
-	 * Whether own-name variant aliases are exempt from the cross-country primary-preference penalty.
-	 *
-	 * The vocabulary matches `GeocodeResult.variant_alias_exemption`.
-	 * Unset keeps the production default, `"applied"`.
-	 */
-	variant_alias_exemption?: VariantAliasExemption
 	/**
 	 * Records decode-path evidence for each run.
 	 */
@@ -168,29 +104,14 @@ export const EFFECTIVE_KEY_FOR = {
 	data_root: "dataRoot",
 	weights_cache: "weightsCacheRoot",
 	gazetteer_prior: "gazetteerPrior",
-	venue_head_prior: "venueHeadPrior",
-	venue_head_bias_scale: "venueHeadBiasScale",
-	street_morphology_prior: "streetMorphologyPrior",
 	place_country: "placeCountry",
 	place_country_threshold: "placeCountryThreshold",
-	postcode_country_coherence: "postcodeCountryCoherence",
 	fork_entity: "forkEntity",
-	locale_country_prior: "localeCountryPrior",
-	postcode_shape_coherence: "postcodeShapeCoherence",
-	postcode_containment_coherence: "postcodeContainmentCoherence",
-	admin_containment_rerank: "adminContainmentRerank",
-	dependent_locality_containment: "dependentLocalityContainment",
 	county_designator_fallback: "countyDesignatorFallback",
 	former_divisions: "formerDivisions",
 	scope_country_retrieval: "scopeCountryRetrieval",
-	sibling_locality_containment: "siblingLocalityContainment",
 	pair_prior_word_pieces: "pairPriorWordPieces",
 	pair_prior_child_postcode_strip: "pairPriorChildPostcodeStrip",
-	pair_index_own_country: "pairIndexOwnCountry",
-	fst_country_routing: "fstCountryRouting",
-	poi_venue_tier: "poiVenueTier",
-	capital_tier: "capitalTier",
-	variant_alias_exemption: "variantAliasExemption",
 	trace: "trace",
 	diagnose_unreachable: "diagnoseUnreachable",
 	channels: "channelPins",
@@ -224,37 +145,10 @@ export function resolveConfig(config: EngineConfig): GeocodeSessionOptions {
 		localeSource: config.locale ? SessionOptionSource.Caller : production.localeSource,
 		countryScope: config.country_scope ?? production.countryScope,
 		dataRoot: config.data_root ?? production.dataRoot,
-		localeCountryPrior: pinnedSwitch(config.locale_country_prior ?? "production", production.localeCountryPrior),
 		placeCountry: pinnedSwitch(config.place_country ?? "production", production.placeCountry),
-		postcodeCountryCoherence: pinnedSwitch(
-			config.postcode_country_coherence ?? "production",
-			production.postcodeCountryCoherence
-		),
 		forkEntity: pinnedSwitch(config.fork_entity ?? "production", production.forkEntity),
-		postcodeShapeCoherence: pinnedSwitch(
-			config.postcode_shape_coherence ?? "production",
-			production.postcodeShapeCoherence
-		),
-		postcodeContainmentCoherence: pinnedSwitch(
-			config.postcode_containment_coherence ?? "production",
-			production.postcodeContainmentCoherence
-		),
 		placeCountryThreshold: config.place_country_threshold ?? production.placeCountryThreshold,
 		gazetteerPrior: pinnedSwitch(config.gazetteer_prior ?? "production", production.gazetteerPrior),
-		venueHeadPrior: pinnedSwitch(config.venue_head_prior ?? "production", production.venueHeadPrior),
-		venueHeadBiasScale: config.venue_head_bias_scale ?? production.venueHeadBiasScale,
-		streetMorphologyPrior: pinnedSwitch(
-			config.street_morphology_prior ?? "production",
-			production.streetMorphologyPrior
-		),
-		adminContainmentRerank: pinnedSwitch(
-			config.admin_containment_rerank ?? "production",
-			production.adminContainmentRerank
-		),
-		dependentLocalityContainment: pinnedSwitch(
-			config.dependent_locality_containment ?? "production",
-			production.dependentLocalityContainment
-		),
 		countyDesignatorFallback: pinnedSwitch(
 			config.county_designator_fallback ?? "production",
 			production.countyDesignatorFallback
@@ -264,20 +158,11 @@ export function resolveConfig(config: EngineConfig): GeocodeSessionOptions {
 			config.scope_country_retrieval ?? "production",
 			production.scopeCountryRetrieval
 		),
-		siblingLocalityContainment: pinnedSwitch(
-			config.sibling_locality_containment ?? "production",
-			production.siblingLocalityContainment
-		),
 		pairPriorWordPieces: pinnedSwitch(config.pair_prior_word_pieces ?? "production", production.pairPriorWordPieces),
 		pairPriorChildPostcodeStrip: pinnedSwitch(
 			config.pair_prior_child_postcode_strip ?? "production",
 			production.pairPriorChildPostcodeStrip
 		),
-		pairIndexOwnCountry: pinnedSwitch(config.pair_index_own_country ?? "production", production.pairIndexOwnCountry),
-		fstCountryRouting: pinnedSwitch(config.fst_country_routing ?? "production", production.fstCountryRouting),
-		poiVenueTier: pinnedSwitch(config.poi_venue_tier ?? "production", production.poiVenueTier),
-		capitalTier: config.capital_tier ?? production.capitalTier,
-		variantAliasExemption: config.variant_alias_exemption ?? production.variantAliasExemption,
 		...(config.default_country ? { defaultCountry: config.default_country } : {}),
 		...(config.bias ? { bias: config.bias } : {}),
 		...(config.candidate_db ? { candidateDB: config.candidate_db } : {}),

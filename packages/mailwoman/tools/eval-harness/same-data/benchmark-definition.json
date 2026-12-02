@@ -1,6 +1,6 @@
 {
 	"benchmarkID": "same-data-resolver-v1",
-	"version": "1.4.0",
+	"version": "1.5.0",
 	"issue": "https://github.com/sister-software/mailwoman/issues/2261",
 	"claim": "Given the same frozen candidate fixture, Mailwoman selects the correct admin candidate more often and makes fewer wrong-area selections than the registered baseline resolver.",
 	"claimBoundary": "The benchmark says nothing about global coverage, index quality, retrieval, rooftop accuracy, or performance against any third-party geocoder. Those claims belong to the end-to-end record at docs/records/evals/competitive-parity/2026-08-18-open-truth-three-arm.md, which this work does not alter.",
@@ -76,22 +76,11 @@
 		{
 			"id": "baseline",
 			"description": "A deterministic resolver declared before results: exact component agreement first, then normalized name and qualifier similarity, then the fixture's canonical candidate order. It reports its score components, has no network, and reads no data beyond the fixture."
-		},
-		{
-			"id": "ablation",
-			"description": "The production resolver with its five default-ON coherence and recovery options disabled: adminCoherence, postcodeConsistency, spanRescore, postalCompoundRecovery, parentFallback. It is not a substitute for the baseline; it says whether those passes, rather than candidate availability, account for a difference.",
-			"resolveOpts": {
-				"adminCoherence": false,
-				"postcodeConsistency": false,
-				"spanRescore": false,
-				"postalCompoundRecovery": false,
-				"parentFallback": false
-			}
 		}
 	],
 	"withheldFixtureFields": {
 		"fields": ["containedByQualifier", "regionScopeMiss", "resolutionQuality", "mismatch", "variantAliasExempted"],
-		"reason": "Each is a verdict the backend already computed ABOUT THIS QUERY rather than a fact about the place. Shipping one hands every arm a partly solved row and makes the containment ablation unmeasurable. They are absent for every arm, and adminContainmentRerank is pinned off for every arm (SAME_DATA_RESOLVER_PINS), against its library default of on.",
+		"reason": "Each is a verdict the backend already computed ABOUT THIS QUERY rather than a fact about the place. Shipping one hands every arm a partly solved row. They are absent for every arm.",
 		"carriedAnyway": {
 			"fields": ["prominence", "referential"],
 			"reason": "Both are backend-derived from population and the bias points, so they repeat evidence the fixture already carries — but the production ranking reads them, and removing them would change the arm under test rather than the baseline. They stay in the fixture, available to every arm, and the baseline's declared rule does not read them."
