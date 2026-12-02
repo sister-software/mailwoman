@@ -1,7 +1,7 @@
 {
 	"registerID": "address-source-register",
 	"version": "0.1.0",
-	"contentDigest": "39e90756b9b99e11f474d4836aa60533eb644a2b04a8f827dc79c0bf28664c0e",
+	"contentDigest": "50fd46e97d8dc15892a5d9fe474576e6cc5d2c711e3465b6c470e861db639798",
 	"provenance": {
 		"source": "mailwoman-research",
 		"sourceVersion": "global-address-corpus-spec-v3",
@@ -5070,10 +5070,11 @@
 		{
 			"state": "elected",
 			"electedTerms": "Open Geo-coded National Address File (G-NAF) End User Licence Agreement (26 February 2016)",
+			"spdx": "LicenseRef-Open-GNAF-EULA-2016",
 			"termsVersion": "26 February 2016",
 			"retrievedCopy": "internal/strategy/rights-receipts/training-sources-2026-10-17/C/",
 			"retrievedAt": "2026-10-17",
-			"electedBecause": "The open G-NAF is licensed under its own End User Licence Agreement, which is CC BY 4.0's text with one added use restriction. No SPDX identifier exists for it, so none is written. The data.gov.au entry `geocoded-national-address-file-g-naf`, organisation `Department of Industry, Science and Resources (DISR)`, 14,325 bytes, sha256 `5ca0881b1fa1bb8d78d6a315a79b4f6e5b3db5267ee385dddac2e5cea2d01c4c`, carries `license_id` `cc-by-4.0`. That label is not the instrument: the entry's own notes state `Use of the G-NAF downloaded from data.gov.au is subject to the End User Licence Agreement (EULA)` and `The EULA terms are based on the Creative Commons Attribution 4.0 International license (CC BY 4.0). However, an important restriction relating to the use of the open G-NAF for the sending of mail has been added.` The EULA resource, `20160226-eula-open-g-naf.pdf`, 235,236 bytes, sha256 `25d83084297928d5e1187e2aa8a31d6292db668405752208b0dc8bb275d3a95c`, grants in §2(a)(1) `a worldwide, royalty-free, non-sublicensable, non-exclusive, irrevocable licence` to `reproduce and Share the Licenced Material, in whole or in part` and to `produce, reproduce, and Share Adapted Material`. §2(a)(2) adds: `Use restriction. You must not use the Licensed Material for the generation of an address or a compilation of addresses for the sending of mail unless You have verified that each address to be used for the sending of mail is capable of receiving mail by reference to a secondary source of information other than the Licensed Material.` §3(a) carries CC BY 4.0's attribution conditions. The fact sheet, `fact-sheet-open-g-naf-use-restriction.pdf`, 85,389 bytes, sha256 `c80654fe35bb5b2a1ed95612fbbbf673918df199cfc20eedb24e2f29d7995174`, explains that the restriction `prohibits inappropriate use of the open G-NAF while permitting suitable use`. Parsing addresses and training a parser on G-NAF's address, street-locality and locality files does not generate an address or a list for sending mail, so the restriction does not bar this repository's use. It binds anyone who uses the Licensed Material itself for mailing, and it travels with any redistributed rows under §2(a)(6)(A). The current release on the entry is August 2026 (`g-naf_aug26_allstates_gda2020_psv_110.zip`). The EULA dated 26 February 2016 is the one the entry links, and it names no edition.",
+			"electedBecause": "The open G-NAF is licensed under its own End User Licence Agreement, which is CC BY 4.0's text with one added use restriction. No upstream SPDX identifier exists for it, so this repository registers it as `LicenseRef-Open-GNAF-EULA-2016`. The data.gov.au entry `geocoded-national-address-file-g-naf`, organisation `Department of Industry, Science and Resources (DISR)`, 14,325 bytes, sha256 `5ca0881b1fa1bb8d78d6a315a79b4f6e5b3db5267ee385dddac2e5cea2d01c4c`, carries `license_id` `cc-by-4.0`. That label is not the instrument: the entry's own notes state `Use of the G-NAF downloaded from data.gov.au is subject to the End User Licence Agreement (EULA)` and `The EULA terms are based on the Creative Commons Attribution 4.0 International license (CC BY 4.0). However, an important restriction relating to the use of the open G-NAF for the sending of mail has been added.` The EULA resource, `20160226-eula-open-g-naf.pdf`, 235,236 bytes, sha256 `25d83084297928d5e1187e2aa8a31d6292db668405752208b0dc8bb275d3a95c`, grants in §2(a)(1) `a worldwide, royalty-free, non-sublicensable, non-exclusive, irrevocable licence` to `reproduce and Share the Licenced Material, in whole or in part` and to `produce, reproduce, and Share Adapted Material`. §2(a)(2) adds: `Use restriction. You must not use the Licensed Material for the generation of an address or a compilation of addresses for the sending of mail unless You have verified that each address to be used for the sending of mail is capable of receiving mail by reference to a secondary source of information other than the Licensed Material.` §3(a) carries CC BY 4.0's attribution conditions. The fact sheet, `fact-sheet-open-g-naf-use-restriction.pdf`, 85,389 bytes, sha256 `c80654fe35bb5b2a1ed95612fbbbf673918df199cfc20eedb24e2f29d7995174`, explains that the restriction `prohibits inappropriate use of the open G-NAF while permitting suitable use`. Parsing addresses and training a parser on G-NAF's address, street-locality and locality files does not generate an address or a list for sending mail, so the restriction does not bar this repository's use. It binds anyone who uses the Licensed Material itself for mailing, and it travels with any redistributed rows under §2(a)(6)(A). The current release on the entry is August 2026 (`g-naf_aug26_allstates_gda2020_psv_110.zip`). The EULA dated 26 February 2016 is the one the entry links, and it names no edition.",
 			"operations": {
 				"fetch": {
 					"permission": "permitted",
@@ -5133,6 +5134,18 @@
 					"because": "G-NAF EULA (26 February 2016), re-read from `strategy/rights-receipts/training-sources-2026-10-17/C/au-open-g-naf-eula-20160226.pdf` (sha256 `25d83084297928d5…`) (#3277). The refusal rested on §2(a)(1)'s `non-sublicensable` grant, which bars passing on a licence to G-NAF itself. Selling the weights does not: §1(b) defines the Adapter's Licence as `the licence You apply to Your Copyright and Similar Rights in Your contributions to Adapted Material`, and §3(a)(4) requires only that it `must not prevent recipients of the Adapted Material from complying with this Public Licence`. The §2(a)(2) use restriction, `You must not use the Licensed Material for the generation of an address or a compilation of addresses for the sending of mail` without verification, is a limit on use that the weights' rights files carry and that selling a parser does not breach. `soldUnderCommercialTerms` in `packages/core/lib/license/obligations.ts` defines the act."
 				}
 			},
+			"obligations": [
+				{
+					"obligation": "attribution",
+					"strength": "required",
+					"quote": "retain the following if it is supplied by the Licensor with the Licensed Material: identification of the creator(s) of the Licensed Material and any others designated to receive attribution, a copyright notice, a notice that refers to this Public Licence, a notice that refers to the disclaimer of warranties, and a URI or hyperlink to the Licensed Material to the extent reasonably practicable (§3(a)(1)(A))"
+				},
+				{
+					"obligation": "use_restriction",
+					"strength": "required",
+					"quote": "You must not use the Licensed Material for the generation of an address or a compilation of addresses for the sending of mail unless You have verified that each address to be used for the sending of mail is capable of receiving mail by reference to a secondary source of information other than the Licensed Material (§2(a)(2))"
+				}
+			],
 			"licenseID": "unchecked-corpus-input-au-geoscape-australia"
 		},
 		{
