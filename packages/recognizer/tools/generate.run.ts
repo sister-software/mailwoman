@@ -41,12 +41,7 @@ import { parseJSONStrict, prettyJSON } from "@mailwoman/core/values/json"
 import { type FormatConfig, format } from "oxfmt"
 
 import { IR_FORMAT, IR_VERSION } from "#ir"
-import {
-	type ReportedRouteOverlap,
-	ROUTE_DEFINITION_FILE,
-	ROUTE_FAMILY_ID,
-	routeDefinition,
-} from "#tools/route/definition"
+import { ROUTE_DEFINITION_FILE, ROUTE_FAMILY_ID, routeDefinition } from "#tools/route/definition"
 
 const { values } = parseArguments({ options: { check: { type: "boolean", default: false } } })
 const recognizerPath = (...segments: string[]): string => workspacePath("recognizer", ...segments)
@@ -236,7 +231,9 @@ const routeOverlapOutput = await runFile(binary, [
 
 const routeOverlaps = new Map<string, string[]>()
 
-for (const pair of parseJSONStrict<ReportedRouteOverlap[]>(routeOverlapOutput.stdout)) {
+for (const pair of parseJSONStrict<
+	Array<{ a: { family: string; shape: string }; b: { family: string; shape: string } }>
+>(routeOverlapOutput.stdout)) {
 	const [owner, other] =
 		pair.a.family === ROUTE_FAMILY_ID && pair.b.family === ROUTE_FAMILY_ID
 			? pair.a.shape < pair.b.shape
@@ -312,9 +309,14 @@ const routeGeneratedTS = (await readLocalTextFile(`${routeOut}/ts/${ROUTE_FAMILY
 
 await settleFormattedText(recognizerPath("lib", `${ROUTE_FAMILY_ID}.generated.ts`), routeGeneratedTS, "declarations")
 
+const routeArtifactTS = (await readLocalTextFile(`${routeOut}/ts/artifacts/${ROUTE_FAMILY_ID}.generated.ts`)).replace(
+	`from "@mailwoman/recognizer/hex"`,
+	`from "#hex"`
+)
+
 await settleFormattedText(
 	recognizerPath("lib", "artifacts", `${ROUTE_FAMILY_ID}.generated.ts`),
-	await readLocalTextFile(`${routeOut}/ts/artifacts/${ROUTE_FAMILY_ID}.generated.ts`),
+	routeArtifactTS,
 	"artifact"
 )
 

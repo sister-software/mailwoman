@@ -7,7 +7,7 @@
 
 import { describe, expect, it } from "vitest"
 
-import { isPrecededByUnitLeader, type PostalExclusionRange } from "#route"
+import type { PostalExclusionRange } from "#route"
 import { findRouteSpans } from "#route/find"
 
 describe("findRouteSpans", () => {
@@ -112,11 +112,11 @@ describe("findRouteSpans", () => {
 	})
 
 	it("checks unit-leader lookbehind boundaries cleanly", () => {
-		expect(isPrecededByUnitLeader("Apt B2", 4)).toBe(true)
-		expect(isPrecededByUnitLeader("Apt. B2", 5)).toBe(true)
-		expect(isPrecededByUnitLeader("#A4", 1)).toBe(true)
-		expect(isPrecededByUnitLeader("№ A4", 2)).toBe(true)
-		expect(isPrecededByUnitLeader("12no A4", 5)).toBe(false)
-		expect(isPrecededByUnitLeader("A40", 0)).toBe(false)
+		expect(findRouteSpans("Apt B2")).toEqual([])
+		expect(findRouteSpans("Apt. B2")).toEqual([])
+		expect(findRouteSpans("#A4")).toEqual([])
+		expect(findRouteSpans("№ A4")).toEqual([])
+		expect(findRouteSpans("12no A4").map((s) => s.text)).toEqual(["A4"])
+		expect(findRouteSpans("A40").map((s) => s.text)).toEqual(["A40"])
 	})
 })

@@ -51,14 +51,6 @@ export interface RouteDefinitionDocument {
 	shapes: RouteShapeDefinition[]
 }
 
-export interface ReportedRouteOverlap {
-	a: { family: string; shape: string }
-	b: { family: string; shape: string }
-	witness: string
-	declared: boolean
-	equivalent: boolean
-}
-
 const BASE_SHAPES: readonly RouteShapeDefinition[] = [
 	// Explicit multi-character and multi-word route designators.
 	{
@@ -66,6 +58,8 @@ const BASE_SHAPES: readonly RouteShapeDefinition[] = [
 		pattern: "(?i-u:(?:I-[0-9]{1,3}[A-Z]?|Interstate[- ]+[0-9]{1,3}[A-Z]?))",
 		scope: "whole_or_embedded",
 		boundary: "token",
+		// country-branch: US Interstate numbering convention.
+		// No planetary road-designator standard replaces per-country syntax.
 		metadata: { countries: ["US"], form: "explicit" },
 	},
 	{
@@ -74,6 +68,8 @@ const BASE_SHAPES: readonly RouteShapeDefinition[] = [
 			"(?i-u:(?:(?:U\\.?S\\.?|United[- ]+States|State|County)[- ]+)?(?:Highway|Hwy\\.?|Route|Rte\\.?)[- ]+[0-9]{1,4}[A-Z]?)",
 		scope: "whole_or_embedded",
 		boundary: "token",
+		// country-branch: English highway/route word prefixes.
+		// No planetary road-designator standard replaces per-country syntax.
 		metadata: { countries: ["AU", "CA", "NZ", "US"], form: "explicit" },
 	},
 	{
@@ -81,6 +77,8 @@ const BASE_SHAPES: readonly RouteShapeDefinition[] = [
 		pattern: "(?i-u:U\\.?S\\.?[- ]+[0-9]{1,3}[A-Z]?)",
 		scope: "whole_or_embedded",
 		boundary: "token",
+		// country-branch: US numbered highway prefix.
+		// No planetary road-designator standard replaces per-country syntax.
 		metadata: { countries: ["US"], form: "explicit" },
 	},
 	{
@@ -88,6 +86,8 @@ const BASE_SHAPES: readonly RouteShapeDefinition[] = [
 		pattern: "(?i-u:(?:County[- ]+Road|CR)[- ]+[0-9]{1,4}[A-Z]?)",
 		scope: "whole_or_embedded",
 		boundary: "token",
+		// country-branch: US county-road numbering convention.
+		// No planetary road-designator standard replaces per-country syntax.
 		metadata: { countries: ["US"], form: "explicit" },
 	},
 	{
@@ -95,6 +95,8 @@ const BASE_SHAPES: readonly RouteShapeDefinition[] = [
 		pattern: "(?i-u:(?:(?:Farm|Ranch)[- ]+to[- ]+Market|FM|RM)[- ]+[0-9]{1,4}[A-Z]?)",
 		scope: "whole_or_embedded",
 		boundary: "token",
+		// country-branch: US farm/ranch-to-market road prefix.
+		// No planetary road-designator standard replaces per-country syntax.
 		metadata: { countries: ["US"], form: "explicit" },
 	},
 	{
@@ -102,6 +104,8 @@ const BASE_SHAPES: readonly RouteShapeDefinition[] = [
 		pattern: "(?i-u:SH[- ]+[0-9]{1,3}[A-Z]?)",
 		scope: "whole_or_embedded",
 		boundary: "token",
+		// country-branch: NZ and US state-highway prefix.
+		// No planetary road-designator standard replaces per-country syntax.
 		metadata: { countries: ["NZ", "US"], form: "explicit" },
 	},
 	{
@@ -109,6 +113,8 @@ const BASE_SHAPES: readonly RouteShapeDefinition[] = [
 		pattern: "(?i-u:SR[- ]?[0-9]{1,4}[A-Z]?)",
 		scope: "whole_or_embedded",
 		boundary: "token",
+		// country-branch: IT Strada Regionale and US State Route prefix.
+		// No planetary road-designator standard replaces per-country syntax.
 		metadata: { countries: ["IT", "US"], form: "explicit" },
 	},
 	{
@@ -116,6 +122,8 @@ const BASE_SHAPES: readonly RouteShapeDefinition[] = [
 		pattern: "(?i-u:(?:(?:SP|SS)[- ]?[0-9]{1,4}[A-Z]?|SC[- ]?[0-9]{1,3}[A-Z]?))",
 		scope: "whole_or_embedded",
 		boundary: "token",
+		// country-branch: Italian SP/SS/SC road prefixes.
+		// No planetary road-designator standard replaces per-country syntax.
 		metadata: { countries: ["IT"], form: "explicit" },
 	},
 	{
@@ -123,6 +131,8 @@ const BASE_SHAPES: readonly RouteShapeDefinition[] = [
 		pattern: "(?i-u:(?:(?:RN|RD)[- ]?[0-9]{1,4}[A-Z]?|Autoroute[- ]+A[0-9]{1,3}[A-Z]?))",
 		scope: "whole_or_embedded",
 		boundary: "token",
+		// country-branch: French RN/RD/Autoroute prefixes.
+		// No planetary road-designator standard replaces per-country syntax.
 		metadata: { countries: ["FR"], form: "explicit" },
 	},
 	{
@@ -130,6 +140,8 @@ const BASE_SHAPES: readonly RouteShapeDefinition[] = [
 		pattern: "(?i-u:(?:Autobahn|BAB)[- ]+A?[0-9]{1,3}[A-Z]?)",
 		scope: "whole_or_embedded",
 		boundary: "token",
+		// country-branch: German Autobahn/BAB prefixes.
+		// No planetary road-designator standard replaces per-country syntax.
 		metadata: { countries: ["DE"], form: "explicit" },
 	},
 	{
@@ -137,6 +149,8 @@ const BASE_SHAPES: readonly RouteShapeDefinition[] = [
 		pattern: "(?i-u:(?:AP|CV)[- ]?[0-9]{1,4}[A-Z]?)",
 		scope: "whole_or_embedded",
 		boundary: "token",
+		// country-branch: Spanish AP/CV motorway prefixes.
+		// No planetary road-designator standard replaces per-country syntax.
 		metadata: { countries: ["ES"], form: "explicit" },
 	},
 	{
@@ -144,6 +158,8 @@ const BASE_SHAPES: readonly RouteShapeDefinition[] = [
 		pattern: "(?i-u:(?:RR|Rural[- ]+Route)[- ]+[0-9]{1,3})",
 		scope: "whole_or_embedded",
 		boundary: "token",
+		// country-branch: Canadian and US rural-route prefixes.
+		// No planetary road-designator standard replaces per-country syntax.
 		metadata: { countries: ["CA", "US"], form: "explicit" },
 	},
 	// Compact single-letter + digits route codes.
@@ -152,6 +168,8 @@ const BASE_SHAPES: readonly RouteShapeDefinition[] = [
 		pattern: "(?i-u:A-?[0-9]{1,4}[A-Z]?)",
 		scope: "whole_or_embedded",
 		boundary: "token",
+		// country-branch: A-prefixed trunk/motorway codes.
+		// No planetary road-designator standard replaces per-country syntax.
 		metadata: { countries: ["AU", "DE", "ES", "FR", "GB", "IT", "NZ"], form: "code" },
 	},
 	{
@@ -159,6 +177,8 @@ const BASE_SHAPES: readonly RouteShapeDefinition[] = [
 		pattern: "(?i-u:B-?[0-9]{1,4}[A-Z]?)",
 		scope: "whole_or_embedded",
 		boundary: "token",
+		// country-branch: B-prefixed secondary/Bundesstraße codes.
+		// No planetary road-designator standard replaces per-country syntax.
 		metadata: { countries: ["AU", "DE", "ES", "GB"], form: "code" },
 	},
 	{
@@ -166,6 +186,8 @@ const BASE_SHAPES: readonly RouteShapeDefinition[] = [
 		pattern: "(?i-u:M-?[0-9]{1,3}[A-Z]?)",
 		scope: "whole_or_embedded",
 		boundary: "token",
+		// country-branch: M-prefixed motorway codes.
+		// No planetary road-designator standard replaces per-country syntax.
 		metadata: { countries: ["AU", "ES", "GB"], form: "code" },
 	},
 	{
@@ -173,6 +195,8 @@ const BASE_SHAPES: readonly RouteShapeDefinition[] = [
 		pattern: "(?i-u:D-?[0-9]{1,4}[A-Z]?)",
 		scope: "whole_or_embedded",
 		boundary: "token",
+		// country-branch: French D-prefixed departmental road codes.
+		// No planetary road-designator standard replaces per-country syntax.
 		metadata: { countries: ["FR"], form: "code" },
 	},
 	{
@@ -180,6 +204,8 @@ const BASE_SHAPES: readonly RouteShapeDefinition[] = [
 		pattern: "(?i-u:N-?[0-9]{1,4}[A-Z]?)",
 		scope: "whole_or_embedded",
 		boundary: "token",
+		// country-branch: Spanish and French N-prefixed national road codes.
+		// No planetary road-designator standard replaces per-country syntax.
 		metadata: { countries: ["ES", "FR"], form: "code" },
 	},
 	{
@@ -187,6 +213,8 @@ const BASE_SHAPES: readonly RouteShapeDefinition[] = [
 		pattern: "(?i-u:L-?[0-9]{1,4})",
 		scope: "whole_or_embedded",
 		boundary: "token",
+		// country-branch: German L-prefixed Landesstraße codes.
+		// No planetary road-designator standard replaces per-country syntax.
 		metadata: { countries: ["DE"], form: "code" },
 	},
 	{
@@ -194,6 +222,8 @@ const BASE_SHAPES: readonly RouteShapeDefinition[] = [
 		pattern: "(?i-u:K-?[0-9]{1,4})",
 		scope: "whole_or_embedded",
 		boundary: "token",
+		// country-branch: German K-prefixed Kreisstraße codes.
+		// No planetary road-designator standard replaces per-country syntax.
 		metadata: { countries: ["DE"], form: "code" },
 	},
 	{
@@ -201,6 +231,8 @@ const BASE_SHAPES: readonly RouteShapeDefinition[] = [
 		pattern: "(?i-u:C-[0-9]{1,4})",
 		scope: "whole_or_embedded",
 		boundary: "token",
+		// country-branch: Catalan C-prefixed road codes.
+		// No planetary road-designator standard replaces per-country syntax.
 		metadata: { countries: ["ES"], form: "code" },
 	},
 ]

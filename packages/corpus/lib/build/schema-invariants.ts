@@ -146,6 +146,8 @@ export interface SchemaInvariantAuditOptions {
  * Returns the first thoroughfare or route token in a US `street_prefix` span, or `null`.
  *
  * Removes periods before tokenizing so `U.S.` folds to `us` and `N.` folds to `n`.
+ *
+ * @public
  */
 export function findDisallowedUSStreetPrefixToken(prefix: string): string | null {
 	const folded = foldNFKCWhitespace(prefix).replaceAll(".", "")

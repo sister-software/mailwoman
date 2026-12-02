@@ -12,6 +12,7 @@
  *   `packages/mtf/crates/mtf-channels/src/finders.rs` implements the same rules for training.
  */
 
+import type { Recognition } from "#family"
 import { type RouteKind, RouteMetadata } from "#route.generated"
 
 /**
@@ -29,16 +30,7 @@ interface RouteShapeInfo {
 
 const SHAPES: Readonly<Record<string, RouteShapeInfo>> = RouteMetadata.shapes
 
-/**
- * Minimal recognition shape accepted by route readers.
- */
-export interface RouteRecognitionLike {
-	readonly kind: string
-	readonly family: string
-	readonly start: number
-	readonly end: number
-	readonly text: string
-}
+type RouteRecognitionInput = Pick<Recognition, "kind" | "family" | "start" | "end" | "text">
 
 /**
  * Minimal postal span shape accepted for compact-code collision filtering.
@@ -72,11 +64,11 @@ export interface RouteSpansOptions {
 	 */
 	readonly country?: string | null
 	/**
-	 * Postal spans in the same text.
+	 * Postal spans in the same text, or a lazy thunk evaluated only when a `code` candidate matches.
 	 *
 	 * Any `code` route hit blocked by a designated or longer alnum postal span is dropped.
 	 */
-	readonly postalSpans?: readonly PostalExclusionRange[]
+	readonly postalSpans?: readonly PostalExclusionRange[] | (() => readonly PostalExclusionRange[])
 }
 
 /**
@@ -117,7 +109,7 @@ export const ROUTE_UNIT_LEADER_TOKENS: ReadonlySet<string> = new Set([
 /**
  * Reports whether a recognition belongs to the `route` family.
  */
-export function isRouteRecognition(recognition: RouteRecognitionLike): recognition is RouteRecognitionLike & {
+export function isRouteRecognition(recognition: RouteRecognitionInput): recognition is RouteRecognitionInput & {
 	readonly kind: RouteKind
 } {
 	return recognition.kind in SHAPES
@@ -136,19 +128,6 @@ export function routeFormOf(recognition: { readonly kind: string }): RouteForm {
 	return shape.form
 }
 
-/**
- * Returns the ISO 3166-1 alpha-2 country codes declared for a `route` recognition.
- *
- * @throws When the recognition doesn't belong to the `route` family.
- */
-export function routeCountryCodes(recognition: { readonly kind: string }): readonly string[] {
-	const shape = SHAPES[recognition.kind]
-
-	if (!shape) throw new TypeError(`${recognition.kind} is not a kind of the route family`)
-
-	return shape.countries
-}
-
 const LETTER_CHAR = /^\p{L}$/u
 const SPACE_CHAR = /^\s$/u
 
@@ -156,7 +135,7 @@ const SPACE_CHAR = /^\s$/u
  * Reports whether offset `start` in `text` follows `#`, `№`, or a token in
  * {@linkcode ROUTE_UNIT_LEADER_TOKENS} (ignoring whitespace and an optional `.` or `:`).
  */
-export function isPrecededByUnitLeader(text: string, start: number): boolean {
+function isPrecededByUnitLeader(text: string, start: number): boolean {
 	let cursor = start
 
 	while (cursor > 0 && SPACE_CHAR.test(text[cursor - 1]!)) {
@@ -219,11 +198,12 @@ function insideBlockingPostalSpan(
  */
 export function routeSpans(
 	text: string,
-	recognitions: readonly RouteRecognitionLike[],
+	recognitions: readonly RouteRecognitionInput[],
 	options: RouteSpansOptions = {}
 ): RouteSpan[] {
 	const countryFilter = options.country ? options.country.trim().toUpperCase() : null
 	const candidates: RouteSpan[] = []
+	let resolvedPostal: readonly PostalExclusionRange[] | undefined
 
 	for (const rec of recognitions) {
 		if (!isRouteRecognition(rec)) continue
@@ -233,7 +213,11 @@ export function routeSpans(
 		if (countryFilter && !shape.countries.includes(countryFilter)) continue
 
 		if (shape.form === "code") {
-			if (insideBlockingPostalSpan(rec.start, rec.end, options.postalSpans)) continue
+			if (resolvedPostal === undefined && options.postalSpans != null) {
+				resolvedPostal = typeof options.postalSpans === "function" ? options.postalSpans() : options.postalSpans
+			}
+
+			if (insideBlockingPostalSpan(rec.start, rec.end, resolvedPostal)) continue
 
 			if (isPrecededByUnitLeader(text, rec.start)) continue
 		}

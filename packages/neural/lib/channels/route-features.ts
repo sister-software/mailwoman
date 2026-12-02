@@ -7,15 +7,8 @@
  */
 
 import { findPostalExclusionRanges } from "@mailwoman/postcode/postal-spans"
-import { createRecognizer } from "@mailwoman/recognizer"
-import {
-	isRouteRecognition,
-	route,
-	type RouteForm,
-	routeFormOf,
-	type RouteSpan,
-	routeSpans,
-} from "@mailwoman/recognizer/route"
+import type { PostalExclusionRange, RouteForm } from "@mailwoman/recognizer/route"
+import { findRouteSpans } from "@mailwoman/recognizer/route/find"
 
 import type { InferChannel } from "#onnx/feeds"
 
@@ -27,35 +20,8 @@ import type { InferChannel } from "#onnx/feeds"
  */
 export const ROUTE_FEATURE_DIM = 2
 
-let cachedRouteRecognizer: ReturnType<typeof createRecognizer<[typeof route]>> | null = null
-
-/**
- * The two binary features of one route span.
- *
- * Returns `[1, 0]` for an `explicit` designator and `[0, 1]` for a compact `code`.
- */
-export function routeSpanFeatures(form: RouteForm): [number, number] {
+function routeSpanFeatures(form: RouteForm): [number, number] {
 	return form === "explicit" ? [1, 0] : [0, 1]
-}
-
-/**
- * Resolves non-overlapping route spans in `text` with postal anti-collision filtering.
- *
- * Mirrors `PostalFinders::route_spans` in `packages/mtf/crates/mtf-channels/src/finders.rs`.
- */
-export function resolveRouteSpans(text: string): RouteSpan[] {
-	if (!text) return []
-
-	cachedRouteRecognizer ??= createRecognizer([route])
-
-	const recognitions = cachedRouteRecognizer.recognize(text).recognitions
-
-	if (!recognitions.length) return []
-
-	const needsPostal = recognitions.some((rec) => isRouteRecognition(rec) && routeFormOf(rec) === "code")
-	const postalSpans = needsPostal ? findPostalExclusionRanges(text) : undefined
-
-	return routeSpans(text, recognitions, postalSpans ? { postalSpans } : {})
 }
 
 /**
@@ -65,7 +31,10 @@ export function resolveRouteSpans(text: string): RouteSpan[] {
  * Every other piece receives `[0, 0]` with confidence `0`.
  */
 export function routeChannel(text: string, pieceSpans: ReadonlyArray<readonly [number, number]>): InferChannel {
-	const spans = resolveRouteSpans(text)
+	const spans = findRouteSpans(text, {
+		postalSpans: (): readonly PostalExclusionRange[] => findPostalExclusionRanges(text),
+	})
+
 	const features: number[][] = []
 	const confidence: number[] = []
 
