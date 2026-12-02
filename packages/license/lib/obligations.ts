@@ -16,9 +16,10 @@ import { ExpressionOperator, licenseExpressionTerms, licenseWithoutException } f
  * - `source_offer` requires offering the source, including modifications,
  *   to network users (AGPL-3.0 section 13).
  *
- * Three more classes arise only from a publisher's own terms, never from an SPDX license,
- * so `KNOWN_OBLIGATIONS` assigns none of them.
- * A license decision records them in its `obligations` field with the publisher's words.
+ * Three more classes arise from a publisher's own terms rather than from standard SPDX licenses.
+ * A license decision records them in its `obligations` field with the publisher's
+ * words, and a repository-defined `LicenseRef-` for a publisher's EULA
+ * (such as `LicenseRef-Open-GNAF-EULA-2016`) records `use_restriction` in `KNOWN_OBLIGATIONS`.
  *
  * - `use_restriction` limits a use of the data without withholding it, such as a
  *   mailing-list ban or `not intended for use in mapping products for resale`.
@@ -118,6 +119,15 @@ const KNOWN_OBLIGATIONS: ReadonlyMap<string, readonly LicenseObligation[]> = new
 	// a source the WOF source list types as restricted or non-commercial.
 	// docs/engineering/reference/layer-interface.mdx records the count.
 	["LicenseRef-WhosOnFirst-Mixed", [LicenseObligation.Attribution]],
+	// Australia's Open Geo-coded National Address File (G-NAF) End User License Agreement
+	// (26 February 2016), published through data.gov.au by Geoscape Australia (PSMA).
+	// Its text follows CC BY 4.0 (§3(a) attribution) with no share-alike term,
+	// and §2(a)(2) adds a use restriction barring use of the data to generate an address
+	// or a compilation of addresses for sending mail unless each address is verified
+	// as deliverable against a secondary source other than G-NAF.
+	// Retained at internal/strategy/rights-receipts/training-sources-2026-10-17/C/ and elected as
+	// `unchecked-corpus-input-au-geoscape-australia` in packages/corpus/data/license-decisions.json.
+	["LicenseRef-Open-GNAF-EULA-2016", [LicenseObligation.Attribution, LicenseObligation.UseRestriction]],
 	// `LicenseRef-US-Mixed`, the US address layer, is deliberately absent.
 	// Its sources owe different obligations, and the build admits only those the register lets it
 	// serve. docs/engineering/reference/layer-interface.mdx counts them by basis and obligation class.

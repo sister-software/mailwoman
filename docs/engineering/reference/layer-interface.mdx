@@ -471,16 +471,17 @@ the obligations table (`packages/license/lib/obligations.ts`, which `mailwoman d
 data. Without this check, a vendor-suffixed identifier such as `PDDL-1.0-USGov-NRCS` would ship and read as
 unrecognized on every machine that opens it.
 
-| `LicenseRef`                           | Meaning                                                                                                                                                                                      | Obligations |
-| -------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------- |
-| `LicenseRef-Commercial`                | mailwoman's commercial agreement (`COMMERCIAL-LICENSE.md`)                                                                                                                                   | attribution |
-| `LicenseRef-USGov-Public-Domain`       | a work of the United States Government, 17 U.S.C. § 105 — SSURGO, the FCC BDC filings. SPDX has no identifier for it                                                                         | none        |
-| `LicenseRef-WhosOnFirst-Mixed`         | the Who's On First records, subject to the terms of the sources the WOF source list names. Its own text grants CC0 over "the format and structure", in those words, and requires a link back | attribution |
-| `LicenseRef-US-Mixed`                  | the US address layer: NAD, OpenAddresses runs and Overture's OpenAddresses rows, each under its publisher's own terms. No one document states them                                           | unknown     |
-| `LicenseRef-Undeclared-Input`          | a contributing database that declared no terms this build could read. `candidateLayerManifest` adds it rather than leaving the database out of the expression                                | unknown     |
-| `LicenseRef-INEGI-Terms`               | Mexico's `Términos de Libre Uso de la Información del INEGI`, a text that cites no Creative Commons license and states no version. Retrieved 2026-09-27                                      | attribution |
-| `LicenseRef-GEBCO-Operator-Election`   | the IHO-IOC GEBCO Gazetteer of Undersea Feature Names, used under the operator's own election of 2026-11-02 (#2896)                                                                          | attribution |
-| `LicenseRef-OurAirports-Public-Domain` | OurAirports' data dumps. Its data page releases them "to the Public Domain" without naming an instrument. It asks for credit and states that credit isn't required                           | none        |
+| `LicenseRef`                           | Meaning                                                                                                                                                                                      | Obligations                  |
+| -------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------- |
+| `LicenseRef-Commercial`                | mailwoman's commercial agreement (`COMMERCIAL-LICENSE.md`)                                                                                                                                   | attribution                  |
+| `LicenseRef-USGov-Public-Domain`       | a work of the United States Government, 17 U.S.C. § 105 — SSURGO, the FCC BDC filings. SPDX has no identifier for it                                                                         | none                         |
+| `LicenseRef-WhosOnFirst-Mixed`         | the Who's On First records, subject to the terms of the sources the WOF source list names. Its own text grants CC0 over "the format and structure", in those words, and requires a link back | attribution                  |
+| `LicenseRef-US-Mixed`                  | the US address layer: NAD, OpenAddresses runs and Overture's OpenAddresses rows, each under its publisher's own terms. No one document states them                                           | unknown                      |
+| `LicenseRef-Undeclared-Input`          | a contributing database that declared no terms this build could read. `candidateLayerManifest` adds it rather than leaving the database out of the expression                                | unknown                      |
+| `LicenseRef-INEGI-Terms`               | Mexico's `Términos de Libre Uso de la Información del INEGI`, a text that cites no Creative Commons license and states no version. Retrieved 2026-09-27                                      | attribution                  |
+| `LicenseRef-GEBCO-Operator-Election`   | the IHO-IOC GEBCO Gazetteer of Undersea Feature Names, used under the operator's own election of 2026-11-02 (#2896)                                                                          | attribution                  |
+| `LicenseRef-OurAirports-Public-Domain` | OurAirports' data dumps. Its data page releases them "to the Public Domain" without naming an instrument. It asks for credit and states that credit isn't required                           | none                         |
+| `LicenseRef-Open-GNAF-EULA-2016`       | Geoscape Australia's Open Geo-coded National Address File (G-NAF) End User License Agreement (26 February 2016): CC BY 4.0 text with the §2(a)(2) mail-list verification use restriction     | attribution, use_restriction |
 
 `LicenseRef-GEBCO-Operator-Election` records an election made without a written grant. GEBCO and NOAA NCEI
 publish the gazetteer with a citation request and state no restriction. GEBCO's disclaimer excludes only
@@ -664,6 +665,25 @@ and `createSourceAdmitter` in `packages/corpus/lib/us/address-records/rights.ts`
 adapting, extracting and commercial use, require the credit `Fuente: INEGI, <product name>`, and state no
 share-alike term. The retained bytes are
 `internal/strategy/rights-receipts/mx-gb-2026-09-27/mx-inegi-terminos.html`.
+
+### Open G-NAF EULA obligations
+
+`LicenseRef-Open-GNAF-EULA-2016` records attribution and a use restriction with no share-alike term.
+Geoscape Australia (PSMA) publishes Australia's
+[Geocoded National Address File (G-NAF)](https://data.gov.au/data/dataset/geocoded-national-address-file-g-naf)
+on `data.gov.au` under the Open G-NAF End User License Agreement (26 February 2016,
+`20160226-eula-open-g-naf.pdf`, sha256 `25d83084297928d5e1187e2aa8a31d6292db668405752208b0dc8bb275d3a95c`,
+retained at `internal/strategy/rights-receipts/training-sources-2026-10-17/C/`).
+Although the `data.gov.au` metadata field reads `cc-by-4.0`, the dataset notes state that use is governed by
+the EULA, which follows CC BY 4.0's attribution conditions (§3(a)) and adds a use restriction in §2(a)(2):
+
+> `Use restriction. You must not use the Licensed Material for the generation of an address or a compilation of addresses for the sending of mail unless You have verified that each address to be used for the sending of mail is capable of receiving mail by reference to a secondary source of information other than the Licensed Material.`
+
+A parse or geocode against `db/address-points/address-points-au.db` generates neither an address nor a mailing list
+for sending mail. Downstream users who use G-NAF-backed outputs to compile addresses for sending mail remain bound by
+the §2(a)(2) verification rider, which travels with redistributed rows under §2(a)(6)(A). Because the EULA states no
+share-alike obligation, `MAILWOMAN_REFUSE_OBLIGATIONS=share-alike` admits `address-points-au.db`. The full reading is
+elected as `unchecked-corpus-input-au-geoscape-australia` in `packages/corpus/data/license-decisions.json`.
 
 Measured 2026-09-27: 28 of the 28 postcode and locality databases under `db/wof/` have no
 `layer_manifest`. Two record their terms in a `meta` key/value table instead, as prose —

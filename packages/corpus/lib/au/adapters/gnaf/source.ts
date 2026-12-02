@@ -14,6 +14,18 @@ import type { SourceLocation } from "@mailwoman/core/resolver"
 export const GNAF_SOURCE_NAME = "gnaf"
 
 /**
+ * The repository-defined license identifier for the Open G-NAF End User License
+ * Agreement (26 February 2016).
+ */
+export const GNAF_LICENSE = "LicenseRef-Open-GNAF-EULA-2016"
+
+/**
+ * The attribution line recorded in a G-NAF layer manifest, naming the §2(a)(2) mail-list verification rider.
+ */
+export const GNAF_ATTRIBUTION =
+	"© Geoscape Australia — G-NAF, Open G-NAF EULA (26 February 2016; CC BY 4.0 with §2(a)(2) mail-list verification use restriction)"
+
+/**
  * Where a user obtains G-NAF.
  *
  * The data.gov.au dataset lists each quarterly release's download and its end-user license.

@@ -45,6 +45,12 @@ describe("obligationFindings", () => {
 		expect(obligationFindings("LicenseRef-OpenAddresses-PerSource", [ObligationRefusal.ShareAlike])).toEqual([])
 	})
 
+	it("finds no share-alike or unresolved obligation on LicenseRef-Open-GNAF-EULA-2016", () => {
+		expect(
+			obligationFindings("LicenseRef-Open-GNAF-EULA-2016", [ObligationRefusal.ShareAlike, ObligationRefusal.Unresolved])
+		).toEqual([])
+	})
+
 	it("finds no identifier when no class is refused", () => {
 		expect(obligationFindings("ODbL-1.0", [])).toEqual([])
 	})

@@ -2,41 +2,41 @@
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
 /**
- *   Build `osm/address-points-au-au.db` — the AU rooftop database from Geoscape G-NAF,
- *   on the shared situs schema + OSM H3 spine so the existing `OSMRegionDatabaseProvider`
- *   / `AddressPointSqliteLookup` serve it with zero runtime changes.
+ *   Build `address-points/address-points-au.db` — the AU rooftop database from
+ *   Geoscape G-NAF, on the shared situs schema + H3 spine + `street_scope_index`,
+ *   served by `NationalRegisterDatabaseProvider` outside the OpenStreetMap directory.
  *
- *   why G-NAF and not OSM for AU: the panel's en-AU misses were uniformly `tier=admin`
- *   at 1–6 km — correct locality centroids with no address point to snap to.
- *   G-NAF is the authoritative national register (~15M principal addresses including rural LOT numbering),
- *   CC-BY-4.0 with attribution — no ODbL posture, unlike the OSM-derived siblings in the same directory.
+ *   G-NAF is Australia's authoritative national address register
+ *   (~16M principal addresses including rural LOT numbering), published under the Open G-NAF
+ *   End User License Agreement (26 February 2016; `LicenseRef-Open-GNAF-EULA-2016`): CC BY 4.0
+ *   attribution plus the §2(a)(2) mail-list verification use restriction, with no share-alike term.
  *
- *   The acquisition provenance (eula, use-restriction fact sheet, sha256) lives beside
+ *   The acquisition provenance (EULA, use-restriction fact sheet, sha256) lives beside
  *   the source data under `<data-root>/gnaf/<release>/provenance.md`.
  *
- *   join shape (per state, streaming): `locality` (pid → name) and `STREET_LOCALITY`
- *   (pid → name/type/suffix) load as maps; `ADDRESS_DEFAULT_GEOCODE` (detail-pid → lon/lat)
- *   loads as a map. then `ADDRESS_DETAIL` streams once.
+ *   Join shape (per state, streaming): `LOCALITY` (pid -> name) and `STREET_LOCALITY`
+ *   (pid -> name/type/suffix) load as maps; `ADDRESS_DEFAULT_GEOCODE` (detail-pid -> lon/lat)
+ *   loads as a map, then `ADDRESS_DETAIL` streams once.
  *   Retired rows and non-principal (alias) addresses are skipped.
  *
- *   `NUMBER_FIRST` wins. a number-less row falls back to `LOT_NUMBER`
+ *   `NUMBER_FIRST` wins.
+ *   A number-less row falls back to `LOT_NUMBER`
  *   (the `LOT 373` rural class the parser reads as unit + house_number).
- *   Street rendering: `STREET_NAME` + `STREET_TYPE_CODE` + suffix, with the directional suffix
- *   codes expanded to words (the register stores types as full words but suffixes as codes);
- *   keys via the shared `en` normalizer — the same branch the GB/NZ databases use.
  *
- *   G-NAF PSV is crlf-terminated and quote-free: the reader trims the trailing `\r`,
- *   because otherwise the last column's name and every last-field value have it.
- *   The geocode file's `latitude` column is last, so the un-stripped join loses
- *   every coordinate (the ACT smoke's 0-geocode failure).
+ *   Street rendering joins `STREET_NAME`, `STREET_TYPE_CODE`, and expanded directional
+ *   suffixes (the register stores types as full words and suffixes as codes),
+ *   keyed under the shared `en` normalizer.
+ *
+ *   G-NAF PSV is CRLF-terminated and quote-free: `TextSpliterator` trims the trailing `\r`
+ *   so the final `LATITUDE` column parses as a finite number.
  */
 
-import { databaseRootPath, dataRootPath } from "@mailwoman/core/data-root"
+import { dataRootPath } from "@mailwoman/core/data-root"
 import { pathExists } from "@mailwoman/core/fs/readers/stat"
-import { removePath } from "@mailwoman/core/fs/writers"
+import { makeDirectories, removePath } from "@mailwoman/core/fs/writers"
 import { LayerFreshnessPolicy, LayerTier, writeLayerManifest } from "@mailwoman/core/layers"
-import { GNAF_SOURCE_NAME } from "@mailwoman/corpus/au/adapters/gnaf/source"
-import { createAddressPointIndexes } from "@mailwoman/resolver-wof-sqlite/address"
+import { GNAF_ATTRIBUTION, GNAF_LICENSE, GNAF_SOURCE_NAME } from "@mailwoman/corpus/au/adapters/gnaf/source"
+import { createAddressPointIndexes, createStreetScopeIndex } from "@mailwoman/resolver-wof-sqlite/address"
 import {
 	createSpineAddressPointIndexes,
 	createSpineAddressPointTables,
@@ -54,7 +54,8 @@ import { shortCellToInt } from "@mailwoman/spatial"
 import { DatabaseClient } from "@mailwoman/sqlite/client"
 import { sealDatabase, swapDatabaseIntoPlace } from "@mailwoman/sqlite/sealed/db"
 import { latLngToCell } from "@sister.software/h3"
-import { PathBuilder } from "path-ts"
+import { nationalAddressPointsPath } from "mailwoman/geocode/layers/national-overture"
+import { dirname, PathBuilder } from "path-ts"
 import { TextSpliterator, titleCase } from "spliterator"
 import { Globerator } from "spliterator/node/fs"
 
@@ -91,7 +92,7 @@ export interface GNAFRooftopOptions {
 	/**
 	 * Output database path.
 	 *
-	 * @defaultValue `<data-root>/db/osm/address-points-au-au.db` (the `OSMRegionDatabaseProvider` home).
+	 * @defaultValue `<data-root>/db/address-points/address-points-au.db` (the national address-points home).
 	 */
 	out?: string
 	/**
@@ -172,7 +173,7 @@ export async function buildGNAFRooftopDatabase(options: GNAFRooftopOptions): Pro
 		options.standardDir ?? dataRootPath("gnaf", "may26", "extracted", "G-NAF", "G-NAF MAY 2026", "Standard")
 	)
 
-	const out = options.out ?? databaseRootPath(dataRootPath())("osm", "address-points-au-au.db")
+	const out = options.out ?? nationalAddressPointsPath(dataRootPath(), "au")
 	const log = options.log ?? (() => {})
 
 	if (!new Date(options.createdAt).toISOString() || new Date(options.createdAt).toISOString() !== options.createdAt) {
@@ -190,6 +191,8 @@ export async function buildGNAFRooftopDatabase(options: GNAFRooftopOptions): Pro
 	if (!states.length) {
 		throw new Error(`no G-NAF state files under ${standardDir}`)
 	}
+
+	await makeDirectories(dirname(out))
 
 	const tmp = `${out}.tmp-${process.pid}`
 
@@ -332,6 +335,8 @@ export async function buildGNAFRooftopDatabase(options: GNAFRooftopOptions): Pro
 					lon,
 					"gnaf:au",
 					release,
+					null,
+					null,
 					h3Cell
 				)
 
@@ -352,16 +357,17 @@ export async function buildGNAFRooftopDatabase(options: GNAFRooftopOptions): Pro
 
 		log(`[gnaf] indexing…`)
 
+		await createStreetScopeIndex(kdb, GNAF_STREET_LOCALE, { country: "AU" })
 		await createAddressPointIndexes(kdb)
 		await createSpineAddressPointIndexes(kdb)
 
 		await writeLayerManifest(kdb, {
-			name: "gnaf-address-points-au-au",
+			name: "gnaf-address-points-au",
 			version: release,
 			schemaVersion: 1,
 			tier: LayerTier.BuildLocal,
-			license: "CC-BY-4.0",
-			attribution: "© Geoscape Australia — G-NAF, CC BY 4.0",
+			license: GNAF_LICENSE,
+			attribution: GNAF_ATTRIBUTION,
 			source: `${GNAF_SOURCE_NAME}:au`,
 			sourceVintage: release,
 			buildCmd: "mailwoman gazetteer build gnaf-rooftop",

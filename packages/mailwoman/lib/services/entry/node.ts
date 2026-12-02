@@ -16,6 +16,7 @@ import type { LayerContribution, NationalDatabaseSource } from "#geocode/layers/
 import { OvertureNationalDatabaseProvider } from "#geocode/layers/national-overture"
 import { openOSMRegionDatabases } from "#geocode/layers/osm"
 import { createRegionDatabaseProvider } from "#geocode/layers/regions"
+import { openNationalRegisterDatabases } from "#geocode/layers/registers"
 import { loadForkEntityDeps, loadLayerRoutes } from "#geocode/session/layers"
 import { GenerationServices } from "#geocode/session/services"
 import { defineUnlessProvided } from "#services/define"
@@ -35,6 +36,14 @@ function disposeHandle(handle: Disposable | null | undefined): void {
 export const BANLayerService: ServiceToken<NationalDatabaseSource> = createToken("ban")
 
 /**
+ * The token of the national open-register address-point databases under
+ * `db/address-points/`, such as Australia's Geoscape G-NAF.
+ *
+ * @public
+ */
+export const NationalRegistersLayerService: ServiceToken<NationalDatabaseSource> = createToken("national-registers")
+
+/**
  * The token of the national Overture address-point extracts.
  *
  * @public
@@ -51,6 +60,15 @@ export const banLayer: LayerContribution = ({ registry, options, nationalSource 
 	})
 
 	nationalSource(BANLayerService)
+}
+
+const nationalRegistersLayer: LayerContribution = ({ registry, options, nationalSource }) => {
+	defineUnlessProvided(registry, NationalRegistersLayerService, {
+		needs: { selection: S.selection },
+		build: ({ selection }) => openNationalRegisterDatabases(options.dataRoot, selection.catalog),
+	})
+
+	nationalSource(NationalRegistersLayerService)
 }
 
 const overtureLayer: LayerContribution = ({ registry, options, nationalSource }) => {
@@ -127,6 +145,7 @@ export const observationRoutes: LayerContribution = ({ registry, options }) => {
  */
 export const NODE_LAYER_CONTRIBUTIONS: readonly LayerContribution[] = [
 	banLayer,
+	nationalRegistersLayer,
 	overtureLayer,
 	osmLayer,
 	regionDatabases,
