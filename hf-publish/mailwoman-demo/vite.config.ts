@@ -3,6 +3,7 @@
 
 import { copyFileTo } from "@mailwoman/core/fs/writers"
 import { resolveModulePath } from "@mailwoman/core/module/resolvers"
+import { repoRootPath } from "@mailwoman/core/paths"
 import react from "@vitejs/plugin-react"
 import { dirname, resolvePath } from "path-ts"
 import { defineConfig, type Plugin } from "vite"
@@ -25,6 +26,11 @@ export default defineConfig({
 	root: import.meta.dirname,
 	base: "./",
 	plugins: [react(), stageORTWASMPlugin()],
+	resolve: {
+		alias: {
+			"demo-brand": repoRootPath("docs", "static", "img"),
+		},
+	},
 	build: {
 		outDir: resolvePath(import.meta.dirname, "dist"),
 		emptyOutDir: true,
