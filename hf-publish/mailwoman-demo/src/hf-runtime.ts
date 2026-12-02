@@ -13,7 +13,7 @@ import { loadNeuralClassifierFromURLs, type LoadResult } from "@mailwoman/neural
 import type { Preset } from "@mailwoman/react/common/PresetChips"
 import type { VersionPickerProps } from "@mailwoman/react/map/geocoder/VersionPicker"
 import type { PipelineLoadingState, PipelineRuntime } from "@mailwoman/react/pipeline/types"
-import { type ClassifyStageDeps, parseStageLabelsFor, runClassifyStage } from "mailwoman/browser-runtime/classify"
+import { parseStageLabelsFor, runClassifyStage } from "mailwoman/browser-runtime/classify"
 import { useCallback, useEffect, useMemo, useState } from "react"
 
 type ModelFamily = "en-us" | "cjk"
@@ -298,7 +298,7 @@ export function useHFParseRuntime(selection: ModelSelection): HFParseRuntimeHand
 			const stage = await runClassifyStage(
 				trimmed,
 				{
-					classifier: loaded.classifier as unknown as ClassifyStageDeps["classifier"],
+					classifier: loaded.classifier,
 					anchorRegions: loaded.anchorRegions ?? null,
 					selectPairIndex: (text, opts) => loaded.selectPairIndexForText(text, opts) ?? undefined,
 				},
