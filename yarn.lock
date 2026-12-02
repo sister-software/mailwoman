@@ -8122,12 +8122,14 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "@mailwoman/undersea@workspace:packages/undersea"
   dependencies:
+    "@mailwoman/cartographer": "workspace:*"
     "@mailwoman/core": "workspace:*"
     "@mailwoman/normalize": "workspace:*"
     "@mailwoman/spatial": "workspace:*"
     "@mailwoman/sqlite": "workspace:*"
     "@sister.software/h3": "npm:^1.1.0"
     kysely: "npm:^0.29.9"
+    mailwoman: "workspace:*"
     path-ts: "npm:^2.5.0"
     sharp: "npm:0.35.5"
   languageName: unknown
