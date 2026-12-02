@@ -108,12 +108,19 @@ test("Composer: a composition with no overrides is the Earth style: base layers,
 	expect(style.sprite).toMatch(/protomaps\/sprites\/v4\/light$/u)
 	expect(Object.keys(style.sources)).toContain("hillshade")
 
-	// The ocean layers read pre-colored cubic-spline raster bathymetry through z9.
+	// The ocean layers read pre-colored cubic-spline raster bathymetry through z9
+	// and vector isobath contour lines from z4 through z10.
 	expect(style.sources["bathymetry"]).toMatchObject({
 		type: "raster",
 		tileSize: 256,
 		minzoom: 0,
 		maxzoom: 9,
+	})
+
+	expect(style.sources["bathymetry-contours"]).toMatchObject({
+		type: "vector",
+		minzoom: 4,
+		maxzoom: 10,
 	})
 
 	expect(style.layers.length).toBeGreaterThan(5)

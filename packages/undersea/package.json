@@ -58,6 +58,7 @@
 	},
 	"scripts": {
 		"build:bathymetry": "node tools/bathymetry.run.ts",
+		"build:contours": "node tools/contours.run.ts",
 		"build:layer": "node tools/build.run.ts",
 		"test": "vitest run"
 	},
@@ -71,7 +72,8 @@
 		"kysely": "^0.29.9",
 		"mailwoman": "workspace:*",
 		"path-ts": "^2.5.0",
-		"sharp": "0.35.5"
+		"sharp": "0.35.5",
+		"spliterator": "^11.0.0"
 	},
 	"engines": {
 		"node": "^24.22.3 || >=26.13.1"

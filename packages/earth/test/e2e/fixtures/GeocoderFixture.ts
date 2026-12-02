@@ -6,7 +6,11 @@
  * Assertions live in the spec files. This class performs actions and reads state.
  */
 
-import { BathymetryTileSetID, HillshadeTileSetID } from "@mailwoman/cartographer/base/terrain"
+import {
+	BathymetryContoursTileSetID,
+	BathymetryTileSetID,
+	HillshadeTileSetID,
+} from "@mailwoman/cartographer/base/terrain"
 import { expect, type Page } from "@playwright/test"
 import { TextSpliterator } from "spliterator"
 
@@ -184,7 +188,7 @@ export class GeocoderFixture {
 
 				return sources.every((id) => map.isSourceLoaded(id))
 			},
-			[HillshadeTileSetID, BathymetryTileSetID] as string[],
+			[HillshadeTileSetID, BathymetryTileSetID, BathymetryContoursTileSetID] as string[],
 			{ timeout, polling: 100 }
 		)
 	}
