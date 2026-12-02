@@ -22,6 +22,8 @@ import {
 	useHFParseRuntime,
 } from "./hf-runtime.ts"
 
+const EARTH_URL = "https://earth.mailwoman.post/"
+
 function useSystemTheme(): void {
 	useEffect(() => {
 		const media = globalThis.matchMedia("(prefers-color-scheme: dark)")
@@ -67,7 +69,7 @@ export function App(): ReactNode {
 						<span className="hf-demo-seal" aria-hidden="true" />
 						Mailwoman
 					</a>
-					<a className="hf-demo-map-link" href="https://earth.mailwoman.post" target="_blank" rel="noopener noreferrer">
+					<a className="hf-demo-map-link" href={EARTH_URL} target="_blank" rel="noopener noreferrer">
 						Map &amp; geocoder <span aria-hidden="true">↗</span>
 					</a>
 				</nav>
@@ -193,6 +195,15 @@ export function App(): ReactNode {
 									<summary>JSON output</summary>
 									<pre className="hf-demo-json">{buildParsePayload(result, null)}</pre>
 								</details>
+
+								<a
+									className="hf-demo-locate"
+									href={`${EARTH_URL}?q=${encodeURIComponent(result.input)}`}
+									target="_blank"
+									rel="noopener noreferrer"
+								>
+									Locate on map <span aria-hidden="true">↗</span>
+								</a>
 							</>
 						) : runtime.ready && !errorMessage ? (
 							<p className="hf-demo-empty">Enter an address or choose an example to see its components.</p>
