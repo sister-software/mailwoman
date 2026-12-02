@@ -101,7 +101,12 @@ export function validateTree(tree: AddressTree): TreeValidity {
 			})
 		}
 
-		if (STRICT_DEPENDENTS.has(node.tag) && allowed && !allowed.some((t) => present.has(t))) {
+		// In CN organizational-unit addresses (`逊克二分场四队, HEILONGJIANG`), the farm
+		// (`dependent_locality`) sits under `region` or `subregion` to anchor `locality_unit`.
+		const anchorsLocalityUnit =
+			node.tag === "dependent_locality" && node.children.some((child) => child.tag === "locality_unit")
+
+		if (STRICT_DEPENDENTS.has(node.tag) && allowed && !anchorsLocalityUnit && !allowed.some((t) => present.has(t))) {
 			violations.push({
 				type: "stranded-dependent",
 				tag: node.tag,

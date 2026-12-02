@@ -10,13 +10,37 @@
 	"inherited_lineage": {
 		"package": "@mailwoman/neural-weights-en-us",
 		"package_version": "12.0.0",
-		"model_card_version": "12.0.0",
+		"model_card_version": "12.1.0",
 		"chain": ["@mailwoman/neural-weights-de-de", "@mailwoman/neural-weights-en-us"],
 		"note": "These entries are @mailwoman/neural-weights-en-us's record of what its model graph was trained on. This package ships no graph and contributed none of these rows. Read them as the base's lineage rather than as a claim about this package's own artifacts, which are listed under artifacts and attributed under training_attribution.",
 		"attribution": [
 			{
-				"text": "OpenStreetMap contributors (ODbL-1.0): the training extracts of the 100 ODbL sources of corpus v0.7.10-gb-county, the per-country `osm-*` extracts read from Geofabrik extracts (the 2026-10-02 extracts for RU, IN, ID, NG, PK, VN and BD, and the 2026-10-16 and 2026-10-17 extracts for the countries added in #2663 and #2665), the `rendered-pk-register` and `rendered-bd-register` extracts rendered from OSM tuples, and the 49,219 `spliced-sub-venue` rows that carry an OpenStreetMap venue or sub-venue name. © OpenStreetMap contributors, https://www.openstreetmap.org/copyright. Corpus v0.8.22-retention-overlay reads v0.8.18's osm extracts, as v0.8.21 did, which render 30% of the osm sources' rows with a trailing country name. The extracts are Derivative Databases under ODbL 1.0, the effective training manifest packages/corpus/data/training-manifests/v0.8.22-retention-overlay.effective.json records what reached the trainer, and they are published under ODbL 1.0 at https://huggingface.co/datasets/sister-software/mailwoman-osm-training-extract.",
+				"text": "OpenStreetMap contributors (ODbL-1.0): the training extracts of the 100 ODbL sources of corpus v0.7.10-gb-county, the per-country `osm-*` extracts read from Geofabrik extracts (the 2026-10-02 extracts for RU, IN, ID, NG, PK, VN and BD, and the 2026-10-16 and 2026-10-17 extracts for the countries added in #2663 and #2665), the `rendered-pk-register` and `rendered-bd-register` extracts rendered from OSM tuples, the 49,219 `spliced-sub-venue` rows that carry an OpenStreetMap venue or sub-venue name, and the 137 `coarse-placer-cn-units` rows (combined with Who's On First and CC-BY-4.0 inputs). © OpenStreetMap contributors, https://www.openstreetmap.org/copyright. Corpus v0.9.2-compact carries v0.8.18's osm extracts, which render 30% of the osm sources' rows with a trailing country name. The extracts are Derivative Databases under ODbL 1.0, the effective training manifest packages/corpus/data/training-manifests/v0.9.2-compact.effective.json records what reached the trainer, and the OSM training extract dataset is published under ODbL 1.0 at https://huggingface.co/datasets/sister-software/mailwoman-osm-training-extract.",
 				"license_named": "ODbL-1.0"
+			},
+			{
+				"text": "Japanese address data © Overture Maps Foundation contributors, Addresses theme (upstream register terms; read 2026-09-25 from https://docs.overturemaps.org/attribution/), Japan Post postal codes, and Who's On First administrative names: the `overture-jp` training extract (2,020,000 rows) NEW in 12.1.0.",
+				"license_named": null
+			},
+			{
+				"text": "Japanese corporate-number register: 国税庁 法人番号公表サイト (National Tax Agency, Corporate Number Publication Site, Public Data License 1.0) combined with Overture Maps Foundation addresses: the `houjin-jp` training extract (600,000 rows) NEW in 12.1.0.",
+				"license_named": "National Tax Agency, Corporate Number Publication Site, Public Data License 1.0"
+			},
+			{
+				"text": "Korean road-name address data (주소DB): 행정안전부 (Ministry of the Interior and Safety), 도로명주소 (juso.go.kr), 공공누리 제1유형 (KOGL Type 1): the `juso-kr` training extract (2,020,000 rows) NEW in 12.1.0.",
+				"license_named": "KOGL Type 1"
+			},
+			{
+				"text": "Korean permit registry: 행정안전부 (Ministry of the Interior and Safety), 지방행정인허가데이터 (localdata.go.kr), 이용허락범위 제한 없음: the `localdata-kr` training extract (600,000 rows) NEW in 12.1.0.",
+				"license_named": null
+			},
+			{
+				"text": "Taiwanese address data © Overture Maps Foundation contributors, Addresses theme, from OpenAddresses under the 政府資料開放授權條款－第1版 (Open Government Data License, Taiwan, v1.0), which requires this attribution and voids the grant without it: New Taipei City Government Civil Affairs Bureau; Taichung City Government Civil Affairs Bureau; Kaohsiung City Government Civil Affairs Bureau; Taipei City Government Civil Affairs Bureau; Taoyuan City Government Civil Affairs Bureau; Tainan City Government Civil Affairs Bureau; Changhua County Government Civil Affairs Office; Pingtung County Government; Yunlin County Government; Hsinchu County Civil Affairs Office; Miaoli Civil Affairs Office; Hsinchu City Civil Affairs Office; Keelung City Government Civil Affairs Bureau; Penghu County Government; Kinmen County Civil Affairs Office (Overture release 2026-06-17.0): the `overture-tw` training extract (2,020,000 rows) NEW in 12.1.0.",
+				"license_named": "Open Government Data License, Taiwan, v1.0"
+			},
+			{
+				"text": "Taiwanese company register: 提供機關／經濟部商業發展署 (Ministry of Economic Affairs, Administration for Commerce Development), 政府資料開放授權條款－第1版 (Open Government Data License, Taiwan, v1.0) combined with Overture Maps Foundation addresses: the `gcis-tw` training extract (500,000 rows) NEW in 12.1.0.",
+				"license_named": "Open Government Data License, Taiwan, v1.0"
 			},
 			{
 				"text": "Land Information New Zealand, NZ Addresses (layer 123113) through OpenAddresses `nz/countrywide.csv` (CC BY 4.0): the `rendered-nz` training extract of corpus v0.8.22-nz-overlay (499,148 rows) NEW in 11.5.0. Contains data sourced from the LINZ Data Service licensed for reuse under CC BY 4.0.",
@@ -61,11 +85,6 @@
 		],
 		"required_attributions": [
 			{
-				"license": "BAN (Base Adresse Nationale) commune+postcode tuples, rendered admin-split — see ingest SOURCE",
-				"sources": ["rendered-fr-admin-split"],
-				"statement": null
-			},
-			{
 				"license": "CC-BY-3.0-AU",
 				"sources": ["au-acnc-register"],
 				"statement": null
@@ -92,18 +111,18 @@
 				"statement": null
 			},
 			{
-				"license": "CC-BY-4.0 AND LicenseRef-unchecked-corpus-input-us-city-of-berkeley AND LicenseRef-unchecked-corpus-input-us-marin-county AND LicenseRef-unchecked-corpus-input-us-montana-state-library AND LicenseRef-unchecked-corpus-input-us-south-dakota-bureau-of-information-and-teleco AND LicenseRef-unchecked-corpus-input-us-u-s-department-of-transportation AND LicenseRef-unchecked-corpus-input-us-us-property-building-5 AND etalab-2.0",
-				"sources": ["invented-po-box-cedex"],
-				"statement": null
-			},
-			{
 				"license": "CC-BY-4.0 AND LicenseRef-unchecked-corpus-input-us-who-s-on-first",
 				"sources": ["rendered-former-divisions"],
 				"statement": null
 			},
 			{
-				"license": "CDLA-Permissive-2.0",
-				"sources": ["overture-latam"],
+				"license": "CC-BY-4.0 AND LicenseRef-unchecked-corpus-input-us-who-s-on-first AND ODbL-1.0",
+				"sources": ["coarse-placer-cn-units"],
+				"statement": null
+			},
+			{
+				"license": "CC-BY-4.0 AND LicenseRef-USGov-Public-Domain AND LicenseRef-unchecked-corpus-input-us-city-of-berkeley AND LicenseRef-unchecked-corpus-input-us-marin-county AND LicenseRef-unchecked-corpus-input-us-montana-state-library AND LicenseRef-unchecked-corpus-input-us-south-dakota-bureau-of-information-and-teleco AND LicenseRef-unchecked-corpus-input-us-us-property-building-5 AND etalab-2.0",
+				"sources": ["invented-po-box-cedex"],
 				"statement": null
 			},
 			{
@@ -118,7 +137,7 @@
 			},
 			{
 				"license": "etalab-2.0",
-				"sources": ["ban", "rendered-fr-order"],
+				"sources": ["ban", "rendered-fr-admin-split", "rendered-fr-order"],
 				"statement": null
 			},
 			{
@@ -169,6 +188,11 @@
 				"statement": null
 			},
 			{
+				"license": "LicenseRef-PDL-1.0 AND LicenseRef-unchecked-corpus-input-us-overture-maps-foundation",
+				"sources": ["houjin-jp"],
+				"statement": null
+			},
+			{
 				"license": "LicenseRef-unchecked-access-free-es-ministerio-de-sanidad",
 				"sources": ["es-sanidad-centros-ap"],
 				"statement": null
@@ -176,6 +200,11 @@
 			{
 				"license": "LicenseRef-unchecked-access-free-it-ministero-dell-istruzione-e-del-merito",
 				"sources": ["it-miur-scuole"],
+				"statement": null
+			},
+			{
+				"license": "LicenseRef-unchecked-access-free-kr-kr-professional-licensing-1 AND LicenseRef-unchecked-corpus-input-kr-ministry-of-the-interior-and-safety",
+				"sources": ["localdata-kr"],
 				"statement": null
 			},
 			{
@@ -199,13 +228,33 @@
 				"statement": null
 			},
 			{
+				"license": "LicenseRef-unchecked-corpus-input-jp-japan-post AND LicenseRef-unchecked-corpus-input-us-overture-maps-foundation AND LicenseRef-unchecked-corpus-input-us-who-s-on-first",
+				"sources": ["overture-jp"],
+				"statement": null
+			},
+			{
+				"license": "LicenseRef-unchecked-corpus-input-kr-ministry-of-the-interior-and-safety",
+				"sources": ["juso-kr"],
+				"statement": null
+			},
+			{
 				"license": "LicenseRef-unchecked-corpus-input-us-new-york-department-of-state",
 				"sources": ["state-ny-notaries"],
 				"statement": null
 			},
 			{
 				"license": "LicenseRef-unchecked-corpus-input-us-overture-maps-foundation",
-				"sources": ["overture"],
+				"sources": ["overture", "overture-latam"],
+				"statement": null
+			},
+			{
+				"license": "LicenseRef-unchecked-corpus-input-us-overture-maps-foundation AND LicenseRef-unchecked-corpus-input-us-who-s-on-first",
+				"sources": ["spliced-trailing-region-structured"],
+				"statement": null
+			},
+			{
+				"license": "LicenseRef-unchecked-corpus-input-us-overture-maps-foundation AND OGDL-Taiwan-1.0",
+				"sources": ["gcis-tw", "overture-tw"],
 				"statement": null
 			},
 			{
@@ -248,6 +297,7 @@
 			{
 				"license": "ODbL-1.0",
 				"sources": [
+					"coarse-placer-cn-units",
 					"osm-ae",
 					"osm-al",
 					"osm-am",

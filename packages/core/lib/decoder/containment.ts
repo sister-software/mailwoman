@@ -57,8 +57,9 @@ export const WESTERN_PARENT_OF: Partial<Record<ComponentTag, ComponentTag[]>> = 
 	street_prefix: ["street"],
 	street_prefix_particle: ["street_prefix", "street"],
 	street_suffix: ["street"],
-	// A CN production team can include a house number with no street at all (`古北口村南关生产队6号`).
-	house_number: ["street", "locality_unit"],
+	// A CN production team can include a house number with no street (`古北口村南关生产队6号`).
+	// A JP block address anchors its house number to `sub_block`, `block`, or `district`.
+	house_number: ["street", "locality_unit", "sub_block", "block", "district"],
 	// `venue` is here for the SUB-venue case — `Terminal 5` of `Heathrow Airport`,
 	// `Gate 12` of `Manchester Airport`.
 	// The table modeled `attention: ["venue"]` but not a unit of a venue, so `validateTree`

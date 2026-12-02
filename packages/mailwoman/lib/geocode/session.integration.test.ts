@@ -57,8 +57,8 @@ describe.skipIf(!haveGazetteer)("the record of what a geocode ran under", () => 
 			withheld: null,
 		})
 
-		// Toronto, Ontario outranks Toronto, Ohio beyond the soft scope's bonus when the locale head stays neutral.
-		expect(await scopeOf("100 King St, Toronto")).toEqual({
+		// Lima, Peru outranks Lima, Ohio beyond the soft scope's bonus when the locale head stays neutral.
+		expect(await scopeOf("100 Main St, Lima")).toEqual({
 			resolver: null,
 			withheld: { country: GEOCODE_DEFAULT_COUNTRY, reason: "larger_namesake_abroad" },
 		})
