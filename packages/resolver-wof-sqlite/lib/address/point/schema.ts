@@ -90,7 +90,14 @@ export type AddressPointSchemaHandle = Pick<Kysely<AddressPointDatabase>, "schem
 /**
  * The subset of a `DatabaseClient` needed to create and populate `street_scope_index`.
  */
-export type StreetScopeIndexHandle = Pick<DatabaseClient<AddressPointDatabase>, "schema" | "exec" | "function">
+export type StreetScopeIndexHandle = Pick<DatabaseClient<AddressPointDatabase>, "schema" | "exec" | "prepare">
+
+/**
+ * Default number of rows written per transaction when streaming into `street_scope_index`.
+ *
+ * Keeps WAL growth bounded on 50M–100M+ row builds while amortizing commit overhead.
+ */
+const DEFAULT_SCOPE_INDEX_BATCH_SIZE = 100_000
 
 /**
  * The `address_point` columns in insert order, from which the builder derives its positional placeholders.
@@ -172,6 +179,77 @@ export async function createStreetScopeIndexTable(db: AddressPointSchemaHandle):
 }
 
 /**
+ * Streams distinct scope rows from one query into `street_scope_index` in batched transactions.
+ *
+ * A single `db.exec()` call with JS SQLite user-defined functions retains V8 handles
+ * across millions of invocations and exhausts an 8 GiB heap on 50M–100M+ row builds.
+ * The `StatementSync.iterate()` cursor returns control to V8 on every row
+ * so temporary keys are collected between batches.
+ */
+function streamScopeRows(params: {
+	db: StreetScopeIndexHandle
+	selectSQL: string
+	scopeKind: "postcode" | "locality"
+	streetLocale: StreetLocale
+	batchSize: number
+	formatScope: (raw: unknown) => string
+}): void {
+	const { db, selectSQL, scopeKind, streetLocale, batchSize, formatScope } = params
+	const select = db.prepare(selectSQL)
+
+	const insert = db.prepare(
+		"INSERT OR IGNORE INTO street_scope_index (scope_kind, scope, street_canon, street_norm) VALUES (?, ?, ?, ?)"
+	)
+
+	let inTransaction = false
+	let inBatch = 0
+
+	try {
+		db.exec("BEGIN")
+		inTransaction = true
+
+		for (const row of select.iterate()) {
+			const scope = formatScope(row["scope_raw"])
+
+			if (!scope) continue
+
+			const streetRaw = typeof row["street_raw"] === "string" ? row["street_raw"] : ""
+
+			if (!streetRaw) continue
+
+			const canon = canonicalStreetKey(streetRaw, streetLocale).key
+
+			if (!canon) continue
+
+			const streetNorm = typeof row["street_norm"] === "string" ? row["street_norm"] : ""
+
+			if (!streetNorm) continue
+
+			insert.run(scopeKind, scope, canon, streetNorm)
+
+			inBatch++
+
+			if (inBatch >= batchSize) {
+				db.exec("COMMIT")
+				inTransaction = false
+				db.exec("BEGIN")
+				inTransaction = true
+				inBatch = 0
+			}
+		}
+
+		db.exec("COMMIT")
+		inTransaction = false
+	} catch (error) {
+		if (inTransaction) {
+			db.exec("ROLLBACK")
+		}
+
+		throw error
+	}
+}
+
+/**
  * Creates and populates `street_scope_index` from a table holding `postcode`,
  * `street_raw`, `street_norm`, and `localityColumn`.
  *
@@ -185,49 +263,49 @@ export async function populateStreetScopeIndex(
 		sourceTable: "address_point" | "street_centroid"
 		localityColumn: "locality_norm" | "locality_base"
 		country?: string
+		batchSize?: number
 	}
 ): Promise<void> {
+	const batchSize = options.batchSize ?? DEFAULT_SCOPE_INDEX_BATCH_SIZE
+
+	if (!Number.isInteger(batchSize) || batchSize < 1) {
+		throw new RangeError(`populateStreetScopeIndex: batchSize must be a positive integer, got ${batchSize}`)
+	}
+
 	await createStreetScopeIndexTable(db)
 
 	const rules = streetKeyRulesOf(streetLocale)
 	const { sourceTable, localityColumn, country } = options
 
-	db.function("mw_street_canon", { deterministic: true }, (streetRaw: unknown): string =>
-		typeof streetRaw === "string" && streetRaw ? canonicalStreetKey(streetRaw, streetLocale).key : ""
-	)
+	streamScopeRows({
+		db,
+		selectSQL: `
+			SELECT DISTINCT postcode AS scope_raw, street_raw, street_norm
+			FROM ${sourceTable}
+			WHERE postcode IS NOT NULL AND postcode != ''
+		`,
+		scopeKind: "postcode",
+		streetLocale,
+		batchSize,
+		formatScope: (raw) => {
+			if (typeof raw !== "string") return ""
 
-	db.function("mw_postcode_scope", { deterministic: true }, (postcode: unknown): string => {
-		if (typeof postcode !== "string") return ""
-
-		return (country ? addressPostcodeKey(country, postcode) : rules.postcodeKey(postcode)) ?? ""
+			return (country ? addressPostcodeKey(country, raw) : rules.postcodeKey(raw)) ?? ""
+		},
 	})
 
-	db.exec(`
-		INSERT OR IGNORE INTO street_scope_index (scope_kind, scope, street_canon, street_norm)
-		SELECT scope_kind, scope, street_canon, street_norm FROM (
-			SELECT 'postcode' AS scope_kind,
-			       mw_postcode_scope(postcode) AS scope,
-			       mw_street_canon(street_raw) AS street_canon,
-			       street_norm
-			FROM (
-				SELECT DISTINCT postcode, street_raw, street_norm
-				FROM ${sourceTable}
-				WHERE postcode IS NOT NULL AND postcode != ''
-			)
-			UNION ALL
-			SELECT 'locality' AS scope_kind,
-			       ${localityColumn} AS scope,
-			       mw_street_canon(street_raw) AS street_canon,
-			       street_norm
-			FROM (
-				SELECT DISTINCT ${localityColumn}, street_raw, street_norm
-				FROM ${sourceTable}
-				WHERE ${localityColumn} IS NOT NULL AND ${localityColumn} != ''
-			)
-		)
-		WHERE scope != '' AND street_canon != ''
-		ORDER BY scope_kind, scope, street_canon, street_norm
-	`)
+	streamScopeRows({
+		db,
+		selectSQL: `
+			SELECT DISTINCT ${localityColumn} AS scope_raw, street_raw, street_norm
+			FROM ${sourceTable}
+			WHERE ${localityColumn} IS NOT NULL AND ${localityColumn} != ''
+		`,
+		scopeKind: "locality",
+		streetLocale,
+		batchSize,
+		formatScope: (raw) => (typeof raw === "string" ? raw : ""),
+	})
 }
 
 /**
@@ -237,7 +315,7 @@ export async function populateStreetScopeIndex(
 export async function createStreetScopeIndex(
 	db: StreetScopeIndexHandle,
 	streetLocale: StreetLocale,
-	options?: { country?: string }
+	options?: { country?: string; batchSize?: number }
 ): Promise<void> {
 	await populateStreetScopeIndex(db, streetLocale, {
 		sourceTable: "address_point",
