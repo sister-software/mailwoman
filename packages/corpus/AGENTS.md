@@ -123,7 +123,7 @@ The register build also reads `data/source-additions.json`, as `data/PROVENANCE.
 
 ## Shared implementations
 
-`lib/adapter.ts` owns `HOUSE_NUMBER_PREFIX` and `splitStreetLine(line)`, the house-number and street
+`lib/adapters/street/line.ts` owns `HOUSE_NUMBER_PREFIX` and `splitStreetLine(line)`, the house-number and street
 split every US CSV adapter uses. Call it rather than splitting the line again in a new adapter.
 
 ## Country-implicit sources

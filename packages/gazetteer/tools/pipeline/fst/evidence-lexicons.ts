@@ -7,6 +7,7 @@
 
 import { wordNorm } from "@mailwoman/codex"
 import { DE_BUNDESLAENDER, DE_STATE_NAME_TO_CODE, type GermanStateCode } from "@mailwoman/codex/de"
+import { THOROUGHFARE_CLASS_TERMS } from "@mailwoman/codex/labels/street/thoroughfare-classes"
 import { US_STATE_ABBREVIATIONS, US_STATE_NAMES } from "@mailwoman/codex/us"
 import { dataRootPath } from "@mailwoman/core/data-root"
 import { readLocalTextFile } from "@mailwoman/core/fs/readers"
@@ -499,23 +500,56 @@ export async function buildLocalitySurfaceLexicon(opts: BuildLocalitySurfaceLexi
 // MARK: Street-type lexicon
 
 /**
+ * Three-letter canonical thoroughfare words and unambiguous abbreviations matched
+ * case-insensitively in `entries` rather than restricted to uppercase `code_entries` (#2399).
+ *
+ * `via` (IT/ES), `rua` (PT), `weg` (DE/NL), `hof` and `pad` (NL/DE) are complete
+ * thoroughfare words, and `rd` is an unambiguous road abbreviation that failed in
+ * title/lower case (`Main Rd`, `main rd`) when held only in `code_entries`.
+ */
+const CASE_FOLDED_SHORT_THOROUGHFARES: ReadonlySet<string> = new Set(["via", "rua", "weg", "hof", "pad", "rd"])
+
+/**
+ * Native diacritic spellings of ES/CA/PT/PL thoroughfare words whose folded
+ * counterparts live in {@linkcode THOROUGHFARE_CLASS_TERMS}.
+ *
+ * `wordNorm` keeps diacritics (`straße`, `allée`), so accented input tokens need
+ * these keys beside their folded spellings (#2399).
+ */
+const ACCENTED_THOROUGHFARE_WORDS: readonly string[] = [
+	"plaça",
+	"praça",
+	"callejón",
+	"travesía",
+	"calçada",
+	"camí",
+	"autovía",
+	"carreró",
+	"zaułek",
+	"pasaż",
+	"przejście",
+]
+
+/**
  * Options for {@link buildStreetTypeLexicon}.
  */
 export interface BuildStreetTypeLexiconOpts {
 	/**
 	 * The output path.
 	 *
-	 * @defaultValue the committed `data/gazetteer/street-type-lexicon-v3.json`.
+	 * @defaultValue the committed `data/gazetteer/street-type-lexicon-v4.json`.
 	 */
 	output?: PathBuilderLike
 }
 
 /**
- * Builds the street-type lexicon from the codex tables for FR, US, GB, DE plus CA.
+ * Builds the street-type lexicon from the codex tables for FR, US, GB, DE, CA, and the multilingual
+ * thoroughfare classes (`THOROUGHFARE_CLASS_TERMS` covering ES/CA/GL/EU, IT, NL, PT, and PL) (#2399).
  *
- * Canonical words such as "rue" match case-insensitively at any length.
- * Abbreviations of up to {@link MAX_ABBREVIATION_LETTERS} letters become case-sensitive
- * uppercase `code_entries`, so they do not match lowercase prose.
+ * Canonical words such as "rue", "calle", "carrer", "rua", "via", and "straat",
+ * plus case-folded "rd", match case-insensitively at any length.
+ * Other abbreviations of up to {@link MAX_ABBREVIATION_LETTERS} letters become
+ * case-sensitive uppercase `code_entries`, so they do not match lowercase prose.
  *
  * Codes that are also US state abbreviations, such as CT and WY, are dropped
  * because in US addresses the state reading dominates.
@@ -530,7 +564,7 @@ export async function buildStreetTypeLexicon(opts: BuildStreetTypeLexiconOpts = 
 		import("@mailwoman/codex/us"),
 	])
 
-	const output = opts.output ?? repoRootPathBuilder("data", "gazetteer", "street-type-lexicon-v3.json")
+	const output = opts.output ?? repoRootPathBuilder("data", "gazetteer", "street-type-lexicon-v4.json")
 
 	const isShortCode = (s: string): boolean => {
 		const letters = s.replaceAll(/[^\p{L}]/gu, "")
@@ -554,6 +588,12 @@ export async function buildStreetTypeLexicon(opts: BuildStreetTypeLexiconOpts = 
 		const s = surface.trim()
 
 		if (!s) return
+
+		const lower = wordNorm(s).toLowerCase()
+
+		if (CASE_FOLDED_SHORT_THOROUGHFARES.has(lower)) {
+			addCanonical(s)
+		}
 
 		if (isShortCode(s)) {
 			const key = wordNorm(s).toUpperCase()
@@ -612,6 +652,20 @@ export async function buildStreetTypeLexicon(opts: BuildStreetTypeLexiconOpts = 
 		addAbbrev(d)
 	}
 
+	for (const terms of Object.values(THOROUGHFARE_CLASS_TERMS)) {
+		for (const term of terms) {
+			if (CASE_FOLDED_SHORT_THOROUGHFARES.has(term) || !isShortCode(term)) {
+				addCanonical(term)
+			} else {
+				addAbbrev(term)
+			}
+		}
+	}
+
+	for (const accented of ACCENTED_THOROUGHFARE_WORDS) {
+		addCanonical(accented)
+	}
+
 	// Drop codes that are also US state abbreviations, except directionals.
 	const DIRECTIONAL_CODES = new Set(["N", "S", "E", "W", "NE", "NW", "SE", "SW"])
 	let droppedStateCodes = 0
@@ -623,10 +677,11 @@ export async function buildStreetTypeLexicon(opts: BuildStreetTypeLexiconOpts = 
 	}
 
 	const lexicon = {
-		version: 3,
+		version: 4,
 		generated_by:
-			`mailwoman gazetteer build street-type-lexicon (source: @mailwoman/codex fr/us/gb/de/ca; ` +
-			`v2: ${droppedStateCodes} US-state-homograph codes withheld)`,
+			`mailwoman gazetteer build street-type-lexicon (source: @mailwoman/codex fr/us/gb/de/ca + thoroughfare-classes ` +
+			`es/ca/gl/eu/it/nl/pt/pl; v2: ${droppedStateCodes} US-state-homograph codes withheld; ` +
+			`v4: ES/IT/NL/PT thoroughfare words + case-folded rd #2399)`,
 		feature_dim: 1,
 		slots: ["street_type"],
 		bits: { street_type: 1 },

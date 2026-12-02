@@ -67,6 +67,14 @@ describe("splitUSStreetLine", () => {
 		})
 
 		expect(splitUSStreetLine("123 Main St", units)).toEqual({ house_number: "123", street: "Main St" })
+
+		expect(splitUSStreetLine("4001 - B Eagleville Road", units)).toEqual({
+			house_number: "4001 - B",
+			street: "Eagleville Road",
+		})
+
+		// A bare street-type word after a hyphenated letter keeps the letter on the street (#3506).
+		expect(splitUSStreetLine("101 - B Street", units)).toEqual({ house_number: "101", street: "B Street" })
 		expect(splitUSStreetLine("  ", units)).toBeNull()
 	})
 })

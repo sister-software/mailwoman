@@ -31,11 +31,16 @@ const base = { locality: "Portopetro", region: "Illes Balears", country: "Spain"
 const repeat = (tuple: object, n = 8): object[] => Array.from({ length: n }, () => ({ ...tuple }))
 
 describe("trailing-region postcode placement", () => {
-	it("puts the postcode BEFORE the locality by default — the FR/DE/ES/IT convention", async () => {
-		const { rows } = await run(repeat({ ...base, postcode: "07691", postcodePlacement: "leading" }), [])
+	it("puts the postcode BEFORE the locality on most rows and emits a 1-in-6 locality-first variant for before_locality countries", async () => {
+		const { rows } = await run(repeat({ ...base, postcode: "07691", postcodePlacement: "leading" }, 12), [])
 
 		expect(rows.some((row) => row.raw === "07691 Portopetro, Illes Balears, Spain")).toBe(true)
-		expect(rows.some((row) => row.raw.includes("Portopetro 07691"))).toBe(false)
+
+		const leading = rows.filter((row) => row.raw.includes("07691 Portopetro"))
+		const localityFirst = rows.filter((row) => row.raw.includes("Portopetro 07691"))
+
+		expect(leading).toHaveLength(10)
+		expect(localityFirst).toHaveLength(2)
 	})
 
 	it("treats an ABSENT placement as leading, so an old tuples file is unchanged", async () => {
@@ -358,6 +363,57 @@ describe("trailing-region non-US four-digit after_locality shapes (#1821)", () =
 			expect(full!.span_tags).toEqual(["locality", "postcode", "region", "country"])
 			expect(short, sample.cc).toBeDefined()
 			expect(short!.span_tags).toEqual(["locality", "postcode", "country"])
+		}
+	})
+})
+
+describe("trailing-region European before_locality locality-first variants (#3646)", () => {
+	it("emits deterministic 16.7% locality-first rows for PL, CZ, DE, FR, IT, and ES without house numbers", async () => {
+		const samples = [
+			{ locality: "Warszawa", region: "Mazowieckie", country: "Poland", cc: "PL", locale: "pl-PL", postcode: "00-002" },
+			{
+				locality: "Praha",
+				region: "Hlavní město Praha",
+				country: "Czechia",
+				cc: "CZ",
+				locale: "cs-CZ",
+				postcode: "100 00",
+			},
+			{ locality: "München", region: "Bayern", country: "Germany", cc: "DE", locale: "de-DE", postcode: "80331" },
+			{
+				locality: "Lyon",
+				region: "Auvergne-Rhône-Alpes",
+				country: "France",
+				cc: "FR",
+				locale: "fr-FR",
+				postcode: "69001",
+			},
+			{ locality: "Milano", region: "Lombardia", country: "Italy", cc: "IT", locale: "it-IT", postcode: "20121" },
+			{ locality: "Sevilla", region: "Andalucía", country: "Spain", cc: "ES", locale: "es-ES", postcode: "41001" },
+		]
+
+		for (const sample of samples) {
+			const { rows } = await run(repeat(sample, 12), [])
+			const localityFirst = rows.filter((row) => row.raw.startsWith(`${sample.locality} ${sample.postcode},`))
+
+			expect(localityFirst, sample.cc).toHaveLength(2)
+
+			const regionless = localityFirst.find(
+				(row) => row.raw === `${sample.locality} ${sample.postcode}, ${sample.country}`
+			)
+
+			const withRegion = localityFirst.find(
+				(row) => row.raw === `${sample.locality} ${sample.postcode}, ${sample.region}, ${sample.country}`
+			)
+
+			expect(regionless, `${sample.cc} regionless`).toBeDefined()
+			expect(regionless!.span_tags).toEqual(["locality", "postcode", "country"])
+			expect(withRegion, `${sample.cc} with region`).toBeDefined()
+			expect(withRegion!.span_tags).toEqual(["locality", "postcode", "region", "country"])
+
+			for (const row of localityFirst) {
+				expect(row.span_tags).not.toContain("house_number")
+			}
 		}
 	})
 })

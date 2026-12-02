@@ -19,7 +19,7 @@ export const spec = {
 	options: {
 		out: {
 			type: "string",
-			description: "Output path (default <repo>/data/gazetteer/street-type-lexicon-v3.json)",
+			description: "Output path (default <repo>/data/gazetteer/street-type-lexicon-v4.json)",
 			deprecatedName: "output",
 		},
 	},

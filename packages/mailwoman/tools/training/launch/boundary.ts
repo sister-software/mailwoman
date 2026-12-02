@@ -72,12 +72,17 @@ export interface SandboxState {
 
 /**
  * The inputs of a trainer image build: its registry base, its base layers,
- * the build script and the source tarball.
+ * its cached Rust dependency layer, the build script and the source tarball.
  */
 export interface TrainerImageBuild {
 	name: string
 	baseImage: string
 	baseCommands: string[]
+	/**
+	 * Optional Dockerfile commands layered after `baseCommands` to pre-compile third-party
+	 * Rust dependencies keyed by the workspace manifests and `Cargo.lock` (#3530).
+	 */
+	dependencyCommands?: string[]
 	buildScript: string
 	/**
 	 * A gzip tarball of the trainer sources, written to the build script's stdin as base64.

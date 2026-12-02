@@ -131,4 +131,49 @@ describe("prominent-places recipe", () => {
 		// Upper case would write `ΠΆΦΟΣ`, whose final `Σ` lower-cases to `σ` rather than `ς`.
 		expect(rows.map((row) => row.raw)).toEqual(["Πάφος", "πάφος", "Πάφος"])
 	})
+
+	it("emits St and Saint possessive variants with case forms for GB parent and region shapes (#1754)", async () => {
+		const stMarys: ProminentPlaceTuple = {
+			spr_id: 85_861_401,
+			country: "GB",
+			band: "sublocality",
+			name: "St. Mary's",
+			parent_locality: "Oxford",
+			region: "Oxfordshire",
+			region_abbrs: [],
+			postal_pair: false,
+			country_name: "United Kingdom",
+			rows: { parent: 9 },
+		}
+
+		const stDavids: ProminentPlaceTuple = {
+			spr_id: 101_852_989,
+			country: "GB",
+			band: "locality",
+			name: "St David's",
+			parent_locality: null,
+			region: "Pembrokeshire",
+			region_abbrs: [],
+			postal_pair: false,
+			country_name: "United Kingdom",
+			rows: { region: 6 },
+		}
+
+		const { rows } = await run([stMarys, stDavids], [])
+
+		expect(rows.some((row) => row.raw === "St Mary's, Oxford")).toBe(true)
+		expect(rows.some((row) => row.raw === "st mary's, oxford")).toBe(true)
+		expect(rows.some((row) => row.raw === "Saint Mary's, Oxford")).toBe(true)
+
+		const stMarysRow = rows.find((row) => row.raw === "St Mary's, Oxford")!
+
+		expect(stMarysRow.components).toEqual({ dependent_locality: "St Mary's", locality: "Oxford" })
+
+		expect(rows.some((row) => row.raw === "St David's, Pembrokeshire")).toBe(true)
+		expect(rows.some((row) => row.raw === "Saint David's, Pembrokeshire")).toBe(true)
+
+		const stDavidsRow = rows.find((row) => row.raw === "St David's, Pembrokeshire")!
+
+		expect(stDavidsRow.components).toEqual({ locality: "St David's", region: "Pembrokeshire" })
+	})
 })

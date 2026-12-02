@@ -145,7 +145,7 @@ describe("dualRoleRowRule", () => {
 		license: "CC0-1.0",
 	})
 
-	it("drops both bare `<region>` and `<region>, <country>` rows of the paired name in any folded spelling", () => {
+	it("drops bare `<region>`, `<region>, <country>`, and `<venue>, <region>` rows of the paired name in any folded spelling", () => {
 		expect(rule.drops(row("wof-admin-10-default-self", { region: "Berlin" }))).toBe(true)
 		expect(rule.drops(row("wof-admin-10-name-deu-x-preferred-self", { region: "BERLÍN" }))).toBe(true)
 		expect(rule.drops(row("wof-admin-10-default-with-country", { region: "Berlin", country: "Germany" }))).toBe(true)
@@ -153,6 +153,8 @@ describe("dualRoleRowRule", () => {
 		expect(
 			rule.drops(row("wof-admin-10-name-deu-x-preferred-with-country", { region: "BERLÍN", country: "Deutschland" }))
 		).toBe(true)
+
+		expect(rule.drops(row("geonames-features-1-vr", { venue: "Tiergarten", region: "Berlin" }))).toBe(true)
 	})
 
 	it("keeps the region in a longer chain, another country's region, unpaired regions, and the city's own rows", () => {

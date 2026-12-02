@@ -231,8 +231,37 @@ export interface ProminentPlaceRow {
 export const PROMINENT_PLACES_SOURCE = defaultRecipeSource("synth-prominent-places")
 
 /**
- * The distinct components one place is written with in one shape:
- * each second-segment form in each case form.
+ * Matches a Great Britain saint-prefixed possessive place name such as `St. Mary's`, `St.Ann's`,
+ * `St David's`, or `Saint Luke's`, capturing the possessive name after the saint prefix (#1754).
+ */
+const GB_SAINT_POSSESSIVE = /^(?:St\.?|Saint)\s*([A-Z][^,]*'s)$/u
+
+/**
+ * Written name forms for one place in one shape.
+ *
+ * Keeps the WOF primary name first.
+ * For GB saint-prefixed possessive places in two-part `parent` or `region` shapes
+ * (`St. Mary's, Oxford`, `St David's, Pembrokeshire`), also emits the periodless `St <X>'s` and
+ * spelled-out `Saint <X>'s` forms so both surfaces and their lowercase forms appear in training (#1754).
+ */
+function placeNameForms(tuple: ProminentPlaceTuple, shape: QueryShape): readonly string[] {
+	// country-branch: #1754 targets Great Britain saint-prefixed possessive place names.
+	if (tuple.country !== "GB" || (shape !== "parent" && shape !== "region")) {
+		return [tuple.name]
+	}
+
+	const match = GB_SAINT_POSSESSIVE.exec(tuple.name)
+
+	if (!match) return [tuple.name]
+
+	const rest = match[1]!
+
+	return [...new Set([tuple.name, `St ${rest}`, `Saint ${rest}`])]
+}
+
+/**
+ * The distinct components one place is written with in one shape: each place-name form
+ * and second-segment form in each case form.
  *
  * A shape the label policy leaves unwritten, or one the place has no second segment for, has none.
  */
@@ -245,14 +274,18 @@ function prominentPlaceVariants(
 
 	if (!tag || !second) return []
 
-	return second.forms.flatMap((form) => {
-		const rendered = renderHierarchy(
-			second.tag ? { [tag]: tuple.name, [second.tag]: form } : { [tag]: tuple.name },
-			tuple.country
-		)
+	const names = placeNameForms(tuple, shape)
 
-		return rendered ? caseForms(rendered.components) : []
-	})
+	return names.flatMap((name) =>
+		second.forms.flatMap((form) => {
+			const rendered = renderHierarchy(
+				second.tag ? { [tag]: name, [second.tag]: form } : { [tag]: name },
+				tuple.country
+			)
+
+			return rendered ? caseForms(rendered.components) : []
+		})
+	)
 }
 
 /**

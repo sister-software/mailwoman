@@ -8,7 +8,7 @@
 
 import { describe, expect, it } from "vitest"
 
-import { availableJPRegisters, renderJPRow } from "#jp/corpus/rows"
+import { availableJPRegisters, collectBareJPDistrictRows, renderJPRow } from "#jp/corpus/rows"
 import { municipalityKanaLookup, pickKanaStem } from "#jp/kana"
 
 const row = (raw: string, starts: number[], ends: number[], tags: string[]) => ({ raw, starts, ends, tags })
@@ -149,5 +149,39 @@ describe("the JP registers and kana readings", () => {
 		expect(municipalityKanaLookup(table, "厚木市")).toBe("あつぎ市")
 		expect(municipalityKanaLookup(table, "中新川郡上市町")).toBe("かみいち町")
 		expect(municipalityKanaLookup(table, "大阪市北区")).toBeNull()
+	})
+})
+
+describe("bare Japanese district emission (#2931)", () => {
+	it("collects deduplicated bare and chō-only admin rows for 日本-prefixed districts only", () => {
+		const collected = collectBareJPDistrictRows([
+			["東京都", "中央区", "日本橋本石町一丁目", "1-1", 139.77, 35.68],
+			["東京都", "中央区", "日本橋本石町二丁目", "2-3", 139.77, 35.68],
+			["東京都", "中央区", "日本橋本町三丁目", "3-4", 139.77, 35.68],
+			["東京都", "中央区", "日本橋室町一丁目", "1-2", 139.77, 35.68],
+			["東京都", "八王子市", "八島町二丁目", "3-16", 139.32, 35.66],
+		])
+
+		expect(collected.map((record) => [record.raw, record.span_tags])).toEqual([
+			["日本橋本石町", ["district"]],
+			["東京都中央区日本橋本石町", ["prefecture", "municipality", "district"]],
+			["日本橋本町", ["district"]],
+			["東京都中央区日本橋本町", ["prefecture", "municipality", "district"]],
+			["日本橋室町", ["district"]],
+			["東京都中央区日本橋室町", ["prefecture", "municipality", "district"]],
+		])
+
+		const bare = collected[0]!
+
+		expect(bare.span_starts).toEqual([0])
+		expect(bare.span_ends).toEqual([6])
+		expect(bare.labels).toEqual(["B-district"])
+		expect(bare.register).toBe("bare_district")
+
+		const admin = collected[1]!
+
+		expect(admin.span_starts).toEqual([0, 3, 6])
+		expect(admin.span_ends).toEqual([3, 6, 12])
+		expect(admin.register).toBe("bare_district")
 	})
 })

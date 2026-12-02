@@ -184,8 +184,114 @@ export function trainerBaseCommands(variant: TrainerVariant, toolchain: string):
 }
 
 /**
- * The script a build sandbox runs: unpack the bundle from stdin, build `trainer-cli` and
- * `trainer-export`, install both, and refuse a trainer binary whose shared objects do not resolve.
+ * The workspace crates compiled directly by `cargo build --profile trainer -p trainer-cli -p trainer-export`.
+ *
+ * Cleaned before the sandbox's real-source build so cached stub artifacts from
+ * {@linkcode trainerDependencyCommands} are always replaced by real crate code
+ * while external dependencies in `target/trainer/deps` remain cached (#3530).
+ */
+export const TRAINER_WORKSPACE_CRATES = [
+	"mtf-channels",
+	"mtf-core",
+	"mtf-sampler",
+	"product-license",
+	"recognizer-core",
+	"trainer-cli",
+	"trainer-export",
+	"trainer-loop",
+	"trainer-model",
+] as const
+
+/**
+ * Shell commands that export `TRAINER_CUDA_INCLUDE` on CUDA builds so `trainer-model`'s
+ * CUDA graph shim compiles against the CUDA wheel headers.
+ */
+function cudaHeaderSetupCommands(variant: TrainerVariant): string[] {
+	return variant === TrainerVariant.CUDA
+		? [
+				`export TRAINER_CUDA_INCLUDE="$(find "$(python -c 'import site; print(site.getsitepackages()[0])')/nvidia" -type d -name include | sort | paste -sd: -)"`,
+			]
+		: []
+}
+
+/**
+ * The `cargo build` invocation shared by {@linkcode trainerDependencyCommands} and
+ * {@linkcode trainerBuildScript}, so both compile with identical profile, package set and features.
+ */
+function trainerCargoBuildCommand(license: TrainerLicense): string {
+	// The build compiles two packages, so the feature is written with its package's prefix.
+	const features = license === TrainerLicense.Commercial ? " --features trainer-cli/commercial" : ""
+
+	return `cargo build --profile trainer --locked -p trainer-cli -p trainer-export${features}`
+}
+
+/**
+ * Dockerfile commands for the cached Rust dependency layer (#3530).
+ *
+ * Writes the workspace `Cargo.toml`, `Cargo.lock`, `rust-toolchain.toml`, every member crate's
+ * `Cargo.toml`, and minimal stub entrypoints (`src/lib.rs`, `src/main.rs`, `build.rs`),
+ * then runs the exact `cargo build` command used by {@linkcode trainerBuildScript}.
+ *
+ * Layered in a separate `dockerfileCommands` call after {@linkcode trainerBaseCommands},
+ * so source-only Rust edits hit Modal's cache for `torch-sys`, Arrow, and Parquet,
+ * while lockfile changes keep the `libtorch` and CUDA wheel base layer cached.
+ */
+export async function trainerDependencyCommands(variant: TrainerVariant, license: TrainerLicense): Promise<string[]> {
+	const [memberManifests, entrypoints] = await Promise.all([
+		workingTreeFiles([":(glob)packages/*/crates/*/Cargo.toml"]),
+		workingTreeFiles([
+			":(glob)packages/*/crates/*/src/lib.rs",
+			":(glob)packages/*/crates/*/src/main.rs",
+			":(glob)packages/*/crates/*/build.rs",
+		]),
+	])
+
+	const sortedManifests = [...memberManifests].toSorted()
+	const sortedEntrypoints = [...entrypoints].toSorted()
+
+	const crateDirs = sortedManifests.map((manifest) => manifest.slice(0, -"/Cargo.toml".length))
+	const srcDirs = crateDirs.map((dir) => `${TRAINER_REPO_ROOT}/${dir}/src`)
+
+	const [rootManifest, lockfile, toolchainFile] = await Promise.all([
+		readLocalBuffer(repoRootPath("Cargo.toml")),
+		readLocalBuffer(repoRootPath("Cargo.lock")),
+		readLocalBuffer(repoRootPath("rust-toolchain.toml")),
+	])
+
+	const manifestWrites: string[] = []
+
+	for (const manifest of sortedManifests) {
+		const content = (await readLocalBuffer(repoRootPath(manifest))).toString("base64")
+
+		manifestWrites.push(`printf '%s' '${content}' | base64 -d > '${TRAINER_REPO_ROOT}/${manifest}'`)
+	}
+
+	const stubWrites = sortedEntrypoints.map((entry) => {
+		const body = entry.endsWith("/src/lib.rs") ? "" : "fn main() {}"
+
+		return `printf '%s\\n' '${body}' > '${TRAINER_REPO_ROOT}/${entry}'`
+	})
+
+	const compileSteps = [
+		`cd ${TRAINER_REPO_ROOT}`,
+		...cudaHeaderSetupCommands(variant),
+		trainerCargoBuildCommand(license),
+	]
+
+	return [
+		`RUN mkdir -p ${TRAINER_REPO_ROOT} ${srcDirs.map((dir) => `'${dir}'`).join(" ")}`,
+		`RUN printf '%s' '${lockfile.toString("base64")}' | base64 -d > ${TRAINER_REPO_ROOT}/Cargo.lock`,
+		`RUN printf '%s' '${rootManifest.toString("base64")}' | base64 -d > ${TRAINER_REPO_ROOT}/Cargo.toml && printf '%s' '${toolchainFile.toString("base64")}' | base64 -d > ${TRAINER_REPO_ROOT}/rust-toolchain.toml`,
+		`RUN ${manifestWrites.join(" && ")}`,
+		`RUN ${stubWrites.join(" && ")}`,
+		`RUN ${compileSteps.join(" && ")}`,
+	]
+}
+
+/**
+ * The script a build sandbox runs: unpack the bundle from stdin with updated mtimes (`tar -xzm`),
+ * clean cached stub workspace crates, build `trainer-cli` and `trainer-export`, install both,
+ * and refuse a trainer binary whose shared objects do not resolve or that still runs a stub.
  *
  * A CUDA binary must list `libtorch_cuda.so` as NEEDED, or libtorch never loads its
  * CUDA backend and the trainer picks the CPU on a GPU host.
@@ -198,32 +304,26 @@ export function trainerBuildScript(variant: TrainerVariant, license: TrainerLice
 			? "readelf -d /usr/local/bin/trainer | grep -q 'libtorch_cuda\\.so'"
 			: "trainer device --device cpu"
 
-	// The build compiles two packages, so the feature is written with its package's prefix.
-	const features = license === TrainerLicense.Commercial ? " --features trainer-cli/commercial" : ""
-
-	// `trainer-model`'s CUDA graph shim compiles against the CUDA headers.
-	// The CUDA wheels put them under `site-packages/nvidia/.../include`,
-	// and the build script refuses a CUDA libtorch without them.
-	const cudaHeaders =
-		variant === TrainerVariant.CUDA
-			? [
-					`export TRAINER_CUDA_INCLUDE="$(find "$(python -c 'import site; print(site.getsitepackages()[0])')/nvidia" -type d -name include | sort | paste -sd: -)"`,
-				]
-			: []
+	const cleanMembers = TRAINER_WORKSPACE_CRATES.map((crate) => `-p ${crate}`).join(" ")
 
 	return [
 		"set -euo pipefail",
 		`mkdir -p ${TRAINER_REPO_ROOT}`,
-		`base64 -d | tar -xz -C ${TRAINER_REPO_ROOT}`,
+		// `-m` updates extracted file mtimes to now so Cargo recompiles every real source over cached stubs.
+		`base64 -d | tar -xzm -C ${TRAINER_REPO_ROOT}`,
 		`cd ${TRAINER_REPO_ROOT}`,
-		...cudaHeaders,
-		`cargo build --profile trainer --locked -p trainer-cli -p trainer-export${features}`,
+		...cudaHeaderSetupCommands(variant),
+		// Drop only workspace crate artifacts from any cached dependency layer, preserving external deps.
+		`cargo clean --profile trainer ${cleanMembers}`,
+		trainerCargoBuildCommand(license),
 		`install -m 0755 ${TRAINER_REPO_ROOT}/target/trainer/trainer /usr/local/bin/trainer`,
 		// A commercial run exports and signs its model inside the sandbox, where the provenance key is.
 		`install -m 0755 ${TRAINER_REPO_ROOT}/target/trainer/trainer-export /usr/local/bin/trainer-export`,
 		`rm -rf ${TRAINER_REPO_ROOT}/target /root/.cargo/registry`,
 		"! ldd /usr/local/bin/trainer | grep 'not found' | grep -v 'libcuda\\.so\\.1'",
 		linkage,
+		// Confirm the installed exporter is the real binary rather than a cached `fn main() {}` stub.
+		"(trainer-export 2>&1 || true) | grep -q 'trainer-export:'",
 		"du -sxm / /opt/libtorch 2>/dev/null || true",
 	].join("\n")
 }

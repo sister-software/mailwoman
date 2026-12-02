@@ -40,6 +40,7 @@ import { normalizeCJKText } from "#cjk/text"
 import {
 	availableJPRegisters,
 	chooseJPRegister,
+	collectBareJPDistrictRows,
 	JP_CORPUS_SOURCE,
 	JP_LABEL_SET_NAME,
 	JP_REGISTER_WEIGHTS,
@@ -388,15 +389,33 @@ export async function buildJPCorpus(options: JPCorpusOptions): Promise<JPCorpusR
 
 	const splits = new Map<string, CJKSplitReport>()
 
+	const bareTrainDistricts = collectBareJPDistrictRows(selection.train)
+
+	for (const record of bareTrainDistricts) {
+		verifyJPRecord(record, tagSet)
+	}
+
 	for (const [split, sourceRows] of [
 		["train", selection.train],
 		["val", selection.val],
 	] as const) {
+		let emittedTrainRows = 0
+
 		const report = await writeCJKSplit({
 			directory: resolvePath(outDir, split),
 			rows: sourceRows,
 			rowsPerPart: options.rowsPerPart,
-			encodePart: (rows) => encoder.encode(rows),
+			encodePart: (rows) => {
+				const encoded = encoder.encode(rows)
+
+				emittedTrainRows += rows.length
+
+				if (split === "train" && bareTrainDistricts.length && emittedTrainRows === sourceRows.length) {
+					return [...encoded, ...bareTrainDistricts]
+				}
+
+				return encoded
+			},
 			partPrefix: "part",
 			context: "JP corpus assembly",
 			statsSample: { kind: CJKStatsSample.FirstOfEachPart, rows: options.statsSamplePerPart },

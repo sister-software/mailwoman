@@ -29,6 +29,14 @@ import {
 	loadAdmin1,
 	loadCountries,
 } from "#adapters/geonames/adapter"
+import {
+	type CapitalSeats,
+	DualRoleBasis,
+	dualRoleKey,
+	type DualRolePair,
+	dualRoleRowRule,
+	readCapitalSeats,
+} from "#adapters/wof/admin/json/dual-role"
 import { SourceRegister } from "#registers"
 import { AddressRole, type AdapterOptions, type CanonicalRow, type CorpusAdapter, SurfaceOrigin } from "#types"
 
@@ -84,6 +92,17 @@ export const GEONAMES_FEATURES_PER_CELL = 25
 export const GEONAMES_FEATURES_WITH_COUNTRY_DIVISOR = 4
 
 /**
+ * Historical, abandoned, or destroyed populated-place feature codes skipped
+ * when detecting dual-role regions.
+ */
+const NON_CURRENT_PPL = new Set(["PPLH", "PPLQ", "PPLW", "PPLCH"])
+
+/**
+ * GeoNames feature codes for national capitals and admin-1 seats.
+ */
+const ADMIN1_SEAT_CODES = new Set(["PPLC", "PPLA"])
+
+/**
  * One feature the cap kept.
  */
 interface KeptFeature {
@@ -92,22 +111,84 @@ interface KeptFeature {
 }
 
 /**
- * The geonameids each cell keeps: its {@linkcode GEONAMES_FEATURES_PER_CELL} lowest hashes.
+ * Result of pass 1 over one GeoNames dump: the capped feature IDs and the dual-role
+ * `(country, admin1)` pairs whose homonymous city-region name stays out of `region` (#3504).
  */
-async function keptFeatureIDs(input: PathBuilder, country: string | undefined): Promise<Set<string>> {
+interface ScannedDump {
+	kept: Set<string>
+	dualRolePairs: DualRolePair[]
+}
+
+/**
+ * Scans one GeoNames dump in a single pass to collect:
+ * 1. The {@linkcode GEONAMES_FEATURES_PER_CELL} lowest-hashed feature geonameids
+ *    per `(country, featureCode)` cell.
+ * 2. The dual-role admin-1 pairs where a current populated place in `(cc, admin1)`
+ *    shares the folded name of that admin-1 unit and is either a capital/admin-1 seat
+ *    or the unit's most populous locality.
+ *    When a country has no populated-place rows in the dump (as in features-only fixtures),
+ *    the committed capitals reference decides seats.
+ */
+async function scanDump(
+	input: PathBuilder,
+	country: string | undefined,
+	admin1: ReadonlyMap<string, string>,
+	seats: CapitalSeats
+): Promise<ScannedDump> {
 	const cells = new Map<string, KeptFeature[]>()
+	const countriesWithPPL = new Set<string>()
+	const largestByAdmin1 = new Map<string, { id: number; population: number }>()
+
+	const candidates: Array<{
+		admin1Key: string
+		cc: string
+		regionName: string
+		localityID: number
+		isSeat: boolean
+	}> = []
 
 	for await (const rec of readUnquotedTSV(input)) {
 		const cls = rec[COL.featureClass] ?? ""
 		const code = (rec[COL.featureCode] ?? "").trim()
-
-		if (!isSelectedGeonamesFeature(cls, code)) continue
 		const cc = (rec[COL.country] ?? "").trim()
 
 		if (!cc || (country && cc !== country)) continue
 		const geonameid = (rec[COL.geonameid] ?? "").trim()
+		const name = (rec[COL.name] ?? "").trim()
 
-		if (!geonameid || !(rec[COL.name] ?? "").trim()) continue
+		if (!geonameid || !name) continue
+
+		if (cls === "P" && !NON_CURRENT_PPL.has(code)) {
+			countriesWithPPL.add(cc)
+			const admin1Code = (rec[COL.admin1] ?? "").trim()
+			const admin1Key = `${cc}.${admin1Code}`
+			const regionName = admin1.get(admin1Key)
+
+			if (regionName) {
+				const id = Number.parseInt(geonameid, 10) || 0
+				const population = Number.parseInt(rec[COL.population] ?? "0", 10) || 0
+				const prev = largestByAdmin1.get(admin1Key)
+
+				if (
+					population > 0 &&
+					(!prev || population > prev.population || (population === prev.population && id < prev.id))
+				) {
+					largestByAdmin1.set(admin1Key, { id, population })
+				}
+
+				const regionFolded = dualRoleKey(regionName)
+				const asciiName = (rec[COL.asciiname] ?? "").trim()
+
+				if (dualRoleKey(name) === regionFolded || (asciiName && dualRoleKey(asciiName) === regionFolded)) {
+					const isSeat = ADMIN1_SEAT_CODES.has(code) || seats.has(`${cc}|${regionFolded}`)
+
+					candidates.push({ admin1Key, cc, regionName, localityID: id, isSeat })
+				}
+			}
+		}
+
+		if (!isSelectedGeonamesFeature(cls, code)) continue
+
 		const key = `${cc}\t${code}`
 		const kept = cells.get(key) ?? []
 		const hash = hashFNV1a(geonameid)
@@ -129,7 +210,47 @@ async function keptFeatureIDs(input: PathBuilder, country: string | undefined): 
 		}
 	}
 
-	return new Set([...cells.values()].flatMap((kept) => kept.map((feature) => feature.geonameid)))
+	const pairsByRegion = new Map<string, DualRolePair>()
+
+	for (const candidate of candidates) {
+		const basis = candidate.isSeat
+			? DualRoleBasis.seat
+			: largestByAdmin1.get(candidate.admin1Key)?.id === candidate.localityID
+				? DualRoleBasis.largest
+				: null
+
+		if (basis && !pairsByRegion.has(candidate.admin1Key)) {
+			pairsByRegion.set(candidate.admin1Key, {
+				regionID: 0,
+				localityID: candidate.localityID,
+				country: candidate.cc,
+				name: candidate.regionName,
+				basis,
+			})
+		}
+	}
+
+	// Fallback for features-only dumps that omit populated-place rows: check admin1 names against the capitals reference.
+	for (const [admin1Key, regionName] of admin1) {
+		const cc = admin1Key.split(".")[0] ?? ""
+
+		if (!cc || (country && cc !== country) || countriesWithPPL.has(cc) || pairsByRegion.has(admin1Key)) continue
+
+		if (seats.has(`${cc}|${dualRoleKey(regionName)}`)) {
+			pairsByRegion.set(admin1Key, {
+				regionID: 0,
+				localityID: 0,
+				country: cc,
+				name: regionName,
+				basis: DualRoleBasis.seat,
+			})
+		}
+	}
+
+	return {
+		kept: new Set([...cells.values()].flatMap((kept) => kept.map((feature) => feature.geonameid))),
+		dualRolePairs: [...pairsByRegion.values()],
+	}
 }
 
 /**
@@ -162,8 +283,7 @@ export function createGeonamesFeaturesAdapter(): CorpusAdapter {
 						.map((name: string) => input(name))
 				: [input]
 
-			const admin1 = await loadAdmin1(dir)
-			const countries = await loadCountries(dir)
+			const [admin1, countries, seats] = await Promise.all([loadAdmin1(dir), loadCountries(dir), readCapitalSeats()])
 			let emitted = 0
 
 			for (const dump of dumps) {
@@ -171,7 +291,8 @@ export function createGeonamesFeaturesAdapter(): CorpusAdapter {
 			}
 
 			async function* rowsOf(dump: PathBuilder): AsyncIterable<CanonicalRow> {
-				const kept = await keptFeatureIDs(dump, opts.country)
+				const { kept, dualRolePairs } = await scanDump(dump, opts.country, admin1, seats)
+				const dualRole = dualRoleRowRule(GEONAMES_FEATURES_ADAPTER_ID, dualRolePairs)
 
 				for await (const rec of readUnquotedTSV(dump)) {
 					if (opts.signal?.aborted) break
@@ -203,7 +324,7 @@ export function createGeonamesFeaturesAdapter(): CorpusAdapter {
 
 						if (!aligned.venue) continue
 
-						yield {
+						const row: CanonicalRow = {
 							raw: variant.raw,
 							components: aligned,
 							country: cc,
@@ -211,6 +332,10 @@ export function createGeonamesFeaturesAdapter(): CorpusAdapter {
 							source_id: `${GEONAMES_FEATURES_ADAPTER_ID}-${geonameid}-${variant.slot}`,
 							license: GEONAMES_DEFAULT_LICENSE,
 						}
+
+						if (dualRole.drops(row)) continue
+
+						yield row
 
 						emitted++
 					}
