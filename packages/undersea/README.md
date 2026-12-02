@@ -70,3 +70,15 @@ shared `OCEAN_DEPTH_STOPS` color ramp offline (`gdaldem color-relief -alpha`), b
 with `average` overviews from `maxZoom` down to z0 (skipping all-transparent land tiles), and converts the
 archive to `$MAILWOMAN_DATA_ROOT/tiles/bathymetry/bathymetry.v1.pmtiles`. Pass `--publish` (with `.env`
 loaded for `RCLONE_S3_*`) to upload to `mailwoman-tiles` R2.
+
+`tools/contours.run.ts` extracts smoothed vector bathymetric contour lines (isobaths) from the same
+288-tile ETOPO 2022 snapshot:
+
+```sh
+yarn workspace @mailwoman/undersea build:contours --build --publish
+```
+
+The pipeline smooths the mosaic across two geographic warp passes (`average` at 45 arc-seconds, then
+`cubicspline` at 30 arc-seconds), extracts 11 depth tiers from `-100 m` to `-10,000 m` with `gdal_contour`,
+drops short micro-loops, applies Chaikin subdivision, and packs the `isobaths` vector layer into
+`$MAILWOMAN_DATA_ROOT/tiles/bathymetry/bathymetry-contours.v2.pmtiles` with `tippecanoe`.

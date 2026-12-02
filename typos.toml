@@ -615,6 +615,8 @@ extend-glob = [
 	"organization.ts",
 	"bathymetry.ts",
 	"bathymetry.integration.test.ts",
+	"contours.ts",
+	"contours.integration.test.ts",
 ]
 extend-identifiers = { ot = "ot" }
 

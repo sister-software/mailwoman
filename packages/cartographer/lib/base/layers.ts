@@ -6,7 +6,7 @@ import type { ExpressionSpecification, LayerSpecification } from "maplibre-gl"
 
 import { BuildingLayers } from "#base/buildings"
 import { InfrastructureLayers } from "#base/infrastructure"
-import { LandUnderlayLayers, OceanCoastLayers, OceanLayers } from "#base/ocean"
+import { LandUnderlayLayers, OceanCoastLayers, OceanIsobathLabelLayers, OceanLayers } from "#base/ocean"
 import { withGroundWidth } from "#base/road-width"
 import { HillshadeTileSetID } from "#base/terrain"
 import { GuideMapPalette, MailwomanBaseFlavor, MailwomanBaseTileSetID, MailwomanBuildingsTileSetID } from "#base/theme"
@@ -459,5 +459,6 @@ export const BaseLayers: LayerSpecification[] = [
 	...BuildingLayers,
 	...TreeLayers,
 	OneWayArrowLayer,
+	...OceanIsobathLabelLayers,
 	...labelLayers.map(toGuideMapLabel),
 ]

@@ -3,8 +3,14 @@
 
 import type { GeoJSONSourceSpecification, LayerSpecification } from "@maplibre/maplibre-gl-style-spec"
 
-import { BathymetryTileSetID } from "#base/terrain"
+import {
+	BATHYMETRY_CONTOURS_MIN_ZOOM,
+	BATHYMETRY_CONTOURS_SOURCE_LAYER,
+	BathymetryContoursTileSetID,
+	BathymetryTileSetID,
+} from "#base/terrain"
 import { GuideMapPalette, MailwomanBaseTileSetID } from "#base/theme"
+import { MAP_FONT_REGULAR } from "#styles/fonts"
 import { LayerID } from "#styles/layers"
 import { TileSetSourceID } from "#styles/sources"
 
@@ -99,12 +105,18 @@ export const LandUnderlayLayers: LayerSpecification[] = [
 ]
 
 /**
+ * Minimum zoom at which major isobath depth labels appear along contour lines.
+ */
+const ISOBATH_LABEL_MIN_ZOOM = 6
+
+/**
  * The ocean, drawn over the land layers.
  *
  * - `ocean-fill` is opaque, so a land-use polygon or boundary that runs out to sea is hidden under it.
  *   Marine reserves and city limits drawn in OSM over the water are two such cases.
  * - `ocean-depth` darkens the fill with pre-colored RGBA tiles from NOAA ETOPO 2022 15s bathymetry.
  *   The shading stays a smooth gradient without relief shading, so the sea floor reads as water depth.
+ * - `ocean-isobaths` draws smoothed vector contour lines over the depth raster from z4 upward.
  */
 export const OceanLayers: LayerSpecification[] = [
 	{
@@ -122,6 +134,75 @@ export const OceanLayers: LayerSpecification[] = [
 		paint: {
 			"raster-resampling": "linear",
 			"raster-fade-duration": 0,
+		},
+	},
+	{
+		id: OceanLayerID("ocean-isobaths"),
+		type: "line",
+		source: BathymetryContoursTileSetID,
+		"source-layer": BATHYMETRY_CONTOURS_SOURCE_LAYER,
+		minzoom: BATHYMETRY_CONTOURS_MIN_ZOOM,
+		layout: {
+			"line-join": "round",
+			"line-cap": "round",
+		},
+		paint: {
+			"line-color": [
+				"interpolate",
+				["linear"],
+				["get", "depthM"],
+				100,
+				"rgba(22, 104, 174, 0.32)",
+				1000,
+				"rgba(14, 80, 148, 0.34)",
+				4000,
+				"rgba(196, 234, 252, 0.28)",
+				10_000,
+				"rgba(214, 244, 253, 0.38)",
+			],
+			"line-width": [
+				"interpolate",
+				["linear"],
+				["zoom"],
+				4,
+				["case", ["==", ["get", "tier"], "major"], 0.7, 0.45],
+				10,
+				["case", ["==", ["get", "tier"], "major"], 1.15, 0.75],
+				14,
+				["case", ["==", ["get", "tier"], "major"], 1.4, 0.9],
+			],
+			"line-opacity": ["interpolate", ["linear"], ["zoom"], 4, 0, 5.5, 0.85, 8, 1],
+		},
+	},
+]
+
+/**
+ * Depth labels placed along major isobath contours (such as `200 m`, `1,000 m`, `4,000 m`).
+ *
+ * Ordered beneath `water_label_ocean` and undersea feature layers so sea and trench labels win collisions.
+ */
+export const OceanIsobathLabelLayers: LayerSpecification[] = [
+	{
+		id: OceanLayerID("ocean-isobath-labels"),
+		type: "symbol",
+		source: BathymetryContoursTileSetID,
+		"source-layer": BATHYMETRY_CONTOURS_SOURCE_LAYER,
+		minzoom: ISOBATH_LABEL_MIN_ZOOM,
+		filter: ["==", ["get", "tier"], "major"],
+		layout: {
+			"symbol-placement": "line",
+			"symbol-spacing": 450,
+			"text-field": ["concat", ["number-format", ["get", "depthM"], { locale: "en-US" }], " m"],
+			"text-font": [MAP_FONT_REGULAR],
+			"text-size": ["interpolate", ["linear"], ["zoom"], 6, 9, 10, 10.5, 14, 11.5],
+			"text-max-angle": 25,
+			"text-optional": true,
+		},
+		paint: {
+			"text-color": "#e6f6fe",
+			"text-opacity": ["interpolate", ["linear"], ["zoom"], 6, 0, 7, 0.72],
+			"text-halo-color": "rgba(18, 96, 166, 0.65)",
+			"text-halo-width": 1.2,
 		},
 	},
 ]

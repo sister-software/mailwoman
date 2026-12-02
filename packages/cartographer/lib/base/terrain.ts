@@ -1,7 +1,11 @@
 // SPDX-FileCopyrightText: Teffen Ellis and Mailwoman contributors
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
-import type { RasterDEMSourceSpecification, RasterSourceSpecification } from "@maplibre/maplibre-gl-style-spec"
+import type {
+	RasterDEMSourceSpecification,
+	RasterSourceSpecification,
+	VectorSourceSpecification,
+} from "@maplibre/maplibre-gl-style-spec"
 
 import { TileSetSourceID } from "#styles/sources"
 
@@ -17,6 +21,26 @@ export const BATHYMETRY_TILESET_NAME = "bathymetry.v1"
  * finer than ETOPO 2022's 15-arc-second (~463 m) native spacing.
  */
 export const BATHYMETRY_MAX_ZOOM = 9
+
+/**
+ * The PMTiles archive name served by the tile worker for Earth's vector bathymetric contour lines.
+ */
+export const BATHYMETRY_CONTOURS_TILESET_NAME = "bathymetry-contours.v2"
+
+/**
+ * Vector source-layer name inside {@link BATHYMETRY_CONTOURS_TILESET_NAME}.
+ */
+export const BATHYMETRY_CONTOURS_SOURCE_LAYER = "isobaths"
+
+/**
+ * Shallowest zoom level in {@link BATHYMETRY_CONTOURS_TILESET_NAME}.
+ */
+export const BATHYMETRY_CONTOURS_MIN_ZOOM = 4
+
+/**
+ * Deepest native zoom level in {@link BATHYMETRY_CONTOURS_TILESET_NAME}.
+ */
+export const BATHYMETRY_CONTOURS_MAX_ZOOM = 10
 
 /**
  * Creates a raster DEM source specification for terrain data.
@@ -55,9 +79,29 @@ export function createBathymetrySource(): RasterSourceSpecification {
 }
 
 /**
+ * Creates the vector tile source for smoothed ocean depth contour lines (isobaths).
+ *
+ * Tiles derive from NOAA ETOPO 2022 15s relief and cover z4 through z10.
+ * MapLibre overzooms vector lines past z10 with sharp geometry.
+ */
+export function createBathymetryContoursSource(): VectorSourceSpecification {
+	return {
+		type: "vector",
+		tiles: [`https://tiles.mailwoman.post/${BATHYMETRY_CONTOURS_TILESET_NAME}/{z}/{x}/{y}.mvt`],
+		minzoom: BATHYMETRY_CONTOURS_MIN_ZOOM,
+		maxzoom: BATHYMETRY_CONTOURS_MAX_ZOOM,
+	}
+}
+
+/**
  * Identifier for the bathymetry source the ocean layers read.
  */
 export const BathymetryTileSetID = TileSetSourceID("bathymetry")
+
+/**
+ * Identifier for the vector bathymetric contour source the ocean layers read.
+ */
+export const BathymetryContoursTileSetID = TileSetSourceID("bathymetry-contours")
 
 /**
  * Identifier for the terrain tileset.

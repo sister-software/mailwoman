@@ -6,7 +6,14 @@ import type { LightSpecification, SkySpecification, StyleSpecification, TerrainS
 
 import { BaseLayers } from "#base/layers"
 import { createLandUnderlaySource, LandUnderlayTileSetID } from "#base/ocean"
-import { BathymetryTileSetID, createBathymetrySource, createTerrainDEMSource, HillshadeTileSetID } from "#base/terrain"
+import {
+	BathymetryContoursTileSetID,
+	BathymetryTileSetID,
+	createBathymetryContoursSource,
+	createBathymetrySource,
+	createTerrainDEMSource,
+	HillshadeTileSetID,
+} from "#base/terrain"
 import { MailwomanBaseTileSetID, MailwomanBuildingsTileSetID } from "#base/theme"
 import { PROTOMAPS_GLYPHS_URL, PROTOMAPS_SPRITE_URL } from "#styles/assets"
 import {
@@ -113,6 +120,7 @@ export class StyleSpecificationComposer {
 				? {}
 				: {
 						[BathymetryTileSetID]: createBathymetrySource(),
+						[BathymetryContoursTileSetID]: createBathymetryContoursSource(),
 						[LandUnderlayTileSetID]: createLandUnderlaySource(),
 					}),
 		}
