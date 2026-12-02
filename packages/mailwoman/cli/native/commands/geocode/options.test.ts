@@ -66,8 +66,6 @@ const COMPOSED_FLAGS: Record<string, string> = {
  */
 const KEYS_WITHOUT_FLAG: Record<string, string> = {
 	weightsCacheRoot: "File-only: the command has no flag for a staged weights cache.",
-	poiVenueTier: "File-only: the command has no flag for the venue tier.",
-	spanRescoreWeakResolution: "File-only: an evaluation pins the span-rescore brake's reading; the command has no flag.",
 	trace: "Program-only: `--debug` turns tracing on for its own session.",
 	diagnoseUnreachable: "Program-only: it acts only under a trace.",
 }
@@ -182,26 +180,19 @@ describe("resolveGeocodeCommandOptions", () => {
 		await using directory = await temporaryDirectory("mw-geocode-options-")
 
 		await writeLocalJSONFile(
-			{ geocode: { locale: "fr-FR", countryScope: "none", gazetteerPrior: false, venueHeadPrior: true } },
+			{ geocode: { locale: "fr-FR", countryScope: "none", gazetteerPrior: false, placeCountry: true } },
 			directory.path("mailwoman.config.json")
 		)
 
 		const resolved = await resolveGeocodeCommandOptions(
-			parseCommand(spec, [
-				"--locale",
-				"de-DE",
-				"--country-scope",
-				"auto",
-				"--gazetteer-prior",
-				"--no-venue-head-prior",
-			]),
+			parseCommand(spec, ["--locale", "de-DE", "--country-scope", "auto", "--gazetteer-prior", "--no-place-country"]),
 			directory.path
 		)
 
 		expect(resolved.locale).toBe("de-DE")
 		expect(resolved.countryScope).toBe("auto")
 		expect(resolved.gazetteerPrior).toBe(true)
-		expect(resolved.venueHeadPrior).toBe(false)
+		expect(resolved.placeCountry).toBe(false)
 	})
 
 	test("the schema default applies to a key neither the file nor a flag states", async () => {

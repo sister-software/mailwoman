@@ -2,11 +2,10 @@
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
 /**
- * Report-only measurement of the `siblingLocalityContainment` resolver setting on held-out rows.
+ * Report-only measurement of a decoder setting on held-out rows.
  *
  * Each row parses through the Gauntlet's parse path.
- * A row joins the trigger population for a route when its parse tree holds two
- * or more `locality` nodes, the shape the setting reads.
+ * A decoder setting's trigger population is the rows whose decoded path the setting changes.
  *
  * Only those rows are geocoded, once with the setting off and once with it on.
  * Each geocode is graded by `scoreGeocodeOutcome`, the outcome the release geocode check reads.
@@ -16,11 +15,9 @@
  * - `country`: the row's country as the case country, the board's routing.
  *
  * `--outside-every k` also geocodes every k-th row outside the population with both arms,
- * to check that the parse-tree count bounds the rows the setting can change.
+ * to check that the trigger population bounds the rows the setting can change.
  *
- * `--setting <name>` measures another setting the same way: `siblingLocalityContainment`
- * (the default) or a decoder setting.
- * A decoder setting's trigger population is the rows whose decoded path the setting changes.
+ * `--setting <name>` selects the decoder setting to measure (`pairPriorWordPieces` by default).
  *
  * `--ids <file>` limits the held-out rows to the ids it lists, one per line.
  *
@@ -77,17 +74,15 @@ const { values } = parseArguments({
 	},
 })
 
-const MEASURED_SETTINGS = ["siblingLocalityContainment", ...DECODER_SETTING_KEYS] as const
+const MEASURED_SETTINGS = [...DECODER_SETTING_KEYS] as const
 
 type MeasuredSetting = (typeof MEASURED_SETTINGS)[number]
 
-const setting = (values.setting ?? "siblingLocalityContainment") as MeasuredSetting
+const setting = (values.setting ?? DECODER_SETTING_KEYS[0]) as MeasuredSetting
 
 if (!(MEASURED_SETTINGS as readonly string[]).includes(setting)) {
 	throw new Error(`unknown --setting ${setting}; the settings are ${MEASURED_SETTINGS.join(", ")}`)
 }
-
-const decoderSetting = setting !== "siblingLocalityContainment"
 
 const idFilter = values.ids
 	? new Set(
@@ -347,7 +342,7 @@ for await (const entry of censusRows()) {
 
 		tally.rows++
 		const spans = await localitySpans(offDeps, row.raw, opts)
-		const inPopulation = decoderSetting ? await parseChanges(row.raw, opts) : spans.length >= 2
+		const inPopulation = await parseChanges(row.raw, opts)
 		const outside = !inPopulation && outsideEvery > 0 && processed % outsideEvery === 0
 
 		if (route === "country" && row.country && offDeps.gradedBaseOnly(row.country)) {

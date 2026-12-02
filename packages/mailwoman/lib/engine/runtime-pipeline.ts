@@ -10,7 +10,6 @@ import { memoizeResettable } from "@mailwoman/core/async/memoize"
 import {
 	type AnchorRegionLookupLike,
 	type CaseNormalization,
-	type PlacerCountryUse,
 	type FSTMatcherLike,
 	type LocaleHint,
 	runPipeline,
@@ -134,16 +133,6 @@ export interface CreateRuntimePipelineOpts {
 	anchorRegions?: StageSource<AnchorRegionLookupLike>
 
 	/**
-	 * Whether the street-morphology matcher also biases a street affix on a segment that
-	 * opens with a house number, as `Plaza` in `30 Rockefeller Plaza, New York, NY 10112`.
-	 *
-	 * The default is the geocode session's.
-	 *
-	 * @defaultValue `true`
-	 */
-	streetMorphologyPrior?: boolean
-
-	/**
 	 * The venue-head lexicon for each parse's detected locale.
 	 *
 	 * `"auto"` reads the bundled table for the locale's country, with the country's street-type
@@ -186,15 +175,6 @@ export interface CreateRuntimePipelineOpts {
 	 * @defaultValue `"title-case"`
 	 */
 	caseNormalization?: CaseNormalization
-
-	/**
-	 * The default for each call's `placerCountryUse`.
-	 *
-	 * A per-call value overrides it.
-	 *
-	 * @defaultValue `"filter"`
-	 */
-	placerCountryUse?: PlacerCountryUse
 
 	/**
 	 * The default for each call's `hardCountrySafelist`.
@@ -418,7 +398,6 @@ export function createRuntimePipeline(
 		...(typeof fstSource === "object" ? { fst: fstSource } : {}),
 		...(typeof streetMorphologySource === "object" ? { streetMorphology: streetMorphologySource } : {}),
 		...(typeof anchorRegionsSource === "object" ? { anchorRegions: anchorRegionsSource } : {}),
-		streetMorphologyPrior: opts.streetMorphologyPrior ?? true,
 		...(venueHeadSource === "auto"
 			? { venueHead: venueHeadForLocale }
 			: venueHeadSource === "none"
@@ -521,7 +500,6 @@ export function createRuntimePipeline(
 			const loaded = await loadParsePriors(artifacts, {
 				gazetteerPrior: Boolean(stages.fst) || (fstSource === "auto" && Boolean(artifacts.fstPath)),
 				...(stages.fst ? { fst: stages.fst } : {}),
-				venueHeadPrior: false,
 			})
 
 			if (fstSource === "auto" && loaded.fst) {
@@ -545,10 +523,6 @@ export function createRuntimePipeline(
 
 		if (opts.caseNormalization && !effectiveRunOpts?.caseNormalization) {
 			effectiveRunOpts = { ...effectiveRunOpts, caseNormalization: opts.caseNormalization }
-		}
-
-		if (opts.placerCountryUse && !effectiveRunOpts?.placerCountryUse) {
-			effectiveRunOpts = { ...effectiveRunOpts, placerCountryUse: opts.placerCountryUse }
 		}
 
 		if (opts.hardCountrySafelist && !effectiveRunOpts?.hardCountrySafelist) {

@@ -53,8 +53,6 @@ describe("GeocodeAddress — national (BAN) rooftop tier wiring", () => {
 		})
 
 		expect(seen[0]?.addressPoints).toBe(banLookup)
-
-		expect(seen[0]?.addressPointBboxFallback).toBe(true)
 	})
 
 	test("falls through to the OSM tier when no national register covers the country", async () => {
@@ -70,8 +68,6 @@ describe("GeocodeAddress — national (BAN) rooftop tier wiring", () => {
 		})
 
 		expect(seen[0]?.addressPoints).toBe(osmLookup)
-
-		expect(seen[0]?.addressPointBboxFallback).toBe(true)
 	})
 
 	const regionTree = (region: string): AddressTree => ({
@@ -161,6 +157,5 @@ describe("GeocodeAddress — national (BAN) rooftop tier wiring", () => {
 		})
 
 		expect(seen[0]?.addressPoints).toBe(osmLookup)
-		expect(seen[0]?.addressPointBboxFallback).toBe(true)
 	})
 })

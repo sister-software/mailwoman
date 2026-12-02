@@ -298,10 +298,8 @@ export async function runCascade(
 	const backend = new CandidateResolverBackend(lookup)
 	const resolver = createWOFResolver(backend)
 
-	// adminCoherence performs the convergence.
 	// No defaultCountry is deliberate, because the demo ranks globally.
 	const resolvedTree = await resolver.resolveTree(tree, {
-		adminCoherence: true,
 		writtenInput: rawText,
 		...landmarkLayers,
 		...(bias && bias.length ? { bias } : {}),

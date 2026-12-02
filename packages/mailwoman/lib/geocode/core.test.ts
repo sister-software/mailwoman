@@ -613,14 +613,6 @@ describe("ParseForGeocode — query-shape emission prior", () => {
 		expect(qs.knownFormats).toHaveLength(0)
 		expect(qs.regionAbbreviations ?? []).toHaveLength(0)
 	})
-
-	it("computes the shape over the raw input when normalizeInput is false", async () => {
-		const { classifier, calls } = recordingClassifier()
-		await parseForGeocode("Damrak 1, 1012 LG Amsterdam", { classifier, normalizeInput: false })
-
-		expect(calls[0]!.text).toBe("Damrak 1, 1012 LG Amsterdam")
-		expect(calls[0]!.opts!.queryShape).toEqual(computeQueryShape("Damrak 1, 1012 LG Amsterdam"))
-	})
 })
 
 describe("The request context of a geocode", () => {
@@ -815,18 +807,11 @@ describe("The lineage-attachment wiring", () => {
 		return { classifier, resolver, placeCountry: "none" }
 	}
 
-	it("opts into includeAncestors by default — the stamp the admin-coherence verdicts read", async () => {
+	it("always requests includeAncestors — the stamp the admin-coherence verdicts read", async () => {
 		const captured: Array<ResolveOpts | undefined> = []
 		await geocodeAddress("Weimar", capturingDeps(captured))
 
 		expect(captured[0]?.includeAncestors).toBe(true)
-	})
-
-	it("deps.includeAncestors: false is an effective opt-out", async () => {
-		const captured: Array<ResolveOpts | undefined> = []
-		await geocodeAddress("Weimar", { ...capturingDeps(captured), includeAncestors: false })
-
-		expect(captured[0]?.includeAncestors).toBe(false)
 	})
 
 	it("an unset switch resolves exactly as its explicit default", async () => {
@@ -839,10 +824,10 @@ describe("The lineage-attachment wiring", () => {
 		expect(explicit).toEqual(unset)
 		expect(geocodeSwitches({})).toEqual(GEOCODE_SWITCH_DEFAULTS)
 
-		expect(geocodeSwitches({ adminCoherence: false, poiVenueTier: true })).toMatchObject({
-			adminCoherence: false,
-			poiVenueTier: true,
-			includeAncestors: true,
+		expect(geocodeSwitches({ formerDivisions: true })).toMatchObject({
+			formerDivisions: true,
+			countyDesignatorFallback: false,
+			scopeCountryRetrieval: false,
 		})
 	})
 
@@ -851,47 +836,35 @@ describe("The lineage-attachment wiring", () => {
 		await geocodeAddress("Weimar", capturingDeps(captured))
 
 		expect(captured[0]).toMatchObject({
-			adminCoherence: true,
 			includeAncestors: true,
-			postcodeCountryCoherence: true,
-			adminContainmentRerank: true,
-			postcodeShapeCoherence: true,
-			postcodeContainmentCoherence: false,
-			postcodePrefixPrior: false,
+			countyDesignatorFallback: false,
+			formerDivisions: false,
+			scopeCountryRetrieval: false,
 		})
 
 		expect(captured[0]).not.toHaveProperty("diagnoseUnreachable")
 	})
 
-	it("forwards an explicit adminContainmentRerank: false", async () => {
+	it("forwards an explicit countyDesignatorFallback: true", async () => {
 		const captured: Array<ResolveOpts | undefined> = []
-		await geocodeAddress("Weimar", { ...capturingDeps(captured), adminContainmentRerank: false })
+		await geocodeAddress("Weimar", { ...capturingDeps(captured), countyDesignatorFallback: true })
 
-		expect(captured[0]?.adminContainmentRerank).toBe(false)
+		expect(captured[0]?.countyDesignatorFallback).toBe(true)
 	})
 
 	it("shares the resolver's default for every switch it only forwards", () => {
 		for (const key of [
-			"adminCoherence",
 			"diagnoseUnreachable",
-			"postcodeCountryCoherence",
-			"postcodeShapeCoherence",
-			"postcodeContainmentCoherence",
-			"adminContainmentRerank",
-			"postcodePrefixPrior",
+			"countyDesignatorFallback",
+			"formerDivisions",
+			"scopeCountryRetrieval",
 		] as const) {
 			expect(GEOCODE_SWITCH_DEFAULTS[key]).toBe(RESOLVE_SWITCH_DEFAULTS[key])
 		}
 	})
 
-	it("keeps #3513 venue probe switches off by default", () => {
-		expect(GEOCODE_SWITCH_DEFAULTS.venueHeadAndStreetProbe).toBe(false)
+	it("keeps venueWholeNameWithStreetGeneric off by default", () => {
 		expect(GEOCODE_SWITCH_DEFAULTS.venueWholeNameWithStreetGeneric).toBe(false)
-		expect(GEOCODE_SWITCH_DEFAULTS.venueNamesakeCrossCountry).toBe(false)
-	})
-
-	it("keeps #3502 gluedHouseNumberRetry off by default", () => {
-		expect(GEOCODE_SWITCH_DEFAULTS.gluedHouseNumberRetry).toBe(false)
 	})
 })
 
@@ -1036,35 +1009,19 @@ describe("epistemic_status — what the evidence permits, beside how the coordin
 })
 
 describe("decoderSettingOptions", () => {
-	const fst: NonNullable<GeocodeDeps["fst"]> = { walk: () => null, walkFrom: () => null, accepting: () => [] }
-	const fstForCountry = () => null
-
 	it("adds no classifier option at the defaults, so a default parse decodes as before the settings existed", () => {
-		expect(decoderSettingOptions({ fst, fstForCountry, parseCountry: "GB" })).toEqual({})
+		expect(decoderSettingOptions({})).toEqual({})
 	})
 
-	it("passes each setting that is on, with the stated country beside the pair-index country setting", () => {
+	it("passes each setting that is on", () => {
 		expect(
 			decoderSettingOptions({
-				fst,
-				fstForCountry,
-				parseCountry: "gb",
 				pairPriorWordPieces: true,
 				pairPriorChildPostcodeStrip: true,
-				pairIndexOwnCountry: true,
-				fstCountryRouting: true,
 			})
 		).toEqual({
 			pairPriorWordPieces: true,
 			pairPriorChildPostcodeStrip: true,
-			pairIndexOwnCountry: { declaredCountry: "GB" },
-			fstForCountry,
-		})
-	})
-
-	it("leaves the head to decide when no country is stated, and routes no FST into a parse that has none", () => {
-		expect(decoderSettingOptions({ pairIndexOwnCountry: true, fstCountryRouting: true, fstForCountry })).toEqual({
-			pairIndexOwnCountry: { declaredCountry: null },
 		})
 	})
 })
@@ -1374,27 +1331,6 @@ describe("geocodeAddress — gluedHouseNumberRetry (#3502)", () => {
 		return { classifier, resolver, parsedInputs, resolvedRaws }
 	}
 
-	it("skips the retry when gluedHouseNumberRetry is omitted or false", async () => {
-		const { classifier, resolver, parsedInputs } = makeFixture((raw) =>
-			raw === splitInput ? addressPointTree(raw) : adminTree(raw)
-		)
-
-		const defaultResult = await geocodeAddress(rawGlued, { classifier, resolver, placeCountry: "none" })
-
-		const explicitOff = await geocodeAddress(rawGlued, {
-			classifier,
-			resolver,
-			placeCountry: "none",
-			gluedHouseNumberRetry: false,
-		})
-
-		expect(defaultResult.resolution_tier).toBe("admin")
-		expect(defaultResult.input_rewrite).toBeUndefined()
-		expect(explicitOff.resolution_tier).toBe("admin")
-		expect(explicitOff.input_rewrite).toBeUndefined()
-		expect(parsedInputs).toEqual([rawGlued, rawGlued])
-	})
-
 	it("accepts the retry when splitting improves admin to address_point and records provenance", async () => {
 		const { classifier, resolver, parsedInputs, resolvedRaws } = makeFixture((raw) =>
 			raw === splitInput ? addressPointTree(raw) : adminTree(raw)
@@ -1407,7 +1343,6 @@ describe("geocodeAddress — gluedHouseNumberRetry (#3502)", () => {
 				resolver,
 				placeCountry: "none",
 				parsedTree: adminTree(rawGlued),
-				gluedHouseNumberRetry: true,
 			})
 		)
 
@@ -1434,7 +1369,6 @@ describe("geocodeAddress — gluedHouseNumberRetry (#3502)", () => {
 			classifier: interpFixture.classifier,
 			resolver: interpFixture.resolver,
 			placeCountry: "none",
-			gluedHouseNumberRetry: true,
 		})
 
 		expect(interpResult.resolution_tier).toBe("interpolated")
@@ -1452,7 +1386,6 @@ describe("geocodeAddress — gluedHouseNumberRetry (#3502)", () => {
 			classifier: streetFixture.classifier,
 			resolver: streetFixture.resolver,
 			placeCountry: "none",
-			gluedHouseNumberRetry: true,
 		})
 
 		expect(streetResult.resolution_tier).toBe("street")
@@ -1478,7 +1411,6 @@ describe("geocodeAddress — gluedHouseNumberRetry (#3502)", () => {
 				classifier,
 				resolver,
 				placeCountry: "none",
-				gluedHouseNumberRetry: true,
 			})
 
 			expect(resolvedRaws, label).toEqual([rawGlued, splitInput])
@@ -1500,7 +1432,6 @@ describe("geocodeAddress — gluedHouseNumberRetry (#3502)", () => {
 				classifier,
 				resolver,
 				placeCountry: "none",
-				gluedHouseNumberRetry: true,
 			})
 
 			expect(parsedInputs, label).toEqual([rawGlued])
@@ -1516,7 +1447,6 @@ describe("geocodeAddress — gluedHouseNumberRetry (#3502)", () => {
 				classifier,
 				resolver,
 				placeCountry: "none",
-				gluedHouseNumberRetry: true,
 			})
 
 			expect(parsedInputs, intact).toEqual([intact])

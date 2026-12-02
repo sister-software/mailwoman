@@ -10,7 +10,6 @@
  */
 
 import { booleanOption, type CommandSpec, harnessCommand } from "#cli-kit"
-import { SWITCH_PIN_CHOICES } from "#tools/eval-harness/rig/switch-pin"
 
 export const description = "OpenAddresses real-point resolver eval — non-circular, neural vs v0 (Pelias)"
 
@@ -36,30 +35,7 @@ export const spec = {
 			choices: ["title-case", "preserve"],
 			description: "Pin case handling. Omitted, the library default applies",
 		},
-		"admin-coherence": {
-			type: "string",
-			choices: SWITCH_PIN_CHOICES,
-			default: "production",
-			description: "Pin admin coherence",
-		},
-		"postcode-country-coherence": {
-			type: "string",
-			choices: SWITCH_PIN_CHOICES,
-			default: "production",
-			description: "Pin postcode-country coherence",
-		},
-		"postcode-consistency": {
-			type: "string",
-			choices: SWITCH_PIN_CHOICES,
-			default: "production",
-			description: "Pin postcode-disambiguated locality selection",
-		},
 		"postcode-max-move-km": { type: "number", description: "Cap how far the postcode fallback may move a coordinate" },
-		"span-rescore-weak-resolution": {
-			type: "string",
-			choices: ["score", "containment", "either"],
-			description: "Which reading of a weak resolution lifts the #685 brake",
-		},
 		"postcode-anchor": booleanOption("Add anchor-coordinate arm"),
 		"postcode-databases": { type: "string", description: "Postcode databases" },
 		"anchor-min-conf": { type: "number", description: "Anchor trust floor" },

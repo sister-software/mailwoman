@@ -36,29 +36,24 @@ function depsFromRun(options: Parameters<typeof runLayerOptions>[0]): ReturnType
 
 describe("resolverPinSessionOptions — the pin set → geocode session options", () => {
 	it("maps an ON pin onto the session option of the same name", () => {
-		expect(resolverPinSessionOptions(pinned({ postcodeCountryCoherence: "on" }))).toEqual({
-			postcodeCountryCoherence: true,
+		expect(resolverPinSessionOptions(pinned({ countyDesignatorFallback: "on" }))).toEqual({
+			countyDesignatorFallback: true,
 		})
 	})
 
 	it("maps an OFF pin, so a caller can force the library default's opposite", () => {
-		expect(resolverPinSessionOptions(pinned({ postcodeCountryCoherence: "off" }))).toEqual({
-			postcodeCountryCoherence: false,
+		expect(resolverPinSessionOptions(pinned({ gazetteerPrior: "off" }))).toEqual({
+			gazetteerPrior: false,
 		})
 	})
 
-	it("carries the venue-tier pin, ON and OFF, so the routed board can grade #1684's POI half", () => {
-		expect(resolverPinSessionOptions(pinned({ poiVenueTier: "on" }))).toEqual({ poiVenueTier: true })
-		expect(resolverPinSessionOptions(pinned({ poiVenueTier: "off" }))).toEqual({ poiVenueTier: false })
-	})
-
-	it("carries the dependent-locality containment pin, ON and OFF, so the board grades #2804's two arms", () => {
-		expect(resolverPinSessionOptions(pinned({ dependentLocalityContainment: "on" }))).toEqual({
-			dependentLocalityContainment: true,
+	it("carries the scope-country-retrieval pin, ON and OFF", () => {
+		expect(resolverPinSessionOptions(pinned({ scopeCountryRetrieval: "on" }))).toEqual({
+			scopeCountryRetrieval: true,
 		})
 
-		expect(resolverPinSessionOptions(pinned({ dependentLocalityContainment: "off" }))).toEqual({
-			dependentLocalityContainment: false,
+		expect(resolverPinSessionOptions(pinned({ scopeCountryRetrieval: "off" }))).toEqual({
+			scopeCountryRetrieval: false,
 		})
 	})
 
@@ -82,13 +77,11 @@ describe("gauntletBatchConfig — the options → the sessions' configuration", 
 
 describe("describeResolverPins — the run banner", () => {
 	it("names the pinned pin and its state", () => {
-		expect(describeResolverPins(pinned({ postcodeCountryCoherence: "on" }))).toBe(
-			"resolver pins: postcodeCountryCoherence=ON"
+		expect(describeResolverPins(pinned({ countyDesignatorFallback: "on" }))).toBe(
+			"resolver pins: countyDesignatorFallback=ON"
 		)
 
-		expect(describeResolverPins(pinned({ postcodeCountryCoherence: "off" }))).toBe(
-			"resolver pins: postcodeCountryCoherence=OFF"
-		)
+		expect(describeResolverPins(pinned({ gazetteerPrior: "off" }))).toBe("resolver pins: gazetteerPrior=OFF")
 	})
 
 	it("says so when nothing is pinned — an unlabeled log is not evidence about a pin", () => {
@@ -98,23 +91,11 @@ describe("describeResolverPins — the run banner", () => {
 
 describe("runResolverPins — CLI options → pin set", () => {
 	it("carries an ON pin", () => {
-		expect(runResolverPins({ postcodeCountryCoherence: "on" })).toEqual(pinned({ postcodeCountryCoherence: "on" }))
+		expect(runResolverPins({ countyDesignatorFallback: "on" })).toEqual(pinned({ countyDesignatorFallback: "on" }))
 	})
 
-	// The on pin now restates production, so grading the pre-promotion configuration
-	// requires an off pin that's believed.
 	it("carries an OFF pin", () => {
-		expect(runResolverPins({ postcodeCountryCoherence: "off" })).toEqual(pinned({ postcodeCountryCoherence: "off" }))
-	})
-
-	it("carries the venue-head prior pin and its bias scale", () => {
-		expect(runResolverPins({ venueHeadPrior: "on", venueHeadBiasScale: 1.5, poiVenueTier: "on" })).toEqual(
-			pinned({ venueHeadPrior: "on", venueHeadBiasScale: 1.5, poiVenueTier: "on" })
-		)
-
-		expect(describeResolverPins(pinned({ venueHeadPrior: "on", venueHeadBiasScale: 2 }))).toBe(
-			"resolver pins: venueHeadPrior=ON, venueHeadBiasScale=2"
-		)
+		expect(runResolverPins({ gazetteerPrior: "off" })).toEqual(pinned({ gazetteerPrior: "off" }))
 	})
 
 	it("is the production pin set when no flag is set", () => {
@@ -125,10 +106,10 @@ describe("runResolverPins — CLI options → pin set", () => {
 
 describe("runLayerOptions — the pin reaches every layer", () => {
 	it("carries the pins alongside the model selection", () => {
-		const options = runLayerOptions({ candidate: "./out/v9/model.onnx", postcodeCountryCoherence: "on" })
+		const options = runLayerOptions({ candidate: "./out/v9/model.onnx", countyDesignatorFallback: "on" })
 
 		expect(options.model).toBe("./out/v9/model.onnx")
-		expect(options.pins).toEqual(pinned({ postcodeCountryCoherence: "on" }))
+		expect(options.pins).toEqual(pinned({ countyDesignatorFallback: "on" }))
 	})
 
 	it("carries the production pin set when unpinned", () => {
@@ -137,7 +118,7 @@ describe("runLayerOptions — the pin reaches every layer", () => {
 })
 
 describe("layerDepsOptions — layer options → buildGauntletDeps argument", () => {
-	const pins = pinned({ postcodeCountryCoherence: "on" })
+	const pins = pinned({ countyDesignatorFallback: "on" })
 
 	it("carries the pin on the shipped-default ladder (no candidate model)", () => {
 		expect(layerDepsOptions({ pins })).toEqual({ pins })
@@ -181,11 +162,11 @@ describe("layerDepsOptions — layer options → buildGauntletDeps argument", ()
 
 describe("end-to-end plumbing: a CLI flag becomes a geocode dep", () => {
 	it("survives every hop from run options to the resolve", () => {
-		expect(depsFromRun({ postcodeCountryCoherence: "on" })).toEqual({ postcodeCountryCoherence: true })
+		expect(depsFromRun({ countyDesignatorFallback: "on" })).toEqual({ countyDesignatorFallback: true })
 	})
 
 	it("survives every hop for the OFF pin too", () => {
-		expect(depsFromRun({ postcodeCountryCoherence: "off" })).toEqual({ postcodeCountryCoherence: false })
+		expect(depsFromRun({ gazetteerPrior: "off" })).toEqual({ gazetteerPrior: false })
 	})
 
 	it("stays empty across the same hops when no flag is set", () => {
@@ -202,10 +183,10 @@ describe("gazetteerPrior pin (#1497)", () => {
 	})
 
 	it("announces alongside a switch pin rather than replacing it", () => {
-		const described = describeResolverPins(pinned({ gazetteerPrior: "on", postcodeCountryCoherence: "off" }))
+		const described = describeResolverPins(pinned({ gazetteerPrior: "on", formerDivisions: "on" }))
 
 		expect(described).toContain("gazetteerPrior=ON")
-		expect(described).toContain("postcodeCountryCoherence=OFF")
+		expect(described).toContain("formerDivisions=ON")
 	})
 
 	it("announces an OFF pin, now that the production default is ON", () => {
@@ -213,7 +194,7 @@ describe("gazetteerPrior pin (#1497)", () => {
 	})
 
 	it("prints nothing for the pin when it is production, so 'no flag' still reads as production", () => {
-		expect(describeResolverPins(pinned({ postcodeCountryCoherence: "off" }))).not.toContain("gazetteerPrior")
+		expect(describeResolverPins(pinned({ formerDivisions: "on" }))).not.toContain("gazetteerPrior")
 	})
 
 	// A one-sided forward that handles only the on half silently discards
@@ -225,64 +206,11 @@ describe("gazetteerPrior pin (#1497)", () => {
 	})
 })
 
-describe("capitalTier and variantAliasExemption pins", () => {
-	it("are announced by value and absent at production", () => {
-		expect(describeResolverPins(pinned({ capitalTier: "required" }))).toContain("capitalTier=required")
-		expect(describeResolverPins(pinned({ variantAliasExemption: "applied" }))).toContain("variantAliasExemption=ON")
-
-		expect(describeResolverPins(pinned({ variantAliasExemption: "not_applied" }))).toContain(
-			"variantAliasExemption=OFF"
-		)
-	})
-})
-
-describe("adminContainmentRerank pin (#1717 stage 2)", () => {
-	it("maps the ON and OFF pins onto the session option of the same name", () => {
-		expect(resolverPinSessionOptions(pinned({ adminContainmentRerank: "on" }))).toEqual({
-			adminContainmentRerank: true,
+describe("composing kept pins", () => {
+	it("composes sibling pins rather than replacing them", () => {
+		expect(resolverPinSessionOptions(pinned({ countyDesignatorFallback: "on", pairPriorWordPieces: "on" }))).toEqual({
+			countyDesignatorFallback: true,
+			pairPriorWordPieces: true,
 		})
-
-		expect(resolverPinSessionOptions(pinned({ adminContainmentRerank: "off" }))).toEqual({
-			adminContainmentRerank: false,
-		})
-	})
-
-	it("is announced in the run banner, both ways", () => {
-		expect(describeResolverPins(pinned({ adminContainmentRerank: "on" }))).toContain("adminContainmentRerank=ON")
-		expect(describeResolverPins(pinned({ adminContainmentRerank: "off" }))).toContain("adminContainmentRerank=OFF")
-	})
-
-	it("survives every hop from run options to the resolve, both directions", () => {
-		expect(depsFromRun({ adminContainmentRerank: "on" })).toEqual({ adminContainmentRerank: true })
-		expect(depsFromRun({ adminContainmentRerank: "off" })).toEqual({ adminContainmentRerank: false })
-	})
-
-	it("composes with a sibling pin rather than replacing it", () => {
-		expect(
-			resolverPinSessionOptions(pinned({ adminContainmentRerank: "on", postcodeCountryCoherence: "off" }))
-		).toEqual({
-			adminContainmentRerank: true,
-			postcodeCountryCoherence: false,
-		})
-	})
-})
-
-describe("spanRescoreWeakResolution — #2264's pin", () => {
-	it("survives every hop from run options to the resolve, each reading", () => {
-		for (const reading of ["score", "containment", "either"] as const) {
-			expect(depsFromRun({ spanRescoreWeakResolution: reading })).toEqual({ spanRescoreWeakResolution: reading })
-		}
-	})
-
-	it("names the READING in the run banner, not an ON", () => {
-		expect(describeResolverPins(pinned({ spanRescoreWeakResolution: "score" }))).toContain(
-			"spanRescoreWeakResolution=score"
-		)
-
-		expect(describeResolverPins(pinned({ adminContainmentRerank: "on" }))).not.toContain("spanRescoreWeakResolution")
-	})
-
-	it("has no OFF spelling — the production pin is the shipped brake", () => {
-		expect(depsFromRun({ spanRescoreWeakResolution: "production" })).toEqual({})
 	})
 })

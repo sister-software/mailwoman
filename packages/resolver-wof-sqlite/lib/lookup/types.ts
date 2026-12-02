@@ -201,12 +201,6 @@ export interface FindPlaceQuery {
 	postcode?: string
 
 	/**
-	 * Whether a locality query with `postcode` moves candidates near the postcode's centroid
-	 * to the front, sorted by distance, with the rest keeping their order.
-	 */
-	postcodeContainmentCoherence?: boolean
-
-	/**
 	 * The parsed region qualifier for a locality lookup.
 	 *
 	 * A backend with the ancestors sidecar marks contained candidates.

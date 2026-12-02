@@ -15,7 +15,6 @@ import {
 } from "@mailwoman/core/resolver"
 
 import { adminContainmentVerdict } from "#admin/containment"
-import type { CoordinateOptionalPlace } from "#postcode/prefix"
 import type { ResolutionState, ResolvedParentPlace } from "#resolve/passes"
 
 const SUBREGION_QUALIFIER_PLACETYPES: ReadonlySet<string> = new Set([
@@ -121,8 +120,7 @@ export function agreesWithParent(
  * Scopes a lookup to its resolved parent and reports whether the parent is a containment qualifier.
  *
  * A parent is a `parentID` region scope.
- * A `dependent_locality` node under the `dependentLocalityContainment` switch passes
- * its parent as `parentQualifierID` instead (#2804).
+ * A `dependent_locality` node passes its parent as `parentQualifierID` instead (#2804).
  *
  * The candidate table's region scope holds region ids, so a locality parent never satisfies it.
  * The containment partition admits the sub-locality rows the locality band excludes.
@@ -130,12 +128,11 @@ export function agreesWithParent(
 export function applyParentScope(
 	query: Parameters<ResolverBackend["findPlace"]>[0],
 	node: AddressNode,
-	parentResolved: CoordinateOptionalPlace | null,
-	state: ResolutionState
+	parentResolved: ResolvedPlace | null
 ): boolean {
 	if (!parentResolved || typeof parentResolved.id !== "number") return false
 
-	if (state.dependentLocalityContainment && node.tag === "dependent_locality") {
+	if (node.tag === "dependent_locality") {
 		query.parentQualifierID = parentResolved.id
 
 		return true
@@ -158,11 +155,10 @@ export function applySubregionQualifier(
 	query: Parameters<ResolverBackend["findPlace"]>[0],
 	node: AddressNode,
 	placetype: string,
-	parentResolved: CoordinateOptionalPlace | null,
-	state: Pick<ResolutionState, "adminContainmentRerank" | "parentPlace">
+	parentResolved: ResolvedPlace | null,
+	state: Pick<ResolutionState, "parentPlace">
 ): boolean {
 	if (
-		!state.adminContainmentRerank ||
 		placetype !== "locality" ||
 		node.tag === "dependent_locality" ||
 		query.parentQualifierID != null ||

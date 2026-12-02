@@ -6,7 +6,7 @@
  */
 
 import { dataRootPath } from "@mailwoman/core/data-root"
-import { type GeocodeResult, VariantAliasExemptionSchema } from "@mailwoman/core/geocode"
+import type { GeocodeResult } from "@mailwoman/core/geocode"
 import type { EngineCoverage } from "@mailwoman/core/license"
 import type { PipelineTiming } from "@mailwoman/core/pipeline"
 import { prettyJSON, stringifyJSON } from "@mailwoman/core/values/json"
@@ -93,70 +93,20 @@ export const spec = {
 			hint: "multiplier",
 			description: "Force one interpolation uncertainty calibration multiplier.",
 		},
-		"locale-country-prior": {
-			type: "boolean",
-			default: defaults.localeCountryPrior,
-			description: "Use a withheld locale country as a soft resolver ranking prior.",
-		},
 		"gazetteer-prior": {
 			type: "boolean",
 			default: defaults.gazetteerPrior,
 			description: "Feed the gazetteer FST prior to the parse; --no-gazetteer-prior disables it.",
-		},
-		"venue-head-prior": {
-			type: "boolean",
-			default: defaults.venueHeadPrior,
-			description:
-				"Feed the venue-head prior, from @mailwoman/poi-taxonomy's head-word table, to the parse; --no-venue-head-prior disables it.",
-		},
-		"venue-head-bias-scale": {
-			type: "number",
-			default: defaults.venueHeadBiasScale,
-			hint: "multiplier",
-			description: "Multiplier on the venue-head table's biases.",
-		},
-		"street-morphology-prior": {
-			type: "boolean",
-			default: defaults.streetMorphologyPrior,
-			description:
-				"Bias a trailing street-type affix toward the street labels when its segment opens with a house number; --no-street-morphology-prior disables it.",
 		},
 		"place-country": {
 			type: "boolean",
 			default: defaults.placeCountry,
 			description: "Use the coarse-placer country prior; --no-place-country disables it.",
 		},
-		"postcode-country-coherence": {
-			type: "boolean",
-			default: defaults.postcodeCountryCoherence,
-			description: "Allow coherent postcode/locality evidence to override a wrong country scope.",
-		},
 		"fork-entity": {
 			type: "boolean",
 			default: defaults.forkEntity,
 			description: "Probe POI data for exact entities when a fork parse doesn't resolve.",
-		},
-		"postcode-shape-coherence": {
-			type: "boolean",
-			default: defaults.postcodeShapeCoherence,
-			description: "Exclude a postcode span whose shape fits no postcode syntax of a country the address mentions.",
-		},
-		"postcode-containment-coherence": {
-			type: "boolean",
-			default: defaults.postcodeContainmentCoherence,
-			description: "Opt into postcode-centroid locality reranking.",
-		},
-		"admin-containment-rerank": {
-			type: "boolean",
-			default: defaults.adminContainmentRerank,
-			description:
-				"Region-qualifier containment reranking of locality candidates; --no-admin-containment-rerank disables it.",
-		},
-		"dependent-locality-containment": {
-			type: "boolean",
-			default: defaults.dependentLocalityContainment,
-			description:
-				"Resolve a parsed dependent locality inside its parent and answer its point; --no-dependent-locality-containment disables it (#2804).",
 		},
 		"county-designator-fallback": {
 			type: "boolean",
@@ -176,12 +126,6 @@ export const spec = {
 			description:
 				"Retrieve a soft country scope's own rows and promote them after the importance rerank. A hard scope also reports the same-name places it excluded.",
 		},
-		"sibling-locality-containment": {
-			type: "boolean",
-			default: defaults.siblingLocalityContainment,
-			description:
-				"Resolve one of two locality spans inside the other when the gazetteer contains it there (Kensington, London).",
-		},
 		"pair-prior-word-pieces": {
 			type: "boolean",
 			default: defaults.pairPriorWordPieces,
@@ -191,18 +135,6 @@ export const spec = {
 			type: "boolean",
 			default: defaults.pairPriorChildPostcodeStrip,
 			description: "Keep a place-pair child's bias off the postcode in its own segment (Sutton Coldfield B72 1PU).",
-		},
-		"pair-index-own-country": {
-			type: "boolean",
-			default: defaults.pairIndexOwnCountry,
-			description:
-				"Apply the place-pair index only when the address's country is the index's country. The country is the default country, a chosen locale's country, or the locale head's verdict.",
-		},
-		"fst-country-routing": {
-			type: "boolean",
-			default: defaults.fstCountryRouting,
-			description:
-				"Parse with the gazetteer FST of the country the locale head reads, when one ships for that country. Otherwise the locale's FST applies.",
 		},
 		parent: {
 			type: "number",
@@ -236,43 +168,11 @@ export const spec = {
 			description:
 				"Order a bare name's candidates by the model's outcome head when no --outcome-hint is set. Off by default until a release verdict, and it needs a model with an outcome head.",
 		},
-		"venue-head-and-street-probe": {
-			type: "boolean",
-			default: defaults.venueHeadAndStreetProbe,
-			description:
-				"Split an unresolved query ending in a street span into a venue head and street, answering when one matching POI row sits on that street.",
-		},
 		"venue-whole-name-with-street-generic": {
 			type: "boolean",
 			default: defaults.venueWholeNameWithStreetGeneric,
 			description:
 				"Let the whole-input POI probe answer a query with a street-type word when one physical POI entity holds the entire normalized input as its name key.",
-		},
-		"venue-namesake-cross-country": {
-			type: "boolean",
-			default: defaults.venueNamesakeCrossCountry,
-			description:
-				"Let venue namesake locality repicking consider runner-up localities in other countries when neither the caller nor the address stated a country.",
-		},
-		"glued-house-number-retry": {
-			type: "boolean",
-			default: defaults.gluedHouseNumberRetry,
-			description:
-				"Retry a coarse or unresolved geocode after splitting a glued digit run from a following word (such as 130Baird Street to 130 Baird Street), keeping the retry only at a strictly finer tier.",
-		},
-		"capital-tier": {
-			type: "string",
-			default: defaults.capitalTier,
-			choices: ["auto", "required", "off"],
-			description:
-				"Bounded national-capital promotion on bare city names: auto (skip when the capitals reference is missing), required (fail when it is missing), or off.",
-		},
-		"variant-alias-exemption": {
-			type: "string",
-			default: defaults.variantAliasExemption,
-			choices: VariantAliasExemptionSchema.options,
-			description:
-				"Whether own-name variant aliases keep their holder's rank in cross-country contests: applied or not_applied.",
 		},
 		"place-country-threshold": {
 			type: "number",

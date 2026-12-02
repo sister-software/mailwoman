@@ -117,10 +117,10 @@ test("a service the parent scope substitutes is read by the services that need i
 
 	registerProcessServices(generation, options)
 
-	registerGenerationServices(generation, { ...options, capitalTier: "off" }, NODE_LAYER_CONTRIBUTIONS)
+	registerGenerationServices(generation, options, NODE_LAYER_CONTRIBUTIONS)
 
 	// `capitals` declares a need on `candidate-db` and on no other service.
-	await expect(generation.resolve(GenerationServices.capitals)).resolves.toBeNull()
+	await generation.resolve(GenerationServices.capitals)
 
 	expect(built).toEqual(["capitals"])
 

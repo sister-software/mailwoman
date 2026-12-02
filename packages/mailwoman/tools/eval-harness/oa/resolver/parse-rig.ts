@@ -14,7 +14,6 @@ import { buildLocalityMatcher } from "#tools/eval-harness/oa/resolver/admin-matc
 import type { OAResolverEvalOptions } from "#tools/eval-harness/oa/resolver/options"
 import type { LookupCensus } from "#tools/eval-harness/oa/resolver/profile"
 import { productionPriorOptions } from "#tools/eval-harness/rig/production-priors"
-import { switchPinEntry } from "#tools/eval-harness/rig/switch-pin"
 
 /**
  * Assembles the scorer, gazetteer-backed resolver and per-call option bags used
@@ -211,19 +210,8 @@ export async function buildParseRig(
 export function resolveOptsFrom(options: OAResolverEvalOptions, defaultCountry: string): Record<string, unknown> {
 	return {
 		...(defaultCountry && defaultCountry.toLowerCase() !== "none" ? { defaultCountry } : {}),
-		// A `"production"` pin passes no option, so the resolver's defaults table decides.
-		...switchPinEntry("adminCoherence", options.adminCoherence ?? "production"),
-		...switchPinEntry("postcodeCountryCoherence", options.postcodeCountryCoherence ?? "production"),
-		// The pass is on by default and the cap is unbounded by default, so neither
-		// pin set leaves this eval byte-identical.
-		// The cap is passed through at zero as well as at a distance.
-		// Zero rejects every fall.
-		// This arm separates the pass's re-pick behavior from its coordinate fallback.
-		...switchPinEntry("postcodeConsistency", options.postcodeConsistency ?? "production"),
 		...(typeof options.postcodeConsistencyMaxMoveKm === "number"
 			? { postcodeConsistencyMaxMoveKm: options.postcodeConsistencyMaxMoveKm }
 			: {}),
-		// This one has no off spelling: unset is the shipped brake, so only an explicit reading pins it.
-		...(options.spanRescoreWeakResolution ? { spanRescoreWeakResolution: options.spanRescoreWeakResolution } : {}),
 	}
 }

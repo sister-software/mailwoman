@@ -14,9 +14,9 @@ describe("switch pins", () => {
 	})
 
 	it("contribute an entry only when pinned, so the consumer's defaults table decides otherwise", () => {
-		expect(switchPinEntry("adminCoherence", "production")).toEqual({})
-		expect(switchPinEntry("adminCoherence", "on")).toEqual({ adminCoherence: true })
-		expect(switchPinEntry("adminCoherence", "off")).toEqual({ adminCoherence: false })
+		expect(switchPinEntry("formerDivisions", "production")).toEqual({})
+		expect(switchPinEntry("formerDivisions", "on")).toEqual({ formerDivisions: true })
+		expect(switchPinEntry("formerDivisions", "off")).toEqual({ formerDivisions: false })
 	})
 
 	it("refuse any other spelling", () => {

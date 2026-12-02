@@ -10,7 +10,6 @@ import {
 	isBareLocalityTree,
 	NUMBERED_MORPHOLOGY_OPTS,
 	runPipeline,
-	ZEROED_MORPHOLOGY_OPTS,
 } from "#pipeline/runtime-pipeline"
 import { createRequestContext } from "#pipeline/stage"
 import { EMPTY_QUERY_SHAPE_VIEW, WORD_CONSISTENCY_SHIP_DEFAULT } from "#pipeline/types"
@@ -42,21 +41,17 @@ function fakeResolver(decorator: (tree: AddressTree) => AddressTree): Resolver {
 
 describe("HardCountryFor — coverage-guarded hard country filter", () => {
 	it("returns the country when confident AND safelisted (the pure-win case)", () => {
-		expect(hardCountryFor({ country: "ES", confidence: 0.99 }, {}, { use: "filter", safelist: null })).toBe("ES")
+		expect(hardCountryFor({ country: "ES", confidence: 0.99 }, {}, { safelist: null })).toBe("ES")
 		expect(HARD_PLACE_COUNTRY_SAFELIST.has("ES")).toBe(true)
 	})
 
 	it("stays SOFT (undefined) for a confident but NON-safelisted country — the low-coverage tail", () => {
 		expect(HARD_PLACE_COUNTRY_SAFELIST.has("FI")).toBe(false)
-		expect(hardCountryFor({ country: "FI", confidence: 1 }, {}, { use: "filter", safelist: null })).toBeNull()
+		expect(hardCountryFor({ country: "FI", confidence: 1 }, {}, { safelist: null })).toBeNull()
 	})
 
 	it("stays SOFT below the confidence bar even when safelisted", () => {
-		expect(hardCountryFor({ country: "ES", confidence: 0.5 }, {}, { use: "filter", safelist: null })).toBeNull()
-	})
-
-	it("is OFF when the placer country is only a prior", () => {
-		expect(hardCountryFor({ country: "ES", confidence: 0.99 }, {}, { use: "prior", safelist: null })).toBeNull()
+		expect(hardCountryFor({ country: "ES", confidence: 0.5 }, {}, { safelist: null })).toBeNull()
 	})
 
 	it("never overwrites a caller's own hardCountry / defaultCountry", () => {
@@ -64,23 +59,17 @@ describe("HardCountryFor — coverage-guarded hard country filter", () => {
 			hardCountryFor(
 				{ country: "ES", confidence: 0.99 },
 				{ defaultCountry: { country: "US", source: "caller" } },
-				{ use: "filter", safelist: null }
+				{ safelist: null }
 			)
 		).toBeNull()
 
-		expect(
-			hardCountryFor({ country: "ES", confidence: 0.99 }, { hardCountry: "US" }, { use: "filter", safelist: null })
-		).toBeNull()
+		expect(hardCountryFor({ country: "ES", confidence: 0.99 }, { hardCountry: "US" }, { safelist: null })).toBeNull()
 	})
 
 	it("honors a safelist override (how the eval measures unrestricted to grow the list)", () => {
-		expect(hardCountryFor({ country: "FI", confidence: 0.99 }, {}, { use: "filter", safelist: new Set(["FI"]) })).toBe(
-			"FI"
-		)
+		expect(hardCountryFor({ country: "FI", confidence: 0.99 }, {}, { safelist: new Set(["FI"]) })).toBe("FI")
 
-		expect(
-			hardCountryFor({ country: "ES", confidence: 0.99 }, {}, { use: "filter", safelist: new Set(["FI"]) })
-		).toBeNull()
+		expect(hardCountryFor({ country: "ES", confidence: 0.99 }, {}, { safelist: new Set(["FI"]) })).toBeNull()
 	})
 })
 
@@ -110,10 +99,7 @@ describe("RunPipeline — artifact-manifest safelist precedence (survey candidat
 				resolver,
 				placeCountry: () => ({ country: opts.placed, confidence: 1 }),
 			},
-			{
-				placerCountryUse: "filter",
-				...(opts.override ? { hardCountrySafelist: opts.override } : {}),
-			}
+			opts.override ? { hardCountrySafelist: opts.override } : {}
 		)
 
 		const resolveOpts = resolveTree.mock.calls[0]?.[1] as { hardCountry?: string } | undefined
@@ -281,7 +267,7 @@ describe("runPipeline — stage composition", () => {
 
 		await runPipeline(
 			"30 Rockefeller Plaza",
-			{ classifier, fst: matcher, streetMorphology: matcher, streetMorphologyPrior: true, venueHead },
+			{ classifier, fst: matcher, streetMorphology: matcher, venueHead },
 			{ locale: "en-US" }
 		)
 
@@ -299,7 +285,7 @@ describe("runPipeline — stage composition", () => {
 		)
 	})
 
-	it("passes the zeroed street-morphology weights and no lexicon when the stages omit both", async () => {
+	it("passes numbered street-morphology weights and no lexicon when venueHead is omitted", async () => {
 		const matcher = { walk: () => null, walkFrom: () => null, accepting: () => [] }
 		const classifier: AddressClassifier = { parse: vi.fn(async () => fakeTree("30 Rockefeller Plaza")) }
 
@@ -307,7 +293,7 @@ describe("runPipeline — stage composition", () => {
 
 		const options = (classifier.parse as ReturnType<typeof vi.fn>).mock.calls[0]![1] as Record<string, unknown>
 
-		expect(options["fstStreetMorphologyOpts"]).toEqual(ZEROED_MORPHOLOGY_OPTS)
+		expect(options["fstStreetMorphologyOpts"]).toEqual(NUMBERED_MORPHOLOGY_OPTS)
 		expect("venueHead" in options).toBe(false)
 	})
 
@@ -831,23 +817,12 @@ describe("RunPipeline — coarse-placer soft prior", () => {
 		expect(seen[0]).toMatchObject({ maxLookups: 7, anchorPosterior: { DE: 0.97 } })
 	})
 
-	it('hard-filters a confident safelisted guess by default, and only adds the prior under "prior"', async () => {
+	it("hard-filters a confident safelisted guess", async () => {
 		const placeCountry = vi.fn(() => ({ country: "DE", confidence: 0.97 }))
 
 		const byDefault = captureResolveOpts()
 		await runPipeline("Hauptstraße 5, Berlin", { resolver: byDefault.resolver, placeCountry })
 		expect(byDefault.seen[0]).toMatchObject({ hardCountry: "DE" })
-
-		const priorOnly = captureResolveOpts()
-
-		await runPipeline(
-			"Hauptstraße 5, Berlin",
-			{ resolver: priorOnly.resolver, placeCountry },
-			{ placerCountryUse: "prior" }
-		)
-
-		expect(priorOnly.seen[0]).toMatchObject({ anchorPosterior: { DE: 0.97 } })
-		expect(priorOnly.seen[0]).not.toHaveProperty("hardCountry")
 	})
 
 	it("abstains (country: null) ⇒ no posterior injected", async () => {

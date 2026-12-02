@@ -2,7 +2,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
 import { expandPlacetypeFilter } from "@mailwoman/codex/labels/placetype-map"
-import type { VariantAliasExemption } from "@mailwoman/core/geocode"
 import {
 	type Ancestor,
 	type GazetteerArtifactCoverage,
@@ -13,7 +12,6 @@ import { refuseMissingOutcomeTables } from "@mailwoman/core/resolver/outcome"
 import { allRows } from "@mailwoman/core/utils"
 import { jaroWinkler, levenshteinSimilarity } from "@mailwoman/match/comparators"
 import { partitionByContainment } from "@mailwoman/resolver"
-import { haversine } from "@mailwoman/spatial/geometries/point/distance"
 import type { DatabaseClient } from "@mailwoman/sqlite/client"
 import { SQLiteLookup, type SQLiteLookupOptions } from "@mailwoman/sqlite/lookup"
 
@@ -54,20 +52,9 @@ import { applyProximityRerank } from "#ranking/proximity-rerank"
 import { hasColumn, hasTable } from "#sqlite-utils"
 
 /**
- * Where a {@link WOFCandidateTableLookup} reads from
- * (a read-only `candidate.db` or a caller-held connection) and how it ranks.
+ * Database path or caller-held connection for {@link WOFCandidateTableLookup}.
  */
-export interface WOFCandidateTableLookupOpts extends SQLiteLookupOptions<CandidateDatabase> {
-	/**
-	 * Exempt `name_role = 'variant'` aliases from the cross-country primary-preference penalty.
-	 *
-	 * - No-ops without the role column.
-	 * - `"not_applied"` penalizes variant aliases like any other.
-	 *
-	 * @defaultValue `"applied"`.
-	 */
-	variantAliasExemption?: VariantAliasExemption
-}
+export type WOFCandidateTableLookupOpts = SQLiteLookupOptions<CandidateDatabase>
 
 type CandidateRow = Pick<
 	CandidateTable,
@@ -123,8 +110,6 @@ function wordCount(key: string): number {
 	return key ? key.split(" ").length : 0
 }
 
-const POSTCODE_CONTAINMENT_THRESHOLD_KM = 25
-
 function ftsTrigramQuery(s: string): string {
 	const grams = new Set<string>()
 
@@ -171,7 +156,6 @@ export class WOFCandidateTableLookup extends SQLiteLookup<CandidateDatabase> imp
 	readonly #importanceSelect: string
 
 	readonly #hasNameRole: boolean
-	readonly #variantAliasExemption: boolean
 
 	readonly #roleSelect: string
 
@@ -235,7 +219,6 @@ export class WOFCandidateTableLookup extends SQLiteLookup<CandidateDatabase> imp
 		// Optional columns are detected once here for hot-path reads.
 		this.#importanceSelect = hasColumn(this.database, "candidate", "importance") ? ", importance" : ""
 		this.#hasNameRole = hasColumn(this.database, "candidate", "name_role")
-		this.#variantAliasExemption = (opts.variantAliasExemption ?? "applied") === "applied"
 		this.#roleSelect = this.#hasNameRole ? ", name_role" : ""
 
 		if (hasTable(this.database, CANDIDATE_ANCESTOR_TABLE)) {
@@ -589,31 +572,6 @@ export class WOFCandidateTableLookup extends SQLiteLookup<CandidateDatabase> imp
 		)
 	}
 
-	#postcodeAnchor(postcode: string, country?: string): { lat: number; lon: number } | null {
-		const placetypeID = this.#placetypeToID.get("postalcode")
-
-		if (typeof placetypeID !== "number") return null
-
-		const conds = ["name_key = ?", "placetype_id = ?"]
-		const params: Array<string | number> = [postcode.replaceAll(/\s+/g, ""), placetypeID]
-
-		if (country) {
-			const countryID = this.#countryToID.get(country.toUpperCase())
-
-			if (typeof countryID !== "number") return null // Unknown country in this artifact.
-			conds.push("country_id = ?")
-			params.push(countryID)
-		}
-
-		const row = this.database
-			.prepare(`SELECT latitude, longitude FROM candidate WHERE ${conds.join(" AND ")} ORDER BY neg_rank ASC LIMIT 1`)
-			.get(...params) as { latitude: number; longitude: number } | undefined
-
-		if (!row || (Number(row.latitude) === 0 && Number(row.longitude) === 0)) return null
-
-		return { lat: Number(row.latitude), lon: Number(row.longitude) }
-	}
-
 	async findPlace(query: FindPlaceQuery): Promise<CandidatePlace[]> {
 		let text = (query.text ?? "").trim()
 
@@ -749,7 +707,7 @@ export class WOFCandidateTableLookup extends SQLiteLookup<CandidateDatabase> imp
 			// Inside a stated region, an alias yields to a different place whose primary name equals
 			// the query, including an own-name variant the exemption spares from the worldwide penalty.
 			return regionID === null
-				? rankByPrimaryPreference(fetched, limit, undefined, this.#idToPlacetype, this.#variantAliasExemption)
+				? rankByPrimaryPreference(fetched, limit, undefined, this.#idToPlacetype, true)
 				: rankByPrimaryPreference(fetched, limit, regionAliasMargin, this.#idToPlacetype)
 		}
 
@@ -797,7 +755,7 @@ export class WOFCandidateTableLookup extends SQLiteLookup<CandidateDatabase> imp
 			const deduped = [...bySPR.values()]
 
 			return regionID === null
-				? rankByPrimaryPreference(deduped, limit, undefined, this.#idToPlacetype, this.#variantAliasExemption)
+				? rankByPrimaryPreference(deduped, limit, undefined, this.#idToPlacetype, true)
 				: rankByPrimaryPreference(deduped, limit, regionAliasMargin, this.#idToPlacetype)
 		}
 
@@ -874,36 +832,6 @@ export class WOFCandidateTableLookup extends SQLiteLookup<CandidateDatabase> imp
 		if (!rows.length && regionParentID !== null) {
 			rows = cascade(null)
 			regionScopeMiss = rows.length > 0
-		}
-
-		if (
-			query.postcode &&
-			query.postcodeContainmentCoherence === true &&
-			this.#wantsLocality(query.placetype) &&
-			rows.length > 1
-		) {
-			const anchor = this.#postcodeAnchor(query.postcode, query.country)
-
-			if (anchor) {
-				const insideThreshold: Array<{ row: RankedRow<CandidateRow>; distanceKm: number }> = []
-				const outsideThreshold: RankedRow<CandidateRow>[] = []
-
-				for (const row of rows) {
-					const distanceKm = haversine(anchor.lat, anchor.lon, Number(row.latitude), Number(row.longitude))
-
-					if (distanceKm <= POSTCODE_CONTAINMENT_THRESHOLD_KM) {
-						insideThreshold.push({ row, distanceKm })
-					} else {
-						outsideThreshold.push(row)
-					}
-				}
-
-				if (insideThreshold.length) {
-					// oxlint-disable-next-line unicorn/no-array-sort -- hot-path in-place sort
-					insideThreshold.sort((a, b) => a.distanceKm - b.distanceKm)
-					rows = [...insideThreshold.map(({ row }) => row), ...outsideThreshold]
-				}
-			}
 		}
 
 		// Admin-containment re-rank runs last.

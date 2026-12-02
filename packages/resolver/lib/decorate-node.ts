@@ -10,8 +10,6 @@ import type { AddressNode } from "@mailwoman/core/decoder"
 import { EMPTY_PLACE_FIELDS, type ResolvedPlace, ScoreUnmeasuredReason } from "@mailwoman/core/resolver"
 import { isPresent } from "@mailwoman/core/values/objects"
 
-import type { CoordinateOptionalPlace } from "#postcode/prefix"
-
 /**
  * The widest stored extent, in degrees, that's a single point: about 10 meters, narrower than any place.
  */
@@ -123,7 +121,7 @@ export function placeOfNode(node: AddressNode): ResolvedPlace | null {
  */
 export function decorateNode(
 	node: AddressNode,
-	resolved: CoordinateOptionalPlace,
+	resolved: Omit<ResolvedPlace, "lat" | "lon"> & { lat?: number; lon?: number },
 	alternatives: ResolvedPlace[],
 	considered: readonly ResolvedPlace[] = []
 ): void {

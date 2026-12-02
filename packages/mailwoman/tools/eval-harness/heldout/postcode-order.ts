@@ -164,7 +164,6 @@ export async function parsePostcodeOrderRows(
 
 	const priors = await loadParsePriors(classifier, {
 		gazetteerPrior: GEOCODE_SESSION_DEFAULTS.gazetteerPrior,
-		venueHeadPrior: GEOCODE_SESSION_DEFAULTS.venueHeadPrior,
 		label: "the graded classifier",
 		onWarn: (message) => reportError(`[priors] ${message}`),
 	})
@@ -176,11 +175,10 @@ export async function parsePostcodeOrderRows(
 
 		const tree = await parseForGeocode(row.raw, {
 			classifier,
-			streetMorphologyPrior: GEOCODE_SESSION_DEFAULTS.streetMorphologyPrior,
 			...(priors.fst ? { fst: priors.fst } : {}),
 			...(priors.streetMorphology ? { streetMorphology: priors.streetMorphology } : {}),
 			...(priors.anchorRegions ? { anchorRegions: priors.anchorRegions } : {}),
-			...(venueHead ? { venueHead } : {}),
+			venueHead,
 			venueHeadOpts: priors.venueHeadOptsFor(row.country),
 		})
 

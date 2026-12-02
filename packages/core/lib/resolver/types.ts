@@ -5,12 +5,7 @@ import type { PlacetypeMap } from "@mailwoman/codex/labels/placetype-map"
 
 import type { AddressTree } from "#decoder/types"
 import type { GazetteerArtifactCoverage } from "#resolver/coverage-facts"
-import type {
-	AddressPointLookup,
-	InterpolationLookup,
-	PostcodePrefixIndexLike,
-	StreetCentroidLookup,
-} from "#resolver/lookup-types"
+import type { AddressPointLookup, InterpolationLookup, StreetCentroidLookup } from "#resolver/lookup-types"
 import type { OutcomeLayer, OutcomeMembership, OutcomeQuery, ResolveOutcome } from "#resolver/outcome"
 
 /**
@@ -213,10 +208,6 @@ export interface ResolverBackend {
 		 */
 		postcode?: string
 		/**
-		 * Enables postcode-containment coherence in capable backends.
-		 */
-		postcodeContainmentCoherence?: boolean
-		/**
 		 * Optional proximity-bias points.
 		 */
 		bias?: Array<{ lat: number; lon: number; weight?: number }>
@@ -262,11 +253,6 @@ export interface Ancestor {
 	placetype: string
 	name: string
 }
-
-/**
- * A reading used for weak-resolution span-rescore behavior.
- */
-export type WeakResolutionReading = "score" | "containment" | "either"
 
 /**
  * What a landmark row is: a place the layer answers, or a settlement the admin ladder answers.
@@ -466,23 +452,10 @@ export interface ParentPlaceScope {
  * The resolver reads them only through {@link resolveSwitches}, so a default lives in exactly one place.
  */
 export interface ResolveSwitches {
-	parentFallback: boolean
-	addressPointBboxFallback: boolean
-	spanRescore: boolean
-	postalCompoundRecovery: boolean
-	postcodeConsistency: boolean
-	postcodeCountryCoherence: boolean
-	postcodeShapeCoherence: boolean
-	postcodeContainmentCoherence: boolean
-	postcodePrefixPrior: boolean
-	adminCoherence: boolean
 	includeAncestors: boolean
-	adminContainmentRerank: boolean
-	dependentLocalityContainment: boolean
 	countyDesignatorFallback: boolean
 	formerDivisions: boolean
 	scopeCountryRetrieval: boolean
-	siblingLocalityContainment: boolean
 	extentAdminWinner: boolean
 	diagnoseUnreachable: boolean
 }
@@ -491,23 +464,10 @@ export interface ResolveSwitches {
  * The default of every {@link ResolveSwitches} key.
  */
 export const RESOLVE_SWITCH_DEFAULTS: Readonly<ResolveSwitches> = {
-	parentFallback: true,
-	addressPointBboxFallback: false,
-	spanRescore: true,
-	postalCompoundRecovery: true,
-	postcodeConsistency: true,
-	postcodeCountryCoherence: true,
-	postcodeShapeCoherence: true,
-	postcodeContainmentCoherence: false,
-	postcodePrefixPrior: false,
-	adminCoherence: true,
 	includeAncestors: false,
-	adminContainmentRerank: true,
-	dependentLocalityContainment: true,
 	countyDesignatorFallback: false,
 	formerDivisions: false,
 	scopeCountryRetrieval: false,
-	siblingLocalityContainment: true,
 	extentAdminWinner: false,
 	diagnoseUnreachable: false,
 }
@@ -551,12 +511,6 @@ export interface ResolveOpts {
 	 */
 	bias?: Array<{ lat: number; lon: number; weight?: number }>
 	/**
-	 * Retry without parent constraint on scoped miss.
-	 *
-	 * @defaultValue {@linkcode RESOLVE_SWITCH_DEFAULTS}
-	 */
-	parentFallback?: boolean
-	/**
 	 * ComponentTag to resolver placetype mapping override.
 	 */
 	placetypeMap?: PlacetypeMap
@@ -597,11 +551,6 @@ export interface ResolveOpts {
 	 */
 	addressPoints?: AddressPointLookup
 	/**
-	 * Enables locality-bbox fallback in address-point lookup.
-	 * @defaultValue {@linkcode RESOLVE_SWITCH_DEFAULTS}
-	 */
-	addressPointBboxFallback?: boolean
-	/**
 	 * Optional house-number interpolation lookup.
 	 */
 	interpolation?: InterpolationLookup
@@ -617,12 +566,6 @@ export interface ResolveOpts {
 	 * Optional pre-resolution country hints for street-centroid tier.
 	 */
 	streetCountryHints?: readonly string[]
-	/**
-	 * Enables span-rescore recovery tier.
-	 *
-	 * @defaultValue {@linkcode RESOLVE_SWITCH_DEFAULTS}
-	 */
-	spanRescore?: boolean
 	/**
 	 * Span-rescore postcode-consistency radius in km.
 	 */
@@ -648,23 +591,7 @@ export interface ResolveOpts {
 	 */
 	isVenueCategoryWord?: (word: string) => boolean
 	/**
-	 * Weak-resolution reading used by span-rescore.
-	 */
-	spanRescoreWeakResolution?: WeakResolutionReading
-	/**
-	 * Enables postal-compound recovery in span-rescore tier.
-	 *
-	 * @defaultValue {@linkcode RESOLVE_SWITCH_DEFAULTS}
-	 */
-	postalCompoundRecovery?: boolean
-	/**
-	 * Enables postcode-based locality disambiguation.
-	 *
-	 * @defaultValue {@linkcode RESOLVE_SWITCH_DEFAULTS}
-	 */
-	postcodeConsistency?: boolean
-	/**
-	 * Radius in km for postcodeConsistency checks.
+	 * Radius in km for postcode-consistency checks.
 	 */
 	postcodeConsistencyThresholdKm?: number
 	/**
@@ -672,72 +599,19 @@ export interface ResolveOpts {
 	 */
 	postcodeConsistencyMaxMoveKm?: number
 	/**
-	 * Enables postcode-country coherence pass.
-	 *
-	 * @defaultValue {@linkcode RESOLVE_SWITCH_DEFAULTS}
-	 */
-	postcodeCountryCoherence?: boolean
-	/**
 	 * Radius in km for postcode-country coherence checks.
 	 */
 	postcodeCountryCoherenceThresholdKm?: number
 	/**
-	 * Enables postcode-shape coherence pass.
-	 *
-	 * @defaultValue {@linkcode RESOLVE_SWITCH_DEFAULTS}
-	 */
-	postcodeShapeCoherence?: boolean
-	/**
-	 * Enables postcode-containment coherence pass.
-	 *
-	 * @defaultValue {@linkcode RESOLVE_SWITCH_DEFAULTS}
-	 */
-	postcodeContainmentCoherence?: boolean
-	/**
-	 * Enables postcode-prefix prior tier.
-	 *
-	 * @defaultValue {@linkcode RESOLVE_SWITCH_DEFAULTS}
-	 */
-	postcodePrefixPrior?: boolean
-	/**
 	 * Countries implied by postcode format.
 	 */
 	postcodeFormatCountries?: readonly string[]
-	/**
-	 * Injected postcode-prefix index.
-	 */
-	postcodePrefixIndex?: PostcodePrefixIndexLike
-	/**
-	 * Enables admin descendant-consistency correction.
-	 *
-	 * @defaultValue {@linkcode RESOLVE_SWITCH_DEFAULTS}
-	 */
-	adminCoherence?: boolean
 	/**
 	 * Attach ancestor lineage to resolved nodes.
 	 *
 	 * @defaultValue {@linkcode RESOLVE_SWITCH_DEFAULTS}
 	 */
 	includeAncestors?: boolean
-	/**
-	 * Reranks locality candidates by containment in a parsed region qualifier.
-	 *
-	 * It stands down under a caller-supplied `defaultCountry`.
-	 *
-	 * @defaultValue {@linkcode RESOLVE_SWITCH_DEFAULTS}
-	 */
-	adminContainmentRerank?: boolean
-	/**
-	 * Resolves a `dependent_locality` node inside its resolved parent.
-	 *
-	 * The lookup passes the parent as a containment qualifier.
-	 * The ancestors sidecar then admits the sub-locality rows the locality band excludes.
-	 *
-	 * A pick the parent contains answers the coordinate ahead of the locality.
-	 *
-	 * @defaultValue {@linkcode RESOLVE_SWITCH_DEFAULTS}
-	 */
-	dependentLocalityContainment?: boolean
 	/**
 	 * Looks a `locality` span up as a WOF `county` in its resolved region
 	 * when no locality of that name is there and the value is written with
@@ -777,17 +651,6 @@ export interface ResolveOpts {
 	 * @defaultValue {@linkcode RESOLVE_SWITCH_DEFAULTS}
 	 */
 	scopeCountryRetrieval?: boolean
-	/**
-	 * Resolves one of two `locality` spans inside the other when the gazetteer places
-	 * a candidate of it inside the other's resolved place.
-	 *
-	 * The inner span is retagged `dependent_locality` and looked up with the outer place
-	 * as its containment qualifier, as a written dependent locality is.
-	 * The gazetteer decides which span is inner, so token order doesn't.
-	 *
-	 * @defaultValue {@linkcode RESOLVE_SWITCH_DEFAULTS}
-	 */
-	siblingLocalityContainment?: boolean
 	/**
 	 * Picks the smallest-extent coherent `street`, `postcode`, or `locality` candidate.
 	 *

@@ -9,15 +9,12 @@
  */
 
 import { dataRootPath } from "@mailwoman/core/data-root"
-import { VariantAliasExemptionSchema } from "@mailwoman/core/geocode"
 import type { ChannelPins } from "@mailwoman/core/pipeline"
-import { type DefaultCountrySource, ScopeStrength, type WeakResolutionReading } from "@mailwoman/core/resolver"
-import { DEFAULT_VENUE_HEAD_BIAS_SCALE } from "@mailwoman/neural/prior/venue-head"
+import { type DefaultCountrySource, ScopeStrength } from "@mailwoman/core/resolver"
 import { DEFAULT_WEIGHTS_LOCALE } from "@mailwoman/neural/weights/families"
 import type { PathBuilderLike } from "path-ts"
 import { z } from "zod"
 
-import type { CapitalTier } from "#engine/resolver-backend"
 import { GEOCODE_SWITCH_DEFAULTS } from "#geocode/options/switches"
 
 /**
@@ -129,32 +126,9 @@ export const GeocodeSessionOptionsSchema = z.strictObject({
 	interpCalibration: z.number().optional(),
 
 	/**
-	 * Whether a locale country the address's evidence withheld still ranks the resolver's candidates.
-	 */
-	localeCountryPrior: z.boolean().default(false),
-
-	/**
 	 * Whether to feed the gazetteer FST prior to the parse.
 	 */
 	gazetteerPrior: z.boolean().default(true),
-
-	/**
-	 * Whether to feed the venue-head prior to the parse, using the head words of the
-	 * default country, or of the locale's country when no default country is set.
-	 */
-	venueHeadPrior: z.boolean().default(true),
-
-	/**
-	 * Multiplier on the venue-head table's biases.
-	 * Each bias is a log rate ratio.
-	 */
-	venueHeadBiasScale: z.number().default(DEFAULT_VENUE_HEAD_BIAS_SCALE),
-
-	/**
-	 * Whether the street-morphology matcher biases a street affix on a segment that opens
-	 * with a house number, as `Plaza` in `30 Rockefeller Plaza, New York, NY 10112`.
-	 */
-	streetMorphologyPrior: z.boolean().default(true),
 
 	/**
 	 * Whether the coarse placer's country prior applies.
@@ -170,53 +144,6 @@ export const GeocodeSessionOptionsSchema = z.strictObject({
 	 * Whether a fork parse that doesn't resolve probes the POI data for an exact entity.
 	 */
 	forkEntity: z.boolean().default(true),
-
-	/**
-	 * Whether to enable the venue tier for `poi.db` entity upgrades.
-	 */
-	poiVenueTier: switchOption("poiVenueTier"),
-
-	/**
-	 * The national-capital promotion among same-name candidates for a bare place name.
-	 */
-	capitalTier: z.enum(["auto", "required", "off"] satisfies CapitalTier[]).default("auto"),
-
-	/**
-	 * Whether own-name `variant` aliases skip the cross-country primary-name penalty,
-	 * affecting only the candidate backend and requiring the `name_role` column.
-	 */
-	variantAliasExemption: VariantAliasExemptionSchema.default("applied"),
-
-	/**
-	 * Which reading of a weak resolution lifts the span-rescore brake, or none for the shipped brake.
-	 */
-	spanRescoreWeakResolution: z.enum(["score", "containment", "either"] satisfies WeakResolutionReading[]).optional(),
-
-	/**
-	 * Whether coherent postcode and locality evidence overrides a country scope that disagrees with it.
-	 */
-	postcodeCountryCoherence: switchOption("postcodeCountryCoherence"),
-
-	/**
-	 * Whether a postcode span is excluded when its shape fits no postcode syntax
-	 * of a country the address mentions.
-	 */
-	postcodeShapeCoherence: switchOption("postcodeShapeCoherence"),
-
-	/**
-	 * Whether the postcode's centroid re-ranks locality candidates.
-	 */
-	postcodeContainmentCoherence: switchOption("postcodeContainmentCoherence"),
-
-	/**
-	 * Whether a parsed region re-ranks locality candidates by admin containment.
-	 */
-	adminContainmentRerank: switchOption("adminContainmentRerank"),
-
-	/**
-	 * Whether a parsed dependent locality resolves inside its parent and answers the coordinate.
-	 */
-	dependentLocalityContainment: switchOption("dependentLocalityContainment"),
 
 	/**
 	 * Whether a `locality` span written with its country's county designator resolves as
@@ -239,11 +166,6 @@ export const GeocodeSessionOptionsSchema = z.strictObject({
 	scopeCountryRetrieval: switchOption("scopeCountryRetrieval"),
 
 	/**
-	 * Whether one of two `locality` spans resolves inside the other when the gazetteer contains it there.
-	 */
-	siblingLocalityContainment: switchOption("siblingLocalityContainment"),
-
-	/**
 	 * Whether the placetype-pair prior leaves separator pieces unbiased.
 	 */
 	pairPriorWordPieces: switchOption("pairPriorWordPieces"),
@@ -254,18 +176,6 @@ export const GeocodeSessionOptionsSchema = z.strictObject({
 	pairPriorChildPostcodeStrip: switchOption("pairPriorChildPostcodeStrip"),
 
 	/**
-	 * Whether the placetype-pair index applies only when the parse's country is the index's:
-	 * the default country when set, else the locale's country.
-	 */
-	pairIndexOwnCountry: switchOption("pairIndexOwnCountry"),
-
-	/**
-	 * Whether a parse takes the gazetteer FST of the country the locale head
-	 * confidently reads, when that country ships one.
-	 */
-	fstCountryRouting: switchOption("fstCountryRouting"),
-
-	/**
 	 * Whether a bare name's candidates are grouped by the outcome head's readings
 	 * when a request sets no hint.
 	 *
@@ -274,30 +184,10 @@ export const GeocodeSessionOptionsSchema = z.strictObject({
 	outcomeHeadOrdering: switchOption("outcomeHeadOrdering"),
 
 	/**
-	 * Whether an unresolved query ending in a street span splits into a venue head
-	 * and a street, answering when one matching POI row sits on that street.
-	 */
-	venueHeadAndStreetProbe: switchOption("venueHeadAndStreetProbe"),
-
-	/**
 	 * Whether the whole-input POI exact-name probe answers a query with a street-type token
 	 * when one POI entity holds the entire normalized input as its name key.
 	 */
 	venueWholeNameWithStreetGeneric: switchOption("venueWholeNameWithStreetGeneric"),
-
-	/**
-	 * Whether `repickLocalityByVenue` considers namesake localities across every country
-	 * in the candidate list when neither the caller nor the address stated a country.
-	 */
-	venueNamesakeCrossCountry: switchOption("venueNamesakeCrossCountry"),
-
-	/**
-	 * Whether a coarse or unresolved geocode retries after inserting a space between a glued
-	 * digit run and a following word, such as `130Baird Street` to `130 Baird Street`.
-	 *
-	 * Accepts the retry only when it resolves at a strictly finer tier.
-	 */
-	gluedHouseNumberRetry: switchOption("gluedHouseNumberRetry"),
 
 	/**
 	 * A parent place that scopes every lookup, such as a borough, city, region or country.

@@ -26,6 +26,7 @@ import { adminCoherenceField, type AdminCoherenceSourceNode } from "#geocode/res
 const GERMANY = 100
 const THURINGEN = 101
 const WEIMAR_DE = 102
+const BAVARIA = 103
 const USA = 200
 const TEXAS = 201
 const WEIMAR_US = 202
@@ -51,6 +52,7 @@ function buildFixtureAdmin(path: PathBuilderLike): void {
 
 		INSERT INTO spr VALUES (${GERMANY}, 'Germany', 'country', 'DE', 51.1, 10.4, 47.3, 5.9, 55.1, 15.0, -1, 0);
 		INSERT INTO spr VALUES (${THURINGEN}, 'Thüringen', 'region', 'DE', 50.9, 11.0, 50.2, 9.9, 51.6, 12.7, -1, 0);
+		INSERT INTO spr VALUES (${BAVARIA}, 'Bavaria', 'region', 'DE', 48.8, 11.5, 47.3, 9.0, 50.6, 13.8, -1, 0);
 		INSERT INTO spr VALUES (${WEIMAR_DE}, 'Weimar', 'locality', 'DE', 50.98, 11.33, 50.9, 11.2, 51.05, 11.4, -1, 0);
 		INSERT INTO spr VALUES (${USA}, 'United States', 'country', 'US', 39.0, -97.0, 24.5, -125.0, 49.4, -66.9, -1, 0);
 		INSERT INTO spr VALUES (${TEXAS}, 'Texas', 'region', 'US', 31.0, -99.0, 25.8, -106.6, 36.5, -93.5, -1, 0);
@@ -64,6 +66,7 @@ function buildFixtureAdmin(path: PathBuilderLike): void {
 		INSERT INTO ancestors VALUES (${WEIMAR_DE}, ${THURINGEN}, 'region');
 		INSERT INTO ancestors VALUES (${WEIMAR_DE}, ${GERMANY}, 'country');
 		INSERT INTO ancestors VALUES (${THURINGEN}, ${GERMANY}, 'country');
+		INSERT INTO ancestors VALUES (${BAVARIA}, ${GERMANY}, 'country');
 		INSERT INTO ancestors VALUES (${WEIMAR_US}, ${TEXAS}, 'region');
 		INSERT INTO ancestors VALUES (${WEIMAR_US}, ${USA}, 'country');
 		INSERT INTO ancestors VALUES (${TEXAS}, ${USA}, 'country');
@@ -100,17 +103,12 @@ afterEach(async () => {
 
 /**
  * Resolve the Weimar tree and read the verdicts the way the geocode assembly does.
- *
- * `adminCoherence: false` and `adminContainmentRerank: false` keep the re-pick and the
- * containment rerank out of the way, since this test is about the stamp and the verdict.
  */
 async function verdictFor(regionValue: string, includeAncestors: boolean) {
 	const resolver = createWOFResolver(lookup)
 
 	const resolved = await resolver.resolveTree(tree(node("locality", "Weimar"), node("region", regionValue)), {
 		includeAncestors,
-		adminCoherence: false,
-		adminContainmentRerank: false,
 	})
 
 	const nodes = [...walkNodes(resolved.roots)] as AdminCoherenceSourceNode[]
@@ -120,11 +118,9 @@ async function verdictFor(regionValue: string, includeAncestors: boolean) {
 }
 
 describe("admin coherence over the candidate backend's ancestors sidecar", () => {
-	test("the qualifier the ranking ignored becomes a DECIDED contradiction — the flip from unverifiable", async () => {
-		const { winner, fragment } = await verdictFor("Thüringen", true)
+	test("a qualifier that no Weimar sits inside becomes a decided contradiction with the sidecar", async () => {
+		const { winner, fragment } = await verdictFor("Bavaria", true)
 
-		// The ranking is untouched: population-first still answers Weimar, Texas,
-		// with the disambiguator in the input.
 		const stamped = winner as AddressNode
 
 		expect(stamped.lat).toBeCloseTo(29.7, 1)
@@ -138,9 +134,16 @@ describe("admin coherence over the candidate backend's ancestors sidecar", () =>
 	})
 
 	test("without the stamp the same winner reads unverifiable — the pre-sidecar standing state", async () => {
-		const { fragment } = await verdictFor("Thüringen", false)
+		const { fragment } = await verdictFor("Bavaria", false)
 
 		expect(fragment!.region).toBe("unverifiable")
+	})
+
+	test("a qualifier that contains Weimar selects it and reads confirmed", async () => {
+		const { winner, fragment } = await verdictFor("Thüringen", true)
+
+		expect((winner as AddressNode).lat).toBeCloseTo(50.98, 1)
+		expect(fragment!.region).toBe("confirmed")
 	})
 
 	test("a qualifier the ancestry vouches for reads confirmed", async () => {

@@ -36,7 +36,7 @@ export type SameDataStratum = (typeof SAME_DATA_STRATA)[number]
 /**
  * The registered benchmark arms.
  */
-export const SAME_DATA_ARMS = ["mailwoman", "baseline", "ablation"] as const
+export const SAME_DATA_ARMS = ["mailwoman", "baseline"] as const
 
 /**
  * One registered arm ID.
@@ -169,18 +169,6 @@ export function auditSameDataDefinition(definition: SameDataBenchmarkDefinition)
 
 	if (armIDs.join(",") !== expectedArms.join(",")) {
 		problems.push(`arms are ${armIDs.join(", ")} — the registered set is ${expectedArms.join(", ")}`)
-	}
-
-	const ablation = definition.arms.find((arm) => arm.id === "ablation")
-
-	if (ablation && !ablation.resolveOpts) {
-		problems.push("the ablation arm declares no resolveOpts — an ablation that pins nothing is the production arm")
-	}
-
-	for (const [option, value] of Object.entries(ablation?.resolveOpts ?? {})) {
-		if (value !== false) {
-			problems.push(`ablation option ${option} is pinned to ${String(value)} — every ablated option is pinned off`)
-		}
 	}
 
 	problems.push(...samplingProblems(definition.sampling, 100))

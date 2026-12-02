@@ -9,7 +9,7 @@ import { ByteFormatter } from "@mailwoman/core/fs/formatters"
 import { pathExists } from "@mailwoman/core/fs/readers/stat"
 import { percentile } from "@mailwoman/core/math/stats"
 import type { PolicyMode } from "@mailwoman/core/policy"
-import { RESOLVE_SWITCH_DEFAULTS, type ResolveOpts, type Resolver } from "@mailwoman/core/resolver"
+import type { ResolveOpts, Resolver } from "@mailwoman/core/resolver"
 import { CommandError } from "@mailwoman/core/scripting/command"
 import type { Section } from "@mailwoman/core/types"
 import { prettyJSON, stringifyJSON } from "@mailwoman/core/values/json"
@@ -85,26 +85,6 @@ export const spec = {
 			default: "auto",
 			description: "Locale country-scoping policy",
 		},
-		"admin-coherence": {
-			type: "boolean",
-			default: RESOLVE_SWITCH_DEFAULTS.adminCoherence,
-			description: "Joint admin consistency",
-		},
-		"postcode-country-coherence": {
-			type: "boolean",
-			default: RESOLVE_SWITCH_DEFAULTS.postcodeCountryCoherence,
-			description: "Postcode country consistency",
-		},
-		"postcode-shape-coherence": {
-			type: "boolean",
-			default: RESOLVE_SWITCH_DEFAULTS.postcodeShapeCoherence,
-			description: "Postcode shape consistency",
-		},
-		"postcode-containment-coherence": {
-			type: "boolean",
-			default: RESOLVE_SWITCH_DEFAULTS.postcodeContainmentCoherence,
-			description: "Postcode containment reranking",
-		},
 		neural: { type: "boolean", default: false, description: "Use neural-only path" },
 		poi: { type: "boolean", default: true, description: "Enable POI query detection" },
 		"download-weights": { type: "boolean", default: false, description: "Download missing weights" },
@@ -132,10 +112,6 @@ interface ParseOptions {
 	locale: string
 	defaultCountry?: string
 	countryScope: "auto" | "locale" | "none"
-	adminCoherence: boolean
-	postcodeCountryCoherence: boolean
-	postcodeShapeCoherence: boolean
-	postcodeContainmentCoherence: boolean
 	neural: boolean
 	poi: boolean
 	downloadWeights: boolean
@@ -156,25 +132,6 @@ interface ParseOptions {
 	 * The weights still load from `locale`, default included.
 	 */
 	localeHint: { locale?: string }
-}
-
-/**
- * The resolver switches set by the `parse` flags, passed through as stated.
- *
- * The flag defaults are {@link RESOLVE_SWITCH_DEFAULTS}, so an unstated flag means the resolver default.
- */
-function cliResolveSwitches(
-	options: Pick<
-		ParseOptions,
-		"adminCoherence" | "postcodeCountryCoherence" | "postcodeShapeCoherence" | "postcodeContainmentCoherence"
-	>
-): ResolveOpts {
-	return {
-		adminCoherence: options.adminCoherence,
-		postcodeCountryCoherence: options.postcodeCountryCoherence,
-		postcodeShapeCoherence: options.postcodeShapeCoherence,
-		postcodeContainmentCoherence: options.postcodeContainmentCoherence,
-	}
 }
 
 interface PolicyOverride {
@@ -305,7 +262,7 @@ async function resolveWithCandidates(
 	options: ParseOptions,
 	routedAway = false
 ): Promise<AddressTree> {
-	const opts: ResolveOpts = cliResolveSwitches(options)
+	const opts: ResolveOpts = {}
 
 	if (typeof options.candidates === "number") {
 		opts.candidatesPerLookup = options.candidates + 1
@@ -487,7 +444,7 @@ async function runPipeline(input: string, options: ParseOptions): Promise<string
 
 	const wantAlternatives = typeof options.candidates === "number"
 
-	const resolveOpts: ResolveOpts = cliResolveSwitches(options)
+	const resolveOpts: ResolveOpts = {}
 
 	if (wantAlternatives) {
 		resolveOpts.candidatesPerLookup = (options.candidates ?? 5) + 1

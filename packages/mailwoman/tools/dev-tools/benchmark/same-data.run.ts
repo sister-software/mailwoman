@@ -24,12 +24,7 @@ import { wofDatabasePath } from "@mailwoman/resolver-wof-sqlite/paths"
 import { JSONSpliterator } from "spliterator"
 
 import { readWeightsIdentity } from "#tools/eval-harness/preregistration/artifacts"
-import {
-	ABLATION_RESOLVE_OPTS,
-	runBaselineArm,
-	runResolverArm,
-	type ArmRowResult,
-} from "#tools/eval-harness/same-data/arms"
+import { runBaselineArm, runResolverArm, type ArmRowResult } from "#tools/eval-harness/same-data/arms"
 import { readGoldSets } from "#tools/eval-harness/same-data/concordance"
 import { loadSameDataDefinition } from "#tools/eval-harness/same-data/definition"
 import {
@@ -220,7 +215,7 @@ async function recordPhase(): Promise<void> {
  * and `replayBackend` would raise on the arm the benchmark is about.
  */
 function armOptionSets(): ResolveOpts[] {
-	return [{}, ABLATION_RESOLVE_OPTS]
+	return [{}]
 }
 
 async function runPhase(): Promise<void> {
@@ -237,7 +232,6 @@ async function runPhase(): Promise<void> {
 
 		results.push(await runResolverArm("mailwoman", row, evidence, {}))
 		results.push(runBaselineArm(row, evidence))
-		results.push(await runResolverArm("ablation", row, evidence, ABLATION_RESOLVE_OPTS))
 	}
 
 	const unequal = assertEqualEvidence(results.map((result) => result.evidence))
@@ -296,7 +290,6 @@ async function scorePhase(): Promise<void> {
 	const byArm = (arm: string): ArmRowResult[] => results.filter((result) => result.arm === arm)
 
 	const pooled = comparePaired(byArm("mailwoman"), byArm("baseline"), panelByID, BOOTSTRAP)
-	const versusAblation = comparePaired(byArm("mailwoman"), byArm("ablation"), panelByID, BOOTSTRAP)
 
 	const byStratum = new Map<string, { mailwoman: ArmMetrics; baseline: ArmMetrics }>()
 
@@ -330,8 +323,6 @@ async function scorePhase(): Promise<void> {
 		"## Paired comparisons",
 		"",
 		...renderPairedComparison("Mailwoman vs the registered baseline", pooled),
-		"",
-		...renderPairedComparison("Mailwoman vs its own ablation", versusAblation),
 		"",
 		"## Calibration",
 		"",
@@ -449,8 +440,6 @@ const DEFAULT_KNOB_ARMS: KnobArm[] = [
 	{ label: "minWinningScore 3", opts: { minWinningScore: 3 } },
 	{ label: "minWinningScore 4", opts: { minWinningScore: 4 } },
 	{ label: "minWinningScore 5", opts: { minWinningScore: 5 } },
-	{ label: "spanRescore off", opts: { spanRescore: false } },
-	{ label: "minWinningScore 4 + spanRescore off", opts: { minWinningScore: 4, spanRescore: false } },
 ]
 
 async function knobPhase(): Promise<void> {

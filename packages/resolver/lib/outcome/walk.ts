@@ -16,7 +16,6 @@ import { BARE_SUBLOCALITY_BANDS } from "#bare-toponym-race"
 import { OUTCOME_SET_KEY, OUTCOME_TARGET_KEY, outcomeOrderOf, secondFetchQuery } from "#outcome/fetch"
 import { mergeByWikidata, mergeFetches, partitionByOutcome } from "#outcome/ordering"
 import { landmarkSpanCandidates, outcomeTargetSpan, refuseLayersWithoutOutcomeTables } from "#outcome/span"
-import type { CoordinateOptionalPlace } from "#postcode/prefix"
 import type { ResolutionState } from "#resolve/passes"
 
 /**
@@ -90,7 +89,7 @@ export function spanLayerCandidates(
 	span: OutcomeSpan,
 	node: AddressNode,
 	country: string | null,
-	parentResolved: CoordinateOptionalPlace | null
+	parentResolved: ResolvedPlace | null
 ): ReturnType<typeof landmarkSpanCandidates> {
 	const locality =
 		parentResolved?.placetype === "locality" && parentResolved.lat != null && parentResolved.lon != null

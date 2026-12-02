@@ -20,13 +20,10 @@ import type { SwitchPin } from "#tools/eval-harness/rig/switch-pin"
 
 /**
  * The decoder settings an arm may pin.
- *
- * `fstCountryRouting` is absent because the held-out parse feeds no gazetteer FST.
  */
 export const HELDOUT_ARM_DECODER_SWITCHES = [
 	"pairPriorWordPieces",
 	"pairPriorChildPostcodeStrip",
-	"pairIndexOwnCountry",
 ] as const satisfies readonly (keyof DecoderSettings)[]
 
 /**
@@ -37,11 +34,6 @@ export const HELDOUT_ARM_SWITCHES = [
 	"countyDesignatorFallback",
 	"formerDivisions",
 	"scopeCountryRetrieval",
-	"siblingLocalityContainment",
-	"adminContainmentRerank",
-	"dependentLocalityContainment",
-	"postcodeCountryCoherence",
-	"poiVenueTier",
 	...HELDOUT_ARM_DECODER_SWITCHES,
 ] as const
 

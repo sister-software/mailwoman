@@ -71,16 +71,11 @@ describe("applyPostcodeShapeCoherence — CONFIRMED (B1-1)", () => {
 				node({ tag: "country", value: "United States" })
 			)
 
-		const off = await resolver.resolveTree(mkTree(), {})
-		const on = await resolver.resolveTree(mkTree(), { postcodeShapeCoherence: true })
+		const resolved = await resolver.resolveTree(mkTree(), {})
 
-		const offNode = tagged(off.roots, "postcode")[0]!
-		const onNode = tagged(on.roots, "postcode")[0]!
+		const resolvedNode = tagged(resolved.roots, "postcode")[0]!
 
-		expect(onNode.placeID).toBe(offNode.placeID)
-		expect(onNode.lat).toBe(offNode.lat)
-		expect(onNode.source).toBe(offNode.source)
-		expect(onNode.metadata?.["postcode_shape_countries"]).toEqual(["US"])
+		expect(resolvedNode.metadata?.["postcode_shape_countries"]).toEqual(["US"])
 	})
 
 	it("confirms a DE/FR shape-native 5-digit span — M-1 finding #1, the documented limit", () => {
@@ -333,7 +328,7 @@ describe("firstPostcodeValue integration — excluded spans never become the add
 		applyPostcodeShapeCoherence(roots)
 
 		const resolver = createWOFResolver(silentBackend)
-		const resolved = await resolver.resolveTree(tree(...roots), { postcodeShapeCoherence: true })
+		const resolved = await resolver.resolveTree(tree(...roots))
 
 		expect(resolved.roots[0]!.tag).toBe("postcode")
 		expect(isShapeExcludedPostcode(resolved.roots[0]!)).toBe(true)

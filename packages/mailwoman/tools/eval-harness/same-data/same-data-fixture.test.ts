@@ -112,7 +112,7 @@ describe("same-data fixture interface (#2261)", () => {
 
 	it("reports every arm reading one row as equal evidence", () => {
 		const row = fixtureRow()
-		const observations = ["mailwoman", "baseline", "ablation"].map((arm) => observeEvidence(arm, row))
+		const observations = ["mailwoman", "baseline"].map((arm) => observeEvidence(arm, row))
 
 		expect(assertEqualEvidence(observations)).toEqual([])
 	})

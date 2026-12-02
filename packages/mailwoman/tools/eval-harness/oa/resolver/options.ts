@@ -6,18 +6,13 @@
  */
 
 import type { CaseNormalization } from "@mailwoman/core/pipeline"
-import type { WeakResolutionReading } from "@mailwoman/core/resolver"
 import type { PathBuilderLike } from "path-ts"
-
-import type { SwitchPin } from "#tools/eval-harness/rig/switch-pin"
 
 /**
  * Options for {@linkcode oaResolverEval}.
  *
  * Keys mirror the command's kebab flags (`--out-md` → `outMd`).
  * Booleans default off.
- *
- * A switch an eval leg pins either way takes a {@link SwitchPin}.
  */
 export interface OAResolverEvalOptions {
 	/**
@@ -28,11 +23,6 @@ export interface OAResolverEvalOptions {
 	 * Street-level exact-point database (single-state).
 	 */
 	addressPoints?: string
-	/**
-	 * Pins `adminCoherence`.
-	 * @defaultValue `"production"`
-	 */
-	adminCoherence?: SwitchPin
 	/**
 	 * Minimum anchor confidence to trust the anchor coordinate.
 	 *
@@ -111,39 +101,16 @@ export interface OAResolverEvalOptions {
 	 */
 	modelCard?: string
 	/**
-	 * Pins `postcodeConsistency`.
-	 * @defaultValue `"production"`
-	 *
-	 * Paired with {@link postcodeConsistencyMaxMoveKm}, `"off"` measures the cap's effect without a sweep,
-	 * because the rows whose answer differs from the shipped arm are exactly the ones the
-	 * pass touched and the coordinate distance is how far its fallback moved each.
-	 */
-	postcodeConsistency?: SwitchPin
-	/**
-	 * How far the {@link postcodeConsistency} pass may move a coordinate onto the postcode point.
+	 * How far the postcode-consistency pass may move a coordinate onto the postcode point.
 	 * Unset is the library default.
 	 */
 	postcodeConsistencyMaxMoveKm?: number
-	/**
-	 * Which reading of a weak resolution lifts the span-rescore brake.
-	 *
-	 * Unset is the shipped brake, so an unset pin leaves this eval byte-identical.
-	 */
-	spanRescoreWeakResolution?: WeakResolutionReading
 	/**
 	 * Pins the classifier's `caseNormalization`.
 	 *
 	 * Unset leaves the library default.
 	 */
 	caseNormalization?: CaseNormalization
-	/**
-	 * Pins `postcodeCountryCoherence`.
-	 * @defaultValue `"production"`
-	 *
-	 * `"off"` is the leg that measures whether a coherent (postcode, locality) pair
-	 * overriding `defaultCountry` is byte-flat on a US panel.
-	 */
-	postcodeCountryCoherence?: SwitchPin
 	/**
 	 * Write the aggregate JSON dump here.
 	 */

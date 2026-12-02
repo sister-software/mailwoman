@@ -21,8 +21,6 @@
  *   Wired into the release flow as a `before:release` check, where a non-zero exit blocks the ship.
  */
 
-import type { WeakResolutionReading } from "@mailwoman/core/resolver"
-
 import { type AblationLayerOptions, runAblationLayer } from "#tools/eval-harness/gauntlet/ablation"
 import {
 	describeResolverPins,
@@ -86,25 +84,10 @@ export interface GauntletRunOptions {
 	 */
 	n?: number
 	/**
-	 * Pin `postcodeCountryCoherence` for every layer.
-	 * @defaultValue `"production"`
-	 */
-	postcodeCountryCoherence?: SwitchPin
-	/**
 	 * Pin the gazetteer FST prior for every layer.
 	 * @defaultValue `"production"`
 	 */
 	gazetteerPrior?: SwitchPin
-	/**
-	 * Pin the admin-containment re-rank for every layer.
-	 * @defaultValue `"production"`
-	 */
-	adminContainmentRerank?: SwitchPin
-	/**
-	 * Pin the dependent-locality containment for every layer (#2804).
-	 * @defaultValue `"production"`
-	 */
-	dependentLocalityContainment?: SwitchPin
 	/**
 	 * Pin the county-designator fallback for every layer.
 	 * @defaultValue `"production"`
@@ -121,11 +104,6 @@ export interface GauntletRunOptions {
 	 */
 	scopeCountryRetrieval?: SwitchPin
 	/**
-	 * Pin sibling-locality containment for every layer.
-	 * @defaultValue `"production"`
-	 */
-	siblingLocalityContainment?: SwitchPin
-	/**
 	 * Pin the placetype-pair bias to word pieces for every layer.
 	 * @defaultValue `"production"`
 	 */
@@ -135,42 +113,6 @@ export interface GauntletRunOptions {
 	 * @defaultValue `"production"`
 	 */
 	pairPriorChildPostcodeStrip?: SwitchPin
-	/**
-	 * Pin the placetype-pair index's own-country rule for every layer.
-	 * @defaultValue `"production"`
-	 */
-	pairIndexOwnCountry?: SwitchPin
-	/**
-	 * Pin the FST country routing for every layer.
-	 * @defaultValue `"production"`
-	 */
-	fstCountryRouting?: SwitchPin
-	/**
-	 * Which reading of a weak resolution lifts the span-rescore brake.
-	 *
-	 * Three readings exist and have no off spelling.
-	 * @defaultValue `"production"` which takes a `placeID` at face value.
-	 */
-	spanRescoreWeakResolution?: "production" | WeakResolutionReading
-	/**
-	 * Pin the POI venue tier for every layer.
-	 * @defaultValue `"production"`
-	 */
-	poiVenueTier?: SwitchPin
-	/**
-	 * Pin the venue-head emission prior for every layer.
-	 * @defaultValue `"production"`
-	 */
-	venueHeadPrior?: SwitchPin
-	/**
-	 * Multiplier on the venue-head table's biases.
-	 * @defaultValue the session default
-	 */
-	venueHeadBiasScale?: number
-	/**
-	 * The street-morphology prior on numbered segments.
-	 */
-	streetMorphologyPrior?: SwitchPin
 	/**
 	 * Ablation: where the map artifacts land.
 	 *
@@ -216,23 +158,12 @@ export function runAblationOptions(options: GauntletRunOptions): AblationLayerOp
 export function runResolverPins(options: GauntletRunOptions): GauntletResolverPins {
 	return {
 		...PRODUCTION_RESOLVER_PINS,
-		postcodeCountryCoherence: options.postcodeCountryCoherence ?? "production",
 		gazetteerPrior: options.gazetteerPrior ?? "production",
-		adminContainmentRerank: options.adminContainmentRerank ?? "production",
-		dependentLocalityContainment: options.dependentLocalityContainment ?? "production",
 		countyDesignatorFallback: options.countyDesignatorFallback ?? "production",
 		formerDivisions: options.formerDivisions ?? "production",
 		scopeCountryRetrieval: options.scopeCountryRetrieval ?? "production",
-		siblingLocalityContainment: options.siblingLocalityContainment ?? "production",
 		pairPriorWordPieces: options.pairPriorWordPieces ?? "production",
 		pairPriorChildPostcodeStrip: options.pairPriorChildPostcodeStrip ?? "production",
-		pairIndexOwnCountry: options.pairIndexOwnCountry ?? "production",
-		fstCountryRouting: options.fstCountryRouting ?? "production",
-		spanRescoreWeakResolution: options.spanRescoreWeakResolution ?? "production",
-		poiVenueTier: options.poiVenueTier ?? "production",
-		venueHeadPrior: options.venueHeadPrior ?? "production",
-		venueHeadBiasScale: options.venueHeadBiasScale ?? "production",
-		streetMorphologyPrior: options.streetMorphologyPrior ?? "production",
 	}
 }
 

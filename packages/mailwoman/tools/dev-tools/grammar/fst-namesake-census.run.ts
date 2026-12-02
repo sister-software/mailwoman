@@ -21,8 +21,7 @@
  *   by overriding the placetype map for the arm's parse only.
  *
  * `--decoder-arm <setting>` re-parses a row with one decoder setting on against its default,
- * for the rows the setting can change: a placetype-pair setting on rows where the pair prior fired,
- * `fstCountryRouting` on rows whose locale head confidently reads a country other than the route's.
+ * for the rows the setting can change: a placetype-pair setting on rows where the pair prior fired.
  * `--decoder-arm-every k` re-parses every k-th other row too, to check that bound.
  * `--decoder-only` skips the FST vote-rule arms.
  *
@@ -43,7 +42,6 @@ import { writeLocalJSONFile, writeLocalJSONLFile } from "@mailwoman/core/fs/writ
 import { parseArguments } from "@mailwoman/core/scripting/arguments"
 import { getRow } from "@mailwoman/core/utils"
 import type { NeuralParseTrace } from "@mailwoman/neural/decode/trace"
-import { confidentLocaleCountry } from "@mailwoman/neural/labels/address-system"
 import {
 	findFSTAcceptedMatches,
 	PLACETYPE_TO_BIO,
@@ -56,7 +54,6 @@ import { DatabaseClient } from "@mailwoman/sqlite/client"
 
 import { DECODER_SETTING_KEYS } from "#geocode/core"
 import { buildGauntletDeps } from "#tools/eval-harness/gauntlet/harness"
-import { overlayLocale } from "#tools/eval-harness/gauntlet/routing"
 import {
 	comparePaths,
 	emptyFlipGrades,
@@ -420,15 +417,8 @@ for await (const row of readDecodeCensusRows({
 	const decoderReceipts: RowReceipt["decoderArms"] = {}
 	const pairApplied = trace.priors.some((prior) => prior.kind === "placetypePair" && prior.applied)
 
-	const routeCountry = overlayLocale(caseOpts.caseCountry ?? null)
-		.split("-")[1]!
-		.toUpperCase()
-
-	const headCountry = confidentLocaleCountry(trace.localeLogits)?.country ?? null
-
 	for (const name of decoderArms) {
-		const inPopulation =
-			name === "fstCountryRouting" ? Boolean(base.fst && headCountry && headCountry !== routeCountry) : pairApplied
+		const inPopulation = pairApplied
 
 		const sampled = !inPopulation && decoderArmEvery > 0 && processed % decoderArmEvery === 0
 

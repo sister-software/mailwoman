@@ -38,10 +38,8 @@ import { TextSpliterator } from "spliterator"
 
 import { geocodeAddress, parseForGeocode, type GeocodeDecoderSettingDeps, type GeocodeDeps } from "#geocode/core"
 import type { LayerContribution } from "#geocode/layers/contributions"
-import { shippedGazetteerFSTPath } from "#geocode/layers/fst"
 import { type RegionDatabaseResolver, regionSubdivisionOfTree } from "#geocode/layers/regions"
-import { GEOCODE_DEFAULT_LOCALE, type GeocodeSessionOptions, type SessionOptionSource } from "#geocode/options"
-import { createCountryFSTLookup } from "#geocode/parse-priors"
+import type { GeocodeSessionOptions, SessionOptionSource } from "#geocode/options"
 import { resolverDefaultCountry } from "#geocode/scope/country"
 import type { CountryScopeDecision } from "#geocode/scope/inferred"
 import {
@@ -224,12 +222,10 @@ export type GeocodeSessionServices = Awaited<ReturnType<typeof resolveGeneration
  */
 export type GeocodeSessionParseDeps = Pick<
 	GeocodeDeps,
-	| "normalizeInput"
 	| "caseNormalization"
 	| "inputMode"
 	| "fst"
 	| "streetMorphology"
-	| "streetMorphologyPrior"
 	| "anchorRegions"
 	| "venueHead"
 	| "venueHeadOpts"
@@ -455,26 +451,6 @@ export async function createGeocodeSession(
 	const decoderSettings: GeocodeDecoderSettingDeps = {
 		pairPriorWordPieces: options.pairPriorWordPieces,
 		pairPriorChildPostcodeStrip: options.pairPriorChildPostcodeStrip,
-		pairIndexOwnCountry: options.pairIndexOwnCountry,
-		fstCountryRouting: options.fstCountryRouting,
-	}
-
-	// The caller states the parse's country by a default country, or by choosing a locale other than the default.
-	const declaredCountry =
-		options.defaultCountry ??
-		(options.locale.toLowerCase() === GEOCODE_DEFAULT_LOCALE.toLowerCase() ? null : localeRegion)
-
-	if (declaredCountry) {
-		decoderSettings.parseCountry = declaredCountry
-	}
-
-	if (fst && decoderSettings.fstCountryRouting) {
-		decoderSettings.fstForCountry = createCountryFSTLookup({
-			primaryCountry: localeRegion,
-			primaryFST: fst,
-			fstPathFor: (country) =>
-				shippedGazetteerFSTPath(country, options.dataRoot, services.selection.catalog, options.weightsCacheRoot),
-		})
 	}
 
 	const venueHead = priors.venueHeadFor(venueHeadCountry)
@@ -522,16 +498,8 @@ export async function createGeocodeSession(
 		...(anchorRegions ? { anchorRegions } : {}),
 		...(options.channelPins ? { channelPins: options.channelPins } : {}),
 		...(options.outcomeHeadOrdering ? { outcomeHeadOrdering: true } : {}),
-		streetMorphologyPrior: options.streetMorphologyPrior,
-		...(venueHead
-			? {
-					venueHead,
-					venueHeadOpts: {
-						...priors.venueHeadOptsFor(venueHeadCountry),
-						...(options.venueHeadBiasScale ? { biasScale: options.venueHeadBiasScale } : {}),
-					},
-				}
-			: {}),
+		venueHead,
+		venueHeadOpts: priors.venueHeadOptsFor(venueHeadCountry),
 	}
 
 	const geocode = async (input: string, request: GeocodeRequestOptions = {}): Promise<GeocodeRun> => {
@@ -597,13 +565,11 @@ export async function createGeocodeSession(
 		const result = await geocodeAddress(
 			input,
 			{
-				localeCountryPrior: options.localeCountryPrior,
 				...decoderSettings,
 				classifier: routed,
 				...(request.inputMode ? { inputMode: request.inputMode } : {}),
 				...(fst ? { fst } : {}),
 				...(streetMorphology ? { streetMorphology } : {}),
-				streetMorphologyPrior: options.streetMorphologyPrior,
 				...(anchorRegions ? { anchorRegions } : {}),
 				...(options.channelPins ? { channelPins: options.channelPins } : {}),
 				...(parseDeps.venueHead ? { venueHead: parseDeps.venueHead, venueHeadOpts: parseDeps.venueHeadOpts } : {}),
@@ -620,16 +586,10 @@ export async function createGeocodeSession(
 
 				...(fuzzyCountryScope ? { fuzzyCountryScope } : {}),
 
-				postcodeCountryCoherence: options.postcodeCountryCoherence,
-				postcodeShapeCoherence: options.postcodeShapeCoherence,
-				postcodeContainmentCoherence: options.postcodeContainmentCoherence,
-				adminContainmentRerank: options.adminContainmentRerank,
-				dependentLocalityContainment: options.dependentLocalityContainment,
 				countyDesignatorFallback: options.countyDesignatorFallback,
 				formerDivisions: options.formerDivisions,
 				...(formerDivisionLookup ? { formerDivisionLookup } : {}),
 				scopeCountryRetrieval: options.scopeCountryRetrieval,
-				siblingLocalityContainment: options.siblingLocalityContainment,
 
 				interpCalibration: options.interpCalibration ?? INTERP_RADIUS_CALIBRATION,
 
@@ -638,12 +598,7 @@ export async function createGeocodeSession(
 				classifyKind: poiKindClassifier,
 				...forkEntityDeps,
 
-				poiVenueTier: options.poiVenueTier,
-				venueHeadAndStreetProbe: options.venueHeadAndStreetProbe,
 				venueWholeNameWithStreetGeneric: options.venueWholeNameWithStreetGeneric,
-				venueNamesakeCrossCountry: options.venueNamesakeCrossCountry,
-				gluedHouseNumberRetry: options.gluedHouseNumberRetry,
-				...(options.spanRescoreWeakResolution ? { spanRescoreWeakResolution: options.spanRescoreWeakResolution } : {}),
 
 				...(designationRoute ? { authorityDesignationRoute: designationRoute } : {}),
 

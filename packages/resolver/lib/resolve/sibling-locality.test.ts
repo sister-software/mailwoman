@@ -74,22 +74,17 @@ const treeOf = (...values: string[]): AddressTree => {
 }
 
 describe("sibling-locality containment", () => {
-	it("resolves the inner locality inside the outer one, and leaves it apart when off", async () => {
+	it("resolves the inner locality inside the outer one", async () => {
 		const resolver = createWOFResolver(backend)
-		const off = await resolver.resolveTree(treeOf("Kensington", "London"), { siblingLocalityContainment: false })
-		const on = await resolver.resolveTree(treeOf("Kensington", "London"), { siblingLocalityContainment: true })
+		const out = await resolver.resolveTree(treeOf("Kensington", "London"))
 
-		expect(off.roots[0]?.placeID).toBe(`wof:${KENSINGTON_US_ID}`)
-
-		expect(on.roots[0]).toMatchObject({ tag: "dependent_locality", placeID: `wof:${KENSINGTON_GB_ID}` })
-		expect(on.roots[0]?.metadata?.["contained_by_parent"]).toBe(true)
-		expect(on.roots[1]).toMatchObject({ tag: "locality", placeID: `wof:${LONDON_ID}` })
+		expect(out.roots[0]).toMatchObject({ tag: "dependent_locality", placeID: `wof:${KENSINGTON_GB_ID}` })
+		expect(out.roots[0]?.metadata?.["contained_by_parent"]).toBe(true)
+		expect(out.roots[1]).toMatchObject({ tag: "locality", placeID: `wof:${LONDON_ID}` })
 	})
 
 	it("orders the spans by the gazetteer's containment, not by token position", async () => {
-		const out = await createWOFResolver(backend).resolveTree(treeOf("London", "Kensington"), {
-			siblingLocalityContainment: true,
-		})
+		const out = await createWOFResolver(backend).resolveTree(treeOf("London", "Kensington"))
 
 		expect(out.roots[0]).toMatchObject({ tag: "locality", placeID: `wof:${LONDON_ID}` })
 		expect(out.roots[1]).toMatchObject({ tag: "dependent_locality", placeID: `wof:${KENSINGTON_GB_ID}` })

@@ -42,7 +42,7 @@ import type {
 	SpanProposerConfig,
 } from "#classifier/options"
 import { DEFAULT_TOGGLE } from "#classifier/options"
-import { containmentCountry, fstForParse, parsePairPrior } from "#classifier/parse-country"
+import { containmentCountry, parsePairPrior } from "#classifier/parse-country"
 import { addTransitionMatrices, applyPostDecodeRepairs } from "#classifier/repairs"
 import type { ScriptRoutedClassifier } from "#classifier/script-router"
 import { countedPieces, decodeViterbi } from "#decode/cardinality-filter"
@@ -647,7 +647,7 @@ export class NeuralAddressClassifier {
 					: null
 
 			const anchorRegionHits = new Set<number>()
-			const parseFST = await fstForParse(opts, localeLogits)
+			const parseFST = opts?.fst ?? null
 
 			const fstPrior =
 				parseFST && opts
@@ -721,7 +721,7 @@ export class NeuralAddressClassifier {
 			// The placetype-pair prior stays off unless options or config enable it.
 			// It runs before the conventions mask, so the mask still removes any
 			// forbidden tag that the prior favors.
-			const placetypePairOpt = parsePairPrior(this.cfg.placetypePair, opts, localeLogits)
+			const placetypePairOpt = parsePairPrior(this.cfg.placetypePair, opts)
 
 			// This record, allocated only when tracing, receives the probe path that fired.
 			const pairProbeTrace: PlacetypePairProbeTrace | undefined = trace ? {} : undefined

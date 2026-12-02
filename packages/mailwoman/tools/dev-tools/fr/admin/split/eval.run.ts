@@ -63,15 +63,8 @@ const { values: args } = parseArguments({
 		// Pin explicitly in pre-registered legs.
 		// Official-language names join the name-exact sub-tier (library default on).
 		"official-name-exact": { type: "boolean" },
-		"admin-coherence": { type: "boolean" },
-		"no-admin-coherence": { type: "boolean" },
 		"normalize-case": { type: "boolean" },
 		"raw-case": { type: "boolean" },
-		// Opt-in postcodeConsistency (the namesake binder).
-		"postcode-consistency": { type: "boolean" },
-		// Postal-compound recovery (library default on).
-		"postal-compound-recovery": { type: "boolean" },
-		"no-postal-compound-recovery": { type: "boolean" },
 		// Apply the production scoping geocode-core does: coarse-placer anchorPosterior
 		// re-rank plus the hard-country filter, on top of the soft `--default-country`.
 		// Without it the harness overstates the wrong-country p90 tail for namesake locales.
@@ -205,9 +198,7 @@ async function main() {
 		new WOFSQLitePlaceLookup({ databasePath: wofDB }, officialNameExact ? { officialNameExact } : null)
 	)
 
-	const adminCoherencePin = pin("admin-coherence", "no-admin-coherence")
 	const normalizeCasePin = pin("normalize-case", "raw-case")
-	const postalCompoundPin = pin("postal-compound-recovery", "no-postal-compound-recovery")
 	// `--default-country none` = unscoped resolution (no country prior at all).
 	// The namesake legs need it.
 	// An empty string would still be a (falsy, ambiguous) country value.
@@ -215,20 +206,10 @@ async function main() {
 
 	const resolveOpts: {
 		defaultCountry?: DefaultCountry
-		adminCoherence?: boolean
-		postcodeConsistency?: boolean
-		postalCompoundRecovery?: boolean
 		anchorPosterior?: Record<string, number>
 		anchorWeight?: number
 		hardCountry?: string
-	} = {
-		...(defaultCountryArg === "none"
-			? {}
-			: { defaultCountry: { country: defaultCountryArg, source: "caller" as const } }),
-		...(adminCoherencePin === "library-default" ? {} : { adminCoherence: adminCoherencePin === "on" }),
-		...(args["postcode-consistency"] === true ? { postcodeConsistency: true } : {}),
-		...(postalCompoundPin === "library-default" ? {} : { postalCompoundRecovery: postalCompoundPin === "on" }),
-	}
+	} = defaultCountryArg === "none" ? {} : { defaultCountry: { country: defaultCountryArg, source: "caller" as const } }
 
 	// When `--hard-country` is set, load the bundled coarse placer and apply the same scoping
 	// geocode-core does per row (anchorPosterior + anchorWeight + the hard-country filter).
@@ -315,7 +296,6 @@ async function main() {
 
 			if (placed.country && placed.country !== "OTHER") {
 				const hardCountry = hardCountryFor({ country: placed.country, confidence: placed.confidence }, resolveOpts, {
-					use: "filter",
 					safelist: hardCountrySafelist,
 				})
 

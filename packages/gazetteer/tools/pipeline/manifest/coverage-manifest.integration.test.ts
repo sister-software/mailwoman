@@ -86,9 +86,7 @@ describe("byte-identity of the measured record vs the code constants (the fallba
 		for (const fact of MEASURED_COUNTRY_COVERAGE) {
 			const placed = { country: fact.country, confidence: 1 }
 
-			expect(hardCountryFor(placed, {}, { use: "filter", safelist: derived })).toBe(
-				hardCountryFor(placed, {}, { use: "filter", safelist: null })
-			)
+			expect(hardCountryFor(placed, {}, { safelist: derived })).toBe(hardCountryFor(placed, {}, { safelist: null }))
 		}
 	})
 

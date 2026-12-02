@@ -49,29 +49,11 @@ export const spec = {
 		out: { type: "string", description: "Ablation artifact dir" },
 		components: { type: "string", description: "Components to delete" },
 		limit: { type: "number", description: "Case limit" },
-		"postcode-country-coherence": {
-			type: "string",
-			choices: SWITCH_PIN_CHOICES,
-			default: "production",
-			description: "Pin postcode-country coherence",
-		},
 		"gazetteer-prior": {
 			type: "string",
 			choices: SWITCH_PIN_CHOICES,
 			default: "production",
 			description: "Pin the gazetteer FST prior",
-		},
-		"admin-containment-rerank": {
-			type: "string",
-			choices: SWITCH_PIN_CHOICES,
-			default: "production",
-			description: "Pin the containment rerank",
-		},
-		"dependent-locality-containment": {
-			type: "string",
-			choices: SWITCH_PIN_CHOICES,
-			default: "production",
-			description: "Pin the dependent-locality containment",
 		},
 		"county-designator-fallback": {
 			type: "string",
@@ -91,12 +73,6 @@ export const spec = {
 			default: "production",
 			description: "Pin scope-country retrieval",
 		},
-		"sibling-locality-containment": {
-			type: "string",
-			choices: SWITCH_PIN_CHOICES,
-			default: "production",
-			description: "Pin sibling-locality containment",
-		},
 		"pair-prior-word-pieces": {
 			type: "string",
 			choices: SWITCH_PIN_CHOICES,
@@ -108,40 +84,6 @@ export const spec = {
 			choices: SWITCH_PIN_CHOICES,
 			default: "production",
 			description: "Pin the place-pair child postcode strip",
-		},
-		"pair-index-own-country": {
-			type: "string",
-			choices: SWITCH_PIN_CHOICES,
-			default: "production",
-			description: "Pin the place-pair index's own-country rule",
-		},
-		"fst-country-routing": {
-			type: "string",
-			choices: SWITCH_PIN_CHOICES,
-			default: "production",
-			description: "Pin the FST country routing",
-		},
-		"poi-venue-tier": {
-			type: "string",
-			choices: SWITCH_PIN_CHOICES,
-			default: "production",
-			description: "Pin the POI venue tier",
-		},
-		"venue-head-prior": {
-			type: "string",
-			choices: SWITCH_PIN_CHOICES,
-			default: "production",
-			description: "Pin the venue-head emission prior",
-		},
-		"venue-head-bias-scale": {
-			type: "number",
-			description: "Multiplier on the venue-head biases; unset takes the session default",
-		},
-		"span-rescore-weak-resolution": {
-			type: "string",
-			choices: ["production", "score", "containment", "either"],
-			default: "production",
-			description: "Which reading of a weak resolution lifts the #685 brake",
 		},
 	},
 } as const satisfies CommandSpec

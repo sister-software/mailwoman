@@ -23,14 +23,12 @@ import {
 	type ClassifierOpts,
 	createRequestContext,
 	DEFAULT_CASE_NORMALIZATION,
-	DEFAULT_PLACER_COUNTRY_USE,
 	deriveInputMode,
 	type InputMode,
 	type InputModeSelection,
 	hardCountryFor,
 	isBareLocalityTree,
 	isBarePostcodeTree,
-	type PlacerCountryUse,
 	type QueryKindResult,
 	recordFault,
 	runStage,
@@ -42,11 +40,9 @@ import type {
 	AuthoritativeProvider,
 	DefaultCountry,
 	ParentPlaceScope,
-	PostcodePrefixIndexLike,
 	RegionDatabases,
 	ResolveOpts,
 	Resolver,
-	WeakResolutionReading,
 } from "@mailwoman/core/resolver"
 import { hardCountryOf } from "@mailwoman/core/resolver"
 import type { OutcomeOptions, OutcomeVocabularyLike, ResolveOutcome } from "@mailwoman/core/resolver/outcome"
@@ -140,24 +136,9 @@ export interface GeocodeDeps extends LayerDesignationRoutes, Partial<GeocodeSwit
 	 */
 	fst?: import("@mailwoman/core/pipeline").FSTMatcherLike
 	/**
-	 * The gazetteer FST shipped for each country, read under {@link GeocodeSwitches.fstCountryRouting}.
-	 */
-	fstForCountry?: import("@mailwoman/core/pipeline").CountryFSTLookup
-	/**
-	 * The country the caller states for the parse, such as the session's default
-	 * or locale country, read under {@link GeocodeSwitches.pairIndexOwnCountry}.
-	 */
-	parseCountry?: string
-	/**
 	 * Street-morphology matcher for street-context checks.
 	 */
 	streetMorphology?: import("@mailwoman/core/pipeline").FSTMatcherLike
-	/**
-	 * Whether the street-morphology matcher also biases a street affix on a numbered segment.
-	 *
-	 * Absent, the matcher serves the street-context check at zero weight.
-	 */
-	streetMorphologyPrior?: boolean
 	/**
 	 * The admin ancestry of an anchored postcode, for the anchor-region prior.
 	 * Absent, the prior doesn't run.
@@ -215,10 +196,6 @@ export interface GeocodeDeps extends LayerDesignationRoutes, Partial<GeocodeSwit
 	 */
 	defaultCountry?: DefaultCountry
 	/**
-	 * Whether a locale-inferred {@linkcode defaultCountry} that the address withholds stays as a soft scope.
-	 */
-	localeCountryPrior?: boolean
-	/**
 	 * The bonus a soft country scope gives a candidate in its country, in log10-population units.
 	 */
 	softCountryWeight?: number
@@ -261,12 +238,6 @@ export interface GeocodeDeps extends LayerDesignationRoutes, Partial<GeocodeSwit
 	 */
 	bias?: Array<{ lat: number; lon: number; weight?: number }>
 	/**
-	 * How a confident placer or postcode-format country constrains resolution.
-	 *
-	 * @defaultValue {@linkcode DEFAULT_PLACER_COUNTRY_USE}
-	 */
-	placerCountryUse?: PlacerCountryUse
-	/**
 	 * Optional override for the hard-country coverage safelist.
 	 */
 	hardCountrySafelist?: ReadonlySet<string>
@@ -274,14 +245,6 @@ export interface GeocodeDeps extends LayerDesignationRoutes, Partial<GeocodeSwit
 	 * Optional resolver trace sink.
 	 */
 	resolveTraceSink?: import("@mailwoman/core/resolver").ResolveOpts["traceSink"]
-	/**
-	 * Weak-resolution reading.
-	 */
-	spanRescoreWeakResolution?: WeakResolutionReading
-	/**
-	 * PFX1 postcode-prefix index used by postcodePrefixPrior.
-	 */
-	postcodePrefixIndex?: PostcodePrefixIndexLike
 }
 
 /**
@@ -320,8 +283,6 @@ export interface GeocodeParseInputs {
 export const DECODER_SETTING_KEYS = [
 	"pairPriorWordPieces",
 	"pairPriorChildPostcodeStrip",
-	"pairIndexOwnCountry",
-	"fstCountryRouting",
 ] as const satisfies readonly (keyof GeocodeSwitches)[]
 
 /**
@@ -330,17 +291,9 @@ export const DECODER_SETTING_KEYS = [
 export type DecoderSettings = Partial<Pick<GeocodeSwitches, (typeof DECODER_SETTING_KEYS)[number]>>
 
 /**
- * The decoder settings a geocode's parse reads, and the inputs they read.
+ * The decoder settings a geocode's parse reads.
  */
-export type GeocodeDecoderSettingDeps = Pick<
-	GeocodeDeps,
-	| "pairPriorWordPieces"
-	| "pairPriorChildPostcodeStrip"
-	| "pairIndexOwnCountry"
-	| "fstCountryRouting"
-	| "fstForCountry"
-	| "parseCountry"
->
+export type GeocodeDecoderSettingDeps = Pick<GeocodeDeps, "pairPriorWordPieces" | "pairPriorChildPostcodeStrip">
 
 /**
  * The classifier options for the decoder settings that are on.
@@ -348,20 +301,13 @@ export type GeocodeDecoderSettingDeps = Pick<
  * An unset setting adds no option, so the classifier runs as it does without the setting.
  */
 export function decoderSettingOptions(
-	deps: GeocodeDecoderSettingDeps & Pick<GeocodeDeps, "fst">
-): Pick<
-	ClassifierOpts,
-	"pairPriorWordPieces" | "pairPriorChildPostcodeStrip" | "pairIndexOwnCountry" | "fstForCountry"
-> {
+	deps: GeocodeDecoderSettingDeps
+): Pick<ClassifierOpts, "pairPriorWordPieces" | "pairPriorChildPostcodeStrip"> {
 	const switches = geocodeSwitches(deps)
 
 	return {
 		...(switches.pairPriorWordPieces ? { pairPriorWordPieces: true } : {}),
 		...(switches.pairPriorChildPostcodeStrip ? { pairPriorChildPostcodeStrip: true } : {}),
-		...(switches.pairIndexOwnCountry
-			? { pairIndexOwnCountry: { declaredCountry: deps.parseCountry?.toUpperCase() || null } }
-			: {}),
-		...(switches.fstCountryRouting && deps.fst && deps.fstForCountry ? { fstForCountry: deps.fstForCountry } : {}),
 	}
 }
 
@@ -369,12 +315,10 @@ export function geocodeParseInputs(
 	input: string,
 	deps: Pick<
 		GeocodeDeps,
-		| "normalizeInput"
 		| "caseNormalization"
 		| "inputMode"
 		| "fst"
 		| "streetMorphology"
-		| "streetMorphologyPrior"
 		| "anchorRegions"
 		| "venueHead"
 		| "venueHeadOpts"
@@ -385,7 +329,7 @@ export function geocodeParseInputs(
 ): GeocodeParseInputs {
 	const switches = geocodeSwitches(deps)
 	// Stage-1 input normalization before parse.
-	const parseInput = switches.normalizeInput ? normalizeGeocodeInput(input, deps.classifier).normalized : input
+	const parseInput = normalizeGeocodeInput(input, deps.classifier).normalized
 
 	// Query shape used as a parse prior, in the generation the model card declares.
 	const queryShape = computeQueryShape(parseInput, queryShapeGenerationOf(deps.classifier))
@@ -428,7 +372,6 @@ export function geocodeParseInputs(
 					anchorRegions: deps.anchorRegions ?? null,
 				},
 				{
-					streetMorphologyPrior: deps.streetMorphologyPrior ?? false,
 					venueHead: deps.venueHead ?? null,
 					...(deps.venueHeadOpts ? { venueHeadOpts: deps.venueHeadOpts } : {}),
 				}
@@ -450,12 +393,10 @@ export async function parseForGeocode(
 	deps: Pick<
 		GeocodeDeps,
 		| "classifier"
-		| "normalizeInput"
 		| "caseNormalization"
 		| "inputMode"
 		| "fst"
 		| "streetMorphology"
-		| "streetMorphologyPrior"
 		| "anchorRegions"
 		| "venueHead"
 		| "venueHeadOpts"
@@ -524,9 +465,7 @@ export async function geocodeAddress(
 ): Promise<GeocodeResult> {
 	// Optional first-refusal check for thing queries.
 	if (deps.classifyKind && (deps.inputMode ?? "auto") === "auto") {
-		const parseInput = geocodeSwitches(deps).normalizeInput
-			? normalizeGeocodeInput(input, await classifierForInput(deps.classifier, input)).normalized
-			: input
+		const parseInput = normalizeGeocodeInput(input, await classifierForInput(deps.classifier, input)).normalized
 
 		const refusal = await thingQueryRefusalMarkers(
 			deps.classifyKind,
@@ -552,8 +491,7 @@ export async function geocodeAddress(
 		}
 	}
 
-	const switches = geocodeSwitches(deps)
-	const rewritten = switches.gluedHouseNumberRetry ? rewriteGluedHouseNumber(input) : null
+	const rewritten = rewriteGluedHouseNumber(input)
 
 	if (!rewritten) {
 		return geocodeAddressResolved(input, deps, context)
@@ -581,12 +519,11 @@ export async function geocodeAddress(
 
 	const retryTrace: Parameters<NonNullable<typeof resolveTraceSink>>[0][] = []
 
-	// Re-parse the rewritten string without the first pass's parsedTree and with retry disabled.
+	// Re-parse the rewritten string without the first pass's parsedTree.
 	const retried = await geocodeAddressResolved(
 		rewritten,
 		{
 			...retryBaseDeps,
-			gluedHouseNumberRetry: false,
 			...(resolveTraceSink ? { resolveTraceSink: (record) => void retryTrace.push(record) } : {}),
 		},
 		context
@@ -627,7 +564,7 @@ async function geocodeAddressResolved(
 	const scope = await runStage(
 		countryScopeStage(given ?? null, {
 			formatCountries: countriesFromPostcodeFormat(treePostcodeValue(tree)),
-			softWhenWithheld: !!deps.localeCountryPrior || switches.scopeCountryRetrieval,
+			softWhenWithheld: switches.scopeCountryRetrieval,
 			scopeCountryRetrieval: switches.scopeCountryRetrieval,
 			...(deps.resolver.findPlace ? { findPlace: deps.resolver.findPlace } : {}),
 			...(deps.softCountryWeight != null ? { softCountryWeight: deps.softCountryWeight } : {}),
@@ -786,24 +723,16 @@ function applyCountryEvidence(opts: ResolveOpts, tree: AddressTree, deps: Geocod
  * The geocode switches the resolver reads under the same name, each forwarded as an explicit value.
  */
 const FORWARDED_RESOLVER_SWITCHES = [
-	"postcodeCountryCoherence",
-	"postcodeShapeCoherence",
-	"postcodeContainmentCoherence",
-	"adminContainmentRerank",
-	"dependentLocalityContainment",
 	"countyDesignatorFallback",
 	"formerDivisions",
 	"scopeCountryRetrieval",
-	"siblingLocalityContainment",
-	"postcodePrefixPrior",
 ] as const satisfies readonly (keyof GeocodeSwitches & keyof ResolveOpts)[]
 
 /**
- * The hard-country setting for a geocode: the caller's use and safelist, then the artifact's safelist.
+ * The hard-country safelist for a geocode: the caller's override, then the artifact's safelist.
  */
-function placerCountrySetting(deps: GeocodeDeps): { use: PlacerCountryUse; safelist: ReadonlySet<string> | null } {
+function hardCountrySetting(deps: GeocodeDeps): { safelist: ReadonlySet<string> | null } {
 	return {
-		use: deps.placerCountryUse ?? DEFAULT_PLACER_COUNTRY_USE,
 		safelist: deps.hardCountrySafelist ?? deps.resolver.artifactCoverage?.hardCountrySafelist ?? null,
 	}
 }
@@ -843,9 +772,7 @@ async function geocodeAddressOnce(
 	// Normalize input for parse/placer while keeping raw input for output.
 	const switches = geocodeSwitches(deps)
 
-	const parseInput = switches.normalizeInput
-		? normalizeGeocodeInput(input, await classifierForInput(deps.classifier, input)).normalized
-		: input
+	const parseInput = normalizeGeocodeInput(input, await classifierForInput(deps.classifier, input)).normalized
 
 	const tree = deps.parsedTree ?? (await parseForGeocode(input, deps, context))
 	const queryShape = computeQueryShape(parseInput, queryShapeGenerationOf(deps.classifier))
@@ -858,8 +785,7 @@ async function geocodeAddressOnce(
 	const traceSink = trace.traceSink
 
 	const opts: ResolveOpts = {
-		adminCoherence: switches.adminCoherence,
-		includeAncestors: switches.includeAncestors,
+		includeAncestors: true,
 		...(traceSink ? { traceSink } : {}),
 		...(switches.diagnoseUnreachable ? { diagnoseUnreachable: true } : {}),
 	}
@@ -890,12 +816,7 @@ async function geocodeAddressOnce(
 		placerResult?.country && placerResult.country !== "OTHER" ? placerResult.country.toLowerCase() : null
 
 	// Prefer postcode-format country prior when eligible.
-	if (
-		switches.postcodeCountryPrior &&
-		!hardCountryOf(opts.defaultCountry) &&
-		!opts.anchorPosterior &&
-		!isBareLocalityTree(tree)
-	) {
+	if (!hardCountryOf(opts.defaultCountry) && !opts.anchorPosterior && !isBareLocalityTree(tree)) {
 		const pcCountry = countryFromPostcodeFormat(decodeAsJSON(tree).postcode as string | null)
 
 		if (pcCountry) {
@@ -904,7 +825,7 @@ async function geocodeAddressOnce(
 			opts.anchorWeight = COARSE_PLACER_ANCHOR_WEIGHT
 
 			// Hard-country safelist precedence: override -> artifact -> fallback.
-			const hardCountry = hardCountryFor({ country: pcCountry, confidence: 1 }, opts, placerCountrySetting(deps))
+			const hardCountry = hardCountryFor({ country: pcCountry, confidence: 1 }, opts, hardCountrySetting(deps))
 
 			if (hardCountry) {
 				opts.hardCountry = hardCountry
@@ -937,11 +858,11 @@ async function geocodeAddressOnce(
 				opts.anchorWeight = COARSE_PLACER_ANCHOR_WEIGHT
 			}
 
-			// Optional hard-country filter with shared coverage guard.
+			// Hard-country filter with shared coverage guard.
 			const hardCountry = hardCountryFor(
 				{ country: placed.country, confidence: placed.confidence },
 				opts,
-				placerCountrySetting(deps)
+				hardCountrySetting(deps)
 			)
 
 			if (hardCountry) {
@@ -1023,15 +944,6 @@ async function geocodeAddressOnce(
 		opts.writtenInput = input
 	}
 
-	// Pin weak-resolution mode only when explicitly set.
-	if (deps.spanRescoreWeakResolution) {
-		opts.spanRescoreWeakResolution = deps.spanRescoreWeakResolution
-	}
-
-	if (deps.postcodePrefixIndex) {
-		opts.postcodePrefixIndex = deps.postcodePrefixIndex
-	}
-
 	// The stage picks the address points, resolves, and resolves once more when the
 	// resolved country differs from the one the databases were picked for.
 	const resolved = await runStage(
@@ -1051,8 +963,6 @@ async function geocodeAddressOnce(
 
 	let result = extractWithoutNameDroppingRescore(input, resolved, {
 		...deps,
-		poiVenueTier: switches.poiVenueTier,
-		venueNamesakeCrossCountry: switches.venueNamesakeCrossCountry,
 		explicitCountry: deps.defaultCountry?.source === "caller",
 	})
 
@@ -1095,7 +1005,7 @@ async function geocodeAddressOnce(
 	)
 
 	const hasStreetNear =
-		switches.venueHeadAndStreetProbe && (deps.nationalDatabases || deps.osmDatabases)
+		deps.nationalDatabases || deps.osmDatabases
 			? ({ street, lat, lon, country }: { street: string; lat: number; lon: number; country: string }) => {
 					const slug = country.toLowerCase()
 
@@ -1108,12 +1018,8 @@ async function geocodeAddressOnce(
 			: undefined
 
 	// Apply entity tiers (declared-fork rescue and the venue tier).
-	// The tier reads the merged switch, so a caller that leaves `poiVenueTier` unset
-	// gets the switch's default as a session does.
 	applyEntityTiers(result, markers, parseInput, resolved.roots, {
 		...deps,
-		poiVenueTier: switches.poiVenueTier,
-		venueHeadAndStreetProbe: switches.venueHeadAndStreetProbe,
 		venueWholeNameWithStreetGeneric: switches.venueWholeNameWithStreetGeneric,
 		...(hasStreetNear ? { hasStreetNear } : {}),
 		kind: verdict.kind,

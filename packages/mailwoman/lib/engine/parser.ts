@@ -11,7 +11,6 @@ import type {
 	MachinePreferences,
 	PipelineOpts,
 	PipelineResult,
-	PlacerCountryUse,
 	StageSource,
 } from "@mailwoman/core/pipeline"
 import { DEFAULT_WEIGHTS_LOCALE } from "@mailwoman/neural/weights/families"
@@ -66,13 +65,6 @@ export interface ParserOptions {
 	 * @defaultValue `"title-case"`
 	 */
 	caseNormalization?: CaseNormalization
-
-	/**
-	 * The default for each call's `placerCountryUse`.
-	 *
-	 * @defaultValue `"filter"`
-	 */
-	placerCountryUse?: PlacerCountryUse
 
 	/**
 	 * Whether the parser detects POI queries and extracts their intents.
@@ -130,7 +122,7 @@ export async function createParser(options: ParserOptions = {}): Promise<Parser>
 	})
 
 	registerShippedParsePriorArtifacts(scope)
-	registerParsePriorsService(scope, { venueHeadPrior: false, label: `locale ${locale}` })
+	registerParsePriorsService(scope, { label: `locale ${locale}` })
 
 	try {
 		const [classifier, { priors }] = await Promise.all([
@@ -147,7 +139,6 @@ export async function createParser(options: ParserOptions = {}): Promise<Parser>
 				anchorRegions: priors.anchorRegions ?? "none",
 				...(options.machinePreferences ? { machinePreferences: options.machinePreferences } : {}),
 				...(options.caseNormalization ? { caseNormalization: options.caseNormalization } : {}),
-				...(options.placerCountryUse ? { placerCountryUse: options.placerCountryUse } : {}),
 				...(options.poiQueryKind ? { poiQueryKind: options.poiQueryKind } : {}),
 			},
 			{ parent: scope }

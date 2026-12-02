@@ -25,6 +25,5 @@ export type {
 	MachinePreferences,
 	PipelineOpts,
 	PipelineResult,
-	PlacerCountryUse,
 	StageSource,
 } from "@mailwoman/core/pipeline"

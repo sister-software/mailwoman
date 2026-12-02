@@ -13,7 +13,6 @@ import {
 	type ParentPlaceScope,
 	type ResolveCandidateTrace,
 	type ResolveNodeTrace,
-	type PostcodePrefixIndexLike,
 	type ResolvedPlace,
 	type ResolveOpts,
 	type ResolverBackend,
@@ -225,16 +224,6 @@ export interface ResolutionState {
 	postcode?: string | null
 
 	/**
-	 * Whether locality lookups ask the backend to re-rank candidates by distance to the postcode centroid.
-	 */
-	postcodeContainmentCoherence: boolean
-
-	/**
-	 * Whether a `postalcode` lookup that misses falls back to {@link ResolutionState.postcodePrefixIndex}.
-	 */
-	postcodePrefixPrior: boolean
-
-	/**
 	 * The countries implied by the postcode's format.
 	 *
 	 * A `postalcode` lookup without a country scope probes only these countries
@@ -248,11 +237,6 @@ export interface ResolutionState {
 	 * It scopes only the typo-fuzzy tier.
 	 */
 	fuzzyCountryScope?: string
-
-	/**
-	 * The postcode prefix index that {@link ResolutionState.postcodePrefixPrior} requires.
-	 */
-	postcodePrefixIndex?: PostcodePrefixIndexLike
 
 	/**
 	 * Proximity-bias points, such as a viewport or user location, that every
@@ -339,18 +323,6 @@ export interface ResolutionState {
 	includeAncestors: boolean
 
 	/**
-	 * Whether locality candidates contained by {@link ResolutionState.regionQualifier}
-	 * are ordered ahead of the rest.
-	 */
-	adminContainmentRerank: boolean
-
-	/**
-	 * Whether a `dependent_locality` node's lookup passes its resolved parent as a containment
-	 * qualifier and a contained pick is stamped to answer ahead of the locality.
-	 */
-	dependentLocalityContainment: boolean
-
-	/**
 	 * Whether a `locality` node is looked up as its region's WOF `county` when no locality in
 	 * the region matches it and its value is written with its country's county designator.
 	 */
@@ -372,8 +344,7 @@ export interface ResolutionState {
 	 *
 	 * The region and locality nodes are siblings, so the walk wouldn't otherwise
 	 * pass the region to the locality lookup.
-	 * It applies only with {@link ResolutionState.adminContainmentRerank}
-	 * and no caller-supplied default country.
+	 * It applies when no caller-supplied default country is set.
 	 */
 	regionQualifier?: string | null
 }
@@ -407,7 +378,7 @@ export async function applySpanRescore(
 	opts: ResolvedOpts,
 	softCountry: string | null = null
 ): Promise<void> {
-	if (hasResolvedPlace(roots, opts.spanRescoreWeakResolution ?? false)) return
+	if (hasResolvedPlace(roots)) return
 
 	const hardCountry = hardCountryOf(opts.defaultCountry)
 
@@ -423,8 +394,6 @@ export async function applySpanRescore(
 			scopeCountryRetrieval: opts.scopeCountryRetrieval,
 			postcode: firstPostcodeValue(roots),
 			thresholdKm: opts.spanRescoreThresholdKm,
-
-			postalCompoundRecovery: opts.postalCompoundRecovery,
 			...(opts.softCountryWeight != null ? { bareToponymCountryWeight: opts.softCountryWeight } : {}),
 			...(opts.isVenueCategoryWord ? { isVenueCategoryWord: opts.isVenueCategoryWord } : {}),
 		})
@@ -432,7 +401,7 @@ export async function applySpanRescore(
 		return
 	}
 
-	if (!hit && opts.postalCompoundRecovery) {
+	if (!hit) {
 		try {
 			await recoverPostcodeNode(roots, backend, hardCountry, opts.traceSink)
 		} catch {}

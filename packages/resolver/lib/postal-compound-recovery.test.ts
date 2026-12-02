@@ -92,34 +92,11 @@ describe("postcodeCodeSubset", () => {
 })
 
 describe("postal-compound recovery (#942)", () => {
-	it("flag OFF (explicit): the tree stays unresolved — the pre-#942 behavior", async () => {
+	it("recovers the trailing city from the globbed postcode span, check-validated", async () => {
 		const resolver = createWOFResolver(await makeBackend())
 
 		const out = await resolver.resolveTree(failingTree(), {
 			defaultCountry: { country: "SI", source: "caller" },
-			postalCompoundRecovery: false,
-		})
-
-		const resolved = out.roots.filter((n) => n.placeID)
-
-		expect(resolved).toHaveLength(0)
-	})
-
-	it("DEFAULT (flag ON since the 2026-07-03 promote): the compound recovers without opting in", async () => {
-		const resolver = createWOFResolver(await makeBackend())
-		const out = await resolver.resolveTree(failingTree(), { defaultCountry: { country: "SI", source: "caller" } })
-		const locality = out.roots.find((n) => n.tag === "locality" && n.placeID)
-
-		expect(locality).toBeDefined()
-		expect(locality!.lat).toBeCloseTo(45.8, 1)
-	})
-
-	it("flag ON: recovers the trailing city from the globbed postcode span, check-validated", async () => {
-		const resolver = createWOFResolver(await makeBackend())
-
-		const out = await resolver.resolveTree(failingTree(), {
-			defaultCountry: { country: "SI", source: "caller" },
-			postalCompoundRecovery: true,
 		})
 
 		const locality = out.roots.find((n) => n.tag === "locality" && n.placeID)
@@ -151,7 +128,6 @@ describe("postal-compound recovery (#942)", () => {
 
 		const out = await resolver.resolveTree(tree, {
 			defaultCountry: { country: "SI", source: "caller" },
-			postalCompoundRecovery: true,
 		})
 
 		const pc = out.roots.find((n) => n.tag === "postcode")
@@ -171,7 +147,6 @@ describe("postal-compound recovery (#942)", () => {
 
 		const out = await resolver.resolveTree(tree, {
 			defaultCountry: { country: "SI", source: "caller" },
-			postalCompoundRecovery: true,
 		})
 
 		const pc = out.roots.find((n) => n.tag === "postcode")
@@ -193,7 +168,6 @@ describe("postal-compound recovery (#942)", () => {
 
 		const out = await resolver.resolveTree(tree, {
 			defaultCountry: { country: "SI", source: "caller" },
-			postalCompoundRecovery: true,
 		})
 
 		expect(out.roots.filter((n) => n.placeID)).toHaveLength(0)
@@ -201,7 +175,7 @@ describe("postal-compound recovery (#942)", () => {
 
 	it("check rejects a cross-border same-named decoy (unscoped)", async () => {
 		const resolver = createWOFResolver(await makeBackend())
-		const out = await resolver.resolveTree(failingTree(), { postalCompoundRecovery: true })
+		const out = await resolver.resolveTree(failingTree())
 		const locality = out.roots.find((n) => n.tag === "locality" && n.placeID)
 
 		expect(locality).toBeDefined()

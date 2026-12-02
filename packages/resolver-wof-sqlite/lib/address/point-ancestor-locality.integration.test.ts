@@ -55,7 +55,13 @@ describe.skipIf(!hasStack)("an address keyed to an ancestor of the parsed locali
 		["716", "Ocean", "Ave", "Brooklyn"],
 	])("%s %s %s, %s reaches its address point inside the parsed place", async (number, street, suffix, locality) => {
 		using backend = new WOFCandidateTableLookup({ databasePath: candidatePath })
-		using register = new AddressPointSqliteLookup(registerPath, { streetLocale: streetLocaleForCountry("US") })
+
+		// Full locality-key checking prevents the bounding-box fallback from accepting `new york`
+		// directly under a borough or neighborhood query, exercising the WOF ancestor retry.
+		using register = new AddressPointSqliteLookup(registerPath, {
+			streetLocale: streetLocaleForCountry("US"),
+			localityKeys: "full",
+		})
 
 		const resolved = await createWOFResolver(backend).resolveTree(nycTree(number, street, suffix, locality), {
 			addressPoints: register,

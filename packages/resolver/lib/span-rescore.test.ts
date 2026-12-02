@@ -546,9 +546,9 @@ describe("findRescoreCandidate", () => {
 		expect(hit?.place.id).toBe(61)
 	})
 
-	it("Skips a span overlapping a confident street/house_number/postcode constituent", async () => {
+	it("Skips a span overlapping a confident street/house_number/resolved-postcode constituent", async () => {
 		const raw = "Grudziądz 4"
-		const roots: AddressNode[] = [node({ tag: "postcode", value: "Grudziądz", start: 0, end: 9, confidence: 0.95 })]
+		const roots: AddressNode[] = [node({ tag: "street", value: "Grudziądz", start: 0, end: 9, confidence: 0.95 })]
 		const hit = await findRescoreCandidate(raw, roots, await makeBackend(), { country: "PL", thresholdKm: 0 })
 		expect(hit).toBeNull()
 	})
@@ -565,40 +565,12 @@ describe("hasResolvedPlace", () => {
 		expect(hasResolvedPlace([node({ tag: "locality", value: "x", start: 0, end: 1 })])).toBe(false)
 		expect(hasResolvedPlace([resolvedNode()])).toBe(true)
 	})
-
-	it(": each reading holds the brake on the evidence it does NOT name", () => {
-		const scoreOnly = resolvedNode({ resolver_score: 0 })
-		const containmentOnly = resolvedNode({ admin_containment: "no_contained_candidate" })
-
-		expect(hasResolvedPlace([scoreOnly], "score")).toBe(false)
-		expect(hasResolvedPlace([scoreOnly], "containment")).toBe(true)
-		expect(hasResolvedPlace([containmentOnly], "score")).toBe(true)
-		expect(hasResolvedPlace([containmentOnly], "containment")).toBe(false)
-
-		for (const weak of [scoreOnly, containmentOnly]) {
-			expect(hasResolvedPlace([weak], "either")).toBe(false)
-
-			expect(hasResolvedPlace([weak])).toBe(true)
-		}
-	})
-
-	it(": a backend that could not answer containment is not a weak resolution", () => {
-		expect(hasResolvedPlace([resolvedNode({ admin_containment: "unavailable" })], "either")).toBe(true)
-	})
-
-	it(": a recorded population holds the brake under every reading", () => {
-		const strong = resolvedNode({ resolver_score: 155_226, admin_containment: "contained" })
-
-		for (const reading of ["score", "containment", "either"] as const) {
-			expect(hasResolvedPlace([strong], reading)).toBe(true)
-		}
-	})
 })
 
 describe("resolveTree + spanRescore", () => {
 	const tree = (raw: string, roots: AddressNode[]): AddressTree => ({ raw, roots })
 
-	it("injects a resolved locality when the tree resolved nothing (opt-in)", async () => {
+	it("injects a resolved locality when the tree resolved nothing", async () => {
 		const resolver = createWOFResolver(await makeBackend())
 
 		const input = tree("86-300 Grudziądz, Daliowa 4", [
@@ -608,7 +580,6 @@ describe("resolveTree + spanRescore", () => {
 
 		const out = await resolver.resolveTree(input, {
 			defaultCountry: { country: "PL", source: "caller" },
-			spanRescore: true,
 		})
 
 		const injected = out.roots.find((n) => n.placeID === "wof:1")
@@ -619,31 +590,6 @@ describe("resolveTree + spanRescore", () => {
 		expect(injected?.metadata?.span_rescore).toBe(true)
 
 		expect(injected?.metadata?.rescore_postcode_verified).toBe(false)
-	})
-
-	it("Injects by default when spanRescore is unset ( promoted to default-on 2026-06-25)", async () => {
-		const resolver = createWOFResolver(await makeBackend())
-
-		const input = tree("86-300 Grudziądz, Daliowa 4", [
-			node({ tag: "locality", value: "Grudzi", start: 7, end: 13 }),
-			node({ tag: "locality", value: "dz", start: 14, end: 16 }),
-		])
-
-		const out = await resolver.resolveTree(input, { defaultCountry: { country: "PL", source: "caller" } })
-		expect(out.roots.find((n) => n.placeID === "wof:1")?.value).toBe("Grudziądz")
-	})
-
-	it("Is byte-stable when spanRescore is false (explicit opt-out — the /byte-stable interface)", async () => {
-		const resolver = createWOFResolver(await makeBackend())
-		const roots = [node({ tag: "locality", value: "Grudzi", start: 7, end: 13 })]
-
-		const out = await resolver.resolveTree(tree("86-300 Grudziądz", roots), {
-			defaultCountry: { country: "PL", source: "caller" },
-			spanRescore: false,
-		})
-
-		expect(out.roots.some((n) => n.placeID)).toBe(false)
-		expect(out.roots).toHaveLength(1)
 	})
 
 	it(": the injected node carries the namesake runner-ups on `alternatives`", async () => {
@@ -697,7 +643,6 @@ describe("resolveTree + spanRescore", () => {
 			tree("Grudziądz", [node({ tag: "locality", value: "Grudziądz", start: 0, end: 9 })]),
 			{
 				defaultCountry: { country: "PL", source: "caller" },
-				spanRescore: true,
 			}
 		)
 

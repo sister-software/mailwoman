@@ -111,7 +111,7 @@ function regionOf(tree: AddressTree): AddressNode | null {
 describe("ResolveTree + adminCoherence", () => {
 	it("re-picks (region, locality) so the locality descends from the region", async () => {
 		const resolver = createWOFResolver(await makeBackend([MESSINA, MAINE, MISSOURI, PORTLAND_ME]))
-		const out = await resolver.resolveTree(portlandMeTree(), { adminCoherence: true })
+		const out = await resolver.resolveTree(portlandMeTree())
 		const loc = localityOf(out)
 
 		expect(loc?.lat).toBeCloseTo(43.66, 2)
@@ -119,27 +119,9 @@ describe("ResolveTree + adminCoherence", () => {
 		expect(loc?.metadata?.["admin_coherence_repicked"]).toBe(true)
 	})
 
-	it("Runs by default when adminCoherence is unset ( settled drift D1 — default-ON)", async () => {
-		const resolver = createWOFResolver(await makeBackend([MESSINA, MAINE, MISSOURI, PORTLAND_ME]))
-		const out = await resolver.resolveTree(portlandMeTree(), {})
-		const loc = localityOf(out)
-
-		expect(loc?.lat).toBeCloseTo(43.66, 2)
-		expect(loc?.metadata?.["admin_coherence_repicked"]).toBe(true)
-	})
-
-	it("restores the greedy result when adminCoherence is explicitly false (the opt-out)", async () => {
-		const resolver = createWOFResolver(await makeBackend([MESSINA, MAINE, MISSOURI, PORTLAND_ME]))
-		const out = await resolver.resolveTree(portlandMeTree(), { adminCoherence: false })
-		const loc = localityOf(out)
-
-		expect(loc?.lat == null || (loc.lat === 0 && loc.lon === 0)).toBe(true)
-		expect(loc?.metadata?.["admin_coherence_repicked"]).toBeUndefined()
-	})
-
 	it("does not re-pick when no same-named locality descends from any region candidate", async () => {
 		const resolver = createWOFResolver(await makeBackend([MESSINA, MAINE, MISSOURI]))
-		const out = await resolver.resolveTree(portlandMeTree(), { adminCoherence: true })
+		const out = await resolver.resolveTree(portlandMeTree())
 		const loc = localityOf(out)
 
 		expect(loc?.metadata?.["admin_coherence_repicked"]).toBeUndefined()
@@ -148,7 +130,7 @@ describe("ResolveTree + adminCoherence", () => {
 	it("ignores fuzzy (non-exact) region candidates — a Portland under Missouri must NOT match the token 'ME'", async () => {
 		const PORTLAND_MO: ResolvedPlace = { ...PORTLAND_ME, id: 31, parent_id: 30, lat: 37, lon: -93 }
 		const resolver = createWOFResolver(await makeBackend([MESSINA, MISSOURI, PORTLAND_MO]))
-		const out = await resolver.resolveTree(portlandMeTree(), { adminCoherence: true })
+		const out = await resolver.resolveTree(portlandMeTree())
 		const loc = localityOf(out)
 
 		expect(loc?.metadata?.["admin_coherence_repicked"]).toBeUndefined()
@@ -220,11 +202,11 @@ describe("ResolveTree + adminCoherence", () => {
 
 		const resolver = createWOFResolver(await makeBackend([usGeorgia, georgiaCountry, tbilisi, atlanta]))
 
-		const tb = localityOf(await resolver.resolveTree(tree("Tbilisi"), { adminCoherence: true }))
+		const tb = localityOf(await resolver.resolveTree(tree("Tbilisi")))
 		expect(tb?.lat).toBeCloseTo(41.69, 2)
 		expect(tb?.metadata?.["admin_coherence_repicked"]).toBe(true)
 
-		const at = localityOf(await resolver.resolveTree(tree("Atlanta"), { adminCoherence: true }))
+		const at = localityOf(await resolver.resolveTree(tree("Atlanta")))
 		expect(at?.lat).toBeCloseTo(33.76, 2)
 	})
 
@@ -268,7 +250,7 @@ describe("ResolveTree + adminCoherence", () => {
 		})
 
 		const resolver = createWOFResolver(await makeBackend([usGeorgia, tbilisiOrphan]))
-		const out = await resolver.resolveTree(tree(), { adminCoherence: true })
+		const out = await resolver.resolveTree(tree())
 
 		const loc = localityOf(out)
 		expect(loc?.lat).toBeCloseTo(41.69, 2)
@@ -322,7 +304,7 @@ describe("ResolveTree + adminCoherence", () => {
 		}
 
 		const resolver = createWOFResolver(await makeBackend([usGeorgia, atlanta]))
-		const out = await resolver.resolveTree(tree, { adminCoherence: true })
+		const out = await resolver.resolveTree(tree)
 
 		const loc = localityOf(out)
 		expect(loc?.lat).toBeCloseTo(33.76, 2)
