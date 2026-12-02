@@ -47,6 +47,11 @@ export const BASEMAP_INPUTS: Readonly<Record<Basemap, readonly string[]>> = {
 export const HILLSHADE_INPUTS: readonly string[] = ["international-terrain-tiles"]
 
 /**
+ * The register sources the ocean bathymetry layer reads.
+ */
+export const BATHYMETRY_INPUTS: readonly string[] = ["international-etopo-2022"]
+
+/**
  * The register sources of the 3D city models the map draws over the basemap.
  */
 export const CITY_MODEL_INPUTS: readonly string[] = ["jp-plateau-lod2-tilesets"]

@@ -27,3 +27,14 @@ export const underseaDatabasePath: PathBuilder = underseaDatabaseRoot(dataRootPa
  * vintage such as `2026-11-02/`, one per download date.
  */
 export const underseaSourcePath: PathBuilder = snapshotSourceDirectory("undersea")
+
+/**
+ * `$MAILWOMAN_DATA_ROOT/snapshots/etopo-2022-15s`, where the 288 NOAA ETOPO 2022
+ * 15-arc-second GeoTIFF tiles and their download receipt are kept.
+ */
+export const bathymetrySourcePath: PathBuilder = snapshotSourceDirectory("etopo-2022-15s")
+
+/**
+ * `$MAILWOMAN_DATA_ROOT/tiles/bathymetry`, where built bathymetry PMTiles archives live.
+ */
+export const bathymetryBuildPath: PathBuilder = dataRootPath()("tiles")("bathymetry")

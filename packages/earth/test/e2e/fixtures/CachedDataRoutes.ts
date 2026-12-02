@@ -105,14 +105,20 @@ async function fulfillFromCache(route: Route, filePath: string, rangeHeader: str
 	})
 }
 
-async function fetchAndCache(url: URL, filePath: string): Promise<void> {
+async function fetchAndCache(url: URL, filePath: string): Promise<"cached" | "no-content"> {
 	const response = await fetch(url)
+
+	if (response.status === 204) {
+		return "no-content"
+	}
 
 	if (!response.ok) {
 		throw new Error(`cache fill failed: ${response.status} ${response.statusText} for ${url.href}`)
 	}
 
 	await writeLocalBuffer(Buffer.from(await response.arrayBuffer()), filePath)
+
+	return "cached"
 }
 
 /**
@@ -150,12 +156,18 @@ export async function installDataRouteCache(page: Page): Promise<void> {
 				return route.continue()
 			}
 
+			let fillResult: "cached" | "no-content"
+
 			try {
-				await fetchAndCache(url, filePath)
+				fillResult = await fetchAndCache(url, filePath)
 			} catch {
 				// Offline or bucket trouble: let the request hit the network so the failure
 				// surfaces as the app's own load error rather than a fixture exception.
 				return route.continue()
+			}
+
+			if (fillResult === "no-content") {
+				return route.fulfill({ status: 204 })
 			}
 
 			return fulfillFromCache(route, filePath, rangeHeader)

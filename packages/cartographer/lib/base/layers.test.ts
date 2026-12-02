@@ -31,7 +31,10 @@ describe("BaseLayers ocean order", () => {
 	})
 
 	test("shades depth over the ocean fill and keeps the inland water fill", () => {
-		expect(indexOf("ocean-depth")).toBe(indexOf("ocean-fill") + 1)
+		const depthIndex = indexOf("ocean-depth")
+
+		expect(depthIndex).toBe(indexOf("ocean-fill") + 1)
+		expect(BaseLayers[depthIndex]?.type).toBe("raster")
 
 		const inland = BaseLayers.find((layer) => layer.id === "water")
 
