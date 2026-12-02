@@ -13,6 +13,7 @@ import { stringifyJSON } from "@mailwoman/core/values/json"
 import { resolvePath } from "path-ts"
 import { z } from "zod"
 
+import { type ManifestDiffMap, readManifestDiffs } from "#repo-health/ci/manifest-diff"
 import { readRelatedCITests, selectRelatedCIScope } from "#repo-health/ci/related"
 import { type CIScope, type CIWorkspace, readCIWorkspaces, selectCIScope } from "#repo-health/ci/scope"
 
@@ -70,6 +71,7 @@ export interface CIScopeInputs {
 	changed: readonly string[]
 	published: readonly string[]
 	forceFull: boolean
+	manifestDiffs?: ManifestDiffMap
 	readRelated: (changed: readonly string[], config: string) => Promise<string[]>
 }
 
@@ -86,7 +88,8 @@ export async function computeCIScope(inputs: CIScopeInputs): Promise<CIScope> {
 		inputs.files,
 		inputs.changed,
 		inputs.published,
-		inputs.forceFull
+		inputs.forceFull,
+		inputs.manifestDiffs
 	)
 
 	return selectRelatedCIScope(workspaceScope, inputs.workspaces, inputs.changed, inputs.readRelated)
@@ -167,13 +170,17 @@ export async function computeLocalCIScope(
 
 	const changed = [...new Set([...committed, ...working, ...untracked])].toSorted()
 	const allFiles = [...new Set([...files, ...untracked])]
+	const workspaces = await readCIWorkspaces(root, allFiles)
+
+	const manifestDiffs = base ? await readManifestDiffs({ root, workspaces, changed, baseRef: base, headRef: null }) : {}
 
 	const scope = await computeCIScope({
-		workspaces: await readCIWorkspaces(root, allFiles),
+		workspaces,
 		files: allFiles,
 		changed,
 		published,
 		forceFull: base == null,
+		manifestDiffs,
 		readRelated: (inputs, config) => readRelatedCITests(root, inputs, config),
 	})
 
@@ -203,13 +210,19 @@ export async function writeCIScope(root: string): Promise<CIScope> {
 		: []
 
 	const files = await trackedFiles(root)
+	const workspaces = await readCIWorkspaces(root, files)
+
+	const manifestDiffs = scoped
+		? await readManifestDiffs({ root, workspaces, changed, baseRef: base!, headRef: head! })
+		: {}
 
 	const scope = await computeCIScope({
-		workspaces: await readCIWorkspaces(root, files),
+		workspaces,
 		files,
 		changed,
 		published: await readPublishedWorkspaces(root),
 		forceFull: !scoped,
+		manifestDiffs,
 		readRelated: (inputs, config) => readRelatedCITests(root, inputs, config),
 	})
 

@@ -278,6 +278,72 @@ describe("selectCIScope", () => {
 			formal: false,
 		})
 	})
+
+	it("scopes workspace-local manifest and lockfile diffs to the workspace and its consumers", () => {
+		const scope = selectCIScope(
+			workspaces,
+			files,
+			["packages/corpus/package.json", "yarn.lock"],
+			["packages/corpus"],
+			false,
+			{
+				"packages/corpus/package.json": { workspaces: ["@mailwoman/corpus"], fullReason: null },
+				"yarn.lock": { workspaces: ["@mailwoman/corpus"], fullReason: null },
+			}
+		)
+
+		expect(scope).toMatchObject({
+			full: false,
+			reasons: [],
+			affected: ["packages/corpus"],
+			manifestAffected: ["packages/corpus"],
+			fastFiles: ["packages/corpus/lib/adapter.test.ts"],
+			slowFiles: ["packages/corpus/lib/adapter.integration.test.ts"],
+			earth: false,
+			react: false,
+			rust: false,
+			formal: false,
+			smoke: true,
+		})
+	})
+
+	it("selects rust or formal when a scoped manifest change reaches a workspace they execute via Yarn", () => {
+		const withTargets: CIWorkspace[] = [
+			...workspaces,
+			{ name: "@mailwoman/recognizer", directory: "packages/recognizer", dependencies: ["@mailwoman/core"] },
+			{ name: "@mailwoman/universe/formal", directory: "lib/formal", dependencies: ["@mailwoman/core"] },
+		]
+
+		const coreManifest = selectCIScope(withTargets, files, ["packages/core/package.json"], [], false, {
+			"packages/core/package.json": { workspaces: ["@mailwoman/core"], fullReason: null },
+		})
+
+		expect(coreManifest).toMatchObject({
+			full: false,
+			rust: true,
+			formal: true,
+		})
+
+		expect(coreManifest.manifestAffected).toContain("packages/core")
+		expect(coreManifest.manifestAffected).toContain("packages/recognizer")
+		expect(coreManifest.manifestAffected).toContain("lib/formal")
+	})
+
+	it("keeps full scope and records the classifier reason when a manifest or lockfile diff is global", () => {
+		const scope = selectCIScope(workspaces, files, ["yarn.lock"], [], false, {
+			"yarn.lock": {
+				workspaces: [],
+				fullReason:
+					"The change to yarn.lock requires every suite because non-workspace stanza vitest@npm:5.1.2 changed.",
+			},
+		})
+
+		expect(scope.full).toBe(true)
+
+		expect(scope.reasons).toEqual([
+			"The change to yarn.lock requires every suite because non-workspace stanza vitest@npm:5.1.2 changed.",
+		])
+	})
 })
 
 describe("readCIWorkspaces", () => {
