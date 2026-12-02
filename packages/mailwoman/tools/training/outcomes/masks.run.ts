@@ -7,16 +7,20 @@
  * The trainer's outcome head and hint read it beside
  * `packages/trainer/data/outcome_readings.json` (`trainer-loop/src/outcomes.rs`).
  *
- * The file holds four entries:
+ * The file holds five entries:
  *
  * - `geonames_unknown_class_ids`: the `geonames-features` ids whose GeoNames feature
  *   class (`c6`) and feature code (`c7`) map to no reading in `outcome_readings.json`.
  * - `geonames_feature_readings`: per-id reading overrides keyed by GeoNames id string for features
  *   whose reading differs from the `natural` default (`L` as `venue`, transit `S` codes as `transit`).
+ * - `wikidata_qid_readings`: per-QID reading overrides keyed by Wikidata QID for `wikidata-vital-places`
+ *   rows resolved from `landmarks.db` (`record_outcome` / `outcome_default` / `kind`).
  * - `soft_targets`: normalized sitelink-weighted distributions over `head_classes`
- *   deduplicated by Wikidata QID when `--landmarks-db` (or `--sitelinks-db`) is given.
- * - `shared_surfaces`: folded single-span surfaces written by two readings
- *   or more that have no sitelink soft target and fall back to loss masking.
+ *   deduplicated by Wikidata QID when `--landmarks-db` (or `--sitelinks-db`) is given,
+ *   emitted only when at least two readings have positive prominence and every
+ *   observed corpus reading on that surface is covered.
+ * - `shared_surfaces`: folded single-span surfaces written by two known readings
+ *   or more that have no valid sitelink soft target and fall back to loss masking.
  *
  * The fold is DuckDB's `lower(regexp_replace(trim(raw), '\s+', ' ', 'g'))`,
  * which `fold_surface` reproduces.
@@ -37,6 +41,8 @@ import {
 	buildGeonamesFeatureMasks,
 	computeSoftTargets,
 	readLandmarkSitelinkEntities,
+	readWikidataQIDReadings,
+	SINGLE_SPAN_PLACE_TAGS,
 	type GeonamesFeatureRow,
 	type OutcomeReadingTable,
 } from "./masks.ts"
@@ -88,6 +94,8 @@ await conn.run(
 )
 
 const geonamesID = `TRY_CAST(regexp_extract(source_id, '^geonames-features-([0-9]+)-', 1) AS BIGINT)`
+const wikidataQID = `NULLIF(regexp_extract(source_id, '^wikidata-vital-places-(Q[0-9]+)(?:-|$)', 1), '')`
+const singleSpanPlaceTagsSQL = SINGLE_SPAN_PLACE_TAGS.map(sql).join(", ")
 // The GeoNames dump's 19 columns: the id, then 18 read as text.
 const dumpColumns = `{${Array.from({ length: 19 }, (_, i) => `'c${i}': '${i === 0 ? "BIGINT" : "VARCHAR"}'`).join(", ")}}`
 
@@ -125,26 +133,70 @@ for (const [id, reading] of Object.entries(geonamesMasks.featureReadings)) {
 
 overrideAppender.closeSync()
 
-// Only a single-span row can be masked or soft-targeted for its surface, so only those rows keep their text.
+// Resolve per-QID readings for `wikidata-vital-places` rows from `landmarks.db` (#3543).
+let wikidataQIDReadings: Record<string, string> = {}
+
+if (sitelinksDBPath && sources.includes("wikidata-vital-places")) {
+	const wikidataIDsResult = await conn.runAndReadAll(`
+		SELECT DISTINCT ${wikidataQID} qid
+		FROM read_parquet(${files})
+		WHERE source = 'wikidata-vital-places' AND ${wikidataQID} IS NOT NULL`)
+
+	const wikidataQIDs = new Set(wikidataIDsResult.getRowObjectsJson().map((row) => String(row.qid)))
+
+	wikidataQIDReadings = readWikidataQIDReadings(volumePath(sitelinksDBPath), wikidataQIDs, table.head_classes)
+}
+
+await conn.run(`CREATE TABLE wikidata_overrides (qid VARCHAR, reading VARCHAR)`)
+const wikidataAppender = await conn.createAppender("wikidata_overrides")
+
+for (const [qid, reading] of Object.entries(wikidataQIDReadings)) {
+	wikidataAppender.appendVarchar(qid)
+	wikidataAppender.appendVarchar(reading)
+	wikidataAppender.endRow()
+}
+
+wikidataAppender.closeSync()
+
+// Only a single-span row can be masked or soft-targeted for its surface,
+// so only those rows keep their text.
+// Single-span admin-place rows (`locality`, `region`, `subregion`, `country`, etc.)
+// always read as `place` rather than `address`, matching `OutcomeReadings::target`
+// in `trainer-loop/src/outcomes.rs` (#3543).
 await conn.run(`
 	CREATE TABLE singles AS
-	SELECT p.source, coalesce(g.reading, r.reading) reading, span_tags[1] first,
+	SELECT p.source,
+		CASE
+			WHEN coalesce(g.reading, w.reading, r.reading) = 'unknown' THEN 'unknown'
+			WHEN span_tags[1] IN (${singleSpanPlaceTagsSQL}) THEN 'place'
+			ELSE coalesce(g.reading, w.reading, r.reading)
+		END reading,
+		span_tags[1] first,
 		lower(regexp_replace(trim(raw), '\\s+', ' ', 'g')) surface,
 		CASE WHEN p.source = 'geonames-features' THEN ${geonamesID} END gid
 	FROM read_parquet(${files}) p
 	JOIN readings r USING (source)
 	LEFT JOIN geonames_overrides g ON p.source = 'geonames-features' AND g.id = ${geonamesID}
+	LEFT JOIN wikidata_overrides w ON p.source = 'wikidata-vital-places' AND w.qid = ${wikidataQID}
 	WHERE len(span_tags) = 1`)
 
+// Exclude `unknown` readings from shared-surface ambiguity so unmapped rows never pollute known readings (#3543).
 await conn.run(`
 	CREATE TABLE shared AS
-	SELECT surface FROM singles
-	WHERE first <> 'postcode'
+	SELECT surface, list(DISTINCT reading ORDER BY reading) AS readings
+	FROM singles
+	WHERE first <> 'postcode' AND reading <> 'unknown'
 	GROUP BY surface HAVING count(DISTINCT reading) >= 2 ORDER BY surface`)
 
-const allSharedSurfaces = (await conn.runAndReadAll(`SELECT surface FROM shared`))
-	.getRowObjectsJson()
-	.map((r) => String(r.surface))
+const sharedRows = (await conn.runAndReadAll(`SELECT surface, readings FROM shared`)).getRowObjectsJson()
+const allSharedSurfaces = sharedRows.map((r) => String(r.surface))
+
+const corpusReadingsBySurface = new Map<string, Set<string>>(
+	sharedRows.map((r) => [
+		String(r.surface),
+		new Set((Array.isArray(r.readings) ? r.readings : []).map((value) => String(value))),
+	])
+)
 
 let softTargets: Record<string, number[]> = {}
 let remainingSharedSurfaces = allSharedSurfaces
@@ -156,7 +208,7 @@ if (sitelinksDBPath) {
 		table.head_classes
 	)
 
-	const computed = computeSoftTargets(allSharedSurfaces, entities, table.head_classes)
+	const computed = computeSoftTargets(allSharedSurfaces, entities, table.head_classes, corpusReadingsBySurface)
 
 	softTargets = computed.softTargets
 	remainingSharedSurfaces = computed.remainingSharedSurfaces
@@ -167,6 +219,7 @@ await writeLocalJSONFile(
 		corpus: values.corpus,
 		geonames_unknown_class_ids: geonamesMasks.unknownClassIDs,
 		geonames_feature_readings: geonamesMasks.featureReadings,
+		wikidata_qid_readings: wikidataQIDReadings,
 		shared_surfaces: remainingSharedSurfaces,
 		soft_targets: softTargets,
 	},
@@ -195,12 +248,13 @@ maskedAppender.closeSync()
 
 const counts = await conn.runAndReadAll(`
 	WITH multi AS (
-		SELECT coalesce(g.reading, r.reading) reading, CASE
-				WHEN coalesce(g.reading, r.reading) = 'unknown'
+		SELECT coalesce(g.reading, w.reading, r.reading) reading, CASE
+				WHEN coalesce(g.reading, w.reading, r.reading) = 'unknown'
 				THEN 'unknown-reading' ELSE 'target' END status
 		FROM read_parquet(${files}) p
 		JOIN readings r USING (source)
 		LEFT JOIN geonames_overrides g ON p.source = 'geonames-features' AND g.id = ${geonamesID}
+		LEFT JOIN wikidata_overrides w ON p.source = 'wikidata-vital-places' AND w.qid = ${wikidataQID}
 		WHERE len(span_tags) <> 1),
 	single AS (
 		SELECT reading, CASE
@@ -214,11 +268,13 @@ const counts = await conn.runAndReadAll(`
 	GROUP BY ALL ORDER BY ALL`)
 
 const overrideCount = Object.keys(geonamesMasks.featureReadings).length
+const wikidataCount = Object.keys(wikidataQIDReadings).length
 const softCount = Object.keys(softTargets).length
 
 console.log(
 	`${geonamesMasks.unknownClassIDs.length} geonames-features ids without a reading, ` +
 		`${overrideCount} geonames-features overrides, ` +
+		`${wikidataCount} wikidata-vital-places QID overrides, ` +
 		`${softCount} soft-target surfaces, ${remainingSharedSurfaces.length} masked shared surfaces`
 )
 

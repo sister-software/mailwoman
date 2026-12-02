@@ -187,22 +187,109 @@ export function buildGeonamesFeatureMasks(
 }
 
 /**
+ * Single-span administrative place tags that always resolve to the `place` reading
+ * rather than `address`, even when emitted by an address source such as `tiger`,
+ * `fragment-assay`, `fragment-fr`, `fragment-no`, or `overture-jp` (#3543).
+ *
+ * Keep lockstep parity with `SINGLE_SPAN_PLACE_TAGS` in `trainer-loop/src/outcomes.rs`.
+ */
+export const SINGLE_SPAN_PLACE_TAGS: readonly string[] = [
+	"country",
+	"region",
+	"subregion",
+	"locality",
+	"dependent_locality",
+	"neighbourhood",
+	"prefecture",
+	"municipality",
+	"district",
+	"locality_unit",
+]
+
+/**
+ * Deterministic priority for choosing one top-level identity reading when a single
+ * Wikidata QID has multiple identity assertions (#3543).
+ *
+ * Specific non-place identities take precedence over generic `venue` and `place`,
+ * so one QID never splits its sitelink prominence across multiple classes.
+ */
+const QID_READING_PRIORITY: readonly string[] = ["transit", "natural", "venue", "place", "address", "postal"]
+
+/**
+ * Picks the single primary top-level identity reading for one Wikidata QID from a set of candidate
+ * readings, preferring {@linkcode QID_READING_PRIORITY} and falling back to `headClasses` order.
+ */
+function selectPrimaryReading(readings: ReadonlySet<string>, headClasses: readonly string[]): string | null {
+	for (const candidate of QID_READING_PRIORITY) {
+		if (readings.has(candidate)) return candidate
+	}
+
+	for (const candidate of headClasses) {
+		if (readings.has(candidate)) return candidate
+	}
+
+	return null
+}
+
+/**
+ * Builds the `outcome_id -> top-level identity reading` map from the pinned vocabulary.
+ */
+function identityOutcomeIDMap(headClassSet: ReadonlySet<string>): Map<number, string> {
+	const outcomeIDToReading = new Map<number, string>()
+
+	for (const member of OUTCOME_VOCABULARY) {
+		if (member.facet !== "identity") continue
+
+		const top = topLevelReading(member.name, headClassSet)
+
+		if (top) {
+			outcomeIDToReading.set(member.id, top)
+		}
+	}
+
+	return outcomeIDToReading
+}
+
+/**
  * Computes normalized sitelink-weighted soft-target distributions over `headClasses` for
  * ambiguous single-span surfaces, deduplicating entities per surface by Wikidata QID.
  *
- * Each QID contributes `log10(sitelinks + 1)` total prominence to a surface, split equally
- * across its distinct readings if a single item has multiple top-level readings.
- * Surfaces with zero total prominence stay in `remainingSharedSurfaces` for loss masking.
+ * Each QID contributes `log10(sitelinks + 1)` to its single primary reading
+ * rather than splitting prominence across classes (#3543).
+ *
+ * A surface receives a soft target only when at least two distinct readings have
+ * positive prominence and every known corpus reading observed on that surface
+ * (when supplied via `corpusReadingsBySurface`) has positive prominence.
+ * Otherwise the surface stays in `remainingSharedSurfaces` for clean loss masking.
  */
 export function computeSoftTargets(
 	sharedSurfaces: Iterable<string>,
 	entities: Iterable<SitelinkEntity>,
-	headClasses: readonly string[]
+	headClasses: readonly string[],
+	corpusReadingsBySurface?: ReadonlyMap<string, ReadonlySet<string>>
 ): SoftTargetComputation {
 	const sharedSet = new Set<string>()
 
 	for (const surface of sharedSurfaces) {
 		sharedSet.add(foldSurface(surface))
+	}
+
+	const foldedCorpusReadings = new Map<string, Set<string>>()
+
+	if (corpusReadingsBySurface) {
+		for (const [rawSurface, readings] of corpusReadingsBySurface) {
+			const surface = foldSurface(rawSurface)
+			let set = foldedCorpusReadings.get(surface)
+
+			if (!set) {
+				set = new Set()
+				foldedCorpusReadings.set(surface, set)
+			}
+
+			for (const reading of readings) {
+				set.add(reading)
+			}
+		}
 	}
 
 	const classIndex = new Map<string, number>(headClasses.map((name, index) => [name, index]))
@@ -260,16 +347,34 @@ export function computeSoftTargets(
 
 			if (prominence <= 0 || !readings.size) continue
 
-			const share = prominence / readings.size
+			const primary = selectPrimaryReading(readings, headClasses)
 
-			for (const reading of readings) {
-				weights[classIndex.get(reading)!] = weights[classIndex.get(reading)!]! + share
+			if (!primary) continue
+
+			const index = classIndex.get(primary)!
+
+			weights[index] = weights[index]! + prominence
+		}
+
+		const nonZeroReadings = weights.filter((value) => value > 0).length
+		const requiredReadings = foldedCorpusReadings.get(surface)
+		let coversAllCorpusReadings = true
+
+		if (requiredReadings) {
+			for (const reading of requiredReadings) {
+				const index = classIndex.get(reading)
+
+				if (index != null && weights[index]! <= 0) {
+					coversAllCorpusReadings = false
+
+					break
+				}
 			}
 		}
 
 		const total = weights.reduce((sum, value) => sum + value, 0)
 
-		if (total > 0) {
+		if (total > 0 && nonZeroReadings >= 2 && coversAllCorpusReadings) {
 			softTargets[surface] = weights.map((value) => value / total)
 		} else {
 			remainingSharedSurfaces.push(surface)
@@ -289,10 +394,155 @@ function topLevelReading(outcomeName: string, headClassSet: ReadonlySet<string>)
 }
 
 /**
+ * Resolves the single primary identity reading for a `landmarks.db` QID from its
+ * `record_outcome` assertions, falling back to `outcome_default` and `landmark_name.kind`.
+ */
+function resolveLandmarkQIDReading(
+	qid: string,
+	kind: string | undefined,
+	assertedByQID: ReadonlyMap<string, ReadonlySet<string>>,
+	defaultsByKind: ReadonlyMap<string, ReadonlySet<string>>,
+	headClasses: readonly string[],
+	headClassSet: ReadonlySet<string>
+): string | null {
+	const asserted = assertedByQID.get(qid)
+
+	if (asserted?.size) {
+		return selectPrimaryReading(asserted, headClasses)
+	}
+
+	if (kind) {
+		const defaulted = defaultsByKind.get(kind)
+
+		if (defaulted?.size) {
+			return selectPrimaryReading(defaulted, headClasses)
+		}
+
+		if (kind === "settlement" && headClassSet.has("place")) return "place"
+
+		if (kind === "venue" && headClassSet.has("venue")) return "venue"
+	}
+
+	return null
+}
+
+/**
+ * Reads per-QID primary identity readings from a sealed `landmarks.db` for the
+ * `wikidata-vital-places` QIDs referenced in a corpus (#3543).
+ *
+ * Returns a QID-sorted map of `qid -> top-level reading`, omitting QIDs with no
+ * mapped identity reading so they remain masked.
+ */
+export function readWikidataQIDReadings(
+	dbPath: string,
+	targetQIDs: ReadonlySet<string>,
+	headClasses: readonly string[]
+): Record<string, string> {
+	if (!targetQIDs.size) return {}
+
+	const headClassSet = new Set(headClasses)
+
+	using db = new DatabaseClient<LandmarkSitelinkDatabase>(dbPath, { readOnly: true })
+
+	const tableRows = db.prepare("SELECT name FROM sqlite_master WHERE type = 'table'").all() as Array<{ name: string }>
+	const tables = new Set(tableRows.map((row) => String(row.name)))
+
+	if (!tables.has("landmark_name") && !tables.has("record_outcome")) return {}
+
+	const outcomeIDToReading = identityOutcomeIDMap(headClassSet)
+	const defaultsByKind = new Map<string, Set<string>>()
+
+	if (tables.has("outcome_default")) {
+		const rows = db.prepare("SELECT placetype, outcome_id FROM outcome_default").all() as Array<{
+			placetype: string
+			outcome_id: number
+		}>
+
+		for (const row of rows) {
+			const reading = outcomeIDToReading.get(Number(row.outcome_id))
+
+			if (!reading) continue
+
+			let set = defaultsByKind.get(row.placetype)
+
+			if (!set) {
+				set = new Set()
+				defaultsByKind.set(row.placetype, set)
+			}
+
+			set.add(reading)
+		}
+	}
+
+	const assertedByQID = new Map<string, Set<string>>()
+
+	if (tables.has("record_outcome")) {
+		const rows = db.prepare("SELECT qid, outcome_id FROM record_outcome").all() as Array<{
+			qid: string
+			outcome_id: number
+		}>
+
+		for (const row of rows) {
+			if (!targetQIDs.has(row.qid)) continue
+
+			const reading = outcomeIDToReading.get(Number(row.outcome_id))
+
+			if (!reading) continue
+
+			let set = assertedByQID.get(row.qid)
+
+			if (!set) {
+				set = new Set()
+				assertedByQID.set(row.qid, set)
+			}
+
+			set.add(reading)
+		}
+	}
+
+	const kindByQID = new Map<string, string>()
+
+	if (tables.has("landmark_name")) {
+		const rows = db.prepare("SELECT DISTINCT qid, kind FROM landmark_name").all() as Array<{
+			qid: string
+			kind: string
+		}>
+
+		for (const row of rows) {
+			if (!targetQIDs.has(row.qid)) continue
+
+			if (!kindByQID.has(row.qid)) {
+				kindByQID.set(row.qid, row.kind)
+			}
+		}
+	}
+
+	const readings: Record<string, string> = {}
+
+	for (const qid of [...targetQIDs].toSorted()) {
+		const reading = resolveLandmarkQIDReading(
+			qid,
+			kindByQID.get(qid),
+			assertedByQID,
+			defaultsByKind,
+			headClasses,
+			headClassSet
+		)
+
+		if (reading) {
+			readings[qid] = reading
+		}
+	}
+
+	return readings
+}
+
+/**
  * Reads sitelink prominence entities matching `targetSurfaces` from a SQLite database.
  *
  * Accepts either a sealed `landmarks.db` (`landmark_name` plus optional `record_outcome`
  * and `outcome_default` tables) or a standalone `sitelinks` table.
+ * Each QID emits one primary reading rather than splitting prominence across assertions.
  */
 export function readLandmarkSitelinkEntities(
 	dbPath: string,
@@ -309,18 +559,7 @@ export function readLandmarkSitelinkEntities(
 	const tables = new Set(tableRows.map((row) => String(row.name)))
 
 	if (tables.has("landmark_name")) {
-		const outcomeIDToReading = new Map<number, string>()
-
-		for (const member of OUTCOME_VOCABULARY) {
-			if (member.facet !== "identity") continue
-
-			const top = topLevelReading(member.name, headClassSet)
-
-			if (top) {
-				outcomeIDToReading.set(member.id, top)
-			}
-		}
-
+		const outcomeIDToReading = identityOutcomeIDMap(headClassSet)
 		const defaultsByKind = new Map<string, Set<string>>()
 
 		if (tables.has("outcome_default")) {
@@ -387,28 +626,21 @@ export function readLandmarkSitelinkEntities(
 
 			if (!matchedSurfaces.length) continue
 
-			const asserted = assertedByQID.get(row.qid)
-			const defaulted = defaultsByKind.get(row.kind)
-			let readings: Iterable<string>
+			const reading = resolveLandmarkQIDReading(
+				row.qid,
+				row.kind,
+				assertedByQID,
+				defaultsByKind,
+				headClasses,
+				headClassSet
+			)
 
-			if (asserted?.size) {
-				readings = asserted
-			} else if (defaulted?.size) {
-				readings = defaulted
-			} else if (row.kind === "settlement" && headClassSet.has("place")) {
-				readings = ["place"]
-			} else if (row.kind === "venue" && headClassSet.has("venue")) {
-				readings = ["venue"]
-			} else {
-				continue
-			}
+			if (!reading) continue
 
 			const sitelinks = Number(row.sitelinks)
 
 			for (const surface of matchedSurfaces) {
-				for (const reading of readings) {
-					entities.push({ surface, qid: row.qid, reading, sitelinks })
-				}
+				entities.push({ surface, qid: row.qid, reading, sitelinks })
 			}
 		}
 
