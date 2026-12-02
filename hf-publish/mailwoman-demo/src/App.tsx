@@ -58,170 +58,158 @@ export function App(): ReactNode {
 	const loading = runtime.loading
 	const errorMessage = parseError ?? runtime.errorMessage ?? null
 	const hasTree = Boolean((result?.tree as { roots?: unknown[] } | null)?.roots?.length)
-	const activeLabel = activeModel ? `${activeModel.repo}@${activeModel.version} · ${activeModel.backend}` : null
 
 	return (
-		<main className="hf-demo-shell">
-			<header className="hf-demo-hero">
-				<div className="hf-demo-hero__top">
-					<div>
-						<p className="hf-demo-hero__eyebrow">Sister Software · Parse-only Static Space</p>
-						<h1>Mailwoman Address Parser</h1>
-					</div>
-					<a className="hf-demo-cta" href="https://earth.mailwoman.post" target="_blank" rel="noopener noreferrer">
-						Open full map &amp; geocoder &rarr;
+		<>
+			<header className="hf-demo-masthead">
+				<nav className="hf-demo-container hf-demo-nav" aria-label="Mailwoman">
+					<a className="hf-demo-brand" href="https://mailwoman.post">
+						<span className="hf-demo-seal" aria-hidden="true" />
+						Mailwoman
 					</a>
-				</div>
-				<p className="hf-demo-hero__subtitle">
-					Runs locally in your browser via ONNX Runtime Web, loading{" "}
-					<a href="https://huggingface.co/sister-software/mailwoman-en-us" target="_blank" rel="noopener noreferrer">
-						mailwoman-en-us v12.0.0
-					</a>{" "}
-					(byte-stem) and{" "}
-					<a href="https://huggingface.co/sister-software/mailwoman-cjk" target="_blank" rel="noopener noreferrer">
-						mailwoman-cjk v0.0.3
-					</a>{" "}
-					directly from Hugging Face. No address leaves your tab.
-				</p>
+					<a className="hf-demo-map-link" href="https://earth.mailwoman.post" target="_blank" rel="noopener noreferrer">
+						Map &amp; geocoder <span aria-hidden="true">↗</span>
+					</a>
+				</nav>
 			</header>
 
-			<section className="hf-demo-panel" aria-label="Address parser">
-				<div className="mw-pipeline-explorer">
-					<div className="hf-demo-controls">
-						<VersionPicker
-							versions={HF_MODEL_VERSIONS}
-							selected={selection}
-							onSelect={(next) => {
-								setSelection(next as ModelSelection)
-								pipeline.reset()
+			<main className="hf-demo-container">
+				<header className="hf-demo-hero">
+					<h1>Address parser</h1>
+					<p>See how Mailwoman breaks an address into components. Parsing runs in your browser.</p>
+				</header>
+
+				<div className="hf-demo-workbench">
+					<section className="hf-demo-panel hf-demo-input" aria-label="Parser controls">
+						<form
+							className="mw-field"
+							onSubmit={(event) => {
+								event.preventDefault()
+								void submit()
 							}}
-							disabled={busy}
-							label="Model"
+						>
+							<label htmlFor="mw-pipeline-input">Address</label>
+							<input
+								id="mw-pipeline-input"
+								type="search"
+								autoComplete="off"
+								spellCheck={false}
+								dir="auto"
+								value={text}
+								onChange={(event) => setText(event.target.value)}
+								disabled={!runtime.ready}
+								placeholder={DEFAULT_ADDRESS}
+							/>
+							<button type="submit" disabled={!runtime.ready || busy || !text.trim()}>
+								{busy ? "Parsing…" : "Parse address"}
+							</button>
+						</form>
+
+						<PresetChips
+							caption="Examples"
+							presets={DEMO_PRESETS}
+							disabled={!runtime.ready || busy}
+							onPick={(value) => {
+								setText(value)
+								void submit(value)
+							}}
 						/>
-						{activeLabel ? <span className="hf-demo-meta">{activeLabel}</span> : null}
-					</div>
 
-					<form
-						className="mw-field"
-						onSubmit={(event) => {
-							event.preventDefault()
-							void submit()
-						}}
-					>
-						<label htmlFor="mw-pipeline-input">Address</label>
-						<input
-							id="mw-pipeline-input"
-							type="search"
-							autoComplete="off"
-							spellCheck={false}
-							value={text}
-							onChange={(event) => setText(event.target.value)}
-							disabled={!runtime.ready}
-							placeholder={DEFAULT_ADDRESS}
-						/>
-						<button type="submit" disabled={!runtime.ready || busy}>
-							{busy ? (
-								<>
-									<LoadingIndicator mode="spinner" size="small" /> Parsing…
-								</>
-							) : (
-								"Parse"
-							)}
-						</button>
-					</form>
-
-					<PresetChips
-						presets={DEMO_PRESETS}
-						disabled={!runtime.ready || busy}
-						onPick={(value) => {
-							setText(value)
-							void submit(value)
-						}}
-					/>
-
-					{loading && !runtime.ready ? (
-						<LoadingIndicator
-							mode="staged"
-							steps={loading.stepLabels.length ? loading.stepLabels : undefined}
-							activeStep={loading.stepIndex}
-							label={loading.progress}
-						/>
-					) : null}
-
-					{errorMessage ? (
-						<div className="mw-load-error">
-							<p className="mw-error">{errorMessage}</p>
-							{!runtime.ready && runtime.retryLoad ? (
-								<button type="button" className="mw-load-error__retry" onClick={runtime.retryLoad}>
-									Retry
-								</button>
+						<div className="hf-demo-model">
+							<VersionPicker
+								versions={HF_MODEL_VERSIONS}
+								selected={selection}
+								onSelect={(next) => {
+									setSelection(next as ModelSelection)
+									pipeline.reset()
+								}}
+								disabled={busy}
+								label="Model"
+							/>
+							{runtime.ready && activeModel ? (
+								<p className="hf-demo-model-info">
+									<a href={`https://huggingface.co/${activeModel.repo}`} target="_blank" rel="noopener noreferrer">
+										{`${activeModel.repo.split("/").pop()} ${activeModel.version}`}
+									</a>
+									{" · "}
+									{activeModel.backend}
+								</p>
 							) : null}
 						</div>
-					) : null}
+					</section>
 
-					{busy ? (
-						<div className="mw-result">
-							<LoadingIndicator mode="staged" steps={runtime.parseStageLabels} activeStep={parseStage} />
+					<section className="hf-demo-panel hf-demo-output" aria-labelledby="hf-demo-output-heading">
+						<div className="hf-demo-output-header">
+							<h2 id="hf-demo-output-heading">Parsed components</h2>
+							{result && !busy ? (
+								<CopyButton value={() => buildParsePayload(result, null)} label="Copy JSON" copiedLabel="Copied" />
+							) : null}
 						</div>
-					) : result ? (
-						<div className="mw-result">
-							<div className="mw-result__header">
-								<h2>Parsed components</h2>
-								<CopyButton value={() => buildParsePayload(result, null)} label="Copy JSON" copiedLabel="✓ Copied" />
+
+						{loading && !runtime.ready ? (
+							<LoadingIndicator
+								mode="staged"
+								steps={loading.stepLabels.length ? loading.stepLabels : undefined}
+								activeStep={loading.stepIndex}
+								label={loading.progress}
+							/>
+						) : null}
+
+						{errorMessage ? (
+							<div className="mw-load-error">
+								<p className="mw-error" role="alert">
+									{errorMessage}
+								</p>
+								{!runtime.ready && runtime.retryLoad ? (
+									<button type="button" className="mw-load-error__retry" onClick={runtime.retryLoad}>
+										Retry
+									</button>
+								) : null}
 							</div>
+						) : null}
 
-							{result.kindResult ? <KindBadge kindResult={result.kindResult} /> : null}
+						{busy ? (
+							<LoadingIndicator
+								mode="staged"
+								label="Parsing address…"
+								steps={runtime.parseStageLabels}
+								activeStep={parseStage}
+							/>
+						) : result ? (
+							<>
+								{result.kindResult ? <KindBadge kindResult={result.kindResult} /> : null}
+								<SpanHighlight input={result.input} nodes={result.nodes} />
+								<ComponentTable nodes={result.nodes} />
+								{result.timing ? <TimingPanel timing={result.timing} /> : null}
 
-							<SpanHighlight input={result.input} nodes={result.nodes} />
+								{hasTree ? (
+									<details className="hf-demo-details">
+										<summary>Containment tree</summary>
+										<TreeView tree={result.tree} />
+									</details>
+								) : null}
 
-							<ComponentTable nodes={result.nodes} />
-
-							{result.timing ? <TimingPanel timing={result.timing} /> : null}
-
-							{hasTree ? (
 								<details className="hf-demo-details">
-									<summary>Containment tree</summary>
-									<TreeView tree={result.tree} />
+									<summary>JSON output</summary>
+									<pre className="hf-demo-json">{buildParsePayload(result, null)}</pre>
 								</details>
-							) : null}
-
-							<details className="hf-demo-details">
-								<summary>JSON output</summary>
-								<pre className="hf-demo-json">{buildParsePayload(result, null)}</pre>
-							</details>
-						</div>
-					) : null}
+							</>
+						) : runtime.ready && !errorMessage ? (
+							<p className="hf-demo-empty">Enter an address or choose an example to see its components.</p>
+						) : null}
+					</section>
 				</div>
-			</section>
+			</main>
 
-			<footer className="hf-demo-footer">
-				<p>
-					Need coordinates, map tiles, and full administrative gazetteer resolution? Use{" "}
-					<a href="https://earth.mailwoman.post" target="_blank" rel="noopener noreferrer">
-						earth.mailwoman.post
-					</a>
-					.
-				</p>
-				<p className="hf-demo-footer__links">
-					<a href="https://mailwoman.post/docs" target="_blank" rel="noopener noreferrer">
-						Docs
-					</a>
-					<span>·</span>
-					<a href="https://github.com/sister-software/mailwoman" target="_blank" rel="noopener noreferrer">
-						GitHub
-					</a>
-					<span>·</span>
-					<a href="https://www.npmjs.com/package/mailwoman" target="_blank" rel="noopener noreferrer">
-						npm
-					</a>
-					<span>·</span>
-					<a href="https://huggingface.co/sister-software" target="_blank" rel="noopener noreferrer">
-						Sister Software on Hugging Face
-					</a>
-					<span>·</span>
-					<span>License: AGPL-3.0-only OR LicenseRef-Commercial</span>
-				</p>
+			<footer className="hf-demo-container hf-demo-footer">
+				<nav aria-label="Project links">
+					<a href="https://mailwoman.post/docs">Docs</a>
+					<a href="https://github.com/sister-software/mailwoman">GitHub</a>
+					<a href="https://www.npmjs.com/package/mailwoman">npm</a>
+					<a href="https://huggingface.co/sister-software">Sister Software on Hugging Face</a>
+				</nav>
+				<p>AGPL-3.0-only OR LicenseRef-Commercial</p>
 			</footer>
-		</main>
+		</>
 	)
 }

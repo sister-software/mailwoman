@@ -1,6 +1,7 @@
 // SPDX-FileCopyrightText: Teffen Ellis and Mailwoman contributors
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
+import "@mailwoman/react/fonts.css"
 import "@mailwoman/react/styles.css"
 import "./demo.css"
 import { StrictMode } from "react"
