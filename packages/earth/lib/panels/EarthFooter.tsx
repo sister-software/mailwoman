@@ -11,6 +11,7 @@ import { MapFooter } from "@mailwoman/react/map/chrome/MapFooter"
 import {
 	Basemap,
 	BASEMAP_INPUTS,
+	BATHYMETRY_INPUTS,
 	CITY_MODEL_INPUTS,
 	creditsFor,
 	HILLSHADE_INPUTS,
@@ -36,7 +37,12 @@ const LOADED_BASEMAP = Basemap.MailwomanBuild
  * Protomaps and MapLibre are the software that renders the map.
  */
 const BASEMAP_ATTRIBUTION = [
-	...creditsFor([...BASEMAP_INPUTS[LOADED_BASEMAP], ...HILLSHADE_INPUTS, ...CITY_MODEL_INPUTS]).map((credit) => (
+	...creditsFor([
+		...BASEMAP_INPUTS[LOADED_BASEMAP],
+		...HILLSHADE_INPUTS,
+		...BATHYMETRY_INPUTS,
+		...CITY_MODEL_INPUTS,
+	]).map((credit) => (
 		<a key={credit.sourceID} href={credit.url} target="_blank" rel="noreferrer">
 			{credit.text}
 		</a>

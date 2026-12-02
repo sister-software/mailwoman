@@ -53,12 +53,32 @@ export const OceanPalette = {
 /**
  * The depth below which the depth shading starts to darken the ocean fill, in meters.
  *
- * The bathymetry is ETOPO1 at about 1.8 km per sample, so a sample on a coast can read
- * below sea level over land: a reclaimed shore, or a narrow headland.
- * The depth shading draws over the land fill, so it stays transparent down to this depth.
- * A coastal sample rarely reads this deep.
+ * Depth shading draws over both ocean and land fills.
+ * Depths shallower than this threshold stay transparent so land pixels remain untouched.
  */
 const DEPTH_SHADING_START_M = -100
+
+/**
+ * One elevation-to-RGBA stop in the ocean depth ramp, ordered from deepest trench to shelf.
+ */
+export interface OceanDepthStop {
+	readonly elevationM: number
+	readonly rgba: readonly [red: number, green: number, blue: number, alpha: number]
+}
+
+/**
+ * The RGBA stops shared between the offline bathymetry color-relief build and the ocean palette.
+ *
+ * The transparent shelf stop uses `OceanPalette.shelf` RGB `(143, 218, 247)` with zero alpha,
+ * so bilinear and cubic interpolation toward transparency stays shelf blue without dark fringes.
+ */
+export const OCEAN_DEPTH_STOPS: readonly OceanDepthStop[] = [
+	{ elevationM: -9000, rgba: [22, 121, 201, 255] },
+	{ elevationM: -4000, rgba: [35, 150, 222, 255] },
+	{ elevationM: -1500, rgba: [53, 172, 232, 255] },
+	{ elevationM: -400, rgba: [92, 196, 242, 255] },
+	{ elevationM: DEPTH_SHADING_START_M, rgba: [143, 218, 247, 0] },
+] as const
 
 /**
  * The land fill drawn under the basemap's land while its tiles load, at globe zoom.
@@ -83,10 +103,8 @@ export const LandUnderlayLayers: LayerSpecification[] = [
  *
  * - `ocean-fill` is opaque, so a land-use polygon or boundary that runs out to sea is hidden under it.
  *   Marine reserves and city limits drawn in OSM over the water are two such cases.
- * - `ocean-depth` darkens the fill by depth with a `color-relief` layer over the
- *   ETOPO1 bathymetry in the terrain tiles.
- *   The bathymetry ends at z10 and is stretched beyond it.
- *   The shading is a smooth gradient, without relief shading, so the sea floor reads as depth of water.
+ * - `ocean-depth` darkens the fill with pre-colored RGBA tiles from NOAA ETOPO 2022 15s bathymetry.
+ *   The shading stays a smooth gradient without relief shading, so the sea floor reads as water depth.
  */
 export const OceanLayers: LayerSpecification[] = [
 	{
@@ -99,24 +117,11 @@ export const OceanLayers: LayerSpecification[] = [
 	},
 	{
 		id: OceanLayerID("ocean-depth"),
-		type: "color-relief",
+		type: "raster",
 		source: BathymetryTileSetID,
 		paint: {
-			"color-relief-color": [
-				"interpolate",
-				["linear"],
-				["elevation"],
-				-9000,
-				OceanPalette.trench,
-				-4000,
-				OceanPalette.abyss,
-				-1500,
-				OceanPalette.deep,
-				-400,
-				OceanPalette.slope,
-				DEPTH_SHADING_START_M,
-				"rgba(143, 218, 247, 0)",
-			],
+			"raster-resampling": "linear",
+			"raster-fade-duration": 0,
 		},
 	},
 ]

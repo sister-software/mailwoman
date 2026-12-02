@@ -57,16 +57,19 @@
 		}
 	},
 	"scripts": {
+		"build:bathymetry": "node tools/bathymetry.run.ts",
 		"build:layer": "node tools/build.run.ts",
 		"test": "vitest run"
 	},
 	"dependencies": {
+		"@mailwoman/cartographer": "workspace:*",
 		"@mailwoman/core": "workspace:*",
 		"@mailwoman/normalize": "workspace:*",
 		"@mailwoman/spatial": "workspace:*",
 		"@mailwoman/sqlite": "workspace:*",
 		"@sister.software/h3": "^1.1.0",
 		"kysely": "^0.29.9",
+		"mailwoman": "workspace:*",
 		"path-ts": "^2.5.0",
 		"sharp": "0.35.5"
 	},

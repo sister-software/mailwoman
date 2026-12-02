@@ -52,3 +52,21 @@ a depth for 1,175 of the 1,176 depressions. Earth reads the asset from
 `https://public.mailwoman.post/undersea/gebco-2026-11-02/v2/undersea-features.geojson`. The path is served as
 immutable, so a changed asset goes to a new path, and `PRODUCTION_CONFIG.underseaFeaturesURL` in
 `packages/earth/lib/config.ts` moves with it.
+
+## Bathymetry tiles
+
+`tools/bathymetry.run.ts` builds Earth's ocean-depth raster PMTiles archive from the NOAA NCEI ETOPO 2022
+15-arc-second ice-surface global relief model (288 15-degree GeoTIFF tiles, CC0 1.0, DOI
+`10.25921/fd45-gt74`, not for navigation).
+
+```sh
+yarn workspace @mailwoman/undersea build:bathymetry --fetch --build --max-zoom 9 --format png
+```
+
+The fetch downloads all 288 GeoTIFFs with a SHA-256 `receipt.json` into
+`$MAILWOMAN_DATA_ROOT/snapshots/etopo-2022-15s/`. The build stitches them into a virtual mosaic, warps
+float32 elevations to Web Mercator with cubic-spline resampling (`gdalwarp -r cubicspline`), applies the
+shared `OCEAN_DEPTH_STOPS` color ramp offline (`gdaldem color-relief -alpha`), builds an MBTiles pyramid
+with `average` overviews from `maxZoom` down to z0 (skipping all-transparent land tiles), and converts the
+archive to `$MAILWOMAN_DATA_ROOT/tiles/bathymetry/bathymetry.v1.pmtiles`. Pass `--publish` (with `.env`
+loaded for `RCLONE_S3_*`) to upload to `mailwoman-tiles` R2.

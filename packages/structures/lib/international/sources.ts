@@ -131,6 +131,21 @@ export const INTERNATIONAL_SOURCES: readonly StructureSource[] = [
 		note: "The tile worker serves these tiles from Cloudflare's edge cache, filling misses from `elevation-tiles-prod.s3.amazonaws.com`.",
 	},
 	{
+		sourceID: "international-etopo-2022",
+		jurisdiction: INTERNATIONAL,
+		name: "NOAA ETOPO 2022 15 Arc-Second Global Relief Model",
+		publisher: "NOAA National Centers for Environmental Information",
+		datasetURL: "https://www.ncei.noaa.gov/products/etopo-global-relief-model",
+		detail: [StructureDetail.HeightRaster],
+		formats: ["GeoTIFF"],
+		license: "international-etopo-2022",
+		attribution: "Bathymetry: NOAA NCEI ETOPO 2022 (CC0 1.0, not for navigation)",
+		attributionURL: "https://doi.org/10.25921/fd45-gt74",
+		note:
+			"`packages/undersea/tools/bathymetry.run.ts` resamples the 288 ice-surface GeoTIFF tiles with cubic spline " +
+			"and maps depths offline into a raster PMTiles archive served by the tile worker.",
+	},
+	{
 		sourceID: "international-wikimedia-commons-models",
 		jurisdiction: INTERNATIONAL,
 		name: "Wikimedia Commons 3D models linked from Wikidata P4896",
@@ -287,6 +302,24 @@ export const INTERNATIONAL_LICENSES: readonly LicenseDecision<StructureOperation
 		electedBecause:
 			"3DMR states CC0 1.0 for the model, and the Blend Swap file it was taken from states CC Zero, so both the " +
 			"uploader and the original author dedicated it.",
+		operations: permittedByGrant({
+			fetch: "CC0 1.0 §2 waives copyright, including the right to reproduce the work.",
+			convert: "CC0 1.0 §2 waives the right to adapt the work.",
+			adapt: "CC0 1.0 §2 waives the right to adapt the work.",
+			redistribute: "CC0 1.0 §2 waives the rights of distribution and public display.",
+			"commercial-sublicense": "CC0 1.0 §2 waives every right for any purpose, including commercial purposes.",
+		}),
+	},
+	{
+		licenseID: "international-etopo-2022",
+		state: LicenseReviewState.Elected,
+		electedTerms: "Creative Commons Zero 1.0 Universal Public Domain Dedication",
+		spdx: "CC0-1.0",
+		retrievedCopy: `${TERMS}/international-etopo-2022.md`,
+		retrievedAt: "2026-12-02",
+		electedBecause:
+			"NOAA NCEI metadata for DOI 10.25921/fd45-gt74 dedicates the model worldwide under CC0-1.0, excluding only " +
+			"navigation.",
 		operations: permittedByGrant({
 			fetch: "CC0 1.0 §2 waives copyright, including the right to reproduce the work.",
 			convert: "CC0 1.0 §2 waives the right to adapt the work.",

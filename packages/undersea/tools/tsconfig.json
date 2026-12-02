@@ -16,7 +16,10 @@
 		{ "path": ".." },
 		{ "path": "../sdk" },
 		// ---
+		{ "path": "../../cartographer" },
 		{ "path": "../../core" },
+		{ "path": "../../mailwoman" },
+		{ "path": "../../mailwoman/tools" },
 		{ "path": "../../spatial" },
 		{ "path": "../../sqlite" }
 	]
