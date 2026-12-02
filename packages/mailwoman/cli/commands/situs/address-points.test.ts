@@ -166,16 +166,16 @@ describe("overtureAddressLevelsProjection", () => {
 		expect(normalizeLocalityForKeyLocale(rows[1]!.locality!, streetLocaleForCountry("MX"))).toBe("cuauhtemoc")
 	})
 
-	test("projects NZ [town_city, suburb] and rural [locality] with level 1 as locality", async () => {
+	test("projects NZ [town_city, suburb] using suburb at level 2 and falling back to level 1 on rural rows", async () => {
 		const rows = await projectInDuckDB("NZ", [
 			{ id: "1", levels: ["Christchurch", "Ilam"] },
-			{ id: "2", levels: ["Auckland", "Auckland Central"] },
+			{ id: "2", levels: ["Wellington", "Miramar"] },
 			{ id: "3", levels: ["Whangaumu Bay"] },
 		])
 
 		expect(rows).toEqual([
-			{ id: "1", locality: "Christchurch", admin_code: null },
-			{ id: "2", locality: "Auckland", admin_code: null },
+			{ id: "1", locality: "Ilam", admin_code: null },
+			{ id: "2", locality: "Miramar", admin_code: null },
 			{ id: "3", locality: "Whangaumu Bay", admin_code: null },
 		])
 	})

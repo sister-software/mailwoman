@@ -158,7 +158,8 @@ export interface OvertureAddressLevelsProjection {
  * - `MX`: `[estado, municipio/localidad]` (2 levels).
  *   Level 2 is the locality, and no reader reads `admin_code`.
  * - `NZ`: `[town_city, suburb_locality]` (2 levels, or 1 level `[locality]` on rural rows, 0 postcodes).
- *   Level 1 is the city or town matching `locality`.
+ *   Level 2 (`suburb_locality`) matches how New Zealand street addresses write their
+ *   locality, falling back to level 1 on 1-level rural rows.
  * - `CZ`: `[obec]` (1 level; `postal_city` holds `část obce`).
  *   Level 1 is the municipality.
  * - `FI`: `[kunta]` (1 level).
@@ -211,7 +212,7 @@ const OVERTURE_ADDRESS_LEVELS_PROJECTIONS: Readonly<Record<string, OvertureAddre
 		adminCodeSQL: "CAST(NULL AS VARCHAR)",
 	},
 	NZ: {
-		localitySQL: "nullif(trim(address_levels[1].value), '')",
+		localitySQL: "coalesce(nullif(trim(address_levels[2].value), ''), nullif(trim(address_levels[1].value), ''))",
 		adminCodeSQL: "CAST(NULL AS VARCHAR)",
 	},
 	CZ: {
