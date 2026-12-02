@@ -97,6 +97,35 @@ const KNOWN_OBLIGATIONS: ReadonlyMap<string, readonly LicenseObligation[]> = new
 	// They state no share-alike term.
 	// Retrieved 2026-09-27 and retained at internal/strategy/rights-receipts/mx-gb-2026-09-27/mx-inegi-terminos.html.
 	["LicenseRef-INEGI-Terms", [LicenseObligation.Attribution]],
+	// The Flemish Region's Modellicentie voor gratis hergebruik Vlaanderen v1.0,
+	// governing agentschap Digitaal Vlaanderen's address register.
+	// Article 4 requires source attribution (`Bron: Digitaal Vlaanderen`) as its sole condition.
+	// Article 5 vests intellectual property in derived works in the licensee, with no share-alike term.
+	// Retrieved 2026-09-30 and retained at internal/strategy/rights-receipts/eu-inspire-addresses-2026-09-30/.
+	["LicenseRef-Vlaanderen-Gratis-Hergebruik-1.0", [LicenseObligation.Attribution]],
+	// Poland's Head Office of Geodesy and Cartography (GUGiK) publishes national address
+	// data under Article 40a of the Polish Law on Geodesy and Cartography.
+	// The INSPIRE dataset record states `Brak warunków dostępu i użytkowania` (no conditions apply).
+	// Retrieved 2026-10-01 and retained at internal/strategy/rights-receipts/eu-inspire-addresses-2026-09-30/.
+	["LicenseRef-PL-GUGiK-Open", []],
+	// Switzerland's Federal Office of Topography (swisstopo) publishes open geodata under
+	// its `Nutzungsbedingungen für kostenlose Geodaten und Geodienste (OGD)`.
+	// The terms permit use, distribution, enrichment, processing and commercial use
+	// against a mandatory source reference, with no share-alike term.
+	// Retrieved 2026-10-01 and retained at internal/strategy/rights-receipts/eu-inspire-addresses-2026-09-30/.
+	["LicenseRef-swisstopo-OGD", [LicenseObligation.Attribution]],
+	// Japan's Public Data License v1.0 (`公共データ利用規約（第1.0版）`, PDL 1.0), published by the
+	// Digital Agency and applied by MLIT to Location Reference Information (ISJ / 位置参照情報).
+	// Section 1 permits reproduction, adaptation and commercial use with attribution and no share-alike term.
+	// Section 1.7 declares compatibility with CC BY 4.0 and permits reuse under CC BY 4.0.
+	// Retrieved 2026-12-02 and retained at packages/corpus/data/licenses/jp-mlit-isj-pdl-1.0.md.
+	["LicenseRef-PDL-1.0", [LicenseObligation.Attribution]],
+	// The `Statistics Canada Open Licence`, governing the National Address Register.
+	// The grant permits worldwide, royalty-free use, reproduction, adaptation,
+	// distribution, sale and sublicensing of the Information and Value-added Products
+	// against source acknowledgement, with no share-alike term.
+	// Retrieved 2026-12-02 and retained at `packages/corpus/data/licenses/ca-statcan-open-licence.md`.
+	["LicenseRef-StatCan-Open-Licence", [LicenseObligation.Attribution]],
 	// The GEBCO undersea gazetteer, under the operator's own election of 2026-11-02 (#2896).
 	// GEBCO and NOAA NCEI publish it with a citation request and no stated restriction.
 	// The disclaimer excludes only navigation and safety-at-sea use.

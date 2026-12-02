@@ -25275,6 +25275,66 @@
 			"source_url": "https://data.gov.tw/dataset/171571",
 			"notes": "Read on 2026-11-21; the decision is recorded in license-decisions.json. Acceptance basis: publisher-grant (Open Government Data License, version 1.0). 31,990 points in address-points-tw.db (Overture 2026-06-17.0) and 31,996 rows of addresses-tw.parquet, which the overture-tw corpus source reads.",
 			"origin": "2026-11-21_rights_review"
+		},
+		{
+			"iso2": "AT",
+			"sector": "property_building",
+			"source": "Adressregister Relationale Tabelle Stichtagsdaten (address points, through OpenAddresses at/countrywide and Overture addresses)",
+			"owner": "Bundesamt für Eich- und Vermessungswesen (BEV)",
+			"role": "OBSERVATION",
+			"authority_basis": "BEV maintains Austria's statutory Adressregister from municipal filings and publishes periodic snapshot downloads under CC BY 4.0",
+			"access": "Overture addresses theme, dataset `at/countrywide` / `OpenAddresses/Bundesamt für Eich- und Vermessungswesen` (2,523,030 rows in 2026-11-18.0)",
+			"license": "Free",
+			"geometry": "Y",
+			"status": "VERIFIED_CORPUS",
+			"source_url": "https://www.bev.gv.at/Services/Downloads/Produktbezogene-Downloads/Unentgeltliche-Produkte/Adressregister.html",
+			"notes": "Primary BEV download page retrieved 2026-12-02 and archived at packages/corpus/data/licenses/at-bev-adressregister-cc-by-4.0.md.",
+			"origin": "2026-12-02_rights_review"
+		},
+		{
+			"iso2": "CA",
+			"sector": "property_building",
+			"source": "National Address Register (address points, through OpenAddresses and Overture addresses)",
+			"owner": "Statistics Canada",
+			"role": "OBSERVATION",
+			"authority_basis": "Statistics Canada compiles and publishes the National Address Register under the Statistics Canada Open Licence",
+			"access": "Overture addresses theme, dataset `OpenAddresses/Statistics Canada` (11,546,819 rows in 2026-05-20.0)",
+			"license": "Free",
+			"geometry": "Y",
+			"status": "VERIFIED_CORPUS",
+			"source_url": "https://www.statcan.gc.ca/en/terms-conditions/open-licence",
+			"notes": "Primary Statistics Canada Open Licence page retrieved 2026-12-02 and archived at packages/corpus/data/licenses/ca-statcan-open-licence.md.",
+			"origin": "2026-12-02_rights_review"
+		},
+		{
+			"iso2": "CA",
+			"sector": "property_building",
+			"source": "Adresses Québec (address points, through OpenAddresses and Overture addresses)",
+			"owner": "Ministère des Ressources naturelles et des Forêts",
+			"role": "OBSERVATION",
+			"authority_basis": "Québec's MRNF maintains Adresses Québec and publishes it on Données Québec under CC BY 4.0",
+			"access": "Overture addresses theme, dataset `OpenAddresses/Le ministère des Ressources naturelles et des Forêts` (5,247,256 rows in 2026-05-20.0)",
+			"license": "Free",
+			"geometry": "Y",
+			"status": "VERIFIED_CORPUS",
+			"source_url": "https://www.donneesquebec.ca/recherche/api/3/action/package_show?id=adresses-quebec",
+			"notes": "Primary Données Québec CKAN record and license page retrieved 2026-12-02 and archived at packages/corpus/data/licenses/ca-qc-mrnf-cc-by-4.0.md.",
+			"origin": "2026-12-02_rights_review"
+		},
+		{
+			"iso2": "JP",
+			"sector": "property_building",
+			"source": "Location Reference Information (ISJ / 位置参照情報, through OpenAddresses and Overture addresses)",
+			"owner": "Ministry of Land, Infrastructure, Transport and Tourism (MLIT)",
+			"role": "OBSERVATION",
+			"authority_basis": "MLIT publishes Japan's block-level and cho-aza-level Location Reference Information (ISJ) under Public Data License v1.0 (PDL 1.0), compatible with CC BY 4.0",
+			"access": "Overture addresses theme, dataset `OpenAddresses/Japanese Ministry of Land, Infrastructure and Transport` (19,587,926 rows in 2026-06-17.0)",
+			"license": "Free",
+			"geometry": "Y",
+			"status": "VERIFIED_CORPUS",
+			"source_url": "https://nlftp.mlit.go.jp/ksj/other/agreement.html",
+			"notes": "Primary ISJ page, MLIT terms page, and Digital Agency PDL 1.0 text retrieved 2026-12-02 and archived at packages/corpus/data/licenses/jp-mlit-isj-pdl-1.0.md.",
+			"origin": "2026-12-02_rights_review"
 		}
 	]
 }

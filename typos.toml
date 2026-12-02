@@ -657,3 +657,9 @@ extend-words = { organisation = "organisation", localisation = "localisation" }
 # Spanish street-type abbreviation `cll` (`calle`) and Dutch thoroughfare word `singel`.
 extend-glob = ["thoroughfare-classes.ts", "canonical.ts"]
 extend-words = { cll = "cll", singel = "singel" }
+
+[type.overture-publishers]
+# Upstream Overture address publisher names: Portugal's Instituto Nacional de Estatística (INE)
+# and Québec's Ministère des Ressources naturelles et des Forêts.
+extend-glob = ["national-overture.ts", "address-points.test.ts"]
+extend-words = { INE = "INE", instituto = "instituto", Ressources = "Ressources" }
