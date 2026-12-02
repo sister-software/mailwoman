@@ -50,6 +50,18 @@ const EARTH_KIND = "earth"
 const LABEL_PADDING_PX = 12
 
 /**
+ * Delay before a map click drops a marker, in milliseconds.
+ *
+ * This delay lets a drag, pan, or double-click cancel the click before a marker appears.
+ */
+const PICK_DELAY_MS = 180
+
+/**
+ * Pointer travel between press and click, in CSS pixels, that counts as a drag rather than a click.
+ */
+const DRAG_THRESHOLD_PX = 5
+
+/**
  * What a click landed on.
  */
 export interface MapPick {
@@ -319,7 +331,9 @@ function pickAt(map: MapInstance, event: MapLayerMouseEvent, layers: string[]): 
 }
 
 /**
- * Routes every map click to `onPick` with what it landed on, and shows a pointer over a label.
+ * Routes deliberate map clicks to `onPick` with what they landed on, and shows a pointer over a label.
+ *
+ * A brief delay lets a drag, pan, or double-click cancel marker placement before `onPick` runs.
  */
 export function useMapPick(map: MapInstance | null, onPick: (pick: MapPick) => void): void {
 	// The subscription depends only on the map.
@@ -338,13 +352,62 @@ export function useMapPick(map: MapInstance | null, onPick: (pick: MapPick) => v
 			layers = labelLayerIDs(map)
 		}
 
+		let pickTimer: ReturnType<typeof setTimeout> | null = null
+		let downPoint: { x: number; y: number } | null = null
+		let dragged = false
+
+		const cancelPendingPick = () => {
+			if (pickTimer !== null) {
+				clearTimeout(pickTimer)
+				pickTimer = null
+			}
+		}
+
+		const markDragged = () => {
+			dragged = true
+			downPoint = null
+			cancelPendingPick()
+		}
+
+		const onPointerPress = (event: { point?: { x: number; y: number } }) => {
+			cancelPendingPick()
+			dragged = false
+			downPoint = event.point ? { x: event.point.x, y: event.point.y } : null
+		}
+
 		const onClick = (event: MapLayerMouseEvent) => {
-			pick(pickAt(map, event, layers))
+			cancelPendingPick()
+
+			const movedTooFar =
+				downPoint !== null && Math.hypot(event.point.x - downPoint.x, event.point.y - downPoint.y) > DRAG_THRESHOLD_PX
+
+			downPoint = null
+
+			if (dragged || movedTooFar) {
+				dragged = false
+
+				return
+			}
+
+			const picked = pickAt(map, event, layers)
+
+			pickTimer = setTimeout(() => {
+				pickTimer = null
+				pick(picked)
+			}, PICK_DELAY_MS)
 		}
 
 		let frame = 0
 
 		const onMove = (event: MapLayerMouseEvent) => {
+			if (
+				downPoint !== null &&
+				Math.hypot(event.point.x - downPoint.x, event.point.y - downPoint.y) > DRAG_THRESHOLD_PX
+			) {
+				dragged = true
+				cancelPendingPick()
+			}
+
 			if (frame) return
 
 			frame = requestAnimationFrame(() => {
@@ -361,15 +424,33 @@ export function useMapPick(map: MapInstance | null, onPick: (pick: MapPick) => v
 		}
 
 		map.on("styledata", readLayers)
+		map.on("mousedown", onPointerPress)
+		map.on("touchstart", onPointerPress)
+		map.on("dragstart", markDragged)
+		map.on("movestart", markDragged)
+		map.on("zoomstart", markDragged)
+		map.on("rotatestart", markDragged)
+		map.on("pitchstart", markDragged)
+		map.on("dblclick", markDragged)
 		map.on("click", onClick)
 		map.on("mousemove", onMove)
 
 		return () => {
+			cancelPendingPick()
+
 			if (frame) {
 				cancelAnimationFrame(frame)
 			}
 
 			map.off("styledata", readLayers)
+			map.off("mousedown", onPointerPress)
+			map.off("touchstart", onPointerPress)
+			map.off("dragstart", markDragged)
+			map.off("movestart", markDragged)
+			map.off("zoomstart", markDragged)
+			map.off("rotatestart", markDragged)
+			map.off("pitchstart", markDragged)
+			map.off("dblclick", markDragged)
 			map.off("click", onClick)
 			map.off("mousemove", onMove)
 			map.getCanvas().style.cursor = ""

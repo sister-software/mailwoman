@@ -1,11 +1,13 @@
 // SPDX-FileCopyrightText: Teffen Ellis and Mailwoman contributors
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
+import type { ParseResult, ResolvedPlaceView } from "@mailwoman/core/pipeline/client-result"
 import { coordinatePairText } from "@mailwoman/spatial/point/text"
 import type React from "react"
 import { type ReactNode, useCallback, useEffect, useRef, useState } from "react"
 import type { MapInstance } from "react-map-gl/maplibre"
 
+import { cx } from "#common/cx"
 import { useMapBearing } from "#map/camera/useMapBearing"
 import type { UseCompareState } from "#map/geocoder/useCompareState"
 import type { UseGeocode } from "#map/geocoder/useGeocode"
@@ -17,7 +19,6 @@ import { LoadingIndicator } from "../../common/LoadingIndicator.tsx"
 import type { Preset } from "../../common/PresetChips.tsx"
 import { DebugInfo } from "../chrome/DebugInfo.tsx"
 import { LoadLedgerList } from "../chrome/LoadLedgerList.tsx"
-import { MapChipRow } from "../chrome/MapChipRow.tsx"
 import { MapCompass } from "../chrome/MapCompass.tsx"
 import { MapControlButton, MapControlGroup, MapControlStack } from "../chrome/MapControlStack.tsx"
 import { MapProgressBar } from "../chrome/MapProgressBar.tsx"
@@ -71,7 +72,7 @@ export interface GeocoderControlsProps {
 	developer?: boolean
 }
 
-type SheetName = "about" | "layers" | "developer" | null
+type SheetName = "about" | "examples" | "layers" | "developer" | null
 
 /**
  * The media query for the bottom-drawer layout.
@@ -90,6 +91,43 @@ const DRAG_TRAVEL_PX = 3
 const OVERSCROLL_PROMOTE_PX = 8
 
 /**
+ * Mean component confidence below which a resolved parse triggers "Did you mean:" suggestions.
+ */
+const LOW_COMPONENT_CONFIDENCE = 0.65
+
+/**
+ * Input-kind confidence below which a parse triggers "Did you mean:" suggestions.
+ */
+const LOW_KIND_CONFIDENCE = 0.5
+
+/**
+ * Reports whether `result` resolved with low confidence or failed to resolve a place.
+ */
+function isLowConfidenceResult(result: ParseResult, selectedCandidate: ResolvedPlaceView | null): boolean {
+	if (!selectedCandidate) return true
+
+	if (selectedCandidate.tier != null) return false
+
+	if (result.matches?.length && result.matches.every((match) => !match.matched)) return true
+
+	if (typeof selectedCandidate.score === "number" && selectedCandidate.score <= 0) return true
+
+	const confidences = result.nodes
+		.map((node) => node.confidence)
+		.filter((confidence): confidence is number => typeof confidence === "number")
+
+	if (confidences.length) {
+		const mean = confidences.reduce((sum, value) => sum + value, 0) / confidences.length
+
+		if (mean < LOW_COMPONENT_CONFIDENCE) return true
+	}
+
+	if (result.kindResult && result.kindResult.confidence < LOW_KIND_CONFIDENCE) return true
+
+	return false
+}
+
+/**
  * Renders the host's ambient overlay through a component boundary so callback
  * props aren't treated as invoked during render.
  */
@@ -100,6 +138,22 @@ function AmbientSlot({
 	openTarget,
 }: AmbientContext & { render: (context: AmbientContext) => ReactNode }): ReactNode {
 	return render({ map, idle, openTarget })
+}
+
+/**
+ * Renders the host's custom result block through a component boundary.
+ */
+function ResultSlot({
+	render,
+	result,
+	selectedCandidate,
+	selectedCandidateIndex,
+	onSelectCandidate,
+	openTarget,
+}: Parameters<NonNullable<GeocoderPanels["result"]>>[0] & {
+	render: NonNullable<GeocoderPanels["result"]>
+}): ReactNode {
+	return render({ result, selectedCandidate, selectedCandidateIndex, onSelectCandidate, openTarget })
 }
 
 /**
@@ -173,12 +227,17 @@ export function GeocoderControls({
 		sheetDragRef.current = { startY: clientY, startHeight: sheet.getBoundingClientRect().height, moved: false }
 	}, [])
 
-	// The whole header is the grab target, except the search input and the close button.
+	// The whole header is the grab target, except the search input and header action buttons.
 	const onHeaderPointerDown = useCallback(
 		(event: React.PointerEvent<HTMLDivElement>) => {
 			if (!isDrawerLayout()) return
 
-			if (event.target instanceof Element && event.target.closest("input, .mw-map-sheet__close")) return
+			if (
+				event.target instanceof Element &&
+				event.target.closest("input, .mw-map-search-action, .mw-map-sheet__close")
+			) {
+				return
+			}
 
 			beginSheetDrag(event.clientY, event.pointerId)
 		},
@@ -526,6 +585,9 @@ export function GeocoderControls({
 	// The model download doesn't open the result panel.
 	// The progress bar reports it instead.
 	const showSheet = Boolean(busy || result || errorMessage) && !resultDismissed
+	const resultMatchesInput = Boolean(showSheet && result && !busy && geocode.text.trim() === result.input.trim())
+	const showSuggestions = !resultMatchesInput || (result != null && isLowConfidenceResult(result, selectedCandidate))
+	const suggestionCaption = resultMatchesInput ? "Did you mean:" : "Suggestions:"
 
 	// The control rail hides while the drawer is raised above its collapsed height.
 	const drawerRaised =
@@ -562,13 +624,13 @@ export function GeocoderControls({
 				{...(sheetHeight === null ? {} : { style: { maxHeight: `${Math.round(sheetHeight)}px` } })}
 			>
 				{/*
-				 * The header holds the grab bar and search field.
+				 * The header holds the mobile grab bar and search field.
 				 * It stays pinned while the result scrolls.
 				 */}
 				<div className="mw-map-panel__header" onPointerDown={onHeaderPointerDown}>
-					<div className="mw-map-panel__grip">
-						{/* The handle appears only with a result, because there's no content to expand without one. */}
-						{showSheet ? (
+					{/* The handle appears only with a result on narrow drawer layouts. */}
+					{showSheet ? (
+						<div className="mw-map-panel__grip">
 							<button
 								type="button"
 								className="mw-map-sheet__handle"
@@ -583,76 +645,71 @@ export function GeocoderControls({
 									toggleDetent()
 								}}
 							/>
-						) : null}
+						</div>
+					) : null}
+
+					<div className="mw-map-panel__search-row">
+						<form
+							className="mw-map-panel__search"
+							onSubmit={(event) => {
+								event.preventDefault()
+								runQuery(geocode.text)
+							}}
+						>
+							{/*
+							 * The search bar has no trailing control because `type="search"`
+							 * provides a native clear button.
+							 *
+							 * An empty field clears the result, its pin and the URL's query,
+							 * so that button is the one way to clear a search.
+							 */}
+							<MapSearchBar label="Search addresses" leading={<SearchGlyph />} busy={busy}>
+								<input
+									id="mw-pipeline-input"
+									type="search"
+									aria-label="Address"
+									value={geocode.text}
+									onChange={(event) => {
+										const text = event.target.value
+
+										geocode.setText(text)
+
+										if (text === "") {
+											clearQuery()
+										}
+									}}
+									// Focus selects the value only while it equals the placeholder, so typing replaces it.
+									onFocus={(event) => {
+										if (placeholder && event.currentTarget.value === placeholder) {
+											event.currentTarget.select()
+										}
+									}}
+									disabled={!runtime.ready}
+									placeholder={placeholder}
+									// An address is full of proper nouns and codes the browser's dictionary lacks.
+									spellCheck={false}
+									onKeyDown={autocomplete.onInputKeyDown}
+									{...autocomplete.inputProps}
+								/>
+							</MapSearchBar>
+						</form>
+
+						{panels.searchAction}
 					</div>
-
-					<form
-						className="mw-map-panel__search"
-						onSubmit={(event) => {
-							event.preventDefault()
-							runQuery(geocode.text)
-						}}
-					>
-						{/*
-						 * The search bar has no trailing control because `type="search"`
-						 * provides a native clear button.
-						 *
-						 * An empty field clears the result, its pin and the URL's query,
-						 * so that button is the one way to clear a search.
-						 */}
-						<MapSearchBar label="Search addresses" leading={<SearchGlyph />} busy={busy}>
-							<input
-								id="mw-pipeline-input"
-								type="search"
-								aria-label="Address"
-								value={geocode.text}
-								onChange={(event) => {
-									const text = event.target.value
-
-									geocode.setText(text)
-
-									if (text === "") {
-										clearQuery()
-									}
-								}}
-								// Focus selects the value only while it equals the placeholder, so typing replaces it.
-								onFocus={(event) => {
-									if (placeholder && event.currentTarget.value === placeholder) {
-										event.currentTarget.select()
-									}
-								}}
-								disabled={!runtime.ready}
-								placeholder={placeholder}
-								// An address is full of proper nouns and codes the browser's dictionary lacks.
-								spellCheck={false}
-								onKeyDown={autocomplete.onInputKeyDown}
-								{...autocomplete.inputProps}
-							/>
-						</MapSearchBar>
-					</form>
 				</div>
 
 				<div className="mw-map-panel__body" ref={bodyRef}>
-					<PlaceAutocomplete
-						suggestions={autocomplete.suggestions}
-						activeIndex={autocomplete.activeIndex}
-						onPick={autocomplete.pick}
-						onHover={autocomplete.setActiveIndex}
-						listboxID={autocomplete.listboxID}
-						optionID={autocomplete.optionID}
-					/>
-
-					<MapChipRow
-						chips={chips}
-						label="Example addresses"
-						activeValue={geocode.text}
-						disabled={!runtime.ready || busy}
-						onPick={(value) => {
-							geocode.setText(value)
-							geocode.reset()
-							runQuery(value)
-						}}
-					/>
+					{showSuggestions ? (
+						<PlaceAutocomplete
+							suggestions={autocomplete.suggestions}
+							activeIndex={autocomplete.activeIndex}
+							onPick={autocomplete.pick}
+							onHover={autocomplete.setActiveIndex}
+							listboxID={autocomplete.listboxID}
+							optionID={autocomplete.optionID}
+							caption={suggestionCaption}
+						/>
+					) : null}
 
 					{panels.bias}
 
@@ -679,18 +736,21 @@ export function GeocoderControls({
 								</div>
 							) : result ? (
 								panels.result ? (
-									panels.result({
-										result,
-										selectedCandidate,
-										selectedCandidateIndex: geocode.selectedCandidateIndex,
-										onSelectCandidate: geocode.selectCandidate,
-									})
+									<ResultSlot
+										render={panels.result}
+										result={result}
+										selectedCandidate={selectedCandidate}
+										selectedCandidateIndex={geocode.selectedCandidateIndex}
+										onSelectCandidate={geocode.selectCandidate}
+										openTarget={openTarget}
+									/>
 								) : (
 									<ResultPanel
 										result={result}
 										selectedCandidate={selectedCandidate}
 										selectedCandidateIndex={geocode.selectedCandidateIndex}
 										onSelectCandidate={geocode.selectCandidate}
+										onOpenTarget={openTarget}
 										extras={panels.extras}
 										failure={panels.failure}
 									/>
@@ -719,6 +779,24 @@ export function GeocoderControls({
 						<span aria-hidden="true">i</span>
 					</MapControlButton>
 
+					{chips.length ? (
+						<MapControlButton
+							label="Example addresses"
+							active={openSheet === "examples"}
+							onPress={() => toggleSheet("examples")}
+						>
+							<svg viewBox="0 0 20 20" width="16" height="16" aria-hidden="true" focusable="false">
+								<path
+									d="M5 3.5h10a1 1 0 0 1 1 1v12.5l-6-3.4-6 3.4V4.5a1 1 0 0 1 1-1Z"
+									fill="none"
+									stroke="currentColor"
+									strokeWidth="1.6"
+									strokeLinejoin="round"
+								/>
+							</svg>
+						</MapControlButton>
+					) : null}
+
 					{panels.layers ? (
 						<MapControlButton label="Map layers" active={openSheet === "layers"} onPress={() => toggleSheet("layers")}>
 							<span aria-hidden="true">≡</span>
@@ -742,6 +820,38 @@ export function GeocoderControls({
 			{openSheet === "about" ? (
 				<MapSheet title="About" onClose={closeSheet}>
 					{panels.header}
+				</MapSheet>
+			) : null}
+
+			{openSheet === "examples" ? (
+				<MapSheet title="Examples" onClose={closeSheet}>
+					<div className="mw-map-examples" role="group" aria-label="Example addresses">
+						{chips.map((chip) => {
+							const value = chip.value ?? chip.label
+							const active = value === geocode.text
+
+							return (
+								<button
+									key={value}
+									type="button"
+									className={cx("mw-map-example-item", active && "mw-map-example-item--active")}
+									aria-pressed={active}
+									disabled={!runtime.ready || busy}
+									onClick={() => {
+										closeSheet()
+										geocode.setText(value)
+										geocode.reset()
+										runQuery(value)
+									}}
+								>
+									<span className="mw-map-example-item__label">{chip.label}</span>
+									{chip.value && chip.value !== chip.label ? (
+										<span className="mw-map-example-item__value">{chip.value}</span>
+									) : null}
+								</button>
+							)
+						})}
+					</div>
 				</MapSheet>
 			) : null}
 

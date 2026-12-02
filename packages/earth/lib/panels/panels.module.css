@@ -143,22 +143,9 @@
 	}
 }
 
-/* #region Device-location bias row */
-
-/*
- * The geo-bias chip's own row. It used to reuse `.mw-map-chiprow`, which carries an overflow-scroll and a 2rem edge
- * fade sized for a dozen example chips — on a single button that only faded the right edge of "Use my location".
- */
-.biasRow {
-	display: flex;
-	flex-wrap: wrap;
-	align-items: center;
-	gap: 0.4rem;
-	padding: 0.15rem;
-}
+/* #region Device-location bias notice */
 
 .biasError {
-	flex: 1 1 100%;
 	margin: 0;
 	padding: 0.3rem 0.5rem;
 	border: 1px solid var(--ss-color-emphasis-300);

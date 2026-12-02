@@ -4,7 +4,7 @@
 import { describe, expect, test } from "vitest"
 
 import type { Gazetteer } from "#explorers/Gazette/gazetteer"
-import { resolvePlaceTarget, wikidataIDForPlace } from "#runtime/place/target"
+import { lookupPlaceWikidataID, resolvePlaceTarget } from "#runtime/place/target"
 
 function makeFakeGazetteer(
 	rows: Array<Record<string, unknown>>,
@@ -112,7 +112,7 @@ describe("resolvePlaceTarget", () => {
 
 		expect(place?.id).toBe(9_000_002_622_320)
 		expect(place?.placetype).toBe("country")
-		expect(wikidataIDForPlace(place)).toBe("Q4628")
+		expect(await lookupPlaceWikidataID(place!, async () => null)).toBe("Q4628")
 	})
 
 	test("keeps an OSM-only clicked feature anchored to its coordinates instead of jumping to a distant namesake", async () => {

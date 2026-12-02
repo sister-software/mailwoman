@@ -23,15 +23,11 @@ const GEO_BIAS_MESSAGE: Record<GeoBiasError, string> = {
 	unsupported: "This browser does not offer a device location. The map view is still biasing results.",
 }
 
-export interface GeoBiasRowProps {
+export interface GeoBiasControlProps {
 	/**
 	 * Whether a device location is currently applied as a bias.
 	 */
 	active: boolean
-	/**
-	 * Why the last attempt failed, or `null`.
-	 */
-	error: GeoBiasError | null
 	/**
 	 * Toggle the device-location bias.
 	 */
@@ -39,29 +35,49 @@ export interface GeoBiasRowProps {
 }
 
 /**
- * The chip avoids `.mw-map-chiprow` (whose overflow-scroll and edge-fade mask is built for a dozen chips)
- * and gives a failure its own line, because a denial turns the chip back off identically
- * to a manual toggle and the browser won't prompt again.
+ * Reticle icon button placed beside the search input to toggle device-location bias.
  */
-export const GeoBiasRow: React.FC<GeoBiasRowProps> = ({ active, error, onToggle }) => (
-	<div className={styles.biasRow}>
-		<button
-			type="button"
-			className="mw-map-chip"
-			aria-pressed={active}
-			title="Add your device location as a soft proximity hint, in addition to the map view. Never a filter — a strong population signal still wins."
-			onClick={onToggle}
-		>
-			{active ? "Using your location" : "Use my location"}
-		</button>
-
-		{error ? (
-			<p className={styles.biasError} role="status">
-				{GEO_BIAS_MESSAGE[error]}
-			</p>
-		) : null}
-	</div>
+export const GeoBiasButton: React.FC<GeoBiasControlProps> = ({ active, onToggle }) => (
+	<button
+		type="button"
+		className="mw-map-search-action"
+		aria-label={active ? "Using your location" : "Use my location"}
+		aria-pressed={active}
+		title={
+			active
+				? "Using your device location as a proximity hint. Press to turn off."
+				: "Use my location as a soft proximity hint alongside the map view."
+		}
+		onClick={onToggle}
+	>
+		<svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true" focusable="false">
+			<circle cx="10" cy="10" r="5" fill="none" stroke="currentColor" strokeWidth="1.7" />
+			<line x1="10" y1="2" x2="10" y2="5" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" />
+			<line x1="10" y1="15" x2="10" y2="18" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" />
+			<line x1="2" y1="10" x2="5" y2="10" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" />
+			<line x1="15" y1="10" x2="18" y2="10" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" />
+			{active ? <circle cx="10" cy="10" r="2" fill="currentColor" /> : null}
+		</svg>
+	</button>
 )
+
+export interface GeoBiasNoticeProps {
+	/**
+	 * Why the last attempt failed, or `null`.
+	 */
+	error: GeoBiasError | null
+}
+
+/**
+ * Renders the device-location error banner only when an attempt fails.
+ * The panel body stays empty while no error is present.
+ */
+export const GeoBiasNotice: React.FC<GeoBiasNoticeProps> = ({ error }) =>
+	error ? (
+		<p className={styles.biasError} role="status">
+			{GEO_BIAS_MESSAGE[error]}
+		</p>
+	) : null
 
 export interface CalibrationToggleProps {
 	checked: boolean

@@ -136,19 +136,61 @@ function nearView(map: MapInstance, [longitude, latitude]: readonly [number, num
  */
 const TREE_MIN_ZOOM = 14
 
+interface MapLibreCameraInternals {
+	_camera?: {
+		transform?: Record<string, unknown>
+		projectedCamera?: {
+			height?: number
+			width?: number
+			elevation?: number
+			nearZ?: number
+			farZ?: number
+		}
+	}
+	getCanvas?: () => HTMLCanvasElement
+}
+
 /**
  * Exposes MapLibre 6's camera transform as `map.transform`.
  *
- * `@deck.gl/mapbox` 9.4 reads `map.transform` for the viewport size and clip planes.
- * MapLibre 6 keeps that object at `map._camera.transform`, so this property points the overlay there.
+ * `@deck.gl/mapbox` 9.4 reads `height`, `elevation`, `_nearZ`, and `_farZ` from `map.transform`.
+ * MapLibre 6.20 moved those metrics to `map._camera.projectedCamera`.
  */
 function exposeTransform(map: MapInstance): void {
 	if ("transform" in map) return
 
+	const adapter = {
+		get height(): number {
+			const internals = map as MapInstance & MapLibreCameraInternals
+
+			return internals._camera?.projectedCamera?.height ?? internals.getCanvas?.().clientHeight ?? 0
+		},
+		get width(): number {
+			const internals = map as MapInstance & MapLibreCameraInternals
+
+			return internals._camera?.projectedCamera?.width ?? internals.getCanvas?.().clientWidth ?? 0
+		},
+		get elevation(): number {
+			const internals = map as MapInstance & MapLibreCameraInternals
+
+			return internals._camera?.projectedCamera?.elevation ?? 0
+		},
+		get _nearZ(): number | undefined {
+			const internals = map as MapInstance & MapLibreCameraInternals
+
+			return internals._camera?.projectedCamera?.nearZ
+		},
+		get _farZ(): number | undefined {
+			const internals = map as MapInstance & MapLibreCameraInternals
+
+			return internals._camera?.projectedCamera?.farZ
+		},
+	}
+
 	Object.defineProperty(map, "transform", {
 		configurable: true,
-		get(this: { _camera: { transform: unknown } }) {
-			return this._camera.transform
+		get(this: MapLibreCameraInternals) {
+			return this._camera?.transform ?? adapter
 		},
 	})
 }

@@ -110,7 +110,13 @@ export class GeocoderFixture {
 	}
 
 	async clickExample(label: string): Promise<void> {
-		await this.page.locator(`button:has-text("${label}")`).first().click()
+		const button = this.page.locator(`button:has-text("${label}")`).first()
+
+		if (!(await button.isVisible())) {
+			await this.page.getByLabel("Example addresses").click()
+		}
+
+		await button.click()
 	}
 
 	async submit(): Promise<void> {

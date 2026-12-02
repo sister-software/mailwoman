@@ -252,8 +252,8 @@ export const MailwomanBaseFlavor: Flavor = {
 
 	// #region Base
 	// The `earth` layer fills every landmass, so the background shows only where a tile hasn't loaded.
-	// On the globe that's mostly open sea, and the deep-water color hides the loading tile.
-	background: "#597eb0",
+	// This shade matches `OceanPalette.abyss` so the unloaded globe sphere blends into the open ocean.
+	background: "#2396de",
 	earth: GuideMapPalette.ground,
 
 	park_a: GuideMapPalette.lawn,

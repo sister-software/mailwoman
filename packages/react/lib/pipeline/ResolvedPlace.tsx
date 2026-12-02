@@ -7,13 +7,57 @@
  */
 
 import type { ResolvedPlaceView } from "@mailwoman/core/pipeline/client-result"
-import type { ReactNode } from "react"
+import { Fragment, type MouseEvent, type ReactNode } from "react"
+
+import type { WOFLinkTarget } from "./MatchTable.tsx"
+
+/**
+ * One parent entry along a resolved WOF place's containment chain.
+ */
+export interface PlaceHierarchyStep {
+	id: number
+	name: string
+	placetype: string
+	depth: number
+}
 
 export interface ResolvedPlaceProps {
 	place: ResolvedPlaceView
+	/**
+	 * Ancestors of `place` ordered from immediate parent upward.
+	 */
+	ancestors?: ReadonlyArray<PlaceHierarchyStep>
+	/**
+	 * Called on a plain primary click on a WOF id or ancestor link so the map queries that feature in place.
+	 */
+	onOpenTarget?: (target: WOFLinkTarget) => void
 }
 
-export function ResolvedPlace({ place }: ResolvedPlaceProps): ReactNode {
+function wofPermalink(name: string, wofID: number): string {
+	return `/?q=${encodeURIComponent(name)}&place=wof:${wofID}`
+}
+
+function isPlainPrimaryClick(event: MouseEvent<HTMLAnchorElement>): boolean {
+	return event.button === 0 && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey
+}
+
+export function ResolvedPlace({ place, ancestors, onOpenTarget }: ResolvedPlaceProps): ReactNode {
+	const openWOF = (
+		event: MouseEvent<HTMLAnchorElement>,
+		target: { id: number; name: string; placetype: string | null }
+	) => {
+		if (!onOpenTarget || !isPlainPrimaryClick(event)) return
+
+		event.preventDefault()
+
+		onOpenTarget({
+			name: target.name,
+			placetype: target.placetype,
+			lngLat: null,
+			wofID: target.id,
+		})
+	}
+
 	return (
 		<div className="mw-resolved">
 			<h2>Resolved place</h2>
@@ -35,7 +79,41 @@ export function ResolvedPlace({ place }: ResolvedPlaceProps): ReactNode {
 				) : place.id > 0 ? (
 					<>
 						<dt>WOF id</dt>
-						<dd>{place.id}</dd>
+						<dd>
+							<a
+								className="mw-place-link"
+								href={wofPermalink(place.name, place.id)}
+								onClick={(event) => openWOF(event, place)}
+							>
+								{place.id}
+							</a>
+						</dd>
+					</>
+				) : null}
+				{ancestors?.length ? (
+					<>
+						<dt>hierarchy</dt>
+						<dd>
+							<nav className="mw-hierarchy-trail" aria-label="Place hierarchy">
+								{ancestors.map((ancestor, index) => (
+									<Fragment key={ancestor.id}>
+										{index > 0 ? (
+											<span className="mw-hierarchy-trail__sep" aria-hidden="true">
+												›
+											</span>
+										) : null}
+										<a
+											className="mw-place-link"
+											href={wofPermalink(ancestor.name, ancestor.id)}
+											title={ancestor.placetype}
+											onClick={(event) => openWOF(event, ancestor)}
+										>
+											{ancestor.name}
+										</a>
+									</Fragment>
+								))}
+							</nav>
+						</dd>
 					</>
 				) : null}
 				<dt>coords</dt>

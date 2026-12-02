@@ -123,36 +123,84 @@ test("picks English display names, extracts feature IDs, and includes POIs and u
 
 	const picks: MapPick[] = []
 
-	renderComponent(<Harness map={map} onPick={(picked) => picks.push(picked)} />)
+	vi.useFakeTimers()
 
-	fire("click", { point: { x: 100, y: 200 }, lngLat: { lng: -6.8, lat: 62.1 } })
-	fire("click", { point: { x: 300, y: 400 }, lngLat: { lng: 61.4, lat: 21.9 } })
+	try {
+		renderComponent(<Harness map={map} onPick={(picked) => picks.push(picked)} />)
 
-	expect(picks).toHaveLength(2)
+		fire("click", { point: { x: 100, y: 200 }, lngLat: { lng: -6.8, lat: 62.1 } })
+		expect(picks).toHaveLength(0)
 
-	expect(picks[0]).toEqual({
-		kind: "label",
-		name: "Faroe Islands",
-		placetype: "country",
-		lngLat: [-6.9, 62],
-		wikidataID: "Q4628",
+		vi.advanceTimersByTime(200)
+		expect(picks).toHaveLength(1)
+
+		fire("click", { point: { x: 300, y: 400 }, lngLat: { lng: 61.4, lat: 21.9 } })
+		vi.advanceTimersByTime(200)
+		expect(picks).toHaveLength(2)
+
+		expect(picks[0]).toEqual({
+			kind: "label",
+			name: "Faroe Islands",
+			placetype: "country",
+			lngLat: [-6.9, 62],
+			wikidataID: "Q4628",
+		})
+
+		expect(picks[1]).toEqual({
+			kind: "label",
+			name: "Oman Abyssal Plain",
+			placetype: "abyssal plain",
+			lngLat: [61.5, 22],
+			underseaID: "gebco-42",
+		})
+
+		const layers = queriedLayerSets[0] ?? []
+
+		expect(layers).toContain("pois")
+		expect(layers).toContain("undersea/undersea-line-labels")
+		expect(layers).toContain("undersea/undersea-point-labels")
+		expect(layers).toContain("places_country")
+		expect(layers).not.toContain("planet.v4/oneway-arrows")
+		expect(layers).not.toContain("roads_oneway")
+		expect(layers).not.toContain("roads_shields")
+	} finally {
+		vi.useRealTimers()
+	}
+})
+
+test("cancels marker placement when a click turns into a drag or double-click", () => {
+	const { map, fire } = makeFakeMap({
+		layers: [],
+		query: () => [],
 	})
 
-	expect(picks[1]).toEqual({
-		kind: "label",
-		name: "Oman Abyssal Plain",
-		placetype: "abyssal plain",
-		lngLat: [61.5, 22],
-		underseaID: "gebco-42",
-	})
+	const picks: MapPick[] = []
 
-	const layers = queriedLayerSets[0] ?? []
+	vi.useFakeTimers()
 
-	expect(layers).toContain("pois")
-	expect(layers).toContain("undersea/undersea-line-labels")
-	expect(layers).toContain("undersea/undersea-point-labels")
-	expect(layers).toContain("places_country")
-	expect(layers).not.toContain("planet.v4/oneway-arrows")
-	expect(layers).not.toContain("roads_oneway")
-	expect(layers).not.toContain("roads_shields")
+	try {
+		renderComponent(<Harness map={map} onPick={(picked) => picks.push(picked)} />)
+
+		// Pointer travel beyond the drag threshold suppresses the click.
+		fire("mousedown", { point: { x: 100, y: 100 }, lngLat: { lng: 0, lat: 0 } })
+		fire("mousemove", { point: { x: 112, y: 100 }, lngLat: { lng: 0.1, lat: 0 } })
+		fire("click", { point: { x: 112, y: 100 }, lngLat: { lng: 0.1, lat: 0 } })
+		vi.advanceTimersByTime(300)
+		expect(picks).toHaveLength(0)
+
+		// A drag or double-click during the delay cancels the pending pick.
+		fire("mousedown", { point: { x: 200, y: 200 }, lngLat: { lng: 1, lat: 1 } })
+		fire("click", { point: { x: 200, y: 200 }, lngLat: { lng: 1, lat: 1 } })
+		fire("dragstart", {})
+		vi.advanceTimersByTime(300)
+		expect(picks).toHaveLength(0)
+
+		fire("mousedown", { point: { x: 220, y: 220 }, lngLat: { lng: 2, lat: 2 } })
+		fire("click", { point: { x: 220, y: 220 }, lngLat: { lng: 2, lat: 2 } })
+		fire("dblclick", {})
+		vi.advanceTimersByTime(300)
+		expect(picks).toHaveLength(0)
+	} finally {
+		vi.useRealTimers()
+	}
 })

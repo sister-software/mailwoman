@@ -11,11 +11,21 @@
  */
 
 import type { ParseResult, ResolvedPlaceView } from "@mailwoman/core/pipeline/client-result"
+import type { LandmarkLookup } from "@mailwoman/core/resolver"
 import { isOverturePartID } from "@mailwoman/core/resolver/synthetic-id-ranges"
 import type { PlaceTarget } from "@mailwoman/react/map"
+import type { PlaceHierarchyStep } from "@mailwoman/react/pipeline/ResolvedPlace"
+import { type LandmarkSource, RemoteLandmarkLookup } from "@mailwoman/resolver-wof-wasm/remote/landmark"
 import { haversine } from "@mailwoman/spatial/geometries/point/distance"
 
-import { type Gazetteer, nameKeyOf, placesNamed, sprIDsMatchingWikidata } from "#explorers/Gazette/gazetteer"
+import {
+	ancestorsOf,
+	type Gazetteer,
+	nameKeyOf,
+	placesNamed,
+	sprIDsMatchingWikidata,
+	wikidataIDFor,
+} from "#explorers/Gazette/gazetteer"
 import type { PlaceRow } from "#explorers/Gazette/helpers"
 import { loadUnderseaIndex, underseaPlaceView } from "#runtime/undersea"
 
@@ -43,7 +53,7 @@ function recordWikidataID(place: ResolvedPlaceView, qid: string | null | undefin
 /**
  * Reads any Wikidata QID recorded on `place` during resolution, or `null`.
  */
-export function wikidataIDForPlace(place: ResolvedPlaceView | null | undefined): string | null {
+function wikidataIDForPlace(place: ResolvedPlaceView | null | undefined): string | null {
 	return place ? (wikidataByPlace.get(place) ?? null) : null
 }
 
@@ -284,5 +294,67 @@ export function placeTargetResult(input: string, place: ResolvedPlaceView, looku
 		candidates: [place],
 		fstActive: false,
 		fstProvenance: null,
+	}
+}
+
+/**
+ * Resolves a Wikidata QID for `place`, preferring any side-channel QID before probing `concordances`.
+ */
+export async function lookupPlaceWikidataID(
+	place: ResolvedPlaceView,
+	getGazetteer: () => Promise<Gazetteer | null>
+): Promise<string | null> {
+	const recorded = wikidataIDForPlace(place)
+
+	if (recorded) return recorded
+
+	if (place.id <= 0) return null
+
+	const gazetteer = await getGazetteer()
+
+	return gazetteer ? wikidataIDFor(gazetteer, place.id) : null
+}
+
+/**
+ * Reads the WOF containment chain of `sprID` from its immediate parent upward.
+ */
+export async function lookupPlaceAncestors(
+	sprID: number,
+	getGazetteer: () => Promise<Gazetteer | null>
+): Promise<ReadonlyArray<PlaceHierarchyStep>> {
+	if (!Number.isSafeInteger(sprID) || sprID <= 0) return []
+
+	const gazetteer = await getGazetteer()
+
+	if (!gazetteer) return []
+
+	const rows = await ancestorsOf(gazetteer, sprID).catch(() => [])
+
+	return rows
+		.filter((row) => row.sprID !== sprID && row.name.trim().length > 0)
+		.map((row) => ({
+			id: row.sprID,
+			name: row.name,
+			placetype: row.placetype,
+			depth: row.depth,
+		}))
+}
+
+/**
+ * Reads one landmark layer, and keeps a search working when the Worker doesn't answer.
+ *
+ * The layers improve a bare place name, and the page geocodes offline without them.
+ * A failed read goes to the console with its layer, and the gazetteer's own answer stands.
+ */
+export function landmarkLayer(baseURL: URL, source: LandmarkSource): LandmarkLookup {
+	const lookup = new RemoteLandmarkLookup(baseURL, source)
+
+	return {
+		find: (name) =>
+			lookup.find(name).catch((error: unknown) => {
+				console.warn(`The ${source} landmark layer did not answer for the name "${name}"`, error)
+
+				return []
+			}),
 	}
 }

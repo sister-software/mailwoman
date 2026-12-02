@@ -3,43 +3,55 @@
 
 /*
  * Life with PlayStation–inspired ambient viewport overlay anchored at bottom-right.
- * Uses a soft black-to-transparent gradient scrim rather than a boxed card so headlines
- * and place summaries read cleanly over both bright land and ocean without dominating the map.
+ * Uses a wide right-to-left scrim with a feathered upper edge so headlines and place summaries
+ * read clearly over bright land and ocean while fading smoothly on enter and exit.
  */
 .container {
 	position: absolute;
 	right: 0;
 	bottom: calc(var(--mw-map-footer-height) + var(--mw-safe-area-bottom));
-	z-index: 2;
-	width: min(26rem, 40vw);
-	padding: 3.5rem 1.25rem 1rem 3.75rem;
+	z-index: 3;
+	width: min(35rem, 52vw);
+	padding: 4.5rem 1.5rem 1.25rem 6.5rem;
 	box-sizing: border-box;
-	background: radial-gradient(
-		ellipse 100% 100% at 100% 100%,
+	background: linear-gradient(
+		to left,
 		rgba(8, 12, 20, 0.86) 0%,
-		rgba(8, 12, 20, 0.56) 52%,
-		rgba(8, 12, 20, 0) 76%
+		rgba(8, 12, 20, 0.72) 48%,
+		rgba(8, 12, 20, 0.34) 76%,
+		rgba(8, 12, 20, 0) 100%
 	);
+	-webkit-mask-image: linear-gradient(to bottom, transparent 0%, rgba(0, 0, 0, 0.35) 2.2rem, black 4.5rem);
+	mask-image: linear-gradient(to bottom, transparent 0%, rgba(0, 0, 0, 0.35) 2.2rem, black 4.5rem);
 	color: #f4f7fb;
 	text-shadow: 0 1px 3px rgba(0, 0, 0, 0.65);
 	pointer-events: none;
-	animation: ambientFadeIn 0.35s ease-out;
+	opacity: 0;
+	visibility: hidden;
+	transform: translateY(6px);
+	transition:
+		opacity 0.22s ease,
+		transform 0.22s ease,
+		visibility 0s linear 0.22s;
 }
 
-@keyframes ambientFadeIn {
-	from {
-		opacity: 0;
-		transform: translateY(6px);
-	}
-	to {
-		opacity: 1;
-		transform: translateY(0);
-	}
+.visible {
+	opacity: 1;
+	visibility: visible;
+	transform: translateY(0);
+	transition:
+		opacity 0.22s ease,
+		transform 0.22s ease,
+		visibility 0s linear 0s;
 }
 
 .inner {
 	display: grid;
-	gap: 0.5rem;
+	gap: 0.6rem;
+	pointer-events: none;
+}
+
+.visible .inner {
 	pointer-events: auto;
 }
 
@@ -55,27 +67,30 @@
 	font-weight: 700;
 	letter-spacing: 0.08em;
 	text-transform: uppercase;
-	color: rgba(244, 247, 251, 0.78);
+	color: rgba(244, 247, 251, 0.8);
 }
 
 .dismiss {
 	display: inline-flex;
 	align-items: center;
 	justify-content: center;
-	width: 1.5rem;
-	height: 1.5rem;
+	width: 1.6rem;
+	height: 1.6rem;
 	padding: 0;
 	border: 0;
 	border-radius: var(--ss-radius-tag);
-	background: transparent;
-	color: rgba(244, 247, 251, 0.72);
+	background: rgba(255, 255, 255, 0.08);
+	color: rgba(244, 247, 251, 0.82);
 	font-size: 1rem;
 	line-height: 1;
 	cursor: pointer;
+	transition:
+		background 0.14s ease,
+		color 0.14s ease;
 }
 
 .dismiss:hover {
-	background: rgba(255, 255, 255, 0.14);
+	background: rgba(255, 255, 255, 0.2);
 	color: #ffffff;
 }
 
@@ -87,44 +102,88 @@
 .placeBlock {
 	display: grid;
 	grid-template-columns: minmax(0, 1fr) auto;
-	gap: 0.6rem;
+	gap: 0.75rem;
 	align-items: start;
 }
 
 .placeText {
 	display: grid;
-	gap: 0.2rem;
+	gap: 0.25rem;
 	min-width: 0;
 }
 
-.placeButton {
-	padding: 0;
-	border: 0;
-	background: transparent;
+.placeLink {
 	color: #ffffff;
 	font-family: var(--ss-font-family-heading);
-	font-size: 1.05rem;
+	font-size: 1.1rem;
 	font-weight: 700;
 	line-height: 1.25;
-	text-align: left;
+	text-decoration: none;
 	text-shadow: inherit;
 	cursor: pointer;
 }
 
-.placeButton:hover {
+.placeLink:hover {
 	text-decoration: underline;
 }
 
-.placeButton:focus-visible {
+.placeLink:focus-visible {
 	outline: 2px solid var(--ss-color-primary);
 	outline-offset: 2px;
 	border-radius: var(--ss-radius-tag);
 }
 
+.placeActions {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 0.65rem;
+	margin-top: 0.15rem;
+}
+
+.exploreLink,
+.externalLink {
+	display: inline-flex;
+	align-items: center;
+	font-size: 0.76rem;
+	font-weight: 600;
+	text-decoration: none;
+	border-radius: var(--ss-radius-tag);
+	transition:
+		background 0.14s ease,
+		color 0.14s ease;
+}
+
+.exploreLink {
+	padding: 0.22rem 0.55rem;
+	background: rgba(255, 255, 255, 0.16);
+	color: #ffffff;
+}
+
+.exploreLink:hover {
+	background: rgba(255, 255, 255, 0.26);
+	color: #ffffff;
+}
+
+.externalLink {
+	color: rgba(244, 247, 251, 0.82);
+}
+
+.externalLink:hover {
+	color: #ffffff;
+	text-decoration: underline;
+}
+
+.exploreLink:focus-visible,
+.externalLink:focus-visible {
+	outline: 2px solid var(--ss-color-primary);
+	outline-offset: 2px;
+}
+
 .description {
 	margin: 0;
-	font-size: 0.76rem;
-	color: rgba(244, 247, 251, 0.8);
+	font-size: 0.78rem;
+	color: rgba(244, 247, 251, 0.82);
 }
 
 .description::first-letter {
@@ -133,52 +192,68 @@
 
 .extract {
 	margin: 0;
-	font-size: 0.8rem;
-	line-height: 1.42;
+	font-size: 0.82rem;
+	line-height: 1.44;
 	color: rgba(244, 247, 251, 0.92);
 	display: -webkit-box;
 	-webkit-line-clamp: 3;
 	-webkit-box-orient: vertical;
 	overflow: hidden;
+	user-select: text;
 }
 
 .thumb {
-	width: 4rem;
-	height: 4rem;
+	width: 4.5rem;
+	height: 4.5rem;
 	border-radius: var(--ss-radius-global);
 	object-fit: cover;
-	border: 1px solid rgba(255, 255, 255, 0.2);
+	border: 1px solid rgba(255, 255, 255, 0.22);
 }
 
 .headlines {
 	display: grid;
-	gap: 0.4rem;
+	gap: 0.25rem;
 	margin: 0;
 	padding: 0;
 	list-style: none;
 }
 
 .headlineItem {
-	display: grid;
-	gap: 0.08rem;
+	margin: 0;
 }
 
 .headlineLink {
+	display: grid;
+	gap: 0.12rem;
+	padding: 0.35rem 0.5rem;
+	margin-inline: -0.5rem;
+	border-radius: var(--ss-radius-tag);
 	color: #f4f7fb;
-	font-size: 0.82rem;
-	font-weight: 600;
-	line-height: 1.3;
 	text-decoration: none;
+	transition:
+		background 0.14s ease,
+		color 0.14s ease;
 }
 
 .headlineLink:hover {
-	text-decoration: underline;
+	background: rgba(255, 255, 255, 0.12);
 	color: #ffffff;
+}
+
+.headlineLink:focus-visible {
+	outline: 2px solid var(--ss-color-primary);
+	outline-offset: 1px;
+}
+
+.headlineTitle {
+	font-size: 0.83rem;
+	font-weight: 600;
+	line-height: 1.32;
 }
 
 .headlineMeta {
 	font-size: 0.7rem;
-	color: rgba(244, 247, 251, 0.72);
+	color: rgba(244, 247, 251, 0.74);
 }
 
 @media (max-width: 767px) {
@@ -188,7 +263,9 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-	.container {
-		animation: none;
+	.container,
+	.visible {
+		transition: none;
+		transform: none;
 	}
 }

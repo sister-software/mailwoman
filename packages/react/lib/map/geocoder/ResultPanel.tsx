@@ -10,8 +10,8 @@ import { CopyButton } from "../../common/CopyButton.tsx"
 import { KindBadge } from "../../common/KindBadge.tsx"
 import { CandidatePicker } from "../../pipeline/CandidatePicker.tsx"
 import { ComponentTable } from "../../pipeline/ComponentTable.tsx"
-import { MatchTable } from "../../pipeline/MatchTable.tsx"
-import { ResolvedPlace } from "../../pipeline/ResolvedPlace.tsx"
+import { MatchTable, type WOFLinkTarget } from "../../pipeline/MatchTable.tsx"
+import { type PlaceHierarchyStep, ResolvedPlace } from "../../pipeline/ResolvedPlace.tsx"
 
 export interface ResultPanelProps {
 	result: ParseResult
@@ -21,6 +21,14 @@ export interface ResultPanelProps {
 	selectedCandidate: ResolvedPlaceView | null
 	selectedCandidateIndex: number
 	onSelectCandidate: (index: number) => void
+	/**
+	 * Ancestors of `selectedCandidate` ordered from parent upward for WOF hierarchy traversal.
+	 */
+	ancestors?: ReadonlyArray<PlaceHierarchyStep>
+	/**
+	 * Intercepts plain primary clicks on WOF match and hierarchy links to query that feature in place.
+	 */
+	onOpenTarget?: (target: WOFLinkTarget) => void
 	/**
 	 * Host-injected heavy visualizers (span highlight, tree, timing, …), rendered from the result.
 	 */
@@ -39,6 +47,8 @@ export function ResultPanel({
 	selectedCandidate,
 	selectedCandidateIndex,
 	onSelectCandidate,
+	ancestors,
+	onOpenTarget,
 	extras,
 	failure,
 }: ResultPanelProps): ReactNode {
@@ -61,14 +71,14 @@ export function ResultPanel({
 
 			{result.matches?.length ? (
 				<>
-					<h2>Matched in the data</h2>
-					<MatchTable matches={result.matches} />
+					<h2>Gazetteer matches</h2>
+					<MatchTable matches={result.matches} onOpenTarget={onOpenTarget} />
 				</>
 			) : null}
 
 			{selectedCandidate ? (
 				<>
-					<ResolvedPlace place={selectedCandidate} />
+					<ResolvedPlace place={selectedCandidate} ancestors={ancestors} onOpenTarget={onOpenTarget} />
 					{result.candidates.length > 1 ? (
 						<CandidatePicker
 							candidates={result.candidates}

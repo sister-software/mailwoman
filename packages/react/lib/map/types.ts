@@ -212,6 +212,10 @@ export interface ResultContext {
 	selectedCandidate: ResolvedPlaceView | null
 	selectedCandidateIndex: number
 	onSelectCandidate: (index: number) => void
+	/**
+	 * Populates the search field with `target`'s display name and resolves `target` into the results pane.
+	 */
+	openTarget: (target: PlaceTarget) => void
 }
 
 /**
@@ -234,7 +238,11 @@ export interface GeocoderPanels {
 	 */
 	footer?: ReactNode
 	/**
-	 * A device-location / proximity-bias control, rendered between the query form and the autocomplete list.
+	 * Rendered to the right of the search bar inside the panel header, such as a reticle location button.
+	 */
+	searchAction?: ReactNode
+	/**
+	 * A device-location / proximity-bias status or control rendered below the search bar.
 	 *
 	 * Host-owned because the geolocation permission feeds {@link GeocoderRuntime.runParseWithBias}.
 	 */

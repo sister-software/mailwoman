@@ -19,10 +19,15 @@ import { useConnectivity } from "@mailwoman/react/network/ReachabilityProvider"
 import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 
 import type { EarthConfig } from "#config"
-import { type Gazetteer, openGazetteer, wikidataIDFor } from "#explorers/Gazette/gazetteer"
+import { type Gazetteer, openGazetteer } from "#explorers/Gazette/gazetteer"
 import { pageSearchParam } from "#routes"
 import { BROWSER_PROVIDER_ID, type LocalFallbackQuery } from "#runtime/local-fallback"
-import { placeTargetResult, resolvePlaceTarget, wikidataIDForPlace } from "#runtime/place/target"
+import {
+	lookupPlaceAncestors,
+	lookupPlaceWikidataID,
+	placeTargetResult,
+	resolvePlaceTarget,
+} from "#runtime/place/target"
 import { locatePointQuery, pointQueryResult } from "#runtime/point/place"
 import { loadPointReader } from "#runtime/point/point-reader"
 import { REMOTE_PARSE_STAGE_LABELS, remoteGeocode } from "#runtime/remote-geocoder"
@@ -225,20 +230,14 @@ export function useRemoteGeocoderRuntime(
 		[ensureGazetteer]
 	)
 
+	const getGazetteer = useCallback(() => ensureGazetteer().catch(() => null), [ensureGazetteer])
+
 	const lookupWikidataID = useCallback(
-		async (place: ResolvedPlaceView): Promise<string | null> => {
-			const recorded = wikidataIDForPlace(place)
-
-			if (recorded) return recorded
-
-			if (place.id <= 0) return null
-
-			const gazetteer = await ensureGazetteer().catch(() => null)
-
-			return gazetteer ? wikidataIDFor(gazetteer, place.id) : null
-		},
-		[ensureGazetteer]
+		(place: ResolvedPlaceView) => lookupPlaceWikidataID(place, getGazetteer),
+		[getGazetteer]
 	)
+
+	const lookupAncestors = useCallback((sprID: number) => lookupPlaceAncestors(sprID, getGazetteer), [getGazetteer])
 
 	const runParseWithBias = useCallback(
 		async (
@@ -340,5 +339,6 @@ export function useRemoteGeocoderRuntime(
 		reloadGazetteer: null,
 		reloadModel: null,
 		lookupWikidataID,
+		lookupAncestors,
 	}
 }

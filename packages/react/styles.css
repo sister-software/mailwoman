@@ -1452,16 +1452,20 @@
 	}
 
 	/*
-	 * The header holds the grab bar and search field outside the scroll container so rubber-band
+	 * The header holds the mobile grab bar and search row outside the scroll container so rubber-band
 	 * overscroll in the body never pulls the heading away from the panel's top edge.
 	 */
 	.mw-map-panel__header {
 		flex: 0 0 auto;
 		display: grid;
 		gap: var(--ss-spacing-2);
-		padding: var(--ss-spacing-3) var(--ss-spacing-3) var(--ss-spacing-2);
+		padding: var(--ss-spacing-2) var(--ss-spacing-3);
 		background: var(--ss-color-background-raised);
 		border-bottom: 1px solid var(--ss-color-emphasis-300);
+	}
+
+	.mw-map-panel__header:has(+ .mw-map-panel__body:empty) {
+		border-bottom: 0;
 	}
 
 	.mw-map-panel__body {
@@ -1477,16 +1481,15 @@
 		padding: var(--ss-spacing-2) var(--ss-spacing-3) var(--ss-spacing-3);
 	}
 
+	.mw-map-panel__body:empty {
+		display: none;
+	}
+
 	/*
-	 * The grab bar's own row, inside the header.
-	 *
-	 * no MINIMUM on the desktop column: the row holds a handle that only the drawer offers and a close that only a
-	 * result offers, so on a desktop with nothing found it holds nothing — and a minimum drew that nothing as a band
-	 * of empty glass above the search field. Its height is whatever it is carrying; the drawer rule below puts a
-	 * minimum back, where the handle is the thing being reached for.
+	 * The grab bar appears only in the narrow bottom-drawer layout below, so on desktop it takes no grid row or gap.
 	 */
 	.mw-map-panel__grip {
-		display: flex;
+		display: none;
 		align-items: center;
 		justify-content: center;
 		min-height: 0;
@@ -1497,9 +1500,128 @@
 		gap: var(--ss-spacing-2);
 	}
 
-	/* The form around the field carries no margin of its own; the header's grid sets the spacing. */
+	.mw-map-panel__search-row {
+		display: flex;
+		align-items: stretch;
+		gap: var(--ss-spacing-2);
+	}
+
+	/* The form around the field carries no margin of its own; the row sets the spacing. */
 	.mw-map-panel__search {
+		flex: 1;
+		min-width: 0;
 		margin: 0;
+	}
+
+	.mw-map-search-action {
+		flex: 0 0 auto;
+		display: inline-flex;
+		align-items: center;
+		justify-content: center;
+		min-width: 2.4rem;
+		padding: 0 var(--ss-spacing-2);
+		border: 1px solid var(--ss-color-emphasis-300);
+		border-radius: var(--ss-radius-tag);
+		background: var(--ss-color-background-raised);
+		color: var(--ss-color-content-secondary);
+		cursor: pointer;
+	}
+
+	.mw-map-search-action:hover {
+		background: var(--ss-color-emphasis-100);
+		border-color: var(--ss-color-emphasis-400);
+		color: var(--ss-color-content);
+	}
+
+	.mw-map-search-action[aria-pressed="true"] {
+		background: color-mix(in srgb, var(--ss-color-primary) 16%, var(--ss-color-background-raised));
+		border-color: var(--ss-color-primary);
+		color: var(--ss-color-primary);
+	}
+
+	.mw-map-search-action:focus-visible {
+		outline: 2px solid var(--ss-color-primary);
+		outline-offset: 2px;
+	}
+
+	.mw-place-link {
+		color: var(--ss-color-primary);
+		text-decoration: none;
+		font-weight: var(--ss-font-weight-semibold);
+	}
+
+	.mw-place-link:hover {
+		text-decoration: underline;
+	}
+
+	.mw-place-link:focus-visible {
+		outline: 2px solid var(--ss-color-primary);
+		outline-offset: 2px;
+		border-radius: var(--ss-radius-tag);
+	}
+
+	.mw-hierarchy-trail {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: 0.25rem 0.35rem;
+	}
+
+	.mw-hierarchy-trail__sep {
+		color: var(--ss-color-content-secondary);
+		user-select: none;
+	}
+
+	.mw-map-examples {
+		display: grid;
+		gap: var(--ss-spacing-2);
+	}
+
+	.mw-map-example-item {
+		display: grid;
+		gap: 0.15rem;
+		width: 100%;
+		padding: var(--ss-spacing-2) var(--ss-spacing-3);
+		border: 1px solid var(--ss-color-emphasis-300);
+		border-radius: var(--ss-radius-global);
+		background: var(--ss-color-background-raised);
+		color: var(--ss-color-content);
+		text-align: left;
+		cursor: pointer;
+	}
+
+	.mw-map-example-item:hover:not(:disabled) {
+		border-color: var(--ss-color-primary);
+		background: var(--ss-color-emphasis-100);
+	}
+
+	.mw-map-example-item--active {
+		border-color: var(--ss-color-primary);
+		background: color-mix(in srgb, var(--ss-color-primary) 10%, var(--ss-color-background-raised));
+	}
+
+	.mw-map-example-item:disabled {
+		opacity: 0.55;
+		cursor: not-allowed;
+	}
+
+	.mw-map-example-item:focus-visible {
+		outline: 2px solid var(--ss-color-primary);
+		outline-offset: 2px;
+	}
+
+	.mw-map-example-item__label {
+		font-size: var(--mw-font-size-body);
+		font-weight: var(--ss-font-weight-semibold);
+		color: var(--ss-color-content);
+	}
+
+	.mw-map-example-item__value {
+		font-size: var(--mw-font-size-caption);
+		color: var(--ss-color-content-secondary);
+		overflow: hidden;
+		text-overflow: ellipsis;
+		white-space: nowrap;
 	}
 
 	/*
@@ -1935,6 +2057,10 @@
 		 * bar is empty on a phone too, and an empty band over the search field is the gap this rule would otherwise put
 		 * back. `:has()` is the test; where it is unsupported the bar collapses, which is the harmless half.
 		 */
+		.mw-map-panel__grip {
+			display: flex;
+		}
+
 		.mw-map-panel__grip:has(button) {
 			min-height: 2.25rem;
 		}

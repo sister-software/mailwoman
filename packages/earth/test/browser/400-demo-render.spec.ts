@@ -20,9 +20,11 @@ test.describe("Demo — structural render", () => {
 		await expect(page.getByLabel("Address", { exact: true })).toBeVisible()
 		await expect(page.locator("#mw-pipeline-input")).toBeVisible()
 
-		// The chip row has no visible caption, so the test finds it by its `aria-label`.
+		// Example addresses live in a top-right sheet triggered from the control rail.
+		await expect(page.getByLabel("Example addresses")).toBeVisible()
+		await page.getByLabel("Example addresses").click()
 		await expect(page.getByRole("group", { name: "Example addresses" })).toBeVisible()
-		await expect(page.getByRole("button", { name: "Space Needle" })).toBeVisible()
+		await expect(page.getByRole("button", { name: /Space Needle/i })).toBeVisible()
 
 		// The About button is an icon button with an `aria-label`.
 		// The test opens it last because its sheet covers the elements checked above.

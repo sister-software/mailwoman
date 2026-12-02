@@ -74,3 +74,31 @@ test("mounts the map container + floating control panel", async () => {
 	expect(container.querySelector(".mw-map-control-stack")).not.toBeNull()
 	expect(container.querySelector(".mw-geocoder-demo__map .mw-demo-map")).not.toBeNull()
 })
+
+test("opens presets from the top-right Examples button and hides 'Did you mean' on confident matches", async () => {
+	const runtime = makeFakeGeocoderRuntime()
+
+	const { container } = renderComponent(
+		<Geocoder runtime={runtime} presets={[{ label: "Empire State", value: "New York" }]} applyResultCamera={false} />
+	)
+
+	await vi.waitFor(() => expect(container.querySelector("#mw-pipeline-input")).toBeTruthy())
+
+	// Presets live in the top-right sheet rather than inline below the search bar.
+	expect(container.querySelector(".mw-map-examples")).toBeNull()
+
+	const examplesButton = container.querySelector('button[aria-label="Example addresses"]') as HTMLButtonElement
+
+	expect(examplesButton).not.toBeNull()
+	await userEvent.click(examplesButton)
+
+	const presetButton = container.querySelector(".mw-map-example-item") as HTMLButtonElement
+
+	expect(presetButton).not.toBeNull()
+	expect(presetButton.textContent).toContain("Empire State")
+	await userEvent.click(presetButton)
+
+	await vi.waitFor(() => expect(container.textContent).toContain("Resolved place"))
+	// A confident match suppresses the "Did you mean:" suggestion list.
+	expect(container.textContent).not.toContain("Did you mean:")
+})

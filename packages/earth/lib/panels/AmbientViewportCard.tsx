@@ -21,6 +21,7 @@ import { useEffect, useState } from "react"
 import type { MapGeoJSONFeature, MapInstance } from "react-map-gl/maplibre"
 
 import { PRODUCTION_CONFIG } from "#config"
+import { placeRefFromTarget } from "#routes"
 import { fetchEarthHighlights, fetchEarthPlaceSummary, regionForCoordinates } from "#runtime/place/info"
 import { type DwellCriteria, useCameraDwell } from "#scene/camera-dwell"
 
@@ -227,6 +228,28 @@ function useWideViewport(): boolean {
 	return wide
 }
 
+function targetHref(target: PlaceTarget): string {
+	const params = new URLSearchParams()
+
+	if (target.name) {
+		params.set("q", target.name)
+	}
+
+	const ref = placeRefFromTarget(target)
+
+	if (ref) {
+		params.set("place", ref)
+	}
+
+	const query = params.toString()
+
+	return query ? `/?${query}` : "/"
+}
+
+function isPlainPrimaryClick(event: React.MouseEvent<HTMLAnchorElement>): boolean {
+	return event.button === 0 && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey
+}
+
 export const AmbientViewportCard: React.FC<AmbientContext> = ({ map, idle, openTarget }) => {
 	const wide = useWideViewport()
 	const reachable = useReachability()
@@ -276,12 +299,14 @@ export const AmbientViewportCard: React.FC<AmbientContext> = ({ map, idle, openT
 		}
 	}, [active, dwell.armed, map])
 
-	if (!active || !dwell.armed || !payload) return null
+	if (!payload) return null
 
 	const { summary, highlights, subject } = payload
 	const headlines = highlights?.items.slice(0, summary ? 2 : 3) ?? []
 
 	if (!summary && !headlines.length) return null
+
+	const visible = active && dwell.armed
 
 	const eyebrow =
 		subject.mode === "world-news"
@@ -290,15 +315,36 @@ export const AmbientViewportCard: React.FC<AmbientContext> = ({ map, idle, openT
 				? `${highlights?.regionLabel ?? summary?.title ?? "Region"}`
 				: "In view"
 
+	const stopMapPropagation = (event: React.SyntheticEvent) => {
+		event.stopPropagation()
+	}
+
+	const onOpenPlace = (event: React.MouseEvent<HTMLAnchorElement>) => {
+		if (!subject.target || !isPlainPrimaryClick(event)) return
+
+		event.preventDefault()
+		openTarget(subject.target)
+	}
+
 	return (
-		<aside className={styles.container} aria-label="Viewport highlights">
-			<div className={styles.inner}>
+		<aside
+			className={visible ? `${styles.container} ${styles.visible}` : styles.container}
+			aria-label="Viewport highlights"
+			aria-hidden={!visible}
+		>
+			<div
+				className={styles.inner}
+				onPointerDown={stopMapPropagation}
+				onMouseDown={stopMapPropagation}
+				onClick={stopMapPropagation}
+			>
 				<div className={styles.topRow}>
 					<span className={styles.eyebrow}>{eyebrow}</span>
 					<button
 						type="button"
 						className={styles.dismiss}
 						aria-label="Hide viewport highlights"
+						tabIndex={visible ? 0 : -1}
 						onClick={() => setMuted(true)}
 					>
 						×
@@ -308,11 +354,37 @@ export const AmbientViewportCard: React.FC<AmbientContext> = ({ map, idle, openT
 				{summary && subject.target ? (
 					<div className={styles.placeBlock}>
 						<div className={styles.placeText}>
-							<button type="button" className={styles.placeButton} onClick={() => openTarget(subject.target!)}>
+							<a
+								className={styles.placeLink}
+								href={targetHref(subject.target)}
+								tabIndex={visible ? 0 : -1}
+								onClick={onOpenPlace}
+							>
 								{summary.title}
-							</button>
+							</a>
 							{summary.description ? <p className={styles.description}>{summary.description}</p> : null}
 							{summary.extract ? <p className={styles.extract}>{summary.extract}</p> : null}
+							<div className={styles.placeActions}>
+								<a
+									className={styles.exploreLink}
+									href={targetHref(subject.target)}
+									tabIndex={visible ? 0 : -1}
+									onClick={onOpenPlace}
+								>
+									Explore place →
+								</a>
+								{summary.wikipediaURL ? (
+									<a
+										className={styles.externalLink}
+										href={summary.wikipediaURL}
+										target="_blank"
+										rel="noopener noreferrer"
+										tabIndex={visible ? 0 : -1}
+									>
+										Wikipedia ↗
+									</a>
+								) : null}
+							</div>
 						</div>
 
 						{summary.thumbnailURL && !thumbFailed ? (
@@ -322,6 +394,7 @@ export const AmbientViewportCard: React.FC<AmbientContext> = ({ map, idle, openT
 								alt={summary.title}
 								loading="lazy"
 								decoding="async"
+								crossOrigin="anonymous"
 								referrerPolicy="no-referrer"
 								onError={() => setThumbFailed(true)}
 							/>
@@ -336,10 +409,16 @@ export const AmbientViewportCard: React.FC<AmbientContext> = ({ map, idle, openT
 
 							return (
 								<li key={item.url} className={styles.headlineItem}>
-									<a className={styles.headlineLink} href={item.url} target="_blank" rel="noopener noreferrer">
-										{item.title}
+									<a
+										className={styles.headlineLink}
+										href={item.url}
+										target="_blank"
+										rel="noopener noreferrer"
+										tabIndex={visible ? 0 : -1}
+									>
+										<span className={styles.headlineTitle}>{item.title}</span>
+										<span className={styles.headlineMeta}>{age ? `${item.source} · ${age}` : item.source} ↗</span>
 									</a>
-									<span className={styles.headlineMeta}>{age ? `${item.source} · ${age}` : item.source}</span>
 								</li>
 							)
 						})}

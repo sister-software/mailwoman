@@ -45,7 +45,6 @@ import type {
 	ResolvedPlaceView,
 	ComponentMatch,
 } from "@mailwoman/core/pipeline/client-result"
-import type { LandmarkLookup } from "@mailwoman/core/resolver"
 import type { ReleaseManifest } from "@mailwoman/react"
 import { useReleaseRuntime } from "@mailwoman/react"
 import type {
@@ -58,10 +57,11 @@ import type {
 	Suggestion,
 } from "@mailwoman/react/map"
 import type { PlaceGeometry } from "@mailwoman/react/map/overlays/geometry"
+import type { PlaceHierarchyStep } from "@mailwoman/react/pipeline/ResolvedPlace"
 import type { ResolveBias } from "@mailwoman/resolver-wof-wasm/browser-cascade"
 import { resolvedSpanResults, runCascade, statedStreetScope } from "@mailwoman/resolver-wof-wasm/browser-cascade"
 import { resolveStreet, type StreetResolution } from "@mailwoman/resolver-wof-wasm/httpvfs/street"
-import { LandmarkSource, RemoteLandmarkLookup } from "@mailwoman/resolver-wof-wasm/remote/landmark"
+import { LandmarkSource } from "@mailwoman/resolver-wof-wasm/remote/landmark"
 import {
 	readStreetFromTable,
 	RemoteStreetTable,
@@ -86,13 +86,18 @@ import ortWASMURL from "onnxruntime-web/ort-wasm-simd-threaded.wasm?url"
 import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 
 import type { EarthConfig } from "#config"
-import { wikidataIDFor } from "#explorers/Gazette/gazetteer"
 import { pageSearchParam, pageTilesetParam } from "#routes"
 import type { PolygonDB } from "#runtime/basemap"
 import { type BasemapSources, BUILD_ONLY_SOURCE_LAYERS, readBasemapSources } from "#runtime/basemap/sources"
 import { ClosingLRU } from "#runtime/closing-lru"
 import { createPageScope, GazetteerService, PolygonDatabaseService, retireFailedHandle } from "#runtime/page-services"
-import { placeTargetResult, resolvePlaceTarget, wikidataIDForPlace } from "#runtime/place/target"
+import {
+	landmarkLayer,
+	lookupPlaceAncestors,
+	lookupPlaceWikidataID,
+	placeTargetResult,
+	resolvePlaceTarget,
+} from "#runtime/place/target"
 import { locatePointQuery, pointQueryResult } from "#runtime/point/place"
 import { loadPointReader } from "#runtime/point/point-reader"
 import { OPEN_STREET_EXTRACT_LIMIT, openStreetLookups, type StreetLookups } from "#runtime/street-lookups"
@@ -168,6 +173,10 @@ export interface GeocoderRuntimeHandle {
 	 * and falling back to the gazetteer's `concordances` table by `spr_id`.
 	 */
 	lookupWikidataID: (place: ResolvedPlaceView) => Promise<string | null>
+	/**
+	 * Reads the WOF containment chain of `sprID` from its immediate parent upward.
+	 */
+	lookupAncestors: (sprID: number) => Promise<ReadonlyArray<PlaceHierarchyStep>>
 }
 
 export interface GeocoderRuntimeOptions {
@@ -211,28 +220,6 @@ export function prefetchReleasesManifest(): void {
  */
 function modelDisabled(): boolean {
 	return pageSearchParam("no-model") !== null
-}
-
-/**
- * The basemap's TileJSON: the tileset `?basemap=` asks for on the tile worker, or the configured basemap.
- */
-/**
- * Reads one landmark layer, and keeps a search working when the Worker doesn't answer.
- *
- * The layers improve a bare place name, and the page geocodes offline without them.
- * A failed read goes to the console with its layer, and the gazetteer's own answer stands.
- */
-function landmarkLayer(baseURL: URL, source: LandmarkSource): LandmarkLookup {
-	const lookup = new RemoteLandmarkLookup(baseURL, source)
-
-	return {
-		find: (name) =>
-			lookup.find(name).catch((error: unknown) => {
-				console.warn(`The ${source} landmark layer did not answer for the name "${name}"`, error)
-
-				return []
-			}),
-	}
 }
 
 /**
@@ -531,22 +518,20 @@ export function useGeocoderRuntime({
 		[sqliteRuntimeBaseURL, streetLookups]
 	)
 
-	const lookupWikidataID = useCallback(
-		async (place: ResolvedPlaceView): Promise<string | null> => {
-			const recorded = wikidataIDForPlace(place)
-
-			if (recorded) return recorded
-
-			if (place.id <= 0) return null
-
-			const gazetteer = await pageScope()
+	const getGazetteer = useCallback(
+		() =>
+			pageScope()
 				.resolve(GazetteerService)
-				.catch(() => null)
-
-			return gazetteer ? wikidataIDFor(gazetteer, place.id) : null
-		},
+				.catch(() => null),
 		[pageScope]
 	)
+
+	const lookupWikidataID = useCallback(
+		(place: ResolvedPlaceView) => lookupPlaceWikidataID(place, getGazetteer),
+		[getGazetteer]
+	)
+
+	const lookupAncestors = useCallback((sprID: number) => lookupPlaceAncestors(sprID, getGazetteer), [getGazetteer])
 
 	const runParseWithBias = useCallback(
 		async (
@@ -1106,5 +1091,6 @@ export function useGeocoderRuntime({
 		reloadGazetteer,
 		reloadModel,
 		lookupWikidataID,
+		lookupAncestors,
 	}
 }

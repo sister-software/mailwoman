@@ -6,21 +6,22 @@
  *   No code here loads or resolves.
  */
 
-import type { ParseResult } from "@mailwoman/core/pipeline/client-result"
+import type { ParseResult, ResolvedPlaceView } from "@mailwoman/core/pipeline/client-result"
 import { About } from "@mailwoman/react/common/About"
-import type { GeocoderPanels } from "@mailwoman/react/map"
+import type { GeocoderPanels, PlaceTarget } from "@mailwoman/react/map"
 import { LoadLedgerList } from "@mailwoman/react/map/chrome/LoadLedgerList"
 import { ResultPanel } from "@mailwoman/react/map/geocoder/ResultPanel"
 import { FailureDiagnostic } from "@mailwoman/react/pipeline/FailureDiagnostic"
+import type { PlaceHierarchyStep } from "@mailwoman/react/pipeline/ResolvedPlace"
 import type { ReleaseInfo } from "mailwoman/browser-runtime/manifest"
-import { useMemo, useState } from "react"
+import { useEffect, useMemo, useState } from "react"
 
 import type { GeocoderRuntimeHandle } from "#runtime/use/geocoder-runtime"
 
 import { AmbientViewportCard } from "./AmbientViewportCard.tsx"
 import { CachePanel } from "./CachePanel.tsx"
 import { Compare } from "./Compare.tsx"
-import { CalibrationToggle, DevModeToggle, GeoBiasRow } from "./Controls.tsx"
+import { CalibrationToggle, DevModeToggle, GeoBiasButton, GeoBiasNotice } from "./Controls.tsx"
 import { DebugDrawer } from "./DebugDrawer.tsx"
 import { EarthFooter } from "./EarthFooter.tsx"
 import { LayerToggleControl } from "./LayerToggleControl/LayerToggleControl.tsx"
@@ -61,6 +62,78 @@ function describeLoad(loading: NonNullable<GeocoderRuntimeHandle["runtime"]["loa
 	return "Loading…"
 }
 
+interface EarthResultViewProps {
+	result: ParseResult
+	selectedCandidate: ResolvedPlaceView | null
+	selectedCandidateIndex: number
+	onSelectCandidate: (index: number) => void
+	openTarget: (target: PlaceTarget) => void
+	lookupWikidataID: (place: ResolvedPlaceView) => Promise<string | null>
+	lookupAncestors: (sprID: number) => Promise<ReadonlyArray<PlaceHierarchyStep>>
+}
+
+const EMPTY_ANCESTORS: ReadonlyArray<PlaceHierarchyStep> = []
+
+function renderResultExtras(result: ParseResult) {
+	return <ResultExtras result={result} />
+}
+
+function renderFailureDiagnostic(result: ParseResult) {
+	return <FailureDiagnostic nodes={result.nodes} />
+}
+
+function EarthResultView({
+	result,
+	selectedCandidate,
+	selectedCandidateIndex,
+	onSelectCandidate,
+	openTarget,
+	lookupWikidataID,
+	lookupAncestors,
+}: EarthResultViewProps) {
+	const [loaded, setLoaded] = useState<{ id: number; items: ReadonlyArray<PlaceHierarchyStep> } | null>(null)
+	const sprID = selectedCandidate && !selectedCandidate.tier && selectedCandidate.id > 0 ? selectedCandidate.id : 0
+
+	useEffect(() => {
+		if (sprID <= 0) return
+
+		let active = true
+
+		void lookupAncestors(sprID).then((items) => {
+			if (active) {
+				setLoaded({ id: sprID, items })
+			}
+		})
+
+		return () => {
+			active = false
+		}
+	}, [sprID, lookupAncestors])
+
+	const ancestors = sprID > 0 && loaded?.id === sprID ? loaded.items : EMPTY_ANCESTORS
+
+	return (
+		<>
+			<PlaceSummary
+				place={selectedCandidate}
+				lookupWikidataID={lookupWikidataID}
+				ancestors={ancestors}
+				onOpenTarget={openTarget}
+			/>
+			<ResultPanel
+				result={result}
+				selectedCandidate={selectedCandidate}
+				selectedCandidateIndex={selectedCandidateIndex}
+				onSelectCandidate={onSelectCandidate}
+				ancestors={ancestors}
+				onOpenTarget={openTarget}
+				extras={renderResultExtras}
+				failure={renderFailureDiagnostic}
+			/>
+		</>
+	)
+}
+
 export function useGeocoderPanels({ handle, debugDefault }: GeocoderPanelsOptions): GeocoderPanels {
 	const {
 		runtime,
@@ -75,6 +148,7 @@ export function useGeocoderPanels({ handle, debugDefault }: GeocoderPanelsOption
 		reloadGazetteer,
 		reloadModel,
 		lookupWikidataID,
+		lookupAncestors,
 	} = handle
 
 	const [calibrateConfidence, setCalibrateConfidence] = useState(false)
@@ -111,7 +185,8 @@ export function useGeocoderPanels({ handle, debugDefault }: GeocoderPanelsOption
 					{selectedRelease.tokenizerVocab.toLocaleString()} vocab, {selectedRelease.steps.toLocaleString()} steps)
 				</p>
 			) : null,
-			bias: <GeoBiasRow active={geoBias.active} error={geoBias.error} onToggle={geoBias.toggle} />,
+			searchAction: <GeoBiasButton active={geoBias.active} onToggle={geoBias.toggle} />,
+			bias: <GeoBiasNotice error={geoBias.error} />,
 			permalink: (text) => <PermalinkButton text={text} />,
 			// The two display toggles read on the model rather than an address, so they live
 			// behind the Developer capsule rather than above every result.
@@ -124,7 +199,7 @@ export function useGeocoderPanels({ handle, debugDefault }: GeocoderPanelsOption
 					<MemoryPanel />
 				</>
 			),
-			result: ({ result, selectedCandidateIndex, onSelectCandidate }) => {
+			result: ({ result, selectedCandidateIndex, onSelectCandidate, openTarget }) => {
 				// A fresh copy, never a mutation of the runtime's result, because the resolver
 				// and the compare read the raw nodes.
 				const displayResult: ParseResult =
@@ -142,17 +217,15 @@ export function useGeocoderPanels({ handle, debugDefault }: GeocoderPanelsOption
 					displayResult.candidates[selectedCandidateIndex] ?? displayResult.candidates[0] ?? null
 
 				return (
-					<>
-						<PlaceSummary place={selectedCandidate} lookupWikidataID={lookupWikidataID} />
-						<ResultPanel
-							result={displayResult}
-							selectedCandidate={selectedCandidate}
-							selectedCandidateIndex={selectedCandidateIndex}
-							onSelectCandidate={onSelectCandidate}
-							extras={(r) => <ResultExtras result={r} />}
-							failure={(r) => <FailureDiagnostic nodes={r.nodes} />}
-						/>
-					</>
+					<EarthResultView
+						result={displayResult}
+						selectedCandidate={selectedCandidate}
+						selectedCandidateIndex={selectedCandidateIndex}
+						onSelectCandidate={onSelectCandidate}
+						openTarget={openTarget}
+						lookupWikidataID={lookupWikidataID}
+						lookupAncestors={lookupAncestors}
+					/>
 				)
 			},
 			debugDrawer: ({ result }) => (
@@ -195,6 +268,7 @@ export function useGeocoderPanels({ handle, debugDefault }: GeocoderPanelsOption
 			reloadGazetteer,
 			reloadModel,
 			lookupWikidataID,
+			lookupAncestors,
 			runtimeReady,
 		]
 	)

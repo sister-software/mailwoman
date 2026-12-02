@@ -11,9 +11,11 @@
 
 import type { ResolvedPlaceView } from "@mailwoman/core/pipeline/client-result"
 import { useReachability } from "@mailwoman/react/network/ReachabilityProvider"
+import type { WOFLinkTarget } from "@mailwoman/react/pipeline/MatchTable"
+import type { PlaceHierarchyStep } from "@mailwoman/react/pipeline/ResolvedPlace"
 import type { PlaceSummaryResponse } from "@mailwoman/resolver-wof-wasm/remote/place-info"
 import type React from "react"
-import { useEffect, useState } from "react"
+import { Fragment, useEffect, useState } from "react"
 
 import { PRODUCTION_CONFIG } from "#config"
 import { fetchEarthPlaceSummary } from "#runtime/place/info"
@@ -23,6 +25,8 @@ import styles from "./place-summary.module.css"
 export interface PlaceSummaryProps {
 	place: ResolvedPlaceView | null
 	lookupWikidataID: (place: ResolvedPlaceView) => Promise<string | null>
+	ancestors?: ReadonlyArray<PlaceHierarchyStep>
+	onOpenTarget?: (target: WOFLinkTarget) => void
 }
 
 const COMPACT_NUMBER = new Intl.NumberFormat("en", { notation: "compact", maximumFractionDigits: 1 })
@@ -53,7 +57,15 @@ function formatWebsiteHost(url: string): string {
 	}
 }
 
-export const PlaceSummary: React.FC<PlaceSummaryProps> = ({ place, lookupWikidataID }) => {
+function wofPermalink(name: string, wofID: number): string {
+	return `/?q=${encodeURIComponent(name)}&place=wof:${wofID}`
+}
+
+function isPlainPrimaryClick(event: React.MouseEvent<HTMLAnchorElement>): boolean {
+	return event.button === 0 && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey
+}
+
+export const PlaceSummary: React.FC<PlaceSummaryProps> = ({ place, lookupWikidataID, ancestors, onOpenTarget }) => {
 	const reachable = useReachability()
 	const [loaded, setLoaded] = useState<{ key: string; summary: PlaceSummaryResponse | null } | null>(null)
 	const [imageFailed, setImageFailed] = useState(false)
@@ -110,6 +122,7 @@ export const PlaceSummary: React.FC<PlaceSummaryProps> = ({ place, lookupWikidat
 						alt={summary.title}
 						loading="lazy"
 						decoding="async"
+						crossOrigin="anonymous"
 						referrerPolicy="no-referrer"
 						onError={() => setImageFailed(true)}
 					/>
@@ -120,6 +133,38 @@ export const PlaceSummary: React.FC<PlaceSummaryProps> = ({ place, lookupWikidat
 				<h2 className={styles.title}>{summary.title}</h2>
 				{summary.description || place?.placetype ? (
 					<p className={styles.subtitle}>{summary.description ?? place?.placetype}</p>
+				) : null}
+				{ancestors?.length ? (
+					<nav className="mw-hierarchy-trail" aria-label="Parent hierarchy">
+						{ancestors.map((ancestor, index) => (
+							<Fragment key={ancestor.id}>
+								{index > 0 ? (
+									<span className="mw-hierarchy-trail__sep" aria-hidden="true">
+										›
+									</span>
+								) : null}
+								<a
+									className="mw-place-link"
+									href={wofPermalink(ancestor.name, ancestor.id)}
+									title={ancestor.placetype}
+									onClick={(event) => {
+										if (!onOpenTarget || !isPlainPrimaryClick(event)) return
+
+										event.preventDefault()
+
+										onOpenTarget({
+											name: ancestor.name,
+											placetype: ancestor.placetype,
+											lngLat: null,
+											wofID: ancestor.id,
+										})
+									}}
+								>
+									{ancestor.name}
+								</a>
+							</Fragment>
+						))}
+					</nav>
 				) : null}
 			</div>
 
