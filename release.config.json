@@ -20,7 +20,10 @@
 			"$comment_gb_readd": "WHEN `gb` COMES BACK (2026-08-06, ROAD_TO_V9 §1 A4). It is no longer a one-line edit, and that is deliberate — three things move together or the release is incoherent, and each half now fails loudly on its own. (1) neural-weights-en-gb/model-card.json declares `requires.anchor.span_mode: \"shaped\"` (or \"postal\", the span mode of the postal family); without it the runtime refuses the pairing (`createScorer` throws, a parse warns) because the binary's unit keys are unreachable by the default alnum-run scan. (2) neural-weights-en-gb/package.json's `files` gains `postcode-gb.bin` — `neural/test/weights.test.ts` asserts the files entry and the card's span_mode are present together, and `lib/release-kit/pack/verify-tarball.ts` fails the publish if a literal files entry is missing from the tarball. (3) this key returns as `postalcode-gb-codepoint.db` (the license-clean OGL v3.0 Code-Point Open source, 1,749,839 keys — NOT the retired GeoNames-lineage postalcode-gb.db). `scripts/link-dev-weights.ts` already builds it in dev off the same card check, so a worktree tells you the answer before CI does.",
 			"gb": "postalcode-gb-codepoint.db",
 			"us": "postalcode-us.db",
-			"fr": "postalcode-intl.db"
+			"fr": "postalcode-intl.db",
+			"de": "postalcode-intl.db",
+			"es": "postalcode-intl.db",
+			"it": "postalcode-intl.db"
 		},
 		"postcodePrefixByCountry": {
 			"$comment": "The PFX1 postcode-prefix indexes the anchor-region prior reads (#2585), one scope per entry, copied by copy-weights.ts from the newest dated file under the data root's `postcode-prefix/` directory as `postcode-prefix-<scope>.bin`. A scope whose PFX1 header records tier `build-local` is refused: `gb-ni` is built from OpenStreetMap under ODbL and stays out of every package.",

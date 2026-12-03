@@ -632,6 +632,12 @@
 	},
 	"artifacts": [
 		{
+			"path": "postcode-it.bin",
+			"role": "postcode-binary",
+			"md5": null,
+			"digest": "unrecorded"
+		},
+		{
 			"path": "pair-index-it.bin",
 			"role": "placetype-pair-index",
 			"md5": null,
@@ -695,8 +701,8 @@
 	"data_access_offers": [],
 	"tokenizer_version": null,
 	"unresolved": [
-		"No digest is recorded for 7 of 7 declared artifacts: pair-index-it.bin, fst-it-it.bin, fst-street-morphology.bin, anchor-lexicon-v1.json, locality-surface-lexicon-v7.json, street-type-lexicon-v3.json, country-surface-lexicon-v1.json. An unrecorded digest is not a verified one.",
-		"This package's model card attributes only the OpenStreetMap data behind @mailwoman/neural-weights-en-us's graph. It ships 7 artifacts and no model graph, so its own inputs are unattributed here.",
+		"No digest is recorded for 8 of 8 declared artifacts: postcode-it.bin, pair-index-it.bin, fst-it-it.bin, fst-street-morphology.bin, anchor-lexicon-v1.json, locality-surface-lexicon-v7.json, street-type-lexicon-v3.json, country-surface-lexicon-v1.json. An unrecorded digest is not a verified one.",
+		"This package's model card attributes only the OpenStreetMap data behind @mailwoman/neural-weights-en-us's graph. It ships 8 artifacts and no model graph, so its own inputs are unattributed here.",
 		"Which records trained the model this package ships or inherits is unresolved. `buildCorpus` writes a frozen `TRAINING_SOURCES.json` naming every source that contributed and under which terms, `effective-manifest.run.ts` derives from it and an `audit_epoch_mixture` output what one config's epoch drew, and no released model was built from a corpus carrying either. The corpus named above is the recipe's corpus rather than a record of what reached the model."
 	]
 }

@@ -4,7 +4,7 @@ German (`de-DE`) weights overlay for [mailwoman](https://mailwoman.post).
 
 **Data-only.** This package ships no model of its own — it declares
 `mailwoman.baseWeights: "@mailwoman/neural-weights-en-us"` and shares that package's `model.onnx`
-and `tokenizer.model`. What it adds is the German **placetype-pair index**: 85,605
+and `tokenizer.model`. What it adds is `postcode-de.bin` and the German **placetype-pair index**: 85,605
 `(Ortsteil, Gemeinde)` pairs from Who's On First, applied as a soft decode-time prior so
 `Neusser Str. 12, Nippes, 50733 Köln` resolves `Nippes` as a dependent locality instead of losing it.
 
