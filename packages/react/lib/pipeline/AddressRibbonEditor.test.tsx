@@ -135,15 +135,14 @@ describe("AddressRibbonEditor", () => {
 			expect(registeredHighlightTexts(HIGHLIGHT_HIGH)).toEqual(["350", "5th", "Ave", "New York", "NY", "10118"])
 		})
 
-		// Captions stay outside the editable DOM.
-		// `locality` fits under `New York`, while `street_suffix` doesn't fit under `Ave`.
+		// Captions stay outside the editable DOM and stagger across two rows so narrow spans still show their full tags.
 		const initialCaptions = Array.from(container.querySelectorAll(".mw-ribbon-editor__caption")).map(
 			(el) => el.textContent
 		)
 
-		expect(initialCaptions).toContain("locality")
-		expect(initialCaptions).not.toContain("street_suffix")
+		expect(initialCaptions).toEqual(["house_number", "street", "street_suffix", "locality", "region", "postcode"])
 		expect(editable.textContent).not.toContain("locality")
+		expect(editable.textContent).not.toContain("house_number")
 
 		// Place caret directly after `Ave` (offset 11) and type `nue`.
 		editable.focus()
@@ -462,6 +461,54 @@ describe("AddressRibbonEditor", () => {
 		})
 
 		expect(changes).toEqual(["東京都"])
+	})
+
+	test("staggers contiguous CJK spans into two rows with non-overlapping captions and leader ticks", async () => {
+		const tokyo = "東京都千代田区丸の内1丁目9-1"
+
+		const tokyoNodes: ParsedComponent[] = [
+			{ tag: "prefecture", value: "東京都", confidence: 0.96, start: 0, end: 3 },
+			{ tag: "municipality", value: "千代田区", confidence: 0.96, start: 3, end: 7 },
+			{ tag: "district", value: "丸の内", confidence: 0.96, start: 7, end: 10 },
+			{ tag: "block", value: "1丁目", confidence: 0.94, start: 10, end: 13 },
+			{ tag: "house_number", value: "9-1", confidence: 0.96, start: 13, end: 16 },
+		]
+
+		const { container } = renderComponent(
+			<div style={{ width: "760px" }}>
+				<AddressRibbonEditor value={tokyo} onChange={() => {}} annotations={{ input: tokyo, nodes: tokyoNodes }} />
+			</div>
+		)
+
+		await vi.waitFor(() => {
+			expect(container.querySelectorAll(".mw-ribbon-editor__caption")).toHaveLength(5)
+		})
+
+		const captionElements = Array.from(container.querySelectorAll(".mw-ribbon-editor__caption"))
+
+		expect(captionElements.map((el) => el.textContent)).toEqual([
+			"prefecture",
+			"municipality",
+			"district",
+			"block",
+			"house_number",
+		])
+
+		// Verify no two rendered caption boxes overlap on screen.
+		const rects = captionElements.map((el) => el.getBoundingClientRect())
+
+		for (let i = 0; i < rects.length; i++) {
+			for (let j = i + 1; j < rects.length; j++) {
+				const a = rects[i]!
+				const b = rects[j]!
+				const overlapX = a.left < b.right && b.left < a.right
+				const overlapY = a.top < b.bottom && b.top < a.bottom
+				expect(overlapX && overlapY).toBe(false)
+			}
+		}
+
+		// Lower-row captions render vertical leader ticks.
+		expect(container.querySelectorAll(".mw-ribbon-editor__tick").length).toBeGreaterThan(0)
 	})
 
 	test("shows placeholder when empty and focuses editor when clicking frame padding", async () => {
