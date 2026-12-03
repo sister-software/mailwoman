@@ -5,7 +5,7 @@
  * @file SQLite implementation of core's `AddressPointLookup`.
  */
 
-import type { AddressPointHit, AddressPointLookup, StreetMatchKind } from "@mailwoman/core/resolver"
+import type { AddressPointHit, AddressPointLookup, StreetCentroidHit, StreetMatchKind } from "@mailwoman/core/resolver"
 import { allRows } from "@mailwoman/core/utils"
 import { haversine, shortCellToInt } from "@mailwoman/spatial"
 import { latLonBoundsContain } from "@mailwoman/spatial/bbox"
@@ -65,6 +65,31 @@ const H3_RING_1_CELL_COUNT = 7
 const DEFAULT_STREET_NEAR_RADIUS_M = 200
 
 /**
+ * Maximum diagonal span in kilometers allowed for a street centroid aggregate.
+ *
+ * Prevents multi-city or corrupt point clusters from answering as one street.
+ */
+const MAX_STREET_CENTROID_SPAN_KM = 25
+
+/**
+ * Minimum reported uncertainty radius in meters for a street centroid derived from address points.
+ */
+const MIN_STREET_CENTROID_UNCERTAINTY_M = 50
+
+interface StreetCentroidAggregateRow {
+	lat: number | null
+	lon: number | null
+	min_lat: number | null
+	max_lat: number | null
+	min_lon: number | null
+	max_lon: number | null
+	places: number
+	n: number
+	source: string | null
+	release: string | null
+}
+
+/**
  * Finds an address point by exact normalized `(street, number)` within a postcode,
  * a locality, or a bounding box.
  *
@@ -111,6 +136,15 @@ export class AddressPointSqliteLookup<DB extends AddressPointDatabase = AddressP
 				[street: StreetKey, number: string, minLat: number, maxLat: number, minLon: number, maxLon: number],
 				AddressPointRow
 		  >
+		| undefined
+	readonly #centroidByPostcode:
+		| PreparedGet<[postcode: string, street: StreetKey], StreetCentroidAggregateRow>
+		| undefined
+	readonly #centroidByPostcodeLocality:
+		| PreparedGet<[postcode: string, locality: NameKey, street: StreetKey], StreetCentroidAggregateRow>
+		| undefined
+	readonly #centroidByLocality:
+		| PreparedGet<[locality: NameKey, street: StreetKey], StreetCentroidAggregateRow>
 		| undefined
 
 	/**
@@ -192,6 +226,26 @@ export class AddressPointSqliteLookup<DB extends AddressPointDatabase = AddressP
 				this.#db,
 				`SELECT ${SELECT_COLS} FROM address_point
 				 WHERE street_norm = ? AND number = ? AND locality_norm LIKE ? LIMIT 1`
+			)
+
+			const centroidCols =
+				"AVG(lat) AS lat, AVG(lon) AS lon, MIN(lat) AS min_lat, MAX(lat) AS max_lat, " +
+				"MIN(lon) AS min_lon, MAX(lon) AS max_lon, COUNT(DISTINCT locality_norm) AS places, " +
+				"COUNT(*) AS n, MIN(source) AS source, MIN(release) AS release"
+
+			this.#centroidByPostcode = prepareGet(
+				this.#db,
+				`SELECT ${centroidCols} FROM address_point WHERE postcode = ? AND street_norm = ?`
+			)
+
+			this.#centroidByPostcodeLocality = prepareGet(
+				this.#db,
+				`SELECT ${centroidCols} FROM address_point WHERE postcode = ? AND locality_norm = ? AND street_norm = ?`
+			)
+
+			this.#centroidByLocality = prepareGet(
+				this.#db,
+				`SELECT ${centroidCols} FROM address_point WHERE locality_norm = ? AND street_norm = ?`
 			)
 
 			this.#scopeIndex = prepareStreetScopeIndexQueries(this.#db)
@@ -560,6 +614,88 @@ export class AddressPointSqliteLookup<DB extends AddressPointDatabase = AddressP
 		}
 
 		return false
+	}
+
+	/**
+	 * Aggregates a street-tier centroid inside `postcode` or `locality`.
+	 *
+	 * When `postcode` is given, only rows in that postcode are eligible.
+	 * Returns `null` when no rows match or the span exceeds {@link MAX_STREET_CENTROID_SPAN_KM}.
+	 */
+	findStreetCentroid(query: { street: string; postcode?: string; locality?: string }): StreetCentroidHit | null {
+		if (!this.#centroidByPostcode || !this.#centroidByPostcodeLocality || !this.#centroidByLocality) return null
+
+		const postcodeRaw = query.postcode?.trim() || null
+		const localityRaw = query.locality?.trim() || null
+
+		if (!postcodeRaw && !localityRaw) return null
+
+		const surfaceLocale = streetLocaleForSurface(query.street, this.#locale)
+		const variants = streetKeyVariants(query.street, surfaceLocale)
+		const localityKey = localityRaw ? this.#localityKey(localityRaw) : null
+
+		for (const streetNorm of variants) {
+			let aggregate: StreetCentroidAggregateRow | null = null
+
+			if (postcodeRaw) {
+				for (const postcode of postcodeProbeForms(postcodeRaw, this.#locale)) {
+					const byBoth = localityKey ? this.#centroidByPostcodeLocality(postcode, localityKey, streetNorm) : null
+
+					if (byBoth && byBoth.n > 0) {
+						aggregate = byBoth
+
+						break
+					}
+
+					const byPC = this.#centroidByPostcode(postcode, streetNorm)
+
+					if (
+						byPC &&
+						byPC.n > 0 &&
+						(!localityKey ||
+							this.#localityKeys === "abbreviated" ||
+							(this.#localityLevel === "finest" && byPC.places <= 1))
+					) {
+						aggregate = byPC
+
+						break
+					}
+				}
+			} else if (localityKey) {
+				const byLoc = this.#centroidByLocality(localityKey, streetNorm)
+
+				if (byLoc && byLoc.n > 0) {
+					aggregate = byLoc
+				}
+			}
+
+			if (
+				!aggregate ||
+				aggregate.n <= 0 ||
+				aggregate.lat == null ||
+				aggregate.lon == null ||
+				aggregate.min_lat == null ||
+				aggregate.max_lat == null ||
+				aggregate.min_lon == null ||
+				aggregate.max_lon == null
+			) {
+				continue
+			}
+
+			const spanKm = haversine(aggregate.min_lat, aggregate.min_lon, aggregate.max_lat, aggregate.max_lon)
+
+			if (spanKm > MAX_STREET_CENTROID_SPAN_KM) continue
+
+			return {
+				lat: aggregate.lat,
+				lon: aggregate.lon,
+				uncertaintyM: Math.max(MIN_STREET_CENTROID_UNCERTAINTY_M, Math.round((spanKm * 1000) / 2)),
+				source: aggregate.source ?? "",
+				release: aggregate.release ?? "",
+			}
+		}
+
+		return null
 	}
 
 	[Symbol.dispose](): void {

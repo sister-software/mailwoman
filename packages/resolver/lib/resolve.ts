@@ -95,7 +95,7 @@ import {
 import { applySiblingLocalityContainment } from "#resolve/sibling-locality"
 import { applyWholeInputPlace } from "#resolve/whole-input"
 import { placesOutsideCountryScope, retrieveWithSoftCountry, softScopeRetrieves } from "#scope-retrieval"
-import { applyAddressPoint, applyInterpolation, applyStreetCentroid } from "#street/tier"
+import * as streetTier from "#street/tier"
 import { DEFAULT_COUNTRY_PRIOR_WEIGHT } from "#toponym-prior"
 
 /**
@@ -333,12 +333,12 @@ class WOFResolver implements Resolver {
 
 		// Optional exact address-point tier.
 		if (opts.addressPoints) {
-			await applyAddressPoint(newRoots, opts.addressPoints, ancestorsOf)
+			await streetTier.applyAddressPoint(newRoots, opts.addressPoints, ancestorsOf)
 		}
 
 		// Optional interpolation tier after exact points.
 		if (opts.interpolation) {
-			applyInterpolation(newRoots, opts.interpolation, opts.interpolationRadiusCalibration)
+			streetTier.applyInterpolation(newRoots, opts.interpolation, opts.interpolationRadiusCalibration)
 		}
 
 		// Span-rescore fallback tier.
@@ -359,23 +359,24 @@ class WOFResolver implements Resolver {
 			await applyLandmark(newRoots, opts.writtenInput ?? tree.raw, opts.osmPlaces, opts.outcome ?? null)
 		}
 
-		// Retry exact address-point tier once after span-rescore recovery.
+		// Retry exact address points after span-rescore recovery, then check rooftop consistency.
 		if (opts.addressPoints) {
-			await applyAddressPoint(newRoots, opts.addressPoints, ancestorsOf)
-		}
-
-		// A rooftop row keyed by locality name can lie in a namesake of the selected locality.
-		if (opts.addressPoints) {
+			await streetTier.applyAddressPoint(newRoots, opts.addressPoints, ancestorsOf)
 			await applyRooftopConsistency(newRoots, consistencyThresholdKm, this.#backend)
 		}
 
 		// Optional street-centroid tier runs last.
 		if (opts.streetCentroids) {
-			applyStreetCentroid(newRoots, tree.raw, opts.streetCentroids, opts.streetCountryHints ?? [])
+			streetTier.applyStreetCentroid(newRoots, tree.raw, opts.streetCentroids, opts.streetCountryHints ?? [])
 		}
 
 		// An unnumbered unresolved street beside a locality or postcode can name a sub-locality.
 		await applyStreetAsSublocality(newRoots, this.#backend)
+
+		// Fall back to the matched street's address-point centroid when finer tiers missed.
+		if (opts.addressPoints) {
+			await streetTier.applyAddressPointStreetCentroid(newRoots, opts.addressPoints)
+		}
 
 		// Optional extent-based selection across coherent street, postcode, and locality candidates.
 		if (opts.extentAdminWinner) {

@@ -384,7 +384,11 @@ export function applyStreetCentroid(
 			streetNode = n
 		}
 
-		if (n.metadata?.["resolution_tier"] === "address_point" || n.metadata?.["resolution_tier"] === "interpolated") {
+		if (
+			n.metadata?.["resolution_tier"] === "address_point" ||
+			n.metadata?.["resolution_tier"] === "interpolated" ||
+			n.metadata?.["resolution_tier"] === "street"
+		) {
 			return
 		}
 
@@ -511,5 +515,50 @@ export function applyStreetCentroid(
 
 			return
 		}
+	}
+}
+
+/**
+ * Stamps a parsed street node with the street-tier centroid aggregated from `lookup.findStreetCentroid`
+ * when exact address-point lookup, interpolation, and dedicated street-centroid tables all missed.
+ *
+ * Requires a postcode or locality scope so bare streets without geographic context stay unplaced.
+ */
+export async function applyAddressPointStreetCentroid(roots: AddressNode[], lookup: AddressPointLookup): Promise<void> {
+	if (!lookup.findStreetCentroid) return
+
+	const streetNode = firstOfTag(roots, "street")
+
+	if (!streetNode || streetNode.placeID != null || streetNode.lat != null) return
+
+	for (const node of walkNodes(roots)) {
+		const tier = node.metadata?.["resolution_tier"]
+
+		if (tier === "address_point" || tier === "interpolated" || tier === "street") {
+			return
+		}
+	}
+
+	const postcode = firstOfTag(roots, "postcode")?.value.trim()
+	const locality = firstOfTag(roots, "locality")?.value.trim()
+
+	if (!postcode && !locality) return
+
+	const directionalUnit = [...walkNodes(roots)].find((n) => n.tag === "unit" && isDirectionalUnit(n.value))
+	const street = assembleStreetValue(streetNode, directionalUnit)
+
+	const hit = await lookup.findStreetCentroid({
+		street,
+		...(postcode ? { postcode } : {}),
+		...(locality ? { locality } : {}),
+	})
+
+	if (!hit) return
+
+	streetNode.metadata = {
+		...streetNode.metadata,
+		street_centroid: { lat: hit.lat, lon: hit.lon, source: hit.source, release: hit.release },
+		resolution_tier: "street",
+		uncertainty_m: hit.uncertaintyM,
 	}
 }

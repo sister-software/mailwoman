@@ -158,4 +158,209 @@ describe("GeocodeAddress — national (BAN) rooftop tier wiring", () => {
 
 		expect(seen[0]?.addressPoints).toBe(osmLookup)
 	})
+
+	test("switches from a foreign region DB to the resolved country's national DB when a shared region code resolves abroad (WA: US-WA -> AU)", async () => {
+		const usWaLookup = sentinel()
+		const auLookup = sentinel()
+		const seen: ResolveOpts[] = []
+
+		const parsed: AddressTree = {
+			raw: "47 Renegade Way, Kingsley WA 6026",
+			roots: [
+				{
+					tag: "region",
+					value: "WA",
+					start: 26,
+					end: 28,
+					confidence: 1,
+					children: [
+						{ tag: "locality", value: "Kingsley", start: 17, end: 25, confidence: 1, children: [] },
+						{ tag: "postcode", value: "6026", start: 29, end: 33, confidence: 1, children: [] },
+						{
+							tag: "street",
+							value: "Renegade Way",
+							start: 3,
+							end: 15,
+							confidence: 1,
+							children: [{ tag: "house_number", value: "47", start: 0, end: 2, confidence: 1, children: [] }],
+						},
+					],
+				},
+			],
+		}
+
+		const resolver: Resolver = {
+			resolveTree: vi.fn(async (tree: AddressTree, opts?: ResolveOpts) => {
+				seen.push({ ...opts })
+
+				return {
+					...tree,
+					roots: tree.roots.map((root) => ({
+						...root,
+						lat: -31.82,
+						lon: 115.8,
+						metadata: {
+							resolver_country: "AU",
+							...(opts?.addressPoints === auLookup ? { resolution_tier: "address_point" } : {}),
+						},
+					})),
+				}
+			}),
+			artifactCoverage: null,
+		}
+
+		await geocodeAddress(parsed.raw, {
+			classifier: fakeClassifier(parsed),
+			resolver,
+			placeCountry: "none",
+			databases: (sub) => (sub === "US-WA" ? { addressPoints: usWaLookup } : {}),
+			nationalDatabases: (c) => (c === "au" ? { addressPoints: auLookup } : {}),
+		})
+
+		expect(seen).toHaveLength(2)
+		expect(seen[0]?.addressPoints).toBe(usWaLookup)
+		expect(seen[1]?.addressPoints).toBe(auLookup)
+	})
+
+	test("corroborates country by unique (postcode, street, number) hit when a village pulled a namesake in another country", async () => {
+		const chLookup: AddressPointLookup = {
+			find: vi.fn((query) =>
+				query.postcode === "6951" && query.street === "I Persignán" && query.number === "4"
+					? {
+							lat: 46.09347,
+							lon: 9.05418,
+							source: "overture:ch/countrywide",
+							release: "2026",
+							localityNorm: "valcolla",
+							postcode: "6951",
+						}
+					: null
+			),
+		}
+
+		const dkLookup = sentinel()
+		const seen: ResolveOpts[] = []
+
+		const parsed: AddressTree = {
+			raw: "I Persignán 4, 6951 Colla",
+			roots: [
+				{
+					tag: "locality",
+					value: "Colla",
+					start: 20,
+					end: 25,
+					confidence: 1,
+					children: [
+						{ tag: "postcode", value: "6951", start: 15, end: 19, confidence: 1, children: [] },
+						{
+							tag: "street",
+							value: "I Persignán",
+							start: 0,
+							end: 11,
+							confidence: 1,
+							children: [{ tag: "house_number", value: "4", start: 12, end: 13, confidence: 1, children: [] }],
+						},
+					],
+				},
+			],
+		}
+
+		const resolver: Resolver = {
+			resolveTree: vi.fn(async (tree: AddressTree, opts?: ResolveOpts) => {
+				seen.push({ ...opts })
+				const countryCode = opts?.defaultCountry?.country ?? "FR"
+
+				return {
+					...tree,
+					roots: tree.roots.map((root) => ({
+						...root,
+						lat: countryCode === "CH" ? 46.09347 : 43.3,
+						lon: countryCode === "CH" ? 9.05418 : 5.4,
+						metadata: {
+							resolver_country: countryCode,
+							...(opts?.addressPoints === chLookup ? { resolution_tier: "address_point" } : {}),
+						},
+					})),
+				}
+			}),
+			artifactCoverage: null,
+		}
+
+		await geocodeAddress(parsed.raw, {
+			classifier: fakeClassifier(parsed),
+			resolver,
+			placeCountry: "none",
+			nationalDatabases: (c) =>
+				c === "ch" ? { addressPoints: chLookup } : c === "dk" ? { addressPoints: dkLookup } : {},
+		})
+
+		const finalPass = seen.at(-1)
+
+		expect(seen.length).toBeGreaterThanOrEqual(2)
+		expect(finalPass?.addressPoints).toBe(chLookup)
+		expect(finalPass?.defaultCountry?.country).toBe("CH")
+		expect(finalPass?.hardCountry).toBe("CH")
+	})
+
+	test("abstains from postcode-rooftop corroboration when two countries match or caller pinned defaultCountry", async () => {
+		const hit = {
+			lat: 46,
+			lon: 9,
+			source: "s",
+			release: "r",
+			localityNorm: null,
+			postcode: "6951",
+		}
+
+		const chLookup: AddressPointLookup = { find: vi.fn(() => hit) }
+		const dkLookup: AddressPointLookup = { find: vi.fn(() => hit) }
+
+		const parsed: AddressTree = {
+			raw: "Main 4, 6951 Colla",
+			roots: [
+				{
+					tag: "locality",
+					value: "Colla",
+					start: 13,
+					end: 18,
+					confidence: 1,
+					children: [
+						{ tag: "postcode", value: "6951", start: 8, end: 12, confidence: 1, children: [] },
+						{
+							tag: "street",
+							value: "Main",
+							start: 0,
+							end: 4,
+							confidence: 1,
+							children: [{ tag: "house_number", value: "4", start: 5, end: 6, confidence: 1, children: [] }],
+						},
+					],
+				},
+			],
+		}
+
+		const ambiguous = captureResolver()
+
+		await geocodeAddress(parsed.raw, {
+			classifier: fakeClassifier(parsed),
+			resolver: ambiguous.resolver,
+			placeCountry: "none",
+			nationalDatabases: (c) =>
+				c === "ch" ? { addressPoints: chLookup } : c === "dk" ? { addressPoints: dkLookup } : {},
+		})
+
+		expect(ambiguous.seen).toHaveLength(1)
+
+		const callerPinned = captureResolver()
+
+		await geocodeAddress(parsed.raw, {
+			classifier: fakeClassifier(parsed),
+			resolver: callerPinned.resolver,
+			placeCountry: "none",
+			defaultCountry: { country: "FR", source: "caller" },
+			nationalDatabases: (c) => (c === "ch" ? { addressPoints: chLookup } : {}),
+		})
+
+		expect(callerPinned.seen).toHaveLength(1)
+	})
 })

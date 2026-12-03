@@ -13,7 +13,7 @@ import type { DecoderToken } from "@mailwoman/core/decoder/types"
 import type { AddressPointLookup, Ancestor, InterpolationLookup } from "@mailwoman/core/resolver"
 import { describe, expect, test } from "vitest"
 
-import { applyAddressPoint, applyInterpolation, applyStreetCentroid } from "#street"
+import { applyAddressPoint, applyAddressPointStreetCentroid, applyInterpolation, applyStreetCentroid } from "#street"
 
 function tok(piece: string, start: number, end: number, label: BIOLabel): DecoderToken {
 	return { piece, start, end, label, confidence: 0.9 }
@@ -304,5 +304,76 @@ describe("matched-key provenance in street tier metadata (#3511, #3509)", () => 
 			matched_street: "main street",
 			street_match: "directional-relaxed",
 		})
+	})
+})
+
+describe("applyAddressPointStreetCentroid", () => {
+	test("stamps street_centroid, resolution_tier, and uncertainty_m from an async lookup", async () => {
+		const tree = hoodTree({ postcode: true })
+
+		const lookup: AddressPointLookup = {
+			find: () => null,
+			findStreetCentroid: async () => ({
+				lat: 42.04616,
+				lon: -88.03769,
+				uncertaintyM: 266,
+				source: "usgov-nad",
+				release: "2026-11-21",
+			}),
+		}
+
+		await applyAddressPointStreetCentroid(tree.roots, lookup)
+
+		expect(streetOf(tree.roots).metadata).toMatchObject({
+			resolution_tier: "street",
+			uncertainty_m: 266,
+			street_centroid: {
+				lat: 42.04616,
+				lon: -88.03769,
+				source: "usgov-nad",
+				release: "2026-11-21",
+			},
+		})
+	})
+
+	test("skips when an address_point, interpolated, or street tier is already stamped", async () => {
+		const tree = hoodTree({ postcode: true })
+		let called = false
+
+		streetOf(tree.roots).metadata = { resolution_tier: "address_point" }
+
+		const lookup: AddressPointLookup = {
+			find: () => null,
+			findStreetCentroid: () => {
+				called = true
+
+				return { lat: 0, lon: 0, uncertaintyM: 50, source: "s", release: "r" }
+			},
+		}
+
+		await applyAddressPointStreetCentroid(tree.roots, lookup)
+
+		expect(called).toBe(false)
+	})
+
+	test("skips a bare street with neither postcode nor locality", async () => {
+		const roots: AddressNode[] = [
+			{ tag: "street", value: "Woodfield Mall", start: 0, end: 14, confidence: 1, children: [] },
+		]
+
+		let called = false
+
+		const lookup: AddressPointLookup = {
+			find: () => null,
+			findStreetCentroid: () => {
+				called = true
+
+				return { lat: 0, lon: 0, uncertaintyM: 50, source: "s", release: "r" }
+			},
+		}
+
+		await applyAddressPointStreetCentroid(roots, lookup)
+
+		expect(called).toBe(false)
 	})
 })

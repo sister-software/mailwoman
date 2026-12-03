@@ -358,6 +358,14 @@ function expandStreetSuffix(full: string): (words: string[]) => void {
 }
 
 /**
+ * Matches a Central European dual house number (`conscription/orientation` or `building/flat`),
+ * such as Czech `481/32` or Polish `12/4`, capturing the leading building number.
+ *
+ * Kept off `en` and `us`, where `12/345` denotes unit 12 at house number 345.
+ */
+const SLASH_HOUSE_NUMBER_BASE = /^(\d+[a-z]?)\/\d+[a-z]?$/
+
+/**
  * The rules every locale has unless its row states another.
  */
 const SHARED_KEY_RULES: StreetKeyRules = {
@@ -417,6 +425,7 @@ const STREET_KEY_RULES: Readonly<Record<string, StreetKeyRules>> = {
 		...SHARED_KEY_RULES,
 		streetKey: (street) => wordStreetKey(street, expandStreetSuffix("strasse")),
 		canonicalMorphology: "germanic-fused",
+		houseNumberBase: SLASH_HOUSE_NUMBER_BASE,
 	},
 	it: { ...SHARED_KEY_RULES, streetKey: (street) => wordStreetKey(street, expandLeadingWord(IT_STREET_TYPE_ABBREV)) },
 	nl: {
@@ -436,6 +445,7 @@ const STREET_KEY_RULES: Readonly<Record<string, StreetKeyRules>> = {
 					words.shift()
 				}
 			}),
+		houseNumberBase: SLASH_HOUSE_NUMBER_BASE,
 	},
 	vn: {
 		...SHARED_KEY_RULES,
@@ -462,7 +472,10 @@ const STREET_KEY_RULES: Readonly<Record<string, StreetKeyRules>> = {
 		// 之 and 附 join a sub-number to a base number, and the Taiwanese register stores the base.
 		houseNumberBase: /^(\d+)(?:[之附]\d+)+$/u,
 	},
-	und: SHARED_KEY_RULES,
+	und: {
+		...SHARED_KEY_RULES,
+		houseNumberBase: SLASH_HOUSE_NUMBER_BASE,
+	},
 }
 
 /**

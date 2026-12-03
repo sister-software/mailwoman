@@ -75,4 +75,25 @@ describe("houseNumberForms", () => {
 			{ number: "14", match: "base" },
 		])
 	})
+
+	it("strips dual conscription/orientation slash numbers to the base number under und, de, and pl", () => {
+		for (const locale of ["und", "de", "pl"]) {
+			expect(forms("481/32", locale)).toEqual([
+				{ number: "481/32", match: "written" },
+				{ number: "481", match: "base" },
+			])
+
+			expect(forms("12a/3", locale)).toEqual([
+				{ number: "12a/3", match: "written" },
+				{ number: "12a", match: "base" },
+			])
+		}
+	})
+
+	it("keeps slash unit/number shapes verbatim under en and us so AU/NZ units are never stripped", () => {
+		for (const locale of ["en", "us"]) {
+			expect(forms("12/345", locale)).toEqual([{ number: "12/345", match: "written" }])
+			expect(forms("5/32", locale)).toEqual([{ number: "5/32", match: "written" }])
+		}
+	})
 })

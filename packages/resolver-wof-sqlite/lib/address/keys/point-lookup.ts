@@ -7,8 +7,9 @@
  */
 
 import { memoizeResettable } from "@mailwoman/core/async/memoize"
-import type { AddressPointHit, AddressPointLookup } from "@mailwoman/core/resolver"
+import type { AddressPointHit, AddressPointLookup, StreetCentroidHit } from "@mailwoman/core/resolver"
 import { parseJSONStrict } from "@mailwoman/core/values/json"
+import { haversine } from "@mailwoman/spatial"
 import { type LatLonBounds, latLonBoundsContain } from "@mailwoman/spatial/bbox"
 
 import {
@@ -153,4 +154,36 @@ export class AddressKeyPointLookup implements AddressPointLookup {
 			streetMatch: answer.streetMatch,
 		}
 	}
+
+	async findStreetCentroid(query: {
+		street: string
+		postcode?: string
+		locality?: string
+	}): Promise<StreetCentroidHit | null> {
+		const hit = await this.#lookup.findStreet({
+			street: query.street,
+			postcode: query.postcode ?? null,
+			localities: query.locality ? [query.locality] : [],
+		})
+
+		if (!hit) return null
+
+		const spanKm = haversine(hit.minLat, hit.minLon, hit.maxLat, hit.maxLon)
+
+		if (!Number.isFinite(spanKm) || spanKm > MAX_STREET_CENTROID_SPAN_KM) return null
+
+		const [sources, release] = await Promise.all([this.#sourceNames(), this.#releaseVersion()])
+		const source = sources.size === 1 ? ([...sources.values()][0] ?? "address-layer") : "address-layer"
+
+		return {
+			lat: hit.lat,
+			lon: hit.lon,
+			uncertaintyM: Math.max(MIN_STREET_CENTROID_UNCERTAINTY_M, Math.round((spanKm * 1000) / 2)),
+			source,
+			release,
+		}
+	}
 }
+
+const MAX_STREET_CENTROID_SPAN_KM = 25
+const MIN_STREET_CENTROID_UNCERTAINTY_M = 50

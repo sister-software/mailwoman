@@ -140,6 +140,18 @@ export interface AddressPointLookup {
 	 * venue-and-street probe can verify a venue's street when the POI row has no street column.
 	 */
 	hasStreetNear?(query: { street: string; lat: number; lon: number; radiusM?: number }): boolean
+
+	/**
+	 * Returns the street centroid aggregated from points on `street` inside `postcode` or `locality`,
+	 * or `null` when no rows match or the matched points span an implausible distance.
+	 *
+	 * Used as a street-tier fallback when exact address-point lookup and interpolation both miss.
+	 */
+	findStreetCentroid?(query: {
+		street: string
+		postcode?: string
+		locality?: string
+	}): StreetCentroidHit | null | Promise<StreetCentroidHit | null>
 }
 
 /**
