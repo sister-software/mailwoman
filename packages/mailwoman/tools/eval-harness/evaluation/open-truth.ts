@@ -161,8 +161,8 @@ export function scoreOpenTruth(rows: readonly OpenTruthResultRow[]): OpenTruthSc
 			}
 
 			const sorted = diffs.toSorted()
-			const mailwomanPct = (100 * mw.filter(Boolean).length) / n
-			const peliasPct = (100 * pe.filter(Boolean).length) / n
+			const mailwomanPct = (100 * mw.filter((hit) => hit).length) / n
+			const peliasPct = (100 * pe.filter((hit) => hit).length) / n
 			const ciLowPP = 100 * sorted[Math.floor(OPEN_TRUTH_BOOTSTRAP_RESAMPLES * CI_LOWER_QUANTILE)]!
 			const ciHighPP = 100 * sorted[Math.floor(OPEN_TRUTH_BOOTSTRAP_RESAMPLES * CI_UPPER_QUANTILE)]!
 
