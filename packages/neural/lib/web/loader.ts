@@ -670,14 +670,18 @@ function warnOnUnfedTrainedChannels(
 		{
 			required: declared.street_type?.required,
 			fed: !!fed.streetTypeLexicon,
-			message: unfedEvidenceMessage("street_type_features", "street-type-lexicon-v3.json", fed.streetTypeLexiconURL),
+			message: unfedEvidenceMessage(
+				"street_type_features",
+				declared.street_type?.lexicon ?? "street-type-lexicon-v3.json",
+				fed.streetTypeLexiconURL
+			),
 		},
 		{
 			required: declared.locality_surface?.required,
 			fed: !!fed.localitySurfaceLexicon,
 			message: unfedEvidenceMessage(
 				"locality_surface_features",
-				"locality-surface-lexicon-v6.json",
+				declared.locality_surface?.lexicon ?? "locality-surface-lexicon-v6.json",
 				fed.localitySurfaceLexiconURL
 			),
 		},

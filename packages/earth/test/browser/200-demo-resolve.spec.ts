@@ -135,8 +135,6 @@ test.describe("Demo — resolution cascade", () => {
 			lat: 52.25,
 			lon: 21.05,
 			tolDeg: 0.15,
-			knownFailure:
-				"v12.1.0 byte-stem tags locality-first 'Warszawa 00-002, Poland' as street='Warszawa' house_number='00-002' country='Poland', resolving to Poland (51.996, 19.489) rather than Warsaw.",
 		},
 		{
 			name: "Czech postcode 100 00 → Prague",
@@ -144,8 +142,6 @@ test.describe("Demo — resolution cascade", () => {
 			lat: 50.05,
 			lon: 14.45,
 			tolDeg: 0.15,
-			knownFailure:
-				"v12.1.0 byte-stem tags locality-first 'Praha 100 00, Czechia' as venue='Praha 100 00' country='Czechia', resolving to Czech Republic (49.882, 15.378) rather than Prague.",
 		},
 		{
 			name: "Australian postcode 2000 → Sydney",
