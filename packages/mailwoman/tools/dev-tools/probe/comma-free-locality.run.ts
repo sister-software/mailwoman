@@ -26,7 +26,7 @@ import { JSONSpliterator } from "spliterator"
 
 import { createRuntimePipeline } from "#engine/runtime-pipeline"
 import { fold } from "#tools/dev-tools/board/registers"
-import { PARITY_FIXTURES_V1_PATH, type ParityFixture } from "#tools/eval-harness/parity/corpus"
+import { PARITY_FIXTURES_PATH, type ParityFixture } from "#tools/eval-harness/parity/corpus"
 
 const { values } = parseArguments({
 	options: {
@@ -35,7 +35,7 @@ const { values } = parseArguments({
 		locale: { type: "string", default: DEFAULT_WEIGHTS_LOCALE },
 		country: { type: "string" },
 		raw: { type: "boolean", default: false },
-		fixtures: { type: "string", default: PARITY_FIXTURES_V1_PATH },
+		fixtures: { type: "string", default: PARITY_FIXTURES_PATH },
 		verbose: { type: "boolean", default: false },
 	},
 })

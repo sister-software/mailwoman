@@ -14,16 +14,16 @@ import type { DevTool, DevToolDeps } from "#dev-mcp/result/tool-kit"
 export const rigTool = (_deps: DevToolDeps): DevTool => ({
 	name: "mwdev_rig",
 	description:
-		"Drive the LOCAL comparison rigs — Pelias and Photon — that `mwdev_compare`'s external arm grades but " +
-		"never starts. `status` reports container state and whether the endpoint answers (a running container " +
-		"that is not answering yet is an Elasticsearch warm-up, not a fault); `start` waits for a real answer " +
-		"rather than for the container; `stop` never removes a container or its frozen index; `query` asks a " +
-		"handful of strings and reports each result's SOURCE id — `whosonfirst:locality:101750331` vs " +
-		"`geonames:locality:2639268` is how a coverage question gets settled. Endpoints are pinned to loopback " +
-		"and cannot be overridden: a comparison against another host is `mwdev_compare`'s external arm, which " +
-		"refuses the shared public instances by name. Queries here are observations and produce no grade, rate or " +
-		"verdict. Building a rig (dump download, checksum verification, index extraction) stays manual in its " +
-		"own script, and this tool says which one when the containers are absent.",
+		"Drive the LOCAL comparison rigs — Pelias, standalone libpostal, and Photon — that `mwdev_compare` and " +
+		"`mwdev_parse_compare` grade against but never start. `status` reports container state and whether the endpoint " +
+		"answers (a running container that is not answering yet is an Elasticsearch warm-up, not a fault); `start` waits " +
+		"for a real answer rather than for the container; `stop` never removes a container or its frozen index; `query` " +
+		"asks a handful of strings and reports each result's SOURCE id — `whosonfirst:locality:101750331` vs " +
+		"`geonames:locality:2639268` is how a coverage question gets settled (and libpostal returns labeled parse spans). " +
+		"Endpoints are pinned to loopback and cannot be overridden: a comparison against another host is " +
+		"`mwdev_compare`'s external arm, which refuses the shared public instances by name. Queries here are " +
+		"observations and produce no grade, rate or verdict. Building a rig (dump download, checksum verification, " +
+		"index extraction) stays manual in its own script, and this tool says which one when the containers are absent.",
 	inputSchema: z.object({
 		engine: z.enum(Object.keys(ENGINE_RIGS) as [EngineRigName, ...EngineRigName[]]),
 		action: z.enum(["status", "start", "stop", "query"]).default("status"),

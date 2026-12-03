@@ -166,6 +166,11 @@ export const INPUT_SET_SCHEMA = z
 			truth_type: z.string().optional(),
 		}),
 		z.object({
+			kind: z.literal("open-truth"),
+			lane: z.string().optional().describe("Optional lane filter, e.g. `en-us`, `fr-fr`, `de-de`, `eu-mixed`."),
+			country: z.string().optional(),
+		}),
+		z.object({
 			kind: z.literal("golden"),
 			version: z.string().optional(),
 			split: z.enum(["dev", "full"]).optional(),
@@ -207,7 +212,7 @@ export const INPUT_SET_SCHEMA = z
 				.describe("Why these inputs and not the board. Echoed into every result derived from this set."),
 		}),
 	])
-	.describe('Which inputs to measure. `{"kind":"board"}` is the full 558-row regression board and is the default.')
+	.describe('Which inputs to measure. `{"kind":"board"}` is the full regression board and is the default.')
 
 /**
  * Validates engine configuration pins, using the CLI's key names.

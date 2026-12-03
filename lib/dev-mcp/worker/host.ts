@@ -62,6 +62,13 @@ export interface WorkerHostOptions {
 	workerPath: PathBuilderLike
 	workerArgs: readonly PathBuilderLike[]
 	/**
+	 * Directory the forked worker runs in.
+	 *
+	 * Pass the repository root so `@mailwoman/core/env` finds `<repoRoot>/.env`
+	 * (`MAILWOMAN_DATA_ROOT`) on boot and across every restart regardless of the MCP client's cwd.
+	 */
+	cwd?: PathBuilderLike
+	/**
 	 * Milliseconds to wait for the handshake before declaring a boot failure.
 	 *
 	 * The worker imports the whole mailwoman graph during boot.
@@ -132,6 +139,7 @@ export interface RestartReport {
  */
 export class WorkerHost implements AsyncDisposable {
 	readonly #options: Required<Pick<WorkerHostOptions, "workerPath" | "workerArgs" | "handshakeTimeoutMs">> & {
+		cwd?: PathBuilderLike
 		log: NodeJS.WritableStream
 	}
 	#child: ChildProcess | null = null
@@ -160,6 +168,7 @@ export class WorkerHost implements AsyncDisposable {
 		this.#options = {
 			workerPath: options.workerPath,
 			workerArgs: options.workerArgs,
+			cwd: options.cwd,
 			handshakeTimeoutMs: options.handshakeTimeoutMs ?? DEFAULT_HANDSHAKE_TIMEOUT_MS,
 			log: options.log ?? process.stderr,
 		}
@@ -198,6 +207,7 @@ export class WorkerHost implements AsyncDisposable {
 			stdio: ["ignore", "pipe", "pipe", "ipc"],
 			// A clean argv: inherited inspector/debug flags would collide on ports across respawns.
 			execArgv: [],
+			...(this.#options.cwd ? { cwd: this.#options.cwd } : {}),
 		})
 
 		child.stdout?.on("data", (chunk: Buffer) => this.#options.log.write(chunk))

@@ -23,7 +23,7 @@ import { dirname } from "path-ts"
 import { createNewlineWriter, JSONSpliterator } from "spliterator"
 
 import type { ParityCase } from "#tools/dev-tools/legacy-parity/parity-extract"
-import { PARITY_FIXTURES_V1_PATH, type ParityFixture } from "#tools/eval-harness/parity/corpus"
+import { PARITY_FIXTURES_PATH, type ParityFixture } from "#tools/eval-harness/parity/corpus"
 
 const IN_PATH = "packages/mailwoman/lib/test-fixtures/legacy-golden/parity-inputs.jsonl"
 
@@ -146,10 +146,10 @@ for await (const parityCase of JSONSpliterator.fromAsync<ParityCase>(IN_PATH)) {
 	fixtures.push(out)
 }
 
-await makeDirectories(dirname(PARITY_FIXTURES_V1_PATH))
+await makeDirectories(dirname(PARITY_FIXTURES_PATH))
 
 {
-	await using out = createNewlineWriter(PARITY_FIXTURES_V1_PATH)
+	await using out = createNewlineWriter(PARITY_FIXTURES_PATH)
 
 	for (const fixture of fixtures) {
 		await out.write(stringifyJSON(fixture))

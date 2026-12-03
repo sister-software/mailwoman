@@ -27,15 +27,9 @@ import { pinnedSwitch, type SwitchPin } from "#tools/eval-harness/rig/switch-pin
 const MIN_BUCKET_EXAMPLES = 8
 
 /**
- * Repository-relative path of the default triaged parity corpus.
+ * Repository-relative path of the canonical triaged parity corpus.
  */
 export const PARITY_FIXTURES_PATH = "packages/mailwoman/tools/eval-harness/fixtures/parity-corpus.triaged.jsonl"
-
-/**
- * Repository-relative path of the original v1 corpus.
- * `--fixtures` can select it.
- */
-export const PARITY_FIXTURES_V1_PATH = "packages/mailwoman/tools/eval-harness/fixtures/parity-corpus.jsonl"
 
 /**
  * One parity-corpus row.

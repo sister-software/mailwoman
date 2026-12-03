@@ -2,123 +2,62 @@
 // SPDX-FileCopyrightText: Teffen Ellis and Mailwoman contributors
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
-//
-// fr-ban-panel — a 100-address French panel drawn from the Base Adresse Nationale, graded against BAN's own rooftop coordinate in two surface forms.
-//
-// The extract this grades against is the same register the answer is looked up in, so the panel is circular and measures whether an address finds its own row — a parse or routing failure, never coordinate accuracy.
-//
-// The two arms are the canonical French order (`28 Avenue de l'Opéra, 75002 Paris`) and the same tokens with the postcode and commune moved to the front.
-//
-// The panel is a committed file (`fr-ban-sample.json`), so two runs on two machines grade the same 100 rows; `--resample` regenerates it from a local BAN extract with the seed below.
-//
-// usage
-//
-//   npm install mailwoman @mailwoman/neural @mailwoman/neural-weights-fr-fr \
-//               @mailwoman/resolver @mailwoman/resolver-wof-sqlite @mailwoman/ban \
-//               @mailwoman/core @mailwoman/spatial
-//   mailwoman data pull candidate fr node fr-ban-panel.mjs --data-root <DATA_ROOT> --out fr-ban-results.json
-//
-//   node fr-ban-panel.mjs --resample --data-root <DATA_ROOT> # regenerate fr-ban-sample.json
-//
-// `--data-root` defaults to $MAILWOMAN_DATA_ROOT. The candidate gazetteer is read from <DATA_ROOT>/db/wof/candidate.db and the BAN extract from <DATA_ROOT>/db/ban/address-points-fr.db.
+/**
+ *   Grades the 100-address French BAN panel (`docs/static/benchmarks/fr-ban-sample.json`)
+ *   through `createGeocodeSession` in two surface forms (clean and postcode-first reordered),
+ *   and supports `--resample` to draw a fresh panel from a local BAN extract.
+ */
 
 import { banDatabaseRoot } from "@mailwoman/ban/paths"
-import { BANRegionDatabaseProvider } from "@mailwoman/ban/region-database-provider"
+import { dataRootPath } from "@mailwoman/core/data-root"
 import { readLocalJSONFile } from "@mailwoman/core/fs/readers"
 import { realPath } from "@mailwoman/core/fs/readers/stat"
 import { writeLocalTextFile } from "@mailwoman/core/fs/writers"
 import { mulberry32 } from "@mailwoman/core/math/random"
 import { median, percentile } from "@mailwoman/core/math/stats"
-import { createRequire } from "@mailwoman/core/module/resolvers"
+import { repoRootPath } from "@mailwoman/core/paths"
+import { gitHead } from "@mailwoman/core/repo/git"
 import { parseArguments } from "@mailwoman/core/scripting/arguments"
 import { prettyJSON, stringifyJSON } from "@mailwoman/core/values/json"
-import { NeuralAddressClassifier } from "@mailwoman/neural"
 import { resolveWeights } from "@mailwoman/neural/weights"
-import { createWOFResolver } from "@mailwoman/resolver"
-import { WOFCandidateTableLookup } from "@mailwoman/resolver-wof-sqlite"
 import type { AddressPointDatabase } from "@mailwoman/resolver-wof-sqlite/address"
 import { wofDatabaseRoot } from "@mailwoman/resolver-wof-sqlite/paths"
 import { haversine } from "@mailwoman/spatial/geometries/point/distance"
 import { DatabaseClient } from "@mailwoman/sqlite/client"
-import { loadBundledPlaceCountry } from "mailwoman/default/placer"
-import { geocodeAddress } from "mailwoman/geocode"
 import { basename, PathBuilder, resolvePath } from "path-ts"
 
-const HERE = PathBuilder.from(import.meta.dirname)
+import { createGeocodeSessionOptions } from "#geocode/options"
+import { createGeocodeSession } from "#geocode/session"
+import { readMailwomanManifest } from "#package/metadata"
 
-/**
- * The weights locale, a data-only `fr-FR` overlay that ships the French artifacts
- * and takes `model.onnx` from the base package.
- */
+const DEFAULT_SAMPLE_PATH = repoRootPath("docs", "static", "benchmarks", "fr-ban-sample.json").toString()
+const DEFAULT_OUT_PATH = repoRootPath("docs", "static", "benchmarks", "fr-ban-results.json").toString()
+
 const LOCALE = "fr-FR"
-
-/**
- * The committed draw seed, a constant rather than a flag because changing it changes the panel.
- */
 const SEED = 20_260_804
-
 const PANEL_SIZE = 100
-
-/**
- * Rowids drawn before deduplication, over-sampled because one row is kept per postcode
- * and dense postcodes are hit repeatedly.
- */
 const DRAW_SIZE = 1200
-
-/**
- * Rows averaged to place a postcode's centroid, capped so a dense postcode doesn't dominate the run.
- */
 const CENTROID_SAMPLE = 2000
-
-/**
- * A returned coordinate within this distance of BAN's own counts as the exact row,
- * one meter being below the precision BAN publishes.
- */
 const EXACT_ROW_KM = 0.001
-
-/**
- * A resolved coordinate this far from its postcode's centroid counts as routed
- * to the right postcode area, a routing check rather than a precision claim
- * because French postcodes span from about 2 km to 20.
- */
 const ROUTING_KM = 15
 
 const { values: flags } = parseArguments({
 	options: {
 		"data-root": { type: "string" },
-		// Strings, because an option default has the option's type.
-		out: { type: "string", default: HERE("fr-ban-results.json").toString() },
-		sample: { type: "string", default: HERE("fr-ban-sample.json").toString() },
+		out: { type: "string", default: DEFAULT_OUT_PATH },
+		sample: { type: "string", default: DEFAULT_SAMPLE_PATH },
 		resample: { type: "boolean", default: false },
 		limit: { type: "string" },
 	},
 })
 
-// oxlint-disable-next-line sister-software/no-process-globals -- shipped doc asset. runs outside this repo
-const dataRoot = flags["data-root"] ?? process.env.MAILWOMAN_DATA_ROOT
-
-if (!dataRoot) {
-	console.error("fr-ban-panel: pass --data-root <path> or set $MAILWOMAN_DATA_ROOT.")
-
-	// oxlint-disable-next-line sister-software/no-process-globals -- shipped doc asset
-	process.exit(1)
-
-	// This throw satisfies the control-flow check because the checker sees
-	// `process.exit` as `never` only in some contexts.
-	throw new Error("unreachable")
-}
-
-/**
- * The checked data root, bound once because module-level narrowing doesn't reach into function bodies.
- */
-const DATA_ROOT = PathBuilder.from(dataRoot)
-
+const DATA_ROOT = flags["data-root"] ? PathBuilder.from(flags["data-root"]) : dataRootPath()
 const banPath = banDatabaseRoot(DATA_ROOT)("address-points-fr.db")
 const candidatePath = wofDatabaseRoot(DATA_ROOT)("candidate.db")
 
 interface PanelFile {
 	source: string
-	generated: string
+	generated?: string
 	seed: number
 	release: string | null
 	rows: PanelRow[]
@@ -134,26 +73,12 @@ interface PanelRow {
 	postcodeCentroid: { lat: number; lon: number; n: number }
 }
 
-/**
- * One graded answer.
- *
- * Its `km` is null when the pipeline returned no coordinate. {@link summarize} keeps
- * that case separate from a coordinate that's far away.
- */
 interface GradedRecord {
 	km: number | null
 	tier?: string | null
 	routed?: boolean
 }
 
-//#region Address rendering
-
-/**
- * Title-case a BAN `locality_norm` value.
- *
- * The extract builder lowercases that value and strips its accents,
- * so every panel row asks for an unaccented commune.
- */
 function titleCase(norm: string): string {
 	return norm.replaceAll(
 		/(^|[\s'’-])(\p{L})/gu,
@@ -169,15 +94,10 @@ function reorderedForm(row: PanelRow): string {
 	return `${row.postcode} ${titleCase(row.locality)}, ${row.number} ${row.street}`
 }
 
-//#endregion
-
-//#region Resample
-
 async function resample(): Promise<void> {
 	using db = new DatabaseClient<AddressPointDatabase>(banPath, { readOnly: true })
 
 	const { m: maxRowid } = db.prepare("SELECT max(rowid) m FROM address_point").get() as { m: number }
-
 	const release = (db.prepare("SELECT release FROM address_point LIMIT 1").get() as { release: string | null }).release
 
 	const rowStatement = db.prepare(
@@ -187,15 +107,16 @@ async function resample(): Promise<void> {
 	const centroidStatement = db.prepare(`SELECT lat, lon FROM address_point WHERE postcode = ? LIMIT ${CENTROID_SAMPLE}`)
 
 	const random = mulberry32(SEED)
-	const seenPostcode = new Set()
-	const rows = []
+	const seenPostcode = new Set<string>()
+	const rows: PanelRow[] = []
 
 	for (let draw = 0; draw < DRAW_SIZE && rows.length < PANEL_SIZE; draw++) {
 		const rowid = 1 + Math.floor(random() * maxRowid)
-		const hit = rowStatement.get(rowid)
 
-		// A drawn rowid can miss or lack a postcode or commune.
-		// Both are skipped rather than retried so the draw stays a pure function of the seed.
+		const hit = rowStatement.get(rowid) as
+			| { number?: string; street_raw?: string; postcode?: string; locality_norm?: string; lat: number; lon: number }
+			| undefined
+
 		if (!hit?.postcode || !hit.locality_norm || !hit.street_raw || !hit.number) continue
 
 		if (seenPostcode.has(hit.postcode)) continue
@@ -237,27 +158,19 @@ async function resample(): Promise<void> {
 	console.error(`fr-ban-panel: wrote ${rows.length} rows to ${flags.sample} (BAN release ${release}).`)
 }
 
-//#endregion
-
-//#region Versions
-
-/**
- * The stamp reports the code and model versions for a differing rerun.
- *
- * It also reports the reference-data version and artifact `resolveWeights` loaded.
- * Paths resolve through development symlinks.
- */
 async function versionStamp() {
-	const require = createRequire(import.meta.url)
+	const manifest = await readMailwomanManifest()
 	const resolved = await resolveWeights({ locale: LOCALE })
 
-	// The stamp is the point of this function, so a missing card is a failure to report rather than a field to omit.
-	if (!resolved.modelCardPath) throw new Error("fr-ban-panel: the resolved weights bundle carries no model card.")
+	if (!resolved.modelCardPath) {
+		throw new Error("fr-ban-panel: the resolved weights bundle ships no model card.")
+	}
 
 	const card = await readLocalJSONFile<{ name: string; version: string }>(resolved.modelCardPath)
 
 	return {
-		mailwoman: (require("mailwoman/package.json") as { version: string }).version,
+		gitHead: await gitHead(repoRootPath()),
+		mailwoman: manifest.version,
 		model: basename(await realPath(resolved.modelPath)),
 		modelCard: `${card.name}@${card.version}`,
 		gazetteer: basename(await realPath(candidatePath)),
@@ -265,15 +178,9 @@ async function versionStamp() {
 	}
 }
 
-//#endregion
-
-//#region Grading
-
 function summarize(records: GradedRecord[]) {
 	const distances = records.flatMap((r) => (r.km === null ? [] : [r.km]))
 	const within = (km: number): number => records.filter((r) => r.km !== null && r.km <= km).length
-	// Bucketed on the tier that answered with `none` for a row that returned no coordinate,
-	// because `resolution_tier` reports where the cascade ended rather than whether it produced anything.
 	const tiers: Record<string, number> = {}
 
 	for (const record of records) {
@@ -297,17 +204,18 @@ function summarize(records: GradedRecord[]) {
 	}
 }
 
-//#endregion
-
-async function run() {
+async function run(): Promise<void> {
 	const panel = await readLocalJSONFile<PanelFile>(flags.sample)
 	const rows = flags.limit ? panel.rows.slice(0, Number(flags.limit)) : panel.rows
 
-	const classifier = await NeuralAddressClassifier.loadFromWeights({ locale: LOCALE })
-	using lookup = new WOFCandidateTableLookup({ databasePath: candidatePath })
-	const resolver = createWOFResolver(lookup)
-	const banExtracts = new BANRegionDatabaseProvider(DATA_ROOT)
-	const placeCountry = (await loadBundledPlaceCountry()) ?? "none"
+	// country-branch: this benchmark grades the French BAN panel, so every row pins FR.
+	await using session = await createGeocodeSession(
+		createGeocodeSessionOptions({
+			locale: LOCALE,
+			defaultCountry: "FR",
+			dataRoot: DATA_ROOT,
+		})
+	)
 
 	const arms: Record<string, (row: PanelRow) => string> = { clean: cleanForm, reordered: reorderedForm }
 	const results: Record<string, { summary: ReturnType<typeof summarize>; records: GradedRecord[] }> = {}
@@ -318,17 +226,33 @@ async function run() {
 
 		for (const row of rows) {
 			const input = render(row)
-			let result
 
 			try {
-				result = await geocodeAddress(input, {
-					classifier,
-					resolver,
-					placeCountry,
-					nationalDatabases: banExtracts.for,
-					// Pinned to `FR`, so the panel measures resolution inside France
-					// and makes no claim about country disambiguation.
-					defaultCountry: { country: "FR", source: "caller" },
+				const { result } = await session.geocode(input)
+
+				const answer =
+					typeof result.lat === "number" && typeof result.lon === "number" ? { lat: result.lat, lon: result.lon } : null
+
+				const km = answer ? haversine(answer.lat, answer.lon, row.lat, row.lon) : null
+
+				const routed =
+					answer !== null &&
+					haversine(answer.lat, answer.lon, row.postcodeCentroid.lat, row.postcodeCentroid.lon) <= ROUTING_KM
+
+				records.push({
+					input,
+					expected: { lat: row.lat, lon: row.lon, postcode: row.postcode, locality: row.locality },
+					got: { lat: result.lat, lon: result.lon },
+					parsed: {
+						house_number: result.house_number,
+						street: result.street,
+						postcode: result.postcode,
+						locality: result.locality,
+					},
+					countryCode: result.countryCode,
+					tier: result.resolution_tier,
+					km: km === null ? null : Number(km.toFixed(4)),
+					routed,
 				})
 			} catch (error) {
 				records.push({
@@ -338,42 +262,14 @@ async function run() {
 					tier: null,
 					routed: false,
 				})
-
-				continue
 			}
-
-			// Capture the coordinates rather than the object: narrowing `result` doesn't narrow `result.lat`.
-			const answer =
-				typeof result.lat === "number" && typeof result.lon === "number" ? { lat: result.lat, lon: result.lon } : null
-
-			const km = answer ? haversine(answer.lat, answer.lon, row.lat, row.lon) : null
-
-			const routed =
-				answer !== null &&
-				haversine(answer.lat, answer.lon, row.postcodeCentroid.lat, row.postcodeCentroid.lon) <= ROUTING_KM
-
-			records.push({
-				input,
-				expected: { lat: row.lat, lon: row.lon, postcode: row.postcode, locality: row.locality },
-				got: { lat: result.lat, lon: result.lon },
-				parsed: {
-					house_number: result.house_number,
-					street: result.street,
-					postcode: result.postcode,
-					locality: result.locality,
-				},
-				countryCode: result.countryCode,
-				tier: result.resolution_tier,
-				km: km === null ? null : Number(km.toFixed(4)),
-				routed,
-			})
 		}
 
 		results[arm] = { summary: summarize(records), records }
 	}
 
 	const report = {
-		harness: "fr-ban-panel.mjs",
+		harness: "packages/mailwoman/tools/dev-tools/benchmark/fr-ban-panel.run.ts",
 		ranAt: new Date().toISOString(),
 		elapsedMs: Date.now() - startedAt,
 		panel: {
@@ -385,8 +281,7 @@ async function run() {
 		versions: await versionStamp(),
 		config: {
 			locale: LOCALE,
-			// country-branch: this benchmark grades the French BAN panel, so every row is a French address.
-			// A panel that stored each row's country would replace the literal.
+			// country-branch: French BAN panel pins France for every row.
 			defaultCountry: "FR",
 			gazetteer: "candidate.db",
 			nationalTier: "BAN FR rooftop extract",

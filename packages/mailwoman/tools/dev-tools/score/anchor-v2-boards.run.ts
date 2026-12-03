@@ -20,7 +20,7 @@ import {
 	type Register,
 	reportBoard,
 } from "#tools/dev-tools/board/registers"
-import { PARITY_FIXTURES_V1_PATH, type ParityFixture } from "#tools/eval-harness/parity/corpus"
+import { PARITY_FIXTURES_PATH, type ParityFixture } from "#tools/eval-harness/parity/corpus"
 
 const { values } = parseArguments({
 	options: {
@@ -138,7 +138,7 @@ if (board === "gb") {
 } else {
 	const country = board.toUpperCase()
 
-	const rows = await JSONSpliterator.fromAsync<ParityFixture>(PARITY_FIXTURES_V1_PATH)
+	const rows = await JSONSpliterator.fromAsync<ParityFixture>(PARITY_FIXTURES_PATH)
 		.filter((row) => row.country === country)
 		.toArray()
 

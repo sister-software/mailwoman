@@ -89,6 +89,14 @@ export const ENGINE_RIGS = {
 		searchPath: (query: string) => `/v1/search?text=${encodeURIComponent(query)}&size=3`,
 		rigScript: rigScriptPath("benchmark-rig", "pelias-lifecycle.sh"),
 	},
+	libpostal: {
+		engine: "libpostal",
+		containers: ["pelias_libpostal"],
+		endpoint: "http://127.0.0.1:4400",
+		healthPath: "/parse?address=Berlin",
+		searchPath: (query: string) => `/parse?address=${encodeURIComponent(query)}`,
+		rigScript: rigScriptPath("benchmark-rig", "pelias-lifecycle.sh"),
+	},
 	photon: {
 		engine: "photon",
 		containers: ["mailwoman-photon-benchmark"],
@@ -244,9 +252,32 @@ export async function rigStop(name: EngineRigName): Promise<RigStatus> {
 }
 
 /**
- * Convert a rig's GeoJSON features into shared result fields.
+ * Convert a rig's HTTP payload into shared result fields.
+ *
+ * Pelias and Photon answer with GeoJSON features.
+ * Standalone libpostal answers with an array of `{ label, value }` parse spans and no coordinates.
  */
 export function normalizeRigResults(engine: EngineRigName, body: unknown): RigResult[] {
+	if (engine === "libpostal") {
+		if (!Array.isArray(body)) return []
+
+		return body
+			.filter(
+				(raw): raw is { label: string; value: string } =>
+					typeof raw === "object" &&
+					raw !== null &&
+					typeof (raw as { label?: unknown }).label === "string" &&
+					typeof (raw as { value?: unknown }).value === "string"
+			)
+			.map((span) => ({
+				name: span.value,
+				kind: span.label,
+				sourceID: "libpostal",
+				lat: null,
+				lon: null,
+			}))
+	}
+
 	const features = (body as { features?: unknown[] })?.features
 
 	if (!Array.isArray(features)) return []
