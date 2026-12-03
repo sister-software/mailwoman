@@ -552,7 +552,7 @@ export async function publishReleaseToHF(args: PublishHFOptions): Promise<void> 
 		[fstRemoteName, fstPath],
 		["anchor-lexicon-v1.json", gazetteerLexicon],
 		["country-surface-lexicon-v1.json", countryLexicon],
-		["street-type-lexicon-v3.json", streetTypeLexicon],
+		[streetTypeLexicon ? basename(streetTypeLexicon) : "", streetTypeLexicon],
 		[localitySurfaceLexicon ? basename(localitySurfaceLexicon) : "", localitySurfaceLexicon],
 		["crf-transitions.json", crfTransitions],
 		["semi-crf-transitions.json", semiCRFTransitions],

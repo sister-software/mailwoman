@@ -10,12 +10,12 @@
 	"inherited_lineage": {
 		"package": "@mailwoman/neural-weights-en-us",
 		"package_version": "12.1.0",
-		"model_card_version": "12.1.0",
+		"model_card_version": "12.2.0",
 		"chain": ["@mailwoman/neural-weights-es-es", "@mailwoman/neural-weights-en-us"],
 		"note": "These entries are @mailwoman/neural-weights-en-us's record of what its model graph was trained on. This package ships no graph and contributed none of these rows. Read them as the base's lineage rather than as a claim about this package's own artifacts, which are listed under artifacts and attributed under training_attribution.",
 		"attribution": [
 			{
-				"text": "OpenStreetMap contributors (ODbL-1.0): the training extracts of the 100 ODbL sources of corpus v0.7.10-gb-county, the per-country `osm-*` extracts read from Geofabrik extracts (the 2026-10-02 extracts for RU, IN, ID, NG, PK, VN and BD, and the 2026-10-16 and 2026-10-17 extracts for the countries added in #2663 and #2665), the `rendered-pk-register` and `rendered-bd-register` extracts rendered from OSM tuples, the 49,219 `spliced-sub-venue` rows that carry an OpenStreetMap venue or sub-venue name, and the 137 `coarse-placer-cn-units` rows (combined with Who's On First and CC-BY-4.0 inputs). © OpenStreetMap contributors, https://www.openstreetmap.org/copyright. Corpus v0.9.2-compact carries v0.8.18's osm extracts, which render 30% of the osm sources' rows with a trailing country name. The extracts are Derivative Databases under ODbL 1.0, the effective training manifest packages/corpus/data/training-manifests/v0.9.2-compact.effective.json records what reached the trainer, and the OSM training extract dataset is published under ODbL 1.0 at https://huggingface.co/datasets/sister-software/mailwoman-osm-training-extract.",
+				"text": "OpenStreetMap contributors (ODbL-1.0): the training extracts of the 100 ODbL sources of corpus v0.7.10-gb-county, the per-country `osm-*` extracts read from Geofabrik extracts (the 2026-10-02 extracts for RU, IN, ID, NG, PK, VN and BD, and the 2026-10-16 and 2026-10-17 extracts for the countries added in #2663 and #2665), the `rendered-pk-register` and `rendered-bd-register` extracts rendered from OSM tuples, the 49,219 `spliced-sub-venue` rows that carry an OpenStreetMap venue or sub-venue name, and the 137 `coarse-placer-cn-units` rows (combined with Who's On First and CC-BY-4.0 inputs). © OpenStreetMap contributors, https://www.openstreetmap.org/copyright. Corpus v0.9.3-compact carries v0.8.18's osm extracts, which render 30% of the osm sources' rows with a trailing country name. The extracts are Derivative Databases under ODbL 1.0, the effective training manifest packages/corpus/data/training-manifests/v0.9.3-compact.effective.json records what reached the trainer, and the OSM training extract dataset is published under ODbL 1.0 at https://huggingface.co/datasets/sister-software/mailwoman-osm-training-extract.",
 				"license_named": "ODbL-1.0"
 			},
 			{
@@ -178,11 +178,6 @@
 				"statement": null
 			},
 			{
-				"license": "LicenseRef-LI-ABI-OGD-2",
-				"sources": ["llv-li"],
-				"statement": null
-			},
-			{
 				"license": "LicenseRef-Licencia-Datos-Abiertos-Uruguay-0.1",
 				"sources": ["ide-uy"],
 				"statement": null
@@ -218,6 +213,11 @@
 				"statement": null
 			},
 			{
+				"license": "LicenseRef-unchecked-corpus-input-ch-bundesamt-f-r-statistik-bfs",
+				"sources": ["rendered-ch"],
+				"statement": null
+			},
+			{
 				"license": "LicenseRef-unchecked-corpus-input-cn-hangzhou-deepseek-artificial-intelligence",
 				"sources": ["deepseek-kryptonite"],
 				"statement": null
@@ -228,6 +228,11 @@
 				"statement": null
 			},
 			{
+				"license": "LicenseRef-unchecked-corpus-input-hr-dr-avna-geodetska-uprava",
+				"sources": ["rendered-hr"],
+				"statement": null
+			},
+			{
 				"license": "LicenseRef-unchecked-corpus-input-jp-japan-post AND LicenseRef-unchecked-corpus-input-us-overture-maps-foundation AND LicenseRef-unchecked-corpus-input-us-who-s-on-first",
 				"sources": ["overture-jp"],
 				"statement": null
@@ -235,6 +240,11 @@
 			{
 				"license": "LicenseRef-unchecked-corpus-input-kr-ministry-of-the-interior-and-safety",
 				"sources": ["juso-kr"],
+				"statement": null
+			},
+			{
+				"license": "LicenseRef-unchecked-corpus-input-li-liechtensteinische-landesverwaltung",
+				"sources": ["llv-li"],
 				"statement": null
 			},
 			{
@@ -265,11 +275,6 @@
 			{
 				"license": "LicenseRef-unchecked-corpus-input-us-u-s-census-bureau",
 				"sources": ["tiger"],
-				"statement": null
-			},
-			{
-				"license": "LicenseRef-unchecked-corpus-input-us-u-s-department-of-transportation",
-				"sources": ["usgov-nad"],
 				"statement": null
 			},
 			{
@@ -419,21 +424,6 @@
 			{
 				"license": "OpenAddresses and National Address Database US (non-VT) skeletons; terminal suffix labels via USPS Pub-28 codex; venue shell from HRSA site names (US public domain)",
 				"sources": ["spliced-suffix-boundary"],
-				"statement": null
-			},
-			{
-				"license": "OpenAddresses CH tuples, rendered native-order — see ingest SOURCES",
-				"sources": ["rendered-ch"],
-				"statement": null
-			},
-			{
-				"license": "OpenAddresses HR tuples, rendered native-order — see ingest SOURCES",
-				"sources": ["rendered-hr"],
-				"statement": null
-			},
-			{
-				"license": "OpenAddresses LU tuples, rendered native-order — see ingest SOURCES",
-				"sources": ["rendered-lu"],
 				"statement": null
 			},
 			{
@@ -668,7 +658,7 @@
 			"digest": "unrecorded"
 		},
 		{
-			"path": "street-type-lexicon-v3.json",
+			"path": "street-type-lexicon-v4.json",
 			"role": "lexicon",
 			"md5": null,
 			"digest": "unrecorded"
@@ -701,7 +691,7 @@
 	"data_access_offers": [],
 	"tokenizer_version": null,
 	"unresolved": [
-		"No digest is recorded for 8 of 8 declared artifacts: postcode-es.bin, pair-index-es.bin, fst-es-es.bin, fst-street-morphology.bin, anchor-lexicon-v1.json, locality-surface-lexicon-v7.json, street-type-lexicon-v3.json, country-surface-lexicon-v1.json. An unrecorded digest is not a verified one.",
+		"No digest is recorded for 8 of 8 declared artifacts: postcode-es.bin, pair-index-es.bin, fst-es-es.bin, fst-street-morphology.bin, anchor-lexicon-v1.json, locality-surface-lexicon-v7.json, street-type-lexicon-v4.json, country-surface-lexicon-v1.json. An unrecorded digest is not a verified one.",
 		"This package's model card attributes only the OpenStreetMap data behind @mailwoman/neural-weights-en-us's graph. It ships 8 artifacts and no model graph, so its own inputs are unattributed here.",
 		"Which records trained the model this package ships or inherits is unresolved. `buildCorpus` writes a frozen `TRAINING_SOURCES.json` naming every source that contributed and under which terms, `effective-manifest.run.ts` derives from it and an `audit_epoch_mixture` output what one config's epoch drew, and no released model was built from a corpus carrying either. The corpus named above is the recipe's corpus rather than a record of what reached the model."
 	]

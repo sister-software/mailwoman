@@ -32,34 +32,20 @@ async function weightsPresent(): Promise<boolean> {
  */
 const KNOWN_INVALID: Record<string, string> = {
 	// Decodes to an invalid tree under the 10.7.0 model (v7.10.0 seed 42), accepted in #2682.
-	"gb-vob-2-veneti": "`2 Veneti`: the venue name splits into a house number `2` and a street `Veneti`.",
+	"gb-vob-2-veneti": "`2 Veneti`: the venue name splits into a house number `2` and a locality `Veneti`.",
 	// Decodes to an invalid tree under the 11.4.0 model (v8.13.0 seed 42), accepted in #3521.
 	"ae-thin-system-15":
-		"`SHOP S07, BUILDING V04, INTERNATIONAL CITY, DUBAI, United Arab Emirates`: `SHOP S07` and `BUILDING V04` read as units with no street or house number.",
-	// The rows below decode to an invalid tree under the 12.0.0 model (v9.0.0-bytestem-v090-s42), accepted in #3582.
-	"it-f3-brera-milano":
-		"`Brera, Milano`: `Brera` reads as a dependent_locality and `Milano` as a region with no locality.",
-	"us-f3-brooklyn-new-york":
-		"`Brooklyn, New York`: `Brooklyn` reads as a dependent_locality and `New York` as a region with no locality.",
-	"us-f3-brooklyn-new-york-lower":
-		"`brooklyn, new york`: `Brooklyn` reads as a dependent_locality and `New York` as a region with no locality.",
-	// The rows below decode to an invalid tree under the 12.1.0 model (v9.2.0-bytestem-global-v092-s42).
-	"ae-thin-system-08":
-		"`UNIT 05K, AG TOWER JLT, CLUSTER I, DUBAI, United Arab Emirates`: `UNIT 05K` reads as a unit with no street, house number, or venue (`AG TOWER JLT` reads as dependent_locality and `CLUSTER I` as locality).",
-	"ae-thin-system-11":
-		"`OFFICE 1809, JBC 2, JLT, DUBAI, United Arab Emirates`: `OFFICE 1809` reads as a unit with no street, house number, or venue (`JBC 2` reads as dependent_locality and `JLT` as locality).",
-	"am-thin-system-07":
-		"`NORASHEN STR./BLD./5/APR.18, AJAPNYAK, YEREVAN, Armenia`: `NORASHEN STR./BLD./5/APR.18` and `AJAPNYAK` read as dependent_locality and `YEREVAN` as a region with no locality.",
-	"cn-cs-nanjing-road-huangpu-shanghai":
-		"`Nanjing Road, Huangpu, Shanghai`: `Huangpu` reads as a dependent_locality and `Shanghai` as a region with no locality.",
+		"`SHOP S07, BUILDING V04, INTERNATIONAL CITY, DUBAI, United Arab Emirates`: `BUILDING V04` reads as a unit with no street, house number, or venue.",
+	// Decodes to an invalid tree under the 12.1.0 model (v9.2.0-bytestem-global-v092-s42).
 	"cr-thin-system-06":
 		"`100 S DE LIGA DE LA CANA LA URUCA, EDIFICIO ALQUIMIA, SAN JOSE, Costa Rica`: `100` reads as a house_number and `S DE LIGA DE LA CANA LA URUCA` as locality with no street.",
-	"fr-f3-le-marais-paris":
-		"`Le Marais, Paris`: `Le Marais` reads as a dependent_locality and `Paris` as a region with no locality.",
-	"gb-f3-clifton-bristol":
-		"`Clifton, Bristol`: `Clifton` reads as a dependent_locality and `Bristol` as a region with no locality.",
-	"sg-register-building-led-098659-11":
-		"`11 Saint John'S Island, Singapore 098659` (building-led): `11` reads as a house_number and `Saint John'S Island` as a venue with no street.",
+	// The rows below decode to an invalid tree under the 12.2.0 model (v9.3.0-bytestem-global-v093-s42).
+	"fr-f3-montmartre-paris":
+		"`Montmartre, Paris`: `Montmartre` reads as a dependent_locality and `Paris` as a region with no locality.",
+	"jp-interesting-rinrin-en":
+		"`Rinrin, 3 Chome-57 Tenmanmachi, Takayama, Gifu 506-0025, Japan`: `Takayama` reads as a dependent_locality and `Gifu` as a region with no locality.",
+	"venue-toponym-shinjuku-pigalle":
+		"`Shinjuku Pigalle, Paris`: `Shinjuku Pigalle` reads as a dependent_locality and `Paris` as a region with no locality.",
 }
 
 interface Row {

@@ -52,7 +52,6 @@ its obligations are unknown rather than absent:
 - `LicenseRef-CC-BY-unstated-version`: opendata-az
 - `LicenseRef-FO-Umhvorvisstovan-Brukstreytir`: adressur-fo
 - `LicenseRef-IM-OGL`: landregistry-im
-- `LicenseRef-LI-ABI-OGD-2`: llv-li
 - `LicenseRef-Licencia-Datos-Abiertos-Uruguay-0.1`: ide-uy
 - `LicenseRef-PDL-1.0 AND LicenseRef-unchecked-corpus-input-us-overture-maps-foundation`: houjin-jp
 - `LicenseRef-unchecked-access-free-es-ministerio-de-sanidad`: es-sanidad-centros-ap
@@ -60,17 +59,19 @@ its obligations are unknown rather than absent:
 - `LicenseRef-unchecked-access-free-kr-kr-professional-licensing-1 AND LicenseRef-unchecked-corpus-input-kr-ministry-of-the-interior-and-safety`: localdata-kr
 - `LicenseRef-unchecked-access-free-us-us-health-1`: usgov-nppes
 - `LicenseRef-unchecked-access-free-us-us-health-2`: usgov-hrsa-fqhc
+- `LicenseRef-unchecked-corpus-input-ch-bundesamt-f-r-statistik-bfs`: rendered-ch
 - `LicenseRef-unchecked-corpus-input-cn-hangzhou-deepseek-artificial-intelligence`: deepseek-kryptonite
 - `LicenseRef-unchecked-corpus-input-fr-agence-du-num-rique-en-sant AND etalab-2.0`: fr-laposte-poincont, nc-opt-agences
+- `LicenseRef-unchecked-corpus-input-hr-dr-avna-geodetska-uprava`: rendered-hr
 - `LicenseRef-unchecked-corpus-input-jp-japan-post AND LicenseRef-unchecked-corpus-input-us-overture-maps-foundation AND LicenseRef-unchecked-corpus-input-us-who-s-on-first`: overture-jp
 - `LicenseRef-unchecked-corpus-input-kr-ministry-of-the-interior-and-safety`: juso-kr
+- `LicenseRef-unchecked-corpus-input-li-liechtensteinische-landesverwaltung`: llv-li
 - `LicenseRef-unchecked-corpus-input-us-new-york-department-of-state`: state-ny-notaries
 - `LicenseRef-unchecked-corpus-input-us-overture-maps-foundation`: overture, overture-latam
 - `LicenseRef-unchecked-corpus-input-us-overture-maps-foundation AND LicenseRef-unchecked-corpus-input-us-who-s-on-first`: spliced-trailing-region-structured
 - `LicenseRef-unchecked-corpus-input-us-overture-maps-foundation AND OGDL-Taiwan-1.0`: gcis-tw, overture-tw
 - `LicenseRef-unchecked-corpus-input-us-texas-secretary-of-state`: state-tx-notaries
 - `LicenseRef-unchecked-corpus-input-us-u-s-census-bureau`: tiger
-- `LicenseRef-unchecked-corpus-input-us-u-s-department-of-transportation`: usgov-nad
 - `LicenseRef-unchecked-corpus-input-us-u-s-geological-survey`: usgov-usgs-structures
 - `LicenseRef-unchecked-corpus-input-us-who-s-on-first`: rendered-prominent-places, rendered-us-city-county, rendered-us-city-state, rendered-us-county, wof-admin, wof-postalcode
 - `none-recorded-on-rows`: invented-anchor-absorption
@@ -78,9 +79,6 @@ its obligations are unknown rather than absent:
 - `OpenAddresses and National Address Database US (non-VT) skeletons + injected USPS Pub-28 C2 unit designators`: spliced-unit-v30
 - `OpenAddresses and National Address Database US (non-VT) skeletons, street split via USPS Pub-28 C1/C2 (codex)`: spliced-affix
 - `OpenAddresses and National Address Database US (non-VT) skeletons; terminal suffix labels via USPS Pub-28 codex; venue shell from HRSA site names (US public domain)`: spliced-suffix-boundary
-- `OpenAddresses CH tuples, rendered native-order — see ingest SOURCES`: rendered-ch
-- `OpenAddresses HR tuples, rendered native-order — see ingest SOURCES`: rendered-hr
-- `OpenAddresses LU tuples, rendered native-order — see ingest SOURCES`: rendered-lu
 - `OpenAddresses multi-locale and National Address Database US skeletons + injected ISO-3166 country surface forms (codex)`: spliced-country
 - `OpenAddresses PT tuples, rendered native-order — see ingest SOURCES`: rendered-pt
 - `OpenAddresses SK tuples, rendered native-order — see ingest SOURCES`: rendered-sk

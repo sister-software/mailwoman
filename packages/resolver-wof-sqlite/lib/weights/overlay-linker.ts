@@ -26,7 +26,7 @@ import { repoRootPath, repoRootPathBuilder, workspacePathBuilder } from "@mailwo
 import { readReleaseConfig, repoCommittedSoftFeedSources } from "@mailwoman/core/repo/release-config"
 import { spawnProcessSync } from "@mailwoman/core/scripting/process"
 import { parseJSONStrict } from "@mailwoman/core/values/json"
-import type { PathBuilder, PathBuilderLike } from "path-ts"
+import { basename, type PathBuilder, type PathBuilderLike } from "path-ts"
 import { Globerator } from "spliterator/node/fs"
 
 import { $public } from "#env"
@@ -569,7 +569,11 @@ export async function committedSoftFeedLinks(): Promise<{
 		)
 	}
 
-	const streetType = link("street-type-lexicon-v3.json", "the street_type channel will resolve OFF in this worktree.")
+	const streetTypeName = config.softFeed?.streetTypeLexicon
+		? basename(config.softFeed.streetTypeLexicon)
+		: "street-type-lexicon-v3.json"
+
+	const streetType = link(streetTypeName, "the street_type channel will resolve OFF in this worktree.")
 
 	// The base graph's confidence calibration tables, committed in en-us and shipped by both Latin bases.
 	const calibration = ["calibration.json", "calibration-per-locale.json"].map((name) => ({
