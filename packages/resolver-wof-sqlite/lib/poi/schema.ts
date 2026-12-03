@@ -20,7 +20,7 @@
 
 import type { layerschemadatabase } from "@mailwoman/core/layers"
 import type { DatabaseClient } from "@mailwoman/sqlite/client"
-import { sql, type Kysely } from "kysely"
+import { type ColumnType, sql, type Kysely } from "kysely"
 
 import type { NameKey } from "#labels/street/normalize"
 import type { OutcomeDatabase } from "#outcome/schema"
@@ -73,6 +73,10 @@ export interface POITable {
 	 * Nullable metadata, never a key.
 	 */
 	gers_id: string | null
+	/**
+	 * Freeform street line from the source address, or null when absent.
+	 */
+	street: ColumnType<string | null, string | null | undefined, string | null>
 }
 
 /**
@@ -95,6 +99,7 @@ export interface POIStageTable {
 	country: string | null
 	confidence: number | null
 	gers_id: string | null
+	street: ColumnType<string | null, string | null | undefined, string | null>
 }
 
 /**
@@ -127,6 +132,7 @@ export const POI_COLUMNS = [
 	"country",
 	"confidence",
 	"gers_id",
+	"street",
 ] as const
 
 export async function createPOIStagingTables(db: Kysely<POIDatabase>): Promise<void> {
@@ -150,6 +156,7 @@ export async function createPOIStagingTables(db: Kysely<POIDatabase>): Promise<v
 		.addColumn("country", "text")
 		.addColumn("confidence", "real")
 		.addColumn("gers_id", "text")
+		.addColumn("street", "text")
 		.execute()
 }
 
@@ -168,6 +175,7 @@ export async function createPOITable(db: Kysely<POIDatabase>): Promise<void> {
 		.addColumn("country", "text", (c) => c.notNull())
 		.addColumn("confidence", "real", (c) => c.notNull())
 		.addColumn("gers_id", "text")
+		.addColumn("street", "text")
 		.addPrimaryKeyConstraint("poi_pk", ["h3_cell", "category_id", "neg_rank", "rowid_key"])
 		// `without rowid` has no first-class builder. The raw modifier is the idiomatic fallback.
 		.modifyEnd(sql`without rowid`)

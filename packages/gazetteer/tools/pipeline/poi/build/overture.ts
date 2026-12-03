@@ -74,6 +74,17 @@ export function chooseCountryExpression(describeRows: readonly DescribeColumn[])
 }
 
 /**
+ * Chooses the SQL expression that extracts a place's street line from `addresses[1].freeform`.
+ *
+ * Returns `CAST(NULL AS VARCHAR) AS street` when the release schema has no `addresses` column.
+ */
+export function chooseStreetExpression(describeRows: readonly DescribeColumn[]): string {
+	return describeRows.some((r) => r.column_name === "addresses")
+		? "NULLIF(TRIM(addresses[1].freeform), '') AS street"
+		: "CAST(NULL AS VARCHAR) AS street"
+}
+
+/**
  * Configures {@link ingestPlaces}: the Overture release, the countries to copy,
  * the output directory and an optional per-country row limit.
  */
@@ -149,6 +160,7 @@ export async function ingestPlaces(opts: IngestPlacesOptions): Promise<IngestPla
 	const categoryColumn = chooseCategoryColumn(describeRows)
 	const hasBrand = hasBrandColumn(describeRows)
 	const countryExpression = chooseCountryExpression(describeRows)
+	const streetExpression = chooseStreetExpression(describeRows)
 
 	phase(
 		"probe",
@@ -174,7 +186,8 @@ export async function ingestPlaces(opts: IngestPlacesOptions): Promise<IngestPla
 					confidence,
 					ST_X(geometry) AS lon,
 					ST_Y(geometry) AS lat,
-					${countryExpression.selectExpr}
+					${countryExpression.selectExpr},
+					${streetExpression}
 				FROM read_parquet('${glob}', hive_partitioning = 1)
 				WHERE ${countryExpression.filterExpr} = '${cc}' AND confidence >= ${MIN_CONFIDENCE}
 				${limitClause}

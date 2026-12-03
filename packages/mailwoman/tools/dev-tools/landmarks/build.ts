@@ -6,6 +6,7 @@
  */
 
 import { OFFICIAL_LANGUAGES } from "@mailwoman/codex/country/official-languages"
+import { GEONAMES_LANDMARK_PREFIX } from "@mailwoman/core/resolver"
 import type { ClassRoots } from "@mailwoman/corpus/tools/fetch/wikidata/vital-places/classify"
 import type { VitalPlace } from "@mailwoman/corpus/tools/fetch/wikidata/vital-places/inventory"
 import {
@@ -31,12 +32,32 @@ import { buildSealedArtifact } from "@mailwoman/sqlite/sealed/build"
 import type { PathBuilderLike } from "path-ts"
 
 import { airportRows, type AirportCode } from "#tools/dev-tools/landmarks/airport-codes"
+import { type GeoNamesLandmarkFeature, geonamesLandmarkRows } from "#tools/dev-tools/landmarks/geonames"
 
 /**
- * The rows one place contributes: each distinct name key among its labels and aliases.
+ * Returns every distinct ISO 3166-1 alpha-2 country code a vital place spans, in claim order.
+ */
+export function landmarkCountries(place: Pick<VitalPlace, "countryCodes">): string[] {
+	const seen = new Set<string>()
+	const codes: string[] = []
+
+	for (const code of place.countryCodes) {
+		if (!/^[A-Z]{2}$/u.test(code) || seen.has(code)) continue
+		seen.add(code)
+		codes.push(code)
+	}
+
+	return codes
+}
+
+/**
+ * The rows one place contributes: each distinct name key from its labels and venue aliases.
  *
  * A road holds no row, because the street sources answer it.
- * A settlement holds rows so a town that leads a name can keep that name for the admin ladder.
+ * A settlement keeps its label rows so a town that leads a name stays with the admin ladder.
+ *
+ * Settlement aliases are omitted so foreign aliases such as `Ironbridge Gorge` on
+ * the village of Ironbridge do not block natural venues.
  */
 export function landmarkRows(place: VitalPlace, roots: Readonly<ClassRoots>): LandmarkNameTable[] {
 	const rendering = vitalPlaceRendering(place, roots)
@@ -88,8 +109,10 @@ export function landmarkRows(place: VitalPlace, roots: Readonly<ClassRoots>): La
 		add(label, null, false)
 	}
 
-	for (const alias of Object.values(place.aliases).flat()) {
-		add(alias, isLandmarkCode(alias) ? alias : null, false)
+	if (rendering === VITAL_PLACE_RENDERINGS.venue) {
+		for (const alias of Object.values(place.aliases).flat()) {
+			add(alias, isLandmarkCode(alias) ? alias : null, false)
+		}
 	}
 
 	return [...rows.values()]
@@ -100,6 +123,34 @@ export function landmarkRows(place: VitalPlace, roots: Readonly<ClassRoots>): La
  * a row in the database is evidence for the `landmark` role.
  */
 const LANDMARK_ROLE_SRC = "landmarks:vital-places"
+
+/**
+ * The source tag of the assertion written for every GeoNames physical-feature place in `landmarks.db`.
+ */
+const GEONAMES_ROLE_SRC = "landmarks:geonames"
+
+/**
+ * A GeoNames physical feature's assertions: `landmark` plus each identity member its
+ * `<featureClass>.<featureCode>` tag implies, falling back to `venue`.
+ */
+function geonamesAssertions(
+	feature: GeoNamesLandmarkFeature,
+	table: OutcomeEvidenceTable,
+	identityKinds: ReadonlySet<string>
+): OutcomeAssertion[] {
+	const tag = `${feature.featureClass}.${feature.featureCode}`
+	const assertions = table.assertionsFor("geonames", tag)
+
+	if (!assertions.some((assertion) => assertion.stance === "asserts" && identityKinds.has(assertion.outcome))) {
+		assertions.push({
+			outcome: "venue",
+			stance: "asserts",
+			src: `landmarks:geonames=${tag}`,
+		})
+	}
+
+	return [{ outcome: "landmark", stance: "asserts", src: GEONAMES_ROLE_SRC }, ...assertions]
+}
 
 /**
  * A place's assertions: `landmark` by its row, and each identity member its Wikidata classes imply.
@@ -139,6 +190,10 @@ export interface LandmarkBuildCounts {
 	places: number
 	rows: number
 	/**
+	 * `landmark_country` rows written across all Wikidata, airport, and GeoNames entries.
+	 */
+	countryRows: number
+	/**
 	 * `record_outcome` rows, or null without outcome definitions.
 	 */
 	outcomeRows: number | null
@@ -149,14 +204,15 @@ export interface LandmarkBuildCounts {
  *
  * With `outcomes`, it also writes the outcome tables, each place's assertions keyed by its item.
  *
- * @returns The number of places and name rows written.
+ * @returns The number of places, name rows, country rows, and outcome rows written.
  */
 export async function buildLandmarkDatabase(
 	places: Iterable<VitalPlace>,
 	roots: Readonly<ClassRoots>,
 	out: PathBuilderLike,
 	airports: Iterable<AirportCode> = [],
-	outcomes: { spec: CompiledOutcomeSpec; pin: OutcomeSpecPin } | null = null
+	outcomes: { spec: CompiledOutcomeSpec; pin: OutcomeSpecPin } | null = null,
+	geonamesFeatures: Iterable<GeoNamesLandmarkFeature> = []
 ): Promise<LandmarkBuildCounts> {
 	return buildSealedArtifact<LandmarkDatabase, LandmarkBuildCounts, LandmarkBuildCounts>({
 		out,
@@ -165,6 +221,8 @@ export async function buildLandmarkDatabase(
 			const insert = database.prepare(
 				`INSERT OR REPLACE INTO landmark_name VALUES (${LANDMARK_NAME_COLUMNS.map(() => "?").join(", ")})`
 			)
+
+			const insertCountry = database.prepare("INSERT OR IGNORE INTO landmark_country (qid, country) VALUES (?, ?)")
 
 			const table = outcomes ? createOutcomeEvidenceTable(outcomes.spec) : null
 
@@ -182,7 +240,7 @@ export async function buildLandmarkDatabase(
 				? database.prepare("INSERT OR REPLACE INTO record_outcome (qid, outcome_id, contested) VALUES (?, ?, ?)")
 				: null
 
-			const counts: LandmarkBuildCounts = { places: 0, rows: 0, outcomeRows: table ? 0 : null }
+			const counts: LandmarkBuildCounts = { places: 0, rows: 0, countryRows: 0, outcomeRows: table ? 0 : null }
 
 			database.exec("BEGIN")
 
@@ -196,12 +254,45 @@ export async function buildLandmarkDatabase(
 					insert.run(...LANDMARK_NAME_COLUMNS.map((column) => row[column]))
 				}
 
+				if (rows.length) {
+					for (const code of landmarkCountries(place)) {
+						const info = insertCountry.run(place.qid, code)
+						counts.countryRows += Number(info.changes)
+					}
+				}
+
 				if (table && insertOutcome && rows[0]) {
 					for (const row of table.recordRows(
 						null,
 						landmarkAssertions(place, rows[0].kind as "venue" | "settlement", table, identityKinds)
 					)) {
 						insertOutcome.run(place.qid, row.outcomeID, row.contested ? 1 : 0)
+						counts.outcomeRows! += 1
+					}
+				}
+			}
+
+			// GeoNames physical features supplement Wikidata with geysers, fissures, trenches, and parks.
+			// Their rows write sitelinks = 0 so Wikidata items keep precedence on shared names.
+			for (const feature of geonamesFeatures) {
+				const rows = geonamesLandmarkRows(feature)
+
+				if (!rows.length) continue
+
+				const qid = `${GEONAMES_LANDMARK_PREFIX}${feature.id}`
+				counts.places += 1
+				counts.rows += rows.length
+
+				for (const row of rows) {
+					insert.run(...LANDMARK_NAME_COLUMNS.map((column) => row[column]))
+				}
+
+				const countryInfo = insertCountry.run(qid, feature.country)
+				counts.countryRows += Number(countryInfo.changes)
+
+				if (table && insertOutcome) {
+					for (const row of table.recordRows(null, geonamesAssertions(feature, table, identityKinds))) {
+						insertOutcome.run(qid, row.outcomeID, row.contested ? 1 : 0)
 						counts.outcomeRows! += 1
 					}
 				}
@@ -215,6 +306,11 @@ export async function buildLandmarkDatabase(
 
 				for (const row of rows) {
 					insert.run(...LANDMARK_NAME_COLUMNS.map((column) => row[column]))
+				}
+
+				if (rows.length && airport.country && /^[A-Z]{2}$/u.test(airport.country)) {
+					const info = insertCountry.run(airport.qid, airport.country)
+					counts.countryRows += Number(info.changes)
 				}
 
 				// The airport query selects airports, so the query itself is the type evidence.

@@ -22,10 +22,19 @@ import type { SPARQLResults, WikidataClient } from "#tools/fetch/wikidata/subven
 import { chunked, entityQID, formatElapsed, type ProgressReporter } from "#tools/fetch/wikidata/vital-places/progress"
 
 /**
- * A class under one of these roots makes its instances places: geographic location,
- * geographical feature and architectural structure.
+ * A class under one of these roots makes its instances places.
+ *
+ * Covers geographic location, geographical feature, architectural structure,
+ * `Q473972` (national parks), and archaeological site.
  */
-export const PLACE_ROOTS: readonly string[] = ["Q2221906", "Q618123", "Q811979"]
+export const PLACE_ROOTS: readonly string[] = ["Q2221906", "Q618123", "Q811979", "Q473972", "Q839954"]
+
+/**
+ * Direct `P31` classes for located physical features and public monuments whose Wikidata
+ * class tree doesn't walk up to {@linkcode PLACE_ROOTS}: oceanic trench (`Q21285941`),
+ * sculpture (`Q860861`), and statue (`Q179700`).
+ */
+export const DIRECT_PLACE_CLASSES: readonly string[] = ["Q21285941", "Q860861", "Q179700"]
 
 /**
  * A class under one of these roots excludes its instances: occurrence
@@ -61,9 +70,11 @@ export const ROAD_ROOTS: readonly string[] = ["Q34442", "Q79007"]
 
 /**
  * Every root the descent query asks about: the inventory's and the render's.
+ *
+ * Keeps the v3 root order stable so cached `class-roots.v3.json` entries match without re-querying.
  */
 export const DESCENT_ROOTS: readonly string[] = [
-	...new Set([...PLACE_ROOTS, ...EXCLUDED_ROOTS, ...SETTLEMENT_ROOTS, ...SITE_ROOTS, ...ROAD_ROOTS]),
+	...new Set(["Q2221906", "Q618123", "Q811979", ...EXCLUDED_ROOTS, ...SETTLEMENT_ROOTS, ...SITE_ROOTS, ...ROAD_ROOTS]),
 ]
 
 /**
@@ -170,9 +181,14 @@ export function placeVerdict(classes: readonly string[], roots: Readonly<ClassRo
 
 	if (classRoots.some(excludesInstances)) return PLACE_VERDICTS.excluded
 
-	return classRoots.some((rootsOfClass) => PLACE_ROOTS.some((root) => rootsOfClass.includes(root)))
-		? PLACE_VERDICTS.place
-		: PLACE_VERDICTS.unclassified
+	if (
+		classes.some((cls) => DIRECT_PLACE_CLASSES.includes(cls)) ||
+		classRoots.some((rootsOfClass) => PLACE_ROOTS.some((root) => rootsOfClass.includes(root)))
+	) {
+		return PLACE_VERDICTS.place
+	}
+
+	return PLACE_VERDICTS.unclassified
 }
 
 /**

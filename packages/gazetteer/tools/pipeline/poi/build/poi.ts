@@ -51,8 +51,12 @@ async function* streamPOIRows(parquetPaths: readonly string[]): AsyncIterable<PO
 
 	try {
 		for (const parquetPath of parquetPaths) {
+			const describe = await db.runAndReadAll(`DESCRIBE SELECT * FROM read_parquet('${parquetPath}') LIMIT 1`)
+			const hasStreet = describe.getRowObjects().some((row) => String(row["column_name"]) === "street")
+			const streetExpr = hasStreet ? "street" : "CAST(NULL AS VARCHAR) AS street"
+
 			const stream = await db.stream(
-				`SELECT name, category, brand_wikidata, lat, lon, country, confidence, gers_id
+				`SELECT name, category, brand_wikidata, lat, lon, country, confidence, gers_id, ${streetExpr}
 				 FROM read_parquet('${parquetPath}')`
 			)
 
@@ -68,6 +72,7 @@ async function* streamPOIRows(parquetPaths: readonly string[]): AsyncIterable<PO
 					country: string
 					confidence: number
 					gers_id: string | null
+					street: string | null
 				}>
 
 				for (const row of rows) {
@@ -80,6 +85,7 @@ async function* streamPOIRows(parquetPaths: readonly string[]): AsyncIterable<PO
 						country: row.country,
 						confidence: Number(row.confidence),
 						gersID: row.gers_id,
+						street: row.street,
 					}
 				}
 			}
@@ -408,7 +414,8 @@ export async function buildPOIDatabase(opts: BuildPOIOptions): Promise<BuildPOIR
 				row.longitude,
 				row.country,
 				row.confidence,
-				row.gersID
+				row.gersID,
+				row.street ?? null
 			)
 
 			inserted++

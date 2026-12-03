@@ -24,6 +24,15 @@ const ROOTS = {
 	Q4022: ["Q618123"],
 	// Q79007 (street) sits under Q811979 and itself, as Calle de Alcalá's class does.
 	Q79007: ["Q811979", "Q79007"],
+	// Q158438 (stone bridge) sits under Q811979 without a road root.
+	Q158438: ["Q811979", "Q618123"],
+	// Q52994899 (unincorporated area) sits under settlement/admin roots.
+	Q52994899: ["Q486972", "Q56061"],
+	// Q34918903 (US national park) sits under both Q473972 and Q56061.
+	Q34918903: ["Q473972", "Q56061", "Q618123"],
+	// Q6256 (country) and Q158454 (biosphere reserve).
+	Q6256: ["Q6256", "Q56061"],
+	Q158454: ["Q473972", "Q618123"],
 }
 
 function place(overrides: Partial<VitalPlace>): VitalPlace {
@@ -65,6 +74,26 @@ describe("vitalPlaceRendering", () => {
 		expect(vitalPlaceRendering(place({ classes: ["Q515", "Q1440300"], population: 2_100_000 }), ROOTS)).toBe(
 			VITAL_PLACE_RENDERINGS.settlement
 		)
+	})
+
+	test("a national park with small staff population and an administrative class still renders as a venue", () => {
+		expect(vitalPlaceRendering(place({ classes: ["Q46169", "Q52994899"], population: 100 }), ROOTS)).toBe(
+			VITAL_PLACE_RENDERINGS.venue
+		)
+
+		expect(vitalPlaceRendering(place({ classes: ["Q34918903"], population: 875 }), ROOTS)).toBe(
+			VITAL_PLACE_RENDERINGS.venue
+		)
+	})
+
+	test("a country that also holds a biosphere-reserve class stays a settlement", () => {
+		expect(vitalPlaceRendering(place({ classes: ["Q6256", "Q158454"], population: 204_327 }), ROOTS)).toBe(
+			VITAL_PLACE_RENDERINGS.settlement
+		)
+	})
+
+	test("a bridge or monument that also holds a street class stays a venue", () => {
+		expect(vitalPlaceRendering(place({ classes: ["Q79007", "Q158438"] }), ROOTS)).toBe(VITAL_PLACE_RENDERINGS.venue)
 	})
 
 	test("a named street is left to the street sources", () => {

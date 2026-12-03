@@ -1203,3 +1203,265 @@ describe("cross-country repickLocalityByVenue (#3513)", () => {
 		).toBe(false)
 	})
 })
+
+describe("applyEntityTiers center/country pushdown and country-centroid anchors", () => {
+	const unplaced = (venue: string | null): Parameters<typeof applyEntityTiers>[0] => ({
+		lat: null,
+		lon: null,
+		resolution_tier: null,
+		countryCode: null,
+		venue,
+		entity: null,
+		admin_coherence: null,
+	})
+
+	it("pushes caller defaultCountry into POI search to disambiguate cross-country twins", () => {
+		const seenCountries: Array<string | null | undefined> = []
+
+		const twins = stubLookup([
+			{ name: "It's All Greek To Me", categoryID: "restaurant", lat: 52.2577, lon: -113.8133, country: "CA" },
+			{ name: "It's All Greek to Me", categoryID: "restaurant", lat: 51.5172, lon: -0.1726, country: "GB" },
+			{ name: "It's All Greek To Me", categoryID: "restaurant", lat: 33.4335, lon: -111.9019, country: "US" },
+		])
+
+		const spyLookup: POIExecutorLookup = {
+			search: (query) => {
+				seenCountries.push(query.country)
+
+				return twins.search(query)
+			},
+		}
+
+		const result = unplaced("It's all greek to me")
+
+		applyEntityTiers(result, [], "It's all greek to me", [], {
+			poiLookup: spyLookup,
+			isStreetGeneric: NO_GENERICS,
+			defaultCountry: { country: "GB", source: "caller" },
+		})
+
+		expect(seenCountries).toContain("GB")
+		expect(result.resolution_tier).toBe("venue")
+		expect(result.countryCode).toBe("GB")
+		expect(result.lat).toBeCloseTo(51.5172, 4)
+		expect(result.lon).toBeCloseTo(-0.1726, 4)
+	})
+
+	it("pushes anchor center and country into POILookup.search during near-anchor refinement", () => {
+		const seenQueries: Array<{
+			center?: { latitude: number; longitude: number } | null
+			country?: string | null
+		}> = []
+
+		const bristolAnchor = { lat: 36.6003, lon: -82.1938 }
+
+		const spyLookup: POIExecutorLookup = {
+			search: (query) => {
+				seenQueries.push({ center: query.center, country: query.country })
+
+				return [
+					{
+						name: "Food City",
+						categoryID: "supermarket",
+						brandWikidata: null,
+						latitude: 36.60030007,
+						longitude: -82.19377282,
+						country: "US",
+						confidence: 0.9999,
+						gersID: null,
+						distanceM: 16,
+					},
+				]
+			},
+		}
+
+		const roots: AddressNode[] = [
+			{ tag: "venue", value: "Food City", start: 0, end: 9, confidence: 0.9, children: [] },
+			{
+				tag: "postcode",
+				value: "24201",
+				start: 11,
+				end: 16,
+				confidence: 0.9,
+				children: [],
+				lat: bristolAnchor.lat,
+				lon: bristolAnchor.lon,
+				metadata: { resolver_country: "US" },
+			},
+		]
+
+		const result: Parameters<typeof applyEntityTiers>[0] = {
+			...unplaced("Food City"),
+			lat: bristolAnchor.lat,
+			lon: bristolAnchor.lon,
+			resolution_tier: "postcode",
+			countryCode: "US",
+		}
+
+		applyEntityTiers(result, [], "Food City, Bristol VA", roots, {
+			poiLookup: spyLookup,
+			isStreetGeneric: NO_GENERICS,
+		})
+
+		expect(seenQueries).toHaveLength(1)
+		expect(seenQueries[0]!.center).toEqual({ latitude: bristolAnchor.lat, longitude: bristolAnchor.lon })
+		expect(seenQueries[0]!.country).toBe("US")
+		expect(result.resolution_tier).toBe("venue")
+		expect(result.lat).toBeCloseTo(36.6003, 4)
+	})
+
+	it("allows an exact in-country match when the resolved anchor is a country centroid (Castle Geyser, United States)", () => {
+		const usCentroid = { lat: 39.8283, lon: -98.5795 }
+
+		const geyserLookup = stubLookup([
+			{ name: "Castle Geyser", categoryID: "geyser", lat: 44.46366452, lon: -110.83644714, country: "US" },
+		])
+
+		const countryNode: AddressNode = {
+			tag: "country",
+			value: "United States",
+			start: 15,
+			end: 28,
+			confidence: 0.99,
+			children: [],
+			lat: usCentroid.lat,
+			lon: usCentroid.lon,
+			placeID: "wof:85633793",
+			metadata: { resolver_country: "US", resolver_placetype: "country" },
+		}
+
+		const withVenue: Parameters<typeof applyEntityTiers>[0] = {
+			...unplaced("Castle Geyser"),
+			lat: usCentroid.lat,
+			lon: usCentroid.lon,
+			resolution_tier: "admin",
+			countryCode: "US",
+		}
+
+		applyEntityTiers(
+			withVenue,
+			[],
+			"Castle Geyser, United States",
+			[{ tag: "venue", value: "Castle Geyser", start: 0, end: 13, confidence: 0.9, children: [] }, countryNode],
+			{ poiLookup: geyserLookup, isStreetGeneric: NO_GENERICS }
+		)
+
+		expect(withVenue.resolution_tier).toBe("venue")
+		expect(withVenue.lat).toBeCloseTo(44.4637, 4)
+		expect(withVenue.lon).toBeCloseTo(-110.8364, 4)
+
+		const withLocality: Parameters<typeof applyEntityTiers>[0] = {
+			...unplaced(null),
+			locality: "Castle Geyser",
+			lat: usCentroid.lat,
+			lon: usCentroid.lon,
+			resolution_tier: "admin",
+			countryCode: "US",
+		}
+
+		applyEntityTiers(
+			withLocality,
+			[],
+			"Castle Geyser, United States",
+			[{ tag: "locality", value: "Castle Geyser", start: 0, end: 13, confidence: 0.9, children: [] }, countryNode],
+			{ poiLookup: geyserLookup, isStreetGeneric: NO_GENERICS }
+		)
+
+		expect(withLocality.resolution_tier).toBe("venue")
+		expect(withLocality.lat).toBeCloseTo(44.4637, 4)
+	})
+
+	it("abstains on a country-centroid anchor when two venues share the name inside that country", () => {
+		const usCentroid = { lat: 39.8283, lon: -98.5795 }
+
+		const ambiguousLookup = stubLookup([
+			{ name: "Food City", lat: 36.6, lon: -82.19, country: "US" },
+			{ name: "Food City", lat: 33.45, lon: -112.07, country: "US" },
+		])
+
+		const countryNode: AddressNode = {
+			tag: "country",
+			value: "United States",
+			start: 11,
+			end: 24,
+			confidence: 0.99,
+			children: [],
+			lat: usCentroid.lat,
+			lon: usCentroid.lon,
+			placeID: "wof:85633793",
+			metadata: { resolver_country: "US", resolver_placetype: "country" },
+		}
+
+		const result: Parameters<typeof applyEntityTiers>[0] = {
+			...unplaced("Food City"),
+			lat: usCentroid.lat,
+			lon: usCentroid.lon,
+			resolution_tier: "admin",
+			countryCode: "US",
+		}
+
+		applyEntityTiers(result, [], "Food City, United States", [countryNode], {
+			poiLookup: ambiguousLookup,
+			isStreetGeneric: NO_GENERICS,
+		})
+
+		expect(result.resolution_tier).toBe("admin")
+		expect(result.lat).toBe(usCentroid.lat)
+	})
+
+	it("disambiguates multiple chain branches inside the anchor radius using the parsed street", () => {
+		const bristolAdmin = { lat: 36.6107, lon: -82.1609 }
+
+		const chainLookup = stubLookup([
+			{
+				name: "Food City",
+				categoryID: "supermarket",
+				lat: 36.5795,
+				lon: -82.1662,
+				country: "US",
+				street: "Euclid Avenue",
+			},
+			{
+				name: "Food City",
+				categoryID: "supermarket",
+				lat: 36.6003,
+				lon: -82.1938,
+				country: "US",
+				street: "Little Creek Crossing",
+			},
+		])
+
+		const result: Parameters<typeof applyEntityTiers>[0] = {
+			...unplaced("Food City"),
+			lat: bristolAdmin.lat,
+			lon: bristolAdmin.lon,
+			resolution_tier: "admin",
+			countryCode: "US",
+			street: "Little Creek Crossing",
+		}
+
+		applyEntityTiers(
+			result,
+			[],
+			"Food City, 1320 Little Creek Crossing, Bristol, VA 24201",
+			[
+				{
+					tag: "locality",
+					value: "Bristol",
+					start: 0,
+					end: 7,
+					confidence: 0.9,
+					children: [],
+					lat: bristolAdmin.lat,
+					lon: bristolAdmin.lon,
+					metadata: { resolver_country: "US" },
+				},
+			],
+			{ poiLookup: chainLookup, isStreetGeneric: NO_GENERICS }
+		)
+
+		expect(result.resolution_tier).toBe("venue")
+		expect(result.lat).toBeCloseTo(36.6003, 4)
+		expect(result.lon).toBeCloseTo(-82.1938, 4)
+	})
+})

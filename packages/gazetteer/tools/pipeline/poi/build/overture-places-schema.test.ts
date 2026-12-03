@@ -6,6 +6,7 @@ import { describe, expect, it } from "vitest"
 import {
 	chooseCategoryColumn,
 	chooseCountryExpression,
+	chooseStreetExpression,
 	hasBrandColumn,
 	type DescribeColumn,
 } from "#tools/pipeline/poi/build/overture"
@@ -102,5 +103,15 @@ describe("chooseCountryExpression", () => {
 
 	it("throws on an empty column list", () => {
 		expect(() => chooseCountryExpression([])).toThrow(/neither a top-level "country" column/)
+	})
+})
+
+describe("chooseStreetExpression", () => {
+	it("extracts trimmed addresses[1].freeform when the addresses column is present", () => {
+		expect(chooseStreetExpression(PLACES_2026_05_20_COLUMNS)).toBe("NULLIF(TRIM(addresses[1].freeform), '') AS street")
+	})
+
+	it("returns a typed NULL expression when the release has no addresses column", () => {
+		expect(chooseStreetExpression(OLDER_RELEASE_COLUMNS)).toBe("CAST(NULL AS VARCHAR) AS street")
 	})
 })

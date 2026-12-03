@@ -7,7 +7,7 @@
 
 import { collectNodes, type AddressNode } from "@mailwoman/core/decoder"
 import type { AdminCoherenceReport } from "@mailwoman/core/geocode"
-import type { ResolvedPlace } from "@mailwoman/core/resolver"
+import type { DefaultCountry, ResolvedPlace } from "@mailwoman/core/resolver"
 import { isUnitGradePostcodeHit } from "@mailwoman/postcode/systems"
 import { normalizeLocalityForKey } from "@mailwoman/resolver-wof-sqlite/labels/street"
 import { decorateNode } from "@mailwoman/resolver/decorate-node"
@@ -15,6 +15,15 @@ import { haversine } from "@mailwoman/spatial/geometries/point/distance"
 
 import { type AdminCoherenceTreeNode, forkedEntityCoherenceField } from "#geocode/result/admin-coherence"
 import { epistemicStatusFor } from "#geocode/result/epistemic-status"
+import {
+	anchorCountryOf,
+	callerScopeCountry,
+	countryCentroidAnchor,
+	explicitTreeCountry,
+	hasExplicitCountryAnchor,
+	normalizedCountry,
+	probeWithCountryScope,
+} from "#geocode/result/fork-entity/scope"
 import type { POIExecutorLookup } from "#poi/executor"
 
 /**
@@ -50,19 +59,34 @@ interface ExactEntities {
 /**
  * Searches the POI database for the query and splits the hits into exact rows and decorated rows.
  *
- * FTS ranks by bm25, so the exact-name row may not be first and the limit leaves room to find it.
+ * Pushes `center` and `country` into `POILookup.search` so large chains and cross-country
+ * namesakes hydrate and rank local rows before slicing to the limit.
  * Returns `null` for a query that normalizes to an empty key.
  */
-function exactEntities(venueRaw: string, opts: Pick<ForkEntityProbeOpts, "lookup">): ExactEntities | null {
+function exactEntities(
+	venueRaw: string,
+	opts: Pick<ForkEntityProbeOpts, "lookup" | "country"> & {
+		center?: { latitude: number; longitude: number } | null
+	}
+): ExactEntities | null {
 	const nameKey = normalizeLocalityForKey(venueRaw)
 
 	if (!nameKey) return null
 
+	const country = normalizedCountry(opts.country)
 	const exact: POIHit[] = []
 	const decorated: POIHit[] = []
 
-	for (const hit of opts.lookup.search({ name: venueRaw, limit: 24 })) {
+	for (const hit of opts.lookup.search({
+		name: venueRaw,
+		limit: 24,
+		...(opts.center ? { center: opts.center } : {}),
+		...(country ? { country } : {}),
+	})) {
 		if (hit.name === null) continue
+
+		if (country && hit.country.toUpperCase() !== country) continue
+
 		const key = normalizeLocalityForKey(hit.name)
 
 		if (key === nameKey) {
@@ -179,6 +203,10 @@ export interface ForkEntityProbeOpts {
 	 * when one physical POI entity holds the entire normalized input as its name key.
 	 */
 	allowWholeNameWithStreetGeneric?: boolean
+	/**
+	 * Optional ISO 3166-1 alpha-2 country code pushed into `POILookup.search`.
+	 */
+	country?: string | null
 }
 
 /**
@@ -219,7 +247,7 @@ function distanceM(latA: number, lonA: number, latB: number, lonB: number): numb
  */
 function probeSingleExactEntity(
 	rawQuery: string,
-	opts: Pick<ForkEntityProbeOpts, "lookup" | "rowFitsVenueHead">
+	opts: Pick<ForkEntityProbeOpts, "lookup" | "rowFitsVenueHead" | "country">
 ): ForkEntityHit | null {
 	const found = exactEntities(rawQuery, opts)
 
@@ -409,7 +437,7 @@ export function probeVenueHeadAndStreet(rawQuery: string, opts: VenueHeadAndStre
  */
 export function probeLandmarkEntity(
 	rawQuery: string,
-	opts: Pick<ForkEntityProbeOpts, "lookup" | "rowFitsVenueHead">
+	opts: Pick<ForkEntityProbeOpts, "lookup" | "rowFitsVenueHead" | "country">
 ): ForkEntityHit | null {
 	const found = exactEntities(rawQuery, opts)
 
@@ -629,15 +657,35 @@ export function venueAnchorRadiusM(anchor: { lat: number; lon: number }, roots: 
 function probeExactNearAnchor(
 	venueRaw: string,
 	anchor: VenueAnchor,
-	opts: Pick<ForkEntityProbeOpts, "lookup">
+	opts: Pick<ForkEntityProbeOpts, "lookup" | "country"> & {
+		street?: string | null
+		hasStreetNear?: VenueHeadAndStreetProbeOpts["hasStreetNear"]
+	}
 ): { hit: ForkEntityHit | null; exactNear: number } {
-	const found = exactEntities(venueRaw, opts)
+	const found = exactEntities(venueRaw, {
+		...opts,
+		center: { latitude: anchor.lat, longitude: anchor.lon },
+	})
 
 	if (!found) return { hit: null, exactNear: 0 }
 
 	const radiusM = anchor.radiusM ?? VENUE_ANCHOR_THRESHOLD_M
 
 	const near = found.entities.filter((e) => distanceM(anchor.lat, anchor.lon, e.latitude, e.longitude) <= radiusM)
+
+	// When multiple chain branches sit inside the anchor radius and the parsed address states a street,
+	// narrow the candidates to the branch matching that street before falling back to corroboration.
+	if (near.length > 1 && opts.street) {
+		const streetKey = normalizeLocalityForKey(opts.street)
+
+		if (streetKey) {
+			const onStreet = near.filter((entity) => rowMatchesStreet(entity, opts.street!, streetKey, opts.hasStreetNear))
+
+			if (onStreet.length === 1) {
+				return { hit: hitOf(onStreet[0]!, venueRaw), exactNear: near.length }
+			}
+		}
+	}
 
 	const top = pickCorroborated(near, found.decorated)
 
@@ -653,9 +701,46 @@ function probeExactNearAnchor(
 export function probeVenueNearAnchor(
 	venueRaw: string,
 	anchor: VenueAnchor,
-	opts: Pick<ForkEntityProbeOpts, "lookup">
+	opts: Pick<ForkEntityProbeOpts, "lookup" | "country">
 ): ForkEntityHit | null {
 	return probeExactNearAnchor(venueRaw, anchor, opts).hit
+}
+
+/**
+ * Probes for a unique or corroborated venue anywhere inside one country, without a local centroid radius.
+ *
+ * Used when the resolved anchor is a country centroid (for example, `Castle Geyser, United States`).
+ */
+function probeVenueInCountry(
+	venueRaw: string,
+	country: string,
+	opts: Pick<ForkEntityProbeOpts, "lookup"> & Partial<Pick<ForkEntityProbeOpts, "isStreetGeneric">>
+): ForkEntityHit | null {
+	const found = exactEntities(venueRaw, { lookup: opts.lookup, country })
+
+	if (found) {
+		const top = pickCorroborated(found.entities, found.decorated)
+
+		if (top) return hitOf(top, venueRaw)
+
+		if (found.entities.length) return null
+	}
+
+	const words = venueRaw.trim().split(/\s+/u)
+
+	if (words.length - 1 >= LEADING_WORD_RETRY_MIN_REMAINDER) {
+		const remainder = words.slice(1).join(" ")
+		const lastWord = normalizeLocalityForKey(remainder).split(" ").at(-1)
+
+		if (!opts.isStreetGeneric || !lastWord || !opts.isStreetGeneric(lastWord)) {
+			const trimmedFound = exactEntities(remainder, { lookup: opts.lookup, country })
+			const trimmedTop = trimmedFound ? pickCorroborated(trimmedFound.entities, trimmedFound.decorated) : null
+
+			if (trimmedTop) return hitOf(trimmedTop, venueRaw)
+		}
+	}
+
+	return null
 }
 
 /**
@@ -690,12 +775,18 @@ export function applyEntityTiers(
 		venueWholeNameWithStreetGeneric?: boolean
 		hasStreetNear?: VenueHeadAndStreetProbeOpts["hasStreetNear"]
 		/**
+		 * Country scope passed to the resolver, used for caller-scoped POI lookup pushdown.
+		 */
+		defaultCountry?: DefaultCountry
+		/**
 		 * The kind verdict for the input, read for the bare-landmark probe.
 		 */
 		kind?: string
 	}
 ): void {
 	const allowWholeName = deps.venueWholeNameWithStreetGeneric === true
+	const treeCountry = explicitTreeCountry(resolvedRoots)
+	const callerCountry = callerScopeCountry(deps.defaultCountry)
 
 	if (
 		result.lat === null &&
@@ -703,12 +794,15 @@ export function applyEntityTiers(
 		deps.poiLookup &&
 		deps.isStreetGeneric
 	) {
-		const entity = probeForkEntity(parseInput, {
-			lookup: deps.poiLookup,
-			isStreetGeneric: deps.isStreetGeneric,
-			...(deps.rowFitsVenueHead ? { rowFitsVenueHead: deps.rowFitsVenueHead } : {}),
-			...(allowWholeName ? { allowWholeNameWithStreetGeneric: true } : {}),
-		})
+		const entity = probeWithCountryScope(treeCountry, callerCountry, (country) =>
+			probeForkEntity(parseInput, {
+				lookup: deps.poiLookup!,
+				isStreetGeneric: deps.isStreetGeneric!,
+				...(deps.rowFitsVenueHead ? { rowFitsVenueHead: deps.rowFitsVenueHead } : {}),
+				...(allowWholeName ? { allowWholeNameWithStreetGeneric: true } : {}),
+				...(country ? { country } : {}),
+			})
+		)
 
 		if (entity) {
 			applyForkEntityAnswer(result, entity, resolvedRoots)
@@ -723,10 +817,13 @@ export function applyEntityTiers(
 		deps.poiLookup &&
 		(!adminConsumedInput(resolvedRoots, parseInput) || bareForeignScriptAdmin)
 	) {
-		const entity = probeLandmarkEntity(parseInput, {
-			lookup: deps.poiLookup,
-			...(deps.rowFitsVenueHead ? { rowFitsVenueHead: deps.rowFitsVenueHead } : {}),
-		})
+		const entity = probeWithCountryScope(treeCountry, callerCountry, (country) =>
+			probeLandmarkEntity(parseInput, {
+				lookup: deps.poiLookup!,
+				...(deps.rowFitsVenueHead ? { rowFitsVenueHead: deps.rowFitsVenueHead } : {}),
+				...(country ? { country } : {}),
+			})
+		)
 
 		if (entity) {
 			answerAsWholeInputEntity(result, entity)
@@ -734,12 +831,15 @@ export function applyEntityTiers(
 	}
 
 	if (result.lat === null && result.venue && deps.poiLookup && deps.isStreetGeneric) {
-		const entity = probeForkEntity(result.venue, {
-			lookup: deps.poiLookup,
-			isStreetGeneric: deps.isStreetGeneric,
-			...(deps.rowFitsVenueHead ? { rowFitsVenueHead: deps.rowFitsVenueHead } : {}),
-			...(allowWholeName ? { allowWholeNameWithStreetGeneric: true } : {}),
-		})
+		const entity = probeWithCountryScope(treeCountry, callerCountry, (country) =>
+			probeForkEntity(result.venue!, {
+				lookup: deps.poiLookup!,
+				isStreetGeneric: deps.isStreetGeneric!,
+				...(deps.rowFitsVenueHead ? { rowFitsVenueHead: deps.rowFitsVenueHead } : {}),
+				...(allowWholeName ? { allowWholeNameWithStreetGeneric: true } : {}),
+				...(country ? { country } : {}),
+			})
+		)
 
 		if (entity) {
 			applyForkEntityAnswer(result, entity, resolvedRoots)
@@ -759,12 +859,15 @@ export function applyEntityTiers(
 		deps.poiLookup &&
 		deps.isStreetGeneric
 	) {
-		const entity = probeForkEntity(parseInput, {
-			lookup: deps.poiLookup,
-			isStreetGeneric: deps.isStreetGeneric,
-			...(deps.rowFitsVenueHead ? { rowFitsVenueHead: deps.rowFitsVenueHead } : {}),
-			...(allowWholeName ? { allowWholeNameWithStreetGeneric: true } : {}),
-		})
+		const entity = probeWithCountryScope(treeCountry, callerCountry, (country) =>
+			probeForkEntity(parseInput, {
+				lookup: deps.poiLookup!,
+				isStreetGeneric: deps.isStreetGeneric!,
+				...(deps.rowFitsVenueHead ? { rowFitsVenueHead: deps.rowFitsVenueHead } : {}),
+				...(allowWholeName ? { allowWholeNameWithStreetGeneric: true } : {}),
+				...(country ? { country } : {}),
+			})
+		)
 
 		// When replacing a bare foreign-script admin namesake, clear its admin components and hierarchy.
 		// Otherwise keep the parse's components, because a bare `Southbank` is both a locality name
@@ -782,13 +885,16 @@ export function applyEntityTiers(
 		const parsedPair = result.venue && result.street ? { head: result.venue, street: result.street } : null
 		const probeInput = result.venue && !result.street ? result.venue : parseInput
 
-		const entity = probeVenueHeadAndStreet(probeInput, {
-			lookup: deps.poiLookup,
-			isStreetGeneric: deps.isStreetGeneric,
-			...(deps.rowFitsVenueHead ? { rowFitsVenueHead: deps.rowFitsVenueHead } : {}),
-			...(deps.hasStreetNear ? { hasStreetNear: deps.hasStreetNear } : {}),
-			...(parsedPair ? { parsedPair } : {}),
-		})
+		const entity = probeWithCountryScope(treeCountry, callerCountry, (country) =>
+			probeVenueHeadAndStreet(probeInput, {
+				lookup: deps.poiLookup!,
+				isStreetGeneric: deps.isStreetGeneric!,
+				...(deps.rowFitsVenueHead ? { rowFitsVenueHead: deps.rowFitsVenueHead } : {}),
+				...(deps.hasStreetNear ? { hasStreetNear: deps.hasStreetNear } : {}),
+				...(parsedPair ? { parsedPair } : {}),
+				...(country ? { country } : {}),
+			})
+		)
 
 		if (entity) {
 			applyForkEntityAnswer(result, entity, resolvedRoots)
@@ -804,25 +910,30 @@ export function applyEntityTiers(
 		result.epistemic_status = epistemicStatusFor("venue", result.lat)
 		result.coordinate_source = null
 		delete result.matched_key
+		result.countryCode = hit.country
+		result.venue = hit.name
 		result.entity = { name: hit.name, categoryID: hit.categoryID, confidence: hit.confidence, country: hit.country }
 	}
 }
 
 /**
  * The near-anchor venue refinement's hit: the parsed venue's single exact-name entity near an admin,
- * postcode or street answer, or `null` when the refinement doesn't apply or finds none.
+ * postcode or street answer, or inside a country when the resolved anchor is a country centroid.
  */
 function venueNearAnswer(
-	result: Pick<ForkEntityAnswerTarget, "lat" | "lon" | "resolution_tier" | "venue">,
+	result: Pick<ForkEntityAnswerTarget, "lat" | "lon" | "resolution_tier" | "venue"> &
+		Partial<Pick<ForkEntityAnswerTarget, "countryCode" | "locality" | "street" | "postcode" | "house_number">>,
 	resolvedRoots: readonly AddressNode[],
 	deps: {
 		poiLookup?: ForkEntityProbeOpts["lookup"]
 		isStreetGeneric?: ForkEntityProbeOpts["isStreetGeneric"]
+		rowFitsVenueHead?: ForkEntityProbeOpts["rowFitsVenueHead"]
+		venueWholeNameWithStreetGeneric?: boolean
+		hasStreetNear?: VenueHeadAndStreetProbeOpts["hasStreetNear"]
 	}
 ): ForkEntityHit | null {
 	if (
 		!deps.poiLookup ||
-		!result.venue ||
 		result.lat === null ||
 		result.lon === null ||
 		(result.resolution_tier !== "admin" && result.resolution_tier !== "postcode" && result.resolution_tier !== "street")
@@ -832,10 +943,46 @@ function venueNearAnswer(
 
 	const anchor = { lat: result.lat, lon: result.lon }
 
+	const countryAnchor =
+		result.resolution_tier === "admin" ? countryCentroidAnchor(anchor, resolvedRoots, result.countryCode ?? null) : null
+
+	if (countryAnchor) {
+		if (result.venue) {
+			return probeVenueInCountry(result.venue, countryAnchor, {
+				lookup: deps.poiLookup,
+				...(deps.isStreetGeneric ? { isStreetGeneric: deps.isStreetGeneric } : {}),
+			})
+		}
+
+		// A country-qualified venue such as `Castle Geyser, United States` can parse as a locality.
+		// Probe it inside the resolved country when no finer address component is present.
+		if (result.locality && !result.street && !result.postcode && !result.house_number && deps.isStreetGeneric) {
+			return probeForkEntity(result.locality, {
+				lookup: deps.poiLookup,
+				isStreetGeneric: deps.isStreetGeneric,
+				country: countryAnchor,
+				...(deps.rowFitsVenueHead ? { rowFitsVenueHead: deps.rowFitsVenueHead } : {}),
+				...(deps.venueWholeNameWithStreetGeneric ? { allowWholeNameWithStreetGeneric: true } : {}),
+			})
+		}
+
+		return null
+	}
+
+	if (!result.venue) return null
+
+	const anchorCountry = anchorCountryOf(anchor, resolvedRoots, result.countryCode ?? null)
+
 	return probeVenueNearAnchorFolded(
 		result.venue,
 		{ ...anchor, radiusM: venueAnchorRadiusM(anchor, resolvedRoots) },
-		{ lookup: deps.poiLookup, ...(deps.isStreetGeneric ? { isStreetGeneric: deps.isStreetGeneric } : {}) }
+		{
+			lookup: deps.poiLookup,
+			...(deps.isStreetGeneric ? { isStreetGeneric: deps.isStreetGeneric } : {}),
+			...(anchorCountry ? { country: anchorCountry } : {}),
+			...(result.street ? { street: result.street } : {}),
+			...(deps.hasStreetNear ? { hasStreetNear: deps.hasStreetNear } : {}),
+		}
 	)
 }
 
@@ -852,20 +999,6 @@ function isLocatedPlace(value: unknown): value is ResolvedPlace {
 	const place = value as Partial<ResolvedPlace>
 
 	return typeof place.name === "string" && typeof place.lat === "number" && typeof place.lon === "number"
-}
-
-/**
- * Reports whether the parsed tree states a country or a resolved admin parent that anchors the country.
- */
-function hasExplicitCountryAnchor(roots: readonly AddressNode[]): boolean {
-	return (
-		collectNodes(
-			roots,
-			(node) =>
-				(node.tag === "country" && !!node.value.trim()) ||
-				((node.tag === "region" || node.tag === "subregion") && typeof node.metadata?.["resolver_country"] === "string")
-		).length > 0
-	)
 }
 
 /**
@@ -972,7 +1105,8 @@ export function repickLocalityByVenue(
  * The declared-fork probe then reads the whole input.
  */
 export function nameDroppingRescoreToWithdraw(
-	result: Pick<ForkEntityAnswerTarget, "lat" | "lon" | "resolution_tier" | "venue">,
+	result: Pick<ForkEntityAnswerTarget, "lat" | "lon" | "resolution_tier" | "venue"> &
+		Partial<Pick<ForkEntityAnswerTarget, "countryCode">>,
 	resolvedRoots: readonly AddressNode[],
 	deps: {
 		poiLookup?: ForkEntityProbeOpts["lookup"]
@@ -1037,7 +1171,11 @@ function venueHeadSegment(venueRaw: string): string | null {
 export function probeVenueNearAnchorFolded(
 	venueRaw: string,
 	anchor: VenueAnchor,
-	opts: Pick<ForkEntityProbeOpts, "lookup"> & Partial<Pick<ForkEntityProbeOpts, "isStreetGeneric">>
+	opts: Pick<ForkEntityProbeOpts, "lookup" | "country"> &
+		Partial<Pick<ForkEntityProbeOpts, "isStreetGeneric">> & {
+			street?: string | null
+			hasStreetNear?: VenueHeadAndStreetProbeOpts["hasStreetNear"]
+		}
 ): ForkEntityHit | null {
 	const exact = probeExactNearAnchor(venueRaw, anchor, opts)
 
@@ -1075,7 +1213,7 @@ const LEADING_WORD_RETRY_MIN_REMAINDER = 2
 function probeVenueWithoutLeadingWord(
 	venueRaw: string,
 	anchor: VenueAnchor,
-	opts: Pick<ForkEntityProbeOpts, "lookup"> & Partial<Pick<ForkEntityProbeOpts, "isStreetGeneric">>
+	opts: Pick<ForkEntityProbeOpts, "lookup" | "country"> & Partial<Pick<ForkEntityProbeOpts, "isStreetGeneric">>
 ): ForkEntityHit | null {
 	const words = venueRaw.trim().split(/\s+/u)
 
@@ -1097,7 +1235,7 @@ function probeVenueWithoutLeadingWord(
 function probeVenueHeadNearAnchor(
 	venueRaw: string,
 	anchor: VenueAnchor,
-	opts: Pick<ForkEntityProbeOpts, "lookup">
+	opts: Pick<ForkEntityProbeOpts, "lookup" | "country">
 ): ForkEntityHit | null {
 	// Either side may include the decoration, so the retry runs even when the query has no head to strip.
 	const queryHead = venueHeadSegment(venueRaw) ?? venueRaw.trim()
@@ -1105,10 +1243,20 @@ function probeVenueHeadNearAnchor(
 
 	if (!queryKey) return null
 
-	const hits = opts.lookup.search({ name: queryHead, limit: 24 })
+	const country = normalizedCountry(opts.country)
+
+	const hits = opts.lookup.search({
+		name: queryHead,
+		limit: 24,
+		center: { latitude: anchor.lat, longitude: anchor.lon },
+		...(country ? { country } : {}),
+	})
 
 	const folded = hits.filter((h) => {
 		if (!h.name) return false
+
+		if (country && h.country.toUpperCase() !== country) return false
+
 		const hitHead = venueHeadSegment(h.name) ?? h.name
 
 		return normalizeLocalityForKey(hitHead) === queryKey

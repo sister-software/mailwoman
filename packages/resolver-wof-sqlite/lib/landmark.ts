@@ -19,8 +19,17 @@ import { missingOutcomeTablesIn, OutcomeMembershipReader, outcomeAdmitPredicate 
 import type { LandmarkOutcomeDatabase } from "#outcome/schema"
 import { prepareAll, type PreparedAll } from "#sqlite-utils"
 
+/**
+ * One country that a border or single-country landmark spans.
+ */
+export interface LandmarkCountryTable {
+	qid: string
+	country: string
+}
+
 export interface LandmarkDatabase extends LandmarkOutcomeDatabase {
 	landmark_name: LandmarkNameTable
+	landmark_country: LandmarkCountryTable
 }
 
 /**
@@ -64,6 +73,14 @@ export async function createLandmarkTables(db: Kysely<LandmarkDatabase>): Promis
 		.addPrimaryKeyConstraint("landmark_name_pk", ["name_key", "qid"])
 		.modifyEnd(sql`without rowid`)
 		.execute()
+
+	await db.schema
+		.createTable("landmark_country")
+		.addColumn("qid", "text", (c) => c.notNull())
+		.addColumn("country", "text", (c) => c.notNull())
+		.addPrimaryKeyConstraint("landmark_country_pk", ["qid", "country"])
+		.modifyEnd(sql`without rowid`)
+		.execute()
 }
 
 /**
@@ -81,6 +98,7 @@ export class LandmarkSqliteLookup implements LandmarkLookup, Disposable {
 	readonly #db: DatabaseClient<LandmarkDatabase>
 
 	readonly #byName: PreparedAll<[nameKey: string], LandmarkNameTable>
+	readonly #countriesByQID: PreparedAll<[qid: string], Pick<LandmarkCountryTable, "country">> | null
 
 	readonly #layer: string
 	readonly #missingOutcomeTables: readonly string[]
@@ -94,6 +112,15 @@ export class LandmarkSqliteLookup implements LandmarkLookup, Disposable {
 		this.#db = new DatabaseClient<LandmarkDatabase>(path, { readOnly: true })
 
 		this.#byName = prepareAll(this.#db, LANDMARK_BY_NAME_SQL)
+
+		const hasCountryTable = Boolean(
+			this.#db.prepare("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'landmark_country'").get()
+		)
+
+		this.#countriesByQID = hasCountryTable
+			? prepareAll(this.#db, "SELECT country FROM landmark_country WHERE qid = ? ORDER BY country")
+			: null
+
 		this.#layer = layer
 		this.#missingOutcomeTables = missingOutcomeTablesIn(this.#db)
 		this.#outcomes = OutcomeMembershipReader.open(this.#db, { recordColumn: "qid", layer })
@@ -107,17 +134,31 @@ export class LandmarkSqliteLookup implements LandmarkLookup, Disposable {
 	find(name: string, outcome?: OutcomeQuery): LandmarkHit[] {
 		const key = landmarkNameKey(name)
 
-		if (!outcome) return landmarkHitsFromRows(this.#byName(key), name)
+		if (!outcome) return this.#attachCountries(landmarkHitsFromRows(this.#byName(key), name))
 
 		refuseMissingOutcomeTables(`the ${this.#layer} database`, this.#missingOutcomeTables)
 
 		const rows = outcome.admit ? this.#admittedRows(key, outcome.admit) : this.#byName(key)
 
 		// A landmark row's defaults are keyed by its `kind`, as a candidate row's are by its placetype.
-		return landmarkHitsFromRows(rows, name).map((hit) => ({
+		return this.#attachCountries(landmarkHitsFromRows(rows, name)).map((hit) => ({
 			...hit,
 			outcomes: this.#outcomes!.read(hit.qid, hit.kind, outcome),
 		}))
+	}
+
+	#attachCountries(hits: LandmarkHit[]): LandmarkHit[] {
+		if (!this.#countriesByQID || !hits.length) return hits
+
+		return hits.map((hit) => {
+			const stored = this.#countriesByQID!(hit.qid).map((row) => row.country)
+
+			if (!stored.length) return hit
+
+			const ordered = hit.country ? [hit.country, ...stored.filter((code) => code !== hit.country)] : stored
+
+			return { ...hit, countries: ordered }
+		})
 	}
 
 	missingOutcomeTables(): readonly string[] {

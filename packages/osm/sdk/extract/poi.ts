@@ -72,6 +72,10 @@ export interface POISourceRow {
 	country: string
 	confidence: number
 	gersID: string | null
+	/**
+	 * Freeform street line from the source address, or null when absent.
+	 */
+	street?: string | null
 }
 
 /**

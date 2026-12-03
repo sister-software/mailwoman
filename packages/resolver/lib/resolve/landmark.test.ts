@@ -373,4 +373,62 @@ describe("applyLandmark", () => {
 			expect(roots[0]!.placeID).toBe("wof:404527057")
 		})
 	})
+
+	describe("border landmarks spanning multiple countries", () => {
+		const ITALY = { placeID: "wof:85633253", lat: 41.9, lon: 12.5, metadata: { resolver_country: "IT" } }
+		const BRAZIL = { placeID: "wof:85633009", lat: -14.2, lon: -51.9, metadata: { resolver_country: "BR" } }
+
+		it("matches a border landmark under every country in its countries array", async () => {
+			const matterhorn = hit({
+				qid: "Q1374",
+				name: "Matterhorn",
+				country: "CH",
+				countries: ["CH", "IT"],
+				lat: 45.9763,
+				lon: 7.6586,
+				sitelinks: 92,
+			})
+
+			const matterhornRoots = [node("venue", "Matterhorn", 0), node("country", "Italy", 12, ITALY)]
+
+			await applyLandmark(matterhornRoots, "Matterhorn, Italy", lookup([matterhorn]))
+
+			expect(matterhornRoots[0]!.placeID).toBe("wikidata:Q1374")
+
+			const iguacu = hit({
+				qid: "Q36332",
+				name: "Iguaçu Falls",
+				country: "AR",
+				countries: ["AR", "BR"],
+				lat: -25.6953,
+				lon: -54.4367,
+				sitelinks: 99,
+			})
+
+			const iguacuRoots = [node("venue", "Iguaçu Falls", 0), node("country", "Brazil", 14, BRAZIL)]
+
+			await applyLandmark(iguacuRoots, "Iguaçu Falls, Brazil", lookup([iguacu]))
+
+			expect(iguacuRoots[0]!.placeID).toBe("wikidata:Q36332")
+		})
+
+		it("resolves a GeoNames physical feature with geonames placeID without displacing resolved towns", async () => {
+			const geyser = hit({
+				qid: "gn:5820753",
+				name: "Castle Geyser",
+				country: "US",
+				countries: ["US"],
+				lat: 44.4637,
+				lon: -110.8365,
+				sitelinks: 0,
+			})
+
+			const usCountry = { placeID: "wof:85633793", lat: 39.8, lon: -98.6, metadata: { resolver_country: "US" } }
+			const roots = [node("venue", "Castle Geyser", 0), node("country", "United States", 15, usCountry)]
+
+			await applyLandmark(roots, "Castle Geyser, United States", lookup([geyser]))
+
+			expect(roots[0]!.placeID).toBe("geonames:5820753")
+		})
+	})
 })

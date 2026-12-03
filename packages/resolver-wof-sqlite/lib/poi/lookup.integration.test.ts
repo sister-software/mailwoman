@@ -55,8 +55,10 @@ interface FixtureRow {
 	brandWikidata: string | null
 	latitude: number
 	longitude: number
+	country?: string
 	confidence?: number
 	gersID?: string | null
+	street?: string | null
 }
 
 const CATEGORY_IDS: Record<string, number> = { cafe: 1, fast_food: 2, museum: 3, supermarket: 4, trail: 5 }
@@ -166,7 +168,66 @@ const PIER_39: FixtureRow = {
 	brandWikidata: null,
 	latitude: 37.8087,
 	longitude: -122.4098,
+	street: "Beach Street",
 }
+
+// A 35-row chain exceeds the default limit of 20 or 24.
+// This exercises exact `name_key` hydration plus distance sorting before slicing.
+const BRISTOL_CENTER = { latitude: 36.6003, longitude: -82.1938 }
+
+const FOOD_CITY_ROWS: FixtureRow[] = [
+	...Array.from({ length: 34 }, (_, index) => ({
+		name: "Food City",
+		category: "supermarket",
+		brandWikidata: null,
+		latitude: 35.1 + index * 0.05,
+		longitude: -84 - index * 0.05,
+		country: "US",
+		confidence: 0.99,
+	})),
+	{
+		name: "Food City",
+		category: "supermarket",
+		brandWikidata: null,
+		latitude: 36.6003,
+		longitude: -82.19377,
+		country: "US",
+		confidence: 0.95,
+		street: "1320 Euclid Avenue",
+	},
+]
+
+// Cross-country exact twins: country pushdown must select the GB row without truncation.
+const GREEK_TWINS: FixtureRow[] = [
+	...Array.from({ length: 12 }, (_, index) => ({
+		name: "It's All Greek to Me",
+		category: "cafe",
+		brandWikidata: null,
+		latitude: 33.4 + index * 0.1,
+		longitude: -111.9 + index * 0.1,
+		country: "US",
+		confidence: 0.99,
+	})),
+	{
+		name: "It's All Greek To Me",
+		category: "cafe",
+		brandWikidata: null,
+		latitude: 52.2577,
+		longitude: -113.8133,
+		country: "CA",
+		confidence: 0.99,
+	},
+	{
+		name: "It's All Greek to Me",
+		category: "cafe",
+		brandWikidata: null,
+		latitude: 51.5172,
+		longitude: -0.1726,
+		country: "GB",
+		confidence: 0.98,
+		street: "110 Paddington Street",
+	},
+]
 
 const ALL_ROWS = [
 	CAFE_ALPHA,
@@ -179,6 +240,8 @@ const ALL_ROWS = [
 	...CHICAGO_ROWS,
 	TRAIL_SPARSE,
 	PIER_39,
+	...FOOD_CITY_ROWS,
+	...GREEK_TWINS,
 ]
 
 async function buildFixture(path: PathBuilderLike): Promise<void> {
@@ -214,9 +277,10 @@ async function buildFixture(path: PathBuilderLike): Promise<void> {
 				brand_wikidata: row.brandWikidata,
 				latitude: row.latitude,
 				longitude: row.longitude,
-				country: "US",
+				country: row.country ?? "US",
 				confidence,
 				gers_id: row.gersID ?? null,
+				street: row.street ?? null,
 			})
 			.execute()
 
@@ -384,6 +448,83 @@ describe("POILookup", () => {
 		// partial: the DDL includes the `where brand_wikidata is not NULL` predicate.
 		expect(found!.sql.toLowerCase()).toContain("where")
 		expect(found!.sql.toLowerCase()).toContain("brand_wikidata")
+	})
+
+	test("name search hydrates exact name_key rows before distance sorting on >24-row chains", () => {
+		using lk = new POILookup({ databasePath: dbPath })
+
+		const hits = lk.search({ name: "Food City", center: BRISTOL_CENTER, country: "US", limit: 5 })
+
+		expect(hits).toHaveLength(5)
+		expect(hits[0]!.latitude).toBeCloseTo(36.6003, 4)
+		expect(hits[0]!.longitude).toBeCloseTo(-82.19377, 4)
+		expect(hits[0]!.street).toBe("1320 Euclid Avenue")
+		expect(hits[0]!.distanceM!).toBeLessThan(20)
+	})
+
+	test("name search filters by country before slicing across cross-country twins", () => {
+		using lk = new POILookup({ databasePath: dbPath })
+
+		const hits = lk.search({ name: "It's all greek to me", country: "gb", limit: 5 })
+
+		expect(hits).toHaveLength(1)
+		expect(hits[0]!.country).toBe("GB")
+		expect(hits[0]!.latitude).toBeCloseTo(51.5172, 4)
+		expect(hits[0]!.street).toBe("110 Paddington Street")
+	})
+
+	test("reads street when present and stays backward-compatible with legacy poi.db files lacking street", async () => {
+		using current = new POILookup({ databasePath: dbPath })
+		const pier = current.search({ name: "Pier 39" }).find((h) => h.name === "Pier 39")
+
+		expect(pier?.street).toBe("Beach Street")
+
+		const legacyPath = scratch.path("poi-legacy.db")
+
+		{
+			using kdb = new DatabaseClient<POIDatabase>(legacyPath)
+
+			kdb.exec(`
+				CREATE TABLE poi_category_codes (id INTEGER PRIMARY KEY, category TEXT UNIQUE);
+				CREATE TABLE poi (
+					h3_cell INTEGER NOT NULL,
+					category_id INTEGER NOT NULL,
+					neg_rank REAL NOT NULL,
+					rowid_key INTEGER NOT NULL,
+					name TEXT,
+					name_key TEXT,
+					brand_wikidata TEXT,
+					latitude REAL NOT NULL,
+					longitude REAL NOT NULL,
+					country TEXT NOT NULL,
+					confidence REAL NOT NULL,
+					gers_id TEXT,
+					PRIMARY KEY (h3_cell, category_id, neg_rank, rowid_key)
+				) WITHOUT ROWID;
+				CREATE INDEX poi_name_key ON poi (name_key);
+				CREATE VIRTUAL TABLE poi_search USING fts5(name, name_key UNINDEXED, h3_cell UNINDEXED, tokenize = 'unicode61');
+			`)
+
+			const h3Cell = cellFor(PIER_39.latitude, PIER_39.longitude)
+			const nameKey = normalizeLocalityForKey(PIER_39.name)
+
+			kdb
+				.prepare(
+					"INSERT INTO poi (h3_cell, category_id, neg_rank, rowid_key, name, name_key, brand_wikidata, latitude, longitude, country, confidence, gers_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)"
+				)
+				.run(h3Cell, 0, 0.1, 1, PIER_39.name, nameKey, null, PIER_39.latitude, PIER_39.longitude, "US", 0.9, null)
+
+			kdb
+				.prepare("INSERT INTO poi_search (name, name_key, h3_cell) VALUES (?, ?, ?)")
+				.run(PIER_39.name, nameKey, h3Cell)
+		}
+
+		using legacy = new POILookup({ databasePath: legacyPath })
+		const hits = legacy.search({ name: "Pier 39" })
+
+		expect(hits).toHaveLength(1)
+		expect(hits[0]!.name).toBe("Pier 39")
+		expect(hits[0]!.street).toBeUndefined()
 	})
 
 	test("Disposable: Symbol.dispose closes the lookup", () => {

@@ -41,6 +41,7 @@ export type {
 
 export {
 	EMPTY_PLACE_FIELDS,
+	GEONAMES_LANDMARK_PREFIX,
 	hardCountryOf,
 	landmarkPlaceID,
 	OSM_LANDMARK_PREFIX,

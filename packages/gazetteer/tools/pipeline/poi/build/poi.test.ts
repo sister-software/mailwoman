@@ -46,6 +46,7 @@ function* fixtureRows(): Iterable<POISourceRow> {
 					country: loc.country,
 					confidence: 0.85 + n * 0.03,
 					gersID: `gers-${gersCounter}`,
+					street: n === 0 ? `${100 + gersCounter} Main Street` : null,
 				}
 			}
 		}
@@ -167,6 +168,7 @@ describe("buildPOIDatabase", () => {
 		expect(cafeHits.length).toBeGreaterThan(0)
 		expect(cafeHits.every((h) => h.name?.startsWith("US cafe"))).toBe(true)
 		expect(cafeHits[0]!.confidence).toBeCloseTo(0.85, 10)
+		expect(cafeHits[0]!.street).toBe("101 Main Street")
 
 		const brandHits = lookup.search({ brandWikidata: "Q00000", center: SPRINGFIELD, limit: 10 })
 		expect(brandHits.some((h) => h.brandWikidata === "Q00000")).toBe(true)
