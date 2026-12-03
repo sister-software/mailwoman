@@ -90,6 +90,16 @@ describe("validateReleaseSpec", () => {
 		expect(v20.evaluations.confirmation.ids).toHaveLength(5)
 	})
 
+	it("accepts the draft v22 specification pinned against published model 12.1.0", async () => {
+		const v22 = validateReleaseSpec(await readLocalJSONFile<unknown>(releaseSpecPath(22)))
+
+		expect(v22.schemaVersion).toBe(4)
+		expect(v22.specVersion).toBe("22")
+		expect(v22.identities.published.sha256).toBe("2356049307dadbf302e4ac21424da652751d6456cd1c3599f4aef6bf6ee743b4")
+		expect(v22.identities.candidate.sha256).toBeNull()
+		expect(v22.evaluations.confirmation.ids).toHaveLength(5)
+	})
+
 	it("refuses a role pin in the schema 3 shape, an empty role and a dataset id pinned twice in one role", async () => {
 		const spec = await readLocalJSONFile<Record<string, Record<string, Record<string, unknown>>>>(committedPath)
 		const ids = spec.evaluations!.development!.ids as string[]
