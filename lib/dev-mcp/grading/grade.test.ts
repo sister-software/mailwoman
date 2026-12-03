@@ -155,4 +155,18 @@ describe("significance", () => {
 		expect(test.verdict).toBe("indistinguishable")
 		expect(test.mde_pp_at_this_n).toBeGreaterThan(0)
 	})
+
+	it("runs exact McNemar when paired discordant counts are supplied", () => {
+		const test = significance(475, 485, 500, { aOnly: 0, bOnly: 10 })
+
+		expect(test.test).toBe("mcnemar exact")
+		expect(test.verdict).toBe("b_better")
+		expect(test.p!).toBeCloseTo(2 / 1024, 5)
+		expect(test.discordant_a_only).toBe(0)
+		expect(test.discordant_b_only).toBe(10)
+	})
+
+	it("does not count empty expectComponents as truth", () => {
+		expect(caseCarriesTruth(seed({ expectComponents: {} }))).toBe(false)
+	})
 })

@@ -187,4 +187,28 @@ describe("diffGeocode", () => {
 		expect(lines[1]).toContain("attribution: retrieval-repointed")
 		expect(out).toContain("place wof:101750367 → wof:85950361")
 	})
+
+	it("classifies null-to-place as resolved and place-to-null as unresolved, and handles latitude 0", () => {
+		const unresolvedNode = tree(["locality", "Quito", 0, 5, 0.9, undefined, 0, -78.4678, 0])
+		const resolvedNode = tree(["locality", "Quito", 0, 5, 0.9, "wof:101905793", 0, -78.4678, 1])
+
+		const gained = diffGeocode(
+			"Quito",
+			{ tree: unresolvedNode, lat: 0, lon: -78.4678, tier: "admin" },
+			{ tree: resolvedNode, lat: 0, lon: -78.4678, tier: "admin" }
+		)
+
+		expect(gained.spanGeo[0]?.kind).toBe("resolved")
+		expect(gained.movedKm).toBe(0)
+		expect(gained.attribution).toBe("retrieval-repointed")
+
+		const lost = diffGeocode(
+			"Quito",
+			{ tree: resolvedNode, lat: 0, lon: -78.4678, tier: "admin" },
+			{ tree: unresolvedNode, lat: 0, lon: -78.4678, tier: "admin" }
+		)
+
+		expect(lost.spanGeo[0]?.kind).toBe("unresolved")
+		expect(lost.movedKm).toBe(0)
+	})
 })

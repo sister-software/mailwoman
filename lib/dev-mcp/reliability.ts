@@ -90,9 +90,8 @@ export function reliabilityCurve(sample: readonly Observation[], binCount: numbe
 	const bins: Observation[][] = Array.from({ length: binCount }, () => [])
 
 	for (const observation of sample) {
-		// `Math.min` rather than a bare floor, because a confidence of exactly 1.0 indexes one past
-		// the last bin and dropping it would silently exclude the most-confident observations.
-		const index = Math.min(binCount - 1, Math.floor(observation.confidence * binCount))
+		// Clamp both bounds so out-of-range confidences stay inside [0, binCount - 1].
+		const index = Math.max(0, Math.min(binCount - 1, Math.floor(observation.confidence * binCount)))
 
 		bins[index]!.push(observation)
 	}

@@ -10,6 +10,7 @@
  */
 
 import { allKeyed } from "@mailwoman/core/async/promises"
+import { sha256Hex } from "@mailwoman/core/crypto/hash"
 import { dataRootPath } from "@mailwoman/core/data-root"
 import type { AddressTree } from "@mailwoman/core/decoder"
 import { tryReadLocalJSONFile } from "@mailwoman/core/fs/readers"
@@ -20,6 +21,7 @@ import type { ResolveOpts } from "@mailwoman/core/resolver"
 import { parseArguments } from "@mailwoman/core/scripting/arguments"
 import { renderMarkdownTable } from "@mailwoman/core/strings/markdown-table"
 import { isoSeconds } from "@mailwoman/core/utils"
+import { canonicalJSON } from "@mailwoman/core/values/json"
 import { wofDatabasePath } from "@mailwoman/resolver-wof-sqlite/paths"
 import { JSONSpliterator } from "spliterator"
 
@@ -225,13 +227,29 @@ async function runPhase(): Promise<void> {
 	const fixtureByID = new Map(fixture.map((row) => [row.id, row]))
 	const rows = panel.filter((row) => fixtureByID.has(row.id))
 
-	const results: ArmRowResult[] = []
+	const runOnce = async (): Promise<ArmRowResult[]> => {
+		const pass: ArmRowResult[] = []
 
-	for (const row of rows) {
-		const evidence = fixtureByID.get(row.id)!
+		for (const row of rows) {
+			const evidence = fixtureByID.get(row.id)!
 
-		results.push(await runResolverArm("mailwoman", row, evidence, {}))
-		results.push(runBaselineArm(row, evidence))
+			pass.push(await runResolverArm("mailwoman", row, evidence, {}))
+			pass.push(runBaselineArm(row, evidence))
+		}
+
+		return pass
+	}
+
+	// Frozen nondeterminism rule: run every arm twice from the same fixture and verify identical digests.
+	const results = await runOnce()
+	const repeat = await runOnce()
+	const firstDigest = sha256Hex(results.map((r) => canonicalJSON(r)))
+	const secondDigest = sha256Hex(repeat.map((r) => canonicalJSON(r)))
+
+	if (firstDigest !== secondDigest) {
+		throw new Error(
+			`same-data run: nondeterminism detected across repeat runs (${firstDigest.slice(0, 12)} !== ${secondDigest.slice(0, 12)})`
+		)
 	}
 
 	const unequal = assertEqualEvidence(results.map((result) => result.evidence))
@@ -247,6 +265,7 @@ async function runPhase(): Promise<void> {
 	await writeLocalJSONLFile(results, RESULTS_PATH)
 
 	console.log(`results: ${results.length} rows → ${RESULTS_PATH}`)
+	console.log(`determinism digest (2 passes): ${firstDigest}`)
 	console.log(`equal evidence over ${rows.length} rows: confirmed`)
 }
 
@@ -287,13 +306,17 @@ async function scorePhase(): Promise<void> {
 	const panelByID = new Map(panel.map((row) => [row.id, row]))
 	const arms = definition.arms.map((arm) => arm.id)
 
-	const byArm = (arm: string): ArmRowResult[] => results.filter((result) => result.arm === arm)
-
-	const pooled = comparePaired(byArm("mailwoman"), byArm("baseline"), panelByID, BOOTSTRAP)
-
 	const byStratum = new Map<string, { mailwoman: ArmMetrics; baseline: ArmMetrics }>()
+	const underfilledStrata = new Set<string>()
+	const minimumRows = definition.sampling.minimumRowsPerStratum
 
 	for (const stratum of new Set(panel.map((row) => row.stratum))) {
+		const stratumPanelCount = panel.filter((row) => row.stratum === stratum).length
+
+		if (stratumPanelCount < minimumRows) {
+			underfilledStrata.add(stratum)
+		}
+
 		const scoped = (arm: string) =>
 			armMetrics(
 				arm,
@@ -305,12 +328,25 @@ async function scorePhase(): Promise<void> {
 		byStratum.set(stratum, { mailwoman: scoped("mailwoman"), baseline: scoped("baseline") })
 	}
 
+	// Frozen underfill rule: exclude strata below minimumRowsPerStratum from the pooled decision.
+	const eligibleForPool = (result: ArmRowResult): boolean => !underfilledStrata.has(result.stratum)
+
+	const byArm = (arm: string): ArmRowResult[] =>
+		results.filter((result) => result.arm === arm && eligibleForPool(result))
+
+	const pooled = comparePaired(byArm("mailwoman"), byArm("baseline"), panelByID, BOOTSTRAP)
+
 	const verdict = evaluateVerdict(pooled, byStratum, REQUIRED_MARGIN_POINTS)
 
 	const lines = [
 		`# Same-data resolver benchmark — ${recorded.benchmarkID} ${definition.version}`,
 		"",
 		`Withheld-gold rule: \`${recorded.withheldGoldRule}\`. Ruler: \`${definition.benchmarkID}\` ${definition.version}.`,
+		...(underfilledStrata.size
+			? [
+					`Underfilled strata (< ${minimumRows} rows, excluded from pooled decision): ${[...underfilledStrata].join(", ")}.`,
+				]
+			: []),
 		"",
 		"## Per-stratum and pooled",
 		"",

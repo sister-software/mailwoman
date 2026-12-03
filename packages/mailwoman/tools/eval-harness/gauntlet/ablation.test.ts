@@ -356,6 +356,22 @@ describe("aggregateCells", () => {
 		expect(cells.some((c) => c.component === "street")).toBe(false)
 		expect(cells.every((c) => c.support > 0)).toBe(true)
 	})
+
+	it("leaves unmeasured displacement percentiles as null rather than encoding 0 km", () => {
+		const cells = aggregateCells(
+			[row({ component: "postcode", locale: "GB", broken: null, displacementKm: null })],
+			meta
+		)
+
+		expect(cells[0]?.displacementKmP50).toBeNull()
+		expect(cells[0]?.displacementKmP90).toBeNull()
+	})
+
+	it("locates adjacent CJK spans without spaces and strips Singapore S() postcode wrappers", () => {
+		expect(boundedOccurrences("上海市黄浦区人民路100号", "人民路")).toEqual([6])
+		expect(boundedOccurrences("123 Main St, New York", "York")).toEqual([17])
+		expect(deleteSpan("77A Neil Road S(088903)", 16, 6)).toBe("77A Neil Road")
+	})
 })
 
 describe("the support-0-is-absence rendering rule", () => {

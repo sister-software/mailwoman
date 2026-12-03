@@ -263,6 +263,8 @@ describe("resolveInputSet — ladder", () => {
 		expect(rungs.at(-1)?.id).toBe(`${first.id}@${first.input.length}`)
 
 		for (const rung of rungs) {
+			expect(rung.seed).toBeNull()
+			expect(rung.expectComponents).toBeNull()
 			expect(rung.truthLat).toBe(first.truthLat)
 			expect(rung.toleranceM).toBe(first.toleranceM)
 			expect(rung.routeCountry).toBe("GB")
@@ -271,5 +273,31 @@ describe("resolveInputSet — ladder", () => {
 		}
 
 		expect(ladder.hasTruth.coordinates).toBe(ladder.n)
+	})
+})
+
+describe("resolveInputSet — clarity and parity normalization", () => {
+	it("expands truth-coordinate board rows into clarity levels with routeCountry and level tags", async () => {
+		const clarity = await resolveInputSet({ kind: "clarity", country: "US", limit: 5 })
+
+		expect(clarity.setID).toBe("clarity:US")
+		expect(clarity.n).toBeGreaterThan(5)
+		expect(clarity.inputs.every((row) => row.seed === null && typeof row.level === "string")).toBe(true)
+		expect(clarity.inputs.some((row) => row.level === "full")).toBe(true)
+		expect(clarity.inputs.every((row) => row.defaultCountry === null && row.fuzzyCountryScope === null)).toBe(true)
+	})
+
+	it("normalizes parity expect arrays to plain strings so downstream graders do not crash", async () => {
+		const parity = await resolveInputSet({ kind: "parity", country: "US" })
+
+		expect(parity.n).toBeGreaterThan(0)
+
+		for (const row of parity.inputs) {
+			expect(row.expectComponents).not.toBeNull()
+
+			for (const value of Object.values(row.expectComponents!)) {
+				expect(typeof value).toBe("string")
+			}
+		}
 	})
 })

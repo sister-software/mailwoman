@@ -402,7 +402,7 @@ describe("runFanout", () => {
 
 		expect(report.provenance.arms[1]!.provenance).toMatchObject({ weights_cache: "/mnt/mw/candidates/v820-base" })
 		expect(report.rows[0]!.stability.kind).toBe("flip")
-		// The disposable stack unwinds last-in first.
-		expect(disposed).toEqual(["/mnt/mw/candidates/v820-base", "production"])
+		// Routed arms open and dispose one at a time so at most one candidate's overlays stay resident.
+		expect(disposed).toEqual(["production", "/mnt/mw/candidates/v820-base"])
 	})
 })

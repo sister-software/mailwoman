@@ -279,7 +279,7 @@ export async function runAutocompleteLadder(
 	const eligible = all.filter((row) => {
 		if (country && row.country.toUpperCase() !== country) return false
 
-		if (!row.expectLat || !row.expectLon) {
+		if (typeof row.expectLat !== "number" || typeof row.expectLon !== "number") {
 			excluded.push({ id: row.id, reason: "no truth coordinate" })
 
 			return false

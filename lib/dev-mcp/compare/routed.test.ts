@@ -118,7 +118,7 @@ describe("mwdev_compare — production board routing", () => {
 					},
 				}
 			)
-		).rejects.toThrow(/requires a board input set/)
+		).rejects.toThrow(/requires an input set whose rows declare a country or registered route/)
 
 		expect(builds).toBe(0)
 	})

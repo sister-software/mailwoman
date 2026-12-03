@@ -20,7 +20,8 @@ import { DECODE_TRACE_FAULT } from "mailwoman/geocode/stages"
 import { SwitchPinSchema } from "mailwoman/tools/eval-harness/rig/switch-pin"
 import { z } from "zod"
 
-import type { Engine, EngineRegistryLike } from "#dev-mcp/engine/registry"
+import type { OracleMeter } from "#dev-mcp/arms/oracle-arm"
+import type { Engine, EngineConfig, EngineRegistryLike } from "#dev-mcp/engine/registry"
 import type { RowGrade } from "#dev-mcp/grading/grade"
 import type { JobRegistry } from "#dev-mcp/process/jobs"
 import type { EvalReport } from "#dev-mcp/runs/eval-report"
@@ -196,7 +197,19 @@ export const INPUT_SET_SCHEMA = z
 				status: z.string().optional(),
 			})
 			.describe(
-				"The autocomplete ladder over a board filter: every truth-containing row expanded into its prefix rungs, each graded at the row's own truth and tolerance with the row's country as the locale hint. Rows read as <id>@<rung length>."
+				"The autocomplete ladder over a board filter: every truth-coordinate row expanded into its prefix rungs, each graded at the row's coordinate truth and tolerance with the row's country as the locale hint. Rows read as <id>@<rung length>."
+			),
+		z
+			.object({
+				kind: z.literal("clarity"),
+				country: z.string().optional(),
+				address_kind: z.string().optional(),
+				status: z.string().optional(),
+				levels: z.array(z.string()).optional(),
+				limit: z.number().int().positive().optional(),
+			})
+			.describe(
+				"Progressive-stripping clarity renderings (`full` down through street, venue, postcode, and locality rungs) over truth-coordinate board rows. Rows read as <id>#<level> and can be stratified by `level`."
 			),
 		z.object({
 			kind: z.literal("literal"),
@@ -207,7 +220,7 @@ export const INPUT_SET_SCHEMA = z
 				.describe("Why these inputs and not the board. Echoed into every result derived from this set."),
 		}),
 	])
-	.describe('Which inputs to measure. `{"kind":"board"}` is the full 558-row regression board and is the default.')
+	.describe('Which inputs to measure. `{"kind":"board"}` is the full regression board and is the default.')
 
 /**
  * Validates engine configuration pins, using the CLI's key names.
@@ -263,6 +276,10 @@ export interface DevToolDeps {
 	registry: EngineRegistryLike
 	jobs: JobRegistry
 	startedAt: number
+	/**
+	 * Optional shared oracle budget meter so Google billing caps persist across calls.
+	 */
+	oracleMeter?: OracleMeter
 }
 
 /**
@@ -324,18 +341,29 @@ export type TwoArms = Disposable &
  */
 export async function acquireTwoArms(
 	registry: EngineRegistryLike,
-	options: { locale?: string | undefined; weightsCache?: string | undefined }
+	options: {
+		locale?: string | undefined
+		weightsCache?: string | undefined
+		armA?: EngineConfig | undefined
+		armB?: EngineConfig | undefined
+	}
 ): Promise<TwoArms> {
-	const { locale, weightsCache } = options
+	const { locale, weightsCache, armA, armB } = options
 	using leases = new DisposableStack()
-	const base = leases.use(await registry.acquire(locale ? { locale } : {}))
 
-	const candidate = leases.use(
-		await registry.acquire({
-			...(locale ? { locale } : {}),
-			...(weightsCache ? { weights_cache: weightsCache } : {}),
-		})
-	)
+	const configA: EngineConfig = {
+		...(locale ? { locale } : {}),
+		...armA,
+	}
+
+	const configB: EngineConfig = {
+		...(locale ? { locale } : {}),
+		...armB,
+		...(weightsCache ? { weights_cache: weightsCache } : {}),
+	}
+
+	const base = leases.use(await registry.acquire(configA))
+	const candidate = leases.use(await registry.acquire(configB))
 
 	if (weightsCache && base.engineID === candidate.engineID) {
 		return {
@@ -601,6 +629,10 @@ export interface ComparedRow {
 	 * It is `null` unless both arms report a tier.
 	 */
 	tier_differed: boolean | null
+
+	truth_tolerance_m?: number | null
+	truth_type?: string | null
+	level?: string | null
 }
 
 /**
@@ -608,9 +640,16 @@ export interface ComparedRow {
  *
  * `truth_tolerance_m` applies only to rows graded against a coordinate.
  */
-export type StratumKey = "country" | "address_kind" | "status" | "truth_tolerance_m" | "truth_type"
+export type StratumKey = "country" | "address_kind" | "status" | "truth_tolerance_m" | "truth_type" | "level"
 
-const STRATUM_KEYS: readonly StratumKey[] = ["country", "address_kind", "status", "truth_tolerance_m", "truth_type"]
+const STRATUM_KEYS: readonly StratumKey[] = [
+	"country",
+	"address_kind",
+	"status",
+	"truth_tolerance_m",
+	"truth_type",
+	"level",
+]
 
 /**
  * Asserts that `by` is a known {@linkcode StratumKey}.
@@ -646,14 +685,28 @@ export function bucketRows<Row>(rows: Row[], key: (row: Row) => string): Map<str
 	return buckets
 }
 
+function stratumValue(row: ComparedRow, by: StratumKey): string {
+	switch (by) {
+		case "country":
+			return row.country ?? "unknown"
+		case "address_kind":
+			return row.address_kind ?? "unknown"
+		case "status":
+			return row.status ?? "unknown"
+		case "truth_tolerance_m":
+			return row.truth_tolerance_m != null ? `${row.truth_tolerance_m}m` : "unspecified"
+		case "truth_type":
+			return row.truth_type ?? "unspecified"
+		case "level":
+			return row.level ?? "unspecified"
+	}
+}
+
 /**
  * Returns the difference and grade counts for each stratum.
  */
 export function stratify(rows: ComparedRow[], by: StratumKey): Record<string, unknown> {
-	const buckets = bucketRows(
-		rows,
-		(row) => (by === "country" ? row.country : by === "address_kind" ? row.address_kind : row.status) ?? "unknown"
-	)
+	const buckets = bucketRows(rows, (row) => stratumValue(row, by))
 
 	const out: Record<string, unknown> = {}
 

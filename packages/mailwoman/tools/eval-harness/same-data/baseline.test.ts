@@ -114,6 +114,49 @@ describe("same-data baseline (#2261)", () => {
 
 		expect(selectBaseline(subject, pool)).toEqual(selectBaseline(subject, pool))
 	})
+
+	it("matches region abbreviations and walks parent_id chains above county/localadmin", () => {
+		const california: SameDataCandidate = {
+			...EMPTY_PLACE_FIELDS,
+			id: 500,
+			name: "California",
+			placetype: "region",
+			country: "US",
+			lat: 36.7,
+			lon: -119.4,
+			score: 9,
+		}
+
+		const county: SameDataCandidate = {
+			...EMPTY_PLACE_FIELDS,
+			id: 501,
+			name: "Orange County",
+			placetype: "county",
+			country: "US",
+			parent_id: 500,
+			lat: 33.7,
+			lon: -117.8,
+			score: 8,
+		}
+
+		const pasadenaTX = { ...locality(601, "Pasadena", "US", 150_000), parent_id: 999 }
+		const pasadenaCA = { ...locality(602, "Pasadena", "US", 138_000), parent_id: 501 }
+
+		const pool = candidatePool([
+			{ key: "k", query: { text: "Pasadena" }, candidates: [pasadenaTX, pasadenaCA, county, california] },
+		])
+
+		const selected = selectBaseline(
+			tree("Pasadena, CA", [
+				["locality", "Pasadena"],
+				["region", "CA"],
+			]),
+			pool
+		)
+
+		expect(selected.placeID).toBe("602")
+		expect(selected.components?.regionQualifier).toBe(1)
+	})
 })
 
 describe("same-data scorer (#2261)", () => {

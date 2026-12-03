@@ -17,6 +17,7 @@ import { isPresent } from "@mailwoman/core/values/objects"
 import { ladderRungs } from "mailwoman/tools/eval-harness/evaluation/autocomplete-ladder"
 import { loadRegressionCases, regressionCorpusHash } from "mailwoman/tools/eval-harness/gauntlet/cases/load"
 import type { SeedCase } from "mailwoman/tools/eval-harness/gauntlet/cases/seed-case"
+import { clarityVariants } from "mailwoman/tools/eval-harness/gauntlet/clarity"
 import { drawHoldoutSample, holdoutSources } from "mailwoman/tools/eval-harness/gauntlet/holdout"
 import { routeCountry } from "mailwoman/tools/eval-harness/gauntlet/routing"
 import type { PathBuilderLike } from "path-ts"
@@ -37,6 +38,7 @@ export type InputSetRef =
 	| { kind: "parity"; country?: string }
 	| { kind: "holdout"; source?: HoldoutSource; n?: number; seed?: number }
 	| { kind: "ladder"; country?: string; address_kind?: string; status?: string }
+	| { kind: "clarity"; country?: string; address_kind?: string; status?: string; levels?: string[]; limit?: number }
 	| {
 			kind: "literal"
 			inputs: Array<string | LiteralInputWithTruth>
@@ -134,6 +136,10 @@ export interface ResolvedInput {
 	 * The expected components of a golden or parity row, or of a literal input that states them.
 	 */
 	expectComponents: Record<string, string> | null
+	/**
+	 * Optional stripping level for clarity or ladder rows (for example `no_postcode` or `street_locality`).
+	 */
+	level?: string | null
 }
 
 /**
@@ -153,6 +159,7 @@ export function resolvedInput(row: Pick<ResolvedInput, "id" | "input"> & Partial
 		truthType: null,
 		toleranceM: null,
 		expectComponents: null,
+		level: null,
 		...row,
 	}
 }
@@ -259,13 +266,16 @@ export async function resolveInputSet(ref: InputSetRef): Promise<ResolvedInputSe
 			return resolveHoldout(ref)
 		case "ladder":
 			return resolveLadder(ref)
+		case "clarity":
+			return resolveClarity(ref)
 	}
 }
 
 /**
  * Expands each board row that has a truth coordinate into autocomplete prefixes.
  *
- * Each prefix keeps its row's truth, tolerance and country hints.
+ * Each prefix keeps its row's coordinate truth, tolerance, and country hints, while
+ * stripping full-address component and tier assertions that prefix rungs cannot satisfy.
  */
 async function resolveLadder(ref: Extract<InputSetRef, { kind: "ladder" }>): Promise<ResolvedInputSet> {
 	const board = await resolveBoard({
@@ -284,9 +294,12 @@ async function resolveLadder(ref: Extract<InputSetRef, { kind: "ladder" }>): Pro
 				...row,
 				id: `${row.id}@${rung.length}`,
 				input: rung,
+				seed: null,
+				expectComponents: null,
 				routeCountry: row.routeCountry ?? row.country,
 				fuzzyCountryScope: row.fuzzyCountryScope ?? row.country,
 				defaultCountry: row.defaultCountry ?? row.country,
+				level: rung === row.input ? "full" : `prefix:${rung.length}`,
 			})
 		}
 	}
@@ -307,12 +320,83 @@ async function resolveLadder(ref: Extract<InputSetRef, { kind: "ladder" }>): Pro
 				: []),
 		],
 		why: null,
-		hasTruth: truthCounts(rungs.map((r) => r.seed).filter(isPresent)),
+		hasTruth: coordinateTruthCounts(rungs),
 		corpusHash: board.corpusHash,
 		notes: [
 			`${withTruth.length} board rows expanded into ${rungs.length} prefix rungs; a row's id becomes <id>@<rung length>.`,
-			"Every rung is graded at its ROW's truth and tolerance, and runs with the row's country as the locale hint (route, fuzzy scope and default country) — a prefix carries no country evidence of its own.",
-			"The full-string rung of each row must equal the ordinary board grade for that row and arm; a difference is a harness defect, not a finding.",
+			"Every rung is graded at its row's coordinate truth and tolerance (without full-address component or tier pins) and carries the row's country as route, fuzzy scope, and default country.",
+			'Use execution_path: "board-routed" to preserve per-rung country hints.',
+		],
+	}
+}
+
+/**
+ * Expands each truth-coordinate board row into progressive-stripping clarity renderings
+ * (`full` plus every level in `CLARITY_LEVELS` supported by the row's asserted components).
+ */
+async function resolveClarity(ref: Extract<InputSetRef, { kind: "clarity" }>): Promise<ResolvedInputSet> {
+	const board = await resolveBoard({
+		kind: "board",
+		country: ref.country,
+		address_kind: ref.address_kind,
+		status: ref.status,
+	})
+
+	const withTruth = board.inputs.filter((row) => typeof row.truthLat === "number" && typeof row.truthLon === "number")
+	const selected = ref.limit ? withTruth.slice(0, ref.limit) : withTruth
+	const allowedLevels = ref.levels?.length ? new Set(ref.levels) : null
+	const renderings: ResolvedInput[] = []
+
+	for (const row of selected) {
+		const variants = [
+			{ level: "full", input: row.input },
+			...clarityVariants({
+				id: row.id,
+				input: row.input,
+				country: row.country ?? "",
+				components: row.seed?.expectComponents ?? row.expectComponents ?? {},
+			}),
+		]
+
+		for (const variant of variants) {
+			if (allowedLevels && !allowedLevels.has(variant.level)) continue
+
+			renderings.push({
+				...row,
+				id: `${row.id}#${variant.level}`,
+				input: variant.input,
+				seed: null,
+				expectComponents: null,
+				routeCountry: row.routeCountry ?? row.country,
+				// Clarity measures progressive stripping without a default-country bias.
+				fuzzyCountryScope: null,
+				defaultCountry: null,
+				level: variant.level,
+			})
+		}
+	}
+
+	const slug = board.setID.replace(/^board/, "clarity")
+
+	return {
+		setID: slug,
+		inputs: renderings,
+		n: renderings.length,
+		sha256: sha256Hex(renderings.map((r) => `${r.id}\t${r.input}`)),
+		selection: "subset",
+		populationN: board.populationN ?? board.n,
+		notCovered: [
+			...board.notCovered,
+			...(withTruth.length !== board.inputs.length
+				? [`${board.inputs.length - withTruth.length} board rows carry no coordinate truth and have no clarity ladder`]
+				: []),
+		],
+		why: null,
+		hasTruth: coordinateTruthCounts(renderings),
+		corpusHash: board.corpusHash,
+		notes: [
+			`${selected.length} board rows expanded into ${renderings.length} clarity renderings; a row's id becomes <id>#<level>.`,
+			"Stratify by `level` in `mwdev_compare` to compare graceful degradation across arms.",
 		],
 	}
 }
@@ -716,6 +800,29 @@ async function resolveGolden(ref: Extract<InputSetRef, { kind: "golden" }>): Pro
 	}
 }
 
+function normalizeExpectedComponents(raw: unknown): Record<string, string> | null {
+	if (!raw || typeof raw !== "object") return null
+
+	const out: Record<string, string> = {}
+
+	for (const [tag, value] of Object.entries(raw as Record<string, unknown>)) {
+		if (typeof value === "string") {
+			out[tag] = value
+		} else if (Array.isArray(value)) {
+			const parts = value
+				.filter((entry): entry is string => typeof entry === "string")
+				.map((entry) => entry.trim())
+				.filter((entry) => entry.length > 0)
+
+			if (parts.length) {
+				out[tag] = parts.join(" ")
+			}
+		}
+	}
+
+	return Object.keys(out).length ? out : null
+}
+
 /**
  * Resolves the parse-parity fixtures.
  * They contain component expectations only.
@@ -738,7 +845,7 @@ async function resolveParity(ref: Extract<InputSetRef, { kind: "parity" }>): Pro
 			id: row.id ?? String(index),
 			input: row.input ?? row.raw ?? "",
 			country: row.country || null,
-			expectComponents: (row.expect as Record<string, string> | undefined) ?? null,
+			expectComponents: normalizeExpectedComponents(row.expect),
 		})
 	)
 

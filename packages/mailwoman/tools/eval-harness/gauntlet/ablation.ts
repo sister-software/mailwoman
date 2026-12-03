@@ -61,6 +61,7 @@ import { loadRegressionCases } from "#tools/eval-harness/gauntlet/cases/load"
 import { assertCorpusStampFresh } from "#tools/eval-harness/gauntlet/corpus-stamp"
 import { buildGauntletDeps, PRODUCTION_RESOLVER_PINS, runOne } from "#tools/eval-harness/gauntlet/harness"
 import { type GauntletLayerOptions, layerDepsOptions } from "#tools/eval-harness/gauntlet/regression"
+import { routeCountry } from "#tools/eval-harness/gauntlet/routing"
 import type { GauntletDatabase } from "#tools/eval-harness/gauntlet/schema"
 
 /**
@@ -71,14 +72,26 @@ import type { GauntletDatabase } from "#tools/eval-harness/gauntlet/schema"
 const SUBSTITUTION_PRINT_LIMIT = 60
 
 const WORD_CHAR = /[\p{L}\p{N}]/u
+const CJK_CHAR = /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}]/u
 
 function isWordChar(c: string | null): boolean {
 	return c !== null && WORD_CHAR.test(c)
 }
 
+function blocksBoundary(adjacent: string | null, edge: string | null): boolean {
+	if (!isWordChar(adjacent)) return false
+
+	// CJK scripts write adjacent components without spaces, so Han/Kana edges do not require whitespace boundaries.
+	if ((adjacent !== null && CJK_CHAR.test(adjacent)) || (edge !== null && CJK_CHAR.test(edge))) {
+		return false
+	}
+
+	return true
+}
+
 /**
  * Every boundary-safe, case-insensitive occurrence of `value` in `input`, as start offsets,
- * where boundary-safe means the character on each side isn't a letter or digit.
+ * where boundary-safe means the character on each side isn't a letter or digit on spaced scripts.
  *
  * This is the guard that keeps a locality `York` from being carved out of a region
  * `New York`, which a plain `indexOf` silently mutilates.
@@ -88,6 +101,8 @@ export function boundedOccurrences(input: string, value: string): number[] {
 
 	const haystack = input.toLowerCase()
 	const needle = value.toLowerCase()
+	const firstEdge = needle[0] ?? null
+	const lastEdge = needle.at(-1) ?? null
 	const hits: number[] = []
 	let from = 0
 
@@ -98,9 +113,9 @@ export function boundedOccurrences(input: string, value: string): number[] {
 
 		from = at + 1
 
-		if (isWordChar(input[at - 1] ?? null)) continue
+		if (blocksBoundary(input[at - 1] ?? null, firstEdge)) continue
 
-		if (isWordChar(input[at + needle.length] ?? null)) continue
+		if (blocksBoundary(input[at + needle.length] ?? null, lastEdge)) continue
 
 		hits.push(at)
 	}
@@ -116,6 +131,9 @@ export function boundedOccurrences(input: string, value: string): number[] {
 export function deleteSpan(input: string, at: number, length: number): string {
 	return (
 		(input.slice(0, at) + input.slice(at + length))
+			// Remove empty postal/unit wrappers such as Singapore's `S()` or bare `()` left after deleting their interior.
+			.replaceAll(/\b[A-Za-z]\(\s*\)/g, "")
+			.replaceAll(/\(\s*\)|\[\s*\]/g, "")
 			.replaceAll(/\s{2,}/g, " ")
 			.replaceAll(/\s+,/g, ",")
 			.replaceAll(/,\s*,/g, ",")
@@ -249,6 +267,7 @@ interface CaseRow {
 	id: string
 	input: string
 	country: string
+	locale: string | null
 	status: string
 	default_country: string | null
 	expect_components: string | null
@@ -354,6 +373,7 @@ export async function runAblationLayer(
 			"id",
 			"input",
 			"country",
+			"locale",
 			"status",
 			"default_country",
 			"expect_components",
@@ -420,12 +440,13 @@ export async function runAblationLayer(
 
 			if (!variants.length) continue
 
-			// caseCountry selects the per-locale weights overlay, exactly as the regression layer does.
-			// Without it the GB/DE/IN rows grade base-only and their dependent_locality
-			// never fires — the R1 instrument trap.
+			// Use the same production overlay routing and fuzzy country scope as the regression layer.
+			const routed = routeCountry({ country: c.country, locale: c.locale })
+
 			const geoOpts = {
 				...(c.default_country ? { defaultCountry: c.default_country } : {}),
-				...(c.country ? { caseCountry: c.country } : {}),
+				...(routed ? { caseCountry: routed } : {}),
+				...(c.country ? { fuzzyCountryScope: c.country } : {}),
 			}
 
 			const anchor = await runOne(c.input, deps, geoOpts)

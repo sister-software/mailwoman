@@ -64,8 +64,8 @@ export function seedToCaseTable(seed: SeedCase): GauntletCaseTable {
  */
 export function caseCarriesTruth(seed: SeedCase): boolean {
 	return Boolean(
-		seed.expectComponents ||
-		seed.expectComponentRenderings ||
+		(seed.expectComponents && Object.keys(seed.expectComponents).length > 0) ||
+		(seed.expectComponentRenderings && Object.keys(seed.expectComponentRenderings).length > 0) ||
 		seed.expectPlaceID ||
 		seed.expectPlaceName ||
 		seed.expectTier ||
@@ -76,6 +76,10 @@ export function caseCarriesTruth(seed: SeedCase): boolean {
 
 export type RowGrade = "improved" | "regressed" | "neutral" | "ungradeable"
 
+function isCaseTable(value: SeedCase | GauntletCaseTable): value is GauntletCaseTable {
+	return "expect_components" in value
+}
+
 /**
  * `checkCase` returns the list of issues, so fewer is better.
  *
@@ -83,14 +87,23 @@ export type RowGrade = "improved" | "regressed" | "neutral" | "ungradeable"
  * for a different wrong one hasn't improved.
  */
 export function gradeRow(
-	seed: SeedCase | null,
+	seed: SeedCase | GauntletCaseTable | null,
 	a: GauntletResult,
 	b: GauntletResult,
 	check: (c: GauntletCaseTable, r: GauntletResult) => string[]
 ): { grade: RowGrade; issuesA: string[]; issuesB: string[] } {
-	if (!seed || !caseCarriesTruth(seed)) return { grade: "ungradeable", issuesA: [], issuesB: [] }
+	if (!seed) return { grade: "ungradeable", issuesA: [], issuesB: [] }
 
-	const table = seedToCaseTable(seed)
+	let table: GauntletCaseTable
+
+	if (isCaseTable(seed)) {
+		table = seed
+	} else {
+		if (!caseCarriesTruth(seed)) return { grade: "ungradeable", issuesA: [], issuesB: [] }
+
+		table = seedToCaseTable(seed)
+	}
+
 	const issuesA = check(table, a)
 	const issuesB = check(table, b)
 
@@ -101,14 +114,30 @@ export function gradeRow(
 	return { grade: "neutral", issuesA, issuesB }
 }
 
+/**
+ * Discordant pair counts for a paired binary comparison over identical inputs.
+ */
+export interface PairedDiscordance {
+	/**
+	 * Rows where arm A succeeded and arm B failed.
+	 */
+	aOnly: number
+	/**
+	 * Rows where arm B succeeded and arm A failed.
+	 */
+	bOnly: number
+}
+
 export interface SignificanceReading {
-	test: "two-proportion z"
+	test: "mcnemar exact" | "two-proportion z"
 	/**
 	 * Successes are rows the arm graded clean, so the proportions are directly comparable.
 	 */
 	successes_a: number
 	successes_b: number
 	n: number
+	discordant_a_only?: number
+	discordant_b_only?: number
 	z: number | null
 	p: number | null
 	verdict: "a_better" | "b_better" | "indistinguishable" | "untestable"
@@ -119,6 +148,9 @@ export interface SignificanceReading {
 	mde_pp_at_this_n: number | null
 	sentence: string
 }
+
+const MAX_EXACT_MCNEMAR_PAIRS = 1000
+const SIGNIFICANCE_ALPHA = 0.05
 
 /**
  * Normal CDF via the Abramowitz–Stegun 7.1.26 erf approximation.
@@ -137,20 +169,50 @@ export function normalCDF(z: number): number {
 	return 0.5 * (1 + sign * y)
 }
 
+function exactMcNemarTwoSidedP(aOnly: number, bOnly: number): number {
+	const discordant = aOnly + bOnly
+
+	if (discordant === 0) return 1
+
+	if (discordant > MAX_EXACT_MCNEMAR_PAIRS) {
+		const z = (Math.abs(bOnly - aOnly) - 1) / Math.sqrt(discordant)
+
+		return 2 * (1 - normalCDF(Math.max(0, z)))
+	}
+
+	const k = Math.min(aOnly, bOnly)
+	let term = 2 ** -discordant
+	let tail = term
+
+	for (let i = 0; i < k; i++) {
+		term = (term * (discordant - i)) / (i + 1)
+		tail += term
+	}
+
+	return Math.min(1, 2 * tail)
+}
+
 /**
  * The MDE is the effect this n would detect with 80% power at α = 0.05.
  *
- * This threshold follows a statistical convention rather than a measurement.
- *
- * It reports the smallest effect the test could detect when the observed effect is zero.
+ * When paired discordance counts (`aOnly`, `bOnly`) are provided, this runs an exact
+ * two-sided McNemar test over the discordant pairs instead of an unpaired z-test.
  */
-export function significance(successesA: number, successesB: number, n: number): SignificanceReading {
+export function significance(
+	successesA: number,
+	successesB: number,
+	n: number,
+	paired?: PairedDiscordance
+): SignificanceReading {
+	const testName: SignificanceReading["test"] = paired ? "mcnemar exact" : "two-proportion z"
+
 	if (n === 0) {
 		return {
-			test: "two-proportion z",
+			test: testName,
 			successes_a: 0,
 			successes_b: 0,
 			n: 0,
+			...(paired ? { discordant_a_only: 0, discordant_b_only: 0 } : {}),
 			z: null,
 			p: null,
 			verdict: "untestable",
@@ -161,6 +223,52 @@ export function significance(successesA: number, successesB: number, n: number):
 
 	const pA = successesA / n
 	const pB = successesB / n
+	const deltaPP = (pB - pA) * 100
+
+	if (paired) {
+		const discordant = paired.aOnly + paired.bOnly
+		// Paired MDE uses the observed discordant rate when positive, or the worst-case rate (0.5) when zero.
+		const discordanceRate = discordant > 0 ? discordant / n : 0.5
+		const mde = 2.8 * Math.sqrt(discordanceRate / n) * 100
+
+		if (discordant === 0) {
+			return {
+				test: "mcnemar exact",
+				successes_a: successesA,
+				successes_b: successesB,
+				n,
+				discordant_a_only: 0,
+				discordant_b_only: 0,
+				z: null,
+				p: null,
+				verdict: "indistinguishable",
+				mde_pp_at_this_n: mde,
+				sentence: `Both arms graded identically on all ${n} rows (0 discordant pairs). At this n the smallest detectable difference is ${mde.toFixed(1)}pp.`,
+			}
+		}
+
+		const z = (paired.bOnly - paired.aOnly) / Math.sqrt(discordant)
+		const p = exactMcNemarTwoSidedP(paired.aOnly, paired.bOnly)
+		const significant = p < SIGNIFICANCE_ALPHA
+		const verdict = significant ? (paired.bOnly > paired.aOnly ? "b_better" : "a_better") : "indistinguishable"
+
+		return {
+			test: "mcnemar exact",
+			successes_a: successesA,
+			successes_b: successesB,
+			n,
+			discordant_a_only: paired.aOnly,
+			discordant_b_only: paired.bOnly,
+			z,
+			p,
+			verdict,
+			mde_pp_at_this_n: mde,
+			sentence: significant
+				? `${deltaPP >= 0 ? "B" : "A"} is better by ${Math.abs(deltaPP).toFixed(1)}pp (McNemar exact p = ${p.toFixed(4)}, ${paired.bOnly} B-only vs ${paired.aOnly} A-only, n = ${n}).`
+				: `Indistinguishable at n = ${n}: ${paired.bOnly} B-only vs ${paired.aOnly} A-only (${Math.abs(deltaPP).toFixed(1)}pp, McNemar exact p = ${p.toFixed(4)}). This run could not have detected an effect smaller than ${mde.toFixed(1)}pp, so it does not show the arms are equivalent.`,
+		}
+	}
+
 	const pooled = (successesA + successesB) / (2 * n)
 	const standardError = Math.sqrt(2 * pooled * (1 - pooled) * (1 / n))
 
@@ -185,7 +293,6 @@ export function significance(successesA: number, successesB: number, n: number):
 	const p = 2 * (1 - normalCDF(Math.abs(z)))
 	const significant = Math.abs(z) >= Z_CRITICAL_95
 	const verdict = significant ? (z > 0 ? "b_better" : "a_better") : "indistinguishable"
-	const deltaPP = (pB - pA) * 100
 
 	return {
 		test: "two-proportion z",

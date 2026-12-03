@@ -107,24 +107,57 @@ interface ClarityLevel {
 
 /**
  * The levels of clarity below the full address, clearest first.
+ *
+ * Covers both street-address progressive stripping and venue progressive stripping
+ * so non-venue street addresses step down one component at a time instead of
+ * jumping from `no_postcode` to `locality_region`.
  */
 export const CLARITY_LEVELS: readonly ClarityLevel[] = [
 	{ id: "no_postcode", drop: ["postcode"], requires: ["postcode"] },
 	{ id: "no_country", drop: ["country"], requires: ["country"] },
 	{ id: "no_venue", drop: ["venue"], requires: ["venue"] },
+	{
+		id: "street_postcode",
+		keep: ["house_number", "street", "postcode"],
+		requires: ["house_number", "street", "postcode"],
+	},
+	{
+		id: "street_locality_region",
+		keep: ["house_number", "street", "locality", "region"],
+		requires: ["house_number", "street", "locality", "region"],
+	},
+	{
+		id: "street_locality",
+		keep: ["house_number", "street", "locality"],
+		requires: ["house_number", "street", "locality"],
+	},
+	{ id: "street_only_locality", keep: ["street", "locality"], requires: ["street", "locality"] },
+	{ id: "house_street_only", keep: ["house_number", "street"], requires: ["house_number", "street"] },
 	{ id: "venue_locality_region", keep: ["venue", "locality", "region"], requires: ["venue", "locality", "region"] },
 	{ id: "venue_locality", keep: ["venue", "locality"], requires: ["venue", "locality"] },
 	{ id: "venue_region", keep: ["venue", "region"], requires: ["venue", "region"] },
 	{ id: "venue_country", keep: ["venue", "country"], requires: ["venue", "country"] },
 	{ id: "venue_only", keep: ["venue"], requires: ["venue"] },
 	{ id: "locality_region", keep: ["locality", "region"], requires: ["locality", "region"] },
+	{ id: "postcode_only", keep: ["postcode"], requires: ["postcode"] },
 	{ id: "locality_only", keep: ["locality"], requires: ["locality"] },
 ]
 
 /**
- * Tags whose survival anchors a rendering to a place, so its answer has to lie on the row's admin chain.
+ * Tags that anchor a rendering even beside a single name.
+ *
+ * A bare single locality (such as `Springfield`) or bare postcode without a country
+ * hint can collide across jurisdictions, so `locality`, `dependent_locality`,
+ * and `postcode` anchor a rendering when paired with at least one other component.
  */
-const ANCHORING_TAGS: ReadonlySet<string> = new Set(["locality", "dependent_locality", "region", "postcode"])
+const STRONG_ANCHORING_TAGS: ReadonlySet<string> = new Set(["region", "country"])
+const PAIRED_ANCHORING_TAGS: ReadonlySet<string> = new Set(["locality", "dependent_locality", "postcode"])
+
+function isAnchored(kept: readonly ComponentSpan[]): boolean {
+	if (kept.some((span) => STRONG_ANCHORING_TAGS.has(span.tag))) return true
+
+	return kept.length >= 2 && kept.some((span) => PAIRED_ANCHORING_TAGS.has(span.tag))
+}
 
 /**
  * One rendering of a row.
@@ -192,11 +225,7 @@ export function clarityVariants(row: {
 					spans.filter((span) => level.drop!.includes(span.tag))
 				)
 
-		add(
-			level.id,
-			input,
-			kept.some((span) => ANCHORING_TAGS.has(span.tag))
-		)
+		add(level.id, input, isAnchored(kept))
 	}
 
 	for (const span of spans) {
@@ -243,23 +272,38 @@ export function gradeClarityAnswer(input: {
 	truth: { lat: number; lon: number; toleranceKm: number }
 	ladder: AblationLadder | null
 	anchored: boolean
+	/**
+	 * The clarity level being graded (`"full"` or a {@linkcode CLARITY_LEVELS} id).
+	 *
+	 * On `"full"`, only an exact hit within tolerance satisfies `met` — falling back to
+	 * an enclosing region or country centroid isn't a pass on the full address.
+	 */
+	level?: string
 }): { outcome: ClarityOutcome; km: number | null; met: boolean } {
-	const { answer, truth, ladder, anchored } = input
+	const { answer, truth, ladder, anchored, level } = input
 	const nearTruth = (lat: number, lon: number) => haversine(truth.lat, truth.lon, lat, lon) <= truth.toleranceKm
 	const resolved = answer.lat != null && answer.lon != null
 	const km = resolved ? haversine(truth.lat, truth.lon, answer.lat!, answer.lon!) : null
+	const rungHit = resolved && ladder ? achievedRung(answer.lat!, answer.lon!, ladder) : null
+	// Country-grain rungs only count as on_chain for country-only renderings.
+	// Otherwise a wrong city inside the same country
+	// (or a neighboring country under a wide bbox) would grade on_chain.
+	const onChainHit = rungHit !== null && (rungHit.kind !== "country" || level === "venue_country")
 
 	const outcome: ClarityOutcome = !resolved
 		? "abstained"
 		: nearTruth(answer.lat!, answer.lon!)
 			? "exact"
-			: ladder && achievedRung(answer.lat!, answer.lon!, ladder)
+			: onChainHit
 				? "on_chain"
 				: answer.declaredAmbiguity && answer.candidates.some((c) => nearTruth(c.lat, c.lon))
 					? "declared"
 					: "wrong_place"
 
-	const met = outcome === "exact" || outcome === "on_chain" || (!anchored && outcome !== "wrong_place")
+	const met =
+		level === "full"
+			? outcome === "exact"
+			: outcome === "exact" || outcome === "on_chain" || (!anchored && outcome !== "wrong_place")
 
 	return { outcome, km, met }
 }
@@ -280,9 +324,13 @@ export function emptyClarityCounts(): ClarityCounts {
  * The sparsest level at which a row's place still answered inside tolerance,
  * in {@link CLARITY_LEVELS} order.
  *
- * `null` means no rendering did, including the full address.
+ * Returns `null` when the `"full"` rendering itself failed (when present) or when no rendering answered.
  */
 export function holdsDownTo(rows: ReadonlyArray<{ level: string; outcome: ClarityOutcome }>): string | null {
+	const fullRow = rows.find((row) => row.level === "full")
+
+	if (fullRow && fullRow.outcome !== "exact") return null
+
 	const order = ["full", ...CLARITY_LEVELS.map((level) => level.id)]
 
 	return (

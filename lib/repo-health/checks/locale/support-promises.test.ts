@@ -88,4 +88,17 @@ describe("supportPromisesCheck", () => {
 
 		await expect(errorsFor([declared!])).resolves.toEqual([])
 	})
+
+	it("warns when no passing gauntlet case exercises the promise's declared depth", async () => {
+		planted.promises = [{ country: "JP", input: "ja-Jpan", embeddedNameScripts: [], depth: "postcode" }]
+
+		const { supportPromisesCheck } = await import("#repo-health/checks/locale/support-promises")
+		const diagnostics = await supportPromisesCheck.run(context)
+
+		const warnings = diagnostics
+			.filter((diagnostic) => diagnostic.severity === DiagnosticSeverity.Warning)
+			.map((diagnostic) => diagnostic.message)
+
+		expect(warnings.some((message) => message.includes('declared depth "postcode"'))).toBe(true)
+	})
 })

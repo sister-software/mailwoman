@@ -13,34 +13,23 @@
 
 import { formatPercent } from "@mailwoman/core/math/stats"
 import { isIdentical } from "@mailwoman/core/values/identical"
-import { stringifyJSON } from "@mailwoman/core/values/json"
 import { countProgress, ignoreProgress, type ReportProgress } from "@mailwoman/mcp/progress/notifier"
 import { checkCase } from "mailwoman/tools/eval-harness/gauntlet/check-case"
 import type { GauntletResult } from "mailwoman/tools/eval-harness/gauntlet/harness"
-import { toGauntletResult } from "mailwoman/tools/eval-harness/gauntlet/harness"
 import type { PathBuilderLike } from "path-ts"
 
-import {
-	armLabel,
-	type ArmSpec,
-	type ExternalArm,
-	normalizeArmSpec,
-	type OracleArm,
-	type ArmRunner,
-	type RecordedArm,
-} from "#dev-mcp/arms"
-import { type ExternalAnswer, ExternalGeocoderClient, type ExternalArmIdentity } from "#dev-mcp/arms/external-arm"
+import { armLabel, type ArmSpec, type ExternalArm, normalizeArmSpec, type ArmRunner } from "#dev-mcp/arms"
+import type { ExternalAnswer, ExternalArmIdentity, ExternalGeocoderClient } from "#dev-mcp/arms/external-arm"
 import { prepareMailwomanArms } from "#dev-mcp/arms/mailwoman-comparison-arms"
 import {
-	answerFromOracle,
-	createOracleClient,
 	OracleMeter,
 	type OracleArmIdentity,
 	type OracleGeocoderLike,
 	ORACLE_GRADE_MODE,
 	ORACLE_VERDICT_NOTE,
-	OracleProviderName,
+	type OracleProviderName,
 } from "#dev-mcp/arms/oracle-arm"
+import { buildRoutedMailwomanArm } from "#dev-mcp/arms/routed-mailwoman-arm"
 import {
 	artifactSetWarnings,
 	crossEngineReading,
@@ -48,6 +37,7 @@ import {
 	worktreePairReading,
 	worktreeTreeDelta,
 } from "#dev-mcp/compare/confound"
+import { summarizeClarityComparison, summarizeLadderComparison } from "#dev-mcp/compare/degradation"
 import {
 	armsDiffered,
 	tierDiffered,
@@ -59,7 +49,19 @@ import {
 	resolveGradeMode,
 	withheldVerdict,
 } from "#dev-mcp/compare/helpers"
-import type { Engine, EngineConfig, EngineRegistryLike } from "#dev-mcp/engine/registry"
+import {
+	answerFromGauntletResult,
+	externalRunner,
+	mailwomanRunner,
+	METRES_PER_KM,
+	oracleRunner,
+	precisionWarnings,
+	recordedRunner,
+	stratifyGeo,
+	truthPrecision,
+} from "#dev-mcp/compare/runners"
+import { expectationCase } from "#dev-mcp/diagnose/expectation"
+import type { EngineConfig, EngineRegistryLike } from "#dev-mcp/engine/registry"
 import {
 	DISTANCE_THRESHOLDS_KM,
 	distanceKm,
@@ -72,25 +74,14 @@ import {
 import { gradeRow, significance } from "#dev-mcp/grading/grade"
 import { describeObservedRate } from "#dev-mcp/result/power"
 import {
-	bucketRows,
 	type ComparedRow,
 	firingSignals,
 	inputSetProvenance,
-	provenanceFor,
 	stratify,
 	type StratumKey,
 } from "#dev-mcp/result/tool-kit"
 import { resolveInputSet, type InputSetRef, type ResolvedInput, type ResolvedInputSet } from "#dev-mcp/runs/input-sets"
-import {
-	getRun,
-	replayIndex,
-	RETENTION_DAYS,
-	RETENTION_MAX_RUNS,
-	RUN_STORE_DIR,
-	tryPutRun,
-	type StoredRun,
-	type RecordedAnswer,
-} from "#dev-mcp/runs/run-store"
+import { RETENTION_DAYS, RUN_STORE_DIR, tryPutRun, type StoredRun, type RecordedAnswer } from "#dev-mcp/runs/run-store"
 import { worktreeArmRunner } from "#dev-mcp/worktree/runner"
 
 /**
@@ -146,6 +137,11 @@ export interface CompareDeps {
 	 * Default: `ignoreProgress`, which drops every step.
 	 */
 	progress?: ReportProgress
+	/**
+	 * Optional cache of arm A answers keyed by row id, populated on first use and reused across
+	 * multi-leg comparisons (such as `mwdev_arc`) when arm A and the input set are unchanged.
+	 */
+	baselineAnswers?: Map<string, GauntletResult>
 }
 
 function now(deps: CompareDeps): Date {
@@ -222,6 +218,7 @@ async function compareMailwomanArms(
 
 	const rows: ComparedRow[] = []
 	const errors: Array<{ id: string; input: string; arm: "a" | "b"; message: string }> = []
+	const consecutive = { a: 0, b: 0 }
 	// Keep recorded answers in parallel with rows to avoid unsafe casting later.
 	const recorded: Record<"a" | "b", RecordedAnswer[]> = { a: [], b: [] }
 
@@ -229,28 +226,61 @@ async function compareMailwomanArms(
 
 	// Reported at the top of each row, so every `continue` below still advances the count.
 	for (const [done, item] of set.inputs.entries()) {
-		let a
-		let b
+		let a: GauntletResult
+		let b: GauntletResult
 
 		compared(done)
 
 		try {
-			a = await geocodeA(item)
+			const cachedA = deps.baselineAnswers?.get(item.id)
+
+			if (cachedA) {
+				a = cachedA
+			} else {
+				a = await geocodeA(item)
+				deps.baselineAnswers?.set(item.id, a)
+			}
+
+			consecutive.a = 0
 		} catch (error) {
-			errors.push({ id: item.id, input: item.input, arm: "a", message: (error as Error).message })
+			const message = (error as Error).message
+
+			errors.push({ id: item.id, input: item.input, arm: "a", message })
+
+			consecutive.a++
+
+			if (consecutive.a >= ABORT_AFTER_CONSECUTIVE_FAILURES) {
+				throw new Error(
+					`Arm a failed ${consecutive.a} queries in a row, last: ${message}. ` +
+						"Abandoning the comparison rather than silently dropping failing rows from the denominator."
+				)
+			}
 
 			continue
 		}
 
 		try {
 			b = await geocodeB(item)
+			consecutive.b = 0
 		} catch (error) {
-			errors.push({ id: item.id, input: item.input, arm: "b", message: (error as Error).message })
+			const message = (error as Error).message
+
+			errors.push({ id: item.id, input: item.input, arm: "b", message })
+
+			consecutive.b++
+
+			if (consecutive.b >= ABORT_AFTER_CONSECUTIVE_FAILURES) {
+				throw new Error(
+					`Arm b failed ${consecutive.b} queries in a row, last: ${message}. ` +
+						"Abandoning the comparison rather than silently dropping failing rows from the denominator."
+				)
+			}
 
 			continue
 		}
 
-		const { grade, issuesA, issuesB } = gradeRow(item.seed ?? null, a, b, checkCase)
+		const expectation = expectationCase(item)
+		const { grade, issuesA, issuesB } = gradeRow(expectation?.table ?? null, a, b, checkCase)
 
 		recorded.a.push({ id: item.id, input: item.input, ...answerFromGauntletResult(a) })
 		recorded.b.push({ id: item.id, input: item.input, ...answerFromGauntletResult(b) })
@@ -261,6 +291,9 @@ async function compareMailwomanArms(
 			country: item.country,
 			address_kind: item.addressKind,
 			status: item.status,
+			truth_tolerance_m: item.toleranceM ?? null,
+			truth_type: item.truthType ?? null,
+			level: item.level ?? null,
 			differed: !isIdentical(a, b),
 			identity_differed: null,
 			tier_differed: null,
@@ -287,11 +320,17 @@ async function compareMailwomanArms(
 	// If there's no truth, this run can only report differences.
 	const mode = resolveGradeMode(options.grade, gradeable.length > 0, "no row in this set carries expectations")
 
-	const test = significance(
-		gradeable.filter((row) => row.issues_a.length === 0).length,
-		gradeable.filter((row) => row.issues_b.length === 0).length,
-		gradeable.length
-	)
+	const successesA = gradeable.filter((row) => row.issues_a.length === 0).length
+	const successesB = gradeable.filter((row) => row.issues_b.length === 0).length
+	const aOnly = gradeable.filter((row) => row.issues_a.length === 0 && row.issues_b.length > 0).length
+	const bOnly = gradeable.filter((row) => row.issues_a.length > 0 && row.issues_b.length === 0).length
+	const test = significance(successesA, successesB, gradeable.length, { aOnly, bOnly })
+
+	const erroredReason = errors.length
+		? `${errors.length} rows failed rather than answering, so the significance verdict is withheld. First failure: ${errors[0]!.message}`
+		: null
+
+	const verdictMode = mode === "truth" && !erroredReason
 
 	const changeReading = describeObservedRate({
 		events: differed.length,
@@ -315,7 +354,7 @@ async function compareMailwomanArms(
 	const summary = [
 		changeReading.sentence,
 		mode === "truth"
-			? `Of those, ${graded.improved} improved and ${graded.regressed} regressed against truth; ${graded.ungradeable} rows carry no expectations and were not graded. ${test.sentence}`
+			? `Of those, ${graded.improved} improved and ${graded.regressed} regressed against truth; ${graded.ungradeable} rows carry no expectations and were not graded. ${erroredReason ?? test.sentence}`
 			: `No row in this set carries expectations, so nothing here is graded — these are described changes, not improvements.`,
 		zeroDifferenceCaveat,
 		isolationSentence(confounds, zeroDifferenceCaveat),
@@ -352,8 +391,9 @@ async function compareMailwomanArms(
 		summary,
 		grade_mode: mode,
 		...withheldVerdict(
-			mode,
-			'no truth for this input set; changes are described, not graded. Run against {kind:"board"} to grade.'
+			verdictMode ? "truth" : "diff-only",
+			erroredReason ??
+				'no truth for this input set; changes are described, not graded. Run against {kind:"board"} to grade.'
 		),
 		variable_isolation: confounds.variable_isolation,
 		variable_declared: confounds.declared,
@@ -369,177 +409,39 @@ async function compareMailwomanArms(
 			"Only signals a GauntletResult carries for free are counted here. A pin with no signal of its own " +
 			"cannot be confirmed to have run from this result — use mwdev_trace.",
 		graded,
-		significance: test,
+		significance: verdictMode ? test : null,
 		power: changeReading,
 		strata: options.stratifyBy ? stratify(rows, options.stratifyBy) : null,
+		...(set.setID.startsWith("ladder")
+			? {
+					ladder_metrics: summarizeLadderComparison(
+						rows.map((row) => ({
+							id: row.id,
+							input: row.input,
+							hitA: row.issues_a.length === 0,
+							hitB: row.issues_b.length === 0,
+						}))
+					),
+				}
+			: {}),
+		...(set.setID.startsWith("clarity")
+			? {
+					clarity_metrics: summarizeClarityComparison(
+						rows.map((row) => ({
+							id: row.id,
+							level: row.level ?? null,
+							hitA: row.issues_a.length === 0,
+							hitB: row.issues_b.length === 0,
+						}))
+					),
+				}
+			: {}),
 		// Full changed-row list.
 		rows_changed: differed,
 		warnings: confounds.warnings,
 	}
 
 	return result
-}
-
-/**
- * Project a mailwoman arm into the external-answer shape.
- */
-function mailwomanRunner(engine: Engine, set: ResolvedInputSet): ArmRunner {
-	return {
-		label: "mailwoman",
-		provenance: { ...provenanceFor(engine, set) },
-		warnings: [],
-		answer: async (input) => answerFromGauntletResult(toGauntletResult((await engine.session.geocode(input)).result)),
-	}
-}
-
-/**
- * Convert a `GauntletResult` to `ExternalAnswer`.
- */
-function answerFromGauntletResult(result: GauntletResult): ExternalAnswer {
-	const placeIDs = result.hierarchy.map((rung) => rung.placeID).filter((id): id is string => typeof id === "string")
-
-	return {
-		lat: result.lat,
-		lon: result.lon,
-		label: result.locality ?? result.region ?? null,
-		resultType: result.tier,
-		noResultReason: result.lat === null ? "the pipeline resolved no coordinate" : null,
-		...(placeIDs.length ? { place_ids: placeIDs } : {}),
-	}
-}
-
-/**
- * Build an oracle runner after meter admission.
- *
- * @throws When the meter refuses.
- */
-function oracleRunner(
-	spec: OracleArm,
-	set: ResolvedInputSet,
-	meter: OracleMeter,
-	deps: CompareDeps
-): { runner: ArmRunner; identity: OracleArmIdentity; client: OracleGeocoderLike } {
-	const admission = meter.admit(spec.provider, set.inputs.length)
-
-	if (!admission.allowed) throw new Error(admission.reason)
-
-	const client = deps.createOracleClient ? deps.createOracleClient(spec.provider) : createOracleClient(spec.provider)
-
-	const identity: OracleArmIdentity = {
-		arm: "oracle",
-		provider: spec.provider,
-		grade_mode: ORACLE_GRADE_MODE,
-		calls_admitted: set.inputs.length,
-		calls_remaining: admission.callsRemaining,
-		admission_reason: admission.reason,
-		warnings: [ORACLE_VERDICT_NOTE],
-	}
-
-	return {
-		client,
-		identity,
-		runner: {
-			label: `oracle:${spec.provider}`,
-			provenance: { ...identity, input_set: inputSetProvenance(set) },
-			warnings: identity.warnings,
-			answer: async (input) => {
-				const answer = await answerFromOracle(client, input)
-
-				if (spec.provider === OracleProviderName.Google) {
-					meter.recordGoogleCalls(1)
-				}
-
-				return answer
-			},
-		},
-	}
-}
-
-/**
- * Replay a stored run by matching on input string.
- */
-async function recordedRunner(spec: RecordedArm, set: ResolvedInputSet, dir: PathBuilderLike): Promise<ArmRunner> {
-	const run = await getRun(spec.runID, dir)
-
-	if (!run) {
-		throw new Error(
-			`Arm: no stored run ${stringifyJSON(spec.runID)}. It was pruned or never existed — the store keeps runs for ` +
-				`${RETENTION_DAYS} days and at most ${RETENTION_MAX_RUNS} of them. Those two are indistinguishable after ` +
-				"the fact, so re-measure. mwdev_runs lists what is still there."
-		)
-	}
-
-	const byInput = new Map([...replayIndex(run, spec.arm).values()].map((answer) => [answer.input, answer]))
-	const missing = set.inputs.filter((item) => !byInput.has(item.input)).length
-
-	// Keep tree-fingerprint confound warning for replayed arms.
-	const warnings = [
-		`This arm is a replay of run ${run.run_id}, recorded at ${run.created_at} against tree ` +
-			`${run.tree_fingerprint.slice(0, 12)}. Declare tree_fingerprint as a variable — everything that changed ` +
-			"between the two trees is inside this comparison, not only what you changed on purpose.",
-	]
-
-	if (missing) {
-		warnings.push(
-			`${missing} of ${set.inputs.length} rows in this set are not in run ${run.run_id}, so this arm scores them as ` +
-				"no-results. They are inside every rate below. Re-run both arms live if that share is material."
-		)
-	}
-
-	return {
-		label: `recorded:${spec.arm}`,
-		provenance: {
-			arm: "recorded",
-			run_id: run.run_id,
-			replayed_arm: spec.arm,
-			recorded_at: run.created_at,
-			recorded_tree_fingerprint: run.tree_fingerprint,
-			recorded_engine_id: run.engine_id,
-			recorded_input_set_id: run.input_set_id,
-			rows_replayed: set.inputs.length - missing,
-			rows_absent_from_run: missing,
-			input_set: inputSetProvenance(set),
-		},
-		warnings,
-		answer: async (input) => {
-			const hit = byInput.get(input)
-
-			if (!hit) {
-				return {
-					lat: null,
-					lon: null,
-					label: null,
-					resultType: null,
-					noResultReason: `run ${run.run_id} carries no answer for this input`,
-				}
-			}
-
-			return { lat: hit.lat, lon: hit.lon, label: hit.label, resultType: hit.resultType, noResultReason: null }
-		},
-	}
-}
-
-async function externalRunner(
-	spec: ExternalArm,
-	set: ResolvedInputSet,
-	deps: CompareDeps
-): Promise<{ runner: ArmRunner; identity: ExternalArmIdentity; client: ExternalGeocoderClient }> {
-	const client = deps.createExternalClient
-		? deps.createExternalClient(spec)
-		: new ExternalGeocoderClient(spec.engine, spec.endpoint)
-
-	const identity = await client.probeIdentity(spec.version)
-
-	return {
-		client,
-		identity,
-		runner: {
-			label: spec.engine,
-			provenance: { arm: "external", ...identity, input_set: inputSetProvenance(set) },
-			warnings: identity.warnings,
-			answer: (input) => client.search(input),
-		},
-	}
 }
 
 /**
@@ -559,6 +461,41 @@ async function compareAcrossEngines(
 
 	const build = async (arm: ArmSpec, side: "a" | "b"): Promise<ArmRunner> => {
 		if (arm.kind === "mailwoman") {
+			if (options.executionPath === "board-routed") {
+				const buildRouted = deps.buildRoutedMailwomanArm ?? buildRoutedMailwomanArm
+				const routed = await buildRouted(arm.config, set.inputs)
+
+				clients.push(routed)
+
+				return {
+					label: "mailwoman",
+					provenance: { ...routed.provenance, input_set: inputSetProvenance(set) },
+					warnings: [],
+					answer: async (input, item) =>
+						answerFromGauntletResult(
+							await routed.geocode(
+								item ?? {
+									id: input,
+									input,
+									country: null,
+									addressKind: null,
+									status: null,
+									seed: null,
+									truthLat: null,
+									truthLon: null,
+									toleranceM: null,
+									truthType: null,
+									expectComponents: null,
+									routeCountry: null,
+									fuzzyCountryScope: null,
+									defaultCountry: null,
+									level: null,
+								}
+							)
+						),
+				}
+			}
+
 			const lease = await registry.acquire(arm.config)
 
 			// The lease is released with the other arms' clients once scoring ends.
@@ -626,7 +563,7 @@ async function scoreGeoRows(context: GeoScoringContext): Promise<unknown> {
 
 	const ask = async (runner: ArmRunner, side: "a" | "b", item: ResolvedInput): Promise<ExternalAnswer> => {
 		try {
-			const answer = await runner.answer(item.input)
+			const answer = await runner.answer(item.input, item)
 
 			consecutive[side] = 0
 
@@ -672,6 +609,7 @@ async function scoreGeoRows(context: GeoScoringContext): Promise<unknown> {
 			country: item.country,
 			address_kind: item.addressKind,
 			status: item.status,
+			level: item.level ?? null,
 			differed: armsDiffered(a, b, distanceA, distanceB, hasTruth, item.toleranceM ?? null),
 			// Optional identity and tier deltas are tracked separately from coordinate diffs.
 			identity_differed: a.place_ids && b.place_ids ? a.place_ids.join(">") !== b.place_ids.join(">") : null,
@@ -706,7 +644,22 @@ async function scoreGeoRows(context: GeoScoringContext): Promise<unknown> {
 	const thresholds = thresholdTable(distances)
 	const gradeKey = thresholdKey(options.gradeThresholdKm)
 	const gradedHits = thresholdTable(distances, [options.gradeThresholdKm])[gradeKey]!
-	const test = significance(gradedHits.a, gradedHits.b, graded.length)
+
+	const aOnlyGeo = distances.filter(
+		(d) =>
+			d.distanceKmA !== null &&
+			d.distanceKmA <= options.gradeThresholdKm &&
+			(d.distanceKmB === null || d.distanceKmB > options.gradeThresholdKm)
+	).length
+
+	const bOnlyGeo = distances.filter(
+		(d) =>
+			d.distanceKmB !== null &&
+			d.distanceKmB <= options.gradeThresholdKm &&
+			(d.distanceKmA === null || d.distanceKmA > options.gradeThresholdKm)
+	).length
+
+	const test = significance(gradedHits.a, gradedHits.b, graded.length, { aOnly: aOnlyGeo, bOnly: bOnlyGeo })
 	const equivalenceHits = thresholds[thresholdKey(EQUIVALENCE_THRESHOLD_KM)]
 	const equivalence = tostEquivalence(equivalenceHits?.a ?? 0, equivalenceHits?.b ?? 0, graded.length)
 
@@ -776,6 +729,9 @@ async function scoreGeoRows(context: GeoScoringContext): Promise<unknown> {
 		.filter((sentence) => sentence.length)
 		.join(" ")
 
+	const answerKeyA = runnerA.label === runnerB.label ? `${runnerA.label}:a` : runnerA.label
+	const answerKeyB = runnerA.label === runnerB.label ? `${runnerB.label}:b` : runnerB.label
+
 	const run: StoredRun = {
 		run_id: (deps.newRunID ?? (() => crypto.randomUUID()))(),
 		tool: "mwdev_compare",
@@ -784,8 +740,8 @@ async function scoreGeoRows(context: GeoScoringContext): Promise<unknown> {
 		engine_id: null,
 		input_set_id: set.setID,
 		answers: {
-			[runnerA.label]: recordAnswers(rows, "a"),
-			[runnerB.label]: recordAnswers(rows, "b"),
+			[answerKeyA]: recordAnswers(rows, "a"),
+			[answerKeyB]: recordAnswers(rows, "b"),
 		},
 		payload: null,
 	}
@@ -886,92 +842,45 @@ async function scoreGeoRows(context: GeoScoringContext): Promise<unknown> {
 		...(identities["a"] ? { arm_a_identity: identities["a"] } : {}),
 		...(identities["b"] ? { arm_b_identity: identities["b"] } : {}),
 		strata: options.stratifyBy ? stratifyGeo(rows, options.stratifyBy) : null,
+		...(set.setID.startsWith("ladder")
+			? {
+					ladder_metrics: summarizeLadderComparison(
+						rows.map((row) => {
+							const thresholdKm =
+								row.truth_tolerance_m !== null && row.truth_tolerance_m > 0
+									? row.truth_tolerance_m / METRES_PER_KM
+									: options.gradeThresholdKm
+
+							return {
+								id: row.id,
+								input: row.input,
+								hitA: row.distance_km_a !== null && row.distance_km_a <= thresholdKm,
+								hitB: row.distance_km_b !== null && row.distance_km_b <= thresholdKm,
+							}
+						})
+					),
+				}
+			: {}),
+		...(set.setID.startsWith("clarity")
+			? {
+					clarity_metrics: summarizeClarityComparison(
+						rows.map((row) => {
+							const thresholdKm =
+								row.truth_tolerance_m !== null && row.truth_tolerance_m > 0
+									? row.truth_tolerance_m / METRES_PER_KM
+									: options.gradeThresholdKm
+
+							return {
+								id: row.id,
+								level: row.level ?? null,
+								hitA: row.distance_km_a !== null && row.distance_km_a <= thresholdKm,
+								hitB: row.distance_km_b !== null && row.distance_km_b <= thresholdKm,
+							}
+						})
+					),
+				}
+			: {}),
 		rows_changed: changedRows,
 		warnings,
 	}
-}
-
-/**
- * Histogram of declared truth tolerances.
- */
-function truthPrecision(rows: GeoRow[]): Record<string, number> {
-	const histogram: Record<string, number> = {}
-
-	for (const row of rows) {
-		const key = row.truth_tolerance_m === null ? "unstated" : String(row.truth_tolerance_m)
-
-		histogram[key] = (histogram[key] ?? 0) + 1
-	}
-
-	return histogram
-}
-
-/**
- * Build warnings about truth precision and query failures.
- */
-function precisionWarnings(rows: GeoRow[], errored: { a: number; b: number }): string[] {
-	const warnings: string[] = []
-	const tightest = DISTANCE_THRESHOLDS_KM[0]
-	const coarse = rows.filter((row) => (row.truth_tolerance_m ?? 0) / METRES_PER_KM > tightest).length
-
-	if (coarse) {
-		warnings.push(
-			`${coarse} of ${rows.length} graded rows declare a truth tolerance coarser than ${tightest}km — their truth ` +
-				`point is an area centroid, not the address. Read the ${tightest}km column for those rows as a property of ` +
-				"the truth, not of the arm."
-		)
-	}
-
-	if (errored.a || errored.b) {
-		warnings.push(
-			`${errored.a + errored.b} rows failed rather than answering (arm a ${errored.a}, arm b ${errored.b}). The ` +
-				"pre-registered protocol counts a failure as a miss, so those rows are inside every rate above."
-		)
-	}
-
-	return warnings
-}
-
-/**
- * Meters per kilometer.
- */
-const METRES_PER_KM = 1000
-
-/**
- * Per-stratum threshold summaries.
- */
-function stratifyGeo(rows: GeoRow[], by: StratumKey): Record<string, unknown> {
-	const buckets = bucketRows(rows, (row) => stratumValue(row, by))
-	const out: Record<string, unknown> = {}
-
-	for (const [key, bucket] of [...buckets.entries()].toSorted(([a], [b]) => a.localeCompare(b))) {
-		const graded = bucket.filter((row) => row.grade !== "ungradeable")
-
-		out[key] = {
-			n: bucket.length,
-			n_graded: graded.length,
-			differed: bucket.filter((row) => row.differed).length,
-			improved: bucket.filter((row) => row.grade === "improved").length,
-			regressed: bucket.filter((row) => row.grade === "regressed").length,
-			ungradeable: bucket.filter((row) => row.grade === "ungradeable").length,
-			thresholds: thresholdTable(
-				graded.map((row) => ({ distanceKmA: row.distance_km_a, distanceKmB: row.distance_km_b }))
-			),
-		}
-	}
-
-	return out
-}
-
-function stratumValue(row: GeoRow, by: StratumKey): string {
-	// Keep explicit support for truth_type stratification.
-	if (by === "truth_type") return row.truth_type ?? "unstated"
-
-	if (by === "truth_tolerance_m") return row.truth_tolerance_m === null ? "unstated" : `${row.truth_tolerance_m}m`
-
-	if (by === "country") return row.country ?? "unknown"
-
-	if (by === "address_kind") return row.address_kind ?? "unknown"
-
-	return row.status ?? "unknown"
 }

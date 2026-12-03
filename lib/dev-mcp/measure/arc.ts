@@ -18,6 +18,7 @@
 import { sha256File } from "@mailwoman/core/crypto/hash"
 import { readLocalJSONFile } from "@mailwoman/core/fs/readers"
 import { ignoreProgress, prefixProgress, type ReportProgress } from "@mailwoman/mcp/progress/notifier"
+import type { GauntletResult } from "mailwoman/tools/eval-harness/gauntlet/harness"
 import { releaseArmModelPath } from "mailwoman/tools/eval-harness/release/arm"
 import { CURRENT_RELEASE_SPEC } from "mailwoman/tools/eval-harness/release/current-spec"
 import { ReleaseOutcome } from "mailwoman/tools/eval-harness/release/evaluate"
@@ -76,6 +77,9 @@ export interface ArcLeg {
 	 */
 	regressedRows: BoardFinding[]
 	runID: string | null
+	nErrored?: number
+	variableIsolation?: string | null
+	warnings?: string[]
 }
 
 /**
@@ -252,6 +256,12 @@ function legFrom(label: string, weights: string, result: Record<string, unknown>
 
 	const improved = graded.improved ?? 0
 	const regressed = graded.regressed ?? 0
+	const nErrored = typeof result["n_errored"] === "number" ? result["n_errored"] : 0
+	const variableIsolation = typeof result["variable_isolation"] === "string" ? result["variable_isolation"] : null
+
+	const warnings = Array.isArray(result["warnings"])
+		? result["warnings"].filter((entry): entry is string => typeof entry === "string")
+		: []
 
 	return {
 		label,
@@ -272,6 +282,9 @@ function legFrom(label: string, weights: string, result: Record<string, unknown>
 			issues: row.issues_b,
 		})),
 		runID: typeof result["run_id"] === "string" ? result["run_id"] : null,
+		nErrored,
+		variableIsolation,
+		warnings,
 	}
 }
 
@@ -355,6 +368,26 @@ export function decideArc(input: ArcDecisionInput): ArcResult {
 		)
 	}
 
+	for (const leg of [control, nullLeg, candidate]) {
+		if (!leg) continue
+
+		if ((leg.nErrored ?? 0) > 0) {
+			attributable = false
+
+			reasons.push(
+				`${leg.label}: ${leg.nErrored} rows errored during comparison; attribution is withheld until the leg runs without query failures.`
+			)
+		}
+
+		if (leg.variableIsolation === "ambiguous") {
+			attributable = false
+
+			reasons.push(
+				`${leg.label}: variable isolation is ambiguous (${leg.warnings?.join("; ") || "confound detected"}); attribution is withheld.`
+			)
+		}
+	}
+
 	const attributableRegressions = nullLeg ? candidate.regressed - nullLeg.regressed : null
 	const attributableNet = nullLeg ? candidate.net - nullLeg.net : null
 
@@ -415,6 +448,8 @@ export async function runArc(registry: EngineRegistryLike, options: ArcOptions):
 	const executionPath = locale ? "single-config" : "board-routed"
 
 	const progress = options.progress ?? ignoreProgress
+	// Cache the shipped baseline leg once across control, null, and candidate legs.
+	const baselineAnswers = new Map<string, GauntletResult>()
 
 	const compare = async (label: string, weights: string): Promise<ArcLeg> => {
 		// The leg's first word names it in each stage: `candidate: Comparing both arms`.
@@ -430,7 +465,7 @@ export async function runArc(registry: EngineRegistryLike, options: ArcOptions):
 				grade: "auto",
 				execution_path: executionPath,
 			},
-			{ progress: leg }
+			{ progress: leg, baselineAnswers }
 		)) as Record<string, unknown>
 
 		return legFrom(label, weights, result)

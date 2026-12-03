@@ -443,30 +443,72 @@ function prepareSessionArms(
 }
 
 /**
- * Builds one production-routed arm per spec over the selected rows.
+ * Builds one lazy production-routed arm per spec over the selected rows
+ * so at most one arm's sessions stay resident in RAM at a time.
  */
 async function prepareRoutedArms(
+	registry: EngineRegistryLike,
 	specs: readonly FanoutArmSpec[],
 	selected: readonly ResolvedInput[],
 	build: typeof buildRoutedMailwomanArm
 ): Promise<{ arms: PreparedArm[]; warnings: string[] }> {
-	const arms: PreparedArm[] = []
+	if (await registry.sourceMoved()) {
+		const fingerprint = await registry.fingerprint()
 
-	for (const spec of specs) {
-		const arm = await build(spec.config, selected)
-
-		arms.push({
-			label: spec.label,
-			config: spec.config,
-			provenance: arm.provenance,
-			// A routed arm holds its own sessions, so it is open from the moment it is built.
-			open: async () => {},
-			geocode: (item) => arm.geocode(item),
-			[Symbol.asyncDispose]: () => arm[Symbol.asyncDispose](),
-		})
+		throw new Error(
+			`The dev worker imported source tree ${registry.bootFingerprint.digest}, but the working tree is now ` +
+				`${fingerprint.digest}. Call mwdev_restart before fanning out.`
+		)
 	}
 
-	return { arms, warnings: [] }
+	const warnings: string[] = []
+	const seenCaches = new Map<string, string>()
+
+	for (const spec of specs) {
+		const cacheKey = spec.config.weights_cache ?? "(shipped)"
+		const prior = seenCaches.get(cacheKey)
+
+		if (prior) {
+			warnings.push(
+				`Arms ${prior} and ${spec.label} both point at weights_cache ${cacheKey}; comparing identical weights adds no new signal.`
+			)
+		} else {
+			seenCaches.set(cacheKey, spec.label)
+		}
+	}
+
+	const arms: PreparedArm[] = specs.map((spec) => {
+		let routed: Awaited<ReturnType<typeof build>> | null = null
+
+		const prepared: PreparedArm = {
+			label: spec.label,
+			config: spec.config,
+			provenance: null,
+			open: async () => {
+				if (routed) return
+
+				routed = await build(spec.config, selected)
+				prepared.provenance = routed.provenance
+			},
+			geocode: (item) => {
+				if (!routed) throw new Error(`mwdev_fanout: arm ${spec.label} was queried before open()`)
+
+				return routed.geocode(item)
+			},
+			[Symbol.asyncDispose]: async () => {
+				if (!routed) return
+
+				const handle = routed
+
+				routed = null
+				await handle[Symbol.asyncDispose]()
+			},
+		}
+
+		return prepared
+	})
+
+	return { arms, warnings }
 }
 
 async function readArm(arm: PreparedArm, item: ResolvedInput): Promise<FanoutArmReading> {
@@ -539,22 +581,28 @@ export async function runFanout(
 
 	const { arms, warnings } =
 		executionPath === "board-routed"
-			? await prepareRoutedArms(specs, selected, deps.buildRoutedMailwomanArm ?? buildRoutedMailwomanArm)
+			? await prepareRoutedArms(registry, specs, selected, deps.buildRoutedMailwomanArm ?? buildRoutedMailwomanArm)
 			: prepareSessionArms(registry, specs)
 
 	for (const arm of arms) {
 		stack.use(arm)
 	}
 
-	// Arms outermost, each opened as its pass begins: the registry keeps a few engines resident,
-	// so an arm's engine is acquired once and stays resident for every row before the next arm opens.
+	// Arms outermost, each opened as its pass begins and disposed when its pass finishes on the
+	// routed path so at most one candidate's locale overlays stay resident in RAM at a time.
 	const readingsByRow: FanoutArmReading[][] = selected.map(() => [])
 
 	for (const arm of arms) {
 		await arm.open()
 
-		for (const [index, item] of selected.entries()) {
-			readingsByRow[index]!.push(await readArm(arm, item))
+		try {
+			for (const [index, item] of selected.entries()) {
+				readingsByRow[index]!.push(await readArm(arm, item))
+			}
+		} finally {
+			if (executionPath === "board-routed") {
+				await arm[Symbol.asyncDispose]()
+			}
 		}
 	}
 

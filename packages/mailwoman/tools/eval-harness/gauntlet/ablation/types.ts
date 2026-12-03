@@ -54,8 +54,8 @@ export interface AblationCell {
 	 * A row whose ablated arm produced no coordinate counts as broken.
 	 */
 	brokenCount: number
-	displacementKmP50: number
-	displacementKmP90: number
+	displacementKmP50: number | null
+	displacementKmP90: number | null
 	/**
 	 * Rows whose `resolution_tier` coarsened (address_point → interpolated → street → admin).
 	 */

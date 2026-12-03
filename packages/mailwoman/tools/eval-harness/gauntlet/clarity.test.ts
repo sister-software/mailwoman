@@ -78,6 +78,23 @@ describe("clarityVariants", () => {
 
 		expect(inputs["venue_only"]).toBeUndefined()
 		expect(inputs["no_postcode"]).toBe("888 County Rd CW, Watertown, WI")
+		expect(inputs["street_postcode"]).toBe("888 County Rd CW, 53094")
+		expect(inputs["street_locality"]).toBe("888 County Rd CW, Watertown")
+		expect(inputs["street_only_locality"]).toBe("County Rd CW, Watertown")
+		expect(inputs["house_street_only"]).toBe("888 County Rd CW")
+		expect(inputs["postcode_only"]).toBe("53094")
+	})
+
+	it("anchors venue_country and leaves bare locality_only unanchored", () => {
+		const variants = clarityVariants({
+			id: "fr-eiffel",
+			input: "Tour Eiffel, Paris, France",
+			country: "FR",
+			components: { venue: "Tour Eiffel", locality: "Paris", country: "France" },
+		})
+
+		expect(variants.find((variant) => variant.level === "venue_country")?.anchored).toBe(true)
+		expect(variants.find((variant) => variant.level === "locality_only")?.anchored).toBe(false)
 	})
 })
 
@@ -113,6 +130,57 @@ describe("gradeClarityAnswer", () => {
 			gradeClarityAnswer({ answer: { ...elsewhere, declaredAmbiguity: true }, truth, ladder, anchored: false }).outcome
 		).toBe("wrong_place")
 	})
+
+	it("rejects on_chain hits on full addresses and rejects country-grain hits on non-country levels", () => {
+		const parisTruth = { lat: 48.8566, lon: 2.3522, toleranceKm: 0.5 }
+
+		const parisLadder = {
+			rungs: [
+				{
+					depth: 0,
+					kind: "rooftop",
+					name: "rooftop",
+					placeID: null,
+					lat: 48.8566,
+					lon: 2.3522,
+					radiusKM: 0.5,
+					radiusSource: "row-tolerance" as const,
+				},
+				{
+					depth: 1,
+					kind: "locality",
+					name: "Paris",
+					placeID: 1,
+					lat: 48.8566,
+					lon: 2.3522,
+					radiusKM: 8,
+					radiusSource: "bbox" as const,
+				},
+				{
+					depth: 2,
+					kind: "country",
+					name: "France",
+					placeID: 2,
+					lat: 46.2276,
+					lon: 2.2137,
+					radiusKM: 600,
+					radiusSource: "bbox" as const,
+				},
+			],
+			gaps: [],
+		}
+
+		const parisEdge = { lat: 48.89, lon: 2.35, declaredAmbiguity: false, candidates: [] }
+		const lyon = { lat: 45.764, lon: 4.8357, declaredAmbiguity: false, candidates: [] }
+
+		expect(
+			gradeClarityAnswer({ answer: parisEdge, truth: parisTruth, ladder: parisLadder, anchored: true, level: "full" })
+		).toMatchObject({ outcome: "on_chain", met: false })
+
+		expect(
+			gradeClarityAnswer({ answer: lyon, truth: parisTruth, ladder: parisLadder, anchored: true, level: "no_postcode" })
+		).toMatchObject({ outcome: "wrong_place", met: false })
+	})
 })
 
 describe("holdsDownTo", () => {
@@ -126,7 +194,14 @@ describe("holdsDownTo", () => {
 		).toBe("venue_locality")
 	})
 
-	it("reports null when no rendering answered", () => {
+	it("reports null when no rendering answered or when full itself failed", () => {
 		expect(holdsDownTo([{ level: "full", outcome: "wrong_place" }])).toBeNull()
+
+		expect(
+			holdsDownTo([
+				{ level: "full", outcome: "wrong_place" },
+				{ level: "locality_only", outcome: "exact" },
+			])
+		).toBeNull()
 	})
 })

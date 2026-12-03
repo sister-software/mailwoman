@@ -8,6 +8,7 @@
  */
 
 import { collectNodes, type AddressTree } from "@mailwoman/core/decoder"
+import { regionNameFor } from "@mailwoman/corpus/adapters/wof/admin/json/region-codes"
 import { jaroWinkler } from "@mailwoman/match/comparators"
 import { normalizeLocalityForKey } from "@mailwoman/resolver-wof-sqlite/labels/street/normalize"
 
@@ -150,20 +151,60 @@ function countryScopeFromPool(qualifiers: readonly string[], pool: readonly Same
 }
 
 /**
- * Returns the ID of the first qualifier that matches a region in the pool, or `null`.
+ * Returns the ID of the first qualifier that matches a region in the pool by name or region code, or `null`.
  */
 function regionScopeFromPool(qualifiers: readonly string[], pool: readonly SameDataCandidate[]): string | null {
+	const countries = [
+		...new Set(
+			pool.map((candidate) => candidate.country).filter((cc): cc is string => typeof cc === "string" && cc.length === 2)
+		),
+	]
+
 	for (const qualifier of qualifiers) {
-		const key = normalizeLocalityForKey(qualifier)
+		const trimmed = qualifier.trim()
+		const keys = new Set<string>([normalizeLocalityForKey(trimmed)])
+
+		for (const country of countries) {
+			const expanded = regionNameFor(country, trimmed)
+
+			if (expanded) {
+				keys.add(normalizeLocalityForKey(expanded))
+			}
+		}
 
 		for (const candidate of pool) {
 			if (candidate.placetype !== "region") continue
 
-			if (normalizeLocalityForKey(candidate.name) === key) return String(candidate.id)
+			if (keys.has(normalizeLocalityForKey(candidate.name))) return String(candidate.id)
 		}
 	}
 
 	return null
+}
+
+/**
+ * Maximum number of `parent_id` hops walked inside one candidate pool when resolving region ancestry.
+ */
+const MAX_PARENT_CHAIN_DEPTH = 6
+
+function belongsToRegion(
+	candidate: SameDataCandidate,
+	regionScope: string,
+	byID: ReadonlyMap<string, SameDataCandidate>
+): boolean {
+	let current: SameDataCandidate | undefined = candidate
+
+	for (let depth = 0; depth < MAX_PARENT_CHAIN_DEPTH && current; depth++) {
+		const parentID = current.parent_id != null ? String(current.parent_id) : null
+
+		if (!parentID) return false
+
+		if (parentID === regionScope) return true
+
+		current = byID.get(parentID)
+	}
+
+	return false
 }
 
 /**
@@ -185,6 +226,7 @@ export function selectBaseline(tree: AddressTree, pool: readonly SameDataCandida
 	const subjectKey = normalizeLocalityForKey(subject)
 	const countryScope = countryScopeFromPool(qualifiers, pool)
 	const regionScope = regionScopeFromPool(qualifiers, pool)
+	const byID = new Map(pool.map((candidate) => [String(candidate.id), candidate]))
 
 	let best: { candidate: SameDataCandidate; components: BaselineScoreComponents } | null = null
 
@@ -193,7 +235,7 @@ export function selectBaseline(tree: AddressTree, pool: readonly SameDataCandida
 		const exact = candidateKey === subjectKey ? 1 : 0
 		const similarity = exact === 1 ? 1 : jaroWinkler(subjectKey, candidateKey)
 		const countryQualifier = countryScope && candidate.country === countryScope ? 1 : 0
-		const regionQualifier = regionScope && String(candidate.parent_id ?? "") === regionScope ? 1 : 0
+		const regionQualifier = regionScope && belongsToRegion(candidate, regionScope, byID) ? 1 : 0
 
 		const components: BaselineScoreComponents = {
 			exact,

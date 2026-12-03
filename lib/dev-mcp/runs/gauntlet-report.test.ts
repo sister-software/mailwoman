@@ -96,6 +96,24 @@ describe("parseGauntletReport", () => {
 		expect(report.layers.map((l) => l.layer)).toEqual(["regression", "metamorphic"])
 		expect(report.layers[1]!.tracked).toBe(0)
 	})
+
+	it("preserves an earlier FAIL verdict when a later layer passes and reads combined uppercase verdicts", () => {
+		const report = parseGauntletReport(
+			"=== Gauntlet · regression (352/354 counted cases pass) ===\nverdict: FAIL\n" +
+				"=== Gauntlet · metamorphic (48/50 checks pass) ===\nverdict: PASS\n" +
+				"VERDICT: FAIL — do not ship\n",
+			""
+		)
+
+		expect(report.verdict).toBe("FAIL")
+	})
+
+	it("reads indented holdout verdicts and non-regression headers without false unparsed header errors", () => {
+		const report = parseGauntletReport("=== Gauntlet · holdout (fr, n=300) ===\n  verdict: PASS\n", "")
+
+		expect(report.verdict).toBe("PASS")
+		expect(report.unparsed.join(" ")).not.toContain("Do not read the absence of failures")
+	})
 })
 
 describe("the unreachable-by-data section", () => {
