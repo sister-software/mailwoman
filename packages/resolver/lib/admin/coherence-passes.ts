@@ -5,10 +5,21 @@ import { matchCountry, matchSubdivision } from "@mailwoman/codex/country"
 import { PLACETYPE_FILTER_GROUPS } from "@mailwoman/codex/labels/placetype-map"
 import type { AddressNode } from "@mailwoman/core/decoder"
 import type { ResolvedPlace, ResolverBackend } from "@mailwoman/core/resolver"
+import { isLatLonBounds, latLonBoundsContain } from "@mailwoman/spatial/bbox"
 
 import { decorateNode, isResolvedWithCoord, PICK_METADATA_KEYS } from "#decorate-node"
+import { foldName } from "#fold-name"
 
 const REGION_LINEAGE_PLACETYPES: ReadonlySet<string> = new Set(PLACETYPE_FILTER_GROUPS["region"] ?? ["region"])
+
+const ADMIN_ANCESTOR_PLACETYPES: ReadonlySet<string> = new Set([
+	...REGION_LINEAGE_PLACETYPES,
+	"macroregion",
+	"county",
+	"macrocounty",
+	"dependency",
+	"localadmin",
+])
 
 function placeIDValue(node: AddressNode): string | null {
 	const match = /^[a-z]+:(.+)$/u.exec(node.placeID ?? "")
@@ -16,12 +27,62 @@ function placeIDValue(node: AddressNode): string | null {
 	return match?.[1] ?? null
 }
 
+function ancestorMatchesRegion(
+	node: AddressNode,
+	regionHere: AddressNode,
+	regionID: string,
+	ancestors: ReadonlyArray<{ id: number | string; placetype: string; name?: string }>
+): boolean {
+	if (ancestors.some((a) => String(a.id) === regionID)) return true
+
+	const regionCountry = regionHere.metadata?.["resolver_country"]
+	const nodeCountry = node.metadata?.["resolver_country"]
+
+	if (
+		typeof regionCountry === "string" &&
+		typeof nodeCountry === "string" &&
+		regionCountry.toUpperCase() !== nodeCountry.toUpperCase()
+	) {
+		return false
+	}
+
+	const regionBox = regionHere.metadata?.["resolver_bbox"]
+
+	if (
+		isLatLonBounds(regionBox) &&
+		node.lat != null &&
+		node.lon != null &&
+		!latLonBoundsContain(regionBox, node.lat, node.lon)
+	) {
+		return false
+	}
+
+	const regionNames = new Set<string>()
+	const resolvedName = regionHere.metadata?.["resolver_name"]
+
+	if (typeof resolvedName === "string" && resolvedName.trim()) {
+		regionNames.add(foldName(resolvedName))
+	}
+
+	if (regionHere.value.trim()) {
+		regionNames.add(foldName(regionHere.value))
+	}
+
+	if (!regionNames.size) return false
+
+	return ancestors.some(
+		(a) => typeof a.name === "string" && ADMIN_ANCESTOR_PLACETYPES.has(a.placetype) && regionNames.has(foldName(a.name))
+	)
+}
+
 /**
- * Un-resolves a parent-fallback pick whose stamped ancestors name a region other than
- * the resolved region above it, marking it `parent_fallback_refused`.
+ * Un-resolves a parent-fallback pick whose stamped ancestors name a different region.
+ * Marks the cleared node with `parent_fallback_refused`.
  *
- * A pick whose ancestor chain identifies no region is kept, because the fallback
- * exists for places with incomplete hierarchies.
+ * A pick whose ancestor chain identifies no region is kept for incomplete hierarchies.
+ *
+ * A pick whose ancestor chain holds an administrative ancestor matching the resolved
+ * region's name in the same country and bounding box is also kept.
  */
 export function applyParentFallbackContradiction(roots: readonly AddressNode[]): void {
 	const visit = (node: AddressNode, regionAncestor: AddressNode | null): void => {
@@ -31,12 +92,12 @@ export function applyParentFallbackContradiction(roots: readonly AddressNode[]):
 			const regionID = placeIDValue(regionHere)
 
 			const ancestors = node.metadata?.["ancestors"] as
-				| ReadonlyArray<{ id: number | string; placetype: string }>
+				| ReadonlyArray<{ id: number | string; placetype: string; name?: string }>
 				| undefined
 
 			const regions = (ancestors ?? []).filter((a) => REGION_LINEAGE_PLACETYPES.has(a.placetype))
 
-			if (regionID && regions.length && !regions.some((a) => String(a.id) === regionID)) {
+			if (regionID && regions.length && !ancestorMatchesRegion(node, regionHere, regionID, ancestors ?? [])) {
 				delete node.lat
 				delete node.lon
 				delete node.placeID

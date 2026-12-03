@@ -62,6 +62,11 @@ const LISTED_ALTERNATIVES = 8
 export const STATED_LOCALITY_RADIUS_KM = 50
 
 /**
+ * The farthest a landmark may lie from a stated region or subregion that lacks a bounding box.
+ */
+const STATED_REGION_RADIUS_KM = 150
+
+/**
  * Reports whether a landmark hit spans the requested ISO 3166-1 alpha-2 country code.
  *
  * Checks the full `countries` set for border landmarks (for example, Matterhorn in CH and IT)
@@ -76,7 +81,7 @@ function hitMatchesCountry(hit: LandmarkHit, country: string | undefined): boole
 }
 
 /**
- * Keeps the hits an input's stated context permits: its country, and the surroundings of its locality.
+ * Keeps the hits permitted by the query's country and finest resolved admin context.
  */
 function hitsInContext(hits: readonly LandmarkHit[], context: readonly AddressNode[]): LandmarkHit[] {
 	const nodes = [...walkNodes(context)]
@@ -86,19 +91,37 @@ function hitsInContext(hits: readonly LandmarkHit[], context: readonly AddressNo
 		.find((code): code is string => typeof code === "string")
 
 	const locality = nodes.find((node) => node.tag === "locality" && node.lat != null && node.lon != null)
-	const extent = locality?.metadata?.["resolver_bbox"]
 
-	const distance = (hit: LandmarkHit) => (locality ? haversine(locality.lat!, locality.lon!, hit.lat, hit.lon) : 0)
+	const regionScope = locality
+		? undefined
+		: (nodes.find((node) => node.tag === "subregion" && node.lat != null && node.lon != null) ??
+			nodes.find((node) => node.tag === "region" && node.lat != null && node.lon != null))
 
-	// OpenStreetMap holds a St Mary's in every village, so a stated town's own extent
-	// bounds its places where the gazetteer holds one.
-	// Wikipedia editions separate famous namesakes, so a Wikidata place keeps the wider radius.
-	const inLocality = (hit: LandmarkHit) =>
-		hit.qid.startsWith(OSM_LANDMARK_PREFIX) && isLatLonBounds(extent)
-			? latLonBoundsContain(extent, hit.lat, hit.lon)
-			: distance(hit) <= STATED_LOCALITY_RADIUS_KM
+	const anchor = locality ?? regionScope
+	const extent = anchor?.metadata?.["resolver_bbox"]
 
-	const kept = hits.filter((hit) => hitMatchesCountry(hit, country) && inLocality(hit))
+	const distance = (hit: LandmarkHit) => (anchor ? haversine(anchor.lat!, anchor.lon!, hit.lat, hit.lon) : 0)
+
+	// OpenStreetMap holds a St Mary's in every village, so a town's extent bounds OSM hits.
+	// Wikipedia editions separate famous namesakes, so Wikidata hits keep the wider radius.
+	// A stated region or subregion without a locality bounds hits to its extent or 150 km.
+	const inScope = (hit: LandmarkHit) => {
+		if (locality) {
+			return hit.qid.startsWith(OSM_LANDMARK_PREFIX) && isLatLonBounds(extent)
+				? latLonBoundsContain(extent, hit.lat, hit.lon)
+				: distance(hit) <= STATED_LOCALITY_RADIUS_KM
+		}
+
+		if (regionScope) {
+			return isLatLonBounds(extent)
+				? latLonBoundsContain(extent, hit.lat, hit.lon)
+				: distance(hit) <= STATED_REGION_RADIUS_KM
+		}
+
+		return true
+	}
+
+	const kept = hits.filter((hit) => hitMatchesCountry(hit, country) && inScope(hit))
 
 	return kept.every((hit) => hit.qid.startsWith(OSM_LANDMARK_PREFIX))
 		? kept.toSorted((a, b) => distance(a) - distance(b))
