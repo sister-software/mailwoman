@@ -32,7 +32,7 @@
  */
 
 import { md5File, sha256File } from "@mailwoman/core/crypto/hash"
-import { weightsOverlayPath } from "@mailwoman/core/data-root"
+import { dataRootPath, weightsOverlayPath } from "@mailwoman/core/data-root"
 import { readLocalJSONFile } from "@mailwoman/core/fs/readers"
 import { isFile, pathExists, tryStat } from "@mailwoman/core/fs/readers/stat"
 import {
@@ -55,6 +55,7 @@ import {
 	familyByID,
 	type WeightsFamily,
 } from "@mailwoman/neural/weights/families"
+import { EVIDENCE_LEXICON_FAMILIES } from "@mailwoman/neural/weights/lexicon"
 import { basename, dirname, PathBuilder, type PathBuilderLike, relative, resolvePathBuilder } from "path-ts"
 
 import { auditAddressSystemWidths, fitAddressSystemTable } from "#release-kit/weights/address-system-width"
@@ -282,53 +283,248 @@ async function fitOutcomesBlock(card: ModelCard, exportDirectory: PathBuilder): 
 }
 
 const V9_EXPORT_SIDECARS = ["crf-transitions.json", "semi-crf-transitions.json", "grammar-families.json"] as const
+const STREET_TYPE_PREFIX = EVIDENCE_LEXICON_FAMILIES.street_type.prefix
+const VOLUME_MOUNT_PREFIX = "/data/"
+
+interface StagedLexiconOverride {
+	name: string
+	source: PathBuilder
+	md5: string
+}
+
+interface ParsedCandidateRecipe {
+	useByteStem: boolean
+	useRouteAnchor: boolean
+	typed: ReturnType<typeof typedTrainingConfig> | null
+	streetTypeLexicon: StagedLexiconOverride | null
+}
 
 /**
- * Applies v9 byte-stem, unified label-set, dynamic-sequence-length, and semi-CRF
- * declarations from the candidate recipe onto the derived model card.
+ * Resolves a recipe's `data.street_type_lexicon_path` to a readable file on the host.
+ *
+ * Volume paths (`/data/<rel>`) check `<repoRoot>/data/<rel>` first so committed gazetteer
+ * lexicons stage without a populated data root, then fall back to `$MAILWOMAN_DATA_ROOT/<rel>`.
  */
-async function fitV9RecipeFields(card: ModelCard, recipePath: PathBuilder): Promise<void> {
+async function resolveRecipeStreetTypeLexicon(
+	repoRoot: PathBuilder,
+	lexiconPath: string
+): Promise<StagedLexiconOverride> {
+	const name = basename(lexiconPath)
+	let source: PathBuilder
+
+	if (lexiconPath.startsWith(VOLUME_MOUNT_PREFIX)) {
+		const rel = lexiconPath.slice(VOLUME_MOUNT_PREFIX.length)
+		const repoCandidate = repoRoot("data", ...rel.split("/"))
+
+		source = (await isFile(repoCandidate)) ? repoCandidate : dataRootPath(...rel.split("/"))
+	} else {
+		source = resolvePathBuilder(repoRoot, lexiconPath)
+	}
+
+	if (!(await isFile(source))) {
+		throw new Error(`recipe street_type_lexicon_path "${lexiconPath}" does not exist at ${source}`)
+	}
+
+	return { name, source, md5: await md5File(source) }
+}
+
+/**
+ * Reads the candidate recipe's v9 byte-stem, route-anchor, and street-type lexicon declarations.
+ */
+async function parseCandidateRecipe(repoRoot: PathBuilder, recipePath: PathBuilder): Promise<ParsedCandidateRecipe> {
 	const raw = await readTrainingConfig(recipePath.toString())
 	const rawModel = raw.values.get("model")
+	const rawData = raw.values.get("data")
 
-	if (
-		!rawModel ||
-		typeof rawModel !== "object" ||
-		!("values" in rawModel) ||
-		!(rawModel.values instanceof Map) ||
-		rawModel.values.get("use_byte_stem") !== true
-	) {
-		return
+	const useByteStem =
+		!!rawModel &&
+		typeof rawModel === "object" &&
+		"values" in rawModel &&
+		rawModel.values instanceof Map &&
+		rawModel.values.get("use_byte_stem") === true
+
+	const rawRouteAnchor =
+		!!rawModel &&
+		typeof rawModel === "object" &&
+		"values" in rawModel &&
+		rawModel.values instanceof Map &&
+		rawModel.values.get("use_route_anchor") === true
+
+	const rawStreetTypePath =
+		rawData && typeof rawData === "object" && "values" in rawData && rawData.values instanceof Map
+			? rawData.values.get("street_type_lexicon_path")
+			: null
+
+	const typed = useByteStem ? typedTrainingConfig(raw, recipePath.toString()) : null
+
+	const lexiconPath =
+		typed?.data.street_type_lexicon_path ??
+		(typeof rawStreetTypePath === "string" && rawStreetTypePath.length ? rawStreetTypePath : null)
+
+	const streetTypeLexicon = lexiconPath ? await resolveRecipeStreetTypeLexicon(repoRoot, lexiconPath) : null
+
+	return {
+		useByteStem,
+		useRouteAnchor: typed ? typed.model.use_route_anchor : rawRouteAnchor,
+		typed,
+		streetTypeLexicon,
 	}
+}
 
-	const typed = typedTrainingConfig(raw, recipePath.toString())
-	const labelSet = typed.data.label_set as LabelSetName
-
-	card["encoder"] = "byte-stem"
-	card["byte_window"] = typed.data.byte_window
-	card["max_length"] = typed.data.max_length
-	card["labels"] = [...bioLabelsOf(LABEL_SETS[labelSet])]
-
-	const prevFormat = (card["format"] as Record<string, unknown> | undefined) ?? {}
-
-	card["format"] = {
-		...prevFormat,
-		dynamic_sequence_length: true,
-		max_sequence_length: typed.data.max_length,
-	}
-
-	// Default v9 byte-stem bundles to linear-chain Viterbi with trained `crf-transitions.json`
-	// so production emission priors (FST, street morphology, venue head, placetype pair) remain active.
-	// `semi-crf-transitions.json` is still staged beside the graph for opt-in `semi-crf` decoding.
-	card["decoder"] = {
-		mode: "viterbi",
-	}
+/**
+ * Updates a model card's street-type lexicon references (`requires.street_type.lexicon`,
+ * `files.street_type_lexicon`, and `files_md5`) to match the recipe's staged lexicon.
+ */
+function applyStreetTypeLexiconToCard(
+	card: ModelCard,
+	lexicon: StagedLexiconOverride,
+	options: { recordMD5: boolean }
+): void {
+	const prevRequires = (card["requires"] as Record<string, unknown> | undefined) ?? {}
+	const prevStreetType = prevRequires["street_type"] as Record<string, unknown> | undefined
 
 	card["requires"] = {
-		...(card["requires"] as Record<string, unknown> | undefined),
-		input_mode_suppression: false,
-		...(typed.model.use_code_unit_anchor ? { code_unit: { required: true } } : {}),
+		...prevRequires,
+		street_type: {
+			feature_dim: 1,
+			slots: ["street_type"],
+			...prevStreetType,
+			required: true,
+			lexicon: lexicon.name,
+		},
 	}
+
+	const prevFiles = card["files"] as Record<string, unknown> | undefined
+
+	if (prevFiles && typeof prevFiles === "object" && "street_type_lexicon" in prevFiles) {
+		card["files"] = { ...prevFiles, street_type_lexicon: lexicon.name }
+	}
+
+	if (card.files_md5) {
+		const nextMD5: Record<string, string> = {}
+		let hadStreetType = false
+
+		for (const [key, value] of Object.entries(card.files_md5)) {
+			if (key.startsWith(STREET_TYPE_PREFIX)) {
+				hadStreetType = true
+
+				if (key !== lexicon.name) continue
+			}
+
+			nextMD5[key] = value
+		}
+
+		if (options.recordMD5 || hadStreetType) {
+			nextMD5[lexicon.name] = lexicon.md5
+		}
+
+		card.files_md5 = nextMD5
+	}
+}
+
+/**
+ * Updates an overlay card's `requires.street_type` and `requires.route` entries.
+ *
+ * This keeps overlay-local lexicon resolution aligned with the staged candidate recipe.
+ */
+function fitOverlayRecipeFields(
+	card: ModelCard,
+	recipe: ParsedCandidateRecipe,
+	stagesStreetTypeLexicon: boolean
+): void {
+	const prevRequires = card["requires"] as Record<string, unknown> | undefined
+	const declaresStreetType = !!(prevRequires && typeof prevRequires === "object" && "street_type" in prevRequires)
+
+	if (recipe.streetTypeLexicon && (stagesStreetTypeLexicon || declaresStreetType)) {
+		applyStreetTypeLexiconToCard(card, recipe.streetTypeLexicon, { recordMD5: false })
+	}
+
+	if (recipe.useRouteAnchor && card["requires"] && typeof card["requires"] === "object") {
+		card["requires"] = {
+			...(card["requires"] as Record<string, unknown>),
+			route: { required: true },
+		}
+	}
+}
+
+/**
+ * Applies v9 byte-stem, unified label-set, dynamic-sequence-length, route-anchor,
+ * and street-type lexicon declarations from the candidate recipe onto the derived model card.
+ */
+function fitV9RecipeFields(card: ModelCard, recipe: ParsedCandidateRecipe): void {
+	if (recipe.useByteStem && recipe.typed) {
+		const { typed } = recipe
+		const labelSet = typed.data.label_set as LabelSetName
+
+		card["encoder"] = "byte-stem"
+		card["byte_window"] = typed.data.byte_window
+		card["max_length"] = typed.data.max_length
+		card["labels"] = [...bioLabelsOf(LABEL_SETS[labelSet])]
+
+		const prevFormat = (card["format"] as Record<string, unknown> | undefined) ?? {}
+
+		card["format"] = {
+			...prevFormat,
+			dynamic_sequence_length: true,
+			max_sequence_length: typed.data.max_length,
+		}
+
+		// Default v9 byte-stem bundles to linear-chain Viterbi with trained `crf-transitions.json`
+		// so production emission priors (FST, street morphology, venue head, placetype pair) remain active.
+		// `semi-crf-transitions.json` is still staged beside the graph for opt-in `semi-crf` decoding.
+		card["decoder"] = {
+			mode: "viterbi",
+		}
+
+		card["requires"] = {
+			...(card["requires"] as Record<string, unknown> | undefined),
+			input_mode_suppression: false,
+			...(typed.model.use_code_unit_anchor ? { code_unit: { required: true } } : {}),
+		}
+	}
+
+	if (recipe.useRouteAnchor) {
+		card["requires"] = {
+			...(card["requires"] as Record<string, unknown> | undefined),
+			route: { required: true },
+		}
+	}
+
+	if (recipe.streetTypeLexicon) {
+		applyStreetTypeLexiconToCard(card, recipe.streetTypeLexicon, { recordMD5: true })
+	}
+}
+
+/**
+ * Replaces an older `street-type-lexicon-v*.json` entry with the recipe's lexicon.
+ *
+ * Explicit `--omit` and `--file` overrides take precedence over the recipe path.
+ */
+function applyRecipeLexiconToPlan(
+	plan: PackagePlan,
+	isBase: boolean,
+	lexicon: StagedLexiconOverride,
+	explicitOverrides: ReadonlyMap<string, PathBuilder> | undefined
+): void {
+	if (plan.omitted.includes(lexicon.name)) return
+
+	const hasExplicitStreetLexicon = [...(explicitOverrides?.keys() ?? [])].some((key) =>
+		key.startsWith(STREET_TYPE_PREFIX)
+	)
+
+	if (hasExplicitStreetLexicon) return
+
+	const existingKeys = [...plan.sources.keys()].filter((key) => key.startsWith(STREET_TYPE_PREFIX))
+
+	if (!isBase && !existingKeys.length) return
+
+	for (const key of existingKeys) {
+		if (key !== lexicon.name) {
+			plan.sources.delete(key)
+		}
+	}
+
+	plan.sources.set(lexicon.name, lexicon.source)
 }
 
 async function applyExportOverrides(
@@ -593,6 +789,7 @@ export async function stageWeightsCache(options: StageWeightsCacheOptions): Prom
 	// The graph package's card: derived for a candidate unless one was given, and the published card otherwise.
 	let cardKind: StageWeightsCacheReport["card"] = options.card ? "given" : "published"
 	let derivedCard: ModelCard | null = null
+	let parsedRecipe: ParsedCandidateRecipe | null = null
 
 	if (candidateGraph && !options.card) {
 		if (!options.recipe) {
@@ -614,7 +811,19 @@ export async function stageWeightsCache(options: StageWeightsCacheOptions): Prom
 		})
 
 		await fitAddressSystemTable(derivedCard, candidateGraph, publishedCardPath.toString())
-		await fitV9RecipeFields(derivedCard, recipePath)
+		parsedRecipe = await parseCandidateRecipe(repoRoot, recipePath)
+		fitV9RecipeFields(derivedCard, parsedRecipe)
+
+		if (parsedRecipe.streetTypeLexicon) {
+			for (const plan of plans) {
+				applyRecipeLexiconToPlan(
+					plan,
+					plan.locale === baseLocale,
+					parsedRecipe.streetTypeLexicon,
+					overrides.get(plan.locale)
+				)
+			}
+		}
 
 		if (exportIdentity) {
 			await fitOutcomesBlock(derivedCard, resolvePathBuilder(repoRoot, exportIdentity.identity.directory))
@@ -627,30 +836,7 @@ export async function stageWeightsCache(options: StageWeightsCacheOptions): Prom
 
 	try {
 		for (const plan of plans) {
-			const packageDir = weightsCachePackageDir(staging, plan.locale)
-
-			await makeDirectories(packageDir)
-			await copyFileTo(plan.workspace("package.json"), packageDir("package.json"))
-
-			for (const [name, source] of plan.sources) {
-				if (derivedCard && plan.locale === baseLocale && name === "model-card.json") continue
-
-				await copyFileTo(source, packageDir(name))
-			}
-
-			if (derivedCard && plan.locale === baseLocale) {
-				await writeLocalJSONFile(derivedCard, packageDir("model-card.json"))
-			}
-
-			// An inheriting package reads the base's graph.
-			// A link inside the root gives its own directory the same bytes, so no reader of
-			// the package can grade another graph, and the link survives a move of the root.
-			if (plan.inheritsBase) {
-				for (const name of ["model.onnx", vocabulary]) {
-					// A string target, because a path builder would resolve it against the working directory.
-					await createSymbolicLink(`../neural-weights-${baseLocale}/${name}`, packageDir(name))
-				}
-			}
+			await writeStagedPackage({ staging, plan, baseLocale, vocabulary, derivedCard, parsedRecipe })
 		}
 
 		const packages = await verifyStagedRoot({ staging, cacheRoot, plans, baseLocale, vocabulary, graph })
@@ -679,6 +865,73 @@ export async function stageWeightsCache(options: StageWeightsCacheOptions): Prom
 
 		throw error
 	}
+}
+
+interface WriteStagedPackageInput {
+	staging: PathBuilder
+	plan: PackagePlan
+	baseLocale: string
+	vocabulary: string
+	derivedCard: ModelCard | null
+	parsedRecipe: ParsedCandidateRecipe | null
+}
+
+async function writeStagedPackage(input: WriteStagedPackageInput): Promise<void> {
+	const { staging, plan, baseLocale, vocabulary, derivedCard, parsedRecipe } = input
+	const packageDir = weightsCachePackageDir(staging, plan.locale)
+
+	await makeDirectories(packageDir)
+	await copyFileTo(plan.workspace("package.json"), packageDir("package.json"))
+
+	const overlayCardSource =
+		derivedCard &&
+		parsedRecipe &&
+		plan.locale !== baseLocale &&
+		(parsedRecipe.streetTypeLexicon || parsedRecipe.useRouteAnchor)
+			? plan.sources.get("model-card.json")
+			: undefined
+
+	for (const [name, source] of plan.sources) {
+		if (name === "model-card.json" && ((derivedCard && plan.locale === baseLocale) || overlayCardSource)) continue
+
+		await copyFileTo(source, packageDir(name))
+	}
+
+	if (derivedCard && plan.locale === baseLocale) {
+		await writeLocalJSONFile(derivedCard, packageDir("model-card.json"))
+	} else if (overlayCardSource && parsedRecipe) {
+		const overlayCard = await readLocalJSONFile<ModelCard>(overlayCardSource)
+
+		const stagesStreetTypeLexicon = parsedRecipe.streetTypeLexicon
+			? plan.sources.has(parsedRecipe.streetTypeLexicon.name)
+			: false
+
+		fitOverlayRecipeFields(overlayCard, parsedRecipe, stagesStreetTypeLexicon)
+		await writeLocalJSONFile(overlayCard, packageDir("model-card.json"))
+	}
+
+	// An inheriting package reads the base's graph.
+	// A link inside the root gives its directory the same bytes and survives a move of the root.
+	if (plan.inheritsBase) {
+		for (const name of ["model.onnx", vocabulary]) {
+			// A string target, because a path builder would resolve it against the working directory.
+			await createSymbolicLink(`../neural-weights-${baseLocale}/${name}`, packageDir(name))
+		}
+	}
+}
+
+function declaredStreetTypeLexicon(card: ModelCard): string | null {
+	const requires = card["requires"]
+
+	if (!requires || typeof requires !== "object") return null
+
+	const streetType = (requires as Record<string, unknown>)["street_type"]
+
+	if (!streetType || typeof streetType !== "object") return null
+
+	const lexicon = (streetType as Record<string, unknown>)["lexicon"]
+
+	return typeof lexicon === "string" && lexicon.length ? lexicon : null
 }
 
 interface VerifyInput {
@@ -718,6 +971,18 @@ async function verifyStagedRoot(input: VerifyInput): Promise<StagedPackage[]> {
 		}
 	}
 
+	const baseLexicon = declaredStreetTypeLexicon(card)
+
+	if (baseLexicon && card.files_md5?.[baseLexicon] && (await isFile(baseDir(baseLexicon)))) {
+		const stagedLexiconMD5 = await md5File(baseDir(baseLexicon))
+
+		if (card.files_md5[baseLexicon] !== stagedLexiconMD5) {
+			problems.push(
+				`neural-weights-${baseLocale}/model-card.json records ${baseLexicon} md5 ${card.files_md5[baseLexicon]}, staged ${stagedLexiconMD5}`
+			)
+		}
+	}
+
 	const packages: StagedPackage[] = []
 
 	for (const plan of plans) {
@@ -732,6 +997,23 @@ async function verifyStagedRoot(input: VerifyInput): Promise<StagedPackage[]> {
 		] as const) {
 			if (digest !== graph.sha256) {
 				problems.push(`neural-weights-${plan.locale} ${label} model.onnx sha256 ${digest}, not ${graph.sha256}`)
+			}
+		}
+
+		const packageCardPath = packageDir("model-card.json")
+
+		if (await isFile(packageCardPath)) {
+			const packageCard = await readLocalJSONFile<ModelCard>(packageCardPath)
+			const declaredLexicon = declaredStreetTypeLexicon(packageCard)
+
+			if (declaredLexicon && !plan.omitted.includes(declaredLexicon)) {
+				const resolvedName = resolved.streetTypeLexiconPath ? basename(resolved.streetTypeLexiconPath) : null
+
+				if (resolvedName !== declaredLexicon) {
+					problems.push(
+						`neural-weights-${plan.locale} declares street_type lexicon ${declaredLexicon}, resolved ${resolvedName ?? "(none)"}`
+					)
+				}
 			}
 		}
 

@@ -19,6 +19,7 @@ import {
 	writeLocalTextFile,
 } from "@mailwoman/core/fs/writers"
 import { resolvePackageDirectory } from "@mailwoman/core/module/resolvers"
+import { resolveWeights } from "@mailwoman/neural/weights"
 import type { PathBuilder } from "path-ts"
 import { afterAll, describe, expect, it } from "vitest"
 
@@ -275,5 +276,157 @@ describe("stageWeightsCache", () => {
 		expect(card.requires.code_unit).toEqual({ required: true })
 		expect(await pathExists(baseDir("crf-transitions.json"))).toBe(true)
 		expect(await pathExists(baseDir("semi-crf-transitions.json"))).toBe(true)
+	})
+
+	it("stages the recipe's street-type lexicon across base and overlay packages and emits requires.route", async () => {
+		const { root, options } = await fixtureCheckout()
+		const exportDirectory = await fixtureExport(root)
+		const base = root("packages", "neural-weights-en-us")
+		const overlay = root("packages", "neural-weights-en-gb")
+		const lexiconV3 = '{"version":3,"terms":["road"]}\n'
+		const lexiconV4 = '{"version":4,"terms":["road","highway"]}\n'
+
+		await writeLocalJSONFile(
+			{
+				name: BASE,
+				files: ["model.onnx", "tokenizer.model", "model-card.json", "street-type-lexicon-v3.json", "README.md"],
+			},
+			base("package.json")
+		)
+
+		await writeLocalJSONFile(
+			{
+				version: "1.0.0",
+				files: { street_type_lexicon: "street-type-lexicon-v3.json" },
+				files_md5: {
+					"model.onnx": md5Hex(PUBLISHED_GRAPH),
+					"tokenizer.model": md5Hex(TOKENIZER),
+					"street-type-lexicon-v3.json": md5Hex(lexiconV3),
+				},
+				requires: {
+					street_type: {
+						required: true,
+						feature_dim: 1,
+						slots: ["street_type"],
+						lexicon: "street-type-lexicon-v3.json",
+					},
+				},
+				training: { recipe: "the published recipe", corpus_version: "v0.0.1" },
+			},
+			base("model-card.json")
+		)
+
+		await writeLocalJSONFile(
+			{
+				name: "@mailwoman/neural-weights-en-gb",
+				mailwoman: { baseWeights: BASE },
+				files: ["model-card.json", "pair-index-gb.bin", "street-type-lexicon-v3.json"],
+			},
+			overlay("package.json")
+		)
+
+		await writeLocalJSONFile(
+			{
+				version: "1.0.0",
+				files_md5: { "pair-index-gb.bin": md5Hex("pairs") },
+				requires: {
+					street_type: {
+						required: true,
+						feature_dim: 1,
+						slots: ["street_type"],
+						lexicon: "street-type-lexicon-v3.json",
+					},
+				},
+			},
+			overlay("model-card.json")
+		)
+
+		await writeLocalTextFile(lexiconV3, root("overlay", "en-us", "street-type-lexicon-v3.json"))
+		await writeLocalTextFile(lexiconV3, root("overlay", "en-gb", "street-type-lexicon-v3.json"))
+		await writeLocalTextFile(lexiconV4, root("data", "gazetteer", "street-type-lexicon-v4.json"))
+
+		await writeLocalTextFile(
+			[
+				"data:",
+				"  label_set: stage3-intl",
+				"  byte_window: 32",
+				"  max_length: 128",
+				"  street_type_lexicon_path: /data/gazetteer/street-type-lexicon-v4.json",
+				"model:",
+				"  use_byte_stem: true",
+				"  use_span_scorer: true",
+				"  use_code_unit_anchor: true",
+				"  use_route_anchor: true",
+				"train:",
+				"  output_dir: /data/out",
+			].join("\n"),
+			root("v93-recipe.yaml")
+		)
+
+		const report = await stageWeightsCache({
+			...options,
+			exportDirectory,
+			graph: "model.onnx",
+			recipe: "v93-recipe.yaml",
+		})
+
+		const baseDir = report.packages.find((staged) => staged.locale === "en-us")!.packageDir
+		const overlayDir = report.packages.find((staged) => staged.locale === "en-gb")!.packageDir
+
+		expect(await pathExists(baseDir("street-type-lexicon-v4.json"))).toBe(true)
+		expect(await pathExists(baseDir("street-type-lexicon-v3.json"))).toBe(false)
+		expect(await readLocalTextFile(baseDir("street-type-lexicon-v4.json"))).toBe(lexiconV4)
+
+		expect(await pathExists(overlayDir("street-type-lexicon-v4.json"))).toBe(true)
+		expect(await pathExists(overlayDir("street-type-lexicon-v3.json"))).toBe(false)
+		expect(await readLocalTextFile(overlayDir("street-type-lexicon-v4.json"))).toBe(lexiconV4)
+
+		const baseCard = await readLocalJSONFile<{
+			files: { street_type_lexicon: string }
+			files_md5: Record<string, string>
+			requires: { street_type: { lexicon: string; required: boolean }; route: { required: boolean } }
+		}>(baseDir("model-card.json"))
+
+		expect(baseCard.files.street_type_lexicon).toBe("street-type-lexicon-v4.json")
+		expect(baseCard.files_md5["street-type-lexicon-v4.json"]).toBe(md5Hex(lexiconV4))
+		expect(baseCard.files_md5["street-type-lexicon-v3.json"]).toBeUndefined()
+		expect(baseCard.requires.street_type.lexicon).toBe("street-type-lexicon-v4.json")
+		expect(baseCard.requires.route).toEqual({ required: true })
+
+		const overlayCard = await readLocalJSONFile<{
+			files_md5: Record<string, string>
+			requires: { street_type: { lexicon: string; required: boolean }; route: { required: boolean } }
+		}>(overlayDir("model-card.json"))
+
+		expect(overlayCard.files_md5).toEqual({ "pair-index-gb.bin": md5Hex("pairs") })
+		expect(overlayCard.requires.street_type.lexicon).toBe("street-type-lexicon-v4.json")
+		expect(overlayCard.requires.route).toEqual({ required: true })
+
+		const resolvedBase = await resolveWeights({ locale: "en-us", cacheRoot: report.cacheRoot })
+		const resolvedOverlay = await resolveWeights({ locale: "en-gb", cacheRoot: report.cacheRoot })
+
+		expect(resolvedBase.streetTypeLexiconPath).toBe(baseDir("street-type-lexicon-v4.json").toString())
+		expect(resolvedOverlay.streetTypeLexiconPath).toBe(overlayDir("street-type-lexicon-v4.json").toString())
+	})
+
+	it("refuses a recipe whose street_type_lexicon_path does not exist on disk", async () => {
+		const { root, options } = await fixtureCheckout()
+		const exportDirectory = await fixtureExport(root)
+
+		await writeLocalTextFile(
+			["data:", "  street_type_lexicon_path: /data/gazetteer/street-type-lexicon-v99.json"].join("\n"),
+			root("missing-lexicon.yaml")
+		)
+
+		await expect(
+			stageWeightsCache({
+				...options,
+				exportDirectory,
+				graph: "model.onnx",
+				recipe: "missing-lexicon.yaml",
+			})
+		).rejects.toThrow(/street_type_lexicon_path/)
+
+		expect(await pathExists(root("cache"))).toBe(false)
 	})
 })
