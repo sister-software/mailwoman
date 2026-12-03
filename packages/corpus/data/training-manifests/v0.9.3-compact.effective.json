@@ -1,0 +1,2660 @@
+{
+	"manifestID": "corpus-effective-training-manifest",
+	"schemaVersion": 2,
+	"drawEvidence": "replayed-epoch-audit",
+	"labelSet": null,
+	"requiredAttributions": [
+		{
+			"license": "CC-BY-3.0-AU",
+			"sources": ["au-acnc-register"],
+			"statement": null
+		},
+		{
+			"license": "CC-BY-4.0",
+			"sources": [
+				"cordis",
+				"gbpa-bs",
+				"geonames-features",
+				"gnaf",
+				"invented-postal-guideline",
+				"invented-postal-unit-guideline",
+				"lv-varis",
+				"rendered-nz",
+				"ro-retea-scolara",
+				"ryhti-ax"
+			],
+			"statement": null
+		},
+		{
+			"license": "CC-BY-4.0 AND LicenseRef-unchecked-corpus-input-us-advanced-gis-lab-data-from-lassen-county-asse AND LicenseRef-unchecked-corpus-input-us-alachua-county-gis-alachuacountygis-florida AND LicenseRef-unchecked-corpus-input-us-alpine-county-california AND LicenseRef-unchecked-corpus-input-us-amador-county-information-technology-departme AND LicenseRef-unchecked-corpus-input-us-athens-clarke-county-gis-georgia AND LicenseRef-unchecked-corpus-input-us-baker-county-fl-florida AND LicenseRef-unchecked-corpus-input-us-bay-county-gis-division-florida AND LicenseRef-unchecked-corpus-input-us-broward-county-gis-bcgis-florida AND LicenseRef-unchecked-corpus-input-us-butte-county-california AND LicenseRef-unchecked-corpus-input-us-carson-city-nevada-consolidated-municipality AND LicenseRef-unchecked-corpus-input-us-charlotte-county-florida AND LicenseRef-unchecked-corpus-input-us-citrus-county-board-of-county-commissioners-f AND LicenseRef-unchecked-corpus-input-us-city-and-county-of-san-francisco-california AND LicenseRef-unchecked-corpus-input-us-city-of-jacksonville-duval-county-florida AND LicenseRef-unchecked-corpus-input-us-city-of-new-york-office-of-technology-and-inn AND LicenseRef-unchecked-corpus-input-us-city-of-scranton-gis-pennsylvania AND LicenseRef-unchecked-corpus-input-us-clay-county-florida AND LicenseRef-unchecked-corpus-input-us-collier-county-growth-management-department-g AND LicenseRef-unchecked-corpus-input-us-columbia-county-florida AND LicenseRef-unchecked-corpus-input-us-contra-costa-county-california AND LicenseRef-unchecked-corpus-input-us-county-of-alameda-california AND LicenseRef-unchecked-corpus-input-us-county-of-calaveras-gis-california AND LicenseRef-unchecked-corpus-input-us-county-of-colusa-california AND LicenseRef-unchecked-corpus-input-us-county-of-fresno-california AND LicenseRef-unchecked-corpus-input-us-county-of-kern-california AND LicenseRef-unchecked-corpus-input-us-county-of-los-angeles-california AND LicenseRef-unchecked-corpus-input-us-county-of-monterey-california AND LicenseRef-unchecked-corpus-input-us-county-of-nevada-california AND LicenseRef-unchecked-corpus-input-us-county-of-orange-oc-public-works-oc-survey-ge AND LicenseRef-unchecked-corpus-input-us-county-of-riverside-rcit-sheriff-usps-assesso AND LicenseRef-unchecked-corpus-input-us-county-of-san-benito-california AND LicenseRef-unchecked-corpus-input-us-county-of-san-joaquin-california AND LicenseRef-unchecked-corpus-input-us-county-of-san-mateo-psc-isd-gis-california AND LicenseRef-unchecked-corpus-input-us-county-of-santa-barbara-regional-fire-communi AND LicenseRef-unchecked-corpus-input-us-county-of-santa-clara-california AND LicenseRef-unchecked-corpus-input-us-county-of-shasta-california AND LicenseRef-unchecked-corpus-input-us-county-of-sonoma-california AND LicenseRef-unchecked-corpus-input-us-dekalb-county-gis-georgia AND LicenseRef-unchecked-corpus-input-us-del-norte-county-assessor-s-office-california AND LicenseRef-unchecked-corpus-input-us-desoto-county-mississippi-dcms-gis AND LicenseRef-unchecked-corpus-input-us-desoto-county-served-by-horner-shifrin-skyvie AND LicenseRef-unchecked-corpus-input-us-flagler-county-board-of-county-commissioners AND LicenseRef-unchecked-corpus-input-us-florida-department-of-revenue AND LicenseRef-unchecked-corpus-input-us-florida-department-of-revenue-marion-county-m AND LicenseRef-unchecked-corpus-input-us-glenn-county-gis-california AND LicenseRef-unchecked-corpus-input-us-hardee-county-gis-florida AND LicenseRef-unchecked-corpus-input-us-hendry-county-robert-elsesser-hendryfla-net-f AND LicenseRef-unchecked-corpus-input-us-highlands-county-fl-florida AND LicenseRef-unchecked-corpus-input-us-hillsborough-county-florida AND LicenseRef-unchecked-corpus-input-us-humboldt-county-gis-california AND LicenseRef-unchecked-corpus-input-us-imperial-county-california AND LicenseRef-unchecked-corpus-input-us-indian-river-county-gis-ircgis-florida AND LicenseRef-unchecked-corpus-input-us-inyo-county-california AND LicenseRef-unchecked-corpus-input-us-jackson-county-oregon-gis AND LicenseRef-unchecked-corpus-input-us-kings-county-california AND LicenseRef-unchecked-corpus-input-us-lake-county-board-of-county-commissioners-lak AND LicenseRef-unchecked-corpus-input-us-lake-county-i-t-dept-california AND LicenseRef-unchecked-corpus-input-us-manatee-county-florida AND LicenseRef-unchecked-corpus-input-us-marin-county AND LicenseRef-unchecked-corpus-input-us-martin-county-florida AND LicenseRef-unchecked-corpus-input-us-massgis-bureau-of-geographic-information-comm AND LicenseRef-unchecked-corpus-input-us-mendocino-county-information-services-departm AND LicenseRef-unchecked-corpus-input-us-merced-county-california AND LicenseRef-unchecked-corpus-input-us-miami-dade-county-florida AND LicenseRef-unchecked-corpus-input-us-minnesota-geospatial-information-office-mngeo AND LicenseRef-unchecked-corpus-input-us-mississippi-automated-resource-information-sy AND LicenseRef-unchecked-corpus-input-us-modoc-county-reach-parcels-service-california AND LicenseRef-unchecked-corpus-input-us-napa-county-california AND LicenseRef-unchecked-corpus-input-us-nassau-county-property-appraiser-s-office-ncp AND LicenseRef-unchecked-corpus-input-us-oakland-county-michigan AND LicenseRef-unchecked-corpus-input-us-okaloosa-county-florida AND LicenseRef-unchecked-corpus-input-us-orange-county-fl-orange-county-florida AND LicenseRef-unchecked-corpus-input-us-oregon-geospatial-enterprise-office-geohub-or AND LicenseRef-unchecked-corpus-input-us-osceolagis-osceola-county-florida AND LicenseRef-unchecked-corpus-input-us-overture-maps-foundation AND LicenseRef-unchecked-corpus-input-us-palm-beach-county-pbcgov-gis-florida AND LicenseRef-unchecked-corpus-input-us-pasco-county-pascogisonline-florida AND LicenseRef-unchecked-corpus-input-us-pinellas-county-safety-and-emergency-services AND LicenseRef-unchecked-corpus-input-us-plumas-county-california AND LicenseRef-unchecked-corpus-input-us-polk-county-florida-gis-polk-county-net AND LicenseRef-unchecked-corpus-input-us-putnam-county-gis-amanda-gabriel-pcgis-florid AND LicenseRef-unchecked-corpus-input-us-sacramento-county-california AND LicenseRef-unchecked-corpus-input-us-san-bernardino-county-california AND LicenseRef-unchecked-corpus-input-us-santa-rosa-county-bocc-it-gis-department-flor AND LicenseRef-unchecked-corpus-input-us-sarasota-county-florida AND LicenseRef-unchecked-corpus-input-us-seminole-county-florida AND LicenseRef-unchecked-corpus-input-us-sierra-county-california AND LicenseRef-unchecked-corpus-input-us-siskiyou-county-california AND LicenseRef-unchecked-corpus-input-us-solano-county-maintained-by-geographic-techno AND LicenseRef-unchecked-corpus-input-us-st-johns-county-gis-division-florida AND LicenseRef-unchecked-corpus-input-us-st-lucie-county-slcgis-florida AND LicenseRef-unchecked-corpus-input-us-state-of-colorado-governor-s-office-of-inform AND LicenseRef-unchecked-corpus-input-us-sutter-county-california AND LicenseRef-unchecked-corpus-input-us-tallahassee-leon-county-gis-tlcgis-lcdsem-cot AND LicenseRef-unchecked-corpus-input-us-trinity-county-planning-department-california AND LicenseRef-unchecked-corpus-input-us-tulare-county-california AND LicenseRef-unchecked-corpus-input-us-tuolumne-county-california AND LicenseRef-unchecked-corpus-input-us-u-s-department-of-transportation AND LicenseRef-unchecked-corpus-input-us-volusia-county-fl-florida AND LicenseRef-unchecked-corpus-input-us-walton-county-gis-department-florida AND LicenseRef-unchecked-corpus-input-us-waupaca-county-land-information-wisconsin AND LicenseRef-unchecked-corpus-input-us-yolo-county-gis-cooperative-county-of-yolo-ca AND LicenseRef-unchecked-corpus-input-us-yuba-county-ca-california AND etalab-2.0",
+			"sources": ["invented-house-venue"],
+			"statement": null
+		},
+		{
+			"license": "CC-BY-4.0 AND LicenseRef-unchecked-corpus-input-us-who-s-on-first",
+			"sources": ["rendered-former-divisions"],
+			"statement": null
+		},
+		{
+			"license": "CC-BY-4.0 AND LicenseRef-unchecked-corpus-input-us-who-s-on-first AND ODbL-1.0",
+			"sources": ["coarse-placer-cn-units"],
+			"statement": null
+		},
+		{
+			"license": "CC-BY-4.0 AND LicenseRef-USGov-Public-Domain AND LicenseRef-unchecked-corpus-input-us-city-of-berkeley AND LicenseRef-unchecked-corpus-input-us-marin-county AND LicenseRef-unchecked-corpus-input-us-montana-state-library AND LicenseRef-unchecked-corpus-input-us-south-dakota-bureau-of-information-and-teleco AND LicenseRef-unchecked-corpus-input-us-us-property-building-5 AND etalab-2.0",
+			"sources": ["invented-po-box-cedex"],
+			"statement": null
+		},
+		{
+			"license": "CDLA-Permissive-2.0 — Overture Maps addresses over the Singapore Open Data Licence 1.0 (OneMap / Singapore Land Authority)",
+			"sources": ["rendered-sg-register"],
+			"statement": null
+		},
+		{
+			"license": "DL-DE-BY-2.0 AND DL-DE-ZERO-2.0 AND LicenseRef-unchecked-corpus-input-us-who-s-on-first",
+			"sources": ["rendered-de"],
+			"statement": null
+		},
+		{
+			"license": "etalab-2.0",
+			"sources": ["ban", "rendered-fr-admin-split", "rendered-fr-order"],
+			"statement": null
+		},
+		{
+			"license": "Licence Ouverte 1.0",
+			"sources": ["fr-finess-overseas"],
+			"statement": null
+		},
+		{
+			"license": "Licence Ouverte 2.0",
+			"sources": [
+				"ban-bl",
+				"ban-gf",
+				"ban-gp",
+				"ban-mf",
+				"ban-mq",
+				"ban-nc",
+				"ban-pf",
+				"ban-pm",
+				"ban-re",
+				"ban-yt",
+				"fr-annuaire-education-overseas"
+			],
+			"statement": null
+		},
+		{
+			"license": "LicenseRef-CC-BY-unstated-version",
+			"sources": ["opendata-az"],
+			"statement": null
+		},
+		{
+			"license": "LicenseRef-FO-Umhvorvisstovan-Brukstreytir",
+			"sources": ["adressur-fo"],
+			"statement": null
+		},
+		{
+			"license": "LicenseRef-IM-OGL",
+			"sources": ["landregistry-im"],
+			"statement": null
+		},
+		{
+			"license": "LicenseRef-Licencia-Datos-Abiertos-Uruguay-0.1",
+			"sources": ["ide-uy"],
+			"statement": null
+		},
+		{
+			"license": "LicenseRef-PDL-1.0 AND LicenseRef-unchecked-corpus-input-us-overture-maps-foundation",
+			"sources": ["houjin-jp"],
+			"statement": null
+		},
+		{
+			"license": "LicenseRef-unchecked-access-free-es-ministerio-de-sanidad",
+			"sources": ["es-sanidad-centros-ap"],
+			"statement": null
+		},
+		{
+			"license": "LicenseRef-unchecked-access-free-it-ministero-dell-istruzione-e-del-merito",
+			"sources": ["it-miur-scuole"],
+			"statement": null
+		},
+		{
+			"license": "LicenseRef-unchecked-access-free-kr-kr-professional-licensing-1 AND LicenseRef-unchecked-corpus-input-kr-ministry-of-the-interior-and-safety",
+			"sources": ["localdata-kr"],
+			"statement": null
+		},
+		{
+			"license": "LicenseRef-unchecked-access-free-us-us-health-1",
+			"sources": ["usgov-nppes"],
+			"statement": null
+		},
+		{
+			"license": "LicenseRef-unchecked-access-free-us-us-health-2",
+			"sources": ["usgov-hrsa-fqhc"],
+			"statement": null
+		},
+		{
+			"license": "LicenseRef-unchecked-corpus-input-ch-bundesamt-f-r-statistik-bfs",
+			"sources": ["rendered-ch"],
+			"statement": null
+		},
+		{
+			"license": "LicenseRef-unchecked-corpus-input-cn-hangzhou-deepseek-artificial-intelligence",
+			"sources": ["deepseek-kryptonite"],
+			"statement": null
+		},
+		{
+			"license": "LicenseRef-unchecked-corpus-input-fr-agence-du-num-rique-en-sant AND etalab-2.0",
+			"sources": ["fr-laposte-poincont", "nc-opt-agences"],
+			"statement": null
+		},
+		{
+			"license": "LicenseRef-unchecked-corpus-input-hr-dr-avna-geodetska-uprava",
+			"sources": ["rendered-hr"],
+			"statement": null
+		},
+		{
+			"license": "LicenseRef-unchecked-corpus-input-jp-japan-post AND LicenseRef-unchecked-corpus-input-us-overture-maps-foundation AND LicenseRef-unchecked-corpus-input-us-who-s-on-first",
+			"sources": ["overture-jp"],
+			"statement": null
+		},
+		{
+			"license": "LicenseRef-unchecked-corpus-input-kr-ministry-of-the-interior-and-safety",
+			"sources": ["juso-kr"],
+			"statement": null
+		},
+		{
+			"license": "LicenseRef-unchecked-corpus-input-li-liechtensteinische-landesverwaltung",
+			"sources": ["llv-li"],
+			"statement": null
+		},
+		{
+			"license": "LicenseRef-unchecked-corpus-input-us-new-york-department-of-state",
+			"sources": ["state-ny-notaries"],
+			"statement": null
+		},
+		{
+			"license": "LicenseRef-unchecked-corpus-input-us-overture-maps-foundation",
+			"sources": ["overture", "overture-latam"],
+			"statement": null
+		},
+		{
+			"license": "LicenseRef-unchecked-corpus-input-us-overture-maps-foundation AND LicenseRef-unchecked-corpus-input-us-who-s-on-first",
+			"sources": ["spliced-trailing-region-structured"],
+			"statement": null
+		},
+		{
+			"license": "LicenseRef-unchecked-corpus-input-us-overture-maps-foundation AND OGDL-Taiwan-1.0",
+			"sources": ["gcis-tw", "overture-tw"],
+			"statement": null
+		},
+		{
+			"license": "LicenseRef-unchecked-corpus-input-us-texas-secretary-of-state",
+			"sources": ["state-tx-notaries"],
+			"statement": null
+		},
+		{
+			"license": "LicenseRef-unchecked-corpus-input-us-u-s-census-bureau",
+			"sources": ["tiger"],
+			"statement": null
+		},
+		{
+			"license": "LicenseRef-unchecked-corpus-input-us-u-s-geological-survey",
+			"sources": ["usgov-usgs-structures"],
+			"statement": null
+		},
+		{
+			"license": "LicenseRef-unchecked-corpus-input-us-who-s-on-first",
+			"sources": [
+				"rendered-prominent-places",
+				"rendered-us-city-county",
+				"rendered-us-city-state",
+				"rendered-us-county",
+				"wof-admin",
+				"wof-postalcode"
+			],
+			"statement": null
+		},
+		{
+			"license": "none-recorded-on-rows",
+			"sources": ["invented-anchor-absorption"],
+			"statement": null
+		},
+		{
+			"license": "ODbL-1.0",
+			"sources": [
+				"coarse-placer-cn-units",
+				"osm-ae",
+				"osm-al",
+				"osm-am",
+				"osm-ao",
+				"osm-ar",
+				"osm-aw",
+				"osm-az",
+				"osm-ba",
+				"osm-bb",
+				"osm-bd",
+				"osm-bh",
+				"osm-bm",
+				"osm-bn",
+				"osm-bs",
+				"osm-bt",
+				"osm-bw",
+				"osm-by",
+				"osm-bz",
+				"osm-cd",
+				"osm-ci",
+				"osm-cl",
+				"osm-co",
+				"osm-cr",
+				"osm-cu",
+				"osm-cw",
+				"osm-do",
+				"osm-dz",
+				"osm-ec",
+				"osm-eg",
+				"osm-ge",
+				"osm-gg",
+				"osm-gh",
+				"osm-gl",
+				"osm-gt",
+				"osm-hk",
+				"osm-ht",
+				"osm-id",
+				"osm-in",
+				"osm-iq",
+				"osm-ir",
+				"osm-je",
+				"osm-jm",
+				"osm-jo",
+				"osm-ke",
+				"osm-kg",
+				"osm-kh",
+				"osm-kw",
+				"osm-kz",
+				"osm-lb",
+				"osm-lk",
+				"osm-lr",
+				"osm-ma",
+				"osm-md",
+				"osm-me",
+				"osm-mg",
+				"osm-mk",
+				"osm-mm",
+				"osm-mn",
+				"osm-mo",
+				"osm-mt",
+				"osm-mv",
+				"osm-my",
+				"osm-mz",
+				"osm-na",
+				"osm-ng",
+				"osm-np",
+				"osm-om",
+				"osm-pa",
+				"osm-pe",
+				"osm-pf",
+				"osm-ph",
+				"osm-pk",
+				"osm-pr",
+				"osm-py",
+				"osm-qa",
+				"osm-rs",
+				"osm-ru",
+				"osm-rw",
+				"osm-sa",
+				"osm-sm",
+				"osm-sn",
+				"osm-sr",
+				"osm-sv",
+				"osm-th",
+				"osm-tj",
+				"osm-tm",
+				"osm-tn",
+				"osm-tt",
+				"osm-tz",
+				"osm-ua",
+				"osm-ug",
+				"osm-uz",
+				"osm-ve",
+				"osm-vi",
+				"osm-vn",
+				"osm-zm",
+				"osm-zw",
+				"rendered-bd-register",
+				"rendered-pk-register",
+				"spliced-sub-venue"
+			],
+			"statement": "© OpenStreetMap contributors. Data licensed under the Open Database License (ODbL) 1.0 (https://opendatacommons.org/licenses/odbl/1-0/); see https://www.openstreetmap.org/copyright."
+		},
+		{
+			"license": "OGL-UK-3.0",
+			"sources": ["rendered-gb-os-open"],
+			"statement": null
+		},
+		{
+			"license": "OpenAddresses and National Address Database US (non-VT) skeletons + injected USPS Pub-28 C2 unit designators",
+			"sources": ["spliced-unit-v30"],
+			"statement": null
+		},
+		{
+			"license": "OpenAddresses and National Address Database US (non-VT) skeletons, street split via USPS Pub-28 C1/C2 (codex)",
+			"sources": ["spliced-affix"],
+			"statement": null
+		},
+		{
+			"license": "OpenAddresses and National Address Database US (non-VT) skeletons; terminal suffix labels via USPS Pub-28 codex; venue shell from HRSA site names (US public domain)",
+			"sources": ["spliced-suffix-boundary"],
+			"statement": null
+		},
+		{
+			"license": "OpenAddresses multi-locale and National Address Database US skeletons + injected ISO-3166 country surface forms (codex)",
+			"sources": ["spliced-country"],
+			"statement": null
+		},
+		{
+			"license": "OpenAddresses PT tuples, rendered native-order — see ingest SOURCES",
+			"sources": ["rendered-pt"],
+			"statement": null
+		},
+		{
+			"license": "OpenAddresses SK tuples, rendered native-order — see ingest SOURCES",
+			"sources": ["rendered-sk"],
+			"statement": null
+		},
+		{
+			"license": "Public Domain",
+			"sources": ["bsp-gu"],
+			"statement": null
+		},
+		{
+			"license": "Synthetic — bare-postcode; postcodes from OpenAddresses (per-source attribution in the model card)",
+			"sources": ["codex-bare-postcode"],
+			"statement": null
+		},
+		{
+			"license": "Synthetic — cz-pcfirst-preposition; (street, number, postcode, city) from OpenAddresses CZ (per-source attribution in the model card)",
+			"sources": ["rendered-cz-pcfirst-preposition-v21"],
+			"statement": null
+		},
+		{
+			"license": "Synthetic — derived from CC-BY / public-domain input tuples",
+			"sources": ["invented-po-box-military"],
+			"statement": null
+		},
+		{
+			"license": "Synthetic — fr-bare-street; (street, number, city) from BAN (Base Adresse Nationale, Licence Ouverte)",
+			"sources": ["fragment-fr-bare-street-v22"],
+			"statement": null
+		},
+		{
+			"license": "Synthetic — fr-fragment; (street, commune) from BAN (Base Adresse Nationale, Licence Ouverte)",
+			"sources": ["fragment-fr"],
+			"statement": null
+		},
+		{
+			"license": "Synthetic — fragment-assay; street/number/city from OpenAddresses no",
+			"sources": ["fragment-assay"],
+			"statement": null
+		},
+		{
+			"license": "Synthetic — nl-postcode; (street, number, postcode, city) from OpenAddresses NL (per-source attribution in the model card)",
+			"sources": ["rendered-nl-postcode"],
+			"statement": null
+		},
+		{
+			"license": "Synthetic — no-fragment; (street, number, postcode, city) from OpenAddresses NO / Kartverket",
+			"sources": ["fragment-no"],
+			"statement": null
+		},
+		{
+			"license": "Synthetic — OpenStreetMap venue + sub-venue names (ODbL, © OpenStreetMap contributors) and Overture Places names (CDLA-Permissive-2.0) over OpenAddresses / BAN / US situs / OS OpenData (OGL-UK-3.0) address skeletons",
+			"sources": ["spliced-sub-venue"],
+			"statement": null
+		},
+		{
+			"license": "Synthetic — si-bare-village; (village, number, postcode) from OpenAddresses SI (per-source attribution in the model card)",
+			"sources": ["rendered-si-bare-village"],
+			"statement": null
+		},
+		{
+			"license": "Synthetic — trailing-region; (locality, region) ancestor pairs from WOF (CC0/ODC-By per source)",
+			"sources": ["spliced-trailing-region-ca-bare", "spliced-trailing-region-es-v28", "spliced-trailing-region-us"],
+			"statement": null
+		},
+		{
+			"license": "TIGER/Line 2023 EDGES (US Census, public domain) real street pairs; National Address Database (public domain) Cook IL and Morris NJ zip-to-city tails",
+			"sources": ["invented-intersection"],
+			"statement": null
+		}
+	],
+	"corpusVersion": "v0.9.3-compact",
+	"corpusManifestDigest": "cef65ef44bf367fbd54342eca30eedb01286455eea6a25e50944d62dd8bd0d42",
+	"config": "packages/corpus/data/training-configs/v9.3.0-bytestem-global-v093-s42.yaml",
+	"seed": 43,
+	"drawsRequested": 40960000,
+	"drawsRealized": 40960000,
+	"admittedCountries": 247,
+	"countriesDrawingRows": 247,
+	"admittedCountriesDrawingZero": [],
+	"sources": [
+		{
+			"source": "wof-admin",
+			"corpusRows": 6845837,
+			"license": "LicenseRef-unchecked-corpus-input-us-who-s-on-first",
+			"weight": 1,
+			"drawnRows": 7597252,
+			"emittedRows": 7597252,
+			"augmentExcluded": false,
+			"excludedBecause": null
+		},
+		{
+			"source": "ban",
+			"corpusRows": 11146447,
+			"license": "etalab-2.0",
+			"weight": 1,
+			"drawnRows": 2430778,
+			"emittedRows": 2430778,
+			"augmentExcluded": false,
+			"excludedBecause": null
+		},
+		{
+			"source": "usgov-nppes",
+			"corpusRows": 9422896,
+			"license": "LicenseRef-unchecked-access-free-us-us-health-1",
+			"weight": 1,
+			"drawnRows": 2278354,
+			"emittedRows": 2278354,
+			"augmentExcluded": false,
+			"excludedBecause": null
+		},
+		{
+			"source": "osm-ru",
+			"corpusRows": 2000177,
+			"license": "ODbL-1.0",
+			"weight": 1,
+			"drawnRows": 2238604,
+			"emittedRows": 2238604,
+			"augmentExcluded": false,
+			"excludedBecause": null
+		},
+		{
+			"source": "usgov-nad",
+			"corpusRows": 8175464,
+			"license": "LicenseRef-USGov-Public-Domain",
+			"weight": 1,
+			"drawnRows": 2153606,
+			"emittedRows": 2153606,
+			"augmentExcluded": false,
+			"excludedBecause": null
+		},
+		{
+			"source": "overture",
+			"corpusRows": 1775362,
+			"license": "LicenseRef-unchecked-corpus-input-us-overture-maps-foundation",
+			"weight": 1,
+			"drawnRows": 1797365,
+			"emittedRows": 1797365,
+			"augmentExcluded": false,
+			"excludedBecause": null
+		},
+		{
+			"source": "tiger",
+			"corpusRows": 5023125,
+			"license": "LicenseRef-unchecked-corpus-input-us-u-s-census-bureau",
+			"weight": 1,
+			"drawnRows": 1772846,
+			"emittedRows": 1772846,
+			"augmentExcluded": false,
+			"excludedBecause": null
+		},
+		{
+			"source": "overture-latam",
+			"corpusRows": 3134832,
+			"license": "LicenseRef-unchecked-corpus-input-us-overture-maps-foundation",
+			"weight": 1,
+			"drawnRows": 1457947,
+			"emittedRows": 1457947,
+			"augmentExcluded": false,
+			"excludedBecause": null
+		},
+		{
+			"source": "overture-tw",
+			"corpusRows": 2020000,
+			"license": "LicenseRef-unchecked-corpus-input-us-overture-maps-foundation AND OGDL-Taiwan-1.0",
+			"weight": 1,
+			"drawnRows": 1227156,
+			"emittedRows": 1227156,
+			"augmentExcluded": true,
+			"excludedBecause": null
+		},
+		{
+			"source": "juso-kr",
+			"corpusRows": 2020000,
+			"license": "LicenseRef-unchecked-corpus-input-kr-ministry-of-the-interior-and-safety",
+			"weight": 1,
+			"drawnRows": 1226348,
+			"emittedRows": 1226348,
+			"augmentExcluded": true,
+			"excludedBecause": null
+		},
+		{
+			"source": "overture-jp",
+			"corpusRows": 2020054,
+			"license": "LicenseRef-unchecked-corpus-input-jp-japan-post AND LicenseRef-unchecked-corpus-input-us-overture-maps-foundation AND LicenseRef-unchecked-corpus-input-us-who-s-on-first",
+			"weight": 1,
+			"drawnRows": 1224633,
+			"emittedRows": 1224633,
+			"augmentExcluded": true,
+			"excludedBecause": null
+		},
+		{
+			"source": "gleif-lei",
+			"corpusRows": 1445244,
+			"license": "CC0-1.0",
+			"weight": 1,
+			"drawnRows": 1055492,
+			"emittedRows": 1055492,
+			"augmentExcluded": false,
+			"excludedBecause": null
+		},
+		{
+			"source": "rendered-gb-os-open",
+			"corpusRows": 800000,
+			"license": "OGL-UK-3.0",
+			"weight": 1,
+			"drawnRows": 890885,
+			"emittedRows": 890885,
+			"augmentExcluded": false,
+			"excludedBecause": null
+		},
+		{
+			"source": "rendered-pt",
+			"corpusRows": 800000,
+			"license": "OpenAddresses PT tuples, rendered native-order — see ingest SOURCES",
+			"weight": 1,
+			"drawnRows": 890624,
+			"emittedRows": 890624,
+			"augmentExcluded": false,
+			"excludedBecause": null
+		},
+		{
+			"source": "state-tx-notaries",
+			"corpusRows": 511308,
+			"license": "LicenseRef-unchecked-corpus-input-us-texas-secretary-of-state",
+			"weight": 1,
+			"drawnRows": 712232,
+			"emittedRows": 712232,
+			"augmentExcluded": false,
+			"excludedBecause": null
+		},
+		{
+			"source": "localdata-kr",
+			"corpusRows": 600000,
+			"license": "LicenseRef-unchecked-access-free-kr-kr-professional-licensing-1 AND LicenseRef-unchecked-corpus-input-kr-ministry-of-the-interior-and-safety",
+			"weight": 1,
+			"drawnRows": 658818,
+			"emittedRows": 658818,
+			"augmentExcluded": true,
+			"excludedBecause": null
+		},
+		{
+			"source": "houjin-jp",
+			"corpusRows": 600000,
+			"license": "LicenseRef-PDL-1.0 AND LicenseRef-unchecked-corpus-input-us-overture-maps-foundation",
+			"weight": 1,
+			"drawnRows": 658474,
+			"emittedRows": 658474,
+			"augmentExcluded": true,
+			"excludedBecause": null
+		},
+		{
+			"source": "usgov-usgs-structures",
+			"corpusRows": 421003,
+			"license": "LicenseRef-unchecked-corpus-input-us-u-s-geological-survey",
+			"weight": 1,
+			"drawnRows": 656978,
+			"emittedRows": 656978,
+			"augmentExcluded": false,
+			"excludedBecause": null
+		},
+		{
+			"source": "lv-varis",
+			"corpusRows": 550632,
+			"license": "CC-BY-4.0",
+			"weight": 1,
+			"drawnRows": 608851,
+			"emittedRows": 608851,
+			"augmentExcluded": false,
+			"excludedBecause": null
+		},
+		{
+			"source": "rendered-ch",
+			"corpusRows": 500000,
+			"license": "LicenseRef-unchecked-corpus-input-ch-bundesamt-f-r-statistik-bfs",
+			"weight": 1,
+			"drawnRows": 559965,
+			"emittedRows": 559965,
+			"augmentExcluded": false,
+			"excludedBecause": null
+		},
+		{
+			"source": "rendered-nz",
+			"corpusRows": 499148,
+			"license": "CC-BY-4.0",
+			"weight": 1,
+			"drawnRows": 558849,
+			"emittedRows": 558849,
+			"augmentExcluded": false,
+			"excludedBecause": null
+		},
+		{
+			"source": "gcis-tw",
+			"corpusRows": 500000,
+			"license": "LicenseRef-unchecked-corpus-input-us-overture-maps-foundation AND OGDL-Taiwan-1.0",
+			"weight": 1,
+			"drawnRows": 548837,
+			"emittedRows": 548837,
+			"augmentExcluded": true,
+			"excludedBecause": null
+		},
+		{
+			"source": "wof-postalcode",
+			"corpusRows": 431515,
+			"license": "LicenseRef-unchecked-corpus-input-us-who-s-on-first",
+			"weight": 1,
+			"drawnRows": 462681,
+			"emittedRows": 462681,
+			"augmentExcluded": false,
+			"excludedBecause": null
+		},
+		{
+			"source": "ban-re",
+			"corpusRows": 123796,
+			"license": "Licence Ouverte 2.0",
+			"weight": 1,
+			"drawnRows": 392837,
+			"emittedRows": 392837,
+			"augmentExcluded": false,
+			"excludedBecause": null
+		},
+		{
+			"source": "geonames-features",
+			"corpusRows": 350905,
+			"license": "CC-BY-4.0",
+			"weight": 1,
+			"drawnRows": 385016,
+			"emittedRows": 385016,
+			"augmentExcluded": false,
+			"excludedBecause": null
+		},
+		{
+			"source": "rendered-hr",
+			"corpusRows": 300000,
+			"license": "LicenseRef-unchecked-corpus-input-hr-dr-avna-geodetska-uprava",
+			"weight": 1,
+			"drawnRows": 336071,
+			"emittedRows": 336071,
+			"augmentExcluded": false,
+			"excludedBecause": null
+		},
+		{
+			"source": "ban-mq",
+			"corpusRows": 60066,
+			"license": "Licence Ouverte 2.0",
+			"weight": 1,
+			"drawnRows": 291701,
+			"emittedRows": 291701,
+			"augmentExcluded": false,
+			"excludedBecause": null
+		},
+		{
+			"source": "ban-gp",
+			"corpusRows": 55389,
+			"license": "Licence Ouverte 2.0",
+			"weight": 1,
+			"drawnRows": 282261,
+			"emittedRows": 282261,
+			"augmentExcluded": false,
+			"excludedBecause": null
+		},
+		{
+			"source": "rendered-prominent-places",
+			"corpusRows": 42104,
+			"license": "LicenseRef-unchecked-corpus-input-us-who-s-on-first",
+			"weight": 0.01,
+			"drawnRows": 261354,
+			"emittedRows": 261354,
+			"augmentExcluded": false,
+			"excludedBecause": null
+		},
+		{
+			"source": "wikidata-vital-places",
+			"corpusRows": 222471,
+			"license": "CC0-1.0",
+			"weight": 1,
+			"drawnRows": 246118,
+			"emittedRows": 246118,
+			"augmentExcluded": false,
+			"excludedBecause": null
+		},
+		{
+			"source": "fragment-assay",
+			"corpusRows": 221335,
+			"license": "Synthetic — fragment-assay; street/number/city from OpenAddresses no",
+			"weight": 1,
+			"drawnRows": 241191,
+			"emittedRows": 241191,
+			"augmentExcluded": false,
+			"excludedBecause": null
+		},
+		{
+			"source": "state-ny-notaries",
+			"corpusRows": 31354,
+			"license": "LicenseRef-unchecked-corpus-input-us-new-york-department-of-state",
+			"weight": 1,
+			"drawnRows": 232995,
+			"emittedRows": 232995,
+			"augmentExcluded": false,
+			"excludedBecause": null
+		},
+		{
+			"source": "invented-house-venue",
+			"corpusRows": 197725,
+			"license": "CC-BY-4.0 AND LicenseRef-unchecked-corpus-input-us-advanced-gis-lab-data-from-lassen-county-asse AND LicenseRef-unchecked-corpus-input-us-alachua-county-gis-alachuacountygis-florida AND LicenseRef-unchecked-corpus-input-us-alpine-county-california AND LicenseRef-unchecked-corpus-input-us-amador-county-information-technology-departme AND LicenseRef-unchecked-corpus-input-us-athens-clarke-county-gis-georgia AND LicenseRef-unchecked-corpus-input-us-baker-county-fl-florida AND LicenseRef-unchecked-corpus-input-us-bay-county-gis-division-florida AND LicenseRef-unchecked-corpus-input-us-broward-county-gis-bcgis-florida AND LicenseRef-unchecked-corpus-input-us-butte-county-california AND LicenseRef-unchecked-corpus-input-us-carson-city-nevada-consolidated-municipality AND LicenseRef-unchecked-corpus-input-us-charlotte-county-florida AND LicenseRef-unchecked-corpus-input-us-citrus-county-board-of-county-commissioners-f AND LicenseRef-unchecked-corpus-input-us-city-and-county-of-san-francisco-california AND LicenseRef-unchecked-corpus-input-us-city-of-jacksonville-duval-county-florida AND LicenseRef-unchecked-corpus-input-us-city-of-new-york-office-of-technology-and-inn AND LicenseRef-unchecked-corpus-input-us-city-of-scranton-gis-pennsylvania AND LicenseRef-unchecked-corpus-input-us-clay-county-florida AND LicenseRef-unchecked-corpus-input-us-collier-county-growth-management-department-g AND LicenseRef-unchecked-corpus-input-us-columbia-county-florida AND LicenseRef-unchecked-corpus-input-us-contra-costa-county-california AND LicenseRef-unchecked-corpus-input-us-county-of-alameda-california AND LicenseRef-unchecked-corpus-input-us-county-of-calaveras-gis-california AND LicenseRef-unchecked-corpus-input-us-county-of-colusa-california AND LicenseRef-unchecked-corpus-input-us-county-of-fresno-california AND LicenseRef-unchecked-corpus-input-us-county-of-kern-california AND LicenseRef-unchecked-corpus-input-us-county-of-los-angeles-california AND LicenseRef-unchecked-corpus-input-us-county-of-monterey-california AND LicenseRef-unchecked-corpus-input-us-county-of-nevada-california AND LicenseRef-unchecked-corpus-input-us-county-of-orange-oc-public-works-oc-survey-ge AND LicenseRef-unchecked-corpus-input-us-county-of-riverside-rcit-sheriff-usps-assesso AND LicenseRef-unchecked-corpus-input-us-county-of-san-benito-california AND LicenseRef-unchecked-corpus-input-us-county-of-san-joaquin-california AND LicenseRef-unchecked-corpus-input-us-county-of-san-mateo-psc-isd-gis-california AND LicenseRef-unchecked-corpus-input-us-county-of-santa-barbara-regional-fire-communi AND LicenseRef-unchecked-corpus-input-us-county-of-santa-clara-california AND LicenseRef-unchecked-corpus-input-us-county-of-shasta-california AND LicenseRef-unchecked-corpus-input-us-county-of-sonoma-california AND LicenseRef-unchecked-corpus-input-us-dekalb-county-gis-georgia AND LicenseRef-unchecked-corpus-input-us-del-norte-county-assessor-s-office-california AND LicenseRef-unchecked-corpus-input-us-desoto-county-mississippi-dcms-gis AND LicenseRef-unchecked-corpus-input-us-desoto-county-served-by-horner-shifrin-skyvie AND LicenseRef-unchecked-corpus-input-us-flagler-county-board-of-county-commissioners AND LicenseRef-unchecked-corpus-input-us-florida-department-of-revenue AND LicenseRef-unchecked-corpus-input-us-florida-department-of-revenue-marion-county-m AND LicenseRef-unchecked-corpus-input-us-glenn-county-gis-california AND LicenseRef-unchecked-corpus-input-us-hardee-county-gis-florida AND LicenseRef-unchecked-corpus-input-us-hendry-county-robert-elsesser-hendryfla-net-f AND LicenseRef-unchecked-corpus-input-us-highlands-county-fl-florida AND LicenseRef-unchecked-corpus-input-us-hillsborough-county-florida AND LicenseRef-unchecked-corpus-input-us-humboldt-county-gis-california AND LicenseRef-unchecked-corpus-input-us-imperial-county-california AND LicenseRef-unchecked-corpus-input-us-indian-river-county-gis-ircgis-florida AND LicenseRef-unchecked-corpus-input-us-inyo-county-california AND LicenseRef-unchecked-corpus-input-us-jackson-county-oregon-gis AND LicenseRef-unchecked-corpus-input-us-kings-county-california AND LicenseRef-unchecked-corpus-input-us-lake-county-board-of-county-commissioners-lak AND LicenseRef-unchecked-corpus-input-us-lake-county-i-t-dept-california AND LicenseRef-unchecked-corpus-input-us-manatee-county-florida AND LicenseRef-unchecked-corpus-input-us-marin-county AND LicenseRef-unchecked-corpus-input-us-martin-county-florida AND LicenseRef-unchecked-corpus-input-us-massgis-bureau-of-geographic-information-comm AND LicenseRef-unchecked-corpus-input-us-mendocino-county-information-services-departm AND LicenseRef-unchecked-corpus-input-us-merced-county-california AND LicenseRef-unchecked-corpus-input-us-miami-dade-county-florida AND LicenseRef-unchecked-corpus-input-us-minnesota-geospatial-information-office-mngeo AND LicenseRef-unchecked-corpus-input-us-mississippi-automated-resource-information-sy AND LicenseRef-unchecked-corpus-input-us-modoc-county-reach-parcels-service-california AND LicenseRef-unchecked-corpus-input-us-napa-county-california AND LicenseRef-unchecked-corpus-input-us-nassau-county-property-appraiser-s-office-ncp AND LicenseRef-unchecked-corpus-input-us-oakland-county-michigan AND LicenseRef-unchecked-corpus-input-us-okaloosa-county-florida AND LicenseRef-unchecked-corpus-input-us-orange-county-fl-orange-county-florida AND LicenseRef-unchecked-corpus-input-us-oregon-geospatial-enterprise-office-geohub-or AND LicenseRef-unchecked-corpus-input-us-osceolagis-osceola-county-florida AND LicenseRef-unchecked-corpus-input-us-overture-maps-foundation AND LicenseRef-unchecked-corpus-input-us-palm-beach-county-pbcgov-gis-florida AND LicenseRef-unchecked-corpus-input-us-pasco-county-pascogisonline-florida AND LicenseRef-unchecked-corpus-input-us-pinellas-county-safety-and-emergency-services AND LicenseRef-unchecked-corpus-input-us-plumas-county-california AND LicenseRef-unchecked-corpus-input-us-polk-county-florida-gis-polk-county-net AND LicenseRef-unchecked-corpus-input-us-putnam-county-gis-amanda-gabriel-pcgis-florid AND LicenseRef-unchecked-corpus-input-us-sacramento-county-california AND LicenseRef-unchecked-corpus-input-us-san-bernardino-county-california AND LicenseRef-unchecked-corpus-input-us-santa-rosa-county-bocc-it-gis-department-flor AND LicenseRef-unchecked-corpus-input-us-sarasota-county-florida AND LicenseRef-unchecked-corpus-input-us-seminole-county-florida AND LicenseRef-unchecked-corpus-input-us-sierra-county-california AND LicenseRef-unchecked-corpus-input-us-siskiyou-county-california AND LicenseRef-unchecked-corpus-input-us-solano-county-maintained-by-geographic-techno AND LicenseRef-unchecked-corpus-input-us-st-johns-county-gis-division-florida AND LicenseRef-unchecked-corpus-input-us-st-lucie-county-slcgis-florida AND LicenseRef-unchecked-corpus-input-us-state-of-colorado-governor-s-office-of-inform AND LicenseRef-unchecked-corpus-input-us-sutter-county-california AND LicenseRef-unchecked-corpus-input-us-tallahassee-leon-county-gis-tlcgis-lcdsem-cot AND LicenseRef-unchecked-corpus-input-us-trinity-county-planning-department-california AND LicenseRef-unchecked-corpus-input-us-tulare-county-california AND LicenseRef-unchecked-corpus-input-us-tuolumne-county-california AND LicenseRef-unchecked-corpus-input-us-u-s-department-of-transportation AND LicenseRef-unchecked-corpus-input-us-volusia-county-fl-florida AND LicenseRef-unchecked-corpus-input-us-walton-county-gis-department-florida AND LicenseRef-unchecked-corpus-input-us-waupaca-county-land-information-wisconsin AND LicenseRef-unchecked-corpus-input-us-yolo-county-gis-cooperative-county-of-yolo-ca AND LicenseRef-unchecked-corpus-input-us-yuba-county-ca-california AND etalab-2.0",
+			"weight": 1,
+			"drawnRows": 220991,
+			"emittedRows": 220991,
+			"augmentExcluded": false,
+			"excludedBecause": null
+		},
+		{
+			"source": "rendered-de",
+			"corpusRows": 200000,
+			"license": "DL-DE-BY-2.0 AND DL-DE-ZERO-2.0 AND LicenseRef-unchecked-corpus-input-us-who-s-on-first",
+			"weight": 1,
+			"drawnRows": 217017,
+			"emittedRows": 217017,
+			"augmentExcluded": false,
+			"excludedBecause": null
+		},
+		{
+			"source": "ban-gf",
+			"corpusRows": 25075,
+			"license": "Licence Ouverte 2.0",
+			"weight": 1,
+			"drawnRows": 203929,
+			"emittedRows": 203929,
+			"augmentExcluded": false,
+			"excludedBecause": null
+		},
+		{
+			"source": "ban-yt",
+			"corpusRows": 22634,
+			"license": "Licence Ouverte 2.0",
+			"weight": 1,
+			"drawnRows": 193933,
+			"emittedRows": 193933,
+			"augmentExcluded": false,
+			"excludedBecause": null
+		},
+		{
+			"source": "rendered-us-city-county",
+			"corpusRows": 157069,
+			"license": "LicenseRef-unchecked-corpus-input-us-who-s-on-first",
+			"weight": 1,
+			"drawnRows": 176211,
+			"emittedRows": 176211,
+			"augmentExcluded": false,
+			"excludedBecause": null
+		},
+		{
+			"source": "rendered-us-city-state",
+			"corpusRows": 157069,
+			"license": "LicenseRef-unchecked-corpus-input-us-who-s-on-first",
+			"weight": 1,
+			"drawnRows": 175966,
+			"emittedRows": 175966,
+			"augmentExcluded": false,
+			"excludedBecause": null
+		},
+		{
+			"source": "rendered-lu",
+			"corpusRows": 150000,
+			"license": "CC0-1.0",
+			"weight": 1,
+			"drawnRows": 167974,
+			"emittedRows": 167974,
+			"augmentExcluded": false,
+			"excludedBecause": null
+		},
+		{
+			"source": "rendered-sk",
+			"corpusRows": 150000,
+			"license": "OpenAddresses SK tuples, rendered native-order — see ingest SOURCES",
+			"weight": 1,
+			"drawnRows": 166257,
+			"emittedRows": 166257,
+			"augmentExcluded": false,
+			"excludedBecause": null
+		},
+		{
+			"source": "gnaf",
+			"corpusRows": 149969,
+			"license": "CC-BY-4.0",
+			"weight": 1,
+			"drawnRows": 165451,
+			"emittedRows": 165451,
+			"augmentExcluded": false,
+			"excludedBecause": null
+		},
+		{
+			"source": "fragment-fr",
+			"corpusRows": 144865,
+			"license": "Synthetic — fr-fragment; (street, commune) from BAN (Base Adresse Nationale, Licence Ouverte)",
+			"weight": 1,
+			"drawnRows": 162067,
+			"emittedRows": 162067,
+			"augmentExcluded": false,
+			"excludedBecause": null
+		},
+		{
+			"source": "rendered-sg-register",
+			"corpusRows": 142083,
+			"license": "CDLA-Permissive-2.0 — Overture Maps addresses over the Singapore Open Data Licence 1.0 (OneMap / Singapore Land Authority)",
+			"weight": 1,
+			"drawnRows": 158435,
+			"emittedRows": 158435,
+			"augmentExcluded": false,
+			"excludedBecause": null
+		},
+		{
+			"source": "spliced-sub-venue",
+			"corpusRows": 120000,
+			"license": "Synthetic — OpenStreetMap venue + sub-venue names (ODbL, © OpenStreetMap contributors) and Overture Places names (CDLA-Permissive-2.0) over OpenAddresses / BAN / US situs / OS OpenData (OGL-UK-3.0) address skeletons",
+			"weight": 1,
+			"drawnRows": 133677,
+			"emittedRows": 133677,
+			"augmentExcluded": false,
+			"excludedBecause": null
+		},
+		{
+			"source": "spliced-affix",
+			"corpusRows": 90000,
+			"license": "OpenAddresses and National Address Database US (non-VT) skeletons, street split via USPS Pub-28 C1/C2 (codex)",
+			"weight": 1,
+			"drawnRows": 98534,
+			"emittedRows": 98534,
+			"augmentExcluded": false,
+			"excludedBecause": null
+		},
+		{
+			"source": "ban-bl",
+			"corpusRows": 3081,
+			"license": "Licence Ouverte 2.0",
+			"weight": 1,
+			"drawnRows": 92253,
+			"emittedRows": 92253,
+			"augmentExcluded": false,
+			"excludedBecause": null
+		},
+		{
+			"source": "ban-mf",
+			"corpusRows": 2932,
+			"license": "Licence Ouverte 2.0",
+			"weight": 1,
+			"drawnRows": 90000,
+			"emittedRows": 90000,
+			"augmentExcluded": false,
+			"excludedBecause": null
+		},
+		{
+			"source": "osm-pk",
+			"corpusRows": 81501,
+			"license": "ODbL-1.0",
+			"weight": 1,
+			"drawnRows": 89972,
+			"emittedRows": 89972,
+			"augmentExcluded": false,
+			"excludedBecause": null
+		},
+		{
+			"source": "rendered-pk-register",
+			"corpusRows": 80081,
+			"license": "ODbL-1.0",
+			"weight": 1,
+			"drawnRows": 88789,
+			"emittedRows": 88789,
+			"augmentExcluded": false,
+			"excludedBecause": null
+		},
+		{
+			"source": "ban-pf",
+			"corpusRows": 2627,
+			"license": "Licence Ouverte 2.0",
+			"weight": 1,
+			"drawnRows": 86134,
+			"emittedRows": 86134,
+			"augmentExcluded": false,
+			"excludedBecause": null
+		},
+		{
+			"source": "osm-vn",
+			"corpusRows": 68971,
+			"license": "ODbL-1.0",
+			"weight": 1,
+			"drawnRows": 76885,
+			"emittedRows": 76885,
+			"augmentExcluded": false,
+			"excludedBecause": null
+		},
+		{
+			"source": "fragment-fr-bare-street-v22",
+			"corpusRows": 64122,
+			"license": "Synthetic — fr-bare-street; (street, number, city) from BAN (Base Adresse Nationale, Licence Ouverte)",
+			"weight": 1,
+			"drawnRows": 71760,
+			"emittedRows": 71760,
+			"augmentExcluded": false,
+			"excludedBecause": null
+		},
+		{
+			"source": "cordis",
+			"corpusRows": 64980,
+			"license": "CC-BY-4.0",
+			"weight": 1,
+			"drawnRows": 68704,
+			"emittedRows": 68704,
+			"augmentExcluded": false,
+			"excludedBecause": null
+		},
+		{
+			"source": "rendered-fr-admin-split",
+			"corpusRows": 60000,
+			"license": "etalab-2.0",
+			"weight": 1,
+			"drawnRows": 66830,
+			"emittedRows": 66830,
+			"augmentExcluded": false,
+			"excludedBecause": null
+		},
+		{
+			"source": "osm-in",
+			"corpusRows": 57604,
+			"license": "ODbL-1.0",
+			"weight": 1,
+			"drawnRows": 63311,
+			"emittedRows": 63311,
+			"augmentExcluded": false,
+			"excludedBecause": null
+		},
+		{
+			"source": "osm-id",
+			"corpusRows": 56396,
+			"license": "ODbL-1.0",
+			"weight": 1,
+			"drawnRows": 61188,
+			"emittedRows": 61188,
+			"augmentExcluded": false,
+			"excludedBecause": null
+		},
+		{
+			"source": "ban-pm",
+			"corpusRows": 1104,
+			"license": "Licence Ouverte 2.0",
+			"weight": 1,
+			"drawnRows": 60737,
+			"emittedRows": 60737,
+			"augmentExcluded": false,
+			"excludedBecause": null
+		},
+		{
+			"source": "rendered-cz-pcfirst-preposition-v21",
+			"corpusRows": 51037,
+			"license": "Synthetic — cz-pcfirst-preposition; (street, number, postcode, city) from OpenAddresses CZ (per-source attribution in the model card)",
+			"weight": 1,
+			"drawnRows": 56564,
+			"emittedRows": 56564,
+			"augmentExcluded": false,
+			"excludedBecause": null
+		},
+		{
+			"source": "ban-nc",
+			"corpusRows": 51701,
+			"license": "Licence Ouverte 2.0",
+			"weight": 1,
+			"drawnRows": 56288,
+			"emittedRows": 56288,
+			"augmentExcluded": false,
+			"excludedBecause": null
+		},
+		{
+			"source": "osm-md",
+			"corpusRows": 50000,
+			"license": "ODbL-1.0",
+			"weight": 1,
+			"drawnRows": 56104,
+			"emittedRows": 56104,
+			"augmentExcluded": false,
+			"excludedBecause": null
+		},
+		{
+			"source": "osm-eg",
+			"corpusRows": 50000,
+			"license": "ODbL-1.0",
+			"weight": 1,
+			"drawnRows": 56009,
+			"emittedRows": 56009,
+			"augmentExcluded": false,
+			"excludedBecause": null
+		},
+		{
+			"source": "spliced-unit-v30",
+			"corpusRows": 50000,
+			"license": "OpenAddresses and National Address Database US (non-VT) skeletons + injected USPS Pub-28 C2 unit designators",
+			"weight": 1,
+			"drawnRows": 55989,
+			"emittedRows": 55989,
+			"augmentExcluded": false,
+			"excludedBecause": null
+		},
+		{
+			"source": "rendered-fr-order",
+			"corpusRows": 50000,
+			"license": "etalab-2.0",
+			"weight": 1,
+			"drawnRows": 55976,
+			"emittedRows": 55976,
+			"augmentExcluded": false,
+			"excludedBecause": null
+		},
+		{
+			"source": "invented-anchor-absorption",
+			"corpusRows": 50000,
+			"license": "none-recorded-on-rows",
+			"weight": 1,
+			"drawnRows": 55873,
+			"emittedRows": 55873,
+			"augmentExcluded": false,
+			"excludedBecause": null
+		},
+		{
+			"source": "ads",
+			"corpusRows": 50000,
+			"license": "CC0-1.0",
+			"weight": 1,
+			"drawnRows": 55471,
+			"emittedRows": 55471,
+			"augmentExcluded": false,
+			"excludedBecause": null
+		},
+		{
+			"source": "invented-po-box-cedex",
+			"corpusRows": 50000,
+			"license": "CC-BY-4.0 AND LicenseRef-USGov-Public-Domain AND LicenseRef-unchecked-corpus-input-us-city-of-berkeley AND LicenseRef-unchecked-corpus-input-us-marin-county AND LicenseRef-unchecked-corpus-input-us-montana-state-library AND LicenseRef-unchecked-corpus-input-us-south-dakota-bureau-of-information-and-teleco AND LicenseRef-unchecked-corpus-input-us-us-property-building-5 AND etalab-2.0",
+			"weight": 1,
+			"drawnRows": 55446,
+			"emittedRows": 55446,
+			"augmentExcluded": false,
+			"excludedBecause": null
+		},
+		{
+			"source": "osm-rs",
+			"corpusRows": 50000,
+			"license": "ODbL-1.0",
+			"weight": 1,
+			"drawnRows": 55363,
+			"emittedRows": 55363,
+			"augmentExcluded": false,
+			"excludedBecause": null
+		},
+		{
+			"source": "spliced-country",
+			"corpusRows": 50000,
+			"license": "OpenAddresses multi-locale and National Address Database US skeletons + injected ISO-3166 country surface forms (codex)",
+			"weight": 1,
+			"drawnRows": 55080,
+			"emittedRows": 55080,
+			"augmentExcluded": false,
+			"excludedBecause": null
+		},
+		{
+			"source": "osm-ar",
+			"corpusRows": 45623,
+			"license": "ODbL-1.0",
+			"weight": 1,
+			"drawnRows": 50416,
+			"emittedRows": 50416,
+			"augmentExcluded": false,
+			"excludedBecause": null
+		},
+		{
+			"source": "coarse-placer-cn-units",
+			"corpusRows": 137,
+			"license": "CC-BY-4.0 AND LicenseRef-unchecked-corpus-input-us-who-s-on-first AND ODbL-1.0",
+			"weight": 0.0025,
+			"drawnRows": 45771,
+			"emittedRows": 45771,
+			"augmentExcluded": true,
+			"excludedBecause": null
+		},
+		{
+			"source": "invented-intersection",
+			"corpusRows": 40000,
+			"license": "TIGER/Line 2023 EDGES (US Census, public domain) real street pairs; National Address Database (public domain) Cook IL and Morris NJ zip-to-city tails",
+			"weight": 1,
+			"drawnRows": 44239,
+			"emittedRows": 44239,
+			"augmentExcluded": false,
+			"excludedBecause": null
+		},
+		{
+			"source": "spliced-trailing-region-structured",
+			"corpusRows": 37434,
+			"license": "LicenseRef-unchecked-corpus-input-us-overture-maps-foundation AND LicenseRef-unchecked-corpus-input-us-who-s-on-first",
+			"weight": 1,
+			"drawnRows": 41913,
+			"emittedRows": 41913,
+			"augmentExcluded": false,
+			"excludedBecause": null
+		},
+		{
+			"source": "fragment-no",
+			"corpusRows": 33203,
+			"license": "Synthetic — no-fragment; (street, number, postcode, city) from OpenAddresses NO / Kartverket",
+			"weight": 1,
+			"drawnRows": 37188,
+			"emittedRows": 37188,
+			"augmentExcluded": false,
+			"excludedBecause": null
+		},
+		{
+			"source": "au-acnc-register",
+			"corpusRows": 33770,
+			"license": "CC-BY-3.0-AU",
+			"weight": 1,
+			"drawnRows": 33766,
+			"emittedRows": 33766,
+			"augmentExcluded": false,
+			"excludedBecause": null
+		},
+		{
+			"source": "spliced-suffix-boundary",
+			"corpusRows": 30000,
+			"license": "OpenAddresses and National Address Database US (non-VT) skeletons; terminal suffix labels via USPS Pub-28 codex; venue shell from HRSA site names (US public domain)",
+			"weight": 1,
+			"drawnRows": 33638,
+			"emittedRows": 33638,
+			"augmentExcluded": true,
+			"excludedBecause": null
+		},
+		{
+			"source": "osm-cl",
+			"corpusRows": 28225,
+			"license": "ODbL-1.0",
+			"weight": 1,
+			"drawnRows": 31223,
+			"emittedRows": 31223,
+			"augmentExcluded": false,
+			"excludedBecause": null
+		},
+		{
+			"source": "osm-by",
+			"corpusRows": 25511,
+			"license": "ODbL-1.0",
+			"weight": 1,
+			"drawnRows": 28074,
+			"emittedRows": 28074,
+			"augmentExcluded": false,
+			"excludedBecause": null
+		},
+		{
+			"source": "osm-ae",
+			"corpusRows": 22565,
+			"license": "ODbL-1.0",
+			"weight": 1,
+			"drawnRows": 25170,
+			"emittedRows": 25170,
+			"augmentExcluded": false,
+			"excludedBecause": null
+		},
+		{
+			"source": "it-miur-scuole",
+			"corpusRows": 21441,
+			"license": "LicenseRef-unchecked-access-free-it-ministero-dell-istruzione-e-del-merito",
+			"weight": 1,
+			"drawnRows": 23966,
+			"emittedRows": 23966,
+			"augmentExcluded": false,
+			"excludedBecause": null
+		},
+		{
+			"source": "osm-tt",
+			"corpusRows": 21086,
+			"license": "ODbL-1.0",
+			"weight": 1,
+			"drawnRows": 23272,
+			"emittedRows": 23272,
+			"augmentExcluded": false,
+			"excludedBecause": null
+		},
+		{
+			"source": "ide-uy",
+			"corpusRows": 20479,
+			"license": "LicenseRef-Licencia-Datos-Abiertos-Uruguay-0.1",
+			"weight": 1,
+			"drawnRows": 22626,
+			"emittedRows": 22626,
+			"augmentExcluded": false,
+			"excludedBecause": null
+		},
+		{
+			"source": "fr-laposte-poincont",
+			"corpusRows": 19665,
+			"license": "LicenseRef-unchecked-corpus-input-fr-agence-du-num-rique-en-sant AND etalab-2.0",
+			"weight": 1,
+			"drawnRows": 21929,
+			"emittedRows": 21929,
+			"augmentExcluded": false,
+			"excludedBecause": null
+		},
+		{
+			"source": "usgov-hrsa-fqhc",
+			"corpusRows": 18782,
+			"license": "LicenseRef-unchecked-access-free-us-us-health-2",
+			"weight": 1,
+			"drawnRows": 21100,
+			"emittedRows": 21100,
+			"augmentExcluded": false,
+			"excludedBecause": null
+		},
+		{
+			"source": "codex-bare-postcode",
+			"corpusRows": 17398,
+			"license": "Synthetic — bare-postcode; postcodes from OpenAddresses (per-source attribution in the model card)",
+			"weight": 1,
+			"drawnRows": 19396,
+			"emittedRows": 19396,
+			"augmentExcluded": true,
+			"excludedBecause": null
+		},
+		{
+			"source": "ro-retea-scolara",
+			"corpusRows": 17533,
+			"license": "CC-BY-4.0",
+			"weight": 1,
+			"drawnRows": 18593,
+			"emittedRows": 18593,
+			"augmentExcluded": false,
+			"excludedBecause": null
+		},
+		{
+			"source": "spliced-trailing-region-us",
+			"corpusRows": 15976,
+			"license": "Synthetic — trailing-region; (locality, region) ancestor pairs from WOF (CC0/ODC-By per source)",
+			"weight": 1,
+			"drawnRows": 17867,
+			"emittedRows": 17867,
+			"augmentExcluded": false,
+			"excludedBecause": null
+		},
+		{
+			"source": "rendered-former-divisions",
+			"corpusRows": 16024,
+			"license": "CC-BY-4.0 AND LicenseRef-unchecked-corpus-input-us-who-s-on-first",
+			"weight": 1,
+			"drawnRows": 17739,
+			"emittedRows": 17739,
+			"augmentExcluded": false,
+			"excludedBecause": null
+		},
+		{
+			"source": "spliced-trailing-region-ca-bare",
+			"corpusRows": 13740,
+			"license": "Synthetic — trailing-region; (locality, region) ancestor pairs from WOF (CC0/ODC-By per source)",
+			"weight": 1,
+			"drawnRows": 15290,
+			"emittedRows": 15290,
+			"augmentExcluded": false,
+			"excludedBecause": null
+		},
+		{
+			"source": "osm-kz",
+			"corpusRows": 12781,
+			"license": "ODbL-1.0",
+			"weight": 1,
+			"drawnRows": 13971,
+			"emittedRows": 13971,
+			"augmentExcluded": false,
+			"excludedBecause": null
+		},
+		{
+			"source": "osm-ua",
+			"corpusRows": 11730,
+			"license": "ODbL-1.0",
+			"weight": 1,
+			"drawnRows": 12964,
+			"emittedRows": 12964,
+			"augmentExcluded": false,
+			"excludedBecause": null
+		},
+		{
+			"source": "osm-bd",
+			"corpusRows": 11371,
+			"license": "ODbL-1.0",
+			"weight": 1,
+			"drawnRows": 12521,
+			"emittedRows": 12521,
+			"augmentExcluded": false,
+			"excludedBecause": null
+		},
+		{
+			"source": "invented-postal-unit-guideline",
+			"corpusRows": 10000,
+			"license": "CC-BY-4.0",
+			"weight": 1,
+			"drawnRows": 11174,
+			"emittedRows": 11174,
+			"augmentExcluded": false,
+			"excludedBecause": null
+		},
+		{
+			"source": "rendered-nl-postcode",
+			"corpusRows": 10000,
+			"license": "Synthetic — nl-postcode; (street, number, postcode, city) from OpenAddresses NL (per-source attribution in the model card)",
+			"weight": 1,
+			"drawnRows": 11092,
+			"emittedRows": 11092,
+			"augmentExcluded": false,
+			"excludedBecause": null
+		},
+		{
+			"source": "osm-th",
+			"corpusRows": 8901,
+			"license": "ODbL-1.0",
+			"weight": 1,
+			"drawnRows": 9864,
+			"emittedRows": 9864,
+			"augmentExcluded": true,
+			"excludedBecause": null
+		},
+		{
+			"source": "osm-ph",
+			"corpusRows": 7303,
+			"license": "ODbL-1.0",
+			"weight": 1,
+			"drawnRows": 8064,
+			"emittedRows": 8064,
+			"augmentExcluded": false,
+			"excludedBecause": null
+		},
+		{
+			"source": "osm-ng",
+			"corpusRows": 6762,
+			"license": "ODbL-1.0",
+			"weight": 1,
+			"drawnRows": 7540,
+			"emittedRows": 7540,
+			"augmentExcluded": false,
+			"excludedBecause": null
+		},
+		{
+			"source": "osm-pe",
+			"corpusRows": 6497,
+			"license": "ODbL-1.0",
+			"weight": 1,
+			"drawnRows": 7136,
+			"emittedRows": 7136,
+			"augmentExcluded": false,
+			"excludedBecause": null
+		},
+		{
+			"source": "osm-kw",
+			"corpusRows": 6403,
+			"license": "ODbL-1.0",
+			"weight": 1,
+			"drawnRows": 7005,
+			"emittedRows": 7005,
+			"augmentExcluded": false,
+			"excludedBecause": null
+		},
+		{
+			"source": "osm-co",
+			"corpusRows": 6290,
+			"license": "ODbL-1.0",
+			"weight": 1,
+			"drawnRows": 6971,
+			"emittedRows": 6971,
+			"augmentExcluded": false,
+			"excludedBecause": null
+		},
+		{
+			"source": "rendered-si-bare-village",
+			"corpusRows": 6285,
+			"license": "Synthetic — si-bare-village; (village, number, postcode) from OpenAddresses SI (per-source attribution in the model card)",
+			"weight": 1,
+			"drawnRows": 6964,
+			"emittedRows": 6964,
+			"augmentExcluded": false,
+			"excludedBecause": null
+		},
+		{
+			"source": "rendered-us-county",
+			"corpusRows": 6198,
+			"license": "LicenseRef-unchecked-corpus-input-us-who-s-on-first",
+			"weight": 1,
+			"drawnRows": 6917,
+			"emittedRows": 6917,
+			"augmentExcluded": false,
+			"excludedBecause": null
+		},
+		{
+			"source": "osm-dz",
+			"corpusRows": 6154,
+			"license": "ODbL-1.0",
+			"weight": 1,
+			"drawnRows": 6829,
+			"emittedRows": 6829,
+			"augmentExcluded": false,
+			"excludedBecause": null
+		},
+		{
+			"source": "invented-postal-guideline",
+			"corpusRows": 6000,
+			"license": "CC-BY-4.0",
+			"weight": 1,
+			"drawnRows": 6686,
+			"emittedRows": 6686,
+			"augmentExcluded": false,
+			"excludedBecause": null
+		},
+		{
+			"source": "es-sanidad-centros-ap",
+			"corpusRows": 6009,
+			"license": "LicenseRef-unchecked-access-free-es-ministerio-de-sanidad",
+			"weight": 1,
+			"drawnRows": 6642,
+			"emittedRows": 6642,
+			"augmentExcluded": false,
+			"excludedBecause": null
+		},
+		{
+			"source": "osm-am",
+			"corpusRows": 5949,
+			"license": "ODbL-1.0",
+			"weight": 1,
+			"drawnRows": 6602,
+			"emittedRows": 6602,
+			"augmentExcluded": false,
+			"excludedBecause": null
+		},
+		{
+			"source": "osm-my",
+			"corpusRows": 5948,
+			"license": "ODbL-1.0",
+			"weight": 1,
+			"drawnRows": 6585,
+			"emittedRows": 6585,
+			"augmentExcluded": false,
+			"excludedBecause": null
+		},
+		{
+			"source": "invented-po-box-military",
+			"corpusRows": 5279,
+			"license": "Synthetic — derived from CC-BY / public-domain input tuples",
+			"weight": 1,
+			"drawnRows": 5866,
+			"emittedRows": 5866,
+			"augmentExcluded": false,
+			"excludedBecause": null
+		},
+		{
+			"source": "osm-ba",
+			"corpusRows": 5254,
+			"license": "ODbL-1.0",
+			"weight": 1,
+			"drawnRows": 5643,
+			"emittedRows": 5643,
+			"augmentExcluded": false,
+			"excludedBecause": null
+		},
+		{
+			"source": "spliced-trailing-region-es-v28",
+			"corpusRows": 4944,
+			"license": "Synthetic — trailing-region; (locality, region) ancestor pairs from WOF (CC0/ODC-By per source)",
+			"weight": 1,
+			"drawnRows": 5462,
+			"emittedRows": 5462,
+			"augmentExcluded": false,
+			"excludedBecause": null
+		},
+		{
+			"source": "deepseek-kryptonite",
+			"corpusRows": 4822,
+			"license": "LicenseRef-unchecked-corpus-input-cn-hangzhou-deepseek-artificial-intelligence",
+			"weight": 1,
+			"drawnRows": 5443,
+			"emittedRows": 5443,
+			"augmentExcluded": false,
+			"excludedBecause": null
+		},
+		{
+			"source": "rendered-bd-register",
+			"corpusRows": 4551,
+			"license": "ODbL-1.0",
+			"weight": 1,
+			"drawnRows": 4968,
+			"emittedRows": 4968,
+			"augmentExcluded": false,
+			"excludedBecause": null
+		},
+		{
+			"source": "landregistry-im",
+			"corpusRows": 4156,
+			"license": "LicenseRef-IM-OGL",
+			"weight": 1,
+			"drawnRows": 4559,
+			"emittedRows": 4559,
+			"augmentExcluded": false,
+			"excludedBecause": null
+		},
+		{
+			"source": "osm-bn",
+			"corpusRows": 3987,
+			"license": "ODbL-1.0",
+			"weight": 1,
+			"drawnRows": 4451,
+			"emittedRows": 4451,
+			"augmentExcluded": false,
+			"excludedBecause": null
+		},
+		{
+			"source": "osm-uz",
+			"corpusRows": 3840,
+			"license": "ODbL-1.0",
+			"weight": 1,
+			"drawnRows": 4271,
+			"emittedRows": 4271,
+			"augmentExcluded": false,
+			"excludedBecause": null
+		},
+		{
+			"source": "osm-ir",
+			"corpusRows": 3731,
+			"license": "ODbL-1.0",
+			"weight": 1,
+			"drawnRows": 4163,
+			"emittedRows": 4163,
+			"augmentExcluded": false,
+			"excludedBecause": null
+		},
+		{
+			"source": "osm-ge",
+			"corpusRows": 2759,
+			"license": "ODbL-1.0",
+			"weight": 1,
+			"drawnRows": 3106,
+			"emittedRows": 3106,
+			"augmentExcluded": false,
+			"excludedBecause": null
+		},
+		{
+			"source": "fr-annuaire-education-overseas",
+			"corpusRows": 2825,
+			"license": "Licence Ouverte 2.0",
+			"weight": 1,
+			"drawnRows": 3044,
+			"emittedRows": 3044,
+			"augmentExcluded": false,
+			"excludedBecause": null
+		},
+		{
+			"source": "adressur-fo",
+			"corpusRows": 2776,
+			"license": "LicenseRef-FO-Umhvorvisstovan-Brukstreytir",
+			"weight": 1,
+			"drawnRows": 2991,
+			"emittedRows": 2991,
+			"augmentExcluded": false,
+			"excludedBecause": null
+		},
+		{
+			"source": "osm-kg",
+			"corpusRows": 2531,
+			"license": "ODbL-1.0",
+			"weight": 1,
+			"drawnRows": 2786,
+			"emittedRows": 2786,
+			"augmentExcluded": false,
+			"excludedBecause": null
+		},
+		{
+			"source": "osm-hk",
+			"corpusRows": 2485,
+			"license": "ODbL-1.0",
+			"weight": 1,
+			"drawnRows": 2717,
+			"emittedRows": 2717,
+			"augmentExcluded": false,
+			"excludedBecause": null
+		},
+		{
+			"source": "ryhti-ax",
+			"corpusRows": 2464,
+			"license": "CC-BY-4.0",
+			"weight": 1,
+			"drawnRows": 2633,
+			"emittedRows": 2633,
+			"augmentExcluded": false,
+			"excludedBecause": null
+		},
+		{
+			"source": "fr-finess-overseas",
+			"corpusRows": 2395,
+			"license": "Licence Ouverte 1.0",
+			"weight": 1,
+			"drawnRows": 2628,
+			"emittedRows": 2628,
+			"augmentExcluded": false,
+			"excludedBecause": null
+		},
+		{
+			"source": "osm-cu",
+			"corpusRows": 2383,
+			"license": "ODbL-1.0",
+			"weight": 1,
+			"drawnRows": 2602,
+			"emittedRows": 2602,
+			"augmentExcluded": false,
+			"excludedBecause": null
+		},
+		{
+			"source": "osm-lk",
+			"corpusRows": 1909,
+			"license": "ODbL-1.0",
+			"weight": 1,
+			"drawnRows": 2105,
+			"emittedRows": 2105,
+			"augmentExcluded": false,
+			"excludedBecause": null
+		},
+		{
+			"source": "bsp-gu",
+			"corpusRows": 1874,
+			"license": "Public Domain",
+			"weight": 1,
+			"drawnRows": 2090,
+			"emittedRows": 2090,
+			"augmentExcluded": false,
+			"excludedBecause": null
+		},
+		{
+			"source": "osm-ma",
+			"corpusRows": 1941,
+			"license": "ODbL-1.0",
+			"weight": 1,
+			"drawnRows": 2035,
+			"emittedRows": 2035,
+			"augmentExcluded": false,
+			"excludedBecause": null
+		},
+		{
+			"source": "osm-ec",
+			"corpusRows": 1754,
+			"license": "ODbL-1.0",
+			"weight": 1,
+			"drawnRows": 1955,
+			"emittedRows": 1955,
+			"augmentExcluded": false,
+			"excludedBecause": null
+		},
+		{
+			"source": "osm-gt",
+			"corpusRows": 1561,
+			"license": "ODbL-1.0",
+			"weight": 1,
+			"drawnRows": 1689,
+			"emittedRows": 1689,
+			"augmentExcluded": false,
+			"excludedBecause": null
+		},
+		{
+			"source": "osm-pr",
+			"corpusRows": 1504,
+			"license": "ODbL-1.0",
+			"weight": 1,
+			"drawnRows": 1680,
+			"emittedRows": 1680,
+			"augmentExcluded": false,
+			"excludedBecause": null
+		},
+		{
+			"source": "opendata-az",
+			"corpusRows": 1510,
+			"license": "LicenseRef-CC-BY-unstated-version",
+			"weight": 1,
+			"drawnRows": 1639,
+			"emittedRows": 1639,
+			"augmentExcluded": false,
+			"excludedBecause": null
+		},
+		{
+			"source": "osm-az",
+			"corpusRows": 1408,
+			"license": "ODbL-1.0",
+			"weight": 1,
+			"drawnRows": 1582,
+			"emittedRows": 1582,
+			"augmentExcluded": false,
+			"excludedBecause": null
+		},
+		{
+			"source": "osm-ci",
+			"corpusRows": 1346,
+			"license": "ODbL-1.0",
+			"weight": 1,
+			"drawnRows": 1494,
+			"emittedRows": 1494,
+			"augmentExcluded": false,
+			"excludedBecause": null
+		},
+		{
+			"source": "osm-mk",
+			"corpusRows": 1340,
+			"license": "ODbL-1.0",
+			"weight": 1,
+			"drawnRows": 1482,
+			"emittedRows": 1482,
+			"augmentExcluded": false,
+			"excludedBecause": null
+		},
+		{
+			"source": "osm-iq",
+			"corpusRows": 1295,
+			"license": "ODbL-1.0",
+			"weight": 1,
+			"drawnRows": 1430,
+			"emittedRows": 1430,
+			"augmentExcluded": false,
+			"excludedBecause": null
+		},
+		{
+			"source": "llv-li",
+			"corpusRows": 1114,
+			"license": "LicenseRef-unchecked-corpus-input-li-liechtensteinische-landesverwaltung",
+			"weight": 1,
+			"drawnRows": 1256,
+			"emittedRows": 1256,
+			"augmentExcluded": false,
+			"excludedBecause": null
+		},
+		{
+			"source": "osm-tn",
+			"corpusRows": 1115,
+			"license": "ODbL-1.0",
+			"weight": 1,
+			"drawnRows": 1253,
+			"emittedRows": 1253,
+			"augmentExcluded": false,
+			"excludedBecause": null
+		},
+		{
+			"source": "osm-np",
+			"corpusRows": 1091,
+			"license": "ODbL-1.0",
+			"weight": 1,
+			"drawnRows": 1203,
+			"emittedRows": 1203,
+			"augmentExcluded": false,
+			"excludedBecause": null
+		},
+		{
+			"source": "osm-sm",
+			"corpusRows": 1071,
+			"license": "ODbL-1.0",
+			"weight": 1,
+			"drawnRows": 1186,
+			"emittedRows": 1186,
+			"augmentExcluded": false,
+			"excludedBecause": null
+		},
+		{
+			"source": "osm-gh",
+			"corpusRows": 1065,
+			"license": "ODbL-1.0",
+			"weight": 1,
+			"drawnRows": 1175,
+			"emittedRows": 1175,
+			"augmentExcluded": false,
+			"excludedBecause": null
+		},
+		{
+			"source": "osm-mn",
+			"corpusRows": 1005,
+			"license": "ODbL-1.0",
+			"weight": 1,
+			"drawnRows": 1122,
+			"emittedRows": 1122,
+			"augmentExcluded": false,
+			"excludedBecause": null
+		},
+		{
+			"source": "osm-do",
+			"corpusRows": 1065,
+			"license": "ODbL-1.0",
+			"weight": 1,
+			"drawnRows": 1106,
+			"emittedRows": 1106,
+			"augmentExcluded": false,
+			"excludedBecause": null
+		},
+		{
+			"source": "osm-al",
+			"corpusRows": 986,
+			"license": "ODbL-1.0",
+			"weight": 1,
+			"drawnRows": 1079,
+			"emittedRows": 1079,
+			"augmentExcluded": false,
+			"excludedBecause": null
+		},
+		{
+			"source": "osm-cd",
+			"corpusRows": 990,
+			"license": "ODbL-1.0",
+			"weight": 1,
+			"drawnRows": 1071,
+			"emittedRows": 1071,
+			"augmentExcluded": false,
+			"excludedBecause": null
+		},
+		{
+			"source": "osm-tj",
+			"corpusRows": 948,
+			"license": "ODbL-1.0",
+			"weight": 1,
+			"drawnRows": 1053,
+			"emittedRows": 1053,
+			"augmentExcluded": false,
+			"excludedBecause": null
+		},
+		{
+			"source": "osm-ve",
+			"corpusRows": 935,
+			"license": "ODbL-1.0",
+			"weight": 1,
+			"drawnRows": 1046,
+			"emittedRows": 1046,
+			"augmentExcluded": false,
+			"excludedBecause": null
+		},
+		{
+			"source": "osm-sv",
+			"corpusRows": 961,
+			"license": "ODbL-1.0",
+			"weight": 1,
+			"drawnRows": 1041,
+			"emittedRows": 1041,
+			"augmentExcluded": false,
+			"excludedBecause": null
+		},
+		{
+			"source": "osm-sa",
+			"corpusRows": 921,
+			"license": "ODbL-1.0",
+			"weight": 1,
+			"drawnRows": 1031,
+			"emittedRows": 1031,
+			"augmentExcluded": false,
+			"excludedBecause": null
+		},
+		{
+			"source": "osm-tz",
+			"corpusRows": 945,
+			"license": "ODbL-1.0",
+			"weight": 1,
+			"drawnRows": 1025,
+			"emittedRows": 1025,
+			"augmentExcluded": false,
+			"excludedBecause": null
+		},
+		{
+			"source": "osm-bb",
+			"corpusRows": 925,
+			"license": "ODbL-1.0",
+			"weight": 1,
+			"drawnRows": 1009,
+			"emittedRows": 1009,
+			"augmentExcluded": false,
+			"excludedBecause": null
+		},
+		{
+			"source": "osm-mm",
+			"corpusRows": 902,
+			"license": "ODbL-1.0",
+			"weight": 1,
+			"drawnRows": 1005,
+			"emittedRows": 1005,
+			"augmentExcluded": false,
+			"excludedBecause": null
+		},
+		{
+			"source": "osm-mt",
+			"corpusRows": 850,
+			"license": "ODbL-1.0",
+			"weight": 1,
+			"drawnRows": 951,
+			"emittedRows": 951,
+			"augmentExcluded": false,
+			"excludedBecause": null
+		},
+		{
+			"source": "osm-me",
+			"corpusRows": 827,
+			"license": "ODbL-1.0",
+			"weight": 1,
+			"drawnRows": 933,
+			"emittedRows": 933,
+			"augmentExcluded": false,
+			"excludedBecause": null
+		},
+		{
+			"source": "osm-gl",
+			"corpusRows": 805,
+			"license": "ODbL-1.0",
+			"weight": 1,
+			"drawnRows": 902,
+			"emittedRows": 902,
+			"augmentExcluded": false,
+			"excludedBecause": null
+		},
+		{
+			"source": "osm-tm",
+			"corpusRows": 802,
+			"license": "ODbL-1.0",
+			"weight": 1,
+			"drawnRows": 896,
+			"emittedRows": 896,
+			"augmentExcluded": false,
+			"excludedBecause": null
+		},
+		{
+			"source": "osm-bz",
+			"corpusRows": 769,
+			"license": "ODbL-1.0",
+			"weight": 1,
+			"drawnRows": 859,
+			"emittedRows": 859,
+			"augmentExcluded": false,
+			"excludedBecause": null
+		},
+		{
+			"source": "osm-py",
+			"corpusRows": 761,
+			"license": "ODbL-1.0",
+			"weight": 1,
+			"drawnRows": 859,
+			"emittedRows": 859,
+			"augmentExcluded": false,
+			"excludedBecause": null
+		},
+		{
+			"source": "osm-jm",
+			"corpusRows": 689,
+			"license": "ODbL-1.0",
+			"weight": 1,
+			"drawnRows": 753,
+			"emittedRows": 753,
+			"augmentExcluded": false,
+			"excludedBecause": null
+		},
+		{
+			"source": "osm-bm",
+			"corpusRows": 658,
+			"license": "ODbL-1.0",
+			"weight": 1,
+			"drawnRows": 744,
+			"emittedRows": 744,
+			"augmentExcluded": false,
+			"excludedBecause": null
+		},
+		{
+			"source": "osm-pa",
+			"corpusRows": 605,
+			"license": "ODbL-1.0",
+			"weight": 1,
+			"drawnRows": 673,
+			"emittedRows": 673,
+			"augmentExcluded": false,
+			"excludedBecause": null
+		},
+		{
+			"source": "osm-cr",
+			"corpusRows": 597,
+			"license": "ODbL-1.0",
+			"weight": 1,
+			"drawnRows": 669,
+			"emittedRows": 669,
+			"augmentExcluded": false,
+			"excludedBecause": null
+		},
+		{
+			"source": "osm-ug",
+			"corpusRows": 552,
+			"license": "ODbL-1.0",
+			"weight": 1,
+			"drawnRows": 611,
+			"emittedRows": 611,
+			"augmentExcluded": false,
+			"excludedBecause": null
+		},
+		{
+			"source": "osm-cw",
+			"corpusRows": 535,
+			"license": "ODbL-1.0",
+			"weight": 1,
+			"drawnRows": 608,
+			"emittedRows": 608,
+			"augmentExcluded": false,
+			"excludedBecause": null
+		},
+		{
+			"source": "osm-kh",
+			"corpusRows": 505,
+			"license": "ODbL-1.0",
+			"weight": 1,
+			"drawnRows": 555,
+			"emittedRows": 555,
+			"augmentExcluded": false,
+			"excludedBecause": null
+		},
+		{
+			"source": "osm-zw",
+			"corpusRows": 464,
+			"license": "ODbL-1.0",
+			"weight": 1,
+			"drawnRows": 522,
+			"emittedRows": 522,
+			"augmentExcluded": false,
+			"excludedBecause": null
+		},
+		{
+			"source": "osm-na",
+			"corpusRows": 421,
+			"license": "ODbL-1.0",
+			"weight": 1,
+			"drawnRows": 478,
+			"emittedRows": 478,
+			"augmentExcluded": false,
+			"excludedBecause": null
+		},
+		{
+			"source": "osm-ke",
+			"corpusRows": 419,
+			"license": "ODbL-1.0",
+			"weight": 1,
+			"drawnRows": 471,
+			"emittedRows": 471,
+			"augmentExcluded": false,
+			"excludedBecause": null
+		},
+		{
+			"source": "osm-jo",
+			"corpusRows": 398,
+			"license": "ODbL-1.0",
+			"weight": 1,
+			"drawnRows": 457,
+			"emittedRows": 457,
+			"augmentExcluded": false,
+			"excludedBecause": null
+		},
+		{
+			"source": "osm-sn",
+			"corpusRows": 405,
+			"license": "ODbL-1.0",
+			"weight": 1,
+			"drawnRows": 456,
+			"emittedRows": 456,
+			"augmentExcluded": false,
+			"excludedBecause": null
+		},
+		{
+			"source": "osm-lb",
+			"corpusRows": 408,
+			"license": "ODbL-1.0",
+			"weight": 1,
+			"drawnRows": 445,
+			"emittedRows": 445,
+			"augmentExcluded": false,
+			"excludedBecause": null
+		},
+		{
+			"source": "osm-ht",
+			"corpusRows": 416,
+			"license": "ODbL-1.0",
+			"weight": 1,
+			"drawnRows": 441,
+			"emittedRows": 441,
+			"augmentExcluded": false,
+			"excludedBecause": null
+		},
+		{
+			"source": "osm-sr",
+			"corpusRows": 385,
+			"license": "ODbL-1.0",
+			"weight": 1,
+			"drawnRows": 433,
+			"emittedRows": 433,
+			"augmentExcluded": false,
+			"excludedBecause": null
+		},
+		{
+			"source": "osm-ao",
+			"corpusRows": 350,
+			"license": "ODbL-1.0",
+			"weight": 1,
+			"drawnRows": 392,
+			"emittedRows": 392,
+			"augmentExcluded": false,
+			"excludedBecause": null
+		},
+		{
+			"source": "osm-mg",
+			"corpusRows": 335,
+			"license": "ODbL-1.0",
+			"weight": 1,
+			"drawnRows": 374,
+			"emittedRows": 374,
+			"augmentExcluded": false,
+			"excludedBecause": null
+		},
+		{
+			"source": "osm-mz",
+			"corpusRows": 328,
+			"license": "ODbL-1.0",
+			"weight": 1,
+			"drawnRows": 373,
+			"emittedRows": 373,
+			"augmentExcluded": false,
+			"excludedBecause": null
+		},
+		{
+			"source": "osm-bt",
+			"corpusRows": 324,
+			"license": "ODbL-1.0",
+			"weight": 1,
+			"drawnRows": 362,
+			"emittedRows": 362,
+			"augmentExcluded": false,
+			"excludedBecause": null
+		},
+		{
+			"source": "osm-aw",
+			"corpusRows": 314,
+			"license": "ODbL-1.0",
+			"weight": 1,
+			"drawnRows": 359,
+			"emittedRows": 359,
+			"augmentExcluded": false,
+			"excludedBecause": null
+		},
+		{
+			"source": "osm-qa",
+			"corpusRows": 301,
+			"license": "ODbL-1.0",
+			"weight": 1,
+			"drawnRows": 347,
+			"emittedRows": 347,
+			"augmentExcluded": false,
+			"excludedBecause": null
+		},
+		{
+			"source": "osm-zm",
+			"corpusRows": 298,
+			"license": "ODbL-1.0",
+			"weight": 1,
+			"drawnRows": 337,
+			"emittedRows": 337,
+			"augmentExcluded": false,
+			"excludedBecause": null
+		},
+		{
+			"source": "osm-je",
+			"corpusRows": 235,
+			"license": "ODbL-1.0",
+			"weight": 1,
+			"drawnRows": 263,
+			"emittedRows": 263,
+			"augmentExcluded": false,
+			"excludedBecause": null
+		},
+		{
+			"source": "osm-rw",
+			"corpusRows": 228,
+			"license": "ODbL-1.0",
+			"weight": 1,
+			"drawnRows": 254,
+			"emittedRows": 254,
+			"augmentExcluded": false,
+			"excludedBecause": null
+		},
+		{
+			"source": "osm-mv",
+			"corpusRows": 230,
+			"license": "ODbL-1.0",
+			"weight": 1,
+			"drawnRows": 250,
+			"emittedRows": 250,
+			"augmentExcluded": false,
+			"excludedBecause": null
+		},
+		{
+			"source": "osm-bh",
+			"corpusRows": 215,
+			"license": "ODbL-1.0",
+			"weight": 1,
+			"drawnRows": 245,
+			"emittedRows": 245,
+			"augmentExcluded": false,
+			"excludedBecause": null
+		},
+		{
+			"source": "osm-om",
+			"corpusRows": 212,
+			"license": "ODbL-1.0",
+			"weight": 1,
+			"drawnRows": 242,
+			"emittedRows": 242,
+			"augmentExcluded": false,
+			"excludedBecause": null
+		},
+		{
+			"source": "gbpa-bs",
+			"corpusRows": 200,
+			"license": "CC-BY-4.0",
+			"weight": 1,
+			"drawnRows": 226,
+			"emittedRows": 226,
+			"augmentExcluded": false,
+			"excludedBecause": null
+		},
+		{
+			"source": "osm-bs",
+			"corpusRows": 173,
+			"license": "ODbL-1.0",
+			"weight": 1,
+			"drawnRows": 203,
+			"emittedRows": 203,
+			"augmentExcluded": false,
+			"excludedBecause": null
+		},
+		{
+			"source": "osm-vi",
+			"corpusRows": 171,
+			"license": "ODbL-1.0",
+			"weight": 1,
+			"drawnRows": 201,
+			"emittedRows": 201,
+			"augmentExcluded": false,
+			"excludedBecause": null
+		},
+		{
+			"source": "osm-bw",
+			"corpusRows": 172,
+			"license": "ODbL-1.0",
+			"weight": 1,
+			"drawnRows": 182,
+			"emittedRows": 182,
+			"augmentExcluded": false,
+			"excludedBecause": null
+		},
+		{
+			"source": "osm-pf",
+			"corpusRows": 308,
+			"license": "ODbL-1.0",
+			"weight": 1,
+			"drawnRows": 181,
+			"emittedRows": 181,
+			"augmentExcluded": false,
+			"excludedBecause": null
+		},
+		{
+			"source": "osm-gg",
+			"corpusRows": 125,
+			"license": "ODbL-1.0",
+			"weight": 1,
+			"drawnRows": 137,
+			"emittedRows": 137,
+			"augmentExcluded": false,
+			"excludedBecause": null
+		},
+		{
+			"source": "osm-mo",
+			"corpusRows": 100,
+			"license": "ODbL-1.0",
+			"weight": 1,
+			"drawnRows": 111,
+			"emittedRows": 111,
+			"augmentExcluded": false,
+			"excludedBecause": null
+		},
+		{
+			"source": "osm-lr",
+			"corpusRows": 55,
+			"license": "ODbL-1.0",
+			"weight": 1,
+			"drawnRows": 60,
+			"emittedRows": 60,
+			"augmentExcluded": false,
+			"excludedBecause": null
+		},
+		{
+			"source": "nc-opt-agences",
+			"corpusRows": 37,
+			"license": "LicenseRef-unchecked-corpus-input-fr-agence-du-num-rique-en-sant AND etalab-2.0",
+			"weight": 1,
+			"drawnRows": 20,
+			"emittedRows": 20,
+			"augmentExcluded": false,
+			"excludedBecause": null
+		},
+		{
+			"source": "osm",
+			"corpusRows": 153965,
+			"license": "ODbL-1.0",
+			"weight": 0,
+			"drawnRows": 0,
+			"emittedRows": 0,
+			"augmentExcluded": false,
+			"excludedBecause": "zero-weight"
+		},
+		{
+			"source": "osm-cn",
+			"corpusRows": 51555,
+			"license": "ODbL-1.0",
+			"weight": 0,
+			"drawnRows": 0,
+			"emittedRows": 0,
+			"augmentExcluded": false,
+			"excludedBecause": "zero-weight"
+		},
+		{
+			"source": "spliced-unit",
+			"corpusRows": 50000,
+			"license": "OpenAddresses and National Address Database US (non-VT) skeletons + injected USPS Pub-28 C2 unit designators",
+			"weight": 0,
+			"drawnRows": 0,
+			"emittedRows": 0,
+			"augmentExcluded": false,
+			"excludedBecause": "zero-weight"
+		},
+		{
+			"source": "nz-charities-register",
+			"corpusRows": 20387,
+			"license": "LicenseRef-unchecked-access-free-nz-nz-charity-nonprofit-1",
+			"weight": 0,
+			"drawnRows": 0,
+			"emittedRows": 0,
+			"augmentExcluded": false,
+			"excludedBecause": "zero-weight"
+		},
+		{
+			"source": "usgov-imls-pls",
+			"corpusRows": 17502,
+			"license": "LicenseRef-unchecked-corpus-input-us-institute-of-museum-and-library-services",
+			"weight": 0,
+			"drawnRows": 0,
+			"emittedRows": 0,
+			"augmentExcluded": false,
+			"excludedBecause": "zero-weight"
+		},
+		{
+			"source": "state-ia-contractors",
+			"corpusRows": 16901,
+			"license": "LicenseRef-unchecked-corpus-input-us-iowa-workforce-development",
+			"weight": 0,
+			"drawnRows": 0,
+			"emittedRows": 0,
+			"augmentExcluded": false,
+			"excludedBecause": "zero-weight"
+		},
+		{
+			"source": "rendered-no-street-led",
+			"corpusRows": 12000,
+			"license": "Synthetic — no-street-led; (street, number, postcode, city) from OpenAddresses NO (per-source attribution in the model card)",
+			"weight": 0,
+			"drawnRows": 0,
+			"emittedRows": 0,
+			"augmentExcluded": false,
+			"excludedBecause": "zero-weight"
+		},
+		{
+			"source": "fragment-fr-bare-street",
+			"corpusRows": 10803,
+			"license": "Synthetic — fr-bare-street; (street, number, city) from BAN (Base Adresse Nationale, Licence Ouverte)",
+			"weight": 0,
+			"drawnRows": 0,
+			"emittedRows": 0,
+			"augmentExcluded": false,
+			"excludedBecause": "zero-weight"
+		},
+		{
+			"source": "rendered-cz-pcfirst-preposition",
+			"corpusRows": 8501,
+			"license": "Synthetic — cz-pcfirst-preposition; (street, number, postcode, city) from OpenAddresses CZ (per-source attribution in the model card)",
+			"weight": 0,
+			"drawnRows": 0,
+			"emittedRows": 0,
+			"augmentExcluded": false,
+			"excludedBecause": "zero-weight"
+		}
+	],
+	"trainingSources": [
+		"wof-admin",
+		"ban",
+		"usgov-nppes",
+		"osm-ru",
+		"usgov-nad",
+		"overture",
+		"tiger",
+		"overture-latam",
+		"overture-tw",
+		"juso-kr",
+		"overture-jp",
+		"gleif-lei",
+		"rendered-gb-os-open",
+		"rendered-pt",
+		"state-tx-notaries",
+		"localdata-kr",
+		"houjin-jp",
+		"usgov-usgs-structures",
+		"lv-varis",
+		"rendered-ch",
+		"rendered-nz",
+		"gcis-tw",
+		"wof-postalcode",
+		"ban-re",
+		"geonames-features",
+		"rendered-hr",
+		"ban-mq",
+		"ban-gp",
+		"rendered-prominent-places",
+		"wikidata-vital-places",
+		"fragment-assay",
+		"state-ny-notaries",
+		"invented-house-venue",
+		"rendered-de",
+		"ban-gf",
+		"ban-yt",
+		"rendered-us-city-county",
+		"rendered-us-city-state",
+		"rendered-lu",
+		"rendered-sk",
+		"gnaf",
+		"fragment-fr",
+		"rendered-sg-register",
+		"spliced-sub-venue",
+		"spliced-affix",
+		"ban-bl",
+		"ban-mf",
+		"osm-pk",
+		"rendered-pk-register",
+		"ban-pf",
+		"osm-vn",
+		"fragment-fr-bare-street-v22",
+		"cordis",
+		"rendered-fr-admin-split",
+		"osm-in",
+		"osm-id",
+		"ban-pm",
+		"rendered-cz-pcfirst-preposition-v21",
+		"ban-nc",
+		"osm-md",
+		"osm-eg",
+		"spliced-unit-v30",
+		"rendered-fr-order",
+		"invented-anchor-absorption",
+		"ads",
+		"invented-po-box-cedex",
+		"osm-rs",
+		"spliced-country",
+		"osm-ar",
+		"coarse-placer-cn-units",
+		"invented-intersection",
+		"spliced-trailing-region-structured",
+		"fragment-no",
+		"au-acnc-register",
+		"spliced-suffix-boundary",
+		"osm-cl",
+		"osm-by",
+		"osm-ae",
+		"it-miur-scuole",
+		"osm-tt",
+		"ide-uy",
+		"fr-laposte-poincont",
+		"usgov-hrsa-fqhc",
+		"codex-bare-postcode",
+		"ro-retea-scolara",
+		"spliced-trailing-region-us",
+		"rendered-former-divisions",
+		"spliced-trailing-region-ca-bare",
+		"osm-kz",
+		"osm-ua",
+		"osm-bd",
+		"invented-postal-unit-guideline",
+		"rendered-nl-postcode",
+		"osm-th",
+		"osm-ph",
+		"osm-ng",
+		"osm-pe",
+		"osm-kw",
+		"osm-co",
+		"rendered-si-bare-village",
+		"rendered-us-county",
+		"osm-dz",
+		"invented-postal-guideline",
+		"es-sanidad-centros-ap",
+		"osm-am",
+		"osm-my",
+		"invented-po-box-military",
+		"osm-ba",
+		"spliced-trailing-region-es-v28",
+		"deepseek-kryptonite",
+		"rendered-bd-register",
+		"landregistry-im",
+		"osm-bn",
+		"osm-uz",
+		"osm-ir",
+		"osm-ge",
+		"fr-annuaire-education-overseas",
+		"adressur-fo",
+		"osm-kg",
+		"osm-hk",
+		"ryhti-ax",
+		"fr-finess-overseas",
+		"osm-cu",
+		"osm-lk",
+		"bsp-gu",
+		"osm-ma",
+		"osm-ec",
+		"osm-gt",
+		"osm-pr",
+		"opendata-az",
+		"osm-az",
+		"osm-ci",
+		"osm-mk",
+		"osm-iq",
+		"llv-li",
+		"osm-tn",
+		"osm-np",
+		"osm-sm",
+		"osm-gh",
+		"osm-mn",
+		"osm-do",
+		"osm-al",
+		"osm-cd",
+		"osm-tj",
+		"osm-ve",
+		"osm-sv",
+		"osm-sa",
+		"osm-tz",
+		"osm-bb",
+		"osm-mm",
+		"osm-mt",
+		"osm-me",
+		"osm-gl",
+		"osm-tm",
+		"osm-bz",
+		"osm-py",
+		"osm-jm",
+		"osm-bm",
+		"osm-pa",
+		"osm-cr",
+		"osm-ug",
+		"osm-cw",
+		"osm-kh",
+		"osm-zw",
+		"osm-na",
+		"osm-ke",
+		"osm-jo",
+		"osm-sn",
+		"osm-lb",
+		"osm-ht",
+		"osm-sr",
+		"osm-ao",
+		"osm-mg",
+		"osm-mz",
+		"osm-bt",
+		"osm-aw",
+		"osm-qa",
+		"osm-zm",
+		"osm-je",
+		"osm-rw",
+		"osm-mv",
+		"osm-bh",
+		"osm-om",
+		"gbpa-bs",
+		"osm-bs",
+		"osm-vi",
+		"osm-bw",
+		"osm-pf",
+		"osm-gg",
+		"osm-mo",
+		"osm-lr",
+		"nc-opt-agences"
+	],
+	"excludedSources": {
+		"osm": "zero-weight",
+		"osm-cn": "zero-weight",
+		"spliced-unit": "zero-weight",
+		"nz-charities-register": "zero-weight",
+		"usgov-imls-pls": "zero-weight",
+		"state-ia-contractors": "zero-weight",
+		"rendered-no-street-led": "zero-weight",
+		"fragment-fr-bare-street": "zero-weight",
+		"rendered-cz-pcfirst-preposition": "zero-weight"
+	},
+	"emittedButUnrecorded": {},
+	"unrecordedSourceStages": {},
+	"totalEmittedRows": 40960000,
+	"contentDigest": "0f1dd941b48df4fe5829c7e3a1d20aff9f9d75fe59899f33573c875b390bb779"
+}
