@@ -12,6 +12,7 @@
 		"model-card.json",
 		"LICENSE.md",
 		"PROVENANCE.json",
+		"postcode-it.bin",
 		"pair-index-it.bin",
 		"fst-it-it.bin",
 		"fst-street-morphology.bin",

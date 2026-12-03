@@ -3,7 +3,7 @@
 it-IT weights overlay for [mailwoman](https://mailwoman.post).
 
 **Data-only.** Declares `mailwoman.baseWeights` and shares the base model and tokenizer with
-`@mailwoman/neural-weights-en-us`; what it adds is `pair-index-it.bin`.
+`@mailwoman/neural-weights-en-us`; what it adds is `postcode-it.bin` and `pair-index-it.bin`.
 
 It also ships the four evidence lexicons the base model was trained against — `anchor-lexicon-v1.json`,
 `country-surface-lexicon-v1.json`, `street-type-lexicon-v3.json`, `locality-surface-lexicon-v7.json` — and

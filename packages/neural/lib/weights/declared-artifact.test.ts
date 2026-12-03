@@ -98,7 +98,7 @@ describe("readDeclaredArtifactFile", () => {
 		await expect(readDeclaredArtifactFile(await packageDir({ files: ["postcode-us.bin"] }))).resolves.toBeNull()
 	})
 
-	it("reads the SHIPPED cards: en-us/fr-fr/en-gb declare their binaries, en-nz declares none", async () => {
+	it("reads the SHIPPED cards: en-us/fr-fr/en-gb/de-de/es-es/it-it declare their binaries, en-au/en-nz/en-in declare none", async () => {
 		await expect(readDeclaredArtifactFile(workspacePath("neural-weights-en-us"))).resolves.toMatchObject({
 			file: "postcode-us.bin",
 		})
@@ -111,7 +111,21 @@ describe("readDeclaredArtifactFile", () => {
 			file: "postcode-gb.bin",
 		})
 
+		await expect(readDeclaredArtifactFile(workspacePath("neural-weights-de-de"))).resolves.toMatchObject({
+			file: "postcode-de.bin",
+		})
+
+		await expect(readDeclaredArtifactFile(workspacePath("neural-weights-es-es"))).resolves.toMatchObject({
+			file: "postcode-es.bin",
+		})
+
+		await expect(readDeclaredArtifactFile(workspacePath("neural-weights-it-it"))).resolves.toMatchObject({
+			file: "postcode-it.bin",
+		})
+
+		await expect(readDeclaredArtifactFile(workspacePath("neural-weights-en-au"))).resolves.toBeNull()
 		await expect(readDeclaredArtifactFile(workspacePath("neural-weights-en-nz"))).resolves.toBeNull()
+		await expect(readDeclaredArtifactFile(workspacePath("neural-weights-en-in"))).resolves.toBeNull()
 	})
 })
 

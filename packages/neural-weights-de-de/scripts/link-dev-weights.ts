@@ -11,6 +11,7 @@
  *   so a parent segment folds to a key no bare-Gemeinde entry matches.
  */
 
+import { wofDatabasePath } from "@mailwoman/resolver-wof-sqlite/paths"
 import {
 	committedSoftFeedLinks,
 	materializeDevOverlay,
@@ -24,6 +25,7 @@ await materializeDevOverlay({
 	locale: "de-de",
 	model: { kind: "inherit" },
 	softFeed: [softFeed.anchor, softFeed.country],
+	postcodeBinary: { country: "de", database: wofDatabasePath("postalcode-intl.db") },
 	pairIndex: {
 		country: "de",
 		delta: PAIR_INDEX_DELTA,
