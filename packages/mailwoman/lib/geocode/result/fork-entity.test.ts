@@ -998,6 +998,37 @@ describe("head-and-street split probe (#3513)", () => {
 		expect(hit!.latitude).toBeCloseTo(53.48017058, 5)
 	})
 
+	it("matches abbreviated query streets against Overture freeform street values with house numbers (Little Crk Xing -> 1320 Little Creek Crossing)", () => {
+		const foodCity = stubLookup([
+			{
+				name: "Food City",
+				categoryID: "supermarket",
+				lat: 36.6003,
+				lon: -82.193773,
+				country: "US",
+				street: "1320 Little Creek Crossing",
+			},
+			{
+				name: "Food City",
+				categoryID: "supermarket",
+				lat: 36.5951,
+				lon: -82.1882,
+				country: "US",
+				street: "1430 Euclid Avenue",
+			},
+		])
+
+		const hit = probeVenueHeadAndStreet("Food City Little Crk Xing", {
+			lookup: foodCity,
+			isStreetGeneric: REAL_GENERICS,
+			parsedPair: { head: "Food City", street: "Little Crk Xing" },
+		})
+
+		expect(hit).not.toBeNull()
+		expect(hit!.latitude).toBeCloseTo(36.6003, 5)
+		expect(hit!.longitude).toBeCloseTo(-82.193773, 5)
+	})
+
 	it("abstains on a bare street and on a house-number-led street address", () => {
 		const bareLookup = stubLookup([
 			{ name: "Church", lat: 51.52, lon: -0.16, country: "GB", street: "Street" },

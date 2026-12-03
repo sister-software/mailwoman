@@ -73,7 +73,12 @@ export async function outcomeFetches(
 	}
 
 	if (bareName) {
-		const bands = [...BARE_SUBLOCALITY_BANDS, "region", "country"]
+		const bands = [
+			...BARE_SUBLOCALITY_BANDS,
+			...(query.placetype === "locality" ? [] : ["locality"]),
+			...(query.placetype === "region" ? [] : ["region"]),
+			...(query.placetype === "country" ? [] : ["country"]),
+		]
 
 		merged = mergeFetches(merged, await backend.findPlace({ ...query, placetype: bands }))
 	}

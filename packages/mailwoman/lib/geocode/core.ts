@@ -15,7 +15,7 @@
 
 import { placetypeMapForCountry } from "@mailwoman/codex/labels/placetype-map"
 import type { AddressTree } from "@mailwoman/core/decoder"
-import { decodeAsJSON, walkNodes } from "@mailwoman/core/decoder"
+import { decodeAsJSON, loneValueNode, walkNodes } from "@mailwoman/core/decoder"
 import type { GeocodeResult } from "@mailwoman/core/geocode"
 import {
 	COARSE_PLACER_ANCHOR_WEIGHT,
@@ -53,6 +53,7 @@ import { QueryShapeGeneration, queryShapeGenerationOf } from "@mailwoman/postcod
 
 import type { PlaceCountryFn } from "#default/placer"
 import { classifierForInput, type GeocodeClassifier, normalizeGeocodeInput } from "#geocode/classifier"
+import { buildVenueStreetHypothesis, shouldAdoptVenueStreetHypothesis } from "#geocode/hypothesis-arbitration"
 import { coarserAnswerMarker, declaredAmbiguityMarker } from "#geocode/intent/markers"
 import { thingQueryRefusalMarkers } from "#geocode/intent/refusal"
 import { type RegionDatabaseResolver, regionSubdivisionOfTree } from "#geocode/layers/regions"
@@ -552,6 +553,62 @@ export async function geocodeAddress(
 	return first
 }
 
+async function geocodeAddressWithArbitration(
+	input: string,
+	tree: AddressTree,
+	deps: GeocodeDeps,
+	context: GeocodeRequestContext
+): Promise<GeocodeResult> {
+	const { resolveTraceSink, ...baseDeps } = deps
+	const firstTrace: Parameters<NonNullable<typeof resolveTraceSink>>[0][] = []
+
+	const first = await geocodeAddressOnce(
+		input,
+		{
+			...baseDeps,
+			parsedTree: tree,
+			...(resolveTraceSink ? { resolveTraceSink: (record) => void firstTrace.push(record) } : {}),
+		},
+		context
+	)
+
+	const hypothesis = buildVenueStreetHypothesis(tree, first)
+
+	if (!hypothesis) {
+		for (const record of firstTrace) {
+			resolveTraceSink?.(record)
+		}
+
+		return first
+	}
+
+	const altTrace: Parameters<NonNullable<typeof resolveTraceSink>>[0][] = []
+
+	const candidate = await geocodeAddressOnce(
+		input,
+		{
+			...baseDeps,
+			parsedTree: hypothesis.tree,
+			...(resolveTraceSink ? { resolveTraceSink: (record) => void altTrace.push(record) } : {}),
+		},
+		context
+	)
+
+	if (shouldAdoptVenueStreetHypothesis(hypothesis.kind, candidate)) {
+		for (const record of altTrace) {
+			resolveTraceSink?.(record)
+		}
+
+		return candidate
+	}
+
+	for (const record of firstTrace) {
+		resolveTraceSink?.(record)
+	}
+
+	return first
+}
+
 async function geocodeAddressResolved(
 	input: string,
 	deps: GeocodeDeps,
@@ -580,11 +637,11 @@ async function geocodeAddressResolved(
 	// The first pass's resolver records reach the caller only when its answer is the one returned.
 	const firstPassTrace: Parameters<NonNullable<typeof resolveTraceSink>>[0][] = []
 
-	const result = await geocodeAddressOnce(
+	const result = await geocodeAddressWithArbitration(
 		input,
+		tree,
 		{
 			...unscoped,
-			parsedTree: tree,
 			...(firstPassScope ? { defaultCountry: firstPassScope } : {}),
 			...(resolveTraceSink ? { resolveTraceSink: (record) => void firstPassTrace.push(record) } : {}),
 		},
@@ -604,11 +661,11 @@ async function geocodeAddressResolved(
 		}
 
 		// The locale's country had no street or premise match, so the withheld decision from the stage stands.
-		return geocodeAddressOnce(
+		return geocodeAddressWithArbitration(
 			input,
+			tree,
 			{
 				...unscoped,
-				parsedTree: tree,
 				...(scope.resolver ? { defaultCountry: scope.resolver } : {}),
 				...(resolveTraceSink ? { resolveTraceSink } : {}),
 			},
@@ -633,9 +690,10 @@ async function geocodeAddressResolved(
 		})
 	)
 
-	return geocodeAddressOnce(
+	return geocodeAddressWithArbitration(
 		input,
-		{ ...unscoped, parsedTree: tree, ...(resolveTraceSink ? { resolveTraceSink } : {}) },
+		tree,
+		{ ...unscoped, ...(resolveTraceSink ? { resolveTraceSink } : {}) },
 		context
 	)
 }
@@ -815,8 +873,10 @@ async function geocodeAddressOnce(
 	const streetPlacerCountry =
 		placerResult?.country && placerResult.country !== "OTHER" ? placerResult.country.toLowerCase() : null
 
+	const bareAdmin = isBareLocalityTree(tree) || loneValueNode(tree)?.tag === "region"
+
 	// Prefer postcode-format country prior when eligible.
-	if (!hardCountryOf(opts.defaultCountry) && !opts.anchorPosterior && !isBareLocalityTree(tree)) {
+	if (!hardCountryOf(opts.defaultCountry) && !opts.anchorPosterior && !bareAdmin) {
 		const pcCountry = countryFromPostcodeFormat(decodeAsJSON(tree).postcode as string | null)
 
 		if (pcCountry) {
@@ -833,8 +893,8 @@ async function geocodeAddressOnce(
 		}
 	}
 
-	// Skip placer anchoring on bare locality/postcode trees.
-	if (placeCountry && placerResult && !isBareLocalityTree(tree) && !isBarePostcodeTree(tree)) {
+	// Skip placer anchoring on bare locality/region/postcode trees.
+	if (placeCountry && placerResult && !bareAdmin && !isBarePostcodeTree(tree)) {
 		const placed = placerResult
 		placedCountry = placed.country && placed.country !== "OTHER" ? placed.country : null
 

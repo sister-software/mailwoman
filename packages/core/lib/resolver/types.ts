@@ -763,6 +763,7 @@ export interface ResolveNodeTrace {
 			| "ranked"
 			| "bare_country"
 			| "bare_region"
+			| "bare_locality"
 			| "bare_sublocality"
 			| "postcode_prefix"
 			| "postcode_format_probe"

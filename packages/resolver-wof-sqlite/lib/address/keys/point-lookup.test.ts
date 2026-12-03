@@ -10,16 +10,22 @@ import { openAddressLayerLookup } from "#address/keys/open"
 import { AddressNameForm, type AddressRecord } from "#address/record"
 import { canonicalizeRouteKey, normalizeLocalityForKey, normalizeStreetForKey } from "#labels/street/normalize"
 
-function record(number: string, postcode: string | null, locality: string | null, lat: number): AddressRecord {
+function record(
+	number: string,
+	postcode: string | null,
+	locality: string | null,
+	lat: number,
+	unit: string | null = null
+): AddressRecord {
 	const streetKey = normalizeStreetForKey("Main St")
 
 	return {
 		source: "usgov-nad",
-		sourceRecordID: `nad-${number}-${lat}`,
+		sourceRecordID: `nad-${number}-${lat}-${unit ?? "base"}`,
 		country: "US",
 		subdivision: "US-WI",
 		number,
-		unit: null,
+		unit,
 		streetRaw: "Main St",
 		streetKey,
 		routeKey: canonicalizeRouteKey(streetKey),
@@ -112,5 +118,38 @@ describe("openAddressLayerLookup", () => {
 				bbox: { minLat: 43.35, maxLat: 43.42, minLon: -89, maxLon: -87 },
 			})
 		).toBeNull()
+	})
+
+	it("prefers a base building record without a unit over a sub-unit outbuilding under the same key", async () => {
+		await using dir = await temporaryDirectory("address-point-base-building-")
+
+		await buildAddressLayer({
+			records: stream([
+				record("1320", "24201", "Bristol", 36.6014, "FUEL CENTE"),
+				record("1320", "24201", "Bristol", 36.6002, null),
+			]),
+			sources: new Map([["usgov-nad", { license: "public-domain", authority: null }]]),
+			manifest: {
+				name: "addresses-us-va",
+				version: "2026-11-21",
+				tier: LayerTier.Shipped,
+				license: "CC0-1.0",
+				attribution: null,
+				source: "fixture",
+				sourceVintage: "test",
+				buildCmd: "vitest",
+				buildSHA: "0000000",
+				freshnessPolicy: LayerFreshnessPolicy.Sealed,
+				createdAt: "2026-11-21T00:00:00Z",
+			},
+			lookupPath: dir.path("lookup.db"),
+			detailPath: dir.path("detail.db"),
+		})
+
+		using lookup = openAddressLayerLookup(dir.path("lookup.db"), "US")
+
+		expect(await lookup.find({ street: "Main St", number: "1320", postcode: "24201", bbox: null })).toMatchObject({
+			lat: 36.6002,
+		})
 	})
 })

@@ -213,6 +213,22 @@ export interface ResolutionState {
 	 * placetype filter cannot reach a country that the parser tagged as a locality.
 	 */
 	bareLocalityNode: AddressNode | null
+
+	/**
+	 * The tree's only node with a value when it maps to `region`, or null otherwise.
+	 *
+	 * Its lookup also probes localities and countries of the same name so bare cities and capitals tagged
+	 * `region` (`Kharkiv`, `Riyadh`, `Tokyo`) resolve to the city rather than the region centroid.
+	 */
+	bareRegionNode: AddressNode | null
+
+	/**
+	 * The tree's only node with a value when it maps to `country`, or null otherwise.
+	 *
+	 * Allows a bare national-capital name that matched a country only via a non-primary
+	 * alias (`Tunis` → `Tunisia`) to arbitrate against the capital city.
+	 */
+	bareCountryNode: AddressNode | null
 	parentFallback: boolean
 
 	/**

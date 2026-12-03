@@ -1,12 +1,23 @@
 // SPDX-FileCopyrightText: Teffen Ellis and Mailwoman contributors
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
+import { US_STREET_SUFFIX_LOOKUP } from "@mailwoman/codex/us"
 import { walkNodes, type AddressNode } from "@mailwoman/core/decoder"
-import type { ResolverBackend } from "@mailwoman/core/resolver"
+import type { LandmarkHit, LandmarkLookup, ResolvedPlace, ResolverBackend } from "@mailwoman/core/resolver"
+import { latLonBoundsContain } from "@mailwoman/spatial/bbox"
 import { haversine } from "@mailwoman/spatial/geometries/point/distance"
 
-import { scopedSublocalityCandidates } from "#bare-toponym-race"
-import { decorateNode } from "#decorate-node"
+import {
+	BARE_SUBLOCALITY_BANDS,
+	type CapitalLevelProbe,
+	localityRaceExcludedRoles,
+	scopedSublocalityCandidates,
+	shouldRegionYieldToLocality,
+} from "#bare-toponym-race"
+import { decorateNode, placeOfNode } from "#decorate-node"
+import { resolvedNodeExtent } from "#extent-winner"
+import { foldName } from "#fold-name"
+import { OUTCOME_TARGET_KEY } from "#outcome/fetch"
 import { streetNumberPairs } from "#street/tier"
 
 /**
@@ -70,6 +81,80 @@ export async function applyRegionCity(roots: AddressNode[], backend: ResolverBac
 			district.metadata = { ...district.metadata, contained_by_parent: true }
 		}
 	}
+}
+
+/**
+ * Splits a slash-doubled place name (`Derry/Londonderry`, `Biel/Bienne`) into
+ * its whole form followed by each distinct branch.
+ */
+function slashSplitForms(value: string): string[] {
+	return [value, ...value.split("/").map((form) => form.trim())].filter(
+		(form, index, all) => form && all.indexOf(form) === index
+	)
+}
+
+/**
+ * Arbitrates a country-qualified `(region, country)` pair against the `locality` band.
+ *
+ * When the region node didn't resolve in the stated country
+ * (`Tó, Portugal`, `Derry/Londonderry, United Kingdom`), checks exact localities in that country.
+ * When the region node resolved (`Buenos Aires, Argentina`, `Kyiv, Ukraine`, `Zurich, Switzerland`),
+ * applies {@link shouldRegionYieldToLocality} so capital and eponymous cities resolve
+ * as localities while non-eponymous regions stay regions.
+ */
+export async function applyCountryRegionCity(
+	roots: AddressNode[],
+	backend: ResolverBackend,
+	capitalLevel?: CapitalLevelProbe
+): Promise<void> {
+	const nodes = [...walkNodes(roots)]
+	const region = nodes.find((node) => node.tag === "region" && node.value.trim())
+
+	const country = nodes.find(
+		(node) => node.tag === "country" && typeof node.metadata?.["resolver_country"] === "string"
+	)
+
+	if (!region || !country || nodes.some((node) => node !== region && node !== country)) return
+
+	const cc = country.metadata!["resolver_country"] as string
+	const forms = slashSplitForms(region.value)
+
+	if (!region.placeID) {
+		for (const form of forms) {
+			const [city, ...others] = await backend.findPlace({
+				text: form,
+				placetype: "locality",
+				country: cc,
+			})
+
+			if (!city?.exactMatch || city.country?.toUpperCase() !== cc.toUpperCase()) continue
+
+			region.tag = "locality"
+			decorateNode(region, city, others)
+			region.metadata = { ...region.metadata, region_city: true }
+
+			return
+		}
+
+		return
+	}
+
+	const regionPlace = placeOfNode(region)
+
+	if (!regionPlace) return
+
+	const [city, ...others] = await backend.findPlace({
+		text: region.value,
+		placetype: "locality",
+		country: cc,
+		excludeNameRoles: localityRaceExcludedRoles(region.value),
+	})
+
+	if (!shouldRegionYieldToLocality(regionPlace, city, region.value, capitalLevel)) return
+
+	region.tag = "locality"
+	decorateNode(region, city!, [regionPlace, ...others])
+	region.metadata = { ...region.metadata, region_city: true }
 }
 
 /**
@@ -213,59 +298,441 @@ export async function applyStreetAsTown(roots: AddressNode[], backend: ResolverB
 }
 
 /**
+ * How far a sub-locality or barrio may sit from a resolved parent locality without a bbox.
+ */
+const SUBLOCALITY_PARENT_REACH_KM = 15
+
+/**
+ * How far a sub-locality may sit outside a parent locality's bounding box edge and still
+ * count as belonging to that city's extent (covers centroid drift at municipal boundaries).
+ */
+const SUBLOCALITY_BBOX_PAD_DEG = 0.02
+
+const SUBLOCALITY_LOOKUP_LIMIT = 20
+
+/**
+ * Checks whether `(lat, lon)` falls inside `parent`'s extent (its bounding box padded by
+ * {@link SUBLOCALITY_BBOX_PAD_DEG}, or within {@link SUBLOCALITY_PARENT_REACH_KM} of its centroid).
+ */
+function insideParentExtent(parent: AddressNode, lat: number, lon: number): boolean {
+	const box = resolvedNodeExtent(parent)
+
+	if (box) {
+		return latLonBoundsContain(
+			{
+				minLat: box.minLat - SUBLOCALITY_BBOX_PAD_DEG,
+				maxLat: box.maxLat + SUBLOCALITY_BBOX_PAD_DEG,
+				minLon: box.minLon - SUBLOCALITY_BBOX_PAD_DEG,
+				maxLon: box.maxLon + SUBLOCALITY_BBOX_PAD_DEG,
+			},
+			lat,
+			lon
+		)
+	}
+
+	if (parent.lat == null || parent.lon == null) return false
+
+	return haversine(parent.lat, parent.lon, lat, lon, "km") <= SUBLOCALITY_PARENT_REACH_KM
+}
+
+/**
+ * Reads an unnumbered, unresolved `street` span beside a resolved `locality`
+ * (or `postcode`) as a `dependent_locality` when `candidate.db` holds a neighborhood,
+ * sub-locality, or barrio of that name inside the parent's extent.
+ *
+ * Runs after exact rooftop, interpolation, and street-centroid resolution so real
+ * streets that resolve at street granularity keep their `street` reading.
+ * Handles quartiers and barrios (`Les Halles, 75001 Paris, France`, `Bordeaux, St John 00830, USVI`,
+ * `San Francisco, San Juan, 00927, Puerto Rico`, `Venezuela, San Juan, 00926, Puerto Rico`).
+ */
+export async function applyStreetAsSublocality(roots: AddressNode[], backend: ResolverBackend): Promise<void> {
+	const nodes = [...walkNodes(roots)]
+
+	if (
+		nodes.some(
+			(node) =>
+				node.tag === "house_number" ||
+				node.tag === "dependent_locality" ||
+				node.tag === "street_prefix" ||
+				node.tag === "street_suffix" ||
+				node.tag === "street_prefix_particle"
+		)
+	) {
+		return
+	}
+
+	const street = nodes.find(
+		(node) =>
+			node.tag === "street" &&
+			!node.placeID &&
+			node.lat == null &&
+			node.metadata?.["resolution_tier"] == null &&
+			node.value.trim()
+	)
+
+	if (!street) return
+
+	// A multi-word span with an embedded thoroughfare suffix (`Independence Avenue Southwest`) keeps its street tag.
+	const streetWords = street.value
+		.trim()
+		.split(/\s+/)
+		.filter((word) => word.length > 0)
+
+	if (
+		streetWords.length >= 2 &&
+		streetWords.slice(1).some((word) => US_STREET_SUFFIX_LOOKUP.has(word.toLowerCase().replaceAll(/[.,]/g, "")))
+	) {
+		return
+	}
+
+	const locality = nodes.find((node) => node.tag === "locality" && node.placeID && node.lat != null && node.lon != null)
+	const postcode = nodes.find((node) => node.tag === "postcode" && node.lat != null && node.lon != null)
+
+	if (!locality && !postcode) return
+
+	// An overlapping locality span inside the street text isn't an independent parent locality.
+	if (locality && street.start < locality.end && locality.start < street.end) return
+
+	const anchor = locality ?? postcode!
+
+	const country =
+		(locality?.metadata?.["resolver_country"] as string | undefined) ??
+		(postcode?.metadata?.["resolver_country"] as string | undefined) ??
+		(nodes.find((node) => node.tag === "country")?.metadata?.["resolver_country"] as string | undefined)
+
+	if (typeof country !== "string" || !country) return
+
+	const localityId = locality?.placeID?.startsWith("wof:") ? Number(locality.placeID.slice("wof:".length)) : null
+	const bands = [...BARE_SUBLOCALITY_BANDS, "locality"]
+
+	for (const placetype of bands) {
+		const hits = await backend.findPlace({
+			text: street.value,
+			placetype,
+			country,
+			bias: [{ lat: anchor.lat!, lon: anchor.lon! }],
+			limit: SUBLOCALITY_LOOKUP_LIMIT,
+		})
+
+		const matching = hits
+			.filter((c) => {
+				if (c.lat === 0 && c.lon === 0) return false
+
+				if (localityId != null && c.id === localityId) return false
+
+				const keyMatched = c.exactMatch === true || (c.matchedAlias === true && c.nameRole === "abbr")
+
+				if (!keyMatched) return false
+
+				if (locality && !insideParentExtent(locality, c.lat, c.lon)) return false
+
+				if (postcode && haversine(postcode.lat!, postcode.lon!, c.lat, c.lon, "km") > TOWN_POSTCODE_REACH_KM) {
+					return false
+				}
+
+				return true
+			})
+			.toSorted((a, b) => {
+				const refLat = postcode?.lat ?? anchor.lat!
+				const refLon = postcode?.lon ?? anchor.lon!
+
+				return haversine(refLat, refLon, a.lat, a.lon, "km") - haversine(refLat, refLon, b.lat, b.lon, "km")
+			})
+
+		const [hit, ...others] = matching
+
+		if (!hit) continue
+
+		street.tag = "dependent_locality"
+		decorateNode(street, hit, others)
+
+		street.metadata = {
+			...street.metadata,
+			contained_by_parent: true,
+			street_as_sublocality: true,
+		}
+
+		return
+	}
+}
+
+const LANDMARK_MIN_SITELINKS_OVER_TOWN = 20
+const LANDMARK_PROMINENCE_MARGIN = 0.15
+const LANDMARK_SITELINK_LOG_SCALE = Math.log10(200)
+const REGION_LANDMARK_RADIUS_KM = 150
+
+function landmarkMatchesCountry(hit: LandmarkHit, targetCountry: string | null): boolean {
+	if (!targetCountry) return true
+
+	if (hit.countries?.length) {
+		return hit.countries.some((code) => code.toUpperCase() === targetCountry)
+	}
+
+	return hit.country?.toUpperCase() === targetCountry
+}
+
+function landmarkInRegionScope(hit: LandmarkHit, region: AddressNode | null): boolean {
+	if (!region) return true
+
+	const regionBox = resolvedNodeExtent(region)
+
+	return regionBox
+		? latLonBoundsContain(regionBox, hit.lat, hit.lon)
+		: region.lat != null &&
+				region.lon != null &&
+				haversine(region.lat, region.lon, hit.lat, hit.lon, "km") <= REGION_LANDMARK_RADIUS_KM
+}
+
+/**
+ * Decides whether a primary `venue`-kind Wikidata landmark outranks a namesake `locality`
+ * inside the same country (and region extent, when a region qualified the query).
+ *
+ * Uses Wikidata sitelinks on a normalized log scale against the town's gazetteer importance
+ * (or log-population proxy), so famous landmarks (`Alhambra, Spain`, `Copacabana, Brazil`) win
+ * over minor namesake towns while established towns (`Biggin Hill`, `Road Town`, `St David's`)
+ * keep their settlement resolution.
+ */
+function landmarkOutranksTown(
+	hits: readonly LandmarkHit[],
+	town: ResolvedPlace,
+	country: string | null,
+	region: AddressNode | null
+): boolean {
+	const targetCountry = country?.toUpperCase() ?? null
+
+	const townProminence =
+		town.importance ?? (town.population != null && town.population > 0 ? Math.log10(town.population + 1) / 8 : 0)
+
+	for (const hit of hits) {
+		if (hit.kind !== "venue" || !hit.primary || hit.sitelinks < LANDMARK_MIN_SITELINKS_OVER_TOWN) continue
+
+		if (!landmarkMatchesCountry(hit, targetCountry) || !landmarkInRegionScope(hit, region)) continue
+
+		const landmarkProminence = Math.log10(hit.sitelinks + 1) / LANDMARK_SITELINK_LOG_SCALE
+
+		if (landmarkProminence > townProminence + LANDMARK_PROMINENCE_MARGIN) {
+			return true
+		}
+	}
+
+	return false
+}
+
+/**
+ * Reports whether `hits` holds any primary `venue`-kind landmark inside `country` and `region`.
+ *
+ * Used when a `locality` match was only a fuzzy spelling approximation
+ * (`Matterhorn` → `Mattere`, `Eldgjá` → `Elgia`) or unresolved, so an exact primary
+ * landmark (including GeoNames features or border landmarks with multi-country membership)
+ * wins without requiring a sitelink margin.
+ */
+function hasExactPrimaryVenueLandmark(
+	hits: readonly LandmarkHit[],
+	country: string | null,
+	region: AddressNode | null
+): boolean {
+	const targetCountry = country?.toUpperCase() ?? null
+
+	return hits.some(
+		(hit) =>
+			hit.kind === "venue" &&
+			hit.primary &&
+			landmarkMatchesCountry(hit, targetCountry) &&
+			landmarkInRegionScope(hit, region)
+	)
+}
+
+function isFuzzyLocalityPick(node: AddressNode): boolean {
+	if (node.metadata?.["resolver_matched_alias"] === true) return false
+
+	const resolvedName = node.metadata?.["resolver_name"]
+
+	return typeof resolvedName === "string" && foldName(resolvedName) !== foldName(node.value)
+}
+
+/**
+ * The unresolved venue, qualifier (`country` and/or resolved `region`), and slash-split forms.
+ *
+ * Accepts `(venue, country)`, `(venue, region)`, or `(venue, region, country)`.
+ * Returns null when any other node is present or the venue already resolved.
+ */
+function venueQualifierForms(roots: AddressNode[]): {
+	venue: AddressNode
+	country: string | null
+	region: AddressNode | null
+	forms: string[]
+} | null {
+	const nodes = [...walkNodes(roots)]
+	const venue = nodes.find((node) => node.tag === "venue" && !node.placeID && node.value.trim())
+
+	const countryNode = nodes.find(
+		(node) => node.tag === "country" && typeof node.metadata?.["resolver_country"] === "string"
+	)
+
+	const regionNode = nodes.find((node) => node.tag === "region" && node.placeID?.startsWith("wof:"))
+
+	if (!venue || (!countryNode && !regionNode)) return null
+
+	if (nodes.some((node) => node !== venue && node !== countryNode && node !== regionNode)) return null
+
+	const country =
+		(countryNode?.metadata?.["resolver_country"] as string | undefined) ??
+		(regionNode?.metadata?.["resolver_country"] as string | undefined) ??
+		null
+
+	// A name written in two forms, `Derry/Londonderry` or `Biel/Bienne`, is read whole and then as each form.
+	return { venue, country, region: regionNode ?? null, forms: slashSplitForms(venue.value) }
+}
+
+/**
  * The unresolved venue, country code, and slash-split forms for a venue beside a country.
  *
  * Returns null when any other node is present or the venue already resolved.
  */
 function venueCountryForms(roots: AddressNode[]): { venue: AddressNode; country: string; forms: string[] } | null {
-	const nodes = [...walkNodes(roots)]
-	const venue = nodes.find((node) => node.tag === "venue" && !node.placeID && node.value.trim())
+	const pair = venueQualifierForms(roots)
 
-	const country = nodes.find(
-		(node) => node.tag === "country" && typeof node.metadata?.["resolver_country"] === "string"
-	)
+	if (!pair || pair.region || !pair.country) return null
 
-	if (!venue || !country || nodes.some((node) => node !== venue && node !== country)) return null
-
-	// A name written in two forms, `Derry/Londonderry` or `Biel/Bienne`, is read whole and then as each form.
-	const forms = [venue.value, ...venue.value.split("/").map((form) => form.trim())].filter(
-		(form, index, all) => form && all.indexOf(form) === index
-	)
-
-	return { venue, country: country.metadata!["resolver_country"] as string, forms }
+	return { venue: pair.venue, country: pair.country, forms: pair.forms }
 }
 
 /**
- * Reads a venue as a town when the input states only a country beside it
- * and the country holds a town of that name.
+ * Reads a venue as a town when the input states a country and/or resolved region beside it
+ * and that parent holds an exact town of that name, unless a more prominent primary
+ * `venue` landmark in the same scope outranks the town.
  *
- * `Road Town, British Virgin Islands` parses the town as a venue.
- * This runs ahead of the landmark layer, so an airport alias under `Biggin Hill`
- * yields to the town that holds the name.
+ * `Road Town, British Virgin Islands` and `St David's, Pembrokeshire` parse the
+ * town as a venue and resolve to their WOF locality.
+ * Famous landmarks with minor namesake towns (`Alhambra, Spain`, `Copacabana, Brazil`)
+ * keep their `venue` tag so `applyLandmark` resolves the landmark instead.
  */
-export async function applyVenueAsTown(roots: AddressNode[], backend: ResolverBackend): Promise<void> {
-	const pair = venueCountryForms(roots)
+export async function applyVenueAsTown(
+	roots: AddressNode[],
+	backend: ResolverBackend,
+	landmarks?: LandmarkLookup
+): Promise<void> {
+	const pair = venueQualifierForms(roots)
 
 	if (!pair) return
 
-	let found: Awaited<ReturnType<ResolverBackend["findPlace"]>> = []
+	const regionBox = pair.region ? resolvedNodeExtent(pair.region) : null
+	const parentID = pair.region && !regionBox ? Number(pair.region.placeID!.slice("wof:".length)) : undefined
+	let town: ResolvedPlace | undefined
+	let others: ResolvedPlace[] = []
+	let matchedForm = pair.forms[0]!
 
 	for (const form of pair.forms) {
-		found = await backend.findPlace({
+		const found = await backend.findPlace({
 			text: form,
 			placetype: "locality",
-			country: pair.country,
+			...(parentID != null ? { parentID } : {}),
+			...(pair.country ? { country: pair.country } : {}),
+			...(regionBox && pair.region?.lat != null && pair.region?.lon != null
+				? { bias: [{ lat: pair.region.lat, lon: pair.region.lon }], limit: 10 }
+				: {}),
 		})
 
-		if (found[0]?.exactMatch) break
+		const matching = regionBox
+			? found.filter((c) => c.exactMatch && latLonBoundsContain(regionBox, c.lat, c.lon))
+			: found.filter((c) => c.exactMatch && !c.regionScopeMiss)
+
+		if (matching.length) {
+			;[town, ...others] = matching
+			matchedForm = form
+
+			break
+		}
 	}
 
-	const [town, ...others] = found
+	if (!town) return
 
-	if (!town?.exactMatch) return
+	if (landmarks) {
+		const landmarkHits = await landmarks.find(matchedForm)
+
+		if (landmarkOutranksTown(landmarkHits, town, pair.country, pair.region)) return
+	}
 
 	pair.venue.tag = "locality"
 	decorateNode(pair.venue, town, others)
+}
+
+/**
+ * Releases a resolved minor namesake town, a fuzzy spelling-approximation locality, or an outcome-blocked
+ * unresolved locality when a primary `venue`-kind landmark in the same scope outranks it.
+ *
+ * Runs right before `applyLandmark` so famous landmarks
+ * (`Alhambra, Spain`, `Copacabana, Brazil`, `Matterhorn, Italy`, `Eldgjá`) that the model
+ * tagged `locality` are not preempted by small namesake or fuzzy settlements.
+ */
+export async function applyTownVsLandmarkArbitration(roots: AddressNode[], landmarks: LandmarkLookup): Promise<void> {
+	const nodes = [...walkNodes(roots)]
+	const locality = nodes.find((node) => node.tag === "locality" && node.value.trim())
+
+	const countryNode = nodes.find(
+		(node) => node.tag === "country" && typeof node.metadata?.["resolver_country"] === "string"
+	)
+
+	const regionNode = nodes.find((node) => node.tag === "region" && node.placeID?.startsWith("wof:"))
+
+	if (!locality) return
+
+	const hasQualifier = countryNode != null || regionNode != null
+
+	if (nodes.some((node) => node !== locality && node !== countryNode && node !== regionNode)) return
+
+	const country =
+		(countryNode?.metadata?.["resolver_country"] as string | undefined) ??
+		(regionNode?.metadata?.["resolver_country"] as string | undefined) ??
+		(locality.metadata?.["resolver_country"] as string | undefined) ??
+		null
+
+	// Unresolved locality beside a qualifier: release any outcome-target lock on the qualifier
+	// when a primary `venue` landmark matches in that country/region.
+	if (!locality.placeID) {
+		if (!hasQualifier) return
+
+		const landmarkHits = await landmarks.find(locality.value)
+
+		if (!hasExactPrimaryVenueLandmark(landmarkHits, country, regionNode ?? null)) return
+
+		locality.tag = "venue"
+
+		for (const qualifier of [countryNode, regionNode]) {
+			if (qualifier?.metadata?.[OUTCOME_TARGET_KEY] === true) {
+				const { [OUTCOME_TARGET_KEY]: _dropped, ...rest } = qualifier.metadata
+
+				qualifier.metadata = rest
+			}
+		}
+
+		return
+	}
+
+	if (!locality.placeID.startsWith("wof:")) return
+
+	const fuzzy = isFuzzyLocalityPick(locality)
+
+	if (!hasQualifier && !fuzzy) return
+
+	const town = placeOfNode(locality)
+
+	if (!town) return
+
+	const landmarkHits = await landmarks.find(locality.value)
+
+	const shouldYield = fuzzy
+		? hasExactPrimaryVenueLandmark(landmarkHits, hasQualifier ? country : null, regionNode ?? null)
+		: landmarkOutranksTown(landmarkHits, town, country, regionNode ?? null)
+
+	if (!shouldYield) return
+
+	locality.tag = "venue"
+	delete locality.placeID
+	delete locality.lat
+	delete locality.lon
+	delete locality.alternatives
+	delete locality.metadata
 }
 
 /**
