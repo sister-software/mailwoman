@@ -14,7 +14,7 @@ Why can Mailwoman return a coordinate for a full street address without locating
 
 A parser can label `New York` as a locality without a geographic database. A resolver asks the installed place index which locality records have that name. It can use a supplied country, postcode, parent place, or proximity preference to narrow and rank candidates. A name match can identify a city while still leaving the street and building unresolved. [The parsing explanation](./parsing.mdx) describes the earlier labeling decision.
 
-The resolver attaches identities and alternatives to the parsed tree. The geocode extractor then selects one coordinate from the resolved evidence. A candidate's ranking score compares possible places for that answer. It doesn't measure distance from the actual destination. The [data and locales reference](../reference/data-and-locales.mdx) lists the published geographic bundles. A listed bundle doesn't establish that it is installed or that it contains a row for the input address.
+The resolver attaches identities and alternatives to the parsed tree. The geocode extractor then selects one coordinate from the resolved evidence. A candidate's ranking score compares possible places for that answer. It doesn't measure distance from the actual destination. [How Mailwoman ranks places, landmarks, and venues](./ranking.mdx) explains why spatial conformance, population, and QRank prominence govern that order across layers. The [data and locales reference](../reference/data-and-locales.mdx) lists the published geographic bundles. A listed bundle doesn't establish that it is installed or that it contains a row for the input address.
 
 ## The selected record determines the tier
 

@@ -97,6 +97,7 @@ const sidebars: SidebarsConfig = {
 				"explanation/address-systems",
 				"explanation/parsing",
 				"explanation/geocoding",
+				"explanation/ranking",
 				"explanation/confidence-and-limits",
 				"explanation/data-and-model-quality",
 				"explanation/trust-and-evidence",
