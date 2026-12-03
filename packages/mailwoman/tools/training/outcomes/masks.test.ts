@@ -1,8 +1,10 @@
 // SPDX-FileCopyrightText: Teffen Ellis and Mailwoman contributors
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
+import { gzip } from "@mailwoman/core/fs/compression"
 import { readLocalJSONFile } from "@mailwoman/core/fs/readers"
 import { temporaryDirectory, type TemporaryDirectory } from "@mailwoman/core/fs/temporary"
+import { writeLocalBuffer, writeLocalTextFile } from "@mailwoman/core/fs/writers"
 import { repoRootPath } from "@mailwoman/core/paths"
 import { OUTCOME_KINDS } from "@mailwoman/gazetteer/whosonfirst/outcomes/kinds"
 import { DatabaseClient } from "@mailwoman/sqlite/client"
@@ -11,7 +13,9 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest"
 import {
 	buildGeonamesFeatureMasks,
 	computeSoftTargets,
+	readCandidateWOFEntities,
 	readLandmarkSitelinkEntities,
+	readQRankMap,
 	readWikidataQIDReadings,
 	SINGLE_SPAN_PLACE_TAGS,
 	type OutcomeReadingTable,
@@ -32,6 +36,32 @@ interface TestLandmarkSitelinkDatabase {
 	record_outcome: {
 		qid: string
 		outcome_id: number
+	}
+}
+
+interface TestCandidateWOFDatabase {
+	candidate: {
+		name_key: string
+		placetype_id: number
+		spr_id: number
+		name_role: string | null
+	}
+	placetype_codes: {
+		id: number
+		placetype: string
+	}
+	concordances: {
+		id: number
+		other_source: string
+		other_id: string
+	}
+	outcome_default: {
+		placetype: string
+		outcome_id: number
+	}
+	candidate_sitelinks: {
+		spr_id: number
+		sitelinks: number
 	}
 }
 
@@ -229,6 +259,61 @@ describe("computeSoftTargets", () => {
 		expect(result.softTargets["alhambra"]![1]).toBeCloseTo(1 / 3, 12)
 		expect(result.remainingSharedSurfaces).toEqual(["copacabana", "mount tabor"])
 	})
+
+	it("weights deduplicated QIDs by sqrt(qrank), preserves headcount stability, and masks missing QRank (#3543)", () => {
+		const qrank = new Map<string, number>([
+			// Alhambra: palace (Q47476) vs California city (Q752681) + Spanish town
+			// (Q1614490) + tiny village (Q1760418).
+			// Under sqrt(qrank), the palace dominates rather than losing to settlement headcount.
+			["Q47476", 1_000_000], // sqrt = 1000
+			["Q752681", 40_000], // sqrt = 200
+			["Q1614490", 2500], // sqrt = 50
+			["Q1760418", 2500], // sqrt = 50
+			// Mount Tabor: mountain in Israel (Q193785) vs Portland neighborhood (Q6923978) + NJ community (Q6923976).
+			["Q193785", 160_000], // sqrt = 400
+			["Q6923978", 10_000], // sqrt = 100
+			["Q6923976", 10_000], // sqrt = 100
+			// Missing-QRank test: only Q_PLACE has QRank while Q_VENUE is absent from QRank -> masked.
+			["Q_PLACE", 90_000],
+		])
+
+		const corpusReadings = new Map<string, ReadonlySet<string>>([
+			["alhambra", new Set(["place", "venue"])],
+			["mount tabor", new Set(["natural", "place"])],
+			["missing qrank", new Set(["place", "venue"])],
+		])
+
+		const result = computeSoftTargets(
+			["alhambra", "mount tabor", "missing qrank"],
+			[
+				// Q47476 appears in both landmarks.db (venue) and WOF candidate.db (place): deduplicates to venue.
+				{ surface: "Alhambra", qid: "Q47476", reading: "venue", sitelinks: 96 },
+				{ surface: "alhambra", qid: "Q47476", reading: "place", sitelinks: 0 },
+				{ surface: "alhambra", qid: "Q752681", reading: "place", sitelinks: 0 },
+				{ surface: "alhambra", qid: "Q1614490", reading: "place", sitelinks: 0 },
+				{ surface: "alhambra", qid: "Q1760418", reading: "place", sitelinks: 0 },
+				{ surface: "Mount Tabor", qid: "Q193785", reading: "natural", sitelinks: 58 },
+				{ surface: "mount tabor", qid: "Q6923978", reading: "place", sitelinks: 0 },
+				{ surface: "mount tabor", qid: "Q6923976", reading: "place", sitelinks: 0 },
+				// Q_VENUE has sitelinks = 50 but is absent from qrank -> mustn't fall back to sitelinks or zero share.
+				{ surface: "Missing QRank", qid: "Q_PLACE", reading: "place", sitelinks: 0 },
+				{ surface: "Missing QRank", qid: "Q_VENUE", reading: "venue", sitelinks: 50 },
+			],
+			HEAD_CLASSES,
+			corpusReadings,
+			qrank
+		)
+
+		expect(Object.keys(result.softTargets)).toEqual(["alhambra", "mount tabor"])
+		// Alhambra: venue = 1000 / 1300, place = 300 / 1300.
+		expect(result.softTargets["alhambra"]![4]).toBeCloseTo(1000 / 1300, 12)
+		expect(result.softTargets["alhambra"]![1]).toBeCloseTo(300 / 1300, 12)
+		// Mount Tabor: natural = 400 / 600, place = 200 / 600.
+		expect(result.softTargets["mount tabor"]![3]).toBeCloseTo(400 / 600, 12)
+		expect(result.softTargets["mount tabor"]![1]).toBeCloseTo(200 / 600, 12)
+		// The surface without QRank stays masked.
+		expect(result.remainingSharedSurfaces).toEqual(["missing qrank"])
+	})
 })
 
 describe("readLandmarkSitelinkEntities", () => {
@@ -315,5 +400,101 @@ describe("readLandmarkSitelinkEntities", () => {
 		)
 
 		expect(Object.keys(computed.softTargets).toSorted()).toEqual(["mount tabor", "mt. tabor"])
+	})
+
+	it("reads WOF candidate.db concordances excluding postalcode and gloss while keeping abbr (#3543)", () => {
+		const dbPath = scratch.path("candidate.db").toString()
+
+		{
+			using db = new DatabaseClient<TestCandidateWOFDatabase>(dbPath)
+
+			db.exec(`
+				CREATE TABLE placetype_codes (
+					id INTEGER PRIMARY KEY,
+					placetype TEXT UNIQUE
+				);
+				CREATE TABLE candidate (
+					name_key TEXT NOT NULL,
+					placetype_id INTEGER NOT NULL,
+					spr_id INTEGER NOT NULL,
+					name_role TEXT
+				);
+				CREATE TABLE concordances (
+					id INTEGER NOT NULL,
+					other_source TEXT NOT NULL,
+					other_id TEXT NOT NULL
+				);
+				CREATE TABLE outcome_default (
+					placetype TEXT NOT NULL,
+					outcome_id INTEGER NOT NULL
+				);
+				CREATE TABLE candidate_sitelinks (
+					spr_id INTEGER PRIMARY KEY,
+					sitelinks INTEGER NOT NULL
+				);
+			`)
+
+			db.prepare("INSERT INTO placetype_codes VALUES (?, ?)").run(3, "neighbourhood")
+			db.prepare("INSERT INTO placetype_codes VALUES (?, ?)").run(4, "locality")
+			db.prepare("INSERT INTO placetype_codes VALUES (?, ?)").run(11, "postalcode")
+
+			db.prepare("INSERT INTO outcome_default VALUES (?, ?)").run(
+				"neighbourhood",
+				OUTCOME_KINDS["place.neighbourhood"].id
+			)
+
+			db.prepare("INSERT INTO outcome_default VALUES (?, ?)").run("locality", OUTCOME_KINDS["place.locality"].id)
+			db.prepare("INSERT INTO outcome_default VALUES (?, ?)").run("postalcode", OUTCOME_KINDS.postal.id)
+
+			const insertCandidate = db.prepare("INSERT INTO candidate VALUES (?, ?, ?, ?)")
+			const insertConcordance = db.prepare("INSERT INTO concordances VALUES (?, ?, ?)")
+
+			// Mt.
+			// Tabor neighborhood stored under normalized name_key "mount tabor" with name_role "abbr".
+			insertCandidate.run("mount tabor", 3, 85_893_211, "abbr")
+			insertConcordance.run(85_893_211, "wd:id", "Q6923978")
+			// Non-Wikidata concordance should be ignored.
+			insertConcordance.run(85_893_211, "gn:id", "5742000")
+			// Postalcode row under the same name_key should be excluded.
+			insertCandidate.run("mount tabor", 11, 999_001, null)
+			insertConcordance.run(999_001, "wd:id", "Q999001")
+			// Foreign gloss alias should be excluded.
+			insertCandidate.run("carrer", 4, 888_001, "gloss")
+			insertConcordance.run(888_001, "wd:id", "Q888001")
+			// Punctuated surface "mt. tabor" normalizes to "mt tabor".
+			insertCandidate.run("mt tabor", 3, 85_893_212, null)
+			insertConcordance.run(85_893_212, "wd:id", "Q6923978")
+			db.prepare("INSERT INTO candidate_sitelinks VALUES (?, ?)").run(85_893_212, 12)
+		}
+
+		const entities = readCandidateWOFEntities(dbPath, new Set(["mount tabor", "mt. tabor", "carrer"]), HEAD_CLASSES)
+
+		expect(entities).toEqual([
+			{ surface: "mount tabor", qid: "Q6923978", reading: "place", sitelinks: 0 },
+			{ surface: "mt. tabor", qid: "Q6923978", reading: "place", sitelinks: 12 },
+		])
+	})
+
+	it("streams target QIDs from both plain .csv and compressed .csv.gz QRank files (#3543)", async () => {
+		const csvContent = ["Entity,QRank", "Q1490,15000000", "Q47476,2500000", "Q0,0", "Q999999,42"].join("\n")
+
+		const plainPath = scratch.path("qrank.csv").toString()
+		const gzPath = scratch.path("qrank.csv.gz").toString()
+
+		await writeLocalTextFile(csvContent, plainPath)
+		await writeLocalBuffer(await gzip(csvContent), gzPath)
+
+		const targetQIDs = new Set(["Q47476", "Q0", "Q999999", "Q_MISSING"])
+		const fromPlain = await readQRankMap(plainPath, targetQIDs)
+		const fromGz = await readQRankMap(gzPath, targetQIDs)
+
+		for (const map of [fromPlain, fromGz]) {
+			expect(map.get("Q47476")).toBe(2_500_000)
+			expect(map.get("Q999999")).toBe(42)
+			expect(map.has("Q1490")).toBe(false)
+			expect(map.has("Q0")).toBe(false)
+			expect(map.has("Q_MISSING")).toBe(false)
+			expect(map.size).toBe(2)
+		}
 	})
 })

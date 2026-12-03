@@ -2,19 +2,26 @@
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
 /**
- * Pure classification and sitelink soft-target helpers for the outcome mask generator.
+ * Pure classification and prominence soft-target helpers for the outcome mask generator.
  *
  * GeoNames rows are routed by both feature class (`c6`) and feature code (`c7`).
  * Natural features (`H`/`T`/`U`/`V`), transit hubs (`S` or `L` with a configured transit code,
  * including ports `L.PRT`), and parks/areas (`L`) each receive their identity top-level reading.
  * Unmapped GeoNames rows stay masked.
  *
- * Ambiguous single-span surfaces receive normalized sitelink-weighted target distributions
- * deduplicated by Wikidata QID when a landmarks or sitelinks database supplies prominence.
- * Surfaces without sitelink prominence stay in `shared_surfaces` for loss masking.
+ * Ambiguous single-span surfaces receive normalized prominence-weighted target distributions
+ * deduplicated by Wikidata QID when `landmarks.db` and/or WOF `candidate.db` supply entities.
+ * When a CC0 QRank table is supplied, each deduplicated QID contributes
+ * `sqrt(qrank)` to its single primary reading.
+ *
+ * Otherwise each QID contributes `log10(sitelinks + 1)`.
+ * Surfaces without complete prominence coverage stay in `shared_surfaces` for loss masking.
  */
 
+import { gunzipChunks } from "@mailwoman/core/fs/compression"
+import { openReadStream } from "@mailwoman/core/fs/streams"
 import { OUTCOME_VOCABULARY } from "@mailwoman/gazetteer/whosonfirst/outcomes/vocabulary"
+import { normalizeTokens } from "@mailwoman/resolver-wof-sqlite/fst"
 import { DatabaseClient } from "@mailwoman/sqlite/client"
 
 /**
@@ -43,6 +50,48 @@ interface LandmarkSitelinkDatabase {
 		reading: string
 		sitelinks: number
 	}
+}
+
+/**
+ * Minimal schema read from a built WOF `candidate.db` to collect administrative entities
+ * keyed by `name_key` and joined to Wikidata QIDs through `concordances`.
+ */
+interface CandidateWOFDatabase {
+	candidate: {
+		name_key: string
+		placetype_id: number
+		spr_id: number
+		name_role: string | null
+	}
+	placetype_codes: {
+		id: number
+		placetype: string
+	}
+	concordances: {
+		id: number
+		other_source: string
+		other_id: string
+	}
+	outcome_default: {
+		placetype: string
+		outcome_id: number
+	}
+	candidate_sitelinks: {
+		spr_id: number
+		sitelinks: number
+	}
+}
+
+/**
+ * Options for reading entities from `landmarks.db` or a standalone `sitelinks` table.
+ */
+export interface ReadLandmarkEntitiesOptions {
+	/**
+	 * Include rows whose `sitelinks` count is zero or null.
+	 *
+	 * Enable this when an external prominence table such as QRank supplies entity weights.
+	 */
+	includeZeroSitelinks?: boolean
 }
 
 /**
@@ -251,11 +300,16 @@ function identityOutcomeIDMap(headClassSet: ReadonlySet<string>): Map<number, st
 }
 
 /**
- * Computes normalized sitelink-weighted soft-target distributions over `headClasses` for
+ * Computes normalized prominence-weighted soft-target distributions over `headClasses` for
  * ambiguous single-span surfaces, deduplicating entities per surface by Wikidata QID.
  *
- * Each QID contributes `log10(sitelinks + 1)` to its single primary reading
- * rather than splitting prominence across classes (#3543).
+ * When `qrankByQID` is supplied, every deduplicated QID uses `sqrt(qrank)` on a single
+ * comparable scale across `landmarks.db` and WOF `candidate.db`.
+ * QIDs absent from `qrankByQID` have unknown prominence and contribute no weight.
+ *
+ * When `qrankByQID` is omitted, each QID contributes `log10(sitelinks + 1)`.
+ * Each QID contributes to its single primary reading rather than splitting
+ * prominence across classes (#3543).
  *
  * A surface receives a soft target only when at least two distinct readings have
  * positive prominence and every known corpus reading observed on that surface
@@ -266,7 +320,8 @@ export function computeSoftTargets(
 	sharedSurfaces: Iterable<string>,
 	entities: Iterable<SitelinkEntity>,
 	headClasses: readonly string[],
-	corpusReadingsBySurface?: ReadonlyMap<string, ReadonlySet<string>>
+	corpusReadingsBySurface?: ReadonlyMap<string, ReadonlySet<string>>,
+	qrankByQID?: ReadonlyMap<string, number>
 ): SoftTargetComputation {
 	const sharedSet = new Set<string>()
 
@@ -342,10 +397,22 @@ export function computeSoftTargets(
 
 		const weights = new Array<number>(headClasses.length).fill(0)
 
-		for (const { maxSitelinks, readings } of qids.values()) {
-			const prominence = Math.log10(maxSitelinks + 1)
+		for (const [qid, { maxSitelinks, readings }] of qids) {
+			if (!readings.size) continue
 
-			if (prominence <= 0 || !readings.size) continue
+			let prominence: number
+
+			if (qrankByQID) {
+				const qrank = qrankByQID.get(qid)
+
+				if (qrank == null || !Number.isFinite(qrank) || qrank <= 0) continue
+
+				prominence = Math.sqrt(qrank)
+			} else {
+				prominence = Math.log10(maxSitelinks + 1)
+			}
+
+			if (prominence <= 0) continue
 
 			const primary = selectPrimaryReading(readings, headClasses)
 
@@ -538,6 +605,30 @@ export function readWikidataQIDReadings(
 }
 
 /**
+ * Groups folded `targetSurfaces` by their FST `name_key` (`normalizeTokens(surface).join(" ")`).
+ */
+function indexSurfacesByNameKey(targetSurfaces: ReadonlySet<string>): Map<string, string[]> {
+	const byNameKey = new Map<string, string[]>()
+
+	for (const surface of targetSurfaces) {
+		const nameKey = normalizeTokens(surface).join(" ")
+
+		if (!nameKey) continue
+
+		let surfaces = byNameKey.get(nameKey)
+
+		if (!surfaces) {
+			surfaces = []
+			byNameKey.set(nameKey, surfaces)
+		}
+
+		surfaces.push(surface)
+	}
+
+	return byNameKey
+}
+
+/**
  * Reads sitelink prominence entities matching `targetSurfaces` from a SQLite database.
  *
  * Accepts either a sealed `landmarks.db` (`landmark_name` plus optional `record_outcome`
@@ -547,11 +638,14 @@ export function readWikidataQIDReadings(
 export function readLandmarkSitelinkEntities(
 	dbPath: string,
 	targetSurfaces: ReadonlySet<string>,
-	headClasses: readonly string[]
+	headClasses: readonly string[],
+	options: ReadLandmarkEntitiesOptions = {}
 ): SitelinkEntity[] {
 	if (!targetSurfaces.size) return []
 
+	const includeZeroSitelinks = options.includeZeroSitelinks ?? false
 	const headClassSet = new Set(headClasses)
+	const surfacesByNameKey = indexSurfacesByNameKey(targetSurfaces)
 
 	using db = new DatabaseClient<LandmarkSitelinkDatabase>(dbPath, { readOnly: true })
 
@@ -608,9 +702,11 @@ export function readLandmarkSitelinkEntities(
 			}
 		}
 
-		const landmarkRows = db
-			.prepare("SELECT name, name_key, qid, kind, sitelinks FROM landmark_name WHERE sitelinks > 0")
-			.all() as Array<{
+		const query = includeZeroSitelinks
+			? "SELECT name, name_key, qid, kind, coalesce(sitelinks, 0) AS sitelinks FROM landmark_name"
+			: "SELECT name, name_key, qid, kind, sitelinks FROM landmark_name WHERE sitelinks > 0"
+
+		const landmarkRows = db.prepare(query).all() as Array<{
 			name: string
 			name_key: string
 			qid: string
@@ -621,10 +717,28 @@ export function readLandmarkSitelinkEntities(
 		const entities: SitelinkEntity[] = []
 
 		for (const row of landmarkRows) {
-			const surfaces = new Set<string>([foldSurface(row.name), foldSurface(row.name_key)])
-			const matchedSurfaces = [...surfaces].filter((surface) => targetSurfaces.has(surface))
+			const matchedSurfaces = new Set<string>()
+			const foldedName = foldSurface(row.name)
+			const foldedKey = foldSurface(row.name_key)
 
-			if (!matchedSurfaces.length) continue
+			if (targetSurfaces.has(foldedName)) {
+				matchedSurfaces.add(foldedName)
+			}
+
+			if (targetSurfaces.has(foldedKey)) {
+				matchedSurfaces.add(foldedKey)
+			}
+
+			const normalizedKey = normalizeTokens(row.name_key).join(" ")
+			const keyMatches = normalizedKey ? surfacesByNameKey.get(normalizedKey) : undefined
+
+			if (keyMatches) {
+				for (const surface of keyMatches) {
+					matchedSurfaces.add(surface)
+				}
+			}
+
+			if (!matchedSurfaces.size) continue
 
 			const reading = resolveLandmarkQIDReading(
 				row.qid,
@@ -637,7 +751,7 @@ export function readLandmarkSitelinkEntities(
 
 			if (!reading) continue
 
-			const sitelinks = Number(row.sitelinks)
+			const sitelinks = Math.max(0, Number(row.sitelinks ?? 0))
 
 			for (const surface of matchedSurfaces) {
 				entities.push({ surface, qid: row.qid, reading, sitelinks })
@@ -648,9 +762,11 @@ export function readLandmarkSitelinkEntities(
 	}
 
 	if (tables.has("sitelinks")) {
-		const rows = db
-			.prepare("SELECT surface, qid, reading, sitelinks FROM sitelinks WHERE sitelinks > 0")
-			.all() as Array<{
+		const query = includeZeroSitelinks
+			? "SELECT surface, qid, reading, coalesce(sitelinks, 0) AS sitelinks FROM sitelinks"
+			: "SELECT surface, qid, reading, sitelinks FROM sitelinks WHERE sitelinks > 0"
+
+		const rows = db.prepare(query).all() as Array<{
 			surface: string
 			qid: string
 			reading: string
@@ -666,11 +782,215 @@ export function readLandmarkSitelinkEntities(
 
 			if (!headClassSet.has(row.reading)) continue
 
-			entities.push({ surface, qid: row.qid, reading: row.reading, sitelinks: Number(row.sitelinks) })
+			entities.push({ surface, qid: row.qid, reading: row.reading, sitelinks: Math.max(0, Number(row.sitelinks ?? 0)) })
 		}
 
 		return entities
 	}
 
 	throw new Error(`${dbPath} holds neither a landmark_name table nor a sitelinks table`)
+}
+
+/**
+ * Reads Wikidata-concorded administrative entities matching `targetSurfaces`
+ * from a built WOF `candidate.db` (#3543).
+ *
+ * Each target surface is normalized with {@linkcode normalizeTokens} to match `candidate.name_key`.
+ * Postalcode rows and foreign-language `gloss` aliases are excluded so non-postal settlements
+ * and abbreviations (`abbr`) supply place readings without false matches.
+ *
+ * Each row resolves its reading from `outcome_default` (falling back to `"place"` for
+ * administrative placetypes), and reads `candidate_sitelinks` when that table exists.
+ */
+export function readCandidateWOFEntities(
+	dbPath: string,
+	targetSurfaces: ReadonlySet<string>,
+	headClasses: readonly string[]
+): SitelinkEntity[] {
+	if (!targetSurfaces.size) return []
+
+	const headClassSet = new Set(headClasses)
+	const surfacesByNameKey = indexSurfacesByNameKey(targetSurfaces)
+
+	if (!surfacesByNameKey.size) return []
+
+	using db = new DatabaseClient<CandidateWOFDatabase>(dbPath, { readOnly: true })
+
+	const tableRows = db.prepare("SELECT name FROM sqlite_master WHERE type = 'table'").all() as Array<{ name: string }>
+	const tables = new Set(tableRows.map((row) => String(row.name)))
+
+	for (const required of ["candidate", "placetype_codes", "concordances"]) {
+		if (!tables.has(required)) {
+			throw new Error(`${dbPath} is missing required table ${required}`)
+		}
+	}
+
+	const outcomeIDToReading = identityOutcomeIDMap(headClassSet)
+	const defaultsByPlacetype = new Map<string, Set<string>>()
+
+	if (tables.has("outcome_default")) {
+		const rows = db.prepare("SELECT placetype, outcome_id FROM outcome_default").all() as Array<{
+			placetype: string
+			outcome_id: number
+		}>
+
+		for (const row of rows) {
+			const reading = outcomeIDToReading.get(Number(row.outcome_id))
+
+			if (!reading) continue
+
+			let set = defaultsByPlacetype.get(row.placetype)
+
+			if (!set) {
+				set = new Set()
+				defaultsByPlacetype.set(row.placetype, set)
+			}
+
+			set.add(reading)
+		}
+	}
+
+	const hasSitelinksTable = tables.has("candidate_sitelinks")
+
+	const selectQuery = hasSitelinksTable
+		? `SELECT DISTINCT p.placetype, w.other_id AS qid, coalesce(s.sitelinks, 0) AS sitelinks
+			FROM candidate c
+			JOIN placetype_codes p ON p.id = c.placetype_id
+			JOIN concordances w ON w.id = c.spr_id AND w.other_source = 'wd:id'
+			LEFT JOIN candidate_sitelinks s ON s.spr_id = c.spr_id
+			WHERE c.name_key = ?
+				AND p.placetype <> 'postalcode'
+				AND (c.name_role IS NULL OR c.name_role <> 'gloss')`
+		: `SELECT DISTINCT p.placetype, w.other_id AS qid, 0 AS sitelinks
+			FROM candidate c
+			JOIN placetype_codes p ON p.id = c.placetype_id
+			JOIN concordances w ON w.id = c.spr_id AND w.other_source = 'wd:id'
+			WHERE c.name_key = ?
+				AND p.placetype <> 'postalcode'
+				AND (c.name_role IS NULL OR c.name_role <> 'gloss')`
+
+	const lookup = db.prepare(selectQuery)
+	const entities: SitelinkEntity[] = []
+
+	for (const [nameKey, surfaces] of surfacesByNameKey) {
+		const rows = lookup.all(nameKey) as Array<{
+			placetype: string
+			qid: string
+			sitelinks: number
+		}>
+
+		for (const row of rows) {
+			const qid = row.qid.trim()
+
+			if (!qid) continue
+
+			const defaulted = defaultsByPlacetype.get(row.placetype)
+
+			const reading = defaulted?.size
+				? selectPrimaryReading(defaulted, headClasses)
+				: headClassSet.has("place")
+					? "place"
+					: null
+
+			if (!reading) continue
+
+			const sitelinks = Math.max(0, Number(row.sitelinks ?? 0))
+
+			for (const surface of surfaces) {
+				entities.push({ surface, qid, reading, sitelinks })
+			}
+		}
+	}
+
+	return entities
+}
+
+/**
+ * Streams a CC0 QRank CSV file (`.csv` or `.csv.gz`) with `Entity,QRank` rows
+ * and returns the positive numeric QRank for each QID present in `targetQIDs` (#3543).
+ *
+ * QIDs absent from the file or with non-positive values are omitted rather than
+ * stored as zero so missing prominence stays unknown.
+ */
+export async function readQRankMap(filePath: string, targetQIDs: ReadonlySet<string>): Promise<Map<string, number>> {
+	const result = new Map<string, number>()
+
+	if (!targetQIDs.size) return result
+
+	const rawStream = openReadStream(filePath)
+	const byteStream: AsyncIterable<Uint8Array | string> = filePath.endsWith(".gz") ? gunzipChunks(rawStream) : rawStream
+	const decoder = new TextDecoder("utf-8")
+	let remainder = ""
+	let seenHeader = false
+
+	const processLine = (line: string): boolean => {
+		if (!seenHeader) {
+			if (!line) return false
+
+			seenHeader = true
+
+			if (line !== "Entity,QRank") {
+				throw new Error(`${filePath}: expected Entity,QRank header, got ${line}`)
+			}
+
+			return false
+		}
+
+		if (!line) return false
+
+		const comma = line.indexOf(",")
+
+		if (comma <= 0) return false
+
+		const qid = line.slice(0, comma)
+
+		if (!targetQIDs.has(qid)) return false
+
+		const value = Number(line.slice(comma + 1))
+
+		if (Number.isFinite(value) && value > 0) {
+			result.set(qid, value)
+
+			if (result.size === targetQIDs.size) return true
+		}
+
+		return false
+	}
+
+	for await (const chunk of byteStream) {
+		const text = typeof chunk === "string" ? chunk : decoder.decode(chunk, { stream: true })
+		const combined = remainder + text
+		let start = 0
+
+		while (true) {
+			const nl = combined.indexOf("\n", start)
+
+			if (nl === -1) break
+
+			const rawLine = combined.slice(start, nl)
+			const line = rawLine.endsWith("\r") ? rawLine.slice(0, -1) : rawLine
+
+			if (processLine(line)) {
+				return result
+			}
+
+			start = nl + 1
+		}
+
+		remainder = combined.slice(start)
+	}
+
+	const tail = remainder + decoder.decode()
+
+	if (tail) {
+		const cleanTail = tail.endsWith("\r") ? tail.slice(0, -1) : tail
+
+		processLine(cleanTail)
+	}
+
+	if (!seenHeader) {
+		throw new Error(`${filePath}: empty QRank file`)
+	}
+
+	return result
 }
