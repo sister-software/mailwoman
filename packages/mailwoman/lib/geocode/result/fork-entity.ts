@@ -23,6 +23,7 @@ import {
 	hasExplicitCountryAnchor,
 	normalizeCountryScope,
 	probeWithCountryScope,
+	storedStreetMatchesQuery,
 } from "#geocode/result/fork-entity/scope"
 import type { POIExecutorLookup } from "#poi/executor"
 
@@ -348,8 +349,8 @@ function venueHeadAndStreetSplits(
 /**
  * Reports whether a POI row sits on `street`.
  *
- * Compares the row's own `street` field when stored, and falls back to `hasStreetNear`
- * when the POI layer omits a street column.
+ * Compares the row's own `street` field when stored via {@link storedStreetMatchesQuery},
+ * and falls back to `hasStreetNear` when the POI layer omits a street column.
  */
 function rowMatchesStreet(
 	row: POIHit,
@@ -358,7 +359,7 @@ function rowMatchesStreet(
 	hasStreetNear?: VenueHeadAndStreetProbeOpts["hasStreetNear"]
 ): boolean {
 	if (typeof row.street === "string" && row.street.trim().length) {
-		return normalizeLocalityForKey(row.street) === streetKey
+		return storedStreetMatchesQuery(row.street, street, streetKey, row.country)
 	}
 
 	if (hasStreetNear) {

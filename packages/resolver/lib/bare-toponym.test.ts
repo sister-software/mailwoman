@@ -767,3 +767,205 @@ describe("bare-region dominance (#1650)", () => {
 		expect(root.lat).toBeCloseTo(40.7127, 3)
 	})
 })
+
+describe("symmetric bare region and country-alias arbitration", () => {
+	const PLACES_BY_TYPE: ResolvedPlace[] = [
+		{
+			...EMPTY_PLACE_FIELDS,
+			id: 100,
+			name: "Kharkiv",
+			placetype: "region",
+			country: "UA",
+			lat: 49.4831,
+			lon: 36.4748,
+			score: 6.46,
+			prominence: 6.46,
+			population: 2_914_212,
+			exactMatch: true,
+		},
+		{
+			...EMPTY_PLACE_FIELDS,
+			id: 101,
+			name: "Kharkiv",
+			placetype: "locality",
+			country: "UA",
+			lat: 49.978,
+			lon: 36.231,
+			score: 6.16,
+			prominence: 6.16,
+			population: 1_430_885,
+			exactMatch: true,
+		},
+		{
+			...EMPTY_PLACE_FIELDS,
+			id: 102,
+			name: "Dhaka",
+			placetype: "region",
+			country: "BD",
+			lat: 23.8385,
+			lon: 90.2248,
+			score: 7.56,
+			prominence: 7.56,
+			population: 36_433_505,
+			exactMatch: true,
+		},
+		{
+			...EMPTY_PLACE_FIELDS,
+			id: 103,
+			name: "Dhaka",
+			placetype: "locality",
+			country: "BD",
+			lat: 23.7104,
+			lon: 90.4074,
+			score: 6.84,
+			prominence: 6.84,
+			population: 6_970_105,
+			exactMatch: true,
+		},
+		{
+			...EMPTY_PLACE_FIELDS,
+			id: 104,
+			name: "California",
+			placetype: "region",
+			country: "US",
+			lat: 36.5315,
+			lon: -119.5862,
+			score: 7.59,
+			prominence: 7.59,
+			population: 38_965_193,
+			exactMatch: true,
+		},
+		{
+			...EMPTY_PLACE_FIELDS,
+			id: 105,
+			name: "California",
+			placetype: "locality",
+			country: "US",
+			lat: 38.3004,
+			lon: -76.5074,
+			score: 4.12,
+			prominence: 4.12,
+			population: 13_193,
+			exactMatch: true,
+		},
+		{
+			...EMPTY_PLACE_FIELDS,
+			id: 106,
+			name: "Tunisia",
+			placetype: "country",
+			country: "TN",
+			lat: 33.6873,
+			lon: 9.0078,
+			score: 7.05,
+			prominence: 7.05,
+			population: 11_800_000,
+			exactMatch: true,
+		},
+		{
+			...EMPTY_PLACE_FIELDS,
+			id: 107,
+			name: "Tunis",
+			placetype: "locality",
+			country: "TN",
+			lat: 36.8006,
+			lon: 10.1793,
+			score: 5.84,
+			prominence: 5.84,
+			population: 693_210,
+			exactMatch: true,
+		},
+		{
+			...EMPTY_PLACE_FIELDS,
+			id: 108,
+			name: "Luxembourg",
+			placetype: "country",
+			country: "LU",
+			lat: 49.7592,
+			lon: 6.0866,
+			score: 5.8,
+			prominence: 5.8,
+			population: 640_000,
+			exactMatch: true,
+		},
+		{
+			...EMPTY_PLACE_FIELDS,
+			id: 109,
+			name: "Luxembourg",
+			placetype: "locality",
+			country: "LU",
+			lat: 49.6116,
+			lon: 6.1319,
+			score: 5.05,
+			prominence: 5.05,
+			population: 111_287,
+			exactMatch: true,
+		},
+	]
+
+	const backend: ResolverBackend = {
+		async findPlace(query) {
+			const key = norm(query.text)
+			const want = Array.isArray(query.placetype) ? query.placetype : query.placetype ? [query.placetype] : null
+
+			return PLACES_BY_TYPE.filter((p) => {
+				const matchesName = norm(p.name) === key || (key === "tunis" && p.id === 106)
+
+				return (
+					matchesName &&
+					(!want || want.includes(p.placetype)) &&
+					(!query.country || p.country === query.country.toUpperCase())
+				)
+			}).map((p) => ({ ...p }))
+		},
+	}
+
+	const capitalLevel = (place: { name: string; country: string | null }) => {
+		if (place.name === "Dhaka" && place.country === "BD") return 2
+
+		if (place.name === "Tunis" && place.country === "TN") return 2
+
+		if (place.name === "Luxembourg" && place.country === "LU") return 2
+
+		return 0
+	}
+
+	const bareOf = (tag: "region" | "country", value: string) => ({
+		raw: value,
+		roots: [node({ tag, value, start: 0, end: value.length, confidence: 0.9 })],
+	})
+
+	it("repicks a bare region-tagged eponymous city (Kharkiv) to the locality", async () => {
+		const out = await createWOFResolver(backend).resolveTree(bareOf("region", "Kharkiv"), { capitalLevel })
+		const root = out.roots[0]!
+
+		expect(root.tag).toBe("locality")
+		expect(root.placeID).toBe("wof:101")
+		expect(root.metadata?.["bare_locality_repick"]).toBe(true)
+	})
+
+	it("repicks a bare region-tagged national capital (Dhaka) even past the log-population margin", async () => {
+		const out = await createWOFResolver(backend).resolveTree(bareOf("region", "Dhaka"), { capitalLevel })
+		const root = out.roots[0]!
+
+		expect(root.tag).toBe("locality")
+		expect(root.placeID).toBe("wof:103")
+	})
+
+	it("keeps a non-eponymous bare region (California) as a region", async () => {
+		const out = await createWOFResolver(backend).resolveTree(bareOf("region", "California"), { capitalLevel })
+		const root = out.roots[0]!
+
+		expect(root.tag).toBe("region")
+		expect(root.placeID).toBe("wof:104")
+	})
+
+	it("repicks a bare country-tagged capital alias (Tunis → Tunisia) to the capital locality while keeping primary country names (Luxembourg)", async () => {
+		const tunis = await createWOFResolver(backend).resolveTree(bareOf("country", "Tunis"), { capitalLevel })
+		const lux = await createWOFResolver(backend).resolveTree(bareOf("country", "Luxembourg"), { capitalLevel })
+
+		expect(tunis.roots[0]?.tag).toBe("locality")
+		expect(tunis.roots[0]?.placeID).toBe("wof:107")
+		expect(lux.roots[0]?.tag).toBe("country")
+		expect(lux.roots[0]?.placeID).toBe("wof:108")
+	})
+})

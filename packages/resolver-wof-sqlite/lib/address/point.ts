@@ -152,13 +152,13 @@ export class AddressPointSqliteLookup<DB extends AddressPointDatabase = AddressP
 			this.#byPostcode = prepareGet(
 				this.#db,
 				`SELECT ${SELECT_COLS} FROM address_point
-				 WHERE postcode = ? AND street_norm = ? AND number = ? LIMIT 1`
+				 WHERE postcode = ? AND street_norm = ? AND number = ? ORDER BY unit IS NOT NULL LIMIT 1`
 			)
 
 			this.#byPostcodeLocality = prepareGet(
 				this.#db,
 				`SELECT ${SELECT_COLS} FROM address_point
-				 WHERE postcode = ? AND locality_norm = ? AND street_norm = ? AND number = ? LIMIT 1`
+				 WHERE postcode = ? AND locality_norm = ? AND street_norm = ? AND number = ? ORDER BY unit IS NOT NULL LIMIT 1`
 			)
 
 			this.#postcodeKeyPlaces = prepareGet(
@@ -170,7 +170,7 @@ export class AddressPointSqliteLookup<DB extends AddressPointDatabase = AddressP
 			this.#byLocality = prepareGet(
 				this.#db,
 				`SELECT ${SELECT_COLS} FROM address_point
-				 WHERE locality_norm = ? AND street_norm = ? AND number = ? LIMIT 1`
+				 WHERE locality_norm = ? AND street_norm = ? AND number = ? ORDER BY unit IS NOT NULL LIMIT 1`
 			)
 
 			this.#hasStreetIndex = indexExists(this.#db, "idx_ap_street")
@@ -185,7 +185,7 @@ export class AddressPointSqliteLookup<DB extends AddressPointDatabase = AddressP
 			this.#byBbox = prepareGet(
 				this.#db,
 				`SELECT ${SELECT_COLS} FROM address_point
-				 WHERE street_norm = ? AND number = ? AND lat BETWEEN ? AND ? AND lon BETWEEN ? AND ? LIMIT 1`
+				 WHERE street_norm = ? AND number = ? AND lat BETWEEN ? AND ? AND lon BETWEEN ? AND ? ORDER BY unit IS NOT NULL LIMIT 1`
 			)
 
 			this.#byLocalityTail = prepareGet(

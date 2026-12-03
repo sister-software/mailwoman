@@ -93,6 +93,28 @@ export class AddressKeyPointLookup implements AddressPointLookup {
 		return undefined
 	}
 
+	/**
+	 * Selects the first hit whose `detail.db` record has no sub-unit (`unit IS NULL OR unit = ''`),
+	 * so a base building beats a sub-unit outbuilding (`FUEL CENTE`, `APT 2`)
+	 * when multiple records share `(scope, street, number)`.
+	 */
+	async #preferBaseBuilding(hits: readonly AddressKeyHit[]): Promise<AddressKeyHit | undefined> {
+		const first = hits[0]
+
+		if (!first || hits.length <= 1 || !this.#detail) return first
+
+		const placeholders = hits.map(() => "?").join(", ")
+
+		const rows = await this.#detail.query<{ address_id: number }>(
+			`SELECT address_id FROM address WHERE address_id IN (${placeholders}) AND (unit IS NULL OR unit = '')`,
+			hits.map((hit) => hit.addressID)
+		)
+
+		const baseIDs = new Set(rows.map((row) => Number(row.address_id)))
+
+		return hits.find((hit) => baseIDs.has(hit.addressID)) ?? first
+	}
+
 	async find(query: Parameters<AddressPointLookup["find"]>[0]): Promise<AddressPointHit | null> {
 		const answer = await this.#lookup.find({
 			street: query.street,
@@ -109,7 +131,7 @@ export class AddressKeyPointLookup implements AddressPointLookup {
 				? query.bbox
 					? await this.#unscopedInside(answer.hits, query.bbox)
 					: undefined
-				: answer.hits[0]
+				: await this.#preferBaseBuilding(answer.hits)
 
 		if (!hit) return null
 

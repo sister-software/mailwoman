@@ -38,12 +38,13 @@ import { COUNTY_DESIGNATOR_FALLBACK, countyFromDesignatedLocality } from "#admin
 import { acceptFormerDivisions, FORMER_DIVISION_TAGS } from "#admin/former-division"
 import { resolveCompoundMunicipality } from "#admin/jp-municipality"
 import {
-	BARE_REGION_DOMINANCE_LOG10,
-	bareCountryCandidate,
-	bareRegionCandidate,
+	arbitrateBareToponymRepick,
 	emptyLocalityPick,
-	logPopulation,
+	emptyRegionPick,
+	loneBareCountryNode,
 	loneBareLocalityNode,
+	loneBareRegionNode,
+	probeBareToponymSides,
 	scopedSublocalityCandidates,
 } from "#bare-toponym-race"
 import { decorateNode } from "#decorate-node"
@@ -82,9 +83,12 @@ import {
 import { rankByPriors } from "#resolve/priors"
 import {
 	applyCountryAsRegion,
+	applyCountryRegionCity,
 	applyLocalityAsRegion,
 	applyRegionCity,
+	applyStreetAsSublocality,
 	applyStreetAsTown,
+	applyTownVsLandmarkArbitration,
 	applyVenueAsSublocality,
 	applyVenueAsTown,
 } from "#resolve/region-city"
@@ -191,6 +195,8 @@ class WOFResolver implements Resolver {
 			scopeCountryRetrieval: opts.scopeCountryRetrieval,
 			parentPlace: opts.parentPlace ? readParentPlace(this.#backend, opts.parentPlace) : null,
 			bareLocalityNode: loneBareLocalityNode(tree, opts.placetypeMap ?? DEFAULT_PLACETYPE_MAP),
+			bareRegionNode: loneBareRegionNode(tree, opts.placetypeMap ?? DEFAULT_PLACETYPE_MAP),
+			bareCountryNode: loneBareCountryNode(tree, opts.placetypeMap ?? DEFAULT_PLACETYPE_MAP),
 			parentFallback: true,
 			// Only enable unreachable diagnostics when a trace sink exists.
 			...(opts.diagnoseUnreachable && opts.traceSink ? { diagnoseUnreachable: true } : {}),
@@ -286,8 +292,9 @@ class WOFResolver implements Resolver {
 		// Re-resolve foreign region/locality pairs blocked by locale scope.
 		await applyRegionCountryCoherence(newRoots, this.#backend, state.defaultCountry?.country ?? null)
 		await applyRegionCity(newRoots, this.#backend)
+		await applyCountryRegionCity(newRoots, this.#backend, state.capitalLevel)
 		await applyCountryAsRegion(newRoots, this.#backend)
-		await applyVenueAsTown(newRoots, this.#backend)
+		await applyVenueAsTown(newRoots, this.#backend, opts.landmarks)
 		await applyStreetAsTown(newRoots, this.#backend)
 
 		if (isCallerScope(state.defaultCountry)) {
@@ -297,6 +304,7 @@ class WOFResolver implements Resolver {
 		await applyCountryCode(newRoots, opts.writtenInput ?? tree.raw, this.#backend)
 
 		if (opts.landmarks) {
+			await applyTownVsLandmarkArbitration(newRoots, opts.landmarks)
 			await applyLandmark(newRoots, opts.writtenInput ?? tree.raw, opts.landmarks, opts.outcome ?? null)
 		}
 
@@ -365,6 +373,9 @@ class WOFResolver implements Resolver {
 		if (opts.streetCentroids) {
 			applyStreetCentroid(newRoots, tree.raw, opts.streetCentroids, opts.streetCountryHints ?? [])
 		}
+
+		// An unnumbered unresolved street beside a locality or postcode can name a sub-locality.
+		await applyStreetAsSublocality(newRoots, this.#backend)
 
 		// Optional extent-based selection across coherent street, postcode, and locality candidates.
 		if (opts.extentAdminWinner) {
@@ -440,6 +451,8 @@ class WOFResolver implements Resolver {
 					decorated.tag = "country"
 				} else if (decorated.metadata?.["bare_region_repick"]) {
 					decorated.tag = "region"
+				} else if (decorated.metadata?.["bare_locality_repick"]) {
+					decorated.tag = "locality"
 				} else if (decorated.metadata?.[COUNTY_DESIGNATOR_FALLBACK]) {
 					decorated.tag = "subregion"
 				}
@@ -693,23 +706,20 @@ class WOFResolver implements Resolver {
 		return fallback
 	}
 
-	async #lookupAndPick(
+	#buildLookupQuery(
 		node: AddressNode,
 		placetype: string,
 		parentResolved: ResolvedPlace | null,
 		state: ResolutionState
-	): Promise<{
-		top: ResolvedPlace
-		alternatives: ResolvedPlace[]
-		/**
-		 * The probe winners the pick passed over.
-		 * Only the geocode result's candidate list reads them.
-		 */
-		considered?: ResolvedPlace[]
-		metadata?: Record<string, unknown>
-	} | null> {
-		state.lookupsRemaining--
-
+	): {
+		query: Parameters<ResolverBackend["findPlace"]>[0]
+		parentContainment: boolean
+		callerParentQualifies: boolean
+		subregionQualifies: boolean
+		containmentEligible: boolean
+		defaultCountryForLookup: string | undefined
+		outcomeSpan: NonNullable<ResolutionState["outcome"]> | null
+	} {
 		const query: Parameters<ResolverBackend["findPlace"]>[0] = {
 			text: node.value,
 			placetype,
@@ -722,7 +732,6 @@ class WOFResolver implements Resolver {
 		}
 
 		const parentContainment = applyParentScope(query, node, parentResolved)
-
 		const callerParentQualifies = applyCallerParentQualifier(query, state)
 
 		// Country scope precedence: parent -> default -> node hint -> hard country.
@@ -772,6 +781,44 @@ class WOFResolver implements Resolver {
 			query.outcome = filterQuery(outcomeSpan.request)
 		}
 
+		return {
+			query,
+			parentContainment,
+			callerParentQualifies,
+			subregionQualifies,
+			containmentEligible,
+			defaultCountryForLookup,
+			outcomeSpan,
+		}
+	}
+
+	async #lookupAndPick(
+		node: AddressNode,
+		placetype: string,
+		parentResolved: ResolvedPlace | null,
+		state: ResolutionState
+	): Promise<{
+		top: ResolvedPlace
+		alternatives: ResolvedPlace[]
+		/**
+		 * The probe winners the pick passed over.
+		 * Only the geocode result's candidate list reads them.
+		 */
+		considered?: ResolvedPlace[]
+		metadata?: Record<string, unknown>
+	} | null> {
+		state.lookupsRemaining--
+
+		const {
+			query,
+			parentContainment,
+			callerParentQualifies,
+			subregionQualifies,
+			containmentEligible,
+			defaultCountryForLookup,
+			outcomeSpan,
+		} = this.#buildLookupQuery(node, placetype, parentResolved, state)
+
 		// Trace recorder (no-op when no sink).
 		const rec = state.traceSink ? createNodeTraceRecorder(state.traceSink) : NOOP_TRACE_RECORDER
 
@@ -818,7 +865,9 @@ class WOFResolver implements Resolver {
 				candidates = await this.#withSoftCountryRows(query, candidates, softCountry, state, rec)
 
 				if (outcomeSpan) {
-					const bareName = placetype === "locality" && node === state.bareLocalityNode
+					const bareName =
+						(placetype === "locality" && node === state.bareLocalityNode) ||
+						(placetype === "region" && node === state.bareRegionNode)
 
 					candidates = await outcomeFetches(this.#backend, query, outcomeSpan, bareName, candidates)
 					rec.stage("outcome_fetch", candidates)
@@ -866,26 +915,45 @@ class WOFResolver implements Resolver {
 			? await spanLayerCandidates(outcomeSpan, node, query.country ?? null, parentResolved)
 			: null
 
-		// Bare-toponym race: locality-tagged single spans also probe country/region.
-		// The race's probes read no outcome sets, so it stands down on an outcome-ordered span.
+		// Bare-toponym race: single-node locality and region spans probe sibling admin bands.
+		// Explicit caller outcome hints or filters govern their span.
+		// Default head ordering still arbitrates bare region and country spans.
+		const hasExplicitOutcome = Boolean(outcomeSpan?.request.hint != null || outcomeSpan?.request.filter?.length)
 		const isBareRace = !outcomeSpan && placetype === "locality" && node === state.bareLocalityNode
+		const isBareRegionRace = !hasExplicitOutcome && placetype === "region" && node === state.bareRegionNode
+		const isBareCountryRace = !hasExplicitOutcome && placetype === "country" && node === state.bareCountryNode
 
-		if (isBareRace) {
+		if (isBareRace || isBareRegionRace) {
 			rec.check("bare_race")
 		}
 
-		const bareCountry = isBareRace ? await bareCountryCandidate(this.#backend, node.value, query.country) : null
-		const bareRegion = isBareRace ? await bareRegionCandidate(this.#backend, node.value, query.country) : null
+		const { bareCountry, bareRegion, bareLocalities } = await probeBareToponymSides(this.#backend, {
+			text: node.value,
+			scopedCountry: query.country,
+			softCountry,
+			retrieveSoft: softScopeRetrieves(state),
+			limit: state.candidatesPerLookup,
+			isBareLocalityRace: isBareRace,
+			isBareRegionRace,
+		})
+
+		const bareLocalityPromotion = bareLocalities.length
+			? rankByPriors(bareLocalities, anchorEligible, softCountry, node, state, NOOP_TRACE_RECORDER)
+			: null
+
+		const bareLocality = bareLocalityPromotion?.ranked[0] ?? null
 
 		// The race probes a pick passes over, kept for the geocode result's candidate list.
 		const raceLosers = (picked: ResolvedPlace | null): ResolvedPlace[] =>
-			[bareCountry, bareRegion].filter(isPresent).filter((probe) => probe !== picked)
+			[bareCountry, bareRegion, bareLocality].filter(isPresent).filter((probe) => probe !== picked)
 
 		if (!candidates.length && !layered?.candidates.length) {
-			// With no locality candidates, a bare name takes an admin or sub-locality namesake.
+			// With no primary-band candidates, a bare name takes a sibling admin, locality, or sub-locality namesake.
 			const pick = isBareRace
 				? await emptyLocalityPick(this.#backend, node.value, query.country, bareCountry, bareRegion)
-				: null
+				: isBareRegionRace
+					? await emptyRegionPick(this.#backend, node.value, query.country, bareCountry, bareLocality)
+					: null
 
 			if (pick) {
 				rec.check(pick.check)
@@ -961,7 +1029,22 @@ class WOFResolver implements Resolver {
 		}
 
 		// Bare-toponym admin repick rules.
-		const repick = bareRepick(top, bareCountry, bareRegion)
+		const repick = await arbitrateBareToponymRepick(this.#backend, {
+			top,
+			ranked,
+			text: node.value,
+			isBareLocalityRace: isBareRace,
+			isBareAdminForRegionCheck:
+				!hasExplicitOutcome &&
+				((placetype === "region" && node === state.bareRegionNode) ||
+					(placetype === "locality" && node === state.bareLocalityNode)),
+			isBareCountryRace,
+			bareCountry,
+			bareRegion,
+			bareLocalityRanked: bareLocalityPromotion?.ranked ?? [],
+			bareLocalityPromoted: bareLocalityPromotion?.promoted ?? null,
+			...(state.capitalLevel ? { capitalLevel: state.capitalLevel } : {}),
+		})
 
 		if (repick) {
 			rec.check(repick.check)
@@ -1004,30 +1087,4 @@ class WOFResolver implements Resolver {
 			...(Object.keys(pickMetadata).length ? { metadata: pickMetadata } : {}),
 		}
 	}
-}
-
-/**
- * The bare-toponym race's admin namesake that replaces the ranked leader, or null.
- *
- * A country namesake replaces a leader of smaller prominence, and a region namesake
- * one it dominates by `BARE_REGION_DOMINANCE_LOG10` in log population.
- */
-function bareRepick(
-	top: ResolvedPlace,
-	bareCountry: ResolvedPlace | null,
-	bareRegion: ResolvedPlace | null
-): {
-	place: ResolvedPlace
-	check: "bare_country_repick" | "bare_region_repick"
-	source: "bare_country" | "bare_region"
-} | null {
-	if (bareCountry && (bareCountry.prominence ?? bareCountry.score) > (top.prominence ?? top.score)) {
-		return { place: bareCountry, check: "bare_country_repick", source: "bare_country" }
-	}
-
-	if (bareRegion && logPopulation(bareRegion) >= logPopulation(top) + BARE_REGION_DOMINANCE_LOG10) {
-		return { place: bareRegion, check: "bare_region_repick", source: "bare_region" }
-	}
-
-	return null
 }

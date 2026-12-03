@@ -7,6 +7,12 @@
 
 import { collectNodes, type AddressNode } from "@mailwoman/core/decoder"
 import type { DefaultCountry } from "@mailwoman/core/resolver"
+import {
+	normalizeLocalityForKey,
+	streetKeyVariants,
+	streetLocaleForCountry,
+	streetLocaleForSurface,
+} from "@mailwoman/resolver-wof-sqlite/labels/street"
 
 /**
  * Normalizes an optional ISO 3166-1 alpha-2 country code for POI query pushdown.
@@ -118,6 +124,39 @@ export function probeWithCountryScope<T>(
 	}
 
 	return run(null)
+}
+
+const LEADING_HOUSE_NUMBER_PATTERN = /^\d+[A-Za-z]?(?:-\d+[A-Za-z]?)?\s+/u
+
+function stripLeadingHouseNumber(value: string): string {
+	const trimmed = value.trim()
+	const stripped = trimmed.replace(LEADING_HOUSE_NUMBER_PATTERN, "").trim()
+
+	return stripped || trimmed
+}
+
+/**
+ * Reports whether a POI row's stored `street` string matches a query street.
+ *
+ * Checks direct normalized equality first, then compares locale-aware `streetKeyVariants`
+ * after stripping any leading house number so abbreviated queries (`Little Crk Xing`)
+ * match Overture freeform street strings (`1320 Little Creek Crossing`).
+ */
+export function storedStreetMatchesQuery(
+	rowStreet: string,
+	queryStreet: string,
+	queryStreetKey: string,
+	country: string
+): boolean {
+	if (normalizeLocalityForKey(rowStreet) === queryStreetKey) return true
+
+	const countryLocale = streetLocaleForCountry(country)
+	const cleanRow = stripLeadingHouseNumber(rowStreet)
+	const cleanQuery = stripLeadingHouseNumber(queryStreet)
+	const rowVariants = new Set(streetKeyVariants(cleanRow, streetLocaleForSurface(cleanRow, countryLocale)))
+	const queryVariants = streetKeyVariants(cleanQuery, streetLocaleForSurface(cleanQuery, countryLocale))
+
+	return queryVariants.some((variant) => rowVariants.has(variant))
 }
 
 /**

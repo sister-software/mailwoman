@@ -386,3 +386,17 @@ describe("the zh branch — the Taiwanese register's Han keys", () => {
 		expect(normalizeHouseNumberForKey("3 a", LOCALE.fr)).toBe("3 a")
 	})
 })
+
+describe("streetKeyVariants interior USPS abbreviation expansion", () => {
+	it("probes the interior-expanded form after the primary key (Little Crk Xing → little creek crossing)", () => {
+		const variants = usVariants("Little Crk Xing")
+
+		expect(variants[0]).toBe("little crk crossing")
+		expect(variants).toContain("little creek crossing")
+	})
+
+	it("does not expand interior honorific abbreviations (st, dr, mt)", () => {
+		expect(usVariants("Mt St Helens Way")).not.toContain("mt street helens way")
+		expect(usVariants("Rev Dr King Blvd")).not.toContain("rev drive king boulevard")
+	})
+})

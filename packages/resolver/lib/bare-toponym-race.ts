@@ -41,6 +41,33 @@ export function loneBareLocalityNode(tree: AddressTree, placetypeMap: PlacetypeM
 }
 
 /**
+ * The tree's single value-containing node when it is `region`-tagged and maps to `region`, else null.
+ *
+ * Symmetric counterpart to {@link loneBareLocalityNode}: a bare city or capital the parser
+ * tagged `region` ("Kharkiv", "Riyadh", "Tokyo") otherwise stays trapped at the region centroid
+ * because the region placetype filter makes the namesake city unreachable.
+ */
+export function loneBareRegionNode(tree: AddressTree, placetypeMap: PlacetypeMap): AddressNode | null {
+	if (placetypeMap["region" as ComponentTag] !== "region") return null
+	const lone = loneValueNode(tree)
+
+	return lone?.tag === "region" ? lone : null
+}
+
+/**
+ * The tree's single value-containing node when it is `country`-tagged and maps to `country`, else null.
+ *
+ * Allows a bare national-capital name that matched a country only via an alias
+ * ("Tunis" → "Tunisia") to arbitrate against the capital city of that country.
+ */
+export function loneBareCountryNode(tree: AddressTree, placetypeMap: PlacetypeMap): AddressNode | null {
+	if (placetypeMap["country" as ComponentTag] !== "country") return null
+	const lone = loneValueNode(tree)
+
+	return lone?.tag === "country" ? lone : null
+}
+
+/**
  * The log-population dominance a bare region namesake must hold over the locality winner
  * before the bare-toponym race promotes it.
  *
@@ -81,6 +108,163 @@ export function pickLargerAdmin(country: ResolvedPlace | null, region: ResolvedP
  * An artifact without the role column ignores the exclusion and the races behave as before.
  */
 const BARE_RACE_EXCLUDED_NAME_ROLES: readonly string[] = ["abbr", "gloss"]
+
+/**
+ * Alias roles excluded when probing the locality band for a `region`-tagged toponym.
+ *
+ * Two-character strings exclude both `abbr` and `gloss` so state codes (`CA`, `TX`)
+ * never resolve through an abbreviation alias.
+ * Longer names (`Turkmenabat` → `Chärjew`) keep `abbr` open because some
+ * gazetteer alternate names store that role.
+ */
+export function localityRaceExcludedRoles(text: string): readonly string[] {
+	return text.trim().length <= 2 ? BARE_RACE_EXCLUDED_NAME_ROLES : ["gloss"]
+}
+
+const CAPITAL_LEVEL_ADMIN1 = 1
+const CAPITAL_LEVEL_NATIONAL = 2
+const ADMIN1_CAPITAL_DOMINANCE_LOG10 = 0.7
+const ADMIN1_CAPITAL_SMALL_REGION_LOG10 = Math.log10(1_500_000 + 1)
+
+/**
+ * Saturation-free log10 magnitude for a place: `logPopulation` when `population` is populated,
+ * falling back to `prominence` or `score` for nodes reconstructed through `placeOfNode`.
+ */
+function logMagnitude(place: ResolvedPlace): number {
+	if (place.population != null && place.population > 0) return logPopulation(place)
+
+	if (typeof place.prominence === "number" && place.prominence > 0) return place.prominence
+
+	return place.score > 0 ? place.score : 0
+}
+
+/**
+ * Capital-level callback shape matching {@link ResolveOpts.capitalLevel}.
+ */
+export type CapitalLevelProbe = (place: { name: string; country: string | null; lat: number; lon: number }) => number
+
+function maxCapitalLevel(
+	locality: ResolvedPlace,
+	queryText: string,
+	capitalLevel: CapitalLevelProbe | undefined
+): number {
+	if (!capitalLevel) return 0
+
+	return Math.max(
+		capitalLevel({ name: locality.name, country: locality.country, lat: locality.lat, lon: locality.lon }),
+		capitalLevel({ name: queryText, country: locality.country, lat: locality.lat, lon: locality.lon })
+	)
+}
+
+/**
+ * Decides whether a resolved `region` candidate should yield to a namesake
+ * `locality` candidate in the same country.
+ *
+ * Shared by the bare-toponym race (`Kharkiv`, `Riyadh`, `Tokyo`, `Timbuktu`) and country-qualified
+ * `(region, country)` arbitration (`Buenos Aires, Argentina`, `Kyiv, Ukraine`).
+ * Non-eponymous regions (`California`, `Texas`, `Ontario`, `Bavaria`, `Catalonia`, `New South Wales`,
+ * `Pembrokeshire`, `Queensland`, `Hokkaido`, `Georgia`) either have no same-country namesake
+ * locality or dominate any non-capital namesake by well over `BARE_REGION_DOMINANCE_LOG10`.
+ */
+export function shouldRegionYieldToLocality(
+	region: ResolvedPlace,
+	locality: ResolvedPlace | null | undefined,
+	queryText: string,
+	capitalLevel?: CapitalLevelProbe
+): boolean {
+	if (!locality || locality.exactMatch === false || (locality.lat === 0 && locality.lon === 0)) return false
+
+	if (!region.country || !locality.country || region.country.toUpperCase() !== locality.country.toUpperCase()) {
+		return false
+	}
+
+	// Preserve 2-letter region/state codes ("CA", "TX", "NY") as regions when the region itself resolved.
+	if (queryText.trim().length <= 2) return false
+
+	const cap = maxCapitalLevel(locality, queryText, capitalLevel)
+
+	if (cap >= CAPITAL_LEVEL_NATIONAL) return true
+
+	const locMag = logMagnitude(locality)
+
+	if (locMag <= 0) return false
+
+	const regMag = logMagnitude(region)
+	const logMargin = regMag - locMag
+
+	if (logMargin < BARE_REGION_DOMINANCE_LOG10) return true
+
+	if (cap >= CAPITAL_LEVEL_ADMIN1) {
+		return logMargin < ADMIN1_CAPITAL_DOMINANCE_LOG10 || regMag < ADMIN1_CAPITAL_SMALL_REGION_LOG10
+	}
+
+	return false
+}
+
+function foldForExactName(text: string): string {
+	return text
+		.normalize("NFKD")
+		.replaceAll(/[\u0300-\u036F]/gu, "")
+		.toLowerCase()
+		.replaceAll(/[.,'’]/g, "")
+		.replaceAll(/\s+/g, " ")
+		.trim()
+}
+
+/**
+ * Decides whether a bare `country`-tagged node that matched a country only via a non-primary
+ * alias (e.g. `Tunis` or `تونس` matching `Tunisia`, or `新加坡` matching `Singapore`)
+ * should yield to the same country's national capital locality.
+ */
+export function shouldCountryAliasYieldToCapital(
+	countryPlace: ResolvedPlace,
+	locality: ResolvedPlace | null | undefined,
+	queryText: string,
+	capitalLevel?: CapitalLevelProbe
+): boolean {
+	if (!locality || locality.exactMatch === false || (locality.lat === 0 && locality.lon === 0)) return false
+
+	if (
+		!countryPlace.country ||
+		!locality.country ||
+		countryPlace.country.toUpperCase() !== locality.country.toUpperCase()
+	) {
+		return false
+	}
+
+	if (foldForExactName(countryPlace.name) === foldForExactName(queryText)) return false
+
+	return maxCapitalLevel(locality, queryText, capitalLevel) >= CAPITAL_LEVEL_NATIONAL
+}
+
+/**
+ * Exact `locality` (or `localadmin`) candidates for a bare `region`- or `country`-tagged toponym.
+ */
+export async function bareLocalityCandidates(
+	backend: ResolverBackend,
+	text: string,
+	scopedCountry: string | undefined,
+	limit = 5
+): Promise<ResolvedPlace[]> {
+	try {
+		const hits = await backend.findPlace({
+			text,
+			placetype: "locality",
+			limit,
+			excludeNameRoles: localityRaceExcludedRoles(text),
+			...(scopedCountry ? { country: scopedCountry } : {}),
+		})
+
+		return hits.filter(
+			(top) =>
+				(top.placetype === "locality" || top.placetype === "localadmin") &&
+				top.exactMatch !== false &&
+				!(top.lat === 0 && top.lon === 0)
+		)
+	} catch {
+		return []
+	}
+}
 
 /**
  * The best `country`-placetype row for a bare toponym span, or null.
@@ -276,4 +460,201 @@ export async function emptyLocalityPick(
 				metadata: { bare_sublocality_pick: true },
 			}
 		: null
+}
+
+/**
+ * The place a bare `region`-tagged toponym with no region row resolves to, or null.
+ *
+ * Checks `country` and `locality` side races first, choosing the larger-population
+ * namesake, then probes sub-localities when neither hits.
+ */
+export async function emptyRegionPick(
+	backend: ResolverBackend,
+	text: string,
+	scopedCountry: string | undefined,
+	bareCountry: ResolvedPlace | null,
+	bareLocality: ResolvedPlace | null
+): Promise<{
+	place: ResolvedPlace
+	check: string
+	source: "empty_admin" | "bare_locality" | "bare_sublocality"
+	metadata: Record<string, boolean>
+} | null> {
+	if (bareCountry && (!bareLocality || logPopulation(bareCountry) > logPopulation(bareLocality))) {
+		return {
+			place: bareCountry,
+			check: "empty_admin_pick",
+			source: "empty_admin",
+			metadata: { bare_country_repick: true },
+		}
+	}
+
+	if (bareLocality) {
+		return {
+			place: bareLocality,
+			check: "bare_locality_repick",
+			source: "bare_locality",
+			metadata: { bare_locality_repick: true },
+		}
+	}
+
+	const sublocality = await bareSublocalityCandidate(backend, text, scopedCountry)
+
+	return sublocality
+		? {
+				place: sublocality,
+				check: "bare_sublocality_pick",
+				source: "bare_sublocality",
+				metadata: { bare_sublocality_pick: true },
+			}
+		: null
+}
+
+/**
+ * The winning replacement produced by bare-toponym admin arbitration.
+ */
+export interface BareRepickResult {
+	place: ResolvedPlace
+	check: "bare_country_repick" | "bare_region_repick" | "bare_locality_repick"
+	source: "bare_country" | "bare_region" | "bare_locality"
+}
+
+/**
+ * Probes the sibling admin bands (`country`, `region`, `locality`) for a bare toponym span.
+ */
+export async function probeBareToponymSides(
+	backend: ResolverBackend,
+	params: {
+		text: string
+		scopedCountry: string | undefined
+		softCountry: string | null
+		retrieveSoft: boolean
+		limit: number
+		isBareLocalityRace: boolean
+		isBareRegionRace: boolean
+	}
+): Promise<{
+	bareCountry: ResolvedPlace | null
+	bareRegion: ResolvedPlace | null
+	bareLocalities: ResolvedPlace[]
+}> {
+	const { text, scopedCountry, softCountry, retrieveSoft, limit, isBareLocalityRace, isBareRegionRace } = params
+
+	const bareCountry =
+		isBareLocalityRace || (isBareRegionRace && text.trim().length > 2)
+			? await bareCountryCandidate(backend, text, scopedCountry)
+			: null
+
+	const bareRegion = isBareLocalityRace ? await bareRegionCandidate(backend, text, scopedCountry) : null
+
+	if (!isBareRegionRace) {
+		return { bareCountry, bareRegion, bareLocalities: [] }
+	}
+
+	const bareLocalities = await bareLocalityCandidates(backend, text, scopedCountry, limit)
+
+	if (softCountry && !scopedCountry && retrieveSoft) {
+		const seen = new Set(bareLocalities.map((c) => c.id))
+		const softHits = await bareLocalityCandidates(backend, text, softCountry, limit)
+
+		for (const hit of softHits) {
+			if (!seen.has(hit.id)) {
+				bareLocalities.push(hit)
+			}
+		}
+	}
+
+	return { bareCountry, bareRegion, bareLocalities }
+}
+
+/**
+ * Arbitrates the winning candidate of a bare single-node lookup (`locality`, `region`, or `country`)
+ * against sibling admin bands (`country`, `region`, `locality`).
+ */
+export async function arbitrateBareToponymRepick(
+	backend: ResolverBackend,
+	params: {
+		top: ResolvedPlace
+		ranked: readonly ResolvedPlace[]
+		text: string
+		isBareLocalityRace: boolean
+		isBareAdminForRegionCheck: boolean
+		isBareCountryRace: boolean
+		bareCountry: ResolvedPlace | null
+		bareRegion: ResolvedPlace | null
+		bareLocalityRanked: readonly ResolvedPlace[]
+		bareLocalityPromoted: ResolvedPlace | null
+		capitalLevel?: CapitalLevelProbe
+	}
+): Promise<BareRepickResult | null> {
+	const {
+		top,
+		ranked,
+		text,
+		isBareLocalityRace,
+		isBareAdminForRegionCheck,
+		isBareCountryRace,
+		bareCountry,
+		bareRegion,
+		bareLocalityRanked,
+		bareLocalityPromoted,
+		capitalLevel,
+	} = params
+
+	if (bareCountry && (bareCountry.prominence ?? bareCountry.score) > (top.prominence ?? top.score)) {
+		return { place: bareCountry, check: "bare_country_repick", source: "bare_country" }
+	}
+
+	if (
+		isBareLocalityRace &&
+		bareRegion &&
+		logPopulation(bareRegion) >= logPopulation(top) + BARE_REGION_DOMINANCE_LOG10
+	) {
+		const sameCountryLoc = bareRegion.country
+			? (ranked.find(
+					(c) =>
+						(c.placetype === "locality" || c.placetype === "localadmin") &&
+						c.exactMatch !== false &&
+						c.country?.toUpperCase() === bareRegion.country?.toUpperCase()
+				) ??
+				(top.country?.toUpperCase() === bareRegion.country.toUpperCase()
+					? top
+					: ((await bareLocalityCandidates(backend, text, bareRegion.country, 2))[0] ?? null)))
+			: top
+
+		if (!shouldRegionYieldToLocality(bareRegion, sameCountryLoc ?? top, text, capitalLevel)) {
+			return { place: bareRegion, check: "bare_region_repick", source: "bare_region" }
+		}
+	}
+
+	if (isBareAdminForRegionCheck && (top.placetype === "region" || top.placetype === "macroregion") && top.country) {
+		const sameCountryLoc =
+			ranked.find(
+				(c) =>
+					(c.placetype === "locality" || c.placetype === "localadmin") &&
+					c.exactMatch !== false &&
+					c.country?.toUpperCase() === top.country?.toUpperCase()
+			) ??
+			bareLocalityRanked.find((c) => c.country?.toUpperCase() === top.country?.toUpperCase()) ??
+			(await bareLocalityCandidates(backend, text, top.country, 2))[0] ??
+			null
+
+		if (shouldRegionYieldToLocality(top, sameCountryLoc, text, capitalLevel)) {
+			return {
+				place: bareLocalityPromoted ?? sameCountryLoc!,
+				check: "bare_locality_repick",
+				source: "bare_locality",
+			}
+		}
+	}
+
+	if (isBareCountryRace && top.placetype === "country" && top.country) {
+		const [sameCountryLoc] = await bareLocalityCandidates(backend, text, top.country, 2)
+
+		if (shouldCountryAliasYieldToCapital(top, sameCountryLoc, text, capitalLevel)) {
+			return { place: sameCountryLoc!, check: "bare_locality_repick", source: "bare_locality" }
+		}
+	}
+
+	return null
 }

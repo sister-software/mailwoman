@@ -704,6 +704,88 @@ export function directionalRelaxedKeys(key: StreetKey): StreetKey[] {
 }
 
 /**
+ * Canonical USPS topographic and natural-feature words that appear abbreviated mid-street before a
+ * thoroughfare suffix (`Little Crk Xing` → `little creek crossing`, `Oak Rdg Rd` → `oak ridge road`).
+ *
+ * This restriction to feature words keeps doubled road-suffix tails
+ * (`Saint Pauls PL St` → `saint pauls place`) unchanged.
+ */
+const INTERIOR_FEATURE_CANONICALS: ReadonlySet<string> = new Set([
+	"beach",
+	"bluff",
+	"bluffs",
+	"branch",
+	"brook",
+	"brooks",
+	"burg",
+	"canyon",
+	"cliff",
+	"cliffs",
+	"cove",
+	"coves",
+	"creek",
+	"crest",
+	"dale",
+	"falls",
+	"field",
+	"fields",
+	"ford",
+	"fords",
+	"forest",
+	"fork",
+	"forks",
+	"glen",
+	"glens",
+	"grove",
+	"groves",
+	"harbor",
+	"harbors",
+	"haven",
+	"hill",
+	"hills",
+	"hollow",
+	"island",
+	"islands",
+	"knoll",
+	"knolls",
+	"lake",
+	"lakes",
+	"meadow",
+	"meadows",
+	"mill",
+	"mills",
+	"mountain",
+	"mountains",
+	"orchard",
+	"pine",
+	"pines",
+	"plain",
+	"plains",
+	"point",
+	"points",
+	"prairie",
+	"ranch",
+	"rapids",
+	"ridge",
+	"ridges",
+	"river",
+	"shoal",
+	"shoals",
+	"shore",
+	"shores",
+	"spring",
+	"springs",
+	"stream",
+	"summit",
+	"valley",
+	"valleys",
+	"view",
+	"views",
+	"well",
+	"wells",
+])
+
+/**
  * Lists the lookup keys to probe for a street span, most literal first, adding the
  * English respellings for a locale whose rules probe them.
  */
@@ -730,6 +812,31 @@ export function streetKeyVariants(street: string, locale: StreetLocale): StreetK
 
 		if (collapsed && !variants.includes(collapsed)) {
 			variants.push(collapsed)
+		}
+	}
+
+	// `normalizeStreetForKey` stops after expanding the trailing suffix, leaving abbreviated
+	// topographic words before it unexpanded ("Little Crk Xing" → "little crk crossing").
+	// Probe the interior-expanded form as a query-side variant so pre-built databases stay valid.
+	if (tokens.length >= MIN_TOKENS_FOR_TAIL_MERGE) {
+		let expandedAny = false
+
+		const expanded = tokens.map((token, i) => {
+			if (i === 0 || i === tokens.length - 1) return token
+			const canonical = US_STREET_SUFFIX_LOOKUP.get(token)?.toLowerCase()
+
+			if (!canonical || canonical === token || !INTERIOR_FEATURE_CANONICALS.has(canonical)) return token
+			expandedAny = true
+
+			return canonical
+		})
+
+		if (expandedAny) {
+			const candidate = expanded.join(" ") as StreetKey
+
+			if (!variants.includes(candidate)) {
+				variants.push(candidate)
+			}
 		}
 	}
 

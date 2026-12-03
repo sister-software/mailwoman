@@ -13,7 +13,7 @@
 
 import { addressSystemKey, layoutForCountry } from "@mailwoman/codex/address/layouts"
 import type { AddressTree } from "@mailwoman/core/decoder"
-import { firstNodeWhere } from "@mailwoman/core/decoder"
+import { firstNodeWhere, loneValueNode } from "@mailwoman/core/decoder"
 import type { GeocodeResult } from "@mailwoman/core/geocode"
 import { isBareLocalityTree, isBarePostcodeTree } from "@mailwoman/core/pipeline"
 import { type DefaultCountry, type ResolverBackend, ScopeStrength } from "@mailwoman/core/resolver"
@@ -228,7 +228,7 @@ function wholeInputReason(
 	scope: DefaultCountry,
 	formatCountries: readonly string[]
 ): ScopeWithheldReason | null {
-	if (isBareLocalityTree(tree)) return ScopeWithheldReason.BareLocality
+	if (isBareLocalityTree(tree) || loneValueNode(tree)?.tag === "region") return ScopeWithheldReason.BareLocality
 
 	const conflicts = formatCountries.length > 0 && !formatCountries.includes(scope.country)
 
