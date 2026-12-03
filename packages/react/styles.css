@@ -1178,7 +1178,7 @@
 		width: 100%;
 		min-width: 0;
 		min-height: 64px;
-		padding: var(--ss-spacing-3) var(--ss-spacing-3) 20px;
+		padding: var(--ss-spacing-1) var(--ss-spacing-3) 28px;
 		border: 1px solid var(--ss-color-edge);
 		border-radius: var(--ss-radius-global);
 		background: var(--ss-color-background-raised);
@@ -1194,14 +1194,14 @@
 	.mw-ribbon-editor__input {
 		position: relative;
 		min-width: 0;
-		min-height: 2.75rem;
+		min-height: 4rem;
 		outline: none;
 		color: var(--ss-color-content);
 		caret-color: var(--ss-color-content);
 		font-family: var(--ss-font-family-monospace);
 		font-size: 1.125rem;
 		font-weight: var(--ss-font-weight-normal);
-		line-height: 2.75rem;
+		line-height: 4rem;
 		white-space: pre-wrap;
 		overflow-wrap: anywhere;
 		text-underline-offset: 3px;
@@ -1209,7 +1209,7 @@
 
 	.mw-ribbon-editor__placeholder {
 		position: absolute;
-		inset-block-start: var(--ss-spacing-3);
+		inset-block-start: var(--ss-spacing-1);
 		inset-inline: var(--ss-spacing-3);
 		pointer-events: none;
 		user-select: none;
@@ -1217,7 +1217,7 @@
 		font-family: var(--ss-font-family-monospace);
 		font-size: 1.125rem;
 		font-weight: var(--ss-font-weight-normal);
-		line-height: 2.75rem;
+		line-height: 4rem;
 		white-space: pre-wrap;
 		overflow-wrap: anywhere;
 	}
@@ -1228,6 +1228,18 @@
 		pointer-events: none;
 		user-select: none;
 		overflow: hidden;
+	}
+
+	.mw-ribbon-editor__caption-group {
+		display: contents;
+	}
+
+	.mw-ribbon-editor__tick {
+		position: absolute;
+		width: 1px;
+		background: var(--ss-color-edge);
+		pointer-events: none;
+		user-select: none;
 	}
 
 	.mw-ribbon-editor__caption,
@@ -1296,6 +1308,10 @@
 
 		.mw-ribbon-editor__caption {
 			color: CanvasText;
+		}
+
+		.mw-ribbon-editor__tick {
+			background: CanvasText;
 		}
 
 		::highlight(mw-ribbon-high),

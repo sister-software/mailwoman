@@ -164,6 +164,28 @@ export const MixedAndUnmeasuredConfidence: Story = {
 	render: () => <StaticRibbonDemo initialValue={MIXED_ADDRESS} nodes={MIXED_NODES} />,
 }
 
+const TOKYO = "東京都千代田区丸の内1丁目9-1"
+
+const TOKYO_NODES: ParsedComponent[] = [
+	{ tag: "prefecture", value: "東京都", confidence: 0.96, start: 0, end: 3 },
+	{ tag: "municipality", value: "千代田区", confidence: 0.96, start: 3, end: 7 },
+	{ tag: "district", value: "丸の内", confidence: 0.96, start: 7, end: 10 },
+	{ tag: "block", value: "1丁目", confidence: 0.94, start: 10, end: 13 },
+	{ tag: "house_number", value: "9-1", confidence: 0.96, start: 13, end: 16 },
+]
+
+/**
+ * Contiguous Japanese address showing staggered two-row captions and leader ticks.
+ */
+export const ContiguousCJK: Story = {
+	args: {
+		value: TOKYO,
+		onChange: () => {},
+		annotations: { input: TOKYO, nodes: TOKYO_NODES },
+	},
+	render: () => <StaticRibbonDemo initialValue={TOKYO} nodes={TOKYO_NODES} />,
+}
+
 /**
  * Interactive editor backed by a delayed parser.
  *

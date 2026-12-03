@@ -64,37 +64,148 @@ describe("mergeLineRects", () => {
 })
 
 describe("placeRibbonCaptions", () => {
-	test("centers a fitting caption on the widest wrapped fragment and omits narrow or overlapping labels", () => {
+	test("staggers colliding captions across two rows without overlap or crossing leader ticks", () => {
 		const placed = placeRibbonCaptions(
 			[
 				{
-					key: "short",
+					key: "house",
+					tag: "house_number",
+					labelWidth: 86,
+					fragments: [{ left: 12, right: 44, top: 20, bottom: 42, width: 32, height: 22 }],
+				},
+				{
+					key: "street",
+					tag: "street",
+					labelWidth: 43,
+					fragments: [{ left: 55, right: 87, top: 20, bottom: 42, width: 32, height: 22 }],
+				},
+				{
+					key: "suffix",
 					tag: "street_suffix",
 					labelWidth: 94,
-					fragments: [{ left: 100, right: 132, top: 20, bottom: 42, width: 32, height: 22 }],
+					fragments: [{ left: 98, right: 130, top: 20, bottom: 42, width: 32, height: 22 }],
 				},
+				{
+					key: "locality",
+					tag: "locality",
+					labelWidth: 58,
+					fragments: [{ left: 152, right: 238, top: 20, bottom: 42, width: 86, height: 22 }],
+				},
+				{
+					key: "region",
+					tag: "region",
+					labelWidth: 43,
+					fragments: [{ left: 260, right: 282, top: 20, bottom: 42, width: 22, height: 22 }],
+				},
+				{
+					key: "postcode",
+					tag: "postcode",
+					labelWidth: 58,
+					fragments: [{ left: 293, right: 347, top: 20, bottom: 42, width: 54, height: 22 }],
+				},
+			],
+			{ frameLeft: 0, frameTop: 0, frameWidth: 720, frameHeight: 110 },
+			12
+		)
+
+		expect(placed.map((entry) => entry.tag)).toEqual([
+			"house_number",
+			"street",
+			"street_suffix",
+			"locality",
+			"region",
+			"postcode",
+		])
+
+		const row0 = placed.filter((entry) => entry.row === 0)
+		const row1 = placed.filter((entry) => entry.row === 1)
+
+		expect(row0.length).toBeGreaterThan(0)
+		expect(row1.length).toBeGreaterThan(0)
+
+		for (const entry of placed) {
+			expect(entry.anchorX).toBeGreaterThanOrEqual(entry.left)
+			expect(entry.anchorX).toBeLessThanOrEqual(entry.left + entry.width)
+		}
+
+		// Lower-row leader ticks stay clear of upper-row captions.
+		for (const lower of row1) {
+			expect(lower.tickHeight).toBeGreaterThan(0)
+
+			for (const upper of row0) {
+				const crossesUpper = lower.anchorX >= upper.left && lower.anchorX <= upper.left + upper.width
+				expect(crossesUpper).toBe(false)
+			}
+		}
+	})
+
+	test("staggers five contiguous CJK spans into two collision-free rows", () => {
+		const placed = placeRibbonCaptions(
+			[
+				{
+					key: "prefecture",
+					tag: "prefecture",
+					labelWidth: 72,
+					fragments: [{ left: 12, right: 66, top: 20, bottom: 42, width: 54, height: 22 }],
+				},
+				{
+					key: "municipality",
+					tag: "municipality",
+					labelWidth: 86,
+					fragments: [{ left: 66, right: 138, top: 20, bottom: 42, width: 72, height: 22 }],
+				},
+				{
+					key: "district",
+					tag: "district",
+					labelWidth: 58,
+					fragments: [{ left: 138, right: 192, top: 20, bottom: 42, width: 54, height: 22 }],
+				},
+				{
+					key: "block",
+					tag: "block",
+					labelWidth: 36,
+					fragments: [{ left: 192, right: 239, top: 20, bottom: 42, width: 47, height: 22 }],
+				},
+				{
+					key: "house",
+					tag: "house_number",
+					labelWidth: 86,
+					fragments: [{ left: 239, right: 271, top: 20, bottom: 42, width: 32, height: 22 }],
+				},
+			],
+			{ frameLeft: 0, frameTop: 0, frameWidth: 720, frameHeight: 110 },
+			12
+		)
+
+		expect(placed.map((entry) => entry.tag)).toEqual([
+			"prefecture",
+			"municipality",
+			"district",
+			"block",
+			"house_number",
+		])
+	})
+
+	test("places a wrapped span's caption once on its widest fragment", () => {
+		const placed = placeRibbonCaptions(
+			[
 				{
 					key: "wrapped",
 					tag: "locality",
 					labelWidth: 56,
 					fragments: [
 						{ left: 260, right: 320, top: 20, bottom: 42, width: 60, height: 22 },
-						{ left: 12, right: 132, top: 64, bottom: 86, width: 120, height: 22 },
+						{ left: 12, right: 132, top: 80, bottom: 102, width: 120, height: 22 },
 					],
 				},
 			],
-			{ frameLeft: 0, frameTop: 0, frameWidth: 340, frameHeight: 130 },
+			{ frameLeft: 0, frameTop: 0, frameWidth: 340, frameHeight: 160 },
 			12
 		)
 
-		expect(placed).toEqual([
-			{
-				key: "wrapped",
-				tag: "locality",
-				left: 44,
-				top: 90,
-				width: 56,
-			},
-		])
+		expect(placed).toHaveLength(1)
+		expect(placed[0]?.top).toBe(110)
+		expect(placed[0]?.left).toBe(44)
+		expect(placed[0]?.row).toBe(0)
 	})
 })

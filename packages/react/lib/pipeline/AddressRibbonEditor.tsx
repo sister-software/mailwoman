@@ -112,9 +112,13 @@ function sameCaptions(a: ReadonlyArray<CaptionPlacement>, b: ReadonlyArray<Capti
 
 		if (
 			left.key !== right.key ||
+			left.row !== right.row ||
 			Math.abs(left.left - right.left) > CAPTION_POSITION_EPSILON_PX ||
 			Math.abs(left.top - right.top) > CAPTION_POSITION_EPSILON_PX ||
-			Math.abs(left.width - right.width) > CAPTION_POSITION_EPSILON_PX
+			Math.abs(left.width - right.width) > CAPTION_POSITION_EPSILON_PX ||
+			Math.abs(left.anchorX - right.anchorX) > CAPTION_POSITION_EPSILON_PX ||
+			Math.abs(left.tickTop - right.tickTop) > CAPTION_POSITION_EPSILON_PX ||
+			Math.abs(left.tickHeight - right.tickHeight) > CAPTION_POSITION_EPSILON_PX
 		) {
 			return false
 		}
@@ -423,12 +427,24 @@ export function AddressRibbonEditor({
 
 				<div className="mw-ribbon-editor__captions" aria-hidden="true">
 					{captions.map((caption) => (
-						<span
-							key={caption.key}
-							className="mw-ribbon-editor__caption"
-							style={{ left: `${caption.left}px`, top: `${caption.top}px` }}
-						>
-							{caption.tag}
+						<span key={caption.key} className="mw-ribbon-editor__caption-group">
+							{caption.tickHeight > 0 ? (
+								<span
+									className="mw-ribbon-editor__tick"
+									style={{
+										left: `${caption.anchorX}px`,
+										top: `${caption.tickTop}px`,
+										height: `${caption.tickHeight}px`,
+									}}
+								/>
+							) : null}
+							<span
+								className="mw-ribbon-editor__caption"
+								data-row={caption.row}
+								style={{ left: `${caption.left}px`, top: `${caption.top}px` }}
+							>
+								{caption.tag}
+							</span>
 						</span>
 					))}
 				</div>

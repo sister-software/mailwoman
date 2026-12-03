@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
 /**
- * Resolves non-overlapping span segments and caption placements for the editable address ribbon.
+ * Resolves non-overlapping span segments and staggered caption placements for the editable address ribbon.
  */
 
 import type { ParsedComponent } from "@mailwoman/core/pipeline/client-result"
@@ -59,7 +59,7 @@ interface CaptionFrameBounds {
 }
 
 /**
- * A placed caption positioned relative to the ribbon editor's padding box.
+ * A placed caption and optional vertical leader tick positioned relative to the editor's padding box.
  */
 export interface CaptionPlacement {
 	key: string
@@ -67,24 +67,87 @@ export interface CaptionPlacement {
 	left: number
 	top: number
 	width: number
+	/**
+	 * Zero-based staggered row beneath the text line (`0` upper, `1` lower).
+	 */
+	row: number
+	/**
+	 * Horizontal center of the owning span fragment relative to the frame padding box.
+	 */
+	anchorX: number
+	/**
+	 * Top Y coordinate of the vertical leader tick beneath the span underline.
+	 */
+	tickTop: number
+	/**
+	 * Height of the vertical leader tick in CSS pixels, or `0` when no tick is needed.
+	 */
+	tickHeight: number
 }
 
 type IndexedSpan = ParsedComponent & { start: number; end: number }
 
 /**
- * Minimum horizontal separation in CSS pixels between neighboring captions on the same line.
+ * Minimum horizontal separation in CSS pixels between neighboring captions on the same row.
  */
-const MIN_CAPTION_GAP_PX = 4
+const MIN_CAPTION_GAP_PX = 10
 
 /**
- * Vertical gap in CSS pixels between a span's text rectangle and its caption.
+ * Minimum horizontal clearance in CSS pixels between a lower-row leader tick and an upper-row caption.
  */
-const CAPTION_OFFSET_TOP_PX = 4
+const TICK_CLEARANCE_PX = 4
+
+/**
+ * Minimum inset in CSS pixels between a caption and the frame's inner left or right edge.
+ */
+const CAPTION_MARGIN_INLINE_PX = 4
+
+/**
+ * Vertical gap in CSS pixels between a span's text rectangle and an upper-row caption.
+ */
+const CAPTION_OFFSET_TOP_PX = 8
+
+/**
+ * Vertical gap in CSS pixels between the upper and lower staggered caption rows.
+ */
+const CAPTION_ROW_GAP_PX = 4
+
+/**
+ * Equivalent horizontal drift in CSS pixels traded off against moving one
+ * caption to the lower staggered row.
+ */
+const STAGGER_ROW_PENALTY_PX = 14
+
+/**
+ * Cost tie-breaking epsilon in CSS pixels when comparing two staggered line solutions.
+ */
+const SOLUTION_COST_EPSILON_PX = 0.5
+
+/**
+ * Vertical offset in CSS pixels from a span's text rectangle bottom to the top of its leader tick.
+ */
+const TICK_OFFSET_TOP_PX = 2
+
+/**
+ * Vertical gap in CSS pixels between the bottom of a leader tick and the top of its caption.
+ */
+const TICK_OFFSET_BOTTOM_PX = 2
+
+/**
+ * Horizontal center offset in CSS pixels above which an upper-row caption draws a short connector tick.
+ */
+const CENTER_DRIFT_TICK_THRESHOLD_PX = 2
 
 /**
  * Maximum horizontal gap in CSS pixels treated as contiguous fragments on the same visual line.
  */
 const CONTIGUOUS_RECT_TOLERANCE_PX = 2
+
+/**
+ * Maximum spans on one visual line evaluated with exact two-row backtracking
+ * before falling back to greedy placement.
+ */
+const MAX_EXACT_LINE_SPANS = 12
 
 /**
  * Resolves parsed components into contiguous, non-overlapping spans using the shortest-span rule.
@@ -202,26 +265,262 @@ export function mergeLineRects(rects: ReadonlyArray<TextRect>): TextRect[] {
 	return merged
 }
 
+interface LineCaptionItem {
+	key: string
+	tag: string
+	labelWidth: number
+	fragmentWidth: number
+	fragmentBottom: number
+	fragmentHeight: number
+	anchorX: number
+	idealLeft: number
+	minLeft: number
+	maxLeft: number
+	row0Top: number
+	row1Top: number
+	canFitRow0: boolean
+	canFitRow1: boolean
+}
+
+interface PlacedLineItem {
+	item: LineCaptionItem
+	row: 0 | 1
+	left: number
+}
+
+interface LineSolution {
+	placements: PlacedLineItem[]
+	placedCount: number
+	row1Count: number
+	totalDrift: number
+}
+
+function isBetterSolution(candidate: LineSolution, best: LineSolution): boolean {
+	if (candidate.placedCount !== best.placedCount) {
+		return candidate.placedCount > best.placedCount
+	}
+
+	const candidateCost = candidate.row1Count * STAGGER_ROW_PENALTY_PX + candidate.totalDrift
+	const bestCost = best.row1Count * STAGGER_ROW_PENALTY_PX + best.totalDrift
+
+	if (Math.abs(candidateCost - bestCost) > SOLUTION_COST_EPSILON_PX) {
+		return candidateCost < bestCost
+	}
+
+	return candidate.row1Count < best.row1Count
+}
+
+function tryRow0Left(item: LineCaptionItem, lastRow0Right: number, lastRow1AnchorX: number): number | null {
+	if (!item.canFitRow0) return null
+
+	const lowerBound = Math.max(
+		item.minLeft,
+		lastRow0Right === -Infinity ? -Infinity : lastRow0Right + MIN_CAPTION_GAP_PX,
+		lastRow1AnchorX === -Infinity ? -Infinity : lastRow1AnchorX + TICK_CLEARANCE_PX
+	)
+
+	if (lowerBound > item.maxLeft) return null
+
+	return Math.max(lowerBound, item.idealLeft)
+}
+
+function tryRow1Left(item: LineCaptionItem, lastRow0Right: number, lastRow1Right: number): number | null {
+	if (!item.canFitRow1) return null
+
+	if (lastRow0Right !== -Infinity && item.anchorX <= lastRow0Right + TICK_CLEARANCE_PX) {
+		return null
+	}
+
+	const lowerBound = Math.max(
+		item.minLeft,
+		lastRow1Right === -Infinity ? -Infinity : lastRow1Right + MIN_CAPTION_GAP_PX
+	)
+
+	if (lowerBound > item.maxLeft) return null
+
+	return Math.max(lowerBound, item.idealLeft)
+}
+
+function solveLineExact(items: ReadonlyArray<LineCaptionItem>): PlacedLineItem[] {
+	let best: LineSolution = {
+		placements: [],
+		placedCount: 0,
+		row1Count: 0,
+		totalDrift: 0,
+	}
+
+	const current: PlacedLineItem[] = []
+
+	const visit = (
+		index: number,
+		lastRow0Right: number,
+		lastRow1Right: number,
+		lastRow1AnchorX: number,
+		placedCount: number,
+		row1Count: number,
+		totalDrift: number
+	) => {
+		const remaining = items.length - index
+
+		if (placedCount + remaining < best.placedCount) return
+
+		if (index === items.length) {
+			const candidate: LineSolution = {
+				placements: [...current],
+				placedCount,
+				row1Count,
+				totalDrift,
+			}
+
+			if (isBetterSolution(candidate, best)) {
+				best = candidate
+			}
+
+			return
+		}
+
+		const item = items[index]
+
+		if (!item) return
+
+		const row0Left = tryRow0Left(item, lastRow0Right, lastRow1AnchorX)
+		const row1Left = tryRow1Left(item, lastRow0Right, lastRow1Right)
+
+		if (row0Left != null) {
+			// Also test nudging left when the caption's right edge would block the next span's lower-row tick.
+			const nextItem = items[index + 1]
+			const row0Options: number[] = [row0Left]
+
+			if (nextItem && row0Left + item.labelWidth >= nextItem.anchorX - TICK_CLEARANCE_PX) {
+				const lowerBound = Math.max(
+					item.minLeft,
+					lastRow0Right === -Infinity ? -Infinity : lastRow0Right + MIN_CAPTION_GAP_PX,
+					lastRow1AnchorX === -Infinity ? -Infinity : lastRow1AnchorX + TICK_CLEARANCE_PX
+				)
+
+				const clearedLeft = nextItem.anchorX - TICK_CLEARANCE_PX - item.labelWidth
+
+				if (clearedLeft >= lowerBound && clearedLeft < row0Left) {
+					row0Options.push(clearedLeft)
+				}
+			}
+
+			for (const left of row0Options) {
+				current.push({ item, row: 0, left })
+
+				visit(
+					index + 1,
+					left + item.labelWidth,
+					lastRow1Right,
+					lastRow1AnchorX,
+					placedCount + 1,
+					row1Count,
+					totalDrift + Math.abs(left - item.idealLeft)
+				)
+
+				current.pop()
+			}
+		}
+
+		if (row1Left != null) {
+			current.push({ item, row: 1, left: row1Left })
+
+			visit(
+				index + 1,
+				lastRow0Right,
+				row1Left + item.labelWidth,
+				item.anchorX,
+				placedCount + 1,
+				row1Count + 1,
+				totalDrift + Math.abs(row1Left - item.idealLeft)
+			)
+
+			current.pop()
+		}
+
+		if (row0Left == null && row1Left == null) {
+			visit(index + 1, lastRow0Right, lastRow1Right, lastRow1AnchorX, placedCount, row1Count, totalDrift)
+		}
+	}
+
+	visit(0, -Infinity, -Infinity, -Infinity, 0, 0, 0)
+
+	return best.placements
+}
+
+function solveLineGreedy(items: ReadonlyArray<LineCaptionItem>): PlacedLineItem[] {
+	const placements: PlacedLineItem[] = []
+	let lastRow0Right = -Infinity
+	let lastRow1Right = -Infinity
+	let lastRow1AnchorX = -Infinity
+
+	for (const item of items) {
+		const row0Left = tryRow0Left(item, lastRow0Right, lastRow1AnchorX)
+
+		if (row0Left != null) {
+			placements.push({ item, row: 0, left: row0Left })
+			lastRow0Right = row0Left + item.labelWidth
+
+			continue
+		}
+
+		const row1Left = tryRow1Left(item, lastRow0Right, lastRow1Right)
+
+		if (row1Left != null) {
+			placements.push({ item, row: 1, left: row1Left })
+			lastRow1Right = row1Left + item.labelWidth
+			lastRow1AnchorX = item.anchorX
+		}
+	}
+
+	return placements
+}
+
+function buildPlacement(entry: PlacedLineItem): CaptionPlacement {
+	const { item, row, left } = entry
+	const top = row === 0 ? item.row0Top : item.row1Top
+	const tickTop = item.fragmentBottom + TICK_OFFSET_TOP_PX
+	const centerX = left + item.labelWidth / 2
+
+	const needsTick =
+		row === 1 ||
+		item.labelWidth > item.fragmentWidth ||
+		Math.abs(centerX - item.anchorX) > CENTER_DRIFT_TICK_THRESHOLD_PX
+
+	const tickHeight = needsTick ? Math.max(0, top - TICK_OFFSET_BOTTOM_PX - tickTop) : 0
+
+	return {
+		key: item.key,
+		tag: item.tag,
+		left,
+		top,
+		width: item.labelWidth,
+		row,
+		anchorX: item.anchorX,
+		tickTop,
+		tickHeight,
+	}
+}
+
 /**
- * Places each caption beneath its widest fitting line fragment.
+ * Places each caption beneath its widest line fragment across up to two staggered rows.
  *
- * Captions that would overlap another label or extend outside the frame are omitted.
+ * Captions stay inside the frame, avoid overlapping neighbors, and keep lower-row
+ * leader ticks clear of upper-row text.
  */
 export function placeRibbonCaptions(
 	candidates: ReadonlyArray<CaptionCandidate>,
 	bounds: CaptionFrameBounds,
 	captionHeight: number
 ): CaptionPlacement[] {
-	const placed: CaptionPlacement[] = []
+	const lineGroups: LineCaptionItem[][] = []
 
 	for (const candidate of candidates) {
-		if (candidate.labelWidth <= 0) continue
+		if (candidate.labelWidth <= 0 || !candidate.fragments.length) continue
 
 		let bestFragment: TextRect | null = null
 
 		for (const fragment of candidate.fragments) {
-			if (fragment.width < candidate.labelWidth) continue
-
 			if (!bestFragment || fragment.width > bestFragment.width) {
 				bestFragment = fragment
 			}
@@ -229,34 +528,69 @@ export function placeRibbonCaptions(
 
 		if (!bestFragment) continue
 
-		const centerX = (bestFragment.left + bestFragment.right) / 2 - bounds.frameLeft
-		const left = centerX - candidate.labelWidth / 2
-		const right = left + candidate.labelWidth
-		const top = bestFragment.bottom - bounds.frameTop + CAPTION_OFFSET_TOP_PX
+		const frameMinLeft = CAPTION_MARGIN_INLINE_PX
+		const frameMaxLeft = bounds.frameWidth - CAPTION_MARGIN_INLINE_PX - candidate.labelWidth
 
-		if (left < 0 || right > bounds.frameWidth) continue
+		if (frameMaxLeft < frameMinLeft) continue
 
-		if (top < 0 || top + captionHeight > bounds.frameHeight) continue
+		const anchorX = (bestFragment.left + bestFragment.right) / 2 - bounds.frameLeft
+		const idealLeft = Math.min(frameMaxLeft, Math.max(frameMinLeft, anchorX - candidate.labelWidth / 2))
+		const rawMinLeft = Math.max(frameMinLeft, anchorX - candidate.labelWidth)
+		const rawMaxLeft = Math.min(frameMaxLeft, anchorX)
+		const minLeft = rawMinLeft <= rawMaxLeft ? rawMinLeft : idealLeft
+		const maxLeft = rawMinLeft <= rawMaxLeft ? rawMaxLeft : idealLeft
+		const fragmentBottom = bestFragment.bottom - bounds.frameTop
+		const row0Top = fragmentBottom + CAPTION_OFFSET_TOP_PX
+		const row1Top = row0Top + captionHeight + CAPTION_ROW_GAP_PX
+		const canFitRow0 = row0Top >= 0 && row0Top + captionHeight <= bounds.frameHeight
+		const canFitRow1 = row1Top >= 0 && row1Top + captionHeight <= bounds.frameHeight
 
-		const overlaps = placed.some((existing) => {
-			const verticalOverlap = !(top + captionHeight <= existing.top || top >= existing.top + captionHeight)
+		if (!canFitRow0 && !canFitRow1) continue
 
-			if (!verticalOverlap) return false
-
-			const existingRight = existing.left + existing.width
-
-			return !(right + MIN_CAPTION_GAP_PX <= existing.left || left >= existingRight + MIN_CAPTION_GAP_PX)
-		})
-
-		if (overlaps) continue
-
-		placed.push({
+		const item: LineCaptionItem = {
 			key: candidate.key,
 			tag: candidate.tag,
-			left,
-			top,
-			width: candidate.labelWidth,
+			labelWidth: candidate.labelWidth,
+			fragmentWidth: bestFragment.width,
+			fragmentBottom,
+			fragmentHeight: bestFragment.height,
+			anchorX,
+			idealLeft,
+			minLeft,
+			maxLeft,
+			row0Top,
+			row1Top,
+			canFitRow0,
+			canFitRow1,
+		}
+
+		const group = lineGroups.find((existing) => {
+			const first = existing[0]
+
+			if (!first) return false
+
+			return (
+				Math.abs(item.fragmentBottom - first.fragmentBottom) <=
+				Math.min(item.fragmentHeight, first.fragmentHeight) * 0.5
+			)
 		})
+
+		if (group) {
+			group.push(item)
+		} else {
+			lineGroups.push([item])
+		}
+	}
+
+	const placed: CaptionPlacement[] = []
+
+	for (const group of lineGroups) {
+		const sorted = group.toSorted((a, b) => a.anchorX - b.anchorX)
+		const chosen = sorted.length <= MAX_EXACT_LINE_SPANS ? solveLineExact(sorted) : solveLineGreedy(sorted)
+
+		for (const entry of chosen) {
+			placed.push(buildPlacement(entry))
+		}
 	}
 
 	return placed
