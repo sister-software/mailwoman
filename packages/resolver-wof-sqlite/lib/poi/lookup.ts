@@ -19,6 +19,7 @@ import type { DatabaseClient } from "@mailwoman/sqlite/client"
 import { SQLiteLookup, type SQLiteLookupOptions } from "@mailwoman/sqlite/lookup"
 import { gridDisk, latLngToCell } from "@sister.software/h3"
 
+import { normalizeLocalityForKey } from "#labels/street/normalize"
 import type { POICategoryCodeTable, POIDatabase, POITable } from "#poi/schema"
 /**
  * Resolution the `poi` table's `h3_cell` column is keyed at, matching the builder (spec §3.4).
@@ -53,6 +54,23 @@ const BRAND_MAX_DISTANCE_KM = 500
  */
 const DEFAULT_LIMIT = 20
 
+/**
+ * Minimum candidate rows fetched from FTS5 before country filtering, distance sorting, and final slicing.
+ */
+const FTS_NAME_CANDIDATE_FLOOR = 250
+
+/**
+ * Multiplier applied to `limit` for FTS5 candidate fetches.
+ *
+ * Keeps local hits from large chains and cross-country namesakes before sorting.
+ */
+const FTS_NAME_CANDIDATE_FACTOR = 8
+
+/**
+ * Maximum `name_key` values bound in one `IN (...)` hydration statement.
+ */
+const HYDRATE_KEY_CHUNK_SIZE = 400
+
 export interface POISearchQuery {
 	/**
 	 * Poi-taxonomy category ids (string side of the dictionary) to search.
@@ -72,9 +90,13 @@ export interface POISearchQuery {
 	 */
 	brandWikidata?: string
 	/**
-	 * Free-text name (FTS5).
+	 * Free-text name (exact `name_key` index plus FTS5 fallback).
 	 */
 	name?: string
+	/**
+	 * ISO 3166-1 alpha-2 country code filter applied before sorting and slicing.
+	 */
+	country?: string | null
 	/**
 	 * Search center.
 	 *
@@ -136,7 +158,9 @@ type POIRow = Pick<
 	| "confidence"
 	| "name_key"
 	| "gers_id"
->
+> & {
+	street?: string | null
+}
 
 /**
  * Node reader over `poi.db`.
@@ -144,6 +168,8 @@ type POIRow = Pick<
 export class POILookup<DB extends POIDatabase = POIDatabase> extends SQLiteLookup<DB> {
 	readonly #categoryToID = new Map<string, number>()
 	readonly #idToCategory = new Map<number, string>()
+	readonly #hasStreet: boolean
+	readonly #columns: string
 
 	/**
 	 * `(h3_cell, category_id)` → the cell's category-clustered range, most-confident-first.
@@ -154,6 +180,14 @@ export class POILookup<DB extends POIDatabase = POIDatabase> extends SQLiteLooku
 	 * The sort happens in JS.
 	 */
 	readonly #brandProbe: ReturnType<DatabaseClient["prepare"]>
+	/**
+	 * Exact `name_key` lookup over the `poi_name_key` B-tree index.
+	 */
+	readonly #exactNameProbe: ReturnType<DatabaseClient["prepare"]>
+	/**
+	 * Exact `name_key` lookup scoped to one ISO country code.
+	 */
+	readonly #exactNameCountryProbe: ReturnType<DatabaseClient["prepare"]>
 	/**
 	 * FTS5 `match` over `poi_search`, returning candidate `name_key`s to hydrate.
 	 */
@@ -171,13 +205,25 @@ export class POILookup<DB extends POIDatabase = POIDatabase> extends SQLiteLooku
 			this.#idToCategory.set(Number(r.id), String(r.category))
 		}
 
-		const columns = "name, category_id, brand_wikidata, latitude, longitude, country, confidence, name_key, gers_id"
+		// Older sealed `poi.db` artifacts predate the `street` column, so detect it once at open time.
+		const tableColumns = allRows<{ name: string }>(this.database.prepare("PRAGMA table_info(poi)"))
+		this.#hasStreet = tableColumns.some((column) => column.name === "street")
+
+		this.#columns = this.#hasStreet
+			? "name, category_id, brand_wikidata, latitude, longitude, country, confidence, name_key, gers_id, street"
+			: "name, category_id, brand_wikidata, latitude, longitude, country, confidence, name_key, gers_id"
 
 		this.#categoryCellProbe = this.database.prepare(
-			`SELECT ${columns} FROM poi WHERE h3_cell = ? AND category_id = ? ORDER BY neg_rank ASC LIMIT ?`
+			`SELECT ${this.#columns} FROM poi WHERE h3_cell = ? AND category_id = ? ORDER BY neg_rank ASC LIMIT ?`
 		)
 
-		this.#brandProbe = this.database.prepare(`SELECT ${columns} FROM poi WHERE brand_wikidata = ?`)
+		this.#brandProbe = this.database.prepare(`SELECT ${this.#columns} FROM poi WHERE brand_wikidata = ?`)
+
+		this.#exactNameProbe = this.database.prepare(`SELECT ${this.#columns} FROM poi WHERE name_key = ?`)
+
+		this.#exactNameCountryProbe = this.database.prepare(
+			`SELECT ${this.#columns} FROM poi WHERE name_key = ? AND country = ?`
+		)
 
 		this.#nameFTSProbe = this.database.prepare(
 			"SELECT name_key FROM poi_search WHERE poi_search MATCH ? ORDER BY bm25(poi_search) LIMIT ?"
@@ -186,9 +232,10 @@ export class POILookup<DB extends POIDatabase = POIDatabase> extends SQLiteLooku
 
 	search(query: POISearchQuery): POISearchHit[] {
 		const limit = Math.max(1, query.limit ?? DEFAULT_LIMIT)
+		const country = query.country?.trim() ? query.country.trim().toUpperCase() : null
 
 		if (query.name) {
-			return this.#searchByName(query.name, limit, query.center ?? undefined)
+			return this.#searchByName(query.name, limit, query.center ?? undefined, country)
 		}
 
 		if (query.categoryIDs?.length || query.brandWikidata) {
@@ -197,10 +244,10 @@ export class POILookup<DB extends POIDatabase = POIDatabase> extends SQLiteLooku
 			}
 
 			if (query.brandWikidata) {
-				return this.#searchBrand(query.brandWikidata, query.center, limit)
+				return this.#searchBrand(query.brandWikidata, query.center, limit, country)
 			}
 
-			return this.#searchKRing(query, limit)
+			return this.#searchKRing(query, limit, country)
 		}
 
 		return []
@@ -216,21 +263,28 @@ export class POILookup<DB extends POIDatabase = POIDatabase> extends SQLiteLooku
 	 * The lookup drops rows past {@link BRAND_MAX_DISTANCE_KM}.
 	 * It returns the nearest `limit` rows.
 	 */
-	#searchBrand(brandWikidata: string, center: { latitude: number; longitude: number }, limit: number): POISearchHit[] {
+	#searchBrand(
+		brandWikidata: string,
+		center: { latitude: number; longitude: number },
+		limit: number,
+		country: string | null
+	): POISearchHit[] {
 		const rows = allRows<POIRow>(this.#brandProbe, brandWikidata)
 
 		return sortByDistance(rows, center)
 			.filter(
-				(row) => haversine(center.latitude, center.longitude, row.latitude, row.longitude) <= BRAND_MAX_DISTANCE_KM
+				(row) =>
+					(!country || row.country === country) &&
+					haversine(center.latitude, center.longitude, row.latitude, row.longitude) <= BRAND_MAX_DISTANCE_KM
 			)
 			.slice(0, limit)
-			.map((row) => toHit(row, this.#idToCategory, center))
+			.map((row) => toHit(row, this.#idToCategory, center, this.#hasStreet))
 	}
 
 	/**
 	 * Category path: k-ring expansion from `query.center`'s res-9 cell, probing each new ring's cells.
 	 */
-	#searchKRing(query: POISearchQuery, limit: number): POISearchHit[] {
+	#searchKRing(query: POISearchQuery, limit: number, country: string | null): POISearchHit[] {
 		const center = query.center!
 		const maxRings = query.maxRings ?? DEFAULT_MAX_RINGS
 		const categoryIDs: number[] = []
@@ -265,7 +319,9 @@ export class POILookup<DB extends POIDatabase = POIDatabase> extends SQLiteLooku
 				const shortCell = shortCellToInt(cell)
 
 				for (const categoryID of categoryIDs) {
-					rows.push(...allRows<POIRow>(this.#categoryCellProbe, shortCell, categoryID, limit))
+					const cellRows = allRows<POIRow>(this.#categoryCellProbe, shortCell, categoryID, limit)
+
+					rows.push(...(country ? cellRows.filter((row) => row.country === country) : cellRows))
 				}
 			}
 
@@ -274,75 +330,109 @@ export class POILookup<DB extends POIDatabase = POIDatabase> extends SQLiteLooku
 			if (rows.length >= limit) break
 		}
 
-		return rows.slice(0, limit).map((row) => toHit(row, this.#idToCategory, center))
+		return rows.slice(0, limit).map((row) => toHit(row, this.#idToCategory, center, this.#hasStreet))
 	}
 
 	/**
-	 * Name path: FTS5 match → hydrate by name_key.
+	 * Name path: exact `name_key` B-tree lookup plus expanded FTS5 match fallback.
 	 *
-	 * No center is required.
-	 * Hits are distance-sorted when one is given.
+	 * Exact rows hydrate directly over `poi_name_key` before any limit applies,
+	 * so large chains and cross-country namesakes keep their local match.
+	 * FTS5 adds decorated and partial-name candidates using an expanded candidate window.
 	 *
-	 * Hydration is one batched `where name_key IN (...)` query over the unique `name_key`s
-	 * of the FTS hits, since a per-hit probe would be up to `limit` full table scans.
+	 * Country filtering and optional distance sorting run over the hydrated union before slicing to `limit`.
 	 */
-	#searchByName(name: string, limit: number, center?: { latitude: number; longitude: number }): POISearchHit[] {
+	#searchByName(
+		name: string,
+		limit: number,
+		center: { latitude: number; longitude: number } | undefined,
+		country: string | null
+	): POISearchHit[] {
+		const exactKey = normalizeLocalityForKey(name)
 		const matchQuery = sanitizePOINameQuery(name)
 
-		if (!matchQuery) return []
+		if (!exactKey && !matchQuery) return []
 
-		const ftsHits = allRows<{ name_key: string | null }>(this.#nameFTSProbe, matchQuery, limit)
-		const uniqueKeys: string[] = []
-		const seenKeys = new Set<string>()
+		const exactRows = exactKey
+			? country
+				? allRows<POIRow>(this.#exactNameCountryProbe, exactKey, country)
+				: allRows<POIRow>(this.#exactNameProbe, exactKey)
+			: []
 
-		for (const hit of ftsHits) {
-			if (!hit.name_key || seenKeys.has(hit.name_key)) continue
-			seenKeys.add(hit.name_key)
-			uniqueKeys.push(hit.name_key)
-		}
+		const ftsRows: POIRow[] = []
 
-		if (!uniqueKeys.length) return []
+		if (matchQuery) {
+			const candidateLimit = Math.max(limit * FTS_NAME_CANDIDATE_FACTOR, FTS_NAME_CANDIDATE_FLOOR)
+			const ftsHits = allRows<{ name_key: string | null }>(this.#nameFTSProbe, matchQuery, candidateLimit)
+			const uniqueKeys: string[] = []
+			const seenKeys = new Set<string>(exactKey ? [exactKey] : [])
 
-		const hydrated = this.#hydrateByNameKeys(uniqueKeys)
-		const rowsByKey = new Map<string, POIRow[]>()
+			for (const hit of ftsHits) {
+				if (!hit.name_key || seenKeys.has(hit.name_key)) continue
+				seenKeys.add(hit.name_key)
+				uniqueKeys.push(hit.name_key)
+			}
 
-		for (const row of hydrated) {
-			if (row.name_key === null) continue
-			const bucket = rowsByKey.get(row.name_key)
+			if (uniqueKeys.length) {
+				const hydrated = this.#hydrateByNameKeys(uniqueKeys, country)
+				const rowsByKey = new Map<string, POIRow[]>()
 
-			if (bucket) {
-				bucket.push(row)
-			} else {
-				rowsByKey.set(row.name_key, [row])
+				for (const row of hydrated) {
+					if (row.name_key === null) continue
+					const bucket = rowsByKey.get(row.name_key)
+
+					if (bucket) {
+						bucket.push(row)
+					} else {
+						rowsByKey.set(row.name_key, [row])
+					}
+				}
+
+				for (const key of uniqueKeys) {
+					ftsRows.push(...(rowsByKey.get(key) ?? []))
+				}
 			}
 		}
 
-		let rows: POIRow[] = []
+		let rows: POIRow[] = [...exactRows, ...ftsRows]
 
-		for (const key of uniqueKeys) {
-			rows.push(...(rowsByKey.get(key) ?? []))
-		}
+		if (!rows.length) return []
 
 		if (center) {
 			rows = sortByDistance(rows, center)
 		}
 
-		return rows.slice(0, limit).map((row) => toHit(row, this.#idToCategory, center))
+		return rows.slice(0, limit).map((row) => toHit(row, this.#idToCategory, center, this.#hasStreet))
 	}
 
 	/**
 	 * Batched hydration for the FTS name path: `where name_key IN (?, ?, …)`,
-	 * one query for the whole batch instead of one probe per FTS hit.
+	 * one query per chunk instead of one probe per FTS hit.
 	 *
 	 * This is a cold path (name search only) with variable arity per call,
-	 * so the statement is prepared fresh each time rather than cached.
+	 * so each statement is prepared fresh rather than cached.
 	 */
-	#hydrateByNameKeys(nameKeys: string[]): POIRow[] {
-		const columns = "name, category_id, brand_wikidata, latitude, longitude, country, confidence, name_key, gers_id"
-		const placeholders = nameKeys.map(() => "?").join(", ")
-		const stmt = this.database.prepare(`SELECT ${columns} FROM poi WHERE name_key IN (${placeholders})`)
+	#hydrateByNameKeys(nameKeys: string[], country: string | null): POIRow[] {
+		const results: POIRow[] = []
 
-		return allRows<POIRow>(stmt, ...nameKeys)
+		for (let offset = 0; offset < nameKeys.length; offset += HYDRATE_KEY_CHUNK_SIZE) {
+			const chunk = nameKeys.slice(offset, offset + HYDRATE_KEY_CHUNK_SIZE)
+			const placeholders = chunk.map(() => "?").join(", ")
+
+			if (country) {
+				const stmt = this.database.prepare(
+					`SELECT ${this.#columns} FROM poi WHERE name_key IN (${placeholders}) AND country = ?`
+				)
+
+				results.push(...allRows<POIRow>(stmt, ...chunk, country))
+			} else {
+				const stmt = this.database.prepare(`SELECT ${this.#columns} FROM poi WHERE name_key IN (${placeholders})`)
+
+				results.push(...allRows<POIRow>(stmt, ...chunk))
+			}
+		}
+
+		return results
 	}
 }
 
@@ -357,7 +447,8 @@ function sortByDistance(rows: POIRow[], center: { latitude: number; longitude: n
 function toHit(
 	row: POIRow,
 	idToCategory: ReadonlyMap<number, string>,
-	center?: { latitude: number; longitude: number }
+	center: { latitude: number; longitude: number } | undefined,
+	hasStreet: boolean
 ): POISearchHit {
 	return {
 		name: row.name,
@@ -369,6 +460,7 @@ function toHit(
 		confidence: row.confidence,
 		gersID: row.gers_id,
 		distanceM: center ? haversine(center.latitude, center.longitude, row.latitude, row.longitude) * 1000 : null,
+		...(hasStreet ? { street: row.street ?? null } : {}),
 	}
 }
 

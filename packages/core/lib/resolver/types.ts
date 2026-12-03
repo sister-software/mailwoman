@@ -270,6 +270,12 @@ export interface LandmarkHit {
 	name: string
 	kind: LandmarkKind
 	country: string | null
+	/**
+	 * All ISO 3166-1 alpha-2 country codes a border landmark spans, with {@link country} first when present.
+	 *
+	 * Omitted for single-country hits read from legacy databases that lack `landmark_country`.
+	 */
+	countries?: readonly string[]
 	lat: number
 	lon: number
 	/**
@@ -300,6 +306,11 @@ export interface LandmarkHit {
 export const OSM_LANDMARK_PREFIX = "osm:"
 
 /**
+ * The stable ID prefix of a landmark that came from GeoNames, as in `gn:5820753`.
+ */
+export const GEONAMES_LANDMARK_PREFIX = "gn:"
+
+/**
  * Parses the resolver's `placeID` URI back to a WOF id, returning `null` for anything else
  * so a future non-WOF backend isn't silently read as one.
  */
@@ -312,14 +323,20 @@ export function wofIDFromPlaceID(placeID: string | null): number | null {
 }
 
 /**
- * Returns a landmark's place ID: `openstreetmap:W427818536` or `wikidata:Q160409`.
+ * Returns a landmark's place ID: `openstreetmap:W427818536`, `geonames:5820753`, or `wikidata:Q160409`.
  */
 export function landmarkPlaceID(id: string | number): string {
 	const value = String(id)
 
-	return value.startsWith(OSM_LANDMARK_PREFIX)
-		? `openstreetmap:${value.slice(OSM_LANDMARK_PREFIX.length)}`
-		: `wikidata:${value}`
+	if (value.startsWith(OSM_LANDMARK_PREFIX)) {
+		return `openstreetmap:${value.slice(OSM_LANDMARK_PREFIX.length)}`
+	}
+
+	if (value.startsWith(GEONAMES_LANDMARK_PREFIX)) {
+		return `geonames:${value.slice(GEONAMES_LANDMARK_PREFIX.length)}`
+	}
+
+	return `wikidata:${value}`
 }
 
 /**

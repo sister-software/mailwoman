@@ -20,6 +20,7 @@
 import { walkNodes, type AddressNode } from "@mailwoman/core/decoder"
 import {
 	EMPTY_PLACE_FIELDS,
+	GEONAMES_LANDMARK_PREFIX,
 	landmarkPlaceID,
 	OSM_LANDMARK_PREFIX,
 	type LandmarkHit,
@@ -61,6 +62,20 @@ const LISTED_ALTERNATIVES = 8
 export const STATED_LOCALITY_RADIUS_KM = 50
 
 /**
+ * Reports whether a landmark hit spans the requested ISO 3166-1 alpha-2 country code.
+ *
+ * Checks the full `countries` set for border landmarks (for example, Matterhorn in CH and IT)
+ * and falls back to `hit.country` for single-country hits or legacy databases.
+ */
+function hitMatchesCountry(hit: LandmarkHit, country: string | undefined): boolean {
+	if (!country) return false
+
+	if (hit.countries?.length) return hit.countries.includes(country)
+
+	return hit.country === country
+}
+
+/**
  * Keeps the hits an input's stated context permits: its country, and the surroundings of its locality.
  */
 function hitsInContext(hits: readonly LandmarkHit[], context: readonly AddressNode[]): LandmarkHit[] {
@@ -83,7 +98,7 @@ function hitsInContext(hits: readonly LandmarkHit[], context: readonly AddressNo
 			? latLonBoundsContain(extent, hit.lat, hit.lon)
 			: distance(hit) <= STATED_LOCALITY_RADIUS_KM
 
-	const kept = hits.filter((hit) => hit.country === country && inLocality(hit))
+	const kept = hits.filter((hit) => hitMatchesCountry(hit, country) && inLocality(hit))
 
 	return kept.every((hit) => hit.qid.startsWith(OSM_LANDMARK_PREFIX))
 		? kept.toSorted((a, b) => distance(a) - distance(b))
@@ -99,6 +114,8 @@ function hitsInContext(hits: readonly LandmarkHit[], context: readonly AddressNo
 export function placeOfLandmark(hit: LandmarkHit): ResolvedPlace {
 	const prominence = hit.importance ?? Math.log10(hit.sitelinks + 1)
 	const fromOSM = hit.qid.startsWith(OSM_LANDMARK_PREFIX)
+	const fromGeoNames = hit.qid.startsWith(GEONAMES_LANDMARK_PREFIX)
+	const hasWikidata = !fromOSM && !fromGeoNames
 
 	return {
 		...EMPTY_PLACE_FIELDS,
@@ -116,9 +133,9 @@ export function placeOfLandmark(hit: LandmarkHit): ResolvedPlace {
 			? {
 					outcomes: hit.outcomes,
 					layer: fromOSM ? OutcomeLayer.OpenStreetMap : OutcomeLayer.Landmarks,
-					wikidata: fromOSM ? null : hit.qid,
-					// An OpenStreetMap place has no Wikipedia edition count, so its `s(e)` is unknown.
-					sitelinkProminence: fromOSM ? null : Math.log10(hit.sitelinks + 1),
+					wikidata: hasWikidata ? hit.qid : null,
+					// OpenStreetMap and GeoNames rows have no Wikipedia edition count, so `s(e)` is unknown.
+					sitelinkProminence: hasWikidata ? Math.log10(hit.sitelinks + 1) : null,
 				}
 			: {}),
 	}
@@ -217,6 +234,7 @@ export async function applyLandmark(
 		node.metadata?.["resolver_name_role"] === "foreign-script"
 
 	const fromOSM = leader.qid.startsWith(OSM_LANDMARK_PREFIX)
+	const fromGeoNames = leader.qid.startsWith(GEONAMES_LANDMARK_PREFIX)
 
 	// The parser reads `Wall Street` and `Times Square` as streets, and `Central Park` as a venue.
 	// It also reads some parks as a street with the suffix `Park`, and those stay places.
@@ -248,6 +266,17 @@ export async function applyLandmark(
 			(!readsAsPark || Number(node.metadata?.["resolver_score"] ?? 0) > 0)
 
 		if (nodes.some(holdsName)) return
+	} else if (fromGeoNames) {
+		// GeoNames physical features supplement Wikidata without displacing resolved settlements or streets.
+		if (readsAsStreet) return
+
+		const nameResolved = resolved.some(
+			(root) =>
+				(hasQualifier || !isForeignScriptAdmin(root)) &&
+				(root.start < nameEnd || root.value.toLowerCase() === name.toLowerCase())
+		)
+
+		if (nameResolved) return
 	} else {
 		const nameResolved = resolved.some(
 			(root) =>

@@ -100,6 +100,12 @@ describe("placeVerdict", () => {
 		expect(placeVerdict(["Q417175"], { Q417175: ["Q618123", "Q2221906", "Q3024240"] })).toBe("excluded")
 	})
 
+	it("places an item whose class descends from an archaeological-site or direct physical-feature class", () => {
+		expect(placeVerdict(["Q839954"], { Q839954: ["Q839954"] })).toBe("place")
+		expect(placeVerdict(["Q21285941"], { Q21285941: [] })).toBe("place")
+		expect(placeVerdict(["Q860861"], { Q860861: [] })).toBe("place")
+	})
+
 	it("leaves an item with no rooted class, or an unknown class, unclassified", () => {
 		expect(placeVerdict(["Q515"], roots)).toBe("unclassified")
 		expect(placeVerdict(["Q999"], roots)).toBe("unclassified")

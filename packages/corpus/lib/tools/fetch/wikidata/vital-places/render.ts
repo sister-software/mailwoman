@@ -66,15 +66,40 @@ export const VITAL_PLACE_RENDERINGS = {
 export type VitalPlaceRendering = (typeof VITAL_PLACE_RENDERINGS)[keyof typeof VITAL_PLACE_RENDERINGS]
 
 /**
+ * Wikidata root for sovereign countries (`Q6256`).
+ *
+ * A country stays a settlement even when it also holds a biosphere-reserve or park class.
+ */
+const COUNTRY_ROOT = "Q6256"
+
+/**
+ * Wikidata root for national parks and nature reserves (`Q473972`).
+ */
+const RESERVE_ROOT = "Q473972"
+
+/**
+ * Direct `P31` classes for national parks and canyons/gorges that render as venues.
+ *
+ * Includes national park (`Q46169`), US national park (`Q34918903`), IUCN category
+ * II national park (`Q179049`), and canyon/gorge (`Q150784`).
+ * These stay venues even with an administrative class and a small staff population.
+ */
+const NATURAL_PARK_AND_GORGE_CLASSES: ReadonlySet<string> = new Set(["Q46169", "Q34918903", "Q179049", "Q150784"])
+
+/**
  * Whether a place renders as venues.
  *
- * A place under a settlement root is left to Who's On First unless a class is also
- * under a site root and the place states no population.
- * Wikidata's class tree puts observation tower, national park and ancient city
- * under settlement or administrative roots.
+ * A place under a settlement root is left to Who's On First unless it is a non-country
+ * national park, canyon/gorge, or `Q473972` reserve without a pure settlement class.
+ * A site without positive population also stays a venue.
  *
- * The site exception keeps the Eiffel Tower and Machu Picchu as venues.
+ * Wikidata puts observation tower, national park, and ancient city under admin roots.
+ * The site exception keeps Eiffel Tower, Machu Picchu, and Northeast Greenland National Park as venues.
+ *
  * A capital whose old town is a World Heritage site states a population and stays a locality.
+ *
+ * A place under a road root renders as a road only when it holds no non-road site class.
+ * Charles Bridge stays a venue while streets such as Calle de Alcalá stay roads.
  */
 export function vitalPlaceRendering(
 	place: Pick<VitalPlace, "classes" | "population" | "countryCodes">,
@@ -83,10 +108,35 @@ export function vitalPlaceRendering(
 	const placeRoots = new Set(place.classes.flatMap((cls) => roots[cls] ?? []))
 	const settlement = SETTLEMENT_ROOTS.some((root) => placeRoots.has(root))
 	const site = SITE_ROOTS.some((root) => placeRoots.has(root))
+	const isCountry = placeRoots.has(COUNTRY_ROOT)
+	const hasPopulation = place.population != null && place.population > 0
 
-	if (settlement && (!site || place.population != null)) return VITAL_PLACE_RENDERINGS.settlement
+	const isNaturalParkOrGorge = !isCountry && place.classes.some((cls) => NATURAL_PARK_AND_GORGE_CLASSES.has(cls))
 
-	if (ROAD_ROOTS.some((root) => placeRoots.has(root))) return VITAL_PLACE_RENDERINGS.road
+	const hasPureSettlementClass = place.classes.some((cls) => {
+		const classRoots = roots[cls] ?? []
+
+		return (
+			SETTLEMENT_ROOTS.some((root) => classRoots.includes(root)) &&
+			!SITE_ROOTS.some((root) => classRoots.includes(root))
+		)
+	})
+
+	const isReserveOnly = !isCountry && placeRoots.has(RESERVE_ROOT) && !hasPureSettlementClass
+
+	if (isCountry || (settlement && !isNaturalParkOrGorge && !isReserveOnly && (!site || hasPopulation))) {
+		return VITAL_PLACE_RENDERINGS.settlement
+	}
+
+	const hasRoad = ROAD_ROOTS.some((root) => placeRoots.has(root))
+
+	const hasNonRoadSite = place.classes.some((cls) => {
+		const classRoots = roots[cls] ?? []
+
+		return SITE_ROOTS.some((root) => classRoots.includes(root)) && !ROAD_ROOTS.some((root) => classRoots.includes(root))
+	})
+
+	if (hasRoad && !hasNonRoadSite) return VITAL_PLACE_RENDERINGS.road
 
 	if (!vitalPlaceCountry(place)) return VITAL_PLACE_RENDERINGS.noCountry
 

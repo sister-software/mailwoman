@@ -19,7 +19,8 @@ import { parseArguments } from "@mailwoman/core/scripting/arguments"
 import { createWikidataClient } from "@mailwoman/corpus/tools/fetch/wikidata/subvenue"
 import { VITAL_PLACES_FILES, vitalPlacesPath } from "@mailwoman/corpus/tools/fetch/wikidata/vital-places"
 import type { ClassRoots } from "@mailwoman/corpus/tools/fetch/wikidata/vital-places/classify"
-import type { VitalPlace } from "@mailwoman/corpus/tools/fetch/wikidata/vital-places/inventory"
+import { readEntityRecords } from "@mailwoman/corpus/tools/fetch/wikidata/vital-places/entities"
+import { buildInventory, type VitalPlace } from "@mailwoman/corpus/tools/fetch/wikidata/vital-places/inventory"
 import { resolveWOFRepo } from "@mailwoman/gazetteer/whosonfirst/extract-repo"
 import { OUTCOMES_REPO } from "@mailwoman/gazetteer/whosonfirst/outcomes/definition"
 import { readPinnedOutcomeSpec } from "@mailwoman/gazetteer/whosonfirst/outcomes/read"
@@ -30,10 +31,13 @@ import { JSONSpliterator } from "spliterator"
 import { LANDMARK_DATABASE_FILE } from "#geocode/session/layers"
 import { AIRPORT_CODES_QUERY, type AirportCode, readAirportCodes } from "#tools/dev-tools/landmarks/airport-codes"
 import { buildLandmarkDatabase } from "#tools/dev-tools/landmarks/build"
+import { readGeoNamesLandmarks } from "#tools/dev-tools/landmarks/geonames"
 
 const { values } = parseArguments({
 	options: {
 		"source-root": { type: "string" },
+		"geonames-dir": { type: "string" },
+		"no-geonames": { type: "boolean" },
 		out: { type: "string" },
 		"fetch-airports": { type: "boolean" },
 	},
@@ -46,7 +50,20 @@ const sourceDir = vitalPlacesPath(
 )
 
 const roots = await readLocalJSONFile<ClassRoots>(sourceDir(VITAL_PLACES_FILES.classRoots))
-const places = await JSONSpliterator.fromAsync<VitalPlace>(sourceDir(VITAL_PLACES_FILES.places)).toArray()
+const entitiesPath = sourceDir(VITAL_PLACES_FILES.entities)
+const countriesPath = sourceDir(VITAL_PLACES_FILES.countries)
+
+// Rebuild the inventory from raw `entities.jsonl` when present so updated class-root rules
+// (for example, oceanic trenches, sculptures, and archaeological sites) take effect immediately.
+const places: VitalPlace[] =
+	(await pathExists(entitiesPath)) && (await pathExists(countriesPath))
+		? buildInventory(
+				await readEntityRecords(entitiesPath),
+				roots,
+				await readLocalJSONFile<Record<string, string | null>>(countriesPath)
+			).places
+		: await JSONSpliterator.fromAsync<VitalPlace>(sourceDir(VITAL_PLACES_FILES.places)).toArray()
+
 const out = values.out ? resolvePath(values.out) : poiDatabaseRoot(dataRootPath())(LANDMARK_DATABASE_FILE)
 
 // The answer lands beside the inventory, so a rebuild reads the same codes until someone refreshes them.
@@ -60,6 +77,9 @@ if (values["fetch-airports"] || !(await pathExists(airportsPath))) {
 
 const airports = await readLocalJSONFile<AirportCode[]>(airportsPath)
 
+const geonamesDir = values["geonames-dir"] ? resolvePath(values["geonames-dir"]) : dataRootPath("geonames")
+const geonamesFeatures = values["no-geonames"] ? [] : await readGeoNamesLandmarks(geonamesDir)
+
 // The outcome tables come from the definitions clone's committed spec.
 // A host without the clone builds without them.
 const outcomesRepo = await resolveWOFRepo(wofReposPath(), OUTCOMES_REPO.name)
@@ -71,9 +91,10 @@ if (!outcomes) {
 	)
 }
 
-const counts = await buildLandmarkDatabase(places, roots, out, airports, outcomes)
+const counts = await buildLandmarkDatabase(places, roots, out, airports, outcomes, geonamesFeatures)
 
 console.log(
-	`wrote ${out.toString()}: ${counts.places} places, ${counts.rows} name rows` +
+	`wrote ${out.toString()}: ${counts.places} places (${geonamesFeatures.length} geonames), ` +
+		`${counts.rows} name rows, ${counts.countryRows} country rows` +
 		(outcomes ? `, ${counts.outcomeRows} outcome rows at ${outcomes.pin.revision}` : "")
 )
