@@ -1495,4 +1495,96 @@ describe("applyEntityTiers center/country pushdown and country-centroid anchors"
 		expect(result.lat).toBeCloseTo(36.6003, 4)
 		expect(result.lon).toBeCloseTo(-82.1938, 4)
 	})
+
+	it("keeps a bare street parsed as street from being hijacked by the landmark POI probe", () => {
+		const saoPauloATM = stubLookup([
+			{
+				name: "AVENIDA PAULISTA",
+				categoryID: "atm",
+				lat: -23.55826,
+				lon: -46.66092,
+				country: "BR",
+			},
+			{
+				name: "Avenida Paulista Shopping",
+				categoryID: "shopping_center",
+				lat: -23.5583,
+				lon: -46.6609,
+				country: "BR",
+			},
+		])
+
+		const result: Parameters<typeof applyEntityTiers>[0] = {
+			lat: null,
+			lon: null,
+			resolution_tier: null,
+			countryCode: null,
+			venue: null,
+			street: "Avenida Paulista",
+			components: { street: "Avenida Paulista" },
+			entity: null,
+			admin_coherence: null,
+		}
+
+		applyEntityTiers(result, [], "Avenida Paulista", [], {
+			poiLookup: saoPauloATM,
+			isStreetGeneric: (token) => token === "avenida",
+			kind: "landmark",
+		})
+
+		expect(result.resolution_tier).toBeNull()
+		expect(result.lat).toBeNull()
+		expect(result.street).toBe("Avenida Paulista")
+		expect(result.venue).toBeNull()
+	})
+
+	it("preserves a qualified parsed venue name when refined by a shorter brand POI row", () => {
+		const coventGarden = { lat: 51.5122, lon: -0.123 }
+
+		const northFace = stubLookup([
+			{
+				name: "The North Face",
+				categoryID: "sporting_goods_store",
+				lat: 51.5137581,
+				lon: -0.1278519,
+				country: "GB",
+				street: "30-32 Southampton St",
+			},
+		])
+
+		const result: Parameters<typeof applyEntityTiers>[0] = {
+			...unplaced("The North Face - Covent Garden"),
+			lat: coventGarden.lat,
+			lon: coventGarden.lon,
+			resolution_tier: "postcode",
+			countryCode: "GB",
+			street: "Southampton St",
+		}
+
+		applyEntityTiers(
+			result,
+			[],
+			"The North Face - Covent Garden, 30-32 Southampton St, London WC2E 7HE",
+			[
+				{
+					tag: "postcode",
+					value: "WC2E 7HE",
+					start: 61,
+					end: 69,
+					confidence: 0.99,
+					children: [],
+					lat: coventGarden.lat,
+					lon: coventGarden.lon,
+					metadata: { resolver_country: "GB" },
+				},
+			],
+			{ poiLookup: northFace, isStreetGeneric: REAL_GENERICS }
+		)
+
+		expect(result.resolution_tier).toBe("venue")
+		expect(result.lat).toBeCloseTo(51.5137581, 5)
+		expect(result.lon).toBeCloseTo(-0.1278519, 5)
+		expect(result.venue).toBe("The North Face - Covent Garden")
+		expect(result.entity?.name).toBe("The North Face")
+	})
 })

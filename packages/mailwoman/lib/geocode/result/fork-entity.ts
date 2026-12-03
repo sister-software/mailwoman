@@ -516,7 +516,7 @@ function answerAsWholeInputEntity(result: ForkEntityAnswerTarget, entity: ForkEn
 	}
 
 	if (result.components) {
-		result.components = { venue: entity.name }
+		result.components = { venue: result.venue ?? entity.name }
 	}
 
 	if (result.hierarchy) {
@@ -596,7 +596,7 @@ function applyForkEntityAnswer(
 	result.coordinate_source = null
 	delete result.matched_key
 	result.countryCode = entity.country
-	result.venue = entity.name
+	result.venue = result.venue?.trim() ? result.venue : entity.name
 
 	result.entity = {
 		name: entity.name,
@@ -814,6 +814,7 @@ export function applyEntityTiers(
 
 	if (
 		deps.kind === "landmark" &&
+		!result.street &&
 		(!result.venue || normalizeLocalityForKey(result.venue) === normalizeLocalityForKey(parseInput)) &&
 		deps.poiLookup &&
 		(!adminConsumedInput(resolvedRoots, parseInput) || bareForeignScriptAdmin)
@@ -912,7 +913,7 @@ export function applyEntityTiers(
 		result.coordinate_source = null
 		delete result.matched_key
 		result.countryCode = hit.country
-		result.venue = hit.name
+		result.venue = result.venue?.trim() ? result.venue : hit.name
 		result.entity = { name: hit.name, categoryID: hit.categoryID, confidence: hit.confidence, country: hit.country }
 	}
 }
