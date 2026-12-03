@@ -310,6 +310,46 @@ describe("applyLandmark", () => {
 			expect(roots).toHaveLength(2)
 			expect(roots[0]!.placeID).toBeUndefined()
 		})
+
+		it("refuses a namesake outside the stated region's bounding box when no locality resolved", async () => {
+			const pembrokeshire = {
+				placeID: "wof:1880772959",
+				lat: 51.888379,
+				lon: -4.879242,
+				metadata: {
+					resolver_country: "GB",
+					resolver_bbox: { minLat: 51.595934, maxLat: 52.118059, minLon: -5.670345, maxLon: -4.485614 },
+				},
+			}
+
+			const scotlandHit = hit({
+				qid: "osm:N99",
+				name: "St David's",
+				country: "GB",
+				lat: 55.8907688,
+				lon: -3.075641,
+			})
+
+			const pembrokeshireHit = hit({
+				qid: "osm:N100",
+				name: "St David's",
+				country: "GB",
+				lat: 51.8819,
+				lon: -5.2677,
+			})
+
+			const rejectedRoots = [node("locality", "St David's", 0), node("region", "Pembrokeshire", 12, pembrokeshire)]
+
+			await applyLandmark(rejectedRoots, "St David's, Pembrokeshire", lookup([scotlandHit]))
+
+			expect(rejectedRoots[0]!.placeID).toBeUndefined()
+
+			const acceptedRoots = [node("locality", "St David's", 0), node("region", "Pembrokeshire", 12, pembrokeshire)]
+
+			await applyLandmark(acceptedRoots, "St David's, Pembrokeshire", lookup([scotlandHit, pembrokeshireHit]))
+
+			expect(acceptedRoots[0]!.placeID).toBe("openstreetmap:N100")
+		})
 	})
 
 	describe("when the admin match used name_role === foreign-script", () => {

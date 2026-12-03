@@ -449,4 +449,139 @@ describe("resolveTree + applyParentFallbackContradiction", () => {
 
 		expect(subregionOf(out)?.placeID).toBe("wof:201")
 	})
+
+	it("keeps a parent-fallback pick when a county ancestor matches the resolved region's name inside its bounding box", async () => {
+		const pembrokeshire: ResolvedPlace = {
+			...EMPTY_PLACE_FIELDS,
+			id: 1_880_772_959,
+			name: "Pembrokeshire",
+			placetype: "region",
+			country: "GB",
+			lat: 51.888379,
+			lon: -4.879242,
+			parent_id: 404_227_475,
+			score: 5.1,
+			exactMatch: true,
+			bbox: { minLat: 51.595934, maxLat: 52.118059, minLon: -5.670345, maxLon: -4.485614 },
+		}
+
+		const stDavids: ResolvedPlace = {
+			...EMPTY_PLACE_FIELDS,
+			id: 101_852_989,
+			name: "St David's",
+			placetype: "locality",
+			country: "GB",
+			lat: 51.880221,
+			lon: -5.265329,
+			parent_id: 404_447_345,
+			score: 3.24,
+			exactMatch: true,
+			regionScopeMiss: true,
+			containedByQualifier: true,
+		}
+
+		const tree: AddressTree = {
+			raw: "St David's, Pembrokeshire",
+			roots: [
+				{
+					tag: "region",
+					value: "Pembrokeshire",
+					start: 12,
+					end: 25,
+					confidence: 0.95,
+					children: [{ tag: "locality", value: "St David's", start: 0, end: 10, confidence: 0.96, children: [] }],
+				},
+			],
+		}
+
+		const backend: ResolverBackend = {
+			async findPlace(query) {
+				if (query.placetype === "region") return [pembrokeshire]
+
+				return [stDavids]
+			},
+			ancestors: (id) =>
+				Number(id) === 101_852_989
+					? [
+							{ id: 1_360_698_843, placetype: "county", name: "Pembrokeshire" },
+							{ id: 1_880_772_913, placetype: "region", name: "Carmarthenshire" },
+							{ id: 404_227_475, placetype: "macroregion", name: "Wales" },
+						]
+					: [],
+		}
+
+		const out = await createWOFResolver(backend).resolveTree(tree, { includeAncestors: true })
+		const locality = out.roots[0]?.children[0]
+
+		expect(locality?.placeID).toBe("wof:101852989")
+		expect(locality?.lat).toBeCloseTo(51.880221, 5)
+		expect(locality?.metadata?.["parent_fallback_refused"]).toBeUndefined()
+	})
+
+	it("still refuses a namesake county ancestor that lies outside the resolved region's bounding box", async () => {
+		const washingtonState: ResolvedPlace = {
+			...EMPTY_PLACE_FIELDS,
+			id: 85_688_623,
+			name: "Washington",
+			placetype: "region",
+			country: "US",
+			lat: 47.4,
+			lon: -120.5,
+			parent_id: 85_633_793,
+			score: 6.9,
+			exactMatch: true,
+			bbox: { minLat: 45.5, maxLat: 49, minLon: -124.8, maxLon: -116.9 },
+		}
+
+		const canonsburgPA: ResolvedPlace = {
+			...EMPTY_PLACE_FIELDS,
+			id: 101_718_000,
+			name: "Canonsburg",
+			placetype: "locality",
+			country: "US",
+			lat: 40.26,
+			lon: -80.18,
+			parent_id: 102_085_387,
+			score: 4,
+			exactMatch: true,
+			regionScopeMiss: true,
+		}
+
+		const tree: AddressTree = {
+			raw: "Canonsburg, Washington",
+			roots: [
+				{
+					tag: "region",
+					value: "Washington",
+					start: 12,
+					end: 22,
+					confidence: 0.95,
+					children: [{ tag: "locality", value: "Canonsburg", start: 0, end: 10, confidence: 0.95, children: [] }],
+				},
+			],
+		}
+
+		const backend: ResolverBackend = {
+			async findPlace(query) {
+				if (query.placetype === "region" && query.text.toLowerCase() === "washington") return [washingtonState]
+
+				if (query.placetype === "locality" && query.text.toLowerCase() === "canonsburg") return [canonsburgPA]
+
+				return []
+			},
+			ancestors: (id) =>
+				Number(id) === 101_718_000
+					? [
+							{ id: 102_085_387, placetype: "county", name: "Washington" },
+							{ id: 85_688_481, placetype: "region", name: "Pennsylvania" },
+						]
+					: [],
+		}
+
+		const out = await createWOFResolver(backend).resolveTree(tree, { includeAncestors: true })
+		const locality = out.roots[0]?.children[0]
+
+		expect(locality?.placeID).toBeUndefined()
+		expect(locality?.metadata?.["parent_fallback_refused"]).toBe(true)
+	})
 })
