@@ -1,0 +1,77 @@
+---
+title: How Mailwoman ranks places, landmarks, and venues
+description: Why Mailwoman orders candidates by spatial and structural fit before prominence, keeps population inside administrative tables, and uses CC0 QRank across layers.
+role: explanation
+source-of-truth: docs/engineering/reference/place-ranking.mdx, docs/engineering/reference/outcome-kinds.mdx, packages/resolver/lib/resolve.ts, packages/resolver/lib/outcome/ordering.ts, packages/mailwoman/lib/geocode/result/fork-entity.ts, packages/core/lib/resolver/referential.ts
+verified-with: mailwoman main branch source and local Wikidata/QRank measurements, inspected 2026-12-03
+---
+
+# How Mailwoman ranks places, landmarks, and venues
+
+One name can belong to an administrative area, a landmark, a neighborhood, a venue, or a street address. `Alhambra` identifies the palace complex in Granada, a city in California, and a town in Ciudad Real. `Mount Tabor` identifies a mountain in Israel, a volcanic butte in Portland, a Portland neighborhood, and a park on that butte. `Copacabana` identifies a neighborhood and beach in Rio de Janeiro and a town on Lake Titicaca. `30 Rockefeller Plaza` is both a street address and a landmark name. `Saint-Denis` identifies 65 administrative records across Réunion and France. `Kharkiv` identifies both a major city and its surrounding oblast.
+
+Mailwoman's ranker doesn't collapse those cases into one global popularity score. Instead, it separates four distinct questions: whether a candidate matches the spatial and structural evidence in the input, what parse hypothesis the installed atlas supports, how settlements compare inside one administrative table, and how records compare across layers when no single table holds every reading.
+
+## Conformance comes before prominence
+
+Geographic and structural conformance outranks global prominence. A candidate that fits the address's own constraints always precedes one that breaks them, regardless of population or pageviews.
+
+Three concrete mechanisms enforce that order:
+
+- **Parent-place containment is a partition.** In `Weimar, Texas`, Weimar in Germany has 65,228 residents and Weimar in Texas has 2,152. Because the Texas row sits inside the parsed region `Texas`, the containment pass places every contained row ahead of every uncontained row inside the same match tier.
+- **Postcode posteriors steer country selection before general prominence.** When a query supplies a postcode, the resolver scores candidates using the postcode's country posterior instead of falling back to global importance or capital promotion.
+- **Local extent bounds venue and landmark matching.** In `Mt. Tabor, Portland, Oregon`, the Portland butte and neighborhood sit inside the stated city while the mountain in Israel sits outside it. Outcome ordering moves candidates only inside one conformance class, so neither an explicit hint nor the model's outcome head can lift an out-of-extent mountain ahead of an in-extent place.
+
+This conformance-first ordering matches Carmen's two-stage `spatialmatch` and `verifymatch` architecture and Nominatim's match-penalty-first sorting. It prevents a common failure mode in purely additive boost pipelines, where a distant megacity's population boost overrides a local place or an unpopulated feature near the caller's target.
+
+## Why the parser stays separate from the SQLite atlas
+
+Mailwoman splits parsing from geocoding at a strict boundary. `mailwoman parse` loads the neural model, tokenizer, and compact finite-state lexicons (about 60 MB for the English weights bundle) with zero SQLite databases, so it stays inside browser and pocket-deployment memory budgets. `mailwoman geocode` opens the local SQLite atlas beside that parser: `candidate.db` for administrative places, `landmarks.db` for Wikidata and GeoNames physical features, `poi.db` for Overture Places, optional `places-osm.db` for build-local OpenStreetMap features, and regional or national address-point databases for rooftops.
+
+Because the parser stays SQLite-free, the geocoder faces a boundary problem whenever it treats one Viterbi tag sequence as final. Several ambiguities require external records rather than surface text:
+
+- `30 Rockefeller Plaza` and `Number One Church Street` share the surface pattern of a leading number, a name, and a street-type word, yet one resolves through an address-point rooftop and the other identifies a venue.
+- `Kharkiv`, `Amman`, and `Riyadh` identify both an administrative region and its capital city, so a single `region` parse hides the `locality` record unless both administrative tiers compete.
+- `St David's, Pembrokeshire` and `Les Halles, 75001 Paris` pair a local place name with a parent region or postcode, where the atlas can verify whether a `locality` or `neighbourhood` exists inside that parent extent when a `venue` or `street` reading finds no match.
+- `Alhambra, Spain` and `Copacabana, Brazil` have both a town row in `candidate.db` and a landmark row in `landmarks.db`, so arbitrary pass order can pick a minor town before the landmark layer runs.
+
+Rather than pushing multi-gigabyte POI or landmark tables into the parser—which would break browser deployment and couple model weights to database refreshes—the geocoder arbitrates competing hypotheses at the atlas boundary. It verifies `(house_number, street)` against address points beside `(venue)` against `poi.db` and `landmarks.db`, lets bare or country-qualified `region` spans compete with `locality` rows, and verifies sub-locality hypotheses inside a resolved parent extent before falling back to an uncontained or coarser answer. [How Mailwoman turns text into address components](./parsing.mdx) describes the upstream labeling stage.
+
+## Why population governs within-admin ranking
+
+Inside `candidate.db`, settlements compete by population rank first rather than raw encyclopedic fame. Mailwoman computes a bounded log-population score (`referential`) from recorded population and supplements sub-localities that lack a recorded count with a conservative `place_population_estimate` derived from their containing settlement.
+
+Encyclopedic importance without population fails on ordinary administrative homonyms. Under `Saint-Denis`, the hamlet in Aude has 418 residents and an encyclopedic importance of `0.5683`, while the Seine-Saint-Denis suburb in greater Paris has 96,128 residents and an encyclopedic importance of `0.1173`. An order based purely on Wikipedia importance puts the hamlet ahead of the city. Mailwoman therefore stores encyclopedic importance as one component of a blended score and keeps same-country rows within a `0.02` importance band ordered by population.
+
+Equally important is how missing data behaves. On `candidate.db`'s primary rows, `population > 0` holds on 29% of rows and `importance > 0` holds on 38%; Croydon's Great Britain locality row records a population of 206 and Grimsby records neither value. Mailwoman treats a missing value as unknown rather than zero. By contrast, Pelias's Elasticsearch `function_score` applies `missing: 1` to unpopulated documents while boosting `population` at weight 2 to 3. That setup makes unpopulated venues and sparse administrative records lose systematically to populated localities that share a name. Mailwoman avoids magnitude cutoffs over sparse fields and uses membership checks—whether a name exists as an administrative record at all—when deciding whether to exclude or verify a reading.
+
+## Why CC0 `sqrt(QRank)` governs cross-layer prominence
+
+Population ranks cities against cities, but mountains, monuments, parks, and transit hubs have zero resident population. Cross-layer ranking—and soft training targets for the model's query-level outcome head—requires one prominence quantity defined on both settlements and landmarks.
+
+Other open-source geocoders and map builders take three different routes:
+
+- **Pelias** relies on `population` and an optional `popularity` field that none of its four core upstream importers populates from Wikimedia data.
+- **Nominatim and Photon** precompute `wikimedia_importance` from logarithmically normalized incoming links across roughly the 40 largest Wikipedia language editions (derived from CC-BY-SA Wikipedia dumps) and fall back to `0.40001 - rank_search / 75` for unlinked OpenStreetMap objects so unlinked administrative areas sit below Wikipedia-backed landmarks.
+- **Protomaps** joins OpenStreetMap `wikidata` tags directly to [QRank](https://qrank.wmcloud.org/) (`QrankDb.java`) to promote prominent landmarks and transit hubs to earlier map zooms.
+
+Mailwoman adopts CC0-1.0 QRank—the rolling 12-month sum of human Wikimedia pageviews across all sitelinked projects—and aggregates `sqrt(QRank)` per reading rather than `log10(sitelinks + 1)`. Two measured properties drove that choice:
+
+1. **Bot-stub immunity and local coverage.** Automated article generators such as Lsjbot (in Cebuano, Swedish, and Waray) and European commune bots created millions of stub articles specifically for minor municipalities (`place`), inflating their Wikidata sitelink counts relative to monuments and natural features (`venue` and `natural`). Because QRank counts human pageviews after Wikimedia's bot filtering, stub articles contribute near-zero mass. Locally, CC0-1.0 QRank covers 98.7% (`709,096 / 718,497`) of Who's On First `wd:id` concordances, compared with 3.38% (`24,292`) present in `landmarks.db`, with zero CC-BY-SA or ODbL encumbrance.
+2. **No post-log headcount distortion.** A post-log sum across entities in one reading (`sum(log10(sitelinks + 1))` or `sum(log10(QRank + 1))`) rewards entity count over entity fame: three minor towns with 9 sitelinks each score `3 * 1.0 = 3.0` and outvote one landmark with 100 sitelinks (`2.0`). A sum of `sqrt(QRank)` before normalization preserves landmark-versus-town separation while moderating English-language traffic skew compared with raw linear pageviews. On local measurements, `sum(sqrt(QRank))` splits `Alhambra` at 76.9% `venue` versus 23.1% `place`, and splits `Mount Tabor` at 77.7% `natural` versus 22.3% `place`.
+
+When an entity has no Wikidata item or no QRank entry, its cross-layer prominence remains unknown. During training, rows with an unmeasured competing reading are masked out of the outcome-head loss rather than assigned a zero share.
+
+## Why Overture POI `confidence` stays anchored
+
+`poi.db` stores Overture Places rows whose only per-row score is Overture's existence `confidence`, filtered to `>= 0.85` at build time. That number estimates whether a business or site exists in the world rather than how likely a caller is to search for it globally: a cabin in Tennessee can score `0.92` beside Buckingham Palace at `0.99`.
+
+Because `confidence` isn't search prominence, `poi.db` probes never compete globally against QRank-backed landmarks or populated cities. Unanchored entity probes answer only when a single physical POI holds the exact normalized name worldwide (or within an explicit country scope), while multi-branch chains and local businesses require a spatial anchor (a resolved locality, postcode, or street), a country scope, or a corroborated street match. `POILookup` pushes both `country` and anchor `center` into candidate retrieval before applying row limits, so a local branch of a national chain isn't truncated behind distant rows.
+
+## Where to read the exact rules
+
+This page explains the reasoning behind Mailwoman's ranking design. The engineering references specify each formula, constant, table schema, and tie-breaking pass:
+
+- [Place ranking reference](https://github.com/sister-software/mailwoman/blob/main/docs/engineering/reference/place-ranking.mdx) — the exact ordering passes in `resolveNode`, the `referential` formula, `PRIMARY_PREFERENCE_LOG10`, `SAME_COUNTRY_IMPORTANCE_TIE_BAND`, `poi.db` clustering, and `landmarks.db` rules.
+- [Outcome kinds reference](https://github.com/sister-software/mailwoman/blob/main/docs/engineering/reference/outcome-kinds.mdx) — the closed outcome vocabulary, record membership assertions, `outcomeHint` and `outcomeFilter` contracts, conformance classes, and `sqrt(QRank)` soft-target formulas.
+- [Why a geocode coordinate has a precision tier](./geocoding.mdx) and [What a confidence score can tell you](./confidence-and-limits.mdx) — how selected records map to `resolution_tier`, `epistemic_status`, `candidates`, and `declared_ambiguity`.
