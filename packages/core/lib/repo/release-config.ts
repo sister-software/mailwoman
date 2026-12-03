@@ -7,7 +7,7 @@
  *   The file lists shipped locales and their model, tokenizer and soft-feed artifacts.
  */
 
-import { resolvePath, type PathBuilderLike } from "path-ts"
+import { basename, resolvePath, type PathBuilderLike } from "path-ts"
 
 import { readLocalJSONFile } from "#fs/readers"
 import { repoRootPathBuilder } from "#paths"
@@ -163,7 +163,7 @@ export function weightsPackageByCountry(config: Pick<ReleaseConfig, "locales" | 
 export const REPO_COMMITTED_SOFT_FEED_CHANNELS = [
 	["anchor-lexicon-v1.json", "gazetteerLexicon"],
 	["country-surface-lexicon-v1.json", "countryLexicon"],
-	["street-type-lexicon-v3.json", "streetTypeLexicon"],
+	["street-type-lexicon-v4.json", "streetTypeLexicon"],
 ] as const satisfies ReadonlyArray<readonly [string, keyof SoftFeedRecipe]>
 
 /**
@@ -172,11 +172,12 @@ export const REPO_COMMITTED_SOFT_FEED_CHANNELS = [
 export function repoCommittedSoftFeedSources(repoRoot: PathBuilderLike, softFeed: SoftFeedRecipe): Map<string, string> {
 	const sources = new Map<string, string>()
 
-	for (const [shippedName, key] of REPO_COMMITTED_SOFT_FEED_CHANNELS) {
+	for (const [, key] of REPO_COMMITTED_SOFT_FEED_CHANNELS) {
 		const rel = softFeed[key]
 
 		if (typeof rel === "string") {
-			sources.set(shippedName, resolvePath(repoRoot, rel))
+			const resolved = resolvePath(repoRoot, rel)
+			sources.set(basename(resolved), resolved)
 		}
 	}
 

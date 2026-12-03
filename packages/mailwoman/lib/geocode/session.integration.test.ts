@@ -57,8 +57,8 @@ describe.skipIf(!haveGazetteer)("the record of what a geocode ran under", () => 
 			withheld: null,
 		})
 
-		// Lima, Peru outranks Lima, Ohio beyond the soft scope's bonus when the locale head stays neutral.
-		expect(await scopeOf("100 Main St, Lima")).toEqual({
+		// Montreal, Quebec shares the US/CA address system (14) and outranks US namesakes beyond the soft scope's bonus.
+		expect(await scopeOf("100 Main St, Montreal")).toEqual({
 			resolver: null,
 			withheld: { country: GEOCODE_DEFAULT_COUNTRY, reason: "larger_namesake_abroad" },
 		})

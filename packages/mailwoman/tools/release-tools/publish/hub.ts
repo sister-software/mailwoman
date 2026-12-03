@@ -133,7 +133,7 @@ export interface PublishHFModelRepoOptions {
 	countryLexicon?: string
 
 	/**
-	 * Path to `street-type-lexicon-v3.json`.
+	 * Path to the street-type lexicon JSON (for example, `street-type-lexicon-v4.json`).
 	 */
 	streetTypeLexicon?: string
 
@@ -359,7 +359,10 @@ export async function planHFModelRepoFiles(
 		["grammar-families.json", options.grammarFamilies],
 		["anchor-lexicon-v1.json", options.gazetteerLexicon],
 		["country-surface-lexicon-v1.json", options.countryLexicon],
-		["street-type-lexicon-v3.json", options.streetTypeLexicon],
+		[
+			options.streetTypeLexicon ? basename(options.streetTypeLexicon) : "street-type-lexicon.json",
+			options.streetTypeLexicon,
+		],
 		[
 			options.localitySurfaceLexicon ? basename(options.localitySurfaceLexicon) : "locality-surface-lexicon.json",
 			options.localitySurfaceLexicon,

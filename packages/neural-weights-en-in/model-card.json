@@ -31,7 +31,10 @@
 			"required": true,
 			"feature_dim": 1,
 			"slots": ["street_type"],
-			"lexicon": "street-type-lexicon-v3.json"
+			"lexicon": "street-type-lexicon-v4.json"
+		},
+		"route": {
+			"required": true
 		},
 		"locality_surface": {
 			"required": true,

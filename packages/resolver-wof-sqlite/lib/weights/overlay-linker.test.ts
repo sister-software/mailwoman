@@ -58,9 +58,11 @@ describe("materializeDevOverlay — overlay ownership (#3138)", () => {
 			await readLocalTextFile(workspacePathBuilder("neural-weights-de-de", "model-card.json"))
 		)
 
-		expect(await readLink(overlay("street-type-lexicon-v3.json"))).toBe(
-			repoRootPathBuilder("data", "gazetteer", "street-type-lexicon-v3.json").toString()
+		expect(await readLink(overlay("street-type-lexicon-v4.json"))).toBe(
+			repoRootPathBuilder("data", "gazetteer", "street-type-lexicon-v4.json").toString()
 		)
+
+		expect(await tryStatLink(overlay("street-type-lexicon-v3.json"))).toBeNull()
 
 		expect(await tryStatLink(overlay("model.onnx"))).toBeNull()
 		expect(await tryStatLink(overlay("pair-index-zz.bin"))).toBeNull()

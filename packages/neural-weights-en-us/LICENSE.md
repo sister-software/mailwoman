@@ -29,8 +29,8 @@ components continues to apply and is not waived or relicensed by a commercial ag
 
 ## Attribution the training data requires
 
-The effective training manifest for corpus `v0.9.2-compact` records the sources one audited epoch of
-`packages/corpus/data/training-configs/v9.2.0-bytestem-global-v092-s42.yaml` drew rows from. Rows under these terms require the statement that follows, reproduced in any redistribution:
+The effective training manifest for corpus `v0.9.3-compact` records the sources one audited epoch of
+`packages/corpus/data/training-configs/v9.3.0-bytestem-global-v093-s42.yaml` drew rows from. Rows under these terms require the statement that follows, reproduced in any redistribution:
 
 - © OpenStreetMap contributors. Data licensed under the Open Database License (ODbL) 1.0 (https://opendatacommons.org/licenses/odbl/1-0/); see https://www.openstreetmap.org/copyright. (`ODbL-1.0`: coarse-placer-cn-units, osm-ae, osm-al, osm-am, osm-ao, osm-ar, osm-aw, osm-az, osm-ba, osm-bb, osm-bd, osm-bh, osm-bm, osm-bn, osm-bs, osm-bt, osm-bw, osm-by, osm-bz, osm-cd, osm-ci, osm-cl, osm-co, osm-cr, osm-cu, osm-cw, osm-do, osm-dz, osm-ec, osm-eg, osm-ge, osm-gg, osm-gh, osm-gl, osm-gt, osm-hk, osm-ht, osm-id, osm-in, osm-iq, osm-ir, osm-je, osm-jm, osm-jo, osm-ke, osm-kg, osm-kh, osm-kw, osm-kz, osm-lb, osm-lk, osm-lr, osm-ma, osm-md, osm-me, osm-mg, osm-mk, osm-mm, osm-mn, osm-mo, osm-mt, osm-mv, osm-my, osm-mz, osm-na, osm-ng, osm-np, osm-om, osm-pa, osm-pe, osm-pf, osm-ph, osm-pk, osm-pr, osm-py, osm-qa, osm-rs, osm-ru, osm-rw, osm-sa, osm-sm, osm-sn, osm-sr, osm-sv, osm-th, osm-tj, osm-tm, osm-tn, osm-tt, osm-tz, osm-ua, osm-ug, osm-uz, osm-ve, osm-vi, osm-vn, osm-zm, osm-zw, rendered-bd-register, rendered-pk-register, spliced-sub-venue)
 
@@ -52,7 +52,6 @@ its obligations are unknown rather than absent:
 - `LicenseRef-CC-BY-unstated-version`: opendata-az
 - `LicenseRef-FO-Umhvorvisstovan-Brukstreytir`: adressur-fo
 - `LicenseRef-IM-OGL`: landregistry-im
-- `LicenseRef-LI-ABI-OGD-2`: llv-li
 - `LicenseRef-Licencia-Datos-Abiertos-Uruguay-0.1`: ide-uy
 - `LicenseRef-PDL-1.0 AND LicenseRef-unchecked-corpus-input-us-overture-maps-foundation`: houjin-jp
 - `LicenseRef-unchecked-access-free-es-ministerio-de-sanidad`: es-sanidad-centros-ap
@@ -60,17 +59,19 @@ its obligations are unknown rather than absent:
 - `LicenseRef-unchecked-access-free-kr-kr-professional-licensing-1 AND LicenseRef-unchecked-corpus-input-kr-ministry-of-the-interior-and-safety`: localdata-kr
 - `LicenseRef-unchecked-access-free-us-us-health-1`: usgov-nppes
 - `LicenseRef-unchecked-access-free-us-us-health-2`: usgov-hrsa-fqhc
+- `LicenseRef-unchecked-corpus-input-ch-bundesamt-f-r-statistik-bfs`: rendered-ch
 - `LicenseRef-unchecked-corpus-input-cn-hangzhou-deepseek-artificial-intelligence`: deepseek-kryptonite
 - `LicenseRef-unchecked-corpus-input-fr-agence-du-num-rique-en-sant AND etalab-2.0`: fr-laposte-poincont, nc-opt-agences
+- `LicenseRef-unchecked-corpus-input-hr-dr-avna-geodetska-uprava`: rendered-hr
 - `LicenseRef-unchecked-corpus-input-jp-japan-post AND LicenseRef-unchecked-corpus-input-us-overture-maps-foundation AND LicenseRef-unchecked-corpus-input-us-who-s-on-first`: overture-jp
 - `LicenseRef-unchecked-corpus-input-kr-ministry-of-the-interior-and-safety`: juso-kr
+- `LicenseRef-unchecked-corpus-input-li-liechtensteinische-landesverwaltung`: llv-li
 - `LicenseRef-unchecked-corpus-input-us-new-york-department-of-state`: state-ny-notaries
 - `LicenseRef-unchecked-corpus-input-us-overture-maps-foundation`: overture, overture-latam
 - `LicenseRef-unchecked-corpus-input-us-overture-maps-foundation AND LicenseRef-unchecked-corpus-input-us-who-s-on-first`: spliced-trailing-region-structured
 - `LicenseRef-unchecked-corpus-input-us-overture-maps-foundation AND OGDL-Taiwan-1.0`: gcis-tw, overture-tw
 - `LicenseRef-unchecked-corpus-input-us-texas-secretary-of-state`: state-tx-notaries
 - `LicenseRef-unchecked-corpus-input-us-u-s-census-bureau`: tiger
-- `LicenseRef-unchecked-corpus-input-us-u-s-department-of-transportation`: usgov-nad
 - `LicenseRef-unchecked-corpus-input-us-u-s-geological-survey`: usgov-usgs-structures
 - `LicenseRef-unchecked-corpus-input-us-who-s-on-first`: rendered-prominent-places, rendered-us-city-county, rendered-us-city-state, rendered-us-county, wof-admin, wof-postalcode
 - `none-recorded-on-rows`: invented-anchor-absorption
@@ -78,9 +79,6 @@ its obligations are unknown rather than absent:
 - `OpenAddresses and National Address Database US (non-VT) skeletons + injected USPS Pub-28 C2 unit designators`: spliced-unit-v30
 - `OpenAddresses and National Address Database US (non-VT) skeletons, street split via USPS Pub-28 C1/C2 (codex)`: spliced-affix
 - `OpenAddresses and National Address Database US (non-VT) skeletons; terminal suffix labels via USPS Pub-28 codex; venue shell from HRSA site names (US public domain)`: spliced-suffix-boundary
-- `OpenAddresses CH tuples, rendered native-order — see ingest SOURCES`: rendered-ch
-- `OpenAddresses HR tuples, rendered native-order — see ingest SOURCES`: rendered-hr
-- `OpenAddresses LU tuples, rendered native-order — see ingest SOURCES`: rendered-lu
 - `OpenAddresses multi-locale and National Address Database US skeletons + injected ISO-3166 country surface forms (codex)`: spliced-country
 - `OpenAddresses PT tuples, rendered native-order — see ingest SOURCES`: rendered-pt
 - `OpenAddresses SK tuples, rendered native-order — see ingest SOURCES`: rendered-sk
