@@ -12,7 +12,7 @@
  */
 
 import { placetypeMapForCountry } from "@mailwoman/codex/labels/placetype-map"
-import type { AddressTree } from "@mailwoman/core/decoder"
+import { collectNodes, walkNodes, type AddressNode, type AddressTree } from "@mailwoman/core/decoder"
 import {
 	type InputMode,
 	type PipelineStage,
@@ -23,22 +23,25 @@ import {
 	type TreeRewriteRecord,
 	treeRewriteStage,
 } from "@mailwoman/core/pipeline"
-import type {
-	AddressPointLookup,
-	DefaultCountry,
-	RegionDatabases,
-	ResolveOpts,
-	Resolver,
+import {
+	type AddressPointLookup,
+	type DefaultCountry,
+	type RegionDatabases,
+	type ResolveOpts,
+	type Resolver,
+	ScopeStrength,
 } from "@mailwoman/core/resolver"
 import type { NeuralParseTrace } from "@mailwoman/neural"
+import { postcodeAcceptedCountries } from "@mailwoman/postcode/postcode-format"
 import type { QueryShape } from "@mailwoman/postcode/recognizer/query-shape"
+import { streetNumberPairs } from "@mailwoman/resolver/street/tier"
 
 import { recognizeBarePostcode } from "#geocode/rewrites/bare-postcode"
 import { repairPostcodeContradiction } from "#geocode/rewrites/postcode-repair"
 import { repairStrandedAffix } from "#geocode/rewrites/stranded-affix-repair"
 import { recognizeUSRegions } from "#geocode/rewrites/us/region-recognition"
 import { type CountryScopeDecision, type CountryScopeEvidence, decideCountryScope } from "#geocode/scope/inferred"
-import { postcodeCountryScopeOf, resolvedCountryOf } from "#geocode/tree-reads"
+import { postcodeCountryScopeOf, resolvedCountryOf, treePostcodeValue } from "#geocode/tree-reads"
 
 /**
  * The identifier of each stage the geocode path adds to the parse pipeline's.
@@ -242,6 +245,88 @@ export interface RooftopResolveInputs {
 	osmDatabases?: (country: string) => RegionDatabases
 }
 
+const STREET_COMPONENT_TAGS = new Set(["street", "street_prefix", "street_prefix_particle", "street_suffix"])
+
+function hasResolvedAddressPoint(tree: AddressTree): boolean {
+	for (const node of walkNodes(tree.roots)) {
+		if (node.metadata?.["resolution_tier"] === "address_point") return true
+	}
+
+	return false
+}
+
+function assembledStreetSurface(streetNode: AddressNode): string {
+	const parts = collectNodes([streetNode], (node) => STREET_COMPONENT_TAGS.has(node.tag) && node.value.trim().length)
+
+	parts.sort((a, b) => a.start - b.start)
+
+	return parts.map((node) => node.value.trim()).join(" ")
+}
+
+/**
+ * Probes installed national address-point databases across countries whose postal syntax
+ * accepts the query's postcode when an unpinned numbered address missed its rooftop.
+ *
+ * Returns a country only when one national database holds a `(postcode, street, number)`
+ * match, recovering villages or neighborhoods pulled to a namesake in another country
+ * (such as Danish `8700 Lund` or Swiss `6951 Colla`).
+ */
+async function corroborateCountryByPostcodeRooftop(
+	tree: AddressTree,
+	resolved: AddressTree,
+	opts: ResolveOpts,
+	nationalDatabases: (country: string) => RegionDatabases
+): Promise<{ country: string; lookup: AddressPointLookup } | null> {
+	if (opts.defaultCountry?.source === "caller") return null
+
+	for (const node of walkNodes(tree.roots)) {
+		if (node.tag === "country" && node.value.trim()) return null
+	}
+
+	for (const node of walkNodes(resolved.roots)) {
+		if (node.tag === "region" && node.lat != null) return null
+	}
+
+	const postcode = treePostcodeValue(tree)?.trim()
+
+	if (!postcode) return null
+
+	const pairs = streetNumberPairs(tree.roots)
+
+	if (!pairs.length) return null
+
+	const accepted = postcodeAcceptedCountries(postcode)
+
+	if (!accepted.length) return null
+
+	const matches: Array<{ country: string; lookup: AddressPointLookup }> = []
+
+	for (const country of accepted) {
+		const lookup = nationalDatabases(country.toLowerCase())?.addressPoints
+
+		if (!lookup) continue
+
+		for (const pair of pairs) {
+			const hit = await lookup.find({
+				street: assembledStreetSurface(pair.street),
+				number: pair.houseNumber.value,
+				postcode,
+				bbox: null,
+			})
+
+			if (hit) {
+				matches.push({ country: country.toUpperCase(), lookup })
+
+				break
+			}
+		}
+
+		if (matches.length > 1) return null
+	}
+
+	return matches.length === 1 ? matches[0]! : null
+}
+
 /**
  * The stage that picks the address-point source, resolves the tree, and resolves it once more
  * when the first resolve placed the address in a country other than the one the sources were picked for.
@@ -298,14 +383,22 @@ export function rooftopResolveStage(
 
 			// The resolved country differs from the one the databases were picked for.
 			const scopeCountry = resolvedCountryOf(resolved) ?? postcodeCountryScopeOf(resolved)
+			const regionMatchesScope = regionAddressPoints != null && regionCountry === scopeCountry?.toLowerCase()
 
-			if (scopeCountry && scopeCountry.toLowerCase() !== preResolveCountry && !regionAddressPoints) {
+			if (scopeCountry && scopeCountry.toLowerCase() !== preResolveCountry && !regionMatchesScope) {
 				const scoped = rooftopFor(scopeCountry)
 				const changed: NonNullable<RooftopSelectionRecord["second"]>["changed"] = []
 
 				if (scoped) {
 					opts.addressPoints = scoped.lookup
 					changed.push("address-points")
+				} else if (regionAddressPoints && regionCountry !== scopeCountry.toLowerCase()) {
+					delete opts.addressPoints
+					changed.push("address-points")
+				}
+
+				if (opts.interpolation && regionCountry && regionCountry !== scopeCountry.toLowerCase()) {
+					delete opts.interpolation
 				}
 
 				const scopedMap = placetypeMapForCountry(scopeCountry)
@@ -323,6 +416,46 @@ export function rooftopResolveStage(
 				if (changed.length) {
 					resolved = await runStage(resolveStage, tree, context)
 					second = { country: scopeCountry, source: scoped?.source ?? firstSource, changed }
+				}
+			}
+
+			// When a numbered postcode address still missed its rooftop, check whether a single country
+			// whose postal syntax accepts the postcode holds that exact (postcode, street, number) point.
+			if (!hasResolvedAddressPoint(resolved) && inputs.nationalDatabases) {
+				const corroborated = await corroborateCountryByPostcodeRooftop(tree, resolved, opts, inputs.nationalDatabases)
+				const activeCountry = (resolvedCountryOf(resolved) ?? postcodeCountryScopeOf(resolved))?.toUpperCase() ?? null
+
+				if (corroborated && corroborated.country !== activeCountry) {
+					const changed: NonNullable<RooftopSelectionRecord["second"]>["changed"] = ["address-points"]
+
+					opts.defaultCountry = {
+						country: corroborated.country,
+						source: "inferred",
+						strength: ScopeStrength.Hard,
+					}
+
+					opts.hardCountry = corroborated.country
+					delete opts.anchorPosterior
+					opts.addressPoints = corroborated.lookup
+
+					if (opts.interpolation && regionCountry && regionCountry !== corroborated.country.toLowerCase()) {
+						delete opts.interpolation
+					}
+
+					const scopedMap = placetypeMapForCountry(corroborated.country)
+
+					if (scopedMap !== opts.placetypeMap) {
+						opts.placetypeMap = scopedMap
+						changed.push("placetype-map")
+					}
+
+					if (opts.streetCentroids && !streetHints.includes(corroborated.country.toLowerCase())) {
+						opts.streetCountryHints = [corroborated.country.toLowerCase(), ...streetHints]
+						changed.push("street-country-hints")
+					}
+
+					resolved = await runStage(resolveStage, tree, context)
+					second = { country: corroborated.country, source: "national", changed }
 				}
 			}
 

@@ -487,7 +487,13 @@ export class OvertureNationalDatabaseProvider implements RegionDatabaseProvider<
 			const path = this.#path(cc)
 
 			if (this.#onDisk.has(path)) {
-				entry.addressPoints = new AddressPointSqliteLookup(path, { streetLocale: streetLocaleForOvertureCountry(cc) })
+				// National registers can store the postal district or municipal name in `locality_norm`,
+				// which differs from a village or neighborhood name written on the address line
+				// (for example Danish `4050 Onsved` stored under `skibby` or `8700 Lund` under `horsens`).
+				entry.addressPoints = new AddressPointSqliteLookup(path, {
+					streetLocale: streetLocaleForOvertureCountry(cc),
+					localityLevel: "finest",
+				})
 			}
 		}
 

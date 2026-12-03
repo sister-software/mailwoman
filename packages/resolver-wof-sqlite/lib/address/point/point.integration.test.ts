@@ -765,4 +765,106 @@ describe("AddressPointSqliteLookup.hasStreetNear", () => {
 		expect(indexed.hasStreetNear({ street: "Oxford Street", lat: 53.48017058, lon: -2.2395416 })).toBe(false)
 		expect(indexed.hasStreetNear({ street: "New York Street", lat: 53.7983948, lon: -1.5485314 })).toBe(false)
 	})
+
+	it("aggregates a street centroid within a postcode or locality and refuses postcode misses or >25 km spans", async () => {
+		await using dir = await temporaryDirectory("mw-ap-centroid-")
+		const path = dir.path("ap.db")
+
+		{
+			using db = new DatabaseClient<AddressPointDatabase>(path)
+
+			await createAddressPointTable(db)
+
+			const insert = db.prepare(
+				`INSERT INTO address_point (${ADDRESS_POINT_COLUMNS.join(", ")})
+				 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+			)
+
+			const sandra = normalizeStreetForKeyLocale("Sandra Place", US)
+			const wide = normalizeStreetForKeyLocale("Highway One", US)
+			const bredager = normalizeStreetForKeyLocale("Bredagervej", US)
+
+			insert.run(
+				sandra,
+				sandra,
+				"2",
+				null,
+				"6106",
+				"welshpool",
+				"Sandra Place",
+				-31.9835,
+				115.929,
+				"gnaf:au",
+				"r",
+				null,
+				null
+			)
+
+			insert.run(
+				sandra,
+				sandra,
+				"6",
+				null,
+				"6106",
+				"welshpool",
+				"Sandra Place",
+				-31.9845,
+				115.93,
+				"gnaf:au",
+				"r",
+				null,
+				null
+			)
+
+			insert.run(wide, wide, "1", null, "6000", "perth", "Highway One", -31.9, 115.8, "gnaf:au", "r", null, null)
+			insert.run(wide, wide, "999", null, "6000", "perth", "Highway One", -32.3, 115.8, "gnaf:au", "r", null, null)
+
+			insert.run(
+				bredager,
+				bredager,
+				"15",
+				null,
+				"4050",
+				"skibby",
+				"Bredagervej",
+				55.7766,
+				11.983,
+				"overture:dk",
+				"r",
+				null,
+				null
+			)
+		}
+
+		using centroidLookup = new AddressPointSqliteLookup(path, { streetLocale: US, localityLevel: "finest" })
+
+		const byPostcode = centroidLookup.findStreetCentroid({
+			street: "Sandra Place",
+			postcode: "6106",
+			locality: "Welshpool",
+		})
+
+		expect(byPostcode).not.toBeNull()
+		expect(byPostcode!.lat).toBeCloseTo(-31.984, 5)
+		expect(byPostcode!.lon).toBeCloseTo(115.9295, 5)
+		expect(byPostcode!.uncertaintyM).toBeGreaterThanOrEqual(50)
+
+		// Falls back to locality only when no postcode is stated.
+		const byLocality = centroidLookup.findStreetCentroid({ street: "Sandra Pl", locality: "Welshpool" })
+
+		expect(byLocality?.lat).toBeCloseTo(-31.984, 5)
+
+		// Never ignores a stated postcode that misses.
+		expect(
+			centroidLookup.findStreetCentroid({ street: "Sandra Place", postcode: "9999", locality: "Welshpool" })
+		).toBeNull()
+
+		// Rejects streets spanning more than 25 km.
+		expect(centroidLookup.findStreetCentroid({ street: "Highway One", postcode: "6000", locality: "Perth" })).toBeNull()
+
+		// Under localityLevel: "finest", a unique-in-postcode street answers even when the line's village name differs.
+		const village = centroidLookup.findStreetCentroid({ street: "Bredagervej", postcode: "4050", locality: "Onsved" })
+
+		expect(village?.lat).toBeCloseTo(55.7766, 5)
+	})
 })

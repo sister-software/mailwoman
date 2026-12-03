@@ -25,6 +25,7 @@ export function openAddressLayerLookup(lookupPath: PathBuilderLike, country: str
 
 	return {
 		find: (query) => lookup.find(query),
+		findStreetCentroid: (query) => lookup.findStreetCentroid(query),
 		[Symbol.dispose]: () => {
 			db[Symbol.dispose]()
 			detail[Symbol.dispose]()

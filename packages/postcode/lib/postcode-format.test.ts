@@ -3,7 +3,7 @@
 
 import { describe, expect, it } from "vitest"
 
-import { countriesFromPostcodeFormat, countryFromPostcodeFormat } from "#postcode-format"
+import { countriesFromPostcodeFormat, countryFromPostcodeFormat, postcodeAcceptedCountries } from "#postcode-format"
 
 describe("countryFromPostcodeFormat", () => {
 	it.each([
@@ -79,5 +79,36 @@ describe("countriesFromPostcodeFormat", () => {
 		// A caller applies this function only to a tree that's already a bare postcode, where `1234 NE`
 		// as a whole tree is ambiguous, and the ZIP+4 shape claims `2737 CA` by longest match.
 		expect(countryFromPostcodeFormat("1234 NE")).toBeNull()
+	})
+})
+
+describe("postcodeAcceptedCountries", () => {
+	it("returns all countries whose postal syntax accepts a four-digit postcode", () => {
+		const accepted = postcodeAcceptedCountries("6951")
+
+		expect(accepted).toContain("CH")
+		expect(accepted).toContain("DK")
+		expect(accepted).toContain("AU")
+		expect(accepted).not.toContain("FR")
+		expect(accepted).not.toContain("US")
+		expect(accepted).not.toContain("SE")
+	})
+
+	it("returns five-digit and spaced-five-digit accepting countries", () => {
+		const five = postcodeAcceptedCountries("60173")
+
+		expect(five).toContain("US")
+		expect(five).toContain("DE")
+		expect(five).toContain("FR")
+		expect(five).not.toContain("CH")
+
+		const spaced = postcodeAcceptedCountries("110 00")
+
+		expect(spaced).toContain("CZ")
+		expect(spaced).toContain("SE")
+	})
+
+	it.each([undefined, null, "", "   "])("returns empty list for %s", (postcode) => {
+		expect(postcodeAcceptedCountries(postcode)).toEqual([])
 	})
 })

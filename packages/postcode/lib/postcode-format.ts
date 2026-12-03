@@ -38,6 +38,20 @@ function acceptedBy(postcode: string): readonly string[] {
 }
 
 /**
+ * Returns every ISO 3166-1 alpha-2 country whose postal syntax accepts `postcode`.
+ *
+ * Unlike {@linkcode countriesFromPostcodeFormat}, this includes 4-digit and 5-digit shapes.
+ * Callers can scope cross-country lookups without treating syntax as a single-country identifier.
+ */
+export function postcodeAcceptedCountries(postcode: string | null | undefined): readonly string[] {
+	const p = postcode?.trim()
+
+	if (!p) return []
+
+	return acceptedBy(p)
+}
+
+/**
  * The countries whose forms identify a country unambiguously, in the order they're tried.
  *
  * They're a stronger signal than the language-based coarse placer.

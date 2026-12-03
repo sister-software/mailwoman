@@ -17,7 +17,7 @@ export {
 
 export { acceptPostcode, hasPostcodeForm } from "#country-formats"
 export { normalizePostcodeDisplay } from "#display-form"
-export { countriesFromPostcodeFormat, countryFromPostcodeFormat } from "#postcode-format"
+export { countriesFromPostcodeFormat, countryFromPostcodeFormat, postcodeAcceptedCountries } from "#postcode-format"
 
 export {
 	POSTCODE_SHAPES,

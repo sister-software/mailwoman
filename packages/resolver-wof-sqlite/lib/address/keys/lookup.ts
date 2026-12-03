@@ -62,6 +62,21 @@ export interface AddressKeyHit {
 }
 
 /**
+ * One precomputed street aggregate row from `street_postcode` or `street_locality`.
+ */
+export interface AddressStreetHit {
+	lat: number
+	lon: number
+	minLat: number
+	maxLat: number
+	minLon: number
+	maxLon: number
+	points: number
+	level: typeof AddressKeyLevel.Postcode | typeof AddressKeyLevel.Locality
+	matchedStreet: string
+}
+
+/**
  * What a parse resolved, in the encoder's terms.
  */
 export interface AddressKeyQuery {
@@ -124,8 +139,21 @@ interface KeyRow {
 	source_id: number
 }
 
+interface StreetRow {
+	lat: number
+	lon: number
+	min_lat: number
+	max_lat: number
+	min_lon: number
+	max_lon: number
+	points: number
+}
+
 const SELECT_SCOPED = (table: string, cap: number) =>
 	`SELECT lat, lon, address_id, source_id FROM ${table} WHERE scope = ? AND street = ? AND number = ? LIMIT ${cap}`
+
+const SELECT_STREET = (table: "street_postcode" | "street_locality") =>
+	`SELECT lat, lon, min_lat, max_lat, min_lon, max_lon, points FROM ${table} WHERE scope = ? AND street = ? LIMIT 1`
 
 /**
  * Finds address points by the most precise level a parse states: postcode,
@@ -277,6 +305,74 @@ export class AddressKeyLookup {
 		return null
 	}
 
+	/**
+	 * Finds the precomputed street aggregate row inside a postcode or locality.
+	 *
+	 * When `query.postcode` is supplied, only `street_postcode` is queried.
+	 * When `query.postcode` is absent, `street_locality` is queried for each locality.
+	 */
+	async findStreet(query: {
+		street: string
+		postcode?: string | null
+		localities?: readonly string[]
+	}): Promise<AddressStreetHit | null> {
+		const postcodeRaw = query.postcode?.trim() || null
+		const postcode = postcodeRaw ? addressPostcodeKey(this.#country, postcodeRaw) : ""
+
+		const localities = (query.localities ?? [])
+			.map((locality) => normalizeLocalityForKey(locality))
+			.filter((key) => key.length > 0)
+
+		if (postcodeRaw && !postcode) return null
+
+		if (!postcode && !localities.length) return null
+
+		const tables = await this.#optionalTables()
+		const streetTable: "street_postcode" | "street_locality" = postcode ? "street_postcode" : "street_locality"
+
+		if (!tables.has(streetTable)) return null
+
+		const aliasTable: "street_alias_postcode" | "street_alias_locality" = postcode
+			? "street_alias_postcode"
+			: "street_alias_locality"
+
+		const level = postcode ? AddressKeyLevel.Postcode : AddressKeyLevel.Locality
+		const scopeValues = postcode ? [postcode] : localities
+		const surfaceLocale = streetLocaleForSurface(query.street, this.#locale)
+		const variants = streetKeyVariants(query.street, surfaceLocale).filter((key) => key.length > 0)
+
+		for (const scope of scopeValues) {
+			for (const street of variants) {
+				const [row] = await this.#runner.query<StreetRow>(SELECT_STREET(streetTable), [scope, street])
+
+				if (row && Number(row.points) > 0) {
+					return toStreetHit(row, level, street)
+				}
+			}
+
+			if (!tables.has(aliasTable)) continue
+
+			const canon = canonicalStreetKey(query.street, surfaceLocale)
+
+			if (!canon.key) continue
+
+			const aliasRows = await this.#runner.query<{ street: string }>(
+				`SELECT street FROM ${aliasTable} WHERE scope = ? AND street_canon = ?`,
+				[scope, canon.key]
+			)
+
+			for (const { street } of aliasRows) {
+				const [row] = await this.#runner.query<StreetRow>(SELECT_STREET(streetTable), [scope, street])
+
+				if (row && Number(row.points) > 0) {
+					return toStreetHit(row, level, street)
+				}
+			}
+		}
+
+		return null
+	}
+
 	#aliasScopes(query: AddressKeyQuery): Array<{
 		level: AddressKeyLevel
 		keyTable: "key_postcode" | "key_locality"
@@ -399,5 +495,23 @@ function toHit(row: KeyRow, level: AddressKeyLevel): AddressKeyHit {
 		addressID: Number(row.address_id),
 		sourceID: Number(row.source_id),
 		level,
+	}
+}
+
+function toStreetHit(
+	row: StreetRow,
+	level: typeof AddressKeyLevel.Postcode | typeof AddressKeyLevel.Locality,
+	matchedStreet: string
+): AddressStreetHit {
+	return {
+		lat: Number(row.lat),
+		lon: Number(row.lon),
+		minLat: Number(row.min_lat),
+		maxLat: Number(row.max_lat),
+		minLon: Number(row.min_lon),
+		maxLon: Number(row.max_lon),
+		points: Number(row.points),
+		level,
+		matchedStreet,
 	}
 }
