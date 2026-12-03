@@ -369,11 +369,15 @@ t_r(c) ∝ Σ_{e ∈ E(r), reading(e) = c} s(e)
       for a cue-less name whose surface the entities E(r) share
 ```
 
-- `E(r)` holds each entity once. Two records of one entity from two sources count once, under the
-  matching rule in [Deduplication](#deduplication). An entity with several identity kinds counts
-  under one reading: its candidate-table record's when it has one, and its source row's otherwise.
-- `s(e)` is the comparable prominence defined in [Importance across sources](#importance-across-sources).
-- A row is masked when the recognizer answers its input, or when a member of `E(r)` has no `s(e)`.
+- `E(r)` holds each entity once, deduplicated by Wikidata QID across `landmarks.db` and WOF
+  `candidate.db` under the matching rule in [Deduplication](#deduplication). An entity with
+  several identity assertions counts under one primary reading (`transit > natural > venue >
+place > address > postal`) rather than splitting prominence across classes.
+- `s(e) = sqrt(QRank(e))` is the comparable prominence defined in
+  [Importance across sources](#importance-across-sources), summed across deduplicated QIDs per
+  reading before normalization.
+- A row is masked when the recognizer answers its input, when fewer than two readings have positive
+  prominence, or when any observed corpus reading on that surface lacks an entity with known `s(e)`.
   A missing prominence is unknown, so the row gives the head zero signal instead of a zero share.
 - The total loss adds `L_intent` with one weight set in the training config.
 
@@ -418,12 +422,24 @@ Three rules keep them apart:
    the per-source weights in the training config.
 2. The resolver orders candidates of one data layer by that layer's measure and never compares the
    two measures.
-3. The comparable prominence `s(e)` is `log10(sitelinks + 1)` of the entity's Wikidata item. It is
-   one quantity for every layer, read through the record's `wd:id` concordance or the landmark
-   row's item. An entity without a Wikidata item has an unknown `s(e)`.
+3. The comparable prominence `s(e)` is `sqrt(QRank(e))` of the entity's Wikidata item, read from
+   the CC0-1.0 QRank dataset (`qrank.csv.gz`) and joined across `landmarks.db` and WOF
+   `candidate.db` through each record's `wd:id` concordance. It is one quantity for every layer.
+   An entity without a Wikidata item, or absent from QRank, has an unknown `s(e)`.
 
-The count of candidate-table records whose `wd:id` has a sitelink count is unmeasured. Issue
-[#3543](https://github.com/sister-software/mailwoman/issues/3543) measures it before any target is built.
+Issue [#3543](https://github.com/sister-software/mailwoman/issues/3543) measured local QID coverage
+and chose `sqrt(QRank(e))` summed per reading over `log10(sitelinks + 1)` for three reasons:
+
+- CC0-1.0 QRank covers 98.7% (`709,096 / 718,497`) of WOF `wd:id` concordances locally, whereas
+  `landmarks.db` covers 3.38% (`24,292`).
+- Pageview-based QRank isn't inflated by bot-created municipality stubs (such as Lsjbot articles)
+  that raise sitelink counts on minor settlements.
+- The `Σ sqrt(QRank(e))` sum before normalization avoids post-log headcount inflation, where
+  multiple minor settlements outweigh a dominant landmark under `Σ log10(sitelinks + 1)`, while
+  moderating English-language traffic skew relative to raw linear pageviews.
+
+Population (`referential`) remains the within-`candidate.db` settlement ranker. QRank supplies
+cross-reading comparability for `s(e)` and doesn't replace `candidate.db`'s within-layer ranking.
 
 ## The resolver
 

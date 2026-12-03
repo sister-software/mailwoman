@@ -15,19 +15,22 @@
  *   whose reading differs from the `natural` default (`L` as `venue`, transit `S` codes as `transit`).
  * - `wikidata_qid_readings`: per-QID reading overrides keyed by Wikidata QID for `wikidata-vital-places`
  *   rows resolved from `landmarks.db` (`record_outcome` / `outcome_default` / `kind`).
- * - `soft_targets`: normalized sitelink-weighted distributions over `head_classes`
- *   deduplicated by Wikidata QID when `--landmarks-db` (or `--sitelinks-db`) is given,
- *   emitted only when at least two readings have positive prominence and every
- *   observed corpus reading on that surface is covered.
+ * - `soft_targets`: normalized prominence-weighted distributions over `head_classes` deduplicated
+ *   by Wikidata QID across `--landmarks-db` (or `--sitelinks-db`) and `--candidate-db`.
+ *   When `--qrank` is given, each QID contributes `sqrt(qrank)`.
+ *   Otherwise each QID contributes `log10(sitelinks + 1)`.
+ *   Soft targets are emitted only when at least two readings have positive prominence
+ *   and every observed corpus reading on that surface is covered.
  * - `shared_surfaces`: folded single-span surfaces written by two known readings
- *   or more that have no valid sitelink soft target and fall back to loss masking.
+ *   or more that have no valid prominence soft target and fall back to loss masking.
  *
  * The fold is DuckDB's `lower(regexp_replace(trim(raw), '\s+', ' ', 'g'))`,
  * which `fold_surface` reproduces.
  *
  * Usage:
  *   node --env-file=.env packages/mailwoman/tools/training/outcomes/masks.run.ts \
- *     --corpus <corpus dir> --out <json> [--landmarks-db <landmarks.db>]
+ *     --corpus <corpus dir> --out <json> [--landmarks-db <landmarks.db>] \
+ *     [--candidate-db <candidate.db>] [--qrank <qrank.csv.gz>]
  */
 
 import { DuckDBInstance } from "@duckdb/node-api"
@@ -40,11 +43,14 @@ import { parseArguments } from "@mailwoman/core/scripting/arguments"
 import {
 	buildGeonamesFeatureMasks,
 	computeSoftTargets,
+	readCandidateWOFEntities,
 	readLandmarkSitelinkEntities,
+	readQRankMap,
 	readWikidataQIDReadings,
 	SINGLE_SPAN_PLACE_TAGS,
 	type GeonamesFeatureRow,
 	type OutcomeReadingTable,
+	type SitelinkEntity,
 } from "./masks.ts"
 
 interface CorpusManifest {
@@ -57,6 +63,8 @@ const { values } = parseArguments({
 		out: { type: "string" },
 		"landmarks-db": { type: "string" },
 		"sitelinks-db": { type: "string" },
+		"candidate-db": { type: "string" },
+		qrank: { type: "string" },
 	},
 })
 
@@ -67,6 +75,12 @@ if (values["landmarks-db"] && values["sitelinks-db"] && values["landmarks-db"] !
 }
 
 const sitelinksDBPath = values["landmarks-db"] ?? values["sitelinks-db"] ?? null
+const candidateDBPath = values["candidate-db"] ?? null
+const qrankPath = values.qrank ?? null
+
+if (qrankPath && !sitelinksDBPath && !candidateDBPath) {
+	throw new Error("--qrank requires --landmarks-db, --sitelinks-db, or --candidate-db")
+}
 
 const volumePath = (path: string) => path.replace(/^\/data\//, `${dataRootPath()}/`)
 const table = await readLocalJSONFile<OutcomeReadingTable>(repoRootPath("packages/trainer/data/outcome_readings.json"))
@@ -201,14 +215,45 @@ const corpusReadingsBySurface = new Map<string, Set<string>>(
 let softTargets: Record<string, number[]> = {}
 let remainingSharedSurfaces = allSharedSurfaces
 
-if (sitelinksDBPath) {
-	const entities = readLandmarkSitelinkEntities(
-		volumePath(sitelinksDBPath),
-		new Set(allSharedSurfaces),
-		table.head_classes
-	)
+if (sitelinksDBPath || candidateDBPath) {
+	const sharedSurfaceSet = new Set(allSharedSurfaces)
+	const entities: SitelinkEntity[] = []
 
-	const computed = computeSoftTargets(allSharedSurfaces, entities, table.head_classes, corpusReadingsBySurface)
+	if (sitelinksDBPath) {
+		entities.push(
+			...readLandmarkSitelinkEntities(volumePath(sitelinksDBPath), sharedSurfaceSet, table.head_classes, {
+				includeZeroSitelinks: Boolean(qrankPath),
+			})
+		)
+	}
+
+	if (candidateDBPath) {
+		entities.push(...readCandidateWOFEntities(volumePath(candidateDBPath), sharedSurfaceSet, table.head_classes))
+	}
+
+	let qrankByQID: Map<string, number> | undefined
+
+	if (qrankPath) {
+		const targetQIDs = new Set<string>()
+
+		for (const entity of entities) {
+			const qid = entity.qid.trim()
+
+			if (qid) {
+				targetQIDs.add(qid)
+			}
+		}
+
+		qrankByQID = await readQRankMap(volumePath(qrankPath), targetQIDs)
+	}
+
+	const computed = computeSoftTargets(
+		allSharedSurfaces,
+		entities,
+		table.head_classes,
+		corpusReadingsBySurface,
+		qrankByQID
+	)
 
 	softTargets = computed.softTargets
 	remainingSharedSurfaces = computed.remainingSharedSurfaces
