@@ -1112,6 +1112,208 @@
 
 	/* #endregion */
 
+	/* #region Editable address ribbon (AddressRibbonEditor) */
+
+	.mw-ribbon-editor {
+		width: 100%;
+		min-width: 0;
+	}
+
+	.mw-ribbon-editor__header {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		flex-wrap: wrap;
+		gap: var(--ss-spacing-1) var(--ss-spacing-4);
+		margin-bottom: var(--ss-spacing-2);
+	}
+
+	.mw-ribbon-editor__heading {
+		margin: 0;
+		font-family: var(--ss-font-family-display);
+		font-size: var(--mw-font-size-title);
+		font-weight: var(--ss-font-weight-bold);
+		line-height: var(--ss-line-height-heading);
+		color: var(--ss-color-content);
+		cursor: default;
+	}
+
+	.mw-ribbon-editor__legend {
+		display: flex;
+		align-items: center;
+		flex-wrap: wrap;
+		gap: var(--ss-spacing-3);
+		color: var(--ss-color-content-secondary);
+		font-size: var(--mw-font-size-footnote);
+	}
+
+	.mw-ribbon-editor__key {
+		display: inline-flex;
+		align-items: center;
+		gap: var(--ss-spacing-1);
+	}
+
+	.mw-ribbon-editor__key::before {
+		content: "";
+		width: 10px;
+		height: 10px;
+		flex: none;
+		background: var(--mw-ribbon-key-color);
+	}
+
+	.mw-ribbon-editor__key--low {
+		--mw-ribbon-key-color: var(--mw-color-confidence-low);
+	}
+
+	.mw-ribbon-editor__key--mid {
+		--mw-ribbon-key-color: var(--mw-color-confidence-mid);
+	}
+
+	.mw-ribbon-editor__key--high {
+		--mw-ribbon-key-color: var(--mw-color-confidence-high);
+	}
+
+	.mw-ribbon-editor__frame {
+		position: relative;
+		width: 100%;
+		min-width: 0;
+		min-height: 64px;
+		padding: var(--ss-spacing-3) var(--ss-spacing-3) 20px;
+		border: 1px solid var(--ss-color-edge);
+		border-radius: var(--ss-radius-global);
+		background: var(--ss-color-background-raised);
+		color: var(--ss-color-content);
+		cursor: text;
+	}
+
+	.mw-ribbon-editor__frame:has(.mw-ribbon-editor__input:focus-visible) {
+		outline: 2px solid var(--ss-color-focus-ring);
+		outline-offset: 3px;
+	}
+
+	.mw-ribbon-editor__input {
+		position: relative;
+		min-width: 0;
+		min-height: 2.75rem;
+		outline: none;
+		color: var(--ss-color-content);
+		caret-color: var(--ss-color-content);
+		font-family: var(--ss-font-family-monospace);
+		font-size: 1.125rem;
+		font-weight: var(--ss-font-weight-normal);
+		line-height: 2.75rem;
+		white-space: pre-wrap;
+		overflow-wrap: anywhere;
+		text-underline-offset: 3px;
+	}
+
+	.mw-ribbon-editor__placeholder {
+		position: absolute;
+		inset-block-start: var(--ss-spacing-3);
+		inset-inline: var(--ss-spacing-3);
+		pointer-events: none;
+		user-select: none;
+		color: var(--ss-color-content-secondary);
+		font-family: var(--ss-font-family-monospace);
+		font-size: 1.125rem;
+		font-weight: var(--ss-font-weight-normal);
+		line-height: 2.75rem;
+		white-space: pre-wrap;
+		overflow-wrap: anywhere;
+	}
+
+	.mw-ribbon-editor__captions {
+		position: absolute;
+		inset: 0;
+		pointer-events: none;
+		user-select: none;
+		overflow: hidden;
+	}
+
+	.mw-ribbon-editor__caption,
+	.mw-ribbon-editor__measure {
+		position: absolute;
+		color: var(--ss-color-content-secondary);
+		font-family: var(--ss-font-family-monospace);
+		font-size: var(--mw-font-size-caption);
+		font-weight: var(--ss-font-weight-normal);
+		line-height: 1;
+		white-space: nowrap;
+		pointer-events: none;
+		user-select: none;
+	}
+
+	.mw-ribbon-editor__measure {
+		visibility: hidden;
+		inset-block-start: 0;
+		inset-inline-start: 0;
+	}
+
+	::highlight(mw-ribbon-high) {
+		background-color: var(--mw-color-confidence-high-tint);
+		text-decoration: underline 2px var(--mw-color-confidence-high);
+		text-underline-offset: 3px;
+	}
+
+	::highlight(mw-ribbon-mid) {
+		background-color: var(--mw-color-confidence-mid-tint);
+		text-decoration: underline 2px var(--mw-color-confidence-mid);
+		text-underline-offset: 3px;
+	}
+
+	::highlight(mw-ribbon-low) {
+		background-color: var(--mw-color-confidence-low-tint);
+		text-decoration: underline 2px var(--mw-color-confidence-low);
+		text-underline-offset: 3px;
+	}
+
+	::highlight(mw-ribbon-neutral) {
+		background-color: var(--ss-color-background-surface);
+		text-decoration: underline 2px var(--ss-color-edge);
+		text-underline-offset: 3px;
+	}
+
+	@media (max-width: 30rem) {
+		.mw-ribbon-editor__header {
+			flex-direction: column;
+			align-items: flex-start;
+		}
+	}
+
+	@media (forced-colors: active) {
+		.mw-ribbon-editor__frame {
+			border-color: CanvasText;
+		}
+
+		.mw-ribbon-editor__frame:has(.mw-ribbon-editor__input:focus-visible) {
+			outline: 2px solid Highlight;
+			outline-offset: 3px;
+		}
+
+		.mw-ribbon-editor__key::before {
+			border: 1px solid CanvasText;
+		}
+
+		.mw-ribbon-editor__caption {
+			color: CanvasText;
+		}
+
+		::highlight(mw-ribbon-high),
+		::highlight(mw-ribbon-mid),
+		::highlight(mw-ribbon-low),
+		::highlight(mw-ribbon-neutral) {
+			background-color: transparent;
+			color: CanvasText;
+			text-decoration: underline 2px CanvasText;
+		}
+
+		.mw-conf__bar {
+			border: 2px solid CanvasText;
+		}
+	}
+
+	/* #endregion */
+
 	/* #region Stage timing (TimingPanel) — a stacked bar by wall-clock, stage hues, never the confidence colors */
 
 	.mw-timing {

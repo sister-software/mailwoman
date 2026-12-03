@@ -414,13 +414,18 @@ export function GeocoderControls({
 	// A later value, such as the one the back button restores, fills the field and runs.
 	// A URL with no query after one with a query is the entry before the first search.
 	// It clears the field and the result.
+	const lastSyncedQueryRef = useRef<string | null>(query)
+
 	useEffect(() => {
 		const nextKey = query ? submissionKey(query, target) : null
+		const hadURLQuery = lastSyncedQueryRef.current != null
+
+		lastSyncedQueryRef.current = query
 
 		if (nextKey === lastSubmitted.current) return
 
 		if (!query) {
-			if (lastSubmitted.current === null) return
+			if (!hadURLQuery || lastSubmitted.current === null) return
 
 			lastSubmitted.current = null
 			geocode.setText("")

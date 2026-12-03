@@ -295,7 +295,7 @@ export function useHFParseRuntime(selection: ModelSelection): HFParseRuntimeHand
 			const spec = HF_MODEL_SPECS[family]
 
 			const stage = await runClassifyStage(
-				trimmed,
+				input,
 				{
 					classifier: loaded.classifier,
 					anchorRegions: loaded.anchorRegions ?? null,
@@ -312,7 +312,7 @@ export function useHFParseRuntime(selection: ModelSelection): HFParseRuntimeHand
 			})
 
 			return {
-				input: trimmed,
+				input,
 				tree: stage.tree,
 				nodes: stage.nodes,
 				kindResult: stage.kindResult,

@@ -179,6 +179,11 @@
 			"node": "./lib/common/About.tsx",
 			"default": "./out/common/About.js"
 		},
+		"./pipeline/AddressRibbonEditor": {
+			"types": "./out/pipeline/AddressRibbonEditor.d.ts",
+			"node": "./lib/pipeline/AddressRibbonEditor.tsx",
+			"default": "./out/pipeline/AddressRibbonEditor.js"
+		},
 		"./pipeline/FailureDiagnostic": {
 			"types": "./out/pipeline/FailureDiagnostic.d.ts",
 			"node": "./lib/pipeline/FailureDiagnostic.tsx",

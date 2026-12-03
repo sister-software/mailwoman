@@ -6,13 +6,13 @@ import { KindBadge } from "@mailwoman/react/common/KindBadge"
 import { LoadingIndicator } from "@mailwoman/react/common/LoadingIndicator"
 import { PresetChips } from "@mailwoman/react/common/PresetChips"
 import { VersionPicker } from "@mailwoman/react/map/geocoder/VersionPicker"
+import { type AddressRibbonAnnotations, AddressRibbonEditor } from "@mailwoman/react/pipeline/AddressRibbonEditor"
 import { ComponentTable } from "@mailwoman/react/pipeline/ComponentTable"
 import { buildParsePayload } from "@mailwoman/react/pipeline/copy"
-import { SpanHighlight } from "@mailwoman/react/pipeline/SpanHighlight"
 import { TimingPanel } from "@mailwoman/react/pipeline/TimingPanel"
 import { TreeView } from "@mailwoman/react/pipeline/TreeView"
 import { useParsePipeline } from "@mailwoman/react/pipeline/useParsePipeline"
-import { type ReactNode, useEffect, useRef, useState } from "react"
+import { type ReactNode, useEffect, useId, useState } from "react"
 
 import {
 	DEFAULT_ADDRESS,
@@ -42,24 +42,26 @@ function useSystemTheme(): void {
 export function App(): ReactNode {
 	useSystemTheme()
 
+	const statusID = useId()
 	const [selection, setSelection] = useState<ModelSelection>("auto")
 	const { runtime, activeModel } = useHFParseRuntime(selection)
-	const pipeline = useParsePipeline({ runtime, defaultText: DEFAULT_ADDRESS })
-	const { text, setText, busy, parseStage, result, parseError, submit } = pipeline
 
-	// Parse the initial preset once when the default model finishes loading so visitors see a live result immediately.
-	const parsedInitialRef = useRef(false)
+	const pipeline = useParsePipeline({
+		runtime,
+		defaultText: DEFAULT_ADDRESS,
+		modelKey: selection,
+		live: true,
+	})
 
-	useEffect(() => {
-		if (!runtime.ready || parsedInitialRef.current) return
-
-		parsedInitialRef.current = true
-		void submit(DEFAULT_ADDRESS)
-	}, [runtime.ready, submit])
+	const { text, setText, slowBusy, result, isResultCurrent, parseError } = pipeline
 
 	const loading = runtime.loading
 	const errorMessage = parseError ?? runtime.errorMessage ?? null
 	const hasTree = Boolean((result?.tree as { roots?: unknown[] } | null)?.roots?.length)
+	const hasStatus = Boolean(errorMessage || (loading && !runtime.ready) || slowBusy)
+
+	const annotations: AddressRibbonAnnotations | null =
+		isResultCurrent && result ? { input: result.input, nodes: result.nodes } : null
 
 	return (
 		<>
@@ -82,40 +84,10 @@ export function App(): ReactNode {
 				</header>
 
 				<div className="hf-demo-workbench">
-					<section className="hf-demo-panel hf-demo-input" aria-label="Parser controls">
-						<form
-							className="mw-field"
-							onSubmit={(event) => {
-								event.preventDefault()
-								void submit()
-							}}
-						>
-							<label htmlFor="mw-pipeline-input">Address</label>
-							<input
-								id="mw-pipeline-input"
-								type="search"
-								autoComplete="off"
-								spellCheck={false}
-								dir="auto"
-								value={text}
-								onChange={(event) => setText(event.target.value)}
-								disabled={!runtime.ready}
-								placeholder={DEFAULT_ADDRESS}
-							/>
-							<button type="submit" disabled={!runtime.ready || busy || !text.trim()}>
-								{busy ? "Parsing…" : "Parse address"}
-							</button>
-						</form>
-
-						<PresetChips
-							caption="Examples"
-							presets={DEMO_PRESETS}
-							disabled={!runtime.ready || busy}
-							onPick={(value) => {
-								setText(value)
-								void submit(value)
-							}}
-						/>
+					<section className="hf-demo-controls" aria-label="Parser controls">
+						<div className="hf-demo-presets">
+							<PresetChips caption="Examples" presets={DEMO_PRESETS} onPick={(value) => setText(value)} />
+						</div>
 
 						<div className="hf-demo-model">
 							<VersionPicker
@@ -123,9 +95,7 @@ export function App(): ReactNode {
 								selected={selection}
 								onSelect={(next) => {
 									setSelection(next as ModelSelection)
-									pipeline.reset()
 								}}
-								disabled={busy}
 								label="Model"
 							/>
 							{runtime.ready && activeModel ? (
@@ -140,47 +110,53 @@ export function App(): ReactNode {
 						</div>
 					</section>
 
+					<section className="hf-demo-editor-section" aria-label="Address editor">
+						<AddressRibbonEditor
+							id="mw-pipeline-input"
+							value={text}
+							onChange={setText}
+							annotations={annotations}
+							ariaDescribedBy={hasStatus ? statusID : undefined}
+						/>
+
+						<div id={statusID} className="hf-demo-status" aria-live="polite">
+							{errorMessage ? (
+								<div className="mw-load-error">
+									<p className="mw-error" role="alert">
+										{errorMessage}
+									</p>
+									{!runtime.ready && runtime.retryLoad ? (
+										<button type="button" className="mw-load-error__retry" onClick={runtime.retryLoad}>
+											Retry
+										</button>
+									) : null}
+								</div>
+							) : loading && !runtime.ready ? (
+								<LoadingIndicator
+									mode="staged"
+									steps={loading.stepLabels.length ? loading.stepLabels : undefined}
+									activeStep={loading.stepIndex}
+									label={loading.progress}
+								/>
+							) : slowBusy ? (
+								<p className="hf-demo-parsing" role="status">
+									Parsing…
+								</p>
+							) : null}
+						</div>
+					</section>
+
 					<section className="hf-demo-panel hf-demo-output" aria-labelledby="hf-demo-output-heading">
 						<div className="hf-demo-output-header">
 							<h2 id="hf-demo-output-heading">Parsed components</h2>
-							{result && !busy ? (
+							{isResultCurrent && result ? (
 								<CopyButton value={() => buildParsePayload(result, null)} label="Copy JSON" copiedLabel="Copied" />
 							) : null}
 						</div>
 
-						{loading && !runtime.ready ? (
-							<LoadingIndicator
-								mode="staged"
-								steps={loading.stepLabels.length ? loading.stepLabels : undefined}
-								activeStep={loading.stepIndex}
-								label={loading.progress}
-							/>
-						) : null}
-
-						{errorMessage ? (
-							<div className="mw-load-error">
-								<p className="mw-error" role="alert">
-									{errorMessage}
-								</p>
-								{!runtime.ready && runtime.retryLoad ? (
-									<button type="button" className="mw-load-error__retry" onClick={runtime.retryLoad}>
-										Retry
-									</button>
-								) : null}
-							</div>
-						) : null}
-
-						{busy ? (
-							<LoadingIndicator
-								mode="staged"
-								label="Parsing address…"
-								steps={runtime.parseStageLabels}
-								activeStep={parseStage}
-							/>
-						) : result ? (
+						{result ? (
 							<>
 								{result.kindResult ? <KindBadge kindResult={result.kindResult} /> : null}
-								<SpanHighlight input={result.input} nodes={result.nodes} />
 								<ComponentTable nodes={result.nodes} />
 								{result.timing ? <TimingPanel timing={result.timing} /> : null}
 
@@ -198,7 +174,7 @@ export function App(): ReactNode {
 
 								<a
 									className="hf-demo-locate"
-									href={`${EARTH_URL}?q=${encodeURIComponent(result.input)}`}
+									href={`${EARTH_URL}?q=${encodeURIComponent(result.input.trim())}`}
 									target="_blank"
 									rel="noopener noreferrer"
 								>
@@ -206,7 +182,7 @@ export function App(): ReactNode {
 								</a>
 							</>
 						) : runtime.ready && !errorMessage ? (
-							<p className="hf-demo-empty">Enter an address or choose an example to see its components.</p>
+							<p className="hf-demo-empty">Type or paste an address, or choose an example to see its components.</p>
 						) : null}
 					</section>
 				</div>
