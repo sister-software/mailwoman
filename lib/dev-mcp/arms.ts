@@ -22,6 +22,7 @@ import { type ExternalAnswer, ExternalEngine } from "#dev-mcp/arms/external-arm"
 import { OracleProviderName } from "#dev-mcp/arms/oracle-arm"
 import type { EngineConfig } from "#dev-mcp/engine/registry"
 import { ENGINE_CONFIG_SCHEMA } from "#dev-mcp/result/tool-kit"
+import type { ResolvedInput } from "#dev-mcp/runs/input-sets"
 import { WORKING_TREE_REF } from "#dev-mcp/worktree/arm"
 
 /**
@@ -35,7 +36,7 @@ import { WORKING_TREE_REF } from "#dev-mcp/worktree/arm"
 export interface ArmRunner {
 	label: string
 	provenance: Record<string, unknown>
-	answer: (input: string) => Promise<ExternalAnswer>
+	answer: (input: string, item?: ResolvedInput) => Promise<ExternalAnswer>
 	warnings: string[]
 }
 

@@ -62,7 +62,9 @@ export interface GauntletReport {
  * needs an ambiguous quantifier that backtracks quadratically.
  */
 const HEADER = /^=== Gauntlet · (\S+) \((\d+)\/(\d+) counted cases pass(?:, (\d+) tracked)?\)/
-const VERDICT = /^verdict: (PASS|FAIL)/
+const GENERIC_LAYER_HEADER = /^=== Gauntlet · (\S+) \(([^)]+)\)/
+const VERDICT = /^\s*verdict:\s*(PASS|FAIL)\b/i
+const COMBINED_VERDICT = /^VERDICT:\s*(PASS|FAIL)\b/
 const FIRING = /^postcode-country coherence fired on (\d+)\/(\d+) cases/
 const UNREACHABLE_HEADER = /^unreachable by data \((\d+)\)/
 
@@ -74,7 +76,10 @@ const UNREACHABLE_MARK = "◦"
 const UNREACHABLE_UNREAD_PREFIX = "unreachable by data: NOT READ"
 
 /**
-/** Parses a gauntlet run's output. The report goes to stdout and the pins line to stderr, so this reads both. */
+ * Parses a gauntlet run's output.
+ *
+ * The report goes to stdout and the pins line to stderr, so this reads both.
+ */
 export function parseGauntletReport(stdout: string, stderr: string): GauntletReport {
 	const report: GauntletReport = {
 		verdict: null,
@@ -88,12 +93,17 @@ export function parseGauntletReport(stdout: string, stderr: string): GauntletRep
 		unparsed: [],
 	}
 
+	let combinedVerdict: string | null = null
+	let sawAnyLayerHeader = false
+
 	// The job registry buffers the log and caps it at 8 MB.
 	// oxlint-disable-next-line mailwoman/prefer-spliterator -- bounded, already buffered
 	for (const line of `${stderr}\n${stdout}`.split("\n")) {
 		const header = HEADER.exec(line)
 
 		if (header) {
+			sawAnyLayerHeader = true
+
 			report.layers.push({
 				layer: header[1]!,
 				counted_pass: Number(header[2]),
@@ -104,10 +114,27 @@ export function parseGauntletReport(stdout: string, stderr: string): GauntletRep
 			continue
 		}
 
+		if (GENERIC_LAYER_HEADER.test(line)) {
+			sawAnyLayerHeader = true
+		}
+
+		const combined = COMBINED_VERDICT.exec(line)
+
+		if (combined) {
+			combinedVerdict = combined[1]!.toUpperCase()
+
+			continue
+		}
+
 		const verdict = VERDICT.exec(line)
 
 		if (verdict) {
-			report.verdict = verdict[1]!
+			const parsed = verdict[1]!.toUpperCase()
+
+			// A `FAIL` from an earlier layer in a multi-layer run must never be overwritten by a later `PASS`.
+			if (report.verdict !== "FAIL") {
+				report.verdict = parsed
+			}
 
 			continue
 		}
@@ -165,13 +192,17 @@ export function parseGauntletReport(stdout: string, stderr: string): GauntletRep
 		}
 	}
 
+	if (combinedVerdict) {
+		report.verdict = combinedVerdict
+	}
+
 	if (!report.verdict) {
 		report.unparsed.push(
 			"No `verdict:` line found. The run did not reach a verdict — read the log rather than treating this as a FAIL."
 		)
 	}
 
-	if (!report.layers.length) {
+	if (!report.layers.length && !sawAnyLayerHeader) {
 		report.unparsed.push(
 			"No `=== Gauntlet · <layer> (n/m counted cases pass) ===` header found, so the pass counts and their denominator " +
 				"are unknown. Do not read the absence of failures as a clean run."

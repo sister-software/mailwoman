@@ -109,12 +109,15 @@ export async function runReliability(
 		eventLabel,
 	})
 
+	const errors = sample.errors ?? []
+
 	return {
 		surface,
 		provenance,
 		n_requested: nRequested,
 		n_evaluated: sample.observations.length,
-		n_errored: 0,
+		n_errored: errors.length,
+		...(errors.length ? { errors } : {}),
 		n_excluded: sample.excluded.reduce((total, entry) => total + entry.n, 0),
 		excluded: sample.excluded,
 		unasserted: sample.unasserted,

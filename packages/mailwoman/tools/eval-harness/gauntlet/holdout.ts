@@ -196,12 +196,17 @@ export async function drawHoldoutSample(
 	return { sample: res, drawnFrom: seen }
 }
 
-async function score(deps: GauntletDeps, sample: Sample[]): Promise<{ hits: number[]; resolved: number }> {
+async function score(
+	deps: GauntletDeps,
+	sample: Sample[],
+	caseCountry: string
+): Promise<{ hits: number[]; perRowHits: boolean[][]; resolved: number }> {
 	const hits = TOLS.map(() => 0)
+	const perRowHits = TOLS.map(() => sample.map(() => false))
 	let resolved = 0
 
-	for (const s of sample) {
-		const g = await deps.geocode(s.query)
+	for (const [rowIndex, s] of sample.entries()) {
+		const g = await deps.geocode(s.query, { caseCountry })
 
 		if (g.lat == null || g.lon == null) continue
 
@@ -211,23 +216,43 @@ async function score(deps: GauntletDeps, sample: Sample[]): Promise<{ hits: numb
 		TOLS.forEach((t, i) => {
 			if (km <= t) {
 				hits[i] = (hits[i] ?? 0) + 1
+				perRowHits[i]![rowIndex] = true
 			}
 		})
 	}
 
-	return { hits, resolved }
+	return { hits, perRowHits, resolved }
 }
 
 /**
- * Two-proportion z score for a candidate against production.
+ * Paired McNemar z-score over discordant pairs (`candOnly` vs `prodOnly`) on the same draw.
  */
-function zStat(cand: number, prod: number, n: number): number {
-	const pc = cand / n
-	const pp = prod / n
-	const pool = (cand + prod) / (2 * n)
-	const se = Math.sqrt(pool * (1 - pool) * (2 / n))
+function pairedZStat(
+	prodHits: readonly boolean[],
+	candHits: readonly boolean[]
+): {
+	z: number
+	candOnly: number
+	prodOnly: number
+} {
+	let candOnly = 0
+	let prodOnly = 0
 
-	return se === 0 ? 0 : (pc - pp) / se
+	for (let i = 0; i < prodHits.length; i++) {
+		const p = prodHits[i] ?? false
+		const c = candHits[i] ?? false
+
+		if (c && !p) {
+			candOnly++
+		} else if (p && !c) {
+			prodOnly++
+		}
+	}
+
+	const discordant = candOnly + prodOnly
+	const z = discordant === 0 ? 0 : (candOnly - prodOnly) / Math.sqrt(discordant)
+
+	return { z, candOnly, prodOnly }
 }
 
 /**
@@ -267,12 +292,13 @@ export async function runHoldoutLayer(options: HoldoutLayerOptions = {}): Promis
 
 	console.error(`[gauntlet/holdout] scoring production vs candidate on the SAME ${sample.length} addresses…`)
 
-	// A splice/multisplice candidate (--tokenizer or --weights-cache) swaps the vocab,
-	// so production must also run through the shipped (model, tokenizer, card) trio via createScorer.
-	// Otherwise the two sides have different anchor/gazetteer wiring and the z-test is
-	// confounded. resolveWeights gives the shipped trio for production.
-	const shipped = CAND_TOKENIZER || CAND_CACHE ? await resolveWeights({ locale: "en-us" }) : null
+	// When only a loose --tokenizer override (without --weights-cache) is given,
+	// both sides run through the explicit (model, tokenizer, card) createScorer path.
+	// When --weights-cache is supplied, both production and candidate must use the full weights-package
+	// session path (overlays + ScriptRoutedClassifier) so the two arms are never confounded.
+	const shipped = CAND_TOKENIZER && !CAND_CACHE ? await resolveWeights({ locale: "en-us" }) : null
 	const pins = options.pins ? { pins: options.pins } : {}
+	const caseCountry = SOURCE.toUpperCase()
 
 	const prodDeps = await buildGauntletDeps(
 		shipped
@@ -285,7 +311,7 @@ export async function runHoldoutLayer(options: HoldoutLayerOptions = {}): Promis
 			: { ...pins }
 	)
 
-	const prod = await score(prodDeps, sample)
+	const prod = await score(prodDeps, sample, caseCountry)
 	await prodDeps[Symbol.asyncDispose]()
 
 	const candDeps = await buildGauntletDeps(
@@ -296,12 +322,12 @@ export async function runHoldoutLayer(options: HoldoutLayerOptions = {}): Promis
 				: { modelPath: CANDIDATE, ...pins }
 	)
 
-	const cand = await score(candDeps, sample)
+	const cand = await score(candDeps, sample, caseCountry)
 	await candDeps[Symbol.asyncDispose]()
 
 	const n = sample.length
 	const checkIdx = TOLS.indexOf(THRESHOLD_TOL as (typeof TOLS)[number])
-	const z = zStat(cand.hits[checkIdx]!, prod.hits[checkIdx]!, n)
+	const paired = pairedZStat(prod.perRowHits[checkIdx]!, cand.perRowHits[checkIdx]!)
 
 	console.log(`\n=== Gauntlet · held-out fresh draw (${src.label}, n=${n}) ===`)
 	console.log(`  tolerance     production   candidate`)
@@ -313,9 +339,12 @@ export async function runHoldoutLayer(options: HoldoutLayerOptions = {}): Promis
 	})
 
 	console.log(`  resolved      ${String(prod.resolved).padStart(8)}     ${String(cand.resolved).padStart(8)}`)
-	console.log(`\n  z (candidate − production) @ ≤${THRESHOLD_TOL}km: ${z.toFixed(2)}`)
+	console.log(
+		`\n  paired z (candidate − production) @ ≤${THRESHOLD_TOL}km: ${paired.z.toFixed(2)} ` +
+			`(${paired.candOnly} cand-only, ${paired.prodOnly} prod-only)`
+	)
 
-	const pass = z >= Z_CRITICAL_95_TWO_SIDED
+	const pass = paired.z >= Z_CRITICAL_95_TWO_SIDED
 
 	console.log(
 		`  verdict: ${pass ? "PASS (candidate not significantly worse)" : "FAIL (candidate significantly worse — do not ship)"}`

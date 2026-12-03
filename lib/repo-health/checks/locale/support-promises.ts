@@ -20,18 +20,55 @@
  */
 
 import { textFitsPromise } from "@mailwoman/api/support"
-import { type SupportPromise, SUPPORT_DEPTHS, SUPPORT_PROMISES } from "@mailwoman/codex/support"
+import { type SupportDepth, type SupportPromise, SUPPORT_DEPTHS, SUPPORT_PROMISES } from "@mailwoman/codex/support"
 import { impliedScript, parseLanguageTag } from "@mailwoman/registry/bcp47/tag"
 import { parseCountryCodeAlpha2 } from "@mailwoman/registry/iso3166/alpha2"
 import { parseScriptCode } from "@mailwoman/registry/iso15924/codes"
 import type { BCP47 } from "@mailwoman/registry/types"
 import { loadRegressionCases } from "mailwoman/tools/eval-harness/gauntlet/cases/load"
+import type { SeedCase } from "mailwoman/tools/eval-harness/gauntlet/cases/seed-case"
 import { CURRENT_RELEASE_SPEC } from "mailwoman/tools/eval-harness/release/current-spec"
 import { readReleaseSpec } from "mailwoman/tools/eval-harness/release/requirements"
 
 import { type Diagnostic, DiagnosticSeverity, type RepoCheck } from "#repo-health/check"
 
 const DECLARATION = "packages/codex/lib/support/promises.json"
+
+/**
+ * Maximum tolerance in meters that counts as rooftop/address-point evidence for a support promise.
+ */
+const ROOFTOP_EVIDENCE_MAX_TOLERANCE_M = 500
+
+/**
+ * Whether one passing gauntlet row exercises the promise's declared depth.
+ */
+function caseExercisesDepth(row: SeedCase, depth: SupportDepth): boolean {
+	const hasCoord = typeof row.expectLat === "number" && typeof row.expectLon === "number"
+	const components = row.expectComponents ?? {}
+
+	switch (depth) {
+		case "address-point":
+			return (
+				row.expectTier === "address_point" ||
+				(hasCoord && (row.expectToleranceM ?? Number.POSITIVE_INFINITY) <= ROOFTOP_EVIDENCE_MAX_TOLERANCE_M)
+			)
+		case "street":
+			return (
+				typeof components["street"] === "string" ||
+				row.expectTier === "street" ||
+				row.expectTier === "interpolated" ||
+				row.expectTier === "address_point"
+			)
+		case "postcode":
+			return typeof components["postcode"] === "string" || row.expectTier === "postcode"
+		case "locality":
+			return hasCoord || Boolean(row.expectPlaceID) || Boolean(row.expectPlaceName)
+		case "region":
+			return hasCoord || typeof components["region"] === "string" || typeof components["prefecture"] === "string"
+		case "country":
+			return hasCoord || typeof components["country"] === "string"
+	}
+}
 
 /**
  * The number of failing case ids a warning lists before it reports the rest as a count.
@@ -140,6 +177,16 @@ export const supportPromisesCheck: RepoCheck = {
 						`(${evidence.length} cases match, ${failing.length} of them failing); add one under ` +
 						`packages/mailwoman/tools/eval-harness/gauntlet/cases/${promise.country.toLowerCase()}/ or withdraw the promise`
 				)
+			} else if (!passing.some((row) => caseExercisesDepth(row, promise.depth))) {
+				diagnostics.push({
+					severity: DiagnosticSeverity.Warning,
+					message:
+						`${key}: ${passing.length} passing gauntlet case(s) exist, but none exercise declared depth "${promise.depth}" ` +
+						"(e.g. postcode, street, or rooftop/coordinate resolution); add a depth-matching case or lower the promised depth",
+					file: DECLARATION,
+					line: null,
+					details: null,
+				})
 			}
 
 			if (failing.length) {

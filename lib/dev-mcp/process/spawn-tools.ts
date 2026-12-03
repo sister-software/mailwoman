@@ -75,16 +75,27 @@ export async function buildSpawnTools(registry: EngineRegistryLike, jobs: JobReg
 				"them in a log. Poll with mwdev_job.",
 			inputSchema: z.object({
 				layer: z
-					.enum(["regression", "metamorphic", "holdout", "ablation", "all"])
+					.enum(["regression", "metamorphic", "holdout", "ablation", "clarity", "all"])
 					.default("regression")
 					.describe("`all` runs the multi-layer sequence and takes considerably longer."),
 				gazetteer_prior: SwitchPinSchema.default("production"),
+				county_designator_fallback: SwitchPinSchema.default("production"),
+				former_divisions: SwitchPinSchema.default("production"),
+				scope_country_retrieval: SwitchPinSchema.default("production"),
+				pair_prior_word_pieces: SwitchPinSchema.default("production"),
+				pair_prior_child_postcode_strip: SwitchPinSchema.default("production"),
 				candidate: z.string().optional().describe("Candidate ONNX path — required for the held-out layer."),
 				weights_cache: z.string().optional(),
 				tokenizer: z.string().optional(),
 				card: z.string().optional(),
 				source: z.enum(["fr", "us"]).optional(),
-				n: z.number().int().positive().optional(),
+				n: z
+					.number()
+					.int()
+					.positive()
+					.optional()
+					.describe("Held-out sample size (`--n` for holdout; falls back to `--limit` for ablation/clarity)."),
+				limit: z.number().int().positive().optional().describe("Maximum cases for ablation or clarity layers."),
 			}),
 			handler: async (args) => {
 				// The gauntlet writes its report to stdout.
@@ -100,8 +111,19 @@ export async function buildSpawnTools(registry: EngineRegistryLike, jobs: JobReg
 					argv.push("--layer", layer)
 				}
 
-				for (const [flag, key] of [["--gazetteer-prior", "gazetteer_prior"]] as const) {
-					argv.push(flag, SwitchPinSchema.parse(args[key] ?? "production"))
+				for (const [flag, key] of [
+					["--gazetteer-prior", "gazetteer_prior"],
+					["--county-designator-fallback", "county_designator_fallback"],
+					["--former-divisions", "former_divisions"],
+					["--scope-country-retrieval", "scope_country_retrieval"],
+					["--pair-prior-word-pieces", "pair_prior_word_pieces"],
+					["--pair-prior-child-postcode-strip", "pair_prior_child_postcode_strip"],
+				] as const) {
+					const pin = SwitchPinSchema.parse(args[key] ?? "production")
+
+					if (key === "gazetteer_prior" || pin !== "production") {
+						argv.push(flag, pin)
+					}
 				}
 
 				for (const [flag, key] of [
@@ -118,8 +140,14 @@ export async function buildSpawnTools(registry: EngineRegistryLike, jobs: JobReg
 					}
 				}
 
-				if (args["n"]) {
-					argv.push("--limit", String(args["n"]))
+				if (args["limit"]) {
+					argv.push("--limit", String(args["limit"]))
+				} else if (args["n"]) {
+					if (layer === "holdout" || layer === "all") {
+						argv.push("--n", String(args["n"]))
+					} else {
+						argv.push("--limit", String(args["n"]))
+					}
 				}
 
 				const job = jobs.start(`gauntlet:${layer}`, process.execPath, argv, registry.repoRoot)

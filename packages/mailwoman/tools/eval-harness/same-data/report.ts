@@ -52,7 +52,7 @@ export function renderMetricsTable(
 		String(metrics.abstentions),
 		renderRatio(metrics.selectionAccuracy),
 		renderRatio(metrics.wrongArea),
-		`${(100 * (metrics.mechanismCoverage.value ?? 0)).toFixed(1)}%`,
+		renderRatio(metrics.mechanismCoverage),
 	]
 
 	for (const stratum of strata) {

@@ -17,6 +17,7 @@ import { PathBuilder, type PathBuilderLike } from "path-ts"
 
 import { buildCaseLadder } from "#ablation/expectation"
 import { AblationGazetteer } from "#tools/eval-harness/gauntlet/ablation/gazetteer"
+import { DEFAULT_ABLATION_TOLERANCE_KM } from "#tools/eval-harness/gauntlet/ablation/types"
 import { loadRegressionCases } from "#tools/eval-harness/gauntlet/cases/load"
 import {
 	CLARITY_LEVELS,
@@ -29,6 +30,7 @@ import {
 } from "#tools/eval-harness/gauntlet/clarity"
 import { buildGauntletDeps } from "#tools/eval-harness/gauntlet/harness"
 import { type GauntletLayerOptions, layerDepsOptions } from "#tools/eval-harness/gauntlet/regression"
+import { routeCountry } from "#tools/eval-harness/gauntlet/routing"
 
 /**
  * Options for {@linkcode runClarityLayer}.
@@ -108,7 +110,12 @@ export async function runClarityLayer(
 	const families: Array<{ caseID: string; input: string; holdsDownTo: string | null; levels: number }> = []
 
 	for (const c of cases) {
-		const truth = { lat: c.expectLat!, lon: c.expectLon!, toleranceKm: (c.expectToleranceM ?? 25_000) / 1000 }
+		const truth = {
+			lat: c.expectLat!,
+			lon: c.expectLon!,
+			toleranceKm: (c.expectToleranceM ?? DEFAULT_ABLATION_TOLERANCE_KM * 1000) / 1000,
+		}
+
 		const drawn = buildCaseLadder({ lat: truth.lat, lon: truth.lon }, truth.toleranceKm, gazetteer, truth, c.country)
 
 		const variants = [
@@ -116,10 +123,12 @@ export async function runClarityLayer(
 			...clarityVariants({ id: c.id, input: c.input, country: c.country, components: c.expectComponents ?? {} }),
 		]
 
+		const routed = routeCountry({ country: c.country, locale: c.locale ?? null })
 		const family: ClarityRowResult[] = []
 
 		for (const variant of variants) {
-			const result = await deps.geocode(variant.input)
+			// Select the row's trained locale overlay without passing a defaultCountry scope hint.
+			const result = await deps.geocode(variant.input, routed ? { caseCountry: routed } : undefined)
 
 			const graded = gradeClarityAnswer({
 				answer: {
@@ -131,6 +140,7 @@ export async function runClarityLayer(
 				truth,
 				ladder: drawn.ladder,
 				anchored: variant.anchored,
+				level: variant.level,
 			})
 
 			const row: ClarityRowResult = {
@@ -157,8 +167,15 @@ export async function runClarityLayer(
 		families.push({ caseID: c.id, input: c.input, holdsDownTo: holdsDownTo(family), levels: family.length })
 	}
 
+	const gazetteerWarning = gazetteer.available
+		? []
+		: [
+				`warning: ablation gazetteer unavailable (${gazetteer.unavailableReason ?? "unknown reason"}); on_chain grading is disabled for this run.`,
+			]
+
 	const summary = [
-		`# Gauntlet clarity layer: ${cases.length} cases, ${rows.length} renderings`,
+		`=== Gauntlet · clarity (${cases.length} cases, ${rows.length} renderings) ===`,
+		...gazetteerWarning,
 		"",
 		...renderLevels(byLevel),
 	].join("\n")

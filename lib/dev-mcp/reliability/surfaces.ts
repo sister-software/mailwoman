@@ -79,6 +79,10 @@ export interface SurfaceSample {
 	 */
 	excluded: ExcludedRows[]
 	/**
+	 * Rows whose engine call threw an exception rather than returning a trace.
+	 */
+	errors?: Array<{ id: string; input: string; message: string }>
+	/**
 	 * `null` when the caller chose `wrong`, since the cohort is then inside `observations` instead.
 	 */
 	unasserted: UnassertedCohort | null
@@ -123,6 +127,8 @@ export async function decodeReliabilitySample(
 	const noTruth: string[] = []
 	const noTrace: string[] = []
 	const noLocatableSpan: string[] = []
+	const unlocatableComponent: string[] = []
+	const errors: Array<{ id: string; input: string; message: string }> = []
 	const graded = countProgress(progress, "Grading decode confidence", inputs.length)
 
 	for (const item of inputs) {
@@ -135,7 +141,17 @@ export async function decodeReliabilitySample(
 			continue
 		}
 
-		const run = await engine.session.geocode(item.input)
+		let run: GeocodeRunLike
+
+		try {
+			run = await engine.session.geocode(item.input)
+		} catch (error) {
+			errors.push({ id: item.id, input: item.input, message: (error as Error).message })
+			graded()
+
+			continue
+		}
+
 		const tokens = run.trace?.parse?.tokens
 
 		if (!tokens) {
@@ -147,6 +163,7 @@ export async function decodeReliabilitySample(
 
 		const produced = run.result.components ?? {}
 		let scored = 0
+		const rowUnlocatable: string[] = []
 
 		for (const [tag, value] of Object.entries(produced)) {
 			if (!value) continue
@@ -155,7 +172,11 @@ export async function decodeReliabilitySample(
 			// and one confidence is what a consumer sees.
 			const carrying = tokens.filter((token) => token.label === `B-${tag}` || token.label === `I-${tag}`)
 
-			if (!carrying.length) continue
+			if (!carrying.length) {
+				rowUnlocatable.push(`${item.id}:${tag}`)
+
+				continue
+			}
 
 			const confidences = carrying.map((token) => token.confidence)
 
@@ -189,6 +210,8 @@ export async function decodeReliabilitySample(
 
 		if (!scored) {
 			noLocatableSpan.push(item.id)
+		} else if (rowUnlocatable.length) {
+			unlocatableComponent.push(...rowUnlocatable)
 		}
 
 		graded()
@@ -196,10 +219,12 @@ export async function decodeReliabilitySample(
 
 	return {
 		observations,
+		errors,
 		excluded: [
 			excludedRows("row carries no component truth — nothing to grade a confidence against", noTruth),
 			excludedRows("engine returned no parse trace, so no per-token confidence exists", noTrace),
 			excludedRows("no produced component was both asserted by truth and locatable in the trace", noLocatableSpan),
+			excludedRows("produced component had no matching BIO token in the parse trace", unlocatableComponent),
 		].filter((entry) => entry.n > 0),
 		unasserted:
 			unassertedPolicy === UnassertedPolicy.Wrong

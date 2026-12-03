@@ -51,6 +51,7 @@ export interface RecordedAnswer {
 	label: string | null
 	resultType: string | null
 	noResultReason: string | null
+	place_ids?: string[]
 }
 
 /**

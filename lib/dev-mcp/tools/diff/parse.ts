@@ -8,12 +8,15 @@
 
 import { diffParse, isChange, renderParseDiff } from "@mailwoman/core/decoder/parse-diff"
 import { countProgress } from "@mailwoman/mcp/progress/notifier"
+import { parseForGeocode } from "mailwoman/geocode/core"
 import { z } from "zod"
 
+import type { EngineConfig } from "#dev-mcp/engine/registry"
 import {
 	acquireTwoArms,
 	type DevTool,
 	type DevToolDeps,
+	ENGINE_CONFIG_SCHEMA,
 	RENDERED_DIFF_LIMIT,
 	WITHOUT_PROGRESS,
 } from "#dev-mcp/result/tool-kit"
@@ -34,10 +37,11 @@ export const diffParseTool = (deps: DevToolDeps): DevTool => ({
 			.string()
 			.optional()
 			.describe(
-				"Package-shaped candidate weights directory for arm B. Omit to compare two CONFIGS of the shipped model " +
-					"instead; supplying neither this nor a config difference makes both arms identical, which is a useful " +
-					"self-check and nothing else."
+				"Package-shaped candidate weights directory for arm B. Omit to compare two configs via `arm_a`/`arm_b` " +
+					"of the shipped model instead; supplying neither this nor a config difference makes both arms identical."
 			),
+		arm_a: ENGINE_CONFIG_SCHEMA.optional().describe("Optional EngineConfig overrides for arm A (baseline)."),
+		arm_b: ENGINE_CONFIG_SCHEMA.optional().describe("Optional EngineConfig overrides for arm B (candidate)."),
 		locale: z.string().optional().describe("Locale for both arms, e.g. `en-GB`. Defaults to the production default."),
 		changes_only: z
 			.boolean()
@@ -47,11 +51,13 @@ export const diffParseTool = (deps: DevToolDeps): DevTool => ({
 	handler: async (args, { progress } = WITHOUT_PROGRESS) => {
 		const inputs = args["inputs"] as string[]
 		const weightsCache = args["weights_cache"] as string | undefined
+		const armA = args["arm_a"] as EngineConfig | undefined
+		const armB = args["arm_b"] as EngineConfig | undefined
 		const locale = args["locale"] as string | undefined
 		const changesOnly = args["changes_only"] !== false
 
 		progress({ stage: "Starting the base and candidate engines" })
-		using arms = await acquireTwoArms(deps.registry, { locale, weightsCache })
+		using arms = await acquireTwoArms(deps.registry, { locale, weightsCache, armA, armB })
 
 		if (arms.error) return arms.error
 
@@ -59,18 +65,17 @@ export const diffParseTool = (deps: DevToolDeps): DevTool => ({
 		const diffs = []
 		const diffed = countProgress(progress, "Parsing both arms", inputs.length)
 
-		for (const input of inputs) {
-			const a = await base.session.geocode(input)
-			const b = await candidate.session.geocode(input)
+		const parseTree = async (session: typeof base.session, input: string) =>
+			session.parseDeps ? parseForGeocode(input, session.parseDeps) : (await session.geocode(input)).tree
 
-			// `tree` belongs to the RUN.
-			// `GeocodeResult` stores a flat component map without spans.
-			// This tool reads the run to preserve those spans.
-			// `localeCountry` is a property of the tree.
+		for (const input of inputs) {
+			const treeA = await parseTree(base.session, input)
+			const treeB = await parseTree(candidate.session, input)
+
 			diffs.push(
-				diffParse(input, a.tree, b.tree, {
-					...(a.tree?.localeCountry ? { before: a.tree.localeCountry } : {}),
-					...(b.tree?.localeCountry ? { after: b.tree.localeCountry } : {}),
+				diffParse(input, treeA, treeB, {
+					...(treeA?.localeCountry ? { before: treeA.localeCountry } : {}),
+					...(treeB?.localeCountry ? { after: treeB.localeCountry } : {}),
 				})
 			)
 

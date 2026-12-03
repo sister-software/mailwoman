@@ -66,6 +66,12 @@ export async function prepareMailwomanArms(
 			)
 		}
 
+		if (set.setID.startsWith("ladder")) {
+			confounds.warnings.push(
+				'execution_path "single-config" drops per-rung country hints on ladder sets; use execution_path: "board-routed" to preserve routeCountry, fuzzyCountryScope, and defaultCountry.'
+			)
+		}
+
 		return Object.assign(resources.move(), {
 			geocodeA: async (input: ResolvedInput) => toGauntletResult((await engineA.session.geocode(input.input)).result),
 			geocodeB: async (input: ResolvedInput) => toGauntletResult((await engineB.session.geocode(input.input)).result),
@@ -76,11 +82,26 @@ export async function prepareMailwomanArms(
 		})
 	}
 
-	if (!set.setID.startsWith("board")) {
-		throw new Error("execution_path board-routed requires a board input set with registered row routes.")
+	const hasCountryRoutes = set.setID.startsWith("board") || set.inputs.some((item) => item.routeCountry || item.country)
+
+	if (!hasCountryRoutes) {
+		throw new Error(
+			"execution_path board-routed requires an input set whose rows declare a country or registered route."
+		)
 	}
 
 	const confounds = checkConfounds({ ...effectiveA }, { ...effectiveB }, declared)
+	const declaredConfigKeys = declared.filter((key) => key in EFFECTIVE_KEY_FOR)
+	const idA = engineID(effectiveA, fingerprint)
+	const idB = engineID(effectiveB, fingerprint)
+
+	if (declaredConfigKeys.length && idA === idB) {
+		throw new Error(
+			`The comparison declares EngineConfig key${declaredConfigKeys.length === 1 ? "" : "s"} ` +
+				`${declaredConfigKeys.join(", ")} as variable, but both arms resolved to engine ${idA}. ` +
+				"Refusing a comparison in which the declared configuration variable did not produce distinct engines."
+		)
+	}
 
 	if (await registry.sourceMoved()) {
 		throw new Error(

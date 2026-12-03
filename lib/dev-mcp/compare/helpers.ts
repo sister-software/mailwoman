@@ -37,6 +37,7 @@ export function recordAnswers(rows: GeoRow[], side: "a" | "b"): RecordedAnswer[]
 		label: row[side].label,
 		resultType: row[side].resultType,
 		noResultReason: row[side].noResultReason,
+		...(row[side].place_ids?.length ? { place_ids: row[side].place_ids } : {}),
 	}))
 }
 

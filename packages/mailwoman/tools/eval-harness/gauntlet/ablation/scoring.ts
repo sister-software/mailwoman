@@ -123,13 +123,9 @@ export function aggregateCells(
 			locale: first.locale,
 			support: bucket.length,
 			brokenCount: bucket.filter((r) => r.broken === true).length,
-			// `percentile` returns null on an empty sample.
-			// A cell whose anchors all failed has no displacement distribution.
-			// A reader could average -1.
-			// Encode it as NaN-free absence via gradedCount === 0.
-			// The consumer's rule is "skip a cell you cannot read", same as support 0.
-			displacementKmP50: percentile(graded, 50) ?? 0,
-			displacementKmP90: percentile(graded, 90) ?? 0,
+			// Leave unmeasured displacement percentiles as null rather than encoding absence as 0 km.
+			displacementKmP50: percentile(graded, 50),
+			displacementKmP90: percentile(graded, 90),
 			tierDropCount: bucket.filter((r) => r.tierDrop).length,
 			unresolvedCount: bucket.filter((r) => r.unresolved).length,
 			substitutedCount: bucket.filter((r) => r.slot === "substituted").length,

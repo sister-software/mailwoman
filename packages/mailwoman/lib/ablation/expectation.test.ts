@@ -151,6 +151,23 @@ describe("rungRadiusKm — no rung without a radius", () => {
 		})
 	})
 
+	it("uses a valid small country bbox directly instead of inflating to the 2,614 km floor", () => {
+		const singapore = place({
+			id: 10,
+			name: "Singapore",
+			placetype: "country",
+			country: "SG",
+			lat: 1.35,
+			lon: 103.82,
+			bbox: { minLat: 1.15, maxLat: 1.47, minLon: 103.6, maxLon: 104.05 },
+		})
+
+		const resolved = rungRadiusKm(singapore)
+
+		expect(resolved).toMatchObject({ radiusSource: "bbox" })
+		expect(resolved!.radiusKM).toBeLessThan(60)
+	})
+
 	// A rung without a radius is dropped and reported as a gap.
 	it("refuses a rung whose placetype has no floor and no bbox", () => {
 		expect(rungRadiusKm(place({ id: 8, name: "Some Campus", placetype: "campus" }))).toBeNull()

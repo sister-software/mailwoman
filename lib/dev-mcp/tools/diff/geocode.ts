@@ -12,10 +12,12 @@ import { countProgress } from "@mailwoman/mcp/progress/notifier"
 import { diffGeocode, type GeocodeArm, type GeocodeRun, renderGeocodeDiff } from "mailwoman/geocode"
 import { z } from "zod"
 
+import type { EngineConfig } from "#dev-mcp/engine/registry"
 import {
 	acquireTwoArms,
 	type DevTool,
 	type DevToolDeps,
+	ENGINE_CONFIG_SCHEMA,
 	RENDERED_DIFF_LIMIT,
 	WITHOUT_PROGRESS,
 } from "#dev-mcp/result/tool-kit"
@@ -55,10 +57,11 @@ export const diffGeocodeTool = (deps: DevToolDeps): DevTool => ({
 			.string()
 			.optional()
 			.describe(
-				"Package-shaped candidate weights directory for arm B. Omit to compare two CONFIGS of the shipped model " +
-					"instead; supplying neither this nor a config difference makes both arms identical, which is a " +
-					"self-check and nothing else."
+				"Package-shaped candidate weights directory for arm B. Omit to compare two configs via `arm_a`/`arm_b` " +
+					"of the shipped model instead; supplying neither this nor a config difference makes both arms identical."
 			),
+		arm_a: ENGINE_CONFIG_SCHEMA.optional().describe("Optional EngineConfig overrides for arm A (baseline)."),
+		arm_b: ENGINE_CONFIG_SCHEMA.optional().describe("Optional EngineConfig overrides for arm B (candidate)."),
 		locale: z.string().optional().describe("Locale for both arms, e.g. `en-GB`. Defaults to the production default."),
 		changes_only: z
 			.boolean()
@@ -68,11 +71,13 @@ export const diffGeocodeTool = (deps: DevToolDeps): DevTool => ({
 	handler: async (args, { progress } = WITHOUT_PROGRESS) => {
 		const inputs = args["inputs"] as string[]
 		const weightsCache = args["weights_cache"] as string | undefined
+		const armA = args["arm_a"] as EngineConfig | undefined
+		const armB = args["arm_b"] as EngineConfig | undefined
 		const locale = args["locale"] as string | undefined
 		const changesOnly = args["changes_only"] !== false
 
 		progress({ stage: "Starting the base and candidate engines" })
-		using arms = await acquireTwoArms(deps.registry, { locale, weightsCache })
+		using arms = await acquireTwoArms(deps.registry, { locale, weightsCache, armA, armB })
 
 		if (arms.error) return arms.error
 

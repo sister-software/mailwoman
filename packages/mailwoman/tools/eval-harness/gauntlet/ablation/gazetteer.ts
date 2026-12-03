@@ -193,9 +193,7 @@ export class AblationGazetteer implements AblationGazetteerProbe {
 	place(id: number): AblationPlace | null {
 		if (!this.#placeStatement) return null
 
-		const cached = this.#placeCache.get(id)
-
-		if (cached) return cached
+		if (this.#placeCache.has(id)) return this.#placeCache.get(id)!
 
 		const row = getRow<SprRow>(this.#placeStatement, id)
 

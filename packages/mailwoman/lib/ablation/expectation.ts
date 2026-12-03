@@ -214,15 +214,19 @@ export function bboxRadiusKm(place: Pick<AblationPlace, "lat" | "lon" | "bbox">)
 
 /**
  * Resolve rung radius and source for one place.
+ *
+ * Uses the place's real WOF bounding box whenever it is non-degenerate (>= 0.1 km),
+ * falling back to the placetype floor only when the bounding box is absent or degenerate.
  * Returns `null` if no usable radius exists.
  */
 export function rungRadiusKm(place: AblationPlace): { radiusKM: number; radiusSource: RungRadiusSource } | null {
 	const measured = bboxRadiusKm(place)
-	const floor = RUNG_RADIUS_FLOOR_KM[place.placetype]
 
-	if (measured != null && (!floor || measured >= floor)) {
+	if (measured != null) {
 		return { radiusKM: measured, radiusSource: "bbox" }
 	}
+
+	const floor = RUNG_RADIUS_FLOOR_KM[place.placetype]
 
 	if (!floor) return null
 
@@ -364,7 +368,7 @@ export function deriveExpectedRung(
 	const countryName = remaining["country"]?.trim()
 	const regionName = remaining["region"]?.trim()
 	const postcode = remaining["postcode"]?.trim()
-	const localityName = (remaining["locality"] ?? remaining["dependent_locality"])?.trim()
+	const localityName = remaining["locality"]?.trim() || remaining["dependent_locality"]?.trim()
 
 	// Country narrows later probes when resolvable.
 	const countryPlace = countryName ? (gz.named(countryName, { placetypes: ["country"] })[0] ?? null) : null
@@ -476,13 +480,14 @@ export function deriveExpectedRung(
 			: { kind: ABSTAIN_RUNG, why: takeover, homonymTakeover: true }
 	}
 
-	// Keep rooftop requirement only when street-level evidence survives.
+	// Keep rooftop requirement when street-level evidence survives alongside locality-or-finer admin grounding.
 	const streetEvidence =
 		(!!remaining["street"]?.trim() && !!remaining["house_number"]?.trim()) || !!remaining["venue"]?.trim()
 
 	const deepestAdmin = ladder.rungs.length > 1 ? ladder.rungs[1]! : null
+	const localityOrFiner = containmentDepth(rung.kind) >= containmentDepth("locality")
 
-	if (streetEvidence && deepestAdmin && rung.depth === deepestAdmin.depth) {
+	if (streetEvidence && deepestAdmin && (rung.depth === deepestAdmin.depth || localityOrFiner)) {
 		return { kind: "rung", depth: 0, why: `${why}, and the street evidence survived — the rooftop must hold` }
 	}
 
