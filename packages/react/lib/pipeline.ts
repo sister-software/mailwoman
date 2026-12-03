@@ -6,6 +6,8 @@
  */
 
 export { About } from "./common/About.tsx"
+export { AddressRibbonEditor } from "./pipeline/AddressRibbonEditor.tsx"
+export type { AddressRibbonAnnotations, AddressRibbonEditorProps } from "./pipeline/AddressRibbonEditor.tsx"
 export { FailureDiagnostic } from "./pipeline/FailureDiagnostic.tsx"
 export type { FailureDiagnosticProps } from "./pipeline/FailureDiagnostic.tsx"
 export { SpanHighlight } from "./pipeline/SpanHighlight.tsx"

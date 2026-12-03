@@ -13,16 +13,22 @@ import { ConfidenceCell } from "./ConfidenceCell.tsx"
 
 export interface ComponentTableProps {
 	nodes: ParsedComponent[]
+	/**
+	 * Accessible name for the table.
+	 *
+	 * @defaultValue `"Parsed components"`
+	 */
+	ariaLabel?: string
 }
 
-export function ComponentTable({ nodes }: ComponentTableProps): ReactNode {
+export function ComponentTable({ nodes, ariaLabel = "Parsed components" }: ComponentTableProps): ReactNode {
 	return (
-		<table className="mw-components">
+		<table className="mw-components" aria-label={ariaLabel}>
 			<thead>
 				<tr>
-					<th>tag</th>
-					<th>value</th>
-					<th>confidence</th>
+					<th>Tag</th>
+					<th>Value</th>
+					<th>Confidence</th>
 				</tr>
 			</thead>
 			<tbody>
