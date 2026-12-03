@@ -21,7 +21,7 @@ import {
 	countryCentroidAnchor,
 	explicitTreeCountry,
 	hasExplicitCountryAnchor,
-	normalizedCountry,
+	normalizeCountryScope,
 	probeWithCountryScope,
 } from "#geocode/result/fork-entity/scope"
 import type { POIExecutorLookup } from "#poi/executor"
@@ -73,7 +73,7 @@ function exactEntities(
 
 	if (!nameKey) return null
 
-	const country = normalizedCountry(opts.country)
+	const country = normalizeCountryScope(opts.country)
 	const exact: POIHit[] = []
 	const decorated: POIHit[] = []
 
@@ -1243,7 +1243,7 @@ function probeVenueHeadNearAnchor(
 
 	if (!queryKey) return null
 
-	const country = normalizedCountry(opts.country)
+	const country = normalizeCountryScope(opts.country)
 
 	const hits = opts.lookup.search({
 		name: queryHead,

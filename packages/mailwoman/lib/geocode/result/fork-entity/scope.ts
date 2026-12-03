@@ -11,7 +11,7 @@ import type { DefaultCountry } from "@mailwoman/core/resolver"
 /**
  * Normalizes an optional ISO 3166-1 alpha-2 country code for POI query pushdown.
  */
-export function normalizedCountry(country: string | null | undefined): string | null {
+export function normalizeCountryScope(country: string | null | undefined): string | null {
 	const trimmed = country?.trim()
 
 	return trimmed ? trimmed.toUpperCase() : null
@@ -27,7 +27,7 @@ export function explicitTreeCountry(roots: readonly AddressNode[]): string | nul
 	)[0]
 
 	if (countryNode) {
-		return normalizedCountry(countryNode.metadata!["resolver_country"] as string)
+		return normalizeCountryScope(countryNode.metadata!["resolver_country"] as string)
 	}
 
 	const divisionNode = collectNodes(
@@ -36,14 +36,14 @@ export function explicitTreeCountry(roots: readonly AddressNode[]): string | nul
 			(node.tag === "region" || node.tag === "subregion") && typeof node.metadata?.["resolver_country"] === "string"
 	)[0]
 
-	return divisionNode ? normalizedCountry(divisionNode.metadata!["resolver_country"] as string) : null
+	return divisionNode ? normalizeCountryScope(divisionNode.metadata!["resolver_country"] as string) : null
 }
 
 /**
  * Returns the caller-specified country code when the caller explicitly scoped the request.
  */
 export function callerScopeCountry(defaultCountry?: DefaultCountry): string | null {
-	return defaultCountry?.source === "caller" ? normalizedCountry(defaultCountry.country) : null
+	return defaultCountry?.source === "caller" ? normalizeCountryScope(defaultCountry.country) : null
 }
 
 /**
@@ -74,7 +74,7 @@ export function countryCentroidAnchor(
 
 	const resolvedCode = matchedCountry.metadata?.["resolver_country"]
 
-	return normalizedCountry(typeof resolvedCode === "string" ? resolvedCode : fallbackCountry)
+	return normalizeCountryScope(typeof resolvedCode === "string" ? resolvedCode : fallbackCountry)
 }
 
 /**
@@ -92,10 +92,10 @@ export function anchorCountryOf(
 	)[0]
 
 	if (atAnchor) {
-		return normalizedCountry(atAnchor.metadata!["resolver_country"] as string)
+		return normalizeCountryScope(atAnchor.metadata!["resolver_country"] as string)
 	}
 
-	return explicitTreeCountry(roots) ?? normalizedCountry(fallbackCountry)
+	return explicitTreeCountry(roots) ?? normalizeCountryScope(fallbackCountry)
 }
 
 /**
