@@ -44,7 +44,7 @@ const HF_MODEL_SPECS: Record<ModelFamily, { baseURL: string; repo: string; versi
 	"en-us": {
 		baseURL: "https://huggingface.co/sister-software/mailwoman-en-us/resolve/main",
 		repo: "sister-software/mailwoman-en-us",
-		version: "v12.1.0",
+		version: "v12.2.0",
 		sizeLabel: "~22 MiB",
 	},
 	cjk: {
@@ -60,8 +60,8 @@ const HF_MODEL_SPECS: Record<ModelFamily, { baseURL: string; repo: string; versi
  * or the standalone CJK character model.
  */
 export const HF_MODEL_VERSIONS: VersionPickerProps["versions"] = [
-	{ version: "auto", label: "Auto (Global v12.1.0 byte-stem)" },
-	{ version: "en-us", label: "Global v12.1.0 (byte-stem)" },
+	{ version: "auto", label: "Auto (Global v12.2.0 byte-stem)" },
+	{ version: "en-us", label: "Global v12.2.0 (byte-stem)" },
 	{ version: "cjk", label: "CJK v0.0.3 (char)" },
 ]
 

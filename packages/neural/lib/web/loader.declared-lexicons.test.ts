@@ -114,6 +114,19 @@ describe("card-declared lexicon generations", () => {
 		expect(requested).toContain(`${BASE}/street-type-lexicon-v3.json`)
 	})
 
+	test("a card naming street-type v4 resolves v4 rather than the legacy v3 sibling", async () => {
+		const requested = await loadWithCard({
+			labels: ["O", "B-street", "I-street"],
+			requires: {
+				locality_surface: { required: true, lexicon: "locality-surface-lexicon-v7.json" },
+				street_type: { required: true, lexicon: "street-type-lexicon-v4.json" },
+			},
+		})
+
+		expect(requested).toContain(`${BASE}/street-type-lexicon-v4.json`)
+		expect(requested).not.toContain(`${BASE}/street-type-lexicon-v3.json`)
+	})
+
 	test("a card without lexicon declarations falls back to the legacy sibling names", async () => {
 		const requested = await loadWithCard({ labels: ["O", "B-locality", "I-locality"] })
 
