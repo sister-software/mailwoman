@@ -12,7 +12,7 @@ import { normalize } from "@mailwoman/normalize"
 import { computeQueryShape } from "@mailwoman/postcode/recognizer/query-shape"
 import { JSONSpliterator } from "spliterator"
 
-import { PARITY_FIXTURES_V1_PATH, type ParityFixture } from "#tools/eval-harness/parity/corpus"
+import { PARITY_FIXTURES_PATH, type ParityFixture } from "#tools/eval-harness/parity/corpus"
 
 function classOf(expect: Record<string, string[]>): string {
 	const tags = Object.keys(expect)
@@ -31,7 +31,7 @@ function classOf(expect: Record<string, string[]>): string {
 
 const table = new Map<string, Map<string, number>>()
 
-for await (const fixture of JSONSpliterator.fromAsync<ParityFixture>(PARITY_FIXTURES_V1_PATH)) {
+for await (const fixture of JSONSpliterator.fromAsync<ParityFixture>(PARITY_FIXTURES_PATH)) {
 	if (fixture.dropped || !fixture.expect) continue
 
 	const cls = classOf(fixture.expect!)

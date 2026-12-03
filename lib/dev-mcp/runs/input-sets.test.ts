@@ -178,6 +178,25 @@ describe("resolveInputSet — parity", () => {
 	})
 })
 
+describe("resolveInputSet — open-truth", () => {
+	it("loads the committed 297-row open-truth rooftop panel and supports lane filtering", async () => {
+		const full = await resolveInputSet({ kind: "open-truth" })
+
+		expect(full.setID).toBe("open-truth")
+		expect(full.n).toBe(297)
+		expect(full.hasTruth.coordinates).toBe(297)
+		expect(full.hasTruth.none).toBe(0)
+
+		const de = await resolveInputSet({ kind: "open-truth", lane: "de-de" })
+
+		expect(de.setID).toBe("open-truth:de-de")
+		expect(de.n).toBe(49)
+		expect(de.selection).toBe("subset")
+		expect(de.populationN).toBe(297)
+		expect(de.inputs.every((row) => row.routeCountry === "DE")).toBe(true)
+	})
+})
+
 describe.skipIf(!haveGolden)("a corpus that cannot be read", () => {
 	it("refuses rather than resolving to an empty set", async () => {
 		// An empty set measures zero differences.

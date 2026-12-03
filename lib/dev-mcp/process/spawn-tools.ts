@@ -582,7 +582,7 @@ export async function buildSpawnTools(registry: EngineRegistryLike, jobs: JobReg
 					return { ...summary, note: 'Still running. Call again, or use action "result" once it has finished.' }
 				}
 
-				if (repositoryCheckJobs.has(jobID)) {
+				if (repositoryCheckJobs.has(jobID) || jobs.isJSON(jobID)) {
 					// The check's own log holds its output, so the job returns the result and the child's stderr.
 					const result = job.state === "running" ? null : tryParsingJSON(job.stdout)
 

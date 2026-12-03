@@ -25,6 +25,16 @@ import type { PathBuilderLike } from "path-ts"
 import type { Selection } from "#dev-mcp/result/power"
 
 const PARITY_FIXTURES_RELATIVE_PATH = "packages/mailwoman/tools/eval-harness/fixtures/parity-corpus.triaged.jsonl"
+const OPEN_TRUTH_PANEL_RELATIVE_PATH = "docs/static/benchmarks/open-truth-panel.jsonl"
+
+const OPEN_TRUTH_LANE_LOCALES: Readonly<Record<string, string>> = {
+	"en-us": "en-US",
+	"fr-fr": "fr-FR",
+	"de-de": "de-DE",
+	"en-au": "en-AU",
+	"en-nz": "en-NZ",
+	"eu-mixed": "en-US",
+}
 
 /**
  * A reference to one input set, discriminated by `kind`.
@@ -34,6 +44,7 @@ const PARITY_FIXTURES_RELATIVE_PATH = "packages/mailwoman/tools/eval-harness/fix
 export type InputSetRef =
 	| { kind: "board"; country?: string; address_kind?: string; status?: string }
 	| { kind: "panel"; version?: PanelVersion; country?: string; truth_type?: string }
+	| { kind: "open-truth"; lane?: string; country?: string }
 	| { kind: "golden"; version?: string; split?: GoldenSplit }
 	| { kind: "parity"; country?: string }
 	| { kind: "holdout"; source?: HoldoutSource; n?: number; seed?: number }
@@ -258,6 +269,8 @@ export async function resolveInputSet(ref: InputSetRef): Promise<ResolvedInputSe
 			return resolveBoard(ref)
 		case "panel":
 			return resolvePanel(ref)
+		case "open-truth":
+			return resolveOpenTruth(ref)
 		case "golden":
 			return resolveGolden(ref)
 		case "parity":
@@ -742,6 +755,82 @@ async function resolvePanel(ref: Extract<InputSetRef, { kind: "panel" }>): Promi
 		notes: [
 			`Benchmark panel ${version}, ${all.length} rows${isSubset ? ` filtered to ${inputs.length}` : ""}.`,
 			"Carries truth_type — report stratified by it rather than blended.",
+		],
+	}
+}
+
+/**
+ * Resolves the published 297-row open-truth rooftop panel committed under `docs/static/benchmarks/`.
+ */
+async function resolveOpenTruth(ref: Extract<InputSetRef, { kind: "open-truth" }>): Promise<ResolvedInputSet> {
+	const path = repoRootPath(OPEN_TRUTH_PANEL_RELATIVE_PATH)
+	const all = await readCorpus(path, "open-truth panel")
+
+	const filtered = all.filter((row) => {
+		if (ref.lane && (row.locale ?? "").toLowerCase() !== ref.lane.toLowerCase()) return false
+
+		if (ref.country && (row.country ?? "").toUpperCase() !== ref.country.toUpperCase()) return false
+
+		return true
+	})
+
+	const inputs: ResolvedInput[] = filtered.map((row, index) => {
+		const hasTruth = typeof row.truth_lat === "number" && typeof row.truth_lon === "number"
+		const laneLocale = row.locale ? OPEN_TRUTH_LANE_LOCALES[row.locale.toLowerCase()] : undefined
+
+		return resolvedInput({
+			id: row.id ?? String(index),
+			input: row.input ?? row.raw ?? "",
+			country: row.country || null,
+			routeCountry: routeCountry({ locale: laneLocale, country: row.country }),
+			truthLat: hasTruth ? row.truth_lat! : null,
+			truthLon: hasTruth ? row.truth_lon! : null,
+			truthType: row.truth_type || null,
+			toleranceM: typeof row.tolerance_m === "number" ? row.tolerance_m : null,
+		})
+	})
+
+	const isSubset = filtered.length !== all.length
+	const notCovered: string[] = []
+
+	if (isSubset && ref.lane) {
+		const excludedLanes = [...new Set(all.map((row) => row.locale))].filter(
+			(lane): lane is string =>
+				typeof lane === "string" && lane.length > 0 && lane.toLowerCase() !== ref.lane!.toLowerCase()
+		)
+
+		if (excludedLanes.length) {
+			notCovered.push(`lanes excluded: ${excludedLanes.join(", ")}`)
+		}
+	}
+
+	if (isSubset && ref.country) {
+		const excludedCountries = [...new Set(all.map((row) => row.country))].filter(
+			(country): country is string =>
+				typeof country === "string" && country.length > 0 && country.toUpperCase() !== ref.country!.toUpperCase()
+		)
+
+		if (excludedCountries.length) {
+			notCovered.push(`countries excluded: ${excludedCountries.join(", ")}`)
+		}
+	}
+
+	const slug = [ref.lane, ref.country].filter(isPresent).join("/")
+
+	return {
+		setID: slug ? `open-truth:${slug}` : "open-truth",
+		inputs,
+		n: inputs.length,
+		sha256: sha256Hex(inputs.map((row) => `${row.id}\t${row.input}`)),
+		selection: isSubset ? "subset" : "full",
+		populationN: isSubset ? all.length : null,
+		why: null,
+		notCovered,
+		hasTruth: coordinateTruthCounts(inputs),
+		corpusHash: null,
+		notes: [
+			`Published open-truth rooftop panel, ${all.length} rows${isSubset ? ` filtered to ${inputs.length}` : ""}.`,
+			"Recorded Pelias and Photon distances sit beside the panel in docs/static/benchmarks/open-truth-results.jsonl.",
 		],
 	}
 }

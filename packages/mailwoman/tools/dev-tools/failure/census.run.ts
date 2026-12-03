@@ -13,7 +13,7 @@ import { NeuralAddressClassifier } from "@mailwoman/neural"
 import { foldCaseWhitespace } from "@mailwoman/normalize/fold"
 import { JSONSpliterator } from "spliterator"
 
-import { PARITY_FIXTURES_V1_PATH, type ParityFixture } from "#tools/eval-harness/parity/corpus"
+import { PARITY_FIXTURES_PATH, type ParityFixture } from "#tools/eval-harness/parity/corpus"
 
 /**
  * Samples a failure class needs before it is listed rather than folded into the tail.
@@ -65,7 +65,7 @@ function looksMangled(gold: string, got: string): boolean {
 	return i === got.length && gold.length - got.length <= MAX_MISSING_TAIL_COMPONENTS
 }
 
-for await (const fixture of JSONSpliterator.fromAsync<ParityFixture>(PARITY_FIXTURES_V1_PATH)) {
+for await (const fixture of JSONSpliterator.fromAsync<ParityFixture>(PARITY_FIXTURES_PATH)) {
 	if (fixture.dropped || !fixture.expect) continue
 
 	const byTag = groupTuplesByTag(await classifier.parse(fixture.input, { postcodeRepair: true }))

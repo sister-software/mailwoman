@@ -17,20 +17,15 @@ FROM node:24-slim AS install
 
 WORKDIR /app
 
-# Pin the line you tested against. The published image uses "latest" on purpose, so that each rebuild
-# integration-tests the current release; a deployment usually wants the opposite.
-#
-# These pins are ahead of npm as this file is written: npm's latest is 8.6.0, this Dockerfile names
-# 8.7.0, and the build fails on `npm install` until 8.7.0 publishes. That gap is accepted, not
-# overlooked — pin the line you actually tested against, check `npm view mailwoman version` before you
-# build, and back the numbers off to the published line if you hit it first.
+# Pin the published line you tested against. Check `npm view mailwoman version` before building if you
+# want a newer release.
 RUN npm init -y >/dev/null \
 	&& npm install --omit=dev --no-audit --no-fund --loglevel=error \
-		mailwoman@8.7.0 \
-		@mailwoman/neural@8.7.0 \
-		@mailwoman/neural-weights-en-us@8.7.0 \
-		@mailwoman/resolver@8.7.0 \
-		@mailwoman/resolver-wof-sqlite@8.7.0 \
+		mailwoman@12.1.0 \
+		@mailwoman/neural@12.1.0 \
+		@mailwoman/neural-weights-en-us@12.1.0 \
+		@mailwoman/resolver@12.1.0 \
+		@mailwoman/resolver-wof-sqlite@12.1.0 \
 	&& npm cache clean --force
 
 # Drop the ONNX Runtime binaries this image can never load: the other two platforms, and the CUDA and

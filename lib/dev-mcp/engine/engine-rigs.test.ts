@@ -81,4 +81,18 @@ describe("normalizeRigResults", () => {
 
 		expect(top).toEqual({ name: null, kind: null, sourceID: null, lat: 2, lon: 1 })
 	})
+
+	it("normalizes standalone libpostal parse spans with null coordinates", () => {
+		const spans = normalizeRigResults("libpostal", [
+			{ label: "house_number", value: "350" },
+			{ label: "road", value: "5th ave" },
+		])
+
+		expect(spans).toEqual([
+			{ name: "350", kind: "house_number", sourceID: "libpostal", lat: null, lon: null },
+			{ name: "5th ave", kind: "road", sourceID: "libpostal", lat: null, lon: null },
+		])
+
+		expect(normalizeRigResults("libpostal", { error: "bad" })).toEqual([])
+	})
 })

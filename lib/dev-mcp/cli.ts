@@ -31,6 +31,7 @@ const repoRoot = values["repo-root"] ? resolvePath(values["repo-root"]) : repoRo
 const host = new WorkerHost({
 	workerPath: fileURLToPath(import.meta.resolve("#dev-mcp/worker")),
 	workerArgs: ["--repo-root", repoRoot, ...(values["max-resident"] ? ["--max-resident", values["max-resident"]] : [])],
+	cwd: repoRoot,
 })
 
 /**

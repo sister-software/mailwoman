@@ -167,6 +167,11 @@ export const INPUT_SET_SCHEMA = z
 			truth_type: z.string().optional(),
 		}),
 		z.object({
+			kind: z.literal("open-truth"),
+			lane: z.string().optional().describe("Optional lane filter, e.g. `en-us`, `fr-fr`, `de-de`, `eu-mixed`."),
+			country: z.string().optional(),
+		}),
+		z.object({
 			kind: z.literal("golden"),
 			version: z.string().optional(),
 			split: z.enum(["dev", "full"]).optional(),

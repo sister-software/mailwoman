@@ -12,9 +12,18 @@
  *   really two different tags landing on one label.
  */
 
+import { temporaryDirectory } from "@mailwoman/core/fs/temporary"
 import { describe, expect, it } from "vitest"
 
-import { diffSpans, SpanVerdict, type LabelledSpan } from "#dev-mcp/parse/compare"
+import {
+	diffSpans,
+	projectExpectedSpans,
+	readLibpostalCache,
+	SpanVerdict,
+	spansMatchExpected,
+	writeLibpostalCache,
+	type LabelledSpan,
+} from "#dev-mcp/parse/compare"
 
 function span(label: string, value: string, tag: string | null = null): LabelledSpan {
 	return { label, value, tag }
@@ -77,5 +86,59 @@ describe("diffSpans", () => {
 			mailwoman: "St Andrew Undershaft Church",
 			libpostal: "st mary axe",
 		})
+	})
+})
+
+describe("projectExpectedSpans and spansMatchExpected", () => {
+	it("projects both string and string-array expectations into libpostal labels and compares case-folded", () => {
+		const expected = projectExpectedSpans({
+			house_number: ["350"],
+			street: ["5th Ave"],
+			locality: "New York",
+			region: "NY",
+		})
+
+		expect(expected).toEqual([
+			{ label: "house_number", value: "350", tag: "house_number" },
+			{ label: "road", value: "5th Ave", tag: "street" },
+			{ label: "city", value: "New York", tag: "locality" },
+			{ label: "state", value: "NY", tag: "region" },
+		])
+
+		expect(
+			spansMatchExpected(
+				[span("house_number", "350"), span("road", "5th ave"), span("city", "new york"), span("state", "ny")],
+				expected
+			)
+		).toBe(true)
+
+		expect(
+			spansMatchExpected(
+				[span("house_number", "350"), span("road", "5th ave"), span("city", "brooklyn"), span("state", "ny")],
+				expected
+			)
+		).toBe(false)
+	})
+})
+
+describe("libpostal disk cache", () => {
+	it("round-trips cached spans by declared version", async () => {
+		await using dir = await temporaryDirectory("mwdev-lp-cache-")
+		const version = "pelias/libpostal-service@test"
+
+		expect((await readLibpostalCache(version, dir.path())).size).toBe(0)
+
+		const entries = new Map<string, LabelledSpan[]>([
+			["350 5th Ave, New York, NY 10118", [span("house_number", "350"), span("road", "5th ave")]],
+		])
+
+		await writeLibpostalCache(version, entries, dir.path())
+
+		const loaded = await readLibpostalCache(version, dir.path())
+
+		expect(loaded.get("350 5th Ave, New York, NY 10118")).toEqual([
+			span("house_number", "350"),
+			span("road", "5th ave"),
+		])
 	})
 })

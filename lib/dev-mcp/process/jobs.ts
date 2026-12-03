@@ -116,7 +116,22 @@ function appendCapped(existing: string, chunk: string): string {
 
 export class JobRegistry {
 	readonly #jobs = new Map<string, Job>()
+	readonly #jsonJobs = new Set<string>()
 	#counter = 0
+
+	/**
+	 * Marks a job whose stdout is a single JSON report so `mwdev_job` returns it parsed.
+	 */
+	markJSON(jobID: string): void {
+		this.#jsonJobs.add(jobID)
+	}
+
+	/**
+	 * Returns whether `jobID` was registered as emitting a JSON report on stdout.
+	 */
+	isJSON(jobID: string): boolean {
+		return this.#jsonJobs.has(jobID)
+	}
 
 	/**
 	 * Spawn a child and track it, returning immediately rather than awaiting the child.

@@ -44,6 +44,11 @@ process.on("message", async (message) => {
 			return
 		}
 
+		if (message.name === "pwd") {
+			process.send({ type: "result", id: message.id, ok: true, value: process.cwd() })
+			return
+		}
+
 		process.send({ type: "result", id: message.id, ok: true, value: message.args })
 	}
 })
@@ -203,5 +208,21 @@ describe("WorkerHost lifecycle", () => {
 		await vi.waitFor(async () => expect(await spawnCount(counter)).toBe(1))
 		await expect(host.call("echo", {})).resolves.toBe(1)
 		await starting
+	}, 30_000)
+
+	it("preserves cwd on initial start and across restart so the worker resolves the repository .env", async () => {
+		await writeTools({ type: "object", properties: {} })
+
+		await using host = new WorkerHost({
+			workerPath: STUB_PATH,
+			workerArgs: [TOOLS_PATH, JOBS_PATH],
+			cwd: STUB_DIR.path(),
+		})
+
+		await host.start()
+		await expect(host.call("pwd", {})).resolves.toBe(STUB_DIR.path().toString())
+
+		await host.restart()
+		await expect(host.call("pwd", {})).resolves.toBe(STUB_DIR.path().toString())
 	}, 30_000)
 })

@@ -25,14 +25,27 @@
  */
 
 import { APIClient } from "@mailwoman/core/api"
+import { sha256Hex } from "@mailwoman/core/crypto/hash"
+import { cacheRootPathBuilder } from "@mailwoman/core/data-root"
 import type { AddressTree } from "@mailwoman/core/decoder"
+import { readLocalJSONFile } from "@mailwoman/core/fs/readers"
+import { pathExists } from "@mailwoman/core/fs/readers/stat"
+import { writeLocalJSONFile } from "@mailwoman/core/fs/writers"
 import { stringifyJSON } from "@mailwoman/core/values/json"
 import { COMPONENT_TO_LIBPOSTAL, toLibpostalComponents, treeToParseMatches } from "@mailwoman/libpostal"
 import { foldCaseWhitespace } from "@mailwoman/normalize/fold"
+import type { PathBuilderLike } from "path-ts"
 
 import { assertScorableEndpoint, EXTERNAL_ARM_MIN_REQUEST_INTERVAL_MS } from "#dev-mcp/arms/external-arm"
 
 const PARSE_TIMEOUT_MS = 15_000
+
+/**
+ * Shorter request pacing for a local loopback libpostal container so a 1,400-row board completes in seconds.
+ */
+const LOOPBACK_PARSE_MIN_REQUEST_INTERVAL_MS = 5
+
+const LOOPBACK_HOSTS = new Set(["127.0.0.1", "localhost", "::1", "[::1]"])
 
 export interface LabelledSpan {
 	label: string
@@ -74,6 +87,7 @@ export interface SpanDiff {
 export interface ParseComparisonRow {
 	id: string
 	input: string
+	locale?: string
 	mailwoman: LabelledSpan[]
 	libpostal: LabelledSpan[] | null
 	/**
@@ -83,6 +97,9 @@ export interface ParseComparisonRow {
 	libpostal_error: string | null
 	diff: SpanDiff[]
 	agrees: boolean
+	expected?: LabelledSpan[] | null
+	mailwoman_matches_truth?: boolean | null
+	libpostal_matches_truth?: boolean | null
 }
 
 /**
@@ -121,15 +138,106 @@ export function mailwomanSpans(tree: AddressTree): LabelledSpan[] {
  * Paced and mapped the way every other http caller in this repo is.
  */
 export function libpostalClient(endpoint: string): APIClient {
+	const scorable = assertScorableEndpoint(endpoint)
+	const hostname = new URL(scorable).hostname
+
+	const minRequestIntervalMs = LOOPBACK_HOSTS.has(hostname)
+		? LOOPBACK_PARSE_MIN_REQUEST_INTERVAL_MS
+		: EXTERNAL_ARM_MIN_REQUEST_INTERVAL_MS
+
 	return new APIClient({
 		displayName: "libpostal-parse",
-		minRequestIntervalMs: EXTERNAL_ARM_MIN_REQUEST_INTERVAL_MS,
+		minRequestIntervalMs,
 		axios: {
-			baseURL: assertScorableEndpoint(endpoint),
+			baseURL: scorable,
 			timeout: PARSE_TIMEOUT_MS,
 			headers: { "User-Agent": "mailwoman-dev-mcp" },
 		},
 	})
+}
+
+/**
+ * Projects a fixture's expected component map (`Record<tag, value | values[]>`)
+ * into libpostal's label vocabulary.
+ */
+export function projectExpectedSpans(expect: Readonly<Record<string, string | readonly string[]>>): LabelledSpan[] {
+	const spans: LabelledSpan[] = []
+
+	for (const [tag, raw] of Object.entries(expect)) {
+		const label = (COMPONENT_TO_LIBPOSTAL as Record<string, string>)[tag] ?? tag
+		const values = Array.isArray(raw) ? raw : [raw]
+
+		for (const value of values) {
+			if (typeof value === "string" && value.trim().length) {
+				spans.push({ label, value, tag })
+			}
+		}
+	}
+
+	return spans
+}
+
+/**
+ * Returns whether `actual` matches `expected` across every projected libpostal label
+ * after case/whitespace folding.
+ */
+export function spansMatchExpected(actual: readonly LabelledSpan[], expected: readonly LabelledSpan[]): boolean {
+	return diffSpans(actual, expected).every((entry) => entry.verdict === SpanVerdict.Agree)
+}
+
+interface LibpostalCacheFile {
+	schema_version: 1
+	version: string
+	entries: Record<string, LabelledSpan[]>
+}
+
+/**
+ * Returns the disk cache path for a caller-declared libpostal version.
+ */
+function libpostalCachePath(version: string, cacheRoot?: PathBuilderLike): PathBuilderLike {
+	const key = sha256Hex(version.trim()).slice(0, 16)
+	const root = cacheRoot ?? cacheRootPathBuilder("dev-mcp", "libpostal-parse")
+
+	return typeof root === "function" ? root(`${key}.json`) : `${root.toString()}/${key}.json`
+}
+
+/**
+ * Reads cached libpostal parse spans keyed by raw address string for `version`, or an empty map when absent.
+ */
+export async function readLibpostalCache(
+	version: string,
+	cacheRoot?: PathBuilderLike
+): Promise<Map<string, LabelledSpan[]>> {
+	const path = libpostalCachePath(version, cacheRoot)
+
+	if (!(await pathExists(path))) return new Map()
+
+	const parsed = await readLocalJSONFile<LibpostalCacheFile>(path)
+
+	if (parsed?.schema_version !== 1 || typeof parsed.entries !== "object" || parsed.entries === null) {
+		return new Map()
+	}
+
+	return new Map(Object.entries(parsed.entries))
+}
+
+/**
+ * Persists cached libpostal parse spans keyed by raw address string for `version`.
+ */
+export async function writeLibpostalCache(
+	version: string,
+	entries: ReadonlyMap<string, LabelledSpan[]>,
+	cacheRoot?: PathBuilderLike
+): Promise<void> {
+	const path = libpostalCachePath(version, cacheRoot)
+
+	const payload: LibpostalCacheFile = {
+		schema_version: 1,
+		version,
+		entries: Object.fromEntries(entries),
+	}
+
+	await writeLocalJSONFile(payload, path)
 }
 
 /**
