@@ -15,13 +15,17 @@
  *   puts it under the example chips. a MapLibre corner control cannot sit in that column.
  */
 
+import { UnderseaTileSetID } from "@mailwoman/cartographer/base/undersea"
+import type { GeoJSONSource } from "maplibre-gl"
 import type React from "react"
 import { lazy, Suspense, useEffect } from "react"
 import { useMap } from "react-map-gl/maplibre"
 
+import { PRODUCTION_CONFIG } from "#config"
 import { registerMemoryMap } from "#memory/ledger"
 import { useMemoryProfile } from "#memory/profile"
 import { pageSearchParam } from "#routes"
+import { loadUnderseaAsset } from "#runtime/undersea"
 
 import { CompactBuildings } from "../scene/CompactBuildings.tsx"
 import { CameraPermalink } from "./CameraPermalink.tsx"
@@ -58,6 +62,43 @@ export const MapControls: React.FC<{ devMode: boolean; runtimeReady: boolean }> 
 
 	// The Developer sheet's memory readout counts this map's tiles.
 	useEffect(() => (map ? registerMemoryMap(map) : undefined), [map])
+
+	// Feed MapLibre's undersea GeoJSON source from the single shared `loadUnderseaAsset` fetch
+	// so `undersea-features.geojson` isn't downloaded and parsed a second time by the map worker.
+	useEffect(() => {
+		if (!map) return
+
+		let active = true
+		let loaded: Awaited<ReturnType<typeof loadUnderseaAsset>> | null = null
+
+		const apply = () => {
+			if (!active || !loaded) return
+
+			const source = map.getSource(UnderseaTileSetID) as GeoJSONSource | undefined
+
+			if (source && typeof source.setData === "function") {
+				source.setData(loaded)
+				map.off("styledata", apply)
+			}
+		}
+
+		void loadUnderseaAsset(PRODUCTION_CONFIG.underseaFeaturesURL)
+			.then((asset) => {
+				if (!active) return
+				loaded = asset
+				apply()
+
+				if (!map.getSource(UnderseaTileSetID)) {
+					map.on("styledata", apply)
+				}
+			})
+			.catch(() => {})
+
+		return () => {
+			active = false
+			map.off("styledata", apply)
+		}
+	}, [map])
 
 	return (
 		<>

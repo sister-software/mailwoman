@@ -37,6 +37,7 @@ import { bytesPerTileset, type ThreeDBudget } from "#memory/device-tier"
 import { beginThreeDPhase } from "#memory/profile"
 import { pageTilesetParam } from "#routes"
 import { DWELL_MIN_PITCH, DWELL_MS, type DwellCriteria, useCameraDwell } from "#scene/camera-dwell"
+import { LANDMARK_MODEL_CACHE_LIMIT, LandmarkModelCache } from "#scene/landmark-cache"
 
 import { byteRGB } from "./compact-buildings/decode.ts"
 import {
@@ -584,16 +585,19 @@ export const Scene3D: React.FC<{ runtimeReady: boolean; budget: ThreeDBudget }> 
 		const modeledFootprints = new Set<string | number>()
 		const keptCityModels = new Set<string>()
 		// Each converted landmark model by landmark id, or `null` while it downloads or after it failed.
-		const landmarkModels = new Map<string, LandmarkModelMesh | null>()
+		// Bounded LRU eviction drops off-screen meshes so deck.gl disposes their
+		// GPU buffers and CPU typed arrays.
+		const landmarkModels = new LandmarkModelCache<LandmarkModelMesh>(LANDMARK_MODEL_CACHE_LIMIT)
+		let nearLandmarkIDs = new Set<string>()
 		let drawnSize = -1
 		let drawnProps = -1
 		let drawnCityModels: string | null = null
 		let drawnTilesets = new Set<string>()
 		let changed = true
 
-		// The entry is set before the download, so each model downloads once per mount.
+		// The entry is set before the download, so each model downloads once while resident.
 		const loadLandmarkModel = (landmark: Landmark & { model: LandmarkGLBModel }) => {
-			landmarkModels.set(landmark.id, null)
+			landmarkModels.markLoading(landmark.id)
 
 			void fetch(new URL(landmark.model.path, PRODUCTION_CONFIG.tileWorkerURL))
 				.then((response) => {
@@ -604,10 +608,14 @@ export const Scene3D: React.FC<{ runtimeReady: boolean; budget: ThreeDBudget }> 
 				.then((bytes) => {
 					const { positions, indices } = readLandmarkMesh(new Uint8Array(bytes))
 
-					landmarkModels.set(landmark.id, {
-						attributes: { positions: { value: positions, size: 3 } },
-						indices: { value: indices, size: 1 },
-					})
+					landmarkModels.setLoaded(
+						landmark.id,
+						{
+							attributes: { positions: { value: positions, size: 3 } },
+							indices: { value: indices, size: 1 },
+						},
+						nearLandmarkIDs
+					)
 
 					changed = true
 					schedule()
@@ -649,15 +657,23 @@ export const Scene3D: React.FC<{ runtimeReady: boolean; budget: ThreeDBudget }> 
 
 			const landmarksNear = LANDMARKS.filter((landmark) => nearView(map, landmark.anchor))
 
+			nearLandmarkIDs = new Set(landmarksNear.map((landmark) => landmark.id))
+
 			// While the models fade in, the footprints under them stay drawn, so the two cross-fade.
 			markModeledFootprints(map, opacity === 1 ? cityModels : [], landmarksNear, modeledFootprints)
 
 			if (map.getZoom() >= LANDMARK_MODEL_MIN_ZOOM) {
 				for (const landmark of landmarksNear.filter(isGLBLandmark)) {
-					if (!landmarkModels.has(landmark.id)) {
+					if (landmarkModels.has(landmark.id)) {
+						landmarkModels.touch(landmark.id)
+					} else {
 						loadLandmarkModel(landmark)
 					}
 				}
+			}
+
+			if (landmarkModels.evictOverflow(nearLandmarkIDs).length) {
+				changed = true
 			}
 
 			if (!changed && drawnSize === trees.size && drawnProps === props.size && drawnCityModels === cityModelKey) return
@@ -824,6 +840,7 @@ export const Scene3D: React.FC<{ runtimeReady: boolean; budget: ThreeDBudget }> 
 		return () => {
 			cancelAnimationFrame(frame)
 			scheduleRef.current = null
+			landmarkModels.clear()
 			map.off("sourcedata", schedule)
 			map.off("moveend", schedule)
 			map.off("zoom", scheduleFade)

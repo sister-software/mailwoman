@@ -363,6 +363,40 @@ describe("WebONNXRunner feed construction (mocked session)", () => {
 
 		expect(order).toEqual(["run finished", "released"])
 	})
+
+	test("clears ort.env.wasm.wasmBinary after the first session initializes", async () => {
+		const ort = await import("onnxruntime-web/wasm")
+		const wasmBytes = new Uint8Array([0, 97, 115, 109])
+		let seenDuringCreate: unknown = null
+
+		sessionCreateMock.mockImplementationOnce(async () => {
+			seenDuringCreate = ort.env.wasm.wasmBinary
+
+			return {
+				inputNames: ["input_ids", "attention_mask"],
+				run: vi.fn(async () => ({
+					logits: { data: new Float32Array(SEQ * 3), dims: [1, SEQ, 3] },
+				})),
+				release: vi.fn(async () => {}),
+			}
+		})
+
+		const runner = await WebONNXRunner.fromBytes(new Uint8Array([1]), {
+			wasmBinary: Promise.resolve(wasmBytes),
+		})
+
+		await runner.infer([5])
+
+		expect(seenDuringCreate).toBe(wasmBytes)
+		expect(ort.env.wasm.wasmBinary).toBeUndefined()
+
+		// A second session in the same runtime doesn't retain wasmBinary either.
+		mockSession(["input_ids", "attention_mask"])
+		const second = await WebONNXRunner.fromBytes(new Uint8Array([2]))
+
+		await second.infer([6])
+		expect(ort.env.wasm.wasmBinary).toBeUndefined()
+	})
 })
 
 describe("defaultGazetteerLexiconURL", () => {

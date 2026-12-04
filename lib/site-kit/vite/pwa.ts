@@ -45,6 +45,14 @@ export interface PWAIdentity {
 	 */
 	maskableIcon?: string
 	screenshots?: ManifestOptions["screenshots"]
+	/**
+	 * Glob patterns omitted from Workbox's install-time precache manifest.
+	 *
+	 * Sites with a runtime `/assets/*` cache route can exclude lazy chunks
+	 * (such as 3D scenes, decoders, point readers, and dedicated workers)
+	 * so first-visit install downloads only the core shell.
+	 */
+	precacheIgnores?: string[]
 }
 
 /**
@@ -67,6 +75,7 @@ export function installablePWA(identity: PWAIdentity): Partial<VitePWAOptions> {
 		registerType: "prompt",
 		injectManifest: {
 			globPatterns: ["**/*.{js,css,html,svg,png,webmanifest}"],
+			...(identity.precacheIgnores?.length ? { globIgnores: identity.precacheIgnores } : {}),
 			maximumFileSizeToCacheInBytes: MAX_PRECACHE_FILE_BYTES,
 		},
 		manifest: {

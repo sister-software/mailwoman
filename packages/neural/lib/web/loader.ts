@@ -7,6 +7,7 @@ import { stringifyJSON } from "@mailwoman/core/values/json"
 import { isPresent } from "@mailwoman/core/values/objects"
 import { PostcodeBinaryLookup } from "@mailwoman/postcode/binary-resolver"
 import { PostcodePrefixIndexLookup } from "@mailwoman/postcode/prefix"
+import type { QueryShape } from "@mailwoman/postcode/recognizer/query-shape"
 
 import { type AnchorLookup, BinaryAnchorLookup } from "#channels/anchor-inference"
 import { type CountryLexicon, parseCountryLexicon } from "#channels/country-inference"
@@ -105,8 +106,12 @@ export interface LoadResult {
 	 * country detected from `text`, or `null` when none matches.
 	 *
 	 * A locale or country code in `opts.country` skips detection for that call.
+	 * A precomputed `opts.queryShape` avoids recomputing the query shape.
 	 */
-	selectPairIndexForText: (text: string, opts?: { country?: string }) => PlacetypePairPriorOpts | null
+	selectPairIndexForText: (
+		text: string,
+		opts?: { country?: string; queryShape?: QueryShape }
+	) => PlacetypePairPriorOpts | null
 }
 
 /**

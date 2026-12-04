@@ -33,7 +33,10 @@ export interface OverlayLayersProps {
 }
 
 /**
- * Render each overlay as one `<Source>` and its `<Layer>`s, honoring the `visible` flag via `visibility`.
+ * Render each visible overlay as one `<Source>` and its `<Layer>`s.
+ *
+ * Overlays with `visible === false` mount neither `<Source>` nor `<Layer>` so hidden
+ * overlays never fetch TileJSON or tiles until the host activates them.
  */
 export function OverlayLayers({ overlays, beforeID }: OverlayLayersProps): ReactNode {
 	if (!overlays || !overlays.length) return null
@@ -41,7 +44,7 @@ export function OverlayLayers({ overlays, beforeID }: OverlayLayersProps): React
 	return (
 		<>
 			{overlays.map((overlay) => {
-				const visibility = overlay.visible === false ? "none" : "visible"
+				if (overlay.visible === false) return null
 
 				return (
 					<Fragment key={overlay.id}>
@@ -51,7 +54,7 @@ export function OverlayLayers({ overlays, beforeID }: OverlayLayersProps): React
 								key={layer.id}
 								{...layer}
 								{...(beforeID ? { beforeId: beforeID } : {})}
-								layout={{ ...layer.layout, visibility }}
+								layout={{ visibility: "visible", ...layer.layout }}
 							/>
 						))}
 					</Fragment>

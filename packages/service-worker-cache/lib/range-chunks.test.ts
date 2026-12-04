@@ -220,6 +220,113 @@ describe("createRangeChunkHandler", () => {
 		expect(response.status).toBe(206)
 		expect((await response.arrayBuffer()).byteLength).toBe(100)
 	})
+
+	test("evicts least-recently-used entries past maxEntries and refreshes recency on cache hit", async () => {
+		const storage = new MemoryCacheStorage()
+
+		const fetchStub = vi.fn<typeof fetch>(async (input) => {
+			const req = input instanceof Request ? input : new Request(input)
+			const match = /^bytes=(\d+)-(\d+)$/u.exec(req.headers.get("range") ?? "")!
+
+			return partial(Number(match[1]), Number(match[2]))
+		})
+
+		const handler = createRangeChunkHandler({
+			cacheName: CACHE_NAME,
+			cacheStorage: storage,
+			fetch: fetchStub,
+			maxEntries: 2,
+		})
+
+		await handler.handle(rangeRequest(0, 99))
+		await handler.handle(rangeRequest(100, 199))
+		// Touch 0-99 so 100-199 becomes the least recently used chunk.
+		await handler.handle(rangeRequest(0, 99))
+		expect(fetchStub).toHaveBeenCalledTimes(2)
+
+		await handler.handle(rangeRequest(200, 299))
+
+		const keys = [...(storage.caches.get(CACHE_NAME)?.entries.keys() ?? [])]
+
+		expect(keys).toEqual([rangeChunkKey(FILE, 0, 99), rangeChunkKey(FILE, 200, 299)])
+	})
+
+	test("evicts oldest chunks when aggregate stored bytes exceed maxBytes", async () => {
+		const storage = new MemoryCacheStorage()
+
+		const fetchStub = vi.fn<typeof fetch>(async (input) => {
+			const req = input instanceof Request ? input : new Request(input)
+			const match = /^bytes=(\d+)-(\d+)$/u.exec(req.headers.get("range") ?? "")!
+
+			return partial(Number(match[1]), Number(match[2]))
+		})
+
+		const handler = createRangeChunkHandler({
+			cacheName: CACHE_NAME,
+			cacheStorage: storage,
+			fetch: fetchStub,
+			maxBytes: 250,
+		})
+
+		await handler.handle(rangeRequest(0, 99))
+		await handler.handle(rangeRequest(100, 199))
+		await handler.handle(rangeRequest(200, 299))
+
+		const keys = [...(storage.caches.get(CACHE_NAME)?.entries.keys() ?? [])]
+
+		expect(keys).toEqual([rangeChunkKey(FILE, 100, 199), rangeChunkKey(FILE, 200, 299)])
+	})
+
+	test("purges the cache and retries once on QuotaExceededError when purgeOnQuotaError is set", async () => {
+		const storage = new MemoryCacheStorage()
+		const cache = await storage.open(CACHE_NAME)
+
+		await cache.put(rangeChunkKey(FILE, 0, 99), new Response(new Uint8Array(100), { status: 200 }))
+
+		const originalPut = cache.put.bind(cache)
+		let throwQuotaOnce = true
+
+		cache.put = async (request, response) => {
+			if (throwQuotaOnce) {
+				throwQuotaOnce = false
+				throw new DOMException("quota", "QuotaExceededError")
+			}
+
+			return originalPut(request, response)
+		}
+
+		const fetchStub = vi.fn(async () => partial(100, 199))
+
+		const handler = createRangeChunkHandler({
+			cacheName: CACHE_NAME,
+			cacheStorage: storage,
+			fetch: fetchStub,
+			purgeOnQuotaError: true,
+		})
+
+		const response = await handler.handle(rangeRequest(100, 199))
+
+		expect(response.status).toBe(206)
+
+		const keys = [...(storage.caches.get(CACHE_NAME)?.entries.keys() ?? [])]
+
+		expect(keys).toEqual([rangeChunkKey(FILE, 100, 199)])
+	})
+
+	test("caches embeddings.rows byte ranges for offline replay", async () => {
+		const storage = new MemoryCacheStorage()
+		const rowsURL = "https://public.example.test/mailwoman/en-us/v12.2.0/embeddings.rows"
+		const fetchStub = vi.fn(async () => partial(32, 287))
+		const handler = createRangeChunkHandler({ cacheName: CACHE_NAME, cacheStorage: storage, fetch: fetchStub })
+
+		const first = await handler.handle(rangeRequest(32, 287, rowsURL))
+		const second = await handler.handle(rangeRequest(32, 287, rowsURL))
+
+		expect(fetchStub).toHaveBeenCalledTimes(1)
+		expect(first.status).toBe(206)
+		expect(second.status).toBe(206)
+		expect(storage.caches.get(CACHE_NAME)?.entries.has(rangeChunkKey(rowsURL, 32, 287))).toBe(true)
+	})
 })
 
 describe("createRangeGuardHandler", () => {

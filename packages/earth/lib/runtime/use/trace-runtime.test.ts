@@ -3,18 +3,22 @@
 
 import { afterAll, afterEach, describe, expect, test, vi } from "vitest"
 
-const { loadReleaseAssetsMock, openEarthRangeDatabaseMock, openRangeDatabaseMock } = vi.hoisted(() => ({
-	loadReleaseAssetsMock: vi.fn(),
-	openEarthRangeDatabaseMock: vi.fn(),
-	openRangeDatabaseMock: vi.fn(),
-}))
+const { loadReleaseMock, traceMock, releaseMock, terminateMock, openEarthRangeDatabaseMock, openRangeDatabaseMock } =
+	vi.hoisted(() => ({
+		loadReleaseMock: vi.fn(),
+		traceMock: vi.fn(),
+		releaseMock: vi.fn(),
+		terminateMock: vi.fn(),
+		openEarthRangeDatabaseMock: vi.fn(),
+		openRangeDatabaseMock: vi.fn(),
+	}))
 
 let capturedLoadAssets: ((release: unknown, ctx: unknown) => Promise<unknown>) | null = null
 
 vi.mock("react", () => ({
 	useCallback: <T extends (...args: never[]) => unknown>(fn: T): T => fn,
 	useEffect: () => {},
-	useMemo: <T>(factory: () => T): T => factory(),
+	useRef: <T>(initial: T) => ({ current: initial }),
 }))
 
 vi.mock("@mailwoman/react", () => ({
@@ -33,12 +37,14 @@ vi.mock("@mailwoman/react", () => ({
 	},
 }))
 
-vi.mock("onnxruntime-web/ort-wasm-simd-threaded.wasm?url", () => ({
-	default: "/assets/ort-wasm-simd-threaded.wasm",
-}))
-
-vi.mock("mailwoman/browser-runtime/load-assets", () => ({
-	loadReleaseAssets: loadReleaseAssetsMock,
+vi.mock("#runtime/parser/factory", () => ({
+	resolveORTWASMURL: () => "/assets/ort-wasm-simd-threaded.wasm",
+	spawnParserWorker: () => ({
+		loadRelease: loadReleaseMock,
+		trace: traceMock,
+		release: releaseMock,
+		terminate: terminateMock,
+	}),
 }))
 
 vi.mock("#runtime/range-database", () => ({
@@ -68,18 +74,24 @@ const { useTraceRuntime } = await import("#runtime/use/trace-runtime")
 
 afterEach(() => {
 	capturedLoadAssets = null
-	loadReleaseAssetsMock.mockReset()
+	loadReleaseMock.mockReset()
+	traceMock.mockReset()
+	releaseMock.mockReset()
+	terminateMock.mockReset()
 	openEarthRangeDatabaseMock.mockReset()
 	openRangeDatabaseMock.mockReset()
 })
 
 describe("useTraceRuntime", () => {
-	test("loads the classifier without gazetteer options and never opens candidate.db", async () => {
-		loadReleaseAssetsMock.mockResolvedValue({
-			classifier: { traceParse: async () => null },
+	test("loads the classifier in the Parser Web Worker and never opens candidate.db", async () => {
+		loadReleaseMock.mockResolvedValue({
 			modelBytes: 1024,
-			lookup: null,
-			release: async () => {},
+			backend: "wasm (1 MB int8)",
+			fstActive: true,
+			fstProvenance: null,
+			supportsTrace: true,
+			hasAnchorLookup: false,
+			calibrationTable: null,
 		})
 
 		useTraceRuntime()
@@ -97,15 +109,8 @@ describe("useTraceRuntime", () => {
 
 		await capturedLoadAssets!(release, ctx)
 
-		expect(loadReleaseAssetsMock).toHaveBeenCalledTimes(1)
-
-		const options = loadReleaseAssetsMock.mock.calls[0]![2] as {
-			gazetteer?: unknown
-			ortWASMURL?: string
-		}
-
-		expect(options.ortWASMURL).toBe("/assets/ort-wasm-simd-threaded.wasm")
-		expect(options.gazetteer).toBeUndefined()
+		expect(loadReleaseMock).toHaveBeenCalledTimes(1)
+		expect(loadReleaseMock.mock.calls[0]?.[2]).toEqual({ ortWASMURL: "/assets/ort-wasm-simd-threaded.wasm" })
 		expect(openEarthRangeDatabaseMock).not.toHaveBeenCalled()
 		expect(openRangeDatabaseMock).not.toHaveBeenCalled()
 	})

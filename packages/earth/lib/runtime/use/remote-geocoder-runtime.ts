@@ -158,7 +158,7 @@ export function useRemoteGeocoderRuntime(
 	fallback: LocalFallback | null = null
 ): GeocoderRuntimeHandle {
 	const mapStyle = useEarthMapStyle(config)
-	const overlays = useEarthOverlays(config)
+	const { overlays, activateOverlay } = useEarthOverlays(config)
 	const geoBias = useGeoBias()
 	const [engine, setEngine] = useState<EngineStamp | null>(null)
 	const [answeredInBrowser, setAnsweredInBrowser] = useState(false)
@@ -318,5 +318,6 @@ export function useRemoteGeocoderRuntime(
 		reloadModel: null,
 		lookupWikidataID,
 		lookupAncestors,
+		activateOverlay,
 	}
 }

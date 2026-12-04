@@ -4,25 +4,24 @@
 /**
  *   `<Compare>` — the host-side compare panel, injected into the geocoder via `GeocoderPanels.compare`.
  *
- *   The package owns only the compare toggle + version selection (`useCompareState`);
- *   the second parse stays host-side by design, so this component loads its own compare
- *   classifier and re-parses the current input whenever the primary result changes —
- *   then renders the `<VersionCompare>` diff.
+ *   The package owns only the compare toggle and version selection (`useCompareState`).
+ *   This component spawns a dedicated Parser Web Worker for the comparison release under
+ *   `guardHeavyPhase(HeavyPhase.Model)` and `verifyingFetch`, re-parses the current
+ *   input whenever the primary result changes, and terminates the worker immediately
+ *   when closed so its WASM heap returns to the browser.
  */
 
 import type { ParseResult } from "@mailwoman/core/pipeline/client-result"
-import { DEFAULT_LOCALE, runClassifyStage, type SelectPairIndex } from "mailwoman/browser-runtime/classify"
-import { fetchWithRetry } from "mailwoman/browser-runtime/fetch"
-import {
-	fetchPairIndexManifest,
-	postcodeAnchorFilesOf,
-	postcodePrefixFilesOf,
-	type ReleaseInfo,
-} from "mailwoman/browser-runtime/manifest"
-import { neuralClassifierLoadURLs, PAIR_INDEX_VERSION } from "mailwoman/browser-runtime/resources"
-import type { MailwomanClassifierLike } from "mailwoman/browser-runtime/types"
+import { DEFAULT_LOCALE } from "mailwoman/browser-runtime/classify"
+import { silentAssetProgress } from "mailwoman/browser-runtime/family-bundles"
+import type { ReleaseInfo } from "mailwoman/browser-runtime/manifest"
+import type { ParserWorkerClient } from "mailwoman/browser-runtime/parser-worker/client"
 import type React from "react"
 import { useEffect, useState } from "react"
+
+import { HeavyPhase } from "#memory/crash-guard"
+import { guardHeavyPhase } from "#memory/profile"
+import { resolveORTWASMURL, spawnParserWorker } from "#runtime/parser/factory"
 
 import { VersionCompare } from "./VersionCompare/VersionCompare.tsx"
 
@@ -44,36 +43,43 @@ export interface CompareProps {
 	 */
 	primaryVersion: string
 	/**
-	 * The selectable releases (for the compare release's postcode-anchor assets).
+	 * The selectable releases (for the compare release's postcode-anchor and integrity metadata).
 	 */
 	releases: ReleaseInfo[]
 }
 
 /**
- * A loaded comparison classifier and the pair-index selector its load returned.
+ * Fallback release descriptor when a compare version isn't listed in `releases`.
  */
-interface CompareClassifier {
-	classifier: MailwomanClassifierLike
-	selectPairIndex: SelectPairIndex | null
+function fallbackRelease(version: string): ReleaseInfo {
+	return {
+		version,
+		label: version,
+		description: "",
+		modelSize: "?",
+		tokenizerVocab: 0,
+		steps: 0,
+		hasFST: false,
+		hasWOFDB: false,
+	}
 }
 
 /**
- * Load a compare classifier + re-parse the current input, rendering the side-by-side `<VersionCompare>`.
+ * Load a compare classifier in its own Parser Web Worker and re-parse the current input,
+ * rendering the side-by-side `<VersionCompare>`.
  */
 export const Compare: React.FC<CompareProps> = ({ primary, compareMode, compareVersion, primaryVersion, releases }) => {
-	const [classifier, setClassifier] = useState<CompareClassifier | null>(null)
+	const [workerClient, setWorkerClient] = useState<ParserWorkerClient | null>(null)
 	const [backend, setBackend] = useState<string>("")
 	const [loading, setLoading] = useState(false)
 	const [error, setError] = useState<string | null>(null)
 	const [compareResult, setCompareResult] = useState<ParseResult | null>(null)
 
-	// Load the compare classifier when compare mode + a compare version are active.
-	// The load-state reset marks the lifecycle boundary for a different requested classifier.
-
+	// Load the compare classifier in a dedicated worker when compare mode and a compare version are active.
 	useEffect(() => {
 		if (!compareMode || !compareVersion) {
-			// oxlint-disable-next-line react/set-state-in-effect -- A disabled comparison must release its version-scoped classifier immediately.
-			setClassifier(null)
+			// oxlint-disable-next-line react/set-state-in-effect -- A disabled comparison must clear its version-scoped worker state immediately.
+			setWorkerClient(null)
 			setCompareResult(null)
 			setError(null)
 			setBackend("")
@@ -82,64 +88,38 @@ export const Compare: React.FC<CompareProps> = ({ primary, compareMode, compareV
 		}
 
 		let cancelled = false
-		const release = releases.find((r) => r.version === compareVersion)
-		// The loaded classifier's wasm heap outlives the JavaScript object, so cleanup releases it explicitly.
-		let releaseLoaded: (() => Promise<void>) | undefined
+		const abortController = new AbortController()
+		const client = spawnParserWorker()
+		const release = releases.find((r) => r.version === compareVersion) ?? fallbackRelease(compareVersion)
 
 		void (async () => {
 			try {
-				setClassifier(null)
+				setWorkerClient(null)
 				setCompareResult(null)
 				setError(null)
 				setLoading(true)
 				setBackend("")
 
-				const { loadNeuralClassifierFromURLs } = await import("@mailwoman/neural/web/loader")
-
-				// The same generation manifest the primary classifier read, served from the browser's cache.
-				const pairIndexManifest = await fetchPairIndexManifest(PAIR_INDEX_VERSION)
-
-				const {
-					classifier: cls,
-					diagnostics,
-					selectPairIndexForText,
-					release: releaseClassifier,
-				} = (await loadNeuralClassifierFromURLs({
-					...neuralClassifierLoadURLs(DEFAULT_LOCALE, compareVersion, {
-						postcodeAnchors: postcodeAnchorFilesOf(release ?? null),
-						pairIndexCountries: pairIndexManifest?.countries ?? [],
-						postcodePrefixes: postcodePrefixFilesOf(release ?? null),
-						splitEmbeddings: release?.splitEmbeddings,
-						encoder: release?.encoder,
-					}),
-					fetchImpl: fetchWithRetry,
-				})) as {
-					classifier: unknown
-					diagnostics?: { backend: string; modelBytes: number } | null
-					selectPairIndexForText?: SelectPairIndex | null
-					release?: () => Promise<void>
-				}
+				const loaded = await guardHeavyPhase(HeavyPhase.Model, () =>
+					client.loadRelease(release, silentAssetProgress(abortController.signal), {
+						ortWASMURL: resolveORTWASMURL(),
+						locale: DEFAULT_LOCALE,
+						includeFST: false,
+						includeCalibration: false,
+					})
+				)
 
 				if (cancelled) {
-					await releaseClassifier?.()
+					client.terminate()
 
 					return
 				}
 
-				releaseLoaded = releaseClassifier
-
-				setBackend(
-					diagnostics
-						? `${diagnostics.backend} (${(diagnostics.modelBytes / 1024 / 1024).toFixed(0)} MB int8)`
-						: "unknown"
-				)
-
-				setClassifier({
-					classifier: cls as MailwomanClassifierLike,
-					selectPairIndex: selectPairIndexForText ?? null,
-				})
+				setBackend(loaded.backend)
+				setWorkerClient(client)
 			} catch (caught) {
 				if (cancelled) return
+				client.terminate()
 				setError(caught instanceof Error ? caught.message : String(caught))
 			} finally {
 				if (!cancelled) {
@@ -150,17 +130,18 @@ export const Compare: React.FC<CompareProps> = ({ primary, compareMode, compareV
 
 		return () => {
 			cancelled = true
-			void releaseLoaded?.()
+			abortController.abort()
+			client.terminate()
 		}
 	}, [compareMode, compareVersion, releases])
 
-	// Re-parse the current input through the compare classifier whenever the primary result changes.
+	// Re-parse the current input through the compare worker whenever the primary result changes.
 	const primaryInput = primary?.input ?? null
 
 	useEffect(() => {
-		const loaded = classifier
+		const client = workerClient
 
-		if (!compareMode || !loaded || !primaryInput) {
+		if (!compareMode || !client || !primaryInput) {
 			// oxlint-disable-next-line react/set-state-in-effect -- The prior result belongs to a classifier or input that's no longer active.
 			setCompareResult(null)
 
@@ -171,12 +152,7 @@ export const Compare: React.FC<CompareProps> = ({ primary, compareMode, compareV
 
 		void (async () => {
 			try {
-				// The shared classify front-half — the compare arm loads a classifier
-				// and its pair indexes, so the FST and street-morphology deps stay unset.
-				const { tree, nodes, kindResult, timing } = await runClassifyStage(primaryInput, {
-					classifier: loaded.classifier,
-					selectPairIndex: loaded.selectPairIndex,
-				})
+				const { tree, nodes, kindResult, timing } = await client.classify(primaryInput)
 
 				if (cancelled) return
 
@@ -200,7 +176,7 @@ export const Compare: React.FC<CompareProps> = ({ primary, compareMode, compareV
 		return () => {
 			cancelled = true
 		}
-	}, [compareMode, primaryInput, classifier])
+	}, [compareMode, primaryInput, workerClient])
 
 	if (!compareMode) return null
 

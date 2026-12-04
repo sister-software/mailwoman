@@ -41,11 +41,17 @@ export const RANGE_REFUSED_HEADER = "x-mw-range-refused"
 const STORED_CONTENT_RANGE_HEADER = "x-mw-content-range"
 
 /**
+ * Cache operations used by the range-chunk handler.
+ */
+export type RangeChunkCache = Pick<Cache, "match" | "put" | "delete"> & Partial<Pick<Cache, "keys">>
+
+/**
  * The part of Cache Storage the handler uses: `CacheStorage` satisfies it, and
  * so does a test's in-memory store.
  */
 export interface RangeChunkCacheStorage {
-	open(cacheName: string): Promise<Pick<Cache, "match" | "put" | "delete">>
+	open(cacheName: string): Promise<RangeChunkCache>
+	delete?(cacheName: string): Promise<boolean>
 }
 
 export interface RangeChunkHandlerOptions {
@@ -53,6 +59,21 @@ export interface RangeChunkHandlerOptions {
 	 * The Cache Storage cache the chunks go in.
 	 */
 	cacheName: string
+
+	/**
+	 * Maximum number of stored range chunks kept in the cache (LRU eviction).
+	 */
+	maxEntries?: number
+
+	/**
+	 * Maximum aggregate byte size of stored range chunks kept in the cache (LRU eviction).
+	 */
+	maxBytes?: number
+
+	/**
+	 * When `true`, purge the cache and retry storing the chunk once on a storage quota error.
+	 */
+	purgeOnQuotaError?: boolean
 
 	/**
 	 * @defaultValue `globalThis.caches`
@@ -127,6 +148,27 @@ function partialResponse(body: ArrayBuffer, contentRange: string): Response {
  */
 export function rangeChunkKey(href: string, start: number, end: number): string {
 	return `${href}?mwrange=${start}-${end}`
+}
+
+/**
+ * Extracts the chunk byte length encoded in a synthetic `?mwrange=<start>-<end>` cache key.
+ */
+function chunkByteLengthFromKey(key: string): number {
+	const match = /\?mwrange=(\d+)-(\d+)$/u.exec(key)
+
+	if (!match) return 0
+
+	const start = Number(match[1])
+	const end = Number(match[2])
+
+	return end >= start ? end - start + 1 : 0
+}
+
+function isQuotaExceededError(error: unknown): boolean {
+	return (
+		(typeof DOMException !== "undefined" && error instanceof DOMException && error.name === "QuotaExceededError") ||
+		(typeof error === "object" && error !== null && (error as { name?: unknown }).name === "QuotaExceededError")
+	)
 }
 
 /**
@@ -228,14 +270,12 @@ export function createRangeGuardHandler(options: Pick<RangeChunkHandlerOptions, 
 	}
 }
 
-type ChunkCache = Pick<Cache, "match" | "put" | "delete">
-
 /**
  * The stored chunk for `key` when its length matches its recorded `Content-Range`.
  *
  * An entry that fails the check is deleted.
  */
-async function storedChunk(cache: ChunkCache, key: string): Promise<ValidatedChunk | null> {
+async function storedChunk(cache: RangeChunkCache, key: string): Promise<ValidatedChunk | null> {
 	const hit = await cache.match(key)
 
 	if (!hit) return null
@@ -251,16 +291,122 @@ async function storedChunk(cache: ChunkCache, key: string): Promise<ValidatedChu
 }
 
 /**
+ * Tracks entry count and byte size for bounded LRU eviction over one range cache.
+ */
+class RangeChunkLRU {
+	readonly #maxEntries: number
+	readonly #maxBytes: number
+	readonly #entries = new Map<string, number>()
+	#totalBytes = 0
+	#hydrated = false
+
+	constructor(maxEntries: number | undefined, maxBytes: number | undefined) {
+		this.#maxEntries = maxEntries ?? Number.POSITIVE_INFINITY
+		this.#maxBytes = maxBytes ?? Number.POSITIVE_INFINITY
+	}
+
+	get bounded(): boolean {
+		return Number.isFinite(this.#maxEntries) || Number.isFinite(this.#maxBytes)
+	}
+
+	fits(byteLength: number): boolean {
+		return byteLength <= this.#maxBytes
+	}
+
+	reset(): void {
+		this.#entries.clear()
+		this.#totalBytes = 0
+		this.#hydrated = true
+	}
+
+	async ensureHydrated(cache: RangeChunkCache): Promise<void> {
+		if (this.#hydrated || !this.bounded || !cache.keys) return
+
+		this.#hydrated = true
+
+		for (const request of await cache.keys()) {
+			const key = request.url
+
+			if (this.#entries.has(key)) continue
+
+			const bytes = chunkByteLengthFromKey(key)
+
+			this.#entries.set(key, bytes)
+			this.#totalBytes += bytes
+		}
+	}
+
+	touch(key: string, byteLength: number): void {
+		if (!this.bounded) return
+
+		const prev = this.#entries.get(key)
+
+		if (prev != null) {
+			this.#totalBytes -= prev
+			this.#entries.delete(key)
+		}
+
+		this.#entries.set(key, byteLength)
+		this.#totalBytes += byteLength
+	}
+
+	remove(key: string): void {
+		const prev = this.#entries.get(key)
+
+		if (prev != null) {
+			this.#totalBytes -= prev
+			this.#entries.delete(key)
+		}
+	}
+
+	async evictOverflow(cache: RangeChunkCache, protectKey: string): Promise<void> {
+		if (!this.bounded) return
+
+		for (const [key, bytes] of this.#entries) {
+			if (this.#entries.size <= this.#maxEntries && this.#totalBytes <= this.#maxBytes) break
+
+			if (key === protectKey) continue
+
+			this.#entries.delete(key)
+			this.#totalBytes -= bytes
+			await cache.delete(key).catch(() => {})
+		}
+	}
+}
+
+async function purgeCache(
+	storage: RangeChunkCacheStorage,
+	cacheName: string,
+	cache: RangeChunkCache
+): Promise<RangeChunkCache | null> {
+	if (storage.delete) {
+		await storage.delete(cacheName).catch(() => {})
+
+		return storage.open(cacheName).catch(() => null)
+	}
+
+	if (cache.keys) {
+		for (const request of await cache.keys()) {
+			await cache.delete(request).catch(() => {})
+		}
+	}
+
+	return cache
+}
+
+/**
  * Creates the range-chunk route handler.
  *
  * Register it on a route that matches only GET range requests of immutable files without a query string.
  * A request whose `Range` header isn't a closed range goes to the network unchanged.
  *
- * A failure inside the cache, such as a quota error, leaves the chunk unstored,
- * and the network's answer is returned under the same checks.
+ * A failure inside the cache, such as a quota error, leaves the chunk unstored
+ * (or purges and retries once when `purgeOnQuotaError` is enabled), and the
+ * network's answer is returned under the same checks.
  */
 export function createRangeChunkHandler(options: RangeChunkHandlerOptions): RouteHandlerObject {
 	const fetchFromNetwork = options.fetch ?? globalThis.fetch.bind(globalThis)
+	const lru = new RangeChunkLRU(options.maxEntries, options.maxBytes)
 
 	return {
 		handle: async ({ request }: RouteHandlerCallbackOptions): Promise<Response> => {
@@ -269,11 +415,23 @@ export function createRangeChunkHandler(options: RangeChunkHandlerOptions): Rout
 			if (!range) return fetchFromNetwork(request)
 
 			const key = rangeChunkKey(request.url, range.start, range.end)
+			const storage = options.cacheStorage ?? globalThis.caches
 
-			const cache = await (options.cacheStorage ?? globalThis.caches).open(options.cacheName).catch(() => null)
+			let cache = await storage.open(options.cacheName).catch(() => null)
+
+			if (cache) {
+				await lru.ensureHydrated(cache).catch(() => {})
+			}
+
 			const hit = cache ? await storedChunk(cache, key).catch(() => null) : null
 
-			if (hit) return partialResponse(hit.body, hit.contentRange)
+			if (hit) {
+				lru.touch(key, hit.body.byteLength)
+
+				return partialResponse(hit.body, hit.contentRange)
+			}
+
+			lru.remove(key)
 
 			const answer = await fetchRangeFromNetwork(fetchFromNetwork, request, range)
 
@@ -281,20 +439,43 @@ export function createRangeChunkHandler(options: RangeChunkHandlerOptions): Rout
 
 			const { body, contentRange } = answer.chunk
 
-			await cache
-				?.put(
-					key,
+			if (cache && lru.fits(body.byteLength)) {
+				const buildStoredResponse = () =>
 					new Response(body.slice(0), {
 						status: 200,
 						headers: {
 							"content-type": "application/octet-stream",
+							"content-length": String(body.byteLength),
 							[STORED_CONTENT_RANGE_HEADER]: contentRange,
 						},
 					})
-				)
-				.catch(() => {
-					// A chunk the cache can't store, as on a quota error, is still the answer.
-				})
+
+				let stored = false
+
+				try {
+					await cache.put(key, buildStoredResponse())
+					stored = true
+				} catch (error) {
+					if (options.purgeOnQuotaError && isQuotaExceededError(error)) {
+						cache = await purgeCache(storage, options.cacheName, cache)
+						lru.reset()
+
+						if (cache) {
+							try {
+								await cache.put(key, buildStoredResponse())
+								stored = true
+							} catch {
+								// A chunk the cache still can't store after purging is still returned to the caller.
+							}
+						}
+					}
+				}
+
+				if (stored && cache) {
+					lru.touch(key, body.byteLength)
+					await lru.evictOverflow(cache, key)
+				}
+			}
 
 			return partialResponse(body, contentRange)
 		},

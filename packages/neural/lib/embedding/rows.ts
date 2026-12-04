@@ -152,20 +152,52 @@ export function httpEmbeddingRangeReader(url: string, fetchImpl: typeof fetch = 
 }
 
 /**
+ * Default upper bound on cached embedding rows when a subset table fetches rows on demand.
+ */
+export const DEFAULT_MAX_RESIDENT_ROWS = 8192
+
+/**
+ * Configuration for {@link EmbeddingTable}.
+ */
+export interface EmbeddingTableOptions {
+	/**
+	 * Maximum rows kept resident in memory when a range reader is attached.
+	 *
+	 * Least-recently-used rows outside the active batch are evicted past this limit.
+	 * Full tables without a range reader ignore this cap because their rows cannot be re-read.
+	 *
+	 * @defaultValue {@linkcode DEFAULT_MAX_RESIDENT_ROWS}
+	 */
+	maxRows?: number
+}
+
+/**
  * Looks up dequantized embedding rows from a resident subset and reads each missing row from the full file.
  *
- * A row read from the full file stays resident for later lookups.
+ * Rows read from the full file stay resident in a bounded LRU cache so repeat lookups
+ * avoid range reads without growing unboundedly over a long session.
  */
 export class EmbeddingTable {
 	readonly header: EmbeddingHeader
 	readonly #rows: Map<number, Uint8Array>
 	readonly #readRange: EmbeddingRangeReader | null
+	readonly #maxRows: number
 	#rangeReads = 0
 
-	constructor(header: EmbeddingHeader, rows: Map<number, Uint8Array>, readRange: EmbeddingRangeReader | null) {
+	constructor(
+		header: EmbeddingHeader,
+		rows: Map<number, Uint8Array>,
+		readRange: EmbeddingRangeReader | null,
+		options: EmbeddingTableOptions = {}
+	) {
 		this.header = header
 		this.#rows = rows
 		this.#readRange = readRange
+
+		this.#maxRows =
+			readRange === null
+				? Number.POSITIVE_INFINITY
+				: Math.max(1, Math.floor(options.maxRows ?? Math.max(DEFAULT_MAX_RESIDENT_ROWS, rows.size)))
 	}
 
 	/**
@@ -174,14 +206,18 @@ export class EmbeddingTable {
 	 * A full resident file needs no reader.
 	 * A subset needs one, because an id outside it has no other source.
 	 */
-	static fromBytes(resident: Uint8Array, readRange: EmbeddingRangeReader | null = null): EmbeddingTable {
+	static fromBytes(
+		resident: Uint8Array,
+		readRange: EmbeddingRangeReader | null = null,
+		options: EmbeddingTableOptions = {}
+	): EmbeddingTable {
 		const { header, rows } = parseEmbeddingRows(resident)
 
 		if (header.layout === EmbeddingLayout.Subset && !readRange) {
 			throw new Error("a subset embedding file needs a range reader over the full file for the ids it omits")
 		}
 
-		return new EmbeddingTable(header, rows, readRange)
+		return new EmbeddingTable(header, rows, readRange, options)
 	}
 
 	/**
@@ -198,10 +234,42 @@ export class EmbeddingTable {
 		return this.#rows.size
 	}
 
+	#touch(id: number): Uint8Array | undefined {
+		const row = this.#rows.get(id)
+
+		if (row && Number.isFinite(this.#maxRows)) {
+			this.#rows.delete(id)
+			this.#rows.set(id, row)
+		}
+
+		return row
+	}
+
+	#evict(protectedIDs: ReadonlySet<number>): void {
+		if (this.#rows.size <= this.#maxRows) return
+
+		for (const id of this.#rows.keys()) {
+			if (this.#rows.size <= this.#maxRows) break
+
+			if (!protectedIDs.has(id)) {
+				this.#rows.delete(id)
+			}
+		}
+	}
+
 	async #ensureRows(ids: Iterable<number>): Promise<void> {
-		const missing = [...new Set(ids)].filter((id) => !this.#rows.has(id)).toSorted((a, b) => a - b)
+		const requested = new Set(ids)
+		const missing: number[] = []
+
+		for (const id of requested) {
+			if (!this.#touch(id)) {
+				missing.push(id)
+			}
+		}
 
 		if (!missing.length) return
+
+		missing.sort((a, b) => a - b)
 
 		const { vocabSize, hidden } = this.header
 
@@ -234,10 +302,15 @@ export class EmbeddingTable {
 				const bytes = await readRange(EMBEDDING_HEADER_BYTES + first * hidden, count * hidden)
 
 				for (let k = 0; k < count; k++) {
-					this.#rows.set(first + k, bytes.slice(k * hidden, (k + 1) * hidden))
+					const id = first + k
+
+					this.#rows.delete(id)
+					this.#rows.set(id, bytes.slice(k * hidden, (k + 1) * hidden))
 				}
 			})
 		)
+
+		this.#evict(requested)
 	}
 
 	/**

@@ -4,24 +4,30 @@
 /**
  *   Classifier-only release runtime for the `/trace` workbench.
  *
- *   It loads the neural classifier and any non-base script family bundle needed for `traceParse`,
- *   without creating a page service scope, opening `candidate.db`, or warming the gazetteer lookup.
+ *   It loads the neural classifier and any non-base script family bundle inside one
+ *   dedicated Parser Web Worker for `traceParse`, without creating a page service scope,
+ *   opening `candidate.db`, or warming the gazetteer lookup.
  */
 
 import type { AssetsLoadContext, ReleaseManifest } from "@mailwoman/react"
 import { useReleaseRuntime } from "@mailwoman/react"
 import { postPruneMessage } from "@mailwoman/service-worker-cache/prune"
-import { FamilyBundles, silentAssetProgress } from "mailwoman/browser-runtime/family-bundles"
-import { loadReleaseAssets, type ReleaseAssets } from "mailwoman/browser-runtime/load-assets"
 import type { ReleaseInfo } from "mailwoman/browser-runtime/manifest"
+import type { ParserWorkerClient } from "mailwoman/browser-runtime/parser-worker/client"
 import type { ParseTraceLike } from "mailwoman/browser-runtime/types"
-import ortWASMURL from "onnxruntime-web/ort-wasm-simd-threaded.wasm?url"
-import { useCallback, useEffect, useMemo } from "react"
+import { useCallback, useEffect, useRef } from "react"
 
 import { HeavyPhase } from "#memory/crash-guard"
 import { reportModelBytes } from "#memory/ledger"
 import { guardHeavyPhase } from "#memory/profile"
+import { resolveORTWASMURL, spawnParserWorker } from "#runtime/parser/factory"
 import { takeReleasesManifest } from "#runtime/use/geocoder-runtime"
+
+interface TraceWorkerAssets {
+	client: ParserWorkerClient
+	supportsTrace: boolean
+	release: () => Promise<void>
+}
 
 export interface TraceRuntimeHandle {
 	traceParse: (input: string) => Promise<ParseTraceLike | null>
@@ -32,42 +38,41 @@ export interface TraceRuntimeHandle {
 }
 
 /**
- * Loads only the classifier assets needed by the `/trace` workbench, never opening `candidate.db`.
+ * Loads only the classifier assets needed by the `/trace` workbench inside a
+ * dedicated Parser Web Worker, never opening `candidate.db`.
  */
 export function useTraceRuntime(): TraceRuntimeHandle {
 	const loadManifest = useCallback(async (): Promise<ReleaseManifest<ReleaseInfo> | null> => takeReleasesManifest(), [])
-
-	const loadAssets = useCallback(
-		(release: ReleaseInfo, ctx: AssetsLoadContext): Promise<ReleaseAssets> =>
-			guardHeavyPhase(HeavyPhase.Model, async () => {
-				const assets = await loadReleaseAssets(release, ctx, { ortWASMURL })
-
-				reportModelBytes(assets.modelBytes ?? null)
-
-				return assets
-			}),
-		[]
-	)
-
-	const disposeAssets = useCallback((assets: ReleaseAssets): Promise<void> => assets.release(), [])
-
-	const rt = useReleaseRuntime<ReleaseAssets, ReleaseInfo>({ loadManifest, loadAssets, disposeAssets })
-
-	const familyBundles = useMemo(
-		() =>
-			new FamilyBundles<ReleaseAssets>({
-				load: (family, release) => loadReleaseAssets(release, silentAssetProgress(), { ortWASMURL, locale: family }),
-				dispose: (assets) => assets.release(),
-			}),
-		[]
-	)
+	const workerRef = useRef<ParserWorkerClient | null>(null)
 
 	useEffect(
 		() => () => {
-			void familyBundles.dispose()
+			workerRef.current?.terminate()
+			workerRef.current = null
 		},
-		[familyBundles]
+		[]
 	)
+
+	const loadAssets = useCallback(
+		(release: ReleaseInfo, ctx: AssetsLoadContext): Promise<TraceWorkerAssets> =>
+			guardHeavyPhase(HeavyPhase.Model, async () => {
+				const client = (workerRef.current ??= spawnParserWorker())
+				const loaded = await client.loadRelease(release, ctx, { ortWASMURL: resolveORTWASMURL() })
+
+				reportModelBytes(loaded.modelBytes)
+
+				return {
+					client,
+					supportsTrace: loaded.supportsTrace,
+					release: () => client.release(),
+				}
+			}),
+		[]
+	)
+
+	const disposeAssets = useCallback((assets: TraceWorkerAssets): Promise<void> => assets.release(), [])
+
+	const rt = useReleaseRuntime<TraceWorkerAssets, ReleaseInfo>({ loadManifest, loadAssets, disposeAssets })
 
 	useEffect(() => {
 		if (rt.selectedVersion) {
@@ -77,24 +82,20 @@ export function useTraceRuntime(): TraceRuntimeHandle {
 
 	const traceParse = useCallback(
 		async (input: string): Promise<ParseTraceLike | null> => {
-			const isByteStem = rt.selectedRelease?.encoder === "byte-stem"
-			const reader = isByteStem ? rt.assets : ((await familyBundles.forInput(input).catch(() => null)) ?? rt.assets)
-			const classifier = reader?.classifier
-
-			if (!classifier?.traceParse) return null
+			if (!rt.assets?.supportsTrace) return null
 
 			try {
-				return await classifier.traceParse(input, { addressSystemConventions: "auto" })
+				return await rt.assets.client.trace(input)
 			} catch {
 				return null
 			}
 		},
-		[rt.assets, rt.selectedRelease, familyBundles]
+		[rt.assets]
 	)
 
 	return {
 		traceParse,
-		supportsTrace: rt.assets?.classifier?.traceParse != null,
+		supportsTrace: rt.assets?.supportsTrace ?? false,
 		ready: rt.ready,
 		loadingProgress: rt.manifestAbsent ? null : rt.loadingProgress,
 		errorMessage: rt.errorMessage,

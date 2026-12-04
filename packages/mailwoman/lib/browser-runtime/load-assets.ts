@@ -112,6 +112,10 @@ export interface ReleaseAssets {
 	release: () => Promise<void>
 	calibrator: Calibrator | null
 	/**
+	 * Raw calibration lookup table when the release ships one, serializable across worker boundaries.
+	 */
+	calibrationTable?: CalibrationTable | null
+	/**
 	 * Per-parse placetype-pair prior selection.
 	 *
 	 * Runs locale-check over the input text and returns the loaded index whose header
@@ -318,9 +322,13 @@ export async function loadReleaseAssets(
 			release.hasCalibration === false
 				? Promise.resolve(null)
 				: settleOptional(
-						releaseFetch(assetURL(locale, release.version, "calibration.json")).then(async (res) =>
-							res.ok ? createCalibrator((await res.json()) as CalibrationTable) : null
-						)
+						releaseFetch(assetURL(locale, release.version, "calibration.json")).then(async (res) => {
+							if (!res.ok) return null
+
+							const table = (await res.json()) as CalibrationTable
+
+							return { table, calibrator: createCalibrator(table) }
+						})
 					)
 
 		// The street-context check needs both matchers, so the morphology matcher is kept only beside the FST.
@@ -418,7 +426,9 @@ export async function loadReleaseAssets(
 		advanceStep()
 
 		// The calibration table is the model's own held-out reliability, so it must match the loaded version.
-		const calibrator: Calibrator | null = await calibrationLoad
+		const calibration = await calibrationLoad
+		const calibrationTable: CalibrationTable | null = calibration?.table ?? null
+		const calibrator: Calibrator | null = calibration?.calibrator ?? null
 
 		const fstResult = fstLoad ? await fstLoad : null
 		const fstMatcher: FSTMatcherLike | null = fstResult?.matcher ?? null
@@ -463,6 +473,7 @@ export async function loadReleaseAssets(
 			gazetteerError,
 			modelBytes: diagnostics?.modelBytes ?? null,
 			calibrator,
+			calibrationTable,
 			selectPairIndex: selectPairIndexForText ?? null,
 			release: async () => {
 				await releaseClassifier?.()

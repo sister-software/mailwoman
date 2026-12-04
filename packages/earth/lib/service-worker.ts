@@ -59,6 +59,17 @@ import { reloadBypassPlugin } from "@mailwoman/service-worker-cache/reload-bypas
 import { servedFromCachePlugin } from "@mailwoman/service-worker-cache/served-from"
 import { isSkipWaitingMessage } from "@mailwoman/service-worker-cache/skip-waiting"
 import { tornBodyPlugin } from "@mailwoman/service-worker-cache/torn-body"
+import {
+	ADMIN_GAZETTEER_VERSION,
+	AUTOCOMPLETE_INDEX_VERSION,
+	NATIONAL_STREET_EXTRACT_VERSION,
+	OSM_RELEASE,
+	PAIR_INDEX_VERSION,
+	POI_LAYER_VERSION,
+	US_INTERPOLATION_EXTRACT_VERSION,
+	US_SITUS_EXTRACT_VERSION,
+	WOF_POLYGONS_VERSION,
+} from "mailwoman/browser-runtime/resources"
 import { CacheableResponsePlugin } from "workbox-cacheable-response"
 import { ExpirationPlugin } from "workbox-expiration"
 import { createHandlerBoundToURL, precacheAndRoute } from "workbox-precaching"
@@ -92,7 +103,8 @@ declare const __MAILWOMAN_BUILD_COMMIT__: string
 const CACHE_PREFIX = "mailwoman-"
 
 // The data caches hold versioned or dated URLs, so every build shares them.
-const RANGE_CACHE = roleCacheName(CACHE_PREFIX, "db-ranges")
+// The `db-ranges-v2` name causes `activate` to delete the unbounded legacy `mailwoman-db-ranges` cache.
+const RANGE_CACHE = roleCacheName(CACHE_PREFIX, "db-ranges-v2")
 const ASSET_CACHE = roleCacheName(CACHE_PREFIX, "release-assets")
 const MANIFEST_CACHE = roleCacheName(CACHE_PREFIX, "manifests")
 const SUMMARY_CACHE = roleCacheName(CACHE_PREFIX, "place-summaries")
@@ -123,9 +135,39 @@ const CURRENT_CACHES: ReadonlySet<string> = new Set([
 ])
 
 /**
- * The build's own files kept outside the precache, such as its WebAssembly runtimes.
+ * The build's own files kept outside the precache, such as lazy chunks and WebAssembly runtimes.
  */
-const MAX_APP_ASSET_ENTRIES = 40
+const MAX_APP_ASSET_ENTRIES = 80
+
+/**
+ * Entry and byte bounds for the range-chunk cache (`db-ranges-v2`).
+ */
+const MAX_RANGE_ENTRIES = 2000
+const MAX_RANGE_BYTES = 64 * 1024 * 1024
+
+/**
+ * Active dated database and index versions for this build.
+ * Superseded dated segments are pruned on release selection.
+ */
+const ACTIVE_DATED_VERSIONS: readonly string[] = [
+	ADMIN_GAZETTEER_VERSION,
+	WOF_POLYGONS_VERSION,
+	POI_LAYER_VERSION,
+	US_INTERPOLATION_EXTRACT_VERSION,
+	NATIONAL_STREET_EXTRACT_VERSION,
+	PAIR_INDEX_VERSION,
+	AUTOCOMPLETE_INDEX_VERSION,
+	OSM_RELEASE,
+	...(US_SITUS_EXTRACT_VERSION ? [US_SITUS_EXTRACT_VERSION] : []),
+]
+
+/**
+ * Whether a data-origin path holds immutable byte-range files
+ * (`.db` SQLite databases or split `embeddings.rows`).
+ */
+function isRangeCachedPath(pathname: string): boolean {
+	return pathname.endsWith(".db") || pathname.endsWith(".rows")
+}
 
 /**
  * The tiles kept on the device.
@@ -207,11 +249,14 @@ self.addEventListener("message", (event) => {
 	}
 
 	if (isPruneMessage(event.data)) {
-		const { keepVersion } = event.data
+		const { keepVersion, keepDatedVersions } = event.data
+		const keptDates = keepDatedVersions ?? ACTIVE_DATED_VERSIONS
 
 		event.waitUntil(
 			Promise.all(
-				[RANGE_CACHE, ASSET_CACHE].map(async (name) => pruneOtherVersions(await caches.open(name), keepVersion))
+				[RANGE_CACHE, ASSET_CACHE].map(async (name) =>
+					pruneOtherVersions(await caches.open(name), keepVersion, keptDates)
+				)
 			)
 		)
 	}
@@ -247,13 +292,18 @@ registerRoute(
 
 registerRoute(
 	({ url, request }) =>
-		url.hostname === DATA_HOST && url.pathname.endsWith(".db") && url.search === "" && request.headers.has("range"),
-	createRangeChunkHandler({ cacheName: RANGE_CACHE })
+		url.hostname === DATA_HOST && isRangeCachedPath(url.pathname) && url.search === "" && request.headers.has("range"),
+	createRangeChunkHandler({
+		cacheName: RANGE_CACHE,
+		maxEntries: MAX_RANGE_ENTRIES,
+		maxBytes: MAX_RANGE_BYTES,
+		purgeOnQuotaError: true,
+	})
 )
 
 registerRoute(
 	({ url, request }) =>
-		url.hostname === DATA_HOST && url.pathname.endsWith(".db") && url.search !== "" && request.headers.has("range"),
+		url.hostname === DATA_HOST && isRangeCachedPath(url.pathname) && url.search !== "" && request.headers.has("range"),
 	createRangeGuardHandler()
 )
 

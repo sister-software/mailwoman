@@ -149,6 +149,7 @@ export function useGeocoderPanels({ handle, debugDefault }: GeocoderPanelsOption
 		reloadModel,
 		lookupWikidataID,
 		lookupAncestors,
+		activateOverlay,
 	} = handle
 
 	const [calibrateConfidence, setCalibrateConfidence] = useState(false)
@@ -235,7 +236,9 @@ export function useGeocoderPanels({ handle, debugDefault }: GeocoderPanelsOption
 			// The feature inspector is developer tooling, shown under the same
 			// condition as the decode-path drawer.
 			mapControls: <MapControls devMode={devMode} runtimeReady={runtimeReady} />,
-			layers: ({ map }) => <LayerToggleControl map={map} />,
+			layers: ({ map }) => (
+				<LayerToggleControl map={map} deferredOverlays={runtime.overlays} onActivateOverlay={activateOverlay} />
+			),
 			// The right-click menu lists the point in each encoding the spatial package writes.
 			contextMenu: (point) => <PointFormats point={point} />,
 			ambient: ({ map, idle, openTarget }) => <AmbientViewportCard map={map} idle={idle} openTarget={openTarget} />,
@@ -269,6 +272,8 @@ export function useGeocoderPanels({ handle, debugDefault }: GeocoderPanelsOption
 			reloadModel,
 			lookupWikidataID,
 			lookupAncestors,
+			activateOverlay,
+			runtime.overlays,
 			runtimeReady,
 		]
 	)
