@@ -10,8 +10,6 @@
  *   autocomplete, and postcode centroid fallbacks off the browser main thread.
  */
 
-/// <reference lib="webworker" />
-
 import { ArtifactLoadError } from "#browser-runtime/artifact-ledger"
 import { runClassifyStage } from "#browser-runtime/classify"
 import { FamilyBundles, silentAssetProgress } from "#browser-runtime/family-bundles"
@@ -315,7 +313,23 @@ export function attachParserWorkerHost(port: ParserWorkerPort, deps: ParserWorke
 	}
 }
 
+function isParserWorkerScope(value: unknown): value is ParserWorkerPort {
+	if (typeof value !== "object" || value == null) return false
+
+	const candidate = value as Record<string, unknown>
+
+	return (
+		typeof candidate.WorkerGlobalScope === "function" &&
+		value instanceof (candidate.WorkerGlobalScope as new () => unknown) &&
+		typeof candidate.postMessage === "function" &&
+		typeof candidate.addEventListener === "function" &&
+		typeof candidate.removeEventListener === "function"
+	)
+}
+
+const scope: unknown = globalThis
+
 // Bind only inside a browser Web Worker scope so importing `attachParserWorkerHost` in Node stays side-effect free.
-if (typeof WorkerGlobalScope !== "undefined" && globalThis instanceof WorkerGlobalScope) {
-	attachParserWorkerHost(globalThis as DedicatedWorkerGlobalScope)
+if (isParserWorkerScope(scope)) {
+	attachParserWorkerHost(scope)
 }
