@@ -106,6 +106,23 @@ export interface LayerManifestTable {
 	 * See `LayerManifest.sourceSHA256` in `manifest.ts`.
 	 */
 	source_sha256?: string | null
+	/**
+	 * The basename of the build's input file (such as `great-britain-261016.osm.pbf`),
+	 * or NULL when the build didn't record it.
+	 * See `LayerManifest.sourceFilename` in `manifest.ts`.
+	 */
+	source_filename?: string | null
+	/**
+	 * The `YYYY-MM-DD` date of the input snapshot from its receipt, or NULL when unrecorded.
+	 * See `LayerManifest.sourceSnapshotDate` in `manifest.ts`.
+	 */
+	source_snapshot_date?: string | null
+	/**
+	 * JSON array of strings describing the transformations the build applied to its input,
+	 * or NULL when the build recorded none.
+	 * See `LayerManifest.transformations` in `manifest.ts`.
+	 */
+	transformations?: string | null
 }
 
 /**
@@ -215,9 +232,12 @@ export async function createLayerManifestTable(db: layerschemahandle): Promise<v
 		// A build that counted records and found no publishers writes `{}`.
 		.addColumn("source_records", "text")
 		// Older artifacts read NULL from these columns. NULL states
-		// that the input file was not recorded rather than that it had no URL or digest.
+		// that the input file or transformation list was not recorded rather than empty.
 		.addColumn("source_url", "text")
 		.addColumn("source_sha256", "text")
+		.addColumn("source_filename", "text")
+		.addColumn("source_snapshot_date", "text")
+		.addColumn("transformations", "text")
 		.execute()
 }
 

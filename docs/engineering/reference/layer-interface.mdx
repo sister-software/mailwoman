@@ -260,6 +260,8 @@ or with two, fails immediately instead of causing errors downstream.
 | `created_at`                                         | ISO-8601, supplied by the build script — never generated in-library                                        |
 | `source_records`                                     | JSON object of input record counts per publisher, or NULL when the build recorded none                     |
 | `source_url`, `source_sha256`                        | the input file's download URL and SHA-256, or NULL when the build recorded neither                         |
+| `source_filename`, `source_snapshot_date`            | the input file's basename and `YYYY-MM-DD` snapshot date from its receipt, or NULL when unrecorded         |
+| `transformations`                                    | JSON array of transformation descriptions the build applied to its input, or NULL when unrecorded          |
 
 `created_at` is deliberately supplied by the caller. The library never stamps a timestamp, so a
 rebuild from the same inputs is reproducible instead of recording a new "now" on every run.

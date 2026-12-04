@@ -11,6 +11,7 @@ import { sql } from "kysely"
 
 import { assertTierMatchesLicense } from "#layers/publication"
 import { LayerFreshnessPolicy, LayerTier, type layerschemahandle } from "#layers/schema"
+import { isoDate } from "#utils/time"
 import { parseJSONStrict, stringifyJSON } from "#values/json"
 
 /**
@@ -82,6 +83,25 @@ export interface LayerManifest {
 	 * The URL cannot identify those bytes if the publisher replaces the file at the same address.
 	 */
 	sourceSHA256?: string | null
+	/**
+	 * The basename of the build's input file, such as `great-britain-261016.osm.pbf`.
+	 *
+	 * `null` or absent means the build didn't record it.
+	 */
+	sourceFilename?: string | null
+	/**
+	 * The `YYYY-MM-DD` date of the input snapshot from its receipt.
+	 *
+	 * `null` or absent means the build didn't record a snapshot date.
+	 */
+	sourceSnapshotDate?: string | null
+	/**
+	 * Descriptions of the transformations the build applied to the input data.
+	 *
+	 * `null` or absent means the build didn't record its transformations.
+	 * An empty array means the build recorded that it applied no transformations.
+	 */
+	transformations?: readonly string[] | null
 }
 
 export interface CoverageCell {
@@ -121,9 +141,89 @@ function assertCoverageCellInvariants(cell: CoverageCell): void {
 
 const TIERS = new Set<string>(Object.values(LayerTier))
 const POLICIES = new Set<string>(Object.values(LayerFreshnessPolicy))
+const SHA256_HEX = /^[0-9a-f]{64}$/
+const ISO_CALENDAR_DATE = /^\d{4}-\d{2}-\d{2}$/
+
+function isValidISOCalendarDate(value: string): boolean {
+	if (!ISO_CALENDAR_DATE.test(value)) return false
+
+	const parsed = new Date(`${value}T00:00:00.000Z`)
+
+	return Number.isFinite(parsed.getTime()) && isoDate(parsed) === value
+}
+
+function assertSourceProvenanceInvariants(
+	manifest: Pick<LayerManifest, "sourceSHA256" | "sourceFilename" | "sourceSnapshotDate" | "transformations">
+): void {
+	if (manifest.sourceSHA256 != null && !SHA256_HEX.test(manifest.sourceSHA256)) {
+		throw new Error(
+			`layer manifest: sourceSHA256 must be 64 lowercase hex characters, got ${stringifyJSON(manifest.sourceSHA256)}`
+		)
+	}
+
+	if (manifest.sourceFilename != null) {
+		const trimmed = manifest.sourceFilename.trim()
+
+		if (
+			!trimmed.length ||
+			trimmed !== manifest.sourceFilename ||
+			/[/\\]/.test(trimmed) ||
+			trimmed === "." ||
+			trimmed === ".."
+		) {
+			throw new Error(
+				`layer manifest: sourceFilename must be a non-empty basename without path separators, got ${stringifyJSON(manifest.sourceFilename)}`
+			)
+		}
+	}
+
+	if (manifest.sourceSnapshotDate != null && !isValidISOCalendarDate(manifest.sourceSnapshotDate)) {
+		throw new Error(
+			`layer manifest: sourceSnapshotDate must be a YYYY-MM-DD calendar date, got ${stringifyJSON(manifest.sourceSnapshotDate)}`
+		)
+	}
+
+	if (manifest.transformations != null) {
+		if (!Array.isArray(manifest.transformations)) {
+			throw new TypeError("layer manifest: transformations must be an array of non-empty strings")
+		}
+
+		for (const entry of manifest.transformations) {
+			if (typeof entry !== "string" || !entry.trim().length) {
+				throw new Error(`layer manifest: each transformation must be a non-empty string, got ${stringifyJSON(entry)}`)
+			}
+		}
+	}
+}
+
+function parseTransformations(raw: string): string[] {
+	const parsed = parseJSONStrict<unknown>(raw)
+
+	if (!Array.isArray(parsed)) {
+		throw new TypeError("layer manifest: transformations column must be a JSON array of strings")
+	}
+
+	for (const entry of parsed) {
+		if (typeof entry !== "string" || !entry.trim().length) {
+			throw new Error(`layer manifest: transformations column contains invalid entry ${stringifyJSON(entry)}`)
+		}
+	}
+
+	return parsed as string[]
+}
 
 function assertManifestInvariants(
-	manifest: Pick<LayerManifest, "tier" | "freshnessPolicy" | "spineKeys" | "license">
+	manifest: Pick<
+		LayerManifest,
+		| "tier"
+		| "freshnessPolicy"
+		| "spineKeys"
+		| "license"
+		| "sourceSHA256"
+		| "sourceFilename"
+		| "sourceSnapshotDate"
+		| "transformations"
+	>
 ): void {
 	assertAdmissibleLicenseExpression(manifest.license, "layer manifest")
 
@@ -143,6 +243,8 @@ function assertManifestInvariants(
 	) {
 		throw new Error("layer manifest: at least one spine key (h3, wofID, addressID, street) is required")
 	}
+
+	assertSourceProvenanceInvariants(manifest)
 }
 
 /**
@@ -214,6 +316,9 @@ export function toLayerManifest(row: Record<string, string | number | null>): La
 			row.source_records == null ? null : parseJSONStrict<Record<string, number>>(String(row.source_records)),
 		sourceURL: row.source_url == null ? null : String(row.source_url),
 		sourceSHA256: row.source_sha256 == null ? null : String(row.source_sha256),
+		sourceFilename: row.source_filename == null ? null : String(row.source_filename),
+		sourceSnapshotDate: row.source_snapshot_date == null ? null : String(row.source_snapshot_date),
+		transformations: row.transformations == null ? null : parseTransformations(String(row.transformations)),
 	}
 
 	assertManifestInvariants(manifest)
@@ -342,12 +447,6 @@ export function polygonLayerManifest(
 export async function writeLayerManifest(db: layerschemahandle, manifest: LayerManifest): Promise<void> {
 	assertManifestInvariants(manifest)
 
-	if (manifest.sourceSHA256 && !/^[0-9a-f]{64}$/.test(manifest.sourceSHA256)) {
-		throw new Error(
-			`layer manifest: sourceSHA256 must be 64 lowercase hex characters, got ${stringifyJSON(manifest.sourceSHA256)}`
-		)
-	}
-
 	await db
 		.insertInto("layer_manifest")
 		.values({
@@ -367,6 +466,9 @@ export async function writeLayerManifest(db: layerschemahandle, manifest: LayerM
 			source_records: manifest.sourceRecords ? stringifyJSON(manifest.sourceRecords) : null,
 			...(manifest.sourceURL ? { source_url: manifest.sourceURL } : {}),
 			...(manifest.sourceSHA256 ? { source_sha256: manifest.sourceSHA256 } : {}),
+			...(manifest.sourceFilename ? { source_filename: manifest.sourceFilename } : {}),
+			...(manifest.sourceSnapshotDate ? { source_snapshot_date: manifest.sourceSnapshotDate } : {}),
+			...(manifest.transformations != null ? { transformations: stringifyJSON(manifest.transformations) } : {}),
 		})
 		.execute()
 }
@@ -470,6 +572,9 @@ async function readManifestRow(db: layerschemahandle): Promise<LayerManifest> {
 		sourceRecords: row.source_records ? parseJSONStrict<Record<string, number>>(row.source_records) : null,
 		sourceURL: row.source_url ?? null,
 		sourceSHA256: row.source_sha256 ?? null,
+		sourceFilename: row.source_filename ?? null,
+		sourceSnapshotDate: row.source_snapshot_date ?? null,
+		transformations: row.transformations != null ? parseTransformations(row.transformations) : null,
 	}
 
 	assertManifestInvariants(manifest)
