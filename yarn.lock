@@ -7725,10 +7725,12 @@ __metadata:
   dependencies:
     "@mailwoman/core": "workspace:*"
     "@mailwoman/license": "workspace:*"
+    "@mailwoman/registry": "workspace:*"
     "@mailwoman/resolver-wof-sqlite": "workspace:*"
     "@mailwoman/spatial": "workspace:*"
     "@mailwoman/sqlite": "workspace:*"
     "@sister.software/h3": "npm:^1.1.0"
+    kysely: "npm:^0.29.9"
     path-ts: "npm:^2.5.0"
     spliterator: "npm:^11.0.0"
   languageName: unknown
