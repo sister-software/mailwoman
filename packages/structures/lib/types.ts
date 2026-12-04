@@ -100,6 +100,10 @@ export const StructureDetail = {
 	 * drawn as boundaries and labels.
 	 */
 	District: "district",
+	/**
+	 * Infrastructure features, such as power plants, substations, towers, and transmission lines.
+	 */
+	Infrastructure: "infrastructure",
 } as const
 
 /**

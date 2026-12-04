@@ -159,7 +159,7 @@ describe("data build osm-address-points", () => {
 		}
 
 		expect(de!.manifest.derivation).toEqual({
-			policy: { name: "osm/de/extraction-policy", version: 1 },
+			policy: { name: "osm/address-points", version: 1 },
 			clipping: { description: "geoBoundaries gbOpen ADM0 DEU", sha256: sha256Hex(DE_OUTLINE) },
 			filter: expect.stringContaining("addr:housenumber"),
 			counts: expect.objectContaining({ total: 4, written: 2, outside: 2 }),
@@ -318,11 +318,11 @@ describe("data build osm-address-points", () => {
 		expect(entry.countries).toEqual(expect.arrayContaining(["DE", "FR", "GB", "NL", "NZ"]))
 	})
 
-	it("reports a country with no policy and a region that does not hold the country", async () => {
+	it("reports an unsupported country and a region that does not hold the country", async () => {
 		const report = await planBuild(scratch.path("root"), recipe, { countries: ["AT", "FR"], region: REGION.id })
 
 		expect(report.problems.map((problem) => problem.detail)).toEqual([
-			expect.stringContaining("AT has no OpenStreetMap extraction policy"),
+			expect.stringContaining("AT has no registered OpenStreetMap address-point build"),
 			expect.stringContaining("region fixture/de-nl does not hold FR"),
 		])
 	})

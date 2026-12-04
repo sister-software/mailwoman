@@ -88,13 +88,16 @@ const collected = await collectOSMSuiteRows({
 		),
 })
 
-// `@mailwoman/osm` is an optional peer, so its policies are read only when it is installed.
-const policies = await import("@mailwoman/osm/extraction-policy").catch(() => null)
+// `@mailwoman/osm` is an optional peer, so its uniform address-point recipe policy is read only when it is installed.
+const recipeModule = await import("@mailwoman/osm/tools/address-points-recipe").catch(() => null)
+const localeModule = await import("@mailwoman/osm/street-locale").catch(() => null)
+
+const supportedOSM = new Set(localeModule?.supportedOSMCountries().map((code) => code.toUpperCase()))
 
 const policyFor: PolicyLookup = (country) => {
-	const policy = policies?.extractionPolicyFor(country)
+	if (!recipeModule || !supportedOSM.has(country.toUpperCase())) return null
 
-	return policy ? { name: policies!.extractionPolicyName(policy), version: policy.version } : null
+	return { ...recipeModule.OSM_ADDRESS_POINTS_POLICY }
 }
 
 await makeDirectories(out)

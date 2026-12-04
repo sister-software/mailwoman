@@ -76,6 +76,10 @@ export interface POISourceRow {
 	 * Freeform street line from the source address, or null when absent.
 	 */
 	street?: string | null
+	/**
+	 * Pre-assigned Who's On First place IDs written at build time into `poi_place` when present.
+	 */
+	wofIDs?: readonly number[]
 }
 
 /**

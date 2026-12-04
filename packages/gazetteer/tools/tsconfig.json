@@ -23,6 +23,8 @@
 		{ "path": "../../match" },
 		{ "path": "../../neural" },
 		{ "path": "../../osm" },
+		{ "path": "../../osm/sdk" },
+		{ "path": "../../osm/tools" },
 		{ "path": "../../poi-taxonomy" },
 		{ "path": "../../postcode" },
 		{ "path": "../../resolver" },

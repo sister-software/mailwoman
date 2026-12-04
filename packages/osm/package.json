@@ -86,10 +86,12 @@
 	"dependencies": {
 		"@mailwoman/core": "workspace:*",
 		"@mailwoman/license": "workspace:*",
+		"@mailwoman/registry": "workspace:*",
 		"@mailwoman/resolver-wof-sqlite": "workspace:*",
 		"@mailwoman/spatial": "workspace:*",
 		"@mailwoman/sqlite": "workspace:*",
 		"@sister.software/h3": "^1.1.0",
+		"kysely": "^0.29.9",
 		"path-ts": "^2.5.0",
 		"spliterator": "^11.0.0"
 	},

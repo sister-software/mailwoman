@@ -111,8 +111,8 @@ and from the selection with eight queries and records an empty difference list.
 `osm-address-points` (`packages/osm/tools/address-points-recipe.ts`), which ships in the optional
 `@mailwoman/osm` package. Without that package the command names it and stops before any request.
 
-1. Plan. The recipe resolves each country's extraction policy (`packages/osm/lib/<cc>/extraction-policy.ts`)
-   to a Geofabrik region (`packages/osm/sdk/geofabrik/regions.ts`), and lists one input per region and
+1. Plan. The recipe resolves each country to its Geofabrik region (`packages/osm/sdk/geofabrik/regions.ts`)
+   and its geoBoundaries ISO-3166 alpha-3 code (`@mailwoman/registry`), and lists one input per region and
    one outline per country it clips. `--region` names one region for every requested country. The plan
    reads no network and writes no file. With `--dry-run`, the command stops after planning.
 2. Check prerequisites. The build reads the extract with GDAL's OSM driver, so `ogr2ogr` must run. If it is

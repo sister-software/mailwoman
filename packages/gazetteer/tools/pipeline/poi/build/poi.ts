@@ -13,6 +13,7 @@ import {
 	createLayerCoverageTable,
 	assertTierMatchesLicense,
 	createLayerManifestTable,
+	type LayerManifest,
 	LayerTier,
 	writeLayerCoverage,
 	writeLayerManifest,
@@ -36,6 +37,7 @@ import { shortCellToInt, type LatLonBounds } from "@mailwoman/spatial"
 import { DatabaseClient } from "@mailwoman/sqlite/client"
 import { sealDatabase } from "@mailwoman/sqlite/sealed/db"
 import { cellToParent, latLngToCell, polygonToCells } from "@sister.software/h3"
+import { sql } from "kysely"
 import { dirname, resolvePath, type PathBuilderLike } from "path-ts"
 
 import type { CompiledOutcomeSpec, OutcomeSpecPin } from "#whosonfirst/outcomes/spec"
@@ -238,6 +240,12 @@ export interface BuildPOIOptions {
 	terms?: POILayerTerms
 
 	/**
+	 * Complete pre-validated `layer_manifest` row (for example from `osmDerivedLayerManifest`)
+	 * replacing the manifest assembled from `source` and `terms`.
+	 */
+	manifestOverride?: LayerManifest
+
+	/**
 	 * Writes the layer's own tables into the database after its POI rows and coverage, before it is sealed.
 	 */
 	writeTables?: (kdb: DatabaseClient<POIDatabase>) => Promise<void>
@@ -336,9 +344,11 @@ export async function buildPOIDatabase(opts: BuildPOIOptions): Promise<BuildPOIR
 		sourceRecords: {},
 	}
 
-	const { tier } = terms
+	const tier = opts.manifestOverride?.tier ?? terms.tier
+	const license = opts.manifestOverride?.license ?? terms.license
+	const manifestSource = opts.manifestOverride?.source ?? terms.source
 
-	assertTierMatchesLicense({ tier, license: terms.license }, `buildPOIDatabase: ${terms.source}`)
+	assertTierMatchesLicense({ tier, license }, `buildPOIDatabase: ${manifestSource}`)
 
 	if (await pathExists(opts.out)) {
 		await removePath(opts.out)
@@ -378,8 +388,19 @@ export async function buildPOIDatabase(opts: BuildPOIOptions): Promise<BuildPOIR
 		}
 
 		const coverage = new Map<number, number>()
+		let wofLinkCount = 0
 
 		const insStage = kdb.prepare(`INSERT INTO poi_stage VALUES (${POI_COLUMNS.map(() => "?").join(", ")})`)
+
+		await kdb.schema
+			.createTable("poi_place")
+			.addColumn("rowid_key", "integer", (column) => column.notNull())
+			.addColumn("place_id", "integer", (column) => column.notNull())
+			.addPrimaryKeyConstraint("poi_place_pk", ["rowid_key", "place_id"])
+			.modifyEnd(sql`without rowid`)
+			.execute()
+
+		const insPlace = kdb.prepare("INSERT OR IGNORE INTO poi_place (rowid_key, place_id) VALUES (?, ?)")
 
 		let rowidKey = 0
 		let batch = 0
@@ -418,6 +439,14 @@ export async function buildPOIDatabase(opts: BuildPOIOptions): Promise<BuildPOIR
 				row.street ?? null
 			)
 
+			if (row.wofIDs?.length) {
+				for (const wofID of row.wofIDs) {
+					insPlace.run(rowidKey, wofID)
+
+					wofLinkCount++
+				}
+			}
+
 			inserted++
 			countries.set(row.country, (countries.get(row.country) ?? 0) + 1)
 
@@ -454,6 +483,10 @@ export async function buildPOIDatabase(opts: BuildPOIOptions): Promise<BuildPOIR
 
 		await kdb.schema.dropTable("poi_stage").execute()
 
+		await (wofLinkCount
+			? kdb.schema.createIndex("idx_poi_place_id").on("poi_place").column("place_id").execute()
+			: kdb.schema.dropTable("poi_place").execute())
+
 		progress("index", "name_key + brand_wikidata indexes (index-after-load)")
 		await createPOINameKeyIndex(kdb)
 		await createPOIBrandIndex(kdb)
@@ -467,23 +500,26 @@ export async function buildPOIDatabase(opts: BuildPOIOptions): Promise<BuildPOIR
 
 		progress("manifest", "writing layer manifest + coverage")
 
-		await writeLayerManifest(kdb, {
-			name: terms.name,
-			version: opts.version ?? opts.release,
-			schemaVersion: 1,
-			tier,
-			license: terms.license,
-			attribution: terms.attribution,
-			source: terms.source,
-			sourceVintage: opts.release,
-			buildCmd: terms.buildCmd,
-			buildSHA: opts.buildSHA,
-			freshnessPolicy: "sealed",
-			spineKeys: { h3: { column: "h3_cell", resolution: POI_H3_RESOLUTION } },
-			createdAt: opts.createdAt ?? new Date().toISOString(),
-			// The default sources record no per-source count, as before this field was filled.
-			sourceRecords: opts.terms ? terms.sourceRecords : null,
-		})
+		await writeLayerManifest(
+			kdb,
+			opts.manifestOverride ?? {
+				name: terms.name,
+				version: opts.version ?? opts.release,
+				schemaVersion: 1,
+				tier,
+				license: terms.license,
+				attribution: terms.attribution,
+				source: terms.source,
+				sourceVintage: opts.release,
+				buildCmd: terms.buildCmd,
+				buildSHA: opts.buildSHA,
+				freshnessPolicy: "sealed",
+				spineKeys: { h3: { column: "h3_cell", resolution: POI_H3_RESOLUTION } },
+				createdAt: opts.createdAt ?? new Date().toISOString(),
+				// The default sources record no per-source count, as before this field was filled.
+				sourceRecords: opts.terms ? terms.sourceRecords : null,
+			}
+		)
 
 		coverageCells = opts.coverageCellsOverride
 			? [...opts.coverageCellsOverride].map((c) => ({

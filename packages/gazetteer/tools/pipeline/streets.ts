@@ -10,12 +10,24 @@
  *   The build holds the network in memory, and one country's source fits.
  */
 
+import {
+	createLayerCoverageTable,
+	createLayerManifestTable,
+	sourcePresentCoverageCells,
+	writeLayerCoverage,
+	writeLayerManifest,
+	type LayerManifest,
+	type layerschemadatabase,
+} from "@mailwoman/core/layers"
 import { stringifyJSON } from "@mailwoman/core/values/json"
+import { STAGING_COVERAGE_H3_RESOLUTION, STAGING_SPINE_H3_RESOLUTION } from "@mailwoman/osm/tools/staging/types"
 import { normalizeStreetForKey } from "@mailwoman/resolver-wof-sqlite/labels/street/normalize"
 import { STREET_TABLE_DDL, type StreetTableDatabase } from "@mailwoman/resolver-wof-sqlite/labels/street/table"
 import { wofDatabasePath } from "@mailwoman/resolver-wof-sqlite/paths"
+import { shortCellToInt } from "@mailwoman/spatial"
 import { haversine } from "@mailwoman/spatial/geometries/point/distance"
 import { buildSealedArtifact } from "@mailwoman/sqlite/sealed/build"
+import { cellToParent, latLngToCell } from "@sister.software/h3"
 import type { PathBuilderLike } from "path-ts"
 
 import { readPlaceGrid } from "#tools/pipeline/place-grid"
@@ -31,10 +43,21 @@ export interface StreetNetworkEdge {
 	alternateName?: string | null
 	startNode: string
 	endNode: string
+	/**
+	 * Ordered interior node identifiers between {@link startNode} and {@link endNode} for multi-node ways.
+	 *
+	 * Each entry may be a bare node identifier or an `{ id, fraction }` pair giving its normalized
+	 * position along the original way when unshared curvature nodes were pruned upstream.
+	 */
+	interiorNodes?: ReadonlyArray<string | { id: string; fraction: number }>
 	start: { lat: number; lon: number }
 	middle: { lat: number; lon: number }
 	end: { lat: number; lon: number }
 	meters: number
+	/**
+	 * Pre-assigned Who's On First place IDs for this road link when built from enriched staging data.
+	 */
+	wofIDs?: readonly number[]
 }
 
 export interface BuildStreetTableOptions {
@@ -58,6 +81,15 @@ export interface BuildStreetTableOptions {
 	 */
 	boundariesPath?: PathBuilderLike
 	/**
+	 * Read place memberships directly from each edge's pre-assigned `wofIDs` instead of
+	 * running polygon containment against `candidate.db` and `wof-polygons.db`.
+	 */
+	useEdgeWOFIDs?: boolean
+	/**
+	 * Optional `layer_manifest` row to write beside res-6 `layer_coverage` measured from kept streets.
+	 */
+	manifest?: LayerManifest
+	/**
 	 * Called once a minute, and at the end of each stage.
 	 */
 	onProgress?: (counts: StreetTableCounts) => void
@@ -75,6 +107,7 @@ export interface StreetTableCounts {
 	crossingNodes: number
 	crossings: number
 	crossingPlaceRows: number
+	coverageCells: number
 }
 
 interface Link {
@@ -84,9 +117,11 @@ interface Link {
 	lat: number
 	lon: number
 	meters: number
-	start: number
-	end: number
+	nodes: number[]
+	wofIDs: readonly number[]
 }
+
+interface StreetLayerDatabase extends StreetTableDatabase, layerschemadatabase {}
 
 /**
  * Crossings of one pair of names within this distance are one location,
@@ -140,7 +175,7 @@ function mergeStreets(links: readonly Link[]): Link[][] {
 	const seenAtNode = new Map<string, number>()
 
 	links.forEach((link, index) => {
-		for (const node of [link.start, link.end]) {
+		for (const node of link.nodes) {
 			const key = `${node}|${link.key}`
 			const other = seenAtNode.get(key)
 
@@ -168,6 +203,29 @@ function mergeStreets(links: readonly Link[]): Link[][] {
 	return [...streets.values()]
 }
 
+function interpolateAlongWay(
+	start: { lat: number; lon: number },
+	middle: { lat: number; lon: number },
+	end: { lat: number; lon: number },
+	fraction: number
+): { lat: number; lon: number } {
+	if (fraction <= 0.5) {
+		const t = fraction * 2
+
+		return {
+			lat: start.lat + (middle.lat - start.lat) * t,
+			lon: start.lon + (middle.lon - start.lon) * t,
+		}
+	}
+
+	const t = (fraction - 0.5) * 2
+
+	return {
+		lat: middle.lat + (end.lat - middle.lat) * t,
+		lon: middle.lon + (end.lon - middle.lon) * t,
+	}
+}
+
 /**
  * Builds the sealed street table and reports what it read.
  */
@@ -184,27 +242,34 @@ export async function buildStreetTable(options: BuildStreetTableOptions): Promis
 		crossingNodes: 0,
 		crossings: 0,
 		crossingPlaceRows: 0,
+		coverageCells: 0,
 	}
 
 	const report = () => options.onProgress?.(counts)
 	const timer = setInterval(report, PROGRESS_INTERVAL_MS)
 
 	try {
-		const placeGrid = readPlaceGrid({
-			candidatePath: options.candidatePath ?? wofDatabasePath("candidate.db"),
-			boundariesPath: options.boundariesPath,
-			countries: options.countries,
-		})
+		const useEdgeWOFIDs = Boolean(options.useEdgeWOFIDs)
 
-		counts.places = placeGrid.places
-		counts.placesWithBoundary = placeGrid.placesWithBoundary
+		const placeGrid = useEdgeWOFIDs
+			? null
+			: readPlaceGrid({
+					candidatePath: options.candidatePath ?? wofDatabasePath("candidate.db"),
+					boundariesPath: options.boundariesPath,
+					countries: options.countries,
+				})
 
-		const placesAt = (lat: number, lon: number) => placeGrid.assign(lat, lon).places
+		if (placeGrid) {
+			counts.places = placeGrid.places
+			counts.placesWithBoundary = placeGrid.placesWithBoundary
+		}
+
+		const placesAt = (lat: number, lon: number) => (placeGrid ? placeGrid.assign(lat, lon).places : [])
 
 		report()
 
 		const nodeIDs = new Map<string, number>()
-		const nodes: Array<{ lat: number; lon: number; keys: string[] }> = []
+		const nodes: Array<{ lat: number; lon: number; exact: boolean; keys: string[]; wofIDs: number[] }> = []
 		const interned = new Map<string, string>()
 
 		// A substring from the parser can hold its whole source chunk in memory.
@@ -222,19 +287,39 @@ export async function buildStreetTable(options: BuildStreetTableOptions): Promis
 			return copy
 		}
 
-		const nodeAt = (reference: string, position: { lat: number; lon: number }, key: string) => {
+		const nodeAt = (
+			reference: string,
+			position: { lat: number; lon: number },
+			exact: boolean,
+			key: string,
+			edgeWOFIDs: readonly number[]
+		) => {
 			let id = nodeIDs.get(reference)
 
 			if (typeof id !== "number") {
 				id = nodes.length
 				nodeIDs.set(Buffer.from(reference).toString(), id)
-				nodes.push({ lat: position.lat, lon: position.lon, keys: [] })
+				nodes.push({ lat: position.lat, lon: position.lon, exact, keys: [], wofIDs: [] })
+			} else if (exact && !nodes[id]!.exact) {
+				// Replace an interpolated interior-node position with the exact coordinate
+				// when a side street starts or ends at the same node.
+				nodes[id]!.lat = position.lat
+				nodes[id]!.lon = position.lon
+				nodes[id]!.exact = true
 			}
 
-			const { keys } = nodes[id]!
+			const record = nodes[id]!
 
-			if (!keys.includes(key)) {
-				keys.push(key)
+			if (!record.keys.includes(key)) {
+				record.keys.push(key)
+			}
+
+			if (useEdgeWOFIDs && edgeWOFIDs.length) {
+				for (const wofID of edgeWOFIDs) {
+					if (!record.wofIDs.includes(wofID)) {
+						record.wofIDs.push(wofID)
+					}
+				}
 			}
 
 			return id
@@ -255,6 +340,32 @@ export async function buildStreetTable(options: BuildStreetTableOptions): Promis
 
 			counts.edges++
 
+			const edgeWOFIDs = edge.wofIDs ?? []
+			const linkNodes: number[] = []
+
+			if (edge.startNode) {
+				linkNodes.push(nodeAt(edge.startNode, edge.start, true, key, edgeWOFIDs))
+			}
+
+			const interior = edge.interiorNodes
+
+			if (interior?.length) {
+				const divisor = interior.length + 1
+
+				for (let index = 0; index < interior.length; index++) {
+					const entry = interior[index]!
+					const reference = typeof entry === "string" ? entry : entry.id
+					const fraction = typeof entry === "string" ? (index + 1) / divisor : entry.fraction
+					const position = interpolateAlongWay(edge.start, edge.middle, edge.end, fraction)
+
+					linkNodes.push(nodeAt(reference, position, false, key, edgeWOFIDs))
+				}
+			}
+
+			if (edge.endNode) {
+				linkNodes.push(nodeAt(edge.endNode, edge.end, true, key, edgeWOFIDs))
+			}
+
 			links.push({
 				key,
 				alternateKey: edge.alternateName ? intern(String(normalizeStreetForKey(edge.alternateName))) || null : null,
@@ -262,8 +373,8 @@ export async function buildStreetTable(options: BuildStreetTableOptions): Promis
 				lat: edge.middle.lat,
 				lon: edge.middle.lon,
 				meters: edge.meters,
-				start: nodeAt(edge.startNode, edge.start, key),
-				end: nodeAt(edge.endNode, edge.end, key),
+				nodes: linkNodes,
+				wofIDs: edgeWOFIDs,
 			})
 		}
 
@@ -273,12 +384,18 @@ export async function buildStreetTable(options: BuildStreetTableOptions): Promis
 		report()
 
 		const streets = mergeStreets(links)
+		const coverage = new Map<number, number>()
 
-		return await buildSealedArtifact<StreetTableDatabase, StreetTableCounts, StreetTableCounts>({
+		return await buildSealedArtifact<StreetLayerDatabase, StreetTableCounts, StreetTableCounts>({
 			out: String(options.out),
 			createTables: async (db) => {
 				db.exec("PRAGMA page_size = 8192")
 				db.exec(STREET_TABLE_DDL)
+
+				if (options.manifest) {
+					await createLayerManifestTable(db)
+					await createLayerCoverageTable(db)
+				}
 			},
 			ingest: async (db) => {
 				const insertStreet = db.prepare("INSERT INTO street VALUES (?, ?, ?, ?, ?, ?)")
@@ -313,6 +430,17 @@ export async function buildStreetTable(options: BuildStreetTableOptions): Promis
 						stringifyJSON(street.flatMap(({ lat, lon }) => [round(lat), round(lon)]))
 					)
 
+					if (options.manifest && Number.isFinite(center.lat) && Number.isFinite(center.lon)) {
+						const cell = shortCellToInt(
+							cellToParent(
+								latLngToCell(center.lat, center.lon, STAGING_SPINE_H3_RESOLUTION),
+								STAGING_COVERAGE_H3_RESOLUTION
+							)
+						)
+
+						coverage.set(cell, (coverage.get(cell) ?? 0) + 1)
+					}
+
 					const keys = new Set(street.flatMap(({ key, alternateKey }) => (alternateKey ? [key, alternateKey] : [key])))
 
 					for (const key of keys) {
@@ -322,13 +450,15 @@ export async function buildStreetTable(options: BuildStreetTableOptions): Promis
 					const inPlace = new Map<number, Link[]>()
 
 					for (const link of street) {
-						for (const place of placesAt(link.lat, link.lon)) {
-							const held = inPlace.get(place.id)
+						const placeIDs = useEdgeWOFIDs ? link.wofIDs : placesAt(link.lat, link.lon).map((place) => place.id)
+
+						for (const placeID of placeIDs) {
+							const held = inPlace.get(placeID)
 
 							if (held) {
 								held.push(link)
 							} else {
-								inPlace.set(place.id, [link])
+								inPlace.set(placeID, [link])
 							}
 						}
 					}
@@ -381,10 +511,10 @@ export async function buildStreetTable(options: BuildStreetTableOptions): Promis
 
 				for (const [pair, pairNodes] of pairs) {
 					const [a, b] = pair.split("|") as [string, string]
-					const clusters: Array<{ lat: number; lon: number; nodes: number }> = []
+					const clusters: Array<{ lat: number; lon: number; nodes: number; wofIDs: Set<number> }> = []
 
 					for (const node of pairNodes) {
-						const { lat, lon } = nodes[node]!
+						const { lat, lon, wofIDs } = nodes[node]!
 
 						const near = clusters.find(
 							(cluster) => haversine(cluster.lat, cluster.lon, lat, lon, "meters") <= CROSSING_MERGE_METERS
@@ -395,8 +525,12 @@ export async function buildStreetTable(options: BuildStreetTableOptions): Promis
 							near.lon = (near.lon * near.nodes + lon) / (near.nodes + 1)
 
 							near.nodes++
+
+							for (const wofID of wofIDs) {
+								near.wofIDs.add(wofID)
+							}
 						} else {
-							clusters.push({ lat, lon, nodes: 1 })
+							clusters.push({ lat, lon, nodes: 1, wofIDs: new Set(wofIDs) })
 						}
 					}
 
@@ -405,8 +539,12 @@ export async function buildStreetTable(options: BuildStreetTableOptions): Promis
 
 						insertCrossing.run(a, b, id, cluster.lat, cluster.lon, cluster.nodes)
 
-						for (const place of placesAt(cluster.lat, cluster.lon)) {
-							insertCrossingPlace.run(id, place.id)
+						const placeIDs = useEdgeWOFIDs
+							? [...cluster.wofIDs]
+							: placesAt(cluster.lat, cluster.lon).map((place) => place.id)
+
+						for (const placeID of placeIDs) {
+							insertCrossingPlace.run(id, placeID)
 
 							counts.crossingPlaceRows++
 						}
@@ -417,7 +555,17 @@ export async function buildStreetTable(options: BuildStreetTableOptions): Promis
 
 				return counts
 			},
-			finish: async (_db, streamed) => {
+			finish: async (db, streamed) => {
+				if (options.manifest) {
+					await writeLayerManifest(db, options.manifest)
+
+					const cells = sourcePresentCoverageCells(coverage)
+
+					await writeLayerCoverage(db, cells)
+
+					streamed.coverageCells = cells.length
+				}
+
 				streamed.stage = "done"
 				report()
 

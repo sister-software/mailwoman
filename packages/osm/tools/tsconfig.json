@@ -17,6 +17,7 @@
 		{ "path": "../sdk" },
 		// ---
 		{ "path": "../../core" },
+		{ "path": "../../registry" },
 		{ "path": "../../resolver-wof-sqlite" },
 		{ "path": "../../spatial" },
 		{ "path": "../../sqlite" }
