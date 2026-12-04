@@ -24,6 +24,7 @@ import {
 	type Ancestor,
 	ancestorsOf,
 	type Gazetteer,
+	mountGazetteer,
 	nameKeyOf,
 	openGazetteer,
 	type PlaceByID,
@@ -116,26 +117,14 @@ export function GazettePage({ config, query, place }: GazettePageProps): React.J
 	const searchSequence = useRef(0)
 	const placeSequence = useRef(0)
 
-	useEffect(() => {
-		let disposed = false
-
-		openGazetteer(config.sqliteRuntimeBaseURL).then(
-			(opened) => {
-				if (!disposed) {
-					setGazetteer(opened)
-				}
-			},
-			(error: unknown) => {
-				if (!disposed) {
-					setOpenError(error instanceof Error ? error.message : String(error))
-				}
-			}
-		)
-
-		return () => {
-			disposed = true
-		}
-	}, [config.sqliteRuntimeBaseURL])
+	useEffect(
+		() =>
+			mountGazetteer(() => openGazetteer(config.sqliteRuntimeBaseURL), {
+				onOpen: setGazetteer,
+				onError: setOpenError,
+			}),
+		[config.sqliteRuntimeBaseURL]
+	)
 
 	// The back and forward buttons walk the places this page pushed.
 	useEffect(() => {

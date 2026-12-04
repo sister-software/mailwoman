@@ -64,7 +64,7 @@ interface Sample {
 	longFrames: number | null
 	longFrameType: string | null
 	heap: ChromiumHeap | null
-	rangeWorkers: { workers: number; cachedBytes: number; unanswered: number; restarts: number } | null
+	rangeWorkers: { workers: number; handles: number; cachedBytes: number; unanswered: number; restarts: number } | null
 	tiles: ReturnType<typeof mapTileEstimate>
 }
 
@@ -226,10 +226,10 @@ export function MemoryPanel() {
 				<dt>ONNX Runtime working memory</dt>
 				<dd>not measured</dd>
 
-				<dt>Range-worker chunk caches</dt>
+				<dt>Range-worker chunk cache</dt>
 				<dd className={styles.count}>
 					{sample?.rangeWorkers
-						? `${mib(sample.rangeWorkers.cachedBytes)} across ${sample.rangeWorkers.workers} workers` +
+						? `${mib(sample.rangeWorkers.cachedBytes)} across ${sample.rangeWorkers.workers} ${sample.rangeWorkers.workers === 1 ? "worker" : "workers"} (${sample.rangeWorkers.handles} ${sample.rangeWorkers.handles === 1 ? "database" : "databases"})` +
 							(sample.rangeWorkers.unanswered ? `, ${sample.rangeWorkers.unanswered} not answering` : "") +
 							(sample.rangeWorkers.restarts ? `, ${sample.rangeWorkers.restarts} replaced after a failure` : "")
 						: "…"}

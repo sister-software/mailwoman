@@ -16,12 +16,13 @@ import type { ParseResult, ResolvedPlaceView } from "@mailwoman/core/pipeline/cl
 import { type GeocoderProvider, GeocoderService, ProviderPlacement } from "@mailwoman/geocoder-service"
 import type { GeocoderRuntime, MapBias, PlaceTarget, ResolvedMapPlace, Suggestion } from "@mailwoman/react/map"
 import { useConnectivity } from "@mailwoman/react/network/ReachabilityProvider"
-import { useCallback, useEffect, useMemo, useRef, useState } from "react"
+import { useCallback, useEffect, useMemo, useState } from "react"
 
 import type { EarthConfig } from "#config"
-import { type Gazetteer, openGazetteer } from "#explorers/Gazette/gazetteer"
+import type { Gazetteer } from "#explorers/Gazette/gazetteer"
 import { pageSearchParam } from "#routes"
 import { BROWSER_PROVIDER_ID, type LocalFallbackQuery } from "#runtime/local-fallback"
+import { GazetteerService } from "#runtime/page-services"
 import {
 	lookupPlaceAncestors,
 	lookupPlaceWikidataID,
@@ -31,6 +32,7 @@ import {
 import { locatePointQuery, pointQueryResult } from "#runtime/point/place"
 import { loadPointReader } from "#runtime/point/point-reader"
 import { REMOTE_PARSE_STAGE_LABELS, remoteGeocode } from "#runtime/remote-geocoder"
+import { usePageScope } from "#runtime/use/gazetteer-reload"
 import { useGeoBias } from "#runtime/use/geo-bias"
 import {
 	explainReadFailure,
@@ -152,7 +154,7 @@ export function remoteGeocoderHealthURL(apiURL: URL): URL {
  */
 export function useRemoteGeocoderRuntime(
 	apiURL: URL,
-	{ config, initialCenter, initialZoom = 3 }: GeocoderRuntimeOptions,
+	{ config, initialCenter, initialZoom = 3, pageScope: sharedPageScope }: GeocoderRuntimeOptions,
 	fallback: LocalFallback | null = null
 ): GeocoderRuntimeHandle {
 	const mapStyle = useEarthMapStyle(config)
@@ -190,34 +192,10 @@ export function useRemoteGeocoderRuntime(
 		}
 	}, [ruledOut, fallback])
 
-	// Reuse one browser gazetteer range-worker across lookups in hosted mode and close it on unmount.
-	const gazetteerRef = useRef<Promise<Gazetteer> | null>(null)
+	// Share one `pageScope` (`CandidateDatabaseService` + `GazetteerService`) with any local fallback runtime.
+	const pageScope = usePageScope(config.sqliteRuntimeBaseURL, sharedPageScope)
 
-	const ensureGazetteer = useCallback((): Promise<Gazetteer> => {
-		if (!gazetteerRef.current) {
-			const opened = openGazetteer(config.sqliteRuntimeBaseURL)
-
-			opened.catch(() => {
-				if (gazetteerRef.current === opened) {
-					gazetteerRef.current = null
-				}
-			})
-
-			gazetteerRef.current = opened
-		}
-
-		return gazetteerRef.current
-	}, [config.sqliteRuntimeBaseURL])
-
-	useEffect(
-		() => () => {
-			const opened = gazetteerRef.current
-
-			gazetteerRef.current = null
-			void opened?.then((gazetteer) => gazetteer.database.close?.()).catch(() => {})
-		},
-		[config.sqliteRuntimeBaseURL]
-	)
+	const ensureGazetteer = useCallback((): Promise<Gazetteer> => pageScope().resolve(GazetteerService), [pageScope])
 
 	// A `wof:` query reads the containment chain from the browser gazetteer, opened on the first such query.
 	// The hosted runtime loads no polygon file, so the reader states that the id cannot be placed.

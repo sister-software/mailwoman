@@ -19,6 +19,7 @@ import { createCalibrator } from "@mailwoman/core/decoder/calibration"
 import type { AnchorRegionLookupLike } from "@mailwoman/core/pipeline"
 import type { FSTProvenance } from "@mailwoman/core/pipeline/client-result"
 import type { MailwomanLookupLike } from "@mailwoman/resolver-wof-wasm/browser-cascade"
+import type { RangeDatabase } from "@mailwoman/resolver-wof-wasm/httpvfs/database"
 
 import { ArtifactLoadError, followNetworkWaits, LoadLedger, ledgerFetch } from "#browser-runtime/artifact-ledger"
 import type { SelectPairIndex } from "#browser-runtime/classify"
@@ -172,10 +173,28 @@ function settleOptional<T>(load: Promise<T>): Promise<T | null> {
 }
 
 /**
+ * Wraps an already-open `candidate.db` handle in a place lookup without taking ownership
+ * of `database.close()`, and starts pulling the pages its first query reads.
+ */
+export async function openCandidateTableLookupFromDatabase(database: RangeDatabase): Promise<MailwomanLookupLike> {
+	const { WOFCandidateTableLookup } = await import("@mailwoman/resolver-wof-wasm/httpvfs/resolver")
+	const wofLookup = new WOFCandidateTableLookup(database, { ownsDatabase: false })
+
+	// Fire-and-forget: pull the schema, code-table and upper B-tree pages through the VFS now
+	// so the first interactive query starts warm.
+	// The worker serializes queries, so a user query issued mid-warm-up queues
+	// behind pages it was going to need anyway.
+	void wofLookup.warmUp().catch(() => {})
+
+	return wofLookup
+}
+
+/**
  * Opens the byte-range gazetteer lookup, and starts pulling the pages its first query reads.
  *
  * It resolves `null` when `signal` aborted while the database opened, and throws when the open fails.
- * A host reopens the gazetteer with it and keeps the loaded classifier.
+ * A host that shares one `candidate.db` handle across consumers should open the database
+ * itself and call {@link openCandidateTableLookupFromDatabase}.
  */
 export async function openCandidateTableLookup(
 	sqliteRuntimeBaseURL: string,
@@ -188,7 +207,11 @@ export async function openCandidateTableLookup(
 
 	const database = await openRangeDatabase(adminGazetteerURL(), sqliteRuntimeBaseURL)
 
-	if (signal?.aborted) return null
+	if (signal?.aborted) {
+		database.close?.()
+
+		return null
+	}
 
 	const wofLookup = new WOFCandidateTableLookup(database)
 

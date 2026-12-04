@@ -4,22 +4,29 @@
 /**
  *   The range-read handles the map page opens on demand, as services on an `async-init` registry.
  *
- *   Each handle runs a dedicated worker with its own sqlite-wasm heap.
+ *   Each handle shares the page's multiplexed sqlite-wasm worker.
+ *   `CandidateDatabaseService` owns the single `candidate.db` handle, opened through
+ *   `openEarthRangeDatabase` after Service Worker control is established.
+ *
+ *   Both `CandidateLookupService` and `GazetteerService` wrap that handle without owning `close()`.
+ *
  *   The registry opens a handle on the first read, shares that open with every later read,
  *   forgets an open that failed, and closes the handle when the page's scope is disposed.
  *
- *   A read that fails on an open handle invalidates the service.
- *   The registry then closes that handle's worker, and the next read opens a new one.
+ *   An invalidation of `CandidateDatabaseService` closes the underlying handle
+ *   and invalidates `CandidateLookupService` and `GazetteerService` together.
  */
 
 import { AbortKind, AbortReason } from "@mailwoman/core/async/abort"
 import type { MailwomanLookupLike } from "@mailwoman/resolver-wof-wasm/browser-cascade"
+import type { RangeDatabase } from "@mailwoman/resolver-wof-wasm/httpvfs/database"
 import { createToken, ServiceRegistry, type ServiceToken } from "async-init"
-import { openCandidateTableLookup } from "mailwoman/browser-runtime/load-assets"
-import { wofPolygonsURL } from "mailwoman/browser-runtime/resources"
+import { openCandidateTableLookupFromDatabase } from "mailwoman/browser-runtime/load-assets"
+import { adminGazetteerURL, wofPolygonsURL } from "mailwoman/browser-runtime/resources"
 
-import { type Gazetteer, openGazetteer } from "#explorers/Gazette/gazetteer"
+import { type Gazetteer, openGazetteerFromDatabase } from "#explorers/Gazette/gazetteer"
 import { loadPolygonDB, type PolygonDB } from "#runtime/basemap"
+import { openEarthRangeDatabase } from "#runtime/range-database"
 
 /**
  * The token of the crisp-polygon database.
@@ -27,7 +34,17 @@ import { loadPolygonDB, type PolygonDB } from "#runtime/basemap"
 export const PolygonDatabaseService: ServiceToken<PolygonDB> = createToken("polygon-database")
 
 /**
- * The token of the gazetteer handle a `wof:` query reads the containment chain through.
+ * The token of the shared `candidate.db` handle opened through `openEarthRangeDatabase`.
+ *
+ * Both {@link CandidateLookupService} and {@link GazetteerService} depend on this token
+ * and never close it directly.
+ *
+ * @public
+ */
+export const CandidateDatabaseService: ServiceToken<RangeDatabase> = createToken("candidate-database")
+
+/**
+ * The token of the gazetteer handle a `wof:` query, ancestor read, or Wikidata lookup reads through.
  */
 export const GazetteerService: ServiceToken<Gazetteer> = createToken("gazetteer")
 
@@ -35,7 +52,8 @@ export const GazetteerService: ServiceToken<Gazetteer> = createToken("gazetteer"
  * The token of the candidate-table lookup the resolver reads places through.
  *
  * A release bundle reads it and never closes it, so a classifier reload keeps the open lookup.
- * An invalidation closes it, and the next read opens a new one.
+ * An invalidation of {@link CandidateDatabaseService} closes the shared database handle
+ * and drops this lookup too.
  */
 export const CandidateLookupService: ServiceToken<MailwomanLookupLike | null> = createToken("candidate-lookup")
 
@@ -44,14 +62,16 @@ export const CandidateLookupService: ServiceToken<MailwomanLookupLike | null> = 
  */
 interface PageServiceOpeners {
 	openPolygons: (sqliteRuntimeBaseURL: string) => Promise<PolygonDB>
-	openGazetteer: (sqliteRuntimeBaseURL: string) => Promise<Gazetteer>
-	openCandidateLookup: (sqliteRuntimeBaseURL: string) => Promise<MailwomanLookupLike | null>
+	openCandidateDatabase: (sqliteRuntimeBaseURL: string) => Promise<RangeDatabase>
+	openGazetteer: (database: RangeDatabase) => Promise<Gazetteer>
+	openCandidateLookup: (database: RangeDatabase) => Promise<MailwomanLookupLike | null>
 }
 
 const BROWSER_OPENERS: PageServiceOpeners = {
 	openPolygons: (sqliteRuntimeBaseURL) => loadPolygonDB(wofPolygonsURL(), sqliteRuntimeBaseURL),
-	openGazetteer,
-	openCandidateLookup: (sqliteRuntimeBaseURL) => openCandidateTableLookup(sqliteRuntimeBaseURL),
+	openCandidateDatabase: (sqliteRuntimeBaseURL) => openEarthRangeDatabase(adminGazetteerURL(), sqliteRuntimeBaseURL),
+	openGazetteer: (database) => openGazetteerFromDatabase(database),
+	openCandidateLookup: (database) => openCandidateTableLookupFromDatabase(database),
 }
 
 /**
@@ -69,14 +89,19 @@ export function createPageScope(
 		release: (polygons) => polygons.close(),
 	})
 
+	scope.define(CandidateDatabaseService, {
+		build: () => openers.openCandidateDatabase(sqliteRuntimeBaseURL),
+		release: (database) => database.close?.(),
+	})
+
 	scope.define(GazetteerService, {
-		build: () => openers.openGazetteer(sqliteRuntimeBaseURL),
-		release: (gazetteer) => gazetteer.database.close?.(),
+		needs: { database: CandidateDatabaseService },
+		build: ({ database }) => openers.openGazetteer(database),
 	})
 
 	scope.define(CandidateLookupService, {
-		build: () => openers.openCandidateLookup(sqliteRuntimeBaseURL),
-		release: (lookup) => lookup?.close?.(),
+		needs: { database: CandidateDatabaseService },
+		build: ({ database }) => openers.openCandidateLookup(database),
 	})
 
 	return scope
@@ -94,15 +119,16 @@ export interface CandidateLookupReading {
 }
 
 /**
- * Closes the open candidate lookup and opens a new one.
+ * Closes the shared candidate database handle and reopens both lookup wrappers onto a fresh handle.
  *
- * The old lookup's range worker ends before the new one starts, so the page holds
- * one sqlite-wasm heap for the lookup at a time.
+ * An invalidation of {@link CandidateDatabaseService} drops {@link CandidateLookupService}
+ * and {@link GazetteerService} before closing the old handle, so the next read of
+ * either service opens against the refreshed database.
  * A failed open resolves with a null lookup and the reason, and the next read of the service tries again.
  */
 export async function reopenCandidateLookup(scope: ServiceRegistry): Promise<CandidateLookupReading> {
 	try {
-		await scope.invalidate(CandidateLookupService, new AbortReason(AbortKind.Superseded))
+		await scope.invalidate(CandidateDatabaseService, new AbortReason(AbortKind.Superseded))
 
 		return { lookup: await scope.resolve(CandidateLookupService), gazetteerError: null }
 	} catch (error) {

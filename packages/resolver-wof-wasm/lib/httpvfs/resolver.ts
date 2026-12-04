@@ -64,17 +64,23 @@ interface Conditions {
  */
 export class WOFCandidateTableLookup implements MailwomanLookupLike {
 	readonly #database: RangeDatabase
+	readonly #ownsDatabase: boolean
 
-	constructor(database: RangeDatabase) {
+	constructor(database: RangeDatabase, options: { ownsDatabase?: boolean } = {}) {
 		this.#database = database
+		this.#ownsDatabase = options.ownsDatabase ?? true
 	}
 
 	/**
-	 * Ends the database's worker.
-	 * A host calls it when it replaces or drops this lookup.
+	 * Closes the database handle when this lookup owns it.
+	 *
+	 * A host that shares one `RangeDatabase` across multiple wrappers constructs this
+	 * lookup with `{ ownsDatabase: false }` and closes the database directly.
 	 */
 	close(): void {
-		this.#database.close?.()
+		if (this.#ownsDatabase) {
+			this.#database.close?.()
+		}
 	}
 
 	readonly #postalCityPresent = memoizeResettable(() => tableExists(this.#database, "postal_city_candidate"))

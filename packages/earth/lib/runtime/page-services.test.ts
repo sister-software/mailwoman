@@ -1,11 +1,13 @@
 // SPDX-FileCopyrightText: Teffen Ellis and Mailwoman contributors
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
-import { describe, expect, test } from "vitest"
+import type { RangeDatabase } from "@mailwoman/resolver-wof-wasm/httpvfs/database"
+import { describe, expect, test, vi } from "vitest"
 
 import type { Gazetteer } from "#explorers/Gazette/gazetteer"
 import type { PolygonDB } from "#runtime/basemap"
 import {
+	CandidateDatabaseService,
 	CandidateLookupService,
 	createPageScope,
 	GazetteerService,
@@ -17,11 +19,12 @@ import {
 type PageServiceOpeners = NonNullable<Parameters<typeof createPageScope>[1]>
 
 /**
- * Openers that count each open and record each close, with a polygon open that fails while `failing` is set.
+ * Openers that count each open and record each close, with polygon and candidate
+ * database opens that fail while `failing` is set.
  */
 function countingOpeners() {
 	const log: string[] = []
-	const state = { opens: 0, lookups: 0, failing: false }
+	const state = { opens: 0, candidateDBs: 0, gazetteers: 0, lookups: 0, failing: false }
 
 	const openers: PageServiceOpeners = {
 		openPolygons: async (): Promise<PolygonDB> => {
@@ -31,23 +34,44 @@ function countingOpeners() {
 
 			return { get: async () => null, close: () => void log.push(`closed polygons ${generation}`) }
 		},
-		openGazetteer: async (): Promise<Gazetteer> => {
-			log.push("opened gazetteer")
-
-			return {
-				database: { query: async () => [], bytesRead: async () => 0, close: () => void log.push("closed gazetteer") },
-				codes: { placetypes: new Map(), countries: new Map() },
-				version: "2026-08-25",
-			}
-		},
-		openCandidateLookup: async () => {
+		openCandidateDatabase: async (): Promise<RangeDatabase> => {
 			if (state.failing) throw new Error("Range 0-65535 of candidate.db returned HTTP 502")
 
+			const generation = ++state.candidateDBs
+
+			log.push(`opened candidate-db ${generation}`)
+
+			return {
+				query: async () => [],
+				bytesRead: async () => 0,
+				close: () => void log.push(`closed candidate-db ${generation}`),
+			}
+		},
+		openGazetteer: async (database: RangeDatabase): Promise<Gazetteer> => {
+			const generation = ++state.gazetteers
+
+			log.push(`opened gazetteer ${generation}`)
+
+			return {
+				database,
+				codes: { placetypes: new Map(), countries: new Map() },
+				version: `2026-08-25-${generation}`,
+			}
+		},
+		openCandidateLookup: async (database: RangeDatabase) => {
 			const generation = ++state.lookups
 
 			log.push(`opened lookup ${generation}`)
 
-			return { findPlace: async () => [], close: () => void log.push(`closed lookup ${generation}`) }
+			// Non-owning wrapper: lookup.close() doesn't close the shared CandidateDatabaseService handle.
+			return {
+				findPlace: async () => {
+					await database.query("SELECT 1")
+
+					return []
+				},
+				close: () => {},
+			}
 		},
 	}
 
@@ -98,41 +122,75 @@ describe("createPageScope", () => {
 		expect(state.opens).toBe(2)
 	})
 
-	test("disposal closes each handle the page opened", async () => {
+	test("disposal closes each database handle once even when both candidate consumers resolved", async () => {
 		const { openers, log } = countingOpeners()
 		const scope = createPageScope("/sqlite", openers)
 
 		await scope.resolve(PolygonDatabaseService)
+		await scope.resolve(CandidateLookupService)
 		await scope.resolve(GazetteerService)
 		await scope.dispose()
 
-		expect(log).toEqual(["opened gazetteer", "closed gazetteer", "closed polygons 1"])
+		expect(log).toEqual([
+			"opened candidate-db 1",
+			"opened lookup 1",
+			"opened gazetteer 1",
+			"closed candidate-db 1",
+			"closed polygons 1",
+		])
 	})
 })
 
-describe("the candidate lookup", () => {
-	test("a second read returns the open lookup, as a classifier reload does", async () => {
-		const { openers, log } = countingOpeners()
+describe("unified CandidateDatabaseService", () => {
+	test("CandidateLookupService and GazetteerService share one CandidateDatabaseService handle", async () => {
+		const { openers, log, state } = countingOpeners()
 
 		await using scope = createPageScope("/sqlite", openers)
 
-		const first = await scope.resolve(CandidateLookupService)
+		const [lookup, gazetteer, database] = await Promise.all([
+			scope.resolve(CandidateLookupService),
+			scope.resolve(GazetteerService),
+			scope.resolve(CandidateDatabaseService),
+		])
 
-		expect(await scope.resolve(CandidateLookupService)).toBe(first)
-		expect(log).toEqual(["opened lookup 1"])
+		expect(state.candidateDBs).toBe(1)
+		expect(gazetteer.database).toBe(database)
+		expect(lookup).not.toBeNull()
+		expect(log).toEqual(["opened candidate-db 1", "opened lookup 1", "opened gazetteer 1"])
+
+		// A second read returns the open lookup, as a classifier reload does.
+		expect(await scope.resolve(CandidateLookupService)).toBe(lookup)
+		expect(await scope.resolve(GazetteerService)).toBe(gazetteer)
+		expect(state.candidateDBs).toBe(1)
 	})
 
-	test("a reopen closes the old lookup before it opens the new one", async () => {
+	test("reopenCandidateLookup invalidates CandidateDatabaseService so both lookup and gazetteer reopen onto the new handle", async () => {
 		const { openers, log } = countingOpeners()
 
 		await using scope = createPageScope("/sqlite", openers)
 
-		const first = await scope.resolve(CandidateLookupService)
-		const reading = await reopenCandidateLookup(scope)
+		const firstLookup = await scope.resolve(CandidateLookupService)
+		const firstGazetteer = await scope.resolve(GazetteerService)
 
-		expect(reading.lookup).not.toBe(first)
+		const reading = await reopenCandidateLookup(scope)
+		const secondGazetteer = await scope.resolve(GazetteerService)
+		const secondDatabase = await scope.resolve(CandidateDatabaseService)
+
+		expect(reading.lookup).not.toBe(firstLookup)
 		expect(reading.gazetteerError).toBeNull()
-		expect(log).toEqual(["opened lookup 1", "closed lookup 1", "opened lookup 2"])
+		expect(secondGazetteer).not.toBe(firstGazetteer)
+		expect(secondGazetteer.database).toBe(secondDatabase)
+		expect(secondGazetteer.database).not.toBe(firstGazetteer.database)
+
+		expect(log).toEqual([
+			"opened candidate-db 1",
+			"opened lookup 1",
+			"opened gazetteer 1",
+			"closed candidate-db 1",
+			"opened candidate-db 2",
+			"opened lookup 2",
+			"opened gazetteer 2",
+		])
 	})
 
 	test("a reopen that fails reports the reason, and the next read opens again", async () => {
@@ -151,7 +209,44 @@ describe("the candidate lookup", () => {
 		state.failing = false
 		await scope.resolve(CandidateLookupService)
 
-		expect(log).toEqual(["opened lookup 1", "closed lookup 1", "opened lookup 2"])
+		expect(log).toEqual([
+			"opened candidate-db 1",
+			"opened lookup 1",
+			"closed candidate-db 1",
+			"opened candidate-db 2",
+			"opened lookup 2",
+		])
+	})
+
+	test("default browser openers route CandidateDatabaseService through openEarthRangeDatabase", async () => {
+		const openEarthRangeDatabase = vi.fn(async () => ({
+			query: async () => [],
+			bytesRead: async () => 0,
+			close: vi.fn(),
+		}))
+
+		vi.resetModules()
+		vi.doMock("#runtime/range-database", () => ({ openEarthRangeDatabase }))
+
+		try {
+			const pageServices = await import("#runtime/page-services")
+			const resources = await import("mailwoman/browser-runtime/resources")
+
+			await using scope = pageServices.createPageScope("/sqlite/")
+
+			const [lookup, gazetteer] = await Promise.all([
+				scope.resolve(pageServices.CandidateLookupService),
+				scope.resolve(pageServices.GazetteerService),
+			])
+
+			expect(openEarthRangeDatabase).toHaveBeenCalledTimes(1)
+			expect(openEarthRangeDatabase).toHaveBeenCalledWith(resources.adminGazetteerURL(), "/sqlite/")
+			expect(lookup).not.toBeNull()
+			expect(gazetteer.database).toBe(await openEarthRangeDatabase.mock.results[0]!.value)
+		} finally {
+			vi.doUnmock("#runtime/range-database")
+			vi.resetModules()
+		}
 	})
 })
 

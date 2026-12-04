@@ -2,9 +2,11 @@
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
 /**
- * The messages exchanged between `database.ts` on the page and `range-worker.ts` in its dedicated worker.
+ * The messages exchanged between `database.ts` on the page and `range-worker.ts` in its shared worker.
  *
+ * One worker serves every open remote database, keyed by `fileID`.
  * This module exports types only.
+ *
  * The worker script is staged and loaded by URL without a bundler, so it cannot
  * import a runtime value from a sibling module.
  */
@@ -15,10 +17,15 @@
 export type SQLValue = string | number | bigint | Uint8Array | null
 
 /**
- * Opens the database at `databaseURL` through the sqlite-wasm module at `runtimeModuleURL`.
+ * Opens the database at `databaseURL` under `fileID` through the sqlite-wasm module at `runtimeModuleURL`.
  */
 export interface OpenRequest {
 	type: "open"
+
+	/**
+	 * Stable identifier for this open database inside the multiplexed worker.
+	 */
+	fileID: string
 
 	/**
 	 * `range` reads pages on demand through the HTTP range VFS.
@@ -32,35 +39,47 @@ export interface OpenRequest {
 	chunkSize: number
 
 	/**
-	 * The most chunk bytes the `range` strategy keeps in memory before it drops the least recently read chunk.
+	 * The shared chunk-cache byte budget the worker keeps across all `range`-opened files
+	 * before it drops the least recently read chunk.
 	 */
 	chunkCacheBytes: number
 }
 
 /**
- * Runs one statement with positional parameters and returns its rows as objects keyed by column name.
+ * Runs one statement against `fileID` with positional parameters and returns its rows keyed by column name.
  */
 export interface QueryRequest {
 	type: "query"
+	fileID: string
 	sql: string
 	parameters: readonly SQLValue[]
 }
 
 /**
- * Reads the range-fetch counters.
+ * Finalizes every prepared statement for `fileID`, closes its database handle, and drops its cached chunks.
+ */
+export interface CloseRequest {
+	type: "close"
+	fileID: string
+}
+
+/**
+ * Reads range-fetch and chunk-cache counters for one file (`fileID` set)
+ * or the whole worker (`fileID` omitted).
  */
 export interface StatsRequest {
 	type: "stats"
+	fileID?: string
 }
 
-export type RangeWorkerRequest = OpenRequest | QueryRequest | StatsRequest
+export type RangeWorkerRequest = OpenRequest | QueryRequest | CloseRequest | StatsRequest
 
 /**
  * The counters a {@link StatsRequest} returns.
  */
 export interface RangeStats {
 	/**
-	 * The number of HTTP range requests issued since the database opened.
+	 * The number of HTTP range requests issued for the requested file, or across all open files.
 	 */
 	requests: number
 
@@ -70,9 +89,14 @@ export interface RangeStats {
 	bytes: number
 
 	/**
-	 * The bytes the worker's chunk cache holds now.
+	 * The bytes the worker's shared chunk cache holds now across all open files.
 	 */
 	cachedBytes: number
+
+	/**
+	 * The number of databases currently open inside the worker.
+	 */
+	openFiles: number
 }
 
 /**
@@ -81,6 +105,7 @@ export interface RangeStats {
 export interface RangeWorkerResults {
 	open: { sqliteVersion: string }
 	query: Record<string, SQLValue>[]
+	close: { closed: boolean }
 	stats: RangeStats
 }
 

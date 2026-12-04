@@ -33,6 +33,7 @@ import {
 } from "#routes"
 import { BrowserRuntimeSlot, createLocalFallbackProvider, localFallbackPermitted } from "#runtime/local-fallback"
 import { DEFAULT_CENTER, useBrowserGeolocation } from "#runtime/use/browser-geolocation"
+import { usePageScope } from "#runtime/use/gazetteer-reload"
 import {
 	type GeocoderRuntimeHandle,
 	type GeocoderRuntimeOptions,
@@ -44,6 +45,7 @@ import {
 	remoteGeocoderURL,
 	useRemoteGeocoderRuntime,
 } from "#runtime/use/remote-geocoder-runtime"
+import { useTraceRuntime } from "#runtime/use/trace-runtime"
 
 import { GazettePage } from "./explorers/Gazette/GazettePage.tsx"
 import { LiveModelVisualizer } from "./explorers/LiveModelVisualizer.tsx"
@@ -149,7 +151,9 @@ function RemoteGeocoder({ apiURL, route, url }: { apiURL: URL; route: Route; url
 }
 
 function RemoteGeocoderView({ apiURL, route, url }: { apiURL: URL; route: Route; url: URLQuery }) {
-	const options = useRuntimeOptions()
+	const baseOptions = useRuntimeOptions()
+	const pageScope = usePageScope(baseOptions.config.sqliteRuntimeBaseURL)
+	const options = useMemo<GeocoderRuntimeOptions>(() => ({ ...baseOptions, pageScope }), [baseOptions, pageScope])
 	const profile = useMemoryProfile()
 	const [fallbackWanted, setFallbackWanted] = useState(false)
 	const [browserRuntime] = useState(() => new BrowserRuntimeSlot())
@@ -232,21 +236,20 @@ function titleAfterResult(result: ParseResult | null): void {
 /**
  * The trace workbench has no map.
  *
- * It loads the classifier through the same runtime hook as the geocoder,
- * so the release's assets are shared with the map page's cache, and it skips the
- * geolocation request and the map panels the geocoder needs.
+ * It loads only the classifier bundle needed for `traceParse`, skipping the geolocation request,
+ * the map panels, and `CandidateLookupService` (`candidate.db` and `warmUp()`).
  */
 function TracePage({ query }: { query: string | null }) {
-	const handle = useGeocoderRuntime({ config: PRODUCTION_CONFIG, initialCenter: DEFAULT_CENTER })
+	const handle = useTraceRuntime()
 
 	return (
 		<div className="trace">
 			<LiveModelVisualizer
 				traceParse={handle.traceParse}
 				supportsTrace={handle.supportsTrace}
-				ready={handle.runtime.ready}
-				loadingProgress={handle.runtime.loading?.progress ?? null}
-				errorMessage={handle.runtime.errorMessage ?? null}
+				ready={handle.ready}
+				loadingProgress={handle.loadingProgress}
+				errorMessage={handle.errorMessage}
 				initialText={query}
 				onTextTraced={replaceQueryInURL}
 			/>
