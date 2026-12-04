@@ -12,6 +12,10 @@ import type { POISearchHit, POISearchQuery } from "@mailwoman/resolver-wof-sqlit
  */
 export interface POIExecutorLookup {
 	search(query: POISearchQuery): POISearchHit[]
+	/**
+	 * Artifact release tag read from `layer_manifest` (for example `"2026-10-26"`), when present.
+	 */
+	readonly release?: string | null
 }
 
 /**

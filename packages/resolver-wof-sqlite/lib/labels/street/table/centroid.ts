@@ -1,0 +1,228 @@
+// SPDX-FileCopyrightText: Teffen Ellis and Mailwoman contributors
+// SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
+
+/**
+ *   SQLite `StreetCentroidLookup` adapter over the merged street table (`streets.db`).
+ *
+ *   Kept separate from `table.ts` so browser and Worker bundles can import the SQL
+ *   builders without pulling `DatabaseClient` into their graph.
+ */
+
+import type { StreetCentroidHit, StreetCentroidLookup } from "@mailwoman/core/resolver"
+import { allRows } from "@mailwoman/core/utils"
+import { tryParsingJSON } from "@mailwoman/core/values/json"
+import { haversine } from "@mailwoman/spatial/geometries/point/distance"
+import { DatabaseClient } from "@mailwoman/sqlite/client"
+import type { PathBuilderLike } from "path-ts"
+
+import { normalizeStreetForKey } from "#labels/street/normalize"
+import { type StreetTableDatabase, streetsInPlacesStatement, streetsNearStatement } from "#labels/street/table"
+import { hasTable } from "#sqlite-utils"
+
+const NEAR_SEARCH_RADIUS_M = 15_000
+const MIN_STREET_UNCERTAINTY_M = 50
+
+interface StreetPlaceRow {
+	id: number
+	name: string
+	latitude: number
+	longitude: number
+	meters: number
+}
+
+interface StreetNearRow {
+	id: number
+	name: string
+	points: string
+	meters: number
+}
+
+interface StreetNameRow {
+	id: number
+	latitude: number
+	longitude: number
+	meters: number
+}
+
+function closestPointInFlatList(
+	pointsJSON: string,
+	near: { lat: number; lon: number }
+): { lat: number; lon: number } | null {
+	const parsed = tryParsingJSON<unknown>(pointsJSON)
+
+	if (!Array.isArray(parsed) || parsed.length < 2) return null
+
+	let bestLat = Number(parsed[0])
+	let bestLon = Number(parsed[1])
+	let bestDist = Number.POSITIVE_INFINITY
+
+	for (let i = 0; i + 1 < parsed.length; i += 2) {
+		const lat = Number(parsed[i])
+		const lon = Number(parsed[i + 1])
+
+		if (!Number.isFinite(lat) || !Number.isFinite(lon)) continue
+
+		const dist = haversine(near.lat, near.lon, lat, lon)
+
+		if (dist < bestDist) {
+			bestDist = dist
+			bestLat = lat
+			bestLon = lon
+		}
+	}
+
+	return Number.isFinite(bestDist) ? { lat: bestLat, lon: bestLon } : null
+}
+
+function readStreetTableManifest(db: DatabaseClient<StreetTableDatabase>): { source: string; release: string } {
+	if (!hasTable(db, "layer_manifest")) {
+		return { source: "openstreetmap:planet", release: "" }
+	}
+
+	const row = db.prepare("SELECT * FROM layer_manifest LIMIT 1").get() as
+		| {
+				source?: string | null
+				version?: string | null
+				source_snapshot_date?: string | null
+				source_vintage?: string | null
+		  }
+		| undefined
+
+	const source =
+		typeof row?.source === "string" && row.source.trim().length ? row.source.trim() : "openstreetmap:planet"
+
+	const release =
+		typeof row?.version === "string" && row.version.trim().length
+			? row.version.trim()
+			: typeof row?.source_snapshot_date === "string" && row.source_snapshot_date.trim().length
+				? row.source_snapshot_date.trim()
+				: typeof row?.source_vintage === "string" && row.source_vintage.trim().length
+					? row.source_vintage.trim()
+					: ""
+
+	return { source, release }
+}
+
+/**
+ * Adapts a sealed `streets.db` (`street`, `street_name`, `street_place`) to `StreetCentroidLookup`.
+ *
+ * Queries `street_place` by resolved Who's On First place IDs first, then falls back to a 15 km
+ * extent search around `query.near`, and finally to a unique `street_name` match when unscoped.
+ */
+export class StreetTableCentroidLookup implements StreetCentroidLookup, Disposable {
+	readonly #db: DatabaseClient<StreetTableDatabase>
+	readonly #hasTables: boolean
+	readonly source: string
+	readonly release: string
+
+	constructor(dbPath: PathBuilderLike) {
+		this.#db = new DatabaseClient<StreetTableDatabase>(dbPath, { readOnly: true })
+		this.#hasTables = hasTable(this.#db, "street") && hasTable(this.#db, "street_name")
+		const manifest = readStreetTableManifest(this.#db)
+
+		this.source = manifest.source
+		this.release = manifest.release
+	}
+
+	find(query: {
+		street: string
+		postcode?: string
+		locality?: string
+		places?: readonly number[]
+		near?: { lat: number; lon: number }
+	}): StreetCentroidHit | null {
+		if (!this.#hasTables) return null
+
+		const key = String(normalizeStreetForKey(query.street))
+
+		if (!key) return null
+
+		if (query.places?.length && hasTable(this.#db, "street_place")) {
+			const [sql, params] = streetsInPlacesStatement(query.street, query.places)
+			const rows = allRows<StreetPlaceRow>(this.#db.prepare(sql), ...params)
+
+			if (rows.length) {
+				let picked = rows[0]!
+
+				if (query.near && rows.length > 1) {
+					let bestDist = haversine(query.near.lat, query.near.lon, picked.latitude, picked.longitude)
+
+					for (let i = 1; i < rows.length; i++) {
+						const candidate = rows[i]!
+						const dist = haversine(query.near.lat, query.near.lon, candidate.latitude, candidate.longitude)
+
+						if (dist < bestDist) {
+							bestDist = dist
+							picked = candidate
+						}
+					}
+				}
+
+				return this.#hitOf(picked.latitude, picked.longitude, picked.meters)
+			}
+		}
+
+		if (query.near) {
+			const [sql, params] = streetsNearStatement(query.street, {
+				lat: query.near.lat,
+				lon: query.near.lon,
+				radiusM: NEAR_SEARCH_RADIUS_M,
+			})
+
+			const rows = allRows<StreetNearRow>(this.#db.prepare(sql), ...params)
+
+			if (rows.length) {
+				let bestPoint: { lat: number; lon: number; meters: number } | null = null
+				let bestDist = Number.POSITIVE_INFINITY
+
+				for (const row of rows) {
+					const pt = closestPointInFlatList(row.points, query.near)
+
+					if (!pt) continue
+
+					const dist = haversine(query.near.lat, query.near.lon, pt.lat, pt.lon)
+
+					if (dist < bestDist) {
+						bestDist = dist
+						bestPoint = { lat: pt.lat, lon: pt.lon, meters: row.meters }
+					}
+				}
+
+				if (bestPoint) {
+					return this.#hitOf(bestPoint.lat, bestPoint.lon, bestPoint.meters)
+				}
+			}
+		}
+
+		// When neither resolved places nor an anchor coordinate are present, answer only on a unique street name.
+		if (!query.places?.length && !query.near) {
+			const rows = allRows<StreetNameRow>(
+				this.#db.prepare(
+					"SELECT s.id AS id, s.latitude AS latitude, s.longitude AS longitude, s.meters AS meters " +
+						"FROM street_name n JOIN street s ON s.id = n.street_id WHERE n.name_key = ? LIMIT 2"
+				),
+				key
+			)
+
+			if (rows.length === 1) {
+				return this.#hitOf(rows[0]!.latitude, rows[0]!.longitude, rows[0]!.meters)
+			}
+		}
+
+		return null
+	}
+
+	#hitOf(lat: number, lon: number, meters: number): StreetCentroidHit {
+		return {
+			lat,
+			lon,
+			uncertaintyM: Math.max(MIN_STREET_UNCERTAINTY_M, Math.round((meters || 200) / 2)),
+			source: this.source,
+			release: this.release,
+		}
+	}
+
+	[Symbol.dispose](): void {
+		this.#db[Symbol.dispose]()
+	}
+}

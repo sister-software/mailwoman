@@ -124,11 +124,15 @@ async function createOSMPlaceConcordanceTable(db: Kysely<StagingOSMPlacesDatabas
 function assertionsForTag(
 	primaryTag: string,
 	table: OutcomeEvidenceTable,
-	identityKinds: ReadonlySet<string>
+	identityKinds: ReadonlySet<string>,
+	kind: "venue" | "settlement" = "venue"
 ): OutcomeAssertion[] {
 	const assertions = table.assertionsFor("osm", primaryTag)
 
-	if (!assertions.some((assertion) => assertion.stance === "asserts" && identityKinds.has(assertion.outcome))) {
+	if (
+		kind === "venue" &&
+		!assertions.some((assertion) => assertion.stance === "asserts" && identityKinds.has(assertion.outcome))
+	) {
 		assertions.push({ outcome: "venue", stance: "asserts", src: `osm-places:class=${primaryTag}` })
 	}
 
@@ -176,6 +180,7 @@ export async function buildOSMPlacesFromStaging(
 
 	const transformations = combineStagingTransformations(stagingManifest, [
 		"select venue landmarks matching OSM_STAGING_PLACE_CLASSES from kind=poi and island/islet rows from kind=place",
+		"index named kind=place settlement rows into landmark_name with kind=settlement for osm-first and corroboration reads",
 		"expand multilingual name tags into landmark_name keyed by landmarkNameKey",
 		"preserve kind=place concorded_wof_id, concordance_basis, wikidata, and wof_ids in osm_place_concordance",
 		"compute res-6 layer_coverage from kept landmark and place rows",
@@ -289,8 +294,10 @@ export async function buildOSMPlacesFromStaging(
 				lon: number
 				wikidata: string | null
 				tagsJSON: string
+				kind?: "venue" | "settlement"
 			}): boolean => {
-				const rows = stagingRowToLandmarkNameRows(input)
+				const entityKind = input.kind ?? "venue"
+				const rows = stagingRowToLandmarkNameRows({ ...input, kind: entityKind })
 
 				if (!rows.length) return false
 
@@ -312,7 +319,7 @@ export async function buildOSMPlacesFromStaging(
 				if (outcomeTable && identityKinds && insertOutcome) {
 					for (const outcomeRow of outcomeTable.recordRows(
 						null,
-						assertionsForTag(input.primaryTag, outcomeTable, identityKinds)
+						assertionsForTag(input.primaryTag, outcomeTable, identityKinds, entityKind)
 					)) {
 						insertOutcome.run(qid, outcomeRow.outcomeID, outcomeRow.contested ? 1 : 0)
 
@@ -409,7 +416,7 @@ export async function buildOSMPlacesFromStaging(
 					concordedWOFCount++
 				}
 
-				if (row.name && matchesOSMPlaceClass(primaryTag)) {
+				if (row.name) {
 					writeLandmarkEntity({
 						elementType: row.elementType,
 						elementID: row.elementID,
@@ -420,6 +427,7 @@ export async function buildOSMPlacesFromStaging(
 						lon: row.lon,
 						wikidata: row.wikidata,
 						tagsJSON: row.tagsJSON,
+						kind: matchesOSMPlaceClass(primaryTag) ? "venue" : "settlement",
 					})
 				} else {
 					recordCoverage(row.lat, row.lon)

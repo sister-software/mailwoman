@@ -1,12 +1,14 @@
 // SPDX-FileCopyrightText: Teffen Ellis and Mailwoman contributors
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
+import type { AddressNode } from "@mailwoman/core/decoder"
 import { temporaryDirectory } from "@mailwoman/core/fs/temporary"
 import { makeDirectories, writeLocalJSONFile } from "@mailwoman/core/fs/writers"
 import { readLayerCoverage, readLayerManifest } from "@mailwoman/core/layers"
 import { escapeSQLString, openDuckDB } from "@mailwoman/corpus/parquet/duckdb"
 import { STAGING_MANIFEST_FILE } from "@mailwoman/osm/tools/staging/manifest"
 import { LandmarkSqliteLookup } from "@mailwoman/resolver-wof-sqlite/landmark"
+import { applyLandmark } from "@mailwoman/resolver/resolve/landmark"
 import { shortCellToInt } from "@mailwoman/spatial"
 import { DatabaseClient } from "@mailwoman/sqlite/client"
 import { cellToParent, latLngToCell } from "@sister.software/h3"
@@ -106,14 +108,16 @@ describe("buildOSMPlacesFromStaging", () => {
 		})
 
 		expect(result).toMatchObject({
-			landmarkEntities: 2,
-			landmarkNameRows: 3,
+			landmarkEntities: 3,
+			landmarkNameRows: 4,
 			concordanceRows: 3,
 			concordedWOFCount: 1,
-			countries: { LU: 2 },
+			countries: { LU: 3 },
 		})
 
 		using lookup = new LandmarkSqliteLookup(out, "openstreetmap")
+
+		expect(lookup.release).toBe("2026-12-03")
 
 		const stadiumHits = lookup.find("Josy-Barthel-Stadion")
 
@@ -124,10 +128,73 @@ describe("buildOSMPlacesFromStaging", () => {
 			name: "Stade Josy Barthel",
 			kind: "venue",
 			country: "LU",
+			release: "2026-12-03",
 		})
 
-		// Villages stay out of landmark_name so WOF owns settlement resolution, while staying in osm_place_concordance.
-		expect(lookup.find("Oberwampach")).toEqual([])
+		// Settlement rows index with kind="settlement" and join concorded_wof_id from osm_place_concordance.
+		const villageHits = lookup.find("Oberwampach")
+
+		expect(villageHits).toHaveLength(1)
+
+		expect(villageHits[0]).toMatchObject({
+			qid: "osm:N313117723",
+			name: "Oberwampach",
+			kind: "settlement",
+			country: "LU",
+			concordedWOFID: 1_745_986_855,
+			release: "2026-12-03",
+		})
+
+		// Default registers-first applyLandmark ignores settlement rows so WOF keeps ownership.
+		const defaultRoots: AddressNode[] = [
+			{ tag: "locality", value: "Oberwampach", start: 0, end: 11, confidence: 1, children: [] },
+		]
+
+		await applyLandmark(defaultRoots, "Oberwampach", lookup)
+		expect(defaultRoots[0]!.placeID).toBeUndefined()
+
+		// Under osm-first, applyLandmark resolves the concorded WOF ID, attaches WOF ancestors, and stamps release.
+		const wofOberwampach = {
+			id: 1_745_986_855,
+			name: "Oberwampach",
+			placetype: "locality",
+			country: "LU",
+			lat: 50.0146,
+			lon: 5.8601,
+			parent_id: 85_633_275,
+			score: 3.1,
+			prominence: 3.1,
+			population: 245,
+			referential: 3.1,
+			encyclopedic: 0.2,
+			importance: 0.2,
+			exactMatch: true,
+		}
+
+		const osmFirstRoots: AddressNode[] = [
+			{ tag: "locality", value: "Oberwampach", start: 0, end: 11, confidence: 1, children: [] },
+		]
+
+		await applyLandmark(osmFirstRoots, "Oberwampach", lookup, null, {
+			backend: {
+				findPlace: async () => [],
+				place: (id: number) => (id === wofOberwampach.id ? wofOberwampach : null),
+				ancestors: (id: number | string) =>
+					Number(id) === wofOberwampach.id ? [{ id: 85_633_275, placetype: "country", name: "Luxembourg" }] : [],
+			},
+			order: "osm-first",
+			includeAncestors: true,
+		})
+
+		expect(osmFirstRoots[0]!.placeID).toBe("wof:1745986855")
+		expect(osmFirstRoots[0]!.lat).toBe(wofOberwampach.lat)
+
+		expect(osmFirstRoots[0]!.metadata?.["place_corroboration"]).toMatchObject({
+			status: "corroborated",
+			primary: { source: { source: "gazetteer:wof", release: null } },
+			secondary: { source: { source: "openstreetmap:lu", release: "2026-12-03" } },
+		})
+
 		expect(lookup.find("Insel am Sauer")).toHaveLength(1)
 
 		using db = new DatabaseClient<StagingOSMPlacesDatabase>(out, { readOnly: true })

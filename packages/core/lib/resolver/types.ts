@@ -302,6 +302,10 @@ export interface LandmarkHit {
 	 * Who's On First place id concorded to this OpenStreetMap place row, when assigned during staging.
 	 */
 	concordedWOFID?: number | null
+	/**
+	 * Artifact release tag read from `layer_manifest` (for example `"2026-10-26"`), when present.
+	 */
+	release?: string | null
 }
 
 /**
@@ -357,6 +361,10 @@ export interface LandmarkLookup {
 	 * A lookup without the method reads no outcome sets.
 	 */
 	missingOutcomeTables?(): readonly string[]
+	/**
+	 * Artifact release tag read from `layer_manifest` (for example `"2026-10-26"`), when present.
+	 */
+	readonly release?: string | null
 }
 
 /**

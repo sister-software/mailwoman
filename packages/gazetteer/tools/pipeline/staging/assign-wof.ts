@@ -485,3 +485,62 @@ export async function assignWOFToStaging(options: AssignWOFOptions): Promise<WOF
 
 	return manifest
 }
+
+const WORLD_POLYGON_DATE_RE = /(\d{4}-\d{2}-\d{2})/u
+
+function compareWorldPolygonCandidates(a: string, b: string): number {
+	const dateA = WORLD_POLYGON_DATE_RE.exec(a)?.[1] ?? ""
+	const dateB = WORLD_POLYGON_DATE_RE.exec(b)?.[1] ?? ""
+
+	if (dateA !== dateB) return dateB.localeCompare(dateA)
+
+	return b.localeCompare(a)
+}
+
+/**
+ * Resolves the Who's On First polygon boundaries database for staging assignment.
+ *
+ * Checks `--boundaries`, `<wofDir>/wof-polygons.db`, then `<wofDir>/wof-polygons-world*.db`.
+ * Throws instead of falling back to bbox-only containment unless `allowBboxOnly` is true.
+ */
+export async function resolveDefaultBoundariesPath(
+	wofDir: PathBuilderLike,
+	options: { explicitPath?: string; allowBboxOnly?: boolean } = {}
+): Promise<string | undefined> {
+	if (options.explicitPath) {
+		if (!(await pathExists(options.explicitPath))) {
+			throw new Error(`WOF boundaries database not found at explicit --boundaries path: ${options.explicitPath}`)
+		}
+
+		return options.explicitPath
+	}
+
+	const dir = PathBuilder.from(wofDir)
+	const canonical = dir("wof-polygons.db")
+
+	if (await pathExists(canonical)) {
+		return canonical.toString()
+	}
+
+	if (await pathExists(dir)) {
+		const worldMatches = (await sortedGlob(dir, "wof-polygons-world*.db", { onlyFiles: true })).toSorted(
+			compareWorldPolygonCandidates
+		)
+
+		const latest = worldMatches[0]
+
+		if (latest) {
+			return dir(latest).toString()
+		}
+	}
+
+	if (options.allowBboxOnly) {
+		return undefined
+	}
+
+	throw new Error(
+		`No Who's On First polygon database found under ${dir.toString()} ` +
+			`(checked ${canonical.toString()} and ${dir("wof-polygons-world*.db").toString()}). ` +
+			"Pass --boundaries <path> for polygon containment or --allow-bbox-only to run bbox fallback."
+	)
+}

@@ -17,7 +17,7 @@ import type { PathBuilderLike } from "path-ts"
 import { LANDMARK_BY_NAME_SQL, landmarkHitsFromRows, landmarkNameKey, type LandmarkNameTable } from "#landmark/rows"
 import { missingOutcomeTablesIn, OutcomeMembershipReader, outcomeAdmitPredicate } from "#outcome/memberships"
 import type { LandmarkOutcomeDatabase } from "#outcome/schema"
-import { prepareAll, type PreparedAll } from "#sqlite-utils"
+import { hasTable, prepareAll, prepareGet, type PreparedAll, type PreparedGet } from "#sqlite-utils"
 
 /**
  * One country that a border or single-country landmark spans.
@@ -99,10 +99,16 @@ export class LandmarkSqliteLookup implements LandmarkLookup, Disposable {
 
 	readonly #byName: PreparedAll<[nameKey: string], LandmarkNameTable>
 	readonly #countriesByQID: PreparedAll<[qid: string], Pick<LandmarkCountryTable, "country">> | null
+	readonly #concordanceByQID: PreparedGet<[qid: string], { concorded_wof_id: number | null }> | null
 
 	readonly #layer: string
 	readonly #missingOutcomeTables: readonly string[]
 	readonly #outcomes: OutcomeMembershipReader | null
+
+	/**
+	 * Release tag read from `layer_manifest` (`version` or `source_snapshot_date`), or `null` when absent.
+	 */
+	readonly release: string | null
 
 	/**
 	 * `layer` names the database in each outcome member's source and in a refusal:
@@ -113,14 +119,19 @@ export class LandmarkSqliteLookup implements LandmarkLookup, Disposable {
 
 		this.#byName = prepareAll(this.#db, LANDMARK_BY_NAME_SQL)
 
-		const hasCountryTable = Boolean(
-			this.#db.prepare("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'landmark_country'").get()
-		)
+		const hasCountryTable = hasTable(this.#db, "landmark_country")
 
 		this.#countriesByQID = hasCountryTable
 			? prepareAll(this.#db, "SELECT country FROM landmark_country WHERE qid = ? ORDER BY country")
 			: null
 
+		const hasConcordanceTable = hasTable(this.#db, "osm_place_concordance")
+
+		this.#concordanceByQID = hasConcordanceTable
+			? prepareGet(this.#db, "SELECT concorded_wof_id FROM osm_place_concordance WHERE qid = ?")
+			: null
+
+		this.release = this.#readManifestRelease()
 		this.#layer = layer
 		this.#missingOutcomeTables = missingOutcomeTablesIn(this.#db)
 		this.#outcomes = OutcomeMembershipReader.open(this.#db, { recordColumn: "qid", layer })
@@ -134,30 +145,70 @@ export class LandmarkSqliteLookup implements LandmarkLookup, Disposable {
 	find(name: string, outcome?: OutcomeQuery): LandmarkHit[] {
 		const key = landmarkNameKey(name)
 
-		if (!outcome) return this.#attachCountries(landmarkHitsFromRows(this.#byName(key), name))
+		if (!outcome) return this.#attachMetadata(landmarkHitsFromRows(this.#byName(key), name))
 
 		refuseMissingOutcomeTables(`the ${this.#layer} database`, this.#missingOutcomeTables)
 
 		const rows = outcome.admit ? this.#admittedRows(key, outcome.admit) : this.#byName(key)
 
 		// A landmark row's defaults are keyed by its `kind`, as a candidate row's are by its placetype.
-		return this.#attachCountries(landmarkHitsFromRows(rows, name)).map((hit) => ({
+		return this.#attachMetadata(landmarkHitsFromRows(rows, name)).map((hit) => ({
 			...hit,
 			outcomes: this.#outcomes!.read(hit.qid, hit.kind, outcome),
 		}))
 	}
 
-	#attachCountries(hits: LandmarkHit[]): LandmarkHit[] {
-		if (!this.#countriesByQID || !hits.length) return hits
+	#readManifestRelease(): string | null {
+		if (!hasTable(this.#db, "layer_manifest")) return null
+
+		const row = this.#db.prepare("SELECT * FROM layer_manifest LIMIT 1").get() as
+			| { version?: string | null; source_snapshot_date?: string | null; source_vintage?: string | null }
+			| undefined
+
+		if (typeof row?.version === "string" && row.version.trim().length) return row.version.trim()
+
+		if (typeof row?.source_snapshot_date === "string" && row.source_snapshot_date.trim().length) {
+			return row.source_snapshot_date.trim()
+		}
+
+		if (typeof row?.source_vintage === "string" && row.source_vintage.trim().length) {
+			return row.source_vintage.trim()
+		}
+
+		return null
+	}
+
+	#attachMetadata(hits: LandmarkHit[]): LandmarkHit[] {
+		if (!hits.length || (!this.#countriesByQID && !this.#concordanceByQID && this.release == null)) {
+			return hits
+		}
 
 		return hits.map((hit) => {
-			const stored = this.#countriesByQID!(hit.qid).map((row) => row.country)
+			let updated = hit
 
-			if (!stored.length) return hit
+			if (this.#countriesByQID) {
+				const stored = this.#countriesByQID(hit.qid).map((row) => row.country)
 
-			const ordered = hit.country ? [hit.country, ...stored.filter((code) => code !== hit.country)] : stored
+				if (stored.length) {
+					const ordered = hit.country ? [hit.country, ...stored.filter((code) => code !== hit.country)] : stored
 
-			return { ...hit, countries: ordered }
+					updated = { ...updated, countries: ordered }
+				}
+			}
+
+			if (this.#concordanceByQID) {
+				const row = this.#concordanceByQID(hit.qid)
+
+				if (typeof row?.concorded_wof_id === "number") {
+					updated = { ...updated, concordedWOFID: row.concorded_wof_id }
+				}
+			}
+
+			if (this.release != null) {
+				updated = { ...updated, release: this.release }
+			}
+
+			return updated
 		})
 	}
 

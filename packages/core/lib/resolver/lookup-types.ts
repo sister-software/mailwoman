@@ -277,7 +277,13 @@ export interface StreetCentroidHit {
  * This is the street-only tier, so it takes no house number.
  */
 export interface StreetCentroidLookup {
-	find(query: { street: string; postcode?: string; locality?: string }): StreetCentroidHit | null
+	find(query: {
+		street: string
+		postcode?: string
+		locality?: string
+		places?: readonly number[]
+		near?: { lat: number; lon: number }
+	}): StreetCentroidHit | null
 }
 
 /**

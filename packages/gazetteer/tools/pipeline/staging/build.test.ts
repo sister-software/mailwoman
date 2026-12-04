@@ -157,7 +157,7 @@ describe("buildFromStaging", () => {
 		expect(summary.street?.counts.crossings).toBe(1)
 		expect(summary.poi?.rows).toBe(1)
 		expect(summary.power?.rows).toBe(1)
-		expect(summary.places?.landmarkEntities).toBe(1)
+		expect(summary.places?.landmarkEntities).toBe(2)
 		expect(summary.places?.concordedWOFCount).toBe(1)
 
 		expect(await pathExists(outDir("build-summary.json"))).toBe(true)

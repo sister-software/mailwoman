@@ -353,10 +353,13 @@ export async function applyLandmark(
 	decorateNode(node, placeOfLandmark(leader), candidates.slice(1, LISTED_ALTERNATIVES + 1).map(placeOfLandmark))
 	node.placeID = landmarkPlaceID(leader.qid)
 
+	const landmarkRelease = leader.release ?? landmarks.release ?? null
+
 	node.metadata = {
 		...node.metadata,
 		landmark_sitelinks: leader.sitelinks,
 		...(fromOSM ? { landmark_source: "openstreetmap:planet" } : {}),
+		...(landmarkRelease ? { landmark_release: landmarkRelease } : {}),
 		...(outcome ? { [OUTCOME_TARGET_KEY]: true, [OUTCOME_SET_KEY]: leader.outcomes ?? [] } : {}),
 	}
 
@@ -505,9 +508,10 @@ async function applyOSMPlaceName(
 	}
 
 	const osmSource = osmPlaceSourceOf(leader)
+	const osmRelease = leader.release ?? osmPlaces.release ?? null
 
 	const osmEndpoint: CorroborationEndpoint = {
-		source: { source: osmSource, release: null },
+		source: { source: osmSource, release: osmRelease },
 		epistemic_status: "observed",
 		lat: leader.lat,
 		lon: leader.lon,
@@ -594,6 +598,7 @@ async function applyOSMPlaceName(
 			target.metadata = {
 				...target.metadata,
 				osm_place_source: osmSource,
+				...(osmRelease ? { osm_place_release: osmRelease } : {}),
 				...(record ? { place_corroboration: record } : {}),
 			}
 		} else if (record) {
@@ -615,6 +620,7 @@ async function applyOSMPlaceName(
 			existingAdmin.metadata = {
 				...existingAdmin.metadata,
 				osm_place_source: osmSource,
+				...(osmRelease ? { osm_place_release: osmRelease } : {}),
 				...(record ? { place_corroboration: record } : {}),
 			}
 		} else if (record) {
@@ -645,6 +651,7 @@ async function applyOSMPlaceName(
 		node.metadata = {
 			...node.metadata,
 			osm_place_source: osmSource,
+			...(osmRelease ? { osm_place_release: osmRelease } : {}),
 			...(record ? { place_corroboration: record } : {}),
 		}
 
@@ -669,6 +676,7 @@ async function applyOSMPlaceName(
 		...node.metadata,
 		landmark_sitelinks: leader.sitelinks,
 		landmark_source: osmSource,
+		...(osmRelease ? { landmark_release: osmRelease } : {}),
 		...(record ? { place_corroboration: record } : {}),
 		...(options.outcome ? { [OUTCOME_TARGET_KEY]: true, [OUTCOME_SET_KEY]: leader.outcomes ?? [] } : {}),
 	}

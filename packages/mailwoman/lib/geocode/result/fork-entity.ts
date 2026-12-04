@@ -761,7 +761,12 @@ export function applyEntityTiers(
 			: null
 
 		if (osmMatch) {
-			applyMatchedEntity(result, osmMatch, resolvedRoots, osmPOICoordinateSource(osmMatch.entity.country))
+			applyMatchedEntity(
+				result,
+				osmMatch,
+				resolvedRoots,
+				osmPOICoordinateSource(osmMatch.entity.country, osmLookup?.release ?? null)
+			)
 		}
 
 		return
@@ -780,6 +785,8 @@ export function applyEntityTiers(
 		overtureMatch,
 		osmMatch: resolvedOSMMatch,
 		sourceOrder,
+		overtureRelease: overtureLookup?.release ?? null,
+		osmRelease: osmLookup?.release ?? null,
 		...(deps.onCorroboration ? { onCorroboration: deps.onCorroboration } : {}),
 	})
 

@@ -193,8 +193,34 @@ export class POILookup<DB extends POIDatabase = POIDatabase> extends SQLiteLooku
 	 */
 	readonly #nameFTSProbe: ReturnType<DatabaseClient["prepare"]>
 
+	/**
+	 * Release tag read from `layer_manifest` (`version` or `source_snapshot_date`), or `null` when absent.
+	 */
+	readonly release: string | null
+
 	constructor(opts: POILookupOpts<DB>) {
 		super(opts)
+
+		const hasManifest = Boolean(
+			this.database.prepare("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'layer_manifest'").get()
+		)
+
+		if (hasManifest) {
+			const row = this.database.prepare("SELECT * FROM layer_manifest LIMIT 1").get() as
+				| { version?: string | null; source_snapshot_date?: string | null; source_vintage?: string | null }
+				| undefined
+
+			this.release =
+				typeof row?.version === "string" && row.version.trim().length
+					? row.version.trim()
+					: typeof row?.source_snapshot_date === "string" && row.source_snapshot_date.trim().length
+						? row.source_snapshot_date.trim()
+						: typeof row?.source_vintage === "string" && row.source_vintage.trim().length
+							? row.source_vintage.trim()
+							: null
+		} else {
+			this.release = null
+		}
 
 		// The category dictionary is tiny (poi-taxonomy's category count), so load it once
 		// at construction and keep `search` from round-tripping to it.

@@ -403,8 +403,11 @@ function placeCorroborationOf(node: AddressNode | null | undefined): SourceCorro
 
 function osmPlaceCoordinateSourceOf(node: AddressNode | null | undefined): CoordinateSource | null {
 	const raw = node?.metadata?.["osm_place_source"]
+	const release = node?.metadata?.["osm_place_release"]
 
-	return typeof raw === "string" && raw.length ? { source: raw, release: null } : null
+	return typeof raw === "string" && raw.length
+		? { source: raw, release: typeof release === "string" && release.length ? release : null }
+		: null
 }
 
 /**
@@ -496,9 +499,11 @@ export function extractGeocodeResult(input: string, tree: AddressTree): GeocodeR
 		lon = landmarkNode.lon ?? null
 		tier = "venue"
 
+		const landmarkRelease = landmarkNode.metadata?.["landmark_release"]
+
 		coordinateSource = {
 			source: (landmarkNode.metadata?.["landmark_source"] as string | undefined) ?? "wikidata",
-			release: null,
+			release: typeof landmarkRelease === "string" && landmarkRelease.length ? landmarkRelease : null,
 		}
 
 		placeCorroboration = placeCorroborationOf(landmarkNode)

@@ -783,14 +783,18 @@ describe("remaining four resolver tiers in sourceOrder (#3515)", () => {
 			placeCountry: "none",
 			defaultCountry: { country: "GB", source: "caller", strength: ScopeStrength.Hard },
 			corroborateSources: true,
-			poiLookup: fakePOILookup([overtureHit]),
-			osmPOILookup: fakePOILookup([osmHit]),
+			poiLookup: { ...fakePOILookup([overtureHit]), release: "2026-11-18" },
+			osmPOILookup: { ...fakePOILookup([osmHit]), release: "2026-10-26" },
 		})
 
 		expect(corroboratedRes.lat).toBe(overtureHit.latitude)
 		expect(corroboratedRes.corroboration?.status).toBe(CORROBORATION_STATUS.Corroborated)
-		expect(corroboratedRes.corroboration?.primary.source?.source).toBe("overture:places")
-		expect(corroboratedRes.corroboration?.secondary?.source?.source).toBe("openstreetmap:gb")
+		expect(corroboratedRes.corroboration?.primary.source).toEqual({ source: "overture:places", release: "2026-11-18" })
+
+		expect(corroboratedRes.corroboration?.secondary?.source).toEqual({
+			source: "openstreetmap:gb",
+			release: "2026-10-26",
+		})
 
 		const osmFirstRes = await geocodeAddress("Tate Modern, London", {
 			classifier: STUB_CLASSIFIER,
@@ -799,17 +803,17 @@ describe("remaining four resolver tiers in sourceOrder (#3515)", () => {
 			placeCountry: "none",
 			defaultCountry: { country: "GB", source: "caller", strength: ScopeStrength.Hard },
 			sourceOrder: SOURCE_ORDER.OSMFirst,
-			poiLookup: fakePOILookup([overtureHit]),
-			osmPOILookup: fakePOILookup([osmHit]),
+			poiLookup: { ...fakePOILookup([overtureHit]), release: "2026-11-18" },
+			osmPOILookup: { ...fakePOILookup([osmHit]), release: "2026-10-26" },
 		})
 
 		expect(osmFirstRes.resolution_tier).toBe("venue")
 		expect(osmFirstRes.lat).toBe(osmHit.latitude)
-		expect(osmFirstRes.coordinate_source?.source).toBe("openstreetmap:gb")
+		expect(osmFirstRes.coordinate_source).toEqual({ source: "openstreetmap:gb", release: "2026-10-26" })
 		expect(isOpenStreetMapSource(osmFirstRes.coordinate_source?.source)).toBe(true)
 		expect(osmFirstRes.corroboration?.status).toBe(CORROBORATION_STATUS.Corroborated)
-		expect(osmFirstRes.corroboration?.primary.source?.source).toBe("openstreetmap:gb")
-		expect(osmFirstRes.corroboration?.secondary?.source?.source).toBe("overture:places")
+		expect(osmFirstRes.corroboration?.primary.source).toEqual({ source: "openstreetmap:gb", release: "2026-10-26" })
+		expect(osmFirstRes.corroboration?.secondary?.source).toEqual({ source: "overture:places", release: "2026-11-18" })
 		expect(() => GeocodeResultSchema.parse(osmFirstRes)).not.toThrow()
 	})
 
@@ -842,9 +846,11 @@ describe("remaining four resolver tiers in sourceOrder (#3515)", () => {
 			primary: true,
 			code: false,
 			concordedWOFID: wofPlace.id,
+			release: "2026-10-26",
 		}
 
 		const osmPlaces: LandmarkLookup = {
+			release: "2026-10-26",
 			find: () => [osmPlaceHit],
 		}
 
@@ -890,7 +896,12 @@ describe("remaining four resolver tiers in sourceOrder (#3515)", () => {
 		expect(osmFirstRes.hierarchy[0]?.placeID).toBe(`wof:${wofPlace.id}`)
 		expect(osmFirstRes.corroboration?.status).toBe(CORROBORATION_STATUS.Corroborated)
 		expect(osmFirstRes.corroboration?.primary.source?.source).toBe("gazetteer:wof")
-		expect(osmFirstRes.corroboration?.secondary?.source?.source).toBe("openstreetmap:lu")
+
+		expect(osmFirstRes.corroboration?.secondary?.source).toEqual({
+			source: "openstreetmap:lu",
+			release: "2026-10-26",
+		})
+
 		expect(() => GeocodeResultSchema.parse(osmFirstRes)).not.toThrow()
 
 		const strictRes = await geocodeAddress("Luxembourg", {
@@ -905,9 +916,9 @@ describe("remaining four resolver tiers in sourceOrder (#3515)", () => {
 		expect(strictRes.resolution_tier).toBe("admin")
 		expect(strictRes.lat).toBe(osmPlaceHit.lat)
 		expect(strictRes.hierarchy[0]?.placeID).toBe(`wof:${wofPlace.id}`)
-		expect(strictRes.coordinate_source?.source).toBe("openstreetmap:lu")
+		expect(strictRes.coordinate_source).toEqual({ source: "openstreetmap:lu", release: "2026-10-26" })
 		expect(isOpenStreetMapSource(strictRes.coordinate_source?.source)).toBe(true)
-		expect(strictRes.corroboration?.primary.source?.source).toBe("openstreetmap:lu")
+		expect(strictRes.corroboration?.primary.source).toEqual({ source: "openstreetmap:lu", release: "2026-10-26" })
 		expect(strictRes.corroboration?.secondary?.source?.source).toBe("gazetteer:wof")
 		expect(() => GeocodeResultSchema.parse(strictRes)).not.toThrow()
 	})
