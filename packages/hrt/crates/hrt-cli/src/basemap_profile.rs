@@ -4,7 +4,7 @@
 //! The ported layers of the fork's `Basemap` profile, routed by source as `Basemap.java` routes them, for one or more
 //! chosen layers at the production maxzoom of 15.
 
-use std::sync::Mutex;
+use std::sync::{Arc, Mutex};
 
 use hrt_osm::{Relation, SourceFeature};
 use hrt_profile::clip::Clip;
@@ -40,7 +40,7 @@ pub const MAX_ZOOM: u8 = 15;
 /// The basemap profile over a chosen set of ported layers.
 pub struct BasemapProfile {
 	layers: Vec<&'static str>,
-	countries: Option<CountryCoder>,
+	countries: Option<Arc<CountryCoder>>,
 	/// The curated place zooms from the fork's `places.csv`; empty when none was given.
 	pub wikidata: WikidataConfigs,
 	/// QRank page-view ranks for POI zooms; empty when none was given, which grades no POI by rank.
@@ -58,7 +58,7 @@ pub struct BasemapProfile {
 
 impl BasemapProfile {
 	/// Builds the profile for `layers`, which must be names in [`PORTED_LAYERS`].
-	pub fn new(layers: &[&str], countries: Option<CountryCoder>) -> Option<Self> {
+	pub fn new(layers: &[&str], countries: Option<Arc<CountryCoder>>) -> Option<Self> {
 		let mut chosen: Vec<&'static str> = Vec::new();
 		for layer in layers {
 			chosen.push(*PORTED_LAYERS.iter().find(|candidate| *candidate == layer)?);
@@ -133,7 +133,7 @@ impl Profile for BasemapProfile {
 			places::process_osm(
 				&mut input,
 				layer,
-				self.countries.as_ref(),
+				self.countries.as_deref(),
 				&self.wikidata,
 				&mut out,
 				config,
@@ -152,7 +152,7 @@ impl Profile for BasemapProfile {
 		if let Some(layer) = self.layer_id(roads::LAYER_NAME) {
 			if source.source == "osm" {
 				let mut input = self.input(source);
-				roads::process_osm(&mut input, layer, self.countries.as_ref(), &mut out, config);
+				roads::process_osm(&mut input, layer, self.countries.as_deref(), &mut out, config);
 			}
 		}
 		if let Some(layer) = self.layer_id(water::LAYER_NAME) {

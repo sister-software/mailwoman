@@ -9,11 +9,22 @@ use std::path::Path;
 use osmpbf::{BlobDecode, BlobReader, PrimitiveBlock};
 use rayon::prelude::*;
 
-/// Returns the file header's bounding box as `[west, south, east, north]` degrees, or `None` when it has none.
+/// Metadata decoded from a PBF file's `OSMHeader` block.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct HeaderMetadata {
+	pub bounds: Option<[f64; 4]>,
+	pub osmosis_replication_timestamp: Option<i64>,
+	pub osmosis_replication_sequence_number: Option<i64>,
+	pub osmosis_replication_base_url: Option<String>,
+	pub writing_program: Option<String>,
+	pub source: Option<String>,
+}
+
+/// Reads the `OSMHeader` metadata from the first block of a PBF file, or `None` when the file has no header block.
 ///
 /// The header stores nanodegrees. osmpbf multiplies by 1e-9, and Planetiler divides by 1e9, which can differ in the last
 /// bit, so the integer is recovered and divided as Planetiler divides it.
-pub fn header_bounds(path: &Path) -> io::Result<Option<[f64; 4]>> {
+pub fn header_metadata(path: &Path) -> io::Result<Option<HeaderMetadata>> {
 	let mut blobs = BlobReader::from_path(path).map_err(io::Error::other)?;
 	let Some(blob) = blobs.next() else {
 		return Ok(None);
@@ -23,14 +34,26 @@ pub fn header_bounds(path: &Path) -> io::Result<Option<[f64; 4]>> {
 		_ => return Ok(None),
 	};
 	let degrees = |value: f64| (value / 1e-9).round() / 1e9;
-	Ok(header.bbox().map(|bbox| {
-		[
-			degrees(bbox.left),
-			degrees(bbox.bottom),
-			degrees(bbox.right),
-			degrees(bbox.top),
-		]
+	Ok(Some(HeaderMetadata {
+		bounds: header.bbox().map(|bbox| {
+			[
+				degrees(bbox.left),
+				degrees(bbox.bottom),
+				degrees(bbox.right),
+				degrees(bbox.top),
+			]
+		}),
+		osmosis_replication_timestamp: header.osmosis_replication_timestamp(),
+		osmosis_replication_sequence_number: header.osmosis_replication_sequence_number(),
+		osmosis_replication_base_url: header.osmosis_replication_base_url().map(str::to_owned),
+		writing_program: header.writing_program().map(str::to_owned),
+		source: header.source().map(str::to_owned),
 	}))
+}
+
+/// Returns the file header's bounding box as `[west, south, east, north]` degrees, or `None` when it has none.
+pub fn header_bounds(path: &Path) -> io::Result<Option<[f64; 4]>> {
+	Ok(header_metadata(path)?.and_then(|meta| meta.bounds))
 }
 
 /// Decodes every data block of a PBF file in parallel and hands each result to `sink` in file order.

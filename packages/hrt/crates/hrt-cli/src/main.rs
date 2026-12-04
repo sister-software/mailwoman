@@ -4,6 +4,11 @@
 //! `hrt`, the Hilbert Rust Tiler.
 //!
 //! Commands:
+//! - `hrt extract <input.osm.pbf> <staging-dir> [borders=<borders.json>] [flush-rows=<n>]
+//!   [tiles=<output.pmtiles> [layer=<name>[,<name>]] ...]` extracts addresses, named roads, POIs, places, and
+//!   infrastructure features into ZSTD-compressed Parquet partitions (`kind=<k>/country=<cc>/part-*.parquet`) with a
+//!   `staging-manifest.json` provenance file. Passing `tiles=<output.pmtiles>` builds the PMTiles basemap archive in
+//!   the same pass 1 and pass 2 scan.
 //! - `hrt render-test <input.osm.pbf> <output.pmtiles>` builds an archive with the parity profile.
 //! - `hrt basemap-test <input.osm.pbf> <output.pmtiles> layer=<name>[,<name>] [borders=<borders.json>] [raw]
 //!   [places=<places.csv>] [qrank=<qrank.csv.gz>] [ne=<gpkg or zip>] [osm-water=<zip>] [osm-land=<zip>]
@@ -35,6 +40,7 @@
 mod basemap_profile;
 mod building_tiles;
 mod clock;
+mod extract_cmd;
 mod merge_probe;
 mod overlay_profile;
 mod parity_profile;
@@ -90,7 +96,10 @@ fn parse_bounds(text: &str) -> Option<[f64; 4]> {
 }
 
 fn usage() -> ExitCode {
-	eprintln!("usage: hrt render-test <input.osm.pbf> <output.pmtiles>");
+	eprintln!(
+		"usage: hrt extract <input.osm.pbf> <staging-dir> [borders=<path>] [flush-rows=<n>] [tiles=<output.pmtiles> [layer=<name>[,<name>]] ...]"
+	);
+	eprintln!("       hrt render-test <input.osm.pbf> <output.pmtiles>");
 	eprintln!(
 		"       hrt basemap-test <input.osm.pbf> <output.pmtiles> layer=<name>[,<name>] [borders=<path>] [places=<path>] [qrank=<path>] [raw] [ne=<path>] [osm-water=<path>] [osm-land=<path>] [landcover=<path>] [clip=<path>] [clip-buffer=<pixels>] [pgf=<path>] [overture-buildings=<dir>] [no-footprints] [bounds=<w,s,e,n>]"
 	);
@@ -108,6 +117,7 @@ fn usage() -> ExitCode {
 fn main() -> ExitCode {
 	let args: Vec<String> = std::env::args().skip(1).collect();
 	match args.first().map(String::as_str) {
+		Some("extract") if args.len() >= 3 => extract_cmd::run(&args[1..]),
 		Some("render-test") if args.len() == 3 => build(&args[1], None, &[], &args[2], &parity_profile::ParityProfile),
 		Some("merge-probe") if args.len() == 6 => {
 			let tile: Vec<u32> = args[2].split('/').filter_map(|part| part.parse().ok()).collect();
@@ -312,7 +322,7 @@ fn main() -> ExitCode {
 					layers.extend(names.split(',').map(str::to_owned));
 				} else if let Some(path) = option.strip_prefix("borders=") {
 					match hrt_profile::country::CountryCoder::from_path(&PathBuf::from(path)) {
-						Ok(coder) => countries = Some(coder),
+						Ok(coder) => countries = Some(std::sync::Arc::new(coder)),
 						Err(error) => {
 							eprintln!("could not read {path}: {error}");
 							return ExitCode::FAILURE;

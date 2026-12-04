@@ -17,7 +17,7 @@ use geo::{Coord, Geometry, LineString, Point, Polygon};
 use osmpbf::Element;
 use rayon::prelude::*;
 
-use crate::coords::{decode_world, encode_flat_location, nano_to_degrees};
+use crate::coords::{decode_lon_lat, decode_world, encode_flat_location, nano_to_degrees, world_lat, world_lon};
 use crate::elements::{ElementKind, Relation, Tags};
 use crate::multimap::BinarySearchMultimap;
 use crate::multipolygon::{self, MultipolygonError};
@@ -297,6 +297,94 @@ impl<'a> SourceFeature<'a> {
 		self.can_be_polygon
 	}
 
+	/// Returns the ordered OSM node ids of a way feature, or `None` for nodes, relations, and fixed geometries.
+	pub fn way_node_ids(&self) -> Option<&[i64]> {
+		match &self.shape {
+			Shape::Way(ids) => Some(ids),
+			_ => None,
+		}
+	}
+
+	/// Resolves a way's nodes to `[longitude, latitude]` degrees in way order.
+	pub fn way_lon_lat(&self) -> Result<Vec<[f64; 2]>, GeometryError> {
+		match &self.shape {
+			Shape::Way(ids) => ids
+				.iter()
+				.map(|&id| {
+					Ok(decode_lon_lat(
+						self.nodes.get(id).ok_or(GeometryError::MissingNode(id))?,
+					))
+				})
+				.collect(),
+			Shape::Fixed(Geometry::LineString(line)) => Ok(line
+				.0
+				.iter()
+				.map(|coord| [world_lon(coord.x), world_lat(coord.y)])
+				.collect()),
+			_ => Err(GeometryError::WrongType),
+		}
+	}
+
+	/// Returns a representative `[longitude, latitude]` coordinate and `[west, south, east, north]` bounding box in
+	/// degrees.
+	///
+	/// For polygons and multipolygons, the representative point is the arithmetic mean of the first exterior ring's
+	/// distinct vertices (omitting a closing duplicate vertex), matching `packages/osm/sdk/representative-point.ts`.
+	/// For open ways, the representative point is the halfway point by cumulative Euclidean degree length along the
+	/// polyline.
+	pub fn representative_lon_lat_and_bbox(&self) -> Result<([f64; 2], [f64; 4]), GeometryError> {
+		match &self.shape {
+			Shape::Point(encoded) => {
+				let point = decode_lon_lat(*encoded);
+				Ok((point, [point[0], point[1], point[0], point[1]]))
+			}
+			Shape::Way(ids) => {
+				let points: Vec<[f64; 2]> = ids
+					.iter()
+					.map(|&id| {
+						Ok(decode_lon_lat(
+							self.nodes.get(id).ok_or(GeometryError::MissingNode(id))?,
+						))
+					})
+					.collect::<Result<_, GeometryError>>()?;
+				if points.is_empty() {
+					return Err(GeometryError::WrongType);
+				}
+				let bbox = bbox_of_points(&points);
+				let rep = if self.can_be_polygon {
+					ring_mean(&points).ok_or(GeometryError::WrongType)?
+				} else {
+					polyline_midpoint(&points).ok_or(GeometryError::WrongType)?
+				};
+				Ok((rep, bbox))
+			}
+			Shape::Multipolygon(ways) => {
+				let multipolygon = multipolygon::build(ways, self.nodes).map_err(GeometryError::Multipolygon)?;
+				let mut all_bbox = [f64::INFINITY, f64::INFINITY, f64::NEG_INFINITY, f64::NEG_INFINITY];
+				let mut first_ring: Option<Vec<[f64; 2]>> = None;
+				for polygon in &multipolygon.0 {
+					let ring: Vec<[f64; 2]> = polygon
+						.exterior()
+						.0
+						.iter()
+						.map(|c| [world_lon(c.x), world_lat(c.y)])
+						.collect();
+					if ring.is_empty() {
+						continue;
+					}
+					extend_bbox(&mut all_bbox, &ring);
+					if first_ring.is_none() {
+						first_ring = Some(ring);
+					}
+				}
+				let ring = first_ring.ok_or(GeometryError::WrongType)?;
+				let rep = ring_mean(&ring).ok_or(GeometryError::WrongType)?;
+				Ok((rep, all_bbox))
+			}
+			Shape::Fixed(geometry) => representative_of_world_geometry(geometry).ok_or(GeometryError::WrongType),
+		}
+	}
+
 	fn way_coordinates(&self, ids: &[i64]) -> Result<Vec<Coord>, GeometryError> {
 		ids.iter()
 			.map(|&id| {
@@ -352,7 +440,7 @@ impl<'a> SourceFeature<'a> {
 }
 
 /// Element counts from pass 2.
-#[derive(Debug, Default, PartialEq, Eq)]
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct Pass2Counts {
 	pub tagged_nodes: u64,
 	pub ways: u64,
@@ -491,5 +579,132 @@ fn point_feature<'a>(id: i64, tags: &'a Tags, location: u64, nodes: &'a NodeStor
 		can_be_polygon: false,
 		shape: Shape::Point(location),
 		nodes,
+	}
+}
+
+fn extend_bbox(bbox: &mut [f64; 4], points: &[[f64; 2]]) {
+	for &[lon, lat] in points {
+		bbox[0] = bbox[0].min(lon);
+		bbox[1] = bbox[1].min(lat);
+		bbox[2] = bbox[2].max(lon);
+		bbox[3] = bbox[3].max(lat);
+	}
+}
+
+fn bbox_of_points(points: &[[f64; 2]]) -> [f64; 4] {
+	let mut bbox = [f64::INFINITY, f64::INFINITY, f64::NEG_INFINITY, f64::NEG_INFINITY];
+	extend_bbox(&mut bbox, points);
+	bbox
+}
+
+/// Arithmetic mean of a ring's distinct vertices, excluding the closing duplicate vertex when present.
+fn ring_mean(ring: &[[f64; 2]]) -> Option<[f64; 2]> {
+	if ring.is_empty() {
+		return None;
+	}
+	let closed = ring.len() > 1
+		&& (ring[0][0] - ring[ring.len() - 1][0]).abs() <= 1e-12
+		&& (ring[0][1] - ring[ring.len() - 1][1]).abs() <= 1e-12;
+	let count = if closed { ring.len() - 1 } else { ring.len() };
+	if count == 0 {
+		return None;
+	}
+	let mut sum_lon = 0.0;
+	let mut sum_lat = 0.0;
+	for &[lon, lat] in &ring[..count] {
+		sum_lon += lon;
+		sum_lat += lat;
+	}
+	Some([sum_lon / count as f64, sum_lat / count as f64])
+}
+
+/// Halfway point by cumulative segment length along a polyline.
+fn polyline_midpoint(points: &[[f64; 2]]) -> Option<[f64; 2]> {
+	if points.is_empty() {
+		return None;
+	}
+	if points.len() == 1 {
+		return Some(points[0]);
+	}
+	let mut total = 0.0;
+	for pair in points.windows(2) {
+		total += (pair[1][0] - pair[0][0]).hypot(pair[1][1] - pair[0][1]);
+	}
+	if total == 0.0 {
+		return Some(points[0]);
+	}
+	let half = total * 0.5;
+	let mut walked = 0.0;
+	for pair in points.windows(2) {
+		let seg = (pair[1][0] - pair[0][0]).hypot(pair[1][1] - pair[0][1]);
+		if walked + seg >= half && seg > 0.0 {
+			let t = (half - walked) / seg;
+			return Some([
+				pair[0][0] + t * (pair[1][0] - pair[0][0]),
+				pair[0][1] + t * (pair[1][1] - pair[0][1]),
+			]);
+		}
+		walked += seg;
+	}
+	points.last().copied()
+}
+
+fn world_coords_to_lon_lat(coords: &[Coord]) -> Vec<[f64; 2]> {
+	coords.iter().map(|c| [world_lon(c.x), world_lat(c.y)]).collect()
+}
+
+fn representative_of_world_geometry(geometry: &Geometry) -> Option<([f64; 2], [f64; 4])> {
+	match geometry {
+		Geometry::Point(point) => {
+			let p = [world_lon(point.x()), world_lat(point.y())];
+			Some((p, [p[0], p[1], p[0], p[1]]))
+		}
+		Geometry::MultiPoint(points) => {
+			let pts: Vec<[f64; 2]> = points.0.iter().map(|p| [world_lon(p.x()), world_lat(p.y())]).collect();
+			let first = *pts.first()?;
+			Some((first, bbox_of_points(&pts)))
+		}
+		Geometry::LineString(line) => {
+			let pts = world_coords_to_lon_lat(&line.0);
+			let rep = polyline_midpoint(&pts)?;
+			Some((rep, bbox_of_points(&pts)))
+		}
+		Geometry::MultiLineString(lines) => {
+			let mut all_bbox = [f64::INFINITY, f64::INFINITY, f64::NEG_INFINITY, f64::NEG_INFINITY];
+			let mut first_rep = None;
+			for line in &lines.0 {
+				let pts = world_coords_to_lon_lat(&line.0);
+				if pts.is_empty() {
+					continue;
+				}
+				extend_bbox(&mut all_bbox, &pts);
+				if first_rep.is_none() {
+					first_rep = polyline_midpoint(&pts);
+				}
+			}
+			Some((first_rep?, all_bbox))
+		}
+		Geometry::Polygon(polygon) => {
+			let pts = world_coords_to_lon_lat(&polygon.exterior().0);
+			let rep = ring_mean(&pts)?;
+			Some((rep, bbox_of_points(&pts)))
+		}
+		Geometry::MultiPolygon(polygons) => {
+			let mut all_bbox = [f64::INFINITY, f64::INFINITY, f64::NEG_INFINITY, f64::NEG_INFINITY];
+			let mut first_ring = None;
+			for polygon in &polygons.0 {
+				let pts = world_coords_to_lon_lat(&polygon.exterior().0);
+				if pts.is_empty() {
+					continue;
+				}
+				extend_bbox(&mut all_bbox, &pts);
+				if first_ring.is_none() {
+					first_ring = Some(pts);
+				}
+			}
+			let rep = ring_mean(&first_ring?)?;
+			Some((rep, all_bbox))
+		}
+		_ => None,
 	}
 }

@@ -21,6 +21,11 @@ pub fn world_lat(y: f64) -> f64 {
 	DEGREES_PER_RADIAN * (0.5 * (n.exp() - (-n).exp())).atan()
 }
 
+/// Returns the longitude for a world x coordinate.
+pub fn world_lon(x: f64) -> f64 {
+	x * 360.0 - 180.0
+}
+
 /// Returns the world x coordinate for a longitude: 0 at the antimeridian's west side, 0.5 at the prime meridian.
 pub fn world_x(longitude: f64) -> f64 {
 	(longitude + 180.0) / 360.0
@@ -70,6 +75,12 @@ pub fn decode_world(encoded: u64) -> [f64; 2] {
 	[decode_world_x(encoded), decode_world_y(encoded)]
 }
 
+/// Returns the `[longitude, latitude]` degrees of a packed node location.
+pub fn decode_lon_lat(encoded: u64) -> [f64; 2] {
+	let [x, y] = decode_world(encoded);
+	[world_lon(x), world_lat(y)]
+}
+
 /// Converts a PBF coordinate in nanodegrees to degrees with the multiplication Planetiler's `PbfFieldDecoder` performs.
 pub fn nano_to_degrees(nano: i64) -> f64 {
 	0.000000001 * nano as f64
@@ -105,6 +116,9 @@ mod tests {
 			let [x, y] = decode_world(encode_flat_location(lon, lat));
 			assert!(world_x(lon) - x >= 0.0 && world_x(lon) - x < quantum);
 			assert!(world_y(lat) - y >= 0.0 && world_y(lat) - y < quantum);
+			let [rt_lon, rt_lat] = decode_lon_lat(encode_flat_location(lon, lat));
+			assert!((rt_lon - lon).abs() < 1e-6);
+			assert!((rt_lat - lat).abs() < 1e-6);
 		}
 	}
 }
