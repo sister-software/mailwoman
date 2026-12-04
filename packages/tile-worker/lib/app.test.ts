@@ -56,28 +56,28 @@ describe("tile worker routes", () => {
 		const probe = routeProbe()
 		const routeOf = async (path: string) => (await probe(path))?.index ?? null
 
-		await expect(routeOf("/db/candidate.db")).resolves.toBe(0)
-		await expect(routeOf("/tiger/06/blocks.json")).resolves.toBe(1)
-		await expect(routeOf("/tiger/06/blocks/12/655/1582.mvt")).resolves.toBe(2)
-		await expect(routeOf("/terrain/terrarium/10/909/403.png")).resolves.toBe(3)
-		await expect(routeOf("/planet.v4.json")).resolves.toBe(4)
-		await expect(routeOf("/coverage-v5.json")).resolves.toBe(4)
-		await expect(routeOf("/planet.v4/15/29103/12905.mvt")).resolves.toBe(5)
-		await expect(routeOf("/providers/130317/06/coverage/12/655/1582.mvt")).resolves.toBe(6)
-		await expect(routeOf("/providers/130317/06/coverage.json")).resolves.toBe(7)
-		await expect(routeOf("/geolocate")).resolves.toBe(8)
-		await expect(routeOf("/")).resolves.toBe(9)
-		await expect(routeOf("/heartbeat")).resolves.toBe(10)
+		await expect(routeOf("/db/candidate.db")).resolves.toBeNull()
+		await expect(routeOf("/tiger/06/blocks.json")).resolves.toBe(0)
+		await expect(routeOf("/tiger/06/blocks/12/655/1582.mvt")).resolves.toBe(1)
+		await expect(routeOf("/terrain/terrarium/10/909/403.png")).resolves.toBe(2)
+		await expect(routeOf("/planet.v4.json")).resolves.toBe(3)
+		await expect(routeOf("/coverage-v5.json")).resolves.toBe(3)
+		await expect(routeOf("/planet.v4/15/29103/12905.mvt")).resolves.toBe(4)
+		await expect(routeOf("/providers/130317/06/coverage/12/655/1582.mvt")).resolves.toBe(5)
+		await expect(routeOf("/providers/130317/06/coverage.json")).resolves.toBe(6)
+		await expect(routeOf("/geolocate")).resolves.toBe(7)
+		await expect(routeOf("/")).resolves.toBe(8)
+		await expect(routeOf("/heartbeat")).resolves.toBe(9)
 		await expect(routeOf("/planet.v4/15/29103")).resolves.toBeNull()
-		await expect(routeOf("/styles/light.json")).resolves.toBe(13)
-		await expect(routeOf("/styles/mailwoman-dark.json")).resolves.toBe(13)
+		await expect(routeOf("/styles/light.json")).resolves.toBe(12)
+		await expect(routeOf("/styles/mailwoman-dark.json")).resolves.toBe(12)
 	})
 
 	it("sends a city model file to the 3D Tiles route and refuses other file types", async () => {
 		const probe = routeProbe()
 		const tileset = "13101_chiyoda-ku_pref_2025_citygml_1_op_bldg_3dtiles_13101_chiyoda-ku_lod2"
 
-		expect((await probe(`/3dtiles/${tileset}/tileset.json`))?.index).toBe(11)
+		expect((await probe(`/3dtiles/${tileset}/tileset.json`))?.index).toBe(10)
 		expect((await probe(`/3dtiles/${tileset}/data/data0.glb`))?.params).toEqual({ tileset, file: "data/data0.glb" })
 		expect(await probe(`/3dtiles/${tileset}/data/data0.b3dm`)).toBeNull()
 
@@ -138,23 +138,18 @@ describe("createTileWorkerApp", () => {
 			message: "Invalid terrarium tile coordinates",
 		})
 
-		const database = await app.request("/db/candidate.db", {}, {}, executionContext)
-
-		expect(database.status).toBe(400)
-		await expect(database.json()).resolves.toMatchObject({ message: "Missing Range header" })
-
 		const geolocation = await app.request("/geolocate", {}, {}, executionContext)
 
 		expect(geolocation.status).toBe(424)
 	})
 
-	it("answers a database HEAD with the range capability", async () => {
+	it("returns 404 for the retired /db/:file route", async () => {
 		const app = createTileWorkerApp({ cache: memoryCache() })
-		const response = await app.request("/db/candidate.db", { method: "HEAD" }, {}, executionContext)
+		const getResponse = await app.request("/db/candidate.db", {}, {}, executionContext)
+		const headResponse = await app.request("/db/candidate.db", { method: "HEAD" }, {}, executionContext)
 
-		expect(response.status).toBe(200)
-		expect(response.headers.get("accept-ranges")).toBe("bytes")
-		expect(response.headers.get("x-mailwoman-request")).toBe("candidate")
+		expect(getResponse.status).toBe(404)
+		expect(headResponse.status).toBe(404)
 	})
 
 	it("sets CORS for a Mailwoman site and the map editors, and for no other origin", async () => {
@@ -173,7 +168,7 @@ describe("createTileWorkerApp", () => {
 		await expect(originHeader("https://example.com")).resolves.toBeNull()
 
 		const preflight = await app.request(
-			"/db/candidate.db",
+			"/planet.v4.json",
 			{
 				method: "OPTIONS",
 				headers: {

@@ -147,6 +147,15 @@ export function osmStreetTableKey(planetDate: string = OSM_RELEASE, country?: st
 }
 
 /**
+ * Bucket-relative key of the OpenStreetMap POI database for `planetDate`.
+ *
+ * @public
+ */
+export function osmPOIDatabaseKey(planetDate: string = OSM_RELEASE): string {
+	return osmPlanetArtifactKey(planetDate, OSMPlanetArtifactKind.POI)
+}
+
+/**
  * URL of the planet-date `release.json` manifest for `planetDate`.
  *
  * @public

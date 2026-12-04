@@ -8,6 +8,7 @@
  *   The tier below chooses one answer from the table's rows, the same way for every country.
  */
 
+import type { SourceCorroboration } from "@mailwoman/core/geocode"
 import type {
 	CrossingHit,
 	CrossingTableQuery,
@@ -28,10 +29,25 @@ export const STREET_ROUTE = "/v1/streets"
 export const CROSSING_ROUTE = "/v1/crossings"
 
 /**
- * One answer from either route, with the credit the source's license requires.
+ * Source-order precedence modes supported by the street and crossing routes.
+ */
+export type StreetSourceOrder = "registers-first" | "osm-first" | "osm-first-strict"
+
+/**
+ * The street table source that supplied the winning hits.
+ */
+export type StreetTableSource = "os-open-roads" | "openstreetmap"
+
+/**
+ * One answer from either route, with the winning source's credit, optional corroboration,
+ * and `osmRelease` when OpenStreetMap contributed hits or corroboration evidence.
  */
 export interface StreetRouteResponse<Hit> {
 	hits: Hit[]
+	source: StreetTableSource
+	sourceOrder: StreetSourceOrder
+	corroboration?: SourceCorroboration
+	osmRelease?: string
 	attribution: string
 	license: string
 }
@@ -43,18 +59,31 @@ const appendPlaces = (url: URL, places: readonly number[] | undefined) => {
 }
 
 /**
+ * Options for {@linkcode RemoteStreetTable}.
+ */
+export interface RemoteStreetTableOptions {
+	sourceOrder?: StreetSourceOrder
+}
+
+/**
  * Reads the street table through the Worker's routes.
  *
  * A failed request throws, because an empty answer would claim the table holds no such street.
  */
 export class RemoteStreetTable implements StreetTableLookup {
 	readonly #baseURL: URL
+	readonly #sourceOrder?: StreetSourceOrder
 
-	constructor(baseURL: URL) {
+	constructor(baseURL: URL, options?: RemoteStreetTableOptions) {
 		this.#baseURL = baseURL
+		this.#sourceOrder = options?.sourceOrder
 	}
 
 	async #read<Hit>(url: URL): Promise<Hit[]> {
+		if (this.#sourceOrder) {
+			url.searchParams.set("sourceOrder", this.#sourceOrder)
+		}
+
 		const response = await fetch(url)
 
 		if (!response.ok) throw new Error(`The street table route answered ${response.status}`)

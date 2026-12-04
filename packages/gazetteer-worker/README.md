@@ -4,37 +4,49 @@ This private workspace holds the Cloudflare Worker that answers gazetteer place 
 runs apart from the engine Worker that holds the classifier, because the whole pipeline in one isolate exceeds
 the 128 MB Worker memory limit. #2839 records the measurements.
 
-The Worker's default export is a `WorkerEntrypoint`. A caller binds it as a service and calls its methods over RPC:
+The Worker's default export is a `WorkerEntrypoint`. A caller binds it as a service and calls its methods over RPC
+without passing through HTTP rate limiting:
 
 - `findPlace(query)` answers one query with the candidates of the browser resolver's `WOFCandidateTableLookup`,
   the lookup Earth's local mode runs. The query and the candidates have the shape `MailwomanLookupLike` declares in
   `@mailwoman/resolver-wof-wasm/browser-cascade`, so a caller passes the binding to `runCascade` as its lookup.
 - `findLandmarks(name, source)` answers one bare place name from the Wikidata or OpenStreetMap landmark layer, best
   first, with at most 100 rows.
-- `readStats()` reports the R2 reads the open database has made, or null before the first query.
+- `findPlaceGeometry(sprID)` returns the simplified Who's On First boundary polygon from `wof-polygons.db`, or `null`
+  when absent.
+- `autocomplete(query, limit)` returns prefix suggestions from `candidate.db` without downloading FST binaries.
+- `findStreets(query)` and `findCrossings(query)` query permissive Great Britain `OS Open Roads` alongside global
+  OpenStreetMap `streets.db` per `sourceOrder` (`registers-first`, `osm-first`, `osm-first-strict`) with `#3515`
+  corroboration metadata.
+- `findPOIs(query)` queries OpenStreetMap POIs from `poi-osm.db` by name with optional `near`/`radius`, `place`, or
+  `country` scoping.
+- `readStats()` reports the R2 read and prepared-statement cache counters of the open candidate database, or `null`
+  before the first query.
 
-Its `fetch` handler answers `GET /v1/landmarks?name=&source=` at `places.mailwoman.post`, with the same hits plus the
-layer's credit and license, and answers 404 on every other path. `wrangler.toml` disables the `workers.dev` route.
+Its `fetch` handler answers public read routes at `places.mailwoman.post` (`/v1/landmarks`, `/v1/streets`,
+`/v1/crossings`, `/v1/pois`, `/v1/place/:id/geometry`, `/v1/autocomplete`, `/v1/place-summary`, `/v1/highlights`)
+with per-IP rate limiting (`env.LIMITER`), version-keyed `caches.default` edge caching, `Access-Control-Allow-Origin: *`
+on every response, and ODbL attribution plus `X-OSM-Release` headers whenever OpenStreetMap data contributed to the
+response. `wrangler.toml` enables Smart Placement near the EU R2 buckets and disables the `workers.dev` route.
 
 ## Where the layers live
 
-`landmarks.db` holds Wikidata places under CC0 and stays in the `mailwoman-public` bucket. `places-osm.db` holds
-OpenStreetMap places under the ODbL. It stays in the `mailwoman-tiles` bucket at `OSM_PLACES_DATABASE_KEY`, a key
-outside the prefixes the tile Worker serves, so the route's bounded lookup is the one way to read it. A deployment of
-your own builds that database with `packages/mailwoman/tools/dev-tools/landmarks/osm/places.run.ts` and accepts the
-license's obligations.
+`candidate.db`, `wof-polygons.db`, Wikidata `landmarks.db`, and permissive Great Britain `OS Open Roads` `streets.db`
+stay in the `mailwoman-public` bucket. OpenStreetMap artifacts (`places-osm.db`, `poi-osm.db`, and global `streets.db`)
+are keyed by `OSM_RELEASE` and stay in the `mailwoman-tiles` bucket at keys outside the prefixes the tile Worker
+serves, so this Worker's bounded, rate-limited lookups are the one way to read them.
 
-## How it reads the database
+## How it reads the databases
 
-`candidate.db` stays in the `mailwoman-public` R2 bucket, at the key `candidateDatabaseKey()` returns. SQLite runs as
-the JSPI build of `@journeyapps/wa-sqlite`, with a read-only VFS whose page reads are R2 range reads of 64 KiB chunks.
-The Worker keeps up to 256 chunks, 16 MiB, in a least-recently-used cache for the life of the isolate. The first
-query opens the database, and queries run one at a time.
+SQLite runs as the JSPI build of `@journeyapps/wa-sqlite`, with a read-only VFS whose page reads are R2 range reads of
+64 KiB chunks. `candidate.db` keeps up to 256 chunks (16 MiB), and each secondary database opens lazily with a 64-chunk
+(4 MiB) LRU cache. Each open database keeps a 64-entry prepared-statement LRU cache (`STATEMENT_CACHE_LIMIT = 64`),
+resetting and clearing bindings after every query and finalizing evicted statements.
 
 ## Run the tests
 
-The tests run in workerd through `@cloudflare/vitest-plugin`, against a local R2 bucket holding a small fixture
-database that `vitest.config.ts` builds. The root Vitest sweep excludes this workspace.
+The tests run in workerd through `@cloudflare/vitest-plugin`, against local R2 buckets holding small fixture databases
+that `vitest.config.ts` builds. The root Vitest sweep excludes this workspace.
 
 ```sh
 yarn workspace @mailwoman/gazetteer-worker test

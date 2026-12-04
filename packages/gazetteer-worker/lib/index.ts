@@ -2,40 +2,70 @@
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
 /**
- *   The gazetteer Worker: it answers the browser resolver's `findPlace` over a
- *   service-binding RPC call, reading `candidate.db` from R2.
+ *   The gazetteer Worker answers place, landmark, street, crossing, POI, polygon geometry,
+ *   and autocomplete lookups over service-binding RPC and cached HTTP routes.
+ *   It reads sealed SQLite databases from R2.
  *
- *   It runs apart from the engine Worker so wa-sqlite's memory and its chunk cache
+ *   It runs apart from the engine Worker so wa-sqlite's memory and chunk caches
  *   stay out of the isolate that holds the classifier.
  *
- *   It also holds the two landmark layers.
- *   `findLandmarks` answers the engine Worker, and `GET /v1/landmarks` answers a browser.
- *
- *   The OpenStreetMap database sits in a bucket with no public route,
- *   so this bounded lookup is the one way to read it.
+ *   OpenStreetMap databases sit in a bucket with no public route, so these bounded,
+ *   rate-limited lookups are the one way to read them.
  */
 
+import { OPENSTREETMAP_CREDIT } from "@mailwoman/core/geocode"
 import type { LandmarkHit } from "@mailwoman/core/resolver"
-import type { CrossingHit, StreetTableArea, StreetTableHit } from "@mailwoman/resolver-wof-sqlite/labels/street/table"
+import type {
+	CrossingHit,
+	CrossingTableQuery,
+	StreetTableArea,
+	StreetTableHit,
+	StreetTableQuery,
+} from "@mailwoman/resolver-wof-sqlite/labels/street/table"
 import type { MailwomanLookupLike } from "@mailwoman/resolver-wof-wasm/browser-cascade"
+import {
+	AUTOCOMPLETE_MAX_LIMIT,
+	AUTOCOMPLETE_ROUTE,
+	type AutocompleteRouteResponse,
+	type AutocompleteSuggestion,
+} from "@mailwoman/resolver-wof-wasm/remote/autocomplete"
+import {
+	PLACE_GEOMETRY_ROUTE_PREFIX,
+	PLACE_GEOMETRY_ROUTE_SUFFIX,
+	type PlaceGeometryRouteResponse,
+} from "@mailwoman/resolver-wof-wasm/remote/geometry"
 import {
 	LANDMARK_ROUTE,
 	LandmarkSource,
 	type LandmarkRouteResponse,
 } from "@mailwoman/resolver-wof-wasm/remote/landmark"
 import { HIGHLIGHTS_ROUTE, PLACE_SUMMARY_ROUTE } from "@mailwoman/resolver-wof-wasm/remote/place-info"
+import { POI_ROUTE, type POIRouteQuery, type POIRouteResponse } from "@mailwoman/resolver-wof-wasm/remote/poi"
 import { CROSSING_ROUTE, STREET_ROUTE, type StreetRouteResponse } from "@mailwoman/resolver-wof-wasm/remote/street"
+import type { AreaGeometry } from "@mailwoman/spatial/geometries/simplify"
 import { WorkerEntrypoint } from "cloudflare:workers"
+import { OSM_RELEASE } from "mailwoman/browser-runtime/resources"
+import { SOURCE_ORDER, type SourceOrder } from "mailwoman/geocode/options/source-order"
 
 import { fetchHighlights, parseHighlightsRegion } from "#highlights"
 import { fetchPlaceSummary, parseQID, parseSummaryTitle } from "#place-summary"
+import { POI_MAX_LIMIT } from "#poi"
 import {
+	candidateDatabaseKey,
 	GazetteerServices,
 	type GazetteerWorkerEnv,
 	gazetteerScope,
+	LANDMARK_DATABASE_KEY,
 	LandmarkLookupServices,
+	OSM_PLACES_DATABASE_KEY,
+	OSM_POI_DATABASE_KEY,
+	OSM_STREET_TABLE_KEY,
+	polygonsDatabaseKey,
 	readCandidateDatabaseStats,
+	resolveOptionalService,
+	STREET_TABLE_KEY,
 } from "#services"
+import { OPENSTREETMAP_LICENSE, parseSourceOrder, resolveMultiSourceStreetQuery } from "#streets"
 
 /**
  * One `findPlace` query, as the browser resolver's cascade sends it.
@@ -48,32 +78,68 @@ export type PlaceQuery = Parameters<MailwomanLookupLike["findPlace"]>[0]
 export type PlaceCandidates = Awaited<ReturnType<MailwomanLookupLike["findPlace"]>>
 
 /**
- * The longest name the route reads.
- * A longer name answers 400 and reads no R2 object.
+ * Options extending a street or crossing RPC lookup with `#3515` source-order controls.
  */
-const LANDMARK_NAME_LIMIT = 200
+export interface StreetSourceOptions {
+	sourceOrder?: SourceOrder
+	corroborate?: boolean
+}
 
 /**
- * The credit and license each layer requires beside its hits.
+ * The longest name a lookup route reads.
+ * A longer name answers 400 and reads no R2 object.
+ */
+const QUERY_NAME_LIMIT = 200
+
+/**
+ * The window of `env.LIMITER` in seconds, matching `wrangler.toml`, sent as `Retry-After` on 429.
+ */
+const LIMIT_PERIOD_SECONDS = 60
+
+/**
+ * Limiter key when `CF-Connecting-IP` is absent, such as in local development or tests.
+ */
+const UNIDENTIFIED_CLIENT = "unidentified"
+
+/**
+ * Internal cache-key query parameter carrying the active dataset version to bust `caches.default` on bumps.
+ */
+const CACHE_VERSION_PARAM = "__mw_v"
+
+/**
+ * HTTP attribution headers emitted on every response containing OpenStreetMap data,
+ * matching `@mailwoman/api-kit`'s header names (`#2560`) plus `X-OSM-Release`.
+ */
+const OSM_RESPONSE_HEADERS: Readonly<Record<string, string>> = {
+	"X-Data-Attribution": OPENSTREETMAP_CREDIT,
+	Link: '<https://www.openstreetmap.org/copyright>; rel="copyright"',
+	"X-OSM-Release": OSM_RELEASE,
+	"Access-Control-Expose-Headers": "X-Data-Attribution, X-OSM-Release, Link",
+}
+
+const CROSS_ORIGIN = { "Access-Control-Allow-Origin": "*" }
+
+/**
+ * The credit and license each landmark layer requires beside its hits.
  */
 const LANDMARK_LICENSES: Record<LandmarkSource, Pick<LandmarkRouteResponse, "attribution" | "license">> = {
 	[LandmarkSource.Wikidata]: { attribution: "Wikidata", license: "CC0-1.0" },
-	[LandmarkSource.OpenStreetMap]: { attribution: "© OpenStreetMap contributors", license: "ODbL-1.0" },
+	[LandmarkSource.OpenStreetMap]: OPENSTREETMAP_LICENSE,
 }
+
+const WOF_LICENSE = {
+	attribution: "Who's On First",
+	license: "CC0-1.0",
+} as const
+
+const CANDIDATE_GAZETTEER_LICENSE = {
+	attribution: "Who's On First and GeoNames",
+	license: "CC0-1.0 / CC-BY-4.0",
+} as const
 
 function isLandmarkSource(source: string | null): source is LandmarkSource {
 	return source === LandmarkSource.Wikidata || source === LandmarkSource.OpenStreetMap
 }
-
-/**
- * The credit the street table's source requires beside its answers.
- */
-const STREET_TABLE_LICENSE = {
-	attribution: "Contains OS data © Crown copyright and database right 2026",
-	license: "OGL-UK-3.0",
-}
-
-const STREET_NAME_LIMIT = 200
 
 /**
  * The most places one street or crossing read scopes to.
@@ -84,6 +150,11 @@ const STREET_PLACE_LIMIT = 8
  * The largest radius a street read searches, in meters.
  */
 const STREET_RADIUS_LIMIT = 20_000
+
+/**
+ * The largest radius a POI read searches, in meters.
+ */
+const POI_RADIUS_LIMIT = 50_000
 
 /**
  * Reads the route's repeated `place` parameter, or null when one is malformed or they exceed the limit.
@@ -97,7 +168,7 @@ function readPlaces(url: URL): number[] | null {
 /**
  * Reads the route's `near` and `radius` parameters, undefined when absent and null when malformed.
  */
-function readArea(url: URL): StreetTableArea | undefined | null {
+function readArea(url: URL, radiusLimit: number): StreetTableArea | undefined | null {
 	const near = url.searchParams.get("near")
 
 	if (!near) return undefined
@@ -107,20 +178,70 @@ function readArea(url: URL): StreetTableArea | undefined | null {
 
 	if (!Number.isFinite(lat) || !Number.isFinite(lon)) return null
 
-	if (!(radiusM > 0 && radiusM <= STREET_RADIUS_LIMIT)) return null
+	if (!(radiusM > 0 && radiusM <= radiusLimit)) return null
 
 	return { lat: lat!, lon: lon!, radiusM }
 }
 
-const CROSS_ORIGIN = { "Access-Control-Allow-Origin": "*" }
+/**
+ * Parses an optional positive integer query parameter within `[1, max]`, returning
+ * `undefined` when absent and `null` when malformed or out of bounds.
+ */
+function readBoundedInt(value: string | null, max: number): number | undefined | null {
+	if (value === null) return undefined
 
-const isWrittenStreet = (street: string | undefined): street is string =>
-	Boolean(street) && street!.length <= STREET_NAME_LIMIT
+	if (!/^\d+$/.test(value)) return null
+
+	const parsed = Number.parseInt(value, 10)
+
+	return Number.isSafeInteger(parsed) && parsed >= 1 && parsed <= max ? parsed : null
+}
 
 /**
- * The service-binding entry point.
+ * Parses a positive safe integer id from a route segment or query parameter.
+ */
+function parsePositiveID(raw: string | null): number | null {
+	if (!raw || !/^\d+$/.test(raw)) return null
+
+	const parsed = Number.parseInt(raw, 10)
+
+	return Number.isSafeInteger(parsed) && parsed > 0 ? parsed : null
+}
+
+/**
+ * Extracts the raw `:id` segment from `/v1/place/:id/geometry`, or `null` when the path doesn't match.
+ */
+function matchPlaceGeometryPath(pathname: string): string | null {
+	if (!pathname.startsWith(PLACE_GEOMETRY_ROUTE_PREFIX) || !pathname.endsWith(PLACE_GEOMETRY_ROUTE_SUFFIX)) {
+		return null
+	}
+
+	const segment = pathname.slice(PLACE_GEOMETRY_ROUTE_PREFIX.length, -PLACE_GEOMETRY_ROUTE_SUFFIX.length)
+
+	return segment && !segment.includes("/") ? segment : null
+}
+
+const isWrittenName = (value: string | undefined): value is string =>
+	Boolean(value) && value!.length <= QUERY_NAME_LIMIT
+
+/**
+ * Builds the `caches.default` lookup Request, stamping `__mw_v` when a dataset version is given
+ * so publishing a new artifact version or flipping `OSM_RELEASE` invalidates cached entries.
+ */
+function buildCacheKeyRequest(requestURL: string, cacheVersion?: string): Request {
+	if (!cacheVersion) return new Request(requestURL, { method: "GET" })
+
+	const keyed = new URL(requestURL)
+
+	keyed.searchParams.set(CACHE_VERSION_PARAM, cacheVersion)
+
+	return new Request(keyed.toString(), { method: "GET" })
+}
+
+/**
+ * The service-binding and public HTTP entry point for the gazetteer Worker.
  *
- * A caller binds this Worker and calls `findPlace` on the binding.
+ * Internal callers bind this Worker and invoke RPC methods directly, bypassing HTTP rate limiting.
  */
 export default class GazetteerWorker extends WorkerEntrypoint<GazetteerWorkerEnv> {
 	/**
@@ -142,45 +263,180 @@ export default class GazetteerWorker extends WorkerEntrypoint<GazetteerWorkerEnv
 	}
 
 	/**
-	 * Reports the open database's read counters, or null before the first query opens it.
+	 * Returns the simplified Who's On First boundary polygon for `sprID`, or `null` when absent.
+	 */
+	async findPlaceGeometry(sprID: number): Promise<AreaGeometry | null> {
+		if (!Number.isSafeInteger(sprID) || sprID <= 0) return null
+
+		const lookup = await gazetteerScope(this.env).resolve(GazetteerServices.polygonLookup)
+
+		return lookup.get(sprID)
+	}
+
+	/**
+	 * Returns prefix suggestions from `candidate.db` without downloading FST binaries.
+	 */
+	async autocomplete(query: string, limit?: number): Promise<AutocompleteSuggestion[]> {
+		const lookup = await gazetteerScope(this.env).resolve(GazetteerServices.candidateAutocomplete)
+
+		return lookup.suggest(query, limit)
+	}
+
+	/**
+	 * Answers a street query across permissive GB OS Open Roads and OpenStreetMap street tables.
+	 */
+	async findStreets(query: StreetTableQuery & StreetSourceOptions): Promise<StreetRouteResponse<StreetTableHit>> {
+		const { response } = await this.#findStreetsInternal(query)
+
+		return response
+	}
+
+	/**
+	 * Answers a street-crossing query across permissive GB OS Open Roads and OpenStreetMap street tables.
+	 */
+	async findCrossings(query: CrossingTableQuery & StreetSourceOptions): Promise<StreetRouteResponse<CrossingHit>> {
+		const { response } = await this.#findCrossingsInternal(query)
+
+		return response
+	}
+
+	/**
+	 * Answers an OpenStreetMap POI query from `poi-osm.db`.
+	 */
+	async findPOIs(query: POIRouteQuery): Promise<POIRouteResponse> {
+		const scope = gazetteerScope(this.env)
+		const lookup = await scope.resolve(GazetteerServices.osmPOILookup)
+
+		let placeGeometry: AreaGeometry | null = null
+
+		if (typeof query.place === "number") {
+			const polygons = await resolveOptionalService(scope, GazetteerServices.polygonLookup)
+
+			placeGeometry = polygons ? await polygons.get(query.place) : null
+		}
+
+		const hits = await lookup.find({ ...query, placeGeometry })
+
+		return {
+			hits,
+			source: "openstreetmap",
+			osmRelease: OSM_RELEASE,
+			...OPENSTREETMAP_LICENSE,
+		}
+	}
+
+	/**
+	 * Reports the open candidate database's read and statement-cache counters,
+	 * or `null` before the first query opens it.
 	 */
 	readStats() {
 		return readCandidateDatabaseStats()
 	}
 
 	/**
-	 * Answers `GET /v1/landmarks?name=&source=`, the one route a browser reaches.
-	 * Each answer holds the layer's credit and license.
+	 * Answers public read routes on `places.mailwoman.post` with per-IP rate limiting,
+	 * version-keyed edge caching, consistent CORS headers, and ODbL attribution on OSM responses.
 	 */
 	override async fetch(request: Request): Promise<Response> {
 		const url = new URL(request.url)
 
-		if (request.method === "GET" && url.pathname === PLACE_SUMMARY_ROUTE) {
-			return this.#answerCached(request, () => this.#answerPlaceSummary(url))
-		}
-
-		if (request.method === "GET" && url.pathname === HIGHLIGHTS_ROUTE) {
-			return this.#answerCached(request, () => this.#answerHighlights(url))
-		}
-
-		if (request.method === "GET" && (url.pathname === STREET_ROUTE || url.pathname === CROSSING_ROUTE)) {
-			return this.#answerStreetRoute(url)
-		}
-
-		if (url.pathname !== LANDMARK_ROUTE || request.method !== "GET") {
-			return new Response("The gazetteer Worker answers place lookups over its service binding.", { status: 404 })
-		}
-
-		const name = url.searchParams.get("name")?.trim()
-		const source = url.searchParams.get("source")
-
-		if (!name || name.length > LANDMARK_NAME_LIMIT || !isLandmarkSource(source)) {
-			return new Response(`name of 1 to ${LANDMARK_NAME_LIMIT} characters and a landmark source are required.`, {
-				status: 400,
+		if (request.method !== "GET") {
+			return new Response("The gazetteer Worker answers read-only GET routes and service-binding RPC.", {
+				status: 404,
+				headers: CROSS_ORIGIN,
 			})
 		}
 
-		const crossOrigin = { "Access-Control-Allow-Origin": "*" }
+		const placeGeometrySegment = matchPlaceGeometryPath(url.pathname)
+
+		const isKnownRoute =
+			url.pathname === PLACE_SUMMARY_ROUTE ||
+			url.pathname === HIGHLIGHTS_ROUTE ||
+			url.pathname === LANDMARK_ROUTE ||
+			url.pathname === STREET_ROUTE ||
+			url.pathname === CROSSING_ROUTE ||
+			url.pathname === POI_ROUTE ||
+			url.pathname === AUTOCOMPLETE_ROUTE ||
+			placeGeometrySegment !== null
+
+		if (!isKnownRoute) {
+			return new Response("The gazetteer Worker answers place lookups over its service binding.", {
+				status: 404,
+				headers: CROSS_ORIGIN,
+			})
+		}
+
+		const rateLimited = await this.#enforceRateLimit(request)
+
+		if (rateLimited) return rateLimited
+
+		if (url.pathname === PLACE_SUMMARY_ROUTE) {
+			return this.#answerCached(request, () => this.#answerPlaceSummary(url))
+		}
+
+		if (url.pathname === HIGHLIGHTS_ROUTE) {
+			return this.#answerCached(request, () => this.#answerHighlights(url))
+		}
+
+		if (url.pathname === LANDMARK_ROUTE) {
+			const source = url.searchParams.get("source")
+			const version = source === LandmarkSource.OpenStreetMap ? OSM_PLACES_DATABASE_KEY : LANDMARK_DATABASE_KEY
+
+			return this.#answerCached(request, () => this.#answerLandmarkRoute(url), version)
+		}
+
+		if (url.pathname === STREET_ROUTE || url.pathname === CROSSING_ROUTE) {
+			const version = `${STREET_TABLE_KEY}|${OSM_STREET_TABLE_KEY}`
+
+			return this.#answerCached(request, () => this.#answerStreetRoute(url), version)
+		}
+
+		if (url.pathname === POI_ROUTE) {
+			const version = `${OSM_POI_DATABASE_KEY}|${polygonsDatabaseKey()}`
+
+			return this.#answerCached(request, () => this.#answerPOIRoute(url), version)
+		}
+
+		if (placeGeometrySegment !== null) {
+			const version = polygonsDatabaseKey()
+
+			return this.#answerCached(request, () => this.#answerPlaceGeometryRoute(placeGeometrySegment), version)
+		}
+
+		const version = candidateDatabaseKey()
+
+		return this.#answerCached(request, () => this.#answerAutocompleteRoute(url), version)
+	}
+
+	async #enforceRateLimit(request: Request): Promise<Response | null> {
+		const limiter = this.env.LIMITER
+
+		if (!limiter) return null
+
+		const key = request.headers.get("cf-connecting-ip")?.trim() || UNIDENTIFIED_CLIENT
+		const { success } = await limiter.limit({ key })
+
+		if (success) return null
+
+		return Response.json(
+			{ error: "rate limited" },
+			{
+				status: 429,
+				headers: { ...CROSS_ORIGIN, "Retry-After": String(LIMIT_PERIOD_SECONDS) },
+			}
+		)
+	}
+
+	async #answerLandmarkRoute(url: URL): Promise<Response> {
+		const name = url.searchParams.get("name")?.trim()
+		const source = url.searchParams.get("source")
+
+		if (!name || name.length > QUERY_NAME_LIMIT || !isLandmarkSource(source)) {
+			return new Response(`name of 1 to ${QUERY_NAME_LIMIT} characters and a landmark source are required.`, {
+				status: 400,
+				headers: CROSS_ORIGIN,
+			})
+		}
 
 		try {
 			const answer: LandmarkRouteResponse = {
@@ -189,53 +445,114 @@ export default class GazetteerWorker extends WorkerEntrypoint<GazetteerWorkerEnv
 				...LANDMARK_LICENSES[source],
 			}
 
-			return Response.json(answer, { headers: { ...crossOrigin, "Cache-Control": "public, max-age=86400" } })
+			const headers: Record<string, string> = {
+				...CROSS_ORIGIN,
+				"Cache-Control": "public, max-age=86400",
+				...(source === LandmarkSource.OpenStreetMap ? OSM_RESPONSE_HEADERS : {}),
+			}
+
+			return Response.json(answer, { headers })
 		} catch (error) {
 			// A browser reads the status only when the failure holds the cross-origin header.
 			console.error(`The ${source} landmark layer could not be read`, error)
 
-			return new Response(`The ${source} landmark layer could not be read.`, { status: 503, headers: crossOrigin })
+			return new Response(`The ${source} landmark layer could not be read.`, { status: 503, headers: CROSS_ORIGIN })
 		}
 	}
 
+	async #findStreetsInternal(query: StreetTableQuery & StreetSourceOptions) {
+		const scope = gazetteerScope(this.env)
+		const sourceOrder = query.sourceOrder ?? SOURCE_ORDER.RegistersFirst
+
+		return resolveMultiSourceStreetQuery<StreetTableHit>({
+			sourceOrder,
+			corroborate: query.corroborate,
+			readRegister: async () => {
+				const table = await resolveOptionalService(scope, GazetteerServices.streetTable)
+
+				return table ? table.findStreets(query) : null
+			},
+			readOSM: async () => {
+				const table = await resolveOptionalService(scope, GazetteerServices.osmStreetTable)
+
+				return table ? table.findStreets(query) : null
+			},
+		})
+	}
+
+	async #findCrossingsInternal(query: CrossingTableQuery & StreetSourceOptions) {
+		const scope = gazetteerScope(this.env)
+		const sourceOrder = query.sourceOrder ?? SOURCE_ORDER.RegistersFirst
+
+		return resolveMultiSourceStreetQuery<CrossingHit>({
+			sourceOrder,
+			corroborate: query.corroborate,
+			readRegister: async () => {
+				const table = await resolveOptionalService(scope, GazetteerServices.streetTable)
+
+				return table ? table.findCrossings(query) : null
+			},
+			readOSM: async () => {
+				const table = await resolveOptionalService(scope, GazetteerServices.osmStreetTable)
+
+				return table ? table.findCrossings(query) : null
+			},
+		})
+	}
+
 	/**
-	 * Answers `GET /v1/streets?street=&place=&near=&radius=` and `GET /v1/crossings?first=&second=&place=`.
+	 * Answers `GET /v1/streets` and `GET /v1/crossings` with optional `sourceOrder`.
 	 */
 	async #answerStreetRoute(url: URL): Promise<Response> {
 		const places = readPlaces(url)
-		const near = readArea(url)
+		const near = readArea(url, STREET_RADIUS_LIMIT)
+		const sourceOrder = parseSourceOrder(url.searchParams.get("sourceOrder"))
+		const corroborate = url.searchParams.get("corroborate") === "true"
 		const refuse = (message: string) => new Response(message, { status: 400, headers: CROSS_ORIGIN })
 
 		if (!places || near === null) {
 			return refuse(`At most ${STREET_PLACE_LIMIT} place ids and a radius up to ${STREET_RADIUS_LIMIT} m are allowed.`)
 		}
 
+		if (!sourceOrder) {
+			return refuse("sourceOrder must be registers-first, osm-first, or osm-first-strict.")
+		}
+
 		try {
-			const lookup = await gazetteerScope(this.env).resolve(GazetteerServices.streetTable)
-			let hits: Array<StreetTableHit | CrossingHit>
+			let result: { response: StreetRouteResponse<StreetTableHit | CrossingHit>; usesOSM: boolean }
 
 			if (url.pathname === STREET_ROUTE) {
 				const street = url.searchParams.get("street")?.trim()
 
-				if (!isWrittenStreet(street) || (!places.length && !near)) {
-					return refuse(`street of 1 to ${STREET_NAME_LIMIT} characters and a place or a near point are required.`)
+				if (!isWrittenName(street) || (!places.length && !near)) {
+					return refuse(`street of 1 to ${QUERY_NAME_LIMIT} characters and a place or a near point are required.`)
 				}
 
-				hits = await lookup.findStreets({ street, places, ...(near ? { near } : {}) })
+				result = await this.#findStreetsInternal({
+					street,
+					places,
+					...(near ? { near } : {}),
+					sourceOrder,
+					corroborate,
+				})
 			} else {
 				const first = url.searchParams.get("first")?.trim()
 				const second = url.searchParams.get("second")?.trim()
 
-				if (!isWrittenStreet(first) || !isWrittenStreet(second)) {
-					return refuse(`first and second of 1 to ${STREET_NAME_LIMIT} characters are required.`)
+				if (!isWrittenName(first) || !isWrittenName(second)) {
+					return refuse(`first and second of 1 to ${QUERY_NAME_LIMIT} characters are required.`)
 				}
 
-				hits = await lookup.findCrossings({ first, second, places })
+				result = await this.#findCrossingsInternal({ first, second, places, sourceOrder, corroborate })
 			}
 
-			const answer: StreetRouteResponse<StreetTableHit | CrossingHit> = { hits, ...STREET_TABLE_LICENSE }
+			const headers: Record<string, string> = {
+				...CROSS_ORIGIN,
+				"Cache-Control": "public, max-age=86400",
+				...(result.usesOSM ? OSM_RESPONSE_HEADERS : {}),
+			}
 
-			return Response.json(answer, { headers: { ...CROSS_ORIGIN, "Cache-Control": "public, max-age=86400" } })
+			return Response.json(result.response, { headers })
 		} catch (error) {
 			console.error("The street table could not be read", error)
 
@@ -244,13 +561,145 @@ export default class GazetteerWorker extends WorkerEntrypoint<GazetteerWorkerEnv
 	}
 
 	/**
+	 * Answers `GET /v1/pois?name=&near=&radius=&place=&country=&limit=` from `poi-osm.db`.
+	 */
+	async #answerPOIRoute(url: URL): Promise<Response> {
+		const refuse = (message: string) => new Response(message, { status: 400, headers: CROSS_ORIGIN })
+		const name = url.searchParams.get("name")?.trim()
+
+		if (!isWrittenName(name)) {
+			return refuse(`name of 1 to ${QUERY_NAME_LIMIT} characters is required.`)
+		}
+
+		const near = readArea(url, POI_RADIUS_LIMIT)
+
+		if (near === null) {
+			return refuse(`near must be lat,lon with a radius up to ${POI_RADIUS_LIMIT} m.`)
+		}
+
+		const placeParam = url.searchParams.get("place")
+		const place = placeParam === null ? undefined : parsePositiveID(placeParam)
+
+		if (place === null) {
+			return refuse("place must be a positive integer Who's On First id.")
+		}
+
+		const limit = readBoundedInt(url.searchParams.get("limit"), POI_MAX_LIMIT)
+
+		if (limit === null) {
+			return refuse(`limit must be an integer between 1 and ${POI_MAX_LIMIT}.`)
+		}
+
+		const rawCountry = url.searchParams.get("country")?.trim()
+		const country = rawCountry ? rawCountry.toUpperCase() : undefined
+
+		if (country && !/^[A-Z]{2}$/.test(country)) {
+			return refuse("country must be a two-letter ISO 3166-1 alpha-2 code.")
+		}
+
+		try {
+			const answer = await this.findPOIs({
+				name,
+				...(near ? { near } : {}),
+				...(typeof place === "number" ? { place } : {}),
+				...(country ? { country } : {}),
+				...(typeof limit === "number" ? { limit } : {}),
+			})
+
+			return Response.json(answer, {
+				headers: {
+					...CROSS_ORIGIN,
+					"Cache-Control": "public, max-age=86400",
+					...OSM_RESPONSE_HEADERS,
+				},
+			})
+		} catch (error) {
+			console.error("The OpenStreetMap POI layer could not be read", error)
+
+			return new Response("The OpenStreetMap POI layer could not be read.", { status: 503, headers: CROSS_ORIGIN })
+		}
+	}
+
+	/**
+	 * Answers `GET /v1/place/:id/geometry` from `wof-polygons.db`.
+	 */
+	async #answerPlaceGeometryRoute(rawID: string): Promise<Response> {
+		const sprID = parsePositiveID(rawID)
+
+		if (sprID === null) {
+			return new Response("place id must be a positive integer.", { status: 400, headers: CROSS_ORIGIN })
+		}
+
+		try {
+			const geometry = await this.findPlaceGeometry(sprID)
+
+			if (!geometry) {
+				return new Response("No polygon geometry found for this place.", {
+					status: 404,
+					headers: { ...CROSS_ORIGIN, "Cache-Control": "public, max-age=3600" },
+				})
+			}
+
+			const answer: PlaceGeometryRouteResponse = {
+				id: sprID,
+				geometry,
+				...WOF_LICENSE,
+			}
+
+			return Response.json(answer, {
+				headers: { ...CROSS_ORIGIN, "Cache-Control": "public, max-age=86400" },
+			})
+		} catch (error) {
+			console.error("The polygon database could not be read", error)
+
+			return new Response("The polygon database could not be read.", { status: 503, headers: CROSS_ORIGIN })
+		}
+	}
+
+	/**
+	 * Answers `GET /v1/autocomplete?q=&limit=` from `candidate.db` prefix range probes.
+	 */
+	async #answerAutocompleteRoute(url: URL): Promise<Response> {
+		const refuse = (message: string) => new Response(message, { status: 400, headers: CROSS_ORIGIN })
+		const query = url.searchParams.get("q")?.trim()
+
+		if (!isWrittenName(query)) {
+			return refuse(`q of 1 to ${QUERY_NAME_LIMIT} characters is required.`)
+		}
+
+		const limit = readBoundedInt(url.searchParams.get("limit"), AUTOCOMPLETE_MAX_LIMIT)
+
+		if (limit === null) {
+			return refuse(`limit must be an integer between 1 and ${AUTOCOMPLETE_MAX_LIMIT}.`)
+		}
+
+		try {
+			const suggestions = await this.autocomplete(query, limit)
+
+			const answer: AutocompleteRouteResponse = {
+				query,
+				suggestions,
+				...CANDIDATE_GAZETTEER_LICENSE,
+			}
+
+			return Response.json(answer, {
+				headers: { ...CROSS_ORIGIN, "Cache-Control": "public, max-age=86400" },
+			})
+		} catch (error) {
+			console.error("The candidate gazetteer could not be read", error)
+
+			return new Response("The candidate gazetteer could not be read.", { status: 503, headers: CROSS_ORIGIN })
+		}
+	}
+
+	/**
 	 * Serves a GET route through Cloudflare's edge cache (`caches.default`) when available,
 	 * caching only 200 responses so transient upstream failures are never pinned.
 	 */
-	async #answerCached(request: Request, produce: () => Promise<Response>): Promise<Response> {
+	async #answerCached(request: Request, produce: () => Promise<Response>, cacheVersion?: string): Promise<Response> {
 		const cacheStorage = Reflect.get(globalThis, "caches") as { default?: Cache } | undefined
 		const edgeCache = cacheStorage?.default
-		const cacheKey = new Request(request.url, { method: "GET" })
+		const cacheKey = buildCacheKeyRequest(request.url, cacheVersion)
 
 		if (edgeCache) {
 			const cached = await edgeCache.match(cacheKey)

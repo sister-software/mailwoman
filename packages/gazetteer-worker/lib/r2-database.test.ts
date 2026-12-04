@@ -4,7 +4,7 @@
 import { env } from "cloudflare:workers"
 import { beforeAll, describe, expect, test } from "vitest"
 
-import { openR2Database } from "#r2-database"
+import { openR2Database, R2ObjectAbsentError } from "#r2-database"
 
 const KEY = "fixture/candidate.db"
 
@@ -40,6 +40,65 @@ describe("openR2Database", () => {
 		expect(database.stats().cachedChunks).toBe(2)
 	})
 
+	test("reuses prepared statements across calls and clears bindings between queries", async () => {
+		const database = await openR2Database(env.PUBLIC_BUCKET, KEY, { chunkSize: 4096 })
+		const sql = "SELECT spr_id FROM candidate WHERE name_key = ? ORDER BY spr_id"
+
+		const first = await database.query<{ spr_id: number }>(sql, ["springfield"])
+		const second = await database.query<{ spr_id: number }>(sql, ["springdale"])
+		const third = await database.query<{ spr_id: number }>(sql, ["absent"])
+
+		expect(first.map((row) => row.spr_id)).toEqual([85_940_195, 85_950_393, 85_971_363])
+		expect(second.map((row) => row.spr_id)).toEqual([85_921_001])
+		expect(third).toEqual([])
+
+		const stats = database.stats()
+
+		expect(stats.cachedStatements).toBe(1)
+		expect(stats.statementMisses).toBe(1)
+		expect(stats.statementHits).toBe(2)
+	})
+
+	test("evicts and finalizes the least recently used statement when maxStatements is exceeded", async () => {
+		const database = await openR2Database(env.PUBLIC_BUCKET, KEY, { chunkSize: 4096, maxStatements: 2 })
+		const sqlA = "SELECT id FROM padding WHERE id = ?"
+		const sqlB = "SELECT code FROM country_codes WHERE id = ?"
+		const sqlC = "SELECT placetype FROM placetype_codes WHERE id = ?"
+
+		await database.query(sqlA, [1])
+		await database.query(sqlB, [1])
+		// Touch sqlA so sqlB becomes the least recently used entry.
+		await database.query(sqlA, [2])
+		await database.query(sqlC, [1])
+
+		expect(database.stats().cachedStatements).toBe(2)
+		expect(database.stats().statementMisses).toBe(3)
+		expect(database.stats().statementHits).toBe(1)
+
+		// sqlA is still cached (hit), while sqlB was evicted (miss).
+		await database.query(sqlA, [3])
+		expect(database.stats().statementHits).toBe(2)
+		expect(database.stats().statementMisses).toBe(3)
+
+		await database.query(sqlB, [1])
+		expect(database.stats().statementMisses).toBe(4)
+		expect(database.stats().cachedStatements).toBe(2)
+	})
+
+	test("resets and clears a cached statement after a parameter or execution error", async () => {
+		const database = await openR2Database(env.PUBLIC_BUCKET, KEY, { chunkSize: 4096 })
+		const sql = `SELECT json_extract('{"a":10,"b":42}', ?) AS val`
+
+		expect(await database.query<{ val: number }>(sql, ["$.a"])).toEqual([{ val: 10 }])
+
+		// A malformed JSON path throws during `sqlite3.step`.
+		// The cached statement must reset and stay reusable.
+		await expect(database.query(sql, ["invalid-path"])).rejects.toThrow(/JSON path/i)
+
+		expect(await database.query<{ val: number }>(sql, ["$.b"])).toEqual([{ val: 42 }])
+		expect(database.stats().statementHits).toBe(2)
+	})
+
 	test("answers concurrent queries one after another with each query's own rows", async () => {
 		const database = await openR2Database(env.PUBLIC_BUCKET, KEY, { chunkSize: 4096 })
 
@@ -52,7 +111,7 @@ describe("openR2Database", () => {
 		expect(padding).toEqual([{ id: 1999 }])
 	})
 
-	test("refuses a key the bucket does not hold", async () => {
-		await expect(openR2Database(env.PUBLIC_BUCKET, "absent/candidate.db")).rejects.toThrow(/absent from the bucket/)
+	test("refuses a key the bucket does not hold with R2ObjectAbsentError", async () => {
+		await expect(openR2Database(env.PUBLIC_BUCKET, "absent/candidate.db")).rejects.toBeInstanceOf(R2ObjectAbsentError)
 	})
 })

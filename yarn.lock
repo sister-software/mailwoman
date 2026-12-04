@@ -7231,6 +7231,7 @@ __metadata:
     "@mailwoman/core": "workspace:*"
     "@mailwoman/resolver-wof-sqlite": "workspace:*"
     "@mailwoman/resolver-wof-wasm": "workspace:*"
+    "@mailwoman/spatial": "workspace:*"
     "@mailwoman/sqlite": "workspace:*"
     async-init: "npm:^2.0.0"
     mailwoman: "workspace:*"

@@ -1,6 +1,6 @@
 # @mailwoman/tile-worker
 
-This package serves map tiles, terrain tiles and database byte ranges through a Cloudflare Worker.
+This package serves map tiles, terrain tiles, 3D city models, landmark models, and geolocation metadata through a Cloudflare Worker.
 
 This workspace is private. Its deployment configuration is in `wrangler.toml`.
 
@@ -21,7 +21,6 @@ requests.
 | `/providers/<provider>/<state>/<tileset>.json`                    | Provider tileset metadata.                                     |
 | `/providers/<provider>/<state>/<tileset>/<z>/<x>/<y>.<extension>` | One provider tile.                                             |
 | `/terrain/terrarium/<z>/<x>/<y>.png`                              | A proxied Terrarium elevation tile.                            |
-| `/db/<file>`                                                      | A database byte range from R2.                                 |
 | `/geolocate`                                                      | Approximate location derived from Cloudflare request metadata. |
 
 See [the route definitions](lib/app.ts) for allowed path characters.
@@ -56,11 +55,6 @@ configuration. Check the deployed service separately to establish its health.
 A tileset called `planet.v4` resolves to
 `tiles/planet.v4.pmtiles` with the current prefix. TIGER and provider routes
 extend that key with their route directories.
-Database requests read `db/<file>` independently of `PMTILES_PATH`.
-
-A database GET requires a supported `Range` header and returns HTTP 206.
-A database HEAD advertises range support without reading R2, so it doesn't
-confirm that the object exists. Database responses bypass the response cache.
 Tile and TileJSON responses use the Worker cache.
 
 ## Develop and verify

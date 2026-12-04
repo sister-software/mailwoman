@@ -3,8 +3,7 @@
 
 /**
  *   The tile Worker's Hono app: PMTiles tiles and TileJSON from R2, basemap styles,
- *   terrarium elevation tiles, SQLite byte ranges for the browser's httpvfs reader,
- *   and the caller's approximate location.
+ *   terrarium elevation tiles, 3D city models, landmark models, and geolocation metadata.
  *
  *   Hono matches a regex parameter only when it fills its whole path segment,
  *   so a route whose last segment holds a number and an extension, such as `12905.mvt`,
@@ -23,7 +22,6 @@ import {
 	serveCityModelFile,
 	serveLandmarkModel,
 } from "#routes/city-models"
-import { serveDatabase } from "#routes/db"
 import { serveGeolocation } from "#routes/geolocation"
 import { serveHeartbeat, serveHome } from "#routes/healthcheck"
 import { serveBasemapStyle, STYLE_FILE } from "#routes/style"
@@ -128,7 +126,6 @@ const UNCACHED_ROUTES = new Set([CITY_MODEL_ROUTE, LANDMARK_MODEL_ROUTE])
  * A new path that overlaps an earlier one needs a test that pins which route wins.
  */
 export const TILE_WORKER_ROUTES: ReadonlyArray<readonly [path: string, handler: Handler<TileWorkerHono>]> = [
-	["/db/:file{[a-z0-9_\\-]+\\.[a-z0-9]+}", serveDatabase],
 	[
 		`/tiger/:stateCode{${SEGMENT.digits}}/:tileSet{${SEGMENT.tigerTileSetName}\\.json}`,
 		(c) =>

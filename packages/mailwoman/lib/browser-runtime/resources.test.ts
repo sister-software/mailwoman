@@ -19,6 +19,7 @@ import {
 	neuralClassifierLoadURLs,
 	OSM_RELEASE,
 	osmPlacesDatabaseKey,
+	osmPOIDatabaseKey,
 	osmReleaseManifestURL,
 	osmStreetTableKey,
 	PAIR_INDEX_VERSION,
@@ -139,6 +140,8 @@ describe("OSM_RELEASE key derivation and US situs dated prefix", () => {
 		expect(osmPlacesDatabaseKey()).toBe("osm-places/planet-2026-08-03/places-osm.db")
 		expect(osmPlacesDatabaseKey("2026-12-04")).toBe("osm-places/planet-2026-12-04/places-osm.db")
 		expect(osmStreetTableKey("2026-12-04", "gb")).toBe("osm-planet/2026-12-04/street/gb/streets.db")
+		expect(osmStreetTableKey("2026-12-04")).toBe("osm-planet/2026-12-04/street/streets.db")
+		expect(osmPOIDatabaseKey("2026-12-04")).toBe("osm-planet/2026-12-04/poi/poi-osm.db")
 
 		expect(osmReleaseManifestURL("2026-12-04")).toBe(
 			"https://public.mailwoman.post/mailwoman/osm-planet/2026-12-04/release.json"

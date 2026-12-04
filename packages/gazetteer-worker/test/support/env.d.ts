@@ -18,6 +18,10 @@ declare global {
 			 */
 			CANDIDATE_FIXTURE_BASE64: string
 			/**
+			 * The fixture WOF polygon database, base64-encoded.
+			 */
+			POLYGONS_FIXTURE_BASE64: string
+			/**
 			 * The fixture Wikidata landmark database, base64-encoded.
 			 */
 			LANDMARK_FIXTURE_BASE64: string
@@ -26,9 +30,17 @@ declare global {
 			 */
 			OSM_PLACES_FIXTURE_BASE64: string
 			/**
-			 * The fixture street table, base64-encoded.
+			 * The fixture permissive GB street table, base64-encoded.
 			 */
 			STREET_FIXTURE_BASE64: string
+			/**
+			 * The fixture global OpenStreetMap street table, base64-encoded.
+			 */
+			OSM_STREET_FIXTURE_BASE64: string
+			/**
+			 * The fixture OpenStreetMap POI database, base64-encoded.
+			 */
+			OSM_POI_FIXTURE_BASE64: string
 		}
 
 		interface GlobalProps {
