@@ -148,6 +148,6 @@ describe("mailwoman data build osm-address-points", () => {
 		const missing = await cli("data", "build", "osm-address-points", "--countries", "AT", "--dry-run", ...hosts)
 
 		expect(missing.status).toBe(1)
-		expect(missing.stdout).toContain("AT has no OpenStreetMap extraction policy")
+		expect(missing.stdout).toContain("AT has no registered OpenStreetMap address-point build")
 	})
 })
