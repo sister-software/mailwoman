@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: Teffen Ellis and Mailwoman contributors
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
-import { APIErrorSchema, stampedResponseSchema } from "@mailwoman/api-kit"
+import { APIErrorSchema, DataAttributionSchema, stampedResponseSchema } from "@mailwoman/api-kit"
 import { type APIOperation, type APIOperationSchema, Ref } from "@mailwoman/api-kit/operation"
 import { AddressTreeSchema } from "@mailwoman/core/decoder"
 import { GeocodeResultSchema } from "@mailwoman/core/geocode"
@@ -120,6 +120,11 @@ export const GeocodeResponseSchema = GeocodeResultSchema.extend({
 	 * A null value places the result outside every guarantee, and the result may still be right.
 	 */
 	support: Ref(SupportPromiseSchema).nullable(),
+	/**
+	 * Third-party attribution attached when the coordinate or its corroboration uses
+	 * an attribution-required source, such as OpenStreetMap.
+	 */
+	attribution: Ref(DataAttributionSchema).optional(),
 }).meta({
 	id: "GeocodeResponse",
 	description: "One geocoded address, with its decoded tree when the request asked for it.",
@@ -130,7 +135,7 @@ export type GeocodeResponse = z.infer<typeof GeocodeResponseSchema>
 /**
  * The geocode an engine returns: the response before the route matches its support promise.
  */
-export type EngineGeocodeResponse = Omit<GeocodeResponse, "support">
+export type EngineGeocodeResponse = Omit<GeocodeResponse, "support" | "attribution">
 
 /**
  * {@link GeocodeResponseSchema} with the engine stamp a route attaches.
@@ -146,6 +151,9 @@ const GeocodeAddress = {
 		200: StampedGeocodeResponseSchema,
 		400: APIErrorSchema.meta({
 			description: "`address` is required, or the request's outcome fields were refused.",
+		}),
+		429: APIErrorSchema.meta({
+			description: "Per-key rate limit or daily quota for OpenStreetMap-sourced results exceeded.",
 		}),
 		503: GeocoderUnavailableErrorSchema,
 	},

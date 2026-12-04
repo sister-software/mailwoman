@@ -6,7 +6,13 @@
  */
 
 import { OpenAPIHono } from "@hono/zod-openapi"
-import { attachOpenAPIDocs, engineHeaders, errorResponse, type OpenAPIDocInfo } from "@mailwoman/api-kit"
+import {
+	attachOpenAPIDocs,
+	engineHeaders,
+	errorResponse,
+	type OpenAPIDocInfo,
+	type OSMProtectionOptions,
+} from "@mailwoman/api-kit"
 import type { EngineStamp } from "@mailwoman/core/license"
 import { bodyLimit } from "hono/body-limit"
 import { cors } from "hono/cors"
@@ -59,6 +65,14 @@ export interface MailwomanAPIOptions {
 	 * `mailwoman serve` passes `MAILWOMAN_API_DOC_INFO` from `#doc-info`.
 	 */
 	docInfo?: OpenAPIDocInfo
+
+	/**
+	 * Per-key rate limit, daily quota, batch exclusion, and enumeration detection
+	 * for OpenStreetMap-sourced results.
+	 *
+	 * Conservative defaults are active when omitted.
+	 */
+	osmProtection?: OSMProtectionOptions
 }
 
 /**
@@ -115,6 +129,7 @@ export function createMailwomanAPI(engine: MailwomanAPIEngine, options: Mailwoma
 	registerMailwomanAPIRoutes(app, engine, {
 		batchMax: options.batchMax ?? DEFAULT_BATCH_MAX,
 		engine: options.engine,
+		osmProtection: options.osmProtection,
 	})
 
 	if (options.docInfo) {

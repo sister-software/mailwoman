@@ -76,6 +76,27 @@ service-level credit in its documentation or interface:
 
 > © OpenStreetMap contributors, ODbL 1.0, https://www.openstreetmap.org/copyright
 
+Whenever a `/v1/geocode` result comes directly from an `openstreetmap:` source or includes an
+`openstreetmap:` endpoint in its `corroboration` record, `@mailwoman/api` applies four extraction
+safeguards by default while leaving non-OSM tiers unaffected:
+
+- **Per-key rate limit and daily quota:** Limits each client key (derived from `Authorization`,
+  `X-API-Key`, `CF-Connecting-IP`, or `X-Forwarded-For`) to `60` OSM-sourced results per minute and
+  `1,000` per day, answering `429` with `Retry-After` and refusing to return OSM coordinates once a
+  budget is spent.
+- **Batch exclusion:** `POST /v1/batch` passes `excludeOSMSources: true`, replaces primary OSM rows
+  with a row error (`openstreetmap tier is excluded from batch endpoints`), and strips secondary OSM
+  corroboration from register rows while keeping non-OSM rows intact.
+- **HTTP and JSON attribution:** Attaches `X-Data-Attribution`, `Link: <https://www.openstreetmap.org/copyright>; rel="copyright"`,
+  and a per-result `attribution` object (`credit`, `license`, `url`, `notice`).
+- **Sequential enumeration logging:** Tracks distinct house numbers per `(clientKey, country, street)`
+  in bounded LRU memory and logs structured `osm_enumeration_suspected` warnings when a client walks
+  sequential or high-cardinality house numbers along a street.
+
+Building a geographic or address database from OSM-sourced API results is prohibited under the
+OpenStreetMap Foundation's Geocoding Guideline and Mailwoman's Terms of Service. Bulk users should
+build a local database from regional extracts with `@mailwoman/osm`.
+
 ## Library use
 
 ```ts
@@ -100,6 +121,7 @@ serveNode({ fetch: app.fetch, port: 3000, hostname: "0.0.0.0" })
   from the express server's `express.json({ limit: "2mb" })`). Oversized bodies answer `413` before the body
   is buffered into memory.
 - `batchMax` — max `addresses` rows accepted by `POST /v1/batch`. Default 500. The endpoint answers `413` when the request exceeds this limit.
+- `osmProtection` — configures per-key OSM rate limits and daily quotas (`rateLimit`), sequential house-number enumeration logging (`enumeration`), batch exclusion (`excludeFromBatch`, default `true`), and custom client key extraction (`clientKey`).
 
 ## Metrics
 

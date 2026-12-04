@@ -3,7 +3,7 @@
 
 import { expect, test } from "vitest"
 
-import { metricsSnapshot, recordTimed, resetMetricsForTest } from "#metrics"
+import { metricsSnapshot, recordOSMEvent, recordTimed, resetMetricsForTest } from "#metrics"
 
 // `percentile` is module-private, so we exercise it through the public `metricsSnapshot` surface.
 // The estimator is nearest-rank by index: idx = min(n-1, floor(p·n)), so for the sorted
@@ -82,9 +82,37 @@ test("recordTimed: an error still records its latency in the reservoir", () => {
 
 test("resetMetricsForTest: clears counters and the reservoir", () => {
 	recordTimed(123, "admin")
+	recordOSMEvent("served")
+	recordOSMEvent("enumeration_flagged")
 	resetMetricsForTest()
-	const timings = metricsSnapshot().timings
-	expect(timings.total).toBe(0)
-	expect(timings.latency_samples).toBe(0)
-	expect(timings.latency_ms).toBeNull()
+	const snap = metricsSnapshot()
+	expect(snap.timings.total).toBe(0)
+	expect(snap.timings.latency_samples).toBe(0)
+	expect(snap.timings.latency_ms).toBeNull()
+
+	expect(snap.osm).toEqual({
+		served: 0,
+		rate_limited: 0,
+		quota_exceeded: 0,
+		batch_excluded: 0,
+		enumeration_flagged: 0,
+	})
+})
+
+test("recordOSMEvent: increments OSM protection counters independently", () => {
+	resetMetricsForTest()
+	recordOSMEvent("served")
+	recordOSMEvent("served")
+	recordOSMEvent("rate_limited")
+	recordOSMEvent("quota_exceeded")
+	recordOSMEvent("batch_excluded")
+	recordOSMEvent("enumeration_flagged")
+
+	expect(metricsSnapshot().osm).toEqual({
+		served: 2,
+		rate_limited: 1,
+		quota_exceeded: 1,
+		batch_excluded: 1,
+		enumeration_flagged: 1,
+	})
 })

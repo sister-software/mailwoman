@@ -1,9 +1,19 @@
 // SPDX-FileCopyrightText: Teffen Ellis and Mailwoman contributors
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
-import { metricsSnapshot, resetMetricsForTest } from "@mailwoman/api-kit"
+import {
+	metricsSnapshot,
+	OPENSTREETMAP_ATTRIBUTION,
+	OSM_ATTRIBUTION_HEADER,
+	OSM_BATCH_EXCLUDED_ERROR,
+	OSM_LINK_HEADER,
+	OSM_QUOTA_REMAINING_HEADER,
+	OSM_RATE_LIMIT_REMAINING_HEADER,
+	type OSMEnumerationEvent,
+	resetMetricsForTest,
+} from "@mailwoman/api-kit"
 import type { AddressTree } from "@mailwoman/core/decoder"
-import type { GeocodeResult } from "@mailwoman/core/geocode"
+import { type GeocodeResult, OPENSTREETMAP_CREDIT, type SourceCorroboration } from "@mailwoman/core/geocode"
 import { buildEngineStamp, type EngineStamp } from "@mailwoman/core/license"
 import { stringifyJSON } from "@mailwoman/core/values/json"
 import { beforeEach, expect, test } from "vitest"
@@ -286,31 +296,53 @@ test("POST /v1/geocode: the bias points and the tree option reach the engine, an
 	expect((await post({ address: "Springfield", bias: [{ lat: 91, lon: 0 }] })).status).toBe(400)
 })
 
-test("POST /v1/geocode and /v1/batch: an OpenStreetMap row keeps its stamp, and a non-OSM row never carries one", async () => {
+test("POST /v1/geocode and /v1/batch: OSM geocode attaches attribution, batch excludes OSM rows, and non-OSM rows stay clean", async () => {
 	const osm = { source: "openstreetmap:nz", release: "2026-08-06" }
 	const nad = { source: "overture:NAD", release: "2026-05-20.0" }
 	const sourceFor = (address: string): GeocodeResult["coordinate_source"] => (address === "osm" ? osm : nad)
+	const batchInitFlags: Array<boolean | undefined> = []
 
 	const app = createMailwomanAPI({
 		geocode: async (address) => ({ ...fixtureGeocodeResult(address, sourceFor(address)), tree: null }),
-		batch: async (addresses) => ({ results: addresses.map((a) => fixtureGeocodeResult(a, sourceFor(a))) }),
+		batch: async (addresses, opts) => {
+			batchInitFlags.push(opts.excludeOSMSources)
+
+			return { results: addresses.map((a) => fixtureGeocodeResult(a, sourceFor(a))) }
+		},
 	})
 
-	const post = async (path: string, body: object): Promise<unknown> =>
-		(
-			await app.request(path, {
-				method: "POST",
-				headers: { "content-type": "application/json" },
-				body: stringifyJSON(body),
-			})
-		).json()
+	const postRes = async (path: string, body: object) =>
+		app.request(path, {
+			method: "POST",
+			headers: { "content-type": "application/json" },
+			body: stringifyJSON(body),
+		})
 
-	expect(((await post("/v1/geocode", { address: "osm" })) as GeocodeResult).coordinate_source).toEqual(osm)
-	expect(((await post("/v1/geocode", { address: "nad" })) as GeocodeResult).coordinate_source).toEqual(nad)
+	const osmGeoRes = await postRes("/v1/geocode", { address: "osm" })
+	expect(osmGeoRes.status).toBe(200)
+	expect(osmGeoRes.headers.get(OSM_ATTRIBUTION_HEADER)).toBe(OPENSTREETMAP_CREDIT)
+	expect(osmGeoRes.headers.get("link")).toContain(OSM_LINK_HEADER)
+	const osmGeoBody = (await osmGeoRes.json()) as GeocodeResult & { attribution?: unknown }
+	expect(osmGeoBody.coordinate_source).toEqual(osm)
+	expect(osmGeoBody.attribution).toEqual(OPENSTREETMAP_ATTRIBUTION)
 
-	const batch = (await post("/v1/batch", { addresses: ["osm", "nad"] })) as { results: GeocodeResult[] }
+	const nadGeoRes = await postRes("/v1/geocode", { address: "nad" })
+	expect(nadGeoRes.status).toBe(200)
+	expect(nadGeoRes.headers.get(OSM_ATTRIBUTION_HEADER)).toBeNull()
+	expect(nadGeoRes.headers.get("link")).toBeNull()
+	const nadGeoBody = (await nadGeoRes.json()) as GeocodeResult & { attribution?: unknown }
+	expect(nadGeoBody.coordinate_source).toEqual(nad)
+	expect(nadGeoBody.attribution).toBeUndefined()
 
-	expect(batch.results.map((row) => row.coordinate_source?.source)).toEqual(["openstreetmap:nz", "overture:NAD"])
+	const batchRes = await postRes("/v1/batch", { addresses: ["osm", "nad"] })
+	expect(batchRes.status).toBe(200)
+	expect(batchRes.headers.get(OSM_ATTRIBUTION_HEADER)).toBeNull()
+	expect(batchInitFlags).toEqual([true])
+
+	const batch = (await batchRes.json()) as { results: Array<GeocodeResult | { input: string; error: string }> }
+
+	expect(batch.results[0]).toEqual({ input: "osm", error: OSM_BATCH_EXCLUDED_ERROR })
+	expect((batch.results[1] as GeocodeResult).coordinate_source).toEqual(nad)
 	expect(stringifyJSON(batch.results[1])).not.toContain("openstreetmap")
 })
 
@@ -849,4 +881,263 @@ test("no engine option: no `engine` field and no headers", async () => {
 	expect(res.headers.get("server")).toBeNull()
 	expect(res.headers.get("link")).toBeNull()
 	expect((await res.json()) as object).not.toHaveProperty("engine")
+})
+
+// MARK: OSM bulk extraction safeguards (#2560)
+
+function makeOSMCorroboration(primarySource: string, secondarySource: string): SourceCorroboration {
+	return {
+		status: "corroborated",
+		agreement_threshold_m: 50,
+		distance_m: 3.1,
+		primary: {
+			lat: 48.8566,
+			lon: 2.3522,
+			source: { source: primarySource, release: "2026-11-20" },
+			epistemic_status: "observed",
+		},
+		secondary: {
+			lat: 48.8566,
+			lon: 2.3522,
+			source: { source: secondarySource, release: "2026-11-20" },
+			epistemic_status: "observed",
+		},
+	}
+}
+
+test("POST /v1/geocode: enforces per-key OSM rate limit and daily quota without blocking other keys or non-OSM tiers", async () => {
+	let clock = 1_700_000_000_000
+
+	const app = createMailwomanAPI(
+		{
+			geocode: async (address) => {
+				if (address.startsWith("osm:")) {
+					return {
+						...fixtureGeocodeResult(address, { source: "openstreetmap:de", release: "2026-11-20" }),
+						tree: null,
+					}
+				}
+
+				if (address.startsWith("corrob:")) {
+					return {
+						...fixtureGeocodeResult(address, { source: "ban:fr", release: "2026-07-10" }),
+						corroboration: makeOSMCorroboration("ban:fr", "openstreetmap:fr"),
+						tree: null,
+					}
+				}
+
+				return {
+					...fixtureGeocodeResult(address, { source: "overture:NAD", release: "2026-05-20.0" }),
+					tree: null,
+				}
+			},
+		},
+		{
+			engine: stamp,
+			osmProtection: {
+				rateLimit: { maxPerWindow: 2, windowMs: 60_000, maxPerDay: 3, dayWindowMs: 86_400_000, now: () => clock },
+			},
+		}
+	)
+
+	const post = (address: string, apiKey: string) =>
+		app.request("/v1/geocode", {
+			method: "POST",
+			headers: { "content-type": "application/json", "x-api-key": apiKey },
+			body: stringifyJSON({ address }),
+		})
+
+	// 1st call: direct OSM consumes budget and receives attribution plus both Link relations.
+	const first = await post("osm:1", "key-alpha")
+	expect(first.status).toBe(200)
+	expect(first.headers.get(OSM_RATE_LIMIT_REMAINING_HEADER)).toBe("1")
+	expect(first.headers.get(OSM_QUOTA_REMAINING_HEADER)).toBe("2")
+	expect(first.headers.get(OSM_ATTRIBUTION_HEADER)).toBe(OPENSTREETMAP_CREDIT)
+	expect(first.headers.get("link")).toContain('rel="license"')
+	expect(first.headers.get("link")).toContain(OSM_LINK_HEADER)
+
+	// 2nd call: OSM-corroborated BAN result also triggers OSM accounting and attribution.
+	const second = await post("corrob:2", "key-alpha")
+	expect(second.status).toBe(200)
+	expect(second.headers.get(OSM_RATE_LIMIT_REMAINING_HEADER)).toBe("0")
+	expect(second.headers.get(OSM_QUOTA_REMAINING_HEADER)).toBe("1")
+	expect(second.headers.get(OSM_ATTRIBUTION_HEADER)).toBe(OPENSTREETMAP_CREDIT)
+	expect(((await second.json()) as { attribution?: unknown }).attribution).toEqual(OPENSTREETMAP_ATTRIBUTION)
+
+	// 3rd call in the same window returns 429 with Retry-After and refuses to return OSM coordinates.
+	const rateLimited = await post("osm:3", "key-alpha")
+	expect(rateLimited.status).toBe(429)
+	expect(rateLimited.headers.get("retry-after")).toBe("60")
+	const rateLimitedBody = (await rateLimited.json()) as { error: string; lat?: unknown }
+	expect(rateLimitedBody.error).toBe("osm rate limit exceeded")
+	expect(rateLimitedBody.lat).toBeUndefined()
+
+	// Non-OSM addresses for the exact same exhausted key still answer 200 with zero OSM headers.
+	const nad = await post("nad:1", "key-alpha")
+	expect(nad.status).toBe(200)
+	expect(nad.headers.get(OSM_ATTRIBUTION_HEADER)).toBeNull()
+
+	// A separate API key has its own independent budget.
+	const beta = await post("osm:1", "key-beta")
+	expect(beta.status).toBe(200)
+
+	// After the 1-minute window passes, key-alpha's 3rd daily OSM result succeeds and the 4th hits the daily quota.
+	clock += 60_000
+	expect((await post("osm:4", "key-alpha")).status).toBe(200)
+	const dailyLimited = await post("osm:5", "key-alpha")
+	expect(dailyLimited.status).toBe(429)
+	expect(Number(dailyLimited.headers.get("retry-after"))).toBeGreaterThan(80_000)
+	expect(((await dailyLimited.json()) as { error: string }).error).toBe("osm daily quota exceeded")
+
+	expect(metricsSnapshot().osm).toMatchObject({
+		served: 4,
+		rate_limited: 1,
+		quota_exceeded: 1,
+	})
+})
+
+test("POST /v1/geocode: flags sequential house-number enumeration on OSM results but ignores non-OSM streets", async () => {
+	const flaggedEvents: OSMEnumerationEvent[] = []
+
+	const app = createMailwomanAPI(
+		{
+			geocode: async (address) => {
+				const [prefix, houseNumber] = address.split(":")
+
+				return {
+					...fixtureGeocodeResult(
+						address,
+						prefix === "osm"
+							? { source: "openstreetmap:nz", release: "2026-08-06" }
+							: { source: "overture:NAD", release: "2026-05-20.0" }
+					),
+					countryCode: prefix === "osm" ? "NZ" : "US",
+					street: "Queen Street",
+					house_number: houseNumber ?? null,
+					tree: null,
+				}
+			},
+		},
+		{
+			osmProtection: {
+				enumeration: {
+					sequentialThreshold: 4,
+					maxSequentialStep: 2,
+					distinctThreshold: 10,
+					onFlag: (event) => flaggedEvents.push(event),
+				},
+			},
+		}
+	)
+
+	const post = (address: string) =>
+		app.request("/v1/geocode", {
+			method: "POST",
+			headers: { "content-type": "application/json", "x-api-key": "walker-secret" },
+			body: stringifyJSON({ address }),
+		})
+
+	// Non-OSM sequential queries never trigger OSM enumeration flags.
+	for (const n of ["2", "4", "6", "8", "10"]) {
+		expect((await post(`nad:${n}`)).status).toBe(200)
+	}
+
+	expect(flaggedEvents).toHaveLength(0)
+
+	// OSM sequential even-numbered walk crosses sequentialThreshold=4 on the fourth house.
+	for (const n of ["2", "4", "6", "8"]) {
+		expect((await post(`osm:${n}`)).status).toBe(200)
+	}
+
+	expect(flaggedEvents).toHaveLength(1)
+
+	expect(flaggedEvents[0]).toMatchObject({
+		event: "osm_enumeration_suspected",
+		reason: "sequential",
+		country: "NZ",
+		street: "queen street",
+		distinctHouseNumbers: 4,
+		sequentialRunLength: 4,
+	})
+
+	expect(flaggedEvents[0]?.clientKey).not.toContain("walker-secret")
+	expect(metricsSnapshot().osm.enumeration_flagged).toBe(1)
+})
+
+test("POST /v1/batch: strips OSM corroboration from register rows, excludes primary OSM rows, and preserves attribution when opt-out", async () => {
+	const batchEngine: MailwomanAPIEngine = {
+		batch: async (addresses) => ({
+			results: addresses.map((address) => {
+				if (address === "osm-primary") {
+					return fixtureGeocodeResult(address, { source: "openstreetmap:de", release: "2026-11-20" })
+				}
+
+				if (address === "ban-with-osm-corrob") {
+					return {
+						...fixtureGeocodeResult(address, { source: "ban:fr", release: "2026-07-10" }),
+						corroboration: makeOSMCorroboration("ban:fr", "openstreetmap:fr"),
+					}
+				}
+
+				return fixtureGeocodeResult(address, { source: "overture:NAD", release: "2026-05-20.0" })
+			}),
+		}),
+	}
+
+	// Default batch excludes primary OSM rows and strips secondary OSM corroboration.
+	const defaultApp = createMailwomanAPI(batchEngine)
+
+	const defaultRes = await defaultApp.request("/v1/batch", {
+		method: "POST",
+		headers: { "content-type": "application/json" },
+		body: stringifyJSON({ addresses: ["osm-primary", "ban-with-osm-corrob", "nad"] }),
+	})
+
+	expect(defaultRes.status).toBe(200)
+	expect(defaultRes.headers.get(OSM_ATTRIBUTION_HEADER)).toBeNull()
+
+	const defaultBody = (await defaultRes.json()) as {
+		results: Array<GeocodeResult | { input: string; error: string }>
+	}
+
+	expect(defaultBody.results[0]).toEqual({ input: "osm-primary", error: OSM_BATCH_EXCLUDED_ERROR })
+	expect((defaultBody.results[1] as GeocodeResult).coordinate_source?.source).toBe("ban:fr")
+	expect((defaultBody.results[1] as GeocodeResult).corroboration).toBeUndefined()
+	expect((defaultBody.results[2] as GeocodeResult).coordinate_source?.source).toBe("overture:NAD")
+	expect(stringifyJSON(defaultBody.results[1])).not.toContain("openstreetmap")
+	expect(metricsSnapshot().osm.batch_excluded).toBe(2)
+
+	// Explicit excludeFromBatch: false attaches attribution headers and per-row attribution on OSM rows.
+	const optOutApp = createMailwomanAPI(batchEngine, { osmProtection: { excludeFromBatch: false } })
+
+	const optOutRes = await optOutApp.request("/v1/batch", {
+		method: "POST",
+		headers: { "content-type": "application/json" },
+		body: stringifyJSON({ addresses: ["osm-primary", "nad"] }),
+	})
+
+	expect(optOutRes.status).toBe(200)
+	expect(optOutRes.headers.get(OSM_ATTRIBUTION_HEADER)).toBe(OPENSTREETMAP_CREDIT)
+	expect(optOutRes.headers.get("link")).toContain(OSM_LINK_HEADER)
+
+	const optOutBody = (await optOutRes.json()) as {
+		results: Array<GeocodeResult & { attribution?: unknown }>
+	}
+
+	expect(optOutBody.results[0]?.attribution).toEqual(OPENSTREETMAP_ATTRIBUTION)
+	expect(optOutBody.results[1]?.attribution).toBeUndefined()
+})
+
+test("GET /openapi.json: documents 429 on /v1/geocode and the DataAttribution schema", async () => {
+	const app = createMailwomanAPI(fullEngine, { docInfo: MAILWOMAN_API_DOC_INFO })
+	const res = await app.request("/openapi.json")
+	expect(res.status).toBe(200)
+
+	const doc = (await res.json()) as {
+		paths: Record<string, { post?: { responses?: Record<string, unknown> } }>
+		components?: { schemas?: Record<string, unknown> }
+	}
+
+	expect(doc.paths["/v1/geocode"]?.post?.responses?.["429"]).toBeDefined()
+	expect(doc.components?.schemas?.["DataAttribution"]).toBeDefined()
 })

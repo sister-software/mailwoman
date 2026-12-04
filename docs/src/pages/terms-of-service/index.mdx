@@ -5,7 +5,7 @@ description: Terms governing Mailwoman websites, commercial licensing, support, 
 
 # Terms of Service
 
-Last updated: December 1, 2026.
+Last updated: December 4, 2026.
 
 Sister Software is currently operated by **Nirrius LLC**, a Delaware limited liability company.
 
@@ -254,8 +254,16 @@ You may not use infrastructure or services operated by Sister Software to:
 - gain unauthorized access to systems or data;
 - bypass access controls;
 - intentionally disrupt our infrastructure or other users;
-- distribute malicious code through our systems, or
-- use our systems to commit or assist fraud or abuse.
+- distribute malicious code through our systems;
+- use our systems to commit or assist fraud or abuse;
+- systematically query or scrape geocoding API endpoints to build, reconstruct, or mirror a geographic or address database from results sourced from or corroborated by OpenStreetMap, or
+- circumvent per-key rate limits, daily quotas, batch exclusions, or enumeration controls applied to OpenStreetMap-sourced results.
+
+### OpenStreetMap-sourced API results
+
+Under the OpenStreetMap Foundation's [Geocoding Guideline](https://osmfoundation.org/wiki/Licence/Community_Guidelines/Geocoding_-_Guideline), individual geocoding results may be stored alongside your own records, while systematically extracting results from a geocoding API to assemble an independent geographic or address database is prohibited. Any public display of OpenStreetMap-sourced or OpenStreetMap-corroborated API results must preserve the credit `© OpenStreetMap contributors` with a link to [openstreetmap.org/copyright](https://www.openstreetmap.org/copyright) under the [Open Database License 1.0](https://opendatacommons.org/licenses/odbl/1-0/).
+
+Users who need bulk rooftop geocoding over OpenStreetMap data must build their own local address-point database directly from regional extracts using `@mailwoman/osm` and comply with ODbL 1.0 rather than extracting coordinates through hosted API endpoints.
 
 This section applies only to systems operated by Sister Software.
 

@@ -1,0 +1,284 @@
+// SPDX-FileCopyrightText: Teffen Ellis and Mailwoman contributors
+// SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
+
+import { OPENSTREETMAP_CREDIT, type SourceCorroboration } from "@mailwoman/core/geocode"
+import { buildEngineStamp } from "@mailwoman/core/license"
+import { Hono } from "hono"
+import { describe, expect, test, vi } from "vitest"
+
+import { engineHeaders } from "#engine-stamp"
+import {
+	attachOSMAttributionHeaders,
+	createOSMEnumerationDetector,
+	createOSMRateLimiter,
+	OPENSTREETMAP_ATTRIBUTION,
+	OSM_ATTRIBUTION_HEADER,
+	OSM_LINK_HEADER,
+	type OSMEnumerationEvent,
+	resolveClientKey,
+	resultHasPrimaryOSMSource,
+	resultHasSecondaryOSMSource,
+	resultUsesOSMSource,
+} from "#osm"
+
+function makeCorroboration(primarySource: string | null, secondarySource: string | null): SourceCorroboration {
+	return {
+		status: secondarySource ? "corroborated" : "register_only",
+		agreement_threshold_m: 50,
+		distance_m: secondarySource ? 2.5 : null,
+		primary: {
+			lat: 48.8566,
+			lon: 2.3522,
+			source: primarySource ? { source: primarySource, release: "2026-11-20" } : null,
+			epistemic_status: "observed",
+		},
+		secondary: secondarySource
+			? {
+					lat: 48.8566,
+					lon: 2.3522,
+					source: { source: secondarySource, release: "2026-11-20" },
+					epistemic_status: "observed",
+				}
+			: null,
+	}
+}
+
+describe("OSM source detection", () => {
+	test("detects direct OpenStreetMap primary sources including #recovered", () => {
+		expect(resultUsesOSMSource({ coordinate_source: { source: "openstreetmap:nz", release: "2026-08-06" } })).toBe(true)
+
+		expect(
+			resultHasPrimaryOSMSource({ coordinate_source: { source: "openstreetmap:fr#recovered", release: "2026-11-20" } })
+		).toBe(true)
+
+		expect(
+			resultHasSecondaryOSMSource({ coordinate_source: { source: "openstreetmap:nz", release: "2026-08-06" } })
+		).toBe(false)
+	})
+
+	test("detects OpenStreetMap in corroboration primary and secondary endpoints", () => {
+		const secondaryOSM = {
+			coordinate_source: { source: "ban:fr", release: "2026-07-10" },
+			corroboration: makeCorroboration("ban:fr", "openstreetmap:fr"),
+		}
+
+		expect(resultHasPrimaryOSMSource(secondaryOSM)).toBe(false)
+		expect(resultHasSecondaryOSMSource(secondaryOSM)).toBe(true)
+		expect(resultUsesOSMSource(secondaryOSM)).toBe(true)
+
+		const primaryOSM = {
+			coordinate_source: null,
+			corroboration: makeCorroboration("openstreetmap:pl", "overture:pl"),
+		}
+
+		expect(resultHasPrimaryOSMSource(primaryOSM)).toBe(true)
+		expect(resultUsesOSMSource(primaryOSM)).toBe(true)
+	})
+
+	test("returns false for non-OSM registers and absent sources", () => {
+		expect(resultUsesOSMSource(null)).toBe(false)
+		expect(resultUsesOSMSource({})).toBe(false)
+
+		expect(
+			resultUsesOSMSource({
+				coordinate_source: { source: "overture:NAD", release: "2026-05-20" },
+				corroboration: makeCorroboration("ban:fr", null),
+			})
+		).toBe(false)
+	})
+})
+
+describe("OSM attribution headers and client key resolution", () => {
+	test("attachOSMAttributionHeaders sets X-Data-Attribution and appends Link without clobbering engine rel=license", async () => {
+		const app = new Hono()
+		const stamp = buildEngineStamp({ version: "12.2.0", expression: "AGPL-3.0-only OR LicenseRef-Commercial" })
+
+		app.use(engineHeaders(stamp))
+
+		app.get("/osm", (c) => {
+			attachOSMAttributionHeaders(c)
+
+			return c.json({ attribution: OPENSTREETMAP_ATTRIBUTION }, 200)
+		})
+
+		const res = await app.request("/osm")
+
+		expect(res.headers.get(OSM_ATTRIBUTION_HEADER)).toBe(OPENSTREETMAP_CREDIT)
+		const link = res.headers.get("link") ?? ""
+		expect(link).toContain('rel="license"')
+		expect(link).toContain(OSM_LINK_HEADER)
+	})
+
+	test("resolveClientKey fingerprints auth secrets, reads forwarding IPs, and falls back to anonymous", async () => {
+		const app = new Hono()
+
+		app.get("/key", (c) => c.json({ key: resolveClientKey(c) }, 200))
+
+		const readKey = async (headers: Record<string, string> = {}): Promise<string> => {
+			const res = await app.request("/key", { headers })
+
+			return ((await res.json()) as { key: string }).key
+		}
+
+		const bearerA = await readKey({ authorization: "Bearer super-secret-token-1" })
+		const bearerB = await readKey({ authorization: "Bearer super-secret-token-2" })
+		const apiKey = await readKey({ "x-api-key": "raw-api-key-value" })
+		const cfIP = await readKey({ "cf-connecting-ip": "203.0.113.9" })
+		const xff = await readKey({ "x-forwarded-for": "198.51.100.4, 10.0.0.1" })
+		const anon = await readKey()
+
+		expect(bearerA.startsWith("auth:")).toBe(true)
+		expect(bearerA).not.toContain("super-secret-token-1")
+		expect(bearerA).not.toBe(bearerB)
+		expect(apiKey.startsWith("key:")).toBe(true)
+		expect(apiKey).not.toContain("raw-api-key-value")
+		expect(cfIP).toBe("ip:203.0.113.9")
+		expect(xff).toBe("ip:198.51.100.4")
+		expect(anon).toBe("anonymous")
+	})
+})
+
+describe("createOSMRateLimiter", () => {
+	test("enforces short-window rate limits and daily quotas per key and resets on window expiry", () => {
+		let clock = 1_700_000_000_000
+
+		const limiter = createOSMRateLimiter({
+			maxPerWindow: 2,
+			windowMs: 60_000,
+			maxPerDay: 3,
+			dayWindowMs: 86_400_000,
+			now: () => clock,
+		})
+
+		expect(limiter.consume("key-a")).toMatchObject({ allowed: true, windowRemaining: 1, dayRemaining: 2 })
+		expect(limiter.consume("key-a")).toMatchObject({ allowed: true, windowRemaining: 0, dayRemaining: 1 })
+
+		const blockedWindow = limiter.consume("key-a")
+		expect(blockedWindow.allowed).toBe(false)
+		expect(blockedWindow.reason).toBe("window_rate_limit")
+		expect(blockedWindow.retryAfterSeconds).toBe(60)
+
+		// A second key stays isolated from key-a's exhausted window.
+		expect(limiter.consume("key-b")).toMatchObject({ allowed: true, windowRemaining: 1, dayRemaining: 2 })
+
+		// Advance past the 1-minute window.
+		// The 3rd daily call succeeds, and the 4th hits the daily quota.
+		clock += 60_000
+		expect(limiter.consume("key-a")).toMatchObject({ allowed: true, windowRemaining: 1, dayRemaining: 0 })
+
+		const blockedDay = limiter.consume("key-a")
+		expect(blockedDay.allowed).toBe(false)
+		expect(blockedDay.reason).toBe("daily_quota")
+		expect(blockedDay.retryAfterSeconds).toBeGreaterThan(80_000)
+
+		// Advance past the 24-hour window so both budgets refill.
+		clock += 86_400_000
+		expect(limiter.consume("key-a")).toMatchObject({ allowed: true, windowRemaining: 1, dayRemaining: 2 })
+	})
+
+	test("caps tracked keys via LRU eviction and rejects non-positive limits", () => {
+		const limiter = createOSMRateLimiter({ maxTrackedKeys: 2 })
+
+		limiter.consume("k1")
+		limiter.consume("k2")
+		limiter.consume("k3")
+		expect(limiter.trackedKeys).toBe(2)
+
+		expect(() => createOSMRateLimiter({ maxPerWindow: 0 })).toThrow(RangeError)
+		expect(() => createOSMRateLimiter({ maxPerDay: -1 })).toThrow(RangeError)
+	})
+})
+
+describe("createOSMEnumerationDetector", () => {
+	test("flags sequential and odd/even house-number walking on the same street and emits structured events", () => {
+		let clock = 1_700_000_000_000
+		const events: OSMEnumerationEvent[] = []
+
+		const detector = createOSMEnumerationDetector({
+			windowMs: 600_000,
+			sequentialThreshold: 5,
+			maxSequentialStep: 2,
+			distinctThreshold: 15,
+			now: () => clock,
+			onFlag: (event) => events.push(event),
+		})
+
+		const streetResult = (house: string, street = "Queen Street", countryCode = "NZ") => ({
+			countryCode,
+			street,
+			house_number: house,
+		})
+
+		// Four odd-numbered queries stay under the threshold of 5.
+		for (const house of ["1", "3", "5", "7"]) {
+			expect(detector.observe("client-1", streetResult(house)).flagged).toBe(false)
+		}
+
+		expect(events).toHaveLength(0)
+
+		// Fifth sequential odd number crosses the threshold, even with different casing and suffix.
+		const fifth = detector.observe("client-1", streetResult("9A", "  queen   street "))
+		expect(fifth.flagged).toBe(true)
+
+		expect(fifth.event).toMatchObject({
+			event: "osm_enumeration_suspected",
+			reason: "sequential",
+			clientKey: "client-1",
+			country: "NZ",
+			street: "queen street",
+			distinctHouseNumbers: 5,
+			sequentialRunLength: 5,
+		})
+
+		expect(events).toHaveLength(1)
+
+		// Expired observations leave the sliding window.
+		clock += 600_000
+		expect(detector.observe("client-1", streetResult("11")).flagged).toBe(false)
+	})
+
+	test("flags high-cardinality unordered street sweeps and bounds memory across keys", () => {
+		const events: OSMEnumerationEvent[] = []
+
+		const detector = createOSMEnumerationDetector({
+			sequentialThreshold: 5,
+			maxSequentialStep: 2,
+			distinctThreshold: 6,
+			maxTrackedKeys: 2,
+			onFlag: (event) => events.push(event),
+		})
+
+		// Widely spaced numbers (step 10) never form a sequential run but cross distinctThreshold=6.
+		for (const n of [10, 20, 30, 40, 50]) {
+			expect(
+				detector.observe("sweep-key", { countryCode: "DE", street: "Hauptstrasse", house_number: String(n) }).flagged
+			).toBe(false)
+		}
+
+		const sixth = detector.observe("sweep-key", { countryCode: "DE", street: "Hauptstrasse", house_number: "60" })
+		expect(sixth.flagged).toBe(true)
+		expect(sixth.event?.reason).toBe("high_cardinality")
+
+		detector.observe("key-2", { countryCode: "DE", street: "A", house_number: "1" })
+		detector.observe("key-3", { countryCode: "DE", street: "B", house_number: "1" })
+		expect(detector.trackedKeys).toBe(2)
+	})
+
+	test("writes structured JSON via console.warn when no custom onFlag handler is passed", () => {
+		const warn = vi.spyOn(console, "warn").mockImplementation(() => {})
+
+		try {
+			const detector = createOSMEnumerationDetector({ sequentialThreshold: 3, distinctThreshold: 10 })
+
+			detector.observe("client-warn", { countryCode: "GB", street: "High Street", house_number: "1" })
+			detector.observe("client-warn", { countryCode: "GB", street: "High Street", house_number: "2" })
+			const hit = detector.observe("client-warn", { countryCode: "GB", street: "High Street", house_number: "3" })
+
+			expect(hit.flagged).toBe(true)
+			expect(warn).toHaveBeenCalledTimes(1)
+			expect(String(warn.mock.calls[0]?.[0])).toContain('"event":"osm_enumeration_suspected"')
+		} finally {
+			warn.mockRestore()
+		}
+	})
+})
