@@ -174,6 +174,19 @@ export const spec = {
 			description:
 				"Let the whole-input POI probe answer a query with a street-type word when one physical POI entity holds the entire normalized input as its name key.",
 		},
+		"source-order": {
+			type: "string",
+			default: defaults.sourceOrder,
+			choices: ["registers-first", "osm-first", "osm-first-strict"],
+			description:
+				"Retrieval source order across resolver tiers. registers-first keeps permissive registers ahead of OpenStreetMap, osm-first probes both with designated register precedence and corroboration, and osm-first-strict lets OpenStreetMap answer whenever it holds the key.",
+		},
+		"corroborate-sources": {
+			type: "boolean",
+			default: defaults.corroborateSources,
+			description:
+				"Probe OpenStreetMap alongside permissive registers under registers-first and attach cross-source corroboration evidence to address-point results.",
+		},
 		"place-country-threshold": {
 			type: "number",
 			default: defaults.placeCountryThreshold,

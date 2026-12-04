@@ -9,7 +9,10 @@
  *   else `osm/address-points-<cc>-<cc>.db`, with the country's street-normalization locale.
  *   Probe-side keying then matches the extract the builder wrote.
  *
- *   The provider caches the open handle per country.
+ *   The provider caches open country handles in an LRU map capped at 16 files.
+ *   Each handle allocates an 8 MiB SQLite page cache (128 MiB maximum across all handles).
+ *
+ *   When the cap is exceeded, the provider disposes the least recently used handle synchronously.
  *   Wire its bound `for` into `GeocodeDeps.osmExtracts`.
  *
  *   The extracts it opens are OpenStreetMap Derivative Databases under ODbL 1.0,
@@ -68,6 +71,19 @@ export interface OSMUnreadExtract {
 }
 
 /**
+ * Default maximum number of concurrently open per-country OSM address-point handles.
+ *
+ * At 8 MiB per handle ({@link DEFAULT_OSM_CACHE_SIZE_KIB}), 16 open handles bound
+ * SQLite page cache memory to 128 MiB across all countries.
+ */
+export const DEFAULT_OSM_MAX_OPEN_FILES = 16
+
+/**
+ * Default SQLite page cache size in KiB per open OSM address-point handle (8 MiB).
+ */
+export const DEFAULT_OSM_CACHE_SIZE_KIB = 8192
+
+/**
  * Options for {@linkcode OSMRegionDatabaseProvider.create}.
  */
 export interface OSMRegionDatabaseProviderOptions {
@@ -81,10 +97,25 @@ export interface OSMRegionDatabaseProviderOptions {
 	 * the package that installs data.
 	 */
 	selected?: ReadonlyMap<string, string>
+	/**
+	 * Maximum number of concurrently open country handles retained in the LRU cache.
+	 *
+	 * A new country beyond this limit evicts and synchronously disposes the least recently used handle.
+	 * Countries without an on-disk extract do not occupy a slot.
+	 *
+	 * @defaultValue {@link DEFAULT_OSM_MAX_OPEN_FILES} (16)
+	 */
+	maxOpenFiles?: number
+	/**
+	 * SQLite page cache budget in KiB per open country handle (`PRAGMA cache_size = -<KiB>`).
+	 *
+	 * @defaultValue {@link DEFAULT_OSM_CACHE_SIZE_KIB} (8192 KiB / 8 MiB)
+	 */
+	cacheSizeKiB?: number
 }
 
 /**
- * Opens and caches per-country OSM rooftop lookups.
+ * Opens and caches per-country OSM rooftop lookups behind an LRU handle cap.
  *
  * `for` is synchronous, so on-disk existence is probed asynchronously once instead of per
  * call. {@linkcode warm} awaits `pathExists` for every supported country's extract.
@@ -99,7 +130,12 @@ export interface OSMRegionDatabaseProviderOptions {
  */
 export class OSMRegionDatabaseProvider implements RegionDatabaseProvider<string, OSMExtracts> {
 	readonly #dataRoot: PathBuilder
-	readonly #cache = new Map<string, OSMExtracts>()
+	/**
+	 * Open country handles ordered from least recently used (first) to most recently used (last).
+	 */
+	readonly #openHandles = new Map<string, AddressPointSqliteLookup>()
+	readonly #maxOpenFiles: number
+	readonly #cacheSizeKiB: number
 	/**
 	 * Extract paths {@linkcode warm} observed on disk, the synchronous existence source `for` consults.
 	 */
@@ -110,9 +146,22 @@ export class OSMRegionDatabaseProvider implements RegionDatabaseProvider<string,
 	#warmPromise?: Promise<void>
 
 	constructor(dataRoot: PathBuilder, options: OSMRegionDatabaseProviderOptions = {}) {
+		const maxOpenFiles = options.maxOpenFiles ?? DEFAULT_OSM_MAX_OPEN_FILES
+		const cacheSizeKiB = options.cacheSizeKiB ?? DEFAULT_OSM_CACHE_SIZE_KIB
+
+		if (!Number.isInteger(maxOpenFiles) || maxOpenFiles < 1) {
+			throw new RangeError(`OSMRegionDatabaseProvider maxOpenFiles must be a positive integer, got ${maxOpenFiles}`)
+		}
+
+		if (!Number.isInteger(cacheSizeKiB) || cacheSizeKiB < 1) {
+			throw new RangeError(`OSMRegionDatabaseProvider cacheSizeKiB must be a positive integer, got ${cacheSizeKiB}`)
+		}
+
 		this.#dataRoot = dataRoot
 		this.#admit = options.admit
 		this.#selected = options.selected ?? new Map()
+		this.#maxOpenFiles = maxOpenFiles
+		this.#cacheSizeKiB = cacheSizeKiB
 	}
 
 	/**
@@ -188,37 +237,60 @@ export class OSMRegionDatabaseProvider implements RegionDatabaseProvider<string,
 	}
 
 	/**
+	 * Number of country handles currently held open in the LRU cache.
+	 */
+	get openFileCount(): number {
+		return this.#openHandles.size
+	}
+
+	/**
 	 * Resolve the OSM extracts for an ISO-3166 alpha-2 country, or `{}` when none is shipped/registered.
 	 *
 	 * Synchronous: the on-disk answer comes from the map {@linkcode warm} preloaded,
 	 * so no filesystem probe runs per call.
+	 * A hit on an already-open country refreshes its LRU position.
+	 *
+	 * A miss beyond `maxOpenFiles` disposes the least recently used handle synchronously.
 	 */
 	readonly for = (country: string): OSMExtracts => {
 		const cc = country.toLowerCase()
-		const cached = this.#cache.get(cc)
+		const cached = this.#openHandles.get(cc)
 
-		if (cached) return cached
+		if (cached) {
+			this.#openHandles.delete(cc)
+			this.#openHandles.set(cc, cached)
 
-		let entry: OSMExtracts = {}
+			return { addressPoints: cached }
+		}
 
 		// Only countries with a registered street locale and an on-disk extract, never key with the wrong rules.
-		if (supportedOSMCountries().includes(cc)) {
-			const path = this.#addressPointsPath(cc)
+		if (!supportedOSMCountries().includes(cc)) return {}
 
-			if (this.#onDisk.has(path)) {
-				// The rooftop builder stores `addr:suburb` before `addr:city`, so a stored locality can be part of a place.
-				entry = {
-					addressPoints: new AddressPointSqliteLookup(path, {
-						streetLocale: streetLocaleForOSMCountry(cc),
-						localityLevel: "finest",
-					}),
-				}
+		const path = this.#addressPointsPath(cc)
+
+		if (!this.#onDisk.has(path)) return {}
+
+		if (this.#openHandles.size >= this.#maxOpenFiles) {
+			const oldestKey = this.#openHandles.keys().next().value
+
+			if (oldestKey != null) {
+				const oldestHandle = this.#openHandles.get(oldestKey)
+
+				this.#openHandles.delete(oldestKey)
+				oldestHandle?.[Symbol.dispose]()
 			}
 		}
 
-		this.#cache.set(cc, entry)
+		// The rooftop builder stores `addr:suburb` before `addr:city`, so a stored locality can be part of a place.
+		const lookup = new AddressPointSqliteLookup(path, {
+			streetLocale: streetLocaleForOSMCountry(cc),
+			localityLevel: "finest",
+			cacheSizeKiB: this.#cacheSizeKiB,
+		})
 
-		return entry
+		this.#openHandles.set(cc, lookup)
+
+		return { addressPoints: lookup }
 	}
 
 	/**
@@ -235,10 +307,10 @@ export class OSMRegionDatabaseProvider implements RegionDatabaseProvider<string,
 	};
 
 	[Symbol.dispose](): void {
-		for (const entry of this.#cache.values()) {
-			entry.addressPoints?.[Symbol.dispose]()
+		for (const lookup of this.#openHandles.values()) {
+			lookup[Symbol.dispose]()
 		}
 
-		this.#cache.clear()
+		this.#openHandles.clear()
 	}
 }

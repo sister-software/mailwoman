@@ -16,7 +16,7 @@
 import { placetypeMapForCountry } from "@mailwoman/codex/labels/placetype-map"
 import type { AddressTree } from "@mailwoman/core/decoder"
 import { decodeAsJSON, loneValueNode, walkNodes } from "@mailwoman/core/decoder"
-import type { GeocodeResult } from "@mailwoman/core/geocode"
+import type { GeocodeResult, SourceCorroboration } from "@mailwoman/core/geocode"
 import {
 	COARSE_PLACER_ANCHOR_WEIGHT,
 	type CaseNormalization,
@@ -57,10 +57,12 @@ import { buildVenueStreetHypothesis, shouldAdoptVenueStreetHypothesis } from "#g
 import { coarserAnswerMarker, declaredAmbiguityMarker } from "#geocode/intent/markers"
 import { thingQueryRefusalMarkers } from "#geocode/intent/refusal"
 import { type RegionDatabaseResolver, regionSubdivisionOfTree } from "#geocode/layers/regions"
+import { isOSMFirstOrder } from "#geocode/options/source-order"
 import { type GeocodeSwitches, geocodeSwitches } from "#geocode/options/switches"
 import { parsePriorOptions } from "#geocode/parse-priors"
 import { extractGeocodeResult } from "#geocode/result"
 import { authoritativeQueryFrom, consultAuthoritativeProvider } from "#geocode/result/authoritative"
+import { attachCorroboration, corroborationKey, isCorroborationEnabled } from "#geocode/result/corroboration"
 import { traceCollector } from "#geocode/result/derivation"
 import { applyEntityTiers, nameDroppingRescoreToWithdraw, repickLocalityByVenue } from "#geocode/result/fork-entity"
 import { applyOutcomeResult, outcomeHeadOrderOf, resolveOutcomeFor } from "#geocode/result/outcome"
@@ -1004,6 +1006,8 @@ async function geocodeAddressOnce(
 		opts.writtenInput = input
 	}
 
+	const corroborations = isCorroborationEnabled(switches) ? new Map<string, SourceCorroboration>() : null
+
 	// The stage picks the address points, resolves, and resolves once more when the
 	// resolved country differs from the one the databases were picked for.
 	const resolved = await runStage(
@@ -1014,6 +1018,18 @@ async function geocodeAddressOnce(
 			regionSubdivision: subdivision,
 			regionAddressPoints: regionDatabases.addressPoints ?? null,
 			streetHints,
+			sourceOrder: switches.sourceOrder,
+			corroborateSources: switches.corroborateSources,
+			...(corroborations
+				? {
+						onCorroboration: (record: SourceCorroboration) => {
+							corroborations.set(
+								corroborationKey(record.primary.lat, record.primary.lon, record.primary.source?.source),
+								record
+							)
+						},
+					}
+				: {}),
 			...(deps.nationalDatabases ? { nationalDatabases: deps.nationalDatabases } : {}),
 			...(deps.osmDatabases ? { osmDatabases: deps.osmDatabases } : {}),
 		}),
@@ -1068,12 +1084,14 @@ async function geocodeAddressOnce(
 		deps.nationalDatabases || deps.osmDatabases
 			? ({ street, lat, lon, country }: { street: string; lat: number; lon: number; country: string }) => {
 					const slug = country.toLowerCase()
+					const first = isOSMFirstOrder(switches.sourceOrder) ? deps.osmDatabases : deps.nationalDatabases
+					const second = isOSMFirstOrder(switches.sourceOrder) ? deps.nationalDatabases : deps.osmDatabases
 
-					if (deps.nationalDatabases?.(slug).addressPoints?.hasStreetNear?.({ street, lat, lon })) {
+					if (first?.(slug).addressPoints?.hasStreetNear?.({ street, lat, lon })) {
 						return true
 					}
 
-					return deps.osmDatabases?.(slug).addressPoints?.hasStreetNear?.({ street, lat, lon }) ?? false
+					return second?.(slug).addressPoints?.hasStreetNear?.({ street, lat, lon }) ?? false
 				}
 			: undefined
 
@@ -1084,6 +1102,10 @@ async function geocodeAddressOnce(
 		...(hasStreetNear ? { hasStreetNear } : {}),
 		kind: verdict.kind,
 	})
+
+	if (corroborations?.size) {
+		attachCorroboration(result, corroborations)
+	}
 
 	// Append designation markers from attached spatial layers.
 	result.intent_markers = [...markers, ...layerDesignationMarkers(deps, result.lat, result.lon, verdict)]

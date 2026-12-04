@@ -15,7 +15,8 @@ import { DEFAULT_WEIGHTS_LOCALE } from "@mailwoman/neural/weights/families"
 import type { PathBuilderLike } from "path-ts"
 import { z } from "zod"
 
-import { GEOCODE_SWITCH_DEFAULTS } from "#geocode/options/switches"
+import { SOURCE_ORDERS } from "#geocode/options/source-order"
+import { type BooleanGeocodeSwitch, GEOCODE_SWITCH_DEFAULTS } from "#geocode/options/switches"
 
 /**
  * The locale a geocode parses under when the caller chooses none.
@@ -48,7 +49,7 @@ export type SessionOptionSource = (typeof SessionOptionSource)[keyof typeof Sess
 /**
  * An on/off option whose default is the one `geocodeAddress` applies for a caller with no session.
  */
-function switchOption(name: keyof typeof GEOCODE_SWITCH_DEFAULTS) {
+function switchOption(name: BooleanGeocodeSwitch) {
 	return z.boolean().default(GEOCODE_SWITCH_DEFAULTS[name])
 }
 
@@ -188,6 +189,16 @@ export const GeocodeSessionOptionsSchema = z.strictObject({
 	 * when one POI entity holds the entire normalized input as its name key.
 	 */
 	venueWholeNameWithStreetGeneric: switchOption("venueWholeNameWithStreetGeneric"),
+
+	/**
+	 * Retrieval source order across resolver tiers (`registers-first`, `osm-first`, or `osm-first-strict`).
+	 */
+	sourceOrder: z.enum(SOURCE_ORDERS).default(GEOCODE_SWITCH_DEFAULTS.sourceOrder),
+
+	/**
+	 * Whether to probe OpenStreetMap alongside registers and attach `corroboration` under `registers-first`.
+	 */
+	corroborateSources: switchOption("corroborateSources"),
 
 	/**
 	 * A parent place that scopes every lookup, such as a borough, city, region or country.

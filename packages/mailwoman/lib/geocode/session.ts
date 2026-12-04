@@ -599,6 +599,8 @@ export async function createGeocodeSession(
 				...forkEntityDeps,
 
 				venueWholeNameWithStreetGeneric: options.venueWholeNameWithStreetGeneric,
+				sourceOrder: options.sourceOrder,
+				corroborateSources: options.corroborateSources,
 
 				...(designationRoute ? { authorityDesignationRoute: designationRoute } : {}),
 
