@@ -525,9 +525,9 @@ export const GeocodeResultSchema = z
 
 		/**
 		 * Cross-source corroboration evidence when `corroborateSources` is enabled or `sourceOrder`
-		 * reads OpenStreetMap beside registers, and an address-point lookup answered.
+		 * reads OpenStreetMap beside registers, street tables, POI layers, or place-name gazetteers.
 		 *
-		 * Absent when corroboration was not requested or when another tier answered.
+		 * Absent when corroboration isn't requested or when no dual-source tier answered.
 		 */
 		corroboration: SourceCorroborationSchema.optional(),
 

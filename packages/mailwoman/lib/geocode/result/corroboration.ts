@@ -2,26 +2,39 @@
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
 /**
- *   Dual-source address-point probing and cross-source corroboration assembly.
+ *   Dual-source probing and cross-source corroboration assembly across resolver tiers.
  *
- *   When corroboration is enabled or `sourceOrder` is an `osm-first` mode, the wrapper
- *   probes both the permissive register and OpenStreetMap for the same query key.
- *   It selects the winning coordinate per `sourceOrder` and records a {@link SourceCorroboration} entry.
+ *   When corroboration is enabled or `sourceOrder` is an `osm-first` mode, the wrappers
+ *   probe both the permissive source and OpenStreetMap for the same query key.
+ *   They pick the winning coordinate per `sourceOrder` and record a {@link SourceCorroboration} entry.
  */
 
 import {
 	CORROBORATION_AGREEMENT_THRESHOLD_M,
 	CORROBORATION_STATUS,
+	type CoordinateSource,
 	type CorroborationEndpoint,
 	type GeocodeResult,
 	type SourceCorroboration,
 } from "@mailwoman/core/geocode"
-import type { AddressPointHit, AddressPointLookup } from "@mailwoman/core/resolver"
+import {
+	type AddressPointHit,
+	type AddressPointLookup,
+	type DefaultCountry,
+	hardCountryOf,
+	type InterpolatedPointHit,
+	type InterpolationLookup,
+	type RegionDatabases,
+	type ResolveOpts,
+	type StreetCentroidHit,
+	type StreetCentroidLookup,
+} from "@mailwoman/core/resolver"
 import { haversine } from "@mailwoman/spatial/geometries/point/distance"
 
 import { isOSMFirstOrder, type SourceOrder, usesDesignatedRegisterPrecedence } from "#geocode/options/source-order"
 import type { GeocodeSwitches } from "#geocode/options/switches"
 import { epistemicStatusFor } from "#geocode/result/epistemic-status"
+import { interpCalibrationForRegion, type InterpCalibrationTable } from "#street/interp-calibration"
 
 type AddressPointHitWithBasis = AddressPointHit & { basis?: string }
 
@@ -38,11 +51,11 @@ export function isCorroborationEnabled(switches: Pick<GeocodeSwitches, "sourceOr
 /**
  * Key tying a recorded {@link SourceCorroboration} to the coordinate and source stamp that won.
  */
-export function corroborationKey(lat: number, lon: number, source: string | null | undefined): string {
+function corroborationKey(lat: number, lon: number, source: string | null | undefined): string {
 	return `${lat},${lon},${source ?? ""}`
 }
 
-function corroborationEndpointFor(hit: AddressPointHitWithBasis): CorroborationEndpoint {
+function addressEndpointFor(hit: AddressPointHitWithBasis): CorroborationEndpoint {
 	return {
 		source: hit.source ? { source: hit.source, release: hit.release || null } : null,
 		epistemic_status: epistemicStatusFor("address_point", hit.lat, hit.basis),
@@ -51,8 +64,80 @@ function corroborationEndpointFor(hit: AddressPointHitWithBasis): CorroborationE
 	}
 }
 
+function streetEndpointFor(hit: StreetCentroidHit): CorroborationEndpoint {
+	return {
+		source: hit.source ? { source: hit.source, release: hit.release || null } : null,
+		epistemic_status: epistemicStatusFor("street", hit.lat),
+		lat: hit.lat,
+		lon: hit.lon,
+	}
+}
+
+function interpolationEndpointFor(hit: InterpolatedPointHit): CorroborationEndpoint {
+	return {
+		source: hit.source ? { source: hit.source, release: hit.release || null } : null,
+		epistemic_status: epistemicStatusFor("interpolated", hit.lat),
+		lat: hit.lat,
+		lon: hit.lon,
+	}
+}
+
 function metersBetween(a: { lat: number; lon: number }, b: { lat: number; lon: number }): number {
 	return Math.round(haversine(a.lat, a.lon, b.lat, b.lon) * 1000 * 100) / 100
+}
+
+/**
+ * Builds one {@link SourceCorroboration} record from a permissive register endpoint
+ * and an OpenStreetMap endpoint.
+ *
+ * Returns `null` when both endpoints are absent.
+ */
+function buildSourceCorroboration(options: {
+	registerEndpoint: CorroborationEndpoint | null
+	osmEndpoint: CorroborationEndpoint | null
+	registerWins: boolean
+	agreementThresholdM?: number
+}): SourceCorroboration | null {
+	const {
+		registerEndpoint,
+		osmEndpoint,
+		registerWins,
+		agreementThresholdM = CORROBORATION_AGREEMENT_THRESHOLD_M,
+	} = options
+
+	if (!registerEndpoint && !osmEndpoint) return null
+
+	if (registerEndpoint && !osmEndpoint) {
+		return {
+			status: CORROBORATION_STATUS.RegisterOnly,
+			agreement_threshold_m: agreementThresholdM,
+			distance_m: null,
+			primary: registerEndpoint,
+			secondary: null,
+		}
+	}
+
+	if (!registerEndpoint && osmEndpoint) {
+		return {
+			status: CORROBORATION_STATUS.ObservedOnly,
+			agreement_threshold_m: agreementThresholdM,
+			distance_m: null,
+			primary: osmEndpoint,
+			secondary: null,
+		}
+	}
+
+	const distanceM = metersBetween(registerEndpoint!, osmEndpoint!)
+
+	const status = distanceM <= agreementThresholdM ? CORROBORATION_STATUS.Corroborated : CORROBORATION_STATUS.Disputed
+
+	return {
+		status,
+		agreement_threshold_m: agreementThresholdM,
+		distance_m: distanceM,
+		primary: registerWins ? registerEndpoint! : osmEndpoint!,
+		secondary: registerWins ? osmEndpoint! : registerEndpoint!,
+	}
 }
 
 /**
@@ -106,50 +191,23 @@ export function createDualSourceAddressPointLookup(options: DualSourceAddressPoi
 
 			if (!registerHit && !osmHit) return null
 
-			if (registerHit && !osmHit) {
-				onCorroboration({
-					status: CORROBORATION_STATUS.RegisterOnly,
-					agreement_threshold_m: CORROBORATION_AGREEMENT_THRESHOLD_M,
-					distance_m: null,
-					primary: corroborationEndpointFor(registerHit),
-					secondary: null,
-				})
-
-				return registerHit
-			}
-
-			if (!registerHit && osmHit) {
-				onCorroboration({
-					status: CORROBORATION_STATUS.ObservedOnly,
-					agreement_threshold_m: CORROBORATION_AGREEMENT_THRESHOLD_M,
-					distance_m: null,
-					primary: corroborationEndpointFor(osmHit),
-					secondary: null,
-				})
-
-				return osmHit
-			}
-
-			const distanceM = metersBetween(registerHit!, osmHit!)
-
-			const status =
-				distanceM <= CORROBORATION_AGREEMENT_THRESHOLD_M
-					? CORROBORATION_STATUS.Corroborated
-					: CORROBORATION_STATUS.Disputed
-
 			const registerWins = usesDesignatedRegisterPrecedence(sourceOrder) && registerHasDesignatedPrecedence
-			const primaryHit = registerWins ? registerHit! : osmHit!
-			const secondaryHit = registerWins ? osmHit! : registerHit!
 
-			onCorroboration({
-				status,
-				agreement_threshold_m: CORROBORATION_AGREEMENT_THRESHOLD_M,
-				distance_m: distanceM,
-				primary: corroborationEndpointFor(primaryHit),
-				secondary: corroborationEndpointFor(secondaryHit),
+			const record = buildSourceCorroboration({
+				registerEndpoint: registerHit ? addressEndpointFor(registerHit) : null,
+				osmEndpoint: osmHit ? addressEndpointFor(osmHit) : null,
+				registerWins,
 			})
 
-			return primaryHit
+			if (record) {
+				onCorroboration(record)
+			}
+
+			if (registerHit && !osmHit) return registerHit
+
+			if (!registerHit && osmHit) return osmHit
+
+			return registerWins ? registerHit! : osmHit!
 		},
 	}
 
@@ -173,13 +231,431 @@ export function createDualSourceAddressPointLookup(options: DualSourceAddressPoi
 }
 
 /**
- * Attaches the matching {@link SourceCorroboration} record onto `result` when the final
- * answer still comes from the `address_point` tier at the corroborated coordinate.
+ * Inputs for {@linkcode createDualSourceStreetLookup}.
+ */
+interface DualSourceStreetLookupOptions {
+	registerLookup: StreetCentroidLookup | null
+	osmLookup: StreetCentroidLookup | null
+	sourceOrder: SourceOrder
+	corroborate: boolean
+	/**
+	 * Whether the permissive street table takes precedence over OpenStreetMap when both match.
+	 * Applies to `"osm-first"` and `"registers-first"`.
+	 *
+	 * @defaultValue `true`
+	 */
+	registerHasDesignatedPrecedence?: boolean
+	onCorroboration?: (record: SourceCorroboration) => void
+}
+
+/**
+ * Composes a permissive street lookup and an OpenStreetMap street lookup per `sourceOrder`.
+ *
+ * When `corroborate` is false (`registers-first` default), OpenStreetMap runs only
+ * after the permissive lookup misses, keeping zero extra reads on register hits.
+ */
+function createDualSourceStreetLookup(options: DualSourceStreetLookupOptions): StreetCentroidLookup {
+	const {
+		registerLookup,
+		osmLookup,
+		sourceOrder,
+		corroborate,
+		registerHasDesignatedPrecedence = true,
+		onCorroboration,
+	} = options
+
+	const osmFirst = isOSMFirstOrder(sourceOrder)
+
+	return {
+		find(query) {
+			if (!corroborate) {
+				const registerHit = registerLookup?.find(query) ?? null
+
+				if (registerHit) return registerHit
+
+				return osmLookup?.find(query) ?? null
+			}
+
+			const osmHit = osmFirst ? (osmLookup?.find(query) ?? null) : null
+			const registerHit = registerLookup?.find(query) ?? null
+			const resolvedOSM = osmFirst ? osmHit : (osmLookup?.find(query) ?? null)
+
+			if (!registerHit && !resolvedOSM) return null
+
+			const registerWins = usesDesignatedRegisterPrecedence(sourceOrder) && registerHasDesignatedPrecedence
+
+			const record = buildSourceCorroboration({
+				registerEndpoint: registerHit ? streetEndpointFor(registerHit) : null,
+				osmEndpoint: resolvedOSM ? streetEndpointFor(resolvedOSM) : null,
+				registerWins,
+			})
+
+			if (record) {
+				onCorroboration?.(record)
+			}
+
+			if (registerHit && !resolvedOSM) return registerHit
+
+			if (!registerHit && resolvedOSM) return resolvedOSM
+
+			return registerWins ? registerHit! : resolvedOSM!
+		},
+	}
+}
+
+/**
+ * Inputs for {@linkcode createDualSourceInterpolationLookup}.
+ */
+interface DualSourceInterpolationLookupOptions {
+	tigerLookup: InterpolationLookup | null
+	osmLookup: InterpolationLookup | null
+	sourceOrder: SourceOrder
+	corroborate: boolean
+	onCorroboration?: (record: SourceCorroboration) => void
+}
+
+/**
+ * Composes a TIGER range interpolator and an OpenStreetMap `addr:interpolation` lookup per `sourceOrder`.
+ *
+ * Under `osm-first` and `osm-first-strict`, OpenStreetMap `addr:interpolation` ways answer
+ * ahead of TIGER ranges while recording TIGER as secondary corroboration when both match.
+ *
+ * Under `registers-first` with `corroborate: false`, OpenStreetMap runs only when TIGER misses.
+ */
+function createDualSourceInterpolationLookup(options: DualSourceInterpolationLookupOptions): InterpolationLookup {
+	const { tigerLookup, osmLookup, sourceOrder, corroborate, onCorroboration } = options
+	const osmFirst = isOSMFirstOrder(sourceOrder)
+
+	const radiusCalibration =
+		(osmFirst
+			? (osmLookup?.radiusCalibration ?? tigerLookup?.radiusCalibration)
+			: (tigerLookup?.radiusCalibration ?? osmLookup?.radiusCalibration)) ?? null
+
+	return {
+		radiusCalibration,
+		find(query) {
+			if (!corroborate) {
+				const tigerHit = tigerLookup?.find(query) ?? null
+
+				if (tigerHit) return tigerHit
+
+				return osmLookup?.find(query) ?? null
+			}
+
+			const osmHit = osmFirst ? (osmLookup?.find(query) ?? null) : null
+			const tigerHit = tigerLookup?.find(query) ?? null
+			const resolvedOSM = osmFirst ? osmHit : (osmLookup?.find(query) ?? null)
+
+			if (!tigerHit && !resolvedOSM) return null
+
+			const registerWins = !osmFirst
+
+			const record = buildSourceCorroboration({
+				registerEndpoint: tigerHit ? interpolationEndpointFor(tigerHit) : null,
+				osmEndpoint: resolvedOSM ? interpolationEndpointFor(resolvedOSM) : null,
+				registerWins,
+			})
+
+			if (record) {
+				onCorroboration?.(record)
+			}
+
+			if (tigerHit && !resolvedOSM) return tigerHit
+
+			if (!tigerHit && resolvedOSM) return resolvedOSM
+
+			return registerWins ? tigerHit! : resolvedOSM!
+		},
+	}
+}
+
+/**
+ * Builds the country-keyed street-centroid provider honoring `sourceOrder` and `corroborate`.
+ *
+ * Under `corroborate: false` (`registers-first` default), OpenStreetMap street lookups are resolved
+ * lazily only after the permissive register lookup misses, preserving zero OSM reads on register hits.
+ */
+function buildStreetCentroidsProvider(options: {
+	nationalDatabases?: (country: string) => RegionDatabases
+	osmDatabases?: (country: string) => RegionDatabases
+	osmStreetTable?: (country: string) => StreetCentroidLookup | null
+	sourceOrder: SourceOrder
+	corroborate: boolean
+	onCorroboration?: (record: SourceCorroboration) => void
+}): ((country: string) => StreetCentroidLookup | null) | null {
+	const { nationalDatabases, osmDatabases, osmStreetTable, sourceOrder, corroborate, onCorroboration } = options
+
+	if (!nationalDatabases && !osmStreetTable && !osmDatabases) return null
+
+	return (country: string) => {
+		const slug = country.toLowerCase()
+		const registerLookup = nationalDatabases?.(slug)?.streetCentroids ?? null
+		const hasOSMSource = osmStreetTable != null || osmDatabases != null
+
+		if (!corroborate) {
+			if (!hasOSMSource) return registerLookup
+
+			let osmResolved = false
+			let cachedOSM: StreetCentroidLookup | null = null
+
+			const resolveOSM = (): StreetCentroidLookup | null => {
+				if (!osmResolved) {
+					osmResolved = true
+					cachedOSM = osmStreetTable?.(slug) ?? osmDatabases?.(slug)?.streetCentroids ?? null
+				}
+
+				return cachedOSM
+			}
+
+			return {
+				find(query) {
+					const registerHit = registerLookup?.find(query) ?? null
+
+					if (registerHit) return registerHit
+
+					return resolveOSM()?.find(query) ?? null
+				},
+			}
+		}
+
+		const osmLookup = osmStreetTable?.(slug) ?? osmDatabases?.(slug)?.streetCentroids ?? null
+
+		if (!registerLookup && !osmLookup) return null
+
+		return createDualSourceStreetLookup({
+			registerLookup,
+			osmLookup,
+			sourceOrder,
+			corroborate: true,
+			...(onCorroboration ? { onCorroboration } : {}),
+		})
+	}
+}
+
+/**
+ * Composes TIGER and OpenStreetMap `addr:interpolation` lookups for one country.
+ *
+ * Under `corroborate: false`, OpenStreetMap interpolation opens inside `find` only on a TIGER miss.
+ * That keeps zero OSM reads on rooftop or TIGER hits.
+ */
+function composeCountryInterpolation(options: {
+	country: string | null
+	tigerLookup: InterpolationLookup | null
+	osmInterpolation?: InterpolationLookup | ((country: string) => InterpolationLookup | null)
+	osmDatabases?: (country: string) => RegionDatabases
+	sourceOrder: SourceOrder
+	corroborate: boolean
+	onCorroboration?: (record: SourceCorroboration) => void
+}): InterpolationLookup | null {
+	const { country, tigerLookup, osmInterpolation, osmDatabases, sourceOrder, corroborate, onCorroboration } = options
+
+	const hasOSMSource =
+		typeof osmInterpolation === "function"
+			? country != null
+			: osmInterpolation != null || (country != null && osmDatabases != null)
+
+	if (!tigerLookup && !hasOSMSource) return null
+
+	const resolveOSM = (): InterpolationLookup | null =>
+		typeof osmInterpolation === "function"
+			? country
+				? (osmInterpolation(country.toLowerCase()) ?? null)
+				: null
+			: (osmInterpolation ?? (country ? (osmDatabases?.(country.toLowerCase())?.interpolation ?? null) : null))
+
+	if (!corroborate) {
+		if (!hasOSMSource) return tigerLookup
+
+		let osmResolved = false
+		let cachedOSM: InterpolationLookup | null = null
+
+		const lazyOSM = (): InterpolationLookup | null => {
+			if (!osmResolved) {
+				osmResolved = true
+				cachedOSM = resolveOSM()
+			}
+
+			return cachedOSM
+		}
+
+		return {
+			radiusCalibration:
+				tigerLookup?.radiusCalibration ??
+				(typeof osmInterpolation === "object" ? (osmInterpolation.radiusCalibration ?? null) : null),
+			find(query) {
+				const tigerHit = tigerLookup?.find(query) ?? null
+
+				if (tigerHit) return tigerHit
+
+				return lazyOSM()?.find(query) ?? null
+			},
+		}
+	}
+
+	const osmLookup = resolveOSM()
+
+	if (!tigerLookup && !osmLookup) return null
+
+	return createDualSourceInterpolationLookup({
+		tigerLookup,
+		osmLookup,
+		sourceOrder,
+		corroborate: true,
+		...(onCorroboration ? { onCorroboration } : {}),
+	})
+}
+
+/**
+ * Populates street-centroid, interpolation, and calibration options on `opts` per `sourceOrder`,
+ * returning the corroboration accumulator and country-rescoped interpolation builder.
+ */
+export function configureTierSources(
+	opts: ResolveOpts,
+	params: {
+		defaultCountry?: DefaultCountry
+		nationalDatabases?: (country: string) => RegionDatabases
+		osmDatabases?: (country: string) => RegionDatabases
+		osmStreetTable?: (country: string) => StreetCentroidLookup | null
+		osmInterpolation?: InterpolationLookup | ((country: string) => InterpolationLookup | null)
+		interpCalibration?: number | InterpCalibrationTable
+		switches: Pick<GeocodeSwitches, "sourceOrder" | "corroborateSources">
+		placedCountry: string | null
+		streetPlacerCountry: string | null
+		preResolveCountry: string | null
+		subdivision: string | null
+		tigerInterpolation: InterpolationLookup | null
+	}
+): {
+	corroborations: Map<string, SourceCorroboration> | null
+	recordCorroboration: (record: SourceCorroboration) => void
+	streetHints: string[]
+	interpolationForCountry: (country: string | null, tiger: InterpolationLookup | null) => InterpolationLookup | null
+} {
+	const corroborations = isCorroborationEnabled(params.switches) ? new Map<string, SourceCorroboration>() : null
+
+	const recordCorroboration = (record: SourceCorroboration): void => {
+		corroborations?.set(corroborationKey(record.primary.lat, record.primary.lon, record.primary.source?.source), record)
+	}
+
+	const streetHints: string[] = []
+
+	const streetProvider = buildStreetCentroidsProvider({
+		...(params.nationalDatabases ? { nationalDatabases: params.nationalDatabases } : {}),
+		...(params.osmDatabases ? { osmDatabases: params.osmDatabases } : {}),
+		...(params.osmStreetTable ? { osmStreetTable: params.osmStreetTable } : {}),
+		sourceOrder: params.switches.sourceOrder,
+		corroborate: corroborations !== null,
+		...(corroborations ? { onCorroboration: recordCorroboration } : {}),
+	})
+
+	if (streetProvider) {
+		opts.streetCentroids = streetProvider
+
+		for (const c of [
+			hardCountryOf(params.defaultCountry)?.toLowerCase(),
+			params.placedCountry?.toLowerCase(),
+			params.streetPlacerCountry,
+		]) {
+			if (c && !streetHints.includes(c)) {
+				streetHints.push(c)
+			}
+		}
+
+		if (streetHints.length) {
+			opts.streetCountryHints = streetHints
+		}
+	}
+
+	const interpolationForCountry = (country: string | null, tiger: InterpolationLookup | null) =>
+		composeCountryInterpolation({
+			country,
+			tigerLookup: tiger,
+			...(params.osmInterpolation ? { osmInterpolation: params.osmInterpolation } : {}),
+			...(params.osmDatabases ? { osmDatabases: params.osmDatabases } : {}),
+			sourceOrder: params.switches.sourceOrder,
+			corroborate: corroborations !== null,
+			...(corroborations ? { onCorroboration: recordCorroboration } : {}),
+		})
+
+	const composedInterpolation = interpolationForCountry(params.preResolveCountry, params.tigerInterpolation)
+
+	if (composedInterpolation) {
+		opts.interpolation = composedInterpolation
+		const explicit = typeof params.interpCalibration === "number" ? params.interpCalibration : null
+
+		const fallback =
+			composedInterpolation.radiusCalibration == null && typeof params.interpCalibration === "object"
+				? interpCalibrationForRegion(params.interpCalibration, params.subdivision)
+				: null
+
+		const calibration = explicit ?? fallback
+
+		if (calibration && (calibration !== 1 || (explicit && composedInterpolation.radiusCalibration != null))) {
+			opts.interpolationRadiusCalibration = calibration
+		}
+	}
+
+	return { corroborations, recordCorroboration, streetHints, interpolationForCountry }
+}
+
+/**
+ * Provenance stamp for an OpenStreetMap POI match.
+ */
+export function osmPOICoordinateSource(country: string): CoordinateSource {
+	const cc = country.trim().toLowerCase()
+
+	return { source: /^[a-z]{2}$/u.test(cc) ? `openstreetmap:${cc}` : "openstreetmap:planet", release: null }
+}
+
+/**
+ * Selects between Overture and OpenStreetMap venue matches per `sourceOrder` and records corroboration.
+ */
+export function selectVenueSourceMatch<T extends { latitude: number; longitude: number; country: string }>(options: {
+	overtureMatch: { entity: T } | null
+	osmMatch: { entity: T } | null
+	sourceOrder: SourceOrder
+	onCorroboration?: (record: SourceCorroboration) => void
+}): { winnerIsOSM: boolean; coordinateSource: CoordinateSource | null } {
+	const { overtureMatch, osmMatch, sourceOrder, onCorroboration } = options
+	const osmFirst = isOSMFirstOrder(sourceOrder)
+	const overtureSource: CoordinateSource = { source: "overture:places", release: null }
+	const osmSource = osmMatch ? osmPOICoordinateSource(osmMatch.entity.country) : null
+
+	const endpoint = (entity: T, source: CoordinateSource): CorroborationEndpoint => ({
+		source,
+		epistemic_status: epistemicStatusFor("venue", entity.latitude),
+		lat: entity.latitude,
+		lon: entity.longitude,
+	})
+
+	const record = buildSourceCorroboration({
+		registerEndpoint: overtureMatch ? endpoint(overtureMatch.entity, overtureSource) : null,
+		osmEndpoint: osmMatch && osmSource ? endpoint(osmMatch.entity, osmSource) : null,
+		registerWins: !osmFirst,
+	})
+
+	if (record) {
+		onCorroboration?.(record)
+	}
+
+	const winnerIsOSM = osmMatch != null && (!overtureMatch || osmFirst)
+
+	return {
+		winnerIsOSM,
+		coordinateSource: winnerIsOSM ? osmSource : osmMatch ? overtureSource : null,
+	}
+}
+
+/**
+ * Attaches the matching {@link SourceCorroboration} record onto `result` when the final answer sits at
+ * a corroborated coordinate across address-point, interpolation, street, venue, or place-name tiers.
  */
 export function attachCorroboration(result: GeocodeResult, records: ReadonlyMap<string, SourceCorroboration>): void {
-	if (result.resolution_tier !== "address_point" || result.lat == null || result.lon == null) return
+	if (result.corroboration || result.lat == null || result.lon == null) return
 
-	const matched = records.get(corroborationKey(result.lat, result.lon, result.coordinate_source?.source))
+	const matched =
+		records.get(corroborationKey(result.lat, result.lon, result.coordinate_source?.source)) ??
+		records.get(corroborationKey(result.lat, result.lon, null))
 
 	if (matched) {
 		result.corroboration = matched

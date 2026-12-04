@@ -8,6 +8,7 @@ import type {
 	GeocodeCandidate,
 	GeocodeResult,
 	MatchedKey,
+	SourceCorroboration,
 	UnfollowedComponent,
 } from "@mailwoman/core/geocode"
 import {
@@ -396,6 +397,16 @@ function candidatesOf(primaryNode: AddressNode | null, allNodes: readonly Addres
 	return candidates
 }
 
+function placeCorroborationOf(node: AddressNode | null | undefined): SourceCorroboration | null {
+	return (node?.metadata?.["place_corroboration"] as SourceCorroboration | undefined) ?? null
+}
+
+function osmPlaceCoordinateSourceOf(node: AddressNode | null | undefined): CoordinateSource | null {
+	const raw = node?.metadata?.["osm_place_source"]
+
+	return typeof raw === "string" && raw.length ? { source: raw, release: null } : null
+}
+
 /**
  * Projects a resolved address tree into a geocode result.
  *
@@ -465,18 +476,20 @@ export function extractGeocodeResult(input: string, tree: AddressTree): GeocodeR
 	}
 
 	if (tier !== "address_point" && tier !== "interpolated" && streetNode?.metadata?.["resolution_tier"] === "street") {
-		const sc = streetNode.metadata["street_centroid"] as { lat: number; lon: number } | undefined
+		const sc = streetNode.metadata["street_centroid"] as RegisterRowPoint | undefined
 
 		if (sc) {
 			lat = sc.lat
 			lon = sc.lon
 			tier = "street"
+			coordinateSource = coordinateSourceOf(sc)
 			uncertaintyM = (streetNode.metadata["uncertainty_m"] as number | null) ?? null
 		}
 	}
 
 	// A landmark answer is its own place, finer than any admin node the input states beside it.
 	const landmarkNode = allNodes.find((n) => typeof n.metadata?.["landmark_sitelinks"] === "number")
+	let placeCorroboration: SourceCorroboration | null = null
 
 	if (tier === "admin" && landmarkNode) {
 		lat = landmarkNode.lat ?? null
@@ -487,6 +500,8 @@ export function extractGeocodeResult(input: string, tree: AddressTree): GeocodeR
 			source: (landmarkNode.metadata?.["landmark_source"] as string | undefined) ?? "wikidata",
 			release: null,
 		}
+
+		placeCorroboration = placeCorroborationOf(landmarkNode)
 	}
 
 	if (tier === "admin") {
@@ -508,6 +523,9 @@ export function extractGeocodeResult(input: string, tree: AddressTree): GeocodeR
 			tier = "postcode"
 			uncertaintyM = halfDiagonalM(adminWinnerNode.metadata?.["resolver_bbox"])
 		}
+
+		coordinateSource = osmPlaceCoordinateSourceOf(adminWinnerNode) ?? coordinateSource
+		placeCorroboration = placeCorroborationOf(adminWinnerNode) ?? placeCorroboration
 	}
 
 	const streetLocality =
@@ -576,6 +594,7 @@ export function extractGeocodeResult(input: string, tree: AddressTree): GeocodeR
 		rooftop,
 		coordinate_source: coordinateSource,
 		...(matchedKey ? { matched_key: matchedKey } : {}),
+		...(placeCorroboration ? { corroboration: placeCorroboration } : {}),
 
 		admin_coherence: adminCoherenceField(allNodes, adminWinnerNode, primaryNode),
 		postcode_country_scope: postcodeCountryScopeOf(tree) ?? null,

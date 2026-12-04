@@ -258,3 +258,11 @@ Systems whose hierarchy differs (JP chōme, banchi and gō, Mannheim's grid bloc
 the gap.
 
 **Why were the JP tags declared before activation?** The declarations forced the Phase-0 type design to handle them, so activation at CJK Phase 2 required no changes to core types.
+
+## Geocode provenance: `sourceOrder` and `corroboration`
+
+`GeocodeResultSchema` in `packages/core/lib/geocode/result.ts` pairs `coordinate_source` with an optional `corroboration` object (`SourceCorroborationSchema`) across all five resolver tiers governed by `SOURCE_ORDER_TABLE` in `packages/mailwoman/lib/geocode/options/source-order.ts`: address points, interpolation (`addr:interpolation` vs TIGER), street tables, venues/POIs, and place names (preserving Who's On First `placeID` hierarchy via `concordedWOFID` when an OpenStreetMap place row carries one).
+
+- **Zero-ODbL default:** `sourceOrder: "registers-first"` with `corroborateSources: false` emits no `corroboration` record and performs zero OpenStreetMap probes when a permissive source answers.
+- **Opt-in Collective Database corroboration:** Under `corroborateSources: true`, `osm-first`, or `osm-first-strict`, permissive and OpenStreetMap layers stay in separate databases and `corroboration` records `status` (`corroborated`, `disputed`, `register_only`, or `observed_only`), `agreement_threshold_m` (`50`), `distance_m`, `primary`, and `secondary`.
+- **Automatic ODbL boundary detection:** Every OpenStreetMap primary coordinate carries an `openstreetmap:<cc>` (or `openstreetmap:planet`) stamp in `coordinate_source.source` and `corroboration.primary.source.source`, and every OpenStreetMap corroborating coordinate carries that stamp in `corroboration.secondary.source.source`. `@mailwoman/api-kit` checks all three fields before serving attribution headers, applying OSM rate limits, or refusing bulk batch exports.

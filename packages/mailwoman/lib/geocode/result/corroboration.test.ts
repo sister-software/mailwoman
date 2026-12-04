@@ -8,6 +8,7 @@ import {
 	CORROBORATION_AGREEMENT_THRESHOLD_M,
 	CORROBORATION_STATUS,
 	GeocodeResultSchema,
+	isOpenStreetMapSource,
 	SourceCorroborationSchema,
 	type SourceCorroboration,
 } from "@mailwoman/core/geocode"
@@ -15,9 +16,15 @@ import { writeLayerManifest, type LayerManifest } from "@mailwoman/core/layers"
 import {
 	type AddressPointHit,
 	type AddressPointLookup,
+	type InterpolatedPointHit,
+	type InterpolationLookup,
+	type LandmarkHit,
+	type LandmarkLookup,
 	type ResolveOpts,
 	type Resolver,
 	ScopeStrength,
+	type StreetCentroidHit,
+	type StreetCentroidLookup,
 } from "@mailwoman/core/resolver"
 import { OSM_ATTRIBUTION, OSM_LICENSE } from "@mailwoman/osm/license"
 import { osmDatabaseRoot } from "@mailwoman/osm/paths"
@@ -26,18 +33,16 @@ import {
 	createSpineAddressPointTables,
 	type SpineAddressPointDatabase,
 } from "@mailwoman/resolver-wof-sqlite/address/point/spine-schema"
-import { applyAddressPoint } from "@mailwoman/resolver/street/tier"
+import { applyLandmark } from "@mailwoman/resolver/resolve/landmark"
+import { applyAddressPoint, applyInterpolation, applyStreetCentroid } from "@mailwoman/resolver/street/tier"
 import { DatabaseClient } from "@mailwoman/sqlite/client"
 import { describe, expect, it, vi } from "vitest"
 
 import { geocodeAddress } from "#geocode/core"
 import { openOSMRegionDatabases } from "#geocode/layers/osm"
 import { SOURCE_ORDER } from "#geocode/options/source-order"
-import {
-	corroborationKey,
-	createDualSourceAddressPointLookup,
-	isCorroborationEnabled,
-} from "#geocode/result/corroboration"
+import { createDualSourceAddressPointLookup, isCorroborationEnabled } from "#geocode/result/corroboration"
+import type { POIExecutorLookup } from "#poi/executor"
 
 const REGISTER_HIT: AddressPointHit = {
 	lat: 48.8556,
@@ -219,7 +224,6 @@ describe("createDualSourceAddressPointLookup", () => {
 
 		expect(await lookup.find(QUERY)).toBeNull()
 		expect(onCorroboration).not.toHaveBeenCalled()
-		expect(corroborationKey(48.8556, 2.3578, "ban:fr")).toBe("48.8556,2.3578,ban:fr")
 	})
 })
 
@@ -418,5 +422,493 @@ describe("geocodeAddress end-to-end sourceOrder and corroboration", () => {
 
 		expect(registerOnly.corroboration?.status).toBe(CORROBORATION_STATUS.RegisterOnly)
 		expect(registerOnly.corroboration?.secondary).toBeNull()
+	})
+})
+
+describe("remaining four resolver tiers in sourceOrder (#3515)", () => {
+	const PERMISSIVE_STREET: StreetCentroidHit = {
+		lat: 51.512,
+		lon: -0.123,
+		uncertaintyM: 120,
+		source: "os-open-roads:gb",
+		release: "2026-11-07",
+	}
+
+	const OSM_STREET_AGREEING: StreetCentroidHit = {
+		lat: 51.5121,
+		lon: -0.123,
+		uncertaintyM: 90,
+		source: "openstreetmap:gb",
+		release: "2026-12-04",
+	}
+
+	const OSM_STREET_DISPUTED: StreetCentroidHit = {
+		lat: 51.514,
+		lon: -0.123,
+		uncertaintyM: 90,
+		source: "openstreetmap:gb",
+		release: "2026-12-04",
+	}
+
+	const TIGER_HIT: InterpolatedPointHit = {
+		lat: 38.8977,
+		lon: -77.0365,
+		interpolated: true,
+		method: "tiger_range",
+		parityMatched: true,
+		bracket: "both",
+		uncertaintyM: 25,
+		source: "tiger:us-dc",
+		release: "2026-10-02",
+	}
+
+	const OSM_INTERP_HIT: InterpolatedPointHit = {
+		lat: 38.8978,
+		lon: -77.0365,
+		interpolated: true,
+		method: "osm_interpolation",
+		parityMatched: true,
+		bracket: "both",
+		uncertaintyM: 12,
+		source: "openstreetmap:us",
+		release: "2026-12-04",
+	}
+
+	function fakeStreetLookup(hit: StreetCentroidHit | null, onCall?: () => void): StreetCentroidLookup {
+		return {
+			find: () => {
+				onCall?.()
+
+				return hit
+			},
+		}
+	}
+
+	function fakeInterpLookup(hit: InterpolatedPointHit | null, onCall?: () => void): InterpolationLookup {
+		return {
+			radiusCalibration: null,
+			find: () => {
+				onCall?.()
+
+				return hit
+			},
+		}
+	}
+
+	function fakePOILookup(hits: ReturnType<POIExecutorLookup["search"]>, onCall?: () => void): POIExecutorLookup {
+		return {
+			search: () => {
+				onCall?.()
+
+				return hits
+			},
+		}
+	}
+
+	function streetOnlyTree(): AddressTree {
+		const input = "High Street, London"
+
+		return {
+			raw: input,
+			roots: [
+				{ tag: "street", value: "High Street", start: 0, end: 11, confidence: 1, children: [] },
+				{ tag: "locality", value: "London", start: 13, end: 19, confidence: 1, children: [] },
+			],
+		}
+	}
+
+	function stubStreetResolver(): Resolver {
+		return {
+			artifactCoverage: null,
+			async resolveTree(tree: AddressTree, opts?: ResolveOpts): Promise<AddressTree> {
+				const cloned = structuredClone(tree)
+				const locality = cloned.roots.find((n) => n.tag === "locality")
+
+				if (locality) {
+					locality.lat = 51.5074
+					locality.lon = -0.1278
+					locality.placeID = "wof:101750367"
+					locality.metadata = { resolver_name: "London", resolver_country: "GB" }
+				}
+
+				if (opts?.streetCentroids) {
+					applyStreetCentroid(cloned.roots, cloned.raw, opts.streetCentroids, opts.streetCountryHints ?? ["gb"])
+				}
+
+				return cloned
+			},
+		}
+	}
+
+	function stubUSInterpResolver(): Resolver {
+		return {
+			artifactCoverage: null,
+			async resolveTree(tree: AddressTree, opts?: ResolveOpts): Promise<AddressTree> {
+				const cloned = structuredClone(tree)
+				const locality = cloned.roots.find((n) => n.tag === "locality")
+
+				if (locality) {
+					locality.lat = 38.9072
+					locality.lon = -77.0369
+					locality.placeID = "wof:85931779"
+					locality.metadata = { resolver_name: "Washington", resolver_country: "US" }
+				}
+
+				if (opts?.interpolation) {
+					applyInterpolation(cloned.roots, opts.interpolation, opts.interpolationRadiusCalibration)
+				}
+
+				return cloned
+			},
+		}
+	}
+
+	function usInterpTree(): AddressTree {
+		const input = "1600 Pennsylvania Ave NW, Washington, DC 20500"
+
+		return {
+			raw: input,
+			roots: [
+				{
+					tag: "street",
+					value: "Pennsylvania Ave NW",
+					start: 5,
+					end: 24,
+					confidence: 1,
+					children: [{ tag: "house_number", value: "1600", start: 0, end: 4, confidence: 1, children: [] }],
+				},
+				{ tag: "locality", value: "Washington", start: 26, end: 36, confidence: 1, children: [] },
+				{ tag: "region", value: "DC", start: 38, end: 40, confidence: 1, children: [] },
+				{ tag: "postcode", value: "20500", start: 41, end: 46, confidence: 1, children: [] },
+			],
+		}
+	}
+
+	it("street tier makes zero OSM reads under default registers-first and enforces designated vs strict precedence", async () => {
+		const osmSpy = vi.fn()
+
+		const defaultRes = await geocodeAddress("High Street, London", {
+			classifier: STUB_CLASSIFIER,
+			parsedTree: streetOnlyTree(),
+			resolver: stubStreetResolver(),
+			placeCountry: "none",
+			defaultCountry: { country: "GB", source: "caller", strength: ScopeStrength.Hard },
+			nationalDatabases: () => ({ streetCentroids: fakeStreetLookup(PERMISSIVE_STREET) }),
+			osmStreetTable: () => fakeStreetLookup(OSM_STREET_AGREEING, osmSpy),
+		})
+
+		expect(defaultRes.resolution_tier).toBe("street")
+		expect(defaultRes.lat).toBe(PERMISSIVE_STREET.lat)
+		expect(defaultRes.coordinate_source?.source).toBe("os-open-roads:gb")
+		expect(defaultRes.corroboration).toBeUndefined()
+		expect(osmSpy).not.toHaveBeenCalled()
+
+		const corroboratedRes = await geocodeAddress("High Street, London", {
+			classifier: STUB_CLASSIFIER,
+			parsedTree: streetOnlyTree(),
+			resolver: stubStreetResolver(),
+			placeCountry: "none",
+			defaultCountry: { country: "GB", source: "caller", strength: ScopeStrength.Hard },
+			corroborateSources: true,
+			nationalDatabases: () => ({ streetCentroids: fakeStreetLookup(PERMISSIVE_STREET) }),
+			osmStreetTable: () => fakeStreetLookup(OSM_STREET_AGREEING),
+		})
+
+		expect(corroboratedRes.lat).toBe(PERMISSIVE_STREET.lat)
+		expect(corroboratedRes.corroboration?.status).toBe(CORROBORATION_STATUS.Corroborated)
+		expect(isOpenStreetMapSource(corroboratedRes.corroboration?.secondary?.source?.source)).toBe(true)
+
+		const osmFirstRes = await geocodeAddress("High Street, London", {
+			classifier: STUB_CLASSIFIER,
+			parsedTree: streetOnlyTree(),
+			resolver: stubStreetResolver(),
+			placeCountry: "none",
+			defaultCountry: { country: "GB", source: "caller", strength: ScopeStrength.Hard },
+			sourceOrder: SOURCE_ORDER.OSMFirst,
+			nationalDatabases: () => ({ streetCentroids: fakeStreetLookup(PERMISSIVE_STREET) }),
+			osmStreetTable: () => fakeStreetLookup(OSM_STREET_DISPUTED),
+		})
+
+		expect(osmFirstRes.lat).toBe(PERMISSIVE_STREET.lat)
+		expect(osmFirstRes.corroboration?.status).toBe(CORROBORATION_STATUS.Disputed)
+		expect(osmFirstRes.corroboration?.primary.source?.source).toBe("os-open-roads:gb")
+		expect(osmFirstRes.corroboration?.secondary?.source?.source).toBe("openstreetmap:gb")
+
+		const strictRes = await geocodeAddress("High Street, London", {
+			classifier: STUB_CLASSIFIER,
+			parsedTree: streetOnlyTree(),
+			resolver: stubStreetResolver(),
+			placeCountry: "none",
+			defaultCountry: { country: "GB", source: "caller", strength: ScopeStrength.Hard },
+			sourceOrder: SOURCE_ORDER.OSMFirstStrict,
+			nationalDatabases: () => ({ streetCentroids: fakeStreetLookup(PERMISSIVE_STREET) }),
+			osmStreetTable: () => fakeStreetLookup(OSM_STREET_DISPUTED),
+		})
+
+		expect(strictRes.lat).toBe(OSM_STREET_DISPUTED.lat)
+		expect(strictRes.coordinate_source?.source).toBe("openstreetmap:gb")
+		expect(isOpenStreetMapSource(strictRes.coordinate_source?.source)).toBe(true)
+		expect(strictRes.corroboration?.status).toBe(CORROBORATION_STATUS.Disputed)
+		expect(strictRes.corroboration?.primary.source?.source).toBe("openstreetmap:gb")
+		expect(strictRes.corroboration?.secondary?.source?.source).toBe("os-open-roads:gb")
+
+		// Default registers-first falls back to OSM when the permissive street table misses.
+		const fallbackRes = await geocodeAddress("High Street, London", {
+			classifier: STUB_CLASSIFIER,
+			parsedTree: streetOnlyTree(),
+			resolver: stubStreetResolver(),
+			placeCountry: "none",
+			defaultCountry: { country: "GB", source: "caller", strength: ScopeStrength.Hard },
+			nationalDatabases: () => ({ streetCentroids: fakeStreetLookup(null) }),
+			osmStreetTable: () => fakeStreetLookup(OSM_STREET_AGREEING),
+		})
+
+		expect(fallbackRes.lat).toBe(OSM_STREET_AGREEING.lat)
+		expect(fallbackRes.coordinate_source?.source).toBe("openstreetmap:gb")
+	})
+
+	it("interpolation tier places OSM addr:interpolation ahead of TIGER under osm-first and keeps zero extra reads on default", async () => {
+		const osmSpy = vi.fn()
+
+		const defaultRes = await geocodeAddress("1600 Pennsylvania Ave NW, Washington, DC 20500", {
+			classifier: STUB_CLASSIFIER,
+			parsedTree: usInterpTree(),
+			resolver: stubUSInterpResolver(),
+			placeCountry: "none",
+			defaultCountry: { country: "US", source: "caller", strength: ScopeStrength.Hard },
+			databases: () => ({ interpolation: fakeInterpLookup(TIGER_HIT) }),
+			osmInterpolation: fakeInterpLookup(OSM_INTERP_HIT, osmSpy),
+		})
+
+		expect(defaultRes.resolution_tier).toBe("interpolated")
+		expect(defaultRes.lat).toBe(TIGER_HIT.lat)
+		expect(defaultRes.coordinate_source?.source).toBe("tiger:us-dc")
+		expect(defaultRes.corroboration).toBeUndefined()
+		expect(osmSpy).not.toHaveBeenCalled()
+
+		const osmFirstRes = await geocodeAddress("1600 Pennsylvania Ave NW, Washington, DC 20500", {
+			classifier: STUB_CLASSIFIER,
+			parsedTree: usInterpTree(),
+			resolver: stubUSInterpResolver(),
+			placeCountry: "none",
+			defaultCountry: { country: "US", source: "caller", strength: ScopeStrength.Hard },
+			sourceOrder: SOURCE_ORDER.OSMFirst,
+			databases: () => ({ interpolation: fakeInterpLookup(TIGER_HIT) }),
+			osmInterpolation: fakeInterpLookup(OSM_INTERP_HIT),
+		})
+
+		expect(osmFirstRes.resolution_tier).toBe("interpolated")
+		expect(osmFirstRes.lat).toBe(OSM_INTERP_HIT.lat)
+		expect(osmFirstRes.coordinate_source?.source).toBe("openstreetmap:us")
+		expect(isOpenStreetMapSource(osmFirstRes.coordinate_source?.source)).toBe(true)
+		expect(osmFirstRes.corroboration?.status).toBe(CORROBORATION_STATUS.Corroborated)
+		expect(osmFirstRes.corroboration?.primary.source?.source).toBe("openstreetmap:us")
+		expect(osmFirstRes.corroboration?.secondary?.source?.source).toBe("tiger:us-dc")
+
+		const fallbackRes = await geocodeAddress("1600 Pennsylvania Ave NW, Washington, DC 20500", {
+			classifier: STUB_CLASSIFIER,
+			parsedTree: usInterpTree(),
+			resolver: stubUSInterpResolver(),
+			placeCountry: "none",
+			defaultCountry: { country: "US", source: "caller", strength: ScopeStrength.Hard },
+			databases: () => ({ interpolation: fakeInterpLookup(null) }),
+			osmInterpolation: fakeInterpLookup(OSM_INTERP_HIT),
+		})
+
+		expect(fallbackRes.lat).toBe(OSM_INTERP_HIT.lat)
+		expect(fallbackRes.coordinate_source?.source).toBe("openstreetmap:us")
+	})
+
+	it("venue/POI tier respects sourceOrder, tags openstreetmap:<cc>, and attaches corroboration", async () => {
+		const overtureHit = {
+			id: "ov-1",
+			name: "Tate Modern",
+			categoryID: "museum",
+			brandWikidata: null,
+			gersID: null,
+			latitude: 51.5076,
+			longitude: -0.0994,
+			country: "GB",
+			confidence: 0.99,
+			street: null,
+			h3Cell: 0,
+			distanceM: null,
+		}
+
+		const osmHit = {
+			id: "osm-1",
+			name: "Tate Modern",
+			categoryID: "museum",
+			brandWikidata: null,
+			gersID: null,
+			latitude: 51.5077,
+			longitude: -0.0994,
+			country: "GB",
+			confidence: 0.95,
+			street: null,
+			h3Cell: 0,
+			distanceM: null,
+		}
+
+		const venueTree = (): AddressTree => ({
+			raw: "Tate Modern, London",
+			roots: [
+				{ tag: "venue", value: "Tate Modern", start: 0, end: 11, confidence: 1, children: [] },
+				{ tag: "locality", value: "London", start: 13, end: 19, confidence: 1, children: [] },
+			],
+		})
+
+		const osmSpy = vi.fn()
+
+		const defaultRes = await geocodeAddress("Tate Modern, London", {
+			classifier: STUB_CLASSIFIER,
+			parsedTree: venueTree(),
+			resolver: stubStreetResolver(),
+			placeCountry: "none",
+			defaultCountry: { country: "GB", source: "caller", strength: ScopeStrength.Hard },
+			poiLookup: fakePOILookup([overtureHit]),
+			osmPOILookup: fakePOILookup([osmHit], osmSpy),
+		})
+
+		expect(defaultRes.resolution_tier).toBe("venue")
+		expect(defaultRes.lat).toBe(overtureHit.latitude)
+		expect(defaultRes.coordinate_source).toBeNull()
+		expect(defaultRes.corroboration).toBeUndefined()
+		expect(osmSpy).not.toHaveBeenCalled()
+
+		const corroboratedRes = await geocodeAddress("Tate Modern, London", {
+			classifier: STUB_CLASSIFIER,
+			parsedTree: venueTree(),
+			resolver: stubStreetResolver(),
+			placeCountry: "none",
+			defaultCountry: { country: "GB", source: "caller", strength: ScopeStrength.Hard },
+			corroborateSources: true,
+			poiLookup: fakePOILookup([overtureHit]),
+			osmPOILookup: fakePOILookup([osmHit]),
+		})
+
+		expect(corroboratedRes.lat).toBe(overtureHit.latitude)
+		expect(corroboratedRes.corroboration?.status).toBe(CORROBORATION_STATUS.Corroborated)
+		expect(corroboratedRes.corroboration?.primary.source?.source).toBe("overture:places")
+		expect(corroboratedRes.corroboration?.secondary?.source?.source).toBe("openstreetmap:gb")
+
+		const osmFirstRes = await geocodeAddress("Tate Modern, London", {
+			classifier: STUB_CLASSIFIER,
+			parsedTree: venueTree(),
+			resolver: stubStreetResolver(),
+			placeCountry: "none",
+			defaultCountry: { country: "GB", source: "caller", strength: ScopeStrength.Hard },
+			sourceOrder: SOURCE_ORDER.OSMFirst,
+			poiLookup: fakePOILookup([overtureHit]),
+			osmPOILookup: fakePOILookup([osmHit]),
+		})
+
+		expect(osmFirstRes.resolution_tier).toBe("venue")
+		expect(osmFirstRes.lat).toBe(osmHit.latitude)
+		expect(osmFirstRes.coordinate_source?.source).toBe("openstreetmap:gb")
+		expect(isOpenStreetMapSource(osmFirstRes.coordinate_source?.source)).toBe(true)
+		expect(osmFirstRes.corroboration?.status).toBe(CORROBORATION_STATUS.Corroborated)
+		expect(osmFirstRes.corroboration?.primary.source?.source).toBe("openstreetmap:gb")
+		expect(osmFirstRes.corroboration?.secondary?.source?.source).toBe("overture:places")
+		expect(() => GeocodeResultSchema.parse(osmFirstRes)).not.toThrow()
+	})
+
+	it("place-name tier preserves concorded WOF IDs and propagates corroboration through geocodeAddress", async () => {
+		const wofPlace = {
+			id: 101_751_119,
+			name: "Luxembourg",
+			placetype: "locality",
+			country: "LU",
+			lat: 49.6116,
+			lon: 6.1319,
+			parent_id: 85_633_275,
+			score: 5.1,
+			prominence: 5.1,
+			population: 125_000,
+			referential: 5.1,
+			encyclopedic: 0.9,
+			importance: 0.9,
+			exactMatch: true,
+		}
+
+		const osmPlaceHit: LandmarkHit = {
+			qid: "osm:R407489",
+			name: "Luxembourg",
+			kind: "settlement",
+			country: "LU",
+			lat: 49.6117,
+			lon: 6.1319,
+			sitelinks: 0,
+			primary: true,
+			code: false,
+			concordedWOFID: wofPlace.id,
+		}
+
+		const osmPlaces: LandmarkLookup = {
+			find: () => [osmPlaceHit],
+		}
+
+		const placeResolver: Resolver = {
+			artifactCoverage: null,
+			async resolveTree(tree: AddressTree, opts?: ResolveOpts): Promise<AddressTree> {
+				const cloned = structuredClone(tree)
+
+				if (opts?.osmPlaces) {
+					await applyLandmark(cloned.roots, opts.writtenInput ?? cloned.raw, opts.osmPlaces, null, {
+						backend: {
+							findPlace: async () => [],
+							place: (id: number) => (id === wofPlace.id ? wofPlace : null),
+							ancestors: (id: number | string) =>
+								Number(id) === wofPlace.id ? [{ id: 85_633_275, placetype: "country", name: "Luxembourg" }] : [],
+						},
+						order: opts.osmPlaceOrder ?? "registers-first",
+						corroborate: opts.corroboratePlaces ?? false,
+						includeAncestors: true,
+					})
+				}
+
+				return cloned
+			},
+		}
+
+		const tree: AddressTree = {
+			raw: "Luxembourg",
+			roots: [{ tag: "locality", value: "Luxembourg", start: 0, end: 10, confidence: 1, children: [] }],
+		}
+
+		const osmFirstRes = await geocodeAddress("Luxembourg", {
+			classifier: STUB_CLASSIFIER,
+			parsedTree: tree,
+			resolver: placeResolver,
+			placeCountry: "none",
+			sourceOrder: SOURCE_ORDER.OSMFirst,
+			osmPlaces,
+		})
+
+		expect(osmFirstRes.resolution_tier).toBe("admin")
+		expect(osmFirstRes.lat).toBe(wofPlace.lat)
+		expect(osmFirstRes.hierarchy[0]?.placeID).toBe(`wof:${wofPlace.id}`)
+		expect(osmFirstRes.corroboration?.status).toBe(CORROBORATION_STATUS.Corroborated)
+		expect(osmFirstRes.corroboration?.primary.source?.source).toBe("gazetteer:wof")
+		expect(osmFirstRes.corroboration?.secondary?.source?.source).toBe("openstreetmap:lu")
+		expect(() => GeocodeResultSchema.parse(osmFirstRes)).not.toThrow()
+
+		const strictRes = await geocodeAddress("Luxembourg", {
+			classifier: STUB_CLASSIFIER,
+			parsedTree: tree,
+			resolver: placeResolver,
+			placeCountry: "none",
+			sourceOrder: SOURCE_ORDER.OSMFirstStrict,
+			osmPlaces,
+		})
+
+		expect(strictRes.resolution_tier).toBe("admin")
+		expect(strictRes.lat).toBe(osmPlaceHit.lat)
+		expect(strictRes.hierarchy[0]?.placeID).toBe(`wof:${wofPlace.id}`)
+		expect(strictRes.coordinate_source?.source).toBe("openstreetmap:lu")
+		expect(isOpenStreetMapSource(strictRes.coordinate_source?.source)).toBe(true)
+		expect(strictRes.corroboration?.primary.source?.source).toBe("openstreetmap:lu")
+		expect(strictRes.corroboration?.secondary?.source?.source).toBe("gazetteer:wof")
+		expect(() => GeocodeResultSchema.parse(strictRes)).not.toThrow()
 	})
 })

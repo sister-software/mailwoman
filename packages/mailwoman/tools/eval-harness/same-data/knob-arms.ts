@@ -49,6 +49,8 @@ const KNOB_OPTION_KINDS = {
 	isVenueCategoryWord: null,
 	landmarks: null,
 	osmPlaces: null,
+	osmPlaceOrder: "string",
+	corroboratePlaces: "boolean",
 	writtenInput: "string",
 	postcodeConsistencyThresholdKm: "number",
 	postcodeConsistencyMaxMoveKm: "number",

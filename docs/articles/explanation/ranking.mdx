@@ -68,6 +68,20 @@ When an entity has no Wikidata item or no QRank entry, its cross-layer prominenc
 
 Because `confidence` isn't search prominence, `poi.db` probes never compete globally against QRank-backed landmarks or populated cities. Unanchored entity probes answer only when a single physical POI holds the exact normalized name worldwide (or within an explicit country scope), while multi-branch chains and local businesses require a spatial anchor (a resolved locality, postcode, or street), a country scope, or a corroborated street match. `POILookup` pushes both `country` and anchor `center` into candidate retrieval before applying row limits, so a local branch of a national chain isn't truncated behind distant rows.
 
+## Cross-source corroboration and the permissive-versus-OpenStreetMap boundary
+
+Most geocoders collapse every upstream source into one merged index at build time. Once rows are merged, callers can no longer tell whether a coordinate came from a national cadastral register or a crowdsourced edit, cannot separate permissive datasets from ODbL-encumbered datasets, and never see when two sources disagree on the same address.
+
+Mailwoman keeps permissive layers (`candidate.db`, national address registers, US Census TIGER ranges, `OS Open Roads`, Overture Places, and Wikidata) in separate SQLite databases from build-local OpenStreetMap layers. A zero-ODbL deployment installs only permissive layers and runs under the default `sourceOrder: "registers-first"` with `corroborateSources: false`, making zero extra database reads.
+
+Callers who install OpenStreetMap layers beside permissive layers choose how the two compete at query time without merging them at build time:
+
+- **`registers-first` with `corroborateSources: true`** keeps every permissive coordinate intact while probing OpenStreetMap beside it across address points, interpolation, street tables, venues, and place names, surfacing `corroborated`, `disputed`, `register_only`, or `observed_only` with the measured separation in `distance_m` against the `50 m` agreement threshold.
+- **`osm-first`** probes OpenStreetMap alongside permissive layers, lets OpenStreetMap `addr:interpolation` answer ahead of TIGER ranges and OpenStreetMap POIs answer ahead of Overture Places, keeps designated national registers ahead on address-point and street ties, and preserves Who's On First `placeID` hierarchy through concorded WOF IDs on OpenStreetMap place rows.
+- **`osm-first-strict`** lets OpenStreetMap answer whenever it holds the queried key while recording the permissive row in `corroboration.secondary`.
+
+Every OpenStreetMap-supplied coordinate stamps `coordinate_source.source` with `openstreetmap:<cc>` (and every OpenStreetMap corroborating endpoint stamps `corroboration.secondary.source`), so ODbL attribution and API protections stay coupled to the actual rows that answered each query.
+
 ## Where to read the exact rules
 
 This page explains the reasoning behind Mailwoman's ranking design. The engineering references specify each formula, constant, table schema, and tie-breaking pass:
