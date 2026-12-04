@@ -9,6 +9,7 @@
  *   string interface and a reader that drops one turns a release's gazetteer off with no error.
  */
 
+import { assertOSMPlanetDate } from "@mailwoman/core/layers/planet-release"
 import type { FamilyEncoder } from "@mailwoman/neural/weights/families"
 
 import { DEFAULT_LOCALE } from "#browser-runtime/classify"
@@ -155,6 +156,12 @@ export function postcodeCentroidFilesOf(release: Pick<ReleaseInfo, "postcodeCent
 export interface ReleasesManifest {
 	locale: string
 	defaultVersion: string
+	/**
+	 * Active OpenStreetMap planet date (`YYYY-MM-DD`) when published in `releases.json`.
+	 *
+	 * Absent on manifests published before planet-date coordination.
+	 */
+	osmRelease?: string
 	releases: ReleaseInfo[]
 }
 
@@ -197,6 +204,7 @@ export interface WireReleaseEntry extends Omit<ReleaseInfo, "hasFST" | "hasWOFDB
 export interface WireReleasesManifest {
 	locale: string
 	defaultVersion: string
+	osmRelease?: unknown
 	releases: WireReleaseEntry[]
 }
 
@@ -227,9 +235,17 @@ export function normalizeReleasesManifest(raw: WireReleasesManifest): ReleasesMa
 			? raw.defaultVersion
 			: (raw.releases.find((release) => runtimeSupports(release))?.version ?? raw.defaultVersion)
 
+	let osmRelease: string | undefined
+
+	if (raw.osmRelease !== undefined) {
+		assertOSMPlanetDate(raw.osmRelease, "releases.json osmRelease")
+		osmRelease = raw.osmRelease
+	}
+
 	return {
 		locale: raw.locale,
 		defaultVersion,
+		...(osmRelease ? { osmRelease } : {}),
 		releases: raw.releases.map(({ artifacts, ...r }) => ({
 			...r,
 			artifacts: readArtifactIntegrityTable(artifacts, r.version),

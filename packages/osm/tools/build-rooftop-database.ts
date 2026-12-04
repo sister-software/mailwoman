@@ -26,8 +26,14 @@
  *       --region europe/france/ile-de-france --vintage 2026-06-27
  */
 
-import { pathExists } from "@mailwoman/core/fs/readers/stat"
-import { scriptBuildCommand } from "@mailwoman/core/layers"
+import { sha256File } from "@mailwoman/core/crypto/hash"
+import { pathExists, statPath } from "@mailwoman/core/fs/readers/stat"
+import {
+	osmPlanetArtifactKey,
+	OSMPlanetArtifactKind,
+	recordOSMPlanetArtifact,
+	scriptBuildCommand,
+} from "@mailwoman/core/layers"
 import { parseArguments } from "@mailwoman/core/scripting/arguments"
 import { resolvePath } from "path-ts"
 
@@ -52,6 +58,9 @@ const { values } = parseArguments({
 		recover: { type: "boolean" },
 		"recover-radius-m": { type: "string" },
 		"source-url": { type: "string" },
+		"release-manifest": { type: "string" },
+		"planet-sha256": { type: "string" },
+		"previous-planet-date": { type: "string" },
 	},
 })
 
@@ -116,6 +125,44 @@ const counts = await buildRooftopDatabase({
 })
 
 const gap = counts.total > 0 ? ((counts.noStreet / counts.total) * 100).toFixed(1) : "0.0"
+
+if (values["release-manifest"]) {
+	const planetDate = values.release || extract.vintage || provenance.snapshotDate
+
+	if (!planetDate) {
+		throw new Error("--release-manifest requires a YYYY-MM-DD planet date via --release, --vintage, or extract receipt")
+	}
+
+	const planetSHA256 = values["planet-sha256"] || provenance.sourceSHA256
+	const fileStat = await statPath(output)
+	const outputSHA256 = await sha256File(output)
+	const upperCountry = country.toUpperCase()
+
+	const artifactPath = osmPlanetArtifactKey(planetDate, OSMPlanetArtifactKind.Address, {
+		country,
+		name: slug === country ? `address-points-${country}.db` : `address-points-${country}-${slug}.db`,
+	})
+
+	await recordOSMPlanetArtifact(resolvePath(values["release-manifest"]), {
+		planetDate,
+		planetSHA256,
+		createdAt,
+		previousPlanetDate: values["previous-planet-date"] ?? null,
+		artifact: {
+			kind: OSMPlanetArtifactKind.Address,
+			country: upperCountry,
+			path: artifactPath,
+			sha256: outputSHA256,
+			bytes: fileStat.size,
+			rowCount: counts.written,
+			coverageSummary: {
+				[upperCountry]: { rowCount: counts.written },
+			},
+		},
+	})
+
+	console.error(`[osm] recorded ${artifactPath} in ${values["release-manifest"]}`)
+}
 
 console.error(
 	`[osm] DONE ${output}\n` +

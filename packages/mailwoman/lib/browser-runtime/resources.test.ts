@@ -17,10 +17,17 @@ import { postcodeAnchorFilesOf, postcodePrefixFilesOf } from "#browser-runtime/m
 import {
 	assetURL,
 	neuralClassifierLoadURLs,
+	OSM_RELEASE,
+	osmPlacesDatabaseKey,
+	osmReleaseManifestURL,
+	osmStreetTableKey,
 	PAIR_INDEX_VERSION,
 	pairIndexBaseURL,
 	pairIndexManifestURL,
 	pairIndexURLs,
+	streetExtractURL,
+	US_SITUS_EXTRACT_VERSION,
+	usSitusRemotePath,
 } from "#browser-runtime/resources"
 
 describe("pair-index URL construction", () => {
@@ -123,5 +130,31 @@ describe("postcodeAnchorFilesOf", () => {
 
 		expect(postcodeAnchorFilesOf({ hasAnchor: false })).toEqual([])
 		expect(postcodeAnchorFilesOf(null)).toEqual([])
+	})
+})
+
+describe("OSM_RELEASE key derivation and US situs dated prefix", () => {
+	test("derives places, street, and manifest keys from one OSM_RELEASE planet date", () => {
+		expect(OSM_RELEASE).toBe("2026-08-03")
+		expect(osmPlacesDatabaseKey()).toBe("osm-places/planet-2026-08-03/places-osm.db")
+		expect(osmPlacesDatabaseKey("2026-12-04")).toBe("osm-places/planet-2026-12-04/places-osm.db")
+		expect(osmStreetTableKey("2026-12-04", "gb")).toBe("osm-planet/2026-12-04/street/gb/streets.db")
+
+		expect(osmReleaseManifestURL("2026-12-04")).toBe(
+			"https://public.mailwoman.post/mailwoman/osm-planet/2026-12-04/release.json"
+		)
+	})
+
+	test("keeps legacy undated US situs paths by default and formats dated paths when a version is set", () => {
+		expect(US_SITUS_EXTRACT_VERSION).toBeNull()
+		expect(usSitusRemotePath("dc")).toBe("street/us/dc/situs.db")
+		expect(usSitusRemotePath("dc", "2026-12-04")).toBe("street/us/2026-12-04/dc/situs.db")
+		expect(streetExtractURL("dc", "situs")).toBe("https://public.mailwoman.post/mailwoman/street/us/dc/situs.db")
+
+		expect(streetExtractURL("dc", "situs", { usSitusVersion: "2026-12-04" })).toBe(
+			"https://public.mailwoman.post/mailwoman/street/us/2026-12-04/dc/situs.db"
+		)
+
+		expect(() => usSitusRemotePath("dc", "bad/version")).toThrow(/invalid version segment/)
 	})
 })

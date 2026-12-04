@@ -35,6 +35,42 @@ export async function sha256File(path: PathBuilderLike): Promise<string> {
 }
 
 /**
+ * Computes both byte length and lowercase hex SHA-256 across an async byte stream.
+ */
+export async function sha256Stream(
+	stream: AsyncIterable<Uint8Array>,
+	options?: { headBytes?: number }
+): Promise<{ bytes: number; sha256: string; head: Uint8Array }> {
+	const hash = createHash("sha256")
+	const headLimit = options?.headBytes ?? 0
+	const headParts: Uint8Array[] = []
+	let headCollected = 0
+	let bytes = 0
+
+	for await (const chunk of stream) {
+		bytes += chunk.byteLength
+		hash.update(chunk)
+
+		if (headCollected < headLimit) {
+			const take = Math.min(chunk.byteLength, headLimit - headCollected)
+
+			headParts.push(chunk.subarray(0, take))
+			headCollected += take
+		}
+	}
+
+	const head = new Uint8Array(headCollected)
+	let offset = 0
+
+	for (const part of headParts) {
+		head.set(part, offset)
+		offset += part.byteLength
+	}
+
+	return { bytes, sha256: hash.digest("hex"), head }
+}
+
+/**
  * SHA-256 of in-memory content, hex-encoded.
  */
 export function sha256Hex(data: string | NodeJS.ArrayBufferView | string[]): string {

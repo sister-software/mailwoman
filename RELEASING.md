@@ -1074,3 +1074,74 @@ and an E409 on a retry doesn't establish that the original upload failed.
 
 The current workflow publishes with `latest` during its package loop. Issue #1894 retains the work
 to advance that default only after the complete dependency set is installable.
+
+## OpenStreetMap planet releases (`OSM_RELEASE`)
+
+Every OpenStreetMap-derived artifact shares one planet date (`YYYY-MM-DD`): the staging Parquet set,
+per-country address-point databases, OpenStreetMap street tables, POI extracts, feature layers,
+`places-osm.db`, and vector tilesets. Non-OSM permissive layers (`OS Open Roads` in `STREET_TABLE_KEY`,
+Wikidata `LANDMARK_DATABASE_KEY`, `ADMIN_GAZETTEER_VERSION`, `WOF_POLYGONS_VERSION`,
+`POI_LAYER_VERSION`, `NATIONAL_STREET_EXTRACT_VERSION`, and US situs/interpolation extracts) keep their
+own source versions so zero-ODbL deployments continue resolving permissive datasets independently.
+
+### 1. Build artifacts and record `release.json`
+
+Each planet date keeps a manifest at `osm-planet/<YYYY-MM-DD>/release.json` validated by
+`@mailwoman/core/layers/planet-release`. Each consumer build merges its own output record into that file
+through `recordOSMPlanetArtifact` (or `--release-manifest <path> --planet-sha256 <hex>` on
+`packages/osm/tools/build-rooftop-database.ts` and `packages/mailwoman/tools/dev-tools/landmarks/osm/places.run.ts`):
+
+- `planetDate`: source planet date (`YYYY-MM-DD`).
+- `planetSHA256`: 64-character lowercase hex SHA-256 of the source planet PBF.
+- `createdAt`: ISO-8601 UTC timestamp of the last manifest write.
+- `previousPlanetDate`: the currently live planet date (`YYYY-MM-DD`), or `null` for an initial release.
+- `retentionCount`: `1` (keep one previous planet date readable beside the current release).
+- `artifacts`: deterministic list of `{ kind, country?, path, sha256, bytes, rowCount, coverageSummary? }`.
+
+### 2. Verify before flipping (`mailwoman release verify <date>`)
+
+Run the pre-flip verifier against the staged directory or target bucket before changing `OSM_RELEASE`:
+
+```sh
+mailwoman release verify 2026-12-04 \
+  --root /path/to/staged-osm-release \
+  --max-coverage-drop 0.02
+```
+
+For remote bucket checks, pass `--root https://public.mailwoman.post/mailwoman` (or the private bucket
+origin). The command exits `0` when every check passes and `1` when any check fails:
+
+1. Validates `release.json` against `parseOSMPlanetReleaseManifest` and confirms `planetDate` matches.
+2. Verifies every declared artifact exists and matches its recorded `bytes` and `sha256`.
+3. For local SQLite artifacts, opens each file read-only, validates `layer_manifest` (including
+   `source_snapshot_date` when present), confirms exact domain-table `rowCount`, and executes a keyed
+   lookup probe (`address_point`, `landmark_name`, `street`/`street_name`/`street_segment`, `poi`, or
+   feature domain table). For `.pmtiles` artifacts, checks the `PMTiles` header magic.
+4. Loads `previousPlanetDate`'s `release.json` and refuses the release if any `(kind, country)` drops by
+   more than `--max-coverage-drop` (default `0.02`, 2%).
+
+### 3. Atomic version flip and retention rule
+
+Never overwrite a live date's objects in place. Browser and Worker byte-range caches key by URL and byte
+offset, so an in-place rewrite serves torn SQLite pages to clients holding cached chunks.
+
+1. Upload every artifact for the new planet date under its dated prefix beside the live date.
+2. Re-run `mailwoman release verify <new-date>` against the bucket and require exit `0`.
+3. Flip `OSM_RELEASE` in `packages/mailwoman/lib/browser-runtime/resources.ts` (and `osmRelease` in the
+   published browser `releases.json`) in one change, then deploy the Workers and site.
+   `packages/gazetteer-worker/lib/services.ts` derives `OSM_PLACES_DATABASE_KEY` from `OSM_RELEASE` while
+   keeping `STREET_TABLE_KEY` pinned to the permissive `OS Open Roads` build.
+4. Retain `previousPlanetDate` readable in R2 for one full release cycle (`retentionCount: 1`). Prune
+   planet dates older than `previousPlanetDate` only after the next swap finishes and caches drain.
+
+### 4. US situs dated-prefix migration (`US_SITUS_EXTRACT_VERSION`)
+
+US state situs extracts currently live at the legacy undated key `street/us/<slug>/situs.db`. Both
+`streetExtractURL` in `packages/mailwoman/lib/browser-runtime/resources.ts` and `BUNDLES.us` in
+`packages/mailwoman/lib/data/published/bundles.ts` route through `usSitusRemotePath(slug)`, controlled
+by `US_SITUS_EXTRACT_VERSION`:
+
+1. Upload rebuilt US state situs databases under `street/us/<YYYY-MM-DD>/<slug>/situs.db` without
+   removing the existing `street/us/<slug>/situs.db` objects.
+2. Set `US_SITUS_EXTRACT_VERSION = "<YYYY-MM-DD>"` in `packages/mailwoman/lib/browser-runtime/resources.ts`.
+3. Retain the legacy undated objects for one cycle while cached browser sessions drain, then prune them.

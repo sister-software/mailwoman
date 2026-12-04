@@ -700,3 +700,51 @@ unopenable. For a read manifest it states the license, the obligations `summariz
 source with the location its owning package records. The owners' tables are joined in
 `packages/mailwoman/lib/data/terms/source-locations.ts`, and `resolveLayerTerms` in `@mailwoman/core/layers/provenance`
 turns manifests into license and source links for both the report and the OGC adapter.
+
+## Planet-date versioning for OpenStreetMap layers (`release.json`)
+
+Every OpenStreetMap-derived layer built from one planet snapshot shares that planet's `YYYY-MM-DD` date
+across staging Parquet files, per-country address-point layers, OpenStreetMap street tables, POI layers,
+feature collections, `places-osm.db`, and vector tilesets. Permissive non-OSM layers (`OS Open Roads`
+street tables, Wikidata landmarks, the admin candidate gazetteer, Who's On First polygons, Overture POI,
+and public address extracts) keep their own source versions so zero-ODbL deployments resolve them
+without depending on an ODbL planet cycle.
+
+### Release manifest schema
+
+`@mailwoman/core/layers/planet-release` defines the validated `release.json` document stored at
+`osm-planet/<planetDate>/release.json` and `@mailwoman/core/layers/planet-release-io` reads, writes, and
+merges entries on disk. Each consumer build appends or updates its own entry through
+`recordOSMPlanetArtifact` without overwriting sibling consumers, and the merger refuses inputs whose
+`planetDate` or `planetSHA256` disagrees with the file already on disk.
+
+| Field                | Type                  | Constraint                                                                                                                                                                                                       |
+| -------------------- | --------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `planetDate`         | `string`              | Valid ISO calendar date (`YYYY-MM-DD`).                                                                                                                                                                          |
+| `planetSHA256`       | `string`              | 64 lowercase hexadecimal characters matching the source planet PBF.                                                                                                                                              |
+| `createdAt`          | `string`              | ISO-8601 UTC timestamp of the manifest write.                                                                                                                                                                    |
+| `previousPlanetDate` | `string \| null`      | Valid `YYYY-MM-DD` earlier than `planetDate`, or `null` on an initial release.                                                                                                                                   |
+| `retentionCount`     | `number`              | Positive safe integer, defaulting to `1` (`OSM_PLANET_RETENTION_COUNT`).                                                                                                                                         |
+| `artifacts`          | `OSMPlanetArtifact[]` | Unique relative `path`, `kind` (`staging`, `address`, `street`, `poi`, `feature`, `places`, `tiles`), optional ISO alpha-2 `country`, `sha256`, `bytes`, `rowCount`, and optional per-country `coverageSummary`. |
+
+### Pre-flip verification and retention
+
+Because browser and Worker byte-range caches key cached chunks by URL and offset, a rebuilt artifact is
+always published beside the previous date under its new dated prefix and never overwritten in place.
+Before flipping `OSM_RELEASE` in `packages/mailwoman/lib/browser-runtime/resources.ts` (and `osmRelease`
+in the browser `releases.json`), operators run `mailwoman release verify <planetDate>`:
+
+1. Validates `release.json` strictly with zero partial reads.
+2. Confirms every declared artifact exists and matches its recorded `bytes` and `sha256`.
+3. Opens local SQLite layers read-only, validates `layer_manifest` (including `source_snapshot_date`
+   when recorded), checks exact domain-table `rowCount`, and executes a keyed lookup probe per artifact
+   kind (and verifies the `PMTiles` magic header for tilesets).
+4. Compares per-country coverage against `previousPlanetDate`'s `release.json` and fails if any
+   `(kind, country)` drops by more than `--max-coverage-drop` (default `0.02`, 2%).
+
+Once verification exits `0`, flipping `OSM_RELEASE` swaps all OpenStreetMap-derived Worker and browser
+consumers together. The bucket retains `previousPlanetDate` readable for one full release cycle
+(`retentionCount = 1`) so in-flight range sessions finish without torn pages before older dates are pruned. Public US
+situs extracts follow the same prepare-beside-and-swap rule via `US_SITUS_EXTRACT_VERSION` and
+`usSitusRemotePath`, migrating from `street/us/<slug>/situs.db` to
+`street/us/<version>/<slug>/situs.db` once uploaded.

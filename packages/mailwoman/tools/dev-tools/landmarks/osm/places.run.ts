@@ -9,8 +9,18 @@
  *   <yyyy-mm-dd> [--countries us,vn] [--opensearch http://127.0.0.1:9201] [--out <path>]
  */
 
+import { sha256File } from "@mailwoman/core/crypto/hash"
 import { dataRootPath, databaseRootPath, wofReposPath } from "@mailwoman/core/data-root"
-import { createLayerManifestTable, LayerFreshnessPolicy, LayerTier, writeLayerManifest } from "@mailwoman/core/layers"
+import { statPath } from "@mailwoman/core/fs/readers/stat"
+import {
+	createLayerManifestTable,
+	LayerFreshnessPolicy,
+	LayerTier,
+	osmPlanetArtifactKey,
+	OSMPlanetArtifactKind,
+	recordOSMPlanetArtifact,
+	writeLayerManifest,
+} from "@mailwoman/core/layers"
 import { parseArguments } from "@mailwoman/core/scripting/arguments"
 import { stringifyJSON } from "@mailwoman/core/values/json"
 import { resolveWOFRepo } from "@mailwoman/gazetteer/whosonfirst/extract-repo"
@@ -42,6 +52,9 @@ const { values } = parseArguments({
 		countries: { type: "string" },
 		opensearch: { type: "string" },
 		out: { type: "string" },
+		"release-manifest": { type: "string" },
+		"planet-sha256": { type: "string" },
+		"previous-planet-date": { type: "string" },
 	},
 })
 
@@ -87,6 +100,7 @@ interface PlaceBuildCounts {
 	documents: number
 	rows: number
 	outcomeRows: number
+	rowsByCountry: Record<string, number>
 }
 
 const counts = await buildSealedArtifact<LandmarkDatabase, PlaceBuildCounts, PlaceBuildCounts>({
@@ -114,7 +128,7 @@ const counts = await buildSealedArtifact<LandmarkDatabase, PlaceBuildCounts, Pla
 			"INSERT OR REPLACE INTO record_outcome (qid, outcome_id, contested) VALUES (?, ?, ?)"
 		)
 
-		const tally: PlaceBuildCounts = { documents: 0, rows: 0, outcomeRows: 0 }
+		const tally: PlaceBuildCounts = { documents: 0, rows: 0, outcomeRows: 0, rowsByCountry: {} }
 
 		let page = await post("/photon/_search?scroll=5m", {
 			size: 5000,
@@ -135,6 +149,12 @@ const counts = await buildSealedArtifact<LandmarkDatabase, PlaceBuildCounts, Pla
 				for (const row of rows) {
 					tally.rows++
 					insert.run(...LANDMARK_NAME_COLUMNS.map((column) => row[column]))
+
+					const country = row.country?.toUpperCase()
+
+					if (country && /^[A-Z]{2}$/u.test(country)) {
+						tally.rowsByCountry[country] = (tally.rowsByCountry[country] ?? 0) + 1
+					}
 				}
 
 				const key = osmPlaceKey(hit._source)
@@ -180,6 +200,35 @@ const counts = await buildSealedArtifact<LandmarkDatabase, PlaceBuildCounts, Pla
 		return tally
 	},
 })
+
+if (values["release-manifest"]) {
+	if (!values["planet-sha256"]) {
+		throw new Error("--release-manifest requires --planet-sha256 <64-hex-sha256>")
+	}
+
+	const fileStat = await statPath(out)
+	const outputSHA256 = await sha256File(out)
+	const artifactPath = osmPlanetArtifactKey(values.vintage, OSMPlanetArtifactKind.Places)
+
+	const coverageSummary = Object.fromEntries(
+		Object.entries(counts.rowsByCountry).map(([country, rowCount]) => [country, { rowCount }])
+	)
+
+	await recordOSMPlanetArtifact(resolvePath(values["release-manifest"]), {
+		planetDate: values.vintage,
+		planetSHA256: values["planet-sha256"],
+		createdAt: new Date().toISOString(),
+		previousPlanetDate: values["previous-planet-date"] ?? null,
+		artifact: {
+			kind: OSMPlanetArtifactKind.Places,
+			path: artifactPath,
+			sha256: outputSHA256,
+			bytes: fileStat.size,
+			rowCount: counts.rows,
+			...(Object.keys(coverageSummary).length ? { coverageSummary } : {}),
+		},
+	})
+}
 
 console.log(
 	`wrote ${out.toString()}: ${counts.documents} documents, ${counts.rows} name rows, ` +
