@@ -110,6 +110,7 @@ impl ZoomTimes {
 /// Counts from a build.
 #[derive(Debug, Default)]
 pub struct BuildReport {
+	pub pass2: Option<hrt_osm::Pass2Counts>,
 	pub render: RenderCounts,
 	pub records: u64,
 	pub tiles: u64,
@@ -378,6 +379,20 @@ pub fn build(
 	scratch: &Path,
 	profile: &impl Profile,
 ) -> io::Result<BuildReport> {
+	build_with_observer(input, bounds, extra_sources, output, scratch, profile, &|_| {})
+}
+
+/// Builds an archive while handing every OpenStreetMap `SourceFeature` from pass 2 to `on_osm_feature` in the same
+/// pass.
+pub fn build_with_observer(
+	input: Option<&Path>,
+	bounds: Option<[f64; 4]>,
+	extra_sources: &[ExtraSource],
+	output: &Path,
+	scratch: &Path,
+	profile: &impl Profile,
+	on_osm_feature: &(impl Fn(&hrt_osm::SourceFeature<'_>) + Sync),
+) -> io::Result<BuildReport> {
 	let progress = Progress::start();
 	let state = match input {
 		Some(input) => {
@@ -405,18 +420,21 @@ pub fn build(
 		failure: &failure,
 	};
 
+	let mut pass2_counts = None;
 	if let (Some(input), Some(state)) = (input, &state) {
 		progress.stage("pass 2: OSM features", "features");
-		pass2(input, state, |source| {
+		let counts = pass2(input, state, |source| {
 			let _working = progress.working(match source.kind {
 				hrt_osm::ElementKind::Node => Work::Node(source.id),
 				hrt_osm::ElementKind::Way => Work::Way(source.id),
 				hrt_osm::ElementKind::Relation => Work::Relation(source.id),
 				hrt_osm::ElementKind::Other => Work::Other(source.id),
 			});
+			on_osm_feature(source);
 			emitter.emit(&profile.process(source));
 			progress.tick();
 		})?;
+		pass2_counts = Some(counts);
 	}
 	for source in extra_sources {
 		let unit = if source.format == SourceFormat::GeoParquet {
@@ -436,6 +454,7 @@ pub fn build(
 	}
 
 	let mut report = BuildReport {
+		pass2: pass2_counts,
 		render: render_counts.into_inner().unwrap(),
 		records: sorter.records(),
 		..BuildReport::default()

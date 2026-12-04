@@ -12,14 +12,19 @@
 use std::io;
 use std::path::Path;
 
+use geo::{Contains, Coord, LineString, MultiPolygon, Point, Polygon};
 use geos::{Geom as _, Geometry};
 use hrt_render::snap::to_geos;
 use hrt_render::Geom;
 
 struct Border {
 	country: String,
+	/// Officially assigned ISO 3166-1 alpha-2 code: maps exceptionally reserved sub-codes (`isoStatus: "excRes"`, such
+	/// as `FX` for Metropolitan France and `IC` for the Canary Islands) to their parent `country` code (`FR`, `ES`).
+	iso_country: String,
 	bounds: [f64; 4],
 	shape: Geometry,
+	geo_shape: MultiPolygon<f64>,
 }
 
 /// The border polygons, searched by bounding box and then by containment.
@@ -67,10 +72,19 @@ impl CountryCoder {
 			if country.trim().is_empty() {
 				continue;
 			}
-			let Some(polygons) = feature["geometry"]["coordinates"]
-				.as_array()
-				.and_then(|polygons| polygons.iter().map(polygon_rings).collect::<Option<Vec<_>>>())
-			else {
+			let iso_country = if properties["isoStatus"].as_str() == Some("excRes") {
+				properties["country"].as_str().unwrap_or(country.as_str()).to_owned()
+			} else {
+				country.clone()
+			};
+			let geometry_type = feature["geometry"]["type"].as_str().unwrap_or_default();
+			let Some(polygons) = (match geometry_type {
+				"MultiPolygon" => feature["geometry"]["coordinates"]
+					.as_array()
+					.and_then(|polygons| polygons.iter().map(polygon_rings).collect::<Option<Vec<_>>>()),
+				"Polygon" => polygon_rings(&feature["geometry"]["coordinates"]).map(|rings| vec![rings]),
+				_ => None,
+			}) else {
 				continue;
 			};
 			if polygons.is_empty() {
@@ -85,11 +99,27 @@ impl CountryCoder {
 					})
 					.collect(),
 			);
+			let geo_shape = MultiPolygon::new(
+				polygons
+					.iter()
+					.filter(|rings| !rings.is_empty())
+					.map(|rings| {
+						let to_line = |ring: &[[f64; 2]]| {
+							LineString::from(ring.iter().map(|&[x, y]| Coord { x, y }).collect::<Vec<_>>())
+						};
+						let exterior = to_line(&rings[0]);
+						let interiors = rings[1..].iter().map(|hole| to_line(hole)).collect();
+						Polygon::new(exterior, interiors)
+					})
+					.collect(),
+			);
 			let shape = to_geos(&geom).map_err(io::Error::other)?;
 			borders.push(Border {
 				country,
+				iso_country,
 				bounds: bounds_of(&polygons),
 				shape,
+				geo_shape,
 			});
 		}
 		Ok(CountryCoder { borders })
@@ -97,6 +127,20 @@ impl CountryCoder {
 
 	pub fn from_path(path: &Path) -> io::Result<Self> {
 		Self::from_geojson(&std::fs::read_to_string(path)?)
+	}
+
+	/// Returns the assigned ISO 3166-1 alpha-2 country code of the first border polygon containing `(lon, lat)`
+	/// degrees, without GEOS allocation. Exceptionally reserved codes (`isoStatus: "excRes"`, such as `FX` and `IC`)
+	/// resolve to their parent `country` (`FR`, `ES`).
+	pub fn country_code_point(&self, lon: f64, lat: f64) -> Option<&str> {
+		let point = Point::new(lon, lat);
+		self.borders
+			.iter()
+			.filter(|border| {
+				lon >= border.bounds[0] && lon <= border.bounds[2] && lat >= border.bounds[1] && lat <= border.bounds[3]
+			})
+			.find(|border| border.geo_shape.contains(&point))
+			.map(|border| border.iso_country.as_str())
 	}
 
 	/// Returns the country code of the first border polygon containing `geometry`, in longitude and latitude.
@@ -144,5 +188,37 @@ mod tests {
 			coder.country_code(&Geom::LineString(vec![[0.0, 0.0], [15.0, 1.0]])),
 			None
 		);
+		assert_eq!(coder.country_code_point(0.0, 0.0), Some("US"));
+		assert_eq!(coder.country_code_point(15.0, 1.0), None);
+	}
+
+	#[test]
+	fn point_lookup_respects_polygon_holes() {
+		let coder = CountryCoder::from_geojson(
+			r#"{"type":"FeatureCollection","features":[
+				{"type":"Feature","properties":{"iso1A2":"IT"},"geometry":{"type":"Polygon","coordinates":[
+					[[0,0],[10,0],[10,10],[0,10],[0,0]],
+					[[3,3],[7,3],[7,7],[3,7],[3,3]]
+				]}},
+				{"type":"Feature","properties":{"iso1A2":"SM"},"geometry":{"type":"Polygon","coordinates":[
+					[[3,3],[7,3],[7,7],[3,7],[3,3]]
+				]}}
+			]}"#,
+		)
+		.unwrap();
+		assert_eq!(coder.country_code_point(1.0, 1.0), Some("IT"));
+		assert_eq!(coder.country_code_point(5.0, 5.0), Some("SM"));
+	}
+
+	#[test]
+	fn point_lookup_maps_exceptionally_reserved_codes_to_assigned_country() {
+		let coder = CountryCoder::from_geojson(
+			r#"{"type":"FeatureCollection","features":[
+				{"type":"Feature","properties":{"iso1A2":"FX","country":"FR","isoStatus":"excRes"},"geometry":{"type":"Polygon","coordinates":[[[0,42],[8,42],[8,51],[0,51],[0,42]]]}}
+			]}"#,
+		)
+		.unwrap();
+		assert_eq!(coder.country_code_point(2.35, 48.85), Some("FR"));
+		assert_eq!(coder.country_code(&Geom::Point([2.35, 48.85])), Some("FX"));
 	}
 }

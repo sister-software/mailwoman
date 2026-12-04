@@ -13,17 +13,17 @@ crates as default members, because none of them links libtorch.
 
 ## Crates
 
-| Crate         | What it does                                                                                                                                    |
-| ------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
-| `hrt-pmtiles` | PMTiles v3 reading and writing: Hilbert tile ids, the header, directories with leaf directories, and deduplication.                             |
-| `hrt-e`       | Mapbox Vector Tile encoding and decoding: layers with interned keys and values, and zig-zag delta geometry commands.                            |
-| `hrt-osm`     | OpenStreetMap reading in Planetiler's two passes: packed node locations, way geometry and multipolygon assembly.                                |
-| `hrt-render`  | Planetiler's renderer: simplification, stripe clipping into tiles, polygon snapping, and MVT command encoding.                                  |
-| `hrt-sort`    | Planetiler's 64-bit tile, layer and sort-key order, an external merge sort, and grouping into tiles with label grids.                           |
-| `hrt-profile` | The basemap profile: the fork's `Matcher` rules, a `FeatureCollector`-style builder, OSM names with their `pgf:` encodings, merges, and layers. |
-| `hrt-sources` | Inputs other than OpenStreetMap: GeoPackage, zipped shapefile and Overture GeoParquet readers.                                                  |
-| `hrt-facade`  | Building facade styles for the compact building tiles, ported from Arnis: category, era, region, materials, window rhythm and ground floor.     |
-| `hrt-cli`     | The `hrt` program: the build pipeline, `render-dump`, `basemap-test`, `clock` (the archive comparison) and `record`.                            |
+| Crate         | What it does                                                                                                                                |
+| ------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
+| `hrt-pmtiles` | PMTiles v3 reading and writing: Hilbert tile ids, the header, directories with leaf directories, and deduplication.                         |
+| `hrt-e`       | Mapbox Vector Tile encoding and decoding: layers with interned keys and values, and zig-zag delta geometry commands.                        |
+| `hrt-osm`     | OpenStreetMap reading in Planetiler's two passes: packed node locations, way geometry and multipolygon assembly.                            |
+| `hrt-render`  | Planetiler's renderer: simplification, stripe clipping into tiles, polygon snapping, and MVT command encoding.                              |
+| `hrt-sort`    | Planetiler's 64-bit tile, layer and sort-key order, an external merge sort, and grouping into tiles with label grids.                       |
+| `hrt-profile` | The basemap profile (rules, builder, OSM names with `pgf:` encodings, merges, layers) and the single-pass `extract` Parquet staging module. |
+| `hrt-sources` | Inputs other than OpenStreetMap: GeoPackage, zipped shapefile and Overture GeoParquet readers.                                              |
+| `hrt-facade`  | Building facade styles for the compact building tiles, ported from Arnis: category, era, region, materials, window rhythm and ground floor. |
+| `hrt-cli`     | The `hrt` program: the build pipeline, `extract`, `render-dump`, `basemap-test`, `clock` (the archive comparison) and `record`.             |
 
 `hrt-profile` holds thirteen of the fork's fourteen layers. `water` comes from OpenStreetMap, Natural Earth and the
 prepared ocean polygons. `earth` comes from OpenStreetMap, Natural Earth and the prepared land polygons. `boundaries`
@@ -549,3 +549,79 @@ The unprofiled Java build's log records its temporary storage and largest tiles.
 10,997,053 tiles. Planetiler printed the archive size only as 4G, and `hrt`'s archive was 4,098,754,482 bytes. The largest
 gzipped tile was 13/7274/3224 in Tokyo, 1.3 MB, of which buildings were 2.8 MB before compression. By zoom, the largest
 gzipped tile grew from 14 kB at z0 to 246 kB at z9 and peaked at z13.
+
+## Single-pass OSM staging extraction
+
+`hrt extract` reads an `.osm.pbf` file through `hrt-osm`'s pass 1 and pass 2 once and writes raw OpenStreetMap
+features into ZSTD-compressed Parquet partitions under `<staging-dir>`:
+
+```sh
+cargo run --release -p hrt-cli -- extract input.osm.pbf staging/ borders=borders.json
+```
+
+Add `tiles=<output.pmtiles>` with optional `layer=<name>[,<name>]` (defaulting to all thirteen ported layers) and
+`basemap-test` options to build the PMTiles archive in the same pass 1 and pass 2 scan:
+
+```sh
+cargo run --release -p hrt-cli -- extract input.osm.pbf staging/ borders=borders.json \
+  tiles=basemap.pmtiles layer=roads,pois,places,buildings
+```
+
+### Partition layout and provenance
+
+Each matched feature lands in `kind=<address|road|poi|place|feature>/country=<cc>/part-<NNNNN>.parquet` using ZSTD
+level 3 compression, 65,536-row row groups, and a bounded-memory flush threshold (`flush-rows=`, default 131,072 rows
+per partition, 1,048,576 rows globally). Country assignment uses `CountryCoder::country_code_point` over `borders.json`,
+mapping exceptionally reserved sub-codes (`isoStatus: "excRes"`, such as `FX` for Metropolitan France and `IC` for the
+Canary Islands) to their assigned ISO 3166-1 alpha-2 country (`FR`, `ES`), falling back to 2-letter `addr:country` or
+`ISO3166-1` tags and then `xx`. Tag strings stay raw without normalization.
+
+Every run writes `staging-manifest.json` atomically at `<staging-dir>/staging-manifest.json` with the input filename,
+byte size, SHA-256 digest, PBF header bounds and replication snapshot timestamp, optional `borders.json` digest, git
+commit, pass 2 element counts, and exact row, file, and byte totals by kind and by country.
+
+### Parquet schemas
+
+- `kind=address`: `element_type`, `element_id`, `geometry_kind`, `country`, `lat`, `lon`, `h3_res9` (`UInt64`, H3 v4
+  resolution 9), `housenumber`, `housename`, `street`, `place`, `unit`, `flats`, `postcode`, `city`, `suburb`,
+  `subdistrict`, `district`, `province`, `state`, `country_tag`, `interpolation`, `name`, `is_building`, `tags_json`.
+  Matches features with non-empty `addr:housenumber` (including `building=*` ways without `addr:street` for downstream
+  street recovery) or `addr:interpolation`.
+- `kind=road`: `element_type`, `element_id`, `country`, `name`, `highway`, `ref_tag`, `start_lat`, `start_lon`,
+  `mid_lat`, `mid_lon`, `end_lat`, `end_lon`, `length_m`, `node_ids` (`List<Int64>`), `h3_res9`, `addr_postcode`,
+  `addr_city`, `tags_json`. Matches `highway=*` ways carrying `name`, `ref`, `alt_name`, `official_name`, `loc_name`,
+  or `int_name`.
+- `kind=poi`: `element_type`, `element_id`, `country`, `name`, `category`, `primary_tag`, `wikidata`, `brand_wikidata`,
+  `lat`, `lon`, `h3_res9`, `addr_housenumber`, `addr_street`, `addr_postcode`, `addr_city`, `tags_json`. Applies the
+  telecom and station tag rules from `packages/osm/sdk/extract/poi.ts` first, followed by primary POI classes and named
+  secondary classes.
+- `kind=place`: `element_type`, `element_id`, `country`, `place`, `admin_level`, `boundary`, `name`, `wikidata`,
+  `population`, `lat`, `lon`, `bbox_w`, `bbox_s`, `bbox_e`, `bbox_n`, `h3_res9`, `tags_json`. Matches `place=*`
+  elements and `boundary=administrative` polygons or named features.
+- `kind=feature`: `collection`, `element_type`, `element_id`, `geometry_kind`, `country`, `name`, `kind_tag`, `lat`,
+  `lon`, `bbox_w`, `bbox_s`, `bbox_e`, `bbox_n`, `h3_res9`, `tags_json`. Rule-table collections for `power`, `telecom`,
+  `pipeline`, `railway`, and `aeroway`.
+
+### Monaco and Luxembourg parity
+
+Measured on 2026-12-04 against `packages/osm/sdk/extract.ts` (`extractAddrPoints`, GDAL `ogr2ogr`) on Geofabrik's
+`monaco-latest.osm.pbf` (707,101 bytes, SHA-256 `d104a316…`) and `luxembourg-latest.osm.pbf` (48,074,956 bytes, SHA-256
+`6fcd3e67…`) with `borders.json` (610,018 bytes, SHA-256 `fed54bf3…`):
+
+| Extract    | `extract.ts` rows | `hrt extract` address rows | Matched `extract.ts` rows | Median coord diff | `extract.ts` wall | `hrt extract` wall (all 5 kinds) |
+| ---------- | ----------------: | -------------------------: | ------------------------: | ----------------: | ----------------: | -------------------------------: |
+| Monaco     |               476 |                        478 |             476 (100.00%) |           0.020 m |            157 ms |                            64 ms |
+| Luxembourg |           171,726 |                    171,892 |         171,726 (100.00%) |           0.018 m |          5,847 ms |                         1,750 ms |
+
+Every row `extractAddrPoints` produced matched in `hrt extract` (0 missing in either extract). The extra 2 rows in
+Monaco and 166 rows in Luxembourg are closed ways without `building=*` (163 in Luxembourg, 2 in Monaco), open ways with
+`addr:housenumber` (2 in Luxembourg), and 1 multipolygon relation that GDAL's default `osmconf.ini` places outside its
+`points` and `multipolygons` layers. On Monaco, combined `hrt extract ... tiles=monaco.pmtiles layer=roads,pois,places,buildings`
+ran in 210 ms, extracted the same 3,087 rows across all five kinds, and produced all 35 tiles byte-identical to
+standalone `hrt basemap-test` under `hrt clock`.
+
+Luxembourg staging size across all 261,881 rows was 14,482,284 bytes (13.81 MiB) across `be`, `de`, `fr`, and `lu`:
+`address` 6,744,303 bytes (39.24 bytes/row), `road` 4,564,326 bytes (122.86 bytes/row), `poi` 2,318,558 bytes (57.99
+bytes/row), `place` 319,541 bytes (85.99 bytes/row), and `feature` 535,556 bytes (58.58 bytes/row). Luxembourg's measured
+bytes/row project a planet staging footprint of 7.26 GB for 185M addresses, 33.05 GB for 269M roads, and
+3.48 GB for 60M POIs (43.79 GB combined for those three kinds).
