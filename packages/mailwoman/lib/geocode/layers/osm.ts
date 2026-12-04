@@ -18,7 +18,9 @@ import {
 } from "@mailwoman/core/layers"
 import { parseObligationRefusals } from "@mailwoman/license/refusals"
 import type { OSMRegionDatabaseProvider } from "@mailwoman/osm/region-database-provider"
+import type { StreetTableCentroidLookup } from "@mailwoman/resolver-wof-sqlite/labels/street/table/centroid"
 import type { LandmarkSqliteLookup } from "@mailwoman/resolver-wof-sqlite/landmark"
+import type { POILookup } from "@mailwoman/resolver-wof-sqlite/poi"
 import { DatabaseClient } from "@mailwoman/sqlite/client"
 import { resolvePathBuilder, type PathBuilderLike } from "path-ts"
 
@@ -53,6 +55,27 @@ export function isNationalAddressPointArtifact(manifest: ArtifactManifest): bool
  */
 export const OSM_PLACES_DATABASE_FILE = "places-osm.db"
 
+const OSM_STREETS_DATABASE_FILE = "streets.db"
+const OSM_POI_DATABASE_FILE = "poi-osm.db"
+
+async function assertOSMLayerAccepted(path: PathBuilderLike): Promise<void> {
+	const refuse = parseObligationRefusals([$public.MAILWOMAN_REFUSE_OBLIGATIONS ?? ""])
+
+	if (!refuse.length) return
+
+	using db = new DatabaseClient<never>(path, { readOnly: true })
+	const read = await probeLayerManifest(db)
+
+	if (read.state === LayerManifestState.Absent) {
+		throw new Error(
+			`MAILWOMAN_REFUSE_OBLIGATIONS is set, and ${path} can't be checked against it: ${read.reason}. ` +
+				"Rebuild the layer, or unset MAILWOMAN_REFUSE_OBLIGATIONS."
+		)
+	}
+
+	assertLayerObligationsAccepted(read.manifest, path.toString(), refuse)
+}
+
 /**
  * Opens the OpenStreetMap place layer an operator built, or returns `null` when none is built.
  *
@@ -63,25 +86,46 @@ export async function openOSMPlaces(dataRoot: PathBuilderLike): Promise<Landmark
 
 	if (!(await pathExists(path))) return null
 
-	const refuse = parseObligationRefusals([$public.MAILWOMAN_REFUSE_OBLIGATIONS ?? ""])
-
-	if (refuse.length) {
-		using db = new DatabaseClient<never>(path, { readOnly: true })
-		const read = await probeLayerManifest(db)
-
-		if (read.state === LayerManifestState.Absent) {
-			throw new Error(
-				`MAILWOMAN_REFUSE_OBLIGATIONS is set, and ${path} can't be checked against it: ${read.reason}. ` +
-					"Rebuild the layer, or unset MAILWOMAN_REFUSE_OBLIGATIONS."
-			)
-		}
-
-		assertLayerObligationsAccepted(read.manifest, path.toString(), refuse)
-	}
+	await assertOSMLayerAccepted(path)
 
 	const { LandmarkSqliteLookup } = await import("@mailwoman/resolver-wof-sqlite/landmark")
 
 	return new LandmarkSqliteLookup(path, "openstreetmap")
+}
+
+/**
+ * Opens the OpenStreetMap street table (`db/osm/streets.db`) as a `StreetCentroidLookup`,
+ * or returns `null` when absent.
+ *
+ * @throws When `MAILWOMAN_REFUSE_OBLIGATIONS` names a class of the layer's recorded license.
+ */
+export async function openOSMStreets(dataRoot: PathBuilderLike): Promise<StreetTableCentroidLookup | null> {
+	const path = databaseRootPath(dataRoot)("osm", OSM_STREETS_DATABASE_FILE)
+
+	if (!(await pathExists(path))) return null
+
+	await assertOSMLayerAccepted(path)
+
+	const { StreetTableCentroidLookup } = await import("@mailwoman/resolver-wof-sqlite/labels/street/table/centroid")
+
+	return new StreetTableCentroidLookup(path)
+}
+
+/**
+ * Opens the OpenStreetMap POI layer (`db/osm/poi-osm.db`), or returns `null` when absent.
+ *
+ * @throws When `MAILWOMAN_REFUSE_OBLIGATIONS` names a class of the layer's recorded license.
+ */
+export async function openOSMPOIs(dataRoot: PathBuilderLike): Promise<POILookup | null> {
+	const path = databaseRootPath(dataRoot)("osm", OSM_POI_DATABASE_FILE)
+
+	if (!(await pathExists(path))) return null
+
+	await assertOSMLayerAccepted(path)
+
+	const { POILookup } = await import("@mailwoman/resolver-wof-sqlite/poi")
+
+	return new POILookup({ databasePath: path })
 }
 
 /**

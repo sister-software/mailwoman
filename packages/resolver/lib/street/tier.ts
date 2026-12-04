@@ -4,7 +4,13 @@
 import { isFrenchStreetWord } from "@mailwoman/codex/fr"
 import { isStreetDirectionalToken } from "@mailwoman/codex/us"
 import { collectNodes, walkNodes, type AddressNode } from "@mailwoman/core/decoder"
-import type { AddressPointLookup, Ancestor, InterpolationLookup, StreetCentroidLookup } from "@mailwoman/core/resolver"
+import {
+	type AddressPointLookup,
+	type Ancestor,
+	type InterpolationLookup,
+	type StreetCentroidLookup,
+	wofIDFromPlaceID,
+} from "@mailwoman/core/resolver"
 import { WOFPrefix } from "@mailwoman/gazetteer/whosonfirst/placetypes/definition"
 import { SETTLEMENT_PLACETYPES } from "@mailwoman/gazetteer/whosonfirst/placetypes/specificity"
 import type { LatLonBounds } from "@mailwoman/spatial"
@@ -378,6 +384,8 @@ export function applyStreetCentroid(
 
 	const adminValues: string[] = []
 	const resolvedCountries: string[] = []
+	const resolvedPlaceIDs: number[] = []
+	let anchorNear: { lat: number; lon: number } | undefined
 
 	for (const n of walkNodes(roots)) {
 		if (n.tag === "street" && !streetNode) {
@@ -398,6 +406,18 @@ export function applyStreetCentroid(
 
 		if ((n.tag === "region" || n.tag === "locality" || n.tag === "dependent_locality") && n.value.trim()) {
 			adminValues.push(n.value.trim())
+		}
+
+		if (n.tag === "dependent_locality" || n.tag === "locality" || n.tag === "region" || n.tag === "postcode") {
+			const wofID = wofIDFromPlaceID(n.placeID ?? null)
+
+			if (wofID != null && !resolvedPlaceIDs.includes(wofID)) {
+				resolvedPlaceIDs.push(wofID)
+			}
+
+			if (!anchorNear && n.lat != null && n.lon != null) {
+				anchorNear = { lat: n.lat, lon: n.lon }
+			}
 		}
 
 		const rc = (n.metadata?.["resolver_country"] as string | undefined)?.trim().toLowerCase()
@@ -459,17 +479,26 @@ export function applyStreetCentroid(
 		}
 	}
 
+	const spatialScope = {
+		...(resolvedPlaceIDs.length ? { places: resolvedPlaceIDs } : {}),
+		...(anchorNear ? { near: anchorNear } : {}),
+	}
+
 	for (const lookup of lookups) {
 		for (const street of thoroughfares) {
-			let hit = postcode ? lookup.find({ street, postcode }) : null
+			let hit = postcode ? lookup.find({ street, postcode, ...spatialScope }) : null
 			let matchedCommune: string | null = null
 
 			for (let i = 0; !hit && i < communes.length; i++) {
-				hit = lookup.find({ street, locality: communes[i]! })
+				hit = lookup.find({ street, locality: communes[i]!, ...spatialScope })
 
 				if (hit) {
 					matchedCommune = communes[i] ?? null
 				}
+			}
+
+			if (!hit && !postcode && !communes.length && (resolvedPlaceIDs.length || anchorNear)) {
+				hit = lookup.find({ street, ...spatialScope })
 			}
 
 			if (!hit) continue

@@ -11,7 +11,7 @@ import type { PolygonDatabase } from "@mailwoman/resolver-wof-sqlite/schema/poly
 import { DatabaseClient } from "@mailwoman/sqlite/client"
 import { describe, expect, it } from "vitest"
 
-import { assignWOFToStaging } from "#tools/pipeline/staging/assign-wof"
+import { assignWOFToStaging, resolveDefaultBoundariesPath } from "#tools/pipeline/staging/assign-wof"
 import { BoundaryRegressionError, WOF_ASSIGNMENT_MANIFEST_FILE } from "#tools/pipeline/staging/manifest"
 
 const rectPolygon = (minLon: number, minLat: number, maxLon: number, maxLat: number) => ({
@@ -225,5 +225,37 @@ describe("assignWOFToStaging", () => {
 		).rejects.toThrow(BoundaryRegressionError)
 
 		expect(await pathExists(regressedOut(WOF_ASSIGNMENT_MANIFEST_FILE))).toBe(false)
+	})
+})
+
+describe("resolveDefaultBoundariesPath", () => {
+	it("prefers wof-polygons.db, falls back to the latest wof-polygons-world*.db, and refuses absent polygons unless --allow-bbox-only", async () => {
+		await using dir = await temporaryDirectory("wof-boundaries-resolve-")
+		const wofDir = dir.path("wof")
+
+		await makeDirectories(wofDir)
+
+		// A regional polygon database doesn't satisfy the global default, so resolution throws with the searched paths.
+		await writeLocalJSONFileAtomically({}, wofDir("wof-polygons-us-full.db"))
+
+		await expect(resolveDefaultBoundariesPath(wofDir)).rejects.toThrow(/wof-polygons\.db/)
+
+		expect(await resolveDefaultBoundariesPath(wofDir, { allowBboxOnly: true })).toBeUndefined()
+
+		// Auto-resolves the latest dated wof-polygons-world*.db file.
+		await writeLocalJSONFileAtomically({}, wofDir("wof-polygons-world-t0001.db"))
+		await writeLocalJSONFileAtomically({}, wofDir("wof-polygons-world-t0001-2026-11-25.db"))
+
+		expect(await resolveDefaultBoundariesPath(wofDir)).toBe(wofDir("wof-polygons-world-t0001-2026-11-25.db").toString())
+
+		// Prefers canonical wof-polygons.db when present.
+		await writeLocalJSONFileAtomically({}, wofDir("wof-polygons.db"))
+
+		expect(await resolveDefaultBoundariesPath(wofDir)).toBe(wofDir("wof-polygons.db").toString())
+
+		// Refuses missing explicit --boundaries path.
+		await expect(
+			resolveDefaultBoundariesPath(wofDir, { explicitPath: wofDir("missing.db").toString() })
+		).rejects.toThrow(/missing\.db/)
 	})
 })

@@ -93,6 +93,12 @@ export interface StagingOSMPlaceInput {
 	lon: number
 	wikidata: string | null
 	tagsJSON: string
+	/**
+	 * Row kind stored in `landmark_name` (`"venue"` for POIs and islands, `"settlement"` for place rows).
+	 *
+	 * @defaultValue `"venue"`
+	 */
+	kind?: "venue" | "settlement"
 }
 
 /**
@@ -241,7 +247,7 @@ export function stagingRowToLandmarkNameRows(input: StagingOSMPlaceInput): Landm
 			name_key: key,
 			qid,
 			name: extracted.displayName,
-			kind: "venue",
+			kind: input.kind ?? "venue",
 			country,
 			latitude: input.lat,
 			longitude: input.lon,

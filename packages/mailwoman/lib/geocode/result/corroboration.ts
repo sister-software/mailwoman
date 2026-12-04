@@ -601,10 +601,10 @@ export function configureTierSources(
 /**
  * Provenance stamp for an OpenStreetMap POI match.
  */
-export function osmPOICoordinateSource(country: string): CoordinateSource {
+export function osmPOICoordinateSource(country: string, release: string | null = null): CoordinateSource {
 	const cc = country.trim().toLowerCase()
 
-	return { source: /^[a-z]{2}$/u.test(cc) ? `openstreetmap:${cc}` : "openstreetmap:planet", release: null }
+	return { source: /^[a-z]{2}$/u.test(cc) ? `openstreetmap:${cc}` : "openstreetmap:planet", release }
 }
 
 /**
@@ -614,12 +614,14 @@ export function selectVenueSourceMatch<T extends { latitude: number; longitude: 
 	overtureMatch: { entity: T } | null
 	osmMatch: { entity: T } | null
 	sourceOrder: SourceOrder
+	overtureRelease?: string | null
+	osmRelease?: string | null
 	onCorroboration?: (record: SourceCorroboration) => void
 }): { winnerIsOSM: boolean; coordinateSource: CoordinateSource | null } {
-	const { overtureMatch, osmMatch, sourceOrder, onCorroboration } = options
+	const { overtureMatch, osmMatch, sourceOrder, overtureRelease = null, osmRelease = null, onCorroboration } = options
 	const osmFirst = isOSMFirstOrder(sourceOrder)
-	const overtureSource: CoordinateSource = { source: "overture:places", release: null }
-	const osmSource = osmMatch ? osmPOICoordinateSource(osmMatch.entity.country) : null
+	const overtureSource: CoordinateSource = { source: "overture:places", release: overtureRelease }
+	const osmSource = osmMatch ? osmPOICoordinateSource(osmMatch.entity.country, osmRelease) : null
 
 	const endpoint = (entity: T, source: CoordinateSource): CorroborationEndpoint => ({
 		source,

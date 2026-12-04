@@ -9,7 +9,7 @@
  * Usage:
  *   node packages/mailwoman/tools/dev-tools/osm/assign-wof-staging.run.ts \
  *     --staging <staging-dir> --out <enriched-dir> \
- *     [--candidate <candidate.db>] [--boundaries <wof-polygons.db>] \
+ *     [--candidate <candidate.db>] [--boundaries <wof-polygons.db>] [--allow-bbox-only] \
  *     [--admin <admin-global-priority.db>] [--countries lu,fr] \
  *     [--memory-gb 4] [--threads 4] \
  *     [--previous-manifest <prev/wof-assignment-manifest.json>] \
@@ -18,7 +18,10 @@
 
 import { pathExists } from "@mailwoman/core/fs/readers/stat"
 import { extractDelimited, parseArguments } from "@mailwoman/core/scripting/arguments"
-import { assignWOFToStaging } from "@mailwoman/gazetteer/tools/pipeline/staging/assign-wof"
+import {
+	assignWOFToStaging,
+	resolveDefaultBoundariesPath,
+} from "@mailwoman/gazetteer/tools/pipeline/staging/assign-wof"
 import { BoundaryRegressionError } from "@mailwoman/gazetteer/tools/pipeline/staging/manifest"
 import { wofDatabasePath } from "@mailwoman/resolver-wof-sqlite/paths"
 
@@ -30,6 +33,7 @@ const { values } = parseArguments({
 		out: { type: "string" },
 		candidate: { type: "string" },
 		boundaries: { type: "string" },
+		"allow-bbox-only": { type: "boolean" },
 		admin: { type: "string" },
 		countries: { type: "string" },
 		"memory-gb": { type: "string" },
@@ -44,7 +48,7 @@ const { values } = parseArguments({
 if (values.help || !values.staging || !values.out) {
 	console.error(
 		"usage: node assign-wof-staging.run.ts --staging <dir> --out <dir> " +
-			"[--candidate <path>] [--boundaries <path>] [--admin <path>] " +
+			"[--candidate <path>] [--boundaries <path>] [--allow-bbox-only] [--admin <path>] " +
 			"[--countries <cc,cc>] [--memory-gb <n>] [--threads <n>] " +
 			"[--previous-manifest <path>] [--max-boundary-drop <pp>] [--min-regression-rows <n>]"
 	)
@@ -53,8 +57,12 @@ if (values.help || !values.staging || !values.out) {
 }
 
 const candidatePath = values.candidate ?? wofDatabasePath("candidate.db").toString()
-const defaultBoundaries = wofDatabasePath("wof-polygons.db").toString()
-const boundariesPath = values.boundaries ?? ((await pathExists(defaultBoundaries)) ? defaultBoundaries : undefined)
+
+const boundariesPath = await resolveDefaultBoundariesPath(wofDatabasePath(), {
+	explicitPath: values.boundaries,
+	allowBboxOnly: values["allow-bbox-only"] === true,
+})
+
 const defaultAdmin = wofDatabasePath("admin-global-priority.db").toString()
 const adminPath = values.admin ?? ((await pathExists(defaultAdmin)) ? defaultAdmin : undefined)
 

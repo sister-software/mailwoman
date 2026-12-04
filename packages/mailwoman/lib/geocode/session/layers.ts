@@ -16,7 +16,7 @@ import { dirname, resolvePath, type PathBuilderLike } from "path-ts"
 import type { LayerCatalog } from "#data/catalog"
 import type { GeocodeDeps } from "#geocode/core"
 import { selectedStreetMorphologyPath } from "#geocode/layers/fst"
-import { openOSMPlaces } from "#geocode/layers/osm"
+import { openOSMPlaces, openOSMPOIs, openOSMStreets } from "#geocode/layers/osm"
 import { layerDatabasePath, resolveLayerDatabasePath } from "#geocode/layers/paths"
 import type { CoastalErosionRoute } from "#observations/coastal-route"
 import type { AuthorityDesignationRoute } from "#observations/flood-route"
@@ -48,12 +48,18 @@ export const LANDMARK_DATABASE_FILE = "landmarks.db"
 export interface ForkEntityProbe {
 	deps: Pick<
 		GeocodeDeps,
-		"poiLookup" | "isStreetGeneric" | "rowFitsVenueHead" | "isVenueCategoryWord" | "landmarks" | "osmPlaces"
+		| "poiLookup"
+		| "osmPOILookup"
+		| "osmStreetTable"
+		| "isStreetGeneric"
+		| "rowFitsVenueHead"
+		| "isVenueCategoryWord"
+		| "landmarks"
+		| "osmPlaces"
 	>
 
 	/**
-	 * The `poi.db` handle behind `deps.poiLookup`, kept separately because
-	 * `POIExecutorLookup` declares no disposal.
+	 * The database handles behind `deps`, kept separately because lookup interfaces declare no disposal.
 	 */
 	handle?: Disposable
 }
@@ -148,7 +154,12 @@ export async function loadForkEntityDeps(
 		}
 	}
 
-	if (options.forkEntity === false) return { deps: {} }
+	const osmStreets = await openOSMStreets(options.dataRoot)
+	const osmStreetDeps = osmStreets ? { osmStreetTable: () => osmStreets } : {}
+
+	if (options.forkEntity === false) {
+		return { deps: osmStreetDeps, ...(osmStreets ? { handle: osmStreets } : {}) }
+	}
 
 	// The landmark layer sits beside `poi.db` under the same convention as the stations layer, and answers without it.
 	const landmarkDBPath = resolvePath(dirname(layerDatabasePath(options.dataRoot, "poi")), LANDMARK_DATABASE_FILE)
@@ -157,19 +168,27 @@ export async function loadForkEntityDeps(
 		? new (await import("@mailwoman/resolver-wof-sqlite/landmark")).LandmarkSqliteLookup(landmarkDBPath)
 		: null
 
-	const osmPlaces = await openOSMPlaces(options.dataRoot)
+	const [osmPlaces, osmPOIs] = await Promise.all([openOSMPlaces(options.dataRoot), openOSMPOIs(options.dataRoot)])
 
-	const landmarkDeps = { ...(landmarkLayer ? { landmarks: landmarkLayer } : {}), ...(osmPlaces ? { osmPlaces } : {}) }
-
-	const landmarks = {
-		[Symbol.dispose]: () => {
-			landmarkLayer?.[Symbol.dispose]()
-			osmPlaces?.[Symbol.dispose]()
-		},
+	const baseDeps = {
+		...osmStreetDeps,
+		...(landmarkLayer ? { landmarks: landmarkLayer } : {}),
+		...(osmPlaces ? { osmPlaces } : {}),
+		...(osmPOIs ? { osmPOILookup: osmPOIs } : {}),
 	}
 
-	if (!paths.length) {
-		return { deps: landmarkDeps, handle: landmarks }
+	const disposeBase = (): void => {
+		osmStreets?.[Symbol.dispose]()
+		landmarkLayer?.[Symbol.dispose]()
+		osmPlaces?.[Symbol.dispose]()
+		osmPOIs?.[Symbol.dispose]()
+	}
+
+	if (!paths.length && !osmPOIs) {
+		return {
+			deps: baseDeps,
+			handle: { [Symbol.dispose]: disposeBase },
+		}
 	}
 
 	const [{ POILookup }, { loadStreetMorphologyFST }, { isVenueCategoryWord, rowFitsVenueHead }] = await Promise.all([
@@ -185,11 +204,18 @@ export async function loadForkEntityDeps(
 
 	return {
 		deps: {
-			poiLookup: { search: (query) => lookups.flatMap((lookup) => lookup.search(query)) },
+			...(lookups.length
+				? {
+						poiLookup: {
+							search: (query) => lookups.flatMap((lookup) => lookup.search(query)),
+							release: lookups[0]?.release ?? null,
+						},
+					}
+				: {}),
 			isStreetGeneric: (token: string) => morphology.matcher.walk([token]) !== null,
 			rowFitsVenueHead,
 			isVenueCategoryWord,
-			...landmarkDeps,
+			...baseDeps,
 		},
 		handle: {
 			[Symbol.dispose]: () => {
@@ -197,7 +223,7 @@ export async function loadForkEntityDeps(
 					lookup[Symbol.dispose]()
 				}
 
-				landmarks[Symbol.dispose]()
+				disposeBase()
 			},
 		},
 	}
