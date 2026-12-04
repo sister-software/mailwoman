@@ -8,6 +8,11 @@
  *   The version constants in this module select which path the runtime loads.
  */
 
+import {
+	osmPlanetArtifactKey,
+	OSMPlanetArtifactKind,
+	osmPlanetReleaseManifestKey,
+} from "@mailwoman/core/layers/planet-release"
 import type { FSTProvenance } from "@mailwoman/core/pipeline/client-result"
 
 import { fetchWithRetry } from "#browser-runtime/fetch"
@@ -114,12 +119,81 @@ export function sqliteRuntimeBaseURL(siteBaseURL: string): string {
 }
 
 /**
+ * Single OpenStreetMap planet date (`YYYY-MM-DD`) that versions every OpenStreetMap-derived artifact.
+ *
+ * Flip this constant after `mailwoman release verify <date>` passes so every Worker
+ * and browser consumer swaps to the new planet release together.
+ *
+ * Non-OSM permissive layers (`ADMIN_GAZETTEER_VERSION`, `WOF_POLYGONS_VERSION`,
+ * `POI_LAYER_VERSION`, `US_INTERPOLATION_EXTRACT_VERSION`, `US_SITUS_EXTRACT_VERSION`,
+ * and `NATIONAL_STREET_EXTRACT_VERSION`) keep their own source versions.
+ */
+export const OSM_RELEASE = "2026-08-03"
+
+/**
+ * Bucket-relative key of the OpenStreetMap places database for `planetDate`.
+ */
+export function osmPlacesDatabaseKey(planetDate: string = OSM_RELEASE): string {
+	return osmPlanetArtifactKey(planetDate, OSMPlanetArtifactKind.Places)
+}
+
+/**
+ * Bucket-relative key of an OpenStreetMap street table for `planetDate`.
+ *
+ * @public
+ */
+export function osmStreetTableKey(planetDate: string = OSM_RELEASE, country?: string): string {
+	return osmPlanetArtifactKey(planetDate, OSMPlanetArtifactKind.Street, country ? { country } : undefined)
+}
+
+/**
+ * URL of the planet-date `release.json` manifest for `planetDate`.
+ *
+ * @public
+ */
+export function osmReleaseManifestURL(planetDate: string = OSM_RELEASE): string {
+	return `${ASSET_BASE_URL}${osmPlanetReleaseManifestKey(planetDate)}`
+}
+
+/**
+ * Version prefix of the published US state situs extracts, or `null` while the bucket
+ * serves the legacy undated `street/us/<slug>/situs.db` layout.
+ *
+ * Set this to a `YYYY-MM-DD` version after uploading dated US situs extracts under
+ * `street/us/<version>/<slug>/situs.db` so browser range reads and `data pull` switch together.
+ */
+export const US_SITUS_EXTRACT_VERSION: string | null = null
+
+/**
+ * Bucket-relative path of one US state's situs extract.
+ *
+ * When `version` is set, returns `street/us/<version>/<slug>/situs.db`
+ * so browser range caches never read torn pages across rebuilds.
+ * When `version` is `null`, returns the legacy undated `street/us/<slug>/situs.db` path.
+ */
+export function usSitusRemotePath(slug: string, version: string | null = US_SITUS_EXTRACT_VERSION): string {
+	if (version !== null) {
+		if (!version.length || version.includes("/") || version.includes("\\") || version === "..") {
+			throw new Error(`usSitusRemotePath: invalid version segment "${version}"`)
+		}
+
+		return `street/us/${version}/${slug}/situs.db`
+	}
+
+	return `street/us/${slug}/situs.db`
+}
+
+/**
  * Returns a street-extract URL.
  *
  * National extracts and US state interpolation extracts use a dated path.
- * US state situs extracts use an undated path.
+ * US state situs extracts use {@linkcode usSitusRemotePath}.
  */
-export function streetExtractURL(slug: string, kind: "situs" | "interp"): string {
+export function streetExtractURL(
+	slug: string,
+	kind: "situs" | "interp",
+	options?: { usSitusVersion?: string | null }
+): string {
 	if (NATIONAL_STREET_SLUGS.has(slug)) {
 		return `${ASSET_BASE_URL}street/${slug}/${NATIONAL_STREET_EXTRACT_VERSION}/${kind}.db`
 	}
@@ -128,7 +202,7 @@ export function streetExtractURL(slug: string, kind: "situs" | "interp"): string
 		return `${ASSET_BASE_URL}street/us/${slug}/${US_INTERPOLATION_EXTRACT_VERSION}/interp.db`
 	}
 
-	return `${ASSET_BASE_URL}street/us/${slug}/${kind}.db`
+	return `${ASSET_BASE_URL}${usSitusRemotePath(slug, options?.usSitusVersion)}`
 }
 
 /**

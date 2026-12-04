@@ -89,6 +89,27 @@ describe("normalizeReleasesManifest — the single wire boundary", () => {
 
 		expect(m.releases[0]!.hasFST).toBe(false)
 		expect(m.releases[0]!.hasWOFDB).toBe(false)
+		expect(m.osmRelease).toBeUndefined()
+	})
+
+	test("validates optional osmRelease planet date when present on releases.json", () => {
+		const withDate = normalizeReleasesManifest({
+			locale: "en-us",
+			defaultVersion: "vX",
+			osmRelease: "2026-12-04",
+			releases: [entry({})],
+		})
+
+		expect(withDate.osmRelease).toBe("2026-12-04")
+
+		expect(() =>
+			normalizeReleasesManifest({
+				locale: "en-us",
+				defaultVersion: "vX",
+				osmRelease: "not-a-date",
+				releases: [entry({})],
+			})
+		).toThrow(/YYYY-MM-DD/)
 	})
 })
 

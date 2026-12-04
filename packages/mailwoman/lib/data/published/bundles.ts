@@ -10,7 +10,7 @@ import { ServingRole } from "@mailwoman/core/layers"
 import { summarizeLicense } from "@mailwoman/license/obligations"
 import type { PathBuilderLike } from "path-ts"
 
-import { US_INTERPOLATION_EXTRACT_VERSION } from "#browser-runtime/resources"
+import { US_INTERPOLATION_EXTRACT_VERSION, usSitusRemotePath } from "#browser-runtime/resources"
 import type { DataReleaseManifest } from "#data/catalog/release"
 
 /**
@@ -312,7 +312,7 @@ function usStreetArtifacts(): BundleArtifact[] {
 
 	for (const [slug, sizes] of Object.entries(US_STREET_DATABASE_SIZES)) {
 		artifacts.push({
-			remotePath: `street/us/${slug}/situs.db`,
+			remotePath: usSitusRemotePath(slug),
 			localPath: `address-points/address-points-us-${slug}.db`,
 			md5Sidecar: false,
 			approxBytes: sizes.situs,

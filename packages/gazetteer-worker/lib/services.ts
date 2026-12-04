@@ -18,7 +18,7 @@ import { WOFCandidateTableLookup } from "@mailwoman/resolver-wof-wasm/httpvfs/re
 import { RangeStreetTable } from "@mailwoman/resolver-wof-wasm/httpvfs/street/table"
 import { LandmarkSource } from "@mailwoman/resolver-wof-wasm/remote/landmark"
 import { createToken, ServiceRegistry, ServiceState, type ServiceToken } from "async-init"
-import { ADMIN_GAZETTEER_VERSION } from "mailwoman/browser-runtime/resources"
+import { ADMIN_GAZETTEER_VERSION, OSM_RELEASE, osmPlacesDatabaseKey } from "mailwoman/browser-runtime/resources"
 
 import { openR2Database, type R2Database, type R2DatabaseStats } from "#r2-database"
 
@@ -51,14 +51,15 @@ export function candidateDatabaseKey(): string {
 export const LANDMARK_DATABASE_KEY = "mailwoman/landmarks/2026-11-06/landmarks.db"
 
 /**
- * The key of the OpenStreetMap place database.
- * The key states the planet index its rows came from.
+ * The key of the OpenStreetMap place database, derived from the shared `OSM_RELEASE` planet date.
  */
-export const OSM_PLACES_DATABASE_KEY = "osm-places/planet-2026-08-03/places-osm.db"
+export const OSM_PLACES_DATABASE_KEY = osmPlacesDatabaseKey(OSM_RELEASE)
 
 /**
- * The key of the street table in the public bucket.
- * The key states the source and date its rows came from.
+ * The key of the permissive OS Open Roads GB street table in the public bucket.
+ *
+ * Kept beside the ODbL OpenStreetMap planet release so zero-ODbL deployments still
+ * resolve Great Britain streets on their own source version.
  */
 export const STREET_TABLE_KEY = "mailwoman/streets/gb-os-open-roads-2026-11-07b/streets.db"
 
