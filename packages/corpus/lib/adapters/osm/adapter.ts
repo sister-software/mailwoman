@@ -12,8 +12,10 @@
  */
 
 import type { ComponentTag } from "@mailwoman/codex/component"
-import { countryDisplayNames } from "@mailwoman/codex/country/display-names"
-import { countriesDeclaredBy, hasCountry } from "@mailwoman/codex/country/sets"
+import { COUNTRY_LOOKUP } from "@mailwoman/codex/country"
+import { Alpha3ToCountryRecord, CountryISO2 } from "@mailwoman/codex/country/codes"
+import { countryDisplayNames, enumerateCountryDisplayNames } from "@mailwoman/codex/country/display-names"
+import { countriesDeclaredBy, hasCountry, worldCountries } from "@mailwoman/codex/country/sets"
 import { sha256Hex } from "@mailwoman/core/crypto/hash"
 import { extractDelimited } from "@mailwoman/core/scripting/arguments"
 import { tryParsingJSON } from "@mailwoman/core/values/json"
@@ -108,6 +110,144 @@ interface OSMCorpusRow {
 	 * The same for a record without `addr:suburb`, from `--dependent-locality-level`.
 	 */
 	boundary_dependent_locality?: string | null
+	lat?: number | null
+	lon?: number | null
+}
+
+const WORLD_COUNTRIES = worldCountries()
+
+function foldCountryName(value: string): string {
+	return stripCombiningMarks(value).toLowerCase().replaceAll(/\s+/gu, " ").trim()
+}
+
+let countryNameIndex: ReadonlyMap<string, string> | null = null
+
+function getCountryNameIndex(): ReadonlyMap<string, string> {
+	if (countryNameIndex) return countryNameIndex
+
+	const index = new Map<string, string>()
+
+	for (const [name, iso2] of Object.entries(CountryISO2)) {
+		if (hasCountry(WORLD_COUNTRIES, iso2)) {
+			index.set(foldCountryName(name), iso2)
+		}
+	}
+
+	for (const [surface, iso2] of COUNTRY_LOOKUP) {
+		if (hasCountry(WORLD_COUNTRIES, iso2) && !index.has(surface)) {
+			index.set(surface, iso2)
+		}
+	}
+
+	for (const { iso2, name } of enumerateCountryDisplayNames()) {
+		if (!hasCountry(WORLD_COUNTRIES, iso2)) continue
+
+		const folded = foldCountryName(name)
+
+		if (folded && !index.has(folded)) {
+			index.set(folded, iso2)
+		}
+	}
+
+	countryNameIndex = index
+
+	return index
+}
+
+/**
+ * Resolve an `addr:country` value to an ISO 3166-1 alpha-2 country code using codex tables.
+ *
+ * Accepts alpha-2 codes, alpha-3 codes, and localized country names from `@mailwoman/codex`.
+ * Returns `null` for placeholders, blank values, and strings that match no ISO country.
+ */
+function osmCountryCode(value: string | null | undefined): string | null {
+	const cleaned = clean(value)
+
+	if (!cleaned) return null
+
+	const upper = cleaned.toUpperCase()
+
+	if (hasCountry(WORLD_COUNTRIES, upper)) return upper
+
+	if (Object.hasOwn(Alpha3ToCountryRecord, upper)) {
+		const countryName = Alpha3ToCountryRecord[upper as keyof typeof Alpha3ToCountryRecord]
+		const iso2 = CountryISO2[countryName]
+
+		if (hasCountry(WORLD_COUNTRIES, iso2)) return iso2
+	}
+
+	return getCountryNameIndex().get(foldCountryName(cleaned)) ?? null
+}
+
+/**
+ * Source that supplied a row's resolved ISO 3166-1 alpha-2 country code.
+ */
+const OSMCountrySource = {
+	Point: "point",
+	Tag: "tag",
+	Extract: "extract",
+} as const
+
+type OSMCountrySource = (typeof OSMCountrySource)[keyof typeof OSMCountrySource]
+
+/**
+ * Resolved country assignment for one OpenStreetMap corpus row.
+ */
+interface OSMRowCountry {
+	country: string
+	source: OSMCountrySource
+	unrecognizedTag: boolean
+}
+
+/**
+ * Optional configuration for {@link createOSMAdapter}.
+ */
+export interface OSMAdapterOptions {
+	/**
+	 * Map a WGS-84 coordinate to an ISO alpha-2 country code, or `null` when unknown.
+	 */
+	countryForPoint?: (lat: number, lon: number) => string | null
+}
+
+/**
+ * Determine a row's country from its coordinate or `addr:country` field.
+ *
+ * Falls back to the extract's country when neither yields a valid ISO code.
+ */
+function countryForOSMRow(
+	row: Pick<OSMCorpusRow, "country" | "lat" | "lon">,
+	extractCountry: string,
+	countryForPoint?: (lat: number, lon: number) => string | null
+): OSMRowCountry {
+	const fallback = extractCountry.trim().toUpperCase()
+
+	if (
+		countryForPoint &&
+		typeof row.lat === "number" &&
+		Number.isFinite(row.lat) &&
+		typeof row.lon === "number" &&
+		Number.isFinite(row.lon)
+	) {
+		const fromPoint = osmCountryCode(countryForPoint(row.lat, row.lon))
+
+		if (fromPoint) {
+			return { country: fromPoint, source: OSMCountrySource.Point, unrecognizedTag: false }
+		}
+	}
+
+	const rawTag = clean(row.country)
+
+	if (rawTag) {
+		const fromTag = osmCountryCode(rawTag)
+
+		if (fromTag) {
+			return { country: fromTag, source: OSMCountrySource.Tag, unrecognizedTag: false }
+		}
+
+		return { country: fallback, source: OSMCountrySource.Extract, unrecognizedTag: true }
+	}
+
+	return { country: fallback, source: OSMCountrySource.Extract, unrecognizedTag: false }
 }
 
 const MAX_STREET_WORDS = 8
@@ -382,7 +522,7 @@ export function sameName(a: string, b: string): boolean {
 	return fold(a) === fold(b)
 }
 
-export function createOSMAdapter(): CorpusAdapter {
+export function createOSMAdapter(options: OSMAdapterOptions = {}): CorpusAdapter {
 	return {
 		id: OSM_ADAPTER_ID,
 		defaultLicense: OSM_LICENSE,
@@ -397,7 +537,7 @@ export function createOSMAdapter(): CorpusAdapter {
 				throw new Error("osm adapter: --country is required (the JSONL is per-country and rows omit a country field)")
 			}
 
-			const country = opts.country
+			const extractCountry = opts.country.trim().toUpperCase()
 			let emitted = 0
 
 			for await (const line of TextSpliterator.fromAsync(opts.inputPath)) {
@@ -415,28 +555,26 @@ export function createOSMAdapter(): CorpusAdapter {
 					continue
 				}
 
-				// A Geofabrik extract's polygon extends past the border, so its records
-				// include addresses in the neighboring country.
-				// A record whose own `addr:country` names another country is refused.
-				// A record without the tag is kept and counted, so the size of the remaining
-				// uncertainty is in the manifest rather than assumed to be zero.
-				const tagged = clean(row.country)?.toUpperCase()
+				// A Geofabrik extract extends past the border, so border records can lie in a neighbor.
+				// Assign each row's country from its coordinate or tag, falling back to the extract.
+				const resolved = countryForOSMRow(row, extractCountry, options.countryForPoint)
+				const rowCountry = resolved.country
 
-				if (tagged && tagged !== country) {
-					countDropped(opts, "row:country-tag-mismatch")
-
-					continue
-				}
-
-				if (!tagged) {
+				if (resolved.source === OSMCountrySource.Point && rowCountry !== extractCountry) {
+					countDropped(opts, "reassigned:country-from-point")
+				} else if (resolved.source === OSMCountrySource.Tag && rowCountry !== extractCountry) {
+					countDropped(opts, "reassigned:country-from-tag")
+				} else if (resolved.unrecognizedTag) {
+					countDropped(opts, "kept:country-tag-unrecognized")
+				} else if (resolved.source === OSMCountrySource.Extract) {
 					countDropped(opts, "kept:country-untagged")
 				}
 
-				const components = componentsForOSMRow(row, country, opts)
+				const components = componentsForOSMRow(row, rowCountry, opts)
 
 				if (!components) continue
 
-				const rendered = formatCorpusRow(components, country, { singleLine: true })
+				const rendered = formatCorpusRow(components, rowCountry, { singleLine: true })
 
 				if (!rendered) {
 					countDropped(opts, "row:render-failed")
@@ -451,12 +589,18 @@ export function createOSMAdapter(): CorpusAdapter {
 				// The source id is the rendered address's, so a row keeps its id and its split
 				// whether or not it takes the trailing country.
 				const sourceID = stableSourceID(OSM_ADAPTER_ID, rendered.components)
-				const { raw, components: aligned } = withTrailingCountry(rendered.raw, rendered.components, country, sourceID)
+
+				const { raw, components: aligned } = withTrailingCountry(
+					rendered.raw,
+					rendered.components,
+					rowCountry,
+					sourceID
+				)
 
 				yield {
 					raw,
 					components: aligned,
-					country,
+					country: rowCountry,
 					source: OSM_ADAPTER_ID,
 					source_id: sourceID,
 					license: OSM_LICENSE,

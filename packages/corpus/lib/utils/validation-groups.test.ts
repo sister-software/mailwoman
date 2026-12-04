@@ -72,6 +72,25 @@ describe("selectValidationGroups", () => {
 
 		expect(countries.US).toMatchObject({ rows: quota.capRows, exhausted: false })
 	})
+
+	it("counts a group once when it appears in multiple country pools", () => {
+		const candidates: ValidationCandidate[] = [
+			{ country: "EC", group: "osm-406750bfc746", rows: 1, streetRows: 1 },
+			{ country: "CO", group: "osm-406750bfc746", rows: 1, streetRows: 1 },
+			{ country: "CL", group: "osm-43b5825341eb", rows: 1, streetRows: 1 },
+			{ country: "AR", group: "osm-43b5825341eb", rows: 1, streetRows: 1 },
+			{ country: "EC", group: "osm-ec-only", rows: 1, streetRows: 1 },
+		]
+
+		const { groups, countries } = selectValidationGroups(candidates, target, quota)
+
+		expect(groups).toEqual(["osm-406750bfc746", "osm-43b5825341eb", "osm-ec-only"])
+		expect(groups).toHaveLength(new Set(groups).size)
+		expect(countries.EC).toMatchObject({ groups: 2, rows: 2 })
+		expect(countries.CO).toMatchObject({ groups: 1, rows: 1 })
+		expect(countries.CL).toMatchObject({ groups: 1, rows: 1 })
+		expect(countries.AR).toMatchObject({ groups: 1, rows: 1 })
+	})
 })
 
 describe("evaluationGroupPolicy", () => {
