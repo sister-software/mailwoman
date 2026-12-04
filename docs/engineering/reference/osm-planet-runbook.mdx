@@ -1,0 +1,263 @@
+---
+title: OpenStreetMap planet extraction runbook
+role: reference
+audience: maintainer
+owner: operations
+source-of-truth: packages/mailwoman/tools/dev-tools/osm/planet/measure.run.ts
+tags:
+  - operations
+  - osm
+  - hrt
+  - aws
+---
+
+# OpenStreetMap planet extraction runbook
+
+Use this runbook to run `hrt extract` over `planet-latest.osm.pbf` on one ephemeral AWS Graviton3 instance, upload the ODbL-licensed Parquet staging set and optional PMTiles archive to the private bucket, record the measured wall time, peak memory, and byte counts, and tear down every cloud resource.
+
+Do not run the 89 GB planet download or multi-hour planet extraction on the lab host. The lab host has 16 cores, 29 GB of RAM, and runs CI runners.
+
+## Prerequisites and hard safety caps
+
+Confirm all four prerequisites before running any `aws` command:
+
+1. **Operator approval:** Create no AWS instance, EBS volume, Elastic IP, or bucket without explicit operator authorization.
+2. **Budget cap (USD 50 maximum per pass):** Target an `r7gd.8xlarge` spot instance (observed spot rates run USD 0.80 to USD 1.93 per hour depending on region and availability zone, and on-demand is USD 2.177 per hour in `us-east-1` as documented on #2972). Set an explicit spot `MaxPrice` ceiling and keep the total pass under USD 50.
+3. **Lifetime cap (24 hours maximum):** Pass `--instance-initiated-shutdown-behavior terminate` at launch and schedule `shutdown -h +1380` (23 hours) in user data at boot. Even if a Session Manager session drops or the operator disconnects, the instance terminates before reaching 24 hours.
+4. **Private ODbL bucket ready:** Confirm the private S3 or R2 destination bucket and the least-privilege IAM instance profile (with `AmazonSSMManagedInstanceCore` and write access limited to the staging prefix) exist before launch. Never embed static AWS access keys on the instance when an instance profile can supply temporary credentials.
+
+> [!CAUTION]
+> The 1.9 TB NVMe instance store on `r7gd.8xlarge` is ephemeral. Data on `/mnt/nvme` is lost on stop, hibernate, terminate, spot interruption, or host failure. Upload all outputs (`staging/`, `staging-manifest.json`, optional `planet.pmtiles`, and `planet-measurement.json`) and verify their remote digests before terminating the instance.
+
+## Instance sizing and storage layout
+
+`hrt-osm` holds its packed `NodeStore` in resident memory. For an 89 GB `planet-latest.osm.pbf` file (2026-11-05 snapshot), `NodeStore` is estimated at ~100 GiB. An `m7gd.4xlarge` (64 GiB RAM) fits continent extracts and fails on the full planet.
+
+| Resource     | Specification (`r7gd.8xlarge`)                         | Purpose                                                                                                |
+| ------------ | ------------------------------------------------------ | ------------------------------------------------------------------------------------------------------ |
+| Compute      | 32 Graviton3 (arm64) vCPUs                             | Parallel `hrt-osm` pass 1, pass 2, Parquet ZSTD compression, and optional tile encoding                |
+| Memory       | 256 GiB RAM                                            | Holds the planet `NodeStore` (~100 GiB estimated) plus per-partition Parquet write buffers             |
+| Scratch disk | 1 × 1.9 TB NVMe SSD instance store                     | Holds the PBF input, sort scratch (`TMPDIR`), staging Parquet partitions, and optional PMTiles archive |
+| Root disk    | 40 GiB gp3 EBS (encrypted, `DeleteOnTermination=true`) | OS, Rust toolchain, `cmake`, C++ compiler for static GEOS, Node.js, and repository checkout            |
+
+Mount the NVMe instance store at `/mnt/nvme` with this directory budget:
+
+| Path                 | Estimated peak size | Contents                                                                                                           |
+| -------------------- | ------------------- | ------------------------------------------------------------------------------------------------------------------ |
+| `/mnt/nvme/input/`   | ~91 GB              | `planet-latest.osm.pbf` (~89 GB), `.md5`, `borders.json` (~610 KB), optional Natural Earth / water / land archives |
+| `/mnt/nvme/tmp/`     | ~200–400 GB         | `TMPDIR` for `hrt-sort` external merge sort and zip extraction when `tiles=` is enabled                            |
+| `/mnt/nvme/staging/` | ~44–55 GB           | `kind=<address\|road\|poi\|place\|feature>/country=<cc>/part-*.parquet` and `staging-manifest.json`                |
+| `/mnt/nvme/tiles/`   | ~110–140 GB         | Optional `planet.pmtiles` built in the same pass 1 and pass 2 scan                                                 |
+| `/mnt/nvme/out/`     | < 1 MB              | `planet-measurement.json` and run logs                                                                             |
+
+## Procedure
+
+### 1. Launch the `r7gd.8xlarge` spot instance
+
+Enforce IMDSv2 (`HttpTokens=required`), set `--instance-initiated-shutdown-behavior terminate`, encrypt the root EBS volume with `DeleteOnTermination=true`, and pass user data that schedules termination at +1380 minutes (23 hours):
+
+```sh
+USER_DATA=$(base64 -w0 <<'EOF'
+#!/bin/bash
+set -euo pipefail
+shutdown -h +1380 "Hard 23-hour safety cutoff for OSM planet extraction pass"
+EOF
+)
+
+INSTANCE_ID=$(aws ec2 run-instances \
+  --region us-east-1 \
+  --image-id resolve:ssm:/aws/service/canonical/ubuntu/server/24.04/stable/current/arm64/hvm/ebs-gp3/ami-id \
+  --instance-type r7gd.8xlarge \
+  --instance-market-options 'MarketType=spot,SpotOptions={MaxPrice=1.95,SpotInstanceType=one-time,InstanceInterruptionBehavior=terminate}' \
+  --instance-initiated-shutdown-behavior terminate \
+  --metadata-options 'HttpTokens=required,HttpEndpoint=enabled,HttpPutResponseHopLimit=1' \
+  --iam-instance-profile Name=<ssm-and-staging-writer-profile> \
+  --security-group-ids <no-inbound-ssh-sg-id> \
+  --subnet-id <subnet-id> \
+  --block-device-mappings 'DeviceName=/dev/sda1,Ebs={VolumeSize=40,VolumeType=gp3,Encrypted=true,DeleteOnTermination=true}' \
+  --user-data "$USER_DATA" \
+  --tag-specifications 'ResourceType=instance,Tags=[{Key=Name,Value=mailwoman-osm-planet-pass},{Key=Issue,Value=2972}]' \
+  --query 'Instances[0].InstanceId' \
+  --output text)
+
+echo "Launched $INSTANCE_ID"
+aws ec2 wait instance-running --region us-east-1 --instance-ids "$INSTANCE_ID"
+```
+
+Prefer AWS Systems Manager Session Manager over inbound port 22 so no SSH port opens and every session is logged in CloudTrail:
+
+```sh
+aws ssm start-session --region us-east-1 --target "$INSTANCE_ID"
+```
+
+### 2. Format and mount the NVMe instance store
+
+Identify the unmounted 1.9 TB NVMe instance-store device (`nvme1n1` on `r7gd.8xlarge` when EBS root is `nvme0n1`), format it, and point `TMPDIR` at `/mnt/nvme/tmp`:
+
+```sh
+lsblk -o NAME,SIZE,TYPE,MOUNTPOINT,MODEL
+sudo mkfs.ext4 -F /dev/nvme1n1
+sudo mkdir -p /mnt/nvme
+sudo mount -o noatime /dev/nvme1n1 /mnt/nvme
+sudo chown -R "$USER:$USER" /mnt/nvme
+mkdir -p /mnt/nvme/{input,tmp,staging,tiles,out}
+export TMPDIR=/mnt/nvme/tmp
+```
+
+If an instance type exposes multiple NVMe instance-store devices, combine them with `mdadm --create /dev/md0 --level=0 --raid-devices=<N> ...` before formatting. Confirm `shutdown --show` reports the scheduled +1380-minute halt before proceeding.
+
+### 3. Build `hrt` in release mode
+
+`hrt-render` links static GEOS from source, so `cmake` and a C++ compiler must be installed alongside Rust and Node.js:
+
+```sh
+sudo apt-get update
+sudo apt-get install -y build-essential cmake pkg-config time curl git aria2
+curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y
+source "$HOME/.cargo/env"
+
+git clone https://github.com/sister-software/mailwoman.git /mnt/nvme/mailwoman
+cd /mnt/nvme/mailwoman
+cargo build --release -p hrt-cli
+```
+
+The release binary lands at `/mnt/nvme/mailwoman/target/release/hrt`.
+
+### 4. Download and verify `planet-latest.osm.pbf` and `borders.json`
+
+Download the planet extract alongside its published MD5 file, verify the MD5 checksum, record the SHA-256 digest, and fetch the country-coder `borders.json` polygon table:
+
+```sh
+cd /mnt/nvme/input
+aria2c -x 8 -s 8 https://planet.openstreetmap.org/pbf/planet-latest.osm.pbf
+curl -fsSLO https://planet.openstreetmap.org/pbf/planet-latest.osm.pbf.md5
+md5sum -c planet-latest.osm.pbf.md5
+sha256sum planet-latest.osm.pbf | tee planet-latest.osm.pbf.sha256
+
+curl -fsSL -o borders.json \
+  https://raw.githubusercontent.com/protomaps/basemaps/main/tiles/src/main/resources/borders.json
+sha256sum borders.json | tee borders.json.sha256
+```
+
+Do not start `hrt extract` if `md5sum -c` exits non-zero.
+
+### 5. Run `hrt extract` through `measure.run.ts`
+
+Install workspace dependencies once so Node can run `measure.run.ts`, or run the script from a checkout with `node_modules` installed (`yarn install --immutable`):
+
+```sh
+cd /mnt/nvme/mailwoman
+export TMPDIR=/mnt/nvme/tmp
+
+# Staging-only pass (addresses, named roads, POIs, places, infrastructure features)
+node packages/mailwoman/tools/dev-tools/osm/planet/measure.run.ts \
+  --hrt-bin /mnt/nvme/mailwoman/target/release/hrt \
+  --input /mnt/nvme/input/planet-latest.osm.pbf \
+  --staging-dir /mnt/nvme/staging \
+  --borders /mnt/nvme/input/borders.json \
+  --out /mnt/nvme/out/planet-measurement.json
+```
+
+To build the PMTiles basemap archive in the same pass 1 and pass 2 scan, add `--tiles` (and optional `--layers` plus extra basemap sources directly when invoking `hrt extract`):
+
+```sh
+node packages/mailwoman/tools/dev-tools/osm/planet/measure.run.ts \
+  --hrt-bin /mnt/nvme/mailwoman/target/release/hrt \
+  --input /mnt/nvme/input/planet-latest.osm.pbf \
+  --staging-dir /mnt/nvme/staging \
+  --borders /mnt/nvme/input/borders.json \
+  --tiles /mnt/nvme/tiles/planet.pmtiles \
+  --layers roads,pois,places,buildings \
+  --out /mnt/nvme/out/planet-measurement.json
+```
+
+`measure.run.ts` runs `hrt extract` under GNU `/usr/bin/time -v`, streams `hrt` progress directly to stderr, reads `/mnt/nvme/staging/staging-manifest.json`, writes `/mnt/nvme/out/planet-measurement.json`, and prints a Markdown measurement table.
+
+### 6. Verify outputs before upload
+
+Confirm all five kinds (`address`, `road`, `poi`, `place`, `feature`) are non-empty and record the manifest SHA-256 locally:
+
+```sh
+sha256sum /mnt/nvme/staging/staging-manifest.json > /mnt/nvme/out/staging-manifest.sha256
+cat /mnt/nvme/out/staging-manifest.sha256
+node packages/mailwoman/tools/dev-tools/osm/planet/measure.run.ts \
+  --from-existing /mnt/nvme/staging/staging-manifest.json
+```
+
+### 7. Upload to the private ODbL bucket and verify remote digests
+
+Sync the staging Parquet tree, measurement JSON, and optional PMTiles archive to the private ODbL bucket (pass `--endpoint-url "$R2_ENDPOINT"` when uploading to Cloudflare R2 instead of S3):
+
+```sh
+PLANET_DATE=$(node -e 'const fs = require("node:fs"); const m = JSON.parse(fs.readFileSync("/mnt/nvme/staging/staging-manifest.json", "utf8")); console.log((m.input.pbf_header.snapshot_date || new Date().toISOString()).slice(0, 10));')
+DEST="s3://<private-odbl-bucket>/osm-staging/${PLANET_DATE}"
+
+aws s3 sync /mnt/nvme/staging/ "${DEST}/staging/" --only-show-errors
+aws s3 cp /mnt/nvme/out/planet-measurement.json "${DEST}/planet-measurement.json"
+
+# Upload PMTiles if built
+if [ -f /mnt/nvme/tiles/planet.pmtiles ]; then
+  aws s3 cp /mnt/nvme/tiles/planet.pmtiles "${DEST}/planet.pmtiles"
+fi
+
+# Verify uploaded manifest matches local SHA-256 and file count matches staging-manifest.json
+aws s3 cp "${DEST}/staging/staging-manifest.json" /tmp/remote-staging-manifest.json
+diff -u /mnt/nvme/staging/staging-manifest.json /tmp/remote-staging-manifest.json
+aws s3 ls --recursive "${DEST}/staging/" | grep -c '\.parquet$'
+```
+
+Confirm the uploaded `.parquet` file count equals `totals.files` in `staging-manifest.json` before proceeding to teardown.
+
+### 8. Mandatory teardown and zero-resource verification
+
+Run these commands from your workstation immediately after Step 7 succeeds (or if the run aborts):
+
+```sh
+aws ec2 terminate-instances --region us-east-1 --instance-ids "$INSTANCE_ID"
+aws ec2 wait instance-terminated --region us-east-1 --instance-ids "$INSTANCE_ID"
+
+# Confirm zero running or stopped mailwoman planet instances remain
+aws ec2 describe-instances \
+  --region us-east-1 \
+  --filters Name=tag:Issue,Values=2972 Name=instance-state-name,Values=pending,running,stopping,stopped \
+  --query 'Reservations[].Instances[].[InstanceId,State.Name]' \
+  --output table
+
+# Confirm zero unattached EBS volumes remain
+aws ec2 describe-volumes \
+  --region us-east-1 \
+  --filters Name=status,Values=available \
+  --query 'Volumes[].[VolumeId,Size,State]' \
+  --output table
+
+# Confirm zero unassociated Elastic IPs remain
+aws ec2 describe-addresses \
+  --region us-east-1 \
+  --query 'Addresses[?AssociationId==null].[AllocationId,PublicIp]' \
+  --output table
+```
+
+All three verification queries must return empty before marking the run finished.
+
+### 9. Record measurements and update cadence
+
+Paste the Markdown output of `measure.run.ts` alongside the actual billed EC2 + S3 transfer cost into issue #2972, compare the measured pass time against the 3.2-hour Japan-scaled estimate, and finalize the monthly vs quarterly refresh cadence.
+
+## Local Luxembourg dry-run receipt
+
+Measured locally on the lab host on 2026-12-04 using `packages/mailwoman/tools/dev-tools/osm/planet/measure.run.ts` with the compiled `hrt` release binary against Geofabrik's `luxembourg-latest.osm.pbf` (`48,074,956` bytes, SHA-256 `6fcd3e67e65eb42fb71bbd53a9f55801e8d3689220d890d511f0d24423d9bd8f`, snapshot `2026-12-03T23:00:51Z`) and `borders.json` (`610,018` bytes, SHA-256 `fed54bf3e0eca7b45f8de3f0792cbbdd0cbb953f53c9f5d8f0bc4f30aa45b527`). This dry-run exercised the measurement harness locally and created no AWS resources.
+
+- **Wall clock:** `1.92 s` (`hrt` internal elapsed `1.87 s`)
+- **Peak RSS (`VmHWM`):** `421.61 MB` (`421,613,568 B`)
+- **Total Parquet output:** `261,881` rows, `21` Parquet files, `15,018,826 B` (`15.02 MB`, `57.35` bytes/row) across `4` countries (`be`, `de`, `fr`, `lu`)
+
+| Kind      |        Rows |  Files |  Parquet bytes | Bytes / row |
+| --------- | ----------: | -----: | -------------: | ----------: |
+| `address` |     171,892 |      5 |      7,208,854 |       41.94 |
+| `road`    |      37,151 |      4 |      4,593,938 |      123.66 |
+| `poi`     |      39,979 |      4 |      2,354,301 |       58.89 |
+| `place`   |       3,716 |      4 |        321,652 |       86.56 |
+| `feature` |       9,143 |      4 |        540,081 |       59.07 |
+| **Total** | **261,881** | **21** | **15,018,826** |   **57.35** |
+
+Linear scaling from Luxembourg's 48.07 MB extract to the 89 GB planet (`1,851.28×`) projects `27.80 GB` of staging Parquet (`43.79 GB` when scaled by global address/road/POI counts as documented in `packages/hrt/README.md`) and `0.99 h` of staging-only wall time (~`3.2 h` when combined with full basemap tile rendering per the 2026-11-02 Japan `r7gd.8xlarge` run). Actual planet wall time, peak RSS, and billed AWS compute charges are unmeasured until the operator authorizes the first AWS pass on #2972.
