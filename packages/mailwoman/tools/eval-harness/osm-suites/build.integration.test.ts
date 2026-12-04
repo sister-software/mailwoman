@@ -12,7 +12,8 @@ import { temporaryDirectory } from "@mailwoman/core/fs/temporary"
 import { makeDirectories, writeLocalJSONFile, writeLocalTextFile } from "@mailwoman/core/fs/writers"
 import { stringifyJSON } from "@mailwoman/core/values/json"
 import { openDuckDB } from "@mailwoman/corpus/parquet/duckdb"
-import { extractionPolicyFor, extractionPolicyName } from "@mailwoman/osm/extraction-policy"
+import { supportedOSMCountries } from "@mailwoman/osm/street-locale"
+import { OSM_ADDRESS_POINTS_POLICY } from "@mailwoman/osm/tools/address-points-recipe"
 import { afterAll, describe, expect, it } from "vitest"
 
 import { readHeldoutDatasetRows } from "#tools/eval-harness/heldout/dataset/manifest"
@@ -113,6 +114,8 @@ describe("the OpenStreetMap suites", () => {
 			["US", 3, 1],
 		])
 
+		const supported = new Set(supportedOSMCountries().map((code) => code.toUpperCase()))
+
 		const frozen = await freezeOSMSuites({
 			collected,
 			perCountry: 10,
@@ -120,11 +123,7 @@ describe("the OpenStreetMap suites", () => {
 			overlap: { corpora: [training.manifest], modelCards: [training.card], pathRoot: root },
 			outDirectory: `${root}/out`,
 			createdAt: "2026-10-29T00:00:00Z",
-			policyFor: (country) => {
-				const policy = extractionPolicyFor(country)
-
-				return policy ? { name: extractionPolicyName(policy), version: policy.version } : null
-			},
+			policyFor: (country) => (supported.has(country.toUpperCase()) ? { ...OSM_ADDRESS_POINTS_POLICY } : null),
 		})
 
 		const byShape = Object.fromEntries(frozen.map((suite) => [suite.shape, suite]))
@@ -152,7 +151,7 @@ describe("the OpenStreetMap suites", () => {
 		}>(byShape[OSMSuiteShape.PlaceWithoutStreet]!.lineagePath)
 
 		expect(lineage.filter).toBe("a house_number span and no street span")
-		expect(lineage.policies).toEqual({ PK: { name: "osm/pk/extraction-policy", version: 1 }, US: null })
+		expect(lineage.policies).toEqual({ PK: { name: "osm/address-points", version: 1 }, US: null })
 
 		expect(lineage.extracts.map((extract) => [extract.pbf.sha256, extract.extract.lines])).toEqual([
 			["pk".repeat(32), 3],

@@ -60,10 +60,11 @@ G-NAF builder shares. This package keeps the OpenStreetMap-specific acquisition,
 interpretation:
 
 - `sdk/geofabrik/regions.ts` lists the Geofabrik regions the build acquires and the countries each holds.
-- `lib/<cc>/extraction-policy.ts` states, per country, the regions that may supply it and the
-  geoBoundaries outline that clips it out of a region holding other countries.
-- `tools/address-points-recipe.ts` is the `osm-address-points` build recipe, and
-  `tools/rooftop-database.ts` the builder it runs.
+- `tools/address-points-recipe.ts` is the `osm-address-points` build recipe, resolving each country's
+  default region from `geofabrikRegions` and its geoBoundaries ISO-3166 alpha-3 code from
+  `@mailwoman/registry`, and `tools/rooftop-database.ts` is the builder it runs.
+- `tools/staging/` builds address-point, feature-collection, and place layers directly from
+  `hrt extract` Parquet staging partitions.
 
 You need GDAL (`ogr2ogr`) on the path, the same dependency `@mailwoman/tiger` uses. GDAL's OSM driver
 resolves node and way/polygon geometries for us, so building-tagged addresses (the dominant German shape)

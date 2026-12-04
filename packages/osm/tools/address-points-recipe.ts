@@ -30,22 +30,30 @@ import {
 	ServingRole,
 } from "@mailwoman/core/layers"
 import { runFile } from "@mailwoman/core/scripting/process"
+import { getCountryByAlpha2 } from "@mailwoman/registry/iso3166/records"
 import { STREET_KEY_NORMALIZATION } from "@mailwoman/resolver-wof-sqlite/labels/street/normalize"
 import type { ParsedGeometry } from "@mailwoman/spatial"
 import { resolvePath } from "path-ts"
 
-import {
-	ADDRESS_POINT_FILTER,
-	extractionPolicyCountries,
-	extractionPolicyFor,
-	extractionPolicyName,
-	type OSMExtractionPolicy,
-} from "#extraction-policy"
 import { OSM_LICENSE } from "#license"
 import { createOutlineContainment } from "#sdk/country-outline"
 import { geofabrikExtractURL, type GeofabrikRegion, geofabrikRegions } from "#sdk/geofabrik/regions"
 import { streetLocaleForOSMCountry, supportedOSMCountries } from "#street-locale"
 import { buildRooftopDatabase } from "#tools/rooftop-database"
+
+/**
+ * The row filter the recipe applies, recorded in each artifact's derivation.
+ */
+export const ADDRESS_POINT_FILTER = "a node or area tagged addr:housenumber and addr:street, with a finite coordinate"
+
+/**
+ * The uniform recipe policy identity recorded in each built artifact's derivation.
+ *
+ * Replaces per-country extraction policy files.
+ * Region selection comes from `geofabrikRegions` and geoBoundaries ISO-3166
+ * alpha-3 codes come from `@mailwoman/registry`.
+ */
+export const OSM_ADDRESS_POINTS_POLICY = { name: "osm/address-points", version: 1 } as const
 
 /**
  * The base URL of the geoBoundaries API.
@@ -73,8 +81,24 @@ function regionKey(region: GeofabrikRegion): string {
 	return `geofabrik:${region.id}`
 }
 
-function outlineKey(policy: OSMExtractionPolicy): string {
-	return `geoboundaries:${policy.outline.iso3}`
+function outlineKey(iso3: string): string {
+	return `geoboundaries:${iso3}`
+}
+
+/**
+ * Picks the default Geofabrik region for a country: its own full single-country extract
+ * when listed, otherwise the first non-partial region holding it, otherwise any region holding it.
+ */
+function defaultRegionFor(country: string, allRegions: readonly GeofabrikRegion[]): GeofabrikRegion | null {
+	const matching = allRegions.filter((region) => region.countries.includes(country))
+
+	if (!matching.length) return null
+
+	return (
+		matching.find((region) => region.countries.length === 1 && !region.partial.includes(country)) ??
+		matching.find((region) => !region.partial.includes(country)) ??
+		matching[0]!
+	)
 }
 
 /**
@@ -95,10 +119,14 @@ function regionFileName(region: GeofabrikRegion): string {
 export function createOSMAddressPointsRecipe(recipeOptions: OSMRecipeOptions = {}): BuildRecipe {
 	const geofabrik = recipeOptions.geofabrikBaseURL
 	const geoBoundaries = recipeOptions.geoBoundariesBaseURL ?? GEOBOUNDARIES_BASE_URL
-	const regions = new Map((recipeOptions.regions ?? geofabrikRegions()).map((region) => [region.id, region]))
+	const regionList = recipeOptions.regions ?? geofabrikRegions()
+	const regions = new Map(regionList.map((region) => [region.id, region]))
 	const regionOf = (id: string) => regions.get(id.replaceAll(/^\/+|\/+$/g, "")) ?? null
 	const located = new Set(supportedOSMCountries().map((country) => country.toUpperCase()))
-	const buildable = extractionPolicyCountries().filter((country) => located.has(country))
+
+	const buildable = [...located]
+		.filter((country) => defaultRegionFor(country, regionList) !== null && getCountryByAlpha2(country) !== null)
+		.toSorted()
 
 	const plan = (request: BuildRequest): BuildPlan => {
 		const problems: string[] = []
@@ -116,27 +144,34 @@ export function createOSMAddressPointsRecipe(recipeOptions: OSMRecipeOptions = {
 
 		for (const requested of request.countries) {
 			const country = requested.toUpperCase()
-			const policy = buildable.includes(country) ? extractionPolicyFor(country) : null
+			const countryRecord = getCountryByAlpha2(country)
 
-			if (!policy) {
-				problems.push(`${country} has no OpenStreetMap extraction policy; the build supports ${buildable.join(", ")}`)
+			if (!located.has(country) || !countryRecord) {
+				problems.push(
+					`${country} has no registered OpenStreetMap address-point build; the build supports ${buildable.join(", ")}`
+				)
 
 				continue
 			}
 
 			// Use the request's `--region` value when supplied.
-			// Otherwise, use the policy's first region as the country's own extract.
-			const region = named ?? regionOf(policy.regions[0]!)
+			// Otherwise, select the country's own full Geofabrik extract when listed.
+			const region = named ?? defaultRegionFor(country, regionList)
 
 			if (!region) {
-				problems.push(`${country}'s policy names region ${policy.regions[0]}, which this build does not list`)
+				problems.push(`${country} has no listed Geofabrik region in this build`)
 
 				continue
 			}
 
 			if (!region.countries.includes(country)) {
+				const listed = regionList
+					.filter((candidate) => candidate.countries.includes(country))
+					.map((candidate) => candidate.id)
+
 				problems.push(
-					`region ${region.id} does not hold ${country}; ${country}'s policy lists ${policy.regions.join(", ")}`
+					`region ${region.id} does not hold ${country}` +
+						(listed.length ? `; listed regions holding ${country}: ${listed.join(", ")}` : "")
 				)
 
 				continue
@@ -157,10 +192,10 @@ export function createOSMAddressPointsRecipe(recipeOptions: OSMRecipeOptions = {
 			const keys = [regionKey(region)]
 
 			if (clipsCountry(region, country)) {
-				const iso3 = policy.outline.iso3
+				const iso3 = countryRecord.alpha3
 
-				inputs.set(outlineKey(policy), {
-					key: outlineKey(policy),
+				inputs.set(outlineKey(iso3), {
+					key: outlineKey(iso3),
 					source: "geoboundaries",
 					name: `${iso3}-ADM0`,
 					publisher: "geoBoundaries",
@@ -173,7 +208,7 @@ export function createOSMAddressPointsRecipe(recipeOptions: OSMRecipeOptions = {
 					license: "LicenseRef-geoBoundaries-per-boundary",
 				})
 
-				keys.push(outlineKey(policy))
+				keys.push(outlineKey(iso3))
 			}
 
 			outputs.push({
@@ -181,7 +216,7 @@ export function createOSMAddressPointsRecipe(recipeOptions: OSMRecipeOptions = {
 				role: ServingRole.AddressPoints,
 				fileName: `address-points-${country.toLowerCase()}.db`,
 				inputs: keys,
-				policy: { name: extractionPolicyName(policy), version: policy.version },
+				policy: { ...OSM_ADDRESS_POINTS_POLICY },
 				scope: { countries: [country], subdivisions: null },
 			})
 		}

@@ -57,6 +57,13 @@ export const BATHYMETRY_INPUTS: readonly string[] = ["international-etopo-2022"]
 export const CITY_MODEL_INPUTS: readonly string[] = ["jp-plateau-lod2-tilesets"]
 
 /**
+ * The register sources each infrastructure feature collection layer reads, keyed by collection id.
+ */
+export const FEATURE_COLLECTION_INPUTS: Readonly<Record<string, readonly string[]>> = {
+	power: ["international-osm-power"],
+}
+
+/**
  * A credit a map shows for one source: the attribution text and the page it links to.
  */
 export interface MapCredit {

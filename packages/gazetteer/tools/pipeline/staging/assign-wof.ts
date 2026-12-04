@@ -26,6 +26,7 @@ import {
 	escapeSQLString,
 	openDuckDB,
 } from "@mailwoman/corpus/parquet/duckdb"
+import type { StagingKind } from "@mailwoman/osm/tools/staging/types"
 import { wofDatabasePath } from "@mailwoman/resolver-wof-sqlite/paths"
 import { PathBuilder, type PathBuilderLike } from "path-ts"
 
@@ -52,9 +53,7 @@ import {
 /**
  * The five Hive-partitioned staging kinds emitted by `hrt extract`.
  */
-export const STAGING_KINDS = ["address", "road", "poi", "place", "feature"] as const
-
-export type StagingKind = (typeof STAGING_KINDS)[number]
+export const STAGING_KINDS: readonly StagingKind[] = ["address", "road", "poi", "place", "feature"]
 
 /**
  * Inputs for {@link assignWOFToStaging}.

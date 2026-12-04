@@ -2,33 +2,29 @@
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
 /**
- *   Every country extraction policy lists Geofabrik regions this registry lists,
- *   and each of them holds the country, so a policy never points at a region by a URL
- *   or an identity the acquisition cannot resolve.
+ * Every Geofabrik region names valid ISO 3166-1 alpha-2 country codes, every partial
+ * country appears in the region's country list, and every URL composes against a base URL.
  */
 
+import { getCountryByAlpha2 } from "@mailwoman/registry/iso3166/records"
 import { describe, expect, it } from "vitest"
 
-import { extractionPolicyCountries, extractionPolicyFor } from "#extraction-policy"
-import { geofabrikExtractURL, geofabrikRegion, geofabrikRegionsHolding } from "#sdk/geofabrik/regions"
+import { geofabrikExtractURL, geofabrikRegion, geofabrikRegions, geofabrikRegionsHolding } from "#sdk/geofabrik/regions"
 
-describe("the Geofabrik region registry and the country policies", () => {
-	it.each(extractionPolicyCountries())("%s's policy names listed regions that hold it", (country) => {
-		const policy = extractionPolicyFor(country)!
+describe("the Geofabrik region registry", () => {
+	it("lists valid ISO 3166-1 alpha-2 countries and indexes every region by country", () => {
+		for (const region of geofabrikRegions()) {
+			expect(region.countries.length).toBeGreaterThan(0)
 
-		const problems = policy.regions.flatMap((id) => {
-			const region = geofabrikRegion(id)
+			for (const country of region.countries) {
+				expect(getCountryByAlpha2(country), `${region.id} country ${country}`).not.toBeNull()
+				expect(geofabrikRegionsHolding(country).map((candidate) => candidate.id)).toContain(region.id)
+			}
 
-			if (!region) return [`${id} is not listed`]
-
-			return region.countries.includes(country) ? [] : [`${id} does not hold ${country}`]
-		})
-
-		expect(problems).toEqual([])
-
-		expect(geofabrikRegionsHolding(country).map((region) => region.id)).toEqual(
-			expect.arrayContaining([...policy.regions])
-		)
+			for (const partial of region.partial) {
+				expect(region.countries).toContain(partial)
+			}
+		}
 	})
 
 	it("composes the latest-extract URL under a base URL", () => {
