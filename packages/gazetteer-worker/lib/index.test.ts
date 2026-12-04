@@ -1,36 +1,107 @@
 // SPDX-FileCopyrightText: Teffen Ellis and Mailwoman contributors
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
+import { OPENSTREETMAP_CREDIT } from "@mailwoman/core/geocode"
+import type { AutocompleteRouteResponse } from "@mailwoman/resolver-wof-wasm/remote/autocomplete"
+import type { PlaceGeometryRouteResponse } from "@mailwoman/resolver-wof-wasm/remote/geometry"
+import type { POIRouteResponse } from "@mailwoman/resolver-wof-wasm/remote/poi"
 import type { StreetRouteResponse } from "@mailwoman/resolver-wof-wasm/remote/street"
+import { createExecutionContext } from "cloudflare:test"
 import { env, exports } from "cloudflare:workers"
-import { beforeAll, describe, expect, test } from "vitest"
+import { OSM_RELEASE } from "mailwoman/browser-runtime/resources"
+import { beforeAll, describe, expect, test, vi } from "vitest"
 
-import { candidateDatabaseKey, LANDMARK_DATABASE_KEY, OSM_PLACES_DATABASE_KEY, STREET_TABLE_KEY } from "#services"
+import GazetteerWorker from "#index"
+import {
+	candidateDatabaseKey,
+	type GazetteerRequestLimiter,
+	type GazetteerWorkerEnv,
+	LANDMARK_DATABASE_KEY,
+	OSM_PLACES_DATABASE_KEY,
+	OSM_POI_DATABASE_KEY,
+	OSM_STREET_TABLE_KEY,
+	polygonsDatabaseKey,
+	STREET_TABLE_KEY,
+} from "#services"
 
 const bytes = (base64: string) => Uint8Array.from(atob(base64), (character) => character.charCodeAt(0))
 
 beforeAll(async () => {
 	await env.PUBLIC_BUCKET.put(candidateDatabaseKey(), bytes(env.CANDIDATE_FIXTURE_BASE64))
+	await env.PUBLIC_BUCKET.put(polygonsDatabaseKey(), bytes(env.POLYGONS_FIXTURE_BASE64))
 	await env.PUBLIC_BUCKET.put(LANDMARK_DATABASE_KEY, bytes(env.LANDMARK_FIXTURE_BASE64))
 	await env.OSM_PLACES_BUCKET.put(OSM_PLACES_DATABASE_KEY, bytes(env.OSM_PLACES_FIXTURE_BASE64))
 	await env.PUBLIC_BUCKET.put(STREET_TABLE_KEY, bytes(env.STREET_FIXTURE_BASE64))
+	await env.OSM_PLACES_BUCKET.put(OSM_STREET_TABLE_KEY, bytes(env.OSM_STREET_FIXTURE_BASE64))
+	await env.OSM_PLACES_BUCKET.put(OSM_POI_DATABASE_KEY, bytes(env.OSM_POI_FIXTURE_BASE64))
 })
 
-describe("the street routes", () => {
+describe("the street and crossing routes", () => {
 	const read = async (path: string) => {
 		const response = await exports.default.fetch(`https://places.invalid${path}`)
 
 		return {
 			status: response.status,
-			body: response.ok ? ((await response.json()) as StreetRouteResponse<never>) : null,
+			headers: response.headers,
+			body: response.ok ? ((await response.json()) as StreetRouteResponse<Record<string, unknown>>) : null,
 		}
 	}
 
-	test("answers a street by its place's id, with the source's credit", async () => {
-		const { body } = await read("/v1/streets?street=High%20Street&place=85786019")
+	test("answers a GB street under registers-first with OS Open Roads credit and zero OSM headers", async () => {
+		const { status, headers, body } = await read("/v1/streets?street=High%20Street&place=85786019")
 
+		expect(status).toBe(200)
 		expect(body?.hits).toMatchObject([{ streetID: 1, name: "High Street", lat: 51.45, distanceM: null }])
+		expect(body?.source).toBe("os-open-roads")
+		expect(body?.sourceOrder).toBe("registers-first")
 		expect(body?.license).toBe("OGL-UK-3.0")
+		expect(headers.get("X-Data-Attribution")).toBeNull()
+		expect(headers.get("X-OSM-Release")).toBeNull()
+	})
+
+	test("falls back to global OSM streets outside GB under registers-first with ODbL attribution headers", async () => {
+		const { status, headers, body } = await read("/v1/streets?street=Grand-Rue&place=101811727")
+
+		expect(status).toBe(200)
+		expect(body?.hits).toMatchObject([{ streetID: 103, name: "Grand-Rue", lat: 49.9332 }])
+		expect(body?.source).toBe("openstreetmap")
+		expect(body?.osmRelease).toBe(OSM_RELEASE)
+		expect(body?.license).toBe("ODbL-1.0")
+		expect(headers.get("X-Data-Attribution")).toBe(OPENSTREETMAP_CREDIT)
+		expect(headers.get("Link")).toBe('<https://www.openstreetmap.org/copyright>; rel="copyright"')
+		expect(headers.get("X-OSM-Release")).toBe(OSM_RELEASE)
+	})
+
+	test("corroborates GB and OSM streets under osm-first (register wins) and osm-first-strict (OSM wins)", async () => {
+		const osmFirst = await read("/v1/streets?street=High%20Street&place=85786019&sourceOrder=osm-first")
+
+		expect(osmFirst.status).toBe(200)
+		expect(osmFirst.body?.source).toBe("os-open-roads")
+		expect(osmFirst.body?.corroboration?.status).toBe("corroborated")
+		expect(osmFirst.body?.corroboration?.primary.source?.source).toBe("os-open-roads:gb")
+		expect(osmFirst.body?.corroboration?.secondary?.source?.source).toBe("openstreetmap:planet")
+		expect(osmFirst.headers.get("X-Data-Attribution")).toBe(OPENSTREETMAP_CREDIT)
+		expect(osmFirst.headers.get("X-OSM-Release")).toBe(OSM_RELEASE)
+
+		const strict = await read("/v1/streets?street=High%20Street&place=85786019&sourceOrder=osm-first-strict")
+
+		expect(strict.status).toBe(200)
+		expect(strict.body?.source).toBe("openstreetmap")
+		expect(strict.body?.hits).toMatchObject([{ streetID: 101 }])
+		expect(strict.body?.corroboration?.status).toBe("corroborated")
+		expect(strict.body?.corroboration?.primary.source?.source).toBe("openstreetmap:planet")
+		expect(strict.body?.corroboration?.secondary?.source?.source).toBe("os-open-roads:gb")
+	})
+
+	test("marks streets farther than 50 m apart as disputed under osm-first", async () => {
+		const { status, body } = await read(
+			"/v1/streets?street=High%20Street&near=53.1,-2.1&radius=1000&sourceOrder=osm-first"
+		)
+
+		expect(status).toBe(200)
+		expect(body?.hits).toMatchObject([{ streetID: 2 }])
+		expect(body?.corroboration?.status).toBe("disputed")
+		expect(body?.corroboration?.distance_m).toBeGreaterThan(50)
 	})
 
 	test("answers a street near a point, skipping a namesake outside the radius", async () => {
@@ -39,41 +110,67 @@ describe("the street routes", () => {
 		expect(body?.hits).toMatchObject([{ streetID: 2 }])
 	})
 
-	test("answers a crossing in either order inside its place", async () => {
-		const { body } = await read("/v1/crossings?first=High%20Street&second=Church%20Lane&place=85786019")
+	test("answers crossings in registers-first and osm-first-strict with corroboration", async () => {
+		const register = await read("/v1/crossings?first=High%20Street&second=Church%20Lane&place=85786019")
 
-		expect(body?.hits).toMatchObject([{ lat: 51.45, lon: -2.55, nodes: 1 }])
+		expect(register.body?.hits).toMatchObject([{ lat: 51.45, lon: -2.55, nodes: 1 }])
+		expect(register.body?.source).toBe("os-open-roads")
+
+		const strict = await read(
+			"/v1/crossings?first=High%20Street&second=Church%20Lane&place=85786019&sourceOrder=osm-first-strict"
+		)
+
+		expect(strict.body?.source).toBe("openstreetmap")
+		expect(strict.body?.hits).toMatchObject([{ lat: 51.4501, lon: -2.55, nodes: 2 }])
+		expect(strict.body?.corroboration?.status).toBe("corroborated")
+		expect(strict.headers.get("X-OSM-Release")).toBe(OSM_RELEASE)
 	})
 
-	test("refuses an unscoped street, a wide radius and too many places", async () => {
-		expect((await read("/v1/streets?street=High%20Street")).status).toBe(400)
-		expect((await read("/v1/streets?street=High%20Street&near=53.1,-2.1&radius=99999")).status).toBe(400)
-		expect((await read(`/v1/crossings?first=a&second=b&${"place=1&".repeat(9)}`)).status).toBe(400)
+	test("refuses malformed street parameters with 400 and CORS header", async () => {
+		for (const path of [
+			"/v1/streets?street=High%20Street",
+			"/v1/streets?street=High%20Street&near=53.1,-2.1&radius=99999",
+			`/v1/crossings?first=a&second=b&${"place=1&".repeat(9)}`,
+			"/v1/streets?street=High%20Street&place=85786019&sourceOrder=bogus",
+		]) {
+			const response = await read(path)
+
+			expect(response.status).toBe(400)
+			expect(response.headers.get("Access-Control-Allow-Origin")).toBe("*")
+		}
 	})
 })
 
 describe("the landmark route", () => {
 	const read = (query: string) => exports.default.fetch(`https://places.invalid/v1/landmarks?${query}`)
 
-	test("answers a Wikidata name with its hits and CC0 license", async () => {
+	test("answers a Wikidata name with its hits, CC0 license, and no OSM headers", async () => {
 		const response = await read("name=Central%20Park&source=wikidata")
 		const answer = (await response.json()) as { hits: Array<{ qid: string }>; license: string }
 
 		expect(response.status).toBe(200)
 		expect(answer.hits.map(({ qid }) => qid)).toEqual(["Q160409"])
 		expect(answer.license).toBe("CC0-1.0")
+		expect(response.headers.get("X-Data-Attribution")).toBeNull()
+		expect(response.headers.get("X-OSM-Release")).toBeNull()
 	})
 
-	test("credits OpenStreetMap beside an OpenStreetMap hit", async () => {
-		const answer = (await (await read("name=Piedmont%20Park&source=openstreetmap")).json()) as {
+	test("credits OpenStreetMap in JSON and HTTP headers beside an OpenStreetMap hit", async () => {
+		const response = await read("name=Piedmont%20Park&source=openstreetmap")
+
+		const answer = (await response.json()) as {
 			hits: Array<{ qid: string }>
 			attribution: string
 			license: string
 		}
 
+		expect(response.status).toBe(200)
 		expect(answer.hits.map(({ qid }) => qid)).toEqual(["W1"])
 		expect(answer.attribution).toBe("© OpenStreetMap contributors")
 		expect(answer.license).toBe("ODbL-1.0")
+		expect(response.headers.get("X-Data-Attribution")).toBe(OPENSTREETMAP_CREDIT)
+		expect(response.headers.get("Link")).toBe('<https://www.openstreetmap.org/copyright>; rel="copyright"')
+		expect(response.headers.get("X-OSM-Release")).toBe(OSM_RELEASE)
 	})
 
 	test("bounds the rows one name reads", async () => {
@@ -82,9 +179,188 @@ describe("the landmark route", () => {
 		expect(answer.hits).toHaveLength(100)
 	})
 
-	test("refuses a request with no name or an unknown source", async () => {
-		expect((await read("source=wikidata")).status).toBe(400)
-		expect((await read("name=Central%20Park&source=every")).status).toBe(400)
+	test("refuses a request with no name or an unknown source with 400 and CORS", async () => {
+		const missingName = await read("source=wikidata")
+		const badSource = await read("name=Central%20Park&source=every")
+
+		expect(missingName.status).toBe(400)
+		expect(missingName.headers.get("Access-Control-Allow-Origin")).toBe("*")
+		expect(badSource.status).toBe(400)
+		expect(badSource.headers.get("Access-Control-Allow-Origin")).toBe("*")
+	})
+})
+
+describe("hosted Earth parity routes (geometry and autocomplete)", () => {
+	test("GET /v1/place/:id/geometry returns the WOF polygon and 404 when absent", async () => {
+		const response = await exports.default.fetch("https://places.invalid/v1/place/85971363/geometry")
+		const body = (await response.json()) as PlaceGeometryRouteResponse
+
+		expect(response.status).toBe(200)
+		expect(response.headers.get("Access-Control-Allow-Origin")).toBe("*")
+		expect(body.id).toBe(85_971_363)
+		expect(body.geometry.type).toBe("Polygon")
+		expect(body.license).toBe("CC0-1.0")
+
+		const absent = await exports.default.fetch("https://places.invalid/v1/place/999999/geometry")
+
+		expect(absent.status).toBe(404)
+		expect(absent.headers.get("Access-Control-Allow-Origin")).toBe("*")
+
+		const invalid = await exports.default.fetch("https://places.invalid/v1/place/not-an-id/geometry")
+
+		expect(invalid.status).toBe(400)
+		expect(invalid.headers.get("Access-Control-Allow-Origin")).toBe("*")
+	})
+
+	test("GET /v1/autocomplete returns ranked prefix suggestions capped at limit", async () => {
+		const response = await exports.default.fetch("https://places.invalid/v1/autocomplete?q=spring&limit=2")
+		const body = (await response.json()) as AutocompleteRouteResponse
+
+		expect(response.status).toBe(200)
+		expect(response.headers.get("Access-Control-Allow-Origin")).toBe("*")
+		expect(body.suggestions).toHaveLength(2)
+		expect(body.suggestions[0]).toMatchObject({ id: 85_971_363, value: "Springfield", country: "US" })
+		expect(body.suggestions[1]).toMatchObject({ id: 85_921_001, value: "Springdale", country: "US" })
+
+		const exact = await exports.default.fetch("https://places.invalid/v1/autocomplete?q=Springfield")
+		const exactBody = (await exact.json()) as AutocompleteRouteResponse
+
+		expect(exactBody.suggestions[0]?.value).toBe("Springfield")
+		expect(exactBody.suggestions[1]?.value).toBe("Springfield Gardens")
+
+		const invalidLimit = await exports.default.fetch("https://places.invalid/v1/autocomplete?q=spring&limit=50")
+
+		expect(invalidLimit.status).toBe(400)
+		expect(invalidLimit.headers.get("Access-Control-Allow-Origin")).toBe("*")
+	})
+})
+
+describe("the OSM POI route", () => {
+	test("answers /v1/pois with normalized name matching, spatial filtering, place containment, and ODbL headers", async () => {
+		const byName = await exports.default.fetch("https://places.invalid/v1/pois?name=Hotel%20Wemperhardt")
+		const byNameBody = (await byName.json()) as POIRouteResponse
+
+		expect(byName.status).toBe(200)
+		expect(byName.headers.get("X-Data-Attribution")).toBe(OPENSTREETMAP_CREDIT)
+		expect(byName.headers.get("X-OSM-Release")).toBe(OSM_RELEASE)
+		expect(byNameBody.source).toBe("openstreetmap")
+		expect(byNameBody.osmRelease).toBe(OSM_RELEASE)
+
+		expect(byNameBody.hits).toMatchObject([
+			{ name: "Hôtel Wemperhardt", categoryID: "hotel", country: "LU", street: "Op der Haart" },
+		])
+
+		const nearSF = await exports.default.fetch(
+			"https://places.invalid/v1/pois?name=Blue%20Bottle%20Coffee&near=37.775,-122.42&radius=5000"
+		)
+
+		const nearSFBody = (await nearSF.json()) as POIRouteResponse
+
+		expect(nearSFBody.hits).toHaveLength(1)
+		expect(nearSFBody.hits[0]?.country).toBe("US")
+		expect(nearSFBody.hits[0]?.distanceM).toBeLessThan(5000)
+
+		const inPlace = await exports.default.fetch(
+			"https://places.invalid/v1/pois?name=Hotel%20Wemperhardt&place=101811727"
+		)
+
+		expect(((await inPlace.json()) as POIRouteResponse).hits).toHaveLength(1)
+
+		const outsidePlace = await exports.default.fetch(
+			"https://places.invalid/v1/pois?name=Hotel%20Wemperhardt&place=85971363"
+		)
+
+		expect(((await outsidePlace.json()) as POIRouteResponse).hits).toEqual([])
+
+		const badRequest = await exports.default.fetch("https://places.invalid/v1/pois?near=37.7,-122.4&radius=100")
+
+		expect(badRequest.status).toBe(400)
+		expect(badRequest.headers.get("Access-Control-Allow-Origin")).toBe("*")
+	})
+})
+
+describe("edge caching and rate limiting", () => {
+	test("caches public SQLite route answers in caches.default under the versioned cache key", async () => {
+		const url = "https://places.invalid/v1/place/85971363/geometry"
+		const keyedURL = new URL(url)
+
+		keyedURL.searchParams.set("__mw_v", polygonsDatabaseKey())
+		const cacheKey = new Request(keyedURL.toString(), { method: "GET" })
+		const edgeCache = (Reflect.get(globalThis, "caches") as { default?: Cache } | undefined)?.default
+
+		expect(edgeCache).toBeDefined()
+
+		const first = await exports.default.fetch(url)
+
+		expect(first.status).toBe(200)
+
+		// Verify the versioned cache entry was written and hits on subsequent requests.
+		const cached = await edgeCache!.match(cacheKey)
+
+		expect(cached).toBeDefined()
+		expect(((await cached!.json()) as PlaceGeometryRouteResponse).id).toBe(85_971_363)
+
+		// A stale version key misses the edge cache immediately, ensuring data bumps bust cache.
+		const staleURL = new URL(url)
+
+		staleURL.searchParams.set("__mw_v", "mailwoman/polygons/stale-version/wof-polygons.db")
+
+		expect(await edgeCache!.match(new Request(staleURL.toString(), { method: "GET" }))).toBeUndefined()
+	})
+
+	test("enforces per-IP LIMITER with 429 + Retry-After + CORS on HTTP while exempting RPC", async () => {
+		const counts = new Map<string, number>()
+
+		const limiter: GazetteerRequestLimiter = {
+			limit: vi.fn(async ({ key }: { key: string }) => {
+				const next = (counts.get(key) ?? 0) + 1
+
+				counts.set(key, next)
+
+				return { success: next <= 2 }
+			}),
+		}
+
+		const ctx = createExecutionContext()
+
+		const workerEnv: GazetteerWorkerEnv = {
+			PUBLIC_BUCKET: env.PUBLIC_BUCKET,
+			OSM_PLACES_BUCKET: env.OSM_PLACES_BUCKET,
+			LIMITER: limiter,
+		}
+
+		const worker = new GazetteerWorker(ctx, workerEnv)
+
+		const send = (ip: string) =>
+			worker.fetch(
+				new Request("https://places.invalid/v1/autocomplete?q=spring", {
+					headers: { "cf-connecting-ip": ip },
+				})
+			)
+
+		expect((await send("203.0.113.10")).status).toBe(200)
+		expect((await send("203.0.113.10")).status).toBe(200)
+
+		const limited = await send("203.0.113.10")
+
+		expect(limited.status).toBe(429)
+		expect(limited.headers.get("Retry-After")).toBe("60")
+		expect(limited.headers.get("Access-Control-Allow-Origin")).toBe("*")
+
+		// Another IP still has its own budget.
+		expect((await send("198.51.100.5")).status).toBe(200)
+
+		const callsBeforeRPC = vi.mocked(limiter.limit).mock.calls.length
+
+		// Direct RPC calls bypass fetch and never consult LIMITER.
+		await worker.findPlace({ text: "Springfield", placetype: "locality", limit: 1 })
+		await worker.autocomplete("spring", 2)
+		await worker.findPlaceGeometry(85_971_363)
+		await worker.findStreets({ street: "High Street", places: [85_786_019] })
+		await worker.findCrossings({ first: "High Street", second: "Church Lane", places: [85_786_019] })
+		await worker.findPOIs({ name: "Hotel Wemperhardt" })
+
+		expect(vi.mocked(limiter.limit).mock.calls).toHaveLength(callsBeforeRPC)
 	})
 })
 
@@ -107,17 +383,53 @@ describe("the gazetteer Worker's RPC entry point", () => {
 		expect(nearest?.id).toBe(85_940_195)
 	})
 
-	test("readStats reports the reads the open database has made", async () => {
+	test("findPlaceGeometry, autocomplete, findStreets, findCrossings, and findPOIs answer over RPC", async () => {
+		const geometry = await exports.default.findPlaceGeometry(85_971_363)
+
+		expect(geometry?.type).toBe("Polygon")
+		expect(await exports.default.findPlaceGeometry(999_999)).toBeNull()
+
+		const suggestions = await exports.default.autocomplete("spring", 3)
+
+		expect(suggestions.map((item) => item.value)).toEqual(["Springfield", "Springdale", "Springfield Gardens"])
+
+		const streets = await exports.default.findStreets({
+			street: "High Street",
+			places: [85_786_019],
+			sourceOrder: "osm-first-strict",
+		})
+
+		expect(streets.source).toBe("openstreetmap")
+		expect(streets.corroboration?.status).toBe("corroborated")
+
+		const crossings = await exports.default.findCrossings({
+			first: "Grand-Rue",
+			second: "Rue de la Poste",
+			places: [101_811_727],
+		})
+
+		expect(crossings.source).toBe("openstreetmap")
+		expect(crossings.hits).toHaveLength(1)
+
+		const pois = await exports.default.findPOIs({ name: "Blue Bottle Coffee", country: "JP" })
+
+		expect(pois.hits).toHaveLength(1)
+		expect(pois.hits[0]?.street).toBe("Hirano")
+	})
+
+	test("readStats reports the reads and statement-cache counters of the open candidate database", async () => {
 		await exports.default.findPlace({ text: "Springfield", placetype: "locality", limit: 1 })
 
 		const stats = await exports.default.readStats()
 
 		expect(stats?.requests).toBeGreaterThan(0)
+		expect(stats?.cachedStatements).toBeGreaterThan(0)
 	})
 
-	test("fetch answers 404, because the Worker serves its binding only", async () => {
+	test("fetch answers 404 with CORS on unknown paths", async () => {
 		const response = await exports.default.fetch("https://gazetteer.invalid/")
 
 		expect(response.status).toBe(404)
+		expect(response.headers.get("Access-Control-Allow-Origin")).toBe("*")
 	})
 })

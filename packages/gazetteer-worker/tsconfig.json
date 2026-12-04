@@ -11,5 +11,11 @@
 	},
 	"include": ["./lib/**/*"],
 	"exclude": ["./out/**/*", "./**/*.test.ts"],
-	"references": [{ "path": "../resolver-wof-wasm" }, { "path": "../mailwoman" }]
+	"references": [
+		{ "path": "../core" },
+		{ "path": "../resolver-wof-sqlite" },
+		{ "path": "../resolver-wof-wasm" },
+		{ "path": "../spatial" },
+		{ "path": "../mailwoman" }
+	]
 }

@@ -34,15 +34,16 @@
 	},
 	"dependencies": {
 		"@journeyapps/wa-sqlite": "2.0.10",
+		"@mailwoman/core": "workspace:*",
+		"@mailwoman/resolver-wof-sqlite": "workspace:*",
 		"@mailwoman/resolver-wof-wasm": "workspace:*",
+		"@mailwoman/spatial": "workspace:*",
 		"async-init": "^2.0.0",
 		"mailwoman": "workspace:*"
 	},
 	"devDependencies": {
 		"@cloudflare/vitest-plugin": "^1.10.0",
 		"@cloudflare/workers-types": "^5.20261128.1",
-		"@mailwoman/core": "workspace:*",
-		"@mailwoman/resolver-wof-sqlite": "workspace:*",
 		"@mailwoman/sqlite": "workspace:*",
 		"vite": "^8.4.0",
 		"vitest": "^5.1.2",

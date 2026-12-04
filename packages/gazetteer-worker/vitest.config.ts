@@ -2,34 +2,36 @@
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
 /**
- *   The Worker's tests run under the Workers runtime through Miniflare,
- *   with a local R2 bucket in place of `mailwoman-public`.
+ *   The Worker's tests run under the Workers runtime through Miniflare, with local
+ *   R2 buckets in place of `mailwoman-public` and `mailwoman-tiles`.
  *
- *   Node builds a small candidate database here and passes its bytes as a binding,
- *   and each test puts them into the bucket.
- *   The root Vitest sweep excludes this workspace.
- *   CI runs it as its own step.
+ *   Node builds small fixture databases here and passes their bytes as bindings.
+ *   Each test puts them into the buckets.
+ *
+ *   The root Vitest sweep excludes this workspace, and CI runs it as its own step.
  */
 
 import { cloudflareTest } from "@cloudflare/vitest-plugin"
 import { readLocalBuffer } from "@mailwoman/core/fs/readers"
 import { temporaryDirectory } from "@mailwoman/core/fs/temporary"
 import type { CandidateDatabase } from "@mailwoman/resolver-wof-sqlite/candidate/schema"
+import { normalizeStreetForKey } from "@mailwoman/resolver-wof-sqlite/labels/street/normalize"
 import { STREET_TABLE_DDL } from "@mailwoman/resolver-wof-sqlite/labels/street/table"
 import { DatabaseClient } from "@mailwoman/sqlite/client"
 import { defineConfig } from "vitest/config"
 
 /**
- * The candidate table's columns, as `WOFCandidateTableLookup` reads them, with three Springfields
- * and a padding table of 2,000 rows of 200 characters, about 100 pages of 4,096 bytes,
- * so a test with a small chunk size reads more than one chunk.
+ * Candidate rows as `WOFCandidateTableLookup` and `CandidateAutocompleteLookup` read them.
+ *
+ * Includes three Springfields, Springdale, Springfield Gardens, and 2,000 padding
+ * rows (~100 pages of 4,096 bytes) for multi-chunk range reads.
  */
 const FIXTURE_SQL = `
 	PRAGMA page_size = 4096;
 	CREATE TABLE country_codes (id INTEGER PRIMARY KEY, code TEXT);
 	INSERT INTO country_codes VALUES (1, 'US');
 	CREATE TABLE placetype_codes (id INTEGER PRIMARY KEY, placetype TEXT);
-	INSERT INTO placetype_codes VALUES (1, 'locality');
+	INSERT INTO placetype_codes VALUES (1, 'locality'), (2, 'neighbourhood');
 	CREATE TABLE padding (id INTEGER PRIMARY KEY, filler TEXT);
 	WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < 2000)
 		INSERT INTO padding SELECT i, printf('%0200d', i) FROM n;
@@ -41,7 +43,22 @@ const FIXTURE_SQL = `
 	INSERT INTO candidate VALUES ('springfield', 1, 0, 1, -5.22, 85971363, 'Springfield', 37.21, -93.29, 37.1, -93.4, 37.3, -93.2, 169000, 1);
 	INSERT INTO candidate VALUES ('springfield', 1, 0, 1, -5.06, 85950393, 'Springfield', 42.10, -72.59, 42.0, -72.7, 42.2, -72.5, 155000, 1);
 	INSERT INTO candidate VALUES ('springfield', 1, 0, 1, -5.06, 85940195, 'Springfield', 39.80, -89.64, 39.7, -89.8, 39.9, -89.5, 114000, 1);
+	INSERT INTO candidate VALUES ('springdale', 1, 0, 1, -4.92, 85921001, 'Springdale', 36.18, -94.13, 36.1, -94.2, 36.2, -94.0, 84000, 1);
+	INSERT INTO candidate VALUES ('springfield gardens', 1, 0, 2, -4.10, 85865921, 'Springfield Gardens', 40.66, -73.76, 40.6, -73.8, 40.7, -73.7, 35000, 1);
 	CREATE INDEX candidate_name_key ON candidate (name_key);
+`
+
+const POLYGONS_FIXTURE_SQL = `
+	PRAGMA page_size = 4096;
+	CREATE TABLE polygons (id INTEGER PRIMARY KEY, geom TEXT NOT NULL);
+	INSERT INTO polygons VALUES (
+		85971363,
+		'{"type":"Polygon","coordinates":[[[-93.4,37.1],[-93.2,37.1],[-93.2,37.3],[-93.4,37.3],[-93.4,37.1]]]}'
+	);
+	INSERT INTO polygons VALUES (
+		101811727,
+		'{"type":"Polygon","coordinates":[[[5.9,49.8],[6.3,49.8],[6.3,50.2],[5.9,50.2],[5.9,49.8]]]}'
+	);
 `
 
 const LANDMARK_TABLE_SQL = `
@@ -68,7 +85,7 @@ const OSM_FIXTURE_SQL = `${LANDMARK_TABLE_SQL}
 `
 
 /**
- * Two streets called High Street in different places, and one crossing.
+ * Permissive GB OS Open Roads fixture: two streets called High Street in different places, and one crossing.
  */
 const STREET_FIXTURE_SQL = `
 	PRAGMA page_size = 4096;
@@ -78,6 +95,64 @@ const STREET_FIXTURE_SQL = `
 	INSERT INTO street_place VALUES ('high street', 85786019, 1, 51.45, -2.55), ('high street', 7, 2, 53.1, -2.1);
 	INSERT INTO street_crossing VALUES ('church lane', 'high street', 1, 51.45, -2.55, 1);
 	INSERT INTO street_crossing_place VALUES (1, 85786019);
+`
+
+const GRAND_RUE_KEY = String(normalizeStreetForKey("Grand-Rue"))
+const RUE_DE_LA_POSTE_KEY = String(normalizeStreetForKey("Rue de la Poste"))
+const [CROSS_A, CROSS_B] = [GRAND_RUE_KEY, RUE_DE_LA_POSTE_KEY].toSorted()
+
+/**
+ * Global OpenStreetMap street fixture:
+ * - High Street in 85786019 lies ~11 m from OS Open Roads (corroborated).
+ * - High Street near 53.1,-2.1 lies ~556 m from OS Open Roads (disputed).
+ * - Grand-Rue in Luxembourg (101811727) exists only in OSM (observed_only).
+ */
+const OSM_STREET_FIXTURE_SQL = `
+	PRAGMA page_size = 4096;
+	${STREET_TABLE_DDL}
+	INSERT INTO street VALUES
+		(101, 'High Street', 51.4501, -2.55, 310, '[51.4501,-2.55]'),
+		(102, 'High Street', 53.105, -2.1, 220, '[53.105,-2.1]'),
+		(103, 'Grand-Rue', 49.9332, 6.2065, 400, '[49.9332,6.2065]');
+	INSERT INTO street_name VALUES
+		('high street', 101, 51.45, 51.451, -2.551, -2.549),
+		('high street', 102, 53.1, 53.106, -2.101, -2.099),
+		('${GRAND_RUE_KEY}', 103, 49.93, 49.94, 6.2, 6.21);
+	INSERT INTO street_place VALUES
+		('high street', 85786019, 101, 51.4501, -2.55),
+		('high street', 7, 102, 53.105, -2.1),
+		('${GRAND_RUE_KEY}', 101811727, 103, 49.9332, 6.2065);
+	INSERT INTO street_crossing VALUES
+		('church lane', 'high street', 101, 51.4501, -2.55, 2),
+		('${CROSS_A}', '${CROSS_B}', 102, 49.9332, 6.2065, 1);
+	INSERT INTO street_crossing_place VALUES (101, 85786019), (102, 101811727);
+`
+
+const OSM_POI_FIXTURE_SQL = `
+	PRAGMA page_size = 4096;
+	CREATE TABLE poi_category_codes (id INTEGER PRIMARY KEY, category TEXT UNIQUE);
+	INSERT INTO poi_category_codes VALUES (1, 'hotel'), (2, 'cafe');
+	CREATE TABLE poi (
+		h3_cell INTEGER NOT NULL,
+		category_id INTEGER NOT NULL,
+		neg_rank REAL NOT NULL,
+		rowid_key INTEGER NOT NULL,
+		name TEXT,
+		name_key TEXT,
+		brand_wikidata TEXT,
+		latitude REAL NOT NULL,
+		longitude REAL NOT NULL,
+		country TEXT NOT NULL,
+		confidence REAL NOT NULL,
+		gers_id TEXT,
+		street TEXT,
+		PRIMARY KEY (h3_cell, category_id, neg_rank, rowid_key)
+	) WITHOUT ROWID;
+	INSERT INTO poi VALUES
+		(556614073712639, 1, -1.0, 1, 'Hôtel Wemperhardt', 'hotel wemperhardt', NULL, 50.14937, 6.05557, 'LU', 0.95, NULL, 'Op der Haart'),
+		(617700169958293503, 2, -0.9, 2, 'Blue Bottle Coffee', 'blue bottle coffee', 'Q4928926', 37.776, -122.423, 'US', 0.92, NULL, 'Linden Street'),
+		(617700169958293504, 2, -0.8, 3, 'Blue Bottle Coffee', 'blue bottle coffee', 'Q4928926', 35.677, 139.801, 'JP', 0.90, NULL, 'Hirano');
+	CREATE INDEX poi_name_key ON poi (name_key);
 `
 
 async function buildFixture(sql: string): Promise<string> {
@@ -100,9 +175,12 @@ export default defineConfig({
 			miniflare: {
 				bindings: {
 					CANDIDATE_FIXTURE_BASE64: await buildFixture(FIXTURE_SQL),
+					POLYGONS_FIXTURE_BASE64: await buildFixture(POLYGONS_FIXTURE_SQL),
 					LANDMARK_FIXTURE_BASE64: await buildFixture(WIKIDATA_FIXTURE_SQL),
 					OSM_PLACES_FIXTURE_BASE64: await buildFixture(OSM_FIXTURE_SQL),
 					STREET_FIXTURE_BASE64: await buildFixture(STREET_FIXTURE_SQL),
+					OSM_STREET_FIXTURE_BASE64: await buildFixture(OSM_STREET_FIXTURE_SQL),
+					OSM_POI_FIXTURE_BASE64: await buildFixture(OSM_POI_FIXTURE_SQL),
 				},
 			},
 		}),

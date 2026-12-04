@@ -2,17 +2,29 @@ name = "mailwoman-gazetteer"
 main = "./lib/index.ts"
 compatibility_date = "2026-10-24"
 workers_dev = false
-# `/v1/landmarks` is the one route a browser reaches. The engine Worker uses the service binding.
+# Public read routes (`/v1/landmarks`, `/v1/streets`, `/v1/crossings`, `/v1/pois`, `/v1/place/:id/geometry`,
+# `/v1/autocomplete`, `/v1/place-summary`, `/v1/highlights`) serve browsers on this custom domain.
+# The engine Worker calls the RPC methods directly over its service binding.
 routes = [{ pattern = "places.mailwoman.post", custom_domain = true }]
 
-# The public asset bucket. `candidate.db` and the Wikidata landmark database are read from it by range.
+# Co-locate execution near the EU R2 buckets (`mailwoman-public`, `mailwoman-tiles`) for multi-chunk SQLite probes.
+[placement]
+mode = "smart"
+
+# Per-IP request budget for public HTTP routes (`env.LIMITER`). Internal service-binding RPC calls bypass `fetch`.
+[[ratelimits]]
+name = "LIMITER"
+namespace_id = "3695"
+simple = { limit = 120, period = 60 }
+
+# The public asset bucket. `candidate.db`, `wof-polygons.db`, Wikidata landmarks, and GB OS Open Roads sit here.
 [[r2_buckets]]
 binding = "PUBLIC_BUCKET"
 bucket_name = "mailwoman-public"
 jurisdiction = "eu"
 
-# The OpenStreetMap place database stays behind this Worker. The bucket has no public URL or custom domain, and the
-# tile Worker serves only its own prefixes, so `OSM_PLACES_DATABASE_KEY` sits outside them.
+# The OpenStreetMap databases (`places-osm.db`, `poi-osm.db`, global `streets.db`) stay behind this Worker.
+# The bucket has no public URL or custom domain, and the tile Worker serves only its own prefixes.
 [[r2_buckets]]
 binding = "OSM_PLACES_BUCKET"
 bucket_name = "mailwoman-tiles"

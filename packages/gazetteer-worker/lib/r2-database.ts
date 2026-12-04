@@ -27,6 +27,27 @@ import type { SQLValue } from "@mailwoman/resolver-wof-wasm/httpvfs/worker-proto
 const FILE_NAME = "candidate.db"
 
 /**
+ * Maximum number of compiled SQL statements retained per open R2 database handle,
+ * matching the browser range worker's statement cache ceiling.
+ */
+const STATEMENT_CACHE_LIMIT = 64
+
+/**
+ * Raised by {@link openR2Database} when the target R2 bucket doesn't hold `key`.
+ *
+ * Distinguishes an unuploaded optional artifact from a transient R2 or SQLite failure.
+ */
+export class R2ObjectAbsentError extends Error {
+	readonly key: string
+
+	constructor(key: string) {
+		super(`R2 object ${key} is absent from the bucket`)
+		this.name = "R2ObjectAbsentError"
+		this.key = key
+	}
+}
+
+/**
  * Tunes how {@link openR2Database} reads and caches the object.
  */
 export interface R2DatabaseOptions {
@@ -42,10 +63,16 @@ export interface R2DatabaseOptions {
 	 * @defaultValue 256, a 16 MiB cache at the default chunk size
 	 */
 	maxChunks?: number
+	/**
+	 * Prepared statements kept per connection, least recently used finalized first.
+	 *
+	 * @defaultValue {@link STATEMENT_CACHE_LIMIT} (64)
+	 */
+	maxStatements?: number
 }
 
 /**
- * The read counters a {@link R2Database} reports.
+ * The read and statement-cache counters a {@link R2Database} reports.
  */
 export interface R2DatabaseStats {
 	/**
@@ -60,6 +87,18 @@ export interface R2DatabaseStats {
 	 * Chunks currently held in the cache.
 	 */
 	cachedChunks: number
+	/**
+	 * Prepared statements currently held in the LRU cache.
+	 */
+	cachedStatements: number
+	/**
+	 * Queries answered from a cached prepared statement.
+	 */
+	statementHits: number
+	/**
+	 * Queries that compiled a fresh prepared statement on cache miss.
+	 */
+	statementMisses: number
 }
 
 /**
@@ -79,7 +118,15 @@ interface RemoteObject {
 	chunkSize: number
 	maxChunks: number
 	chunks: Map<number, Uint8Array>
-	stats: R2DatabaseStats
+	stats: {
+		bytes: number
+		requests: number
+	}
+}
+
+interface CachedStatement {
+	stmt: number
+	columns: string[]
 }
 
 async function readChunk(object: RemoteObject, index: number): Promise<Uint8Array> {
@@ -189,15 +236,16 @@ class R2VFS extends FacadeVFS {
  *
  * Queries run one after another, because SQLite's single connection holds one
  * statement's suspended read at a time.
+ * Single-statement SQL strings reuse compiled statement handles from a bounded LRU cache.
  */
 export async function openR2Database(
 	bucket: R2Bucket,
 	key: string,
-	{ chunkSize = 65_536, maxChunks = 256 }: R2DatabaseOptions = {}
+	{ chunkSize = 65_536, maxChunks = 256, maxStatements = STATEMENT_CACHE_LIMIT }: R2DatabaseOptions = {}
 ): Promise<R2Database> {
 	const head = await bucket.head(key)
 
-	if (!head) throw new Error(`R2 object ${key} is absent from the bucket`)
+	if (!head) throw new R2ObjectAbsentError(key)
 
 	const object: RemoteObject = {
 		bucket,
@@ -206,7 +254,7 @@ export async function openR2Database(
 		chunkSize,
 		maxChunks,
 		chunks: new Map(),
-		stats: { bytes: 0, requests: 0, cachedChunks: 0 },
+		stats: { bytes: 0, requests: 0 },
 	}
 
 	const module = await SQLiteESMFactory({
@@ -225,26 +273,113 @@ export async function openR2Database(
 	sqlite3.vfs_register(new R2VFS(module, object), false)
 
 	const db = await sqlite3.open_v2(FILE_NAME, SQLite.SQLITE_OPEN_READONLY, "r2")
+	const statements = new Map<string, CachedStatement>()
+	const statementLimit = Math.max(0, Math.trunc(maxStatements))
+	let statementHits = 0
+	let statementMisses = 0
 	let queue: Promise<unknown> = Promise.resolve()
 
-	async function run<Row>(sql: string, parameters: readonly SQLValue[]): Promise<Row[]> {
+	async function executeStatement<Row>(entry: CachedStatement, parameters: readonly SQLValue[]): Promise<Row[]> {
 		const rows: Row[] = []
 
-		for await (const stmt of sqlite3.statements(db, sql)) {
+		try {
 			if (parameters.length) {
-				sqlite3.bind_collection(stmt, [...parameters])
+				sqlite3.bind_collection(entry.stmt, [...parameters])
 			}
 
-			const columns = sqlite3.column_names(stmt)
+			while ((await sqlite3.step(entry.stmt)) === SQLite.SQLITE_ROW) {
+				const values = sqlite3.row(entry.stmt)
 
-			while ((await sqlite3.step(stmt)) === SQLite.SQLITE_ROW) {
-				const values = sqlite3.row(stmt)
-
-				rows.push(Object.fromEntries(columns.map((column, index) => [column, values[index]])) as Row)
+				rows.push(Object.fromEntries(entry.columns.map((column, index) => [column, values[index]])) as Row)
 			}
+
+			return rows
+		} finally {
+			try {
+				await sqlite3.reset(entry.stmt)
+			} catch {
+				// `sqlite3_reset` repeats the last `sqlite3_step` error code after resetting the statement.
+			}
+
+			sqlite3.clear_bindings(entry.stmt)
+		}
+	}
+
+	async function run<Row>(sql: string, parameters: readonly SQLValue[]): Promise<Row[]> {
+		const cached = statements.get(sql)
+
+		if (cached) {
+			statements.delete(sql)
+			statements.set(sql, cached)
+
+			statementHits++
+
+			return executeStatement<Row>(cached, parameters)
 		}
 
-		return rows
+		const compiled: number[] = []
+
+		try {
+			for await (const stmt of sqlite3.statements(db, sql, {
+				unscoped: true,
+				flags: SQLite.SQLITE_PREPARE_PERSISTENT,
+			})) {
+				compiled.push(stmt)
+			}
+		} catch (error) {
+			for (const stmt of compiled) {
+				await sqlite3.finalize(stmt)
+			}
+
+			throw error
+		}
+
+		if (!compiled.length) return []
+
+		if (compiled.length === 1) {
+			const entry: CachedStatement = { stmt: compiled[0]!, columns: sqlite3.column_names(compiled[0]!) }
+
+			statementMisses++
+
+			if (statementLimit === 0) {
+				try {
+					return await executeStatement<Row>(entry, parameters)
+				} finally {
+					await sqlite3.finalize(entry.stmt)
+				}
+			}
+
+			while (statements.size >= statementLimit) {
+				const oldest = statements.entries().next().value
+
+				if (!oldest) break
+
+				statements.delete(oldest[0])
+				await sqlite3.finalize(oldest[1].stmt)
+			}
+
+			statements.set(sql, entry)
+
+			return executeStatement<Row>(entry, parameters)
+		}
+
+		// Multi-statement SQL bypasses the single-statement cache and finalizes every handle on exit.
+		statementMisses++
+		const rows: Row[] = []
+
+		try {
+			for (const stmt of compiled) {
+				const entry: CachedStatement = { stmt, columns: sqlite3.column_names(stmt) }
+
+				rows.push(...(await executeStatement<Row>(entry, parameters)))
+			}
+
+			return rows
+		} finally {
+			for (const stmt of compiled) {
+				await sqlite3.finalize(stmt)
+			}
+		}
 	}
 
 	return {
@@ -259,7 +394,14 @@ export async function openR2Database(
 			return object.stats.bytes
 		},
 		stats() {
-			return { ...object.stats, cachedChunks: object.chunks.size }
+			return {
+				bytes: object.stats.bytes,
+				requests: object.stats.requests,
+				cachedChunks: object.chunks.size,
+				cachedStatements: statements.size,
+				statementHits,
+				statementMisses,
+			}
 		},
 	}
 }
