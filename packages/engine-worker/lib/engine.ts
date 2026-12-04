@@ -10,12 +10,54 @@
  */
 
 import type { MailwomanAPIEngine } from "@mailwoman/api/engine"
-import { type AddressTree, decodeAsTuples, decodeAsXML } from "@mailwoman/core/decoder"
+import { type AddressNode, type AddressTree, decodeAsTuples, decodeAsXML, walkNodes } from "@mailwoman/core/decoder"
 import type { ResolveOpts } from "@mailwoman/core/resolver"
 import { OutcomeRefusal, OutcomeRequestError } from "@mailwoman/core/resolver/outcome"
-import { CandidateResolverBackend, type MailwomanLookupLike } from "@mailwoman/resolver-wof-wasm/browser-cascade"
+import {
+	CandidateResolverBackend,
+	type MailwomanLookupLike,
+	statedStreetScope,
+} from "@mailwoman/resolver-wof-wasm/browser-cascade"
+import {
+	readStreetFromTable,
+	type RemoteStreetTable,
+	type StreetRouteResponse,
+} from "@mailwoman/resolver-wof-wasm/remote/street"
 import { createWOFResolver } from "@mailwoman/resolver/resolve"
+import { haversine } from "@mailwoman/spatial/geometries/point/distance"
 import { extractGeocodeResult } from "mailwoman/geocode/result"
+import { assembleStreetName } from "mailwoman/street/name-assembly"
+
+type StreetQuery = Parameters<RemoteStreetTable["findStreets"]>[0]
+
+type StreetHit = Awaited<ReturnType<RemoteStreetTable["findStreets"]>>[number]
+
+type CrossingQuery = Parameters<RemoteStreetTable["findCrossings"]>[0]
+
+type CrossingHit = Awaited<ReturnType<RemoteStreetTable["findCrossings"]>>[number]
+
+/**
+ * Minimum reported street-tier uncertainty radius in meters, matching Earth's local runtime.
+ */
+const STREET_MIN_RADIUS_METERS = 25
+
+/**
+ * Dataset versions reported on `GET /health`.
+ */
+export interface EngineDataVersions {
+	adminGazetteer?: string
+	wofPolygons?: string
+	osmRelease?: string
+	pairIndex?: string
+}
+
+/**
+ * Street and crossing table RPC surface provided by `mailwoman-gazetteer`.
+ */
+export interface EngineStreetLookup {
+	findStreets(query: StreetQuery): Promise<StreetRouteResponse<StreetHit>>
+	findCrossings?(query: CrossingQuery): Promise<StreetRouteResponse<CrossingHit>>
+}
 
 /**
  * The loaded parse stack of one release.
@@ -48,6 +90,130 @@ export interface EngineWorkerEngineOptions {
 	 * The landmark layers a bare place name reads, such as the gazetteer Worker's `findLandmarks`.
 	 */
 	landmarkLayers?: Pick<ResolveOpts, "landmarks" | "osmPlaces">
+
+	/**
+	 * Optional street and crossing RPC lookup (such as `GAZETTEER.findStreets` / `findCrossings`).
+	 */
+	streetLookup?: EngineStreetLookup
+
+	/**
+	 * Fallback model version reported by `GET /health` before the pipeline loads on the first parse.
+	 */
+	modelVersion?: string
+
+	/**
+	 * Dataset versions reported by `GET /health`.
+	 */
+	dataVersions?: EngineDataVersions
+}
+
+function hasStreetResolution(roots: readonly AddressNode[]): boolean {
+	for (const node of walkNodes(roots)) {
+		const tier = node.metadata?.["resolution_tier"]
+
+		if (tier === "address_point" || tier === "interpolated" || tier === "street") {
+			return true
+		}
+	}
+
+	return false
+}
+
+async function applyWorkerStreetLookup(roots: readonly AddressNode[], streetLookup: EngineStreetLookup): Promise<void> {
+	if (hasStreetResolution(roots)) return
+
+	const streetNodes: AddressNode[] = []
+
+	for (const node of walkNodes(roots)) {
+		if (node.tag === "street") {
+			streetNodes.push(node)
+		}
+	}
+
+	if (!streetNodes.length) return
+
+	const { places, postcodePoint } = statedStreetScope(roots)
+
+	if (!places.length && !postcodePoint) return
+
+	const primaryStreet = streetNodes[0]!
+	const streetNames = streetNodes.map((node) => assembleStreetName(node)).filter((name) => name.length > 0)
+
+	if (!streetNames.length) return
+
+	if (streetNames.length >= 2 && streetLookup.findCrossings && places.length) {
+		const response = await streetLookup.findCrossings({
+			first: streetNames[0]!,
+			second: streetNames[1]!,
+			places: places.map((place) => place.id),
+		})
+
+		if (response.hits.length) {
+			const anchor = places[0]!
+
+			const nearest = response.hits.toSorted(
+				(a, b) =>
+					haversine(anchor.lat, anchor.lon, a.lat, a.lon, "meters") -
+					haversine(anchor.lat, anchor.lon, b.lat, b.lon, "meters")
+			)[0]!
+
+			primaryStreet.metadata = {
+				...primaryStreet.metadata,
+				street_centroid: {
+					lat: nearest.lat,
+					lon: nearest.lon,
+					source: response.source,
+					release: response.osmRelease ?? null,
+				},
+				resolution_tier: "street",
+				uncertainty_m: STREET_MIN_RADIUS_METERS,
+			}
+
+			return
+		}
+	}
+
+	let matchedSource: string | null = null
+	let matchedRelease: string | null = null
+
+	const answer = await readStreetFromTable(
+		{
+			findStreets: async (query) => {
+				const response = await streetLookup.findStreets(query)
+
+				if (response.hits.length) {
+					matchedSource = response.source
+					matchedRelease = response.osmRelease ?? null
+				}
+
+				return response.hits
+			},
+			findCrossings: async (query) => {
+				if (!streetLookup.findCrossings) return []
+
+				return (await streetLookup.findCrossings(query)).hits
+			},
+		},
+		{
+			street: streetNames[0]!,
+			places,
+			postcodePoint,
+		}
+	)
+
+	if (!answer) return
+
+	primaryStreet.metadata = {
+		...primaryStreet.metadata,
+		street_centroid: {
+			lat: answer.lat,
+			lon: answer.lon,
+			...(matchedSource ? { source: matchedSource } : {}),
+			...(matchedRelease ? { release: matchedRelease } : {}),
+		},
+		resolution_tier: "street",
+		uncertainty_m: Math.max(STREET_MIN_RADIUS_METERS, Math.round(answer.meters / 2)),
+	}
 }
 
 /**
@@ -55,19 +221,30 @@ export interface EngineWorkerEngineOptions {
  *
  * The parse runs `runClassifyStage`, the same stage Earth runs in the browser,
  * so the request's `input_mode` has no effect.
- * The geocode resolves the parsed tree through the gazetteer cascade and answers at
- * admin tier: the street tiers' databases are not reachable from the Worker.
+ * Geocode resolves the parsed tree through the gazetteer cascade and optional street RPCs.
  */
 export function createEngineWorkerEngine({
 	pipeline,
 	lookup,
 	landmarkLayers = {},
+	streetLookup,
+	modelVersion,
+	dataVersions,
 }: EngineWorkerEngineOptions): MailwomanAPIEngine {
 	const resolver = createWOFResolver(new CandidateResolverBackend(lookup))
+	let loadedModelVersion: string | null = null
+
+	async function loadPipeline(): Promise<ReleasePipeline> {
+		const loaded = await pipeline()
+
+		loadedModelVersion = loaded.version
+
+		return loaded
+	}
 
 	return {
 		parse: async (address, opts) => {
-			const tree = await (await pipeline()).parse(address)
+			const tree = await (await loadPipeline()).parse(address)
 
 			return {
 				input: address,
@@ -87,7 +264,7 @@ export function createEngineWorkerEngine({
 				)
 			}
 
-			const tree = await (await pipeline()).parse(address)
+			const tree = await (await loadPipeline()).parse(address)
 
 			const resolved = await resolver.resolveTree(tree, {
 				writtenInput: address,
@@ -97,9 +274,21 @@ export function createEngineWorkerEngine({
 				...(init.parent ? { parentPlace: { id: init.parent.id, source: "caller", strength: init.parent.scope } } : {}),
 			})
 
+			if (streetLookup) {
+				try {
+					await applyWorkerStreetLookup(resolved.roots, streetLookup)
+				} catch {
+					// A transient street-table lookup error falls back to the admin resolution already on the tree.
+				}
+			}
+
 			return { ...extractGeocodeResult(address, resolved), tree: init.includeTree ? tree : null }
 		},
 
-		health: async () => ({ engine: "worker" }),
+		health: async () => ({
+			engine: "worker",
+			modelVersion: loadedModelVersion ?? modelVersion ?? null,
+			...(dataVersions ? { dataVersions } : {}),
+		}),
 	}
 }

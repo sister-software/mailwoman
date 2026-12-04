@@ -8,10 +8,12 @@
  *   with a deadline, and relays the backend's status, body and engine headers unchanged.
  */
 
+import type { AnalyticsEngineDataset } from "@cloudflare/workers-types"
 import type { GeocodeBiasPoint } from "@mailwoman/api/operations/geocode/address"
+import { tryParsingJSON } from "@mailwoman/core/values/json"
 import { Hono } from "hono"
 
-import { admitRequest, type RequestLimiter } from "#admission"
+import { admitRequest, REQUEST_TOKEN_HEADER, type RequestLimiter } from "#admission"
 import { MAX_REQUEST_BODY_BYTES, readBoundedBody } from "#body"
 import { mailwomanCORS } from "#cors"
 import { jsonError } from "#errors"
@@ -52,6 +54,27 @@ export interface APIWorkerOptions {
 	 * @defaultValue Cloudflare's `request.cf` coordinates
 	 */
 	requestLocation?: (request: Request) => GeocodeBiasPoint | null
+	/**
+	 * Optional Workers Analytics Engine dataset recording route, status, resolution tier,
+	 * latency, Cloudflare colo, and country without ever logging raw address text.
+	 */
+	analytics?: AnalyticsEngineDataset
+	/**
+	 * Schedules asynchronous telemetry writes off the critical response path (Cloudflare `ctx.waitUntil`).
+	 */
+	waitUntil?: (promise: Promise<unknown>) => void
+	/**
+	 * Optional HMAC-SHA256 secret enforcing `x-mailwoman-token` signatures on `/v1/*`.
+	 */
+	requestSigningSecret?: string
+	/**
+	 * Maximum accepted age or skew for signed request tokens, in seconds.
+	 */
+	tokenMaxAgeSeconds?: number
+	/**
+	 * Clock override returning current Unix time in seconds, for deterministic token tests.
+	 */
+	nowSeconds?: () => number
 }
 
 const BACKEND_ORIGIN = "http://engine.internal"
@@ -100,6 +123,68 @@ function isTimeout(error: unknown): boolean {
 	return error instanceof DOMException && error.name === "TimeoutError"
 }
 
+interface RequestCFMetadata {
+	colo?: unknown
+	country?: unknown
+}
+
+function readRequestCF(request: Request): { colo: string; country: string } {
+	const cf = (request as { cf?: RequestCFMetadata }).cf
+
+	return {
+		colo: typeof cf?.colo === "string" ? cf.colo : "",
+		country: typeof cf?.country === "string" ? cf.country : "",
+	}
+}
+
+function recordAnalytics(
+	analytics: AnalyticsEngineDataset,
+	waitUntil: ((promise: Promise<unknown>) => void) | undefined,
+	input: {
+		route: string
+		request: Request
+		response: Response
+		latencyMs: number
+	}
+): void {
+	const { colo, country } = readRequestCF(input.request)
+	const status = input.response.status
+	const latencyMs = Math.max(0, Math.round(input.latencyMs))
+	const cloned = input.route === "/v1/geocode" && input.response.ok ? input.response.clone() : null
+
+	const task = (async () => {
+		let resolutionTier = ""
+
+		if (cloned) {
+			try {
+				const parsed = tryParsingJSON<{ resolution_tier?: unknown }>(await cloned.text())
+
+				if (typeof parsed?.resolution_tier === "string") {
+					resolutionTier = parsed.resolution_tier
+				}
+			} catch {
+				// Non-JSON or unreadable bodies leave resolutionTier empty without affecting the response.
+			}
+		}
+
+		try {
+			analytics.writeDataPoint({
+				blobs: [input.route, resolutionTier, colo, country],
+				doubles: [status, latencyMs],
+				indexes: [input.route],
+			})
+		} catch {
+			// Telemetry failures never affect API responses.
+		}
+	})()
+
+	if (waitUntil) {
+		waitUntil(task)
+	} else {
+		void task
+	}
+}
+
 /**
  * Create the public Hono entry point around a private native API service.
  */
@@ -110,8 +195,8 @@ export function createAPIWorkerApp(backend: APIBackend, options: APIWorkerOption
 	app.use(
 		mailwomanCORS({
 			allowMethods: ["GET", "POST", "OPTIONS"],
-			allowHeaders: ["content-type", "accept", "x-request-id"],
-			exposeHeaders: ["server", "link"],
+			allowHeaders: ["content-type", "accept", "x-request-id", REQUEST_TOKEN_HEADER],
+			exposeHeaders: ["server", "link", "x-data-attribution", "x-osm-release"],
 		})
 	)
 
@@ -121,7 +206,21 @@ export function createAPIWorkerApp(backend: APIBackend, options: APIWorkerOption
 				new Request(`${BACKEND_ORIGIN}/health`, { signal: AbortSignal.timeout(deadlineMs) })
 			)
 
-			return c.json({ worker: "ready", backend: response.ok ? "ready" : "unavailable" }, response.ok ? 200 : 503)
+			const receipt = response.ok ? tryParsingJSON<Record<string, unknown>>(await response.text()) : null
+
+			const extra =
+				receipt && typeof receipt === "object" && !Array.isArray(receipt)
+					? {
+							...(receipt["engine"] != null ? { engine: receipt["engine"] } : {}),
+							...(receipt["modelVersion"] != null ? { modelVersion: receipt["modelVersion"] } : {}),
+							...(receipt["dataVersions"] != null ? { dataVersions: receipt["dataVersions"] } : {}),
+						}
+					: {}
+
+			return c.json(
+				{ worker: "ready", backend: response.ok ? "ready" : "unavailable", ...extra },
+				response.ok ? 200 : 503
+			)
 		} catch {
 			return c.json({ worker: "ready", backend: "unavailable" }, 503)
 		}
@@ -132,18 +231,31 @@ export function createAPIWorkerApp(backend: APIBackend, options: APIWorkerOption
 		admitRequest({
 			...(options.limiter ? { limiter: options.limiter } : {}),
 			limitPeriodSeconds: options.limitPeriodSeconds ?? DEFAULT_LIMIT_PERIOD_SECONDS,
+			...(options.requestSigningSecret ? { requestSigningSecret: options.requestSigningSecret } : {}),
+			...(options.tokenMaxAgeSeconds != null ? { tokenMaxAgeSeconds: options.tokenMaxAgeSeconds } : {}),
+			...(options.nowSeconds ? { nowSeconds: options.nowSeconds } : {}),
 		})
 	)
 
-	// TODO: Record each answered request to a Workers Analytics Engine dataset, `mailwoman_api_requests`,
-	// with the route, status, resolution tier, latency in milliseconds, Cloudflare colo and country.
-	// The raw address is never written, so the dataset can show where and how well
-	// the API answers without holding what people searched.
-
 	async function forward(request: Request, path: string, location: GeocodeBiasPoint | null = null): Promise<Response> {
+		const startedAt = performance.now()
+
+		const finalize = (response: Response): Response => {
+			if (options.analytics) {
+				recordAnalytics(options.analytics, options.waitUntil, {
+					route: path,
+					request,
+					response,
+					latencyMs: performance.now() - startedAt,
+				})
+			}
+
+			return response
+		}
+
 		const read = await readBoundedBody(request, MAX_REQUEST_BODY_BYTES)
 
-		if (!read) return jsonError(413, "request body too large")
+		if (!read) return finalize(jsonError(413, "request body too large"))
 
 		const body = location ? withRequestLocationBias(read, location) : read
 
@@ -167,11 +279,11 @@ export function createAPIWorkerApp(backend: APIBackend, options: APIWorkerOption
 				})
 			)
 
-			return relayResponse(response)
+			return finalize(relayResponse(response))
 		} catch (error) {
-			if (isTimeout(error)) return jsonError(504, "backend timeout")
+			if (isTimeout(error)) return finalize(jsonError(504, "backend timeout"))
 
-			return jsonError(502, "backend unavailable")
+			return finalize(jsonError(502, "backend unavailable"))
 		}
 	}
 

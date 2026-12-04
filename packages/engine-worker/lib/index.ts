@@ -14,6 +14,12 @@ import { createMailwomanAPI } from "@mailwoman/api"
 import { buildEngineStamp } from "@mailwoman/core/license/stamp"
 import type GazetteerWorker from "@mailwoman/gazetteer-worker"
 import { LandmarkSource } from "@mailwoman/resolver-wof-wasm/remote/landmark"
+import {
+	ADMIN_GAZETTEER_VERSION,
+	OSM_RELEASE,
+	PAIR_INDEX_VERSION,
+	WOF_POLYGONS_VERSION,
+} from "mailwoman/browser-runtime/resources"
 import mailwomanPackage from "mailwoman/package.json" with { type: "json" }
 
 import { createEngineWorkerEngine } from "#engine"
@@ -36,6 +42,13 @@ export interface EngineWorkerEnv {
  */
 const ENGINE_STAMP = buildEngineStamp({ version: mailwomanPackage.version, expression: mailwomanPackage.license })
 
+const DATA_VERSIONS = {
+	adminGazetteer: ADMIN_GAZETTEER_VERSION,
+	wofPolygons: WOF_POLYGONS_VERSION,
+	osmRelease: OSM_RELEASE,
+	pairIndex: PAIR_INDEX_VERSION,
+}
+
 export default {
 	fetch(request: Request, env: EngineWorkerEnv): Promise<Response> | Response {
 		const engine = createEngineWorkerEngine({
@@ -45,6 +58,12 @@ export default {
 				landmarks: { find: (name) => env.GAZETTEER.findLandmarks(name, LandmarkSource.Wikidata) },
 				osmPlaces: { find: (name) => env.GAZETTEER.findLandmarks(name, LandmarkSource.OpenStreetMap) },
 			},
+			streetLookup: {
+				findStreets: (query) => env.GAZETTEER.findStreets(query),
+				findCrossings: (query) => env.GAZETTEER.findCrossings(query),
+			},
+			modelVersion: `v${mailwomanPackage.version}`,
+			dataVersions: DATA_VERSIONS,
 		})
 
 		return createMailwomanAPI(engine, { engine: ENGINE_STAMP }).fetch(request)

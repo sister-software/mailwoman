@@ -15,12 +15,16 @@ import { offlineReason } from "@mailwoman/core/network/connectivity"
 import type { ParseResult, ResolvedPlaceView } from "@mailwoman/core/pipeline/client-result"
 import { type GeocoderProvider, GeocoderService, ProviderPlacement } from "@mailwoman/geocoder-service"
 import type { GeocoderRuntime, MapBias, PlaceTarget, ResolvedMapPlace, Suggestion } from "@mailwoman/react/map"
+import type { PlaceGeometry } from "@mailwoman/react/map/overlays/geometry"
 import { useConnectivity } from "@mailwoman/react/network/ReachabilityProvider"
-import { useCallback, useEffect, useMemo, useState } from "react"
+import { RemoteAutocompleteLookup } from "@mailwoman/resolver-wof-wasm/remote/autocomplete"
+import { RemotePlaceGeometryLookup } from "@mailwoman/resolver-wof-wasm/remote/geometry"
+import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 
 import type { EarthConfig } from "#config"
 import type { Gazetteer } from "#explorers/Gazette/gazetteer"
 import { pageSearchParam } from "#routes"
+import { putBoundedLRU } from "#runtime/bounded-lru"
 import { BROWSER_PROVIDER_ID, type LocalFallbackQuery } from "#runtime/local-fallback"
 import { GazetteerService } from "#runtime/page-services"
 import {
@@ -35,12 +39,14 @@ import { REMOTE_PARSE_STAGE_LABELS, remoteGeocode } from "#runtime/remote-geocod
 import { usePageScope } from "#runtime/use/gazetteer-reload"
 import { useGeoBias } from "#runtime/use/geo-bias"
 import {
+	AUTOCOMPLETE_LIMIT,
 	explainReadFailure,
 	type GeocoderRuntimeHandle,
 	type GeocoderRuntimeOptions,
-	useEarthMapStyle,
-	useEarthOverlays,
+	mergeUnderseaSuggestions,
+	POLYGON_CACHE_LIMIT,
 } from "#runtime/use/geocoder-runtime"
+import { useEarthMapStyle, useEarthOverlays } from "#runtime/use/map-surface"
 import { readWOFPlace } from "#runtime/wof-place"
 
 /**
@@ -66,26 +72,6 @@ const VIEWPORT_BIAS_WEIGHT = 1
  * The weight of the granted device location, as the browser runtime weighs it.
  */
 const DEVICE_LOCATION_BIAS_WEIGHT = 0.6
-
-function resolveMapPlace(candidate: ResolvedPlaceView): ResolvedMapPlace {
-	// TODO: A hosted answer renders as a point, because the crisp admin polygon the browser
-	// runtime draws comes from the release's `wof-polygons.db`, which this runtime doesn't load.
-	// Either a `/v1/place/{id}/geometry` route on the API, or a byte-range read of
-	// `wof-polygons.db` keyed by the candidate's Who's On First ID, would supply it.
-	return { ...candidate }
-}
-
-/**
- * Suggestions for the search box's typed prefix.
- *
- * TODO: The hosted API has no completion route yet, so this answers no suggestions.
- * Another lane owns the `/v1/autocomplete` route.
- *
- * That route would answer them, and this function would call it.
- */
-async function noRemoteSuggestions(): Promise<Suggestion[]> {
-	return []
-}
 
 /**
  * One query as both providers read it.
@@ -163,6 +149,20 @@ export function useRemoteGeocoderRuntime(
 	const [engine, setEngine] = useState<EngineStamp | null>(null)
 	const [answeredInBrowser, setAnsweredInBrowser] = useState(false)
 	const { reading, read, recheck } = useConnectivity()
+
+	const geometryLookup = useMemo(() => new RemotePlaceGeometryLookup(config.landmarkAPIURL), [config.landmarkAPIURL])
+
+	const autocompleteLookup = useMemo(() => new RemoteAutocompleteLookup(config.landmarkAPIURL), [config.landmarkAPIURL])
+
+	// React state keeps cached admin polygons so an asynchronous geometry arrival re-runs `resolveMapPlace`.
+	const polygonInflightRef = useRef<Set<number>>(new Set())
+	const [polygonCache, setPolygonCache] = useState<Map<number, PlaceGeometry | null>>(() => new Map())
+
+	useEffect(() => {
+		polygonInflightRef.current = new Set()
+		// oxlint-disable-next-line react/set-state-in-effect -- Cached geometries belong to the configured gazetteer origin.
+		setPolygonCache(new Map())
+	}, [config.landmarkAPIURL])
 
 	const service = useMemo(
 		() =>
@@ -277,6 +277,62 @@ export function useRemoteGeocoderRuntime(
 		[runParseWithBias]
 	)
 
+	const autocomplete = useCallback(
+		async (query: string): Promise<Suggestion[]> => {
+			let places: Suggestion[]
+
+			try {
+				const suggestions = await autocompleteLookup.suggest(query, AUTOCOMPLETE_LIMIT)
+
+				places = suggestions.map((suggestion) => ({
+					value: suggestion.value,
+					...(suggestion.label ? { label: suggestion.label } : {}),
+					placetype: suggestion.placetype,
+				}))
+			} catch {
+				places = []
+			}
+
+			return mergeUnderseaSuggestions(places, config.underseaFeaturesURL, query, AUTOCOMPLETE_LIMIT)
+		},
+		[autocompleteLookup, config.underseaFeaturesURL]
+	)
+
+	const resolveMapPlace = useCallback(
+		(candidate: ResolvedPlaceView): ResolvedMapPlace => {
+			const place: ResolvedMapPlace = { ...candidate }
+
+			// Fetch simplified admin boundaries from the gazetteer Worker for real WOF places without a street tier.
+			if (candidate.id && !place.tier) {
+				const cached = polygonCache.get(candidate.id)
+
+				if (cached != null) {
+					place.geometry = cached
+				} else if (!polygonCache.has(candidate.id) && !polygonInflightRef.current.has(candidate.id)) {
+					polygonInflightRef.current.add(candidate.id)
+					const placeID = candidate.id
+
+					void (async () => {
+						try {
+							const geom = await geometryLookup.get(placeID)
+
+							setPolygonCache((prev) => putBoundedLRU(prev, placeID, geom ?? null, POLYGON_CACHE_LIMIT))
+						} catch (error) {
+							console.warn("Hosted place polygon unavailable; falling back to point", error)
+
+							setPolygonCache((prev) => putBoundedLRU(prev, placeID, null, POLYGON_CACHE_LIMIT))
+						} finally {
+							polygonInflightRef.current.delete(placeID)
+						}
+					})()
+				}
+			}
+
+			return place
+		},
+		[geometryLookup, polygonCache]
+	)
+
 	const activeBackend = useMemo(() => {
 		if (answeredInBrowser) return `${BROWSER_PROVIDER_ID} (${apiURL.host} did not answer)`
 
@@ -288,7 +344,7 @@ export function useRemoteGeocoderRuntime(
 			ready: true,
 			runParse,
 			runParseWithBias,
-			autocomplete: noRemoteSuggestions,
+			autocomplete,
 			parseStageLabels: REMOTE_PARSE_STAGE_LABELS,
 			loading: null,
 			errorMessage: null,
@@ -300,7 +356,17 @@ export function useRemoteGeocoderRuntime(
 			resolveMapPlace,
 			activeBackend,
 		}),
-		[activeBackend, initialCenter, initialZoom, mapStyle, overlays, runParse, runParseWithBias]
+		[
+			activeBackend,
+			autocomplete,
+			initialCenter,
+			initialZoom,
+			mapStyle,
+			overlays,
+			resolveMapPlace,
+			runParse,
+			runParseWithBias,
+		]
 	)
 
 	return {

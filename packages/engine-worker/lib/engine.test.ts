@@ -104,4 +104,157 @@ describe("createEngineWorkerEngine", () => {
 		expect(response.status).toBe(200)
 		await expect(response.json()).resolves.toMatchObject({ locality: "Springfield", lat: 37.21 })
 	})
+
+	test("health exposes engine, modelVersion, and dataVersions without loading the pipeline", async () => {
+		const loadPipeline = vi.fn(async () => pipeline)
+
+		const engine = createEngineWorkerEngine({
+			pipeline: loadPipeline,
+			lookup: springfieldLookup(),
+			modelVersion: "v12.2.0",
+			dataVersions: {
+				adminGazetteer: "2026-12-01d",
+				wofPolygons: "2026-11-25a",
+				osmRelease: "2026-08-03",
+			},
+		})
+
+		await expect(engine.health!()).resolves.toEqual({
+			engine: "worker",
+			modelVersion: "v12.2.0",
+			dataVersions: {
+				adminGazetteer: "2026-12-01d",
+				wofPolygons: "2026-11-25a",
+				osmRelease: "2026-08-03",
+			},
+		})
+
+		expect(loadPipeline).not.toHaveBeenCalled()
+
+		await engine.parse!("Springfield", { inputMode: "auto", debug: false })
+		await expect(engine.health!()).resolves.toMatchObject({ engine: "worker", modelVersion: "10.8.0" })
+	})
+
+	test("geocode elevates a parsed street through streetLookup.findStreets and preserves source metadata", async () => {
+		const streetPipeline: ReleasePipeline = {
+			version: "12.2.0",
+			parse: async (input): Promise<AddressTree> => ({
+				raw: input,
+				roots: [node("street", "Main St", 0, 7), node("locality", "Springfield", 9, 20)],
+			}),
+		}
+
+		const findStreets = vi.fn(async () => ({
+			hits: [{ streetID: 1, name: "Main St", lat: 37.209, lon: -93.292, meters: 320, distanceM: 12 }],
+			source: "openstreetmap" as const,
+			sourceOrder: "registers-first" as const,
+			osmRelease: "2026-08-03",
+			attribution: "OpenStreetMap contributors",
+			license: "ODbL-1.0",
+		}))
+
+		const engine = createEngineWorkerEngine({
+			pipeline: async () => streetPipeline,
+			lookup: springfieldLookup(),
+			streetLookup: { findStreets },
+		})
+
+		const response = await engine.geocode!("Main St, Springfield", {
+			inputMode: "auto",
+			bias: [],
+			parent: null,
+			includeTree: false,
+		})
+
+		expect(findStreets).toHaveBeenCalled()
+
+		expect(response).toMatchObject({
+			resolution_tier: "street",
+			lat: 37.209,
+			lon: -93.292,
+			uncertainty_m: 160,
+			coordinate_source: { source: "openstreetmap", release: "2026-08-03" },
+		})
+	})
+
+	test("geocode resolves intersections through streetLookup.findCrossings and falls back when streetLookup throws", async () => {
+		const crossingPipeline: ReleasePipeline = {
+			version: "12.2.0",
+			parse: async (input): Promise<AddressTree> => ({
+				raw: input,
+				roots: [
+					node("street", "Main St", 0, 7),
+					node("street", "Oak Ave", 10, 17),
+					node("locality", "Springfield", 19, 30),
+				],
+			}),
+		}
+
+		const findCrossings = vi.fn(async () => ({
+			hits: [{ lat: 37.211, lon: -93.295, nodes: 1 }],
+			source: "os-open-roads" as const,
+			sourceOrder: "registers-first" as const,
+			attribution: "OS Open Roads",
+			license: "OGL-3.0",
+		}))
+
+		const crossingEngine = createEngineWorkerEngine({
+			pipeline: async () => crossingPipeline,
+			lookup: springfieldLookup(),
+			streetLookup: {
+				findStreets: vi.fn(async () => ({
+					hits: [],
+					source: "os-open-roads" as const,
+					sourceOrder: "registers-first" as const,
+					attribution: "OS Open Roads",
+					license: "OGL-3.0",
+				})),
+				findCrossings,
+			},
+		})
+
+		const crossingResponse = await crossingEngine.geocode!("Main St & Oak Ave, Springfield", {
+			inputMode: "auto",
+			bias: [],
+			parent: null,
+			includeTree: false,
+		})
+
+		expect(findCrossings).toHaveBeenCalledOnce()
+
+		expect(crossingResponse).toMatchObject({
+			resolution_tier: "street",
+			lat: 37.211,
+			lon: -93.295,
+			uncertainty_m: 25,
+			coordinate_source: { source: "os-open-roads", release: null },
+		})
+
+		const failingEngine = createEngineWorkerEngine({
+			pipeline: async () => crossingPipeline,
+			lookup: springfieldLookup(),
+			streetLookup: {
+				findStreets: async () => {
+					throw new Error("street RPC offline")
+				},
+				findCrossings: async () => {
+					throw new Error("crossing RPC offline")
+				},
+			},
+		})
+
+		const fallbackResponse = await failingEngine.geocode!("Main St & Oak Ave, Springfield", {
+			inputMode: "auto",
+			bias: [],
+			parent: null,
+			includeTree: false,
+		})
+
+		expect(fallbackResponse).toMatchObject({
+			resolution_tier: "admin",
+			locality: "Springfield",
+			lat: 37.21,
+			lon: -93.29,
+		})
+	})
 })
