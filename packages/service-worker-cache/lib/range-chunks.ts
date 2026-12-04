@@ -71,7 +71,7 @@ export interface RangeChunkHandlerOptions {
 	maxBytes?: number
 
 	/**
-	 * When `true`, purge the cache and retry storing the chunk once on `QuotaExceededError`.
+	 * When `true`, purge the cache and retry storing the chunk once on a storage quota error.
 	 */
 	purgeOnQuotaError?: boolean
 

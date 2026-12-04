@@ -116,7 +116,8 @@ export type ParserWorkerResponse =
 	| { type: "error"; id: number; error: ParserWorkerError }
 
 /**
- * Minimal message-port surface shared by `DedicatedWorkerGlobalScope`, `Worker`, and in-memory test ports.
+ * Minimal message-port surface shared by browser worker global scopes,
+ * `Worker` instances, and in-memory test ports.
  */
 export interface ParserWorkerPort {
 	postMessage(message: unknown): void
