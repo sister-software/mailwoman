@@ -164,6 +164,9 @@ export class AddressPointSqliteLookup<DB extends AddressPointDatabase = AddressP
 	 * The OSM builder stores `addr:suburb` before `addr:city`, so
 	 * `Teschener Weg 5, 14163 Berlin` is stored under `zehlendorf`.
 	 *
+	 * @param opts.cacheSizeKiB Optional SQLite page cache budget in KiB (`PRAGMA cache_size = -<KiB>`).
+	 * Omit to keep SQLite's default page cache.
+	 *
 	 * @defaultValue The locale's own `localityKeys` rule.
 	 * @defaultValue `"place"`
 	 */
@@ -173,9 +176,23 @@ export class AddressPointSqliteLookup<DB extends AddressPointDatabase = AddressP
 			streetLocale: StreetLocale
 			localityKeys?: "full" | "abbreviated"
 			localityLevel?: "place" | "finest"
+			cacheSizeKiB?: number
 		}
 	) {
 		this.#db = new DatabaseClient<DB>(dbPath, { readOnly: true })
+
+		if (opts.cacheSizeKiB != null) {
+			if (!Number.isInteger(opts.cacheSizeKiB) || opts.cacheSizeKiB < 1) {
+				this.#db[Symbol.dispose]()
+
+				throw new RangeError(
+					`AddressPointSqliteLookup cacheSizeKiB must be a positive integer, got ${opts.cacheSizeKiB}`
+				)
+			}
+
+			this.#db.exec(`PRAGMA cache_size = -${opts.cacheSizeKiB}`)
+		}
+
 		this.#locale = opts.streetLocale
 		this.#rules = streetKeyRulesOf(opts.streetLocale)
 		this.#localityKeys = opts.localityKeys ?? this.#rules.localityKeys

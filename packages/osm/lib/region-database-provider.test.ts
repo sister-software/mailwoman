@@ -4,18 +4,29 @@
 import { temporaryDirectory } from "@mailwoman/core/fs/temporary"
 import { makeDirectories } from "@mailwoman/core/fs/writers"
 import { writeLayerManifest, type LayerManifest } from "@mailwoman/core/layers"
+import { AddressPointSqliteLookup } from "@mailwoman/resolver-wof-sqlite"
 import { createAddressPointTable, type AddressPointDatabase } from "@mailwoman/resolver-wof-sqlite/address/point/schema"
 import {
 	createSpineAddressPointTables,
 	ADDRESS_POINT_H3_RESOLUTION,
 	type SpineAddressPointDatabase,
 } from "@mailwoman/resolver-wof-sqlite/address/point/spine-schema"
+import {
+	canonicalizeRouteKey,
+	normalizeLocalityForKey,
+	normalizeStreetForKeyLocale,
+} from "@mailwoman/resolver-wof-sqlite/labels/street"
 import { DatabaseClient } from "@mailwoman/sqlite/client"
-import { describe, expect, it } from "vitest"
+import { describe, expect, it, vi } from "vitest"
 
 import { OSM_ATTRIBUTION, OSM_LICENSE } from "#license"
 import { osmDatabaseRoot } from "#paths"
-import { OSMRegionDatabaseProvider } from "#region-database-provider"
+import {
+	DEFAULT_OSM_CACHE_SIZE_KIB,
+	DEFAULT_OSM_MAX_OPEN_FILES,
+	OSMRegionDatabaseProvider,
+} from "#region-database-provider"
+import { streetLocaleForOSMCountry } from "#street-locale"
 
 const MANIFEST: LayerManifest = {
 	name: "osm-address-points-nz-nz",
@@ -124,5 +135,138 @@ describe("OSMRegionDatabaseProvider admission", () => {
 
 		expect(provider.for("nz").addressPoints).toBeDefined()
 		expect(provider.for("fr")).toEqual({})
+	})
+})
+
+async function seedCountryExtract(
+	directory: Awaited<ReturnType<typeof temporaryDirectory>>,
+	country: string,
+	row: { street_raw: string; number: string; postcode: string; locality: string; lat: number; lon: number }
+): Promise<void> {
+	const root = osmDatabaseRoot(directory.path)
+	const locale = streetLocaleForOSMCountry(country)
+	const streetNorm = normalizeStreetForKeyLocale(row.street_raw, locale)
+
+	await makeDirectories(root)
+
+	using db = new DatabaseClient<AddressPointDatabase>(root(`address-points-${country}-${country}.db`).toString())
+
+	await createAddressPointTable(db)
+
+	await db
+		.insertInto("address_point")
+		.values({
+			street_norm: streetNorm,
+			street_key: canonicalizeRouteKey(streetNorm),
+			street_raw: row.street_raw,
+			number: row.number,
+			unit: null,
+			postcode: row.postcode,
+			locality_norm: normalizeLocalityForKey(row.locality),
+			lat: row.lat,
+			lon: row.lon,
+			source: `openstreetmap:${country}`,
+			release: "2026-12-01",
+			admin_code: null,
+			certified: null,
+		})
+		.execute()
+}
+
+describe("OSMRegionDatabaseProvider LRU handle cap", () => {
+	it("defaults to 16 open files at 8 MiB (8192 KiB) page cache each", () => {
+		expect(DEFAULT_OSM_MAX_OPEN_FILES).toBe(16)
+		expect(DEFAULT_OSM_CACHE_SIZE_KIB).toBe(8192)
+	})
+
+	it("evicts and synchronously disposes the least recently used handle beyond maxOpenFiles, and reopens it cleanly", async () => {
+		await using directory = await temporaryDirectory("mw-osm-lru-")
+
+		await seedCountryExtract(directory, "nz", {
+			street_raw: "Pollen Street",
+			number: "620",
+			postcode: "3500",
+			locality: "Thames",
+			lat: -37.1373,
+			lon: 175.5417,
+		})
+
+		await seedCountryExtract(directory, "fr", {
+			street_raw: "Rue de Rivoli",
+			number: "10",
+			postcode: "75004",
+			locality: "Paris",
+			lat: 48.8556,
+			lon: 2.3578,
+		})
+
+		await seedCountryExtract(directory, "de", {
+			street_raw: "Friedrichstraße",
+			number: "1",
+			postcode: "10117",
+			locality: "Berlin",
+			lat: 52.52,
+			lon: 13.3888,
+		})
+
+		const disposeSpy = vi.spyOn(AddressPointSqliteLookup.prototype, Symbol.dispose)
+
+		try {
+			using provider = await OSMRegionDatabaseProvider.create(directory.path, { maxOpenFiles: 2, cacheSizeKiB: 8192 })
+
+			expect(provider.openFileCount).toBe(0)
+
+			// A country without an extract on disk consumes zero LRU slots.
+			expect(provider.for("gb")).toEqual({})
+			expect(provider.openFileCount).toBe(0)
+
+			const nzFirst = provider.for("nz").addressPoints
+			const frFirst = provider.for("fr").addressPoints
+
+			expect(nzFirst).toBeDefined()
+			expect(frFirst).toBeDefined()
+			expect(provider.openFileCount).toBe(2)
+
+			const frHitBefore = frFirst!.find({ street: "Rue de Rivoli", number: "10", postcode: "75004", bbox: null })
+
+			expect(frHitBefore?.lat).toBeCloseTo(48.8556, 4)
+
+			// Refresh NZ so FR becomes the least recently used handle.
+			expect(provider.for("nz").addressPoints).toBe(nzFirst)
+			expect(disposeSpy).toHaveBeenCalledTimes(0)
+
+			// A third country exceeds maxOpenFiles=2 and evicts FR synchronously.
+			const deFirst = provider.for("de").addressPoints
+
+			expect(deFirst).toBeDefined()
+			expect(provider.openFileCount).toBe(2)
+			expect(disposeSpy).toHaveBeenCalledTimes(1)
+			expect(disposeSpy.mock.instances[0]).toBe(frFirst)
+			expect(provider.for("nz").addressPoints).toBe(nzFirst)
+
+			// A fresh lookup for FR evicts DE and returns the same address-point row.
+			const frReopened = provider.for("fr").addressPoints
+
+			expect(frReopened).toBeDefined()
+			expect(frReopened).not.toBe(frFirst)
+			expect(provider.openFileCount).toBe(2)
+			expect(disposeSpy).toHaveBeenCalledTimes(2)
+			expect(disposeSpy.mock.instances[1]).toBe(deFirst)
+
+			const frHitAfter = frReopened!.find({ street: "Rue de Rivoli", number: "10", postcode: "75004", bbox: null })
+
+			expect(frHitAfter).toEqual(frHitBefore)
+		} finally {
+			disposeSpy.mockRestore()
+		}
+	})
+
+	it("rejects non-positive or non-integer maxOpenFiles and cacheSizeKiB options", async () => {
+		await using directory = await temporaryDirectory("mw-osm-invalid-")
+
+		expect(() => new OSMRegionDatabaseProvider(directory.path, { maxOpenFiles: 0 })).toThrow(RangeError)
+		expect(() => new OSMRegionDatabaseProvider(directory.path, { maxOpenFiles: 1.5 })).toThrow(RangeError)
+		expect(() => new OSMRegionDatabaseProvider(directory.path, { cacheSizeKiB: 0 })).toThrow(RangeError)
+		expect(() => new OSMRegionDatabaseProvider(directory.path, { cacheSizeKiB: -8192 })).toThrow(RangeError)
 	})
 })

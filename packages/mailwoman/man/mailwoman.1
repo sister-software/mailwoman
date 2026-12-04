@@ -165,6 +165,16 @@ Options:
                                               street\-type word when one physical POI entity holds
                                               the entire normalized input as its name key. (default:
                                               false)
+  \-\-source\-order <string>                     Retrieval source order across resolver tiers.
+                                              registers\-first keeps permissive registers ahead of
+                                              OpenStreetMap, osm\-first probes both with designated
+                                              register precedence and corroboration, and
+                                              osm\-first\-strict lets OpenStreetMap answer whenever it
+                                              holds the key. (default: registers\-first)
+  \-\-corroborate\-sources                       Probe OpenStreetMap alongside permissive registers
+                                              under registers\-first and attach cross\-source
+                                              corroboration evidence to address\-point results.
+                                              (default: false)
   \-\-place\-country\-threshold <probability>     Coarse\-placer abstention threshold. (default: 0.9)
   \-\-format <string>                           Output format. (default: json)
   \-\-json                                      Shorthand for \-\-format json. (default: false)

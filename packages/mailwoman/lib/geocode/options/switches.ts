@@ -10,6 +10,8 @@
 
 import { RESOLVE_SWITCH_DEFAULTS } from "@mailwoman/core/resolver"
 
+import { SOURCE_ORDER, type SourceOrder } from "#geocode/options/source-order"
+
 /**
  * The on/off settings of a geocode.
  *
@@ -58,7 +60,30 @@ export interface GeocodeSwitches {
 	 * when one POI entity holds the entire normalized input as its name key.
 	 */
 	venueWholeNameWithStreetGeneric: boolean
+	/**
+	 * Retrieval source order across resolver tiers.
+	 *
+	 * `"registers-first"` keeps national and regional permissive registers ahead of OpenStreetMap.
+	 * `"osm-first"` probes OpenStreetMap alongside registers with register precedence and corroboration.
+	 *
+	 * `"osm-first-strict"` lets OpenStreetMap answer whenever it holds the key and records any register row.
+	 */
+	sourceOrder: SourceOrder
+	/**
+	 * Probes OpenStreetMap alongside registers under `"registers-first"` and attaches `corroboration`.
+	 *
+	 * Automatically active under `"osm-first"` and `"osm-first-strict"`.
+	 * When `false` under `"registers-first"`, zero extra database reads run.
+	 */
+	corroborateSources: boolean
 }
+
+/**
+ * The boolean keys of {@link GeocodeSwitches}.
+ */
+export type BooleanGeocodeSwitch = {
+	[K in keyof GeocodeSwitches]: GeocodeSwitches[K] extends boolean ? K : never
+}[keyof GeocodeSwitches]
 
 /**
  * The value of each {@link GeocodeSwitches} setting that a geocode leaves unset.
@@ -74,17 +99,26 @@ export const GEOCODE_SWITCH_DEFAULTS: Readonly<GeocodeSwitches> = {
 	pairPriorChildPostcodeStrip: false,
 	outcomeHeadOrdering: false,
 	venueWholeNameWithStreetGeneric: false,
+	sourceOrder: SOURCE_ORDER.RegistersFirst,
+	corroborateSources: false,
 }
 
 /**
  * Fills each unset switch from {@link GEOCODE_SWITCH_DEFAULTS}.
  */
 export function geocodeSwitches(deps: Partial<GeocodeSwitches>): GeocodeSwitches {
-	const switches = { ...GEOCODE_SWITCH_DEFAULTS }
-
-	for (const key of Object.keys(GEOCODE_SWITCH_DEFAULTS) as (keyof GeocodeSwitches)[]) {
-		switches[key] = deps[key] ?? GEOCODE_SWITCH_DEFAULTS[key]
+	return {
+		diagnoseUnreachable: deps.diagnoseUnreachable ?? GEOCODE_SWITCH_DEFAULTS.diagnoseUnreachable,
+		countyDesignatorFallback: deps.countyDesignatorFallback ?? GEOCODE_SWITCH_DEFAULTS.countyDesignatorFallback,
+		formerDivisions: deps.formerDivisions ?? GEOCODE_SWITCH_DEFAULTS.formerDivisions,
+		scopeCountryRetrieval: deps.scopeCountryRetrieval ?? GEOCODE_SWITCH_DEFAULTS.scopeCountryRetrieval,
+		pairPriorWordPieces: deps.pairPriorWordPieces ?? GEOCODE_SWITCH_DEFAULTS.pairPriorWordPieces,
+		pairPriorChildPostcodeStrip:
+			deps.pairPriorChildPostcodeStrip ?? GEOCODE_SWITCH_DEFAULTS.pairPriorChildPostcodeStrip,
+		outcomeHeadOrdering: deps.outcomeHeadOrdering ?? GEOCODE_SWITCH_DEFAULTS.outcomeHeadOrdering,
+		venueWholeNameWithStreetGeneric:
+			deps.venueWholeNameWithStreetGeneric ?? GEOCODE_SWITCH_DEFAULTS.venueWholeNameWithStreetGeneric,
+		sourceOrder: deps.sourceOrder ?? GEOCODE_SWITCH_DEFAULTS.sourceOrder,
+		corroborateSources: deps.corroborateSources ?? GEOCODE_SWITCH_DEFAULTS.corroborateSources,
 	}
-
-	return switches
 }

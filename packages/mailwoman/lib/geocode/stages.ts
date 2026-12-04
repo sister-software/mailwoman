@@ -13,6 +13,7 @@
 
 import { placetypeMapForCountry } from "@mailwoman/codex/labels/placetype-map"
 import { collectNodes, walkNodes, type AddressNode, type AddressTree } from "@mailwoman/core/decoder"
+import type { SourceCorroboration } from "@mailwoman/core/geocode"
 import {
 	type InputMode,
 	type PipelineStage,
@@ -36,6 +37,8 @@ import { postcodeAcceptedCountries } from "@mailwoman/postcode/postcode-format"
 import type { QueryShape } from "@mailwoman/postcode/recognizer/query-shape"
 import { streetNumberPairs } from "@mailwoman/resolver/street/tier"
 
+import { isOSMFirstOrder, SOURCE_ORDER, type SourceOrder } from "#geocode/options/source-order"
+import { createDualSourceAddressPointLookup, isCorroborationEnabled } from "#geocode/result/corroboration"
 import { recognizeBarePostcode } from "#geocode/rewrites/bare-postcode"
 import { repairPostcodeContradiction } from "#geocode/rewrites/postcode-repair"
 import { repairStrandedAffix } from "#geocode/rewrites/stranded-affix-repair"
@@ -243,6 +246,9 @@ export interface RooftopResolveInputs {
 	streetHints: readonly string[]
 	nationalDatabases?: (country: string) => RegionDatabases
 	osmDatabases?: (country: string) => RegionDatabases
+	sourceOrder?: SourceOrder
+	corroborateSources?: boolean
+	onCorroboration?: (record: SourceCorroboration) => void
 }
 
 const STREET_COMPONENT_TAGS = new Set(["street", "street_prefix", "street_prefix_particle", "street_suffix"])
@@ -347,17 +353,50 @@ export function rooftopResolveStage(
 
 	// An ISO 3166-2 code opens with its country's ISO 3166-1 code.
 	const regionCountry = inputs.regionSubdivision?.slice(0, 2).toLowerCase() ?? null
+	const sourceOrder = inputs.sourceOrder ?? SOURCE_ORDER.RegistersFirst
+	const dualSource = isCorroborationEnabled({ sourceOrder, corroborateSources: inputs.corroborateSources ?? false })
 
-	const rooftopFor = (country: string | null): { lookup: AddressPointLookup; source: AddressPointSource } | null => {
-		if (!country) return null
-		const slug = country.toLowerCase()
-		const national = inputs.nationalDatabases?.(slug)?.addressPoints
+	const rooftopFor = (
+		country: string | null,
+		homeRegionLookup: AddressPointLookup | null = null
+	): { lookup: AddressPointLookup; source: AddressPointSource } | null => {
+		if (!dualSource) {
+			if (homeRegionLookup) return { lookup: homeRegionLookup, source: "region" }
 
-		if (national) return { lookup: national, source: "national" }
+			if (!country) return null
+			const slug = country.toLowerCase()
+			const national = inputs.nationalDatabases?.(slug)?.addressPoints
 
-		const osm = inputs.osmDatabases?.(slug)?.addressPoints
+			if (national) return { lookup: national, source: "national" }
 
-		return osm ? { lookup: osm, source: "osm" } : null
+			const osm = inputs.osmDatabases?.(slug)?.addressPoints
+
+			return osm ? { lookup: osm, source: "osm" } : null
+		}
+
+		const slug = country?.toLowerCase() ?? null
+		const registerLookup = homeRegionLookup ?? (slug ? (inputs.nationalDatabases?.(slug)?.addressPoints ?? null) : null)
+		const osmLookup = slug ? (inputs.osmDatabases?.(slug)?.addressPoints ?? null) : null
+
+		if (!registerLookup && !osmLookup) return null
+
+		const lookup = createDualSourceAddressPointLookup({
+			registerLookup,
+			osmLookup,
+			sourceOrder,
+			onCorroboration: (record) => inputs.onCorroboration?.(record),
+		})
+
+		const source: AddressPointSource =
+			isOSMFirstOrder(sourceOrder) && osmLookup
+				? "osm"
+				: homeRegionLookup
+					? "region"
+					: registerLookup
+						? "national"
+						: "osm"
+
+		return { lookup, source }
 	}
 
 	// Each resolve reads `opts` as it stands when the stage runs.
@@ -370,7 +409,7 @@ export function rooftopResolveStage(
 		id: GeocodeStageID.RooftopSelection,
 		async run(tree, context) {
 			const regionIsHome = regionAddressPoints != null && regionCountry === preResolveCountry
-			const rooftop = regionIsHome ? null : rooftopFor(preResolveCountry)
+			const rooftop = rooftopFor(preResolveCountry, regionIsHome ? regionAddressPoints : null)
 			const addressPoints = rooftop?.lookup ?? regionAddressPoints
 			const firstSource: AddressPointSource | null = rooftop?.source ?? (regionAddressPoints ? "region" : null)
 
@@ -436,7 +475,9 @@ export function rooftopResolveStage(
 
 					opts.hardCountry = corroborated.country
 					delete opts.anchorPosterior
-					opts.addressPoints = corroborated.lookup
+					const scoped = rooftopFor(corroborated.country)
+
+					opts.addressPoints = scoped?.lookup ?? corroborated.lookup
 
 					if (opts.interpolation && regionCountry && regionCountry !== corroborated.country.toLowerCase()) {
 						delete opts.interpolation
@@ -455,7 +496,7 @@ export function rooftopResolveStage(
 					}
 
 					resolved = await runStage(resolveStage, tree, context)
-					second = { country: corroborated.country, source: "national", changed }
+					second = { country: corroborated.country, source: scoped?.source ?? "national", changed }
 				}
 			}
 

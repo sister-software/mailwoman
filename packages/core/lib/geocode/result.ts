@@ -319,6 +319,82 @@ export const CoordinateSourceSchema = z
 export type CoordinateSource = z.infer<typeof CoordinateSourceSchema>
 
 /**
+ * Physical building-scale separation threshold in meters for spatial corroboration.
+ *
+ * Two address-point sources within this distance are classified as corroborated.
+ */
+export const CORROBORATION_AGREEMENT_THRESHOLD_M = 50
+
+/**
+ * Cross-source corroboration verdict when a geocode probes both a register and OpenStreetMap.
+ *
+ * - `corroborated`: both sources hold the key and agree within {@link CORROBORATION_AGREEMENT_THRESHOLD_M}.
+ * - `disputed`: both sources hold the key and lie farther apart
+ *   than {@link CORROBORATION_AGREEMENT_THRESHOLD_M}.
+ * - `register_only`: a national or regional register answered because OpenStreetMap
+ *   is absent or lacks the key.
+ * - `observed_only`: OpenStreetMap answered because no register covers the country or key.
+ */
+export const CORROBORATION_STATUS = {
+	Corroborated: "corroborated",
+	Disputed: "disputed",
+	RegisterOnly: "register_only",
+	ObservedOnly: "observed_only",
+} as const
+
+export type CorroborationStatus = (typeof CORROBORATION_STATUS)[keyof typeof CORROBORATION_STATUS]
+
+/**
+ * Zod schema for {@link CorroborationStatus}.
+ */
+export const CorroborationStatusSchema = z
+	.enum([
+		CORROBORATION_STATUS.Corroborated,
+		CORROBORATION_STATUS.Disputed,
+		CORROBORATION_STATUS.RegisterOnly,
+		CORROBORATION_STATUS.ObservedOnly,
+	])
+	.meta({
+		id: "CorroborationStatus",
+		description: "Cross-source agreement state for a dual-source address-point lookup.",
+	})
+
+/**
+ * One source's coordinate, provenance, and epistemic status inside a {@link SourceCorroboration} record.
+ */
+export const CorroborationEndpointSchema = z
+	.object({
+		source: CoordinateSourceSchema.nullable(),
+		epistemic_status: EpistemicStatusSchema,
+		lat: z.number(),
+		lon: z.number(),
+	})
+	.meta({
+		id: "CorroborationEndpoint",
+		description: "One source's coordinate, provenance, and epistemic status in a corroboration record.",
+	})
+
+export type CorroborationEndpoint = z.infer<typeof CorroborationEndpointSchema>
+
+/**
+ * Cross-source corroboration record attached when a geocode probes both a register and OpenStreetMap.
+ */
+export const SourceCorroborationSchema = z
+	.object({
+		status: CorroborationStatusSchema,
+		agreement_threshold_m: z.number().positive(),
+		distance_m: z.number().nonnegative().nullable(),
+		primary: CorroborationEndpointSchema,
+		secondary: CorroborationEndpointSchema.nullable(),
+	})
+	.meta({
+		id: "SourceCorroboration",
+		description: "Cross-source corroboration evidence when a geocode probes both a register and OpenStreetMap.",
+	})
+
+export type SourceCorroboration = z.infer<typeof SourceCorroborationSchema>
+
+/**
  * The service-level credit the OpenStreetMap Foundation's Geocoding Guideline asks
  * of a public geocoder that serves OpenStreetMap data.
  */
@@ -446,6 +522,14 @@ export const GeocodeResultSchema = z
 		 * Absent when another tier answered or when the lookup recorded no key-match provenance.
 		 */
 		matched_key: MatchedKeySchema.optional(),
+
+		/**
+		 * Cross-source corroboration evidence when `corroborateSources` is enabled or `sourceOrder`
+		 * reads OpenStreetMap beside registers, and an address-point lookup answered.
+		 *
+		 * Absent when corroboration was not requested or when another tier answered.
+		 */
+		corroboration: SourceCorroborationSchema.optional(),
 
 		/**
 		 * The uncertainty radius in meters, or null when the tier reports none.
