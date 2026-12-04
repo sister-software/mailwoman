@@ -13,28 +13,6 @@
  * This assembly imports all three.
  */
 
-import {
-	StyleSpecificationComposer,
-	MailwomanBaseTileSetID,
-	MailwomanBuildingsTileSetID,
-} from "@mailwoman/cartographer/base"
-import { GuideMapLight, GuideMapSky } from "@mailwoman/cartographer/base/theme"
-import {
-	createUnderseaLabelSource,
-	UnderseaLabelLayers,
-	UnderseaTileSetID,
-} from "@mailwoman/cartographer/base/undersea"
-import { CoverageLayers, CoverageTileSetID, createCoverageSource } from "@mailwoman/cartographer/coverage"
-import {
-	gazetteerOverlayLayers,
-	gazetteerPostcodeLayers,
-	hideReplacedLayers,
-} from "@mailwoman/cartographer/gazetteer-overlay"
-import {
-	createJurisdictionSource,
-	JurisdictionLayers,
-	JurisdictionTileSetID,
-} from "@mailwoman/cartographer/jurisdictions"
 import type { LoadLedgerSnapshot } from "@mailwoman/core/asset/load-ledger"
 import { AbortKind, AbortReason } from "@mailwoman/core/async/abort"
 import { startEarly } from "@mailwoman/core/async/promises"
@@ -47,15 +25,7 @@ import type {
 } from "@mailwoman/core/pipeline/client-result"
 import type { ReleaseManifest } from "@mailwoman/react"
 import { useReleaseRuntime } from "@mailwoman/react"
-import type {
-	MapCanvasStyle,
-	GeocoderRuntime,
-	MapBias,
-	OverlaySpec,
-	PlaceTarget,
-	ResolvedMapPlace,
-	Suggestion,
-} from "@mailwoman/react/map"
+import type { GeocoderRuntime, MapBias, PlaceTarget, ResolvedMapPlace, Suggestion } from "@mailwoman/react/map"
 import type { PlaceGeometry } from "@mailwoman/react/map/overlays/geometry"
 import type { PlaceHierarchyStep } from "@mailwoman/react/pipeline/ResolvedPlace"
 import type { ResolveBias } from "@mailwoman/resolver-wof-wasm/browser-cascade"
@@ -79,11 +49,11 @@ import type { ParseTraceLike } from "mailwoman/browser-runtime/types"
 import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 
 import type { EarthConfig } from "#config"
-import { pageSearchParam, pageTilesetParam } from "#routes"
+import { pageSearchParam } from "#routes"
 import type { PolygonDB } from "#runtime/basemap"
-import { type BasemapSources, BUILD_ONLY_SOURCE_LAYERS, readBasemapSources } from "#runtime/basemap/sources"
 import { putBoundedLRU } from "#runtime/bounded-lru"
 import { ClosingLRU } from "#runtime/closing-lru"
+import type { LocalFallbackRuntime } from "#runtime/local-fallback"
 import { GazetteerService, PolygonDatabaseService, retireFailedHandle } from "#runtime/page-services"
 import {
 	landmarkLayer,
@@ -95,7 +65,7 @@ import {
 import { locatePointQuery, pointQueryResult } from "#runtime/point/place"
 import { loadPointReader } from "#runtime/point/point-reader"
 import { OPEN_STREET_EXTRACT_LIMIT, openStreetLookups, type StreetLookups } from "#runtime/street-lookups"
-import { EMPTY_UNDERSEA_ASSET, loadUnderseaIndex, underseaPlaceView } from "#runtime/undersea"
+import { loadUnderseaIndex, underseaPlaceView } from "#runtime/undersea"
 import {
 	usePageScope,
 	useReleaseAssetLoader,
@@ -103,6 +73,7 @@ import {
 	type WorkerReleaseAssets,
 } from "#runtime/use/gazetteer-reload"
 import { useGeoBias, type GeoBiasControl } from "#runtime/use/geo-bias"
+import { useEarthMapStyle, useEarthOverlays } from "#runtime/use/map-surface"
 import { readWOFPlace } from "#runtime/wof-place"
 
 /**
@@ -236,26 +207,6 @@ function modelDisabled(): boolean {
 }
 
 /**
- * The TileJSON of the separate buildings tileset that `?buildings=` asks for,
- * or `null` to draw the footprints from the basemap's own `buildings` layer.
- */
-function buildingsTileJSONURL(config: EarthConfig): URL | null {
-	const name = pageTilesetParam("buildings")
-
-	return name ? new URL(`${name}.json`, config.tileWorkerURL) : null
-}
-
-/**
- * The style source of a requested tile set that draws as an overlay.
- */
-const PAGE_OVERLAY_SOURCE_ID = "page-overlay"
-
-/**
- * The style source of the postcode tile set published beside a requested overlay.
- */
-const PAGE_POSTCODES_SOURCE_ID = "page-overlay-postcodes"
-
-/**
  * Rethrows a range-read failure with its cause stated.
  *
  * Offline, the gazetteer answers only from the range chunks the service worker cached while online.
@@ -285,156 +236,40 @@ export function takeReleasesManifest(): Promise<ReleasesManifest | null> {
 }
 
 /**
- * Whether a basemap style layer reads a source layer the basemap holds.
- *
- * MapLibre logs an error for every style layer that reads a missing source layer,
- * such as `address_label` over a basemap built without `buildings`.
- * With an unreadable TileJSON (an empty `vectorLayers`), only the build-only layers are dropped.
- */
-function basemapHasSourceLayer(
-	layer: ReturnType<StyleSpecificationComposer["toJSON"]>["layers"][number],
-	vectorLayers: ReadonlySet<string>
-): boolean {
-	if (!("source-layer" in layer) || layer.source !== MailwomanBaseTileSetID) return true
-
-	const sourceLayer = String(layer["source-layer"])
-
-	return vectorLayers.size ? vectorLayers.has(sourceLayer) : !BUILD_ONLY_SOURCE_LAYERS.has(sourceLayer)
-}
-
-/**
- * The composed basemap style both geocoder runtimes render, or `null` until the basemap's TileJSON is read.
- *
- * The style waits for the TileJSON so that it never changes after the map loads it.
- * A changed style makes MapLibre rebuild the style from scratch and request every loaded tile again.
- */
-export function useEarthMapStyle(config: EarthConfig): MapCanvasStyle | null {
-	const buildingsURL = useMemo(() => buildingsTileJSONURL(config)?.href ?? null, [config])
-
-	const [sources, setSources] = useState<BasemapSources | null>(null)
-
-	useEffect(() => {
-		let current = true
-
-		void readBasemapSources(config).then((read) => {
-			if (current) {
-				setSources(read)
-			}
-		})
-
-		return () => {
-			current = false
-		}
-	}, [config])
-
-	return useMemo<MapCanvasStyle | null>(() => {
-		if (sources === null) return null
-
-		const { baseURL, baseLayers, overlay, postcodes } = sources
-
-		const style = new StyleSpecificationComposer({
-			sources: {
-				[MailwomanBaseTileSetID]: { type: "vector", url: baseURL },
-				...(overlay ? { [PAGE_OVERLAY_SOURCE_ID]: { type: "vector", url: overlay.url } as const } : {}),
-				...(postcodes ? { [PAGE_POSTCODES_SOURCE_ID]: { type: "vector", url: postcodes.url } as const } : {}),
-				...(buildingsURL ? { [MailwomanBuildingsTileSetID]: { type: "vector", url: buildingsURL } as const } : {}),
-				[UnderseaTileSetID]: createUnderseaLabelSource(EMPTY_UNDERSEA_ASSET),
-			},
-			// Undersea names draw under the ocean and island labels, so a sea's name wins a collision with a seamount's.
-			layers: UnderseaLabelLayers.map((layer) => ({ ...layer, beforeID: UNDERSEA_LABELS_BEFORE })),
-			light: GuideMapLight,
-			sky: GuideMapSky,
-		}).toJSON()
-
-		const basemap = style.layers.filter((layer) => basemapHasSourceLayer(layer, baseLayers))
-
-		return {
-			...style,
-			// The overlay draws above every basemap layer, labels included, and hides the basemap place names it redraws.
-			layers: hideReplacedLayers([
-				...basemap,
-				...(overlay ? gazetteerOverlayLayers(PAGE_OVERLAY_SOURCE_ID, overlay.layers, basemap) : []),
-				...(postcodes ? gazetteerPostcodeLayers(PAGE_POSTCODES_SOURCE_ID, postcodes.layers) : []),
-			]),
-		}
-	}, [sources, buildingsURL])
-}
-
-/**
  * The most suggestions the search field lists.
  */
-const AUTOCOMPLETE_LIMIT = 6
+export const AUTOCOMPLETE_LIMIT = 6
 
 /**
- * The Protomaps label layer the undersea labels draw beneath: the ocean and sea names.
+ * Merges undersea feature suggestions after admin place suggestions without repeating names.
  */
-const UNDERSEA_LABELS_BEFORE = "water_label_ocean"
+export async function mergeUnderseaSuggestions(
+	places: readonly Suggestion[],
+	underseaFeaturesURL: URL,
+	query: string,
+	limit = AUTOCOMPLETE_LIMIT
+): Promise<Suggestion[]> {
+	const undersea = await loadUnderseaIndex(underseaFeaturesURL).catch(() => null)
+	const names = new Set(places.map((place) => place.value))
 
-/**
- * The coverage and jurisdiction overlays both geocoder runtimes offer, kept unmounted until toggled.
- */
-export function useEarthOverlays(config: EarthConfig): {
-	overlays: OverlaySpec[]
-	activateOverlay: (overlayID: string, visibleLayerIDs: readonly string[]) => void
-} {
-	const [mountedOverlays, setMountedOverlays] = useState<ReadonlyMap<string, ReadonlySet<string>>>(() => new Map())
+	const features = (undersea?.suggest(query, limit) ?? [])
+		.filter((feature) => !names.has(feature.displayName))
+		.map((feature) => ({ value: feature.displayName, placetype: feature.genericTerm.toLowerCase() }))
 
-	const activateOverlay = useCallback((overlayID: string, visibleLayerIDs: readonly string[]) => {
-		setMountedOverlays((prev) =>
-			prev.has(overlayID) ? prev : new Map([...prev, [overlayID, new Set(visibleLayerIDs)]])
-		)
-	}, [])
-
-	const overlays = useMemo<OverlaySpec[]>(() => {
-		const specs: Array<{ id: string; source: OverlaySpec["source"]; layers: OverlaySpec["layers"]; label: string }> = [
-			{
-				id: CoverageTileSetID,
-				source: createCoverageSource(new URL(`${CoverageTileSetID}.json`, config.tileWorkerURL).href),
-				layers: CoverageLayers,
-				label: "Coverage",
-			},
-			{
-				id: JurisdictionTileSetID,
-				source: createJurisdictionSource(new URL(`${JurisdictionTileSetID}.json`, config.tileWorkerURL).href),
-				layers: JurisdictionLayers,
-				label: "Jurisdictions",
-			},
-		]
-
-		return specs.map((spec) => {
-			const visibleLayerIDs = mountedOverlays.get(spec.id)
-
-			if (!visibleLayerIDs) {
-				return { ...spec, visible: false }
-			}
-
-			return {
-				...spec,
-				visible: true,
-				layers: spec.layers.map((layer) => ({
-					...layer,
-					layout: {
-						...layer.layout,
-						visibility: visibleLayerIDs.has(layer.id) ? ("visible" as const) : ("none" as const),
-					},
-				})),
-			}
-		})
-	}, [config.tileWorkerURL, mountedOverlays])
-
-	return { overlays, activateOverlay }
+	return [...places, ...features].slice(0, limit)
 }
 
 /**
- * Build the real {@link GeocoderRuntime} by injecting the browser runtime's
- * loaders into `useReleaseRuntime`.
+ * Headless local parser and resolver state shared by {@link useGeocoderRuntime}
+ * and {@link useHeadlessGeocoderRuntime}.
+ *
+ * Keeps map style and overlay hooks out of the core so an offline fallback mount
+ * never re-fetches `planet.v4.json` or duplicates overlay state.
  */
-export function useGeocoderRuntime({
+function useLocalGeocoderCore({
 	config,
-	initialCenter,
-	initialZoom = 3,
 	pageScope: sharedPageScope,
-}: GeocoderRuntimeOptions): GeocoderRuntimeHandle {
+}: Pick<GeocoderRuntimeOptions, "config" | "pageScope">) {
 	const { sqliteRuntimeBaseURL } = config
 
 	const loadManifest = useCallback(async (): Promise<ReleaseManifest<ReleaseInfo> | null> => takeReleasesManifest(), [])
@@ -462,8 +297,6 @@ export function useGeocoderRuntime({
 			postPruneMessage(rt.selectedVersion)
 		}
 	}, [rt.selectedVersion])
-
-	const mapStyle = useEarthMapStyle(config)
 
 	/*
 	 * These callbacks read `rt.assets` and name it as a dependency.
@@ -913,7 +746,6 @@ export function useGeocoderRuntime({
 
 	const autocomplete = useCallback(
 		async (query: string): Promise<Suggestion[]> => {
-			const undersea = loadUnderseaIndex(config.underseaFeaturesURL).catch(() => null)
 			let places: Suggestion[] = []
 
 			if (rt.assets?.fstActive) {
@@ -924,14 +756,7 @@ export function useGeocoderRuntime({
 				}
 			}
 
-			// Undersea names fill the places the admin suggestions leave, so an admin place keeps its rank.
-			const names = new Set(places.map((place) => place.value))
-
-			const features = ((await undersea)?.suggest(query, AUTOCOMPLETE_LIMIT) ?? [])
-				.filter((feature) => !names.has(feature.displayName))
-				.map((feature) => ({ value: feature.displayName, placetype: feature.genericTerm.toLowerCase() }))
-
-			return [...places, ...features].slice(0, AUTOCOMPLETE_LIMIT)
+			return mergeUnderseaSuggestions(places, config.underseaFeaturesURL, query, AUTOCOMPLETE_LIMIT)
 		},
 		[rt.assets, config.underseaFeaturesURL]
 	)
@@ -1005,8 +830,6 @@ export function useGeocoderRuntime({
 		[rt.assets]
 	)
 
-	const { overlays, activateOverlay } = useEarthOverlays(config)
-
 	const availableVersions = useMemo(
 		() => (rt.manifest?.releases ?? []).map((r) => ({ version: r.version, label: r.label })),
 		[rt.manifest]
@@ -1022,6 +845,75 @@ export function useGeocoderRuntime({
 
 		return c ? (raw: number) => c(raw) : null
 	}, [rt.assets])
+
+	return {
+		rt,
+		geoBias,
+		runParse,
+		runParseWithBias,
+		autocomplete,
+		resolveMapPlace,
+		traceParse,
+		availableVersions,
+		parseStageLabels,
+		calibrator,
+		reloadGazetteer,
+		reloadModel,
+		lookupWikidataID,
+		lookupAncestors,
+	}
+}
+
+/**
+ * Headless local parser and resolver runtime for offline fallback in hosted mode.
+ *
+ * Loads the release into the Parser Web Worker and shares the caller's `pageScope`
+ * (`CandidateDatabaseService`) without calling {@link useEarthMapStyle} or {@link useEarthOverlays}.
+ */
+export function useHeadlessGeocoderRuntime(
+	options: Pick<GeocoderRuntimeOptions, "config" | "pageScope">
+): LocalFallbackRuntime {
+	const { rt, runParse, runParseWithBias } = useLocalGeocoderCore(options)
+
+	return useMemo<LocalFallbackRuntime>(
+		() => ({
+			ready: rt.ready,
+			runParse,
+			runParseWithBias,
+		}),
+		[rt.ready, runParse, runParseWithBias]
+	)
+}
+
+/**
+ * Build the real {@link GeocoderRuntime} by injecting the browser runtime's
+ * loaders into `useReleaseRuntime`.
+ */
+export function useGeocoderRuntime({
+	config,
+	initialCenter,
+	initialZoom = 3,
+	pageScope,
+}: GeocoderRuntimeOptions): GeocoderRuntimeHandle {
+	const {
+		rt,
+		geoBias,
+		runParse,
+		runParseWithBias,
+		autocomplete,
+		resolveMapPlace,
+		traceParse,
+		availableVersions,
+		parseStageLabels,
+		calibrator,
+		reloadGazetteer,
+		reloadModel,
+		lookupWikidataID,
+		lookupAncestors,
+	} = useLocalGeocoderCore({ config, pageScope })
+
+	const mapStyle = useEarthMapStyle(config)
+	const { overlays, activateOverlay } = useEarthOverlays(config)
 
 	const runtime = useMemo<GeocoderRuntime>(() => {
 		return {

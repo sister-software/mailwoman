@@ -17,3 +17,11 @@ declare module "@mailwoman/mtf/wasm/mtf.wasm" {
 	const module: WebAssembly.Module & import("@mailwoman/mtf").MTFCompiledModule
 	export default module
 }
+
+/**
+ * The recognizer's runtime, typed as the compiled module `init` accepts.
+ */
+declare module "@mailwoman/recognizer/wasm/recognizer.wasm" {
+	const module: WebAssembly.Module & NonNullable<import("@mailwoman/recognizer").InitOptions["module"]>
+	export default module
+}

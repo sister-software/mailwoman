@@ -239,6 +239,11 @@
 			"node": "./lib/poi/POIExplorer.tsx",
 			"default": "./out/poi/POIExplorer.js"
 		},
+		"./network/ReachabilityProvider": {
+			"types": "./out/network/ReachabilityProvider.d.ts",
+			"node": "./lib/network/ReachabilityProvider.tsx",
+			"default": "./out/network/ReachabilityProvider.js"
+		},
 		"./poi/SubjectPanel": {
 			"types": "./out/poi/SubjectPanel.d.ts",
 			"node": "./lib/poi/SubjectPanel.tsx",

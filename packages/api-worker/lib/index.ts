@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: Teffen Ellis and Mailwoman contributors
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
-import type { ExportedHandler } from "@cloudflare/workers-types"
+import type { AnalyticsEngineDataset, ExportedHandler } from "@cloudflare/workers-types"
 
 import type { RequestLimiter } from "#admission"
 import { createAPIWorkerApp, createOriginBackend, type APIBackend } from "#app"
@@ -21,6 +21,14 @@ interface APIWorkerEnv {
 	 * The per-client request budget, the `[[ratelimits]]` binding in `wrangler.toml`.
 	 */
 	LIMITER?: RequestLimiter
+	/**
+	 * Optional Workers Analytics Engine dataset for request telemetry without raw address text.
+	 */
+	ANALYTICS?: AnalyticsEngineDataset
+	/**
+	 * Optional HMAC-SHA256 secret requiring signed `x-mailwoman-token` headers on `/v1/*`.
+	 */
+	REQUEST_SIGNING_SECRET?: string
 }
 
 /**
@@ -37,7 +45,7 @@ function backendFor(env: APIWorkerEnv): APIBackend | null {
 }
 
 const handler: ExportedHandler<APIWorkerEnv> = {
-	fetch(request, env) {
+	fetch(request, env, ctx) {
 		const backend = backendFor(env)
 
 		if (!backend) {
@@ -47,6 +55,8 @@ const handler: ExportedHandler<APIWorkerEnv> = {
 		return createAPIWorkerApp(backend, {
 			...(env.LIMITER ? { limiter: env.LIMITER } : {}),
 			limitPeriodSeconds: LIMIT_PERIOD_SECONDS,
+			...(env.ANALYTICS ? { analytics: env.ANALYTICS, waitUntil: (task) => ctx.waitUntil(task) } : {}),
+			...(env.REQUEST_SIGNING_SECRET ? { requestSigningSecret: env.REQUEST_SIGNING_SECRET } : {}),
 		}).fetch(request)
 	},
 }

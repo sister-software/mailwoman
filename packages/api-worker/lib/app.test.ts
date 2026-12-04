@@ -1,10 +1,11 @@
 // SPDX-FileCopyrightText: Teffen Ellis and Mailwoman contributors
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
-import { tryParsingJSON } from "@mailwoman/core/values/json"
+import type { AnalyticsEngineDataPoint, AnalyticsEngineDataset } from "@cloudflare/workers-types"
+import { stringifyJSON, tryParsingJSON } from "@mailwoman/core/values/json"
 import { describe, expect, it } from "vitest"
 
-import type { RequestLimiter } from "#admission"
+import { REQUEST_TOKEN_HEADER, type RequestLimiter, signRequestToken } from "#admission"
 import { type APIBackend, createAPIWorkerApp } from "#app"
 import { REQUEST_LOCATION_WEIGHT } from "#request-bias"
 
@@ -229,5 +230,138 @@ describe("request-location bias", () => {
 			"not json",
 			'{"address":"Springfield"}',
 		])
+	})
+})
+
+describe("health receipt forwarding", () => {
+	it("relays engine, modelVersion, and dataVersions from the backend /health response", async () => {
+		const app = createAPIWorkerApp({
+			fetch: async () =>
+				Response.json({
+					status: "ok",
+					uptime_s: 12,
+					engine: "worker",
+					modelVersion: "v12.2.0",
+					dataVersions: { adminGazetteer: "2026-12-01d", osmRelease: "2026-08-03" },
+				}),
+		})
+
+		const response = await app.request("http://api.test/health")
+
+		expect(response.status).toBe(200)
+
+		await expect(response.json()).resolves.toEqual({
+			worker: "ready",
+			backend: "ready",
+			engine: "worker",
+			modelVersion: "v12.2.0",
+			dataVersions: { adminGazetteer: "2026-12-01d", osmRelease: "2026-08-03" },
+		})
+	})
+})
+
+describe("signed request token admission", () => {
+	const SECRET = "test-signing-secret-32-bytes-long"
+	const NOW = 1_700_000_000
+
+	it("admits a valid HMAC token and refuses missing, expired, or wrong-path tokens before spending limiter budget", async () => {
+		const backend = recordingBackend()
+		const limiter = countingLimiter(5)
+
+		const app = createAPIWorkerApp(backend, {
+			limiter,
+			requestSigningSecret: SECRET,
+			tokenMaxAgeSeconds: 60,
+			nowSeconds: () => NOW,
+		})
+
+		const missing = postFrom(EARTH, "/v1/geocode", '{"address":"Paris"}')
+
+		expect((await app.request(missing.path, missing.init)).status).toBe(403)
+		expect(limiter.keys).toHaveLength(0)
+
+		const expiredToken = await signRequestToken({
+			secret: SECRET,
+			path: "/v1/geocode",
+			timestampSeconds: NOW - 120,
+			origin: EARTH,
+		})
+
+		const expired = postFrom(EARTH, "/v1/geocode", '{"address":"Paris"}', { [REQUEST_TOKEN_HEADER]: expiredToken })
+
+		expect((await app.request(expired.path, expired.init)).status).toBe(403)
+		expect(limiter.keys).toHaveLength(0)
+
+		const wrongPathToken = await signRequestToken({
+			secret: SECRET,
+			path: "/v1/parse",
+			timestampSeconds: NOW,
+			origin: EARTH,
+		})
+
+		const wrongPath = postFrom(EARTH, "/v1/geocode", '{"address":"Paris"}', {
+			[REQUEST_TOKEN_HEADER]: wrongPathToken,
+		})
+
+		expect((await app.request(wrongPath.path, wrongPath.init)).status).toBe(403)
+		expect(limiter.keys).toHaveLength(0)
+
+		const validToken = await signRequestToken({
+			secret: SECRET,
+			path: "/v1/geocode",
+			timestampSeconds: NOW,
+			origin: EARTH,
+		})
+
+		const admitted = postFrom(EARTH, "/v1/geocode", '{"address":"Paris"}', { [REQUEST_TOKEN_HEADER]: validToken })
+
+		expect((await app.request(admitted.path, admitted.init)).status).toBe(200)
+		expect(limiter.keys).toHaveLength(1)
+		expect(backend.received).toHaveLength(1)
+	})
+})
+
+describe("analytics engine telemetry", () => {
+	it("records route, status, resolution_tier, latency, colo, and country via waitUntil without raw address text", async () => {
+		const points: AnalyticsEngineDataPoint[] = []
+		const pending: Promise<unknown>[] = []
+
+		const analytics: AnalyticsEngineDataset = {
+			writeDataPoint: (point) => {
+				points.push(point ?? {})
+			},
+		}
+
+		const app = createAPIWorkerApp(
+			{
+				fetch: async () => Response.json({ resolution_tier: "street", lat: 51.5, lon: -0.1 }),
+			},
+			{
+				analytics,
+				waitUntil: (task) => {
+					pending.push(task)
+				},
+			}
+		)
+
+		const request = new Request("http://api.test/v1/geocode", {
+			method: "POST",
+			headers: { "content-type": "application/json", origin: EARTH },
+			body: '{"address":"1600 Pennsylvania Ave NW, Washington, DC 20500"}',
+		})
+
+		Object.defineProperty(request, "cf", { value: { colo: "IAD", country: "US" } })
+
+		const response = await app.request(request)
+
+		expect(response.status).toBe(200)
+		await Promise.all(pending)
+
+		expect(points).toHaveLength(1)
+		expect(points[0]?.blobs).toEqual(["/v1/geocode", "street", "IAD", "US"])
+		expect(points[0]?.indexes).toEqual(["/v1/geocode"])
+		expect(points[0]?.doubles?.[0]).toBe(200)
+		expect(typeof points[0]?.doubles?.[1]).toBe("number")
+		expect(stringifyJSON(points[0])).not.toContain("Pennsylvania")
 	})
 })

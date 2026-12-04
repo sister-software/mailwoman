@@ -11,7 +11,7 @@ import "@mailwoman/react/fonts.css"
 import "@mailwoman/react/styles.css"
 import "./styles/app.css"
 import type { ParseResult } from "@mailwoman/core/pipeline/client-result"
-import { Geocoder, type GeocoderPanels, type GeocoderRuntime, type PlaceTarget } from "@mailwoman/react/map"
+import { Geocoder, type GeocoderPanels, type PlaceTarget } from "@mailwoman/react/map"
 import { makeFakeGeocoderRuntime } from "@mailwoman/react/map/geocoder/fake-runtime"
 import { ReachabilityProvider } from "@mailwoman/react/network/ReachabilityProvider"
 import { EXAMPLE_ADDRESSES } from "mailwoman/browser-runtime/classify"
@@ -31,13 +31,19 @@ import {
 	runtimeModeFromSearch,
 	searchWithQuery,
 } from "#routes"
-import { BrowserRuntimeSlot, createLocalFallbackProvider, localFallbackPermitted } from "#runtime/local-fallback"
+import {
+	BrowserRuntimeSlot,
+	createLocalFallbackProvider,
+	localFallbackPermitted,
+	type LocalFallbackRuntime,
+} from "#runtime/local-fallback"
 import { DEFAULT_CENTER, useBrowserGeolocation } from "#runtime/use/browser-geolocation"
 import { usePageScope } from "#runtime/use/gazetteer-reload"
 import {
 	type GeocoderRuntimeHandle,
 	type GeocoderRuntimeOptions,
 	useGeocoderRuntime,
+	useHeadlessGeocoderRuntime,
 } from "#runtime/use/geocoder-runtime"
 import {
 	type LocalFallback,
@@ -179,9 +185,9 @@ function RemoteGeocoderView({ apiURL, route, url }: { apiURL: URL; route: Route;
 }
 
 /**
- * Loads the browser runtime beside the hosted one and reports it to `onRuntime`.
+ * Loads the headless browser parser and resolver beside the hosted runtime and reports it to `onRuntime`.
  *
- * It renders no markup.
+ * It renders no markup and skips map style and overlay hooks, reusing the hosted view's `pageScope`.
  * A hook cannot run conditionally, so the page mounts this component when the hosted API
  * first fails, and the model download starts then rather than on the cold load.
  */
@@ -189,10 +195,10 @@ function BrowserFallbackRuntime({
 	options,
 	onRuntime,
 }: {
-	options: GeocoderRuntimeOptions
-	onRuntime: (runtime: GeocoderRuntime | null) => void
+	options: Pick<GeocoderRuntimeOptions, "config" | "pageScope">
+	onRuntime: (runtime: LocalFallbackRuntime | null) => void
 }) {
-	const { runtime } = useGeocoderRuntime(options)
+	const runtime = useHeadlessGeocoderRuntime(options)
 
 	useEffect(() => {
 		onRuntime(runtime)

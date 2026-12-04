@@ -129,4 +129,28 @@ describe("candidatesFromGeocode", () => {
 
 		expect(answer).toMatchObject({ id: 0, name: "1 Main St", score: null, tier: "address_point" })
 	})
+
+	it("keeps a street-centroid answer distinct from admin WOF candidates with id 0 and uncertaintyM", () => {
+		const candidates = candidatesFromGeocode(
+			springfield({
+				resolution_tier: "street",
+				house_number: "55",
+				street: "Old Oak Common Lane",
+				lat: 51.519,
+				lon: -0.244,
+				uncertainty_m: 140,
+			})
+		)
+
+		expect(candidates[0]).toMatchObject({
+			id: 0,
+			name: "55 Old Oak Common Lane",
+			placetype: "street",
+			score: null,
+			tier: null,
+			uncertaintyM: 140,
+		})
+
+		expect(candidates[1]?.id).toBe(85_940_429)
+	})
 })

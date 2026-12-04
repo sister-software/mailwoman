@@ -21,7 +21,7 @@ import type { ReleasePipeline } from "#engine"
  * @throws When the manifest is missing or lists no default release.
  */
 export async function loadDefaultReleasePipeline(): Promise<ReleasePipeline> {
-	installBundledWasm()
+	await installBundledWasm()
 
 	const manifest = await fetchReleasesManifest("en-us")
 	const release = manifest?.releases.find((entry) => entry.version === manifest.defaultVersion)

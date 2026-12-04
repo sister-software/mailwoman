@@ -40,17 +40,24 @@ export function localFallbackPermitted(profile: MemoryProfile | null): boolean {
 }
 
 /**
+ * The headless parser and resolver callbacks of a browser runtime that local fallback calls.
+ *
+ * A fallback mount owns no map style or overlays, so it hands the slot only readiness and parse callbacks.
+ */
+export type LocalFallbackRuntime = Pick<GeocoderRuntime, "ready" | "runParse" | "runParseWithBias">
+
+/**
  * Where the page keeps the browser runtime it mounted for the fallback.
  *
  * The provider reads it at query time, outside React's render, so the slot is a plain object.
  * A component writes the runtime from an effect and clears it on unmount.
  */
 export class BrowserRuntimeSlot {
-	#runtime: GeocoderRuntime | null = null
+	#runtime: LocalFallbackRuntime | null = null
 
-	read = (): GeocoderRuntime | null => this.#runtime
+	read = (): LocalFallbackRuntime | null => this.#runtime
 
-	set = (runtime: GeocoderRuntime | null): void => {
+	set = (runtime: LocalFallbackRuntime | null): void => {
 		this.#runtime = runtime
 	}
 }
@@ -68,7 +75,7 @@ export class BrowserRuntimeSlot {
  * @param toAnswer Wraps the pipeline's result in that answer type.
  */
 export function createLocalFallbackProvider<Q extends LocalFallbackQuery, A>(
-	readRuntime: () => GeocoderRuntime | null,
+	readRuntime: () => LocalFallbackRuntime | null,
 	toAnswer: (result: ParseResult) => A
 ): GeocoderProvider<Q, A> {
 	return {

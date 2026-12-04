@@ -15,6 +15,8 @@
 // Wrangler's bundler turns each `.wasm` import into a compiled module, and `wasm-modules.d.ts` declares that type.
 import mtfModule from "@mailwoman/mtf/wasm/mtf.wasm"
 import { setTokenizerRuntimeSource } from "@mailwoman/neural/input/tokenizer"
+import { init as initRecognizer } from "@mailwoman/recognizer/runtime/state"
+import recognizerModule from "@mailwoman/recognizer/wasm/recognizer.wasm"
 import ortModule from "onnxruntime-web/ort-wasm-simd-threaded.wasm"
 
 /**
@@ -25,25 +27,25 @@ import ortModule from "onnxruntime-web/ort-wasm-simd-threaded.wasm"
  */
 export const ORT_WASM_TAG = new Uint8Array(3)
 
-let installed = false
+let installed: Promise<void> | null = null
 
 /**
- * Routes both runtimes to their bundled modules, once per isolate.
+ * Routes the bundled tokenizer, recognizer, and ONNX WebAssembly runtimes to their
+ * deploy-time compiled modules, once per isolate.
  */
-export function installBundledWasm(): void {
-	if (installed) return
+export function installBundledWasm(): Promise<void> {
+	return (installed ??= (async () => {
+		const instantiate = WebAssembly.instantiate.bind(WebAssembly)
 
-	installed = true
+		WebAssembly.instantiate = (async (source: unknown, imports?: WebAssembly.Imports) => {
+			if (ArrayBuffer.isView(source) && source.byteLength === ORT_WASM_TAG.byteLength) {
+				return { module: ortModule, instance: await instantiate(ortModule, imports) }
+			}
 
-	const instantiate = WebAssembly.instantiate.bind(WebAssembly)
+			return instantiate(source as WebAssembly.Module, imports)
+		}) as typeof WebAssembly.instantiate
 
-	WebAssembly.instantiate = (async (source: unknown, imports?: WebAssembly.Imports) => {
-		if (ArrayBuffer.isView(source) && source.byteLength === ORT_WASM_TAG.byteLength) {
-			return { module: ortModule, instance: await instantiate(ortModule, imports) }
-		}
-
-		return instantiate(source as WebAssembly.Module, imports)
-	}) as typeof WebAssembly.instantiate
-
-	setTokenizerRuntimeSource(mtfModule)
+		setTokenizerRuntimeSource(mtfModule)
+		await initRecognizer({ module: recognizerModule })
+	})())
 }

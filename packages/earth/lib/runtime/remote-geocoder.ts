@@ -74,11 +74,13 @@ function wofNumber(placeID: string | null): number {
 }
 
 /**
- * The tiers whose coordinate comes from a register row or a computed point rather than a gazetteer place.
+ * The tiers whose coordinate comes from a register row, street table,
+ * or computed point rather than a gazetteer place.
  */
 const NON_GAZETTEER_TIERS = new Set<GeocodeResponse["resolution_tier"]>([
 	"address_point",
 	"interpolated",
+	"street",
 	"venue",
 	"plus_code",
 ])
