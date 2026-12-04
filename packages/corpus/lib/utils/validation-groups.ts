@@ -116,8 +116,10 @@ export interface ValidationCountrySelection {
  * Takes each country's groups lowest `hashUint32` first, ties broken by the group string,
  * until the country holds its target rows and street rows or reaches the cap.
  *
- * A caller may pass only the head of a country's pool in hash order, as long as the head reaches the cap.
- * `poolRows` and `poolGroups` then describe that head, and the caller records the whole pool's figures.
+ * A group present in multiple country pools appears once in the returned `groups` list.
+ *
+ * A caller may pass only the head of a country's pool in hash order while it reaches the cap.
+ * `poolRows` and `poolGroups` then describe that head, and the caller records pool totals.
  */
 export function selectValidationGroups(
 	candidates: Iterable<ValidationCandidate>,
@@ -125,7 +127,7 @@ export function selectValidationGroups(
 	quota: ValidationQuota
 ): { groups: string[]; countries: Record<string, ValidationCountrySelection> } {
 	const byCountry = Map.groupBy(candidates, (candidate) => candidate.country)
-	const groups: string[] = []
+	const groups = new Set<string>()
 	const countries: Record<string, ValidationCountrySelection> = {}
 
 	for (const country of [...byCountry.keys()].toSorted()) {
@@ -151,7 +153,7 @@ export function selectValidationGroups(
 
 			if (met || selection.rows >= quota.capRows) break
 
-			groups.push(candidate.group)
+			groups.add(candidate.group)
 			selection.rows += candidate.rows
 			selection.streetRows += candidate.streetRows
 
@@ -164,7 +166,7 @@ export function selectValidationGroups(
 		countries[country] = selection
 	}
 
-	return { groups: groups.toSorted(), countries }
+	return { groups: [...groups].toSorted(), countries }
 }
 
 /**

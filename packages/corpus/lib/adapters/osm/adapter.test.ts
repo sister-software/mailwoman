@@ -314,6 +314,75 @@ describe("componentsForOSMRow", () => {
 })
 
 describe("osm adapter", () => {
+	it("resolves alpha-2, alpha-3, English, and localized addr:country values via codex tables and falls back when unrecognized", async () => {
+		const input = await writeFixture("osm-country-tags.corpus.jsonl", [
+			{ street: "Avenida 1", number: "10", city: "Quito", country: "EC" },
+			{ street: "Avenida 2", number: "11", city: "Santiago", country: "chl" },
+			{ street: "Avenida 3", number: "12", city: "Cuenca", country: "Ecuador" },
+			{ street: "Avenida 4", number: "13", city: "Valparaíso", country: "Chile" },
+			{ street: "Đường 5", number: "14", city: "Hà Nội", country: "Vietnam" },
+			{ street: "人民路", number: "15", city: "上海市", country: "中国" },
+			{ street: "ถนนสุขุมวิท", number: "16", city: "กรุงเทพ", country: "ไทย" },
+			{ street: "Хрещатик", number: "17", city: "Київ", country: "Україна" },
+			{ street: "خیابان ولیعصر", number: "18", city: "تهران", country: "ایران" },
+			{ street: "Jalan Merdeka", number: "19", city: "Surabaya", country: "East Java" },
+			{ street: "Jalan Sudirman", number: "20", city: "Jakarta", country: "n/a" },
+		])
+
+		const manifest = await runAdapter({
+			adapter: createOSMAdapter(),
+			adapterOptions: { inputPath: input, country: "ID" },
+			outputDir: scratch.path,
+			corpusVersion: "0.1.0",
+		})
+
+		expect(manifest.written).toBe(11)
+
+		expect(manifest.dropped).toEqual({
+			"reassigned:country-from-tag": 9,
+			"kept:country-tag-unrecognized": 1,
+			"kept:country-untagged": 1,
+		})
+
+		const rows = await loadRows()
+
+		expect(rows.map((r) => [r.components.house_number, r.country])).toEqual([
+			["10", "EC"],
+			["11", "CL"],
+			["12", "EC"],
+			["13", "CL"],
+			["14", "VN"],
+			["15", "CN"],
+			["16", "TH"],
+			["17", "UA"],
+			["18", "IR"],
+			["19", "ID"],
+			["20", "ID"],
+		])
+	})
+
+	it("prefers coordinate country over a mistyped addr:country tag when countryForPoint resolves", async () => {
+		const input = await writeFixture("osm-ru-typo.corpus.jsonl", [
+			{ street: "Тверская улица", number: "7", city: "Москва", country: "RE", lat: 55.75, lon: 37.61 },
+		])
+
+		const manifest = await runAdapter({
+			adapter: createOSMAdapter({
+				countryForPoint: (lat, lon) => (lat > 55 && lon > 37 ? "RU" : null),
+			}),
+			adapterOptions: { inputPath: input, country: "RU" },
+			outputDir: scratch.path,
+			corpusVersion: "0.1.0",
+		})
+
+		expect(manifest.written).toBe(1)
+		expect(manifest.dropped).toEqual({})
+
+		const [moscow] = await loadRows()
+
+		expect(moscow?.country).toBe("RU")
+	})
+
 	it("stamps every row ODbL-1.0, which a share-alike-free build refuses", async () => {
 		const input = await writeFixture("osm-bd.corpus.jsonl", [
 			{ street: "Road 104", number: "24", city: "Dhaka", postcode: "1207" },
@@ -363,7 +432,7 @@ describe("osm adapter", () => {
 		})
 	})
 
-	it("refuses a record whose addr:country names another country", async () => {
+	it("assigns a record's country from its own addr:country field instead of the extract's country", async () => {
 		const input = await writeFixture("osm-cn.corpus.jsonl", [
 			{ street: "人民路", number: "12", city: "上海市", country: "CN" },
 			{ street: "улица Ленина", number: "3", city: "Забайкальск", country: "RU" },
@@ -376,8 +445,84 @@ describe("osm adapter", () => {
 			corpusVersion: "0.1.0",
 		})
 
-		expect(manifest.written).toBe(1)
-		expect(manifest.dropped).toEqual({ "row:country-tag-mismatch": 1 })
+		expect(manifest.written).toBe(2)
+		expect(manifest.dropped).toEqual({ "reassigned:country-from-tag": 1 })
+
+		const rows = await loadRows()
+		const zabaikalsk = rows.find((r) => r.raw.includes("Забайкальск"))
+
+		expect(zabaikalsk?.country).toBe("RU")
+		expect(zabaikalsk?.raw).not.toContain("China")
+	})
+
+	it("keeps Tulcán (osm-406750bfc746) in EC when read from osm-co and Chile Chico (osm-43b5825341eb) in CL when read from osm-ar", async () => {
+		const countryForPoint = (lat: number, lon: number): string | null => {
+			if (Math.abs(lat - 0.834787625) < 0.001 && Math.abs(lon - -77.710650175) < 0.001) return "EC"
+
+			if (Math.abs(lat - -46.54314521250001) < 0.001 && Math.abs(lon - -71.7226861125) < 0.001) return "CL"
+
+			return null
+		}
+
+		// Tulcán (`osm-406750bfc746`) in the Colombia extract: country comes from its coordinate (EC), not CO.
+		const coInput = await writeFixture("osm-co-tulcan.corpus.jsonl", [
+			{
+				street: "Pablo Neruda",
+				number: "S/N",
+				postcode: "040102",
+				city: "TULCAN",
+				country: null,
+				lat: 0.834787625,
+				lon: -77.710650175,
+			},
+		])
+
+		const coManifest = await runAdapter({
+			adapter: createOSMAdapter({ countryForPoint }),
+			adapterOptions: { inputPath: coInput, country: "CO" },
+			outputDir: scratch.path,
+			corpusVersion: "0.1.0",
+		})
+
+		expect(coManifest.dropped).toEqual({
+			"reassigned:country-from-point": 1,
+			"component:house_number:not-designator": 1,
+		})
+
+		const [tulcan] = await loadRows()
+
+		expect(tulcan?.source_id).toBe("osm-406750bfc746")
+		expect(tulcan?.country).toBe("EC")
+		expect(tulcan?.raw).toBe("Pablo Neruda, 040102 - TULCAN, Ecuador")
+		expect(tulcan?.components.country).toBe("Ecuador")
+
+		// Chile Chico (`osm-43b5825341eb`) in the Argentina extract: country comes from its coordinate (CL), not AR.
+		const arInput = await writeFixture("osm-ar-chile-chico.corpus.jsonl", [
+			{
+				street: "diego portales",
+				number: "700",
+				postcode: null,
+				city: "chile chico",
+				country: null,
+				lat: -46.54314521250001,
+				lon: -71.7226861125,
+			},
+		])
+
+		const arManifest = await runAdapter({
+			adapter: createOSMAdapter({ countryForPoint }),
+			adapterOptions: { inputPath: arInput, country: "AR" },
+			outputDir: scratch.path,
+			corpusVersion: "0.1.0",
+		})
+
+		expect(arManifest.dropped).toEqual({ "reassigned:country-from-point": 1 })
+
+		const [chileChico] = await loadRows()
+
+		expect(chileChico?.source_id).toBe("osm-43b5825341eb")
+		expect(chileChico?.country).toBe("CL")
+		expect(chileChico?.raw).toBe("diego portales 700, chile chico")
 	})
 
 	it("rejects an invocation without --country", async () => {
