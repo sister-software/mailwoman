@@ -41,10 +41,10 @@ import { latLngToCell } from "@sister.software/h3"
 import { dirname } from "path-ts"
 
 import { extractAddrPoints } from "#sdk/extract"
-import type { ExtractProvenance } from "#sdk/extract/receipt"
+import { assertExtractProvenance, type ExtractProvenance } from "#sdk/extract/receipt"
 import { buildStreetRecoveryIndex } from "#sdk/street/recovery"
 import { streetLocaleForOSMCountry } from "#street-locale"
-import { osmAddressPointLayerManifest } from "#tools/layer-manifest"
+import { osmAddressPointLayerManifest, rooftopTransformations } from "#tools/layer-manifest"
 import { streetNameForms } from "#tools/street-names"
 
 /**
@@ -115,6 +115,28 @@ export interface RooftopBuildCounts {
 export async function buildRooftopDatabase(options: RooftopBuildOptions): Promise<RooftopBuildCounts> {
 	const log = options.log ?? (() => {})
 	const locale = streetLocaleForOSMCountry(options.country)
+
+	const transformations = rooftopTransformations({
+		recover: options.recover,
+		recoverRadiusKm: options.recoverRadiusKm,
+		clipped: options.within != null,
+	})
+
+	// Validate provenance and construct the manifest before scanning the PBF so missing
+	// or malformed metadata fails immediately instead of after an hour-long extract pass.
+	assertExtractProvenance(options.provenance, `osm-address-points-${options.country}-${options.slug}`)
+
+	const manifest = osmAddressPointLayerManifest({
+		country: options.country,
+		slug: options.slug,
+		release: options.release,
+		createdAt: options.createdAt,
+		buildSHA: options.buildSHA,
+		buildCmd: options.buildCmd,
+		provenance: options.provenance,
+		transformations,
+	})
+
 	const source = `openstreetmap:${options.country}`
 	const recoverSource = `${source}#recovered`
 	const recoveryIndex = options.recover ? await buildStreetRecoveryIndex(options.pbf) : null
@@ -263,18 +285,7 @@ export async function buildRooftopDatabase(options: RooftopBuildOptions): Promis
 		await createSpineAddressPointIndexes(kdb)
 		await createStreetScopeIndex(kdb, locale, { country: options.country })
 
-		await writeLayerManifest(
-			kdb,
-			osmAddressPointLayerManifest({
-				country: options.country,
-				slug: options.slug,
-				release: options.release,
-				createdAt: options.createdAt,
-				buildSHA: options.buildSHA,
-				buildCmd: options.buildCmd,
-				provenance: options.provenance,
-			})
-		)
+		await writeLayerManifest(kdb, manifest)
 
 		kdb.exec("ANALYZE")
 	} catch (error) {

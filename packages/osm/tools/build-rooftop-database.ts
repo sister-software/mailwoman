@@ -96,7 +96,9 @@ for (const line of osmLicenseNotice(output)) {
 // match the receipt and that the manifest would misidentify.
 const provenance = await readExtractProvenance(pbf, { sourceURL: values["source-url"] })
 
-console.error(`[osm] extract ${provenance.sourceURL} sha256 ${provenance.sourceSHA256}`)
+console.error(
+	`[osm] extract ${provenance.filename} (${provenance.sourceURL}) sha256 ${provenance.sourceSHA256} snapshot ${provenance.snapshotDate ?? "unrecorded"}`
+)
 
 const counts = await buildRooftopDatabase({
 	country,

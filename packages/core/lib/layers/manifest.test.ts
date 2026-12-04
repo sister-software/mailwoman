@@ -37,6 +37,9 @@ const MANIFEST: LayerManifest = {
 	sourceRecords: null,
 	sourceURL: null,
 	sourceSHA256: null,
+	sourceFilename: null,
+	sourceSnapshotDate: null,
+	transformations: null,
 }
 
 async function openschemadb(): Promise<DatabaseClient<layerschemadatabase>> {
@@ -68,18 +71,36 @@ describe("layer manifest IO", () => {
 		await expect(readLayerManifest(db)).resolves.toEqual(counted)
 	})
 
-	it("round-trips the input file's URL and SHA-256", async () => {
+	it("round-trips the input file's URL, SHA-256, filename, snapshot date, and transformations", async () => {
 		using db = await openschemadb()
 
 		const pinned: LayerManifest = {
 			...MANIFEST,
 			sourceURL: "https://download.geofabrik.de/australia-oceania/new-zealand-latest.osm.pbf",
 			sourceSHA256: "a".repeat(64),
+			sourceFilename: "new-zealand-260806.osm.pbf",
+			sourceSnapshotDate: "2026-08-06",
+			transformations: [
+				"centroid building polygons to representative points",
+				"normalize street names by country locale",
+			],
 		}
 
 		await writeLayerManifest(db, pinned)
 
 		await expect(readLayerManifest(db)).resolves.toEqual(pinned)
+	})
+
+	it("distinguishes unrecorded transformations (null) from an empty list ([])", async () => {
+		using absent = await openschemadb()
+		await writeLayerManifest(absent, MANIFEST)
+
+		await expect(readLayerManifest(absent)).resolves.toHaveProperty("transformations", null)
+
+		using empty = await openschemadb()
+		await writeLayerManifest(empty, { ...MANIFEST, transformations: [] })
+
+		await expect(readLayerManifest(empty)).resolves.toHaveProperty("transformations", [])
 	})
 
 	it("refuses an input digest that is not 64 lowercase hex characters", async () => {
@@ -88,10 +109,40 @@ describe("layer manifest IO", () => {
 		await expect(writeLayerManifest(db, { ...MANIFEST, sourceSHA256: "ABC" })).rejects.toThrow(/sourceSHA256/)
 	})
 
+	it("refuses malformed sourceFilename, sourceSnapshotDate, and transformations", async () => {
+		using db = await openschemadb()
+
+		await expect(writeLayerManifest(db, { ...MANIFEST, sourceFilename: "" })).rejects.toThrow(/sourceFilename/)
+
+		await expect(
+			writeLayerManifest(db, { ...MANIFEST, sourceFilename: "/mnt/mw/great-britain.osm.pbf" })
+		).rejects.toThrow(/sourceFilename/)
+
+		await expect(writeLayerManifest(db, { ...MANIFEST, sourceSnapshotDate: "2026-02-30" })).rejects.toThrow(
+			/sourceSnapshotDate/
+		)
+
+		await expect(writeLayerManifest(db, { ...MANIFEST, sourceSnapshotDate: "2026/08/06" })).rejects.toThrow(
+			/sourceSnapshotDate/
+		)
+
+		await expect(writeLayerManifest(db, { ...MANIFEST, transformations: ["   "] })).rejects.toThrow(/transformation/)
+	})
+
+	it("refuses corrupt transformations JSON at read time", async () => {
+		using db = await openschemadb()
+
+		await writeLayerManifest(db, MANIFEST)
+		await sql`update layer_manifest set transformations = '{"not":"an array"}'`.execute(db)
+
+		await expect(readLayerManifest(db)).rejects.toThrow(/transformations/)
+	})
+
 	it("writes and reads a manifest table created before the input-file columns existed", async () => {
 		using db = DatabaseClient.temp<layerschemadatabase>()
 
-		// The table as `createLayerManifestTable` built it before `source_url` and `source_sha256`.
+		// The table as `createLayerManifestTable` built it before `source_url`, `source_sha256`,
+		// `source_filename`, `source_snapshot_date`, and `transformations`.
 		await sql`CREATE TABLE layer_manifest (
 			name text primary key, version text not null, schema_version integer not null, tier text not null,
 			license text not null, attribution text, source text not null, source_vintage text not null,
@@ -104,6 +155,9 @@ describe("layer manifest IO", () => {
 
 		expect(back.sourceURL).toBeNull()
 		expect(back.sourceSHA256).toBeNull()
+		expect(back.sourceFilename).toBeNull()
+		expect(back.sourceSnapshotDate).toBeNull()
+		expect(back.transformations).toBeNull()
 	})
 
 	it("reads a missing count as null and a zero-publisher count as empty", async () => {

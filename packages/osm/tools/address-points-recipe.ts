@@ -258,7 +258,12 @@ export function createOSMAddressPointsRecipe(recipeOptions: OSMRecipeOptions = {
 					buildSHA: options.builderSHA,
 					buildCmd: `mailwoman data build ${BuildRecipeName.OSMAddressPoints} --countries ${output.country}`,
 					output: path,
-					provenance: { sourceURL: data.url, sourceSHA256: data.sha256, snapshotDate: data.release },
+					provenance: {
+						filename: data.input.fileName,
+						sourceURL: data.url,
+						sourceSHA256: data.sha256,
+						snapshotDate: data.release,
+					},
 					recover: false,
 					recoverRadiusKm: 0,
 					...(within ? { within } : {}),
