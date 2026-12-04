@@ -43,6 +43,7 @@ import {
 	readWOFAssignmentManifest,
 	summarizeBasisCounts,
 	summarizeConcordanceCounts,
+	UNKNOWN_COUNTRY_PARTITION,
 	type WOFBasisCounts,
 	type WOFAssignmentManifest,
 	writeWOFAssignmentManifest,
@@ -339,7 +340,7 @@ export async function assignWOFToStaging(options: AssignWOFOptions): Promise<WOF
 	const kinds = options.kinds ?? STAGING_KINDS
 
 	const countryFilter = options.countries
-		? new Set(options.countries.map((code) => code.trim().toLowerCase()).filter(Boolean))
+		? new Set(options.countries.map((code) => code.trim().toLowerCase()).filter((code) => code.length))
 		: null
 
 	const partitionsByCountry = await discoverPartitions(stagingDir, kinds, countryFilter)
@@ -368,7 +369,7 @@ export async function assignWOFToStaging(options: AssignWOFOptions): Promise<WOF
 
 		for (const country of sortedCountries) {
 			const parts = partitionsByCountry.get(country)!
-			const isKnownCountry = country !== "xx" && /^[a-z]{2}$/.test(country)
+			const isKnownCountry = country !== UNKNOWN_COUNTRY_PARTITION && /^[a-z]{2}$/.test(country)
 
 			const placeGrid = isKnownCountry
 				? readPlaceGrid({

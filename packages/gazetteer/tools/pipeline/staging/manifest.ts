@@ -16,6 +16,11 @@ import { PathBuilder, type PathBuilderLike } from "path-ts"
 export const WOF_ASSIGNMENT_MANIFEST_FILE = "wof-assignment-manifest.json"
 
 /**
+ * Sentinel partition name `hrt extract` assigns to coordinates outside every border polygon.
+ */
+export const UNKNOWN_COUNTRY_PARTITION = "xx"
+
+/**
  * Default minimum rows a country partition must hold before participating in the
  * boundary-share regression check, avoiding false alarms on small border-bleed partitions.
  */
@@ -185,7 +190,7 @@ export function checkBoundaryRegressions(
 	const regressions: BoundaryShareRegression[] = []
 
 	for (const country of Object.keys(current.byCountry).toSorted()) {
-		if (country === "xx") continue
+		if (country === UNKNOWN_COUNTRY_PARTITION) continue
 
 		const prev = previous.byCountry[country]
 		const curr = current.byCountry[country]
