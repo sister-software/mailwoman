@@ -9,7 +9,25 @@
  */
 
 import type { OpenAPIHono } from "@hono/zod-openapi"
-import { geocoderUnavailableError, metricsSnapshot, recordTimed, withEngineStamp } from "@mailwoman/api-kit"
+import {
+	attachOSMAttributionHeaders,
+	createOSMEnumerationDetector,
+	createOSMRateLimiter,
+	geocoderUnavailableError,
+	metricsSnapshot,
+	OPENSTREETMAP_ATTRIBUTION,
+	OSM_BATCH_EXCLUDED_ERROR,
+	OSM_QUOTA_REMAINING_HEADER,
+	OSM_RATE_LIMIT_REMAINING_HEADER,
+	type OSMProtectionOptions,
+	recordOSMEvent,
+	recordTimed,
+	resolveClientKey,
+	resultHasPrimaryOSMSource,
+	resultHasSecondaryOSMSource,
+	resultUsesOSMSource,
+	withEngineStamp,
+} from "@mailwoman/api-kit"
 import { toHonoRoute } from "@mailwoman/api-kit/hono-operation"
 import { formatAddress, type FormatAddressOptions } from "@mailwoman/codex/address/format"
 import { canonicalKey } from "@mailwoman/codex/address/key"
@@ -50,6 +68,12 @@ export interface RegisterMailwomanAPIRoutesOptions {
 	 * Absent adds no field.
 	 */
 	engine?: EngineStamp
+
+	/**
+	 * Per-key rate limit, daily quota, batch exclusion, and enumeration detection
+	 * for OpenStreetMap-sourced results.
+	 */
+	osmProtection?: OSMProtectionOptions
 }
 
 /**
@@ -81,6 +105,15 @@ export function registerMailwomanAPIRoutes(
 ): void {
 	const batchMax = options.batchMax ?? DEFAULT_BATCH_MAX
 	const stamp = options.engine
+	const osmProtection = options.osmProtection
+
+	const osmRateLimiter = osmProtection?.rateLimit === false ? null : createOSMRateLimiter(osmProtection?.rateLimit)
+
+	const osmEnumerationDetector =
+		osmProtection?.enumeration === false ? null : createOSMEnumerationDetector(osmProtection?.enumeration)
+
+	const excludeOSMFromBatch = osmProtection?.excludeFromBatch !== false
+	const clientKeyOf = osmProtection?.clientKey ?? resolveClientKey
 
 	app.openapi(toHonoRoute(ParseAddressQueryOperation), async (c) => {
 		if (!engine.parse) return c.json({ error: "parse not implemented", detail: null }, 501)
@@ -143,9 +176,53 @@ export function registerMailwomanAPIRoutes(
 					signal: c.req.raw.signal,
 				})
 				.then((result) => {
+					const usesOSM = resultUsesOSMSource(result)
+
+					if (usesOSM) {
+						const clientKey = clientKeyOf(c)
+
+						if (osmRateLimiter) {
+							const decision = osmRateLimiter.consume(clientKey)
+
+							c.header(OSM_RATE_LIMIT_REMAINING_HEADER, String(decision.windowRemaining))
+							c.header(OSM_QUOTA_REMAINING_HEADER, String(decision.dayRemaining))
+
+							if (!decision.allowed) {
+								recordTimed(performance.now() - t0, "osm_rate_limited")
+								recordOSMEvent(decision.reason === "daily_quota" ? "quota_exceeded" : "rate_limited")
+								c.header("Retry-After", String(decision.retryAfterSeconds))
+
+								const errorCode =
+									decision.reason === "daily_quota" ? "osm daily quota exceeded" : "osm rate limit exceeded"
+
+								const detail =
+									decision.reason === "daily_quota"
+										? "per-key daily quota for OpenStreetMap-sourced results exceeded; bulk users can build a local database with @mailwoman/osm"
+										: "per-key rate limit for OpenStreetMap-sourced results exceeded; retry after the Retry-After interval"
+
+								return c.json({ error: errorCode, detail }, 429)
+							}
+						}
+
+						if (osmEnumerationDetector) {
+							const enumeration = osmEnumerationDetector.observe(clientKey, result)
+
+							if (enumeration.flagged) {
+								recordOSMEvent("enumeration_flagged")
+							}
+						}
+
+						attachOSMAttributionHeaders(c)
+						recordOSMEvent("served")
+					}
+
 					recordTimed(performance.now() - t0, result.resolution_tier)
 
-					const response = { ...result, support: reportSupport(trimmed, result.countryCode) }
+					const response = {
+						...result,
+						support: reportSupport(trimmed, result.countryCode),
+						...(usesOSM ? { attribution: OPENSTREETMAP_ATTRIBUTION } : {}),
+					}
 
 					return c.json(withEngineStamp(response, stamp), 200)
 				})
@@ -187,14 +264,55 @@ export function registerMailwomanAPIRoutes(
 			const t0 = performance.now()
 
 			try {
-				const batch = await engine.batch(addresses, { inputMode: input_mode })
+				const batch = await engine.batch(addresses, {
+					inputMode: input_mode,
+					excludeOSMSources: excludeOSMFromBatch,
+				})
+
 				recordTimed(performance.now() - t0, "batch")
 
-				const response = {
-					results: batch.results.map((row) =>
-						"error" in row ? row : { ...row, support: reportSupport(row.input, row.countryCode) }
-					),
+				let servedOSM = false
+
+				const results = batch.results.map((row) => {
+					if ("error" in row) return row
+
+					if (excludeOSMFromBatch) {
+						if (resultHasPrimaryOSMSource(row)) {
+							recordOSMEvent("batch_excluded")
+
+							return { input: row.input, error: OSM_BATCH_EXCLUDED_ERROR }
+						}
+
+						if (resultHasSecondaryOSMSource(row)) {
+							recordOSMEvent("batch_excluded")
+							const { corroboration: _corroboration, ...withoutCorroboration } = row
+
+							return {
+								...withoutCorroboration,
+								support: reportSupport(row.input, row.countryCode),
+							}
+						}
+					}
+
+					const rowUsesOSM = resultUsesOSMSource(row)
+
+					if (rowUsesOSM) {
+						servedOSM = true
+						recordOSMEvent("served")
+					}
+
+					return {
+						...row,
+						support: reportSupport(row.input, row.countryCode),
+						...(rowUsesOSM ? { attribution: OPENSTREETMAP_ATTRIBUTION } : {}),
+					}
+				})
+
+				if (servedOSM) {
+					attachOSMAttributionHeaders(c)
 				}
+
+				const response = { results }
 
 				return c.json(withEngineStamp(response, stamp), 200)
 			} catch (error) {

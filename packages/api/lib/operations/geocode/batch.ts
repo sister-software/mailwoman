@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: Teffen Ellis and Mailwoman contributors
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
-import { APIErrorSchema, stampedResponseSchema } from "@mailwoman/api-kit"
+import { APIErrorSchema, DataAttributionSchema, stampedResponseSchema } from "@mailwoman/api-kit"
 import { type APIOperation, type APIOperationSchema, Ref } from "@mailwoman/api-kit/operation"
 import { GeocodeResultSchema } from "@mailwoman/core/geocode"
 import { InputModeSelectionSchema } from "@mailwoman/core/pipeline"
@@ -43,12 +43,20 @@ export type BatchRowError = z.infer<typeof BatchRowErrorSchema>
 
 /**
  * One geocoded batch row, with the support promise its query falls inside.
+ *
+ * By default, `POST /v1/batch` excludes OpenStreetMap rooftop rows and strips
+ * OpenStreetMap corroboration to prevent bulk extraction.
  */
 export const BatchGeocodeResultSchema = GeocodeResultSchema.extend({
 	/**
 	 * The support promise the row's query falls inside, or null when no promise covers it.
 	 */
 	support: Ref(SupportPromiseSchema).nullable(),
+	/**
+	 * Third-party attribution attached when an explicit non-default deployment
+	 * serves an attribution-required row.
+	 */
+	attribution: Ref(DataAttributionSchema).optional(),
 }).meta({ id: "BatchGeocodeResult", description: "One geocoded batch row, with the support promise it falls inside." })
 
 /**
@@ -78,7 +86,7 @@ export interface EngineBatchResponse {
  * One row an engine returns: a geocode result before the route matches its
  * support promise, or the row's error.
  */
-export type EngineBatchRow = Omit<z.infer<typeof BatchGeocodeResultSchema>, "support"> | BatchRowError
+export type EngineBatchRow = Omit<z.infer<typeof BatchGeocodeResultSchema>, "support" | "attribution"> | BatchRowError
 
 /**
  * {@link BatchResponseSchema} with the engine stamp a route attaches.

@@ -81,6 +81,18 @@ export interface GeocodeInit extends Pick<ParseInit, "inputMode"> {
 }
 
 /**
+ * Per-call options for {@link MailwomanAPIEngine.batch}.
+ */
+export interface BatchInit extends Pick<ParseInit, "inputMode"> {
+	/**
+	 * Exclude OpenStreetMap address-point lookups and OSM corroboration from batch rows.
+	 *
+	 * The `/v1/batch` route sets this to `true` by default and also enforces the boundary on returned rows.
+	 */
+	excludeOSMSources?: boolean
+}
+
+/**
  * Geocode one address.
  */
 export type GeocodeCallback = (address: string, opts: GeocodeInit) => Promise<EngineGeocodeResponse>
@@ -94,7 +106,7 @@ export type GeocodeCallback = (address: string, opts: GeocodeInit) => Promise<En
 export interface MailwomanAPIEngine {
 	parse?(address: string, opts: ParseInit): Promise<ParseResponse>
 	geocode?: GeocodeCallback
-	batch?(addresses: string[], opts: Pick<ParseInit, "inputMode">): Promise<EngineBatchResponse>
+	batch?(addresses: string[], opts: BatchInit): Promise<EngineBatchResponse>
 	resolveTree?(tree: AddressTree, opts: Record<string, unknown>): Promise<ResolveResponse>
 	reload?(): Promise<ReloadResponse>
 	health?(): Promise<HealthData>

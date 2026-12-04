@@ -25,6 +25,26 @@ let errors = 0
 const startedAt = Date.now()
 
 /**
+ * Counter keys tracked for OpenStreetMap extraction-protection events.
+ */
+export type OSMMetricEvent = "served" | "rate_limited" | "quota_exceeded" | "batch_excluded" | "enumeration_flagged"
+
+const osmCounts: Record<OSMMetricEvent, number> = {
+	served: 0,
+	rate_limited: 0,
+	quota_exceeded: 0,
+	batch_excluded: 0,
+	enumeration_flagged: 0,
+}
+
+/**
+ * Increment one OpenStreetMap extraction-protection metric counter.
+ */
+export function recordOSMEvent(event: OSMMetricEvent): void {
+	osmCounts[event] += 1
+}
+
+/**
  * Record one completed timed operation and its wall-clock latency, with the
  * reserved `"error"` tier counting toward errors.
  */
@@ -72,6 +92,13 @@ export const MetricsSnapshotSchema = z
 			latency_ms: z.object({ p50: z.number(), p90: z.number(), p99: z.number(), max: z.number() }).nullable(),
 			latency_samples: z.number(),
 		}),
+		osm: z.object({
+			served: z.number(),
+			rate_limited: z.number(),
+			quota_exceeded: z.number(),
+			batch_excluded: z.number(),
+			enumeration_flagged: z.number(),
+		}),
 	})
 	.meta({ id: "MetricsSnapshot", description: "The live in-process timing metrics snapshot." })
 
@@ -99,6 +126,7 @@ export function metricsSnapshot(): MetricsSnapshot {
 				: null,
 			latency_samples: sorted.length,
 		},
+		osm: { ...osmCounts },
 	}
 }
 
@@ -116,4 +144,9 @@ export function resetMetricsForTest(): void {
 
 	total = 0
 	errors = 0
+	osmCounts.served = 0
+	osmCounts.rate_limited = 0
+	osmCounts.quota_exceeded = 0
+	osmCounts.batch_excluded = 0
+	osmCounts.enumeration_flagged = 0
 }
