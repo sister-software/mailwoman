@@ -10,17 +10,15 @@
  *   The build holds the network in memory, and one country's source fits.
  */
 
-import { parseJSONStrict, stringifyJSON } from "@mailwoman/core/values/json"
-import type { CandidateDatabase } from "@mailwoman/resolver-wof-sqlite/candidate/schema"
+import { stringifyJSON } from "@mailwoman/core/values/json"
 import { normalizeStreetForKey } from "@mailwoman/resolver-wof-sqlite/labels/street/normalize"
 import { STREET_TABLE_DDL, type StreetTableDatabase } from "@mailwoman/resolver-wof-sqlite/labels/street/table"
 import { wofDatabasePath } from "@mailwoman/resolver-wof-sqlite/paths"
-import type { PolygonDatabase } from "@mailwoman/resolver-wof-sqlite/schema/polygon"
 import { haversine } from "@mailwoman/spatial/geometries/point/distance"
-import { geometryContains, type ParsedGeometry } from "@mailwoman/spatial/geometries/polygon"
-import { DatabaseClient } from "@mailwoman/sqlite/client"
 import { buildSealedArtifact } from "@mailwoman/sqlite/sealed/build"
 import type { PathBuilderLike } from "path-ts"
+
+import { readPlaceGrid } from "#tools/pipeline/place-grid"
 
 /**
  * One road link from a source, already in latitude and longitude.
@@ -79,15 +77,6 @@ export interface StreetTableCounts {
 	crossingPlaceRows: number
 }
 
-interface Place {
-	id: number
-	minLat: number
-	maxLat: number
-	minLon: number
-	maxLon: number
-	boundary: ParsedGeometry | null
-}
-
 interface Link {
 	key: string
 	alternateKey: string | null
@@ -105,86 +94,10 @@ interface Link {
  */
 const CROSSING_MERGE_METERS = 30
 
-const PLACE_GRID_CELLS_PER_DEGREE = 10
 const POINT_DECIMALS = 1e5
 const PROGRESS_INTERVAL_MS = 60_000
 
 const round = (value: number) => Math.round(value * POINT_DECIMALS) / POINT_DECIMALS
-
-const gridCell = (value: number) => Math.floor(value * PLACE_GRID_CELLS_PER_DEGREE)
-
-const boxArea = ({ minLat, maxLat, minLon, maxLon }: Place) => (maxLat - minLat) * (maxLon - minLon)
-
-/**
- * Indexes the gazetteer's sub-country places in a coarse grid so a point reads
- * the places whose extents hold it.
- */
-function readPlaceGrid(
-	candidatePath: PathBuilderLike,
-	boundariesPath: PathBuilderLike | undefined,
-	countries: readonly string[],
-	counts: StreetTableCounts
-) {
-	using db = new DatabaseClient<CandidateDatabase>(candidatePath, { readOnly: true })
-	using boundaries = boundariesPath ? new DatabaseClient<PolygonDatabase>(boundariesPath, { readOnly: true }) : null
-	const readBoundary = boundaries?.prepare("SELECT geom FROM polygons WHERE id = ?")
-	const grid = new Map<string, Place[]>()
-	const seen = new Set<number>()
-
-	const rows = db
-		.prepare(
-			`SELECT c.spr_id AS id, c.min_lat AS minLat, c.max_lat AS maxLat, c.min_lon AS minLon, c.max_lon AS maxLon
-			 FROM candidate c
-			 JOIN placetype_codes t ON t.id = c.placetype_id
-			 JOIN country_codes k ON k.id = c.country_id
-			 WHERE k.code IN (${countries.map(() => "?").join(", ")}) AND c.is_primary = 1
-			 AND t.placetype IN ('locality', 'localadmin', 'borough', 'macrohood', 'neighbourhood', 'microhood')
-			 AND c.max_lat > c.min_lat`
-		)
-		.iterate(...countries) as Iterable<Omit<Place, "boundary">>
-
-	for (const row of rows) {
-		const id = Number(row.id)
-
-		if (seen.has(id)) continue
-		seen.add(id)
-
-		counts.places++
-
-		const stored = readBoundary?.get(id) as { geom: string } | undefined
-		const place: Place = { ...row, id, boundary: stored ? parseJSONStrict<ParsedGeometry>(stored.geom) : null }
-
-		if (stored) {
-			counts.placesWithBoundary++
-		}
-
-		for (let lat = gridCell(row.minLat); lat <= gridCell(row.maxLat); lat++) {
-			for (let lon = gridCell(row.minLon); lon <= gridCell(row.maxLon); lon++) {
-				const cell = `${lat}:${lon}`
-				const held = grid.get(cell)
-
-				if (held) {
-					held.push(place)
-				} else {
-					grid.set(cell, [place])
-				}
-			}
-		}
-	}
-
-	// Boundaries leave gaps between towns, so a point inside no boundary belongs to the smallest box that holds it.
-	return (lat: number, lon: number): Place[] => {
-		const inBox = (grid.get(`${gridCell(lat)}:${gridCell(lon)}`) ?? []).filter(
-			(place) => lat >= place.minLat && lat <= place.maxLat && lon >= place.minLon && lon <= place.maxLon
-		)
-
-		const inside = inBox.filter((place) => geometryContains(place.boundary, lon, lat) ?? true)
-
-		if (inside.length || !inBox.length) return inside
-
-		return inBox.toSorted((a, b) => boxArea(a) - boxArea(b)).slice(0, 1)
-	}
-}
 
 /**
  * Returns the link nearest the mean position of the given links, the point that stands for them.
@@ -277,12 +190,16 @@ export async function buildStreetTable(options: BuildStreetTableOptions): Promis
 	const timer = setInterval(report, PROGRESS_INTERVAL_MS)
 
 	try {
-		const placesAt = readPlaceGrid(
-			options.candidatePath ?? wofDatabasePath("candidate.db"),
-			options.boundariesPath,
-			options.countries,
-			counts
-		)
+		const placeGrid = readPlaceGrid({
+			candidatePath: options.candidatePath ?? wofDatabasePath("candidate.db"),
+			boundariesPath: options.boundariesPath,
+			countries: options.countries,
+		})
+
+		counts.places = placeGrid.places
+		counts.placesWithBoundary = placeGrid.placesWithBoundary
+
+		const placesAt = (lat: number, lon: number) => placeGrid.assign(lat, lon).places
 
 		report()
 
