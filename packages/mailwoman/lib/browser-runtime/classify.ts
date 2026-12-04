@@ -16,9 +16,10 @@
 // Do not re-dynamize.
 import { type FlatTreeNode, flattenTreeNodes } from "@mailwoman/core/decoder"
 import type { AddressTree } from "@mailwoman/core/decoder/types"
-import type { AnchorRegionLookupLike } from "@mailwoman/core/pipeline"
+import type { AnchorRegionLookupLike, QueryShapeLite } from "@mailwoman/core/pipeline"
 import type { ParseResult, ResolvedPlaceView } from "@mailwoman/core/pipeline/client-result"
 import type { KnownFormatHitView } from "@mailwoman/core/pipeline/types"
+import type { QueryShape } from "@mailwoman/postcode/recognizer/query-shape"
 
 import type { FSTMatcherLike, MailwomanClassifierLike } from "#browser-runtime/types"
 
@@ -146,7 +147,10 @@ export interface ClassifyStageResult {
  * and returns the matching loaded index or `undefined` when no loaded index matches,
  * typed opaquely because the docs bundle has no neural type dependency.
  */
-export type SelectPairIndex = (text: string, opts?: { country?: string }) => object | undefined
+export type SelectPairIndex = (
+	text: string,
+	opts?: { country?: string; queryShape?: QueryShapeLite }
+) => object | undefined
 
 export interface ClassifyStageDeps {
 	/**
@@ -194,6 +198,11 @@ export interface ClassifyStageHooks {
 	 * Both callers wire it to their `onStage(1)`.
 	 */
 	onClassifierStart?: () => void
+	/**
+	 * A precomputed query shape for `input` under the classifier's rule generation,
+	 * avoiding redundant `computeQueryShape` calls when script routing ran first.
+	 */
+	queryShape?: QueryShape
 }
 
 /**
@@ -217,7 +226,7 @@ export async function runClassifyStage(
 
 	const generation = queryShapeGenerationOf(deps.classifier)
 	const tStart = performance.now()
-	const queryShape = computeQueryShape(input, generation)
+	const queryShape = hooks.queryShape ?? computeQueryShape(input, generation)
 	const kindResult = classifyKindSync({ raw: input, normalized: input }, queryShape)
 	const tShape = performance.now()
 
@@ -229,12 +238,20 @@ export async function runClassifyStage(
 	// The moment the user edits, the pin drops and the code falls back to structural locale-check detection.
 	// No index or no match leaves the result byte-stable.
 	const pinnedCountry = pairCountryForInput(input)
-	const placetypePair = deps.selectPairIndex?.(input, pinnedCountry ? { country: pinnedCountry } : undefined)
+
+	const placetypePair = deps.selectPairIndex?.(
+		input,
+		pinnedCountry ? { country: pinnedCountry, queryShape } : { queryShape }
+	)
 
 	const { tree } = await runPipeline(
 		input,
 		{
-			computeQueryShape: (text) => computeQueryShape(text, generation),
+			computeQueryShape: (arg) => {
+				const text = typeof arg === "string" ? arg : arg.normalized
+
+				return text === input ? queryShape : computeQueryShape(text, generation)
+			},
 			groupPhrases,
 			classifier: deps.classifier as Parameters<typeof runPipeline>[1]["classifier"],
 			fst: (deps.fst ?? undefined) as Parameters<typeof runPipeline>[1]["fst"],

@@ -21,6 +21,7 @@ import {
 	type LayerToggleDeclaration,
 	resolveLayerToggle,
 } from "@mailwoman/cartographer/layer-toggles"
+import type { OverlaySpec } from "@mailwoman/react/map"
 import { useCallback, useEffect, useRef, useState } from "react"
 import type { MapInstance } from "react-map-gl/maplibre"
 
@@ -29,6 +30,10 @@ import styles from "./styles.module.css"
 interface ToggleState extends LayerToggleDeclaration {
 	layerIDs: string[]
 	visible: boolean
+	/**
+	 * Overlay ID when this switch belongs to an unmounted deferred overlay `<Source>`.
+	 */
+	deferredOverlayID?: string
 }
 
 interface GroupState {
@@ -53,10 +58,18 @@ function layerShown(layer: { layout?: unknown }): boolean {
  * The resolver's own transient `mailwoman-*` geometry is skipped, because a visitor
  * switching it off would lose the marker for their answer.
  */
-function readGroups(map: MapInstance, defaults: DefaultVisibility, unplaced: Set<string>): GroupState[] {
+function readGroups(
+	map: MapInstance,
+	defaults: DefaultVisibility,
+	unplaced: Set<string>,
+	deferredOverlays?: readonly OverlaySpec[]
+): GroupState[] {
 	const toggles = new Map<string, ToggleState>()
+	const mountedLayerIDs = new Set<string>()
 
 	for (const layer of map.getStyle()?.layers ?? []) {
+		mountedLayerIDs.add(layer.id)
+
 		if (layer.id.startsWith("mailwoman-")) continue
 
 		const toggle = resolveLayerToggle(layer)
@@ -84,6 +97,34 @@ function readGroups(map: MapInstance, defaults: DefaultVisibility, unplaced: Set
 		state.layerIDs.push(layer.id)
 		state.visible ||= shown
 		toggles.set(toggle.key, state)
+	}
+
+	// Include switches for overlays whose `<Source>` isn't mounted yet so toggling one mounts it on demand.
+	for (const overlay of deferredOverlays ?? []) {
+		if (overlay.visible !== false) continue
+
+		for (const layer of overlay.layers) {
+			if (mountedLayerIDs.has(layer.id)) continue
+
+			const toggle = resolveLayerToggle(layer)
+
+			if (!toggle || toggle === "canvas") continue
+
+			if (!defaults.has(layer.id)) {
+				defaults.set(layer.id, false)
+			}
+
+			const state = toggles.get(toggle.key) ?? {
+				...toggle,
+				layerIDs: [],
+				visible: false,
+				deferredOverlayID: overlay.id,
+			}
+
+			state.layerIDs.push(layer.id)
+			state.deferredOverlayID ??= overlay.id
+			toggles.set(toggle.key, state)
+		}
 	}
 
 	return LAYER_TOGGLE_GROUPS.map((group) => {
@@ -131,7 +172,8 @@ function applyToggle(
 	groups: readonly GroupState[],
 	toggle: ToggleState,
 	visible: boolean,
-	defaults: DefaultVisibility
+	defaults: DefaultVisibility,
+	onActivateOverlay?: (overlayID: string, visibleLayerIDs: readonly string[]) => void
 ): void {
 	if (!visible) {
 		setVisibility(map, toggle.layerIDs, false)
@@ -146,6 +188,13 @@ function applyToggle(
 				setVisibility(map, other.layerIDs, false)
 			}
 		}
+	}
+
+	if (toggle.deferredOverlayID) {
+		onActivateOverlay?.(toggle.deferredOverlayID, toggle.layerIDs)
+		setVisibility(map, toggle.replaces ?? [], false)
+
+		return
 	}
 
 	const shownByDefault = toggle.layerIDs.filter((layerID) => defaults.get(layerID) === true)
@@ -198,9 +247,17 @@ export interface LayerToggleControlProps {
 	 * The control renders no content during that time.
 	 */
 	map: MapInstance | null
+	/**
+	 * Deferred overlays whose `<Source>` isn't mounted until enabled.
+	 */
+	deferredOverlays?: readonly OverlaySpec[]
+	/**
+	 * Mounts a deferred overlay with the chosen layer IDs initially visible.
+	 */
+	onActivateOverlay?: (overlayID: string, visibleLayerIDs: readonly string[]) => void
 }
 
-export function LayerToggleControl({ map }: LayerToggleControlProps) {
+export function LayerToggleControl({ map, deferredOverlays, onActivateOverlay }: LayerToggleControlProps) {
 	const [groups, setGroups] = useState<GroupState[]>([])
 	const defaults = useRef<DefaultVisibility>(new Map())
 	const unplaced = useRef(new Set<string>())
@@ -208,12 +265,12 @@ export function LayerToggleControl({ map }: LayerToggleControlProps) {
 	const read = useCallback(() => {
 		if (!map) return
 
-		const next = readGroups(map, defaults.current, unplaced.current)
+		const next = readGroups(map, defaults.current, unplaced.current, deferredOverlays)
 
 		if (next.length) {
 			setGroups(next)
 		}
-	}, [map])
+	}, [map, deferredOverlays])
 
 	// An event can arrive before the style's layers exist.
 	// After the panel's own write, `isStyleLoaded()` is false while the shown layers fetch tiles,
@@ -245,10 +302,10 @@ export function LayerToggleControl({ map }: LayerToggleControlProps) {
 		(toggle: ToggleState) => {
 			if (!map) return
 
-			applyToggle(map, groups, toggle, !toggle.visible, defaults.current)
+			applyToggle(map, groups, toggle, !toggle.visible, defaults.current, onActivateOverlay)
 			read()
 		},
-		[map, groups, read]
+		[map, groups, onActivateOverlay, read]
 	)
 
 	// A group that shows any switch hides every switch.
@@ -260,19 +317,19 @@ export function LayerToggleControl({ map }: LayerToggleControlProps) {
 
 			if (group.toggles.some((toggle) => toggle.visible)) {
 				for (const toggle of group.toggles) {
-					applyToggle(map, groups, toggle, false, defaults.current)
+					applyToggle(map, groups, toggle, false, defaults.current, onActivateOverlay)
 				}
 			} else {
 				const chosen = group.toggles.filter((toggle) => toggle.groupDefault !== false)
 
 				for (const toggle of chosen.length ? chosen : group.toggles.slice(0, 1)) {
-					applyToggle(map, groups, toggle, true, defaults.current)
+					applyToggle(map, groups, toggle, true, defaults.current, onActivateOverlay)
 				}
 			}
 
 			read()
 		},
-		[map, groups, read]
+		[map, groups, onActivateOverlay, read]
 	)
 
 	if (!map) return null

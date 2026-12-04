@@ -32,12 +32,12 @@ const UnderseaLayerID = LayerID.bind(null, UnderseaTileSetID)
 const UNDERSEA_LABEL_COLOR = "#dff1fb"
 
 /**
- * Creates the label source from the browser asset's URL.
+ * Creates the label source from the browser asset's URL or an already-fetched GeoJSON payload.
  *
  * The page that draws these labels credits GEBCO in its own footer, so the source sets no attribution.
  */
-export function createUnderseaLabelSource(assetURL: string): GeoJSONSourceSpecification {
-	return { type: "geojson", data: assetURL }
+export function createUnderseaLabelSource(data: GeoJSONSourceSpecification["data"]): GeoJSONSourceSpecification {
+	return { type: "geojson", data }
 }
 
 /**

@@ -2,8 +2,9 @@
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
 /**
- *   Hooks that reload one half of the local geocoding stack: the gazetteer while the
- *   classifier stays loaded, or the classifier while the gazetteer stays open.
+ *   Hooks that load and reload the two halves of the local geocoding stack:
+ *   the classifier bundle inside the dedicated Parser Web Worker and the byte-range
+ *   gazetteer inside the shared SQLite range worker.
  *
  *   `CandidateDatabaseService` owns the shared `candidate.db` handle on the page's scope,
  *   and a release bundle only reads `CandidateLookupService`.
@@ -13,17 +14,40 @@
  *   and `GazetteerService` reopen together.
  */
 
+import { ArtifactRole, type LedgerEntry, type LoadLedgerSnapshot } from "@mailwoman/core/asset/load-ledger"
+import { createCalibrator, type Calibrator } from "@mailwoman/core/decoder/calibration"
+import type { FSTProvenance } from "@mailwoman/core/pipeline/client-result"
 import type { AssetsLoadContext } from "@mailwoman/react"
+import type { MailwomanLookupLike } from "@mailwoman/resolver-wof-wasm/browser-cascade"
 import type { ServiceRegistry } from "async-init"
-import type { ReleaseAssets } from "mailwoman/browser-runtime/load-assets"
-import { loadReleaseAssets } from "mailwoman/browser-runtime/load-assets"
 import type { ReleaseInfo } from "mailwoman/browser-runtime/manifest"
+import type { ParserWorkerClient } from "mailwoman/browser-runtime/parser-worker/client"
+import { adminGazetteerURL } from "mailwoman/browser-runtime/resources"
 import { useCallback, useEffect, useRef } from "react"
 
 import { HeavyPhase } from "#memory/crash-guard"
 import { reportModelBytes } from "#memory/ledger"
 import { guardHeavyPhase } from "#memory/profile"
 import { CandidateLookupService, createPageScope, reopenCandidateLookup } from "#runtime/page-services"
+import { resolveORTWASMURL, spawnParserWorker } from "#runtime/parser/factory"
+
+/**
+ * Loaded release state held on the main thread while neural and lexical assets
+ * stay in the Parser Web Worker.
+ */
+export interface WorkerReleaseAssets {
+	client: ParserWorkerClient
+	modelBytes: number | null
+	backend: string
+	fstActive: boolean
+	fstProvenance: FSTProvenance | null
+	supportsTrace: boolean
+	hasAnchorLookup: boolean
+	calibrator: Calibrator | null
+	lookup: MailwomanLookupLike | null
+	gazetteerError: string | null
+	release: () => Promise<void>
+}
 
 /**
  * Owns a lazily created page service scope for `sqliteRuntimeBaseURL`.
@@ -51,36 +75,136 @@ export function usePageScope(sqliteRuntimeBaseURL: string, shared?: () => Servic
 	)
 }
 
+function appendGazetteerLedgerEntry(snapshot: LoadLedgerSnapshot | null, entry: LedgerEntry): LoadLedgerSnapshot {
+	const existing = snapshot?.entries ?? []
+	const withoutOld = existing.filter((item) => item.url !== entry.url)
+
+	return {
+		entries: [...withoutOld, entry],
+		waitingForNetwork: snapshot?.waitingForNetwork ?? 0,
+	}
+}
+
 /**
  * The release loader the page's runtime hands to `useReleaseRuntime`.
  *
- * Each load reads the gazetteer from `pageScope`, which opens it once and shares it with later loads.
+ * Loads the neural classifier, FST matchers, calibration table, and postcode/pair indexes inside one
+ * dedicated Parser Web Worker, then attaches the shared `CandidateLookupService` on the main thread.
  */
-export function useReleaseAssetLoader(
-	pageScope: () => ServiceRegistry,
-	ortWASMURL: string
-): {
-	loadAssets: (release: ReleaseInfo, ctx: AssetsLoadContext) => Promise<ReleaseAssets>
-	disposeAssets: (assets: ReleaseAssets) => Promise<void>
+export function useReleaseAssetLoader(pageScope: () => ServiceRegistry): {
+	loadAssets: (release: ReleaseInfo, ctx: AssetsLoadContext) => Promise<WorkerReleaseAssets>
+	disposeAssets: (assets: WorkerReleaseAssets) => Promise<void>
 } {
-	// The disposer frees a superseded bundle's native memory.
+	const workerRef = useRef<ParserWorkerClient | null>(null)
+
+	useEffect(
+		() => () => {
+			workerRef.current?.terminate()
+			workerRef.current = null
+		},
+		[]
+	)
+
+	// The disposer frees a superseded bundle's native memory inside the parser worker.
 	// The page's scope owns the gazetteer and closes it.
-	const disposeAssets = useCallback((assets: ReleaseAssets): Promise<void> => assets.release(), [])
+	const disposeAssets = useCallback((assets: WorkerReleaseAssets): Promise<void> => assets.release(), [])
 
 	// The load marks the model phase, so a reload after the tab is killed mid-load finds the breadcrumb.
 	const loadAssets = useCallback(
-		(release: ReleaseInfo, ctx: AssetsLoadContext): Promise<ReleaseAssets> =>
+		(release: ReleaseInfo, ctx: AssetsLoadContext): Promise<WorkerReleaseAssets> =>
 			guardHeavyPhase(HeavyPhase.Model, async () => {
-				const assets = await loadReleaseAssets(release, ctx, {
-					gazetteer: { open: () => pageScope().resolve(CandidateLookupService) },
-					ortWASMURL,
+				const client = (workerRef.current ??= spawnParserWorker())
+				let lastStepIndex = 0
+				let lastLedger: LoadLedgerSnapshot | null = null
+
+				const workerProgress: AssetsLoadContext = {
+					signal: ctx.signal,
+					setProgress: ctx.setProgress,
+					setStepLabels: (labels) => ctx.setStepLabels(release.hasWOFDB ? [...labels, "Loading WOF database"] : labels),
+					setStepIndex: (index) => {
+						lastStepIndex = index
+						ctx.setStepIndex(index)
+					},
+					setBackend: ctx.setBackend,
+					setByteFraction: ctx.setByteFraction,
+					setLedger: (snapshot) => {
+						lastLedger = snapshot
+						ctx.setLedger?.(snapshot)
+					},
+				}
+
+				const loaded = await client.loadRelease(release, workerProgress, {
+					ortWASMURL: resolveORTWASMURL(),
 				})
 
-				reportModelBytes(assets.modelBytes ?? null)
+				reportModelBytes(loaded.modelBytes)
 
-				return assets
+				let lookup: MailwomanLookupLike | null = null
+				let gazetteerError: string | null = null
+
+				if (release.hasWOFDB && !ctx.signal.aborted) {
+					const gazetteerURL = adminGazetteerURL()
+
+					ctx.setLedger?.(
+						appendGazetteerLedgerEntry(lastLedger, {
+							role: ArtifactRole.Gazetteer,
+							url: gazetteerURL,
+							received: 0,
+							total: null,
+							source: null,
+							state: "loading",
+							error: null,
+						})
+					)
+
+					try {
+						lookup = await pageScope().resolve(CandidateLookupService)
+
+						ctx.setLedger?.(
+							appendGazetteerLedgerEntry(lastLedger, {
+								role: ArtifactRole.Gazetteer,
+								url: gazetteerURL,
+								received: 0,
+								total: null,
+								source: "unknown",
+								state: "done",
+								error: null,
+							})
+						)
+					} catch (error) {
+						gazetteerError = error instanceof Error ? error.message : String(error)
+
+						ctx.setLedger?.(
+							appendGazetteerLedgerEntry(lastLedger, {
+								role: ArtifactRole.Gazetteer,
+								url: gazetteerURL,
+								received: 0,
+								total: null,
+								source: null,
+								state: "failed",
+								error: gazetteerError,
+							})
+						)
+					}
+
+					ctx.setStepIndex(lastStepIndex + 1)
+				}
+
+				return {
+					client,
+					modelBytes: loaded.modelBytes,
+					backend: loaded.backend,
+					fstActive: loaded.fstActive,
+					fstProvenance: loaded.fstProvenance,
+					supportsTrace: loaded.supportsTrace,
+					hasAnchorLookup: loaded.hasAnchorLookup,
+					calibrator: loaded.calibrationTable ? createCalibrator(loaded.calibrationTable) : null,
+					lookup,
+					gazetteerError,
+					release: () => client.release(),
+				}
 			}),
-		[pageScope, ortWASMURL]
+		[pageScope]
 	)
 
 	return { loadAssets, disposeAssets }
@@ -91,9 +215,9 @@ export function useReleaseAssetLoader(
  */
 interface ReloadableRuntime {
 	selectedRelease: { hasWOFDB?: boolean } | null
-	assets: ReleaseAssets | null
+	assets: WorkerReleaseAssets | null
 	retry: () => void
-	updateAssets: (update: (assets: ReleaseAssets) => ReleaseAssets) => void
+	updateAssets: (update: (assets: WorkerReleaseAssets) => WorkerReleaseAssets) => void
 }
 
 /**
@@ -121,7 +245,7 @@ export function useStackReloads(
 export function useGazetteerReload(
 	releaseHasGazetteer: boolean,
 	pageScope: () => ServiceRegistry,
-	updateAssets: (update: (assets: ReleaseAssets) => ReleaseAssets) => void
+	updateAssets: (update: (assets: WorkerReleaseAssets) => WorkerReleaseAssets) => void
 ): (() => Promise<void>) | null {
 	const reload = useCallback(async (): Promise<void> => {
 		// The bundle drops the lookup before the scope closes it, so no query reads a closed range worker.

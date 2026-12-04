@@ -179,3 +179,50 @@ describe("runCascade (shared resolveTree over the candidate lookup)", () => {
 		expect(hits).toEqual([])
 	})
 })
+
+describe("runClassifyStage query-shape deduplication", () => {
+	test("threads a single QueryShape through script routing, pair-index selection, and runPipeline", async () => {
+		const { computeQueryShape } = await import("@mailwoman/postcode/recognizer/query-shape")
+		const { QueryShapeGeneration } = await import("@mailwoman/postcode/recognizer/rule-generation")
+		const { scriptFamilyForText } = await import("@mailwoman/neural/classifier/script-router")
+		const { PairIndexLookup } = await import("@mailwoman/neural/pair/index/resolver")
+		const { resolvePairIndexForText } = await import("@mailwoman/neural/web/pair-index")
+		const { runClassifyStage } = await import("#browser-runtime/classify")
+
+		const input = "10 Downing Street, London SW1A 2AA"
+		const precomputed = computeQueryShape(input, QueryShapeGeneration.Legacy)
+
+		expect(scriptFamilyForText(input, QueryShapeGeneration.Legacy, precomputed)).toBeNull()
+
+		let receivedShapeInPairSelector: unknown = null
+		let receivedShapeInClassifier: unknown = null
+
+		const pairResolver: InstanceType<typeof PairIndexLookup> = Object.create(PairIndexLookup.prototype)
+
+		const selectPairIndex = vi.fn((text: string, opts?: { country?: string; queryShape?: unknown }) => {
+			receivedShapeInPairSelector = opts?.queryShape ?? null
+
+			return (
+				resolvePairIndexForText([{ url: "pair-gb.bin", country: "gb", resolver: pairResolver }], text, {
+					country: opts?.country,
+					generation: QueryShapeGeneration.Legacy,
+					queryShape: opts?.queryShape as typeof precomputed | undefined,
+				}) ?? undefined
+			)
+		})
+
+		const classifier = {
+			parse: vi.fn(async (text: string, opts?: { queryShape?: unknown }) => {
+				receivedShapeInClassifier = opts?.queryShape ?? null
+
+				return { raw: text, roots: [] }
+			}),
+		}
+
+		const result = await runClassifyStage(input, { classifier, selectPairIndex }, { queryShape: precomputed })
+
+		expect(receivedShapeInPairSelector).toBe(precomputed)
+		expect(receivedShapeInClassifier).toBe(precomputed)
+		expect(result.knownFormats).toBe(precomputed.knownFormats)
+	})
+})

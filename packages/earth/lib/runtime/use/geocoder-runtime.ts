@@ -70,25 +70,19 @@ import {
 import { postPruneMessage } from "@mailwoman/service-worker-cache/prune"
 import type { Coordinates2D } from "@mailwoman/spatial"
 import type { ServiceRegistry } from "async-init"
-import { parseStageLabelsFor, projectCascadeHits, runClassifyStage } from "mailwoman/browser-runtime/classify"
-import { FamilyBundles, silentAssetProgress } from "mailwoman/browser-runtime/family-bundles"
-import type { ReleaseAssets } from "mailwoman/browser-runtime/load-assets"
-import { loadReleaseAssets } from "mailwoman/browser-runtime/load-assets"
+import { parseStageLabelsFor, projectCascadeHits } from "mailwoman/browser-runtime/classify"
 import type { ReleaseInfo, ReleasesManifest } from "mailwoman/browser-runtime/manifest"
 import { fetchReleasesManifest } from "mailwoman/browser-runtime/manifest"
-import { postcodeCentroidFor, postcodeFallbackKeys } from "mailwoman/browser-runtime/postcode-fallback"
+import { postcodeFallbackKeys } from "mailwoman/browser-runtime/postcode-fallback"
 import { HOSTED_STREET_SLUGS, NATIONAL_STREET_SLUGS, regionToStateSlug } from "mailwoman/browser-runtime/resources"
 import type { ParseTraceLike } from "mailwoman/browser-runtime/types"
-// The binary that `onnxruntime-web/wasm` instantiates.
-// Vite emits one file for this import and for the bundle's own reference.
-// The loader's early download is therefore the file the session would request.
-import ortWASMURL from "onnxruntime-web/ort-wasm-simd-threaded.wasm?url"
 import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 
 import type { EarthConfig } from "#config"
 import { pageSearchParam, pageTilesetParam } from "#routes"
 import type { PolygonDB } from "#runtime/basemap"
 import { type BasemapSources, BUILD_ONLY_SOURCE_LAYERS, readBasemapSources } from "#runtime/basemap/sources"
+import { putBoundedLRU } from "#runtime/bounded-lru"
 import { ClosingLRU } from "#runtime/closing-lru"
 import { GazetteerService, PolygonDatabaseService, retireFailedHandle } from "#runtime/page-services"
 import {
@@ -101,8 +95,13 @@ import {
 import { locatePointQuery, pointQueryResult } from "#runtime/point/place"
 import { loadPointReader } from "#runtime/point/point-reader"
 import { OPEN_STREET_EXTRACT_LIMIT, openStreetLookups, type StreetLookups } from "#runtime/street-lookups"
-import { loadUnderseaIndex, underseaPlaceView } from "#runtime/undersea"
-import { usePageScope, useReleaseAssetLoader, useStackReloads } from "#runtime/use/gazetteer-reload"
+import { EMPTY_UNDERSEA_ASSET, loadUnderseaIndex, underseaPlaceView } from "#runtime/undersea"
+import {
+	usePageScope,
+	useReleaseAssetLoader,
+	useStackReloads,
+	type WorkerReleaseAssets,
+} from "#runtime/use/gazetteer-reload"
 import { useGeoBias, type GeoBiasControl } from "#runtime/use/geo-bias"
 import { readWOFPlace } from "#runtime/wof-place"
 
@@ -121,6 +120,11 @@ const STREET_ALTERNATIVE_LIMIT = 4
  * The smallest radius a street table answer draws, so a short street stays visible on the map.
  */
 const STREET_MIN_RADIUS_METERS = 25
+
+/**
+ * Maximum number of fetched place polygons kept resident in React state.
+ */
+export const POLYGON_CACHE_LIMIT = 64
 
 /**
  * Spans that together make up the street name — assembled in source order for the situs/interp query.
@@ -177,6 +181,10 @@ export interface GeocoderRuntimeHandle {
 	 * Reads the WOF containment chain of `sprID` from its immediate parent upward.
 	 */
 	lookupAncestors: (sprID: number) => Promise<ReadonlyArray<PlaceHierarchyStep>>
+	/**
+	 * Mounts a deferred overlay `<Source>` on demand when the user enables one of its layers.
+	 */
+	activateOverlay?: (overlayID: string, visibleLayerIDs: readonly string[]) => void
 }
 
 export interface GeocoderRuntimeOptions {
@@ -330,7 +338,7 @@ export function useEarthMapStyle(config: EarthConfig): MapCanvasStyle | null {
 				...(overlay ? { [PAGE_OVERLAY_SOURCE_ID]: { type: "vector", url: overlay.url } as const } : {}),
 				...(postcodes ? { [PAGE_POSTCODES_SOURCE_ID]: { type: "vector", url: postcodes.url } as const } : {}),
 				...(buildingsURL ? { [MailwomanBuildingsTileSetID]: { type: "vector", url: buildingsURL } as const } : {}),
-				[UnderseaTileSetID]: createUnderseaLabelSource(config.underseaFeaturesURL.href),
+				[UnderseaTileSetID]: createUnderseaLabelSource(EMPTY_UNDERSEA_ASSET),
 			},
 			// Undersea names draw under the ocean and island labels, so a sea's name wins a collision with a seamount's.
 			layers: UnderseaLabelLayers.map((layer) => ({ ...layer, beforeID: UNDERSEA_LABELS_BEFORE })),
@@ -349,7 +357,7 @@ export function useEarthMapStyle(config: EarthConfig): MapCanvasStyle | null {
 				...(postcodes ? gazetteerPostcodeLayers(PAGE_POSTCODES_SOURCE_ID, postcodes.layers) : []),
 			]),
 		}
-	}, [sources, buildingsURL, config.underseaFeaturesURL])
+	}, [sources, buildingsURL])
 }
 
 /**
@@ -363,28 +371,58 @@ const AUTOCOMPLETE_LIMIT = 6
 const UNDERSEA_LABELS_BEFORE = "water_label_ocean"
 
 /**
- * The coverage and jurisdiction overlays both geocoder runtimes offer, hidden until toggled.
+ * The coverage and jurisdiction overlays both geocoder runtimes offer, kept unmounted until toggled.
  */
-export function useEarthOverlays(config: EarthConfig): OverlaySpec[] {
-	return useMemo<OverlaySpec[]>(
-		() => [
+export function useEarthOverlays(config: EarthConfig): {
+	overlays: OverlaySpec[]
+	activateOverlay: (overlayID: string, visibleLayerIDs: readonly string[]) => void
+} {
+	const [mountedOverlays, setMountedOverlays] = useState<ReadonlyMap<string, ReadonlySet<string>>>(() => new Map())
+
+	const activateOverlay = useCallback((overlayID: string, visibleLayerIDs: readonly string[]) => {
+		setMountedOverlays((prev) =>
+			prev.has(overlayID) ? prev : new Map([...prev, [overlayID, new Set(visibleLayerIDs)]])
+		)
+	}, [])
+
+	const overlays = useMemo<OverlaySpec[]>(() => {
+		const specs: Array<{ id: string; source: OverlaySpec["source"]; layers: OverlaySpec["layers"]; label: string }> = [
 			{
 				id: CoverageTileSetID,
 				source: createCoverageSource(new URL(`${CoverageTileSetID}.json`, config.tileWorkerURL).href),
 				layers: CoverageLayers,
-				visible: false,
 				label: "Coverage",
 			},
 			{
 				id: JurisdictionTileSetID,
 				source: createJurisdictionSource(new URL(`${JurisdictionTileSetID}.json`, config.tileWorkerURL).href),
 				layers: JurisdictionLayers,
-				visible: false,
 				label: "Jurisdictions",
 			},
-		],
-		[config.tileWorkerURL]
-	)
+		]
+
+		return specs.map((spec) => {
+			const visibleLayerIDs = mountedOverlays.get(spec.id)
+
+			if (!visibleLayerIDs) {
+				return { ...spec, visible: false }
+			}
+
+			return {
+				...spec,
+				visible: true,
+				layers: spec.layers.map((layer) => ({
+					...layer,
+					layout: {
+						...layer.layout,
+						visibility: visibleLayerIDs.has(layer.id) ? ("visible" as const) : ("none" as const),
+					},
+				})),
+			}
+		})
+	}, [config.tileWorkerURL, mountedOverlays])
+
+	return { overlays, activateOverlay }
 }
 
 /**
@@ -415,27 +453,9 @@ export function useGeocoderRuntime({
 		return scope
 	}, [resolvedPageScope])
 
-	const { loadAssets, disposeAssets } = useReleaseAssetLoader(pageScope, ortWASMURL)
-	const rt = useReleaseRuntime<ReleaseAssets, ReleaseInfo>({ loadManifest, loadAssets, disposeAssets })
+	const { loadAssets, disposeAssets } = useReleaseAssetLoader(pageScope)
+	const rt = useReleaseRuntime<WorkerReleaseAssets, ReleaseInfo>({ loadManifest, loadAssets, disposeAssets })
 	const { reloadGazetteer, reloadModel } = useStackReloads(rt, pageScope)
-
-	// A weights family other than the base loads its own bundle on the first input written in its script.
-	// The bundle reads the base release's gazetteer through the cascade, so it loads no gazetteer of its own.
-	const familyBundles = useMemo(
-		() =>
-			new FamilyBundles<ReleaseAssets>({
-				load: (family, release) => loadReleaseAssets(release, silentAssetProgress(), { ortWASMURL, locale: family }),
-				dispose: (assets) => assets.release(),
-			}),
-		[]
-	)
-
-	useEffect(
-		() => () => {
-			void familyBundles.dispose()
-		},
-		[familyBundles]
-	)
 
 	useEffect(() => {
 		if (rt.selectedVersion) {
@@ -510,7 +530,7 @@ export function useGeocoderRuntime({
 			const [gazetteer, polygons] = await Promise.all([pageScope().resolve(GazetteerService), ensurePolygonDB()])
 			const { place, geometry } = await readWOFPlace(gazetteer, id, polygons)
 
-			setPolygonCache((prev) => new Map(prev).set(id, geometry))
+			setPolygonCache((prev) => putBoundedLRU(prev, id, geometry, POLYGON_CACHE_LIMIT))
 
 			return place
 		},
@@ -603,21 +623,11 @@ export function useGeocoderRuntime({
 				return places
 			}
 
-			// A unified byte-stem release reads every script directly without loading a character bundle.
-			const isByteStem = rt.selectedRelease?.encoder === "byte-stem"
-			const reader = isByteStem ? assets : ((await familyBundles.forInput(input).catch(() => null)) ?? assets)
-
-			// The classify front half: pipeline import, then query-shape/kind, then neural
-			// runPipeline, then flatten, with `onStage(1)` firing between shape and classify.
-			const { tree, nodes, kindResult, knownFormats, timing } = await runClassifyStage(
+			// The classify front half runs inside the Parser Web Worker: query-shape/kind,
+			// script family routing, pair-index selection, neural runPipeline, and tree flatten,
+			// forwarding `onStage(1)` between shape and classify.
+			const { tree, nodes, kindResult, knownFormats, timing, fstActive, fstProvenance } = await assets.client.classify(
 				input,
-				{
-					classifier: reader.classifier,
-					fst: reader.fstMatcher,
-					streetMorphology: reader.streetMorphologyMatcher,
-					selectPairIndex: reader.selectPairIndex,
-					anchorRegions: reader.anchorRegions,
-				},
 				{ onClassifierStart: () => hooks.onStage(1) }
 			)
 
@@ -688,8 +698,8 @@ export function useGeocoderRuntime({
 					resolved: undersea[0] ?? null,
 					candidates: undersea,
 					kindResult,
-					fstActive: assets?.fstMatcher != null,
-					fstProvenance: assets?.fstProvenance ?? null,
+					fstActive,
+					fstProvenance,
 					timing: { ...timing, resolve: null },
 				}
 			}
@@ -738,9 +748,8 @@ export function useGeocoderRuntime({
 					// The gazetteer's postcode answers first, and the release's postcode binaries cover the rest.
 					const postcodePoint =
 						statedPostcodePoint ??
-						(postcodeNode?.value && assets?.anchorLookup
-							? postcodeCentroidFor(
-									assets.anchorLookup,
+						(postcodeNode?.value && assets.hasAnchorLookup
+							? await assets.client.postcodeFallback(
 									postcodeFallbackKeys(String(postcodeNode.value), input, knownFormats)
 								)
 							: null)
@@ -792,9 +801,9 @@ export function useGeocoderRuntime({
 			// The keys come from the parse's postcode node and from the postcode formats the query
 			// shape read in the input, so a postcode the classifier labeled at low confidence,
 			// or under a `vague` kind, still reaches the map.
-			if (!cascadeHits.length && assets?.anchorLookup) {
+			if (!cascadeHits.length && assets.hasAnchorLookup) {
 				const keys = postcodeFallbackKeys(postcodeNode?.value ? String(postcodeNode.value) : null, input, knownFormats)
-				const centroid = postcodeCentroidFor(assets.anchorLookup, keys)
+				const centroid = await assets.client.postcodeFallback(keys)
 
 				if (centroid) {
 					cascadeHits.push({
@@ -880,8 +889,8 @@ export function useGeocoderRuntime({
 				resolved: candidates[0] ?? null,
 				candidates,
 				kindResult,
-				fstActive: assets?.fstMatcher != null,
-				fstProvenance: assets?.fstProvenance ?? null,
+				fstActive,
+				fstProvenance,
 				timing: { ...timing, resolve: tResolve - tBeforeResolve },
 			}
 		},
@@ -890,12 +899,10 @@ export function useGeocoderRuntime({
 			config.underseaFeaturesURL,
 			ensurePolygonDB,
 			ensureStreetLookups,
-			familyBundles,
 			geoBias.locationRef,
 			pageScope,
 			readWOF,
 			rt.assets,
-			rt.selectedRelease,
 		]
 	)
 
@@ -906,20 +913,12 @@ export function useGeocoderRuntime({
 
 	const autocomplete = useCallback(
 		async (query: string): Promise<Suggestion[]> => {
-			const fst = rt.assets?.fstMatcher
 			const undersea = loadUnderseaIndex(config.underseaFeaturesURL).catch(() => null)
 			let places: Suggestion[] = []
 
-			if (fst) {
+			if (rt.assets?.fstActive) {
 				try {
-					const { autocomplete: fstAutocomplete } = await import("@mailwoman/resolver-wof-sqlite/fst/autocomplete")
-
-					const res = fstAutocomplete(fst as Parameters<typeof fstAutocomplete>[0], query, {
-						maxSuggestions: AUTOCOMPLETE_LIMIT,
-						dedupeByName: true,
-					})
-
-					places = res.suggestions.map((s) => ({ value: s.name, placetype: s.placetype }))
+					places = await rt.assets.client.autocomplete(query, AUTOCOMPLETE_LIMIT)
 				} catch {
 					places = []
 				}
@@ -971,11 +970,11 @@ export function useGeocoderRuntime({
 
 							const geom = await database.get(placeID)
 
-							setPolygonCache((prev) => new Map(prev).set(placeID, geom ?? null))
+							setPolygonCache((prev) => putBoundedLRU(prev, placeID, geom ?? null, POLYGON_CACHE_LIMIT))
 						} catch (error) {
 							console.error("Crisp polygon unavailable; falling back to bbox", error)
 
-							setPolygonCache((prev) => new Map(prev).set(placeID, null))
+							setPolygonCache((prev) => putBoundedLRU(prev, placeID, null, POLYGON_CACHE_LIMIT))
 
 							// A failed open has no handle, and the registry already forgot it.
 							if (database) {
@@ -995,23 +994,18 @@ export function useGeocoderRuntime({
 
 	const traceParse = useCallback(
 		async (input: string): Promise<ParseTraceLike | null> => {
-			// The trace reads the same bundle the geocode would.
-			const isByteStem = rt.selectedRelease?.encoder === "byte-stem"
-			const reader = isByteStem ? rt.assets : ((await familyBundles.forInput(input).catch(() => null)) ?? rt.assets)
-			const classifier = reader?.classifier
-
-			if (!classifier?.traceParse) return null
+			if (!rt.assets?.supportsTrace) return null
 
 			try {
-				return await classifier.traceParse(input, { addressSystemConventions: "auto" })
+				return await rt.assets.client.trace(input)
 			} catch {
 				return null
 			}
 		},
-		[rt.assets, rt.selectedRelease, familyBundles]
+		[rt.assets]
 	)
 
-	const overlays = useEarthOverlays(config)
+	const { overlays, activateOverlay } = useEarthOverlays(config)
 
 	const availableVersions = useMemo(
 		() => (rt.manifest?.releases ?? []).map((r) => ({ version: r.version, label: r.label })),
@@ -1091,7 +1085,7 @@ export function useGeocoderRuntime({
 		geoBias: { active: geoBias.active, error: geoBias.error, toggle: geoBias.toggle },
 		calibrator,
 		traceParse,
-		supportsTrace: rt.assets?.classifier?.traceParse != null,
+		supportsTrace: rt.assets?.supportsTrace ?? false,
 		gazetteerError: rt.assets?.gazetteerError ?? null,
 		loadLedger: rt.loadingLedger,
 		reloadStack: rt.manifestAbsent ? null : rt.retry,
@@ -1099,5 +1093,6 @@ export function useGeocoderRuntime({
 		reloadModel,
 		lookupWikidataID,
 		lookupAncestors,
+		activateOverlay,
 	}
 }

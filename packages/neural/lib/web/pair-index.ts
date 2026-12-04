@@ -6,7 +6,7 @@
  */
 
 import { detectLocale } from "@mailwoman/locale-hint"
-import { computeQueryShape } from "@mailwoman/postcode/recognizer/query-shape"
+import { computeQueryShape, type QueryShape } from "@mailwoman/postcode/recognizer/query-shape"
 import { QueryShapeGeneration } from "@mailwoman/postcode/recognizer/rule-generation"
 
 import { PairIndexLookup } from "#pair/index/resolver"
@@ -69,9 +69,10 @@ export async function loadPairIndexes(urls: readonly string[], fetchImpl: typeof
  */
 export function detectPairIndexCountry(
 	text: string,
-	generation: QueryShapeGeneration = QueryShapeGeneration.Legacy
+	generation: QueryShapeGeneration = QueryShapeGeneration.Legacy,
+	queryShape?: QueryShape
 ): string {
-	const shape = computeQueryShape(text, generation)
+	const shape = queryShape ?? computeQueryShape(text, generation)
 	const hint = detectLocale(shape)
 
 	return resolvePairIndexCountry(hint.locale)
@@ -88,11 +89,13 @@ export function detectPairIndexCountry(
 export function resolvePairIndexForText(
 	pairIndexes: readonly LoadedPairIndex[],
 	text: string,
-	opts?: { country?: string; generation?: QueryShapeGeneration }
+	opts?: { country?: string; generation?: QueryShapeGeneration; queryShape?: QueryShape }
 ): PlacetypePairPriorOpts | null {
 	if (!pairIndexes.length) return null
 
-	const country = opts?.country ? resolvePairIndexCountry(opts.country) : detectPairIndexCountry(text, opts?.generation)
+	const country = opts?.country
+		? resolvePairIndexCountry(opts.country)
+		: detectPairIndexCountry(text, opts?.generation, opts?.queryShape)
 
 	const match = pairIndexes.find((index) => index.country === country)
 

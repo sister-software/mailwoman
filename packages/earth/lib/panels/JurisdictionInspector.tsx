@@ -12,6 +12,8 @@ import { addressSystemColor, JurisdictionLayerID, JurisdictionLegends } from "@m
 import type { MapGeoJSONFeature, MapLayerMouseEvent, Map as MapLibreMap } from "maplibre-gl"
 import { type ReactNode, useEffect, useState } from "react"
 
+import { createRAFThrottle } from "#panels/raf-throttle"
+
 import styles from "./jurisdiction-inspector.module.css"
 
 /**
@@ -149,24 +151,12 @@ export function JurisdictionInspector({ map }: { map: MapLibreMap | null }): Rea
 	useEffect(() => {
 		if (!map) return
 
-		// The layer toggle changes visibility through the style.
-		// That change fires `styledata`.
-		const syncLayer = () => {
-			const next = visibleFill(map)
+		let activeLayer: string | null = null
 
-			setLayerID(next)
+		const handleMoveFrame = (event: MapLayerMouseEvent) => {
+			if (!activeLayer) return
 
-			if (!next) {
-				setHover(undefined)
-			}
-		}
-
-		const onMove = (event: MapLayerMouseEvent) => {
-			const active = visibleFill(map)
-
-			if (!active) return
-
-			const feature = map.queryRenderedFeatures(event.point, { layers: [active] })[0]
+			const feature = map.queryRenderedFeatures(event.point, { layers: [activeLayer] })[0]
 
 			if (!feature) {
 				setHover(undefined)
@@ -185,7 +175,31 @@ export function JurisdictionInspector({ map }: { map: MapLibreMap | null }): Rea
 			})
 		}
 
-		const onLeave = () => setHover(undefined)
+		const throttledMove = createRAFThrottle<MapLayerMouseEvent>(handleMoveFrame)
+
+		// The layer toggle changes visibility through the style.
+		// That change fires `styledata`.
+		const syncLayer = () => {
+			const next = visibleFill(map)
+
+			activeLayer = next
+			setLayerID(next)
+
+			if (!next) {
+				throttledMove.cancel()
+				setHover(undefined)
+			}
+		}
+
+		const onMove = (event: MapLayerMouseEvent) => {
+			if (!activeLayer) return
+			throttledMove.schedule(event)
+		}
+
+		const onLeave = () => {
+			throttledMove.cancel()
+			setHover(undefined)
+		}
 
 		syncLayer()
 		map.on("styledata", syncLayer)
@@ -193,6 +207,7 @@ export function JurisdictionInspector({ map }: { map: MapLibreMap | null }): Rea
 		map.on("mouseout", onLeave)
 
 		return () => {
+			throttledMove.cancel()
 			map.off("styledata", syncLayer)
 			map.off("mousemove", onMove)
 			map.off("mouseout", onLeave)

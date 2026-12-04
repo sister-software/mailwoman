@@ -32,6 +32,23 @@ export default defineConfig({
 					"Type a messy address and see where it is. Mailwoman parses and geocodes on your device with a compact neural model and open map data, works offline once loaded, and shows how precise each answer is and where it came from.",
 				categories: ["navigation", "utilities"],
 				maskableIcon: "/icon-maskable-512.png",
+				// Lazy 3D, Draco, point-reader, parser-worker, and SQLite chunks cache on first use via
+				// the service worker's `/assets/*` CacheFirst and `/sqlite/*` StaleWhileRevalidate routes.
+				precacheIgnores: [
+					"assets/Scene3D-*.js",
+					"assets/layer-*.js",
+					"assets/draco_decoder-*.js",
+					"assets/draco_wasm_wrapper-*.js",
+					"assets/reading-*.js",
+					"assets/loader-*.js",
+					"assets/parser-worker-*.js",
+					"assets/out-*.js",
+					"assets/deserialize-web-*.js",
+					"assets/autocomplete-*.js",
+					"assets/resolver-*.js",
+					"assets/pipeline-*.js",
+					"sqlite/**",
+				],
 			})
 		),
 		buildInfoPlugin({ app: "mailwoman-earth" }),

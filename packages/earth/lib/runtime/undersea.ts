@@ -2,7 +2,10 @@
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
 /**
- *   Earth's search over the GEBCO undersea gazetteer.
+ *   Earth's search and map-source loader over the GEBCO undersea gazetteer.
+ *
+ *   Both MapLibre's `undersea` GeoJSON source and the search `UnderseaIndex` share one fetched
+ *   and parsed GeoJSON payload per URL, avoiding a second download and JSON parse.
  *
  *   The admin gazetteer holds administrative places only, so a query such as
  *   `Mariana Trench` finds no undersea feature there.
@@ -16,31 +19,64 @@ import type { ResolvedPlaceView } from "@mailwoman/core/pipeline/client-result"
 import { type UnderseaAsset, type UnderseaFeatureProperties, UnderseaIndex } from "@mailwoman/undersea"
 
 /**
- * The index load for each asset URL, kept so every search after the first reads the same index.
+ * Shared empty GeoJSON FeatureCollection used as the initial MapLibre source data
+ * until {@link loadUnderseaAsset} resolves once for both MapLibre and {@link UnderseaIndex}.
  */
-const loads = new Map<string, Promise<UnderseaIndex>>()
+export const EMPTY_UNDERSEA_ASSET: UnderseaAsset = {
+	type: "FeatureCollection",
+	attribution: "",
+	sourceVintage: "",
+	features: [],
+}
+
+/**
+ * Shared raw GeoJSON load per asset URL so MapLibre and `UnderseaIndex` fetch and parse once.
+ */
+const assetLoads = new Map<string, Promise<UnderseaAsset>>()
+
+/**
+ * Shared index load per asset URL built from {@link loadUnderseaAsset}.
+ */
+const indexLoads = new Map<string, Promise<UnderseaIndex>>()
+
+/**
+ * Fetches and parses the undersea GeoJSON asset once per URL.
+ *
+ * A failed load is forgotten so the next caller retries instead of caching the failure.
+ */
+export function loadUnderseaAsset(assetURL: URL, fetchImpl: typeof fetch = fetch): Promise<UnderseaAsset> {
+	const key = assetURL.href
+	const held = assetLoads.get(key)
+
+	if (held) return held
+
+	const load = fetchImpl(key).then((response) => {
+		if (!response.ok) throw new Error(`undersea asset: ${key} answered ${response.status}`)
+
+		return response.json() as Promise<UnderseaAsset>
+	})
+
+	load.catch(() => assetLoads.delete(key))
+	assetLoads.set(key, load)
+
+	return load
+}
 
 /**
  * Loads the browser asset once per URL and indexes it.
  *
  * A failed load is forgotten, so the next search tries again rather than reading the failure forever.
  */
-export function loadUnderseaIndex(assetURL: URL): Promise<UnderseaIndex> {
+export function loadUnderseaIndex(assetURL: URL, fetchImpl: typeof fetch = fetch): Promise<UnderseaIndex> {
 	const key = assetURL.href
-	const held = loads.get(key)
+	const held = indexLoads.get(key)
 
 	if (held) return held
 
-	const load = fetch(key)
-		.then((response) => {
-			if (!response.ok) throw new Error(`undersea asset: ${key} answered ${response.status}`)
+	const load = loadUnderseaAsset(assetURL, fetchImpl).then((asset) => new UnderseaIndex(asset))
 
-			return response.json() as Promise<UnderseaAsset>
-		})
-		.then((asset) => new UnderseaIndex(asset))
-
-	load.catch(() => loads.delete(key))
-	loads.set(key, load)
+	load.catch(() => indexLoads.delete(key))
+	indexLoads.set(key, load)
 
 	return load
 }

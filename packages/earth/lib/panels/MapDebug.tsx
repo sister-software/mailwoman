@@ -9,6 +9,8 @@ import type { LngLat, MapGeoJSONFeature, MapLayerMouseEvent, MapLibreMap, Point 
 import { Fragment, memo, useEffect, useState } from "react"
 import { createPortal } from "react-dom"
 
+import { createRAFThrottle } from "#panels/raf-throttle"
+
 import styles from "./map-debug.module.css"
 
 function useMapPointerInfo(map: MapLibreMap | null) {
@@ -43,13 +45,19 @@ function useMapPointerInfo(map: MapLibreMap | null) {
 			}
 		}
 
-		const handleMouseMove = (event: MapLayerMouseEvent) => {
+		const throttledMove = createRAFThrottle<MapLayerMouseEvent>((event) => {
 			if (focusMode) return
 			synchronize(event)
+		})
+
+		const handleMouseMove = (event: MapLayerMouseEvent) => {
+			if (focusMode) return
+			throttledMove.schedule(event)
 		}
 
 		const handleClick = (event: MapLayerMouseEvent) => {
 			focusMode = !focusMode
+			throttledMove.cancel()
 			synchronize(event)
 		}
 
@@ -64,6 +72,7 @@ function useMapPointerInfo(map: MapLibreMap | null) {
 		map.on("click", handleClick)
 
 		return () => {
+			throttledMove.cancel()
 			map.off("mousemove", handleMouseMove)
 			map.off("click", handleClick)
 			map.off("zoom", handleZoom)

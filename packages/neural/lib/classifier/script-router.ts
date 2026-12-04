@@ -137,9 +137,11 @@ const POSTCODE_ROUTE_CONFIDENCE = 0.9
  */
 export function routeFamilyForText(
 	text: string,
-	generation: QueryShapeGeneration = QueryShapeGeneration.Legacy
+	generation: QueryShapeGeneration = QueryShapeGeneration.Legacy,
+	queryShape?: QueryShape
 ): RoutingDecision {
-	const shape = computeQueryShape(collapseWhitespace(text).text, generation)
+	const collapsed = collapseWhitespace(text).text
+	const shape = queryShape && collapsed === text ? queryShape : computeQueryShape(collapsed, generation)
 	const candidate = scoreByScript(shape)
 	const hinted = candidate ? scriptFamilyBase(candidate.locale) : null
 
@@ -164,9 +166,10 @@ export function routeFamilyForText(
  */
 export function scriptFamilyForText(
 	text: string,
-	generation: QueryShapeGeneration = QueryShapeGeneration.Legacy
+	generation: QueryShapeGeneration = QueryShapeGeneration.Legacy,
+	queryShape?: QueryShape
 ): string | null {
-	return routeFamilyForText(text, generation).family
+	return routeFamilyForText(text, generation, queryShape).family
 }
 
 /**

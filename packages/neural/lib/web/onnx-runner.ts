@@ -123,7 +123,7 @@ export class WebONNXRunner implements NeuralRunner {
 
 	readonly #modelByteLength: number
 	readonly #embeddings: EmbeddingTable | null
-	readonly #wasmBinary: Promise<Uint8Array | null> | null
+	#wasmBinary: Promise<Uint8Array | null> | null
 
 	private constructor(modelBytes: Uint8Array, opts: WebONNXRunnerOpts) {
 		this.#modelBytes = modelBytes
@@ -180,9 +180,13 @@ export class WebONNXRunner implements NeuralRunner {
 				if (!modelBytes) throw new Error("the ONNX runner has been released")
 
 				// onnxruntime-web reads the binary once, when its first session initializes the runtime.
-				if (this.#wasmBinary && !ort.env.wasm.wasmBinary) {
+				const pendingWASM = this.#wasmBinary
+
+				this.#wasmBinary = null
+
+				if (pendingWASM && !ort.env.wasm.wasmBinary) {
 					try {
-						const wasmBinary = await this.#wasmBinary
+						const wasmBinary = await pendingWASM
 
 						if (wasmBinary) {
 							ort.env.wasm.wasmBinary = wasmBinary
@@ -196,6 +200,11 @@ export class WebONNXRunner implements NeuralRunner {
 					executionProviders: ["wasm"],
 					graphOptimizationLevel: "all",
 				})
+
+				// Release the raw WASM buffer once the runtime has compiled its module so GC can reclaim it.
+				if (ort.env.wasm.wasmBinary != null) {
+					ort.env.wasm.wasmBinary = undefined
+				}
 
 				return adopt(session)
 			})()
@@ -216,6 +225,7 @@ export class WebONNXRunner implements NeuralRunner {
 	 */
 	async release(): Promise<void> {
 		this.#modelBytes = null
+		this.#wasmBinary = null
 
 		this.#generation++
 
