@@ -21,7 +21,7 @@ use crate::coords::{decode_lon_lat, decode_world, encode_flat_location, nano_to_
 use crate::elements::{ElementKind, Relation, Tags};
 use crate::multimap::BinarySearchMultimap;
 use crate::multipolygon::{self, MultipolygonError};
-use crate::nodes::NodeStore;
+use crate::nodes::{NodeStore, NodeStoreBuilder};
 
 /// The source name OpenStreetMap features carry, as the basemap build registers it.
 pub const OSM_SOURCE: &str = "osm";
@@ -62,7 +62,7 @@ pub struct Pass1 {
 ///
 /// A negative element id fails the pass, as Planetiler refuses them.
 pub fn pass1(path: &Path, keep_relation: impl Fn(&Relation) -> bool + Sync) -> io::Result<Pass1> {
-	let mut chunks = Vec::new();
+	let mut node_builder = NodeStoreBuilder::default();
 	let mut state = Pass1 {
 		max_way_id: i64::MIN,
 		..Pass1::default()
@@ -125,7 +125,7 @@ pub fn pass1(path: &Path, keep_relation: impl Fn(&Relation) -> bool + Sync) -> i
 			if negative.is_none() {
 				negative = summary.negative_id;
 			}
-			chunks.push(summary.nodes);
+			node_builder.extend(summary.nodes);
 			state.multipolygon_ways.extend(summary.multipolygon_ways);
 			state.max_way_id = state.max_way_id.max(summary.max_way_id);
 			for relation in summary.relations {
@@ -150,7 +150,7 @@ pub fn pass1(path: &Path, keep_relation: impl Fn(&Relation) -> bool + Sync) -> i
 			format!("negative OSM element ids are not supported: {id}"),
 		));
 	}
-	state.nodes = NodeStore::from_chunks(chunks);
+	state.nodes = node_builder.finish();
 	Ok(state)
 }
 
@@ -449,7 +449,7 @@ pub struct Pass2Counts {
 
 #[derive(Default)]
 struct Pass2Block {
-	multipolygon_ways: Vec<(i64, Vec<i64>)>,
+	multipolygon_ways: Vec<(i64, Box<[i64]>)>,
 	multipolygons: Vec<Relation>,
 }
 
@@ -460,7 +460,7 @@ struct Pass2Block {
 pub fn pass2(path: &Path, state: &Pass1, emit: impl Fn(&SourceFeature<'_>) + Sync) -> io::Result<Pass2Counts> {
 	let tagged_nodes = AtomicU64::new(0);
 	let ways = AtomicU64::new(0);
-	let mut stored_ways: HashMap<i64, Vec<i64>> = HashMap::new();
+	let mut stored_ways: HashMap<i64, Box<[i64]>> = HashMap::with_capacity(state.multipolygon_ways.len());
 	let mut multipolygons = Vec::new();
 
 	crate::pbf::for_each_block(
@@ -511,7 +511,7 @@ pub fn pass2(path: &Path, state: &Pass1, emit: impl Fn(&SourceFeature<'_>) + Syn
 						};
 						emit(&feature);
 						if state.multipolygon_ways.contains(&way.id()) {
-							out.multipolygon_ways.push((way.id(), refs));
+							out.multipolygon_ways.push((way.id(), refs.into_boxed_slice()));
 						}
 					}
 					Element::Relation(pbf_relation) => {
@@ -542,7 +542,7 @@ pub fn pass2(path: &Path, state: &Pass1, emit: impl Fn(&SourceFeature<'_>) + Syn
 			.iter()
 			.filter(|member| member.kind == ElementKind::Way && added.insert(member.id))
 			.filter_map(|member| stored_ways.get(&member.id).filter(|nodes| !nodes.is_empty()))
-			.map(Vec::as_slice)
+			.map(Box::as_ref)
 			.collect();
 		let feature = SourceFeature {
 			id: relation.id,
