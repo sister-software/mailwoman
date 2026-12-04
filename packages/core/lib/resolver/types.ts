@@ -298,6 +298,10 @@ export interface LandmarkHit {
 	 * The place's outcome set, read only when the lookup was given an outcome query.
 	 */
 	outcomes?: readonly OutcomeMembership[] | null
+	/**
+	 * Who's On First place id concorded to this OpenStreetMap place row, when assigned during staging.
+	 */
+	concordedWOFID?: number | null
 }
 
 /**
@@ -597,6 +601,16 @@ export interface ResolveOpts {
 	 * The OpenStreetMap place layer, read after span rescore with the same rules as the landmark layer.
 	 */
 	osmPlaces?: LandmarkLookup
+	/**
+	 * Controls whether OpenStreetMap places are consulted ahead of the candidate gazetteer
+	 * and whether cross-source place-name corroboration is recorded.
+	 */
+	osmPlaceOrder?: "registers-first" | "osm-first" | "osm-first-strict"
+	/**
+	 * When true, probes `osmPlaces` beside the candidate gazetteer under `"registers-first"`
+	 * to attach place-name corroboration without changing the winning coordinate.
+	 */
+	corroboratePlaces?: boolean
 	/**
 	 * The input as the caller wrote it, because the parse may fold its case
 	 * and a code such as `DTW` needs that case.

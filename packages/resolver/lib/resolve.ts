@@ -354,9 +354,12 @@ class WOFResolver implements Resolver {
 			)
 		}
 
-		// OpenStreetMap places answer after span rescore, so a town that holds the whole name keeps it.
 		if (opts.osmPlaces) {
-			await applyLandmark(newRoots, opts.writtenInput ?? tree.raw, opts.osmPlaces, opts.outcome ?? null)
+			await applyLandmark(newRoots, opts.writtenInput ?? tree.raw, opts.osmPlaces, opts.outcome ?? null, {
+				...opts,
+				backend: this.#backend,
+				includeAncestors: state.includeAncestors,
+			})
 		}
 
 		// Retry exact address points after span-rescore recovery, then check rooftop consistency.

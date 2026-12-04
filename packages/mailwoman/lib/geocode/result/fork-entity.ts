@@ -6,15 +6,23 @@
  */
 
 import { collectNodes, type AddressNode } from "@mailwoman/core/decoder"
-import type { AdminCoherenceReport } from "@mailwoman/core/geocode"
+import type { SourceCorroboration } from "@mailwoman/core/geocode"
 import type { DefaultCountry, ResolvedPlace } from "@mailwoman/core/resolver"
 import { isUnitGradePostcodeHit } from "@mailwoman/postcode/systems"
 import { normalizeLocalityForKey } from "@mailwoman/resolver-wof-sqlite/labels/street"
 import { decorateNode } from "@mailwoman/resolver/decorate-node"
 import { haversine } from "@mailwoman/spatial/geometries/point/distance"
 
-import { type AdminCoherenceTreeNode, forkedEntityCoherenceField } from "#geocode/result/admin-coherence"
-import { epistemicStatusFor } from "#geocode/result/epistemic-status"
+import { isOSMFirstOrder, SOURCE_ORDER, type SourceOrder } from "#geocode/options/source-order"
+import { isCorroborationEnabled, osmPOICoordinateSource, selectVenueSourceMatch } from "#geocode/result/corroboration"
+import {
+	adminConsumedInput,
+	applyMatchedEntity,
+	type EntityProbeMatch,
+	type ForkEntityAnswerTarget,
+	type ForkEntityHit,
+	isBareForeignScriptAdminAnswer,
+} from "#geocode/result/fork-entity/answer"
 import {
 	anchorCountryOf,
 	callerScopeCountry,
@@ -165,18 +173,6 @@ function hitOf(row: POIHit, venueRaw: string): ForkEntityHit {
 		country: row.country,
 		confidence: row.confidence,
 	}
-}
-
-/**
- * A POI entity matched by a probe.
- */
-export interface ForkEntityHit {
-	name: string
-	categoryID: string | null
-	latitude: number
-	longitude: number
-	country: string
-	confidence: number
 }
 
 /**
@@ -456,163 +452,6 @@ export function probeLandmarkEntity(
 }
 
 /**
- * The result fields that an entity answer writes.
- *
- * The type is structural to avoid an import cycle with the result module.
- */
-export interface ForkEntityAnswerTarget {
-	lat: number | null
-	lon: number | null
-	resolution_tier: string | null
-	epistemic_status?: string
-	/**
-	 * The register row behind the coordinate, cleared when an entity's coordinate replaces it.
-	 */
-	coordinate_source?: unknown
-	/**
-	 * The matched register key behind a street-tier coordinate, cleared
-	 * when an entity's coordinate replaces it.
-	 */
-	matched_key?: unknown
-	countryCode: string | null
-	venue: string | null
-	entity: { name: string; categoryID: string | null; confidence: number; country: string } | null
-	admin_coherence: AdminCoherenceReport | null
-	/**
-	 * The flat component map, cleared when the whole input identifies one entity.
-	 */
-	components?: Record<string, string | undefined>
-	locality?: string | null
-	region?: string | null
-	postcode?: string | null
-	house_number?: string | null
-	street?: string | null
-	dependent_locality?: string | null
-	unit?: string | null
-	hierarchy?: unknown[]
-}
-
-/**
- * Rewrites a result whose whole input is one entity's name as that entity and no other component.
- *
- * The parse read the name as admin words, so every component it produced and the hierarchy
- * the resolver built from them describe a place the input doesn't state.
- */
-function answerAsWholeInputEntity(result: ForkEntityAnswerTarget, entity: ForkEntityHit): void {
-	applyForkEntityAnswer(result, entity, [])
-
-	for (const key of [
-		"locality",
-		"region",
-		"postcode",
-		"house_number",
-		"street",
-		"dependent_locality",
-		"unit",
-	] as const) {
-		if (key in result) {
-			result[key] = null
-		}
-	}
-
-	if (result.components) {
-		result.components = { venue: result.venue ?? entity.name }
-	}
-
-	if (result.hierarchy) {
-		result.hierarchy = []
-	}
-}
-
-/**
- * Reports whether a resolved node's value is the whole input, so the admin race consumed it.
- */
-function adminConsumedInput(roots: readonly AddressNode[], parseInput: string): boolean {
-	const inputKey = normalizeLocalityForKey(parseInput)
-
-	return collectNodes(roots, (node) => node.lat != null && normalizeLocalityForKey(node.value) === inputKey).length > 0
-}
-
-/**
- * Tags that qualify an admin query with a parent division, country, or address component.
- */
-const ENTITY_QUALIFIER_TAGS: ReadonlySet<string> = new Set([
-	"region",
-	"subregion",
-	"country",
-	"postcode",
-	"street",
-	"house_number",
-	"unit",
-	"po_box",
-])
-
-/**
- * Reports whether the result is a bare (unqualified) admin answer whose winning
- * node matched through `name_role === "foreign-script"`.
- *
- * A query carrying a region, subregion, country, postcode, street, house number,
- * or comma-separated qualifier returns `false`, so qualified queries such as `Москва, Айдахо`
- * and `הר תבור, ורמונט` never lose their admin match to the entity probe.
- */
-function isBareForeignScriptAdminAnswer(
-	result: Pick<
-		ForkEntityAnswerTarget,
-		"lat" | "lon" | "resolution_tier" | "region" | "postcode" | "street" | "house_number"
-	>,
-	resolvedRoots: readonly AddressNode[],
-	parseInput: string
-): boolean {
-	if (result.resolution_tier !== "admin" || result.lat === null || result.lon === null) return false
-
-	if (result.region || result.postcode || result.street || result.house_number) return false
-
-	if (parseInput.includes(",")) return false
-
-	const allNodes = collectNodes(resolvedRoots, () => true)
-
-	if (allNodes.some((node) => ENTITY_QUALIFIER_TAGS.has(node.tag))) return false
-
-	const winner =
-		allNodes.find(
-			(node) => node.lat === result.lat && node.lon === result.lon && node.metadata?.["resolver_name_role"] != null
-		) ?? allNodes.find((node) => node.lat != null && node.metadata?.["resolver_name_role"] != null)
-
-	return winner?.metadata?.["resolver_name_role"] === "foreign-script"
-}
-
-/**
- * Writes the entity's coordinates, venue tier and admin coherence report to the result.
- */
-function applyForkEntityAnswer(
-	result: ForkEntityAnswerTarget,
-	entity: ForkEntityHit,
-	roots: readonly AdminCoherenceTreeNode[]
-): void {
-	result.lat = entity.latitude
-	result.lon = entity.longitude
-	result.resolution_tier = "venue"
-	result.epistemic_status = epistemicStatusFor("venue", result.lat)
-	result.coordinate_source = null
-	delete result.matched_key
-	result.countryCode = entity.country
-	result.venue = result.venue?.trim() ? result.venue : entity.name
-
-	result.entity = {
-		name: entity.name,
-		categoryID: entity.categoryID,
-		confidence: entity.confidence,
-		country: entity.country,
-	}
-
-	const coherence = forkedEntityCoherenceField(roots, entity)
-
-	if (coherence) {
-		result.admin_coherence = coherence
-	}
-}
-
-/**
  * The maximum venue distance in meters from an anchor that's not a unit-grade postcode.
  */
 const VENUE_ANCHOR_THRESHOLD_M = 30_000
@@ -744,6 +583,114 @@ function probeVenueInCountry(
 	return null
 }
 
+function probeEntityWithLookup(
+	lookup: ForkEntityProbeOpts["lookup"],
+	result: ForkEntityAnswerTarget & {
+		resolution_tier: string | null
+		entity: { name: string; categoryID: string | null; confidence: number; country: string } | null
+	},
+	markers: readonly { code: string }[],
+	parseInput: string,
+	resolvedRoots: readonly AddressNode[],
+	deps: {
+		isStreetGeneric?: ForkEntityProbeOpts["isStreetGeneric"]
+		rowFitsVenueHead?: ForkEntityProbeOpts["rowFitsVenueHead"]
+		venueWholeNameWithStreetGeneric?: boolean
+		hasStreetNear?: VenueHeadAndStreetProbeOpts["hasStreetNear"]
+		defaultCountry?: DefaultCountry
+		kind?: string
+	}
+): EntityProbeMatch | null {
+	const allowWholeName = deps.venueWholeNameWithStreetGeneric === true
+	const treeCountry = explicitTreeCountry(resolvedRoots)
+	const callerCountry = callerScopeCountry(deps.defaultCountry)
+
+	if (result.lat === null && markers.some((m) => m.code === "declared_fork") && deps.isStreetGeneric) {
+		const entity = probeWithCountryScope(treeCountry, callerCountry, (country) =>
+			probeForkEntity(parseInput, {
+				lookup,
+				isStreetGeneric: deps.isStreetGeneric!,
+				...(deps.rowFitsVenueHead ? { rowFitsVenueHead: deps.rowFitsVenueHead } : {}),
+				...(allowWholeName ? { allowWholeNameWithStreetGeneric: true } : {}),
+				...(country ? { country } : {}),
+			})
+		)
+
+		if (entity) return { entity, mode: "fork" }
+	}
+
+	const bareForeignScriptAdmin = isBareForeignScriptAdminAnswer(result, resolvedRoots, parseInput)
+
+	if (
+		deps.kind === "landmark" &&
+		!result.street &&
+		(!result.venue || normalizeLocalityForKey(result.venue) === normalizeLocalityForKey(parseInput)) &&
+		(!adminConsumedInput(resolvedRoots, parseInput) || bareForeignScriptAdmin)
+	) {
+		const entity = probeWithCountryScope(treeCountry, callerCountry, (country) =>
+			probeLandmarkEntity(parseInput, {
+				lookup,
+				...(deps.rowFitsVenueHead ? { rowFitsVenueHead: deps.rowFitsVenueHead } : {}),
+				...(country ? { country } : {}),
+			})
+		)
+
+		if (entity) return { entity, mode: "whole" }
+	}
+
+	if (result.lat === null && result.venue && deps.isStreetGeneric) {
+		const entity = probeWithCountryScope(treeCountry, callerCountry, (country) =>
+			probeForkEntity(result.venue!, {
+				lookup,
+				isStreetGeneric: deps.isStreetGeneric!,
+				...(deps.rowFitsVenueHead ? { rowFitsVenueHead: deps.rowFitsVenueHead } : {}),
+				...(allowWholeName ? { allowWholeNameWithStreetGeneric: true } : {}),
+				...(country ? { country } : {}),
+			})
+		)
+
+		if (entity) return { entity, mode: "fork" }
+	}
+
+	if ((result.lat === null || bareForeignScriptAdmin) && !result.venue && !result.street && deps.isStreetGeneric) {
+		const entity = probeWithCountryScope(treeCountry, callerCountry, (country) =>
+			probeForkEntity(parseInput, {
+				lookup,
+				isStreetGeneric: deps.isStreetGeneric!,
+				...(deps.rowFitsVenueHead ? { rowFitsVenueHead: deps.rowFitsVenueHead } : {}),
+				...(allowWholeName ? { allowWholeNameWithStreetGeneric: true } : {}),
+				...(country ? { country } : {}),
+			})
+		)
+
+		if (entity) {
+			return { entity, mode: bareForeignScriptAdmin ? "whole" : "fork" }
+		}
+	}
+
+	if (result.lat === null && deps.isStreetGeneric) {
+		const parsedPair = result.venue && result.street ? { head: result.venue, street: result.street } : null
+		const probeInput = result.venue && !result.street ? result.venue : parseInput
+
+		const entity = probeWithCountryScope(treeCountry, callerCountry, (country) =>
+			probeVenueHeadAndStreet(probeInput, {
+				lookup,
+				isStreetGeneric: deps.isStreetGeneric!,
+				...(deps.rowFitsVenueHead ? { rowFitsVenueHead: deps.rowFitsVenueHead } : {}),
+				...(deps.hasStreetNear ? { hasStreetNear: deps.hasStreetNear } : {}),
+				...(parsedPair ? { parsedPair } : {}),
+				...(country ? { country } : {}),
+			})
+		)
+
+		if (entity) return { entity, mode: "fork" }
+	}
+
+	const hit = venueNearAnswer(result, resolvedRoots, { ...deps, poiLookup: lookup })
+
+	return hit ? { entity: hit, mode: "near" } : null
+}
+
 /**
  * Applies the fork-entity probe, then the near-anchor venue refinement.
  *
@@ -771,6 +718,10 @@ export function applyEntityTiers(
 	resolvedRoots: readonly AddressNode[],
 	deps: {
 		poiLookup?: ForkEntityProbeOpts["lookup"]
+		osmPOILookup?: ForkEntityProbeOpts["lookup"]
+		sourceOrder?: SourceOrder
+		corroborateSources?: boolean
+		onCorroboration?: (record: SourceCorroboration) => void
 		isStreetGeneric?: ForkEntityProbeOpts["isStreetGeneric"]
 		rowFitsVenueHead?: ForkEntityProbeOpts["rowFitsVenueHead"]
 		venueWholeNameWithStreetGeneric?: boolean
@@ -785,137 +736,59 @@ export function applyEntityTiers(
 		kind?: string
 	}
 ): void {
-	const allowWholeName = deps.venueWholeNameWithStreetGeneric === true
-	const treeCountry = explicitTreeCountry(resolvedRoots)
-	const callerCountry = callerScopeCountry(deps.defaultCountry)
+	const overtureLookup = deps.poiLookup
+	const osmLookup = deps.osmPOILookup
 
-	if (
-		result.lat === null &&
-		markers.some((m) => m.code === "declared_fork") &&
-		deps.poiLookup &&
-		deps.isStreetGeneric
-	) {
-		const entity = probeWithCountryScope(treeCountry, callerCountry, (country) =>
-			probeForkEntity(parseInput, {
-				lookup: deps.poiLookup!,
-				isStreetGeneric: deps.isStreetGeneric!,
-				...(deps.rowFitsVenueHead ? { rowFitsVenueHead: deps.rowFitsVenueHead } : {}),
-				...(allowWholeName ? { allowWholeNameWithStreetGeneric: true } : {}),
-				...(country ? { country } : {}),
-			})
-		)
+	if (!overtureLookup && !osmLookup) return
 
-		if (entity) {
-			applyForkEntityAnswer(result, entity, resolvedRoots)
+	const sourceOrder = deps.sourceOrder ?? SOURCE_ORDER.RegistersFirst
+	const osmFirst = isOSMFirstOrder(sourceOrder)
+	const corroborate = isCorroborationEnabled({ sourceOrder, corroborateSources: deps.corroborateSources ?? false })
+
+	if (!corroborate) {
+		const overtureMatch = overtureLookup
+			? probeEntityWithLookup(overtureLookup, result, markers, parseInput, resolvedRoots, deps)
+			: null
+
+		if (overtureMatch) {
+			applyMatchedEntity(result, overtureMatch, resolvedRoots, null)
+
+			return
 		}
-	}
 
-	const bareForeignScriptAdmin = isBareForeignScriptAdminAnswer(result, resolvedRoots, parseInput)
+		const osmMatch = osmLookup
+			? probeEntityWithLookup(osmLookup, result, markers, parseInput, resolvedRoots, deps)
+			: null
 
-	if (
-		deps.kind === "landmark" &&
-		!result.street &&
-		(!result.venue || normalizeLocalityForKey(result.venue) === normalizeLocalityForKey(parseInput)) &&
-		deps.poiLookup &&
-		(!adminConsumedInput(resolvedRoots, parseInput) || bareForeignScriptAdmin)
-	) {
-		const entity = probeWithCountryScope(treeCountry, callerCountry, (country) =>
-			probeLandmarkEntity(parseInput, {
-				lookup: deps.poiLookup!,
-				...(deps.rowFitsVenueHead ? { rowFitsVenueHead: deps.rowFitsVenueHead } : {}),
-				...(country ? { country } : {}),
-			})
-		)
-
-		if (entity) {
-			answerAsWholeInputEntity(result, entity)
+		if (osmMatch) {
+			applyMatchedEntity(result, osmMatch, resolvedRoots, osmPOICoordinateSource(osmMatch.entity.country))
 		}
+
+		return
 	}
 
-	if (result.lat === null && result.venue && deps.poiLookup && deps.isStreetGeneric) {
-		const entity = probeWithCountryScope(treeCountry, callerCountry, (country) =>
-			probeForkEntity(result.venue!, {
-				lookup: deps.poiLookup!,
-				isStreetGeneric: deps.isStreetGeneric!,
-				...(deps.rowFitsVenueHead ? { rowFitsVenueHead: deps.rowFitsVenueHead } : {}),
-				...(allowWholeName ? { allowWholeNameWithStreetGeneric: true } : {}),
-				...(country ? { country } : {}),
-			})
-		)
+	const probe = (lookup: ForkEntityProbeOpts["lookup"] | undefined) =>
+		lookup ? probeEntityWithLookup(lookup, result, markers, parseInput, resolvedRoots, deps) : null
 
-		if (entity) {
-			applyForkEntityAnswer(result, entity, resolvedRoots)
-		}
-	}
+	const osmMatch = osmFirst ? probe(osmLookup) : null
+	const overtureMatch = probe(overtureLookup)
+	const resolvedOSMMatch = osmFirst ? osmMatch : probe(osmLookup)
 
-	// An input that still has no coordinate (or a bare query whose admin winner matched only through
-	// `name_role === "foreign-script"`) and no venue span takes the exact-name probe on the whole input.
-	// The kind classifier's landmark rules read Latin head nouns, so a station written `渋谷駅` parses
-	// as an unresolved locality and would otherwise never reach the POI layer that holds it.
-	// A bare street (`Rodeo Drive`) also has no coordinate, so the probe refuses an input
-	// holding a street-type word and a parse holding a street, as the fork probe does.
-	if (
-		(result.lat === null || bareForeignScriptAdmin) &&
-		!result.venue &&
-		!result.street &&
-		deps.poiLookup &&
-		deps.isStreetGeneric
-	) {
-		const entity = probeWithCountryScope(treeCountry, callerCountry, (country) =>
-			probeForkEntity(parseInput, {
-				lookup: deps.poiLookup!,
-				isStreetGeneric: deps.isStreetGeneric!,
-				...(deps.rowFitsVenueHead ? { rowFitsVenueHead: deps.rowFitsVenueHead } : {}),
-				...(allowWholeName ? { allowWholeNameWithStreetGeneric: true } : {}),
-				...(country ? { country } : {}),
-			})
-		)
+	if (!overtureMatch && !resolvedOSMMatch) return
 
-		// When replacing a bare foreign-script admin namesake, clear its admin components and hierarchy.
-		// Otherwise keep the parse's components, because a bare `Southbank` is both a locality name
-		// and a POI name, and the reading the parse chose stays visible to the caller.
-		if (entity) {
-			if (bareForeignScriptAdmin) {
-				answerAsWholeInputEntity(result, entity)
-			} else {
-				applyForkEntityAnswer(result, entity, resolvedRoots)
-			}
-		}
-	}
+	const selection = selectVenueSourceMatch({
+		overtureMatch,
+		osmMatch: resolvedOSMMatch,
+		sourceOrder,
+		...(deps.onCorroboration ? { onCorroboration: deps.onCorroboration } : {}),
+	})
 
-	if (result.lat === null && deps.poiLookup && deps.isStreetGeneric) {
-		const parsedPair = result.venue && result.street ? { head: result.venue, street: result.street } : null
-		const probeInput = result.venue && !result.street ? result.venue : parseInput
-
-		const entity = probeWithCountryScope(treeCountry, callerCountry, (country) =>
-			probeVenueHeadAndStreet(probeInput, {
-				lookup: deps.poiLookup!,
-				isStreetGeneric: deps.isStreetGeneric!,
-				...(deps.rowFitsVenueHead ? { rowFitsVenueHead: deps.rowFitsVenueHead } : {}),
-				...(deps.hasStreetNear ? { hasStreetNear: deps.hasStreetNear } : {}),
-				...(parsedPair ? { parsedPair } : {}),
-				...(country ? { country } : {}),
-			})
-		)
-
-		if (entity) {
-			applyForkEntityAnswer(result, entity, resolvedRoots)
-		}
-	}
-
-	const hit = venueNearAnswer(result, resolvedRoots, deps)
-
-	if (hit) {
-		result.lat = hit.latitude
-		result.lon = hit.longitude
-		result.resolution_tier = "venue"
-		result.epistemic_status = epistemicStatusFor("venue", result.lat)
-		result.coordinate_source = null
-		delete result.matched_key
-		result.countryCode = hit.country
-		result.venue = result.venue?.trim() ? result.venue : hit.name
-		result.entity = { name: hit.name, categoryID: hit.categoryID, confidence: hit.confidence, country: hit.country }
-	}
+	applyMatchedEntity(
+		result,
+		selection.winnerIsOSM ? resolvedOSMMatch! : overtureMatch!,
+		resolvedRoots,
+		selection.coordinateSource
+	)
 }
 
 /**

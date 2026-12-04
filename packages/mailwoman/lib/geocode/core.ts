@@ -16,7 +16,7 @@
 import { placetypeMapForCountry } from "@mailwoman/codex/labels/placetype-map"
 import type { AddressTree } from "@mailwoman/core/decoder"
 import { decodeAsJSON, loneValueNode, walkNodes } from "@mailwoman/core/decoder"
-import type { GeocodeResult, SourceCorroboration } from "@mailwoman/core/geocode"
+import type { GeocodeResult } from "@mailwoman/core/geocode"
 import {
 	COARSE_PLACER_ANCHOR_WEIGHT,
 	type CaseNormalization,
@@ -39,10 +39,12 @@ import {
 import type {
 	AuthoritativeProvider,
 	DefaultCountry,
+	InterpolationLookup,
 	ParentPlaceScope,
 	RegionDatabases,
 	ResolveOpts,
 	Resolver,
+	StreetCentroidLookup,
 } from "@mailwoman/core/resolver"
 import { hardCountryOf } from "@mailwoman/core/resolver"
 import type { OutcomeOptions, OutcomeVocabularyLike, ResolveOutcome } from "@mailwoman/core/resolver/outcome"
@@ -62,7 +64,7 @@ import { type GeocodeSwitches, geocodeSwitches } from "#geocode/options/switches
 import { parsePriorOptions } from "#geocode/parse-priors"
 import { extractGeocodeResult } from "#geocode/result"
 import { authoritativeQueryFrom, consultAuthoritativeProvider } from "#geocode/result/authoritative"
-import { attachCorroboration, corroborationKey, isCorroborationEnabled } from "#geocode/result/corroboration"
+import { attachCorroboration, configureTierSources } from "#geocode/result/corroboration"
 import { traceCollector } from "#geocode/result/derivation"
 import { applyEntityTiers, nameDroppingRescoreToWithdraw, repickLocalityByVenue } from "#geocode/result/fork-entity"
 import { applyOutcomeResult, outcomeHeadOrderOf, resolveOutcomeFor } from "#geocode/result/outcome"
@@ -90,7 +92,7 @@ import { treePostcodeValue } from "#geocode/tree-reads"
 // Observation-layer routes are imported from one barrel.
 import { layerDesignationMarkers, type LayerDesignationRoutes } from "#observations"
 import type { POIExecutorLookup } from "#poi/executor"
-import { interpCalibrationForRegion, type InterpCalibrationTable } from "#street/interp-calibration"
+import type { InterpCalibrationTable } from "#street/interp-calibration"
 import { applyStreetMissFallback } from "#street/miss-fallback"
 
 // Spatial layers are passed as one route bundle.
@@ -99,6 +101,18 @@ export interface GeocodeDeps extends LayerDesignationRoutes, Partial<GeocodeSwit
 	 * Poi.db reader for the fork→entity probe.
 	 */
 	poiLookup?: POIExecutorLookup
+	/**
+	 * OpenStreetMap POI reader consulted alongside Overture `poiLookup` per `sourceOrder`.
+	 */
+	osmPOILookup?: POIExecutorLookup
+	/**
+	 * Country-keyed OpenStreetMap street table consulted alongside permissive street tables per `sourceOrder`.
+	 */
+	osmStreetTable?: (country: string) => StreetCentroidLookup | null
+	/**
+	 * OpenStreetMap `addr:interpolation` lookup consulted alongside TIGER ranges per `sourceOrder`.
+	 */
+	osmInterpolation?: InterpolationLookup | ((country: string) => InterpolationLookup | null)
 	/**
 	 * Street-morphology token test used by the fork→entity probe.
 	 */
@@ -945,47 +959,20 @@ async function geocodeAddressOnce(
 	// Country-specific placetype map.
 	opts.placetypeMap = placetypeMapForCountry(preResolveCountry)
 
-	// Optional country-keyed street-centroid tier with country hints.
-	const streetHints: string[] = []
-
-	if (deps.nationalDatabases) {
-		const provider = deps.nationalDatabases
-
-		opts.streetCentroids = (country: string) => provider(country).streetCentroids ?? null
-
-		for (const c of [
-			hardCountryOf(deps.defaultCountry)?.toLowerCase(),
-			placedCountry?.toLowerCase(),
-			streetPlacerCountry,
-		]) {
-			if (c && !streetHints.includes(c)) {
-				streetHints.push(c)
-			}
-		}
-
-		if (streetHints.length) {
-			opts.streetCountryHints = streetHints
-		}
-	}
-
-	if (interpolation) {
-		opts.interpolation = interpolation
-		// An explicit calibration overrides the artifact's own value.
-		// Otherwise a legacy database falls back to the in-code table.
-		const explicit = typeof deps.interpCalibration === "number" ? deps.interpCalibration : null
-
-		const fallback =
-			interpolation.radiusCalibration == null && typeof deps.interpCalibration === "object"
-				? interpCalibrationForRegion(deps.interpCalibration, subdivision)
-				: null
-
-		const calibration = explicit ?? fallback
-
-		// Skip no-op calibration unless explicitly overriding artifact calibration.
-		if (calibration && (calibration !== 1 || (explicit && interpolation.radiusCalibration != null))) {
-			opts.interpolationRadiusCalibration = calibration
-		}
-	}
+	const { corroborations, recordCorroboration, streetHints, interpolationForCountry } = configureTierSources(opts, {
+		...(deps.defaultCountry ? { defaultCountry: deps.defaultCountry } : {}),
+		...(deps.nationalDatabases ? { nationalDatabases: deps.nationalDatabases } : {}),
+		...(deps.osmDatabases ? { osmDatabases: deps.osmDatabases } : {}),
+		...(deps.osmStreetTable ? { osmStreetTable: deps.osmStreetTable } : {}),
+		...(deps.osmInterpolation ? { osmInterpolation: deps.osmInterpolation } : {}),
+		...(deps.interpCalibration != null ? { interpCalibration: deps.interpCalibration } : {}),
+		switches,
+		placedCountry,
+		streetPlacerCountry,
+		preResolveCountry,
+		subdivision,
+		tigerInterpolation: interpolation ?? null,
+	})
 
 	for (const key of FORWARDED_RESOLVER_SWITCHES) {
 		opts[key] = switches[key]
@@ -997,16 +984,23 @@ async function geocodeAddressOnce(
 
 	// The lookups the resolver reads under the same name, each passed only when the caller supplied it.
 	Object.assign(opts, {
-		...(deps.osmPlaces ? { osmPlaces: deps.osmPlaces } : {}),
+		...(deps.osmPlaces
+			? {
+					osmPlaces: deps.osmPlaces,
+					osmPlaceOrder: switches.sourceOrder,
+					corroboratePlaces: switches.corroborateSources,
+				}
+			: {}),
 		...(deps.formerDivisionLookup ? { formerDivisionLookup: deps.formerDivisionLookup } : {}),
 	})
 
-	if (deps.landmarks) {
-		opts.landmarks = deps.landmarks
+	if (deps.landmarks || deps.osmPlaces) {
+		if (deps.landmarks) {
+			opts.landmarks = deps.landmarks
+		}
+
 		opts.writtenInput = input
 	}
-
-	const corroborations = isCorroborationEnabled(switches) ? new Map<string, SourceCorroboration>() : null
 
 	// The stage picks the address points, resolves, and resolves once more when the
 	// resolved country differs from the one the databases were picked for.
@@ -1020,14 +1014,14 @@ async function geocodeAddressOnce(
 			streetHints,
 			sourceOrder: switches.sourceOrder,
 			corroborateSources: switches.corroborateSources,
-			...(corroborations
+			...(corroborations ? { onCorroboration: recordCorroboration } : {}),
+			...(deps.osmInterpolation || deps.osmDatabases
 				? {
-						onCorroboration: (record: SourceCorroboration) => {
-							corroborations.set(
-								corroborationKey(record.primary.lat, record.primary.lon, record.primary.source?.source),
-								record
-							)
-						},
+						interpolationForCountry: (country: string) =>
+							interpolationForCountry(
+								country,
+								subdivision?.slice(0, 2).toLowerCase() === country.toLowerCase() ? (interpolation ?? null) : null
+							),
 					}
 				: {}),
 			...(deps.nationalDatabases ? { nationalDatabases: deps.nationalDatabases } : {}),
@@ -1098,6 +1092,9 @@ async function geocodeAddressOnce(
 	// Apply entity tiers (declared-fork rescue and the venue tier).
 	applyEntityTiers(result, markers, parseInput, resolved.roots, {
 		...deps,
+		sourceOrder: switches.sourceOrder,
+		corroborateSources: switches.corroborateSources,
+		...(corroborations ? { onCorroboration: recordCorroboration } : {}),
 		venueWholeNameWithStreetGeneric: switches.venueWholeNameWithStreetGeneric,
 		...(hasStreetNear ? { hasStreetNear } : {}),
 		kind: verdict.kind,

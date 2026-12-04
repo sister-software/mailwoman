@@ -471,4 +471,159 @@ describe("applyLandmark", () => {
 			expect(roots[0]!.placeID).toBe("geonames:5820753")
 		})
 	})
+
+	describe("applyOSMPlaceName — place-name tier with concorded WOF IDs", () => {
+		const wofLuxembourg = {
+			id: 101_751_119,
+			name: "Luxembourg",
+			placetype: "locality",
+			country: "LU",
+			lat: 49.6116,
+			lon: 6.1319,
+			parent_id: 85_633_275,
+			score: 5.1,
+			prominence: 5.1,
+			population: 125_000,
+			referential: 5.1,
+			encyclopedic: 0.9,
+			importance: 0.9,
+			exactMatch: true,
+		}
+
+		const backend = {
+			findPlace: async () => [],
+			place: (id: number) => (id === wofLuxembourg.id ? wofLuxembourg : null),
+			ancestors: (id: number | string) =>
+				Number(id) === wofLuxembourg.id ? [{ id: 85_633_275, placetype: "country", name: "Luxembourg" }] : [],
+		}
+
+		it("preserves WOF placeID and ancestors for a concorded OSM place under osm-first and osm-first-strict", async () => {
+			const osmHit = hit({
+				qid: "osm:R407489",
+				name: "Luxembourg",
+				kind: "settlement",
+				country: "LU",
+				lat: 49.6117,
+				lon: 6.1319,
+				sitelinks: 0,
+				concordedWOFID: wofLuxembourg.id,
+			})
+
+			const osmFirstRoots = [node("locality", "Luxembourg", 0)]
+
+			await applyLandmark(osmFirstRoots, "Luxembourg", lookup([osmHit]), null, {
+				backend,
+				order: "osm-first",
+				corroborate: false,
+				includeAncestors: true,
+			})
+
+			expect(osmFirstRoots[0]!.placeID).toBe(`wof:${wofLuxembourg.id}`)
+			expect(osmFirstRoots[0]!.lat).toBe(wofLuxembourg.lat)
+
+			expect(osmFirstRoots[0]!.metadata?.["ancestors"]).toEqual([
+				{ id: 85_633_275, placetype: "country", name: "Luxembourg" },
+			])
+
+			expect(osmFirstRoots[0]!.metadata?.["place_corroboration"]).toMatchObject({
+				status: "corroborated",
+				primary: { source: { source: "gazetteer:wof", release: null } },
+				secondary: { source: { source: "openstreetmap:lu", release: null } },
+			})
+
+			const strictRoots = [
+				node("locality", "Luxembourg", 0, {
+					placeID: `wof:${wofLuxembourg.id}`,
+					lat: wofLuxembourg.lat,
+					lon: wofLuxembourg.lon,
+					metadata: { resolver_country: "LU" },
+				}),
+			]
+
+			await applyLandmark(strictRoots, "Luxembourg", lookup([osmHit]), null, {
+				backend,
+				order: "osm-first-strict",
+				corroborate: false,
+				includeAncestors: true,
+			})
+
+			expect(strictRoots[0]!.placeID).toBe(`wof:${wofLuxembourg.id}`)
+			expect(strictRoots[0]!.lat).toBe(osmHit.lat)
+			expect(strictRoots[0]!.metadata?.["osm_place_source"]).toBe("openstreetmap:lu")
+
+			expect(strictRoots[0]!.metadata?.["place_corroboration"]).toMatchObject({
+				status: "corroborated",
+				primary: { source: { source: "openstreetmap:lu", release: null } },
+				secondary: { source: { source: "gazetteer:wof", release: null } },
+			})
+		})
+
+		it("answers from an unconcorded OSM settlement when the gazetteer lacks the place", async () => {
+			const osmHit = hit({
+				qid: "osm:N991",
+				name: "Schrassig",
+				kind: "settlement",
+				country: "LU",
+				lat: 49.6095,
+				lon: 6.2602,
+				sitelinks: 0,
+				concordedWOFID: null,
+			})
+
+			const roots = [node("locality", "Schrassig", 0)]
+
+			await applyLandmark(roots, "Schrassig", lookup([osmHit]), null, {
+				backend,
+				order: "osm-first",
+				corroborate: false,
+			})
+
+			expect(roots[0]!.placeID).toBe("openstreetmap:N991")
+			expect(roots[0]!.lat).toBe(osmHit.lat)
+			expect(roots[0]!.metadata?.["osm_place_source"]).toBe("openstreetmap:lu")
+
+			expect(roots[0]!.metadata?.["place_corroboration"]).toMatchObject({
+				status: "observed_only",
+				primary: { source: { source: "openstreetmap:lu", release: null } },
+				secondary: null,
+			})
+		})
+
+		it("attaches corroboration without changing the gazetteer winner under registers-first with corroborate=true", async () => {
+			const osmHit = hit({
+				qid: "osm:R407489",
+				name: "Luxembourg",
+				kind: "settlement",
+				country: "LU",
+				lat: 49.615,
+				lon: 6.1319,
+				sitelinks: 0,
+				concordedWOFID: wofLuxembourg.id,
+			})
+
+			const roots = [
+				node("locality", "Luxembourg", 0, {
+					placeID: `wof:${wofLuxembourg.id}`,
+					lat: wofLuxembourg.lat,
+					lon: wofLuxembourg.lon,
+					metadata: { resolver_country: "LU" },
+				}),
+			]
+
+			await applyLandmark(roots, "Luxembourg", lookup([osmHit]), null, {
+				backend,
+				order: "registers-first",
+				corroborate: true,
+			})
+
+			expect(roots[0]!.lat).toBe(wofLuxembourg.lat)
+			expect(roots[0]!.metadata?.["osm_place_source"]).toBeUndefined()
+
+			expect(roots[0]!.metadata?.["place_corroboration"]).toMatchObject({
+				status: "disputed",
+				primary: { source: { source: "gazetteer:wof", release: null } },
+				secondary: { source: { source: "openstreetmap:lu", release: null } },
+			})
+		})
+	})
 })

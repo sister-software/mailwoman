@@ -1,0 +1,226 @@
+// SPDX-FileCopyrightText: Teffen Ellis and Mailwoman contributors
+// SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
+
+/**
+ *   Result-writing and admin-override predicates for the fork-entity and venue tiers.
+ */
+
+import { collectNodes, type AddressNode } from "@mailwoman/core/decoder"
+import type { AdminCoherenceReport, CoordinateSource } from "@mailwoman/core/geocode"
+import { normalizeLocalityForKey } from "@mailwoman/resolver-wof-sqlite/labels/street"
+
+import { type AdminCoherenceTreeNode, forkedEntityCoherenceField } from "#geocode/result/admin-coherence"
+import { epistemicStatusFor } from "#geocode/result/epistemic-status"
+
+/**
+ * A POI entity matched by a probe.
+ */
+export interface ForkEntityHit {
+	name: string
+	categoryID: string | null
+	latitude: number
+	longitude: number
+	country: string
+	confidence: number
+}
+
+/**
+ * The result fields that an entity answer writes.
+ *
+ * The type is structural to avoid an import cycle with the result module.
+ */
+export interface ForkEntityAnswerTarget {
+	lat: number | null
+	lon: number | null
+	resolution_tier: string | null
+	epistemic_status?: string
+	/**
+	 * The register row behind the coordinate, cleared when an entity's coordinate replaces it.
+	 */
+	coordinate_source?: unknown
+	/**
+	 * The matched register key behind a street-tier coordinate, cleared
+	 * when an entity's coordinate replaces it.
+	 */
+	matched_key?: unknown
+	countryCode: string | null
+	venue: string | null
+	entity: { name: string; categoryID: string | null; confidence: number; country: string } | null
+	admin_coherence: AdminCoherenceReport | null
+	/**
+	 * The flat component map, cleared when the whole input identifies one entity.
+	 */
+	components?: Record<string, string | undefined>
+	locality?: string | null
+	region?: string | null
+	postcode?: string | null
+	house_number?: string | null
+	street?: string | null
+	dependent_locality?: string | null
+	unit?: string | null
+	hierarchy?: unknown[]
+}
+
+/**
+ * A probe hit paired with the mode that produced it (`fork`, `whole`, or `near`).
+ */
+export interface EntityProbeMatch {
+	entity: ForkEntityHit
+	mode: "fork" | "whole" | "near"
+}
+
+/**
+ * Tags that qualify an admin query with a parent division, country, or address component.
+ */
+const ENTITY_QUALIFIER_TAGS: ReadonlySet<string> = new Set([
+	"region",
+	"subregion",
+	"country",
+	"postcode",
+	"street",
+	"house_number",
+	"unit",
+	"po_box",
+])
+
+/**
+ * Reports whether a resolved node's value is the whole input, so the admin race consumed it.
+ */
+export function adminConsumedInput(roots: readonly AddressNode[], parseInput: string): boolean {
+	const inputKey = normalizeLocalityForKey(parseInput)
+
+	return collectNodes(roots, (node) => node.lat != null && normalizeLocalityForKey(node.value) === inputKey).length > 0
+}
+
+/**
+ * Reports whether the result is a bare (unqualified) admin answer whose winning
+ * node matched through `name_role === "foreign-script"`.
+ *
+ * A query carrying a region, subregion, country, postcode, street, house number,
+ * or comma-separated qualifier returns `false`, so qualified queries such as `Москва, Айдахо`
+ * and `הר תבור, ורמונט` never lose their admin match to the entity probe.
+ */
+export function isBareForeignScriptAdminAnswer(
+	result: Pick<
+		ForkEntityAnswerTarget,
+		"lat" | "lon" | "resolution_tier" | "region" | "postcode" | "street" | "house_number"
+	>,
+	resolvedRoots: readonly AddressNode[],
+	parseInput: string
+): boolean {
+	if (result.resolution_tier !== "admin" || result.lat === null || result.lon === null) return false
+
+	if (result.region || result.postcode || result.street || result.house_number) return false
+
+	if (parseInput.includes(",")) return false
+
+	const allNodes = collectNodes(resolvedRoots, () => true)
+
+	if (allNodes.some((node) => ENTITY_QUALIFIER_TAGS.has(node.tag))) return false
+
+	const winner =
+		allNodes.find(
+			(node) => node.lat === result.lat && node.lon === result.lon && node.metadata?.["resolver_name_role"] != null
+		) ?? allNodes.find((node) => node.lat != null && node.metadata?.["resolver_name_role"] != null)
+
+	return winner?.metadata?.["resolver_name_role"] === "foreign-script"
+}
+
+/**
+ * Writes the entity's coordinates, venue tier and admin coherence report to the result.
+ */
+function applyForkEntityAnswer(
+	result: ForkEntityAnswerTarget,
+	entity: ForkEntityHit,
+	roots: readonly AdminCoherenceTreeNode[]
+): void {
+	result.lat = entity.latitude
+	result.lon = entity.longitude
+	result.resolution_tier = "venue"
+	result.epistemic_status = epistemicStatusFor("venue", result.lat)
+	result.coordinate_source = null
+	delete result.matched_key
+	result.countryCode = entity.country
+	result.venue = result.venue?.trim() ? result.venue : entity.name
+
+	result.entity = {
+		name: entity.name,
+		categoryID: entity.categoryID,
+		confidence: entity.confidence,
+		country: entity.country,
+	}
+
+	const coherence = forkedEntityCoherenceField(roots, entity)
+
+	if (coherence) {
+		result.admin_coherence = coherence
+	}
+}
+
+/**
+ * Rewrites a result whose whole input is one entity's name as that entity and no other component.
+ *
+ * The parse read the name as admin words, so every component it produced and the hierarchy
+ * the resolver built from them describe a place the input doesn't state.
+ */
+function answerAsWholeInputEntity(result: ForkEntityAnswerTarget, entity: ForkEntityHit): void {
+	applyForkEntityAnswer(result, entity, [])
+
+	for (const key of [
+		"locality",
+		"region",
+		"postcode",
+		"house_number",
+		"street",
+		"dependent_locality",
+		"unit",
+	] as const) {
+		if (key in result) {
+			result[key] = null
+		}
+	}
+
+	if (result.components) {
+		result.components = { venue: result.venue ?? entity.name }
+	}
+
+	if (result.hierarchy) {
+		result.hierarchy = []
+	}
+}
+
+/**
+ * Writes a winning venue match onto `result` using the mode that matched it and stamps `coordinate_source`.
+ */
+export function applyMatchedEntity(
+	result: ForkEntityAnswerTarget & {
+		resolution_tier: string | null
+		entity: { name: string; categoryID: string | null; confidence: number; country: string } | null
+	},
+	match: EntityProbeMatch,
+	resolvedRoots: readonly AddressNode[],
+	coordinateSource: CoordinateSource | null
+): void {
+	if (match.mode === "whole") {
+		answerAsWholeInputEntity(result, match.entity)
+	} else if (match.mode === "fork") {
+		applyForkEntityAnswer(result, match.entity, resolvedRoots)
+	} else {
+		result.lat = match.entity.latitude
+		result.lon = match.entity.longitude
+		result.resolution_tier = "venue"
+		result.epistemic_status = epistemicStatusFor("venue", result.lat)
+		delete result.matched_key
+		result.countryCode = match.entity.country
+		result.venue = result.venue?.trim() ? result.venue : match.entity.name
+
+		result.entity = {
+			name: match.entity.name,
+			categoryID: match.entity.categoryID,
+			confidence: match.entity.confidence,
+			country: match.entity.country,
+		}
+	}
+
+	result.coordinate_source = coordinateSource
+}

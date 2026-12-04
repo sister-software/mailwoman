@@ -32,6 +32,23 @@ describe("source-order table", () => {
 			"osm-address-points",
 		])
 
+		expect(SOURCE_ORDER_TABLE[SOURCE_ORDER.RegistersFirst].interpolation).toEqual(["tiger-ranges", "osm-interpolation"])
+
+		expect(SOURCE_ORDER_TABLE[SOURCE_ORDER.RegistersFirst].street).toEqual([
+			"national-street-centroids",
+			"gb-street-table",
+			"osm-streets",
+		])
+
+		expect(SOURCE_ORDER_TABLE[SOURCE_ORDER.RegistersFirst].venue).toEqual([
+			"overture-poi",
+			"landmarks",
+			"osm-places",
+			"osm-poi",
+		])
+
+		expect(SOURCE_ORDER_TABLE[SOURCE_ORDER.RegistersFirst].placeName).toEqual(["candidate-gazetteer", "osm-places"])
+
 		expect(isOSMFirstOrder(SOURCE_ORDER.RegistersFirst)).toBe(false)
 		expect(usesDesignatedRegisterPrecedence(SOURCE_ORDER.RegistersFirst)).toBe(true)
 	})
@@ -39,6 +56,10 @@ describe("source-order table", () => {
 	it("orders OSM first for both osm-first modes while preserving designated precedence only on non-strict osm-first", () => {
 		for (const order of [SOURCE_ORDER.OSMFirst, SOURCE_ORDER.OSMFirstStrict] as const) {
 			expect(SOURCE_ORDER_TABLE[order].addressPoint[0]).toBe("osm-address-points")
+			expect(SOURCE_ORDER_TABLE[order].interpolation[0]).toBe("osm-interpolation")
+			expect(SOURCE_ORDER_TABLE[order].street[0]).toBe("osm-streets")
+			expect(SOURCE_ORDER_TABLE[order].venue[0]).toBe("osm-poi")
+			expect(SOURCE_ORDER_TABLE[order].placeName[0]).toBe("osm-places")
 			expect(isOSMFirstOrder(order)).toBe(true)
 		}
 

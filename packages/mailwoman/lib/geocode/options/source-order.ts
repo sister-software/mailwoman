@@ -60,9 +60,9 @@ const OSM_FIRST_TIER_ORDER: TierSourceOrder = {
 export const SOURCE_ORDER_TABLE: Readonly<Record<SourceOrder, TierSourceOrder>> = {
 	[SOURCE_ORDER.RegistersFirst]: {
 		addressPoint: ["national-register", "us-region-register", "osm-address-points"],
-		interpolation: ["tiger-ranges"],
-		street: ["national-street-centroids", "gb-street-table"],
-		venue: ["overture-poi", "landmarks", "osm-places"],
+		interpolation: ["tiger-ranges", "osm-interpolation"],
+		street: ["national-street-centroids", "gb-street-table", "osm-streets"],
+		venue: ["overture-poi", "landmarks", "osm-places", "osm-poi"],
 		placeName: ["candidate-gazetteer", "osm-places"],
 	},
 	[SOURCE_ORDER.OSMFirst]: OSM_FIRST_TIER_ORDER,

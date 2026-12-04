@@ -27,6 +27,7 @@ import {
 import {
 	type AddressPointLookup,
 	type DefaultCountry,
+	type InterpolationLookup,
 	type RegionDatabases,
 	type ResolveOpts,
 	type Resolver,
@@ -134,7 +135,7 @@ export interface RooftopSelectionRecord {
 	second: {
 		country: string
 		source: AddressPointSource | null
-		changed: Array<"address-points" | "placetype-map" | "street-country-hints">
+		changed: Array<"address-points" | "interpolation" | "placetype-map" | "street-country-hints">
 	} | null
 }
 
@@ -246,6 +247,7 @@ export interface RooftopResolveInputs {
 	streetHints: readonly string[]
 	nationalDatabases?: (country: string) => RegionDatabases
 	osmDatabases?: (country: string) => RegionDatabases
+	interpolationForCountry?: (country: string) => InterpolationLookup | null
 	sourceOrder?: SourceOrder
 	corroborateSources?: boolean
 	onCorroboration?: (record: SourceCorroboration) => void
@@ -438,6 +440,13 @@ export function rooftopResolveStage(
 
 				if (opts.interpolation && regionCountry && regionCountry !== scopeCountry.toLowerCase()) {
 					delete opts.interpolation
+				}
+
+				const scopedInterpolation = inputs.interpolationForCountry?.(scopeCountry)
+
+				if (scopedInterpolation && opts.interpolation !== scopedInterpolation) {
+					opts.interpolation = scopedInterpolation
+					changed.push("interpolation")
 				}
 
 				const scopedMap = placetypeMapForCountry(scopeCountry)
