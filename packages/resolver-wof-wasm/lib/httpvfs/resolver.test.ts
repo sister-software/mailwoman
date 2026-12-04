@@ -8,7 +8,7 @@
 
 import type { CandidateDatabase } from "@mailwoman/resolver-wof-sqlite/candidate/schema"
 import { DatabaseClient } from "@mailwoman/sqlite/client"
-import { describe, expect, test } from "vitest"
+import { describe, expect, test, vi } from "vitest"
 
 import { WOFCandidateTableLookup } from "#httpvfs/resolver"
 import { registerOpenDatabases, stubRangeDatabase, trackDatabase } from "#test/range-database-stub"
@@ -74,5 +74,20 @@ describe("browser WOFCandidateTableLookup postal-city side-index (#741)", () => 
 		const lk = new WOFCandidateTableLookup(stubRangeDatabase(makeDB(false)))
 		const hits = await lk.findPlace({ text: "Antioch", placetype: "locality", postcode: "37013", country: "US" })
 		expect(hits[0]!.name).toBe("Antioch")
+	})
+
+	test("close() leaves the underlying RangeDatabase open when ownsDatabase is false", () => {
+		const closeSpy = vi.fn()
+		const shared = { ...stubRangeDatabase(makeDB(false)), close: closeSpy }
+
+		const nonOwning = new WOFCandidateTableLookup(shared, { ownsDatabase: false })
+
+		nonOwning.close()
+		expect(closeSpy).not.toHaveBeenCalled()
+
+		const owning = new WOFCandidateTableLookup(shared)
+
+		owning.close()
+		expect(closeSpy).toHaveBeenCalledTimes(1)
 	})
 })

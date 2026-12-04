@@ -90,7 +90,7 @@ import { pageSearchParam, pageTilesetParam } from "#routes"
 import type { PolygonDB } from "#runtime/basemap"
 import { type BasemapSources, BUILD_ONLY_SOURCE_LAYERS, readBasemapSources } from "#runtime/basemap/sources"
 import { ClosingLRU } from "#runtime/closing-lru"
-import { createPageScope, GazetteerService, PolygonDatabaseService, retireFailedHandle } from "#runtime/page-services"
+import { GazetteerService, PolygonDatabaseService, retireFailedHandle } from "#runtime/page-services"
 import {
 	landmarkLayer,
 	lookupPlaceAncestors,
@@ -102,7 +102,7 @@ import { locatePointQuery, pointQueryResult } from "#runtime/point/place"
 import { loadPointReader } from "#runtime/point/point-reader"
 import { OPEN_STREET_EXTRACT_LIMIT, openStreetLookups, type StreetLookups } from "#runtime/street-lookups"
 import { loadUnderseaIndex, underseaPlaceView } from "#runtime/undersea"
-import { useReleaseAssetLoader, useStackReloads } from "#runtime/use/gazetteer-reload"
+import { usePageScope, useReleaseAssetLoader, useStackReloads } from "#runtime/use/gazetteer-reload"
 import { useGeoBias, type GeoBiasControl } from "#runtime/use/geo-bias"
 import { readWOFPlace } from "#runtime/wof-place"
 
@@ -190,6 +190,11 @@ export interface GeocoderRuntimeOptions {
 	 * Defaults to 3.
 	 */
 	initialZoom?: number
+	/**
+	 * Shared page service scope when another runtime owns `CandidateDatabaseService`,
+	 * `GazetteerService`, and `CandidateLookupService`.
+	 */
+	pageScope?: () => ServiceRegistry
 }
 
 /**
@@ -261,7 +266,7 @@ export async function explainReadFailure(error: unknown): Promise<never> {
 	throw error
 }
 
-function takeReleasesManifest(): Promise<ReleasesManifest | null> {
+export function takeReleasesManifest(): Promise<ReleasesManifest | null> {
 	if (modelDisabled()) return Promise.resolve(null)
 
 	const early = earlyManifest
@@ -390,22 +395,25 @@ export function useGeocoderRuntime({
 	config,
 	initialCenter,
 	initialZoom = 3,
+	pageScope: sharedPageScope,
 }: GeocoderRuntimeOptions): GeocoderRuntimeHandle {
 	const { sqliteRuntimeBaseURL } = config
 
 	const loadManifest = useCallback(async (): Promise<ReleaseManifest<ReleaseInfo> | null> => takeReleasesManifest(), [])
 
-	// The page's range-read handles for this runtime base: the resolver's candidate lookup,
-	// the polygon file and the gazetteer a `wof:` query reads.
-	const pageScopeRef = useRef<ServiceRegistry | null>(null)
+	const resolvedPageScope = usePageScope(sqliteRuntimeBaseURL, sharedPageScope)
+	const activeScopeRef = useRef<ServiceRegistry | null>(null)
 
 	/**
 	 * The scope of the page's range-read handles, created on the first read after a mount or a base change.
 	 */
-	const pageScope = useCallback(
-		(): ServiceRegistry => (pageScopeRef.current ??= createPageScope(sqliteRuntimeBaseURL)),
-		[sqliteRuntimeBaseURL]
-	)
+	const pageScope = useCallback((): ServiceRegistry => {
+		const scope = resolvedPageScope()
+
+		activeScopeRef.current = scope
+
+		return scope
+	}, [resolvedPageScope])
 
 	const { loadAssets, disposeAssets } = useReleaseAssetLoader(pageScope, ortWASMURL)
 	const rt = useReleaseRuntime<ReleaseAssets, ReleaseInfo>({ loadManifest, loadAssets, disposeAssets })
@@ -457,7 +465,7 @@ export function useGeocoderRuntime({
 	const [polygonCache, setPolygonCache] = useState<Map<number, PlaceGeometry | null>>(() => new Map())
 
 	// URLs are version-scoped, so reset polygon state on version change.
-	// The cleanup closes the polygon file's range worker, and the next read opens it again.
+	// The cleanup closes the polygon file's handle, and the next read opens it again.
 	useEffect(() => {
 		polygonInflightRef.current = new Set()
 		// oxlint-disable-next-line react/set-state-in-effect -- Polygon IDs and cached geometry are scoped to the selected release.
@@ -465,20 +473,17 @@ export function useGeocoderRuntime({
 
 		return () => {
 			// The scope may already be disposed, as on unmount, and its disposal closes the file too.
-			void pageScopeRef.current
+			void activeScopeRef.current
 				?.invalidate(PolygonDatabaseService, new AbortReason(AbortKind.Superseded))
 				.catch(() => {})
 		}
 	}, [rt.selectedVersion])
 
-	// Each range-read handle opened from this runtime base is closed when the base changes or the map unmounts.
+	// Street extracts opened from this runtime base are closed when the base changes or the map unmounts.
 	useEffect(
 		() => () => {
-			const scope = pageScopeRef.current
-
-			pageScopeRef.current = null
+			activeScopeRef.current = null
 			streetLookups.clear()
-			void scope?.dispose()
 		},
 		[sqliteRuntimeBaseURL, streetLookups]
 	)

@@ -34,7 +34,9 @@ vi.mock("#browser-runtime/resources", async (importOriginal) => ({
 vi.resetModules()
 afterAll(() => vi.resetModules())
 
-const { loadReleaseAssets, openCandidateTableLookup } = await import("#browser-runtime/load-assets")
+const { loadReleaseAssets, openCandidateTableLookup, openCandidateTableLookupFromDatabase } =
+	await import("#browser-runtime/load-assets")
+
 const { ArtifactLoadError } = await import("#browser-runtime/artifact-ledger")
 
 const WASM_URL = "https://earth.example/assets/ort-wasm-simd-threaded.wasm"
@@ -337,5 +339,28 @@ describe("loadReleaseAssets", () => {
 
 		// A 404 from an optional artifact reads as missing rather than failed.
 		expect(snapshots.at(-1)?.entries.find((entry) => entry.role === "calibration")?.state).toBe("missing")
+	})
+
+	test("openCandidateTableLookupFromDatabase wraps a shared RangeDatabase without owning close()", async () => {
+		const queries: string[] = []
+		const closeSpy = vi.fn()
+
+		const sharedDatabase = {
+			query: async <Row = Record<string, unknown>>(sql: string): Promise<Row[]> => {
+				queries.push(sql)
+
+				return []
+			},
+			bytesRead: async () => 0,
+			close: closeSpy,
+		}
+
+		const lookup = await openCandidateTableLookupFromDatabase(sharedDatabase)
+
+		await vi.waitFor(() => expect(queries.length).toBeGreaterThan(0))
+
+		lookup.close?.()
+
+		expect(closeSpy).not.toHaveBeenCalled()
 	})
 })

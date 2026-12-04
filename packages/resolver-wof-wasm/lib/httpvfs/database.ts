@@ -4,12 +4,14 @@
 /**
  * The page's handle on a remote SQLite database read by HTTP range requests.
  *
- * `openRangeDatabase` starts the worker in `range-worker.ts`, which runs
- * `@sqlite.org/sqlite-wasm` over a read-only VFS.
- * The browser lookups in this directory take the {@link RangeDatabase} it returns.
+ * `openRangeDatabase` and `openWholeDatabase` multiplex open databases through
+ * one shared worker in `range-worker.ts` per staged sqlite runtime URL, running
+ * `@sqlite.org/sqlite-wasm` over a single read-only VFS with one shared chunk cache.
+ * The browser lookups in this directory take the {@link RangeDatabase} each opener returns.
  */
 
 import type {
+	OpenRequest,
 	RangeStats,
 	RangeWorkerCall,
 	RangeWorkerReply,
@@ -19,7 +21,7 @@ import type {
 } from "#httpvfs/worker-protocol"
 
 /**
- * A read-only SQLite database whose statements run in a worker.
+ * A read-only SQLite database whose statements run in the shared range worker.
  */
 export interface RangeDatabase {
 	/**
@@ -28,14 +30,16 @@ export interface RangeDatabase {
 	query<Row = Record<string, SQLValue>>(sql: string, parameters?: readonly SQLValue[]): Promise<Row[]>
 
 	/**
-	 * Returns the total bytes range-fetched from the database so far.
+	 * Returns the total bytes range-fetched from this database so far.
 	 */
 	bytesRead(): Promise<number>
 
 	/**
-	 * Ends the worker that holds the database, freeing its sqlite-wasm heap and its chunk cache.
+	 * Closes this database handle inside the shared worker, freeing its prepared statements and cached chunks.
 	 *
-	 * Every later call rejects.
+	 * When the last active handle closes, the shared worker terminates and frees its sqlite-wasm heap.
+	 * Every later call on this handle rejects.
+	 *
 	 * A database read without a worker, such as a server's or a test's, omits it.
 	 */
 	close?(): void
@@ -54,7 +58,8 @@ export interface RangeDatabaseOptions {
 	chunkSize?: number
 
 	/**
-	 * The most chunk bytes the worker keeps in memory, defaulting to {@link DEFAULT_CHUNK_CACHE_BYTES}.
+	 * The shared chunk-cache byte budget across all range-opened files in the worker,
+	 * defaulting to {@link DEFAULT_CHUNK_CACHE_BYTES}.
 	 *
 	 * Past the bound the worker drops the least recently read chunk, and a later read of
 	 * it is fetched again, from the service worker's cache when one stored it.
@@ -63,10 +68,10 @@ export interface RangeDatabaseOptions {
 }
 
 /**
- * The default bound on the chunk bytes a range worker keeps in memory:
- * 1,024 chunks of {@link DEFAULT_CHUNK_SIZE}.
+ * The default bound on the chunk bytes the shared range worker keeps in memory across
+ * all open files: 1,024 chunks of {@link DEFAULT_CHUNK_SIZE} (64 MiB).
  *
- * Without a bound each worker keeps every chunk it has read for the life of the page.
+ * Without a bound the worker keeps every chunk it has read for the life of the page.
  */
 export const DEFAULT_CHUNK_CACHE_BYTES = 64 * 1024 * 1024
 
@@ -122,25 +127,38 @@ export const RANGE_WORKER_FILE = "range-worker.js"
 export const SQLITE_RUNTIME_MODULE_FILE = "index.mjs"
 
 /**
- * The range workers this page has open, so a memory readout can ask each for its cache.
+ * The live multiplexed range workers this page has open, keyed by worker script URL.
  */
-const liveClients = new Set<RangeWorkerClient>()
+const clientsByWorkerURL = new Map<string, MultiplexedRangeWorkerClient>()
 
 /**
- * The range workers open in this page, and the bytes their chunk caches hold.
+ * The live multiplexed range workers this page has open, so a memory readout can ask each for its cache.
+ */
+const liveClients = new Set<MultiplexedRangeWorkerClient>()
+
+/**
+ * Monotonic identifier counter for database handles across all workers in this page.
+ */
+let nextFileID = 0
+
+/**
+ * The range workers and database handles open in this page, and the bytes their shared chunk cache holds.
  *
  * A worker that fails to answer is counted in `workers` and left out of `cachedBytes`,
  * and `unanswered` counts it, so a partial sum doesn't read as a complete one.
  *
+ * `handles` counts active database handles across the live workers.
  * `restarts` counts the workers this page has replaced after a failure.
  */
 export async function rangeWorkerMemory(): Promise<{
 	workers: number
+	handles: number
 	cachedBytes: number
 	unanswered: number
 	restarts: number
 }> {
 	const clients = [...liveClients]
+	const handles = clients.reduce((sum, client) => sum + client.handleCount, 0)
 	const replies = await Promise.allSettled(clients.map((client) => client.call({ type: "stats" })))
 	let cachedBytes = 0
 	let unanswered = 0
@@ -153,7 +171,7 @@ export async function rangeWorkerMemory(): Promise<{
 		}
 	}
 
-	return { workers: clients.length, cachedBytes, unanswered, restarts: workerRestarts }
+	return { workers: clients.length, handles, cachedBytes, unanswered, restarts: workerRestarts }
 }
 
 /**
@@ -175,7 +193,7 @@ export const RANGE_WORKER_RESTART_WINDOW_MS = 60_000
 /**
  * A range worker failed again after {@link RANGE_WORKER_RESTART_LIMIT} replacements inside the window.
  *
- * The client stops replacing it, and every later call rejects with this error.
+ * The client stops replacing it, and every later call on its handles rejects with this error.
  * `cause` holds the worker's last failure.
  *
  * @public
@@ -207,23 +225,34 @@ interface PendingCall {
 	 * Whether a worker failed while it held this call, and the call was posted again.
 	 */
 	reissued: boolean
+	/**
+	 * Whether this call is an internal replay or cleanup call owned by the client rather than a caller.
+	 */
+	internal: boolean
 }
 
-class RangeWorkerClient implements RangeDatabase {
+function requestFileID(request: RangeWorkerRequest): string | null {
+	return "fileID" in request && typeof request.fileID === "string" ? request.fileID : null
+}
+
+class MultiplexedRangeWorkerClient {
 	readonly #workerURL: string
 	#worker: Worker
 	readonly #pending = new Map<number, PendingCall>()
 	#nextID = 0
 	/**
-	 * The open request the worker answered, replayed to each replacement worker.
-	 *
-	 * A range worker serves one read-only database, and this request determines its whole state.
+	 * Every active handle's `fileID`, from before its `open` completes until its `close()`.
 	 */
-	#opened: RangeWorkerRequest | null = null
+	readonly #handles = new Set<string>()
 	/**
-	 * Whether a replacement worker is opening the database.
+	 * Every `open` request the worker answered for a still-active handle,
+	 * replayed to each replacement worker.
+	 */
+	readonly #openedFiles = new Map<string, OpenRequest>()
+	/**
+	 * Whether a replacement worker is re-opening the active databases.
 	 *
-	 * A query the worker receives before its open finishes fails, so calls wait in `#held`.
+	 * A query the worker receives before its opens finish fails, so calls wait in `#held`.
 	 */
 	#reopening = false
 	#held: PendingCall[] = []
@@ -232,10 +261,10 @@ class RangeWorkerClient implements RangeDatabase {
 	 */
 	#restarts: number[] = []
 	/**
-	 * Why the client stopped: the worker failed before its first open,
-	 * failed past the restart bound, or was closed.
+	 * Why the client stopped: the worker failed before any file opened, failed past
+	 * the restart bound, or its last handle closed.
 	 *
-	 * Every later call rejects with this error.
+	 * Every later call on existing handles rejects with this error.
 	 */
 	#failure: Error | null = null
 
@@ -243,6 +272,10 @@ class RangeWorkerClient implements RangeDatabase {
 		this.#workerURL = workerURL
 		this.#worker = this.#start()
 		liveClients.add(this)
+	}
+
+	get handleCount(): number {
+		return this.#handles.size
 	}
 
 	#start(): Worker {
@@ -274,12 +307,13 @@ class RangeWorkerClient implements RangeDatabase {
 	}
 
 	/**
-	 * Replaces a worker that failed, replays its open, and posts again each call the failed worker held.
+	 * Replaces a worker that failed, replays every active `open`, and posts again
+	 * each call the failed worker held.
 	 *
 	 * The worker answers each call's own failure with a reply, so an `error` event means
 	 * the worker itself failed and its database state is unknown.
 	 *
-	 * Every call is a read of an immutable database, so posting one again is safe.
+	 * Every call is a read of immutable databases, so posting one again is safe.
 	 * A call is posted again once: a call that two workers failed on rejects with the second failure.
 	 */
 	#recover(error: Error): void {
@@ -287,8 +321,8 @@ class RangeWorkerClient implements RangeDatabase {
 
 		this.#pending.clear()
 
-		// A worker that never opened has no state to replay, and the opener reports its failure.
-		if (!this.#opened) {
+		// A worker that never opened a file has no state to replay, and the opener reports its failure.
+		if (!this.#openedFiles.size) {
 			this.#stop(error, interrupted)
 
 			return
@@ -309,8 +343,13 @@ class RangeWorkerClient implements RangeDatabase {
 		workerRestarts++
 
 		for (const call of interrupted) {
-			// The replayed open is the client's own call, and the next replacement replays it again.
-			if (call.request === this.#opened) continue
+			if (call.internal) continue
+
+			if (call.request.type === "close") {
+				call.resolve({ closed: true })
+
+				continue
+			}
 
 			if (call.reissued) {
 				call.reject(error)
@@ -324,21 +363,49 @@ class RangeWorkerClient implements RangeDatabase {
 		this.#worker = this.#start()
 		this.#reopening = true
 
-		this.#post({
-			request: this.#opened,
-			reissued: true,
-			resolve: () => {
-				const held = this.#held
+		const toReopen = [...this.#openedFiles.values()]
+		const generation = this.#worker
+		const replay = { remaining: toReopen.length }
 
-				this.#held = []
-				this.#reopening = false
+		const finishReplayOpen = (fileID: string): void => {
+			if (this.#worker !== generation || this.#failure) return
 
-				for (const call of held) {
-					this.#post(call)
-				}
-			},
-			reject: (openError) => this.#stop(openError, []),
-		})
+			// If a handle closed while its replay was in flight, drop it from the new worker immediately.
+			if (!this.#openedFiles.has(fileID)) {
+				this.#postInternalClose(fileID)
+			}
+
+			replay.remaining--
+
+			if (replay.remaining > 0) return
+
+			const held = this.#held
+
+			this.#held = []
+			this.#reopening = false
+
+			for (const call of held) {
+				this.#post(call)
+			}
+		}
+
+		const failReplayOpen = (openError: Error): void => {
+			if (this.#worker !== generation || this.#failure) return
+
+			this.#stop(openError, [])
+		}
+
+		for (const openRequest of toReopen) {
+			const { fileID } = openRequest
+
+			this.#post({
+				request: openRequest,
+				reissued: true,
+				internal: true,
+				resolve: () => finishReplayOpen(fileID),
+				reject: failReplayOpen,
+			})
+		}
 	}
 
 	/**
@@ -348,13 +415,23 @@ class RangeWorkerClient implements RangeDatabase {
 		const held = this.#held
 
 		this.#failure = error
+		this.#pending.clear()
 		this.#held = []
 		this.#reopening = false
+		this.#openedFiles.clear()
+		this.#handles.clear()
 		liveClients.delete(this)
+
+		if (clientsByWorkerURL.get(this.#workerURL) === this) {
+			clientsByWorkerURL.delete(this.#workerURL)
+		}
+
 		this.#worker.terminate()
 
 		for (const call of [...calls, ...held]) {
-			call.reject(error)
+			if (!call.internal) {
+				call.reject(error)
+			}
 		}
 	}
 
@@ -365,6 +442,16 @@ class RangeWorkerClient implements RangeDatabase {
 		this.#worker.postMessage({ ...call.request, id } as RangeWorkerCall)
 	}
 
+	#postInternalClose(fileID: string): void {
+		this.#post({
+			request: { type: "close", fileID },
+			reissued: true,
+			internal: true,
+			resolve: () => {},
+			reject: () => {},
+		})
+	}
+
 	call<Request extends RangeWorkerRequest>(request: Request): Promise<RangeWorkerResults[Request["type"]]> {
 		const reply = new Promise<unknown>((resolve, reject) => {
 			if (this.#failure) {
@@ -373,7 +460,7 @@ class RangeWorkerClient implements RangeDatabase {
 				return
 			}
 
-			const call: PendingCall = { request, resolve, reject, reissued: false }
+			const call: PendingCall = { request, resolve, reject, reissued: false, internal: false }
 
 			if (this.#reopening) {
 				this.#held.push(call)
@@ -385,44 +472,118 @@ class RangeWorkerClient implements RangeDatabase {
 		})
 
 		// The worker answers each request type with that type's result.
-		const answered = reply as Promise<RangeWorkerResults[Request["type"]]>
+		return reply as Promise<RangeWorkerResults[Request["type"]]>
+	}
 
-		if (request.type !== "open") return answered
+	async openHandle(request: Omit<OpenRequest, "fileID">): Promise<RangeDatabaseHandle> {
+		const fileID = `f${++nextFileID}`
+		const openRequest: OpenRequest = { ...request, fileID }
 
-		return answered.then((result) => {
-			this.#opened = request
+		this.#handles.add(fileID)
 
-			return result
-		})
+		const handle = new RangeDatabaseHandle(this, fileID)
+
+		try {
+			await this.call(openRequest)
+
+			if (!this.#handles.has(fileID)) {
+				throw new Error("The range database is closed")
+			}
+
+			this.#openedFiles.set(fileID, openRequest)
+
+			return handle
+		} catch (error) {
+			handle.close()
+			throw error
+		}
+	}
+
+	closeFile(fileID: string): void {
+		if (!this.#handles.delete(fileID)) return
+
+		this.#openedFiles.delete(fileID)
+
+		const closedError = new Error("The range database is closed")
+
+		for (const [id, call] of this.#pending) {
+			if (!call.internal && requestFileID(call.request) === fileID) {
+				this.#pending.delete(id)
+				call.reject(closedError)
+			}
+		}
+
+		const remainingHeld: PendingCall[] = []
+
+		for (const call of this.#held) {
+			if (!call.internal && requestFileID(call.request) === fileID) {
+				call.reject(closedError)
+			} else {
+				remainingHeld.push(call)
+			}
+		}
+
+		this.#held = remainingHeld
+
+		if (!this.#handles.size) {
+			if (!this.#failure) {
+				this.#stop(closedError, [...this.#pending.values()])
+			}
+
+			return
+		}
+
+		if (!this.#failure && !this.#reopening) {
+			this.#postInternalClose(fileID)
+		}
+	}
+}
+
+class RangeDatabaseHandle implements RangeDatabase {
+	readonly #client: MultiplexedRangeWorkerClient
+	readonly #fileID: string
+	#closed = false
+
+	constructor(client: MultiplexedRangeWorkerClient, fileID: string) {
+		this.#client = client
+		this.#fileID = fileID
 	}
 
 	query<Row = Record<string, SQLValue>>(sql: string, parameters: readonly SQLValue[] = []): Promise<Row[]> {
-		return this.call({ type: "query", sql, parameters }) as Promise<Row[]>
+		if (this.#closed) return Promise.reject(new Error("The range database is closed"))
+
+		return this.#client.call({ type: "query", fileID: this.#fileID, sql, parameters }) as Promise<Row[]>
 	}
 
 	async bytesRead(): Promise<number> {
-		const stats: RangeStats = await this.call({ type: "stats" })
+		if (this.#closed) throw new Error("The range database is closed")
+
+		const stats: RangeStats = await this.#client.call({ type: "stats", fileID: this.#fileID })
 
 		return stats.bytes
 	}
 
-	terminate(): void {
-		liveClients.delete(this)
-		this.#worker.terminate()
-	}
-
 	close(): void {
-		if (this.#failure) return
+		if (this.#closed) return
 
-		const interrupted = [...this.#pending.values()]
-
-		this.#pending.clear()
-		this.#stop(new Error("The range database is closed"), interrupted)
+		this.#closed = true
+		this.#client.closeFile(this.#fileID)
 	}
 }
 
 function runtimeBase(runtimeBaseURL: string): URL {
 	return new URL(runtimeBaseURL.endsWith("/") ? runtimeBaseURL : `${runtimeBaseURL}/`, globalThis.location.href)
+}
+
+function sharedClientFor(workerURL: string): MultiplexedRangeWorkerClient {
+	let client = clientsByWorkerURL.get(workerURL)
+
+	if (!client) {
+		client = new MultiplexedRangeWorkerClient(workerURL)
+		clientsByWorkerURL.set(workerURL, client)
+	}
+
+	return client
 }
 
 /**
@@ -434,23 +595,23 @@ function runtimeBase(runtimeBaseURL: string): URL {
  */
 export async function openWholeDatabase(databaseURL: string, runtimeBaseURL: string): Promise<RangeDatabase> {
 	const base = runtimeBase(runtimeBaseURL)
-	const client = new RangeWorkerClient(new URL(RANGE_WORKER_FILE, base).href)
+	const client = sharedClientFor(new URL(RANGE_WORKER_FILE, base).href)
+
+	const handle = await client.openHandle({
+		type: "open",
+		strategy: "whole",
+		databaseURL: new URL(databaseURL, globalThis.location.href).href,
+		runtimeModuleURL: new URL(SQLITE_RUNTIME_MODULE_FILE, base).href,
+		chunkSize: 0,
+		chunkCacheBytes: 0,
+	})
 
 	try {
-		await client.call({
-			type: "open",
-			strategy: "whole",
-			databaseURL: new URL(databaseURL, globalThis.location.href).href,
-			runtimeModuleURL: new URL(SQLITE_RUNTIME_MODULE_FILE, base).href,
-			chunkSize: 0,
-			chunkCacheBytes: 0,
-		})
+		await handle.query("SELECT count(*) FROM sqlite_master")
 
-		await client.query("SELECT count(*) FROM sqlite_master")
-
-		return client
+		return handle
 	} catch (error) {
-		client.terminate()
+		handle.close()
 		throw error
 	}
 }
@@ -472,6 +633,8 @@ function isRetriableOpenFailure(error: unknown): boolean {
  *
  * `runtimeBaseURL` is the same-origin directory where the host staged the worker script
  * and the sqlite-wasm runtime.
+ * All databases opened against the same `runtimeBaseURL` share one multiplexed worker
+ * and one shared chunk cache until the last handle closes.
  *
  * If the first open fails in a way {@link isRetriableOpenFailure} recognizes,
  * it retries with a cache-busting query string.
@@ -483,31 +646,32 @@ export async function openRangeDatabase(
 	options: RangeDatabaseOptions = {}
 ): Promise<RangeDatabase> {
 	const base = runtimeBase(runtimeBaseURL)
+	const workerURL = new URL(RANGE_WORKER_FILE, base).href
 
-	const open = async (url: string): Promise<RangeDatabase> => {
-		const client = new RangeWorkerClient(new URL(RANGE_WORKER_FILE, base).href)
+	const openOnce = async (url: string): Promise<RangeDatabase> => {
+		const client = sharedClientFor(workerURL)
+
+		const handle = await client.openHandle({
+			type: "open",
+			strategy: "range",
+			databaseURL: new URL(url, globalThis.location.href).href,
+			runtimeModuleURL: new URL(SQLITE_RUNTIME_MODULE_FILE, base).href,
+			chunkSize: options.chunkSize ?? DEFAULT_CHUNK_SIZE,
+			chunkCacheBytes: options.chunkCacheBytes ?? DEFAULT_CHUNK_CACHE_BYTES,
+		})
 
 		try {
-			await client.call({
-				type: "open",
-				strategy: "range",
-				databaseURL: new URL(url, globalThis.location.href).href,
-				runtimeModuleURL: new URL(SQLITE_RUNTIME_MODULE_FILE, base).href,
-				chunkSize: options.chunkSize ?? DEFAULT_CHUNK_SIZE,
-				chunkCacheBytes: options.chunkCacheBytes ?? DEFAULT_CHUNK_CACHE_BYTES,
-			})
+			await handle.query("SELECT count(*) FROM sqlite_master")
 
-			await client.query("SELECT count(*) FROM sqlite_master")
-
-			return client
+			return handle
 		} catch (error) {
-			client.terminate()
+			handle.close()
 			throw error
 		}
 	}
 
 	try {
-		return await open(databaseURL)
+		return await openOnce(databaseURL)
 	} catch (error) {
 		if (!isRetriableOpenFailure(error)) throw error
 
@@ -517,7 +681,7 @@ export async function openRangeDatabase(
 		// answer is retried at the same URL first.
 		if (WHOLE_FILE_ANSWER.test(String(error))) {
 			try {
-				return await open(databaseURL)
+				return await openOnce(databaseURL)
 			} catch (error_) {
 				if (!isRetriableOpenFailure(error_)) throw error_
 			}
@@ -525,7 +689,7 @@ export async function openRangeDatabase(
 
 		const separator = databaseURL.includes("?") ? "&" : "?"
 
-		return open(`${databaseURL}${separator}cb=${Date.now()}`)
+		return openOnce(`${databaseURL}${separator}cb=${Date.now()}`)
 	}
 }
 

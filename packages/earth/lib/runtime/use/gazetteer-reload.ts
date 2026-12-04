@@ -5,9 +5,12 @@
  *   Hooks that reload one half of the local geocoding stack: the gazetteer while the
  *   classifier stays loaded, or the classifier while the gazetteer stays open.
  *
- *   The gazetteer is a service on the page's scope, and a release bundle only reads it.
- *   A classifier reload therefore finds the gazetteer still open, and a gazetteer
- *   reload is one invalidation of that service.
+ *   `CandidateDatabaseService` owns the shared `candidate.db` handle on the page's scope,
+ *   and a release bundle only reads `CandidateLookupService`.
+ *   A classifier reload therefore finds the gazetteer still open.
+ *
+ *   A gazetteer reload invalidates `CandidateDatabaseService`, so `CandidateLookupService`
+ *   and `GazetteerService` reopen together.
  */
 
 import type { AssetsLoadContext } from "@mailwoman/react"
@@ -15,12 +18,38 @@ import type { ServiceRegistry } from "async-init"
 import type { ReleaseAssets } from "mailwoman/browser-runtime/load-assets"
 import { loadReleaseAssets } from "mailwoman/browser-runtime/load-assets"
 import type { ReleaseInfo } from "mailwoman/browser-runtime/manifest"
-import { useCallback } from "react"
+import { useCallback, useEffect, useRef } from "react"
 
 import { HeavyPhase } from "#memory/crash-guard"
 import { reportModelBytes } from "#memory/ledger"
 import { guardHeavyPhase } from "#memory/profile"
-import { CandidateLookupService, reopenCandidateLookup } from "#runtime/page-services"
+import { CandidateLookupService, createPageScope, reopenCandidateLookup } from "#runtime/page-services"
+
+/**
+ * Owns a lazily created page service scope for `sqliteRuntimeBaseURL`.
+ *
+ * Disposes that scope when `sqliteRuntimeBaseURL` changes or the caller unmounts.
+ *
+ * When `shared` is passed, the caller's shared scope is returned and left for its owner to dispose.
+ */
+export function usePageScope(sqliteRuntimeBaseURL: string, shared?: () => ServiceRegistry): () => ServiceRegistry {
+	const ownedRef = useRef<ServiceRegistry | null>(null)
+
+	useEffect(
+		() => () => {
+			const scope = ownedRef.current
+
+			ownedRef.current = null
+			void scope?.dispose()
+		},
+		[sqliteRuntimeBaseURL]
+	)
+
+	return useCallback(
+		(): ServiceRegistry => shared?.() ?? (ownedRef.current ??= createPageScope(sqliteRuntimeBaseURL)),
+		[shared, sqliteRuntimeBaseURL]
+	)
+}
 
 /**
  * The release loader the page's runtime hands to `useReleaseRuntime`.

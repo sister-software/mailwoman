@@ -2,16 +2,17 @@
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
 /**
- * The dedicated-worker script behind `openRangeDatabase`.
+ * The shared worker script behind `openRangeDatabase` and `openWholeDatabase`.
  *
- * It registers a read-only SQLite VFS whose file is one remote database, read by HTTP
- * range requests, and answers the messages in `worker-protocol.ts`.
+ * It registers one read-only SQLite VFS (`http-range`) that multiplexes every open remote
+ * database by `fileID`, shares one global chunk LRU cache across all range-opened files,
+ * keeps per-file prepared statement caches, and answers the messages in `worker-protocol.ts`.
  *
  * A host stages the compiled script beside the sqlite-wasm runtime and the page loads it by URL.
  * The script therefore has type-only imports: a runtime import would name a file the host never staged.
  *
- * SQLite calls `xRead` synchronously, so each range request is a synchronous
- * `XMLHttpRequest`, which browsers permit inside a worker.
+ * SQLite calls `xRead` synchronously, so each range request after the initial open probe
+ * is a synchronous `XMLHttpRequest`, which browsers permit inside a worker.
  */
 
 import type { Database, PreparedStatement, Sqlite3Static } from "@sqlite.org/sqlite-wasm"
@@ -23,7 +24,7 @@ const VFS_NAME = "http-range"
 const MAX_PATHNAME_BYTES = 1024
 
 /**
- * The number of prepared statements kept between queries.
+ * The number of prepared statements kept per open database between queries.
  *
  * The lookups issue a fixed set of statement texts, so this bound is reached only
  * by statements whose `IN (…)` list varies in length.
@@ -31,37 +32,119 @@ const MAX_PATHNAME_BYTES = 1024
 const STATEMENT_CACHE_LIMIT = 64
 
 /**
- * The one remote file this worker serves, with the chunks fetched so far.
+ * Default cap on total chunk bytes held in memory across every open range-read database (64 MiB).
+ */
+const DEFAULT_CHUNK_CACHE_BYTES = 64 * 1024 * 1024
+
+const UINT32_RANGE = 2 ** 32
+
+/**
+ * One remote file registered in this worker, with its HTTP read counters.
  */
 interface RemoteFile {
+	fileID: string
 	url: string
 	chunkSize: number
 
 	/**
-	 * The file's length in bytes, read from the first response's `Content-Range`.
+	 * The file's length in bytes, read from the first response's `Content-Range` or whole-file body.
 	 */
 	size: number
-
-	/**
-	 * The chunks in memory, least recently read first.
-	 *
-	 * A `Map` iterates in insertion order, so a read moves its chunk to the end
-	 * by deleting and re-inserting it.
-	 */
-	chunks: Map<number, Uint8Array>
-
-	/**
-	 * The bytes held in `chunks`, kept at or below `maxCachedBytes`.
-	 */
-	cachedBytes: number
-	maxCachedBytes: number
 	requests: number
 	bytes: number
 }
 
-let remote: RemoteFile | null = null
-let database: Database | null = null
-const statements = new Map<string, PreparedStatement>()
+/**
+ * One open SQLite database inside the worker, keyed by `fileID`.
+ */
+interface OpenDatabase {
+	remote: RemoteFile
+	database: Database
+	statements: Map<string, PreparedStatement>
+	virtualPath: string | null
+}
+
+let sqlite3Promise: Promise<Sqlite3Static> | null = null
+let vfsInstalled = false
+
+/**
+ * Global chunk LRU across all range-opened files, keyed by `${fileID}:${chunkIndex}`,
+ * least recently read first.
+ *
+ * A `Map` iterates in insertion order, so a hit moves its key to the end by deleting and re-inserting it.
+ */
+const sharedChunks = new Map<string, Uint8Array>()
+let sharedCachedBytes = 0
+let maxSharedCachedBytes = DEFAULT_CHUNK_CACHE_BYTES
+
+/**
+ * Virtual VFS path (`${fileID}.db`) to remote file metadata for `xOpen`.
+ */
+const registeredFiles = new Map<string, RemoteFile>()
+
+/**
+ * Open SQLite VFS `sqlite3_file*` pointers mapped to the remote file they read.
+ */
+const openVFSHandles = new Map<number, RemoteFile>()
+
+/**
+ * Active databases keyed by `fileID`.
+ */
+const openFiles = new Map<string, OpenDatabase>()
+
+/**
+ * `fileID`s whose `open` is awaiting network or WASM initialization.
+ */
+const openingFiles = new Set<string>()
+
+/**
+ * `fileID`s closed while their `open` was still awaiting I/O.
+ */
+const cancelledOpens = new Set<string>()
+
+function virtualPathFor(fileID: string): string {
+	return `${fileID}.db`
+}
+
+function chunkCacheKey(fileID: string, index: number): string {
+	return `${fileID}:${index}`
+}
+
+function evictSharedChunks(keepKey?: string): void {
+	for (const [oldestKey, oldest] of sharedChunks) {
+		if (sharedCachedBytes <= maxSharedCachedBytes) break
+
+		if (oldestKey === keepKey) continue
+
+		sharedChunks.delete(oldestKey)
+		sharedCachedBytes -= oldest.byteLength
+	}
+}
+
+function cacheChunk(fileID: string, index: number, chunk: Uint8Array): void {
+	const key = chunkCacheKey(fileID, index)
+	const existing = sharedChunks.get(key)
+
+	if (existing) {
+		sharedCachedBytes -= existing.byteLength
+		sharedChunks.delete(key)
+	}
+
+	sharedChunks.set(key, chunk)
+	sharedCachedBytes += chunk.byteLength
+	evictSharedChunks(key)
+}
+
+function purgeFileChunks(fileID: string): void {
+	const prefix = `${fileID}:`
+
+	for (const [key, chunk] of sharedChunks) {
+		if (!key.startsWith(prefix)) continue
+
+		sharedChunks.delete(key)
+		sharedCachedBytes -= chunk.byteLength
+	}
+}
 
 function fetchRange(file: RemoteFile, start: number, end: number): Uint8Array {
 	const request = new XMLHttpRequest()
@@ -142,21 +225,22 @@ function acceptRange(
 }
 
 /**
- * Returns chunk `index` of the file, fetching it when it isn't in memory.
+ * Returns chunk `index` of `file`, fetching it when absent from the shared LRU.
  *
  * Every request covers one whole chunk at an offset that's a multiple of the chunk size, so the same
  * read always produces the same `Range` header and an HTTP or service-worker cache can answer it.
  *
- * A fetched chunk goes in memory, and the least recently read chunks leave
- * until the bytes held fit `maxCachedBytes`.
+ * A fetched chunk enters the shared LRU, and the least recently read chunks across all
+ * open files leave until `sharedCachedBytes` fits `maxSharedCachedBytes`.
  * The chunk this call fetched always stays, so one read never fetches the same chunk twice.
  */
 function chunkAt(file: RemoteFile, index: number): Uint8Array {
-	const held = file.chunks.get(index)
+	const key = chunkCacheKey(file.fileID, index)
+	const held = sharedChunks.get(key)
 
 	if (held) {
-		file.chunks.delete(index)
-		file.chunks.set(index, held)
+		sharedChunks.delete(key)
+		sharedChunks.set(key, held)
 
 		return held
 	}
@@ -164,15 +248,7 @@ function chunkAt(file: RemoteFile, index: number): Uint8Array {
 	const start = index * file.chunkSize
 	const chunk = fetchRange(file, start, start + file.chunkSize - 1)
 
-	file.chunks.set(index, chunk)
-	file.cachedBytes += chunk.byteLength
-
-	for (const [oldestIndex, oldest] of file.chunks) {
-		if (file.cachedBytes <= file.maxCachedBytes || oldestIndex === index) break
-
-		file.chunks.delete(oldestIndex)
-		file.cachedBytes -= oldest.byteLength
-	}
+	cacheChunk(file.fileID, index, chunk)
 
 	return chunk
 }
@@ -186,14 +262,13 @@ function structMembers(struct: object): Record<string, unknown> {
 	return struct as Record<string, unknown>
 }
 
-const UINT32_RANGE = 2 ** 32
+function ensureRangeVFS(sqlite3: Sqlite3Static): void {
+	if (vfsInstalled) return
 
-function installRangeVFS(sqlite3: Sqlite3Static, file: RemoteFile): void {
 	const { capi, wasm } = sqlite3
 	const ioMethods = new capi.sqlite3_io_methods()
 	const vfs = new capi.sqlite3_vfs()
 	const defaultVFS = new capi.sqlite3_vfs(capi.sqlite3_vfs_find(null))
-
 	const fileStruct = new capi.sqlite3_file()
 
 	vfs.$iVersion = 1
@@ -212,7 +287,11 @@ function installRangeVFS(sqlite3: Sqlite3Static, file: RemoteFile): void {
 		io: {
 			struct: ioMethods,
 			methods: {
-				xRead(_file, destination, amount, offset) {
+				xRead(filePointer, destination, amount, offset) {
+					const file = openVFSHandles.get(Number(filePointer))
+
+					if (!file) return capi.SQLITE_IOERR_READ
+
 					try {
 						// The offset arrives as a BigInt in the 64-bit build this package loads.
 						let position = Number(offset)
@@ -244,7 +323,11 @@ function installRangeVFS(sqlite3: Sqlite3Static, file: RemoteFile): void {
 						return capi.SQLITE_IOERR_READ
 					}
 				},
-				xFileSize(_file, sizeOut) {
+				xFileSize(filePointer, sizeOut) {
+					const file = openVFSHandles.get(Number(filePointer))
+
+					if (!file) return capi.SQLITE_IOERR_FSTAT
+
 					// The size is a little-endian `i64`, written as its low and high 32-bit halves.
 					wasm.poke(sizeOut, file.size % UINT32_RANGE, "i32")
 					wasm.poke(Number(sizeOut) + 4, Math.floor(file.size / UINT32_RANGE), "i32")
@@ -256,7 +339,11 @@ function installRangeVFS(sqlite3: Sqlite3Static, file: RemoteFile): void {
 
 					return capi.SQLITE_OK
 				},
-				xClose: () => capi.SQLITE_OK,
+				xClose(filePointer) {
+					openVFSHandles.delete(Number(filePointer))
+
+					return capi.SQLITE_OK
+				},
 				xLock: () => capi.SQLITE_OK,
 				xUnlock: () => capi.SQLITE_OK,
 				xSync: () => capi.SQLITE_OK,
@@ -271,11 +358,17 @@ function installRangeVFS(sqlite3: Sqlite3Static, file: RemoteFile): void {
 			struct: vfs,
 			name: VFS_NAME,
 			methods: {
-				xOpen(_vfs, _name, filePointer, _flags, flagsOut) {
+				xOpen(_vfs, name, filePointer, _flags, flagsOut) {
+					const path = (wasm.cstrToJs(name) ?? "").replace(/^\/+/u, "")
+					const file = registeredFiles.get(path)
+
+					if (!file) return capi.SQLITE_CANTOPEN
+
 					const opened = new capi.sqlite3_file(filePointer)
 
 					opened.$pMethods = ioMethods.pointer
 					opened.dispose()
+					openVFSHandles.set(Number(filePointer), file)
 
 					if (flagsOut) {
 						wasm.poke(flagsOut, capi.SQLITE_OPEN_READONLY, "i32")
@@ -283,7 +376,7 @@ function installRangeVFS(sqlite3: Sqlite3Static, file: RemoteFile): void {
 
 					return capi.SQLITE_OK
 				},
-				// The database is opened immutable, so SQLite asks only whether a journal exists.
+				// Every database is opened immutable, so SQLite asks only whether a journal exists.
 				// None does.
 				xAccess(_vfs, _name, _flags, resultOut) {
 					wasm.poke(resultOut, 0, "i32")
@@ -298,6 +391,28 @@ function installRangeVFS(sqlite3: Sqlite3Static, file: RemoteFile): void {
 			},
 		},
 	})
+
+	vfsInstalled = true
+}
+
+function loadSQLite3(runtimeModuleURL: string): Promise<Sqlite3Static> {
+	if (!sqlite3Promise) {
+		sqlite3Promise = (async () => {
+			const { default: initialize } = (await import(
+				/* @vite-ignore */ /* webpackIgnore: true */ runtimeModuleURL
+			)) as typeof import("@sqlite.org/sqlite-wasm")
+
+			return (initialize as (options: Record<string, unknown>) => Promise<Sqlite3Static>)({
+				print: () => {},
+				printErr: (message: string) => console.error("[sqlite-wasm]", message),
+			})
+		})().catch((error: unknown) => {
+			sqlite3Promise = null
+			throw error
+		})
+	}
+
+	return sqlite3Promise
 }
 
 async function fetchWhole(url: string): Promise<Uint8Array> {
@@ -340,81 +455,109 @@ function openInMemory(sqlite3: Sqlite3Static, bytes: Uint8Array): Database {
 	return db
 }
 
-async function open(request: Extract<RangeWorkerCall, { type: "open" }>): Promise<RangeWorkerResults["open"]> {
-	// One worker serves one database.
-	// A second open would replace `database` under statements prepared against the first one,
-	// so the client starts a new worker for another file.
-	if (remote || database) throw new Error("The range worker already has a database open")
+async function openDatabase(request: Extract<RangeWorkerCall, { type: "open" }>): Promise<RangeWorkerResults["open"]> {
+	const { fileID } = request
 
-	const { default: initialize } = (await import(
-		/* @vite-ignore */ /* webpackIgnore: true */ request.runtimeModuleURL
-	)) as typeof import("@sqlite.org/sqlite-wasm")
-
-	const sqlite3 = await (initialize as (options: Record<string, unknown>) => Promise<Sqlite3Static>)({
-		print: () => {},
-		printErr: (message: string) => console.error("[sqlite-wasm]", message),
-	})
-
-	const file: RemoteFile = {
-		url: request.databaseURL,
-		chunkSize: request.chunkSize,
-		size: 0,
-		chunks: new Map(),
-		cachedBytes: 0,
-		maxCachedBytes: request.chunkCacheBytes,
-		requests: 0,
-		bytes: 0,
+	if (openFiles.has(fileID) || openingFiles.has(fileID)) {
+		throw new Error(`Range database ${fileID} is already open`)
 	}
 
-	if (request.strategy === "whole") {
-		const bytes = await fetchWhole(request.databaseURL)
+	openingFiles.add(fileID)
 
-		// One request, counted at the decompressed size.
-		file.size = bytes.byteLength
-		file.requests = 1
-		file.bytes = bytes.byteLength
+	try {
+		const sqlite3 = await loadSQLite3(request.runtimeModuleURL)
 
-		remote = file
-		database = openInMemory(sqlite3, bytes)
+		const file: RemoteFile = {
+			fileID,
+			url: request.databaseURL,
+			chunkSize: request.chunkSize,
+			size: 0,
+			requests: 0,
+			bytes: 0,
+		}
+
+		if (request.strategy === "whole") {
+			const bytes = await fetchWhole(request.databaseURL)
+
+			if (cancelledOpens.delete(fileID)) {
+				return { sqliteVersion: sqlite3.capi.sqlite3_libversion() }
+			}
+
+			// One request, counted at the decompressed size.
+			file.size = bytes.byteLength
+			file.requests = 1
+			file.bytes = bytes.byteLength
+
+			const database = openInMemory(sqlite3, bytes)
+
+			openFiles.set(fileID, { remote: file, database, statements: new Map(), virtualPath: null })
+
+			return { sqliteVersion: sqlite3.capi.sqlite3_libversion() }
+		}
+
+		// The first chunk holds the database header, and its response gives the file's length.
+		const first = await fetchFirstRange(file, file.chunkSize - 1)
+
+		if (cancelledOpens.delete(fileID)) {
+			return { sqliteVersion: sqlite3.capi.sqlite3_libversion() }
+		}
+
+		maxSharedCachedBytes = request.chunkCacheBytes
+		cacheChunk(fileID, 0, first)
+		ensureRangeVFS(sqlite3)
+
+		const virtualPath = virtualPathFor(fileID)
+
+		registeredFiles.set(virtualPath, file)
+
+		let database: Database
+
+		try {
+			database = new sqlite3.oo1.DB(`file:${virtualPath}?immutable=1`, "r", VFS_NAME)
+		} catch (error) {
+			registeredFiles.delete(virtualPath)
+			purgeFileChunks(fileID)
+			throw error
+		}
+
+		openFiles.set(fileID, { remote: file, database, statements: new Map(), virtualPath })
 
 		return { sqliteVersion: sqlite3.capi.sqlite3_libversion() }
+	} finally {
+		openingFiles.delete(fileID)
+		cancelledOpens.delete(fileID)
 	}
-
-	// The first chunk holds the database header, and its response gives the file's length.
-	const first = await fetchFirstRange(file, file.chunkSize - 1)
-
-	file.chunks.set(0, first)
-	file.cachedBytes += first.byteLength
-	installRangeVFS(sqlite3, file)
-
-	remote = file
-	database = new sqlite3.oo1.DB("file:remote.db?immutable=1", "r", VFS_NAME)
-
-	return { sqliteVersion: sqlite3.capi.sqlite3_libversion() }
 }
 
-function prepared(sql: string): PreparedStatement {
-	if (!database) throw new Error("The range database is not open")
+function prepared(entry: OpenDatabase, sql: string): PreparedStatement {
+	let statement = entry.statements.get(sql)
 
-	let statement = statements.get(sql)
+	if (statement) {
+		entry.statements.delete(sql)
+		entry.statements.set(sql, statement)
 
-	if (statement) return statement
-
-	if (statements.size >= STATEMENT_CACHE_LIMIT) {
-		const [oldestSQL, oldest] = statements.entries().next().value!
-
-		oldest.finalize()
-		statements.delete(oldestSQL)
+		return statement
 	}
 
-	statement = database.prepare(sql)
-	statements.set(sql, statement)
+	if (entry.statements.size >= STATEMENT_CACHE_LIMIT) {
+		const [oldestSQL, oldest] = entry.statements.entries().next().value!
+
+		oldest.finalize()
+		entry.statements.delete(oldestSQL)
+	}
+
+	statement = entry.database.prepare(sql)
+	entry.statements.set(sql, statement)
 
 	return statement
 }
 
-function query(request: Extract<RangeWorkerCall, { type: "query" }>): RangeWorkerResults["query"] {
-	const statement = prepared(request.sql)
+function queryDatabase(request: Extract<RangeWorkerCall, { type: "query" }>): RangeWorkerResults["query"] {
+	const entry = openFiles.get(request.fileID)
+
+	if (!entry) throw new Error(`The range database ${request.fileID} is not open`)
+
+	const statement = prepared(entry, request.sql)
 	const rows: Record<string, SQLValue>[] = []
 
 	try {
@@ -432,14 +575,76 @@ function query(request: Extract<RangeWorkerCall, { type: "query" }>): RangeWorke
 	return rows
 }
 
+function closeDatabase(request: Extract<RangeWorkerCall, { type: "close" }>): RangeWorkerResults["close"] {
+	const { fileID } = request
+
+	if (openingFiles.has(fileID)) {
+		cancelledOpens.add(fileID)
+
+		return { closed: true }
+	}
+
+	const entry = openFiles.get(fileID)
+
+	if (!entry) return { closed: false }
+
+	for (const statement of entry.statements.values()) {
+		statement.finalize()
+	}
+
+	entry.statements.clear()
+	entry.database.close()
+	openFiles.delete(fileID)
+
+	if (entry.virtualPath) {
+		registeredFiles.delete(entry.virtualPath)
+	}
+
+	purgeFileChunks(fileID)
+
+	return { closed: true }
+}
+
+function readStats(request: Extract<RangeWorkerCall, { type: "stats" }>): RangeWorkerResults["stats"] {
+	if (request.fileID != null) {
+		const entry = openFiles.get(request.fileID)
+
+		if (!entry) throw new Error(`The range database ${request.fileID} is not open`)
+
+		return {
+			requests: entry.remote.requests,
+			bytes: entry.remote.bytes,
+			cachedBytes: sharedCachedBytes,
+			openFiles: openFiles.size,
+		}
+	}
+
+	let requests = 0
+	let bytes = 0
+
+	for (const entry of openFiles.values()) {
+		requests += entry.remote.requests
+		bytes += entry.remote.bytes
+	}
+
+	return {
+		requests,
+		bytes,
+		cachedBytes: sharedCachedBytes,
+		openFiles: openFiles.size,
+	}
+}
+
 async function answer(call: RangeWorkerCall): Promise<RangeWorkerResults[keyof RangeWorkerResults]> {
 	switch (call.type) {
 		case "open":
-			return open(call)
+			return openDatabase(call)
 		case "query":
-			return query(call)
+			return queryDatabase(call)
+		case "close":
+			return closeDatabase(call)
 		case "stats":
-			return { requests: remote?.requests ?? 0, bytes: remote?.bytes ?? 0, cachedBytes: remote?.cachedBytes ?? 0 }
+			return readStats(call)
 	}
 }
 

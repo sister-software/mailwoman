@@ -60,12 +60,12 @@ const TRIGRAM_LENGTH = 3
 export const NAMED_ROW_LIMIT = 50
 
 /**
- * Opens the browser gazetteer by byte ranges and reads its two code tables and manifest.
+ * Wraps an already-open `candidate.db` handle in a {@link Gazetteer} by reading
+ * its two code tables and manifest.
+ *
+ * The caller retains ownership of `database.close()`.
  */
-export async function openGazetteer(sqliteRuntimeBaseURL: string): Promise<Gazetteer> {
-	const { openEarthRangeDatabase } = await import("#runtime/range-database")
-	const database = await openEarthRangeDatabase(adminGazetteerURL(), sqliteRuntimeBaseURL)
-
+export async function openGazetteerFromDatabase(database: RangeDatabase): Promise<Gazetteer> {
 	const [countries, placetypes, manifest] = await Promise.all([
 		database.query<{ id: number; code: string }>("SELECT id, code FROM country_codes"),
 		database.query<{ id: number; placetype: string }>("SELECT id, placetype FROM placetype_codes"),
@@ -79,6 +79,61 @@ export async function openGazetteer(sqliteRuntimeBaseURL: string): Promise<Gazet
 			placetypes: new Map(placetypes.map((row) => [row.id, row.placetype])),
 		},
 		version: manifest[0]?.version ?? "unknown",
+	}
+}
+
+/**
+ * Opens the browser gazetteer by byte ranges and reads its two code tables and manifest.
+ *
+ * Closes the opened database handle if reading the code tables or manifest fails.
+ */
+export async function openGazetteer(sqliteRuntimeBaseURL: string): Promise<Gazetteer> {
+	const { openEarthRangeDatabase } = await import("#runtime/range-database")
+	const database = await openEarthRangeDatabase(adminGazetteerURL(), sqliteRuntimeBaseURL)
+
+	try {
+		return await openGazetteerFromDatabase(database)
+	} catch (error) {
+		database.close?.()
+		throw error
+	}
+}
+
+/**
+ * Opens a standalone gazetteer for a mounted view and returns a disposer that closes its database handle.
+ *
+ * When the disposer runs while the open is still in flight, the handle is
+ * closed as soon as the open settles.
+ */
+export function mountGazetteer(
+	open: () => Promise<Gazetteer>,
+	callbacks: { onOpen: (gazetteer: Gazetteer) => void; onError: (message: string) => void }
+): () => void {
+	let disposed = false
+	let handle: Gazetteer | null = null
+
+	open().then(
+		(opened) => {
+			if (disposed) {
+				opened.database.close?.()
+
+				return
+			}
+
+			handle = opened
+			callbacks.onOpen(opened)
+		},
+		(error: unknown) => {
+			if (!disposed) {
+				callbacks.onError(error instanceof Error ? error.message : String(error))
+			}
+		}
+	)
+
+	return () => {
+		disposed = true
+		handle?.database.close?.()
+		handle = null
 	}
 }
 
