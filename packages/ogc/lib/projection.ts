@@ -123,7 +123,12 @@ export function placeLabel(candidate: LabeledPlace, ancestorsOf: AncestorsOf | u
 
 	if (ancestorsOf && sprID != null && !isSyntheticPostcodeID(sprID)) {
 		for (const ancestor of ancestorsOf(sprID)) {
-			if (ancestor.placetype !== "country" && ancestor.name && !names.includes(ancestor.name)) {
+			if (
+				ancestor.placetype !== "country" &&
+				ancestor.isPrimary !== false &&
+				ancestor.name &&
+				!names.includes(ancestor.name)
+			) {
 				names.push(ancestor.name)
 			}
 		}

@@ -81,10 +81,11 @@ import type { NameKey } from "#labels/street/normalize"
 /**
  * The deepest chain the sidecar stores per place.
  *
- * WOF containment within the resolvable placetypes (country … microhood) never legitimately exceeds this.
+ * Accommodates multi-county localities and sub-localities inside them without
+ * truncating region or country ancestors.
  * The build drops and counts anything past it as source noise rather than storing it.
  */
-export const MAX_ANCESTOR_DEPTH = 8
+export const MAX_ANCESTOR_DEPTH = 16
 
 /**
  * The closure-row table's name — probed with `hasTable` by the reader, so an artifact
@@ -130,6 +131,11 @@ export interface CandidateAncestorTable {
 	 * `candidate.name_key` and against a query-side fold under one normalizer, by construction.
 	 */
 	parent_name_key: NameKey
+	/**
+	 * `1` for the primary ancestor at its placetype and `0` for additional intersecting
+	 * ancestors at the same placetype, such as a secondary county of White House, TN.
+	 */
+	is_primary: number
 }
 
 /**
@@ -171,6 +177,7 @@ export const CANDIDATE_ANCESTOR_COLUMNS = [
 	"parent_placetype_id",
 	"parent_name",
 	"parent_name_key",
+	"is_primary",
 ] as const
 
 /**
@@ -188,6 +195,7 @@ export async function createCandidateAncestorTable(db: Kysely<CandidateDatabase>
 		.addColumn("parent_placetype_id", "integer", (c) => c.notNull())
 		.addColumn("parent_name", "text", (c) => c.notNull())
 		.addColumn("parent_name_key", "text", (c) => c.notNull())
+		.addColumn("is_primary", "integer", (c) => c.notNull().defaultTo(1))
 		.addPrimaryKeyConstraint("candidate_ancestor_pk", ["spr_id", "depth"])
 		// `without rowid` has no first-class builder. The raw modifier is the idiomatic fallback.
 		.modifyEnd(sql`without rowid`)

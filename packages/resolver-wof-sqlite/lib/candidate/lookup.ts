@@ -161,6 +161,7 @@ export class WOFCandidateTableLookup extends SQLiteLookup<CandidateDatabase> imp
 	readonly #roleSelect: string
 
 	readonly #ancestorsProbe: ReturnType<DatabaseClient["prepare"]> | undefined
+	readonly #hasAncestorPrimary: boolean
 	readonly #ancestorsCache = new Map<number, Ancestor[]>()
 
 	readonly #intervalProbe: ReturnType<DatabaseClient["prepare"]> | undefined
@@ -223,12 +224,16 @@ export class WOFCandidateTableLookup extends SQLiteLookup<CandidateDatabase> imp
 		this.#roleSelect = this.#hasNameRole ? ", name_role" : ""
 
 		if (hasTable(this.database, CANDIDATE_ANCESTOR_TABLE)) {
+			this.#hasAncestorPrimary = hasColumn(this.database, CANDIDATE_ANCESTOR_TABLE, "is_primary")
+
 			this.#ancestorsProbe = this.database.prepare(
-				`SELECT parent_spr_id, parent_placetype_id, parent_name FROM ${CANDIDATE_ANCESTOR_TABLE}` +
-					" WHERE spr_id = ? ORDER BY depth ASC"
+				`SELECT parent_spr_id, parent_placetype_id, parent_name${this.#hasAncestorPrimary ? ", is_primary" : ""}` +
+					` FROM ${CANDIDATE_ANCESTOR_TABLE} WHERE spr_id = ? ORDER BY depth ASC`
 			)
 
 			this.ancestors = (id) => this.#ancestorLineage(id)
+		} else {
+			this.#hasAncestorPrimary = false
 		}
 
 		if (this.#ancestorsProbe && hasTable(this.database, CANDIDATE_INTERVAL_TABLE)) {
@@ -324,16 +329,36 @@ export class WOFCandidateTableLookup extends SQLiteLookup<CandidateDatabase> imp
 
 		if (cached) return cached
 
-		const rows = allRows<Pick<CandidateAncestorTable, "parent_spr_id" | "parent_placetype_id" | "parent_name">>(
-			this.#ancestorsProbe,
-			pid
-		)
+		const rows = allRows<
+			Pick<CandidateAncestorTable, "parent_spr_id" | "parent_placetype_id" | "parent_name"> & {
+				is_primary?: number
+			}
+		>(this.#ancestorsProbe, pid)
 
-		const lineage: Ancestor[] = rows.map((r) => ({
-			id: Number(r.parent_spr_id),
-			placetype: this.#idToPlacetype.get(Number(r.parent_placetype_id)) ?? "",
-			name: String(r.parent_name ?? ""),
-		}))
+		const placetypeCounts = new Map<string, number>()
+
+		if (this.#hasAncestorPrimary) {
+			for (const r of rows) {
+				const placetype = this.#idToPlacetype.get(Number(r.parent_placetype_id)) ?? ""
+				placetypeCounts.set(placetype, (placetypeCounts.get(placetype) ?? 0) + 1)
+			}
+		}
+
+		const lineage: Ancestor[] = rows.map((r) => {
+			const placetype = this.#idToPlacetype.get(Number(r.parent_placetype_id)) ?? ""
+
+			const base: Ancestor = {
+				id: Number(r.parent_spr_id),
+				placetype,
+				name: String(r.parent_name ?? ""),
+			}
+
+			if (this.#hasAncestorPrimary && ((placetypeCounts.get(placetype) ?? 0) > 1 || r.is_primary === 0)) {
+				base.isPrimary = r.is_primary === 1
+			}
+
+			return base
+		})
 
 		this.#ancestorsCache.set(pid, lineage)
 

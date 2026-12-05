@@ -7,8 +7,10 @@
 
 import { isOverturePartID } from "@mailwoman/core/resolver/synthetic-id-ranges"
 import type { DatabaseClient } from "@mailwoman/sqlite/client"
+import type { PathBuilderLike } from "path-ts"
 
 import { placetypeDepth } from "#ancestry"
+import { discoverSecondaryCountyAncestors, type SecondaryCountyOverlap } from "#candidate/ancestors/county-overlaps"
 import {
 	CANDIDATE_ANCESTOR_COLUMNS,
 	CANDIDATE_ANCESTOR_TABLE,
@@ -20,6 +22,7 @@ import {
 import type { PlaceAttrs } from "#candidate/place-attrs"
 import type { CandidateDatabase } from "#candidate/schema"
 import type { WOFDatabase } from "#schema"
+import { hasColumn } from "#sqlite-utils"
 
 interface CountryLookup {
 	overture: Map<number, number | null>
@@ -45,6 +48,13 @@ function indexUniqueCountries(attrs: ReadonlyMap<number, PlaceAttrs>, countryPtI
 	return { overture, rest }
 }
 
+interface AncestorEdge {
+	aid: number
+	apt: string
+	recorded: boolean
+	overlapShare: number
+}
+
 /**
  * Build the ancestors sidecar (closure rows and interval labels) from `ancestors`.
  *
@@ -53,14 +63,25 @@ function indexUniqueCountries(attrs: ReadonlyMap<number, PlaceAttrs>, countryPtI
  *
  * WOF files territories such as Puerto Rico under `dependency` with no `spr` row.
  * A place with a `dependency` edge links to its part's unique `country` row.
+ *
+ * When `boundariesPath` is given, localities whose polygons straddle additional same-region
+ * counties receive those counties as secondary closure rows after the primary county.
  */
 export async function buildAncestorsSidecar(ctx: {
 	src: DatabaseClient<WOFDatabase>
 	out: DatabaseClient<CandidateDatabase>
 	attrs: Map<number, PlaceAttrs>
 	ptID: (pt: string | null) => number
+	boundariesPath?: PathBuilderLike
+	minSecondaryCountyShare?: number
 	progress: (phase: string, message: string) => void
-}): Promise<{ ancestorRows: number; ancestorPlaces: number; intervalPlaces: number }> {
+}): Promise<{
+	ancestorRows: number
+	ancestorPlaces: number
+	intervalPlaces: number
+	secondaryCountyPlaces: number | null
+	secondaryCountyRows: number | null
+}> {
 	const { src, out, attrs, ptID, progress } = ctx
 
 	progress("ancestors", "building containment sidecar (closure rows + interval labels)")
@@ -69,6 +90,58 @@ export async function buildAncestorsSidecar(ctx: {
 
 	const countryPtID = ptID("country")
 	const countriesByPart = indexUniqueCountries(attrs, countryPtID)
+
+	const primaryParentOf = new Map<number, number>()
+
+	if (hasColumn(src, "spr", "parent_id")) {
+		for (const r of src.prepare("SELECT id, parent_id FROM spr WHERE parent_id > 0").iterate()) {
+			const id = Number(r.id)
+
+			if (attrs.has(id)) {
+				primaryParentOf.set(id, Number(r.parent_id))
+			}
+		}
+	}
+
+	let secondaryByLocality: Map<number, SecondaryCountyOverlap[]> | null = null
+	let secondaryCountyPlaces: number | null = null
+	let secondaryCountyRows: number | null = null
+
+	if (ctx.boundariesPath) {
+		const countyPtID = ptID("county")
+		const localityPtID = ptID("locality")
+		const existingCountiesByLocality = new Map<number, Set<number>>()
+
+		for (const r of src
+			.prepare("SELECT id, ancestor_id FROM ancestors WHERE ancestor_placetype = 'county' AND ancestor_id != id")
+			.iterate()) {
+			const id = Number(r.id)
+
+			if (attrs.get(id)?.ptid !== localityPtID) continue
+
+			let set = existingCountiesByLocality.get(id)
+
+			if (!set) {
+				set = new Set()
+				existingCountiesByLocality.set(id, set)
+			}
+
+			set.add(Number(r.ancestor_id))
+		}
+
+		const discovered = discoverSecondaryCountyAncestors({
+			boundariesPath: ctx.boundariesPath,
+			attrs,
+			existingCountiesByLocality,
+			countyPtID,
+			localityPtID,
+			...(typeof ctx.minSecondaryCountyShare === "number" ? { minShare: ctx.minSecondaryCountyShare } : {}),
+		})
+
+		secondaryByLocality = discovered.byLocality
+		secondaryCountyPlaces = discovered.secondaryCountyPlaces
+		secondaryCountyRows = discovered.secondaryCountyRows
+	}
 
 	const resolveDependencyCountry = (id: number): number | null => {
 		const child = attrs.get(id)
@@ -88,7 +161,8 @@ export async function buildAncestorsSidecar(ctx: {
 		`INSERT INTO ${CANDIDATE_ANCESTOR_TABLE} VALUES (${CANDIDATE_ANCESTOR_COLUMNS.map(() => "?").join(", ")})`
 	)
 
-	// One parent per place (the finest containment tier, lowest ancestor id) canonicalizes the interval tree.
+	// One parent per place (finest tier, primary parent first, then lowest ancestor id)
+	// canonicalizes the interval tree.
 	// All parents stay in the closure rows.
 	const canonicalParentOf = new Map<number, number>()
 	const childrenOf = new Map<number, number[]>()
@@ -101,8 +175,9 @@ export async function buildAncestorsSidecar(ctx: {
 
 	// The stream is grouped by child id, so each flush owns one place.
 	let childID = -1
-	let edges: Array<{ aid: number; apt: string }> = []
+	let edges: AncestorEdge[] = []
 	let hasDependency = false
+	const mergedSecondaryIDs = new Set<number>()
 
 	const flush = (): void => {
 		if (childID < 0) return
@@ -111,17 +186,54 @@ export async function buildAncestorsSidecar(ctx: {
 			const countryID = resolveDependencyCountry(childID)
 
 			if (typeof countryID === "number") {
-				edges.push({ aid: countryID, apt: "country" })
+				edges.push({ aid: countryID, apt: "country", recorded: true, overlapShare: 0 })
 
 				dependencyFallbacks++
 			}
 		}
 
+		const seenIDs = new Set<number>()
+
+		edges = edges.filter((edge) => {
+			if (seenIDs.has(edge.aid)) return false
+			seenIDs.add(edge.aid)
+
+			return true
+		})
+
+		const secondary = secondaryByLocality?.get(childID)
+
+		if (secondary) {
+			mergedSecondaryIDs.add(childID)
+
+			for (const overlap of secondary) {
+				if (!seenIDs.has(overlap.countyID) && attrs.has(overlap.countyID)) {
+					edges.push({
+						aid: overlap.countyID,
+						apt: "county",
+						recorded: false,
+						overlapShare: overlap.exclusiveShare,
+					})
+
+					seenIDs.add(overlap.countyID)
+				}
+			}
+		}
+
 		if (!edges.length) return
 
-		// Deterministic nearest-first: containment depth descending, then ancestor id ascending,
-		// matching the FTS backend's `ancestorLineage` ordering across rebuilds.
-		edges.sort((a, b) => placetypeDepth(b.apt) - placetypeDepth(a.apt) || a.aid - b.aid)
+		const primaryParent = primaryParentOf.get(childID)
+
+		// Sort nearest-first by placetype depth, then recorded edges before polygon-discovered
+		// counties, WOF `parent_id` first, descending overlap share, and ascending ancestor id.
+		edges.sort(
+			(a, b) =>
+				placetypeDepth(b.apt) - placetypeDepth(a.apt) ||
+				Number(b.recorded) - Number(a.recorded) ||
+				Number(b.aid === primaryParent) - Number(a.aid === primaryParent) ||
+				b.overlapShare - a.overlapShare ||
+				a.aid - b.aid
+		)
 
 		if (edges.length > MAX_ANCESTOR_DEPTH) {
 			edges = edges.slice(0, MAX_ANCESTOR_DEPTH)
@@ -129,10 +241,14 @@ export async function buildAncestorsSidecar(ctx: {
 
 		ancestorPlaces++
 
+		const seenPlacetypes = new Set<string>()
+
 		for (const [i, edge] of edges.entries()) {
 			const parent = attrs.get(edge.aid)!
+			const isPrimary = seenPlacetypes.has(edge.apt) ? 0 : 1
+			seenPlacetypes.add(edge.apt)
 
-			insAncestor.run(childID, i + 1, edge.aid, ptID(edge.apt), parent.name, parent.pkey)
+			insAncestor.run(childID, i + 1, edge.aid, ptID(edge.apt), parent.name, parent.pkey, isPrimary)
 
 			ancestorRows++
 		}
@@ -195,10 +311,22 @@ export async function buildAncestorsSidecar(ctx: {
 			continue
 		}
 
-		edges.push({ aid, apt })
+		edges.push({ aid, apt, recorded: true, overlapShare: 0 })
 	}
 
 	flush()
+
+	// Emit polygon-discovered county edges for any locality that had no rows in `ancestors`.
+	if (secondaryByLocality) {
+		for (const locID of secondaryByLocality.keys()) {
+			if (mergedSecondaryIDs.has(locID) || !attrs.has(locID)) continue
+			childID = locID
+			edges = []
+			hasDependency = false
+			flush()
+		}
+	}
+
 	out.exec("COMMIT")
 
 	// Interval labels are a pre/post-order DFS over the canonical-parent forest, with root
@@ -266,6 +394,9 @@ export async function buildAncestorsSidecar(ctx: {
 		"ancestors",
 		`${ancestorRows.toLocaleString()} closure rows across ${ancestorPlaces.toLocaleString()} places; ` +
 			`${preOf.size.toLocaleString()} interval labels` +
+			(secondaryCountyRows != null
+				? `; ${secondaryCountyRows.toLocaleString()} secondary county rows across ${secondaryCountyPlaces!.toLocaleString()} multi-county localities`
+				: "") +
 			(dependencyFallbacks
 				? `; ${dependencyFallbacks.toLocaleString()} dependency ancestors resolved to territory country rows`
 				: "") +
@@ -273,5 +404,11 @@ export async function buildAncestorsSidecar(ctx: {
 			(cycleSkipped ? `; ${cycleSkipped.toLocaleString()} places skipped (canonical-parent cycle)` : "")
 	)
 
-	return { ancestorRows, ancestorPlaces, intervalPlaces: preOf.size }
+	return {
+		ancestorRows,
+		ancestorPlaces,
+		intervalPlaces: preOf.size,
+		secondaryCountyPlaces,
+		secondaryCountyRows,
+	}
 }

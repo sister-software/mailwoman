@@ -242,7 +242,7 @@ export function stageExtractRows(ctx: {
 	)
 
 	const regionChain = out.prepare(
-		`SELECT depth, parent_spr_id, parent_placetype_id, parent_name, parent_name_key FROM ${CANDIDATE_ANCESTOR_TABLE} WHERE spr_id = ? ORDER BY depth`
+		`SELECT depth, parent_spr_id, parent_placetype_id, parent_name, parent_name_key, is_primary FROM ${CANDIDATE_ANCESTOR_TABLE} WHERE spr_id = ? ORDER BY depth`
 	)
 
 	const hasSource = extractPlacetype === "postalcode" && sprHasSourceColumn(pc)
@@ -341,7 +341,7 @@ export function stageExtractRows(ctx: {
 			if (rid !== 0) {
 				const region = ctx.attrs!.get(rid)!
 
-				insAncestor.run(id, 1, rid, region.ptid, region.name, region.pkey)
+				insAncestor.run(id, 1, rid, region.ptid, region.name, region.pkey, 1)
 
 				scoped++
 
@@ -354,7 +354,8 @@ export function stageExtractRows(ctx: {
 						Number(link.parent_spr_id),
 						Number(link.parent_placetype_id),
 						String(link.parent_name ?? ""),
-						String(link.parent_name_key ?? "")
+						String(link.parent_name_key ?? ""),
+						Number(link.is_primary ?? 1)
 					)
 
 					ancestorRows++

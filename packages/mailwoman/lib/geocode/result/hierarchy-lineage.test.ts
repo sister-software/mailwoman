@@ -99,6 +99,28 @@ describe("annotateHierarchyLineage (#1731)", () => {
 		expect(entries[1]!.in_winner_lineage).toBe(true)
 	})
 
+	it("vouches for both primary and secondary counties of a multi-county locality (#2128)", () => {
+		const whiteHouse = entry("wof:101722987")
+		const sumner = entry("wof:102086357")
+		const tennessee = entry("wof:85688701")
+
+		annotateHierarchyLineage([whiteHouse, sumner, tennessee], {
+			placeID: "wof:101722987",
+			metadata: {
+				ancestors: [
+					{ id: 102_086_381, placetype: "county", name: "Robertson", isPrimary: true },
+					{ id: 102_086_357, placetype: "county", name: "Sumner", isPrimary: false },
+					{ id: 85_688_701, placetype: "region", name: "Tennessee" },
+					{ id: 85_633_793, placetype: "country", name: "United States" },
+				],
+			},
+		})
+
+		expect(whiteHouse.in_winner_lineage).toBe(true)
+		expect(sumner.in_winner_lineage).toBe(true)
+		expect(tennessee.in_winner_lineage).toBe(true)
+	})
+
 	it("never grades a place-less entry (the street-register locality unshift)", () => {
 		const registerLocality = entry()
 		const region = entry("wof:85688543")

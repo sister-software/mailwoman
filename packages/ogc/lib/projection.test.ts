@@ -259,6 +259,35 @@ describe("geocodeSearchHits", () => {
 		expect(hits.map(({ displayName }) => displayName)).toEqual(["75008, Estonia", "75008, France", "75008, Sweden"])
 	})
 
+	test("omits secondary ancestors from place labels for multi-county localities (#2128)", () => {
+		const whiteHouse = {
+			...CAMDEN_NJ,
+			name: "White House",
+			placeID: "wof:101722987",
+			lat: 36.4676,
+			lon: -86.6686,
+		}
+
+		const hits = geocodeSearchHits(
+			geocodeResult({
+				input: "White House, TN",
+				lat: whiteHouse.lat,
+				lon: whiteHouse.lon,
+				countryCode: "US",
+				hierarchy: [{ ...whiteHouse, in_winner_lineage: true }],
+				candidates: [whiteHouse],
+			}),
+			() => [
+				{ id: 102_086_381, placetype: "county", name: "Robertson", isPrimary: true },
+				{ id: 102_086_357, placetype: "county", name: "Sumner", isPrimary: false },
+				{ id: 85_688_701, placetype: "region", name: "Tennessee" },
+				{ id: 85_633_793, placetype: "country", name: "United States" },
+			]
+		)
+
+		expect(hits.map((hit) => hit.displayName)).toEqual(["White House, Robertson, Tennessee, United States"])
+	})
+
 	test("a result without a coordinate or candidates has no match", () => {
 		expect(geocodeSearchHits(geocodeResult({ input: "zzzz" }))).toEqual([])
 	})
