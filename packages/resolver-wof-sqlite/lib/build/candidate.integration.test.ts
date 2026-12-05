@@ -4,6 +4,7 @@
 import { temporaryDirectory, type TemporaryDirectory } from "@mailwoman/core/fs/temporary"
 import {
 	assignSyntheticPostcodeIDs,
+	FR_BAN_LOCALITY_ID_BASE,
 	GEONAMES_ID_BASE,
 	GEONAMES_INTL_POSTAL_ID_BASE,
 	isOverturePostalID,
@@ -1300,12 +1301,21 @@ describe("synthetic postcode id assignment and build-time collision invariant (#
 			})
 		).rejects.toThrow(/invalid spr_id 843739/)
 
-		// 3. Non-postcode synthetic range (OVERTURE_ID_BASE / NZ_LOCALITY_ID_BASE) is refused.
+		// 3. Non-postcode synthetic ranges (NZ_LOCALITY_ID_BASE, FR_BAN_LOCALITY_ID_BASE)
+		//    are refused as postcodes.
 		await expect(
 			buildCandidateTable({
 				input,
 				output: scratch.path("out-bad-range.db"),
 				postcodes: [makeExtract("pc-bad-range.db", NZ_LOCALITY_ID_BASE + 5, "1010", "NZ")],
+			})
+		).rejects.toThrow(/invalid spr_id/)
+
+		await expect(
+			buildCandidateTable({
+				input,
+				output: scratch.path("out-bad-fr-ban-range.db"),
+				postcodes: [makeExtract("pc-bad-fr-ban-range.db", FR_BAN_LOCALITY_ID_BASE + 91_228, "91000", "FR")],
 			})
 		).rejects.toThrow(/invalid spr_id/)
 

@@ -60,6 +60,10 @@ export const PlaceIDSource = {
 	 */
 	TWDistrict: "tw-district",
 	/**
+	 * A synthetic ID from the French BAN missing-communes locality database.
+	 */
+	FRBANLocality: "fr-ban-locality",
+	/**
 	 * A synthetic ID from an Overture postcode centroid extract.
 	 */
 	OverturePostal: "overture-postal",

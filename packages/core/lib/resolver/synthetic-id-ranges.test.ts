@@ -15,6 +15,8 @@ import {
 	assignSyntheticPostcodeIDs,
 	CODEPOINT_ID_BASE,
 	formatPlaceID,
+	FR_BAN_LOCALITY_ID_BASE,
+	frBANCommuneID,
 	GEONAMES_ID_BASE,
 	GEONAMES_INTL_POSTAL_ID_BASE,
 	GEONAMES_INTL_POSTAL_ID_END,
@@ -161,7 +163,13 @@ describe("synthetic postcode ranges and source classification", () => {
 			expect(isValidPostcodePlaceID(base)).toBe(true)
 		}
 
-		for (const base of [OVERTURE_ID_BASE, GEONAMES_ID_BASE, NZ_LOCALITY_ID_BASE, TW_DISTRICT_ID_BASE]) {
+		for (const base of [
+			OVERTURE_ID_BASE,
+			GEONAMES_ID_BASE,
+			NZ_LOCALITY_ID_BASE,
+			TW_DISTRICT_ID_BASE,
+			FR_BAN_LOCALITY_ID_BASE,
+		]) {
 			expect(isSyntheticPlaceID(base)).toBe(true)
 			expect(isSyntheticPostcodeID(base)).toBe(false)
 			expect(isValidPostcodePlaceID(base)).toBe(false)
@@ -214,5 +222,29 @@ describe("synthetic postcode ranges and source classification", () => {
 		expect(parsePlaceID("openstreetmap:W427818536")).toBeNull()
 		expect(parsePlaceID(`codepoint:${OVERTURE_POSTAL_ID_BASE + 1}`)).toBeNull()
 		expect(sprIDFromPlaceID(`codepoint:${CODEPOINT_ID_BASE + 42}`)).toBe(CODEPOINT_ID_BASE + 42)
+	})
+
+	test("frBANCommuneID maps five-digit and Corsican INSEE codes deterministically into fr-ban-locality", () => {
+		const montaigu = frBANCommuneID("85146")
+		const avirons = frBANCommuneID("97401")
+		const ajaccio = frBANCommuneID("2A004")
+		const bastia = frBANCommuneID("2b033")
+
+		expect(montaigu).toBe(FR_BAN_LOCALITY_ID_BASE + 85_146)
+		expect(avirons).toBe(FR_BAN_LOCALITY_ID_BASE + 97_401)
+		expect(ajaccio).not.toBe(bastia)
+
+		for (const id of [montaigu, avirons, ajaccio, bastia]) {
+			expect(syntheticIDRangeOf(id)?.name).toBe("fr-ban-locality")
+			expect(placeIDSource(id)).toBe("fr-ban-locality")
+			expect(formatPlaceID(id)).toBe(`fr-ban-locality:${id}`)
+			expect(parsePlaceID(`fr-ban-locality:${id}`)).toEqual({ source: "fr-ban-locality", id })
+			expect(isWOFPlaceID(id)).toBe(false)
+			expect(isSyntheticPostcodeID(id)).toBe(false)
+		}
+
+		expect(() => frBANCommuneID("9122")).toThrow("INSEE commune code")
+		expect(() => frBANCommuneID("2C001")).toThrow("INSEE commune code")
+		expect(() => frBANCommuneID("")).toThrow("INSEE commune code")
 	})
 })

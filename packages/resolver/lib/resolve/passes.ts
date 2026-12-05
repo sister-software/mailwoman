@@ -364,6 +364,14 @@ export interface ResolutionState {
 	 * It applies when no caller-supplied default country is set.
 	 */
 	regionQualifier?: string | null
+
+	/**
+	 * Scope pair set when an explicit `country` node holds a sovereign state (`FR`)
+	 * alongside an overseas territory postcode (`97425` → `RE`).
+	 *
+	 * The country node resolves under `sovereign`, and child lookups resolve inside `territory`.
+	 */
+	overseasTerritoryScope?: { sovereign: string; territory: string } | null
 }
 
 /**

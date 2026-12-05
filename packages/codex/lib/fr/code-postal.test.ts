@@ -6,8 +6,10 @@ import { describe, expect, it } from "vitest"
 import {
 	departementForCodePostal,
 	departementOfCodePostal,
+	FR_OVERSEAS_DOM_COUNTRIES,
 	isCodePostal,
 	normalizeCodePostal,
+	overseasCountryOfCodePostal,
 	regionForCodePostal,
 } from "#fr"
 
@@ -64,5 +66,35 @@ describe("departementForCodePostal / regionForCodePostal — the postcode→admi
 		expect(regionForCodePostal("75008")?.name).toBe("Île-de-France")
 		expect(regionForCodePostal("13001")?.name).toBe("Provence-Alpes-Côte d'Azur")
 		expect(regionForCodePostal("20000")?.name).toBe("Corse")
+	})
+})
+
+describe("overseasCountryOfCodePostal", () => {
+	it("maps overseas DOM and collectivity postcodes to their ISO 3166-1 alpha-2 codes", () => {
+		expect(overseasCountryOfCodePostal("97121")).toBe("GP")
+		expect(overseasCountryOfCodePostal("97133")).toBe("BL")
+		expect(overseasCountryOfCodePostal("97150")).toBe("MF")
+		expect(overseasCountryOfCodePostal("97200")).toBe("MQ")
+		expect(overseasCountryOfCodePostal("97300")).toBe("GF")
+		expect(overseasCountryOfCodePostal("97425")).toBe("RE")
+		expect(overseasCountryOfCodePostal("F-97413")).toBe("RE")
+		expect(overseasCountryOfCodePostal("97500")).toBe("PM")
+		expect(overseasCountryOfCodePostal("97630")).toBe("YT")
+		expect(overseasCountryOfCodePostal("98400")).toBe("TF")
+		expect(overseasCountryOfCodePostal("98600")).toBe("WF")
+		expect(overseasCountryOfCodePostal("98714")).toBe("PF")
+		expect(overseasCountryOfCodePostal("98800")).toBe("NC")
+	})
+
+	it("returns null for metropolitan postcodes, Monaco, and non-codes", () => {
+		expect(overseasCountryOfCodePostal("75008")).toBeNull()
+		expect(overseasCountryOfCodePostal("91000")).toBeNull()
+		expect(overseasCountryOfCodePostal("20000")).toBeNull()
+		expect(overseasCountryOfCodePostal("98000")).toBeNull()
+		expect(overseasCountryOfCodePostal("nope")).toBeNull()
+	})
+
+	it("lists the five DOM codes covered by BAN", () => {
+		expect(FR_OVERSEAS_DOM_COUNTRIES).toEqual(["GP", "MQ", "GF", "RE", "YT"])
 	})
 })
