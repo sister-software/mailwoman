@@ -75,7 +75,9 @@ import {
 	createNodeTraceRecorder,
 	DIAGNOSTIC_BANDS,
 	firstPostcodeValue,
+	lookupLimitFor,
 	NOOP_TRACE_RECORDER,
+	SUBREGION_CANDIDATES_PER_LOOKUP,
 	type NodeTraceRecorder,
 	type ResolutionState,
 	type ResolvedOpts,
@@ -167,6 +169,7 @@ class WOFResolver implements Resolver {
 			minWinningScore: opts.minWinningScore ?? 0,
 			minScoreRefusals: 0,
 			candidatesPerLookup: opts.candidatesPerLookup ?? 5,
+			subregionCandidatesPerLookup: opts.candidatesPerLookup ?? SUBREGION_CANDIDATES_PER_LOOKUP,
 			// One scope value: a hard scope filters, and a soft one ranks.
 			defaultCountry: hardCountryOf(opts.defaultCountry) ? opts.defaultCountry! : null,
 			softCountry: opts.defaultCountry?.strength === ScopeStrength.Soft ? opts.defaultCountry : null,
@@ -232,9 +235,6 @@ class WOFResolver implements Resolver {
 			newRoots.push(await this.#walk(root, /* parentResolved */ null, state))
 		}
 
-		// A later pass that gives one of these nodes a different place removes the walk's ancestors with the old place.
-		const walkedWithAncestors = collectNodes(newRoots, (n) => n.metadata?.["ancestors"] != null)
-
 		await applySiblingLocalityContainment(newRoots, this.#backend, {
 			placetype: state.placetypeMap.locality ?? "locality",
 			limit: state.candidatesPerLookup,
@@ -257,7 +257,13 @@ class WOFResolver implements Resolver {
 
 		// Clear contradictory parent-fallback picks before coherence passes.
 		applyParentFallbackContradiction(newRoots)
-		await applyAdminCoherence(newRoots, this.#backend)
+
+		await applyAdminCoherence(newRoots, this.#backend, {
+			callerCountry: isCallerScope(state.defaultCountry) ? state.defaultCountry!.country : null,
+			inferredCountry: state.defaultCountry?.source === "inferred" ? state.defaultCountry.country : null,
+			subregionLimit: state.subregionCandidatesPerLookup,
+		})
+
 		// Re-resolve locality when explicit country contradicts it.
 		await applyExplicitCountryCoherence(newRoots, this.#backend)
 		// Re-resolve foreign region/locality pairs blocked by locale scope.
@@ -362,12 +368,14 @@ class WOFResolver implements Resolver {
 			acceptFormerDivisions(newRoots, state.pendingFormerDivisions, this.#backend.ancestors.bind(this.#backend))
 		}
 
-		// The walk's ancestors are read again for the place that replaced its pick.
-		for (const node of this.#backend.ancestors ? walkedWithAncestors : []) {
-			const id = node.metadata?.["ancestors"] == null ? sprIDFromPlaceID(node.placeID) : null
+		// Re-populate ancestors for nodes replaced or newly resolved by post-walk passes.
+		if (state.includeAncestors && this.#backend.ancestors) {
+			for (const node of collectNodes(newRoots, (n) => n.metadata?.["ancestors"] == null)) {
+				const id = sprIDFromPlaceID(node.placeID)
 
-			if (id != null) {
-				node.metadata = { ...node.metadata, ancestors: this.#backend.ancestors!(id) }
+				if (id != null) {
+					node.metadata = { ...node.metadata, ancestors: this.#backend.ancestors(id) }
+				}
 			}
 		}
 
@@ -701,7 +709,7 @@ class WOFResolver implements Resolver {
 		const query: Parameters<ResolverBackend["findPlace"]>[0] = {
 			text: node.value,
 			placetype,
-			limit: state.candidatesPerLookup,
+			limit: lookupLimitFor(node, placetype, state),
 		}
 
 		// Optional proximity bias reorders candidates without changing the candidate set.

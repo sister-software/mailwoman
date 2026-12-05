@@ -197,3 +197,126 @@ describe.skipIf(!haveGazetteer)("a request's outcome fields", () => {
 		)
 	}, 120_000)
 })
+
+describe.skipIf(!haveGazetteer)("subregion containment and cross-cultural / overseas disambiguation (#3520)", () => {
+	it("resolves subregion-tagged Lyon and Penang via child-place containment on the candidate gazetteer", async () => {
+		await using session = await createGeocodeSession(createGeocodeSessionOptions({ countryScope: "none" }))
+
+		const lyon = await session.resolveTree({
+			raw: "La Croix-Rousse, Lyon",
+			roots: [
+				{
+					tag: "subregion",
+					value: "Lyon",
+					start: 17,
+					end: 21,
+					confidence: 0.48,
+					children: [
+						{
+							tag: "locality",
+							value: "La Croix-Rousse",
+							start: 0,
+							end: 15,
+							confidence: 0.83,
+							children: [],
+						},
+					],
+				},
+			],
+		})
+
+		const penang = await session.resolveTree({
+			raw: "Georgetown, Penang",
+			roots: [
+				{
+					tag: "subregion",
+					value: "Penang",
+					start: 12,
+					end: 18,
+					confidence: 0.6,
+					children: [
+						{
+							tag: "locality",
+							value: "Georgetown",
+							start: 0,
+							end: 10,
+							confidence: 0.9,
+							children: [],
+						},
+					],
+				},
+			],
+		})
+
+		const lyonSub = lyon.roots[0]!
+		const lyonLoc = lyonSub.children[0]!
+		const penangSub = penang.roots[0]!
+		const penangLoc = penangSub.children[0]!
+
+		expect(lyonSub.placeID).toBe("wof:102072419")
+		expect(lyonLoc.placeID).toBe("wof:1108946247")
+		expect(lyonLoc.lat).toBeCloseTo(45.777471, 3)
+		expect(lyonLoc.lon).toBeCloseTo(4.826535, 3)
+
+		expect(penangSub.placeID).toBe("wof:85675127")
+		expect(penangLoc.placeID).toBe("wof:102023367")
+		expect(penangLoc.lat).toBeCloseTo(5.407652, 3)
+		expect(penangLoc.lon).toBeCloseTo(100.308282, 3)
+	}, 120_000)
+
+	it("keeps explicit geographic containment ahead of script or locale priors for cross-cultural venues, enclaves, and overseas territories", async () => {
+		await using session = await createGeocodeSession(createGeocodeSessionOptions())
+
+		const geocode = async (input: string) => (await session.geocode(input)).result
+
+		const [croixRousse, georgetown, bordeauxZip, bordeauxNoZip] = await Promise.all([
+			geocode("La Croix-Rousse, Lyon"),
+			geocode("Georgetown, Penang"),
+			geocode("Bordeaux, St John 00830, USVI"),
+			geocode("Bordeaux, St John, USVI"),
+		])
+
+		expect(croixRousse.countryCode).toBe("FR")
+		expect(croixRousse.lat).toBeCloseTo(45.777, 2)
+		expect(georgetown.countryCode).toBe("MY")
+		expect(georgetown.lat).toBeCloseTo(5.408, 2)
+		expect(bordeauxZip.countryCode).toBe("VI")
+		expect(bordeauxZip.lat).toBeCloseTo(18.335, 2)
+		expect(bordeauxNoZip.countryCode).toBe("VI")
+		expect(bordeauxNoZip.lat).toBeCloseTo(18.34, 2)
+
+		// Chinese restaurants and enclaves in western cities stay in their explicit western jurisdiction.
+		const [pekingDuckNYC, sichuanSF, chinatownSF, littleItalyNY] = await Promise.all([
+			geocode("北京烤鸭, 123 Pell St, New York, NY 10013"),
+			geocode("四川飯店, San Francisco, CA"),
+			geocode("Chinatown, San Francisco, CA"),
+			geocode("Little Italy, New York, NY"),
+		])
+
+		expect(pekingDuckNYC.countryCode).toBe("US")
+		expect(pekingDuckNYC.lat).toBeCloseTo(40.715, 2)
+		expect(sichuanSF.countryCode).toBe("US")
+		expect(sichuanSF.lat).toBeCloseTo(37.778, 2)
+		expect(chinatownSF.countryCode).toBe("US")
+		expect(chinatownSF.lat).toBeCloseTo(37.794, 2)
+		expect(littleItalyNY.countryCode).toBe("US")
+		expect(littleItalyNY.lat).toBeCloseTo(40.718, 2)
+
+		// French overseas territories and former colonies resolve to their stated territory coordinates.
+		const [martinique, senegal, quebec, reunion] = await Promise.all([
+			geocode("Fort-de-France, Martinique"),
+			geocode("Saint-Louis, Senegal"),
+			geocode("Montréal, Québec"),
+			geocode("Saint-Denis, 97400, France"),
+		])
+
+		expect(martinique.lat).toBeCloseTo(14.609, 2)
+		expect(martinique.lon).toBeCloseTo(-61.073, 2)
+		expect(senegal.countryCode).toBe("SN")
+		expect(senegal.lat).toBeCloseTo(16.018, 2)
+		expect(quebec.countryCode).toBe("CA")
+		expect(quebec.lat).toBeCloseTo(45.573, 1)
+		expect(reunion.lat).toBeCloseTo(-20.882, 2)
+		expect(reunion.lon).toBeCloseTo(55.45, 2)
+	}, 120_000)
+})

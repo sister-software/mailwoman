@@ -125,6 +125,32 @@ describe("decideCountryScope on the locale head and the postcode format (#1684)"
 	it("the format signal never overrides an EXPLICIT scope either", async () => {
 		expect(await dropsScope(tree(), CALLER_US, ["CA"])).toBe(false)
 	})
+
+	it("never promotes a contradicting locale-head country into a hard filter for cross-cultural venues or overseas territories (#3520)", async () => {
+		const chineseRestaurantInNYC = tree({ country: "CN", confidence: 0.99 }, [
+			node("venue", "北京烤鸭"),
+			node("street", "Pell St"),
+			node("locality", "New York"),
+			node("region", "NY"),
+		])
+
+		const frenchOverseas = tree({ country: "FR", confidence: 0.99 }, [
+			node("locality", "Fort-de-France"),
+			node("subregion", "Martinique"),
+		])
+
+		const laCroixRousseLyon = tree({ country: "FR", confidence: 0.999 }, [
+			node("locality", "La Croix-Rousse"),
+			node("subregion", "Lyon"),
+		])
+
+		for (const sample of [chineseRestaurantInNYC, frenchOverseas, laCroixRousseLyon]) {
+			const decision = await decideCountryScope(sample, INFERRED_US, NO_EVIDENCE)
+
+			expect(decision.resolver).toBeNull()
+			expect(decision.withheld).toEqual({ country: "US", reason: ScopeWithheldReason.ContradictingEvidence })
+		}
+	})
 })
 
 describe("An inferred country the locale head has no class for", () => {
