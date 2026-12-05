@@ -8,7 +8,7 @@
 import { dataRootPath } from "@mailwoman/core/data-root"
 import type { GeocodeResult } from "@mailwoman/core/geocode"
 import type { EngineCoverage } from "@mailwoman/core/license"
-import type { PipelineTiming } from "@mailwoman/core/pipeline"
+import type { MaskProfile, MaskProfileSnapshot, PipelineTiming } from "@mailwoman/core/pipeline"
 import { prettyJSON, stringifyJSON } from "@mailwoman/core/values/json"
 
 import { resolveEngineStamp } from "#cli/kit/engine-stamp"
@@ -232,6 +232,11 @@ export const spec = {
 			default: false,
 			description: "Write startup, initialization, and per-address phase timings to stderr.",
 		},
+		"mask-profile": {
+			type: "string",
+			hint: "path",
+			description: "Write the run's runtime mask profile snapshot to this JSON file on completion.",
+		},
 		tiles: { type: "string", hint: "path", description: "PMTiles archive for the debug map pane." },
 	},
 } as const satisfies CommandSpec
@@ -357,7 +362,21 @@ async function formatResult(result: GeocodeResult, format: Format, compact: bool
 	return compact ? stringifyJSON({ ...result, engine }) : prettyJSON({ ...result, engine }, false, 2)
 }
 
-async function openSession(options: GeocodeOptions) {
+async function createOptionalMaskProfile(outputPath: string | undefined): Promise<MaskProfile | undefined> {
+	if (!outputPath) return undefined
+
+	const { MaskProfile: Profile } = await import("@mailwoman/core/pipeline")
+
+	return new Profile()
+}
+
+async function writeMaskProfileSnapshot(outputPath: string, snapshot: MaskProfileSnapshot): Promise<void> {
+	const { writeLocalJSONFile } = await import("@mailwoman/core/fs/writers")
+
+	await writeLocalJSONFile(snapshot, outputPath)
+}
+
+async function openSession(options: GeocodeOptions, profile?: MaskProfile) {
 	const importStartedAt = performance.now()
 	const { createGeocodeSession } = await import("#geocode/session")
 	const importedAt = performance.now()
@@ -365,6 +384,7 @@ async function openSession(options: GeocodeOptions) {
 
 	const session = await createGeocodeSession({
 		...options,
+		...(profile ? { profile } : {}),
 		...(showProgress ? { onProgress: (message: string) => console.error(`[geocode] ${message}`) } : {}),
 	})
 
@@ -385,8 +405,9 @@ async function openSession(options: GeocodeOptions) {
 
 async function runOne(input: string, options: GeocodeOptions): Promise<void> {
 	const format = resolveFormat(options)
+	const profile = await createOptionalMaskProfile(options.maskProfile)
 
-	await using session = await openSession(options)
+	await using session = await openSession(options, profile)
 
 	const geocoded = await session.geocode(input, options.request)
 
@@ -395,6 +416,10 @@ async function runOne(input: string, options: GeocodeOptions): Promise<void> {
 	}
 
 	process.stdout.write(`${await formatResult(geocoded.result, format, false)}\n`)
+
+	if (options.maskProfile && profile) {
+		await writeMaskProfileSnapshot(options.maskProfile, profile.snapshot())
+	}
 }
 
 async function runStdin(options: GeocodeOptions): Promise<void> {
@@ -419,7 +444,9 @@ async function runStdin(options: GeocodeOptions): Promise<void> {
 		return
 	}
 
-	await using session = await openSession(options)
+	const profile = await createOptionalMaskProfile(options.maskProfile)
+
+	await using session = await openSession(options, profile)
 
 	let index = 0
 
@@ -433,6 +460,10 @@ async function runStdin(options: GeocodeOptions): Promise<void> {
 		}
 
 		process.stdout.write(`${await formatResult(geocoded.result, format, true)}\n`)
+	}
+
+	if (options.maskProfile && profile) {
+		await writeMaskProfileSnapshot(options.maskProfile, profile.snapshot())
 	}
 }
 
@@ -483,11 +514,23 @@ async function runStdinWorkers(options: GeocodeOptions, format: Format): Promise
 
 	const waiting = new Map<number, GeocodeResult>()
 	let next = 0
+	let mergedSnapshot: MaskProfileSnapshot | null = null
 
 	for await (const { id, result } of geocodeInputs(
 		numbered(),
 		{ dataRoot: options.dataRoot.toString(), session, localeSource: options.localeSource },
-		{ concurrency: options.workers }
+		{
+			concurrency: options.workers,
+			...(options.maskProfile
+				? {
+						profile: {
+							onSnapshot: (snapshot) => {
+								mergedSnapshot = snapshot
+							},
+						},
+					}
+				: {}),
+		}
 	)) {
 		waiting.set(Number(id), result)
 
@@ -495,6 +538,10 @@ async function runStdinWorkers(options: GeocodeOptions, format: Format): Promise
 			waiting.delete(next++)
 			process.stdout.write(`${await formatResult(ready, format, true)}\n`)
 		}
+	}
+
+	if (options.maskProfile && mergedSnapshot) {
+		await writeMaskProfileSnapshot(options.maskProfile, mergedSnapshot)
 	}
 }
 

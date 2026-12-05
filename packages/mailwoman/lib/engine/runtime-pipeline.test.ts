@@ -9,7 +9,10 @@
  */
 
 import type { AddressTree } from "@mailwoman/core/decoder"
+import { MaskProfile, queryShapeMask } from "@mailwoman/core/pipeline"
 import type { ResolveOpts, Resolver } from "@mailwoman/core/resolver"
+import { computeQueryShape } from "@mailwoman/postcode/recognizer/query-shape"
+import { QueryShapeGeneration } from "@mailwoman/postcode/recognizer/rule-generation"
 import { ServiceRegistry } from "async-init"
 import { describe, expect, it, vi } from "vitest"
 
@@ -95,5 +98,67 @@ describe("createRuntimePipeline: the scope of its bundled defaults", () => {
 		registerRuntimePipelineServices(scope)
 
 		expect(scope.graph()).toHaveLength(registered.length)
+	})
+})
+
+describe("queryShapeMask with computeQueryShape", () => {
+	const fixedCases: ReadonlyArray<readonly [string, string]> = [
+		["18 Route du Pendedis, 48160 Saint-Martin-de-Boubaux", "99 A+ , 99999 A+"],
+		["Konrad-Zuse-Straße 10, 02977 Hoyerswerda", "A+ 99 , 99999 A+"],
+		["Kārklu iela 17, Rīga, LV-1029", "A+ 99 , A+ , X+"],
+		["3004 SCOTT ROAD, OXFORD, OH 45056", "9999 A+ , A+ , A+ 99999"],
+	]
+
+	it.each([QueryShapeGeneration.Legacy, QueryShapeGeneration.Postal] as const)(
+		"produces the expected masks for fixed inputs under %s generation",
+		(generation) => {
+			for (const [input, expected] of fixedCases) {
+				expect(queryShapeMask(computeQueryShape(input, generation)), input).toBe(expected)
+			}
+		}
+	)
+})
+
+describe("createRuntimePipeline: runtime mask profile", () => {
+	it("records parsed masks without altering pipeline output", async () => {
+		const profile = new MaskProfile()
+
+		await using withoutProfile = createRuntimePipeline({
+			classifier,
+			groupPhrases: async () => [],
+			machinePreferences: "none",
+			placeCountry: "none",
+			fst: "none",
+			streetMorphology: "none",
+			streetEvidence: "none",
+			venueHead: "none",
+		})
+
+		await using withProfile = createRuntimePipeline({
+			classifier,
+			groupPhrases: async () => [],
+			machinePreferences: "none",
+			placeCountry: "none",
+			fst: "none",
+			streetMorphology: "none",
+			streetEvidence: "none",
+			venueHead: "none",
+			profile,
+		})
+
+		const baseline = await withoutProfile(ADDRESS)
+		const profiled = await withProfile(ADDRESS)
+
+		expect(profiled.tree).toEqual(baseline.tree)
+		expect(profiled.queryShape).toEqual(baseline.queryShape)
+		expect(profiled.kind).toEqual(baseline.kind)
+		expect(profiled.path).toBe(baseline.path)
+
+		const snap = profile.snapshot()
+
+		expect(snap.rows).toBe(1)
+		expect(snap.evictedRows).toBe(0)
+		expect(snap.entries[0]?.mask).toBe("99 A+ , 99999 A+")
+		expect(snap.entries[0]?.labelSequences).toEqual([{ sequence: "street", rows: 1 }])
 	})
 })

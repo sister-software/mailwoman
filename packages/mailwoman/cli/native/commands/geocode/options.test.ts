@@ -35,6 +35,7 @@ const COMMAND_ONLY_FLAGS = [
 	"stdin",
 	"workers",
 	"timing",
+	"mask-profile",
 	"tiles",
 ]
 
@@ -148,6 +149,7 @@ describe("the geocode flags and the session option schema", () => {
 		expect(help).toContain(`(default: ${GEOCODE_SESSION_DEFAULTS.locale})`)
 		expect(help).toContain(`(default: ${GEOCODE_SESSION_DEFAULTS.placeCountryThreshold})`)
 		expect(help).toContain("--[no-]gazetteer-prior")
+		expect(help).toContain("--mask-profile")
 	})
 })
 
@@ -311,6 +313,17 @@ describe("resolveGeocodeCommandOptions", () => {
 			await expect(resolveGeocodeCommandOptions(parseCommand(spec, []), directory.path)).rejects.toThrow(
 				/MAILWOMAN_REFUSE_OBLIGATIONS refuses share-alike/
 			)
+		})
+
+		test("parses --mask-profile into maskProfile", async () => {
+			await using directory = await temporaryDirectory("mw-geocode-mask-profile-")
+
+			const resolved = await resolveGeocodeCommandOptions(
+				parseCommand(spec, ["--mask-profile", "snapshot.json", "350 5th Ave"]),
+				directory.path
+			)
+
+			expect(resolved.maskProfile).toBe("snapshot.json")
 		})
 	})
 })

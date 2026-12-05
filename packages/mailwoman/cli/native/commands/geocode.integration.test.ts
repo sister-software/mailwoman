@@ -6,10 +6,13 @@
  *   yields results in completion order.
  */
 
+import { readLocalJSONFile } from "@mailwoman/core/fs/readers"
 import { pathExists } from "@mailwoman/core/fs/readers/stat"
+import { temporaryDirectory } from "@mailwoman/core/fs/temporary"
+import type { MaskProfileSnapshot } from "@mailwoman/core/pipeline"
 import { runFileSync } from "@mailwoman/core/scripting/process"
 import { childEnv } from "@mailwoman/core/scripting/utils"
-import { parseJSONStrict } from "@mailwoman/core/values/json"
+import { parseJSONStrict, stringifyJSON } from "@mailwoman/core/values/json"
 import { TextSpliterator } from "spliterator"
 import { describe, expect, test } from "vitest"
 
@@ -51,5 +54,33 @@ describe.skipIf(!(await pathExists(cliBin)))("mailwoman geocode --stdin --worker
 
 		expect(one.map((record) => record["input"])).toEqual(ADDRESSES.filter((address) => address !== ""))
 		expect(two).toEqual(one)
+	}, 300_000)
+
+	test("--mask-profile writes a merged snapshot containing zero input token text", async () => {
+		await using dir = await temporaryDirectory("mw-geocode-mask-profile-cli-")
+		const profilePath = dir.path("mask-profile.json")
+
+		runFileSync(
+			"node",
+			[cliBin, "geocode", "--stdin", "--json", "--workers", "2", "--mask-profile", profilePath.toString()],
+			{
+				input: ADDRESSES.join("\n"),
+				env: childEnv({ NODE_NO_WARNINGS: "1" }),
+				maxBuffer: 16 * 1024 * 1024,
+			}
+		)
+
+		const snapshot = await readLocalJSONFile<MaskProfileSnapshot>(profilePath)
+		const nonEmptyCount = ADDRESSES.filter((address) => address !== "").length
+
+		expect(snapshot.version).toBe(1)
+		expect(snapshot.rows + snapshot.evictedRows).toBe(nonEmptyCount)
+		expect(snapshot.entries.length).toBeGreaterThan(0)
+
+		const serialized = stringifyJSON(snapshot).toLowerCase()
+
+		for (const token of ["belgrave", "clifton", "bristol", "lyonnais", "lakehead", "thunder", "oliver"]) {
+			expect(serialized).not.toContain(token)
+		}
 	}, 300_000)
 })

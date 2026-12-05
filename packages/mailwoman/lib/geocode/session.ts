@@ -18,6 +18,7 @@ import {
 	type PipelineTiming,
 	type QueryKindResult,
 	type SoftChannelName,
+	StageID,
 } from "@mailwoman/core/pipeline"
 import {
 	type DefaultCountry,
@@ -48,7 +49,7 @@ import {
 	resolveGenerationServices,
 	unavailableLayers,
 } from "#geocode/session/services"
-import type { DecodeRecord, GeocodeStageRecord } from "#geocode/stages"
+import { type DecodeRecord, GeocodeStageID, type GeocodeStageRecord } from "#geocode/stages"
 import { NODE_LAYER_CONTRIBUTIONS } from "#services/entry/node"
 import { recordServiceTimings, type ServiceTimings } from "#services/timings"
 import { INTERP_RADIUS_CALIBRATION, interpCalibrationForRegion } from "#street/interp-calibration"
@@ -378,6 +379,24 @@ function outcomeDepsOf(
 	}
 }
 
+/**
+ * Returns non-overlapping per-stage timings for the runtime mask profile.
+ *
+ * `rooftop-selection` wraps the nested `resolve` stage, so `resolve` is subtracted
+ * from `rooftop-selection` to avoid counting resolution time twice.
+ */
+function nonOverlappingStageTiming(timing: PipelineTiming): PipelineTiming {
+	const rooftop = timing[GeocodeStageID.RooftopSelection]
+	const resolve = timing[StageID.Resolve]
+
+	if (rooftop == null || resolve == null) return timing
+
+	return {
+		...timing,
+		[GeocodeStageID.RooftopSelection]: Math.max(0, rooftop - resolve),
+	}
+}
+
 function parseBiasPoints(raw: string | null): NonNullable<GeocodeDeps["bias"]> {
 	return TextSpliterator.from(raw ?? "", { delimiter: ";" })
 		.map((part) => {
@@ -545,7 +564,21 @@ export async function createGeocodeSession(
 			},
 		})
 
-		const parsedTree = await parseForGeocode(input, requestParseDeps, context)
+		let capturedShape: QueryShape | null = null
+
+		const parsedTree = await parseForGeocode(
+			input,
+			options.profile
+				? {
+						...requestParseDeps,
+						onQueryShape: (shape) => {
+							capturedShape = shape
+						},
+					}
+				: requestParseDeps,
+			context
+		)
+
 		const parsedAt = performance.now()
 
 		// The decode that built `parsedTree` wrote its own trace, so the trace and the tree come from one decode.
@@ -618,6 +651,14 @@ export async function createGeocodeSession(
 		)
 
 		const finishedAt = performance.now()
+
+		if (options.profile && capturedShape) {
+			options.profile.record({
+				queryShape: capturedShape,
+				tree: parsedTree,
+				timing: nonOverlappingStageTiming(context.timing),
+			})
+		}
 
 		return {
 			result,

@@ -9,7 +9,7 @@
  */
 
 import { dataRootPath } from "@mailwoman/core/data-root"
-import type { ChannelPins } from "@mailwoman/core/pipeline"
+import type { ChannelPins, MaskProfile } from "@mailwoman/core/pipeline"
 import { type DefaultCountrySource, ScopeStrength } from "@mailwoman/core/resolver"
 import { DEFAULT_WEIGHTS_LOCALE } from "@mailwoman/neural/weights/families"
 import type { PathBuilderLike } from "path-ts"
@@ -299,6 +299,11 @@ export interface GeocodeSessionProgramOptions {
 	 * A file can't hold a function.
 	 */
 	onProgress?: (message: string) => void
+
+	/**
+	 * Optional runtime mask profile collector that records each completed geocode without altering results.
+	 */
+	profile?: MaskProfile
 }
 
 /**
@@ -329,7 +334,7 @@ export const GEOCODE_SESSION_DEFAULTS: Readonly<z.output<typeof GeocodeSessionOp
  * @throws {z.ZodError} When a stated option has the wrong type or isn't an option.
  */
 export function createGeocodeSessionOptions(input: GeocodeSessionOptionsInput = {}): GeocodeSessionOptions {
-	const { dataRoot, localeSource, formerDivisionsTable, channelPins, onProgress, ...stated } = input
+	const { dataRoot, localeSource, formerDivisionsTable, channelPins, onProgress, profile, ...stated } = input
 	const parsed = GeocodeSessionOptionsSchema.parse(stated)
 
 	const sourceOrder = resolveDefaultSourceOrder({
@@ -348,5 +353,6 @@ export function createGeocodeSessionOptions(input: GeocodeSessionOptionsInput = 
 		...(formerDivisionsTable ? { formerDivisionsTable } : {}),
 		...(channelPins ? { channelPins } : {}),
 		...(onProgress ? { onProgress } : {}),
+		...(profile ? { profile } : {}),
 	}
 }

@@ -1,0 +1,130 @@
+# Runtime mask profile
+
+The runtime mask profile is an opt-in, in-process collector that groups parsed or geocoded inputs by their structural query-shape mask. It measures where a workload spends row share and wall time, how widely label sequences vary within each mask, and what share of rows repeat an earlier administrative tail across a batch.
+
+The collector adds no shipped artifact and no build step. All state stays inside one process and is discarded at exit unless the caller writes a JSON snapshot.
+
+## Mask definition
+
+`queryShapeMask(shape)` in `@mailwoman/core/pipeline` reads `shape.tokenClasses` and `shape.segments` from a `QueryShapeLite` and returns `null` when either field is `null`. Each token maps to a symbol from its character class:
+
+| Token class                   | Symbol                  |
+| ----------------------------- | ----------------------- |
+| `digit`, 1 to 6 characters    | `9` repeated per length |
+| `digit`, 7 or more characters | `9+`                    |
+| `alpha`                       | `A+`                    |
+| `mixed`                       | `X+`                    |
+| `cjk`                         | `C+`                    |
+| `cyrillic`                    | `K+`                    |
+| `arabic`                      | `R+`                    |
+| `punct`                       | token's own text        |
+
+Consecutive equal symbols ending in `+` collapse to one, except `9+`. When a token belongs to a different segment than the previous token, `,` is emitted before it. Symbols are joined by single spaces.
+
+| Input                                                 | Mask                      |
+| ----------------------------------------------------- | ------------------------- |
+| `18 Route du Pendedis, 48160 Saint-Martin-de-Boubaux` | `99 A+ , 99999 A+`        |
+| `Konrad-Zuse-Straße 10, 02977 Hoyerswerda`            | `A+ 99 , 99999 A+`        |
+| `Kārklu iela 17, Rīga, LV-1029`                       | `A+ 99 , A+ , X+`         |
+| `3004 SCOTT ROAD, OXFORD, OH 45056`                   | `9999 A+ , A+ , A+ 99999` |
+
+Two query-shape generations exist (`legacy` and `postal`), selected by a model card's `requires.query_shape`. One input's mask can differ between generations, so every snapshot records `shapeGeneration`.
+
+## Collector bounds and snapshot fields
+
+`MaskProfile` in `@mailwoman/core/pipeline` bounds both of its internal maps by entry count:
+
+- `maxMasks` defaults to `4,096` masks. When the table is full and a new mask arrives, the collector evicts the entry with the fewest rows and adds its count to `evictedRows` and its summed duration to `evictedTotalMs`. `rows + evictedRows` always equals the count of `record()` calls.
+- `maxTailHashes` defaults to `65,536` distinct 64-bit administrative-tail hashes. Each hash is computed from the folded `locality`, `region`, `postcode`, and `country` components of the decoded tree using two salted FNV-1a 32-bit hashes (`hashFNV1a` in `@mailwoman/core/coarse-placer/fnv-hash`). When the hash map is full, the least recently seen hash is evicted.
+
+Each retained mask entry records:
+
+- `rows`: count of recorded inputs with the mask.
+- `totalMs` and `stages`: summed total pipeline time and per-stage `{ sumMs, maxMs }` in milliseconds.
+- `histogram`: 16 buckets of total pipeline time on a base-2 logarithmic scale, with upper bounds `[0.25, 0.5, 1, 2, 4, 8, 16, 32, 64, 128, 256, 512, 1024, 2048, 4096]` ms for buckets `0..14` and `[4096, Infinity)` ms for bucket `15`.
+- `labelSequences` and `otherLabelSequenceRows`: up to 8 distinct written-order component-tag sequences (sorted by node `start` offset) with their row counts, plus one overflow count for any further sequences.
+- `tailRepeats` and `tailHashes`: count of rows whose administrative tail matched an earlier row's hash, and the distinct 64-bit tail hashes first seen under this mask encoded as base-10 unsigned integers.
+
+`mergeMaskProfileSnapshots(snapshots, options?)` adds entries by mask, counts cross-snapshot tail repetition from stored hashes, and re-applies `maxMasks` and `maxTailHashes`. When neither cap is reached, merging partitioned snapshots equals a single collector that recorded those partitions in order.
+
+### Privacy invariant
+
+A `MaskProfileSnapshot` holds masks, counts, timings, component tag names, and decimal-encoded 64-bit hashes. It never stores raw token text from any input address. Base-10 hashes contain digits only, so no alphabetic or mixed token from an input can appear by coincidence in serialized hash strings.
+
+## Usage
+
+### Programmatic wiring
+
+Pass a `MaskProfile` instance to `createRuntimePipeline` or `createGeocodeSession`:
+
+```ts
+import { MaskProfile } from "@mailwoman/core/pipeline"
+import { createRuntimePipeline } from "mailwoman/engine/runtime-pipeline"
+
+const profile = new MaskProfile()
+await using pipeline = createRuntimePipeline({ classifier, profile })
+const result = await pipeline("350 5th Ave, New York, NY 10118")
+const snapshot = profile.snapshot()
+```
+
+For multi-worker batch runs through `geocodeStream` or `geocodeInputs`, pass `profile: { onSnapshot }`. When profiling is enabled, the coordinator owns a `spliterator` `WorkerPool` and an in-process `BroadcastChannel`. Each active worker runs one `MaskProfile` and posts its snapshot before pool disposal terminates the threads. The coordinator then merges all worker snapshots with `mergeMaskProfileSnapshots` and passes the merged snapshot to `onSnapshot`. When `profile` is omitted, `geocodeStream` and `geocodeInputs` call `parallelMapWorkers` directly without creating a channel.
+
+### CLI and report tool
+
+Pass `--mask-profile <path>` to `mailwoman geocode` (single address, `--stdin`, or `--stdin --workers N`) to write the merged snapshot on completion:
+
+```sh
+./node_modules/.bin/mw geocode --stdin --json --workers 4 \
+  --default-country US \
+  --mask-profile /tmp/mask-profile.json < addresses.txt > /dev/null
+```
+
+Render a markdown report and optional JSON summary with the report tool:
+
+```sh
+node packages/mailwoman/tools/dev-tools/census/mask/profile/report.run.ts \
+  /tmp/mask-profile.json --top 25 --out-json /tmp/mask-profile-report.json
+```
+
+The report lists masks in descending time share beside their row share, slowest stage mean, top label-sequence share and distinct sequence count, and administrative-tail repetition, along with cumulative row shares for the top 1, 10, 100, and 1,000 masks. Every share prints its numerator and denominator. A report describes only the run that produced it and isn't a traffic estimate for other deployments.
+
+## Measured resource cost
+
+Observed on 2026-12-05 on an idle 16-core AMD Ryzen 9 8945HS host (`mwops host status`: `host: idle`, `lock: free`) running Node `v26.2.0` (V8 `14.6.202.34-node.20`).
+
+### Collector memory at default caps
+
+One `MaskProfile` instance was saturated to its default caps (`maxMasks = 4,096`, `maxTailHashes = 65,536`) with 65,536 recorded rows spanning all 4,096 distinct masks, 8 retained label sequences per mask, 6 stage timing entries per mask, and 65,536 distinct administrative-tail hashes. Measurements used `node --expose-gc` with two full collections before and after population.
+
+| State                                                            |     V8 `heapUsed` delta | Serialized JSON (compact) | Serialized JSON (tab-indented) |
+| ---------------------------------------------------------------- | ----------------------: | ------------------------: | -----------------------------: |
+| Saturated at default caps (`4,096` masks, `65,536` tail hashes)  |   9,201,688 B (8.8 MiB) |     5,726,122 B (5.5 MiB) |          8,056,823 B (7.7 MiB) |
+| After `131,072` rows (`8,192` masks seen, `65,551` rows evicted) | 11,443,496 B (10.9 MiB) |                         — |                              — |
+
+Memory stays bounded at roughly 9–11 MiB per collector at the default caps. In a multi-worker run with `W` workers, peak in-process memory scales linearly with `W` collectors plus the coordinator's merged snapshot at completion.
+
+### Per-parse overhead
+
+Per-parse overhead was measured with three repeated runs of `packages/mailwoman/tools/dev-tools/benchmark/parser-api.run.ts --mask-profile --limit 500 --passes 3` (500 committed regression cases × 3 sequential passes = 1,500 timed parses per arm after warm-up, sharing one loaded `en-US` `NeuralAddressClassifier`). Every run reported `treesDiffering: 0`.
+
+| Run | `runtime-pipeline` p50 (ms) | `runtime-pipeline-profiled` p50 (ms) | `outsideStagesMs` off p50 (ms) | `outsideStagesMs` on p50 (ms) | `outsideStagesMs` delta (µs) |
+| --: | --------------------------: | -----------------------------------: | -----------------------------: | ----------------------------: | ---------------------------: |
+|   1 |                       12.49 |                                 9.43 |                          0.141 |                         0.164 |                          +23 |
+|   2 |                       15.16 |                                10.91 |                          0.147 |                         0.180 |                          +33 |
+|   3 |                       10.26 |                                11.33 |                          0.118 |                         0.185 |                          +67 |
+
+Across the three runs, whole-parse `latencyMs` p50 on the identical `runtime-pipeline` arm spanned 10.26 ms to 15.16 ms (4.90 ms spread, driven by ONNX `token-classify` variance). The collector's end-to-end overhead is smaller than that spread and is unresolved by whole-parse wall time.
+
+The window outside `runPipeline`'s stage timers (`outsideStagesMs`, where `profile.record(result)` runs) showed a median p50 increase of `+33 µs` per parse (`+23` to `+67 µs`, roughly 0.3% of an 11 ms parse). An isolated microbenchmark of `MaskProfile.record()` over 5 passes of 50,000 calls on precomputed shapes measured a median of `22.1 µs` per call (range `20.4` to `31.4 µs`). With the profile off, the pipeline executes one optional-chaining presence test per parse.
+
+## Reference batch run (NPPES practice locations)
+
+On 2026-12-05, the first 5,000 rows of `$MAILWOMAN_DATA_ROOT/record-matcher/sources/nppes_practice-locations_20260607.tsv` were geocoded with `mw geocode --stdin --json --workers 4 --default-country US --mask-profile` in 51.1 s wall time (455,442 B JSON snapshot, 0 evicted rows, 0 token leaks).
+
+- Retained masks: `255` across `5,000` rows (`legacy` shape generation).
+- Cumulative row share: top 1 mask covered `1,162 / 5,000` (`23.2%`), top 10 covered `3,599 / 5,000` (`72.0%`), and top 100 covered `4,808 / 5,000` (`96.2%`).
+- Summed stage time: `token-classify` accounted for `80,472.2 / 142,592.4 ms` (`56.4%`) and `resolve` accounted for `61,443.5 / 142,592.4 ms` (`43.1%`).
+- Administrative-tail repetition: `999 / 5,000` rows (`20.0%`) matched an earlier row's `(locality, region, postcode, country)` hash (`4,001` distinct tails).
+- Label-sequence spread on the top mask (`9999 A+ , A+ , A+ 9+`): `649 / 1,162` rows (`55.9%`) fell in its dominant sequence across `7` distinct sequences.
+
+These figures describe that 5,000-row NPPES sample only. The full 20-mask table is posted on issue `#3198` for the Phase 2 decision.

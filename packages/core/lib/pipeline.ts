@@ -82,6 +82,29 @@ export type {
 export type { MachinePreferences } from "#pipeline/preferences"
 export type { PipelineResult } from "#pipeline/result"
 
+export { queryShapeMask } from "#pipeline/mask"
+
+export {
+	DEFAULT_MASK_PROFILE_MAX_MASKS,
+	DEFAULT_MASK_PROFILE_MAX_TAIL_HASHES,
+	MASK_PROFILE_HISTOGRAM_BUCKETS,
+	MASK_PROFILE_HISTOGRAM_UPPER_BOUNDS_MS,
+	MASK_PROFILE_MAX_LABEL_SEQUENCES,
+	MaskProfile,
+	mergeMaskProfileSnapshots,
+	UNMASKED_SHAPE_KEY,
+} from "#pipeline/mask/profile"
+
+export type {
+	MaskProfileEntry,
+	MaskProfileLabelSequenceCount,
+	MaskProfileOptions,
+	MaskProfileRecordInput,
+	MaskProfileShapeGeneration,
+	MaskProfileSnapshot,
+	MaskProfileStageTiming,
+} from "#pipeline/mask/profile"
+
 export { createRequestContext, recordFault, runStage, runStages, StageID, treeRewriteStage } from "#pipeline/stage"
 
 export type {

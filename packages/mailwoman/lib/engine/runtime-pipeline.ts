@@ -12,6 +12,7 @@ import {
 	type CaseNormalization,
 	type FSTMatcherLike,
 	type LocaleHint,
+	type MaskProfile,
 	runPipeline,
 	type StageSource,
 	type MachinePreferences,
@@ -203,6 +204,13 @@ export interface CreateRuntimePipelineOpts {
 	 * A fallback phrase lookup, consulted only when the category lexicon and the POI name lookup both miss.
 	 */
 	poiSemanticLookup?: POIPhraseLookup
+
+	/**
+	 * Optional runtime mask profile collector.
+	 *
+	 * Records each completed parse without altering pipeline output.
+	 */
+	profile?: MaskProfile
 }
 
 function wrapWithStreetEvidence(
@@ -532,6 +540,7 @@ export function createRuntimePipeline(
 		const result = await runPipeline(raw, stages, effectiveRunOpts)
 
 		stampSpanScripts(result.tree, result.normalized.normalized, queryShapeGeneration)
+		opts.profile?.record(result)
 
 		return result
 	}

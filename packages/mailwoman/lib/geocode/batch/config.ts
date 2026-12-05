@@ -8,6 +8,7 @@
  * A caller on the calling thread builds the same sessions from the same configuration.
  */
 
+import type { MaskProfile } from "@mailwoman/core/pipeline"
 import type { z } from "zod"
 
 import { createGeocodeSessionOptions, type GeocodeFileOptionsSchema, type SessionOptionSource } from "#geocode/options"
@@ -52,13 +53,15 @@ export interface GeocodeBatchConfig {
  */
 export function createBatchGeocodeSessions(
 	config: GeocodeBatchConfig,
-	routing: Omit<GeocodeRouting, "localeByCountry"> = {}
+	routing: Omit<GeocodeRouting, "localeByCountry"> = {},
+	profile?: MaskProfile
 ): RoutedGeocodeSessions {
 	return createRoutedGeocodeSessions(
 		createGeocodeSessionOptions({
 			...config.session,
 			dataRoot: config.dataRoot,
 			...(config.localeSource ? { localeSource: config.localeSource } : {}),
+			...(profile ? { profile } : {}),
 		}),
 		{ ...routing, ...(config.localeByCountry ? { localeByCountry: config.localeByCountry } : {}) }
 	)

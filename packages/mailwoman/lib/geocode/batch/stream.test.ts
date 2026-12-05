@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
 import { workspacePath } from "@mailwoman/core/paths"
+import type { MaskProfileSnapshot } from "@mailwoman/core/pipeline"
 import type { SourceRecord } from "@mailwoman/entity-resolution"
 import { describe, expect, it } from "vitest"
 
@@ -64,5 +65,39 @@ describe("geocodeStream (wiring, fake worker)", () => {
 		expect(out.map((r) => r.id).toSorted((a, b) => Number(a) - Number(b))).toEqual(
 			Array.from({ length: 50 }, (_, i) => String(i))
 		)
+	})
+
+	it("collects and merges per-worker mask profile snapshots without altering streamed records", async () => {
+		const out: SourceRecord[] = []
+		let captured: MaskProfileSnapshot | null = null
+
+		for await (const r of geocodeStream(records(50), {
+			mapping: { address: ["addr", "city"] },
+			geocode: { dataRoot: "/data", session: { resolveDB: "/x.db", locale: "en-US", defaultCountry: "US" } },
+			concurrency: 3,
+			batchSize: 8,
+			worker: fakeWorker,
+			profile: {
+				onSnapshot: (snapshot) => {
+					captured = snapshot
+				},
+			},
+		})) {
+			out.push(r)
+		}
+
+		expect(out).toHaveLength(50)
+		expect(out.every((r) => echoOf(r).tag === "en-US")).toBe(true)
+		expect(captured).not.toBeNull()
+
+		const snapshot = captured! as MaskProfileSnapshot
+
+		expect(snapshot.rows).toBe(50)
+		expect(snapshot.evictedRows).toBe(0)
+		expect(snapshot.entries).toHaveLength(1)
+		expect(snapshot.entries[0]?.mask).toBe("99 A+ , A+")
+		// 50 rows share 2 distinct administrative tails across all 3 workers, so 48 rows are repeats after merge.
+		expect(snapshot.entries[0]?.tailRepeats).toBe(48)
+		expect(snapshot.entries[0]?.tailHashes).toHaveLength(2)
 	})
 })
