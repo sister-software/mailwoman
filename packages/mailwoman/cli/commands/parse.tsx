@@ -33,7 +33,8 @@ import {
 import { WeightsGuard, type WeightsResult } from "#cli-kit/weights-guard"
 import { typedLocaleHint } from "#cli/kit/locale-hint"
 import type { createRuntimePipeline } from "#engine/runtime-pipeline"
-import { resolverDefaultCountry } from "#geocode/scope/country"
+import { scopedDefaultCountry } from "#geocode/scope/country"
+import { resolveTreeWithCountryScope } from "#geocode/scope/inferred"
 
 const POLICY_MODES: readonly PolicyMode[] = ["neural_only", "both"]
 const POLICY_SPEC_RE = /^([a-z_]+)=([a-z_]+)$/u
@@ -268,13 +269,13 @@ async function resolveWithCandidates(
 		opts.candidatesPerLookup = options.candidates + 1
 	}
 
-	const scope = routedAway && !options.defaultCountry ? null : resolverDefaultCountry(options)
+	const scope = scopedDefaultCountry(options, routedAway)
 
 	if (scope) {
 		opts.defaultCountry = scope
 	}
 
-	return resolver.resolveTree(tree, opts)
+	return resolveTreeWithCountryScope(resolver, tree, opts)
 }
 
 async function withResolver<T>(options: ParseOptions, fn: (resolver: Resolver) => Promise<T>): Promise<T> {
@@ -450,13 +451,14 @@ async function runPipeline(input: string, options: ParseOptions): Promise<string
 		resolveOpts.candidatesPerLookup = (options.candidates ?? 5) + 1
 	}
 
-	// The default country keeps a bare region abbreviation such as `NY` from resolving to a foreign homonym.
+	// The default country keeps a bare region abbreviation such as `NY` from resolving abroad.
+	// `createRuntimePipeline` runs `decideCountryScope` on inferred scopes, matching `geocode`.
 	if (options.resolve) {
 		// An input routed to another script family's classifier doesn't inherit the locale's country.
 		// An explicit `--default-country` still applies.
 		const routedAway = classifier ? (await classifier.forInput(input)) !== classifier.primary : false
 
-		const scope = routedAway && !options.defaultCountry ? null : resolverDefaultCountry(options)
+		const scope = scopedDefaultCountry(options, routedAway)
 
 		if (scope) {
 			resolveOpts.defaultCountry = scope

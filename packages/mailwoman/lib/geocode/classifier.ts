@@ -59,6 +59,7 @@ export interface GeocodeClassifier {
 			fstStreetMorphology?: ClassifierOpts["fstStreetMorphology"]
 			fstStreetMorphologyOpts?: ClassifierOpts["fstStreetMorphologyOpts"]
 			fstStreetContextPositiveScale?: number
+			anchorRegions?: ClassifierOpts["anchorRegions"]
 			/**
 			 * Venue-head lookups for the venue-head prior.
 			 */
@@ -86,8 +87,18 @@ export async function classifierForInput(classifier: GeocodeClassifier, input: s
 }
 
 /**
- * The normalizer call every geocode entry shares, so the three call sites
- * cannot disagree about the postal mark.
+ * Reports whether the classifier's encoder keeps the Japanese postal mark 〒.
+ *
+ * The character and byte-stem encoders were trained with 〒 and misread the prefecture boundary without it.
+ * SentencePiece strips it because it becomes a byte-fallback out-of-vocabulary token.
+ */
+export function keepsPostalMark(classifier: Pick<GeocodeClassifier, "encoder"> | undefined): boolean {
+	return classifier?.encoder === "char" || classifier?.encoder === "byte-stem"
+}
+
+/**
+ * The normalizer call every parse pipeline and geocode entry shares, so they agree on
+ * locale-unknown street abbreviation expansion and the postal mark.
  */
 export function normalizeGeocodeInput(
 	input: string,
@@ -96,6 +107,6 @@ export function normalizeGeocodeInput(
 	return normalize(input, {
 		expandAbbreviations: true,
 		locale: "und",
-		postalMark: classifier?.encoder === "char" || classifier?.encoder === "byte-stem" ? "keep" : "strip",
+		postalMark: keepsPostalMark(classifier) ? "keep" : "strip",
 	})
 }

@@ -23,7 +23,7 @@ import {
 	type RuntimePipelineStages,
 	type VenueHeadStage,
 } from "@mailwoman/core/pipeline"
-import type { WOFAncestor } from "@mailwoman/core/resolver"
+import type { Resolver, WOFAncestor } from "@mailwoman/core/resolver"
 import {
 	classifyKind as defaultClassifyKind,
 	createKindClassifier,
@@ -31,7 +31,6 @@ import {
 } from "@mailwoman/kind-classifier"
 import { detectLocale } from "@mailwoman/locale-hint"
 import { type NeuralAddressClassifier, type ParseOpts, scriptFamilyForText } from "@mailwoman/neural"
-import { normalize } from "@mailwoman/normalize"
 import { groupPhrases as defaultGroupPhrases } from "@mailwoman/phrase-grouper"
 import { getPOICategory, requiresBuildLocalLayer, resolveOvertureCategories } from "@mailwoman/poi-taxonomy"
 import { venueHeadLexicon } from "@mailwoman/poi-taxonomy/venue-heads"
@@ -46,8 +45,10 @@ import { PlaceCountryService, registerPlaceCountryService } from "#default/place
 import { registerReverseGeocoderService, ReverseGeocoderService } from "#default/reverse-geocoder"
 import { registerStreetEvidenceService, StreetEvidenceService } from "#default/street-evidence"
 import { $public } from "#env"
+import { type GeocodeClassifier, keepsPostalMark, normalizeGeocodeInput } from "#geocode/classifier"
 import { loadParsePriors, type ParsePriorArtifacts, venueHeadOptsFor } from "#geocode/parse-priors"
 import { localeToCountry } from "#geocode/scope/country"
+import { resolveTreeWithCountryScope } from "#geocode/scope/inferred"
 import { rerankByStreetEvidence } from "#parse/kbest-street-rerank"
 import { stampSpanScripts } from "#parse/span-script"
 import { createPOIExecutor } from "#poi/executor"
@@ -233,12 +234,16 @@ function wrapWithStreetEvidence(
 /**
  * Returns the prior artifact paths a classifier exposes.
  *
- * A bare `{ parse }` classifier exposes none, and the pipeline then parses without the FST priors.
+ * A routed classifier delegates to its primary model.
+ * A bare `{ parse }` classifier exposes no paths, so the pipeline parses without FST priors.
  */
 function classifierPriorArtifacts(classifier: CreateRuntimePipelineOpts["classifier"]): ParsePriorArtifacts {
 	if (!classifier || typeof classifier !== "object") return {}
 
-	const shaped = classifier as {
+	const routed = classifier as { primary?: unknown }
+	const source = routed.primary && typeof routed.primary === "object" ? routed.primary : classifier
+
+	const shaped = source as {
 		fstPath?: PathBuilderLike | null
 		streetMorphologyPath?: string | null
 		postcodePrefixPaths?: readonly string[] | null
@@ -248,6 +253,19 @@ function classifierPriorArtifacts(classifier: CreateRuntimePipelineOpts["classif
 		...("fstPath" in shaped ? { fstPath: shaped.fstPath } : {}),
 		...("streetMorphologyPath" in shaped ? { streetMorphologyPath: shaped.streetMorphologyPath } : {}),
 		...("postcodePrefixPaths" in shaped ? { postcodePrefixPaths: shaped.postcodePrefixPaths } : {}),
+	}
+}
+
+/**
+ * Wraps a resolver so locale-inferred scopes use the geocode withholding rules.
+ *
+ * Caller-stated scopes pass through unchanged.
+ */
+function wrapWithCountryScope(resolver: Resolver): Resolver {
+	return {
+		artifactCoverage: resolver.artifactCoverage,
+		...(resolver.findPlace ? { findPlace: resolver.findPlace } : {}),
+		resolveTree: (tree, resolveOpts) => resolveTreeWithCountryScope(resolver, tree, resolveOpts),
 	}
 }
 
@@ -380,16 +398,15 @@ export function createRuntimePipeline(
 		}
 	}
 
-	const classifierShape = opts.classifier as { encoder?: string; forInput?: unknown } | undefined
+	const classifierShape = opts.classifier as Pick<GeocodeClassifier, "encoder" | "forInput"> | undefined
 	const queryShapeGeneration = queryShapeGenerationOf(opts.classifier)
 
 	const keepPostalMark = (raw: string): boolean =>
-		classifierShape?.encoder === "char" ||
+		keepsPostalMark(classifierShape) ||
 		(!!classifierShape?.forInput && scriptFamilyForText(raw, queryShapeGeneration) === "cjk")
 
 	const stages: RuntimePipelineStages = {
-		normalize: (raw, normalizeOpts) =>
-			normalize(raw, { ...normalizeOpts, ...(keepPostalMark(raw) ? { postalMark: "keep" } : {}) }),
+		normalize: (raw) => normalizeGeocodeInput(raw, keepPostalMark(raw) ? { encoder: "char" } : classifierShape),
 		computeQueryShape: (input) => computeQueryShape(input, queryShapeGeneration),
 
 		classifyKind:
@@ -411,7 +428,7 @@ export function createRuntimePipeline(
 			: venueHeadSource === "none"
 				? {}
 				: { venueHead: venueHeadSource }),
-		...(opts.resolver ? { resolver: opts.resolver } : {}),
+		...(opts.resolver ? { resolver: wrapWithCountryScope(opts.resolver) } : {}),
 
 		...(typeof placeCountrySource === "function" ? { placeCountry: placeCountrySource } : {}),
 

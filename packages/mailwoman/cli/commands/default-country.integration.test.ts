@@ -156,4 +156,35 @@ describeIfGlobal(`parse --resolve against the global WOF (${GLOBAL_WOF})`, () =>
 		expect(lat!).toBeGreaterThan(32)
 		expect(lat!).toBeLessThan(36)
 	})
+
+	test(
+		"parse --resolve withholds the inferred US scope for Ciudad de México and Shanghai, matching geocode (#1669)",
+		async () => {
+			const runPipeline = (address: string, extra: string[] = []) =>
+				withCLISpawnLockAsync(() =>
+					runFile("node", [cliBin, "parse", "--resolve", "--format", "xml", ...extra, address], {
+						env: childEnv({ NODE_NO_WARNINGS: "1" }),
+						maxBuffer: 4 * 1024 * 1024,
+						timeout: CLI_SPAWN_TIMEOUT_MS,
+					})
+				)
+
+			const cdmxLat = resolvedPlaceLat((await runPipeline("Av. Insurgentes Sur 1602, Ciudad de México")).stdout)
+
+			expect(cdmxLat, "expected Ciudad de México to resolve in Mexico, not Mexico, Missouri").not.toBeNull()
+			expect(cdmxLat!).toBeGreaterThan(18)
+			expect(cdmxLat!).toBeLessThan(21)
+
+			const shanghaiLat = resolvedPlaceLat((await runPipeline("Nanjing Road, Huangpu, Shanghai")).stdout)
+
+			expect(shanghaiLat, "expected Shanghai to resolve in China, not Shanghai, West Virginia").not.toBeNull()
+			expect(shanghaiLat!).toBeGreaterThan(30)
+			expect(shanghaiLat!).toBeLessThan(32)
+
+			const frOut = (await runPipeline("12 Bd Haussmann, 75009 Paris")).stdout
+
+			expect(frOut).toContain(">Boulevard</street_prefix>")
+		},
+		CLI_TEST_TIMEOUT_MS
+	)
 })

@@ -449,7 +449,7 @@ export async function runPipeline<FaultStage extends string = PipelineFaultStage
 		)
 	}
 
-	if (phraseProposals.length && tree.roots.length >= 0) {
+	if (phraseProposals.length) {
 		tree = await runStage(
 			{
 				id: StageID.GrouperAudit,

@@ -17,8 +17,8 @@ import { parseArguments } from "@mailwoman/core/scripting/arguments"
 import { expandAbbreviations, normalize } from "@mailwoman/normalize"
 import {
 	corsBannerLine,
-	loadClassifierOrExit,
 	openAPICommand,
+	openDropInParser,
 	readListenPort,
 	runDropInCLI,
 } from "mailwoman/cli/kit/dropin"
@@ -44,17 +44,15 @@ async function serve(engineStamp: ResolvedEngineStamp): Promise<void> {
 	const port = readListenPort(values.port)
 	const host = values.host ?? "0.0.0.0"
 
-	// The neural BIO tagger is the sole engine (v7 rules-parser excision).
-	// Unlike `@mailwoman/photon` and `@mailwoman/nominatim`, this package doesn't declare
-	// `@mailwoman/neural-weights-en-us` as a dependency (see the package.json comment).
-	// A bare `npx @mailwoman/libpostal serve` resolves the weights only when they're already
-	// installed alongside the package, so this guard reports the missing dependency.
-	const classifier = await loadClassifierOrExit()
+	// Run the neural tagger through the shared runtime parse pipeline
+	// (normalization, query shape, decode priors, and script routing).
+	// Unlike `@mailwoman/photon` and `@mailwoman/nominatim`, this package needs no gazetteer.
+	const parser = await openDropInParser()
 
 	const engine: LibpostalEngine = {
 		async parse(query) {
 			// Decision A endpoint default: libpostal consumers submit full postal addresses (the record register).
-			const tree = await classifier.parse(query, { postcodeRepair: true, inputMode: "formatted" })
+			const { tree } = await parser.parse(query, { inputMode: "formatted", forceFullPipeline: true })
 
 			// `treeToParseMatches` collapses the street-name family into one `road`-bound match
 			// and yields reading-order `{ classification, value }` pairs.

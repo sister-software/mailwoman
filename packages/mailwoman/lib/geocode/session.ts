@@ -41,7 +41,7 @@ import { geocodeAddress, parseForGeocode, type GeocodeDecoderSettingDeps, type G
 import type { LayerContribution } from "#geocode/layers/contributions"
 import { type RegionDatabaseResolver, regionSubdivisionOfTree } from "#geocode/layers/regions"
 import type { GeocodeSessionOptions, SessionOptionSource } from "#geocode/options"
-import { resolverDefaultCountry } from "#geocode/scope/country"
+import { localeToCountry, resolverDefaultCountry, scopedDefaultCountry } from "#geocode/scope/country"
 import type { CountryScopeDecision } from "#geocode/scope/inferred"
 import {
 	registerGenerationServices,
@@ -464,7 +464,7 @@ export async function createGeocodeSession(
 	const classifier = routed.primary
 	const { priors, artifacts: priorArtifacts } = parsePriors
 	const { fst, streetMorphology, anchorRegions } = priors
-	const localeRegion = options.locale.split("-")[1]?.toUpperCase() ?? null
+	const localeRegion = localeToCountry(options.locale)
 	const venueHeadCountry = options.defaultCountry ?? localeRegion
 
 	const decoderSettings: GeocodeDecoderSettingDeps = {
@@ -590,7 +590,7 @@ export async function createGeocodeSession(
 
 		// A request's country takes the place of the session's default country for this input.
 		const scopeOptions = request.defaultCountry ? { ...options, defaultCountry: request.defaultCountry } : options
-		const countryScope = routedAway && !scopeOptions.defaultCountry ? null : resolverDefaultCountry(scopeOptions)
+		const countryScope = scopedDefaultCountry(scopeOptions, routedAway)
 		const fuzzyCountryScope = request.fuzzyCountryScope ?? countryScope?.country ?? null
 
 		const parentPlace = request.parentPlace ?? options.parentPlace
