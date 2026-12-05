@@ -4,6 +4,7 @@
 import { createMailwomanAPI } from "@mailwoman/api"
 import type { AddressNode, AddressTree } from "@mailwoman/core/decoder"
 import { stringifyJSON } from "@mailwoman/core/values/json"
+import type { AddressPointWorkerQuery } from "@mailwoman/gazetteer-worker/address-points"
 import type { MailwomanLookupLike } from "@mailwoman/resolver-wof-wasm/browser-cascade"
 import { describe, expect, test, vi } from "vitest"
 
@@ -256,5 +257,380 @@ describe("createEngineWorkerEngine", () => {
 			lat: 37.21,
 			lon: -93.29,
 		})
+	})
+
+	test("geocode resolves rooftop address points through addressPointLookup and skips streetLookup on hit", async () => {
+		const rooftopPipeline: ReleasePipeline = {
+			version: "12.2.0",
+			parse: async (input): Promise<AddressTree> => ({
+				raw: input,
+				roots: [
+					node("house_number", "1140", 0, 4),
+					node("street", "11th Avenue", 5, 16),
+					node("locality", "Green Bay", 18, 27),
+					node("region", "WI", 29, 31),
+					node("postcode", "54304", 32, 37),
+				],
+			}),
+		}
+
+		const lookup: MailwomanLookupLike = {
+			findPlace: vi.fn(async (query: LookupQuery) => {
+				if (query.text.toLowerCase() === "green bay") {
+					return [
+						{
+							id: 85_937_141,
+							name: "Green Bay",
+							placetype: "locality",
+							country: "US",
+							lat: 44.5192,
+							lon: -88.0198,
+							score: 1,
+						},
+					]
+				}
+
+				if (query.text.toLowerCase() === "wisconsin" || query.text.toLowerCase() === "wi") {
+					return [
+						{
+							id: 85_688_517,
+							name: "Wisconsin",
+							placetype: "region",
+							country: "US",
+							lat: 44.63,
+							lon: -89.73,
+							score: 1,
+						},
+					]
+				}
+
+				return []
+			}),
+		}
+
+		const findAddressPoint = vi.fn(async (_query: AddressPointWorkerQuery) => ({
+			lat: 44.5041,
+			lon: -88.0462,
+			source: "wisconsin-statewide",
+			release: "2026-12-01",
+			localityNorm: "green bay",
+			postcode: "54304",
+			matchedNumber: "1140",
+			numberMatch: "written" as const,
+			matchedStreet: "11th avenue",
+			streetMatch: "written" as const,
+		}))
+
+		const findStreets = vi.fn(async () => ({
+			hits: [{ streetID: 1, name: "11th Avenue", lat: 44.504, lon: -88.046, meters: 400, distanceM: 10 }],
+			source: "openstreetmap" as const,
+			sourceOrder: "registers-first" as const,
+			osmRelease: "2026-08-03",
+			attribution: "OpenStreetMap contributors",
+			license: "ODbL-1.0",
+		}))
+
+		const findCrossings = vi.fn()
+
+		const engine = createEngineWorkerEngine({
+			pipeline: async () => rooftopPipeline,
+			lookup,
+			addressPointLookup: { find: findAddressPoint },
+			streetLookup: { findStreets, findCrossings },
+		})
+
+		const response = await engine.geocode!("1140 11th Avenue, Green Bay, WI 54304", {
+			inputMode: "auto",
+			bias: [],
+			parent: null,
+			includeTree: false,
+		})
+
+		expect(findAddressPoint).toHaveBeenCalledOnce()
+
+		expect(findAddressPoint).toHaveBeenCalledWith(
+			expect.objectContaining({
+				country: "US",
+				subdivision: "US-WI",
+				street: "11th Avenue",
+				number: "1140",
+				postcode: "54304",
+				locality: "Green Bay",
+			})
+		)
+
+		expect(findStreets).not.toHaveBeenCalled()
+		expect(findCrossings).not.toHaveBeenCalled()
+
+		expect(response).toMatchObject({
+			resolution_tier: "address_point",
+			lat: 44.5041,
+			lon: -88.0462,
+			uncertainty_m: 1,
+			coordinate_source: { source: "wisconsin-statewide", release: "2026-12-01" },
+		})
+	})
+
+	test("geocode falls through to streetLookup when addressPointLookup misses", async () => {
+		const numberedStreetPipeline: ReleasePipeline = {
+			version: "12.2.0",
+			parse: async (input): Promise<AddressTree> => ({
+				raw: input,
+				roots: [
+					node("house_number", "123", 0, 3),
+					node("street", "Main St", 4, 11),
+					node("locality", "Springfield", 13, 24),
+					node("region", "MO", 26, 28),
+				],
+			}),
+		}
+
+		const findAddressPoint = vi.fn(async () => null)
+
+		const findStreets = vi.fn(async () => ({
+			hits: [{ streetID: 1, name: "Main St", lat: 37.209, lon: -93.292, meters: 320, distanceM: 12 }],
+			source: "openstreetmap" as const,
+			sourceOrder: "registers-first" as const,
+			osmRelease: "2026-08-03",
+			attribution: "OpenStreetMap contributors",
+			license: "ODbL-1.0",
+		}))
+
+		const engine = createEngineWorkerEngine({
+			pipeline: async () => numberedStreetPipeline,
+			lookup: springfieldLookup(),
+			addressPointLookup: { find: findAddressPoint },
+			streetLookup: { findStreets },
+		})
+
+		const response = await engine.geocode!("123 Main St, Springfield, MO", {
+			inputMode: "auto",
+			bias: [],
+			parent: null,
+			includeTree: false,
+		})
+
+		expect(findAddressPoint).toHaveBeenCalledOnce()
+
+		expect(findAddressPoint).toHaveBeenCalledWith(
+			expect.objectContaining({
+				country: "US",
+				subdivision: "US-MO",
+				street: "Main St",
+				number: "123",
+			})
+		)
+
+		expect(findStreets).toHaveBeenCalled()
+
+		expect(response).toMatchObject({
+			resolution_tier: "street",
+			lat: 37.209,
+			lon: -93.292,
+			uncertainty_m: 160,
+			coordinate_source: { source: "openstreetmap", release: "2026-08-03" },
+		})
+	})
+
+	test("geocode passes resolved country and optional ISO 3166-2 subdivision for US, FR, GB, and postcode-only queries", async () => {
+		const queries: AddressPointWorkerQuery[] = []
+
+		const findAddressPoint = vi.fn(async (query: AddressPointWorkerQuery) => {
+			queries.push(query)
+
+			return null
+		})
+
+		const cases = [
+			{
+				input: "350 5th Ave, New York, NY",
+				roots: [
+					node("house_number", "350", 0, 3),
+					node("street", "5th Ave", 4, 11),
+					node("locality", "New York", 13, 21),
+					node("region", "NY", 23, 25),
+				],
+				place: { id: 85_977_539, name: "New York", placetype: "locality", country: "US", lat: 40.7128, lon: -74.006 },
+				expectedCountry: "US",
+				expectedSubdivision: "US-NY",
+			},
+			{
+				input: "10 Rue de Rivoli, 75004 Paris",
+				roots: [
+					node("house_number", "10", 0, 2),
+					node("street", "Rue de Rivoli", 3, 16),
+					node("postcode", "75004", 18, 23),
+					node("locality", "Paris", 24, 29),
+				],
+				place: { id: 101_751_119, name: "Paris", placetype: "locality", country: "FR", lat: 48.8566, lon: 2.3522 },
+				expectedCountry: "FR",
+				expectedSubdivision: undefined,
+			},
+			{
+				input: "10 Downing Street, London SW1A 2AA",
+				roots: [
+					node("house_number", "10", 0, 2),
+					node("street", "Downing Street", 3, 17),
+					node("locality", "London", 19, 25),
+					node("postcode", "SW1A 2AA", 26, 34),
+				],
+				place: { id: 101_750_367, name: "London", placetype: "locality", country: "GB", lat: 51.5072, lon: -0.1276 },
+				expectedCountry: "GB",
+				expectedSubdivision: undefined,
+			},
+			{
+				input: "1140 11th Ave, 54304",
+				roots: [
+					node("house_number", "1140", 0, 4),
+					node("street", "11th Ave", 5, 13),
+					node("postcode", "54304", 15, 20),
+				],
+				place: {
+					id: 420_054_304,
+					name: "54304",
+					placetype: "postalcode",
+					country: "US",
+					lat: 44.504,
+					lon: -88.046,
+				},
+				expectedCountry: "US",
+				expectedSubdivision: undefined,
+				expectedNear: { lat: 44.504, lon: -88.046 },
+			},
+		]
+
+		for (const item of cases) {
+			queries.length = 0
+
+			const casePipeline: ReleasePipeline = {
+				version: "12.2.0",
+				parse: async (input): Promise<AddressTree> => ({ raw: input, roots: item.roots }),
+			}
+
+			const caseLookup: MailwomanLookupLike = {
+				findPlace: vi.fn(async (query: LookupQuery) =>
+					query.text.toLowerCase() === item.place.name.toLowerCase() ? [{ ...item.place, score: 1 }] : []
+				),
+			}
+
+			const engine = createEngineWorkerEngine({
+				pipeline: async () => casePipeline,
+				lookup: caseLookup,
+				addressPointLookup: { find: findAddressPoint },
+			})
+
+			await engine.geocode!(item.input, {
+				inputMode: "auto",
+				bias: [],
+				parent: null,
+				includeTree: false,
+			})
+
+			expect(queries).toHaveLength(1)
+			expect(queries[0]?.country).toBe(item.expectedCountry)
+			expect(queries[0]?.subdivision).toBe(item.expectedSubdivision)
+
+			if (item.expectedNear) {
+				expect(queries[0]?.near).toEqual(item.expectedNear)
+			}
+		}
+	})
+
+	test("geocode makes zero addressPointLookup calls without both house_number and street or without a resolved country", async () => {
+		const findAddressPoint = vi.fn(async () => null)
+
+		const localityEngine = createEngineWorkerEngine({
+			pipeline: async () => pipeline,
+			lookup: springfieldLookup(),
+			addressPointLookup: { find: findAddressPoint },
+		})
+
+		await localityEngine.geocode!("Springfield", {
+			inputMode: "auto",
+			bias: [],
+			parent: null,
+			includeTree: false,
+		})
+
+		const streetOnlyPipeline: ReleasePipeline = {
+			version: "12.2.0",
+			parse: async (input): Promise<AddressTree> => ({
+				raw: input,
+				roots: [node("street", "Main St", 0, 7), node("locality", "Springfield", 9, 20)],
+			}),
+		}
+
+		const streetOnlyEngine = createEngineWorkerEngine({
+			pipeline: async () => streetOnlyPipeline,
+			lookup: springfieldLookup(),
+			addressPointLookup: { find: findAddressPoint },
+		})
+
+		await streetOnlyEngine.geocode!("Main St, Springfield", {
+			inputMode: "auto",
+			bias: [],
+			parent: null,
+			includeTree: false,
+		})
+
+		const unresolvedPipeline: ReleasePipeline = {
+			version: "12.2.0",
+			parse: async (input): Promise<AddressTree> => ({
+				raw: input,
+				roots: [
+					node("house_number", "10", 0, 2),
+					node("street", "Nowhere Ln", 3, 13),
+					node("locality", "Nowheresville", 15, 28),
+				],
+			}),
+		}
+
+		const unresolvedEngine = createEngineWorkerEngine({
+			pipeline: async () => unresolvedPipeline,
+			lookup: { findPlace: vi.fn(async () => []) },
+			addressPointLookup: { find: findAddressPoint },
+		})
+
+		await unresolvedEngine.geocode!("10 Nowhere Ln, Nowheresville", {
+			inputMode: "auto",
+			bias: [],
+			parent: null,
+			includeTree: false,
+		})
+
+		expect(findAddressPoint).not.toHaveBeenCalled()
+	})
+
+	test("geocode propagates I/O errors from addressPointLookup instead of silently swallowing them", async () => {
+		const numberedPipeline: ReleasePipeline = {
+			version: "12.2.0",
+			parse: async (input): Promise<AddressTree> => ({
+				raw: input,
+				roots: [
+					node("house_number", "123", 0, 3),
+					node("street", "Main St", 4, 11),
+					node("locality", "Springfield", 13, 24),
+				],
+			}),
+		}
+
+		const engine = createEngineWorkerEngine({
+			pipeline: async () => numberedPipeline,
+			lookup: springfieldLookup(),
+			addressPointLookup: {
+				find: async () => {
+					throw new Error("R2 address-layer read failed")
+				},
+			},
+		})
+
+		await expect(
+			engine.geocode!("123 Main St, Springfield", {
+				inputMode: "auto",
+				bias: [],
+				parent: null,
+				includeTree: false,
+			})
+		).rejects.toThrow("R2 address-layer read failed")
 	})
 })

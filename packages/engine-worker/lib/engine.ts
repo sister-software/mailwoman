@@ -11,8 +11,10 @@
 
 import type { MailwomanAPIEngine } from "@mailwoman/api/engine"
 import { type AddressNode, type AddressTree, decodeAsTuples, decodeAsXML, walkNodes } from "@mailwoman/core/decoder"
-import type { ResolveOpts } from "@mailwoman/core/resolver"
+import type { AddressPointHit, ResolveOpts } from "@mailwoman/core/resolver"
 import { OutcomeRefusal, OutcomeRequestError } from "@mailwoman/core/resolver/outcome"
+import type { AddressPointWorkerQuery } from "@mailwoman/gazetteer-worker/address-points"
+import { subdivisionOfResolvedTree } from "@mailwoman/resolver-wof-sqlite/address/keys/select"
 import {
 	CandidateResolverBackend,
 	type MailwomanLookupLike,
@@ -24,8 +26,10 @@ import {
 	type StreetRouteResponse,
 } from "@mailwoman/resolver-wof-wasm/remote/street"
 import { createWOFResolver } from "@mailwoman/resolver/resolve"
+import { applyAddressPoint, streetNumberPairs } from "@mailwoman/resolver/street/tier"
 import { haversine } from "@mailwoman/spatial/geometries/point/distance"
 import { extractGeocodeResult } from "mailwoman/geocode/result"
+import { resolvedCountryOf } from "mailwoman/geocode/tree-reads"
 import { assembleStreetName } from "mailwoman/street/name-assembly"
 
 type StreetQuery = Parameters<RemoteStreetTable["findStreets"]>[0]
@@ -49,6 +53,13 @@ export interface EngineDataVersions {
 	wofPolygons?: string
 	osmRelease?: string
 	pairIndex?: string
+}
+
+/**
+ * Exact address-point RPC surface provided by `mailwoman-gazetteer`.
+ */
+export interface EngineAddressPointLookup {
+	find(query: AddressPointWorkerQuery): Promise<AddressPointHit | null>
 }
 
 /**
@@ -92,6 +103,11 @@ export interface EngineWorkerEngineOptions {
 	landmarkLayers?: Pick<ResolveOpts, "landmarks" | "osmPlaces">
 
 	/**
+	 * Optional exact address-point RPC lookup (such as `GAZETTEER.findAddressPoint`).
+	 */
+	addressPointLookup?: EngineAddressPointLookup
+
+	/**
 	 * Optional street and crossing RPC lookup (such as `GAZETTEER.findStreets` / `findCrossings`).
 	 */
 	streetLookup?: EngineStreetLookup
@@ -117,6 +133,42 @@ function hasStreetResolution(roots: readonly AddressNode[]): boolean {
 	}
 
 	return false
+}
+
+async function applyWorkerAddressPointLookup(
+	resolved: AddressTree,
+	addressPointLookup: EngineAddressPointLookup
+): Promise<void> {
+	if (hasStreetResolution(resolved.roots)) return
+
+	if (!streetNumberPairs(resolved.roots).length) return
+
+	const country = resolvedCountryOf(resolved)
+
+	if (!country) return
+
+	const subdivision = subdivisionOfResolvedTree(resolved.roots)
+	const { postcodePoint } = statedStreetScope(resolved.roots)
+
+	const resolvedRegion = [...walkNodes(resolved.roots)].find(
+		(node) => node.tag === "region" && node.lat != null && node.lon != null
+	)
+
+	const fallbackNear =
+		postcodePoint ??
+		(resolvedRegion?.lat != null && resolvedRegion.lon != null
+			? { lat: resolvedRegion.lat, lon: resolvedRegion.lon }
+			: null)
+
+	await applyAddressPoint(resolved.roots, {
+		find: (query) =>
+			addressPointLookup.find({
+				...query,
+				country,
+				...(subdivision ? { subdivision } : {}),
+				...(!query.near && fallbackNear ? { near: fallbackNear } : {}),
+			}),
+	})
 }
 
 async function applyWorkerStreetLookup(roots: readonly AddressNode[], streetLookup: EngineStreetLookup): Promise<void> {
@@ -221,12 +273,13 @@ async function applyWorkerStreetLookup(roots: readonly AddressNode[], streetLook
  *
  * The parse runs `runClassifyStage`, the same stage Earth runs in the browser,
  * so the request's `input_mode` has no effect.
- * Geocode resolves the parsed tree through the gazetteer cascade and optional street RPCs.
+ * Geocode resolves the parsed tree through the gazetteer cascade and optional address-point and street RPCs.
  */
 export function createEngineWorkerEngine({
 	pipeline,
 	lookup,
 	landmarkLayers = {},
+	addressPointLookup,
 	streetLookup,
 	modelVersion,
 	dataVersions,
@@ -273,6 +326,10 @@ export function createEngineWorkerEngine({
 				// A backend that can't read the parent's lineage makes the resolve throw rather than answer unscoped.
 				...(init.parent ? { parentPlace: { id: init.parent.id, source: "caller", strength: init.parent.scope } } : {}),
 			})
+
+			if (addressPointLookup) {
+				await applyWorkerAddressPointLookup(resolved, addressPointLookup)
+			}
 
 			if (streetLookup) {
 				try {

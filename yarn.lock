@@ -7121,6 +7121,7 @@ __metadata:
     "@mailwoman/neural": "workspace:*"
     "@mailwoman/recognizer": "workspace:*"
     "@mailwoman/resolver": "workspace:*"
+    "@mailwoman/resolver-wof-sqlite": "workspace:*"
     "@mailwoman/resolver-wof-wasm": "workspace:*"
     "@mailwoman/spatial": "workspace:*"
     async-init: "npm:^2.0.0"

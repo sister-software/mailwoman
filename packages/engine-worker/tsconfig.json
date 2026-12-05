@@ -19,6 +19,7 @@
 		{ "path": "../mailwoman" },
 		{ "path": "../neural" },
 		{ "path": "../resolver" },
+		{ "path": "../resolver-wof-sqlite" },
 		{ "path": "../resolver-wof-wasm" }
 	]
 }
