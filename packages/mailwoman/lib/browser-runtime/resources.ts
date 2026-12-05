@@ -346,8 +346,24 @@ export function neuralClassifierLoadURLs(
 		postcodePrefixes?: readonly string[]
 		splitEmbeddings?: boolean
 		encoder?: ReleaseEncoder
+		/**
+		 * When true for a byte-stem release, points `packedModelURL` at the sibling `model.mwn1`
+		 * so the loader instantiates the Rust WASM kernel instead of `onnxruntime-web`.
+		 */
+		preferPackedModel?: boolean
+		/**
+		 * When true, swaps the full 20 MiB `postcode-gb.bin` unit table for the ~126
+		 * KiB sector-aggregated `postcode-gb-sectors.bin` sibling.
+		 */
+		preferGBSectorPostcodes?: boolean
 	}
 ): NeuralClassifierLoadURLs {
+	const postcodeAnchors = opts.preferGBSectorPostcodes
+		? opts.postcodeAnchors.map((file) => (file === "postcode-gb.bin" ? "postcode-gb-sectors.bin" : file))
+		: opts.postcodeAnchors
+
+	const usePackedModel = opts.preferPackedModel === true && opts.encoder === "byte-stem" && !opts.splitEmbeddings
+
 	return {
 		// A split release loads the encoder and reads the embedding rows separately.
 		// Its directory still holds `model.onnx` for runtimes that predate the split.
@@ -359,14 +375,17 @@ export function neuralClassifierLoadURLs(
 						rowsURL: assetURL(locale, version, "embeddings.rows"),
 					},
 				}
-			: { modelURL: assetURL(locale, version, "model.onnx") }),
+			: {
+					modelURL: assetURL(locale, version, "model.onnx"),
+					...(usePackedModel ? { packedModelURL: assetURL(locale, version, "model.mwn1") } : {}),
+				}),
 		// A byte-stem graph encodes UTF-8 byte windows directly and needs no SentencePiece model.
 		...(opts.encoder === "byte-stem" ? {} : { tokenizerURL: assetURL(locale, version, "tokenizer.model") }),
 		modelCardURL: assetURL(locale, version, "model-card.json"),
 		// Gazetteer-trained bundles require the lexicon.
 		// Older releases may not include it.
 		gazetteerLexicon: { url: assetURL(locale, version, "anchor-lexicon-v1.json") },
-		postcodeBinaryURLs: opts.postcodeAnchors.map((file) => assetURL(locale, version, file)),
+		postcodeBinaryURLs: postcodeAnchors.map((file) => assetURL(locale, version, file)),
 		// The postcode-prefix indexes sit in the release directory beside the postcode binaries.
 		postcodePrefixURLs: (opts.postcodePrefixes ?? []).map((file) => assetURL(locale, version, file)),
 		// The pair indexes live on the public bucket beside every other model asset,
@@ -385,6 +404,7 @@ export function neuralClassifierLoadURLs(
  */
 export interface NeuralClassifierLoadURLs {
 	modelURL: string
+	packedModelURL?: string
 	embeddings?: { hotURL: string; rowsURL: string }
 	tokenizerURL?: string
 	modelCardURL: string
@@ -475,19 +495,31 @@ export function pairIndexURLs(baseURL: string, countries: readonly string[]): st
  * Loads the release's FST gazetteer and, when the binary includes it, its provenance.
  *
  * `fetchImpl` lets the release loader check the binary against the manifest's integrity record.
+ * When `options.slim` is true, tries `fst-en-US-slim.bin` first and falls back to `fst-en-US.bin`.
  */
 export async function loadFSTGazetteer(
 	locale: string,
 	version: string,
-	fetchImpl: typeof fetch = fetchWithRetry
+	fetchImpl: typeof fetch = fetchWithRetry,
+	options?: { slim?: boolean }
 ): Promise<{ matcher: FSTMatcherLike; provenance: FSTProvenance | null }> {
+	const fetchFSTBytes = async (): Promise<ArrayBuffer> => {
+		if (options?.slim) {
+			const slimRes = await fetchImpl(assetURL(locale, version, "fst-en-US-slim.bin"))
+
+			if (slimRes.ok) return slimRes.arrayBuffer()
+		}
+
+		const res = await fetchImpl(assetURL(locale, version, "fst-en-US.bin"))
+
+		if (!res.ok) throw new Error(`FST fetch failed (${res.status})`)
+
+		return res.arrayBuffer()
+	}
+
 	const [fstModule, fstBinary] = await Promise.all([
 		import("@mailwoman/resolver-wof-sqlite/fst/deserialize-web"),
-		fetchImpl(assetURL(locale, version, "fst-en-US.bin")).then((r) => {
-			if (!r.ok) throw new Error(`FST fetch failed (${r.status})`)
-
-			return r.arrayBuffer()
-		}),
+		fetchFSTBytes(),
 	])
 
 	const matcher = fstModule.deserializeFSTWeb(fstBinary) as FSTMatcherLike

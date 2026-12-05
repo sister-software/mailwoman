@@ -7127,7 +7127,6 @@ __metadata:
     "@mailwoman/spatial": "workspace:*"
     async-init: "npm:^2.0.0"
     mailwoman: "workspace:*"
-    onnxruntime-web: "npm:1.31.1"
     vite: "npm:^8.4.0"
     vitest: "npm:^5.1.2"
     wrangler: "npm:^4.169.0"

@@ -5,8 +5,10 @@ workers_dev = false
 
 routes = [{ pattern = "api.mailwoman.post", custom_domain = true }]
 
-# Configure `ENGINE_ORIGIN` (pointing at a `mailwoman serve` Node host or Cloudflare Container) when placing the engine.
-# The all-Workers `mailwoman-engine` isolate failed live memory verification under Cloudflare's 128 MB isolate limit.
+# Route parse and geocode requests to the plain Cloudflare Worker engine (`mailwoman-engine`) over a private service binding.
+[[services]]
+binding = "API_BACKEND"
+service = "mailwoman-engine"
 
 # The per-client request budget the Worker reads as `env.LIMITER`, keyed by `CF-Connecting-IP`. A search sends one
 # geocode request, so 60 a minute admits a person typing and searching and refuses a script replaying addresses.

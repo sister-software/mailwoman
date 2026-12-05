@@ -58,8 +58,7 @@ export const PRODUCTION_CONFIG: EarthConfig = {
 	tileWorkerURL: new URL("https://tiles.mailwoman.post/"),
 	basemapTileJSONURL: new URL("https://tiles.mailwoman.post/planet.v4.json"),
 	sqliteRuntimeBaseURL: "/sqlite",
-	// The API Worker has no production route yet.
-	geocoderAPIURL: null,
+	geocoderAPIURL: new URL("https://api.mailwoman.post/"),
 	landmarkAPIURL: new URL("https://places.mailwoman.post/"),
 	underseaFeaturesURL: new URL("https://public.mailwoman.post/undersea/gebco-2026-11-02/v2/undersea-features.geojson"),
 }

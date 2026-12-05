@@ -18,6 +18,8 @@ const DIRS = new Map([
 	["@mailwoman/planetary", "packages/planetary"],
 	["@mailwoman/tile-worker", "packages/tile-worker"],
 	["@mailwoman/license-worker", "packages/license-worker"],
+	["@mailwoman/engine-worker", "packages/engine-worker"],
+	["@mailwoman/api-worker", "packages/api-worker"],
 	["@mailwoman/docs", "docs"],
 ])
 
@@ -25,6 +27,8 @@ const CLOSURES = new Map([
 	["tiles", new Set(["@mailwoman/tile-worker", "@mailwoman/core"])],
 	["license", new Set(["@mailwoman/license-worker", "@mailwoman/core"])],
 	["places", new Set(["@mailwoman/gazetteer-worker", "@mailwoman/core"])],
+	["engine", new Set(["@mailwoman/engine-worker", "@mailwoman/core"])],
+	["api", new Set(["@mailwoman/api-worker", "@mailwoman/core"])],
 	["earth", new Set(["@mailwoman/earth", "@mailwoman/react", "@mailwoman/core"])],
 	["moon", new Set(["@mailwoman/planetary", "@mailwoman/react", "@mailwoman/core"])],
 	["mars", new Set(["@mailwoman/planetary", "@mailwoman/react", "@mailwoman/core"])],
@@ -50,7 +54,17 @@ describe("selectDeployTargets", () => {
 
 	it("a change in a shared dependency reaches every target whose closure carries it", () => {
 		expect(ids(["packages/react/lib/map/canvas/MapCanvas.tsx"])).toEqual(["earth", "moon", "mars"])
-		expect(ids(["packages/core/lib/repo/git.ts"])).toEqual(["tiles", "license", "places", "earth", "moon", "mars"])
+
+		expect(ids(["packages/core/lib/repo/git.ts"])).toEqual([
+			"tiles",
+			"license",
+			"places",
+			"engine",
+			"api",
+			"earth",
+			"moon",
+			"mars",
+		])
 	})
 
 	it("root-owned source reaches the workspaces that import it", () => {
@@ -62,7 +76,17 @@ describe("selectDeployTargets", () => {
 	it("a root build file reaches everything, and says which file", () => {
 		const selections = selectDeployTargets(["yarn.lock"], CLOSURES, DIRS)
 
-		expect(selections.map(({ target }) => target.id)).toEqual(["tiles", "license", "places", "earth", "moon", "mars"])
+		expect(selections.map(({ target }) => target.id)).toEqual([
+			"tiles",
+			"license",
+			"places",
+			"engine",
+			"api",
+			"earth",
+			"moon",
+			"mars",
+		])
+
 		expect(selections[0]?.reasons).toEqual(["yarn.lock"])
 	})
 
