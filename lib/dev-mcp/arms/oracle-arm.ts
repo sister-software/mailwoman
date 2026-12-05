@@ -28,9 +28,8 @@ import {
 	createGoogleGeocoderClient,
 	type OracleGeocodeResult,
 } from "@mailwoman/geocode-oracle"
+import type { ExternalAnswer } from "mailwoman/tools/eval-harness/gauntlet/snapshot/protocol"
 import type { PathBuilderLike } from "path-ts"
-
-import type { ExternalAnswer } from "#dev-mcp/arms/external-arm"
 
 /**
  * Reference geocoders this arm can address.

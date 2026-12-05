@@ -9,9 +9,9 @@
  *   were hits at 1 km, so the protocol thresholds by themselves read the pair as identical.
  */
 
+import type { ExternalAnswer } from "mailwoman/tools/eval-harness/gauntlet/snapshot/protocol"
 import { describe, expect, it } from "vitest"
 
-import type { ExternalAnswer } from "#dev-mcp/arms/external-arm"
 import { armsDiffered, tierDiffered } from "#dev-mcp/compare/helpers"
 
 const ROOFTOP: ExternalAnswer = {

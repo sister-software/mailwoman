@@ -6,8 +6,8 @@
  */
 
 import { haversine } from "@mailwoman/spatial/geometries/point/distance"
+import type { ExternalAnswer } from "mailwoman/tools/eval-harness/gauntlet/snapshot/protocol"
 
-import type { ExternalAnswer } from "#dev-mcp/arms/external-arm"
 import type { GradeRequest } from "#dev-mcp/compare"
 import type { ConfoundReading } from "#dev-mcp/compare/confound"
 import { DISTANCE_THRESHOLDS_KM, hitAt } from "#dev-mcp/grading/geo-grade"

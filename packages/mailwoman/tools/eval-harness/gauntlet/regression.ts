@@ -34,12 +34,15 @@ import { tryParsingJSON } from "@mailwoman/core/values/json"
 import { isPresent } from "@mailwoman/core/values/objects"
 import type { CandidateDatabase } from "@mailwoman/resolver-wof-sqlite/candidate/schema"
 import { DatabaseClient } from "@mailwoman/sqlite/client"
+import type { PathBuilderLike } from "path-ts"
 
 import { resolveCandidateDBPath } from "#engine/resolver-backend"
+import type { SeedCase } from "#tools/eval-harness/gauntlet/cases/seed-case"
 import { checkCase, isCoordinateIssue } from "#tools/eval-harness/gauntlet/check-case"
 import { assertCorpusStampFresh } from "#tools/eval-harness/gauntlet/corpus-stamp"
 import {
 	buildGauntletDeps,
+	type GauntletDeps,
 	type GauntletDepsOptions,
 	type GauntletResolverPins,
 	runOne,
@@ -96,6 +99,13 @@ export interface GauntletLayerOptions {
 	 */
 	weightsCacheRoot?: string
 	/**
+	 * Explicit path to a built regression database.
+	 *
+	 * Defaults to `$MAILWOMAN_DATA_ROOT/gauntlet/regression.db`.
+	 * Freshness validation still runs against whichever database is opened.
+	 */
+	databasePath?: PathBuilderLike
+	/**
 	 * Resolver-side pins for the gauntlet run.
 	 *
 	 * The resolver counterpart to the model swaps above, so a resolver pin can be graded by the standard eval.
@@ -103,6 +113,21 @@ export interface GauntletLayerOptions {
 	 * Omitted → production defaults.
 	 */
 	pins?: GauntletResolverPins
+}
+
+/**
+ * Options for {@linkcode runRegressionLayer}, extending {@linkcode GauntletLayerOptions}
+ * with test-injection hooks for prebuilt dependencies and corpus rows.
+ */
+export interface RegressionLayerOptions extends GauntletLayerOptions {
+	/**
+	 * Prebuilt gauntlet dependencies injected by tests.
+	 */
+	deps?: GauntletDeps
+	/**
+	 * Live corpus rows passed to {@linkcode assertCorpusStampFresh} in tests.
+	 */
+	liveRows?: readonly SeedCase[]
 }
 
 /**
@@ -139,15 +164,18 @@ export function layerDepsOptions(options: GauntletLayerOptions): GauntletDepsOpt
  *
  * @returns `pass` (every `status=pass` case still passes).
  */
-export async function runRegressionLayer(options: GauntletLayerOptions = {}): Promise<{ pass: boolean }> {
-	using kdb = new DatabaseClient<GauntletDatabase>(dataRootPath("gauntlet", "regression.db"), { readOnly: true })
+export async function runRegressionLayer(options: RegressionLayerOptions = {}): Promise<{ pass: boolean }> {
+	const databasePath = options.databasePath ?? dataRootPath("gauntlet", "regression.db")
+
+	using kdb = new DatabaseClient<GauntletDatabase>(databasePath, { readOnly: true })
 	// Before a single address is graded: does this DB hold the corpus that's committed right now?
 	// A check reading a stale artifact reports a verdict about a corpus absent from its source data.
 	// See corpus-stamp.ts.
-	await assertCorpusStampFresh(kdb)
+	await assertCorpusStampFresh(kdb, options.liveRows)
 	const cases = await kdb.selectFrom("gauntlet_case").selectAll().execute()
 
-	const deps = await buildGauntletDeps(layerDepsOptions(options))
+	const ownedDeps = !options.deps
+	const deps = options.deps ?? (await buildGauntletDeps(layerDepsOptions(options)))
 
 	// Reachability reads the candidate table the run resolves against, found as `buildGauntletDeps`
 	// finds it: `$MAILWOMAN_CANDIDATE_DB`, then the convention path under the data root.
@@ -239,7 +267,9 @@ export async function runRegressionLayer(options: GauntletLayerOptions = {}): Pr
 		}
 	}
 
-	await deps[Symbol.asyncDispose]()
+	if (ownedDeps) {
+		await deps[Symbol.asyncDispose]()
+	}
 
 	console.log(
 		`\n=== Gauntlet · regression (${counted - fails.length}/${counted} counted cases pass, ${tracked.length} tracked) ===`

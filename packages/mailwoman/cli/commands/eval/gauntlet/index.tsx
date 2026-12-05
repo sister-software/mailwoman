@@ -39,6 +39,7 @@ export const spec = {
 		tokenizer: { type: "string", description: "Candidate tokenizer" },
 		card: { type: "string", description: "Candidate model card" },
 		"weights-cache": { type: "string", description: "Candidate weights dir" },
+		database: { type: "string", description: "Explicit regression.db path" },
 		layer: {
 			type: "string",
 			choices: ["regression", "metamorphic", "holdout", "ablation", "clarity"],

@@ -11,9 +11,8 @@
 import { APIClient } from "@mailwoman/core/api"
 import { tempRootPath } from "@mailwoman/core/data-root"
 import { runFile } from "@mailwoman/core/scripting/process"
+import { assertScorableEndpoint } from "mailwoman/tools/eval-harness/gauntlet/snapshot/protocol"
 import { TextSpliterator } from "spliterator"
-
-import { assertScorableEndpoint } from "#dev-mcp/arms/external-arm"
 
 /**
  * Delay between requests, matching the comparison client.

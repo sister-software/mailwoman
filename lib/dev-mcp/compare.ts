@@ -16,10 +16,11 @@ import { isIdentical } from "@mailwoman/core/values/identical"
 import { countProgress, ignoreProgress, type ReportProgress } from "@mailwoman/mcp/progress/notifier"
 import { checkCase } from "mailwoman/tools/eval-harness/gauntlet/check-case"
 import type { GauntletResult } from "mailwoman/tools/eval-harness/gauntlet/harness"
+import type { ExternalAnswer, ExternalArmIdentity } from "mailwoman/tools/eval-harness/gauntlet/snapshot/protocol"
 import type { PathBuilderLike } from "path-ts"
 
 import { armLabel, type ArmSpec, type ExternalArm, normalizeArmSpec, type ArmRunner } from "#dev-mcp/arms"
-import type { ExternalAnswer, ExternalArmIdentity, ExternalGeocoderClient } from "#dev-mcp/arms/external-arm"
+import type { ExternalGeocoderClient } from "#dev-mcp/arms/external-arm"
 import { prepareMailwomanArms } from "#dev-mcp/arms/mailwoman-comparison-arms"
 import {
 	OracleMeter,
@@ -30,6 +31,7 @@ import {
 	type OracleProviderName,
 } from "#dev-mcp/arms/oracle-arm"
 import { buildRoutedMailwomanArm } from "#dev-mcp/arms/routed-mailwoman-arm"
+import { snapshotRunner } from "#dev-mcp/arms/snapshot-arm"
 import {
 	artifactSetWarnings,
 	crossEngineReading,
@@ -130,6 +132,10 @@ export interface CompareDeps {
 	 * Storage and clock/id injection for deterministic tests.
 	 */
 	runStoreDir?: PathBuilderLike
+	/**
+	 * Data-root boundary override for `{ kind: "snapshot", path }` arms in deterministic tests.
+	 */
+	snapshotDataRoot?: PathBuilderLike
 	now?: () => Date
 	newRunID?: () => string
 	/**
@@ -505,6 +511,18 @@ async function compareAcrossEngines(
 		}
 
 		if (arm.kind === "recorded") return recordedRunner(arm, set, deps.runStoreDir ?? RUN_STORE_DIR)
+
+		if (arm.kind === "snapshot") {
+			const { runner, identity } = await snapshotRunner(
+				arm,
+				set,
+				deps.snapshotDataRoot ? { dataRoot: deps.snapshotDataRoot } : {}
+			)
+
+			identities[side] = identity
+
+			return runner
+		}
 
 		if (arm.kind === "worktree") return worktreeArmRunner(registry, arm, set)
 

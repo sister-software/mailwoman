@@ -361,7 +361,10 @@ function timestampDir(now: Date): PathBuilder {
 export async function runAblationLayer(
 	options: AblationLayerOptions = {}
 ): Promise<{ pass: boolean; outDir: string; cells: AblationCell[] }> {
-	const kdb = new DatabaseClient<GauntletDatabase>(dataRootPath("gauntlet", "regression.db"), { readOnly: true })
+	const kdb = new DatabaseClient<GauntletDatabase>(options.databasePath ?? dataRootPath("gauntlet", "regression.db"), {
+		readOnly: true,
+	})
+
 	// Same refusal as the regression layer: this artifact's board id claims to identify
 	// a corpus, so a stale DB would publish an ablation board under a fingerprint
 	// the corpus no longer has (corpus-stamp.ts).
