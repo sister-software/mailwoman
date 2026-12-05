@@ -156,6 +156,7 @@ export function applyPlusCodeOverride(result: GeocodeResult, input: string, reso
 	result.epistemic_status = epistemicStatusFor("plus_code", result.lat)
 	result.coordinate_source = null
 	delete result.matched_key
+	result.admin_choice = null
 	result.uncertainty_m = cellRadiusMeters(cell)
 }
 

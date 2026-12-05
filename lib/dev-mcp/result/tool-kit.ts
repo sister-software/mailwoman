@@ -258,6 +258,7 @@ export const ENGINE_CONFIG_SCHEMA = z
 		county_designator_fallback: SwitchPinSchema.optional(),
 		former_divisions: SwitchPinSchema.optional(),
 		scope_country_retrieval: SwitchPinSchema.optional(),
+		extent_admin_winner: SwitchPinSchema.optional(),
 		pair_prior_word_pieces: SwitchPinSchema.optional(),
 		pair_prior_child_postcode_strip: SwitchPinSchema.optional(),
 		channels: ChannelPinsSchema.optional().describe(

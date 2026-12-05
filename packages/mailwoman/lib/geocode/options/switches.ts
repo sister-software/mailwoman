@@ -47,6 +47,11 @@ export interface GeocodeSwitches {
 	 */
 	scopeCountryRetrieval: boolean
 	/**
+	 * Picks the smallest-extent coherent `street`, `postcode`, or `locality` candidate
+	 * inside a coarser resolved place's bounding box when rooftop and interpolation miss.
+	 */
+	extentAdminWinner: boolean
+	/**
 	 * Leaves the separator pieces after a placetype-pair window unbiased, such as the `,` after a child name.
 	 */
 	pairPriorWordPieces: boolean
@@ -102,6 +107,7 @@ export const GEOCODE_SWITCH_DEFAULTS: Readonly<GeocodeSwitches> = {
 	countyDesignatorFallback: RESOLVE_SWITCH_DEFAULTS.countyDesignatorFallback,
 	formerDivisions: RESOLVE_SWITCH_DEFAULTS.formerDivisions,
 	scopeCountryRetrieval: RESOLVE_SWITCH_DEFAULTS.scopeCountryRetrieval,
+	extentAdminWinner: RESOLVE_SWITCH_DEFAULTS.extentAdminWinner,
 	pairPriorWordPieces: false,
 	pairPriorChildPostcodeStrip: false,
 	outcomeHeadOrdering: false,
@@ -156,6 +162,7 @@ export function geocodeSwitches(
 		countyDesignatorFallback: deps.countyDesignatorFallback ?? GEOCODE_SWITCH_DEFAULTS.countyDesignatorFallback,
 		formerDivisions: deps.formerDivisions ?? GEOCODE_SWITCH_DEFAULTS.formerDivisions,
 		scopeCountryRetrieval: deps.scopeCountryRetrieval ?? GEOCODE_SWITCH_DEFAULTS.scopeCountryRetrieval,
+		extentAdminWinner: deps.extentAdminWinner ?? GEOCODE_SWITCH_DEFAULTS.extentAdminWinner,
 		pairPriorWordPieces: deps.pairPriorWordPieces ?? GEOCODE_SWITCH_DEFAULTS.pairPriorWordPieces,
 		pairPriorChildPostcodeStrip:
 			deps.pairPriorChildPostcodeStrip ?? GEOCODE_SWITCH_DEFAULTS.pairPriorChildPostcodeStrip,

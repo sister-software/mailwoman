@@ -24,6 +24,7 @@ describe("resolveConfig — production lockstep (#1732)", () => {
 		expect(resolved.countyDesignatorFallback).toBe(production.countyDesignatorFallback)
 		expect(resolved.formerDivisions).toBe(production.formerDivisions)
 		expect(resolved.scopeCountryRetrieval).toBe(production.scopeCountryRetrieval)
+		expect(resolved.extentAdminWinner).toBe(production.extentAdminWinner)
 		expect(resolved.pairPriorWordPieces).toBe(production.pairPriorWordPieces)
 		expect(resolved.pairPriorChildPostcodeStrip).toBe(production.pairPriorChildPostcodeStrip)
 	})
@@ -53,5 +54,11 @@ describe("resolveConfig — production lockstep (#1732)", () => {
 		expect(resolveConfig({}).scopeCountryRetrieval).toBe(GEOCODE_SWITCH_DEFAULTS.scopeCountryRetrieval)
 		expect(resolveConfig({ scope_country_retrieval: "on" }).scopeCountryRetrieval).toBe(true)
 		expect(resolveConfig({ scope_country_retrieval: "off" }).scopeCountryRetrieval).toBe(false)
+	})
+
+	it("resolves extent_admin_winner to an explicit value in both directions", () => {
+		expect(resolveConfig({}).extentAdminWinner).toBe(GEOCODE_SWITCH_DEFAULTS.extentAdminWinner)
+		expect(resolveConfig({ extent_admin_winner: "on" }).extentAdminWinner).toBe(true)
+		expect(resolveConfig({ extent_admin_winner: "off" }).extentAdminWinner).toBe(false)
 	})
 })

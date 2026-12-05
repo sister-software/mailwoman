@@ -168,6 +168,11 @@ export interface GauntletResolverPins {
 	 */
 	scopeCountryRetrieval: SwitchPin
 	/**
+	 * Picks the smallest-extent coherent `street`, `postcode`, or `locality` candidate
+	 * contained inside a coarser resolved bounding box when rooftop and interpolation miss.
+	 */
+	extentAdminWinner: SwitchPin
+	/**
 	 * The placetype-pair prior leaves separator pieces unbiased.
 	 */
 	pairPriorWordPieces: SwitchPin
@@ -185,6 +190,7 @@ export const PRODUCTION_RESOLVER_PINS: Readonly<GauntletResolverPins> = {
 	countyDesignatorFallback: "production",
 	formerDivisions: "production",
 	scopeCountryRetrieval: "production",
+	extentAdminWinner: "production",
 	pairPriorWordPieces: "production",
 	pairPriorChildPostcodeStrip: "production",
 }
@@ -202,6 +208,7 @@ export function resolverPinSessionOptions(pins: GauntletResolverPins): NonNullab
 		...switchPinEntry("countyDesignatorFallback", pins.countyDesignatorFallback),
 		...switchPinEntry("formerDivisions", pins.formerDivisions),
 		...switchPinEntry("scopeCountryRetrieval", pins.scopeCountryRetrieval),
+		...switchPinEntry("extentAdminWinner", pins.extentAdminWinner),
 		...switchPinEntry("gazetteerPrior", pins.gazetteerPrior),
 	}
 }

@@ -1281,6 +1281,7 @@ describe("The lineage-attachment wiring", () => {
 			formerDivisions: true,
 			countyDesignatorFallback: false,
 			scopeCountryRetrieval: false,
+			extentAdminWinner: false,
 		})
 	})
 
@@ -1293,6 +1294,7 @@ describe("The lineage-attachment wiring", () => {
 			countyDesignatorFallback: false,
 			formerDivisions: false,
 			scopeCountryRetrieval: false,
+			extentAdminWinner: false,
 		})
 
 		expect(captured[0]).not.toHaveProperty("diagnoseUnreachable")
@@ -1305,12 +1307,20 @@ describe("The lineage-attachment wiring", () => {
 		expect(captured[0]?.countyDesignatorFallback).toBe(true)
 	})
 
+	it("forwards an explicit extentAdminWinner: true", async () => {
+		const captured: Array<ResolveOpts | undefined> = []
+		await geocodeAddress("Weimar", { ...capturingDeps(captured), extentAdminWinner: true })
+
+		expect(captured[0]?.extentAdminWinner).toBe(true)
+	})
+
 	it("shares the resolver's default for every switch it only forwards", () => {
 		for (const key of [
 			"diagnoseUnreachable",
 			"countyDesignatorFallback",
 			"formerDivisions",
 			"scopeCountryRetrieval",
+			"extentAdminWinner",
 		] as const) {
 			expect(GEOCODE_SWITCH_DEFAULTS[key]).toBe(RESOLVE_SWITCH_DEFAULTS[key])
 		}
@@ -1905,5 +1915,176 @@ describe("geocodeAddress — gluedHouseNumberRetry (#3502)", () => {
 			expect(parsedInputs, intact).toEqual([intact])
 			expect(result.input_rewrite, intact).toBeUndefined()
 		}
+	})
+})
+
+describe("geocodeAddress with extentAdminWinner (#3508)", () => {
+	const places: ResolvedPlace[] = [
+		{
+			...EMPTY_PLACE_FIELDS,
+			id: 85_977_539,
+			name: "New York",
+			placetype: "locality",
+			country: "US",
+			lat: 40.68295,
+			lon: -73.9708,
+			score: 6.9,
+			bbox: { minLat: 40.496134, maxLat: 40.915533, minLon: -74.255591, maxLon: -73.700009 },
+		},
+		{
+			...EMPTY_PLACE_FIELDS,
+			id: 554_785_745,
+			name: "10112",
+			placetype: "postalcode",
+			country: "US",
+			lat: 40.759167,
+			lon: -73.979668,
+			score: 5,
+			bbox: { minLat: 40.758436, maxLat: 40.759899, minLon: -73.980886, maxLon: -73.97845 },
+		},
+		{
+			...EMPTY_PLACE_FIELDS,
+			id: 85_974_973,
+			name: "Tonopah",
+			placetype: "locality",
+			country: "US",
+			lat: 38.082202,
+			lon: -117.227635,
+			score: 3.4,
+			bbox: { minLat: 38.047894, maxLat: 38.15232, minLon: -117.315655, maxLon: -117.186046 },
+		},
+		{
+			...EMPTY_PLACE_FIELDS,
+			id: 554_751_569,
+			name: "89049",
+			placetype: "postalcode",
+			country: "US",
+			lat: 38.364434,
+			lon: -116.261483,
+			score: 5,
+			bbox: { minLat: 37.863911, maxLat: 39.161793, minLon: -117.625891, maxLon: -115.421581 },
+		},
+	]
+
+	const resolver = createWOFResolver({
+		async findPlace(query) {
+			const needle = query.text.trim().toLowerCase()
+			const types = Array.isArray(query.placetype) ? query.placetype : query.placetype ? [query.placetype] : null
+
+			return places.filter((p) => {
+				if (p.name.toLowerCase() !== needle) return false
+
+				if (types && !types.includes(p.placetype)) return false
+
+				if (query.country && p.country && p.country.toUpperCase() !== query.country.toUpperCase()) return false
+
+				return true
+			})
+		},
+	})
+
+	function classifierFor(tree: AddressTree): GeocodeClassifier {
+		return { parse: async () => tree }
+	}
+
+	it("switches Rockefeller 10112 from New York locality to 10112 postcode with admin_choice when enabled", async () => {
+		const input = "30 Rockefeller Plaza, New York, NY 10112"
+
+		const tree: AddressTree = {
+			raw: input,
+			roots: [
+				node({ tag: "venue", value: "30 Rockefeller Plaza" }),
+				node({ tag: "locality", value: "New York" }),
+				node({ tag: "postcode", value: "10112" }),
+			],
+		}
+
+		const off = GeocodeResultSchema.parse(
+			await geocodeAddress(input, {
+				classifier: classifierFor(tree),
+				resolver,
+				placeCountry: "none",
+				defaultCountry: { country: "US", source: "caller" },
+				extentAdminWinner: false,
+			})
+		)
+
+		const on = GeocodeResultSchema.parse(
+			await geocodeAddress(input, {
+				classifier: classifierFor(tree),
+				resolver,
+				placeCountry: "none",
+				defaultCountry: { country: "US", source: "caller" },
+				extentAdminWinner: true,
+			})
+		)
+
+		expect(off.resolution_tier).toBe("admin")
+		expect(off.lat).toBeCloseTo(40.68295, 5)
+		expect(off.admin_choice).toBeNull()
+
+		expect(on.resolution_tier).toBe("postcode")
+		expect(on.lat).toBeCloseTo(40.759167, 5)
+		expect(on.lon).toBeCloseTo(-73.979668, 5)
+
+		expect(on.admin_choice).toMatchObject({
+			chosen_tier: "postcode",
+			chosen_name: "10112",
+			over_tier: "locality",
+			rule: "smaller_extent",
+			containment: "point_in_bbox",
+		})
+	})
+
+	it("preserves Tonopah locality inside 89049 with admin_choice when enabled", async () => {
+		const input = "Clown Motel, 521 N Main St, Tonopah, NV 89049"
+
+		const tree: AddressTree = {
+			raw: input,
+			roots: [
+				node({ tag: "venue", value: "Clown Motel" }),
+				node({ tag: "house_number", value: "521" }),
+				node({ tag: "street", value: "N Main St" }),
+				node({ tag: "locality", value: "Tonopah" }),
+				node({ tag: "postcode", value: "89049" }),
+			],
+		}
+
+		const off = GeocodeResultSchema.parse(
+			await geocodeAddress(input, {
+				classifier: classifierFor(tree),
+				resolver,
+				placeCountry: "none",
+				defaultCountry: { country: "US", source: "caller" },
+				extentAdminWinner: false,
+			})
+		)
+
+		const on = GeocodeResultSchema.parse(
+			await geocodeAddress(input, {
+				classifier: classifierFor(tree),
+				resolver,
+				placeCountry: "none",
+				defaultCountry: { country: "US", source: "caller" },
+				extentAdminWinner: true,
+			})
+		)
+
+		// Under baseline, applyPostcodeConsistency overwrites Tonopah's point with 89049's centroid.
+		expect(off.resolution_tier).toBe("admin")
+		expect(off.lat).toBeCloseTo(38.364434, 5)
+		expect(off.admin_choice).toBeNull()
+
+		expect(on.resolution_tier).toBe("admin")
+		expect(on.lat).toBeCloseTo(38.082202, 5)
+		expect(on.lon).toBeCloseTo(-117.227635, 5)
+
+		expect(on.admin_choice).toMatchObject({
+			chosen_tier: "locality",
+			chosen_name: "Tonopah",
+			over_tier: "postcode",
+			rule: "smaller_extent",
+			containment: "point_in_bbox",
+		})
 	})
 })

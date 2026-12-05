@@ -63,6 +63,13 @@ export interface EngineConfig {
 	 */
 	scope_country_retrieval?: SwitchPin
 	/**
+	 * Whether to pick the smallest-extent coherent `street`, `postcode`, or `locality` candidate
+	 * contained inside a coarser resolved bounding box when rooftop and interpolation miss.
+	 *
+	 * @defaultValue `GEOCODE_SESSION_DEFAULTS.extentAdminWinner`
+	 */
+	extent_admin_winner?: SwitchPin
+	/**
 	 * Whether the placetype-pair prior leaves separator pieces unbiased.
 	 *
 	 * @defaultValue `GEOCODE_SESSION_DEFAULTS.pairPriorWordPieces`
@@ -110,6 +117,7 @@ export const EFFECTIVE_KEY_FOR = {
 	county_designator_fallback: "countyDesignatorFallback",
 	former_divisions: "formerDivisions",
 	scope_country_retrieval: "scopeCountryRetrieval",
+	extent_admin_winner: "extentAdminWinner",
 	pair_prior_word_pieces: "pairPriorWordPieces",
 	pair_prior_child_postcode_strip: "pairPriorChildPostcodeStrip",
 	trace: "trace",
@@ -158,6 +166,7 @@ export function resolveConfig(config: EngineConfig): GeocodeSessionOptions {
 			config.scope_country_retrieval ?? "production",
 			production.scopeCountryRetrieval
 		),
+		extentAdminWinner: pinnedSwitch(config.extent_admin_winner ?? "production", production.extentAdminWinner),
 		pairPriorWordPieces: pinnedSwitch(config.pair_prior_word_pieces ?? "production", production.pairPriorWordPieces),
 		pairPriorChildPostcodeStrip: pinnedSwitch(
 			config.pair_prior_child_postcode_strip ?? "production",

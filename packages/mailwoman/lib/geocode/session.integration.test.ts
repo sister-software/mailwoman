@@ -320,3 +320,48 @@ describe.skipIf(!haveGazetteer)("subregion containment and cross-cultural / over
 		expect(reunion.lon).toBeCloseTo(55.45, 2)
 	}, 120_000)
 })
+
+describe.skipIf(!haveGazetteer)("extentAdminWinner session switch and admin_choice provenance (#3508)", () => {
+	it("selects 10112 over New York and preserves Tonopah inside 89049 only when extentAdminWinner is enabled", async () => {
+		await using offSession = await createGeocodeSession(createGeocodeSessionOptions({ extentAdminWinner: false }))
+		await using onSession = await createGeocodeSession(createGeocodeSessionOptions({ extentAdminWinner: true }))
+
+		const nyOff = (await offSession.geocode("New York, NY 10112")).result
+		const nyOn = (await onSession.geocode("New York, NY 10112")).result
+
+		expect(nyOff.resolution_tier).toBe("admin")
+		expect(nyOff.lat).toBeCloseTo(40.68295, 3)
+		expect(nyOff.admin_choice).toBeNull()
+
+		expect(nyOn.resolution_tier).toBe("postcode")
+		expect(nyOn.lat).toBeCloseTo(40.759167, 3)
+		expect(nyOn.lon).toBeCloseTo(-73.979668, 3)
+
+		expect(nyOn.admin_choice).toMatchObject({
+			chosen_tier: "postcode",
+			chosen_name: "10112",
+			over_tier: "locality",
+			rule: "smaller_extent",
+			containment: "point_in_bbox",
+		})
+
+		const tonopahOff = (await offSession.geocode("99999 Nonexistent Rd, Tonopah, NV 89049")).result
+		const tonopahOn = (await onSession.geocode("99999 Nonexistent Rd, Tonopah, NV 89049")).result
+
+		expect(tonopahOff.resolution_tier).toBe("admin")
+		expect(tonopahOff.lat).toBeCloseTo(38.364434, 3)
+		expect(tonopahOff.admin_choice).toBeNull()
+
+		expect(tonopahOn.resolution_tier).toBe("admin")
+		expect(tonopahOn.lat).toBeCloseTo(38.082202, 3)
+		expect(tonopahOn.lon).toBeCloseTo(-117.227635, 3)
+
+		expect(tonopahOn.admin_choice).toMatchObject({
+			chosen_tier: "locality",
+			chosen_name: "Tonopah",
+			over_tier: "postcode",
+			rule: "smaller_extent",
+			containment: "point_in_bbox",
+		})
+	}, 120_000)
+})

@@ -37,6 +37,7 @@ describe("EFFECTIVE_KEY_FOR", () => {
 			county_designator_fallback: "on",
 			former_divisions: "on",
 			scope_country_retrieval: "on",
+			extent_admin_winner: "on",
 			pair_prior_word_pieces: "on",
 			pair_prior_child_postcode_strip: "on",
 			trace: true,

@@ -104,6 +104,11 @@ export interface GauntletRunOptions {
 	 */
 	scopeCountryRetrieval?: SwitchPin
 	/**
+	 * Pin extent-based admin winner selection for every layer.
+	 * @defaultValue `"production"`
+	 */
+	extentAdminWinner?: SwitchPin
+	/**
 	 * Pin the placetype-pair bias to word pieces for every layer.
 	 * @defaultValue `"production"`
 	 */
@@ -168,6 +173,7 @@ export function runResolverPins(options: GauntletRunOptions): GauntletResolverPi
 		countyDesignatorFallback: options.countyDesignatorFallback ?? "production",
 		formerDivisions: options.formerDivisions ?? "production",
 		scopeCountryRetrieval: options.scopeCountryRetrieval ?? "production",
+		extentAdminWinner: options.extentAdminWinner ?? "production",
 		pairPriorWordPieces: options.pairPriorWordPieces ?? "production",
 		pairPriorChildPostcodeStrip: options.pairPriorChildPostcodeStrip ?? "production",
 	}
