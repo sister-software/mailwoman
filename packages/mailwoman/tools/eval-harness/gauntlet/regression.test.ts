@@ -28,14 +28,23 @@ const PASSING_CASE = stringifyJSON({
 
 function stubDepsAt(lat: number, lon: number, seen: string[]): GauntletDeps {
 	return {
-		geocode: async (input) => {
+		geocode: async (input): Promise<GeocodeResult> => {
 			seen.push(input)
 
 			return {
+				input,
 				components: {},
+				dropped_components: null,
+				unfollowed_components: null,
 				lat,
 				lon,
 				resolution_tier: "address_point",
+				epistemic_status: "designated",
+				derivation: null,
+				entity: null,
+				rooftop: null,
+				coordinate_source: null,
+				uncertainty_m: null,
 				locality: "New York",
 				region: "NY",
 				postcode: "10112",
@@ -44,12 +53,16 @@ function stubDepsAt(lat: number, lon: number, seen: string[]): GauntletDeps {
 				venue: null,
 				dependent_locality: null,
 				unit: null,
+				countryCode: "US",
+				hierarchy: [],
+				candidates: [],
 				postcode_country_scope: null,
 				capital_promotion: null,
 				variant_alias_exemption: "not_applied",
+				intent_markers: [],
 				admin_coherence: null,
-				hierarchy: [],
-			} as unknown as GeocodeResult
+				authoritative: null,
+			}
 		},
 		geocodeTraced: async () => {
 			throw new Error("not used")

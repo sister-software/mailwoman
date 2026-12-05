@@ -61,14 +61,23 @@ const FIXTURE_CASES = [
 
 function stubMailwomanDeps(answers: Record<string, { lat: number | null; lon: number | null }>): GauntletDeps {
 	return {
-		geocode: async (input) => {
+		geocode: async (input): Promise<GeocodeResult> => {
 			const hit = answers[input] ?? { lat: null, lon: null }
 
 			return {
+				input,
 				components: {},
+				dropped_components: null,
+				unfollowed_components: null,
 				lat: hit.lat,
 				lon: hit.lon,
-				resolution_tier: hit.lat != null ? "address_point" : "none",
+				resolution_tier: hit.lat != null ? "address_point" : "admin",
+				epistemic_status: hit.lat != null ? "designated" : "unresolved",
+				derivation: null,
+				entity: null,
+				rooftop: null,
+				coordinate_source: null,
+				uncertainty_m: null,
 				locality: null,
 				region: null,
 				postcode: null,
@@ -77,12 +86,16 @@ function stubMailwomanDeps(answers: Record<string, { lat: number | null; lon: nu
 				venue: null,
 				dependent_locality: null,
 				unit: null,
+				countryCode: null,
+				hierarchy: [],
+				candidates: [],
 				postcode_country_scope: null,
 				capital_promotion: null,
 				variant_alias_exemption: "not_applied",
+				intent_markers: [],
 				admin_coherence: null,
-				hierarchy: [],
-			} as unknown as GeocodeResult
+				authoritative: null,
+			}
 		},
 		geocodeTraced: async () => {
 			throw new Error("not used")
