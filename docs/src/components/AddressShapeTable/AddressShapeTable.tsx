@@ -35,7 +35,7 @@ interface CountryEntry {
 	corpusRows: number | null
 	corpusGlobalShare: number | null
 	corpusDistinctShapes: number | null
-	shapes: Array<[shapeIndex: number, trainingRows: number, corpusRows: number | null]>
+	shapes: ReadonlyArray<ReadonlyArray<number | null>>
 }
 
 interface ShapeDataset {
@@ -45,8 +45,8 @@ interface ShapeDataset {
 	corpus: {
 		trainRows: number
 	} | null
-	shapes: string[]
-	countries: CountryEntry[]
+	shapes: readonly string[]
+	countries: readonly CountryEntry[]
 }
 
 interface CountryShapeRow {
@@ -57,7 +57,7 @@ interface CountryShapeRow {
 	corpusShare: number | null
 }
 
-const dataset = rawDataset as unknown as ShapeDataset
+const dataset: ShapeDataset = rawDataset
 
 function formatCount(value: number | null): string {
 	return value == null ? "Unavailable" : value.toLocaleString("en-US")
@@ -137,7 +137,13 @@ export default function AddressShapeTable(): ReactNode {
 		const query = shapeFilter.trim().toLowerCase()
 		const list: CountryShapeRow[] = []
 
-		for (const [shapeIndex, trainingRows, corpusRows] of country.shapes) {
+		for (const tuple of country.shapes) {
+			const shapeIndex = tuple[0]
+			const trainingRows = tuple[1] ?? 0
+			const corpusRows = tuple[2] ?? null
+
+			if (shapeIndex == null) continue
+
 			const shape = dataset.shapes[shapeIndex] ?? ""
 
 			if (query && !shape.toLowerCase().includes(query)) continue
