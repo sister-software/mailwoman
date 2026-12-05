@@ -39,7 +39,7 @@ import {
 	runPreflight,
 	runRegisteredCheck,
 } from "#check-kit/check"
-import { DEFAULT_MAX_WAIT_MINUTES, HostLoad } from "#check-kit/host"
+import { DEFAULT_MAX_WAIT_MINUTES } from "#check-kit/host"
 import { hostExitCode, hostOperations } from "#check-kit/host/operations"
 import { type ProbeContext, probeExitCode, probeOperationArgs, probeOperations } from "#check-kit/probe/operations"
 import {
@@ -49,6 +49,8 @@ import {
 } from "#check-kit/pull-request/operations"
 import { checkCommands, findCheckCommand } from "#check-kit/registry"
 import { type WorktreeContext, worktreeExitCode, worktreeOperations } from "#check-kit/worktree/operations"
+import { runCIDataRoot } from "#ops-cli/ci-data-root"
+import { printUsage } from "#ops-cli/usage"
 import { operations, type ReleaseContext } from "#release-kit"
 import {
 	applyModuleMoves,
@@ -150,58 +152,7 @@ export function parseFlags(
 }
 
 function usage(io: DispatchIO): number {
-	io.stderr(
-		[
-			"mwops — the private operator CLI (a view over the release-kit, shop and repo-health registries)",
-			"",
-			"  mwops release <operation> [--json] [--dry-run] [--key value …]",
-			"  mwops shop <operation> [--json] [--dry-run] [--key value …]",
-			"  mwops health <check>|all [--json]",
-			"  mwops check <name> [paths…] [--json] [--no-wait] [--max-wait-minutes N] [--log-dir <dir>]   (run a registered check; exits with its status)",
-			"  mwops check preflight [--json]   (run the direct-push set: fast suite, lint:prose:code, lint:prose:vocab, health, health-tree)",
-			"  mwops host status [--json]       (the host lock holder and the queued or in-progress CI runs)",
-			"  mwops host wait-idle [--max-minutes N] [--json]   (exit 0 when idle, 3 when the bound expired busy, 4 when CI stayed unread)",
-			"  mwops pr status <number> [--json]   (one pull request's checks; exit 0 passed, 1 failed, 3 pending, 4 unread, 5 no checks)",
-			"  mwops pr wait <number> [--max-minutes N] [--poll-seconds S] [--json]   (wait until a check fails or zero are pending; the same exit statuses)",
-			"  mwops worktree status --path <dir> [--json]   (what the working tree at <dir> lacks; exit 0 when ready, 1 when not)",
-			"  mwops worktree prepare --path <dir> [--json] [--dry-run] [--max-wait-minutes N] [--log-dir <dir>]   (run the missing install, compile and copy-weights steps there)",
-			"  mwops probe <workspace> --get <path> [--get <path> …] [--json] [--json-path <dotted path>] [--max-bytes N] [--env NAME=value …] [--env-file <file>] [--startup-timeout-seconds N] [--log-dir <dir>] [-- <server flags…>]",
-			"                                   (start the server on 127.0.0.1 with an unused port, GET each path, stop it by pid; exit 0 answered, 1 a request got no response, 3 exited before listening, 4 startup wait expired, 6 a process remained, 130 interrupted)",
-			"  mwops checkout                   (confirm this checkout runs on its own packages, not a parent's install)",
-			"  mwops ci-scope                   (select CI suites and write GitHub Actions outputs)",
-			"  mwops code-blocks [--fix] [--no-cache] [--summary] [--json]   (lint the docs pages' JavaScript and TypeScript code blocks with oxlint)",
-			"  mwops ci-replay --ref <sha> --out <file> [--commits N] [--runs N]   (replay test selection over history)",
-			"  mwops ci-replay --compare <before> <after>                          (pair two replays row by row)",
-			"  mwops ci-test <fast|slow>        (run a root Vitest suite with ci-scope's selected files)",
-			"  mwops effects [<workspace dir>|<module path>]",
-			"                                   (print what a workspace's or a module's code reads, writes, fetches and launches)",
-			"  mwops effects --out <dir>        (write every workspace's page to a directory)",
-			"  mwops effects --diff <checkout>  (list the effects this checkout adds to and removes from another)",
-			"  mwops effects --census           (write every source's read, write, network and process edges to out/repo-health/effects/edges.json)",
-			"  mwops side-effects               (write the bytes a bare import of each compiled module keeps to out/repo-health/effects/import-sizes.json)",
-			"  mwops health baseline debt        (rewrite lib/repo-health/baseline.json from the current readings)",
-			"  mwops health fix <check> [--dry-run] [--json]",
-			"  mwops health move <from> <to> [<from> <to> …] [--dry-run]   (or --moves <file.json> listing {from, to})",
-			"  mwops health move --literals-since <ref> [--dry-run]   (rewrite path literals left stale by renames since <ref>)",
-			"  mwops health comments [path]      (rebuild the source-comment inventory and its review leads)",
-			"  mwops storage <operation> [--json] [--dry-run] [--key value …]",
-			"",
-			`release operations: ${operations.length ? operations.map((operation) => `${operation.id} (${operation.effect})`).join(", ") : "(none registered yet)"}`,
-			`shop operations:    ${shopOperations.map((operation) => `${operation.id} (${operation.effect})`).join(", ")}`,
-			`host operations:    ${hostOperations.map((operation) => `${operation.id} (${operation.effect})`).join(", ")}`,
-			`pr operations:      ${pullRequestOperations.map((operation) => `${operation.id} (${operation.effect})`).join(", ")}`,
-			`worktree operations: ${worktreeOperations.map((operation) => `${operation.id} (${operation.effect})`).join(", ")}`,
-			`probe operations:   ${probeOperations.map((operation) => `${operation.id} (${operation.effect})`).join(", ")}`,
-			`checks:             ${checkCommands.map((check) => `${check.name} (${check.effect}${check.hostLoad === HostLoad.Light ? "" : `, ${check.hostLoad}`})`).join(", ")}`,
-			`health checks:      ${checks.length ? checks.map((check) => check.id).join(", ") : "(none registered yet)"}`,
-			`health fixes:       ${fixes.length ? fixes.map((fix) => fix.id).join(", ") : "(none registered yet)"}`,
-			// oxlint-disable-next-line maishopViewlwoman/comment-reflow -- TODO Detangle this
-			// `storage operations: ${storageOperations.map((operation) => `${operation.id} (${operation.effect})`).join(", ")}`,
-			"",
-		].join("\n")
-	)
-
-	return 2
+	return printUsage(io.stderr)
 }
 
 /**
@@ -1071,6 +1022,8 @@ export async function dispatch(args: readonly string[], io: DispatchIO): Promise
 
 			return 0
 		}
+		case "ci-data-root":
+			return runCIDataRoot(rest, io)
 		case "release":
 			return runOperation(releaseView, rest, io)
 		case "shop":

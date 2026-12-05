@@ -63,6 +63,12 @@ jobs:
       - name: Compile
         run: yarn compile
 
+      - name: Pin job-scoped data root overlay
+        id: data-root-overlay
+        env:
+          OVERLAY_PATH: ${{ runner.temp }}/mailwoman-data-root
+        run: yarn mwops ci-data-root prepare --out "$OVERLAY_PATH"
+
       - name: Full-scale locality-surface build
         id: build
         run: yarn ci:test:lexicon-full
@@ -81,3 +87,9 @@ jobs:
             echo ""
             echo "The every-PR fixture layer is still green either way. That's exactly why this job exists."
           } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Remove job-scoped data root overlay
+        if: always() && steps.data-root-overlay.outcome != 'skipped'
+        env:
+          OVERLAY_PATH: ${{ runner.temp }}/mailwoman-data-root
+        run: yarn mwops ci-data-root cleanup --path "$OVERLAY_PATH"

@@ -97,4 +97,15 @@ describe("mwops dispatch", () => {
 		expect(h.out[0]).toMatch(/^Would clean \d+ directories; \d+ build metadata files\.\n$/u)
 		expect(h.out[0]).not.toContain("{")
 	})
+
+	it("validates ci-data-root subcommands and required flags", async () => {
+		const h = io()
+
+		await expect(dispatch(["ci-data-root"], h.io)).resolves.toBe(2)
+		await expect(dispatch(["ci-data-root", "prepare"], h.io)).resolves.toBe(2)
+		expect(h.err.join("")).toContain("mwops ci-data-root prepare requires --out <dir>")
+		await expect(dispatch(["ci-data-root", "cleanup"], h.io)).resolves.toBe(2)
+		expect(h.err.join("")).toContain("mwops ci-data-root cleanup requires --path <dir>")
+		await expect(dispatch(["ci-data-root", "prepare", "--bogus"], h.io)).resolves.toBe(2)
+	})
 })
