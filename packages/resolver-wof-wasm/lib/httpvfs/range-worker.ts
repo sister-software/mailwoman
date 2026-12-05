@@ -11,17 +11,57 @@
  * A host stages the compiled script beside the sqlite-wasm runtime and the page loads it by URL.
  * The script therefore has type-only imports: a runtime import would name a file the host never staged.
  *
- * SQLite calls `xRead` synchronously, so each range request after the initial open probe
- * is a synchronous `XMLHttpRequest`, which browsers permit inside a worker.
+ * SQLite calls `xRead` synchronously.
+ * When this worker runs cross-origin isolated with `SharedArrayBuffer`, each range read
+ * after the initial open probe posts to one shared `fetch-helper.js` worker
+ * and waits on `Atomics.wait` while the helper runs an asynchronous `fetch` that
+ * cancels any whole-file HTTP 200 before buffering its body.
+ *
+ * On a page that isn't cross-origin isolated, reads fall back to synchronous `XMLHttpRequest`.
  */
 
 import type { Database, PreparedStatement, Sqlite3Static } from "@sqlite.org/sqlite-wasm"
 
-import type { RangeWorkerCall, RangeWorkerReply, RangeWorkerResults, SQLValue } from "./worker-protocol.ts"
+import type {
+	RangeFetchHelperMessage,
+	RangeFetchHelperReply,
+	RangeWorkerCall,
+	RangeWorkerReply,
+	RangeWorkerResults,
+	SQLValue,
+} from "./worker-protocol.ts"
 
 const HTTP_PARTIAL_CONTENT = 206
 const VFS_NAME = "http-range"
 const MAX_PATHNAME_BYTES = 1024
+const RANGE_FETCH_HELPER_FILE = "fetch-helper.js"
+
+const SLOT_STATE = 0
+const SLOT_BODY_BYTES = 2
+const SLOT_CONTENT_RANGE_BYTES = 3
+const HEADER_INT32_COUNT = 4
+
+const CONTENT_RANGE_OFFSET = HEADER_INT32_COUNT * Int32Array.BYTES_PER_ELEMENT
+const CONTENT_RANGE_CAPACITY = 256
+const PAYLOAD_OFFSET = CONTENT_RANGE_OFFSET + CONTENT_RANGE_CAPACITY
+const MIN_SHARED_PAYLOAD_BYTES = 65_536
+
+const STATE_IDLE = 0
+const STATE_PENDING = 1
+const STATE_OK = 2
+const STATE_ERROR = 3
+
+/**
+ * Bound on how long synchronous `xRead` waits for the async range-fetch helper worker before
+ * assuming the helper stalled or crashed, terminating it, and returning `SQLITE_IOERR_READ`.
+ */
+const HELPER_FETCH_TIMEOUT_MS = 60_000
+
+/**
+ * Bound on how long `ensureFetchHelperReady` waits for the nested helper worker to load
+ * and acknowledge its shared buffer before falling back to synchronous `XMLHttpRequest`.
+ */
+const HELPER_READY_TIMEOUT_MS = 15_000
 
 /**
  * The number of prepared statements kept per open database between queries.
@@ -146,7 +186,222 @@ function purgeFileChunks(fileID: string): void {
 	}
 }
 
-function fetchRange(file: RemoteFile, start: number, end: number): Uint8Array {
+const decoder = new TextDecoder()
+
+let fetchHelper: Worker | null = null
+let fetchHelperURL: string | null = null
+let fetchHelperUnsupported = false
+let fetchHelperReadyPromise: Promise<boolean> | null = null
+let sharedBuffer: SharedArrayBuffer | null = null
+let sharedControl: Int32Array | null = null
+
+function alignToFourBytes(bytes: number): number {
+	return (bytes + 3) & ~3
+}
+
+function disposeFetchHelper(): void {
+	if (fetchHelper) {
+		fetchHelper.terminate()
+		fetchHelper = null
+	}
+
+	fetchHelperReadyPromise = null
+	sharedBuffer = null
+	sharedControl = null
+}
+
+function canUseAsyncFetchHelper(): boolean {
+	return (
+		globalThis.crossOriginIsolated === true &&
+		typeof SharedArrayBuffer === "function" &&
+		typeof Worker === "function" &&
+		!fetchHelperUnsupported &&
+		fetchHelperURL != null
+	)
+}
+
+function waitForHelperReady(worker: Worker): Promise<void> {
+	return new Promise<void>((resolve, reject) => {
+		const timer = setTimeout(() => {
+			cleanup()
+			reject(new Error(`Range fetch helper timed out after ${HELPER_READY_TIMEOUT_MS} ms`))
+		}, HELPER_READY_TIMEOUT_MS)
+
+		const onMessage = (event: MessageEvent<RangeFetchHelperReply>): void => {
+			if (event.data?.type === "ready") {
+				cleanup()
+				resolve()
+			}
+		}
+
+		const onError = (event: Event): void => {
+			cleanup()
+			const detail = "message" in event && typeof event.message === "string" ? event.message : "helper failed to load"
+
+			reject(new Error(detail))
+		}
+
+		const cleanup = (): void => {
+			clearTimeout(timer)
+			worker.removeEventListener("message", onMessage)
+			worker.removeEventListener("error", onError)
+		}
+
+		worker.addEventListener("message", onMessage)
+		worker.addEventListener("error", onError)
+	})
+}
+
+/**
+ * Spawns and configures the nested async fetch helper before synchronous `xRead` runs.
+ *
+ * Browsers fetch a nested module worker's script on the parent worker's event loop
+ * before starting the child thread.
+ * This function awaits the helper's `ready` reply so the helper thread is running
+ * and configured before `xRead` blocks on `Atomics.wait`.
+ */
+async function ensureFetchHelperReady(neededPayloadBytes: number): Promise<boolean> {
+	if (!canUseAsyncFetchHelper() || !fetchHelperURL) return false
+
+	if (fetchHelperReadyPromise) {
+		const existingReady = await fetchHelperReadyPromise
+
+		if (!existingReady) return false
+	}
+
+	const requiredCapacity = alignToFourBytes(Math.max(neededPayloadBytes, MIN_SHARED_PAYLOAD_BYTES))
+	const currentCapacity = sharedBuffer ? sharedBuffer.byteLength - PAYLOAD_OFFSET : 0
+
+	if (fetchHelper && sharedBuffer && sharedControl && currentCapacity >= requiredCapacity) {
+		return true
+	}
+
+	const setup = (async (): Promise<boolean> => {
+		let worker = fetchHelper
+
+		if (!worker) {
+			try {
+				worker = new Worker(fetchHelperURL!, { type: "module" })
+			} catch {
+				fetchHelperUnsupported = true
+
+				return false
+			}
+
+			worker.addEventListener("error", () => {
+				if (fetchHelper === worker) {
+					disposeFetchHelper()
+				}
+			})
+
+			fetchHelper = worker
+		}
+
+		const buffer = new SharedArrayBuffer(PAYLOAD_OFFSET + requiredCapacity)
+		const control = new Int32Array(buffer, 0, HEADER_INT32_COUNT)
+		const ready = waitForHelperReady(worker)
+		const configureMessage: RangeFetchHelperMessage = { type: "configure", buffer }
+
+		worker.postMessage(configureMessage)
+
+		try {
+			await ready
+		} catch (error) {
+			console.error(error)
+
+			disposeFetchHelper()
+			fetchHelperUnsupported = true
+
+			return false
+		}
+
+		// Confirm the helper wasn't disposed while startup was awaiting.
+		if (fetchHelper !== worker) return false
+
+		sharedBuffer = buffer
+		sharedControl = control
+
+		return true
+	})()
+
+	fetchHelperReadyPromise = setup
+
+	try {
+		return await setup
+	} finally {
+		if (fetchHelperReadyPromise === setup) {
+			fetchHelperReadyPromise = null
+		}
+	}
+}
+
+function fetchRangeAsync(file: RemoteFile, start: number, end: number): Uint8Array | null {
+	const neededPayloadBytes = Math.max(0, end - start + 1)
+
+	if (!fetchHelper || !sharedBuffer || !sharedControl) {
+		return null
+	}
+
+	if (sharedBuffer.byteLength - PAYLOAD_OFFSET < neededPayloadBytes) {
+		return null
+	}
+
+	const control = sharedControl
+	const buffer = sharedBuffer
+
+	Atomics.store(control, SLOT_STATE, STATE_PENDING)
+
+	const fetchMessage: RangeFetchHelperMessage = { type: "fetch", url: file.url, start, end }
+
+	fetchHelper.postMessage(fetchMessage)
+
+	const deadline = Date.now() + HELPER_FETCH_TIMEOUT_MS
+
+	while (Atomics.load(control, SLOT_STATE) === STATE_PENDING) {
+		const remaining = deadline - Date.now()
+
+		if (remaining <= 0) {
+			disposeFetchHelper()
+			throw new Error(`Range ${start}-${end} of ${file.url} timed out after ${HELPER_FETCH_TIMEOUT_MS} ms`)
+		}
+
+		const outcome = Atomics.wait(control, SLOT_STATE, STATE_PENDING, remaining)
+
+		if (outcome === "timed-out" && Atomics.load(control, SLOT_STATE) === STATE_PENDING) {
+			disposeFetchHelper()
+			throw new Error(`Range ${start}-${end} of ${file.url} timed out after ${HELPER_FETCH_TIMEOUT_MS} ms`)
+		}
+	}
+
+	const state = Atomics.load(control, SLOT_STATE)
+	const bodyBytes = Atomics.load(control, SLOT_BODY_BYTES)
+	const contentRangeBytes = Atomics.load(control, SLOT_CONTENT_RANGE_BYTES)
+
+	if (state === STATE_ERROR) {
+		const errorMessage = decoder.decode(new Uint8Array(buffer, PAYLOAD_OFFSET, bodyBytes).slice())
+
+		Atomics.store(control, SLOT_STATE, STATE_IDLE)
+		throw new Error(errorMessage || `Range ${start}-${end} of ${file.url} failed`)
+	}
+
+	if (state !== STATE_OK) {
+		disposeFetchHelper()
+		throw new Error(`Range ${start}-${end} of ${file.url} entered unexpected helper state ${state}`)
+	}
+
+	const contentRange =
+		contentRangeBytes > 0
+			? decoder.decode(new Uint8Array(buffer, CONTENT_RANGE_OFFSET, contentRangeBytes).slice())
+			: null
+
+	const body = new Uint8Array(buffer, PAYLOAD_OFFSET, bodyBytes).slice()
+
+	Atomics.store(control, SLOT_STATE, STATE_IDLE)
+
+	return acceptRange(file, start, end, contentRange, body)
+}
+
+function fetchRangeXHR(file: RemoteFile, start: number, end: number): Uint8Array {
 	const request = new XMLHttpRequest()
 
 	request.open("GET", file.url, false)
@@ -168,6 +423,16 @@ function fetchRange(file: RemoteFile, start: number, end: number): Uint8Array {
 		request.getResponseHeader("Content-Range"),
 		new Uint8Array(request.response as ArrayBuffer)
 	)
+}
+
+function fetchRange(file: RemoteFile, start: number, end: number): Uint8Array {
+	if (canUseAsyncFetchHelper()) {
+		const body = fetchRangeAsync(file, start, end)
+
+		if (body) return body
+	}
+
+	return fetchRangeXHR(file, start, end)
 }
 
 /**
@@ -496,7 +761,13 @@ async function openDatabase(request: Extract<RangeWorkerCall, { type: "open" }>)
 		}
 
 		// The first chunk holds the database header, and its response gives the file's length.
-		const first = await fetchFirstRange(file, file.chunkSize - 1)
+		// Start the async fetch helper in parallel so it is ready before any synchronous `xRead`.
+		fetchHelperURL = request.helperWorkerURL ?? new URL(RANGE_FETCH_HELPER_FILE, request.runtimeModuleURL).href
+
+		const [first] = await Promise.all([
+			fetchFirstRange(file, file.chunkSize - 1),
+			ensureFetchHelperReady(file.chunkSize),
+		])
 
 		if (cancelledOpens.delete(fileID)) {
 			return { sqliteVersion: sqlite3.capi.sqlite3_libversion() }
@@ -552,10 +823,21 @@ function prepared(entry: OpenDatabase, sql: string): PreparedStatement {
 	return statement
 }
 
-function queryDatabase(request: Extract<RangeWorkerCall, { type: "query" }>): RangeWorkerResults["query"] {
+async function queryDatabase(
+	request: Extract<RangeWorkerCall, { type: "query" }>
+): Promise<RangeWorkerResults["query"]> {
 	const entry = openFiles.get(request.fileID)
 
 	if (!entry) throw new Error(`The range database ${request.fileID} is not open`)
+
+	if (entry.virtualPath && canUseAsyncFetchHelper()) {
+		const requiredCapacity = alignToFourBytes(Math.max(entry.remote.chunkSize, MIN_SHARED_PAYLOAD_BYTES))
+		const currentCapacity = sharedBuffer ? sharedBuffer.byteLength - PAYLOAD_OFFSET : 0
+
+		if (!fetchHelper || !sharedBuffer || !sharedControl || currentCapacity < requiredCapacity) {
+			await ensureFetchHelperReady(entry.remote.chunkSize)
+		}
+	}
 
 	const statement = prepared(entry, request.sql)
 	const rows: Record<string, SQLValue>[] = []
@@ -601,6 +883,10 @@ function closeDatabase(request: Extract<RangeWorkerCall, { type: "close" }>): Ra
 	}
 
 	purgeFileChunks(fileID)
+
+	if (!openFiles.size && !openingFiles.size) {
+		disposeFetchHelper()
+	}
 
 	return { closed: true }
 }

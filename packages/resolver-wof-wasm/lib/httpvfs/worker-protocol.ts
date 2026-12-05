@@ -36,6 +36,13 @@ export interface OpenRequest {
 	strategy: "range" | "whole"
 	databaseURL: string
 	runtimeModuleURL: string
+	/**
+	 * URL of the staged range-fetch helper worker used for asynchronous range reads
+	 * when the worker runs cross-origin isolated.
+	 *
+	 * Defaults to `fetch-helper.js` beside `runtimeModuleURL` when omitted.
+	 */
+	helperWorkerURL?: string
 	chunkSize: number
 
 	/**
@@ -128,3 +135,21 @@ export type RangeWorkerReply =
 			 */
 			resultCode: number | null
 	  }
+
+/**
+ * A message posted from `range-worker.ts` to its `fetch-helper.ts` worker.
+ *
+ * The helper writes its reply directly into the shared buffer passed by `configure`
+ * and wakes `range-worker.ts` with `Atomics.notify`.
+ */
+export type RangeFetchHelperMessage =
+	| { type: "configure"; buffer: SharedArrayBuffer }
+	| { type: "fetch"; url: string; start: number; end: number }
+
+/**
+ * A lifecycle acknowledgement posted from `fetch-helper.ts` back to `range-worker.ts`
+ * once the helper has loaded and applied a `configure` message.
+ */
+export interface RangeFetchHelperReply {
+	type: "ready"
+}

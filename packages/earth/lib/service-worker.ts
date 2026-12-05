@@ -28,8 +28,11 @@
  *   MapLibre reads a 404 as a missing tile: it logs no error and draws the
  *   nearest loaded parent tile in its place.
  *
- * The range reader issues its reads as synchronous XHR inside a dedicated worker, and those reads
- * still reach this worker because the dedicated worker inherits its creator document's controller.
+ * The range reader issues its reads asynchronously through its helper worker
+ * when the page is cross-origin isolated, or as synchronous XHR otherwise.
+ * Those reads still reach this service worker because dedicated workers inherit
+ * their creator document's controller.
+ *
  * The page posts a prune message after it selects a release, and this worker
  * then drops range chunks and release files of other releases.
  *

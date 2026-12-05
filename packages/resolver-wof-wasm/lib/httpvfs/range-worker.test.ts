@@ -6,6 +6,9 @@
  *   with `fetch` and `XMLHttpRequest` stubbed over in-memory SQLite byte arrays.
  */
 
+// oxlint-disable-next-line no-restricted-imports -- Atomics.wait blocks the test thread so the helper runs in a real OS thread
+import { Worker as NodeWorker } from "node:worker_threads"
+
 import { readLocalBuffer } from "@mailwoman/core/fs/readers"
 import { temporaryDirectory } from "@mailwoman/core/fs/temporary"
 import { pathToFileURL } from "@mailwoman/core/module/file-url"
@@ -16,6 +19,77 @@ import { afterAll, beforeAll, describe, expect, test, vi } from "vitest"
 import type { RangeStats, RangeWorkerCall, RangeWorkerReply, RangeWorkerRequest } from "#httpvfs/worker-protocol"
 
 const NODE_RUNTIME_MODULE_URL = pathToFileURL(resolveModulePath("@sqlite.org/sqlite-wasm")).href
+const HELPER_MODULE_URL = new URL("./fetch-helper.ts", import.meta.url).href
+
+/**
+ * Node `worker_threads` bridge that loads the real `fetch-helper.ts` module inside a
+ * background thread with an async `fetch` stub backed by in-memory SQLite fixtures.
+ *
+ * A separate thread lets `range-worker.ts` exercise real `SharedArrayBuffer`
+ * and `Atomics.wait` without blocking the stubbed transport.
+ */
+const HELPER_THREAD_BRIDGE = `
+const { parentPort, workerData } = require("node:worker_threads")
+const { helperURL, files, later200URL, telemetryBuffer, bodyChunks, wholeChunkBytes } = workerData
+const telemetry = new Int32Array(telemetryBuffer)
+const listeners = []
+const queued = []
+let loaded = false
+globalThis.addEventListener = (type, handler) => {
+	if (type === "message") listeners.push(handler)
+}
+globalThis.postMessage = (message) => {
+	parentPort.postMessage(message)
+}
+globalThis.fetch = async (url, init) => {
+	Atomics.add(telemetry, 0, 1)
+	const range = init?.headers?.Range ?? ""
+	const match = /^bytes=(\\d+)-(\\d+)$/u.exec(range)
+	if (!match) return new Response(null, { status: 400 })
+	const start = Number(match[1])
+	const requestedEnd = Number(match[2])
+	if (url === later200URL && start > 0) {
+		let pulled = 0
+		const body = new ReadableStream({
+			pull(controller) {
+				pulled++
+				Atomics.store(telemetry, 1, pulled)
+				if (pulled > bodyChunks) {
+					controller.close()
+					return
+				}
+				controller.enqueue(new Uint8Array(wholeChunkBytes))
+			},
+			cancel() {
+				Atomics.store(telemetry, 2, 1)
+			},
+		})
+		return new Response(body, { status: 200 })
+	}
+	const bytes = files[url]
+	if (!bytes) return new Response(null, { status: 404 })
+	const end = Math.min(requestedEnd, bytes.byteLength - 1)
+	const slice = bytes.slice(start, end + 1)
+	return new Response(slice, {
+		status: 206,
+		headers: {
+			"Content-Range": \`bytes \${start}-\${end}/\${bytes.byteLength}\`,
+			"Content-Length": String(slice.byteLength),
+		},
+	})
+}
+function dispatchToHelper(data) {
+	for (const listener of listeners) listener({ data })
+}
+parentPort.on("message", (data) => {
+	if (loaded) dispatchToHelper(data)
+	else queued.push(data)
+})
+import(helperURL).then(() => {
+	loaded = true
+	for (const data of queued.splice(0)) dispatchToHelper(data)
+})
+`
 
 interface FixtureSchema {
 	items: { id: number; label: string; body: string }
@@ -371,5 +445,225 @@ describe("multiplexed range-worker", () => {
 		// Close both files and confirm all statements finalize without SQLITE_BUSY errors.
 		expect(await callWorker({ type: "close", fileID: "alpha" })).toMatchObject({ result: { closed: true } })
 		expect(await callWorker({ type: "close", fileID: "beta" })).toMatchObject({ result: { closed: true } })
+	})
+
+	test("reads ranges asynchronously via SharedArrayBuffer + Atomics when cross-origin isolated, and refuses a later whole-file HTTP 200 without buffering its body", async () => {
+		const [normalBytes, later200Bytes, bigChunkBytes] = await Promise.all([
+			makeSQLiteBytes("isolated", 30),
+			makeSQLiteBytes("later200", 30),
+			makeSQLiteBytes("bigchunk", 160),
+		])
+
+		const isolatedURL = "https://example.test/isolated.db"
+		const later200URL = "https://example.test/later200.db"
+		const bigChunkURL = "https://example.test/bigchunk.db"
+
+		const files: Record<string, Uint8Array<ArrayBuffer>> = {
+			[isolatedURL]: normalBytes,
+			[later200URL]: later200Bytes,
+			[bigChunkURL]: bigChunkBytes,
+		}
+
+		// Telemetry slots: [0] = helper fetch calls, [1] = later-200 stream pulls, [2] = later-200 cancelled flag.
+		const telemetryBuffer = new SharedArrayBuffer(3 * Int32Array.BYTES_PER_ELEMENT)
+		const telemetry = new Int32Array(telemetryBuffer)
+
+		const spawnedHelpers: ThreadedHelperWorker[] = []
+		const terminatedHelpers: ThreadedHelperWorker[] = []
+		let xhrCalls = 0
+
+		class ThreadedHelperWorker extends EventTarget {
+			readonly url: string
+			readonly #thread: NodeWorker
+
+			constructor(url: string) {
+				super()
+				this.url = url
+
+				this.#thread = new NodeWorker(HELPER_THREAD_BRIDGE, {
+					eval: true,
+					workerData: {
+						helperURL: HELPER_MODULE_URL,
+						files,
+						later200URL,
+						telemetryBuffer,
+						bodyChunks: BODY_CHUNKS,
+						wholeChunkBytes: WHOLE_CHUNK_BYTES,
+					},
+				})
+
+				this.#thread.on("message", (data: unknown) => {
+					this.dispatchEvent(new MessageEvent("message", { data }))
+				})
+
+				spawnedHelpers.push(this)
+			}
+
+			postMessage(message: unknown): void {
+				this.#thread.postMessage(message)
+			}
+
+			terminate(): void {
+				terminatedHelpers.push(this)
+				void this.#thread.terminate()
+			}
+		}
+
+		class ForbiddenXHR {
+			open(): void {
+				xhrCalls++
+				throw new Error("XMLHttpRequest must not be called when cross-origin isolated")
+			}
+		}
+
+		installByteRangeTransport(files)
+		vi.stubGlobal("crossOriginIsolated", true)
+		vi.stubGlobal("Worker", ThreadedHelperWorker)
+		vi.stubGlobal("XMLHttpRequest", ForbiddenXHR)
+
+		try {
+			const opened = await callWorker({
+				type: "open",
+				fileID: "iso-ok",
+				strategy: "range",
+				databaseURL: isolatedURL,
+				runtimeModuleURL: NODE_RUNTIME_MODULE_URL,
+				helperWorkerURL: HELPER_MODULE_URL,
+				chunkSize: CHUNK_BYTES,
+				chunkCacheBytes: CHUNK_BYTES * 4,
+			})
+
+			expect(opened).toMatchObject({ result: { sqliteVersion: expect.any(String) } })
+
+			const queryReply = await callWorker({
+				type: "query",
+				fileID: "iso-ok",
+				sql: "SELECT label FROM items WHERE id = ?",
+				parameters: [25],
+			})
+
+			expect(queryReply).toMatchObject({ result: [{ label: "isolated-25" }] })
+			expect(spawnedHelpers).toHaveLength(1)
+			expect(xhrCalls).toBe(0)
+			expect(Atomics.load(telemetry, 0)).toBeGreaterThan(0)
+
+			// A second database with a chunk size larger than the 64 KiB initial shared
+			// buffer grows the shared buffer without respawning the helper.
+			const largeChunkSize = 98_304
+
+			const openedLarge = await callWorker({
+				type: "open",
+				fileID: "iso-large",
+				strategy: "range",
+				databaseURL: bigChunkURL,
+				runtimeModuleURL: NODE_RUNTIME_MODULE_URL,
+				helperWorkerURL: HELPER_MODULE_URL,
+				chunkSize: largeChunkSize,
+				chunkCacheBytes: largeChunkSize * 4,
+			})
+
+			expect(openedLarge).toMatchObject({ result: { sqliteVersion: expect.any(String) } })
+
+			const largeReply = await callWorker({
+				type: "query",
+				fileID: "iso-large",
+				sql: "SELECT label FROM items WHERE id = ?",
+				parameters: [155],
+			})
+
+			expect(largeReply).toMatchObject({ result: [{ label: "bigchunk-155" }] })
+			expect(spawnedHelpers).toHaveLength(1)
+
+			// Open a third database whose later range reads answer HTTP 200 with a 1 GiB stream.
+			const openedLater200 = await callWorker({
+				type: "open",
+				fileID: "iso-200",
+				strategy: "range",
+				databaseURL: later200URL,
+				runtimeModuleURL: NODE_RUNTIME_MODULE_URL,
+				helperWorkerURL: HELPER_MODULE_URL,
+				chunkSize: CHUNK_BYTES,
+				chunkCacheBytes: CHUNK_BYTES * 4,
+			})
+
+			expect(openedLater200).toMatchObject({ result: { sqliteVersion: expect.any(String) } })
+
+			const failedQuery = await callWorker({
+				type: "query",
+				fileID: "iso-200",
+				sql: "SELECT label FROM items WHERE id = ?",
+				parameters: [25],
+			})
+
+			expect(failedQuery).toMatchObject({
+				error: expect.stringMatching(/SQLITE_IOERR|disk I\/O error/i),
+				resultCode: 266,
+			})
+
+			expect(xhrCalls).toBe(0)
+			expect(spawnedHelpers).toHaveLength(1)
+			expect(Atomics.load(telemetry, 2)).toBe(1)
+			expect(Atomics.load(telemetry, 1)).toBeLessThanOrEqual(1)
+
+			// The worker terminates the shared helper once the last open database closes.
+			await callWorker({ type: "close", fileID: "iso-200" })
+			await callWorker({ type: "close", fileID: "iso-large" })
+			expect(terminatedHelpers).toHaveLength(0)
+
+			await callWorker({ type: "close", fileID: "iso-ok" })
+			expect(terminatedHelpers).toHaveLength(1)
+		} finally {
+			for (const helper of spawnedHelpers) {
+				if (!terminatedHelpers.includes(helper)) {
+					helper.terminate()
+				}
+			}
+
+			vi.stubGlobal("crossOriginIsolated", false)
+		}
+	})
+
+	test("falls back to synchronous XMLHttpRequest without spawning a helper when not cross-origin isolated", async () => {
+		const fallbackBytes = await makeSQLiteBytes("fallback", 24)
+		let helperSpawns = 0
+
+		class UnusedHelperWorker {
+			constructor() {
+				helperSpawns++
+			}
+		}
+
+		vi.stubGlobal("crossOriginIsolated", false)
+		vi.stubGlobal("Worker", UnusedHelperWorker)
+
+		const { rangeRequests } = installByteRangeTransport({
+			"https://example.test/fallback.db": fallbackBytes,
+		})
+
+		const opened = await callWorker({
+			type: "open",
+			fileID: "fallback",
+			strategy: "range",
+			databaseURL: "https://example.test/fallback.db",
+			runtimeModuleURL: NODE_RUNTIME_MODULE_URL,
+			helperWorkerURL: HELPER_MODULE_URL,
+			chunkSize: CHUNK_BYTES,
+			chunkCacheBytes: CHUNK_BYTES * 4,
+		})
+
+		expect(opened).toMatchObject({ result: { sqliteVersion: expect.any(String) } })
+
+		const queryReply = await callWorker({
+			type: "query",
+			fileID: "fallback",
+			sql: "SELECT label FROM items WHERE id = ?",
+			parameters: [20],
+		})
+
+		expect(queryReply).toMatchObject({ result: [{ label: "fallback-20" }] })
+		expect(helperSpawns).toBe(0)
+		expect(rangeRequests.length).toBeGreaterThan(1)
+
+		await callWorker({ type: "close", fileID: "fallback" })
 	})
 })

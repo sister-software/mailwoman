@@ -15,6 +15,15 @@ import react from "@vitejs/plugin-react"
 import { defineConfig } from "vite"
 import { VitePWA } from "vite-plugin-pwa"
 
+/**
+ * Cross-origin isolation headers matching `public/_headers` so local Vite dev and preview
+ * servers enable `SharedArrayBuffer` and match production's `earth.mailwoman.post` behavior.
+ */
+const CROSS_ORIGIN_ISOLATION_HEADERS = {
+	"Cross-Origin-Opener-Policy": "same-origin",
+	"Cross-Origin-Embedder-Policy": "require-corp",
+}
+
 export default defineConfig({
 	// The service worker labels its caches after the build's commit, so a deploy starts each cache empty.
 	define: await buildCommitDefine(),
@@ -57,5 +66,6 @@ export default defineConfig({
 		outDir: "dist",
 		sourcemap: true,
 	},
-	server: { port: 7781, strictPort: true },
+	server: { port: 7781, strictPort: true, headers: CROSS_ORIGIN_ISOLATION_HEADERS },
+	preview: { headers: CROSS_ORIGIN_ISOLATION_HEADERS },
 })

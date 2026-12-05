@@ -172,6 +172,7 @@ describe("the open request", () => {
 			type: "open",
 			fileID: expect.stringMatching(/^f\d+$/u),
 			strategy: "range",
+			helperWorkerURL: "https://example.test/sqlite/fetch-helper.js",
 			chunkSize: DEFAULT_CHUNK_SIZE,
 			chunkCacheBytes: DEFAULT_CHUNK_CACHE_BYTES,
 		})
