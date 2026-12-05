@@ -177,10 +177,10 @@ const releaseView: OperationView<ReleaseContext> = {
 	context: (base, io) => ({ ...base, repoRoot: io.repoRoot }),
 }
 
-const shopView: OperationView<ReleaseContext> = {
+const shopView: OperationView<OperationContext> = {
 	verb: "shop",
 	registry: shopOperations,
-	context: (base, io) => ({ ...base, repoRoot: io.repoRoot }),
+	context: (base) => base,
 }
 
 const hostView: OperationView<OperationContext> = {

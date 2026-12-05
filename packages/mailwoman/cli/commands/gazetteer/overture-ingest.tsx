@@ -1,10 +1,10 @@
 // SPDX-FileCopyrightText: Teffen Ellis and Mailwoman contributors
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
+import { OVERTURE_GAZETTEER_RELEASE } from "@mailwoman/core/asset/overture-pins"
 import { allKeyed } from "@mailwoman/core/async/promises"
 import { writeLocalTextFile, makeDirectories, writeLocalJSONFile } from "@mailwoman/core/fs/writers"
 import { CommandError } from "@mailwoman/core/scripting/command"
-import { DEFAULT_RELEASE } from "@mailwoman/gazetteer/tools/pipeline/poi/defaults"
 import { PathBuilder } from "path-ts"
 
 import {
@@ -48,7 +48,7 @@ export const spec = {
 	name: "overture-ingest",
 	description: "Ingest and probe Overture addresses",
 	options: {
-		release: { type: "string", description: `Pinned release. Default ${DEFAULT_RELEASE}` },
+		release: { type: "string", description: `Pinned release. Default ${OVERTURE_GAZETTEER_RELEASE}` },
 		countries: { type: "string", required: true, description: "Comma-separated ISO country codes" },
 		limit: { type: "string", description: "Rows per country" },
 		out: { type: "string", description: "Output root for every file. Default: the snapshot and data roots" },
@@ -107,7 +107,7 @@ const GazetteerOvertureIngest: CommandComponent<typeof spec> = ({ options }) => 
 			throw new CommandError("--countries is required (ISO 3166-1 alpha-2, comma-separated, e.g. US,DE,FR)")
 		}
 
-		const release = options.release ?? DEFAULT_RELEASE
+		const release = options.release ?? OVERTURE_GAZETTEER_RELEASE
 		const countries = splitCountryCodes(options.countries)
 		const limit = options.limit ? Number.parseInt(options.limit, 10) : null
 		// The default seed is fixed so that repeated samples of one release write the same rows.

@@ -11,6 +11,7 @@
  *   a log rather than a recipe. The recipe is `recipe/defaults.ts`).
  */
 
+import { OVERTURE_GAZETTEER_RELEASE as DEFAULT_OVERTURE_RELEASE } from "@mailwoman/core/asset/overture-pins"
 import { md5File } from "@mailwoman/core/crypto/hash"
 import { dataRootPath, wofReposPath } from "@mailwoman/core/data-root"
 import { readLocalJSONFile } from "@mailwoman/core/fs/readers"
@@ -37,7 +38,6 @@ import { ingestOvertureDivisions } from "#tools/pipeline/admin/sources/overture"
 import { buildWOFPlaceIndex, type UnmatchedPlace } from "#tools/pipeline/admin/sources/wof-match"
 import { buildFTS, type BuildFTSResult } from "#tools/pipeline/database/fts"
 import { buildSHA, stampLayerManifest } from "#tools/pipeline/manifest/stamp-manifest"
-import { DEFAULT_RELEASE as DEFAULT_OVERTURE_RELEASE } from "#tools/pipeline/poi/defaults"
 import {
 	DEFAULT_ADMIN_STAGING_SUFFIX,
 	DEFAULT_GEONAMES_COUNTRIES,

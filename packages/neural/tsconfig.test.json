@@ -9,5 +9,5 @@
 	},
 	"include": ["./**/*.test.ts", "./**/*.test.tsx", "./test/**/*"],
 	"exclude": ["./out/**/*"],
-	"references": [{ "path": "./tsconfig.json" }]
+	"references": [{ "path": "./tsconfig.json" }, { "path": "../resolver-wof-wasm" }]
 }

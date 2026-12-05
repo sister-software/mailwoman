@@ -13,6 +13,7 @@
 	"include": ["./lib/**/*"],
 	"exclude": ["./out/**/*", "./**/*.test.ts", "./**/*.test.tsx", "./test/**/*"],
 	"references": [
+		{ "path": "../activity-lexicon" },
 		{ "path": "../sqlite" },
 		{ "path": "../api" },
 		{ "path": "../api-kit" },
@@ -53,6 +54,7 @@
 		{ "path": "../zoning" },
 		{ "path": "../zoning/sdk" },
 		{ "path": "../spatial" },
+		{ "path": "../variant-aliases" },
 		{ "path": "../osm" },
 		{ "path": "../osm/sdk" },
 		{ "path": "../map-tui" }

@@ -58,6 +58,7 @@
 		{ "path": "../packages/core" },
 		{ "path": "../packages/license-worker" },
 		{ "path": "../packages/mailwoman" },
+		{ "path": "../packages/mailwoman/cli" },
 		{ "path": "../packages/neural" },
 		{ "path": "../packages/react" },
 		{ "path": "../packages/resolver" },

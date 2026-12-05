@@ -98,39 +98,6 @@ interface PrepareStepResult {
 	 * The check result for a step that ran, with its command, exit status, duration and log path.
 	 */
 	result: CheckResult | null
-	/**
-	 * The first run of a compile step that ran twice, with the reason it ran again, or `null`.
-	 */
-	retry: { reason: string; firstAttempt: CheckResult } | null
-}
-
-/**
- * A TypeScript error that a module lacks an export, against a workspace package or a `#` import.
- */
-const STALE_DECLARATION_ERROR = /error TS(?:2305|2724): (?:Module )?'"(?:@mailwoman\/|#)[^"]+"' has no exported member/u
-
-/**
- * Why a failed compile runs once more, or `null` when it doesn't.
- *
- * TypeScript 7's `tsc -b` failed the first build after a rebase that added exports to `@mailwoman/core`.
- * Every missing-export error referred to a module whose declaration the build itself rewrote.
- *
- * The second invocation succeeded with the same source.
- * The cause is unknown.
- *
- * Retry only when the errors include a missing export from a workspace module.
- * The result records the first run.
- */
-function compileRetryReason(result: CheckResult): string | null {
-	const lines = result.run?.parsed.errorLines ?? []
-	const stale = lines.filter((line) => STALE_DECLARATION_ERROR.test(line))
-
-	if (!stale.length) return null
-
-	return (
-		`the first compile exited ${result.exitCode} with ${stale.length} missing-export error(s) against a workspace ` +
-		`module, the form a build reading declarations it hadn't yet rewritten produced; first: ${stale[0]}`
-	)
 }
 
 /**
@@ -214,28 +181,21 @@ async function runPrepareSteps(
 		const base = { step, commandLine: commandLineOf(command), evidence: before.prerequisites[step].evidence }
 
 		if (!selected.includes(step)) {
-			steps.push({ ...base, outcome: StepOutcome.Skipped, result: null, retry: null })
+			steps.push({ ...base, outcome: StepOutcome.Skipped, result: null })
 
 			continue
 		}
 
 		if (failed) {
-			steps.push({ ...base, outcome: StepOutcome.NotReached, result: null, retry: null })
+			steps.push({ ...base, outcome: StepOutcome.NotReached, result: null })
 
 			continue
 		}
 
-		let result = await runStep(command, before.tree)
-		let retry: PrepareStepResult["retry"] = null
-		const reason = step === PrepareStep.Compile && result.exitCode !== 0 ? compileRetryReason(result) : null
-
-		if (reason) {
-			retry = { reason, firstAttempt: result }
-			result = await runStep(command, before.tree)
-		}
+		const result = await runStep(command, before.tree)
 
 		failed = result.exitCode !== 0
-		steps.push({ ...base, outcome: failed ? StepOutcome.Failed : StepOutcome.Passed, result, retry })
+		steps.push({ ...base, outcome: failed ? StepOutcome.Failed : StepOutcome.Passed, result })
 	}
 
 	return steps
@@ -283,7 +243,6 @@ export async function runPrepare(path: string, options: PrepareOptions): Promise
 			commandLine: commandLineOf(PREPARE_STEP_COMMANDS[step]),
 			evidence: before.prerequisites[step].evidence,
 			result: null,
-			retry: null,
 		}))
 
 		return finish({ tree, dryRun: true, before, steps, after: null, host: null, ready: before.ready })
@@ -317,7 +276,6 @@ export async function runPrepare(path: string, options: PrepareOptions): Promise
 			commandLine: commandLineOf(PREPARE_STEP_COMMANDS[step]),
 			evidence: `${before.prerequisites[step].evidence}${selected.includes(step) ? `; not run, because ${holder} held the host lock` : ""}`,
 			result: null,
-			retry: null,
 		}))
 
 		return finish({ tree, dryRun: false, before, steps, after: null, host, ready: false }, true)
@@ -357,12 +315,6 @@ export function renderPrepareResult(result: PrepareResult): string[] {
 			: step.evidence
 
 		lines.push(`  ${step.step} ${step.outcome}: ${step.commandLine}; ${detail}`)
-
-		if (step.retry) {
-			lines.push(
-				`    ran again, because ${step.retry.reason}; first run's log: ${step.retry.firstAttempt.run?.logPath}`
-			)
-		}
 	}
 
 	return lines

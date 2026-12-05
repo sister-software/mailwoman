@@ -55,16 +55,9 @@ function result(command: CheckCommand, exitCode: number, errorLines: string[] = 
 	return { check: command.name, ran: true, host: null, run, exitCode, summary: `${command.name}: exit ${exitCode}` }
 }
 
-/**
- * The first error of the compile that failed after a rebase on 2026-11-20,
- * in a worktree whose `out/` predated it.
- */
-const STALE_EXPORT_ERROR =
-	"lib/check-kit/host.ts(21,2): error TS2305: Module '\"@mailwoman/core/fs/lock\"' has no exported member 'staleOwnerReason'."
-
 async function prepareWith(
 	statuses: WorktreeStatus[],
-	exitCodes: Record<string, number | number[]>,
+	exitCodes: Record<string, number>,
 	errorLines: Record<string, string[]> = {},
 	dryRun = false
 ) {
@@ -84,9 +77,7 @@ async function prepareWith(
 		host: { lockDir, readCI: async () => ({ read: true, runs: [], excluded: [] }) },
 		readStatus: async () => reads.shift()!,
 		runStep: async (command) => {
-			// A list gives the exit status of each successive run of the step.
-			const codes = exitCodes[command.name] ?? 0
-			const exitCode = Array.isArray(codes) ? (codes[ran.filter((name) => name === command.name).length] ?? 0) : codes
+			const exitCode = exitCodes[command.name] ?? 0
 
 			ran.push(command.name)
 
@@ -146,21 +137,7 @@ describe("runPrepare", () => {
 		expect(prepared.exitCode).toBe(1)
 	})
 
-	it("runs a compile that failed on a missing workspace export once more, and records the first run", async () => {
-		const { prepared, ran } = await prepareWith(
-			[statusWith(["compile"]), statusWith([])],
-			{ compile: [2, 0] },
-			{ compile: [STALE_EXPORT_ERROR] }
-		)
-
-		expect(ran).toEqual(["compile", "compile"])
-		expect(prepared.steps[1]).toMatchObject({ outcome: "passed", result: { exitCode: 0 } })
-		expect(prepared.steps[1]!.retry?.firstAttempt.exitCode).toBe(2)
-		expect(prepared.steps[1]!.retry?.reason).toContain("staleOwnerReason")
-		expect(prepared.exitCode).toBe(0)
-	})
-
-	it("doesn't rerun a compile that failed on another error, and reports not ready though the status after reads ready", async () => {
+	it("reports a failing compile as not ready without rerunning it, even when the status after reads ready", async () => {
 		const typeError = "lib/a.ts(1,1): error TS2322: Type 'string' is not assignable to type 'number'."
 
 		const { prepared, ran } = await prepareWith(
@@ -172,7 +149,7 @@ describe("runPrepare", () => {
 		)
 
 		expect(ran).toEqual(["compile"])
-		expect(prepared.steps[1]).toMatchObject({ outcome: "failed", retry: null })
+		expect(prepared.steps[1]).toMatchObject({ outcome: "failed" })
 		expect(prepared.ready).toBe(false)
 		expect(prepared.exitCode).toBe(1)
 	})

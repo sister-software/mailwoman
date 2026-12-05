@@ -8,7 +8,6 @@
 		"erasableSyntaxOnly": true
 	},
 	"references": [
-		{ "path": "../sqlite" },
 		{ "path": "../annotations" },
 		{ "path": "../codex" },
 		{ "path": "../evidence" },
