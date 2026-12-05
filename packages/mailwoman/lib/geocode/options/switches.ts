@@ -9,8 +9,15 @@
  */
 
 import { RESOLVE_SWITCH_DEFAULTS } from "@mailwoman/core/resolver"
+import { ObligationRefusal, parseObligationRefusals } from "@mailwoman/license/refusals"
 
-import { SOURCE_ORDER, type SourceOrder } from "#geocode/options/source-order"
+import { $public } from "#env"
+import {
+	isOSMFirstOrder,
+	resolveDefaultSourceOrder,
+	SOURCE_ORDER,
+	type SourceOrder,
+} from "#geocode/options/source-order"
 
 /**
  * The on/off settings of a geocode.
@@ -104,9 +111,46 @@ export const GEOCODE_SWITCH_DEFAULTS: Readonly<GeocodeSwitches> = {
 }
 
 /**
- * Fills each unset switch from {@link GEOCODE_SWITCH_DEFAULTS}.
+ * Refuses an OpenStreetMap-first `sourceOrder` when `MAILWOMAN_REFUSE_OBLIGATIONS` declines `share-alike`.
+ *
+ * OpenStreetMap data is published under ODbL-1.0, a license with a share-alike obligation.
+ * An `osm-first` or `osm-first-strict` setting conflicts with a `share-alike` refusal.
+ *
+ * This check therefore throws explicitly instead of serving ODbL data or falling back.
  */
-export function geocodeSwitches(deps: Partial<GeocodeSwitches>): GeocodeSwitches {
+export function assertSourceOrderObligationsAccepted(
+	sourceOrder: SourceOrder,
+	refuseRaw: string | null | undefined = $public.MAILWOMAN_REFUSE_OBLIGATIONS
+): void {
+	if (!isOSMFirstOrder(sourceOrder)) return
+
+	const refused = parseObligationRefusals([refuseRaw ?? ""])
+
+	if (refused.includes(ObligationRefusal.ShareAlike)) {
+		throw new Error(
+			`MAILWOMAN_REFUSE_OBLIGATIONS refuses share-alike (ODbL-1.0), which conflicts with sourceOrder "${sourceOrder}". ` +
+				`Use "${SOURCE_ORDER.RegistersFirst}" or drop "share-alike" from MAILWOMAN_REFUSE_OBLIGATIONS.`
+		)
+	}
+}
+
+/**
+ * Fills each unset switch from {@link GEOCODE_SWITCH_DEFAULTS}, reading `MAILWOMAN_SOURCE_ORDER`
+ * and optional `config.sourceOrder` when `deps.sourceOrder` is omitted.
+ */
+export function geocodeSwitches(
+	deps: Partial<GeocodeSwitches>,
+	config?: Pick<Partial<GeocodeSwitches>, "sourceOrder">
+): GeocodeSwitches {
+	const sourceOrder = resolveDefaultSourceOrder({
+		explicit: deps.sourceOrder,
+		env: $public.MAILWOMAN_SOURCE_ORDER,
+		config: config?.sourceOrder,
+		fallback: GEOCODE_SWITCH_DEFAULTS.sourceOrder,
+	})
+
+	assertSourceOrderObligationsAccepted(sourceOrder)
+
 	return {
 		diagnoseUnreachable: deps.diagnoseUnreachable ?? GEOCODE_SWITCH_DEFAULTS.diagnoseUnreachable,
 		countyDesignatorFallback: deps.countyDesignatorFallback ?? GEOCODE_SWITCH_DEFAULTS.countyDesignatorFallback,
@@ -118,7 +162,7 @@ export function geocodeSwitches(deps: Partial<GeocodeSwitches>): GeocodeSwitches
 		outcomeHeadOrdering: deps.outcomeHeadOrdering ?? GEOCODE_SWITCH_DEFAULTS.outcomeHeadOrdering,
 		venueWholeNameWithStreetGeneric:
 			deps.venueWholeNameWithStreetGeneric ?? GEOCODE_SWITCH_DEFAULTS.venueWholeNameWithStreetGeneric,
-		sourceOrder: deps.sourceOrder ?? GEOCODE_SWITCH_DEFAULTS.sourceOrder,
+		sourceOrder,
 		corroborateSources: deps.corroborateSources ?? GEOCODE_SWITCH_DEFAULTS.corroborateSources,
 	}
 }

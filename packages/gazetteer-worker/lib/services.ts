@@ -60,6 +60,11 @@ export interface GazetteerWorkerEnv {
 	 * Internal `WorkerEntrypoint` RPC calls bypass `fetch` and never consume this budget.
 	 */
 	LIMITER?: GazetteerRequestLimiter
+	/**
+	 * Optional default retrieval source order (`registers-first`, `osm-first`, or `osm-first-strict`)
+	 * applied when a street or crossing RPC call or HTTP route omits `sourceOrder`.
+	 */
+	MAILWOMAN_SOURCE_ORDER?: string
 }
 
 /**

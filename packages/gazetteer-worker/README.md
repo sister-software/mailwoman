@@ -19,7 +19,8 @@ without passing through HTTP rate limiting:
 - `autocomplete(query, limit)` returns prefix suggestions from `candidate.db` without downloading FST binaries.
 - `findStreets(query)` and `findCrossings(query)` query permissive Great Britain `OS Open Roads` alongside global
   OpenStreetMap `streets.db` per `sourceOrder` (`registers-first`, `osm-first`, `osm-first-strict`) with `#3515`
-  corroboration metadata.
+  corroboration metadata. When a query omits `sourceOrder`, the optional `MAILWOMAN_SOURCE_ORDER` Worker variable sets
+  the default ahead of `registers-first` (unrecognized non-empty values return HTTP 500 or throw on RPC).
 - `findPOIs(query)` queries OpenStreetMap POIs from `poi-osm.db` by name with optional `near`/`radius`, `place`, or
   `country` scoping (skipping polygon lookup for synthetic postcode `place` IDs).
 - `readStats()` reports the R2 read and prepared-statement cache counters of the open candidate database, or `null`

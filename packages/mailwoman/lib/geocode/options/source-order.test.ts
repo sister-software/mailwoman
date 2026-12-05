@@ -5,6 +5,9 @@ import { describe, expect, it } from "vitest"
 
 import {
 	isOSMFirstOrder,
+	parseSourceOrder,
+	parseSourceOrderEnv,
+	resolveDefaultSourceOrder,
 	SOURCE_ORDER,
 	SOURCE_ORDER_TABLE,
 	SOURCE_ORDERS,
@@ -65,5 +68,57 @@ describe("source-order table", () => {
 
 		expect(usesDesignatedRegisterPrecedence(SOURCE_ORDER.OSMFirst)).toBe(true)
 		expect(usesDesignatedRegisterPrecedence(SOURCE_ORDER.OSMFirstStrict)).toBe(false)
+	})
+})
+
+describe("parseSourceOrder and resolveDefaultSourceOrder", () => {
+	it("parses valid source orders with optional surrounding whitespace and rejects blank or unknown values", () => {
+		expect(parseSourceOrder("registers-first")).toBe("registers-first")
+		expect(parseSourceOrder(" osm-first ")).toBe("osm-first")
+		expect(parseSourceOrder("osm-first-strict")).toBe("osm-first-strict")
+		expect(parseSourceOrder("")).toBeNull()
+		expect(parseSourceOrder("   ")).toBeNull()
+		expect(parseSourceOrder("bogus")).toBeNull()
+		expect(parseSourceOrder(null)).toBeNull()
+		expect(parseSourceOrder(undefined)).toBeNull()
+	})
+
+	it("returns undefined for absent or blank env values and throws on unrecognized non-empty env values", () => {
+		expect(parseSourceOrderEnv(undefined)).toBeUndefined()
+		expect(parseSourceOrderEnv(null)).toBeUndefined()
+		expect(parseSourceOrderEnv("")).toBeUndefined()
+		expect(parseSourceOrderEnv("   ")).toBeUndefined()
+		expect(parseSourceOrderEnv("osm-first")).toBe("osm-first")
+		expect(parseSourceOrderEnv(" osm-first-strict ")).toBe("osm-first-strict")
+
+		expect(() => parseSourceOrderEnv("bogus")).toThrow(
+			/Invalid MAILWOMAN_SOURCE_ORDER value "bogus": expected one of registers-first, osm-first, osm-first-strict/
+		)
+	})
+
+	it("applies precedence explicit > env > config > fallback > registers-first", () => {
+		expect(resolveDefaultSourceOrder()).toBe("registers-first")
+
+		expect(resolveDefaultSourceOrder({ fallback: "osm-first" })).toBe("osm-first")
+
+		expect(resolveDefaultSourceOrder({ config: "osm-first-strict", fallback: "registers-first" })).toBe(
+			"osm-first-strict"
+		)
+
+		expect(resolveDefaultSourceOrder({ env: "osm-first", config: "osm-first-strict" })).toBe("osm-first")
+
+		expect(resolveDefaultSourceOrder({ env: "   ", config: "osm-first-strict" })).toBe("osm-first-strict")
+
+		expect(
+			resolveDefaultSourceOrder({
+				explicit: "registers-first",
+				env: "osm-first-strict",
+				config: "osm-first",
+			})
+		).toBe("registers-first")
+
+		expect(() => resolveDefaultSourceOrder({ env: "invalid", config: "osm-first" })).toThrow(
+			/Invalid MAILWOMAN_SOURCE_ORDER/
+		)
 	})
 })

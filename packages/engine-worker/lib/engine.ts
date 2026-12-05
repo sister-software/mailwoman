@@ -28,15 +28,16 @@ import {
 import { createWOFResolver } from "@mailwoman/resolver/resolve"
 import { applyAddressPoint, streetNumberPairs } from "@mailwoman/resolver/street/tier"
 import { haversine } from "@mailwoman/spatial/geometries/point/distance"
+import type { SourceOrder } from "mailwoman/geocode/options/source-order"
 import { extractGeocodeResult } from "mailwoman/geocode/result"
 import { resolvedCountryOf } from "mailwoman/geocode/tree-reads"
 import { assembleStreetName } from "mailwoman/street/name-assembly"
 
-type StreetQuery = Parameters<RemoteStreetTable["findStreets"]>[0]
+type StreetQuery = Parameters<RemoteStreetTable["findStreets"]>[0] & { sourceOrder?: SourceOrder }
 
 type StreetHit = Awaited<ReturnType<RemoteStreetTable["findStreets"]>>[number]
 
-type CrossingQuery = Parameters<RemoteStreetTable["findCrossings"]>[0]
+type CrossingQuery = Parameters<RemoteStreetTable["findCrossings"]>[0] & { sourceOrder?: SourceOrder }
 
 type CrossingHit = Awaited<ReturnType<RemoteStreetTable["findCrossings"]>>[number]
 
@@ -113,6 +114,11 @@ export interface EngineWorkerEngineOptions {
 	streetLookup?: EngineStreetLookup
 
 	/**
+	 * Optional retrieval source order forwarded to street, crossing, and landmark lookups when set.
+	 */
+	sourceOrder?: SourceOrder
+
+	/**
 	 * Fallback model version reported by `GET /health` before the pipeline loads on the first parse.
 	 */
 	modelVersion?: string
@@ -171,7 +177,11 @@ async function applyWorkerAddressPointLookup(
 	})
 }
 
-async function applyWorkerStreetLookup(roots: readonly AddressNode[], streetLookup: EngineStreetLookup): Promise<void> {
+async function applyWorkerStreetLookup(
+	roots: readonly AddressNode[],
+	streetLookup: EngineStreetLookup,
+	sourceOrder?: SourceOrder
+): Promise<void> {
 	if (hasStreetResolution(roots)) return
 
 	const streetNodes: AddressNode[] = []
@@ -198,6 +208,7 @@ async function applyWorkerStreetLookup(roots: readonly AddressNode[], streetLook
 			first: streetNames[0]!,
 			second: streetNames[1]!,
 			places: places.map((place) => place.id),
+			...(sourceOrder ? { sourceOrder } : {}),
 		})
 
 		if (response.hits.length) {
@@ -231,7 +242,10 @@ async function applyWorkerStreetLookup(roots: readonly AddressNode[], streetLook
 	const answer = await readStreetFromTable(
 		{
 			findStreets: async (query) => {
-				const response = await streetLookup.findStreets(query)
+				const response = await streetLookup.findStreets({
+					...query,
+					...(sourceOrder ? { sourceOrder } : {}),
+				})
 
 				if (response.hits.length) {
 					matchedSource = response.source
@@ -243,7 +257,12 @@ async function applyWorkerStreetLookup(roots: readonly AddressNode[], streetLook
 			findCrossings: async (query) => {
 				if (!streetLookup.findCrossings) return []
 
-				return (await streetLookup.findCrossings(query)).hits
+				return (
+					await streetLookup.findCrossings({
+						...query,
+						...(sourceOrder ? { sourceOrder } : {}),
+					})
+				).hits
 			},
 		},
 		{
@@ -281,6 +300,7 @@ export function createEngineWorkerEngine({
 	landmarkLayers = {},
 	addressPointLookup,
 	streetLookup,
+	sourceOrder,
 	modelVersion,
 	dataVersions,
 }: EngineWorkerEngineOptions): MailwomanAPIEngine {
@@ -322,6 +342,7 @@ export function createEngineWorkerEngine({
 			const resolved = await resolver.resolveTree(tree, {
 				writtenInput: address,
 				...landmarkLayers,
+				...(sourceOrder ? { osmPlaceOrder: sourceOrder } : {}),
 				...(init.bias.length ? { bias: init.bias.map((point) => ({ ...point })) } : {}),
 				// A backend that can't read the parent's lineage makes the resolve throw rather than answer unscoped.
 				...(init.parent ? { parentPlace: { id: init.parent.id, source: "caller", strength: init.parent.scope } } : {}),
@@ -333,7 +354,7 @@ export function createEngineWorkerEngine({
 
 			if (streetLookup) {
 				try {
-					await applyWorkerStreetLookup(resolved.roots, streetLookup)
+					await applyWorkerStreetLookup(resolved.roots, streetLookup, sourceOrder)
 				} catch {
 					// A transient street-table lookup error falls back to the admin resolution already on the tree.
 				}

@@ -441,4 +441,84 @@ describe("the gazetteer Worker's RPC entry point", () => {
 		expect(response.status).toBe(404)
 		expect(response.headers.get("Access-Control-Allow-Origin")).toBe("*")
 	})
+
+	test("honors MAILWOMAN_SOURCE_ORDER default on HTTP and RPC while letting per-request sourceOrder override it", async () => {
+		const worker = new GazetteerWorker(createExecutionContext(), {
+			PUBLIC_BUCKET: env.PUBLIC_BUCKET,
+			OSM_PLACES_BUCKET: env.OSM_PLACES_BUCKET,
+			MAILWOMAN_SOURCE_ORDER: "osm-first-strict",
+		})
+
+		const httpDefault = await worker.fetch(
+			new Request("https://places.invalid/v1/streets?street=High%20Street&place=85786019")
+		)
+
+		expect(httpDefault.status).toBe(200)
+
+		const httpBody = (await httpDefault.json()) as StreetRouteResponse<Record<string, unknown>>
+
+		expect(httpBody.source).toBe("openstreetmap")
+		expect(httpBody.sourceOrder).toBe("osm-first-strict")
+		expect(httpBody.corroboration?.status).toBe("corroborated")
+
+		// Explicit HTTP query param overrides MAILWOMAN_SOURCE_ORDER.
+		const httpOverride = await worker.fetch(
+			new Request("https://places.invalid/v1/streets?street=High%20Street&place=85786019&sourceOrder=registers-first")
+		)
+
+		expect(httpOverride.status).toBe(200)
+
+		const overrideBody = (await httpOverride.json()) as StreetRouteResponse<Record<string, unknown>>
+
+		expect(overrideBody.source).toBe("os-open-roads")
+		expect(overrideBody.sourceOrder).toBe("registers-first")
+
+		// RPC inherits MAILWOMAN_SOURCE_ORDER when sourceOrder is omitted and honors explicit overrides.
+		const rpcDefault = await worker.findStreets({ street: "High Street", places: [85_786_019] })
+
+		expect(rpcDefault.source).toBe("openstreetmap")
+		expect(rpcDefault.sourceOrder).toBe("osm-first-strict")
+
+		const rpcCrossingsDefault = await worker.findCrossings({
+			first: "High Street",
+			second: "Church Lane",
+			places: [85_786_019],
+		})
+
+		expect(rpcCrossingsDefault.source).toBe("openstreetmap")
+		expect(rpcCrossingsDefault.sourceOrder).toBe("osm-first-strict")
+
+		const rpcOverride = await worker.findStreets({
+			street: "High Street",
+			places: [85_786_019],
+			sourceOrder: "registers-first",
+		})
+
+		expect(rpcOverride.source).toBe("os-open-roads")
+		expect(rpcOverride.sourceOrder).toBe("registers-first")
+	})
+
+	test("fails with HTTP 500 or throws on RPC when MAILWOMAN_SOURCE_ORDER is unrecognized", async () => {
+		const worker = new GazetteerWorker(createExecutionContext(), {
+			PUBLIC_BUCKET: env.PUBLIC_BUCKET,
+			OSM_PLACES_BUCKET: env.OSM_PLACES_BUCKET,
+			MAILWOMAN_SOURCE_ORDER: "bogus",
+		})
+
+		const httpResponse = await worker.fetch(
+			new Request("https://places.invalid/v1/streets?street=High%20Street&place=85786019")
+		)
+
+		expect(httpResponse.status).toBe(500)
+		expect(httpResponse.headers.get("Access-Control-Allow-Origin")).toBe("*")
+		await expect(httpResponse.text()).resolves.toMatch(/Invalid MAILWOMAN_SOURCE_ORDER value "bogus"/)
+
+		await expect(worker.findStreets({ street: "High Street", places: [85_786_019] })).rejects.toThrow(
+			/Invalid MAILWOMAN_SOURCE_ORDER value "bogus"/
+		)
+
+		await expect(
+			worker.findCrossings({ first: "High Street", second: "Church Lane", places: [85_786_019] })
+		).rejects.toThrow(/Invalid MAILWOMAN_SOURCE_ORDER value "bogus"/)
+	})
 })

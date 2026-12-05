@@ -8,6 +8,8 @@
  *   That behavior follows the layer interface's meaning-of-zero rule.
  */
 
+import { stringifyJSON } from "@mailwoman/core/values/json"
+
 /**
  * The supported source-order modes for geocode retrieval.
  *
@@ -82,4 +84,90 @@ export function isOSMFirstOrder(order: SourceOrder): boolean {
  */
 export function usesDesignatedRegisterPrecedence(order: SourceOrder): boolean {
 	return order !== SOURCE_ORDER.OSMFirstStrict
+}
+
+/**
+ * Returns `value` as a {@link SourceOrder} after trimming whitespace, or `null` when absent or unrecognized.
+ */
+export function parseSourceOrder(value: string | null | undefined): SourceOrder | null {
+	if (value == null) return null
+
+	const trimmed = value.trim()
+
+	if (
+		trimmed === SOURCE_ORDER.RegistersFirst ||
+		trimmed === SOURCE_ORDER.OSMFirst ||
+		trimmed === SOURCE_ORDER.OSMFirstStrict
+	) {
+		return trimmed
+	}
+
+	return null
+}
+
+/**
+ * Parses `MAILWOMAN_SOURCE_ORDER` from an environment variable or Worker binding.
+ *
+ * Returns `undefined` when absent or blank.
+ * Throws an explicit error on any unrecognized non-empty value rather than silently falling back.
+ */
+export function parseSourceOrderEnv(
+	raw: string | null | undefined,
+	envName = "MAILWOMAN_SOURCE_ORDER"
+): SourceOrder | undefined {
+	if (raw == null) return undefined
+
+	const trimmed = raw.trim()
+
+	if (!trimmed) return undefined
+
+	const parsed = parseSourceOrder(trimmed)
+
+	if (!parsed) {
+		throw new Error(`Invalid ${envName} value ${stringifyJSON(raw)}: expected one of ${SOURCE_ORDERS.join(", ")}.`)
+	}
+
+	return parsed
+}
+
+/**
+ * Inputs for {@linkcode resolveDefaultSourceOrder}.
+ */
+export interface ResolveSourceOrderOptions {
+	/**
+	 * Per-request or per-call override (highest precedence).
+	 */
+	explicit?: SourceOrder | null
+	/**
+	 * Raw `MAILWOMAN_SOURCE_ORDER` value from the environment or Worker binding.
+	 */
+	env?: string | null
+	/**
+	 * Optional config fallback used when both `explicit` and `env` are unset.
+	 */
+	config?: SourceOrder | null
+	/**
+	 * Final fallback when `explicit`, `env`, and `config` are all unset.
+	 *
+	 * @defaultValue `SOURCE_ORDER.RegistersFirst`
+	 */
+	fallback?: SourceOrder
+}
+
+/**
+ * Resolves the active {@link SourceOrder} across the shared precedence chain:
+ * per-call option, `MAILWOMAN_SOURCE_ORDER`, config fallback, then `registers-first`.
+ *
+ * @throws When `env` is a non-empty unrecognized value and `explicit` is absent.
+ */
+export function resolveDefaultSourceOrder(options: ResolveSourceOrderOptions = {}): SourceOrder {
+	if (options.explicit != null) return options.explicit
+
+	const fromEnv = parseSourceOrderEnv(options.env)
+
+	if (fromEnv != null) return fromEnv
+
+	if (options.config != null) return options.config
+
+	return options.fallback ?? SOURCE_ORDER.RegistersFirst
 }

@@ -133,6 +133,17 @@ describe("openAddressLayerLookup", () => {
 				bbox: { minLat: 43.35, maxLat: 43.42, minLon: -89, maxLon: -87 },
 			})
 		).toBeNull()
+
+		// When `extent` is supplied beside a postcode-widened `bbox`, a blank-scope region row outside `extent` is refused.
+		expect(
+			await lookup.find({
+				street: "Main St",
+				number: "10",
+				postcode: "53099",
+				bbox: { minLat: 43.3, maxLat: 43.5, minLon: -89, maxLon: -87 },
+				extent: { minLat: 43.35, maxLat: 43.42, minLon: -89, maxLon: -87 },
+			})
+		).toBeNull()
 	})
 
 	it("returns precomputed street centroids from street_postcode and street_locality without crossing stated postcodes", async () => {

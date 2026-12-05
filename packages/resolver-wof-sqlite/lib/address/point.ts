@@ -35,7 +35,7 @@ import {
 	stripArrondissement,
 	type StreetLocale,
 } from "#labels/street/normalize"
-import { hasTable, prepareGet, type PreparedGet } from "#sqlite-utils"
+import { hasTable, prepareAll, type PreparedAll, prepareGet, type PreparedGet } from "#sqlite-utils"
 
 /**
  * The columns this lookup reads, typed from the shared {@link AddressPointTable}
@@ -44,10 +44,23 @@ import { hasTable, prepareGet, type PreparedGet } from "#sqlite-utils"
 type AddressPointRow = Pick<AddressPointTable, "lat" | "lon" | "source" | "release" | "locality_norm" | "postcode">
 
 /**
+ * Row shape read by the bounding-box fallback.
+ *
+ * The fallback ranks non-unit rows ahead of unit siblings and breaks ties by distance to the resolved place.
+ */
+type AddressPointBboxRow = AddressPointRow & Pick<AddressPointTable, "unit">
+
+/**
  * The column list every prepared SELECT uses.
  * It must match the fields of `AddressPointRow`.
  */
 const SELECT_COLS = "lat, lon, source, release, locality_norm, postcode"
+
+/**
+ * Maximum number of candidate rows fetched inside one bounding-box probe
+ * before scope filtering and distance ranking.
+ */
+const BBOX_CANDIDATE_LIMIT = 64
 
 /**
  * H3 resolution stored in `address_point.h3_cell` by the layer sealing step.
@@ -132,9 +145,9 @@ export class AddressPointSqliteLookup<DB extends AddressPointDatabase = AddressP
 	readonly #scopeIndex: StreetScopeIndexQueries | null = null
 	readonly #byH3Street: ReturnType<DatabaseClient<DB>["prepare"]> | undefined
 	readonly #byBbox:
-		| PreparedGet<
+		| PreparedAll<
 				[street: StreetKey, number: string, minLat: number, maxLat: number, minLon: number, maxLon: number],
-				AddressPointRow
+				AddressPointBboxRow
 		  >
 		| undefined
 	readonly #centroidByPostcode:
@@ -233,10 +246,11 @@ export class AddressPointSqliteLookup<DB extends AddressPointDatabase = AddressP
 				)
 			}
 
-			this.#byBbox = prepareGet(
+			this.#byBbox = prepareAll(
 				this.#db,
-				`SELECT ${SELECT_COLS} FROM address_point
-				 WHERE street_norm = ? AND number = ? AND lat BETWEEN ? AND ? AND lon BETWEEN ? AND ? ORDER BY unit IS NOT NULL LIMIT 1`
+				`SELECT ${SELECT_COLS}, unit FROM address_point
+				 WHERE street_norm = ? AND number = ? AND lat BETWEEN ? AND ? AND lon BETWEEN ? AND ?
+				 ORDER BY unit IS NOT NULL LIMIT ${BBOX_CANDIDATE_LIMIT}`
 			)
 
 			this.#byLocalityTail = prepareGet(
@@ -272,11 +286,13 @@ export class AddressPointSqliteLookup<DB extends AddressPointDatabase = AddressP
 	find(query: {
 		street: string
 		number: string
-		postcode?: string
-		locality?: string
-		region?: string
-		subregion?: string
+		postcode?: string | null
+		locality?: string | null
+		region?: string | null
+		subregion?: string | null
+		near?: { lat: number; lon: number } | null
 		bbox: { minLat: number; maxLat: number; minLon: number; maxLon: number } | null
+		extent?: { minLat: number; maxLat: number; minLon: number; maxLon: number } | null
 	}): AddressPointHit | null {
 		if (!this.#byPostcode || !this.#byLocality || !this.#byBbox) return null
 		const number = normalizeHouseNumberForKey(query.number, this.#locale)
@@ -367,10 +383,12 @@ export class AddressPointSqliteLookup<DB extends AddressPointDatabase = AddressP
 		query: {
 			street: string
 			number: string
-			postcode?: string
-			locality?: string
+			postcode?: string | null
+			locality?: string | null
 			localityTail?: NameKey
+			near?: { lat: number; lon: number } | null
 			bbox: { minLat: number; maxLat: number; minLon: number; maxLon: number } | null
+			extent?: { minLat: number; maxLat: number; minLon: number; maxLon: number } | null
 		}
 	): { row: AddressPointRow; form: HouseNumberForm } | null {
 		for (const form of houseNumberForms(number, this.#locale)) {
@@ -389,8 +407,8 @@ export class AddressPointSqliteLookup<DB extends AddressPointDatabase = AddressP
 		streetNorm: StreetKey,
 		number: string,
 		query: {
-			postcode?: string
-			locality?: string
+			postcode?: string | null
+			locality?: string | null
 			bbox: { minLat: number; maxLat: number; minLon: number; maxLon: number } | null
 		}
 	): AddressPointRow | null {
@@ -419,8 +437,8 @@ export class AddressPointSqliteLookup<DB extends AddressPointDatabase = AddressP
 		streetNorm: StreetKey,
 		number: string,
 		query: {
-			postcode?: string
-			locality?: string
+			postcode?: string | null
+			locality?: string | null
 		}
 	): AddressPointRow | null {
 		if (!query.locality) return null
@@ -440,10 +458,12 @@ export class AddressPointSqliteLookup<DB extends AddressPointDatabase = AddressP
 		query: {
 			street: string
 			number: string
-			postcode?: string
-			locality?: string
+			postcode?: string | null
+			locality?: string | null
 			localityTail?: NameKey
+			near?: { lat: number; lon: number } | null
 			bbox: { minLat: number; maxLat: number; minLon: number; maxLon: number } | null
+			extent?: { minLat: number; maxLat: number; minLon: number; maxLon: number } | null
 		}
 	): { row: AddressPointRow; form: HouseNumberForm } | null {
 		for (const form of houseNumberForms(number, this.#locale)) {
@@ -463,10 +483,12 @@ export class AddressPointSqliteLookup<DB extends AddressPointDatabase = AddressP
 		streetNorm: StreetKey,
 		number: string,
 		query: {
-			postcode?: string
-			locality?: string
+			postcode?: string | null
+			locality?: string | null
 			localityTail?: NameKey
+			near?: { lat: number; lon: number } | null
 			bbox: { minLat: number; maxLat: number; minLon: number; maxLon: number } | null
+			extent?: { minLat: number; maxLat: number; minLon: number; maxLon: number } | null
 		}
 	): AddressPointRow | null {
 		let row: AddressPointRow | null = null
@@ -513,10 +535,47 @@ export class AddressPointSqliteLookup<DB extends AddressPointDatabase = AddressP
 		// A database without the street index skips this search, because each miss would scan the whole table.
 		if (!row && query.bbox && this.#hasStreetIndex) {
 			const b = query.bbox
-			const candidate = this.#byBbox!(streetNorm, number, b.minLat, b.maxLat, b.minLon, b.maxLon)
+			const candidates = this.#byBbox!(streetNorm, number, b.minLat, b.maxLat, b.minLon, b.maxLon)
 
-			// A row with its own scope that the scoped probes missed is a different address in the same box.
-			row = candidate && !this.#scopeContradicts(candidate, query) ? candidate : null
+			const eligible = candidates.filter((candidate) => {
+				// A row with its own scope that the scoped probes missed is a different address in the same box.
+				if (this.#scopeContradicts(candidate, query)) return false
+
+				// A blank-scope row states neither postcode nor locality.
+				// The `query.extent` check prevents postcode-radius widening from admitting
+				// a namesake row from another place.
+				const blankScope = !candidate.postcode && !candidate.locality_norm
+
+				if (blankScope && query.extent && !latLonBoundsContain(query.extent, candidate.lat, candidate.lon)) {
+					return false
+				}
+
+				return true
+			})
+
+			if (eligible.length) {
+				const anchorBox = query.extent ?? b
+
+				const anchor = query.near ?? {
+					lat: (anchorBox.minLat + anchorBox.maxLat) / 2,
+					lon: (anchorBox.minLon + anchorBox.maxLon) / 2,
+				}
+
+				const cosLat = Math.cos((anchor.lat * Math.PI) / 180)
+
+				eligible.sort((left, right) => {
+					const unitDelta = Number(left.unit != null) - Number(right.unit != null)
+
+					if (unitDelta !== 0) return unitDelta
+
+					const leftDistSq = (left.lat - anchor.lat) ** 2 + ((left.lon - anchor.lon) * cosLat) ** 2
+					const rightDistSq = (right.lat - anchor.lat) ** 2 + ((right.lon - anchor.lon) * cosLat) ** 2
+
+					return leftDistSq - rightDistSq
+				})
+
+				row = eligible[0] ?? null
+			}
 		}
 
 		return row
@@ -545,7 +604,7 @@ export class AddressPointSqliteLookup<DB extends AddressPointDatabase = AddressP
 	 * A German disambiguated name such as `Lauta b Hoyerswerda` or `Freiberg Sachs` begins with the place
 	 * name that OSM's `addr:city` records, and a word boundary keeps `lauta` apart from `lautabach`.
 	 */
-	#scopeContradicts(row: AddressPointRow, query: { postcode?: string; locality?: string }): boolean {
+	#scopeContradicts(row: AddressPointRow, query: { postcode?: string | null; locality?: string | null }): boolean {
 		if (query.postcode && row.postcode && !postcodesAgree(row.postcode, query.postcode, this.#locale)) return true
 
 		if (this.#localityKeys === "full" && query.locality && row.locality_norm) {

@@ -79,6 +79,16 @@ const RuntimeEnvSchema = z.object({
 				"reports whether the layers on disk satisfy the preference.",
 			examples: ["share-alike", "share-alike,unresolved"],
 		}),
+	MAILWOMAN_SOURCE_ORDER: z
+		.string()
+		.optional()
+		.meta({
+			title: "Default source order",
+			description:
+				"Default retrieval source order (`registers-first`, `osm-first`, or `osm-first-strict`) " +
+				"used when a call or CLI flag omits `sourceOrder`. Takes precedence over config-file `sourceOrder`.",
+			examples: ["registers-first", "osm-first", "osm-first-strict"],
+		}),
 })
 
 const EvaluationEnvSchema = z.object({
