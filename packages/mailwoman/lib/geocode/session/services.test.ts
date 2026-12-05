@@ -1,7 +1,15 @@
 // SPDX-FileCopyrightText: Teffen Ellis and Mailwoman contributors
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
-import type { RegionDatabases } from "@mailwoman/core/resolver"
+import { temporaryDirectory } from "@mailwoman/core/fs/temporary"
+import { isMemoizedResolverBackend, type RegionDatabases } from "@mailwoman/core/resolver"
+import {
+	type CandidateDatabase,
+	createCandidateStagingTables,
+	createCandidateTable,
+} from "@mailwoman/resolver-wof-sqlite/candidate/schema"
+import { normalizeLocalityForKey } from "@mailwoman/resolver-wof-sqlite/labels/street/normalize"
+import { DatabaseClient } from "@mailwoman/sqlite/client"
 import { createToken, ServiceRegistry } from "async-init"
 import { expect, test } from "vitest"
 
@@ -214,4 +222,82 @@ test("recordServiceTimings writes each built service's duration under its token'
 
 	expect(Object.keys(timings).toSorted()).toEqual(["candidate-db", "capitals"])
 	expect(timings.capitals).toBeGreaterThanOrEqual(0)
+})
+
+test("S.lookup wraps the backend only when resolverCache is enabled and clears the cache on disposal", async () => {
+	await using scratch = await temporaryDirectory("mw-services-resolver-cache-")
+	const dbPath = scratch.path("candidate.db")
+
+	{
+		using db = new DatabaseClient<CandidateDatabase>(dbPath)
+
+		await createCandidateStagingTables(db)
+		await createCandidateTable(db)
+		await db.insertInto("country_codes").values({ id: 1, code: "US" }).execute()
+		await db.insertInto("placetype_codes").values({ id: 1, placetype: "locality" }).execute()
+
+		await db
+			.insertInto("candidate")
+			.values({
+				name_key: normalizeLocalityForKey("Austin"),
+				spr_id: 85_922_583,
+				name: "Austin",
+				country_id: 1,
+				placetype_id: 1,
+				region_id: 85_688_753,
+				latitude: 30.2672,
+				longitude: -97.7431,
+				min_lat: 30.1,
+				min_lon: -97.9,
+				max_lat: 30.5,
+				max_lon: -97.5,
+				neg_rank: -6,
+				is_primary: 1,
+				population: 960_000,
+			})
+			.execute()
+	}
+
+	const buildWith = async (resolverCache: boolean) => {
+		const registry = new ServiceRegistry()
+
+		registerDataServices(
+			registry,
+			createGeocodeSessionOptions({
+				dataRoot: scratch.path,
+				candidateDB: dbPath.toString(),
+				resolverCache,
+				resolverCacheOptions: { maxEntries: 4, maxHistory: 8 },
+			}),
+			[]
+		)
+
+		const lookup = await registry.resolve(GenerationServices.lookup)
+
+		return { registry, lookup }
+	}
+
+	// Off by default: lookup stays unwrapped.
+	const off = await buildWith(false)
+
+	expect(isMemoizedResolverBackend(off.lookup)).toBe(false)
+	await off.registry.dispose()
+
+	// Enabled: lookup is wrapped, admits on the second call, hits on the third, and clears on disposal.
+	const on = await buildWith(true)
+
+	expect(isMemoizedResolverBackend(on.lookup)).toBe(true)
+
+	if (!isMemoizedResolverBackend(on.lookup)) {
+		throw new Error("Expected resolverCache: true to wrap GenerationServices.lookup")
+	}
+
+	await on.lookup.findPlace({ text: "Austin", placetype: "locality", country: "US" })
+	await on.lookup.findPlace({ text: "Austin", placetype: "locality", country: "US" })
+	await on.lookup.findPlace({ text: "Austin", placetype: "locality", country: "US" })
+
+	expect(on.lookup.cache.stats()).toMatchObject({ entries: 1, hits: 1, misses: 2, admissions: 1 })
+
+	await on.registry.dispose()
+	expect(on.lookup.cache.size).toBe(0)
 })

@@ -128,3 +128,76 @@ On 2026-12-05, the first 5,000 rows of `$MAILWOMAN_DATA_ROOT/record-matcher/sour
 - Label-sequence spread on the top mask (`9999 A+ , A+ , A+ 9+`): `649 / 1,162` rows (`55.9%`) fell in its dominant sequence across `7` distinct sequences.
 
 These figures describe that 5,000-row NPPES sample only. The full 20-mask table is posted on issue `#3198` for the Phase 2 decision.
+
+## Resolver lookup memoization (Phase 2)
+
+On 2026-12-05, the operator approved Phase 2 with a 16 MiB V8 heap budget, keeping the cache off by default until benchmarked. `ResolverLookupCache` and `memoizeResolverBackend` in `@mailwoman/core/resolver` wrap `ResolverBackend.findPlace` with bounded in-process memoization.
+
+### Purity and key boundaries
+
+Both SQLite lookup implementations in `@mailwoman/resolver-wof-sqlite` (`WOFCandidateTableLookup.findPlace` and `WOFSQLitePlaceLookup.findPlace`) depend only on their `query` argument and the fixed read-only database handles and construction-time configuration of that lookup instance. Neither reads wall-clock time, randomness, or mutable external state during a lookup.
+
+- **Full-query key**: `serializeFindPlaceQuery(query)` serializes every defined field of the query with `canonicalJSON` from `@mailwoman/core/values/json`. Object property order doesn't affect the key, while any difference in field values, types, array order, or optional fields produces a distinct key.
+- **Second-occurrence admission**: following Lucene's `UsageTrackingQueryCachingPolicy`, a query's first occurrence records only its key in a bounded history window (`DEFAULT_RESOLVER_CACHE_MAX_HISTORY = 16,384`). A second occurrence while the key remains in that window promotes the result into the LRU cache (`DEFAULT_RESOLVER_CACHE_MAX_ENTRIES = 2,048`), evicting the least recently used cached entry when full. One-off lookups therefore never evict cached entries.
+- **Mutation isolation**: downstream resolver passes can write fields such as `resolutionQuality` or `outcomes` onto returned `ResolvedPlace` objects. Every cached candidate list is cloned on store and on hit so caller mutations cannot corrupt cached entries. Errors thrown by the backend propagate without updating history or cache state.
+- **Reload invalidation**: `ResolverLookupCache.clear()` and `clearResolverBackendCache(backend)` evict both cached entries and history. `GeocodeSession.clearResolverCache()`, `GeocodeSessionSlot.replace()`, `POST /v1/reload` (`createServeEngine`), and disposal of a wrapped backend all clear cached entries so stale rows never survive a database swap.
+- **Off by default**: when `resolverCache` is `false` (default), `GenerationServices.lookup` and `createWOFResolver` leave the backend unwrapped with zero per-lookup cache work.
+
+### Usage
+
+Enable the cache programmatically on a session, server engine, or standalone resolver, or via the CLI flag `--resolver-cache` (single address, `--stdin`, or `--stdin --workers N`, and in `mailwoman.config.json` under `geocode.resolverCache`):
+
+```ts
+import { createGeocodeSessionOptions } from "mailwoman/geocode/options"
+import { createGeocodeSession } from "mailwoman/geocode/session"
+
+await using session = await createGeocodeSession(
+	createGeocodeSessionOptions({ defaultCountry: "US", resolverCache: true })
+)
+```
+
+```sh
+./node_modules/.bin/mw geocode --stdin --json --workers 4 \
+  --default-country US --resolver-cache < addresses.txt > /dev/null
+```
+
+### Measured memory at default caps
+
+One `ResolverLookupCache` at its default caps (`maxEntries = 2,048`, `maxHistory = 16,384`) was saturated in isolated `node --expose-gc` processes (Node `v26.2.0`, V8 `14.6.202.34-node.20`, two full collections before and after population) with full `ResolvedPlace` objects including `bbox`, `wikidata`, `sitelinkProminence`, and `match`, followed by churn of another `2,048` admitted entries (`4,096` total admissions, `2,048` LRU evictions).
+
+| Candidates per cached entry | Saturated V8 `heapUsed` delta | After churn V8 `heapUsed` delta |
+| --------------------------: | ----------------------------: | ------------------------------: |
+|                           2 |        5,654,064 B (5.39 MiB) |          6,050,024 B (5.77 MiB) |
+|                           5 |        9,502,960 B (9.06 MiB) |          9,880,840 B (9.42 MiB) |
+|                          10 |      15,871,040 B (15.14 MiB) |        16,270,712 B (15.52 MiB) |
+
+At `WOFResolver`'s default `candidatesPerLookup = 5`, saturated heap sits near 9.1–9.4 MiB. Even at worst-case saturation of 10 full candidates per entry across all 2,048 entries plus 16,384 history keys, heap stays at 15.52 MiB, within the 16 MiB (`16,777,216 B`) budget.
+
+### Parity and NPPES throughput measurements
+
+Measured on 2026-12-05 against the first 5,000 rows of `$MAILWOMAN_DATA_ROOT/record-matcher/sources/nppes_practice-locations_20260607.tsv` with `defaultCountry: "US"` and `candidate.db`.
+
+- **Bit-for-bit parity (5,000 rows)**: `0 / 5,000` differing `GeocodeResult`s, `0 / 5,000` differing `AddressTree`s, and `0 / 5,000` differing coordinates between `resolverCache: false` and `resolverCache: true`.
+- **Cache activity across 5,000 rows**: `39,758` total `findPlace` lookups; `11,238 / 39,758` (`28.3%`) cache hits, `28,520` misses, `4,701` admissions, and `2,653` LRU evictions at `maxEntries = 2,048`, `maxHistory = 16,384`.
+
+#### Isolated `findPlace` replay (39,758 NPPES queries)
+
+A replay of the exact sequence of 39,758 `findPlace` calls captured from the 5,000 NPPES rows against `WOFCandidateTableLookup` (1 warm-up pass per arm, then 5 interleaved off/on pairs) isolates the administrative lookup speedup without ONNX Runtime thread variance:
+
+| Pair | Cache off wall (ms) | Cache on wall (ms) | Wall delta | Cache off CPU (ms) | Cache on CPU (ms) | CPU delta |
+| ---: | ------------------: | -----------------: | ---------: | -----------------: | ----------------: | --------: |
+|    1 |            16,310.3 |           14,425.4 |     -11.6% |           16,838.0 |          14,325.4 |    -14.9% |
+|    2 |            18,353.9 |           15,572.9 |     -15.2% |           18,332.2 |          15,461.4 |    -15.7% |
+|    3 |            19,097.2 |           16,422.9 |     -14.0% |           18,887.7 |          16,521.8 |    -12.5% |
+|    4 |            16,354.9 |           14,090.3 |     -13.8% |           16,399.5 |          14,088.4 |    -14.1% |
+|    5 |            18,081.3 |           14,365.8 |     -20.6% |           18,078.7 |          14,349.1 |    -20.6% |
+
+Across the 5 pairs, median `findPlace` wall time fell from `18,081.3 ms` (`2,198.8` queries/s) to `14,425.4 ms` (`2,756.1` queries/s), with a per-pair median wall reduction of `-14.0%` (`-11.6%` to `-20.6%`) and a per-pair median CPU reduction of `-14.9%` (`-12.5%` to `-20.6%`).
+
+#### Full 5,000-row NPPES batch runs
+
+In a single-session quiet-host pair (`mwops host status`: `host: idle`, `lock: free`), full 5,000-row geocoding ran in `70,509.9 ms` (`70.91` rows/s; `parse`: `33,146.7 ms`, `resolve`: `37,337.1 ms`) with cache off versus `69,843.6 ms` (`71.59` rows/s; `parse`: `36,402.9 ms`, `resolve`: `33,404.7 ms`, `-10.5%` on `resolve`) with cache on.
+
+A subsequent 3-pair interleaved sweep of full 5,000-row `geocode` and pre-parsed `resolveTree` runs executed while the self-hosted CI runner was active (`mwops host status`: `host: busy`, 1-minute load average `10.7` to `41.4`). Under that contention, identical cache-off `geocode` runs spanned `88,397.5 ms` (`56.56` rows/s) to `128,574.8 ms` (`38.89` rows/s) — a `45.5%` baseline spread — and cache-on runs spanned `93,742.7 ms` (`53.34` rows/s) to `171,411.2 ms` (`29.17` rows/s). On pre-parsed `resolveTree` (`9,168 / 34,727` hits, `26.4%`), cache-off runs spanned `24,983.9 ms` (`200.13` rows/s) to `56,485.3 ms` (`88.52` rows/s) against `25,343.4 ms` (`197.29` rows/s) to `51,571.2 ms` (`96.95` rows/s) with cache on.
+
+Because `findPlace` represents roughly 23–25% of total US geocode wall time (with ONNX classification and rooftop/interpolation SQLite lookups taking the rest), the measured ~14–20% `findPlace` reduction translates to ~3–5% of end-to-end US geocode time, smaller than the ~13% quiet-host spread recorded in `performance.mdx` and unresolved under concurrent CI load. `resolverCache` therefore remains opt-in (`false` by default).

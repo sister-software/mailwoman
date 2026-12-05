@@ -11,16 +11,20 @@ import { GeocodeSessionSlot } from "#geocode/session/slot"
  * A session that records whether it was disposed, asserted to the interface
  * because the slot reads only disposal.
  */
-function stubSession(name: string): GeocodeSession & { name: string; disposed: boolean } {
+function stubSession(name: string): GeocodeSession & { name: string; disposed: boolean; cacheCleared: boolean } {
 	const session = {
 		name,
 		disposed: false,
+		cacheCleared: false,
+		clearResolverCache: () => {
+			session.cacheCleared = true
+		},
 		[Symbol.asyncDispose]: async () => {
 			session.disposed = true
 		},
 	}
 
-	return session as unknown as GeocodeSession & { name: string; disposed: boolean }
+	return session as unknown as GeocodeSession & { name: string; disposed: boolean; cacheCleared: boolean }
 }
 
 describe("GeocodeSessionSlot", () => {
@@ -49,7 +53,9 @@ describe("GeocodeSessionSlot", () => {
 		await replaced
 
 		expect(first.disposed).toBe(true)
+		expect(first.cacheCleared).toBe(true)
 		expect(second.disposed).toBe(false)
+		expect(second.cacheCleared).toBe(false)
 	})
 
 	it("keeps serving the current session when a replacement fails to build", async () => {

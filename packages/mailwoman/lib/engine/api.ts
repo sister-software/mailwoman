@@ -331,7 +331,10 @@ export async function createServeEngine(stated: ServeSessionOptionsInput = {}): 
 		})
 
 	const reload: MailwomanAPIEngine["reload"] = async () => {
+		const previous = slot.session
+
 		await slot.replace(() => createGeocodeSession(options, { parent: processScope }))
+		previous.clearResolverCache()
 
 		return { reloaded: true, versions: await readReleaseManifest(DATA_ROOT) }
 	}

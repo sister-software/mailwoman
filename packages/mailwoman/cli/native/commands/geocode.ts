@@ -205,6 +205,12 @@ export const spec = {
 			description:
 				"Path to a model-bound shape-exposure-index.json artifact. This flag also enables diagnostics.shape_exposure.",
 		},
+		"resolver-cache": {
+			type: "boolean",
+			default: defaults.resolverCache,
+			description:
+				"Memoize repeated administrative gazetteer lookups in a bounded in-process LRU cache with second-occurrence admission.",
+		},
 		"place-country-threshold": {
 			type: "number",
 			default: defaults.placeCountryThreshold,

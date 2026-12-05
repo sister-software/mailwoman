@@ -23,6 +23,7 @@ export type {
 } from "#remote-resolver"
 
 export { createWOFResolver } from "#resolve"
+export type { WOFResolverOptions } from "#resolve/passes"
 
 export { COUNTRY_BBOX, finestResolvedCoordinate, isImplausibleResolution, outsideExpectedCountry } from "#plausibility"
 

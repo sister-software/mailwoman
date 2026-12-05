@@ -23,6 +23,7 @@ import {
 	StageID,
 } from "@mailwoman/core/pipeline"
 import {
+	clearResolverBackendCache,
 	type DefaultCountry,
 	type ParentPlaceScope,
 	type ResolveNodeTrace,
@@ -333,6 +334,13 @@ export interface GeocodeSession extends AsyncDisposable {
 	 * header value, then the session's `interpCalibration`, then the per-state table.
 	 */
 	resolveTree(tree: AddressTree, opts?: ResolveOpts): Promise<AddressTree>
+
+	/**
+	 * Clears any cached administrative resolver lookups held by this session.
+	 *
+	 * No-op when `resolverCache` is disabled.
+	 */
+	clearResolverCache(): void
 
 	/**
 	 * Closes the handles the session opened and releases its lease, leaving a process scope's services loaded.
@@ -753,6 +761,9 @@ export async function createGeocodeSession(
 		},
 		geocode,
 		resolveTree,
+		clearResolverCache: () => {
+			clearResolverBackendCache(lookup)
+		},
 		[Symbol.asyncDispose]: () => registry[Symbol.asyncDispose](),
 	}
 }

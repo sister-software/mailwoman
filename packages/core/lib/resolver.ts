@@ -61,6 +61,18 @@ export {
 	wofIDFromPlaceID,
 } from "#resolver/types"
 
+export {
+	clearResolverBackendCache,
+	DEFAULT_RESOLVER_CACHE_MAX_ENTRIES,
+	DEFAULT_RESOLVER_CACHE_MAX_HISTORY,
+	isMemoizedResolverBackend,
+	memoizeResolverBackend,
+	ResolverLookupCache,
+	serializeFindPlaceQuery,
+} from "#resolver/memoize"
+
+export type { MemoizedResolverBackend, ResolverLookupCacheOptions, ResolverLookupCacheStats } from "#resolver/memoize"
+
 export { hardCountrySafelistFromCoverage } from "#resolver/coverage-facts"
 
 export type {
