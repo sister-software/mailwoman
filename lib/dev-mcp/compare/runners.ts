@@ -8,10 +8,11 @@
 import { stringifyJSON } from "@mailwoman/core/values/json"
 import type { GauntletResult } from "mailwoman/tools/eval-harness/gauntlet/harness"
 import { toGauntletResult } from "mailwoman/tools/eval-harness/gauntlet/harness"
+import type { ExternalAnswer, ExternalArmIdentity } from "mailwoman/tools/eval-harness/gauntlet/snapshot/protocol"
 import type { PathBuilderLike } from "path-ts"
 
 import type { ArmRunner, ExternalArm, OracleArm, RecordedArm } from "#dev-mcp/arms"
-import { type ExternalAnswer, type ExternalArmIdentity, ExternalGeocoderClient } from "#dev-mcp/arms/external-arm"
+import { ExternalGeocoderClient } from "#dev-mcp/arms/external-arm"
 import {
 	answerFromOracle,
 	createOracleClient,

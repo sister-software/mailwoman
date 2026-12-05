@@ -3,14 +3,14 @@
 
 import { createFakeClock } from "@mailwoman/core/api/test-clocks"
 import { stubTransport } from "@mailwoman/core/api/test-transport"
-import { describe, expect, it } from "vitest"
-
 import {
 	assertScorableEndpoint,
 	EXTERNAL_ARM_MIN_REQUEST_INTERVAL_MS,
 	ExternalEngine,
-	ExternalGeocoderClient,
-} from "#dev-mcp/arms/external-arm"
+} from "mailwoman/tools/eval-harness/gauntlet/snapshot/protocol"
+import { describe, expect, it } from "vitest"
+
+import { ExternalGeocoderClient } from "#dev-mcp/arms/external-arm"
 
 const ENDPOINT = "http://127.0.0.1:4000"
 

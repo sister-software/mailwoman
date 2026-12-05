@@ -130,6 +130,12 @@ export interface GauntletRunOptions {
 	 */
 	limit?: number
 	/**
+	 * Explicit path to a built regression database.
+	 *
+	 * Defaults to `$MAILWOMAN_DATA_ROOT/gauntlet/regression.db`.
+	 */
+	database?: string
+	/**
 	 * Clarity: keep only cases whose id matches this pattern.
 	 */
 	match?: string
@@ -177,6 +183,7 @@ export function runLayerOptions(options: GauntletRunOptions): GauntletLayerOptio
 		tokenizer: options.tokenizer,
 		card: options.card,
 		weightsCacheRoot: options.weightsCacheRoot,
+		...(options.database ? { databasePath: options.database } : {}),
 		pins: runResolverPins(options),
 	}
 }

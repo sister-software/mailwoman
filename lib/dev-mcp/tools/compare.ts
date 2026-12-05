@@ -25,7 +25,8 @@ export const compareTool = async ({ registry, oracleMeter }: DevToolDeps): Promi
 			'"board-routed", which selects each row\'s production country overlay and refuses candidate artifacts outside ' +
 			"the supplied weights cache. An arm is a mailwoman configuration, an ALREADY-RUNNING " +
 			"external geocoder (Pelias / Photon / Nominatim — this server never starts one), a reference geocoder " +
-			"(Census free, Google billed and opt-in only), or a stored past run replayed by run_id. Reports what CHANGED " +
+			"(Census free, Google billed and opt-in only), a stored past run replayed by run_id, or an offline recorded " +
+			'external snapshot directory ({kind:"snapshot", path}) under $MAILWOMAN_DATA_ROOT. Reports what CHANGED ' +
 			"separately from what IMPROVED, checks that only the declared pin moved, and states the smallest effect this " +
 			"many rows could have detected. A cross-engine comparison is graded on the pre-registered distance protocol " +
 			"(top-1, 1/5/25km, a no-result a miss at every threshold), grades every row that states its own tolerance at " +

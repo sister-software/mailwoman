@@ -31,6 +31,7 @@ import { resolvePath, type PathBuilder, type PathBuilderLike } from "path-ts"
 
 import { createBatchGeocodeSessions, type GeocodeBatchConfig } from "#geocode/batch/config"
 import { type DecoderSettings, geocodeParseInputs } from "#geocode/core"
+import type { SourceOrder } from "#geocode/options/source-order"
 import type { GeocodeRequestOptions } from "#geocode/session"
 import type { GeocodeRoute } from "#geocode/session/routes"
 import { createLocaleKindClassifier, GenerationServices } from "#geocode/session/services"
@@ -123,6 +124,14 @@ export interface GauntletDepsOptions {
 	 * from {@link deriveInputMode} as well and wins over the pipeline's internal call.
 	 */
 	forceQueryKind?: QueryKind
+	/**
+	 * Optional data root override for the geocode sessions.
+	 */
+	dataRoot?: string
+	/**
+	 * Optional retrieval source order override (`registers-first`, `osm-first`, or `osm-first-strict`).
+	 */
+	sourceOrder?: SourceOrder
 	/**
 	 * Resolver-side pins applied to every geocode this deps object performs.
 	 *
@@ -225,13 +234,17 @@ export function describeResolverPins(pins: GauntletResolverPins): string {
  * A candidate model given by path has no overlay of its own, so every row parses under the base locale.
  */
 export function gauntletBatchConfig(
-	opts: Pick<GauntletDepsOptions, "weightsCacheRoot" | "candidateDB" | "pins" | "modelPath" | "tokenizerPath">
+	opts: Pick<
+		GauntletDepsOptions,
+		"weightsCacheRoot" | "candidateDB" | "pins" | "modelPath" | "tokenizerPath" | "dataRoot" | "sourceOrder"
+	>
 ): GeocodeBatchConfig {
 	return {
-		dataRoot: dataRootPath().toString(),
+		dataRoot: opts.dataRoot ?? dataRootPath().toString(),
 		session: {
 			...(opts.weightsCacheRoot ? { weightsCacheRoot: opts.weightsCacheRoot } : {}),
 			...(opts.candidateDB ? { candidateDB: opts.candidateDB } : {}),
+			...(opts.sourceOrder ? { sourceOrder: opts.sourceOrder } : {}),
 			countryScope: "none",
 			...resolverPinSessionOptions(opts.pins ?? PRODUCTION_RESOLVER_PINS),
 		},

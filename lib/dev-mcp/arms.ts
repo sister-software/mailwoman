@@ -16,9 +16,10 @@
  */
 
 import { stringifyJSON } from "@mailwoman/core/values/json"
+import { type ExternalAnswer, ExternalEngine } from "mailwoman/tools/eval-harness/gauntlet/snapshot/protocol"
+import { basename } from "path-ts"
 import { z } from "zod"
 
-import { type ExternalAnswer, ExternalEngine } from "#dev-mcp/arms/external-arm"
 import { OracleProviderName } from "#dev-mcp/arms/oracle-arm"
 import type { EngineConfig } from "#dev-mcp/engine/registry"
 import { ENGINE_CONFIG_SCHEMA } from "#dev-mcp/result/tool-kit"
@@ -117,7 +118,16 @@ export interface WorktreeArm {
 	config: EngineConfig
 }
 
-export type ArmSpec = MailwomanArm | ExternalArm | OracleArm | RecordedArm | WorktreeArm
+/**
+ * A recorded external geocoder snapshot directory stored under `$MAILWOMAN_DATA_ROOT`.
+ */
+export interface SnapshotArm {
+	kind: "snapshot"
+	path: string
+	label?: string
+}
+
+export type ArmSpec = MailwomanArm | ExternalArm | OracleArm | RecordedArm | WorktreeArm | SnapshotArm
 
 /**
  * Which side of a stored run a recorded arm replays when the caller doesn't say.
@@ -180,6 +190,18 @@ const WORKTREE_ARM_SCHEMA = z.object({
 	config: ENGINE_CONFIG_SCHEMA.optional(),
 })
 
+const SNAPSHOT_ARM_SCHEMA = z.object({
+	kind: z.literal("snapshot"),
+	path: z
+		.string()
+		.min(1)
+		.describe(
+			"Path to a recorded gauntlet snapshot directory under $MAILWOMAN_DATA_ROOT (holding manifest.json and " +
+				"answers.jsonl). Read offline without network requests; paths outside the data root are refused."
+		),
+	label: z.string().min(1).optional().describe("Optional display label for this snapshot arm."),
+})
+
 /**
  * One side of a comparison.
  *
@@ -193,13 +215,15 @@ export const ARM_SPEC_SCHEMA = z
 		ORACLE_ARM_SCHEMA,
 		RECORDED_ARM_SCHEMA,
 		WORKTREE_ARM_SCHEMA,
+		SNAPSHOT_ARM_SCHEMA,
 		ENGINE_CONFIG_SCHEMA,
 	])
 	.describe(
 		'A mailwoman configuration ({kind:"mailwoman", config}, or the bare config as shorthand), an external endpoint ' +
 			'({kind:"external", engine, endpoint}), a reference geocoder ({kind:"oracle", provider}), a stored past run ' +
-			'({kind:"recorded", run_id}), or ANOTHER VERSION OF THE SOURCE run in its own process ' +
-			`({kind:"worktree", ref}) — ref ${stringifyJSON(WORKING_TREE_REF)} being your uncommitted edits.`
+			'({kind:"recorded", run_id}), a recorded external snapshot directory ({kind:"snapshot", path}), or ANOTHER ' +
+			`VERSION OF THE SOURCE run in its own process ({kind:"worktree", ref}) — ref ${stringifyJSON(WORKING_TREE_REF)} ` +
+			"being your uncommitted edits."
 	)
 
 /**
@@ -297,9 +321,28 @@ export function normalizeArmSpec(raw: unknown, label: string): ArmSpec {
 		return { kind: "worktree", ref: ref.trim(), config: (record["config"] as EngineConfig | null) ?? {} }
 	}
 
+	if (kind === "snapshot") {
+		const path = record["path"]
+
+		if (typeof path !== "string" || !path.trim()) {
+			throw new Error(
+				`Arm ${label}: a snapshot arm needs a \`path\` pointing to a recorded snapshot directory under ` +
+					"$MAILWOMAN_DATA_ROOT."
+			)
+		}
+
+		const customLabel = record["label"]
+
+		return {
+			kind: "snapshot",
+			path: path.trim(),
+			...(typeof customLabel === "string" && customLabel.trim() ? { label: customLabel.trim() } : {}),
+		}
+	}
+
 	throw new Error(
-		`Arm ${label}: unknown kind ${stringifyJSON(kind)}. Expected "mailwoman", "external", "oracle", "recorded" ` +
-			'or "worktree".'
+		`Arm ${label}: unknown kind ${stringifyJSON(kind)}. Expected "mailwoman", "external", "oracle", "recorded", ` +
+			'"snapshot" or "worktree".'
 	)
 }
 
@@ -314,6 +357,8 @@ export function armLabel(arm: ArmSpec): string {
 	if (arm.kind === "oracle") return `oracle:${arm.provider}`
 
 	if (arm.kind === "worktree") return `worktree:${arm.ref}`
+
+	if (arm.kind === "snapshot") return arm.label ?? `snapshot:${basename(arm.path)}`
 
 	return `recorded:${arm.runID}/${arm.arm}`
 }

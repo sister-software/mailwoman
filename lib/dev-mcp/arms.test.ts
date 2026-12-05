@@ -53,6 +53,20 @@ describe("normalizeArmSpec", () => {
 		expect(() => normalizeArmSpec({ kind: "recorded" }, "b")).toThrow(/needs a `run_id`/)
 	})
 
+	it("takes a snapshot arm with its path and optional label", () => {
+		expect(
+			normalizeArmSpec({ kind: "snapshot", path: "/data/gauntlet/snapshots/photon-2026-11-26", label: "Photon" }, "b")
+		).toEqual({
+			kind: "snapshot",
+			path: "/data/gauntlet/snapshots/photon-2026-11-26",
+			label: "Photon",
+		})
+	})
+
+	it("refuses a snapshot arm with no path", () => {
+		expect(() => normalizeArmSpec({ kind: "snapshot" }, "b")).toThrow(/needs a `path`/)
+	})
+
 	it("refuses an unknown kind rather than running the default configuration", () => {
 		// The hazard this closes: with the bare-config shorthand in the union,
 		// an unhandled `kind` parses as an empty mailwoman config.
@@ -69,6 +83,12 @@ describe("ARM_SPEC_SCHEMA", () => {
 		// get the production defaults on both sides.
 		expect(ARM_SPEC_SCHEMA.parse({ kind: "oracle", provider: "census" })).toMatchObject({ kind: "oracle" })
 		expect(ARM_SPEC_SCHEMA.parse({ kind: "recorded", run_id: "abc" })).toMatchObject({ kind: "recorded" })
+
+		expect(
+			ARM_SPEC_SCHEMA.parse({ kind: "snapshot", path: "/data/gauntlet/snapshots/photon-2026-11-26" })
+		).toMatchObject({
+			kind: "snapshot",
+		})
 	})
 
 	it("still accepts a bare config", () => {
@@ -97,5 +117,9 @@ describe("armLabel", () => {
 		expect(armLabel({ kind: "external", engine: "photon", endpoint: "http://127.0.0.1:2323" })).toBe("photon")
 		expect(armLabel({ kind: "oracle", provider: "google" })).toBe("oracle:google")
 		expect(armLabel({ kind: "recorded", runID: "abc", arm: "mailwoman" })).toBe("recorded:abc/mailwoman")
+
+		expect(armLabel({ kind: "snapshot", path: "/data/gauntlet/snapshots/photon-2026-11-26" })).toBe(
+			"snapshot:photon-2026-11-26"
+		)
 	})
 })
