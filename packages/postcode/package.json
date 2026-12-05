@@ -72,13 +72,13 @@
 		"@mailwoman/recognizer": "workspace:*"
 	},
 	"devDependencies": {
-		"@cloudflare/vitest-plugin": "^1.10.0",
+		"@cloudflare/vitest-plugin": "^1.10.2",
 		"@vitest/browser-playwright": "5.1.2",
-		"oxfmt": "0.80.0",
-		"playwright": "^1.65.1",
+		"oxfmt": "0.81.0",
+		"playwright": "^1.65.2",
 		"spliterator": "^11.0.0",
-		"vite": "^8.4.0",
+		"vite": "^8.4.1",
 		"vitest": "^5.1.2",
-		"wrangler": "^4.169.0"
+		"wrangler": "^4.170.0"
 	}
 }

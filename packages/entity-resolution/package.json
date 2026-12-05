@@ -77,6 +77,6 @@
 		"@mailwoman/browser": "workspace:*",
 		"@types/node": "^26.6.11",
 		"path-ts": "^2.5.0",
-		"playwright": "^1.65.1"
+		"playwright": "^1.65.2"
 	}
 }
