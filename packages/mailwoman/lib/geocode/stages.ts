@@ -247,7 +247,7 @@ export interface RooftopResolveInputs {
 	streetHints: readonly string[]
 	nationalDatabases?: (country: string) => RegionDatabases
 	osmDatabases?: (country: string) => RegionDatabases
-	interpolationForCountry?: (country: string) => InterpolationLookup | null
+	interpolationForCountry?: (country: string, probeAbsent?: boolean) => InterpolationLookup | null
 	sourceOrder?: SourceOrder
 	corroborateSources?: boolean
 	onCorroboration?: (record: SourceCorroboration) => void
@@ -255,12 +255,24 @@ export interface RooftopResolveInputs {
 
 const STREET_COMPONENT_TAGS = new Set(["street", "street_prefix", "street_prefix_particle", "street_suffix"])
 
-function hasResolvedAddressPoint(tree: AddressTree): boolean {
+function hasStreetNode(tree: AddressTree): boolean {
 	for (const node of walkNodes(tree.roots)) {
-		if (node.metadata?.["resolution_tier"] === "address_point") return true
+		if (node.tag === "street") return true
 	}
 
 	return false
+}
+
+function hasResolvedTier(tree: AddressTree, tier: string): boolean {
+	for (const node of walkNodes(tree.roots)) {
+		if (node.metadata?.["resolution_tier"] === tier) return true
+	}
+
+	return false
+}
+
+function hasResolvedAddressPoint(tree: AddressTree): boolean {
+	return hasResolvedTier(tree, "address_point")
 }
 
 function assembledStreetSurface(streetNode: AddressNode): string {
@@ -427,26 +439,52 @@ export function rooftopResolveStage(
 			const regionMatchesScope = regionAddressPoints != null && regionCountry === scopeCountry?.toLowerCase()
 
 			if (scopeCountry && scopeCountry.toLowerCase() !== preResolveCountry && !regionMatchesScope) {
-				const scoped = rooftopFor(scopeCountry)
+				const hasStreet = hasStreetNode(tree)
+				const hasStreetNumber = hasStreet && streetNumberPairs(tree.roots).length > 0
+				const scoped = hasStreet ? rooftopFor(scopeCountry) : null
 				const changed: NonNullable<RooftopSelectionRecord["second"]>["changed"] = []
 
-				if (scoped) {
+				if (
+					scoped &&
+					(hasStreetNumber || (!hasResolvedTier(resolved, "street") && scoped.lookup.findStreetCentroid != null))
+				) {
 					opts.addressPoints = scoped.lookup
 					changed.push("address-points")
 				} else if (regionAddressPoints && regionCountry !== scopeCountry.toLowerCase()) {
 					delete opts.addressPoints
-					changed.push("address-points")
+
+					if (hasResolvedAddressPoint(resolved) || hasResolvedTier(resolved, "street")) {
+						changed.push("address-points")
+					}
 				}
 
 				if (opts.interpolation && regionCountry && regionCountry !== scopeCountry.toLowerCase()) {
 					delete opts.interpolation
+
+					if (hasResolvedTier(resolved, "interpolated")) {
+						changed.push("interpolation")
+					}
 				}
 
-				const scopedInterpolation = inputs.interpolationForCountry?.(scopeCountry)
+				if (hasStreetNumber && (!hasResolvedAddressPoint(resolved) || changed.includes("address-points"))) {
+					// When a national address-point lookup already triggers a second resolve, keep OSM
+					// interpolation lazy so a national rooftop hit avoids opening the OSM database.
+					const probeAbsent = !changed.includes("address-points") || scoped?.source !== "national"
+					const scopedInterpolation = inputs.interpolationForCountry?.(scopeCountry, probeAbsent)
 
-				if (scopedInterpolation && opts.interpolation !== scopedInterpolation) {
-					opts.interpolation = scopedInterpolation
-					changed.push("interpolation")
+					if (scopedInterpolation && opts.interpolation !== scopedInterpolation) {
+						opts.interpolation = scopedInterpolation
+
+						if (probeAbsent && !changed.includes("interpolation")) {
+							changed.push("interpolation")
+						}
+					} else if (!scopedInterpolation && opts.interpolation) {
+						delete opts.interpolation
+
+						if (hasResolvedTier(resolved, "interpolated") && !changed.includes("interpolation")) {
+							changed.push("interpolation")
+						}
+					}
 				}
 
 				const scopedMap = placetypeMapForCountry(scopeCountry)
@@ -456,9 +494,10 @@ export function rooftopResolveStage(
 					changed.push("placetype-map")
 				}
 
+				// The street tier checks resolved countries ahead of pre-resolve hints on pass one.
+				// A hint update without another input change skips a second resolve.
 				if (opts.streetCentroids && !streetHints.includes(scopeCountry.toLowerCase())) {
 					opts.streetCountryHints = [scopeCountry.toLowerCase(), ...streetHints]
-					changed.push("street-country-hints")
 				}
 
 				if (changed.length) {

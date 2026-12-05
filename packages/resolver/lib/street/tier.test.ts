@@ -388,3 +388,79 @@ describe("applyAddressPointStreetCentroid", () => {
 		expect(called).toBe(false)
 	})
 })
+
+describe("applyStreetCentroid country ordering", () => {
+	test("consults resolved node countries ahead of pre-resolve hints", () => {
+		const consulted: string[] = []
+
+		const roots: AddressNode[] = [
+			{ tag: "street", value: "Rue de Rivoli", start: 0, end: 13, confidence: 1, children: [] },
+			{
+				tag: "locality",
+				value: "Paris",
+				start: 15,
+				end: 20,
+				confidence: 1,
+				children: [],
+				lat: 48.8566,
+				lon: 2.3522,
+				metadata: { resolver_country: "FR" },
+			},
+		]
+
+		applyStreetCentroid(
+			roots,
+			"Rue de Rivoli, Paris",
+			(country) => {
+				consulted.push(country)
+
+				return country === "fr"
+					? {
+							find: () => ({ lat: 48.86, lon: 2.34, uncertaintyM: 90, source: "ban:fr", release: "2026" }),
+						}
+					: {
+							find: () => ({ lat: 33.66, lon: -95.55, uncertaintyM: 90, source: "osm:us", release: "2026" }),
+						}
+			},
+			["us"]
+		)
+
+		expect(consulted).toEqual(["fr", "us"])
+		expect(roots[0]!.metadata?.["street_centroid"]).toMatchObject({ lat: 48.86, lon: 2.34, source: "ban:fr" })
+	})
+
+	test("reads postcode_country_scope and explicit_country_scope ahead of pre-resolve hints", () => {
+		const consulted: string[] = []
+
+		const roots: AddressNode[] = [
+			{ tag: "street", value: "Rue de Rivoli", start: 0, end: 13, confidence: 1, children: [] },
+			{
+				tag: "postcode",
+				value: "75001",
+				start: 15,
+				end: 20,
+				confidence: 1,
+				children: [],
+				metadata: { postcode_country_scope: "FR" },
+			},
+		]
+
+		applyStreetCentroid(
+			roots,
+			"Rue de Rivoli, 75001",
+			(country) => {
+				consulted.push(country)
+
+				return country === "fr"
+					? {
+							find: () => ({ lat: 48.86, lon: 2.34, uncertaintyM: 90, source: "ban:fr", release: "2026" }),
+						}
+					: null
+			},
+			["us"]
+		)
+
+		expect(consulted).toEqual(["fr", "us"])
+		expect(roots[0]!.metadata?.["street_centroid"]).toMatchObject({ lat: 48.86, lon: 2.34, source: "ban:fr" })
+	})
+})

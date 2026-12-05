@@ -424,6 +424,7 @@ export function applyStreetCentroid(
 
 	const adminValues: string[] = []
 	const resolvedCountries: string[] = []
+	const scopedCountries: string[] = []
 	const resolvedPlaceIDs: number[] = []
 	let anchorNear: { lat: number; lon: number } | undefined
 
@@ -465,11 +466,22 @@ export function applyStreetCentroid(
 		if (rc && !resolvedCountries.includes(rc)) {
 			resolvedCountries.push(rc)
 		}
+
+		const scope = (
+			(n.metadata?.["postcode_country_scope"] ?? n.metadata?.["explicit_country_scope"]) as string | undefined
+		)
+			?.trim()
+			.toLowerCase()
+
+		if (scope && !scopedCountries.includes(scope)) {
+			scopedCountries.push(scope)
+		}
 	}
 
 	const countries: string[] = []
 
-	for (const c of [...hints, ...resolvedCountries]) {
+	// Resolved countries outrank pre-resolve hints so the street tier reads them on the first pass.
+	for (const c of [...resolvedCountries, ...scopedCountries, ...hints]) {
 		const cc = c?.trim().toLowerCase()
 
 		if (cc && !countries.includes(cc)) {

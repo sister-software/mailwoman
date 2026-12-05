@@ -14,7 +14,7 @@ import {
 } from "@mailwoman/core/resolver"
 import { computeQueryShape } from "@mailwoman/postcode/recognizer/query-shape"
 import { createWOFResolver } from "@mailwoman/resolver"
-import { describe, expect, it } from "vitest"
+import { describe, expect, it, vi } from "vitest"
 
 import {
 	decoderSettingOptions,
@@ -736,6 +736,15 @@ describe("The request context of a geocode", () => {
 		const national: NonNullable<ResolveOpts["addressPoints"]> = { find: () => null }
 		const osm: NonNullable<ResolveOpts["addressPoints"]> = { find: () => null }
 
+		const streetTree: AddressTree = {
+			raw: "10 O'Connell St, Dublin",
+			roots: [
+				node({ tag: "house_number", value: "10", start: 0, end: 2 }),
+				node({ tag: "street", value: "O'Connell St", start: 3, end: 15 }),
+				node({ tag: "locality", value: "Dublin", start: 17, end: 23 }),
+			],
+		}
+
 		const deps: GeocodeDeps = {
 			...depsOver(async (tree, opts) => {
 				lookups.push(opts?.addressPoints ?? null)
@@ -745,23 +754,174 @@ describe("The request context of a geocode", () => {
 					roots: [node({ tag: "locality", value: "Dublin", metadata: { resolver_country: "IE" } })],
 				}
 			}),
+			classifier: { parse: async () => streetTree },
 			defaultCountry: { country: "GB", source: "caller" },
 			nationalDatabases: (country) => (country === "gb" ? { addressPoints: national } : {}),
 			osmDatabases: (country) => (country === "ie" ? { addressPoints: osm } : {}),
 		}
 
 		await geocodeAddress(
-			"Dublin, TX",
+			streetTree.raw,
 			deps,
 			createRequestContext<GeocodeStageRecord>({ trace: (record) => void records.push(record) })
 		)
 
 		expect(records.find((record) => record.kind === "rooftop-selection")).toMatchObject({
 			first: { country: "gb", source: "national" },
-			second: { country: "IE", source: "osm", changed: expect.arrayContaining(["address-points"]) },
+			second: { country: "IE", source: "osm", changed: ["address-points"] },
 		})
 
 		expect(lookups).toEqual([national, osm])
+	})
+
+	it("skips a second resolve when only street hints or absent interpolation databases differ", async () => {
+		const records: GeocodeStageRecord[] = []
+		let resolves = 0
+
+		const deps: GeocodeDeps = {
+			...depsOver(async (tree) => {
+				resolves++
+
+				return {
+					raw: tree.raw,
+					roots: [node({ tag: "locality", value: "Oranjestad", metadata: { resolver_country: "AW" } })],
+				}
+			}),
+			classifier: {
+				parse: async (text) => ({ raw: text, roots: [node({ tag: "locality", value: "Oranjestad" })] }),
+			},
+			nationalDatabases: () => ({}),
+			osmDatabases: () => ({}),
+		}
+
+		await geocodeAddress(
+			"Oranjestad",
+			deps,
+			createRequestContext<GeocodeStageRecord>({ trace: (record) => void records.push(record) })
+		)
+
+		expect(resolves).toBe(1)
+
+		expect(records.find((record) => record.kind === "rooftop-selection")).toEqual({
+			kind: "rooftop-selection",
+			stage: "rooftop-selection",
+			first: { country: null, source: null },
+			second: null,
+		})
+	})
+
+	it("skips a second resolve for address points when the parsed tree contains no street node", async () => {
+		const records: GeocodeStageRecord[] = []
+		let resolves = 0
+		const auLookup: NonNullable<ResolveOpts["addressPoints"]> = { find: () => null }
+		const nationalDatabases = vi.fn((country: string) => (country === "au" ? { addressPoints: auLookup } : {}))
+
+		const deps: GeocodeDeps = {
+			...depsOver(async (tree) => {
+				resolves++
+
+				return {
+					raw: tree.raw,
+					roots: [node({ tag: "locality", value: "Melbourne", metadata: { resolver_country: "AU" } })],
+				}
+			}),
+			classifier: {
+				parse: async (text) => ({ raw: text, roots: [node({ tag: "locality", value: "Melbourne" })] }),
+			},
+			nationalDatabases,
+			osmDatabases: () => ({}),
+		}
+
+		await geocodeAddress(
+			"Melbourne",
+			deps,
+			createRequestContext<GeocodeStageRecord>({ trace: (record) => void records.push(record) })
+		)
+
+		expect(resolves).toBe(1)
+		expect(nationalDatabases).not.toHaveBeenCalledWith("au")
+
+		expect(records.find((record) => record.kind === "rooftop-selection")).toEqual({
+			kind: "rooftop-selection",
+			stage: "rooftop-selection",
+			first: { country: null, source: null },
+			second: null,
+		})
+	})
+
+	it("runs a second resolve when the resolved country changes the placetype map", async () => {
+		const records: GeocodeStageRecord[] = []
+		let resolves = 0
+
+		const deps: GeocodeDeps = {
+			...depsOver(async (tree) => {
+				resolves++
+
+				return {
+					raw: tree.raw,
+					roots: [node({ tag: "locality", value: "孟定农场", metadata: { resolver_country: "CN" } })],
+				}
+			}),
+			classifier: {
+				parse: async (text) => ({ raw: text, roots: [node({ tag: "locality", value: "孟定农场" })] }),
+			},
+			defaultCountry: { country: "TW", source: "caller" },
+			osmDatabases: () => ({}),
+		}
+
+		await geocodeAddress(
+			"云南省临沧市孟定农场三分场二队",
+			deps,
+			createRequestContext<GeocodeStageRecord>({ trace: (record) => void records.push(record) })
+		)
+
+		expect(resolves).toBe(2)
+
+		expect(records.find((record) => record.kind === "rooftop-selection")).toMatchObject({
+			first: { country: "tw", source: null },
+			second: { country: "CN", source: null, changed: ["placetype-map"] },
+		})
+	})
+
+	it("runs a second resolve when a numbered street address gains a country interpolation database", async () => {
+		const records: GeocodeStageRecord[] = []
+		const seenInterpolation: Array<unknown> = []
+		const deInterp: NonNullable<ResolveOpts["interpolation"]> = { find: () => null, radiusCalibration: null }
+
+		const streetTree: AddressTree = {
+			raw: "Hauptstraße 5, Berlin",
+			roots: [
+				node({ tag: "street", value: "Hauptstraße", start: 0, end: 11 }),
+				node({ tag: "house_number", value: "5", start: 12, end: 13 }),
+				node({ tag: "locality", value: "Berlin", start: 15, end: 21 }),
+			],
+		}
+
+		const deps: GeocodeDeps = {
+			...depsOver(async (tree, opts) => {
+				seenInterpolation.push(opts?.interpolation ?? null)
+
+				return {
+					raw: tree.raw,
+					roots: [node({ tag: "locality", value: "Berlin", metadata: { resolver_country: "DE" } })],
+				}
+			}),
+			classifier: { parse: async () => streetTree },
+			osmDatabases: (country) => (country === "de" ? { interpolation: deInterp } : {}),
+		}
+
+		await geocodeAddress(
+			streetTree.raw,
+			deps,
+			createRequestContext<GeocodeStageRecord>({ trace: (record) => void records.push(record) })
+		)
+
+		expect(seenInterpolation).toEqual([null, deInterp])
+
+		expect(records.find((record) => record.kind === "rooftop-selection")).toMatchObject({
+			first: { country: null, source: null },
+			second: { country: "DE", source: null, changed: ["interpolation"] },
+		})
 	})
 
 	it("rejects with the signal's reason before the resolve when the request aborts during the decode", async () => {

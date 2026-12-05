@@ -1017,10 +1017,11 @@ async function geocodeAddressOnce(
 			...(corroborations ? { onCorroboration: recordCorroboration } : {}),
 			...(deps.osmInterpolation || deps.osmDatabases
 				? {
-						interpolationForCountry: (country: string) =>
+						interpolationForCountry: (country: string, probeAbsent?: boolean) =>
 							interpolationForCountry(
 								country,
-								subdivision?.slice(0, 2).toLowerCase() === country.toLowerCase() ? (interpolation ?? null) : null
+								subdivision?.slice(0, 2).toLowerCase() === country.toLowerCase() ? (interpolation ?? null) : null,
+								probeAbsent ? { probeAbsent: true } : undefined
 							),
 					}
 				: {}),
