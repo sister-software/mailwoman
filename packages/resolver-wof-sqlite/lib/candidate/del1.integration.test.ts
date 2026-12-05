@@ -81,7 +81,7 @@ function buildPostcodesFixture(path: PathBuilderLike): void {
 			min_latitude REAL, min_longitude REAL, max_latitude REAL, max_longitude REAL,
 			is_current INTEGER, is_deprecated INTEGER
 		);
-		INSERT INTO spr VALUES (10001, '10001', 'postalcode', 'US', 40.75, -73.99, 40.74, -74.0, 40.76, -73.98, 1, 0);
+		INSERT INTO spr VALUES (421010001, '10001', 'postalcode', 'US', 40.75, -73.99, 40.74, -74.0, 40.76, -73.98, 1, 0);
 	`)
 }
 

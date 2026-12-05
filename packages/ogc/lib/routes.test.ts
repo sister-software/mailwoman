@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
 import type { LayerTerms } from "@mailwoman/core/layers/provenance"
+import { GEONAMES_POSTAL_ID_BASE, OVERTURE_POSTAL_ID_BASE } from "@mailwoman/core/resolver/synthetic-id-ranges"
 import { describe, expect, test } from "vitest"
 
 import {
@@ -496,6 +497,75 @@ describe("items", () => {
 		expect(await (await defaults.request("/collections/streets/items")).json()).toMatchObject({
 			error: "collection not found",
 		})
+	})
+
+	test("labels synthetic postcode items by their source prefix and rejects mislabeled wof:<synthetic> lookups (#3248)", async () => {
+		const overtureID = OVERTURE_POSTAL_ID_BASE + 52_000_000_123
+		const geonamesPostalID = GEONAMES_POSTAL_ID_BASE + 88_047
+
+		const postcodeItems: OGCItem[] = [
+			{
+				wofID: geonamesPostalID,
+				name: "75008",
+				placetype: "postalcode",
+				countryCode: "EE",
+				lon: 25.4043,
+				lat: 59.1094,
+				displayName: "75008, Estonia",
+			},
+			{
+				wofID: overtureID,
+				name: "K1A 0B1",
+				placetype: "postalcode",
+				countryCode: "CA",
+				lon: -75.6972,
+				lat: 45.4215,
+				displayName: "K1A 0B1, Canada",
+			},
+		]
+
+		const postcodeSource: OGCItemSource = {
+			async page({ after, limit }) {
+				return postcodeItems.filter((item) => after == null || item.wofID > after).slice(0, limit)
+			},
+			async item(id) {
+				return postcodeItems.find((item) => item.wofID === id) ?? null
+			},
+		}
+
+		const postcodeApp = createOGCApp(
+			{
+				...engine,
+				collections: [
+					{
+						id: OGCCollectionID.Postcodes,
+						regions: null,
+						items: postcodeSource,
+					},
+				],
+			},
+			{ baseURL: "http://ogc.test", serveItems: true }
+		)
+
+		const page = (await (await postcodeApp.request("/collections/postcodes/items")).json()) as OGCItemsResponse
+
+		expect(page.features.map((feature) => feature.id)).toEqual([
+			`geonames-postal:${geonamesPostalID}`,
+			`overture-postal:${overtureID}`,
+		])
+
+		const ok = await postcodeApp.request(
+			`/collections/postcodes/items/${encodeURIComponent(`overture-postal:${overtureID}`)}`
+		)
+
+		expect(ok.status).toBe(200)
+		expect(((await ok.json()) as OGCItemFeature).id).toBe(`overture-postal:${overtureID}`)
+
+		const wrongPrefix = await postcodeApp.request(
+			`/collections/postcodes/items/${encodeURIComponent(`wof:${overtureID}`)}`
+		)
+
+		expect(wrongPrefix.status).toBe(404)
 	})
 })
 

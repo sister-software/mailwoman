@@ -103,7 +103,7 @@ describe("#2248 — an inferred country must never overrule one the input named"
 		const backend = new RecordingBackend()
 		const result = await createWOFResolver(backend).resolveTree(MALFORMED_PARSE)
 
-		expect(result.roots[0]?.placeID).toBe(`wof:${VENEZUELA}`)
+		expect(result.roots[0]?.placeID).toBe(`overture:${VENEZUELA}`)
 	})
 
 	test("no lookup is scoped to the inferred country", async () => {

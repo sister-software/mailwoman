@@ -14,7 +14,7 @@
  */
 
 import { OPENSTREETMAP_CREDIT } from "@mailwoman/core/geocode"
-import type { LandmarkHit } from "@mailwoman/core/resolver"
+import { isSyntheticPostcodeID, type LandmarkHit } from "@mailwoman/core/resolver"
 import type {
 	CrossingHit,
 	CrossingTableQuery,
@@ -266,7 +266,7 @@ export default class GazetteerWorker extends WorkerEntrypoint<GazetteerWorkerEnv
 	 * Returns the simplified Who's On First boundary polygon for `sprID`, or `null` when absent.
 	 */
 	async findPlaceGeometry(sprID: number): Promise<AreaGeometry | null> {
-		if (!Number.isSafeInteger(sprID) || sprID <= 0) return null
+		if (!Number.isSafeInteger(sprID) || sprID <= 0 || isSyntheticPostcodeID(sprID)) return null
 
 		const lookup = await gazetteerScope(this.env).resolve(GazetteerServices.polygonLookup)
 
@@ -309,7 +309,7 @@ export default class GazetteerWorker extends WorkerEntrypoint<GazetteerWorkerEnv
 
 		let placeGeometry: AreaGeometry | null = null
 
-		if (typeof query.place === "number") {
+		if (typeof query.place === "number" && !isSyntheticPostcodeID(query.place)) {
 			const polygons = await resolveOptionalService(scope, GazetteerServices.polygonLookup)
 
 			placeGeometry = polygons ? await polygons.get(query.place) : null

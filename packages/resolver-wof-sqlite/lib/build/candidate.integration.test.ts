@@ -2,7 +2,18 @@
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
 import { temporaryDirectory, type TemporaryDirectory } from "@mailwoman/core/fs/temporary"
-import { GEONAMES_ID_BASE, OVERTURE_ID_BASE } from "@mailwoman/core/resolver/synthetic-id-ranges"
+import {
+	assignSyntheticPostcodeIDs,
+	GEONAMES_ID_BASE,
+	GEONAMES_INTL_POSTAL_ID_BASE,
+	isOverturePostalID,
+	isSyntheticPostcodeID,
+	LEGACY_GEONAMES_INTL_ID_BASE,
+	NZ_LOCALITY_ID_BASE,
+	OVERTURE_ID_BASE,
+	OVERTURE_POSTAL_ID_BASE,
+	WOF_ID_CEILING,
+} from "@mailwoman/core/resolver/synthetic-id-ranges"
 import { allRows, getRow } from "@mailwoman/core/utils"
 import { DatabaseClient } from "@mailwoman/sqlite/client"
 import type { PathBuilder, PathBuilderLike } from "path-ts"
@@ -79,11 +90,11 @@ function buildFixturePostcodes(path: PathBuilderLike, withNames = true): void {
 			is_current INTEGER, is_deprecated INTEGER
 		);
 		-- real coords → kept
-		INSERT INTO spr VALUES (60601, '60601', 'postalcode', 'US', 41.885, -87.62, 41.88, -87.63, 41.89, -87.61, -1, 0);
+		INSERT INTO spr VALUES (421060601, '60601', 'postalcode', 'US', 41.885, -87.62, 41.88, -87.63, 41.89, -87.61, -1, 0);
 		-- placeholder 0,0 coords → dropped by the latitude!=0 AND longitude!=0 filter (the White House 20500 case)
-		INSERT INTO spr VALUES (20500, '20500', 'postalcode', 'US', 0, 0, 0, 0, 0, 0, -1, 0);
+		INSERT INTO spr VALUES (421020500, '20500', 'postalcode', 'US', 0, 0, 0, 0, 0, 0, -1, 0);
 		-- 11201 is the canonical delivery-city case: USPS calls it Brooklyn, WOF files it under locality New York
-		INSERT INTO spr VALUES (11201, '11201', 'postalcode', 'US', 40.694, -73.99, 40.68, -74.01, 40.70, -73.97, -1, 0);
+		INSERT INTO spr VALUES (421011201, '11201', 'postalcode', 'US', 40.694, -73.99, 40.68, -74.01, 40.70, -73.97, -1, 0);
 	`)
 
 	if (withNames) {
@@ -96,11 +107,11 @@ function buildFixturePostcodes(path: PathBuilderLike, withNames = true): void {
 			);
 			-- what geonamesNameFill() writes: official = 0, because a delivery city is what the postal
 			-- system calls the place, not an official name OF it
-			INSERT INTO names VALUES (11201, 'Brooklyn', 'postalcode', 'US', '', '', 0, 0);
+			INSERT INTO names VALUES (421011201, 'Brooklyn', 'postalcode', 'US', '', '', 0, 0);
 			-- the extract's own display form for the same id — must not become a second alias row
-			INSERT INTO names VALUES (11201, '11201', 'postalcode', 'US', '', '', 0, 0);
+			INSERT INTO names VALUES (421011201, '11201', 'postalcode', 'US', '', '', 0, 0);
 			-- an alias on a row the coord filter dropped: no primary was staged, so it has nothing to hang on
-			INSERT INTO names VALUES (20500, 'The White House', 'postalcode', 'US', '', '', 0, 0);
+			INSERT INTO names VALUES (421020500, 'The White House', 'postalcode', 'US', '', '', 0, 0);
 		`)
 	}
 }
@@ -458,8 +469,8 @@ describe("buildCandidateTable", () => {
 			using extract = new DatabaseClient<WOFDatabase>(pc)
 
 			extract.exec(`
-				INSERT INTO spr VALUES (75008, '75008', 'postalcode', 'US', 32.988, -96.9, 32.98, -96.91, 32.99, -96.89, 0, 1);
-				INSERT INTO spr VALUES (60699, '60699', 'postalcode', 'US', 41.88, -87.63, 41.87, -87.64, 41.89, -87.62, 0, 0);
+				INSERT INTO spr VALUES (421075008, '75008', 'postalcode', 'US', 32.988, -96.9, 32.98, -96.91, 32.99, -96.89, 0, 1);
+				INSERT INTO spr VALUES (421060699, '60699', 'postalcode', 'US', 41.88, -87.63, 41.87, -87.64, 41.89, -87.62, 0, 0);
 			`)
 		}
 
@@ -487,7 +498,7 @@ describe("buildCandidateTable", () => {
 		using baseline = new DatabaseClient<WOFDatabase>(baselinePath, { readOnly: true })
 		using db = new DatabaseClient<WOFDatabase>(output, { readOnly: true })
 
-		const extractIDs = [60_601, 11_201]
+		const extractIDs = [421_060_601, 421_011_201]
 		const inExtract = `spr_id IN (${extractIDs.join(", ")})`
 
 		const otherRows = (handle: DatabaseClient<WOFDatabase>) =>
@@ -1070,5 +1081,270 @@ describe("deprecated WOF records", () => {
 		// Records 300, 302, 303, 305 and 306 are deprecated.
 		// Records 301 and 304 are live.
 		expect(ids).toEqual([301, 304])
+	})
+})
+
+describe("synthetic postcode id assignment and build-time collision invariant (#3248)", () => {
+	function writeOverturePostcodeExtract(
+		path: PathBuilderLike,
+		rows: ReadonlyArray<{ id: number; name: string; country: string; lat: number; lon: number; source: string }>,
+		aliases: ReadonlyArray<{ id: number; name: string }> = []
+	): void {
+		using db = new DatabaseClient<WOFDatabase>(path)
+
+		db.exec(`
+			CREATE TABLE spr (
+				id INTEGER PRIMARY KEY, name TEXT, placetype TEXT, country TEXT,
+				latitude REAL, longitude REAL,
+				min_latitude REAL, min_longitude REAL, max_latitude REAL, max_longitude REAL,
+				is_current INTEGER, is_deprecated INTEGER, source TEXT
+			);
+		`)
+
+		const ins = db.prepare(`INSERT INTO spr VALUES (?, ?, 'postalcode', ?, ?, ?, ?, ?, ?, ?, 1, 0, ?)`)
+
+		for (const row of rows) {
+			ins.run(row.id, row.name, row.country, row.lat, row.lon, row.lat, row.lon, row.lat, row.lon, row.source)
+		}
+
+		if (aliases.length) {
+			db.exec(`
+				CREATE TABLE names (
+					id INTEGER NOT NULL, name TEXT NOT NULL, placetype TEXT NOT NULL DEFAULT '',
+					country TEXT NOT NULL DEFAULT '', language TEXT NOT NULL DEFAULT '',
+					privateuse TEXT NOT NULL DEFAULT '', official INTEGER NOT NULL DEFAULT 0,
+					lastmodified INTEGER NOT NULL DEFAULT 0
+				);
+			`)
+
+			const insName = db.prepare(`INSERT INTO names VALUES (?, ?, 'postalcode', '', '', '', 0, 0)`)
+
+			for (const alias of aliases) {
+				insName.run(alias.id, alias.name)
+			}
+		}
+	}
+
+	test("remaps legacy 1..N Overture postcode extracts deterministically into OVERTURE_POSTAL_ID_BASE with zero collisions", async () => {
+		const input = scratch.path("admin-overture-pc.db")
+		const caPC = scratch.path("postalcode-ca-overture.db")
+		const esPC = scratch.path("postalcode-es-overture.db")
+		const outputA = scratch.path("candidate-overture-a.db")
+		const outputB = scratch.path("candidate-overture-b.db")
+
+		buildFixtureAdmin(input)
+
+		// Add Null Island (id 1) to admin to verify legacy 1..N Overture rows never collide with it.
+		{
+			using admin = new DatabaseClient<WOFDatabase>(input)
+
+			admin.exec(`INSERT INTO spr VALUES (1, 'Null Island', 'country', 'XN', 0.01, 0.01, 0.0, 0.0, 0.02, 0.02, -1, 0);`)
+		}
+
+		writeOverturePostcodeExtract(
+			caPC,
+			[
+				{ id: 1, name: "K1A 0B1", country: "CA", lat: 45.4215, lon: -75.6972, source: "overture:2026-05-20.0" },
+				{ id: 2, name: "M5V 3L9", country: "CA", lat: 43.6426, lon: -79.3871, source: "overture:2026-05-20.0" },
+			],
+			[{ id: 1, name: "Ottawa" }]
+		)
+
+		// Second country also starts at id 1, as all 18 legacy overture extracts did on disk.
+		writeOverturePostcodeExtract(esPC, [
+			{ id: 1, name: "28001", country: "ES", lat: 40.4234, lon: -3.6884, source: "overture:2026-05-20.0" },
+		])
+
+		const phases: string[] = []
+
+		await buildCandidateTable({
+			input,
+			output: outputA,
+			postcodes: [caPC, esPC],
+			onProgress: (phase, message) => phases.push(`${phase}: ${message}`),
+		})
+
+		await buildCandidateTable({
+			input,
+			output: outputB,
+			postcodes: [esPC, caPC],
+		})
+
+		expect(phases.some((line) => line.includes("remapped 2 legacy Overture postcode ids"))).toBe(true)
+
+		using dbA = new DatabaseClient<CandidateDatabase>(outputA, { readOnly: true })
+		using dbB = new DatabaseClient<CandidateDatabase>(outputB, { readOnly: true })
+
+		const pcRowsA = allRows<{ spr_id: number; name: string; name_key: string; is_primary: number }>(
+			dbA.prepare(
+				`SELECT c.spr_id, c.name, c.name_key, c.is_primary FROM candidate c
+				 JOIN placetype_codes pt ON pt.id = c.placetype_id
+				 WHERE pt.placetype = 'postalcode' ORDER BY c.name, c.is_primary DESC`
+			)
+		)
+
+		const pcRowsB = allRows<{ spr_id: number; name: string; name_key: string; is_primary: number }>(
+			dbB.prepare(
+				`SELECT c.spr_id, c.name, c.name_key, c.is_primary FROM candidate c
+				 JOIN placetype_codes pt ON pt.id = c.placetype_id
+				 WHERE pt.placetype = 'postalcode' ORDER BY c.name, c.is_primary DESC`
+			)
+		)
+
+		// Build order doesn't change any assigned postcode id.
+		expect(pcRowsA).toEqual(pcRowsB)
+
+		const expectedCA = assignSyntheticPostcodeIDs("CA", ["K1A 0B1", "M5V 3L9"], OVERTURE_POSTAL_ID_BASE)
+		const expectedES = assignSyntheticPostcodeIDs("ES", ["28001"], OVERTURE_POSTAL_ID_BASE)
+
+		const byName = new Map(pcRowsA.filter((row) => row.is_primary === 1).map((row) => [row.name, row.spr_id]))
+
+		expect(byName.get("K1A 0B1")).toBe(expectedCA.get("K1A 0B1"))
+		expect(byName.get("M5V 3L9")).toBe(expectedCA.get("M5V 3L9"))
+		expect(byName.get("28001")).toBe(expectedES.get("28001"))
+
+		// The alias follows its primary's remapped synthetic id.
+		const ottawaAlias = pcRowsA.find((row) => row.is_primary === 0 && row.name_key === "ottawa")
+		expect(ottawaAlias?.spr_id).toBe(expectedCA.get("K1A 0B1"))
+
+		// Every postcode id sits inside OVERTURE_POSTAL_ID_BASE and never collides with any admin id.
+		const adminIDs = new Set(
+			allRows<{ spr_id: number }>(
+				dbA.prepare(
+					`SELECT DISTINCT c.spr_id FROM candidate c
+					 JOIN placetype_codes pt ON pt.id = c.placetype_id
+					 WHERE pt.placetype != 'postalcode'`
+				)
+			).map((r) => r.spr_id)
+		)
+
+		expect(adminIDs.has(1)).toBe(true)
+
+		for (const id of byName.values()) {
+			expect(isOverturePostalID(id)).toBe(true)
+			expect(isSyntheticPostcodeID(id)).toBe(true)
+			expect(adminIDs.has(id)).toBe(false)
+		}
+
+		expect(new Set(byName.values()).size).toBe(3)
+	})
+
+	test("remaps legacy 8e9-range GeoNames-intl postcode extracts into GEONAMES_INTL_POSTAL_ID_BASE", async () => {
+		const input = scratch.path("admin-gn-intl.db")
+		const gnIntl = scratch.path("postalcode-geonames-intl.db")
+		const output = scratch.path("candidate-gn-intl.db")
+
+		buildFixtureAdmin(input)
+
+		{
+			using db = new DatabaseClient<WOFDatabase>(gnIntl)
+
+			db.exec(`
+				CREATE TABLE spr (
+					id INTEGER PRIMARY KEY, name TEXT, placetype TEXT, country TEXT,
+					latitude REAL, longitude REAL,
+					min_latitude REAL, min_longitude REAL, max_latitude REAL, max_longitude REAL,
+					is_current INTEGER, is_deprecated INTEGER
+				);
+				INSERT INTO spr VALUES (${LEGACY_GEONAMES_INTL_ID_BASE + 1}, '26-300', 'postalcode', 'PL', 51.37, 20.28, 51.36, 20.27, 51.38, 20.29, 1, 0);
+			`)
+		}
+
+		await buildCandidateTable({ input, output, postcodes: [gnIntl] })
+
+		using db = new DatabaseClient<CandidateDatabase>(output, { readOnly: true })
+
+		const [row] = allRows<{ spr_id: number }>(db.prepare("SELECT spr_id FROM candidate WHERE name = '26-300'"))
+
+		const expected = assignSyntheticPostcodeIDs("PL", ["26-300"], GEONAMES_INTL_POSTAL_ID_BASE).get("26-300")
+		expect(row?.spr_id).toBe(expected)
+		expect(isSyntheticPostcodeID(row!.spr_id)).toBe(true)
+	})
+
+	test("refuses postcode rows with low sequential ids (1..843,739), non-postcode synthetic ranges, or collisions", async () => {
+		const input = scratch.path("admin-invariant.db")
+		buildFixtureAdmin(input)
+
+		const makeExtract = (file: string, id: number, name: string, country = "US") => {
+			const path = scratch.path(file)
+			using db = new DatabaseClient<WOFDatabase>(path)
+
+			db.exec(`
+				CREATE TABLE spr (
+					id INTEGER PRIMARY KEY, name TEXT, placetype TEXT, country TEXT,
+					latitude REAL, longitude REAL,
+					min_latitude REAL, min_longitude REAL, max_latitude REAL, max_longitude REAL,
+					is_current INTEGER, is_deprecated INTEGER
+				);
+				INSERT INTO spr VALUES (${id}, '${name}', 'postalcode', '${country}', 41.88, -87.62, 41.88, -87.62, 41.88, -87.62, 1, 0);
+			`)
+
+			return path
+		}
+
+		// 1. Sequential id 1 (Null Island) without Overture source is refused.
+		await expect(
+			buildCandidateTable({
+				input,
+				output: scratch.path("out-low-1.db"),
+				postcodes: [makeExtract("pc-low-1.db", 1, "K1A 0B1", "CA")],
+			})
+		).rejects.toThrow(/invalid spr_id 1/)
+
+		// 2. Sequential id 843,739 (below WOF_POSTAL_ID_FLOOR) is refused.
+		await expect(
+			buildCandidateTable({
+				input,
+				output: scratch.path("out-low-843739.db"),
+				postcodes: [makeExtract("pc-low-843739.db", 843_739, "Y1A 1A1", "CA")],
+			})
+		).rejects.toThrow(/invalid spr_id 843739/)
+
+		// 3. Non-postcode synthetic range (OVERTURE_ID_BASE / NZ_LOCALITY_ID_BASE) is refused.
+		await expect(
+			buildCandidateTable({
+				input,
+				output: scratch.path("out-bad-range.db"),
+				postcodes: [makeExtract("pc-bad-range.db", NZ_LOCALITY_ID_BASE + 5, "1010", "NZ")],
+			})
+		).rejects.toThrow(/invalid spr_id/)
+
+		// 4. Unregistered gap above WOF_ID_CEILING is refused.
+		await expect(
+			buildCandidateTable({
+				input,
+				output: scratch.path("out-gap.db"),
+				postcodes: [makeExtract("pc-gap.db", WOF_ID_CEILING + 7, "90210", "US")],
+			})
+		).rejects.toThrow(/invalid spr_id/)
+
+		// 5. Collision with an admin WOF id is refused.
+		{
+			using admin = new DatabaseClient<WOFDatabase>(input)
+
+			admin.exec(
+				`INSERT INTO spr VALUES (421099999, 'Colliding Town', 'locality', 'US', 41.0, -87.0, 41.0, -87.0, 41.0, -87.0, -1, 0);`
+			)
+		}
+
+		await expect(
+			buildCandidateTable({
+				input,
+				output: scratch.path("out-admin-collision.db"),
+				postcodes: [makeExtract("pc-admin-collision.db", 421_099_999, "99999", "US")],
+			})
+		).rejects.toThrow(/collides with admin place/)
+
+		// 6. Cross-extract collision between two postcode extracts is refused.
+		const pcDupA = makeExtract("pc-dup-a.db", OVERTURE_POSTAL_ID_BASE + 42, "10001", "US")
+		const pcDupB = makeExtract("pc-dup-b.db", OVERTURE_POSTAL_ID_BASE + 42, "28001", "ES")
+
+		await expect(
+			buildCandidateTable({
+				input,
+				output: scratch.path("out-pc-collision.db"),
+				postcodes: [pcDupA, pcDupB],
+			})
+		).rejects.toThrow(/collides with an earlier postcode row/)
 	})
 })

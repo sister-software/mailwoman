@@ -9,6 +9,7 @@
  *   That one asks the trigram FTS index.
  */
 
+import { isSyntheticPostcodeID } from "@mailwoman/core/resolver/synthetic-id-ranges"
 import { normalizeLocalityForKey } from "@mailwoman/resolver-wof-sqlite/labels/street/normalize"
 import type { RangeDatabase } from "@mailwoman/resolver-wof-wasm/httpvfs/database"
 import type { SQLValue } from "@mailwoman/resolver-wof-wasm/httpvfs/worker-protocol"
@@ -259,6 +260,8 @@ export interface PlaceByID {
  * A read the range worker cannot complete throws, so an unreadable place never reads as an unknown one.
  */
 export async function placeByID(gazetteer: Gazetteer, sprID: number): Promise<PlaceByID> {
+	if (isSyntheticPostcodeID(sprID)) return { sprID, ancestors: [], known: false }
+
 	const [ancestors, interval] = await Promise.all([
 		ancestorsOf(gazetteer, sprID),
 		gazetteer.database.query<{ spr_id: number }>("SELECT spr_id FROM candidate_interval WHERE spr_id = ? LIMIT 1", [
@@ -273,6 +276,8 @@ export async function placeByID(gazetteer: Gazetteer, sprID: number): Promise<Pl
  * The ancestors of a place from its parent upward, each linkable through its own key.
  */
 export async function ancestorsOf(gazetteer: Gazetteer, sprID: number): Promise<Ancestor[]> {
+	if (isSyntheticPostcodeID(sprID)) return []
+
 	const rows = await gazetteer.database.query<{
 		depth: number
 		parent_spr_id: number
@@ -299,7 +304,7 @@ export async function ancestorsOf(gazetteer: Gazetteer, sprID: number): Promise<
  * Reads the clustered primary key `(id, other_source, other_id)` in one probe.
  */
 export async function wikidataIDFor(gazetteer: Gazetteer, sprID: number): Promise<string | null> {
-	if (!Number.isSafeInteger(sprID) || sprID <= 0) return null
+	if (!Number.isSafeInteger(sprID) || sprID <= 0 || isSyntheticPostcodeID(sprID)) return null
 
 	try {
 		const rows = await gazetteer.database.query<{ other_id: string }>(
@@ -324,7 +329,7 @@ export async function sprIDsMatchingWikidata(
 	sprIDs: readonly number[],
 	wikidataID: string
 ): Promise<number[]> {
-	const unique = [...new Set(sprIDs.filter((id) => Number.isSafeInteger(id) && id > 0))]
+	const unique = [...new Set(sprIDs.filter((id) => Number.isSafeInteger(id) && id > 0 && !isSyntheticPostcodeID(id)))]
 
 	if (!unique.length) return []
 

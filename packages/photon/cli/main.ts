@@ -10,6 +10,7 @@
 
 import { serveNode } from "@mailwoman/api-kit"
 import { matchCountry } from "@mailwoman/codex/country"
+import { sprIDFromPlaceID } from "@mailwoman/core/resolver"
 import { parseArguments } from "@mailwoman/core/scripting/arguments"
 import {
 	corsBannerLine,
@@ -122,12 +123,13 @@ async function serve(engineStamp: ResolvedEngineStamp): Promise<void> {
 			let enrichedPostcode: string | null = null
 
 			if (!result.postcode && !result.rooftop?.postcode) {
-				const localityID = result.hierarchy.find(
-					(h) => (h.tag === "locality" || h.tag === "localadmin") && h.placeID?.startsWith("wof:")
-				)?.placeID
+				const localityID = result.hierarchy
+					.filter((h) => h.tag === "locality" || h.tag === "localadmin")
+					.map((h) => sprIDFromPlaceID(h.placeID))
+					.find((id): id is number => id != null)
 
-				if (localityID) {
-					enrichedPostcode = postcodeOfLocality(Number(localityID.slice(4)), result.countryCode)
+				if (localityID != null) {
+					enrichedPostcode = postcodeOfLocality(localityID, result.countryCode)
 				}
 			}
 

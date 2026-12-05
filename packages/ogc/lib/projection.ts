@@ -13,7 +13,7 @@ import { formatAddress } from "@mailwoman/codex/address/format"
 import type { ComponentDict } from "@mailwoman/codex/address/render"
 import { ISO2_TO_NAME } from "@mailwoman/codex/country"
 import type { GeocodeCandidate, GeocodeResult } from "@mailwoman/core/geocode"
-import { type Ancestor, ScoreUnmeasuredReason, wofIDFromPlaceID } from "@mailwoman/core/resolver"
+import { type Ancestor, isSyntheticPostcodeID, ScoreUnmeasuredReason, sprIDFromPlaceID } from "@mailwoman/core/resolver"
 
 import { collectionOfPlacetype, collectionOfTier, OGCCollectionID } from "#collections"
 import type { OGCSearchHit } from "#engine"
@@ -119,10 +119,10 @@ export type LabeledPlace = Pick<GeocodeCandidate, "name" | "placeID" | "countryC
  */
 export function placeLabel(candidate: LabeledPlace, ancestorsOf: AncestorsOf | undefined): string {
 	const names = [candidate.name]
-	const wofID = wofIDFromPlaceID(candidate.placeID)
+	const sprID = sprIDFromPlaceID(candidate.placeID)
 
-	if (ancestorsOf && wofID != null) {
-		for (const ancestor of ancestorsOf(wofID)) {
+	if (ancestorsOf && sprID != null && !isSyntheticPostcodeID(sprID)) {
+		for (const ancestor of ancestorsOf(sprID)) {
 			if (ancestor.placetype !== "country" && ancestor.name && !names.includes(ancestor.name)) {
 				names.push(ancestor.name)
 			}

@@ -22,7 +22,7 @@
  */
 
 import { collectNodes, type AddressNode, type AddressTree } from "@mailwoman/core/decoder"
-import type { ResolveNodeTrace, ResolveOpts } from "@mailwoman/core/resolver"
+import { type ResolveNodeTrace, type ResolveOpts, sprIDFromPlaceID } from "@mailwoman/core/resolver"
 import { createWOFResolver } from "@mailwoman/resolver"
 import { haversine } from "@mailwoman/spatial/geometries/point/distance"
 
@@ -104,10 +104,12 @@ function deepestResolvedAdmin(tree: AddressTree): AddressNode | null {
 }
 
 /**
- * The candidate id inside a `wof:<id>` place URI.
+ * The numeric candidate id inside a gazetteer place URI (`wof:<id>` or `<source>:<id>`).
  */
 function placeIDValue(placeID: string): string {
-	return placeID.startsWith("wof:") ? placeID.slice("wof:".length) : placeID
+	const id = sprIDFromPlaceID(placeID)
+
+	return id != null ? String(id) : placeID
 }
 
 /**

@@ -13,7 +13,7 @@
  */
 
 import { type AddressNode, collectNodes } from "@mailwoman/core/decoder"
-import { type Ancestor, type FormerDivisionMatch, wofIDFromPlaceID } from "@mailwoman/core/resolver"
+import { type Ancestor, type FormerDivisionMatch, sprIDFromPlaceID } from "@mailwoman/core/resolver"
 
 /**
  * The metadata key an accepted node's stamp is stored under.
@@ -59,7 +59,7 @@ function linkedMatch(
 	ancestors: (id: number) => readonly Ancestor[]
 ): { match: FormerDivisionMatch; place: string; id: number } | null {
 	for (const settlement of settlements) {
-		const id = wofIDFromPlaceID(settlement.placeID ?? null)
+		const id = sprIDFromPlaceID(settlement.placeID ?? null)
 
 		if (id == null) continue
 

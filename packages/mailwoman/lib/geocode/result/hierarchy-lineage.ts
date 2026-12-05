@@ -24,6 +24,7 @@
  */
 
 import type { HierarchyEntry } from "@mailwoman/core/geocode"
+import { formatPlaceID } from "@mailwoman/core/resolver"
 
 /**
  * One link of the winner's stamped lineage.
@@ -168,7 +169,7 @@ export function annotateHierarchyLineage(
 	const lineage = new Set<string>([anchor.placeID])
 
 	for (const a of ancestors ?? []) {
-		lineage.add(`wof:${a.id}`)
+		lineage.add(typeof a.id === "number" ? formatPlaceID(a.id) : `wof:${a.id}`)
 	}
 
 	for (const entry of entries) {

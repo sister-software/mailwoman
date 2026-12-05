@@ -7,7 +7,7 @@
  */
 
 import type { AddressNode } from "@mailwoman/core/decoder"
-import { EMPTY_PLACE_FIELDS, type ResolvedPlace, ScoreUnmeasuredReason } from "@mailwoman/core/resolver"
+import { EMPTY_PLACE_FIELDS, formatPlaceID, type ResolvedPlace, ScoreUnmeasuredReason } from "@mailwoman/core/resolver"
 import { isPresent } from "@mailwoman/core/values/objects"
 
 /**
@@ -127,9 +127,11 @@ export function decorateNode(
 ): void {
 	let displaced: readonly unknown[] = []
 
+	const nextPlaceID = typeof resolved.id === "number" ? formatPlaceID(resolved.id) : `wof:${resolved.id}`
+
 	if (node.source === "resolver") {
 		// A pass can decorate a node again with the place it already holds, and that place's stamps stay true.
-		if (node.placeID !== `wof:${resolved.id}`) {
+		if (node.placeID !== nextPlaceID) {
 			displaced = [placeOfNode(node), ...(node.alternatives ?? [])].filter(isPresent)
 
 			const meta = { ...node.metadata }
@@ -171,7 +173,7 @@ export function decorateNode(
 		delete node.lon
 	}
 
-	node.placeID = `wof:${resolved.id}` // v1: only WOF resolvers. the URI scheme stays this simple
+	node.placeID = nextPlaceID
 	node.metadata = { ...node.metadata, resolver_score: resolved.score, resolver_name: resolved.name }
 
 	// Additive metadata only.

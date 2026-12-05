@@ -26,6 +26,7 @@ import {
 } from "@mailwoman/core/geocode"
 import {
 	EMPTY_PLACE_FIELDS,
+	formatPlaceID,
 	GEONAMES_LANDMARK_PREFIX,
 	landmarkPlaceID,
 	OSM_LANDMARK_PREFIX,
@@ -585,7 +586,7 @@ async function applyOSMPlaceName(
 			} satisfies AddressNode)
 
 		decorateNode(target, wofPlace, [])
-		target.placeID = `wof:${concordedID}`
+		target.placeID = formatPlaceID(concordedID)
 
 		if (wofAncestors) {
 			target.metadata = { ...target.metadata, ancestors: wofAncestors }

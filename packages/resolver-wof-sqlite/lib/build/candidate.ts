@@ -632,6 +632,7 @@ export async function buildCandidateTable(opts: BuildCandidateOptions): Promise<
 
 	let nPostcode = 0
 	let nPostcodeAlias = 0
+	const seenPostcodeIDs = new Map<number, string>()
 
 	for (const pcDB of opts.postcodes ?? []) {
 		const staged = stageExtractRows({
@@ -641,6 +642,8 @@ export async function buildCandidateTable(opts: BuildCandidateOptions): Promise<
 			ccID,
 			ptID,
 			stageRow,
+			adminIDs: attrs,
+			seenPostcodeIDs,
 			progress,
 		})
 

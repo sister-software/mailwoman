@@ -10,11 +10,7 @@
  *   Those IDs do not resolve on spelunker.
  */
 
-import {
-	GEONAMES_ID_BASE,
-	GEONAMES_POSTAL_ID_BASE,
-	OVERTURE_ID_BASE,
-} from "@mailwoman/core/resolver/synthetic-id-ranges"
+import { syntheticIDRangeOf } from "@mailwoman/core/resolver/synthetic-id-ranges"
 
 /**
  * The source whose build step minted a place ID.
@@ -39,6 +35,38 @@ export const PlaceIDSource = {
 	 * Its range sits above the alias step's range.
 	 */
 	GeoNamesPostal: "geonames-postal",
+	/**
+	 * A synthetic ID from the Dutch PC6 postcode database.
+	 */
+	NLPC6: "nl-pc6",
+	/**
+	 * A synthetic ID from the LINZ New Zealand locality database.
+	 */
+	NZLocality: "nz-locality",
+	/**
+	 * A synthetic ID from Ordnance Survey Code-Point Open.
+	 */
+	CodePoint: "codepoint",
+	/**
+	 * A synthetic ID from the Northern Ireland OSM postcode database.
+	 */
+	NIOSM: "ni-osm",
+	/**
+	 * A synthetic ID from the Prague municipal districts database.
+	 */
+	CZDistrict: "cz-district",
+	/**
+	 * A synthetic ID from the Taiwan civil-affairs district database.
+	 */
+	TWDistrict: "tw-district",
+	/**
+	 * A synthetic ID from an Overture postcode centroid extract.
+	 */
+	OverturePostal: "overture-postal",
+	/**
+	 * A synthetic ID from the GeoNames international postcode extract.
+	 */
+	GeoNamesIntlPostal: "geonames-intl-postal",
 } as const
 
 /**
@@ -65,18 +93,15 @@ export interface PlaceIDProvenance {
 /**
  * Classifies a place ID by the range it falls in.
  *
- * The range bases come from the modules that mint the IDs.
- * The ranges are contiguous and ascending: WOF, then Overture, then GeoNames aliases,
- * then GeoNames postal codes.
+ * The range bounds come from `SYNTHETIC_ID_RANGES`.
+ * Every registered synthetic range resolves to its source name with null WOF fields.
  */
 export function placeIDProvenance(id: number): PlaceIDProvenance {
-	if (id >= GEONAMES_POSTAL_ID_BASE) {
-		return { id_source: PlaceIDSource.GeoNamesPostal, wof_id: null, wof_url: null }
+	const range = syntheticIDRangeOf(id)
+
+	if (range) {
+		return { id_source: range.name, wof_id: null, wof_url: null }
 	}
-
-	if (id >= GEONAMES_ID_BASE) return { id_source: PlaceIDSource.GeoNames, wof_id: null, wof_url: null }
-
-	if (id >= OVERTURE_ID_BASE) return { id_source: PlaceIDSource.Overture, wof_id: null, wof_url: null }
 
 	return { id_source: PlaceIDSource.WOF, wof_id: id, wof_url: `https://spelunker.whosonfirst.org/id/${id}` }
 }

@@ -8,6 +8,7 @@
 
 import { OVERTURE_ADDRESSES_RELEASE } from "@mailwoman/core/asset/overture-pins"
 import { snapshotSourcePath } from "@mailwoman/core/data-root"
+import { assignSyntheticPostcodeIDs, OVERTURE_POSTAL_ID_BASE } from "@mailwoman/core/resolver/synthetic-id-ranges"
 import { wofDatabasePath } from "@mailwoman/resolver-wof-sqlite/paths"
 import type { WOFDatabase } from "@mailwoman/resolver-wof-sqlite/schema"
 import { DatabaseClient } from "@mailwoman/sqlite/client"
@@ -144,11 +145,21 @@ CREATE TABLE spr (
 		 VALUES (?, ?, 'postalcode', ?, ?, ?, 1, ?, ?)`
 	)
 
-	let id = 1
+	// Assign deterministic ids in the registered Overture postal range, partitioned by ISO-2 country,
+	// so separate country builds never collide with each other or with Who's On First ids.
+	const assignedIDs = assignSyntheticPostcodeIDs(
+		CC,
+		rows.map((r) => String(r.postcode)),
+		OVERTURE_POSTAL_ID_BASE
+	)
+
 	out.exec("BEGIN")
 
 	for (const r of rows) {
-		ins.run(id++, String(r.postcode), CC, Number(r.lat), Number(r.lon), `overture:${RELEASE}`, Number(r.n))
+		const postcode = String(r.postcode)
+		const id = assignedIDs.get(postcode)!
+
+		ins.run(id, postcode, CC, Number(r.lat), Number(r.lon), `overture:${RELEASE}`, Number(r.n))
 	}
 
 	out.exec("COMMIT")

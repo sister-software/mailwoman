@@ -15,6 +15,7 @@ import {
 	type ResolvedPlace,
 	type ResolveOpts,
 	type ResolverBackend,
+	sprIDFromPlaceID,
 } from "@mailwoman/core/resolver"
 import { areaPostcodeLeadsLocality, isUnitGradePostcodeHit } from "@mailwoman/postcode/systems"
 import { createWOFResolver } from "@mailwoman/resolver/resolve"
@@ -257,7 +258,7 @@ export function statedStreetScope(roots: readonly AddressNode[]): {
 	const nodes = [...walkNodes([...roots])]
 
 	const places = STREET_PLACE_TAGS.flatMap((tag) => nodes.filter((node) => node.tag === tag)).flatMap((node) => {
-		const id = typeof node.placeID === "string" ? Number(node.placeID.replace(/^wof:/u, "")) : Number.NaN
+		const id = sprIDFromPlaceID(node.placeID) ?? Number.NaN
 
 		return Number.isSafeInteger(id) && node.lat != null && node.lon != null
 			? [{ id, lat: node.lat, lon: node.lon }]
@@ -323,7 +324,7 @@ export async function runCascade(
 		) {
 			const sep = node.sourceID.indexOf(":")
 			const placetype = sep === -1 ? node.sourceID : node.sourceID.slice(0, sep)
-			const id = cascadeHitID(node.placeID?.replace(/^wof:/, "") ?? node.sourceID.slice(sep + 1))
+			const id = cascadeHitID(sprIDFromPlaceID(node.placeID) ?? node.sourceID.slice(sep + 1))
 			const meta = backend.metaFor(id)
 
 			const hit: CascadeHits[number] = {

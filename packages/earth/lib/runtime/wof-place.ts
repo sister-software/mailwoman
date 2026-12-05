@@ -10,6 +10,7 @@
  */
 
 import type { ResolvedPlaceView } from "@mailwoman/core/pipeline/client-result"
+import { formatPlaceID, isSyntheticPostcodeID } from "@mailwoman/core/resolver/synthetic-id-ranges"
 import { geomBounds, type PlaceGeometry } from "@mailwoman/react/map/overlays/geometry"
 
 import { type Ancestor, type Gazetteer, placeByID } from "../explorers/Gazette/gazetteer.ts"
@@ -33,10 +34,14 @@ export interface WOFPlace {
  * id never reads as an absent one.
  */
 export async function readWOFPlace(gazetteer: Gazetteer, id: number, polygons: PolygonDB | null): Promise<WOFPlace> {
-	const [known, geometry] = await Promise.all([placeByID(gazetteer, id), polygons?.get(id) ?? null])
+	const [known, geometry] = await Promise.all([
+		placeByID(gazetteer, id),
+		isSyntheticPostcodeID(id) ? null : (polygons?.get(id) ?? null),
+	])
+
 	const chain = onePerPlacetype(known.ancestors)
 	const where = chain.map((ancestor) => ancestor.name).join(", ")
-	const reference = `wof:${id}`
+	const reference = formatPlaceID(id)
 
 	if (!geometry) {
 		const sits = where

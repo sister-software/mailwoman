@@ -2,9 +2,12 @@
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
 import {
+	CODEPOINT_ID_BASE,
 	GEONAMES_ID_BASE,
+	GEONAMES_INTL_POSTAL_ID_BASE,
 	GEONAMES_POSTAL_ID_BASE,
 	OVERTURE_ID_BASE,
+	OVERTURE_POSTAL_ID_BASE,
 } from "@mailwoman/core/resolver/synthetic-id-ranges"
 import { describe, expect, it } from "vitest"
 
@@ -30,9 +33,12 @@ describe("placeIDProvenance", () => {
 		}
 	})
 
-	it("separates the two GeoNames steps, which reserve different spans", () => {
+	it("separates the GeoNames, Code-Point, and Overture postcode ranges", () => {
 		expect(placeIDProvenance(GEONAMES_ID_BASE).id_source).toBe(PlaceIDSource.GeoNames)
 		expect(placeIDProvenance(GEONAMES_POSTAL_ID_BASE).id_source).toBe(PlaceIDSource.GeoNamesPostal)
+		expect(placeIDProvenance(CODEPOINT_ID_BASE).id_source).toBe(PlaceIDSource.CodePoint)
+		expect(placeIDProvenance(OVERTURE_POSTAL_ID_BASE).id_source).toBe(PlaceIDSource.OverturePostal)
+		expect(placeIDProvenance(GEONAMES_INTL_POSTAL_ID_BASE).id_source).toBe(PlaceIDSource.GeoNamesIntlPostal)
 	})
 
 	it("puts each boundary in the band that starts at it, with no gap", () => {

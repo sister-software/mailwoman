@@ -238,10 +238,10 @@ function buildFixturePostcodes(path: PathBuilderLike): void {
 			min_latitude REAL, min_longitude REAL, max_latitude REAL, max_longitude REAL,
 			is_current INTEGER, is_deprecated INTEGER
 		);
-		INSERT INTO spr VALUES (60601, '60601', 'postalcode', 'US', 41.885, -87.62, 41.88, -87.63, 41.89, -87.61, -1, 0);
-		INSERT INTO spr VALUES (20500, '20500', 'postalcode', 'US', 0, 0, 0, 0, 0, 0, -1, 0);
+		INSERT INTO spr VALUES (421060601, '60601', 'postalcode', 'US', 41.885, -87.62, 41.88, -87.63, 41.89, -87.61, -1, 0);
+		INSERT INTO spr VALUES (421020500, '20500', 'postalcode', 'US', 0, 0, 0, 0, 0, 0, -1, 0);
 		-- The B2-2 containment anchor: the Sansome cluster's postcode.
-		INSERT INTO spr VALUES (94101, '94101', 'postalcode', 'US', 37.75, -122.42, 37.74, -122.43, 37.76, -122.41, -1, 0);
+		INSERT INTO spr VALUES (421094101, '94101', 'postalcode', 'US', 37.75, -122.42, 37.74, -122.43, 37.76, -122.41, -1, 0);
 	`)
 }
 

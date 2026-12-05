@@ -22,6 +22,7 @@ import {
 	type Resolver,
 	type ResolverBackend,
 	resolveSwitches,
+	sprIDFromPlaceID,
 } from "@mailwoman/core/resolver"
 import { OutcomeLayer, OutcomeRequestError } from "@mailwoman/core/resolver/outcome"
 import { isPresent } from "@mailwoman/core/values/objects"
@@ -392,13 +393,11 @@ class WOFResolver implements Resolver {
 		}
 
 		// The walk's ancestors are read again for the place that replaced its pick.
-		if (this.#backend.ancestors) {
-			for (const node of walkedWithAncestors) {
-				const id = node.placeID?.startsWith("wof:") ? Number(node.placeID.slice(4)) : Number.NaN
+		for (const node of this.#backend.ancestors ? walkedWithAncestors : []) {
+			const id = node.metadata?.["ancestors"] == null ? sprIDFromPlaceID(node.placeID) : null
 
-				if (node.metadata?.["ancestors"] == null && Number.isInteger(id)) {
-					node.metadata = { ...node.metadata, ancestors: this.#backend.ancestors(id) }
-				}
+			if (id != null) {
+				node.metadata = { ...node.metadata, ancestors: this.#backend.ancestors!(id) }
 			}
 		}
 

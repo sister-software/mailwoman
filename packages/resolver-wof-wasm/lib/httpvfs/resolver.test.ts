@@ -6,11 +6,12 @@
  *   candidate lookup, against a node:sqlite-backed stub of the range-read database handle.
  */
 
+import { OVERTURE_POSTAL_ID_BASE } from "@mailwoman/core/resolver/synthetic-id-ranges"
 import type { CandidateDatabase } from "@mailwoman/resolver-wof-sqlite/candidate/schema"
 import { DatabaseClient } from "@mailwoman/sqlite/client"
 import { describe, expect, test, vi } from "vitest"
 
-import { WOFCandidateTableLookup } from "#httpvfs/resolver"
+import { makeRangePolygonLookup, WOFCandidateTableLookup } from "#httpvfs/resolver"
 import { registerOpenDatabases, stubRangeDatabase, trackDatabase } from "#test/range-database-stub"
 
 registerOpenDatabases()
@@ -89,5 +90,15 @@ describe("browser WOFCandidateTableLookup postal-city side-index (#741)", () => 
 
 		owning.close()
 		expect(closeSpy).toHaveBeenCalledTimes(1)
+	})
+})
+
+describe("makeRangePolygonLookup", () => {
+	test("skips polygon database queries for synthetic postcode ids", async () => {
+		const query = vi.fn(async () => [])
+		const lookup = makeRangePolygonLookup({ query, bytesRead: async () => 0 })
+
+		expect(await lookup.get(OVERTURE_POSTAL_ID_BASE + 1)).toBeNull()
+		expect(query).not.toHaveBeenCalled()
 	})
 })

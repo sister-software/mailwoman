@@ -3,7 +3,13 @@
 
 import { US_STREET_SUFFIX_LOOKUP } from "@mailwoman/codex/us"
 import { walkNodes, type AddressNode } from "@mailwoman/core/decoder"
-import type { LandmarkHit, LandmarkLookup, ResolvedPlace, ResolverBackend } from "@mailwoman/core/resolver"
+import {
+	type LandmarkHit,
+	type LandmarkLookup,
+	type ResolvedPlace,
+	type ResolverBackend,
+	sprIDFromPlaceID,
+} from "@mailwoman/core/resolver"
 import { latLonBoundsContain } from "@mailwoman/spatial/bbox"
 import { haversine } from "@mailwoman/spatial/geometries/point/distance"
 
@@ -47,14 +53,14 @@ export async function applyRegionCity(roots: AddressNode[], backend: ResolverBac
 
 	if (nodes.some((node) => node.tag === "locality" && node.placeID) || !insideACity) return
 
-	const region = nodes.find((node) => node.tag === "region" && node.placeID?.startsWith("wof:"))
+	const region = nodes.find((node) => node.tag === "region" && sprIDFromPlaceID(node.placeID) != null)
 
 	if (!region) return
 
 	const [city, ...others] = await backend.findPlace({
 		text: region.value,
 		placetype: "locality",
-		parentID: Number(region.placeID!.slice("wof:".length)),
+		parentID: sprIDFromPlaceID(region.placeID)!,
 	})
 
 	// A lookup that finds the name only outside the parent answers with that place and marks the miss.
@@ -270,7 +276,7 @@ export async function applyStreetAsTown(roots: AddressNode[], backend: ResolverB
 
 	if (nodes.some((node) => node.tag === "house_number" || node.tag === "locality" || node.tag === "venue")) return
 
-	const region = nodes.find((node) => node.tag === "region" && node.placeID?.startsWith("wof:"))
+	const region = nodes.find((node) => node.tag === "region" && sprIDFromPlaceID(node.placeID) != null)
 	const country = postcode.metadata?.["resolver_country"]
 
 	if (!region && typeof country !== "string") return
@@ -280,7 +286,7 @@ export async function applyStreetAsTown(roots: AddressNode[], backend: ResolverB
 	const [town, ...others] = await backend.findPlace({
 		text: name,
 		placetype: "locality",
-		...(region ? { parentID: Number(region.placeID!.slice("wof:".length)) } : { country: country as string }),
+		...(region ? { parentID: sprIDFromPlaceID(region.placeID)! } : { country: country as string }),
 	})
 
 	if (!town?.exactMatch || town.regionScopeMiss || town.lat == null || town.lon == null) return
@@ -402,7 +408,7 @@ export async function applyStreetAsSublocality(roots: AddressNode[], backend: Re
 
 	if (typeof country !== "string" || !country) return
 
-	const localityId = locality?.placeID?.startsWith("wof:") ? Number(locality.placeID.slice("wof:".length)) : null
+	const localityId = sprIDFromPlaceID(locality?.placeID)
 	const bands = [...BARE_SUBLOCALITY_BANDS, "locality"]
 
 	for (const placetype of bands) {
@@ -569,7 +575,7 @@ function venueQualifierForms(roots: AddressNode[]): {
 		(node) => node.tag === "country" && typeof node.metadata?.["resolver_country"] === "string"
 	)
 
-	const regionNode = nodes.find((node) => node.tag === "region" && node.placeID?.startsWith("wof:"))
+	const regionNode = nodes.find((node) => node.tag === "region" && sprIDFromPlaceID(node.placeID) != null)
 
 	if (!venue || (!countryNode && !regionNode)) return null
 
@@ -617,7 +623,7 @@ export async function applyVenueAsTown(
 	if (!pair) return
 
 	const regionBox = pair.region ? resolvedNodeExtent(pair.region) : null
-	const parentID = pair.region && !regionBox ? Number(pair.region.placeID!.slice("wof:".length)) : undefined
+	const parentID = pair.region && !regionBox ? (sprIDFromPlaceID(pair.region.placeID) ?? undefined) : undefined
 	let town: ResolvedPlace | undefined
 	let others: ResolvedPlace[] = []
 	let matchedForm = pair.forms[0]!
@@ -673,7 +679,7 @@ export async function applyTownVsLandmarkArbitration(roots: AddressNode[], landm
 		(node) => node.tag === "country" && typeof node.metadata?.["resolver_country"] === "string"
 	)
 
-	const regionNode = nodes.find((node) => node.tag === "region" && node.placeID?.startsWith("wof:"))
+	const regionNode = nodes.find((node) => node.tag === "region" && sprIDFromPlaceID(node.placeID) != null)
 
 	if (!locality) return
 
@@ -709,7 +715,7 @@ export async function applyTownVsLandmarkArbitration(roots: AddressNode[], landm
 		return
 	}
 
-	if (!locality.placeID.startsWith("wof:")) return
+	if (sprIDFromPlaceID(locality.placeID) == null) return
 
 	const fuzzy = isFuzzyLocalityPick(locality)
 
