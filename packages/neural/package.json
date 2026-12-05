@@ -16,6 +16,7 @@
 		"lib/**/*.ts",
 		"lib/**/*.tsx",
 		"tools/**/*.ts",
+		"wasm/*.wasm",
 		"!**/*.test.ts",
 		"!**/*.test.tsx"
 	],
@@ -72,6 +73,12 @@
 			"node": "./lib/weights/families.ts",
 			"default": "./out/weights/families.js"
 		},
+		"#wasm/source": {
+			"types": "./out/wasm/source.d.ts",
+			"workerd": "./out/wasm/source.workerd.js",
+			"node": "./lib/wasm/source.ts",
+			"default": "./out/wasm/source.js"
+		},
 		"#*": {
 			"types": "./out/*.d.ts",
 			"node": "./lib/*.ts",
@@ -80,6 +87,8 @@
 	},
 	"exports": {
 		"./package.json": "./package.json",
+		"./wasm/neural-infer-simd.wasm": "./wasm/neural-infer-simd.wasm",
+		"./wasm/neural-infer.wasm": "./wasm/neural-infer.wasm",
 		".": {
 			"types": "./out/index.d.ts",
 			"node": "./lib/index.ts",
@@ -90,6 +99,12 @@
 			"browser": "./out/onnx/runner/browser.js",
 			"node": "./lib/onnx/runner.ts",
 			"default": "./out/onnx/runner.js"
+		},
+		"./wasm/source": {
+			"types": "./out/wasm/source.d.ts",
+			"workerd": "./out/wasm/source.workerd.js",
+			"node": "./lib/wasm/source.ts",
+			"default": "./out/wasm/source.js"
 		},
 		"./tools/*": {
 			"types": "./out/tools/*.d.ts",

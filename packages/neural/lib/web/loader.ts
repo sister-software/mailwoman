@@ -30,12 +30,18 @@ import { type EncoderDescriptor, encoderDescriptorFromCard, parseCharVocabulary 
 import { MailwomanTokenizer } from "#input/tokenizer"
 import { parseAddressSystemTable } from "#labels/address-system"
 import { createAnchorRegionLookup } from "#labels/postcode/anchor/regions"
+import { isMWN1Bytes } from "#mwn1/format"
 import { inferRequiredChannelsFromInputs } from "#onnx/feeds"
 import { parseOutcomeTable } from "#outcome/table"
 import type { PairIndexLookup } from "#pair/index/resolver"
 import type { PlacetypePairPriorOpts } from "#placetype/pair-prior"
 import { fetchBytes, WebONNXRunner, type WebONNXRunnerDiagnostics, type WebONNXRunnerOpts } from "#web/onnx-runner"
 import { loadPairIndexes, resolvePairIndexCountry, resolvePairIndexForText } from "#web/pair-index"
+import {
+	WebNeuralWASMRunner,
+	type WebNeuralWASMRunnerDiagnostics,
+	type WebNeuralWASMRunnerOpts,
+} from "#web/wasm-runner"
 
 const HTTP_NOT_FOUND = 404
 
@@ -65,7 +71,7 @@ export interface LoadedPairIndex {
  */
 export interface LoadResult {
 	classifier: NeuralAddressClassifier
-	diagnostics: WebONNXRunnerDiagnostics | null
+	diagnostics: WebONNXRunnerDiagnostics | WebNeuralWASMRunnerDiagnostics | null
 
 	/**
 	 * Frees the model's native memory in the wasm heap or on the GPU.
@@ -121,9 +127,22 @@ export interface LoadResult {
  */
 export interface LoadFromURLsOptions {
 	/**
-	 * The URL of the ONNX model file.
+	 * The URL of the ONNX model file (or a packed `.mwn1` file).
 	 */
 	modelURL: string
+
+	/**
+	 * Optional URL of a packed `MWN1` model (`model.mwn1`).
+	 *
+	 * When provided, the loader fetches this binary and instantiates {@link WebNeuralWASMRunner}
+	 * instead of `onnxruntime-web`.
+	 */
+	packedModelURL?: string
+
+	/**
+	 * Options forwarded to {@link WebNeuralWASMRunner} when a packed `MWN1` weight asset is loaded.
+	 */
+	wasmRunner?: WebNeuralWASMRunnerOpts
 
 	/**
 	 * The embedding row files of a split release.
@@ -389,6 +408,61 @@ function declaredLexiconName(card: Record<string, unknown> | null, channel: stri
 	return typeof name === "string" && name ? name : null
 }
 
+function resolveOptionalPackedURL(
+	opts: LoadFromURLsOptions,
+	modelCard: Record<string, unknown> | null,
+	isByteStem: boolean,
+	explicitPackedURL: string | null
+): string | null {
+	if (!isByteStem || explicitPackedURL) return null
+	const declared = modelCard?.packed_model
+
+	return typeof declared === "string" && declared.length ? siblingURL(opts.modelURL, declared) : null
+}
+
+function selectPackedBytes(
+	isByteStem: boolean,
+	explicitPackedURL: string | null,
+	modelBytes: Uint8Array,
+	optionalPackedBytes: Uint8Array | null
+): Uint8Array | null {
+	if (optionalPackedBytes && isMWN1Bytes(optionalPackedBytes)) return optionalPackedBytes
+
+	if (isByteStem && (explicitPackedURL != null || isMWN1Bytes(modelBytes))) return modelBytes
+
+	return null
+}
+
+function createWebModelRunner(
+	opts: LoadFromURLsOptions,
+	fetchImpl: typeof fetch,
+	modelBytes: Uint8Array,
+	packedBytes: Uint8Array | null,
+	embeddings: EmbeddingTable | null,
+	dynamicSequenceLength: boolean,
+	maxSequenceLength: number | null
+): Promise<WebONNXRunner | WebNeuralWASMRunner> {
+	if (packedBytes) {
+		const wasmRunnerOpts: WebNeuralWASMRunnerOpts = {
+			...(dynamicSequenceLength && opts.wasmRunner?.fixedSeqLen === undefined ? { fixedSeqLen: null } : {}),
+			...(maxSequenceLength != null ? { maxSequenceLength } : {}),
+			fetchImpl,
+			...opts.wasmRunner,
+		}
+
+		return WebNeuralWASMRunner.fromBytes(packedBytes, wasmRunnerOpts)
+	}
+
+	const runnerOpts: WebONNXRunnerOpts = {
+		...(dynamicSequenceLength && opts.runner?.fixedSeqLen === undefined ? { fixedSeqLen: null } : {}),
+		...(maxSequenceLength != null ? { maxSequenceLength } : {}),
+		...opts.runner,
+		...(embeddings ? { embeddings } : {}),
+	}
+
+	return WebONNXRunner.fromBytes(modelBytes, runnerOpts)
+}
+
 /**
  * Fetches a model and its assets over HTTP and builds a browser-safe {@link NeuralAddressClassifier}.
  *
@@ -402,10 +476,12 @@ export async function loadNeuralClassifierFromURLs(opts: LoadFromURLsOptions): P
 		throw new Error("no fetch implementation available — pass fetchImpl in non-fetch environments")
 	}
 
+	const explicitPackedURL = opts.packedModelURL ?? (opts.modelURL.endsWith(".mwn1") ? opts.modelURL : null)
+
 	// The model, embedding and tokenizer URLs are known before the card is read.
 	// Their fetches start beside it.
 	// The card is still awaited first, so its error is the one a caller sees when both fail.
-	const modelBytesLoad = startEarly(fetchBytes(opts.modelURL, fetchImpl))
+	const modelBytesLoad = startEarly(fetchBytes(explicitPackedURL ?? opts.modelURL, fetchImpl))
 
 	const embeddingsLoad = startEarly(
 		opts.embeddings ? loadEmbeddingTable(opts.embeddings, fetchImpl) : Promise.resolve(null)
@@ -467,8 +543,15 @@ export async function loadNeuralClassifierFromURLs(opts: LoadFromURLsOptions): P
 		? fetchPostcodePrefixIndexes(postcodePrefixURLs, fetchImpl)
 		: Promise.resolve<PostcodePrefixIndexLookup[]>([])
 
+	const cardPackedModel = resolveOptionalPackedURL(opts, modelCard, isByteStem, explicitPackedURL)
+
+	const optionalPackedBytesLoad = cardPackedModel
+		? fetchBytes(cardPackedModel, fetchImpl).catch(() => null)
+		: Promise.resolve<Uint8Array | null>(null)
+
 	const [
 		modelBytes,
+		optionalPackedBytes,
 		embeddings,
 		tokenizerBytes,
 		gazetteerLexicon,
@@ -479,6 +562,7 @@ export async function loadNeuralClassifierFromURLs(opts: LoadFromURLsOptions): P
 		semiCRFGrammar,
 	] = await Promise.all([
 		modelBytesLoad,
+		optionalPackedBytesLoad,
 		embeddingsLoad,
 		isByteStem ? Promise.resolve(null) : (tokenizerBytesLoad ?? fetchBytes(opts.tokenizerURL!, fetchImpl)),
 		gazetteerLexiconURL ? fetchGazetteerLexicon(gazetteerLexiconURL, fetchImpl) : Promise.resolve(null),
@@ -495,17 +579,19 @@ export async function loadNeuralClassifierFromURLs(opts: LoadFromURLsOptions): P
 	])
 
 	const dynamicSequenceLength = format?.dynamicSequenceLength === true || isByteStem
-
-	const runnerOpts: WebONNXRunnerOpts = {
-		...(dynamicSequenceLength && opts.runner?.fixedSeqLen === undefined ? { fixedSeqLen: null } : {}),
-		...(isByteStem ? { maxSequenceLength: encoder.maxLength } : {}),
-		...opts.runner,
-		...(embeddings ? { embeddings } : {}),
-	}
+	const packedBytes = selectPackedBytes(isByteStem, explicitPackedURL, modelBytes, optionalPackedBytes)
 
 	const [tokenizer, runner, postcodeAnchorLookup, pairIndexes, postcodePrefixIndexes] = await Promise.all([
 		tokenizerBytes ? MailwomanTokenizer.loadFromBase64(toBase64(tokenizerBytes)) : Promise.resolve(undefined),
-		WebONNXRunner.fromBytes(modelBytes, runnerOpts),
+		createWebModelRunner(
+			opts,
+			fetchImpl,
+			modelBytes,
+			packedBytes,
+			embeddings,
+			dynamicSequenceLength,
+			isByteStem ? encoder.maxLength : null
+		),
 		postcodeAnchorLookupLoad,
 		pairIndexesLoad,
 		postcodePrefixIndexesLoad,
@@ -601,7 +687,7 @@ export async function loadNeuralClassifierFromURLs(opts: LoadFromURLsOptions): P
 }
 
 function warnOnUnfedTrainedChannels(
-	runner: WebONNXRunner,
+	runner: { readonly inputNames: readonly string[] | null },
 	fed: {
 		gazetteerLexicon: GazetteerLexicon | null
 		gazetteerLexiconURL: string | null
