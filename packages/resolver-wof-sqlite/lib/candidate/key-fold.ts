@@ -74,15 +74,14 @@ export async function applyCandidateKeyFold(
 	const changed = `name_key GLOB '${glob}' AND ${sqlName}(name_key) <> name_key`
 	const { n: rekeyed } = db.prepare(`SELECT count(*) AS n FROM candidate WHERE ${changed}`).get() as { n: number }
 
+	const columns = (db.prepare("PRAGMA table_info(candidate)").all() as { name: string }[]).map((c) => c.name)
+	const colList = columns.join(", ")
+	const selectCols = columns.map((col) => (col === "name_key" ? `${sqlName}(name_key)` : col)).join(", ")
+
 	db.exec("BEGIN")
 
 	const inserted = db
-		.prepare(
-			"INSERT OR IGNORE INTO candidate SELECT " +
-				`${sqlName}(name_key), country_id, region_id, placetype_id, neg_rank, spr_id, name, latitude, longitude, ` +
-				"min_lat, min_lon, max_lat, max_lon, population, is_primary, importance, name_role " +
-				`FROM candidate WHERE ${changed}`
-		)
+		.prepare(`INSERT OR IGNORE INTO candidate (${colList}) SELECT ${selectCols} FROM candidate WHERE ${changed}`)
 		.run()
 
 	db.prepare(`DELETE FROM candidate WHERE ${changed}`).run()

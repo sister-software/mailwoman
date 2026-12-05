@@ -66,6 +66,21 @@ export interface CandidateTable {
 	 * or NULL when no role was detected.
 	 */
 	name_role: string | null
+	/**
+	 * ISO 15924 script code of the name surface keyed by `name_key` (`'Latn'`, `'Kana'`, `'Hani'`, …),
+	 * or NULL when unrecorded or script-neutral.
+	 */
+	name_script: string | null
+	/**
+	 * Name variant kind (`'preferred'`, `'variant'`, `'exonym'`, `'transliteration'`,
+	 * `'transcription'`, `'translation'`, `'brand'`), or NULL when unrecorded.
+	 */
+	name_kind: string | null
+	/**
+	 * Epistemic attestation of the name variant (`'designated'`, `'observed'`, `'derived'`),
+	 * or NULL when unrecorded.
+	 */
+	name_attestation: string | null
 }
 
 /**
@@ -175,6 +190,9 @@ export const CANDIDATE_COLUMNS = [
 	// Appended, never inserted mid-list: the positional `insert into cand_stage values (…)` binds by position.
 	"importance",
 	"name_role",
+	"name_script",
+	"name_kind",
+	"name_attestation",
 ] as const
 
 /**
@@ -213,6 +231,9 @@ export async function createCandidateStagingTables(db: Kysely<CandidateDatabase>
 		.addColumn("is_primary", "integer")
 		.addColumn("importance", "real")
 		.addColumn("name_role", "text")
+		.addColumn("name_script", "text")
+		.addColumn("name_kind", "text")
+		.addColumn("name_attestation", "text")
 		.execute()
 }
 
@@ -241,6 +262,9 @@ export async function createCandidateTable(db: Kysely<CandidateDatabase>): Promi
 		.addColumn("is_primary", "integer")
 		.addColumn("importance", "real")
 		.addColumn("name_role", "text")
+		.addColumn("name_script", "text")
+		.addColumn("name_kind", "text")
+		.addColumn("name_attestation", "text")
 		.addPrimaryKeyConstraint("candidate_pk", [
 			"name_key",
 			"country_id",

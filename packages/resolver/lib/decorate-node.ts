@@ -9,6 +9,7 @@
 import type { AddressNode } from "@mailwoman/core/decoder"
 import { EMPTY_PLACE_FIELDS, formatPlaceID, type ResolvedPlace, ScoreUnmeasuredReason } from "@mailwoman/core/resolver"
 import { isPresent } from "@mailwoman/core/values/objects"
+import type { NameMatch } from "@mailwoman/evidence"
 
 /**
  * The widest stored extent, in degrees, that's a single point: about 10 meters, narrower than any place.
@@ -45,6 +46,7 @@ export const PICK_METADATA_KEYS = [
 	"resolver_importance",
 	"resolver_matched_alias",
 	"resolver_name_role",
+	"resolver_name_match",
 	"resolver_bbox",
 	"postcode_city_mismatch",
 	"resolution_quality",
@@ -103,6 +105,7 @@ export function placeOfNode(node: AddressNode): ResolvedPlace | null {
 		importance: number("resolver_importance"),
 		...(meta["resolver_matched_alias"] ? { matchedAlias: true as const } : {}),
 		...(typeof meta["resolver_name_role"] === "string" ? { nameRole: meta["resolver_name_role"] } : {}),
+		...(meta["resolver_name_match"] != null ? { match: meta["resolver_name_match"] as NameMatch } : {}),
 	}
 }
 
@@ -212,6 +215,10 @@ export function decorateNode(
 
 	if (resolved.nameRole) {
 		node.metadata["resolver_name_role"] = resolved.nameRole
+	}
+
+	if (resolved.match) {
+		node.metadata["resolver_name_match"] = resolved.match
 	}
 
 	// A point-only row stores its coordinate as both corners, and a row stored

@@ -135,6 +135,9 @@ async function stamp(places: PlaceSpec[], names: NameSpec[] | null) {
 				a.pop,
 				i === 0 ? 1 : 0,
 				a.imp,
+				null,
+				null,
+				null,
 				null
 			)
 		}

@@ -7,6 +7,7 @@ import { pathExists } from "@mailwoman/core/fs/readers/stat"
 import { removePath } from "@mailwoman/core/fs/writers"
 import { isOverturePartID } from "@mailwoman/core/resolver/synthetic-id-ranges"
 import { stringifyJSON } from "@mailwoman/core/values/json"
+import { EpistemicStatus, NameKind } from "@mailwoman/evidence"
 import { DatabaseClient } from "@mailwoman/sqlite/client"
 import type { PathBuilderLike } from "path-ts"
 
@@ -27,7 +28,7 @@ import { GLOSS_KEY_THRESHOLD, stampNameRoles } from "#candidate/name-roles"
 import { refuseNicknamesOfNamesakes } from "#candidate/nickname-namesakes"
 import { type CandidateOutcomeInputs, type CandidateOutcomeResult, stageCandidateOutcomes } from "#candidate/outcomes"
 import { stageOvertureTwins } from "#candidate/overture-twins"
-import type { PlaceAttrs } from "#candidate/place-attrs"
+import type { PlaceAttrs, StageRowNameMeta } from "#candidate/place-attrs"
 import {
 	CANDIDATE_COLUMNS,
 	CANDIDATE_CONCORDANCES_TABLE,
@@ -40,9 +41,11 @@ import {
 	type CandidateDatabase,
 	POSTCODE_PLACETYPE,
 } from "#candidate/schema"
+import { stampNameVariants } from "#candidate/variant-stamp"
 import { normalizeLocalityForKey } from "#labels/street/normalize"
 import type { LandmarkDatabase } from "#landmark"
 import type { WOFDatabase } from "#schema"
+import { detectNameScript } from "#schema/name-variant"
 import { hasTable } from "#sqlite-utils"
 
 /**
@@ -547,7 +550,10 @@ export async function buildCandidateTable(opts: BuildCandidateOptions): Promise<
 				pop,
 				1,
 				a.imp,
-				null
+				null,
+				detectNameScript(name),
+				NameKind.Preferred,
+				isOverturePartID(sid) ? EpistemicStatus.Observed : EpistemicStatus.Designated
 			)
 
 			nPrim++
@@ -565,7 +571,7 @@ export async function buildCandidateTable(opts: BuildCandidateOptions): Promise<
 		)
 	}
 
-	const stageRow = (k: string, a: PlaceAttrs, sid: number, isPrimary: number): void => {
+	const stageRow = (k: string, a: PlaceAttrs, sid: number, isPrimary: number, meta?: StageRowNameMeta): void => {
 		insStage.run(
 			k,
 			a.cid,
@@ -583,7 +589,10 @@ export async function buildCandidateTable(opts: BuildCandidateOptions): Promise<
 			a.pop,
 			isPrimary,
 			a.imp,
-			null
+			null,
+			meta?.script ?? null,
+			meta?.kind ?? null,
+			meta?.attestation ?? null
 		)
 	}
 
@@ -637,7 +646,12 @@ export async function buildCandidateTable(opts: BuildCandidateOptions): Promise<
 		const k = normalizeLocalityForKey(String(r.abbr ?? ""))
 
 		if (!k) continue
-		stageRow(k, a, Number(r.id), 1)
+
+		stageRow(k, a, Number(r.id), 1, {
+			script: detectNameScript(k),
+			kind: NameKind.Variant,
+			attestation: EpistemicStatus.Designated,
+		})
 
 		nAbbr++
 	}
@@ -657,6 +671,8 @@ export async function buildCandidateTable(opts: BuildCandidateOptions): Promise<
 		ccodes,
 		progress,
 	})
+
+	stampNameVariants({ src, out: kdb, attrs, progress })
 
 	const sidecar = await buildAncestorsSidecar({
 		src,

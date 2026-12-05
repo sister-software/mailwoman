@@ -6,6 +6,7 @@
  */
 
 import type { StreetCentroidHit, StreetCentroidLookup } from "@mailwoman/core/resolver"
+import { allRows } from "@mailwoman/core/utils"
 import { haversine } from "@mailwoman/spatial/geometries/point/distance"
 import { DatabaseClient } from "@mailwoman/sqlite/client"
 import type { PathBuilderLike } from "path-ts"
@@ -63,6 +64,8 @@ export class StreetCentroidSqliteLookup implements StreetCentroidLookup {
 	readonly #locale: StreetLocale
 	readonly #byPostcode: PreparedGet<[postcode: string, street: StreetKey], AggRow> | undefined
 	readonly #byLocality: PreparedGet<[locality: NameKey, street: StreetKey], AggRow> | undefined
+	readonly #streetsByPostcode: ReturnType<DatabaseClient["prepare"]> | undefined
+	readonly #streetsByLocality: ReturnType<DatabaseClient["prepare"]> | undefined
 
 	/**
 	 * @param opts.streetLocale The street locale the extract was built under.
@@ -82,6 +85,14 @@ export class StreetCentroidSqliteLookup implements StreetCentroidLookup {
 			this.#byLocality = prepareGet(
 				this.#db,
 				`SELECT ${AGG_SELECT} FROM street_centroid WHERE locality_base = ? AND street_norm = ?`
+			)
+
+			this.#streetsByPostcode = this.#db.prepare(
+				"SELECT DISTINCT street_norm FROM street_centroid WHERE postcode = ? LIMIT 500"
+			)
+
+			this.#streetsByLocality = this.#db.prepare(
+				"SELECT DISTINCT street_norm FROM street_centroid WHERE locality_base = ? LIMIT 500"
 			)
 		}
 	}
@@ -112,6 +123,28 @@ export class StreetCentroidSqliteLookup implements StreetCentroidLookup {
 			source: row.source ?? "",
 			release: row.release ?? "",
 		}
+	}
+
+	listStreets(scope: { postcode?: string; locality?: string }): string[] {
+		if (!this.#streetsByPostcode || !this.#streetsByLocality) return []
+
+		if (scope.postcode?.trim()) {
+			const rows = allRows<{ street_norm: string }>(this.#streetsByPostcode, scope.postcode.trim())
+
+			if (rows.length) return rows.map((row) => String(row.street_norm))
+		}
+
+		if (scope.locality?.trim()) {
+			const base = stripArrondissement(normalizeLocalityForKey(scope.locality))
+
+			if (base) {
+				const rows = allRows<{ street_norm: string }>(this.#streetsByLocality, base)
+
+				return rows.map((row) => String(row.street_norm))
+			}
+		}
+
+		return []
 	}
 
 	[Symbol.dispose](): void {

@@ -3,6 +3,11 @@
 
 import { snapshotSourcePath } from "@mailwoman/core/data-root"
 import { makeDirectories } from "@mailwoman/core/fs/writers"
+import { tryParsingJSON } from "@mailwoman/core/values/json"
+import { EpistemicStatus, NameKind } from "@mailwoman/evidence"
+import { normalizeLocalityForKey } from "@mailwoman/resolver-wof-sqlite/labels/street"
+import type { POINameVariant } from "@mailwoman/resolver-wof-sqlite/poi"
+import { detectNameScript } from "@mailwoman/resolver-wof-sqlite/schema/name-variant"
 import { dirname, PathBuilder } from "path-ts"
 
 import { DEFAULT_RELEASE } from "#tools/pipeline/poi/defaults"
@@ -85,6 +90,96 @@ export function chooseStreetExpression(describeRows: readonly DescribeColumn[]):
 }
 
 /**
+ * SQL expressions extracting Overture `names.common` and `names.rules` as JSON strings
+ * when the release schema includes the `names` struct column.
+ */
+export function chooseAlternateNameExpressions(describeRows: readonly DescribeColumn[]): {
+	commonExpr: string
+	rulesExpr: string
+} {
+	if (!describeRows.some((r) => r.column_name === "names")) {
+		return {
+			commonExpr: "CAST(NULL AS VARCHAR) AS common_names_json",
+			rulesExpr: "CAST(NULL AS VARCHAR) AS name_rules_json",
+		}
+	}
+
+	return {
+		commonExpr: "to_json(names.common) AS common_names_json",
+		rulesExpr: "to_json(names.rules) AS name_rules_json",
+	}
+}
+
+interface OvertureNameRule {
+	variant?: string | null
+	language?: string | null
+	value?: string | null
+}
+
+/**
+ * Decodes language-tagged alternate POI names from Overture `names.common` and `names.rules` JSON.
+ *
+ * Every language-tagged variant enters the POI layer with `kind: "variant"`, `attestation: "observed"`,
+ * and an ISO 15924 `script` derived from the language tag's script subtag or text script detection.
+ * Names that fold to the primary name's key or lack a language tag are omitted.
+ */
+export function extractOverturePOIVariants(
+	primaryName: string | null,
+	commonJSON: string | null | undefined,
+	rulesJSON: string | null | undefined
+): POINameVariant[] {
+	const primaryKey = primaryName ? normalizeLocalityForKey(primaryName) : ""
+	const seen = new Set<string>(primaryKey ? [primaryKey] : [])
+	const variants: POINameVariant[] = []
+
+	const pushVariant = (rawName: unknown, rawLanguage: unknown): void => {
+		if (typeof rawName !== "string" || typeof rawLanguage !== "string") return
+
+		const name = rawName.trim()
+		const language = rawLanguage.trim()
+
+		if (!name || !language) return
+
+		const key = normalizeLocalityForKey(name)
+
+		if (!key || seen.has(key)) return
+		seen.add(key)
+
+		variants.push({
+			name,
+			language,
+			script: detectNameScript(name, language),
+			kind: NameKind.Variant,
+			attestation: EpistemicStatus.Observed,
+		})
+	}
+
+	if (commonJSON) {
+		const common = tryParsingJSON<Record<string, unknown>>(commonJSON)
+
+		if (common && typeof common === "object" && !Array.isArray(common)) {
+			for (const [language, value] of Object.entries(common)) {
+				pushVariant(value, language)
+			}
+		}
+	}
+
+	if (rulesJSON) {
+		const rules = tryParsingJSON<unknown>(rulesJSON)
+
+		if (Array.isArray(rules)) {
+			for (const rule of rules as OvertureNameRule[]) {
+				if (rule && typeof rule === "object") {
+					pushVariant(rule.value, rule.language)
+				}
+			}
+		}
+	}
+
+	return variants
+}
+
+/**
  * Configures {@link ingestPlaces}: the Overture release, the countries to copy,
  * the output directory and an optional per-country row limit.
  */
@@ -161,6 +256,7 @@ export async function ingestPlaces(opts: IngestPlacesOptions): Promise<IngestPla
 	const hasBrand = hasBrandColumn(describeRows)
 	const countryExpression = chooseCountryExpression(describeRows)
 	const streetExpression = chooseStreetExpression(describeRows)
+	const altNameExpressions = chooseAlternateNameExpressions(describeRows)
 
 	phase(
 		"probe",
@@ -187,7 +283,9 @@ export async function ingestPlaces(opts: IngestPlacesOptions): Promise<IngestPla
 					ST_X(geometry) AS lon,
 					ST_Y(geometry) AS lat,
 					${countryExpression.selectExpr},
-					${streetExpression}
+					${streetExpression},
+					${altNameExpressions.commonExpr},
+					${altNameExpressions.rulesExpr}
 				FROM read_parquet('${glob}', hive_partitioning = 1)
 				WHERE ${countryExpression.filterExpr} = '${cc}' AND confidence >= ${MIN_CONFIDENCE}
 				${limitClause}

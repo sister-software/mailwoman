@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
 import type { PlacetypeMap } from "@mailwoman/codex/labels/placetype-map"
+import type { NameMatch } from "@mailwoman/evidence"
 
 import type { AddressTree } from "#decoder/types"
 import type { GazetteerArtifactCoverage } from "#resolver/coverage-facts"
@@ -136,6 +137,11 @@ export interface ResolvedPlace {
 	 */
 	nameRole?: string | null
 	/**
+	 * Name-variant provenance (`kind`, `attestation`, `script`) of the matched surface,
+	 * omitted when the artifact doesn't record variant metadata.
+	 */
+	match?: NameMatch | null
+	/**
 	 * True when a hard scope excluded this place: it lies outside the default country
 	 * or the caller's parent place.
 	 *
@@ -219,6 +225,10 @@ export interface ResolverBackend {
 		 * Alias name roles to exclude.
 		 */
 		excludeNameRoles?: readonly string[]
+		/**
+		 * Optional ISO 15924 script code filter (such as `"Kana"` or `"Hani"`).
+		 */
+		script?: string
 		/**
 		 * Parsed region qualifier, if any.
 		 */

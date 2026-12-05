@@ -97,10 +97,11 @@ function exactEntities(
 		if (country && hit.country.toUpperCase() !== country) continue
 
 		const key = normalizeLocalityForKey(hit.name)
+		const matchedKey = hit.matchedName ? normalizeLocalityForKey(hit.matchedName) : ""
 
-		if (key === nameKey) {
+		if (key === nameKey || matchedKey === nameKey) {
 			exact.push(hit)
-		} else if (key.includes(nameKey)) {
+		} else if (key.includes(nameKey) || (matchedKey && matchedKey.includes(nameKey))) {
 			decorated.push(hit)
 		}
 	}
@@ -172,6 +173,7 @@ function hitOf(row: POIHit, venueRaw: string): ForkEntityHit {
 		longitude: row.longitude,
 		country: row.country,
 		confidence: row.confidence,
+		...(row.match ? { match: row.match } : {}),
 	}
 }
 

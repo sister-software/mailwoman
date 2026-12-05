@@ -14,13 +14,16 @@
  */
 
 import { allRows } from "@mailwoman/core/utils"
+import type { NameMatch } from "@mailwoman/evidence"
 import { haversine, shortCellToInt } from "@mailwoman/spatial"
 import type { DatabaseClient } from "@mailwoman/sqlite/client"
 import { SQLiteLookup, type SQLiteLookupOptions } from "@mailwoman/sqlite/lookup"
 import { gridDisk, latLngToCell } from "@sister.software/h3"
 
 import { normalizeLocalityForKey } from "#labels/street/normalize"
-import type { POICategoryCodeTable, POIDatabase, POITable } from "#poi/schema"
+import { POI_NAME_TABLE, type POICategoryCodeTable, type POIDatabase, type POITable } from "#poi/schema"
+import { parseStoredNameMatch } from "#schema/name-variant"
+import { hasTable } from "#sqlite-utils"
 /**
  * Resolution the `poi` table's `h3_cell` column is keyed at, matching the builder (spec §3.4).
  */
@@ -134,6 +137,15 @@ export interface POISearchHit {
 	 * Stored street name when the POI layer includes a street column.
 	 */
 	street?: string | null
+	/**
+	 * The alternate name surface that matched when the hit came from `poi_name`
+	 * rather than the primary `poi.name` column.
+	 */
+	matchedName?: string | null
+	/**
+	 * Name-variant provenance (`kind`, `attestation`, `script`) when matched through `poi_name`.
+	 */
+	match?: NameMatch | null
 }
 
 /**
@@ -160,6 +172,10 @@ type POIRow = Pick<
 	| "gers_id"
 > & {
 	street?: string | null
+	matched_name?: string | null
+	variant_script?: string | null
+	variant_kind?: string | null
+	variant_attestation?: string | null
 }
 
 /**
@@ -169,7 +185,9 @@ export class POILookup<DB extends POIDatabase = POIDatabase> extends SQLiteLooku
 	readonly #categoryToID = new Map<string, number>()
 	readonly #idToCategory = new Map<number, string>()
 	readonly #hasStreet: boolean
+	readonly #hasPOINameTable: boolean
 	readonly #columns: string
+	readonly #qualifiedColumns: string
 
 	/**
 	 * `(h3_cell, category_id)` → the cell's category-clustered range, most-confident-first.
@@ -188,6 +206,14 @@ export class POILookup<DB extends POIDatabase = POIDatabase> extends SQLiteLooku
 	 * Exact `name_key` lookup scoped to one ISO country code.
 	 */
 	readonly #exactNameCountryProbe: ReturnType<DatabaseClient["prepare"]>
+	/**
+	 * Exact `name_key` lookup over the `poi_name` variant sidecar, present only on artifacts built with it.
+	 */
+	readonly #exactVariantProbe: ReturnType<DatabaseClient["prepare"]> | undefined
+	/**
+	 * Exact `name_key` variant lookup scoped to one ISO country code.
+	 */
+	readonly #exactVariantCountryProbe: ReturnType<DatabaseClient["prepare"]> | undefined
 	/**
 	 * FTS5 `match` over `poi_search`, returning candidate `name_key`s to hydrate.
 	 */
@@ -231,13 +257,39 @@ export class POILookup<DB extends POIDatabase = POIDatabase> extends SQLiteLooku
 			this.#idToCategory.set(Number(r.id), String(r.category))
 		}
 
-		// Older sealed `poi.db` artifacts predate the `street` column, so detect it once at open time.
+		// Older sealed `poi.db` artifacts predate `street` and `poi_name`.
+		// Detect both once at open time.
 		const tableColumns = allRows<{ name: string }>(this.database.prepare("PRAGMA table_info(poi)"))
 		this.#hasStreet = tableColumns.some((column) => column.name === "street")
+		this.#hasPOINameTable = hasTable(this.database, POI_NAME_TABLE)
 
-		this.#columns = this.#hasStreet
-			? "name, category_id, brand_wikidata, latitude, longitude, country, confidence, name_key, gers_id, street"
-			: "name, category_id, brand_wikidata, latitude, longitude, country, confidence, name_key, gers_id"
+		const colList = this.#hasStreet
+			? [
+					"name",
+					"category_id",
+					"brand_wikidata",
+					"latitude",
+					"longitude",
+					"country",
+					"confidence",
+					"name_key",
+					"gers_id",
+					"street",
+				]
+			: [
+					"name",
+					"category_id",
+					"brand_wikidata",
+					"latitude",
+					"longitude",
+					"country",
+					"confidence",
+					"name_key",
+					"gers_id",
+				]
+
+		this.#columns = colList.join(", ")
+		this.#qualifiedColumns = colList.map((col) => `p.${col}`).join(", ")
 
 		this.#categoryCellProbe = this.database.prepare(
 			`SELECT ${this.#columns} FROM poi WHERE h3_cell = ? AND category_id = ? ORDER BY neg_rank ASC LIMIT ?`
@@ -250,6 +302,17 @@ export class POILookup<DB extends POIDatabase = POIDatabase> extends SQLiteLooku
 		this.#exactNameCountryProbe = this.database.prepare(
 			`SELECT ${this.#columns} FROM poi WHERE name_key = ? AND country = ?`
 		)
+
+		if (this.#hasPOINameTable) {
+			const variantSelect =
+				`SELECT ${this.#qualifiedColumns}, pn.name AS matched_name, pn.script AS variant_script, ` +
+				`pn.kind AS variant_kind, pn.attestation AS variant_attestation ` +
+				`FROM ${POI_NAME_TABLE} pn JOIN poi p ON p.h3_cell = pn.h3_cell AND p.category_id = pn.category_id ` +
+				`AND p.neg_rank = pn.neg_rank AND p.rowid_key = pn.rowid_key`
+
+			this.#exactVariantProbe = this.database.prepare(`${variantSelect} WHERE pn.name_key = ?`)
+			this.#exactVariantCountryProbe = this.database.prepare(`${variantSelect} WHERE pn.name_key = ? AND p.country = ?`)
+		}
 
 		this.#nameFTSProbe = this.database.prepare(
 			"SELECT name_key FROM poi_search WHERE poi_search MATCH ? ORDER BY bm25(poi_search) LIMIT ?"
@@ -379,11 +442,20 @@ export class POILookup<DB extends POIDatabase = POIDatabase> extends SQLiteLooku
 
 		if (!exactKey && !matchQuery) return []
 
-		const exactRows = exactKey
+		const exactPrimaryRows = exactKey
 			? country
 				? allRows<POIRow>(this.#exactNameCountryProbe, exactKey, country)
 				: allRows<POIRow>(this.#exactNameProbe, exactKey)
 			: []
+
+		const exactVariantRows =
+			exactKey && this.#hasPOINameTable
+				? country
+					? allRows<POIRow>(this.#exactVariantCountryProbe!, exactKey, country)
+					: allRows<POIRow>(this.#exactVariantProbe!, exactKey)
+				: []
+
+		const exactRows = dedupePOIRows([...exactPrimaryRows, ...exactVariantRows])
 
 		const ftsRows: POIRow[] = []
 
@@ -404,13 +476,15 @@ export class POILookup<DB extends POIDatabase = POIDatabase> extends SQLiteLooku
 				const rowsByKey = new Map<string, POIRow[]>()
 
 				for (const row of hydrated) {
-					if (row.name_key === null) continue
-					const bucket = rowsByKey.get(row.name_key)
+					const bucketKey = row.matched_name ? normalizeLocalityForKey(row.matched_name) : row.name_key
+
+					if (bucketKey === null) continue
+					const bucket = rowsByKey.get(bucketKey)
 
 					if (bucket) {
 						bucket.push(row)
 					} else {
-						rowsByKey.set(row.name_key, [row])
+						rowsByKey.set(bucketKey, [row])
 					}
 				}
 
@@ -451,10 +525,34 @@ export class POILookup<DB extends POIDatabase = POIDatabase> extends SQLiteLooku
 				)
 
 				results.push(...allRows<POIRow>(stmt, ...chunk, country))
+
+				if (this.#hasPOINameTable) {
+					const variantStmt = this.database.prepare(
+						`SELECT ${this.#qualifiedColumns}, pn.name AS matched_name, pn.script AS variant_script, ` +
+							`pn.kind AS variant_kind, pn.attestation AS variant_attestation ` +
+							`FROM ${POI_NAME_TABLE} pn JOIN poi p ON p.h3_cell = pn.h3_cell AND p.category_id = pn.category_id ` +
+							`AND p.neg_rank = pn.neg_rank AND p.rowid_key = pn.rowid_key ` +
+							`WHERE pn.name_key IN (${placeholders}) AND p.country = ?`
+					)
+
+					results.push(...allRows<POIRow>(variantStmt, ...chunk, country))
+				}
 			} else {
 				const stmt = this.database.prepare(`SELECT ${this.#columns} FROM poi WHERE name_key IN (${placeholders})`)
 
 				results.push(...allRows<POIRow>(stmt, ...chunk))
+
+				if (this.#hasPOINameTable) {
+					const variantStmt = this.database.prepare(
+						`SELECT ${this.#qualifiedColumns}, pn.name AS matched_name, pn.script AS variant_script, ` +
+							`pn.kind AS variant_kind, pn.attestation AS variant_attestation ` +
+							`FROM ${POI_NAME_TABLE} pn JOIN poi p ON p.h3_cell = pn.h3_cell AND p.category_id = pn.category_id ` +
+							`AND p.neg_rank = pn.neg_rank AND p.rowid_key = pn.rowid_key ` +
+							`WHERE pn.name_key IN (${placeholders})`
+					)
+
+					results.push(...allRows<POIRow>(variantStmt, ...chunk))
+				}
 			}
 		}
 
@@ -470,12 +568,31 @@ function sortByDistance(rows: POIRow[], center: { latitude: number; longitude: n
 	)
 }
 
+function dedupePOIRows(rows: readonly POIRow[]): POIRow[] {
+	if (rows.length <= 1) return [...rows]
+
+	const seen = new Set<string>()
+	const out: POIRow[] = []
+
+	for (const row of rows) {
+		const identity = row.gers_id ? `g:${row.gers_id}` : `c:${row.latitude},${row.longitude},${row.name ?? ""}`
+
+		if (seen.has(identity)) continue
+		seen.add(identity)
+		out.push(row)
+	}
+
+	return out
+}
+
 function toHit(
 	row: POIRow,
 	idToCategory: ReadonlyMap<number, string>,
 	center: { latitude: number; longitude: number } | undefined,
 	hasStreet: boolean
 ): POISearchHit {
+	const match = parseStoredNameMatch(row.variant_kind, row.variant_attestation, row.variant_script)
+
 	return {
 		name: row.name,
 		categoryID: row.category_id !== 0 ? (idToCategory.get(row.category_id) ?? null) : null,
@@ -487,6 +604,8 @@ function toHit(
 		gersID: row.gers_id,
 		distanceM: center ? haversine(center.latitude, center.longitude, row.latitude, row.longitude) * 1000 : null,
 		...(hasStreet ? { street: row.street ?? null } : {}),
+		...(typeof row.matched_name === "string" && row.matched_name.length ? { matchedName: row.matched_name } : {}),
+		...(match ? { match } : {}),
 	}
 }
 

@@ -20,6 +20,8 @@
 import { readLocalJSONFile } from "@mailwoman/core/fs/readers"
 import { pathExists } from "@mailwoman/core/fs/readers/stat"
 import { sslAddressSpecsPath } from "@mailwoman/dictionaries/paths"
+import { EpistemicStatus, NameKind } from "@mailwoman/evidence"
+import { detectNameScript } from "@mailwoman/resolver-wof-sqlite/schema/name-variant"
 import type { DatabaseClient } from "@mailwoman/sqlite/client"
 import { PathBuilder, type PathBuilderLike } from "path-ts"
 
@@ -68,9 +70,20 @@ export async function enrichAdmin<DB>(
 		bucket.push({ id: row.id, name: row.name })
 	}
 
-	const insert = db.prepare(
-		"INSERT INTO names (id, name, placetype, country, language, lastmodified, source) VALUES (?, ?, 'region', ?, 'abbr', 0, 'libaddressinput')"
-	)
+	const columns = db.prepare("SELECT name FROM pragma_table_info('names')").all() as Array<{ name: string }>
+
+	const hasVariantCols =
+		columns.some((c) => c.name === "script") &&
+		columns.some((c) => c.name === "kind") &&
+		columns.some((c) => c.name === "attestation")
+
+	const insert = hasVariantCols
+		? db.prepare(
+				"INSERT INTO names (id, name, placetype, country, language, lastmodified, source, script, kind, attestation) VALUES (?, ?, 'region', ?, 'abbr', 0, 'libaddressinput', ?, ?, ?)"
+			)
+		: db.prepare(
+				"INSERT INTO names (id, name, placetype, country, language, lastmodified, source) VALUES (?, ?, 'region', ?, 'abbr', 0, 'libaddressinput')"
+			)
 
 	let added = 0
 
@@ -99,7 +112,11 @@ export async function enrichAdmin<DB>(
 			const abbr = nameToAbbr.get(String(r.name).trim().toLowerCase())
 
 			if (abbr && abbr.toLowerCase() !== String(r.name).toLowerCase()) {
-				insert.run(r.id, abbr, cc)
+				if (hasVariantCols) {
+					insert.run(r.id, abbr, cc, detectNameScript(abbr) ?? "", NameKind.Variant, EpistemicStatus.Designated)
+				} else {
+					insert.run(r.id, abbr, cc)
+				}
 
 				added++
 			}

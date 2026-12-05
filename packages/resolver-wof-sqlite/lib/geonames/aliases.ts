@@ -13,6 +13,8 @@ import type { DatabaseClient, StatementSync } from "@mailwoman/sqlite/client"
 import { type PathBuilderLike, resolvePathBuilder } from "path-ts"
 
 import type { WOFDatabase } from "#schema"
+import { classifyGeonamesName } from "#schema/name-variant"
+import { hasColumn } from "#sqlite-utils"
 
 const GEONAMES_OWNED_TABLES = ["spr", "names", "place_population", "ancestors"] as const
 
@@ -189,7 +191,21 @@ export interface GeonamesPlaceMatcher {
  * Only regions this step wrote are re-parented, so an existing region keeps its own parent.
  */
 function addAdminRows(
-	statements: { db: DatabaseClient<WOFDatabase>; spr: StatementSync; names: StatementSync; ancestors: StatementSync },
+	statements: {
+		db: DatabaseClient<WOFDatabase>
+		spr: StatementSync
+		insertName: (
+			id: number,
+			name: string,
+			placetype: string,
+			country: string,
+			language: string,
+			privateuse: string,
+			official: number,
+			isPrimary?: boolean
+		) => void
+		ancestors: StatementSync
+	},
 	input: {
 		rows: readonly string[][]
 		country: string
@@ -227,7 +243,7 @@ function addAdminRows(
 
 		if (!matched) {
 			statements.spr.run(rid, -1, aname, placetype, cc, lat, lon, lat, lon, lat, lon, 1, 0, 0, 0, 0, 0)
-			statements.names.run(rid, aname, placetype, cc, "", "", 0, 0)
+			statements.insertName(rid, aname, placetype, cc, "", "", 0, true)
 			statements.ancestors.run(rid, rid, placetype)
 			existing?.onGap({ ...place, id: rid })
 		}
@@ -315,9 +331,47 @@ export async function ingestGeonamesAliases(
 		`INSERT OR REPLACE INTO spr (id, parent_id, name, placetype, country, latitude, longitude, min_latitude, min_longitude, max_latitude, max_longitude, is_current, is_deprecated, is_ceased, is_superseded, is_superseding, lastmodified) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
 	)
 
-	const namesInsert = db.prepare(
-		`INSERT INTO names (id, name, placetype, country, language, privateuse, official, lastmodified, source) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'geonames')`
-	)
+	const hasVariantCols =
+		hasColumn(db, "names", "script") && hasColumn(db, "names", "kind") && hasColumn(db, "names", "attestation")
+
+	const namesInsert = hasVariantCols
+		? db.prepare(
+				`INSERT INTO names (id, name, placetype, country, language, privateuse, official, lastmodified, source, script, kind, attestation) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'geonames', ?, ?, ?)`
+			)
+		: db.prepare(
+				`INSERT INTO names (id, name, placetype, country, language, privateuse, official, lastmodified, source) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'geonames')`
+			)
+
+	const insertName = (
+		id: number,
+		name: string,
+		placetype: string,
+		country: string,
+		language: string,
+		privateuse: string,
+		official: number,
+		isPrimary = false
+	): void => {
+		if (hasVariantCols) {
+			const meta = classifyGeonamesName({ name, language, privateuse, official, isPrimary })
+
+			namesInsert.run(
+				id,
+				name,
+				placetype,
+				country,
+				language,
+				privateuse,
+				official,
+				0,
+				meta.script,
+				meta.kind,
+				meta.attestation
+			)
+		} else {
+			namesInsert.run(id, name, placetype, country, language, privateuse, official, 0)
+		}
+	}
 
 	const populationInsert = db.prepare(`INSERT OR REPLACE INTO place_population (id, population) VALUES (?, ?)`)
 
@@ -406,13 +460,13 @@ export async function ingestGeonamesAliases(
 		 */
 		const claim = (match: GeonamesPlaceMatch, name: string, language = "", privateuse = "", official = 0) => {
 			if (opts?.existing?.claimName(match, cc, name)) {
-				namesInsert.run(match.id, name, match.placetype, cc, language, privateuse, official, 0)
+				insertName(match.id, name, match.placetype, cc, language, privateuse, official)
 			}
 		}
 
 		const { countryID, adminMap } = addAdmin
 			? addAdminRows(
-					{ db, spr: sprInsert, names: namesInsert, ancestors: ancestorInsert },
+					{ db, spr: sprInsert, insertName, ancestors: ancestorInsert },
 					{ rows: adminRows, country: cc, clean, existing: opts?.existing, claim }
 				)
 			: { countryID: -1, adminMap: new Map<string, number>() }
@@ -473,7 +527,7 @@ export async function ingestGeonamesAliases(
 			const parentID = regionID >= 0 ? regionID : addAdmin && countryID >= 0 ? countryID : -1
 
 			sprInsert.run(nid, parentID, name, "locality", cc, lat, lon, lat, lon, lat, lon, 1, 0, 0, 0, 0, 0)
-			namesInsert.run(nid, name, "locality", cc, "", "", 0, 0)
+			insertName(nid, name, "locality", cc, "", "", 0, true)
 
 			ancestorInsert.run(nid, nid, "locality")
 
@@ -500,7 +554,7 @@ export async function ingestGeonamesAliases(
 					seen.add(alt)
 					const tag = tags?.get(alt)
 
-					namesInsert.run(nid, alt, "locality", cc, tag?.language ?? "", tag?.privateuse ?? "", tag?.official ?? 0, 0)
+					insertName(nid, alt, "locality", cc, tag?.language ?? "", tag?.privateuse ?? "", tag?.official ?? 0)
 				}
 			}
 

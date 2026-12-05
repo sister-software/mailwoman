@@ -47,6 +47,7 @@
  */
 
 import { stringifyJSON } from "@mailwoman/core/values/json"
+import type { POINameVariant } from "@mailwoman/resolver-wof-sqlite/poi"
 import { haversine } from "@mailwoman/spatial/geometries/point/distance"
 import { ogr2ogrGeoJSONSeq } from "@mailwoman/spatial/tools/ogr/stream"
 
@@ -80,6 +81,11 @@ export interface POISourceRow {
 	 * Pre-assigned Who's On First place IDs written at build time into `poi_place` when present.
 	 */
 	wofIDs?: readonly number[]
+	/**
+	 * Language- or script-tagged alternate names (e.g. from Overture `names.common` and `names.rules`),
+	 * written into `poi_name` alongside the primary row.
+	 */
+	altNames?: readonly POINameVariant[]
 }
 
 /**

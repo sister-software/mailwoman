@@ -18,14 +18,16 @@ import {
 	writeLayerCoverage,
 	writeLayerManifest,
 } from "@mailwoman/core/layers"
-import { CoverageBasis } from "@mailwoman/evidence"
+import { CoverageBasis, EpistemicStatus, NameKind } from "@mailwoman/evidence"
 import type { POISourceRow } from "@mailwoman/osm/sdk/extract/poi"
 import { normalizeLocalityForKey } from "@mailwoman/resolver-wof-sqlite/labels/street"
 import { POI_ROW_PLACETYPE, writeOutcomeDefaults } from "@mailwoman/resolver-wof-sqlite/outcome/schema"
 import {
 	POI_H3_RESOLUTION,
+	POI_NAME_TABLE,
 	createPOIBrandIndex,
 	createPOINameKeyIndex,
+	createPOINameTable,
 	createPOISearchFTS,
 	createPOIStagingTables,
 	createPOITable,
@@ -33,6 +35,7 @@ import {
 	POI_FTS_TABLE,
 	type POIDatabase,
 } from "@mailwoman/resolver-wof-sqlite/poi"
+import { detectNameScript } from "@mailwoman/resolver-wof-sqlite/schema/name-variant"
 import { shortCellToInt, type LatLonBounds } from "@mailwoman/spatial"
 import { DatabaseClient } from "@mailwoman/sqlite/client"
 import { sealDatabase } from "@mailwoman/sqlite/sealed/db"
@@ -40,6 +43,7 @@ import { cellToParent, latLngToCell, polygonToCells } from "@sister.software/h3"
 import { sql } from "kysely"
 import { dirname, resolvePath, type PathBuilderLike } from "path-ts"
 
+import { extractOverturePOIVariants } from "#tools/pipeline/poi/build/overture"
 import type { CompiledOutcomeSpec, OutcomeSpecPin } from "#whosonfirst/outcomes/spec"
 
 const COVERAGE_H3_RESOLUTION = 6
@@ -54,11 +58,18 @@ async function* streamPOIRows(parquetPaths: readonly string[]): AsyncIterable<PO
 	try {
 		for (const parquetPath of parquetPaths) {
 			const describe = await db.runAndReadAll(`DESCRIBE SELECT * FROM read_parquet('${parquetPath}') LIMIT 1`)
-			const hasStreet = describe.getRowObjects().some((row) => String(row["column_name"]) === "street")
-			const streetExpr = hasStreet ? "street" : "CAST(NULL AS VARCHAR) AS street"
+			const describeRows = describe.getRowObjects()
+			const colSet = new Set(describeRows.map((row) => String(row["column_name"])))
+			const streetExpr = colSet.has("street") ? "street" : "CAST(NULL AS VARCHAR) AS street"
+
+			const commonExpr = colSet.has("common_names_json")
+				? "common_names_json"
+				: "CAST(NULL AS VARCHAR) AS common_names_json"
+
+			const rulesExpr = colSet.has("name_rules_json") ? "name_rules_json" : "CAST(NULL AS VARCHAR) AS name_rules_json"
 
 			const stream = await db.stream(
-				`SELECT name, category, brand_wikidata, lat, lon, country, confidence, gers_id, ${streetExpr}
+				`SELECT name, category, brand_wikidata, lat, lon, country, confidence, gers_id, ${streetExpr}, ${commonExpr}, ${rulesExpr}
 				 FROM read_parquet('${parquetPath}')`
 			)
 
@@ -75,9 +86,13 @@ async function* streamPOIRows(parquetPaths: readonly string[]): AsyncIterable<PO
 					confidence: number
 					gers_id: string | null
 					street: string | null
+					common_names_json: string | null
+					name_rules_json: string | null
 				}>
 
 				for (const row of rows) {
+					const altNames = extractOverturePOIVariants(row.name, row.common_names_json, row.name_rules_json)
+
 					yield {
 						name: row.name,
 						category: row.category,
@@ -88,6 +103,7 @@ async function* streamPOIRows(parquetPaths: readonly string[]): AsyncIterable<PO
 						confidence: Number(row.confidence),
 						gersID: row.gers_id,
 						street: row.street,
+						...(altNames.length ? { altNames } : {}),
 					}
 				}
 			}
@@ -389,8 +405,15 @@ export async function buildPOIDatabase(opts: BuildPOIOptions): Promise<BuildPOIR
 
 		const coverage = new Map<number, number>()
 		let wofLinkCount = 0
+		let altNameCount = 0
 
 		const insStage = kdb.prepare(`INSERT INTO poi_stage VALUES (${POI_COLUMNS.map(() => "?").join(", ")})`)
+
+		await createPOINameTable(kdb)
+
+		const insAltName = kdb.prepare(
+			`INSERT OR IGNORE INTO ${POI_NAME_TABLE} (name_key, h3_cell, category_id, neg_rank, rowid_key, name, language, script, kind, attestation) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+		)
 
 		await kdb.schema
 			.createTable("poi_place")
@@ -447,6 +470,30 @@ export async function buildPOIDatabase(opts: BuildPOIOptions): Promise<BuildPOIR
 				}
 			}
 
+			if (row.altNames?.length) {
+				for (const alt of row.altNames) {
+					const altName = alt.name.trim()
+					const altKey = altName ? normalizeLocalityForKey(altName) : null
+
+					if (!altKey || altKey === nameKey) continue
+
+					insAltName.run(
+						altKey,
+						h3Cell,
+						catID,
+						negRank,
+						rowidKey,
+						altName,
+						alt.language ?? "",
+						alt.script ?? detectNameScript(altName, alt.language) ?? "",
+						alt.kind ?? NameKind.Variant,
+						alt.attestation ?? EpistemicStatus.Observed
+					)
+
+					altNameCount++
+				}
+			}
+
 			inserted++
 			countries.set(row.country, (countries.get(row.country) ?? 0) + 1)
 
@@ -494,6 +541,10 @@ export async function buildPOIDatabase(opts: BuildPOIOptions): Promise<BuildPOIR
 			? kdb.schema.createIndex("idx_poi_place_id").on("poi_place").column("place_id").execute()
 			: kdb.schema.dropTable("poi_place").execute())
 
+		if (!altNameCount) {
+			await kdb.schema.dropTable(POI_NAME_TABLE).execute()
+		}
+
 		progress("index", "name_key + brand_wikidata indexes (index-after-load)")
 		await createPOINameKeyIndex(kdb)
 		await createPOIBrandIndex(kdb)
@@ -504,6 +555,12 @@ export async function buildPOIDatabase(opts: BuildPOIOptions): Promise<BuildPOIR
 		kdb.exec(
 			`INSERT INTO ${POI_FTS_TABLE} (name, name_key, h3_cell) SELECT name, name_key, h3_cell FROM poi WHERE name IS NOT NULL;`
 		)
+
+		if (altNameCount) {
+			kdb.exec(
+				`INSERT INTO ${POI_FTS_TABLE} (name, name_key, h3_cell) SELECT name, name_key, h3_cell FROM ${POI_NAME_TABLE};`
+			)
+		}
 
 		progress("manifest", "writing layer manifest + coverage")
 

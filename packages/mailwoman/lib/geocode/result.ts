@@ -22,6 +22,7 @@ import {
 } from "@mailwoman/core/resolver"
 import type { OutcomeMembership } from "@mailwoman/core/resolver/outcome"
 import { isPresent } from "@mailwoman/core/values/objects"
+import type { NameMatch, TranscriptionCandidate } from "@mailwoman/evidence"
 import { computeQueryShape } from "@mailwoman/postcode/recognizer/query-shape"
 import { adminLadderForNodes, ladderWithContainedDependentLocality } from "@mailwoman/resolver"
 import { normalizeLocalityForKey } from "@mailwoman/resolver-wof-sqlite/labels/street"
@@ -286,6 +287,7 @@ interface CandidateAlternative {
 	matchedAlias?: true | null
 	outsideScope?: true | null
 	outcomes?: readonly OutcomeMembership[] | null
+	match?: NameMatch | null
 }
 
 /**
@@ -351,6 +353,7 @@ function candidatesOf(primaryNode: AddressNode | null, allNodes: readonly Addres
 			...scoreFieldsOf(metadata["resolver_score"], metadata["resolver_score_unmeasured"]),
 			...(metadata["resolver_matched_alias"] ? { matchedAlias: true as const } : {}),
 			...outcomesFieldOf(metadata[OUTCOME_SET_KEY]),
+			...(metadata["resolver_name_match"] ? { match: metadata["resolver_name_match"] as NameMatch } : {}),
 		},
 	]
 
@@ -399,6 +402,7 @@ function candidatesOf(primaryNode: AddressNode | null, allNodes: readonly Addres
 				...(a.matchedAlias ? { matchedAlias: true as const } : {}),
 				...(a.outsideScope ? { outsideScope: true as const } : {}),
 				...outcomesFieldOf(a.outcomes),
+				...(a.match ? { match: a.match } : {}),
 			})
 		}
 	}
@@ -417,6 +421,19 @@ function osmPlaceCoordinateSourceOf(node: AddressNode | null | undefined): Coord
 	return typeof raw === "string" && raw.length
 		? { source: raw, release: typeof release === "string" && release.length ? release : null }
 		: null
+}
+
+function variantEvidenceFieldsOf(
+	primaryNode: AddressNode | null,
+	streetNode: AddressNode | undefined
+): Pick<GeocodeResult, "match" | "transcriptions"> {
+	const match = primaryNode?.metadata?.["resolver_name_match"] as NameMatch | undefined
+	const streetTranscription = streetNode?.metadata?.["street_transcription"] as TranscriptionCandidate | undefined
+
+	return {
+		...(match ? { match } : {}),
+		...(streetTranscription ? { transcriptions: [streetTranscription] } : {}),
+	}
 }
 
 /**
@@ -627,6 +644,7 @@ export function extractGeocodeResult(input: string, tree: AddressTree): GeocodeR
 					}
 				: null,
 		authoritative: null,
+		...variantEvidenceFieldsOf(primaryNode, streetNode),
 	}
 
 	return extracted
