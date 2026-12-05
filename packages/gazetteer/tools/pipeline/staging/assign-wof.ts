@@ -108,6 +108,15 @@ export interface AssignWOFOptions {
 	 * Caller-supplied ISO-8601 timestamp for `generatedAt`, keeping tests reproducible.
 	 */
 	generatedAt?: string
+	/**
+	 * Optional progress callback invoked after each country partition completes.
+	 */
+	onCountryProgress?: (event: {
+		country: string
+		index: number
+		total: number
+		summary: CountryWOFAssignmentSummary
+	}) => void
 }
 
 interface PartitionFile {
@@ -366,7 +375,8 @@ export async function assignWOFToStaging(options: AssignWOFOptions): Promise<WOF
 
 		const sortedCountries = [...partitionsByCountry.keys()].toSorted()
 
-		for (const country of sortedCountries) {
+		for (let countryIndex = 0; countryIndex < sortedCountries.length; countryIndex++) {
+			const country = sortedCountries[countryIndex]!
 			const parts = partitionsByCountry.get(country)!
 			const isKnownCountry = country !== UNKNOWN_COUNTRY_PARTITION && /^[a-z]{2}$/.test(country)
 
@@ -415,13 +425,22 @@ export async function assignWOFToStaging(options: AssignWOFOptions): Promise<WOF
 				}
 			}
 
-			byCountrySummary[country] = {
+			const summary: CountryWOFAssignmentSummary = {
 				...summarizeBasisCounts(countryBasis),
 				placesLoaded: placeGrid?.places ?? 0,
 				placesWithBoundary: placeGrid?.placesWithBoundary ?? 0,
 				byKind: countryByKind,
 				concordance: summarizeConcordanceCounts(countryConcordance),
 			}
+
+			byCountrySummary[country] = summary
+
+			options.onCountryProgress?.({
+				country,
+				index: countryIndex + 1,
+				total: sortedCountries.length,
+				summary,
+			})
 		}
 	}
 

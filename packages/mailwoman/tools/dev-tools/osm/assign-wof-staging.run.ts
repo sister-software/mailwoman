@@ -21,8 +21,10 @@ import { extractDelimited, parseArguments } from "@mailwoman/core/scripting/argu
 import {
 	assignWOFToStaging,
 	resolveDefaultBoundariesPath,
+	STAGING_KINDS,
 } from "@mailwoman/gazetteer/tools/pipeline/staging/assign-wof"
 import { BoundaryRegressionError } from "@mailwoman/gazetteer/tools/pipeline/staging/manifest"
+import type { StagingKind } from "@mailwoman/osm/tools/staging/types"
 import { wofDatabasePath } from "@mailwoman/resolver-wof-sqlite/paths"
 
 const GIB = 1024 ** 3
@@ -36,7 +38,9 @@ const { values } = parseArguments({
 		"allow-bbox-only": { type: "boolean" },
 		admin: { type: "string" },
 		countries: { type: "string" },
+		kinds: { type: "string" },
 		"memory-gb": { type: "string" },
+		"temp-dir": { type: "string" },
 		threads: { type: "string" },
 		"previous-manifest": { type: "string" },
 		"max-boundary-drop": { type: "string" },
@@ -49,7 +53,7 @@ if (values.help || !values.staging || !values.out) {
 	console.error(
 		"usage: node assign-wof-staging.run.ts --staging <dir> --out <dir> " +
 			"[--candidate <path>] [--boundaries <path>] [--allow-bbox-only] [--admin <path>] " +
-			"[--countries <cc,cc>] [--memory-gb <n>] [--threads <n>] " +
+			"[--countries <cc,cc>] [--kinds <k,k>] [--memory-gb <n>] [--temp-dir <dir>] [--threads <n>] " +
 			"[--previous-manifest <path>] [--max-boundary-drop <pp>] [--min-regression-rows <n>]"
 	)
 
@@ -67,11 +71,25 @@ const defaultAdmin = wofDatabasePath("admin-global-priority.db").toString()
 const adminPath = values.admin ?? ((await pathExists(defaultAdmin)) ? defaultAdmin : undefined)
 
 const memoryLimitBytes = values["memory-gb"] ? Math.floor(Number(values["memory-gb"]) * GIB) : undefined
+const temporaryDirectory = values["temp-dir"]
 const threads = values.threads ? Number.parseInt(values.threads, 10) : undefined
 const maxBoundaryDropPP = values["max-boundary-drop"] ? Number(values["max-boundary-drop"]) : undefined
 const minRegressionRows = values["min-regression-rows"] ? Number.parseInt(values["min-regression-rows"], 10) : undefined
 
 const countries = values.countries ? extractDelimited(values.countries) : undefined
+const validKinds = new Set<string>(STAGING_KINDS)
+
+const kinds = values.kinds
+	? extractDelimited(values.kinds).map((kind) => {
+			const normalized = kind.toLowerCase()
+
+			if (!validKinds.has(normalized)) {
+				throw new Error(`unknown staging kind "${kind}"; expected one of ${STAGING_KINDS.join(", ")}`)
+			}
+
+			return normalized as StagingKind
+		})
+	: undefined
 
 const started = performance.now()
 
@@ -83,10 +101,19 @@ try {
 		boundariesPath,
 		adminPath,
 		countries,
-		duckdb: { memoryLimitBytes, threads },
+		kinds,
+		duckdb: { memoryLimitBytes, threads, temporaryDirectory },
 		previousManifestPath: values["previous-manifest"],
 		maxBoundaryDropPP,
 		minRegressionRows,
+		onCountryProgress: ({ country, index, total, summary }) => {
+			const elapsed = ((performance.now() - started) / 1000).toFixed(1)
+
+			console.error(
+				`[assign-wof ${index}/${total} ${elapsed}s] country=${country} rows=${summary.rows} ` +
+					`boundary=${(summary.boundaryShare * 100).toFixed(1)}% places=${summary.placesLoaded}`
+			)
+		},
 	})
 
 	const elapsedSec = ((performance.now() - started) / 1000).toFixed(2)

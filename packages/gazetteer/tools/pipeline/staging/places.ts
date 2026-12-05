@@ -230,6 +230,8 @@ export async function buildOSMPlacesFromStaging(
 			await createLayerCoverageTable(db)
 		},
 		ingest: async (db) => {
+			db.exec("PRAGMA cache_size = -2000000")
+
 			const insertLandmark = db.prepare(
 				`INSERT OR REPLACE INTO landmark_name VALUES (${LANDMARK_NAME_COLUMNS.map(() => "?").join(", ")})`
 			)
@@ -440,6 +442,8 @@ export async function buildOSMPlacesFromStaging(
 			return concordanceRows
 		},
 		finish: async (db) => {
+			db.exec("PRAGMA cache_size = -2000000")
+
 			await db.schema
 				.createIndex("idx_osm_place_concorded_wof")
 				.on("osm_place_concordance")
