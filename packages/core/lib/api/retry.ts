@@ -83,11 +83,10 @@ export interface RetryDirective {
  *
  * See the constant's docstring for why unparseable fails open toward caution rather than speed.
  *
- * The http-date branch compares against real wall-clock time (`Date.now()`), not an injectable clock.
- * An HTTP date is an absolute calendar timestamp.
- * Its delay depends on the actual current time.
+ * The HTTP-date branch compares against `now`, which defaults to wall-clock time (`Date.now()`).
+ * Pass a clock's timestamp when tests drive virtual time deterministically.
  */
-export function parseRetryAfterMs(header: string | null | undefined): number | null {
+export function parseRetryAfterMs(header: string | null | undefined, now: number = Date.now()): number | null {
 	if (!header) return null
 
 	const trimmed = header.trim()
@@ -100,7 +99,7 @@ export function parseRetryAfterMs(header: string | null | undefined): number | n
 		const dateMs = Date.parse(trimmed)
 
 		if (!Number.isNaN(dateMs)) {
-			return Math.min(Math.max(dateMs - Date.now(), 0), MAX_RETRY_AFTER_MS)
+			return Math.min(Math.max(dateMs - now, 0), MAX_RETRY_AFTER_MS)
 		}
 	}
 
@@ -231,4 +230,51 @@ export function resolveRetryPolicy(options: RetryOptions | boolean | null): Reso
  */
 export function retryDelayMs(attempt: number, directive: RetryDirective, policy: ResolvedRetryPolicy): number {
 	return directive.retryAfterMs ?? policy.baseDelayMs * 2 ** (attempt - 1)
+}
+
+/**
+ * Options for {@linkcode boundedBackoffDelayMs}.
+ */
+export interface BoundedBackoffOptions {
+	/**
+	 * Base delay for exponential backoff, in milliseconds.
+	 */
+	baseDelayMs: number
+	/**
+	 * Upper bound on the computed wait, in milliseconds.
+	 *
+	 * @defaultValue {@linkcode MAX_RETRY_AFTER_MS}
+	 */
+	maxDelayMs?: number
+	/**
+	 * Random number generator returning a value in `[0, 1)` for equal jitter.
+	 *
+	 * @defaultValue `Math.random`
+	 */
+	random?: () => number
+}
+
+/**
+ * Compute a bounded wait before attempt `attempt + 1` (1-based).
+ *
+ * A server-supplied `retryAfterMs` wins and is clamped to `[0, maxDelayMs]`.
+ * Otherwise the delay grows exponentially as `baseDelayMs * 2^(attempt - 1)`,
+ * is capped at `maxDelayMs`, and applies equal jitter in `[0.5 * capped, capped]`
+ * so concurrent callers do not retry in lockstep.
+ */
+export function boundedBackoffDelayMs(
+	attempt: number,
+	retryAfterMs: number | null,
+	options: BoundedBackoffOptions
+): number {
+	const ceiling = options.maxDelayMs ?? MAX_RETRY_AFTER_MS
+
+	if (retryAfterMs != null) {
+		return Math.min(Math.max(retryAfterMs, 0), ceiling)
+	}
+
+	const exponential = Math.min(options.baseDelayMs * 2 ** Math.max(attempt - 1, 0), ceiling)
+	const draw = Math.min(Math.max((options.random ?? Math.random)(), 0), 1)
+
+	return Math.round(exponential * (0.5 + 0.5 * draw))
 }

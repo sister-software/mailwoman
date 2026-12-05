@@ -12,7 +12,17 @@
 
 import type { PathBuilderLike } from "path-ts"
 
+import { type ClockLike, systemClock } from "#api/clock"
 import { rangedResponseTotal } from "#api/content-range"
+import {
+	boundedBackoffDelayMs,
+	DEFAULT_BASE_RETRY_DELAY_MS,
+	DEFAULT_MAX_ATTEMPTS,
+	isRetryableStatus,
+	MAX_RETRY_AFTER_MS,
+	parseRetryAfterMs,
+	type RetryOptions,
+} from "#api/retry"
 import { openWriteStream, pipeline, Readable } from "#fs/streams"
 import { movePath, removePathIfPresent } from "#fs/writers"
 
@@ -22,6 +32,46 @@ const DEFAULT_PROGRESS_STRIDE_BYTES = 16 * 1024 * 1024
  * The status a host answers a satisfied byte-range request with (RFC 9110 §15.3.7).
  */
 const HTTP_PARTIAL_CONTENT = 206
+
+/**
+ * Retry policy for {@linkcode streamToDisk}.
+ *
+ * Extends {@linkcode RetryOptions} with an upper bound on exponential backoff.
+ */
+export interface StreamRetryOptions extends RetryOptions {
+	/**
+	 * Upper bound on backoff and `Retry-After` waits, in milliseconds.
+	 *
+	 * @defaultValue {@linkcode MAX_RETRY_AFTER_MS}
+	 */
+	maxDelayMs?: number
+}
+
+/**
+ * Details passed to {@linkcode StreamToDiskOptions.onRetry} before a retry sleep begins.
+ */
+export interface StreamRetryEvent {
+	/**
+	 * The 1-based attempt number that failed.
+	 */
+	attempt: number
+	/**
+	 * Total attempts permitted by the retry policy.
+	 */
+	maxAttempts: number
+	/**
+	 * The wait duration scheduled before the next attempt, in milliseconds.
+	 */
+	delayMs: number
+	/**
+	 * The HTTP status code when the server responded, or `null` for a transport error.
+	 */
+	status: number | null
+	/**
+	 * The failure thrown by the attempt.
+	 */
+	error: unknown
+}
 
 export interface StreamToDiskOptions {
 	url: string
@@ -83,6 +133,33 @@ export interface StreamToDiskOptions {
 	 * Cancels the transfer.
 	 */
 	signal?: AbortSignal
+	/**
+	 * Opt-in bounded retry for transient HTTP statuses (408, 429, 5xx) and transport failures.
+	 *
+	 * Honors `Retry-After` (delta-seconds and HTTP-date) when present.
+	 * Falls back to bounded exponential backoff with equal jitter when absent.
+	 * When omitted or `false`, `streamToDisk` makes one attempt.
+	 *
+	 * Mid-body failures retry only for full transfers (`resumeFrom` absent and `retainPartial` false).
+	 * That restriction prevents an interrupted partial append from duplicating bytes.
+	 */
+	retry?: StreamRetryOptions | boolean
+	/**
+	 * Time source used for HTTP-date `Retry-After` parsing and retry sleeps.
+	 *
+	 * @defaultValue {@linkcode systemClock}
+	 */
+	clock?: ClockLike
+	/**
+	 * Random number generator returning a value in `[0, 1)` for backoff jitter.
+	 *
+	 * @defaultValue `Math.random`
+	 */
+	random?: () => number
+	/**
+	 * Called before each retry wait with the attempt count, delay, status, and error.
+	 */
+	onRetry?: (event: StreamRetryEvent) => void
 }
 
 /**
@@ -96,15 +173,55 @@ export class ResumeRefusedError extends Error {
 }
 
 /**
- * Download one file to `destination`, returning its size: the bytes received plus any resumed offset.
+ * A host that answered a streamed transfer with a non-OK HTTP status or an empty body.
  *
- * Follows redirects: a job endpoint that answers with a generated result URL routinely redirects again.
- * The downloader would write a redirect page to disk and report success if it stopped at the redirect.
- *
- * @throws {Error} When the response isn't OK or contains no body.
- * A partial file is removed on any failure unless `retainPartial` is set.
+ * Preserves the numeric status and any `Retry-After` response header.
+ * Callers classify transient failures from these fields without parsing message text.
  */
-export async function streamToDisk(options: StreamToDiskOptions): Promise<number> {
+export class StreamHTTPStatusError extends Error {
+	readonly status: number
+	readonly retryAfter: string | null
+
+	constructor(status: number, message: string, retryAfter: string | null = null) {
+		super(message)
+		this.name = "StreamHTTPStatusError"
+		this.status = status
+		this.retryAfter = retryAfter
+	}
+}
+
+interface ResolvedStreamRetryPolicy {
+	maxAttempts: number
+	baseDelayMs: number
+	maxDelayMs: number
+}
+
+function resolveStreamRetryPolicy(retry: StreamRetryOptions | boolean | undefined): ResolvedStreamRetryPolicy {
+	if (!retry) {
+		return {
+			maxAttempts: 1,
+			baseDelayMs: DEFAULT_BASE_RETRY_DELAY_MS,
+			maxDelayMs: MAX_RETRY_AFTER_MS,
+		}
+	}
+
+	const provided = retry === true ? {} : retry
+
+	return {
+		maxAttempts: Math.max(1, provided.maxAttempts ?? DEFAULT_MAX_ATTEMPTS),
+		baseDelayMs: provided.baseDelayMs ?? DEFAULT_BASE_RETRY_DELAY_MS,
+		maxDelayMs: provided.maxDelayMs ?? MAX_RETRY_AFTER_MS,
+	}
+}
+
+function isAbortError(error: unknown): boolean {
+	return error instanceof Error && error.name === "AbortError"
+}
+
+/**
+ * Execute one streamed download attempt without retrying.
+ */
+async function streamToDiskOnce(options: StreamToDiskOptions, onBodyStart: () => void): Promise<number> {
 	const partialPath = options.partialPath ?? `${options.destination}.part`
 	const offset = options.resumeFrom ?? 0
 
@@ -120,8 +237,15 @@ export async function streamToDisk(options: StreamToDiskOptions): Promise<number
 
 	if (!response.ok || !response.body) {
 		const explanation = options.describeStatus?.(response.status)
+		const retryAfter = response.headers.get("retry-after")
 
-		throw new Error(`${options.context}: ${options.url} answered HTTP ${response.status}${explanation ?? ""}`)
+		await response.body?.cancel().catch(() => undefined)
+
+		throw new StreamHTTPStatusError(
+			response.status,
+			`${options.context}: ${options.url} answered HTTP ${response.status}${explanation ?? ""}`,
+			retryAfter
+		)
 	}
 
 	if (offset) {
@@ -165,6 +289,8 @@ export async function streamToDisk(options: StreamToDiskOptions): Promise<number
 		}
 	})
 
+	onBodyStart()
+
 	try {
 		await pipeline(source, openWriteStream(partialPath, offset ? { flags: "a" } : undefined))
 	} catch (error) {
@@ -180,4 +306,71 @@ export async function streamToDisk(options: StreamToDiskOptions): Promise<number
 	options.onProgress?.(`downloaded ${received.toLocaleString()} bytes`)
 
 	return received
+}
+
+/**
+ * Download one file to `destination`, returning its size: the bytes received plus any resumed offset.
+ *
+ * Follows redirects: a job endpoint that answers with a generated result URL routinely redirects again.
+ * The downloader would write a redirect page to disk and report success if it stopped at the redirect.
+ *
+ * @throws {StreamHTTPStatusError} When the response isn't OK or contains no body.
+ * @throws {ResumeRefusedError} When a resumed transfer receives a non-206 or mismatched range.
+ * A partial file is removed on any failure unless `retainPartial` is set.
+ */
+export async function streamToDisk(options: StreamToDiskOptions): Promise<number> {
+	const policy = resolveStreamRetryPolicy(options.retry)
+	const clock = options.clock ?? systemClock
+	const offset = options.resumeFrom ?? 0
+	const allowBodyRetry = offset === 0 && !options.retainPartial
+
+	for (let attempt = 1; ; attempt++) {
+		options.signal?.throwIfAborted()
+
+		let bodyStarted = false
+
+		try {
+			return await streamToDiskOnce(options, () => {
+				bodyStarted = true
+			})
+		} catch (error) {
+			if (options.signal?.aborted || isAbortError(error) || error instanceof ResumeRefusedError) {
+				throw error
+			}
+
+			let retryable: boolean
+			let retryAfterMs: number | null = null
+			let status: number | null = null
+
+			if (error instanceof StreamHTTPStatusError) {
+				status = error.status
+				retryable = isRetryableStatus(error.status)
+				retryAfterMs = parseRetryAfterMs(error.retryAfter, clock.now())
+			} else {
+				// Pre-body transport failures always retry.
+				// Mid-body failures retry only when no partial bytes are preserved.
+				retryable = !bodyStarted || allowBodyRetry
+			}
+
+			if (!retryable || attempt >= policy.maxAttempts) {
+				throw error
+			}
+
+			const delayMs = boundedBackoffDelayMs(attempt, retryAfterMs, {
+				baseDelayMs: policy.baseDelayMs,
+				maxDelayMs: policy.maxDelayMs,
+				random: options.random,
+			})
+
+			options.onRetry?.({
+				attempt,
+				maxAttempts: policy.maxAttempts,
+				delayMs,
+				status,
+				error,
+			})
+
+			await clock.sleep(delayMs, options.signal)
+		}
+	}
 }

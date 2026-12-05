@@ -3,6 +3,7 @@
 
 import { allKeyed } from "@mailwoman/core/async/promises"
 import { dataRootPath } from "@mailwoman/core/data-root"
+import { pathExists } from "@mailwoman/core/fs/readers/stat"
 import { removePathIfPresent, makeDirectories } from "@mailwoman/core/fs/writers"
 import { LayerFreshnessPolicy, LayerTier } from "@mailwoman/core/layers"
 import { repoRootPath } from "@mailwoman/core/paths"
@@ -11,8 +12,9 @@ import { stringifyJSON } from "@mailwoman/core/values/json"
 import { buildSHA, stampLayerManifest } from "@mailwoman/gazetteer/tools/pipeline/manifest/stamp-manifest"
 import type { StreetSegmentDatabase } from "@mailwoman/resolver-wof-sqlite/labels/street"
 import { interpolationDatabasePath } from "@mailwoman/resolver-wof-sqlite/paths"
+import { openBuiltClient } from "@mailwoman/sqlite/sealed"
 import { swapDatabaseIntoPlace } from "@mailwoman/sqlite/sealed/db"
-import { basename, dirname, resolvePath } from "path-ts"
+import { basename, dirname, resolvePath, type PathBuilderLike } from "path-ts"
 import { Globerator } from "spliterator/node/fs"
 
 import {
@@ -100,6 +102,75 @@ export const spec = {
 		out: { type: "string", description: "Output DB path" },
 	},
 } as const satisfies CommandSpec
+
+const EDGES_COUNTY_FIPS = /tl_\d+_(\d{5})_edges\.shp$/u
+
+/**
+ * Extracts the five-digit state+county FIPS code from a TIGER EDGES shapefile path.
+ */
+export function extractCountyFIPSFromShapefile(shapefilePath: PathBuilderLike): string | null {
+	return basename(shapefilePath).match(EDGES_COUNTY_FIPS)?.[1] ?? null
+}
+
+/**
+ * Reads the distinct five-digit county FIPS codes stored in an existing interpolation database.
+ *
+ * Throws a {@linkcode CommandError} when the file cannot be opened or queried.
+ * That prevents an unreadable live database from appearing empty.
+ */
+export async function readLiveDatabaseCounties(dbPath: PathBuilderLike): Promise<Set<string>> {
+	try {
+		using liveDB = await openBuiltClient<StreetSegmentDatabase>(dbPath)
+
+		const rows = await liveDB
+			.selectFrom("street_segment")
+			.select("county_fips")
+			.distinct()
+			.orderBy("county_fips")
+			.execute()
+
+		return new Set(rows.map((row) => row.county_fips))
+	} catch (error) {
+		const detail = error instanceof Error ? error.message : String(error)
+
+		throw new CommandError(
+			`Could not read county coverage from existing interpolation database at ${dbPath}: ${detail}`
+		)
+	}
+}
+
+/**
+ * Refuses to replace a live state interpolation database when edges on disk cover fewer counties.
+ *
+ * Lists every missing five-digit county FIPS code in sorted order.
+ */
+export async function assertLiveCountyCoverage(
+	finalOut: PathBuilderLike,
+	shapefiles: readonly PathBuilderLike[]
+): Promise<void> {
+	if (!(await pathExists(finalOut))) return
+
+	const liveCounties = await readLiveDatabaseCounties(finalOut)
+	const diskCounties = new Set<string>()
+
+	for (const shp of shapefiles) {
+		const fips = extractCountyFIPSFromShapefile(shp)
+
+		if (fips != null) {
+			diskCounties.add(fips)
+		}
+	}
+
+	if (diskCounties.size >= liveCounties.size) return
+
+	const missing = [...liveCounties].filter((fips) => !diskCounties.has(fips)).toSorted()
+
+	throw new CommandError(
+		`Refusing to replace live interpolation database at ${finalOut}: edges on disk cover ` +
+			`${diskCounties.size} of ${liveCounties.size} counties in the live database ` +
+			`(missing ${missing.length}: ${missing.join(", ")})`
+	)
+}
 
 function parseHn(raw: unknown): number | null {
 	if (raw === null || !raw) return null
@@ -194,6 +265,8 @@ const SitusInterpolationDatabase: CommandComponent<typeof spec> = ({ options }) 
 			)
 		}
 
+		await assertLiveCountyCoverage(finalOut, shapefiles)
+
 		console.error(`${shapefiles.length} county shapefiles for ${STATE}`)
 
 		await makeDirectories(dirname(finalOut))
@@ -239,7 +312,7 @@ const SitusInterpolationDatabase: CommandComponent<typeof spec> = ({ options }) 
 			kdb.exec("BEGIN")
 
 			for (const shp of shapefiles) {
-				const countyFips = basename(shp).match(/tl_\d+_(\d{5})_edges/)?.[1] ?? "unknown"
+				const countyFips = extractCountyFIPSFromShapefile(shp) ?? "unknown"
 
 				const result = await duck.runAndReadAll(`
 							SELECT FULLNAME AS name, LFROMADD, LTOADD, RFROMADD, RTOADD, ZIPL, ZIPR,
