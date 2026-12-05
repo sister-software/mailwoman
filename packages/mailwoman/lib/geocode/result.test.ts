@@ -581,3 +581,160 @@ describe("matched_key provenance and unfollowed_components (#3511, #3509)", () =
 		])
 	})
 })
+
+describe("unit-grade postcode vs un-interpolated street centroid ranking (#3512, #3515)", () => {
+	function treeWithStreetAndPostcode(opts: {
+		raw: string
+		street: string
+		postcode: string
+		postcodeResolverName: string
+		country: string
+		postcodeCoord: { lat: number; lon: number }
+		streetTier: "street" | "address_point" | "interpolated"
+		streetCoord: { lat: number; lon: number }
+	}): AddressTree {
+		const streetMetadata =
+			opts.streetTier === "address_point"
+				? {
+						resolution_tier: "address_point",
+						address_point: { ...opts.streetCoord, source: "openstreetmap", release: "2026-10-26" },
+					}
+				: opts.streetTier === "interpolated"
+					? {
+							resolution_tier: "interpolated",
+							interpolated_point: { ...opts.streetCoord, source: "tiger:edges", release: "2026" },
+							uncertainty_m: 40,
+						}
+					: {
+							resolution_tier: "street",
+							street_centroid: { ...opts.streetCoord, source: "openstreetmap", release: "2026-10-26" },
+							uncertainty_m: 500,
+						}
+
+		return {
+			raw: opts.raw,
+			roots: [
+				{
+					tag: "street",
+					value: opts.street,
+					start: 0,
+					end: opts.street.length,
+					confidence: 1,
+					children: [],
+					metadata: streetMetadata,
+				},
+				{
+					tag: "postcode",
+					value: opts.postcode,
+					start: 20,
+					end: 20 + opts.postcode.length,
+					confidence: 1,
+					children: [],
+					lat: opts.postcodeCoord.lat,
+					lon: opts.postcodeCoord.lon,
+					placeID: "wof:1",
+					metadata: { resolver_name: opts.postcodeResolverName, resolver_country: opts.country },
+				},
+			],
+		}
+	}
+
+	it("keeps exact SG building and GB unit postcode coordinates ahead of an un-interpolated street centroid", () => {
+		const sg = extractGeocodeResult(
+			"Blk 83 Serangoon Rd #05-270 Singapore 217988",
+			treeWithStreetAndPostcode({
+				raw: "Blk 83 Serangoon Rd #05-270 Singapore 217988",
+				street: "Serangoon Rd",
+				postcode: "217988",
+				postcodeResolverName: "217988",
+				country: "SG",
+				postcodeCoord: { lat: 1.3067342, lon: 103.8518154 },
+				streetTier: "street",
+				streetCoord: { lat: 1.318, lon: 103.857 },
+			})
+		)
+
+		expect(sg.resolution_tier).toBe("postcode")
+		expect(sg.lat).toBeCloseTo(1.3067342, 6)
+		expect(sg.lon).toBeCloseTo(103.8518154, 6)
+
+		const gb = extractGeocodeResult(
+			"17 Middle St, Yeovil W12 8PY",
+			treeWithStreetAndPostcode({
+				raw: "17 Middle St, Yeovil W12 8PY",
+				street: "Middle St",
+				postcode: "W12 8PY",
+				postcodeResolverName: "W128PY",
+				country: "GB",
+				postcodeCoord: { lat: 50.94158, lon: -2.63077 },
+				streetTier: "street",
+				streetCoord: { lat: 50.9429, lon: -2.6325 },
+			})
+		)
+
+		expect(gb.resolution_tier).toBe("postcode")
+		expect(gb.lat).toBeCloseTo(50.94158, 5)
+		expect(gb.lon).toBeCloseTo(-2.63077, 5)
+	})
+
+	it("still ranks address_point and interpolated hits ahead of an exact unit postcode", () => {
+		const rooftop = extractGeocodeResult(
+			"17 Middle St, Yeovil W12 8PY",
+			treeWithStreetAndPostcode({
+				raw: "17 Middle St, Yeovil W12 8PY",
+				street: "Middle St",
+				postcode: "W12 8PY",
+				postcodeResolverName: "W128PY",
+				country: "GB",
+				postcodeCoord: { lat: 50.94158, lon: -2.63077 },
+				streetTier: "address_point",
+				streetCoord: { lat: 50.94162, lon: -2.63071 },
+			})
+		)
+
+		expect(rooftop.resolution_tier).toBe("address_point")
+		expect(rooftop.lat).toBeCloseTo(50.94162, 5)
+
+		const interp = extractGeocodeResult(
+			"17 Middle St, Yeovil W12 8PY",
+			treeWithStreetAndPostcode({
+				raw: "17 Middle St, Yeovil W12 8PY",
+				street: "Middle St",
+				postcode: "W12 8PY",
+				postcodeResolverName: "W128PY",
+				country: "GB",
+				postcodeCoord: { lat: 50.94158, lon: -2.63077 },
+				streetTier: "interpolated",
+				streetCoord: { lat: 50.94161, lon: -2.63072 },
+			})
+		)
+
+		expect(interp.resolution_tier).toBe("interpolated")
+		expect(interp.lat).toBeCloseTo(50.94161, 5)
+	})
+
+	it.each([
+		["GB outward-only", "GB", "SW1A", "SW1A"],
+		["GB coarsened", "GB", "SW1A 1AA", "SW1A"],
+		["US ZIP", "US", "90210", "90210"],
+		["DE PLZ", "DE", "10115", "10115"],
+		["FR code postal", "FR", "75008", "75008"],
+	] as const)("keeps street centroid ahead of %s postcode", (_label, country, postcode, resolverName) => {
+		const result = extractGeocodeResult(
+			`10 Main St, ${postcode}`,
+			treeWithStreetAndPostcode({
+				raw: `10 Main St, ${postcode}`,
+				street: "Main St",
+				postcode,
+				postcodeResolverName: resolverName,
+				country,
+				postcodeCoord: { lat: 51.5, lon: -0.1 },
+				streetTier: "street",
+				streetCoord: { lat: 51.505, lon: -0.105 },
+			})
+		)
+
+		expect(result.resolution_tier).toBe("street")
+		expect(result.lat).toBeCloseTo(51.505, 5)
+	})
+})

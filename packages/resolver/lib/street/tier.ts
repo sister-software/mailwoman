@@ -18,6 +18,7 @@ import type { LatLonBounds } from "@mailwoman/spatial"
 import { isLatLonBounds, latLonBoundsContain } from "@mailwoman/spatial/bbox"
 import { TextSpliterator } from "spliterator"
 
+import { resolvedUnitPostcodeNode } from "#admin/winner"
 import { foldName } from "#fold-name"
 import { hasKatakana, proposeNarrowedTranscriptions } from "#transcription"
 
@@ -514,11 +515,14 @@ function lookupTranscribedStreetCentroid(
 }
 
 /**
- * Adds a street centroid when no address-point or interpolated coordinate exists.
+ * Adds a street centroid when no address-point, interpolated, or exact
+ * unit-grade postcode coordinate exists.
  *
- * A numbered address whose number every address tier missed takes the street's centroid.
- * That point lies on the street the query names, and the next answer down is the locality's centroid.
- * The house number is then unfollowed.
+ * A numbered address whose number every address tier missed takes the street centroid
+ * unless a unit-grade postcode already locates the building or walk.
+ *
+ * An un-interpolated street midpoint is coarser than an exact unit postcode
+ * and would move the coordinate away from the target building.
  */
 export function applyStreetCentroid(
 	roots: AddressNode[],
@@ -526,6 +530,8 @@ export function applyStreetCentroid(
 	provider: (country: string) => StreetCentroidLookup | null | undefined,
 	hints: readonly string[]
 ): void {
+	if (resolvedUnitPostcodeNode(roots)) return
+
 	let streetNode: AddressNode | null = null
 	let postcode: string | null = null
 
@@ -726,6 +732,8 @@ export function applyStreetCentroid(
  */
 export async function applyAddressPointStreetCentroid(roots: AddressNode[], lookup: AddressPointLookup): Promise<void> {
 	if (!lookup.findStreetCentroid) return
+
+	if (resolvedUnitPostcodeNode(roots)) return
 
 	const streetNode = firstOfTag(roots, "street")
 

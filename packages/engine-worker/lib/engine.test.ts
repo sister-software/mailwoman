@@ -830,4 +830,189 @@ describe("createEngineWorkerEngine", () => {
 			attribution: { license: "ODbL-1.0" },
 		})
 	})
+
+	test("keeps exact GB and SG unit postcodes ahead of streetLookup.findStreets while still using street fallback for outward GB and US ZIP codes", async () => {
+		const makeFindStreets = () =>
+			vi.fn(async () => ({
+				hits: [{ streetID: 1, name: "Middle St", lat: 50.943, lon: -2.633, meters: 600, distanceM: 15 }],
+				source: "openstreetmap" as const,
+				sourceOrder: "registers-first" as const,
+				osmRelease: "2026-10-26",
+				attribution: "OpenStreetMap contributors",
+				license: "ODbL-1.0",
+			}))
+
+		const gbUnitFindStreets = makeFindStreets()
+
+		const gbUnitEngine = createEngineWorkerEngine({
+			pipeline: async () => ({
+				version: "12.2.0",
+				parse: async (input): Promise<AddressTree> => ({
+					raw: input,
+					roots: [
+						node("house_number", "17", 0, 2),
+						node("street", "Middle St", 3, 12),
+						node("locality", "Yeovil", 14, 20),
+						node("postcode", "W12 8PY", 21, 28),
+					],
+				}),
+			}),
+			lookup: {
+				findPlace: vi.fn(async (query: LookupQuery) => {
+					if (query.placetype === "postalcode") {
+						return [
+							{
+								id: 9_700_000_076_313,
+								name: "W128PY",
+								placetype: "postalcode",
+								country: "GB",
+								lat: 50.94158,
+								lon: -2.63077,
+								score: 1,
+							},
+						]
+					}
+
+					return [
+						{
+							id: 101_852_529,
+							name: "Yeovil",
+							placetype: "locality",
+							country: "GB",
+							lat: 50.94172,
+							lon: -2.6379,
+							score: 1,
+						},
+					]
+				}),
+			},
+			streetLookup: { findStreets: gbUnitFindStreets },
+		})
+
+		const gbUnitRes = await gbUnitEngine.geocode!("17 Middle St, Yeovil W12 8PY", {
+			inputMode: "auto",
+			bias: [],
+			parent: null,
+			includeTree: false,
+		})
+
+		expect(gbUnitFindStreets).not.toHaveBeenCalled()
+		expect(gbUnitRes.resolution_tier).toBe("postcode")
+		expect(gbUnitRes.lat).toBeCloseTo(50.94158, 5)
+
+		const sgUnitFindStreets = makeFindStreets()
+
+		const sgUnitEngine = createEngineWorkerEngine({
+			pipeline: async () => ({
+				version: "12.2.0",
+				parse: async (input): Promise<AddressTree> => ({
+					raw: input,
+					roots: [
+						node("house_number", "83", 0, 2),
+						node("street", "Serangoon Rd", 3, 15),
+						node("locality", "Singapore", 17, 26),
+						node("postcode", "217988", 27, 33),
+					],
+				}),
+			}),
+			lookup: {
+				findPlace: vi.fn(async (query: LookupQuery) => {
+					if (query.placetype === "postalcode") {
+						return [
+							{
+								id: 24_201,
+								name: "217988",
+								placetype: "postalcode",
+								country: "SG",
+								lat: 1.3067342,
+								lon: 103.8518154,
+								score: 1,
+							},
+						]
+					}
+
+					return [
+						{
+							id: 102_032_341,
+							name: "Singapore",
+							placetype: "locality",
+							country: "SG",
+							lat: 1.366923,
+							lon: 103.801292,
+							score: 1,
+						},
+					]
+				}),
+			},
+			streetLookup: { findStreets: sgUnitFindStreets },
+		})
+
+		const sgUnitRes = await sgUnitEngine.geocode!("83 Serangoon Rd, Singapore 217988", {
+			inputMode: "auto",
+			bias: [],
+			parent: null,
+			includeTree: false,
+		})
+
+		expect(sgUnitFindStreets).not.toHaveBeenCalled()
+		expect(sgUnitRes.resolution_tier).toBe("postcode")
+		expect(sgUnitRes.lat).toBeCloseTo(1.3067342, 6)
+
+		const gbOutwardFindStreets = makeFindStreets()
+
+		const gbOutwardEngine = createEngineWorkerEngine({
+			pipeline: async () => ({
+				version: "12.2.0",
+				parse: async (input): Promise<AddressTree> => ({
+					raw: input,
+					roots: [
+						node("house_number", "10", 0, 2),
+						node("street", "Middle St", 3, 12),
+						node("locality", "London", 14, 20),
+						node("postcode", "SW1A", 21, 25),
+					],
+				}),
+			}),
+			lookup: {
+				findPlace: vi.fn(async (query: LookupQuery) => {
+					if (query.placetype === "postalcode") {
+						return [
+							{
+								id: 9_700_000_000_001,
+								name: "SW1A",
+								placetype: "postalcode",
+								country: "GB",
+								lat: 51.503,
+								lon: -0.127,
+								score: 1,
+							},
+						]
+					}
+
+					return [
+						{
+							id: 101_750_367,
+							name: "London",
+							placetype: "locality",
+							country: "GB",
+							lat: 51.5074,
+							lon: -0.1278,
+							score: 1,
+						},
+					]
+				}),
+			},
+			streetLookup: { findStreets: gbOutwardFindStreets },
+		})
+
+		const gbOutwardRes = await gbOutwardEngine.geocode!("10 Middle St, London SW1A", {
+			inputMode: "auto",
+			bias: [],
+			parent: null,
+			includeTree: false,
+		})
+
+		expect(gbOutwardFindStreets).toHaveBeenCalled()
+		expect(gbOutwardRes.resolution_tier).toBe("street")
+	})
 })

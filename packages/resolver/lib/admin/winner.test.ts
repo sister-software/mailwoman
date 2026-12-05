@@ -22,6 +22,7 @@ import {
 	ladderWithContainedDependentLocality,
 	mostSpecificResolved,
 	resolvedSpecificity,
+	resolvedUnitPostcodeNode,
 } from "#admin"
 
 /**
@@ -261,5 +262,43 @@ describe("mostSpecificResolved", () => {
 	it("returns the candidate object itself, not a projection", () => {
 		const only = { ...place("locality"), id: 42 }
 		expect(pick([only])).toBe(only)
+	})
+})
+
+describe("resolvedUnitPostcodeNode", () => {
+	const postcodeNode = (
+		value: string,
+		resolverName: string,
+		country: string,
+		coords: { lat?: number; lon?: number } = { lat: 51.5, lon: -0.1 }
+	): AddressNode => ({
+		tag: "postcode",
+		value,
+		start: 0,
+		end: value.length,
+		confidence: 1,
+		children: [],
+		metadata: { resolver_name: resolverName, resolver_country: country },
+		...coords,
+	})
+
+	it("returns exact located unit postcodes for GB, SG, and NL", () => {
+		const gb = postcodeNode("W12 8PY", "W128PY", "GB")
+		const sg = postcodeNode("217988", "217988", "SG", { lat: 1.3067, lon: 103.8518 })
+		const nl = postcodeNode("1012 LG", "1012LG", "NL", { lat: 52.37, lon: 4.89 })
+
+		expect(resolvedUnitPostcodeNode([gb])).toBe(gb)
+		expect(resolvedUnitPostcodeNode([sg])).toBe(sg)
+		expect(resolvedUnitPostcodeNode([nl])).toBe(nl)
+	})
+
+	it("returns null for GB outward-only, coarsened, unlocated, or coarse-country postcodes", () => {
+		expect(resolvedUnitPostcodeNode([postcodeNode("SW1A", "SW1A", "GB")])).toBeNull()
+		expect(resolvedUnitPostcodeNode([postcodeNode("SW1A 1AA", "SW1A", "GB")])).toBeNull()
+		expect(resolvedUnitPostcodeNode([postcodeNode("217988", "217988", "SG", {})])).toBeNull()
+		expect(resolvedUnitPostcodeNode([postcodeNode("217988", "217988", "CN", { lat: 39.9, lon: 116.4 })])).toBeNull()
+		expect(resolvedUnitPostcodeNode([postcodeNode("90210", "90210", "US", { lat: 34.09, lon: -118.41 })])).toBeNull()
+		expect(resolvedUnitPostcodeNode([postcodeNode("12623", "12623", "DE", { lat: 52.5, lon: 13.5 })])).toBeNull()
+		expect(resolvedUnitPostcodeNode([postcodeNode("75008", "75008", "FR", { lat: 48.87, lon: 2.31 })])).toBeNull()
 	})
 })

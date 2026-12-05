@@ -465,3 +465,235 @@ describe("applyStreetCentroid country ordering", () => {
 		expect(roots[0]!.metadata?.["street_centroid"]).toMatchObject({ lat: 48.86, lon: 2.34, source: "ban:fr" })
 	})
 })
+
+describe("unit-grade postcode precedence over un-interpolated street centroids (#3512, #3515)", () => {
+	const streetHit = { lat: 1.32, lon: 103.86, uncertaintyM: 600, source: "osm:sg", release: "2026-10-26" }
+
+	function numberedRoots(opts: {
+		street: string
+		number: string
+		postcode: string
+		postcodeResolverName: string
+		country: string
+		postcodeCoord?: { lat: number; lon: number } | null
+	}): AddressNode[] {
+		const houseNumber: AddressNode = {
+			tag: "house_number",
+			value: opts.number,
+			start: 0,
+			end: opts.number.length,
+			confidence: 1,
+			children: [],
+		}
+
+		const street: AddressNode = {
+			tag: "street",
+			value: opts.street,
+			start: opts.number.length + 1,
+			end: opts.number.length + 1 + opts.street.length,
+			confidence: 1,
+			children: [houseNumber],
+		}
+
+		const postcode: AddressNode = {
+			tag: "postcode",
+			value: opts.postcode,
+			start: 30,
+			end: 30 + opts.postcode.length,
+			confidence: 1,
+			children: [],
+			metadata: { resolver_name: opts.postcodeResolverName, resolver_country: opts.country },
+			...(opts.postcodeCoord ? { lat: opts.postcodeCoord.lat, lon: opts.postcodeCoord.lon } : {}),
+		}
+
+		return [street, postcode]
+	}
+
+	test("skips applyStreetCentroid and applyAddressPointStreetCentroid when an SG building postcode resolved", async () => {
+		const roots = numberedRoots({
+			street: "Serangoon Rd",
+			number: "83",
+			postcode: "217988",
+			postcodeResolverName: "217988",
+			country: "SG",
+			postcodeCoord: { lat: 1.3067342, lon: 103.8518154 },
+		})
+
+		let streetCalled = false
+
+		applyStreetCentroid(
+			roots,
+			"Blk 83 Serangoon Rd #05-270 Singapore 217988",
+			() => ({
+				find: () => {
+					streetCalled = true
+
+					return streetHit
+				},
+			}),
+			["sg"]
+		)
+
+		let apCentroidCalled = false
+
+		await applyAddressPointStreetCentroid(roots, {
+			find: () => null,
+			findStreetCentroid: () => {
+				apCentroidCalled = true
+
+				return streetHit
+			},
+		})
+
+		expect(streetCalled).toBe(false)
+		expect(apCentroidCalled).toBe(false)
+		expect(roots[0]!.metadata?.["resolution_tier"]).toBeUndefined()
+		expect(roots[0]!.metadata?.["street_centroid"]).toBeUndefined()
+	})
+
+	test("skips applyStreetCentroid when a full GB unit postcode resolved, but runs for outward-only or coarsened GB codes", () => {
+		const fullGB = numberedRoots({
+			street: "Middle St",
+			number: "17",
+			postcode: "W12 8PY",
+			postcodeResolverName: "W128PY",
+			country: "GB",
+			postcodeCoord: { lat: 50.94158, lon: -2.63077 },
+		})
+
+		applyStreetCentroid(
+			fullGB,
+			"17 Middle St, Yeovil W12 8PY",
+			() => ({
+				find: () => ({ lat: 50.9429, lon: -2.6325, uncertaintyM: 250, source: "osm:gb", release: "2026-10-26" }),
+			}),
+			["gb"]
+		)
+
+		expect(fullGB[0]!.metadata?.["resolution_tier"]).toBeUndefined()
+
+		const outwardGB = numberedRoots({
+			street: "Whitehall",
+			number: "10",
+			postcode: "SW1A",
+			postcodeResolverName: "SW1A",
+			country: "GB",
+			postcodeCoord: { lat: 51.503, lon: -0.127 },
+		})
+
+		applyStreetCentroid(
+			outwardGB,
+			"10 Whitehall, London SW1A",
+			() => ({
+				find: () => ({ lat: 51.504, lon: -0.126, uncertaintyM: 180, source: "osm:gb", release: "2026-10-26" }),
+			}),
+			["gb"]
+		)
+
+		expect(outwardGB[0]!.metadata?.["resolution_tier"]).toBe("street")
+
+		const coarsenedGB = numberedRoots({
+			street: "Whitehall",
+			number: "10",
+			postcode: "SW1A 2AA",
+			postcodeResolverName: "SW1A",
+			country: "GB",
+			postcodeCoord: { lat: 51.503, lon: -0.127 },
+		})
+
+		applyStreetCentroid(
+			coarsenedGB,
+			"10 Whitehall, London SW1A 2AA",
+			() => ({
+				find: () => ({ lat: 51.504, lon: -0.126, uncertaintyM: 180, source: "osm:gb", release: "2026-10-26" }),
+			}),
+			["gb"]
+		)
+
+		expect(coarsenedGB[0]!.metadata?.["resolution_tier"]).toBe("street")
+	})
+
+	test("runs applyStreetCentroid when an SG postcode has no resolved coordinate", () => {
+		const unresolvedSG = numberedRoots({
+			street: "Kallang Ave",
+			number: "12",
+			postcode: "123456",
+			postcodeResolverName: "123456",
+			country: "SG",
+			postcodeCoord: null,
+		})
+
+		applyStreetCentroid(unresolvedSG, "Blk 12 Kallang Ave, Singapore 123456", () => ({ find: () => streetHit }), ["sg"])
+
+		expect(unresolvedSG[0]!.metadata?.["resolution_tier"]).toBe("street")
+	})
+
+	test.each([
+		["US", "90210", "Main St"],
+		["DE", "10115", "Friedrichstrasse"],
+		["FR", "75008", "Rue de la Republique"],
+	] as const)("keeps street centroid ahead of coarse %s area postcode", (country, postcode, street) => {
+		const roots = numberedRoots({
+			street,
+			number: "10",
+			postcode,
+			postcodeResolverName: postcode,
+			country,
+			postcodeCoord: { lat: 48.87, lon: 2.31 },
+		})
+
+		applyStreetCentroid(
+			roots,
+			`10 ${street}, ${postcode}`,
+			() => ({
+				find: () => ({
+					lat: 48.872,
+					lon: 2.312,
+					uncertaintyM: 150,
+					source: `osm:${country.toLowerCase()}`,
+					release: "2026-10-26",
+				}),
+			}),
+			[country.toLowerCase()]
+		)
+
+		expect(roots[0]!.metadata?.["resolution_tier"]).toBe("street")
+	})
+
+	test("still allows rooftop address_point and interpolated hits to outrank a resolved unit postcode", async () => {
+		const gbRooftop = numberedRoots({
+			street: "Middle St",
+			number: "17",
+			postcode: "W12 8PY",
+			postcodeResolverName: "W128PY",
+			country: "GB",
+			postcodeCoord: { lat: 50.94158, lon: -2.63077 },
+		})
+
+		await applyAddressPoint(gbRooftop, {
+			find: () => ({
+				lat: 50.9416,
+				lon: -2.6308,
+				source: "openstreetmap:gb",
+				release: "2026-10-26",
+				localityNorm: "yeovil",
+				postcode: "W12 8PY",
+			}),
+		})
+
+		expect(gbRooftop[0]!.metadata?.["resolution_tier"]).toBe("address_point")
+
+		const gbInterp = numberedRoots({
+			street: "Middle St",
+			number: "17",
+			postcode: "W12 8PY",
+			postcodeResolverName: "W128PY",
+			country: "GB",
+			postcodeCoord: { lat: 50.94158, lon: -2.63077 },
+		})
+
+		applyInterpolation(gbInterp, interpolatorAt({ lat: 50.94161, lon: -2.63079 }))
+
+		expect(gbInterp[0]!.metadata?.["resolution_tier"]).toBe("interpolated")
+	})
+})

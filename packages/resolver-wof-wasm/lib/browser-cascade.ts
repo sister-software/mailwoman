@@ -343,7 +343,11 @@ export async function runCascade(
 				// Both routes to the top rank are read so the demo pins where the Node ladder pins.
 				const postcodeLeads =
 					placetype === "postalcode" &&
-					(isUnitGradePostcodeHit(String(node.value ?? ""), String(node.metadata?.["resolver_name"] ?? "")) ||
+					(isUnitGradePostcodeHit(
+						String(node.value ?? ""),
+						String(node.metadata?.["resolver_name"] ?? ""),
+						hit.country ?? null
+					) ||
 						areaPostcodeLeadsLocality(hit.country ?? null))
 
 				collected.push({ rank: postcodeLeads ? PIN_RANK_POSTCODE_FIRST : (PIN_RANK[placetype] ?? 0), hit })
