@@ -1,0 +1,13 @@
+[package]
+name = "neural-infer"
+description = "Zero-dependency Rust wasm32-simd128 neural inference kernel for Mailwoman byte-stem encoders over MWN1 packed int8 weights."
+version.workspace = true
+edition.workspace = true
+license = "AGPL-3.0-only OR LicenseRef-Commercial"
+repository.workspace = true
+
+[lib]
+# `cdylib` is the WebAssembly module. `rlib` lets `cargo test` link and verify the kernel natively.
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
