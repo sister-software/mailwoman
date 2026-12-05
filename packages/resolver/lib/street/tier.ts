@@ -161,11 +161,11 @@ export async function applyAddressPoint(
 				localities.push(value)
 			}
 
-			const wofID = wofIDFromPlaceID(node.placeID ?? null)
+			const placeID = sprIDFromPlaceID(node.placeID ?? null)
 
-			if (wofID != null && !seenPlaceIDs.has(wofID)) {
-				seenPlaceIDs.add(wofID)
-				placeIDs.push(wofID)
+			if (placeID != null && !seenPlaceIDs.has(placeID)) {
+				seenPlaceIDs.add(placeID)
+				placeIDs.push(placeID)
 			}
 
 			if (!near && node.lat != null && node.lon != null) {
