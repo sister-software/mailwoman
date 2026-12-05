@@ -106,6 +106,13 @@ between 419 and 742 MiB of resident memory, below what the lock exists for.
 `health baseline debt` is the one mutation the health verb performs: it rewrites `lib/repo-health/baseline.json`
 from the current readings, after a reviewed reduction. Every other `health` invocation only reads.
 
+`mwops ci-data-root prepare --out <dir>` creates a job-scoped symlink-overlay data root from `$MAILWOMAN_DATA_ROOT` (or
+`--source`) and appends `MAILWOMAN_DATA_ROOT=<dir>` to `$GITHUB_ENV` (or `--github-env`) so later steps in the job read
+the artifact targets resolved at job start even when a promoted symlink in the shared root is swapped mid-run. Non-pinned
+top-level directories such as `derived/` stay linked at the top level so `copy-weights` keeps sharing the host cache.
+`mwops ci-data-root cleanup --path <dir>` removes an overlay directory only when it holds the `.mailwoman-data-root-overlay.json`
+marker written by `prepare`.
+
 Workflows call these commands and never a `lib/*.ts` path. Agents reach the same operations through the release MCP
 server. That server is enabled separately from the development MCP server because publishing uses credentials and has irreversible
 effects that a diagnostic server mustn't imply.
