@@ -21,6 +21,7 @@ import { OVERTURE_ID_BASE } from "@mailwoman/core/resolver/synthetic-id-ranges"
 import { tryParsingJSON } from "@mailwoman/core/values/json"
 // These imports are type-only because the package is an optional peer that callers load lazily.
 import type { WOFDatabase } from "@mailwoman/resolver-wof-sqlite"
+import { classifyOvertureDivisionName } from "@mailwoman/resolver-wof-sqlite/schema/name-variant"
 import type { OvertureWOFMatchDatabase } from "@mailwoman/resolver-wof-sqlite/schema/overture-match"
 import type { DatabaseClient, StatementSync } from "@mailwoman/sqlite/client"
 import { sql } from "kysely"
@@ -169,6 +170,9 @@ const NAMES_COLUMNS = [
 	"official",
 	"lastmodified",
 	"source",
+	"script",
+	"kind",
+	"attestation",
 ] as const satisfies ReadonlyArray<keyof WOFDatabase["names"]>
 
 const POPULATION_COLUMNS = ["id", "population"] as const satisfies ReadonlyArray<keyof WOFDatabase["place_population"]>
@@ -572,14 +576,43 @@ export async function writeOvertureDivisions(
 			0
 		)
 
-		namesInsert.run(nid, name, placetype, country, "", 0, 0, "overture")
+		const primaryMeta = classifyOvertureDivisionName({ name, language: "", official: 0, isPrimary: true })
+
+		namesInsert.run(
+			nid,
+			name,
+			placetype,
+			country,
+			"",
+			0,
+			0,
+			"overture",
+			primaryMeta.script,
+			primaryMeta.kind,
+			primaryMeta.attestation
+		)
 
 		// `names.common` maps a language to that language's standard name.
 		// Each one becomes an alias.
 		// An alias is official when its language is an official language of the country.
 		// A malformed map parses to null, and the row keeps only its primary name.
 		for (const { lang, alias } of commonAliasesOf(r)) {
-			namesInsert.run(nid, alias, placetype, country, lang, isOfficialLanguage(country, lang) ? 1 : 0, 0, "overture")
+			const official = isOfficialLanguage(country, lang) ? 1 : 0
+			const aliasMeta = classifyOvertureDivisionName({ name: alias, language: lang, official, isPrimary: false })
+
+			namesInsert.run(
+				nid,
+				alias,
+				placetype,
+				country,
+				lang,
+				official,
+				0,
+				"overture",
+				aliasMeta.script,
+				aliasMeta.kind,
+				aliasMeta.attestation
+			)
 		}
 
 		// The Wikidata ID uses the same `wd:id` source as the WOF ingest,

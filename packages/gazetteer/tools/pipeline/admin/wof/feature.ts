@@ -13,6 +13,8 @@
 
 import { isOfficialLanguage } from "@mailwoman/codex/country"
 import { parseJSONStrict } from "@mailwoman/core/values/json"
+import type { EpistemicStatus, NameKind } from "@mailwoman/evidence"
+import { classifyWOFName } from "@mailwoman/resolver-wof-sqlite/schema/name-variant"
 import type { GeoCoordinate } from "@mailwoman/spatial/position"
 
 import { isSupersededRecord, type WOFNamesOf } from "#tools/pipeline/wof/slim"
@@ -35,6 +37,12 @@ export interface WOFFeatureName {
 	language: string
 	privateuse: string
 	official: number
+	/**
+	 * ISO 15924 script code derived from the language tag's script subtag or text detection.
+	 */
+	script: string
+	kind: NameKind
+	attestation: EpistemicStatus
 }
 
 /**
@@ -183,7 +191,9 @@ export function extractParsedWOFFeature(
 
 		for (const v of vals) {
 			if (typeof v === "string" && v) {
-				names.push({ name: v, language, privateuse, official })
+				const variant = classifyWOFName({ name: v, language, privateuse, official, country })
+
+				names.push({ name: v, language, privateuse, official, ...variant })
 			}
 		}
 	}

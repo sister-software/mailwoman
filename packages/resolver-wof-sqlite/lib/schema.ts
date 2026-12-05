@@ -107,6 +107,19 @@ export interface NamesTable {
 	 * Databases built before the column existed have no such column.
 	 */
 	source?: string
+	/**
+	 * How this name relates to the place (values from `NameKind` in `@mailwoman/evidence`).
+	 *
+	 * Databases built before this column existed omit it.
+	 */
+	kind?: string | null
+	/**
+	 * Epistemic attestation of this name on the `@mailwoman/evidence` `EpistemicStatus` axis.
+	 *
+	 * Values are `designated`, `observed`, or `derived`.
+	 * Databases built before this column existed omit it.
+	 */
+	attestation?: string | null
 }
 
 /**

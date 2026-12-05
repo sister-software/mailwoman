@@ -6,6 +6,7 @@
  */
 
 import { isOverturePartID } from "@mailwoman/core/resolver/synthetic-id-ranges"
+import { EpistemicStatus, NameKind } from "@mailwoman/evidence"
 import type { DatabaseClient } from "@mailwoman/sqlite/client"
 import { tableExists } from "@mailwoman/sqlite/introspection"
 
@@ -14,6 +15,7 @@ import type { CandidateDatabase } from "#candidate/schema"
 import { ALIAS_SEPARATOR } from "#fts"
 import { type NameKey, normalizeLocalityForKey, withoutApostropheLikeMarks } from "#labels/street/normalize"
 import type { WOFDatabase } from "#schema"
+import { detectNameScript } from "#schema/name-variant"
 
 /**
  * The official name of every current region, keyed `${country id}\0${name key}` →
@@ -136,7 +138,12 @@ export function explodeAliasBags(
 
 			if (!free || free === k || seen.has(free) || markFree.has(free) || refused(free)) return 0
 			markFree.add(free)
-			stageRow(free, a, id, 0)
+
+			stageRow(free, a, id, 0, {
+				script: detectNameScript(free),
+				kind: NameKind.Variant,
+				attestation: EpistemicStatus.Derived,
+			})
 
 			return 1
 		}
@@ -163,6 +170,12 @@ export function explodeAliasBags(
 				// A mark-free form staged earlier now arrives as a name of its own, so it counts as one.
 				if (markFree.delete(k)) {
 					nMarkFree--
+				} else if (position) {
+					stageRow(k, a, id, 0, {
+						script: detectNameScript(k),
+						kind: NameKind.Variant,
+						attestation: EpistemicStatus.Derived,
+					})
 				} else {
 					stageRow(k, a, id, 0)
 				}

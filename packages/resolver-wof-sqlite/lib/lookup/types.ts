@@ -8,6 +8,7 @@
 
 import type { ScoreUnmeasuredReason } from "@mailwoman/core/resolver"
 import type { OutcomeMembership, OutcomeQuery } from "@mailwoman/core/resolver/outcome"
+import type { NameMatch } from "@mailwoman/evidence"
 import type { LatLon, LatLonBounds } from "@mailwoman/spatial"
 
 /**
@@ -134,6 +135,12 @@ export interface PlaceCandidate {
 	nameRole?: string | null
 
 	/**
+	 * Name-variant provenance (`kind`, `attestation`, `script`) of the matched candidate row,
+	 * omitted on artifacts that predate those columns.
+	 */
+	match?: NameMatch | null
+
+	/**
 	 * The place's effective outcome set, read only for a query with `outcome`.
 	 */
 	outcomes?: readonly OutcomeMembership[] | null
@@ -178,6 +185,13 @@ export interface FindPlaceQuery {
 	 * Rows with no role and artifacts without a role column are unaffected.
 	 */
 	excludeNameRoles?: readonly string[]
+
+	/**
+	 * Restricts matches to rows whose recorded `name_script` matches this ISO 15924 script code.
+	 *
+	 * Ignored on artifacts that predate `name_script`.
+	 */
+	script?: string
 
 	/**
 	 * Restricts matches to descendants of this WOF place id.

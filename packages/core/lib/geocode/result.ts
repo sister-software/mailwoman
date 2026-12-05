@@ -9,7 +9,12 @@
  */
 
 import { RESOLUTION_TIERS } from "@mailwoman/annotations/geo"
-import { DerivationProjectionSchema, EpistemicStatusSchema } from "@mailwoman/evidence"
+import {
+	DerivationProjectionSchema,
+	EpistemicStatusSchema,
+	NameMatchSchema,
+	TranscriptionCandidateSchema,
+} from "@mailwoman/evidence"
 import { z } from "zod"
 
 import { DroppedSpanSchema } from "#decoder/serialize/json"
@@ -146,6 +151,12 @@ export const GeocodeCandidateSchema = z
 		 * The field is present when the request set `outcomeHint` or `outcomeFilter`.
 		 */
 		outcomes: z.array(OutcomeMembershipSchema).optional(),
+		/**
+		 * Name-variant provenance (`kind`, `attestation`, `script`) of the matched surface.
+		 *
+		 * Omitted when the artifact doesn't record variant metadata.
+		 */
+		match: NameMatchSchema.optional(),
 	})
 	.meta({ id: "GeocodeCandidate", description: "A place the resolver weighed for one parsed span." })
 
@@ -418,6 +429,7 @@ export const GeocodeEntitySchema = z.object({
 	categoryID: z.string().nullable(),
 	confidence: z.number(),
 	country: z.string(),
+	match: NameMatchSchema.optional(),
 })
 
 export type GeocodeEntity = z.infer<typeof GeocodeEntitySchema>
@@ -653,6 +665,20 @@ export const GeocodeResultSchema = z
 		 * Absent when the original input answered directly or no retry improved on it.
 		 */
 		input_rewrite: InputRewriteSchema.optional(),
+
+		/**
+		 * Name-variant provenance (`kind`, `attestation`, `script`) of the winning surface.
+		 *
+		 * Omitted when the winning layer doesn't record variant metadata.
+		 */
+		match: NameMatchSchema.optional(),
+
+		/**
+		 * Query-time transcription candidates proposed inside a geographically narrowed area.
+		 *
+		 * Absent when no cross-script transcription ran.
+		 */
+		transcriptions: z.array(TranscriptionCandidateSchema).optional(),
 	})
 	.meta({ id: "GeocodeResult", description: "One geocoded input: its coordinate, tier, components and evidence." })
 

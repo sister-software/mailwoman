@@ -50,6 +50,7 @@ import type { FindPlaceQuery, PlaceCandidate, PlaceLookup, WOFPlacetype } from "
 import { missingOutcomeTablesIn, OutcomeMembershipReader, outcomeAdmitPredicate } from "#outcome/memberships"
 import { rankByPrimaryPreference, type RankedRow, regionAliasMargin, RERANK_FETCH } from "#ranking/primary-preference"
 import { applyProximityRerank } from "#ranking/proximity-rerank"
+import { parseStoredNameMatch } from "#schema/name-variant"
 import { hasColumn, hasTable } from "#sqlite-utils"
 
 /**
@@ -73,8 +74,8 @@ type CandidateRow = Pick<
 	| "is_primary"
 	| "population"
 > &
-	// Optional because older artifacts may not include `importance` or `name_role`.
-	Partial<Pick<CandidateTable, "importance" | "name_role">>
+	// Optional because older artifacts may not include `importance`, `name_role`, or name-variant columns.
+	Partial<Pick<CandidateTable, "importance" | "name_role" | "name_script" | "name_kind" | "name_attestation">>
 
 /**
  * What a containment re-rank needs beside the rows: the keys to inject contained
@@ -160,6 +161,10 @@ export class WOFCandidateTableLookup extends SQLiteLookup<CandidateDatabase> imp
 
 	readonly #roleSelect: string
 
+	readonly #hasNameScript: boolean
+
+	readonly #variantSelect: string
+
 	readonly #ancestorsProbe: ReturnType<DatabaseClient["prepare"]> | undefined
 	readonly #hasAncestorPrimary: boolean
 	readonly #ancestorsCache = new Map<number, Ancestor[]>()
@@ -222,6 +227,16 @@ export class WOFCandidateTableLookup extends SQLiteLookup<CandidateDatabase> imp
 		this.#importanceSelect = hasColumn(this.database, "candidate", "importance") ? ", importance" : ""
 		this.#hasNameRole = hasColumn(this.database, "candidate", "name_role")
 		this.#roleSelect = this.#hasNameRole ? ", name_role" : ""
+		this.#hasNameScript = hasColumn(this.database, "candidate", "name_script")
+
+		const hasNameKind = hasColumn(this.database, "candidate", "name_kind")
+		const hasNameAttestation = hasColumn(this.database, "candidate", "name_attestation")
+
+		this.#variantSelect = [
+			this.#hasNameScript ? ", name_script" : "",
+			hasNameKind ? ", name_kind" : "",
+			hasNameAttestation ? ", name_attestation" : "",
+		].join("")
 
 		if (hasTable(this.database, CANDIDATE_ANCESTOR_TABLE)) {
 			this.#hasAncestorPrimary = hasColumn(this.database, CANDIDATE_ANCESTOR_TABLE, "is_primary")
@@ -465,7 +480,7 @@ export class WOFCandidateTableLookup extends SQLiteLookup<CandidateDatabase> imp
 
 		const injectSQL = (primaryOnly: boolean): string =>
 			"SELECT spr_id, name, country_id, placetype_id, latitude, longitude, min_lat, min_lon, max_lat, max_lon, neg_rank, is_primary, population" +
-			`${this.#importanceSelect}${this.#roleSelect} FROM candidate WHERE ${["name_key = ?", ...opts.shapeFilters, ...(primaryOnly ? ["is_primary = 1"] : [])].join(" AND ")} ` +
+			`${this.#importanceSelect}${this.#roleSelect}${this.#variantSelect} FROM candidate WHERE ${["name_key = ?", ...opts.shapeFilters, ...(primaryOnly ? ["is_primary = 1"] : [])].join(" AND ")} ` +
 			"ORDER BY neg_rank ASC LIMIT ?"
 
 		const injectFrom = (key: string, primaryOnly: boolean): void => {
@@ -502,7 +517,7 @@ export class WOFCandidateTableLookup extends SQLiteLookup<CandidateDatabase> imp
 
 			const bandSQL =
 				"SELECT spr_id, name, country_id, placetype_id, latitude, longitude, min_lat, min_lon, max_lat, max_lon, neg_rank, is_primary, population" +
-				`${this.#importanceSelect}${this.#roleSelect} FROM candidate WHERE name_key = ? AND placetype_id IN (${bandIDs.map(() => "?").join(",")}) AND ${bandNames} ` +
+				`${this.#importanceSelect}${this.#roleSelect}${this.#variantSelect} FROM candidate WHERE name_key = ? AND placetype_id IN (${bandIDs.map(() => "?").join(",")}) AND ${bandNames} ` +
 				`${opts.outcomeFilter ? `AND ${opts.outcomeFilter.sql} ` : ""}ORDER BY neg_rank ASC LIMIT ?`
 
 			const fetched = allRows<CandidateRow>(
@@ -699,6 +714,12 @@ export class WOFCandidateTableLookup extends SQLiteLookup<CandidateDatabase> imp
 			shapeParams.push(...query.excludeNameRoles)
 		}
 
+		// The script filter is skipped on an artifact lacking `name_script`.
+		if (query.script?.trim() && this.#hasNameScript) {
+			shapeFilters.push("name_script = ?")
+			shapeParams.push(query.script.trim())
+		}
+
 		// The outcome filter is a predicate of the fetch, so a matching row is never lost to the row limit.
 		const outcomeFilter = this.#outcomeFilter(query)
 
@@ -730,7 +751,7 @@ export class WOFCandidateTableLookup extends SQLiteLookup<CandidateDatabase> imp
 			// Population-ordered fetch over-fetches for the bounded primary-preference rerank.
 			const sql =
 				"SELECT spr_id, name, country_id, placetype_id, latitude, longitude, min_lat, min_lon, max_lat, max_lon, neg_rank, is_primary, population" +
-				`${this.#importanceSelect}${this.#roleSelect} FROM candidate WHERE ${conds.join(" AND ")} ORDER BY neg_rank ASC LIMIT ?`
+				`${this.#importanceSelect}${this.#roleSelect}${this.#variantSelect} FROM candidate WHERE ${conds.join(" AND ")} ORDER BY neg_rank ASC LIMIT ?`
 
 			const fetched = allRows<CandidateRow>(this.database.prepare(sql), ...params, Math.max(limit, RERANK_FETCH))
 
@@ -765,7 +786,7 @@ export class WOFCandidateTableLookup extends SQLiteLookup<CandidateDatabase> imp
 
 			const sql =
 				"SELECT spr_id, name, country_id, placetype_id, latitude, longitude, min_lat, min_lon, max_lat, max_lon, neg_rank, is_primary, population" +
-				`${this.#importanceSelect}${this.#roleSelect} FROM candidate WHERE ${conds.join(" AND ")} ORDER BY neg_rank ASC LIMIT ?`
+				`${this.#importanceSelect}${this.#roleSelect}${this.#variantSelect} FROM candidate WHERE ${conds.join(" AND ")} ORDER BY neg_rank ASC LIMIT ?`
 
 			const fetched = allRows<CandidateRow>(this.database.prepare(sql), ...params, Math.max(limit, RERANK_FETCH))
 
@@ -918,7 +939,7 @@ export class WOFCandidateTableLookup extends SQLiteLookup<CandidateDatabase> imp
 
 		this.#placeProbe ??= this.database.prepare(
 			"SELECT spr_id, name, country_id, placetype_id, latitude, longitude, min_lat, min_lon, max_lat, max_lon, neg_rank, is_primary, population" +
-				`${this.#importanceSelect}${this.#roleSelect} FROM candidate WHERE spr_id = ? ORDER BY is_primary DESC LIMIT 1`
+				`${this.#importanceSelect}${this.#roleSelect}${this.#variantSelect} FROM candidate WHERE spr_id = ? ORDER BY is_primary DESC LIMIT 1`
 		)
 
 		const row = this.#placeProbe.get(id) as CandidateRow | undefined
@@ -933,6 +954,7 @@ export class WOFCandidateTableLookup extends SQLiteLookup<CandidateDatabase> imp
 		const hasPopulation = row.population !== null && row.population > 0
 		const wikidata = this.#wikidataProbe ? this.#wikidataOf(sprID) : null
 		const sitelinkProminence = this.#sitelinkProbe ? this.#sitelinkProminenceOf(sprID) : null
+		const match = parseStoredNameMatch(row.name_kind, row.name_attestation, row.name_script)
 
 		return {
 			id: sprID,
@@ -981,6 +1003,7 @@ export class WOFCandidateTableLookup extends SQLiteLookup<CandidateDatabase> imp
 			mismatch: null,
 			...(wikidata ? { wikidata } : {}),
 			...(sitelinkProminence != null ? { sitelinkProminence } : {}),
+			...(match ? { match } : {}),
 		}
 	}
 }

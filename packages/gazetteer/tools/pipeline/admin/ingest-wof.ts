@@ -196,7 +196,7 @@ export async function ingestWOF(db: DatabaseClient<WOFDatabase>, opts: IngestWOF
 	)
 
 	const namesInsert = db.prepare(
-		`INSERT INTO names (id, name, placetype, country, language, privateuse, official, lastmodified, source) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'wof')`
+		`INSERT INTO names (id, name, placetype, country, language, privateuse, official, lastmodified, source, script, kind, attestation) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'wof', ?, ?, ?)`
 	)
 
 	const concordancesInsert = db.prepare(
@@ -274,7 +274,10 @@ export async function ingestWOF(db: DatabaseClient<WOFDatabase>, opts: IngestWOF
 				n.language,
 				n.privateuse,
 				n.official,
-				feature.lastmodified
+				feature.lastmodified,
+				n.script,
+				n.kind,
+				n.attestation
 			)
 		}
 

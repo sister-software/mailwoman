@@ -1,12 +1,15 @@
 // SPDX-FileCopyrightText: Teffen Ellis and Mailwoman contributors
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
+import { stringifyJSON } from "@mailwoman/core/values/json"
 import { describe, expect, it } from "vitest"
 
 import {
+	chooseAlternateNameExpressions,
 	chooseCategoryColumn,
 	chooseCountryExpression,
 	chooseStreetExpression,
+	extractOverturePOIVariants,
 	hasBrandColumn,
 	type DescribeColumn,
 } from "#tools/pipeline/poi/build/overture"
@@ -113,5 +116,35 @@ describe("chooseStreetExpression", () => {
 
 	it("returns a typed NULL expression when the release has no addresses column", () => {
 		expect(chooseStreetExpression(OLDER_RELEASE_COLUMNS)).toBe("CAST(NULL AS VARCHAR) AS street")
+	})
+})
+
+describe("chooseAlternateNameExpressions and extractOverturePOIVariants", () => {
+	it("projects names.common and names.rules as JSON when names is present", () => {
+		expect(chooseAlternateNameExpressions(PLACES_2026_05_20_COLUMNS)).toEqual({
+			commonExpr: "to_json(names.common) AS common_names_json",
+			rulesExpr: "to_json(names.rules) AS name_rules_json",
+		})
+
+		expect(chooseAlternateNameExpressions([{ column_name: "id" }])).toEqual({
+			commonExpr: "CAST(NULL AS VARCHAR) AS common_names_json",
+			rulesExpr: "CAST(NULL AS VARCHAR) AS name_rules_json",
+		})
+	})
+
+	it("extracts language-tagged names.common and names.rules with kind=variant, attestation=observed and ISO 15924 script", () => {
+		const variants = extractOverturePOIVariants(
+			"Golden Dragon",
+			stringifyJSON({ en: "Golden Dragon", "zh-Hant": "金龍酒家" }),
+			stringifyJSON([
+				{ variant: "alternate", language: "zh", value: "金龙酒家" },
+				{ variant: "alternate", language: null, value: "Untagged Alias" },
+			])
+		)
+
+		expect(variants).toEqual([
+			{ name: "金龍酒家", language: "zh-Hant", script: "Hant", kind: "variant", attestation: "observed" },
+			{ name: "金龙酒家", language: "zh", script: "Hani", kind: "variant", attestation: "observed" },
+		])
 	})
 })

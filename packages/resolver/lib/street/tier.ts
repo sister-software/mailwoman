@@ -11,6 +11,7 @@ import {
 	sprIDFromPlaceID,
 	type StreetCentroidLookup,
 } from "@mailwoman/core/resolver"
+import type { TranscriptionCandidate } from "@mailwoman/evidence"
 import { WOFPrefix } from "@mailwoman/gazetteer/whosonfirst/placetypes/definition"
 import { SETTLEMENT_PLACETYPES } from "@mailwoman/gazetteer/whosonfirst/placetypes/specificity"
 import type { LatLonBounds } from "@mailwoman/spatial"
@@ -18,6 +19,7 @@ import { isLatLonBounds, latLonBoundsContain } from "@mailwoman/spatial/bbox"
 import { TextSpliterator } from "spliterator"
 
 import { foldName } from "#fold-name"
+import { hasKatakana, proposeNarrowedTranscriptions } from "#transcription"
 
 const STREET_NAME_TAGS = new Set(["street", "street_prefix", "street_prefix_particle", "street_suffix"])
 
@@ -214,6 +216,7 @@ export async function applyAddressPoint(
 	let street: AddressNode | null = null
 	let houseNumber: AddressNode | null = null
 	let hit: Awaited<ReturnType<AddressPointLookup["find"]>> = null
+	let streetTranscription: TranscriptionCandidate | null = null
 
 	for (const pair of pairs) {
 		hit = await lookup.find({
@@ -235,6 +238,62 @@ export async function applyAddressPoint(
 			houseNumber = pair.houseNumber
 
 			break
+		}
+	}
+
+	// Narrowed query-time transcription: runs only after postcode or locality narrowing
+	// when a Katakana street misses exact lookup and the reader exposes narrowed area streets.
+	if (!hit && (postcode || locality) && lookup.listStreets) {
+		const searchedWithin = postcode
+			? `postcode:${postcode}`
+			: localityNode?.placeID
+				? `locality:${localityNode.placeID}`
+				: `locality:${locality}`
+
+		const areaNames = await lookup.listStreets({
+			...(postcode ? { postcode } : {}),
+			...(locality ? { locality } : {}),
+		})
+
+		if (areaNames.length) {
+			transcribed: for (const pair of pairs) {
+				const rawStreet = assembleStreetValue(pair.street, directionalUnit)
+
+				if (!hasKatakana(rawStreet)) continue
+
+				const proposals = proposeNarrowedTranscriptions({
+					original: rawStreet,
+					script: "Kana",
+					targetScript: "Latn",
+					searchedWithin,
+					areaNames,
+				})
+
+				for (const proposed of proposals) {
+					const candidate = await lookup.find({
+						street: proposed.candidate,
+						number: pair.houseNumber.value,
+						postcode: postcode ?? null,
+						locality: locality ?? null,
+						...(localities.length ? { localities } : {}),
+						...(placeIDs.length ? { placeIDs } : {}),
+						...(near ? { near } : {}),
+						region: region ?? null,
+						subregion: subregion ?? null,
+						bbox,
+						...(extent ? { extent } : {}),
+					})
+
+					if (candidate) {
+						hit = candidate
+						street = pair.street
+						houseNumber = pair.houseNumber
+						streetTranscription = proposed
+
+						break transcribed
+					}
+				}
+			}
 		}
 	}
 
@@ -288,6 +347,7 @@ export async function applyAddressPoint(
 		},
 		resolution_tier: "address_point",
 		...(ancestorLocality ? { address_point_ancestor_locality: ancestorLocality } : {}),
+		...(streetTranscription ? { street_transcription: streetTranscription } : {}),
 	}
 }
 
@@ -404,6 +464,53 @@ function pushCandidate(list: string[], v: string | null, cap: number): void {
 	if (t && list.length < cap && !list.includes(t)) {
 		list.push(t)
 	}
+}
+
+function lookupTranscribedStreetCentroid(
+	lookup: StreetCentroidLookup,
+	street: string,
+	postcode: string | null,
+	communes: readonly string[],
+	spatialScope: { places?: readonly number[]; near?: { lat: number; lon: number } }
+): {
+	hit: NonNullable<ReturnType<StreetCentroidLookup["find"]>>
+	transcription: TranscriptionCandidate
+	matchedCommune: string | null
+} | null {
+	if ((!postcode && !communes.length) || !hasKatakana(street) || !lookup.listStreets) return null
+
+	const searchedWithin = postcode ? `postcode:${postcode}` : `locality:${communes[0]!}`
+
+	const areaNames = lookup.listStreets({
+		...(postcode ? { postcode } : {}),
+		...(communes[0] ? { locality: communes[0] } : {}),
+	})
+
+	const proposals = proposeNarrowedTranscriptions({
+		original: street,
+		script: "Kana",
+		targetScript: "Latn",
+		searchedWithin,
+		areaNames,
+	})
+
+	for (const proposed of proposals) {
+		const candidate = postcode
+			? lookup.find({ street: proposed.candidate, postcode, ...spatialScope })
+			: communes[0]
+				? lookup.find({ street: proposed.candidate, locality: communes[0], ...spatialScope })
+				: null
+
+		if (candidate) {
+			return {
+				hit: candidate,
+				transcription: proposed,
+				matchedCommune: !postcode && communes[0] ? communes[0] : null,
+			}
+		}
+	}
+
+	return null
 }
 
 /**
@@ -540,6 +647,7 @@ export function applyStreetCentroid(
 		for (const street of thoroughfares) {
 			let hit = postcode ? lookup.find({ street, postcode, ...spatialScope }) : null
 			let matchedCommune: string | null = null
+			let streetTranscription: TranscriptionCandidate | null = null
 
 			for (let i = 0; !hit && i < communes.length; i++) {
 				hit = lookup.find({ street, locality: communes[i]!, ...spatialScope })
@@ -551,6 +659,16 @@ export function applyStreetCentroid(
 
 			if (!hit && !postcode && !communes.length && (resolvedPlaceIDs.length || anchorNear)) {
 				hit = lookup.find({ street, ...spatialScope })
+			}
+
+			if (!hit) {
+				const transcribed = lookupTranscribedStreetCentroid(lookup, street, postcode, communes, spatialScope)
+
+				if (transcribed) {
+					hit = transcribed.hit
+					streetTranscription = transcribed.transcription
+					matchedCommune = transcribed.matchedCommune
+				}
 			}
 
 			if (!hit) continue
@@ -577,6 +695,7 @@ export function applyStreetCentroid(
 				street_centroid: { lat: hit.lat, lon: hit.lon, source: hit.source, release: hit.release },
 				resolution_tier: "street",
 				uncertainty_m: hit.uncertaintyM,
+				...(streetTranscription ? { street_transcription: streetTranscription } : {}),
 			}
 
 			if (matchedCommune) {
@@ -628,11 +747,45 @@ export async function applyAddressPointStreetCentroid(roots: AddressNode[], look
 	const directionalUnit = [...walkNodes(roots)].find((n) => n.tag === "unit" && isDirectionalUnit(n.value))
 	const street = assembleStreetValue(streetNode, directionalUnit)
 
-	const hit = await lookup.findStreetCentroid({
+	let hit = await lookup.findStreetCentroid({
 		street,
 		...(postcode ? { postcode } : {}),
 		...(locality ? { locality } : {}),
 	})
+
+	let streetTranscription: TranscriptionCandidate | null = null
+
+	if (!hit && hasKatakana(street) && lookup.listStreets) {
+		const searchedWithin = postcode ? `postcode:${postcode}` : `locality:${locality}`
+
+		const areaNames = await lookup.listStreets({
+			...(postcode ? { postcode } : {}),
+			...(locality ? { locality } : {}),
+		})
+
+		const proposals = proposeNarrowedTranscriptions({
+			original: street,
+			script: "Kana",
+			targetScript: "Latn",
+			searchedWithin,
+			areaNames,
+		})
+
+		for (const proposed of proposals) {
+			const candidate = await lookup.findStreetCentroid({
+				street: proposed.candidate,
+				...(postcode ? { postcode } : {}),
+				...(locality ? { locality } : {}),
+			})
+
+			if (candidate) {
+				hit = candidate
+				streetTranscription = proposed
+
+				break
+			}
+		}
+	}
 
 	if (!hit) return
 
@@ -641,5 +794,6 @@ export async function applyAddressPointStreetCentroid(roots: AddressNode[], look
 		street_centroid: { lat: hit.lat, lon: hit.lon, source: hit.source, release: hit.release },
 		resolution_tier: "street",
 		uncertainty_m: hit.uncertaintyM,
+		...(streetTranscription ? { street_transcription: streetTranscription } : {}),
 	}
 }

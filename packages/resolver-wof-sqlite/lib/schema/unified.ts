@@ -76,6 +76,9 @@ export async function createUnifiedSchema(db: DatabaseClient<WOFDatabase>): Prom
 	// `source` on `names` and `concordances` is the dataset the row came from, one of {@link ROW_SOURCES}.
 	// A name another source adds to a WOF record keeps that source, so a license filter can find it.
 	// The empty default marks a writer that's not stated a source, and the admin verify step refuses it.
+	// `script` holds the ISO 15924 script code (from a language-tag script subtag or text detection).
+	// `kind` holds the NameKind (`preferred | variant | exonym | transliteration | transcription | translation | brand`).
+	// `attestation` holds the EpistemicStatus reading (`designated | observed | derived`).
 	await db.schema
 		.createTable("names")
 		.ifNotExists()
@@ -88,6 +91,9 @@ export async function createUnifiedSchema(db: DatabaseClient<WOFDatabase>): Prom
 		.addColumn("official", "integer", (c) => c.notNull().defaultTo(0))
 		.addColumn("lastmodified", "integer", (c) => c.notNull().defaultTo(0))
 		.addColumn("source", "text", (c) => c.notNull().defaultTo(""))
+		.addColumn("script", "text", (c) => c.notNull().defaultTo(""))
+		.addColumn("kind", "text", (c) => c.notNull().defaultTo(""))
+		.addColumn("attestation", "text", (c) => c.notNull().defaultTo(""))
 		.execute()
 
 	await db.schema

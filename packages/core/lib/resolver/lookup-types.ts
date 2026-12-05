@@ -204,6 +204,12 @@ export interface AddressPointLookup {
 		postcode?: string
 		locality?: string
 	}): StreetCentroidHit | null | Promise<StreetCentroidHit | null>
+
+	/**
+	 * Lists distinct street names recorded inside a narrowed `postcode` or `locality` scope,
+	 * used by narrowed query-time transcription when a foreign-script street misses exact lookup.
+	 */
+	listStreets?(scope: { postcode?: string; locality?: string }): string[] | Promise<string[]>
 }
 
 /**
@@ -336,6 +342,12 @@ export interface StreetCentroidLookup {
 		places?: readonly number[]
 		near?: { lat: number; lon: number }
 	}): StreetCentroidHit | null
+
+	/**
+	 * Lists distinct street names recorded inside a narrowed `postcode` or `locality` scope,
+	 * used by narrowed query-time transcription when a foreign-script street misses exact lookup.
+	 */
+	listStreets?(scope: { postcode?: string; locality?: string }): string[]
 }
 
 /**

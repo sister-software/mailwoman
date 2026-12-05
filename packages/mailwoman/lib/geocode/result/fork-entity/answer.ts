@@ -7,6 +7,7 @@
 
 import { collectNodes, type AddressNode } from "@mailwoman/core/decoder"
 import type { AdminCoherenceReport, CoordinateSource } from "@mailwoman/core/geocode"
+import type { NameMatch } from "@mailwoman/evidence"
 import { normalizeLocalityForKey } from "@mailwoman/resolver-wof-sqlite/labels/street"
 
 import { type AdminCoherenceTreeNode, forkedEntityCoherenceField } from "#geocode/result/admin-coherence"
@@ -22,6 +23,7 @@ export interface ForkEntityHit {
 	longitude: number
 	country: string
 	confidence: number
+	match?: NameMatch | null
 }
 
 /**
@@ -45,7 +47,8 @@ export interface ForkEntityAnswerTarget {
 	matched_key?: unknown
 	countryCode: string | null
 	venue: string | null
-	entity: { name: string; categoryID: string | null; confidence: number; country: string } | null
+	entity: { name: string; categoryID: string | null; confidence: number; country: string; match?: NameMatch } | null
+	match?: NameMatch
 	admin_coherence: AdminCoherenceReport | null
 	/**
 	 * The flat component map, cleared when the whole input identifies one entity.
@@ -148,6 +151,11 @@ function applyForkEntityAnswer(
 		categoryID: entity.categoryID,
 		confidence: entity.confidence,
 		country: entity.country,
+		...(entity.match ? { match: entity.match } : {}),
+	}
+
+	if (entity.match) {
+		result.match = entity.match
 	}
 
 	const coherence = forkedEntityCoherenceField(roots, entity)
@@ -219,6 +227,11 @@ export function applyMatchedEntity(
 			categoryID: match.entity.categoryID,
 			confidence: match.entity.confidence,
 			country: match.entity.country,
+			...(match.entity.match ? { match: match.entity.match } : {}),
+		}
+
+		if (match.entity.match) {
+			result.match = match.entity.match
 		}
 	}
 

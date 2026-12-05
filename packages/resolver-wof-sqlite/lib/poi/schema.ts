@@ -19,6 +19,7 @@
  */
 
 import type { layerschemadatabase } from "@mailwoman/core/layers"
+import type { EpistemicStatus, NameKind } from "@mailwoman/evidence"
 import type { DatabaseClient } from "@mailwoman/sqlite/client"
 import { type ColumnType, sql, type Kysely } from "kysely"
 
@@ -110,10 +111,43 @@ export interface POICategoryCodeTable {
 	category: string
 }
 
+/**
+ * An alternate language- or script-tagged name variant attached to one POI source row.
+ */
+export interface POINameVariant {
+	name: string
+	language?: string | null
+	script?: string | null
+	kind?: NameKind
+	attestation?: EpistemicStatus
+}
+
+/**
+ * Sidecar table storing language- and script-tagged alternate names for rows in `poi`.
+ *
+ * Rows key by `(name_key, rowid_key)` so exact variant lookups scan one B-tree range.
+ * Each row stores the owning `poi` primary key for direct hydration.
+ */
+export const POI_NAME_TABLE = "poi_name"
+
+export interface POINameTable {
+	name_key: NameKey
+	h3_cell: number
+	category_id: number
+	neg_rank: number
+	rowid_key: number
+	name: string
+	language: string
+	script: string
+	kind: string
+	attestation: string
+}
+
 export interface POIDatabase extends layerschemadatabase, OutcomeDatabase {
 	poi: POITable
 	poi_stage: POIStageTable
 	poi_category_codes: POICategoryCodeTable
+	poi_name: POINameTable
 }
 
 /**
@@ -216,6 +250,29 @@ export async function createPOIBrandIndex(db: Kysely<POIDatabase>): Promise<void
  * FTS5 virtual table backing POI name search in poi.db.
  */
 export const POI_FTS_TABLE = "poi_search"
+
+/**
+ * Creates the clustered `without rowid` {@link POI_NAME_TABLE} sidecar.
+ *
+ * It stores language- and script-tagged POI name variants with `kind` and `attestation`.
+ */
+export async function createPOINameTable(db: Kysely<POIDatabase>): Promise<void> {
+	await db.schema
+		.createTable(POI_NAME_TABLE)
+		.addColumn("name_key", "text", (c) => c.notNull())
+		.addColumn("h3_cell", "integer", (c) => c.notNull())
+		.addColumn("category_id", "integer", (c) => c.notNull())
+		.addColumn("neg_rank", "real", (c) => c.notNull())
+		.addColumn("rowid_key", "integer", (c) => c.notNull())
+		.addColumn("name", "text", (c) => c.notNull())
+		.addColumn("language", "text", (c) => c.notNull().defaultTo(""))
+		.addColumn("script", "text", (c) => c.notNull().defaultTo(""))
+		.addColumn("kind", "text", (c) => c.notNull().defaultTo("variant"))
+		.addColumn("attestation", "text", (c) => c.notNull().defaultTo("observed"))
+		.addPrimaryKeyConstraint("poi_name_pk", ["name_key", "rowid_key"])
+		.modifyEnd(sql`without rowid`)
+		.execute()
+}
 
 /**
  * FTS5 stays raw SQL by project rule (Kysely can't express virtual tables).

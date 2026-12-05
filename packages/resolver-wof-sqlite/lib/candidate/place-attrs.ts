@@ -11,6 +11,8 @@
  *   exactly four values: the key, place, row ID, plus a flag for the place's canonical name.
  */
 
+import type { EpistemicStatus, NameKind } from "@mailwoman/evidence"
+
 export interface PlaceAttrs {
 	cid: number
 	rid: number
@@ -42,10 +44,19 @@ export interface PlaceAttrs {
 }
 
 /**
+ * Optional name-variant metadata attached to a staged candidate row.
+ */
+export interface StageRowNameMeta {
+	script?: string | null
+	kind?: NameKind | null
+	attestation?: EpistemicStatus | null
+}
+
+/**
  * Stages one candidate row with a normalized name key, place, source ID,
- * plus a canonical-name flag (`is_primary`).
+ * canonical-name flag (`is_primary`), and optional name-variant metadata.
  *
  * `sid` is passed separately rather than read off the place because the extract-rows pass
  * and the alias pass stage rows for ids the admin `attrs` map never held.
  */
-export type StageRow = (k: string, a: PlaceAttrs, sid: number, isPrimary: number) => void
+export type StageRow = (k: string, a: PlaceAttrs, sid: number, isPrimary: number, meta?: StageRowNameMeta) => void
