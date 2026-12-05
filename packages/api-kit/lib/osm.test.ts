@@ -14,10 +14,12 @@ import {
 	OPENSTREETMAP_ATTRIBUTION,
 	OSM_ATTRIBUTION_HEADER,
 	OSM_LINK_HEADER,
+	OSM_RELEASE_HEADER,
 	type OSMEnumerationEvent,
 	resolveClientKey,
 	resultHasPrimaryOSMSource,
 	resultHasSecondaryOSMSource,
+	resultOSMRelease,
 	resultUsesOSMSource,
 } from "#osm"
 
@@ -96,7 +98,7 @@ describe("OSM attribution headers and client key resolution", () => {
 		app.use(engineHeaders(stamp))
 
 		app.get("/osm", (c) => {
-			attachOSMAttributionHeaders(c)
+			attachOSMAttributionHeaders(c, "2026-10-26")
 
 			return c.json({ attribution: OPENSTREETMAP_ATTRIBUTION }, 200)
 		})
@@ -104,9 +106,16 @@ describe("OSM attribution headers and client key resolution", () => {
 		const res = await app.request("/osm")
 
 		expect(res.headers.get(OSM_ATTRIBUTION_HEADER)).toBe(OPENSTREETMAP_CREDIT)
+		expect(res.headers.get(OSM_RELEASE_HEADER)).toBe("2026-10-26")
 		const link = res.headers.get("link") ?? ""
 		expect(link).toContain('rel="license"')
 		expect(link).toContain(OSM_LINK_HEADER)
+
+		expect(resultOSMRelease({ coordinate_source: { source: "openstreetmap:de", release: "2026-10-26" } })).toBe(
+			"2026-10-26"
+		)
+
+		expect(resultUsesOSMSource({ coordinate_source: { source: "openstreetmap", release: "2026-10-26" } })).toBe(true)
 	})
 
 	test("resolveClientKey fingerprints auth secrets, reads forwarding IPs, and falls back to anonymous", async () => {

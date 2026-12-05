@@ -25,6 +25,7 @@ import {
 	resolveClientKey,
 	resultHasPrimaryOSMSource,
 	resultHasSecondaryOSMSource,
+	resultOSMRelease,
 	resultUsesOSMSource,
 	withEngineStamp,
 } from "@mailwoman/api-kit"
@@ -212,7 +213,7 @@ export function registerMailwomanAPIRoutes(
 							}
 						}
 
-						attachOSMAttributionHeaders(c)
+						attachOSMAttributionHeaders(c, resultOSMRelease(result))
 						recordOSMEvent("served")
 					}
 
@@ -272,6 +273,7 @@ export function registerMailwomanAPIRoutes(
 				recordTimed(performance.now() - t0, "batch")
 
 				let servedOSM = false
+				let servedOSMRelease: string | null = null
 
 				const results = batch.results.map((row) => {
 					if ("error" in row) return row
@@ -298,6 +300,7 @@ export function registerMailwomanAPIRoutes(
 
 					if (rowUsesOSM) {
 						servedOSM = true
+						servedOSMRelease ??= resultOSMRelease(row)
 						recordOSMEvent("served")
 					}
 
@@ -309,7 +312,7 @@ export function registerMailwomanAPIRoutes(
 				})
 
 				if (servedOSM) {
-					attachOSMAttributionHeaders(c)
+					attachOSMAttributionHeaders(c, servedOSMRelease)
 				}
 
 				const response = { results }

@@ -156,6 +156,35 @@ export function osmPOIDatabaseKey(planetDate: string = OSM_RELEASE): string {
 }
 
 /**
+ * Bucket-relative key of a country's OpenStreetMap address-layer manifest in `OSM_PLACES_BUCKET`.
+ *
+ * @public
+ */
+export function osmAddressLayerManifestKey(country: string, planetDate: string = OSM_RELEASE): string {
+	const cc = country.trim().toLowerCase()
+
+	return osmPlanetArtifactKey(planetDate, OSMPlanetArtifactKind.Address, {
+		country: cc,
+		name: `${cc}/manifest.json`,
+	})
+}
+
+/**
+ * Bucket-relative key of a manifest-listed OpenStreetMap address-layer database in `OSM_PLACES_BUCKET`.
+ *
+ * @public
+ */
+export function osmAddressLayerObjectKey(relativePath: string, planetDate: string = OSM_RELEASE): string {
+	const normalized = relativePath.replace(/^\/+/u, "")
+	const country = normalized.split("/")[0] ?? ""
+
+	return osmPlanetArtifactKey(planetDate, OSMPlanetArtifactKind.Address, {
+		country,
+		name: normalized,
+	})
+}
+
+/**
  * URL of the planet-date `release.json` manifest for `planetDate`.
  *
  * @public

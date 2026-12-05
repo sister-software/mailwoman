@@ -2,7 +2,9 @@
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
 import { createMailwomanAPI } from "@mailwoman/api"
+import { OSM_ATTRIBUTION_HEADER, OSM_LINK_HEADER, OSM_RELEASE_HEADER } from "@mailwoman/api-kit"
 import type { AddressNode, AddressTree } from "@mailwoman/core/decoder"
+import { CORROBORATION_STATUS, OPENSTREETMAP_CREDIT } from "@mailwoman/core/geocode"
 import { stringifyJSON } from "@mailwoman/core/values/json"
 import type { AddressPointWorkerQuery } from "@mailwoman/gazetteer-worker/address-points"
 import type { MailwomanLookupLike } from "@mailwoman/resolver-wof-wasm/browser-cascade"
@@ -728,5 +730,104 @@ describe("createEngineWorkerEngine", () => {
 		})
 
 		expect(findStreetsDefault.mock.calls[0]?.[0]).not.toHaveProperty("sourceOrder")
+	})
+
+	test("forwards sourceOrder to addressPointLookup, stamps OSM coordinate_source and corroboration, and emits ODbL + X-OSM-Release headers via API", async () => {
+		const berlinPipeline: ReleasePipeline = {
+			version: "12.2.0",
+			parse: async (input): Promise<AddressTree> => ({
+				raw: input,
+				roots: [
+					node("street", "Friedrichstraße", 0, 15),
+					node("house_number", "100", 16, 19),
+					node("postcode", "10117", 21, 26),
+					node("locality", "Berlin", 27, 33),
+				],
+			}),
+		}
+
+		const berlinLookup: MailwomanLookupLike = {
+			findPlace: vi.fn(async (query: LookupQuery) =>
+				query.text.toLowerCase() === "berlin"
+					? [
+							{
+								id: 101_748_779,
+								name: "Berlin",
+								placetype: "locality",
+								country: "DE",
+								lat: 52.52,
+								lon: 13.405,
+								score: 1,
+							},
+						]
+					: []
+			),
+		}
+
+		const findAddressPoint = vi.fn(async (_query: AddressPointWorkerQuery) => ({
+			lat: 52.5208,
+			lon: 13.3883,
+			source: "openstreetmap:de",
+			release: "2026-10-26",
+			localityNorm: null,
+			postcode: "10117",
+			matchedNumber: "100",
+			numberMatch: "written" as const,
+			matchedStreet: "friedrichstrasse",
+			streetMatch: "written" as const,
+			corroboration: {
+				status: CORROBORATION_STATUS.ObservedOnly,
+				agreement_threshold_m: 100,
+				distance_m: null,
+				primary: {
+					source: { source: "openstreetmap:de", release: "2026-10-26" },
+					epistemic_status: "observed" as const,
+					lat: 52.5208,
+					lon: 13.3883,
+				},
+				secondary: null,
+			},
+		}))
+
+		const engine = createEngineWorkerEngine({
+			pipeline: async () => berlinPipeline,
+			lookup: berlinLookup,
+			addressPointLookup: { find: findAddressPoint },
+			sourceOrder: "osm-first",
+		})
+
+		const app = createMailwomanAPI(engine)
+
+		const response = await app.request("/v1/geocode", {
+			method: "POST",
+			headers: { "content-type": "application/json" },
+			body: stringifyJSON({ address: "Friedrichstraße 100, 10117 Berlin" }),
+		})
+
+		expect(response.status).toBe(200)
+		expect(response.headers.get(OSM_ATTRIBUTION_HEADER)).toBe(OPENSTREETMAP_CREDIT)
+		expect(response.headers.get("link") ?? "").toContain(OSM_LINK_HEADER)
+		expect(response.headers.get(OSM_RELEASE_HEADER)).toBe("2026-10-26")
+
+		expect(findAddressPoint).toHaveBeenCalledWith(
+			expect.objectContaining({
+				country: "DE",
+				street: "Friedrichstraße",
+				number: "100",
+				postcode: "10117",
+				sourceOrder: "osm-first",
+			})
+		)
+
+		const payload = (await response.json()) as Record<string, unknown>
+
+		expect(payload).toMatchObject({
+			resolution_tier: "address_point",
+			lat: 52.5208,
+			lon: 13.3883,
+			coordinate_source: { source: "openstreetmap:de", release: "2026-10-26" },
+			corroboration: { status: CORROBORATION_STATUS.ObservedOnly, secondary: null },
+			attribution: { license: "ODbL-1.0" },
+		})
 	})
 })

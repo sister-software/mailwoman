@@ -215,7 +215,12 @@ export function createGazetteerScope(env: GazetteerWorkerEnv): ServiceRegistry {
 	})
 
 	scope.define(GazetteerServices.addressPoints, {
-		build: () => new R2AddressPointReader(env.PUBLIC_BUCKET, { databaseOptions: SECONDARY_DATABASE_CACHE }),
+		build: () =>
+			new R2AddressPointReader(env.PUBLIC_BUCKET, {
+				osmBucket: env.OSM_PLACES_BUCKET,
+				osmRelease: OSM_RELEASE,
+				databaseOptions: SECONDARY_DATABASE_CACHE,
+			}),
 	})
 
 	scope.define(GazetteerServices.streetTable, {

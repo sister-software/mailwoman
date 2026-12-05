@@ -53,6 +53,22 @@ declare global {
 			 * JSON array of expected Node `AddressKeyPointLookup` answers for cross-runtime parity assertions.
 			 */
 			ADDRESS_EXPECTED_JSON: string
+			/**
+			 * The fixture OpenStreetMap DE address-layer lookup.db, base64-encoded.
+			 */
+			OSM_DE_ADDRESS_LOOKUP_FIXTURE_BASE64: string
+			/**
+			 * The fixture OpenStreetMap DE address-layer detail.db, base64-encoded.
+			 */
+			OSM_DE_ADDRESS_DETAIL_FIXTURE_BASE64: string
+			/**
+			 * The fixture OpenStreetMap US address-layer lookup.db, base64-encoded.
+			 */
+			OSM_US_ADDRESS_LOOKUP_FIXTURE_BASE64: string
+			/**
+			 * The fixture OpenStreetMap US address-layer detail.db, base64-encoded.
+			 */
+			OSM_US_ADDRESS_DETAIL_FIXTURE_BASE64: string
 		}
 
 		interface GlobalProps {

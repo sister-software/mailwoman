@@ -2,12 +2,23 @@
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
 /**
- *   Manifest-driven address-point reader for the gazetteer Worker, running the shared
- *   `AddressKeyPointLookup` over `R2Database` so Cloudflare Workers answer identically
- *   to Node (`DatabaseClient`) and Earth (`RangeDatabase`).
+ *   Manifest-driven address-point reader for the gazetteer Worker.
+ *
+ *   It runs `AddressKeyPointLookup` over `R2Database`, matching Node and Earth.
+ *
+ *   Permissive layers live in `PUBLIC_BUCKET`.
+ *   OpenStreetMap layers live in `OSM_PLACES_BUCKET` under `osm-planet/<release>/address/<cc>/`.
+ *
+ *   Multi-source selection honors `#3515` `sourceOrder` and corroboration rules.
  */
 
 import type { R2Bucket } from "@cloudflare/workers-types"
+import {
+	CORROBORATION_AGREEMENT_THRESHOLD_M,
+	CORROBORATION_STATUS,
+	type CorroborationEndpoint,
+	type SourceCorroboration,
+} from "@mailwoman/core/geocode"
 import type { AddressPointHit, AddressPointLookup } from "@mailwoman/core/resolver"
 import { AddressKeyPointLookup } from "@mailwoman/resolver-wof-sqlite/address/keys/point-lookup"
 import {
@@ -16,7 +27,19 @@ import {
 	parseAddressLayerManifest,
 	selectAddressLayerRegion,
 } from "@mailwoman/resolver-wof-sqlite/address/keys/select"
-import { addressLayerVersionForCountry } from "mailwoman/browser-runtime/resources"
+import { haversine } from "@mailwoman/spatial/geometries/point/distance"
+import {
+	addressLayerVersionForCountry,
+	OSM_RELEASE,
+	osmAddressLayerManifestKey,
+	osmAddressLayerObjectKey,
+} from "mailwoman/browser-runtime/resources"
+import {
+	isOSMFirstOrder,
+	SOURCE_ORDER,
+	type SourceOrder,
+	usesDesignatedRegisterPrecedence,
+} from "mailwoman/geocode/options/source-order"
 
 import { openR2Database, R2ObjectAbsentError, type R2DatabaseOptions } from "#r2-database"
 
@@ -32,6 +55,45 @@ export type AddressPointWorkerQuery = Parameters<AddressPointLookup["find"]>[0] 
 	 * Optional ISO 3166-2 subdivision code (such as `US-WI`) used to select the manifest region.
 	 */
 	subdivision?: string | null
+	/**
+	 * Optional `#3515` retrieval source order (`registers-first`, `osm-first`, or `osm-first-strict`).
+	 */
+	sourceOrder?: SourceOrder
+	/**
+	 * When true, probes OpenStreetMap alongside permissive registers and attaches `corroboration`.
+	 */
+	corroborate?: boolean
+}
+
+/**
+ * Exact address-point hit returned by the gazetteer Worker, with optional `#3515` corroboration.
+ */
+export type AddressPointWorkerHit = AddressPointHit & {
+	corroboration?: SourceCorroboration
+}
+
+/**
+ * Options for {@linkcode R2AddressPointReader}.
+ */
+export interface R2AddressPointReaderOptions {
+	/**
+	 * Private R2 bucket holding OpenStreetMap address-point layers (`osm-planet/<release>/address/...`).
+	 */
+	osmBucket?: R2Bucket
+	/**
+	 * OpenStreetMap planet release date (`YYYY-MM-DD`) under `osm-planet/`.
+	 *
+	 * @defaultValue {@link OSM_RELEASE}
+	 */
+	osmRelease?: string
+	/**
+	 * Default retrieval source order when a query omits `sourceOrder`.
+	 *
+	 * @defaultValue `"registers-first"`
+	 */
+	defaultSourceOrder?: SourceOrder
+	databaseOptions?: R2DatabaseOptions
+	maxOpenRegions?: number
 }
 
 /**
@@ -48,38 +110,135 @@ function addressLayerObjectKey(relativePath: string): string {
 	return `mailwoman/${relativePath.replace(/^\/+/u, "")}`
 }
 
-const DEFAULT_MAX_OPEN_REGIONS = 2
+const DEFAULT_MAX_OPEN_REGIONS = 4
+
+function toCorroborationEndpoint(
+	hit: AddressPointHit,
+	epistemicStatus: "designated" | "observed"
+): CorroborationEndpoint {
+	return {
+		source: hit.source ? { source: hit.source, release: hit.release || null } : null,
+		epistemic_status: epistemicStatus,
+		lat: hit.lat,
+		lon: hit.lon,
+	}
+}
+
+function buildAddressCorroboration(options: {
+	registerHit: AddressPointHit | null
+	osmHit: AddressPointHit | null
+	registerWins: boolean
+}): SourceCorroboration | undefined {
+	const { registerHit, osmHit, registerWins } = options
+
+	if (!registerHit && !osmHit) return undefined
+
+	const registerEndpoint = registerHit ? toCorroborationEndpoint(registerHit, "designated") : null
+	const osmEndpoint = osmHit ? toCorroborationEndpoint(osmHit, "observed") : null
+
+	if (registerEndpoint && !osmEndpoint) {
+		return {
+			status: CORROBORATION_STATUS.RegisterOnly,
+			agreement_threshold_m: CORROBORATION_AGREEMENT_THRESHOLD_M,
+			distance_m: null,
+			primary: registerEndpoint,
+			secondary: null,
+		}
+	}
+
+	if (!registerEndpoint && osmEndpoint) {
+		return {
+			status: CORROBORATION_STATUS.ObservedOnly,
+			agreement_threshold_m: CORROBORATION_AGREEMENT_THRESHOLD_M,
+			distance_m: null,
+			primary: osmEndpoint,
+			secondary: null,
+		}
+	}
+
+	const distanceM =
+		Math.round(
+			haversine(registerEndpoint!.lat, registerEndpoint!.lon, osmEndpoint!.lat, osmEndpoint!.lon, "meters") * 100
+		) / 100
+
+	const status =
+		distanceM <= CORROBORATION_AGREEMENT_THRESHOLD_M ? CORROBORATION_STATUS.Corroborated : CORROBORATION_STATUS.Disputed
+
+	return {
+		status,
+		agreement_threshold_m: CORROBORATION_AGREEMENT_THRESHOLD_M,
+		distance_m: distanceM,
+		primary: registerWins ? registerEndpoint! : osmEndpoint!,
+		secondary: registerWins ? osmEndpoint! : registerEndpoint!,
+	}
+}
+
+function resolveRegionPoint(query: AddressPointWorkerQuery): { lat: number; lon: number } | null {
+	if (query.near) return query.near
+
+	if (!query.bbox) return null
+
+	return {
+		lat: (query.bbox.minLat + query.bbox.maxLat) / 2,
+		lon: (query.bbox.minLon + query.bbox.maxLon) / 2,
+	}
+}
 
 /**
- * Reads per-country address-layer manifests and keyed `lookup.db` / `detail.db` files from
- * R2 behind a small bounded LRU so Worker isolate RAM stays within the 128 MiB limit.
+ * Reads per-country address-layer manifests and keyed `lookup.db` / `detail.db` files.
+ *
+ * It keeps a bounded LRU across `PUBLIC_BUCKET` and `OSM_PLACES_BUCKET` for Worker RAM.
  */
 export class R2AddressPointReader {
 	readonly #bucket: R2Bucket
+	readonly #osmBucket: R2Bucket | null
+	readonly #osmRelease: string
+	readonly #defaultSourceOrder: SourceOrder
 	readonly #databaseOptions: R2DatabaseOptions
 	readonly #maxOpenRegions: number
 	readonly #manifests = new Map<string, Promise<AddressLayerManifestLike | null>>()
 	readonly #regions = new Map<string, Promise<AddressKeyPointLookup | null>>()
 
-	constructor(bucket: R2Bucket, options: { databaseOptions?: R2DatabaseOptions; maxOpenRegions?: number } = {}) {
+	constructor(bucket: R2Bucket, options: R2AddressPointReaderOptions = {}) {
 		this.#bucket = bucket
+		this.#osmBucket = options.osmBucket ?? null
+		this.#osmRelease = options.osmRelease ?? OSM_RELEASE
+		this.#defaultSourceOrder = options.defaultSourceOrder ?? SOURCE_ORDER.RegistersFirst
 		this.#databaseOptions = options.databaseOptions ?? { maxChunks: 64 }
 		this.#maxOpenRegions = options.maxOpenRegions ?? DEFAULT_MAX_OPEN_REGIONS
 	}
 
-	async #readManifest(country: string): Promise<AddressLayerManifestLike | null> {
+	async #readManifest(source: "public" | "osm", country: string): Promise<AddressLayerManifestLike | null> {
 		const cc = country.trim().toUpperCase()
-		const version = addressLayerVersionForCountry(cc)
 
-		if (!version) return null
+		if (!/^[A-Z]{2}$/u.test(cc)) return null
 
-		const cacheKey = `${cc}:${version}`
+		let bucket: R2Bucket
+		let manifestKey: string
+		let cacheKey: string
+
+		if (source === "public") {
+			const version = addressLayerVersionForCountry(cc)
+
+			if (!version) return null
+
+			bucket = this.#bucket
+			manifestKey = addressLayerManifestKey(cc, version)
+			cacheKey = `public:${cc}:${version}`
+		} else {
+			if (!this.#osmBucket) return null
+
+			bucket = this.#osmBucket
+			manifestKey = osmAddressLayerManifestKey(cc, this.#osmRelease)
+			cacheKey = `osm:${cc}:${this.#osmRelease}`
+		}
+
 		const cached = this.#manifests.get(cacheKey)
 
 		if (cached) return cached
 
 		const loaded = (async () => {
-			const object = await this.#bucket.get(addressLayerManifestKey(cc, version))
+			const object = await bucket.get(manifestKey)
 
 			if (!object) return null
 
@@ -94,33 +253,38 @@ export class R2AddressPointReader {
 		return loaded
 	}
 
-	async #openRegion(country: string, region: AddressLayerRegionEntry): Promise<AddressKeyPointLookup | null> {
-		const key = region.lookup.path
-		const cached = this.#regions.get(key)
+	async #openRegion(
+		source: "public" | "osm",
+		country: string,
+		region: AddressLayerRegionEntry
+	): Promise<AddressKeyPointLookup | null> {
+		const bucket = source === "public" ? this.#bucket : this.#osmBucket
+
+		if (!bucket) return null
+
+		const toObjectKey = (relativePath: string) =>
+			source === "public"
+				? addressLayerObjectKey(relativePath)
+				: osmAddressLayerObjectKey(relativePath, this.#osmRelease)
+
+		const cacheKey = `${source}:${region.lookup.path}`
+		const cached = this.#regions.get(cacheKey)
 
 		if (cached) {
-			this.#regions.delete(key)
-			this.#regions.set(key, cached)
+			this.#regions.delete(cacheKey)
+			this.#regions.set(cacheKey, cached)
 
 			return cached
 		}
 
 		const opened = (async () => {
 			try {
-				const lookupDB = await openR2Database(
-					this.#bucket,
-					addressLayerObjectKey(region.lookup.path),
-					this.#databaseOptions
-				)
+				const lookupDB = await openR2Database(bucket, toObjectKey(region.lookup.path), this.#databaseOptions)
 
 				const detail = region.detail?.path
 					? async () => {
 							try {
-								return await openR2Database(
-									this.#bucket,
-									addressLayerObjectKey(region.detail!.path),
-									this.#databaseOptions
-								)
+								return await openR2Database(bucket, toObjectKey(region.detail!.path), this.#databaseOptions)
 							} catch (error) {
 								if (error instanceof R2ObjectAbsentError) return null
 
@@ -136,11 +300,11 @@ export class R2AddressPointReader {
 				throw error
 			}
 		})().catch((error: unknown) => {
-			this.#regions.delete(key)
+			this.#regions.delete(cacheKey)
 			throw error
 		})
 
-		this.#regions.set(key, opened)
+		this.#regions.set(cacheKey, opened)
 
 		if (this.#regions.size > this.#maxOpenRegions) {
 			const oldest = this.#regions.keys().next().value
@@ -153,26 +317,47 @@ export class R2AddressPointReader {
 		return opened
 	}
 
-	async find(query: AddressPointWorkerQuery): Promise<AddressPointHit | null> {
-		const manifest = await this.#readManifest(query.country)
+	async #findInSource(source: "public" | "osm", query: AddressPointWorkerQuery): Promise<AddressPointHit | null> {
+		const manifest = await this.#readManifest(source, query.country)
 
 		if (!manifest) return null
 
-		const point =
-			query.near ??
-			(query.bbox
-				? {
-						lat: (query.bbox.minLat + query.bbox.maxLat) / 2,
-						lon: (query.bbox.minLon + query.bbox.maxLon) / 2,
-					}
-				: null)
-
-		const region = selectAddressLayerRegion(manifest, { subdivision: query.subdivision, point })
+		const region = selectAddressLayerRegion(manifest, {
+			subdivision: query.subdivision,
+			point: resolveRegionPoint(query),
+		})
 
 		if (!region) return null
 
-		const lookup = await this.#openRegion(manifest.country, region)
+		const lookup = await this.#openRegion(source, manifest.country, region)
 
 		return lookup ? lookup.find(query) : null
+	}
+
+	async find(query: AddressPointWorkerQuery): Promise<AddressPointWorkerHit | null> {
+		const sourceOrder = query.sourceOrder ?? this.#defaultSourceOrder
+		const dualProbe = Boolean(query.corroborate) || isOSMFirstOrder(sourceOrder)
+
+		if (!dualProbe) {
+			const registerHit = await this.#findInSource("public", query)
+
+			if (registerHit) return registerHit
+
+			return this.#findInSource("osm", query)
+		}
+
+		const [registerHit, osmHit] = await Promise.all([
+			this.#findInSource("public", query),
+			this.#findInSource("osm", query),
+		])
+
+		if (!registerHit && !osmHit) return null
+
+		const registerWins = usesDesignatedRegisterPrecedence(sourceOrder)
+		const corroboration = buildAddressCorroboration({ registerHit, osmHit, registerWins })
+
+		const chosen = registerHit && osmHit ? (registerWins ? registerHit : osmHit) : (registerHit ?? osmHit)!
+
+		return corroboration ? { ...chosen, corroboration } : chosen
 	}
 }

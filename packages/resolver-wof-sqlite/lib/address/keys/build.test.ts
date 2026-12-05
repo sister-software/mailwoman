@@ -338,4 +338,45 @@ describe("buildAddressLayer", () => {
 		expect((await detail.selectFrom("address").select("number").execute()).map((row) => row.number)).toEqual(["3200"])
 		expect(await lookup.selectFrom("key_region").select("number").execute()).toEqual([{ number: "3200" }])
 	})
+
+	it("writes deduplicated positive placeIDs into key_place and validates key_place checks", async () => {
+		await using dir = await temporaryDirectory("address-layer-place-")
+
+		const street = normalizeStreetForKey("Friedrichstraße")
+
+		const summary = await buildAddressLayer({
+			records: stream([
+				record({
+					source: "openstreetmap:de",
+					sourceRecordID: "node/1",
+					country: "DE",
+					subdivision: null,
+					number: "100",
+					streetRaw: "Friedrichstraße",
+					streetKey: street,
+					routeKey: canonicalizeRouteKey(street),
+					postcode: null,
+					names: [],
+					placeIDs: [101_748_779, 85_867_277, 101_748_779, 0, -5],
+					lat: 52.52,
+					lon: 13.388,
+				}),
+			]),
+			sources: new Map([["openstreetmap:de", { license: "ODbL-1.0", authority: "OpenStreetMap contributors" }]]),
+			manifest: MANIFEST,
+			checks: [{ table: "key_place", scope: "101748779", street, number: "100" }],
+			lookupPath: dir.path("lookup.db"),
+			detailPath: dir.path("detail.db"),
+		})
+
+		expect(summary.keys.key_place).toBe(2)
+
+		using lookup = new DatabaseClient<AddressLookupDatabase>(dir.path("lookup.db"), { readOnly: true })
+		const rows = await lookup.selectFrom("key_place").select(["wof_id", "number"]).orderBy("wof_id").execute()
+
+		expect(rows).toEqual([
+			{ wof_id: 85_867_277, number: "100" },
+			{ wof_id: 101_748_779, number: "100" },
+		])
+	})
 })

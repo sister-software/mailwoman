@@ -76,6 +76,7 @@ export type AddressLayerManifest = Omit<LayerManifest, "schemaVersion" | "spineK
 const StagedLevel = {
 	Postcode: "key_postcode",
 	Locality: "key_locality",
+	Place: "key_place",
 	Subregion: "key_subregion",
 	Region: "key_region",
 } as const
@@ -330,7 +331,15 @@ async function stageRecords(options: BuildAddressLayerOptions, stagingPath: stri
 	const stage = db.prepare("INSERT INTO stage VALUES (?, ?, ?, ?, ?, ?, ?, ?)")
 	const detail = db.prepare("INSERT INTO address VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)")
 	const sourceIDs = new Map<string, number>()
-	const keys: Record<StagedLevel, number> = { key_postcode: 0, key_locality: 0, key_subregion: 0, key_region: 0 }
+
+	const keys: Record<StagedLevel, number> = {
+		key_postcode: 0,
+		key_locality: 0,
+		key_place: 0,
+		key_subregion: 0,
+		key_region: 0,
+	}
+
 	const sources: Record<string, number> = {}
 	const coverage = new Map<number, number>()
 	const refused: Record<string, Record<string, number>> = {}
@@ -390,6 +399,17 @@ async function stageRecords(options: BuildAddressLayerOptions, stagingPath: stri
 				localityNames++
 			} else if (name.level === "subregion") {
 				put(StagedLevel.Subregion, name.key)
+			}
+		}
+
+		if (record.placeIDs?.length) {
+			const seenPlaces = new Set<number>()
+
+			for (const wofID of record.placeIDs) {
+				if (!Number.isSafeInteger(wofID) || wofID <= 0 || seenPlaces.has(wofID)) continue
+
+				seenPlaces.add(wofID)
+				put(StagedLevel.Place, String(wofID))
 			}
 		}
 
@@ -689,6 +709,11 @@ async function writeLookup(
 			}
 
 			db.exec(
+				`INSERT OR IGNORE INTO key_place SELECT CAST(scope AS INTEGER), street, number, address_id, lat, lon, source_id
+				 FROM staged.stage WHERE level = 'key_place' ORDER BY CAST(scope AS INTEGER), street, number, address_id`
+			)
+
+			db.exec(
 				`INSERT OR IGNORE INTO key_region SELECT street, number, address_id, lat, lon, source_id
 				 FROM staged.stage WHERE level = 'key_region' ORDER BY street, number, address_id`
 			)
@@ -727,7 +752,7 @@ async function writeLookup(
 			return true
 		},
 		finish: async (db) => {
-			for (const table of [...ADDRESS_SCOPED_KEY_TABLES, "key_region"] as const) {
+			for (const table of [...ADDRESS_SCOPED_KEY_TABLES, "key_place", "key_region"] as const) {
 				const { count } = (await db
 					.selectFrom(table)
 					.select(sql<number>`count(*)`.as("count"))
@@ -744,9 +769,13 @@ async function writeLookup(
 						? db
 								.prepare("SELECT 1 FROM key_region WHERE street = ? AND number = ? LIMIT 1")
 								.get(check.street, check.number)
-						: db
-								.prepare(`SELECT 1 FROM ${check.table} WHERE scope = ? AND street = ? AND number = ? LIMIT 1`)
-								.get(check.scope, check.street, check.number)
+						: check.table === StagedLevel.Place
+							? db
+									.prepare("SELECT 1 FROM key_place WHERE wof_id = ? AND street = ? AND number = ? LIMIT 1")
+									.get(Number(check.scope), check.street, check.number)
+							: db
+									.prepare(`SELECT 1 FROM ${check.table} WHERE scope = ? AND street = ? AND number = ? LIMIT 1`)
+									.get(check.scope, check.street, check.number)
 
 				return row == null
 			})
