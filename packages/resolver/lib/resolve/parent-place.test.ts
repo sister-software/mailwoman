@@ -102,4 +102,77 @@ describe("caller parent place", () => {
 			})
 		).rejects.toThrow(/outside the default country/u)
 	})
+
+	it("accepts a multi-county locality under a hard parent scoped to its secondary county (#2128)", async () => {
+		const WHITE_HOUSE_ID = 101_722_987
+		const ROBERTSON_ID = 102_086_381
+		const SUMNER_ID = 102_086_357
+		const TENNESSEE_ID = 85_688_701
+		const US_ID = 85_633_793
+
+		const whiteHouse: ResolvedPlace = {
+			...EMPTY_PLACE_FIELDS,
+			id: WHITE_HOUSE_ID,
+			name: "White House",
+			placetype: "locality",
+			country: "US",
+			lat: 36.4676,
+			lon: -86.6686,
+			score: 4.1,
+			prominence: 4.1,
+			exactMatch: true,
+		}
+
+		const sumnerCounty: ResolvedPlace = {
+			...EMPTY_PLACE_FIELDS,
+			id: SUMNER_ID,
+			name: "Sumner",
+			placetype: "county",
+			country: "US",
+			lat: 36.47,
+			lon: -86.46,
+			score: 5.3,
+			prominence: 5.3,
+			exactMatch: true,
+		}
+
+		const multiCountyBackend: ResolverBackend = {
+			async findPlace(query) {
+				if (query.placetype !== "locality") return []
+
+				return [whiteHouse]
+			},
+			ancestors: (id) => {
+				if (Number(id) === WHITE_HOUSE_ID) {
+					return [
+						{ id: ROBERTSON_ID, placetype: "county", name: "Robertson", isPrimary: true },
+						{ id: SUMNER_ID, placetype: "county", name: "Sumner", isPrimary: false },
+						{ id: TENNESSEE_ID, placetype: "region", name: "Tennessee" },
+						{ id: US_ID, placetype: "country", name: "United States" },
+					]
+				}
+
+				if (Number(id) === SUMNER_ID) {
+					return [
+						{ id: TENNESSEE_ID, placetype: "region", name: "Tennessee" },
+						{ id: US_ID, placetype: "country", name: "United States" },
+					]
+				}
+
+				return []
+			},
+			place: (id) => (id === SUMNER_ID ? sumnerCounty : null),
+		}
+
+		const tree: AddressTree = {
+			raw: "White House",
+			roots: [{ tag: "locality", value: "White House", start: 0, end: 11, confidence: 0.9, children: [] }],
+		}
+
+		const out = await createWOFResolver(multiCountyBackend).resolveTree(tree, {
+			parentPlace: { id: SUMNER_ID, source: "caller", strength: "hard" },
+		})
+
+		expect(out.roots[0]?.placeID).toBe(`wof:${WHITE_HOUSE_ID}`)
+	})
 })

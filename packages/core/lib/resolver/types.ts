@@ -252,6 +252,14 @@ export interface Ancestor {
 	id: number | string
 	placetype: string
 	name: string
+	/**
+	 * Whether this ancestor is the primary ancestor at its placetype when a place
+	 * has more than one ancestor at that tier.
+	 *
+	 * Omitted when a placetype has a single ancestor or when read from an artifact
+	 * predating the `is_primary` column.
+	 */
+	isPrimary?: boolean
 }
 
 /**

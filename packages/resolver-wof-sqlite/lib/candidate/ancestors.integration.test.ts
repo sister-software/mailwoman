@@ -5,6 +5,8 @@ import { temporaryDirectory, type TemporaryDirectory } from "@mailwoman/core/fs/
 import { copyFileTo } from "@mailwoman/core/fs/writers"
 import { OVERTURE_ID_BASE } from "@mailwoman/core/resolver/synthetic-id-ranges"
 import { allRows, getRow } from "@mailwoman/core/utils"
+import { stringifyJSON } from "@mailwoman/core/values/json"
+import { rectangleRing } from "@mailwoman/spatial/geometries/polygon"
 import { DatabaseClient } from "@mailwoman/sqlite/client"
 import type { PathBuilder, PathBuilderLike } from "path-ts"
 import { afterAll, beforeAll, describe, expect, test } from "vitest"
@@ -19,6 +21,7 @@ import {
 import { WOFCandidateTableLookup } from "#candidate/lookup"
 import { normalizeLocalityForKey } from "#labels/street"
 import type { WOFDatabase } from "#schema"
+import { createPolygonsTable, type PolygonDatabase } from "#schema/polygon"
 
 const GERMANY = 100
 const THURINGEN = 101
@@ -448,5 +451,203 @@ describe("the candidate ancestors sidecar", () => {
 		// WOF record stays isolated from the Overture country row.
 		expect(lk.ancestors!(WOF_UNDER_OVERTURE_ONLY)).toEqual([])
 		expect(intervalOf(built, WOF_UNDER_OVERTURE_ONLY)).toBeNull()
+	})
+
+	test("discovers secondary counties from polygon overlaps while keeping primary county first (#2128)", async () => {
+		const input = scratch.path("multi-county-admin.db")
+		const boundaries = scratch.path("multi-county-polygons.db")
+		const outputWithBounds = scratch.path("multi-county-candidate.db")
+		const outputWithoutBounds = scratch.path("multi-county-candidate-nobounds.db")
+
+		// Real WOF IDs for White House, TN: Sumner (102086357) has a LOWER id than primary Robertson (102086381).
+		const US_COUNTRY = 85_633_793
+		const TENNESSEE = 85_688_701
+		const KENTUCKY = 85_688_645
+		const ROBERTSON = 102_086_381
+		const SUMNER = 102_086_357
+		const SIMPSON_KY = 102_087_101
+		const WHITE_HOUSE = 101_722_987
+		const BORDER_SLIVER_TOWN = 101_722_999
+
+		using admin = new DatabaseClient<WOFDatabase>(input)
+
+		admin.exec(`
+			CREATE TABLE spr (
+				id INTEGER PRIMARY KEY, parent_id INTEGER, name TEXT, placetype TEXT, country TEXT,
+				latitude REAL, longitude REAL,
+				min_latitude REAL, min_longitude REAL, max_latitude REAL, max_longitude REAL,
+				is_current INTEGER, is_deprecated INTEGER
+			);
+			CREATE TABLE place_population (id INTEGER PRIMARY KEY, population INTEGER NOT NULL DEFAULT 0);
+			CREATE TABLE place_search (wof_id INTEGER PRIMARY KEY, alt_names TEXT);
+			CREATE TABLE place_abbr (id INTEGER PRIMARY KEY, abbr TEXT);
+			CREATE TABLE ancestors (id INTEGER, ancestor_id INTEGER, ancestor_placetype TEXT);
+
+			INSERT INTO spr VALUES (${US_COUNTRY}, -1, 'United States', 'country', 'US', 39.0, -97.0, 24.5, -125.0, 49.4, -66.9, 1, 0);
+			INSERT INTO spr VALUES (${TENNESSEE}, ${US_COUNTRY}, 'Tennessee', 'region', 'US', 35.8, -86.3, 34.9, -90.3, 36.7, -81.6, 1, 0);
+			INSERT INTO spr VALUES (${KENTUCKY}, ${US_COUNTRY}, 'Kentucky', 'region', 'US', 37.5, -85.3, 36.4, -89.6, 39.2, -81.9, 1, 0);
+
+			INSERT INTO spr VALUES (${ROBERTSON}, ${TENNESSEE}, 'Robertson', 'county', 'US', 36.5, -86.85, 36.3, -87.1, 36.7, -86.65, 1, 0);
+			INSERT INTO spr VALUES (${SUMNER}, ${TENNESSEE}, 'Sumner', 'county', 'US', 36.47, -86.46, 36.3, -86.65, 36.7, -86.2, 1, 0);
+			INSERT INTO spr VALUES (${SIMPSON_KY}, ${KENTUCKY}, 'Simpson', 'county', 'US', 36.74, -86.58, 36.65, -86.8, 36.9, -86.4, 1, 0);
+
+			-- White House straddles Robertson (58%) and Sumner (42%), with WOF parent_id = Robertson.
+			INSERT INTO spr VALUES (${WHITE_HOUSE}, ${ROBERTSON}, 'White House', 'locality', 'US', 36.47, -86.66, 36.43, -86.71, 36.51, -86.608, 1, 0);
+			-- A single-county town completely inside Robertson whose bbox also crosses into a simplified Sumner overlap and KY border.
+			INSERT INTO spr VALUES (${BORDER_SLIVER_TOWN}, ${ROBERTSON}, 'Orlinda', 'locality', 'US', 36.60, -86.68, 36.58, -86.70, 36.66, -86.65, 1, 0);
+
+			INSERT INTO place_population VALUES (${WHITE_HOUSE}, 12982);
+			INSERT INTO place_population VALUES (${BORDER_SLIVER_TOWN}, 947);
+
+			INSERT INTO ancestors VALUES (${TENNESSEE}, ${US_COUNTRY}, 'country');
+			INSERT INTO ancestors VALUES (${KENTUCKY}, ${US_COUNTRY}, 'country');
+			INSERT INTO ancestors VALUES (${ROBERTSON}, ${TENNESSEE}, 'region');
+			INSERT INTO ancestors VALUES (${ROBERTSON}, ${US_COUNTRY}, 'country');
+			INSERT INTO ancestors VALUES (${SUMNER}, ${TENNESSEE}, 'region');
+			INSERT INTO ancestors VALUES (${SUMNER}, ${US_COUNTRY}, 'country');
+			INSERT INTO ancestors VALUES (${SIMPSON_KY}, ${KENTUCKY}, 'region');
+			INSERT INTO ancestors VALUES (${SIMPSON_KY}, ${US_COUNTRY}, 'country');
+
+			-- Upstream WOF records only Robertson for White House.
+			INSERT INTO ancestors VALUES (${WHITE_HOUSE}, ${ROBERTSON}, 'county');
+			INSERT INTO ancestors VALUES (${WHITE_HOUSE}, ${TENNESSEE}, 'region');
+			INSERT INTO ancestors VALUES (${WHITE_HOUSE}, ${US_COUNTRY}, 'country');
+			INSERT INTO ancestors VALUES (${BORDER_SLIVER_TOWN}, ${ROBERTSON}, 'county');
+			INSERT INTO ancestors VALUES (${BORDER_SLIVER_TOWN}, ${TENNESSEE}, 'region');
+			INSERT INTO ancestors VALUES (${BORDER_SLIVER_TOWN}, ${US_COUNTRY}, 'country');
+		`)
+
+		const polyJSON = (minLon: number, minLat: number, maxLon: number, maxLat: number) =>
+			stringifyJSON({ type: "Polygon", coordinates: [rectangleRing(minLon, minLat, maxLon, maxLat)] })
+
+		using poly = new DatabaseClient<PolygonDatabase>(boundaries)
+		await createPolygonsTable(poly)
+		const insPoly = poly.prepare("INSERT INTO polygons (id, geom) VALUES (?, ?)")
+
+		// Robertson spans [-87.1, -86.65] and Sumner spans [-86.66, -86.2] with a 0.01-degree border overlap.
+		// Simpson (KY) overlaps Robertson along the state line [36.65, 36.70].
+		insPoly.run(ROBERTSON, polyJSON(-87.1, 36.3, -86.65, 36.7))
+		insPoly.run(SUMNER, polyJSON(-86.66, 36.3, -86.2, 36.7))
+		insPoly.run(SIMPSON_KY, polyJSON(-86.8, 36.65, -86.4, 36.9))
+		// White House spans 58.8% in Robertson and 41.2% exclusively in Sumner.
+		insPoly.run(WHITE_HOUSE, polyJSON(-86.71, 36.43, -86.608, 36.51))
+		// Orlinda lies inside Robertson despite raw overlap with Sumner and Simpson (KY).
+		insPoly.run(BORDER_SLIVER_TOWN, polyJSON(-86.7, 36.58, -86.65, 36.66))
+
+		const withoutBounds = await buildCandidateTable({ input, output: outputWithoutBounds })
+		expect(withoutBounds.secondaryCountyPlaces).toBeNull()
+		expect(withoutBounds.secondaryCountyRows).toBeNull()
+
+		const withBounds = await buildCandidateTable({ input, output: outputWithBounds, boundaries })
+		expect(withBounds.secondaryCountyPlaces).toBe(1)
+		expect(withBounds.secondaryCountyRows).toBe(1)
+
+		using built = new DatabaseClient<WOFDatabase>(outputWithBounds, { readOnly: true })
+		using lk = new WOFCandidateTableLookup({ databasePath: outputWithBounds })
+
+		// White House keeps Robertson first (depth=1, is_primary=1) despite Sumner's lower id.
+		// Sumner appears second at depth=2 with is_primary=0.
+		const rawRows = allRows<{ depth: number; parent_spr_id: number; is_primary: number }>(
+			built.prepare(
+				`SELECT depth, parent_spr_id, is_primary FROM ${CANDIDATE_ANCESTOR_TABLE} WHERE spr_id = ? ORDER BY depth ASC`
+			),
+			WHITE_HOUSE
+		)
+
+		expect(rawRows).toEqual([
+			{ depth: 1, parent_spr_id: ROBERTSON, is_primary: 1 },
+			{ depth: 2, parent_spr_id: SUMNER, is_primary: 0 },
+			{ depth: 3, parent_spr_id: TENNESSEE, is_primary: 1 },
+			{ depth: 4, parent_spr_id: US_COUNTRY, is_primary: 1 },
+		])
+
+		expect(lk.ancestors!(WHITE_HOUSE)).toEqual([
+			{ id: ROBERTSON, placetype: "county", name: "Robertson", isPrimary: true },
+			{ id: SUMNER, placetype: "county", name: "Sumner", isPrimary: false },
+			{ id: TENNESSEE, placetype: "region", name: "Tennessee" },
+			{ id: US_COUNTRY, placetype: "country", name: "United States" },
+		])
+
+		// Border sliver and cross-state overlap stay strictly single-county with no isPrimary clutter.
+		expect(lk.ancestors!(BORDER_SLIVER_TOWN)).toEqual([
+			{ id: ROBERTSON, placetype: "county", name: "Robertson" },
+			{ id: TENNESSEE, placetype: "region", name: "Tennessee" },
+			{ id: US_COUNTRY, placetype: "country", name: "United States" },
+		])
+
+		// findPlace preserves primary county as parent_id and accepts containment under the secondary county.
+		const unqualified = await lk.findPlace({ text: "White House", placetype: "locality", country: "US" })
+		expect(unqualified[0]?.id).toBe(WHITE_HOUSE)
+		expect(unqualified[0]?.parent_id).toBe(ROBERTSON)
+
+		const qualifiedBySumner = await lk.findPlace({
+			text: "White House",
+			placetype: "locality",
+			country: "US",
+			parentQualifierID: SUMNER,
+		})
+
+		expect(qualifiedBySumner[0]?.id).toBe(WHITE_HOUSE)
+		expect(qualifiedBySumner[0]?.containedByQualifier).toBe(true)
+
+		// Interval tree still anchors on the primary county (Robertson), while closure rows cover Sumner.
+		expect(intervalContains(intervalOf(built, ROBERTSON)!, intervalOf(built, WHITE_HOUSE)!)).toBe(true)
+		expect(intervalContains(intervalOf(built, SUMNER)!, intervalOf(built, WHITE_HOUSE)!)).toBe(false)
+
+		// Reproduces #2128: Portland Rd lives in Sumner County 47165 while Robertson omits it.
+		const streetsByCounty = new Map<number, ReadonlySet<string>>([
+			[ROBERTSON, new Set(["highway 76", "wilkinson lane"])],
+			[SUMNER, new Set(["portland road", "tyree springs road"])],
+		])
+
+		const countyIDs = lk.ancestors!(WHITE_HOUSE)
+			.filter((a) => a.placetype === "county")
+			.map((a) => Number(a.id))
+
+		expect(countyIDs).toEqual([ROBERTSON, SUMNER])
+		expect(countyIDs.some((cid) => streetsByCounty.get(cid)?.has("portland road"))).toBe(true)
+
+		// A legacy candidate_ancestor table lacking `is_primary` returns ancestors without it.
+		const legacyPath = scratch.path("multi-county-legacy.db")
+		await copyFileTo(outputWithBounds, legacyPath)
+		using legacyPatch = new DatabaseClient<WOFDatabase>(legacyPath)
+
+		legacyPatch.exec(`
+			CREATE TABLE candidate_ancestor_legacy (
+				spr_id INTEGER NOT NULL,
+				depth INTEGER NOT NULL,
+				parent_spr_id INTEGER NOT NULL,
+				parent_placetype_id INTEGER NOT NULL,
+				parent_name TEXT NOT NULL,
+				parent_name_key TEXT NOT NULL,
+				PRIMARY KEY (spr_id, depth)
+			) WITHOUT ROWID;
+			INSERT INTO candidate_ancestor_legacy
+				SELECT spr_id, depth, parent_spr_id, parent_placetype_id, parent_name, parent_name_key
+				FROM ${CANDIDATE_ANCESTOR_TABLE};
+			DROP TABLE ${CANDIDATE_ANCESTOR_TABLE};
+			ALTER TABLE candidate_ancestor_legacy RENAME TO ${CANDIDATE_ANCESTOR_TABLE};
+		`)
+
+		legacyPatch.destroy()
+
+		using legacyLookup = new WOFCandidateTableLookup({ databasePath: legacyPath })
+
+		expect(legacyLookup.ancestors!(WHITE_HOUSE)).toEqual([
+			{ id: ROBERTSON, placetype: "county", name: "Robertson" },
+			{ id: SUMNER, placetype: "county", name: "Sumner" },
+			{ id: TENNESSEE, placetype: "region", name: "Tennessee" },
+			{ id: US_COUNTRY, placetype: "country", name: "United States" },
+		])
+
+		// A boundaries database missing the `polygons` table fails explicitly rather than reading as zero overlaps.
+		const badBounds = scratch.path("bad-polygons.db")
+		using badDB = new DatabaseClient<WOFDatabase>(badBounds)
+		badDB.exec("CREATE TABLE other (id INTEGER PRIMARY KEY)")
+		badDB.destroy()
+
+		await expect(
+			buildCandidateTable({ input, output: scratch.path("bad-out.db"), boundaries: badBounds })
+		).rejects.toThrow(/has no `polygons` table/u)
 	})
 })

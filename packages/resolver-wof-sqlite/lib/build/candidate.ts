@@ -12,6 +12,7 @@ import type { PathBuilderLike } from "path-ts"
 
 import { POPULATION_CORRECTIONS } from "#build/population-corrections"
 import { explodeAliasBags } from "#candidate/alias-bags"
+import { MIN_SECONDARY_COUNTY_SHARE } from "#candidate/ancestors/county-overlaps"
 import { buildAncestorsSidecar } from "#candidate/ancestors/sidecar"
 import { stageBareAdminNames } from "#candidate/bare-admin-names"
 import { createCapitalTable } from "#candidate/capital-schema"
@@ -150,6 +151,23 @@ export interface BuildCandidateOptions {
 	 * sitelink counts joined via `wd:id` concordances into `candidate_sitelinks`.
 	 */
 	landmarksDBPath?: PathBuilderLike
+
+	/**
+	 * Optional polygon sidecar database (`wof-polygons.db`, table `polygons(id, geom)`).
+	 *
+	 * When supplied, the ancestors sidecar pass checks each locality polygon against the
+	 * county polygons in its own region and adds secondary (`is_primary = 0`) county
+	 * ancestors for multi-county localities such as White House, TN.
+	 */
+	boundaries?: PathBuilderLike
+
+	/**
+	 * Minimum exclusive share of a locality's polygon area outside its recorded county
+	 * polygons required to emit a secondary county ancestor.
+	 *
+	 * @defaultValue {@linkcode MIN_SECONDARY_COUNTY_SHARE}
+	 */
+	minSecondaryCountyShare?: number
 }
 
 /**
@@ -209,6 +227,18 @@ export interface BuildCandidateResult {
 	 * Containment against a place outside the forest is unknown.
 	 */
 	intervalPlaces: number
+
+	/**
+	 * The count of localities that received at least one polygon-discovered secondary
+	 * county ancestor, or `null` when no `boundaries` polygon database was given.
+	 */
+	secondaryCountyPlaces: number | null
+
+	/**
+	 * The count of secondary (`is_primary = 0`) county closure rows added from polygon
+	 * overlaps, or `null` when no `boundaries` polygon database was given.
+	 */
+	secondaryCountyRows: number | null
 
 	/**
 	 * The count of places that received an `importance` score.
@@ -628,7 +658,15 @@ export async function buildCandidateTable(opts: BuildCandidateOptions): Promise<
 		progress,
 	})
 
-	const sidecar = await buildAncestorsSidecar({ src, out: kdb, attrs, ptID, progress })
+	const sidecar = await buildAncestorsSidecar({
+		src,
+		out: kdb,
+		attrs,
+		ptID,
+		...(opts.boundaries ? { boundariesPath: opts.boundaries } : {}),
+		minSecondaryCountyShare: opts.minSecondaryCountyShare ?? MIN_SECONDARY_COUNTY_SHARE,
+		progress,
+	})
 
 	let nPostcode = 0
 	let nPostcodeAlias = 0
@@ -764,6 +802,8 @@ export async function buildCandidateTable(opts: BuildCandidateOptions): Promise<
 		ancestorRows: sidecar.ancestorRows + nLocalityAncestor,
 		ancestorPlaces: sidecar.ancestorPlaces + nLocalityScoped,
 		intervalPlaces: sidecar.intervalPlaces,
+		secondaryCountyPlaces: sidecar.secondaryCountyPlaces,
+		secondaryCountyRows: sidecar.secondaryCountyRows,
 		...roles,
 		importanceScored: importance ? importance.matched : null,
 		importanceFiltered: importance ? importance.refused : null,

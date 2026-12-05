@@ -49,6 +49,7 @@ import {
 } from "#tools/pipeline/manifest/candidate-manifest"
 import { emitCoverageManifest } from "#tools/pipeline/manifest/coverage-manifest"
 import { buildSHA, stampLayerManifest } from "#tools/pipeline/manifest/stamp-manifest"
+import { resolveDefaultBoundariesPath } from "#tools/pipeline/staging/assign-wof"
 import { publishToPublicBucket } from "#tools/publish/public-bucket"
 import { resolveWOFRepo } from "#whosonfirst/extract-repo"
 import { OUTCOMES_REPO } from "#whosonfirst/outcomes/definition"
@@ -238,6 +239,15 @@ export interface BuildOptions {
 	 * @defaultValue `<data-root>/db/poi/landmarks.db` when present on disk.
 	 */
 	landmarksDB?: PathBuilderLike | false
+	/**
+	 * Optional polygon sidecar database (`wof-polygons.db` or `wof-polygons-world*.db`)
+	 * used to discover secondary county ancestors for multi-county localities.
+	 *
+	 * Pass `false` to skip polygon-based secondary county discovery.
+	 *
+	 * @defaultValue `<data-root>/db/wof/wof-polygons.db` or latest `wof-polygons-world*.db` when present.
+	 */
+	boundariesDB?: PathBuilderLike | false
 	onProgress?: (phase: string, message: string) => void
 }
 
@@ -371,10 +381,18 @@ export async function buildCandidate(
 					? defaultLandmarksPath.toString()
 					: undefined
 
+	const boundariesPath =
+		opts.boundariesDB === false
+			? undefined
+			: opts.boundariesDB
+				? opts.boundariesDB.toString()
+				: await resolveDefaultBoundariesPath(wofDatabaseRoot(dataRootPath()), { allowBboxOnly: true })
+
 	try {
 		const result = await buildCandidateTable({
 			...(outcomes ? { outcomes } : {}),
 			...(landmarksDBPath ? { landmarksDBPath } : {}),
+			...(boundariesPath ? { boundaries: boundariesPath } : {}),
 			input: opts.adminDB,
 			output: tmp,
 			postcodes: postcodeDatabases,

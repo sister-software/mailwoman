@@ -75,7 +75,7 @@ export function ancestorLineage<DB>(db: DatabaseClient<DB>, id: number, schemaNa
 		id
 	)
 
-	rows.sort((a, b) => placetypeDepth(b.placetype) - placetypeDepth(a.placetype))
+	rows.sort((a, b) => placetypeDepth(b.placetype) - placetypeDepth(a.placetype) || a.id - b.id)
 
 	return rows
 }
