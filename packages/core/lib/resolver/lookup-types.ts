@@ -2,13 +2,13 @@
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
 /**
- *   This module defines the synchronous street-tier lookup interfaces used by the resolution ladder.
+ *   This module defines the street-tier lookup interfaces used by the resolution ladder.
  *
  *   The ladder checks address points and interpolation results.
  *   It also checks street centroids and postcode prefixes.
  *
- *   These interfaces stay synchronous because `@mailwoman/neural` calls into the ladder.
- *   An asynchronous member would require asynchronous implementers and package boundaries.
+ *   `AddressPointLookup` is async-capable so Node, browser, and Worker runtimes share one reader.
+ *   `InterpolationLookup` and `StreetCentroidLookup` stay synchronous until their layers migrate.
  */
 
 /**
@@ -45,6 +45,27 @@ export const STREET_MATCH_KINDS = [
 ] as const
 
 export type StreetMatchKind = (typeof STREET_MATCH_KINDS)[number]
+
+/**
+ * One candidate row returned by the answering key level of an address-point lookup.
+ *
+ * Candidates are ordered best-first under the reader's ranking policy, with `chosen: true`
+ * on the selected row so callers can inspect multi-source agreement or disagreement.
+ */
+export interface AddressPointCandidate {
+	lat: number
+	lon: number
+	source: string
+	placement: string | null
+	/**
+	 * Distance in meters from the resolved place when supplied, or `null`.
+	 */
+	distanceM: number | null
+	/**
+	 * True for the single winning candidate selected by the ranking policy.
+	 */
+	chosen: boolean
+}
 
 /**
  * One exact address-point hit, a real situs coordinate for `(street, number)`
@@ -90,6 +111,16 @@ export interface AddressPointHit {
 	 * How {@link matchedStreet} relates to the query's primary normalized street key.
 	 */
 	streetMatch?: StreetMatchKind
+	/**
+	 * Every candidate row returned by the answering key level, ranked best-first
+	 * with `chosen: true` on the selected row.
+	 */
+	candidates?: readonly AddressPointCandidate[]
+	/**
+	 * Maximum distance in meters from the chosen row to any candidate from a different
+	 * source under the same key, or `null` when fewer than two distinct sources answered.
+	 */
+	sourceDisagreementM?: number | null
 }
 
 /**
@@ -110,6 +141,19 @@ export interface AddressPointLookup {
 		number: string
 		postcode?: string | null
 		locality?: string | null
+		/**
+		 * Additional locality and dependent-locality forms the parse states, tried in order after `locality`.
+		 */
+		localities?: readonly string[]
+		/**
+		 * Resolved Who's On First place IDs for the parse's locality or dependent locality,
+		 * tried against `key_place` when present.
+		 */
+		placeIDs?: readonly number[]
+		/**
+		 * Resolved place coordinate used to break ranking ties by distance when multiple rows share a key.
+		 */
+		near?: { lat: number; lon: number } | null
 		/**
 		 * The parse's `region` and `subregion` spans, for a register whose rows
 		 * contain neither postcode nor locality.

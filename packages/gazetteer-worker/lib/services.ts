@@ -28,6 +28,7 @@ import {
 	WOF_POLYGONS_VERSION,
 } from "mailwoman/browser-runtime/resources"
 
+import { R2AddressPointReader } from "#address-points"
 import { CandidateAutocompleteLookup } from "#autocomplete"
 import { RangePOILookup } from "#poi"
 import { openR2Database, R2ObjectAbsentError, type R2Database, type R2DatabaseStats } from "#r2-database"
@@ -131,6 +132,7 @@ export const GazetteerServices = {
 	candidateLookup: createToken<WOFCandidateTableLookup>("candidate-lookup"),
 	candidateAutocomplete: createToken<CandidateAutocompleteLookup>("candidate-autocomplete"),
 	polygonLookup: createToken<PolygonLookup>("polygon-lookup"),
+	addressPoints: createToken<R2AddressPointReader>("address-points"),
 	streetTable: createToken<RangeStreetTable>("street-table"),
 	osmStreetTable: createToken<RangeStreetTable>("osm-street-table"),
 	osmPOILookup: createToken<RangePOILookup>("osm-poi-lookup"),
@@ -205,6 +207,10 @@ export function createGazetteerScope(env: GazetteerWorkerEnv): ServiceRegistry {
 				await openR2Database(env.OSM_PLACES_BUCKET, OSM_PLACES_DATABASE_KEY, SECONDARY_DATABASE_CACHE),
 				LANDMARK_ROW_LIMIT
 			),
+	})
+
+	scope.define(GazetteerServices.addressPoints, {
+		build: () => new R2AddressPointReader(env.PUBLIC_BUCKET, { databaseOptions: SECONDARY_DATABASE_CACHE }),
 	})
 
 	scope.define(GazetteerServices.streetTable, {

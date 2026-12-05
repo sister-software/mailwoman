@@ -2,90 +2,185 @@
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
 /**
- *   The street tier's per-region extracts, opened by byte ranges for situs and interpolation reads.
+ *   The street tier's manifest-driven address-layer lookups, opened by byte ranges through the
+ *   shared `AddressKeyPointLookup`, with lazy `detail.db` and optional TIGER interpolation fallback.
  */
 
 import { allKeyed } from "@mailwoman/core/async/promises"
-import type { HTTPVFSAddressPointLookup, HTTPVFSInterpolator } from "@mailwoman/resolver-wof-wasm/httpvfs/street"
-import { NATIONAL_STREET_SLUGS, streetExtractURL } from "mailwoman/browser-runtime/resources"
+import type { AddressPointLookup } from "@mailwoman/core/resolver"
+import type {
+	AddressLayerManifestLike,
+	AddressLayerRegionEntry,
+} from "@mailwoman/resolver-wof-sqlite/address/keys/select"
+import type { RangeDatabase } from "@mailwoman/resolver-wof-wasm/httpvfs/database"
+import type { HTTPVFSInterpolator } from "@mailwoman/resolver-wof-wasm/httpvfs/street"
+import { fetchAddressLayerManifest } from "mailwoman/browser-runtime/manifest"
+import {
+	addressLayerFileURL,
+	addressLayerVersionForCountry,
+	streetExtractURL,
+} from "mailwoman/browser-runtime/resources"
 
 /**
- * One region's street lookups, opened together.
+ * One region's street lookups, opened together from its address-layer manifest entry.
  *
- * A national (country) extract has no interpolation table.
+ * `detail.db` and `interp.db` open lazily on first need so single-hit rooftop
+ * queries issue range reads only against `lookup.db`.
  */
 export interface StreetLookups {
-	situs: HTTPVFSAddressPointLookup
-	interp: HTTPVFSInterpolator | null
+	situs: AddressPointLookup
+	interp: Pick<HTTPVFSInterpolator, "find"> | null
 	/**
-	 * Ends the range workers behind both lookups.
+	 * Ends the range workers behind every database this region opened.
 	 */
 	close(): void
 }
 
 /**
- * The count of street extracts Earth holds open at once.
+ * The count of street regions Earth holds open at once.
  *
- * Each extract holds one or two range workers.
- * Each worker keeps its own sqlite-wasm heap and a chunk cache of up to 64 MiB.
- *
- * Two covers a session that moves between neighboring states.
- * Raise it if switching regions shows repeated reopen fetches.
+ * Each region keeps one range-database handle for `lookup.db`, plus optional lazy
+ * handles for `detail.db` and `interp.db` when needed.
  */
 export const OPEN_STREET_EXTRACT_LIMIT = 2
 
+const manifestCache = new Map<string, Promise<AddressLayerManifestLike | null>>()
+
 /**
- * Opens the situs extract for `slug`, and its interpolation extract when the region has one.
+ * Loads and caches a country's address-layer manifest (`addresses/<cc>/<version>/manifest.json`).
  *
- * When one of the pair fails to open, the other is closed before the error propagates,
- * so a retry doesn't leave an orphaned worker behind.
+ * Returns `null` when no address-layer version is pinned for `country` or when the manifest cannot be read.
  */
-export async function openStreetLookups(slug: string, sqliteRuntimeBaseURL: string): Promise<StreetLookups> {
-	const {
-		database: { openEarthRangeDatabase: openRangeDatabase },
-		street: { HTTPVFSAddressPointLookup, HTTPVFSInterpolator },
-		locale: { streetLocaleForCountry },
-	} = await allKeyed({
-		database: import("#runtime/range-database"),
-		street: import("@mailwoman/resolver-wof-wasm/httpvfs/street"),
-		locale: import("@mailwoman/resolver-wof-sqlite/labels/street/locale"),
+export function loadAddressLayerManifest(country: string): Promise<AddressLayerManifestLike | null> {
+	const cc = country.trim().toUpperCase()
+	const version = addressLayerVersionForCountry(cc)
+
+	if (!version) return Promise.resolve(null)
+
+	const key = `${cc}:${version}`
+	const existing = manifestCache.get(key)
+
+	if (existing) return existing
+
+	const loaded = fetchAddressLayerManifest(cc, version).catch((error: unknown) => {
+		console.warn(`[mailwoman earth] address-layer manifest for ${cc} unavailable`, error)
+
+		manifestCache.delete(key)
+
+		return null
 	})
 
-	if (NATIONAL_STREET_SLUGS.has(slug)) {
-		const situsDB = await openRangeDatabase(streetExtractURL(slug, "situs"), sqliteRuntimeBaseURL)
+	manifestCache.set(key, loaded)
 
-		return {
-			// A national extract's slug is its country code.
-			situs: new HTTPVFSAddressPointLookup(situsDB, { streetLocale: streetLocaleForCountry(slug) }),
-			interp: null,
-			close: () => situsDB.close?.(),
-		}
-	}
+	return loaded
+}
 
-	const [situs, interp] = await Promise.allSettled([
-		openRangeDatabase(streetExtractURL(slug, "situs"), sqliteRuntimeBaseURL),
-		openRangeDatabase(streetExtractURL(slug, "interp"), sqliteRuntimeBaseURL),
-	])
+function usInterpolationSlug(country: string, region: AddressLayerRegionEntry): string | null {
+	// country-branch: TIGER range interpolation extracts exist only for United States
+	// subdivisions until the interpolation layer is rekeyed.
+	if (country.trim().toUpperCase() !== "US") return null
 
-	if (situs.status === "rejected" || interp.status === "rejected") {
-		if (situs.status === "fulfilled") {
-			situs.value.close?.()
-		}
+	const match = /^US-([A-Z]{2})$/iu.exec(region.subdivision ?? "")
 
-		if (interp.status === "fulfilled") {
-			interp.value.close?.()
-		}
+	return match?.[1]?.toLowerCase() ?? null
+}
 
-		throw situs.status === "rejected" ? situs.reason : (interp as PromiseRejectedResult).reason
-	}
+/**
+ * Opens the manifest-listed `lookup.db` for `region` through the shared `AddressKeyPointLookup`,
+ * opening `detail.db` and TIGER `interp.db` lazily only when a lookup needs them.
+ */
+export async function openStreetLookups(
+	country: string,
+	region: AddressLayerRegionEntry,
+	sqliteRuntimeBaseURL: string
+): Promise<StreetLookups> {
+	const {
+		database: { openEarthRangeDatabase: openRangeDatabase },
+		keys: { AddressKeyPointLookup },
+		street: { HTTPVFSInterpolator },
+	} = await allKeyed({
+		database: import("#runtime/range-database"),
+		keys: import("@mailwoman/resolver-wof-sqlite/address/keys/point-lookup"),
+		street: import("@mailwoman/resolver-wof-wasm/httpvfs/street"),
+	})
+
+	const lookupDB = await openRangeDatabase(addressLayerFileURL(region.lookup.path), sqliteRuntimeBaseURL)
+	let closed = false
+	let detailDB: RangeDatabase | null = null
+	let interpDB: RangeDatabase | null = null
+	let interpPromise: Promise<HTTPVFSInterpolator | null> | null = null
+
+	const openDetail = region.detail?.path
+		? async (): Promise<RangeDatabase | null> => {
+				if (closed) return null
+
+				if (detailDB) return detailDB
+
+				try {
+					const db = await openRangeDatabase(addressLayerFileURL(region.detail!.path), sqliteRuntimeBaseURL)
+
+					if (closed) {
+						db.close?.()
+
+						return null
+					}
+
+					detailDB = db
+
+					return db
+				} catch (error) {
+					console.warn(`[mailwoman earth] detail.db for ${region.region} unavailable`, error)
+
+					return null
+				}
+			}
+		: null
+
+	const situs = new AddressKeyPointLookup(lookupDB, {
+		country,
+		detail: openDetail,
+	})
+
+	const interpSlug = usInterpolationSlug(country, region)
+
+	const interp: Pick<HTTPVFSInterpolator, "find"> | null = interpSlug
+		? {
+				async find(query) {
+					if (closed) return null
+
+					interpPromise ??= openRangeDatabase(streetExtractURL(interpSlug, "interp"), sqliteRuntimeBaseURL)
+						.then((db) => {
+							if (closed) {
+								db.close?.()
+
+								return null
+							}
+
+							interpDB = db
+
+							return new HTTPVFSInterpolator(db)
+						})
+						.catch((error: unknown) => {
+							console.warn(`[mailwoman earth] interpolation extract for ${interpSlug} unavailable`, error)
+
+							return null
+						})
+
+					const loaded = await interpPromise
+
+					return loaded ? loaded.find(query) : null
+				},
+			}
+		: null
 
 	return {
-		// A slug outside the national set is a United States state's.
-		situs: new HTTPVFSAddressPointLookup(situs.value, { streetLocale: streetLocaleForCountry("US") }),
-		interp: new HTTPVFSInterpolator(interp.value),
+		situs,
+		interp,
 		close: () => {
-			situs.value.close?.()
-			interp.value.close?.()
+			closed = true
+			lookupDB.close?.()
+			detailDB?.close?.()
+			interpDB?.close?.()
 		},
 	}
 }

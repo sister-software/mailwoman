@@ -144,6 +144,40 @@ export async function applyAddressPoint(
 	const region = firstOfTag(roots, "region")?.value.trim()
 	const subregion = firstOfTag(roots, "subregion")?.value.trim()
 
+	const localities: string[] = []
+	const seenLocalities = new Set<string>()
+	const placeIDs: number[] = []
+	const seenPlaceIDs = new Set<number>()
+	let near: { lat: number; lon: number } | null = null
+
+	for (const tag of ["dependent_locality", "locality"] as const) {
+		for (const node of walkNodes(roots)) {
+			if (node.tag !== tag) continue
+
+			const value = node.value.trim()
+
+			if (value && !seenLocalities.has(value)) {
+				seenLocalities.add(value)
+				localities.push(value)
+			}
+
+			const wofID = wofIDFromPlaceID(node.placeID ?? null)
+
+			if (wofID != null && !seenPlaceIDs.has(wofID)) {
+				seenPlaceIDs.add(wofID)
+				placeIDs.push(wofID)
+			}
+
+			if (!near && node.lat != null && node.lon != null) {
+				near = { lat: node.lat, lon: node.lon }
+			}
+		}
+	}
+
+	if (localityNode?.lat != null && localityNode.lon != null) {
+		near = { lat: localityNode.lat, lon: localityNode.lon }
+	}
+
 	if (!pairs.length) return
 
 	if (pairs.some((pair) => pair.street.metadata?.["resolution_tier"] === "address_point")) return
@@ -187,6 +221,9 @@ export async function applyAddressPoint(
 			number: pair.houseNumber.value,
 			postcode: postcode ?? null,
 			locality: locality ?? null,
+			...(localities.length ? { localities } : {}),
+			...(placeIDs.length ? { placeIDs } : {}),
+			...(near ? { near } : {}),
 			region: region ?? null,
 			subregion: subregion ?? null,
 			bbox,
@@ -211,6 +248,7 @@ export async function applyAddressPoint(
 					number: pair.houseNumber.value,
 					postcode: postcode ?? null,
 					locality: name,
+					...(near ? { near } : {}),
 					region: region ?? null,
 					subregion: subregion ?? null,
 					bbox,
@@ -245,6 +283,7 @@ export async function applyAddressPoint(
 			...(hit.numberMatch != null ? { number_match: hit.numberMatch } : {}),
 			...(hit.matchedStreet != null ? { matched_street: hit.matchedStreet } : {}),
 			...(hit.streetMatch != null ? { street_match: hit.streetMatch } : {}),
+			...(hit.sourceDisagreementM != null ? { source_disagreement_m: hit.sourceDisagreementM } : {}),
 		},
 		resolution_tier: "address_point",
 		...(ancestorLocality ? { address_point_ancestor_locality: ancestorLocality } : {}),

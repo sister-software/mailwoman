@@ -2,110 +2,29 @@
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
 /**
- * Street-level (situs and interpolation) lookups over a range-read database, the browser twins
- * of `@mailwoman/resolver-wof-sqlite`'s `AddressPointSqliteLookup` and `StreetInterpolator`.
+ * Street-level resolution helpers over a range-read database.
  *
- * They run the same SQL and shared normalizers as the node classes, async over a {@link RangeDatabase}.
- * `HTTPVFSInterpolator` must keep its parity preference and range scoping in
- * lockstep with `StreetInterpolator`.
+ * Exact address-point lookups run through `@mailwoman/resolver-wof-sqlite/address/keys/point-lookup`'s
+ * `AddressKeyPointLookup` directly over a {@link RangeDatabase} (which satisfies `AddressStatementRunner`).
+ * TIGER range interpolation stays here in `HTTPVFSInterpolator` until the interpolation layer is rekeyed.
+ *
+ * It must keep its parity preference and range scoping in lockstep with `StreetInterpolator`.
  */
 
 import { memoizeResettable } from "@mailwoman/core/async/memoize"
+import type { AddressPointLookup } from "@mailwoman/core/resolver"
 import { parseJSONStrict } from "@mailwoman/core/values/json"
-import {
-	canonicalizeRouteKey,
-	normalizeLocalityForKey,
-	normalizeStreetForKey,
-	normalizeStreetForKeyLocale,
-	streetKeyRulesOf,
-	type StreetLocale,
-	stripArrondissement,
-} from "@mailwoman/resolver-wof-sqlite/labels/street/normalize"
+import { canonicalizeRouteKey, normalizeStreetForKey } from "@mailwoman/resolver-wof-sqlite/labels/street/normalize"
+import { type LatLonBounds, latLonBoundsContain } from "@mailwoman/spatial/bbox"
 import { clampFraction, pointAlong } from "@mailwoman/spatial/polyline"
 
 import { type RangeDatabase, tableExists } from "#httpvfs/database"
-
-const ADDRESS_POINT_BY_POSTCODE =
-	"SELECT lat, lon, source, release FROM address_point WHERE postcode = ? AND street_norm = ? AND number = ? LIMIT 1"
-
-const ADDRESS_POINT_BY_LOCALITY =
-	"SELECT lat, lon, source, release FROM address_point WHERE locality_norm = ? AND street_norm = ? AND number = ? LIMIT 1"
 
 const SEGMENT_COLUMNS = "from_hn, to_hn, min_hn, max_hn, parity, postcode, geometry, source, release"
 
 const SEGMENTS_BY_POSTCODE = `SELECT ${SEGMENT_COLUMNS} FROM street_segment WHERE postcode = ? AND street_norm = ? AND min_hn <= ? AND max_hn >= ?`
 
 const SEGMENTS_BY_STREET = `SELECT ${SEGMENT_COLUMNS} FROM street_segment WHERE street_norm = ? AND min_hn <= ? AND max_hn >= ?`
-
-export interface StreetPointHit {
-	lat: number
-	lon: number
-	source: string
-	release: string
-}
-
-/**
- * Exact situs point, the async twin of `AddressPointSqliteLookup`.
- *
- * Postcode scope first, locality fallback.
- */
-export class HTTPVFSAddressPointLookup {
-	readonly #database: RangeDatabase
-	/**
-	 * One memoized query to confirm the extract includes `address_point`, graceful on a tableless extract.
-	 */
-	readonly #hasTable: () => Promise<boolean>
-	readonly #locale: StreetLocale
-
-	/**
-	 * `streetLocale` must match the extract's build locale (the node class's interface).
-	 */
-	constructor(database: RangeDatabase, opts: { streetLocale: StreetLocale }) {
-		this.#database = database
-		this.#hasTable = memoizeResettable(() => tableExists(database, "address_point"))
-		this.#locale = opts.streetLocale
-	}
-
-	async find(query: {
-		street: string
-		number: string
-		postcode?: string | null
-		locality?: string | null
-	}): Promise<StreetPointHit | null> {
-		if (!(await this.#hasTable())) return null
-		const streetNorm = normalizeStreetForKeyLocale(query.street, this.#locale)
-		const number = query.number.trim().toLowerCase()
-
-		if (!streetNorm || !number) return null
-
-		let rows: StreetPointHit[] = []
-
-		if (query.postcode) {
-			rows = await this.#database.query<StreetPointHit>(ADDRESS_POINT_BY_POSTCODE, [
-				query.postcode.trim(),
-				streetNorm,
-				number,
-			])
-		}
-
-		if (!rows.length && query.locality) {
-			// The node class reads the same rule, so the two readers key an arrondissement commune alike.
-			const written = normalizeLocalityForKey(query.locality)
-
-			const localityKey = streetKeyRulesOf(this.#locale).arrondissementAtBaseCity
-				? stripArrondissement(written)
-				: written
-
-			rows = await this.#database.query<StreetPointHit>(ADDRESS_POINT_BY_LOCALITY, [localityKey, streetNorm, number])
-		}
-
-		const r = rows[0]
-
-		if (!r) return null
-
-		return { lat: Number(r.lat), lon: Number(r.lon), source: String(r.source), release: String(r.release) }
-	}
-}
 
 export interface StreetInterpHit {
 	lat: number
@@ -205,18 +124,36 @@ export interface StreetResolution {
 	 * and `uncertaintyM` times the region factor for interpolation.
 	 */
 	uncertaintyM: number
+	/**
+	 * Wire source identifier of the winning row, when reported.
+	 */
+	source?: string
+	/**
+	 * Maximum cross-source distance in meters when multiple sources answered the same key.
+	 */
+	sourceDisagreementM?: number | null
 }
 
 /**
- * Structural shapes so this is testable with stubs (and decoupled from the lookup classes above).
+ * Inputs for {@linkcode resolveStreet}.
  */
-interface SitusLike {
-	find(q: {
-		street: string
-		number: string
-		postcode?: string | null
-		locality?: string | null
-	}): Promise<{ lat: number; lon: number } | null>
+export interface StreetResolveQuery {
+	street: string | null
+	houseNumber: string | null
+	postcode?: string | null
+	locality?: string | null
+	localities?: readonly string[]
+	region?: string | null
+	subregion?: string | null
+	placeIDs?: readonly number[]
+	bbox?: LatLonBounds | null
+	near?: { lat: number; lon: number } | null
+	/**
+	 * Ancestor settlement names (nearest first) retried when the stated locality misses
+	 * and `extent` bounds the resolved locality so a namesake street elsewhere is refused.
+	 */
+	ancestorLocalities?: readonly string[]
+	extent?: LatLonBounds | null
 }
 
 interface InterpLike {
@@ -224,43 +161,88 @@ interface InterpLike {
 		street: string
 		number: string
 		postcode?: string | null
-	}): Promise<{ lat: number; lon: number; uncertaintyM: number } | null>
+	}): Promise<{ lat: number; lon: number; uncertaintyM: number; source?: string } | null>
 }
 
 /**
- * Street tier: exact situs point first (10 m floor), then tiger interpolation (calibrated radius),
- * else null so the caller falls back to the admin cascade ({@link runCascade}).
+ * Street tier: exact address point first (10 m floor), with ancestor-locality retry
+ * when `ancestorLocalities` and `extent` are supplied, then TIGER interpolation
+ * (calibrated radius), else `null` so the caller falls back to the admin cascade.
  *
- * The tier order mirrors the node `geocode-core` path (address_point, then interpolated, then admin),
- * async on the main thread.
- * `interpRadiusCalibration` is the per-region conformal factor
- * (`data/calibration/interp-radius-conformal.json`) with a default of 1.95,
- * the conservative national default where under-coverage is the harmful error.
+ * The tier order and ancestor-locality retry mirror `applyAddressPoint` in `@mailwoman/resolver`,
+ * running async over the shared `AddressKeyPointLookup` on the browser or Worker runtime.
  */
 export async function resolveStreet(
-	street: string | null,
-	houseNumber: string | null,
-	postcode: string | null,
-	locality: string | null,
-	situs: SitusLike | null,
+	query: StreetResolveQuery,
+	situs: Pick<AddressPointLookup, "find"> | null,
 	interp: InterpLike | null,
 	interpRadiusCalibration = 1.95
 ): Promise<StreetResolution | null> {
-	const st = (street ?? "").trim()
-	const num = (houseNumber ?? "").trim()
+	const st = (query.street ?? "").trim()
+	const num = (query.houseNumber ?? "").trim()
 
 	if (!st || !num) return null
 
 	if (situs) {
-		const hit = await situs.find({ street: st, number: num, postcode, locality })
+		const hit = await situs.find({
+			street: st,
+			number: num,
+			postcode: query.postcode ?? null,
+			locality: query.locality ?? null,
+			...(query.localities?.length ? { localities: query.localities } : {}),
+			...(query.region ? { region: query.region } : {}),
+			...(query.subregion ? { subregion: query.subregion } : {}),
+			...(query.placeIDs?.length ? { placeIDs: query.placeIDs } : {}),
+			...(query.near ? { near: query.near } : {}),
+			bbox: query.bbox ?? null,
+		})
 
 		if (hit && !(hit.lat === 0 && hit.lon === 0)) {
-			return { lat: hit.lat, lon: hit.lon, tier: "address_point", uncertaintyM: 10 }
+			return {
+				lat: hit.lat,
+				lon: hit.lon,
+				tier: "address_point",
+				uncertaintyM: 10,
+				source: hit.source,
+				...(hit.sourceDisagreementM !== undefined ? { sourceDisagreementM: hit.sourceDisagreementM } : {}),
+			}
+		}
+
+		if (query.extent && query.ancestorLocalities?.length) {
+			for (const ancestorName of query.ancestorLocalities) {
+				const candidate = await situs.find({
+					street: st,
+					number: num,
+					postcode: query.postcode ?? null,
+					locality: ancestorName,
+					...(query.region ? { region: query.region } : {}),
+					...(query.subregion ? { subregion: query.subregion } : {}),
+					...(query.near ? { near: query.near } : {}),
+					bbox: query.bbox ?? null,
+				})
+
+				if (
+					candidate &&
+					!(candidate.lat === 0 && candidate.lon === 0) &&
+					latLonBoundsContain(query.extent, candidate.lat, candidate.lon)
+				) {
+					return {
+						lat: candidate.lat,
+						lon: candidate.lon,
+						tier: "address_point",
+						uncertaintyM: 10,
+						source: candidate.source,
+						...(candidate.sourceDisagreementM !== undefined
+							? { sourceDisagreementM: candidate.sourceDisagreementM }
+							: {}),
+					}
+				}
+			}
 		}
 	}
 
 	if (interp) {
-		const hit = await interp.find({ street: st, number: num, postcode })
+		const hit = await interp.find({ street: st, number: num, postcode: query.postcode ?? null })
 
 		if (hit && !(hit.lat === 0 && hit.lon === 0)) {
 			return {
@@ -268,6 +250,7 @@ export async function resolveStreet(
 				lon: hit.lon,
 				tier: "interpolated",
 				uncertaintyM: Math.round(hit.uncertaintyM * interpRadiusCalibration),
+				...(hit.source ? { source: hit.source } : {}),
 			}
 		}
 	}

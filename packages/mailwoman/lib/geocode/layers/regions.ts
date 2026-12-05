@@ -12,9 +12,7 @@
  *   The address layer's manifests are the source for every country that has one.
  */
 
-import { matchSubdivision, matchSubdivisionIn } from "@mailwoman/codex/country/subdivision"
 import type { AddressTree } from "@mailwoman/core/decoder"
-import { walkNodes } from "@mailwoman/core/decoder"
 import { pathExists } from "@mailwoman/core/fs/readers/stat"
 import type {
 	AddressPointLookup,
@@ -24,6 +22,7 @@ import type {
 	RegionLayerDatabase,
 } from "@mailwoman/core/resolver"
 import type { AddressLayerCountryManifest } from "@mailwoman/resolver-wof-sqlite/address/keys/layout"
+import { subdivisionOfResolvedTree } from "@mailwoman/resolver-wof-sqlite/address/keys/select"
 import type { StreetLocale } from "@mailwoman/resolver-wof-sqlite/labels/street/normalize"
 import { resolvePath, type PathBuilderLike } from "path-ts"
 
@@ -48,39 +47,7 @@ export type RegionDatabaseResolver = (subdivision: string | null) => RegionDatab
  * A null answer leaves the per-region address-point and interpolation tiers out of the query.
  */
 export function regionSubdivisionOfTree(tree: AddressTree): string | null {
-	let regionValue: string | null = null
-	let regionResolverName: string | null = null
-	let resolvedCountry: string | null = null
-
-	for (const node of walkNodes(tree.roots)) {
-		if (node.tag === "region" && !regionValue) {
-			regionValue = node.value.trim() || null
-			regionResolverName = (node.metadata?.["resolver_name"] as string | null) ?? null
-		}
-
-		if (!resolvedCountry) {
-			const stamped = (node.metadata?.["resolver_country"] as string | null)?.trim()
-
-			if (stamped) {
-				resolvedCountry = stamped.toUpperCase()
-			}
-		}
-	}
-
-	for (const candidate of [regionValue, regionResolverName]) {
-		if (!candidate) continue
-
-		const token = candidate.trim()
-		const match = resolvedCountry ? matchSubdivisionIn(resolvedCountry, token) : matchSubdivision(token)
-
-		if (match) return `${match.country}-${match.code}`
-
-		// A two-letter value is a code, and a code no table holds is the tree's answer.
-		// The resolved name is read only for a value that isn't a code.
-		if (/^[A-Za-z]{2}$/.test(token)) return null
-	}
-
-	return null
+	return subdivisionOfResolvedTree(tree.roots)
 }
 
 /**

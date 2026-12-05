@@ -14,8 +14,18 @@
 import { cloudflareTest } from "@cloudflare/vitest-plugin"
 import { readLocalBuffer } from "@mailwoman/core/fs/readers"
 import { temporaryDirectory } from "@mailwoman/core/fs/temporary"
+import { LayerFreshnessPolicy, LayerTier } from "@mailwoman/core/layers"
+import { stringifyJSON } from "@mailwoman/core/values/json"
+import { buildAddressLayer } from "@mailwoman/resolver-wof-sqlite/address/keys/build"
+import { localAddressStatementRunner } from "@mailwoman/resolver-wof-sqlite/address/keys/local-runner"
+import { AddressKeyPointLookup } from "@mailwoman/resolver-wof-sqlite/address/keys/point-lookup"
+import { AddressNameForm, type AddressRecord } from "@mailwoman/resolver-wof-sqlite/address/record"
 import type { CandidateDatabase } from "@mailwoman/resolver-wof-sqlite/candidate/schema"
-import { normalizeStreetForKey } from "@mailwoman/resolver-wof-sqlite/labels/street/normalize"
+import {
+	canonicalizeRouteKey,
+	normalizeLocalityForKey,
+	normalizeStreetForKey,
+} from "@mailwoman/resolver-wof-sqlite/labels/street/normalize"
 import { STREET_TABLE_DDL } from "@mailwoman/resolver-wof-sqlite/labels/street/table"
 import { DatabaseClient } from "@mailwoman/sqlite/client"
 import { defineConfig } from "vitest/config"
@@ -168,6 +178,136 @@ async function buildFixture(sql: string): Promise<string> {
 	return (await readLocalBuffer(path)).toString("base64")
 }
 
+async function buildAddressLayerFixture(): Promise<{
+	lookupBase64: string
+	detailBase64: string
+	expectedAnswersJSON: string
+}> {
+	const makeRecord = (
+		number: string,
+		streetRaw: string,
+		postcode: string | null,
+		locality: string | null,
+		lat: number,
+		lon: number,
+		overrides: Partial<Pick<AddressRecord, "source" | "placement" | "authority">> = {}
+	): AddressRecord => {
+		const streetKey = normalizeStreetForKey(streetRaw)
+
+		return {
+			source: overrides.source ?? "usgov-nad",
+			sourceRecordID: `${overrides.source ?? "nad"}-${streetRaw}-${number}-${lat}`,
+			country: "US",
+			subdivision: "US-WI",
+			number,
+			unit: null,
+			streetRaw,
+			streetKey,
+			routeKey: canonicalizeRouteKey(streetKey),
+			postcode,
+			names: locality
+				? [
+						{
+							level: "locality",
+							form: AddressNameForm.Written,
+							value: locality,
+							key: normalizeLocalityForKey(locality),
+						},
+					]
+				: [],
+			adminCode: null,
+			lat,
+			lon,
+			placement: overrides.placement ?? null,
+			authority: overrides.authority ?? null,
+		}
+	}
+
+	async function* stream(records: AddressRecord[]) {
+		yield* records
+	}
+
+	await using directory = await temporaryDirectory("gazetteer-worker-address-layer-")
+	const lookupPath = directory.path("lookup.db")
+	const detailPath = directory.path("detail.db")
+
+	await buildAddressLayer({
+		records: stream([
+			makeRecord("1140", "11th Ave", "54304", "Green Bay", 44.5042, -88.0468, {
+				source: "usgov-nad",
+				placement: "Structure - Rooftop",
+				authority: "co.brown.wi.us",
+			}),
+			makeRecord("1140", "11th Ave", "54304", "Green Bay", 44.5049, -88.0471, {
+				source: "overture:OpenAddresses/WI",
+				placement: "Parcel",
+			}),
+			makeRecord("6840", "Blanchard St", null, "Wauwatosa", 43.0508, -88.001),
+		]),
+		sources: new Map([
+			["usgov-nad", { license: "public-domain", authority: "co.brown.wi.us" }],
+			["overture:OpenAddresses/WI", { license: "CC-BY-4.0", authority: null }],
+		]),
+		manifest: {
+			name: "addresses-us-wi",
+			version: "2026-11-21",
+			tier: LayerTier.Shipped,
+			license: "LicenseRef-US-Mixed",
+			attribution: null,
+			source: "fixture",
+			sourceVintage: "test",
+			buildCmd: "vitest",
+			buildSHA: "0000000",
+			freshnessPolicy: LayerFreshnessPolicy.Sealed,
+			createdAt: "2026-11-21T00:00:00Z",
+		},
+		lookupPath,
+		detailPath,
+	})
+
+	using lookupDB = new DatabaseClient<unknown>(lookupPath, { readOnly: true })
+	using detailDB = new DatabaseClient<unknown>(detailPath, { readOnly: true })
+
+	const nodeLookup = new AddressKeyPointLookup(localAddressStatementRunner(lookupDB), {
+		country: "US",
+		detail: localAddressStatementRunner(detailDB),
+	})
+
+	const queries = [
+		{
+			street: "11th Avenue",
+			number: "1140",
+			postcode: "54304",
+			locality: "Green Bay",
+			near: { lat: 44.504, lon: -88.046 },
+			bbox: null,
+		},
+		{
+			street: "11th Ave",
+			number: "1140A",
+			postcode: "54304",
+			bbox: null,
+		},
+		{
+			street: "Blanchard Street",
+			number: "6840",
+			locality: "Wauwatosa",
+			near: { lat: 43.05, lon: -88 },
+			bbox: null,
+		},
+	] as const
+
+	const expected = await Promise.all(queries.map((query) => nodeLookup.find(query)))
+
+	return {
+		lookupBase64: (await readLocalBuffer(lookupPath)).toString("base64"),
+		detailBase64: (await readLocalBuffer(detailPath)).toString("base64"),
+		expectedAnswersJSON: stringifyJSON(expected),
+	}
+}
+
+const addressLayerFixture = await buildAddressLayerFixture()
+
 export default defineConfig({
 	plugins: [
 		cloudflareTest({
@@ -181,6 +321,9 @@ export default defineConfig({
 					STREET_FIXTURE_BASE64: await buildFixture(STREET_FIXTURE_SQL),
 					OSM_STREET_FIXTURE_BASE64: await buildFixture(OSM_STREET_FIXTURE_SQL),
 					OSM_POI_FIXTURE_BASE64: await buildFixture(OSM_POI_FIXTURE_SQL),
+					ADDRESS_LOOKUP_FIXTURE_BASE64: addressLayerFixture.lookupBase64,
+					ADDRESS_DETAIL_FIXTURE_BASE64: addressLayerFixture.detailBase64,
+					ADDRESS_EXPECTED_JSON: addressLayerFixture.expectedAnswersJSON,
 				},
 			},
 		}),

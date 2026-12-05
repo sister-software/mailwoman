@@ -3,10 +3,13 @@
 
 import { temporaryDirectory } from "@mailwoman/core/fs/temporary"
 import { LayerFreshnessPolicy, LayerTier } from "@mailwoman/core/layers"
-import { describe, expect, it } from "vitest"
+import { DatabaseClient } from "@mailwoman/sqlite/client"
+import { describe, expect, it, vi } from "vitest"
 
 import { buildAddressLayer } from "#address/keys/build"
+import { localAddressStatementRunner } from "#address/keys/local-runner"
 import { openAddressLayerLookup } from "#address/keys/open"
+import { AddressKeyPointLookup } from "#address/keys/point-lookup"
 import { AddressNameForm, type AddressRecord } from "#address/record"
 import { canonicalizeRouteKey, normalizeLocalityForKey, normalizeStreetForKey } from "#labels/street/normalize"
 
@@ -15,13 +18,14 @@ function record(
 	postcode: string | null,
 	locality: string | null,
 	lat: number,
-	unit: string | null = null
+	unit: string | null = null,
+	overrides: Partial<Pick<AddressRecord, "source" | "placement" | "authority" | "lon">> = {}
 ): AddressRecord {
 	const streetKey = normalizeStreetForKey("Main St")
 
 	return {
-		source: "usgov-nad",
-		sourceRecordID: `nad-${number}-${lat}-${unit ?? "base"}`,
+		source: overrides.source ?? "usgov-nad",
+		sourceRecordID: `${overrides.source ?? "nad"}-${number}-${lat}-${unit ?? "base"}-${overrides.placement ?? "none"}`,
 		country: "US",
 		subdivision: "US-WI",
 		number,
@@ -35,9 +39,9 @@ function record(
 			: [],
 		adminCode: null,
 		lat,
-		lon: -88,
-		placement: null,
-		authority: null,
+		lon: overrides.lon ?? -88,
+		placement: overrides.placement ?? null,
+		authority: overrides.authority ?? null,
 	}
 }
 
@@ -86,6 +90,17 @@ describe("openAddressLayerLookup", () => {
 			numberMatch: "written",
 			matchedStreet: "main street",
 			streetMatch: "written",
+			candidates: [
+				{
+					lat: 43.6,
+					lon: -88,
+					source: "usgov-nad",
+					placement: null,
+					distanceM: null,
+					chosen: true,
+				},
+			],
+			sourceDisagreementM: null,
 		})
 
 		expect(await lookup.find({ street: "Main Street", number: "10A", postcode: "53001", bbox: null })).toMatchObject({
@@ -209,5 +224,84 @@ describe("openAddressLayerLookup", () => {
 		expect(await lookup.find({ street: "Main St", number: "1320", postcode: "24201", bbox: null })).toMatchObject({
 			lat: 36.6002,
 		})
+	})
+
+	it("ranks multi-source candidates by publisher rank, placement, and distance, and opens detail.db lazily", async () => {
+		await using dir = await temporaryDirectory("address-point-ranking-")
+
+		await buildAddressLayer({
+			records: stream([
+				record("100", "53211", "Milwaukee", 43.0715, null, {
+					source: "overture:OpenAddresses/WI",
+					placement: "Structure - Rooftop",
+				}),
+				record("100", "53211", "Milwaukee", 43.0702, null, {
+					source: "usgov-nad",
+					placement: "Parcel",
+					authority: "co.milwaukee.wi.us",
+				}),
+				record("200", "53211", "Milwaukee", 43.08, null, {
+					source: "usgov-nad",
+					placement: "Structure - Rooftop",
+				}),
+			]),
+			sources: new Map([
+				["overture:OpenAddresses/WI", { license: "CC-BY-4.0", authority: null }],
+				["usgov-nad", { license: "public-domain", authority: "co.milwaukee.wi.us" }],
+			]),
+			manifest: {
+				name: "addresses-us-wi",
+				version: "2026-11-21",
+				tier: LayerTier.Shipped,
+				license: "CC0-1.0",
+				attribution: null,
+				source: "fixture",
+				sourceVintage: "test",
+				buildCmd: "vitest",
+				buildSHA: "0000000",
+				freshnessPolicy: LayerFreshnessPolicy.Sealed,
+				createdAt: "2026-11-21T00:00:00Z",
+			},
+			lookupPath: dir.path("lookup.db"),
+			detailPath: dir.path("detail.db"),
+		})
+
+		using lookupDB = new DatabaseClient<unknown>(dir.path("lookup.db"), { readOnly: true })
+		using detailDB = new DatabaseClient<unknown>(dir.path("detail.db"), { readOnly: true })
+		const openDetail = vi.fn(async () => localAddressStatementRunner(detailDB))
+
+		const lookup = new AddressKeyPointLookup(localAddressStatementRunner(lookupDB), {
+			country: "US",
+			detail: openDetail,
+		})
+
+		// Single-hit scoped lookup ends at lookup.db and never opens detail.db.
+		const single = await lookup.find({ street: "Main St", number: "200", postcode: "53211", bbox: null })
+
+		expect(single?.lat).toBe(43.08)
+		expect(openDetail).not.toHaveBeenCalled()
+
+		// Multi-hit key opens detail.db once, ranks usgov-nad ahead of overture, and reports both candidates.
+		const multi = await lookup.find({
+			street: "Main St",
+			number: "100",
+			postcode: "53211",
+			near: { lat: 43.07, lon: -88 },
+			bbox: null,
+		})
+
+		expect(openDetail).toHaveBeenCalledTimes(1)
+		expect(multi?.source).toBe("usgov-nad")
+		expect(multi?.lat).toBe(43.0702)
+		expect(multi?.candidates).toHaveLength(2)
+		expect(multi?.candidates?.[0]).toMatchObject({ source: "usgov-nad", placement: "Parcel", chosen: true })
+
+		expect(multi?.candidates?.[1]).toMatchObject({
+			source: "overture:OpenAddresses/WI",
+			placement: "Structure - Rooftop",
+			chosen: false,
+		})
+
+		expect(multi?.sourceDisagreementM).toBeGreaterThan(100)
 	})
 })

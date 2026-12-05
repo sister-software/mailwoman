@@ -85,6 +85,7 @@ export type {
 export { NUMBER_MATCH_KINDS, STREET_MATCH_KINDS } from "#resolver/lookup-types"
 
 export type {
+	AddressPointCandidate,
 	AddressPointHit,
 	AddressPointLookup,
 	InterpolatedPointHit,

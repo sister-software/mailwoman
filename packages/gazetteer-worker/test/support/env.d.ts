@@ -41,6 +41,18 @@ declare global {
 			 * The fixture OpenStreetMap POI database, base64-encoded.
 			 */
 			OSM_POI_FIXTURE_BASE64: string
+			/**
+			 * The fixture address-layer lookup.db, base64-encoded.
+			 */
+			ADDRESS_LOOKUP_FIXTURE_BASE64: string
+			/**
+			 * The fixture address-layer detail.db, base64-encoded.
+			 */
+			ADDRESS_DETAIL_FIXTURE_BASE64: string
+			/**
+			 * JSON array of expected Node `AddressKeyPointLookup` answers for cross-runtime parity assertions.
+			 */
+			ADDRESS_EXPECTED_JSON: string
 		}
 
 		interface GlobalProps {

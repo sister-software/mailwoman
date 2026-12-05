@@ -42,7 +42,7 @@ test.describe("Demo — street tier (#377)", () => {
 		let rangeReads = 0
 
 		page.on("response", (res) => {
-			if (!res.url().includes("/street/us/dc/situs.db")) return
+			if (!res.url().includes("/addresses/us-dc/") && !res.url().includes("/street/us/dc/situs.db")) return
 
 			// A HEAD response reports the full file size in `content-length` but has no body, so only GET counts.
 			if (res.request().method() !== "GET") return

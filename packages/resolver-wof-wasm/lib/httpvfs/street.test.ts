@@ -2,43 +2,42 @@
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
 /**
- *   Unit tests for the demo's street tier: the httpvfs situs/interp lookups
- *   (HTTPVFSAddressPointLookup, HTTPVFSInterpolator) against a node:sqlite-backed stub of
- *   the range-read database handle, plus `resolveStreet`'s tier ordering with stub lookups.
- *
- *   Synthetic in-memory extracts — no $MAILWOMAN_DATA_ROOT dependency, CI-safe.
- *   Integration against real extracts is the docs site's street-tier browser spec.
+ *   Unit tests for the browser street tier:
+ *   1. Cross-runtime parity of `AddressKeyPointLookup` over Node `DatabaseClient`
+ *      (`localAddressStatementRunner`) and browser `RangeDatabase` (`stubRangeDatabase`)
+ *      against one built `lookup.db` / `detail.db` fixture.
+ *   2. `HTTPVFSInterpolator` against a range-read stub.
+ *   3. `resolveStreet` tier ordering and ancestor-locality retry bounded by extent.
  */
 
+import { temporaryDirectory } from "@mailwoman/core/fs/temporary"
+import { LayerFreshnessPolicy, LayerTier } from "@mailwoman/core/layers"
+import type { AddressPointLookup } from "@mailwoman/core/resolver"
 import { stringifyJSON } from "@mailwoman/core/values/json"
 import type { AddressPointDatabase } from "@mailwoman/resolver-wof-sqlite/address"
-import { streetLocaleForCountry } from "@mailwoman/resolver-wof-sqlite/labels/street/locale"
+import { buildAddressLayer } from "@mailwoman/resolver-wof-sqlite/address/keys/build"
+import { localAddressStatementRunner } from "@mailwoman/resolver-wof-sqlite/address/keys/local-runner"
+import { AddressKeyPointLookup } from "@mailwoman/resolver-wof-sqlite/address/keys/point-lookup"
+import { AddressNameForm, type AddressRecord } from "@mailwoman/resolver-wof-sqlite/address/record"
+import {
+	canonicalizeRouteKey,
+	normalizeLocalityForKey,
+	normalizeStreetForKey,
+} from "@mailwoman/resolver-wof-sqlite/labels/street/normalize"
 import { DatabaseClient } from "@mailwoman/sqlite/client"
 import { describe, expect, test } from "vitest"
 
-import { HTTPVFSAddressPointLookup, HTTPVFSInterpolator, resolveStreet } from "#httpvfs/street"
+import { HTTPVFSInterpolator, resolveStreet } from "#httpvfs/street"
 import { registerOpenDatabases, stubRangeDatabase, trackDatabase } from "#test/range-database-stub"
 
 registerOpenDatabases()
 
 function db(setup: (d: DatabaseClient<AddressPointDatabase>) => void): DatabaseClient<AddressPointDatabase> {
 	const d = DatabaseClient.temp<AddressPointDatabase>()
+
 	setup(d)
 
 	return trackDatabase(d)
-}
-
-function situsDB(): DatabaseClient<AddressPointDatabase> {
-	return db((d) => {
-		d.exec(
-			"CREATE TABLE address_point(street_norm TEXT, street_key TEXT, number TEXT, unit TEXT, postcode TEXT, locality_norm TEXT, street_raw TEXT, lat REAL, lon REAL, source TEXT, release TEXT)"
-		)
-
-		// street_norm is the shared normalizer output; "Main St" → "main street".
-		d.prepare(
-			"INSERT INTO address_point(street_norm, number, postcode, locality_norm, lat, lon, source, release) VALUES(?,?,?,?,?,?,?,?)"
-		).run("main street", "100", "10001", "new york", 40.75, -73.99, "overture:test", "2026-05-20.0")
-	})
 }
 
 function interpDB(): DatabaseClient<AddressPointDatabase> {
@@ -66,26 +65,146 @@ function interpDB(): DatabaseClient<AddressPointDatabase> {
 	})
 }
 
-const US = { streetLocale: streetLocaleForCountry("US") }
+function fixtureRecord(
+	number: string,
+	streetRaw: string,
+	postcode: string | null,
+	locality: string | null,
+	lat: number,
+	lon: number,
+	overrides: Partial<Pick<AddressRecord, "source" | "placement" | "authority" | "unit">> = {}
+): AddressRecord {
+	const streetKey = normalizeStreetForKey(streetRaw)
 
-describe("HTTPVFSAddressPointLookup", () => {
-	test("finds an exact point by postcode + street + number", async () => {
-		const lk = new HTTPVFSAddressPointLookup(stubRangeDatabase(situsDB()), US)
-		const hit = await lk.find({ street: "Main St", number: "100", postcode: "10001" })
-		expect(hit).toMatchObject({ lat: 40.75, lon: -73.99, source: "overture:test" })
-	})
+	return {
+		source: overrides.source ?? "usgov-nad",
+		sourceRecordID: `${overrides.source ?? "nad"}-${streetRaw}-${number}-${lat}-${overrides.unit ?? "base"}`,
+		country: "US",
+		subdivision: "US-WI",
+		number,
+		unit: overrides.unit ?? null,
+		streetRaw,
+		streetKey,
+		routeKey: canonicalizeRouteKey(streetKey),
+		postcode,
+		names: locality
+			? [{ level: "locality", form: AddressNameForm.Written, value: locality, key: normalizeLocalityForKey(locality) }]
+			: [],
+		adminCode: null,
+		lat,
+		lon,
+		placement: overrides.placement ?? null,
+		authority: overrides.authority ?? null,
+	}
+}
 
-	test("falls back to locality scope when no postcode hit", async () => {
-		const lk = new HTTPVFSAddressPointLookup(stubRangeDatabase(situsDB()), US)
-		const hit = await lk.find({ street: "Main St", number: "100", locality: "New York" })
-		expect(hit?.lat).toBe(40.75)
-	})
+async function* stream(records: AddressRecord[]) {
+	yield* records
+}
 
-	test("returns null on a miss and on a tableless extract", async () => {
-		const lk = new HTTPVFSAddressPointLookup(stubRangeDatabase(situsDB()), US)
-		await expect(lk.find({ street: "Main St", number: "999", postcode: "10001" })).resolves.toBeNull()
-		const empty = new HTTPVFSAddressPointLookup(stubRangeDatabase(db((d) => d.exec("CREATE TABLE _x(a)"))), US)
-		await expect(empty.find({ street: "Main St", number: "100", postcode: "10001" })).resolves.toBeNull()
+describe("AddressKeyPointLookup Node vs browser RangeDatabase parity", () => {
+	test("answers identically across DatabaseClient and RangeDatabase on the same address fixture", async () => {
+		await using dir = await temporaryDirectory("address-key-parity-")
+
+		await buildAddressLayer({
+			records: stream([
+				fixtureRecord("1140", "11th Ave", "54304", "Green Bay", 44.5042, -88.0468, {
+					source: "usgov-nad",
+					placement: "Structure - Rooftop",
+					authority: "co.brown.wi.us",
+				}),
+				fixtureRecord("1140", "11th Ave", "54304", "Green Bay", 44.5049, -88.0471, {
+					source: "overture:OpenAddresses/WI",
+					placement: "Parcel",
+				}),
+				fixtureRecord("n 3971", "Sunny Slope Ave", "53011", "Cascade", 43.658, -88.005),
+				fixtureRecord("6840", "Blanchard St", null, "Wauwatosa", 43.0508, -88.001),
+				fixtureRecord("10", "Main St", null, null, 43.45, -88),
+			]),
+			sources: new Map([
+				["usgov-nad", { license: "public-domain", authority: "co.brown.wi.us" }],
+				["overture:OpenAddresses/WI", { license: "CC-BY-4.0", authority: null }],
+			]),
+			manifest: {
+				name: "addresses-us-wi",
+				version: "2026-11-21",
+				tier: LayerTier.Shipped,
+				license: "LicenseRef-US-Mixed",
+				attribution: null,
+				source: "fixture",
+				sourceVintage: "test",
+				buildCmd: "vitest",
+				buildSHA: "0000000",
+				freshnessPolicy: LayerFreshnessPolicy.Sealed,
+				createdAt: "2026-11-21T00:00:00Z",
+			},
+			lookupPath: dir.path("lookup.db"),
+			detailPath: dir.path("detail.db"),
+		})
+
+		using nodeLookupDB = new DatabaseClient<unknown>(dir.path("lookup.db"), { readOnly: true })
+		using nodeDetailDB = new DatabaseClient<unknown>(dir.path("detail.db"), { readOnly: true })
+		using browserLookupDB = new DatabaseClient<unknown>(dir.path("lookup.db"), { readOnly: true })
+		using browserDetailDB = new DatabaseClient<unknown>(dir.path("detail.db"), { readOnly: true })
+
+		const nodeReader = new AddressKeyPointLookup(localAddressStatementRunner(nodeLookupDB), {
+			country: "US",
+			detail: localAddressStatementRunner(nodeDetailDB),
+		})
+
+		const browserReader = new AddressKeyPointLookup(stubRangeDatabase(browserLookupDB), {
+			country: "US",
+			detail: async () => stubRangeDatabase(browserDetailDB),
+		})
+
+		const queries: Array<Parameters<AddressPointLookup["find"]>[0]> = [
+			// Multi-source ranking with placement and distance to resolved place.
+			{
+				street: "11th Avenue",
+				number: "1140",
+				postcode: "54304",
+				locality: "Green Bay",
+				near: { lat: 44.504, lon: -88.046 },
+				bbox: null,
+			},
+			// Suffixed house-number fallback (`1140A` -> `1140`).
+			{ street: "11th Ave", number: "1140A", postcode: "54304", bbox: null },
+			// Grid house-number spacing fallback (`N3971` -> `n 3971`).
+			{ street: "Sunny Slope Avenue", number: "N3971", postcode: "53011", bbox: null },
+			// Postcode-less locality match.
+			{ street: "Blanchard Street", number: "6840", locality: "Wauwatosa", bbox: null },
+			// Unscoped region key constrained by locality bbox.
+			{
+				street: "Main Street",
+				number: "10",
+				bbox: { minLat: 43.3, maxLat: 43.6, minLon: -88.2, maxLon: -87.8 },
+			},
+			// Miss.
+			{ street: "Main Street", number: "99999", postcode: "54304", bbox: null },
+		]
+
+		for (const query of queries) {
+			const nodeAnswer = await nodeReader.find(query)
+			const browserAnswer = await browserReader.find(query)
+
+			expect(browserAnswer).toEqual(nodeAnswer)
+		}
+
+		// Verify the multi-source answer ranked usgov-nad first and exposed both candidates.
+		const multi = await browserReader.find(queries[0]!)
+
+		expect(multi?.source).toBe("usgov-nad")
+		expect(multi?.candidates).toHaveLength(2)
+		expect(multi?.candidates?.[0]?.chosen).toBe(true)
+		expect(multi?.candidates?.[1]?.chosen).toBe(false)
+		expect(multi?.sourceDisagreementM).toBeGreaterThan(50)
+
+		// Street centroid parity.
+		const centroidQuery = { street: "11th Ave", postcode: "54304" }
+
+		expect(await browserReader.findStreetCentroid(centroidQuery)).toEqual(
+			await nodeReader.findStreetCentroid(centroidQuery)
+		)
 	})
 })
 
@@ -93,6 +212,7 @@ describe("HTTPVFSInterpolator", () => {
 	test("interpolates a house number within a segment range", async () => {
 		const lk = new HTTPVFSInterpolator(stubRangeDatabase(interpDB()))
 		const hit = await lk.find({ street: "Main St", number: "150", postcode: "10001" }) // even, mid-range
+
 		expect(hit?.interpolated).toBe(true)
 		expect(hit?.method).toBe("tiger_range")
 		expect(hit?.parityMatched).toBe(true)
@@ -104,31 +224,119 @@ describe("HTTPVFSInterpolator", () => {
 
 	test("rejects non-numeric house numbers and tableless extracts", async () => {
 		const lk = new HTTPVFSInterpolator(stubRangeDatabase(interpDB()))
+
 		await expect(lk.find({ street: "Main St", number: "12B", postcode: "10001" })).resolves.toBeNull()
+
 		const empty = new HTTPVFSInterpolator(stubRangeDatabase(db((d) => d.exec("CREATE TABLE _x(a)"))))
+
 		await expect(empty.find({ street: "Main St", number: "150", postcode: "10001" })).resolves.toBeNull()
 	})
 })
 
 describe("resolveStreet", () => {
-	const situsHit = { find: async () => ({ lat: 1, lon: 2 }) }
-	const situsMiss = { find: async () => null }
-	const interpHit = { find: async () => ({ lat: 3, lon: 4, uncertaintyM: 100 }) }
+	const situsHit: Pick<AddressPointLookup, "find"> = {
+		find: async () => ({
+			lat: 1,
+			lon: 2,
+			source: "usgov-nad",
+			release: "2026-11-21",
+			localityNorm: null,
+			postcode: "10001",
+			sourceDisagreementM: null,
+		}),
+	}
+
+	const situsMiss: Pick<AddressPointLookup, "find"> = { find: async () => null }
+	const interpHit = { find: async () => ({ lat: 3, lon: 4, uncertaintyM: 100, source: "tiger:edges" }) }
 	const interpMiss = { find: async () => null }
 
 	test("situs wins with a 10 m floor", async () => {
-		const r = await resolveStreet("Main St", "100", "10001", "NYC", situsHit, interpHit)
-		expect(r).toEqual({ lat: 1, lon: 2, tier: "address_point", uncertaintyM: 10 })
+		const r = await resolveStreet(
+			{ street: "Main St", houseNumber: "100", postcode: "10001", locality: "NYC" },
+			situsHit,
+			interpHit
+		)
+
+		expect(r).toEqual({
+			lat: 1,
+			lon: 2,
+			tier: "address_point",
+			uncertaintyM: 10,
+			source: "usgov-nad",
+			sourceDisagreementM: null,
+		})
+	})
+
+	test("retries ancestor localities bounded by the resolved locality extent when the stated locality misses", async () => {
+		const situs: Pick<AddressPointLookup, "find"> = {
+			find: async (q) =>
+				q.locality === "New York"
+					? {
+							lat: 40.71,
+							lon: -73.95,
+							source: "usgov-nad",
+							release: "2026-11-21",
+							localityNorm: null,
+							postcode: null,
+						}
+					: null,
+		}
+
+		const inside = await resolveStreet(
+			{
+				street: "Bedford Ave",
+				houseNumber: "100",
+				locality: "Brooklyn",
+				ancestorLocalities: ["New York"],
+				extent: { minLat: 40.57, maxLat: 40.74, minLon: -74.05, maxLon: -73.83 },
+			},
+			situs,
+			interpMiss
+		)
+
+		expect(inside).toMatchObject({ lat: 40.71, lon: -73.95, tier: "address_point" })
+
+		const outside = await resolveStreet(
+			{
+				street: "Bedford Ave",
+				houseNumber: "100",
+				locality: "Brooklyn",
+				ancestorLocalities: ["New York"],
+				extent: { minLat: 41, maxLat: 41.2, minLon: -74, maxLon: -73.8 },
+			},
+			situs,
+			interpMiss
+		)
+
+		expect(outside).toBeNull()
 	})
 
 	test("falls back to interp with the calibrated radius", async () => {
-		const r = await resolveStreet("Main St", "150", "10001", "NYC", situsMiss, interpHit, 1.5)
-		expect(r).toEqual({ lat: 3, lon: 4, tier: "interpolated", uncertaintyM: 150 }) // 100 × 1.5
+		const r = await resolveStreet(
+			{ street: "Main St", houseNumber: "150", postcode: "10001", locality: "NYC" },
+			situsMiss,
+			interpHit,
+			1.5
+		)
+
+		expect(r).toEqual({ lat: 3, lon: 4, tier: "interpolated", uncertaintyM: 150, source: "tiger:edges" })
 	})
 
 	test("returns null when both tiers miss, or when there's no street/number", async () => {
-		await expect(resolveStreet("Main St", "150", "10001", "NYC", situsMiss, interpMiss)).resolves.toBeNull()
-		await expect(resolveStreet(null, "150", "10001", "NYC", situsHit, interpHit)).resolves.toBeNull()
-		await expect(resolveStreet("Main St", "", "10001", "NYC", situsHit, interpHit)).resolves.toBeNull()
+		await expect(
+			resolveStreet(
+				{ street: "Main St", houseNumber: "150", postcode: "10001", locality: "NYC" },
+				situsMiss,
+				interpMiss
+			)
+		).resolves.toBeNull()
+
+		await expect(
+			resolveStreet({ street: null, houseNumber: "150", postcode: "10001", locality: "NYC" }, situsHit, interpHit)
+		).resolves.toBeNull()
+
+		await expect(
+			resolveStreet({ street: "Main St", houseNumber: "", postcode: "10001", locality: "NYC" }, situsHit, interpHit)
+		).resolves.toBeNull()
 	})
 })

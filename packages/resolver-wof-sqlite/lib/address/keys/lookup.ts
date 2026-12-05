@@ -44,6 +44,7 @@ export interface AddressStatementRunner {
 export const AddressKeyLevel = {
 	Postcode: "postcode",
 	Locality: "locality",
+	Place: "place",
 	Subregion: "subregion",
 	Region: "region",
 } as const
@@ -87,6 +88,10 @@ export interface AddressKeyQuery {
 	 * Every locality and dependent-locality name the parse states, in the order the reader tries them.
 	 */
 	localities?: readonly string[]
+	/**
+	 * Resolved Who's On First place IDs, tried against `key_place` after locality forms and before subregion.
+	 */
+	placeIDs?: readonly number[]
 	subregion?: string | null
 }
 
@@ -176,7 +181,7 @@ export class AddressKeyLookup {
 	 */
 	readonly #optionalTables = memoizeResettable(async (): Promise<ReadonlySet<string>> => {
 		const rows = await this.#runner.query<{ name: string }>(
-			"SELECT name FROM sqlite_master WHERE type = 'table' AND name IN ('street_alias_postcode', 'street_alias_locality', 'street_postcode', 'street_locality')",
+			"SELECT name FROM sqlite_master WHERE type = 'table' AND name IN ('key_place', 'street_alias_postcode', 'street_alias_locality', 'street_postcode', 'street_locality')",
 			[]
 		)
 
@@ -455,6 +460,25 @@ export class AddressKeyLookup {
 			const hits = await this.#scoped("key_locality", AddressKeyLevel.Locality, key, street, number)
 
 			if (hits.length) return { level: AddressKeyLevel.Locality, hits }
+		}
+
+		if (query.placeIDs?.length) {
+			const tables = await this.#optionalTables()
+
+			if (tables.has("key_place")) {
+				for (const wofID of query.placeIDs) {
+					if (!Number.isSafeInteger(wofID) || wofID <= 0) continue
+
+					const rows = await this.#runner.query<KeyRow>(
+						`SELECT lat, lon, address_id, source_id FROM key_place WHERE wof_id = ? AND street = ? AND number = ? LIMIT ${this.#cap}`,
+						[wofID, street, number]
+					)
+
+					if (rows.length) {
+						return { level: AddressKeyLevel.Place, hits: rows.map((row) => toHit(row, AddressKeyLevel.Place)) }
+					}
+				}
+			}
 		}
 
 		const subregion = query.subregion?.trim() ? normalizeLocalityForKey(query.subregion) : ""

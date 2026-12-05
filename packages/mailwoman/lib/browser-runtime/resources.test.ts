@@ -15,6 +15,10 @@ import { describe, expect, test } from "vitest"
 
 import { postcodeAnchorFilesOf, postcodePrefixFilesOf } from "#browser-runtime/manifest"
 import {
+	ADDRESS_LAYER_VERSIONS,
+	addressLayerFileURL,
+	addressLayerManifestURL,
+	addressLayerVersionForCountry,
 	assetURL,
 	neuralClassifierLoadURLs,
 	OSM_RELEASE,
@@ -159,5 +163,19 @@ describe("OSM_RELEASE key derivation and US situs dated prefix", () => {
 		)
 
 		expect(() => usSitusRemotePath("dc", "bad/version")).toThrow(/invalid version segment/)
+	})
+
+	test("formats address-layer manifest and region file URLs from pinned versions", () => {
+		expect(ADDRESS_LAYER_VERSIONS["US"]).toBe("2026-11-21")
+		expect(addressLayerVersionForCountry("us")).toBe("2026-11-21")
+		expect(addressLayerVersionForCountry("ZZ")).toBeNull()
+
+		expect(addressLayerManifestURL("US", "2026-11-21")).toBe(
+			"https://public.mailwoman.post/mailwoman/addresses/us/2026-11-21/manifest.json"
+		)
+
+		expect(addressLayerFileURL("addresses/us-wi/2026-11-21/lookup.db")).toBe(
+			"https://public.mailwoman.post/mailwoman/addresses/us-wi/2026-11-21/lookup.db"
+		)
 	})
 })

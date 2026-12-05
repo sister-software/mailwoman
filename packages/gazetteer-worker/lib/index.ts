@@ -14,7 +14,7 @@
  */
 
 import { OPENSTREETMAP_CREDIT } from "@mailwoman/core/geocode"
-import { isSyntheticPostcodeID, type LandmarkHit } from "@mailwoman/core/resolver"
+import { type AddressPointHit, isSyntheticPostcodeID, type LandmarkHit } from "@mailwoman/core/resolver"
 import type {
 	CrossingHit,
 	CrossingTableQuery,
@@ -47,6 +47,7 @@ import { WorkerEntrypoint } from "cloudflare:workers"
 import { OSM_RELEASE } from "mailwoman/browser-runtime/resources"
 import { SOURCE_ORDER, type SourceOrder } from "mailwoman/geocode/options/source-order"
 
+import type { AddressPointWorkerQuery } from "#address-points"
 import { fetchHighlights, parseHighlightsRegion } from "#highlights"
 import { fetchPlaceSummary, parseQID, parseSummaryTitle } from "#place-summary"
 import { POI_MAX_LIMIT } from "#poi"
@@ -244,6 +245,15 @@ function buildCacheKeyRequest(requestURL: string, cacheVersion?: string): Reques
  * Internal callers bind this Worker and invoke RPC methods directly, bypassing HTTP rate limiting.
  */
 export default class GazetteerWorker extends WorkerEntrypoint<GazetteerWorkerEnv> {
+	/**
+	 * Answers one exact address-point lookup from the country's address-layer manifest in R2.
+	 */
+	async findAddressPoint(query: AddressPointWorkerQuery): Promise<AddressPointHit | null> {
+		const reader = await gazetteerScope(this.env).resolve(GazetteerServices.addressPoints)
+
+		return reader.find(query)
+	}
+
 	/**
 	 * Answers one query with the browser lookup's candidates.
 	 */

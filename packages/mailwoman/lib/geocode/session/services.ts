@@ -27,7 +27,7 @@
  */
 
 import { allKeyed } from "@mailwoman/core/async/promises"
-import type { FormerDivisionLookup, RegionDatabases } from "@mailwoman/core/resolver"
+import type { AddressPointLookup, FormerDivisionLookup, RegionDatabases } from "@mailwoman/core/resolver"
 import { CommandError } from "@mailwoman/core/scripting/command"
 import { isPresent } from "@mailwoman/core/values/objects"
 import { readLibPostalSingleWordStopwords } from "@mailwoman/dictionaries/libpostal"
@@ -95,9 +95,7 @@ export const GenerationServices = {
 	capitals: createToken<Awaited<ReturnType<typeof loadCapitalIndex>>>("capitals"),
 	formerDivisions: createToken<FormerDivisionLookup | null>("former-divisions"),
 	regionDatabases: createToken<RegionDatabaseSource>("region-databases"),
-	explicitAddressPoints: createToken<InstanceType<ResolverModule["AddressPointSqliteLookup"]> | null>(
-		"explicit-address-points"
-	),
+	explicitAddressPoints: createToken<(AddressPointLookup & Disposable) | null>("explicit-address-points"),
 	explicitInterpolation: createToken<InstanceType<ResolverModule["StreetInterpolator"]> | null>(
 		"explicit-interpolation"
 	),
@@ -205,12 +203,17 @@ export function registerLocaleServices(registry: ServiceRegistry, options: Geoco
 
 	defineUnlessProvided(registry, S.explicitAddressPoints, {
 		needs: { mod: ResolverModuleService },
-		build: ({ mod }) =>
-			options.addressPointsDB
-				? new mod.AddressPointSqliteLookup(options.addressPointsDB, {
-						streetLocale: streetLocaleForCountry(explicitAddressPointRegion),
-					})
-				: null,
+		build: ({ mod }) => {
+			if (!options.addressPointsDB) return null
+
+			if (mod.isAddressLayerLookupDatabase(options.addressPointsDB)) {
+				return mod.openAddressLayerLookup(options.addressPointsDB, explicitAddressPointRegion)
+			}
+
+			return new mod.AddressPointSqliteLookup(options.addressPointsDB, {
+				streetLocale: streetLocaleForCountry(explicitAddressPointRegion),
+			})
+		},
 	})
 
 	defineUnlessProvided(registry, S.classifyKind, {

@@ -124,9 +124,9 @@ export function sqliteRuntimeBaseURL(siteBaseURL: string): string {
  * Flip this constant after `mailwoman release verify <date>` passes so every Worker
  * and browser consumer swaps to the new planet release together.
  *
- * Non-OSM permissive layers (`ADMIN_GAZETTEER_VERSION`, `WOF_POLYGONS_VERSION`,
- * `POI_LAYER_VERSION`, `US_INTERPOLATION_EXTRACT_VERSION`, `US_SITUS_EXTRACT_VERSION`,
- * and `NATIONAL_STREET_EXTRACT_VERSION`) keep their own source versions.
+ * Non-OSM permissive layers (`ADMIN_GAZETTEER_VERSION`, `WOF_POLYGONS_VERSION`, `POI_LAYER_VERSION`,
+ * `US_INTERPOLATION_EXTRACT_VERSION`, `US_SITUS_EXTRACT_VERSION`, and `ADDRESS_LAYER_VERSIONS`)
+ * keep their own source versions.
  */
 export const OSM_RELEASE = "2026-08-03"
 
@@ -193,20 +193,13 @@ export function usSitusRemotePath(slug: string, version: string | null = US_SITU
 }
 
 /**
- * Returns a street-extract URL.
- *
- * National extracts and US state interpolation extracts use a dated path.
- * US state situs extracts use {@linkcode usSitusRemotePath}.
+ * Returns a street-extract URL for US interpolation or legacy US situs extracts.
  */
 export function streetExtractURL(
 	slug: string,
 	kind: "situs" | "interp",
 	options?: { usSitusVersion?: string | null }
 ): string {
-	if (NATIONAL_STREET_SLUGS.has(slug)) {
-		return `${ASSET_BASE_URL}street/${slug}/${NATIONAL_STREET_EXTRACT_VERSION}/${kind}.db`
-	}
-
 	if (kind === "interp") {
 		return `${ASSET_BASE_URL}street/us/${slug}/${US_INTERPOLATION_EXTRACT_VERSION}/interp.db`
 	}
@@ -224,14 +217,40 @@ export function streetExtractURL(
 export const US_INTERPOLATION_EXTRACT_VERSION = "2026-10-02"
 
 /**
- * Slugs of the national street extracts.
+ * Published address-layer manifest versions by ISO 3166-1 alpha-2 country code,
+ * matching `release.config.json`'s `addressLayers`.
+ *
+ * Each country's `manifest.json` lists its own region files (`lookup.db` and `detail.db`),
+ * so neither the browser nor the Worker keeps a list of states or subdivisions in code.
  */
-export const NATIONAL_STREET_SLUGS = new Set(["fr"])
+export const ADDRESS_LAYER_VERSIONS: Readonly<Record<string, string>> = {
+	US: "2026-11-21",
+}
 
 /**
- * Version of the published national street extracts.
+ * Returns the pinned address-layer version for `country` (ISO 3166-1 alpha-2), or `null`
+ * when no address-layer manifest is published for that country.
  */
-export const NATIONAL_STREET_EXTRACT_VERSION = "2026-07-10"
+export function addressLayerVersionForCountry(country: string | null | undefined): string | null {
+	if (!country) return null
+
+	return ADDRESS_LAYER_VERSIONS[country.trim().toUpperCase()] ?? null
+}
+
+/**
+ * Returns the URL of a country's address-layer manifest (`addresses/<cc>/<version>/manifest.json`).
+ */
+export function addressLayerManifestURL(country: string, version: string): string {
+	return `${ASSET_BASE_URL}addresses/${country.trim().toLowerCase()}/${version}/manifest.json`
+}
+
+/**
+ * Returns the full public asset URL for a manifest-listed address-layer file path
+ * (such as `addresses/us-wi/2026-11-21/lookup.db`).
+ */
+export function addressLayerFileURL(relativePath: string): string {
+	return `${ASSET_BASE_URL}${relativePath.replace(/^\/+/u, "")}`
+}
 
 /**
  * Version of the admin gazetteer.
@@ -305,131 +324,6 @@ export function autocompleteIndexURL(partition: string): string {
  */
 export function autocompleteIndexManifestURL(): string {
 	return `${ASSET_BASE_URL}autocomplete/${AUTOCOMPLETE_INDEX_VERSION}/index.json`
-}
-
-/**
- * US state and territory slugs that have hosted street extracts.
- */
-export const HOSTED_STREET_SLUGS = new Set([
-	"ak",
-	"al",
-	"ar",
-	"az",
-	"ca",
-	"co",
-	"ct",
-	"dc",
-	"de",
-	"fl",
-	"ga",
-	"hi",
-	"ia",
-	"id",
-	"il",
-	"in",
-	"ks",
-	"ky",
-	"la",
-	"ma",
-	"md",
-	"me",
-	"mi",
-	"mn",
-	"mo",
-	"ms",
-	"mt",
-	"nc",
-	"nd",
-	"ne",
-	"nh",
-	"nj",
-	"nm",
-	"nv",
-	"ny",
-	"oh",
-	"ok",
-	"or",
-	"pa",
-	"ri",
-	"sc",
-	"sd",
-	"tn",
-	"tx",
-	"ut",
-	"va",
-	"vi",
-	"vt",
-	"wa",
-	"wi",
-	"wv",
-	"wy",
-])
-
-const US_STATE_NAME_TO_SLUG: Record<string, string> = {
-	alabama: "al",
-	alaska: "ak",
-	arizona: "az",
-	arkansas: "ar",
-	california: "ca",
-	colorado: "co",
-	connecticut: "ct",
-	delaware: "de",
-	"district of columbia": "dc",
-	florida: "fl",
-	georgia: "ga",
-	hawaii: "hi",
-	idaho: "id",
-	illinois: "il",
-	indiana: "in",
-	iowa: "ia",
-	kansas: "ks",
-	kentucky: "ky",
-	louisiana: "la",
-	maine: "me",
-	maryland: "md",
-	massachusetts: "ma",
-	michigan: "mi",
-	minnesota: "mn",
-	mississippi: "ms",
-	missouri: "mo",
-	montana: "mt",
-	nebraska: "ne",
-	nevada: "nv",
-	"new hampshire": "nh",
-	"new jersey": "nj",
-	"new mexico": "nm",
-	"new york": "ny",
-	"north carolina": "nc",
-	"north dakota": "nd",
-	ohio: "oh",
-	oklahoma: "ok",
-	oregon: "or",
-	pennsylvania: "pa",
-	"rhode island": "ri",
-	"south carolina": "sc",
-	"south dakota": "sd",
-	tennessee: "tn",
-	texas: "tx",
-	utah: "ut",
-	vermont: "vt",
-	virginia: "va",
-	washington: "wa",
-	"west virginia": "wv",
-	wisconsin: "wi",
-	wyoming: "wy",
-}
-
-/**
- * Converts a US state name or two-letter code to its extract slug.
- * Any two-letter input passes through unchanged.
- */
-export function regionToStateSlug(region: string | null): string | null {
-	if (!region) return null
-	const r = region.trim().toLowerCase()
-
-	if (/^[a-z]{2}$/.test(r)) return r
-
-	return US_STATE_NAME_TO_SLUG[r] ?? null
 }
 
 /**
