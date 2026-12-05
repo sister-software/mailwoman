@@ -1,6 +1,7 @@
 // SPDX-FileCopyrightText: Teffen Ellis and Mailwoman contributors
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
+import { UK_POSTCODE_PATTERN } from "@mailwoman/codex/gb"
 import type { PostcodePlace } from "@mailwoman/core/resolver"
 
 /**
@@ -14,6 +15,93 @@ export interface PostcodeBinaryGroup {
 const MAGIC = 0x31_42_43_50
 
 const REC_TAIL = 5
+
+/**
+ * Maximum byte length of a PCB1 header: magic (4), count (4), countryCount (1),
+ * up to 255 two-letter country codes (510), and keyWidth (1).
+ */
+export const PCB1_MAX_HEADER_BYTES = 10 + 255 * 2
+
+/**
+ * Length of a GB unit postcode suffix (`[A-Z]{2}`) dropped when truncating to a sector key.
+ */
+const GB_UNIT_SUFFIX_LENGTH = 2
+
+/**
+ * Parsed metadata from a PCB1 header.
+ */
+export interface PCB1Header {
+	readonly count: number
+	readonly countries: readonly string[]
+	readonly keyWidth: number
+	readonly recordSize: number
+	readonly recordBase: number
+}
+
+/**
+ * Parses the fixed header and country table from the opening bytes of a PCB1 binary.
+ *
+ * @throws When the buffer is truncated or doesn't begin with the `PCB1` magic.
+ */
+export function parsePCB1Header(bytes: Uint8Array): PCB1Header {
+	if (bytes.byteLength < 10) throw new Error("postcode binary: buffer too small for header")
+	const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength)
+
+	if (view.getUint32(0, true) !== MAGIC) throw new Error("postcode binary: bad magic")
+	const count = view.getUint32(4, true)
+	let o = 8
+	const countryCount = bytes[o++]!
+	const headerEnd = o + countryCount * 2 + 1
+
+	if (bytes.byteLength < headerEnd) {
+		throw new Error(`postcode binary: header needs ${headerEnd} bytes, got ${bytes.byteLength}`)
+	}
+
+	const countries: string[] = []
+
+	for (let i = 0; i < countryCount; i++) {
+		countries.push(String.fromCharCode(bytes[o]!, bytes[o + 1]!))
+		o += 2
+	}
+
+	const keyWidth = bytes[o++]!
+
+	return { count, countries, keyWidth, recordSize: keyWidth + REC_TAIL, recordBase: o }
+}
+
+/**
+ * Compares the fixed-width 7-bit ASCII key stored at `buf[offset..offset + keyWidth)`
+ * against `postcode` in unsigned byte order (zero padding sorts before any character).
+ */
+export function comparePCB1Key(buf: Uint8Array, offset: number, keyWidth: number, postcode: string): number {
+	for (let j = 0; j < keyWidth; j++) {
+		const recordByte = buf[offset + j]!
+		const queryByte = j < postcode.length ? postcode.charCodeAt(j) & 0x7f : 0
+
+		if (recordByte !== queryByte) return recordByte - queryByte
+	}
+
+	return 0
+}
+
+/**
+ * Decodes the country and quantized centroid of the PCB1 record starting at `recordOffset`.
+ */
+export function decodePCB1Place(
+	buf: Uint8Array,
+	view: DataView,
+	recordOffset: number,
+	keyWidth: number,
+	countries: readonly string[]
+): PostcodePlace {
+	const tail = recordOffset + keyWidth
+
+	return {
+		country: countries[buf[tail]!]!,
+		lat: dequantizeCoordinate(view.getInt16(tail + 1, true), LAT_Q),
+		lon: dequantizeCoordinate(view.getInt16(tail + 3, true), LON_Q),
+	}
+}
 
 /**
  * Sets the latitude scale of the i16 coordinate grid (about 300 m resolution),
@@ -52,25 +140,96 @@ export interface PostcodeBinaryEntry {
 }
 
 /**
- * The value of an empty hash slot.
- * A PCB1 binary holds fewer records than this.
+ * Truncates a Great Britain unit postcode (`SW1A 1AA` or `SW1A1AA`) to its unspaced
+ * outward-plus-sector key (`SW1A1`), or returns `null` when the input isn't a GB unit postcode.
  */
-const EMPTY_SLOT = 0xff_ff_ff_ff
+export function gbSectorKey(postcode: string): string | null {
+	const key = postcode.trim().toUpperCase().replaceAll(" ", "")
 
-const FNV_OFFSET = 0x81_1c_9d_c5
-const FNV_PRIME = 0x01_00_01_93
+	if (!UK_POSTCODE_PATTERN.test(key)) return null
+
+	return key.slice(0, -GB_UNIT_SUFFIX_LENGTH)
+}
 
 /**
- * FNV-1a over a postcode's characters as PCB1 encodes them (7-bit).
+ * Options for {@link aggregateGBSectorEntries}.
  */
-function hashKey(postcode: string): number {
-	let h = FNV_OFFSET
+export interface AggregateGBSectorOptions {
+	/**
+	 * Whether to retain non-unit GB entries (such as outward districts like `SW1A`)
+	 * alongside the aggregated sector entries.
+	 *
+	 * @defaultValue `true`
+	 */
+	includeOutward?: boolean
+}
 
-	for (let j = 0; j < postcode.length; j++) {
-		h = Math.imul(h ^ (postcode.charCodeAt(j) & 0x7f), FNV_PRIME)
+/**
+ * Aggregates Great Britain unit postcodes (`SW1A1AA`) into sector-level entries (`SW1A1`)
+ * with mean non-zero centroids, shrinking ~1.75M GB unit records to ~11K–14K records.
+ *
+ * Non-GB entries always pass through unchanged.
+ * Outward GB district entries pass through when `includeOutward` is true (the default).
+ *
+ * @public
+ */
+export function aggregateGBSectorEntries(
+	entries: Iterable<PostcodeBinaryEntry>,
+	options: AggregateGBSectorOptions = {}
+): PostcodeBinaryEntry[] {
+	const includeOutward = options.includeOutward ?? true
+	const sectors = new Map<string, { latSum: number; lonSum: number; count: number }>()
+	const passthrough: PostcodeBinaryEntry[] = []
+
+	for (const entry of entries) {
+		// country-branch: Royal Mail unit postcodes follow outward+sector+unit syntax.
+		// A generic codex truncation table would replace this.
+		if (entry.country === "GB") {
+			const sector = gbSectorKey(entry.postcode)
+
+			if (sector !== null) {
+				let acc = sectors.get(sector)
+
+				if (!acc) {
+					acc = { latSum: 0, lonSum: 0, count: 0 }
+					sectors.set(sector, acc)
+				}
+
+				if (entry.lat !== 0 || entry.lon !== 0) {
+					acc.latSum += entry.lat
+					acc.lonSum += entry.lon
+
+					acc.count++
+				}
+
+				continue
+			}
+
+			if (!includeOutward) continue
+		}
+
+		passthrough.push(entry)
 	}
 
-	return h >>> 0
+	const result: PostcodeBinaryEntry[] = []
+
+	for (const [postcode, acc] of sectors) {
+		result.push({
+			postcode,
+			country: "GB",
+			lat: acc.count > 0 ? acc.latSum / acc.count : 0,
+			lon: acc.count > 0 ? acc.lonSum / acc.count : 0,
+		})
+	}
+
+	for (const entry of passthrough) {
+		// country-branch: skip pre-existing GB sector rows covered by aggregated sectors.
+		// A generic codex truncation table would replace this.
+		if (entry.country === "GB" && sectors.has(entry.postcode)) continue
+		result.push(entry)
+	}
+
+	return result
 }
 
 function encodeKey(s: string, width: number, out: Uint8Array, offset: number): void {
@@ -140,76 +299,49 @@ export function serializePostcodeBinary(entries: readonly PostcodeBinaryEntry[])
 }
 
 /**
- * Looks up postcodes by binary search over a PCB1 binary, in Node or the browser,
- * with the same `lookup()` interface as the SQLite `WOFPostcodeLookup`.
+ * Looks up postcodes by binary search over a sorted PCB1 binary in place.
+ *
+ * Allocates zero auxiliary index tables and shares the `lookup()` interface of `WOFPostcodeLookup`.
  */
 export class PostcodeBinaryLookup {
 	readonly #buf: Uint8Array
 	readonly #view: DataView
 	readonly #count: number
-	readonly #countries: string[]
+	readonly #countries: readonly string[]
 	readonly #keyWidth: number
 	readonly #recSize: number
 	readonly #recBase: number
-	/**
-	 * An open-addressing hash table over the records: each occupied slot holds the number
-	 * of the first record of one postcode, and an empty slot holds {@link EMPTY_SLOT}.
-	 *
-	 * Records arrive in arbitrary order in a server, so a binary search pays a
-	 * cache miss at most of its steps.
-	 * One probe here reads one slot and one record.
-	 *
-	 * The table costs 4 bytes per slot at no more than half occupancy.
-	 */
-	readonly #slots: Uint32Array
-	readonly #mask: number
 
 	constructor(bytes: Uint8Array) {
+		const header = parsePCB1Header(bytes)
 		this.#buf = bytes
 		this.#view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength)
+		this.#count = header.count
+		this.#countries = header.countries
+		this.#keyWidth = header.keyWidth
+		this.#recSize = header.recordSize
+		this.#recBase = header.recordBase
+	}
 
-		if (this.#view.getUint32(0, true) !== MAGIC) throw new Error("postcode binary: bad magic")
-		this.#count = this.#view.getUint32(4, true)
-		let o = 8
-		const countryCount = bytes[o++]!
-		this.#countries = []
+	/**
+	 * Total number of records stored in the binary.
+	 */
+	get count(): number {
+		return this.#count
+	}
 
-		for (let i = 0; i < countryCount; i++) {
-			this.#countries.push(String.fromCharCode(bytes[o]!, bytes[o + 1]!))
-			o += 2
-		}
+	/**
+	 * Fixed byte width of each stored postcode key.
+	 */
+	get keyWidth(): number {
+		return this.#keyWidth
+	}
 
-		this.#keyWidth = bytes[o++]!
-		this.#recSize = this.#keyWidth + REC_TAIL
-		this.#recBase = o
-
-		let groups = 0
-
-		for (let i = 0; i < this.#count; i++) {
-			if (i === 0 || !this.#sameRecordKeys(i - 1, i)) {
-				groups++
-			}
-		}
-
-		let size = 1
-
-		while (size < groups * 2) {
-			size <<= 1
-		}
-
-		this.#mask = size - 1
-		this.#slots = new Uint32Array(size).fill(EMPTY_SLOT)
-
-		for (let i = 0; i < this.#count; i++) {
-			if (i > 0 && this.#sameRecordKeys(i - 1, i)) continue
-			let slot = this.#hashRecord(i) & this.#mask
-
-			while (this.#slots[slot] !== EMPTY_SLOT) {
-				slot = (slot + 1) & this.#mask
-			}
-
-			this.#slots[slot] = i
-		}
+	/**
+	 * Country codes listed in the binary header.
+	 */
+	get countries(): readonly string[] {
+		return this.#countries
 	}
 
 	#sameRecordKeys(a: number, b: number): boolean {
@@ -223,65 +355,37 @@ export class PostcodeBinaryLookup {
 		return true
 	}
 
-	/**
-	 * FNV-1a over a record's key bytes up to its zero padding, equal to {@link hashKey} of the same postcode.
-	 */
-	#hashRecord(i: number): number {
-		const base = this.#recBase + i * this.#recSize
-		let h = FNV_OFFSET
-
-		for (let j = 0; j < this.#keyWidth; j++) {
-			const c = this.#buf[base + j]!
-
-			if (c === 0) break
-			h = Math.imul(h ^ c, FNV_PRIME)
-		}
-
-		return h >>> 0
-	}
-
-	#recordKeyIs(i: number, postcode: string): boolean {
-		const base = this.#recBase + i * this.#recSize
-
-		for (let j = 0; j < this.#keyWidth; j++) {
-			const expected = j < postcode.length ? postcode.charCodeAt(j) & 0x7f : 0
-
-			if (this.#buf[base + j] !== expected) return false
-		}
-
-		return true
-	}
-
 	lookup(postcode: string): PostcodePlace[] {
-		if (postcode.length > this.#keyWidth) return []
+		if (postcode.length > this.#keyWidth || this.#count === 0) return []
 
-		let slot = hashKey(postcode) & this.#mask
-		let first = EMPTY_SLOT
+		// Lower-bound binary search locates the first record whose key is >= postcode.
+		let lo = 0
+		let hi = this.#count
 
-		for (;;) {
-			const record = this.#slots[slot]!
+		while (lo < hi) {
+			const mid = (lo + hi) >>> 1
+			const cmp = comparePCB1Key(this.#buf, this.#recBase + mid * this.#recSize, this.#keyWidth, postcode)
 
-			if (record === EMPTY_SLOT) return []
-
-			if (this.#recordKeyIs(record, postcode)) {
-				first = record
-
-				break
+			if (cmp < 0) {
+				lo = mid + 1
+			} else {
+				hi = mid
 			}
+		}
 
-			slot = (slot + 1) & this.#mask
+		if (
+			lo >= this.#count ||
+			comparePCB1Key(this.#buf, this.#recBase + lo * this.#recSize, this.#keyWidth, postcode) !== 0
+		) {
+			return []
 		}
 
 		const out: PostcodePlace[] = []
 
-		for (let i = first; i < this.#count && (i === first || this.#sameRecordKeys(first, i)); i++) {
-			const base = this.#recBase + i * this.#recSize + this.#keyWidth
-
-			out.push({
-				country: this.#countries[this.#buf[base]!]!,
-				lat: dequantizeCoordinate(this.#view.getInt16(base + 1, true), LAT_Q),
-				lon: dequantizeCoordinate(this.#view.getInt16(base + 3, true), LON_Q),
-			})
+		for (let i = lo; i < this.#count && (i === lo || this.#sameRecordKeys(lo, i)); i++) {
+			out.push(
+				decodePCB1Place(this.#buf, this.#view, this.#recBase + i * this.#recSize, this.#keyWidth, this.#countries)
+			)
 		}
 
 		return out
@@ -320,13 +424,7 @@ export class PostcodeBinaryLookup {
 				}
 
 				if (!same) break
-				const tail = base + this.#keyWidth
-
-				places.push({
-					country: this.#countries[this.#buf[tail]!]!,
-					lat: dequantizeCoordinate(this.#view.getInt16(tail + 1, true), LAT_Q),
-					lon: dequantizeCoordinate(this.#view.getInt16(tail + 3, true), LON_Q),
-				})
+				places.push(decodePCB1Place(this.#buf, this.#view, base, this.#keyWidth, this.#countries))
 			}
 
 			yield { postcode, places }

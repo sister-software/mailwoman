@@ -11,6 +11,7 @@ import { stringifyJSON } from "@mailwoman/core/values/json"
 import { type PathBuilder, resolvePath } from "path-ts"
 import { Globerator } from "spliterator/node/fs"
 
+import { binaryLexiconPathFor } from "#channels/gazetteer-inference"
 import { readRequiredChannels } from "#weights/channels"
 
 /**
@@ -81,9 +82,12 @@ const warnedUndeclaredLexicon = new Set<string>()
  */
 async function shippedLexiconGenerations(dir: PathBuilder, prefix: string): Promise<string[]> {
 	try {
-		return (await Globerator.files("json", { cwd: dir, absolute: false, recursive: false }).toArray())
-			.filter((name) => name.startsWith(prefix))
-			.toSorted()
+		const [jsonFiles, binFiles] = await Promise.all([
+			Globerator.files("json", { cwd: dir, absolute: false, recursive: false }).toArray(),
+			Globerator.files("bin", { cwd: dir, absolute: false, recursive: false }).toArray(),
+		])
+
+		return [...jsonFiles, ...binFiles].filter((name) => name.startsWith(prefix)).toSorted()
 	} catch {
 		return []
 	}
@@ -112,8 +116,16 @@ export async function resolveEvidenceLexicon(
 	const declared = (await readRequiredChannels(modelCardPath))?.[channel]?.lexicon
 
 	if (!declared) {
-		const candidate = resolvePath(packageDir, legacy)
-		const found = (await pathExists(candidate)) ? candidate : null
+		const legacyBinary = binaryLexiconPathFor(legacy)
+		const binaryCandidate = legacyBinary ? resolvePath(packageDir, legacyBinary) : null
+		const jsonCandidate = resolvePath(packageDir, legacy)
+
+		const found =
+			binaryCandidate && (await pathExists(binaryCandidate))
+				? binaryCandidate
+				: (await pathExists(jsonCandidate))
+					? jsonCandidate
+					: null
 
 		const warnKey = `${channel}:${modelCardPath ?? "(no card)"}`
 
@@ -129,6 +141,16 @@ export async function resolveEvidenceLexicon(
 		}
 
 		return found
+	}
+
+	const declaredBinary = binaryLexiconPathFor(declared)
+
+	if (declaredBinary) {
+		const binaryPath = resolvePath(packageDir, declaredBinary)
+
+		if (await pathExists(binaryPath)) {
+			return binaryPath
+		}
 	}
 
 	const declaredPath = resolvePath(packageDir, declared)

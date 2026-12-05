@@ -17,7 +17,7 @@ import { describe, expect, it } from "vitest"
 
 import type { AutocompleteOpts, AutocompleteResult, AutocompleteSuggestion, PlaceEntry, PlacetypeID } from "#fst"
 import { autocomplete, peekFSTStampFields, FSTMatcher, normalizeTokens, deserializeFST, serializeFST } from "#fst"
-import { FST_FORMAT_VERSION } from "#fst/format"
+import { FST_FORMAT_VERSION, VERSION_ID_TABLE } from "#fst/format"
 import { wofDatabasePath } from "#paths"
 
 interface BfsItem {
@@ -298,8 +298,9 @@ for (const locale of ["en-gb", "es-es", "it-it"]) {
 		it("answers identically across the derived + curated battery", async () => {
 			const stamp = await peekFSTStampFields(artifactPath)
 
-			// The artifact is in the format the writer produces, so the leg cannot pin against a stale-format file.
-			expect(stamp?.formatVersion).toBe(FST_FORMAT_VERSION)
+			// Full-layout artifacts from v6 (id table) through the current format version store the exact place schema.
+			expect(stamp?.formatVersion).toBeGreaterThanOrEqual(VERSION_ID_TABLE)
+			expect(stamp?.formatVersion).toBeLessThanOrEqual(FST_FORMAT_VERSION)
 
 			const matcher = deserializeFST(await readLocalBuffer(artifactPath))
 

@@ -11,6 +11,8 @@
 import { stringifyJSON } from "@mailwoman/core/values/json"
 import { afterAll, beforeEach, describe, expect, test, vi } from "vitest"
 
+import { parseGazetteerLexicon, serializeGazetteerLexiconBinary } from "#channels/gazetteer-inference"
+
 const { sessionCreateMock } = vi.hoisted(() => ({ sessionCreateMock: vi.fn() }))
 
 vi.mock("onnxruntime-web/wasm", () => {
@@ -157,5 +159,104 @@ describe("card-declared lexicon generations", () => {
 
 		expect(requested).toContain("https://elsewhere.example/custom-lexicon.json")
 		expect(requested).not.toContain(`${BASE}/locality-surface-lexicon-v7.json`)
+	})
+
+	test("prefers a declared binary_lexicon and skips the JSON fetch when GLX1 loads", async () => {
+		const requested: string[] = []
+
+		const glxBytes = serializeGazetteerLexiconBinary(
+			parseGazetteerLexicon({
+				feature_dim: 2,
+				slots: ["locality", "locality_homograph"],
+				bits: { locality: 1, locality_homograph: 2 },
+				max_ngram: 1,
+				rules: { digit_guard: true },
+				entries: { paris: 3 },
+				code_entries: {},
+			})
+		)
+
+		const fetchImpl: typeof fetch = async (input) => {
+			const url = String(input)
+			requested.push(url)
+
+			if (url.endsWith("model-card.json")) {
+				return new Response(
+					stringifyJSON({
+						labels: ["O", "B-locality", "I-locality"],
+						requires: {
+							locality_surface: {
+								required: true,
+								lexicon: "locality-surface-lexicon-v7.json",
+								binary_lexicon: "locality-surface-lexicon-v7.bin",
+							},
+						},
+					}),
+					{ headers: { "content-type": "application/json" } }
+				)
+			}
+
+			if (url.endsWith("locality-surface-lexicon-v7.bin")) {
+				return new Response(glxBytes.slice().buffer, { status: 200 })
+			}
+
+			if (url.endsWith(".json")) {
+				return new Response(null, { status: 404 })
+			}
+
+			return new Response(new Uint8Array([1, 2, 3]))
+		}
+
+		await loadNeuralClassifierFromURLs({
+			postcodeBinaryURLs: [],
+			pairIndexURLs: [],
+			modelURL: `${BASE}/model.onnx`,
+			tokenizerURL: `${BASE}/tokenizer.model`,
+			modelCardURL: `${BASE}/model-card.json`,
+			fetchImpl,
+		})
+
+		expect(requested).toContain(`${BASE}/locality-surface-lexicon-v7.bin`)
+		expect(requested).not.toContain(`${BASE}/locality-surface-lexicon-v7.json`)
+	})
+
+	test("falls back to JSON when preferBinaryLexicons is true and the sibling .bin 404s", async () => {
+		const requested: string[] = []
+
+		const fetchImpl: typeof fetch = async (input) => {
+			const url = String(input)
+			requested.push(url)
+
+			if (url.endsWith("model-card.json")) {
+				return new Response(
+					stringifyJSON({
+						labels: ["O", "B-locality", "I-locality"],
+						requires: {
+							locality_surface: { required: true, lexicon: "locality-surface-lexicon-v7.json" },
+						},
+					}),
+					{ headers: { "content-type": "application/json" } }
+				)
+			}
+
+			if (url.endsWith(".bin") || url.endsWith(".json")) {
+				return new Response(null, { status: 404 })
+			}
+
+			return new Response(new Uint8Array([1, 2, 3]))
+		}
+
+		await loadNeuralClassifierFromURLs({
+			postcodeBinaryURLs: [],
+			pairIndexURLs: [],
+			modelURL: `${BASE}/model.onnx`,
+			tokenizerURL: `${BASE}/tokenizer.model`,
+			modelCardURL: `${BASE}/model-card.json`,
+			preferBinaryLexicons: true,
+			fetchImpl,
+		})
+
+		expect(requested).toContain(`${BASE}/locality-surface-lexicon-v7.bin`)
+		expect(requested).toContain(`${BASE}/locality-surface-lexicon-v7.json`)
 	})
 })

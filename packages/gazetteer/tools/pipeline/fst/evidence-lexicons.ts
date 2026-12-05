@@ -12,9 +12,14 @@ import { US_STATE_ABBREVIATIONS, US_STATE_NAMES } from "@mailwoman/codex/us"
 import { dataRootPath } from "@mailwoman/core/data-root"
 import { readLocalTextFile } from "@mailwoman/core/fs/readers"
 import { pathExists } from "@mailwoman/core/fs/readers/stat"
-import { makeDirectories, writeLocalJSONFile, writeLocalJSONLFile } from "@mailwoman/core/fs/writers"
+import { makeDirectories, writeLocalBuffer, writeLocalJSONFile, writeLocalJSONLFile } from "@mailwoman/core/fs/writers"
 import { repoRootPathBuilder } from "@mailwoman/core/paths"
 import { resourceDictionaryPathBuilder } from "@mailwoman/dictionaries/paths"
+import {
+	binaryLexiconPathFor,
+	parseGazetteerLexicon,
+	serializeGazetteerLexiconBinary,
+} from "@mailwoman/neural/channels/gazetteer-inference"
 import { normalizeTokens } from "@mailwoman/resolver-wof-sqlite/fst"
 import { wofDatabasePath } from "@mailwoman/resolver-wof-sqlite/paths"
 import type { WOFDatabase } from "@mailwoman/resolver-wof-sqlite/schema"
@@ -275,6 +280,10 @@ export interface BuildLocalitySurfaceLexiconOpts {
  */
 export interface BuiltLexicon {
 	path: string
+	/**
+	 * Path to the sibling `GLX1` binary lexicon written beside the JSON artifact, when emitted.
+	 */
+	binaryPath?: string
 	entries: number
 	homographs: number
 	skippedDegenerate: number
@@ -485,8 +494,15 @@ export async function buildLocalitySurfaceLexicon(opts: BuildLocalitySurfaceLexi
 	await makeDirectories(dirname(output))
 	await writeLocalJSONLFile([lexicon], output)
 
+	const binaryPath = binaryLexiconPathFor(output.toString())
+
+	if (binaryPath) {
+		await writeLocalBuffer(Buffer.from(serializeGazetteerLexiconBinary(parseGazetteerLexicon(lexicon))), binaryPath)
+	}
+
 	return {
 		path: output.toString(),
+		...(binaryPath ? { binaryPath } : {}),
 		entries: entries.size,
 		homographs,
 		skippedDegenerate,
@@ -708,8 +724,15 @@ export async function buildStreetTypeLexicon(opts: BuildStreetTypeLexiconOpts = 
 	await makeDirectories(dirname(output))
 	await writeLocalJSONFile(lexicon, output)
 
+	const binaryPath = binaryLexiconPathFor(output.toString())
+
+	if (binaryPath) {
+		await writeLocalBuffer(Buffer.from(serializeGazetteerLexiconBinary(parseGazetteerLexicon(lexicon))), binaryPath)
+	}
+
 	return {
 		path: output.toString(),
+		...(binaryPath ? { binaryPath } : {}),
 		entries: entries.size + codeEntries.size,
 		homographs: 0,
 		skippedDegenerate: 0,
