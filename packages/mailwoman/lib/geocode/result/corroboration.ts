@@ -445,9 +445,22 @@ function composeCountryInterpolation(options: {
 	osmDatabases?: (country: string) => RegionDatabases
 	sourceOrder: SourceOrder
 	corroborate: boolean
+	/**
+	 * Probes the OpenStreetMap source eagerly when `tigerLookup` is absent.
+	 */
+	probeAbsent?: boolean
 	onCorroboration?: (record: SourceCorroboration) => void
 }): InterpolationLookup | null {
-	const { country, tigerLookup, osmInterpolation, osmDatabases, sourceOrder, corroborate, onCorroboration } = options
+	const {
+		country,
+		tigerLookup,
+		osmInterpolation,
+		osmDatabases,
+		sourceOrder,
+		corroborate,
+		probeAbsent = false,
+		onCorroboration,
+	} = options
 
 	const hasOSMSource =
 		typeof osmInterpolation === "function"
@@ -465,6 +478,14 @@ function composeCountryInterpolation(options: {
 
 	if (!corroborate) {
 		if (!hasOSMSource) return tigerLookup
+
+		if (!tigerLookup && typeof osmInterpolation === "object" && osmInterpolation != null) {
+			return osmInterpolation
+		}
+
+		if (!tigerLookup && probeAbsent) {
+			return resolveOSM()
+		}
 
 		let osmResolved = false
 		let cachedOSM: InterpolationLookup | null = null
@@ -529,7 +550,11 @@ export function configureTierSources(
 	corroborations: Map<string, SourceCorroboration> | null
 	recordCorroboration: (record: SourceCorroboration) => void
 	streetHints: string[]
-	interpolationForCountry: (country: string | null, tiger: InterpolationLookup | null) => InterpolationLookup | null
+	interpolationForCountry: (
+		country: string | null,
+		tiger: InterpolationLookup | null,
+		options?: { probeAbsent?: boolean }
+	) => InterpolationLookup | null
 } {
 	const corroborations = isCorroborationEnabled(params.switches) ? new Map<string, SourceCorroboration>() : null
 
@@ -566,7 +591,11 @@ export function configureTierSources(
 		}
 	}
 
-	const interpolationForCountry = (country: string | null, tiger: InterpolationLookup | null) =>
+	const interpolationForCountry = (
+		country: string | null,
+		tiger: InterpolationLookup | null,
+		options?: { probeAbsent?: boolean }
+	) =>
 		composeCountryInterpolation({
 			country,
 			tigerLookup: tiger,
@@ -574,6 +603,7 @@ export function configureTierSources(
 			...(params.osmDatabases ? { osmDatabases: params.osmDatabases } : {}),
 			sourceOrder: params.switches.sourceOrder,
 			corroborate: corroborations !== null,
+			...(options?.probeAbsent ? { probeAbsent: true } : {}),
 			...(corroborations ? { onCorroboration: recordCorroboration } : {}),
 		})
 

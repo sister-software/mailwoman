@@ -363,4 +363,47 @@ describe("GeocodeAddress — national (BAN) rooftop tier wiring", () => {
 
 		expect(callerPinned.seen).toHaveLength(1)
 	})
+
+	test("resolves a street centroid in one pass when the coarse placer guesses a different country", async () => {
+		const seen: ResolveOpts[] = []
+
+		const parsed: AddressTree = {
+			raw: "Rue de Rivoli, Paris",
+			roots: [
+				{ tag: "street", value: "Rue de Rivoli", start: 0, end: 13, confidence: 1, children: [] },
+				{ tag: "locality", value: "Paris", start: 15, end: 20, confidence: 1, children: [] },
+			],
+		}
+
+		const frStreetLookup: StreetCentroidLookup = {
+			find: vi.fn(() => ({ lat: 48.8566, lon: 2.3522, uncertaintyM: 80, source: "ban:fr", release: "2026" })),
+		}
+
+		const resolver: Resolver = {
+			resolveTree: vi.fn(async (tree: AddressTree, opts?: ResolveOpts) => {
+				seen.push({ ...opts })
+
+				return {
+					...tree,
+					roots: tree.roots.map((root) =>
+						root.tag === "locality"
+							? { ...root, lat: 48.8566, lon: 2.3522, metadata: { resolver_country: "FR" } }
+							: root
+					),
+				}
+			}),
+			artifactCoverage: null,
+		}
+
+		await geocodeAddress(parsed.raw, {
+			classifier: fakeClassifier(parsed),
+			resolver,
+			placeCountry: () => ({ country: "US", confidence: 0.9, posterior: { US: 0.9 } }),
+			nationalDatabases: (c) => (c === "fr" ? { streetCentroids: frStreetLookup } : {}),
+			osmDatabases: () => ({}),
+		})
+
+		expect(seen).toHaveLength(1)
+		expect(seen[0]?.streetCentroids?.("fr")).toBeDefined()
+	})
 })
