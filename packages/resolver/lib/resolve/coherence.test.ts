@@ -585,3 +585,405 @@ describe("resolveTree + applyParentFallbackContradiction", () => {
 		expect(locality?.metadata?.["parent_fallback_refused"]).toBe(true)
 	})
 })
+
+describe("resolveTree + subregion lookup window and child-place containment (#3520)", () => {
+	const place = (
+		over: Partial<ResolvedPlace> & Pick<ResolvedPlace, "id" | "name" | "placetype" | "country" | "lat" | "lon">
+	): ResolvedPlace => ({
+		...EMPTY_PLACE_FIELDS,
+		score: 5,
+		exactMatch: true,
+		...over,
+	})
+
+	const US_LYON_COUNTIES: ResolvedPlace[] = [
+		place({ id: 102_081_531, name: "Lyon", placetype: "county", country: "US", lat: 39.06, lon: -119.14, score: 4.8 }),
+		place({ id: 102_082_661, name: "Lyon", placetype: "county", country: "US", lat: 38.46, lon: -96.15, score: 4.51 }),
+		place({ id: 102_087_885, name: "Lyon", placetype: "county", country: "US", lat: 44.41, lon: -95.84, score: 4.41 }),
+		place({ id: 102_086_405, name: "Lyon", placetype: "county", country: "US", lat: 43.38, lon: -96.21, score: 4.09 }),
+		place({ id: 102_084_583, name: "Lyon", placetype: "county", country: "US", lat: 37.02, lon: -88.08, score: 3.96 }),
+	]
+
+	const FR_LYON_COUNTY = place({
+		id: 102_072_419,
+		name: "Lyon",
+		placetype: "county",
+		country: "FR",
+		lat: 45.76,
+		lon: 4.84,
+		score: 0,
+	})
+
+	const LA_CROIX_ROUSSE = place({
+		id: 1_108_946_247,
+		name: "La Croix-Rousse",
+		placetype: "neighbourhood",
+		country: "FR",
+		parent_id: 101_749_431,
+		lat: 45.777471,
+		lon: 4.826535,
+		score: 0,
+	})
+
+	const PULAU_PINANG = place({
+		id: 85_675_127,
+		name: "Pulau Pinang",
+		placetype: "region",
+		country: "MY",
+		lat: 5.4,
+		lon: 100.45,
+		score: 6.18,
+	})
+
+	const GEORGETOWN_GY = place({
+		id: 890_444_585,
+		name: "Georgetown",
+		placetype: "locality",
+		country: "GY",
+		lat: 6.80448,
+		lon: -58.15527,
+		score: 5.37,
+	})
+
+	const GEORGETOWN_US = place({
+		id: 101_725_071,
+		name: "Georgetown",
+		placetype: "locality",
+		country: "US",
+		lat: 30.64,
+		lon: -97.67,
+		score: 4.98,
+	})
+
+	const GEORGETOWN_MY = place({
+		id: 102_023_367,
+		name: "George Town",
+		placetype: "locality",
+		country: "MY",
+		parent_id: 85_675_127,
+		lat: 5.407652,
+		lon: 100.308282,
+		score: 5.7,
+	})
+
+	const subTree = (raw: string, subregion: string, locality: string): AddressTree => ({
+		raw,
+		roots: [
+			node({
+				tag: "subregion",
+				value: subregion,
+				start: locality.length + 2,
+				end: raw.length,
+				children: [node({ tag: "locality", value: locality, start: 0, end: locality.length })],
+			}),
+		],
+	})
+
+	it("widens the subregion county window past 5 and re-picks Lyon, FR when La Croix-Rousse lies inside it", async () => {
+		const seenLimits: number[] = []
+
+		const backend: ResolverBackend = {
+			async findPlace(query) {
+				if (query.placetype === "county" && query.text === "Lyon") {
+					seenLimits.push(query.limit ?? 5)
+
+					return [...US_LYON_COUNTIES, FR_LYON_COUNTY]
+						.filter((candidate) => !query.country || candidate.country === query.country)
+						.slice(0, query.limit ?? 5)
+				}
+
+				if (query.placetype === "locality" && query.text === "La Croix-Rousse") {
+					if (query.parentQualifierID === FR_LYON_COUNTY.id && (!query.country || query.country === "FR")) {
+						return [{ ...LA_CROIX_ROUSSE, containedByQualifier: true }]
+					}
+
+					return []
+				}
+
+				return []
+			},
+			ancestors: (id) =>
+				Number(id) === LA_CROIX_ROUSSE.id
+					? [
+							{ id: 101_749_431, placetype: "locality", name: "Lyon" },
+							{ id: FR_LYON_COUNTY.id, placetype: "county", name: "Lyon" },
+						]
+					: [],
+		}
+
+		const out = await createWOFResolver(backend).resolveTree(
+			subTree("La Croix-Rousse, Lyon", "Lyon", "La Croix-Rousse"),
+			{
+				includeAncestors: true,
+			}
+		)
+
+		const sub = out.roots[0]!
+		const loc = sub.children[0]!
+
+		expect(seenLimits[0]).toBeGreaterThan(5)
+		expect(sub.placeID).toBe("wof:102072419")
+		expect(sub.metadata?.["resolver_country"]).toBe("FR")
+		expect(sub.metadata?.["admin_coherence_repicked"]).toBe(true)
+		expect(loc.placeID).toBe("wof:1108946247")
+		expect(loc.lat).toBeCloseTo(45.777471, 5)
+		expect(loc.lon).toBeCloseTo(4.826535, 5)
+		expect(loc.metadata?.["admin_containment"]).toBe("contained")
+		expect(loc.metadata?.["contained_by_parent"]).toBe(true)
+		expect(loc.metadata?.["ancestors"]).toHaveLength(2)
+	})
+
+	it("respects an explicit candidatesPerLookup cap on subregion lookups", async () => {
+		const seenLimits: number[] = []
+
+		const backend: ResolverBackend = {
+			async findPlace(query) {
+				if (query.placetype === "county") {
+					seenLimits.push(query.limit ?? 5)
+
+					return US_LYON_COUNTIES.slice(0, query.limit ?? 5)
+				}
+
+				return []
+			},
+		}
+
+		await createWOFResolver(backend).resolveTree(subTree("La Croix-Rousse, Lyon", "Lyon", "La Croix-Rousse"), {
+			candidatesPerLookup: 3,
+		})
+
+		expect(seenLimits).toEqual([3])
+	})
+
+	it("re-picks an unresolved subregion to its containing WOF region (Georgetown, Penang)", async () => {
+		const backend: ResolverBackend = {
+			async findPlace(query) {
+				if (query.placetype === "county" && query.text === "Penang") return []
+
+				if (query.placetype === "region" && query.text === "Penang") {
+					return [PULAU_PINANG].filter((candidate) => !query.country || candidate.country === query.country)
+				}
+
+				if (query.placetype === "locality" && query.text === "Georgetown") {
+					if (query.parentQualifierID === PULAU_PINANG.id && (!query.country || query.country === "MY")) {
+						return [{ ...GEORGETOWN_MY, containedByQualifier: true }]
+					}
+
+					return [GEORGETOWN_GY, GEORGETOWN_US, GEORGETOWN_MY].filter(
+						(candidate) => !query.country || candidate.country === query.country
+					)
+				}
+
+				return []
+			},
+		}
+
+		const out = await createWOFResolver(backend).resolveTree(subTree("Georgetown, Penang", "Penang", "Georgetown"))
+		const sub = out.roots[0]!
+		const loc = sub.children[0]!
+
+		expect(sub.placeID).toBe("wof:85675127")
+		expect(sub.metadata?.["resolver_country"]).toBe("MY")
+		expect(loc.placeID).toBe("wof:102023367")
+		expect(loc.lat).toBeCloseTo(5.407652, 5)
+		expect(loc.lon).toBeCloseTo(100.308282, 5)
+		expect(loc.metadata?.["admin_coherence_repicked"]).toBe(true)
+		expect(loc.metadata?.["admin_containment"]).toBe("contained")
+	})
+
+	it("keeps a caller-explicit default country instead of jumping abroad during subregion reconciliation", async () => {
+		const backend: ResolverBackend = {
+			async findPlace(query) {
+				if (query.placetype === "county" && query.text === "Penang") return []
+
+				if (query.placetype === "region" && query.text === "Penang") {
+					return [PULAU_PINANG].filter((candidate) => !query.country || candidate.country === query.country)
+				}
+
+				if (query.placetype === "locality" && query.text === "Georgetown") {
+					return [GEORGETOWN_GY, GEORGETOWN_US, GEORGETOWN_MY].filter(
+						(candidate) => !query.country || candidate.country === query.country
+					)
+				}
+
+				return []
+			},
+		}
+
+		const out = await createWOFResolver(backend).resolveTree(subTree("Georgetown, Penang", "Penang", "Georgetown"), {
+			defaultCountry: { country: "US", source: "caller" },
+		})
+
+		const loc = out.roots[0]!.children[0]!
+
+		expect(loc.placeID).toBe("wof:101725071")
+		expect(loc.metadata?.["resolver_country"]).toBe("US")
+	})
+
+	it("re-picks a parent-fallback child that wasn't contained by the picked subregion", async () => {
+		const SAINT_MARTIN_US = place({
+			id: 901,
+			name: "Saint-Martin",
+			placetype: "locality",
+			country: "US",
+			lat: 30.1,
+			lon: -91.8,
+			score: 3,
+			regionScopeMiss: true,
+			containedByQualifier: false,
+		})
+
+		const SAINT_MARTIN_FR = place({
+			id: 902,
+			name: "Saint-Martin",
+			placetype: "locality",
+			country: "FR",
+			lat: 45.77,
+			lon: 4.83,
+			score: 2,
+			containedByQualifier: true,
+		})
+
+		const backend: ResolverBackend = {
+			async findPlace(query) {
+				if (query.placetype === "county" && query.text === "Lyon") {
+					return [...US_LYON_COUNTIES, FR_LYON_COUNTY].slice(0, query.limit ?? 5)
+				}
+
+				if (query.placetype === "locality" && query.text === "Saint-Martin") {
+					if (query.parentQualifierID === FR_LYON_COUNTY.id) return [SAINT_MARTIN_FR]
+
+					if (query.country === "US") return [SAINT_MARTIN_US]
+				}
+
+				return []
+			},
+		}
+
+		const out = await createWOFResolver(backend).resolveTree(subTree("Saint-Martin, Lyon", "Lyon", "Saint-Martin"))
+		const sub = out.roots[0]!
+		const loc = sub.children[0]!
+
+		expect(sub.placeID).toBe("wof:102072419")
+		expect(loc.placeID).toBe("wof:902")
+		expect(loc.metadata?.["admin_containment"]).toBe("contained")
+	})
+
+	it("recovers cross-cultural enclaves and French overseas territories by explicit containment rather than script or locale", async () => {
+		const SF_COUNTY = place({
+			id: 102_087_579,
+			name: "San Francisco",
+			placetype: "county",
+			country: "US",
+			lat: 37.77,
+			lon: -122.42,
+			score: 5.9,
+		})
+
+		const CHINATOWN_SF = place({
+			id: 85_810_881,
+			name: "Chinatown",
+			placetype: "neighbourhood",
+			country: "US",
+			lat: 37.794,
+			lon: -122.407,
+			score: 4,
+			containedByQualifier: true,
+		})
+
+		const MARTINIQUE_COUNTRY = place({
+			id: 9_000_003_570_311,
+			name: "Martinique",
+			placetype: "country",
+			country: "MQ",
+			lat: 14.64,
+			lon: -61.02,
+			score: 5.64,
+		})
+
+		const FORT_DE_FRANCE_MQ = place({
+			id: 1_125_825_077,
+			name: "Fort-de-France",
+			placetype: "locality",
+			country: "MQ",
+			lat: 14.609,
+			lon: -61.073,
+			score: 4.9,
+		})
+
+		const FORT_DE_FRANCE_FR = place({
+			id: 999_001,
+			name: "Fort-de-France",
+			placetype: "locality",
+			country: "FR",
+			lat: 48.85,
+			lon: 2.35,
+			score: 5.5,
+		})
+
+		const backend: ResolverBackend = {
+			async findPlace(query) {
+				if (query.text === "San Francisco" && query.placetype === "county") return [SF_COUNTY]
+
+				if (query.text === "Chinatown" && query.placetype === "locality") {
+					return query.parentQualifierID === SF_COUNTY.id ? [CHINATOWN_SF] : []
+				}
+
+				if (query.text === "Martinique" && query.placetype === "country") return [MARTINIQUE_COUNTRY]
+
+				if (query.text === "Fort-de-France" && query.placetype === "locality") {
+					if (query.parentQualifierID === MARTINIQUE_COUNTRY.id) {
+						return [{ ...FORT_DE_FRANCE_MQ, containedByQualifier: true }]
+					}
+
+					return [FORT_DE_FRANCE_FR, FORT_DE_FRANCE_MQ]
+				}
+
+				return []
+			},
+		}
+
+		// Chinese restaurant in San Francisco Chinatown: locale head reading CN doesn't hijack explicit US containment.
+		const chinatownTree: AddressTree = {
+			raw: "北京烤鸭, Chinatown, San Francisco",
+			localeCountry: { country: "CN", confidence: 0.99 },
+			roots: [
+				node({ tag: "venue", value: "北京烤鸭", start: 0, end: 4 }),
+				node({
+					tag: "subregion",
+					value: "San Francisco",
+					start: 17,
+					end: 30,
+					children: [node({ tag: "locality", value: "Chinatown", start: 6, end: 15 })],
+				}),
+			],
+		}
+
+		const sfOut = await createWOFResolver(backend).resolveTree(chinatownTree)
+		const sfLoc = sfOut.roots[1]!.children[0]!
+
+		expect(sfLoc.placeID).toBe("wof:85810881")
+		expect(sfLoc.metadata?.["resolver_country"]).toBe("US")
+
+		// French overseas territory tagged subregion with FR locale head still resolves to MQ via containment.
+		const mqTree: AddressTree = {
+			raw: "Fort-de-France, Martinique",
+			localeCountry: { country: "FR", confidence: 0.99 },
+			roots: [
+				node({
+					tag: "subregion",
+					value: "Martinique",
+					start: 16,
+					end: 26,
+					children: [node({ tag: "locality", value: "Fort-de-France", start: 0, end: 14 })],
+				}),
+			],
+		}
+
+		const mqOut = await createWOFResolver(backend).resolveTree(mqTree)
+		const mqLoc = mqOut.roots[0]!.children[0]!
+
+		expect(mqLoc.placeID).toBe("wof:1125825077")
+		expect(mqLoc.metadata?.["resolver_country"]).toBe("MQ")
+	})
+})

@@ -187,6 +187,28 @@ export interface ResolvedParentPlace {
 	ancestorIDs: ReadonlySet<number>
 }
 
+/**
+ * Default candidate window for `subregion` (`county`) lookups without an explicit cap.
+ *
+ * Measured on `candidate.db` (488,696 county/macrocounty keys, 7,206 cross-country):
+ * 92 cross-country keys bury their first foreign candidate past rank 5
+ * (such as `Lyon` in France at rank 6), the worst cross-country rank is 26 (`Lincoln`),
+ * and the largest US single-country county homonym group is 32 (`Washington`).
+ */
+export const SUBREGION_CANDIDATES_PER_LOOKUP = 32
+
+/**
+ * Candidate window for one walk lookup.
+ *
+ * Uses {@link ResolutionState.subregionCandidatesPerLookup} for `subregion` (`county`) lookups
+ * and {@link ResolutionState.candidatesPerLookup} everywhere else.
+ */
+export function lookupLimitFor(node: AddressNode, placetype: string, state: ResolutionState): number {
+	return node.tag === "subregion" && placetype === "county"
+		? state.subregionCandidatesPerLookup
+		: state.candidatesPerLookup
+}
+
 export interface ResolutionState {
 	lookupsRemaining: number
 	placetypeMap: PlacetypeMap
@@ -200,6 +222,12 @@ export interface ResolutionState {
 	 */
 	minScoreRefusals: number
 	candidatesPerLookup: number
+	/**
+	 * Candidate window for `subregion` (`county`) lookups.
+	 *
+	 * Uses {@link SUBREGION_CANDIDATES_PER_LOOKUP} unless the caller passed `candidatesPerLookup`.
+	 */
+	subregionCandidatesPerLookup: number
 	/**
 	 * The default country scope, or null for none.
 	 *

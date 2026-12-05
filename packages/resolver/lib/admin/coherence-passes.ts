@@ -5,12 +5,12 @@ import { matchCountry, matchSubdivision } from "@mailwoman/codex/country"
 import { overseasTerritoryForCountry } from "@mailwoman/codex/fr/code-postal"
 import { PLACETYPE_FILTER_GROUPS } from "@mailwoman/codex/labels/placetype-map"
 import type { AddressNode } from "@mailwoman/core/decoder"
-import { formatPlaceID, type ResolvedPlace, type ResolverBackend } from "@mailwoman/core/resolver"
+import { formatPlaceID, type ResolvedPlace, type ResolverBackend, sprIDFromPlaceID } from "@mailwoman/core/resolver"
 import { isLatLonBounds, latLonBoundsContain } from "@mailwoman/spatial/bbox"
 
-import { decorateNode, isResolvedWithCoord, PICK_METADATA_KEYS } from "#decorate-node"
+import { decorateNode, isResolvedWithCoord, PICK_METADATA_KEYS, placeOfNode } from "#decorate-node"
 import { foldName } from "#fold-name"
-import { firstPostcodeValue } from "#resolve/passes"
+import { firstPostcodeValue, SUBREGION_CANDIDATES_PER_LOOKUP } from "#resolve/passes"
 
 const REGION_LINEAGE_PLACETYPES: ReadonlySet<string> = new Set(PLACETYPE_FILTER_GROUPS["region"] ?? ["region"])
 
@@ -127,34 +127,319 @@ export function applyParentFallbackContradiction(roots: readonly AddressNode[]):
 	}
 }
 
-/**
- * Re-picks a resolved region and its unresolved child locality as a pair,
- * choosing the region candidate that contains a locality with the same name.
- *
- * This recovers cases such as "Portland, ME" where the region was picked in isolation
- * before the locality was known.
- * It leaves trees with a resolved locality untouched.
- */
-export async function applyAdminCoherence(roots: readonly AddressNode[], backend: ResolverBackend): Promise<void> {
-	const visit = async (node: AddressNode, regionAncestor: AddressNode | null): Promise<void> => {
-		const regionHere = node.tag === "region" && isResolvedWithCoord(node) ? node : regionAncestor
+const SUBLOCALITY_PLACETYPES: ReadonlySet<string> = new Set(["neighbourhood", "macrohood", "microhood"])
 
-		if (
-			regionHere &&
-			(node.tag === "locality" || node.tag === "dependent_locality") &&
-			!isResolvedWithCoord(node) &&
-			node.value.trim()
-		) {
-			await reconcileAdminPair(regionHere, node, backend)
+/**
+ * Scope options passed from the resolver walk into {@link applyAdminCoherence}.
+ */
+export interface AdminCoherenceOptions {
+	/**
+	 * Hard country scope chosen by the caller or by an explicit `country` span in the tree.
+	 *
+	 * Subregion reconciliation never leaves this country when present.
+	 */
+	callerCountry?: string | null
+	/**
+	 * Locale-inferred country scope that constrained the walk's initial subregion lookup.
+	 *
+	 * When present without a caller scope, an unsuccessful subregion lookup can probe
+	 * unscoped county candidates and verify geographic containment of the child span.
+	 */
+	inferredCountry?: string | null
+	/**
+	 * Candidate window for unscoped subregion county probes during reconciliation.
+	 */
+	subregionLimit?: number
+}
+
+/**
+ * Re-picks a region or subregion and its child locality when the parent left
+ * the child unresolved or uncontained.
+ *
+ * Recovers pairs such as "Portland, ME" (region picked in isolation), "La Croix-Rousse, Lyon"
+ * (French `Lyon` behind five US counties), and "Georgetown, Penang" (WOF stores `Penang` as a region).
+ *
+ * Containment comes from the gazetteer's ancestor hierarchy, never from script or locale-head priors.
+ * Explicit country and region ancestors in the address remain binding.
+ */
+export async function applyAdminCoherence(
+	roots: readonly AddressNode[],
+	backend: ResolverBackend,
+	options: AdminCoherenceOptions = {}
+): Promise<void> {
+	const callerCountry = options.callerCountry ?? null
+	const inferredCountry = options.inferredCountry ?? null
+	const subregionLimit = options.subregionLimit ?? SUBREGION_CANDIDATES_PER_LOOKUP
+
+	const visit = async (
+		node: AddressNode,
+		regionAncestor: AddressNode | null,
+		subregionAncestor: AddressNode | null,
+		countryAncestor: string | null
+	): Promise<void> => {
+		const nodeCountry =
+			node.tag === "country" && node.value.trim()
+				? ((node.metadata?.["resolver_country"] as string | undefined) ?? matchCountry(node.value)?.iso2 ?? null)
+				: null
+
+		const countryHere = nodeCountry ?? countryAncestor
+		const regionHere = node.tag === "region" && isResolvedWithCoord(node) ? node : regionAncestor
+		const subregionHere = node.tag === "subregion" && node.value.trim() ? node : subregionAncestor
+
+		if ((node.tag === "locality" || node.tag === "dependent_locality") && node.value.trim()) {
+			if (subregionHere && shouldReconcileSubregionChild(subregionHere, node)) {
+				await reconcileSubregionPair(subregionHere, node, backend, {
+					hasRegionAncestor: regionHere != null,
+					countryScope: countryHere ?? callerCountry,
+					inferredCountry,
+					subregionLimit,
+				})
+			}
+
+			if (regionHere && !isResolvedWithCoord(node)) {
+				await reconcileAdminPair(regionHere, node, backend)
+			}
 		}
 
 		for (const child of node.children) {
-			await visit(child, regionHere)
+			await visit(child, regionHere, subregionHere, countryHere)
 		}
 	}
 
 	for (const root of roots) {
-		await visit(root, null)
+		await visit(root, null, null, null)
+	}
+}
+
+function shouldReconcileSubregionChild(subregionNode: AddressNode, localityNode: AddressNode): boolean {
+	if (!isResolvedWithCoord(subregionNode)) return true
+
+	if (!isResolvedWithCoord(localityNode)) return true
+
+	return (
+		localityNode.metadata?.["parent_fallback"] === true &&
+		localityNode.metadata?.["admin_containment"] === "no_contained_candidate"
+	)
+}
+
+/**
+ * Whether `candidate` lies inside `parentID`, reading the backend's containment stamp first
+ * and falling back to parent/ancestor lineage for backends that don't stamp containment.
+ */
+function isContainedInParent(candidate: ResolvedPlace, parentID: number, backend: ResolverBackend): boolean {
+	if (Number(candidate.id) === parentID) return false
+
+	if (candidate.containedByQualifier === true) return true
+
+	if (candidate.containedByQualifier === false) return false
+
+	if (candidate.parent_id != null && Number(candidate.parent_id) === parentID) return true
+
+	if (backend.ancestors) {
+		return backend.ancestors(candidate.id).some((ancestor) => Number(ancestor.id) === parentID)
+	}
+
+	return false
+}
+
+/**
+ * Whether `localityNode` already sits inside an ancestor whose name matches `subregionValue`.
+ */
+function localityAlreadyInsideNamedAncestor(
+	localityNode: AddressNode,
+	subregionValue: string,
+	backend: ResolverBackend
+): boolean {
+	const target = foldName(subregionValue)
+
+	if (!target) return false
+
+	const stamped = localityNode.metadata?.["ancestors"] as ReadonlyArray<{ name?: string }> | undefined
+
+	const sprID = sprIDFromPlaceID(localityNode.placeID)
+	const ancestors = stamped ?? (sprID != null && backend.ancestors ? backend.ancestors(sprID) : [])
+
+	return ancestors.some((ancestor) => typeof ancestor.name === "string" && foldName(ancestor.name) === target)
+}
+
+async function findContainedChild(
+	localityValue: string,
+	parent: ResolvedPlace,
+	backend: ResolverBackend
+): Promise<{ hit: ResolvedPlace; others: ResolvedPlace[] } | null> {
+	if (typeof parent.id !== "number") return null
+
+	const scoped = await backend.findPlace({
+		text: localityValue,
+		placetype: "locality",
+		parentQualifierID: parent.id,
+		...(parent.country ? { country: parent.country } : {}),
+		limit: 3,
+	})
+
+	const hit = scoped.find(
+		(candidate) =>
+			candidate.exactMatch &&
+			!(candidate.lat === 0 && candidate.lon === 0) &&
+			isContainedInParent(candidate, parent.id as number, backend)
+	)
+
+	if (!hit) return null
+
+	return { hit, others: scoped.filter((candidate) => candidate !== hit) }
+}
+
+function applySubregionPairPick(
+	subregionNode: AddressNode,
+	localityNode: AddressNode,
+	parent: ResolvedPlace,
+	parentAlternatives: ResolvedPlace[],
+	child: ResolvedPlace,
+	childAlternatives: ResolvedPlace[]
+): void {
+	decorateNode(subregionNode, parent, parentAlternatives)
+	subregionNode.metadata = { ...subregionNode.metadata, admin_coherence_repicked: true }
+
+	decorateNode(localityNode, child, childAlternatives)
+
+	localityNode.metadata = {
+		...localityNode.metadata,
+		admin_coherence_repicked: true,
+		admin_containment: "contained",
+		...(SUBLOCALITY_PLACETYPES.has(child.placetype) ? { contained_by_parent: true } : {}),
+	}
+}
+
+interface SubregionReconcileContext {
+	hasRegionAncestor: boolean
+	countryScope: string | null
+	inferredCountry: string | null
+	subregionLimit: number
+}
+
+async function reconcileSubregionPair(
+	subregionNode: AddressNode,
+	localityNode: AddressNode,
+	backend: ResolverBackend,
+	context: SubregionReconcileContext
+): Promise<void> {
+	if (
+		!isResolvedWithCoord(subregionNode) &&
+		isResolvedWithCoord(localityNode) &&
+		localityAlreadyInsideNamedAncestor(localityNode, subregionNode.value, backend)
+	) {
+		return
+	}
+
+	const scopeUpper = context.countryScope?.toUpperCase() ?? null
+
+	const admitsCountry = (place: ResolvedPlace): boolean =>
+		scopeUpper == null || place.country?.toUpperCase() === scopeUpper
+
+	const prevSub = isResolvedWithCoord(subregionNode) ? placeOfNode(subregionNode) : null
+	const seenIDs = new Set<number>()
+
+	if (prevSub && typeof prevSub.id === "number") {
+		seenIDs.add(prevSub.id)
+	}
+
+	const subCands = ((subregionNode.alternatives as ResolvedPlace[] | null) ?? []).filter(
+		(candidate) => candidate.exactMatch && admitsCountry(candidate)
+	)
+
+	for (const sub of subCands) {
+		if (typeof sub.id === "number") {
+			seenIDs.add(sub.id)
+		}
+
+		const matched = await findContainedChild(localityNode.value, sub, backend)
+
+		if (matched) {
+			const alts = [...(prevSub ? [prevSub] : []), ...subCands.filter((candidate) => candidate !== sub)]
+
+			applySubregionPairPick(subregionNode, localityNode, sub, alts, matched.hit, matched.others)
+
+			return
+		}
+	}
+
+	// When a locale-inferred country scope restricted the initial county walk and left the child
+	// unresolved or uncontained, probe unscoped county candidates before falling back to region.
+	if (!context.countryScope && !context.hasRegionAncestor && context.inferredCountry) {
+		const unscopedCounties = (
+			await backend.findPlace({
+				text: subregionNode.value,
+				placetype: "county",
+				limit: context.subregionLimit,
+			})
+		).filter((candidate) => candidate.exactMatch && (typeof candidate.id !== "number" || !seenIDs.has(candidate.id)))
+
+		for (const sub of unscopedCounties) {
+			const matched = await findContainedChild(localityNode.value, sub, backend)
+
+			if (matched) {
+				const alts = [...(prevSub ? [prevSub] : []), ...unscopedCounties.filter((candidate) => candidate !== sub)]
+
+				applySubregionPairPick(subregionNode, localityNode, sub, alts, matched.hit, matched.others)
+
+				return
+			}
+		}
+	}
+
+	if (context.hasRegionAncestor) return
+
+	const regionCands = (
+		await backend.findPlace({
+			text: subregionNode.value,
+			placetype: "region",
+			...(context.countryScope ? { country: context.countryScope } : {}),
+			limit: 5,
+		})
+	).filter((candidate) => candidate.exactMatch && admitsCountry(candidate))
+
+	for (const region of regionCands) {
+		const matched = await findContainedChild(localityNode.value, region, backend)
+
+		if (matched) {
+			applySubregionPairPick(
+				subregionNode,
+				localityNode,
+				region,
+				regionCands.filter((candidate) => candidate !== region),
+				matched.hit,
+				matched.others
+			)
+
+			return
+		}
+	}
+
+	if (context.countryScope) return
+
+	const countryCands = (
+		await backend.findPlace({
+			text: subregionNode.value,
+			placetype: "country",
+			limit: 3,
+		})
+	).filter((candidate) => candidate.exactMatch)
+
+	for (const country of countryCands) {
+		const matched = await findContainedChild(localityNode.value, country, backend)
+
+		if (matched) {
+			applySubregionPairPick(
+				subregionNode,
+				localityNode,
+				country,
+				countryCands.filter((candidate) => candidate !== country),
+				matched.hit,
+				matched.others
+			)
+
+			return
+		}
 	}
 }
 
