@@ -2,38 +2,21 @@
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
 /**
- *   The model and tokenizer are fetched beside the model card, and the postcode binaries
+ *   The model is fetched beside the model card, and the postcode binaries
  *   and pair indexes beside the model group.
  *
- *   The runner hands a caller's early ORT wasm download to onnxruntime-web before the session is created.
+ *   The loader forwards a caller's early WASM download promise to `WebNeuralWASMRunner`.
  */
 
-import { afterAll, describe, expect, test, vi } from "vitest"
+import { afterAll, beforeEach, describe, expect, test, vi } from "vitest"
 
-const { sessionCreateMock, ortEnv } = vi.hoisted(() => ({
-	sessionCreateMock: vi.fn(),
-	ortEnv: { wasm: {} as { wasmBinary?: Uint8Array } },
+const { runnerFromBytesMock } = vi.hoisted(() => ({
+	runnerFromBytesMock: vi.fn(),
 }))
 
-vi.mock("onnxruntime-web/wasm", () => {
-	class Tensor {
-		readonly type: string
-		readonly data: BigInt64Array | Float32Array
-		readonly dims: readonly number[]
-
-		constructor(type: string, data: BigInt64Array | Float32Array, dims: readonly number[]) {
-			this.type = type
-			this.data = data
-			this.dims = dims
-		}
-	}
-
-	return { Tensor, InferenceSession: { create: sessionCreateMock }, env: ortEnv }
-})
-
-vi.mock("#input/tokenizer", async (importOriginal) => ({
-	...(await importOriginal<typeof import("#input/tokenizer")>()),
-	MailwomanTokenizer: { loadFromBase64: vi.fn(async () => ({ tokenizerStub: true })) },
+vi.mock("#web/wasm-runner", async (importOriginal) => ({
+	...(await importOriginal<typeof import("#web/wasm-runner")>()),
+	WebNeuralWASMRunner: { fromBytes: runnerFromBytesMock },
 }))
 
 vi.mock("#classifier", async (importOriginal) => ({
@@ -47,22 +30,25 @@ afterAll(() => vi.resetModules())
 
 const { loadNeuralClassifierFromURLs } = await import("#web/loader")
 
-const SEQ = 128
-const MODEL_URL = "https://cdn.example/mailwoman/v9/model.onnx"
-const TOKENIZER_URL = "https://cdn.example/mailwoman/v9/tokenizer.model"
-const CARD_URL = "https://cdn.example/mailwoman/v9/model-card.json"
-const POSTCODE_URL = "https://cdn.example/mailwoman/v9/postcode-us.bin"
+const MODEL_URL = "https://cdn.example/mailwoman/v12/model.mwn1"
+const CARD_URL = "https://cdn.example/mailwoman/v12/model-card.json"
+const POSTCODE_URL = "https://cdn.example/mailwoman/v12/postcode-us.bin"
 const PAIR_INDEX_URL = "https://cdn.example/pair-index/pair-index-gb.bin"
 
-sessionCreateMock.mockResolvedValue({
-	inputNames: ["input_ids", "attention_mask"],
-	run: vi.fn(() => Promise.resolve({ logits: { data: new Float32Array(SEQ * 3), dims: [1, SEQ, 3] } })),
+beforeEach(() => {
+	runnerFromBytesMock.mockReset()
+
+	runnerFromBytesMock.mockResolvedValue({
+		inputNames: ["byte_ids", "attention_mask"],
+		diagnostics: { backend: "neural-wasm-simd", modelBytes: 3, simd: true, scratchBytes: 0, linearMemoryBytes: 0 },
+		inferByteStem: vi.fn(async () => ({ logits: [[0, 0, 0]], numLabels: 3 })),
+		release: vi.fn(async () => {}),
+	})
 })
 
 function baseOpts(fetchImpl: typeof fetch) {
 	return {
 		modelURL: MODEL_URL,
-		tokenizerURL: TOKENIZER_URL,
 		gazetteerLexicon: "none" as const,
 		countryLexicon: "none" as const,
 		streetTypeLexicon: "none" as const,
@@ -107,7 +93,7 @@ describe("loadNeuralClassifierFromURLs request order", () => {
 		warn.mockRestore()
 	})
 
-	test("the model and tokenizer fetches start before the model card resolves", async () => {
+	test("the model fetch starts before the model card resolves", async () => {
 		const requested: string[] = []
 		let releaseCard: () => void = () => {}
 
@@ -122,7 +108,7 @@ describe("loadNeuralClassifierFromURLs request order", () => {
 			if (url === CARD_URL) {
 				await cardHeld
 
-				return new Response("{}", { status: 200 })
+				return new Response('{"encoder":"byte-stem"}', { status: 200 })
 			}
 
 			return new Response(new Uint8Array([1, 2, 3]))
@@ -135,7 +121,7 @@ describe("loadNeuralClassifierFromURLs request order", () => {
 			pairIndexURLs: [],
 		})
 
-		await vi.waitFor(() => expect(requested).toEqual(expect.arrayContaining([MODEL_URL, TOKENIZER_URL])))
+		await vi.waitFor(() => expect(requested).toEqual(expect.arrayContaining([MODEL_URL])))
 		expect(requested).toContain(CARD_URL)
 
 		releaseCard()
@@ -162,26 +148,17 @@ describe("loadNeuralClassifierFromURLs request order", () => {
 		).rejects.toThrow(`fetch ${CARD_URL} failed: 500 Server Error`)
 	})
 
-	test("the runner hands an early wasm download to onnxruntime-web before creating the session", async () => {
+	test("the loader forwards an early wasm download promise to WebNeuralWASMRunner", async () => {
 		const warn = vi.spyOn(console, "warn").mockImplementation(() => {})
-		const wasmBinary = new Uint8Array([0, 97, 115, 109])
-		let binaryAtSessionCreate: Uint8Array | undefined
-
-		sessionCreateMock.mockImplementationOnce(async () => {
-			binaryAtSessionCreate = ortEnv.wasm.wasmBinary
-
-			return {
-				inputNames: ["input_ids", "attention_mask"],
-				run: vi.fn(() => Promise.resolve({ logits: { data: new Float32Array(SEQ * 3), dims: [1, SEQ, 3] } })),
-			}
-		})
+		const wasmBytes = Promise.resolve(new Uint8Array([0, 97, 115, 109]))
 
 		await loadNeuralClassifierFromURLs({
 			...baseOpts(async () => new Response(new Uint8Array([1, 2, 3]))),
-			runner: { wasmBinary: Promise.resolve(wasmBinary) },
+			wasmRunner: { wasmBytes },
 		})
 
-		expect(binaryAtSessionCreate).toBe(wasmBinary)
+		expect(runnerFromBytesMock).toHaveBeenCalledTimes(1)
+		expect(runnerFromBytesMock.mock.calls[0]?.[1]).toMatchObject({ wasmBytes })
 
 		warn.mockRestore()
 	})

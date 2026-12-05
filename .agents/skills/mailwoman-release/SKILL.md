@@ -151,6 +151,14 @@ node packages/mailwoman/out/cli/main.js release hf v<target> \
 yarn mwops release fetch-hf-weights --into <scratch dir>
 ```
 
+For byte-stem releases, `mailwoman release hf` automatically derives, uploads, verifies, and records
+in `releases.json` `artifacts` the four slim browser/Worker sibling artifacts (`model.mwn1` from `--model`,
+`fst-<bcp47>-slim.bin` from `--fst`, `locality-surface-lexicon-*.bin` from `--locality-surface-lexicon`,
+and `postcode-gb-sectors.bin` from `postcode-gb.bin` in `--postcodes`). Pass `--packed-model`,
+`--slim-fst`, `--locality-surface-lexicon-bin`, or `--postcode-gb-sectors` to override any derived file
+with a pre-built copy. When mirroring to R2, `publish-public-bucket.run.ts` compresses `.mwn1` alongside
+`.bin`, `.onnx`, and `.anct` with `Content-Encoding: gzip` and immutable caching.
+
 Check that the fetched `packages/neural-weights-en-us/model.onnx` under the scratch dir has the
 Step-1 md5 before dispatching.
 

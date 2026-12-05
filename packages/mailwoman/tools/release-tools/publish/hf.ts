@@ -5,15 +5,29 @@ import { APIClient, isSuccessStatus } from "@mailwoman/core/api"
 import { sha256File } from "@mailwoman/core/crypto/hash"
 import { tempRootPath } from "@mailwoman/core/data-root"
 import { ByteFormatter } from "@mailwoman/core/fs/formatters"
-import { readLocalJSONFile } from "@mailwoman/core/fs/readers"
+import { readLocalBuffer, readLocalJSONFile } from "@mailwoman/core/fs/readers"
 import { pathExists, statPath } from "@mailwoman/core/fs/readers/stat"
-import { writeLocalJSONFile } from "@mailwoman/core/fs/writers"
+import { temporaryDirectory } from "@mailwoman/core/fs/temporary"
+import { writeLocalFile, writeLocalJSONFile } from "@mailwoman/core/fs/writers"
 import { repoRootPathBuilder } from "@mailwoman/core/paths"
 import { extractDelimited } from "@mailwoman/core/scripting/arguments"
 import { CommandError } from "@mailwoman/core/scripting/command"
 import { runProcess } from "@mailwoman/core/scripting/process"
 import { childEnv } from "@mailwoman/core/scripting/utils"
 import { attributionEntries, licenseNamedIn } from "@mailwoman/license/record"
+import {
+	binaryLexiconPathFor,
+	parseGazetteerLexicon,
+	serializeGazetteerLexiconBinary,
+} from "@mailwoman/neural/channels/gazetteer-inference"
+import { convertONNXToMWN1 } from "@mailwoman/neural/tools/mwn1/convert"
+import {
+	aggregateGBSectorEntries,
+	type PostcodeBinaryEntry,
+	PostcodeBinaryLookup,
+	serializePostcodeBinary,
+} from "@mailwoman/postcode/binary-resolver"
+import { deserializeFST, readFSTProvenance, serializeFST } from "@mailwoman/resolver-wof-sqlite/fst/serialize"
 import { basename, type PathBuilderLike, resolvePath } from "path-ts"
 
 import type { ArtifactIntegrityTable } from "#browser-runtime/integrity"
@@ -112,6 +126,33 @@ export interface PublishHFOptions {
 	countryLexicon?: string
 	streetTypeLexicon?: string
 	localitySurfaceLexicon?: string
+	/**
+	 * Explicit path to pre-packed `model.mwn1` weights.
+	 *
+	 * When omitted on a `byte-stem` release, `model.mwn1` is packed automatically from `model`.
+	 */
+	packedModel?: string
+	/**
+	 * Explicit path to a pre-built slim v7 decoder FST (`fst-<bcp47>-slim.bin`).
+	 *
+	 * When omitted and `fst` is supplied, the slim FST is derived automatically from `fst`.
+	 */
+	slimFST?: string
+	/**
+	 * Explicit path to a pre-built binary locality-surface lexicon
+	 * (`GLX1`, e.g. `locality-surface-lexicon-v7.bin`).
+	 *
+	 * When omitted and `localitySurfaceLexicon` is a `.json` file, the `.bin`
+	 * sibling is encoded automatically.
+	 */
+	localitySurfaceLexiconBin?: string
+	/**
+	 * Explicit path to a pre-built GB sector postcode table (`postcode-gb-sectors.bin`).
+	 *
+	 * When omitted and `postcodes` includes `postcode-gb.bin`, `postcode-gb-sectors.bin`
+	 * is aggregated automatically.
+	 */
+	postcodeGBSectors?: string
 	crfTransitions?: string
 	semiCRFTransitions?: string
 	grammarFamilies?: string
@@ -315,6 +356,132 @@ export async function releaseArtifactIntegrity(uploads: readonly ReleaseUpload[]
 
 function uploadsByBasename(paths: readonly string[]): ReleaseUpload[] {
 	return paths.map((localPath) => ({ remoteName: localPath.split("/").pop()!, localPath }))
+}
+
+/**
+ * Inputs for deriving or staging the four slim runtime artifacts beside a
+ * release's standard files: `model.mwn1`, `fst-<bcp47>-slim.bin`, binary `GLX1`
+ * locality-surface lexicon, and `postcode-gb-sectors.bin`.
+ */
+export interface SlimReleaseArtifactsInput {
+	encoderKind: string | null
+	bcp47: string
+	model?: string
+	packedModel?: string | null
+	fstPath?: string | null
+	slimFST?: string | null
+	localitySurfaceLexicon?: string | null
+	localitySurfaceLexiconBin?: string | null
+	postcodeBins: readonly string[]
+	postcodeGBSectors?: string | null
+	/**
+	 * Optional `MWN1` packer override for tests.
+	 * Defaults to {@linkcode convertONNXToMWN1}.
+	 */
+	packModel?: (onnxBytes: Uint8Array) => Uint8Array
+}
+
+/**
+ * Stages explicit or automatically derived slim runtime sibling artifacts into `stagingDir`.
+ *
+ * Each derived artifact is written to `stagingDir` and returned as a {@linkcode ReleaseUpload}
+ * so the publisher uploads it and records its byte length and SHA-256 in `releases.json`.
+ */
+export async function stageSlimReleaseArtifacts(
+	input: SlimReleaseArtifactsInput,
+	stagingDir: PathBuilderLike
+): Promise<ReleaseUpload[]> {
+	const staged: ReleaseUpload[] = []
+	const packModel = input.packModel ?? convertONNXToMWN1
+
+	// 1. Packed int8 `model.mwn1` for `WebNeuralWASMRunner`.
+	const explicitPacked = await stageOptionalBinary(input.packedModel ?? null, "packed MWN1 model")
+
+	if (explicitPacked) {
+		staged.push({ remoteName: "model.mwn1", localPath: explicitPacked })
+	} else if (input.encoderKind === "byte-stem" && input.model) {
+		const onnxBytes = new Uint8Array(await readLocalBuffer(input.model))
+		const packed = packModel(onnxBytes)
+		const outPath = resolvePath(stagingDir, "model.mwn1")
+		await writeLocalFile(packed, outPath)
+
+		console.error(`  ✓ derived model.mwn1 (${ByteFormatter.formatIEC(packed.byteLength)})`)
+
+		staged.push({ remoteName: "model.mwn1", localPath: outPath })
+	}
+
+	// 2. Slim v7 decoder FST (`fst-<bcp47>-slim.bin`).
+	const slimFSTRemoteName = `fst-${input.bcp47}-slim.bin`
+	const explicitSlimFST = await stageOptionalBinary(input.slimFST ?? null, "slim FST gazetteer")
+
+	if (explicitSlimFST) {
+		staged.push({ remoteName: slimFSTRemoteName, localPath: explicitSlimFST })
+	} else if (input.fstPath) {
+		const fullBuf = await readLocalBuffer(input.fstPath)
+		const matcher = deserializeFST(fullBuf)
+		const provenance = readFSTProvenance(fullBuf)
+		const slimBuf = serializeFST(matcher, provenance ?? undefined, { slim: true })
+		const outPath = resolvePath(stagingDir, slimFSTRemoteName)
+		await writeLocalFile(slimBuf, outPath)
+
+		console.error(`  ✓ derived ${slimFSTRemoteName} (${ByteFormatter.formatIEC(slimBuf.byteLength)})`)
+
+		staged.push({ remoteName: slimFSTRemoteName, localPath: outPath })
+	}
+
+	// 3. Binary `GLX1` locality-surface lexicon (`locality-surface-lexicon-v7.bin`).
+	const explicitLexiconBin = await stageOptionalBinary(
+		input.localitySurfaceLexiconBin ?? null,
+		"binary locality-surface lexicon"
+	)
+
+	if (explicitLexiconBin) {
+		staged.push({ remoteName: basename(explicitLexiconBin), localPath: explicitLexiconBin })
+	} else if (input.localitySurfaceLexicon && input.localitySurfaceLexicon.toLowerCase().endsWith(".json")) {
+		const remoteName = binaryLexiconPathFor(basename(input.localitySurfaceLexicon))
+
+		if (remoteName) {
+			const raw = await readLocalJSONFile<Parameters<typeof parseGazetteerLexicon>[0]>(input.localitySurfaceLexicon)
+			const binary = serializeGazetteerLexiconBinary(parseGazetteerLexicon(raw))
+			const outPath = resolvePath(stagingDir, remoteName)
+			await writeLocalFile(binary, outPath)
+
+			console.error(`  ✓ derived ${remoteName} (${ByteFormatter.formatIEC(binary.byteLength)})`)
+
+			staged.push({ remoteName, localPath: outPath })
+		}
+	}
+
+	// 4. Sector-aggregated Great Britain postcode binary (`postcode-gb-sectors.bin`).
+	const explicitGBSectors = await stageOptionalBinary(input.postcodeGBSectors ?? null, "GB sector postcodes")
+	const hasGBSectorsInList = input.postcodeBins.some((file) => basename(file) === "postcode-gb-sectors.bin")
+
+	if (explicitGBSectors) {
+		staged.push({ remoteName: "postcode-gb-sectors.bin", localPath: explicitGBSectors })
+	} else if (!hasGBSectorsInList) {
+		const gbFullPath = input.postcodeBins.find((file) => basename(file) === "postcode-gb.bin")
+
+		if (gbFullPath) {
+			const lookup = new PostcodeBinaryLookup(new Uint8Array(await readLocalBuffer(gbFullPath)))
+			const entries: PostcodeBinaryEntry[] = []
+
+			for (const group of lookup.groups()) {
+				for (const place of group.places) {
+					entries.push({ postcode: group.postcode, country: place.country, lat: place.lat, lon: place.lon })
+				}
+			}
+
+			const sectorBytes = serializePostcodeBinary(aggregateGBSectorEntries(entries))
+			const outPath = resolvePath(stagingDir, "postcode-gb-sectors.bin")
+			await writeLocalFile(sectorBytes, outPath)
+
+			console.error(`  ✓ derived postcode-gb-sectors.bin (${ByteFormatter.formatIEC(sectorBytes.byteLength)})`)
+
+			staged.push({ remoteName: "postcode-gb-sectors.bin", localPath: outPath })
+		}
+	}
+
+	return staged
 }
 
 async function readDeclaredEncoder(cardPath: PathBuilderLike | undefined): Promise<string | null> {
@@ -543,6 +710,28 @@ export async function publishReleaseToHF(args: PublishHFOptions): Promise<void> 
 			)
 		: []
 
+	await using slimDir = await temporaryDirectory("mw-release-slim-")
+
+	const slimUploads = await stageSlimReleaseArtifacts(
+		{
+			encoderKind,
+			bcp47,
+			model: args.model,
+			packedModel: args.packedModel,
+			fstPath,
+			slimFST: args.slimFST,
+			localitySurfaceLexicon,
+			localitySurfaceLexiconBin: args.localitySurfaceLexiconBin,
+			postcodeBins,
+			postcodeGBSectors: args.postcodeGBSectors,
+		},
+		slimDir.path
+	)
+
+	const slimNamedEntries: ReadonlyArray<readonly [string, string]> = slimUploads.map(
+		({ remoteName, localPath }) => [remoteName, localPath] as const
+	)
+
 	const remoteBase = `${args.locale}/${args.version}`
 	const required = requiredFilesFor(args, encoderKind)
 
@@ -571,6 +760,7 @@ export async function publishReleaseToHF(args: PublishHFOptions): Promise<void> 
 	)
 
 	await uploadNamedArtifacts(optionalUploads, remoteBase)
+	await uploadNamedArtifacts(slimNamedEntries, remoteBase)
 	await uploadFlatByBasename([...fisherArtifacts, ...splitEmbeddingFiles], remoteBase)
 
 	console.error(`Verifying ${required.length} artifacts via HTTPS...`)
@@ -582,6 +772,7 @@ export async function publishReleaseToHF(args: PublishHFOptions): Promise<void> 
 			["semi-crf-transitions.json", semiCRFTransitions] as const,
 			["grammar-families.json", grammarFamilies] as const,
 			[fstRemoteName, fstPath] as const,
+			...slimNamedEntries,
 		],
 		remoteBase
 	)
@@ -604,6 +795,7 @@ export async function publishReleaseToHF(args: PublishHFOptions): Promise<void> 
 			...fstBins,
 		]),
 		...optionalUploads.flatMap(([remoteName, localPath]) => (localPath ? [{ remoteName, localPath }] : [])),
+		...slimUploads,
 		...uploadsByBasename([...fisherArtifacts, ...splitEmbeddingFiles]),
 	]
 

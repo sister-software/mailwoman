@@ -63,13 +63,10 @@ updates:
       #   and the vitest group updates the whole family in one PR.
       - dependency-name: "vitest"
       - dependency-name: "@vitest/*"
-      # onnxruntime packages:
-      # - Bumps can change inference output.
-      # - These are handled manually with eval checks.
-      # - In @mailwoman/neural, browser runtime also pins an exact ORT dev build.
-      # - So: never via Dependabot PRs.
+      # onnxruntime-node:
+      # - Bumps can change Node inference and trainer-parity output.
+      # - Handled manually with eval checks, never via Dependabot PRs.
       - dependency-name: "onnxruntime-node"
-      - dependency-name: "onnxruntime-web"
       # release-it:
       # - Intentionally pinned to ^19.x.
       # - @release-it-plugins/workspaces (used for multi-workspace publish)

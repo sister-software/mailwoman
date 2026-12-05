@@ -2,16 +2,14 @@
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
 /**
- *   Browser-runtime span SLO probe over `onnxruntime-web`'s wasm EP.
+ *   Browser-runtime span SLO probe over `WebNeuralWASMRunner` (`neural-infer-simd.wasm`).
  *
  *   The file reports a wall-clock number rather than asserting one, since a
  *   timing threshold in CI is a flake generator.
  *
- *   It is a `.full.test.ts` file because it needs two staged weights caches under `$MAILWOMAN_TEMP_ROOT`.
+ *   It is a `.full.test.ts` file because it needs two staged `MWN1` weights
+ *   caches under `$MAILWOMAN_TEMP_ROOT`.
  *   CI checkouts do not contain those caches.
- *
- *   A test import in the fast leg would pull the onnxruntime web graph into the
- *   shared module graph during collection.
  */
 
 import { tempRootPath } from "@mailwoman/core/data-root"
@@ -20,10 +18,9 @@ import { pathExists } from "@mailwoman/core/fs/readers/stat"
 import type { PathBuilder } from "path-ts"
 import { describe, expect, it } from "vitest"
 
-import { WebONNXRunner } from "#web/onnx-runner"
+import { DEFAULT_BYTE_WINDOW, segmentByteUnits } from "#input/byte-units"
+import { WebNeuralWASMRunner } from "#web/wasm-runner"
 import { weightsCachePackageDir } from "#weights"
-
-import { installORTWasmBinary } from "../test/ort-wasm-binary.ts"
 
 /**
  * The two staged weights caches this benchmark compares, under `$MAILWOMAN_TEMP_ROOT`.
@@ -32,24 +29,22 @@ import { installORTWasmBinary } from "../test/ort-wasm-binary.ts"
  * path into it would read a missing artifact as absent rather than as a path mistake.
  */
 function stagedModel(cacheName: string): PathBuilder {
-	return weightsCachePackageDir(tempRootPath(cacheName), "en-us")("model.onnx")
+	return weightsCachePackageDir(tempRootPath(cacheName), "en-us")("model.mwn1")
 }
 
 const V264 = stagedModel("v264-cache")
 const V301 = stagedModel("v301-cache")
 const have = (await pathExists(V264)) && (await pathExists(V301))
 
-await installORTWasmBinary()
-
-describe.skipIf(!have)("#727 span SLO (onnxruntime-web WASM EP)", () => {
+describe.skipIf(!have)("#727 span SLO (WebNeuralWASMRunner)", () => {
 	it("reports the browser-runtime cost of the span graph", async () => {
-		const ids = Array.from({ length: 24 }, (_, i) => 100 + i)
+		const units = segmentByteUnits("1600 Pennsylvania Ave NW, Washington, DC 20500")
 
 		const bench = async (path: PathBuilder): Promise<{ ms: number; spans: boolean }> => {
-			const runner = await WebONNXRunner.fromBytes(new Uint8Array(await readLocalBuffer(path)))
+			const runner = await WebNeuralWASMRunner.fromBytes(new Uint8Array(await readLocalBuffer(path)))
 
 			for (let i = 0; i < 8; i++) {
-				await runner.infer(ids)
+				await runner.inferByteStem(units, DEFAULT_BYTE_WINDOW)
 			}
 
 			const t0 = performance.now()
@@ -57,8 +52,10 @@ describe.skipIf(!have)("#727 span SLO (onnxruntime-web WASM EP)", () => {
 			let spans = false
 
 			for (let i = 0; i < N; i++) {
-				spans = !!(await runner.infer(ids)).spanScores
+				spans = !!(await runner.inferByteStem(units, DEFAULT_BYTE_WINDOW)).spanScores
 			}
+
+			await runner.release()
 
 			return { ms: (performance.now() - t0) / N, spans }
 		}

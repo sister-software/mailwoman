@@ -17,22 +17,26 @@ describe("roleOfArtifactURL", () => {
 	test("reads each published file name as its role", () => {
 		expect(
 			[
+				"model.mwn1",
 				"model.onnx",
 				"encoder.onnx",
 				"embeddings-hot.bin",
 				"tokenizer.model",
 				"char-vocab.json",
 				"anchor-lexicon-v1.json",
+				"locality-surface-lexicon-v7.bin",
 				"model-card.json",
 				"calibration.json",
-				"fst-en-US.bin",
-				"postcode-gb.bin",
+				"fst-en-US-slim.bin",
+				"postcode-gb-sectors.bin",
 			].map((file) => roleOfArtifactURL(`${BASE}${file}`))
 		).toEqual([
 			"weights",
 			"weights",
+			"weights",
 			"embeddings",
 			"tokenizer",
+			"lexicon",
 			"lexicon",
 			"lexicon",
 			"model-card",
@@ -49,7 +53,7 @@ describe("roleOfArtifactURL", () => {
 			"gazetteer"
 		)
 
-		expect(roleOfArtifactURL("https://earth.mailwoman.post/assets/ort-wasm-simd-threaded.wasm")).toBe("ort-wasm")
+		expect(roleOfArtifactURL("https://earth.mailwoman.post/assets/neural-infer-simd.wasm")).toBe("neural-wasm")
 	})
 })
 

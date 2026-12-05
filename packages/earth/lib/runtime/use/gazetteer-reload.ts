@@ -29,7 +29,7 @@ import { HeavyPhase } from "#memory/crash-guard"
 import { reportModelBytes } from "#memory/ledger"
 import { guardHeavyPhase } from "#memory/profile"
 import { CandidateLookupService, createPageScope, reopenCandidateLookup } from "#runtime/page-services"
-import { resolveORTWASMURL, spawnParserWorker } from "#runtime/parser/factory"
+import { resolveNeuralWASMURL, spawnParserWorker } from "#runtime/parser/factory"
 
 /**
  * Loaded release state held on the main thread while neural and lexical assets
@@ -134,7 +134,7 @@ export function useReleaseAssetLoader(pageScope: () => ServiceRegistry): {
 				}
 
 				const loaded = await client.loadRelease(release, workerProgress, {
-					ortWASMURL: resolveORTWASMURL(),
+					neuralWASMURL: resolveNeuralWASMURL(),
 				})
 
 				reportModelBytes(loaded.modelBytes)

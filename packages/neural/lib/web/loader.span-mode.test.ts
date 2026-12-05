@@ -13,30 +13,14 @@ import { afterAll, beforeEach, describe, expect, test, vi } from "vitest"
 import { shapedKeyerObligationViolation } from "#channels/anchor-inference"
 import type { NeuralAddressClassifierConfig } from "#classifier/options"
 
-const { sessionCreateMock, constructed } = vi.hoisted(() => ({
-	sessionCreateMock: vi.fn(),
+const { runnerFromBytesMock, constructed } = vi.hoisted(() => ({
+	runnerFromBytesMock: vi.fn(),
 	constructed: [] as unknown[],
 }))
 
-vi.mock("onnxruntime-web/wasm", () => {
-	class Tensor {
-		readonly type: string
-		readonly data: BigInt64Array | Float32Array
-		readonly dims: readonly number[]
-
-		constructor(type: string, data: BigInt64Array | Float32Array, dims: readonly number[]) {
-			this.type = type
-			this.data = data
-			this.dims = dims
-		}
-	}
-
-	return { Tensor, InferenceSession: { create: sessionCreateMock }, env: { wasm: {} } }
-})
-
-vi.mock("#input/tokenizer", async (importOriginal) => ({
-	...(await importOriginal<typeof import("#input/tokenizer")>()),
-	MailwomanTokenizer: { loadFromBase64: vi.fn(async () => ({ tokenizerStub: true })) },
+vi.mock("#web/wasm-runner", async (importOriginal) => ({
+	...(await importOriginal<typeof import("#web/wasm-runner")>()),
+	WebNeuralWASMRunner: { fromBytes: runnerFromBytesMock },
 }))
 
 vi.mock("#classifier", async (importOriginal) => ({
@@ -84,8 +68,7 @@ async function configForCard(card: object): Promise<NeuralAddressClassifierConfi
 	await loadNeuralClassifierFromURLs({
 		postcodeBinaryURLs: [POSTCODE_URL],
 		pairIndexURLs: [],
-		modelURL: `${BASE}/model.onnx`,
-		tokenizerURL: `${BASE}/tokenizer.model`,
+		modelURL: `${BASE}/model.mwn1`,
 		modelCardURL: `${BASE}/model-card.json`,
 		fetchImpl: fetchServing(card),
 	})
@@ -97,11 +80,13 @@ async function configForCard(card: object): Promise<NeuralAddressClassifierConfi
 
 describe("card-declared anchor span mode", () => {
 	beforeEach(() => {
-		sessionCreateMock.mockReset()
+		runnerFromBytesMock.mockReset()
 
-		sessionCreateMock.mockResolvedValue({
-			inputNames: ["input_ids", "attention_mask", "anchor_features", "anchor_confidence"],
-			run: vi.fn(() => Promise.resolve({ logits: { data: new Float32Array(128 * 3), dims: [1, 128, 3] } })),
+		runnerFromBytesMock.mockResolvedValue({
+			inputNames: ["byte_ids", "attention_mask", "anchor_features", "anchor_confidence"],
+			diagnostics: null,
+			inferByteStem: vi.fn(async () => ({ logits: [[0, 0, 0]], numLabels: 3 })),
+			release: vi.fn(async () => {}),
 		})
 	})
 

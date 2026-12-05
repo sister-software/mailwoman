@@ -73,8 +73,6 @@ const BROWSER_EXTERNALS = [
 	"react/*",
 	"react-dom",
 	"react-dom/*",
-	"onnxruntime-web",
-	"onnxruntime-web/*",
 	"onnxruntime-node",
 	"maplibre-gl",
 	"@sqlite.org/*",

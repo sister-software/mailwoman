@@ -219,7 +219,7 @@ describe("ParserWorkerClient and attachParserWorkerHost", () => {
 					receivedLedger = snapshot
 				},
 			},
-			{ ortWASMURL: "/assets/ort-wasm-simd-threaded.wasm" }
+			{ neuralWASMURL: "/assets/neural-infer-simd.wasm" }
 		)
 
 		expect(loaded).toEqual({
@@ -275,7 +275,7 @@ describe("ParserWorkerClient and attachParserWorkerHost", () => {
 		const failingLoad: typeof loadReleaseAssets = async () => {
 			throw new ArtifactLoadError(
 				{
-					url: "https://public.mailwoman.post/mailwoman/en-us/v12.2.0/model.onnx",
+					url: "https://public.mailwoman.post/mailwoman/en-us/v12.2.0/model.mwn1",
 					role: ArtifactRole.Weights,
 					received: 0,
 					total: null,

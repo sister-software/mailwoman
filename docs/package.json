@@ -85,7 +85,6 @@
 		"js-yaml": "^5.5.0",
 		"mailwoman": "workspace:*",
 		"maplibre-gl": "^6.20.0",
-		"onnxruntime-web": "1.31.1",
 		"path-ts": "^2.5.0",
 		"prism-react-renderer": "^2.4.1",
 		"react": "^19.3.1",

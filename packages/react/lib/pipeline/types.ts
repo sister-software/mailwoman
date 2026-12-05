@@ -4,7 +4,7 @@
 /**
  *   Types for the pipeline (parse + resolve) explorer.
  *
- *   The runtime is injected as a {@link PipelineRuntime}, keeping onnxruntime-web,
+ *   The runtime is injected as a {@link PipelineRuntime}, keeping the neural WASM kernel,
  *   sqlite-wasm and node builtins out of this package's browser graph.
  */
 

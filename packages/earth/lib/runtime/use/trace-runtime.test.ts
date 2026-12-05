@@ -38,7 +38,7 @@ vi.mock("@mailwoman/react", () => ({
 }))
 
 vi.mock("#runtime/parser/factory", () => ({
-	resolveORTWASMURL: () => "/assets/ort-wasm-simd-threaded.wasm",
+	resolveNeuralWASMURL: () => "/assets/neural-infer-simd.wasm",
 	spawnParserWorker: () => ({
 		loadRelease: loadReleaseMock,
 		trace: traceMock,
@@ -110,7 +110,7 @@ describe("useTraceRuntime", () => {
 		await capturedLoadAssets!(release, ctx)
 
 		expect(loadReleaseMock).toHaveBeenCalledTimes(1)
-		expect(loadReleaseMock.mock.calls[0]?.[2]).toEqual({ ortWASMURL: "/assets/ort-wasm-simd-threaded.wasm" })
+		expect(loadReleaseMock.mock.calls[0]?.[2]).toEqual({ neuralWASMURL: "/assets/neural-infer-simd.wasm" })
 		expect(openEarthRangeDatabaseMock).not.toHaveBeenCalled()
 		expect(openRangeDatabaseMock).not.toHaveBeenCalled()
 	})

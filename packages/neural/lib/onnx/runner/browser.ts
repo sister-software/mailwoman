@@ -23,7 +23,7 @@ export const DEFAULT_FIXED_SEQ_LEN = 128
 
 const BROWSER_MESSAGE =
 	"ONNXRunner is Node-only — it wraps onnxruntime-node, a native addon. " +
-	"In a browser use WebONNXRunner (onnxruntime-web), which satisfies the same NeuralRunner interface."
+	"In a browser use WebNeuralWASMRunner (@mailwoman/neural/web/wasm-runner), which satisfies the same NeuralRunner interface."
 
 /**
  * Shaped to match the Node class's static surface so an importer sees the same API either way.

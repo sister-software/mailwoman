@@ -2,12 +2,11 @@
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
 /**
- *   Zero-ONNX-Runtime WebAssembly neural runner over `MWN1` packed int8 weights.
+ *   WebAssembly neural runner over `MWN1` packed int8 weights.
  *
- *   Implements the same `NeuralRunner` surface as `WebONNXRunner` (`inferByteStem`,
- *   `diagnostics`, `inputNames`, `release`) backed by `packages/neural/crates/neural-infer`.
- *   Browsers and Cloudflare Workers run `v9.3`/`v12.2.0` models without bundling
- *   the 15 MiB `onnxruntime-web` WASM binary.
+ *   Implements the `NeuralRunner` surface (`inferByteStem`, `diagnostics`, `inputNames`, `release`)
+ *   backed by `packages/neural/crates/neural-infer` so browsers and Cloudflare Workers execute
+ *   byte-stem models inside the compact Rust `wasm32-simd128` module (`neural-infer-simd.wasm`).
  */
 
 import type { NeuralRunner } from "#classifier"
@@ -109,7 +108,10 @@ function readWASMError(exports: NeuralWASMExports): string {
 	return utf8Decoder.decode(new Uint8Array(exports.memory.buffer, ptr, len))
 }
 
-async function fetchRawBytes(url: string, fetchImpl: typeof fetch = fetch): Promise<Uint8Array<ArrayBuffer>> {
+/**
+ * Fetches binary asset bytes over HTTP, throwing when the response status isn't 2xx.
+ */
+export async function fetchBytes(url: string, fetchImpl: typeof fetch = fetch): Promise<Uint8Array<ArrayBuffer>> {
 	const res = await fetchImpl(url)
 
 	if (!res.ok) throw new Error(`fetch ${url} failed: ${res.status} ${res.statusText}`)
@@ -182,7 +184,7 @@ export class WebNeuralWASMRunner implements NeuralRunner {
 	 * Fetches a packed `MWN1` model from a URL and creates a runner from its bytes.
 	 */
 	static async fromURL(modelURL: string, opts: WebNeuralWASMRunnerOpts = {}): Promise<WebNeuralWASMRunner> {
-		return WebNeuralWASMRunner.fromBytes(await fetchRawBytes(modelURL, opts.fetchImpl), opts)
+		return WebNeuralWASMRunner.fromBytes(await fetchBytes(modelURL, opts.fetchImpl), opts)
 	}
 
 	/**
@@ -202,7 +204,7 @@ export class WebNeuralWASMRunner implements NeuralRunner {
 		}
 
 		if (this.#opts.wasmURL) {
-			return neuralWASM.compile(await fetchRawBytes(this.#opts.wasmURL, this.#opts.fetchImpl))
+			return neuralWASM.compile(await fetchBytes(this.#opts.wasmURL, this.#opts.fetchImpl))
 		}
 
 		const source = defaultNeuralWASMSource()

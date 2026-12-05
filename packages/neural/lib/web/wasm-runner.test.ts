@@ -350,7 +350,7 @@ describe("WebNeuralWASMRunner", () => {
 		await loaded.release()
 	})
 
-	test("workerd bundle of WebNeuralWASMRunner imports neural-infer-simd.wasm with zero onnxruntime-web or node builtins", async () => {
+	test("workerd bundle of WebNeuralWASMRunner imports neural-infer-simd.wasm with zero onnxruntime or node builtins", async () => {
 		const result = await build({
 			stdin: {
 				contents: 'export { WebNeuralWASMRunner } from "./packages/neural/out/web/wasm-runner.js"',

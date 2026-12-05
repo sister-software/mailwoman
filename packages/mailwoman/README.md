@@ -169,8 +169,10 @@ Programmatically, build a `WOFSQLitePlaceLookup` backend (from `@mailwoman/resol
 `createWOFResolver` (from `@mailwoman/resolver`), and hand the resolver to
 `createRuntimePipeline({ classifier, resolver })` from `mailwoman/engine/runtime-pipeline`. The resolved
 `result.tree` roots then hold a `placeID` and coordinate. For browser and Worker hosts, `mailwoman/browser-runtime`
-provides release asset loading (`loadReleaseAssets`, supporting `model.mwn1`, `GLX1` binary lexicons, GB sector
-postcodes, and slim v7 FSTs) and the off-main-thread Parser Web Worker (`mailwoman/browser-runtime/parser-worker/`).
+provides release asset loading (`loadReleaseAssets`, defaulting to `WebNeuralWASMRunner` over `model.mwn1`, `GLX1`
+binary lexicons, GB sector postcodes, and slim v7 FSTs) and the off-main-thread Parser Web Worker
+(`mailwoman/browser-runtime/parser-worker/`). `mailwoman release hf` derives and publishes those four slim artifacts
+automatically alongside `model.onnx`.
 See [Data and locales](https://mailwoman.post/docs/reference/data-and-locales) for database prerequisites and
 installation checks.
 

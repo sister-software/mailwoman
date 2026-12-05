@@ -9,8 +9,8 @@
  *   It reports staged progress through {@link AssetLoadProgress}.
  *   The host owns the terminal ready/error state and reveals the returned bundle atomically.
  *
- *   The onnxruntime-web and range-reader imports stay dynamic so a host that
- *   never loads a release never pays for them.
+ *   The neural loader and range-reader imports stay dynamic so a host that never
+ *   loads a release never pays for them.
  */
 
 import { ArtifactRole } from "@mailwoman/core/asset/load-ledger"
@@ -144,20 +144,19 @@ export interface LoadReleaseAssetsOptions {
 	gazetteer?: { open: () => Promise<MailwomanLookupLike | null> }
 
 	/**
-	 * The URL of the onnxruntime-web `.wasm` binary the host's bundle serves.
+	 * The URL of the `neural-infer-simd.wasm` binary the host's bundle serves.
 	 *
-	 * Given it, the loader downloads the binary beside the model and hands it to the session.
-	 * Without it, onnxruntime-web requests the binary after the model has arrived.
+	 * Given it, the loader downloads the binary beside the model and hands it to `WebNeuralWASMRunner`.
+	 * Without it, `WebNeuralWASMRunner` uses its embedded WASM bytes or `neuralWASMModule`.
 	 */
-	ortWASMURL?: string
+	neuralWASMURL?: string
 
 	/**
-	 * The onnxruntime-web `.wasm` binary itself, for a host that has it without a fetch.
+	 * Raw `neural-infer-simd.wasm` bytes for a host that has them without a fetch.
 	 *
-	 * A Cloudflare Worker bundles the runtime as a compiled module and cannot fetch its bytes.
-	 * Given this, the loader hands it to the session and requests no `ortWASMURL`.
+	 * Given this, the loader hands them to `WebNeuralWASMRunner` and requests no `neuralWASMURL`.
 	 */
-	ortWASMBinary?: Uint8Array
+	neuralWASMBinary?: Uint8Array
 
 	/**
 	 * The bucket directory the release lives under, `en-us` by default.
@@ -167,8 +166,9 @@ export interface LoadReleaseAssetsOptions {
 	locale?: string
 
 	/**
-	 * When true for a byte-stem release, loads `model.mwn1` via the Rust WASM kernel
-	 * (`WebNeuralWASMRunner`) instead of `model.onnx` via `onnxruntime-web`.
+	 * When true (the default), loads `model.mwn1` via the Rust WASM kernel (`WebNeuralWASMRunner`).
+	 *
+	 * @defaultValue `true`
 	 */
 	preferPackedModel?: boolean
 
@@ -178,17 +178,24 @@ export interface LoadReleaseAssetsOptions {
 	neuralWASMModule?: CompiledNeuralWASMModule
 
 	/**
-	 * When true, probes sibling `.bin` (`GLX1`) lexicons before `.json` so large lexicons load zero-copy.
+	 * When true (the default), probes sibling `.bin` (`GLX1`) lexicons before `.json`
+	 * so large lexicons load zero-copy.
+	 *
+	 * @defaultValue `true`
 	 */
 	preferBinaryLexicons?: boolean
 
 	/**
-	 * When true, substitutes `postcode-gb-sectors.bin` for `postcode-gb.bin`.
+	 * When true (the default), substitutes `postcode-gb-sectors.bin` for `postcode-gb.bin`.
+	 *
+	 * @defaultValue `true`
 	 */
 	preferGBSectorPostcodes?: boolean
 
 	/**
-	 * When true, tries `fst-en-US-slim.bin` before falling back to `fst-en-US.bin`.
+	 * When true (the default), tries `fst-en-US-slim.bin` before falling back to `fst-en-US.bin`.
+	 *
+	 * @defaultValue `true`
 	 */
 	preferSlimFST?: boolean
 }
@@ -329,18 +336,24 @@ export async function loadReleaseAssets(
 	async function loadStages(): Promise<ReleaseAssets> {
 		// Every fetch below starts now, beside the model, rather than when the stage before it finishes.
 		// The stages are still awaited in order, so the step labels advance in order.
-		const ortWASMURL = options.ortWASMURL
+		const neuralWASMURL = options.neuralWASMURL
+		const preferPackedModel = options.preferPackedModel ?? true
+		const preferBinaryLexicons = options.preferBinaryLexicons ?? true
+		const preferGBSectorPostcodes = options.preferGBSectorPostcodes ?? true
+		const preferSlimFST = options.preferSlimFST ?? true
 
 		const fetchWASMBinary = (url: string): Promise<Uint8Array | null> =>
 			settleOptional(recordedFetch(url).then(async (res) => (res.ok ? new Uint8Array(await res.arrayBuffer()) : null)))
 
-		// A host's own binary wins, and the loader then requests no URL.
+		// A host's own precompiled module or binary wins, and the loader then requests no URL.
 		let wasmBinary: Promise<Uint8Array | null> | null = null
 
-		if (options.ortWASMBinary) {
-			wasmBinary = Promise.resolve(options.ortWASMBinary)
-		} else if (ortWASMURL) {
-			wasmBinary = fetchWASMBinary(ortWASMURL)
+		if (!options.neuralWASMModule) {
+			if (options.neuralWASMBinary) {
+				wasmBinary = Promise.resolve(options.neuralWASMBinary)
+			} else if (neuralWASMURL) {
+				wasmBinary = fetchWASMBinary(neuralWASMURL)
+			}
 		}
 
 		// A release without a table leaves `calibrator` null and the host shows raw softmax scores.
@@ -361,9 +374,7 @@ export async function loadReleaseAssets(
 		// The street-context check needs both matchers, so the morphology matcher is kept only beside the FST.
 		// A release that predates the morphology artifact answers null, and the parse runs with the check off.
 		const fstLoad = release.hasFST
-			? settleOptional(
-					loadFSTGazetteer(locale, release.version, releaseFetch, options.preferSlimFST ? { slim: true } : undefined)
-				)
+			? settleOptional(loadFSTGazetteer(locale, release.version, releaseFetch, { slim: preferSlimFST }))
 			: null
 
 		const streetMorphologyLoad = release.hasFST
@@ -396,8 +407,8 @@ export async function loadReleaseAssets(
 						postcodePrefixes: postcodePrefixFilesOf(release),
 						splitEmbeddings: release.splitEmbeddings,
 						encoder: release.encoder,
-						...(options.preferPackedModel ? { preferPackedModel: true } : {}),
-						...(options.preferGBSectorPostcodes ? { preferGBSectorPostcodes: true } : {}),
+						preferPackedModel,
+						preferGBSectorPostcodes,
 					})
 
 		// The card, model, embedding and vocabulary URLs are known now.
@@ -414,20 +425,24 @@ export async function loadReleaseAssets(
 
 		const modelFetch = prefetchingFetch(releaseFetch, prefetchURLs)
 
-		// Dynamic so the onnxruntime-web chunk loads only when a release does.
+		// Dynamic so the neural loader chunk loads only when a release does.
 		// The result is narrowed to the structural classifier interface this module exposes,
 		// so the neural package's own classifier type never enters a host bundle.
 		const { loadNeuralClassifierFromURLs } = await import("@mailwoman/neural/web/loader")
 
 		// A failed classifier load reports the first artifact the ledger recorded as failed,
 		// so the page can show which file to retry rather than a bare `TypeError`.
+		const wasmRunnerOpts = {
+			...(options.neuralWASMModule ? { wasmModule: options.neuralWASMModule } : {}),
+			...(wasmBinary ? { wasmBytes: wasmBinary } : {}),
+		}
+
 		const loadClassifier = async (): Promise<unknown> => {
 			try {
 				return await loadNeuralClassifierFromURLs({
 					...classifierURLs,
-					...(wasmBinary ? { runner: { wasmBinary } } : {}),
-					...(options.neuralWASMModule ? { wasmRunner: { wasmModule: options.neuralWASMModule } } : {}),
-					...(options.preferBinaryLexicons ? { preferBinaryLexicons: true } : {}),
+					...(Object.keys(wasmRunnerOpts).length ? { wasmRunner: wasmRunnerOpts } : {}),
+					preferBinaryLexicons,
 					fetchImpl: modelFetch,
 				})
 			} catch (error) {

@@ -121,8 +121,8 @@ export {
 } from "#weights/families"
 
 /**
- * The inference interface the classifier needs from a runner, satisfied structurally
- * by both the Node `ONNXRunner` and the browser `WebONNXRunner`.
+ * The inference interface the classifier needs from a runner, satisfied structurally by
+ * both the Node `ONNXRunner` and the browser/Worker `WebNeuralWASMRunner`.
  */
 export interface NeuralRunner {
 	infer: InferFunction

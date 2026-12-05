@@ -20,7 +20,7 @@ import { useCallback, useEffect, useRef } from "react"
 import { HeavyPhase } from "#memory/crash-guard"
 import { reportModelBytes } from "#memory/ledger"
 import { guardHeavyPhase } from "#memory/profile"
-import { resolveORTWASMURL, spawnParserWorker } from "#runtime/parser/factory"
+import { resolveNeuralWASMURL, spawnParserWorker } from "#runtime/parser/factory"
 import { takeReleasesManifest } from "#runtime/use/geocoder-runtime"
 
 interface TraceWorkerAssets {
@@ -57,7 +57,7 @@ export function useTraceRuntime(): TraceRuntimeHandle {
 		(release: ReleaseInfo, ctx: AssetsLoadContext): Promise<TraceWorkerAssets> =>
 			guardHeavyPhase(HeavyPhase.Model, async () => {
 				const client = (workerRef.current ??= spawnParserWorker())
-				const loaded = await client.loadRelease(release, ctx, { ortWASMURL: resolveORTWASMURL() })
+				const loaded = await client.loadRelease(release, ctx, { neuralWASMURL: resolveNeuralWASMURL() })
 
 				reportModelBytes(loaded.modelBytes)
 

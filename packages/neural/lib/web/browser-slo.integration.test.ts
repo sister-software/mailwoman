@@ -7,8 +7,8 @@
  *   Each quantity is measured and asserted against its assigned budget.
  *   The test name identifies the arm (backend) that produced it.
  *
- *   This measures the neural browser runtime as a client bundles it — `@mailwoman/neural/web/onnx-runner`
- *   plus `@mailwoman/neural/input/tokenizer` through the package's compiled `out/` tree —
+ *   This measures the neural browser runtime as a client bundles it — `@mailwoman/neural/web/wasm-runner`
+ *   plus `@mailwoman/neural/input/byte-units` through the package's compiled `out/` tree —
  *   so run `yarn compile` first, because a stale `out/` measures stale code.
  *   `@mailwoman/neural/web/loader` composes those into a `NeuralAddressClassifier` that also
  *   reaches `@mailwoman/core`, and the `bundle-graph` health check proves that graph bundles.
@@ -36,7 +36,7 @@ import { createServer, type IncomingMessage, type Server, type ServerResponse } 
 import { databaseRootPath, dataRootPath } from "@mailwoman/core/data-root"
 import { gzipSync } from "@mailwoman/core/fs/compression"
 import { readLocalBuffer } from "@mailwoman/core/fs/readers"
-import { statPath, realPath, pathExists } from "@mailwoman/core/fs/readers/stat"
+import { pathExists, statPath } from "@mailwoman/core/fs/readers/stat"
 import { openReadStream } from "@mailwoman/core/fs/streams"
 import { median, percentile } from "@mailwoman/core/math/stats"
 import { createRequire } from "@mailwoman/core/module/resolvers"
@@ -48,27 +48,24 @@ import { type Browser, chromium } from "playwright"
 import { afterAll, beforeAll, describe, expect, test } from "vitest"
 
 import { resolveWeights, type ResolvedWeights } from "#index"
+import { convertONNXToMWN1 } from "#tools/mwn1/convert"
 import { readEncoderFromModelCard, readFormatFromModelCard } from "#weights/channels"
 
 /**
- * Raw bytes of `model.onnx`, budgeted to leave room for a quantization change
+ * Raw bytes of packed `model.mwn1`, budgeted to leave room for a model width change
  * but not an fp32 export (~4× larger).
  */
 const MODEL_RAW_BYTES_BUDGET = 56_000_000
 
-const TOKENIZER_RAW_BYTES_BUDGET = 4_000_000
-
 /**
- * Raw bytes of the onnxruntime-web `.wasm` the runtime requests from `wasmPaths`,
- * covering whichever variant ORT picks at load.
+ * Raw bytes of `neural-infer-simd.wasm`, the Rust `wasm32-simd128` inference kernel.
  */
-const ORT_WASM_RAW_BYTES_BUDGET = 40_000_000
+const NEURAL_WASM_RAW_BYTES_BUDGET = 256_000
 
 const SQLITE_RUNTIME_RAW_BYTES_BUDGET = 8_000_000
 
 /**
- * Raw bytes of the bundled browser runtime JS (onnxruntime-web + the neural
- * runner + the SentencePiece core, minified).
+ * Raw bytes of the bundled browser runtime JS (`WebNeuralWASMRunner` + byte-stem segmenter, minified).
  */
 const RUNTIME_JS_RAW_BYTES_BUDGET = 4_000_000
 
@@ -211,14 +208,13 @@ async function tryChromiumExecutable(): Promise<string | null> {
 }
 
 const weights = await tryResolveWeights()
-const haveModel = weights !== null && (await pathExists(weights.modelPath)) && (await pathExists(weights.tokenizerPath))
+const haveModel = weights !== null && (await pathExists(weights.modelPath))
 const haveBrowser = (await tryChromiumExecutable()) !== null
 
 /**
- * A locator for the onnxruntime-web asset directory: the whole directory is mounted at `/ort/`,
- * and the receipt counts whichever `.wasm` file the runtime fetches from it.
+ * A locator for the Rust `wasm32-simd128` neural inference binary served at `/wasm/neural-infer-simd.wasm`.
  */
-const ORT_DIST_LOCATOR = await tryResolveFile("onnxruntime-web/ort-wasm-simd-threaded.wasm")
+const NEURAL_WASM_LOCATOR = await tryResolveFile("@mailwoman/neural/wasm/neural-infer-simd.wasm")
 
 /**
  * A locator for the sqlite-wasm runtime directory: the range worker imports `index.mjs`
@@ -226,20 +222,14 @@ const ORT_DIST_LOCATOR = await tryResolveFile("onnxruntime-web/ort-wasm-simd-thr
  */
 const SQLITE_RUNTIME_LOCATOR = await tryResolveFile("@sqlite.org/sqlite-wasm/sqlite3.wasm")
 
-/**
- * The tokenizer runtime's wasm.
- *
- * `mtfWASMURL()` resolves to `../wasm/mtf.wasm` from the bundled script.
- */
-const MTF_WASM_PATH = requireFromHere.resolve("@mailwoman/mtf/wasm/mtf.wasm")
 const CANDIDATE_DB_PATH = databaseRootPath(dataRootPath())("wof", "candidate.db")
 
 const haveGazetteer = SQLITE_RUNTIME_LOCATOR !== null && (await pathExists(CANDIDATE_DB_PATH))
-const canRun = haveModel && haveBrowser && ORT_DIST_LOCATOR !== null
+const canRun = haveModel && haveBrowser && NEURAL_WASM_LOCATOR !== null
 
 /**
  * Directory the browser entry is resolved from — the repo root, so `@mailwoman/neural/*`
- * and `onnxruntime-web` both resolve through the workspace's own module graph.
+ * resolves through the workspace's own module graph.
  */
 const BUNDLE_RESOLVE_DIR = repoRootPath()
 
@@ -249,12 +239,11 @@ const BUNDLE_RESOLVE_DIR = repoRootPath()
  * Byte accounting happens on the server rather than in the browser because the server
  * sees exactly what left the socket and cannot be fooled by a cache hit.
  */
-type AssetClass = "model" | "tokenizer" | "ortWasm" | "sqliteRuntime" | "runtimeJS" | "evidence" | "gazetteerRanges"
+type AssetClass = "model" | "neuralWASM" | "sqliteRuntime" | "runtimeJS" | "evidence" | "gazetteerRanges"
 
 const ASSET_CLASSES = [
 	"model",
-	"tokenizer",
-	"ortWasm",
+	"neuralWASM",
 	"sqliteRuntime",
 	"runtimeJS",
 	"evidence",
@@ -536,8 +525,7 @@ interface BrowserSLOAPI {
 	): Promise<{ perURL: Array<{ url: string; bytes: number; ms: number }>; totalMs: number }>
 	initRunner(options: {
 		modelURL: string
-		tokenizerURL: string
-		byteWindow: number | null
+		byteWindow: number
 		dynamicSequenceLength: boolean
 	}): Promise<{ backend: string | null; tokenizerMs: number; sessionMs: number; totalMs: number }>
 	warm(texts: readonly string[], iterations: number, warmupIterations: number): Promise<number[]>
@@ -590,25 +578,17 @@ const GAZETTEER_ENTRY_SOURCE = [
 const RANGE_WORKER_ENTRY_SOURCE = 'import "@mailwoman/resolver-wof-wasm/httpvfs/range-worker"'
 
 const BROWSER_ENTRY_SOURCE = [
-	'import * as ort from "onnxruntime-web/wasm"',
-	// These two lines are the bundled entry's source. esbuild resolves them from
+	// These lines are the bundled entry's source. esbuild resolves them from
 	// `BUNDLE_RESOLVE_DIR`, the repository root.
 	// A `#` specifier resolves against the nearest `package.json`, so it reads
 	// the root manifest there and fails.
 	// The entry therefore imports the package's public subpaths.
 	'import { segmentByteUnits } from "@mailwoman/neural/input/byte-units"',
-	'import { MailwomanTokenizer } from "@mailwoman/neural/input/tokenizer"',
-	'import { WebONNXRunner } from "@mailwoman/neural/web/onnx-runner"',
-	"",
-	"// Pinned so the warm number names one arm. Without cross-origin isolation ORT would settle on a",
-	"// single thread anyway; stating it removes the dependence on that inference.",
-	"ort.env.wasm.numThreads = 1",
-	'ort.env.wasm.wasmPaths = "/ort/"',
+	'import { WebNeuralWASMRunner } from "@mailwoman/neural/web/wasm-runner"',
 	"",
 	"const HEAP_SAMPLE_INTERVAL_MS = 50",
 	"const bytesByURL = new Map()",
-	"let tokenizer = null",
-	"let byteWindow = null",
+	"let byteWindow = 32",
 	"let runner = null",
 	"let peakHeapBytes = 0",
 	"",
@@ -636,44 +616,30 @@ const BROWSER_ENTRY_SOURCE = [
 	"",
 	"async function initRunner(options) {",
 	"	const modelBytes = bytesByURL.get(options.modelURL)",
-	"	const tokenizerBytes = bytesByURL.get(options.tokenizerURL)",
-	"	if (!modelBytes || (options.byteWindow == null && !tokenizerBytes)) throw new Error('initRunner called before download()')",
+	"	if (!modelBytes) throw new Error('initRunner called before download()')",
 	"	const t0 = performance.now()",
 	"	byteWindow = options.byteWindow",
-	"	if (byteWindow == null) {",
-	"		tokenizer = await MailwomanTokenizer.loadFromBytes(tokenizerBytes)",
-	"	}",
-	"	const tokenizerReady = performance.now()",
-	'	const nextRunner = await WebONNXRunner.fromBytes(modelBytes, { wasmPathsRoot: "/ort/", ...(options.dynamicSequenceLength ? { fixedSeqLen: null } : {}) })',
-	"	// The session is built lazily; this forces it, which is the cost the number is about.",
-	"	if (byteWindow != null) {",
-	"		await nextRunner.inferByteStem(segmentByteUnits('a'), byteWindow)",
-	"	} else {",
-	"		await nextRunner.infer([0])",
-	"	}",
+	'	const nextRunner = await WebNeuralWASMRunner.fromBytes(modelBytes, { wasmURL: "/wasm/neural-infer-simd.wasm", ...(options.dynamicSequenceLength ? { fixedSeqLen: null } : {}) })',
+	"	// The WASM instance is built lazily; this forces it, which is the cost the number is about.",
+	"	await nextRunner.inferByteStem(segmentByteUnits('a'), byteWindow)",
 	"	const done = performance.now()",
 	"	runner = nextRunner",
 	"	sampleHeap()",
 	"	return {",
 	"		backend: nextRunner.diagnostics ? nextRunner.diagnostics.backend : null,",
-	"		tokenizerMs: tokenizerReady - t0,",
-	"		sessionMs: done - tokenizerReady,",
+	"		tokenizerMs: 0,",
+	"		sessionMs: done - t0,",
 	"		totalMs: done - t0,",
 	"	}",
 	"}",
 	"",
 	"async function warm(texts, iterations, warmupIterations) {",
-	"	if (!runner || (byteWindow == null && !tokenizer)) throw new Error('warm() called before initRunner()')",
+	"	if (!runner) throw new Error('warm() called before initRunner()')",
 	"	const durations = []",
 	"	for (let i = 0; i < warmupIterations + iterations; i++) {",
 	"		const text = texts[i % texts.length]",
 	"		const t0 = performance.now()",
-	"		if (byteWindow != null) {",
-	"			await runner.inferByteStem(segmentByteUnits(text), byteWindow)",
-	"		} else {",
-	"			const encoded = tokenizer.encode(text)",
-	"			await runner.infer(encoded.ids)",
-	"		}",
+	"		await runner.inferByteStem(segmentByteUnits(text), byteWindow)",
 	"		const elapsed = performance.now() - t0",
 	"		if (i >= warmupIterations) durations.push(elapsed)",
 	"	}",
@@ -768,8 +734,7 @@ const GAZETTEER_HTML =
 
 const SQLITE_RUNTIME_PREFIX = "/sqlite/"
 
-const MODEL_FILENAME = "model.onnx"
-const TOKENIZER_FILENAME = "tokenizer.model"
+const MODEL_FILENAME = "model.mwn1"
 
 function statsOf(durations: readonly number[]): WarmStats {
 	const p50 = median(durations) ?? Number.NaN
@@ -807,20 +772,23 @@ function describeDevice(): string {
 }
 
 /**
- * The weights directory doubles as the model, tokenizer and evidence source,
- * so the class a file belongs to is decided by its name rather than by its mount.
+ * The weights directory serves the model and evidence files, so the class a file
+ * belongs to is decided by its name rather than by its mount.
  */
 function classifyWeightsFile(fileName: string): AssetClass {
 	if (fileName === MODEL_FILENAME) return "model"
 
-	if (fileName === TOKENIZER_FILENAME) return "tokenizer"
-
 	return "evidence"
 }
 
-async function measure(resolved: ResolvedWeights, ortDistLocator: string): Promise<Measurement> {
+async function measure(resolved: ResolvedWeights, neuralWASMLocator: string): Promise<Measurement> {
 	const weightsDirectory = dirname(resolved.modelPath)
 	const appBundle = await bundleBrowserEntry(BROWSER_ENTRY_SOURCE, "browser-slo-entry.ts", BUNDLE_RESOLVE_DIR)
+	const packedModelPath = resolveFilePath(weightsDirectory, MODEL_FILENAME)
+
+	const packedModelBytes = (await pathExists(packedModelPath))
+		? await readLocalBuffer(packedModelPath)
+		: Buffer.from(convertONNXToMWN1(new Uint8Array(await readLocalBuffer(resolved.modelPath))))
 
 	const inlineRoutes = new Map<string, InlineRoute>([
 		["/", { body: Buffer.from(INDEX_HTML), contentType: "text/html; charset=utf-8", assetClass: "runtimeJS" }],
@@ -829,21 +797,25 @@ async function measure(resolved: ResolvedWeights, ortDistLocator: string): Promi
 			{ body: Buffer.from(GAZETTEER_HTML), contentType: "text/html; charset=utf-8", assetClass: "sqliteRuntime" },
 		],
 		["/app.js", { body: appBundle, contentType: "text/javascript; charset=utf-8", assetClass: "runtimeJS" }],
-		// The tokenizer fetches `../wasm/mtf.wasm` relative to the bundled `/app.js`, as a host must stage it.
 		[
-			"/wasm/mtf.wasm",
+			"/wasm/neural-infer-simd.wasm",
 			{
-				body: await readLocalBuffer(MTF_WASM_PATH),
+				body: await readLocalBuffer(neuralWASMLocator),
 				contentType: "application/wasm",
-				assetClass: "tokenizer",
+				assetClass: "neuralWASM",
+			},
+		],
+		[
+			`/weights/${MODEL_FILENAME}`,
+			{
+				body: packedModelBytes,
+				contentType: "application/octet-stream",
+				assetClass: "model",
 			},
 		],
 	])
 
-	const mounts: DirectoryMount[] = [
-		{ prefix: "/ort/", directory: dirname(ortDistLocator), classify: () => "ortWasm" },
-		{ prefix: "/weights/", directory: weightsDirectory, classify: classifyWeightsFile },
-	]
+	const mounts: DirectoryMount[] = [{ prefix: "/weights/", directory: weightsDirectory, classify: classifyWeightsFile }]
 
 	if (SQLITE_RUNTIME_LOCATOR) {
 		const javascript = "text/javascript; charset=utf-8"
@@ -884,11 +856,7 @@ async function measure(resolved: ResolvedWeights, ortDistLocator: string): Promi
 	page.on("pageerror", (error) => pageErrors.push(String(error)))
 
 	page.on("console", (message) => {
-		// ORT writes warnings to wasm stderr.
-		// They reach the page as console errors.
-		// `VerifyEachNodeIsAssignedToAnEp` fires on every session.
-		// Those messages would become page errors and make the other page errors easy to miss.
-		if (message.type() === "error" && !message.text().includes("W:onnxruntime")) {
+		if (message.type() === "error") {
 			pageErrors.push(message.text())
 		}
 	})
@@ -897,21 +865,16 @@ async function measure(resolved: ResolvedWeights, ortDistLocator: string): Promi
 	await page.waitForFunction(() => "mwSLO" in globalThis)
 
 	const modelURL = `${server.origin}/weights/${MODEL_FILENAME}`
-	const tokenizerURL = `${server.origin}/weights/${TOKENIZER_FILENAME}`
 	const evidenceURLs = await evidenceURLsFor(resolved, weightsDirectory, server.origin)
 
-	const downloadResult = await page.evaluate(
-		(urls) => globalThis.mwSLO.download(urls),
-		[modelURL, tokenizerURL, ...evidenceURLs]
-	)
+	const downloadResult = await page.evaluate((urls) => globalThis.mwSLO.download(urls), [modelURL, ...evidenceURLs])
 
 	const encoder = await readEncoderFromModelCard(resolved.modelCardPath ?? null)
 	const format = await readFormatFromModelCard(resolved.modelCardPath ?? null)
 
 	const wasmInit = await page.evaluate((options) => globalThis.mwSLO.initRunner(options), {
 		modelURL,
-		tokenizerURL,
-		byteWindow: encoder.kind === "byte-stem" ? encoder.byteWindow : null,
+		byteWindow: encoder.kind === "byte-stem" ? encoder.byteWindow : 32,
 		dynamicSequenceLength: format?.dynamicSequenceLength === true,
 	})
 
@@ -921,7 +884,6 @@ async function measure(resolved: ResolvedWeights, ortDistLocator: string): Promi
 		const durations = await page.evaluate((args) => globalThis.mwSLO.warm(args.texts, args.iterations, args.warmup), {
 			texts: [...WARM_INPUTS],
 			iterations: WARM_ITERATIONS,
-			// The warm-up parses pay ORT's per-shape allocation once, before the first round.
 			warmup: round === 0 ? WARM_WARMUP_ITERATIONS : 0,
 		})
 
@@ -931,8 +893,8 @@ async function measure(resolved: ResolvedWeights, ortDistLocator: string): Promi
 	const gazetteer = rangeMount ? await measureGazetteer(browser, server, rangeMount.path) : null
 
 	// The byte table is snapshotted here rather than after the explicit fetches:
-	// onnxruntime-web pulls its `.wasm` during session creation.
-	// The range reader pulls its worker and wasm when the gazetteer database opens.
+	// WebNeuralWASMRunner pulls `neural-infer-simd.wasm` during initialization,
+	// and the range reader pulls its worker and wasm when the gazetteer database opens.
 	// An earlier snapshot would report zero bytes for both classes and imply this session downloads no wasm.
 	const download = server.snapshot()
 	const heapSupported = await page.evaluate(() => globalThis.mwSLO.heapSupported())
@@ -941,7 +903,7 @@ async function measure(resolved: ResolvedWeights, ortDistLocator: string): Promi
 	return {
 		device: describeDevice(),
 		browser: `Chromium ${browser.version()}`,
-		modelFile: `${basename(await realPath(resolved.modelPath))} (${(await statPath(resolved.modelPath)).size} B)`,
+		modelFile: `${MODEL_FILENAME} (${packedModelBytes.byteLength} B)`,
 		weightsSource: resolved.source,
 		download,
 		downloadMs: downloadResult.totalMs,
@@ -1072,8 +1034,7 @@ function formatReceipt(m: Measurement): string {
 		"",
 		`  1 cold download bytes (${m.downloadMs.toFixed(0)} ms over loopback)`,
 		byteRow("model", m.download.model, MODEL_RAW_BYTES_BUDGET),
-		byteRow("tokenizer", m.download.tokenizer, TOKENIZER_RAW_BYTES_BUDGET),
-		byteRow("ORT wasm", m.download.ortWasm, ORT_WASM_RAW_BYTES_BUDGET),
+		byteRow("neural wasm", m.download.neuralWASM, NEURAL_WASM_RAW_BYTES_BUDGET),
 		byteRow("sqlite runtime", m.download.sqliteRuntime, SQLITE_RUNTIME_RAW_BYTES_BUDGET),
 		byteRow("runtime JS", m.download.runtimeJS, RUNTIME_JS_RAW_BYTES_BUDGET),
 		byteRow("evidence", m.download.evidence, EVIDENCE_RAW_BYTES_BUDGET),
@@ -1089,7 +1050,7 @@ function formatReceipt(m: Measurement): string {
 		...gazetteerRows(m.gazetteer),
 		"",
 		`  5 peak JS heap    ${heapMiB} MiB   budget ${heapBudgetMiB} MiB${heapNote}`,
-		"      JS heap only — V8 accounts the artifact ArrayBuffers and ORT's WASM memory outside it",
+		"      JS heap only — V8 accounts the artifact ArrayBuffers and WASM linear memory outside it",
 		"",
 	].join("\n")
 }
@@ -1099,7 +1060,7 @@ function formatReceipt(m: Measurement): string {
 /**
  * The whole probe runs once.
  *
- * A browser launch plus a 39 MB model load isn't something to repeat per assertion.
+ * A browser launch plus a 22 MB model load isn't something to repeat per assertion.
  *
  * Generous rather than a performance target.
  */
@@ -1109,7 +1070,7 @@ describe.skipIf(!canRun)("#378 browser SLO — decomposed cold path", () => {
 	let measurement: Measurement
 
 	beforeAll(async () => {
-		measurement = await measure(weights!, ORT_DIST_LOCATOR!)
+		measurement = await measure(weights!, NEURAL_WASM_LOCATOR!)
 
 		console.log(formatReceipt(measurement))
 	}, PROBE_TIMEOUT_MS)
@@ -1120,19 +1081,14 @@ describe.skipIf(!canRun)("#378 browser SLO — decomposed cold path", () => {
 		}
 	})
 
-	test("1 · cold download — ONNX model bytes", () => {
+	test("1 · cold download — packed MWN1 model bytes", () => {
 		expect(measurement.download.model.rawBytes).toBeGreaterThan(0)
 		expect(measurement.download.model.rawBytes).toBeLessThanOrEqual(MODEL_RAW_BYTES_BUDGET)
 	})
 
-	test("1 · cold download — tokenizer bytes", () => {
-		expect(measurement.download.tokenizer.rawBytes).toBeGreaterThan(0)
-		expect(measurement.download.tokenizer.rawBytes).toBeLessThanOrEqual(TOKENIZER_RAW_BYTES_BUDGET)
-	})
-
-	test("1 · cold download — onnxruntime-web WASM bytes", () => {
-		expect(measurement.download.ortWasm.rawBytes).toBeGreaterThan(0)
-		expect(measurement.download.ortWasm.rawBytes).toBeLessThanOrEqual(ORT_WASM_RAW_BYTES_BUDGET)
+	test("1 · cold download — neural-infer-simd.wasm bytes", () => {
+		expect(measurement.download.neuralWASM.rawBytes).toBeGreaterThan(0)
+		expect(measurement.download.neuralWASM.rawBytes).toBeLessThanOrEqual(NEURAL_WASM_RAW_BYTES_BUDGET)
 	})
 
 	test("1 · cold download — runtime JS bundle bytes", () => {
@@ -1157,7 +1113,7 @@ describe.skipIf(!canRun)("#378 browser SLO — decomposed cold path", () => {
 	})
 
 	test("2 · init — wasm arm", () => {
-		expect(measurement.wasmInit.backend).toBe("wasm")
+		expect(measurement.wasmInit.backend).toMatch(/^neural-wasm-/)
 		expect(measurement.wasmInit.totalMs).toBeLessThanOrEqual(INIT_WASM_MS_BUDGET)
 	})
 

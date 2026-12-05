@@ -4,10 +4,10 @@
 /**
  *   Dedicated browser Parser Web Worker.
  *
- *   Hosts `loadReleaseAssets` (without the byte-range gazetteer), `WebONNXRunner`,
- *   MTF tokenization, FST matchers, postcode and pair indexes, on-demand `FamilyBundles`,
- *   `verifyingFetch` SHA-256 verification, `runClassifyStage`, `traceParse`, FST prefix
- *   autocomplete, and postcode centroid fallbacks off the browser main thread.
+ *   Hosts `loadReleaseAssets` (without the byte-range gazetteer), `WebNeuralWASMRunner`,
+ *   byte-stem segmentation, slim FST matchers, postcode and pair indexes, on-demand
+ *   `FamilyBundles`, `verifyingFetch` SHA-256 verification, `runClassifyStage`, `traceParse`,
+ *   FST prefix autocomplete, and postcode centroid fallbacks off the browser main thread.
  */
 
 import { ArtifactLoadError } from "#browser-runtime/artifact-ledger"
@@ -34,7 +34,7 @@ export interface ParserWorkerHostDependencies {
 	loadReleaseAssets?: typeof loadReleaseAssets
 	runClassifyStage?: typeof runClassifyStage
 	autocompleteFST?: (matcher: FSTMatcherLike, query: string, limit: number) => Promise<ParserWorkerSuggestion[]>
-	familyBundlesFactory?: (ortWASMURL: string | undefined) => FamilyBundles<ReleaseAssets>
+	familyBundlesFactory?: (neuralWASMURL: string | undefined) => FamilyBundles<ReleaseAssets>
 }
 
 async function defaultAutocompleteFST(
@@ -95,7 +95,7 @@ export function attachParserWorkerHost(port: ParserWorkerPort, deps: ParserWorke
 	const handleLoadRelease = async (
 		id: number,
 		release: ReleaseInfo,
-		options?: { ortWASMURL?: string; locale?: string; includeFST?: boolean; includeCalibration?: boolean }
+		options?: { neuralWASMURL?: string; locale?: string; includeFST?: boolean; includeCalibration?: boolean }
 	): Promise<ParserWorkerLoadResult> => {
 		activeLoadController?.abort()
 
@@ -137,7 +137,7 @@ export function attachParserWorkerHost(port: ParserWorkerPort, deps: ParserWorke
 		}
 
 		const assets = await loadAssetsImpl(effectiveRelease, progress, {
-			ortWASMURL: options?.ortWASMURL,
+			neuralWASMURL: options?.neuralWASMURL,
 			locale: options?.locale,
 		})
 
@@ -151,11 +151,11 @@ export function attachParserWorkerHost(port: ParserWorkerPort, deps: ParserWorke
 		activeAssets = assets
 
 		familyBundles = deps.familyBundlesFactory
-			? deps.familyBundlesFactory(options?.ortWASMURL)
+			? deps.familyBundlesFactory(options?.neuralWASMURL)
 			: new FamilyBundles<ReleaseAssets>({
 					load: (family, familyRelease) =>
 						loadAssetsImpl({ ...familyRelease, hasWOFDB: false }, silentAssetProgress(), {
-							ortWASMURL: options?.ortWASMURL,
+							neuralWASMURL: options?.neuralWASMURL,
 							locale: family,
 						}),
 					dispose: (bundle) => bundle.release(),

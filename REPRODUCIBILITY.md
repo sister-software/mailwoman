@@ -60,10 +60,8 @@ quantizer applies onnxruntime's `MatMulInteger` and `ConvInteger` rules. Those t
 Safari-WebGPU-safe. Its parity records against the pinned onnxruntime 1.30.0 quantizer are under
 `/mnt/mw/audits/port-parity/export/`.
 
-The browser runs the `onnxruntime-web` version `packages/neural/package.json` pins. The training image's libtorch and
-Rust toolchain pins are in `packages/mailwoman/tools/training/launch/image.ts`. Two runtimes executing the same int8 bytes can disagree: 1.26.0 and 1.29.0 differed by
-up to ~1e-1 on a logit with 0 argmax flips over 172 real tokens across ten addresses. A graph is validated on the runtime
-version the browser serves.
+Browsers and Cloudflare Workers run the Rust `wasm32-simd128` kernel (`packages/neural/crates/neural-infer`, `neural-infer-simd.wasm`) over packed int8 `model.mwn1` weights, while Node CLI inference and trainer parity run `onnxruntime-node`. The training image's libtorch and
+Rust toolchain pins are in `packages/mailwoman/tools/training/launch/image.ts`. Validate each exported graph against both `onnxruntime-node` and `WebNeuralWASMRunner` (`model.mwn1`).
 
 ## Eval procedure invariants
 

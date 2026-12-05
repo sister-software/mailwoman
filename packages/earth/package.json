@@ -77,7 +77,6 @@
 		"async-init": "^2.0.0",
 		"mailwoman": "workspace:*",
 		"maplibre-gl": "^6.20.0",
-		"onnxruntime-web": "1.31.1",
 		"react": "^19.3.1",
 		"react-dom": "^19.3.1",
 		"react-map-gl": "^8.1.3",

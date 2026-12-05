@@ -21,7 +21,7 @@ import { useEffect, useState } from "react"
 
 import { HeavyPhase } from "#memory/crash-guard"
 import { guardHeavyPhase } from "#memory/profile"
-import { resolveORTWASMURL, spawnParserWorker } from "#runtime/parser/factory"
+import { resolveNeuralWASMURL, spawnParserWorker } from "#runtime/parser/factory"
 
 import { VersionCompare } from "./VersionCompare/VersionCompare.tsx"
 
@@ -102,7 +102,7 @@ export const Compare: React.FC<CompareProps> = ({ primary, compareMode, compareV
 
 				const loaded = await guardHeavyPhase(HeavyPhase.Model, () =>
 					client.loadRelease(release, silentAssetProgress(abortController.signal), {
-						ortWASMURL: resolveORTWASMURL(),
+						neuralWASMURL: resolveNeuralWASMURL(),
 						locale: DEFAULT_LOCALE,
 						includeFST: false,
 						includeCalibration: false,

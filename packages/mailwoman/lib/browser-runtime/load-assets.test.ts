@@ -2,9 +2,9 @@
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
 /**
- *   The release loader starts the FST, morphology, calibration and ORT wasm fetches
- *   beside the classifier, starts the card, model, embedding and tokenizer fetches
- *   before the loader chunk resolves, and still advances the step labels in order.
+ *   The release loader starts the FST, morphology, calibration and neural WASM fetches
+ *   beside the classifier, starts the card and model fetches before the loader chunk
+ *   resolves, and still advances the step labels in order.
  */
 
 import type { LoadLedgerSnapshot } from "@mailwoman/core/asset/load-ledger"
@@ -39,7 +39,7 @@ const { loadReleaseAssets, openCandidateTableLookup, openCandidateTableLookupFro
 
 const { ArtifactLoadError } = await import("#browser-runtime/artifact-ledger")
 
-const WASM_URL = "https://earth.example/assets/ort-wasm-simd-threaded.wasm"
+const WASM_URL = "https://earth.example/assets/neural-infer-simd.wasm"
 
 function makeProgress(events: string[]) {
 	return {
@@ -72,9 +72,9 @@ describe("loadReleaseAssets", () => {
 		let resolveClassifier: (value: unknown) => void = () => {}
 
 		classifierLoad.mockImplementation(
-			(opts: { runner?: { wasmBinary?: Promise<Uint8Array | null> } }) =>
+			(opts: { wasmRunner?: { wasmBytes?: Promise<Uint8Array | null> } }) =>
 				new Promise((resolve) => {
-					events.push(`classifier:wasm=${opts.runner?.wasmBinary ? "early" : "none"}`)
+					events.push(`classifier:wasm=${opts.wasmRunner?.wasmBytes ? "early" : "none"}`)
 					resolveClassifier = resolve
 				})
 		)
@@ -94,7 +94,7 @@ describe("loadReleaseAssets", () => {
 		const loading = loadReleaseAssets(
 			{ version: "v1", label: "v1", hasFST: true, hasWOFDB: false } as Parameters<typeof loadReleaseAssets>[0],
 			makeProgress(events),
-			{ ortWASMURL: WASM_URL }
+			{ neuralWASMURL: WASM_URL }
 		)
 
 		await vi.waitFor(() => expect(events).toContain("classifier:wasm=early"))
@@ -127,8 +127,8 @@ describe("loadReleaseAssets", () => {
 
 		let handed: Uint8Array | null = null
 
-		classifierLoad.mockImplementation(async (opts: { runner?: { wasmBinary?: Promise<Uint8Array | null> } }) => {
-			handed = (await opts.runner?.wasmBinary) ?? null
+		classifierLoad.mockImplementation(async (opts: { wasmRunner?: { wasmBytes?: Promise<Uint8Array | null> } }) => {
+			handed = (await opts.wasmRunner?.wasmBytes) ?? null
 
 			return { classifier: {}, diagnostics: null }
 		})
@@ -136,14 +136,14 @@ describe("loadReleaseAssets", () => {
 		await loadReleaseAssets(
 			{ version: "v1", label: "v1", hasFST: false, hasWOFDB: false } as Parameters<typeof loadReleaseAssets>[0],
 			makeProgress([]),
-			{ ortWASMBinary: binary, ortWASMURL: WASM_URL }
+			{ neuralWASMBinary: binary, neuralWASMURL: WASM_URL }
 		)
 
 		expect(handed).toBe(binary)
 		expect(requested).not.toContain(WASM_URL)
 	})
 
-	test("the card, model, embedding and tokenizer fetches start before the loader runs and are handed to it", async () => {
+	test("a byte-stem release defaults to model.mwn1, binary lexicons, GB sector postcodes, and slim FST with zero model.onnx requests", async () => {
 		const requested: string[] = []
 
 		vi.stubGlobal("fetch", async (input: string | URL | Request) => {
@@ -153,87 +153,10 @@ describe("loadReleaseAssets", () => {
 		})
 
 		let requestedAtLoaderCall: string[] = []
-
-		classifierLoad.mockImplementation(
-			async (opts: { modelCardURL: string; modelURL: string; tokenizerURL: string; fetchImpl: typeof fetch }) => {
-				requestedAtLoaderCall = [...requested]
-
-				// The loader's own reads take the started responses rather than issuing new requests.
-				await opts.fetchImpl(opts.modelCardURL)
-				await opts.fetchImpl(opts.modelURL)
-				await opts.fetchImpl(opts.tokenizerURL)
-
-				return { classifier: {}, diagnostics: null }
-			}
-		)
-
-		await loadReleaseAssets(
-			{ version: "v1", label: "v1", hasFST: false, hasWOFDB: false, splitEmbeddings: true } as Parameters<
-				typeof loadReleaseAssets
-			>[0],
-			makeProgress([])
-		)
-
-		const started = ["model-card.json", "encoder.onnx", "embeddings-hot.bin", "tokenizer.model"]
-
-		for (const name of started) {
-			expect(requestedAtLoaderCall.filter((url) => url.endsWith(name))).toHaveLength(1)
-			expect(requested.filter((url) => url.endsWith(name))).toHaveLength(1)
-		}
-	})
-
-	test("a byte-stem release prefetches model-card and model.onnx without requesting tokenizer.model", async () => {
-		const requested: string[] = []
-
-		vi.stubGlobal("fetch", async (input: string | URL | Request) => {
-			requested.push(String(input))
-
-			return new Response("{}", { status: 200 })
-		})
-
-		let loaderTokenizerURL: string | undefined = "sentinel"
-
-		classifierLoad.mockImplementation(
-			async (opts: { modelCardURL: string; modelURL: string; tokenizerURL?: string; fetchImpl: typeof fetch }) => {
-				loaderTokenizerURL = opts.tokenizerURL
-				await opts.fetchImpl(opts.modelCardURL)
-				await opts.fetchImpl(opts.modelURL)
-
-				return { classifier: {}, diagnostics: null }
-			}
-		)
-
-		await loadReleaseAssets(
-			{
-				version: "v12.1.0",
-				label: "v12.1.0",
-				encoder: "byte-stem",
-				hasFST: false,
-				hasWOFDB: false,
-				hasCalibration: false,
-				splitEmbeddings: false,
-			} as Parameters<typeof loadReleaseAssets>[0],
-			makeProgress([])
-		)
-
-		expect(loaderTokenizerURL).toBeUndefined()
-		expect(requested.some((url) => url.endsWith("tokenizer.model"))).toBe(false)
-		expect(requested.filter((url) => url.endsWith("model-card.json"))).toHaveLength(1)
-		expect(requested.filter((url) => url.endsWith("model.onnx"))).toHaveLength(1)
-	})
-
-	test("slim Worker options prefetch model.mwn1 without model.onnx, forward preferBinaryLexicons, and request slim FST", async () => {
-		const requested: string[] = []
-
-		vi.stubGlobal("fetch", async (input: string | URL | Request) => {
-			requested.push(String(input))
-
-			return new Response("{}", { status: 200 })
-		})
-
 		let loaderOpts: Record<string, unknown> | null = null
 
 		classifierLoad.mockImplementation(async (opts: Record<string, unknown>) => {
+			requestedAtLoaderCall = [...requested]
 			loaderOpts = opts
 			const fetchImpl = opts["fetchImpl"] as typeof fetch
 			await fetchImpl(opts["modelCardURL"] as string)
@@ -253,18 +176,17 @@ describe("loadReleaseAssets", () => {
 				hasFST: true,
 				hasWOFDB: false,
 				hasCalibration: false,
+				splitEmbeddings: false,
 				postcodeAnchors: ["postcode-us.bin", "postcode-gb.bin"],
 			} as Parameters<typeof loadReleaseAssets>[0],
-			makeProgress([]),
-			{
-				preferPackedModel: true,
-				preferBinaryLexicons: true,
-				preferGBSectorPostcodes: true,
-				preferSlimFST: true,
-			}
+			makeProgress([])
 		)
 
+		expect(loaderOpts?.["tokenizerURL"]).toBeUndefined()
+		expect(requested.some((url) => url.endsWith("tokenizer.model"))).toBe(false)
 		expect(requested.some((url) => url.endsWith("model.onnx"))).toBe(false)
+		expect(requestedAtLoaderCall.filter((url) => url.endsWith("model-card.json"))).toHaveLength(1)
+		expect(requestedAtLoaderCall.filter((url) => url.endsWith("model.mwn1"))).toHaveLength(1)
 		expect(requested.filter((url) => url.endsWith("model.mwn1"))).toHaveLength(1)
 		expect(loaderOpts?.["preferBinaryLexicons"]).toBe(true)
 
@@ -274,6 +196,87 @@ describe("loadReleaseAssets", () => {
 		])
 
 		expect(fstLoad).toHaveBeenCalledWith("en-us", "v12.2.0", expect.any(Function), { slim: true })
+	})
+
+	test("verifyingFetch passes slim artifacts when absent from v12.2.0 artifacts and checks sha256 when listed", async () => {
+		const mwnBytes = new Uint8Array([0x4d, 0x57, 0x4e, 0x31])
+		const digestBuf = await globalThis.crypto.subtle.digest("SHA-256", mwnBytes)
+		const sha256 = Array.from(new Uint8Array(digestBuf), (b) => b.toString(16).padStart(2, "0")).join("")
+
+		vi.stubGlobal("fetch", async (input: string | URL | Request) => {
+			if (String(input).endsWith("model.mwn1")) {
+				return new Response(mwnBytes.slice().buffer, { status: 200 })
+			}
+
+			return new Response("{}", { status: 200 })
+		})
+
+		classifierLoad.mockImplementation(async (opts: { modelURL: string; fetchImpl: typeof fetch }) => {
+			const res = await opts.fetchImpl(opts.modelURL)
+			expect(new Uint8Array(await res.arrayBuffer())).toEqual(mwnBytes)
+
+			return { classifier: {}, diagnostics: null }
+		})
+
+		// Live v12.2.0 style: artifacts omits model.mwn1.
+		await expect(
+			loadReleaseAssets(
+				{
+					version: "v12.2.0",
+					label: "v12.2.0",
+					description: "",
+					modelSize: "21.9 MiB",
+					tokenizerVocab: 0,
+					steps: 80_000,
+					encoder: "byte-stem",
+					hasFST: false,
+					hasWOFDB: false,
+					hasCalibration: false,
+					artifacts: { "model.onnx": { bytes: 100, sha256: "0".repeat(64) } },
+				},
+				makeProgress([])
+			)
+		).resolves.toBeDefined()
+
+		// Future release style: artifacts lists model.mwn1 with matching digest.
+		await expect(
+			loadReleaseAssets(
+				{
+					version: "v12.3.0",
+					label: "v12.3.0",
+					description: "",
+					modelSize: "21.9 MiB",
+					tokenizerVocab: 0,
+					steps: 80_000,
+					encoder: "byte-stem",
+					hasFST: false,
+					hasWOFDB: false,
+					hasCalibration: false,
+					artifacts: { "model.mwn1": { bytes: mwnBytes.byteLength, sha256 } },
+				},
+				makeProgress([])
+			)
+		).resolves.toBeDefined()
+
+		// Mismatched digest rejects.
+		await expect(
+			loadReleaseAssets(
+				{
+					version: "v12.3.0",
+					label: "v12.3.0",
+					description: "",
+					modelSize: "21.9 MiB",
+					tokenizerVocab: 0,
+					steps: 80_000,
+					encoder: "byte-stem",
+					hasFST: false,
+					hasWOFDB: false,
+					hasCalibration: false,
+					artifacts: { "model.mwn1": { bytes: mwnBytes.byteLength, sha256: "f".repeat(64) } },
+				},
+				makeProgress([])
+			)
+		).rejects.toThrow(/model\.mwn1 failed its integrity check/)
 	})
 
 	test("a failed prefetched card rejects at the loader's read, not before it", async () => {
@@ -316,7 +319,7 @@ describe("loadReleaseAssets", () => {
 		const snapshots: LoadLedgerSnapshot[] = []
 
 		vi.stubGlobal("fetch", async (input: string | URL | Request) => {
-			if (String(input).endsWith("model.onnx")) throw new SyntaxError("body truncated")
+			if (String(input).endsWith("model.mwn1")) throw new SyntaxError("body truncated")
 
 			return new Response("{}", { status: 200 })
 		})
@@ -333,9 +336,9 @@ describe("loadReleaseAssets", () => {
 		).catch((error: unknown) => error)
 
 		expect(failure).toBeInstanceOf(ArtifactLoadError)
-		expect((failure as Error).message).toBe("Couldn't load model.onnx (weights): body truncated")
+		expect((failure as Error).message).toBe("Couldn't load model.mwn1 (weights): body truncated")
 
-		const model = snapshots.at(-1)?.entries.find((entry) => entry.url.endsWith("model.onnx"))
+		const model = snapshots.at(-1)?.entries.find((entry) => entry.url.endsWith("model.mwn1"))
 
 		expect(model).toMatchObject({ role: "weights", state: "failed", error: "body truncated" })
 	})

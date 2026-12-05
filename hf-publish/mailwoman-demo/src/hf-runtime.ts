@@ -4,11 +4,12 @@
 /**
  *   Browser-side parse runtime for the Hugging Face Static Space demo.
  *
- *   Loads ONNX artifacts directly from `huggingface.co/sister-software/{mailwoman-en-us,mailwoman-cjk}`
+ *   Loads `model.mwn1` and supporting artifacts directly from `huggingface.co/sister-software/mailwoman-en-us`
  *   so the Space makes no requests to Mailwoman's R2 bucket or tile workers.
  */
 
 import type { ParseResult } from "@mailwoman/core/pipeline/client-result"
+import neuralWASMURL from "@mailwoman/neural/wasm/neural-infer-simd.wasm?url"
 import { loadNeuralClassifierFromURLs, type LoadResult } from "@mailwoman/neural/web/loader"
 import type { Preset } from "@mailwoman/react/common/PresetChips"
 import type { VersionPickerProps } from "@mailwoman/react/map/geocoder/VersionPicker"
@@ -16,7 +17,7 @@ import type { PipelineLoadingState, PipelineRuntime } from "@mailwoman/react/pip
 import { parseStageLabelsFor, runClassifyStage } from "mailwoman/browser-runtime/classify"
 import { useCallback, useEffect, useMemo, useState } from "react"
 
-type ModelFamily = "en-us" | "cjk"
+type ModelFamily = "en-us"
 
 export type ModelSelection = "auto" | ModelFamily
 
@@ -47,22 +48,15 @@ const HF_MODEL_SPECS: Record<ModelFamily, { baseURL: string; repo: string; versi
 		version: "v12.2.0",
 		sizeLabel: "~22 MiB",
 	},
-	cjk: {
-		baseURL: "https://huggingface.co/sister-software/mailwoman-cjk/resolve/main",
-		repo: "sister-software/mailwoman-cjk",
-		version: "v0.0.3",
-		sizeLabel: "~30 MiB",
-	},
 }
 
 /**
- * Model choices exposed in the Space's picker: unified global byte-stem
- * or the standalone CJK character model.
+ * Model choices exposed in the Space's picker: unified global byte-stem covering Latin,
+ * Cyrillic, Arabic, Indic, and CJK scripts.
  */
 export const HF_MODEL_VERSIONS: VersionPickerProps["versions"] = [
 	{ version: "auto", label: "Auto (Global v12.2.0 byte-stem)" },
 	{ version: "en-us", label: "Global v12.2.0 (byte-stem)" },
-	{ version: "cjk", label: "CJK v0.0.3 (char)" },
 ]
 
 /**
@@ -85,7 +79,7 @@ export const DEMO_PRESETS: ReadonlyArray<Preset> = [
 	{ label: "Taipei (TW)", value: "台北市信義區市府路1號", country: "tw" },
 ]
 
-const LOAD_STEPS = ["Fetch ONNX model from Hugging Face", "Initialize ONNX Runtime Web"]
+const LOAD_STEPS = ["Fetch MWN1 model from Hugging Face", "Initialize Rust WASM kernel"]
 
 const PARSE_STAGE_LABELS = parseStageLabelsFor(false)
 
@@ -113,7 +107,7 @@ function trackingFetch(onModelBytes: (loaded: number, total: number | null) => v
 		const response = await fetch(resource, init)
 		const url = typeof resource === "string" ? resource : resource instanceof URL ? resource.href : resource.url
 
-		if (!url.endsWith(".onnx") || !response.ok || !response.body) {
+		if (!url.endsWith(".mwn1") || !response.ok || !response.body) {
 			return response
 		}
 
@@ -169,7 +163,7 @@ function loadClassifierFamily(
 
 		onProgress({
 			progress: complete
-				? `Initializing ONNX Runtime Web for ${spec.repo} ${spec.version}…`
+				? `Initializing Rust WASM kernel for ${spec.repo} ${spec.version}…`
 				: total
 					? `Downloading ${label}… ${(loaded / 1_048_576).toFixed(1)} / ${(total / 1_048_576).toFixed(1)} MiB`
 					: `Downloading ${label}… ${(loaded / 1_048_576).toFixed(1)} MiB`,
@@ -179,30 +173,18 @@ function loadClassifierFamily(
 		})
 	})
 
-	// Resolve against index.html so Vite's assets/ output directory doesn't shift the ort/ path.
-	const wasmPathsRoot = new URL("./ort/", globalThis.location.href).href
+	const wasmURL = new URL(neuralWASMURL, globalThis.location.href).href
 
-	const promise = (
-		family === "cjk"
-			? loadNeuralClassifierFromURLs({
-					modelURL: `${spec.baseURL}/model.onnx`,
-					charVocabURL: `${spec.baseURL}/char-vocab.json`,
-					modelCardURL: `${spec.baseURL}/model-card.json`,
-					postcodeBinaryURLs: [],
-					pairIndexURLs: [],
-					runner: { wasmPathsRoot },
-					fetchImpl,
-				})
-			: loadNeuralClassifierFromURLs({
-					modelURL: `${spec.baseURL}/model.onnx`,
-					modelCardURL: `${spec.baseURL}/model-card.json`,
-					postcodeBinaryURLs: [`${spec.baseURL}/postcode-us.bin`],
-					postcodePrefixURLs: [`${spec.baseURL}/postcode-prefix-us.bin`],
-					pairIndexURLs: [`${spec.baseURL}/pair-index-us.bin`],
-					runner: { wasmPathsRoot },
-					fetchImpl,
-				})
-	).catch((error) => {
+	const promise = loadNeuralClassifierFromURLs({
+		modelURL: `${spec.baseURL}/model.mwn1`,
+		modelCardURL: `${spec.baseURL}/model-card.json`,
+		postcodeBinaryURLs: [`${spec.baseURL}/postcode-us.bin`],
+		postcodePrefixURLs: [`${spec.baseURL}/postcode-prefix-us.bin`],
+		pairIndexURLs: [`${spec.baseURL}/pair-index-us.bin`],
+		preferBinaryLexicons: true,
+		wasmRunner: { wasmURL },
+		fetchImpl,
+	}).catch((error) => {
 		loadedModels.delete(family)
 		throw error
 	})
@@ -213,7 +195,7 @@ function loadClassifierFamily(
 }
 
 export function useHFParseRuntime(selection: ModelSelection): HFParseRuntimeHandle {
-	const preloadFamily: ModelFamily = selection === "cjk" ? "cjk" : "en-us"
+	const preloadFamily: ModelFamily = "en-us"
 	const [reloadNonce, setReloadNonce] = useState(0)
 
 	const [loadState, setLoadState] = useState<LoadState>(() => ({
