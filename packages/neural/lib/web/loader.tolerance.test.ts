@@ -19,46 +19,26 @@
  *   still loads with the survivors' anchors. all 404 collapses to the anchor-off
  *   identity (undefined lookup) and still loads.
  *
- *   Strategy mirrors `web-onnx-runner.unit.test.ts` — mock onnxruntime-web so no real
- *   model file is needed — plus partial mocks of `input/tokenizer.ts` + `classifier.ts`
- *   (which need a real tokenizer.model) while keeping `PostcodeBinaryLookup` +
- *   `serializePostcodeBinary` real, so the postcode-load-and-merge path under test runs for real.
+ *   Strategy: mock `WebNeuralWASMRunner` so no real model file is needed, plus a stub
+ *   `NeuralAddressClassifier`, while keeping `PostcodeBinaryLookup` and `serializePostcodeBinary`
+ *   real so the postcode-load-and-merge path under test runs for real.
  */
 
 import { afterAll, beforeEach, describe, expect, test, vi } from "vitest"
 
-const { sessionCreateMock } = vi.hoisted(() => ({ sessionCreateMock: vi.fn() }))
+const { runnerFromBytesMock } = vi.hoisted(() => ({ runnerFromBytesMock: vi.fn() }))
 
-vi.mock("onnxruntime-web/wasm", () => {
-	class Tensor {
-		readonly type: string
-		readonly data: BigInt64Array | Float32Array
-		readonly dims: readonly number[]
-
-		constructor(type: string, data: BigInt64Array | Float32Array, dims: readonly number[]) {
-			this.type = type
-			this.data = data
-			this.dims = dims
-		}
-	}
-
-	return { Tensor, InferenceSession: { create: sessionCreateMock }, env: { wasm: {} } }
-})
+vi.mock("#web/wasm-runner", async (importOriginal) => ({
+	...(await importOriginal<typeof import("#web/wasm-runner")>()),
+	WebNeuralWASMRunner: { fromBytes: runnerFromBytesMock },
+}))
 
 /**
  * The config the (stubbed) `NeuralAddressClassifier` was constructed with — the assertion surface.
  */
 let capturedConfig: { postcodeAnchorLookup?: Map<string, unknown> } | null = null
 
-// The real tokenizer needs a valid SentencePiece model.
-// Stub the load (we feed dummy bytes).
-vi.mock("#input/tokenizer", async (importOriginal) => ({
-	...(await importOriginal<typeof import("#input/tokenizer")>()),
-	MailwomanTokenizer: { loadFromBase64: vi.fn(async () => ({ tokenizerStub: true })) },
-}))
-
-// Capture-only stub: the real classifier needs the real tokenizer + label wiring.
-// We only care that it is constructed (the load reached the end) and what postcode lookup it received.
+// Capture-only stub: we only care that the classifier is constructed and what postcode lookup it received.
 vi.mock("#classifier", async (importOriginal) => ({
 	...(await importOriginal<typeof import("#classifier")>()),
 	NeuralAddressClassifier: class {
@@ -69,44 +49,40 @@ vi.mock("#classifier", async (importOriginal) => ({
 }))
 
 // vi.resetModules() before these imports: the root vitest config runs `isolate: false`
-// (one shared module graph per worker), so `./web-loader.ts` and its dependencies may
-// already be cached — evaluated without this file's mocks by an earlier file.
-// A cached module never re-evaluates, so the mock factories above would be skipped
-// and the real tokenizer/classifier would try to parse the dummy fixture bytes
-// (SentencePiece ParseFromArray failure). resetModules forces re-evaluation against the registered mocks.
+// (one shared module graph per worker), so `./loader.ts` and its dependencies may already
+// be cached — evaluated without this file's mocks by an earlier file.
 // The afterAll reset runs again on the way out so the next file in this fork
 // never inherits our mocked modules from the cache.
 vi.resetModules()
 afterAll(() => vi.resetModules())
 
 // Import after the mock declarations + reset.
-// `postcode-binary-resolver.ts` isn't mocked, so the binaries we build here decode through the real reader.
+// `binary-resolver.ts` isn't mocked, so the binaries we build here decode through the real reader.
 const { serializePostcodeBinary } = await import("@mailwoman/postcode/binary-resolver")
 const { loadNeuralClassifierFromURLs } = await import("#web/loader")
 
-const SEQ = 128
-
 /**
- * A mocked ORT session with a plain graph (no soft-channel inputs → no unfed-channel warnings).
+ * A mocked WASM runner with a plain graph (no soft-channel inputs → no unfed-channel warnings).
  */
-function installMockSession(): void {
-	sessionCreateMock.mockReset()
+function installMockRunner(): void {
+	runnerFromBytesMock.mockReset()
 
-	sessionCreateMock.mockResolvedValue({
-		inputNames: ["input_ids", "attention_mask"],
-		run: vi.fn(() => Promise.resolve({ logits: { data: new Float32Array(SEQ * 3), dims: [1, SEQ, 3] } })),
+	runnerFromBytesMock.mockResolvedValue({
+		inputNames: ["byte_ids", "attention_mask"],
+		diagnostics: null,
+		inferByteStem: vi.fn(async () => ({ logits: [[0, 0, 0]], numLabels: 3 })),
+		release: vi.fn(async () => {}),
 	})
 }
 
-const US_BIN = "https://cdn.example/mailwoman/v9/postcode-us.bin"
-const DE_BIN = "https://cdn.example/mailwoman/v9/postcode-de.bin"
-const MODEL_URL = "https://cdn.example/mailwoman/v9/model.onnx"
-const TOKENIZER_URL = "https://cdn.example/mailwoman/v9/tokenizer.model"
+const US_BIN = "https://cdn.example/mailwoman/v12/postcode-us.bin"
+const DE_BIN = "https://cdn.example/mailwoman/v12/postcode-de.bin"
+const MODEL_URL = "https://cdn.example/mailwoman/v12/model.mwn1"
 
 /**
- * A fake `fetch` whose per-URL status is decided by `statusFor`. 200 responses contain real
- * bytes: a decodable single-record postcode binary for the `.bin` URLs, dummy bytes for
- * model/tokenizer (the ORT session + tokenizer are mocked, so the content is irrelevant).
+ * A fake `fetch` whose per-URL status is decided by `statusFor`. 200 responses
+ * contain real bytes: a decodable single-record postcode binary for the `.bin` URLs,
+ * dummy bytes for the model (the runner is mocked, so the content is irrelevant).
  */
 function makeFetch(statusFor: (url: string) => number): typeof fetch {
 	return async (input) => {
@@ -129,14 +105,13 @@ function makeFetch(statusFor: (url: string) => number): typeof fetch {
 			)
 		}
 
-		return new Response(new Uint8Array([1, 2, 3])) // model / tokenizer — mocked downstream
+		return new Response(new Uint8Array([1, 2, 3]))
 	}
 }
 
 function baseOpts(fetchImpl: typeof fetch, postcodeBinaryURLs: readonly string[]) {
 	return {
 		modelURL: MODEL_URL,
-		tokenizerURL: TOKENIZER_URL,
 		// Skip the sibling-lexicon fetches — irrelevant to the postcode-tolerance path under test.
 		gazetteerLexicon: "none" as const,
 		countryLexicon: "none" as const,
@@ -149,7 +124,7 @@ function baseOpts(fetchImpl: typeof fetch, postcodeBinaryURLs: readonly string[]
 }
 
 beforeEach(() => {
-	installMockSession()
+	installMockRunner()
 	capturedConfig = null
 })
 

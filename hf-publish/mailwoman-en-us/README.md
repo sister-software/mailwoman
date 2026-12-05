@@ -23,7 +23,7 @@ tags:
   - token-classification
   - sequence-tagging
   - onnx
-  - onnxruntime-web
+  - webassembly
   - mailwoman
   - byte-cnn
   - crf
@@ -37,7 +37,7 @@ metrics:
 
 # Mailwoman — Neural Address Parser (v12.2.0)
 
-Mailwoman is a calibrated, retrieval-augmented postal-address parser that runs in Node.js and in browsers via ONNX Runtime Web. Release `v12.2.0` (`v9.3.0-bytestem-global-v093-s42`, seed 42, step 80,000) is the unified global multi-scale byte-CNN stem model trained across Latin, Cyrillic, Arabic, Indic, and all seven CJK corpora (Japan, South Korea, Taiwan, and China), adding the 2-dim route-designator channel (`route.rca1`), CC0 QRank soft-target outcome supervision, `street-type-lexicon-v4.json`, rebuilt US NAD without stale thoroughfare `street_prefix` rows, and postcode anchor binaries for `de-de`, `es-es`, and `it-it`. It ships on npm as `@mailwoman/neural-weights-en-us@12.2.0` (the base global weights graph shared across Mailwoman's locale overlays).
+Mailwoman is a calibrated, retrieval-augmented postal-address parser that runs in Node.js via `onnxruntime-node` and in browsers and Cloudflare Workers via Mailwoman's Rust `wasm32-simd128` kernel (`neural-infer-simd.wasm`). Release `v12.2.0` (`v9.3.0-bytestem-global-v093-s42`, seed 42, step 80,000) is the unified global multi-scale byte-CNN stem model trained across Latin, Cyrillic, Arabic, Indic, and all seven CJK corpora (Japan, South Korea, Taiwan, and China), adding the 2-dim route-designator channel (`route.rca1`), CC0 QRank soft-target outcome supervision, `street-type-lexicon-v4.json`, rebuilt US NAD without stale thoroughfare `street_prefix` rows, and postcode anchor binaries for `de-de`, `es-es`, and `it-it`. It ships on npm as `@mailwoman/neural-weights-en-us@12.2.0` (the base global weights graph shared across Mailwoman's locale overlays).
 
 - **Live browser demo (parse-only)**: https://huggingface.co/spaces/sister-software/mailwoman
 - **Full geocoder and map**: https://earth.mailwoman.post
@@ -62,7 +62,7 @@ const result = await parser.parse("350 5th Ave, New York, NY 10118")
 console.log(result.components)
 ```
 
-### Browser (ONNX Runtime Web, loading directly from Hugging Face)
+### Browser (Rust `wasm32-simd128` kernel, loading directly from Hugging Face)
 
 ```js
 import { decodeAsJSON } from "@mailwoman/core/decoder"
@@ -70,7 +70,7 @@ import { loadNeuralClassifierFromURLs } from "@mailwoman/neural/web/loader"
 
 const base = "https://huggingface.co/sister-software/mailwoman-en-us/resolve/main"
 const { classifier, release } = await loadNeuralClassifierFromURLs({
-	modelURL: `${base}/model.onnx`,
+	modelURL: `${base}/model.mwn1`,
 	modelCardURL: `${base}/model-card.json`,
 	postcodeBinaryURLs: [`${base}/postcode-us.bin`],
 	postcodePrefixURLs: [`${base}/postcode-prefix-us.bin`],

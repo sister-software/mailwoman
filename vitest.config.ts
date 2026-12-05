@@ -6,15 +6,12 @@
  *
  *   Workspace aliases point `@mailwoman/*` imports to source `.ts` files.
  *   They come from each workspace's `exports` map, so the aliases stay in sync.
- *
- *   The only manual alias is for `onnxruntime-web`, which isn't a workspace.
  */
 
 /// <reference types="vitest/config" />
 
 import { readLocalJSONFile } from "@mailwoman/core/fs/readers"
 import { assertCheckoutLocality } from "@mailwoman/core/module/checkout-locality"
-import { resolveModulePath } from "@mailwoman/core/module/resolvers"
 import { readWorkspaceDirectories } from "@mailwoman/core/repo/workspaces"
 import { resolvePath } from "path-ts"
 import type { Alias } from "vite"
@@ -84,19 +81,7 @@ async function workspaceAliases(): Promise<Alias[]> {
 
 export default defineConfig({
 	resolve: {
-		alias: [
-			...(await workspaceAliases()),
-			// The `/webgpu` bundle uses browser-only loading that fails under Node.
-			// Resolve it to the package's Node build for tests.
-			// A production import keeps its own target.
-			//
-			// Resolve the package's root export so upgrades can move or rename its Node build.
-			// There's no exported `./dist/*` path, so the root specifier is required.
-			{
-				find: /^onnxruntime-web\/webgpu$/,
-				replacement: resolveModulePath("onnxruntime-web"),
-			},
-		],
+		alias: await workspaceAliases(),
 	},
 	test: {
 		// On CI, emit a JUnit report beside the console output so the run's per-test durations

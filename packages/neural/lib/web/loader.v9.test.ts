@@ -4,30 +4,14 @@
 import { stringifyJSON } from "@mailwoman/core/values/json"
 import { afterAll, beforeEach, describe, expect, test, vi } from "vitest"
 
-const { sessionCreateMock } = vi.hoisted(() => ({ sessionCreateMock: vi.fn() }))
+const { runnerFromBytesMock } = vi.hoisted(() => ({ runnerFromBytesMock: vi.fn() }))
 
-vi.mock("onnxruntime-web/wasm", () => {
-	class Tensor {
-		readonly type: string
-		readonly data: BigInt64Array | Float32Array
-		readonly dims: readonly number[]
-
-		constructor(type: string, data: BigInt64Array | Float32Array, dims: readonly number[]) {
-			this.type = type
-			this.data = data
-			this.dims = dims
-		}
-	}
-
-	return { Tensor, InferenceSession: { create: sessionCreateMock }, env: { wasm: {} } }
-})
+vi.mock("#web/wasm-runner", async (importOriginal) => ({
+	...(await importOriginal<typeof import("#web/wasm-runner")>()),
+	WebNeuralWASMRunner: { fromBytes: runnerFromBytesMock },
+}))
 
 let capturedConfig: Record<string, unknown> | null = null
-
-vi.mock("#input/tokenizer", async (importOriginal) => ({
-	...(await importOriginal<typeof import("#input/tokenizer")>()),
-	MailwomanTokenizer: { loadFromBase64: vi.fn(async () => ({ tokenizerStub: true })) },
-}))
 
 vi.mock("#classifier", async (importOriginal) => ({
 	...(await importOriginal<typeof import("#classifier")>()),
@@ -44,24 +28,30 @@ afterAll(() => vi.resetModules())
 
 const { loadNeuralClassifierFromURLs } = await import("#web/loader")
 
-const BASE = "https://cdn.example/mailwoman/v9"
+const BASE = "https://cdn.example/mailwoman/v12"
 
 beforeEach(() => {
 	capturedConfig = null
-	sessionCreateMock.mockReset()
+	runnerFromBytesMock.mockReset()
 })
 
 describe("web/loader v9 capabilities and codeUnits warmup fix", () => {
-	test("initializes session before checking runner.inputNames for code_unit_features and loads CRF/semi-CRF transitions", async () => {
-		const runMock = vi.fn(async (feeds: Record<string, { dims: readonly number[] }>) => {
-			const seq = feeds.byte_ids?.dims[1] ?? feeds.input_ids?.dims[1] ?? 1
+	test("initializes WASM runner before checking runner.inputNames for code_unit_features and loads CRF/semi-CRF transitions", async () => {
+		let inputNames: readonly string[] | null = null
 
-			return { logits: { data: new Float32Array(seq * 3), dims: [1, seq, 3] } }
+		const inferByteStemMock = vi.fn(async (units: readonly unknown[], _byteWindow: number) => {
+			inputNames = ["byte_ids", "attention_mask", "code_unit_features", "code_unit_confidence"]
+
+			return { logits: units.map(() => [0, 0, 0]), numLabels: 3 }
 		})
 
-		sessionCreateMock.mockResolvedValue({
-			inputNames: ["byte_ids", "attention_mask", "code_unit_features", "code_unit_confidence"],
-			run: runMock,
+		runnerFromBytesMock.mockResolvedValue({
+			get inputNames() {
+				return inputNames
+			},
+			diagnostics: null,
+			inferByteStem: inferByteStemMock,
+			release: vi.fn(async () => {}),
 		})
 
 		const card = {
@@ -109,7 +99,7 @@ describe("web/loader v9 capabilities and codeUnits warmup fix", () => {
 		}
 
 		await loadNeuralClassifierFromURLs({
-			modelURL: `${BASE}/model.onnx`,
+			modelURL: `${BASE}/model.mwn1`,
 			modelCardURL: `${BASE}/model-card.json`,
 			postcodeBinaryURLs: [],
 			pairIndexURLs: [],
@@ -128,20 +118,17 @@ describe("web/loader v9 capabilities and codeUnits warmup fix", () => {
 		expect(capturedConfig!.byteStem).toEqual({ byteWindow: 32, maxLength: 128 })
 		expect(capturedConfig!.semiCRFGrammar).toBeDefined()
 		expect(capturedConfig!.transitions).toEqual(crf.transitions)
-		// Dynamic sequence length: warmup fed [1, 1, 32] without padding to 128.
-		expect(runMock).toHaveBeenCalledTimes(1)
-		const warmupFeeds = runMock.mock.calls[0]![0]!
-		expect(warmupFeeds.byte_ids!.dims).toEqual([1, 1, 32])
+		expect(inferByteStemMock).toHaveBeenCalledTimes(1)
+		expect(inferByteStemMock.mock.calls[0]?.[1]).toBe(32)
 	})
 
-	test("enables routeDesignators when model card or ONNX graph declares route_features", async () => {
-		const runMock = vi.fn(async (feeds: Record<string, { dims: readonly number[] }>) => {
-			const seq = feeds.byte_ids?.dims[1] ?? 1
+	test("enables routeDesignators when model card or MWN1 header declares route_features", async () => {
+		const inferByteStemMock = vi.fn(async (units: readonly unknown[]) => ({
+			logits: units.map(() => [0, 0, 0]),
+			numLabels: 3,
+		}))
 
-			return { logits: { data: new Float32Array(seq * 3), dims: [1, seq, 3] } }
-		})
-
-		sessionCreateMock.mockResolvedValue({
+		runnerFromBytesMock.mockResolvedValue({
 			inputNames: [
 				"byte_ids",
 				"attention_mask",
@@ -150,7 +137,9 @@ describe("web/loader v9 capabilities and codeUnits warmup fix", () => {
 				"route_features",
 				"route_confidence",
 			],
-			run: runMock,
+			diagnostics: null,
+			inferByteStem: inferByteStemMock,
+			release: vi.fn(async () => {}),
 		})
 
 		const card = {
@@ -172,7 +161,7 @@ describe("web/loader v9 capabilities and codeUnits warmup fix", () => {
 		}
 
 		await loadNeuralClassifierFromURLs({
-			modelURL: `${BASE}/model.onnx`,
+			modelURL: `${BASE}/model.mwn1`,
 			modelCardURL: `${BASE}/model-card.json`,
 			postcodeBinaryURLs: [],
 			pairIndexURLs: [],

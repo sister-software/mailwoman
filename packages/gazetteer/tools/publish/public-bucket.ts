@@ -5,9 +5,10 @@
  * @file Publishes the gazetteer's built artifacts and the browser runtime's assets to the public R2 bucket.
  *
  *   The staged directory mirrors the object layout below the configured prefix. Versioned objects receive a long,
- *   immutable cache lifetime. Mutable release manifests receive a short lifetime. A `.bin` or `.onnx` object is fetched whole, so
- *   it is stored gzip-compressed with `Content-Encoding: gzip` and the browser decodes it transparently. Every other
- *   binary stays identity-encoded, because a byte-range read of an encoded object returns encoded bytes.
+ *   immutable cache lifetime. Mutable release manifests receive a short lifetime. A `.bin`, `.onnx`, `.anct`, or
+ *   `.mwn1` object is fetched whole, so it is stored gzip-compressed with `Content-Encoding: gzip` and the browser
+ *   decodes it transparently. Every other binary stays identity-encoded, because a byte-range read of an encoded
+ *   object returns encoded bytes.
  */
 
 import { $public } from "@mailwoman/core/env"
@@ -49,6 +50,7 @@ const VERSIONED_PATH_SEGMENTS = 3
 const CONTENT_TYPES = new Map([
 	[".db", "application/octet-stream"],
 	[".onnx", "application/octet-stream"],
+	[".mwn1", "application/octet-stream"],
 	[".bin", "application/octet-stream"],
 	[".model", "application/octet-stream"],
 	[".anct", "application/octet-stream"],
@@ -61,9 +63,10 @@ const CONTENT_TYPES = new Map([
  * Extensions whose objects are always fetched whole and are therefore stored gzip-encoded.
  *
  * A database (`.db`) and an embedding row file (`.rows`) are read by HTTP range and stay identity-encoded.
- * An autocomplete index file (`.anct`) is fetched whole by the page and compresses well.
+ * An autocomplete index file (`.anct`) and packed `MWN1` weights (`.mwn1`)
+ * are fetched whole and compress well.
  */
-const WHOLE_FETCH_ENCODED_EXTENSIONS = new Set([".bin", ".onnx", ".anct"])
+const WHOLE_FETCH_ENCODED_EXTENSIONS = new Set([".bin", ".onnx", ".anct", ".mwn1"])
 
 export interface PublicBucketUpload {
 	file: string

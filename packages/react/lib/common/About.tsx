@@ -27,10 +27,10 @@ export function About({ collapsible = true }: AboutProps = {}): ReactNode {
 			<section className="mw-about__section">
 				<h3 className="mw-about__heading">Neural model</h3>
 				<p>
-					A ~29M-parameter BERT-style encoder classifies each token into one of 33 BIO labels covering 16 address
-					components (street, house number, unit, locality, region, postcode, venue, country, intersection, etc.). It
-					runs entirely in your browser via <strong>onnxruntime-web</strong> on its WASM SIMD backend. The model ships
-					as a 37.6 MB int8-quantized ONNX bundle; fp32 weights are also available for higher accuracy.
+					A compact byte-stem neural sequence labeler classifies each span into postal address components (street, house
+					number, unit, locality, region, postcode, venue, country, intersection, etc.). In local mode, it runs in your
+					browser via Mailwoman&apos;s Rust <strong>wasm32-simd128</strong> kernel (<code>neural-infer-simd.wasm</code>)
+					over 16-byte-aligned int8 <code>model.mwn1</code> weights (~22 MiB).
 				</p>
 			</section>
 

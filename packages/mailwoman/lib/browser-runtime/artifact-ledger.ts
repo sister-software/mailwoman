@@ -30,14 +30,14 @@ const HTTP_NOT_FOUND = 404
 /**
  * The role of an artifact, read from its URL's file name.
  *
- * The names are the ones the release publisher writes, such as `model.onnx`,
- * `embeddings-hot.bin` and `pair-index-gb.bin`.
+ * The names are the ones the release publisher writes, such as `model.mwn1`,
+ * `locality-surface-lexicon-v7.bin` and `pair-index-gb.bin`.
  */
 export function roleOfArtifactURL(url: string): ArtifactRole {
 	const path = new URL(url, "https://mailwoman.invalid/").pathname
 	const file = path.slice(path.lastIndexOf("/") + 1)
 
-	if (file.endsWith(".onnx")) return ArtifactRole.Weights
+	if (file.endsWith(".mwn1") || file.endsWith(".onnx")) return ArtifactRole.Weights
 
 	if (file.startsWith("embeddings")) return ArtifactRole.Embeddings
 
@@ -57,7 +57,7 @@ export function roleOfArtifactURL(url: string): ArtifactRole {
 
 	if (file.endsWith(".db")) return ArtifactRole.Gazetteer
 
-	if (file.endsWith(".wasm")) return file.includes("sqlite") ? ArtifactRole.SQLiteWASM : ArtifactRole.ORTWASM
+	if (file.endsWith(".wasm")) return file.includes("sqlite") ? ArtifactRole.SQLiteWASM : ArtifactRole.NeuralWASM
 
 	if (file.endsWith(".json")) return ArtifactRole.Manifest
 

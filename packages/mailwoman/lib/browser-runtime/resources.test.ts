@@ -72,14 +72,22 @@ describe("neuralClassifierLoadURLs — one configuration for the primary and com
 		expect(urls.postcodeBinaryURLs).toEqual([])
 	})
 
-	test("requests each postcode binary the release lists", () => {
-		const urls = neuralClassifierLoadURLs("en-US", "v1", {
+	test("substitutes postcode-gb-sectors.bin for postcode-gb.bin by default and allows opting out", () => {
+		const defaultURLs = neuralClassifierLoadURLs("en-US", "v1", {
 			postcodeAnchors: ["postcode-gb.bin"],
 			pairIndexCountries: [],
 		})
 
-		expect(urls.postcodeBinaryURLs).toEqual([assetURL("en-US", "v1", "postcode-gb.bin")])
-		expect(urls.postcodePrefixURLs).toEqual([])
+		expect(defaultURLs.postcodeBinaryURLs).toEqual([assetURL("en-US", "v1", "postcode-gb-sectors.bin")])
+		expect(defaultURLs.postcodePrefixURLs).toEqual([])
+
+		const fullURLs = neuralClassifierLoadURLs("en-US", "v1", {
+			postcodeAnchors: ["postcode-gb.bin"],
+			pairIndexCountries: [],
+			preferGBSectorPostcodes: false,
+		})
+
+		expect(fullURLs.postcodeBinaryURLs).toEqual([assetURL("en-US", "v1", "postcode-gb.bin")])
 	})
 
 	test("requests each postcode-prefix index the release lists, from the release directory", () => {
@@ -92,10 +100,10 @@ describe("neuralClassifierLoadURLs — one configuration for the primary and com
 		expect(urls.postcodePrefixURLs).toEqual([assetURL("en-US", "v1", "postcode-prefix-us.bin")])
 	})
 
-	test("omits tokenizerURL for a byte-stem release and includes it for SentencePiece", () => {
-		const byteStem = neuralClassifierLoadURLs("en-us", "v12.1.0", {
-			postcodeAnchors: [],
-			pairIndexCountries: [],
+	test("defaults byte-stem releases to model.mwn1 without tokenizerURL, and includes tokenizerURL only for SentencePiece", () => {
+		const byteStem = neuralClassifierLoadURLs("en-us", "v12.2.0", {
+			postcodeAnchors: ["postcode-us.bin", "postcode-gb.bin"],
+			pairIndexCountries: ["gb"],
 			encoder: "byte-stem",
 		})
 
@@ -106,25 +114,17 @@ describe("neuralClassifierLoadURLs — one configuration for the primary and com
 		})
 
 		expect(byteStem.tokenizerURL).toBeUndefined()
-		expect(byteStem.modelURL).toBe(assetURL("en-us", "v12.1.0", "model.onnx"))
-		expect(sentencePiece.tokenizerURL).toBe(assetURL("en-us", "v11.2.0", "tokenizer.model"))
-	})
+		expect(byteStem.modelURL).toBe(assetURL("en-us", "v12.2.0", "model.mwn1"))
+		expect(byteStem.packedModelURL).toBe(assetURL("en-us", "v12.2.0", "model.mwn1"))
 
-	test("selects model.mwn1 and postcode-gb-sectors.bin when slim Worker options are enabled", () => {
-		const urls = neuralClassifierLoadURLs("en-us", "v12.2.0", {
-			postcodeAnchors: ["postcode-us.bin", "postcode-gb.bin"],
-			pairIndexCountries: ["gb"],
-			encoder: "byte-stem",
-			preferPackedModel: true,
-			preferGBSectorPostcodes: true,
-		})
-
-		expect(urls.packedModelURL).toBe(assetURL("en-us", "v12.2.0", "model.mwn1"))
-
-		expect(urls.postcodeBinaryURLs).toEqual([
+		expect(byteStem.postcodeBinaryURLs).toEqual([
 			assetURL("en-us", "v12.2.0", "postcode-us.bin"),
 			assetURL("en-us", "v12.2.0", "postcode-gb-sectors.bin"),
 		])
+
+		expect(sentencePiece.tokenizerURL).toBe(assetURL("en-us", "v11.2.0", "tokenizer.model"))
+		expect(sentencePiece.modelURL).toBe(assetURL("en-us", "v11.2.0", "model.onnx"))
+		expect(sentencePiece.packedModelURL).toBeUndefined()
 	})
 })
 

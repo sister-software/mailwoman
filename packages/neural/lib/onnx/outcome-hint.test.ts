@@ -3,7 +3,7 @@
 
 /**
  *   The compatibility of a graph with the `outcome_hint` input and the `outcome_logits`
- *   output (`docs/engineering/reference/outcome-kinds.mdx`), on both ONNX runtimes.
+ *   output (`docs/engineering/reference/outcome-kinds.mdx`), on `onnxruntime-node`.
  *
  *   The fixture under `test/fixtures/outcome-hint/` is a randomly initialized model
  *   exported by `trainer-export`, with the Rust forward's logits at the "no hint" row
@@ -18,7 +18,6 @@
 import { readLocalBuffer, readLocalJSONFile } from "@mailwoman/core/fs/readers"
 import { resolvePackagePath } from "@mailwoman/core/module/resolvers"
 import ortNode from "onnxruntime-node"
-import * as ortWeb from "onnxruntime-web"
 import { describe, expect, it } from "vitest"
 
 import { packOutcomeHintFeed } from "#onnx/feeds"
@@ -43,7 +42,7 @@ const table: OutcomeTable = {
 	headClasses: fixture.head_classes,
 }
 
-const runtimes = { "onnxruntime-node": ortNode, "onnxruntime-web": ortWeb } as const
+const runtimes = { "onnxruntime-node": ortNode } as const
 
 function maxDifference(actual: ArrayLike<number>, expected: readonly number[]): number {
 	expect(actual).toHaveLength(expected.length)

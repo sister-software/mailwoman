@@ -13,27 +13,11 @@ import { afterAll, beforeEach, describe, expect, test, vi } from "vitest"
 
 import { parseGazetteerLexicon, serializeGazetteerLexiconBinary } from "#channels/gazetteer-inference"
 
-const { sessionCreateMock } = vi.hoisted(() => ({ sessionCreateMock: vi.fn() }))
+const { runnerFromBytesMock } = vi.hoisted(() => ({ runnerFromBytesMock: vi.fn() }))
 
-vi.mock("onnxruntime-web/wasm", () => {
-	class Tensor {
-		readonly type: string
-		readonly data: BigInt64Array | Float32Array
-		readonly dims: readonly number[]
-
-		constructor(type: string, data: BigInt64Array | Float32Array, dims: readonly number[]) {
-			this.type = type
-			this.data = data
-			this.dims = dims
-		}
-	}
-
-	return { Tensor, InferenceSession: { create: sessionCreateMock }, env: { wasm: {} } }
-})
-
-vi.mock("#input/tokenizer", async (importOriginal) => ({
-	...(await importOriginal<typeof import("#input/tokenizer")>()),
-	MailwomanTokenizer: { loadFromBase64: vi.fn(async () => ({ tokenizerStub: true })) },
+vi.mock("#web/wasm-runner", async (importOriginal) => ({
+	...(await importOriginal<typeof import("#web/wasm-runner")>()),
+	WebNeuralWASMRunner: { fromBytes: runnerFromBytesMock },
 }))
 
 vi.mock("#classifier", async (importOriginal) => ({
@@ -73,12 +57,14 @@ function makeRecordingFetch(card: object | null, requested: string[]): typeof fe
 	}
 }
 
-function installMockSession(): void {
-	sessionCreateMock.mockReset()
+function installMockRunner(): void {
+	runnerFromBytesMock.mockReset()
 
-	sessionCreateMock.mockResolvedValue({
-		inputNames: ["input_ids", "attention_mask"],
-		run: vi.fn(() => Promise.resolve({ logits: { data: new Float32Array(128 * 3), dims: [1, 128, 3] } })),
+	runnerFromBytesMock.mockResolvedValue({
+		inputNames: ["byte_ids", "attention_mask"],
+		diagnostics: null,
+		inferByteStem: vi.fn(async () => ({ logits: [[0, 0, 0]], numLabels: 3 })),
+		release: vi.fn(async () => {}),
 	})
 }
 
@@ -88,8 +74,7 @@ async function loadWithCard(card: object | null): Promise<string[]> {
 	await loadNeuralClassifierFromURLs({
 		postcodeBinaryURLs: [],
 		pairIndexURLs: [],
-		modelURL: `${BASE}/model.onnx`,
-		tokenizerURL: `${BASE}/tokenizer.model`,
+		modelURL: `${BASE}/model.mwn1`,
 		modelCardURL: `${BASE}/model-card.json`,
 		fetchImpl: makeRecordingFetch(card, requested),
 	})
@@ -99,7 +84,7 @@ async function loadWithCard(card: object | null): Promise<string[]> {
 
 describe("card-declared lexicon generations", () => {
 	beforeEach(() => {
-		installMockSession()
+		installMockRunner()
 	})
 
 	test("a card naming locality-surface v7 resolves v7, never the legacy v6 sibling", async () => {
@@ -147,8 +132,7 @@ describe("card-declared lexicon generations", () => {
 		await loadNeuralClassifierFromURLs({
 			postcodeBinaryURLs: [],
 			pairIndexURLs: [],
-			modelURL: `${BASE}/model.onnx`,
-			tokenizerURL: `${BASE}/tokenizer.model`,
+			modelURL: `${BASE}/model.mwn1`,
 			modelCardURL: `${BASE}/model-card.json`,
 			localitySurfaceLexicon: { url: "https://elsewhere.example/custom-lexicon.json" },
 			fetchImpl: makeRecordingFetch(
@@ -210,8 +194,7 @@ describe("card-declared lexicon generations", () => {
 		await loadNeuralClassifierFromURLs({
 			postcodeBinaryURLs: [],
 			pairIndexURLs: [],
-			modelURL: `${BASE}/model.onnx`,
-			tokenizerURL: `${BASE}/tokenizer.model`,
+			modelURL: `${BASE}/model.mwn1`,
 			modelCardURL: `${BASE}/model-card.json`,
 			fetchImpl,
 		})
@@ -249,8 +232,7 @@ describe("card-declared lexicon generations", () => {
 		await loadNeuralClassifierFromURLs({
 			postcodeBinaryURLs: [],
 			pairIndexURLs: [],
-			modelURL: `${BASE}/model.onnx`,
-			tokenizerURL: `${BASE}/tokenizer.model`,
+			modelURL: `${BASE}/model.mwn1`,
 			modelCardURL: `${BASE}/model-card.json`,
 			preferBinaryLexicons: true,
 			fetchImpl,

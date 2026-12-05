@@ -30,20 +30,17 @@ import {
 } from "#classifier/options"
 import { parseSemiCRFTransitions, type SemiCRFTransitions } from "#decode/semi-markov"
 import { type CRFTransitions, parseCRFTransitions } from "#decode/viterbi"
-import { EmbeddingTable, httpEmbeddingRangeReader } from "#embedding/rows"
-import { segmentByteUnits } from "#input/byte-units"
-import { type EncoderDescriptor, encoderDescriptorFromCard, parseCharVocabulary } from "#input/char-encoder"
-import { MailwomanTokenizer } from "#input/tokenizer"
+import { DEFAULT_BYTE_WINDOW, DEFAULT_MAX_BYTE_UNITS, segmentByteUnits } from "#input/byte-units"
+import { encoderDescriptorFromCard } from "#input/char-encoder"
 import { parseAddressSystemTable } from "#labels/address-system"
 import { createAnchorRegionLookup } from "#labels/postcode/anchor/regions"
-import { isMWN1Bytes } from "#mwn1/format"
 import { inferRequiredChannelsFromInputs } from "#onnx/feeds"
 import { parseOutcomeTable } from "#outcome/table"
 import type { PairIndexLookup } from "#pair/index/resolver"
 import type { PlacetypePairPriorOpts } from "#placetype/pair-prior"
-import { fetchBytes, WebONNXRunner, type WebONNXRunnerDiagnostics, type WebONNXRunnerOpts } from "#web/onnx-runner"
 import { loadPairIndexes, resolvePairIndexCountry, resolvePairIndexForText } from "#web/pair-index"
 import {
+	fetchBytes,
 	WebNeuralWASMRunner,
 	type WebNeuralWASMRunnerDiagnostics,
 	type WebNeuralWASMRunnerOpts,
@@ -77,7 +74,7 @@ export interface LoadedPairIndex {
  */
 export interface LoadResult {
 	classifier: NeuralAddressClassifier
-	diagnostics: WebONNXRunnerDiagnostics | WebNeuralWASMRunnerDiagnostics | null
+	diagnostics: WebNeuralWASMRunnerDiagnostics | null
 
 	/**
 	 * Frees the model's native memory in the wasm heap or on the GPU.
@@ -133,44 +130,21 @@ export interface LoadResult {
  */
 export interface LoadFromURLsOptions {
 	/**
-	 * The URL of the ONNX model file (or a packed `.mwn1` file).
+	 * The URL of the packed `MWN1` model (`model.mwn1`).
 	 */
 	modelURL: string
 
 	/**
-	 * Optional URL of a packed `MWN1` model (`model.mwn1`).
+	 * Optional override URL of the packed `MWN1` model (`model.mwn1`).
 	 *
-	 * When provided, the loader fetches this binary and instantiates {@link WebNeuralWASMRunner}
-	 * instead of `onnxruntime-web`.
+	 * When provided, the loader fetches this binary instead of {@link modelURL}.
 	 */
 	packedModelURL?: string
 
 	/**
-	 * Options forwarded to {@link WebNeuralWASMRunner} when a packed `MWN1` weight asset is loaded.
+	 * Options forwarded to {@link WebNeuralWASMRunner}.
 	 */
 	wasmRunner?: WebNeuralWASMRunnerOpts
-
-	/**
-	 * The embedding row files of a split release.
-	 * A split release's `modelURL` names `encoder.onnx`.
-	 *
-	 * The loader fetches `hotURL` whole and reads each other row from `rowsURL` by HTTP range on first use.
-	 */
-	embeddings?: { hotURL: string; rowsURL: string }
-
-	/**
-	 * The URL of the SentencePiece tokenizer model.
-	 *
-	 * It is required unless the model card declares a character encoder.
-	 */
-	tokenizerURL?: string
-
-	/**
-	 * The URL of the character vocabulary.
-	 *
-	 * By default, the loader uses the card's `char_vocab` file beside `modelURL`.
-	 */
-	charVocabURL?: string
 
 	/**
 	 * The URL of `model-card.json`.
@@ -181,11 +155,6 @@ export interface LoadFromURLsOptions {
 	 * Those labels may differ from a bundle trained with another label set.
 	 */
 	modelCardURL?: string
-
-	/**
-	 * Runner options include the fixed sequence length and wasm path.
-	 */
-	runner?: WebONNXRunnerOpts
 
 	/**
 	 * URLs of PCB1 postcode binaries.
@@ -424,59 +393,32 @@ function declaredLexiconName(card: Record<string, unknown> | null, channel: stri
 	return typeof name === "string" && name ? name : null
 }
 
-function resolveOptionalPackedURL(
-	opts: LoadFromURLsOptions,
+function resolveByteStemConfig(
 	modelCard: Record<string, unknown> | null,
-	isByteStem: boolean,
-	explicitPackedURL: string | null
-): string | null {
-	if (!isByteStem || explicitPackedURL) return null
-	const declared = modelCard?.packed_model
+	source: string
+): { byteWindow: number; maxLength: number } {
+	const rawEncoder = modelCard?.encoder
 
-	return typeof declared === "string" && declared.length ? siblingURL(opts.modelURL, declared) : null
-}
-
-function selectPackedBytes(
-	isByteStem: boolean,
-	explicitPackedURL: string | null,
-	modelBytes: Uint8Array,
-	optionalPackedBytes: Uint8Array | null
-): Uint8Array | null {
-	if (optionalPackedBytes && isMWN1Bytes(optionalPackedBytes)) return optionalPackedBytes
-
-	if (isByteStem && (explicitPackedURL != null || isMWN1Bytes(modelBytes))) return modelBytes
-
-	return null
-}
-
-function createWebModelRunner(
-	opts: LoadFromURLsOptions,
-	fetchImpl: typeof fetch,
-	modelBytes: Uint8Array,
-	packedBytes: Uint8Array | null,
-	embeddings: EmbeddingTable | null,
-	dynamicSequenceLength: boolean,
-	maxSequenceLength: number | null
-): Promise<WebONNXRunner | WebNeuralWASMRunner> {
-	if (packedBytes) {
-		const wasmRunnerOpts: WebNeuralWASMRunnerOpts = {
-			...(dynamicSequenceLength && opts.wasmRunner?.fixedSeqLen === undefined ? { fixedSeqLen: null } : {}),
-			...(maxSequenceLength != null ? { maxSequenceLength } : {}),
-			fetchImpl,
-			...opts.wasmRunner,
-		}
-
-		return WebNeuralWASMRunner.fromBytes(packedBytes, wasmRunnerOpts)
+	if (rawEncoder === "char" || rawEncoder === "sentencepiece") {
+		throw new Error(
+			`loadNeuralClassifierFromURLs only executes byte-stem MWN1 models via WebNeuralWASMRunner ` +
+				`(encoder "${rawEncoder}" requires Node ONNXRunner)`
+		)
 	}
 
-	const runnerOpts: WebONNXRunnerOpts = {
-		...(dynamicSequenceLength && opts.runner?.fixedSeqLen === undefined ? { fixedSeqLen: null } : {}),
-		...(maxSequenceLength != null ? { maxSequenceLength } : {}),
-		...opts.runner,
-		...(embeddings ? { embeddings } : {}),
+	if (rawEncoder == null) {
+		return { byteWindow: DEFAULT_BYTE_WINDOW, maxLength: DEFAULT_MAX_BYTE_UNITS }
 	}
 
-	return WebONNXRunner.fromBytes(modelBytes, runnerOpts)
+	const descriptor = encoderDescriptorFromCard(modelCard, source)
+
+	if (descriptor.kind !== "byte-stem") {
+		throw new Error(
+			`loadNeuralClassifierFromURLs only executes byte-stem MWN1 models via WebNeuralWASMRunner (got "${descriptor.kind}")`
+		)
+	}
+
+	return { byteWindow: descriptor.byteWindow, maxLength: descriptor.maxLength }
 }
 
 function declaredBinaryLexiconName(card: Record<string, unknown> | null, channel: string): string | null {
@@ -508,7 +450,8 @@ function binaryLexiconURLFor(
 }
 
 /**
- * Fetches a model and its assets over HTTP and builds a browser-safe {@link NeuralAddressClassifier}.
+ * Fetches a packed `MWN1` model and its assets over HTTP and builds a browser-safe
+ * {@link NeuralAddressClassifier} backed by {@link WebNeuralWASMRunner}.
  *
  * Optional assets that fail to load are skipped.
  * The loader logs an error when the model declares an input channel that no loaded asset feeds.
@@ -520,35 +463,20 @@ export async function loadNeuralClassifierFromURLs(opts: LoadFromURLsOptions): P
 		throw new Error("no fetch implementation available — pass fetchImpl in non-fetch environments")
 	}
 
-	const explicitPackedURL = opts.packedModelURL ?? (opts.modelURL.endsWith(".mwn1") ? opts.modelURL : null)
+	const modelFetchURL = opts.packedModelURL ?? opts.modelURL
 
-	// The model, embedding and tokenizer URLs are known before the card is read.
-	// Their fetches start beside it.
+	// The model URL is known before the card is read, so its fetch starts beside the card.
 	// The card is still awaited first, so its error is the one a caller sees when both fail.
-	const modelBytesLoad = startEarly(fetchBytes(explicitPackedURL ?? opts.modelURL, fetchImpl))
-
-	const embeddingsLoad = startEarly(
-		opts.embeddings ? loadEmbeddingTable(opts.embeddings, fetchImpl) : Promise.resolve(null)
-	)
-
-	const tokenizerBytesLoad = opts.tokenizerURL ? startEarly(fetchBytes(opts.tokenizerURL, fetchImpl)) : null
+	const modelBytesLoad = startEarly(fetchBytes(modelFetchURL, fetchImpl))
 
 	const modelCard = opts.modelCardURL ? await fetchModelCardJSON(opts.modelCardURL, fetchImpl) : null
 	const labels = modelCard ? labelsFromModelCard(modelCard, opts.modelCardURL!) : null
-	const encoder = encoderDescriptorFromCard(modelCard, opts.modelCardURL ?? "(no card)")
-	const format = modelCard ? parseModelCardFormat(modelCard.format, opts.modelCardURL!) : null
+	const byteStem = resolveByteStemConfig(modelCard, opts.modelCardURL ?? "(no card)")
 	const decoder = modelCard ? parseModelCardDecoder(modelCard.decoder, opts.modelCardURL!) : null
 
-	if (encoder.kind === "char") {
-		return loadCharClassifierFromURLs(opts, modelCard, encoder, labels, fetchImpl, modelBytesLoad)
-	}
-
-	const isByteStem = encoder.kind === "byte-stem"
-
-	if (!isByteStem && !opts.tokenizerURL) {
-		throw new Error(
-			"loadNeuralClassifierFromURLs: the card declares no char or byte-stem encoder, so tokenizerURL is required"
-		)
+	// Validate format block when present in the model card.
+	if (modelCard) {
+		parseModelCardFormat(modelCard.format, opts.modelCardURL!)
 	}
 
 	const gazetteerLexiconURL = lexiconURLFor(opts.gazetteerLexicon, () => defaultGazetteerLexiconURL(opts.modelURL))
@@ -586,12 +514,6 @@ export async function loadNeuralClassifierFromURLs(opts: LoadFromURLsOptions): P
 	const postcodePrefixIndexesLoad = postcodePrefixURLs.length
 		? fetchPostcodePrefixIndexes(postcodePrefixURLs, fetchImpl)
 		: Promise.resolve<PostcodePrefixIndexLookup[]>([])
-
-	const cardPackedModel = resolveOptionalPackedURL(opts, modelCard, isByteStem, explicitPackedURL)
-
-	const optionalPackedBytesLoad = cardPackedModel
-		? fetchBytes(cardPackedModel, fetchImpl).catch(() => null)
-		: Promise.resolve<Uint8Array | null>(null)
 
 	const preferBinaryLexicons = opts.preferBinaryLexicons === true
 
@@ -633,9 +555,6 @@ export async function loadNeuralClassifierFromURLs(opts: LoadFromURLsOptions): P
 
 	const [
 		modelBytes,
-		optionalPackedBytes,
-		embeddings,
-		tokenizerBytes,
 		gazetteerLexicon,
 		countryLexicon,
 		streetTypeLexicon,
@@ -644,14 +563,10 @@ export async function loadNeuralClassifierFromURLs(opts: LoadFromURLsOptions): P
 		semiCRFGrammar,
 	] = await Promise.all([
 		modelBytesLoad,
-		optionalPackedBytesLoad,
-		embeddingsLoad,
-		isByteStem ? Promise.resolve(null) : (tokenizerBytesLoad ?? fetchBytes(opts.tokenizerURL!, fetchImpl)),
 		gazetteerLexiconURL
 			? fetchGazetteerLexicon(gazetteerLexiconURL, fetchImpl, gazetteerBinaryURL)
 			: Promise.resolve(null),
 		countryLexiconURL ? fetchCountryLexicon(countryLexiconURL, fetchImpl, countryBinaryURL) : Promise.resolve(null),
-
 		streetTypeLexiconURL
 			? fetchGazetteerLexicon(streetTypeLexiconURL, fetchImpl, streetTypeBinaryURL)
 			: Promise.resolve(null),
@@ -666,20 +581,15 @@ export async function loadNeuralClassifierFromURLs(opts: LoadFromURLsOptions): P
 			: Promise.resolve(null),
 	])
 
-	const dynamicSequenceLength = format?.dynamicSequenceLength === true || isByteStem
-	const packedBytes = selectPackedBytes(isByteStem, explicitPackedURL, modelBytes, optionalPackedBytes)
+	const wasmRunnerOpts: WebNeuralWASMRunnerOpts = {
+		...(opts.wasmRunner?.fixedSeqLen === undefined ? { fixedSeqLen: null } : {}),
+		maxSequenceLength: byteStem.maxLength,
+		fetchImpl,
+		...opts.wasmRunner,
+	}
 
-	const [tokenizer, runner, postcodeAnchorLookup, pairIndexes, postcodePrefixIndexes] = await Promise.all([
-		tokenizerBytes ? MailwomanTokenizer.loadFromBase64(toBase64(tokenizerBytes)) : Promise.resolve(undefined),
-		createWebModelRunner(
-			opts,
-			fetchImpl,
-			modelBytes,
-			packedBytes,
-			embeddings,
-			dynamicSequenceLength,
-			isByteStem ? encoder.maxLength : null
-		),
+	const [runner, postcodeAnchorLookup, pairIndexes, postcodePrefixIndexes] = await Promise.all([
+		WebNeuralWASMRunner.fromBytes(modelBytes, wasmRunnerOpts),
 		postcodeAnchorLookupLoad,
 		pairIndexesLoad,
 		postcodePrefixIndexesLoad,
@@ -707,9 +617,9 @@ export async function loadNeuralClassifierFromURLs(opts: LoadFromURLsOptions): P
 	const addressSystems = modelCard ? parseAddressSystemTable(modelCard.address_systems, opts.modelCardURL!) : null
 	const outcomes = modelCard ? parseOutcomeTable(modelCard.outcomes, opts.modelCardURL!) : null
 
-	// Initialize the ONNX session before inspecting `runner.inputNames` so declared graph
+	// Initialize the WASM instance before inspecting `runner.inputNames` so declared graph
 	// inputs such as `code_unit_features` are visible when constructing the classifier.
-	await (isByteStem ? runner.inferByteStem(segmentByteUnits("a"), encoder.byteWindow) : runner.infer([0]))
+	await runner.inferByteStem(segmentByteUnits("a"), byteStem.byteWindow)
 
 	const declaredRequires = (modelCard?.requires ?? null) as {
 		code_unit?: { required?: boolean }
@@ -723,8 +633,7 @@ export async function loadNeuralClassifierFromURLs(opts: LoadFromURLsOptions): P
 		declaredRequires?.route?.required === true || runner.inputNames?.includes("route_features") === true
 
 	const classifier = new NeuralAddressClassifier({
-		...(tokenizer ? { tokenizer } : {}),
-		...(isByteStem ? { byteStem: { byteWindow: encoder.byteWindow, maxLength: encoder.maxLength } } : {}),
+		byteStem: { byteWindow: byteStem.byteWindow, maxLength: byteStem.maxLength },
 		runner,
 		...(labels ? { labels } : {}),
 		...(addressSystems ? { addressSystems } : {}),
@@ -739,7 +648,7 @@ export async function loadNeuralClassifierFromURLs(opts: LoadFromURLsOptions): P
 				}
 			: {}),
 		...(semiCRFGrammar ? { semiCRFGrammar } : {}),
-		...(decoder ? { decode: decoder.mode } : isByteStem && semiCRFGrammar ? { decode: "semi-crf" as const } : {}),
+		...(decoder ? { decode: decoder.mode } : semiCRFGrammar ? { decode: "semi-crf" as const } : {}),
 		...(postcodeAnchorLookup ? { postcodeAnchorLookup } : {}),
 		...(gazetteerLexicon ? { gazetteerLexicon } : {}),
 		...(countryLexicon ? { countryLexicon } : {}),
@@ -1009,82 +918,13 @@ function labelsFromModelCard(card: Record<string, unknown>, url: string): readon
 	return Object.freeze(labels.slice())
 }
 
-async function loadEmbeddingTable(
-	urls: NonNullable<LoadFromURLsOptions["embeddings"]>,
-	fetchImpl: typeof fetch
-): Promise<EmbeddingTable> {
-	return EmbeddingTable.fromBytes(
-		await fetchBytes(urls.hotURL, fetchImpl),
-		httpEmbeddingRangeReader(urls.rowsURL, fetchImpl)
-	)
-}
-
-function toBase64(bytes: Uint8Array): string {
-	const chunkSize = 0x80_00
-	let binary = ""
-
-	for (let i = 0; i < bytes.length; i += chunkSize) {
-		const chunk = bytes.subarray(i, i + chunkSize)
-		binary += String.fromCharCode(...chunk)
-	}
-
-	if (typeof btoa === "function") return btoa(binary)
-
-	return Buffer.from(binary, "binary").toString("base64")
-}
-
 /**
- * The model-card-declared behaviors both browser load paths configure,
- * resolved by the function the Node loader and the scorer call.
+ * The model-card-declared behaviors the browser load path configures, resolved by
+ * the function the Node loader and the scorer call.
  */
 function declaredBehavior(
 	opts: LoadFromURLsOptions,
 	modelCard: Record<string, unknown> | null
 ): DeclaredClassifierConfig {
 	return declaredClassifierConfig((modelCard?.requires ?? null) as DeclaredModelBehavior | null, opts)
-}
-
-async function loadCharClassifierFromURLs(
-	opts: LoadFromURLsOptions,
-	modelCard: Record<string, unknown> | null,
-	encoder: Extract<EncoderDescriptor, { kind: "char" }>,
-	labels: readonly string[] | null,
-	fetchImpl: typeof fetch,
-	modelBytesLoad: Promise<Uint8Array>
-): Promise<LoadResult> {
-	const charVocabURL = opts.charVocabURL ?? new URL(encoder.charVocab, opts.modelURL).toString()
-
-	const [modelBytes, vocabularyJSON] = await Promise.all([
-		modelBytesLoad,
-		fetchImpl(charVocabURL).then(async (response) => {
-			if (!response.ok) {
-				throw new Error(`failed to fetch char vocabulary ${charVocabURL}: HTTP ${response.status}`)
-			}
-
-			return response.json() as Promise<unknown>
-		}),
-	])
-
-	const runner = await WebONNXRunner.fromBytes(modelBytes, opts.runner)
-
-	const classifier = new NeuralAddressClassifier({
-		charEncoder: {
-			vocabulary: parseCharVocabulary(vocabularyJSON, charVocabURL),
-			interface: { maxUnits: encoder.maxUnits, maxUnitWidth: encoder.maxUnitWidth, ctxChars: encoder.ctxChars },
-		},
-		runner,
-		...(labels ? { labels } : {}),
-		...declaredBehavior(opts, modelCard),
-	})
-
-	return {
-		classifier,
-		diagnostics: runner.diagnostics,
-		labels,
-		pairIndexes: [],
-
-		selectPairIndexForText: () => null,
-
-		release: () => runner.release(),
-	}
 }

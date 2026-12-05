@@ -5,9 +5,9 @@ This private workspace holds `mailwoman-engine`, the plain Cloudflare Worker tha
 CORS, telemetry, and rate limiting stay in the API Worker. Every gazetteer, landmark, street, and crossing lookup goes
 to `mailwoman-gazetteer` over the `GAZETTEER` service binding, keeping SQLite chunk caches out of the classifier isolate.
 
-The Worker fits inside Cloudflare Workers' 128 MiB isolate ceiling without Cloudflare Containers and has zero dependency
-on `onnxruntime-web`. On `v12.2.0` artifacts, the deployed bundle measures 5,319.12 KiB (1,048.40 KiB gzipped) with
-107 ms startup.
+The Worker fits inside Cloudflare Workers' 128 MiB isolate ceiling without Cloudflare Containers, using the same Rust
+`wasm32-simd128` kernel (`neural-infer-simd.wasm`) and slim `v12.2.0` artifacts that browser local mode now defaults
+to. On `v12.2.0` artifacts, the deployed bundle measures 5,319.12 KiB (1,048.40 KiB gzipped) with 107 ms startup.
 
 ## What it runs
 

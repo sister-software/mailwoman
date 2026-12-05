@@ -36,6 +36,22 @@ export const spec = {
 		"country-lexicon": { type: "string", description: "Country-surface lexicon JSON" },
 		"street-type-lexicon": { type: "string", description: "Street-type evidence lexicon JSON" },
 		"locality-surface-lexicon": { type: "string", description: "Locality-surface evidence lexicon JSON" },
+		"packed-model": {
+			type: "string",
+			description: "Pre-packed model.mwn1 override (auto-derived from --model for byte-stem releases)",
+		},
+		"slim-fst": {
+			type: "string",
+			description: "Pre-built slim v7 decoder FST override (auto-derived from --fst when omitted)",
+		},
+		"locality-surface-lexicon-bin": {
+			type: "string",
+			description: "Pre-built GLX1 binary locality lexicon override (auto-derived from --locality-surface-lexicon)",
+		},
+		"postcode-gb-sectors": {
+			type: "string",
+			description: "Pre-built GB sector postcode table override (auto-derived from postcode-gb.bin in --postcodes)",
+		},
 		"crf-transitions": { type: "string", description: "Linear-chain CRF transitions JSON" },
 		"semi-crf-transitions": { type: "string", description: "Semi-Markov CRF transitions JSON" },
 		"grammar-families": { type: "string", description: "Grammar families JSON" },
@@ -66,6 +82,8 @@ const ReleaseHF: CommandComponent<typeof spec> = ({ options, args }) => {
 
 		return publishReleaseToHF({
 			...options,
+			slimFST: options.slimFst,
+			postcodeGBSectors: options.postcodeGbSectors,
 			semiCRFTransitions: options.semiCrfTransitions,
 			version: args[0],
 		})

@@ -42,11 +42,11 @@ Each directory under `lib/` holds one role, and a directory's module is its sibl
 | **`labels.ts`**, **`labels/`**                                            | The label sets, the label schema, the semantic tag registry and the address-system table                             |
 | **`weights.ts`**, **`weights/`**                                          | Weight loading from `@mailwoman/neural-weights-*` bundles                                                            |
 | **`postcode/`**, **`span/`**, **`pair/`**, **`placetype/`**, **`venue/`** | One evidence source each: its lookup, its prior and its repair                                                       |
-| **`web/`**                                                                | Browser and Worker loader, `WebONNXRunner`, and zero-`onnxruntime-web` `WebNeuralWASMRunner`                         |
+| **`web/`**                                                                | Browser and Worker loader and Rust WASM `WebNeuralWASMRunner` (`neural-infer-simd.wasm`)                             |
 
 ## Rust WASM inference kernel (`MWN1`) and binary lexicons (`PSM1`/`GLX1`)
 
-Browsers and Cloudflare Workers can run int8 inference without `onnxruntime-web`:
+Browsers and Cloudflare Workers run int8 neural inference exclusively through the Rust `wasm32-simd128` kernel (ONNX Runtime Web is retired):
 
 - **`MWN1` + `WebNeuralWASMRunner` (`@mailwoman/neural/web/wasm-runner`, `@mailwoman/neural/mwn1/format`):** Executes
   flat 16-byte-aligned int8 weights (`model.mwn1`, 21.78 MiB) inside `neural-infer-simd.wasm` (85,608 B / 83.6 KB,

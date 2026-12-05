@@ -1,45 +1,30 @@
 ---
 title: Parse an address in a browser
-description: Serve the published model and runtime assets from your application and parse one address in a browser tab.
+description: Serve the packed MWN1 model and runtime assets from your application and parse an address in a browser tab with the Rust WASM kernel.
 role: guide
-source-of-truth: packages/neural/lib/web/loader.ts, packages/mailwoman/lib/browser-runtime/load-assets.ts, packages/neural-weights-en-us/model-card.json
-verified-with: published @mailwoman/neural, @mailwoman/neural-weights-en-us, and @mailwoman/core v11.3.0, onnxruntime-web 1.31.1, Vite 8.3.8, and Chromium 156.0.8078.4, checked 2026-11-24, with a prior asset transfer measurement from v11.0.0
+source-of-truth: packages/neural/lib/web/loader.ts, packages/neural/lib/web/wasm-runner.ts, packages/mailwoman/lib/browser-runtime/load-assets.ts, packages/neural-weights-en-us/model-card.json
 ---
 
 import { ECMAScriptModuleProject, NodeRequirement } from "#partials/runtime"
 
 # Parse an address in a browser
 
-Use the browser loader when an application needs address components in the tab. This procedure runs the published en-US model on one address. It returns a parse tree. A geographic lookup and a delivery check are separate operations.
+Use the browser loader when an application needs address components in the tab. Mailwoman runs its byte-stem int8 model (`model.mwn1`) inside its 83.6 KB Rust `wasm32-simd128` kernel (`neural-infer-simd.wasm`) with zero ONNX Runtime Web dependency. A geographic lookup and a delivery check are separate operations.
 
 ## Prerequisites
 
 - <NodeRequirement />, for the build commands.
 - An <ECMAScriptModuleProject />.
 
-Node runs only the build. The browser runs the JavaScript and WebAssembly that Vite generates. Install the packages in a fresh project:
+Node runs only the build. The browser runs the JavaScript and WebAssembly that Vite generates. Install the packages in a project:
 
 ```sh npm2yarn
-npm install @mailwoman/core @mailwoman/neural @mailwoman/neural-weights-en-us onnxruntime-web vite
+npm install @mailwoman/core @mailwoman/neural vite
 ```
 
-For the observed run below, this command resolved the three Mailwoman packages to 11.3.0, ONNX Runtime Web to 1.31.1, and Vite to 8.3.8.
+The model and supporting assets must be served over HTTP (either from your own static host or from a release directory such as `https://public.mailwoman.post/mailwoman/en-us/v12.2.0/`). Keep the lexicons beside `model.mwn1`: the loader derives their URLs from `modelURL` and `model-card.json`, probing `.bin` (`GLX1`) lexicons before `.json` when `preferBinaryLexicons` is enabled.
 
-The model files must be served over HTTP. Copy the ten files used by this example into Vite's `public/mailwoman` directory. Keep the four lexicons beside `model.onnx`: the loader derives their URLs from the model URL and the published model card.
-
-```sh
-mkdir -p public/mailwoman public/ort
-for file in model.onnx tokenizer.model model-card.json \
-  anchor-lexicon-v1.json country-surface-lexicon-v1.json \
-  street-type-lexicon-v3.json locality-surface-lexicon-v7.json \
-  postcode-us.bin postcode-prefix-us.bin pair-index-us.bin; do
-  cp "node_modules/@mailwoman/neural-weights-en-us/$file" public/mailwoman/
-done
-cp node_modules/onnxruntime-web/dist/ort-wasm-simd-threaded.mjs public/ort/
-cp node_modules/onnxruntime-web/dist/ort-wasm-simd-threaded.wasm public/ort/
-```
-
-The two ONNX Runtime files are the pair fetched in the Chromium run below. A browser or runtime using another execution variant may require that variant's matching `.mjs` and `.wasm` files. Without the `.mjs` file beside the `.wasm` file, loading failed before inference with `Error: no available backend found. ERR: [wasm] TypeError: Failed to fetch dynamically imported module: http://127.0.0.1:4173/ort/ort-wasm-simd-threaded.mjs`, and it succeeded once the `.mjs` file was in place.
+`WebNeuralWASMRunner` ships `neural-infer-simd.wasm` (83.6 KB, with an 80.3 KB scalar fallback `neural-infer.wasm`) inside `@mailwoman/neural`. Bundlers such as Vite can also emit the binary as a separate static asset via `@mailwoman/neural/wasm/neural-infer-simd.wasm?url` and pass its URL through `wasmRunner.wasmURL`.
 
 ## Add the page and parser
 
@@ -59,6 +44,7 @@ Save this module as `main.ts` beside `index.html`. Vite compiles the TypeScript 
 
 ```ts
 import { decodeAsJSON } from "@mailwoman/core/decoder"
+import neuralWASMURL from "@mailwoman/neural/wasm/neural-infer-simd.wasm?url"
 import { loadNeuralClassifierFromURLs } from "@mailwoman/neural/web/loader"
 
 const result = document.querySelector<HTMLPreElement>("#result")
@@ -66,15 +52,17 @@ const result = document.querySelector<HTMLPreElement>("#result")
 if (!result) throw new Error("The page has no #result element")
 
 try {
+	const base = "https://public.mailwoman.post/mailwoman/en-us/v12.2.0"
+
 	const { classifier, diagnostics, labels, pairIndexes, release } = await loadNeuralClassifierFromURLs({
-		modelURL: "/mailwoman/model.onnx",
-		tokenizerURL: "/mailwoman/tokenizer.model",
-		modelCardURL: "/mailwoman/model-card.json",
-		postcodeBinaryURLs: ["/mailwoman/postcode-us.bin"],
-		postcodePrefixURLs: ["/mailwoman/postcode-prefix-us.bin"],
-		pairIndexURLs: ["/mailwoman/pair-index-us.bin"],
+		modelURL: `${base}/model.mwn1`,
+		modelCardURL: `${base}/model-card.json`,
+		postcodeBinaryURLs: [`${base}/postcode-us.bin`],
+		postcodePrefixURLs: [`${base}/postcode-prefix-us.bin`],
+		pairIndexURLs: ["https://public.mailwoman.post/mailwoman/pair-index/2026-10-17/pair-index-us.bin"],
+		preferBinaryLexicons: true,
 		country: "US",
-		runner: { wasmPathsRoot: "/ort/" },
+		wasmRunner: { wasmURL: new URL(neuralWASMURL, globalThis.location.href).href },
 	})
 
 	const tree = await classifier.parse("350 5th Ave, New York, NY 10118")
@@ -97,40 +85,17 @@ try {
 }
 ```
 
-Build the page with `npx vite build`, then serve the built files with `npx vite preview --host 127.0.0.1`. Open the preview address in a browser. Chromium 156.0.8078.4 returned this complete content inside the `pre` element for the published 11.3.0 assets:
-
-```json
-{
-	"backend": "wasm",
-	"labels": 33,
-	"pairIndexes": 1,
-	"raw": "350 5th Ave, New York, NY 10118",
-	"components": {
-		"region": "NY",
-		"locality": "New York",
-		"postcode": "10118",
-		"street": "5th",
-		"street_suffix": "Ave",
-		"house_number": "350"
-	}
-}
-```
+Build the page with `npx vite build`, then serve the built files with `npx vite preview --host 127.0.0.1`. `diagnostics.backend` reports `"neural-wasm-simd"` on SIMD128-capable browsers (or `"neural-wasm-scalar"` otherwise).
 
 `decodeAsJSON` provides a flat view of the tree. Use the [result schema](../reference/schema.mdx) when repeated tags or span provenance matter.
 
-## Check the asset cost
+## Browser runtime architecture and slim artifacts
 
-An earlier run measured the published 11.0.0 assets. Its ten copied model, tokenizer, lexicon, postcode, and pair-index files occupied 42,850,059 bytes on disk. The copied ONNX Runtime `.mjs` and `.wasm` pair occupied another 14,873,590 bytes. The sum is 42,850,059 + 14,873,590 = 57,723,649 copied asset bytes. The production build was served from local Vite preview to headless Chromium 156.0.8078.4 with the cache disabled. Chrome DevTools Protocol reported 44,150,884 encoded transfer bytes across 16 completed requests, including the page, generated scripts, model files, and runtime files. That transfer measurement doesn't describe the 11.3.0 install above. A warm cache, a different server compression policy, or another runtime variant can change the transfer count. Browser memory use is unknown, because that run produced no reliable measurement of it.
-
-This example loads one parser model and one <Country code="US" /> pair index. Geographic candidates and coordinates require separate data and resolver behavior. See [data and locale prerequisites](../reference/data-and-locales.mdx) before adding a geographic lookup.
-
-## Current browser-runtime architecture on `main`
-
-The walkthrough above was executed against the published `11.3.0` npm packages using `onnxruntime-web` on the main thread. Subsequent runtime work on `main` adds smaller browser artifacts and off-main-thread execution for applications using `mailwoman/browser-runtime` and `@mailwoman/neural`:
+Applications using `mailwoman/browser-runtime` (`loadReleaseAssets` and `ParserWorkerClient`) default to the Rust WASM kernel and compact binary lookup tables:
 
 - **Off-main-thread parsing:** `ParserWorkerClient` in `mailwoman/browser-runtime/parser-worker/client` runs classification, FST priors, and tracing inside a dedicated Web Worker instead of blocking the page thread.
-- **Zero-`onnxruntime-web` Rust WASM kernel:** `WebNeuralWASMRunner` (`@mailwoman/neural/web/wasm-runner`) executes 16-byte-aligned int8 `model.mwn1` weights (21.78 MiB) inside an 83.6 KB Rust `wasm32-simd128` module (`neural-infer-simd.wasm`, 25.31 MiB linear memory, 0 MiB growth) without bundling the ~15 MiB ONNX Runtime Web binary.
+- **Rust WASM kernel:** `WebNeuralWASMRunner` (`@mailwoman/neural/web/wasm-runner`) executes 16-byte-aligned int8 `model.mwn1` weights (21.78 MiB on `v12.2.0`) inside an 83.6 KB Rust `wasm32-simd128` module (`neural-infer-simd.wasm`, 25.31 MiB linear memory, 0 MiB growth). ONNX Runtime Web is retired from the browser and Worker runtimes.
 - **Compact binary lookup tables:** Binary `GLX1`/`PSM1` lexicons (`locality-surface-lexicon-v7.bin`, 10.23 MiB, zero `JSON.parse` peak), slim v7 decoder FSTs (`fst-en-US-slim.bin`, 12.51 MiB, 0 B auxiliary heap), and binary-search `PCB1` postcode tables (including `postcode-gb-sectors.bin`, 126.1 KiB) replace large JSON lexicons and eager hash tables.
 - **Multiplexed SQLite range reads:** For browser-side geographic lookups, `openRangeDatabase` (`@mailwoman/resolver-wof-wasm/httpvfs/database`) multiplexes all open `.db` files through one shared `@sqlite.org/sqlite-wasm` Web Worker with a 64 MiB chunk LRU. When the host sends `Cross-Origin-Opener-Policy: same-origin` and `Cross-Origin-Embedder-Policy: require-corp`, a nested `fetch-helper.js` worker reads HTTP byte ranges asynchronously via `SharedArrayBuffer` and `Atomics`, falling back to synchronous XHR otherwise.
 
-Those `main` changes haven't yet replaced the published `11.3.0` npm example verified above. Re-run the end-to-end Vite build against the next npm release before replacing the `11.3.0` byte counts.
+This example loads one parser model and one <Country code="US" /> pair index. Geographic candidates and coordinates require separate data and resolver behavior. See [data and locale prerequisites](../reference/data-and-locales.mdx) before adding a geographic lookup.

@@ -41,8 +41,8 @@ export function resolvePackagePath(packageName: string, ...segments: string[]): 
 }
 
 /**
- * Resolves a bare module specifier, such as `onnxruntime-web`, to a filesystem
- * path through its package's `exports` map.
+ * Resolves a bare module specifier, such as `@mailwoman/neural/wasm/neural-infer-simd.wasm`,
+ * to a filesystem path through its package's `exports` map.
  *
  * Resolution starts from this module.
  * It finds every workspace package and every hoisted dependency.

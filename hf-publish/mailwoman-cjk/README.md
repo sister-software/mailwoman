@@ -12,7 +12,6 @@ tags:
   - token-classification
   - sequence-tagging
   - onnx
-  - onnxruntime-web
   - mailwoman
   - japanese
   - korean
@@ -24,7 +23,7 @@ metrics:
 
 # Mailwoman — Neural Address Parser (CJK: Japanese, Korean, and Chinese)
 
-The character-path member of the Mailwoman model family: one ONNX graph (`v0.0.3`, `v8-cjk-regs` step 8,000), one sealed 4,451-character vocabulary, and one 49-label BIO head for Japanese, Korean, Taiwanese, and Chinese addresses. It ships on npm as `@mailwoman/neural-weights-cjk` (in sync with `mailwoman@12.0.0`) and runs under `@mailwoman/neural` in Node.js and browsers via ONNX Runtime Web.
+The character-path member of the Mailwoman model family: one ONNX graph (`v0.0.3`, `v8-cjk-regs` step 8,000), one sealed 4,451-character vocabulary, and one 49-label BIO head for Japanese, Korean, Taiwanese, and Chinese addresses. It ships on npm as `@mailwoman/neural-weights-cjk` (in sync with `mailwoman@12.0.0`) and runs in Node.js under `@mailwoman/neural` (`onnxruntime-node`). For browser inference covering Latin, Cyrillic, Arabic, Indic, and CJK in one model, use the unified global byte-stem model (`sister-software/mailwoman-en-us` `model.mwn1`) with `WebNeuralWASMRunner`.
 
 - **Live browser demo (parse-only)**: https://huggingface.co/spaces/sister-software/mailwoman
 - **Full geocoder and map**: https://earth.mailwoman.post
@@ -47,26 +46,6 @@ import { NeuralAddressClassifier } from "@mailwoman/neural"
 const classifier = await NeuralAddressClassifier.loadFromWeights({ locale: "ja-JP" })
 await classifier.parseJSON("東京都千代田区丸の内1丁目9-1")
 // { prefecture: "東京都", municipality: "千代田区", district: "丸の内", block: "1丁目", house_number: "9-1" }
-```
-
-### Browser (ONNX Runtime Web, loading directly from Hugging Face)
-
-```js
-import { decodeAsJSON } from "@mailwoman/core/decoder"
-import { loadNeuralClassifierFromURLs } from "@mailwoman/neural/web/loader"
-
-const base = "https://huggingface.co/sister-software/mailwoman-cjk/resolve/main"
-const { classifier, release } = await loadNeuralClassifierFromURLs({
-	modelURL: `${base}/model.onnx`,
-	charVocabURL: `${base}/char-vocab.json`,
-	modelCardURL: `${base}/model-card.json`,
-	postcodeBinaryURLs: [],
-	pairIndexURLs: [],
-})
-
-const tree = await classifier.parse("東京都千代田区丸の内1丁目9-1")
-console.log(decodeAsJSON(tree))
-await release()
 ```
 
 There's no SentencePiece tokenizer: the encoder emits one unit per Unicode code point with a ±3 character context window over `char-vocab.json`. The graph inputs are `char_ids` (`int64`, `batch × sequence × 7`) and `attention_mask` (`int64`, `batch × sequence`), and the output is `logits` (`batch × sequence × 49`).

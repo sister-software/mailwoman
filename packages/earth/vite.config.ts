@@ -51,6 +51,7 @@ export default defineConfig({
 					"assets/reading-*.js",
 					"assets/loader-*.js",
 					"assets/parser-worker-*.js",
+					"assets/neural-infer-*.wasm",
 					"assets/out-*.js",
 					"assets/deserialize-web-*.js",
 					"assets/autocomplete-*.js",

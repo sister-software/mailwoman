@@ -12,7 +12,7 @@ import { QueryShapeGeneration } from "@mailwoman/postcode/recognizer/rule-genera
 import { PairIndexLookup } from "#pair/index/resolver"
 import type { PlacetypePairPriorOpts } from "#placetype/pair-prior"
 import type { LoadedPairIndex } from "#web/loader"
-import { fetchBytes } from "#web/onnx-runner"
+import { fetchBytes } from "#web/wasm-runner"
 import { DEFAULT_WEIGHTS_LOCALE } from "#weights/families"
 
 /**

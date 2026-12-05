@@ -265,7 +265,7 @@ self.addEventListener("message", (event) => {
 	}
 })
 
-// The build's hashed files that the precache leaves out, such as onnxruntime's 14.8 MB `.wasm`:
+// The build's hashed files that the precache leaves out, such as `neural-infer-simd.wasm`:
 // stored on first use, so a visitor who never loads the browser model never downloads them.
 registerRoute(
 	({ url }) => url.origin === self.location.origin && url.pathname.startsWith("/assets/"),

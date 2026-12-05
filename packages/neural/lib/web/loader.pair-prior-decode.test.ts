@@ -2,58 +2,45 @@
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
 /**
- *   A loader-built classifier (real `NeuralAddressClassifier` plus the real fixture tokenizer,
- *   only onnxruntime-web mocked) must thread a country-matched index's emission matrix
+ *   A loader-built classifier (real `NeuralAddressClassifier` in byte-stem mode with only
+ *   `WebNeuralWASMRunner` mocked) must thread a country-matched index's emission matrix
  *   and its transition-beta adjustments into the shared decode.
  *
  *   It must remain byte-stable when no index matches the evaluation data.
  *
- *   The fixture is the path-fusion lattice "Shoreditch London" → ['▁Shore','d','itch','▁London']:
- *   the fused street run (8+7+7=22) outscores the δ=6-biased dependent_locality reading (6+6+6=18) by 4,
- *   so the flip requires both the emission matrix and the β=5 transition bonus to reach viterbi.
+ *   For "Shoreditch London" (2 byte-stem units: "Shoreditch", "London"): unit 0 scores
+ *   B-street=10 and B-dependent_locality=0, and unit 1 scores B-locality=10.
+ *   Without the prior, B-street+B-locality = 20 beats B-dependent_locality+B-locality = 10.
+ *
+ *   With δ=6 and β=5, B-dependent_locality+B-locality = 6 + 5 + 10 = 21 > 20,
+ *   so flipping requires both the emission bonus and the transition bonus to reach Viterbi.
  */
 
-import { readLocalBuffer } from "@mailwoman/core/fs/readers"
-import { workspacePath } from "@mailwoman/core/paths"
 import { afterAll, beforeEach, describe, expect, test, vi } from "vitest"
 
 import { STAGE2_BIO_LABELS } from "#labels"
 import { serializePairIndex, type PairIndexHeaderInput } from "#pair"
 
-const { sessionCreateMock } = vi.hoisted(() => ({ sessionCreateMock: vi.fn() }))
+const { runnerFromBytesMock } = vi.hoisted(() => ({ runnerFromBytesMock: vi.fn() }))
 
-vi.mock("onnxruntime-web/wasm", () => {
-	class Tensor {
-		readonly type: string
-		readonly data: BigInt64Array | Float32Array
-		readonly dims: readonly number[]
+vi.mock("#web/wasm-runner", async (importOriginal) => ({
+	...(await importOriginal<typeof import("#web/wasm-runner")>()),
+	WebNeuralWASMRunner: { fromBytes: runnerFromBytesMock },
+}))
 
-		constructor(type: string, data: BigInt64Array | Float32Array, dims: readonly number[]) {
-			this.type = type
-			this.data = data
-			this.dims = dims
-		}
-	}
-
-	return { Tensor, InferenceSession: { create: sessionCreateMock }, env: { wasm: {} } }
-})
-
-// Shared-graph guard: the root vitest config runs `isolate: false`, so reset modules on the way in and
-// out, or a cached `./loader.ts` evaluates without this file's ORT mock and the next file inherits it.
+// Shared-graph guard: the root vitest config runs `isolate: false`, so reset
+// modules on the way in and out, or a cached `./loader.ts` evaluates without this
+// file's runner mock and the next file inherits it.
 vi.resetModules()
 afterAll(() => vi.resetModules())
 
-// Import after the ORT mock.
-// The tokenizer and classifier run real so the parse exercises the shared decode.
+// Import after the runner mock.
+// The classifier and byte-stem segmenter run real so the parse exercises the shared decode.
 const { loadNeuralClassifierFromURLs } = await import("#web/loader")
 
-const SEQ = 128
 const L = STAGE2_BIO_LABELS.length
-const TOKENIZER_FIXTURE = workspacePath("neural", "test", "fixtures", "tokenizer-v0.1.0.model")
-
-const MODEL_URL = "https://cdn.example/mailwoman/v10/model.onnx"
-const TOKENIZER_URL = "https://cdn.example/mailwoman/v10/tokenizer.model"
-const GB_INDEX = "https://cdn.example/mailwoman/v10/pair-index-gb.bin"
+const MODEL_URL = "https://cdn.example/mailwoman/v12/model.mwn1"
+const GB_INDEX = "https://cdn.example/mailwoman/v12/pair-index-gb.bin"
 
 function col(label: string): number {
 	const idx = STAGE2_BIO_LABELS.indexOf(label as (typeof STAGE2_BIO_LABELS)[number])
@@ -64,27 +51,30 @@ function col(label: string): number {
 }
 
 /**
- * The path-fusion lattice as a canned [1, SEQ, L] logits tensor: rows 0-2 are "shoreditch"'s
- * fused street run, row 3 a "london" locality whose logit dominates the row.
- * Rows past the real pieces stay zero.
+ * Canned per-unit logits for "Shoreditch London": unit 0 prefers B-street (10 vs 0),
+ * unit 1 prefers B-locality (10).
  */
-function fusedLatticeSession(): void {
-	const flat = new Float32Array(SEQ * L)
-	flat[col("B-street")] = 8 // piece 0
-	flat[L + col("I-street")] = 7 // piece 1
-	flat[2 * L + col("I-street")] = 7 // piece 2
-	flat[3 * L + col("B-locality")] = 10 // piece 3
+function fusedLatticeRunner(): void {
+	const unit0 = new Array<number>(L).fill(0)
+	unit0[col("B-street")] = 10
+	const unit1 = new Array<number>(L).fill(0)
+	unit1[col("B-locality")] = 10
 
-	sessionCreateMock.mockReset()
+	runnerFromBytesMock.mockReset()
 
-	sessionCreateMock.mockResolvedValue({
-		inputNames: ["input_ids", "attention_mask"],
-		run: vi.fn(() => Promise.resolve({ logits: { data: flat, dims: [1, SEQ, L] } })),
+	runnerFromBytesMock.mockResolvedValue({
+		inputNames: ["byte_ids", "attention_mask"],
+		diagnostics: null,
+		inferByteStem: vi.fn(async (units: readonly unknown[]) => ({
+			logits: units.length === 1 ? [unit0] : [unit0, unit1],
+			numLabels: L,
+		})),
+		release: vi.fn(async () => {}),
 	})
 }
 
 /**
- * Real PIX1 bytes at the neural fixture's calibration: δ=6, β=5.
+ * Real PIX1 bytes at δ=6, β=5.
  */
 function gbIndexBytes(): Uint8Array {
 	const header: PairIndexHeaderInput = {
@@ -105,18 +95,15 @@ function makeFetch(): typeof fetch {
 	return async (input) => {
 		const url = String(input)
 
-		if (url === TOKENIZER_URL) return new Response(new Uint8Array(await readLocalBuffer(TOKENIZER_FIXTURE)))
-
 		if (url === GB_INDEX) return new Response(gbIndexBytes().slice().buffer)
 
-		return new Response(new Uint8Array([1, 2, 3])) // model bytes — the ORT session is mocked
+		return new Response(new Uint8Array([1, 2, 3]))
 	}
 }
 
 function baseOpts(pairIndexURLs: readonly string[], country?: string) {
 	return {
 		modelURL: MODEL_URL,
-		tokenizerURL: TOKENIZER_URL,
 		gazetteerLexicon: "none" as const,
 		countryLexicon: "none" as const,
 		streetTypeLexicon: "none" as const,
@@ -129,11 +116,11 @@ function baseOpts(pairIndexURLs: readonly string[], country?: string) {
 }
 
 beforeEach(() => {
-	fusedLatticeSession()
+	fusedLatticeRunner()
 })
 
 describe("loader-built classifier — pair prior in the shared decode (#1278)", () => {
-	test("CONFIG DEFAULT (country pin): emission + transition BOTH reach viterbi — the fused lattice flips to dependent_locality", async () => {
+	test("CONFIG DEFAULT (country pin): emission + transition BOTH reach viterbi — the lattice flips to dependent_locality", async () => {
 		const { classifier, pairIndexes } = await loadNeuralClassifierFromURLs(baseOpts([GB_INDEX], "en-gb"))
 
 		expect(pairIndexes).toHaveLength(1)
@@ -151,7 +138,7 @@ describe("loader-built classifier — pair prior in the shared decode (#1278)", 
 		warn.mockRestore()
 
 		expect(result.pairIndexes).toHaveLength(1)
-		expect(result.pairIndexes[0]!.resolver).not.toBeNull() // LIVE despite no posture (phase 2 load-all)
+		expect(result.pairIndexes[0]!.resolver).not.toBeNull()
 
 		// "Shoreditch London" has no postcode, so the call site pins the posture with `{ country }`.
 		const placetypePair = result.selectPairIndexForText("Shoreditch London", { country: "en-gb" })
@@ -168,10 +155,10 @@ describe("loader-built classifier — pair prior in the shared decode (#1278)", 
 
 	test("BYTE-STABILITY: a LIVE-but-unselected index (no posture, detection yields no match) decodes identically to no index at all", async () => {
 		const warn = vi.spyOn(console, "warn").mockImplementation(() => {})
-		const loaded = await loadNeuralClassifierFromURLs(baseOpts([GB_INDEX])) // no country → no config default
+		const loaded = await loadNeuralClassifierFromURLs(baseOpts([GB_INDEX]))
 		warn.mockRestore()
 
-		fusedLatticeSession() // fresh canned session for the second load
+		fusedLatticeRunner()
 		const priorFree = await loadNeuralClassifierFromURLs(baseOpts([]))
 
 		expect(loaded.pairIndexes).toHaveLength(1)

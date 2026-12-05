@@ -59,7 +59,7 @@ export interface InferEvidenceChannels {
 }
 
 /**
- * The shared `infer()` signature implemented by `ONNXRunner.infer`, `WebONNXRunner.infer`
+ * The shared `infer()` signature implemented by `ONNXRunner.infer`, `WebNeuralWASMRunner.infer`
  * and the classifier's `NeuralRunner` interface.
  */
 export type InferFunction = (

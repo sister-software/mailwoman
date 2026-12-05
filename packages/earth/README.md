@@ -7,7 +7,9 @@ an asset request never invokes compute.
 In production, `PRODUCTION_CONFIG.geocoderAPIURL` (`lib/config.ts`) defaults to the hosted API at
 `https://api.mailwoman.post/`, polygons and place lookups read `places.mailwoman.post`, and tiles load from
 `tiles.mailwoman.post`. Pass `?geocoder=local` to run the full in-browser runtime against `public.mailwoman.post`: a
-dedicated Parser Web Worker (`mailwoman/browser-runtime/parser-worker/`), a single `fileID`-multiplexed
+dedicated Parser Web Worker (`mailwoman/browser-runtime/parser-worker/`) executing `model.mwn1` on the bundled 83.6 KB
+Rust `wasm32-simd128` kernel (`neural-infer-simd.wasm`) with slim binary tables (`fst-en-US-slim.bin`,
+`locality-surface-lexicon-v7.bin`, `postcode-gb-sectors.bin`), a single `fileID`-multiplexed
 `@sqlite.org/sqlite-wasm` range worker sharing one 64 MiB chunk LRU (`CandidateDatabaseService` on `pageScope`), and the
 shared async keyed address-point reader (`lib/runtime/street-lookups.ts`). Both `public/_headers` and `vite.config.ts`
 send `Cross-Origin-Opener-Policy: same-origin` and `Cross-Origin-Embedder-Policy: require-corp`, enabling the nested

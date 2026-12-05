@@ -4,8 +4,8 @@
 /**
  *   Typed RPC protocol between the browser main thread and the dedicated Parser Web Worker.
  *
- *   Every payload crossing the boundary is structured-cloneable plain data so ONNX sessions,
- *   FST matchers, postcode binaries, and pair indexes stay inside the worker heap.
+ *   Every payload crossing the boundary is structured-cloneable plain data so WASM neural
+ *   instances, FST matchers, postcode binaries, and pair indexes stay inside the worker heap.
  */
 
 import type { LedgerEntry, LoadLedgerSnapshot } from "@mailwoman/core/asset/load-ledger"
@@ -73,7 +73,7 @@ export interface ParserWorkerError {
  * Options passed with a `loadRelease` request.
  */
 export interface ParserWorkerLoadOptions {
-	ortWASMURL?: string
+	neuralWASMURL?: string
 	locale?: string
 	/**
 	 * Load the FST gazetteer and street-morphology matchers when the release ships them.

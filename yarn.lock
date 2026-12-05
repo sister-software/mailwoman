@@ -7027,7 +7027,6 @@ __metadata:
     js-yaml: "npm:^5.5.0"
     mailwoman: "workspace:*"
     maplibre-gl: "npm:^6.20.0"
-    onnxruntime-web: "npm:1.31.1"
     path-ts: "npm:^2.5.0"
     playwright: "npm:^1.65.1"
     prism-react-renderer: "npm:^2.4.1"
@@ -7093,7 +7092,6 @@ __metadata:
     async-init: "npm:^2.0.0"
     mailwoman: "workspace:*"
     maplibre-gl: "npm:^6.20.0"
-    onnxruntime-web: "npm:1.31.1"
     react: "npm:^19.3.1"
     react-dom: "npm:^19.3.1"
     react-map-gl: "npm:^8.1.3"
@@ -7585,18 +7583,14 @@ __metadata:
     "@mailwoman/registry": "workspace:*"
     esbuild: "npm:0.28.2"
     onnxruntime-node: "npm:^1.31.1"
-    onnxruntime-web: "npm:1.31.1"
     path-ts: "npm:^2.5.0"
     playwright: "npm:^1.65.1"
     spliterator: "npm:^11.0.0"
     zod: "npm:^4.6.7"
   peerDependencies:
     onnxruntime-node: ^1.26.0
-    onnxruntime-web: "*"
   peerDependenciesMeta:
     onnxruntime-node:
-      optional: true
-    onnxruntime-web:
       optional: true
   languageName: unknown
   linkType: soft
@@ -8186,7 +8180,6 @@ __metadata:
     knip: "npm:^6.49.0"
     mailwoman: "workspace:*"
     npm-run-all: "npm:^4.1.5"
-    onnxruntime-web: "npm:1.31.1"
     oxfmt: "npm:0.80.0"
     oxlint: "npm:1.95.0"
     oxlint-tsgolint: "npm:7.0.2009"
@@ -19865,13 +19858,6 @@ __metadata:
   languageName: node
   linkType: hard
 
-"guid-typescript@npm:^1.0.9":
-  version: 1.0.9
-  resolution: "guid-typescript@npm:1.0.9"
-  checksum: 10/829dd87866800a5138aafa0873994028bbc446eb20ff4cae6452d471a2a3d26f7025bed3eb980692c0f022fd22f95ea7396122b46b45a4b5084958505a4fc50c
-  languageName: node
-  linkType: hard
-
 "gzip-size@npm:^6.0.0":
   version: 6.0.0
   resolution: "gzip-size@npm:6.0.0"
@@ -22483,7 +22469,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"long@npm:^5.0.0, long@npm:^5.2.1, long@npm:^5.2.3, long@npm:^5.3.1, long@npm:^5.3.2":
+"long@npm:^5.0.0, long@npm:^5.2.1, long@npm:^5.3.1, long@npm:^5.3.2":
   version: 5.3.2
   resolution: "long@npm:5.3.2"
   checksum: 10/b6b55ddae56fcce2864d37119d6b02fe28f6dd6d9e44fd22705f86a9254b9321bd69e9ffe35263b4846d54aba197c64882adcb8c543f2383c1e41284b321ea64
@@ -24502,20 +24488,6 @@ __metadata:
   languageName: node
   linkType: hard
 
-"onnxruntime-web@npm:1.31.1":
-  version: 1.31.1
-  resolution: "onnxruntime-web@npm:1.31.1"
-  dependencies:
-    flatbuffers: "npm:^25.1.24"
-    guid-typescript: "npm:^1.0.9"
-    long: "npm:^5.2.3"
-    onnxruntime-common: "npm:1.31.1"
-    platform: "npm:^1.3.6"
-    protobufjs: "npm:^7.2.4"
-  checksum: 10/97c9f12826d49797f537128ea8563eebc9ceae05339c4305eaf3a61307d45c491c53579eb33712a9708a37c84af0f6e952b8ec4271fcdf1499d763c6ffc40ae4
-  languageName: node
-  linkType: hard
-
 "open@npm:10.2.0, open@npm:^10.0.3, open@npm:^10.2.0":
   version: 10.2.0
   resolution: "open@npm:10.2.0"
@@ -25784,13 +25756,6 @@ __metadata:
   languageName: node
   linkType: hard
 
-"platform@npm:^1.3.6":
-  version: 1.3.6
-  resolution: "platform@npm:1.3.6"
-  checksum: 10/1f2d8333e23ea6a7620c828d2fc1ccbbd33e01928fb142323420506114d7325ebdeb1b38544efbf64e90ab73af0847f874d0f475b9327bcf53510fa827a4ef95
-  languageName: node
-  linkType: hard
-
 "playwright-core@npm:1.65.1":
   version: 1.65.1
   resolution: "playwright-core@npm:1.65.1"
@@ -26866,25 +26831,6 @@ __metadata:
   version: 1.2.4
   resolution: "proto-list@npm:1.2.4"
   checksum: 10/9cc3b46d613fa0d637033b225db1bc98e914c3c05864f7adc9bee728192e353125ef2e49f71129a413f6333951756000b0e54f299d921f02d3e9e370cc994100
-  languageName: node
-  linkType: hard
-
-"protobufjs@npm:^7.2.4":
-  version: 7.6.5
-  resolution: "protobufjs@npm:7.6.5"
-  dependencies:
-    "@protobufjs/aspromise": "npm:^1.1.2"
-    "@protobufjs/base64": "npm:^1.1.2"
-    "@protobufjs/codegen": "npm:^2.0.5"
-    "@protobufjs/eventemitter": "npm:^1.1.1"
-    "@protobufjs/fetch": "npm:^1.1.1"
-    "@protobufjs/float": "npm:^1.0.2"
-    "@protobufjs/path": "npm:^1.1.2"
-    "@protobufjs/pool": "npm:^1.1.0"
-    "@protobufjs/utf8": "npm:^1.1.1"
-    "@types/node": "npm:>=13.7.0"
-    long: "npm:^5.3.2"
-  checksum: 10/58a5a635fbe0632a5c48a1ab659fabfc26d5b994915a20ad623a2cfb59a2ca7411d9f4f690ca79074967b632e2db58ecc184ab507927f5b7d0852fc16568d3da
   languageName: node
   linkType: hard
 

@@ -8,27 +8,11 @@
 
 import { afterAll, beforeEach, describe, expect, test, vi } from "vitest"
 
-const { sessionCreateMock } = vi.hoisted(() => ({ sessionCreateMock: vi.fn() }))
+const { runnerFromBytesMock } = vi.hoisted(() => ({ runnerFromBytesMock: vi.fn() }))
 
-vi.mock("onnxruntime-web/wasm", () => {
-	class Tensor {
-		readonly type: string
-		readonly data: BigInt64Array | Float32Array
-		readonly dims: readonly number[]
-
-		constructor(type: string, data: BigInt64Array | Float32Array, dims: readonly number[]) {
-			this.type = type
-			this.data = data
-			this.dims = dims
-		}
-	}
-
-	return { Tensor, InferenceSession: { create: sessionCreateMock }, env: { wasm: {} } }
-})
-
-vi.mock("#input/tokenizer", async (importOriginal) => ({
-	...(await importOriginal<typeof import("#input/tokenizer")>()),
-	MailwomanTokenizer: { loadFromBase64: vi.fn(async () => ({ tokenizerStub: true })) },
+vi.mock("#web/wasm-runner", async (importOriginal) => ({
+	...(await importOriginal<typeof import("#web/wasm-runner")>()),
+	WebNeuralWASMRunner: { fromBytes: runnerFromBytesMock },
 }))
 
 vi.mock("#classifier", async (importOriginal) => ({
@@ -43,20 +27,19 @@ afterAll(() => vi.resetModules())
 const { serializePostcodePrefixIndex } = await import("@mailwoman/postcode/prefix")
 const { loadNeuralClassifierFromURLs } = await import("#web/loader")
 
-const SEQ = 128
+function installMockRunner(): void {
+	runnerFromBytesMock.mockReset()
 
-function installMockSession(): void {
-	sessionCreateMock.mockReset()
-
-	sessionCreateMock.mockResolvedValue({
-		inputNames: ["input_ids", "attention_mask"],
-		run: vi.fn(() => Promise.resolve({ logits: { data: new Float32Array(SEQ * 3), dims: [1, SEQ, 3] } })),
+	runnerFromBytesMock.mockResolvedValue({
+		inputNames: ["byte_ids", "attention_mask"],
+		diagnostics: null,
+		inferByteStem: vi.fn(async () => ({ logits: [[0, 0, 0]], numLabels: 3 })),
+		release: vi.fn(async () => {}),
 	})
 }
 
-const MODEL_URL = "https://cdn.example/mailwoman/v10/model.onnx"
-const TOKENIZER_URL = "https://cdn.example/mailwoman/v10/tokenizer.model"
-const US_INDEX = "https://cdn.example/mailwoman/v10/postcode-prefix-us.bin"
+const MODEL_URL = "https://cdn.example/mailwoman/v12/model.mwn1"
+const US_INDEX = "https://cdn.example/mailwoman/v12/postcode-prefix-us.bin"
 
 const US = { placetype: "country", wofID: 85_633_793, name: "United States" }
 const VERMONT = { placetype: "region", wofID: 85_688_763, name: "Vermont" }
@@ -97,7 +80,6 @@ function makeFetch(respond: (url: string) => Uint8Array | number): typeof fetch 
 function baseOpts(fetchImpl: typeof fetch, postcodePrefixURLs: readonly string[]) {
 	return {
 		modelURL: MODEL_URL,
-		tokenizerURL: TOKENIZER_URL,
 		gazetteerLexicon: "none" as const,
 		countryLexicon: "none" as const,
 		streetTypeLexicon: "none" as const,
@@ -112,7 +94,7 @@ function baseOpts(fetchImpl: typeof fetch, postcodePrefixURLs: readonly string[]
 const dummyBytes = new Uint8Array([1, 2, 3])
 
 beforeEach(() => {
-	installMockSession()
+	installMockRunner()
 })
 
 describe("loadNeuralClassifierFromURLs — postcode-prefix index", () => {

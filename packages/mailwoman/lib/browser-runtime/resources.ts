@@ -347,22 +347,28 @@ export function neuralClassifierLoadURLs(
 		splitEmbeddings?: boolean
 		encoder?: ReleaseEncoder
 		/**
-		 * When true for a byte-stem release, points `packedModelURL` at the sibling `model.mwn1`
-		 * so the loader instantiates the Rust WASM kernel instead of `onnxruntime-web`.
+		 * When true (the default), points `modelURL` and `packedModelURL` at `model.mwn1`
+		 * so the loader instantiates `WebNeuralWASMRunner` (`neural-infer-simd.wasm`).
+		 *
+		 * @defaultValue `true`
 		 */
 		preferPackedModel?: boolean
 		/**
-		 * When true, swaps the full 20 MiB `postcode-gb.bin` unit table for the ~126
-		 * KiB sector-aggregated `postcode-gb-sectors.bin` sibling.
+		 * When true (the default), swaps the full 20 MiB `postcode-gb.bin` unit table for
+		 * the ~126 KiB sector-aggregated `postcode-gb-sectors.bin` sibling.
+		 *
+		 * @defaultValue `true`
 		 */
 		preferGBSectorPostcodes?: boolean
 	}
 ): NeuralClassifierLoadURLs {
-	const postcodeAnchors = opts.preferGBSectorPostcodes
+	const preferGBSectorPostcodes = opts.preferGBSectorPostcodes ?? true
+
+	const postcodeAnchors = preferGBSectorPostcodes
 		? opts.postcodeAnchors.map((file) => (file === "postcode-gb.bin" ? "postcode-gb-sectors.bin" : file))
 		: opts.postcodeAnchors
 
-	const usePackedModel = opts.preferPackedModel === true && opts.encoder === "byte-stem" && !opts.splitEmbeddings
+	const usePackedModel = opts.preferPackedModel !== false && !opts.splitEmbeddings && opts.encoder !== "sentencepiece"
 
 	return {
 		// A split release loads the encoder and reads the embedding rows separately.
@@ -375,12 +381,16 @@ export function neuralClassifierLoadURLs(
 						rowsURL: assetURL(locale, version, "embeddings.rows"),
 					},
 				}
-			: {
-					modelURL: assetURL(locale, version, "model.onnx"),
-					...(usePackedModel ? { packedModelURL: assetURL(locale, version, "model.mwn1") } : {}),
-				}),
+			: usePackedModel
+				? {
+						modelURL: assetURL(locale, version, "model.mwn1"),
+						packedModelURL: assetURL(locale, version, "model.mwn1"),
+					}
+				: {
+						modelURL: assetURL(locale, version, "model.onnx"),
+					}),
 		// A byte-stem graph encodes UTF-8 byte windows directly and needs no SentencePiece model.
-		...(opts.encoder === "byte-stem" ? {} : { tokenizerURL: assetURL(locale, version, "tokenizer.model") }),
+		...(opts.encoder === "sentencepiece" ? { tokenizerURL: assetURL(locale, version, "tokenizer.model") } : {}),
 		modelCardURL: assetURL(locale, version, "model-card.json"),
 		// Gazetteer-trained bundles require the lexicon.
 		// Older releases may not include it.
@@ -495,7 +505,8 @@ export function pairIndexURLs(baseURL: string, countries: readonly string[]): st
  * Loads the release's FST gazetteer and, when the binary includes it, its provenance.
  *
  * `fetchImpl` lets the release loader check the binary against the manifest's integrity record.
- * When `options.slim` is true, tries `fst-en-US-slim.bin` first and falls back to `fst-en-US.bin`.
+ * By default (`options.slim !== false`), tries `fst-en-US-slim.bin` first
+ * and falls back to `fst-en-US.bin`.
  */
 export async function loadFSTGazetteer(
 	locale: string,
@@ -503,8 +514,10 @@ export async function loadFSTGazetteer(
 	fetchImpl: typeof fetch = fetchWithRetry,
 	options?: { slim?: boolean }
 ): Promise<{ matcher: FSTMatcherLike; provenance: FSTProvenance | null }> {
+	const slim = options?.slim ?? true
+
 	const fetchFSTBytes = async (): Promise<ArrayBuffer> => {
-		if (options?.slim) {
+		if (slim) {
 			const slimRes = await fetchImpl(assetURL(locale, version, "fst-en-US-slim.bin"))
 
 			if (slimRes.ok) return slimRes.arrayBuffer()
