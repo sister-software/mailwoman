@@ -91,6 +91,13 @@ export interface LoadResult {
 	labels: readonly string[] | null
 
 	/**
+	 * The version declared in `model-card.json`.
+	 *
+	 * It is `null` when no model card was fetched or it declares no version string.
+	 */
+	modelVersion?: string | null
+
+	/**
 	 * The anchor lookup merged from the loaded postcode binaries, for consumers that reuse its centroids.
 	 */
 	postcodeAnchorLookup?: AnchorLookup
@@ -471,6 +478,10 @@ export async function loadNeuralClassifierFromURLs(opts: LoadFromURLsOptions): P
 
 	const modelCard = opts.modelCardURL ? await fetchModelCardJSON(opts.modelCardURL, fetchImpl) : null
 	const labels = modelCard ? labelsFromModelCard(modelCard, opts.modelCardURL!) : null
+
+	const modelVersion =
+		typeof modelCard?.version === "string" && modelCard.version.trim().length ? modelCard.version.trim() : null
+
 	const byteStem = resolveByteStemConfig(modelCard, opts.modelCardURL ?? "(no card)")
 	const decoder = modelCard ? parseModelCardDecoder(modelCard.decoder, opts.modelCardURL!) : null
 
@@ -674,6 +685,7 @@ export async function loadNeuralClassifierFromURLs(opts: LoadFromURLsOptions): P
 		classifier,
 		diagnostics: runner.diagnostics,
 		labels,
+		modelVersion,
 		pairIndexes,
 		selectPairIndexForText: (text, selectOpts) =>
 			resolvePairIndexForText(pairIndexes, text, { generation: classifier.queryShapeGeneration, ...selectOpts }),

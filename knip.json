@@ -15,8 +15,6 @@
 		".": {
 			"entry": [
 				"docker/server.ts",
-				"hf-publish/mailwoman-demo/src/main.tsx",
-				"hf-publish/mailwoman-demo/vite.config.ts",
 				"*.config.ts",
 				"oxlint.plugin.ts",
 				"config/oxlint/fix-changed.ts",
@@ -98,6 +96,9 @@
 				"playwright.config.ts",
 				"test/browser/**/*.ts"
 			]
+		},
+		"packages/hf-demo": {
+			"entry": ["lib/main.tsx", "vite.config.ts"]
 		},
 		"packages/planetary": {
 			"entry": [

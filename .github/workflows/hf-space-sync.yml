@@ -1,0 +1,119 @@
+# Build the static Hugging Face Space demo from packages/hf-demo and upload dist/ (which includes
+# public/README.md with the Space YAML metadata) to sister-software/mailwoman.
+#
+# The job runs on hosted Ubuntu runners and requires the HF_TOKEN secret with write access to the
+# Space repository. On push events without HF_TOKEN, the upload step logs a warning and exits 0 so
+# main pushes stay green until the secret is provisioned. On manual workflow_dispatch without
+# HF_TOKEN, the step fails so an operator sees the missing credential immediately.
+name: Hugging Face Space sync
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "packages/hf-demo/**"
+      - "packages/core/**"
+      - "packages/mailwoman/**"
+      - "packages/neural/**"
+      - "packages/react/**"
+      - "packages/resolver-wof-sqlite/**"
+      - "packages/postcode/**"
+      - "packages/kind-classifier/**"
+      - "packages/phrase-grouper/**"
+      - "packages/normalize/**"
+      - "packages/locale-hint/**"
+      - "packages/codex/**"
+      - "packages/dictionaries/**"
+      - "packages/recognizer/**"
+      - "packages/variant-aliases/**"
+      - ".github/workflows/hf-space-sync.yml"
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+
+env:
+  FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: "true"
+  ONNXRUNTIME_NODE_INSTALL: skip
+
+# Queue runs in order so two uploads never race on the Space repository.
+concurrency:
+  group: hf-space-sync
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    if: github.repository == 'sister-software/mailwoman'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Setup Node
+        uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: yarn
+
+      - name: Enable Corepack (yarn 4)
+        run: corepack enable
+
+      - name: Install dependencies
+        run: yarn install --immutable
+
+      - name: Compile workspaces
+        run: yarn compile
+
+      - name: Build Hugging Face Space bundle
+        run: yarn workspace @mailwoman/hf-demo build
+
+      - name: Verify static bundle contents
+        run: |
+          set -euo pipefail
+          test -f packages/hf-demo/dist/index.html
+          test -f packages/hf-demo/dist/README.md
+
+          wasm_count="$(find packages/hf-demo/dist -type f -name 'neural-infer-simd*.wasm' | wc -l)"
+          if [ "$wasm_count" -ne 1 ]; then
+            echo "::error::Expected exactly 1 neural-infer-simd*.wasm in packages/hf-demo/dist, found ${wasm_count}"
+            exit 1
+          fi
+
+          forbidden="$(find packages/hf-demo/dist -type f \( -name '*.onnx' -o -name '*ort-wasm*' \))"
+          if [ -n "$forbidden" ]; then
+            echo "::error::Unexpected ONNX Runtime assets in packages/hf-demo/dist: ${forbidden}"
+            exit 1
+          fi
+
+      - name: Upload static bundle to Hugging Face Space
+        env:
+          HF_TOKEN: ${{ secrets.HF_TOKEN }}
+          EVENT_NAME: ${{ github.event_name }}
+          COMMIT_SHA: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+          token="$(printf '%s' "${HF_TOKEN:-}" | tr -d '\r\n')"
+
+          if [ -z "$token" ]; then
+            if [ "$EVENT_NAME" = "workflow_dispatch" ]; then
+              echo "::error::HF_TOKEN is unset; configure the secret before running a manual Hugging Face Space sync."
+              exit 1
+            fi
+            echo "::warning::HF_TOKEN is unset; skipping upload to Hugging Face Space sister-software/mailwoman."
+            exit 0
+          fi
+
+          echo "::add-mask::${token}"
+          export HF_TOKEN="$token"
+
+          python3 -m venv "$RUNNER_TEMP/hf-venv"
+          "$RUNNER_TEMP/hf-venv/bin/pip" install --quiet --upgrade huggingface_hub
+          "$RUNNER_TEMP/hf-venv/bin/hf" upload \
+            sister-software/mailwoman \
+            packages/hf-demo/dist \
+            . \
+            --repo-type space \
+            --delete "*" \
+            --commit-message "Sync static demo from ${COMMIT_SHA:0:10}"

@@ -1,0 +1,20 @@
+{
+	"extends": "@sister.software/tsconfig/web",
+	"compilerOptions": {
+		"rootDir": "./lib",
+		"outDir": "./out",
+		"emitDeclarationOnly": false,
+		"rewriteRelativeImportExtensions": true,
+		"erasableSyntaxOnly": true,
+		"types": ["vite/client"]
+	},
+	"include": ["./lib/**/*"],
+	"exclude": ["./out/**/*", "./dist/**/*", "./test/**", "./**/*.test.ts", "./**/*.test.tsx", "./vite.config.ts"],
+	"references": [
+		{ "path": "../core" },
+		{ "path": "../mailwoman" },
+		{ "path": "../neural" },
+		{ "path": "../react" },
+		{ "path": "../resolver-wof-sqlite" }
+	]
+}

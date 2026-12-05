@@ -12,15 +12,10 @@ import { buildParsePayload } from "@mailwoman/react/pipeline/copy"
 import { TimingPanel } from "@mailwoman/react/pipeline/TimingPanel"
 import { TreeView } from "@mailwoman/react/pipeline/TreeView"
 import { useParsePipeline } from "@mailwoman/react/pipeline/useParsePipeline"
-import { type ReactNode, useEffect, useId, useState } from "react"
+import { type ReactNode, useEffect, useId, useMemo, useState } from "react"
 
-import {
-	DEFAULT_ADDRESS,
-	DEMO_PRESETS,
-	HF_MODEL_VERSIONS,
-	type ModelSelection,
-	useHFParseRuntime,
-} from "./hf-runtime.ts"
+import { buildModelVersions, DEMO_PRESETS, type ModelSelection } from "./hub-loader.ts"
+import { DEFAULT_ADDRESS, useHFParseRuntime } from "./runtime.ts"
 
 const EARTH_URL = "https://earth.mailwoman.post/"
 
@@ -45,6 +40,7 @@ export function App(): ReactNode {
 	const statusID = useId()
 	const [selection, setSelection] = useState<ModelSelection>("auto")
 	const { runtime, activeModel } = useHFParseRuntime(selection)
+	const modelVersions = useMemo(() => buildModelVersions(activeModel?.version ?? null), [activeModel?.version])
 
 	const pipeline = useParsePipeline({
 		runtime,
@@ -62,6 +58,10 @@ export function App(): ReactNode {
 
 	const annotations: AddressRibbonAnnotations | null =
 		isResultCurrent && result ? { input: result.input, nodes: result.nodes } : null
+
+	const activeModelLabel = activeModel
+		? `${activeModel.repo.split("/").pop()}${activeModel.version ? ` ${activeModel.version}` : ""}`
+		: null
 
 	return (
 		<>
@@ -91,17 +91,17 @@ export function App(): ReactNode {
 
 						<div className="hf-demo-model">
 							<VersionPicker
-								versions={HF_MODEL_VERSIONS}
+								versions={modelVersions}
 								selected={selection}
 								onSelect={(next) => {
 									setSelection(next as ModelSelection)
 								}}
 								label="Model"
 							/>
-							{runtime.ready && activeModel ? (
+							{runtime.ready && activeModel && activeModelLabel ? (
 								<p className="hf-demo-model-info">
 									<a href={`https://huggingface.co/${activeModel.repo}`} target="_blank" rel="noopener noreferrer">
-										{`${activeModel.repo.split("/").pop()} ${activeModel.version}`}
+										{activeModelLabel}
 									</a>
 									{" · "}
 									{activeModel.backend}

@@ -131,6 +131,8 @@
 		{ "path": "./packages/earth" },
 		{ "path": "./packages/earth/tsconfig.test.json" },
 		{ "path": "./packages/earth/tools" },
+		{ "path": "./packages/hf-demo" },
+		{ "path": "./packages/hf-demo/tsconfig.test.json" },
 		{ "path": "./packages/planetary" },
 		{ "path": "./packages/planetary/tsconfig.test.json" },
 		{ "path": "./packages/opportunity-app" },

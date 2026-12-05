@@ -1,0 +1,53 @@
+{
+	"name": "@mailwoman/hf-demo",
+	"version": "1.0.0",
+	"private": true,
+	"description": "Hugging Face Static Space browser address-parser demo — runs Mailwoman's Rust wasm32-simd128 kernel and packed MWN1 weights directly in the browser from Hugging Face Hub.",
+	"license": "AGPL-3.0-only OR LicenseRef-Commercial",
+	"contributors": [
+		{
+			"name": "Teffen Ellis",
+			"email": "teffen@sister.software"
+		}
+	],
+	"type": "module",
+	"imports": {
+		"#*": {
+			"types": "./out/*.d.ts",
+			"node": "./lib/*.ts",
+			"default": "./out/*.js"
+		}
+	},
+	"exports": {
+		"./package.json": "./package.json",
+		"./*": {
+			"types": "./out/*.d.ts",
+			"node": "./lib/*.ts",
+			"default": "./out/*.js"
+		}
+	},
+	"scripts": {
+		"dev": "vite",
+		"build": "vite build",
+		"preview": "vite preview --port 7773 --strictPort"
+	},
+	"dependencies": {
+		"@mailwoman/core": "workspace:*",
+		"@mailwoman/neural": "workspace:*",
+		"@mailwoman/react": "workspace:*",
+		"@mailwoman/resolver-wof-sqlite": "workspace:*",
+		"mailwoman": "workspace:*",
+		"react": "^19.3.1",
+		"react-dom": "^19.3.1"
+	},
+	"devDependencies": {
+		"@types/react": "^19.3.3",
+		"@types/react-dom": "^19.3.0",
+		"@vitejs/plugin-react": "^6.3.0",
+		"path-ts": "^2.5.0",
+		"vite": "^8.4.0"
+	},
+	"engines": {
+		"node": "^24.22.3 || >=26.13.1"
+	}
+}

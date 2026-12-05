@@ -8,7 +8,6 @@ pinned: true
 license: agpl-3.0
 models:
   - sister-software/mailwoman-en-us
-  - sister-software/mailwoman-cjk
 custom_headers:
   cross-origin-embedder-policy: require-corp
   cross-origin-opener-policy: same-origin
@@ -17,6 +16,6 @@ custom_headers:
 
 # Mailwoman — Browser Address Parser Demo
 
-Parse postal addresses locally in your browser with ONNX Runtime Web. This Static Space loads the published [`sister-software/mailwoman-en-us`](https://huggingface.co/sister-software/mailwoman-en-us) (`v12.2.0`, byte-stem) and [`sister-software/mailwoman-cjk`](https://huggingface.co/sister-software/mailwoman-cjk) (`v0.0.3`, character-path) ONNX models directly from Hugging Face Hub resolve URLs without sending your input to a server.
+Parse postal addresses locally in your browser with Mailwoman's Rust `wasm32-simd128` kernel (`neural-infer-simd.wasm`). This Static Space loads the unified global byte-stem model (`model.mwn1`), `model-card.json`, postcode anchors, pair indexes, and slim decoder FST directly from [`sister-software/mailwoman-en-us`](https://huggingface.co/sister-software/mailwoman-en-us) on Hugging Face Hub without sending your input to a server.
 
 For interactive map tiles and full gazetteer geocoding, open [earth.mailwoman.post](https://earth.mailwoman.post).
