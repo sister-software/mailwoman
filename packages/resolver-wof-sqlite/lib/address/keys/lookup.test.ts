@@ -9,6 +9,13 @@ import { describe, expect, it } from "vitest"
 import { buildAddressLayer } from "#address/keys/build"
 import { localAddressStatementRunner } from "#address/keys/local-runner"
 import { AddressKeyLookup } from "#address/keys/lookup"
+import {
+	ADDRESS_SCOPED_KEY_TABLES,
+	type AddressLookupDatabase,
+	createAddressPlaceKeyTable,
+	createAddressRegionKeyTable,
+	createAddressScopedKeyTable,
+} from "#address/keys/schema"
 import { AddressNameForm, type AddressRecord } from "#address/record"
 import { streetLocaleForCountry } from "#labels/street/locale"
 import {
@@ -283,5 +290,34 @@ describe("AddressKeyLookup", () => {
 		expect(
 			await lookup.find({ street: "Calle de Cabstreros", number: "75", postcode: "28012", localities: ["Madrid"] })
 		).toBeNull()
+	})
+
+	it("probes key_place by Who's On First id after locality forms and before subregion", async () => {
+		using db = DatabaseClient.temp<AddressLookupDatabase>()
+
+		for (const table of ADDRESS_SCOPED_KEY_TABLES) {
+			await createAddressScopedKeyTable(db, table)
+		}
+
+		await createAddressPlaceKeyTable(db)
+		await createAddressRegionKeyTable(db)
+
+		db.prepare(
+			"INSERT INTO key_place (wof_id, street, number, address_id, lat, lon, source_id) VALUES (?, ?, ?, ?, ?, ?, ?)"
+		).run(101_731_535, "north downer avenue", "50", 99, 43.075, -87.88, 1)
+
+		const lookup = new AddressKeyLookup(localAddressStatementRunner(db), { country: "US" })
+
+		expect(
+			await lookup.find({
+				street: "N Downer Ave",
+				number: "50",
+				localities: ["Unmatched Neighborhood"],
+				placeIDs: [101_731_535],
+			})
+		).toMatchObject({
+			level: "place",
+			hits: [{ addressID: 99, lat: 43.075, lon: -87.88 }],
+		})
 	})
 })

@@ -63,9 +63,9 @@ import { servedFromCachePlugin } from "@mailwoman/service-worker-cache/served-fr
 import { isSkipWaitingMessage } from "@mailwoman/service-worker-cache/skip-waiting"
 import { tornBodyPlugin } from "@mailwoman/service-worker-cache/torn-body"
 import {
+	ADDRESS_LAYER_VERSIONS,
 	ADMIN_GAZETTEER_VERSION,
 	AUTOCOMPLETE_INDEX_VERSION,
-	NATIONAL_STREET_EXTRACT_VERSION,
 	OSM_RELEASE,
 	PAIR_INDEX_VERSION,
 	POI_LAYER_VERSION,
@@ -157,7 +157,7 @@ const ACTIVE_DATED_VERSIONS: readonly string[] = [
 	WOF_POLYGONS_VERSION,
 	POI_LAYER_VERSION,
 	US_INTERPOLATION_EXTRACT_VERSION,
-	NATIONAL_STREET_EXTRACT_VERSION,
+	...Object.values(ADDRESS_LAYER_VERSIONS),
 	PAIR_INDEX_VERSION,
 	AUTOCOMPLETE_INDEX_VERSION,
 	OSM_RELEASE,

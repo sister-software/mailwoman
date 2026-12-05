@@ -11,11 +11,20 @@
 
 import { assertOSMPlanetDate } from "@mailwoman/core/layers/planet-release"
 import type { FamilyEncoder } from "@mailwoman/neural/weights/families"
+import {
+	type AddressLayerManifestLike,
+	parseAddressLayerManifest,
+} from "@mailwoman/resolver-wof-sqlite/address/keys/select"
 
 import { DEFAULT_LOCALE } from "#browser-runtime/classify"
 import { fetchWithRetry } from "#browser-runtime/fetch"
 import { type ArtifactIntegrityTable, readArtifactIntegrityTable } from "#browser-runtime/integrity"
-import { pairIndexBaseURL, pairIndexManifestURL, releasesManifestURL } from "#browser-runtime/resources"
+import {
+	addressLayerManifestURL,
+	pairIndexBaseURL,
+	pairIndexManifestURL,
+	releasesManifestURL,
+} from "#browser-runtime/resources"
 
 /**
  * How a published release's graph encodes its input text.
@@ -336,4 +345,35 @@ export async function fetchPairIndexManifest(
 	}
 
 	return { version: raw.version, countries: [...raw.countries] }
+}
+
+/**
+ * Fetches and validates one country's address-layer manifest (`addresses/<cc>/<version>/manifest.json`).
+ *
+ * Returns `null`, with a warning naming the URL, when the manifest is absent or malformed
+ * so the browser falls back to the street table or admin cascade without throwing.
+ */
+export async function fetchAddressLayerManifest(
+	country: string,
+	version: string,
+	fetchImpl: typeof fetch = fetchWithRetry
+): Promise<AddressLayerManifestLike | null> {
+	const url = addressLayerManifestURL(country, version)
+	const res = await fetchImpl(url)
+
+	if (!res.ok) {
+		console.warn(`[browser-runtime] address-layer manifest ${url} answered ${res.status}`)
+
+		return null
+	}
+
+	const parsed = parseAddressLayerManifest(await res.json())
+
+	if (!parsed) {
+		console.warn(`[browser-runtime] address-layer manifest ${url} has an invalid shape — ignored`)
+
+		return null
+	}
+
+	return parsed
 }

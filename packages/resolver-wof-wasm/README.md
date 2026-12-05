@@ -50,7 +50,7 @@ const lookup = new WOFCandidateTableLookup(database)
 
 The second argument is a same-origin directory that holds the worker script and the sqlite-wasm runtime. `stageSQLiteRuntimeAssets` from `@mailwoman/resolver-wof-wasm/host-assets` copies those files into it at build time. The server must answer `Range` requests with `206` and a `Content-Range` header.
 
-The lookups in `httpvfs/` take the returned `RangeDatabase`: `WOFCandidateTableLookup` for place names, `HTTPVFSAddressPointLookup` and `HTTPVFSInterpolator` for street addresses, and `searchPOICategory` for points of interest.
+The lookups in `httpvfs/` take the returned `RangeDatabase`: `WOFCandidateTableLookup` for place names, `AddressKeyPointLookup` (from `@mailwoman/resolver-wof-sqlite/address/keys/point-lookup`) and `HTTPVFSInterpolator` for street addresses, and `searchPOICategory` for points of interest.
 
 ## Bundle the package
 

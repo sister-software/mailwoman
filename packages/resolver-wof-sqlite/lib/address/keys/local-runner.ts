@@ -10,7 +10,7 @@ import type { AddressStatementRunner } from "#address/keys/lookup"
  *
  * It lives apart from the reader, so the browser loads the reader without `node:sqlite`.
  */
-export function localAddressStatementRunner(db: DatabaseClient<unknown>): AddressStatementRunner {
+export function localAddressStatementRunner<DB>(db: DatabaseClient<DB>): AddressStatementRunner {
 	return {
 		query: async <Row>(sql: string, parameters: readonly (string | number)[]) =>
 			db.prepare(sql).all(...parameters) as Row[],

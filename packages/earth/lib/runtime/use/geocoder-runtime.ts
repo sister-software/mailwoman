@@ -16,7 +16,7 @@
 import type { LoadLedgerSnapshot } from "@mailwoman/core/asset/load-ledger"
 import { AbortKind, AbortReason } from "@mailwoman/core/async/abort"
 import { startEarly } from "@mailwoman/core/async/promises"
-import type { AddressNode } from "@mailwoman/core/decoder"
+import { walkNodes, type AddressNode } from "@mailwoman/core/decoder"
 import type {
 	ParseResult,
 	ParsedComponent,
@@ -28,6 +28,11 @@ import { useReleaseRuntime } from "@mailwoman/react"
 import type { GeocoderRuntime, MapBias, PlaceTarget, ResolvedMapPlace, Suggestion } from "@mailwoman/react/map"
 import type { PlaceGeometry } from "@mailwoman/react/map/overlays/geometry"
 import type { PlaceHierarchyStep } from "@mailwoman/react/pipeline/ResolvedPlace"
+import {
+	type AddressLayerRegionEntry,
+	selectAddressLayerRegion,
+	subdivisionOfResolvedTree,
+} from "@mailwoman/resolver-wof-sqlite/address/keys/select"
 import type { ResolveBias } from "@mailwoman/resolver-wof-wasm/browser-cascade"
 import { resolvedSpanResults, runCascade, statedStreetScope } from "@mailwoman/resolver-wof-wasm/browser-cascade"
 import { resolveStreet, type StreetResolution } from "@mailwoman/resolver-wof-wasm/httpvfs/street"
@@ -39,12 +44,12 @@ import {
 } from "@mailwoman/resolver-wof-wasm/remote/street"
 import { postPruneMessage } from "@mailwoman/service-worker-cache/prune"
 import type { Coordinates2D } from "@mailwoman/spatial"
+import { isLatLonBounds, type LatLonBounds } from "@mailwoman/spatial/bbox"
 import type { ServiceRegistry } from "async-init"
 import { parseStageLabelsFor, projectCascadeHits } from "mailwoman/browser-runtime/classify"
 import type { ReleaseInfo, ReleasesManifest } from "mailwoman/browser-runtime/manifest"
 import { fetchReleasesManifest } from "mailwoman/browser-runtime/manifest"
 import { postcodeFallbackKeys } from "mailwoman/browser-runtime/postcode-fallback"
-import { HOSTED_STREET_SLUGS, NATIONAL_STREET_SLUGS, regionToStateSlug } from "mailwoman/browser-runtime/resources"
 import type { ParseTraceLike } from "mailwoman/browser-runtime/types"
 import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 
@@ -64,7 +69,12 @@ import {
 } from "#runtime/place/target"
 import { locatePointQuery, pointQueryResult } from "#runtime/point/place"
 import { loadPointReader } from "#runtime/point/point-reader"
-import { OPEN_STREET_EXTRACT_LIMIT, openStreetLookups, type StreetLookups } from "#runtime/street-lookups"
+import {
+	loadAddressLayerManifest,
+	OPEN_STREET_EXTRACT_LIMIT,
+	openStreetLookups,
+	type StreetLookups,
+} from "#runtime/street-lookups"
 import { loadUnderseaIndex, underseaPlaceView } from "#runtime/undersea"
 import {
 	usePageScope,
@@ -371,8 +381,8 @@ function useLocalGeocoderCore({
 	)
 
 	const ensureStreetLookups = useCallback(
-		async (slug: string): Promise<StreetLookups | null> =>
-			streetLookups.get(slug, () => openStreetLookups(slug, sqliteRuntimeBaseURL)),
+		async (country: string, region: AddressLayerRegionEntry): Promise<StreetLookups | null> =>
+			streetLookups.get(region.lookup.path, () => openStreetLookups(country, region, sqliteRuntimeBaseURL)),
 		[sqliteRuntimeBaseURL, streetLookups]
 	)
 
@@ -470,6 +480,7 @@ function useLocalGeocoderCore({
 				.filter((n) => n.tag === "region")
 				.toSorted((a, b) => (b.confidence ?? 0) - (a.confidence ?? 0))[0]
 
+			const subregionNode = nodes.find((n) => n.tag === "subregion")
 			const postcodeNode = nodes.find((n) => n.tag === "postcode")
 
 			let streetResolution: StreetResolution | null = null
@@ -480,35 +491,6 @@ function useLocalGeocoderCore({
 
 			const streetValue = streetParts.map((n) => String(n.value).trim()).join(" ")
 			const houseNumberNode = nodes.find((n) => n.tag === "house_number")
-			const stateSlug = regionToStateSlug((stateNode?.value as string | undefined) ?? null)
-
-			const readExtract = async (slug: string): Promise<StreetResolution | null> => {
-				if (!streetValue || !houseNumberNode?.value) return null
-
-				try {
-					const street = await ensureStreetLookups(slug)
-
-					return street
-						? await resolveStreet(
-								streetValue,
-								String(houseNumberNode.value),
-								postcodeNode?.value ? String(postcodeNode.value) : null,
-								localityNode?.value ? String(localityNode.value) : null,
-								street.situs,
-								street.interp ?? null,
-								INTERP_RADIUS_BY_REGION[slug] ?? INTERP_RADIUS_DEFAULT
-							)
-						: null
-				} catch (error) {
-					console.warn("[mailwoman earth] street tier unavailable; falling back to admin cascade", error)
-
-					return null
-				}
-			}
-
-			if (stateSlug && HOSTED_STREET_SLUGS.has(stateSlug)) {
-				streetResolution = await readExtract(stateSlug)
-			}
 
 			const asView = (nds: typeof nodes): ParsedComponent[] =>
 				nds.map((n) => ({
@@ -566,51 +548,123 @@ function useLocalGeocoderCore({
 				},
 			}).catch(explainReadFailure)
 
-			// A street without a state reads the data for the country the address resolved to.
-			// A country with a national extract reads it, and every other country reads the street table.
+			// Select the address-layer file from the resolved country's manifest using the
+			// resolved subdivision or point, with no country or state list in code.
+			// Countries without a published address-layer manifest read the street table instead.
 			const { places, country, postcodePoint: statedPostcodePoint } = statedStreetScope(resolvedRoots)
-			const nationalSlug = country?.toLowerCase()
+			const subdivision = subdivisionOfResolvedTree(resolvedRoots)
+
+			const resolvedLocalityNode = [...walkNodes([...resolvedRoots])].find(
+				(n) => n.tag === "locality" && n.lat != null && n.lon != null
+			)
+
+			const resolvedRegionNode = [...walkNodes([...resolvedRoots])].find(
+				(n) => n.tag === "region" && n.lat != null && n.lon != null
+			)
+
+			const localityExtent: LatLonBounds | null = isLatLonBounds(resolvedLocalityNode?.metadata?.["resolver_bbox"])
+				? resolvedLocalityNode!.metadata!["resolver_bbox"]
+				: null
+
+			const localityBbox: LatLonBounds | null =
+				resolvedLocalityNode?.lat != null && resolvedLocalityNode.lon != null
+					? (localityExtent ?? {
+							minLat: resolvedLocalityNode.lat - 0.25,
+							maxLat: resolvedLocalityNode.lat + 0.25,
+							minLon: resolvedLocalityNode.lon - 0.25,
+							maxLon: resolvedLocalityNode.lon + 0.25,
+						})
+					: null
+
+			const localities = nodes
+				.filter((n) => (n.tag === "dependent_locality" || n.tag === "locality") && String(n.value ?? "").trim())
+				.map((n) => String(n.value).trim())
+
+			const resolvedPoint =
+				places[0] ??
+				statedPostcodePoint ??
+				(resolvedRegionNode?.lat != null && resolvedRegionNode.lon != null
+					? { lat: resolvedRegionNode.lat, lon: resolvedRegionNode.lon }
+					: null)
+
 			let tableAnswer: StreetTableAnswer | null = null
 			let streetNote: string | null = null
+			let searchedAddressLayer = false
 
-			if (streetValue && !stateSlug) {
-				if (nationalSlug && NATIONAL_STREET_SLUGS.has(nationalSlug)) {
-					streetResolution = await readExtract(nationalSlug)
-					streetNote = `searched the ${nationalSlug} street data`
-				} else {
-					// The gazetteer's postcode answers first, and the release's postcode binaries cover the rest.
-					const postcodePoint =
-						statedPostcodePoint ??
-						(postcodeNode?.value && assets.hasAnchorLookup
-							? await assets.client.postcodeFallback(
-									postcodeFallbackKeys(String(postcodeNode.value), input, knownFormats)
-								)
-							: null)
+			if (streetValue && houseNumberNode?.value && country) {
+				const manifest = await loadAddressLayerManifest(country)
 
-					try {
-						tableAnswer = await readStreetFromTable(new RemoteStreetTable(config.landmarkAPIURL), {
-							street: streetValue,
-							places,
-							postcodePoint,
-						})
-					} catch (error) {
-						console.warn(`The street table did not answer for "${streetValue}"`, error)
-					}
+				if (manifest) {
+					const selectedRegion = selectAddressLayerRegion(manifest, { subdivision, point: resolvedPoint })
 
-					streetNote = !tableAnswer
-						? postcodePoint
-							? "no street of this name near the postcode"
-							: "searched the street table"
-						: tableAnswer.postcodeDisagrees
-							? "this street sits far from the stated postcode"
-							: tableAnswer.alternatives.length
-								? `${tableAnswer.alternatives.length} other streets could match`
+					if (selectedRegion) {
+						searchedAddressLayer = true
+						streetNote = `searched the ${selectedRegion.region} street data`
+
+						const regionSlug = selectedRegion.subdivision?.split("-")[1]?.toLowerCase() ?? selectedRegion.region
+
+						try {
+							const street = await ensureStreetLookups(country, selectedRegion)
+
+							streetResolution = street
+								? await resolveStreet(
+										{
+											street: streetValue,
+											houseNumber: String(houseNumberNode.value),
+											postcode: postcodeNode?.value ? String(postcodeNode.value) : null,
+											locality: localityNode?.value ? String(localityNode.value) : null,
+											localities,
+											region: stateNode?.value ? String(stateNode.value) : null,
+											subregion: subregionNode?.value ? String(subregionNode.value) : null,
+											placeIDs: places.map((place) => place.id),
+											bbox: localityBbox,
+											near: resolvedPoint,
+											extent: localityExtent,
+										},
+										street.situs,
+										street.interp ?? null,
+										INTERP_RADIUS_BY_REGION[regionSlug] ?? INTERP_RADIUS_DEFAULT
+									)
 								: null
+						} catch (error) {
+							console.warn("[mailwoman earth] street tier unavailable; falling back to admin cascade", error)
+						}
+					} else if (subdivision) {
+						searchedAddressLayer = true
+						streetNote = "no street data for this region"
+					}
 				}
-			} else if (stateSlug && !HOSTED_STREET_SLUGS.has(stateSlug)) {
-				streetNote = "no street data for this region"
-			} else if (stateSlug) {
-				streetNote = `searched the ${stateSlug} street data`
+			}
+
+			if (streetValue && !streetResolution && !searchedAddressLayer) {
+				// The gazetteer's postcode answers first, and the release's postcode binaries cover the rest.
+				const postcodePoint =
+					statedPostcodePoint ??
+					(postcodeNode?.value && assets.hasAnchorLookup
+						? await assets.client.postcodeFallback(
+								postcodeFallbackKeys(String(postcodeNode.value), input, knownFormats)
+							)
+						: null)
+
+				try {
+					tableAnswer = await readStreetFromTable(new RemoteStreetTable(config.landmarkAPIURL), {
+						street: streetValue,
+						places,
+						postcodePoint,
+					})
+				} catch (error) {
+					console.warn(`The street table did not answer for "${streetValue}"`, error)
+				}
+
+				streetNote = !tableAnswer
+					? postcodePoint
+						? "no street of this name near the postcode"
+						: "searched the street table"
+					: tableAnswer.postcodeDisagrees
+						? "this street sits far from the stated postcode"
+						: tableAnswer.alternatives.length
+							? `${tableAnswer.alternatives.length} other streets could match`
+							: null
 			}
 
 			const streetMatched = streetResolution !== null || tableAnswer !== null

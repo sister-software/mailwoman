@@ -2,15 +2,22 @@
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
 /**
- *   The resolver's address-point tier, answered from an address layer's
- *   `lookup.db` through `AddressKeyLookup`.
+ *   The resolver's address-point tier, answered from an address layer's `lookup.db`
+ *   through `AddressKeyLookup` and ranked by publisher, placement, and distance.
  */
 
 import { memoizeResettable } from "@mailwoman/core/async/memoize"
-import type { AddressPointHit, AddressPointLookup, StreetCentroidHit } from "@mailwoman/core/resolver"
+import type {
+	AddressPointCandidate,
+	AddressPointHit,
+	AddressPointLookup,
+	NumberMatchKind,
+	StreetCentroidHit,
+	StreetMatchKind,
+} from "@mailwoman/core/resolver"
 import { parseJSONStrict } from "@mailwoman/core/values/json"
-import { haversine } from "@mailwoman/spatial"
 import { type LatLonBounds, latLonBoundsContain } from "@mailwoman/spatial/bbox"
+import { haversine } from "@mailwoman/spatial/geometries/point/distance"
 
 import {
 	type AddressKeyHit,
@@ -18,34 +25,122 @@ import {
 	AddressKeyLookup,
 	type AddressStatementRunner,
 } from "#address/keys/lookup"
+import {
+	type AddressHitDetail,
+	type AddressSourceInfo,
+	rankAddressKeyHits,
+	type RankedAddressResult,
+} from "#address/keys/ranking"
+
+/**
+ * Either an already-open `detail.db` statement runner or a lazy opener invoked only when
+ * multiple candidates need `unit`/`placement` ranking or a region hit needs scope verification.
+ */
+export type DetailRunnerSource = AddressStatementRunner | (() => Promise<AddressStatementRunner | null>) | null
+
+/**
+ * Options for {@linkcode AddressKeyPointLookup}.
+ */
+export interface AddressKeyPointLookupOptions {
+	country: string
+	detail?: DetailRunnerSource
+	rowCap?: number
+	/**
+	 * Optional publisher-rank override (lower numbers rank first).
+	 */
+	sourceRank?: (source: AddressSourceInfo) => number
+}
+
+/**
+ * Full ranked answer returned by {@linkcode AddressKeyPointLookup.findRanked}.
+ */
+export interface AddressKeyPointRankedAnswer extends RankedAddressResult {
+	level: AddressKeyLevel
+	release: string
+	matchedNumber: string
+	numberMatch: NumberMatchKind
+	matchedStreet: string
+	streetMatch: StreetMatchKind
+}
+
+function collectQueryLocalities(query: Parameters<AddressPointLookup["find"]>[0]): string[] {
+	const result: string[] = []
+	const seen = new Set<string>()
+
+	const push = (value: string | null | undefined) => {
+		const trimmed = value?.trim()
+
+		if (!trimmed || seen.has(trimmed)) return
+
+		seen.add(trimmed)
+		result.push(trimmed)
+	}
+
+	push(query.locality)
+
+	for (const value of query.localities ?? []) {
+		push(value)
+	}
+
+	return result
+}
+
+function resolveNearPoint(
+	query: Pick<Parameters<AddressPointLookup["find"]>[0], "near" | "bbox">
+): { lat: number; lon: number } | null {
+	if (query.near) return query.near
+
+	if (!query.bbox) return null
+
+	return {
+		lat: (query.bbox.minLat + query.bbox.maxLat) / 2,
+		lon: (query.bbox.minLon + query.bbox.maxLon) / 2,
+	}
+}
 
 /**
  * An {@link AddressPointLookup} over one region's `lookup.db`.
  *
- * A postcode, locality or subregion key answers with its first row.
+ * A postcode, locality, place, or subregion key answers by ranking every candidate
+ * row under the key (base building over sub-unit, publisher rank from `source`,
+ * `placement` from `detail.db`, then distance to the resolved place) and reporting
+ * all candidates alongside cross-source disagreement.
+ *
  * A region key matches a street and number anywhere in the file.
- *
- * It answers only with a row inside the box the resolver passes around the resolved locality,
- * and only with a row whose record states no postcode and no locality, read from `detail.db`.
- * A row that states either would have matched its own scope, so its place isn't the one the parse states.
- *
- * This is the rule the `address_point` reader applies to its bounding-box scope.
+ * It answers only with rows inside the box the resolver passes around the resolved
+ * locality whose `detail.db` record states no postcode and no locality.
  *
  * With no box, or with no `detail.db` to read, a region key doesn't answer.
  */
 export class AddressKeyPointLookup implements AddressPointLookup {
 	readonly #runner: AddressStatementRunner
-	readonly #detail: AddressStatementRunner | null
+	readonly #detailSource: DetailRunnerSource
 	readonly #lookup: AddressKeyLookup
+	readonly #sourceRank: ((source: AddressSourceInfo) => number) | undefined
 
 	/**
 	 * The `source` table, read once.
 	 * A failed read is retried by the next lookup.
 	 */
-	readonly #sourceNames = memoizeResettable(() =>
+	readonly #sources = memoizeResettable(() =>
 		this.#runner
-			.query<{ source_id: number; name: string }>("SELECT source_id, name FROM source", [])
-			.then((rows) => new Map(rows.map((row) => [Number(row.source_id), String(row.name)])))
+			.query<{ source_id: number; name: string; authority: string | null }>(
+				"SELECT source_id, name, authority FROM source",
+				[]
+			)
+			.then(
+				(rows) =>
+					new Map<number, AddressSourceInfo>(
+						rows.map((row) => [
+							Number(row.source_id),
+							{
+								sourceID: Number(row.source_id),
+								name: String(row.name),
+								authority: row.authority == null ? null : String(row.authority),
+							},
+						])
+					)
+			)
 	)
 
 	/**
@@ -62,25 +157,65 @@ export class AddressKeyPointLookup implements AddressPointLookup {
 		})
 	)
 
-	constructor(runner: AddressStatementRunner, options: { country: string; detail?: AddressStatementRunner | null }) {
+	/**
+	 * Lazily resolves the `detail.db` runner on first need, caching the opened handle.
+	 */
+	readonly #openDetail = memoizeResettable(async (): Promise<AddressStatementRunner | null> => {
+		if (!this.#detailSource) return null
+
+		if (typeof this.#detailSource === "function") {
+			return this.#detailSource()
+		}
+
+		return this.#detailSource
+	})
+
+	constructor(runner: AddressStatementRunner, options: AddressKeyPointLookupOptions) {
 		this.#runner = runner
-		this.#detail = options.detail ?? null
-		this.#lookup = new AddressKeyLookup(runner, { country: options.country })
+		this.#detailSource = options.detail ?? null
+		this.#sourceRank = options.sourceRank
+
+		this.#lookup = new AddressKeyLookup(runner, {
+			country: options.country,
+			...(options.rowCap != null ? { rowCap: options.rowCap } : {}),
+		})
 	}
 
 	/**
-	 * The first region-key row inside `bounds` whose record states no postcode and no locality.
+	 * Every region-key row inside `bounds` whose `detail.db` record states no postcode
+	 * and no locality, paired with the detail rows read for ranking.
 	 */
-	async #unscopedInside(hits: readonly AddressKeyHit[], bounds: LatLonBounds): Promise<AddressKeyHit | undefined> {
-		if (!this.#detail) return undefined
+	async #unscopedInside(
+		hits: readonly AddressKeyHit[],
+		bounds: LatLonBounds
+	): Promise<{ hits: AddressKeyHit[]; details: Map<number, AddressHitDetail> }> {
+		const inside = hits.filter((candidate) => latLonBoundsContain(bounds, candidate.lat, candidate.lon))
 
-		for (const candidate of hits) {
-			if (!latLonBoundsContain(bounds, candidate.lat, candidate.lon)) continue
+		if (!inside.length) return { hits: [], details: new Map() }
 
-			const [row] = await this.#detail.query<{ postcode: string | null; names: string }>(
-				"SELECT postcode, names FROM address WHERE address_id = ?",
-				[candidate.addressID]
-			)
+		const detail = await this.#openDetail()
+
+		if (!detail) return { hits: [], details: new Map() }
+
+		const placeholders = inside.map(() => "?").join(", ")
+
+		const rows = await detail.query<{
+			address_id: number
+			postcode: string | null
+			names: string
+			unit: string | null
+			placement: string | null
+		}>(
+			`SELECT address_id, postcode, names, unit, placement FROM address WHERE address_id IN (${placeholders})`,
+			inside.map((candidate) => candidate.addressID)
+		)
+
+		const rowByID = new Map(rows.map((row) => [Number(row.address_id), row]))
+		const eligible: AddressKeyHit[] = []
+		const details = new Map<number, AddressHitDetail>()
+
+		for (const candidate of inside) {
+			const row = rowByID.get(candidate.addressID)
 
 			if (!row) throw new Error(`detail.db holds no address ${candidate.addressID} for a lookup.db key row`)
 
@@ -88,70 +223,133 @@ export class AddressKeyPointLookup implements AddressPointLookup {
 				(name) => name.level === "locality" || name.level === "dependent_locality"
 			)
 
-			if (!row.postcode && !statesLocality) return candidate
+			if (!row.postcode && !statesLocality) {
+				eligible.push(candidate)
+
+				details.set(candidate.addressID, {
+					addressID: candidate.addressID,
+					unit: row.unit == null ? null : String(row.unit),
+					placement: row.placement == null ? null : String(row.placement),
+				})
+			}
 		}
 
-		return undefined
+		return { hits: eligible, details }
 	}
 
 	/**
-	 * Selects the first hit whose `detail.db` record has no sub-unit (`unit IS NULL OR unit = ''`),
-	 * so a base building beats a sub-unit outbuilding (`FUEL CENTE`, `APT 2`)
-	 * when multiple records share `(scope, street, number)`.
+	 * Reads `unit` and `placement` from `detail.db` in one query when multiple candidates share one key.
+	 *
+	 * On a single-hit scoped match, `detail.db` stays unopened so browser range reads end at `lookup.db`.
 	 */
-	async #preferBaseBuilding(hits: readonly AddressKeyHit[]): Promise<AddressKeyHit | undefined> {
-		const first = hits[0]
+	async #readDetails(hits: readonly AddressKeyHit[]): Promise<Map<number, AddressHitDetail>> {
+		if (hits.length <= 1) return new Map()
 
-		if (!first || hits.length <= 1 || !this.#detail) return first
+		const detail = await this.#openDetail()
+
+		if (!detail) return new Map()
 
 		const placeholders = hits.map(() => "?").join(", ")
 
-		const rows = await this.#detail.query<{ address_id: number }>(
-			`SELECT address_id FROM address WHERE address_id IN (${placeholders}) AND (unit IS NULL OR unit = '')`,
+		const rows = await detail.query<{ address_id: number; unit: string | null; placement: string | null }>(
+			`SELECT address_id, unit, placement FROM address WHERE address_id IN (${placeholders})`,
 			hits.map((hit) => hit.addressID)
 		)
 
-		const baseIDs = new Set(rows.map((row) => Number(row.address_id)))
-
-		return hits.find((hit) => baseIDs.has(hit.addressID)) ?? first
+		return new Map(
+			rows.map((row) => [
+				Number(row.address_id),
+				{
+					addressID: Number(row.address_id),
+					unit: row.unit == null ? null : String(row.unit),
+					placement: row.placement == null ? null : String(row.placement),
+				},
+			])
+		)
 	}
 
-	async find(query: Parameters<AddressPointLookup["find"]>[0]): Promise<AddressPointHit | null> {
+	/**
+	 * Runs the keyed lookup and returns every ranked candidate row with the chosen
+	 * row marked, or `null` when no eligible row answers.
+	 */
+	async findRanked(query: Parameters<AddressPointLookup["find"]>[0]): Promise<AddressKeyPointRankedAnswer | null> {
 		const answer = await this.#lookup.find({
 			street: query.street,
 			number: query.number,
 			postcode: query.postcode ?? null,
-			localities: query.locality ? [query.locality] : [],
+			localities: collectQueryLocalities(query),
+			...(query.placeIDs?.length ? { placeIDs: query.placeIDs } : {}),
 			subregion: query.subregion ?? null,
 		})
 
 		if (!answer) return null
 
-		const hit =
-			answer.level === AddressKeyLevel.Region
-				? query.bbox
-					? await this.#unscopedInside(answer.hits, query.bbox)
-					: undefined
-				: await this.#preferBaseBuilding(answer.hits)
+		let eligibleHits: readonly AddressKeyHit[]
+		let details: Map<number, AddressHitDetail>
 
-		if (!hit) return null
+		if (answer.level === AddressKeyLevel.Region) {
+			if (!query.bbox) return null
 
-		const [sources, release] = await Promise.all([this.#sourceNames(), this.#releaseVersion()])
-		const source = sources.get(hit.sourceID)
+			const scoped = await this.#unscopedInside(answer.hits, query.bbox)
 
-		if (!source) throw new Error(`lookup.db holds a key row of source ${hit.sourceID}, which its source table lacks`)
+			eligibleHits = scoped.hits
+			details = scoped.details
+		} else {
+			eligibleHits = answer.hits
+			details = await this.#readDetails(answer.hits)
+		}
+
+		if (!eligibleHits.length) return null
+
+		const [sources, release] = await Promise.all([this.#sources(), this.#releaseVersion()])
+
+		const ranked = rankAddressKeyHits(eligibleHits, {
+			sources,
+			details,
+			near: resolveNearPoint(query),
+			...(this.#sourceRank ? { sourceRank: this.#sourceRank } : {}),
+		})
 
 		return {
-			lat: hit.lat,
-			lon: hit.lon,
-			source,
+			...ranked,
+			level: answer.level,
 			release,
-			localityNorm: null,
-			postcode: answer.level === AddressKeyLevel.Postcode ? (query.postcode?.trim() ?? null) : null,
 			matchedNumber: answer.matchedNumber,
 			numberMatch: answer.numberMatch,
 			matchedStreet: answer.matchedStreet,
 			streetMatch: answer.streetMatch,
+		}
+	}
+
+	async find(query: Parameters<AddressPointLookup["find"]>[0]): Promise<AddressPointHit | null> {
+		const ranked = await this.findRanked(query)
+
+		if (!ranked) return null
+
+		const { chosen, candidates, sourceDisagreementM } = ranked
+
+		const projectedCandidates: AddressPointCandidate[] = candidates.map((candidate) => ({
+			lat: candidate.hit.lat,
+			lon: candidate.hit.lon,
+			source: candidate.source,
+			placement: candidate.placement,
+			distanceM: candidate.distanceM,
+			chosen: candidate.chosen,
+		}))
+
+		return {
+			lat: chosen.hit.lat,
+			lon: chosen.hit.lon,
+			source: chosen.source,
+			release: ranked.release,
+			localityNorm: null,
+			postcode: ranked.level === AddressKeyLevel.Postcode ? (query.postcode?.trim() ?? null) : null,
+			matchedNumber: ranked.matchedNumber,
+			numberMatch: ranked.numberMatch,
+			matchedStreet: ranked.matchedStreet,
+			streetMatch: ranked.streetMatch,
+			candidates: projectedCandidates,
+			sourceDisagreementM,
 		}
 	}
 
@@ -172,8 +370,8 @@ export class AddressKeyPointLookup implements AddressPointLookup {
 
 		if (!Number.isFinite(spanKm) || spanKm > MAX_STREET_CENTROID_SPAN_KM) return null
 
-		const [sources, release] = await Promise.all([this.#sourceNames(), this.#releaseVersion()])
-		const source = sources.size === 1 ? ([...sources.values()][0] ?? "address-layer") : "address-layer"
+		const [sources, release] = await Promise.all([this.#sources(), this.#releaseVersion()])
+		const source = sources.size === 1 ? ([...sources.values()][0]?.name ?? "address-layer") : "address-layer"
 
 		return {
 			lat: hit.lat,

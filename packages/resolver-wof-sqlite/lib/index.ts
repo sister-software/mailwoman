@@ -141,7 +141,7 @@ export {
 
 export { AddressPointInterpolator } from "#address/point/interpolation"
 export { AddressPointSqliteLookup } from "#address/point"
-export { openAddressLayerLookup } from "#address/keys/open"
+export { isAddressLayerLookupDatabase, openAddressLayerLookup } from "#address/keys/open"
 export { readLatestAddressLayerManifest, readLatestAddressLayerManifests } from "#address/keys/layout"
 
 export {
