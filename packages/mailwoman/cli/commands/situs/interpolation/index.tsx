@@ -1,6 +1,7 @@
 // SPDX-FileCopyrightText: Teffen Ellis and Mailwoman contributors
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
+import { type ClockLike, systemClock } from "@mailwoman/core/api/clock"
 import { dataRootPath } from "@mailwoman/core/data-root"
 import { readLocalJSONFile } from "@mailwoman/core/fs/readers"
 import { pathExists } from "@mailwoman/core/fs/readers/stat"
@@ -11,7 +12,6 @@ import { CommandError } from "@mailwoman/core/scripting/command"
 import { spawnProcessSync } from "@mailwoman/core/scripting/process"
 import { stripANSI } from "@mailwoman/core/strings/terminal"
 import { streamToDisk } from "@mailwoman/core/utils"
-import { sleep } from "@mailwoman/core/utils/sleep"
 import { interpolationDatabasePath } from "@mailwoman/resolver-wof-sqlite/paths"
 import { basename, dirname, PathBuilder, resolvePath, resolvePathBuilder, type PathBuilderLike } from "path-ts"
 import { TextSpliterator } from "spliterator"
@@ -28,10 +28,27 @@ import {
 } from "#cli-kit"
 
 /**
- * The lowest HTTP status that a download retries.
- * Client errors are not retried.
+ * HTTP status indicating rate limiting from census.gov.
  */
-const HTTP_SERVER_ERROR_MIN = 500
+const HTTP_TOO_MANY_REQUESTS = 429
+
+/**
+ * Default parallel transfer limit for TIGER EDGES downloads.
+ *
+ * At 12 concurrent requests census.gov answered HTTP 429 for 2,911 of 3,144 counties.
+ * At 2 concurrent requests all 3,144 counties downloaded with zero failures.
+ */
+const DEFAULT_CONCURRENCY = 2
+
+/**
+ * Default retry budget for one TIGER EDGES archive transfer, including the initial request.
+ */
+const TIGER_DOWNLOAD_MAX_ATTEMPTS = 5
+
+/**
+ * Base delay in milliseconds for exponential backoff when census.gov omits `Retry-After`.
+ */
+const TIGER_DOWNLOAD_BASE_DELAY_MS = 2000
 
 /**
  * The number of failed GEOIDs printed before the list is truncated.
@@ -59,7 +76,12 @@ export const spec = {
 		release: { type: "string", default: "TIGER2023", description: "TIGER vintage" },
 		states: { type: "string", description: "Comma-separated states" },
 		"top-counties": { type: "number", validate: positiveInteger, description: "Most-populated county limit" },
-		concurrency: { type: "number", default: 12, validate: positiveInteger, description: "Parallel downloads" },
+		concurrency: {
+			type: "number",
+			default: DEFAULT_CONCURRENCY,
+			validate: positiveInteger,
+			description: "Parallel downloads",
+		},
 		force: { type: "boolean", default: false, description: "Rebuild existing databases" },
 		"download-only": { type: "boolean", default: false, description: "Only download and unpack" },
 		"build-only": { type: "boolean", default: false, description: "Only build existing downloads" },
@@ -154,28 +176,52 @@ async function fetchText(url: string): Promise<string> {
 }
 
 /**
- * Downloads a URL to a file, retrying on server and network errors.
+ * Options for {@linkcode downloadFile}.
  */
-async function downloadFile(url: string, dest: PathBuilderLike, retries = 3): Promise<void> {
-	// oxlint-disable-next-line eslint/no-unreachable-loop -- the catch falls through to the next attempt when the error is retryable
-	for (let attempt = 1; attempt <= retries; attempt++) {
-		try {
-			await streamToDisk({ url, destination: dest, context: "situs interpolation" })
+export interface DownloadFileOptions {
+	maxAttempts?: number
+	baseDelayMs?: number
+	maxDelayMs?: number
+	clock?: ClockLike
+	random?: () => number
+	onRateLimit?: (delayMs: number) => void
+	log?: (message: string) => void
+}
 
-			return
-		} catch (error) {
+/**
+ * Downloads a URL to a file, retrying HTTP 429, 408, 5xx, and transport errors.
+ *
+ * Honors `Retry-After` (delta-seconds or HTTP-date) when present.
+ * Falls back to bounded exponential backoff with equal jitter when absent.
+ */
+export async function downloadFile(
+	url: string,
+	dest: PathBuilderLike,
+	options: DownloadFileOptions = {}
+): Promise<void> {
+	const log = options.log ?? console.error
+
+	await streamToDisk({
+		url,
+		destination: dest,
+		context: "situs interpolation",
+		retry: {
+			maxAttempts: options.maxAttempts ?? TIGER_DOWNLOAD_MAX_ATTEMPTS,
+			baseDelayMs: options.baseDelayMs ?? TIGER_DOWNLOAD_BASE_DELAY_MS,
+			...(options.maxDelayMs != null ? { maxDelayMs: options.maxDelayMs } : {}),
+		},
+		...(options.clock ? { clock: options.clock } : {}),
+		...(options.random ? { random: options.random } : {}),
+		onRetry: ({ attempt, maxAttempts, delayMs, status, error }) => {
 			const message = error instanceof Error ? error.message : String(error)
-			const status = message.match(/HTTP (\d+)/)?.[1]
-			const retryable = !status || Number(status) >= HTTP_SERVER_ERROR_MIN
 
-			if (!retryable || attempt === retries) throw error
-			const delay = attempt * 2000
+			if (status === HTTP_TOO_MANY_REQUESTS) {
+				options.onRateLimit?.(delayMs)
+			}
 
-			console.error(`  [retry ${attempt}/${retries}] ${basename(dest)}: ${message} — waiting ${delay}ms`)
-
-			await sleep(delay)
-		}
-	}
+			log(`  [retry ${attempt}/${maxAttempts}] ${basename(dest)}: ${message} — waiting ${delayMs}ms`)
+		},
+	})
 }
 
 /**
@@ -192,25 +238,60 @@ async function extractEdgesZip(zipPath: PathBuilderLike, destDir: PathBuilderLik
 	await extractZipEntries(zipPath, destDir, { selector: SHAPEFILE_MEMBERS, flatten: true })
 }
 
-interface DownloadTask {
+export interface DownloadTask {
 	geoid: string
 	zipURL: string
 	zipPath: PathBuilder
 }
 
 /**
- * Downloads and unpacks county archives with at most `concurrency` transfers in flight.
+ * Options for {@linkcode downloadParallel}.
  */
-async function downloadParallel(
+export interface DownloadParallelOptions extends DownloadFileOptions {
+	extract?: (zipPath: PathBuilderLike, destDir: PathBuilderLike) => Promise<void>
+}
+
+/**
+ * Downloads and unpacks county archives with at most `concurrency` transfers in flight.
+ *
+ * When any worker receives HTTP 429, every worker waits until that host cooldown expires
+ * before starting the next county transfer.
+ */
+export async function downloadParallel(
 	tasks: DownloadTask[],
 	concurrency: number,
 	edgesDir: PathBuilder,
-	vintage: number
+	vintage: number,
+	options: DownloadParallelOptions = {}
 ): Promise<{ downloaded: number; skipped: number; failed: string[] }> {
+	const clock = options.clock ?? systemClock
+	const extract = options.extract ?? extractEdgesZip
+	const log = options.log ?? console.error
 	let downloaded = 0
 	let skipped = 0
 	const failed: string[] = []
 	let idx = 0
+	let hostCooldownUntil = 0
+
+	const recordRateLimit = (delayMs: number) => {
+		const deadline = clock.now() + delayMs
+
+		if (deadline > hostCooldownUntil) {
+			hostCooldownUntil = deadline
+		}
+
+		options.onRateLimit?.(delayMs)
+	}
+
+	const waitForHostCooldown = async () => {
+		for (;;) {
+			const remaining = hostCooldownUntil - clock.now()
+
+			if (remaining <= 0) return
+
+			await clock.sleep(remaining)
+		}
+	}
 
 	async function worker() {
 		while (idx < tasks.length) {
@@ -227,25 +308,31 @@ async function downloadParallel(
 			// An archive without its shapefile is left from an interrupted run, so it only needs unpacking.
 			if (await pathExists(task.zipPath)) {
 				try {
-					await extractEdgesZip(task.zipPath, edgesDir)
+					await extract(task.zipPath, edgesDir)
 
 					skipped++
 
 					continue
 				} catch (error) {
-					console.error(
-						`  [warn] re-extract failed for ${task.geoid}: ${error instanceof Error ? error.message : error}`
-					)
+					log(`  [warn] re-extract failed for ${task.geoid}: ${error instanceof Error ? error.message : error}`)
 				}
 			}
 
 			try {
-				await downloadFile(task.zipURL, task.zipPath)
-				await extractEdgesZip(task.zipPath, edgesDir)
+				await waitForHostCooldown()
+
+				await downloadFile(task.zipURL, task.zipPath, {
+					...options,
+					clock,
+					log,
+					onRateLimit: recordRateLimit,
+				})
+
+				await extract(task.zipPath, edgesDir)
 
 				downloaded++
 			} catch (error) {
-				console.error(`  [fail] ${task.geoid}: ${error instanceof Error ? error.message : error}`)
+				log(`  [fail] ${task.geoid}: ${error instanceof Error ? error.message : error}`)
 
 				failed.push(task.geoid)
 			}
@@ -261,6 +348,7 @@ interface DatabaseBuildResult {
 	wallMs: number
 	segments: number
 	counties: number
+	failed?: boolean
 }
 
 /**
@@ -313,9 +401,16 @@ async function buildStateDatabase(
 
 	if (result.status !== 0) {
 		console.error(`  [fail] ${stateAbbr}: situs interpolation-database exited ${result.status}`)
-		console.error(stripANSI(result.stderr ?? "").trim())
 
-		return { wallMs, segments: 0, counties: 0 }
+		const detail = [stripANSI(result.stdout ?? "").trim(), stripANSI(result.stderr ?? "").trim()]
+			.filter((line) => line.length > 0)
+			.join("\n")
+
+		if (detail) {
+			console.error(detail)
+		}
+
+		return { wallMs, segments: 0, counties: 0, failed: true }
 	}
 
 	// The segment count appears on stdout and the county count on stderr.
@@ -351,6 +446,7 @@ interface StateResult {
 	segments: number
 	wallMs: number
 	skipped?: boolean
+	failed?: boolean
 }
 
 const SitusInterpolation: CommandComponent<typeof spec> = ({ options }) => {
@@ -467,6 +563,7 @@ const SitusInterpolation: CommandComponent<typeof spec> = ({ options }) => {
 		const wallStart = Date.now()
 		let totalSegments = 0
 		let builtStates = 0
+		const failedStates: string[] = []
 		const stateResults: StateResult[] = []
 
 		for (const abbr of availableStates) {
@@ -476,6 +573,15 @@ const SitusInterpolation: CommandComponent<typeof spec> = ({ options }) => {
 
 			if (!result) {
 				stateResults.push({ state: abbr, counties: 0, segments: 0, wallMs: 0, skipped: true })
+
+				continue
+			}
+
+			if (result.failed) {
+				failedStates.push(abbr)
+				stateResults.push({ state: abbr, counties: 0, segments: 0, wallMs: result.wallMs, failed: true })
+
+				console.error("")
 
 				continue
 			}
@@ -498,6 +604,12 @@ const SitusInterpolation: CommandComponent<typeof spec> = ({ options }) => {
 			console.error("")
 		}
 
+		if (failedStates.length) {
+			throw new CommandError(
+				`Interpolation database build failed for ${failedStates.length} state(s): ${failedStates.join(", ")}`
+			)
+		}
+
 		const totalWallMs = Date.now() - wallStart
 
 		const lines = [
@@ -511,6 +623,8 @@ const SitusInterpolation: CommandComponent<typeof spec> = ({ options }) => {
 		for (const r of stateResults) {
 			if (r.skipped) {
 				lines.push(`  ${r.state}: SKIPPED (already built)`)
+			} else if (r.failed) {
+				lines.push(`  ${r.state}: FAILED`)
 			} else {
 				lines.push(
 					`  ${r.state}: ${r.counties} counties · ${r.segments.toLocaleString()} segments · ${(r.wallMs / 1000).toFixed(1)}s`

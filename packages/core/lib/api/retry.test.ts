@@ -9,6 +9,7 @@ import { AxiosError, type InternalAxiosRequestConfig } from "axios"
 import { describe, expect, it } from "vitest"
 
 import {
+	boundedBackoffDelayMs,
 	classifyAxiosFailure,
 	DEFAULT_BASE_RETRY_DELAY_MS,
 	DEFAULT_MAX_ATTEMPTS,
@@ -51,6 +52,14 @@ describe("parseRetryAfterMs", () => {
 	it("falls back to the LONG ceiling when the header is present but unparseable", () => {
 		expect(parseRetryAfterMs("not-a-valid-value")).toBe(MAX_RETRY_AFTER_MS)
 		expect(parseRetryAfterMs("Tue, 99 Xyz 2026 99:99:99 GMT")).toBe(MAX_RETRY_AFTER_MS)
+	})
+
+	it("parses the HTTP-date form against an explicit reference timestamp", () => {
+		const now = Date.parse("Sat, 05 Dec 2026 18:00:00 GMT")
+
+		expect(parseRetryAfterMs("Sat, 05 Dec 2026 18:00:12 GMT", now)).toBe(12_000)
+		expect(parseRetryAfterMs("Sat, 05 Dec 2026 17:59:50 GMT", now)).toBe(0)
+		expect(parseRetryAfterMs("Sat, 05 Dec 2026 19:00:00 GMT", now)).toBe(MAX_RETRY_AFTER_MS)
 	})
 
 	// The delay-seconds form accepts only plain digits.
@@ -147,5 +156,24 @@ describe("resolveRetryPolicy / retryDelayMs", () => {
 		expect(retryDelayMs(3, noHeader, policy)).toBe(2000)
 
 		expect(retryDelayMs(1, { retryable: true, retryAfterMs: 7000 }, policy)).toBe(7000)
+	})
+})
+
+describe("boundedBackoffDelayMs", () => {
+	it("honors Retry-After directly when present and clamps it to the ceiling", () => {
+		expect(boundedBackoffDelayMs(1, 0, { baseDelayMs: 2000, maxDelayMs: 10_000 })).toBe(0)
+		expect(boundedBackoffDelayMs(1, 7500, { baseDelayMs: 2000, maxDelayMs: 10_000 })).toBe(7500)
+		expect(boundedBackoffDelayMs(1, 30_000, { baseDelayMs: 2000, maxDelayMs: 10_000 })).toBe(10_000)
+	})
+
+	it("grows exponentially, caps at maxDelayMs, and applies equal jitter in [0.5 * cap, cap]", () => {
+		expect(boundedBackoffDelayMs(1, null, { baseDelayMs: 2000, maxDelayMs: 10_000, random: () => 0 })).toBe(1000)
+		expect(boundedBackoffDelayMs(1, null, { baseDelayMs: 2000, maxDelayMs: 10_000, random: () => 0.5 })).toBe(1500)
+		expect(boundedBackoffDelayMs(1, null, { baseDelayMs: 2000, maxDelayMs: 10_000, random: () => 1 })).toBe(2000)
+
+		expect(boundedBackoffDelayMs(2, null, { baseDelayMs: 2000, maxDelayMs: 10_000, random: () => 1 })).toBe(4000)
+		expect(boundedBackoffDelayMs(3, null, { baseDelayMs: 2000, maxDelayMs: 10_000, random: () => 1 })).toBe(8000)
+		expect(boundedBackoffDelayMs(4, null, { baseDelayMs: 2000, maxDelayMs: 10_000, random: () => 1 })).toBe(10_000)
+		expect(boundedBackoffDelayMs(4, null, { baseDelayMs: 2000, maxDelayMs: 10_000, random: () => 0 })).toBe(5000)
 	})
 })

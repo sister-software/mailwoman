@@ -7,12 +7,13 @@
 
 import { afterEach, describe, expect, it, vi } from "vitest"
 
+import { createFakeClock } from "#api/test/clocks"
 import { createHash } from "#crypto/hash"
 import { readLocalTextFile } from "#fs/readers"
 import { pathExists } from "#fs/readers/stat"
 import { temporaryDirectory } from "#fs/temporary"
 import { writeLocalTextFile } from "#fs/writers"
-import { ResumeRefusedError, streamToDisk } from "#utils/stream-to-disk"
+import { ResumeRefusedError, StreamHTTPStatusError, streamToDisk, type StreamRetryEvent } from "#utils/stream-to-disk"
 
 const CHUNKS = ["first chunk ", "second chunk ", "third chunk"]
 const LAST_MODIFIED = "Fri, 02 Oct 2026 22:13:30 GMT"
@@ -191,5 +192,172 @@ describe("streamToDisk", () => {
 
 		await expect(readLocalTextFile(partialPath)).resolves.toBe("first ")
 		await expect(pathExists(destination)).resolves.toBe(false)
+	})
+
+	it("preserves HTTP status and Retry-After on StreamHTTPStatusError", async () => {
+		vi.stubGlobal("fetch", async () => new Response("slow down", { status: 429, headers: { "retry-after": "15" } }))
+		await using scratch = await temporaryDirectory()
+		const destination = scratch.path("throttled.bin")
+
+		const error = await streamToDisk({ url: "https://example.test/file", destination, context: "test" }).catch(
+			(caught: unknown) => caught
+		)
+
+		expect(error).toBeInstanceOf(StreamHTTPStatusError)
+		expect((error as StreamHTTPStatusError).status).toBe(429)
+		expect((error as StreamHTTPStatusError).retryAfter).toBe("15")
+	})
+
+	it("retries HTTP 429 honoring delta-seconds Retry-After and writes the recovered body", async () => {
+		const responses = [
+			new Response("rate limited", { status: 429, headers: { "retry-after": "7" } }),
+			chunkedResponse(),
+		]
+
+		let calls = 0
+
+		vi.stubGlobal("fetch", async () => responses[calls++]!)
+
+		const clock = createFakeClock(1000)
+		const retryEvents: StreamRetryEvent[] = []
+		await using scratch = await temporaryDirectory()
+		const destination = scratch.path("recovered.bin")
+
+		const bytes = await streamToDisk({
+			url: "https://example.test/file",
+			destination,
+			context: "test",
+			retry: { maxAttempts: 3, baseDelayMs: 2000 },
+			clock,
+			onRetry: (event) => retryEvents.push(event),
+		})
+
+		expect(calls).toBe(2)
+		expect(clock.sleepCalls).toEqual([7000])
+		expect(retryEvents).toHaveLength(1)
+		expect(retryEvents[0]).toMatchObject({ attempt: 1, maxAttempts: 3, delayMs: 7000, status: 429 })
+		expect(bytes).toBe(CHUNKS.join("").length)
+		await expect(readLocalTextFile(destination)).resolves.toBe(CHUNKS.join(""))
+	})
+
+	it("retries HTTP 429 honoring HTTP-date Retry-After against the injected clock", async () => {
+		const startAt = Date.parse("Sat, 05 Dec 2026 18:00:00 GMT")
+		const retryAt = "Sat, 05 Dec 2026 18:00:12 GMT"
+
+		const responses = [
+			new Response("rate limited", { status: 429, headers: { "retry-after": retryAt } }),
+			chunkedResponse(),
+		]
+
+		let calls = 0
+
+		vi.stubGlobal("fetch", async () => responses[calls++]!)
+
+		const clock = createFakeClock(startAt)
+		await using scratch = await temporaryDirectory()
+		const destination = scratch.path("http-date.bin")
+
+		await streamToDisk({
+			url: "https://example.test/file",
+			destination,
+			context: "test",
+			retry: { maxAttempts: 3, baseDelayMs: 2000 },
+			clock,
+		})
+
+		expect(calls).toBe(2)
+		expect(clock.sleepCalls).toEqual([12_000])
+		await expect(readLocalTextFile(destination)).resolves.toBe(CHUNKS.join(""))
+	})
+
+	it("uses bounded exponential backoff with jitter when 429 omits Retry-After", async () => {
+		const responses = [
+			new Response("rate limited", { status: 429 }),
+			new Response("rate limited", { status: 429 }),
+			new Response("rate limited", { status: 429 }),
+			chunkedResponse(),
+		]
+
+		let calls = 0
+
+		vi.stubGlobal("fetch", async () => responses[calls++]!)
+
+		const clock = createFakeClock()
+		await using scratch = await temporaryDirectory()
+		const destination = scratch.path("backoff.bin")
+
+		await streamToDisk({
+			url: "https://example.test/file",
+			destination,
+			context: "test",
+			retry: { maxAttempts: 5, baseDelayMs: 2000, maxDelayMs: 5000 },
+			clock,
+			random: () => 0.5,
+		})
+
+		// Attempt 1 sleeps 1500 ms (2000 * 0.75).
+		// Attempt 2 sleeps 3000 ms (4000 * 0.75).
+		// Attempt 3 caps at 5000 ms and sleeps 3750 ms (5000 * 0.75).
+		expect(calls).toBe(4)
+		expect(clock.sleepCalls).toEqual([1500, 3000, 3750])
+		await expect(readLocalTextFile(destination)).resolves.toBe(CHUNKS.join(""))
+	})
+
+	it("retries transport failures and 5xx statuses, and throws after maxAttempts are exhausted", async () => {
+		let calls = 0
+
+		vi.stubGlobal("fetch", async () => {
+			calls++
+
+			if (calls === 1) throw new TypeError("fetch failed")
+
+			return new Response("too many requests", { status: 429, headers: { "retry-after": "2" } })
+		})
+
+		const clock = createFakeClock()
+		await using scratch = await temporaryDirectory()
+		const destination = scratch.path("exhausted.bin")
+
+		const error = await streamToDisk({
+			url: "https://example.test/file",
+			destination,
+			context: "test",
+			retry: { maxAttempts: 3, baseDelayMs: 1000 },
+			clock,
+			random: () => 1,
+		}).catch((caught: unknown) => caught)
+
+		expect(calls).toBe(3)
+		expect(clock.sleepCalls).toEqual([1000, 2000])
+		expect(error).toBeInstanceOf(StreamHTTPStatusError)
+		expect((error as StreamHTTPStatusError).status).toBe(429)
+		await expect(pathExists(destination)).resolves.toBe(false)
+		await expect(pathExists(`${destination}.part`)).resolves.toBe(false)
+	})
+
+	it("does not retry non-transient 4xx statuses even when Retry-After is present", async () => {
+		let calls = 0
+
+		vi.stubGlobal("fetch", async () => {
+			calls++
+
+			return new Response("forbidden", { status: 403, headers: { "retry-after": "1" } })
+		})
+
+		const clock = createFakeClock()
+		await using scratch = await temporaryDirectory()
+
+		await expect(
+			streamToDisk({
+				url: "https://example.test/file",
+				destination: scratch.path("forbidden.bin"),
+				context: "test",
+				retry: { maxAttempts: 4, baseDelayMs: 1000 },
+				clock,
+			})
+		).rejects.toBeInstanceOf(StreamHTTPStatusError)
+
+		expect(calls).toBe(1)
+		expect(clock.sleepCalls).toEqual([])
 	})
 })
