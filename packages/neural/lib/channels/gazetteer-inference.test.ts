@@ -13,7 +13,15 @@
 
 import { describe, expect, it } from "vitest"
 
-import { buildGazetteerFeatures, gazetteerCharPaint, parseGazetteerLexicon } from "#channels/gazetteer-inference"
+import {
+	binaryLexiconPathFor,
+	buildGazetteerFeatures,
+	gazetteerCharPaint,
+	isGazetteerLexiconBinary,
+	parseGazetteerLexicon,
+	parseGazetteerLexiconBinary,
+	serializeGazetteerLexiconBinary,
+} from "#channels/gazetteer-inference"
 import type { TokenizedPiece } from "#input/tokenizer"
 
 const BITS = { country: 1, region: 2, po_box: 4, cedex: 8, homograph: 16 }
@@ -119,5 +127,52 @@ describe("gazetteer matcher parity", () => {
 		expect(features[2]).toEqual([1, 1, 0, 0, 1])
 		expect(features[3]).toEqual([1, 1, 0, 0, 1])
 		expect(confidence[2]).toBe(1)
+	})
+
+	it("GLX1 binary serialization produces byte-identical gazetteerCharPaint and feature outputs", () => {
+		const binary = serializeGazetteerLexiconBinary(LEXICON)
+		expect(isGazetteerLexiconBinary(binary)).toBe(true)
+		expect(isGazetteerLexiconBinary(new Uint8Array([1, 2, 3]))).toBe(false)
+		expect(binaryLexiconPathFor("locality-surface-lexicon-v7.json")).toBe("locality-surface-lexicon-v7.bin")
+		expect(binaryLexiconPathFor("locality-surface-lexicon-v7.bin")).toBeNull()
+
+		const restored = parseGazetteerLexiconBinary(binary)
+		expect(restored.featureDim).toBe(LEXICON.featureDim)
+		expect(restored.slots).toEqual(LEXICON.slots)
+		expect(restored.bits).toEqual(LEXICON.bits)
+		expect(restored.maxNgram).toBe(LEXICON.maxNgram)
+		expect(restored.digitGuard).toBe(LEXICON.digitGuard)
+
+		const samples = [
+			"291 Hill Road, Atlanta, Georgia 30601",
+			"772 Main Street, Tbilisi, Georgia",
+			"Los Angeles, CA 90012",
+			"turn left in paris",
+			"San Jose, Costa Rica",
+			"Dili, Timor-Leste",
+			"PO Box 1234, Springfield",
+			"75008 PARIS CEDEX 02",
+			"New York, NY 10001, United States",
+		]
+
+		for (const sample of samples) {
+			expect(gazetteerCharPaint(sample, restored)).toEqual(gazetteerCharPaint(sample, LEXICON))
+		}
+
+		// Also check digitGuard = true survives GLX1 round-trip.
+		const guarded = parseGazetteerLexicon({
+			feature_dim: 2,
+			slots: ["locality", "locality_homograph"],
+			bits: { locality: 1, locality_homograph: 2 },
+			max_ngram: 2,
+			rules: { digit_guard: true },
+			entries: { paris: 3, "san francisco": 1 },
+			code_entries: {},
+		})
+
+		const guardedRestored = parseGazetteerLexiconBinary(serializeGazetteerLexiconBinary(guarded))
+		expect(guardedRestored.digitGuard).toBe(true)
+		expect(gazetteerCharPaint("12 Paris", guardedRestored)).toEqual(gazetteerCharPaint("12 Paris", guarded))
+		expect(gazetteerCharPaint("San Francisco", guardedRestored)).toEqual(gazetteerCharPaint("San Francisco", guarded))
 	})
 })

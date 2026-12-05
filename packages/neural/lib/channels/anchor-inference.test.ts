@@ -9,7 +9,11 @@
  *   The pinned vectors fail if the TypeScript implementation drifts.
  */
 import { mulberry32 } from "@mailwoman/core/math/random"
-import { PostcodeBinaryLookup, serializePostcodeBinary } from "@mailwoman/postcode/binary-resolver"
+import {
+	aggregateGBSectorEntries,
+	PostcodeBinaryLookup,
+	serializePostcodeBinary,
+} from "@mailwoman/postcode/binary-resolver"
 import { describe, expect, it } from "vitest"
 
 import {
@@ -64,6 +68,34 @@ describe("BinaryAnchorLookup", () => {
 			expect(lookup.get(key)).toBe(reference.get(key))
 			expect(lookup.has(key)).toBe(reference.has(key))
 		}
+	})
+
+	it("falls back from a GB unit postcode to its sector key in a sector-aggregated GB binary", () => {
+		const sectorEntries = aggregateGBSectorEntries([
+			{ postcode: "SW1A1AA", country: "GB", lat: 51.501, lon: -0.142 },
+			{ postcode: "SW1A1AB", country: "GB", lat: 51.503, lon: -0.14 },
+			{ postcode: "SW1A", country: "GB", lat: 51.505, lon: -0.132 },
+		])
+
+		const lookup = new BinaryAnchorLookup([new PostcodeBinaryLookup(serializePostcodeBinary(sectorEntries))])
+
+		// Direct unit key misses exact match, then resolves via sector SW1A1.
+		expect(lookup.has("SW1A1ZZ")).toBe(true)
+		const entry = lookup.get("SW1A1ZZ")!
+		expect(entry.posterior).toEqual({ GB: 1 })
+		expect(entry.lat).toBeCloseTo(51.502, 2)
+		expect(entry.lon).toBeCloseTo(-0.141, 2)
+
+		// Unknown sector in a known outward falls through to outward in anchoredPostcodeSpans.
+		const spans = anchoredPostcodeSpans("10 Downing Street, London SW1A 9ZZ", lookup, "shaped")
+		expect(spans).toHaveLength(1)
+		expect(spans[0]!.key).toBe("SW1A")
+		expect(spans[0]!.entry.lat).toBeCloseTo(51.505, 2)
+
+		// Known sector paints full unit span in shaped mode.
+		const sectorSpans = anchoredPostcodeSpans("Buckingham Palace, London SW1A 1AA", lookup, "shaped")
+		expect(sectorSpans).toHaveLength(1)
+		expect(sectorSpans[0]!.entry.lat).toBeCloseTo(51.502, 2)
 	})
 })
 

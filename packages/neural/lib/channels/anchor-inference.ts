@@ -12,7 +12,7 @@
 import { UK_POSTCODE_PATTERN } from "@mailwoman/codex/gb"
 import type { AnchorRegionLookupLike } from "@mailwoman/core/pipeline"
 import { stringifyJSON } from "@mailwoman/core/values/json"
-import type { PostcodeBinaryGroup, PostcodeBinaryLookup } from "@mailwoman/postcode/binary-resolver"
+import { gbSectorKey, type PostcodeBinaryGroup, type PostcodeBinaryLookup } from "@mailwoman/postcode/binary-resolver"
 import { findPostcodeSpans } from "@mailwoman/postcode/postal-spans"
 import type { PathBuilderLike } from "path-ts"
 
@@ -203,10 +203,42 @@ export class BinaryAnchorLookup implements AnchorLookup {
 	get(postcode: string): AnchorEntry | undefined {
 		if (!isBinaryKey(postcode)) return undefined
 
+		const exact = this.#lookupExact(postcode)
+
+		if (exact) return exact
+
+		// A sector-aggregated GB anchor binary stores outward+sector keys (`SW1A1`) rather than
+		// 1.75M unit keys (`SW1A1AA`); fall back to the GB sector key restricted to GB places.
+		const sectorKey = gbSectorKey(postcode)
+
+		if (sectorKey) {
+			return this.#lookupExact(sectorKey, "GB")
+		}
+
+		return undefined
+	}
+
+	has(postcode: string): boolean {
+		if (!isBinaryKey(postcode)) return false
+
+		if (this.#resolvers.some((resolver) => resolver.lookup(postcode).length > 0)) return true
+
+		const sectorKey = gbSectorKey(postcode)
+
+		if (!sectorKey) return false
+
+		return this.#resolvers.some((resolver) =>
+			// country-branch: Great Britain is the only postcode binary aggregated to outward+sector keys. A generic sector-granularity table in codex would replace this.
+			resolver.lookup(sectorKey).some((place) => place.country === "GB")
+		)
+	}
+
+	#lookupExact(postcode: string, requiredCountry?: string): AnchorEntry | undefined {
 		let merged: AnchorEntry | undefined
 
 		for (const resolver of this.#resolvers) {
-			const places = resolver.lookup(postcode)
+			const rawPlaces = resolver.lookup(postcode)
+			const places = requiredCountry ? rawPlaces.filter((place) => place.country === requiredCountry) : rawPlaces
 
 			if (!places.length) continue
 
@@ -220,10 +252,6 @@ export class BinaryAnchorLookup implements AnchorLookup {
 		}
 
 		return merged
-	}
-
-	has(postcode: string): boolean {
-		return isBinaryKey(postcode) && this.#resolvers.some((resolver) => resolver.lookup(postcode).length > 0)
 	}
 
 	/**
@@ -456,11 +484,24 @@ export function anchoredPostcodeSpans(
 			let key = anchorKey(text.slice(match.start, match.end))
 			let entry = resolve(key)
 
-			// An unknown GB unit still anchors from its outward district, painting the whole unit span
-			// so the painted extent matches what a known unit would have produced.
+			// An unknown GB unit falls back to its sector (`SW1A1`) and then outward district (`SW1A`),
+			// painting the whole unit span so the painted extent matches what a known unit would have produced.
 			if (!entry && UK_POSTCODE_PATTERN.test(key)) {
-				key = key.slice(0, -GB_INWARD_LENGTH)
-				entry = resolve(key)
+				const sectorKey = gbSectorKey(key)
+
+				if (sectorKey) {
+					const sectorEntry = resolve(sectorKey)
+
+					if (sectorEntry) {
+						key = sectorKey
+						entry = sectorEntry
+					}
+				}
+
+				if (!entry) {
+					key = key.slice(0, -GB_INWARD_LENGTH)
+					entry = resolve(key)
+				}
 			}
 
 			// The `postal` candidates overlap and arrive in the order they compete,

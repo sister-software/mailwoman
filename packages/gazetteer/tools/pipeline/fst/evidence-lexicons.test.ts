@@ -10,7 +10,12 @@
  */
 
 import { tempRootPath } from "@mailwoman/core/data-root"
-import { readLocalJSONFile } from "@mailwoman/core/fs/readers"
+import { readLocalBuffer, readLocalJSONFile } from "@mailwoman/core/fs/readers"
+import {
+	gazetteerCharPaint,
+	parseGazetteerLexicon,
+	parseGazetteerLexiconBinary,
+} from "@mailwoman/neural/channels/gazetteer-inference"
 import { describe, expect, it } from "vitest"
 
 import { loadDegenerateSurfaces } from "#tools/pipeline/fst"
@@ -231,6 +236,27 @@ describe("street-type lexicon build", () => {
 		// US state abbreviations must remain excluded from code_entries (for example AL, CT, PA, WY).
 		for (const state of ["AL", "CT", "KY", "MT", "PA", "PR", "WY"]) {
 			expect(j.code_entries[state], state).toBeUndefined()
+		}
+	})
+
+	it("emits a sibling GLX1 .bin lexicon matching the JSON lexicon byte-for-byte in gazetteerCharPaint", async () => {
+		const tmp = tempRootPath("street-type-lexicon-binary-test.json")
+		const built = await buildStreetTypeLexicon({ output: tmp })
+
+		expect(built.binaryPath).toBe(tmp.toString().replace(/\.json$/, ".bin"))
+
+		const fromJSON = parseGazetteerLexicon(await readLocalJSONFile<Parameters<typeof parseGazetteerLexicon>[0]>(tmp))
+
+		const fromBinary = parseGazetteerLexiconBinary(new Uint8Array(await readLocalBuffer(built.binaryPath!)))
+
+		for (const text of [
+			"12 Rue de Rivoli, Paris",
+			"Main Rd, London",
+			"Calle Mayor 5, Madrid",
+			"Via Roma 10, Milano",
+			"100 N Main AVE",
+		]) {
+			expect(gazetteerCharPaint(text, fromBinary)).toEqual(gazetteerCharPaint(text, fromJSON))
 		}
 	})
 })

@@ -544,15 +544,29 @@ async function resolveFromPackageDir(
 	const country = locale.split("-")[1] ?? ""
 	const anchorLookupPath = await resolveAnchorLookupSibling(packageDir, country)
 
+	const gazetteerBinaryCandidate = resolvePath(packageDir, "anchor-lexicon-v1.bin")
 	const gazetteerCandidate = resolvePath(packageDir, "anchor-lexicon-v1.json")
 
 	const gazetteerLexiconPath =
-		opts.tier === "pocket" ? undefined : (await pathExists(gazetteerCandidate)) ? gazetteerCandidate : null
+		opts.tier === "pocket"
+			? undefined
+			: (await pathExists(gazetteerBinaryCandidate))
+				? gazetteerBinaryCandidate
+				: (await pathExists(gazetteerCandidate))
+					? gazetteerCandidate
+					: null
 
+	const countryBinaryCandidate = resolvePath(packageDir, "country-surface-lexicon-v1.bin")
 	const countryCandidate = resolvePath(packageDir, "country-surface-lexicon-v1.json")
 
 	const countryLexiconPath =
-		opts.tier === "pocket" ? undefined : (await pathExists(countryCandidate)) ? countryCandidate : null
+		opts.tier === "pocket"
+			? undefined
+			: (await pathExists(countryBinaryCandidate))
+				? countryBinaryCandidate
+				: (await pathExists(countryCandidate))
+					? countryCandidate
+					: null
 
 	const streetTypeLexiconPath =
 		opts.tier === "pocket" ? undefined : await resolveEvidenceLexicon("street_type", packageDir, modelCardPath ?? null)

@@ -40,4 +40,32 @@ describe("resolveWeights — a dangling evidence-lexicon link", () => {
 		await expect(resolving).rejects.toThrow(removedCheckout.toString())
 		await expect(resolving).rejects.not.toThrow(/MISMATCH/)
 	})
+
+	it("prefers a sibling .bin lexicon over .json when present in the overlay", async () => {
+		const root = fixtures.use(await temporaryDirectory("mw-binary-lexicon-")).path
+		const overlay = root(ABSENT)
+
+		await makeDirectories(overlay)
+		await writeLocalFile("onnx", overlay("model.onnx"))
+		await writeLocalFile("sp", overlay("tokenizer.model"))
+
+		await writeLocalFile(
+			stringifyJSON({
+				requires: {
+					street_type: { required: true, lexicon: "street-type-lexicon-v4.json" },
+					locality_surface: { required: true, lexicon: "locality-surface-lexicon-v7.json" },
+				},
+			}),
+			overlay("model-card.json")
+		)
+
+		await writeLocalFile("{}", overlay("street-type-lexicon-v4.json"))
+		await writeLocalFile("GLX1", overlay("street-type-lexicon-v4.bin"))
+		await writeLocalFile("{}", overlay("locality-surface-lexicon-v7.json"))
+
+		const resolved = await resolveWeights({ locale: ABSENT, overlayRoot: root })
+
+		expect(resolved.streetTypeLexiconPath).toBe(overlay("street-type-lexicon-v4.bin").toString())
+		expect(resolved.localitySurfaceLexiconPath).toBe(overlay("locality-surface-lexicon-v7.json").toString())
+	})
 })

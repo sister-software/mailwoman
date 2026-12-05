@@ -26,18 +26,24 @@
 import { tryParsingJSON, stringifyJSON } from "@mailwoman/core/values/json"
 
 import {
+	compareUTF8Slices,
 	decodePlaceEntry,
-	idTableOffset,
-	loadIDTable,
 	EDGE_ENTRY_SIZE,
 	FST_FORMAT_VERSION,
 	FST_MAGIC_BYTES,
+	HEADER_FLAG_AMBIGUITY,
+	HEADER_FLAG_SLIM,
+	HEADER_FLAG_SORTED_EDGES,
 	HEADER_SIZE,
+	idTableOffset,
+	loadIDTable,
 	NARROW_STATE_ENTRY_SIZE,
 	PARENT_CHAIN_SLOTS,
 	PLACE_FLAG_HAS_ENCYCLOPEDIC,
 	PLACETYPE_ORDER,
 	placeEntryLayout,
+	sparseParentTableOffset,
+	VERSION_SLIM_DECODER,
 	VERSION_WIDE_STATE_COUNTERS,
 	VERSION_WITH_METADATA,
 	WIDE_STATE_ENTRY_SIZE,
@@ -49,26 +55,42 @@ import type { FSTProvenance, PlaceEntry } from "#fst/types"
 const MAGIC = Buffer.from(FST_MAGIC_BYTES)
 
 /**
- * The place-entry layout this writer emits.
+ * Maximum count of sparse parent entries stored in the u8 `chainLength` byte of a slim v7 place row.
  */
-const PLACE_LAYOUT = placeEntryLayout(FST_FORMAT_VERSION)
+const MAX_SLIM_PARENTS = 255
 
 /**
- * The id table for `nodes`: every place's id and its first {@link PARENT_CHAIN_SLOTS}
- * valid parent ids, distinct and ascending, with each id's index.
+ * Options for {@link serializeFST}.
+ */
+export interface SerializeFSTOpts {
+	/**
+	 * When true, writes the 16-byte slim decoder-only place layout ({@link HEADER_FLAG_SLIM}),
+	 * omitting coordinates, encyclopedic scores, and unused parent-chain slots while retaining
+	 * a sparse region-parent table for places co-located with a `region` at the same state.
+	 *
+	 * @defaultValue `false`
+	 */
+	slim?: boolean
+}
+
+/**
+ * The id table for `nodes`: every place's id (and, for non-slim builds, its first
+ * {@link PARENT_CHAIN_SLOTS} valid parent ids), distinct and ascending, with each id's index.
  *
  * @throws When an id isn't a safe integer.
  * An f64 holds only safe integers exactly.
  */
-function buildIDTable(nodes: readonly FSTNode[]): { ids: number[]; indexOf: Map<number, number> } {
+function buildIDTable(nodes: readonly FSTNode[], slim: boolean): { ids: number[]; indexOf: Map<number, number> } {
 	const distinct = new Set<number>()
 
 	for (const node of nodes) {
 		for (const place of node.places) {
 			distinct.add(place.wofID)
 
-			for (const id of validParentChain(place.parentChain)) {
-				distinct.add(id)
+			if (!slim) {
+				for (const id of validParentChain(place.parentChain)) {
+					distinct.add(id)
+				}
 			}
 		}
 	}
@@ -83,6 +105,56 @@ function buildIDTable(nodes: readonly FSTNode[]): { ids: number[]; indexOf: Map<
 }
 
 /**
+ * Collects `(placeIndex, parentWOFID)` pairs that slim decoder FSTs retain so the anchor-region
+ * boost still detects localities sitting inside an anchored region sharing the same surface.
+ */
+function collectSlimRegionParents(nodes: readonly FSTNode[]): {
+	pairs: Array<{ placeIdx: number; parentID: number }>
+	countsByPlace: Uint8Array
+} {
+	let totalPlaces = 0
+
+	for (const node of nodes) {
+		totalPlaces += node.places.length
+	}
+
+	const countsByPlace = new Uint8Array(totalPlaces)
+	const pairs: Array<{ placeIdx: number; parentID: number }> = []
+	let placeIdx = 0
+
+	for (const node of nodes) {
+		let regionIDs: Set<number> | null = null
+
+		for (const place of node.places) {
+			if (place.placetype === "region") {
+				regionIDs ??= new Set()
+				regionIDs.add(place.wofID)
+			}
+		}
+
+		for (const place of node.places) {
+			if (regionIDs) {
+				let kept = 0
+
+				for (const id of validParentChain(place.parentChain)) {
+					if (regionIDs.has(id) && kept < MAX_SLIM_PARENTS) {
+						pairs.push({ placeIdx, parentID: id })
+
+						kept++
+					}
+				}
+
+				countsByPlace[placeIdx] = kept
+			}
+
+			placeIdx++
+		}
+	}
+
+	return { pairs, countsByPlace }
+}
+
+/**
  * The parent ids a place entry stores: the first eight positive ids,
  * since WOF uses negative ids such as -1 as sentinels.
  */
@@ -92,10 +164,61 @@ function validParentChain(chain: readonly number[]): number[] {
 
 const placetypeToIdx = new Map<string, number>(PLACETYPE_ORDER.map((placetype, index) => [placetype, index]))
 
+function writePlaceEntry(
+	buf: Buffer,
+	pp: number,
+	place: PlaceEntry,
+	placeLayout: ReturnType<typeof placeEntryLayout>,
+	idIndexOf: ReadonlyMap<number, number>,
+	nameIdx: number,
+	hasAmbiguity: boolean,
+	slimParentCount: number | null
+): void {
+	buf.writeUInt32LE(idIndexOf.get(place.wofID)!, pp)
+	buf.writeUInt8(placetypeToIdx.get(place.placetype) ?? 0, pp + placeLayout.placetype)
+
+	buf.writeUInt8(
+		hasAmbiguity ? Math.min(place.crossCountryBranches ?? 0, MAX_SLIM_PARENTS) : 0,
+		pp + placeLayout.crossCountryBranches
+	)
+
+	buf.writeUInt32LE(nameIdx, pp + placeLayout.name)
+	buf.writeFloatLE(place.referential, pp + placeLayout.referential)
+
+	if (slimParentCount !== null) {
+		buf.writeUInt8(slimParentCount, pp + placeLayout.chainLength)
+		buf.writeUInt8(0, pp + placeLayout.flags)
+
+		return
+	}
+
+	const validChain = validParentChain(place.parentChain)
+	const chainLen = validChain.length
+	buf.writeUInt8(chainLen, pp + placeLayout.chainLength)
+
+	// An absent encyclopedic score writes flag 0 and a 0.0 float.
+	// Readers skip the float when the flag is 0.
+	const hasEncyclopedic = place.encyclopedic != null
+	buf.writeUInt8(hasEncyclopedic ? PLACE_FLAG_HAS_ENCYCLOPEDIC : 0, pp + placeLayout.flags)
+	buf.writeFloatLE(place.lat, pp + placeLayout.latitude)
+	buf.writeFloatLE(place.lon, pp + placeLayout.longitude)
+
+	for (let ci = 0; ci < PARENT_CHAIN_SLOTS; ci++) {
+		buf.writeUInt32LE(ci < chainLen ? idIndexOf.get(validChain[ci]!)! : 0, pp + placeLayout.chain + ci * 4)
+	}
+
+	buf.writeFloatLE(place.encyclopedic ?? 0, pp + placeLayout.encyclopedic!)
+}
+
 /**
  * Serializes a matcher, with optional provenance, into the current FST binary format.
+ *
+ * Per-state edges are sorted in UTF-8 byte order so {@link BinaryFSTMatcher}
+ * binary-searches them directly without allocating hash tables.
  */
-export function serializeFST(matcher: FSTMatcher, provenance?: FSTProvenance): Buffer {
+export function serializeFST(matcher: FSTMatcher, provenance?: FSTProvenance, opts: SerializeFSTOpts = {}): Buffer {
+	const slim = opts.slim === true
+	const placeLayout = placeEntryLayout(FST_FORMAT_VERSION, slim)
 	const nodes = matcher.toNodes() as FSTNode[]
 
 	const stringMap = new Map<string, number>()
@@ -137,24 +260,38 @@ export function serializeFST(matcher: FSTMatcher, provenance?: FSTProvenance): B
 	const stringTableSize = (strings.length + 1) * 4 + stringBytes
 	const stateTableSize = nodes.length * WIDE_STATE_ENTRY_SIZE
 	const edgeTableSize = totalEdges * EDGE_ENTRY_SIZE
-	const placeTableSize = totalPlaces * PLACE_LAYOUT.size
-	const idTable = buildIDTable(nodes)
+	const placeTableSize = totalPlaces * placeLayout.size
+	const idTable = buildIDTable(nodes, slim)
 	const idTableSize = 4 + idTable.ids.length * 8
+	const slimParents = slim ? collectSlimRegionParents(nodes) : null
+	const sparseParentTableSize = slimParents ? 4 + slimParents.pairs.length * 8 : 0
 	const provenanceJson = provenance ? Buffer.from(stringifyJSON(provenance), "utf8") : null
 	const provenanceSize = provenanceJson ? 4 + provenanceJson.length : 0
-	const binarySize = HEADER_SIZE + stringTableSize + stateTableSize + edgeTableSize + placeTableSize + idTableSize
+
+	const binarySize =
+		HEADER_SIZE +
+		stringTableSize +
+		stateTableSize +
+		edgeTableSize +
+		placeTableSize +
+		idTableSize +
+		sparseParentTableSize
+
 	const totalSize = binarySize + provenanceSize
 	const buf = Buffer.alloc(totalSize)
 	let pos = 0
 
-	// Flag bit 0 marks that place rows include `crossCountryBranches`.
-	// Readers of a file without it report `undefined`.
+	// Flag bit 0 marks `crossCountryBranches`, bit 1 marks slim 16-byte places, bit 2 marks UTF-8 sorted edges.
 	const hasAmbiguity = nodes.some((n) => n.places.some((p) => p.crossCountryBranches != null))
+
+	const headerFlags =
+		HEADER_FLAG_SORTED_EDGES | (hasAmbiguity ? HEADER_FLAG_AMBIGUITY : 0) | (slim ? HEADER_FLAG_SLIM : 0)
+
 	MAGIC.copy(buf, pos)
 	pos += 4
 	buf.writeUInt16LE(FST_FORMAT_VERSION, pos)
 	pos += 2
-	buf.writeUInt16LE(hasAmbiguity ? 1 : 0, pos)
+	buf.writeUInt16LE(headerFlags, pos)
 	pos += 2
 	buf.writeUInt32LE(nodes.length, pos)
 	pos += 4
@@ -202,51 +339,63 @@ export function serializeFST(matcher: FSTMatcher, provenance?: FSTProvenance): B
 		buf.writeUInt32LE(node.edges.size, sp + 8)
 		buf.writeUInt32LE(node.places.length, sp + 12)
 
+		// Sort outgoing edges by their UTF-8 byte sequence so binary search needs no hash table.
+		const sortedEdges: Array<{ strIdx: number; target: number }> = []
+
 		for (const [token, target] of node.edges) {
+			sortedEdges.push({ strIdx: intern(token), target })
+		}
+
+		if (sortedEdges.length > 1) {
+			sortedEdges.sort((a, b) => {
+				const bufA = encodedStrings[a.strIdx]!
+				const bufB = encodedStrings[b.strIdx]!
+
+				return compareUTF8Slices(bufA, 0, bufA.length, bufB, 0, bufB.length)
+			})
+		}
+
+		for (const edge of sortedEdges) {
 			const ep = edgeTableStart + edgeIdx * EDGE_ENTRY_SIZE
-			buf.writeUInt32LE(intern(token), ep)
-			buf.writeUInt32LE(target, ep + 4)
+			buf.writeUInt32LE(edge.strIdx, ep)
+			buf.writeUInt32LE(edge.target, ep + 4)
 
 			edgeIdx++
 		}
 
 		for (const place of node.places) {
-			const pp = placeTableStart + placeIdx * PLACE_LAYOUT.size
-			const validChain = validParentChain(place.parentChain)
-			const chainLen = validChain.length
-			buf.writeUInt32LE(idTable.indexOf.get(place.wofID)!, pp)
-			buf.writeUInt8(placetypeToIdx.get(place.placetype) ?? 0, pp + PLACE_LAYOUT.placetype)
-			buf.writeUInt8(chainLen, pp + PLACE_LAYOUT.chainLength)
-
-			buf.writeUInt8(
-				hasAmbiguity ? Math.min(place.crossCountryBranches ?? 0, 255) : 0,
-				pp + PLACE_LAYOUT.crossCountryBranches
+			writePlaceEntry(
+				buf,
+				placeTableStart + placeIdx * placeLayout.size,
+				place,
+				placeLayout,
+				idTable.indexOf,
+				intern(place.name),
+				hasAmbiguity,
+				slimParents ? slimParents.countsByPlace[placeIdx]! : null
 			)
-
-			// An absent encyclopedic score writes flag 0 and a 0.0 float.
-			// Readers skip the float when the flag is 0.
-			const hasEncyclopedic = place.encyclopedic != null
-			buf.writeUInt8(hasEncyclopedic ? PLACE_FLAG_HAS_ENCYCLOPEDIC : 0, pp + PLACE_LAYOUT.flags)
-			buf.writeUInt32LE(intern(place.name), pp + PLACE_LAYOUT.name)
-			buf.writeFloatLE(place.referential, pp + PLACE_LAYOUT.referential)
-			buf.writeFloatLE(place.lat, pp + PLACE_LAYOUT.latitude)
-			buf.writeFloatLE(place.lon, pp + PLACE_LAYOUT.longitude)
-
-			for (let ci = 0; ci < PARENT_CHAIN_SLOTS; ci++) {
-				buf.writeUInt32LE(ci < chainLen ? idTable.indexOf.get(validChain[ci]!)! : 0, pp + PLACE_LAYOUT.chain + ci * 4)
-			}
-
-			buf.writeFloatLE(place.encyclopedic ?? 0, pp + PLACE_LAYOUT.encyclopedic!)
 
 			placeIdx++
 		}
 	}
 
-	const idTableStart = idTableOffset(placeTableStart, totalPlaces, PLACE_LAYOUT)
+	const idTableStart = idTableOffset(placeTableStart, totalPlaces, placeLayout)
 	buf.writeUInt32LE(idTable.ids.length, idTableStart)
 
 	for (const [index, id] of idTable.ids.entries()) {
 		buf.writeDoubleLE(id, idTableStart + 4 + index * 8)
+	}
+
+	if (slimParents) {
+		const sparseStart = sparseParentTableOffset(idTableStart, idTable.ids.length)
+		buf.writeUInt32LE(slimParents.pairs.length, sparseStart)
+
+		for (let i = 0; i < slimParents.pairs.length; i++) {
+			const pair = slimParents.pairs[i]!
+			const pairOffset = sparseStart + 4 + i * 8
+			buf.writeUInt32LE(pair.placeIdx, pairOffset)
+			buf.writeUInt32LE(idTable.indexOf.get(pair.parentID)!, pairOffset + 4)
+		}
 	}
 
 	if (provenanceJson) {
@@ -273,8 +422,10 @@ export function deserializeFST(buf: Buffer): FSTMatcher {
 		throw new Error(`FST version ${version} unsupported (expected 1..${FST_FORMAT_VERSION})`)
 	}
 
-	const hasAmbiguity = (buf.readUInt16LE(6) & 1) === 1
-	const placeLayout = placeEntryLayout(version)
+	const flags = buf.readUInt16LE(6)
+	const hasAmbiguity = (flags & HEADER_FLAG_AMBIGUITY) === HEADER_FLAG_AMBIGUITY
+	const isSlim = version >= VERSION_SLIM_DECODER && (flags & HEADER_FLAG_SLIM) === HEADER_FLAG_SLIM
+	const placeLayout = placeEntryLayout(version, isSlim)
 	const view = new DataView(buf.buffer, buf.byteOffset, buf.byteLength)
 
 	const stateCount = buf.readUInt32LE(8)
@@ -307,7 +458,9 @@ export function deserializeFST(buf: Buffer): FSTMatcher {
 	const stateTableStart = pos
 	const edgeTableStart = stateTableStart + stateCount * stateEntrySize
 	const placeTableStart = edgeTableStart + edgeCount * EDGE_ENTRY_SIZE
-	const ids = loadIDTable(view, idTableOffset(placeTableStart, placeCount, placeLayout), placeLayout)
+	const idTableStart = idTableOffset(placeTableStart, placeCount, placeLayout)
+	const ids = loadIDTable(view, idTableStart, placeLayout)
+	const sparseParentTableStart = isSlim && ids ? sparseParentTableOffset(idTableStart, ids.length) : 0
 
 	const nodes: FSTNode[] = new Array(stateCount)
 
@@ -334,14 +487,17 @@ export function deserializeFST(buf: Buffer): FSTMatcher {
 		const places: PlaceEntry[] = new Array(placeCountForState)
 
 		for (let pi = 0; pi < placeCountForState; pi++) {
+			const globalPlaceIndex = placeStart + pi
+
 			places[pi] = decodePlaceEntry(
 				view,
-				placeTableStart + (placeStart + pi) * placeLayout.size,
+				placeTableStart + globalPlaceIndex * placeLayout.size,
 				version,
 				placeLayout,
 				hasAmbiguity,
 				(index) => strings[index]!,
-				ids
+				ids,
+				isSlim ? { placeIndex: globalPlaceIndex, tableStart: sparseParentTableStart } : undefined
 			)
 		}
 

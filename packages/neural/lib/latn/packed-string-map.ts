@@ -31,6 +31,44 @@ import { stringifyJSON } from "@mailwoman/core/values/json"
 const EMPTY_SLOT = -1
 
 /**
+ * The PSM1 binary format magic (`"PSM1"` read as a little-endian u32).
+ */
+const PSM1_MAGIC = 0x31_4d_53_50
+
+/**
+ * Current PSM1 binary format version.
+ */
+const PSM1_VERSION = 1
+
+/**
+ * Fixed PSM1 header byte length (4-byte and 8-byte aligned).
+ */
+const PSM1_HEADER_BYTES = 32
+
+/**
+ * Byte width of one 32-bit signed integer value in a PSM1 table.
+ */
+const PSM1_VALUE_WIDTH_INT32 = 4
+
+/**
+ * Minimum open-addressing hash-table slot count (a power of two).
+ */
+const MIN_SLOT_CAPACITY = 16
+
+/**
+ * Whether this host stores multibyte typed arrays in little-endian byte order,
+ * allowing zero-copy typed-array views over aligned PSM1 buffers.
+ */
+const IS_LITTLE_ENDIAN = new Uint16Array(new Uint8Array([1, 0]).buffer)[0] === 1
+
+/**
+ * Rounds `offset` up to the next multiple of 4 bytes.
+ */
+function align4(offset: number): number {
+	return (offset + 3) & ~3
+}
+
+/**
  * The largest value a `Uint8Array` holds.
  *
  * A table whose values all lie in `0..BYTE_MAX` stores one byte per value.
@@ -93,13 +131,21 @@ function utf8Length(text: string): number {
  * Linear probing at that load averages about 2.5 probes for a present key and 8.5 for an absent one.
  */
 function slotCapacity(count: number): number {
-	let capacity = 16
+	let capacity = MIN_SLOT_CAPACITY
 
 	while (capacity * 3 < count * 4) {
 		capacity *= 2
 	}
 
 	return capacity
+}
+
+interface PackedStringMapBuffers {
+	readonly size: number
+	readonly bytes: Uint8Array
+	readonly offsets: Uint32Array
+	readonly values: Uint8Array | Int32Array
+	readonly slots: Int32Array
 }
 
 /**
@@ -122,63 +168,12 @@ export class PackedStringMap {
 	readonly #encoder = new TextEncoder()
 	#scratch = new Uint8Array(256)
 
-	private constructor(keys: readonly string[], values: readonly number[]) {
-		const offsets = new Uint32Array(keys.length + 1)
-
-		for (let index = 0; index < keys.length; index++) {
-			offsets[index + 1] = offsets[index]! + utf8Length(keys[index]!)
-		}
-
-		const bytes = new Uint8Array(offsets[keys.length]!)
-
-		for (let index = 0; index < keys.length; index++) {
-			this.#encoder.encodeInto(keys[index]!, bytes.subarray(offsets[index]!, offsets[index + 1]!))
-		}
-
-		for (let index = 0; index < keys.length; index++) {
-			const value = values[index]!
-
-			if (!Number.isInteger(value) || value < -(2 ** 31) || value >= 2 ** 31) {
-				throw new RangeError(`PackedStringMap: the value for ${stringifyJSON(keys[index])} is not a 32-bit integer`)
-			}
-		}
-
-		// The lexicons' slot bitmasks all fit in one byte.
-		const fitsInByte = values.every((value) => value >= 0 && value <= BYTE_MAX)
-
-		this.#bytes = bytes
-		this.#offsets = offsets
-		this.#values = fitsInByte ? Uint8Array.from(values) : Int32Array.from(values)
-		this.#slots = new Int32Array(slotCapacity(keys.length)).fill(EMPTY_SLOT)
-
-		let size = 0
-		const mask = this.#slots.length - 1
-
-		for (let index = 0; index < keys.length; index++) {
-			let slot = hashFNV1a(keys[index]!) & mask
-
-			for (;;) {
-				const occupant = this.#slots[slot]!
-
-				if (occupant === EMPTY_SLOT) {
-					this.#slots[slot] = index
-
-					size++
-
-					break
-				}
-
-				if (this.#sameKey(occupant, bytes, offsets[index]!, offsets[index + 1]!)) {
-					this.#slots[slot] = index
-
-					break
-				}
-
-				slot = (slot + 1) & mask
-			}
-		}
-
-		this.size = size
+	private constructor(buffers: PackedStringMapBuffers) {
+		this.size = buffers.size
+		this.#bytes = buffers.bytes
+		this.#offsets = buffers.offsets
+		this.#values = buffers.values
+		this.#slots = buffers.slots
 	}
 
 	/**
@@ -194,7 +189,234 @@ export class PackedStringMap {
 			values.push(value)
 		}
 
-		return new PackedStringMap(keys, values)
+		const encoder = new TextEncoder()
+		const offsets = new Uint32Array(keys.length + 1)
+
+		for (let index = 0; index < keys.length; index++) {
+			offsets[index + 1] = offsets[index]! + utf8Length(keys[index]!)
+		}
+
+		const bytes = new Uint8Array(offsets[keys.length]!)
+
+		for (let index = 0; index < keys.length; index++) {
+			encoder.encodeInto(keys[index]!, bytes.subarray(offsets[index]!, offsets[index + 1]!))
+		}
+
+		for (let index = 0; index < keys.length; index++) {
+			const value = values[index]!
+
+			if (!Number.isInteger(value) || value < -(2 ** 31) || value >= 2 ** 31) {
+				throw new RangeError(`PackedStringMap: the value for ${stringifyJSON(keys[index])} is not a 32-bit integer`)
+			}
+		}
+
+		// The lexicons' slot bitmasks all fit in one byte.
+		const fitsInByte = values.every((value) => value >= 0 && value <= BYTE_MAX)
+		const packedValues = fitsInByte ? Uint8Array.from(values) : Int32Array.from(values)
+		const slots = new Int32Array(slotCapacity(keys.length)).fill(EMPTY_SLOT)
+
+		const sameKey = (occupant: number, start: number, end: number): boolean => {
+			const keyStart = offsets[occupant]!
+			const keyEnd = offsets[occupant + 1]!
+
+			if (keyEnd - keyStart !== end - start) return false
+
+			for (let offset = 0; offset < end - start; offset++) {
+				if (bytes[keyStart + offset] !== bytes[start + offset]) return false
+			}
+
+			return true
+		}
+
+		let size = 0
+		const mask = slots.length - 1
+
+		for (let index = 0; index < keys.length; index++) {
+			let slot = hashFNV1a(keys[index]!) & mask
+
+			for (;;) {
+				const occupant = slots[slot]!
+
+				if (occupant === EMPTY_SLOT) {
+					slots[slot] = index
+
+					size++
+
+					break
+				}
+
+				if (sameKey(occupant, offsets[index]!, offsets[index + 1]!)) {
+					slots[slot] = index
+
+					break
+				}
+
+				slot = (slot + 1) & mask
+			}
+		}
+
+		return new PackedStringMap({ size, bytes, offsets, values: packedValues, slots })
+	}
+
+	/**
+	 * Loads a table directly from PSM1 binary bytes without JSON parsing or re-hashing.
+	 *
+	 * When `bytes` starts on a 4-byte boundary on a little-endian host, the table
+	 * views the typed-array regions in place without copying.
+	 *
+	 * @throws When the buffer is truncated, has bad magic, or has an unsupported version.
+	 */
+	static fromBinary(bytes: Uint8Array): PackedStringMap {
+		if (bytes.byteLength < PSM1_HEADER_BYTES) {
+			throw new Error(`PackedStringMap: buffer too small for PSM1 header (${bytes.byteLength} bytes)`)
+		}
+
+		const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength)
+
+		if (view.getUint32(0, true) !== PSM1_MAGIC) {
+			throw new Error("PackedStringMap: bad PSM1 magic")
+		}
+
+		const version = view.getUint16(4, true)
+
+		if (version !== PSM1_VERSION) {
+			throw new Error(`PackedStringMap: unsupported PSM1 version ${version} (expected ${PSM1_VERSION})`)
+		}
+
+		const valueWidth = bytes[6]!
+
+		if (valueWidth !== 1 && valueWidth !== PSM1_VALUE_WIDTH_INT32) {
+			throw new Error(`PackedStringMap: invalid PSM1 valueWidth ${valueWidth} (expected 1 or 4)`)
+		}
+
+		const size = view.getUint32(8, true)
+		const entryCount = view.getUint32(12, true)
+		const slotsLength = view.getUint32(16, true)
+		const bytesLen = view.getUint32(20, true)
+
+		if (slotsLength < MIN_SLOT_CAPACITY || (slotsLength & (slotsLength - 1)) !== 0) {
+			throw new Error(`PackedStringMap: invalid PSM1 slotCapacity ${slotsLength}`)
+		}
+
+		const offsetsStart = PSM1_HEADER_BYTES
+		const offsetsBytes = (entryCount + 1) * 4
+		const slotsStart = offsetsStart + offsetsBytes
+		const slotsBytes = slotsLength * 4
+		const valuesStart = slotsStart + slotsBytes
+		const valuesBytes = entryCount * valueWidth
+		const keyBytesStart = align4(valuesStart + valuesBytes)
+		const totalBytes = keyBytesStart + bytesLen
+
+		if (bytes.byteLength < totalBytes) {
+			throw new Error(`PackedStringMap: truncated PSM1 buffer (need ${totalBytes} bytes, got ${bytes.byteLength})`)
+		}
+
+		const zeroCopy = IS_LITTLE_ENDIAN && (bytes.byteOffset & 3) === 0
+		let offsets: Uint32Array
+		let slots: Int32Array
+		let values: Uint8Array | Int32Array
+
+		if (zeroCopy) {
+			offsets = new Uint32Array(bytes.buffer, bytes.byteOffset + offsetsStart, entryCount + 1)
+			slots = new Int32Array(bytes.buffer, bytes.byteOffset + slotsStart, slotsLength)
+
+			values =
+				valueWidth === 1
+					? bytes.subarray(valuesStart, valuesStart + entryCount)
+					: new Int32Array(bytes.buffer, bytes.byteOffset + valuesStart, entryCount)
+		} else {
+			offsets = new Uint32Array(entryCount + 1)
+
+			for (let i = 0; i <= entryCount; i++) {
+				offsets[i] = view.getUint32(offsetsStart + i * 4, true)
+			}
+
+			slots = new Int32Array(slotsLength)
+
+			for (let i = 0; i < slotsLength; i++) {
+				slots[i] = view.getInt32(slotsStart + i * 4, true)
+			}
+
+			if (valueWidth === 1) {
+				values = bytes.subarray(valuesStart, valuesStart + entryCount)
+			} else {
+				const intValues = new Int32Array(entryCount)
+
+				for (let i = 0; i < entryCount; i++) {
+					intValues[i] = view.getInt32(valuesStart + i * 4, true)
+				}
+
+				values = intValues
+			}
+		}
+
+		if (offsets[entryCount] !== bytesLen) {
+			throw new Error(
+				`PackedStringMap: corrupt PSM1 offsets sentinel (expected ${bytesLen}, got ${offsets[entryCount]})`
+			)
+		}
+
+		const keyBytes = bytes.subarray(keyBytesStart, keyBytesStart + bytesLen)
+
+		return new PackedStringMap({ size, bytes: keyBytes, offsets, values, slots })
+	}
+
+	/**
+	 * Serializes this table into the aligned PSM1 binary format read by {@link PackedStringMap.fromBinary}.
+	 */
+	toBinary(): Uint8Array {
+		const entryCount = this.#values.length
+		const valueWidth = this.#values instanceof Uint8Array ? 1 : 4
+		const slotsLength = this.#slots.length
+		const bytesLen = this.#bytes.byteLength
+
+		const offsetsStart = PSM1_HEADER_BYTES
+		const offsetsBytes = (entryCount + 1) * 4
+		const slotsStart = offsetsStart + offsetsBytes
+		const slotsBytes = slotsLength * 4
+		const valuesStart = slotsStart + slotsBytes
+		const valuesBytes = entryCount * valueWidth
+		const keyBytesStart = align4(valuesStart + valuesBytes)
+		const totalBytes = keyBytesStart + bytesLen
+
+		const out = new Uint8Array(totalBytes)
+		const view = new DataView(out.buffer)
+
+		view.setUint32(0, PSM1_MAGIC, true)
+		view.setUint16(4, PSM1_VERSION, true)
+		out[6] = valueWidth
+		out[7] = 0 // flags
+		view.setUint32(8, this.size, true)
+		view.setUint32(12, entryCount, true)
+		view.setUint32(16, slotsLength, true)
+		view.setUint32(20, bytesLen, true)
+
+		if (IS_LITTLE_ENDIAN) {
+			out.set(new Uint8Array(this.#offsets.buffer, this.#offsets.byteOffset, this.#offsets.byteLength), offsetsStart)
+			out.set(new Uint8Array(this.#slots.buffer, this.#slots.byteOffset, this.#slots.byteLength), slotsStart)
+
+			out.set(new Uint8Array(this.#values.buffer, this.#values.byteOffset, this.#values.byteLength), valuesStart)
+		} else {
+			for (let i = 0; i <= entryCount; i++) {
+				view.setUint32(offsetsStart + i * 4, this.#offsets[i]!, true)
+			}
+
+			for (let i = 0; i < slotsLength; i++) {
+				view.setInt32(slotsStart + i * 4, this.#slots[i]!, true)
+			}
+
+			if (this.#values instanceof Uint8Array) {
+				out.set(this.#values, valuesStart)
+			} else {
+				for (let i = 0; i < entryCount; i++) {
+					view.setInt32(valuesStart + i * 4, this.#values[i]!, true)
+				}
+			}
+		}
+
+		out.set(this.#bytes, keyBytesStart)
+
+		return out
 	}
 
 	get(key: string): number | undefined {
