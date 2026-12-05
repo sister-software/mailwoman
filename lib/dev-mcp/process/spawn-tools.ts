@@ -82,6 +82,7 @@ export async function buildSpawnTools(registry: EngineRegistryLike, jobs: JobReg
 				county_designator_fallback: SwitchPinSchema.default("production"),
 				former_divisions: SwitchPinSchema.default("production"),
 				scope_country_retrieval: SwitchPinSchema.default("production"),
+				extent_admin_winner: SwitchPinSchema.default("production"),
 				pair_prior_word_pieces: SwitchPinSchema.default("production"),
 				pair_prior_child_postcode_strip: SwitchPinSchema.default("production"),
 				candidate: z.string().optional().describe("Candidate ONNX path — required for the held-out layer."),
@@ -116,6 +117,7 @@ export async function buildSpawnTools(registry: EngineRegistryLike, jobs: JobReg
 					["--county-designator-fallback", "county_designator_fallback"],
 					["--former-divisions", "former_divisions"],
 					["--scope-country-retrieval", "scope_country_retrieval"],
+					["--extent-admin-winner", "extent_admin_winner"],
 					["--pair-prior-word-pieces", "pair_prior_word_pieces"],
 					["--pair-prior-child-postcode-strip", "pair_prior_child_postcode_strip"],
 				] as const) {

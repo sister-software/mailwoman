@@ -325,5 +325,21 @@ describe("resolveGeocodeCommandOptions", () => {
 
 			expect(resolved.maskProfile).toBe("snapshot.json")
 		})
+
+		test("parses --extent-admin-winner and --no-extent-admin-winner with default false", async () => {
+			await using directory = await temporaryDirectory("mw-geocode-extent-admin-winner-")
+
+			const defaulted = await resolveGeocodeCommandOptions(parseCommand(spec, []), directory.path)
+			const enabled = await resolveGeocodeCommandOptions(parseCommand(spec, ["--extent-admin-winner"]), directory.path)
+
+			const disabled = await resolveGeocodeCommandOptions(
+				parseCommand(spec, ["--no-extent-admin-winner"]),
+				directory.path
+			)
+
+			expect(defaulted.extentAdminWinner).toBe(false)
+			expect(enabled.extentAdminWinner).toBe(true)
+			expect(disabled.extentAdminWinner).toBe(false)
+		})
 	})
 })

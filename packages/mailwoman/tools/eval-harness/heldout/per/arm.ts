@@ -34,6 +34,7 @@ export const HELDOUT_ARM_SWITCHES = [
 	"countyDesignatorFallback",
 	"formerDivisions",
 	"scopeCountryRetrieval",
+	"extentAdminWinner",
 	...HELDOUT_ARM_DECODER_SWITCHES,
 ] as const
 

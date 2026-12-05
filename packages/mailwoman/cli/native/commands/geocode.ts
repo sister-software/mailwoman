@@ -126,6 +126,12 @@ export const spec = {
 			description:
 				"Retrieve a soft country scope's own rows and promote them after the importance rerank. A hard scope also reports the same-name places it excluded.",
 		},
+		"extent-admin-winner": {
+			type: "boolean",
+			default: defaults.extentAdminWinner,
+			description:
+				"Pick the smallest-extent coherent street, postcode, or locality candidate contained inside a coarser resolved bounding box when rooftop and interpolation miss.",
+		},
 		"pair-prior-word-pieces": {
 			type: "boolean",
 			default: defaults.pairPriorWordPieces,

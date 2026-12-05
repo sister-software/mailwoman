@@ -4,6 +4,7 @@
 import type { ResolutionTier } from "@mailwoman/annotations/geo"
 import { slotNodes, decodeAsJSON, type AddressNode, type AddressTree } from "@mailwoman/core/decoder"
 import type {
+	AdminChoice,
 	CoordinateSource,
 	GeocodeCandidate,
 	GeocodeResult,
@@ -30,6 +31,7 @@ import {
 	resolvedUnitPostcodeNode,
 } from "@mailwoman/resolver"
 import { normalizeLocalityForKey } from "@mailwoman/resolver-wof-sqlite/labels/street"
+import { readExtentWinner } from "@mailwoman/resolver/extent-winner"
 import { OUTCOME_SET_KEY } from "@mailwoman/resolver/outcome/fetch"
 import { isLatLonBounds } from "@mailwoman/spatial/bbox"
 import { haversine } from "@mailwoman/spatial/geometries/point/distance"
@@ -550,6 +552,66 @@ function selectStreetTierCoordinate(
 }
 
 /**
+ * Builds the `admin_choice` provenance record from the node that supplied the result's coordinate.
+ *
+ * Returns `null` when extent-based selection didn't run or didn't select the answering tier.
+ */
+function adminChoiceOf(
+	tier: ResolutionTier,
+	streetNode: AddressNode | undefined,
+	adminWinnerNode: AddressNode | null
+): AdminChoice | null {
+	if (tier === "street" && streetNode) {
+		const winner = readExtentWinner(streetNode)
+
+		if (winner?.chosenTier === "street") {
+			const resolverName = streetNode.metadata?.["resolver_name"]
+
+			const chosenName =
+				(typeof resolverName === "string" && resolverName.trim()) ||
+				assembleStreetName(streetNode) ||
+				streetNode.value.trim() ||
+				null
+
+			return {
+				chosen_tier: winner.chosenTier,
+				chosen_name: chosenName,
+				chosen_area_km2: winner.chosenAreaKm2,
+				over_tier: winner.overTier,
+				over_area_km2: winner.overAreaKm2,
+				rule: "smaller_extent",
+				containment: winner.containment,
+			}
+		}
+
+		return null
+	}
+
+	if ((tier === "postcode" || tier === "admin") && adminWinnerNode) {
+		const winner = readExtentWinner(adminWinnerNode)
+
+		if (winner && winner.chosenTier === adminWinnerNode.tag) {
+			const resolverName = adminWinnerNode.metadata?.["resolver_name"]
+
+			const chosenName =
+				(typeof resolverName === "string" && resolverName.trim()) || adminWinnerNode.value.trim() || null
+
+			return {
+				chosen_tier: winner.chosenTier,
+				chosen_name: chosenName,
+				chosen_area_km2: winner.chosenAreaKm2,
+				over_tier: winner.overTier,
+				over_area_km2: winner.overAreaKm2,
+				rule: "smaller_extent",
+				containment: winner.containment,
+			}
+		}
+	}
+
+	return null
+}
+
+/**
  * Projects a resolved address tree into a geocode result.
  *
  * The coordinate comes from the most precise tier present, in the order address point,
@@ -688,6 +750,7 @@ export function extractGeocodeResult(input: string, tree: AddressTree): GeocodeR
 		...(placeCorroboration ? { corroboration: placeCorroboration } : {}),
 
 		admin_coherence: adminCoherenceField(allNodes, adminWinnerNode, primaryNode),
+		admin_choice: adminChoiceOf(tier, streetNode, adminWinnerNode),
 		postcode_country_scope: postcodeCountryScopeOf(tree) ?? null,
 		capital_promotion: capitalPromotionOf(tree),
 		variant_alias_exemption: variantAliasExemptionOf(tree),

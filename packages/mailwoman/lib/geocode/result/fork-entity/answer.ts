@@ -45,6 +45,10 @@ export interface ForkEntityAnswerTarget {
 	 * when an entity's coordinate replaces it.
 	 */
 	matched_key?: unknown
+	/**
+	 * Extent-based admin choice provenance, cleared when an entity's coordinate replaces it.
+	 */
+	admin_choice?: unknown
 	countryCode: string | null
 	venue: string | null
 	entity: { name: string; categoryID: string | null; confidence: number; country: string; match?: NameMatch } | null
@@ -143,6 +147,7 @@ function applyForkEntityAnswer(
 	result.epistemic_status = epistemicStatusFor("venue", result.lat)
 	result.coordinate_source = null
 	delete result.matched_key
+	result.admin_choice = null
 	result.countryCode = entity.country
 	result.venue = result.venue?.trim() ? result.venue : entity.name
 
@@ -219,6 +224,7 @@ export function applyMatchedEntity(
 		result.resolution_tier = "venue"
 		result.epistemic_status = epistemicStatusFor("venue", result.lat)
 		delete result.matched_key
+		result.admin_choice = null
 		result.countryCode = match.entity.country
 		result.venue = result.venue?.trim() ? result.venue : match.entity.name
 

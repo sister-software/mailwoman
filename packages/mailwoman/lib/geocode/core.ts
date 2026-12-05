@@ -827,6 +827,7 @@ const FORWARDED_RESOLVER_SWITCHES = [
 	"countyDesignatorFallback",
 	"formerDivisions",
 	"scopeCountryRetrieval",
+	"extentAdminWinner",
 ] as const satisfies readonly (keyof GeocodeSwitches & keyof ResolveOpts)[]
 
 /**

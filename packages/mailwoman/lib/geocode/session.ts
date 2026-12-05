@@ -650,6 +650,7 @@ export async function createGeocodeSession(
 				formerDivisions: options.formerDivisions,
 				...(formerDivisionLookup ? { formerDivisionLookup } : {}),
 				scopeCountryRetrieval: options.scopeCountryRetrieval,
+				extentAdminWinner: options.extentAdminWinner,
 
 				interpCalibration: options.interpCalibration ?? INTERP_RADIUS_CALIBRATION,
 
@@ -728,6 +729,7 @@ export async function createGeocodeSession(
 
 		return resolver.resolveTree(tree, {
 			...incoming,
+			...(incoming.extentAdminWinner == null && options.extentAdminWinner ? { extentAdminWinner: true } : {}),
 			...(defaultCountry ? { defaultCountry } : {}),
 			...(addressPoints ? { addressPoints } : {}),
 			...(interpolation ? { interpolation } : {}),

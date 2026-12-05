@@ -57,6 +57,16 @@ describe("resolverPinSessionOptions — the pin set → geocode session options"
 		})
 	})
 
+	it("carries the extent-admin-winner pin, ON and OFF", () => {
+		expect(resolverPinSessionOptions(pinned({ extentAdminWinner: "on" }))).toEqual({
+			extentAdminWinner: true,
+		})
+
+		expect(resolverPinSessionOptions(pinned({ extentAdminWinner: "off" }))).toEqual({
+			extentAdminWinner: false,
+		})
+	})
+
 	it("emits no dep for the production pin set — production defaults stay in force", () => {
 		expect(resolverPinSessionOptions(PRODUCTION_RESOLVER_PINS)).toEqual({})
 	})

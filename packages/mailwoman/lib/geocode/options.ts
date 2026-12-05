@@ -173,6 +173,12 @@ export const GeocodeSessionOptionsSchema = z.strictObject({
 	scopeCountryRetrieval: switchOption("scopeCountryRetrieval"),
 
 	/**
+	 * Whether to pick the smallest-extent coherent `street`, `postcode`, or `locality` candidate
+	 * contained inside a coarser resolved bounding box when rooftop and interpolation miss.
+	 */
+	extentAdminWinner: switchOption("extentAdminWinner"),
+
+	/**
 	 * Whether the placetype-pair prior leaves separator pieces unbiased.
 	 */
 	pairPriorWordPieces: switchOption("pairPriorWordPieces"),

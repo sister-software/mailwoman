@@ -33,6 +33,7 @@ const SUPPORTED_CONFIG_KEYS = new Set<keyof EngineConfig>([
 	"county_designator_fallback",
 	"former_divisions",
 	"scope_country_retrieval",
+	"extent_admin_winner",
 	"pair_prior_word_pieces",
 	"pair_prior_child_postcode_strip",
 ])
@@ -250,6 +251,7 @@ export async function buildRoutedMailwomanArm(
 				countyDesignatorFallback: config.county_designator_fallback ?? "production",
 				formerDivisions: config.former_divisions ?? "production",
 				scopeCountryRetrieval: config.scope_country_retrieval ?? "production",
+				extentAdminWinner: config.extent_admin_winner ?? "production",
 				pairPriorWordPieces: config.pair_prior_word_pieces ?? "production",
 				pairPriorChildPostcodeStrip: config.pair_prior_child_postcode_strip ?? "production",
 			},

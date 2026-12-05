@@ -19,6 +19,7 @@ import {
 	type ResolvedPlace,
 } from "@mailwoman/core/resolver"
 import { decorateNode } from "@mailwoman/resolver/decorate-node"
+import { applyExtentAdminWinner } from "@mailwoman/resolver/extent-winner"
 import { applyAddressPoint, applyInterpolation } from "@mailwoman/resolver/street/tier"
 import { describe, expect, it } from "vitest"
 
@@ -806,5 +807,198 @@ describe("unit-grade postcode vs un-interpolated street centroid ranking (#3512,
 		expect(result.uncertainty_m).toBe(25)
 		expect(result.coordinate_source).toEqual({ source: "openstreetmap:planet", release: "2026-10-26" })
 		expect(isOpenStreetMapSource(result.coordinate_source?.source)).toBe(true)
+	})
+})
+
+describe("admin_choice provenance (#3508)", () => {
+	const NY_LOCALITY_BBOX = { minLat: 40.496134, maxLat: 40.915533, minLon: -74.255591, maxLon: -73.700009 }
+	const ZIP_10112_BBOX = { minLat: 40.758436, maxLat: 40.759899, minLon: -73.980886, maxLon: -73.97845 }
+	const TONOPAH_BBOX = { minLat: 38.047894, maxLat: 38.15232, minLon: -117.315655, maxLon: -117.186046 }
+	const ZIP_89049_BBOX = { minLat: 37.863911, maxLat: 39.161793, minLon: -117.625891, maxLon: -115.421581 }
+	const PARIS_BBOX = { minLat: 48.815607, maxLat: 48.902008, minLon: 2.224225, maxLon: 2.469769 }
+	const ZIP_75005_BBOX = { minLat: 48.836836, maxLat: 48.853993, minLon: 2.336591, maxLon: 2.365944 }
+
+	function rockefellerTree(): AddressTree {
+		return {
+			raw: "30 Rockefeller Plaza, New York, NY 10112",
+			roots: [
+				{
+					tag: "locality",
+					value: "New York",
+					start: 22,
+					end: 30,
+					confidence: 1,
+					children: [],
+					placeID: "wof:85977539",
+					lat: 40.68295,
+					lon: -73.9708,
+					metadata: { resolver_country: "US", resolver_name: "New York", resolver_bbox: NY_LOCALITY_BBOX },
+				},
+				{
+					tag: "postcode",
+					value: "10112",
+					start: 35,
+					end: 40,
+					confidence: 1,
+					children: [],
+					placeID: "wof:554785745",
+					lat: 40.759167,
+					lon: -73.979668,
+					metadata: { resolver_country: "US", resolver_name: "10112", resolver_bbox: ZIP_10112_BBOX },
+				},
+			],
+		}
+	}
+
+	function tonopahExtentTree(): AddressTree {
+		return {
+			raw: "Clown Motel, 521 N Main St, Tonopah, NV 89049",
+			roots: [
+				{
+					tag: "locality",
+					value: "Tonopah",
+					start: 28,
+					end: 35,
+					confidence: 1,
+					children: [],
+					placeID: "wof:85974973",
+					lat: 38.082202,
+					lon: -117.227635,
+					metadata: { resolver_country: "US", resolver_name: "Tonopah", resolver_bbox: TONOPAH_BBOX },
+				},
+				{
+					tag: "postcode",
+					value: "89049",
+					start: 40,
+					end: 45,
+					confidence: 1,
+					children: [],
+					placeID: "wof:554751569",
+					lat: 38.364434,
+					lon: -116.261483,
+					metadata: { resolver_country: "US", resolver_name: "89049", resolver_bbox: ZIP_89049_BBOX },
+				},
+			],
+		}
+	}
+
+	it("reports admin_choice as null when extent selection did not run", () => {
+		const result = GeocodeResultSchema.parse(extractGeocodeResult(rockefellerTree().raw, rockefellerTree()))
+
+		expect(result.resolution_tier).toBe("admin")
+		expect(result.lat).toBeCloseTo(40.68295, 5)
+		expect(result.admin_choice).toBeNull()
+	})
+
+	it("records smaller_extent provenance when postcode 10112 wins over New York locality", () => {
+		const tree = rockefellerTree()
+		applyExtentAdminWinner(tree.roots)
+
+		const result = GeocodeResultSchema.parse(extractGeocodeResult(tree.raw, tree))
+
+		expect(result.resolution_tier).toBe("postcode")
+		expect(result.lat).toBeCloseTo(40.759167, 5)
+		expect(result.lon).toBeCloseTo(-73.979668, 5)
+
+		expect(result.admin_choice).toMatchObject({
+			chosen_tier: "postcode",
+			chosen_name: "10112",
+			over_tier: "locality",
+			rule: "smaller_extent",
+			containment: "point_in_bbox",
+		})
+
+		expect(result.admin_choice?.chosen_area_km2).toBeLessThan(0.1)
+		expect(result.admin_choice?.over_area_km2).toBeGreaterThan(1500)
+	})
+
+	it("records smaller_extent provenance when Tonopah locality wins over 89049 postcode", () => {
+		const tree = tonopahExtentTree()
+		applyExtentAdminWinner(tree.roots)
+
+		const result = GeocodeResultSchema.parse(extractGeocodeResult(tree.raw, tree))
+
+		expect(result.resolution_tier).toBe("admin")
+		expect(result.lat).toBeCloseTo(38.082202, 5)
+		expect(result.lon).toBeCloseTo(-117.227635, 5)
+
+		expect(result.admin_choice).toMatchObject({
+			chosen_tier: "locality",
+			chosen_name: "Tonopah",
+			over_tier: "postcode",
+			rule: "smaller_extent",
+			containment: "point_in_bbox",
+		})
+
+		expect(result.admin_choice?.chosen_area_km2).toBeLessThan(200)
+		expect(result.admin_choice?.over_area_km2).toBeGreaterThan(20_000)
+	})
+
+	it("records smaller_extent provenance when a street centroid answers inside postcode and locality boxes", () => {
+		const tree: AddressTree = {
+			raw: "3bis Rue des Lyonnais, 75005 Paris, France",
+			roots: [
+				{
+					tag: "street",
+					value: "Rue des Lyonnais",
+					start: 5,
+					end: 21,
+					confidence: 1,
+					children: [],
+					metadata: {
+						resolution_tier: "street",
+						street_centroid: { lat: 48.83836125, lon: 2.34668021875, source: "ban:fr", release: "2026-05-18" },
+						uncertainty_m: 75,
+					},
+				},
+				{
+					tag: "postcode",
+					value: "75005",
+					start: 23,
+					end: 28,
+					confidence: 1,
+					children: [],
+					placeID: "wof:554000001",
+					lat: 48.844509,
+					lon: 2.349859,
+					metadata: { resolver_country: "FR", resolver_name: "75005", resolver_bbox: ZIP_75005_BBOX },
+				},
+				{
+					tag: "locality",
+					value: "Paris",
+					start: 29,
+					end: 34,
+					confidence: 1,
+					children: [],
+					placeID: "wof:101751119",
+					lat: 48.858705,
+					lon: 2.342865,
+					metadata: { resolver_country: "FR", resolver_name: "Paris", resolver_bbox: PARIS_BBOX },
+				},
+			],
+		}
+
+		applyExtentAdminWinner(tree.roots)
+
+		const result = GeocodeResultSchema.parse(extractGeocodeResult(tree.raw, tree))
+
+		expect(result.resolution_tier).toBe("street")
+
+		expect(result.admin_choice).toMatchObject({
+			chosen_tier: "street",
+			chosen_name: "Rue des Lyonnais",
+			over_tier: "postcode",
+			rule: "smaller_extent",
+			containment: "point_in_bbox",
+		})
+	})
+
+	it("keeps admin_choice null when an address_point hit answers", async () => {
+		const result = GeocodeResultSchema.parse(
+			await geocodeThrough({ ...ROW, source: "overture:NAD", release: "2026-05-20.0" })
+		)
+
+		expect(result.resolution_tier).toBe("address_point")
+		expect(result.admin_choice).toBeNull()
 	})
 })

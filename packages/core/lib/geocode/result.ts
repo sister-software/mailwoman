@@ -191,6 +191,68 @@ export const AdminCoherenceReportSchema = z
 export type AdminCoherenceReport = z.infer<typeof AdminCoherenceReportSchema>
 
 /**
+ * The resolved candidate tiers eligible for extent-based selection when rooftop and interpolation miss.
+ */
+export const AdminChoiceTierSchema = z
+	.enum(["street", "postcode", "locality"])
+	.meta({ id: "AdminChoiceTier", description: "Resolved candidate tier eligible for extent-based selection." })
+
+export type AdminChoiceTier = z.infer<typeof AdminChoiceTierSchema>
+
+/**
+ * The rule that selected the winning place over a coarser agreeing candidate.
+ */
+export const AdminChoiceRuleSchema = z
+	.enum(["smaller_extent"])
+	.meta({ id: "AdminChoiceRule", description: "Rule that selected the winning place over a coarser candidate." })
+
+export type AdminChoiceRule = z.infer<typeof AdminChoiceRuleSchema>
+
+/**
+ * Extent-based selection provenance among agreeing `street`, `postcode`, and `locality` hits.
+ *
+ * Set when `extentAdminWinner` picks a candidate contained inside a coarser bounding box.
+ * It is populated only when that candidate supplies the answer's coordinate.
+ */
+export const AdminChoiceSchema = z
+	.object({
+		/**
+		 * The resolved tier that supplied the coordinate (`street`, `postcode`, or `locality`).
+		 */
+		chosen_tier: AdminChoiceTierSchema,
+		/**
+		 * The resolved place name or span value of the winning candidate, or null when unrecorded.
+		 */
+		chosen_name: z.string().nullable(),
+		/**
+		 * Approximate bounding-box area of the chosen candidate in square kilometers, or null when unmeasured.
+		 */
+		chosen_area_km2: z.number().nonnegative().nullable(),
+		/**
+		 * The coarser resolved tier whose bounding box contained the chosen candidate.
+		 */
+		over_tier: AdminChoiceTierSchema,
+		/**
+		 * Approximate bounding-box area of the coarser candidate in square kilometers, or null when unmeasured.
+		 */
+		over_area_km2: z.number().nonnegative().nullable(),
+		/**
+		 * Selection rule that picked the winning candidate.
+		 */
+		rule: AdminChoiceRuleSchema,
+		/**
+		 * Spatial containment check satisfied by the winning candidate against the coarser candidate.
+		 */
+		containment: z.enum(["point_in_bbox"]),
+	})
+	.meta({
+		id: "AdminChoice",
+		description: "Provenance of extent-based selection among agreeing street, postcode, and locality candidates.",
+	})
+
+export type AdminChoice = z.infer<typeof AdminChoiceSchema>
+
+/**
  * One authoritative-provider match, field for field from the provider's answer.
  */
 export const AuthoritativeAssertionMatchSchema = z.object({
@@ -748,6 +810,14 @@ export const GeocodeResultSchema = z
 		 * Downstream ranking doesn't read it.
 		 */
 		admin_coherence: AdminCoherenceReportSchema.nullable(),
+
+		/**
+		 * Provenance of extent-based selection among agreeing `street`, `postcode`,
+		 * and `locality` candidates under the `extentAdminWinner` switch.
+		 *
+		 * It is null when the switch is off or when extent selection didn't choose the tier.
+		 */
+		admin_choice: AdminChoiceSchema.nullable().optional(),
 
 		/**
 		 * The answer from a configured authoritative provider, reported alongside Mailwoman's own answer.

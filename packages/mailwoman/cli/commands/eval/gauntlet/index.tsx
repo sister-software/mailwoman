@@ -74,6 +74,12 @@ export const spec = {
 			default: "production",
 			description: "Pin scope-country retrieval",
 		},
+		"extent-admin-winner": {
+			type: "string",
+			choices: SWITCH_PIN_CHOICES,
+			default: "production",
+			description: "Pin extent-based admin winner selection",
+		},
 		"pair-prior-word-pieces": {
 			type: "string",
 			choices: SWITCH_PIN_CHOICES,
