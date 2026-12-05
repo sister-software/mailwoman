@@ -35,7 +35,9 @@ Routes:
 - `/v1/geocode` resolves the parsed tree through the gazetteer cascade (places plus Wikidata and OpenStreetMap landmarks
   via `GAZETTEER.findPlace` and `GAZETTEER.findLandmarks`), resolves exact rooftop address points from R2 address-layer
   manifests (`GAZETTEER.findAddressPoint`), falls back to street and crossing resolution (`GAZETTEER.findStreets` and
-  `GAZETTEER.findCrossings`), and projects the result with `extractGeocodeResult`.
+  `GAZETTEER.findCrossings`), and projects the result with `extractGeocodeResult`. Set the optional
+  `MAILWOMAN_SOURCE_ORDER` Worker variable (`registers-first`, `osm-first`, or `osm-first-strict`) to forward a default
+  source order to gazetteer street, crossing, and landmark lookups (unrecognized non-empty values return HTTP 500).
 - `/health` reports `engine: "worker"`, the loaded (or fallback) model version, and active dataset versions.
 
 ## Deployment

@@ -175,6 +175,14 @@ export interface AddressPointLookup {
 		 * US situs never passes it, so the Latin path stays byte-stable.
 		 */
 		bbox: { minLat: number; maxLat: number; minLon: number; maxLon: number } | null
+		/**
+		 * The resolved locality's own bounding box, distinct from a postcode-widened `bbox`.
+		 *
+		 * A bbox-fallback row stating neither postcode nor locality may answer
+		 * only inside `extent` when supplied.
+		 * Postcode-radius widening therefore never admits a blank-scope row from another place.
+		 */
+		extent?: { minLat: number; maxLat: number; minLon: number; maxLon: number } | null
 	}): AddressPointHit | null | Promise<AddressPointHit | null>
 
 	/**

@@ -633,4 +633,100 @@ describe("createEngineWorkerEngine", () => {
 			})
 		).rejects.toThrow("R2 address-layer read failed")
 	})
+
+	test("forwards sourceOrder to streetLookup.findStreets and findCrossings only when configured", async () => {
+		const streetPipeline: ReleasePipeline = {
+			version: "12.2.0",
+			parse: async (input): Promise<AddressTree> => ({
+				raw: input,
+				roots: [node("street", "Main St", 0, 7), node("locality", "Springfield", 9, 20)],
+			}),
+		}
+
+		const crossingPipeline: ReleasePipeline = {
+			version: "12.2.0",
+			parse: async (input): Promise<AddressTree> => ({
+				raw: input,
+				roots: [
+					node("street", "Main St", 0, 7),
+					node("street", "Oak Ave", 10, 17),
+					node("locality", "Springfield", 19, 30),
+				],
+			}),
+		}
+
+		const findStreetsWithOrder = vi.fn(async () => ({
+			hits: [{ streetID: 1, name: "Main St", lat: 37.209, lon: -93.292, meters: 320, distanceM: 12 }],
+			source: "openstreetmap" as const,
+			sourceOrder: "osm-first-strict" as const,
+			osmRelease: "2026-08-03",
+			attribution: "OpenStreetMap contributors",
+			license: "ODbL-1.0",
+		}))
+
+		const findCrossingsWithOrder = vi.fn(async () => ({
+			hits: [{ lat: 37.211, lon: -93.295, nodes: 2 }],
+			source: "openstreetmap" as const,
+			sourceOrder: "osm-first-strict" as const,
+			osmRelease: "2026-08-03",
+			attribution: "OpenStreetMap contributors",
+			license: "ODbL-1.0",
+		}))
+
+		const streetEngine = createEngineWorkerEngine({
+			pipeline: async () => streetPipeline,
+			lookup: springfieldLookup(),
+			streetLookup: { findStreets: findStreetsWithOrder },
+			sourceOrder: "osm-first-strict",
+		})
+
+		await streetEngine.geocode!("Main St, Springfield", {
+			inputMode: "auto",
+			bias: [],
+			parent: null,
+			includeTree: false,
+		})
+
+		expect(findStreetsWithOrder).toHaveBeenCalledWith(expect.objectContaining({ sourceOrder: "osm-first-strict" }))
+
+		const crossingEngine = createEngineWorkerEngine({
+			pipeline: async () => crossingPipeline,
+			lookup: springfieldLookup(),
+			streetLookup: { findStreets: findStreetsWithOrder, findCrossings: findCrossingsWithOrder },
+			sourceOrder: "osm-first-strict",
+		})
+
+		await crossingEngine.geocode!("Main St & Oak Ave, Springfield", {
+			inputMode: "auto",
+			bias: [],
+			parent: null,
+			includeTree: false,
+		})
+
+		expect(findCrossingsWithOrder).toHaveBeenCalledWith(expect.objectContaining({ sourceOrder: "osm-first-strict" }))
+
+		// When sourceOrder is omitted, the RPC query omits sourceOrder so the gazetteer Worker's own default applies.
+		const findStreetsDefault = vi.fn(async (_query: unknown) => ({
+			hits: [{ streetID: 1, name: "Main St", lat: 37.209, lon: -93.292, meters: 320, distanceM: 12 }],
+			source: "os-open-roads" as const,
+			sourceOrder: "registers-first" as const,
+			attribution: "OS Open Roads",
+			license: "OGL-UK-3.0",
+		}))
+
+		const defaultEngine = createEngineWorkerEngine({
+			pipeline: async () => streetPipeline,
+			lookup: springfieldLookup(),
+			streetLookup: { findStreets: findStreetsDefault },
+		})
+
+		await defaultEngine.geocode!("Main St, Springfield", {
+			inputMode: "auto",
+			bias: [],
+			parent: null,
+			includeTree: false,
+		})
+
+		expect(findStreetsDefault.mock.calls[0]?.[0]).not.toHaveProperty("sourceOrder")
+	})
 })

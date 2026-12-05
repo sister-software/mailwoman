@@ -87,24 +87,35 @@ function registerKeyedTo(stored: string, at: { lat: number; lon: number }) {
 }
 
 describe("applyAddressPoint's scoping box", () => {
-	const boxOf = async (postcode: boolean) => {
-		const boxes: unknown[] = []
-		const lookup = { find: (query) => (boxes.push(query.bbox), null) } as AddressPointLookup
+	const queryOf = async (opts: { postcode?: boolean; box?: boolean }) => {
+		const queries: Array<Parameters<AddressPointLookup["find"]>[0]> = []
+		const lookup = { find: (query) => (queries.push(query), null) } as AddressPointLookup
 
-		await applyAddressPoint(hoodTree({ postcode }).roots, lookup)
+		await applyAddressPoint(hoodTree(opts).roots, lookup)
 
-		return boxes[0] as typeof PLACE_BOX
+		return queries[0]!
 	}
 
 	test("is the town's own extent when the input states no postcode", async () => {
-		expect(await boxOf(false)).toEqual(PLACE_BOX)
+		const query = await queryOf({ postcode: false })
+
+		expect(query.bbox).toEqual(PLACE_BOX)
+		expect(query.extent).toEqual(PLACE_BOX)
 	})
 
-	test("widens past the town's extent when the input states a postcode", async () => {
-		const box = await boxOf(true)
+	test("widens bbox past the town's extent when the input states a postcode while preserving extent separately", async () => {
+		const query = await queryOf({ postcode: true })
 
-		expect(box.minLat).toBeLessThan(PLACE_BOX.minLat)
-		expect(box.maxLon).toBeGreaterThan(PLACE_BOX.maxLon)
+		expect(query.bbox!.minLat).toBeLessThan(PLACE_BOX.minLat)
+		expect(query.bbox!.maxLon).toBeGreaterThan(PLACE_BOX.maxLon)
+		expect(query.extent).toEqual(PLACE_BOX)
+	})
+
+	test("omits extent when the resolved locality has no bounding box", async () => {
+		const query = await queryOf({ postcode: true, box: false })
+
+		expect(query.bbox).not.toBeNull()
+		expect(query.extent).toBeUndefined()
 	})
 })
 

@@ -867,4 +867,202 @@ describe("AddressPointSqliteLookup.hasStreetNear", () => {
 
 		expect(village?.lat).toBeCloseTo(55.7766, 5)
 	})
+
+	it("keeps blank-scope bbox rows inside query.extent, ranks inside rows by unit and distance, and keeps rural postcode matches outside extent", async () => {
+		const path = fixtures.use(await temporaryDirectory("ap-blank-bbox-")).path("fixture.db")
+
+		// Clamart extent (~4.1 km × 4.7 km) and postcode-widened ±0.25° search box (~55 km × 36 km).
+		const clamartNear = { lat: 48.799, lon: 2.263 }
+		const clamartExtent = { minLat: 48.778, maxLat: 48.815, minLon: 2.23, maxLon: 2.295 }
+
+		const clamartWidenedBbox = {
+			minLat: clamartNear.lat - 0.25,
+			maxLat: clamartNear.lat + 0.25,
+			minLon: clamartNear.lon - 0.25,
+			maxLon: clamartNear.lon + 0.25,
+		}
+
+		// Paris 16e blank-scope row (~7.0 km north of Clamart, inside widened bbox but outside Clamart extent).
+		const paris16 = { lat: 48.862, lon: 2.261 }
+		// Two blank-scope rows inside Clamart plus one closer unit row to verify non-unit and distance ranking.
+		const clamartFar = { lat: 48.813, lon: 2.29 }
+		const clamartClose = { lat: 48.801, lon: 2.264 }
+		const clamartCloserUnit = { lat: 48.7991, lon: 2.2631 }
+
+		// Rural US town extent vs widened postcode box.
+		const ruralNear = { lat: 44.1, lon: -90.5 }
+		const ruralExtent = { minLat: 44.08, maxLat: 44.12, minLon: -90.52, maxLon: -90.48 }
+		const ruralWidenedBbox = { minLat: 43.85, maxLat: 44.35, minLon: -90.75, maxLon: -90.25 }
+		const ruralOutside = { lat: 44.24, lon: -90.64 }
+
+		{
+			using db = new DatabaseClient<AddressPointDatabase>(path)
+
+			await createAddressPointTable(db)
+			db.exec("CREATE INDEX idx_ap_street ON address_point (street_norm, number)")
+
+			const insert = db.prepare(`INSERT INTO address_point VALUES (${ADDRESS_POINT_COLUMNS.map(() => "?").join(", ")})`)
+			const boileau = normalizeStreetForKeyLocale("Rue Boileau", FR)
+			const pasteur = normalizeStreetForKeyLocale("Rue Pasteur", FR)
+			const countyRd = normalizeStreetForKeyLocale("County Road A", US)
+
+			// Only a Paris 16e blank-scope row exists for 11 Rue Boileau.
+			insert.run(
+				boileau,
+				boileau,
+				"11",
+				null,
+				"",
+				"",
+				"Rue Boileau",
+				paris16.lat,
+				paris16.lon,
+				"openstreetmap:fr#recovered",
+				"r",
+				null,
+				null
+			)
+
+			// For 11 Rue Pasteur: insert farther row first, then closer unit row, then closer non-unit row,
+			// plus an outside-extent Paris row, so arbitrary B-tree LIMIT 1 order would pick the wrong row.
+			insert.run(
+				pasteur,
+				pasteur,
+				"11",
+				null,
+				"",
+				"",
+				"Rue Pasteur",
+				paris16.lat,
+				paris16.lon,
+				"openstreetmap:fr#recovered",
+				"r",
+				null,
+				null
+			)
+
+			insert.run(
+				pasteur,
+				pasteur,
+				"11",
+				null,
+				"",
+				"",
+				"Rue Pasteur",
+				clamartFar.lat,
+				clamartFar.lon,
+				"openstreetmap:fr#recovered",
+				"r",
+				null,
+				null
+			)
+
+			insert.run(
+				pasteur,
+				pasteur,
+				"11",
+				"apt 2",
+				"",
+				"",
+				"Rue Pasteur",
+				clamartCloserUnit.lat,
+				clamartCloserUnit.lon,
+				"openstreetmap:fr#recovered",
+				"r",
+				null,
+				null
+			)
+
+			insert.run(
+				pasteur,
+				pasteur,
+				"11",
+				null,
+				"",
+				"",
+				"Rue Pasteur",
+				clamartClose.lat,
+				clamartClose.lon,
+				"openstreetmap:fr#recovered",
+				"r",
+				null,
+				null
+			)
+
+			// Rural US ZIP row outside the town's own extent with a ZIP+4 postcode.
+			// Exact `#byPostcode` misses it, and `#byBbox` accepts it because `postcodesAgree`.
+			insert.run(
+				countyRd,
+				countyRd,
+				"420",
+				null,
+				"54615-1234",
+				"",
+				"County Road A",
+				ruralOutside.lat,
+				ruralOutside.lon,
+				"overture:NAD",
+				"r",
+				null,
+				null
+			)
+		}
+
+		using frLookup = new AddressPointSqliteLookup(path, { streetLocale: FR, localityKeys: "full" })
+
+		// 11 Rue Boileau, 92140 Clamart must refuse the Paris 16e blank-scope row outside Clamart's extent.
+		expect(
+			frLookup.find({
+				street: "Rue Boileau",
+				number: "11",
+				postcode: "92140",
+				locality: "Clamart",
+				near: clamartNear,
+				bbox: clamartWidenedBbox,
+				extent: clamartExtent,
+			})
+		).toBeNull()
+
+		// Inside Clamart's extent, the nearest non-unit blank-scope row wins over farther rows and unit siblings.
+		const insideHit = frLookup.find({
+			street: "Rue Pasteur",
+			number: "11",
+			postcode: "92140",
+			locality: "Clamart",
+			near: clamartNear,
+			bbox: clamartWidenedBbox,
+			extent: clamartExtent,
+		})
+
+		expect(insideHit?.lat).toBeCloseTo(clamartClose.lat, 6)
+		expect(insideHit?.lon).toBeCloseTo(clamartClose.lon, 6)
+
+		// Without `near`, ranking falls back to the center of `extent`.
+		const centerRanked = frLookup.find({
+			street: "Rue Pasteur",
+			number: "11",
+			postcode: "92140",
+			locality: "Clamart",
+			bbox: clamartWidenedBbox,
+			extent: clamartExtent,
+		})
+
+		expect(centerRanked?.lat).toBeCloseTo(clamartClose.lat, 6)
+
+		// Rural US ZIP row outside the town's own extent still matches when its postcode agrees.
+		using usLookup = new AddressPointSqliteLookup(path, { streetLocale: US })
+
+		const ruralHit = usLookup.find({
+			street: "County Road A",
+			number: "420",
+			postcode: "54615",
+			locality: "Black River Falls",
+			near: ruralNear,
+			bbox: ruralWidenedBbox,
+			extent: ruralExtent,
+		})
+
+		expect(ruralHit?.lat).toBeCloseTo(ruralOutside.lat, 6)
+		expect(ruralHit?.lon).toBeCloseTo(ruralOutside.lon, 6)
+	})
 })

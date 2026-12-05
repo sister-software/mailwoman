@@ -182,6 +182,7 @@ export async function applyAddressPoint(
 
 	if (pairs.some((pair) => pair.street.metadata?.["resolution_tier"] === "address_point")) return
 
+	const extent = resolvedExtent(localityNode)
 	let bbox: { minLat: number; maxLat: number; minLon: number; maxLon: number } | null = null
 
 	// A row stating no locality or postcode matches on its street and number,
@@ -190,9 +191,8 @@ export async function applyAddressPoint(
 	// repeats in the next town inside any fixed radius.
 	// A stated postcode adds the radius to it, because a rural ZIP Code's mailing town covers
 	// addresses far outside that town's own extent, and a row stating another postcode stays refused.
+	// The separate `extent` field keeps blank-scope rows inside the locality's own bounds.
 	if (localityNode?.lat != null && localityNode.lon != null) {
-		const extent = resolvedExtent(localityNode)
-
 		const radius = {
 			minLat: localityNode.lat - LOCALITY_BBOX_RADIUS_DEG,
 			maxLat: localityNode.lat + LOCALITY_BBOX_RADIUS_DEG,
@@ -227,6 +227,7 @@ export async function applyAddressPoint(
 			region: region ?? null,
 			subregion: subregion ?? null,
 			bbox,
+			...(extent ? { extent } : {}),
 		})
 
 		if (hit) {
@@ -238,7 +239,6 @@ export async function applyAddressPoint(
 	}
 
 	let ancestorLocality: string | null = null
-	const extent = resolvedExtent(localityNode)
 
 	if (!hit && locality && extent) {
 		retry: for (const name of ancestorLocalityNames(localityNode, ancestorsOf)) {
@@ -252,6 +252,7 @@ export async function applyAddressPoint(
 					region: region ?? null,
 					subregion: subregion ?? null,
 					bbox,
+					extent,
 				})
 
 				if (candidate && latLonBoundsContain(extent, candidate.lat, candidate.lon)) {

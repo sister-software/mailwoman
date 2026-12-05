@@ -17,7 +17,6 @@ import { haversine } from "@mailwoman/spatial/geometries/point/distance"
 import { OSM_RELEASE } from "mailwoman/browser-runtime/resources"
 import {
 	isOSMFirstOrder,
-	SOURCE_ORDER,
 	type SourceOrder,
 	usesDesignatedRegisterPrecedence,
 } from "mailwoman/geocode/options/source-order"
@@ -42,23 +41,6 @@ export const OPENSTREETMAP_LICENSE = {
  * Release identifier recorded in corroboration metadata for the permissive GB OS Open Roads table.
  */
 export const OS_OPEN_ROADS_RELEASE = "gb-os-open-roads-2026-11-07b"
-
-/**
- * Returns `value` as a {@link SourceOrder}, or `null` when unrecognized.
- */
-export function parseSourceOrder(value: string | null): SourceOrder | null {
-	if (value === null) return SOURCE_ORDER.RegistersFirst
-
-	if (
-		value === SOURCE_ORDER.RegistersFirst ||
-		value === SOURCE_ORDER.OSMFirst ||
-		value === SOURCE_ORDER.OSMFirstStrict
-	) {
-		return value
-	}
-
-	return null
-}
 
 /**
  * Result of resolving one street or crossing query across permissive and OpenStreetMap tables.

@@ -15,8 +15,13 @@ import { DEFAULT_WEIGHTS_LOCALE } from "@mailwoman/neural/weights/families"
 import type { PathBuilderLike } from "path-ts"
 import { z } from "zod"
 
-import { SOURCE_ORDERS } from "#geocode/options/source-order"
-import { type BooleanGeocodeSwitch, GEOCODE_SWITCH_DEFAULTS } from "#geocode/options/switches"
+import { $public } from "#env"
+import { resolveDefaultSourceOrder, SOURCE_ORDERS } from "#geocode/options/source-order"
+import {
+	assertSourceOrderObligationsAccepted,
+	type BooleanGeocodeSwitch,
+	GEOCODE_SWITCH_DEFAULTS,
+} from "#geocode/options/switches"
 
 /**
  * The locale a geocode parses under when the caller chooses none.
@@ -325,9 +330,19 @@ export const GEOCODE_SESSION_DEFAULTS: Readonly<z.output<typeof GeocodeSessionOp
  */
 export function createGeocodeSessionOptions(input: GeocodeSessionOptionsInput = {}): GeocodeSessionOptions {
 	const { dataRoot, localeSource, formerDivisionsTable, channelPins, onProgress, ...stated } = input
+	const parsed = GeocodeSessionOptionsSchema.parse(stated)
+
+	const sourceOrder = resolveDefaultSourceOrder({
+		explicit: stated.sourceOrder,
+		env: $public.MAILWOMAN_SOURCE_ORDER,
+		fallback: parsed.sourceOrder,
+	})
+
+	assertSourceOrderObligationsAccepted(sourceOrder)
 
 	return {
-		...GeocodeSessionOptionsSchema.parse(stated),
+		...parsed,
+		sourceOrder,
 		dataRoot: dataRoot ?? dataRootPath(),
 		localeSource: localeSource ?? (stated.locale == null ? SessionOptionSource.Default : SessionOptionSource.Caller),
 		...(formerDivisionsTable ? { formerDivisionsTable } : {}),

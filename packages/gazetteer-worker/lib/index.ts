@@ -45,7 +45,12 @@ import { CROSSING_ROUTE, STREET_ROUTE, type StreetRouteResponse } from "@mailwom
 import type { AreaGeometry } from "@mailwoman/spatial/geometries/simplify"
 import { WorkerEntrypoint } from "cloudflare:workers"
 import { OSM_RELEASE } from "mailwoman/browser-runtime/resources"
-import { SOURCE_ORDER, type SourceOrder } from "mailwoman/geocode/options/source-order"
+import {
+	parseSourceOrder,
+	resolveDefaultSourceOrder,
+	SOURCE_ORDER,
+	type SourceOrder,
+} from "mailwoman/geocode/options/source-order"
 
 import type { AddressPointWorkerQuery } from "#address-points"
 import { fetchHighlights, parseHighlightsRegion } from "#highlights"
@@ -66,7 +71,7 @@ import {
 	resolveOptionalService,
 	STREET_TABLE_KEY,
 } from "#services"
-import { OPENSTREETMAP_LICENSE, parseSourceOrder, resolveMultiSourceStreetQuery } from "#streets"
+import { OPENSTREETMAP_LICENSE, resolveMultiSourceStreetQuery } from "#streets"
 
 /**
  * One `findPlace` query, as the browser resolver's cascade sends it.
@@ -396,7 +401,8 @@ export default class GazetteerWorker extends WorkerEntrypoint<GazetteerWorkerEnv
 		}
 
 		if (url.pathname === STREET_ROUTE || url.pathname === CROSSING_ROUTE) {
-			const version = `${STREET_TABLE_KEY}|${OSM_STREET_TABLE_KEY}`
+			const defaultOrder = this.env.MAILWOMAN_SOURCE_ORDER?.trim() || SOURCE_ORDER.RegistersFirst
+			const version = `${STREET_TABLE_KEY}|${OSM_STREET_TABLE_KEY}|${defaultOrder}`
 
 			return this.#answerCached(request, () => this.#answerStreetRoute(url), version)
 		}
@@ -472,7 +478,11 @@ export default class GazetteerWorker extends WorkerEntrypoint<GazetteerWorkerEnv
 
 	async #findStreetsInternal(query: StreetTableQuery & StreetSourceOptions) {
 		const scope = gazetteerScope(this.env)
-		const sourceOrder = query.sourceOrder ?? SOURCE_ORDER.RegistersFirst
+
+		const sourceOrder = resolveDefaultSourceOrder({
+			explicit: query.sourceOrder,
+			env: this.env.MAILWOMAN_SOURCE_ORDER,
+		})
 
 		return resolveMultiSourceStreetQuery<StreetTableHit>({
 			sourceOrder,
@@ -492,7 +502,11 @@ export default class GazetteerWorker extends WorkerEntrypoint<GazetteerWorkerEnv
 
 	async #findCrossingsInternal(query: CrossingTableQuery & StreetSourceOptions) {
 		const scope = gazetteerScope(this.env)
-		const sourceOrder = query.sourceOrder ?? SOURCE_ORDER.RegistersFirst
+
+		const sourceOrder = resolveDefaultSourceOrder({
+			explicit: query.sourceOrder,
+			env: this.env.MAILWOMAN_SOURCE_ORDER,
+		})
 
 		return resolveMultiSourceStreetQuery<CrossingHit>({
 			sourceOrder,
@@ -516,7 +530,7 @@ export default class GazetteerWorker extends WorkerEntrypoint<GazetteerWorkerEnv
 	async #answerStreetRoute(url: URL): Promise<Response> {
 		const places = readPlaces(url)
 		const near = readArea(url, STREET_RADIUS_LIMIT)
-		const sourceOrder = parseSourceOrder(url.searchParams.get("sourceOrder"))
+		const rawSourceOrder = url.searchParams.get("sourceOrder")
 		const corroborate = url.searchParams.get("corroborate") === "true"
 		const refuse = (message: string) => new Response(message, { status: 400, headers: CROSS_ORIGIN })
 
@@ -524,8 +538,27 @@ export default class GazetteerWorker extends WorkerEntrypoint<GazetteerWorkerEnv
 			return refuse(`At most ${STREET_PLACE_LIMIT} place ids and a radius up to ${STREET_RADIUS_LIMIT} m are allowed.`)
 		}
 
-		if (!sourceOrder) {
-			return refuse("sourceOrder must be registers-first, osm-first, or osm-first-strict.")
+		let sourceOrder: SourceOrder
+
+		if (rawSourceOrder !== null) {
+			const parsed = parseSourceOrder(rawSourceOrder)
+
+			if (!parsed) {
+				return refuse("sourceOrder must be registers-first, osm-first, or osm-first-strict.")
+			}
+
+			sourceOrder = parsed
+		} else {
+			try {
+				sourceOrder = resolveDefaultSourceOrder({ env: this.env.MAILWOMAN_SOURCE_ORDER })
+			} catch (error) {
+				console.error("Invalid MAILWOMAN_SOURCE_ORDER configuration", error)
+
+				return new Response(error instanceof Error ? error.message : "Invalid MAILWOMAN_SOURCE_ORDER configuration.", {
+					status: 500,
+					headers: CROSS_ORIGIN,
+				})
+			}
 		}
 
 		try {

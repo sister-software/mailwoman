@@ -20,6 +20,7 @@ import {
 	PAIR_INDEX_VERSION,
 	WOF_POLYGONS_VERSION,
 } from "mailwoman/browser-runtime/resources"
+import { parseSourceOrderEnv, type SourceOrder } from "mailwoman/geocode/options/source-order"
 import mailwomanPackage from "mailwoman/package.json" with { type: "json" }
 
 import { createEngineWorkerEngine } from "#engine"
@@ -34,6 +35,11 @@ export interface EngineWorkerEnv {
 	 * Its RPC methods answer lookups from R2.
 	 */
 	GAZETTEER: Service<GazetteerWorker>
+	/**
+	 * Optional default retrieval source order (`registers-first`, `osm-first`, or `osm-first-strict`)
+	 * forwarded to gazetteer street and crossing lookups and landmark resolution.
+	 */
+	MAILWOMAN_SOURCE_ORDER?: string
 }
 
 /**
@@ -51,6 +57,18 @@ const DATA_VERSIONS = {
 
 export default {
 	fetch(request: Request, env: EngineWorkerEnv): Promise<Response> | Response {
+		let sourceOrder: SourceOrder | undefined
+
+		try {
+			sourceOrder = parseSourceOrderEnv(env.MAILWOMAN_SOURCE_ORDER)
+		} catch (error) {
+			console.error("Invalid MAILWOMAN_SOURCE_ORDER configuration", error)
+
+			return new Response(error instanceof Error ? error.message : "Invalid MAILWOMAN_SOURCE_ORDER configuration.", {
+				status: 500,
+			})
+		}
+
 		const engine = createEngineWorkerEngine({
 			pipeline: () => engineScope().resolve(ReleasePipelineService),
 			lookup: { findPlace: (query) => env.GAZETTEER.findPlace(query) },
@@ -65,6 +83,7 @@ export default {
 				findStreets: (query) => env.GAZETTEER.findStreets(query),
 				findCrossings: (query) => env.GAZETTEER.findCrossings(query),
 			},
+			...(sourceOrder ? { sourceOrder } : {}),
 			modelVersion: `v${mailwomanPackage.version}`,
 			dataVersions: DATA_VERSIONS,
 		})

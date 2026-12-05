@@ -86,15 +86,17 @@ function collectQueryLocalities(query: Parameters<AddressPointLookup["find"]>[0]
 }
 
 function resolveNearPoint(
-	query: Pick<Parameters<AddressPointLookup["find"]>[0], "near" | "bbox">
+	query: Pick<Parameters<AddressPointLookup["find"]>[0], "near" | "bbox" | "extent">
 ): { lat: number; lon: number } | null {
 	if (query.near) return query.near
 
-	if (!query.bbox) return null
+	const box = query.extent ?? query.bbox
+
+	if (!box) return null
 
 	return {
-		lat: (query.bbox.minLat + query.bbox.maxLat) / 2,
-		lon: (query.bbox.minLon + query.bbox.maxLon) / 2,
+		lat: (box.minLat + box.maxLat) / 2,
+		lon: (box.minLon + box.maxLon) / 2,
 	}
 }
 
@@ -288,9 +290,11 @@ export class AddressKeyPointLookup implements AddressPointLookup {
 		let details: Map<number, AddressHitDetail>
 
 		if (answer.level === AddressKeyLevel.Region) {
-			if (!query.bbox) return null
+			const bounds = query.extent ?? query.bbox
 
-			const scoped = await this.#unscopedInside(answer.hits, query.bbox)
+			if (!bounds) return null
+
+			const scoped = await this.#unscopedInside(answer.hits, bounds)
 
 			eligibleHits = scoped.hits
 			details = scoped.details

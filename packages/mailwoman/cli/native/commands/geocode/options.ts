@@ -15,6 +15,7 @@ import { optionPropertyName } from "@mailwoman/core/scripting/arguments"
 import type { PathBuilderLike } from "path-ts"
 
 import { booleanValue, numberValue, type ParsedCommand, stringValue } from "#cli/native/spec"
+import { $public } from "#env"
 import {
 	createGeocodeSessionOptions,
 	type GeocodeSessionOptions,
@@ -23,6 +24,8 @@ import {
 	SessionOptionSource,
 } from "#geocode/options"
 import { loadGeocodeConfigFile } from "#geocode/options/config-file"
+import { resolveDefaultSourceOrder, type SourceOrder } from "#geocode/options/source-order"
+import { GEOCODE_SWITCH_DEFAULTS } from "#geocode/options/switches"
 
 /**
  * How the command reads its input and prints its answer.
@@ -114,10 +117,18 @@ export async function resolveGeocodeCommandOptions(
 				? SessionOptionSource.Default
 				: SessionOptionSource.ConfigFile
 
+	const sourceOrder = resolveDefaultSourceOrder({
+		explicit: flagOptions["sourceOrder"] as SourceOrder | undefined,
+		env: $public.MAILWOMAN_SOURCE_ORDER,
+		config: file?.options.sourceOrder,
+		fallback: GEOCODE_SWITCH_DEFAULTS.sourceOrder,
+	})
+
 	// The flags were checked by the command's spec and the file by its schema, so this parse only fills defaults.
 	const session = createGeocodeSessionOptions({
 		...file?.options,
 		...flagOptions,
+		sourceOrder,
 		...(parentPlace ? { parentPlace } : {}),
 		...(dataRoot ? { dataRoot } : {}),
 		localeSource,
