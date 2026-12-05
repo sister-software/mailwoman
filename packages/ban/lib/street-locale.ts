@@ -20,10 +20,28 @@ import { createStreetLocaleRegistry, type StreetLocale } from "@mailwoman/resolv
  */
 const BAN_EXTRACT_COUNTRIES = ["fr"] as const
 
+// country-branch: France's national BAN extract (`address-points-fr.db`) stores the five overseas
+// departments (Guadeloupe, Martinique, Guyane, La Réunion, Mayotte) alongside metropolitan France.
+const BAN_FR_DOM_COUNTRIES: ReadonlySet<string> = new Set(["gp", "mq", "gf", "re", "yt"])
+
 const registry = createStreetLocaleRegistry(
 	BAN_EXTRACT_COUNTRIES,
 	"Build its BAN extract and add it to BAN_EXTRACT_COUNTRIES."
 )
+
+/**
+ * Maps an ISO 3166-1 alpha-2 country code to the BAN extract country key that holds
+ * its rows, or `null` when no BAN extract covers that country.
+ *
+ * The five French overseas departments (`gp`, `mq`, `gf`, `re`, `yt`) route to the shared `fr` extract.
+ */
+export function banExtractCountryFor(countryCode: string): string | null {
+	const cc = countryCode.toLowerCase()
+
+	if ((BAN_EXTRACT_COUNTRIES as readonly string[]).includes(cc)) return cc
+
+	return BAN_FR_DOM_COUNTRIES.has(cc) ? "fr" : null
+}
 
 /**
  * The street locale a BAN extract country folds under.

@@ -126,6 +126,9 @@ export const DEFAULT_LOCALITY_DATABASES: readonly string[] = [
 	// region as an `ancestors` row so the candidate build stamps the region scope. The admin artifact's own
 	// copies of the tier are unusable for a Han query.
 	"localities-tw-districts.db",
+	// French communes missing from Who's On First (post-2016 communes nouvelles and ceased
+	// or territory-misfiled DOM-TOM communes), built from Base Adresse Nationale under etalab-2.0.
+	"localities-fr-ban.db",
 ]
 
 /**

@@ -325,3 +325,17 @@ describe("regionVerdict — trailing qualifier", () => {
 		expect(report.region).toBe("confirmed")
 	})
 })
+
+describe("countryVerdict — French overseas territories", () => {
+	it("confirms parsed France when the winning place is in a French overseas department or collectivity", () => {
+		for (const territory of ["RE", "GP", "MQ", "GF", "YT", "NC", "PF", "PM", "BL", "MF"]) {
+			const report = assessAdminCoherence({ country: "France" }, { tag: "locality", countryCode: territory })
+
+			expect(report.country, territory).toBe("confirmed")
+		}
+
+		expect(assessAdminCoherence({ country: "Germany" }, { tag: "locality", countryCode: "RE" }).country).toBe(
+			"contradicted"
+		)
+	})
+})

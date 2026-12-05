@@ -26,10 +26,12 @@
 
 import { COUNTRY_ABBREVIATIONS, matchCountry, matchSubdivision } from "@mailwoman/codex/country"
 import { countryDisplayNames } from "@mailwoman/codex/country/display-names"
-import { firstNodeWhere, type AddressNode, type AddressTree } from "@mailwoman/core/decoder"
+import { overseasTerritoryForCountry } from "@mailwoman/codex/fr/code-postal"
+import { collectNodes, firstNodeWhere, type AddressNode, type AddressTree } from "@mailwoman/core/decoder"
 import type { ResolverBackend } from "@mailwoman/core/resolver"
 
 import { decorateNode } from "#decorate-node"
+import type { ResolutionState } from "#resolve/passes"
 
 const ABBREVIATIONS: ReadonlySet<string> = new Set(Object.values(COUNTRY_ABBREVIATIONS).flat())
 
@@ -103,4 +105,51 @@ export async function applyCountryCode(roots: AddressNode[], raw: string, backen
 
 		return
 	}
+}
+
+/**
+ * Returns an explicit country scope from the tree when it holds one unambiguous country node.
+ *
+ * Subdivision-like names are ignored.
+ */
+export function explicitCountryScope(roots: readonly AddressNode[]): string | null {
+	const countryNodes = collectNodes(roots, (node) => node.tag === "country" && node.value.trim())
+
+	if (countryNodes.length !== 1) return null
+
+	const value = countryNodes[0]!.value.trim()
+	const matched = matchCountry(value)
+
+	if (!matched || matchSubdivision(value)) return null
+
+	return matched.iso2
+}
+
+/**
+ * Applies the tree's explicit country node to `state`, refining France plus an overseas
+ * `97xxx`/`98xxx` postcode to that territory's ISO-2 code while keeping the country lookup on `FR`.
+ */
+export function applyExplicitCountryScope(roots: readonly AddressNode[], state: ResolutionState): string | null {
+	const writtenCountry = explicitCountryScope(roots)
+
+	if (!writtenCountry) return null
+
+	const overseasTerritory = overseasTerritoryForCountry(writtenCountry, state.postcode)
+
+	if (
+		state.defaultCountry?.source === "caller" &&
+		(!overseasTerritory || state.defaultCountry.country.toUpperCase() !== writtenCountry)
+	) {
+		return null
+	}
+
+	const scopedCountry = overseasTerritory ?? writtenCountry
+
+	if (overseasTerritory) {
+		state.overseasTerritoryScope = { sovereign: writtenCountry, territory: overseasTerritory }
+	}
+
+	state.defaultCountry = { country: scopedCountry, source: "caller" }
+
+	return scopedCountry
 }

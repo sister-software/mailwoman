@@ -193,6 +193,47 @@ export const CZ_DISTRICT_ID_BASE = 9_850_000_000_000
 export const TW_DISTRICT_ID_BASE = 9_900_000_000_000
 
 /**
+ * French communes absent from Who's On First, built from Base Adresse
+ * Nationale (`gazetteer build fr-communes`).
+ */
+export const FR_BAN_LOCALITY_ID_BASE = 9_950_000_000_000
+
+/**
+ * Offsets for Corsican INSEE commune codes (`2Axxx` and `2Bxxx`) inside
+ * {@link FR_BAN_LOCALITY_ID_BASE}, sitting above the five-digit numeric range `00000`–`99999`.
+ */
+const FR_BAN_CORSICA_2A_OFFSET = 200_000
+const FR_BAN_CORSICA_2B_OFFSET = 210_000
+
+/**
+ * Computes the deterministic synthetic id for a French commune identified by its five-character INSEE code.
+ *
+ * Five-digit numeric codes (`01001`–`98833`) map to {@link FR_BAN_LOCALITY_ID_BASE}
+ * plus their numeric value, while Corsican codes (`2Axxx`, `2Bxxx`) map to
+ * disjoint bands starting at +200,000 and +210,000.
+ * Every build assigns the same id to a commune regardless of which other communes are emitted.
+ *
+ * @throws When `codeInsee` isn't a five-character INSEE commune code (`\d{5}` or `2[AB]\d{3}`).
+ */
+export function frBANCommuneID(codeInsee: string): number {
+	const code = codeInsee.trim().toUpperCase()
+
+	if (/^\d{5}$/.test(code)) {
+		return FR_BAN_LOCALITY_ID_BASE + Number(code)
+	}
+
+	const corsica = /^2([AB])(\d{3})$/.exec(code)
+
+	if (corsica) {
+		const offset = corsica[1] === "A" ? FR_BAN_CORSICA_2A_OFFSET : FR_BAN_CORSICA_2B_OFFSET
+
+		return FR_BAN_LOCALITY_ID_BASE + offset + Number(corsica[2])
+	}
+
+	throw new RangeError(`INSEE commune code "${codeInsee}" cannot be mapped into the fr-ban-locality id range`)
+}
+
+/**
  * Overture-derived postcode centroids (`postalcode-<cc>-overture.db`).
  *
  * Holds a 1e12 span partitioned into 1e9-wide per-country bands so countries built
@@ -256,6 +297,7 @@ export const SYNTHETIC_ID_RANGES = [
 	{ name: "ni-osm", base: NI_OSM_ID_BASE },
 	{ name: "cz-district", base: CZ_DISTRICT_ID_BASE },
 	{ name: "tw-district", base: TW_DISTRICT_ID_BASE },
+	{ name: "fr-ban-locality", base: FR_BAN_LOCALITY_ID_BASE },
 	{ name: "overture-postal", base: OVERTURE_POSTAL_ID_BASE },
 	{ name: "geonames-intl-postal", base: GEONAMES_INTL_POSTAL_ID_BASE },
 ] as const satisfies ReadonlyArray<{ readonly name: string; readonly base: number }>

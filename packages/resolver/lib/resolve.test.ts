@@ -1560,3 +1560,208 @@ describe("scoped sub-locality fallback", () => {
 		expect(backend.calls.some((c) => c.placetype === "neighbourhood")).toBe(false)
 	})
 })
+
+describe("French overseas DOM-TOM country scoping with written France", () => {
+	const franceCountry: ResolvedPlace = {
+		...EMPTY_PLACE_FIELDS,
+		id: 85_633_147,
+		name: "France",
+		placetype: "country",
+		country: "FR",
+		lat: 46.715,
+		lon: 2.464,
+		score: 1,
+		exactMatch: true,
+	}
+
+	const parisSaintDenis: ResolvedPlace = {
+		...EMPTY_PLACE_FIELDS,
+		id: 1_159_322_261,
+		name: "Saint-Denis",
+		placetype: "locality",
+		country: "FR",
+		lat: 48.933,
+		lon: 2.356,
+		score: 1,
+		exactMatch: true,
+	}
+
+	const reunionSaintDenis: ResolvedPlace = {
+		...EMPTY_PLACE_FIELDS,
+		id: 9_950_000_097_411,
+		name: "Saint-Denis",
+		placetype: "locality",
+		country: "RE",
+		lat: -20.882,
+		lon: 55.45,
+		score: 1,
+		exactMatch: true,
+	}
+
+	const reunionLesAvirons: ResolvedPlace = {
+		...EMPTY_PLACE_FIELDS,
+		id: 9_950_000_097_401,
+		name: "Les Avirons",
+		placetype: "locality",
+		country: "RE",
+		lat: -21.242,
+		lon: 55.339,
+		score: 1,
+		exactMatch: true,
+	}
+
+	const guadeloupeAnseBertrand: ResolvedPlace = {
+		...EMPTY_PLACE_FIELDS,
+		id: 890_440_921,
+		name: "Anse-Bertrand",
+		placetype: "locality",
+		country: "GP",
+		lat: 16.472,
+		lon: -61.508,
+		score: 1,
+		exactMatch: true,
+	}
+
+	const pc97400RE: ResolvedPlace = {
+		...EMPTY_PLACE_FIELDS,
+		id: 9_500_000_211_126,
+		name: "97400",
+		placetype: "postalcode",
+		country: "RE",
+		lat: -20.88,
+		lon: 55.45,
+		score: 1,
+		exactMatch: true,
+	}
+
+	const pc97425RE: ResolvedPlace = {
+		...EMPTY_PLACE_FIELDS,
+		id: 9_500_000_211_149,
+		name: "97425",
+		placetype: "postalcode",
+		country: "RE",
+		lat: -21.24,
+		lon: 55.34,
+		score: 1,
+		exactMatch: true,
+	}
+
+	const pc97121GP: ResolvedPlace = {
+		...EMPTY_PLACE_FIELDS,
+		id: 9_500_000_093_512,
+		name: "97121",
+		placetype: "postalcode",
+		country: "GP",
+		lat: 16.47,
+		lon: -61.51,
+		score: 1,
+		exactMatch: true,
+	}
+
+	const usaCountry: ResolvedPlace = {
+		...EMPTY_PLACE_FIELDS,
+		id: 85_633_793,
+		name: "United States",
+		placetype: "country",
+		country: "US",
+		lat: 39.8,
+		lon: -98.5,
+		score: 1,
+		exactMatch: true,
+	}
+
+	const portlandOR: ResolvedPlace = {
+		...EMPTY_PLACE_FIELDS,
+		id: 101_715_829,
+		name: "Portland",
+		placetype: "locality",
+		country: "US",
+		lat: 45.52,
+		lon: -122.68,
+		score: 1,
+		exactMatch: true,
+	}
+
+	const pc97201US: ResolvedPlace = {
+		...EMPTY_PLACE_FIELDS,
+		id: 538_967_022,
+		name: "97201",
+		placetype: "postalcode",
+		country: "US",
+		lat: 45.51,
+		lon: -122.68,
+		score: 1,
+		exactMatch: true,
+	}
+
+	const places = [
+		franceCountry,
+		parisSaintDenis,
+		reunionSaintDenis,
+		reunionLesAvirons,
+		guadeloupeAnseBertrand,
+		pc97400RE,
+		pc97425RE,
+		pc97121GP,
+		usaCountry,
+		portlandOR,
+		pc97201US,
+	]
+
+	test("scopes children of written France to RE for 974xx postcodes instead of picking Parisian Saint-Denis", async () => {
+		const resolver = createWOFResolver(new FakeResolverBackend(places))
+
+		const input = tree("97400 Saint-Denis, France", [
+			node("country", "France", 19, 25, [node("locality", "Saint-Denis", 6, 17), node("postcode", "97400", 0, 5)]),
+		])
+
+		const out = await resolver.resolveTree(input)
+		const country = out.roots[0]!
+		const locality = country.children[0]!
+		const postcode = country.children[1]!
+
+		expect(country.metadata?.["resolver_country"]).toBe("FR")
+		expect(locality.metadata?.["resolver_country"]).toBe("RE")
+		expect(locality.lat).toBeCloseTo(-20.882)
+		expect(postcode.metadata?.["resolver_country"]).toBe("RE")
+		expect(postcode.lat).toBeCloseTo(-20.88)
+	})
+
+	test("resolves 97425 Les Avirons, France and 97121 Anse-Bertrand, France under RE and GP even with a caller FR scope", async () => {
+		const resolver = createWOFResolver(new FakeResolverBackend(places))
+
+		const avironsInput = tree("97425 Les Avirons, France", [
+			node("country", "France", 19, 25, [node("locality", "Les Avirons", 6, 17), node("postcode", "97425", 0, 5)]),
+		])
+
+		const avironsOut = await resolver.resolveTree(avironsInput, {
+			defaultCountry: { country: "FR", source: "caller" },
+		})
+
+		expect(avironsOut.roots[0]!.children[0]!.metadata?.["resolver_country"]).toBe("RE")
+		expect(avironsOut.roots[0]!.children[1]!.metadata?.["resolver_country"]).toBe("RE")
+
+		const anseInput = tree("97121 Anse-Bertrand, France", [
+			node("country", "France", 21, 27, [node("locality", "Anse-Bertrand", 6, 19), node("postcode", "97121", 0, 5)]),
+		])
+
+		const anseOut = await resolver.resolveTree(anseInput)
+
+		expect(anseOut.roots[0]!.children[0]!.metadata?.["resolver_country"]).toBe("GP")
+		expect(anseOut.roots[0]!.children[0]!.lat).toBeCloseTo(16.472)
+		expect(anseOut.roots[0]!.children[1]!.metadata?.["resolver_country"]).toBe("GP")
+	})
+
+	test("does not redirect non-French 97xxx postcodes such as Portland, OR 97201, USA", async () => {
+		const resolver = createWOFResolver(new FakeResolverBackend(places))
+
+		const input = tree("Portland, 97201, USA", [
+			node("country", "USA", 17, 20, [node("locality", "Portland", 0, 8), node("postcode", "97201", 10, 15)]),
+		])
+
+		const out = await resolver.resolveTree(input)
+
+		expect(out.roots[0]!.children[0]!.metadata?.["resolver_country"]).toBe("US")
+		expect(out.roots[0]!.children[1]!.metadata?.["resolver_country"]).toBe("US")
+	})
+})

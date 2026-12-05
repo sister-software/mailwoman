@@ -16,7 +16,7 @@ import type { PathBuilder } from "path-ts"
 import { afterAll, expect, test } from "vitest"
 
 import { cleanLieuDit, extractBANAddrPoints } from "#sdk/extract"
-import { streetLocaleForBANCountry } from "#street-locale"
+import { banExtractCountryFor, streetLocaleForBANCountry } from "#street-locale"
 
 const fixtures = new AsyncDisposableStack()
 
@@ -71,6 +71,16 @@ test("extract: yields the full tuple, folds rep to lower-case, skips coordinate-
 test("provider: FR-only, keys with the FR street locale, throws otherwise", () => {
 	expect(streetLocaleForBANCountry("FR")).toBe("fr")
 	expect(() => streetLocaleForBANCountry("de")).toThrow(/BAN_EXTRACT_COUNTRIES/)
+})
+
+test("banExtractCountryFor: routes FR and the five French overseas DOMs to the shared fr extract", () => {
+	for (const code of ["fr", "FR", "gp", "GP", "mq", "gf", "re", "RE", "yt"]) {
+		expect(banExtractCountryFor(code)).toBe("fr")
+	}
+
+	for (const code of ["de", "us", "gb", "nc", "pf"]) {
+		expect(banExtractCountryFor(code)).toBeNull()
+	}
 })
 
 // These cases cover nom_ld (lieu-dit) records from the French survey.

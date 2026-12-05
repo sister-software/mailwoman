@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
 import { matchCountry, matchSubdivision } from "@mailwoman/codex/country"
+import { overseasTerritoryForCountry } from "@mailwoman/codex/fr/code-postal"
 import { PLACETYPE_FILTER_GROUPS } from "@mailwoman/codex/labels/placetype-map"
 import type { AddressNode } from "@mailwoman/core/decoder"
 import { formatPlaceID, type ResolvedPlace, type ResolverBackend } from "@mailwoman/core/resolver"
@@ -9,6 +10,7 @@ import { isLatLonBounds, latLonBoundsContain } from "@mailwoman/spatial/bbox"
 
 import { decorateNode, isResolvedWithCoord, PICK_METADATA_KEYS } from "#decorate-node"
 import { foldName } from "#fold-name"
+import { firstPostcodeValue } from "#resolve/passes"
 
 const REGION_LINEAGE_PLACETYPES: ReadonlySet<string> = new Set(PLACETYPE_FILTER_GROUPS["region"] ?? ["region"])
 
@@ -280,13 +282,15 @@ export async function applyExplicitCountryCoherence(
 	roots: readonly AddressNode[],
 	backend: ResolverBackend
 ): Promise<void> {
+	const postcode = firstPostcodeValue(roots)
+
 	const visit = async (node: AddressNode, countryToken: AddressNode | null, regionAbove: boolean): Promise<void> => {
 		const countryHere = node.tag === "country" && node.value.trim() ? node : countryToken
 
 		const regionHere = regionAbove || ((node.tag === "region" || node.tag === "subregion") && isResolvedWithCoord(node))
 
 		if (countryHere && !regionHere && (node.tag === "locality" || node.tag === "dependent_locality")) {
-			await reconcileExplicitCountry(countryHere, node, backend)
+			await reconcileExplicitCountry(countryHere, node, backend, postcode)
 		}
 
 		for (const child of node.children) {
@@ -302,13 +306,16 @@ export async function applyExplicitCountryCoherence(
 async function reconcileExplicitCountry(
 	countryNode: AddressNode,
 	localityNode: AddressNode,
-	backend: ResolverBackend
+	backend: ResolverBackend,
+	postcode: string | null
 ): Promise<void> {
 	// A span tagged `country` may hold a constituent country such as `England`.
 	// That's a subdivision of GB rather than a sovereign state, and it still fixes the country.
-	const iso2 = matchCountry(countryNode.value)?.iso2 ?? matchSubdivision(countryNode.value)?.country
+	const matchedISO2 = matchCountry(countryNode.value)?.iso2 ?? matchSubdivision(countryNode.value)?.country
 
-	if (!iso2) return
+	if (!matchedISO2) return
+
+	const iso2 = overseasTerritoryForCountry(matchedISO2, postcode) ?? matchedISO2
 
 	// A pick already inside the written country agrees with it, so the pass keeps it.
 	// The re-query asks for the locality placetype only.

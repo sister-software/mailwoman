@@ -123,6 +123,82 @@ export function departementForCodePostal(codePostal: unknown): DepartementInfo |
 }
 
 /**
+ * French overseas five-digit postcodes whose territory differs from the surrounding three-digit prefix.
+ *
+ * Saint-Barthélemy (`97133`) and Saint-Martin (`97150`) sit inside Guadeloupe's `971xx` prefix
+ * while holding their own ISO 3166-1 alpha-2 codes (`BL` and `MF`).
+ */
+const FR_OVERSEAS_EXACT_POSTCODES: Readonly<Record<string, string>> = {
+	"97133": "BL",
+	"97150": "MF",
+}
+
+/**
+ * Three-digit French postcode prefix → ISO 3166-1 alpha-2 code for overseas departments and collectivities.
+ *
+ * Every French overseas address writes `FRANCE` on its country line under La Poste and UPU rules,
+ * while Who's On First and GeoNames file those territories under their own ISO 3166-1 alpha-2 codes.
+ * Monaco (`980xx`) is a separate sovereign state in a postal union
+ * rather than a French territory and stays out.
+ */
+export const FR_OVERSEAS_POSTCODE_PREFIX_COUNTRIES: Readonly<Record<string, string>> = {
+	"971": "GP",
+	"972": "MQ",
+	"973": "GF",
+	"974": "RE",
+	"975": "PM",
+	"976": "YT",
+	"984": "TF",
+	"986": "WF",
+	"987": "PF",
+	"988": "NC",
+}
+
+/**
+ * The ISO 3166-1 alpha-2 codes of the five French overseas departments (DOM) included
+ * in France's Base Adresse Nationale national extract (`address-points-fr.db`).
+ */
+export const FR_OVERSEAS_DOM_COUNTRIES = ["GP", "MQ", "GF", "RE", "YT"] as const
+
+const FR_OVERSEAS_TERRITORY_SET: ReadonlySet<string> = new Set([
+	...Object.values(FR_OVERSEAS_EXACT_POSTCODES),
+	...Object.values(FR_OVERSEAS_POSTCODE_PREFIX_COUNTRIES),
+])
+
+/**
+ * Reports whether an ISO 3166-1 alpha-2 code identifies a French overseas department
+ * or collectivity whose La Poste / UPU country line is written as France.
+ */
+export function isFrenchOverseasTerritory(iso2: string): boolean {
+	return FR_OVERSEAS_TERRITORY_SET.has(iso2.trim().toUpperCase())
+}
+
+/**
+ * Returns the ISO 3166-1 alpha-2 territory code for an overseas French postcode
+ * (`97xxx` or `984`/`986`–`988`), or `null` for a metropolitan postcode (`01000`–`95999`),
+ * Monaco (`980xx`), or a non-code string.
+ */
+export function overseasCountryOfCodePostal(codePostal: unknown): string | null {
+	const cp = normalizeCodePostal(codePostal)
+
+	if (!cp) return null
+
+	return FR_OVERSEAS_EXACT_POSTCODES[cp] ?? FR_OVERSEAS_POSTCODE_PREFIX_COUNTRIES[cp.slice(0, 3)] ?? null
+}
+
+/**
+ * Returns the overseas ISO 3166-1 alpha-2 territory code when `country` is France (`FR`)
+ * and `codePostal` lies in an overseas French postcode range (`97xxx` or `984`/`986`–`988`).
+ *
+ * Returns `null` for any other country or for metropolitan French postcodes.
+ */
+export function overseasTerritoryForCountry(country: string | null | undefined, codePostal: unknown): string | null {
+	if (country?.trim().toUpperCase() !== "FR") return null
+
+	return overseasCountryOfCodePostal(codePostal)
+}
+
+/**
  * The région a postcode resolves to, via its département; null if the code maps to no département.
  */
 export function regionForCodePostal(codePostal: unknown): FrenchRegionInfo | null {

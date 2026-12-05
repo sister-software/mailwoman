@@ -14,6 +14,7 @@
  */
 
 import { countrySurfaceForms, ISO2_TO_NAME, matchCountry } from "@mailwoman/codex/country"
+import { isFrenchOverseasTerritory } from "@mailwoman/codex/fr/code-postal"
 import { walkNodes } from "@mailwoman/core/decoder"
 import type { AdminCoherenceReport, AdminCoherenceVerdict } from "@mailwoman/core/geocode"
 import { REGION_CLASS_PLACETYPES, regionKeys } from "@mailwoman/resolver-wof-sqlite/labels/region"
@@ -102,6 +103,13 @@ function winnerCountryKeys(winner: AdminCoherenceWinner): Set<string> {
 
 		for (const form of countrySurfaceForms(iso)) {
 			winnerKeys.add(foldKey(form))
+		}
+
+		// country-branch: French overseas departments and collectivities write "France" on
+		// the country line, so a territory winner agrees with a parsed "France" qualifier.
+		if (isFrenchOverseasTerritory(iso)) {
+			winnerKeys.add("iso2:FR")
+			winnerKeys.add(foldKey("France"))
 		}
 	}
 

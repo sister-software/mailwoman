@@ -14,7 +14,7 @@ import type { PathBuilder } from "path-ts"
 
 import { banDatabaseRoot } from "#paths"
 import { BAN_SOURCE_LOCATIONS } from "#source"
-import { streetLocaleForBANCountry, supportedBANCountries } from "#street-locale"
+import { banExtractCountryFor, streetLocaleForBANCountry, supportedBANCountries } from "#street-locale"
 
 /**
  * The members of {@link RegionDatabases} a BAN extract supplies, each narrowed to the
@@ -104,9 +104,14 @@ export class BANRegionDatabaseProvider implements RegionDatabaseProvider<string,
 	/**
 	 * Resolve the BAN extracts for an ISO-3166 alpha-2 country from the map {@linkcode warm}
 	 * preloaded, answering `{}` when none is registered.
+	 *
+	 * The five French overseas departments (`GP`, `MQ`, `GF`, `RE`, `YT`) share the `fr` extract handle.
 	 */
 	readonly for = (country: string): BANExtracts => {
-		const cc = country.toLowerCase()
+		const cc = banExtractCountryFor(country)
+
+		if (!cc) return {}
+
 		const cached = this.#cache.get(cc)
 
 		if (cached) return cached
@@ -114,20 +119,18 @@ export class BANRegionDatabaseProvider implements RegionDatabaseProvider<string,
 		const entry: BANExtracts = {}
 
 		// Street-key generation requires a registered street locale and an on-disk extract.
-		if (supportedBANCountries().includes(cc)) {
-			const locale = streetLocaleForBANCountry(cc)
-			const path = this.#addressPointsPath(cc).toString()
+		const locale = streetLocaleForBANCountry(cc)
+		const path = this.#addressPointsPath(cc).toString()
 
-			if (this.#onDisk.has(path)) {
-				entry.addressPoints = new AddressPointSqliteLookup(path, { streetLocale: locale })
-			}
+		if (this.#onDisk.has(path)) {
+			entry.addressPoints = new AddressPointSqliteLookup(path, { streetLocale: locale })
+		}
 
-			// The derived street tier is additive and opens only when its artifact is on disk.
-			const streetPath = this.#streetCentroidPath(cc).toString()
+		// The derived street tier is additive and opens only when its artifact is on disk.
+		const streetPath = this.#streetCentroidPath(cc).toString()
 
-			if (this.#onDisk.has(streetPath)) {
-				entry.streetCentroids = new StreetCentroidSqliteLookup(streetPath, { streetLocale: locale })
-			}
+		if (this.#onDisk.has(streetPath)) {
+			entry.streetCentroids = new StreetCentroidSqliteLookup(streetPath, { streetLocale: locale })
 		}
 
 		this.#cache.set(cc, entry)
@@ -139,9 +142,9 @@ export class BANRegionDatabaseProvider implements RegionDatabaseProvider<string,
 	 * The address-point and street-centroid files `for(country)` reads, from the record `warm` made.
 	 */
 	readonly layerDatabases = (country: string): RegionLayerDatabase[] => {
-		const cc = country.toLowerCase()
+		const cc = banExtractCountryFor(country)
 
-		if (!supportedBANCountries().includes(cc)) return []
+		if (!cc) return []
 
 		const files: RegionLayerDatabase[] = []
 		const points = this.#addressPointsPath(cc).toString()

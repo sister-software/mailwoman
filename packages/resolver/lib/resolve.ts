@@ -8,7 +8,6 @@
  */
 
 import type { ComponentTag } from "@mailwoman/codex/component"
-import { matchCountry, matchSubdivision } from "@mailwoman/codex/country"
 import { DEFAULT_PLACETYPE_MAP, isPlacetypeFallback } from "@mailwoman/codex/labels/placetype-map"
 import { collectNodes, isShapeExcludedPostcode, type AddressNode, type AddressTree } from "@mailwoman/core/decoder"
 import {
@@ -58,7 +57,7 @@ import {
 	stampPostcodeCountryScope,
 } from "#postcode/country-coherence"
 import { applyPostcodeShapeCoherence } from "#postcode/shape-coherence"
-import { applyCountryCode, readRegionCodeAsCountry } from "#resolve/country-code"
+import { applyCountryCode, applyExplicitCountryScope, readRegionCodeAsCountry } from "#resolve/country-code"
 import { applyLandmark } from "#resolve/landmark"
 import {
 	agreesWithParent,
@@ -115,27 +114,6 @@ interface LookupPick {
 	top: ResolvedPlace
 	alternatives: ResolvedPlace[]
 	metadata?: Record<string, unknown>
-}
-
-/**
- * Return an explicit country scope from the tree when it is unambiguous.
- *
- * The tree must contain one country node.
- * Subdivision-like names are ignored.
- */
-function explicitCountryScope(roots: readonly AddressNode[]): string | null {
-	const countryNodes = collectNodes(roots, (node) => node.tag === "country" && node.value.trim())
-
-	if (countryNodes.length !== 1) return null
-
-	const value = countryNodes[0]!.value.trim()
-	const matched = matchCountry(value)
-
-	if (!matched) return null
-
-	if (matchSubdivision(value)) return null
-
-	return matched.iso2
 }
 
 /**
@@ -229,15 +207,7 @@ class WOFResolver implements Resolver {
 
 		// Explicit country text in the tree can pre-scope the walk.
 		// Explicit scope outranks inferred default scope.
-		let explicitScope: string | null = null
-
-		if (state.defaultCountry?.source !== "caller") {
-			explicitScope = explicitCountryScope(tree.roots)
-
-			if (explicitScope) {
-				state.defaultCountry = { country: explicitScope, source: "caller" }
-			}
-		}
+		const explicitScope = applyExplicitCountryScope(tree.roots, state)
 
 		if (state.postcode) {
 			postcodeScope = await findPostcodeCountryScope(tree.roots, this.#backend, {
@@ -475,7 +445,12 @@ class WOFResolver implements Resolver {
 			}
 		}
 
-		const carryParent = resolved ?? parentResolved
+		const carryParent =
+			node.tag === "country" &&
+			state.overseasTerritoryScope != null &&
+			resolved?.country?.toUpperCase() === state.overseasTerritoryScope.sovereign
+				? null
+				: (resolved ?? parentResolved)
 
 		for (const child of node.children) {
 			decorated.children.push(await this.#walk(child, carryParent, state))
@@ -741,7 +716,10 @@ class WOFResolver implements Resolver {
 		const countryHint = node.metadata?.["country_hint"]
 
 		// Do not apply inferred default-country filtering to country lookups.
-		const defaultCountryForLookup = scopedCountryFor(placetype, state.defaultCountry)
+		const defaultCountryForLookup =
+			placetype === "country" && state.overseasTerritoryScope != null
+				? state.overseasTerritoryScope.sovereign
+				: scopedCountryFor(placetype, state.defaultCountry)
 
 		const country =
 			parentResolved?.country ??
