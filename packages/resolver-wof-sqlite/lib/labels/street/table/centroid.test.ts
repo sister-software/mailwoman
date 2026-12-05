@@ -8,7 +8,7 @@ import { DatabaseClient } from "@mailwoman/sqlite/client"
 import { describe, expect, it } from "vitest"
 
 import { normalizeStreetForKey } from "#labels/street/normalize"
-import { STREET_TABLE_DDL, type StreetTableDatabase } from "#labels/street/table"
+import { crossingKeys, STREET_TABLE_DDL, type StreetTableDatabase } from "#labels/street/table"
 import { StreetTableCentroidLookup } from "#labels/street/table/centroid"
 
 describe("StreetTableCentroidLookup", () => {
@@ -126,5 +126,118 @@ describe("StreetTableCentroidLookup", () => {
 		// An ambiguous unscoped lookup returns null, while a unique unscoped lookup succeeds.
 		expect(lookup.find({ street: "Grand-Rue" })).toBeNull()
 		expect(lookup.find({ street: "Rue Unique" })?.lat).toBe(49.615)
+	})
+
+	it("resolves street crossings by place ID, falls back to near radius, and avoids distant or ambiguous crossings", async () => {
+		await using dir = await temporaryDirectory("street-table-crossing-")
+		const dbPath = dir.path("streets.db")
+
+		{
+			using db = new DatabaseClient<StreetTableDatabase>(dbPath)
+
+			db.exec(STREET_TABLE_DDL)
+
+			const [mainA, mainB] = crossingKeys("Main St", "5th Ave")
+			const [thatA, thatB] = crossingKeys("That St", "The Other St")
+
+			db.prepare(
+				"INSERT INTO street_crossing (a_key, b_key, id, latitude, longitude, nodes) VALUES (?, ?, ?, ?, ?, ?)"
+			).run(mainA, mainB, 1, 40.7501, -73.9871, 2)
+
+			db.prepare(
+				"INSERT INTO street_crossing (a_key, b_key, id, latitude, longitude, nodes) VALUES (?, ?, ?, ?, ?, ?)"
+			).run(mainA, mainB, 2, 40.758, -73.83, 1)
+
+			db.prepare(
+				"INSERT INTO street_crossing (a_key, b_key, id, latitude, longitude, nodes) VALUES (?, ?, ?, ?, ?, ?)"
+			).run(mainA, mainB, 3, 34.05, -118.25, 1)
+
+			// Unincorporated crossing with no street_crossing_place row.
+			db.prepare(
+				"INSERT INTO street_crossing (a_key, b_key, id, latitude, longitude, nodes) VALUES (?, ?, ?, ?, ?, ?)"
+			).run(thatA, thatB, 4, 44.73891, -63.3031, 1)
+
+			db.prepare("INSERT INTO street_crossing_place (crossing_id, place_id) VALUES (?, ?)").run(1, 85_977_539)
+			db.prepare("INSERT INTO street_crossing_place (crossing_id, place_id) VALUES (?, ?)").run(2, 85_977_539)
+			db.prepare("INSERT INTO street_crossing_place (crossing_id, place_id) VALUES (?, ?)").run(3, 85_923_517)
+
+			await createLayerManifestTable(db)
+
+			await writeLayerManifest(db, {
+				name: "osm-streets-global",
+				version: "2026-10-26",
+				schemaVersion: 1,
+				tier: LayerTier.BuildLocal,
+				license: "ODbL-1.0",
+				attribution: "© OpenStreetMap contributors",
+				source: "openstreetmap:planet",
+				sourceVintage: "2026-10-26",
+				buildCmd: "test",
+				buildSHA: "0123456789abcdef",
+				freshnessPolicy: "sealed",
+				spineKeys: { street: { column: "name_key" } },
+				createdAt: "2026-12-05T00:00:00Z",
+				sourceRecords: null,
+				sourceURL: "https://planet.openstreetmap.org/pbf/planet-261026.osm.pbf",
+				sourceSHA256: "b".repeat(64),
+				sourceFilename: "planet-261026.osm.pbf",
+				sourceSnapshotDate: "2026-10-26",
+				transformations: ["test"],
+			})
+		}
+
+		using lookup = new StreetTableCentroidLookup(dbPath)
+
+		// Place-scoped lookup is argument-order independent and ranks multiple hits by `near`.
+		const nyc = lookup.findCrossings({
+			first: "5th Ave",
+			second: "Main St",
+			places: [85_977_539],
+			near: { lat: 40.751, lon: -73.988 },
+		})
+
+		expect(nyc).toHaveLength(2)
+
+		expect(nyc[0]).toEqual({
+			lat: 40.7501,
+			lon: -73.9871,
+			nodes: 2,
+			uncertaintyM: 25,
+			source: "openstreetmap:planet",
+			release: "2026-10-26",
+		})
+
+		// Unincorporated crossing with no place row resolves via the 15 km `near` fallback.
+		const portersLake = lookup.findCrossings({
+			first: "That St",
+			second: "The Other St",
+			places: [999_999],
+			near: { lat: 44.74, lon: -63.3 },
+		})
+
+		expect(portersLake).toEqual([
+			{
+				lat: 44.73891,
+				lon: -63.3031,
+				nodes: 1,
+				uncertaintyM: 25,
+				source: "openstreetmap:planet",
+				release: "2026-10-26",
+			},
+		])
+
+		// A near coordinate outside 15 km returns no hit.
+		expect(
+			lookup.findCrossings({
+				first: "That St",
+				second: "The Other St",
+				near: { lat: 45.2, lon: -63.3 },
+			})
+		).toEqual([])
+
+		// Ambiguous unscoped crossings return empty.
+		// A unique unscoped crossing succeeds.
+		expect(lookup.findCrossings({ first: "Main St", second: "5th Ave" })).toEqual([])
+		expect(lookup.findCrossings({ first: "That St", second: "The Other St" })).toHaveLength(1)
 	})
 })

@@ -46,6 +46,53 @@ describe("finestResolvedCoordinate", () => {
 	test("returns null when nothing carries a coordinate", () => {
 		expect(finestResolvedCoordinate(tree([node({ tag: "street", value: "Nowhere St" })]))).toBeNull()
 	})
+
+	test("ranks intersection crossings above street and locality and below house_number", () => {
+		const withCrossing = tree([
+			node({
+				tag: "locality",
+				value: "San Francisco",
+				lat: 37.7749,
+				lon: -122.4194,
+				placeID: "wof:85922583",
+				children: [
+					node({
+						tag: "intersection_a",
+						value: "Market St",
+						metadata: {
+							resolution_tier: "intersection",
+							street_crossing: { lat: 37.76267, lon: -122.4352 },
+						},
+					}),
+					node({ tag: "street", value: "Market St", lat: 37.78, lon: -122.41 }),
+				],
+			}),
+		])
+
+		expect(finestResolvedCoordinate(withCrossing)).toEqual({
+			tag: "intersection_a",
+			lat: 37.76267,
+			lon: -122.4352,
+			placeID: null,
+		})
+
+		const withHouse = tree([
+			node({
+				tag: "intersection_a",
+				value: "Market St",
+				lat: 37.76267,
+				lon: -122.4352,
+			}),
+			node({
+				tag: "house_number",
+				value: "100",
+				lat: 37.763,
+				lon: -122.435,
+			}),
+		])
+
+		expect(finestResolvedCoordinate(withHouse)?.tag).toBe("house_number")
+	})
 })
 
 describe("isImplausibleResolution", () => {

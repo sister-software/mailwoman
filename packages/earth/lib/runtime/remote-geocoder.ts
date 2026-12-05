@@ -80,6 +80,7 @@ function wofNumber(placeID: string | null): number {
 const NON_GAZETTEER_TIERS = new Set<GeocodeResponse["resolution_tier"]>([
 	"address_point",
 	"interpolated",
+	"intersection",
 	"street",
 	"venue",
 	"plus_code",

@@ -328,6 +328,7 @@ export function inferredScopeYieldsOnMiss(tree: AddressTree, decision: CountrySc
 const STREET_LEVEL_TIERS: ReadonlySet<NonNullable<GeocodeResult["resolution_tier"]>> = new Set([
 	"address_point",
 	"interpolated",
+	"intersection",
 	"street",
 ])
 
@@ -352,7 +353,7 @@ export function largerNamesakeChecksInCountryStreet(
 
 	if (firstNodeWhere(tree.roots, (node) => node.tag === "country") !== null) return false
 
-	return firstNodeWhere(tree.roots, (node) => node.tag === "street") !== null
+	return firstNodeWhere(tree.roots, (node) => node.tag === "street" || node.tag === "intersection_a") !== null
 }
 
 /**

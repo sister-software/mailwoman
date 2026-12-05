@@ -621,10 +621,9 @@ export const GeocodeResultSchema = z
 		rooftop: RooftopSchema.nullable(),
 
 		/**
-		 * The register row that supplied the coordinate, with its provenance stamp and release.
+		 * The register or street-table row that supplied the coordinate, with its source and release.
 		 *
-		 * Set on the `address_point` and `interpolated` tiers.
-		 * Their coordinates come from one register row.
+		 * Set on `address_point`, `interpolated`, `intersection`, and `street` when stamped.
 		 *
 		 * A landmark answer also sets it, at the `venue` tier.
 		 * Its source is the landmark record's `landmark_source`, or `wikidata`

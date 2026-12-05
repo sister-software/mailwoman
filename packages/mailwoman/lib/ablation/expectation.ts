@@ -829,8 +829,8 @@ export function collapseCoincident(places: readonly AblationPlace[]): AblationPl
 /**
  * Coarseness rank: higher is more precise.
  *
- * The tier ladder is `address_point → interpolated → street → postcode → admin`, and a deletion
- * that walks down it has cost the user precision even when the coordinate barely moved.
+ * The tier ladder is `address_point → interpolated → intersection → street → postcode → admin`.
+ * A deletion that walks down it costs precision even when the coordinate barely moved.
  */
 export function tierRank(tier: ResolutionTier): number {
 	switch (tier) {
@@ -838,8 +838,10 @@ export function tierRank(tier: ResolutionTier): number {
 		case "venue":
 		case "address_point":
 		case "plus_code":
-			return 5
+			return 6
 		case "interpolated":
+			return 5
+		case "intersection":
 			return 4
 		case "street":
 			return 3

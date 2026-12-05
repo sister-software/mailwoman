@@ -226,7 +226,7 @@ describe("createEngineWorkerEngine", () => {
 		expect(findCrossings).toHaveBeenCalledOnce()
 
 		expect(crossingResponse).toMatchObject({
-			resolution_tier: "street",
+			resolution_tier: "intersection",
 			lat: 37.211,
 			lon: -93.295,
 			uncertainty_m: 25,
@@ -258,6 +258,59 @@ describe("createEngineWorkerEngine", () => {
 			locality: "Springfield",
 			lat: 37.21,
 			lon: -93.29,
+		})
+
+		const taggedIntersectionPipeline: ReleasePipeline = {
+			version: "12.2.0",
+			parse: async (input): Promise<AddressTree> => ({
+				raw: input,
+				roots: [
+					node("intersection_a", "Main St", 0, 7),
+					node("intersection_b", "Oak Ave", 10, 17),
+					node("locality", "Springfield", 19, 30),
+				],
+			}),
+		}
+
+		const findTaggedCrossings = vi.fn(async () => ({
+			hits: [{ lat: 37.211, lon: -93.295, nodes: 2 }],
+			source: "openstreetmap" as const,
+			sourceOrder: "registers-first" as const,
+			osmRelease: "2026-10-26",
+			attribution: "OpenStreetMap contributors",
+			license: "ODbL-1.0",
+		}))
+
+		const taggedEngine = createEngineWorkerEngine({
+			pipeline: async () => taggedIntersectionPipeline,
+			lookup: springfieldLookup(),
+			streetLookup: {
+				findStreets: vi.fn(async () => ({
+					hits: [],
+					source: "openstreetmap" as const,
+					sourceOrder: "registers-first" as const,
+					attribution: "OpenStreetMap contributors",
+					license: "ODbL-1.0",
+				})),
+				findCrossings: findTaggedCrossings,
+			},
+		})
+
+		const taggedResponse = await taggedEngine.geocode!("Main St & Oak Ave, Springfield", {
+			inputMode: "auto",
+			bias: [],
+			parent: null,
+			includeTree: false,
+		})
+
+		expect(findTaggedCrossings).toHaveBeenCalledOnce()
+
+		expect(taggedResponse).toMatchObject({
+			resolution_tier: "intersection",
+			lat: 37.211,
+			lon: -93.295,
+			uncertainty_m: 25,
+			coordinate_source: { source: "openstreetmap", release: "2026-10-26" },
 		})
 	})
 

@@ -274,3 +274,26 @@ export function crossingsStatement(query: CrossingTableQuery): [string, Array<st
 		[a, b, ...query.places],
 	]
 }
+
+/**
+ * The statement and parameters that read every crossing between two streets inside the given bounding area.
+ */
+export function crossingsNearStatement(
+	first: string,
+	second: string,
+	area: StreetTableArea
+): [string, Array<string | number>] {
+	const [a, b] = crossingKeys(first, second)
+	const latSpan = area.radiusM / METERS_PER_DEGREE_LATITUDE
+	const lonSpan = latSpan / Math.max(Math.cos((area.lat * Math.PI) / 180), 0.01)
+
+	return [
+		`SELECT latitude, longitude, nodes
+		 FROM street_crossing
+		 WHERE a_key = ? AND b_key = ?
+		   AND latitude >= ? AND latitude <= ?
+		   AND longitude >= ? AND longitude <= ?
+		 LIMIT ${STREET_TABLE_ROW_LIMIT}`,
+		[a, b, area.lat - latSpan, area.lat + latSpan, area.lon - lonSpan, area.lon + lonSpan],
+	]
+}

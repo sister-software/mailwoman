@@ -97,7 +97,7 @@ import {
 import { applySiblingLocalityContainment } from "#resolve/sibling-locality"
 import { applyWholeInputPlace } from "#resolve/whole-input"
 import { placesOutsideCountryScope, retrieveWithSoftCountry, softScopeRetrieves } from "#scope-retrieval"
-import * as streetTier from "#street/tier"
+import * as streetTier from "#street"
 import { DEFAULT_COUNTRY_PRIOR_WEIGHT } from "#toponym-prior"
 
 /**
@@ -345,8 +345,9 @@ class WOFResolver implements Resolver {
 			await applyRooftopConsistency(newRoots, consistencyThresholdKm, this.#backend)
 		}
 
-		// Optional street-centroid tier runs last.
+		// Optional street-crossing and street-centroid tiers run after admin and rooftop passes.
 		if (opts.streetCentroids) {
+			streetTier.applyStreetCrossing(newRoots, opts.streetCentroids, opts.streetCountryHints ?? [])
 			streetTier.applyStreetCentroid(newRoots, tree.raw, opts.streetCentroids, opts.streetCountryHints ?? [])
 		}
 

@@ -28,6 +28,7 @@ import {
 	type ResolveOpts,
 	type StreetCentroidHit,
 	type StreetCentroidLookup,
+	type StreetCrossingHit,
 } from "@mailwoman/core/resolver"
 import { haversine } from "@mailwoman/spatial/geometries/point/distance"
 
@@ -68,6 +69,15 @@ function streetEndpointFor(hit: StreetCentroidHit): CorroborationEndpoint {
 	return {
 		source: hit.source ? { source: hit.source, release: hit.release || null } : null,
 		epistemic_status: epistemicStatusFor("street", hit.lat),
+		lat: hit.lat,
+		lon: hit.lon,
+	}
+}
+
+function crossingEndpointFor(hit: StreetCrossingHit): CorroborationEndpoint {
+	return {
+		source: hit.source ? { source: hit.source, release: hit.release || null } : null,
+		epistemic_status: epistemicStatusFor("intersection", hit.lat),
 		lat: hit.lat,
 		lon: hit.lon,
 	}
@@ -300,6 +310,49 @@ function createDualSourceStreetLookup(options: DualSourceStreetLookupOptions): S
 
 			return registerWins ? registerHit! : resolvedOSM!
 		},
+
+		findCrossings(query) {
+			if (!corroborate) {
+				const registerHits = registerLookup?.findCrossings?.(query) ?? []
+
+				if (registerHits.length) return registerHits
+
+				return osmLookup?.findCrossings?.(query) ?? []
+			}
+
+			const osmHits = osmFirst ? (osmLookup?.findCrossings?.(query) ?? []) : []
+			const registerHits = registerLookup?.findCrossings?.(query) ?? []
+			const resolvedOSM = osmFirst ? osmHits : (osmLookup?.findCrossings?.(query) ?? [])
+
+			if (!registerHits.length && !resolvedOSM.length) return []
+
+			const registerWins = usesDesignatedRegisterPrecedence(sourceOrder) && registerHasDesignatedPrecedence
+
+			const record = buildSourceCorroboration({
+				registerEndpoint: registerHits[0] ? crossingEndpointFor(registerHits[0]) : null,
+				osmEndpoint: resolvedOSM[0] ? crossingEndpointFor(resolvedOSM[0]) : null,
+				registerWins,
+			})
+
+			if (record) {
+				onCorroboration?.(record)
+			}
+
+			if (registerHits.length && !resolvedOSM.length) return registerHits
+
+			if (!registerHits.length && resolvedOSM.length) return resolvedOSM
+
+			return registerWins ? registerHits : resolvedOSM
+		},
+
+		...(registerLookup?.listStreets || osmLookup?.listStreets
+			? {
+					listStreets: (scope) =>
+						osmFirst
+							? (osmLookup?.listStreets?.(scope) ?? registerLookup?.listStreets?.(scope) ?? [])
+							: (registerLookup?.listStreets?.(scope) ?? osmLookup?.listStreets?.(scope) ?? []),
+				}
+			: {}),
 	}
 }
 
@@ -415,6 +468,14 @@ function buildStreetCentroidsProvider(options: {
 
 					return resolveOSM()?.find(query) ?? null
 				},
+				findCrossings(query) {
+					const registerHits = registerLookup?.findCrossings?.(query) ?? []
+
+					if (registerHits.length) return registerHits
+
+					return resolveOSM()?.findCrossings?.(query) ?? []
+				},
+				...(registerLookup?.listStreets ? { listStreets: (scope) => registerLookup.listStreets!(scope) } : {}),
 			}
 		}
 

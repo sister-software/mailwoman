@@ -8,7 +8,7 @@
  *   builders without pulling `DatabaseClient` into their graph.
  */
 
-import type { StreetCentroidHit, StreetCentroidLookup } from "@mailwoman/core/resolver"
+import type { StreetCentroidHit, StreetCentroidLookup, StreetCrossingHit } from "@mailwoman/core/resolver"
 import { allRows } from "@mailwoman/core/utils"
 import { tryParsingJSON } from "@mailwoman/core/values/json"
 import { haversine } from "@mailwoman/spatial/geometries/point/distance"
@@ -16,11 +16,25 @@ import { DatabaseClient } from "@mailwoman/sqlite/client"
 import type { PathBuilderLike } from "path-ts"
 
 import { normalizeStreetForKey } from "#labels/street/normalize"
-import { type StreetTableDatabase, streetsInPlacesStatement, streetsNearStatement } from "#labels/street/table"
+import {
+	crossingKeys,
+	crossingsNearStatement,
+	crossingsStatement,
+	type StreetTableDatabase,
+	streetsInPlacesStatement,
+	streetsNearStatement,
+} from "#labels/street/table"
 import { hasTable } from "#sqlite-utils"
 
 const NEAR_SEARCH_RADIUS_M = 15_000
 const MIN_STREET_UNCERTAINTY_M = 50
+const CROSSING_UNCERTAINTY_M = 25
+
+interface CrossingRow {
+	latitude: number
+	longitude: number
+	nodes: number
+}
 
 interface StreetPlaceRow {
 	id: number
@@ -104,20 +118,25 @@ function readStreetTableManifest(db: DatabaseClient<StreetTableDatabase>): { sou
 }
 
 /**
- * Adapts a sealed `streets.db` (`street`, `street_name`, `street_place`) to `StreetCentroidLookup`.
+ * Adapts a sealed `streets.db` (`street`, `street_name`, `street_place`, `street_crossing`,
+ * `street_crossing_place`) to `StreetCentroidLookup`.
  *
- * Queries `street_place` by resolved Who's On First place IDs first, then falls back to a 15 km
- * extent search around `query.near`, and finally to a unique `street_name` match when unscoped.
+ * Queries `street_place` or `street_crossing_place` by resolved Who's On First place IDs first,
+ * then falls back to a 15 km search around `query.near`, and finally to a unique match when unscoped.
  */
 export class StreetTableCentroidLookup implements StreetCentroidLookup, Disposable {
 	readonly #db: DatabaseClient<StreetTableDatabase>
 	readonly #hasTables: boolean
+	readonly #hasCrossingTable: boolean
+	readonly #hasCrossingPlaceTable: boolean
 	readonly source: string
 	readonly release: string
 
 	constructor(dbPath: PathBuilderLike) {
 		this.#db = new DatabaseClient<StreetTableDatabase>(dbPath, { readOnly: true })
 		this.#hasTables = hasTable(this.#db, "street") && hasTable(this.#db, "street_name")
+		this.#hasCrossingTable = hasTable(this.#db, "street_crossing")
+		this.#hasCrossingPlaceTable = hasTable(this.#db, "street_crossing_place")
 		const manifest = readStreetTableManifest(this.#db)
 
 		this.source = manifest.source
@@ -212,11 +231,89 @@ export class StreetTableCentroidLookup implements StreetCentroidLookup, Disposab
 		return null
 	}
 
+	findCrossings(query: {
+		first: string
+		second: string
+		places?: readonly number[]
+		near?: { lat: number; lon: number }
+	}): StreetCrossingHit[] {
+		if (!this.#hasCrossingTable) return []
+
+		const [a, b] = crossingKeys(query.first, query.second)
+
+		if (!a || !b || a === b) return []
+
+		if (query.places?.length && this.#hasCrossingPlaceTable) {
+			const [sql, params] = crossingsStatement({ first: query.first, second: query.second, places: query.places })
+			const rows = allRows<CrossingRow>(this.#db.prepare(sql), ...params)
+
+			if (rows.length) {
+				const ordered =
+					query.near && rows.length > 1
+						? rows.toSorted(
+								(left, right) =>
+									haversine(query.near!.lat, query.near!.lon, left.latitude, left.longitude, "meters") -
+									haversine(query.near!.lat, query.near!.lon, right.latitude, right.longitude, "meters")
+							)
+						: rows
+
+				return ordered.map((row) => this.#crossingHitOf(row))
+			}
+		}
+
+		if (query.near) {
+			const [sql, params] = crossingsNearStatement(query.first, query.second, {
+				lat: query.near.lat,
+				lon: query.near.lon,
+				radiusM: NEAR_SEARCH_RADIUS_M,
+			})
+
+			const rows = allRows<CrossingRow>(this.#db.prepare(sql), ...params)
+				.map((row) => ({
+					row,
+					distM: haversine(query.near!.lat, query.near!.lon, row.latitude, row.longitude, "meters"),
+				}))
+				.filter((entry) => entry.distM <= NEAR_SEARCH_RADIUS_M)
+				.toSorted((left, right) => left.distM - right.distM)
+
+			if (rows.length) {
+				return rows.map((entry) => this.#crossingHitOf(entry.row))
+			}
+		}
+
+		if (!query.places?.length && !query.near) {
+			const rows = allRows<CrossingRow>(
+				this.#db.prepare(
+					"SELECT latitude, longitude, nodes FROM street_crossing WHERE a_key = ? AND b_key = ? LIMIT 2"
+				),
+				a,
+				b
+			)
+
+			if (rows.length === 1) {
+				return [this.#crossingHitOf(rows[0]!)]
+			}
+		}
+
+		return []
+	}
+
 	#hitOf(lat: number, lon: number, meters: number): StreetCentroidHit {
 		return {
 			lat,
 			lon,
 			uncertaintyM: Math.max(MIN_STREET_UNCERTAINTY_M, Math.round((meters || 200) / 2)),
+			source: this.source,
+			release: this.release,
+		}
+	}
+
+	#crossingHitOf(row: CrossingRow): StreetCrossingHit {
+		return {
+			lat: row.latitude,
+			lon: row.longitude,
+			nodes: row.nodes,
+			uncertaintyM: CROSSING_UNCERTAINTY_M,
 			source: this.source,
 			release: this.release,
 		}

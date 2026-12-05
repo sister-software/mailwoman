@@ -225,7 +225,7 @@ export function applyExtentAdminWinner(roots: readonly AddressNode[]): ExtentWin
 	for (const node of walkNodes(roots)) {
 		const tier = node.metadata?.["resolution_tier"]
 
-		if (tier === "address_point" || tier === "interpolated") return null
+		if (tier === "address_point" || tier === "interpolated" || tier === "intersection") return null
 
 		if (typeof node.metadata?.["landmark_sitelinks"] === "number") return null
 
