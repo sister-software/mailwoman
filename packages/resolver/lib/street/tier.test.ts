@@ -337,6 +337,7 @@ describe("applyAddressPointStreetCentroid", () => {
 
 		expect(streetOf(tree.roots).metadata).toMatchObject({
 			resolution_tier: "street",
+			street_centroid_from_address_points: true,
 			uncertainty_m: 266,
 			street_centroid: {
 				lat: 42.04616,

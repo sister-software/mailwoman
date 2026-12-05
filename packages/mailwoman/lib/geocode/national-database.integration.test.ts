@@ -406,4 +406,106 @@ describe("GeocodeAddress — national (BAN) rooftop tier wiring", () => {
 		expect(seen).toHaveLength(1)
 		expect(seen[0]?.streetCentroids?.("fr")).toBeDefined()
 	})
+
+	test("clears Taiwan's national address-point lookup before pass two on a Chinese address (tw -> CN)", async () => {
+		const twLookup = sentinel()
+		const seen: ResolveOpts[] = []
+
+		const parsed: AddressTree = {
+			raw: "云南省临沧市孟定农场三分场二队",
+			roots: [
+				{ tag: "region", value: "云南省", start: 0, end: 3, confidence: 1, children: [] },
+				{ tag: "locality", value: "临沧市", start: 3, end: 6, confidence: 1, children: [] },
+				{ tag: "dependent_locality", value: "孟定农场", start: 6, end: 10, confidence: 1, children: [] },
+			],
+		}
+
+		const resolver: Resolver = {
+			resolveTree: vi.fn(async (tree: AddressTree, opts?: ResolveOpts) => {
+				seen.push({ ...opts })
+
+				return {
+					...tree,
+					roots: tree.roots.map((root) =>
+						root.tag === "locality" ? { ...root, lat: 23.88, lon: 100.08, metadata: { resolver_country: "CN" } } : root
+					),
+				}
+			}),
+			artifactCoverage: null,
+		}
+
+		await geocodeAddress(parsed.raw, {
+			classifier: fakeClassifier(parsed),
+			resolver,
+			placeCountry: () => ({ country: "TW", confidence: 0.9, posterior: { TW: 0.9 } }),
+			nationalDatabases: (c) => (c === "tw" ? { addressPoints: twLookup } : {}),
+			osmDatabases: () => ({}),
+		})
+
+		expect(seen).toHaveLength(2)
+		expect(seen[0]?.addressPoints).toBe(twLookup)
+		expect(seen[1]?.addressPoints).toBeUndefined()
+	})
+
+	test("re-resolves without address points when a foreign national lookup stamped an address-point street centroid", async () => {
+		const twLookup: AddressPointLookup = {
+			find: vi.fn(() => null),
+			findStreetCentroid: vi.fn(() => ({
+				lat: 25.03,
+				lon: 121.56,
+				uncertaintyM: 120,
+				source: "overture:tw",
+				release: "2026",
+			})),
+		}
+
+		const seen: ResolveOpts[] = []
+
+		const parsed: AddressTree = {
+			raw: "中山路 临沧市",
+			roots: [
+				{ tag: "street", value: "中山路", start: 0, end: 3, confidence: 1, children: [] },
+				{ tag: "locality", value: "临沧市", start: 4, end: 7, confidence: 1, children: [] },
+			],
+		}
+
+		const resolver: Resolver = {
+			resolveTree: vi.fn(async (tree: AddressTree, opts?: ResolveOpts) => {
+				seen.push({ ...opts })
+
+				return {
+					...tree,
+					roots: tree.roots.map((root) =>
+						root.tag === "street" && opts?.addressPoints === twLookup
+							? {
+									...root,
+									metadata: {
+										resolution_tier: "street",
+										street_centroid_from_address_points: true,
+										street_centroid: { lat: 25.03, lon: 121.56, source: "overture:tw", release: "2026" },
+									},
+								}
+							: root.tag === "locality"
+								? { ...root, lat: 23.88, lon: 100.08, metadata: { resolver_country: "CN" } }
+								: root
+					),
+				}
+			}),
+			artifactCoverage: null,
+		}
+
+		const result = await geocodeAddress(parsed.raw, {
+			classifier: fakeClassifier(parsed),
+			resolver,
+			placeCountry: () => ({ country: "TW", confidence: 0.9, posterior: { TW: 0.9 } }),
+			nationalDatabases: (c) => (c === "tw" ? { addressPoints: twLookup } : {}),
+			osmDatabases: () => ({}),
+		})
+
+		expect(seen).toHaveLength(2)
+		expect(seen[0]?.addressPoints).toBe(twLookup)
+		expect(seen[1]?.addressPoints).toBeUndefined()
+		expect(result.resolution_tier).toBe("admin")
+		expect(result.lat).toBe(23.88)
+	})
 })

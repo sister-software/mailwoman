@@ -128,9 +128,8 @@ export interface RooftopSelectionRecord {
 	 *
 	 * It runs when the first resolve placed the address in another country and that
 	 * country changes one of the resolve's inputs, listed in `changed`.
-	 * `source` is the source the second resolve read.
 	 *
-	 * It is the first resolve's unless `changed` has `address-points`.
+	 * `source` is the second resolve's address-point source, or `null` when it had none.
 	 */
 	second: {
 		country: string
@@ -273,6 +272,19 @@ function hasResolvedTier(tree: AddressTree, tier: string): boolean {
 
 function hasResolvedAddressPoint(tree: AddressTree): boolean {
 	return hasResolvedTier(tree, "address_point")
+}
+
+function hasResolvedAddressPointStreetCentroid(tree: AddressTree): boolean {
+	for (const node of walkNodes(tree.roots)) {
+		if (
+			node.metadata?.["resolution_tier"] === "street" &&
+			node.metadata?.["street_centroid_from_address_points"] === true
+		) {
+			return true
+		}
+	}
+
+	return false
 }
 
 function assembledStreetSurface(streetNode: AddressNode): string {
@@ -437,23 +449,39 @@ export function rooftopResolveStage(
 			// The resolved country differs from the one the databases were picked for.
 			const scopeCountry = resolvedCountryOf(resolved) ?? postcodeCountryScopeOf(resolved)
 			const regionMatchesScope = regionAddressPoints != null && regionCountry === scopeCountry?.toLowerCase()
+			const regionServedFirst = regionMatchesScope && rooftop == null
 
-			if (scopeCountry && scopeCountry.toLowerCase() !== preResolveCountry && !regionMatchesScope) {
+			if (scopeCountry && scopeCountry.toLowerCase() !== preResolveCountry && !regionServedFirst) {
 				const hasStreet = hasStreetNode(tree)
 				const hasStreetNumber = hasStreet && streetNumberPairs(tree.roots).length > 0
-				const scoped = hasStreet ? rooftopFor(scopeCountry) : null
+				const scoped = hasStreet ? rooftopFor(scopeCountry, regionMatchesScope ? regionAddressPoints : null) : null
 				const changed: NonNullable<RooftopSelectionRecord["second"]>["changed"] = []
+				let secondSource: AddressPointSource | null = firstSource
+
+				// A street-tier centroid stamped by `opts.addressPoints` came from the foreign lookup.
+				// Any street hit without a dedicated street-centroid provider came from it as well.
+				const foreignAddressPointStreetHit =
+					addressPoints != null &&
+					(hasResolvedAddressPointStreetCentroid(resolved) ||
+						(opts.streetCentroids == null && hasResolvedTier(resolved, "street")))
+
+				const foreignAddressPointHit =
+					addressPoints != null && (hasResolvedAddressPoint(resolved) || foreignAddressPointStreetHit)
 
 				if (
 					scoped &&
-					(hasStreetNumber || (!hasResolvedTier(resolved, "street") && scoped.lookup.findStreetCentroid != null))
+					(hasStreetNumber ||
+						((!hasResolvedTier(resolved, "street") || foreignAddressPointStreetHit) &&
+							scoped.lookup.findStreetCentroid != null))
 				) {
 					opts.addressPoints = scoped.lookup
+					secondSource = scoped.source
 					changed.push("address-points")
-				} else if (regionAddressPoints && regionCountry !== scopeCountry.toLowerCase()) {
+				} else if (addressPoints != null) {
 					delete opts.addressPoints
+					secondSource = null
 
-					if (hasResolvedAddressPoint(resolved) || hasResolvedTier(resolved, "street")) {
+					if (foreignAddressPointHit) {
 						changed.push("address-points")
 					}
 				}
@@ -502,7 +530,7 @@ export function rooftopResolveStage(
 
 				if (changed.length) {
 					resolved = await runStage(resolveStage, tree, context)
-					second = { country: scopeCountry, source: scoped?.source ?? firstSource, changed }
+					second = { country: scopeCountry, source: secondSource, changed }
 				}
 			}
 
