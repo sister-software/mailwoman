@@ -1,11 +1,12 @@
 # @mailwoman/neural
 
-**Neural address classifier** — SentencePiece tokenizer, ONNX runtime inference,
-and decoder wiring for the Mailwoman address parser.
+**Neural address classifier** — SentencePiece tokenizer (`@mailwoman/mtf`), ONNX Runtime inference in Node, a custom
+Rust `wasm32-simd128` inference kernel (`crates/neural-infer`, `MWN1` weights) for browsers and Cloudflare Workers,
+`PSM1`/`GLX1` binary lexicons, and decoder wiring for the Mailwoman address parser.
 
 This is the engine that runs the trained transformer model (shipped separately
-as `@mailwoman/neural-weights-en-us` and `@mailwoman/neural-weights-fr-fr`).
-It handles tokenization, ONNX session management, soft-feature injection (anchor,
+as `@mailwoman/neural-weights-en-us` and locale overlays).
+It handles tokenization, ONNX and Rust WASM inference, soft-feature injection (anchor,
 gazetteer), Viterbi decoding, and the `ProposalClassifier` / `ProductionScorer`
 high-level APIs.
 
@@ -27,59 +28,72 @@ const session = await loadModel("path/to/model.onnx")
 
 Each directory under `lib/` holds one role, and a directory's module is its sibling file.
 
-| Directory                                                                 | Role                                                                                       |
-| ------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------ |
-| **`classifier.ts`**, **`classifier/`**                                    | `NeuralAddressClassifier`, its loader and options, the scorer and the proposal adapter     |
-| **`input/`**                                                              | The SentencePiece tokenizer and the character encoder                                      |
-| **`channels/`**                                                           | The soft-feature channels fed beside the pieces: anchor, gazetteer, country and code units |
-| **`onnx/`**                                                               | The ONNX runners and the tensor feeds they share                                           |
-| **`prior/`**                                                              | Emission priors: query shape, FST and street morphology                                    |
-| **`decode/`**                                                             | The Viterbi and semi-Markov decoders, the passes over their paths, and the parse trace     |
-| **`repair/`**                                                             | Repairs applied to a decoded sequence                                                      |
-| **`labels.ts`**, **`labels/`**                                            | The label sets, the label schema, the semantic tag registry and the address-system table   |
-| **`weights.ts`**, **`weights/`**                                          | Weight loading from `@mailwoman/neural-weights-*` bundles                                  |
-| **`postcode/`**, **`span/`**, **`pair/`**, **`placetype/`**, **`venue/`** | One evidence source each: its lookup, its prior and its repair                             |
-| **`web/`**                                                                | The browser loader and runner                                                              |
+| Directory                                                                 | Role                                                                                                                 |
+| ------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------- |
+| **`classifier.ts`**, **`classifier/`**                                    | `NeuralAddressClassifier`, its loader and options, the scorer and the proposal adapter                               |
+| **`input/`**                                                              | The SentencePiece tokenizer and the character encoder                                                                |
+| **`channels/`**                                                           | Soft-feature channels (anchor, `GLX1` binary/JSON gazetteer, country, street-type, locality-surface, code units)     |
+| **`latn/`**                                                               | `PackedStringMap` (`PSM1` zero-copy binary string-to-int32 table for `locality-surface-lexicon-v7.bin`)              |
+| **`onnx/`**                                                               | ONNX Runtime runners and the tensor feeds shared with the Rust WASM kernel                                           |
+| **`mwn1/`**, **`wasm/`**, **`crates/neural-infer/`**                      | 16-byte-aligned `MWN1` int8 weight format, Rust `wasm32-simd128` kernel (`neural-infer-simd.wasm`), `workerd` loader |
+| **`prior/`**                                                              | Emission priors: query shape, FST and street morphology                                                              |
+| **`decode/`**                                                             | The Viterbi and semi-Markov decoders, the passes over their paths, and the parse trace                               |
+| **`repair/`**                                                             | Repairs applied to a decoded sequence                                                                                |
+| **`labels.ts`**, **`labels/`**                                            | The label sets, the label schema, the semantic tag registry and the address-system table                             |
+| **`weights.ts`**, **`weights/`**                                          | Weight loading from `@mailwoman/neural-weights-*` bundles                                                            |
+| **`postcode/`**, **`span/`**, **`pair/`**, **`placetype/`**, **`venue/`** | One evidence source each: its lookup, its prior and its repair                                                       |
+| **`web/`**                                                                | Browser and Worker loader, `WebONNXRunner`, and zero-`onnxruntime-web` `WebNeuralWASMRunner`                         |
+
+## Rust WASM inference kernel (`MWN1`) and binary lexicons (`PSM1`/`GLX1`)
+
+Browsers and Cloudflare Workers can run int8 inference without `onnxruntime-web`:
+
+- **`MWN1` + `WebNeuralWASMRunner` (`@mailwoman/neural/web/wasm-runner`, `@mailwoman/neural/mwn1/format`):** Executes
+  flat 16-byte-aligned int8 weights (`model.mwn1`, 21.78 MiB) inside `neural-infer-simd.wasm` (85,608 B / 83.6 KB,
+  25.31 MiB linear memory, 0 MiB growth), with an 80,251 B scalar fallback (`neural-infer.wasm`). Under Cloudflare
+  Workers (`workerd`), `@mailwoman/neural/wasm/source` resolves to `source.workerd.ts`, which statically imports the
+  deploy-time compiled `.wasm` module.
+- **`PSM1` / `GLX1` (`@mailwoman/neural/latn/packed-string-map`, `@mailwoman/neural/channels/gazetteer-inference`):**
+  Reads pre-packed `GLX1` binary lexicons (such as `locality-surface-lexicon-v7.bin`, 10.23 MiB, 392,653 entries,
+  ~0.57 ms load) as zero-copy typed-array views with zero `JSON.parse` allocation peak.
+
+See [`docs/engineering/reference/runtime-artifacts.mdx`](../../docs/engineering/reference/runtime-artifacts.mdx).
 
 ## Key exports
 
 ```ts
 // Canonical entry point — respects model-card.json "requires" interface
-export { createScorer, ProductionScorer, type Scorer } from "./classifier/scorer.js"
+export { createScorer, ProductionScorer, type Scorer } from "./classifier/scorer.ts"
 
-// Tokenizer (SentencePiece unigram, byte_fallback)
-export { loadTokenizer, Tokenizer, tokenizeToIDs } from "./input/tokenizer.js"
+// Tokenizer (SentencePiece unigram via @mailwoman/mtf)
+export { loadTokenizer, Tokenizer, tokenizeToIDs } from "./input/tokenizer.ts"
 
-// ONNX inference
-export { loadModel, createOrtSession, OnnxRunner } from "./onnx-runner.js"
+// ONNX inference (Node) and Rust WASM inference (browser / workerd)
+export { loadModel, createOrtSession, OnnxRunner } from "./onnx/runner.ts"
+export { WebNeuralWASMRunner } from "./web/wasm-runner.ts"
+export { packMWN1, isMWN1Bytes } from "./mwn1/format.ts"
 
 // Neural classifier
-export { NeuralAddressClassifier } from "./classifier.js"
+export { NeuralAddressClassifier } from "./classifier.ts"
 
 // Decoder (Viterbi + BIO masks + argmax)
-export { viterbi, softmax, perTokenArgmax, buildBioTransitionMask } from "./decode/viterbi.js"
+export { viterbi, softmax, perTokenArgmax, buildBIOTransitionMask } from "./decode/viterbi.ts"
 
 // Label mapping
-export { labelIndexToClassification, classificationToLabelIndices } from "./labels.js"
+export { labelIndexToClassification, classificationToLabelIndices } from "./labels.ts"
 
 // Weight loading
-export { loadFromWeights, type WeightsBundle } from "./weights.js"
+export { loadFromWeights, type WeightsBundle } from "./weights.ts"
 
-// Anchor + gazetteer features (soft channels, never overrides)
-export { AnchorInference, type AnchorResult } from "./channels/anchor-inference.js"
-export { GazetteerInference } from "./channels/gazetteer-inference.js"
-
-// Postcode lookup
-export { extractPostcodeAnchors } from "./postcode-anchor.js"
-export { PostcodeBinaryLookup } from "./postcode-binary-resolver.js"
-
-// Case normalization
-export { normalizeCase, type CaseNormalizeResult } from "./case-normalize.js"
+// Anchor + gazetteer features and binary lexicons (soft channels, never overrides)
+export { AnchorInference, type AnchorResult } from "./channels/anchor-inference.ts"
+export { GazetteerInference } from "./channels/gazetteer-inference.ts"
+export { PackedStringMap } from "./latn/packed-string-map.ts"
 ```
 
 ## PFX1 — what a partial postcode asserts
 
-`postcode-prefix-index.ts` is the reader and writer for PFX1, a sealed binary index keyed by postcode **prefix**: a GB outward code, or a US 3-digit sectional center. A node stores the admin ancestry that prefix asserts, the number of units observed under it, and — when the source can place it — a centroid.
+`@mailwoman/postcode/prefix` holds the reader and writer for `PFX1`, a sealed binary index keyed by postcode **prefix**: a GB outward code, or a US 3-digit sectional center. A node stores the admin ancestry that prefix asserts, the number of units observed under it, and — when the source can place it — a centroid.
 
 The coordinate is optional and its absence is meaningful. A node that cannot be placed stores ancestry and no `lat`/`lon`, never `0,0`.
 
@@ -108,8 +122,7 @@ for the shipped model.
 - [`@mailwoman/neural-weights-en-us`](../neural-weights-en-us) — trained model bundle (en-US)
 - [`@mailwoman/neural-weights-fr-fr`](../neural-weights-fr-fr) — trained model bundle (fr-FR)
 - [`@mailwoman/core`](../core) — pipeline coordinator, types, decoder
-- [Neural Classification concepts](https://mailwoman.post/articles/concepts/neural-classification/)
-- [ONNX Runtime concepts](https://mailwoman.post/articles/concepts/onnx-runtime/)
+- [`docs/engineering/reference/runtime-artifacts.mdx`](../../docs/engineering/reference/runtime-artifacts.mdx) — `PCB1`, `PSM1`/`GLX1`, slim FST v7, and `MWN1` formats
 - [What Mailwoman Is](https://mailwoman.post/product)
 
 ## License

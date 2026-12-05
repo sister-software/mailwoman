@@ -355,7 +355,7 @@ const config: Config = {
 					featured: {
 						eyebrow: "Try it",
 						title: "Geocode an address in your browser",
-						body: "Earth runs the whole engine client-side. Nothing you type leaves the tab.",
+						body: "Earth queries the hosted API by default, or pass ?geocoder=local to run the parser in your tab.",
 						to: "https://earth.mailwoman.post/",
 						linkLabel: "Open Earth",
 					},

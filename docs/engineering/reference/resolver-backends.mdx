@@ -162,8 +162,13 @@ scores for wrong answers falls inside the range for correct answers, and their m
 25.67 wrong vs 24.33 correct, candidate 6.52 vs 6.07). Any threshold that discards errors also
 discards correct answers, so this field cannot support an abstention mechanism in its current form.
 
-## Synthetic WOF IDs
+## Synthetic place IDs
 
-Every gazetteer build reassigns the Overture-derived IDs in the `8000000000000+` range. The two
-databases also assign those IDs differently. Grade by coordinate when comparing either builds or
-backends.
+`packages/core/lib/resolver/synthetic-id-ranges.ts` is the single registry of synthetic `spr_id` ranges above real Who's On First IDs (`WOF_ID_CEILING = 2_000_000_000`, `mailwoman`-minted WOF records at `9_895_000_000..9_896_000_000`):
+
+- **Administrative and single-country synthetic bases:** Overture divisions (`8_000_000_000_000`), GeoNames places (`9_000_000_000_000`), GeoNames postal (`9_500_000_000_000`), NL PC6 (`9_600_000_000_000`), NZ localities (`9_650_000_000_000`), GB Code-Point Open (`9_700_000_000_000`), NI OSM postcodes (`9_800_000_000_000`), CZ districts (`9_850_000_000_000`), and TW districts (`9_900_000_000_000`).
+- **Country-partitioned synthetic postcode bases:** Overture postcode centroids (`OVERTURE_POSTAL_ID_BASE = 10_000_000_000_000`) and GeoNames international postcode extracts (`GEONAMES_INTL_POSTAL_ID_BASE = 11_000_000_000_000`). Each holds a `1e12` span partitioned into disjoint `1e9` per-country bands (`assignSyntheticPostcodeIDs`) so separately built country extracts cannot collide with each other or with WOF IDs.
+- **Source-prefixed place IDs:** `formatPlaceID` formats real WOF IDs as `wof:<id>`, registered synthetic IDs as `<range>:<id>` (for example `overture-postal:<id>` or `codepoint:<id>`), and unregistered IDs as `place:<id>`. `parsePlaceID` and `sprIDFromPlaceID` parse those strings back to `{ source, id }` and numeric `spr_id`.
+- **Short-circuits for point-only postcodes:** `isSyntheticPostcodeID` identifies synthetic postcode IDs so callers such as `mailwoman-gazetteer` skip polygon and ancestor lookups for records that have neither boundaries nor `candidate_ancestor` rows.
+
+Because builders for Overture administrative rows can reassign numeric IDs across builds, grade by coordinate when comparing builds or backends.

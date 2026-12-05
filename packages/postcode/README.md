@@ -33,13 +33,20 @@ subregionsForPostcode("35203", "US") // [{ key: "AL", isoid: "AL" }]
 
 ## Subpath exports
 
-Every module under `lib/` is importable as `@mailwoman/postcode/<module>`. Three of them are not in the root
-export:
+Every module under `lib/` is importable as `@mailwoman/postcode/<module>`. These binary-artifact and recognizer modules
+are not in the root export:
 
-- `@mailwoman/postcode/binary-resolver` holds `PostcodeBinaryLookup`, which reads a PCB1 postcode binary
-  from bytes and looks up the places recorded for a postcode, and `serializePostcodeBinary`, which writes one.
-- `@mailwoman/postcode/prefix-index` holds `PostcodePrefixIndexLookup`, which reads a PFX1 prefix index from
-  bytes and probes a prefix for its weighted ancestry, and `serializePostcodePrefixIndex`, which writes one.
+- `@mailwoman/postcode/binary-resolver` holds `PostcodeBinaryLookup`, which binary-searches sorted fixed-width `PCB1`
+  records directly over a `Uint8Array` (no eager JavaScript hash table), `serializePostcodeBinary`, which writes a
+  `PCB1` binary, and `gbSectorKey` / `aggregateGBSectorEntries`, which aggregate Great Britain unit postcodes into
+  compact sector binaries (`postcode-gb-sectors.bin`: 126.1 KiB / 12,915 records vs 20.03 MiB / 1,749,839 full unit
+  records).
+- `@mailwoman/postcode/range-binary-resolver` holds `RangePostcodeBinaryLookup` and `httpPostcodeRangeReader`, which
+  read the `PCB1` header once and run windowed binary search over HTTP or R2 byte ranges
+  (`DEFAULT_RANGE_WINDOW_BYTES = 65_536`, `DEFAULT_MAX_CACHED_PIVOTS = 512`), keeping resident memory near zero.
+- `@mailwoman/postcode/prefix` holds `PostcodePrefixIndexLookup`, which reads a `PFX1` prefix index from bytes and
+  probes a prefix for its weighted ancestry, and `serializePostcodePrefixIndex`, which writes one. See
+  [`docs/engineering/reference/runtime-artifacts.mdx`](../../docs/engineering/reference/runtime-artifacts.mdx).
 
 - `@mailwoman/postcode/recognizer/legacy` holds `postcodeLegacy`, a family of `@mailwoman/recognizer` that fills the
   `knownFormats` field with the postcode and PO box formats the parse pipeline reads: the thirteen legacy names,

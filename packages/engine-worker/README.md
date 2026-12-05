@@ -1,24 +1,48 @@
 # @mailwoman/engine-worker
 
-This private workspace holds the Cloudflare Worker that answers `POST /v1/parse` and `POST /v1/geocode` for the
-hosted geocoder. The API Worker binds it as `API_BACKEND`, so admission, CORS and the rate limiter stay in the API
-Worker. Every gazetteer lookup goes to `@mailwoman/gazetteer-worker` over the `GAZETTEER` binding, because the
-classifier and the gazetteer together exceed the 128 MB Worker memory limit. #2839 records the measurements, and
-#2932 tracks the split.
+This private workspace holds `mailwoman-engine`, the plain Cloudflare Worker that answers `POST /v1/parse`,
+`POST /v1/geocode`, and `GET /health` for the hosted geocoder. `mailwoman-api` binds it as `API_BACKEND`, so admission,
+CORS, telemetry, and rate limiting stay in the API Worker. Every gazetteer, landmark, street, and crossing lookup goes
+to `mailwoman-gazetteer` over the `GAZETTEER` service binding, keeping SQLite chunk caches out of the classifier isolate.
+
+The Worker fits inside Cloudflare Workers' 128 MiB isolate ceiling without Cloudflare Containers and has zero dependency
+on `onnxruntime-web`. On `v12.2.0` artifacts, the deployed bundle measures 5,319.12 KiB (1,048.40 KiB gzipped) with
+107 ms startup.
 
 ## What it runs
 
 The first request in an isolate loads the `en-us` releases manifest's default release through
-`mailwoman/browser-runtime`, the loader Earth uses: the classifier, the FST prior, the street-morphology matcher, the
-pair indexes and the anchor regions. The loader skips the gazetteer database.
+`mailwoman/browser-runtime` (`loadReleaseAssets`) with all four compact-artifact flags enabled (`preferPackedModel`,
+`preferBinaryLexicons`, `preferGBSectorPostcodes`, `preferSlimFST`):
+
+- `model.mwn1` (21.78 MiB flat 16-byte-aligned int8 weights) executed by the Rust `wasm32-simd128` kernel
+  (`neural-infer-simd.wasm`, 83.6 KB, 25.31 MiB linear memory, 0 MiB growth)
+- Zero-copy `GLX1`/`PSM1` binary lexicons (including `locality-surface-lexicon-v7.bin`, 10.23 MiB)
+- Sector-aggregated Great Britain postcodes (`postcode-gb-sectors.bin`, 126.1 KiB / 12,915 records)
+- Slim decoder-only v7 FST (`fst-en-US-slim.bin`, 12.51 MiB, 0 B auxiliary heap), street-morphology matcher, pair
+  indexes, and anchor regions
+
+Because `workerd` refuses to compile WebAssembly from raw bytes, Wrangler bundles three `.wasm` runtimes at deploy time
+and `lib/bundled-wasm.ts` wires them once per isolate:
+
+- `mtf.wasm` (`@mailwoman/mtf/wasm/mtf.wasm`) for the tokenizer
+- `recognizer.wasm` (`@mailwoman/recognizer/wasm/recognizer.wasm`) for postal shapes
+- `neural-infer-simd.wasm` via `@mailwoman/neural/wasm/source` (`workerd` export condition)
+
+Routes:
 
 - `/v1/parse` runs `runClassifyStage`, the stage Earth's local mode runs, so the request's `input_mode` has no effect.
-- `/v1/geocode` resolves the parsed tree through the gazetteer cascade and projects it with the serve engine's
-  `extractGeocodeResult`. Answers stop at the admin tier, because the street tiers' databases are not reachable from
-  the Worker.
+- `/v1/geocode` resolves the parsed tree through the gazetteer cascade (places plus Wikidata and OpenStreetMap landmarks
+  via `GAZETTEER.findPlace` and `GAZETTEER.findLandmarks`), applies street and crossing resolution
+  (`GAZETTEER.findStreets` and `GAZETTEER.findCrossings`), and projects the result with `extractGeocodeResult`.
+- `/health` reports `engine: "worker"`, the loaded (or fallback) model version, and active dataset versions.
 
-workerd refuses to compile WebAssembly from bytes. Wrangler bundles the tokenizer's `mtf.wasm` and onnxruntime's
-`ort-wasm-simd-threaded.wasm` as compiled modules, and `lib/bundled-wasm.ts` hands them to the two runtimes.
+## Deployment
+
+`wrangler.toml` disables `workers.dev`. The `engine` target is registered in `lib/release-kit/deploy/targets.ts` and
+deployed by `.github/workflows/deploy.yml`. See
+[`docs/engineering/reference/hosted-and-browser-runtime.mdx`](../../docs/engineering/reference/hosted-and-browser-runtime.mdx)
+and [`docs/engineering/reference/runtime-artifacts.mdx`](../../docs/engineering/reference/runtime-artifacts.mdx).
 
 ## Run the three Workers together
 

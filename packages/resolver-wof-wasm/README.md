@@ -1,12 +1,6 @@
 # @mailwoman/resolver-wof-wasm
 
-Browser-side WOF resolver backed by [`@sqlite.org/sqlite-wasm`](https://www.npmjs.com/package/@sqlite.org/sqlite-wasm). Drop-in `PlaceLookup` implementation for the browser-side mailwoman demo (Phase B of the demo plan — see [sister-software/mailwoman#98](https://github.com/sister-software/mailwoman/issues/98)).
-
-Pair with [`@mailwoman/resolver-wof-sqlite`](https://www.npmjs.com/package/@mailwoman/resolver-wof-sqlite)'s `mailwoman-wof-build-slim` CLI to produce a ~35 MB slim distribution suitable for static-asset deployment, then load it from a URL at runtime.
-
-## Status
-
-**v0.1.0 — scaffold + minimal `findPlace`.** Supports text + placetype + country + limit. Full ranking surface (parentId descendant filter, proximity boost, bbox hard filter, population weighting) lands in v0.2.0 once the shared query builder is extracted from `@mailwoman/resolver-wof-sqlite`.
+Browser-side Who's On First resolver backed by [`@sqlite.org/sqlite-wasm`](https://www.npmjs.com/package/@sqlite.org/sqlite-wasm). Provides `PlaceLookup`, multiplexed HTTP byte-range SQLite access (`httpvfs/`), browser resolution cascade (`browser-cascade.ts`), and typed HTTP clients for `places.mailwoman.post` (`remote/`).
 
 ## Quick start
 
@@ -38,7 +32,7 @@ for (const m of matches) {
 
 `loadSlimWOFDatabase` fetches the whole DB and opens it in memory via `sqlite3_deserialize`. For the ~35 MB default slim build that's a one-RTT transfer + a one-shot in-memory open — typically sub-second on broadband, and after that every query is in-process WASM.
 
-A database too large to hold in memory is read by HTTP range requests. `openRangeDatabase` from `@mailwoman/resolver-wof-wasm/httpvfs/database` starts a worker that runs `@sqlite.org/sqlite-wasm` over a read-only VFS, and each read fetches one 64 KiB chunk of the remote file.
+A database too large to hold in memory is read by HTTP range requests. `openRangeDatabase` and `openWholeDatabase` from `@mailwoman/resolver-wof-wasm/httpvfs/database` multiplex all open databases by `fileID` through one shared `@sqlite.org/sqlite-wasm` Web Worker (`range-worker.ts`) per staged runtime URL, sharing one 64 MiB chunk LRU (`DEFAULT_CHUNK_CACHE_BYTES = 64 * 1024 * 1024`) in 64 KiB chunks (`DEFAULT_CHUNK_SIZE = 65_536`). When the last active handle closes, the shared worker terminates and releases its WebAssembly heap.
 
 ```ts
 import { openRangeDatabase } from "@mailwoman/resolver-wof-wasm/httpvfs/database"
@@ -48,9 +42,11 @@ const database = await openRangeDatabase("https://example.com/candidate.db", "/s
 const lookup = new WOFCandidateTableLookup(database)
 ```
 
-The second argument is a same-origin directory that holds the worker script and the sqlite-wasm runtime. `stageSQLiteRuntimeAssets` from `@mailwoman/resolver-wof-wasm/host-assets` copies those files into it at build time. The server must answer `Range` requests with `206` and a `Content-Range` header.
+The second argument is a same-origin directory that holds `range-worker.js`, `fetch-helper.js`, and the sqlite-wasm runtime. `stageSQLiteRuntimeAssets` from `@mailwoman/resolver-wof-wasm/host-assets` copies those files into it at build time. The server must answer `Range` requests with `206` and a `Content-Range` header.
 
-The lookups in `httpvfs/` take the returned `RangeDatabase`: `WOFCandidateTableLookup` for place names, `AddressKeyPointLookup` (from `@mailwoman/resolver-wof-sqlite/address/keys/point-lookup`) and `HTTPVFSInterpolator` for street addresses, and `searchPOICategory` for points of interest.
+When the host page is cross-origin isolated (`Cross-Origin-Opener-Policy: same-origin` and `Cross-Origin-Embedder-Policy: require-corp`), `range-worker.ts` spawns one nested helper worker (`fetch-helper.js`) communicating over a `SharedArrayBuffer` with `Atomics.wait` and `Atomics.notify`. The helper executes asynchronous `fetch` range requests so an unexpected HTTP 200 whole-file response is cancelled from its headers before buffering. On pages without cross-origin isolation, `range-worker.ts` falls back to synchronous XHR.
+
+The lookups in `httpvfs/` take the returned `RangeDatabase`: `WOFCandidateTableLookup` for place names, `AddressKeyPointLookup` (from `@mailwoman/resolver-wof-sqlite/address/keys/point-lookup`) and `HTTPVFSInterpolator` for street addresses, and `searchPOICategory` for points of interest. The `remote/` modules (`autocomplete`, `geometry`, `landmark`, `place-info`, `poi`, `street`) call the hosted `mailwoman-gazetteer` HTTP routes on `places.mailwoman.post` without opening local databases. See [`docs/engineering/reference/hosted-and-browser-runtime.mdx`](../../docs/engineering/reference/hosted-and-browser-runtime.mdx).
 
 ## Bundle the package
 
@@ -74,7 +70,7 @@ If you change this table, change it against the Node ladder. The two sides agree
 
 ## Why not extend `WOFSQLitePlaceLookup`?
 
-`WOFSQLitePlaceLookup` is hard-bound to `node:sqlite` (the Node 22+ built-in). A subclass across the Node/WASM line would drag Node-only types into a browser package. We chose composition over inheritance: both classes implement the same `PlaceLookup` interface and (v0.2.0+) call the same shared query builder, but stay independently importable.
+`WOFSQLitePlaceLookup` is hard-bound to `node:sqlite` (the Node 22+ built-in). A subclass across the Node/WASM line would drag Node-only types into a browser package. Both classes implement the same `PlaceLookup` interface and share the query builder while staying independently importable.
 
 ## License
 

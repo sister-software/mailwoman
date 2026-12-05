@@ -1,8 +1,10 @@
 # @mailwoman/resolver-wof-sqlite
 
-FTS5-backed [Who's On First](https://whosonfirst.org/) SQLite resolver for [mailwoman](https://www.npmjs.com/package/mailwoman). Takes free-text place queries (`"Paris, FR"`, `"Springfield, IL"`) and returns ranked candidate place IDs + coordinates from a WOF SQLite distribution on disk.
-
-Phase 4.2 of the mailwoman neural-resolver plan — see [`docs/plan/phases/PHASE_4_2_wof_sqlite.md`](https://github.com/sister-software/mailwoman/blob/main/docs/plan/phases/PHASE_4_2_wof_sqlite.md) in the source repo.
+FTS5-backed and candidate-table [Who's On First](https://whosonfirst.org/) SQLite resolver for
+[mailwoman](https://www.npmjs.com/package/mailwoman). Takes free-text place queries (`"Paris, FR"`,
+`"Springfield, IL"`) and returns ranked candidate place IDs and coordinates from a WOF SQLite distribution on disk. Also
+hosts the FST v7 reader/serializer (`./fst/*`) and the unified async keyed address-point reader (`./address/keys/*`)
+shared across Node, Earth, and Cloudflare Workers.
 
 ## Installation
 
@@ -260,6 +262,30 @@ This package itself is AGPL-3.0, and the WOF data it indexes is CC-BY 4.0. The t
 `resolver-wof-sqlite/integration.test.ts` exercises the resolver against a real WOF SQLite distribution. The suite is **skipped** when no DB is present — set `MAILWOMAN_WOF_DB` to override the lookup path, otherwise it defaults to `$MAILWOMAN_DATA_ROOT/db/wof/whosonfirst-data-admin-us-latest.db` (the canonical lab location). CI runs against the fixture-only suites. Operators with real WOF data locally get an extra layer of validation.
 
 Coverage includes: placetype filtering, country filtering, the empty-result case, FTS5 special-character sanitization, Japanese alt-name resolution, parent-constrained lookup, and a performance budget (`findPlace` < 250 ms against the 142 k-row US admin database).
+
+## Unified async keyed address-point reader (`./address/keys/*`)
+
+Address-point lookups across Node, Earth, and `mailwoman-gazetteer` share one async reader implementation under
+`lib/address/keys/`:
+
+- `AddressKeyLookup` (`./address/keys/lookup`) and `AddressKeyPointLookup` (`./address/keys/point-lookup`) run
+  parameterized lookups over any `AddressStatementRunner` (`node:sqlite` in Node, `RangeDatabase` in Earth, or
+  `wa-sqlite` over R2 in Cloudflare Workers).
+- `select.ts` chooses the matching country or region database from an address-layer manifest, and `ranking.ts`
+  (`rankAddressKeyHits`) ranks candidate hits by publisher priority, placement grade, and distance.
+
+## FST v7 reader and serializer (`./fst/*`)
+
+`lib/fst/format.ts`, `lib/fst/serialize.ts`, and `lib/fst/binary-matcher.ts` implement `FST_FORMAT_VERSION = 7`:
+
+- **Full layout (v6/v7):** 60-byte place entries (`VERSION_TWO_SCORE_SPLIT = 5`) and an `f64` ID table
+  (`VERSION_ID_TABLE = 6`), used for offline place-name autocomplete (`fst-en-US.bin`, 24.37 MiB on `v12.2.0`).
+- **Slim decoder layout (v7):** `HEADER_FLAG_SLIM = 2` reduces place entries to `SLIM_PLACE_ENTRY_SIZE = 16` bytes with
+  a sparse parent table, and `HEADER_FLAG_SORTED_EDGES = 4` sorts outgoing edges in UTF-8 byte order so
+  `BinaryFSTMatcher` binary-searches directly in the buffer with zero auxiliary heap (`fst-en-US-slim.bin`, 12.51 MiB on
+  `v12.2.0`).
+
+See [`docs/engineering/reference/runtime-artifacts.mdx`](../../docs/engineering/reference/runtime-artifacts.mdx).
 
 ## Concurrency model
 
