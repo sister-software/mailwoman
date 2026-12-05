@@ -849,13 +849,14 @@ describe("The request context of a geocode", () => {
 		})
 	})
 
-	it("runs a second resolve when the resolved country changes the placetype map", async () => {
+	it("runs a second resolve when the resolved country changes the placetype map and clears foreign national address points", async () => {
 		const records: GeocodeStageRecord[] = []
-		let resolves = 0
+		const lookups: Array<unknown> = []
+		const twLookup: NonNullable<ResolveOpts["addressPoints"]> = { find: () => null }
 
 		const deps: GeocodeDeps = {
-			...depsOver(async (tree) => {
-				resolves++
+			...depsOver(async (tree, opts) => {
+				lookups.push(opts?.addressPoints ?? null)
 
 				return {
 					raw: tree.raw,
@@ -866,6 +867,7 @@ describe("The request context of a geocode", () => {
 				parse: async (text) => ({ raw: text, roots: [node({ tag: "locality", value: "孟定农场" })] }),
 			},
 			defaultCountry: { country: "TW", source: "caller" },
+			nationalDatabases: (country) => (country === "tw" ? { addressPoints: twLookup } : {}),
 			osmDatabases: () => ({}),
 		}
 
@@ -875,11 +877,302 @@ describe("The request context of a geocode", () => {
 			createRequestContext<GeocodeStageRecord>({ trace: (record) => void records.push(record) })
 		)
 
-		expect(resolves).toBe(2)
+		expect(lookups).toEqual([twLookup, null])
 
 		expect(records.find((record) => record.kind === "rooftop-selection")).toMatchObject({
-			first: { country: "tw", source: null },
+			first: { country: "tw", source: "national" },
 			second: { country: "CN", source: null, changed: ["placetype-map"] },
+		})
+	})
+
+	it("skips a second resolve when a foreign national or OSM lookup missed and the resolved country has none", async () => {
+		const records: GeocodeStageRecord[] = []
+		const seenOpts: ResolveOpts[] = []
+		const esLookup: NonNullable<ResolveOpts["addressPoints"]> = { find: () => null }
+
+		const streetTree: AddressTree = {
+			raw: "ALMAS TOWER, UNIT ALMAS 08-C, DUBAI, United Arab Emirates",
+			roots: [
+				node({ tag: "street", value: "ALMAS TOWER", start: 0, end: 11 }),
+				node({ tag: "locality", value: "DUBAI", start: 30, end: 35 }),
+			],
+		}
+
+		const deps: GeocodeDeps = {
+			...depsOver(async (tree, opts) => {
+				seenOpts.push(opts ?? {})
+
+				return {
+					raw: tree.raw,
+					roots: [
+						node({ tag: "locality", value: "DUBAI", lat: 25.2, lon: 55.27, metadata: { resolver_country: "AE" } }),
+					],
+				}
+			}),
+			classifier: { parse: async () => streetTree },
+			placeCountry: () => ({ country: "ES", confidence: 0.9, posterior: { ES: 0.9 } }),
+			nationalDatabases: (country) => (country === "es" ? { addressPoints: esLookup } : {}),
+			osmDatabases: () => ({}),
+		}
+
+		await geocodeAddress(
+			streetTree.raw,
+			deps,
+			createRequestContext<GeocodeStageRecord>({ trace: (record) => void records.push(record) })
+		)
+
+		expect(seenOpts).toHaveLength(1)
+		expect(seenOpts[0]?.addressPoints).toBeUndefined()
+
+		expect(records.find((record) => record.kind === "rooftop-selection")).toEqual({
+			kind: "rooftop-selection",
+			stage: "rooftop-selection",
+			first: { country: "es", source: "national" },
+			second: null,
+		})
+	})
+
+	it("re-resolves without address points when a foreign national lookup stamped a rooftop or address-point street centroid", async () => {
+		const records: GeocodeStageRecord[] = []
+		const lookups: Array<unknown> = []
+		const deOsmLookup: NonNullable<ResolveOpts["addressPoints"]> = { find: () => null }
+
+		const streetTree: AddressTree = {
+			raw: "4/28 MAZMANYAN STREET, YEREVAN, Armenia",
+			roots: [
+				node({ tag: "house_number", value: "4/28", start: 0, end: 4 }),
+				node({ tag: "street", value: "MAZMANYAN STREET", start: 5, end: 21 }),
+				node({ tag: "locality", value: "YEREVAN", start: 23, end: 30 }),
+			],
+		}
+
+		const deps: GeocodeDeps = {
+			...depsOver(async (tree, opts) => {
+				lookups.push(opts?.addressPoints ?? null)
+
+				return {
+					raw: tree.raw,
+					roots: [
+						node({
+							tag: "street",
+							value: "MAZMANYAN STREET",
+							metadata:
+								opts?.addressPoints === deOsmLookup
+									? {
+											resolution_tier: "address_point",
+											address_point: { lat: 52.5, lon: 13.4, source: "openstreetmap:de", release: "2026" },
+										}
+									: {},
+						}),
+						node({ tag: "locality", value: "YEREVAN", lat: 40.18, lon: 44.51, metadata: { resolver_country: "AM" } }),
+					],
+				}
+			}),
+			classifier: { parse: async () => streetTree },
+			placeCountry: () => ({ country: "DE", confidence: 0.9, posterior: { DE: 0.9 } }),
+			nationalDatabases: () => ({}),
+			osmDatabases: (country) => (country === "de" ? { addressPoints: deOsmLookup } : {}),
+		}
+
+		const result = await geocodeAddress(
+			streetTree.raw,
+			deps,
+			createRequestContext<GeocodeStageRecord>({ trace: (record) => void records.push(record) })
+		)
+
+		expect(lookups).toEqual([deOsmLookup, null])
+		expect(result.resolution_tier).toBe("admin")
+		expect(result.lat).toBe(40.18)
+
+		expect(records.find((record) => record.kind === "rooftop-selection")).toEqual({
+			kind: "rooftop-selection",
+			stage: "rooftop-selection",
+			first: { country: "de", source: "osm" },
+			second: { country: "AM", source: null, changed: ["address-points"] },
+		})
+	})
+
+	it("skips a second resolve when pass one resolved a street centroid from streetCentroids despite a foreign national lookup", async () => {
+		const records: GeocodeStageRecord[] = []
+		const seenOpts: ResolveOpts[] = []
+		const gbLookup: NonNullable<ResolveOpts["addressPoints"]> = { find: () => null }
+
+		const streetTree: AddressTree = {
+			raw: "Rue de Rivoli, Paris",
+			roots: [
+				node({ tag: "street", value: "Rue de Rivoli", start: 0, end: 13 }),
+				node({ tag: "locality", value: "Paris", start: 15, end: 20 }),
+			],
+		}
+
+		const deps: GeocodeDeps = {
+			...depsOver(async (tree, opts) => {
+				seenOpts.push(opts ?? {})
+
+				return {
+					raw: tree.raw,
+					roots: [
+						node({
+							tag: "street",
+							value: "Rue de Rivoli",
+							metadata: {
+								resolution_tier: "street",
+								street_centroid: { lat: 48.8566, lon: 2.3522, source: "ban:fr", release: "2026" },
+							},
+						}),
+						node({ tag: "locality", value: "Paris", lat: 48.8566, lon: 2.3522, metadata: { resolver_country: "FR" } }),
+					],
+				}
+			}),
+			classifier: { parse: async () => streetTree },
+			placeCountry: () => ({ country: "GB", confidence: 0.9, posterior: { GB: 0.9 } }),
+			nationalDatabases: (country) =>
+				country === "gb"
+					? { addressPoints: gbLookup }
+					: country === "fr"
+						? { streetCentroids: { find: () => null } }
+						: {},
+			osmDatabases: () => ({}),
+		}
+
+		await geocodeAddress(
+			streetTree.raw,
+			deps,
+			createRequestContext<GeocodeStageRecord>({ trace: (record) => void records.push(record) })
+		)
+
+		expect(seenOpts).toHaveLength(1)
+		expect(seenOpts[0]?.addressPoints).toBeUndefined()
+
+		expect(records.find((record) => record.kind === "rooftop-selection")).toEqual({
+			kind: "rooftop-selection",
+			stage: "rooftop-selection",
+			first: { country: "gb", source: "national" },
+			second: null,
+		})
+	})
+
+	it("switches from a foreign national lookup to the matching region lookup when the placer guessed another country", async () => {
+		const records: GeocodeStageRecord[] = []
+		const lookups: Array<unknown> = []
+		const caLookup: NonNullable<ResolveOpts["addressPoints"]> = { find: () => null }
+		const txLookup: NonNullable<ResolveOpts["addressPoints"]> = { find: () => null }
+
+		const streetTree: AddressTree = {
+			raw: "100 Congress Ave, Austin, TX",
+			roots: [
+				node({ tag: "house_number", value: "100", start: 0, end: 3 }),
+				node({ tag: "street", value: "Congress Ave", start: 4, end: 16 }),
+				node({ tag: "locality", value: "Austin", start: 18, end: 24 }),
+				node({ tag: "region", value: "TX", start: 26, end: 28 }),
+			],
+		}
+
+		const deps: GeocodeDeps = {
+			...depsOver(async (tree, opts) => {
+				lookups.push(opts?.addressPoints ?? null)
+
+				return {
+					raw: tree.raw,
+					roots: [
+						node({ tag: "locality", value: "Austin", lat: 30.26, lon: -97.74, metadata: { resolver_country: "US" } }),
+					],
+				}
+			}),
+			classifier: { parse: async () => streetTree },
+			placeCountry: () => ({ country: "CA", confidence: 0.9, posterior: { CA: 0.9 } }),
+			databases: (subdivision) => (subdivision === "US-TX" ? { addressPoints: txLookup } : {}),
+			nationalDatabases: (country) => (country === "ca" ? { addressPoints: caLookup } : {}),
+			osmDatabases: () => ({}),
+		}
+
+		await geocodeAddress(
+			streetTree.raw,
+			deps,
+			createRequestContext<GeocodeStageRecord>({ trace: (record) => void records.push(record) })
+		)
+
+		expect(lookups).toEqual([caLookup, txLookup])
+
+		expect(records.find((record) => record.kind === "rooftop-selection")).toEqual({
+			kind: "rooftop-selection",
+			stage: "rooftop-selection",
+			first: { country: "ca", source: "national" },
+			second: { country: "US", source: "region", changed: ["address-points"] },
+		})
+	})
+
+	it("replaces a foreign address-point street centroid with the resolved country's lookup when available", async () => {
+		const records: GeocodeStageRecord[] = []
+		const lookups: Array<unknown> = []
+
+		const gbLookup: NonNullable<ResolveOpts["addressPoints"]> = {
+			find: () => null,
+			findStreetCentroid: () => null,
+		}
+
+		const ieLookup: NonNullable<ResolveOpts["addressPoints"]> = {
+			find: () => null,
+			findStreetCentroid: () => null,
+		}
+
+		const streetTree: AddressTree = {
+			raw: "O'Connell St, Dublin",
+			roots: [
+				node({ tag: "street", value: "O'Connell St", start: 0, end: 12 }),
+				node({ tag: "locality", value: "Dublin", start: 14, end: 20 }),
+			],
+		}
+
+		const deps: GeocodeDeps = {
+			...depsOver(async (tree, opts) => {
+				lookups.push(opts?.addressPoints ?? null)
+
+				return {
+					raw: tree.raw,
+					roots: [
+						node({
+							tag: "street",
+							value: "O'Connell St",
+							metadata:
+								opts?.addressPoints === gbLookup
+									? {
+											resolution_tier: "street",
+											street_centroid_from_address_points: true,
+											street_centroid: { lat: 51.5, lon: -0.1, source: "os:gb", release: "2026" },
+										}
+									: opts?.addressPoints === ieLookup
+										? {
+												resolution_tier: "street",
+												street_centroid_from_address_points: true,
+												street_centroid: { lat: 53.35, lon: -6.26, source: "openstreetmap:ie", release: "2026" },
+											}
+										: {},
+						}),
+						node({ tag: "locality", value: "Dublin", lat: 53.35, lon: -6.26, metadata: { resolver_country: "IE" } }),
+					],
+				}
+			}),
+			classifier: { parse: async () => streetTree },
+			placeCountry: () => ({ country: "GB", confidence: 0.9, posterior: { GB: 0.9 } }),
+			nationalDatabases: (country) => (country === "gb" ? { addressPoints: gbLookup } : {}),
+			osmDatabases: (country) => (country === "ie" ? { addressPoints: ieLookup } : {}),
+		}
+
+		const result = await geocodeAddress(
+			streetTree.raw,
+			deps,
+			createRequestContext<GeocodeStageRecord>({ trace: (record) => void records.push(record) })
+		)
+
+		expect(lookups).toEqual([gbLookup, ieLookup])
+		expect(result.lat).toBe(53.35)
+
+		expect(records.find((record) => record.kind === "rooftop-selection")).toEqual({
+			kind: "rooftop-selection",
+			stage: "rooftop-selection",
+			first: { country: "gb", source: "national" },
+			second: { country: "IE", source: "osm", changed: ["address-points"] },
 		})
 	})
 

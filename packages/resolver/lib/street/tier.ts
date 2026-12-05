@@ -793,6 +793,7 @@ export async function applyAddressPointStreetCentroid(roots: AddressNode[], look
 		...streetNode.metadata,
 		street_centroid: { lat: hit.lat, lon: hit.lon, source: hit.source, release: hit.release },
 		resolution_tier: "street",
+		street_centroid_from_address_points: true,
 		uncertainty_m: hit.uncertaintyM,
 		...(streetTranscription ? { street_transcription: streetTranscription } : {}),
 	}
