@@ -17,6 +17,7 @@
  */
 
 import { sha256Buffer } from "@mailwoman/core/crypto/hash"
+import { shapeKeyOf } from "@mailwoman/core/decoder"
 import { openWriteStream } from "@mailwoman/core/fs/streams"
 import { writeLocalJSONFile, writeLocalTextFile, makeDirectories, removePath } from "@mailwoman/core/fs/writers"
 import { spawnProcess } from "@mailwoman/core/scripting/process"
@@ -29,7 +30,7 @@ import { JSONSpliterator } from "spliterator"
 import { recordIDOf } from "#adapters/record-id"
 import type { CanonicalRow, LabeledRow } from "#types"
 import { type AddressKeyedRow, evaluationGroupOf, type FrozenGroups, isFrozenRow } from "#utils/evaluation-groups"
-import { shapeKeyOf, type SplitRetention } from "#utils/retention"
+import type { SplitRetention } from "#utils/retention"
 import type { ValidationGroups } from "#utils/validation-groups"
 
 /**

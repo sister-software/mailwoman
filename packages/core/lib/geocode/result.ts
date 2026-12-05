@@ -454,6 +454,114 @@ export const InputRewriteSchema = z
 export type InputRewrite = z.infer<typeof InputRewriteSchema>
 
 /**
+ * Exposure status of a predicted ordered component-label sequence relative to
+ * the served model's consumed training rows.
+ *
+ * - `observed`: a model-matched exposure index recorded at least one consumed
+ *   training row for `(inferred_country, ordered_shape)`.
+ * - `unseen`: a model-matched exposure index recorded zero consumed training
+ *   rows for `(inferred_country, ordered_shape)`.
+ * - `unknown`: exposure couldn't be classified because no matching exposure index is bound to the
+ *   served model artifact, the inferred country is unavailable, or the parser emitted zero spans.
+ */
+export const SHAPE_EXPOSURE_STATUS = {
+	Observed: "observed",
+	Unseen: "unseen",
+	Unknown: "unknown",
+} as const
+
+export type ShapeExposureStatus = (typeof SHAPE_EXPOSURE_STATUS)[keyof typeof SHAPE_EXPOSURE_STATUS]
+
+/**
+ * Zod schema for {@link ShapeExposureStatus}.
+ */
+export const ShapeExposureStatusSchema = z
+	.enum([SHAPE_EXPOSURE_STATUS.Observed, SHAPE_EXPOSURE_STATUS.Unseen, SHAPE_EXPOSURE_STATUS.Unknown])
+	.meta({
+		id: "ShapeExposureStatus",
+		description:
+			"Whether the predicted ordered component-label sequence appeared in the model's consumed training rows.",
+	})
+
+/**
+ * Reason a {@link ShapeExposureDiagnostic} reports `status: "unknown"`.
+ */
+export const ShapeExposureUnknownReasonSchema = z
+	.enum(["no_exposure_index", "artifact_mismatch", "missing_country", "empty_shape"])
+	.meta({
+		id: "ShapeExposureUnknownReason",
+		description: "Why training exposure for the predicted ordered shape could not be determined.",
+	})
+
+export type ShapeExposureUnknownReason = z.infer<typeof ShapeExposureUnknownReasonSchema>
+
+/**
+ * Training-exposure reading for the parser's predicted ordered component-label sequence.
+ *
+ * This diagnostic describes the predicted sequence only.
+ * It doesn't establish whether the prediction is right or wrong.
+ */
+export const ShapeExposureDiagnosticSchema = z
+	.object({
+		status: ShapeExposureStatusSchema,
+		/**
+		 * Canonical ordered component-label sequence predicted by the parser
+		 * (tags in source order joined by ` -> `), or null when the parser emitted zero spans.
+		 */
+		ordered_shape: z.string().nullable(),
+		/**
+		 * Uppercase ISO 3166-1 alpha-2 country used as the country-scoped lookup key,
+		 * or null when no country was inferred.
+		 */
+		inferred_country: z.string().nullable(),
+		/**
+		 * Consumed training rows matching `(inferred_country, ordered_shape)` in the served
+		 * model's realized training segments, or null when `status` is `unknown`.
+		 */
+		consumed_rows: z.number().int().nonnegative().nullable(),
+		/**
+		 * Whether `ordered_shape` appeared in any country among the served model's consumed training
+		 * rows, or null when no matching exposure index is bound or `ordered_shape` is null.
+		 */
+		observed_globally: z.boolean().nullable(),
+		/**
+		 * Consumed training rows matching `ordered_shape` across all countries, or null
+		 * when no matching exposure index is bound or `ordered_shape` is null.
+		 */
+		global_consumed_rows: z.number().int().nonnegative().nullable(),
+		/**
+		 * Present when `status` is `unknown`, naming why exposure couldn't be classified.
+		 */
+		unknown_reason: ShapeExposureUnknownReasonSchema.optional(),
+	})
+	.meta({
+		id: "ShapeExposureDiagnostic",
+		description:
+			"Training-exposure reading for the parser's predicted ordered component-label sequence in the inferred country and globally.",
+	})
+
+export type ShapeExposureDiagnostic = z.infer<typeof ShapeExposureDiagnosticSchema>
+
+/**
+ * Optional non-behavioral diagnostics attached to a {@link GeocodeResult}.
+ */
+export const GeocodeDiagnosticsSchema = z
+	.object({
+		/**
+		 * Training-exposure diagnostic for the predicted ordered component-label sequence.
+		 *
+		 * Absent when shape-exposure diagnostics are not configured.
+		 */
+		shape_exposure: ShapeExposureDiagnosticSchema.optional(),
+	})
+	.meta({
+		id: "GeocodeDiagnostics",
+		description: "Optional non-behavioral diagnostics about a geocode result.",
+	})
+
+export type GeocodeDiagnostics = z.infer<typeof GeocodeDiagnosticsSchema>
+
+/**
  * The result of geocoding one input.
  */
 export const GeocodeResultSchema = z
@@ -679,6 +787,14 @@ export const GeocodeResultSchema = z
 		 * Absent when no cross-script transcription ran.
 		 */
 		transcriptions: z.array(TranscriptionCandidateSchema).optional(),
+
+		/**
+		 * Optional diagnostics describing properties of the parse and lookup without
+		 * altering coordinates, parse tags, or resolution tiers.
+		 *
+		 * Absent when no diagnostic is configured.
+		 */
+		diagnostics: GeocodeDiagnosticsSchema.optional(),
 	})
 	.meta({ id: "GeocodeResult", description: "One geocoded input: its coordinate, tier, components and evidence." })
 

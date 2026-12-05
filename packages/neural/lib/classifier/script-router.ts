@@ -179,7 +179,7 @@ export type RoutableClassifier = Pick<
 	NeuralAddressClassifier,
 	"encoder" | "parse" | "traceParse" | "fstPath" | "streetMorphologyPath" | "resolvedWeights" | "spanGrammar"
 > &
-	Partial<Pick<NeuralAddressClassifier, "postcodePrefixPaths">>
+	Partial<Pick<NeuralAddressClassifier, "postcodePrefixPaths" | "modelIdentity">>
 
 /**
  * Options for {@link ScriptRoutedClassifier}.
@@ -264,6 +264,10 @@ export class ScriptRoutedClassifier<C extends RoutableClassifier = RoutableClass
 
 	get resolvedWeights(): RoutableClassifier["resolvedWeights"] {
 		return this.primary.resolvedWeights
+	}
+
+	get modelIdentity(): NeuralAddressClassifier["modelIdentity"] {
+		return this.primary.modelIdentity ?? null
 	}
 
 	get spanGrammar(): RoutableClassifier["spanGrammar"] {

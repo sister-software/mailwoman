@@ -18,19 +18,6 @@
 import { recordIDOf } from "#adapters/record-id"
 
 /**
- * The separator between a shape's tags in a retention key, matching the country–shape
- * census representation (#2893, HOLDOUT_AND_EVALUATION section 5.1).
- */
-export const SHAPE_SEPARATOR = " -> "
-
-/**
- * The key a retention table is indexed by: the row's country and its ordered shape.
- */
-export function shapeKeyOf(country: string, spanTags: readonly string[]): string {
-	return `${country}|${spanTags.join(SHAPE_SEPARATOR)}`
-}
-
-/**
  * The independent group a row belongs to for retention counting (section 5.1's grouping rule):
  * its augmentation base when one is recorded, else its record id, so every
  * rendered variant of one record counts once.
@@ -71,8 +58,8 @@ export interface SplitRetention {
 	 */
 	floor: number
 	/**
-	 * Keys of {@linkcode shapeKeyOf} whose post-holdout training remainder falls
-	 * below {@linkcode SplitRetention.floor}.
+	 * Keys of `@mailwoman/core/decoder`'s `shapeKeyOf` whose post-holdout training
+	 * remainder falls below {@linkcode SplitRetention.floor}.
 	 */
 	protectedShapes: ReadonlySet<string>
 }

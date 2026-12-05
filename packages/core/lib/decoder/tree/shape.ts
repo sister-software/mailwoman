@@ -17,6 +17,51 @@ import { walkNodes } from "#decoder/tree/walk"
 import type { AddressNode, AddressTree } from "#decoder/types"
 
 /**
+ * The separator between consecutive component tags in a canonical ordered shape string.
+ *
+ * Corpus retention tables, realized training records (`trainer-loop/src/realized.rs`), shape
+ * queries, and runtime shape-exposure diagnostics all join ordered tags with this separator.
+ */
+export const SHAPE_SEPARATOR = " -> "
+
+/**
+ * Formats an ordered sequence of component tags into its canonical ordered shape string,
+ * or returns `null` when the sequence is empty.
+ *
+ * Repeated tags stay in source order rather than collapsing into an unordered set.
+ */
+export function orderedShapeOf(spanTags: readonly string[]): string | null {
+	return spanTags.length ? spanTags.join(SHAPE_SEPARATOR) : null
+}
+
+/**
+ * Builds the country–shape key (`<country>|<ordered_shape>`) used by retention tables
+ * and training shape-count records.
+ */
+export function shapeKeyOf(country: string, spanTags: readonly string[]): string {
+	return `${country}|${spanTags.join(SHAPE_SEPARATOR)}`
+}
+
+/**
+ * Splits a `<country>|<ordered_shape>` key produced by {@linkcode shapeKeyOf} into
+ * its normalized uppercase country code and ordered shape string.
+ *
+ * Returns `null` when either side is missing.
+ */
+export function parseCountryShapeKey(key: string): { country: string; shape: string } | null {
+	const separator = key.indexOf("|")
+
+	if (separator <= 0 || separator === key.length - 1) return null
+
+	const country = key.slice(0, separator).trim().toUpperCase()
+	const shape = key.slice(separator + 1).trim()
+
+	if (!country || !shape) return null
+
+	return { country, shape }
+}
+
+/**
  * True when every node in the tree either has `tag` or bears no value.
  *
  * A tag-matching node counts even when its value is empty.
@@ -129,5 +174,26 @@ export function flattenTreeNodes(tree?: AddressTree | null): FlatTreeNode[] {
 			lon: node.lon ?? null,
 			alternatives: node.alternatives?.length ?? null,
 		}))
-		.toSorted((a, b) => a.start - b.start)
+		.toSorted((a, b) => a.start - b.start || a.end - b.end)
+}
+
+/**
+ * Extracts the ordered component-tag sequence from an {@linkcode AddressTree} in source text order.
+ *
+ * The `[start, end)` sort recovers the exact BIO span sequence emitted before parent-child
+ * attachment, matching the `span_tags` ordering recorded on training rows.
+ *
+ * @public
+ */
+export function orderedShapeTagsOfTree(tree?: AddressTree | null): ComponentTag[] {
+	return flattenTreeNodes(tree).map((node) => node.tag)
+}
+
+/**
+ * Extracts the canonical ordered shape string from an {@linkcode AddressTree}.
+ *
+ * Returns `null` when the tree contains zero spans.
+ */
+export function orderedShapeOfTree(tree?: AddressTree | null): string | null {
+	return orderedShapeOf(orderedShapeTagsOfTree(tree))
 }

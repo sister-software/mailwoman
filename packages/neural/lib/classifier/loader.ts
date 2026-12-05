@@ -102,10 +102,12 @@ export async function loadClassifierFromWeights(
 			unfedAnchorDetail,
 			unfedChannelWarner,
 		},
+		{ readModelArtifactIdentity },
 	] = await Promise.all([
 		import(/* webpackIgnore: true */ "#env"),
 		import(/* webpackIgnore: true */ "#weights"),
 		import(/* webpackIgnore: true */ "#weights/channels"),
+		import(/* webpackIgnore: true */ "#weights/identity"),
 	])
 
 	/* oxlint-enable typescript/no-restricted-imports */
@@ -121,13 +123,16 @@ export async function loadClassifierFromWeights(
 	const crf = await readCRFTransitions(resolved.crfTransitionsPath ?? null)
 	const semiCRFGrammar = await loadOptionalSemiCRFGrammar(resolved.semiCRFTransitionsPath)
 
-	const { charEncoder, byteStem, tokenizer, runner, decoder } = await loadModelRuntime(
-		resolved,
-		opts,
-		$public.MAILWOMAN_INTRA_OP_THREADS,
-		readFormatFromModelCard,
-		readDecoderFromModelCard
-	)
+	const [{ charEncoder, byteStem, tokenizer, runner, decoder }, modelIdentity] = await Promise.all([
+		loadModelRuntime(
+			resolved,
+			opts,
+			$public.MAILWOMAN_INTRA_OP_THREADS,
+			readFormatFromModelCard,
+			readDecoderFromModelCard
+		),
+		readModelArtifactIdentity(resolved.modelPath, graphCardPath ?? fallbackCardPath),
+	])
 
 	const declared = (await readRequiredChannels(graphCardPath)) ?? (await readRequiredChannels(fallbackCardPath))
 
@@ -291,6 +296,7 @@ export async function loadClassifierFromWeights(
 		...(resolved.postcodePrefixPaths ? { postcodePrefixPaths: resolved.postcodePrefixPaths } : {}),
 		modelPath: resolved.modelPath,
 		weightsSource: resolved.source,
+		modelIdentity,
 		unfedChannels,
 		...declaredConfig,
 	})

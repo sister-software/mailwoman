@@ -122,6 +122,11 @@
 			"node": "./lib/geocode/result.ts",
 			"default": "./out/geocode/result.js"
 		},
+		"./geocode/shape-exposure": {
+			"types": "./out/geocode/shape-exposure.d.ts",
+			"node": "./lib/geocode/shape-exposure.ts",
+			"default": "./out/geocode/shape-exposure.js"
+		},
 		"./env": {
 			"types": "./out/env.d.ts",
 			"node": "./lib/env.ts",

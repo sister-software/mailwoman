@@ -3,6 +3,7 @@
 
 import type { SystemCode } from "@mailwoman/codex"
 import type { AddressTree, Calibrator } from "@mailwoman/core/decoder"
+import type { ModelArtifactIdentity } from "@mailwoman/core/geocode/shape-exposure"
 import type {
 	AnchorRegionLookupLike,
 	CaseNormalization,
@@ -128,6 +129,12 @@ export interface NeuralAddressClassifierConfig {
 	 * `package:<package>`, or `overlay:<locale>`.
 	 */
 	weightsSource?: string
+
+	/**
+	 * Identity of the loaded model artifact (version, training run ID, and file digests)
+	 * used to bind runtime diagnostics such as shape-exposure indexes to the served graph.
+	 */
+	modelIdentity?: ModelArtifactIdentity
 
 	/**
 	 * The required channels `loadFromWeights` couldn't feed, empty when every required channel is fed.

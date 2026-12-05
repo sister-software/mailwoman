@@ -187,6 +187,18 @@ export const spec = {
 			description:
 				"Probe OpenStreetMap alongside permissive registers under registers-first and attach cross-source corroboration evidence to address-point results.",
 		},
+		"shape-exposure": {
+			type: "boolean",
+			default: defaults.shapeExposure,
+			description:
+				"Attach diagnostics.shape_exposure to each GeocodeResult and load a co-located shape-exposure-index.json beside the model when present.",
+		},
+		"shape-exposure-index": {
+			type: "string",
+			hint: "path",
+			description:
+				"Path to a model-bound shape-exposure-index.json artifact. This flag also enables diagnostics.shape_exposure.",
+		},
 		"place-country-threshold": {
 			type: "number",
 			default: defaults.placeCountryThreshold,
