@@ -5,16 +5,15 @@
  *   `mailwoman situs attribution-manifest` — regenerate a complete situs attribution
  *   manifest from the address-point databases on disk.
  *
- *   The national build driver (`mailwoman situs build`) only records the states it built in
- *   a given run, so after incremental / resumed builds its `attribution.json` undercounts.
+ *   Legacy per-state situs databases (`address-points-us-*.db`) can be rebuilt incrementally.
  *   This reads every `address-points-us-*.db` in the directory and aggregates
  *   the per-row `source` (`overture:<dataset>`) provenance into a full ledger —
  *   the document we owe consumers for the OpenAddresses attribution obligation
- *   (NAD is US public domain. the OA data sources request credit).
+ *   (NAD is US public domain, and OpenAddresses data sources request credit).
  *
- *   This regenerates a small JSON manifest from read-only databases (it builds no large DB),
- *   so — as in the original script — `attribution.json` is written directly in place.
- *   Per-database progress streams to stderr. the summary lands on stdout.
+ *   This regenerates a small JSON manifest from read-only databases,
+ *   so `attribution.json` is written directly in place.
+ *   Per-database progress streams to stderr, and the summary lands on stdout.
  *
  *   With `--layer-version`, the command writes the attribution notice a customer ships with the
  *   versioned US address layer instead: `NOTICE.txt` beside `addresses/us/<version>/manifest.json`,

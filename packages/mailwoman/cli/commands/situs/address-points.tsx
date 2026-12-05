@@ -2,7 +2,9 @@
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
 /**
- * Builds a state or national address-point database from Overture or OpenAddresses.
+ * Builds a national address-point database from Overture (`--country`).
+ *
+ * Also builds a US state database from OpenAddresses CSVs (`--state` with `--oa-csv`).
  */
 
 import { OVERTURE_ADDRESSES_RELEASE } from "@mailwoman/core/asset/overture-pins"
@@ -11,6 +13,7 @@ import { removePathIfPresent, makeDirectories } from "@mailwoman/core/fs/writers
 import { extractDelimited } from "@mailwoman/core/scripting/arguments"
 import { CommandError } from "@mailwoman/core/scripting/command"
 import { EXCLUDE_UNREAD_SOURCES } from "@mailwoman/corpus/us/address-records/rights"
+import type { LayerSourceExclusion } from "@mailwoman/license/admission"
 import type { AddressPointDatabase } from "@mailwoman/resolver-wof-sqlite/address"
 import { basename, dirname, resolvePath } from "path-ts"
 
@@ -27,9 +30,12 @@ import {
  */
 export const spec = {
 	name: "address-points",
-	description: "Build a state address-point database",
+	description: "Build a national Overture or OpenAddresses state address-point database",
 	options: {
-		state: { type: "string", description: "US state abbreviation (the per-state build)" },
+		state: {
+			type: "string",
+			description: "US state abbreviation (requires --oa-csv; use mailwoman situs layer for the US address layer)",
+		},
 		country: {
 			type: "string",
 			description:
@@ -42,14 +48,12 @@ export const spec = {
 		release: {
 			type: "string",
 			default: OVERTURE_ADDRESSES_RELEASE,
-			description: "Overture release (the addresses-theme pin)",
+			description: "Overture release (the addresses-theme pin, for --country builds)",
 		},
 		out: { type: "string", description: "Output DB path" },
-		"county-fips": { type: "string", validate: (v: string) => /^\d{5}$/u.test(v), description: "County FIPS" },
-		"county-boundary": { type: "string", description: "TIGER county boundary shapefile" },
-		"license-filter": { type: "string", description: "Dataset allow-list" },
+		"license-filter": { type: "string", description: "Dataset allow-list (for --country builds)" },
 		threads: { type: "string", description: "DuckDB thread cap" },
-		"oa-csv": { type: "string", description: "OpenAddresses CSV paths" },
+		"oa-csv": { type: "string", description: "OpenAddresses CSV paths (required with --state)" },
 		"exclude-unread-sources": {
 			type: "boolean",
 			default: EXCLUDE_UNREAD_SOURCES,
@@ -294,24 +298,26 @@ export function overtureAddressLevelsProjection(country: string): OvertureAddres
  * Builds an address-point database that maps `(street, number)` within a postcode
  * or locality scope to an exact point, then prints its provenance summary.
  *
- * `--state` builds one US state from the Overture addresses parquet.
  * `--country` builds one national database for `OvertureNationalDatabaseProvider`.
+ * `--state` with `--oa-csv` builds one US state database from OpenAddresses CSVs.
  *
- * `--oa-csv` builds from OpenAddresses CSVs for states that Overture doesn't cover.
+ * The Overture US path in `--state` is retired.
+ * `mailwoman situs layer` builds the keyed US address layer instead.
  *
- * A US build admits each source by its register decisions through the US address layer's admission,
- * so a source the register refuses never reaches the database, and the summary lists each exclusion.
- * A `--country` build reads every dataset, because the US source table maps no other country's sources.
+ * An `--oa-csv` build admits each run through the US address layer's register admission.
+ * A refused source never reaches the database, and the summary lists each exclusion.
+ *
+ * A `--country` build reads every dataset because the US table maps no other countries.
  *
  * Keys come from the shared normalizer in `@mailwoman/resolver-wof-sqlite`,
  * which the lookup tier also applies at query time.
- * The command needs `@duckdb/node-api` and the optional `@mailwoman/resolver-wof-sqlite` peer.
+ * The command needs `@duckdb/node-api` and the optional `@mailwoman/resolver-wof-sqlite`.
  *
- * It builds into a temp path, seals the result and swaps it into place.
+ * It builds into a temp path, seals the result, and swaps it into place.
  *
- * The manifest records the build's inputs: an Overture build Overture's terms,
- * and an `--oa-csv` build each run joined to its register rows, under the US address
- * layer's mixed identifier unless every row elects one expression.
+ * An Overture `--country` build records Overture's terms in the manifest.
+ * An `--oa-csv` build joins each run to its register rows under `LicenseRef-US-Mixed`,
+ * unless every row elects one SPDX expression.
  * Both record each source's row count.
  */
 const SitusAddressPoints: CommandComponent<typeof spec> = ({ options }) => {
@@ -332,15 +338,22 @@ const SitusAddressPoints: CommandComponent<typeof spec> = ({ options }) => {
 		const COUNTRY = options.country?.toUpperCase()
 
 		if (!options.state && !COUNTRY) {
-			throw new CommandError("--state (a US state abbreviation, e.g. VT) or --country (e.g. TW) is required")
+			throw new CommandError("--country (e.g. TW) or --state with --oa-csv is required")
 		}
 
 		if (options.state && COUNTRY) {
 			throw new CommandError("--state and --country are two builds; pass one")
 		}
 
-		if (COUNTRY && (options.countyFips || options.oaCSV)) {
-			throw new CommandError("--country takes neither --county-fips nor --oa-csv")
+		if (options.state && !OA_MODE) {
+			throw new CommandError(
+				"The Overture US path in `situs address-points --state` is retired; " +
+					"build the keyed US address layer with `mailwoman situs layer`, or pass `--oa-csv` for OpenAddresses CSVs"
+			)
+		}
+
+		if (COUNTRY && OA_MODE) {
+			throw new CommandError("--country does not take --oa-csv")
 		}
 
 		const bbox = options.bbox?.split(",").map(Number)
@@ -349,21 +362,11 @@ const SitusAddressPoints: CommandComponent<typeof spec> = ({ options }) => {
 			throw new CommandError("--bbox must be minLon,minLat,maxLon,maxLat")
 		}
 
-		if (options.countyFips && !/^\d{5}$/.test(options.countyFips)) {
-			throw new CommandError("--county-fips must be a 5-digit state+county FIPS (e.g. 17031)")
-		}
-
-		if (options.countyFips && !options.countyBoundary) {
-			throw new CommandError(
-				"--county-fips requires --county-boundary (the TIGER COUNTY shapefile to point-in-polygon against)"
-			)
-		}
-
 		const STATE = options.state?.toUpperCase() ?? ""
 
 		const PARQUET = COUNTRY
 			? snapshotSourcePath("overture", options.release, `addresses-${COUNTRY.toLowerCase()}.parquet`)
-			: snapshotSourcePath("overture", options.release, "addresses-us.parquet")
+			: null
 
 		const SCOPE = COUNTRY ?? STATE
 
@@ -436,21 +439,9 @@ const SitusAddressPoints: CommandComponent<typeof spec> = ({ options }) => {
 		const instance = await DuckDBInstance.create()
 		const duck = await instance.connect()
 
-		// The national driver caps threads so concurrent state builds do not oversubscribe cores.
+		// The national driver caps threads so concurrent builds do not oversubscribe cores.
 		if (options.threads && /^\d+$/.test(options.threads)) {
 			await duck.run(`SET threads TO ${options.threads}`)
-		}
-
-		// Overture has no county field, so a county scope tests each point against the TIGER county polygon.
-		// DuckDB hoists the scalar subquery to a constant, so each row pays only the containment test.
-		let countyFilter = ""
-
-		if (options.countyFips) {
-			await duck.run("INSTALL spatial; LOAD spatial;")
-
-			countyFilter = `AND ST_Contains(
-							(SELECT geom FROM ST_Read('${options.countyBoundary}') WHERE GEOID = '${options.countyFips}'),
-							ST_Point(lon, lat))`
 		}
 
 		// DuckDB applies the license filter so the parquet scan drops ineligible rows before transfer.
@@ -474,35 +465,39 @@ const SitusAddressPoints: CommandComponent<typeof spec> = ({ options }) => {
 		let kept = 0
 		let totalReturned = 0
 
-		// A US source is admitted by its register decisions, as the US address layer admits it:
-		// an Overture dataset as `overture:<dataset>` and an OpenAddresses CSV as `openaddresses:<member>`.
-		const {
-			rights: { readUSAddressSourceAdmission },
-			admission: { createSourceAdmitter },
-		} = await allKeyed({
-			rights: import("@mailwoman/corpus/us/address-records/rights"),
-			admission: import("@mailwoman/license/admission"),
-		})
+		let excluded: readonly LayerSourceExclusion[] = []
+		let admittedUnread: readonly LayerSourceExclusion[] = []
+		let oaCSVList = ""
 
-		const admitter = createSourceAdmitter(
-			await readUSAddressSourceAdmission(),
-			options.excludeUnreadSources ?? EXCLUDE_UNREAD_SOURCES
-		)
+		if (OA_MODE) {
+			// An OpenAddresses CSV run is admitted by its register decisions, as the US address layer admits it.
+			const {
+				rights: { readUSAddressSourceAdmission },
+				admission: { createSourceAdmitter },
+			} = await allKeyed({
+				rights: import("@mailwoman/corpus/us/address-records/rights"),
+				admission: import("@mailwoman/license/admission"),
+			})
 
-		const oaCSVList = OA_MODE
-			? extractDelimited(options.oaCSV)
-					.filter((p) => admitter.admits(`openaddresses:${openAddressesMemberOf(p)}`))
-					.map((p) => `'${p}'`)
-					.join(", ")
-			: ""
-
-		if (OA_MODE && !oaCSVList) {
-			throw new CommandError(
-				`the register admits none of the --oa-csv files: ${admitter.excluded.map((e) => `${e.source} (${e.reason})`).join(", ")}`
+			const admitter = createSourceAdmitter(
+				await readUSAddressSourceAdmission(),
+				options.excludeUnreadSources ?? EXCLUDE_UNREAD_SOURCES
 			)
-		}
 
-		const excludedRows = new Map<string, number>()
+			oaCSVList = extractDelimited(options.oaCSV)
+				.filter((p) => admitter.admits(`openaddresses:${openAddressesMemberOf(p)}`))
+				.map((p) => `'${p}'`)
+				.join(", ")
+
+			excluded = admitter.excluded
+			admittedUnread = admitter.admittedUnread
+
+			if (!oaCSVList) {
+				throw new CommandError(
+					`the register admits none of the --oa-csv files: ${excluded.map((e) => `${e.source} (${e.reason})`).join(", ")}`
+				)
+			}
+		}
 
 		// A row's wire source id, and the vintage its `source_release` column and the manifest record.
 		const sourceIDOf = (dataset: string) => (OA_MODE ? `openaddresses:${dataset}` : `overture:${dataset}`)
@@ -519,32 +514,20 @@ const SitusAddressPoints: CommandComponent<typeof spec> = ({ options }) => {
 							LAT AS lat, LON AS lon
 						FROM read_csv([${oaCSVList}], header = true, all_varchar = true, filename = true)
 						WHERE nullif(trim(STREET), '') IS NOT NULL AND nullif(trim(NUMBER), '') IS NOT NULL`
-			: COUNTRY
-				? `SELECT
+			: `SELECT
 							number, street, unit, postcode,
 							${levelsProjection!.localitySQL} AS locality,
 							${levelsProjection!.adminCodeSQL} AS admin_code,
 							sources[1].dataset AS dataset,
 							lat, lon
-						FROM read_parquet('${PARQUET}')
-						WHERE country = '${COUNTRY}'
+						FROM read_parquet('${PARQUET!}')
+						WHERE country = '${COUNTRY!}'
 							AND nullif(trim(street), '') IS NOT NULL
 							AND nullif(trim(number), '') IS NOT NULL
 							${bboxFilter}
 							${datasetFilter}`
-				: `SELECT
-							number, street, unit, postcode,
-							coalesce(nullif(trim(address_levels[2].value), ''), nullif(trim(postal_city), '')) AS locality,
-							sources[1].dataset AS dataset,
-							lat, lon
-						FROM read_parquet('${PARQUET}')
-						WHERE address_levels[1].value = '${STATE}'
-							AND nullif(trim(street), '') IS NOT NULL
-							AND nullif(trim(number), '') IS NOT NULL
-							${countyFilter}
-							${datasetFilter}`
 
-		// The scan streams one DataChunk at a time because the largest states overflow
+		// The scan streams one DataChunk at a time because large national files overflow
 		// the V8 heap when the whole result is materialized.
 		const stream = await duck.stream(streamSQL)
 		// A streamed DataChunk has no column names, so the names come from the result.
@@ -558,13 +541,6 @@ const SitusAddressPoints: CommandComponent<typeof spec> = ({ options }) => {
 				totalReturned++
 				// An OpenAddresses row is counted and stored under its run, `us/hi/honolulu`, read from its file's path.
 				const dataset = OA_MODE ? openAddressesMemberOf(String(r.dataset)) : String(r.dataset ?? "unknown")
-
-				// An OpenAddresses CSV was admitted as a file before the scan, and a national build admits every dataset.
-				if (!OA_MODE && !COUNTRY && !admitter.admits(`overture:${dataset}`)) {
-					excludedRows.set(dataset, (excludedRows.get(dataset) ?? 0) + 1)
-
-					continue
-				}
 
 				datasetCounts.set(dataset, (datasetCounts.get(dataset) ?? 0) + 1)
 
@@ -611,7 +587,7 @@ const SitusAddressPoints: CommandComponent<typeof spec> = ({ options }) => {
 
 		kdb.exec("COMMIT")
 
-		console.error(`${totalReturned} ${SCOPE} rows from ${OA_MODE ? "OpenAddresses" : basename(PARQUET)}`)
+		console.error(`${totalReturned} ${SCOPE} rows from ${OA_MODE ? "OpenAddresses" : basename(PARQUET!)}`)
 
 		await createAddressPointIndexes(kdb).then(() =>
 			createStreetScopeIndex(kdb, streetLocale, COUNTRY ? { country: COUNTRY } : undefined)
@@ -628,7 +604,7 @@ const SitusAddressPoints: CommandComponent<typeof spec> = ({ options }) => {
 		// The summary always includes provenance so operators can audit database licenses.
 		const lines: string[] = [
 			`${kept} points → ${finalOut}`,
-			`${totalReturned} ${SCOPE} rows from ${OA_MODE ? "OpenAddresses" : basename(PARQUET)}`,
+			`${totalReturned} ${SCOPE} rows from ${OA_MODE ? "OpenAddresses" : basename(PARQUET!)}`,
 			`distinct streets: ${stats.streets} · postcodes: ${stats.postcodes}`,
 			`provenance (${SCOPE}, ${OA_MODE ? "OpenAddresses latest runs" : `release ${options.release}`}):`,
 		]
@@ -639,27 +615,22 @@ const SitusAddressPoints: CommandComponent<typeof spec> = ({ options }) => {
 			lines.push(`  ${sourceIDOf(dataset).padEnd(28)} ${count.toLocaleString()} rows`)
 		}
 
-		for (const exclusion of admitter.excluded) {
-			const rows = excludedRows.get(exclusion.source.replace(/^overture:/u, ""))
-
-			lines.push(
-				`  excluded ${exclusion.source}: ${exclusion.reason}: ${exclusion.because}${typeof rows === "number" ? ` (${rows.toLocaleString()} rows)` : ""}`
-			)
+		for (const exclusion of excluded) {
+			lines.push(`  excluded ${exclusion.source}: ${exclusion.reason}: ${exclusion.because}`)
 		}
 
-		for (const exclusion of admitter.admittedUnread) {
+		for (const exclusion of admittedUnread) {
 			lines.push(`  admitted unread ${exclusion.source}: ${exclusion.reason}: ${exclusion.because}`)
 		}
 
-		if (allowedDatasets.size) {
+		if (COUNTRY && allowedDatasets.size) {
 			// The main query already excluded filtered rows, so a second count measures what the filter dropped.
 			const totalResult = await duck.runAndReadAll(`
 						SELECT count(*) AS n
-						FROM read_parquet('${PARQUET}')
-						WHERE ${COUNTRY ? `country = '${COUNTRY}'` : `address_levels[1].value = '${STATE}'`}
+						FROM read_parquet('${PARQUET!}')
+						WHERE country = '${COUNTRY}'
 							AND nullif(trim(street), '') IS NOT NULL
 							AND nullif(trim(number), '') IS NOT NULL
-							${countyFilter}
 							${bboxFilter}
 					`)
 
