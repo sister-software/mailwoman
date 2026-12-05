@@ -14,11 +14,13 @@
  *   These tests assert that behavior directly.
  */
 
+import { bareAdminName } from "@mailwoman/codex/country/bare-admin-names"
+import { EpistemicStatus, NameKind } from "@mailwoman/evidence"
 import { DatabaseClient } from "@mailwoman/sqlite/client"
 import { describe, expect, test } from "vitest"
 
 import { explodeAliasBags } from "#candidate/alias-bags"
-import type { PlaceAttrs } from "#candidate/place-attrs"
+import type { PlaceAttrs, StageRowNameMeta } from "#candidate/place-attrs"
 import type { CandidateDatabase } from "#candidate/schema"
 import { ALIAS_SEPARATOR } from "#fts"
 import { normalizeLocalityForKey } from "#labels/street"
@@ -56,6 +58,7 @@ interface Staged {
 	k: string
 	sid: number
 	isPrimary: number
+	meta: StageRowNameMeta | undefined
 }
 
 /**
@@ -84,8 +87,8 @@ function run(
 		src,
 		out,
 		attrs,
-		(k, _a, sid, isPrimary) => {
-			staged.push({ k, sid, isPrimary })
+		(k, _a, sid, isPrimary, meta) => {
+			staged.push({ k, sid, isPrimary, meta })
 		},
 		bareName ? { bareName } : {}
 	)
@@ -114,6 +117,30 @@ describe("explodeAliasBags", () => {
 		expect(nAlias).toBe(1)
 		expect(nBare).toBe(1)
 		expect(staged.map((s) => s.k)).toEqual([normalizeLocalityForKey("渋谷区"), normalizeLocalityForKey("渋谷")])
+	})
+
+	test("stages a chōme-stripped JP alias with derived variant provenance and skips lone chōme labels", () => {
+		const attrs = new Map([[85_910_275, place("１丁目")]])
+
+		const { nAlias, nBare, staged } = run(
+			[{ id: 85_910_275, alt: bag("日本橋本石町 １丁目", "１丁目", "桜 １丁目") }],
+			attrs,
+			(_country, alias) => bareAdminName("JP", alias)
+		)
+
+		expect(nAlias).toBe(2)
+		expect(nBare).toBe(1)
+
+		expect(staged).toEqual([
+			{ k: normalizeLocalityForKey("日本橋本石町 １丁目"), sid: 85_910_275, isPrimary: 0, meta: undefined },
+			{
+				k: normalizeLocalityForKey("日本橋本石町"),
+				sid: 85_910_275,
+				isPrimary: 0,
+				meta: { script: "Hani", kind: NameKind.Variant, attestation: EpistemicStatus.Derived },
+			},
+			{ k: normalizeLocalityForKey("桜 １丁目"), sid: 85_910_275, isPrimary: 0, meta: undefined },
+		])
 	})
 
 	test("skips an alias that folds onto the place's own primary key", () => {

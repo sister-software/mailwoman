@@ -73,6 +73,12 @@ export type JapaneseBlockMarker = (typeof JP_BLOCK_MARKERS)[number]
 const ADMIN_SUFFIX_SET: ReadonlySet<string> = new Set(JP_ADMIN_SUFFIXES)
 
 /**
+ * Matches a trailing Japanese chōme designator (`1丁目`, `１丁目`, `一丁目`, `１２丁目`, `十二丁目`)
+ * with optional preceding ASCII or ideographic whitespace.
+ */
+const JP_CHOME_SUFFIX = /[\s\u3000]*[0-9０-９〇一二三四五六七八九十百]+丁目$/u
+
+/**
  * True when a single kanji is one of the {@link JP_ADMIN_SUFFIXES} admin-area markers (`都`, `市`, `区`, …).
  *
  * Strictly single-character: a multi-character input (even one ending in a suffix)
@@ -98,4 +104,20 @@ export function stripAdminSuffix(name: string): string {
 	const last = name.at(-1)!
 
 	return ADMIN_SUFFIX_SET.has(last) ? name.slice(0, -1) : name
+}
+
+/**
+ * Strip a trailing chōme designator (`丁目` preceded by Arabic, full-width Arabic, or kanji numerals)
+ * from a Japanese place name, exposing the bare district
+ * (`日本橋本石町一丁目` → `日本橋本石町`, `日本橋本石町 １丁目` → `日本橋本石町`, `長沢五丁目` → `長沢`).
+ *
+ * Leaves a name untouched when it doesn't end in a numbered `丁目` suffix or
+ * when removing the suffix would leave an empty string (`１丁目`, `一丁目`).
+ */
+export function stripChomeSuffix(name: string): string {
+	if (typeof name !== "string" || !name) return name
+
+	const stripped = name.replace(JP_CHOME_SUFFIX, "").trim()
+
+	return stripped || name
 }

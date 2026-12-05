@@ -6,17 +6,22 @@
  */
 
 import { bareAdminName } from "@mailwoman/codex/country/bare-admin-names"
+import { EpistemicStatus, NameKind } from "@mailwoman/evidence"
 
 import type { PlaceAttrs, StageRow } from "#candidate/place-attrs"
 import { normalizeLocalityForKey } from "#labels/street/normalize"
+import { detectNameScript } from "#schema/name-variant"
 
 /**
- * Stages an alias row under the bare form of every place name a country writes with an admin-unit suffix.
+ * Stages an alias row under the bare form of every place name a country writes
+ * with a trailing admin-unit or chōme suffix.
  *
  * A bare `渋谷` otherwise reaches only the places whose full name is `渋谷`, a Hyogo
  * and a Chiba locality with no recorded population, and never Tokyo's `渋谷区`.
- * The alias row includes the ward's own population, so the candidate ordering
- * ranks it above the unmeasured exact matches.
+ * A bare chō such as `日本橋本石町` reaches a chōme neighborhood only when its
+ * trailing `丁目` designator is stripped.
+ *
+ * The alias row keeps the place's own population and records derived variant provenance.
  *
  * @returns The number of alias rows staged.
  */
@@ -43,7 +48,11 @@ export function stageBareAdminNames(ctx: {
 
 		if (!key || key === a.pkey) continue
 
-		ctx.stageRow(key, a, sid, 0)
+		ctx.stageRow(key, a, sid, 0, {
+			script: detectNameScript(key),
+			kind: NameKind.Variant,
+			attestation: EpistemicStatus.Derived,
+		})
 
 		staged++
 	}
