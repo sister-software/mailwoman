@@ -419,11 +419,15 @@ export async function parseForGeocode(
 		| "venueHeadOpts"
 	> &
 		GeocodeDecoderSettingDeps &
-		Partial<Pick<GeocodeDeps, "outcome" | "outcomeHeadOrdering">>,
+		Partial<Pick<GeocodeDeps, "outcome" | "outcomeHeadOrdering">> & {
+			onQueryShape?: (shape: QueryShape) => void
+		},
 	context: GeocodeRequestContext = createRequestContext()
 ): Promise<AddressTree> {
 	const classifier = await classifierForInput(deps.classifier, input)
 	const { parseInput, opts, queryShape, kind, inputMode } = geocodeParseInputs(input, { ...deps, classifier })
+
+	deps.onQueryShape?.(queryShape)
 	const { trace } = context
 
 	// A request that traces in detail takes the trace from this decode,

@@ -10,15 +10,50 @@
  * The sessions live as long as the worker thread, and the pool terminates the thread.
  */
 
-import { workerUserData } from "@mailwoman/core/scripting/workers"
+import { MaskProfile } from "@mailwoman/core/pipeline"
+import { workerThreadID, workerUserData } from "@mailwoman/core/scripting/workers"
 import { makeGeocodeHandler, type SourceRecord } from "@mailwoman/entity-resolution"
 
 import { createBatchGeocodeSessions } from "#geocode/batch/config"
 import { ingestGeocoderOf } from "#geocode/batch/ingest"
-import type { GeocodeBatchInput, GeocodeBatchOutput, GeocodeWorkerData } from "#geocode/batch/stream"
+import type {
+	GeocodeBatchInput,
+	GeocodeBatchOutput,
+	GeocodeWorkerData,
+	MaskProfileChannelMessage,
+} from "#geocode/batch/stream"
 
 const data = workerUserData<GeocodeWorkerData>()
-const sessions = createBatchGeocodeSessions(data.geocode)
+const profile = data.profile ? new MaskProfile(data.profile.options) : undefined
+
+if (data.profile && profile) {
+	const channel = new BroadcastChannel(data.profile.channel)
+	const workerID = workerThreadID()
+
+	// Complete the ready/ack handshake before processing any batch so the coordinator
+	// always knows about this worker before the final batch returns.
+	await new Promise<void>((resolve) => {
+		channel.onmessage = (event) => {
+			const message = (event as { data: MaskProfileChannelMessage }).data
+
+			if (message.type === "ack" && message.workerID === workerID) {
+				resolve()
+			} else if (message.type === "flush") {
+				channel.postMessage({
+					type: "snapshot",
+					workerID,
+					snapshot: profile.snapshot(),
+				} satisfies MaskProfileChannelMessage)
+
+				channel.close()
+			}
+		}
+
+		channel.postMessage({ type: "ready", workerID } satisfies MaskProfileChannelMessage)
+	})
+}
+
+const sessions = createBatchGeocodeSessions(data.geocode, {}, profile)
 
 const handleRecord =
 	data.kind === "records"

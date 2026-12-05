@@ -1,15 +1,17 @@
 // SPDX-FileCopyrightText: Teffen Ellis and Mailwoman contributors
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
-import type { AddressClassifier } from "@mailwoman/core/pipeline"
+import { type AddressClassifier, MaskProfile } from "@mailwoman/core/pipeline"
 import type { Resolver } from "@mailwoman/core/resolver"
 import { runFile } from "@mailwoman/core/scripting/process"
 import { childEnv } from "@mailwoman/core/scripting/utils"
 import { parseJSONStrict, stringifyJSON } from "@mailwoman/core/values/json"
+import { NeuralAddressClassifier } from "@mailwoman/neural"
 import { describe, expect, it, vi } from "vitest"
 
 import { createRuntimePipeline } from "#engine/runtime-pipeline"
 import { $public } from "#env"
+import { loadRegressionCases } from "#tools/eval-harness/gauntlet/cases/load"
 
 function fakeClassifier(): AddressClassifier {
 	return {
@@ -258,5 +260,28 @@ describe.skipIf(Boolean($public.MW_LOCALE))("createRuntimePipeline — under a s
 			source: "machine",
 			evidence: { intlLocale: "fr-FR" },
 		})
+	}, 60_000)
+})
+
+describe("createRuntimePipeline — runtime mask profile invariance", () => {
+	it("returns identical trees with and without a MaskProfile over regression cases", async () => {
+		const cases = (await loadRegressionCases()).slice(0, 60)
+		const classifier = await NeuralAddressClassifier.loadFromWeights({ locale: "en-US" })
+		const profile = new MaskProfile()
+
+		await using baseline = createRuntimePipeline({ classifier, machinePreferences: "none" })
+		await using profiled = createRuntimePipeline({ classifier, machinePreferences: "none", profile })
+
+		for (const item of cases) {
+			const off = await baseline(item.input)
+			const on = await profiled(item.input)
+
+			expect(on.tree, item.id).toEqual(off.tree)
+		}
+
+		const snap = profile.snapshot()
+
+		expect(snap.rows + snap.evictedRows).toBe(cases.length)
+		expect(snap.entries.length).toBeGreaterThan(0)
 	}, 60_000)
 })

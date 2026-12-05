@@ -311,6 +311,10 @@ export interface QueryShapeLite {
 		class: string
 		script: BCP47.ScriptCode | null
 	}> | null
+	/**
+	 * The generation of the query-shape rules that computed the shape, `legacy` when absent.
+	 */
+	generation?: "legacy" | "postal"
 	totalLength: number | null
 }
 

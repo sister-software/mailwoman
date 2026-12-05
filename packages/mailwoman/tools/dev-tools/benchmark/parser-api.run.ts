@@ -14,7 +14,7 @@
  */
 
 import { percentile } from "@mailwoman/core/math/stats"
-import type { PipelineOpts, PipelineResult } from "@mailwoman/core/pipeline"
+import { MaskProfile, type PipelineOpts, type PipelineResult } from "@mailwoman/core/pipeline"
 import { parseArguments } from "@mailwoman/core/scripting/arguments"
 import { prettyJSON, stringifyJSON } from "@mailwoman/core/values/json"
 import { NeuralAddressClassifier, scriptFamilyForText } from "@mailwoman/neural"
@@ -37,6 +37,10 @@ const { values } = parseArguments({
 		 * The number of timed passes over the rows, after the warm-up.
 		 */
 		passes: { type: "string", default: "3" },
+		/**
+		 * Include a `runtime-pipeline-profiled` arm with an active `MaskProfile` collector.
+		 */
+		"mask-profile": { type: "boolean", default: false },
 	},
 })
 
@@ -62,11 +66,18 @@ async function coldArm(name: string, build: () => Promise<ParseFn>): Promise<Arm
 	return { name, coldMs: performance.now() - startedAt, parse: fn }
 }
 
-// The script's process owns both arms' pipelines and scopes, and exits when the report is printed.
-const arms = [
-	await coldArm("runtime-pipeline", async () =>
-		createRuntimePipeline({ classifier: await NeuralAddressClassifier.loadFromWeights({ locale: "en-US" }) })
-	),
+// The script's process owns the arms' pipelines and scopes, and exits when the report is printed.
+const sharedClassifier = await NeuralAddressClassifier.loadFromWeights({ locale: "en-US" })
+
+const arms: Arm[] = [
+	await coldArm("runtime-pipeline", async () => createRuntimePipeline({ classifier: sharedClassifier })),
+	...(values["mask-profile"]
+		? [
+				await coldArm("runtime-pipeline-profiled", async () =>
+					createRuntimePipeline({ classifier: sharedClassifier, profile: new MaskProfile() })
+				),
+			]
+		: []),
 	await coldArm("createParser", async () => {
 		const parser = await createParser()
 

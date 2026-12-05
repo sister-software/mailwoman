@@ -48,6 +48,10 @@ export interface GeocodeOutputOptions {
 	timing: boolean
 	tiles?: string
 	/**
+	 * Output path for the runtime mask profile JSON snapshot written when the run completes.
+	 */
+	maskProfile?: string
+	/**
 	 * The outcome fields every request of the run sends, from `--outcome-hint` and `--outcome-filter`.
 	 */
 	request: OutcomeOptions
@@ -106,6 +110,7 @@ export async function resolveGeocodeCommandOptions(
 
 	const dataRoot = stringValue(values, "data-root")
 	const tiles = stringValue(values, "tiles")
+	const maskProfile = stringValue(values, "mask-profile")
 
 	const flagOptions = typedSessionOptions(parsed)
 
@@ -146,6 +151,7 @@ export async function resolveGeocodeCommandOptions(
 		workers: numberValue(values, "workers") ?? 1,
 		timing: booleanValue(values, "timing"),
 		...(tiles ? { tiles } : {}),
+		...(maskProfile ? { maskProfile } : {}),
 		request: outcomeRequest(stringValue(values, "outcome-hint"), stringValue(values, "outcome-filter")),
 	}
 }
