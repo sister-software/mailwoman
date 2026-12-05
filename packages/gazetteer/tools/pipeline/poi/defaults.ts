@@ -7,15 +7,6 @@
  */
 
 /**
- * Pinned Overture release for every Overture theme the gazetteer reads: places, divisions and addresses.
- *
- * One artifact must use a single vintage, and Overture deletes old releases from
- * its bucket about a month after publishing a newer one.
- * A pruned pin fails the admin build at its preflight.
- */
-export const DEFAULT_RELEASE = "2026-09-23.1"
-
-/**
  * Default for `--min-rows`.
  *
  * This value keeps the table to real chains rather than one-off name collisions.

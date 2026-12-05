@@ -176,6 +176,8 @@ export default {
 			files: [
 				// `@mailwoman/sqlite` opens connections, so it may import `node:sqlite`.
 				"packages/sqlite/**/*.ts",
+				// `sqlite-rows.ts` imports `node:sqlite` types only so `@mailwoman/core` doesn't reference `@mailwoman/sqlite`.
+				"packages/core/lib/utils/sqlite-rows.ts",
 				// The import rule redirects `node:fs` to these wrappers, so they may import it.
 				"packages/core/lib/fs/**/*.ts",
 				// `identical.ts` wraps `isDeepStrictEqual` from `node:util`, `process.ts` wraps

@@ -168,14 +168,15 @@ const config = {
 		{
 			name: "no-core-library-to-sqlite",
 			comment:
-				"`@mailwoman/sqlite` builds on `@mailwoman/core/fs`, so core's library must not import it back at runtime: " +
-				"the two libraries would then form a cycle no module-level check reports, because no single module closes it. " +
+				"`@mailwoman/sqlite` depends on `@mailwoman/core/fs`, so core's library must not import it back " +
+				"(even type-only: a TypeScript project reference from `core` to `sqlite` forces `sqlite` to build " +
+				"before `core`, caching stale `@mailwoman/core` declarations in `tsc -b`). " +
 				"A helper that needs both a database connection and a core utility lives in `@mailwoman/sqlite`, as " +
-				"`ingest-chunk-script` does. A type-only import stays allowed: `utils/sqlite-rows.ts` types its parameters " +
-				"with `StatementSync` and emits no import. Core's tests and its `tools/` root may open a database.",
+				"`ingest-chunk-script` does; `utils/sqlite-rows.ts` imports `StatementSync` directly from `node:sqlite`. " +
+				"Core's tests and its `tools/` root may open a database.",
 			severity: "error",
 			from: { path: "^packages/core/lib/", pathNot: "[.]test[.]tsx?$" },
-			to: { path: "^packages/sqlite/", dependencyTypesNot: ["type-only", "type-import"] },
+			to: { path: "^packages/sqlite/" },
 		},
 		{
 			name: "no-core-utility-to-core-service",

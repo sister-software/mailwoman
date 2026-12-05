@@ -16,9 +16,9 @@
  * Each row keeps the dataset of its first source, so a count can be split by contributor.
  */
 
+import { OVERTURE_GAZETTEER_RELEASE } from "@mailwoman/core/asset/overture-pins"
 import { sha256File } from "@mailwoman/core/crypto/hash"
 import { statPath } from "@mailwoman/core/fs/readers/stat"
-import { DEFAULT_RELEASE } from "@mailwoman/gazetteer/tools/pipeline/poi/defaults"
 import type { PathBuilder } from "path-ts"
 
 import { escapeSQLString, openDuckDB } from "#parquet/duckdb"
@@ -57,7 +57,7 @@ export async function fetchOverturePlacesIN(
 	report?: (line: string) => void
 ): Promise<FetchSummary> {
 	// Without a release from the caller, the one the gazetteer's places build pins.
-	const release = options.release || options.snapshots.vintage || DEFAULT_RELEASE
+	const release = options.release || options.snapshots.vintage || OVERTURE_GAZETTEER_RELEASE
 
 	report?.(`=== ${SLUG} (Overture release ${release})`)
 

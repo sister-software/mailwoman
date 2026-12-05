@@ -23,12 +23,12 @@
  *   Overture branch below is untouched and stays byte-identical when `--source` is omitted.
  */
 
+import { OVERTURE_GAZETTEER_RELEASE } from "@mailwoman/core/asset/overture-pins"
 import { allKeyed } from "@mailwoman/core/async/promises"
 import { formatFileSize } from "@mailwoman/core/fs/readers/stat"
 import { repoRootPath } from "@mailwoman/core/paths"
 import { stringifyJSON } from "@mailwoman/core/values/json"
 import { buildSHA as resolveBuildSHA } from "@mailwoman/gazetteer/tools/pipeline/manifest/stamp-manifest"
-import { DEFAULT_RELEASE } from "@mailwoman/gazetteer/tools/pipeline/poi/defaults"
 import type { POISourceRow } from "@mailwoman/osm/sdk/extract/poi"
 import type { LatLonBounds } from "@mailwoman/spatial"
 
@@ -52,7 +52,7 @@ export const spec = {
 	description: "Build a POI layer database",
 	options: {
 		source: { type: "string", choices: ["overture", "osm"], default: "overture", description: "Data source" },
-		release: { type: "string", description: `Source release. Overture default ${DEFAULT_RELEASE}` },
+		release: { type: "string", description: `Source release. Overture default ${OVERTURE_GAZETTEER_RELEASE}` },
 		countries: { type: "string", description: `Overture countries. Default ${DEFAULT_COUNTRIES}` },
 		out: { type: "string", description: "Output poi.db" },
 		limit: { type: "string", description: "Rows per country" },
@@ -173,7 +173,7 @@ const GazetteerBuildPOI: CommandComponent<typeof spec> = ({ options }) => {
 			]
 		}
 
-		const release = options.release ?? DEFAULT_RELEASE
+		const release = options.release ?? OVERTURE_GAZETTEER_RELEASE
 		const countries = splitCountryCodes(options.countries ?? DEFAULT_COUNTRIES)
 		const limit = options.limit ? Number.parseInt(options.limit, 10) : null
 		const out = options.out ?? poiDatabasePath("poi.db")

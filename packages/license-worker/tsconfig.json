@@ -16,7 +16,6 @@
 	"exclude": ["./out/**/*", "./**/*.test.ts"],
 	"references": [
 		// ---
-		{ "path": "../../lib" },
 		{ "path": "../core" },
 		{ "path": "../license" }
 	]

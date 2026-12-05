@@ -20,6 +20,7 @@
 		{ "path": "../../dictionaries" },
 		{ "path": "../../evidence" },
 		{ "path": "../../license" },
+		{ "path": "../../mailwoman" },
 		{ "path": "../../match" },
 		{ "path": "../../neural" },
 		{ "path": "../../osm" },

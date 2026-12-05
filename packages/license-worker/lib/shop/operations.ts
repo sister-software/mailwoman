@@ -16,11 +16,10 @@ import { executeD1WithWrangler } from "@mailwoman/core/cloudflare"
 import { readLocalJSONFile } from "@mailwoman/core/fs/readers"
 import { writeLocalJSONFile } from "@mailwoman/core/fs/writers"
 import { resolvePackagePath } from "@mailwoman/core/module/resolvers"
-import { OperationEffect } from "@mailwoman/core/scripting"
+import { type Operation, type OperationContext, OperationEffect, operationDefiner } from "@mailwoman/core/scripting"
 import { applyStep, type StateCarrier } from "@mailwoman/core/state-machine"
 import { isIdentical } from "@mailwoman/core/values/identical"
 import { SHOP_PLAN_CODES, SHOP_PLANS } from "@mailwoman/license/product/plans"
-import { defineOperation, type ReleaseOperation } from "@mailwoman/universe/release-kit/operation"
 import Stripe from "stripe"
 import { z } from "zod"
 
@@ -36,6 +35,8 @@ import { STRIPE_API_VERSION } from "#stripe/client"
 const ShopModeSchema = z.enum(["test", "live"])
 
 const DEFAULT_SITE_ORIGIN = "https://mailwoman.post"
+
+const defineShopOperation = operationDefiner<OperationEffect, OperationContext>()
 
 function stripeFor(mode: ShopMode): Stripe {
 	const key = mode === "live" ? $private.MAILWOMAN_STRIPE_LIVE_SECRET_KEY : $private.MAILWOMAN_STRIPE_SECRET_KEY
@@ -87,7 +88,7 @@ function entryOf(code: string, value: string | null | undefined): [string, strin
 	return value ? [[code, value]] : []
 }
 
-const provisionOperation = defineOperation({
+const provisionOperation = defineShopOperation({
 	id: "shop.provision",
 	description:
 		"Reconcile the Stripe account against the shop catalog: the Product, the two Prices, the two Payment Links, the portal configuration and, given --worker-origin, the webhook destination. Reports what exists and what is missing; --apply creates the missing objects and writes their ids into lib/shop/ids.json.",
@@ -130,7 +131,7 @@ const provisionOperation = defineOperation({
 	},
 })
 
-const statusOperation = defineOperation({
+const statusOperation = defineShopOperation({
 	id: "shop.status",
 	description: "Read what the Stripe account holds against the shop catalog, writing nothing.",
 	effect: OperationEffect.Read,
@@ -158,7 +159,7 @@ const TokenDatesSchema = z.object({ issued: z.string(), expires: z.string() })
  */
 const DEFAULT_ADVANCE_DAYS = 32
 
-const rehearseOperation = defineOperation({
+const rehearseOperation = defineShopOperation({
 	id: "shop.rehearse",
 	description:
 		"Start a rehearsal purchase in Stripe's test mode: a customer on a test clock and a Checkout Session shaped as the Payment Link is. Prints the URL to pay with the test card; then run shop.rehearse-renewal with the session id.",
@@ -188,7 +189,7 @@ const rehearseOperation = defineOperation({
 	},
 })
 
-const rehearseRenewalOperation = defineOperation({
+const rehearseRenewalOperation = defineShopOperation({
 	id: "shop.rehearse-renewal",
 	description:
 		"Second half of a rehearsal: wait for the worker to issue the first token, advance the test clock past the period end, and wait for the renewal's token. Reports both tokens' dates and whether the renewed expiry is the new period end plus the grace.",
@@ -223,7 +224,7 @@ const rehearseRenewalOperation = defineOperation({
 
 const LicenseStateSchema = z.enum(Object.values(LicenseState) as [LicenseState, ...LicenseState[]])
 
-const declarationStateOperation = defineOperation({
+const declarationStateOperation = defineShopOperation({
 	id: "shop.declaration-state",
 	description:
 		"Move a declared license from one state to another on the remote ledger, applied only while the row still holds --from. Prints the statement; --apply runs it through wrangler d1 execute and reports whether the row moved.",
@@ -273,10 +274,10 @@ const declarationStateOperation = defineOperation({
 /**
  * The registry `mwops shop` is a view over, in the order the usage lists them.
  */
-export const shopOperations: ReadonlyArray<ReleaseOperation<unknown, unknown>> = [
+export const shopOperations: ReadonlyArray<Operation<OperationEffect, OperationContext>> = [
 	statusOperation,
 	provisionOperation,
 	rehearseOperation,
 	rehearseRenewalOperation,
 	declarationStateOperation,
-] as ReadonlyArray<ReleaseOperation<unknown, unknown>>
+] as ReadonlyArray<Operation<OperationEffect, OperationContext>>

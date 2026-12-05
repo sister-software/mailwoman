@@ -69,7 +69,6 @@ describe("selectDeployTargets", () => {
 
 	it("root-owned source reaches the workspaces that import it", () => {
 		expect(ids(["lib/site-kit/vite/pwa.ts"])).toEqual(["earth", "moon", "mars"])
-		expect(ids(["lib/release-kit/operation.ts"])).toEqual(["license"])
 		expect(ids(["lib/dev-mcp/worker.ts"])).toEqual([])
 	})
 

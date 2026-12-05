@@ -1,6 +1,7 @@
 // SPDX-FileCopyrightText: Teffen Ellis and Mailwoman contributors
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
+import { OVERTURE_GAZETTEER_RELEASE } from "@mailwoman/core/asset/overture-pins"
 import { snapshotSourcePath } from "@mailwoman/core/data-root"
 import { makeDirectories } from "@mailwoman/core/fs/writers"
 import { tryParsingJSON } from "@mailwoman/core/values/json"
@@ -9,8 +10,6 @@ import { normalizeLocalityForKey } from "@mailwoman/resolver-wof-sqlite/labels/s
 import type { POINameVariant } from "@mailwoman/resolver-wof-sqlite/poi"
 import { detectNameScript } from "@mailwoman/resolver-wof-sqlite/schema/name-variant"
 import { dirname, PathBuilder } from "path-ts"
-
-import { DEFAULT_RELEASE } from "#tools/pipeline/poi/defaults"
 
 const MIN_CONFIDENCE = 0.85
 const S3_GLOB = (release: string) => `s3://overturemaps-us-west-2/release/${release}/theme=places/type=place/*.parquet`
@@ -185,7 +184,7 @@ export function extractOverturePOIVariants(
  */
 export interface IngestPlacesOptions {
 	/**
-	 * The pinned Overture release, defaulting to {@link DEFAULT_RELEASE}.
+	 * The pinned Overture release, defaulting to {@link OVERTURE_GAZETTEER_RELEASE}.
 	 */
 	release?: string
 
@@ -228,7 +227,7 @@ export interface IngestPlacesResult {
  * file per country, probing the release schema first.
  */
 export async function ingestPlaces(opts: IngestPlacesOptions): Promise<IngestPlacesResult> {
-	const release = opts.release ?? DEFAULT_RELEASE
+	const release = opts.release ?? OVERTURE_GAZETTEER_RELEASE
 	const outDir = PathBuilder.from(opts.out ?? snapshotSourcePath("overture", release, "places"))
 	await makeDirectories(outDir)
 	const phase = opts.onPhase ?? (() => {})

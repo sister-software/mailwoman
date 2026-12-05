@@ -163,7 +163,6 @@ const ROOT_BUILD_PATHS: readonly string[] = [
  * The root package has no workspace directory, so its affected targets need explicit paths.
  */
 const ROOT_SOURCE_TARGETS: Readonly<Partial<Record<DeployTargetID, readonly string[]>>> = {
-	license: ["lib/release-kit/operation.ts"],
 	earth: ["lib/site-kit/"],
 	moon: ["lib/site-kit/"],
 	mars: ["lib/site-kit/"],

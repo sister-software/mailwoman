@@ -14,7 +14,7 @@
  *   `node:sqlite` out of the emitted graph, so the module stays safe to reach from the browser tier.
  */
 
-import type { SQLInputValue, StatementSync } from "@mailwoman/sqlite/client"
+import type { SQLInputValue, StatementSync } from "node:sqlite"
 
 /**
  * Execute a prepared statement whose selected columns are described by `Row`,

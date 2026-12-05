@@ -53,6 +53,7 @@ import { stateColumnWritesCheck } from "#repo-health/checks/state-column-writes"
 import { stylesheetCheck } from "#repo-health/checks/stylesheet-check"
 import { testLayoutCheck } from "#repo-health/checks/test-layout"
 import { thirdPartyNoticesCheck } from "#repo-health/checks/third-party-notices"
+import { tsconfigReferencesCheck } from "#repo-health/checks/tsconfig-references"
 import { typecheckTestsCheck } from "#repo-health/checks/typecheck-tests"
 import { versionSyncCheck } from "#repo-health/checks/version-sync"
 import { vocabCensusCheck } from "#repo-health/checks/vocab-census"
@@ -93,6 +94,7 @@ export const checks: ReadonlyArray<RepoCheck> = [
 	nodeModulesReacharoundCheck,
 	noRootScriptsCheck,
 	manifestTargetsCheck,
+	tsconfigReferencesCheck,
 	workspaceExportsCheck,
 	workspaceFilesCheck,
 	moduleSurfaceCheck,

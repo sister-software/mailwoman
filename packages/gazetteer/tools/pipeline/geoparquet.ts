@@ -15,6 +15,7 @@
  *   Geometry is written at the record's full resolution, because the tile build simplifies per zoom.
  */
 
+import { OVERTURE_GAZETTEER_RELEASE } from "@mailwoman/core/asset/overture-pins"
 import { wofReposPath } from "@mailwoman/core/data-root"
 import { readLocalTextFile } from "@mailwoman/core/fs/readers"
 import { makeDirectories } from "@mailwoman/core/fs/writers"
@@ -42,7 +43,6 @@ import {
 	OVERTURE_ANONYMOUS_SECRET,
 } from "#tools/pipeline/admin/sources/overture"
 import { extractParsedWOFFeature, wofRecordPoint } from "#tools/pipeline/admin/wof/feature"
-import { DEFAULT_RELEASE } from "#tools/pipeline/poi/defaults"
 import { DEFAULT_OVERTURE_COUNTRIES } from "#tools/pipeline/recipe/defaults"
 import { storedRecordNames } from "#tools/pipeline/wof/slim"
 import type { WOFFeature } from "#whosonfirst"
@@ -360,7 +360,7 @@ export async function exportGazetteerGeoParquet(
 	).toString()
 
 	const countries = options.overtureCountries ?? DEFAULT_OVERTURE_COUNTRIES
-	const release = options.overtureRelease ?? DEFAULT_RELEASE
+	const release = options.overtureRelease ?? OVERTURE_GAZETTEER_RELEASE
 	const phase = options.onPhase ?? (() => {})
 
 	using db = await openDuckDB()
