@@ -7,9 +7,16 @@
  *   Assert exact-match, multi-country runs, coordinate-less membership, grouping and quantization fidelity.
  */
 
+import { mulberry32 } from "@mailwoman/core/math/random"
 import { describe, expect, it } from "vitest"
 
-import { PostcodeBinaryLookup, serializePostcodeBinary, type PostcodeBinaryEntry } from "#binary-resolver"
+import {
+	aggregateGBSectorEntries,
+	gbSectorKey,
+	PostcodeBinaryLookup,
+	serializePostcodeBinary,
+	type PostcodeBinaryEntry,
+} from "#binary-resolver"
 
 const ENTRIES: PostcodeBinaryEntry[] = [
 	{ postcode: "94105", country: "US", lat: 37.789, lon: -122.396 },
@@ -71,5 +78,93 @@ describe("PostcodeBinaryLookup", () => {
 		expect(groups.map((g) => g.postcode)).toEqual(["1012LM", "75001", "80144", "94105"])
 		expect(groups.find((g) => g.postcode === "75001")!.places.map((p) => p.country)).toEqual(["FR", "US"])
 		expect(groups.find((g) => g.postcode === "80144")!.places).toEqual([{ country: "IT", lat: 0, lon: 0 }])
+	})
+
+	it("handles an empty PCB1 binary without throwing", () => {
+		const empty = new PostcodeBinaryLookup(serializePostcodeBinary([]))
+
+		expect(empty.count).toBe(0)
+		expect(empty.lookup("94105")).toEqual([])
+		expect([...empty.groups()]).toEqual([])
+	})
+
+	it("matches exact lookup parity over a large sorted table with duplicates and boundary keys", () => {
+		const random = mulberry32(42)
+		const countries = ["US", "FR", "DE", "IT"]
+		const generated: PostcodeBinaryEntry[] = []
+
+		for (let i = 0; i < 10_000; i++) {
+			generated.push({
+				postcode: String(10_000 + Math.floor(random() * 5000)),
+				country: countries[Math.floor(random() * countries.length)]!,
+				lat: random() * 80 - 40,
+				lon: random() * 200 - 100,
+			})
+		}
+
+		const bytes = serializePostcodeBinary(generated)
+		const lookup = new PostcodeBinaryLookup(bytes)
+		const groups = [...lookup.groups()]
+
+		expect(lookup.count).toBe(generated.length)
+		// Boundary keys: first, last, before-first, after-last.
+		expect(lookup.lookup(groups[0]!.postcode)).toEqual(groups[0]!.places)
+		expect(lookup.lookup(groups.at(-1)!.postcode)).toEqual(groups.at(-1)!.places)
+		expect(lookup.lookup("00000")).toEqual([])
+		expect(lookup.lookup("99999")).toEqual([])
+
+		for (const group of groups) {
+			expect(lookup.lookup(group.postcode)).toEqual(group.places)
+		}
+	})
+})
+
+describe("gbSectorKey and aggregateGBSectorEntries", () => {
+	it("extracts unspaced outward+sector keys from spaced and unspaced GB unit postcodes", () => {
+		expect(gbSectorKey("SW1A 1AA")).toBe("SW1A1")
+		expect(gbSectorKey("SW1A1AA")).toBe("SW1A1")
+		expect(gbSectorKey("m1 1ae")).toBe("M11")
+		expect(gbSectorKey("EC1A 1BB")).toBe("EC1A1")
+		expect(gbSectorKey("SW1A")).toBeNull()
+		expect(gbSectorKey("94105")).toBeNull()
+		expect(gbSectorKey("")).toBeNull()
+	})
+
+	it("aggregates GB unit postcodes into sectors with mean non-zero centroids while keeping outward and non-GB rows", () => {
+		const aggregated = aggregateGBSectorEntries([
+			{ postcode: "SW1A1AA", country: "GB", lat: 51.5, lon: -0.14 },
+			{ postcode: "SW1A1AB", country: "GB", lat: 51.52, lon: -0.12 },
+			{ postcode: "SW1A1AC", country: "GB", lat: 0, lon: 0 },
+			{ postcode: "SW1A2AA", country: "GB", lat: 51.503, lon: -0.127 },
+			{ postcode: "SW1A", country: "GB", lat: 51.505, lon: -0.132 },
+			{ postcode: "94105", country: "US", lat: 37.789, lon: -122.396 },
+		])
+
+		const lookup = new PostcodeBinaryLookup(serializePostcodeBinary(aggregated))
+
+		expect(lookup.count).toBe(4)
+
+		const sw1a1 = lookup.lookup("SW1A1")
+		expect(sw1a1).toHaveLength(1)
+		expect(sw1a1[0]!.country).toBe("GB")
+		expect(sw1a1[0]!.lat).toBeCloseTo(51.51, 2)
+		expect(sw1a1[0]!.lon).toBeCloseTo(-0.13, 2)
+
+		expect(lookup.lookup("SW1A2")).toHaveLength(1)
+		expect(lookup.lookup("SW1A")).toHaveLength(1)
+		expect(lookup.lookup("94105")).toHaveLength(1)
+		expect(lookup.lookup("SW1A1AA")).toEqual([])
+	})
+
+	it("omits outward GB entries when includeOutward is false", () => {
+		const aggregated = aggregateGBSectorEntries(
+			[
+				{ postcode: "SW1A1AA", country: "GB", lat: 51.5, lon: -0.14 },
+				{ postcode: "SW1A", country: "GB", lat: 51.505, lon: -0.132 },
+			],
+			{ includeOutward: false }
+		)
+
+		expect(aggregated.map((entry) => entry.postcode)).toEqual(["SW1A1"])
 	})
 })

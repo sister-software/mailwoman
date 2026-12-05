@@ -6,8 +6,23 @@
  *   street-type and locality surfaces.
  */
 
+import { parseJSONStrict, stringifyJSON } from "@mailwoman/core/values/json"
+
 import type { TokenizedPiece } from "#input/tokenizer"
 import { PackedStringMap } from "#latn/packed-string-map"
+
+/**
+ * The GLX1 binary lexicon envelope magic (`"GLX1"` read as a little-endian u32).
+ */
+const GLX1_MAGIC = 0x31_58_4c_47
+
+const GLX1_VERSION = 1
+
+const GLX1_HEADER_BYTES = 20
+
+function align4(offset: number): number {
+	return (offset + 3) & ~3
+}
 
 /**
  * The width of the gazetteer candidate-tag channel.
@@ -95,6 +110,151 @@ export function parseGazetteerLexicon(raw: {
 		entries: PackedStringMap.from(raw.entries),
 		codeEntries: PackedStringMap.from(raw.code_entries),
 		digitGuard: raw.rules?.digit_guard === true,
+	}
+}
+
+/**
+ * Returns the sibling `.bin` path or URL for a `.json` lexicon path.
+ * Returns `null` when `jsonPath` doesn't end with `.json`.
+ */
+export function binaryLexiconPathFor(jsonPath: string): string | null {
+	if (!jsonPath.toLowerCase().endsWith(".json")) return null
+
+	return `${jsonPath.slice(0, -5)}.bin`
+}
+
+/**
+ * Reports whether `bytes` opens with the `GLX1` binary lexicon magic.
+ */
+export function isGazetteerLexiconBinary(bytes: Uint8Array): boolean {
+	if (bytes.byteLength < GLX1_HEADER_BYTES) return false
+
+	return new DataView(bytes.buffer, bytes.byteOffset, GLX1_HEADER_BYTES).getUint32(0, true) === GLX1_MAGIC
+}
+
+function toPackedStringMap(map: Pick<ReadonlyMap<string, number>, "get">, label: string): PackedStringMap {
+	if (map instanceof PackedStringMap) return map
+
+	if (Symbol.iterator in map) {
+		return PackedStringMap.from(map as Iterable<readonly [string, number]>)
+	}
+
+	throw new Error(`serializeGazetteerLexiconBinary: ${label} must be a PackedStringMap or iterable map`)
+}
+
+/**
+ * Serializes a {@link GazetteerLexicon} into a 4-byte-aligned `GLX1` binary envelope
+ * containing the metadata block plus `PSM1` blobs for `entries` and `codeEntries`.
+ */
+export function serializeGazetteerLexiconBinary(lexicon: GazetteerLexicon): Uint8Array {
+	const encoder = new TextEncoder()
+
+	const metaBytes = encoder.encode(
+		stringifyJSON({
+			feature_dim: lexicon.featureDim,
+			slots: lexicon.slots,
+			bits: lexicon.bits,
+			max_ngram: lexicon.maxNgram,
+			digit_guard: lexicon.digitGuard,
+		})
+	)
+
+	const entriesBytes = toPackedStringMap(lexicon.entries, "entries").toBinary()
+	const codeEntriesBytes = toPackedStringMap(lexicon.codeEntries, "codeEntries").toBinary()
+
+	const metaStart = GLX1_HEADER_BYTES
+	const entriesStart = align4(metaStart + metaBytes.byteLength)
+	const codeEntriesStart = align4(entriesStart + entriesBytes.byteLength)
+	const totalBytes = codeEntriesStart + codeEntriesBytes.byteLength
+
+	const out = new Uint8Array(totalBytes)
+	const view = new DataView(out.buffer)
+
+	view.setUint32(0, GLX1_MAGIC, true)
+	view.setUint16(4, GLX1_VERSION, true)
+	view.setUint16(6, 0, true)
+	view.setUint32(8, metaBytes.byteLength, true)
+	view.setUint32(12, entriesBytes.byteLength, true)
+	view.setUint32(16, codeEntriesBytes.byteLength, true)
+
+	out.set(metaBytes, metaStart)
+	out.set(entriesBytes, entriesStart)
+	out.set(codeEntriesBytes, codeEntriesStart)
+
+	return out
+}
+
+interface BinaryLexiconMeta {
+	feature_dim: number
+	slots: string[]
+	bits: Record<string, number>
+	max_ngram: number
+	digit_guard?: boolean
+}
+
+/**
+ * Parses a `GLX1` binary lexicon directly into a {@link GazetteerLexicon} without
+ * materializing a JavaScript object for the `entries` or `codeEntries` tables.
+ */
+export function parseGazetteerLexiconBinary(bytes: Uint8Array): GazetteerLexicon {
+	if (bytes.byteLength < GLX1_HEADER_BYTES) {
+		throw new Error(`gazetteer lexicon binary: buffer too small for GLX1 header (${bytes.byteLength} bytes)`)
+	}
+
+	const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength)
+
+	if (view.getUint32(0, true) !== GLX1_MAGIC) {
+		throw new Error("gazetteer lexicon binary: bad GLX1 magic")
+	}
+
+	const version = view.getUint16(4, true)
+
+	if (version !== GLX1_VERSION) {
+		throw new Error(`gazetteer lexicon binary: unsupported GLX1 version ${version} (expected ${GLX1_VERSION})`)
+	}
+
+	const metaLen = view.getUint32(8, true)
+	const entriesLen = view.getUint32(12, true)
+	const codeEntriesLen = view.getUint32(16, true)
+
+	const metaStart = GLX1_HEADER_BYTES
+	const entriesStart = align4(metaStart + metaLen)
+	const codeEntriesStart = align4(entriesStart + entriesLen)
+	const totalBytes = codeEntriesStart + codeEntriesLen
+
+	if (bytes.byteLength < totalBytes) {
+		throw new Error(
+			`gazetteer lexicon binary: truncated GLX1 buffer (need ${totalBytes} bytes, got ${bytes.byteLength})`
+		)
+	}
+
+	const metaText = new TextDecoder().decode(bytes.subarray(metaStart, metaStart + metaLen))
+	const meta = parseJSONStrict<BinaryLexiconMeta>(metaText)
+
+	if (typeof meta?.feature_dim !== "number" || meta.feature_dim <= 0) {
+		throw new Error(`gazetteer lexicon binary: feature_dim must be a positive number, got ${meta?.feature_dim}`)
+	}
+
+	if (!Array.isArray(meta.slots) || !meta.slots.length) {
+		throw new Error("gazetteer lexicon binary: slots must be a non-empty array")
+	}
+
+	if (typeof meta.max_ngram !== "number" || meta.max_ngram < 1) {
+		throw new Error(`gazetteer lexicon binary: max_ngram must be >= 1, got ${meta.max_ngram}`)
+	}
+
+	if (typeof meta.bits !== "object" || !meta.bits) {
+		throw new Error("gazetteer lexicon binary: bits must be an object")
+	}
+
+	return {
+		featureDim: meta.feature_dim,
+		slots: meta.slots,
+		bits: meta.bits,
+		maxNgram: meta.max_ngram,
+		entries: PackedStringMap.fromBinary(bytes.subarray(entriesStart, entriesStart + entriesLen)),
+		codeEntries: PackedStringMap.fromBinary(bytes.subarray(codeEntriesStart, codeEntriesStart + codeEntriesLen)),
+		digitGuard: meta.digit_guard === true,
 	}
 }
 

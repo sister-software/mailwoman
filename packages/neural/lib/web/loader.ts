@@ -11,7 +11,13 @@ import type { QueryShape } from "@mailwoman/postcode/recognizer/query-shape"
 
 import { type AnchorLookup, BinaryAnchorLookup } from "#channels/anchor-inference"
 import { type CountryLexicon, parseCountryLexicon } from "#channels/country-inference"
-import { type GazetteerLexicon, parseGazetteerLexicon } from "#channels/gazetteer-inference"
+import {
+	binaryLexiconPathFor,
+	type GazetteerLexicon,
+	isGazetteerLexiconBinary,
+	parseGazetteerLexicon,
+	parseGazetteerLexiconBinary,
+} from "#channels/gazetteer-inference"
 import { NeuralAddressClassifier } from "#classifier"
 import {
 	type ConventionsSetting,
@@ -245,6 +251,16 @@ export interface LoadFromURLsOptions {
 	localitySurfaceLexicon?: LexiconSource
 
 	/**
+	 * When true, probes each lexicon's sibling `.bin` (`GLX1`) URL before falling back to `.json`.
+	 *
+	 * Lexicon URLs that already end in `.bin`, or channels whose model card declares
+	 * `requires.<channel>.binary_lexicon`, always load the binary form first regardless of this flag.
+	 *
+	 * @defaultValue `false`
+	 */
+	preferBinaryLexicons?: boolean
+
+	/**
 	 * Whether to zero the gazetteer channel next to postcode-anchor hits.
 	 *
 	 * The default `"declared"` follows the model card (see {@link declaredClassifierConfig}).
@@ -389,6 +405,34 @@ function declaredLexiconName(card: Record<string, unknown> | null, channel: stri
 	return typeof name === "string" && name ? name : null
 }
 
+function declaredBinaryLexiconName(card: Record<string, unknown> | null, channel: string): string | null {
+	const requires = card?.requires as Record<string, { binary_lexicon?: unknown }> | undefined
+	const name = requires?.[channel]?.binary_lexicon
+
+	return typeof name === "string" && name ? name : null
+}
+
+function binaryLexiconURLFor(
+	source: LexiconSource | undefined,
+	url: string | null,
+	modelURL: string,
+	card: Record<string, unknown> | null,
+	channel: string,
+	preferBinaryLexicons: boolean
+): string | null {
+	if (!url || url.toLowerCase().endsWith(".bin")) return null
+
+	if (source && source !== "auto") {
+		return preferBinaryLexicons ? binaryLexiconPathFor(url) : null
+	}
+
+	const declaredBinary = declaredBinaryLexiconName(card, channel)
+
+	if (declaredBinary) return siblingURL(modelURL, declaredBinary)
+
+	return preferBinaryLexicons ? binaryLexiconPathFor(url) : null
+}
+
 /**
  * Fetches a model and its assets over HTTP and builds a browser-safe {@link NeuralAddressClassifier}.
  *
@@ -467,6 +511,44 @@ export async function loadNeuralClassifierFromURLs(opts: LoadFromURLsOptions): P
 		? fetchPostcodePrefixIndexes(postcodePrefixURLs, fetchImpl)
 		: Promise.resolve<PostcodePrefixIndexLookup[]>([])
 
+	const preferBinaryLexicons = opts.preferBinaryLexicons === true
+
+	const gazetteerBinaryURL = binaryLexiconURLFor(
+		opts.gazetteerLexicon,
+		gazetteerLexiconURL,
+		opts.modelURL,
+		modelCard,
+		"gazetteer",
+		preferBinaryLexicons
+	)
+
+	const countryBinaryURL = binaryLexiconURLFor(
+		opts.countryLexicon,
+		countryLexiconURL,
+		opts.modelURL,
+		modelCard,
+		"country",
+		preferBinaryLexicons
+	)
+
+	const streetTypeBinaryURL = binaryLexiconURLFor(
+		opts.streetTypeLexicon,
+		streetTypeLexiconURL,
+		opts.modelURL,
+		modelCard,
+		"street_type",
+		preferBinaryLexicons
+	)
+
+	const localitySurfaceBinaryURL = binaryLexiconURLFor(
+		opts.localitySurfaceLexicon,
+		localitySurfaceLexiconURL,
+		opts.modelURL,
+		modelCard,
+		"locality_surface",
+		preferBinaryLexicons
+	)
+
 	const [
 		modelBytes,
 		embeddings,
@@ -481,11 +563,17 @@ export async function loadNeuralClassifierFromURLs(opts: LoadFromURLsOptions): P
 		modelBytesLoad,
 		embeddingsLoad,
 		isByteStem ? Promise.resolve(null) : (tokenizerBytesLoad ?? fetchBytes(opts.tokenizerURL!, fetchImpl)),
-		gazetteerLexiconURL ? fetchGazetteerLexicon(gazetteerLexiconURL, fetchImpl) : Promise.resolve(null),
-		countryLexiconURL ? fetchCountryLexicon(countryLexiconURL, fetchImpl) : Promise.resolve(null),
+		gazetteerLexiconURL
+			? fetchGazetteerLexicon(gazetteerLexiconURL, fetchImpl, gazetteerBinaryURL)
+			: Promise.resolve(null),
+		countryLexiconURL ? fetchCountryLexicon(countryLexiconURL, fetchImpl, countryBinaryURL) : Promise.resolve(null),
 
-		streetTypeLexiconURL ? fetchGazetteerLexicon(streetTypeLexiconURL, fetchImpl) : Promise.resolve(null),
-		localitySurfaceLexiconURL ? fetchGazetteerLexicon(localitySurfaceLexiconURL, fetchImpl) : Promise.resolve(null),
+		streetTypeLexiconURL
+			? fetchGazetteerLexicon(streetTypeLexiconURL, fetchImpl, streetTypeBinaryURL)
+			: Promise.resolve(null),
+		localitySurfaceLexiconURL
+			? fetchGazetteerLexicon(localitySurfaceLexiconURL, fetchImpl, localitySurfaceBinaryURL)
+			: Promise.resolve(null),
 		crfTransitionsURL
 			? fetchOptionalTolerantJSON<CRFTransitions | null>(crfTransitionsURL, fetchImpl, parseCRFTransitions)
 			: Promise.resolve(null),
@@ -747,13 +835,63 @@ async function fetchOptionalTolerantJSON<T>(
 	}
 }
 
-async function fetchGazetteerLexicon(url: string, fetchImpl: typeof fetch): Promise<GazetteerLexicon | null> {
+async function fetchBinaryGazetteerLexicon(url: string, fetchImpl: typeof fetch): Promise<GazetteerLexicon | null> {
+	let res: Response
+
+	try {
+		res = await fetchImpl(url)
+	} catch {
+		return null
+	}
+
+	if (!res.ok) return null
+
+	try {
+		const bytes = new Uint8Array(await res.arrayBuffer())
+
+		if (!isGazetteerLexiconBinary(bytes)) return null
+
+		return parseGazetteerLexiconBinary(bytes)
+	} catch {
+		return null
+	}
+}
+
+async function fetchGazetteerLexicon(
+	url: string,
+	fetchImpl: typeof fetch,
+	binaryURL: string | null = null
+): Promise<GazetteerLexicon | null> {
+	if (url.toLowerCase().endsWith(".bin")) {
+		return fetchBinaryGazetteerLexicon(url, fetchImpl)
+	}
+
+	if (binaryURL) {
+		const binary = await fetchBinaryGazetteerLexicon(binaryURL, fetchImpl)
+
+		if (binary) return binary
+	}
+
 	return fetchTolerantJSON(url, fetchImpl, (raw) =>
 		parseGazetteerLexicon(raw as Parameters<typeof parseGazetteerLexicon>[0])
 	)
 }
 
-async function fetchCountryLexicon(url: string, fetchImpl: typeof fetch): Promise<CountryLexicon | null> {
+async function fetchCountryLexicon(
+	url: string,
+	fetchImpl: typeof fetch,
+	binaryURL: string | null = null
+): Promise<CountryLexicon | null> {
+	if (url.toLowerCase().endsWith(".bin")) {
+		return fetchBinaryGazetteerLexicon(url, fetchImpl)
+	}
+
+	if (binaryURL) {
+		const binary = await fetchBinaryGazetteerLexicon(binaryURL, fetchImpl)
+
+		if (binary) return binary
+	}
+
 	return fetchTolerantJSON(url, fetchImpl, (raw) =>
 		parseCountryLexicon(raw as Parameters<typeof parseCountryLexicon>[0])
 	)

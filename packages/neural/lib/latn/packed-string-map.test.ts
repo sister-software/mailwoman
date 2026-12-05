@@ -67,4 +67,70 @@ describe("PackedStringMap", () => {
 		expect(() => PackedStringMap.from({ paris: 1.5 })).toThrow(RangeError)
 		expect(() => PackedStringMap.from({ paris: 2 ** 31 })).toThrow(RangeError)
 	})
+
+	test("round-trips 1-byte and 4-byte maps through PSM1 binary, including unaligned subarrays", () => {
+		const keys = randomKeys(19, 4000)
+		const random = mulberry32(23)
+
+		// 1-byte values (lexicon bitmasks 0..255)
+		const byteEntries = keys.map((key) => [key, Math.floor(random() * 256)] as const)
+		const byteMap = PackedStringMap.from(byteEntries)
+		const byteBin = byteMap.toBinary()
+		const byteRestored = PackedStringMap.fromBinary(byteBin)
+
+		// 4-byte signed int32 values
+		const intEntries = keys.map((key) => [key, Math.floor(random() * 2 ** 31) - 2 ** 30] as const)
+		const intMap = PackedStringMap.from(intEntries)
+		const intBin = intMap.toBinary()
+		const intRestored = PackedStringMap.fromBinary(intBin)
+
+		// Unaligned subarray offset (+3 bytes) forces the DataView fallback path
+		const padded = new Uint8Array(intBin.byteLength + 3)
+		padded.set(intBin, 3)
+		const intUnaligned = PackedStringMap.fromBinary(padded.subarray(3))
+
+		expect(byteRestored.size).toBe(byteMap.size)
+		expect(intRestored.size).toBe(intMap.size)
+		expect(intUnaligned.size).toBe(intMap.size)
+
+		for (const key of [...keys, ...randomKeys(29, 500), "", "missing"]) {
+			expect(byteRestored.get(key)).toBe(byteMap.get(key))
+			expect(byteRestored.has(key)).toBe(byteMap.has(key))
+			expect(intRestored.get(key)).toBe(intMap.get(key))
+			expect(intUnaligned.get(key)).toBe(intMap.get(key))
+		}
+	})
+
+	test("round-trips an empty map and duplicate-key map through PSM1 binary", () => {
+		const emptyRestored = PackedStringMap.fromBinary(PackedStringMap.from({}).toBinary())
+		expect(emptyRestored.size).toBe(0)
+		expect(emptyRestored.get("paris")).toBeUndefined()
+
+		const dup = PackedStringMap.from([
+			["köln", 1],
+			["köln", 2],
+			["berlin", 5],
+		])
+
+		const dupRestored = PackedStringMap.fromBinary(dup.toBinary())
+		expect(dupRestored.size).toBe(2)
+		expect(dupRestored.get("köln")).toBe(2)
+		expect(dupRestored.get("berlin")).toBe(5)
+	})
+
+	test("rejects truncated, bad-magic, or unsupported-version PSM1 buffers", () => {
+		const valid = PackedStringMap.from({ paris: 1 }).toBinary()
+
+		expect(() => PackedStringMap.fromBinary(new Uint8Array(8))).toThrow(/too small/i)
+
+		const badMagic = valid.slice()
+		badMagic[0] = 0
+		expect(() => PackedStringMap.fromBinary(badMagic)).toThrow(/bad PSM1 magic/i)
+
+		const badVersion = valid.slice()
+		new DataView(badVersion.buffer).setUint16(4, 2, true)
+		expect(() => PackedStringMap.fromBinary(badVersion)).toThrow(/unsupported PSM1 version/i)
+
+		expect(() => PackedStringMap.fromBinary(valid.subarray(0, valid.byteLength - 1))).toThrow(/truncated/i)
+	})
 })

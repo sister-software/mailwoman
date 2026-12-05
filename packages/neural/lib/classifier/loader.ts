@@ -6,7 +6,7 @@ import type { PathBuilderLike } from "path-ts"
 
 import type { AnchorLookup } from "#channels/anchor-inference"
 import { parseCountryLexicon } from "#channels/country-inference"
-import { parseGazetteerLexicon } from "#channels/gazetteer-inference"
+import { parseGazetteerLexicon, parseGazetteerLexiconBinary } from "#channels/gazetteer-inference"
 import type { GazetteerLexicon } from "#channels/gazetteer-inference"
 import { NeuralAddressClassifier } from "#classifier"
 import { type ConventionsSetting, declaredClassifierConfig, type ModelCardToggle } from "#classifier/options"
@@ -192,7 +192,10 @@ export async function loadClassifierFromWeights(
 	for (const { channel, path, parse, artifactName } of lexiconChannels) {
 		if (path) {
 			try {
-				lexicons[channel] = parse(await readLocalJSONFile(path))
+				lexicons[channel] = path.toLowerCase().endsWith(".bin")
+					? parseGazetteerLexiconBinary(new Uint8Array(await readLocalBuffer(path)))
+					: parse(await readLocalJSONFile(path))
+
 				lexiconPaths[channel] = path
 			} catch (error) {
 				warnUnfedChannel(channel, `failed to parse ${path}: ${(error as Error).message}`)

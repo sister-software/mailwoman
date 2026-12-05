@@ -27,7 +27,26 @@ import type { PlaceEntry, PlacetypeID } from "#fst/types"
  *
  * A check that's the writer's version cannot drift from it.
  */
-export const FST_FORMAT_VERSION = 6
+export const FST_FORMAT_VERSION = 7
+
+/**
+ * Header flag bit 0: place rows include `crossCountryBranches` surface-ambiguity counts.
+ */
+export const HEADER_FLAG_AMBIGUITY = 1
+
+/**
+ * Header flag bit 1 (v7+): place rows use the 16-byte slim decoder-only layout.
+ *
+ * It omits `lat`, `lon`, `encyclopedic`, and the fixed 8-slot parent chain,
+ * using a sparse parent table for places sharing a state with a `region`.
+ */
+export const HEADER_FLAG_SLIM = 2
+
+/**
+ * Header flag bit 2 (v7+): every state's edges are sorted in UTF-8 byte order of their
+ * token string so readers can binary-search edges in place without hash tables.
+ */
+export const HEADER_FLAG_SORTED_EDGES = 4
 
 /**
  * Fixed header size in bytes.
@@ -93,11 +112,27 @@ const LEGACY_PLACE_ENTRY_SIZE = 56
  * An f64 holds every integer up to 2^53 exactly.
  * Each distinct id is stored once, so a file grows by 8 bytes per distinct id
  * rather than by 36 bytes per place entry.
+ *
+ * @public
  */
 export const VERSION_ID_TABLE = 6
 
 /**
- * The number of parent-id slots in every place entry.
+ * Format version that adds sorted per-state edges ({@link HEADER_FLAG_SORTED_EDGES})
+ * and the optional 16-byte slim decoder-only place layout ({@link HEADER_FLAG_SLIM}).
+ */
+export const VERSION_SLIM_DECODER = 7
+
+/**
+ * Place-entry size in bytes for a slim decoder-only v7 FST ({@link HEADER_FLAG_SLIM}).
+ *
+ * Fields are wofIDIdx u32, placetypeIdx u8, sparseChainLen u8, crossCountryBranches u8,
+ * flags u8, nameIdx u32, and referential f32.
+ */
+export const SLIM_PLACE_ENTRY_SIZE = 16
+
+/**
+ * The number of parent-id slots in every full place entry.
  */
 export const PARENT_CHAIN_SLOTS = 8
 
@@ -110,6 +145,10 @@ export interface PlaceEntryLayout {
 	 * Whether the id fields hold indices into the id table ({@link VERSION_ID_TABLE}) rather than WOF ids.
 	 */
 	idTable: boolean
+	/**
+	 * Whether the place table uses the 16-byte slim decoder-only layout ({@link HEADER_FLAG_SLIM}).
+	 */
+	slim: boolean
 	placetype: number
 	chainLength: number
 	crossCountryBranches: number
@@ -120,18 +159,39 @@ export interface PlaceEntryLayout {
 	longitude: number
 	chain: number
 	/**
-	 * `null` before {@link VERSION_TWO_SCORE_SPLIT}, which had no encyclopedic score.
+	 * `null` before {@link VERSION_TWO_SCORE_SPLIT} or when `slim` is true.
 	 */
 	encyclopedic: number | null
 }
 
 /**
  * The place-entry layout of format `version`.
+ *
+ * When `slim` is true on `version >= VERSION_SLIM_DECODER`, returns the 16-byte decoder-only layout.
  */
-export function placeEntryLayout(version: number): PlaceEntryLayout {
+export function placeEntryLayout(version: number, slim = false): PlaceEntryLayout {
+	if (slim && version >= VERSION_SLIM_DECODER) {
+		return {
+			size: SLIM_PLACE_ENTRY_SIZE,
+			idTable: true,
+			slim: true,
+			placetype: 4,
+			chainLength: 5,
+			crossCountryBranches: 6,
+			flags: 7,
+			name: 8,
+			referential: 12,
+			latitude: -1,
+			longitude: -1,
+			chain: -1,
+			encyclopedic: null,
+		}
+	}
+
 	return {
 		size: version >= VERSION_TWO_SCORE_SPLIT ? SPLIT_PLACE_ENTRY_SIZE : LEGACY_PLACE_ENTRY_SIZE,
 		idTable: version >= VERSION_ID_TABLE,
+		slim: false,
 		placetype: 4,
 		chainLength: 5,
 		crossCountryBranches: 6,
@@ -154,6 +214,37 @@ export function idTableOffset(placeTableStart: number, placeCount: number, layou
 }
 
 /**
+ * The byte offset of the slim sparse parent table, immediately after the id table.
+ */
+export function sparseParentTableOffset(idTableStart: number, idCount: number): number {
+	return idTableStart + 4 + idCount * 8
+}
+
+/**
+ * Compares two UTF-8 byte ranges lexicographically in unsigned byte order.
+ */
+export function compareUTF8Slices(
+	bytesA: Uint8Array,
+	startA: number,
+	endA: number,
+	bytesB: Uint8Array,
+	startB: number,
+	endB: number
+): number {
+	const lenA = endA - startA
+	const lenB = endB - startB
+	const minLen = lenA < lenB ? lenA : lenB
+
+	for (let i = 0; i < minLen; i++) {
+		const diff = bytesA[startA + i]! - bytesB[startB + i]!
+
+		if (diff !== 0) return diff
+	}
+
+	return lenA - lenB
+}
+
+/**
  * The WOF ids an id-table file stores, in table order, or `null` for a file
  * before {@link VERSION_ID_TABLE}.
  */
@@ -169,13 +260,59 @@ export function loadIDTable(view: DataView, offset: number, layout: PlaceEntryLa
 	return ids
 }
 
+function readSparseParents(
+	view: DataView,
+	sparseTableStart: number,
+	placeIndex: number,
+	expectedCount: number,
+	resolveID: (idIndex: number) => number
+): number[] {
+	if (expectedCount === 0 || sparseTableStart <= 0) return []
+	const sparseCount = view.getUint32(sparseTableStart, true)
+
+	if (sparseCount === 0) return []
+
+	const pairsStart = sparseTableStart + 4
+	let lo = 0
+	let hi = sparseCount
+
+	while (lo < hi) {
+		const mid = (lo + hi) >>> 1
+
+		if (view.getUint32(pairsStart + mid * 8, true) < placeIndex) {
+			lo = mid + 1
+		} else {
+			hi = mid
+		}
+	}
+
+	const parentChain: number[] = []
+
+	for (let idx = lo; idx < sparseCount && parentChain.length < expectedCount; idx++) {
+		const pairOffset = pairsStart + idx * 8
+
+		if (view.getUint32(pairOffset, true) !== placeIndex) break
+		parentChain.push(resolveID(view.getUint32(pairOffset + 4, true)))
+	}
+
+	return parentChain
+}
+
+/**
+ * Sparse parent-table location passed to {@link decodePlaceEntry} for slim v7 place rows.
+ */
+export interface SlimParentContext {
+	readonly placeIndex: number
+	readonly tableStart: number
+}
+
 /**
  * Decodes the place entry at byte `entry` of a format-`version` file.
  *
  * Both deserializers call this, so a layout change reaches the Node and the browser readers together.
  * `string` resolves a string-table index.
  *
- * `ids` is the file's id table, `null` before {@link VERSION_ID_TABLE}.
+ * `ids` is the file's id table (or an on-demand index reader), `null` before {@link VERSION_ID_TABLE}.
  * `hasAmbiguity` is the header's flag bit 0.
  */
 export function decodePlaceEntry(
@@ -185,19 +322,26 @@ export function decodePlaceEntry(
 	layout: PlaceEntryLayout,
 	hasAmbiguity: boolean,
 	string: (index: number) => string,
-	ids: Float64Array | null
+	ids: Float64Array | ((index: number) => number) | null,
+	slimParents?: SlimParentContext
 ): PlaceEntry {
-	const readID = (offset: number) => {
-		const value = view.getUint32(entry + offset, true)
+	const resolveIDIndex = (idIndex: number) => (typeof ids === "function" ? ids(idIndex) : ids ? ids[idIndex]! : idIndex)
 
-		return ids ? ids[value]! : value
-	}
+	const readID = (offset: number) => resolveIDIndex(view.getUint32(entry + offset, true))
 
 	const chainLength = view.getUint8(entry + layout.chainLength)
-	const parentChain: number[] = new Array(chainLength)
+	let parentChain: number[]
 
-	for (let index = 0; index < chainLength; index++) {
-		parentChain[index] = readID(layout.chain + index * 4)
+	if (layout.slim) {
+		parentChain = slimParents
+			? readSparseParents(view, slimParents.tableStart, slimParents.placeIndex, chainLength, resolveIDIndex)
+			: []
+	} else {
+		parentChain = new Array(chainLength)
+
+		for (let index = 0; index < chainLength; index++) {
+			parentChain[index] = readID(layout.chain + index * 4)
+		}
 	}
 
 	// Version 1 stored a raw population u32 where later versions store the referential score.
@@ -207,7 +351,7 @@ export function decodePlaceEntry(
 			? view.getFloat32(entry + layout.referential, true)
 			: Math.min(1, Math.log2(1 + view.getUint32(entry + layout.referential, true) / 1000) / 14)
 
-	// Files before version 5 have no encyclopedic score, so their reserved flag byte isn't read.
+	// Files before version 5 and slim v7 files have no encyclopedic score.
 	const hasEncyclopedic =
 		layout.encyclopedic !== null &&
 		(view.getUint8(entry + layout.flags) & PLACE_FLAG_HAS_ENCYCLOPEDIC) === PLACE_FLAG_HAS_ENCYCLOPEDIC
@@ -217,8 +361,8 @@ export function decodePlaceEntry(
 		placetype: PLACETYPE_ORDER[view.getUint8(entry + layout.placetype)] ?? "locality",
 		name: string(view.getUint32(entry + layout.name, true)),
 		referential,
-		lat: view.getFloat32(entry + layout.latitude, true),
-		lon: view.getFloat32(entry + layout.longitude, true),
+		lat: layout.slim ? 0 : view.getFloat32(entry + layout.latitude, true),
+		lon: layout.slim ? 0 : view.getFloat32(entry + layout.longitude, true),
 		parentChain,
 		crossCountryBranches: hasAmbiguity ? view.getUint8(entry + layout.crossCountryBranches) : null,
 		encyclopedic: hasEncyclopedic ? view.getFloat32(entry + layout.encyclopedic!, true) : null,
