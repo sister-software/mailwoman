@@ -39,6 +39,7 @@ const INTEGER_NUMBER = new Intl.NumberFormat("en", { maximumFractionDigits: 0 })
 const SUMMARY_SKIP_PLACETYPES = new Set([
 	"address_point",
 	"interpolated",
+	"intersection",
 	"street",
 	"postalcode",
 	"postcode",

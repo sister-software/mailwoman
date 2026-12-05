@@ -16,7 +16,23 @@ const RESOLUTION_TIER: Partial<Record<ComponentTag, number>> = {
 	street: 4,
 	street_prefix: 4,
 	street_suffix: 4,
-	house_number: 5,
+	intersection_a: 5,
+	intersection_b: 5,
+	house_number: 6,
+}
+
+const INTERSECTION_TIER = 5
+
+function crossingCoordOf(node: AddressNode): { lat: number; lon: number } | null {
+	if (node.metadata?.["resolution_tier"] !== "intersection") return null
+
+	const crossing = node.metadata["street_crossing"] as { lat?: unknown; lon?: unknown } | undefined
+
+	if (typeof crossing?.lat === "number" && typeof crossing?.lon === "number") {
+		return { lat: crossing.lat, lon: crossing.lon }
+	}
+
+	return null
 }
 
 /**
@@ -43,7 +59,14 @@ export function finestResolvedCoordinate(tree: AddressTree): ResolvedCoordinate 
 	let bestTier = -1
 
 	const visit = (node: AddressNode): void => {
-		if (node.lat != null && node.lon != null) {
+		const crossing = crossingCoordOf(node)
+
+		if (crossing) {
+			if (INTERSECTION_TIER > bestTier) {
+				bestTier = INTERSECTION_TIER
+				best = { tag: node.tag, lat: crossing.lat, lon: crossing.lon, placeID: node.placeID ?? null }
+			}
+		} else if (node.lat != null && node.lon != null) {
 			const tier = RESOLUTION_TIER[node.tag] ?? 4
 
 			if (tier > bestTier) {

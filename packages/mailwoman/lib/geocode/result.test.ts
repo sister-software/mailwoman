@@ -737,4 +737,74 @@ describe("unit-grade postcode vs un-interpolated street centroid ranking (#3512,
 		expect(result.resolution_tier).toBe("street")
 		expect(result.lat).toBeCloseTo(51.505, 5)
 	})
+
+	it("extracts intersection tier with OSM coordinate_source ahead of a resolved unit postcode", () => {
+		const tree: AddressTree = {
+			raw: "High Street & Church Lane, Bristol BS1 1AA",
+			roots: [
+				{
+					tag: "locality",
+					value: "Bristol",
+					start: 27,
+					end: 34,
+					confidence: 1,
+					lat: 51.4545,
+					lon: -2.5879,
+					placeID: "wof:85786019",
+					metadata: { resolver_country: "GB", resolver_name: "Bristol" },
+					children: [
+						{
+							tag: "intersection_a",
+							value: "High Street",
+							start: 0,
+							end: 11,
+							confidence: 1,
+							metadata: {
+								resolution_tier: "intersection",
+								uncertainty_m: 25,
+								street_crossing: {
+									lat: 51.451,
+									lon: -2.592,
+									source: "openstreetmap:planet",
+									release: "2026-10-26",
+									nodes: 2,
+								},
+							},
+							children: [],
+						},
+						{
+							tag: "intersection_b",
+							value: "Church Lane",
+							start: 14,
+							end: 25,
+							confidence: 1,
+							children: [],
+						},
+						{
+							tag: "postcode",
+							value: "BS1 1AA",
+							start: 35,
+							end: 42,
+							confidence: 1,
+							lat: 51.454,
+							lon: -2.587,
+							metadata: { resolver_country: "GB", resolver_name: "BS11AA" },
+							children: [],
+						},
+					],
+				},
+			],
+		}
+
+		const result = extractGeocodeResult(tree.raw, tree)
+
+		expect(() => GeocodeResultSchema.parse(result)).not.toThrow()
+		expect(result.resolution_tier).toBe("intersection")
+		expect(result.epistemic_status).toBe("derived")
+		expect(result.lat).toBeCloseTo(51.451, 5)
+		expect(result.lon).toBeCloseTo(-2.592, 5)
+		expect(result.uncertainty_m).toBe(25)
+		expect(result.coordinate_source).toEqual({ source: "openstreetmap:planet", release: "2026-10-26" })
+		expect(isOpenStreetMapSource(result.coordinate_source?.source)).toBe(true)
+	})
 })

@@ -549,6 +549,7 @@ export function applyStreetCentroid(
 		if (
 			n.metadata?.["resolution_tier"] === "address_point" ||
 			n.metadata?.["resolution_tier"] === "interpolated" ||
+			n.metadata?.["resolution_tier"] === "intersection" ||
 			n.metadata?.["resolution_tier"] === "street"
 		) {
 			return
@@ -742,7 +743,7 @@ export async function applyAddressPointStreetCentroid(roots: AddressNode[], look
 	for (const node of walkNodes(roots)) {
 		const tier = node.metadata?.["resolution_tier"]
 
-		if (tier === "address_point" || tier === "interpolated" || tier === "street") {
+		if (tier === "address_point" || tier === "interpolated" || tier === "intersection" || tier === "street") {
 			return
 		}
 	}

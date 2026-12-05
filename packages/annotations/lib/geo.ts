@@ -7,6 +7,7 @@
 export const RESOLUTION_TIERS = [
 	"address_point",
 	"interpolated",
+	"intersection",
 	"street",
 	"postcode",
 	"admin",

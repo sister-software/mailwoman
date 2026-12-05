@@ -97,6 +97,7 @@ export type {
 	PostcodePrefixNode,
 	StreetCentroidHit,
 	StreetCentroidLookup,
+	StreetCrossingHit,
 	StreetMatchKind,
 	WOFAncestor,
 } from "#resolver/lookup-types"

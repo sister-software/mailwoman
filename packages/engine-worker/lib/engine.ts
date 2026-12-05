@@ -28,6 +28,7 @@ import {
 } from "@mailwoman/resolver-wof-wasm/remote/street"
 import { resolvedUnitPostcodeNode } from "@mailwoman/resolver/admin/winner"
 import { createWOFResolver } from "@mailwoman/resolver/resolve"
+import { extractCrossingPair } from "@mailwoman/resolver/street/crossing"
 import { applyAddressPoint, streetNumberPairs } from "@mailwoman/resolver/street/tier"
 import { haversine } from "@mailwoman/spatial/geometries/point/distance"
 import type { SourceOrder } from "mailwoman/geocode/options/source-order"
@@ -135,7 +136,7 @@ function hasStreetResolution(roots: readonly AddressNode[]): boolean {
 	for (const node of walkNodes(roots)) {
 		const tier = node.metadata?.["resolution_tier"]
 
-		if (tier === "address_point" || tier === "interpolated" || tier === "street") {
+		if (tier === "address_point" || tier === "interpolated" || tier === "intersection" || tier === "street") {
 			return true
 		}
 	}
@@ -199,29 +200,16 @@ async function applyWorkerStreetLookup(
 ): Promise<void> {
 	if (hasStreetResolution(roots)) return
 
-	const streetNodes: AddressNode[] = []
-
-	for (const node of walkNodes(roots)) {
-		if (node.tag === "street") {
-			streetNodes.push(node)
-		}
-	}
-
-	if (!streetNodes.length) return
-
 	const { places, postcodePoint } = statedStreetScope(roots)
 
 	if (!places.length && !postcodePoint) return
 
-	const primaryStreet = streetNodes[0]!
-	const streetNames = streetNodes.map((node) => assembleStreetName(node)).filter((name) => name.length > 0)
+	const crossingPair = extractCrossingPair(roots)
 
-	if (!streetNames.length) return
-
-	if (streetNames.length >= 2 && streetLookup.findCrossings && places.length) {
+	if (crossingPair && streetLookup.findCrossings && places.length) {
 		const response = await streetLookup.findCrossings({
-			first: streetNames[0]!,
-			second: streetNames[1]!,
+			first: crossingPair.first,
+			second: crossingPair.second,
 			places: places.map((place) => place.id),
 			...(sourceOrder ? { sourceOrder } : {}),
 		})
@@ -235,21 +223,37 @@ async function applyWorkerStreetLookup(
 					haversine(anchor.lat, anchor.lon, b.lat, b.lon, "meters")
 			)[0]!
 
-			primaryStreet.metadata = {
-				...primaryStreet.metadata,
-				street_centroid: {
+			crossingPair.target.metadata = {
+				...crossingPair.target.metadata,
+				street_crossing: {
 					lat: nearest.lat,
 					lon: nearest.lon,
 					source: response.source,
 					release: response.osmRelease ?? null,
+					nodes: nearest.nodes,
 				},
-				resolution_tier: "street",
+				resolution_tier: "intersection",
 				uncertainty_m: STREET_MIN_RADIUS_METERS,
 			}
 
 			return
 		}
 	}
+
+	const streetNodes: AddressNode[] = []
+
+	for (const node of walkNodes(roots)) {
+		if (node.tag === "street") {
+			streetNodes.push(node)
+		}
+	}
+
+	if (!streetNodes.length) return
+
+	const primaryStreet = streetNodes[0]!
+	const streetNames = streetNodes.map((node) => assembleStreetName(node)).filter((name) => name.length > 0)
+
+	if (!streetNames.length) return
 
 	// An exact unit-grade postcode locates a building or walk more tightly than
 	// an un-interpolated street midpoint.

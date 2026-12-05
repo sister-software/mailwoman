@@ -107,7 +107,7 @@ async function serve(engineStamp: ResolvedEngineStamp): Promise<void> {
 
 			// The street-centroid tier is street-grade: the full assembled street name
 			// in `name` plus highway/street osm tags.
-			const streetGrade = result.resolution_tier === "street"
+			const streetGrade = result.resolution_tier === "street" || result.resolution_tier === "intersection"
 
 			// The register row's own locality decorates a house-grade answer whose hierarchy
 			// has no locality, title-cased because extracts store no display-cased locality.

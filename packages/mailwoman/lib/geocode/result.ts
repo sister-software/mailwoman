@@ -440,6 +440,17 @@ function variantEvidenceFieldsOf(
 	}
 }
 
+function streetCrossingPointOf(
+	allNodes: readonly AddressNode[]
+): { point: RegisterRowPoint; uncertaintyM: number | null } | null {
+	const crossingNode = allNodes.find((n) => n.metadata?.["resolution_tier"] === "intersection")
+	const point = crossingNode?.metadata?.["street_crossing"] as RegisterRowPoint | undefined
+
+	if (!crossingNode || !point) return null
+
+	return { point, uncertaintyM: (crossingNode.metadata?.["uncertainty_m"] as number | null) ?? null }
+}
+
 function streetCentroidPointOf(
 	streetNode: AddressNode | undefined,
 	allNodes: readonly AddressNode[]
@@ -451,11 +462,98 @@ function streetCentroidPointOf(
 	return (streetNode.metadata["street_centroid"] as RegisterRowPoint | undefined) ?? null
 }
 
+interface StreetTierSelection {
+	lat: number
+	lon: number
+	tier: "address_point" | "interpolated" | "intersection" | "street"
+	uncertaintyM: number | null
+	rooftop: { localityNorm: string | null; postcode: string | null } | null
+	answeringBasis: string | null
+	coordinateSource: CoordinateSource | null
+	matchedKey: MatchedKey | null
+}
+
+function selectStreetTierCoordinate(
+	streetNode: AddressNode | undefined,
+	allNodes: readonly AddressNode[]
+): StreetTierSelection | null {
+	if (streetNode?.metadata?.["resolution_tier"] === "address_point") {
+		const ap = streetNode.metadata["address_point"] as
+			| (RegisterRowPoint & { locality_norm?: string; postcode?: string; basis?: string })
+			| undefined
+
+		if (ap) {
+			return {
+				lat: ap.lat,
+				lon: ap.lon,
+				tier: "address_point",
+				uncertaintyM: 1,
+				answeringBasis: ap.basis ?? null,
+				coordinateSource: coordinateSourceOf(ap),
+				rooftop:
+					ap.locality_norm || ap.postcode
+						? { localityNorm: ap.locality_norm || null, postcode: ap.postcode || null }
+						: null,
+				matchedKey: matchedKeysOf(ap),
+			}
+		}
+	}
+
+	if (streetNode?.metadata?.["resolution_tier"] === "interpolated") {
+		const ip = streetNode.metadata["interpolated_point"] as RegisterRowPoint | undefined
+
+		if (ip) {
+			return {
+				lat: ip.lat,
+				lon: ip.lon,
+				tier: "interpolated",
+				uncertaintyM: (streetNode.metadata["uncertainty_m"] as number | null) ?? null,
+				rooftop: null,
+				answeringBasis: null,
+				coordinateSource: coordinateSourceOf(ip),
+				matchedKey: matchedStreetKeyOf(ip),
+			}
+		}
+	}
+
+	const crossing = streetCrossingPointOf(allNodes)
+
+	if (crossing) {
+		return {
+			lat: crossing.point.lat,
+			lon: crossing.point.lon,
+			tier: "intersection",
+			uncertaintyM: crossing.uncertaintyM,
+			rooftop: null,
+			answeringBasis: null,
+			coordinateSource: coordinateSourceOf(crossing.point),
+			matchedKey: null,
+		}
+	}
+
+	const sc = streetCentroidPointOf(streetNode, allNodes)
+
+	if (sc) {
+		return {
+			lat: sc.lat,
+			lon: sc.lon,
+			tier: "street",
+			uncertaintyM: (streetNode?.metadata?.["uncertainty_m"] as number | null) ?? null,
+			rooftop: null,
+			answeringBasis: null,
+			coordinateSource: coordinateSourceOf(sc),
+			matchedKey: null,
+		}
+	}
+
+	return null
+}
+
 /**
  * Projects a resolved address tree into a geocode result.
  *
  * The coordinate comes from the most precise tier present, in the order address point,
- * interpolated point, exact unit-grade postcode, street centroid, and admin ladder.
+ * interpolated point, street crossing, exact unit-grade postcode, street centroid, and admin ladder.
  * An admin-ladder coordinate taken from the postcode node reports the `postcode` tier.
  */
 export function extractGeocodeResult(input: string, tree: AddressTree): GeocodeResult {
@@ -466,70 +564,17 @@ export function extractGeocodeResult(input: string, tree: AddressTree): GeocodeR
 	const unfollowed = unfollowedComponents(allNodes)
 
 	const streetNode = allNodes.find((n) => n.tag === "street")
+	const streetSelection = selectStreetTierCoordinate(streetNode, allNodes)
 
-	let lat: number | null = null
-	let lon: number | null = null
-	let tier: ResolutionTier = "admin"
-	let uncertaintyM: number | null = null
-
-	let rooftop: { localityNorm: string | null; postcode: string | null } | null = null
-
-	let answeringBasis: string | null = null
-
-	let coordinateSource: CoordinateSource | null = null
-
-	let matchedKey: MatchedKey | null = null
-
+	let lat: number | null = streetSelection?.lat ?? null
+	let lon: number | null = streetSelection?.lon ?? null
+	let tier: ResolutionTier = streetSelection?.tier ?? "admin"
+	let uncertaintyM: number | null = streetSelection?.uncertaintyM ?? null
+	const rooftop = streetSelection?.rooftop ?? null
+	const answeringBasis = streetSelection?.answeringBasis ?? null
+	let coordinateSource: CoordinateSource | null = streetSelection?.coordinateSource ?? null
+	const matchedKey = streetSelection?.matchedKey ?? null
 	let adminWinnerNode: AddressNode | null = null
-
-	if (streetNode?.metadata?.["resolution_tier"] === "address_point") {
-		const ap = streetNode.metadata["address_point"] as
-			| (RegisterRowPoint & { locality_norm?: string; postcode?: string; basis?: string })
-			| undefined
-
-		if (ap) {
-			lat = ap.lat
-			lon = ap.lon
-			tier = "address_point"
-			uncertaintyM = 1
-			answeringBasis = ap.basis ?? null
-			coordinateSource = coordinateSourceOf(ap)
-
-			if (ap.locality_norm || ap.postcode) {
-				rooftop = {
-					localityNorm: ap.locality_norm || null,
-					postcode: ap.postcode || null,
-				}
-			}
-
-			matchedKey = matchedKeysOf(ap)
-		}
-	}
-
-	if (tier !== "address_point" && streetNode?.metadata?.["resolution_tier"] === "interpolated") {
-		const ip = streetNode.metadata["interpolated_point"] as RegisterRowPoint | undefined
-
-		if (ip) {
-			lat = ip.lat
-			lon = ip.lon
-			tier = "interpolated"
-			coordinateSource = coordinateSourceOf(ip)
-			uncertaintyM = (streetNode.metadata["uncertainty_m"] as number | null) ?? null
-			matchedKey = matchedStreetKeyOf(ip)
-		}
-	}
-
-	if (tier !== "address_point" && tier !== "interpolated") {
-		const sc = streetCentroidPointOf(streetNode, allNodes)
-
-		if (sc) {
-			lat = sc.lat
-			lon = sc.lon
-			tier = "street"
-			coordinateSource = coordinateSourceOf(sc)
-			uncertaintyM = (streetNode?.metadata?.["uncertainty_m"] as number | null) ?? null
-		}
-	}
 
 	// A landmark answer is its own place, finer than any admin node the input states beside it.
 	const landmarkNode = allNodes.find((n) => typeof n.metadata?.["landmark_sitelinks"] === "number")

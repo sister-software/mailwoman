@@ -325,6 +325,24 @@ export interface StreetCentroidHit {
 }
 
 /**
+ * One location where two streets cross, read from a street table's crossing index.
+ */
+export interface StreetCrossingHit {
+	lat: number
+	lon: number
+	/**
+	 * Shared road-network nodes merged into this crossing point.
+	 */
+	nodes: number
+	/**
+	 * Uncertainty radius in meters for the crossing coordinate.
+	 */
+	uncertaintyM: number
+	source: string
+	release: string
+}
+
+/**
  * Street-centroid lookup.
  *
  * Like {@link AddressPointLookup}, implementations own their normalization
@@ -342,6 +360,16 @@ export interface StreetCentroidLookup {
 		places?: readonly number[]
 		near?: { lat: number; lon: number }
 	}): StreetCentroidHit | null
+
+	/**
+	 * Finds crossing points where two streets meet inside resolved place IDs or near an anchor.
+	 */
+	findCrossings?(query: {
+		first: string
+		second: string
+		places?: readonly number[]
+		near?: { lat: number; lon: number }
+	}): StreetCrossingHit[]
 
 	/**
 	 * Lists distinct street names recorded inside a narrowed `postcode` or `locality` scope,

@@ -82,7 +82,7 @@ const STREET_GROUP_TAGS: ReadonlySet<string> = new Set([
 	"street_suffix",
 ])
 
-const STREET_RESOLVED_TIERS: ReadonlySet<string> = new Set(["address_point", "interpolation", "street"])
+const STREET_RESOLVED_TIERS: ReadonlySet<string> = new Set(["address_point", "interpolation", "intersection", "street"])
 
 function cleanWord(word: string): string {
 	return word.toLowerCase().replaceAll(/[.,'’]/g, "")

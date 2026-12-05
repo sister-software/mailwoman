@@ -76,6 +76,7 @@ export function collectionOfTier(tier: ResolutionTier): OGCCollectionID | null {
 		case "address_point":
 		case "interpolated":
 			return OGCCollectionID.Addresses
+		case "intersection":
 		case "street":
 			return OGCCollectionID.Streets
 		case "postcode":
