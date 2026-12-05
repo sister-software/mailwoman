@@ -253,7 +253,7 @@ export const US_INTERPOLATION_EXTRACT_VERSION = "2026-10-02"
  * so neither the browser nor the Worker keeps a list of states or subdivisions in code.
  */
 export const ADDRESS_LAYER_VERSIONS: Readonly<Record<string, string>> = {
-	US: "2026-11-21",
+	US: "2026-12-03",
 }
 
 /**
@@ -275,7 +275,7 @@ export function addressLayerManifestURL(country: string, version: string): strin
 
 /**
  * Returns the full public asset URL for a manifest-listed address-layer file path
- * (such as `addresses/us-wi/2026-11-21/lookup.db`).
+ * (such as `addresses/us-wi/2026-12-03/lookup.db`).
  */
 export function addressLayerFileURL(relativePath: string): string {
 	return `${ASSET_BASE_URL}${relativePath.replace(/^\/+/u, "")}`

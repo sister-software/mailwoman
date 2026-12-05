@@ -185,16 +185,16 @@ describe("OSM_RELEASE key derivation and US situs dated prefix", () => {
 	})
 
 	test("formats address-layer manifest and region file URLs from pinned versions", () => {
-		expect(ADDRESS_LAYER_VERSIONS["US"]).toBe("2026-11-21")
-		expect(addressLayerVersionForCountry("us")).toBe("2026-11-21")
+		expect(ADDRESS_LAYER_VERSIONS["US"]).toBe("2026-12-03")
+		expect(addressLayerVersionForCountry("us")).toBe("2026-12-03")
 		expect(addressLayerVersionForCountry("ZZ")).toBeNull()
 
-		expect(addressLayerManifestURL("US", "2026-11-21")).toBe(
-			"https://public.mailwoman.post/mailwoman/addresses/us/2026-11-21/manifest.json"
+		expect(addressLayerManifestURL("US", "2026-12-03")).toBe(
+			"https://public.mailwoman.post/mailwoman/addresses/us/2026-12-03/manifest.json"
 		)
 
-		expect(addressLayerFileURL("addresses/us-wi/2026-11-21/lookup.db")).toBe(
-			"https://public.mailwoman.post/mailwoman/addresses/us-wi/2026-11-21/lookup.db"
+		expect(addressLayerFileURL("addresses/us-wi/2026-12-03/lookup.db")).toBe(
+			"https://public.mailwoman.post/mailwoman/addresses/us-wi/2026-12-03/lookup.db"
 		)
 	})
 })

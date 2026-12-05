@@ -63,4 +63,25 @@ describe("mailwoman situs address-points --oa-csv", () => {
 		expect(manifest.attribution).toBe("City & County of Honolulu GIS, Hawaii (openaddresses:us/hi/honolulu)")
 		expect(manifest.attribution).not.toContain("Overture")
 	})
+
+	test("refuses --state without --oa-csv because the Overture US path is retired", async () => {
+		const error = await withCLISpawnLockAsync(() =>
+			runFile(process.execPath, [cliBin, "situs", "address-points", "--state", "WI"], {
+				env: childEnv({ NODE_NO_WARNINGS: "1" }),
+				maxBuffer: 16 * 1024 * 1024,
+				timeout: 120_000,
+			})
+		).then(
+			() => null,
+			(caught: unknown) => caught as { code?: number; stdout?: string; stderr?: string }
+		)
+
+		expect(error).not.toBeNull()
+		expect(error?.code).not.toBe(0)
+
+		const output = `${error?.stdout ?? ""}\n${error?.stderr ?? ""}`
+
+		expect(output).toContain("retired")
+		expect(output).toContain("mailwoman situs layer")
+	})
 })
