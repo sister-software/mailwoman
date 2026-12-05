@@ -11,10 +11,17 @@
 
 import type { PlacetypeMap } from "@mailwoman/codex/labels/placetype-map"
 import { collectNodes, type AddressNode } from "@mailwoman/core/decoder"
-import type { LandmarkHit, LandmarkLookup, ResolvedPlace, ResolverBackend } from "@mailwoman/core/resolver"
+import {
+	OSM_LANDMARK_PREFIX,
+	type LandmarkHit,
+	type LandmarkLookup,
+	type ResolvedPlace,
+	type ResolverBackend,
+} from "@mailwoman/core/resolver"
 import { OUTCOME_TABLES, refuseMissingOutcomeTables, type ResolveOutcome } from "@mailwoman/core/resolver/outcome"
 import { haversine } from "@mailwoman/spatial/geometries/point/distance"
 
+import { foldName } from "#fold-name"
 import { findWithOutcome } from "#outcome/fetch"
 import { placeOfLandmark, STATED_LOCALITY_RADIUS_KM } from "#resolve/landmark"
 
@@ -88,9 +95,15 @@ export async function landmarkSpanCandidates(
 
 			hits.set(hit.qid, hit)
 
+			const fromOSM = hit.qid.startsWith(OSM_LANDMARK_PREFIX)
+			// OpenStreetMap rows store `is_primary = 0` so non-outcome reads defer to settlements.
+			// Under outcome ordering, an OSM place whose display name equals the queried
+			// span joins the exact-match class.
+			const exactMatch = hit.primary || hit.code || (fromOSM && foldName(hit.name) === foldName(value))
+
 			candidates.push({
 				...placeOfLandmark(hit),
-				exactMatch: hit.primary || hit.code,
+				exactMatch,
 				contextAdmits: admits,
 				// A place within reach of the stated locality is inside it for the containment partition.
 				containedByQualifier: context.locality ? admits : null,

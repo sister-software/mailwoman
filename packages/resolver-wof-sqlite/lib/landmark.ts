@@ -99,7 +99,10 @@ export class LandmarkSqliteLookup implements LandmarkLookup, Disposable {
 
 	readonly #byName: PreparedAll<[nameKey: string], LandmarkNameTable>
 	readonly #countriesByQID: PreparedAll<[qid: string], Pick<LandmarkCountryTable, "country">> | null
-	readonly #concordanceByQID: PreparedGet<[qid: string], { concorded_wof_id: number | null }> | null
+	readonly #concordanceByQID: PreparedGet<
+		[qid: string],
+		{ concorded_wof_id: number | null; wikidata: string | null }
+	> | null
 
 	readonly #layer: string
 	readonly #missingOutcomeTables: readonly string[]
@@ -128,7 +131,7 @@ export class LandmarkSqliteLookup implements LandmarkLookup, Disposable {
 		const hasConcordanceTable = hasTable(this.#db, "osm_place_concordance")
 
 		this.#concordanceByQID = hasConcordanceTable
-			? prepareGet(this.#db, "SELECT concorded_wof_id FROM osm_place_concordance WHERE qid = ?")
+			? prepareGet(this.#db, "SELECT concorded_wof_id, wikidata FROM osm_place_concordance WHERE qid = ?")
 			: null
 
 		this.release = this.#readManifestRelease()
@@ -201,6 +204,10 @@ export class LandmarkSqliteLookup implements LandmarkLookup, Disposable {
 
 				if (typeof row?.concorded_wof_id === "number") {
 					updated = { ...updated, concordedWOFID: row.concorded_wof_id }
+				}
+
+				if (typeof row?.wikidata === "string" && row.wikidata.trim().length) {
+					updated = { ...updated, wikidata: row.wikidata.trim() }
 				}
 			}
 

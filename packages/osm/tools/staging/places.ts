@@ -109,6 +109,70 @@ export function matchesOSMPlaceClass(primaryTag: string): boolean {
 }
 
 /**
+ * Formats the primary `key=value` tag for one `kind=place` staging row from
+ * its `place` and `boundary` columns.
+ */
+export function stagingPlacePrimaryTag(place: string | null, boundary: string | null): string {
+	const trimmedPlace = place?.trim()
+
+	if (trimmedPlace) return `place=${trimmedPlace}`
+
+	const trimmedBoundary = boundary?.trim()
+
+	if (trimmedBoundary) return `boundary=${trimmedBoundary}`
+
+	return "place=unknown"
+}
+
+const NON_CLASSIFICATION_TAG_KEYS = new Set([
+	"alt_name",
+	"ele",
+	"int_name",
+	"name",
+	"note",
+	"official_name",
+	"opening_hours",
+	"phone",
+	"population",
+	"ref",
+	"short_name",
+	"source",
+	"url",
+	"website",
+	"wikidata",
+	"wikipedia",
+])
+
+/**
+ * Extracts distinct secondary `key=value` classification tags from `tags_json`.
+ *
+ * Excludes `primaryTag`, address tags (`addr:*`), name tags (`name:*`), and descriptive metadata keys.
+ */
+export function extractSecondaryOSMTags(primaryTag: string, tagsJSON: string): string[] {
+	const tags = parseStagingTagsJSON(tagsJSON)
+	const secondary = new Set<string>()
+
+	for (const [key, value] of Object.entries(tags)) {
+		if (
+			NON_CLASSIFICATION_TAG_KEYS.has(key) ||
+			key.startsWith("addr:") ||
+			key.startsWith("name:") ||
+			key.startsWith("source:")
+		) {
+			continue
+		}
+
+		const formatted = `${key}=${value}`
+
+		if (formatted !== primaryTag) {
+			secondary.add(formatted)
+		}
+	}
+
+	return [...secondary].toSorted()
+}
+
+/**
  * Formats an OSM element type and ID into the `osm:<N|W|R><id>` key `LandmarkSqliteLookup` reads.
  */
 export function osmElementQID(elementType: string, elementID: number): string | null {

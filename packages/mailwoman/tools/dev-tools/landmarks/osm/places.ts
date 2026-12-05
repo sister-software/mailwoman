@@ -10,6 +10,7 @@
  */
 
 import { OSM_LANDMARK_PREFIX } from "@mailwoman/core/resolver"
+import { assertionsForOSMPlace } from "@mailwoman/gazetteer/tools/pipeline/staging/places"
 import type { OutcomeAssertion, OutcomeEvidenceTable } from "@mailwoman/gazetteer/whosonfirst/outcomes/evidence"
 import { landmarkNameKey, type LandmarkNameTable } from "@mailwoman/resolver-wof-sqlite/landmark/rows"
 import { shortCellToInt } from "@mailwoman/spatial"
@@ -95,13 +96,8 @@ export function osmPlaceAssertions(
 	}
 
 	const tag = `${document.osm_key}=${document.osm_value}`
-	const assertions = table.assertionsFor("osm", tag)
 
-	if (!assertions.some((assertion) => assertion.stance === "asserts" && identityKinds.has(assertion.outcome))) {
-		assertions.push({ outcome: "venue", stance: "asserts", src: `osm-places:class=${tag}` })
-	}
-
-	return assertions
+	return assertionsForOSMPlace({ primaryTag: tag, kind: "venue" }, table, identityKinds)
 }
 
 /**

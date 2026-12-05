@@ -321,6 +321,11 @@ export interface LandmarkHit {
 	 */
 	concordedWOFID?: number | null
 	/**
+	 * Wikidata item id (for example `"Q726761"`) concorded to this OpenStreetMap place row,
+	 * when stored in `osm_place_concordance`.
+	 */
+	wikidata?: string | null
+	/**
 	 * Artifact release tag read from `layer_manifest` (for example `"2026-10-26"`), when present.
 	 */
 	release?: string | null
