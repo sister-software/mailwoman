@@ -147,6 +147,7 @@ export function placeOfLandmark(hit: LandmarkHit): ResolvedPlace {
 	const fromOSM = hit.qid.startsWith(OSM_LANDMARK_PREFIX)
 	const fromGeoNames = hit.qid.startsWith(GEONAMES_LANDMARK_PREFIX)
 	const hasWikidata = !fromOSM && !fromGeoNames
+	const wikidata = hit.wikidata ?? (hasWikidata ? hit.qid : null)
 
 	return {
 		...EMPTY_PLACE_FIELDS,
@@ -164,7 +165,7 @@ export function placeOfLandmark(hit: LandmarkHit): ResolvedPlace {
 			? {
 					outcomes: hit.outcomes,
 					layer: fromOSM ? OutcomeLayer.OpenStreetMap : OutcomeLayer.Landmarks,
-					wikidata: hasWikidata ? hit.qid : null,
+					wikidata,
 					// OpenStreetMap and GeoNames rows have no Wikipedia edition count, so `s(e)` is unknown.
 					sitelinkProminence: hasWikidata ? Math.log10(hit.sitelinks + 1) : null,
 				}

@@ -31,8 +31,10 @@ import {
 	stagingReleaseTag,
 } from "@mailwoman/osm/tools/staging/manifest"
 import {
+	extractSecondaryOSMTags,
 	matchesOSMPlaceClass,
 	osmElementQID,
+	stagingPlacePrimaryTag,
 	stagingRowToLandmarkNameRows,
 	type OSMPlaceConcordanceTable,
 } from "@mailwoman/osm/tools/staging/places"
@@ -54,14 +56,12 @@ import type { Kysely } from "kysely"
 import type { PathBuilderLike } from "path-ts"
 
 import { discoverStagingPartitions, streamStagingPlaces, streamStagingPOIs } from "#tools/pipeline/staging/parquet"
-import { resolveWOFRepo } from "#whosonfirst/extract-repo"
-import { OUTCOMES_REPO } from "#whosonfirst/outcomes/definition"
 import {
 	createOutcomeEvidenceTable,
 	type OutcomeAssertion,
 	type OutcomeEvidenceTable,
 } from "#whosonfirst/outcomes/evidence"
-import { readPinnedOutcomeSpec } from "#whosonfirst/outcomes/read"
+import { readPinnedOutcomeSpec, requireOutcomesRepo } from "#whosonfirst/outcomes/read"
 import type { CompiledOutcomeSpec, OutcomeSpecPin } from "#whosonfirst/outcomes/spec"
 
 /**
@@ -97,7 +97,9 @@ export interface BuildOSMPlacesFromStagingResult {
 	landmarkNameRows: number
 	concordanceRows: number
 	concordedWOFCount: number
+	outcomeDefaultRows: number
 	outcomeRows: number
+	outcomeRevision: string | null
 	coverageCells: number
 	countries: Record<string, number>
 	bytes: number
@@ -121,28 +123,48 @@ async function createOSMPlaceConcordanceTable(db: Kysely<StagingOSMPlacesDatabas
 		.execute()
 }
 
-function assertionsForTag(
-	primaryTag: string,
+/**
+ * Computes the outcome assertions for one staging OpenStreetMap place or venue row.
+ *
+ * Maps `primaryTag` through the compiled OSM evidence table.
+ * Adds role-facet assertions (such as `landmark` from `tourism=attraction` or `historic=monument`)
+ * found in secondary tags of `tagsJSON`.
+ *
+ * Falls back to `venue` or `place` when the tags imply zero identity kinds
+ * so no record receives an empty outcome set.
+ */
+export function assertionsForOSMPlace(
+	input: { primaryTag: string; tagsJSON?: string; kind?: "venue" | "settlement" },
 	table: OutcomeEvidenceTable,
 	identityKinds: ReadonlySet<string>,
-	kind: "venue" | "settlement" = "venue"
+	roleKinds?: ReadonlySet<string>
 ): OutcomeAssertion[] {
-	const assertions = table.assertionsFor("osm", primaryTag)
+	const kind = input.kind ?? "venue"
+	const assertions = table.assertionsFor("osm", input.primaryTag)
 
-	if (
-		kind === "venue" &&
-		!assertions.some((assertion) => assertion.stance === "asserts" && identityKinds.has(assertion.outcome))
-	) {
-		assertions.push({ outcome: "venue", stance: "asserts", src: `osm-places:class=${primaryTag}` })
+	if (input.tagsJSON && roleKinds?.size) {
+		for (const tag of extractSecondaryOSMTags(input.primaryTag, input.tagsJSON)) {
+			for (const assertion of table.assertionsFor("osm", tag)) {
+				if (assertion.stance === "asserts" && roleKinds.has(assertion.outcome)) {
+					assertions.push(assertion)
+				}
+			}
+		}
+	}
+
+	if (!assertions.some((assertion) => assertion.stance === "asserts" && identityKinds.has(assertion.outcome))) {
+		assertions.push({
+			outcome: kind === "settlement" ? "place" : "venue",
+			stance: "asserts",
+			src: `osm-places:class=${input.primaryTag}`,
+		})
 	}
 
 	return assertions
 }
 
-async function resolveDefaultOutcomes(): Promise<{ spec: CompiledOutcomeSpec; pin: OutcomeSpecPin } | undefined> {
-	const repo = await resolveWOFRepo(wofReposPath(), OUTCOMES_REPO.name).catch(() => null)
-
-	if (!repo) return undefined
+async function resolveDefaultOutcomes(): Promise<{ spec: CompiledOutcomeSpec; pin: OutcomeSpecPin }> {
+	const repo = await requireOutcomesRepo(wofReposPath())
 
 	return readPinnedOutcomeSpec(repo)
 }
@@ -178,11 +200,14 @@ export async function buildOSMPlacesFromStaging(
 
 	const release = stagingReleaseTag(stagingManifest, options.release)
 
+	const outcomes = options.outcomes === null ? undefined : (options.outcomes ?? (await resolveDefaultOutcomes()))
+
 	const transformations = combineStagingTransformations(stagingManifest, [
 		"select venue landmarks matching OSM_STAGING_PLACE_CLASSES from kind=poi and island/islet rows from kind=place",
 		"index named kind=place settlement rows into landmark_name with kind=settlement for osm-first and corroboration reads",
 		"expand multilingual name tags into landmark_name keyed by landmarkNameKey",
 		"preserve kind=place concorded_wof_id, concordance_basis, wikidata, and wof_ids in osm_place_concordance",
+		...(outcomes ? [`compile outcome_default, record_outcome, and outcome_manifest at ${outcomes.pin.revision}`] : []),
 		"compute res-6 layer_coverage from kept landmark and place rows",
 	])
 
@@ -206,8 +231,6 @@ export async function buildOSMPlacesFromStaging(
 		},
 	})
 
-	const outcomes = options.outcomes === null ? undefined : (options.outcomes ?? (await resolveDefaultOutcomes()))
-
 	const placeFiles = placePartitions.flatMap((partition) => partition.files)
 	const poiFiles = poiPartitions.flatMap((partition) => partition.files)
 
@@ -217,6 +240,7 @@ export async function buildOSMPlacesFromStaging(
 	let landmarkNameRows = 0
 	let concordanceRows = 0
 	let concordedWOFCount = 0
+	let outcomeDefaultRows = 0
 	let outcomeRows = 0
 	let coverageCells = 0
 
@@ -246,15 +270,22 @@ export async function buildOSMPlacesFromStaging(
 
 			let outcomeTable: OutcomeEvidenceTable | null = null
 			let identityKinds: Set<string> | null = null
+			let roleKinds: Set<string> | null = null
 			let insertOutcome: ReturnType<typeof db.prepare> | null = null
 
 			if (outcomes) {
 				outcomeTable = createOutcomeEvidenceTable(outcomes.spec)
-				await writeOutcomeDefaults(db, outcomes.spec, outcomes.pin, "qid")
+				outcomeDefaultRows = await writeOutcomeDefaults(db, outcomes.spec, outcomes.pin, "qid")
 
 				identityKinds = new Set(
 					outcomes.spec.definitions
 						.filter((definition) => definition["mw:facet"] === "identity")
+						.map((definition) => definition["mw:name"])
+				)
+
+				roleKinds = new Set(
+					outcomes.spec.definitions
+						.filter((definition) => definition["mw:facet"] === "role")
 						.map((definition) => definition["mw:name"])
 				)
 
@@ -318,10 +349,15 @@ export async function buildOSMPlacesFromStaging(
 					countries.set(country, (countries.get(country) ?? 0) + 1)
 				}
 
-				if (outcomeTable && identityKinds && insertOutcome) {
+				if (outcomeTable && identityKinds && roleKinds && insertOutcome) {
 					for (const outcomeRow of outcomeTable.recordRows(
 						null,
-						assertionsForTag(input.primaryTag, outcomeTable, identityKinds, entityKind)
+						assertionsForOSMPlace(
+							{ primaryTag: input.primaryTag, tagsJSON: input.tagsJSON, kind: entityKind },
+							outcomeTable,
+							identityKinds,
+							roleKinds
+						)
 					)) {
 						insertOutcome.run(qid, outcomeRow.outcomeID, outcomeRow.contested ? 1 : 0)
 
@@ -390,11 +426,7 @@ export async function buildOSMPlacesFromStaging(
 
 				if (!qid) continue
 
-				const primaryTag = row.place
-					? `place=${row.place}`
-					: row.boundary
-						? `boundary=${row.boundary}`
-						: "place=unknown"
+				const primaryTag = stagingPlacePrimaryTag(row.place, row.boundary)
 
 				const upperCountry = row.country?.trim().toUpperCase() || null
 
@@ -476,7 +508,9 @@ export async function buildOSMPlacesFromStaging(
 		landmarkNameRows,
 		concordanceRows,
 		concordedWOFCount,
+		outcomeDefaultRows,
 		outcomeRows,
+		outcomeRevision: outcomes?.pin.revision ?? null,
 		coverageCells,
 		countries: Object.fromEntries([...countries.entries()].toSorted(([a], [b]) => a.localeCompare(b))),
 		bytes,

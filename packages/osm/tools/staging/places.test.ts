@@ -6,8 +6,10 @@ import { describe, expect, it } from "vitest"
 
 import {
 	estimateOSMPlaceImportance,
+	extractSecondaryOSMTags,
 	matchesOSMPlaceClass,
 	osmElementQID,
+	stagingPlacePrimaryTag,
 	stagingRowToLandmarkNameRows,
 } from "#tools/staging/places"
 
@@ -58,5 +60,28 @@ describe("staging OSM place helpers", () => {
 		})
 
 		expect(rows[0]!.importance).toBeGreaterThan(estimateOSMPlaceImportance("leisure=stadium", {}, null, 1))
+	})
+
+	it("formats kind=place primary tags and extracts secondary classification tags without address or name noise", () => {
+		expect(stagingPlacePrimaryTag("village", "administrative")).toBe("place=village")
+		expect(stagingPlacePrimaryTag(null, "national_park")).toBe("boundary=national_park")
+		expect(stagingPlacePrimaryTag("  ", null)).toBe("place=unknown")
+
+		const secondary = extractSecondaryOSMTags(
+			"leisure=park",
+			stringifyJSON({
+				leisure: "park",
+				tourism: "attraction",
+				historic: "monument",
+				name: "Mt. Tabor Park",
+				"name:en": "Mt. Tabor Park",
+				"addr:housenumber": "6220",
+				"addr:street": "SE Salmon St",
+				wikidata: "Q6926051",
+				"source:geometry": "survey",
+			})
+		)
+
+		expect(secondary).toEqual(["historic=monument", "tourism=attraction"])
 	})
 })
