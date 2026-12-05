@@ -2,7 +2,7 @@
 
 This private workspace holds `mailwoman-engine`, the plain Cloudflare Worker that answers `POST /v1/parse`,
 `POST /v1/geocode`, and `GET /health` for the hosted geocoder. `mailwoman-api` binds it as `API_BACKEND`, so admission,
-CORS, telemetry, and rate limiting stay in the API Worker. Every gazetteer, landmark, street, and crossing lookup goes
+CORS, telemetry, and rate limiting stay in the API Worker. Every gazetteer, landmark, address-point, street, and crossing lookup goes
 to `mailwoman-gazetteer` over the `GAZETTEER` service binding, keeping SQLite chunk caches out of the classifier isolate.
 
 The Worker fits inside Cloudflare Workers' 128 MiB isolate ceiling without Cloudflare Containers, using the same Rust
@@ -33,8 +33,9 @@ Routes:
 
 - `/v1/parse` runs `runClassifyStage`, the stage Earth's local mode runs, so the request's `input_mode` has no effect.
 - `/v1/geocode` resolves the parsed tree through the gazetteer cascade (places plus Wikidata and OpenStreetMap landmarks
-  via `GAZETTEER.findPlace` and `GAZETTEER.findLandmarks`), applies street and crossing resolution
-  (`GAZETTEER.findStreets` and `GAZETTEER.findCrossings`), and projects the result with `extractGeocodeResult`.
+  via `GAZETTEER.findPlace` and `GAZETTEER.findLandmarks`), resolves exact rooftop address points from R2 address-layer
+  manifests (`GAZETTEER.findAddressPoint`), falls back to street and crossing resolution (`GAZETTEER.findStreets` and
+  `GAZETTEER.findCrossings`), and projects the result with `extractGeocodeResult`.
 - `/health` reports `engine: "worker"`, the loaded (or fallback) model version, and active dataset versions.
 
 ## Deployment

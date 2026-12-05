@@ -31,7 +31,7 @@ import { engineScope, ReleasePipelineService } from "#services"
 export interface EngineWorkerEnv {
 	/**
 	 * The gazetteer Worker.
-	 * Its `findPlace` answers from `candidate.db` in R2.
+	 * Its RPC methods answer lookups from R2.
 	 */
 	GAZETTEER: Service<GazetteerWorker>
 }
@@ -57,6 +57,9 @@ export default {
 			landmarkLayers: {
 				landmarks: { find: (name) => env.GAZETTEER.findLandmarks(name, LandmarkSource.Wikidata) },
 				osmPlaces: { find: (name) => env.GAZETTEER.findLandmarks(name, LandmarkSource.OpenStreetMap) },
+			},
+			addressPointLookup: {
+				find: (query) => env.GAZETTEER.findAddressPoint(query),
 			},
 			streetLookup: {
 				findStreets: (query) => env.GAZETTEER.findStreets(query),
