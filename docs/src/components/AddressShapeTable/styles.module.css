@@ -1,0 +1,119 @@
+/* SPDX-FileCopyrightText: Teffen Ellis and Mailwoman contributors */
+/* SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial */
+
+.wrapper {
+	margin-bottom: var(--ifm-spacing-vertical);
+}
+
+.controls {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: flex-end;
+	gap: 0.75rem 1rem;
+	margin-bottom: 0.75rem;
+	font-size: 0.875rem;
+}
+
+.field {
+	display: flex;
+	flex-direction: column;
+	gap: 0.25rem;
+}
+
+.field label {
+	font-weight: 600;
+	color: var(--ifm-color-emphasis-800);
+}
+
+.select,
+.search {
+	min-width: 12rem;
+	padding: 0.3rem 0.5rem;
+	border: 1px solid var(--ifm-color-emphasis-400);
+	border-radius: var(--ifm-global-radius);
+	background: var(--ifm-background-color);
+	color: var(--ifm-font-color-base);
+	font: inherit;
+}
+
+.summary {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.5rem 1.5rem;
+	padding: 0.6rem 0.75rem;
+	margin-bottom: 0.75rem;
+	border: 1px solid var(--ifm-color-emphasis-300);
+	border-radius: var(--ifm-global-radius);
+	background: var(--ifm-background-surface-color);
+	font-size: 0.875rem;
+}
+
+.summaryItem {
+	display: flex;
+	flex-direction: column;
+	gap: 0.1rem;
+}
+
+.summaryLabel {
+	font-size: 0.75rem;
+	font-weight: 600;
+	color: var(--ifm-color-emphasis-700);
+}
+
+.tableScroll {
+	overflow-x: auto;
+}
+
+.numeric {
+	text-align: right;
+	font-variant-numeric: tabular-nums;
+	white-space: nowrap;
+}
+
+.shapeCell {
+	min-width: 18rem;
+}
+
+.sortButton {
+	display: inline-flex;
+	align-items: center;
+	gap: 0.25rem;
+	padding: 0;
+	border: 0;
+	background: none;
+	color: inherit;
+	font: inherit;
+	font-weight: inherit;
+	text-align: inherit;
+	cursor: pointer;
+}
+
+.indicator {
+	font-size: 0.75em;
+	opacity: 0.6;
+}
+
+.footer {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	justify-content: space-between;
+	gap: 0.5rem 1rem;
+	margin-top: 0.5rem;
+	font-size: 0.875rem;
+	color: var(--ifm-color-emphasis-700);
+}
+
+.moreButton {
+	padding: 0.3rem 0.75rem;
+	border: 1px solid var(--ifm-color-emphasis-400);
+	border-radius: var(--ifm-global-radius);
+	background: var(--ifm-background-color);
+	color: var(--ifm-font-color-base);
+	font: inherit;
+	cursor: pointer;
+}
+
+.moreButton:hover {
+	border-color: var(--ifm-color-primary);
+}

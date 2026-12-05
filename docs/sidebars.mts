@@ -87,6 +87,7 @@ const sidebars: SidebarsConfig = {
 				"reference/packages-and-runtime",
 				"reference/data-and-locales",
 				"reference/coverage",
+				"reference/address-shapes",
 				"reference/support",
 			],
 		},
