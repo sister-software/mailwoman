@@ -83,5 +83,25 @@ test.describe("Mailwoman Earth shell", () => {
 
 		const worker = await request.get("/service-worker.js")
 		expect(worker.status()).toBe(200)
+
+		const rangeWorker = await request.get("/sqlite/range-worker.js")
+		expect(rangeWorker.status()).toBe(200)
+		expect(rangeWorker.headers()["cross-origin-embedder-policy"]).toBe("require-corp")
+
+		const helperWorker = await request.get("/sqlite/fetch-helper.js")
+		expect(helperWorker.status()).toBe(200)
+		expect(helperWorker.headers()["cross-origin-embedder-policy"]).toBe("require-corp")
+	})
+
+	test("Earth runs cross-origin isolated with SharedArrayBuffer enabled", async ({ page }) => {
+		await page.goto("/?runtime=fake")
+
+		const isolation = await page.evaluate(() => ({
+			crossOriginIsolated: globalThis.crossOriginIsolated,
+			hasSharedArrayBuffer: typeof SharedArrayBuffer === "function",
+		}))
+
+		expect(isolation.crossOriginIsolated).toBe(true)
+		expect(isolation.hasSharedArrayBuffer).toBe(true)
 	})
 })

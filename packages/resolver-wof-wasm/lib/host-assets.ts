@@ -20,7 +20,7 @@ import { copyFileTo } from "@mailwoman/core/fs/writers"
 import { tryResolvePackageSpecifier } from "@mailwoman/core/module/resolve-from"
 import { dirname, resolvePath, type PathBuilderLike } from "path-ts"
 
-import { RANGE_WORKER_FILE, SQLITE_RUNTIME_MODULE_FILE } from "#httpvfs/database"
+import { RANGE_FETCH_HELPER_FILE, RANGE_WORKER_FILE, SQLITE_RUNTIME_MODULE_FILE } from "#httpvfs/database"
 
 /**
  * Copy a file to the static directory unless the destination already holds the same bytes.
@@ -98,6 +98,7 @@ export async function stageSQLiteRuntimeAssets(destDir: PathBuilderLike): Promis
 
 	const sources: Array<[file: string, source: PathBuilderLike]> = [
 		[RANGE_WORKER_FILE, resolvePath(dirname(manifest), "out", "httpvfs", RANGE_WORKER_FILE)],
+		[RANGE_FETCH_HELPER_FILE, resolvePath(dirname(manifest), "out", "httpvfs", RANGE_FETCH_HELPER_FILE)],
 		...SQLITE_RUNTIME_FILES.map((file): [string, PathBuilderLike] => [file, resolvePath(runtimeDir, file)]),
 	]
 

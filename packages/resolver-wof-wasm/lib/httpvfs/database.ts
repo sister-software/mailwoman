@@ -121,6 +121,13 @@ export function isSQLiteReadFailure(error: unknown): boolean {
 export const RANGE_WORKER_FILE = "range-worker.js"
 
 /**
+ * The file name of the compiled async range-fetch helper worker under the runtime base URL.
+ *
+ * `stageSQLiteRuntimeAssets` writes this file beside `range-worker.js`.
+ */
+export const RANGE_FETCH_HELPER_FILE = "fetch-helper.js"
+
+/**
  * The file name of the sqlite-wasm entry module under the runtime base URL,
  * as `@sqlite.org/sqlite-wasm` ships it.
  */
@@ -656,6 +663,7 @@ export async function openRangeDatabase(
 			strategy: "range",
 			databaseURL: new URL(url, globalThis.location.href).href,
 			runtimeModuleURL: new URL(SQLITE_RUNTIME_MODULE_FILE, base).href,
+			helperWorkerURL: new URL(RANGE_FETCH_HELPER_FILE, base).href,
 			chunkSize: options.chunkSize ?? DEFAULT_CHUNK_SIZE,
 			chunkCacheBytes: options.chunkCacheBytes ?? DEFAULT_CHUNK_CACHE_BYTES,
 		})

@@ -72,6 +72,11 @@ function parseRange(header: string | undefined, size: number): ByteRange | null 
 	return start <= end ? { start, end } : null
 }
 
+const CACHE_CORS_HEADERS = {
+	"access-control-allow-origin": "*",
+	"cross-origin-resource-policy": "cross-origin",
+}
+
 async function fulfillFromCache(route: Route, filePath: string, rangeHeader: string | undefined): Promise<void> {
 	const stats = await tryStat(filePath)
 
@@ -80,7 +85,7 @@ async function fulfillFromCache(route: Route, filePath: string, rangeHeader: str
 	if (route.request().method() === "HEAD") {
 		return route.fulfill({
 			status: 200,
-			headers: { "content-length": String(stats.size), "accept-ranges": "bytes" },
+			headers: { ...CACHE_CORS_HEADERS, "content-length": String(stats.size), "accept-ranges": "bytes" },
 		})
 	}
 
@@ -90,6 +95,7 @@ async function fulfillFromCache(route: Route, filePath: string, rangeHeader: str
 		return route.fulfill({
 			status: 206,
 			headers: {
+				...CACHE_CORS_HEADERS,
 				"content-range": `bytes ${range.start}-${range.end}/${stats.size}`,
 				"accept-ranges": "bytes",
 				"content-type": contentTypeFor(filePath),
@@ -100,7 +106,7 @@ async function fulfillFromCache(route: Route, filePath: string, rangeHeader: str
 
 	return route.fulfill({
 		status: 200,
-		headers: { "content-type": contentTypeFor(filePath), "accept-ranges": "bytes" },
+		headers: { ...CACHE_CORS_HEADERS, "content-type": contentTypeFor(filePath), "accept-ranges": "bytes" },
 		body: await readLocalBuffer(filePath),
 	})
 }
@@ -167,7 +173,7 @@ export async function installDataRouteCache(page: Page): Promise<void> {
 			}
 
 			if (fillResult === "no-content") {
-				return route.fulfill({ status: 204 })
+				return route.fulfill({ status: 204, headers: CACHE_CORS_HEADERS })
 			}
 
 			return fulfillFromCache(route, filePath, rangeHeader)

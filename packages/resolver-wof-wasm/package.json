@@ -21,7 +21,9 @@
 	],
 	"type": "module",
 	"sideEffects": [
+		"./lib/httpvfs/fetch-helper.ts",
 		"./lib/httpvfs/range-worker.ts",
+		"./out/httpvfs/fetch-helper.js",
 		"./out/httpvfs/range-worker.js"
 	],
 	"imports": {
