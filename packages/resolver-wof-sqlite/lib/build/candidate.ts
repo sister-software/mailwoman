@@ -12,6 +12,7 @@ import type { PathBuilderLike } from "path-ts"
 
 import { POPULATION_CORRECTIONS } from "#build/population-corrections"
 import { explodeAliasBags } from "#candidate/alias-bags"
+import { MIN_SECONDARY_COUNTY_SHARE } from "#candidate/ancestors/county-overlaps"
 import { buildAncestorsSidecar } from "#candidate/ancestors/sidecar"
 import { stageBareAdminNames } from "#candidate/bare-admin-names"
 import { createCapitalTable } from "#candidate/capital-schema"
@@ -164,7 +165,7 @@ export interface BuildCandidateOptions {
 	 * Minimum exclusive share of a locality's polygon area outside its recorded county
 	 * polygons required to emit a secondary county ancestor.
 	 *
-	 * @defaultValue `MIN_SECONDARY_COUNTY_SHARE` (0.01)
+	 * @defaultValue {@linkcode MIN_SECONDARY_COUNTY_SHARE}
 	 */
 	minSecondaryCountyShare?: number
 }
@@ -663,9 +664,7 @@ export async function buildCandidateTable(opts: BuildCandidateOptions): Promise<
 		attrs,
 		ptID,
 		...(opts.boundaries ? { boundariesPath: opts.boundaries } : {}),
-		...(typeof opts.minSecondaryCountyShare === "number"
-			? { minSecondaryCountyShare: opts.minSecondaryCountyShare }
-			: {}),
+		minSecondaryCountyShare: opts.minSecondaryCountyShare ?? MIN_SECONDARY_COUNTY_SHARE,
 		progress,
 	})
 

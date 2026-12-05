@@ -41,7 +41,7 @@ export const MIN_SECONDARY_COUNTY_SHARE = 0.01
 /**
  * Number of evenly spaced horizontal scanlines used to integrate polygon overlap shares.
  */
-export const SCANLINE_COUNT = 48
+const SCANLINE_COUNT = 48
 
 /**
  * Minimum number of vertices required to enclose a non-degenerate linear ring.
@@ -69,7 +69,7 @@ interface IndexedPolygon {
 /**
  * A county polygon indexed with per-polygon and per-ring vertical bounds for fast scanline clipping.
  */
-export interface IndexedMultiPolygon {
+interface IndexedMultiPolygon {
 	polygons: readonly IndexedPolygon[]
 	minLon: number
 	minLat: number
@@ -88,7 +88,7 @@ export interface SecondaryCountyOverlap {
 /**
  * Precomputes bounding boxes for every ring and part of a multi-polygon.
  */
-export function indexMultiPolygon(multiPolygon: MultiPolygonRings): IndexedMultiPolygon | null {
+function indexMultiPolygon(multiPolygon: MultiPolygonRings): IndexedMultiPolygon | null {
 	let minLon = Number.POSITIVE_INFINITY
 	let minLat = Number.POSITIVE_INFINITY
 	let maxLon = Number.NEGATIVE_INFINITY
@@ -307,7 +307,7 @@ function bboxesOverlap(
  * Returns candidates whose exclusive share reaches `minShare`, sorted by
  * descending share and ascending `id`.
  */
-export function findExclusivePolygonOverlaps(
+function findExclusivePolygonOverlaps(
 	subject: IndexedMultiPolygon,
 	existingPolygons: readonly IndexedMultiPolygon[],
 	candidates: ReadonlyArray<{ id: number; geom: IndexedMultiPolygon }>,
