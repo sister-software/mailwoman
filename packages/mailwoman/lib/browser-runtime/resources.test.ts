@@ -105,6 +105,23 @@ describe("neuralClassifierLoadURLs — one configuration for the primary and com
 		expect(byteStem.modelURL).toBe(assetURL("en-us", "v12.1.0", "model.onnx"))
 		expect(sentencePiece.tokenizerURL).toBe(assetURL("en-us", "v11.2.0", "tokenizer.model"))
 	})
+
+	test("selects model.mwn1 and postcode-gb-sectors.bin when slim Worker options are enabled", () => {
+		const urls = neuralClassifierLoadURLs("en-us", "v12.2.0", {
+			postcodeAnchors: ["postcode-us.bin", "postcode-gb.bin"],
+			pairIndexCountries: ["gb"],
+			encoder: "byte-stem",
+			preferPackedModel: true,
+			preferGBSectorPostcodes: true,
+		})
+
+		expect(urls.packedModelURL).toBe(assetURL("en-us", "v12.2.0", "model.mwn1"))
+
+		expect(urls.postcodeBinaryURLs).toEqual([
+			assetURL("en-us", "v12.2.0", "postcode-us.bin"),
+			assetURL("en-us", "v12.2.0", "postcode-gb-sectors.bin"),
+		])
+	})
 })
 
 describe("postcodePrefixFilesOf", () => {

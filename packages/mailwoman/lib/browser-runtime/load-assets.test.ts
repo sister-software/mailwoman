@@ -222,6 +222,60 @@ describe("loadReleaseAssets", () => {
 		expect(requested.filter((url) => url.endsWith("model.onnx"))).toHaveLength(1)
 	})
 
+	test("slim Worker options prefetch model.mwn1 without model.onnx, forward preferBinaryLexicons, and request slim FST", async () => {
+		const requested: string[] = []
+
+		vi.stubGlobal("fetch", async (input: string | URL | Request) => {
+			requested.push(String(input))
+
+			return new Response("{}", { status: 200 })
+		})
+
+		let loaderOpts: Record<string, unknown> | null = null
+
+		classifierLoad.mockImplementation(async (opts: Record<string, unknown>) => {
+			loaderOpts = opts
+			const fetchImpl = opts["fetchImpl"] as typeof fetch
+			await fetchImpl(opts["modelCardURL"] as string)
+			await fetchImpl(opts["packedModelURL"] as string)
+
+			return { classifier: {}, diagnostics: null }
+		})
+
+		fstLoad.mockResolvedValue({ matcher: { fst: true }, provenance: null })
+		morphologyLoad.mockResolvedValue({ morphology: true })
+
+		await loadReleaseAssets(
+			{
+				version: "v12.2.0",
+				label: "v12.2.0",
+				encoder: "byte-stem",
+				hasFST: true,
+				hasWOFDB: false,
+				hasCalibration: false,
+				postcodeAnchors: ["postcode-us.bin", "postcode-gb.bin"],
+			} as Parameters<typeof loadReleaseAssets>[0],
+			makeProgress([]),
+			{
+				preferPackedModel: true,
+				preferBinaryLexicons: true,
+				preferGBSectorPostcodes: true,
+				preferSlimFST: true,
+			}
+		)
+
+		expect(requested.some((url) => url.endsWith("model.onnx"))).toBe(false)
+		expect(requested.filter((url) => url.endsWith("model.mwn1"))).toHaveLength(1)
+		expect(loaderOpts?.["preferBinaryLexicons"]).toBe(true)
+
+		expect(loaderOpts?.["postcodeBinaryURLs"]).toEqual([
+			"https://public.mailwoman.post/mailwoman/en-us/v12.2.0/postcode-us.bin",
+			"https://public.mailwoman.post/mailwoman/en-us/v12.2.0/postcode-gb-sectors.bin",
+		])
+
+		expect(fstLoad).toHaveBeenCalledWith("en-us", "v12.2.0", expect.any(Function), { slim: true })
+	})
+
 	test("a failed prefetched card rejects at the loader's read, not before it", async () => {
 		vi.stubGlobal("fetch", async (input: string | URL | Request) => {
 			if (String(input).endsWith("model-card.json")) throw new SyntaxError("card unreadable")

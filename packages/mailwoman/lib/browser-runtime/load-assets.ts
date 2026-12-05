@@ -18,6 +18,7 @@ import type { CalibrationTable, Calibrator } from "@mailwoman/core/decoder/calib
 import { createCalibrator } from "@mailwoman/core/decoder/calibration"
 import type { AnchorRegionLookupLike } from "@mailwoman/core/pipeline"
 import type { FSTProvenance } from "@mailwoman/core/pipeline/client-result"
+import type { CompiledNeuralWASMModule } from "@mailwoman/neural/wasm/abi"
 import type { MailwomanLookupLike } from "@mailwoman/resolver-wof-wasm/browser-cascade"
 import type { RangeDatabase } from "@mailwoman/resolver-wof-wasm/httpvfs/database"
 
@@ -164,6 +165,32 @@ export interface LoadReleaseAssetsOptions {
 	 * A weights family such as `cjk` publishes its releases under its own directory.
 	 */
 	locale?: string
+
+	/**
+	 * When true for a byte-stem release, loads `model.mwn1` via the Rust WASM kernel
+	 * (`WebNeuralWASMRunner`) instead of `model.onnx` via `onnxruntime-web`.
+	 */
+	preferPackedModel?: boolean
+
+	/**
+	 * Precompiled `neural-infer` WebAssembly module for `WebNeuralWASMRunner` on `workerd`.
+	 */
+	neuralWASMModule?: CompiledNeuralWASMModule
+
+	/**
+	 * When true, probes sibling `.bin` (`GLX1`) lexicons before `.json` so large lexicons load zero-copy.
+	 */
+	preferBinaryLexicons?: boolean
+
+	/**
+	 * When true, substitutes `postcode-gb-sectors.bin` for `postcode-gb.bin`.
+	 */
+	preferGBSectorPostcodes?: boolean
+
+	/**
+	 * When true, tries `fst-en-US-slim.bin` before falling back to `fst-en-US.bin`.
+	 */
+	preferSlimFST?: boolean
 }
 
 /**
@@ -280,7 +307,7 @@ export async function loadReleaseAssets(
 	const recordedFetch = ledgerFetch(ledger, {
 		onBytes: reportBytes
 			? (url, received, total) => {
-					if (url.endsWith(".onnx")) {
+					if (url.endsWith(".onnx") || url.endsWith(".mwn1")) {
 						reportBytes(total ? Math.min(1, received / total) : null)
 					}
 				}
@@ -333,7 +360,11 @@ export async function loadReleaseAssets(
 
 		// The street-context check needs both matchers, so the morphology matcher is kept only beside the FST.
 		// A release that predates the morphology artifact answers null, and the parse runs with the check off.
-		const fstLoad = release.hasFST ? settleOptional(loadFSTGazetteer(locale, release.version, releaseFetch)) : null
+		const fstLoad = release.hasFST
+			? settleOptional(
+					loadFSTGazetteer(locale, release.version, releaseFetch, options.preferSlimFST ? { slim: true } : undefined)
+				)
+			: null
 
 		const streetMorphologyLoad = release.hasFST
 			? settleOptional(loadStreetMorphologyFST(locale, release.version, releaseFetch))
@@ -365,6 +396,8 @@ export async function loadReleaseAssets(
 						postcodePrefixes: postcodePrefixFilesOf(release),
 						splitEmbeddings: release.splitEmbeddings,
 						encoder: release.encoder,
+						...(options.preferPackedModel ? { preferPackedModel: true } : {}),
+						...(options.preferGBSectorPostcodes ? { preferGBSectorPostcodes: true } : {}),
 					})
 
 		// The card, model, embedding and vocabulary URLs are known now.
@@ -374,7 +407,7 @@ export async function loadReleaseAssets(
 			? [classifierURLs.modelCardURL, classifierURLs.modelURL, classifierURLs.charVocabURL]
 			: [
 					classifierURLs.modelCardURL,
-					classifierURLs.modelURL,
+					classifierURLs.packedModelURL ?? classifierURLs.modelURL,
 					...(classifierURLs.embeddings ? [classifierURLs.embeddings.hotURL] : []),
 					...(classifierURLs.tokenizerURL ? [classifierURLs.tokenizerURL] : []),
 				]
@@ -393,6 +426,8 @@ export async function loadReleaseAssets(
 				return await loadNeuralClassifierFromURLs({
 					...classifierURLs,
 					...(wasmBinary ? { runner: { wasmBinary } } : {}),
+					...(options.neuralWASMModule ? { wasmRunner: { wasmModule: options.neuralWASMModule } } : {}),
+					...(options.preferBinaryLexicons ? { preferBinaryLexicons: true } : {}),
 					fetchImpl: modelFetch,
 				})
 			} catch (error) {
