@@ -82,6 +82,7 @@ export class GeocodeSessionSlot implements AsyncDisposable {
 		this.#current = next
 
 		await drained(previous)
+		previous.session.clearResolverCache?.()
 		await previous.session[Symbol.asyncDispose]()
 	}
 

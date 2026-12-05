@@ -76,11 +76,14 @@ import {
 	DIAGNOSTIC_BANDS,
 	firstPostcodeValue,
 	lookupLimitFor,
+	maybeMemoizeBackend,
 	NOOP_TRACE_RECORDER,
 	SUBREGION_CANDIDATES_PER_LOOKUP,
+	type LookupPick,
 	type NodeTraceRecorder,
 	type ResolutionState,
 	type ResolvedOpts,
+	type WOFResolverOptions,
 } from "#resolve/passes"
 import { rankByPriors } from "#resolve/priors"
 import {
@@ -105,17 +108,8 @@ import { DEFAULT_COUNTRY_PRIOR_WEIGHT } from "#toponym-prior"
  */
 export { DEFAULT_POSTCODE_MAX_MOVE_KM } from "#resolve/passes"
 
-export function createWOFResolver(backend: ResolverBackend): Resolver {
-	return new WOFResolver(backend)
-}
-
-/**
- * One lookup's pick: the place, its runners-up, and the metadata the walk stamps on the node.
- */
-interface LookupPick {
-	top: ResolvedPlace
-	alternatives: ResolvedPlace[]
-	metadata?: Record<string, unknown>
+export function createWOFResolver(backend: ResolverBackend, opts?: WOFResolverOptions): Resolver {
+	return new WOFResolver(maybeMemoizeBackend(backend, opts))
 }
 
 /**

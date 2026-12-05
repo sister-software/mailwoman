@@ -11,12 +11,15 @@ import {
 	type FormerDivisionMatch,
 	hardCountryOf,
 	type LandmarkLookup,
+	memoizeResolverBackend,
 	type ParentPlaceScope,
 	type ResolveCandidateTrace,
 	type ResolveNodeTrace,
 	type ResolvedPlace,
 	type ResolveOpts,
 	type ResolverBackend,
+	type ResolverLookupCache,
+	type ResolverLookupCacheOptions,
 	type ResolveSwitches,
 	ScopeStrength,
 } from "@mailwoman/core/resolver"
@@ -40,6 +43,37 @@ const COARSEST_DIAGNOSTIC_BAND = PLACETYPE_SPECIFICITY["country"]!
  * {@link ResolveOpts} with every {@link ResolveSwitches} key resolved against its default.
  */
 export type ResolvedOpts = ResolveOpts & ResolveSwitches
+
+/**
+ * Optional settings for `createWOFResolver`.
+ */
+export interface WOFResolverOptions {
+	/**
+	 * Opt-in bounded in-process memoization for `findPlace` lookups.
+	 *
+	 * Pass `true` for default caps, an options object for custom caps, or an existing
+	 * {@link ResolverLookupCache} instance to share or clear externally.
+	 *
+	 * @defaultValue `false`
+	 */
+	cache?: boolean | ResolverLookupCache | ResolverLookupCacheOptions
+}
+
+/**
+ * One lookup's pick: the place, its runners-up, and the metadata the walk stamps on the node.
+ */
+export interface LookupPick {
+	top: ResolvedPlace
+	alternatives: ResolvedPlace[]
+	metadata?: Record<string, unknown>
+}
+
+/**
+ * Wraps `backend` with {@link memoizeResolverBackend} when `opts.cache` is enabled.
+ */
+export function maybeMemoizeBackend(backend: ResolverBackend, opts?: WOFResolverOptions): ResolverBackend {
+	return opts?.cache ? memoizeResolverBackend(backend, opts.cache === true ? undefined : opts.cache) : backend
+}
 
 /**
  * The admin placetypes from country to microhood that `ResolveOpts.diagnoseUnreachable`

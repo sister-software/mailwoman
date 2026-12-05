@@ -11,7 +11,7 @@
 import { dataRootPath } from "@mailwoman/core/data-root"
 import type { ShapeExposureLookup } from "@mailwoman/core/geocode/shape-exposure"
 import type { ChannelPins, MaskProfile } from "@mailwoman/core/pipeline"
-import { type DefaultCountrySource, ScopeStrength } from "@mailwoman/core/resolver"
+import { type DefaultCountrySource, type ResolverLookupCacheOptions, ScopeStrength } from "@mailwoman/core/resolver"
 import { DEFAULT_WEIGHTS_LOCALE } from "@mailwoman/neural/weights/families"
 import type { PathBuilderLike } from "path-ts"
 import { z } from "zod"
@@ -262,6 +262,14 @@ export const GeocodeSessionOptionsSchema = z.strictObject({
 	 * This option enables `result.diagnostics.shape_exposure` for the session.
 	 */
 	shapeExposureIndex: z.string().optional(),
+
+	/**
+	 * Whether to memoize repeated administrative `findPlace` lookups in a bounded
+	 * in-process LRU cache with second-occurrence admission.
+	 *
+	 * Off by default until throughput benchmarks are evaluated.
+	 */
+	resolverCache: z.boolean().default(false),
 })
 
 /**
@@ -331,6 +339,12 @@ export interface GeocodeSessionProgramOptions {
 	 * Pre-loaded training shape-exposure lookup shared across geocodes in this session.
 	 */
 	shapeExposureLookup?: ShapeExposureLookup
+
+	/**
+	 * Optional cap overrides for the session's bounded `findPlace` lookup cache
+	 * when `resolverCache` is enabled.
+	 */
+	resolverCacheOptions?: ResolverLookupCacheOptions
 }
 
 /**
@@ -369,6 +383,7 @@ export function createGeocodeSessionOptions(input: GeocodeSessionOptionsInput = 
 		onProgress,
 		profile,
 		shapeExposureLookup,
+		resolverCacheOptions,
 		...stated
 	} = input
 
@@ -392,5 +407,6 @@ export function createGeocodeSessionOptions(input: GeocodeSessionOptionsInput = 
 		...(onProgress ? { onProgress } : {}),
 		...(profile ? { profile } : {}),
 		...(shapeExposureLookup ? { shapeExposureLookup } : {}),
+		...(resolverCacheOptions ? { resolverCacheOptions } : {}),
 	}
 }

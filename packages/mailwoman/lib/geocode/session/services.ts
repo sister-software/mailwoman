@@ -27,7 +27,12 @@
  */
 
 import { allKeyed } from "@mailwoman/core/async/promises"
-import type { AddressPointLookup, FormerDivisionLookup, RegionDatabases } from "@mailwoman/core/resolver"
+import {
+	memoizeResolverBackend,
+	type AddressPointLookup,
+	type FormerDivisionLookup,
+	type RegionDatabases,
+} from "@mailwoman/core/resolver"
 import { CommandError } from "@mailwoman/core/scripting/command"
 import { isPresent } from "@mailwoman/core/values/objects"
 import { readLibPostalSingleWordStopwords } from "@mailwoman/dictionaries/libpostal"
@@ -262,13 +267,16 @@ export function registerDataServices(
 			wofPaths: S.wofPaths,
 			selection: S.selection,
 		},
-		build: ({ mod, candidateDB, wofPaths, selection }) =>
-			createResolverBackend(mod, {
+		build: async ({ mod, candidateDB, wofPaths, selection }) => {
+			const backend = await createResolverBackend(mod, {
 				candidateDB,
 				catalog: selection.catalog,
 				dataRoot: options.dataRoot,
 				wofPaths,
-			}),
+			})
+
+			return options.resolverCache ? memoizeResolverBackend(backend, options.resolverCacheOptions) : backend
+		},
 	})
 
 	defineUnlessProvided(registry, S.capitals, {

@@ -341,5 +341,19 @@ describe("resolveGeocodeCommandOptions", () => {
 			expect(enabled.extentAdminWinner).toBe(true)
 			expect(disabled.extentAdminWinner).toBe(false)
 		})
+
+		test("defaults resolverCache to false and enables it via --resolver-cache", async () => {
+			await using directory = await temporaryDirectory("mw-geocode-resolver-cache-")
+
+			const off = await resolveGeocodeCommandOptions(parseCommand(spec, ["350 5th Ave"]), directory.path)
+
+			const on = await resolveGeocodeCommandOptions(
+				parseCommand(spec, ["--resolver-cache", "350 5th Ave"]),
+				directory.path
+			)
+
+			expect(off.resolverCache).toBe(false)
+			expect(on.resolverCache).toBe(true)
+		})
 	})
 })
