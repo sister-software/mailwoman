@@ -110,14 +110,14 @@ doesn't export them.
 The build modules live under `@mailwoman/gazetteer/tools/*`. The CLI adapters live
 in `mailwoman` and expose them through `mailwoman gazetteer`.
 
-| Command                               | Purpose                                                                                                  |
-| ------------------------------------- | -------------------------------------------------------------------------------------------------------- |
-| `mailwoman gazetteer inspect sync`    | Clone or refresh the WOF repositories from the `mailwoman` forks, one directory each under the root.     |
-| `mailwoman gazetteer build admin`     | Ingest WOF, Overture and GeoNames administrative data, enrich it, build indexes and verify the database. |
-| `mailwoman gazetteer build candidate` | Build the candidate database from administrative and supplementary layers.                               |
-| `mailwoman gazetteer build fts`       | Build SQLite search indexes.                                                                             |
-| `mailwoman gazetteer build fst`       | Build the finite-state name index.                                                                       |
-| `mailwoman gazetteer verify`          | Check a gazetteer database.                                                                              |
+| Command                               | Purpose                                                                                                        |
+| ------------------------------------- | -------------------------------------------------------------------------------------------------------------- |
+| `mailwoman gazetteer inspect sync`    | Clone or refresh the WOF repositories from the `mailwoman` forks, one directory each under the root.           |
+| `mailwoman gazetteer build admin`     | Ingest WOF, Overture and GeoNames administrative data, enrich it, build indexes and verify the database.       |
+| `mailwoman gazetteer build candidate` | Build the candidate database from administrative and supplementary layers.                                     |
+| `mailwoman gazetteer build fts`       | Build SQLite search indexes.                                                                                   |
+| `mailwoman gazetteer build fst`       | Build the FST v7 finite-state name index (full 60 B/place and slim decoder-only 16 B/place with sorted edges). |
+| `mailwoman gazetteer verify`          | Check a gazetteer database.                                                                                    |
 
 Use each command's `--help` for its input paths and options. Builds require the
 source datasets for the selected recipe. `MAILWOMAN_DATA_ROOT` selects the data
@@ -135,7 +135,9 @@ promotion and publication are separate operations. Follow the
 The [layer interface](../../docs/engineering/reference/layer-interface.mdx)
 defines manifests, coverage and data tiers. The
 [POI runbook](../../docs/engineering/reference/poi-layer-runbook.mdx) describes
-the POI build and publication procedure.
+the POI build and publication procedure. The
+[runtime artifacts reference](../../docs/engineering/reference/runtime-artifacts.mdx)
+documents the FST v7 full and slim layouts.
 
 ## Related packages
 

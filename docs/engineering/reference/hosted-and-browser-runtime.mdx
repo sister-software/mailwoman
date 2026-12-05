@@ -1,0 +1,88 @@
+---
+title: Browser runtime and Cloudflare Worker fleet
+description: Architecture of Earth's browser runtime, Service Worker caches, unified address-point reader, and the plain Cloudflare Worker fleet.
+role: reference
+audience: maintainer
+owner: operations
+source-of-truth: packages/earth/lib/config.ts, packages/earth/lib/service-worker.ts, packages/earth/lib/runtime/page-services.ts, packages/resolver-wof-wasm/lib/httpvfs/database.ts, packages/resolver-wof-wasm/lib/httpvfs/fetch-helper.ts, packages/mailwoman/lib/browser-runtime/parser-worker/client.ts, packages/api-worker/wrangler.toml, packages/engine-worker/wrangler.toml, packages/gazetteer-worker/wrangler.toml, packages/tile-worker/wrangler.toml, lib/release-kit/deploy/targets.ts
+tags:
+  - operations
+  - architecture
+---
+
+# Browser runtime and Cloudflare Worker fleet
+
+This page documents how Mailwoman runs in the browser (`@mailwoman/earth` and `mailwoman/browser-runtime`) and across the hosted Cloudflare Worker fleet on `main`. See [Runtime binary artifacts](./runtime-artifacts.mdx) for the `PCB1`, `PSM1`/`GLX1`, slim FST v7, and `MWN1` formats loaded by both runtimes.
+
+## Hosted Cloudflare Worker fleet
+
+All hosted services run as plain Cloudflare Workers registered in `lib/release-kit/deploy/targets.ts` and deployed by `.github/workflows/deploy.yml`. No Cloudflare Container is deployed: switching `mailwoman-engine` to the Rust `wasm32-simd128` kernel (`neural-infer-simd.wasm`) and slim `v12.2.0` artifacts brought the full classifier inside Cloudflare Workers' 128 MiB isolate ceiling with zero `onnxruntime-web` dependency.
+
+```mermaid
+flowchart LR
+    Earth["earth.mailwoman.post (Static Assets PWA)"]
+    API["mailwoman-api (api.mailwoman.post)"]
+    Engine["mailwoman-engine (plain Worker, <=128 MiB)"]
+    Gazetteer["mailwoman-gazetteer (places.mailwoman.post, Smart Placement)"]
+    Tiles["mailwoman-tiles (tiles.mailwoman.post)"]
+    R2Public["R2 mailwoman-public (EU)"]
+    R2Tiles["R2 mailwoman-tiles (EU)"]
+
+    Earth -->|default hosted parse/geocode| API
+    Earth -->|polygons, landmarks, POIs, autocomplete| Gazetteer
+    Earth -->|PMTiles, styles, terrain, 3D| Tiles
+    Earth -. "?geocoder=local" .-> R2Public
+    API -->|API_BACKEND service binding| Engine
+    Engine -->|GAZETTEER service binding| Gazetteer
+    Gazetteer -->|wa-sqlite R2 range reads| R2Public
+    Gazetteer -->|private OSM DBs| R2Tiles
+    Tiles -->|PMTiles & assets only| R2Tiles
+```
+
+### Worker roles and bindings
+
+| Deploy target           | Worker name                                           | Custom domain / binding                                              | Key behavior and limits                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
+| ----------------------- | ----------------------------------------------------- | -------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `api`                   | `mailwoman-api`                                       | `api.mailwoman.post`                                                 | Public Hono entrypoint for `POST /v1/parse`, `POST /v1/geocode`, and `GET /health`. Routes via `API_BACKEND` service binding to `mailwoman-engine` (or `ENGINE_ORIGIN` in local dev). Enforces 64 KiB body cap, 10 s backend deadline, per-IP `LIMITER` (60 req / 60 s), request-location bias from `request.cf`, optional Workers Analytics Engine `ANALYTICS` telemetry (never logging raw address text), and optional HMAC-SHA256 `REQUEST_SIGNING_SECRET` requiring `x-mailwoman-token` on `/v1/*`.                                                                                                                                                                                                                   |
+| `engine`                | `mailwoman-engine`                                    | Private (`API_BACKEND`)                                              | Plain Cloudflare Worker bundling deploy-time compiled `mtf.wasm`, `recognizer.wasm`, and `neural-infer-simd.wasm` (zero `onnxruntime-web`). Loads slim `v12.2.0` artifacts (`model.mwn1`, `locality-surface-lexicon-v7.bin`, `postcode-gb-sectors.bin`, `fst-en-US-slim.bin`). Measured 5,319.12 KiB bundle (1,048.40 KiB gzipped) and 107 ms startup. Resolves places, landmarks (Wikidata and OpenStreetMap), streets, and crossings over the `GAZETTEER` service binding.                                                                                                                                                                                                                                              |
+| `places`                | `mailwoman-gazetteer`                                 | `places.mailwoman.post` and `GAZETTEER` RPC                          | Runs `@journeyapps/wa-sqlite` JSPI over 64 KiB R2 range reads with Smart Placement (`[placement] mode = "smart"`) near the EU buckets, 64-entry prepared-statement LRU (`STATEMENT_CACHE_LIMIT = 64`), per-IP `LIMITER` (120 req / 60 s on public HTTP), version-keyed `caches.default`, and ODbL headers (`X-Data-Attribution`, `Link`, `X-OSM-Release`) on OSM responses. Public routes: `/v1/landmarks`, `/v1/streets`, `/v1/crossings`, `/v1/pois`, `/v1/place/:id/geometry`, `/v1/autocomplete`, `/v1/place-summary`, `/v1/highlights`. Service-binding RPC adds `findPlace`, `findAddressPoint`, and `readStats`. Short-circuits polygon and ancestor lookups for synthetic postcode IDs (`isSyntheticPostcodeID`). |
+| `tiles`                 | `mailwoman-tiles`                                     | `tiles.mailwoman.post`                                               | Serves PMTiles vector/building tiles, TileJSON, MapLibre basemap styles (`/styles/<style>.json`), Terrarium terrain tiles, 3D city/landmark models, and `/geolocate` from `mailwoman-tiles` R2. The legacy `/db/:file` database proxy route is retired. Private OSM SQLite databases in `mailwoman-tiles` are read only through `mailwoman-gazetteer`.                                                                                                                                                                                                                                                                                                                                                                    |
+| `license`               | `mailwoman-license`                                   | `license.mailwoman.post`                                             | Self-service commercial license issuance and Stripe webhook ledger in D1.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
+| `earth`, `moon`, `mars` | `mailwoman-earth`, `mailwoman-moon`, `mailwoman-mars` | `earth.mailwoman.post`, `moon.mailwoman.post`, `mars.mailwoman.post` | Static PWA bundles served by Cloudflare Workers Static Assets with zero Worker compute on asset or navigation requests.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
+
+## Browser runtime architecture (`@mailwoman/earth` and `mailwoman/browser-runtime`)
+
+### Hosted default and local-runtime rollback
+
+Earth's production configuration (`packages/earth/lib/config.ts`) sets `PRODUCTION_CONFIG.geocoderAPIURL = new URL("https://api.mailwoman.post/")`, so production visitors geocode against the hosted Worker fleet without downloading model or gazetteer assets. Two query parameters override that mode:
+
+- `?geocoder=local` selects the in-browser runtime, loading model weights and reading remote SQLite databases from `https://public.mailwoman.post/`.
+- `?geocoder-api=<url>` points Earth at a custom native API origin (for example, local `wrangler dev`).
+- `?runtime=fake` mounts the canned runtime used by Playwright shell smoke tests without network downloads.
+
+### Dedicated Parser Web Worker
+
+When local browser mode runs, classification executes off the main thread in `packages/mailwoman/lib/browser-runtime/parser-worker/` (`worker.ts`, `client.ts`, `protocol.ts`). `ParserWorkerClient` forwards `AssetLoadProgress` events during release loading, runs parse/classify/trace calls over `postMessage`, and preserves serialized `ArtifactLoadError` details across the worker boundary.
+
+### Single multiplexed SQLite range worker and `SharedArrayBuffer` helper
+
+`@mailwoman/resolver-wof-wasm/httpvfs/database` (`openRangeDatabase` and `openWholeDatabase`) multiplexes all open remote SQLite databases by `fileID` through one shared `@sqlite.org/sqlite-wasm` Web Worker (`range-worker.ts`) per staged runtime URL, sharing one 64 MiB chunk LRU (`DEFAULT_CHUNK_CACHE_BYTES = 64 * 1024 * 1024`, 64 KiB chunks). This replaced the earlier design that spawned up to seven separate workers (~448 MiB combined cache budget).
+
+On Earth's `pageScope` (`packages/earth/lib/runtime/page-services.ts`), `CandidateDatabaseService` owns the single `candidate.db` handle, and both `CandidateLookupService` and `GazetteerService` share it without closing it independently.
+
+`packages/earth/public/_headers` and `packages/earth/vite.config.ts` send `Cross-Origin-Opener-Policy: same-origin` and `Cross-Origin-Embedder-Policy: require-corp`. When cross-origin isolated, `range-worker.ts` spawns one nested helper worker (`fetch-helper.ts`, staged as `fetch-helper.js` beside `range-worker.js` by `stageSQLiteRuntimeAssets`) communicating over a `SharedArrayBuffer` with `Atomics.wait` and `Atomics.notify`. The helper executes asynchronous `fetch` range requests so an unexpected HTTP 200 whole-file response is cancelled from its headers before its body is buffered. When a host page isn't cross-origin isolated, `range-worker.ts` falls back to synchronous XHR.
+
+### Service Worker cache bounds
+
+`packages/earth/lib/service-worker.ts` and `packages/earth/vite.config.ts` keep browser storage bounded:
+
+- **Precache:** Excludes lazy 3D, Draco, point-reader, parser-worker, and staged SQLite chunks so the Workbox precache stays bounded (~19 entries / ~4.62 MiB). Excluded `/assets/*` files cache on first use (`MAX_APP_ASSET_ENTRIES = 80`), and `/sqlite/*` uses `StaleWhileRevalidate`.
+- **Range-chunk cache (`mailwoman-db-ranges-v2`):** Bounded to `MAX_RANGE_ENTRIES = 2000` and `MAX_RANGE_BYTES = 64 MiB` with `purgeOnQuotaError: true`. The rename from the legacy unbounded `mailwoman-db-ranges` deletes the old cache on activation. When a release is selected, the page posts a prune message that drops chunks and release files whose dated version segments aren't in `ACTIVE_DATED_VERSIONS`.
+- **Other caches:** `mailwoman-release-assets` (200 entries), `mailwoman-tiles-g1` (6,000 entries, 7-day max age), and `mailwoman-place-summaries` (64 entries).
+
+### Unified async keyed address-point reader
+
+Address-point lookups share one async reader implementation across Node, Earth, and Cloudflare Workers under `packages/resolver-wof-sqlite/lib/address/keys/`:
+
+- `AddressKeyLookup` and `AddressKeyPointLookup` run parameterized queries against any `AddressStatementRunner` (`node:sqlite` in Node, `RangeDatabase` in Earth via `packages/earth/lib/runtime/street-lookups.ts`, or `wa-sqlite` over R2 in `packages/gazetteer-worker/lib/address-points.ts`).
+- `select.ts` selects the matching country/region layer from the address-layer manifest, and `ranking.ts` (`rankAddressKeyHits`) applies the shared publisher, placement, and distance ranking across all three runtimes.

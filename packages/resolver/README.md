@@ -22,7 +22,12 @@ const resolver = createWOFResolver(backend)
 const decorated = await resolver.resolveTree(tree)
 ```
 
-`resolveTree` returns a new tree. Nodes that resolved have `lat`/`lon`, a `placeID`, and `resolver_*` metadata. Nodes that didn't are returned untouched.
+`resolveTree` returns a new tree. Nodes that resolved have `lat`/`lon`, a source-prefixed `placeID` (`wof:<id>` for
+Who's On First records or `<source>:<id>` for registered synthetic ranges via `formatPlaceID` in
+`@mailwoman/core/resolver/synthetic-id-ranges`, including collision-free country-partitioned postcode ranges
+`OVERTURE_POSTAL_ID_BASE` and `GEONAMES_INTL_POSTAL_ID_BASE`), and `resolver_*` metadata. Nodes that didn't are returned
+untouched. Use `parsePlaceID` and `sprIDFromPlaceID` to decode a `placeID` back to its source label and numeric
+`spr_id`.
 
 ## Backend-agnostic on purpose
 

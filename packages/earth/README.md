@@ -2,8 +2,18 @@
 
 Earth is the mailwoman geocoder map, served at `https://earth.mailwoman.post` as an installable PWA on Cloudflare
 Workers Static Assets. The app is static: `wrangler.toml` declares `assets` and no Worker script, so a navigation or
-an asset request never invokes compute. Model and gazetteer artifacts come from `public.mailwoman.post` at run time
-and tiles from `tiles.mailwoman.post`; the range worker and sqlite-wasm runtime files are staged under `public/sqlite/` by the build.
+an asset request never invokes compute.
+
+In production, `PRODUCTION_CONFIG.geocoderAPIURL` (`lib/config.ts`) defaults to the hosted API at
+`https://api.mailwoman.post/`, polygons and place lookups read `places.mailwoman.post`, and tiles load from
+`tiles.mailwoman.post`. Pass `?geocoder=local` to run the full in-browser runtime against `public.mailwoman.post`: a
+dedicated Parser Web Worker (`mailwoman/browser-runtime/parser-worker/`), a single `fileID`-multiplexed
+`@sqlite.org/sqlite-wasm` range worker sharing one 64 MiB chunk LRU (`CandidateDatabaseService` on `pageScope`), and the
+shared async keyed address-point reader (`lib/runtime/street-lookups.ts`). Both `public/_headers` and `vite.config.ts`
+send `Cross-Origin-Opener-Policy: same-origin` and `Cross-Origin-Embedder-Policy: require-corp`, enabling the nested
+`fetch-helper.js` worker (`SharedArrayBuffer` + `Atomics`) for asynchronous byte-range reads with synchronous XHR
+fallback. The range worker, helper script, and sqlite-wasm runtime files are staged under `public/sqlite/` by the
+build. See [`docs/engineering/reference/hosted-and-browser-runtime.mdx`](../../docs/engineering/reference/hosted-and-browser-runtime.mdx).
 
 ## Commands
 
@@ -31,8 +41,10 @@ and confirm that the hash of `dist/assets/index-*.js` changed before trusting a 
 ## Routes
 
 `/` is the geocoder, `/debug` the same page with the decode-path drawer open, `/trace` the live model visualizer.
-`?q=<address>` pre-fills the query on all three, and `?runtime=fake` mounts the canned runtime the shell smoke uses,
-with no model download. Cloudflare's SPA fallback serves `index.html` for each, and the app reads `location.pathname`.
+`?q=<address>` pre-fills the query on all three. `?geocoder=local` switches from the default hosted API
+(`https://api.mailwoman.post/`) to the in-browser runtime, `?geocoder-api=<url>` points at a custom native API origin,
+and `?runtime=fake` mounts the canned runtime the shell smoke uses, with no model download. Cloudflare's SPA fallback
+serves `index.html` for each, and the app reads `location.pathname`.
 
 ## Layout
 
@@ -47,7 +59,9 @@ with no model download. Cloudflare's SPA fallback serves `index.html` for each, 
 - `lib/panels/`: the host chrome around `@mailwoman/react/map`'s geocoder (the compare panel, the controls, the
   drawer, the map controls, the layer toggle, the feature inspector, the version compare).
 - `lib/explorers/`: the model visualizer and its live wrapper for `/trace`.
-- `lib/service-worker.ts`: the precache and the range-chunk cache for the byte-range databases.
+- `lib/service-worker.ts`: bounded Workbox precache (excluding lazy 3D, parser-worker, and SQLite runtime chunks, ~19
+  entries / ~4.62 MiB) and bounded `mailwoman-db-ranges-v2` byte-range cache (2,000 entries / 64 MiB with dated-version
+  pruning on release selection).
 - `test/browser/`: the Playwright suite; `test/e2e/`: its fixtures.
 
 ## Deployment

@@ -95,6 +95,12 @@ Use repository skills for procedures rather than copying their steps into this f
   taxonomy. Read it before changing the decoder, a prior, or phrase cohesion.
 - `docs/engineering/reference/layer-interface.mdx` defines spatial-layer manifests, coverage, data
   tiers, and the meaning of zero coverage.
+- `docs/engineering/reference/hosted-and-browser-runtime.mdx` documents Earth's browser runtime (hosted default with
+  `?geocoder=local` rollback, multiplexed SQLite range worker, `SharedArrayBuffer` helper, Parser Web Worker, Service
+  Worker cache bounds, and the unified async address-point reader) and the plain Cloudflare Worker fleet (`mailwoman-api`,
+  `mailwoman-engine`, `mailwoman-gazetteer`, `mailwoman-tiles`).
+- `docs/engineering/reference/runtime-artifacts.mdx` defines the compact binary runtime formats (`PCB1`, `PSM1`/`GLX1`,
+  slim FST v7, `MWN1`) and the Rust `wasm32-simd128` neural inference kernel (`neural-infer-simd.wasm`).
 - `docs/engineering/reference/poi-layer-runbook.mdx` covers the POI database build and publish path.
 - `docs/engineering/reference/coverage-overlay.mdx` covers the demo coverage overlay.
 - `RELEASING.md` and the `mailwoman-release` skill govern releases.

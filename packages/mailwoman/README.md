@@ -152,11 +152,12 @@ await parser.parse("350 5TH AVE, NEW YORK, NY 10118", {
 
 ## Geocode addresses
 
-Resolution turns parsed components into a Who's On First place ID and coordinate. It needs a
-gazetteer SQLite database — build one with `mailwoman gazetteer build admin` +
-`mailwoman gazetteer build fts`, or point at a prebuilt database. The resolver is
-administrative/postcode-level rather than rooftop: it returns place centroids (locality, region,
-postcode) rather than delivery-point coordinates.
+Resolution turns parsed components into a source-prefixed `placeID` (`wof:<id>` for Who's On First records, or
+`<source>:<id>` for synthetic ranges via `formatPlaceID` in `@mailwoman/core/resolver/synthetic-id-ranges`) and a
+coordinate. It needs a gazetteer SQLite database — pull one with `mailwoman data pull candidate` or build one with
+`mailwoman gazetteer build admin` + `mailwoman gazetteer build fts`. Administrative and postcode resolution returns
+place centroids, and installed address-point or interpolation layers (`@mailwoman/resolver-wof-sqlite/address/keys/`)
+resolve delivery-point and interpolated street coordinates.
 
 ```sh
 # CLI — resolve while parsing, or geocode directly
@@ -164,13 +165,14 @@ mailwoman parse "350 5th Ave, New York, NY 10118" --resolve --resolve-db ./wof.s
 mailwoman geocode "1600 Amphitheatre Pkwy, Mountain View, CA 94043"
 ```
 
-Programmatically, build a `WOFSQLitePlaceLookup` backend (from
-`@mailwoman/resolver-wof-sqlite`), pass it to `createWOFResolver` (from `@mailwoman/resolver`),
-and hand the resolver to `createRuntimePipeline({ classifier, resolver })` from
-`mailwoman/engine/runtime-pipeline`. The resolved
-`result.tree` roots then have a `wof:id` and coordinate. See
-[Data and locales](https://mailwoman.post/docs/reference/data-and-locales)
-for database prerequisites and installation checks.
+Programmatically, build a `WOFSQLitePlaceLookup` backend (from `@mailwoman/resolver-wof-sqlite`), pass it to
+`createWOFResolver` (from `@mailwoman/resolver`), and hand the resolver to
+`createRuntimePipeline({ classifier, resolver })` from `mailwoman/engine/runtime-pipeline`. The resolved
+`result.tree` roots then hold a `placeID` and coordinate. For browser and Worker hosts, `mailwoman/browser-runtime`
+provides release asset loading (`loadReleaseAssets`, supporting `model.mwn1`, `GLX1` binary lexicons, GB sector
+postcodes, and slim v7 FSTs) and the off-main-thread Parser Web Worker (`mailwoman/browser-runtime/parser-worker/`).
+See [Data and locales](https://mailwoman.post/docs/reference/data-and-locales) for database prerequisites and
+installation checks.
 
 ### Which place the coordinate comes from
 
@@ -201,26 +203,26 @@ package is the umbrella that wires them together as a single `npm install`.
 
 ## Packages
 
-| Package                           | Role                                               |
-| --------------------------------- | -------------------------------------------------- |
-| `mailwoman`                       | CLI + `AddressParser` (you're here)                |
-| `@mailwoman/core`                 | Types, pipeline coordinator, decoder, dictionaries |
-| `@mailwoman/neural`               | SentencePiece tokenizer + ONNX runtime             |
-| `@mailwoman/neural-weights-en-us` | Trained model bundle (en-US)                       |
-| `@mailwoman/neural-weights-fr-fr` | Trained model bundle (fr-FR)                       |
-| `@mailwoman/normalize`            | Stage 1: input preprocessing                       |
-| `@mailwoman/recognizer`           | Stage 1.5: structural evidence engine              |
-| `@mailwoman/locale-hint`          | Stage 2: locale detection                          |
-| `@mailwoman/kind-classifier`      | Stage 2.5: query kind classification               |
-| `@mailwoman/phrase-grouper`       | Stage 2.7: phrase boundary discovery               |
-| `@mailwoman/codex`                | Postal reference data                              |
-| `@mailwoman/corpus`               | Corpus training pipeline                           |
-| `@mailwoman/spatial`              | Spatial utilities                                  |
-| `@mailwoman/formatter`            | Address formatting + match key                     |
-| `@mailwoman/record`               | Record schema + normalizers                        |
-| `@mailwoman/match`                | Block → score → cluster matcher                    |
-| `@mailwoman/address-id`           | Stable address primary key                         |
-| `@mailwoman/entity-resolution`    | Entity resolution application                      |
+| Package                           | Role                                                                        |
+| --------------------------------- | --------------------------------------------------------------------------- |
+| `mailwoman`                       | CLI + `AddressParser` (you're here)                                         |
+| `@mailwoman/core`                 | Types, pipeline coordinator, decoder, dictionaries                          |
+| `@mailwoman/neural`               | SentencePiece tokenizer, ONNX Runtime (Node), and Rust WASM (`MWN1`) kernel |
+| `@mailwoman/neural-weights-en-us` | Trained model bundle (en-US)                                                |
+| `@mailwoman/neural-weights-fr-fr` | Trained model bundle (fr-FR)                                                |
+| `@mailwoman/normalize`            | Stage 1: input preprocessing                                                |
+| `@mailwoman/recognizer`           | Stage 1.5: structural evidence engine                                       |
+| `@mailwoman/locale-hint`          | Stage 2: locale detection                                                   |
+| `@mailwoman/kind-classifier`      | Stage 2.5: query kind classification                                        |
+| `@mailwoman/phrase-grouper`       | Stage 2.7: phrase boundary discovery                                        |
+| `@mailwoman/codex`                | Postal reference data                                                       |
+| `@mailwoman/corpus`               | Corpus training pipeline                                                    |
+| `@mailwoman/spatial`              | Spatial utilities                                                           |
+| `@mailwoman/formatter`            | Address formatting + match key                                              |
+| `@mailwoman/record`               | Record schema + normalizers                                                 |
+| `@mailwoman/match`                | Block → score → cluster matcher                                             |
+| `@mailwoman/address-id`           | Stable address primary key                                                  |
+| `@mailwoman/entity-resolution`    | Entity resolution application                                               |
 
 ## Related
 

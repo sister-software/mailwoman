@@ -42,11 +42,14 @@ cannot read TileJSON, such as QGIS, needs only this URL. In QGIS, add a generic 
 
 [`wrangler.toml`](wrangler.toml) declares these bindings:
 
-| Configuration key        | Meaning                                              |
-| ------------------------ | ---------------------------------------------------- |
-| `MAILWOMAN_TILES_BUCKET` | R2 bucket containing PMTiles and database artifacts. |
-| `PMTILES_PATH`           | Prefix for PMTiles keys, currently `tiles`.          |
-| `main`                   | Compiled Worker entry, `./out/_worker.js`.           |
+| Configuration key        | Meaning                                                      |
+| ------------------------ | ------------------------------------------------------------ |
+| `MAILWOMAN_TILES_BUCKET` | R2 bucket containing PMTiles, 3D models, and basemap assets. |
+| `PMTILES_PATH`           | Prefix for PMTiles keys, currently `tiles`.                  |
+| `main`                   | Compiled Worker entry, `./out/_worker.js`.                   |
+
+The legacy `/db/:file` database proxy route is retired. Private OpenStreetMap SQLite databases stored in the same
+`mailwoman-tiles` bucket sit outside this Worker's served prefixes and are read only through `@mailwoman/gazetteer-worker`.
 
 The configured Worker name is `mailwoman-tiles`, and its configured custom
 domain is `tiles.mailwoman.post`. These values come from the checked-in
@@ -68,7 +71,7 @@ yarn workspace @mailwoman/tile-worker exec wrangler dev
 ```
 
 Provide the R2 objects needed by the routes you exercise. A Worker that starts
-successfully can still lack a requested archive or database.
+successfully can still lack a requested archive.
 
 Run the package tests from the repository root:
 
@@ -90,8 +93,8 @@ and applies its Wrangler configuration:
 yarn workspace @mailwoman/tile-worker exec wrangler deploy
 ```
 
-Upload map and database artifacts separately. The deployment command publishes
-the Worker code and configuration. Build data artifacts through their owning packages.
+Upload PMTiles and 3D model artifacts separately. The deployment command publishes
+the Worker code and configuration. Build tile artifacts through their owning packages.
 
 ## License
 

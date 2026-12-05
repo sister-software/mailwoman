@@ -1,0 +1,64 @@
+---
+title: Runtime binary artifacts and Rust WASM inference kernel
+description: Wire layouts, readers, and measured sizes for PCB1, PSM1/GLX1, slim FST v7, MWN1, and neural-infer-simd.wasm.
+role: reference
+audience: maintainer
+owner: model
+source-of-truth: packages/postcode/lib/binary-resolver.ts, packages/postcode/lib/range-binary-resolver.ts, packages/neural/lib/latn/packed-string-map.ts, packages/neural/lib/channels/gazetteer-inference.ts, packages/resolver-wof-sqlite/lib/fst/format.ts, packages/neural/lib/mwn1/format.ts, packages/neural/lib/web/wasm-runner.ts
+tags:
+  - model
+  - operations
+---
+
+# Runtime binary artifacts and Rust WASM inference kernel
+
+This page documents the compact binary lookup tables and custom WebAssembly neural kernel that run on `main` across browsers and Cloudflare Workers. These formats let `mailwoman-engine` load the full `v12.2.0` parse stack inside Cloudflare Workers' 128 MiB isolate ceiling without `onnxruntime-web` or Cloudflare Containers, and remove multi-megabyte JSON parse peaks in browser tabs.
+
+## Artifact overview (`v12.2.0`)
+
+| Artifact                          | Format                                                  |                     Wire size |                                      Resident memory | Modules                                                                                          |
+| --------------------------------- | ------------------------------------------------------- | ----------------------------: | ---------------------------------------------------: | ------------------------------------------------------------------------------------------------ |
+| `postcode-gb-sectors.bin`         | `PCB1` (sector-aggregated)                              |    126.1 KiB (12,915 records) |                 Buffer only (in-place binary search) | `@mailwoman/postcode/binary-resolver`, `@mailwoman/postcode/range-binary-resolver`               |
+| `postcode-gb.bin`                 | `PCB1` (full unit codes)                                | 20.03 MiB (1,749,839 records) |  Buffer only, or ~6 KiB pivots via byte-range reader | `@mailwoman/postcode/binary-resolver`, `@mailwoman/postcode/range-binary-resolver`               |
+| `locality-surface-lexicon-v7.bin` | `GLX1` wrapping `PSM1`                                  |   10.23 MiB (392,653 entries) | Zero-copy typed-array views (~10 MiB, ~0.57 ms load) | `@mailwoman/neural/latn/packed-string-map`, `@mailwoman/neural/channels/gazetteer-inference`     |
+| `fst-en-US-slim.bin`              | FST v7 (`HEADER_FLAG_SLIM \| HEADER_FLAG_SORTED_EDGES`) |                     12.51 MiB |                      Buffer only (0 B auxiliary RAM) | `@mailwoman/resolver-wof-sqlite/fst/format`, `@mailwoman/resolver-wof-sqlite/fst/binary-matcher` |
+| `fst-en-US.bin`                   | FST v6/v7 full                                          |                     24.37 MiB |                                   ~34.8 MiB RAM (v6) | `@mailwoman/resolver-wof-sqlite/fst/format`, `@mailwoman/resolver-wof-sqlite/fst/serialize`      |
+| `model.mwn1`                      | `MWN1` v1 (16-byte-aligned int8 weights)                |                     21.78 MiB |          25.31 MiB linear WASM memory (0 MiB growth) | `@mailwoman/neural/mwn1/format`, `@mailwoman/neural/web/wasm-runner`                             |
+| `neural-infer-simd.wasm`          | Rust `wasm32-simd128` kernel                            |            85,608 B (83.6 KB) |               Shared with `model.mwn1` linear memory | `packages/neural/crates/neural-infer`, `@mailwoman/neural/wasm/source`                           |
+
+Scalar fallback `neural-infer.wasm` occupies 80,251 bytes and loads automatically on hosts without WebAssembly SIMD128 validation.
+
+## `PCB1` postcode binaries
+
+`@mailwoman/postcode/binary-resolver` reads and writes `PCB1` (magic `0x31_42_43_50`). The header holds the record count, a 1-byte country count, a table of 2-byte ISO country codes, and a 1-byte fixed `keyWidth` (at most `PCB1_MAX_HEADER_BYTES = 520` bytes). Sorted fixed-width records follow immediately, each consisting of a zero-padded 7-bit ASCII key plus a 5-byte tail encoding the country index and quantized `(lat, lon)`.
+
+- **In-place binary search:** `PostcodeBinaryLookup` searches the sorted records directly over the `Uint8Array` using `comparePCB1Key` and `decodePCB1Place`. It constructs no eager JavaScript hash table on load, saving ~16 MiB of heap on large postcode tables.
+- **GB sector aggregation:** `gbSectorKey` strips the 2-letter unit suffix from a Great Britain unit postcode, and `aggregateGBSectorEntries` writes a sector-level `PCB1` file. For `v12.2.0`, `postcode-gb-sectors.bin` holds 12,915 sector records in 126.1 KiB compared with 1,749,839 full unit records in 20.03 MiB (`postcode-gb.bin`).
+- **Byte-range lookup:** `RangePostcodeBinaryLookup` in `@mailwoman/postcode/range-binary-resolver` reads the `PCB1` header once and executes windowed binary search over any `PostcodeByteRangeReader` (such as `httpPostcodeRangeReader` over HTTP `Range` requests or Cloudflare R2 range reads). Default tuning uses `DEFAULT_RANGE_WINDOW_BYTES = 65_536` (64 KiB) and retains up to `DEFAULT_MAX_CACHED_PIVOTS = 512` search pivots (~6 KiB RAM).
+
+## `PSM1` and `GLX1` binary lexicons
+
+Evidence lexicons for the Latin SentencePiece family (`anchor`, `country-surface`, `street-type`, and `locality-surface`) ship as `GLX1` binary envelopes wrapping `PSM1` tables instead of requiring `JSON.parse` over large JSON maps.
+
+- **`PSM1` (`PackedStringMap` in `@mailwoman/neural/latn/packed-string-map`):** A 32-byte little-endian header (`PSM1_MAGIC = 0x31_4d_53_50`, `PSM1_VERSION = 1`) followed by four 4-byte-aligned sections: concatenated UTF-8 key bytes, key offsets, a value array (1-byte `Uint8Array` when all values fit in `0..255`, otherwise 4-byte `Int32Array`), and a power-of-two open-addressing FNV-1a slot table. On little-endian hosts, loading creates zero-copy typed-array views over the underlying buffer.
+- **`GLX1` (`@mailwoman/neural/channels/gazetteer-inference`):** A 20-byte header (`GLX1_MAGIC = 0x31_58_4c_47`, `GLX1_VERSION = 1`) followed by compact metadata (`featureDim`, `slots`, `bits`, `maxNgram`, `digitGuard`) and the `entries` and `codeEntries` `PSM1` payloads. `locality-surface-lexicon-v7.bin` (10.23 MiB, 392,653 entries) loads in ~0.57 ms with zero `JSON.parse` allocation peak.
+
+## FST v7 and slim decoder layout
+
+`@mailwoman/resolver-wof-sqlite/fst/format` defines `FST_FORMAT_VERSION = 7` (magic `FST\0`, 32-byte header). Earlier archival documents under `docs/records/` cite 5.6 MB to 9 MB prototypes. The full `v12.2.0` `fst-en-US.bin` (v6) occupies 24.37 MiB on the wire and ~34.8 MiB in memory with 60-byte place entries (`VERSION_TWO_SCORE_SPLIT = 5`) and an `f64` ID table (`VERSION_ID_TABLE = 6`).
+
+Format v7 adds two header flags for decoder-only runtime use:
+
+- **`HEADER_FLAG_SLIM = 2`:** Stores `SLIM_PLACE_ENTRY_SIZE = 16` bytes per place instead of 60 bytes. It omits `lat`, `lon`, `encyclopedic`, and the fixed 8-slot parent chain, keeping only the fields the decoder prior reads plus a sparse parent table for places sharing a state with a `region`.
+- **`HEADER_FLAG_SORTED_EDGES = 4`:** Sorts each state's outgoing edges in UTF-8 byte order so `BinaryFSTMatcher` binary-searches edges directly in the buffer with zero auxiliary hash tables.
+
+The slim `v12.2.0` artifact `fst-en-US-slim.bin` measures 12.51 MiB on the wire with 0 B of auxiliary heap memory. Full FST files remain used for offline place-name autocomplete (`mailwoman autocomplete`) where display names and full place metadata are needed.
+
+## `MWN1` weights and the Rust `wasm32-simd128` kernel
+
+Browsers and Cloudflare Workers can run int8 neural inference without bundling `onnxruntime-web` (~15 MiB `.wasm` + `.mjs`) by loading `model.mwn1` into `WebNeuralWASMRunner`.
+
+- **`MWN1` container (`@mailwoman/neural/mwn1/format`):** A flat, 16-byte-aligned binary file (`MWN1_MAGIC = "MWN1"`, `MWN1_VERSION = 1`) containing a 224-byte header and model configuration block (`MWN1_HEADER_AND_CONFIG_BYTES`), a tensor directory of 48-byte entries (`MWN1_TENSOR_ENTRY_BYTES`) keyed by `MWN1TensorID`, and aligned tensor payloads (`F32`, `I8`, `U8`, `I32`). It declares all 7 soft-feed channels in `mtf_channels::encoder::CHANNEL_NAMES` order (`anchor`, `gazetteer`, `country`, `street_type`, `locality_surface`, `code_unit`, `route`) and model feature flags (`MWN1Flag`). For `v12.2.0`, `model.mwn1` is 21.78 MiB.
+- **Rust kernel (`packages/neural/crates/neural-infer`):** Compiles to `packages/neural/wasm/neural-infer-simd.wasm` (85,608 bytes / 83.6 KB, `wasm32-simd128`) and scalar fallback `neural-infer.wasm` (80,251 bytes). It loads `model.mwn1` into 25.31 MiB of linear WebAssembly memory with 0 MiB growth during inference.
+- **TypeScript runner and `workerd` module entry:** `WebNeuralWASMRunner` (`@mailwoman/neural/web/wasm-runner`) implements the `NeuralRunner` interface (`inferByteStem`, `diagnostics`, `inputNames`, `release`). Under Node and browsers, `@mailwoman/neural/wasm/source` decodes the embedded SIMD or scalar binary. Under Cloudflare Workers (`workerd` export condition), `source.workerd.ts` statically imports `neural-infer-simd.wasm` as a deploy-time compiled `WebAssembly.Module` and keeps the embedded byte arrays out of Worker bundles.
+- **Release-loader switches:** `loadReleaseAssets` in `packages/mailwoman/lib/browser-runtime/load-assets.ts` accepts `preferPackedModel`, `preferBinaryLexicons`, `preferGBSectorPostcodes`, `preferSlimFST`, and `neuralWASMModule`. `mailwoman-engine` enables all four slim-artifact preferences by default.

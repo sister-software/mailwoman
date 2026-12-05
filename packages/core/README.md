@@ -103,7 +103,7 @@ build stops with an error naming its OpenAddresses cache when that directory is 
 
 - [`mailwoman`](../mailwoman) — the user-facing CLI + `AddressParser`
 - [`@mailwoman/normalize`](../normalize) — Stage 1 of the pipeline
-- [`@mailwoman/neural`](../neural) — neural classifier (ONNX runtime)
+- [`@mailwoman/neural`](../neural) — neural classifier (ONNX Runtime in Node, Rust WASM `MWN1` kernel in browsers and Workers)
 - [What Mailwoman Is](https://mailwoman.post/product)
 - [Staged Pipeline Interface](https://github.com/sister-software/mailwoman/blob/main/docs/records/plan/reference/STAGES.mdx)
 
