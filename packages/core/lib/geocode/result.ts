@@ -403,11 +403,11 @@ export const OPENSTREETMAP_CREDIT = "© OpenStreetMap contributors, ODbL 1.0, ht
 /**
  * Whether a row's provenance stamp identifies an OpenStreetMap-derived row.
  *
- * `@mailwoman/osm` stamps every row it builds `openstreetmap:<cc>`, and a row the
- * street-recovery pass placed `openstreetmap:<cc>#recovered`, so the prefix decides.
+ * `@mailwoman/osm` stamps every row `openstreetmap:<cc>` or `openstreetmap:<cc>#recovered`.
+ * Worker street and landmark layers report `openstreetmap`.
  */
 export function isOpenStreetMapSource(source: string | null | undefined): boolean {
-	return typeof source === "string" && source.startsWith("openstreetmap:")
+	return typeof source === "string" && (source === "openstreetmap" || source.startsWith("openstreetmap:"))
 }
 
 /**

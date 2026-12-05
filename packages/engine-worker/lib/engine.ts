@@ -11,9 +11,10 @@
 
 import type { MailwomanAPIEngine } from "@mailwoman/api/engine"
 import { type AddressNode, type AddressTree, decodeAsTuples, decodeAsXML, walkNodes } from "@mailwoman/core/decoder"
-import type { AddressPointHit, ResolveOpts } from "@mailwoman/core/resolver"
+import type { SourceCorroboration } from "@mailwoman/core/geocode"
+import type { ResolveOpts } from "@mailwoman/core/resolver"
 import { OutcomeRefusal, OutcomeRequestError } from "@mailwoman/core/resolver/outcome"
-import type { AddressPointWorkerQuery } from "@mailwoman/gazetteer-worker/address-points"
+import type { AddressPointWorkerHit, AddressPointWorkerQuery } from "@mailwoman/gazetteer-worker/address-points"
 import { subdivisionOfResolvedTree } from "@mailwoman/resolver-wof-sqlite/address/keys/select"
 import {
 	CandidateResolverBackend,
@@ -60,7 +61,7 @@ export interface EngineDataVersions {
  * Exact address-point RPC surface provided by `mailwoman-gazetteer`.
  */
 export interface EngineAddressPointLookup {
-	find(query: AddressPointWorkerQuery): Promise<AddressPointHit | null>
+	find(query: AddressPointWorkerQuery): Promise<AddressPointWorkerHit | null>
 }
 
 /**
@@ -143,15 +144,16 @@ function hasStreetResolution(roots: readonly AddressNode[]): boolean {
 
 async function applyWorkerAddressPointLookup(
 	resolved: AddressTree,
-	addressPointLookup: EngineAddressPointLookup
-): Promise<void> {
-	if (hasStreetResolution(resolved.roots)) return
+	addressPointLookup: EngineAddressPointLookup,
+	sourceOrder?: SourceOrder
+): Promise<SourceCorroboration | null> {
+	if (hasStreetResolution(resolved.roots)) return null
 
-	if (!streetNumberPairs(resolved.roots).length) return
+	if (!streetNumberPairs(resolved.roots).length) return null
 
 	const country = resolvedCountryOf(resolved)
 
-	if (!country) return
+	if (!country) return null
 
 	const subdivision = subdivisionOfResolvedTree(resolved.roots)
 	const { postcodePoint } = statedStreetScope(resolved.roots)
@@ -166,15 +168,27 @@ async function applyWorkerAddressPointLookup(
 			? { lat: resolvedRegion.lat, lon: resolvedRegion.lon }
 			: null)
 
+	let matchedCorroboration: SourceCorroboration | null = null
+
 	await applyAddressPoint(resolved.roots, {
-		find: (query) =>
-			addressPointLookup.find({
+		find: async (query) => {
+			const hit = await addressPointLookup.find({
 				...query,
 				country,
 				...(subdivision ? { subdivision } : {}),
 				...(!query.near && fallbackNear ? { near: fallbackNear } : {}),
-			}),
+				...(sourceOrder ? { sourceOrder } : {}),
+			})
+
+			if (hit?.corroboration) {
+				matchedCorroboration = hit.corroboration
+			}
+
+			return hit
+		},
 	})
+
+	return matchedCorroboration
 }
 
 async function applyWorkerStreetLookup(
@@ -348,8 +362,10 @@ export function createEngineWorkerEngine({
 				...(init.parent ? { parentPlace: { id: init.parent.id, source: "caller", strength: init.parent.scope } } : {}),
 			})
 
+			let addressCorroboration: SourceCorroboration | null = null
+
 			if (addressPointLookup) {
-				await applyWorkerAddressPointLookup(resolved, addressPointLookup)
+				addressCorroboration = await applyWorkerAddressPointLookup(resolved, addressPointLookup, sourceOrder)
 			}
 
 			if (streetLookup) {
@@ -360,7 +376,13 @@ export function createEngineWorkerEngine({
 				}
 			}
 
-			return { ...extractGeocodeResult(address, resolved), tree: init.includeTree ? tree : null }
+			const extracted = extractGeocodeResult(address, resolved)
+
+			if (addressCorroboration && extracted.resolution_tier === "address_point" && !extracted.corroboration) {
+				extracted.corroboration = addressCorroboration
+			}
+
+			return { ...extracted, tree: init.includeTree ? tree : null }
 		},
 
 		health: async () => ({

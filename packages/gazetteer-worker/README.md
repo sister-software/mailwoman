@@ -7,8 +7,12 @@ the 128 MB Worker memory limit. #2839 records the measurements.
 The Worker's default export is a `WorkerEntrypoint`. A caller binds it as a service and calls its methods over RPC
 without passing through HTTP rate limiting:
 
-- `findAddressPoint(query)` answers one exact address-point lookup from the country's address-layer manifest in R2 via
-  the shared `@mailwoman/resolver-wof-sqlite/address/keys/` reader (`lib/address-points.ts`).
+- `findAddressPoint(query)` answers one exact address-point lookup across permissive layers in `PUBLIC_BUCKET`
+  (`mailwoman/addresses/<cc>/<version>/...`) and OpenStreetMap rooftop layers in `OSM_PLACES_BUCKET`
+  (`osm-planet/${OSM_RELEASE}/address/<cc>/...`) via the shared `@mailwoman/resolver-wof-sqlite/address/keys/` reader
+  (`lib/address-points.ts`), honoring `#3515` `sourceOrder` (`registers-first`, `osm-first`, `osm-first-strict`) and
+  corroboration. Under `registers-first`, permissive hits incur zero `OSM_PLACES_BUCKET` reads, and countries lacking a
+  permissive layer fall through to `OSM_PLACES_BUCKET`.
 - `findPlace(query)` answers one query with the candidates of the browser resolver's `WOFCandidateTableLookup`,
   the lookup Earth's local mode runs. The query and the candidates have the shape `MailwomanLookupLike` declares in
   `@mailwoman/resolver-wof-wasm/browser-cascade`, so a caller passes the binding to `runCascade` as its lookup.
@@ -37,10 +41,12 @@ near the EU R2 buckets and disables the `workers.dev` route. The `places` target
 
 ## Where the layers live
 
-`candidate.db`, `wof-polygons.db`, Wikidata `landmarks.db`, and permissive Great Britain `OS Open Roads` `streets.db`
-stay in the `mailwoman-public` bucket. OpenStreetMap artifacts (`places-osm.db`, `poi-osm.db`, and global `streets.db`)
-are keyed by `OSM_RELEASE` and stay in the `mailwoman-tiles` bucket at keys outside the prefixes the tile Worker
-serves, so this Worker's bounded, rate-limited lookups are the one way to read them.
+`candidate.db`, `wof-polygons.db`, Wikidata `landmarks.db`, permissive country address-point layers, and permissive
+Great Britain `OS Open Roads` `streets.db` stay in the `mailwoman-public` bucket. OpenStreetMap artifacts
+(`places-osm.db`, `poi-osm.db`, global `streets.db`, and per-country keyed address-point layers under
+`osm-planet/${OSM_RELEASE}/address/<cc>/`) are keyed by `OSM_RELEASE` and stay in the `mailwoman-tiles` bucket at keys
+outside the prefixes the tile Worker serves, so this Worker's bounded, rate-limited lookups are the one way to read
+them.
 
 ## How it reads the databases
 

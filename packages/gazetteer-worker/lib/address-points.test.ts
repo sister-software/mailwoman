@@ -1,9 +1,15 @@
 // SPDX-FileCopyrightText: Teffen Ellis and Mailwoman contributors
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
+import { CORROBORATION_STATUS } from "@mailwoman/core/geocode"
 import { parseJSONStrict, stringifyJSON } from "@mailwoman/core/values/json"
 import { env, exports } from "cloudflare:workers"
-import { ADDRESS_LAYER_VERSIONS } from "mailwoman/browser-runtime/resources"
+import {
+	ADDRESS_LAYER_VERSIONS,
+	OSM_RELEASE,
+	osmAddressLayerManifestKey,
+	osmAddressLayerObjectKey,
+} from "mailwoman/browser-runtime/resources"
 import { beforeAll, describe, expect, test } from "vitest"
 
 const bytes = (base64: string) => Uint8Array.from(atob(base64), (character) => character.charCodeAt(0))
@@ -31,6 +37,60 @@ beforeAll(async () => {
 	await env.PUBLIC_BUCKET.put(`mailwoman/addresses/us/${US_VERSION}/manifest.json`, stringifyJSON(manifest))
 	await env.PUBLIC_BUCKET.put(`mailwoman/${LOOKUP_PATH}`, bytes(env.ADDRESS_LOOKUP_FIXTURE_BASE64))
 	await env.PUBLIC_BUCKET.put(`mailwoman/${DETAIL_PATH}`, bytes(env.ADDRESS_DETAIL_FIXTURE_BASE64))
+
+	const deManifest = {
+		country: "DE",
+		version: OSM_RELEASE,
+		splitRows: 100_000_000,
+		regions: [
+			{
+				region: "de",
+				subdivision: null,
+				records: 2,
+				lookup: { path: "de/lookup.db", bytes: 0, sha256: "test" },
+				detail: { path: "de/detail.db", bytes: 0, sha256: "test" },
+			},
+		],
+	}
+
+	await env.OSM_PLACES_BUCKET.put(osmAddressLayerManifestKey("DE", OSM_RELEASE), stringifyJSON(deManifest))
+
+	await env.OSM_PLACES_BUCKET.put(
+		osmAddressLayerObjectKey("de/lookup.db", OSM_RELEASE),
+		bytes(env.OSM_DE_ADDRESS_LOOKUP_FIXTURE_BASE64)
+	)
+
+	await env.OSM_PLACES_BUCKET.put(
+		osmAddressLayerObjectKey("de/detail.db", OSM_RELEASE),
+		bytes(env.OSM_DE_ADDRESS_DETAIL_FIXTURE_BASE64)
+	)
+
+	const usOSMManifest = {
+		country: "US",
+		version: OSM_RELEASE,
+		splitRows: 100_000_000,
+		regions: [
+			{
+				region: "us",
+				subdivision: null,
+				records: 2,
+				lookup: { path: "us/lookup.db", bytes: 0, sha256: "test" },
+				detail: { path: "us/detail.db", bytes: 0, sha256: "test" },
+			},
+		],
+	}
+
+	await env.OSM_PLACES_BUCKET.put(osmAddressLayerManifestKey("US", OSM_RELEASE), stringifyJSON(usOSMManifest))
+
+	await env.OSM_PLACES_BUCKET.put(
+		osmAddressLayerObjectKey("us/lookup.db", OSM_RELEASE),
+		bytes(env.OSM_US_ADDRESS_LOOKUP_FIXTURE_BASE64)
+	)
+
+	await env.OSM_PLACES_BUCKET.put(
+		osmAddressLayerObjectKey("us/detail.db", OSM_RELEASE),
+		bytes(env.OSM_US_ADDRESS_DETAIL_FIXTURE_BASE64)
+	)
 })
 
 describe("GazetteerWorker.findAddressPoint over R2Database", () => {
@@ -93,5 +153,126 @@ describe("GazetteerWorker.findAddressPoint over R2Database", () => {
 				bbox: null,
 			})
 		).resolves.toBeNull()
+	})
+
+	test("falls through to OSM_PLACES_BUCKET for countries lacking permissive layers via postcode and key_place", async () => {
+		const byPostcode = await exports.default.findAddressPoint({
+			country: "DE",
+			street: "Friedrichstraße",
+			number: "100",
+			postcode: "10117",
+			locality: "Berlin",
+			bbox: null,
+		})
+
+		expect(byPostcode).toMatchObject({
+			lat: 52.5208,
+			lon: 13.3883,
+			source: "openstreetmap:de",
+			release: OSM_RELEASE,
+		})
+
+		expect(byPostcode?.corroboration).toBeUndefined()
+
+		// A point without addr:postcode or addr:city answers through key_place using resolved WOF placeIDs.
+		const byPlaceID = await exports.default.findAddressPoint({
+			country: "DE",
+			street: "Pariser Platz",
+			number: "1",
+			placeIDs: [101_748_779],
+			bbox: null,
+		})
+
+		expect(byPlaceID).toMatchObject({
+			lat: 52.5163,
+			lon: 13.3777,
+			source: "openstreetmap:de",
+			release: OSM_RELEASE,
+		})
+	})
+
+	test("honors sourceOrder and corroboration across PUBLIC_BUCKET and OSM_PLACES_BUCKET", async () => {
+		const corroborated = await exports.default.findAddressPoint({
+			country: "US",
+			subdivision: "US-WI",
+			street: "11th Ave",
+			number: "1140",
+			postcode: "54304",
+			locality: "Green Bay",
+			corroborate: true,
+			bbox: null,
+		})
+
+		expect(corroborated).toMatchObject({
+			source: "usgov-nad",
+			lat: 44.5042,
+			lon: -88.0468,
+			corroboration: {
+				status: CORROBORATION_STATUS.Corroborated,
+				primary: { source: { source: "usgov-nad" }, epistemic_status: "designated" },
+				secondary: { source: { source: "openstreetmap:us", release: OSM_RELEASE }, epistemic_status: "observed" },
+			},
+		})
+
+		const disputedOSMFirst = await exports.default.findAddressPoint({
+			country: "US",
+			subdivision: "US-WI",
+			street: "Blanchard St",
+			number: "6840",
+			locality: "Wauwatosa",
+			sourceOrder: "osm-first",
+			bbox: null,
+		})
+
+		expect(disputedOSMFirst).toMatchObject({
+			source: "usgov-nad",
+			lat: 43.0508,
+			lon: -88.001,
+			corroboration: {
+				status: CORROBORATION_STATUS.Disputed,
+				primary: { source: { source: "usgov-nad" } },
+				secondary: { source: { source: "openstreetmap:us", release: OSM_RELEASE } },
+			},
+		})
+
+		const strictOSM = await exports.default.findAddressPoint({
+			country: "US",
+			subdivision: "US-WI",
+			street: "Blanchard St",
+			number: "6840",
+			locality: "Wauwatosa",
+			sourceOrder: "osm-first-strict",
+			bbox: null,
+		})
+
+		expect(strictOSM).toMatchObject({
+			source: "openstreetmap:us",
+			release: OSM_RELEASE,
+			lat: 43.0538,
+			lon: -88.001,
+			corroboration: {
+				status: CORROBORATION_STATUS.Disputed,
+				primary: { source: { source: "openstreetmap:us", release: OSM_RELEASE } },
+				secondary: { source: { source: "usgov-nad" } },
+			},
+		})
+
+		const observedOnly = await exports.default.findAddressPoint({
+			country: "DE",
+			street: "Friedrichstraße",
+			number: "100",
+			postcode: "10117",
+			sourceOrder: "osm-first",
+			bbox: null,
+		})
+
+		expect(observedOnly).toMatchObject({
+			source: "openstreetmap:de",
+			release: OSM_RELEASE,
+			corroboration: {
+				status: CORROBORATION_STATUS.ObservedOnly,
+				secondary: null,
+			},
+		})
 	})
 })

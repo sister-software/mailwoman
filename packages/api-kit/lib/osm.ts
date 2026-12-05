@@ -21,6 +21,11 @@ import { z } from "zod"
 export const OSM_ATTRIBUTION_HEADER = "X-Data-Attribution"
 
 /**
+ * Response header reporting the OpenStreetMap planet release date when OpenStreetMap data contributed.
+ */
+export const OSM_RELEASE_HEADER = "X-OSM-Release"
+
+/**
  * RFC 8288 link header pointing callers to OpenStreetMap's copyright and license page.
  */
 export const OSM_LINK_HEADER = '<https://www.openstreetmap.org/copyright>; rel="copyright"'
@@ -108,11 +113,42 @@ export function resultUsesOSMSource(result: OSMSourceBearingResult | null | unde
 }
 
 /**
+ * Returns the OpenStreetMap release tag recorded on `result`, or `null` when absent.
+ */
+export function resultOSMRelease(result: OSMSourceBearingResult | null | undefined): string | null {
+	if (!result) return null
+
+	if (isOpenStreetMapSource(result.coordinate_source?.source) && result.coordinate_source?.release) {
+		return result.coordinate_source.release
+	}
+
+	if (
+		isOpenStreetMapSource(result.corroboration?.primary.source?.source) &&
+		result.corroboration?.primary.source?.release
+	) {
+		return result.corroboration.primary.source.release
+	}
+
+	if (
+		isOpenStreetMapSource(result.corroboration?.secondary?.source?.source) &&
+		result.corroboration?.secondary?.source?.release
+	) {
+		return result.corroboration.secondary.source.release
+	}
+
+	return null
+}
+
+/**
  * Attach OpenStreetMap attribution headers to a Hono response without overwriting existing `Link` headers.
  */
-export function attachOSMAttributionHeaders(c: Context): void {
+export function attachOSMAttributionHeaders(c: Context, osmRelease?: string | null): void {
 	c.header(OSM_ATTRIBUTION_HEADER, OPENSTREETMAP_CREDIT)
 	c.header("Link", OSM_LINK_HEADER, { append: true })
+
+	if (osmRelease) {
+		c.header(OSM_RELEASE_HEADER, osmRelease)
+	}
 }
 
 /**

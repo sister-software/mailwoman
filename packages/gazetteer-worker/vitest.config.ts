@@ -25,9 +25,12 @@ import {
 	canonicalizeRouteKey,
 	normalizeLocalityForKey,
 	normalizeStreetForKey,
-} from "@mailwoman/resolver-wof-sqlite/labels/street/normalize"
+	normalizeStreetForKeyLocale,
+	streetLocaleForCountry,
+} from "@mailwoman/resolver-wof-sqlite/labels/street"
 import { STREET_TABLE_DDL } from "@mailwoman/resolver-wof-sqlite/labels/street/table"
 import { DatabaseClient } from "@mailwoman/sqlite/client"
+import { OSM_RELEASE } from "mailwoman/browser-runtime/resources"
 import { defineConfig } from "vitest/config"
 
 /**
@@ -306,7 +309,179 @@ async function buildAddressLayerFixture(): Promise<{
 	}
 }
 
+async function buildOSMAddressLayerFixtures(): Promise<{
+	deLookupBase64: string
+	deDetailBase64: string
+	usLookupBase64: string
+	usDetailBase64: string
+}> {
+	async function* stream(records: AddressRecord[]) {
+		yield* records
+	}
+
+	await using directory = await temporaryDirectory("gazetteer-worker-osm-address-")
+
+	const deLocale = streetLocaleForCountry("de")
+	const friedrichKey = normalizeStreetForKeyLocale("Friedrichstraße", deLocale)
+	const pariserKey = normalizeStreetForKeyLocale("Pariser Platz", deLocale)
+
+	const deLookupPath = directory.path("de-lookup.db")
+	const deDetailPath = directory.path("de-detail.db")
+
+	await buildAddressLayer({
+		records: stream([
+			{
+				source: "openstreetmap:de",
+				sourceRecordID: "way/1001",
+				country: "DE",
+				subdivision: null,
+				number: "100",
+				unit: null,
+				streetRaw: "Friedrichstraße",
+				streetKey: friedrichKey,
+				routeKey: canonicalizeRouteKey(friedrichKey),
+				postcode: "10117",
+				names: [
+					{
+						level: "locality",
+						form: AddressNameForm.Written,
+						value: "Berlin",
+						key: normalizeLocalityForKey("Berlin"),
+					},
+				],
+				placeIDs: [101_748_779],
+				adminCode: null,
+				lat: 52.5208,
+				lon: 13.3883,
+				placement: "rooftop",
+				authority: null,
+			},
+			{
+				source: "openstreetmap:de",
+				sourceRecordID: "node/1002",
+				country: "DE",
+				subdivision: null,
+				number: "1",
+				unit: null,
+				streetRaw: "Pariser Platz",
+				streetKey: pariserKey,
+				routeKey: canonicalizeRouteKey(pariserKey),
+				postcode: null,
+				names: [],
+				placeIDs: [101_748_779],
+				adminCode: null,
+				lat: 52.5163,
+				lon: 13.3777,
+				placement: "rooftop",
+				authority: null,
+			},
+		]),
+		sources: new Map([["openstreetmap:de", { license: "ODbL-1.0", authority: "OpenStreetMap contributors" }]]),
+		manifest: {
+			name: "osm-address-points-de-de",
+			version: OSM_RELEASE,
+			tier: LayerTier.BuildLocal,
+			license: "ODbL-1.0",
+			attribution: "© OpenStreetMap contributors",
+			source: "openstreetmap:de",
+			sourceVintage: OSM_RELEASE,
+			buildCmd: "vitest",
+			buildSHA: "0000000",
+			freshnessPolicy: LayerFreshnessPolicy.Sealed,
+			createdAt: "2026-12-05T00:00:00Z",
+		},
+		lookupPath: deLookupPath,
+		detailPath: deDetailPath,
+	})
+
+	const usLookupPath = directory.path("us-lookup.db")
+	const usDetailPath = directory.path("us-detail.db")
+	const eleventhKey = normalizeStreetForKey("11th Ave")
+	const blanchardKey = normalizeStreetForKey("Blanchard St")
+
+	await buildAddressLayer({
+		records: stream([
+			{
+				source: "openstreetmap:us",
+				sourceRecordID: "way/2001",
+				country: "US",
+				subdivision: null,
+				number: "1140",
+				unit: null,
+				streetRaw: "11th Ave",
+				streetKey: eleventhKey,
+				routeKey: canonicalizeRouteKey(eleventhKey),
+				postcode: "54304",
+				names: [
+					{
+						level: "locality",
+						form: AddressNameForm.Written,
+						value: "Green Bay",
+						key: normalizeLocalityForKey("Green Bay"),
+					},
+				],
+				adminCode: null,
+				// ~11 m from usgov-nad (44.5042, -88.0468) -> corroborated.
+				lat: 44.5043,
+				lon: -88.0468,
+				placement: "rooftop",
+				authority: null,
+			},
+			{
+				source: "openstreetmap:us",
+				sourceRecordID: "way/2002",
+				country: "US",
+				subdivision: null,
+				number: "6840",
+				unit: null,
+				streetRaw: "Blanchard St",
+				streetKey: blanchardKey,
+				routeKey: canonicalizeRouteKey(blanchardKey),
+				postcode: null,
+				names: [
+					{
+						level: "locality",
+						form: AddressNameForm.Written,
+						value: "Wauwatosa",
+						key: normalizeLocalityForKey("Wauwatosa"),
+					},
+				],
+				adminCode: null,
+				// ~333 m from usgov-nad (43.0508, -88.001) -> disputed.
+				lat: 43.0538,
+				lon: -88.001,
+				placement: "rooftop",
+				authority: null,
+			},
+		]),
+		sources: new Map([["openstreetmap:us", { license: "ODbL-1.0", authority: "OpenStreetMap contributors" }]]),
+		manifest: {
+			name: "osm-address-points-us-us",
+			version: OSM_RELEASE,
+			tier: LayerTier.BuildLocal,
+			license: "ODbL-1.0",
+			attribution: "© OpenStreetMap contributors",
+			source: "openstreetmap:us",
+			sourceVintage: OSM_RELEASE,
+			buildCmd: "vitest",
+			buildSHA: "0000000",
+			freshnessPolicy: LayerFreshnessPolicy.Sealed,
+			createdAt: "2026-12-05T00:00:00Z",
+		},
+		lookupPath: usLookupPath,
+		detailPath: usDetailPath,
+	})
+
+	return {
+		deLookupBase64: (await readLocalBuffer(deLookupPath)).toString("base64"),
+		deDetailBase64: (await readLocalBuffer(deDetailPath)).toString("base64"),
+		usLookupBase64: (await readLocalBuffer(usLookupPath)).toString("base64"),
+		usDetailBase64: (await readLocalBuffer(usDetailPath)).toString("base64"),
+	}
+}
+
 const addressLayerFixture = await buildAddressLayerFixture()
+const osmAddressLayerFixtures = await buildOSMAddressLayerFixtures()
 
 export default defineConfig({
 	plugins: [
@@ -324,6 +499,10 @@ export default defineConfig({
 					ADDRESS_LOOKUP_FIXTURE_BASE64: addressLayerFixture.lookupBase64,
 					ADDRESS_DETAIL_FIXTURE_BASE64: addressLayerFixture.detailBase64,
 					ADDRESS_EXPECTED_JSON: addressLayerFixture.expectedAnswersJSON,
+					OSM_DE_ADDRESS_LOOKUP_FIXTURE_BASE64: osmAddressLayerFixtures.deLookupBase64,
+					OSM_DE_ADDRESS_DETAIL_FIXTURE_BASE64: osmAddressLayerFixtures.deDetailBase64,
+					OSM_US_ADDRESS_LOOKUP_FIXTURE_BASE64: osmAddressLayerFixtures.usLookupBase64,
+					OSM_US_ADDRESS_DETAIL_FIXTURE_BASE64: osmAddressLayerFixtures.usDetailBase64,
 				},
 			},
 		}),

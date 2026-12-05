@@ -14,7 +14,7 @@
  */
 
 import { OPENSTREETMAP_CREDIT } from "@mailwoman/core/geocode"
-import { type AddressPointHit, isSyntheticPostcodeID, type LandmarkHit } from "@mailwoman/core/resolver"
+import { isSyntheticPostcodeID, type LandmarkHit } from "@mailwoman/core/resolver"
 import type {
 	CrossingHit,
 	CrossingTableQuery,
@@ -52,7 +52,7 @@ import {
 	type SourceOrder,
 } from "mailwoman/geocode/options/source-order"
 
-import type { AddressPointWorkerQuery } from "#address-points"
+import type { AddressPointWorkerHit, AddressPointWorkerQuery } from "#address-points"
 import { fetchHighlights, parseHighlightsRegion } from "#highlights"
 import { fetchPlaceSummary, parseQID, parseSummaryTitle } from "#place-summary"
 import { POI_MAX_LIMIT } from "#poi"
@@ -251,12 +251,18 @@ function buildCacheKeyRequest(requestURL: string, cacheVersion?: string): Reques
  */
 export default class GazetteerWorker extends WorkerEntrypoint<GazetteerWorkerEnv> {
 	/**
-	 * Answers one exact address-point lookup from the country's address-layer manifest in R2.
+	 * Answers one exact address-point lookup across permissive layers in `PUBLIC_BUCKET`
+	 * and OpenStreetMap rooftop layers in `OSM_PLACES_BUCKET`, honoring `sourceOrder`.
 	 */
-	async findAddressPoint(query: AddressPointWorkerQuery): Promise<AddressPointHit | null> {
+	async findAddressPoint(query: AddressPointWorkerQuery): Promise<AddressPointWorkerHit | null> {
 		const reader = await gazetteerScope(this.env).resolve(GazetteerServices.addressPoints)
 
-		return reader.find(query)
+		const sourceOrder = resolveDefaultSourceOrder({
+			explicit: query.sourceOrder,
+			env: this.env.MAILWOMAN_SOURCE_ORDER,
+		})
+
+		return reader.find({ ...query, sourceOrder })
 	}
 
 	/**

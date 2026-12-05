@@ -134,6 +134,11 @@ export interface AddressRecord {
 	 */
 	names: readonly AddressName[]
 	/**
+	 * Optional Who's On First place IDs containing the point (smallest extent first),
+	 * written into `key_place` when present.
+	 */
+	placeIDs?: readonly number[]
+	/**
 	 * The publisher's own code for the municipality, such as BAN's `code_insee` (`75103`),
 	 * or `null` when the publisher states none.
 	 *
