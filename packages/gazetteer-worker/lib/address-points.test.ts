@@ -6,8 +6,6 @@ import { env, exports } from "cloudflare:workers"
 import { ADDRESS_LAYER_VERSIONS } from "mailwoman/browser-runtime/resources"
 import { beforeAll, describe, expect, test } from "vitest"
 
-import { addressLayerManifestKey, addressLayerObjectKey } from "#address-points"
-
 const bytes = (base64: string) => Uint8Array.from(atob(base64), (character) => character.charCodeAt(0))
 const US_VERSION = ADDRESS_LAYER_VERSIONS["US"]!
 const LOOKUP_PATH = `addresses/us-wi/${US_VERSION}/lookup.db`
@@ -30,9 +28,9 @@ beforeAll(async () => {
 		],
 	}
 
-	await env.PUBLIC_BUCKET.put(addressLayerManifestKey("US", US_VERSION), stringifyJSON(manifest))
-	await env.PUBLIC_BUCKET.put(addressLayerObjectKey(LOOKUP_PATH), bytes(env.ADDRESS_LOOKUP_FIXTURE_BASE64))
-	await env.PUBLIC_BUCKET.put(addressLayerObjectKey(DETAIL_PATH), bytes(env.ADDRESS_DETAIL_FIXTURE_BASE64))
+	await env.PUBLIC_BUCKET.put(`mailwoman/addresses/us/${US_VERSION}/manifest.json`, stringifyJSON(manifest))
+	await env.PUBLIC_BUCKET.put(`mailwoman/${LOOKUP_PATH}`, bytes(env.ADDRESS_LOOKUP_FIXTURE_BASE64))
+	await env.PUBLIC_BUCKET.put(`mailwoman/${DETAIL_PATH}`, bytes(env.ADDRESS_DETAIL_FIXTURE_BASE64))
 })
 
 describe("GazetteerWorker.findAddressPoint over R2Database", () => {

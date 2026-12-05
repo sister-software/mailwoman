@@ -37,14 +37,14 @@ export type AddressPointWorkerQuery = Parameters<AddressPointLookup["find"]>[0] 
 /**
  * Bucket-relative key of a country's address-layer manifest in `PUBLIC_BUCKET`.
  */
-export function addressLayerManifestKey(country: string, version: string): string {
+function addressLayerManifestKey(country: string, version: string): string {
 	return `mailwoman/addresses/${country.trim().toLowerCase()}/${version}/manifest.json`
 }
 
 /**
  * Bucket-relative key of a manifest-listed address-layer database in `PUBLIC_BUCKET`.
  */
-export function addressLayerObjectKey(relativePath: string): string {
+function addressLayerObjectKey(relativePath: string): string {
 	return `mailwoman/${relativePath.replace(/^\/+/u, "")}`
 }
 
