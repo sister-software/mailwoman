@@ -13,9 +13,8 @@
 
 import { md5File } from "@mailwoman/core/crypto/hash"
 import { dataRootPath, wofReposPath } from "@mailwoman/core/data-root"
-import { readLocalJSONFile } from "@mailwoman/core/fs/readers"
 import { pathExists } from "@mailwoman/core/fs/readers/stat"
-import { removePath, writeLocalJSONFile, writeLocalJSONLFile } from "@mailwoman/core/fs/writers"
+import { removePath, writeLocalJSONLFile } from "@mailwoman/core/fs/writers"
 import { repoRootPath } from "@mailwoman/core/paths"
 import { createPhaseClock, formatPhaseTimings, isoDate, type PhaseTiming } from "@mailwoman/core/utils"
 import { wofDatabasePath } from "@mailwoman/resolver-wof-sqlite/paths"
@@ -25,6 +24,7 @@ import { DatabaseClient } from "@mailwoman/sqlite/client"
 import { sealDatabase } from "@mailwoman/sqlite/sealed/db"
 import { PathBuilder, type PathBuilderLike } from "path-ts"
 
+import { appendAdminBuildLog } from "#tools/pipeline/admin/build-log"
 import { enrichAdmin } from "#tools/pipeline/admin/enrich"
 import { freezeAdmin } from "#tools/pipeline/admin/freeze"
 import { ingestWOF, type IngestWOFResult } from "#tools/pipeline/admin/ingest-wof"
@@ -75,7 +75,7 @@ export interface BuildAdminOptions {
 	 *
 	 * @defaultValue `<repo>/data/gazetteer/wof-build-manifest.json`; absent file → the append is skipped.
 	 */
-	buildLogPath?: string
+	buildLogPath?: PathBuilderLike
 	onPhase?: (phase: string, detail?: string) => void
 }
 
@@ -345,20 +345,15 @@ export async function buildAdmin(opts: BuildAdminOptions = {}): Promise<BuildAdm
 	const phaseSeconds = clock.finish()
 
 	if (await pathExists(buildLogPath)) {
-		phase("build-log", buildLogPath)
-		const log = await readLocalJSONFile<{ notes?: string[] }>(buildLogPath)
+		phase("build-log", buildLogPath.toString())
 		const md5 = (await md5File(out)).slice(0, 8)
 		const stamp = isoDate()
 		const timings = formatPhaseTimings(phaseSeconds)
-		log.notes ??= []
+		const note = `${stamp}: gazetteer build admin — ${ingest.placesIngested.toLocaleString()} WOF + ${overtureIngested.toLocaleString()} overture@${overtureRelease} + ${geonamesAdded.placesIngested.toLocaleString()} geonames; verify ${opts.skipVerify ? "SKIPPED" : "PASS"}; sealed; md5 ${md5}; ${out}; phases: ${timings}`
 
-		log.notes.push(
-			`${stamp}: gazetteer build admin — ${ingest.placesIngested.toLocaleString()} WOF + ${overtureIngested.toLocaleString()} overture@${overtureRelease} + ${geonamesAdded.placesIngested.toLocaleString()} geonames; verify ${opts.skipVerify ? "SKIPPED" : "PASS"}; sealed; md5 ${md5}; ${out}; phases: ${timings}`
-		)
-
-		await writeLocalJSONFile(log, buildLogPath)
+		await appendAdminBuildLog(buildLogPath, note)
 	} else {
-		phase("build-log", `skipped (${buildLogPath} not present)`)
+		phase("build-log", `skipped (${buildLogPath.toString()} not present)`)
 	}
 
 	return {
