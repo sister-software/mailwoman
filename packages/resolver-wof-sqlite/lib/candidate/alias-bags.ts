@@ -87,10 +87,11 @@ export function explodeAliasBags(
 		regionPlacetypeID?: number
 		ccID?: (code: string | null) => number
 		/**
-		 * The bare form of an alias in its place's country, staged as one more alias: `渋谷` for the alias `渋谷区`.
+		 * The bare form of an alias in its place's country, staged as one more derived
+		 * variant alias: `渋谷` for `渋谷区`, or `日本橋本石町` for `日本橋本石町 １丁目`.
 		 *
-		 * A Japanese place's primary name is romanized, so its suffixed name reaches
-		 * the candidate only as an alias.
+		 * A Japanese place's primary name can be romanized or a bare chōme label (`１丁目`),
+		 * so its suffixed name reaches the candidate only as an alias.
 		 */
 		bareName?: (countryID: number, alias: string) => string | null
 	} = {}

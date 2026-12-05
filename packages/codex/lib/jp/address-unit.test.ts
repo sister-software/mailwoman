@@ -3,7 +3,7 @@
 
 import { describe, expect, it } from "vitest"
 
-import { isJapaneseAdminSuffix, stripAdminSuffix } from "#jp"
+import { isJapaneseAdminSuffix, stripAdminSuffix, stripChomeSuffix } from "#jp"
 
 describe("isJapaneseAdminSuffix", () => {
 	it("accepts a single admin-suffix kanji", () => {
@@ -33,5 +33,32 @@ describe("stripAdminSuffix", () => {
 	it("leaves a name with no admin suffix untouched", () => {
 		expect(stripAdminSuffix("渋谷")).toBe("渋谷")
 		expect(stripAdminSuffix("")).toBe("")
+	})
+})
+
+describe("stripChomeSuffix", () => {
+	it("removes a trailing kanji or Arabic chōme suffix, with or without whitespace", () => {
+		expect(stripChomeSuffix("日本橋本石町一丁目")).toBe("日本橋本石町")
+		expect(stripChomeSuffix("日本橋本石町1丁目")).toBe("日本橋本石町")
+		expect(stripChomeSuffix("日本橋本石町 1丁目")).toBe("日本橋本石町")
+		expect(stripChomeSuffix("日本橋本石町 １丁目")).toBe("日本橋本石町")
+		expect(stripChomeSuffix("日本橋本石町\u3000１丁目")).toBe("日本橋本石町")
+		expect(stripChomeSuffix("北一条西 １１丁目")).toBe("北一条西")
+		expect(stripChomeSuffix("長沢五丁目")).toBe("長沢")
+		expect(stripChomeSuffix("二枚橋町北一丁目")).toBe("二枚橋町北")
+		expect(stripChomeSuffix("東十二丁目")).toBe("東")
+	})
+
+	it("leaves lone chōme labels and non-chōme names untouched", () => {
+		expect(stripChomeSuffix("１丁目")).toBe("１丁目")
+		expect(stripChomeSuffix("1丁目")).toBe("1丁目")
+		expect(stripChomeSuffix("一丁目")).toBe("一丁目")
+		expect(stripChomeSuffix("十二丁目")).toBe("十二丁目")
+		expect(stripChomeSuffix("南郷13丁目駅")).toBe("南郷13丁目駅")
+		expect(stripChomeSuffix("（丁目なし）")).toBe("（丁目なし）")
+		expect(stripChomeSuffix("南万丁目")).toBe("南万丁目")
+		expect(stripChomeSuffix("渋谷区")).toBe("渋谷区")
+		expect(stripChomeSuffix("日本橋本石町")).toBe("日本橋本石町")
+		expect(stripChomeSuffix("")).toBe("")
 	})
 })
