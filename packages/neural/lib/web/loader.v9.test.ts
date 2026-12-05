@@ -143,6 +143,7 @@ describe("web/loader v9 capabilities and codeUnits warmup fix", () => {
 		})
 
 		const card = {
+			version: "12.2.0",
 			encoder: "byte-stem",
 			byte_window: 32,
 			format: { dynamic_sequence_length: true },
@@ -160,7 +161,7 @@ describe("web/loader v9 capabilities and codeUnits warmup fix", () => {
 			return new Response(new Uint8Array([1, 2, 3]))
 		}
 
-		await loadNeuralClassifierFromURLs({
+		const loaded = await loadNeuralClassifierFromURLs({
 			modelURL: `${BASE}/model.mwn1`,
 			modelCardURL: `${BASE}/model-card.json`,
 			postcodeBinaryURLs: [],
@@ -175,5 +176,6 @@ describe("web/loader v9 capabilities and codeUnits warmup fix", () => {
 		expect(capturedConfig).not.toBeNull()
 		expect(capturedConfig!.codeUnits).toBe(true)
 		expect(capturedConfig!.routeDesignators).toBe(true)
+		expect(loaded.modelVersion).toBe("12.2.0")
 	})
 })

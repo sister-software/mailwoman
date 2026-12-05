@@ -1,11 +1,11 @@
 # AGENTS.md
 
 Mailwoman is a postal-address parser. The unscoped `mailwoman` package provides the CLI and library.
-The `packages/` directory also contains 88 scoped `@mailwoman/*` packages. The root `workspaces` field expands to
-91 workspaces, including `docs` and `docker/overlay-tiles`; `readWorkspaceDirectories` in `@mailwoman/core/repo/workspaces` is the
+The `packages/` directory also contains 89 scoped `@mailwoman/*` packages. The root `workspaces` field expands to
+92 workspaces, including `docs` and `docker/overlay-tiles`; `readWorkspaceDirectories` in `@mailwoman/core/repo/workspaces` is the
 authoritative reader. The root package, `@mailwoman/universe`, is private.
 
-Sixty-nine workspaces publish to npm. `.release-it.json` defines that set, and the twenty-two others are
+Sixty-nine workspaces publish to npm. `.release-it.json` defines that set, and the twenty-three others are
 private. `packages/osm` publishes as code only: its `mailwoman.codeOnly` declaration makes the release
 audit refuse a tarball that ships a data file. Run the workspace check described in
 `lib/release-kit/AGENTS.md` after adding or moving a workspace.

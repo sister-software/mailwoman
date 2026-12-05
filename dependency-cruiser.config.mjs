@@ -127,7 +127,7 @@ const config = {
 			severity: "error",
 			// A test ships in no tarball, and a test that builds its fixture through `sdk/` is test setup.
 			from: {
-				path: "^packages/(?:react|tile-worker|api|fastify|mcp|earth|planetary)/",
+				path: "^packages/(?:react|tile-worker|api|fastify|mcp|earth|planetary|hf-demo)/",
 				pathNot: "[.]test[.]tsx?$",
 			},
 			// A workspace's `sdk/` and `tools/` are source roots beside `lib/`.
