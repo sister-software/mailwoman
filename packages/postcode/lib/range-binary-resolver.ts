@@ -27,6 +27,8 @@ import {
  *
  * When `end` extends past the end of the file (possible only on the initial header probe),
  * returning the bytes up to EOF is valid.
+ *
+ * @public
  */
 export type PostcodeByteRangeReader = (start: number, end: number) => Promise<Uint8Array>
 
@@ -48,6 +50,8 @@ const STRADDLE_BATCH_RECORDS = 16
  * Returns a {@link PostcodeByteRangeReader} backed by HTTP `Range` requests.
  *
  * Accepts `206 Partial Content` or `200 OK` (slicing the requested range from a full response).
+ *
+ * @public
  */
 export function httpPostcodeRangeReader(url: string, fetchImpl: typeof fetch = fetch): PostcodeByteRangeReader {
 	return async (start, end) => {
@@ -100,6 +104,8 @@ interface SearchPivot {
  * The PCB1 header is fetched once on first lookup.
  * Each lookup runs windowed binary search over sorted fixed-width records, keeping
  * resident memory bounded to the parsed header and optional search pivots.
+ *
+ * @public
  */
 export class RangePostcodeBinaryLookup {
 	readonly #readRange: PostcodeByteRangeReader

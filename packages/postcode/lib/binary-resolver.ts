@@ -170,6 +170,8 @@ export interface AggregateGBSectorOptions {
  *
  * Non-GB entries always pass through unchanged.
  * Outward GB district entries pass through when `includeOutward` is true (the default).
+ *
+ * @public
  */
 export function aggregateGBSectorEntries(
 	entries: Iterable<PostcodeBinaryEntry>,

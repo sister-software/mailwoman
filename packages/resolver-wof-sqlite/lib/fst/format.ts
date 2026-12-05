@@ -112,6 +112,8 @@ const LEGACY_PLACE_ENTRY_SIZE = 56
  * An f64 holds every integer up to 2^53 exactly.
  * Each distinct id is stored once, so a file grows by 8 bytes per distinct id
  * rather than by 36 bytes per place entry.
+ *
+ * @public
  */
 export const VERSION_ID_TABLE = 6
 
