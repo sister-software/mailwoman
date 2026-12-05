@@ -12,23 +12,40 @@
 import { describe, expect, test } from "vitest"
 
 import {
+	assignSyntheticPostcodeIDs,
+	CODEPOINT_ID_BASE,
+	formatPlaceID,
 	GEONAMES_ID_BASE,
+	GEONAMES_INTL_POSTAL_ID_BASE,
+	GEONAMES_INTL_POSTAL_ID_END,
+	GEONAMES_POSTAL_ID_BASE,
 	isMailwomanWOFID,
 	isOverturePartID,
+	isOverturePostalID,
+	isSyntheticPlaceID,
+	isSyntheticPostcodeID,
+	isValidPostcodePlaceID,
+	isWOFPlaceID,
+	LEGACY_GEONAMES_INTL_ID_BASE,
 	MAILWOMAN_RESERVED_WOF_IDS,
 	MAILWOMAN_WOF_ID_BASE,
 	MAILWOMAN_WOF_ID_END,
 	nextMailwomanWOFID,
+	NI_OSM_ID_BASE,
+	NL_PC6_ID_BASE,
+	NZ_LOCALITY_ID_BASE,
 	OVERTURE_ID_BASE,
+	OVERTURE_POSTAL_ID_BASE,
+	parsePlaceID,
+	placeIDSource,
+	sprIDFromPlaceID,
 	SYNTHETIC_ID_RANGE_MIN_WIDTH,
 	SYNTHETIC_ID_RANGES,
+	syntheticIDRangeOf,
+	TW_DISTRICT_ID_BASE,
+	WOF_ID_CEILING,
+	WOF_POSTAL_ID_FLOOR,
 } from "#resolver/synthetic-id-ranges"
-
-/**
- * WOF ids are below this.
- * Every synthetic base sits above.
- */
-const WOF_ID_CEILING = 2_000_000_000
 
 describe("SYNTHETIC_ID_RANGES", () => {
 	test("every base is distinct", () => {
@@ -106,5 +123,96 @@ describe("nextMailwomanWOFID", () => {
 
 	test("refuses to mint past the range", () => {
 		expect(() => nextMailwomanWOFID([MAILWOMAN_WOF_ID_END - 1])).toThrow("the mailwoman WOF id range ends at")
+	})
+})
+
+describe("synthetic postcode ranges and source classification", () => {
+	test("assignSyntheticPostcodeIDs is deterministic, order-independent, and disjoint across countries", () => {
+		const caA = assignSyntheticPostcodeIDs("CA", ["K1A 0B1", "M5V 3L9", "V6B 1A1"], OVERTURE_POSTAL_ID_BASE)
+		const caB = assignSyntheticPostcodeIDs("ca", ["V6B 1A1", "K1A 0B1", "M5V 3L9"], OVERTURE_POSTAL_ID_BASE)
+
+		expect([...caA.entries()]).toEqual([...caB.entries()])
+
+		const es = assignSyntheticPostcodeIDs("ES", ["K1A 0B1", "28001"], OVERTURE_POSTAL_ID_BASE)
+
+		expect(caA.get("K1A 0B1")).not.toBe(es.get("K1A 0B1"))
+
+		for (const id of [...caA.values(), ...es.values()]) {
+			expect(isOverturePostalID(id)).toBe(true)
+			expect(isSyntheticPostcodeID(id)).toBe(true)
+			expect(isValidPostcodePlaceID(id)).toBe(true)
+			expect(isWOFPlaceID(id)).toBe(false)
+			expect(placeIDSource(id)).toBe("overture-postal")
+			expect(formatPlaceID(id)).toBe(`overture-postal:${id}`)
+		}
+	})
+
+	test("classifies every synthetic postcode range as synthetic postcode and admin ranges as non-postcode", () => {
+		for (const base of [
+			GEONAMES_POSTAL_ID_BASE,
+			NL_PC6_ID_BASE,
+			CODEPOINT_ID_BASE,
+			NI_OSM_ID_BASE,
+			OVERTURE_POSTAL_ID_BASE,
+			GEONAMES_INTL_POSTAL_ID_BASE,
+		]) {
+			expect(isSyntheticPlaceID(base)).toBe(true)
+			expect(isSyntheticPostcodeID(base)).toBe(true)
+			expect(isValidPostcodePlaceID(base)).toBe(true)
+		}
+
+		for (const base of [OVERTURE_ID_BASE, GEONAMES_ID_BASE, NZ_LOCALITY_ID_BASE, TW_DISTRICT_ID_BASE]) {
+			expect(isSyntheticPlaceID(base)).toBe(true)
+			expect(isSyntheticPostcodeID(base)).toBe(false)
+			expect(isValidPostcodePlaceID(base)).toBe(false)
+		}
+
+		expect(syntheticIDRangeOf(GEONAMES_INTL_POSTAL_ID_END)).toBeNull()
+		expect(isSyntheticPostcodeID(GEONAMES_INTL_POSTAL_ID_END)).toBe(false)
+	})
+
+	test("isValidPostcodePlaceID rejects Null Island, low sequential ids, and unregistered gaps", () => {
+		expect(isValidPostcodePlaceID(0)).toBe(false)
+		expect(isValidPostcodePlaceID(1)).toBe(false)
+		expect(isValidPostcodePlaceID(843_739)).toBe(false)
+		expect(isValidPostcodePlaceID(WOF_POSTAL_ID_FLOOR - 1)).toBe(false)
+		expect(isValidPostcodePlaceID(WOF_POSTAL_ID_FLOOR)).toBe(true)
+		expect(isValidPostcodePlaceID(421_307_191)).toBe(true)
+		expect(isValidPostcodePlaceID(WOF_ID_CEILING)).toBe(false)
+		expect(isValidPostcodePlaceID(LEGACY_GEONAMES_INTL_ID_BASE + 1)).toBe(false)
+		expect(isValidPostcodePlaceID(MAILWOMAN_WOF_ID_BASE)).toBe(true)
+	})
+
+	test("formatPlaceID and parsePlaceID label ids by source and reject non-gazetteer prefixes", () => {
+		expect(formatPlaceID(85_633_793)).toBe("wof:85633793")
+		expect(formatPlaceID(MAILWOMAN_WOF_ID_BASE + 1)).toBe(`wof:${MAILWOMAN_WOF_ID_BASE + 1}`)
+		expect(formatPlaceID(OVERTURE_ID_BASE + 7)).toBe(`overture:${OVERTURE_ID_BASE + 7}`)
+		expect(formatPlaceID(GEONAMES_POSTAL_ID_BASE + 5)).toBe(`geonames-postal:${GEONAMES_POSTAL_ID_BASE + 5}`)
+		expect(formatPlaceID(OVERTURE_POSTAL_ID_BASE + 9)).toBe(`overture-postal:${OVERTURE_POSTAL_ID_BASE + 9}`)
+
+		expect(formatPlaceID(GEONAMES_INTL_POSTAL_ID_BASE + 3)).toBe(
+			`geonames-intl-postal:${GEONAMES_INTL_POSTAL_ID_BASE + 3}`
+		)
+
+		expect(formatPlaceID(LEGACY_GEONAMES_INTL_ID_BASE + 1)).toBe(`place:${LEGACY_GEONAMES_INTL_ID_BASE + 1}`)
+
+		expect(parsePlaceID("wof:85633793")).toEqual({ source: "wof", id: 85_633_793 })
+
+		expect(parsePlaceID(`overture-postal:${OVERTURE_POSTAL_ID_BASE + 9}`)).toEqual({
+			source: "overture-postal",
+			id: OVERTURE_POSTAL_ID_BASE + 9,
+		})
+
+		expect(parsePlaceID(`geonames:${GEONAMES_ID_BASE + 1}`)).toEqual({
+			source: "geonames",
+			id: GEONAMES_ID_BASE + 1,
+		})
+
+		// A GeoNames landmark id sits outside the synthetic geonames range and isn't a gazetteer spr_id.
+		expect(parsePlaceID("geonames:5820753")).toBeNull()
+		expect(parsePlaceID("wikidata:Q160409")).toBeNull()
+		expect(parsePlaceID("openstreetmap:W427818536")).toBeNull()
+		expect(parsePlaceID(`codepoint:${OVERTURE_POSTAL_ID_BASE + 1}`)).toBeNull()
+		expect(sprIDFromPlaceID(`codepoint:${CODEPOINT_ID_BASE + 42}`)).toBe(CODEPOINT_ID_BASE + 42)
 	})
 })

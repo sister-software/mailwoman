@@ -31,6 +31,7 @@
 
 import type { AddressNode, AddressTree } from "#decoder/types"
 import { unknownSpans } from "#decoder/unknown-spans"
+import { formatPlaceID } from "#resolver/synthetic-id-ranges"
 
 export interface SerializeXMLOpts {
 	/**
@@ -174,7 +175,7 @@ function serializeAlternatives(node: AddressNode, indent: string): string {
 
 	const lines = node.alternatives.map((raw) => {
 		const alt = raw as AlternativeLike
-		const place = `wof:${alt.id}`
+		const place = typeof alt.id === "number" ? formatPlaceID(alt.id) : `wof:${alt.id}`
 
 		const parts = [
 			`place="${escapeXml(place)}"`,

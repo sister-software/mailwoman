@@ -301,7 +301,7 @@ describe("applyRegionCity", () => {
 
 		await applyRegionCity(roots, backendOf([CITY]))
 
-		expect(roots[2]).toMatchObject({ tag: "locality", lat: 10.7737261, placeID: "wof:8962610550807" })
+		expect(roots[2]).toMatchObject({ tag: "locality", lat: 10.7737261, placeID: "overture:8962610550807" })
 	})
 
 	it("leaves a region that holds no such city", async () => {

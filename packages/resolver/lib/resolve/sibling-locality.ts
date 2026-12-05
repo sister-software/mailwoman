@@ -13,7 +13,13 @@
  */
 
 import { collectNodes, type AddressNode } from "@mailwoman/core/decoder"
-import type { ResolvedPlace, ResolveNodeTrace, ResolverBackend } from "@mailwoman/core/resolver"
+import {
+	formatPlaceID,
+	type ResolvedPlace,
+	type ResolveNodeTrace,
+	type ResolverBackend,
+	sprIDFromPlaceID,
+} from "@mailwoman/core/resolver"
 
 import { adminContainmentVerdict, partitionByContainment } from "#admin/containment"
 import { decorateNode } from "#decorate-node"
@@ -50,9 +56,7 @@ interface ContainmentReading {
 }
 
 function wofID(node: AddressNode): number | null {
-	const id = node.placeID?.startsWith("wof:") ? Number(node.placeID.slice(4)) : Number.NaN
-
-	return Number.isInteger(id) && id > 0 ? id : null
+	return sprIDFromPlaceID(node.placeID)
 }
 
 /**
@@ -132,7 +136,7 @@ export async function applySiblingLocalityContainment(
 				...reading.inner.metadata,
 				admin_containment: adminContainmentVerdict(reading.ranked),
 				contained_by_parent: true,
-				[SIBLING_LOCALITY_CONTAINMENT]: `wof:${reading.outerID}`,
+				[SIBLING_LOCALITY_CONTAINMENT]: formatPlaceID(reading.outerID),
 			}
 
 			retagged.add(reading.inner)

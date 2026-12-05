@@ -6,6 +6,7 @@ import { isShapeExcludedPostcode, walkNodes, type AddressNode } from "@mailwoman
 import {
 	type DefaultCountry,
 	EMPTY_PLACE_FIELDS,
+	formatPlaceID,
 	type FormerDivisionLookup,
 	type FormerDivisionMatch,
 	hardCountryOf,
@@ -545,7 +546,11 @@ async function reconcileLocalitiesToAnchor(
 		let reconciling = nearest(alts)
 
 		if (!reconciling && findNear) {
-			reconciling = nearest((await findNear(node)).filter((a) => `wof:${a.id}` !== node.placeID))
+			reconciling = nearest(
+				(await findNear(node)).filter(
+					(a) => (typeof a.id === "number" ? formatPlaceID(a.id) : `wof:${a.id}`) !== node.placeID
+				)
+			)
 		}
 
 		if (reconciling) {

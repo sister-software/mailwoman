@@ -10,6 +10,7 @@
  */
 
 import type { ResolvedPlaceView } from "@mailwoman/core/pipeline/client-result"
+import { parsePlaceID } from "@mailwoman/core/resolver/synthetic-id-ranges"
 import { useReachability } from "@mailwoman/react/network/ReachabilityProvider"
 import type { WOFLinkTarget } from "@mailwoman/react/pipeline/MatchTable"
 import type { PlaceHierarchyStep } from "@mailwoman/react/pipeline/ResolvedPlace"
@@ -85,7 +86,7 @@ export const PlaceSummary: React.FC<PlaceSummaryProps> = ({ place, lookupWikidat
 
 			if (!active || controller.signal.aborted) return
 
-			const title = place.name && !place.name.startsWith("wof:") ? place.name : null
+			const title = place.name && !parsePlaceID(place.name) ? place.name : null
 
 			if (!qid && !title) return
 

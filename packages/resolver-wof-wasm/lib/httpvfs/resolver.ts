@@ -3,7 +3,7 @@
 
 import { expandPlacetypeFilter } from "@mailwoman/codex/labels/placetype-map"
 import { memoizeResettable } from "@mailwoman/core/async/memoize"
-import { populationScoreUnmeasured, referentialFromPopulation } from "@mailwoman/core/resolver"
+import { isSyntheticPostcodeID, populationScoreUnmeasured, referentialFromPopulation } from "@mailwoman/core/resolver"
 import { tryParsingJSON } from "@mailwoman/core/values/json"
 import { isPresent } from "@mailwoman/core/values/objects"
 import type { CandidateTable } from "@mailwoman/resolver-wof-sqlite/candidate/schema"
@@ -278,7 +278,11 @@ export class WOFCandidateTableLookup implements MailwomanLookupLike {
 export function makeRangePolygonLookup(database: RangeDatabase) {
 	return {
 		async get(id: number): Promise<unknown | null> {
-			const [row] = await database.query<{ geom: string }>("SELECT geom FROM polygons WHERE id = ?", [Number(id)])
+			const numericID = Number(id)
+
+			if (isSyntheticPostcodeID(numericID)) return null
+
+			const [row] = await database.query<{ geom: string }>("SELECT geom FROM polygons WHERE id = ?", [numericID])
 
 			if (!row) return null
 

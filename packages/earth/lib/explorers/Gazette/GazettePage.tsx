@@ -11,6 +11,7 @@
  *   A permalink reopens them.
  */
 
+import { formatPlaceID, isWOFPlaceID, placeIDSource } from "@mailwoman/core/resolver/synthetic-id-ranges"
 import type { PointReading } from "@mailwoman/spatial/point/reading"
 import { POINT_QUERY_DESCRIPTIONS } from "@mailwoman/spatial/point/text"
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react"
@@ -406,19 +407,24 @@ function ChainOnlyPlace({
 	placeLink: PlaceLink
 }): React.JSX.Element {
 	const { sprID, ancestors } = known
+	const formattedID = formatPlaceID(sprID)
+	const sourceLabel = placeIDSource(sprID) ?? "place"
+	const isRealWOF = isWOFPlaceID(sprID)
 
 	return (
 		<article className={styles.place}>
 			<header>
-				<h2 className={styles.placeName}>Who&apos;s On First {sprID}</h2>
+				<h2 className={styles.placeName}>{isRealWOF ? `Who's On First ${sprID}` : formattedID}</h2>
 				<p className={styles.placeLine}>
 					<span>
-						WOF <code>{sprID}</code>
+						{isRealWOF ? "WOF" : sourceLabel} <code>{sprID}</code>
 					</span>
-					<a href={spelunkerURL(sprID)} target="_blank" rel="noreferrer">
-						Spelunker
-					</a>
-					<a href={`/?q=${encodeURIComponent(`wof:${sprID}`)}`}>Open on the map</a>
+					{isRealWOF ? (
+						<a href={spelunkerURL(sprID)} target="_blank" rel="noreferrer">
+							Spelunker
+						</a>
+					) : null}
+					<a href={`/?q=${encodeURIComponent(formattedID)}`}>Open on the map</a>
 				</p>
 			</header>
 

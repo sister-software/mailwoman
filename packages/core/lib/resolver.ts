@@ -40,6 +40,14 @@ export type {
 } from "#resolver/region-database-provider"
 
 export {
+	formatPlaceID,
+	isSyntheticPostcodeID,
+	parsePlaceID,
+	placeIDSource,
+	sprIDFromPlaceID,
+} from "#resolver/synthetic-id-ranges"
+
+export {
 	EMPTY_PLACE_FIELDS,
 	GEONAMES_LANDMARK_PREFIX,
 	hardCountryOf,

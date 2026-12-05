@@ -1,10 +1,11 @@
 // SPDX-FileCopyrightText: Teffen Ellis and Mailwoman contributors
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
+import { CODEPOINT_ID_BASE, OVERTURE_POSTAL_ID_BASE } from "@mailwoman/core/resolver/synthetic-id-ranges"
 import { describe, expect, test } from "vitest"
 
 import type { Gazetteer } from "#explorers/Gazette/gazetteer"
-import { lookupPlaceWikidataID, resolvePlaceTarget } from "#runtime/place/target"
+import { lookupPlaceAncestors, lookupPlaceWikidataID, resolvePlaceTarget } from "#runtime/place/target"
 
 function makeFakeGazetteer(
 	rows: Array<Record<string, unknown>>,
@@ -167,5 +168,28 @@ describe("resolvePlaceTarget", () => {
 			tier: null,
 			uncertaintyM: null,
 		})
+	})
+
+	test("skips gazetteer probes for synthetic postcode ids in lookupPlaceWikidataID and lookupPlaceAncestors", async () => {
+		const failIfOpened = async (): Promise<Gazetteer | null> => {
+			throw new Error("should not open gazetteer for synthetic postcode ids")
+		}
+
+		for (const id of [OVERTURE_POSTAL_ID_BASE + 1, CODEPOINT_ID_BASE + 42]) {
+			const place = {
+				id,
+				name: "K1A 0B1",
+				placetype: "postalcode",
+				lat: 45.4215,
+				lon: -75.6972,
+				score: 1,
+				bbox: null,
+				tier: null,
+				uncertaintyM: null,
+			}
+
+			expect(await lookupPlaceWikidataID(place, failIfOpened)).toBeNull()
+			expect(await lookupPlaceAncestors(id, failIfOpened)).toEqual([])
+		}
 	})
 })

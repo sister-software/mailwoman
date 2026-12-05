@@ -13,6 +13,7 @@
 import { pathExists } from "@mailwoman/core/fs/readers/stat"
 import { writeLocalJSONLFile, writeLocalTextFile } from "@mailwoman/core/fs/writers"
 import { readReleaseConfig, weightsPackageByCountry } from "@mailwoman/core/repo/release-config"
+import { sprIDFromPlaceID } from "@mailwoman/core/resolver"
 import { stringifyJSON } from "@mailwoman/core/values/json"
 import { isPresent } from "@mailwoman/core/values/objects"
 import { type DuckDBLimits, escapeSQLString, openDuckDB } from "@mailwoman/corpus/parquet/duckdb"
@@ -631,7 +632,7 @@ export async function gradeGeocodes(options: { out: string }): Promise<string> {
 
 			const components = output.components ?? {}
 			const km = haversine(input.lat, input.lon, output.lat, output.lon)
-			const inHierarchy = (output.hierarchy ?? []).some((node) => node.placeID === `wof:${input.spr_id}`)
+			const inHierarchy = (output.hierarchy ?? []).some((node) => sprIDFromPlaceID(node.placeID) === input.spr_id)
 			const geo = inHierarchy || (km != null && km <= input.tolerance_km)
 
 			const carries = (expected: ProbeInput["second"]) =>

@@ -8,8 +8,8 @@ import {
 	type AddressPointLookup,
 	type Ancestor,
 	type InterpolationLookup,
+	sprIDFromPlaceID,
 	type StreetCentroidLookup,
-	wofIDFromPlaceID,
 } from "@mailwoman/core/resolver"
 import { WOFPrefix } from "@mailwoman/gazetteer/whosonfirst/placetypes/definition"
 import { SETTLEMENT_PLACETYPES } from "@mailwoman/gazetteer/whosonfirst/placetypes/specificity"
@@ -409,10 +409,10 @@ export function applyStreetCentroid(
 		}
 
 		if (n.tag === "dependent_locality" || n.tag === "locality" || n.tag === "region" || n.tag === "postcode") {
-			const wofID = wofIDFromPlaceID(n.placeID ?? null)
+			const sprID = sprIDFromPlaceID(n.placeID ?? null)
 
-			if (wofID != null && !resolvedPlaceIDs.includes(wofID)) {
-				resolvedPlaceIDs.push(wofID)
+			if (sprID != null && !resolvedPlaceIDs.includes(sprID)) {
+				resolvedPlaceIDs.push(sprID)
 			}
 
 			if (!anchorNear && n.lat != null && n.lon != null) {

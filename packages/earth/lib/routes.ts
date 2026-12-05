@@ -7,6 +7,7 @@
  * a not-found view rather than the geocoder and a stale link fails visibly.
  */
 
+import { formatPlaceID, parsePlaceID } from "@mailwoman/core/resolver/synthetic-id-ranges"
 import { stringifyJSON } from "@mailwoman/core/values/json"
 import type { PlaceTarget } from "@mailwoman/react/map"
 import { isValidLatitude, isValidLongitude } from "@mailwoman/spatial/coordinate/bounds"
@@ -301,7 +302,7 @@ export function placeRefFromTarget(target: PlaceTarget | null | undefined): stri
 	if (!target) return null
 
 	if (target.wofID != null && Number.isSafeInteger(target.wofID) && target.wofID > 0) {
-		return `wof:${target.wofID}`
+		return formatPlaceID(target.wofID)
 	}
 
 	if (target.wikidataID && /^Q\d+$/u.test(target.wikidataID)) {
@@ -325,14 +326,10 @@ export function placeTargetFromSearch(search: string): PlaceTarget | null {
 	if (!ref) return null
 
 	const name = queryFromSearch(search)
-	const wofMatch = /^wof:(\d+)$/u.exec(ref)
+	const parsedPlace = parsePlaceID(ref)
 
-	if (wofMatch) {
-		const id = Number(wofMatch[1])
-
-		if (Number.isSafeInteger(id) && id > 0) {
-			return { name, placetype: null, lngLat: null, wofID: id }
-		}
+	if (parsedPlace) {
+		return { name, placetype: null, lngLat: null, wofID: parsedPlace.id }
 	}
 
 	const wdMatch = /^wd:(Q\d+)$/u.exec(ref)

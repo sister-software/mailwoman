@@ -12,7 +12,7 @@
 
 import type { ParseResult, ResolvedPlaceView } from "@mailwoman/core/pipeline/client-result"
 import type { LandmarkLookup } from "@mailwoman/core/resolver"
-import { isOverturePartID } from "@mailwoman/core/resolver/synthetic-id-ranges"
+import { isOverturePartID, isSyntheticPostcodeID } from "@mailwoman/core/resolver/synthetic-id-ranges"
 import type { PlaceTarget } from "@mailwoman/react/map"
 import type { PlaceHierarchyStep } from "@mailwoman/react/pipeline/ResolvedPlace"
 import { type LandmarkSource, RemoteLandmarkLookup } from "@mailwoman/resolver-wof-wasm/remote/landmark"
@@ -308,7 +308,7 @@ export async function lookupPlaceWikidataID(
 
 	if (recorded) return recorded
 
-	if (place.id <= 0) return null
+	if (place.id <= 0 || isSyntheticPostcodeID(place.id)) return null
 
 	const gazetteer = await getGazetteer()
 
@@ -322,7 +322,7 @@ export async function lookupPlaceAncestors(
 	sprID: number,
 	getGazetteer: () => Promise<Gazetteer | null>
 ): Promise<ReadonlyArray<PlaceHierarchyStep>> {
-	if (!Number.isSafeInteger(sprID) || sprID <= 0) return []
+	if (!Number.isSafeInteger(sprID) || sprID <= 0 || isSyntheticPostcodeID(sprID)) return []
 
 	const gazetteer = await getGazetteer()
 

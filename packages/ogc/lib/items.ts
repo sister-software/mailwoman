@@ -9,6 +9,7 @@
  *   so a deep page costs what the first page costs and no item repeats or goes missing between pages.
  */
 
+import { formatPlaceID } from "@mailwoman/core/resolver"
 import { isRFC3339DateTime } from "@mailwoman/core/utils"
 import type { BrowsedPlace, WOFPlaceBrowser } from "@mailwoman/resolver-wof-sqlite/lookup/browse"
 
@@ -125,7 +126,7 @@ export function placeItemSource(browser: PlaceBrowser, ancestorsOf: AncestorsOf 
 			countryCode,
 			lon: place.longitude,
 			lat: place.latitude,
-			displayName: placeLabel({ name, placeID: `wof:${place.id}`, countryCode }, ancestorsOf),
+			displayName: placeLabel({ name, placeID: formatPlaceID(place.id), countryCode }, ancestorsOf),
 		}
 	}
 
@@ -147,7 +148,7 @@ export function placeItemSource(browser: PlaceBrowser, ancestorsOf: AncestorsOf 
  * The gazetteer place ID of an item, the `id` of its feature and the `place_id` `/search` reports.
  */
 export function itemPlaceID(item: Pick<OGCItem, "wofID">): string {
-	return `wof:${item.wofID}`
+	return formatPlaceID(item.wofID)
 }
 
 /**

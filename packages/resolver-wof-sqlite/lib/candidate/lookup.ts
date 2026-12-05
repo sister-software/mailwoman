@@ -5,6 +5,7 @@ import { expandPlacetypeFilter } from "@mailwoman/codex/labels/placetype-map"
 import {
 	type Ancestor,
 	type GazetteerArtifactCoverage,
+	isSyntheticPostcodeID,
 	populationScoreUnmeasured,
 	referentialFromPopulation,
 } from "@mailwoman/core/resolver"
@@ -294,6 +295,8 @@ export class WOFCandidateTableLookup extends SQLiteLookup<CandidateDatabase> imp
 	 * The record's Wikidata item, or null when the artifact records none.
 	 */
 	#wikidataOf(sprID: number): string | null {
+		if (isSyntheticPostcodeID(sprID)) return null
+
 		const row = this.#wikidataProbe?.get(sprID) as { other_id: string } | undefined
 
 		return row ? String(row.other_id) : null
@@ -303,6 +306,8 @@ export class WOFCandidateTableLookup extends SQLiteLookup<CandidateDatabase> imp
 	 * Cross-layer prominence `log10(sitelinks + 1)` from `candidate_sitelinks`, or null when unrecorded.
 	 */
 	#sitelinkProminenceOf(sprID: number): number | null {
+		if (isSyntheticPostcodeID(sprID)) return null
+
 		const row = this.#sitelinkProbe?.get(sprID) as { sitelinks: number } | undefined
 
 		return row && typeof row.sitelinks === "number" && Number.isFinite(row.sitelinks)
@@ -313,7 +318,7 @@ export class WOFCandidateTableLookup extends SQLiteLookup<CandidateDatabase> imp
 	#ancestorLineage(id: number | string): Ancestor[] {
 		const pid = typeof id === "number" ? id : Number(id)
 
-		if (!Number.isFinite(pid) || !this.#ancestorsProbe) return []
+		if (!Number.isFinite(pid) || isSyntheticPostcodeID(pid) || !this.#ancestorsProbe) return []
 
 		const cached = this.#ancestorsCache.get(pid)
 
@@ -336,7 +341,7 @@ export class WOFCandidateTableLookup extends SQLiteLookup<CandidateDatabase> imp
 	}
 
 	#intervalLabel(sprID: number): IntervalLabel | null {
-		if (!this.#intervalProbe) return null
+		if (!this.#intervalProbe || isSyntheticPostcodeID(sprID)) return null
 
 		const cached = this.#intervalCache.get(sprID)
 

@@ -13,7 +13,7 @@ import { createRoute, type OpenAPIHono, z } from "@hono/zod-openapi"
 import { APIErrorSchema, emitOpenAPIDocuments, errorResponse, type OpenAPIDocInfo } from "@mailwoman/api-kit"
 import { MAX_ADDRESS_LENGTH } from "@mailwoman/api/input-limits"
 import type { LayerTerms } from "@mailwoman/core/layers/provenance"
-import { wofIDFromPlaceID } from "@mailwoman/core/resolver"
+import { formatPlaceID, parsePlaceID, sprIDFromPlaceID } from "@mailwoman/core/resolver"
 import { isoSeconds } from "@mailwoman/core/utils"
 import { stringifyJSON } from "@mailwoman/core/values/json"
 import type { Context } from "hono"
@@ -525,11 +525,11 @@ async function searchHitHref(
 	collections: readonly OGCServedCollection[]
 ): Promise<string | undefined> {
 	const items = collections.find(({ id }) => id === hit.collectionID)?.items
-	const wofID = wofIDFromPlaceID(hit.placeID ?? null)
+	const sprID = sprIDFromPlaceID(hit.placeID ?? null)
 
-	if (!items || wofID == null) return undefined
+	if (!items || sprID == null) return undefined
 
-	const item = await items.item(wofID)
+	const item = await items.item(sprID)
 
 	return item ? hrefOf(base, itemPath(hit.collectionID, item), OGCFormat.JSON) : undefined
 }
@@ -823,8 +823,9 @@ function registerItemRoutes(
 
 		if (found instanceof Response) return found
 
-		const wofID = wofIDFromPlaceID(featureId)
-		const item = wofID == null ? null : await found.items.item(wofID)
+		const parsed = parsePlaceID(featureId)
+		const sprID = parsed && formatPlaceID(parsed.id) === featureId ? parsed.id : null
+		const item = sprID == null ? null : await found.items.item(sprID)
 
 		if (!item) {
 			return errorResponse(c, 404, "feature not found", `the collection "${collectionId}" has no item "${featureId}"`)

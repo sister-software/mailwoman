@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
 import { OPENSTREETMAP_CREDIT } from "@mailwoman/core/geocode"
+import { OVERTURE_POSTAL_ID_BASE } from "@mailwoman/core/resolver/synthetic-id-ranges"
 import type { AutocompleteRouteResponse } from "@mailwoman/resolver-wof-wasm/remote/autocomplete"
 import type { PlaceGeometryRouteResponse } from "@mailwoman/resolver-wof-wasm/remote/geometry"
 import type { POIRouteResponse } from "@mailwoman/resolver-wof-wasm/remote/poi"
@@ -210,6 +211,14 @@ describe("hosted Earth parity routes (geometry and autocomplete)", () => {
 
 		expect(invalid.status).toBe(400)
 		expect(invalid.headers.get("Access-Control-Allow-Origin")).toBe("*")
+
+		// Synthetic postcode ids have no polygon geometry and short-circuit to 404.
+		const syntheticPostcode = await exports.default.fetch(
+			`https://places.invalid/v1/place/${OVERTURE_POSTAL_ID_BASE + 1}/geometry`
+		)
+
+		expect(syntheticPostcode.status).toBe(404)
+		expect(await exports.default.findPlaceGeometry(OVERTURE_POSTAL_ID_BASE + 1)).toBeNull()
 	})
 
 	test("GET /v1/autocomplete returns ranked prefix suggestions capped at limit", async () => {

@@ -12,6 +12,7 @@ import type {
 	UnfollowedComponent,
 } from "@mailwoman/core/geocode"
 import {
+	formatPlaceID,
 	landmarkPlaceID,
 	NUMBER_MATCH_KINDS,
 	type NumberMatchKind,
@@ -368,7 +369,15 @@ function candidatesOf(primaryNode: AddressNode | null, allNodes: readonly Addres
 			if (a.lat == null || a.lon == null || !a.name) continue
 
 			const hasID = a.id != null && a.id !== 0 && a.id !== ""
-			const placeID = hasID ? (a.placetype === "venue" ? landmarkPlaceID(a.id!) : `wof:${a.id}`) : null
+
+			const placeID = hasID
+				? a.placetype === "venue"
+					? landmarkPlaceID(a.id!)
+					: typeof a.id === "number"
+						? formatPlaceID(a.id)
+						: `wof:${a.id}`
+				: null
+
 			const key = placeID ?? `${a.lat},${a.lon}`
 
 			if (seen.has(key)) continue

@@ -35,6 +35,7 @@
 import { allKeyed } from "@mailwoman/core/async/promises"
 import { pathExists } from "@mailwoman/core/fs/readers/stat"
 import { copyFileTo } from "@mailwoman/core/fs/writers"
+import { assignSyntheticPostcodeIDs, GEONAMES_INTL_POSTAL_ID_BASE } from "@mailwoman/core/resolver/synthetic-id-ranges"
 import { CommandError } from "@mailwoman/core/scripting/command"
 import { getRow } from "@mailwoman/core/utils"
 import type { WOFDatabase } from "@mailwoman/resolver-wof-sqlite"
@@ -69,11 +70,6 @@ export const spec = {
  * The street-normalize key function, threaded in after a dynamic import of the optional peer.
  */
 type NormalizeKey = (value: string) => string
-
-/**
- * Above WOF's ~907M ceiling, so these GeoNames-sourced records never collide with a WOF id.
- */
-const SYNTH_ID_BASE = 8_000_000_000
 
 /**
  * One postcode's accumulated GeoNames points (one row per place sharing the code).
@@ -243,19 +239,42 @@ async function buildDatabase(
 		`INSERT INTO spr (${SPR_COLUMNS.join(", ")}) VALUES (${SPR_COLUMNS.map(() => "?").join(", ")})`
 	)
 
-	let id = SYNTH_ID_BASE
+	// Group emitted names by country so deterministic ids in GEONAMES_INTL_POSTAL_ID_BASE
+	// stay partitioned per ISO-2 country and independent of ingest order.
+	const namesByCountry = new Map<string, string[]>()
+	const entries: Array<{ acc: PostcodeAcc; name: string }> = []
+
+	for (const a of acc.values()) {
+		let names = namesByCountry.get(a.cc)
+
+		if (!names) {
+			names = []
+			namesByCountry.set(a.cc, names)
+		}
+
+		for (const name of nameVariants(a.pc, normalizeKey)) {
+			names.push(name)
+			entries.push({ acc: a, name })
+		}
+	}
+
+	const idsByCountry = new Map<string, Map<string, number>>()
+
+	for (const [cc, names] of namesByCountry) {
+		idsByCountry.set(cc, assignSyntheticPostcodeIDs(cc, names, GEONAMES_INTL_POSTAL_ID_BASE))
+	}
+
 	let rows = 0
 	kdb.exec("BEGIN")
 
-	for (const a of acc.values()) {
+	for (const { acc: a, name } of entries) {
 		const lat = a.sumLat / a.n
 		const lon = a.sumLon / a.n
+		const id = idsByCountry.get(a.cc)!.get(name)!
 
-		for (const name of nameVariants(a.pc, normalizeKey)) {
-			ins.run(++id, -1, name, "postalcode", a.cc, lat, lon, a.minLat, a.minLon, a.maxLat, a.maxLon, 1, 0, 0, 0, 0, 0)
+		ins.run(id, -1, name, "postalcode", a.cc, lat, lon, a.minLat, a.minLon, a.maxLat, a.maxLon, 1, 0, 0, 0, 0, 0)
 
-			rows++
-		}
+		rows++
 	}
 
 	kdb.exec("COMMIT")

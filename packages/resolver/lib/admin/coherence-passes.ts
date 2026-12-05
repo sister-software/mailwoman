@@ -4,7 +4,7 @@
 import { matchCountry, matchSubdivision } from "@mailwoman/codex/country"
 import { PLACETYPE_FILTER_GROUPS } from "@mailwoman/codex/labels/placetype-map"
 import type { AddressNode } from "@mailwoman/core/decoder"
-import type { ResolvedPlace, ResolverBackend } from "@mailwoman/core/resolver"
+import { formatPlaceID, type ResolvedPlace, type ResolverBackend } from "@mailwoman/core/resolver"
 import { isLatLonBounds, latLonBoundsContain } from "@mailwoman/spatial/bbox"
 
 import { decorateNode, isResolvedWithCoord, PICK_METADATA_KEYS } from "#decorate-node"
@@ -22,7 +22,7 @@ const ADMIN_ANCESTOR_PLACETYPES: ReadonlySet<string> = new Set([
 ])
 
 function placeIDValue(node: AddressNode): string | null {
-	const match = /^[a-z]+:(.+)$/u.exec(node.placeID ?? "")
+	const match = /^[a-z0-9-]+:(.+)$/u.exec(node.placeID ?? "")
 
 	return match?.[1] ?? null
 }
@@ -327,7 +327,7 @@ async function reconcileExplicitCountry(
 
 	if (!lc) return
 
-	if (localityNode.placeID === `wof:${lc.id}`) return
+	if (localityNode.placeID === (typeof lc.id === "number" ? formatPlaceID(lc.id) : `wof:${lc.id}`)) return
 
 	decorateNode(
 		localityNode,

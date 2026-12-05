@@ -10,6 +10,7 @@ import { readLocalBuffer } from "@mailwoman/core/fs/readers"
 import { pathExists } from "@mailwoman/core/fs/readers/stat"
 import { writeLocalJSONFile, writeLocalTextFile } from "@mailwoman/core/fs/writers"
 import { formatPercent } from "@mailwoman/core/math/stats"
+import { sprIDFromPlaceID } from "@mailwoman/core/resolver"
 import { parseArguments } from "@mailwoman/core/scripting/arguments"
 import { stringifyJSON } from "@mailwoman/core/values/json"
 import { NeuralAddressClassifier } from "@mailwoman/neural"
@@ -130,7 +131,7 @@ function score(c: HardCase, resolved: Resolved[]): CaseScore {
 	let placeOK: boolean | null = null
 
 	if (c.expectPlaceID) {
-		const want = Number(c.expectPlaceID.replace(/^wof:/u, ""))
+		const want = sprIDFromPlaceID(c.expectPlaceID) ?? Number(c.expectPlaceID)
 		placeOK = resolved.some((r) => r.id === want)
 	} else if (c.expectPlaceName) {
 		const want = norm(c.expectPlaceName)
