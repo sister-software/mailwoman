@@ -39,7 +39,15 @@ export interface BuildStreetTableFromStagingOptions {
 	buildSHA: string
 	buildCmd: string
 	duckdb?: DuckDBLimits
+	/**
+	 * Maximum road ways with a street name merged in one batch before splitting a
+	 * country partition into equal-count longitude bands.
+	 *
+	 * @defaultValue 3_500_000
+	 */
+	maxPartitionEdges?: number
 	onProgress?: (counts: StreetTableCounts) => void
+	onPartition?: (country: string, index: number, total: number) => void
 }
 
 /**
@@ -172,6 +180,90 @@ function unpackInteriorJunctions(raw: unknown): Array<{ id: string; fraction: nu
 	return result
 }
 
+const DEFAULT_MAX_PARTITION_EDGES = 3_500_000
+
+interface LongitudeSlice {
+	minInclusive: number | null
+	maxExclusive: number | null
+}
+
+function sliceWhereClause(slice: LongitudeSlice | undefined, alias = ""): string {
+	if (!slice || (slice.minInclusive === null && slice.maxExclusive === null)) return ""
+
+	const col = alias ? `${alias}.mid_lon` : "mid_lon"
+	const parts: string[] = []
+
+	if (slice.minInclusive !== null) {
+		parts.push(`${col} >= ${slice.minInclusive}`)
+	}
+
+	if (slice.maxExclusive !== null) {
+		parts.push(`${col} < ${slice.maxExclusive}`)
+	}
+
+	return parts.length ? ` AND ${parts.join(" AND ")}` : ""
+}
+
+/**
+ * Splits a country partition into exhaustive longitude bands when its count of road
+ * ways with a street name exceeds `maxPartitionEdges`.
+ */
+async function planLongitudeSlices(
+	files: readonly string[],
+	maxPartitionEdges: number,
+	duckdb?: DuckDBLimits
+): Promise<LongitudeSlice[]> {
+	if (!files.length) return []
+
+	using db = await openDuckDB(duckdb)
+
+	const fileListSQL = `[${files.map((file) => `'${escapeSQLString(file)}'`).join(", ")}]`
+
+	const countResult = await db.runAndReadAll(
+		`SELECT COUNT(*) AS n FROM read_parquet(${fileListSQL}) WHERE name IS NOT NULL AND trim(name) != ''`
+	)
+
+	const namedCount = Number(countResult.getRowObjects()[0]?.["n"] ?? 0)
+
+	if (namedCount <= maxPartitionEdges) {
+		return [{ minInclusive: null, maxExclusive: null }]
+	}
+
+	const sliceCount = Math.max(2, Math.ceil(namedCount / maxPartitionEdges))
+
+	const fractions = Array.from({ length: sliceCount - 1 }, (_, i) => (i + 1) / sliceCount)
+	const quantileExprs = fractions.map((f, i) => `quantile_cont(mid_lon, ${f}) AS q${i}`).join(", ")
+
+	const qResult = await db.runAndReadAll(
+		`SELECT ${quantileExprs} FROM read_parquet(${fileListSQL}) WHERE name IS NOT NULL AND trim(name) != '' AND isfinite(mid_lon)`
+	)
+
+	const row = qResult.getRowObjects()[0] ?? {}
+	const meridians: number[] = []
+
+	for (let i = 0; i < fractions.length; i++) {
+		const value = Number(row[`q${i}`])
+
+		if (Number.isFinite(value) && (!meridians.length || value > meridians.at(-1)!)) {
+			meridians.push(value)
+		}
+	}
+
+	if (!meridians.length) {
+		return [{ minInclusive: null, maxExclusive: null }]
+	}
+
+	const bands: LongitudeSlice[] = [{ minInclusive: null, maxExclusive: meridians[0]! }]
+
+	for (let i = 0; i < meridians.length - 1; i++) {
+		bands.push({ minInclusive: meridians[i]!, maxExclusive: meridians[i + 1]! })
+	}
+
+	bands.push({ minInclusive: meridians.at(-1)!, maxExclusive: null })
+
+	return bands
+}
+
 /**
  * Streams {@link StreetNetworkEdge} values from `kind=road` Parquet files
  * and records per-country road-edge counts in `countryCounts`.
@@ -181,13 +273,15 @@ function unpackInteriorJunctions(raw: unknown): Array<{ id: string; fraction: nu
  */
 export async function* readStagingRoadEdges(
 	files: readonly string[],
-	options: { duckdb?: DuckDBLimits; countryCounts?: Map<string, number> } = {}
+	options: { duckdb?: DuckDBLimits; countryCounts?: Map<string, number>; slice?: LongitudeSlice } = {}
 ): AsyncGenerator<StreetNetworkEdge> {
 	if (!files.length) return
 
 	using db = await openDuckDB(options.duckdb)
 
 	const fileListSQL = `[${files.map((file) => `'${escapeSQLString(file)}'`).join(", ")}]`
+	const bareSliceFilter = sliceWhereClause(options.slice)
+	const aliasedSliceFilter = sliceWhereClause(options.slice, "r")
 
 	const describe = await db.runAndReadAll(
 		`DESCRIBE SELECT * FROM read_parquet('${escapeSQLString(files[0]!)}') LIMIT 1`
@@ -202,7 +296,7 @@ export async function* readStagingRoadEdges(
 		FROM (
 			SELECT unnest(node_ids) AS node_id
 			FROM read_parquet(${fileListSQL})
-			WHERE name IS NOT NULL AND trim(name) != ''
+			WHERE name IS NOT NULL AND trim(name) != ''${bareSliceFilter}
 		)
 		GROUP BY node_id
 		HAVING COUNT(*) >= 2
@@ -220,7 +314,7 @@ export async function* readStagingRoadEdges(
 				generate_subscripts(node_ids, 1) AS ord,
 				len(node_ids) AS nlen
 			FROM read_parquet(${fileListSQL})
-			WHERE name IS NOT NULL AND trim(name) != '' AND len(node_ids) > 2
+			WHERE name IS NOT NULL AND trim(name) != '' AND len(node_ids) > 2${bareSliceFilter}
 		) t
 		SEMI JOIN shared_nodes s ON t.node_id = s.node_id
 		WHERE t.ord > 1 AND t.ord < t.nlen
@@ -248,7 +342,7 @@ export async function* readStagingRoadEdges(
 		LEFT JOIN shared_nodes s_start ON len(r.node_ids) >= 2 AND r.node_ids[1] = s_start.node_id
 		LEFT JOIN shared_nodes s_end ON len(r.node_ids) >= 2 AND r.node_ids[len(r.node_ids)] = s_end.node_id
 		LEFT JOIN shared_interior si ON r.element_id = si.element_id
-		WHERE r.name IS NOT NULL AND trim(r.name) != ''
+		WHERE r.name IS NOT NULL AND trim(r.name) != ''${aliasedSliceFilter}
 	`)
 
 	const colNames = stream.columnNames()
@@ -327,7 +421,6 @@ export async function buildStreetTableFromStaging(
 		throw new Error(`buildStreetTableFromStaging: no kind=road partitions found under ${String(options.stagingDir)}`)
 	}
 
-	const files = partitions.flatMap((partition) => partition.files)
 	const sourceScope = partitions.length === 1 ? partitions[0]!.country : "planet"
 	const layerName = partitions.length === 1 ? `osm-streets-${partitions[0]!.country}` : "osm-streets-global"
 
@@ -366,8 +459,33 @@ export async function buildStreetTableFromStaging(
 		sourceRecords: { [`openstreetmap:${sourceScope}`]: stagingManifest.by_kind["road"]?.rows ?? 0 },
 	})
 
+	const maxPartitionEdges = options.maxPartitionEdges ?? DEFAULT_MAX_PARTITION_EDGES
+
+	// Process one country partition at a time, and split by longitude band above
+	// maxPartitionEdges, so DuckDB and union-find stay within host memory.
+	async function* partitionEdgeBatches(): AsyncGenerator<AsyncIterable<StreetNetworkEdge>> {
+		for (let index = 0; index < partitions.length; index++) {
+			const partition = partitions[index]!
+			const manifestRows = stagingManifest.by_country?.[partition.country]?.by_kind?.["road"]?.rows
+
+			const needsSliceCheck =
+				options.maxPartitionEdges != null ||
+				(manifestRows != null ? manifestRows > maxPartitionEdges : partition.files.length >= 100)
+
+			const slices = needsSliceCheck
+				? await planLongitudeSlices(partition.files, maxPartitionEdges, options.duckdb)
+				: [{ minInclusive: null, maxExclusive: null }]
+
+			options.onPartition?.(partition.country, index + 1, partitions.length)
+
+			for (const slice of slices) {
+				yield readStagingRoadEdges(partition.files, { duckdb: options.duckdb, countryCounts, slice })
+			}
+		}
+	}
+
 	const counts = await buildStreetTable({
-		edges: readStagingRoadEdges(files, { duckdb: options.duckdb, countryCounts }),
+		edgeBatches: partitionEdgeBatches(),
 		countries: partitions.map((partition) => partition.country.toUpperCase()),
 		useEdgeWOFIDs: true,
 		manifest,

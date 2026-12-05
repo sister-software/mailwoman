@@ -118,6 +118,11 @@ export async function buildFromStaging(options: BuildFromStagingOptions): Promis
 		summary.street = await buildStreetTableFromStaging({
 			...shared,
 			out: outRoot("streets.db"),
+			onPartition: (country, index, total) => log(`[street ${index}/${total}] country=${country}`),
+			onProgress: (counts) =>
+				log(
+					`[street] stage=${counts.stage} edges=${counts.edges} streets=${counts.streets} crossings=${counts.crossings}`
+				),
 		})
 	}
 
@@ -128,6 +133,7 @@ export async function buildFromStaging(options: BuildFromStagingOptions): Promis
 			...shared,
 			out: outRoot("poi-osm.db"),
 			outcomes: options.outcomes,
+			onProgress: (phase, message) => log(`[poi:${phase}] ${message}`),
 		})
 	}
 

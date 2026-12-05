@@ -128,6 +128,69 @@ describe("buildStreetTable", () => {
 		expect(reversed).toEqual(hits)
 		expect(await lookup.findCrossings({ first: "High Street", second: "Church Lane", places: [2] })).toEqual([])
 	})
+
+	it("flushes partitioned edgeBatches into one sealed table with unique ids and no leftover staging tables", async () => {
+		await using directory = await temporaryDirectory("streets-batched-")
+		const out = directory.path("streets.db")
+
+		const counts = await buildStreetTable({
+			edgeBatches: [
+				stream([
+					{ ...edge("Rue de Rivoli", "fr1", "fr2", 48.8566, 2.3522), wofIDs: [101_751_119] },
+					{ ...edge("Rue de Rivoli", "fr2", "fr3", 48.8568, 2.3522), wofIDs: [101_751_119] },
+					{ ...edge("Boulevard Sébastopol", "fr2", "fr4", 48.8568, 2.3522), wofIDs: [101_751_119] },
+				]),
+				stream([
+					{ ...edge("Friedrichstraße", "de1", "de2", 52.52, 13.388), wofIDs: [101_748_779] },
+					{ ...edge("Unter den Linden", "de2", "de3", 52.517, 13.388), wofIDs: [101_748_779] },
+				]),
+			],
+			countries: ["FR", "DE"],
+			useEdgeWOFIDs: true,
+			out,
+		})
+
+		expect(counts).toMatchObject({
+			edges: 5,
+			streets: 4,
+			streetsWithoutPlace: 0,
+			crossingNodes: 2,
+			crossings: 2,
+			crossingPlaceRows: 2,
+		})
+
+		using db = new DatabaseClient<StreetTableDatabase>(out, { readOnly: true })
+
+		const tables = db.prepare("SELECT name FROM sqlite_master WHERE type = 'table' ORDER BY name").all() as Array<{
+			name: string
+		}>
+
+		expect(tables.map((row) => row.name)).not.toContain("street_name_stage")
+		expect(tables.map((row) => row.name)).not.toContain("street_place_stage")
+		expect(tables.map((row) => row.name)).not.toContain("street_crossing_stage")
+
+		const lookup = new RangeStreetTable({
+			query: async <Row>(sql: string, parameters: readonly unknown[] = []) =>
+				db.prepare(sql).all(...(parameters as string[])) as Row[],
+			bytesRead: async () => 0,
+		})
+
+		expect(
+			(await lookup.findStreets({ street: "Rue de Rivoli", places: [101_751_119] })).map(({ name }) => name)
+		).toEqual(["Rue de Rivoli"])
+
+		expect(
+			(await lookup.findStreets({ street: "Friedrichstraße", places: [101_748_779] })).map(({ name }) => name)
+		).toEqual(["Friedrichstraße"])
+
+		expect(
+			await lookup.findCrossings({ first: "Rue de Rivoli", second: "Boulevard Sébastopol", places: [101_751_119] })
+		).toHaveLength(1)
+
+		expect(
+			await lookup.findCrossings({ first: "Friedrichstraße", second: "Unter den Linden", places: [101_748_779] })
+		).toHaveLength(1)
+	})
 })
 
 describe("buildStreetTable with a boundary file", () => {

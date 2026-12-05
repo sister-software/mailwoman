@@ -128,7 +128,7 @@ export function sqliteRuntimeBaseURL(siteBaseURL: string): string {
  * `US_INTERPOLATION_EXTRACT_VERSION`, `US_SITUS_EXTRACT_VERSION`, and `ADDRESS_LAYER_VERSIONS`)
  * keep their own source versions.
  */
-export const OSM_RELEASE = "2026-08-03"
+export const OSM_RELEASE = "2026-10-26"
 
 /**
  * Bucket-relative key of the OpenStreetMap places database for `planetDate`.

@@ -467,10 +467,17 @@ export async function buildPOIDatabase(opts: BuildPOIOptions): Promise<BuildPOIR
 		progress("load", `${inserted.toLocaleString()} staged, ${skipped.toLocaleString()} skipped (non-finite coords)`)
 
 		if (categoryCodes.size) {
-			await kdb
-				.insertInto("poi_category_codes")
-				.values([...categoryCodes].map(([category, id]) => ({ id, category })))
-				.execute()
+			// Prepared per-row inserts inside a transaction avoid SQLite's SQLITE_MAX_VARIABLE_NUMBER
+			// limit (32,766 variables) when planet OSM yields tens of thousands of raw tag categories.
+			const insCategory = kdb.prepare("INSERT INTO poi_category_codes (id, category) VALUES (?, ?)")
+
+			kdb.exec("BEGIN")
+
+			for (const [category, id] of categoryCodes) {
+				insCategory.run(id, category)
+			}
+
+			kdb.exec("COMMIT")
 		}
 
 		progress("materialize", "building clustered poi table")

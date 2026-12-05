@@ -432,4 +432,40 @@ describe("bboxCoverageCells — builder/reader res-6 coverage-cell agreement (2b
 			observedRows: 1,
 		})
 	})
+
+	it("inserts more than 16,383 distinct categories without exceeding SQLite's variable limit", async () => {
+		const categoryCount = 17_000
+
+		function* rows(): Generator<POISourceRow> {
+			for (let i = 0; i < categoryCount; i++) {
+				yield {
+					name: `Place ${i}`,
+					category: `osm_cat_${i}`,
+					brandWikidata: null,
+					latitude: 48.8566,
+					longitude: 2.3522,
+					country: "FR",
+					confidence: 1,
+					gersID: null,
+				}
+			}
+		}
+
+		const result = await buildPOIDatabase({
+			rows: rows(),
+			out,
+			release: "2026-10-26",
+			buildSHA: "deadbeef",
+			source: "osm",
+			createdAt: "2026-12-05T00:00:00Z",
+		})
+
+		expect(result.rows).toBe(categoryCount)
+		expect(result.categories).toBe(categoryCount)
+
+		using kdb = new DatabaseClient<POIDatabase>(out, { readOnly: true })
+		const countRow = kdb.prepare("SELECT COUNT(*) AS count FROM poi_category_codes").get() as { count: number }
+
+		expect(countRow.count).toBe(categoryCount)
+	})
 })

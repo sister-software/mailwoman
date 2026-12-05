@@ -37,6 +37,7 @@ const { values } = parseArguments({
 		"created-at": { type: "string" },
 		"build-sha": { type: "string" },
 		"memory-gb": { type: "string" },
+		"temp-dir": { type: "string" },
 		threads: { type: "string" },
 		"recover-radius-m": { type: "string" },
 		"no-recover": { type: "boolean" },
@@ -103,6 +104,7 @@ const summary = await buildFromStaging({
 	duckdb: {
 		...(memoryGB != null ? { memoryLimitBytes: Math.round(memoryGB * 1024 ** 3) } : {}),
 		...(threads != null ? { threads } : {}),
+		...(values["temp-dir"] ? { temporaryDirectory: resolvePath(values["temp-dir"]) } : {}),
 	},
 	log: (line) => console.error(line),
 })

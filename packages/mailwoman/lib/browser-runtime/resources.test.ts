@@ -157,8 +157,10 @@ describe("postcodeAnchorFilesOf", () => {
 
 describe("OSM_RELEASE key derivation and US situs dated prefix", () => {
 	test("derives places, street, and manifest keys from one OSM_RELEASE planet date", () => {
-		expect(OSM_RELEASE).toBe("2026-08-03")
-		expect(osmPlacesDatabaseKey()).toBe("osm-places/planet-2026-08-03/places-osm.db")
+		expect(OSM_RELEASE).toBe("2026-10-26")
+		expect(osmPlacesDatabaseKey()).toBe("osm-places/planet-2026-10-26/places-osm.db")
+		expect(osmStreetTableKey()).toBe("osm-planet/2026-10-26/street/streets.db")
+		expect(osmPOIDatabaseKey()).toBe("osm-planet/2026-10-26/poi/poi-osm.db")
 		expect(osmPlacesDatabaseKey("2026-12-04")).toBe("osm-places/planet-2026-12-04/places-osm.db")
 		expect(osmStreetTableKey("2026-12-04", "gb")).toBe("osm-planet/2026-12-04/street/gb/streets.db")
 		expect(osmStreetTableKey("2026-12-04")).toBe("osm-planet/2026-12-04/street/streets.db")
