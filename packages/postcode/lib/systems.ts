@@ -33,6 +33,8 @@ import { NL_PC6_SURFACE_PATTERN } from "@mailwoman/codex/nl/postcode"
 import { normalizeNZPostcode } from "@mailwoman/codex/nz"
 import { isZipCode } from "@mailwoman/codex/us"
 
+import { COUNTRY_POSTCODE_AUTHORITY_PATTERNS } from "#country-formats/authority-patterns"
+
 /**
  * Per-system membership test: each entry returns true when the string is accepted by that
  * system's own postcode shape (after that system's normalization — so `D-68161` reaches `de`,
@@ -113,7 +115,25 @@ export const UNIT_GRADE_POSTCODE: ReadonlyArray<RegExp> = [
 	// Rural forward sortation areas have a `0` in second position.
 	// `[1-9]` excludes them.
 	/^[A-Z][1-9][A-Z]\s?\d[A-Z]\d$/i,
+	// IE Eircode identifies a single unique address.
+	// A bare routing key (`D02`) doesn't match.
+	new RegExp(`^${COUNTRY_POSTCODE_AUTHORITY_PATTERNS["IE"]!}$`, "i"),
 ]
+
+/**
+ * Country-qualified postcode shapes that identify a single building or delivery unit
+ * when the bare numeric pattern is shared with area-grade systems in other countries.
+ *
+ * A Singapore six-digit code (`217988`) identifies one building, whereas six-digit
+ * numeric codes in countries such as CN, IN, and RU cover postal districts.
+ * Callers pass the resolved ISO 3166-1 alpha-2 country so only confirmed hits enter.
+ *
+ * country-branch: Singapore's six-digit numeric shape collides with area-grade six-digit
+ * codes in other countries, so unit granularity requires the country.
+ */
+export const COUNTRY_UNIT_GRADE_POSTCODE: Readonly<Record<string, RegExp>> = {
+	SG: /^\d{6}$/,
+}
 
 /**
  * Strip everything but letters and digits, upper-cased: `N7 0BT` and `N70BT` are
@@ -124,14 +144,23 @@ const alnum = (s: string): string => s.replaceAll(/[^\p{L}\p{N}]/gu, "").toUpper
 /**
  * Returns true when a resolved postcode exactly matches a unit-grade code.
  *
- * Both the parsed span and resolver result must contain the full code shape in {@link UNIT_GRADE_POSTCODE}.
+ * The parsed span must match a shape in {@link UNIT_GRADE_POSTCODE} or, when `country`
+ * is given, that country's entry in {@link COUNTRY_UNIT_GRADE_POSTCODE}.
+ * The resolver hit name must match the full parsed code rather than a prefix.
+ *
  * The caller must also confirm that a coordinate is present.
- * The Node ladder and demo pin ranking share this check.
+ * The Node ladder, street-tier guard, and demo pin ranking share this check.
  */
-export function isUnitGradePostcodeHit(parsed: string, resolverName: string | null): boolean {
+export function isUnitGradePostcodeHit(parsed: string, resolverName: string | null, country?: string | null): boolean {
 	const value = parsed.trim()
 
-	if (!value || !UNIT_GRADE_POSTCODE.some((re) => re.test(value))) return false
+	if (!value) return false
+
+	const matchesShape =
+		UNIT_GRADE_POSTCODE.some((re) => re.test(value)) ||
+		(country != null && (COUNTRY_UNIT_GRADE_POSTCODE[country.trim().toUpperCase()]?.test(value) ?? false))
+
+	if (!matchesShape) return false
 
 	return alnum(resolverName ?? "") === alnum(value)
 }

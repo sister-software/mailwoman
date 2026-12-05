@@ -8,7 +8,7 @@
  *   `PLACETYPE_SPECIFICITY` cannot express that split.
  */
 
-import type { AddressNode } from "@mailwoman/core/decoder"
+import { isShapeExcludedPostcode, walkNodes, type AddressNode } from "@mailwoman/core/decoder"
 import { PLACETYPE_SPECIFICITY } from "@mailwoman/gazetteer/whosonfirst/placetypes/specificity"
 import { areaPostcodeLeadsLocality, isUnitGradePostcodeHit } from "@mailwoman/postcode/systems"
 
@@ -93,9 +93,40 @@ export function adminLadderFor(postcode: ResolvedPostcodeHit | null): ReadonlyAr
 	if (!postcode) return ADMIN_LADDER_LOCALITY_FIRST
 
 	const leads =
-		isUnitGradePostcodeHit(postcode.value, postcode.resolverName) || areaPostcodeLeadsLocality(postcode.country ?? null)
+		isUnitGradePostcodeHit(postcode.value, postcode.resolverName, postcode.country ?? null) ||
+		areaPostcodeLeadsLocality(postcode.country ?? null)
 
 	return leads ? ADMIN_LADDER_POSTCODE_FIRST : ADMIN_LADDER_LOCALITY_FIRST
+}
+
+/**
+ * Returns the first resolved postcode node in `roots` whose hit is an exact unit-grade
+ * postcode with a non-zero coordinate, or `null` when none is present.
+ *
+ * A unit-grade postcode (GB unit, NL PC6, CA urban LDU, IE Eircode, or SG six-digit building code)
+ * locates a building or delivery walk more tightly than a street midpoint.
+ */
+export function resolvedUnitPostcodeNode(roots: readonly AddressNode[]): AddressNode | null {
+	for (const node of walkNodes(roots)) {
+		if (
+			node.tag !== "postcode" ||
+			isShapeExcludedPostcode(node) ||
+			typeof node.lat !== "number" ||
+			typeof node.lon !== "number" ||
+			(node.lat === 0 && node.lon === 0)
+		) {
+			continue
+		}
+
+		const resolverName = typeof node.metadata?.["resolver_name"] === "string" ? node.metadata["resolver_name"] : null
+		const country = typeof node.metadata?.["resolver_country"] === "string" ? node.metadata["resolver_country"] : null
+
+		if (isUnitGradePostcodeHit(node.value, resolverName, country)) {
+			return node
+		}
+	}
+
+	return null
 }
 
 /**
@@ -168,7 +199,7 @@ export function resolvedSpecificity(candidate: ResolvedSpecificityInput): number
 	}
 
 	const leads =
-		isUnitGradePostcodeHit(candidate.value ?? "", candidate.resolverName ?? null) ||
+		isUnitGradePostcodeHit(candidate.value ?? "", candidate.resolverName ?? null, candidate.country ?? null) ||
 		areaPostcodeLeadsLocality(candidate.country ?? null)
 
 	return leads ? (PLACETYPE_SPECIFICITY["postalcode"] ?? Number.NEGATIVE_INFINITY) : AREA_GRADE_POSTALCODE_SPECIFICITY

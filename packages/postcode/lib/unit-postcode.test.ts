@@ -56,3 +56,35 @@ describe("CA urban LDU", () => {
 		}
 	})
 })
+
+describe("country-qualified and unit-grade postcode hits", () => {
+	it("admits a Singapore six-digit building postcode only when the resolved country is SG", () => {
+		expect(isUnitGradePostcodeHit("217988", "217988", "SG")).toBe(true)
+		expect(isUnitGradePostcodeHit("049178", "049178", "sg")).toBe(true)
+		expect(isUnitGradePostcodeHit("217988", "21", "SG")).toBe(false)
+		expect(isUnitGradePostcodeHit("217988", "217988")).toBe(false)
+		expect(isUnitGradePostcodeHit("217988", "217988", "CN")).toBe(false)
+		expect(isUnitGradePostcodeHit("217988", "217988", "IN")).toBe(false)
+		expect(isUnitGradePostcodeHit("217988", "217988", "RU")).toBe(false)
+	})
+
+	it("accepts full GB unit postcodes and refuses outward-only or coarsened GB hits", () => {
+		expect(isUnitGradePostcodeHit("W12 8PY", "W128PY", "GB")).toBe(true)
+		expect(isUnitGradePostcodeHit("SW1A 1AA", "sw1a1aa", "GB")).toBe(true)
+		expect(isUnitGradePostcodeHit("SW1A", "SW1A", "GB")).toBe(false)
+		expect(isUnitGradePostcodeHit("SW1A 1AA", "SW1A", "GB")).toBe(false)
+	})
+
+	it("accepts full IE Eircodes and refuses bare routing keys", () => {
+		expect(isUnitGradePostcodeHit("D02 AF30", "D02AF30", "IE")).toBe(true)
+		expect(isUnitGradePostcodeHit("A65 F4E2", "a65f4e2")).toBe(true)
+		expect(isUnitGradePostcodeHit("D02", "D02", "IE")).toBe(false)
+		expect(isUnitGradePostcodeHit("D02 AF30", "D02", "IE")).toBe(false)
+	})
+
+	it("keeps coarse area-grade postcodes in US, DE, and FR out of the unit-grade tier", () => {
+		expect(isUnitGradePostcodeHit("90210", "90210", "US")).toBe(false)
+		expect(isUnitGradePostcodeHit("12623", "12623", "DE")).toBe(false)
+		expect(isUnitGradePostcodeHit("75008", "75008", "FR")).toBe(false)
+	})
+})

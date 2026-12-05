@@ -485,8 +485,13 @@ export function venueAnchorRadiusM(anchor: { lat: number; lon: number }, roots: 
 	if (!postcode) return VENUE_ANCHOR_THRESHOLD_M
 
 	const resolverName = postcode.metadata?.["resolver_name"]
+	const country = postcode.metadata?.["resolver_country"]
 
-	return isUnitGradePostcodeHit(postcode.value, typeof resolverName === "string" ? resolverName : null)
+	return isUnitGradePostcodeHit(
+		postcode.value,
+		typeof resolverName === "string" ? resolverName : null,
+		typeof country === "string" ? country : null
+	)
 		? VENUE_UNIT_ANCHOR_THRESHOLD_M
 		: VENUE_ANCHOR_THRESHOLD_M
 }

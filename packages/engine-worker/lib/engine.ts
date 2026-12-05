@@ -26,6 +26,7 @@ import {
 	type RemoteStreetTable,
 	type StreetRouteResponse,
 } from "@mailwoman/resolver-wof-wasm/remote/street"
+import { resolvedUnitPostcodeNode } from "@mailwoman/resolver/admin/winner"
 import { createWOFResolver } from "@mailwoman/resolver/resolve"
 import { applyAddressPoint, streetNumberPairs } from "@mailwoman/resolver/street/tier"
 import { haversine } from "@mailwoman/spatial/geometries/point/distance"
@@ -249,6 +250,10 @@ async function applyWorkerStreetLookup(
 			return
 		}
 	}
+
+	// An exact unit-grade postcode locates a building or walk more tightly than
+	// an un-interpolated street midpoint.
+	if (resolvedUnitPostcodeNode(roots)) return
 
 	let matchedSource: string | null = null
 	let matchedRelease: string | null = null

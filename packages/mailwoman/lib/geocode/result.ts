@@ -24,7 +24,11 @@ import type { OutcomeMembership } from "@mailwoman/core/resolver/outcome"
 import { isPresent } from "@mailwoman/core/values/objects"
 import type { NameMatch, TranscriptionCandidate } from "@mailwoman/evidence"
 import { computeQueryShape } from "@mailwoman/postcode/recognizer/query-shape"
-import { adminLadderForNodes, ladderWithContainedDependentLocality } from "@mailwoman/resolver"
+import {
+	adminLadderForNodes,
+	ladderWithContainedDependentLocality,
+	resolvedUnitPostcodeNode,
+} from "@mailwoman/resolver"
 import { normalizeLocalityForKey } from "@mailwoman/resolver-wof-sqlite/labels/street"
 import { OUTCOME_SET_KEY } from "@mailwoman/resolver/outcome/fetch"
 import { isLatLonBounds } from "@mailwoman/spatial/bbox"
@@ -436,11 +440,22 @@ function variantEvidenceFieldsOf(
 	}
 }
 
+function streetCentroidPointOf(
+	streetNode: AddressNode | undefined,
+	allNodes: readonly AddressNode[]
+): RegisterRowPoint | null {
+	if (streetNode?.metadata?.["resolution_tier"] !== "street") return null
+
+	if (resolvedUnitPostcodeNode(allNodes)) return null
+
+	return (streetNode.metadata["street_centroid"] as RegisterRowPoint | undefined) ?? null
+}
+
 /**
  * Projects a resolved address tree into a geocode result.
  *
  * The coordinate comes from the most precise tier present, in the order address point,
- * interpolated point, street centroid and admin ladder.
+ * interpolated point, exact unit-grade postcode, street centroid, and admin ladder.
  * An admin-ladder coordinate taken from the postcode node reports the `postcode` tier.
  */
 export function extractGeocodeResult(input: string, tree: AddressTree): GeocodeResult {
@@ -504,15 +519,15 @@ export function extractGeocodeResult(input: string, tree: AddressTree): GeocodeR
 		}
 	}
 
-	if (tier !== "address_point" && tier !== "interpolated" && streetNode?.metadata?.["resolution_tier"] === "street") {
-		const sc = streetNode.metadata["street_centroid"] as RegisterRowPoint | undefined
+	if (tier !== "address_point" && tier !== "interpolated") {
+		const sc = streetCentroidPointOf(streetNode, allNodes)
 
 		if (sc) {
 			lat = sc.lat
 			lon = sc.lon
 			tier = "street"
 			coordinateSource = coordinateSourceOf(sc)
-			uncertaintyM = (streetNode.metadata["uncertainty_m"] as number | null) ?? null
+			uncertaintyM = (streetNode?.metadata?.["uncertainty_m"] as number | null) ?? null
 		}
 	}
 

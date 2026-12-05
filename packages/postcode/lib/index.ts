@@ -34,6 +34,7 @@ export {
 	AREA_POSTCODE_FINER_THAN_LOCALITY,
 	areaPostcodeLeadsLocality,
 	candidateSystemsForPostcode,
+	COUNTRY_UNIT_GRADE_POSTCODE,
 	isUnitGradePostcodeHit,
 	SYSTEM_CODES,
 	UNIT_GRADE_POSTCODE,

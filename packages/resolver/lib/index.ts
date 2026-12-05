@@ -59,6 +59,7 @@ export {
 	ladderWithContainedDependentLocality,
 	mostSpecificResolved,
 	resolvedSpecificity,
+	resolvedUnitPostcodeNode,
 } from "#admin/winner"
 
 export type { ResolvedPostcodeHit, ResolvedSpecificityInput } from "#admin/winner"

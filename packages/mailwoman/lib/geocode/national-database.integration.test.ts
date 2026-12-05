@@ -2,13 +2,17 @@
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
 import type { AddressTree } from "@mailwoman/core/decoder"
-import type {
-	AddressPointLookup,
-	RegionDatabases,
-	ResolveOpts,
-	Resolver,
-	StreetCentroidLookup,
+import {
+	EMPTY_PLACE_FIELDS,
+	type AddressPointLookup,
+	type RegionDatabases,
+	type ResolvedPlace,
+	type ResolveOpts,
+	type Resolver,
+	type ResolverBackend,
+	type StreetCentroidLookup,
 } from "@mailwoman/core/resolver"
+import { createWOFResolver } from "@mailwoman/resolver"
 import { describe, expect, test, vi } from "vitest"
 
 import { geocodeAddress, type GeocodeClassifier } from "#geocode"
@@ -507,5 +511,251 @@ describe("GeocodeAddress — national (BAN) rooftop tier wiring", () => {
 		expect(seen[1]?.addressPoints).toBeUndefined()
 		expect(result.resolution_tier).toBe("admin")
 		expect(result.lat).toBe(23.88)
+	})
+
+	test("keeps exact SG and GB unit postcodes ahead of street centroids while letting rooftop and coarse-postcode street fallbacks win", async () => {
+		const backendFor = (places: Record<string, ResolvedPlace[]>): ResolverBackend => ({
+			findPlace: async (query) => places[`${query.placetype ?? ""}:${query.text.toLowerCase()}`] ?? [],
+		})
+
+		const streetCentroidSpy = vi.fn(() => ({
+			lat: 1.32,
+			lon: 103.86,
+			uncertaintyM: 700,
+			source: "openstreetmap:sg",
+			release: "2026-10-26",
+		}))
+
+		const sgParsed: AddressTree = {
+			raw: "83 Serangoon Rd, Singapore 217988",
+			roots: [
+				{
+					tag: "street",
+					value: "Serangoon Rd",
+					start: 3,
+					end: 15,
+					confidence: 1,
+					children: [{ tag: "house_number", value: "83", start: 0, end: 2, confidence: 1, children: [] }],
+				},
+				{ tag: "locality", value: "Singapore", start: 17, end: 26, confidence: 1, children: [] },
+				{ tag: "postcode", value: "217988", start: 27, end: 33, confidence: 1, children: [] },
+			],
+		}
+
+		const sgResolver = createWOFResolver(
+			backendFor({
+				"locality:singapore": [
+					{
+						...EMPTY_PLACE_FIELDS,
+						id: 102_032_341,
+						name: "Singapore",
+						placetype: "locality",
+						country: "SG",
+						lat: 1.3669,
+						lon: 103.8013,
+						score: 6,
+					},
+				],
+				"postalcode:217988": [
+					{
+						...EMPTY_PLACE_FIELDS,
+						id: 24_201,
+						name: "217988",
+						placetype: "postalcode",
+						country: "SG",
+						lat: 1.3067342,
+						lon: 103.8518154,
+						score: 1,
+					},
+				],
+			})
+		)
+
+		const sgRes = await geocodeAddress(sgParsed.raw, {
+			classifier: fakeClassifier(sgParsed),
+			resolver: sgResolver,
+			placeCountry: "none",
+			defaultCountry: { country: "SG", source: "caller" },
+			osmStreetTable: (c) => (c === "sg" ? { find: streetCentroidSpy } : null),
+		})
+
+		expect(sgRes.resolution_tier).toBe("postcode")
+		expect(sgRes.lat).toBeCloseTo(1.3067342, 6)
+		expect(streetCentroidSpy).not.toHaveBeenCalled()
+
+		const gbParsed: AddressTree = {
+			raw: "17 Middle St, Yeovil W12 8PY",
+			roots: [
+				{
+					tag: "street",
+					value: "Middle St",
+					start: 3,
+					end: 12,
+					confidence: 1,
+					children: [{ tag: "house_number", value: "17", start: 0, end: 2, confidence: 1, children: [] }],
+				},
+				{ tag: "locality", value: "Yeovil", start: 14, end: 20, confidence: 1, children: [] },
+				{ tag: "postcode", value: "W12 8PY", start: 21, end: 28, confidence: 1, children: [] },
+			],
+		}
+
+		const gbResolver = createWOFResolver(
+			backendFor({
+				"locality:yeovil": [
+					{
+						...EMPTY_PLACE_FIELDS,
+						id: 101_852_529,
+						name: "Yeovil",
+						placetype: "locality",
+						country: "GB",
+						lat: 50.9417,
+						lon: -2.6379,
+						score: 4,
+					},
+				],
+				"postalcode:w12 8py": [
+					{
+						...EMPTY_PLACE_FIELDS,
+						id: 9_700_000_076_313,
+						name: "W128PY",
+						placetype: "postalcode",
+						country: "GB",
+						lat: 50.94158,
+						lon: -2.63077,
+						score: 1,
+					},
+				],
+			})
+		)
+
+		const gbStreetSpy = vi.fn(() => ({
+			lat: 50.9429,
+			lon: -2.6325,
+			uncertaintyM: 250,
+			source: "openstreetmap:gb",
+			release: "2026-10-26",
+		}))
+
+		const gbUnitRes = await geocodeAddress(gbParsed.raw, {
+			classifier: fakeClassifier(gbParsed),
+			resolver: gbResolver,
+			placeCountry: "none",
+			defaultCountry: { country: "GB", source: "caller" },
+			osmStreetTable: (c) => (c === "gb" ? { find: gbStreetSpy } : null),
+		})
+
+		expect(gbUnitRes.resolution_tier).toBe("postcode")
+		expect(gbUnitRes.lat).toBeCloseTo(50.94158, 5)
+		expect(gbStreetSpy).not.toHaveBeenCalled()
+
+		const gbRooftopRes = await geocodeAddress(gbParsed.raw, {
+			classifier: fakeClassifier(gbParsed),
+			resolver: gbResolver,
+			placeCountry: "none",
+			defaultCountry: { country: "GB", source: "caller" },
+			osmDatabases: (c) =>
+				c === "gb"
+					? {
+							addressPoints: {
+								find: () => ({
+									lat: 50.94162,
+									lon: -2.63071,
+									source: "openstreetmap:gb",
+									release: "2026-10-26",
+									localityNorm: "yeovil",
+									postcode: "W12 8PY",
+								}),
+							},
+						}
+					: {},
+			osmStreetTable: (c) => (c === "gb" ? { find: gbStreetSpy } : null),
+		})
+
+		expect(gbRooftopRes.resolution_tier).toBe("address_point")
+		expect(gbRooftopRes.lat).toBeCloseTo(50.94162, 5)
+
+		for (const [country, postcode, locality, street, raw, pcLat, pcLon, stLat, stLon] of [
+			["GB", "SW1A", "London", "Whitehall", "10 Whitehall, London SW1A", 51.503, -0.127, 51.5045, -0.126],
+			[
+				"US",
+				"90210",
+				"Beverly Hills",
+				"Rodeo Dr",
+				"10 Rodeo Dr, Beverly Hills 90210",
+				34.09,
+				-118.41,
+				34.069,
+				-118.403,
+			],
+			["DE", "10115", "Berlin", "Friedrichstrasse", "10 Friedrichstrasse, 10115 Berlin", 52.53, 13.38, 52.525, 13.388],
+			["FR", "75008", "Paris", "Rue Royale", "10 Rue Royale, 75008 Paris", 48.87, 2.31, 48.868, 2.323],
+		] as const) {
+			const parsed: AddressTree = {
+				raw,
+				roots: [
+					{
+						tag: "street",
+						value: street,
+						start: 3,
+						end: 3 + street.length,
+						confidence: 1,
+						children: [{ tag: "house_number", value: "10", start: 0, end: 2, confidence: 1, children: [] }],
+					},
+					{ tag: "locality", value: locality, start: 20, end: 20 + locality.length, confidence: 1, children: [] },
+					{ tag: "postcode", value: postcode, start: 30, end: 30 + postcode.length, confidence: 1, children: [] },
+				],
+			}
+
+			const resolver = createWOFResolver(
+				backendFor({
+					[`locality:${locality.toLowerCase()}`]: [
+						{
+							...EMPTY_PLACE_FIELDS,
+							id: 1001,
+							name: locality,
+							placetype: "locality",
+							country,
+							lat: pcLat,
+							lon: pcLon,
+							score: 5,
+						},
+					],
+					[`postalcode:${postcode.toLowerCase()}`]: [
+						{
+							...EMPTY_PLACE_FIELDS,
+							id: 2002,
+							name: postcode,
+							placetype: "postalcode",
+							country,
+							lat: pcLat,
+							lon: pcLon,
+							score: 1,
+						},
+					],
+				})
+			)
+
+			const res = await geocodeAddress(raw, {
+				classifier: fakeClassifier(parsed),
+				resolver,
+				placeCountry: "none",
+				defaultCountry: { country, source: "caller" },
+				osmStreetTable: (c) =>
+					c === country.toLowerCase()
+						? {
+								find: () => ({
+									lat: stLat,
+									lon: stLon,
+									uncertaintyM: 180,
+									source: `openstreetmap:${c}`,
+									release: "2026-10-26",
+								}),
+							}
+						: null,
+			})
+
+			expect(res.resolution_tier, `${country} ${postcode}`).toBe("street")
+			expect(res.lat, `${country} ${postcode}`).toBeCloseTo(stLat, 4)
+		}
 	})
 })
