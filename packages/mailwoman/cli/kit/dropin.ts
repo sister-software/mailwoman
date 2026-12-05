@@ -19,10 +19,10 @@ import type { NamedPath } from "@mailwoman/core/paths"
 import { parseArguments } from "@mailwoman/core/scripting/arguments"
 import { failScript } from "@mailwoman/core/scripting/utils"
 import { stringifyJSON } from "@mailwoman/core/values/json"
-import { NeuralAddressClassifier } from "@mailwoman/neural"
 
 import { printLicenseNotice, resolveEngineStamp, type ResolvedEngineStamp } from "#cli/kit/engine-stamp"
 import { type FreshnessReport, readFreshness } from "#diagnostics/freshness"
+import type { Parser } from "#engine/parser"
 import { buildNoGazetteerMessage, existingWOFDatabasePaths, resolveCandidateDBPath } from "#engine/resolver-backend"
 import type { LayerContribution } from "#geocode/layers/contributions"
 import type { GeocodeSession } from "#geocode/session"
@@ -74,11 +74,16 @@ export function openAPICommand<Engine>(
 }
 
 /**
- * Load the en-US classifier, or exit with a clear error.
+ * Builds the parse-only runtime parser for a drop-in server, or exits with a clear error.
+ *
+ * It runs the shared parse pipeline (normalization, query shape, decode priors, script routing)
+ * with no POI intent branch and no host locale inference, requiring zero gazetteer databases.
  */
-export async function loadClassifierOrExit(): Promise<NeuralAddressClassifier> {
+export async function openDropInParser(): Promise<Parser> {
 	try {
-		return await NeuralAddressClassifier.loadFromWeights({ locale: "en-US" })
+		const { createParser } = await import("#engine/parser")
+
+		return await createParser({ locale: "en-US", poiQueryKind: "none", machinePreferences: "none" })
 	} catch (error) {
 		return fail(`✗ ${error instanceof Error ? error.message : String(error)}`)
 	}

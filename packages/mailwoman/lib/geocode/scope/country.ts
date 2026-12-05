@@ -53,3 +53,20 @@ export function resolverDefaultCountry(options: {
 
 	return inferred ? { country: inferred, source: options.countryScope === "locale" ? "caller" : "inferred" } : null
 }
+
+/**
+ * Returns the resolver country scope for one input.
+ *
+ * Withholds a locale-derived scope when the input routed to another script family.
+ * An explicit `defaultCountry` still applies.
+ */
+export function scopedDefaultCountry(
+	options: {
+		defaultCountry?: string
+		locale?: string
+		countryScope?: CountryScope
+	},
+	routedAway: boolean
+): DefaultCountry | null {
+	return routedAway && !options.defaultCountry ? null : resolverDefaultCountry(options)
+}

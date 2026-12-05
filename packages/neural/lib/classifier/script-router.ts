@@ -178,7 +178,8 @@ export function scriptFamilyForText(
 export type RoutableClassifier = Pick<
 	NeuralAddressClassifier,
 	"encoder" | "parse" | "traceParse" | "fstPath" | "streetMorphologyPath" | "resolvedWeights" | "spanGrammar"
->
+> &
+	Partial<Pick<NeuralAddressClassifier, "postcodePrefixPaths">>
 
 /**
  * Options for {@link ScriptRoutedClassifier}.
@@ -255,6 +256,10 @@ export class ScriptRoutedClassifier<C extends RoutableClassifier = RoutableClass
 
 	get streetMorphologyPath(): RoutableClassifier["streetMorphologyPath"] {
 		return this.primary.streetMorphologyPath
+	}
+
+	get postcodePrefixPaths(): RoutableClassifier["postcodePrefixPaths"] {
+		return this.primary.postcodePrefixPaths
 	}
 
 	get resolvedWeights(): RoutableClassifier["resolvedWeights"] {

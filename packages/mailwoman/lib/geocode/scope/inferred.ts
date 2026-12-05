@@ -13,12 +13,22 @@
 
 import { addressSystemKey, layoutForCountry } from "@mailwoman/codex/address/layouts"
 import type { AddressTree } from "@mailwoman/core/decoder"
-import { firstNodeWhere, loneValueNode } from "@mailwoman/core/decoder"
+import { firstNodeWhere, loneValueNode, walkNodes } from "@mailwoman/core/decoder"
 import type { GeocodeResult } from "@mailwoman/core/geocode"
 import { isBareLocalityTree, isBarePostcodeTree } from "@mailwoman/core/pipeline"
-import { type DefaultCountry, type ResolverBackend, ScopeStrength } from "@mailwoman/core/resolver"
+import {
+	type DefaultCountry,
+	RESOLVE_SWITCH_DEFAULTS,
+	type ResolveOpts,
+	type Resolver,
+	type ResolverBackend,
+	ScopeStrength,
+} from "@mailwoman/core/resolver"
 import { LOCALE_COUNTRIES } from "@mailwoman/neural/labels"
+import { countriesFromPostcodeFormat } from "@mailwoman/postcode/postcode-format"
 import { type CapitalLevelFn, promoteScopedCountry } from "@mailwoman/resolver/toponym-prior"
+
+import { treePostcodeValue } from "#geocode/tree-reads"
 
 /**
  * Why a locale-inferred country scope didn't reach the resolver as a filter.
@@ -361,4 +371,59 @@ export function resolvedStreetInCountry(
 		result.resolution_tier != null &&
 		STREET_LEVEL_TIERS.has(result.resolution_tier)
 	)
+}
+
+function hasResolvedCoordinate(tree: AddressTree): boolean {
+	for (const node of walkNodes(tree.roots)) {
+		if (node.lat != null) return true
+	}
+
+	return false
+}
+
+/**
+ * Resolves `tree` under the same inferred country-scope policy as `geocodeAddress`.
+ *
+ * For an inferred scope, {@linkcode decideCountryScope} checks input shape,
+ * locale head, postcode format, and dominant namesake abroad.
+ * When an inferred hard scope yields zero coordinates and {@linkcode inferredScopeYieldsOnMiss}
+ * permits, the tree resolves again unscoped.
+ *
+ * A caller-stated scope passes through unchanged.
+ */
+export async function resolveTreeWithCountryScope(
+	resolver: Resolver,
+	tree: AddressTree,
+	opts: ResolveOpts = {}
+): Promise<AddressTree> {
+	const formatCountries = countriesFromPostcodeFormat(treePostcodeValue(tree))
+	const given = opts.defaultCountry ?? null
+	const scopeCountryRetrieval = opts.scopeCountryRetrieval ?? RESOLVE_SWITCH_DEFAULTS.scopeCountryRetrieval
+
+	const decision = await decideCountryScope(tree, given, {
+		formatCountries,
+		softWhenWithheld: scopeCountryRetrieval,
+		scopeCountryRetrieval,
+		...(resolver.findPlace ? { findPlace: resolver.findPlace } : {}),
+		...(opts.softCountryWeight != null ? { softCountryWeight: opts.softCountryWeight } : {}),
+		...(opts.capitalLevel ? { capitalLevel: opts.capitalLevel } : {}),
+	})
+
+	const { defaultCountry: _ignored, ...unscoped } = opts
+
+	const baseOpts: ResolveOpts = {
+		...unscoped,
+		...(formatCountries.length && !unscoped.postcodeFormatCountries
+			? { postcodeFormatCountries: formatCountries }
+			: {}),
+	}
+
+	const scopedOpts: ResolveOpts = decision.resolver ? { ...baseOpts, defaultCountry: decision.resolver } : baseOpts
+	const resolved = await resolver.resolveTree(tree, scopedOpts)
+
+	if (!hasResolvedCoordinate(resolved) && decision.resolver && inferredScopeYieldsOnMiss(tree, decision)) {
+		return resolver.resolveTree(tree, baseOpts)
+	}
+
+	return resolved
 }
