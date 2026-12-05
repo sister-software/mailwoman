@@ -9,7 +9,9 @@
  */
 
 import type { AddressTree } from "@mailwoman/core/decoder"
+import { pathExists } from "@mailwoman/core/fs/readers/stat"
 import type { GeocodeResult } from "@mailwoman/core/geocode"
+import type { ShapeExposureLookup } from "@mailwoman/core/geocode/shape-exposure"
 import {
 	createRequestContext,
 	type InputModeSelection,
@@ -34,13 +36,14 @@ import type { NeuralParseTrace } from "@mailwoman/neural"
 import type { QueryShape } from "@mailwoman/postcode/recognizer/query-shape"
 import { createWOFResolver } from "@mailwoman/resolver"
 import { ServiceRegistry } from "async-init"
-import type { PathBuilderLike } from "path-ts"
+import { dirname, type PathBuilderLike, resolvePath } from "path-ts"
 import { TextSpliterator } from "spliterator"
 
 import { geocodeAddress, parseForGeocode, type GeocodeDecoderSettingDeps, type GeocodeDeps } from "#geocode/core"
 import type { LayerContribution } from "#geocode/layers/contributions"
 import { type RegionDatabaseResolver, regionSubdivisionOfTree } from "#geocode/layers/regions"
 import type { GeocodeSessionOptions, SessionOptionSource } from "#geocode/options"
+import { readShapeExposureIndex, SHAPE_EXPOSURE_INDEX_FILENAME } from "#geocode/result/shape-exposure"
 import { localeToCountry, resolverDefaultCountry, scopedDefaultCountry } from "#geocode/scope/country"
 import type { CountryScopeDecision } from "#geocode/scope/inferred"
 import {
@@ -492,6 +495,30 @@ export async function createGeocodeSession(
 
 	const formerDivisionLookup = services.formerDivisions
 
+	const shapeExposureEnabled = Boolean(
+		options.shapeExposure || options.shapeExposureIndex || options.shapeExposureLookup
+	)
+
+	let shapeExposureIndex: ShapeExposureLookup | null = options.shapeExposureLookup ?? null
+
+	if (!shapeExposureIndex && (options.shapeExposureIndex || options.shapeExposure)) {
+		try {
+			if (options.shapeExposureIndex) {
+				shapeExposureIndex = await readShapeExposureIndex(options.shapeExposureIndex)
+			} else if (classifier.resolvedWeights?.modelPath) {
+				const sibling = resolvePath(dirname(classifier.resolvedWeights.modelPath), SHAPE_EXPOSURE_INDEX_FILENAME)
+
+				if (await pathExists(sibling)) {
+					shapeExposureIndex = await readShapeExposureIndex(sibling)
+				}
+			}
+		} catch (error) {
+			await registry[Symbol.asyncDispose]().catch(() => {})
+
+			throw error
+		}
+	}
+
 	const databases: RegionDatabaseResolver =
 		explicitAddressPoints || explicitInterpolation
 			? (subdivision) => {
@@ -644,6 +671,7 @@ export async function createGeocodeSession(
 				...(zoningRoute ? { zoningDesignationRoute: zoningRoute } : {}),
 				...(trace ? { resolveTraceSink: (record) => resolverTrace.push(record) } : {}),
 				diagnoseUnreachable: !!trace && options.diagnoseUnreachable,
+				...(shapeExposureEnabled ? { shapeExposureIndex, includeShapeExposure: true } : {}),
 
 				...outcomeDepsOf(request, options),
 			},

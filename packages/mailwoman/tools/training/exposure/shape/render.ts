@@ -6,8 +6,8 @@
  */
 
 import { ISO2_TO_NAME } from "@mailwoman/codex/country"
+import { SHAPE_SEPARATOR } from "@mailwoman/core/decoder"
 import { countInto, formatPercent } from "@mailwoman/core/math/stats"
-import { SHAPE_SEPARATOR } from "@mailwoman/corpus/utils/retention"
 import { basename } from "path-ts"
 
 import type {

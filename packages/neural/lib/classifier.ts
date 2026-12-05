@@ -273,6 +273,13 @@ export class NeuralAddressClassifier {
 	}
 
 	/**
+	 * Identity of the loaded model artifact, or `null` when constructed without identity metadata.
+	 */
+	get modelIdentity(): NeuralAddressClassifierConfig["modelIdentity"] | null {
+		return this.cfg.modelIdentity ?? null
+	}
+
+	/**
 	 * The file each fed channel's lexicon or lookup was read from, keyed by channel name.
 	 *
 	 * Empty for a directly constructed instance, because its lexicons arrived as objects.

@@ -18,6 +18,7 @@
  *   a declared name.
  */
 
+import { SHAPE_SEPARATOR } from "@mailwoman/core/decoder"
 import { readLocalJSONFile } from "@mailwoman/core/fs/readers"
 import { median } from "@mailwoman/core/math/stats"
 import { foldNFKCWhitespace } from "@mailwoman/normalize/fold"
@@ -25,7 +26,7 @@ import { foldNFKCWhitespace } from "@mailwoman/normalize/fold"
 import { escapeSQLString, openDuckDB, type DuckDBLimits } from "#parquet/duckdb"
 import { baseManifestFiles, localManifestFilePath } from "#tools/overlay/manifest"
 import { readSplitAttribute } from "#tools/overlay/split/attribute"
-import { SHAPE_SEPARATOR, type SplitRetention } from "#utils/retention"
+import type { SplitRetention } from "#utils/retention"
 import { type CountryHoldout, holdoutPolicyFor } from "#utils/split"
 
 /**

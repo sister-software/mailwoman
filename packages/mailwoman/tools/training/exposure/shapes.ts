@@ -10,7 +10,7 @@
  *   `exposure-shapes-<step>.json` a Rust run writes at each checkpoint.
  */
 
-import { shapeKeyOf } from "@mailwoman/corpus/utils/retention"
+import { shapeKeyOf } from "@mailwoman/core/decoder"
 
 /**
  * Consumed rows per country–shape key.

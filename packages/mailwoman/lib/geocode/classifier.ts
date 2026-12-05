@@ -14,6 +14,7 @@
  */
 
 import type { AddressTree } from "@mailwoman/core/decoder"
+import type { ModelArtifactIdentity } from "@mailwoman/core/geocode/shape-exposure"
 import type { CaseNormalization, ClassifierOpts, InputMode } from "@mailwoman/core/pipeline"
 import type { NeuralParseTrace } from "@mailwoman/neural"
 import { normalize } from "@mailwoman/normalize"
@@ -31,6 +32,11 @@ export interface GeocodeClassifier {
 	 * the CJK model was trained with it and misreads the prefecture boundary without it.
 	 */
 	encoder?: "sentencepiece" | "char" | "byte-stem"
+	/**
+	 * Identity of the served model artifact, when known, used to verify compatibility
+	 * with model-bound runtime diagnostics such as shape-exposure indexes.
+	 */
+	modelIdentity?: ModelArtifactIdentity | null
 	/**
 	 * The classifier this text will run on, when the implementation routes by script
 	 * (`ScriptRoutedClassifier`): a kanji or Hangul line answers the character-path family.

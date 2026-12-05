@@ -10,6 +10,7 @@
  */
 
 import { COMPONENT_TAGS, type ComponentTag } from "@mailwoman/codex/component"
+import { orderedShapeOf } from "@mailwoman/core/decoder"
 import { readLocalJSONFile } from "@mailwoman/core/fs/readers"
 import { pathExists } from "@mailwoman/core/fs/readers/stat"
 import { extractDelimited } from "@mailwoman/core/scripting/arguments"
@@ -20,7 +21,6 @@ import { type DisposableDuckDB, type DuckDBLimits, escapeSQLString, openDuckDB }
 import { type CorpusDeletion, deletionTargets, readDeletionIDs } from "#tools/overlay/deletions"
 import { baseManifestFiles, localManifestFilePath } from "#tools/overlay/manifest"
 import { readSplitAttribute } from "#tools/overlay/split/attribute"
-import { SHAPE_SEPARATOR } from "#utils/retention"
 import type { SplitName } from "#utils/split"
 
 /**
@@ -436,7 +436,7 @@ function buildRowAndValidateUTF16(
 			raw,
 			span_tags: [...tags],
 			spans,
-			shape: tags.join(SHAPE_SEPARATOR),
+			shape: orderedShapeOf(tags) ?? "",
 			country: String(candidate["country"]),
 			source: String(candidate["source"]),
 			source_id: sourceID,
@@ -900,7 +900,7 @@ export async function queryCorpusShapes(manifestPath: string, options: ShapeQuer
 		availability_scope: "corpus_manifest",
 		query: {
 			shape,
-			formatted_shape: shape.join(SHAPE_SEPARATOR),
+			formatted_shape: orderedShapeOf(shape) ?? "",
 			mode,
 			split: splitFilter,
 			country: countryFilter,

@@ -7,13 +7,9 @@
  * and register the combinations whose training remainder falls below the floor.
  */
 
-import {
-	groupIDOf,
-	SHAPE_SEPARATOR,
-	type ShapeSupplyEntry,
-	type ShapeSupplyRow,
-	type SplitRetention,
-} from "#utils/retention"
+import { orderedShapeOf } from "@mailwoman/core/decoder"
+
+import { groupIDOf, type ShapeSupplyEntry, type ShapeSupplyRow, type SplitRetention } from "#utils/retention"
 import {
 	type CountryHoldout,
 	defaultHoldouts,
@@ -41,8 +37,11 @@ export function computeShapeSupply(
 	for (const row of rows) {
 		if (!row.span_tags.length) continue
 
+		const shape = orderedShapeOf(row.span_tags)
+
+		if (!shape) continue
+
 		const country = row.country
-		const shape = row.span_tags.join(SHAPE_SEPARATOR)
 		const key = `${country}|${shape}`
 		const split = splitForRow(row, holdouts, trainedPlaces)
 

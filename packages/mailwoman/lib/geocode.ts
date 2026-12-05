@@ -24,3 +24,4 @@ export * from "#geocode/rewrites/bare-postcode"
 // Only `stream.ts` names it.
 export * from "#geocode/result/derivation"
 export * from "#geocode/result/epistemic-status"
+export * from "#geocode/result/shape-exposure"

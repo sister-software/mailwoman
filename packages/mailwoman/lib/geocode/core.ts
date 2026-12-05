@@ -17,6 +17,7 @@ import { placetypeMapForCountry } from "@mailwoman/codex/labels/placetype-map"
 import type { AddressTree } from "@mailwoman/core/decoder"
 import { decodeAsJSON, loneValueNode, walkNodes } from "@mailwoman/core/decoder"
 import type { GeocodeResult } from "@mailwoman/core/geocode"
+import type { ShapeExposureLookup } from "@mailwoman/core/geocode/shape-exposure"
 import {
 	COARSE_PLACER_ANCHOR_WEIGHT,
 	type CaseNormalization,
@@ -69,6 +70,7 @@ import { traceCollector } from "#geocode/result/derivation"
 import { applyEntityTiers, nameDroppingRescoreToWithdraw, repickLocalityByVenue } from "#geocode/result/fork-entity"
 import { applyOutcomeResult, outcomeHeadOrderOf, resolveOutcomeFor } from "#geocode/result/outcome"
 import { applyPlusCodeOverride } from "#geocode/result/plus-code-override"
+import { attachShapeExposureDiagnostic } from "#geocode/result/shape-exposure"
 import {
 	isCoarseGeocodeResult,
 	isFinerGeocodeResult,
@@ -262,6 +264,18 @@ export interface GeocodeDeps extends LayerDesignationRoutes, Partial<GeocodeSwit
 	 * Optional resolver trace sink.
 	 */
 	resolveTraceSink?: import("@mailwoman/core/resolver").ResolveOpts["traceSink"]
+	/**
+	 * Optional model-bound training shape-exposure lookup.
+	 *
+	 * When provided (including `null` with `includeShapeExposure: true`), `result.diagnostics.shape_exposure`
+	 * is attached without changing coordinates, parse tags, or resolution tiers.
+	 */
+	shapeExposureIndex?: ShapeExposureLookup | null
+	/**
+	 * Emit `result.diagnostics.shape_exposure` even when no exposure index is
+	 * loaded (emitting `status: "unknown"`).
+	 */
+	includeShapeExposure?: boolean
 }
 
 /**
@@ -486,7 +500,8 @@ export async function geocodeAddress(
 ): Promise<GeocodeResult> {
 	// Optional first-refusal check for thing queries.
 	if (deps.classifyKind && (deps.inputMode ?? "auto") === "auto") {
-		const parseInput = normalizeGeocodeInput(input, await classifierForInput(deps.classifier, input)).normalized
+		const activeClassifier = await classifierForInput(deps.classifier, input)
+		const parseInput = normalizeGeocodeInput(input, activeClassifier).normalized
 
 		const refusal = await thingQueryRefusalMarkers(
 			deps.classifyKind,
@@ -506,6 +521,14 @@ export async function geocodeAddress(
 
 			if (outcome) {
 				abstained.outcome_hint_model = tree.outcomeDistribution?.length ? "applied" : "unsupported"
+			}
+
+			if (deps.shapeExposureIndex !== undefined || deps.includeShapeExposure) {
+				attachShapeExposureDiagnostic(abstained, tree, {
+					index: deps.shapeExposureIndex ?? null,
+					servedModel: activeClassifier.modelIdentity ?? null,
+					defaultCountry: deps.defaultCountry ?? null,
+				})
 			}
 
 			return abstained
@@ -849,8 +872,9 @@ async function geocodeAddressOnce(
 ): Promise<GeocodeResult> {
 	// Normalize input for parse/placer while keeping raw input for output.
 	const switches = geocodeSwitches(deps)
+	const activeClassifier = await classifierForInput(deps.classifier, input)
 
-	const parseInput = normalizeGeocodeInput(input, await classifierForInput(deps.classifier, input)).normalized
+	const parseInput = normalizeGeocodeInput(input, activeClassifier).normalized
 
 	const tree = deps.parsedTree ?? (await parseForGeocode(input, deps, context))
 	const queryShape = computeQueryShape(parseInput, queryShapeGenerationOf(deps.classifier))
@@ -1125,6 +1149,15 @@ async function geocodeAddressOnce(
 		const query = authoritativeQueryFrom(input, parseInput, result)
 
 		result.authoritative = await consultAuthoritativeProvider(deps.authoritativeProvider, query)
+	}
+
+	if (deps.shapeExposureIndex !== undefined || deps.includeShapeExposure) {
+		attachShapeExposureDiagnostic(result, tree, {
+			index: deps.shapeExposureIndex ?? null,
+			servedModel: activeClassifier.modelIdentity ?? null,
+			placedCountry,
+			defaultCountry: deps.defaultCountry ?? null,
+		})
 	}
 
 	return trace.attach(result)

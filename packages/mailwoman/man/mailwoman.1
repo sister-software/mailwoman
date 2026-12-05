@@ -175,6 +175,13 @@ Options:
                                               under registers\-first and attach cross\-source
                                               corroboration evidence to address\-point results.
                                               (default: false)
+  \-\-shape\-exposure                            Attach diagnostics.shape_exposure to each
+                                              GeocodeResult and load a co\-located
+                                              shape\-exposure\-index.json beside the model when
+                                              present. (default: false)
+  \-\-shape\-exposure\-index <path>               Path to a model\-bound shape\-exposure\-index.json
+                                              artifact. This flag also enables
+                                              diagnostics.shape_exposure.
   \-\-place\-country\-threshold <probability>     Coarse\-placer abstention threshold. (default: 0.9)
   \-\-format <string>                           Output format. (default: json)
   \-\-json                                      Shorthand for \-\-format json. (default: false)

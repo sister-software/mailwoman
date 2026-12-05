@@ -9,6 +9,7 @@
  */
 
 import { dataRootPath } from "@mailwoman/core/data-root"
+import type { ShapeExposureLookup } from "@mailwoman/core/geocode/shape-exposure"
 import type { ChannelPins, MaskProfile } from "@mailwoman/core/pipeline"
 import { type DefaultCountrySource, ScopeStrength } from "@mailwoman/core/resolver"
 import { DEFAULT_WEIGHTS_LOCALE } from "@mailwoman/neural/weights/families"
@@ -240,6 +241,21 @@ export const GeocodeSessionOptionsSchema = z.strictObject({
 	 * leaving the result unchanged and requiring `trace`.
 	 */
 	diagnoseUnreachable: switchOption("diagnoseUnreachable"),
+
+	/**
+	 * Whether to emit `result.diagnostics.shape_exposure` for each geocoded address.
+	 *
+	 * When `shapeExposureIndex` is omitted, the session probes `shape-exposure-index.json`
+	 * beside the loaded model weights and emits `status: "unknown"` if none is bound.
+	 */
+	shapeExposure: z.boolean().default(false),
+
+	/**
+	 * Explicit path to a `mailwoman.shape-exposure-index/v1` artifact JSON file.
+	 *
+	 * This option enables `result.diagnostics.shape_exposure` for the session.
+	 */
+	shapeExposureIndex: z.string().optional(),
 })
 
 /**
@@ -304,6 +320,11 @@ export interface GeocodeSessionProgramOptions {
 	 * Optional runtime mask profile collector that records each completed geocode without altering results.
 	 */
 	profile?: MaskProfile
+
+	/**
+	 * Pre-loaded training shape-exposure lookup shared across geocodes in this session.
+	 */
+	shapeExposureLookup?: ShapeExposureLookup
 }
 
 /**
@@ -334,7 +355,17 @@ export const GEOCODE_SESSION_DEFAULTS: Readonly<z.output<typeof GeocodeSessionOp
  * @throws {z.ZodError} When a stated option has the wrong type or isn't an option.
  */
 export function createGeocodeSessionOptions(input: GeocodeSessionOptionsInput = {}): GeocodeSessionOptions {
-	const { dataRoot, localeSource, formerDivisionsTable, channelPins, onProgress, profile, ...stated } = input
+	const {
+		dataRoot,
+		localeSource,
+		formerDivisionsTable,
+		channelPins,
+		onProgress,
+		profile,
+		shapeExposureLookup,
+		...stated
+	} = input
+
 	const parsed = GeocodeSessionOptionsSchema.parse(stated)
 
 	const sourceOrder = resolveDefaultSourceOrder({
@@ -354,5 +385,6 @@ export function createGeocodeSessionOptions(input: GeocodeSessionOptionsInput = 
 		...(channelPins ? { channelPins } : {}),
 		...(onProgress ? { onProgress } : {}),
 		...(profile ? { profile } : {}),
+		...(shapeExposureLookup ? { shapeExposureLookup } : {}),
 	}
 }

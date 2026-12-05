@@ -8,7 +8,18 @@
 
 import { describe, expect, test } from "vitest"
 
-import { collectNodes, decodeAsJSON, slotNodes, walkNodes } from "#decoder"
+import {
+	collectNodes,
+	decodeAsJSON,
+	orderedShapeOf,
+	orderedShapeOfTree,
+	orderedShapeTagsOfTree,
+	parseCountryShapeKey,
+	SHAPE_SEPARATOR,
+	shapeKeyOf,
+	slotNodes,
+	walkNodes,
+} from "#decoder"
 import { buildAddressTree } from "#decoder/build-tree"
 import { tok } from "#test/decoder-fixtures"
 
@@ -105,5 +116,100 @@ describe("slotNodes", () => {
 		numbers[1]!.metadata = { resolution_tier: "address_point" }
 		expect(slotNodes(tree.roots).find((n) => n.tag === "house_number")?.value).toBe("22")
 		expect(decodeAsJSON(tree).house_number).toBe("22")
+	})
+})
+
+describe("orderedShapeOf and orderedShapeOfTree parity", () => {
+	test("training span_tags and nested Western AddressTree produce identical ordered shapes", () => {
+		const raw = "123 Main St, Springfield, IL 62701"
+		const spanTags = ["house_number", "street", "street_suffix", "locality", "region", "postcode"] as const
+
+		const tree = buildAddressTree(raw, [
+			tok("123", 0, 3, "B-house_number"),
+			tok("Main", 4, 8, "B-street"),
+			tok("St", 9, 11, "B-street_suffix"),
+			tok("Springfield", 13, 24, "B-locality"),
+			tok("IL", 26, 28, "B-region"),
+			tok("62701", 29, 34, "B-postcode"),
+		])
+
+		expect(orderedShapeTagsOfTree(tree)).toEqual([...spanTags])
+		expect(orderedShapeOfTree(tree)).toBe(orderedShapeOf(spanTags))
+
+		expect(orderedShapeOfTree(tree)).toBe(
+			`house_number${SHAPE_SEPARATOR}street${SHAPE_SEPARATOR}street_suffix${SHAPE_SEPARATOR}locality${SHAPE_SEPARATOR}region${SHAPE_SEPARATOR}postcode`
+		)
+	})
+
+	test("postcode preceding locality preserves source order even when attached under locality", () => {
+		const raw = "22 Rue Pascal, 75005 Paris, France"
+		const spanTags = ["house_number", "street_prefix", "street", "postcode", "locality", "country"] as const
+
+		const tree = buildAddressTree(raw, [
+			tok("22", 0, 2, "B-house_number"),
+			tok("Rue", 3, 6, "B-street_prefix"),
+			tok("Pascal", 7, 13, "B-street"),
+			tok("75005", 15, 20, "B-postcode"),
+			tok("Paris", 21, 26, "B-locality"),
+			tok("France", 28, 34, "B-country"),
+		])
+
+		expect(orderedShapeTagsOfTree(tree)).toEqual([...spanTags])
+		expect(orderedShapeOfTree(tree)).toBe(orderedShapeOf(spanTags))
+	})
+
+	test("preserves repeated component tags in source order", () => {
+		const tree = buildAddressTree(RAW, twoVenueTokens())
+		const spanTags = ["venue", "venue", "locality", "region", "postcode"] as const
+
+		expect(orderedShapeTagsOfTree(tree)).toEqual([...spanTags])
+		expect(orderedShapeOfTree(tree)).toBe(orderedShapeOf(spanTags))
+	})
+
+	test("matches CJK coarse-to-fine span_tags order", () => {
+		const raw = "東京都渋谷区道玄坂1-2-3"
+		const spanTags = ["prefecture", "municipality", "district", "block", "house_number"] as const
+
+		const tree = buildAddressTree(
+			raw,
+			[
+				tok("東京都", 0, 3, "B-prefecture"),
+				tok("渋谷区", 3, 6, "B-municipality"),
+				tok("道玄坂", 6, 9, "B-district"),
+				tok("1-2", 9, 12, "B-block"),
+				tok("3", 13, 14, "B-house_number"),
+			],
+			{ country: "JP" }
+		)
+
+		expect(orderedShapeTagsOfTree(tree)).toEqual([...spanTags])
+		expect(orderedShapeOfTree(tree)).toBe(orderedShapeOf(spanTags))
+	})
+
+	test("returns null for empty span arrays and empty trees", () => {
+		expect(orderedShapeOf([])).toBeNull()
+		expect(orderedShapeTagsOfTree({ raw: "", roots: [] })).toEqual([])
+		expect(orderedShapeOfTree({ raw: "", roots: [] })).toBeNull()
+		expect(orderedShapeOfTree(null)).toBeNull()
+	})
+
+	test("shapeKeyOf and parseCountryShapeKey round-trip canonical country-shape keys", () => {
+		const key = shapeKeyOf("US", ["house_number", "street", "locality"])
+
+		expect(key).toBe("US|house_number -> street -> locality")
+
+		expect(parseCountryShapeKey(key)).toEqual({
+			country: "US",
+			shape: "house_number -> street -> locality",
+		})
+
+		expect(parseCountryShapeKey("fr|postcode -> locality")).toEqual({
+			country: "FR",
+			shape: "postcode -> locality",
+		})
+
+		expect(parseCountryShapeKey("US|")).toBeNull()
+		expect(parseCountryShapeKey("|locality")).toBeNull()
+		expect(parseCountryShapeKey("no-separator")).toBeNull()
 	})
 })

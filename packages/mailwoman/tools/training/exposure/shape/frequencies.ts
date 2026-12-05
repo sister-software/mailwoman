@@ -12,6 +12,7 @@
  */
 
 import { COMPONENT_TAGS } from "@mailwoman/codex/component"
+import { SHAPE_SEPARATOR } from "@mailwoman/core/decoder"
 import { readLocalJSONFile, sortedGlob, tryReadLocalJSONFile } from "@mailwoman/core/fs/readers"
 import { isFile } from "@mailwoman/core/fs/readers/stat"
 import { countInto } from "@mailwoman/core/math/stats"
@@ -25,7 +26,6 @@ import {
 	supportIndexDirectoryFor,
 	type TrainManifestFile,
 } from "@mailwoman/corpus/tools/support-index"
-import { SHAPE_SEPARATOR } from "@mailwoman/corpus/utils/retention"
 import { basename, dirname, join, resolvePath } from "path-ts"
 import { JSONSpliterator } from "spliterator"
 
