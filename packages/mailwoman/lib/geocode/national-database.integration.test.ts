@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
 import type { AddressTree } from "@mailwoman/core/decoder"
+import { createRequestContext } from "@mailwoman/core/pipeline"
 import {
 	EMPTY_PLACE_FIELDS,
 	type AddressPointLookup,
@@ -366,6 +367,63 @@ describe("GeocodeAddress — national (BAN) rooftop tier wiring", () => {
 		})
 
 		expect(callerPinned.seen).toHaveLength(1)
+
+		// A hard inferred scope stays inside its country on pass 1 so `no_match_in_country`
+		// withholds it before pass 2 runs unscoped and corroborates the foreign national database.
+		const hardInferredPasses: Array<{ country: string | null; addressPoints: AddressPointLookup | undefined }> = []
+
+		const hardInferredResolver: Resolver = {
+			resolveTree: vi.fn(async (tree: AddressTree, opts?: ResolveOpts) => {
+				hardInferredPasses.push({
+					country: opts?.defaultCountry?.country ?? null,
+					addressPoints: opts?.addressPoints,
+				})
+
+				if (opts?.defaultCountry?.country === "US") return tree
+
+				return {
+					...tree,
+					roots: tree.roots.map((root) => ({
+						...root,
+						lat: 46.09347,
+						lon: 9.05418,
+						metadata: {
+							resolver_country: opts?.defaultCountry?.country ?? "FR",
+							...(opts?.addressPoints === chLookup ? { resolution_tier: "address_point" } : {}),
+						},
+					})),
+				}
+			}),
+			artifactCoverage: null,
+		}
+
+		const scopeTrace: Array<{ resolver: unknown; withheld: unknown }> = []
+
+		await geocodeAddress(
+			parsed.raw,
+			{
+				classifier: fakeClassifier(parsed),
+				resolver: hardInferredResolver,
+				placeCountry: "none",
+				defaultCountry: { country: "US", source: "inferred", strength: "hard" },
+				nationalDatabases: (c) => (c === "ch" ? { addressPoints: chLookup } : {}),
+			},
+			createRequestContext({
+				trace: (record) => {
+					if (record.kind === "country-scope") {
+						scopeTrace.push({ resolver: record.resolver, withheld: record.withheld })
+					}
+				},
+			})
+		)
+
+		expect(hardInferredPasses[0]?.country).toBe("US")
+		expect(hardInferredPasses.at(-1)).toEqual({ country: "CH", addressPoints: chLookup })
+
+		expect(scopeTrace.at(-1)).toEqual({
+			resolver: null,
+			withheld: { country: "US", reason: "no_match_in_country" },
+		})
 	})
 
 	test("resolves a street centroid in one pass when the coarse placer guesses a different country", async () => {

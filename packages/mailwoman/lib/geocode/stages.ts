@@ -309,7 +309,14 @@ async function corroborateCountryByPostcodeRooftop(
 	opts: ResolveOpts,
 	nationalDatabases: (country: string) => RegionDatabases
 ): Promise<{ country: string; lookup: AddressPointLookup } | null> {
-	if (opts.defaultCountry?.source === "caller") return null
+	// A caller scope or a hard inferred country-scope pass stays inside its country.
+	// On a miss under a hard inferred scope, the outer retry withdraws the scope and runs unscoped.
+	if (
+		opts.defaultCountry &&
+		(opts.defaultCountry.source === "caller" || opts.defaultCountry.strength !== ScopeStrength.Soft)
+	) {
+		return null
+	}
 
 	for (const node of walkNodes(tree.roots)) {
 		if (node.tag === "country" && node.value.trim()) return null
