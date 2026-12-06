@@ -1,5 +1,5 @@
 {
-	"version": "0.4.0",
+	"version": "0.5.0",
 	"overtureRelease": "v1.17.0",
 	"categories": [
 		{
@@ -9329,6 +9329,14 @@
 			"source": "overture"
 		},
 		{
+			"id": "motorway_junction",
+			"label": "Motorway junction",
+			"hierarchy": ["infrastructure", "motorway_junction"],
+			"basicLabel": null,
+			"osmTag": "highway=motorway_junction",
+			"source": "mailwoman-infra"
+		},
+		{
 			"id": "mountain",
 			"label": "Mountain",
 			"hierarchy": ["structure_and_geography", "mountain"],
@@ -13160,6 +13168,14 @@
 			"source": "overture"
 		},
 		{
+			"id": "station_exit",
+			"label": "Station exit",
+			"hierarchy": ["infrastructure", "station_exit"],
+			"basicLabel": null,
+			"osmTag": "railway=subway_entrance",
+			"source": "mailwoman-infra"
+		},
+		{
 			"id": "steakhouse",
 			"label": "Steakhouse",
 			"hierarchy": ["eat_and_drink", "restaurant", "steakhouse"],
@@ -15216,6 +15232,21 @@
 	],
 	"synonyms": [
 		{
+			"phrase": "ausfahrt",
+			"categoryID": "motorway_junction",
+			"locales": ["de", "de-DE", "de-AT", "de-CH"]
+		},
+		{
+			"phrase": "ausgang",
+			"categoryID": "station_exit",
+			"locales": ["de", "de-DE", "de-AT", "de-CH"]
+		},
+		{
+			"phrase": "autobahnausfahrt",
+			"categoryID": "motorway_junction",
+			"locales": ["de", "de-DE", "de-AT", "de-CH"]
+		},
+		{
 			"phrase": "bike trail",
 			"categoryID": "trail"
 		},
@@ -15325,6 +15356,10 @@
 			"categoryID": "telecom_exchange"
 		},
 		{
+			"phrase": "expressway exit",
+			"categoryID": "motorway_junction"
+		},
+		{
 			"phrase": "fast food",
 			"categoryID": "fast_food_restaurant"
 		},
@@ -15349,6 +15384,10 @@
 			"categoryID": "airport"
 		},
 		{
+			"phrase": "freeway exit",
+			"categoryID": "motorway_junction"
+		},
+		{
 			"phrase": "fuel",
 			"categoryID": "gas_station"
 		},
@@ -15370,6 +15409,10 @@
 			"categoryID": "school"
 		},
 		{
+			"phrase": "highway exit",
+			"categoryID": "motorway_junction"
+		},
+		{
 			"phrase": "hiking trail",
 			"categoryID": "trail"
 		},
@@ -15387,9 +15430,21 @@
 			"locales": ["fr"]
 		},
 		{
+			"phrase": "interstate exit",
+			"categoryID": "motorway_junction"
+		},
+		{
 			"phrase": "mailbox",
 			"categoryID": "post_box",
 			"locales": ["en-US", "en-CA"]
+		},
+		{
+			"phrase": "metro entrance",
+			"categoryID": "station_exit"
+		},
+		{
+			"phrase": "metro exit",
+			"categoryID": "station_exit"
 		},
 		{
 			"phrase": "middle school",
@@ -15400,8 +15455,16 @@
 			"categoryID": "hotel"
 		},
 		{
+			"phrase": "motorway exit",
+			"categoryID": "motorway_junction"
+		},
+		{
 			"phrase": "mountain bike trail",
 			"categoryID": "trail"
+		},
+		{
+			"phrase": "pedestrian exit",
+			"categoryID": "station_exit"
 		},
 		{
 			"phrase": "petrol station",
@@ -15429,6 +15492,25 @@
 			"categoryID": "tower_comms"
 		},
 		{
+			"phrase": "sortie",
+			"categoryID": "station_exit",
+			"locales": ["fr", "fr-FR", "fr-CA", "fr-BE", "fr-CH"]
+		},
+		{
+			"phrase": "sortie d'autoroute",
+			"categoryID": "motorway_junction",
+			"locales": ["fr", "fr-FR", "fr-CA", "fr-BE", "fr-CH"]
+		},
+		{
+			"phrase": "sortie de métro",
+			"categoryID": "station_exit",
+			"locales": ["fr", "fr-FR", "fr-CA", "fr-BE", "fr-CH"]
+		},
+		{
+			"phrase": "station entrance",
+			"categoryID": "station_exit"
+		},
+		{
 			"phrase": "street cabinet",
 			"categoryID": "telecom_cabinet"
 		},
@@ -15437,12 +15519,44 @@
 			"categoryID": "power_substation"
 		},
 		{
+			"phrase": "subway entrance",
+			"categoryID": "station_exit"
+		},
+		{
+			"phrase": "subway exit",
+			"categoryID": "station_exit"
+		},
+		{
 			"phrase": "telephone exchange",
 			"categoryID": "telecom_exchange"
 		},
 		{
+			"phrase": "train station exit",
+			"categoryID": "station_exit"
+		},
+		{
+			"phrase": "transit exit",
+			"categoryID": "station_exit"
+		},
+		{
+			"phrase": "u-bahn ausgang",
+			"categoryID": "station_exit",
+			"locales": ["de", "de-DE", "de-AT", "de-CH"]
+		},
+		{
 			"phrase": "water fountain",
 			"categoryID": "drinking_water"
+		},
+		{
+			"phrase": "出口",
+			"categoryID": "station_exit"
+		}
+	],
+	"ambiguousPhrases": [
+		{
+			"phrase": "exit",
+			"categoryIDs": ["station_exit", "motorway_junction"],
+			"reason": "Bare 'exit' is ambiguous between a transit station exit (railway=subway_entrance) and a highway exit (highway=motorway_junction)."
 		}
 	]
 }

@@ -249,6 +249,22 @@
 			"basicLabel": null,
 			"osmTag": "man_made=mast",
 			"source": "mailwoman-infra"
+		},
+		{
+			"id": "station_exit",
+			"label": "Station exit",
+			"hierarchy": ["infrastructure", "station_exit"],
+			"basicLabel": null,
+			"osmTag": "railway=subway_entrance",
+			"source": "mailwoman-infra"
+		},
+		{
+			"id": "motorway_junction",
+			"label": "Motorway junction",
+			"hierarchy": ["infrastructure", "motorway_junction"],
+			"basicLabel": null,
+			"osmTag": "highway=motorway_junction",
+			"source": "mailwoman-infra"
 		}
 	],
 	"synonyms": [
@@ -480,6 +496,104 @@
 		{
 			"phrase": "flights",
 			"categoryID": "airport"
+		},
+		{
+			"phrase": "subway exit",
+			"categoryID": "station_exit"
+		},
+		{
+			"phrase": "subway entrance",
+			"categoryID": "station_exit"
+		},
+		{
+			"phrase": "metro exit",
+			"categoryID": "station_exit"
+		},
+		{
+			"phrase": "metro entrance",
+			"categoryID": "station_exit"
+		},
+		{
+			"phrase": "train station exit",
+			"categoryID": "station_exit"
+		},
+		{
+			"phrase": "station entrance",
+			"categoryID": "station_exit"
+		},
+		{
+			"phrase": "transit exit",
+			"categoryID": "station_exit"
+		},
+		{
+			"phrase": "pedestrian exit",
+			"categoryID": "station_exit"
+		},
+		{
+			"phrase": "出口",
+			"categoryID": "station_exit"
+		},
+		{
+			"phrase": "ausgang",
+			"categoryID": "station_exit",
+			"locales": ["de", "de-DE", "de-AT", "de-CH"]
+		},
+		{
+			"phrase": "u-bahn ausgang",
+			"categoryID": "station_exit",
+			"locales": ["de", "de-DE", "de-AT", "de-CH"]
+		},
+		{
+			"phrase": "sortie",
+			"categoryID": "station_exit",
+			"locales": ["fr", "fr-FR", "fr-CA", "fr-BE", "fr-CH"]
+		},
+		{
+			"phrase": "sortie de métro",
+			"categoryID": "station_exit",
+			"locales": ["fr", "fr-FR", "fr-CA", "fr-BE", "fr-CH"]
+		},
+		{
+			"phrase": "highway exit",
+			"categoryID": "motorway_junction"
+		},
+		{
+			"phrase": "freeway exit",
+			"categoryID": "motorway_junction"
+		},
+		{
+			"phrase": "interstate exit",
+			"categoryID": "motorway_junction"
+		},
+		{
+			"phrase": "motorway exit",
+			"categoryID": "motorway_junction"
+		},
+		{
+			"phrase": "expressway exit",
+			"categoryID": "motorway_junction"
+		},
+		{
+			"phrase": "ausfahrt",
+			"categoryID": "motorway_junction",
+			"locales": ["de", "de-DE", "de-AT", "de-CH"]
+		},
+		{
+			"phrase": "autobahnausfahrt",
+			"categoryID": "motorway_junction",
+			"locales": ["de", "de-DE", "de-AT", "de-CH"]
+		},
+		{
+			"phrase": "sortie d'autoroute",
+			"categoryID": "motorway_junction",
+			"locales": ["fr", "fr-FR", "fr-CA", "fr-BE", "fr-CH"]
+		}
+	],
+	"ambiguousPhrases": [
+		{
+			"phrase": "exit",
+			"categoryIDs": ["station_exit", "motorway_junction"],
+			"reason": "Bare 'exit' is ambiguous between a transit station exit (railway=subway_entrance) and a highway exit (highway=motorway_junction)."
 		}
 	]
 }

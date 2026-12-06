@@ -528,6 +528,54 @@ describe("createKindClassifier with a poi lexicon", () => {
 		expect(result.intentMarkers?.[0]?.evidence?.["categoryID"]).toBe("hospital")
 	})
 
+	it("emits an ambiguous poi_category marker when a bare phrase spans multiple categories", async () => {
+		const ambiguousLookup: POIPhraseLookup = (phrase) =>
+			phrase.trim().toLowerCase() === "exit"
+				? [
+						{
+							kind: "category",
+							categoryID: "station_exit",
+							matchedPhrase: "exit",
+							confidence: 1,
+							mechanism: "ambiguous",
+							inputPhrase: phrase,
+							wikidata: null,
+							reading: "set",
+							countryScope: null,
+						},
+						{
+							kind: "category",
+							categoryID: "motorway_junction",
+							matchedPhrase: "exit",
+							confidence: 1,
+							mechanism: "ambiguous",
+							inputPhrase: phrase,
+							wikidata: null,
+							reading: "set",
+							countryScope: null,
+						},
+					]
+				: []
+
+		const ambiguousClassify = createKindClassifier({ poiLexicon: ambiguousLookup })
+		const result = await ambiguousClassify(input("exit"), shape(), LOCALE)
+
+		expect(result.kind).toBe("poi_category")
+		expect(result.intentMarkers).toHaveLength(1)
+
+		expect(result.intentMarkers?.[0]).toMatchObject({
+			kind: "poi_category",
+			code: "poi_category",
+			mechanism: "poi-taxonomy:ambiguous",
+			evidence: {
+				categoryID: "station_exit",
+				categoryIDs: ["station_exit", "motorway_junction"],
+				ambiguous: true,
+				matchedPhrase: "exit",
+			},
+		})
+	})
+
 	it("emits poi_query for subject + anchor", async () => {
 		const result = await classify(input("hospital near Springfield IL"), shape(), LOCALE)
 		expect(result.kind).toBe("poi_query")
