@@ -744,7 +744,4 @@ in the browser `releases.json`), operators run `mailwoman release verify <planet
 
 Once verification exits `0`, flipping `OSM_RELEASE` swaps all OpenStreetMap-derived Worker and browser
 consumers together. The bucket retains `previousPlanetDate` readable for one full release cycle
-(`retentionCount = 1`) so in-flight range sessions finish without torn pages before older dates are pruned. Public US
-situs extracts follow the same prepare-beside-and-swap rule via `US_SITUS_EXTRACT_VERSION` and
-`usSitusRemotePath`, migrating from `street/us/<slug>/situs.db` to
-`street/us/<version>/<slug>/situs.db` once uploaded.
+(`retentionCount = 1`) so in-flight range sessions finish without torn pages before older dates are pruned.

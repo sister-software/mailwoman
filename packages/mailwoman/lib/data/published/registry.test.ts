@@ -157,7 +157,6 @@ describe("availableDataRegistry", () => {
 		const dcArtifacts = us.artifacts.filter((artifact) => artifact.remotePath.startsWith("street/us/dc/"))
 
 		expect(dcArtifacts.map((artifact) => [artifact.role, artifact.scope, artifact.normalization?.locale])).toEqual([
-			[ServingRole.AddressPoints, dcScope, "us"],
 			[ServingRole.Interpolation, dcScope, "us"],
 		])
 
