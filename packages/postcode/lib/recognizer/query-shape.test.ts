@@ -11,11 +11,12 @@ describe("the region abbreviations of computeQueryShape", () => {
 		["350 5th Ave, New York, NY 10118", "NY"],
 		["1600 Pennsylvania Ave NW, Washington, DC 20500", "DC"],
 		["Pier 39, San Francisco, CA 94133", "CA"],
+		["New York NY 10118", "NY"],
 	])("finds the abbreviation in %s", (text, abbreviation) => {
-		expect(computeQueryShape(text).regionAbbreviations.map(({ span }) => span)).toEqual([abbreviation])
+		expect(computeQueryShape(text).regionAbbreviations.map(({ span }) => span.body)).toEqual([abbreviation])
 	})
 
-	it.each(["New York NY 10118", "Paris", "the street, dc area", "hello, WORLD"])("finds none in %s", (text) => {
+	it.each(["Paris", "the street, dc area", "hello, WORLD"])("finds none in %s", (text) => {
 		expect(computeQueryShape(text).regionAbbreviations).toEqual([])
 	})
 })
@@ -30,6 +31,7 @@ describe("the empty and degenerate inputs of computeQueryShape", () => {
 			regionAbbreviations: [],
 			totalLength: 0,
 			knownFormats: [],
+			generation: "postal",
 		})
 	})
 })
@@ -77,14 +79,25 @@ function bestOfBoth(smallReps: number, largeReps: number): { small: number; larg
 	return { small, large }
 }
 
-test("computeQueryShape stays linear as the segment count quadruples", () => {
-	// 16,000 records are 576,000 bytes, under the recognizer's 1 MiB input limit.
-	const { small, large } = bestOfBoth(4000, 16_000)
+test("computeQueryShape stays linear as the segment count quadruples within the postal limit", () => {
+	// 1,600 records are 57,600 bytes, under the postal family's 64 KiB search limit.
+	const { small, large } = bestOfBoth(400, 1600)
 	const ratio = large / Math.max(small, 0.001)
 
 	// Linear is about 4x and quadratic about 16x.
 	// The bar of 8x is their geometric midpoint, so contention has to double one arm
 	// against the other before a linear routine fails.
+	expect(
+		ratio,
+		`quadrupling the input multiplied the cost by ${ratio.toFixed(2)}x (${small.toFixed(1)}ms -> ${large.toFixed(1)}ms)`
+	).toBeLessThan(8)
+})
+
+test("computeQueryShape stays linear above the postal search limit up to the 1 MiB partition limit", () => {
+	// 16,000 records are 576,000 bytes, under the structure partition's 1 MiB input limit.
+	const { small, large } = bestOfBoth(4000, 16_000)
+	const ratio = large / Math.max(small, 0.001)
+
 	expect(
 		ratio,
 		`quadrupling the input multiplied the cost by ${ratio.toFixed(2)}x (${small.toFixed(1)}ms -> ${large.toFixed(1)}ms)`

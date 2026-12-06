@@ -215,18 +215,15 @@ export async function runClassifyStage(
 	deps: ClassifyStageDeps,
 	hooks: ClassifyStageHooks = {}
 ): Promise<ClassifyStageResult> {
-	const [{ computeQueryShape }, { queryShapeGenerationOf }, { classifyKindSync }, { runPipeline }, { groupPhrases }] =
-		await Promise.all([
-			import("@mailwoman/postcode/recognizer/query-shape"),
-			import("@mailwoman/postcode/recognizer/rule-generation"),
-			import("@mailwoman/kind-classifier"),
-			import("@mailwoman/core/pipeline"),
-			import("@mailwoman/phrase-grouper"),
-		])
+	const [{ computeQueryShape }, { classifyKindSync }, { runPipeline }, { groupPhrases }] = await Promise.all([
+		import("@mailwoman/postcode/recognizer/query-shape"),
+		import("@mailwoman/kind-classifier"),
+		import("@mailwoman/core/pipeline"),
+		import("@mailwoman/phrase-grouper"),
+	])
 
-	const generation = queryShapeGenerationOf(deps.classifier)
 	const tStart = performance.now()
-	const queryShape = hooks.queryShape ?? computeQueryShape(input, generation)
+	const queryShape = hooks.queryShape ?? computeQueryShape(input)
 	const kindResult = classifyKindSync({ raw: input, normalized: input }, queryShape)
 	const tShape = performance.now()
 
@@ -250,7 +247,7 @@ export async function runClassifyStage(
 			computeQueryShape: (arg) => {
 				const text = typeof arg === "string" ? arg : arg.normalized
 
-				return text === input ? queryShape : computeQueryShape(text, generation)
+				return text === input ? queryShape : computeQueryShape(text)
 			},
 			groupPhrases,
 			classifier: deps.classifier as Parameters<typeof runPipeline>[1]["classifier"],

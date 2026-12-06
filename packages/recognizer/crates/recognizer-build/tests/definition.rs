@@ -68,16 +68,20 @@ fn the_committed_postcode_definition_validates_against_the_schema_and_builds() {
 		"postcode",
 		"data",
 		"definitions",
-		"postcode_legacy.definition.json",
+		"postal.definition.json",
 	]))
 	.expect("the definition is committed");
 	let value: Value = serde_json::from_str(&text).unwrap();
 
 	assert_eq!(validator::violations(&schema(), &value), Vec::<String>::new());
 
-	let definition = read("postcode_legacy.definition.json", &text).expect("the definition reads");
+	let definition = read("postal.definition.json", &text).expect("the definition reads");
+	let limits = Limits {
+		dense_bytes: 16 * 1024 * 1024,
+		..Limits::default()
+	};
 
-	build_documents(vec![definition.document], &Limits::default()).expect("the family builds");
+	build_documents(vec![definition.document], &limits).expect("the family builds");
 }
 
 #[test]

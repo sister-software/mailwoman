@@ -48,26 +48,9 @@ are not in the root export:
   probes a prefix for its weighted ancestry, and `serializePostcodePrefixIndex`, which writes one. See
   [`docs/engineering/reference/runtime-artifacts.mdx`](../../docs/engineering/reference/runtime-artifacts.mdx).
 
-- `@mailwoman/postcode/recognizer/legacy` holds `postcodeLegacy`, a family of `@mailwoman/recognizer` that fills the
-  `knownFormats` field with the postcode and PO box formats the parse pipeline reads: the thirteen legacy names,
-  their confidences, spans and order. The `structure` family supplies the tokens that `postcodeLegacy` reads. Compose
-  the two families. A composition without `structure` throws a `RecognizerCompositionError` at construction. The family reports no
-  recognitions of its own. `@mailwoman/postcode/recognizer/query-shape` composes the two once and exports
-  `computeQueryShape`, which the pipeline's stages call.
-
-  ```ts
-  const { fields } = createRecognizer([structure, postcodeLegacy]).recognize("SW1A 1AA")
-  fields.knownFormats // [{ format: "uk_postcode", span: { start: 0, end: 8, body: "SW1A 1AA" }, confidence: 0.9 }]
-  ```
-
-  The table is `lib/legacy-formats/table.ts`: each legacy format with its country, pattern, token count and
-  confidence, and the PO box leaders of each language. `node packages/postcode/tools/generate.run.ts` compiles it
-  with `recognizer-build --definition`, and `--check` fails when a committed file differs. The patterns are the
-  thirteen legacy patterns, so wider recognition from every country's syntax is a separate change.
-  `isPostcodeFormat` from `@mailwoman/core/pipeline/types` is the predicate for these names.
-
-  `@mailwoman/postcode/recognizer/postal` holds `postal`, a second family, in a module of its own so that a bundle
-  of one family holds no byte of the other's artifact. The family is generated from the syntax of every country that
+- `@mailwoman/postcode/recognizer/query-shape` composes `@mailwoman/recognizer/structure` with the `postal` family once
+  and exports `computeQueryShape`, which the pipeline's stages call.
+- `@mailwoman/postcode/recognizer/postal` holds `postal`, generated from the syntax of every country that
   `postcodeSyntaxCountries` lists. A recognition of `postal` reports that a string has the form of a postcode in some
   countries. The recognition leaves open whether the code is allocated, and PCB1 and PFX1 membership stay with the
   dictionary readers. There's one shape for each distinct language, so every country that writes four digits shares
@@ -84,8 +67,9 @@ are not in the root export:
   `acceptingCountries(recognizer, text)` equals `countriesAcceptingPostcode(text)`. Each shape declares
   `boundary: "token"`. The engine reports an embedded match only when no ASCII letter, ASCII digit or connector
   touches it. `lib/recognizer/postal/readers.ts` states the rule. `postalCountries` returns a `CountrySet`, which cannot hold Ascension Island, Tristan da Cunha or Kosovo, so
-  `postalCountryCodes` returns every code. The generator asks the compiler which countries share a language and which
-  shapes overlap, and the build fails on an overlap that no shape declares.
+  `postalCountryCodes` returns every code. `node packages/postcode/tools/generate.run.ts` compiles the family with
+  `recognizer-build --definition`, and `--check` fails when a committed file differs. The generator asks the compiler
+  which countries share a language and which shapes overlap, and the build fails on an overlap that no shape declares.
 
 ## Three kinds of evidence
 

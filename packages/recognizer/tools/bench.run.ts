@@ -9,8 +9,8 @@
  *   Every result feeds a running sum so the engine cannot drop the work.
  *
  *   The recognizer is composed from the `structure`, `primitives` and `coordinates` families.
- *   It doesn't compute known formats, because the `postcode_legacy` family belongs
- *   to `@mailwoman/postcode`, and this package mustn't import it.
+ * It doesn't compute known formats, because the `postal` family belongs to
+ * `@mailwoman/postcode`, and this package mustn't import it.
  *
  *   `packages/postcode/tools/bench.run.ts` times the same inputs with that family composed.
  *

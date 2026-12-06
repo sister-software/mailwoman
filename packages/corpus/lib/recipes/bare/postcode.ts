@@ -16,7 +16,6 @@ import { isPostcodeFormat } from "@mailwoman/core/pipeline/types"
 import { SeededRandom } from "@mailwoman/core/utils"
 import { compactPostcode } from "@mailwoman/postcode/display-form"
 import { computeQueryShape } from "@mailwoman/postcode/recognizer/query-shape"
-import { QueryShapeGeneration } from "@mailwoman/postcode/recognizer/rule-generation"
 import type { PathBuilderLike } from "path-ts"
 
 import { normalizeGauntletSurface, readGauntletInputs } from "#gauntlet-inputs"
@@ -153,10 +152,9 @@ export function renderBarePostcode(country: string, postcode: string): string[] 
  *
  * A surface the detector doesn't recognize would train the model on a string
  * the query-shape prior cannot then support.
- * The recipe holds no model card, so it reads the `postal` generation.
  */
 export function detectedAsPostcode(surface: string): boolean {
-	return computeQueryShape(surface, QueryShapeGeneration.Postal).knownFormats.some(
+	return computeQueryShape(surface).knownFormats.some(
 		(hit) => isPostcodeFormat(hit.format) && hit.span.start === 0 && hit.span.end === surface.length
 	)
 }

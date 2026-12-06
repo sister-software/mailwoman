@@ -2,27 +2,25 @@
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
 /**
- *   Times one `recognizer.recognize(input)` call with the `structure`,
- *   `postcode_legacy`, `primitives` and `coordinates` families composed,
- *   on the eight inputs of `packages/recognizer/tools/bench.run.ts`.
+ * Times one `recognizer.recognize(input)` call with the `structure`, `postal`, `primitives`
+ * and `coordinates` families composed, on the eight inputs of `packages/recognizer/tools/bench.run.ts`.
  *
- *   The recognizer computes the structural fields and known formats, and also recognizes
- *   digit runs, decimals, whitespace, words and the coordinate spellings.
- *   Further columns add the `postal` family, and the `spatial` and `identifiers`
- *   families, to that composition.
+ * The recognizer computes the structural fields and recognizes postal candidates,
+ * digit runs, decimals, whitespace, words and the coordinate spellings.
+ * A further column adds the `spatial` and `identifiers` families to that composition.
  *
- *   The numbers of the removed legacy implementation, taken in the same process
- *   before it was deleted, are in `docs/records/engineering/2026-11-16-recognize-swap.md`.
+ * The numbers of the removed legacy implementation, taken in the same process
+ * before it was deleted, are in `docs/records/engineering/2026-11-16-recognize-swap.md`.
  *
- *   Method: 20,000 warm-up calls, then 200,000 timed calls per input, in one Node process.
- *   Every result feeds a running sum so the engine cannot drop the work.
+ * Method: 20,000 warm-up calls, then 200,000 timed calls per input, in one Node process.
+ * Every result feeds a running sum so the engine cannot drop the work.
  *
- *   Run it on a host with no CI run in progress, because busy runners slow it two to three times.
+ * Run it on a host with no CI run in progress, because busy runners slow it two to three times.
  *
- *   The tool lives in this package and not beside the `recognizer` benchmark because it
- *   imports `@mailwoman/postcode`, and `@mailwoman/recognizer` mustn't import that package.
+ * The tool lives in this package and not beside the `recognizer` benchmark because it
+ * imports `@mailwoman/postcode`, and `@mailwoman/recognizer` mustn't import that package.
  *
- *   Usage: `node packages/postcode/tools/bench.run.ts [--json]`
+ * Usage: `node packages/postcode/tools/bench.run.ts [--json]`
  */
 
 import { readLocalBuffer } from "@mailwoman/core/fs/readers"
@@ -38,7 +36,6 @@ import { primitives } from "@mailwoman/recognizer/primitives"
 import { spatial } from "@mailwoman/recognizer/spatial"
 import { structure } from "@mailwoman/recognizer/structure"
 
-import { postcodeLegacy } from "#recognizer/legacy"
 import { postal } from "#recognizer/postal"
 
 const WARM_UP_CALLS = 20_000
@@ -71,13 +68,13 @@ const { values } = parseArguments({
 const otherArtifact = values["postal-artifact"] ? await readLocalBuffer(values["postal-artifact"]) : null
 const postalFamily = otherArtifact ? defineFamily({ ...postal, artifact: () => otherArtifact }) : postal
 
-const recognizer = createRecognizer([structure, postcodeLegacy, primitives, coordinates])
-const withPostal = createRecognizer([structure, postcodeLegacy, postalFamily, primitives, coordinates])
+const recognizer = createRecognizer([structure, primitives, coordinates])
+const withPostal = createRecognizer([structure, postalFamily, primitives, coordinates])
 
 // The same composition and the `spatial` and `identifiers` families.
 // They add the plus code, DIGIPIN, GeoJSON, H3, geohash, Who's On First, GEOID
 // and GNIS shapes to the search.
-const withSpatial = createRecognizer([structure, postcodeLegacy, primitives, coordinates, spatial, identifiers])
+const withSpatial = createRecognizer([structure, postalFamily, primitives, coordinates, spatial, identifiers])
 
 function microsecondsPerCall(input: string, run: (input: string) => number): { microseconds: number; sink: number } {
 	let sink = 0
@@ -98,18 +95,18 @@ function microsecondsPerCall(input: string, run: (input: string) => number): { m
 const encoder = new TextEncoder()
 
 const rows = INPUTS.map((input) => {
-	const adapter = microsecondsPerCall(input, (text) => recognizer.recognize(text).fields.knownFormats.length)
+	const adapter = microsecondsPerCall(input, (text) => recognizer.recognize(text).fields.tokenClasses.length)
 
 	const postalCall = microsecondsPerCall(input, (text) => {
 		const result = withPostal.recognize(text)
 
-		return result.fields.knownFormats.length + result.recognitions.length
+		return result.fields.tokenClasses.length + result.recognitions.length
 	})
 
 	const spatialCall = microsecondsPerCall(input, (text) => {
 		const result = withSpatial.recognize(text)
 
-		return result.fields.knownFormats.length + result.recognitions.length
+		return result.fields.tokenClasses.length + result.recognitions.length
 	})
 
 	return {
@@ -120,7 +117,6 @@ const rows = INPUTS.map((input) => {
 		input,
 		utf16Units: input.length,
 		utf8Bytes: encoder.encode(input).length,
-		knownFormats: recognizer.recognize(input).fields.knownFormats.length,
 		recognizeMicroseconds: adapter.microseconds,
 		sink: adapter.sink + postalCall.sink + spatialCall.sink,
 	}
@@ -143,15 +139,15 @@ if (values.json) {
 	console.log(`postal artifact: ${report.postalArtifact}`)
 	console.log(`${WARM_UP_CALLS} warm-up calls, then ${TIMED_CALLS} timed calls per input\n`)
 	console.log(
-		"| Input | UTF-16 units | Known formats | Postal candidates | recognize without postal (µs/call) | recognize with postal (µs/call) | recognize with spatial and identifiers (µs/call) |"
+		"| Input | UTF-16 units | Postal candidates | recognize without postal (µs/call) | recognize with postal (µs/call) | recognize with spatial and identifiers (µs/call) |"
 	)
-	console.log("| --- | --- | --- | --- | --- | --- | --- |")
+	console.log("| --- | --- | --- | --- | --- | --- |")
 
 	for (const row of rows) {
 		const label = row.utf16Units > LABEL_MAX_UNITS ? `${row.input.slice(0, 40)}… (${row.utf16Units} units)` : row.input
 
 		console.log(
-			`| \`${label}\` | ${row.utf16Units} | ${row.knownFormats} | ${row.postalCandidates} | ${row.recognizeMicroseconds.toFixed(2)} | ${row.postalRecognizeMicroseconds.toFixed(2)} | ${row.spatialRecognizeMicroseconds.toFixed(2)} |`
+			`| \`${label}\` | ${row.utf16Units} | ${row.postalCandidates} | ${row.recognizeMicroseconds.toFixed(2)} | ${row.postalRecognizeMicroseconds.toFixed(2)} | ${row.spatialRecognizeMicroseconds.toFixed(2)} |`
 		)
 	}
 }

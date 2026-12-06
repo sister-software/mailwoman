@@ -54,9 +54,7 @@ describe("readRequiredChannels", () => {
 	it("refuses a query-shape generation it doesn't know", async () => {
 		await using pkg = await weightsPackage({}, { requires: { query_shape: "v2" } })
 
-		await expect(readRequiredChannels(resolvePath(pkg.directory, "model-card.json"))).rejects.toThrow(
-			/"legacy" or "postal"/
-		)
+		await expect(readRequiredChannels(resolvePath(pkg.directory, "model-card.json"))).rejects.toThrow(/"postal"/)
 	})
 })
 

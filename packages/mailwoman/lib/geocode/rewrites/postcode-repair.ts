@@ -11,14 +11,16 @@ import type { AddressNode, AddressTree } from "@mailwoman/core/decoder"
 import { collectNodes, firstNodeWhere, walkNodes } from "@mailwoman/core/decoder"
 import type { QueryShape } from "@mailwoman/postcode/recognizer/query-shape"
 
-/**
- * Postcode formats whose surface is structurally distinguishable from anything else
- * an address writes, excluding five-digit families whose digits can be house numbers
- * and `nl_postcode` whose shape can be a house number plus a directional.
- */
-const REPAIRABLE_POSTCODE_FORMATS: ReadonlySet<string> = new Set(["uk_postcode", "ca_postcode"])
-
 const MIN_FORMAT_CONFIDENCE = 0.9
+
+/**
+ * Minimum length for a bare letter-leading alphanumeric hit to qualify for contradiction repair.
+ *
+ * Shorter alphanumeric tokens such as 4-character highway routes (`US56`) and unit codes
+ * (`LOT6`, `PH03`) or 5-character house numbers (`J6555`) match small national postcode grammars
+ * (BM, AR, MT) at 0.95 confidence and mustn't overwrite street, unit, or house-number readings.
+ */
+const MIN_ALNUM_REPAIR_LENGTH = 6
 
 /**
  * The tags the misread produces.
@@ -40,16 +42,16 @@ const MISREAD_TAGS: ReadonlySet<string> = new Set([
 /**
  * Whether a hit is a postcode form distinguishable from anything else an address writes.
  *
- * The `legacy` generation lists the two formats.
- * The `postal` generation accepts a form that's printed with a prefix
- * or holds a letter, and that starts with a letter.
- *
+ * Accepts a designated printed-prefix form (`CH-6454`, `〒100-0001`) or a letter-leading alphanumeric
+ * form of at least {@link MIN_ALNUM_REPAIR_LENGTH} characters (`KT2 6AB`, `K1A 0B1`, `PO33 4DE`).
  * A form that starts with a digit, such as `1012 AB`, can be a house number and a direction.
  */
-function isRepairable(shape: QueryShape, hit: QueryShape["knownFormats"][number]): boolean {
-	if (shape.generation !== "postal") return REPAIRABLE_POSTCODE_FORMATS.has(hit.format)
+function isRepairable(hit: QueryShape["knownFormats"][number]): boolean {
+	if (hit.format !== "postcode") return false
 
-	return hit.format === "postcode" && hit.form !== "numeric" && /^\p{L}/u.test(hit.span.body)
+	if (hit.form === "designated") return true
+
+	return hit.form === "alnum" && /^\p{L}/u.test(hit.span.body) && hit.span.body.length >= MIN_ALNUM_REPAIR_LENGTH
 }
 
 function overlaps(node: AddressNode, start: number, end: number): boolean {
@@ -61,22 +63,23 @@ function within(node: AddressNode, start: number, end: number): boolean {
 }
 
 /**
- * Repairs the tree in place when a high-confidence letter-digit postcode span has no
- * postcode node and every node inside it is a street/house-number-family misread.
+ * Repairs the tree in place when it has no postcode node, a high-confidence letter-digit
+ * postcode span is present, and every node inside that span is a street/house-number misread.
  *
- * A span that already has a postcode node never repairs, so the alternate-register retry cannot double-fire.
+ * A tree that already has a postcode node never repairs, so the alternate-register retry
+ * cannot double-fire and a second postcode cannot overwrite a unit or route token.
  *
  * @returns `true` when a repair was applied.
  */
 export function repairPostcodeContradiction(tree: AddressTree, shape: QueryShape): boolean {
+	if (anyNode(tree, (n) => n.tag === "postcode")) return false
+
 	let repaired = false
 
 	for (const hit of shape.knownFormats) {
-		if (!isRepairable(shape, hit) || hit.confidence < MIN_FORMAT_CONFIDENCE) continue
+		if (!isRepairable(hit) || hit.confidence < MIN_FORMAT_CONFIDENCE) continue
 
 		const { start, end, body } = hit.span
-
-		if (anyNode(tree, (n) => n.tag === "postcode" && overlaps(n, start, end))) continue
 
 		const touching = collectNodes(tree.roots, (n) => overlaps(n, start, end))
 

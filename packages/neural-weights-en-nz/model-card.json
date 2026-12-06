@@ -79,7 +79,8 @@
 		},
 		"route": {
 			"required": true
-		}
+		},
+		"query_shape": "postal"
 	},
 	"labels": [
 		"O",

@@ -52,7 +52,6 @@ import type { OutcomeOptions, OutcomeVocabularyLike, ResolveOutcome } from "@mai
 import { classifyKindSync } from "@mailwoman/kind-classifier"
 import { countriesFromPostcodeFormat, countryFromPostcodeFormat } from "@mailwoman/postcode/postcode-format"
 import { computeQueryShape, type QueryShape } from "@mailwoman/postcode/recognizer/query-shape"
-import { QueryShapeGeneration, queryShapeGenerationOf } from "@mailwoman/postcode/recognizer/rule-generation"
 
 import type { PlaceCountryFn } from "#default/placer"
 import { classifierForInput, type GeocodeClassifier, normalizeGeocodeInput } from "#geocode/classifier"
@@ -281,12 +280,8 @@ export interface GeocodeDeps extends LayerDesignationRoutes, Partial<GeocodeSwit
 /**
  * Kind-derived register for geocode input.
  */
-export function deriveGeocodeRegister(
-	parseInput: string,
-	queryShape?: QueryShape,
-	generation: QueryShapeGeneration = QueryShapeGeneration.Legacy
-): InputMode {
-	const shape = queryShape ?? computeQueryShape(parseInput, generation)
+export function deriveGeocodeRegister(parseInput: string, queryShape?: QueryShape): InputMode {
+	const shape = queryShape ?? computeQueryShape(parseInput)
 
 	return deriveInputMode("auto", classifyKindSync({ raw: parseInput, normalized: parseInput }, shape).kind)
 }
@@ -362,8 +357,8 @@ export function geocodeParseInputs(
 	// Stage-1 input normalization before parse.
 	const parseInput = normalizeGeocodeInput(input, deps.classifier).normalized
 
-	// Query shape used as a parse prior, in the generation the model card declares.
-	const queryShape = computeQueryShape(parseInput, queryShapeGenerationOf(deps.classifier))
+	// Query shape used as a parse prior.
+	const queryShape = computeQueryShape(parseInput)
 
 	// An explicit register wins.
 	// Otherwise the mode derives from the kind.
@@ -503,11 +498,7 @@ export async function geocodeAddress(
 		const activeClassifier = await classifierForInput(deps.classifier, input)
 		const parseInput = normalizeGeocodeInput(input, activeClassifier).normalized
 
-		const refusal = await thingQueryRefusalMarkers(
-			deps.classifyKind,
-			parseInput,
-			queryShapeGenerationOf(deps.classifier)
-		)
+		const refusal = await thingQueryRefusalMarkers(deps.classifyKind, parseInput)
 
 		if (refusal) {
 			// Return abstain with parsed components but no resolved coordinates.
@@ -751,10 +742,7 @@ function outcomeRequestOf(deps: GeocodeDeps, parseInput: string, tree: AddressTr
 
 	if (!deps.outcome && !headOrdering) return null
 
-	const kind = classifyKindSync(
-		{ raw: parseInput, normalized: parseInput },
-		computeQueryShape(parseInput, queryShapeGenerationOf(deps.classifier))
-	).kind
+	const kind = classifyKindSync({ raw: parseInput, normalized: parseInput }, computeQueryShape(parseInput)).kind
 
 	// The decode writes a small-margin runner-up tag to a span's `interpretations`.
 	const leading = [...walkNodes(tree.roots)].toSorted((a, b) => a.start - b.start)[0]
@@ -878,7 +866,7 @@ async function geocodeAddressOnce(
 	const parseInput = normalizeGeocodeInput(input, activeClassifier).normalized
 
 	const tree = deps.parsedTree ?? (await parseForGeocode(input, deps, context))
-	const queryShape = computeQueryShape(parseInput, queryShapeGenerationOf(deps.classifier))
+	const queryShape = computeQueryShape(parseInput)
 	const subdivision = regionSubdivisionOfTree(tree)
 	const regionDatabases = deps.databases?.(subdivision) ?? {}
 	const interpolation = regionDatabases.interpolation

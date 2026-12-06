@@ -28,7 +28,7 @@ Consecutive equal symbols ending in `+` collapse to one, except `9+`. When a tok
 | `Kārklu iela 17, Rīga, LV-1029`                       | `A+ 99 , A+ , X+`         |
 | `3004 SCOTT ROAD, OXFORD, OH 45056`                   | `9999 A+ , A+ , A+ 99999` |
 
-Two query-shape generations exist (`legacy` and `postal`), selected by a model card's `requires.query_shape`. One input's mask can differ between generations, so every snapshot records `shapeGeneration`.
+Every snapshot records `shapeGeneration` (currently `postal`) so snapshots remain comparable if a future query-shape generation changes how an input's mask is computed.
 
 ## Collector bounds and snapshot fields
 
