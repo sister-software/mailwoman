@@ -103,7 +103,10 @@ function inverse(M: Float64Array[]): number[][] {
 				piv = r
 			}
 
-		;[A[col], A[piv]] = [A[piv]!, A[col]!]
+		const pivotRow = A[col]!
+
+		A[col] = A[piv]!
+		A[piv] = pivotRow
 		const d = A[col]![col]!
 
 		for (let j = 0; j < 2 * n; j++) {

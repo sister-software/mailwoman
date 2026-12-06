@@ -79,8 +79,15 @@ export class LowestValues {
 
 		const texts = this.#texts
 
-		;[heap[a], heap[b]] = [heap[b]!, heap[a]!]
-		;[texts[a], texts[b]] = [texts[b], texts[a]]
+		const heapA = heap[a]!
+
+		heap[a] = heap[b]!
+		heap[b] = heapA
+
+		const textA = texts[a]
+
+		texts[a] = texts[b]
+		texts[b] = textA
 	}
 
 	#siftUp(start: number): void {

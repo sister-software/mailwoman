@@ -583,8 +583,10 @@ export async function verifyPublicBucketUploads(
 	const bucket = options.bucket ?? $public.MAILWOMAN_PUBLIC_BUCKET
 	const uploads = await planPublicBucketUploads(options.src, options.prefix ?? "mailwoman")
 
+	const env = options.env ?? (await defaultEnvironment())
+
 	const [client, { HeadObjectCommand, GetObjectCommand }] = await Promise.all([
-		publicBucketClient(options.env ?? (await defaultEnvironment())),
+		publicBucketClient(env),
 		import("@aws-sdk/client-s3"),
 	])
 

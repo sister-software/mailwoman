@@ -106,7 +106,9 @@ export async function readModelArtifactIdentity(
 	const [digests, provenanceRunID, cardText] = await Promise.all([
 		digestModelFile(modelPath),
 		readRunIDFromProvenance(modelPath),
-		modelCardPath && (await pathExists(modelCardPath)) ? readLocalTextFile(modelCardPath).catch(() => null) : null,
+		modelCardPath
+			? pathExists(modelCardPath).then((exists) => (exists ? readLocalTextFile(modelCardPath).catch(() => null) : null))
+			: null,
 	])
 
 	const parsedCard = cardText ? tryParsingJSON(cardText) : null
