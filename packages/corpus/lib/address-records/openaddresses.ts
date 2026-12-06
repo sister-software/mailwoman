@@ -20,6 +20,7 @@ import { CSVSpliterator, JSONSpliterator } from "spliterator"
 import { rawTextDiscriminator } from "#adapters/record-id"
 import type { UnitSplitter } from "#adapters/street/unit"
 import { bareMunicipalityName } from "#address-records/legal-forms"
+import { derivePostalCityFromPostcode, type PostalCityLookup } from "#address-records/locality-forms"
 
 /**
  * One row of an OpenAddresses run's CSV, under the lower-case keys the CSV reader gives it.
@@ -138,7 +139,8 @@ export function openAddressesAddressRecord(
 	row: OpenAddressesRunRecord,
 	member: string,
 	streetLocale: StreetLocale,
-	units?: UnitSplitter
+	units?: UnitSplitter,
+	postalCityForPostcode?: PostalCityLookup
 ): AddressRecord | null {
 	const country = openAddressesRunCountry(member)
 	const number = row.number?.trim() ? normalizeHouseNumberForKey(row.number, streetLocale) : null
@@ -166,6 +168,7 @@ export function openAddressesAddressRecord(
 	add("subregion", AddressNameForm.Written, row.district)
 	add("locality", AddressNameForm.Written, row.city)
 	add("locality", AddressNameForm.Bare, row.city ? bareMunicipalityName(row.city.trim(), country) : null)
+	add("locality", AddressNameForm.Postal, derivePostalCityFromPostcode(country, postcode, postalCityForPostcode))
 
 	return {
 		source: `openaddresses:${member}`,
@@ -199,12 +202,13 @@ export async function* readOpenAddressesRunRecords(
 	csvPath: PathBuilderLike,
 	member: string,
 	streetLocale: StreetLocale,
-	units?: UnitSplitter
+	units?: UnitSplitter,
+	postalCityForPostcode?: PostalCityLookup
 ): AsyncGenerator<AddressRecord> {
 	const rows = CSVSpliterator.fromAsync<OpenAddressesRunRecord>(csvPath.toString(), { normalizeKeys: true })
 
 	for await (const row of rows) {
-		const record = openAddressesAddressRecord(row, member, streetLocale, units)
+		const record = openAddressesAddressRecord(row, member, streetLocale, units, postalCityForPostcode)
 
 		if (record) {
 			yield record
@@ -241,7 +245,8 @@ export async function* readOpenAddressesGeoJSONRunRecords(
 	geojsonPath: PathBuilderLike,
 	member: string,
 	streetLocale: StreetLocale,
-	units?: UnitSplitter
+	units?: UnitSplitter,
+	postalCityForPostcode?: PostalCityLookup
 ): AsyncGenerator<AddressRecord> {
 	for await (const feature of JSONSpliterator.fromAsync<OpenAddressesRunFeature>(geojsonPath.toString())) {
 		const point = feature.geometry?.type === "Point" ? feature.geometry.coordinates : null
@@ -251,7 +256,7 @@ export async function* readOpenAddressesGeoJSONRunRecords(
 			...(point ? { lon: String(point[0]), lat: String(point[1]) } : {}),
 		}
 
-		const record = openAddressesAddressRecord(row, member, streetLocale, units)
+		const record = openAddressesAddressRecord(row, member, streetLocale, units, postalCityForPostcode)
 
 		if (record) {
 			yield record

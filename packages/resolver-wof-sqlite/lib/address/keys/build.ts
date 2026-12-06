@@ -219,6 +219,11 @@ export interface AddressLayerBuildSummary {
 	 * Records left out of the layer, per source id and reason.
 	 */
 	refused: Record<string, Record<string, number>>
+	/**
+	 * Post-vacuum B-tree depth of each key table in `lookup.db` (`0` when the table holds zero rows),
+	 * measured through SQLite's `dbstat` virtual table so each build reports pages per B-tree descent.
+	 */
+	tableDepths: Record<StagedLevel, number>
 }
 
 async function createStagingTables(db: Kysely<StagingDatabase>): Promise<void> {
@@ -281,6 +286,8 @@ export async function buildAddressLayer(options: BuildAddressLayerOptions): Prom
 		)
 
 		await writeDetail(options.detailPath, stagingPath, summary, threads)
+
+		summary.tableDepths = measureKeyTableDepths(options.lookupPath, summary.keys)
 
 		return summary
 	} finally {
@@ -519,6 +526,13 @@ async function stageRecords(options: BuildAddressLayerOptions, stagingPath: stri
 		localityFormsPerRecord: records ? localityNames / records : 0,
 		coverage,
 		refused,
+		tableDepths: {
+			key_postcode: 0,
+			key_locality: 0,
+			key_place: 0,
+			key_subregion: 0,
+			key_region: 0,
+		},
 	}
 }
 
@@ -721,6 +735,7 @@ async function writeLookup(
 			for (const [table, level] of [
 				["street_postcode", "key_postcode"],
 				["street_locality", "key_locality"],
+				["street_place", "key_place"],
 			] as const) {
 				db.exec(
 					`INSERT INTO ${table} SELECT scope, street, avg(lat), avg(lon), min(lat), max(lat), min(lon), max(lon), count(*)
@@ -829,4 +844,50 @@ async function writeDetail(
 			}
 		},
 	})
+}
+
+const KEY_TABLE_NAMES = [
+	StagedLevel.Postcode,
+	StagedLevel.Locality,
+	StagedLevel.Place,
+	StagedLevel.Subregion,
+	StagedLevel.Region,
+] as const
+
+/**
+ * Measures the post-vacuum B-tree depth of each key table in `lookupPath` via `dbstat`.
+ *
+ * A table with zero rows reports depth `0`.
+ * Any non-empty table reports its deepest `dbstat` path level, giving the exact page
+ * count of one B-tree descent (plus one file-header page on a cold read).
+ */
+function measureKeyTableDepths(
+	lookupPath: PathBuilderLike,
+	keys: Readonly<Record<StagedLevel, number>>
+): Record<StagedLevel, number> {
+	const depths: Record<StagedLevel, number> = {
+		key_postcode: 0,
+		key_locality: 0,
+		key_place: 0,
+		key_subregion: 0,
+		key_region: 0,
+	}
+
+	using db = new DatabaseClient<AddressLookupDatabase>(lookupPath, { readOnly: true })
+
+	const rows = db
+		.prepare(
+			"SELECT name, max(length(path) - length(replace(path, '/', ''))) AS depth " +
+				"FROM dbstat WHERE name IN ('key_postcode', 'key_locality', 'key_place', 'key_subregion', 'key_region') " +
+				"GROUP BY name"
+		)
+		.all() as Array<{ name: StagedLevel; depth: number }>
+
+	for (const row of rows) {
+		if (KEY_TABLE_NAMES.includes(row.name) && keys[row.name] > 0) {
+			depths[row.name] = Number(row.depth)
+		}
+	}
+
+	return depths
 }

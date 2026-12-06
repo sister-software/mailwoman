@@ -93,7 +93,7 @@ describe("NAD address records", () => {
 			Latitude: "43.07",
 		}))
 
-		const records = rows.map(nadAddressRecord)
+		const records = rows.map((row) => nadAddressRecord(row))
 
 		// Row 4 (Yellowstone) has no house number and row 11 the state `ZZ`, so 10 of the 12 rows emit.
 		// Rows without a postal city or a ZIP Code still place a point.
@@ -103,6 +103,46 @@ describe("NAD address records", () => {
 		expect(records[6]?.country).toBe("PR")
 		expect(records[7]?.number).toBe("99 b")
 		expect(records[11]?.postcode).toBeNull()
+	})
+
+	it("handles the measured Wisconsin cases (Town of Madison, CITY OF WAUWATOSA with no ZIP) and derives postal city from a postcode lookup", () => {
+		const townOfMadison = nadAddressRecord({
+			...WHITE_HORSE,
+			Inc_Muni: "Town of Madison",
+			Post_City: "Not stated",
+			Zip_Code: "53713",
+		})
+
+		expect(townOfMadison?.names.filter((name) => name.level === "locality")).toEqual([
+			{ level: "locality", form: "written", value: "Town of Madison", key: "town of madison" },
+			{ level: "locality", form: "bare", value: "Madison", key: "madison" },
+		])
+
+		const wauwatosaNoZip = nadAddressRecord({
+			...WHITE_HORSE,
+			County: "Milwaukee",
+			Inc_Muni: "CITY OF WAUWATOSA",
+			Post_City: "Not stated",
+			Zip_Code: null,
+		})
+
+		expect(wauwatosaNoZip?.postcode).toBeNull()
+
+		expect(wauwatosaNoZip?.names.map(({ level, form, value }) => `${level}:${form}:${value}`)).toEqual([
+			"region:written:WI",
+			"subregion:written:Milwaukee",
+			"locality:written:CITY OF WAUWATOSA",
+			"locality:bare:WAUWATOSA",
+		])
+
+		const withDerivedPostalCity = nadAddressRecord(
+			{ ...WHITE_HORSE, Inc_Muni: "CITY OF WAUWATOSA", Post_City: "Not stated", Zip_Code: "53213" },
+			{ postalCityForPostcode: (_country, postcode) => (postcode === "53213" ? "Milwaukee" : null) }
+		)
+
+		expect(
+			withDerivedPostalCity?.names.filter((name) => name.level === "locality").map((n) => `${n.form}:${n.value}`)
+		).toEqual(["written:CITY OF WAUWATOSA", "bare:WAUWATOSA", "postal:Milwaukee"])
 	})
 
 	it("falls back to the object id under the placeholder UUID, and refuses a row without a position", () => {

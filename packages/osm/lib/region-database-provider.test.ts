@@ -15,6 +15,7 @@ import {
 	canonicalizeRouteKey,
 	normalizeLocalityForKey,
 	normalizeStreetForKeyLocale,
+	streetLocaleForCountry,
 } from "@mailwoman/resolver-wof-sqlite/labels/street"
 import { DatabaseClient } from "@mailwoman/sqlite/client"
 import { describe, expect, it, vi } from "vitest"
@@ -26,7 +27,6 @@ import {
 	DEFAULT_OSM_MAX_OPEN_FILES,
 	OSMRegionDatabaseProvider,
 } from "#region-database-provider"
-import { streetLocaleForOSMCountry } from "#street-locale"
 
 const MANIFEST: LayerManifest = {
 	name: "osm-address-points-nz-nz",
@@ -136,6 +136,32 @@ describe("OSMRegionDatabaseProvider admission", () => {
 		expect(provider.for("nz").addressPoints).toBeDefined()
 		expect(provider.for("fr")).toEqual({})
 	})
+
+	it("discovers any ISO country extract on disk without a hand-kept country list", async () => {
+		await using directory = await temporaryDirectory("mw-osm-any-country-")
+
+		await seedCountryExtract(directory, "lu", {
+			street_raw: "Grand-Rue",
+			number: "12",
+			postcode: "1660",
+			locality: "Luxembourg",
+			lat: 49.6116,
+			lon: 6.1319,
+		})
+
+		using provider = await OSMRegionDatabaseProvider.create(directory.path)
+		const lookup = provider.for("LU").addressPoints
+
+		expect(lookup).toBeDefined()
+
+		expect(lookup?.find({ street: "Grand-Rue", number: "12", postcode: "1660", bbox: null })).toMatchObject({
+			lat: 49.6116,
+			lon: 6.1319,
+			source: "openstreetmap:lu",
+		})
+
+		expect(provider.layerDatabases("lu")).toHaveLength(1)
+	})
 })
 
 async function seedCountryExtract(
@@ -144,7 +170,7 @@ async function seedCountryExtract(
 	row: { street_raw: string; number: string; postcode: string; locality: string; lat: number; lon: number }
 ): Promise<void> {
 	const root = osmDatabaseRoot(directory.path)
-	const locale = streetLocaleForOSMCountry(country)
+	const locale = streetLocaleForCountry(country)
 	const streetNorm = normalizeStreetForKeyLocale(row.street_raw, locale)
 
 	await makeDirectories(root)

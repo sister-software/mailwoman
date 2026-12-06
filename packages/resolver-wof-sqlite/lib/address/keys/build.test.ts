@@ -370,6 +370,8 @@ describe("buildAddressLayer", () => {
 		})
 
 		expect(summary.keys.key_place).toBe(2)
+		expect(summary.tableDepths.key_place).toBe(1)
+		expect(summary.tableDepths.key_postcode).toBe(0)
 
 		using lookup = new DatabaseClient<AddressLookupDatabase>(dir.path("lookup.db"), { readOnly: true })
 		const rows = await lookup.selectFrom("key_place").select(["wof_id", "number"]).orderBy("wof_id").execute()
@@ -377,6 +379,17 @@ describe("buildAddressLayer", () => {
 		expect(rows).toEqual([
 			{ wof_id: 85_867_277, number: "100" },
 			{ wof_id: 101_748_779, number: "100" },
+		])
+
+		const streetPlaces = await lookup
+			.selectFrom("street_place")
+			.select(["scope", "street", "points", "lat", "lon"])
+			.orderBy("scope")
+			.execute()
+
+		expect(streetPlaces).toEqual([
+			{ scope: "101748779", street, points: 1, lat: 52.52, lon: 13.388 },
+			{ scope: "85867277", street, points: 1, lat: 52.52, lon: 13.388 },
 		])
 	})
 })

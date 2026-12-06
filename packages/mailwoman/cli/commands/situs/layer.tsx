@@ -130,10 +130,15 @@ const SitusAddressLayer: CommandComponent<typeof spec> = ({ options }) => {
 					.map(([reason, count]) => `${count.toLocaleString()} ${reason}`)
 					.join(", ")
 
+				const formsText =
+					typeof build.localityFormsPerRecord === "number"
+						? `, ${build.localityFormsPerRecord.toFixed(2)} locality forms/addr`
+						: ""
+
 				const line =
 					`${build.state}: ${build.records.toLocaleString()} records ` +
 					`(NAD ${build.nad.toLocaleString()}, Overture ${build.overture.toLocaleString()}, ` +
-					`OpenAddresses ${build.openAddresses.toLocaleString()} from ${build.runs} runs) in ${build.seconds} s` +
+					`OpenAddresses ${build.openAddresses.toLocaleString()} from ${build.runs} runs${formsText}) in ${build.seconds} s` +
 					(refusedText ? `; refused ${refusedText}` : "")
 
 				lines.push(line)

@@ -16,6 +16,7 @@ import { canonicalizeRouteKey, normalizeStreetForKey } from "@mailwoman/resolver
 import type { PathBuilderLike } from "path-ts"
 
 import { bareMunicipalityName } from "#address-records/legal-forms"
+import { derivePostalCityFromPostcode, type PostalCityLookup } from "#address-records/locality-forms"
 import {
 	decomposeNADStreet,
 	NAD_PLACEHOLDER_UUID,
@@ -39,10 +40,14 @@ const TERRITORIES: ReadonlySet<string> = new Set(US_TERRITORY_ABBREVIATIONS)
  * `Nbrhd_Comm` is a neighborhood, so it is a dependent locality.
  * A pair of level and key is kept once, under the first form that produced it.
  */
-export function nadAddressNames(record: NADRecord): AddressName[] {
+export function nadAddressNames(
+	record: NADRecord,
+	options: { postalCityForPostcode?: PostalCityLookup } = {}
+): AddressName[] {
 	const { names, add } = collectAddressNames()
 
 	const state = statedNADPlaceName(record.State)
+	const country = state && TERRITORIES.has(state.toUpperCase()) ? state.toUpperCase() : "US"
 
 	add("region", AddressNameForm.Written, state)
 	add("subregion", AddressNameForm.Written, statedNADPlaceName(record.County))
@@ -55,6 +60,13 @@ export function nadAddressNames(record: NADRecord): AddressName[] {
 	}
 
 	add("locality", AddressNameForm.Postal, statedNADPlaceName(record.Post_City))
+
+	add(
+		"locality",
+		AddressNameForm.Postal,
+		derivePostalCityFromPostcode(country, record.Zip_Code, options.postalCityForPostcode)
+	)
+
 	add("dependent_locality", AddressNameForm.Written, statedNADPlaceName(record.Nbrhd_Comm))
 
 	return names
@@ -64,7 +76,10 @@ export function nadAddressNames(record: NADRecord): AddressName[] {
  * The address record for one NAD row, or `null` when the row lacks a house number,
  * a street, a state or a finite position.
  */
-export function nadAddressRecord(record: NADRecord): AddressRecord | null {
+export function nadAddressRecord(
+	record: NADRecord,
+	options: { postalCityForPostcode?: PostalCityLookup } = {}
+): AddressRecord | null {
 	const state = statedNADPlaceName(record.State)?.toUpperCase()
 	const number = nadHouseNumber(record)?.toLowerCase()
 	const street = decomposeNADStreet(record)?.full
@@ -95,7 +110,7 @@ export function nadAddressRecord(record: NADRecord): AddressRecord | null {
 		streetKey,
 		routeKey: canonicalizeRouteKey(streetKey),
 		postcode: record.Zip_Code?.trim() || null,
-		names: nadAddressNames(record),
+		names: nadAddressNames(record, options),
 		adminCode: null,
 		lat,
 		lon,
@@ -113,10 +128,10 @@ export function nadAddressRecord(record: NADRecord): AddressRecord | null {
  */
 export async function* readNADAddressRecords(
 	parquetPath: PathBuilderLike,
-	options: { where?: string } = {}
+	options: { where?: string; postalCityForPostcode?: PostalCityLookup } = {}
 ): AsyncGenerator<AddressRecord> {
 	for await (const row of readNADRecords(parquetPath, options)) {
-		const record = nadAddressRecord(row)
+		const record = nadAddressRecord(row, options)
 
 		if (record) {
 			yield record

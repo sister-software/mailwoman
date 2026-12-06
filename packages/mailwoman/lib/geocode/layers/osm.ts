@@ -164,11 +164,17 @@ export async function openOSMRegionDatabases(
 
 	if (!imported) return null
 
-	const { supportedOSMCountries } = await import("@mailwoman/osm/street-locale")
 	const snapshot = catalog ?? (await LayerCatalog.read(dataRoot))
 	const selected = new Map<string, string>()
+	const selectedCountries = new Set<string>()
 
-	for (const cc of supportedOSMCountries()) {
+	for (const entry of snapshot.selection?.entries ?? []) {
+		if (entry.role === ServingRole.AddressPoints && entry.scope.country && entry.scope.subdivision === null) {
+			selectedCountries.add(entry.scope.country.toLowerCase())
+		}
+	}
+
+	for (const cc of selectedCountries) {
 		const path = await snapshot.firstPath(
 			ServingRole.AddressPoints,
 			{ country: cc.toUpperCase(), subdivision: null },

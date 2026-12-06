@@ -204,6 +204,41 @@ describe("openAddressLayerLookup", () => {
 		expect(await lookup.findStreetCentroid?.({ street: "Main St", postcode: "99999", locality: "Farville" })).toBeNull()
 	})
 
+	it("returns precomputed street centroids from street_place when placeIDs are supplied without a postcode", async () => {
+		await using dir = await temporaryDirectory("address-street-place-centroid-")
+
+		await buildAddressLayer({
+			records: stream([
+				{ ...record("1", null, null, 43.07), placeIDs: [101_731_535] },
+				{ ...record("5", null, null, 43.074), placeIDs: [101_731_535] },
+			]),
+			sources: new Map([["usgov-nad", { license: "public-domain", authority: null }]]),
+			manifest: {
+				name: "addresses-us-wi",
+				version: "2026-12-06",
+				tier: LayerTier.Shipped,
+				license: "CC0-1.0",
+				attribution: null,
+				source: "fixture",
+				sourceVintage: "test",
+				buildCmd: "vitest",
+				buildSHA: "0000000",
+				freshnessPolicy: LayerFreshnessPolicy.Sealed,
+				createdAt: "2026-12-06T00:00:00Z",
+			},
+			lookupPath: dir.path("lookup.db"),
+			detailPath: dir.path("detail.db"),
+		})
+
+		using lookup = openAddressLayerLookup(dir.path("lookup.db"), "US")
+		const byPlace = await lookup.findStreetCentroid?.({ street: "Main St", placeIDs: [101_731_535] })
+
+		expect(byPlace).not.toBeNull()
+		expect(byPlace!.lat).toBeCloseTo(43.072, 5)
+		expect(byPlace!.source).toBe("usgov-nad")
+		expect(byPlace!.release).toBe("2026-12-06")
+	})
+
 	it("prefers a base building record without a unit over a sub-unit outbuilding under the same key", async () => {
 		await using dir = await temporaryDirectory("address-point-base-building-")
 

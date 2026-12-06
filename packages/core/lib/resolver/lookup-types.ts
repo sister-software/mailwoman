@@ -194,7 +194,7 @@ export interface AddressPointLookup {
 	hasStreetNear?(query: { street: string; lat: number; lon: number; radiusM?: number }): boolean
 
 	/**
-	 * Returns the street centroid aggregated from points on `street` inside `postcode` or `locality`,
+	 * Returns the street centroid aggregated from points on `street` inside a scope,
 	 * or `null` when no rows match or the matched points span an implausible distance.
 	 *
 	 * Used as a street-tier fallback when exact address-point lookup and interpolation both miss.
@@ -203,6 +203,7 @@ export interface AddressPointLookup {
 		street: string
 		postcode?: string
 		locality?: string
+		placeIDs?: readonly number[]
 	}): StreetCentroidHit | null | Promise<StreetCentroidHit | null>
 
 	/**
