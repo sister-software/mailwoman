@@ -1133,15 +1133,3 @@ offset, so an in-place rewrite serves torn SQLite pages to clients holding cache
    keeping `STREET_TABLE_KEY` pinned to the permissive `OS Open Roads` build.
 4. Retain `previousPlanetDate` readable in R2 for one full release cycle (`retentionCount: 1`). Prune
    planet dates older than `previousPlanetDate` only after the next swap finishes and caches drain.
-
-### 4. US situs dated-prefix migration (`US_SITUS_EXTRACT_VERSION`)
-
-US state situs extracts currently live at the legacy undated key `street/us/<slug>/situs.db`. Both
-`streetExtractURL` in `packages/mailwoman/lib/browser-runtime/resources.ts` and `BUNDLES.us` in
-`packages/mailwoman/lib/data/published/bundles.ts` route through `usSitusRemotePath(slug)`, controlled
-by `US_SITUS_EXTRACT_VERSION`:
-
-1. Upload rebuilt US state situs databases under `street/us/<YYYY-MM-DD>/<slug>/situs.db` without
-   removing the existing `street/us/<slug>/situs.db` objects.
-2. Set `US_SITUS_EXTRACT_VERSION = "<YYYY-MM-DD>"` in `packages/mailwoman/lib/browser-runtime/resources.ts`.
-3. Retain the legacy undated objects for one cycle while cached browser sessions drain, then prune them.

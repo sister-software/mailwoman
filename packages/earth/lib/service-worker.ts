@@ -70,7 +70,6 @@ import {
 	PAIR_INDEX_VERSION,
 	POI_LAYER_VERSION,
 	US_INTERPOLATION_EXTRACT_VERSION,
-	US_SITUS_EXTRACT_VERSION,
 	WOF_POLYGONS_VERSION,
 } from "mailwoman/browser-runtime/resources"
 import { CacheableResponsePlugin } from "workbox-cacheable-response"
@@ -161,7 +160,6 @@ const ACTIVE_DATED_VERSIONS: readonly string[] = [
 	PAIR_INDEX_VERSION,
 	AUTOCOMPLETE_INDEX_VERSION,
 	OSM_RELEASE,
-	...(US_SITUS_EXTRACT_VERSION ? [US_SITUS_EXTRACT_VERSION] : []),
 ]
 
 /**

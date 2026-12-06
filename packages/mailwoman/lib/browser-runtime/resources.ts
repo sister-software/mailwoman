@@ -125,8 +125,7 @@ export function sqliteRuntimeBaseURL(siteBaseURL: string): string {
  * and browser consumer swaps to the new planet release together.
  *
  * Non-OSM permissive layers (`ADMIN_GAZETTEER_VERSION`, `WOF_POLYGONS_VERSION`, `POI_LAYER_VERSION`,
- * `US_INTERPOLATION_EXTRACT_VERSION`, `US_SITUS_EXTRACT_VERSION`, and `ADDRESS_LAYER_VERSIONS`)
- * keep their own source versions.
+ * `US_INTERPOLATION_EXTRACT_VERSION`, and `ADDRESS_LAYER_VERSIONS`) keep their own source versions.
  */
 export const OSM_RELEASE = "2026-10-26"
 
@@ -194,46 +193,10 @@ export function osmReleaseManifestURL(planetDate: string = OSM_RELEASE): string 
 }
 
 /**
- * Version prefix of the published US state situs extracts, or `null` while the bucket
- * serves the legacy undated `street/us/<slug>/situs.db` layout.
- *
- * Set this to a `YYYY-MM-DD` version after uploading dated US situs extracts under
- * `street/us/<version>/<slug>/situs.db` so browser range reads and `data pull` switch together.
+ * Returns a street-extract URL for US interpolation extracts.
  */
-export const US_SITUS_EXTRACT_VERSION: string | null = null
-
-/**
- * Bucket-relative path of one US state's situs extract.
- *
- * When `version` is set, returns `street/us/<version>/<slug>/situs.db`
- * so browser range caches never read torn pages across rebuilds.
- * When `version` is `null`, returns the legacy undated `street/us/<slug>/situs.db` path.
- */
-export function usSitusRemotePath(slug: string, version: string | null = US_SITUS_EXTRACT_VERSION): string {
-	if (version !== null) {
-		if (!version.length || version.includes("/") || version.includes("\\") || version === "..") {
-			throw new Error(`usSitusRemotePath: invalid version segment "${version}"`)
-		}
-
-		return `street/us/${version}/${slug}/situs.db`
-	}
-
-	return `street/us/${slug}/situs.db`
-}
-
-/**
- * Returns a street-extract URL for US interpolation or legacy US situs extracts.
- */
-export function streetExtractURL(
-	slug: string,
-	kind: "situs" | "interp",
-	options?: { usSitusVersion?: string | null }
-): string {
-	if (kind === "interp") {
-		return `${ASSET_BASE_URL}street/us/${slug}/${US_INTERPOLATION_EXTRACT_VERSION}/interp.db`
-	}
-
-	return `${ASSET_BASE_URL}${usSitusRemotePath(slug, options?.usSitusVersion)}`
+export function streetExtractURL(slug: string, kind: "interp"): string {
+	return `${ASSET_BASE_URL}street/us/${slug}/${US_INTERPOLATION_EXTRACT_VERSION}/${kind}.db`
 }
 
 /**

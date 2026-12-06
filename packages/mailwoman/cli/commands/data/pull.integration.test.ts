@@ -5,9 +5,9 @@
  * @file The first-run and precision-upgrade commands on the compiled CLI, against a local fixture registry.
  *
  *   An empty data root takes `data pull candidate`, then `data pull us --only dc`, through `--host`, and
- *   `geocode` answers the District of Columbia address from the installed selection at the rooftop tier.
+ *   `geocode` answers the District of Columbia address from the installed selection at the interpolation tier.
  *   The fixture registry serves a candidate gazetteer built from a three-place admin database and one
- *   address point, under the published object keys. Run `yarn compile` before this suite.
+ *   street segment, under the published object keys. Run `yarn compile` before this suite.
  */
 
 // The `geocode` step loads the en-US weights, and the test fails without them.
@@ -34,12 +34,7 @@ import { LayerCatalog, readInstalledManifest } from "#data/catalog"
 import { BUNDLES } from "#data/published/bundles"
 import { mailwomanCLIPath } from "#package/metadata"
 import { withCLISpawnLockAsync } from "#test-kit/cli-spawn-lock"
-import {
-	FIXTURE_DC_POINT,
-	FixtureRegistry,
-	writeFixtureAddressPoints,
-	writeFixtureInterpolation,
-} from "#test-kit/fixture-registry"
+import { FIXTURE_DC_POINT, FixtureRegistry, writeFixtureInterpolation } from "#test-kit/fixture-registry"
 
 const CLI_SPAWN_TIMEOUT_MS = 120_000
 
@@ -88,7 +83,6 @@ beforeAll(async () => {
 
 	writeFixtureAdmin(fixtures.path("admin.db"))
 	await buildCandidateTable({ input: fixtures.path("admin.db"), output: fixtures.path("candidate.db") })
-	await writeFixtureAddressPoints(fixtures.path("dc-situs.db"))
 	await writeFixtureInterpolation(fixtures.path("dc-interp.db"))
 
 	const candidate = BUNDLES["candidate"]!.artifacts[0]!
@@ -97,9 +91,7 @@ beforeAll(async () => {
 	registry.put(candidate.remotePath, await readLocalBuffer(fixtures.path("candidate.db")))
 
 	for (const artifact of dc) {
-		const file = artifact.family === "address-points" ? "dc-situs.db" : "dc-interp.db"
-
-		registry.put(artifact.remotePath, await readLocalBuffer(fixtures.path(file)))
+		registry.put(artifact.remotePath, await readLocalBuffer(fixtures.path("dc-interp.db")))
 	}
 
 	await registry.start()
@@ -169,13 +161,13 @@ describe("mailwoman data pull from an empty data root", () => {
 		expect(candidate.status).toBe(0)
 		await expect(pathExists(root.path("active.json"))).resolves.toBe(true)
 		expect(stripANSI(candidate.stdout)).toContain('npx mailwoman geocode "<an address in the installed area>"')
-		expect(stripANSI(candidate.stdout)).toMatch(/candidate license ODbL-1\.0/u)
+		expect(stripANSI(candidate.stdout)).toMatch(/candidate license [\s\S]*ODbL-1\.0/u)
 		expect(stripANSI(candidate.stdout)).not.toContain("terms: terms:")
 
 		const dcDry = await cli("data", "pull", "us", "--only", "dc", "--dry-run", ...host)
 
 		expect(dcDry.status).toBe(0)
-		expect(dcDry.stdout).toContain("street/us/dc/situs.db")
+		expect(dcDry.stdout).toContain("street/us/dc/2026-10-02/interp.db")
 		expect(dcDry.stdout).not.toContain("street/us/al/")
 
 		const dcPull = await cli("data", "pull", "us", "--only", "dc", ...host)
@@ -203,7 +195,7 @@ describe("mailwoman data pull from an empty data root", () => {
 
 		expect(after.stdout).toMatch(/place resolution\s+available/u)
 		// Ink wraps a line at the terminal width, so the match allows a break between any two words.
-		expect(after.stdout).toMatch(/rooftop lookup\s+partial\s+installed for 1 of \d+ published scopes\s+\(US-DC\)/u)
+		expect(after.stdout).toMatch(/interpolation\s+partial\s+installed for 1 of \d+ published scopes\s+\(US-DC\)/u)
 
 		const geocode = await cli("geocode", "1275 Pennsylvania Ave NW, Washington, DC 20004", "--format", "json")
 
@@ -211,7 +203,9 @@ describe("mailwoman data pull from an empty data root", () => {
 
 		const result = parseJSONStrict<{ resolution_tier?: string; lat?: number; lon?: number }>(geocode.stdout)
 
-		expect(result).toMatchObject({ resolution_tier: "address_point", ...FIXTURE_DC_POINT })
+		expect(result.resolution_tier).toBe("interpolated")
+		expect(result.lat).toBeCloseTo(FIXTURE_DC_POINT.lat, 4)
+		expect(result.lon).toBeCloseTo(FIXTURE_DC_POINT.lon, 4)
 	})
 })
 

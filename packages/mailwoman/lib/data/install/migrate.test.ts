@@ -13,7 +13,7 @@ import { Globerator } from "spliterator/node/fs"
 import { describe, expect, it } from "vitest"
 
 import { MigrationClass, planMigration } from "#data/install/migrate"
-import { writeFixtureAddressPoints } from "#test-kit/fixture-registry"
+import { writeFixtureAddressPoints, writeFixtureInterpolation } from "#test-kit/fixture-registry"
 
 async function listTree(root: string): Promise<string[]> {
 	return (await Globerator.from("**/*", { cwd: root, onlyFiles: false }).toArray()).toSorted()
@@ -23,15 +23,15 @@ describe("planMigration", () => {
 	it("classifies each file the readers select on a legacy layout and writes nothing", async () => {
 		await using root = await temporaryDirectory("mw-migrate-")
 
-		await makeDirectories(root.path("store"), root.path("db", "address-points"), root.path("db", "osm"))
+		await makeDirectories(root.path("store"), root.path("db", "interpolation"), root.path("db", "osm"))
 
 		// A candidate gazetteer at its conventional path, with no layer_manifest.
 		await writeFixtureAddressPoints(root.path("store", "candidate.db"))
 		await createSymbolicLink(root.path("store", "candidate.db"), root.path("db", "wof", "candidate.db"))
 		// The District of Columbia's legacy per-state name, and Alabama's with a WAL sidecar.
-		await writeFixtureAddressPoints(root.path("db", "address-points", "address-points-us-dc.db"))
-		await writeFixtureAddressPoints(root.path("db", "address-points", "address-points-us-al.db"))
-		await writeLocalTextFile("wal", root.path("db", "address-points", "address-points-us-al.db-wal"))
+		await writeFixtureInterpolation(root.path("db", "interpolation", "interpolation-us-dc.db"))
+		await writeFixtureInterpolation(root.path("db", "interpolation", "interpolation-us-al.db"))
+		await writeLocalTextFile("wal", root.path("db", "interpolation", "interpolation-us-al.db-wal"))
 		// An OpenStreetMap extract with no layer_manifest.
 		await writeFixtureAddressPoints(root.path("db", "osm", "address-points-nz-nz.db"))
 
@@ -52,14 +52,14 @@ describe("planMigration", () => {
 			linkTarget: root.path("store", "candidate.db").toString(),
 		})
 
-		expect(byPath.get(root.path("db", "address-points", "address-points-us-dc.db").toString())).toMatchObject({
+		expect(byPath.get(root.path("db", "interpolation", "interpolation-us-dc.db").toString())).toMatchObject({
 			reader: "us-state",
-			role: ServingRole.AddressPoints,
+			role: ServingRole.Interpolation,
 			scope: { country: "US", subdivision: "US-DC" },
 			classification: MigrationClass.RegistryManifest,
 		})
 
-		expect(byPath.get(root.path("db", "address-points", "address-points-us-al.db").toString())).toMatchObject({
+		expect(byPath.get(root.path("db", "interpolation", "interpolation-us-al.db").toString())).toMatchObject({
 			classification: MigrationClass.BlockedWAL,
 			walBytes: 3,
 		})

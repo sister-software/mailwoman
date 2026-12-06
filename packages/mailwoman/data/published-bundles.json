@@ -1,5 +1,5 @@
 {
-	"measuredAt": "2026-11-22T09:50:39Z",
+	"measuredAt": "2026-12-06T02:41:04Z",
 	"bucket": "https://public.mailwoman.post/mailwoman/",
 	"bundles": [
 		{
@@ -13,14 +13,15 @@
 			},
 			"artifacts": [
 				{
-					"remotePath": "gazetteer/2026-08-25b/candidate.db",
+					"remotePath": "gazetteer/2026-12-01d/candidate.db",
 					"size": {
 						"status": "measured",
-						"contentLength": 2880921600
+						"contentLength": 4387553280
 					},
 					"manifest": {
-						"status": "unmeasured",
-						"reason": "local copy at /mnt/mw/db/wof/candidate.db is 4107837440 bytes and the published artifact is 2880921600 bytes, so its manifest describes a different build"
+						"status": "measured",
+						"tier": "build-local",
+						"expression": "CC-BY-4.0 AND CDLA-Permissive-2.0 AND LicenseRef-Undeclared-Input AND LicenseRef-WhosOnFirst-Mixed AND ODbL-1.0 AND OGDL-Taiwan-1.0 AND OGL-UK-3.0"
 					}
 				}
 			]
@@ -66,7 +67,7 @@
 					},
 					"manifest": {
 						"status": "unmeasured",
-						"reason": "local copy at /mnt/mw/db/poi/poi.db is 4149665792 bytes and the published artifact is 3889184768 bytes, so its manifest describes a different build"
+						"reason": "local copy at /mnt/mw/db/poi/poi.db is 10291462144 bytes and the published artifact is 3889184768 bytes, so its manifest describes a different build"
 					}
 				}
 			]
@@ -82,17 +83,6 @@
 			},
 			"artifacts": [
 				{
-					"remotePath": "street/us/ak/situs.db",
-					"size": {
-						"status": "measured",
-						"contentLength": 78602240
-					},
-					"manifest": {
-						"status": "unmeasured",
-						"reason": "local copy at /mnt/mw/db/address-points/address-points-us-ak.db is 88252416 bytes and the published artifact is 78602240 bytes, so its manifest describes a different build"
-					}
-				},
-				{
 					"remotePath": "street/us/ak/2026-10-02/interp.db",
 					"size": {
 						"status": "measured",
@@ -101,17 +91,6 @@
 					"manifest": {
 						"status": "unmeasured",
 						"reason": "local copy at /mnt/mw/db/interpolation/interpolation-us-ak.db is 27267072 bytes and the published artifact is 27258880 bytes, so its manifest describes a different build"
-					}
-				},
-				{
-					"remotePath": "street/us/al/situs.db",
-					"size": {
-						"status": "measured",
-						"contentLength": 660025344
-					},
-					"manifest": {
-						"status": "unmeasured",
-						"reason": "local copy at /mnt/mw/db/address-points/address-points-us-al.db is 758677504 bytes and the published artifact is 660025344 bytes, so its manifest describes a different build"
 					}
 				},
 				{
@@ -126,17 +105,6 @@
 					}
 				},
 				{
-					"remotePath": "street/us/ar/situs.db",
-					"size": {
-						"status": "measured",
-						"contentLength": 396853248
-					},
-					"manifest": {
-						"status": "unmeasured",
-						"reason": "local copy at /mnt/mw/db/address-points/address-points-us-ar.db is 446590976 bytes and the published artifact is 396853248 bytes, so its manifest describes a different build"
-					}
-				},
-				{
 					"remotePath": "street/us/ar/2026-10-02/interp.db",
 					"size": {
 						"status": "measured",
@@ -145,17 +113,6 @@
 					"manifest": {
 						"status": "unmeasured",
 						"reason": "local copy at /mnt/mw/db/interpolation/interpolation-us-ar.db is 204509184 bytes and the published artifact is 204488704 bytes, so its manifest describes a different build"
-					}
-				},
-				{
-					"remotePath": "street/us/az/situs.db",
-					"size": {
-						"status": "measured",
-						"contentLength": 907603968
-					},
-					"manifest": {
-						"status": "unmeasured",
-						"reason": "/mnt/mw/db/address-points/address-points-us-az.db holds no layer_manifest table"
 					}
 				},
 				{
@@ -170,17 +127,6 @@
 					}
 				},
 				{
-					"remotePath": "street/us/ca/situs.db",
-					"size": {
-						"status": "measured",
-						"contentLength": 3791847424
-					},
-					"manifest": {
-						"status": "unmeasured",
-						"reason": "local copy at /mnt/mw/db/address-points/address-points-us-ca.db is 4057350144 bytes and the published artifact is 3791847424 bytes, so its manifest describes a different build"
-					}
-				},
-				{
 					"remotePath": "street/us/ca/2026-10-02/interp.db",
 					"size": {
 						"status": "measured",
@@ -189,17 +135,6 @@
 					"manifest": {
 						"status": "unmeasured",
 						"reason": "local copy at /mnt/mw/db/interpolation/interpolation-us-ca.db is 794361856 bytes and the published artifact is 794341376 bytes, so its manifest describes a different build"
-					}
-				},
-				{
-					"remotePath": "street/us/co/situs.db",
-					"size": {
-						"status": "measured",
-						"contentLength": 716697600
-					},
-					"manifest": {
-						"status": "unmeasured",
-						"reason": "local copy at /mnt/mw/db/address-points/address-points-us-co.db is 874721280 bytes and the published artifact is 716697600 bytes, so its manifest describes a different build"
 					}
 				},
 				{
@@ -214,17 +149,6 @@
 					}
 				},
 				{
-					"remotePath": "street/us/ct/situs.db",
-					"size": {
-						"status": "measured",
-						"contentLength": 256991232
-					},
-					"manifest": {
-						"status": "unmeasured",
-						"reason": "local copy at /mnt/mw/db/address-points/address-points-us-ct.db is 290050048 bytes and the published artifact is 256991232 bytes, so its manifest describes a different build"
-					}
-				},
-				{
 					"remotePath": "street/us/ct/2026-10-02/interp.db",
 					"size": {
 						"status": "measured",
@@ -233,17 +157,6 @@
 					"manifest": {
 						"status": "unmeasured",
 						"reason": "local copy at /mnt/mw/db/interpolation/interpolation-us-ct.db is 96002048 bytes and the published artifact is 96006144 bytes, so its manifest describes a different build"
-					}
-				},
-				{
-					"remotePath": "street/us/dc/situs.db",
-					"size": {
-						"status": "measured",
-						"contentLength": 119889920
-					},
-					"manifest": {
-						"status": "unmeasured",
-						"reason": "/mnt/mw/db/address-points/address-points-us-dc.db holds no layer_manifest table"
 					}
 				},
 				{
@@ -258,17 +171,6 @@
 					}
 				},
 				{
-					"remotePath": "street/us/de/situs.db",
-					"size": {
-						"status": "measured",
-						"contentLength": 125595648
-					},
-					"manifest": {
-						"status": "unmeasured",
-						"reason": "/mnt/mw/db/address-points/address-points-us-de.db holds no layer_manifest table"
-					}
-				},
-				{
 					"remotePath": "street/us/de/2026-10-02/interp.db",
 					"size": {
 						"status": "measured",
@@ -277,17 +179,6 @@
 					"manifest": {
 						"status": "unmeasured",
 						"reason": "local copy at /mnt/mw/db/interpolation/interpolation-us-de.db is 29634560 bytes and the published artifact is 29622272 bytes, so its manifest describes a different build"
-					}
-				},
-				{
-					"remotePath": "street/us/fl/situs.db",
-					"size": {
-						"status": "measured",
-						"contentLength": 3461505024
-					},
-					"manifest": {
-						"status": "unmeasured",
-						"reason": "local copy at /mnt/mw/db/address-points/address-points-us-fl.db is 3508711424 bytes and the published artifact is 3461505024 bytes, so its manifest describes a different build"
 					}
 				},
 				{
@@ -302,17 +193,6 @@
 					}
 				},
 				{
-					"remotePath": "street/us/ga/situs.db",
-					"size": {
-						"status": "measured",
-						"contentLength": 173764608
-					},
-					"manifest": {
-						"status": "unmeasured",
-						"reason": "local copy at /mnt/mw/db/address-points/address-points-us-ga.db is 593686528 bytes and the published artifact is 173764608 bytes, so its manifest describes a different build"
-					}
-				},
-				{
 					"remotePath": "street/us/ga/2026-10-02/interp.db",
 					"size": {
 						"status": "measured",
@@ -321,18 +201,6 @@
 					"manifest": {
 						"status": "unmeasured",
 						"reason": "local copy at /mnt/mw/db/interpolation/interpolation-us-ga.db is 371802112 bytes and the published artifact is 371814400 bytes, so its manifest describes a different build"
-					}
-				},
-				{
-					"remotePath": "street/us/hi/situs.db",
-					"size": {
-						"status": "measured",
-						"contentLength": 93069312
-					},
-					"manifest": {
-						"status": "measured",
-						"tier": "build-local",
-						"expression": "LicenseRef-US-Mixed"
 					}
 				},
 				{
@@ -347,17 +215,6 @@
 					}
 				},
 				{
-					"remotePath": "street/us/ia/situs.db",
-					"size": {
-						"status": "measured",
-						"contentLength": 358260736
-					},
-					"manifest": {
-						"status": "unmeasured",
-						"reason": "local copy at /mnt/mw/db/address-points/address-points-us-ia.db is 420737024 bytes and the published artifact is 358260736 bytes, so its manifest describes a different build"
-					}
-				},
-				{
 					"remotePath": "street/us/ia/2026-10-02/interp.db",
 					"size": {
 						"status": "measured",
@@ -366,17 +223,6 @@
 					"manifest": {
 						"status": "unmeasured",
 						"reason": "local copy at /mnt/mw/db/interpolation/interpolation-us-ia.db is 197279744 bytes and the published artifact is 197267456 bytes, so its manifest describes a different build"
-					}
-				},
-				{
-					"remotePath": "street/us/id/situs.db",
-					"size": {
-						"status": "measured",
-						"contentLength": 22142976
-					},
-					"manifest": {
-						"status": "unmeasured",
-						"reason": "local copy at /mnt/mw/db/address-points/address-points-us-id.db is 76144640 bytes and the published artifact is 22142976 bytes, so its manifest describes a different build"
 					}
 				},
 				{
@@ -391,17 +237,6 @@
 					}
 				},
 				{
-					"remotePath": "street/us/il/situs.db",
-					"size": {
-						"status": "measured",
-						"contentLength": 1134772224
-					},
-					"manifest": {
-						"status": "unmeasured",
-						"reason": "local copy at /mnt/mw/db/address-points/address-points-us-il.db is 1310879744 bytes and the published artifact is 1134772224 bytes, so its manifest describes a different build"
-					}
-				},
-				{
 					"remotePath": "street/us/il/2026-10-02/interp.db",
 					"size": {
 						"status": "measured",
@@ -413,17 +248,6 @@
 					}
 				},
 				{
-					"remotePath": "street/us/in/situs.db",
-					"size": {
-						"status": "measured",
-						"contentLength": 767078400
-					},
-					"manifest": {
-						"status": "unmeasured",
-						"reason": "local copy at /mnt/mw/db/address-points/address-points-us-in.db is 865480704 bytes and the published artifact is 767078400 bytes, so its manifest describes a different build"
-					}
-				},
-				{
 					"remotePath": "street/us/in/2026-10-02/interp.db",
 					"size": {
 						"status": "measured",
@@ -432,17 +256,6 @@
 					"manifest": {
 						"status": "unmeasured",
 						"reason": "local copy at /mnt/mw/db/interpolation/interpolation-us-in.db is 307310592 bytes and the published artifact is 307281920 bytes, so its manifest describes a different build"
-					}
-				},
-				{
-					"remotePath": "street/us/ks/situs.db",
-					"size": {
-						"status": "measured",
-						"contentLength": 240205824
-					},
-					"manifest": {
-						"status": "unmeasured",
-						"reason": "local copy at /mnt/mw/db/address-points/address-points-us-ks.db is 335429632 bytes and the published artifact is 240205824 bytes, so its manifest describes a different build"
 					}
 				},
 				{
@@ -458,17 +271,6 @@
 					}
 				},
 				{
-					"remotePath": "street/us/ky/situs.db",
-					"size": {
-						"status": "measured",
-						"contentLength": 545275904
-					},
-					"manifest": {
-						"status": "unmeasured",
-						"reason": "local copy at /mnt/mw/db/address-points/address-points-us-ky.db is 618930176 bytes and the published artifact is 545275904 bytes, so its manifest describes a different build"
-					}
-				},
-				{
 					"remotePath": "street/us/ky/2026-10-02/interp.db",
 					"size": {
 						"status": "measured",
@@ -477,17 +279,6 @@
 					"manifest": {
 						"status": "unmeasured",
 						"reason": "local copy at /mnt/mw/db/interpolation/interpolation-us-ky.db is 296525824 bytes and the published artifact is 296521728 bytes, so its manifest describes a different build"
-					}
-				},
-				{
-					"remotePath": "street/us/la/situs.db",
-					"size": {
-						"status": "measured",
-						"contentLength": 63488000
-					},
-					"manifest": {
-						"status": "unmeasured",
-						"reason": "local copy at /mnt/mw/db/address-points/address-points-us-la.db is 219152384 bytes and the published artifact is 63488000 bytes, so its manifest describes a different build"
 					}
 				},
 				{
@@ -502,17 +293,6 @@
 					}
 				},
 				{
-					"remotePath": "street/us/ma/situs.db",
-					"size": {
-						"status": "measured",
-						"contentLength": 865357824
-					},
-					"manifest": {
-						"status": "unmeasured",
-						"reason": "/mnt/mw/db/address-points/address-points-us-ma.db holds no layer_manifest table"
-					}
-				},
-				{
 					"remotePath": "street/us/ma/2026-10-02/interp.db",
 					"size": {
 						"status": "measured",
@@ -521,17 +301,6 @@
 					"manifest": {
 						"status": "unmeasured",
 						"reason": "local copy at /mnt/mw/db/interpolation/interpolation-us-ma.db is 166572032 bytes and the published artifact is 166559744 bytes, so its manifest describes a different build"
-					}
-				},
-				{
-					"remotePath": "street/us/md/situs.db",
-					"size": {
-						"status": "measured",
-						"contentLength": 594812928
-					},
-					"manifest": {
-						"status": "unmeasured",
-						"reason": "local copy at /mnt/mw/db/address-points/address-points-us-md.db is 701812736 bytes and the published artifact is 594812928 bytes, so its manifest describes a different build"
 					}
 				},
 				{
@@ -546,17 +315,6 @@
 					}
 				},
 				{
-					"remotePath": "street/us/me/situs.db",
-					"size": {
-						"status": "measured",
-						"contentLength": 165101568
-					},
-					"manifest": {
-						"status": "unmeasured",
-						"reason": "/mnt/mw/db/address-points/address-points-us-me.db holds no layer_manifest table"
-					}
-				},
-				{
 					"remotePath": "street/us/me/2026-10-02/interp.db",
 					"size": {
 						"status": "measured",
@@ -565,17 +323,6 @@
 					"manifest": {
 						"status": "unmeasured",
 						"reason": "local copy at /mnt/mw/db/interpolation/interpolation-us-me.db is 87302144 bytes and the published artifact is 87293952 bytes, so its manifest describes a different build"
-					}
-				},
-				{
-					"remotePath": "street/us/mi/situs.db",
-					"size": {
-						"status": "measured",
-						"contentLength": 141836288
-					},
-					"manifest": {
-						"status": "unmeasured",
-						"reason": "local copy at /mnt/mw/db/address-points/address-points-us-mi.db is 512004096 bytes and the published artifact is 141836288 bytes, so its manifest describes a different build"
 					}
 				},
 				{
@@ -591,17 +338,6 @@
 					}
 				},
 				{
-					"remotePath": "street/us/mn/situs.db",
-					"size": {
-						"status": "measured",
-						"contentLength": 646877184
-					},
-					"manifest": {
-						"status": "unmeasured",
-						"reason": "local copy at /mnt/mw/db/address-points/address-points-us-mn.db is 738877440 bytes and the published artifact is 646877184 bytes, so its manifest describes a different build"
-					}
-				},
-				{
 					"remotePath": "street/us/mn/2026-10-02/interp.db",
 					"size": {
 						"status": "measured",
@@ -610,17 +346,6 @@
 					"manifest": {
 						"status": "unmeasured",
 						"reason": "local copy at /mnt/mw/db/interpolation/interpolation-us-mn.db is 274714624 bytes and the published artifact is 274706432 bytes, so its manifest describes a different build"
-					}
-				},
-				{
-					"remotePath": "street/us/mo/situs.db",
-					"size": {
-						"status": "measured",
-						"contentLength": 399859712
-					},
-					"manifest": {
-						"status": "unmeasured",
-						"reason": "local copy at /mnt/mw/db/address-points/address-points-us-mo.db is 525733888 bytes and the published artifact is 399859712 bytes, so its manifest describes a different build"
 					}
 				},
 				{
@@ -635,17 +360,6 @@
 					}
 				},
 				{
-					"remotePath": "street/us/ms/situs.db",
-					"size": {
-						"status": "measured",
-						"contentLength": 271257600
-					},
-					"manifest": {
-						"status": "unmeasured",
-						"reason": "local copy at /mnt/mw/db/address-points/address-points-us-ms.db is 318287872 bytes and the published artifact is 271257600 bytes, so its manifest describes a different build"
-					}
-				},
-				{
 					"remotePath": "street/us/ms/2026-10-02/interp.db",
 					"size": {
 						"status": "measured",
@@ -654,17 +368,6 @@
 					"manifest": {
 						"status": "unmeasured",
 						"reason": "local copy at /mnt/mw/db/interpolation/interpolation-us-ms.db is 178651136 bytes and the published artifact is 178659328 bytes, so its manifest describes a different build"
-					}
-				},
-				{
-					"remotePath": "street/us/mt/situs.db",
-					"size": {
-						"status": "measured",
-						"contentLength": 146735104
-					},
-					"manifest": {
-						"status": "unmeasured",
-						"reason": "/mnt/mw/db/address-points/address-points-us-mt.db holds no layer_manifest table"
 					}
 				},
 				{
@@ -679,17 +382,6 @@
 					}
 				},
 				{
-					"remotePath": "street/us/nc/situs.db",
-					"size": {
-						"status": "measured",
-						"contentLength": 1380876288
-					},
-					"manifest": {
-						"status": "unmeasured",
-						"reason": "local copy at /mnt/mw/db/address-points/address-points-us-nc.db is 1555435520 bytes and the published artifact is 1380876288 bytes, so its manifest describes a different build"
-					}
-				},
-				{
 					"remotePath": "street/us/nc/2026-10-02/interp.db",
 					"size": {
 						"status": "measured",
@@ -698,17 +390,6 @@
 					"manifest": {
 						"status": "unmeasured",
 						"reason": "local copy at /mnt/mw/db/interpolation/interpolation-us-nc.db is 520097792 bytes and the published artifact is 520089600 bytes, so its manifest describes a different build"
-					}
-				},
-				{
-					"remotePath": "street/us/nd/situs.db",
-					"size": {
-						"status": "measured",
-						"contentLength": 103890944
-					},
-					"manifest": {
-						"status": "unmeasured",
-						"reason": "/mnt/mw/db/address-points/address-points-us-nd.db holds no layer_manifest table"
 					}
 				},
 				{
@@ -723,17 +404,6 @@
 					}
 				},
 				{
-					"remotePath": "street/us/ne/situs.db",
-					"size": {
-						"status": "measured",
-						"contentLength": 187617280
-					},
-					"manifest": {
-						"status": "unmeasured",
-						"reason": "local copy at /mnt/mw/db/address-points/address-points-us-ne.db is 212852736 bytes and the published artifact is 187617280 bytes, so its manifest describes a different build"
-					}
-				},
-				{
 					"remotePath": "street/us/ne/2026-10-02/interp.db",
 					"size": {
 						"status": "measured",
@@ -742,17 +412,6 @@
 					"manifest": {
 						"status": "unmeasured",
 						"reason": "local copy at /mnt/mw/db/interpolation/interpolation-us-ne.db is 105996288 bytes and the published artifact is 105988096 bytes, so its manifest describes a different build"
-					}
-				},
-				{
-					"remotePath": "street/us/nh/situs.db",
-					"size": {
-						"status": "measured",
-						"contentLength": 20480
-					},
-					"manifest": {
-						"status": "unmeasured",
-						"reason": "local copy at /mnt/mw/db/address-points/address-points-us-nh.db is 6393856 bytes and the published artifact is 20480 bytes, so its manifest describes a different build"
 					}
 				},
 				{
@@ -767,17 +426,6 @@
 					}
 				},
 				{
-					"remotePath": "street/us/nj/situs.db",
-					"size": {
-						"status": "measured",
-						"contentLength": 932855808
-					},
-					"manifest": {
-						"status": "unmeasured",
-						"reason": "/mnt/mw/db/address-points/address-points-us-nj.db holds no layer_manifest table"
-					}
-				},
-				{
 					"remotePath": "street/us/nj/2026-10-02/interp.db",
 					"size": {
 						"status": "measured",
@@ -786,17 +434,6 @@
 					"manifest": {
 						"status": "unmeasured",
 						"reason": "local copy at /mnt/mw/db/interpolation/interpolation-us-nj.db is 169975808 bytes and the published artifact is 169963520 bytes, so its manifest describes a different build"
-					}
-				},
-				{
-					"remotePath": "street/us/nm/situs.db",
-					"size": {
-						"status": "measured",
-						"contentLength": 249671680
-					},
-					"manifest": {
-						"status": "unmeasured",
-						"reason": "local copy at /mnt/mw/db/address-points/address-points-us-nm.db is 306339840 bytes and the published artifact is 249671680 bytes, so its manifest describes a different build"
 					}
 				},
 				{
@@ -811,17 +448,6 @@
 					}
 				},
 				{
-					"remotePath": "street/us/nv/situs.db",
-					"size": {
-						"status": "measured",
-						"contentLength": 6553600
-					},
-					"manifest": {
-						"status": "unmeasured",
-						"reason": "local copy at /mnt/mw/db/address-points/address-points-us-nv.db is 72839168 bytes and the published artifact is 6553600 bytes, so its manifest describes a different build"
-					}
-				},
-				{
 					"remotePath": "street/us/nv/2026-10-02/interp.db",
 					"size": {
 						"status": "measured",
@@ -830,17 +456,6 @@
 					"manifest": {
 						"status": "unmeasured",
 						"reason": "local copy at /mnt/mw/db/interpolation/interpolation-us-nv.db is 71290880 bytes and the published artifact is 71282688 bytes, so its manifest describes a different build"
-					}
-				},
-				{
-					"remotePath": "street/us/ny/situs.db",
-					"size": {
-						"status": "measured",
-						"contentLength": 1440923648
-					},
-					"manifest": {
-						"status": "unmeasured",
-						"reason": "local copy at /mnt/mw/db/address-points/address-points-us-ny.db is 1654005760 bytes and the published artifact is 1440923648 bytes, so its manifest describes a different build"
 					}
 				},
 				{
@@ -855,17 +470,6 @@
 					}
 				},
 				{
-					"remotePath": "street/us/oh/situs.db",
-					"size": {
-						"status": "measured",
-						"contentLength": 1248694272
-					},
-					"manifest": {
-						"status": "unmeasured",
-						"reason": "/mnt/mw/db/address-points/address-points-us-oh.db holds no layer_manifest table"
-					}
-				},
-				{
 					"remotePath": "street/us/oh/2026-10-02/interp.db",
 					"size": {
 						"status": "measured",
@@ -874,17 +478,6 @@
 					"manifest": {
 						"status": "unmeasured",
 						"reason": "local copy at /mnt/mw/db/interpolation/interpolation-us-oh.db is 412692480 bytes and the published artifact is 412696576 bytes, so its manifest describes a different build"
-					}
-				},
-				{
-					"remotePath": "street/us/ok/situs.db",
-					"size": {
-						"status": "measured",
-						"contentLength": 354828288
-					},
-					"manifest": {
-						"status": "unmeasured",
-						"reason": "local copy at /mnt/mw/db/address-points/address-points-us-ok.db is 451334144 bytes and the published artifact is 354828288 bytes, so its manifest describes a different build"
 					}
 				},
 				{
@@ -900,17 +493,6 @@
 					}
 				},
 				{
-					"remotePath": "street/us/or/situs.db",
-					"size": {
-						"status": "measured",
-						"contentLength": 1034625024
-					},
-					"manifest": {
-						"status": "unmeasured",
-						"reason": "local copy at /mnt/mw/db/address-points/address-points-us-or.db is 1164677120 bytes and the published artifact is 1034625024 bytes, so its manifest describes a different build"
-					}
-				},
-				{
 					"remotePath": "street/us/or/2026-10-02/interp.db",
 					"size": {
 						"status": "measured",
@@ -919,17 +501,6 @@
 					"manifest": {
 						"status": "unmeasured",
 						"reason": "local copy at /mnt/mw/db/interpolation/interpolation-us-or.db is 176472064 bytes and the published artifact is 176451584 bytes, so its manifest describes a different build"
-					}
-				},
-				{
-					"remotePath": "street/us/pa/situs.db",
-					"size": {
-						"status": "measured",
-						"contentLength": 269873152
-					},
-					"manifest": {
-						"status": "unmeasured",
-						"reason": "local copy at /mnt/mw/db/address-points/address-points-us-pa.db is 778170368 bytes and the published artifact is 269873152 bytes, so its manifest describes a different build"
 					}
 				},
 				{
@@ -944,17 +515,6 @@
 					}
 				},
 				{
-					"remotePath": "street/us/ri/situs.db",
-					"size": {
-						"status": "measured",
-						"contentLength": 79159296
-					},
-					"manifest": {
-						"status": "unmeasured",
-						"reason": "/mnt/mw/db/address-points/address-points-us-ri.db holds no layer_manifest table"
-					}
-				},
-				{
 					"remotePath": "street/us/ri/2026-10-02/interp.db",
 					"size": {
 						"status": "measured",
@@ -963,17 +523,6 @@
 					"manifest": {
 						"status": "unmeasured",
 						"reason": "local copy at /mnt/mw/db/interpolation/interpolation-us-ri.db is 29458432 bytes and the published artifact is 29446144 bytes, so its manifest describes a different build"
-					}
-				},
-				{
-					"remotePath": "street/us/sc/situs.db",
-					"size": {
-						"status": "measured",
-						"contentLength": 47661056
-					},
-					"manifest": {
-						"status": "unmeasured",
-						"reason": "local copy at /mnt/mw/db/address-points/address-points-us-sc.db is 325001216 bytes and the published artifact is 47661056 bytes, so its manifest describes a different build"
 					}
 				},
 				{
@@ -988,17 +537,6 @@
 					}
 				},
 				{
-					"remotePath": "street/us/sd/situs.db",
-					"size": {
-						"status": "measured",
-						"contentLength": 21811200
-					},
-					"manifest": {
-						"status": "unmeasured",
-						"reason": "local copy at /mnt/mw/db/address-points/address-points-us-sd.db is 91684864 bytes and the published artifact is 21811200 bytes, so its manifest describes a different build"
-					}
-				},
-				{
 					"remotePath": "street/us/sd/2026-10-02/interp.db",
 					"size": {
 						"status": "measured",
@@ -1007,17 +545,6 @@
 					"manifest": {
 						"status": "unmeasured",
 						"reason": "local copy at /mnt/mw/db/interpolation/interpolation-us-sd.db is 73191424 bytes and the published artifact is 73175040 bytes, so its manifest describes a different build"
-					}
-				},
-				{
-					"remotePath": "street/us/tn/situs.db",
-					"size": {
-						"status": "measured",
-						"contentLength": 887808000
-					},
-					"manifest": {
-						"status": "unmeasured",
-						"reason": "local copy at /mnt/mw/db/address-points/address-points-us-tn.db is 1080725504 bytes and the published artifact is 887808000 bytes, so its manifest describes a different build"
 					}
 				},
 				{
@@ -1032,17 +559,6 @@
 					}
 				},
 				{
-					"remotePath": "street/us/tx/situs.db",
-					"size": {
-						"status": "measured",
-						"contentLength": 2568024064
-					},
-					"manifest": {
-						"status": "unmeasured",
-						"reason": "local copy at /mnt/mw/db/address-points/address-points-us-tx.db is 2993823744 bytes and the published artifact is 2568024064 bytes, so its manifest describes a different build"
-					}
-				},
-				{
 					"remotePath": "street/us/tx/2026-10-02/interp.db",
 					"size": {
 						"status": "measured",
@@ -1051,17 +567,6 @@
 					"manifest": {
 						"status": "unmeasured",
 						"reason": "local copy at /mnt/mw/db/interpolation/interpolation-us-tx.db is 736595968 bytes and the published artifact is 736587776 bytes, so its manifest describes a different build"
-					}
-				},
-				{
-					"remotePath": "street/us/ut/situs.db",
-					"size": {
-						"status": "measured",
-						"contentLength": 363622400
-					},
-					"manifest": {
-						"status": "unmeasured",
-						"reason": "/mnt/mw/db/address-points/address-points-us-ut.db holds no layer_manifest table"
 					}
 				},
 				{
@@ -1076,17 +581,6 @@
 					}
 				},
 				{
-					"remotePath": "street/us/va/situs.db",
-					"size": {
-						"status": "measured",
-						"contentLength": 933728256
-					},
-					"manifest": {
-						"status": "unmeasured",
-						"reason": "local copy at /mnt/mw/db/address-points/address-points-us-va.db is 1046224896 bytes and the published artifact is 933728256 bytes, so its manifest describes a different build"
-					}
-				},
-				{
 					"remotePath": "street/us/va/2026-10-02/interp.db",
 					"size": {
 						"status": "measured",
@@ -1095,28 +589,6 @@
 					"manifest": {
 						"status": "unmeasured",
 						"reason": "local copy at /mnt/mw/db/interpolation/interpolation-us-va.db is 377991168 bytes and the published artifact is 377995264 bytes, so its manifest describes a different build"
-					}
-				},
-				{
-					"remotePath": "street/us/vi/situs.db",
-					"size": {
-						"status": "measured",
-						"contentLength": 618496
-					},
-					"manifest": {
-						"status": "unmeasured",
-						"reason": "/mnt/mw/db/address-points/address-points-us-vi.db holds no layer_manifest table"
-					}
-				},
-				{
-					"remotePath": "street/us/vt/situs.db",
-					"size": {
-						"status": "measured",
-						"contentLength": 72945664
-					},
-					"manifest": {
-						"status": "unmeasured",
-						"reason": "/mnt/mw/db/address-points/address-points-us-vt.db holds no layer_manifest table"
 					}
 				},
 				{
@@ -1131,17 +603,6 @@
 					}
 				},
 				{
-					"remotePath": "street/us/wa/situs.db",
-					"size": {
-						"status": "measured",
-						"contentLength": 735141888
-					},
-					"manifest": {
-						"status": "unmeasured",
-						"reason": "local copy at /mnt/mw/db/address-points/address-points-us-wa.db is 836390912 bytes and the published artifact is 735141888 bytes, so its manifest describes a different build"
-					}
-				},
-				{
 					"remotePath": "street/us/wa/2026-10-02/interp.db",
 					"size": {
 						"status": "measured",
@@ -1150,17 +611,6 @@
 					"manifest": {
 						"status": "unmeasured",
 						"reason": "local copy at /mnt/mw/db/interpolation/interpolation-us-wa.db is 272297984 bytes and the published artifact is 272322560 bytes, so its manifest describes a different build"
-					}
-				},
-				{
-					"remotePath": "street/us/wi/situs.db",
-					"size": {
-						"status": "measured",
-						"contentLength": 340619264
-					},
-					"manifest": {
-						"status": "unmeasured",
-						"reason": "local copy at /mnt/mw/db/address-points/address-points-us-wi.db is 699408384 bytes and the published artifact is 340619264 bytes, so its manifest describes a different build"
 					}
 				},
 				{
@@ -1175,17 +625,6 @@
 					}
 				},
 				{
-					"remotePath": "street/us/wv/situs.db",
-					"size": {
-						"status": "measured",
-						"contentLength": 227700736
-					},
-					"manifest": {
-						"status": "unmeasured",
-						"reason": "/mnt/mw/db/address-points/address-points-us-wv.db holds no layer_manifest table"
-					}
-				},
-				{
 					"remotePath": "street/us/wv/2026-10-02/interp.db",
 					"size": {
 						"status": "measured",
@@ -1194,17 +633,6 @@
 					"manifest": {
 						"status": "unmeasured",
 						"reason": "local copy at /mnt/mw/db/interpolation/interpolation-us-wv.db is 121995264 bytes and the published artifact is 121982976 bytes, so its manifest describes a different build"
-					}
-				},
-				{
-					"remotePath": "street/us/wy/situs.db",
-					"size": {
-						"status": "measured",
-						"contentLength": 51003392
-					},
-					"manifest": {
-						"status": "unmeasured",
-						"reason": "local copy at /mnt/mw/db/address-points/address-points-us-wy.db is 80101376 bytes and the published artifact is 51003392 bytes, so its manifest describes a different build"
 					}
 				},
 				{

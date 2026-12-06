@@ -33,20 +33,20 @@ describe("BUNDLES registry", () => {
 		}
 	})
 
-	it("the us bundle carries one address-points + interpolation entry per state, keyed by family+slug", () => {
+	it("the us bundle carries one interpolation entry per state, keyed by family+slug", () => {
 		const us = BUNDLES.us!
 		const ca = us.artifacts.filter((a) => a.stateSlug === "ca")
 
-		expect(ca).toHaveLength(2)
-		expect(ca.map((a) => a.family).toSorted()).toEqual(["address-points", "interpolation"])
+		expect(ca).toHaveLength(1)
+		expect(ca.map((a) => a.family)).toEqual(["interpolation"])
+		expect(us.artifacts.every((a) => a.family === "interpolation")).toBe(true)
 	})
 
-	it("vi (US Virgin Islands) ships situs only — no interpolation database hosted for the territory", () => {
+	it("omits vi (US Virgin Islands) because no interpolation database is hosted for the territory", () => {
 		const us = BUNDLES.us!
 		const vi = us.artifacts.filter((a) => a.stateSlug === "vi")
 
-		expect(vi).toHaveLength(1)
-		expect(vi[0]!.family).toBe("address-points")
+		expect(vi).toHaveLength(0)
 	})
 })
 
@@ -121,7 +121,8 @@ describe("every bundle states its terms before it is pulled", () => {
 		const lines = describeBundleRights(BUNDLES["candidate"]!)
 		const recorded = lines.find((line) => line.startsWith("recorded expression:"))
 
-		expect(recorded).toContain("ODbL-1.0 AND CDLA-Permissive-2.0 AND CC-BY-4.0")
+		expect(recorded).toContain(BUNDLES["candidate"]!.rights.expression)
+		expect(recorded).toContain("ODbL-1.0")
 		expect(recorded).toContain("share_alike")
 	})
 
@@ -136,7 +137,7 @@ describe("every bundle states its terms before it is pulled", () => {
 		}
 
 		expect(describeArtifactTerms(bundle, [agreeing])).toEqual([
-			"on disk: /data/db/wof/candidate.db records tier build-local, license ODbL-1.0 AND CDLA-Permissive-2.0 AND CC-BY-4.0 — obligations: attribution, share_alike",
+			`on disk: /data/db/wof/candidate.db records tier build-local, license ${bundle.rights.expression} — obligations: attribution, share_alike; LicenseRef-Undeclared-Input resolve(s) to no recorded obligations`,
 		])
 
 		const differing = describeArtifactTerms(bundle, [{ ...agreeing, license: "CC-BY-4.0" }])

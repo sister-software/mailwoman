@@ -10,7 +10,7 @@ import { ServingRole } from "@mailwoman/core/layers"
 import { summarizeLicense } from "@mailwoman/license/obligations"
 import type { PathBuilderLike } from "path-ts"
 
-import { US_INTERPOLATION_EXTRACT_VERSION, usSitusRemotePath } from "#browser-runtime/resources"
+import { ADMIN_GAZETTEER_VERSION, US_INTERPOLATION_EXTRACT_VERSION } from "#browser-runtime/resources"
 import type { DataReleaseManifest } from "#data/catalog/release"
 
 /**
@@ -252,89 +252,71 @@ export function bundleArtifactSubdivision(artifact: BundleArtifact): string | nu
 	return artifact.stateSlug ? `US-${artifact.stateSlug.toUpperCase()}` : null
 }
 
-const US_STREET_DATABASE_SIZES: Record<string, { situs: number; interp?: number }> = {
-	ak: { situs: 78_602_240, interp: 27_258_880 },
-	al: { situs: 660_025_344, interp: 260_829_184 },
-	ar: { situs: 396_853_248, interp: 204_488_704 },
-	az: { situs: 907_603_968, interp: 211_460_096 },
-	ca: { situs: 3_791_847_424, interp: 794_341_376 },
-	co: { situs: 716_697_600, interp: 220_385_280 },
-	ct: { situs: 256_991_232, interp: 96_006_144 },
-	dc: { situs: 119_889_920, interp: 7_565_312 },
-	de: { situs: 125_595_648, interp: 29_622_272 },
-	fl: { situs: 3_461_505_024, interp: 522_002_432 },
-	ga: { situs: 173_764_608, interp: 371_814_400 },
-	hi: { situs: 93_069_312, interp: 13_447_168 },
-	ia: { situs: 358_260_736, interp: 197_267_456 },
-	id: { situs: 22_142_976, interp: 84_283_392 },
-	il: { situs: 1_134_772_224, interp: 380_829_696 },
-	in: { situs: 767_078_400, interp: 307_281_920 },
-	ks: { situs: 240_205_824, interp: 151_560_192 },
-	ky: { situs: 545_275_904, interp: 296_521_728 },
-	la: { situs: 63_488_000, interp: 168_333_312 },
-	ma: { situs: 865_357_824, interp: 166_559_744 },
-	md: { situs: 594_812_928, interp: 150_126_592 },
-	me: { situs: 165_101_568, interp: 87_293_952 },
-	mi: { situs: 141_836_288, interp: 312_545_280 },
-	mn: { situs: 646_877_184, interp: 274_706_432 },
-	mo: { situs: 399_859_712, interp: 311_136_256 },
-	ms: { situs: 271_257_600, interp: 178_659_328 },
-	mt: { situs: 146_735_104, interp: 89_899_008 },
-	nc: { situs: 1_380_876_288, interp: 520_089_600 },
-	nd: { situs: 103_890_944, interp: 78_532_608 },
-	ne: { situs: 187_617_280, interp: 105_988_096 },
-	nh: { situs: 20_480, interp: 58_322_944 },
-	nj: { situs: 932_855_808, interp: 169_963_520 },
-	nm: { situs: 249_671_680, interp: 85_282_816 },
-	nv: { situs: 6_553_600, interp: 71_282_688 },
-	ny: { situs: 1_440_923_648, interp: 323_432_448 },
-	oh: { situs: 1_248_694_272, interp: 412_696_576 },
-	ok: { situs: 354_828_288, interp: 166_379_520 },
-	or: { situs: 1_034_625_024, interp: 176_451_584 },
-	pa: { situs: 269_873_152, interp: 490_303_488 },
-	ri: { situs: 79_159_296, interp: 29_446_144 },
-	sc: { situs: 47_661_056, interp: 259_309_568 },
-	sd: { situs: 21_811_200, interp: 73_175_040 },
-	tn: { situs: 887_808_000, interp: 370_663_424 },
-	tx: { situs: 2_568_024_064, interp: 736_587_776 },
-	ut: { situs: 363_622_400, interp: 87_908_352 },
-	va: { situs: 933_728_256, interp: 377_995_264 },
-	vi: { situs: 618_496 },
-	vt: { situs: 72_945_664, interp: 59_269_120 },
-	wa: { situs: 735_141_888, interp: 272_322_560 },
-	wi: { situs: 340_619_264, interp: 188_428_288 },
-	wv: { situs: 227_700_736, interp: 121_982_976 },
-	wy: { situs: 51_003_392, interp: 38_330_368 },
+const US_INTERPOLATION_DATABASE_SIZES: Record<string, number> = {
+	ak: 27_258_880,
+	al: 260_829_184,
+	ar: 204_488_704,
+	az: 211_460_096,
+	ca: 794_341_376,
+	co: 220_385_280,
+	ct: 96_006_144,
+	dc: 7_565_312,
+	de: 29_622_272,
+	fl: 522_002_432,
+	ga: 371_814_400,
+	hi: 13_447_168,
+	ia: 197_267_456,
+	id: 84_283_392,
+	il: 380_829_696,
+	in: 307_281_920,
+	ks: 151_560_192,
+	ky: 296_521_728,
+	la: 168_333_312,
+	ma: 166_559_744,
+	md: 150_126_592,
+	me: 87_293_952,
+	mi: 312_545_280,
+	mn: 274_706_432,
+	mo: 311_136_256,
+	ms: 178_659_328,
+	mt: 89_899_008,
+	nc: 520_089_600,
+	nd: 78_532_608,
+	ne: 105_988_096,
+	nh: 58_322_944,
+	nj: 169_963_520,
+	nm: 85_282_816,
+	nv: 71_282_688,
+	ny: 323_432_448,
+	oh: 412_696_576,
+	ok: 166_379_520,
+	or: 176_451_584,
+	pa: 490_303_488,
+	ri: 29_446_144,
+	sc: 259_309_568,
+	sd: 73_175_040,
+	tn: 370_663_424,
+	tx: 736_587_776,
+	ut: 87_908_352,
+	va: 377_995_264,
+	vt: 59_269_120,
+	wa: 272_322_560,
+	wi: 188_428_288,
+	wv: 121_982_976,
+	wy: 38_330_368,
 }
 
 function usStreetArtifacts(): BundleArtifact[] {
-	const artifacts: BundleArtifact[] = []
-
-	for (const [slug, sizes] of Object.entries(US_STREET_DATABASE_SIZES)) {
-		artifacts.push({
-			remotePath: usSitusRemotePath(slug),
-			localPath: `address-points/address-points-us-${slug}.db`,
-			md5Sidecar: false,
-			approxBytes: sizes.situs,
-			family: "address-points",
-			stateSlug: slug,
-		})
-
-		if (sizes.interp) {
-			artifacts.push({
-				remotePath: `street/us/${slug}/${US_INTERPOLATION_EXTRACT_VERSION}/interp.db`,
-				localPath: `interpolation/interpolation-us-${slug}.db`,
-				md5Sidecar: false,
-				approxBytes: sizes.interp,
-				family: "interpolation",
-				// `situs interpolation` reads no input but TIGER/Line edges and stamps this expression in its `layer_manifest`.
-				expression: "LicenseRef-USGov-Public-Domain",
-				stateSlug: slug,
-			})
-		}
-	}
-
-	return artifacts
+	return Object.entries(US_INTERPOLATION_DATABASE_SIZES).map(([slug, approxBytes]) => ({
+		remotePath: `street/us/${slug}/${US_INTERPOLATION_EXTRACT_VERSION}/interp.db`,
+		localPath: `interpolation/interpolation-us-${slug}.db`,
+		md5Sidecar: false,
+		approxBytes,
+		family: "interpolation",
+		// `situs interpolation` reads no input but TIGER/Line edges and stamps this expression in its `layer_manifest`.
+		expression: "LicenseRef-USGov-Public-Domain",
+		stateSlug: slug,
+	}))
 }
 
 /**
@@ -349,10 +331,10 @@ export const BUNDLES: Record<string, DataBundle> = {
 			"Global admin candidate gazetteer — population-first place resolution + postcode coverage across 244 countries.",
 		artifacts: [
 			{
-				remotePath: "gazetteer/2026-08-25b/candidate.db",
+				remotePath: `gazetteer/${ADMIN_GAZETTEER_VERSION}/candidate.db`,
 				localPath: "wof/candidate.db",
 				md5Sidecar: false,
-				approxBytes: 2_880_921_600,
+				approxBytes: 4_387_553_280,
 			},
 		],
 		rights: {
@@ -362,19 +344,21 @@ export const BUNDLES: Record<string, DataBundle> = {
 				"Overture Maps Foundation, for its Divisions theme",
 				"OpenStreetMap contributors, for the Northern Ireland postcode rows",
 			],
-			// The published artifact's own `layer_manifest.license`, read over HTTP range requests on 2026-09-27.
-			expression: "ODbL-1.0 AND CDLA-Permissive-2.0 AND CC-BY-4.0",
+			// The published artifact's own `layer_manifest.license`, read from the 2026-12-01d
+			// artifact matching the bucket byte count on 2026-12-06.
+			expression:
+				"CC-BY-4.0 AND CDLA-Permissive-2.0 AND LicenseRef-Undeclared-Input AND LicenseRef-WhosOnFirst-Mixed AND ODbL-1.0 AND OGDL-Taiwan-1.0 AND OGL-UK-3.0",
 			terms: [
 				"Who's On First: Creative Commons Zero covers the format and structure, in those words, and the dataset is also a modification of existing open data whose sources carry their own terms. The text as retrieved on 2026-09-21 is archived at packages/corpus/data/licenses/whosonfirst-licenses.md.",
 				"GeoNames: Creative Commons Attribution 4.0, the version its export readme names. Its about page names the license without a version. Both as retrieved on 2026-09-21, archived at packages/corpus/data/licenses/geonames-publication.md.",
-				"Overture Maps Divisions: the Open Database License. Overture's attribution page gives its Divisions theme `License for theme: ODbL`, read 2026-09-25. The published artifact's own layer_manifest records `license = ODbL-1.0 AND CDLA-Permissive-2.0 AND CC-BY-4.0` and derives from admin-global-priority@2026-08-25, read over HTTP range requests on 2026-09-27. The admin gazetteer under that name adds Overture Divisions places. On the lab host's 2026-09-15 chain, where each source's synthetic id range makes the rows countable, Overture Divisions contributed 1,590,314 of 4,921,635 admin places, 32.31%, and all 1,590,314 reach that chain's candidate database as 18.25% of its 8,714,235 places.",
+				"Overture Maps Divisions: the Open Database License. Overture's attribution page gives its Divisions theme `License for theme: ODbL`, read 2026-09-25. The published 2026-12-01d artifact's own layer_manifest records `license = CC-BY-4.0 AND CDLA-Permissive-2.0 AND LicenseRef-Undeclared-Input AND LicenseRef-WhosOnFirst-Mixed AND ODbL-1.0 AND OGDL-Taiwan-1.0 AND OGL-UK-3.0`, derives from admin-global-priority@2026-12-01, and records 1,538,961 Overture rows across 1,023,252 places in `source_vintage`.",
 				"OpenStreetMap, for the Northern Ireland postcode rows: the Open Database License, with the credit `© OpenStreetMap contributors` and https://www.openstreetmap.org/copyright. Those rows are an independent part of a collective database, so the license governs them and the rest of the file keeps its own terms. Read-only queries against the published artifact on 2026-10-17 found 9,514 Northern Ireland rows for 4,757 places, ids 9800000000000 to 9800000004756, whose names, coordinates and bounding boxes equal the rows of postalcode-ni-osm-2026-08-05.db. They carry region 0, population 0 and no importance or name role. No other row shares a name key or a coordinate with them, and they have no row in candidate_ancestor or candidate_interval. The step that adds them runs after every pass over the admin rows and reads no other row. They are published by themselves under the Open Database License, as the section 4.6 offer, at https://huggingface.co/datasets/sister-software/mailwoman-osm-ni-postcode-fold. The 22 Prague district rows from GeoNames share the ids 9800000000000 to 9800000000021 with them because both builders used one id base at the build revision 2b9894111, and they are excluded from that dataset by country and placetype.",
 			],
 			conditions: [
 				"Link back to the Who's On First license. Its own text makes the link required and crediting the project recommended, which is the one place those two differ.",
 				"Attribute GeoNames.",
 				"Credit OpenStreetMap contributors for the Northern Ireland postcode rows, and keep the Open Database License on those rows and on any database derived from them.",
-				"Credit `© OpenStreetMap contributors, Overture Maps Foundation` for the Overture Divisions part, and keep the Open Database License on that part and on any database derived from it. A candidate gazetteer that carries the `overture_wof_match` table is a Collective Database: its Overture Divisions part, the rows with ids 8000000000000 to 8999999999999 and that table, is independent, and the rest of the file keeps its sources' own terms. A candidate gazetteer without that table, the file served at 2026-08-25b among them, is a Derivative Database of Overture Divisions under the Open Database License 1.0 as a whole, because its Overture rows share its ancestry and importance passes with the other sources' rows.",
+				"Credit `© OpenStreetMap contributors, Overture Maps Foundation` for the Overture Divisions part, and keep the Open Database License on that part and on any database derived from it. The served 2026-12-01d candidate gazetteer carries the `overture_wof_match` table and is a Collective Database: its Overture Divisions part, the rows with ids 8000000000000 to 8999999999999 and that table, is independent, and the rest of the file keeps its sources' own terms. An earlier candidate gazetteer without that table is a Derivative Database of Overture Divisions under the Open Database License 1.0 as a whole, because its Overture rows share its ancestry and importance passes with the other sources' rows.",
 			],
 			parts: [
 				{
@@ -397,7 +381,7 @@ export const BUNDLES: Record<string, DataBundle> = {
 				},
 			],
 			unresolved: [
-				"Whether the published 2026-08-25 artifact carries the same Overture share as the 2026-09-15 chain measured above, and which Overture Divisions release reached it. Its manifest names its admin source but not that source's own sources, and the 2026-08-25 admin gazetteer is not published, so answering either needs the 2.88 GB download.",
+				"Which Overture Divisions release reached the 2026-12-01d artifact, and the terms of the 22 undeclared postcode and locality inputs recorded in its manifest (`LicenseRef-Undeclared-Input`).",
 				"Which Overture record each of those places came from. The admin build's Overture step wrote a concordance under `wd:id` alone and discards the GERS id, so no row here can be traced back to its Overture division. That bears on whether an alteration file is producible.",
 				"Which upstream project each row's name came from. Who's On First records a geometry source per record and the corpus adapters read none of it — see docs/engineering/reference/artifact-rights-inventory.mdx.",
 				"Whether the Ordnance Survey notice in Who's On First's source list reaches any row in this bundle. The list names Ordnance Survey of Northern Ireland under Open Government Licence v3.0 and Ordnance Survey Ireland under its own portal terms, and names Royal Mail nowhere.",
@@ -478,36 +462,19 @@ export const BUNDLES: Record<string, DataBundle> = {
 		dependencies: ["candidate"],
 		countries: ["US"],
 		description:
-			"US national street tier — per-state rooftop address-point (situs) and TIGER interpolation databases. " +
+			"US national street interpolation tier — per-state TIGER/Line range interpolation databases. " +
 			"Use --only <slug> to pull a single state.",
 		artifacts: usStreetArtifacts(),
 		rights: {
-			publishers: [
-				"United States Department of Transportation, for the National Address Database, reaching these rows through the Overture Maps Foundation",
-				"119 county and state bodies, for the rows OpenAddresses collected from them, likewise through Overture",
-				"United States Census Bureau, for the TIGER/Line interpolation databases in this bundle",
-			],
-			// Assigned from the publishers' stated terms.
-			// The lab host's per-state copies have no `layer_manifest`, measured 2026-09-27.
-			// `LicenseRef-OpenAddresses-PerSource` stands for the 119 contributing bodies' own terms.
-			// No one has resolved those per source, so the expression reads as unresolved.
-			expression: "LicenseRef-USGov-Public-Domain AND LicenseRef-OpenAddresses-PerSource",
-			terms: [
-				"National Address Database: a work of the federal government carrying no copyright under 17 U.S.C. § 105, and the same page states it is not intended for use as a mailing list and is subject to state statutes prohibiting that use. The text as retrieved on 2026-09-21 is archived at packages/corpus/data/licenses/national-address-database.md.",
-				"OpenAddresses: per-source terms that differ, which THIRD_PARTY_NOTICES.md records as commonly requiring attribution and share-alike. Every row names its contributing body.",
-				"TIGER/Line: a work of the United States Government, which carries no copyright under 17 U.S.C. § 105.",
-			],
+			publishers: ["United States Census Bureau, for the TIGER/Line interpolation databases"],
+			// `situs interpolation` reads no input but TIGER/Line edges and stamps this expression in its `layer_manifest`.
+			expression: "LicenseRef-USGov-Public-Domain",
+			terms: ["TIGER/Line: a work of the United States Government, which carries no copyright under 17 U.S.C. § 105."],
 			conditions: [
-				"Do not use these rows as a mailing list. That restriction is stated on the National Address Database's own page and arises from state statutes rather than from copyright, so no copyright status discharges it.",
-				"Read the terms of the contributing body for the rows you use. The 119 OpenAddresses publishers are not one grant.",
+				"No copyright restriction applies under 17 U.S.C. § 105. The Census Bureau asks users to cite the U.S. Census Bureau as the source of TIGER/Line shapefiles.",
 			],
-			unresolved: [
-				"What each of the 119 contributing bodies requires. The rows name who published them and nothing here records what each one asks.",
-				"Which state or local body supplied a given National Address Database row. Those rows read `overture:NAD` and go no further, and the database's own page states it is aggregated from state data which is aggregated from local data.",
-				"Which state statutes the mailing-list restriction refers to, and whether any of them reaches a use other than a mailing list.",
-			],
+			unresolved: [],
 		},
-		sourceCensus: { table: "address_point", column: "source", shape: "per-row", family: "address-points" },
 	},
 }
 

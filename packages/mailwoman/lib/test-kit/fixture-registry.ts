@@ -26,14 +26,17 @@ import {
 	ROLE_REQUIREMENTS,
 	ServingRole,
 } from "@mailwoman/core/layers"
+import { stringifyJSON } from "@mailwoman/core/values/json"
 import {
 	ADDRESS_POINT_COLUMNS,
 	type AddressPointDatabase,
 	createAddressPointTable,
 } from "@mailwoman/resolver-wof-sqlite/address"
-import { normalizeStreetForKey } from "@mailwoman/resolver-wof-sqlite/labels/street/normalize"
+import { canonicalizeRouteKey, normalizeStreetForKey } from "@mailwoman/resolver-wof-sqlite/labels/street/normalize"
 import {
+	createStreetSegmentIndexes,
 	createStreetSegmentTable,
+	STREET_SEGMENT_COLUMNS,
 	type StreetSegmentDatabase,
 } from "@mailwoman/resolver-wof-sqlite/labels/street/segment-schema"
 import { DatabaseClient } from "@mailwoman/sqlite/client"
@@ -281,10 +284,36 @@ export async function installFixtureArtifact(
 }
 
 /**
- * Write an interpolation database with an empty `street_segment` table.
+ * Write an interpolation database holding one District of Columbia fixture street segment
+ * whose midpoint at house number 1275 equals {@link FIXTURE_DC_POINT}.
  */
 export async function writeFixtureInterpolation(path: PathBuilderLike): Promise<void> {
 	using db = new DatabaseClient<StreetSegmentDatabase>(path)
 
 	await createStreetSegmentTable(db)
+
+	const key = canonicalizeRouteKey(normalizeStreetForKey(FIXTURE_DC_STREET))
+
+	const geometry = stringifyJSON([
+		[FIXTURE_DC_POINT.lon - 0.001, FIXTURE_DC_POINT.lat],
+		[FIXTURE_DC_POINT.lon + 0.001, FIXTURE_DC_POINT.lat],
+	])
+
+	db.prepare(`INSERT INTO street_segment VALUES (${STREET_SEGMENT_COLUMNS.map(() => "?").join(", ")})`).run(
+		key,
+		"L",
+		1201,
+		1349,
+		1201,
+		1349,
+		"odd",
+		"20004",
+		"11001",
+		FIXTURE_DC_STREET,
+		geometry,
+		"tiger:edges",
+		"r1"
+	)
+
+	await createStreetSegmentIndexes(db)
 }

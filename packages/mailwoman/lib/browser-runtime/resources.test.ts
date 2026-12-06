@@ -31,8 +31,6 @@ import {
 	pairIndexManifestURL,
 	pairIndexURLs,
 	streetExtractURL,
-	US_SITUS_EXTRACT_VERSION,
-	usSitusRemotePath,
 } from "#browser-runtime/resources"
 
 describe("pair-index URL construction", () => {
@@ -155,7 +153,7 @@ describe("postcodeAnchorFilesOf", () => {
 	})
 })
 
-describe("OSM_RELEASE key derivation and US situs dated prefix", () => {
+describe("OSM_RELEASE key derivation and US street extract URLs", () => {
 	test("derives places, street, and manifest keys from one OSM_RELEASE planet date", () => {
 		expect(OSM_RELEASE).toBe("2026-10-26")
 		expect(osmPlacesDatabaseKey()).toBe("osm-places/planet-2026-10-26/places-osm.db")
@@ -171,17 +169,10 @@ describe("OSM_RELEASE key derivation and US situs dated prefix", () => {
 		)
 	})
 
-	test("keeps legacy undated US situs paths by default and formats dated paths when a version is set", () => {
-		expect(US_SITUS_EXTRACT_VERSION).toBeNull()
-		expect(usSitusRemotePath("dc")).toBe("street/us/dc/situs.db")
-		expect(usSitusRemotePath("dc", "2026-12-04")).toBe("street/us/2026-12-04/dc/situs.db")
-		expect(streetExtractURL("dc", "situs")).toBe("https://public.mailwoman.post/mailwoman/street/us/dc/situs.db")
-
-		expect(streetExtractURL("dc", "situs", { usSitusVersion: "2026-12-04" })).toBe(
-			"https://public.mailwoman.post/mailwoman/street/us/2026-12-04/dc/situs.db"
+	test("formats versioned US interpolation extract URLs", () => {
+		expect(streetExtractURL("dc", "interp")).toBe(
+			"https://public.mailwoman.post/mailwoman/street/us/dc/2026-10-02/interp.db"
 		)
-
-		expect(() => usSitusRemotePath("dc", "bad/version")).toThrow(/invalid version segment/)
 	})
 
 	test("formats address-layer manifest and region file URLs from pinned versions", () => {

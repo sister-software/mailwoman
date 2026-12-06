@@ -142,7 +142,6 @@ describe("setupCapabilities and nextInstallation", () => {
 		expect(setupCapabilities(parse, plan).map((row) => [row.capability, row.state])).toEqual([
 			[Capability.Parsing, "available"],
 			[Capability.PlaceResolution, "unavailable"],
-			[Capability.Rooftop, "unavailable"],
 			[Capability.Interpolation, "unavailable"],
 		])
 
@@ -151,7 +150,7 @@ describe("setupCapabilities and nextInstallation", () => {
 		expect(next[0]).toMatch(/^npx mailwoman data pull candidate {3}# [\d.]+ \wB$/u)
 
 		expect(next[1]).toMatch(
-			/^npx mailwoman data pull us --only <state> {3}# one of \d+ states, from .+ \(vi\) to .+ \(ca\)$/u
+			/^npx mailwoman data pull us --only <state> {3}# one of \d+ states, from .+ \(dc\) to .+ \(ca\)$/u
 		)
 
 		expect(installedBundles(plan)).toEqual(new Set())
@@ -161,17 +160,17 @@ describe("setupCapabilities and nextInstallation", () => {
 		await using root = await temporaryDirectory("mw-setup-legacy-")
 
 		await writeLocalTextFile("candidate", root.path("db", "wof", "candidate.db"))
-		await writeLocalTextFile("dc", root.path("db", "address-points", "address-points-us-dc.db"))
+		await writeLocalTextFile("dc", root.path("db", "interpolation", "interpolation-us-dc.db"))
 
 		const plan = await planInstallation({ dataRoot: root.path, bundles: ["candidate", "us"] })
 		const rows = setupCapabilities(parse, plan)
 
 		expect(rows.find((row) => row.capability === Capability.PlaceResolution)?.state).toBe("available")
 
-		expect(rows.find((row) => row.capability === Capability.Rooftop)).toEqual({
-			capability: Capability.Rooftop,
+		expect(rows.find((row) => row.capability === Capability.Interpolation)).toEqual({
+			capability: Capability.Interpolation,
 			state: "partial",
-			detail: `installed for 1 of ${BUNDLES["us"]!.artifacts.filter((a) => a.family === "address-points").length} published scopes (US-DC)`,
+			detail: `installed for 1 of ${BUNDLES["us"]!.artifacts.filter((a) => a.family === "interpolation").length} published scopes (US-DC)`,
 		})
 
 		expect(nextInstallation(plan, "mailwoman")).toHaveLength(1)
