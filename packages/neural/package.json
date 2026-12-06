@@ -138,7 +138,7 @@
 	"devDependencies": {
 		"esbuild": "0.28.2",
 		"onnxruntime-node": "^1.31.1",
-		"playwright": "^1.65.1"
+		"playwright": "^1.65.2"
 	},
 	"peerDependencies": {
 		"onnxruntime-node": "^1.26.0"

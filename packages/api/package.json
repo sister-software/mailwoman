@@ -48,7 +48,7 @@
 		"access": "public"
 	},
 	"dependencies": {
-		"@hono/zod-openapi": "^1.6.3",
+		"@hono/zod-openapi": "^1.6.4",
 		"@mailwoman/api-kit": "workspace:*",
 		"@mailwoman/codex": "workspace:*",
 		"@mailwoman/core": "workspace:*",

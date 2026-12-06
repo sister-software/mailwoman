@@ -29,7 +29,10 @@ function retypedWalk<T>(array: T[], random: () => number): void {
 	for (let index = array.length - 1; index > 0; index--) {
 		const swap = Math.floor(random() * (index + 1))
 
-		;[array[index], array[swap]] = [array[swap]!, array[index]!]
+		const current = array[index]!
+
+		array[index] = array[swap]!
+		array[swap] = current
 	}
 }
 
@@ -150,7 +153,10 @@ describe("shuffleWith", () => {
 
 					const swap = state % (index + 1)
 
-					;[inline[index], inline[swap]] = [inline[swap]!, inline[index]!]
+					const current = inline[index]!
+
+					inline[index] = inline[swap]!
+					inline[swap] = current
 				}
 
 				const throughShared = Array.from({ length: size }, (_, index) => index)

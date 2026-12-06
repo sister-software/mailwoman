@@ -588,10 +588,10 @@ async function loadScorerRuntime(opts: CreateScorerOpts) {
 		readFormatFromModelCard(opts.modelCardPath),
 		readDecoderFromModelCard(opts.modelCardPath),
 		readOutcomesFromModelCard(opts.modelCardPath),
-		(await pathExists(crfPath)) ? readCRFTransitions(crfPath) : Promise.resolve(null),
-		(await pathExists(semiCRFPath))
-			? readLocalJSONFile(semiCRFPath).then(parseSemiCRFTransitions)
-			: Promise.resolve(null),
+		pathExists(crfPath).then((exists) => (exists ? readCRFTransitions(crfPath) : null)),
+		pathExists(semiCRFPath).then((exists) =>
+			exists ? readLocalJSONFile(semiCRFPath).then(parseSemiCRFTransitions) : null
+		),
 	])
 
 	const dynamicSequenceLength = format?.dynamicSequenceLength === true || byteStem !== null
