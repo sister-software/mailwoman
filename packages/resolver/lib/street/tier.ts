@@ -750,8 +750,23 @@ export async function applyAddressPointStreetCentroid(roots: AddressNode[], look
 
 	const postcode = firstOfTag(roots, "postcode")?.value.trim()
 	const locality = firstOfTag(roots, "locality")?.value.trim()
+	const placeIDs: number[] = []
+	const seenPlaceIDs = new Set<number>()
 
-	if (!postcode && !locality) return
+	for (const tag of ["dependent_locality", "locality"] as const) {
+		for (const node of walkNodes(roots)) {
+			if (node.tag !== tag) continue
+
+			const placeID = sprIDFromPlaceID(node.placeID ?? null)
+
+			if (placeID != null && !seenPlaceIDs.has(placeID)) {
+				seenPlaceIDs.add(placeID)
+				placeIDs.push(placeID)
+			}
+		}
+	}
+
+	if (!postcode && !locality && !placeIDs.length) return
 
 	const directionalUnit = [...walkNodes(roots)].find((n) => n.tag === "unit" && isDirectionalUnit(n.value))
 	const street = assembleStreetValue(streetNode, directionalUnit)
@@ -760,6 +775,7 @@ export async function applyAddressPointStreetCentroid(roots: AddressNode[], look
 		street,
 		...(postcode ? { postcode } : {}),
 		...(locality ? { locality } : {}),
+		...(placeIDs.length ? { placeIDs } : {}),
 	})
 
 	let streetTranscription: TranscriptionCandidate | null = null

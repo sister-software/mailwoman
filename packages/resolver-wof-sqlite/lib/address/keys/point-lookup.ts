@@ -361,11 +361,13 @@ export class AddressKeyPointLookup implements AddressPointLookup {
 		street: string
 		postcode?: string
 		locality?: string
+		placeIDs?: readonly number[]
 	}): Promise<StreetCentroidHit | null> {
 		const hit = await this.#lookup.findStreet({
 			street: query.street,
 			postcode: query.postcode ?? null,
 			localities: query.locality ? [query.locality] : [],
+			...(query.placeIDs?.length ? { placeIDs: query.placeIDs } : {}),
 		})
 
 		if (!hit) return null

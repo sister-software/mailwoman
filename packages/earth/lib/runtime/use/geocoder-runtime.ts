@@ -51,6 +51,7 @@ import type { ReleaseInfo, ReleasesManifest } from "mailwoman/browser-runtime/ma
 import { fetchReleasesManifest } from "mailwoman/browser-runtime/manifest"
 import { postcodeFallbackKeys } from "mailwoman/browser-runtime/postcode-fallback"
 import type { ParseTraceLike } from "mailwoman/browser-runtime/types"
+import { INTERP_RADIUS_CALIBRATION, interpCalibrationForRegion } from "mailwoman/street/interp-calibration"
 import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 
 import type { EarthConfig } from "#config"
@@ -85,12 +86,6 @@ import {
 import { useGeoBias, type GeoBiasControl } from "#runtime/use/geo-bias"
 import { useEarthMapStyle, useEarthOverlays } from "#runtime/use/map-surface"
 import { readWOFPlace } from "#runtime/wof-place"
-
-/**
- * Per-region interp-radius conformal factor, with `INTERP_RADIUS_DEFAULT` for unmeasured regions.
- */
-const INTERP_RADIUS_BY_REGION: Record<string, number> = { dc: 1.44, ny: 1.53, ca: 1.87, mi: 1.93 }
-const INTERP_RADIUS_DEFAULT = 1.95
 
 /**
  * The most other streets the candidate list shows after the street table's answer.
@@ -601,8 +596,6 @@ function useLocalGeocoderCore({
 						searchedAddressLayer = true
 						streetNote = `searched the ${selectedRegion.region} street data`
 
-						const regionSlug = selectedRegion.subdivision?.split("-")[1]?.toLowerCase() ?? selectedRegion.region
-
 						try {
 							const street = await ensureStreetLookups(country, selectedRegion)
 
@@ -623,7 +616,7 @@ function useLocalGeocoderCore({
 										},
 										street.situs,
 										street.interp ?? null,
-										INTERP_RADIUS_BY_REGION[regionSlug] ?? INTERP_RADIUS_DEFAULT
+										interpCalibrationForRegion(INTERP_RADIUS_CALIBRATION, selectedRegion.subdivision)
 									)
 								: null
 						} catch (error) {

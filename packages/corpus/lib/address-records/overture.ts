@@ -16,6 +16,7 @@ import type { PathBuilderLike } from "path-ts"
 
 import type { UnitSplitter } from "#adapters/street/unit"
 import { bareMunicipalityName } from "#address-records/legal-forms"
+import { derivePostalCityFromPostcode, type PostalCityLookup } from "#address-records/locality-forms"
 import { openParquetRowStream } from "#parquet/streams"
 
 /**
@@ -70,7 +71,8 @@ const COLUMNS = [
 export function overtureAddressRecord(
 	row: OvertureAddressRow,
 	streetLocale: StreetLocale,
-	units?: UnitSplitter
+	units?: UnitSplitter,
+	postalCityForPostcode?: PostalCityLookup
 ): AddressRecord | null {
 	const country = row.country?.trim().toUpperCase()
 	const written = row.street?.trim()
@@ -101,6 +103,7 @@ export function overtureAddressRecord(
 	add("locality", AddressNameForm.Written, locality)
 	add("locality", AddressNameForm.Bare, locality ? bareMunicipalityName(locality, country) : null)
 	add("locality", AddressNameForm.Postal, row.postal_city)
+	add("locality", AddressNameForm.Postal, derivePostalCityFromPostcode(country, postcode, postalCityForPostcode))
 
 	return {
 		source: `overture:${source.dataset}`,
@@ -132,7 +135,12 @@ export function overtureAddressRecord(
  */
 export async function* readOvertureAddressRecords(
 	parquetPath: PathBuilderLike | readonly PathBuilderLike[],
-	options: { where?: string; streetLocale: StreetLocale; units?: UnitSplitter }
+	options: {
+		where?: string
+		streetLocale: StreetLocale
+		units?: UnitSplitter
+		postalCityForPostcode?: PostalCityLookup
+	}
 ): AsyncGenerator<AddressRecord> {
 	const rows = openParquetRowStream<OvertureAddressRow>(parquetPath, {
 		columns: COLUMNS,
@@ -140,7 +148,7 @@ export async function* readOvertureAddressRecords(
 	})
 
 	for await (const row of rows) {
-		const record = overtureAddressRecord(row, options.streetLocale, options.units)
+		const record = overtureAddressRecord(row, options.streetLocale, options.units, options.postalCityForPostcode)
 
 		if (record) {
 			yield record

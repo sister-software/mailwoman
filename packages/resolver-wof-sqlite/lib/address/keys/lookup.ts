@@ -63,7 +63,7 @@ export interface AddressKeyHit {
 }
 
 /**
- * One precomputed street aggregate row from `street_postcode` or `street_locality`.
+ * One precomputed street aggregate row from `street_postcode`, `street_locality`, or `street_place`.
  */
 export interface AddressStreetHit {
 	lat: number
@@ -73,7 +73,7 @@ export interface AddressStreetHit {
 	minLon: number
 	maxLon: number
 	points: number
-	level: typeof AddressKeyLevel.Postcode | typeof AddressKeyLevel.Locality
+	level: typeof AddressKeyLevel.Postcode | typeof AddressKeyLevel.Locality | typeof AddressKeyLevel.Place
 	matchedStreet: string
 }
 
@@ -157,7 +157,7 @@ interface StreetRow {
 const SELECT_SCOPED = (table: string, cap: number) =>
 	`SELECT lat, lon, address_id, source_id FROM ${table} WHERE scope = ? AND street = ? AND number = ? LIMIT ${cap}`
 
-const SELECT_STREET = (table: "street_postcode" | "street_locality") =>
+const SELECT_STREET = (table: "street_postcode" | "street_locality" | "street_place") =>
 	`SELECT lat, lon, min_lat, max_lat, min_lon, max_lon, points FROM ${table} WHERE scope = ? AND street = ? LIMIT 1`
 
 /**
@@ -181,7 +181,7 @@ export class AddressKeyLookup {
 	 */
 	readonly #optionalTables = memoizeResettable(async (): Promise<ReadonlySet<string>> => {
 		const rows = await this.#runner.query<{ name: string }>(
-			"SELECT name FROM sqlite_master WHERE type = 'table' AND name IN ('key_place', 'street_alias_postcode', 'street_alias_locality', 'street_postcode', 'street_locality')",
+			"SELECT name FROM sqlite_master WHERE type = 'table' AND name IN ('key_place', 'street_alias_postcode', 'street_alias_locality', 'street_postcode', 'street_locality', 'street_place')",
 			[]
 		)
 
@@ -311,15 +311,17 @@ export class AddressKeyLookup {
 	}
 
 	/**
-	 * Finds the precomputed street aggregate row inside a postcode or locality.
+	 * Finds the precomputed street aggregate row inside a postcode, locality, or place.
 	 *
 	 * When `query.postcode` is supplied, only `street_postcode` is queried.
-	 * When `query.postcode` is absent, `street_locality` is queried for each locality.
+	 * When `query.postcode` is absent, `street_locality` is queried first, then `street_place`
+	 * (when present) for each resolved Who's On First place ID.
 	 */
 	async findStreet(query: {
 		street: string
 		postcode?: string | null
 		localities?: readonly string[]
+		placeIDs?: readonly number[]
 	}): Promise<AddressStreetHit | null> {
 		const postcodeRaw = query.postcode?.trim() || null
 		const postcode = postcodeRaw ? addressPostcodeKey(this.#country, postcodeRaw) : ""
@@ -328,26 +330,72 @@ export class AddressKeyLookup {
 			.map((locality) => normalizeLocalityForKey(locality))
 			.filter((key) => key.length > 0)
 
+		const placeIDs = (query.placeIDs ?? []).filter((id) => Number.isSafeInteger(id) && id > 0)
+
 		if (postcodeRaw && !postcode) return null
 
-		if (!postcode && !localities.length) return null
+		if (!postcode && !localities.length && !placeIDs.length) return null
 
 		const tables = await this.#optionalTables()
-		const streetTable: "street_postcode" | "street_locality" = postcode ? "street_postcode" : "street_locality"
-
-		if (!tables.has(streetTable)) return null
-
-		const aliasTable: "street_alias_postcode" | "street_alias_locality" = postcode
-			? "street_alias_postcode"
-			: "street_alias_locality"
-
-		const level = postcode ? AddressKeyLevel.Postcode : AddressKeyLevel.Locality
-		const scopeValues = postcode ? [postcode] : localities
 		const surfaceLocale = streetLocaleForSurface(query.street, this.#locale)
 		const variants = streetKeyVariants(query.street, surfaceLocale).filter((key) => key.length > 0)
 
+		if (!variants.length) return null
+
+		if (postcode) {
+			if (!tables.has("street_postcode")) return null
+
+			return this.#findStreetInTable("street_postcode", "street_alias_postcode", AddressKeyLevel.Postcode, [postcode], {
+				street: query.street,
+				surfaceLocale,
+				variants,
+				tables,
+			})
+		}
+
+		if (localities.length && tables.has("street_locality")) {
+			const hit = await this.#findStreetInTable(
+				"street_locality",
+				"street_alias_locality",
+				AddressKeyLevel.Locality,
+				localities,
+				{ street: query.street, surfaceLocale, variants, tables }
+			)
+
+			if (hit) return hit
+		}
+
+		if (placeIDs.length && tables.has("street_place")) {
+			for (const wofID of placeIDs) {
+				const scope = String(wofID)
+
+				for (const street of variants) {
+					const [row] = await this.#runner.query<StreetRow>(SELECT_STREET("street_place"), [scope, street])
+
+					if (row && Number(row.points) > 0) {
+						return toStreetHit(row, AddressKeyLevel.Place, street)
+					}
+				}
+			}
+		}
+
+		return null
+	}
+
+	async #findStreetInTable(
+		streetTable: "street_postcode" | "street_locality",
+		aliasTable: "street_alias_postcode" | "street_alias_locality",
+		level: typeof AddressKeyLevel.Postcode | typeof AddressKeyLevel.Locality,
+		scopeValues: readonly string[],
+		context: {
+			street: string
+			surfaceLocale: StreetLocale
+			variants: readonly string[]
+			tables: ReadonlySet<string>
+		}
+	): Promise<AddressStreetHit | null> {
 		for (const scope of scopeValues) {
-			for (const street of variants) {
+			for (const street of context.variants) {
 				const [row] = await this.#runner.query<StreetRow>(SELECT_STREET(streetTable), [scope, street])
 
 				if (row && Number(row.points) > 0) {
@@ -355,9 +403,9 @@ export class AddressKeyLookup {
 				}
 			}
 
-			if (!tables.has(aliasTable)) continue
+			if (!context.tables.has(aliasTable)) continue
 
-			const canon = canonicalStreetKey(query.street, surfaceLocale)
+			const canon = canonicalStreetKey(context.street, context.surfaceLocale)
 
 			if (!canon.key) continue
 
@@ -524,7 +572,7 @@ function toHit(row: KeyRow, level: AddressKeyLevel): AddressKeyHit {
 
 function toStreetHit(
 	row: StreetRow,
-	level: typeof AddressKeyLevel.Postcode | typeof AddressKeyLevel.Locality,
+	level: typeof AddressKeyLevel.Postcode | typeof AddressKeyLevel.Locality | typeof AddressKeyLevel.Place,
 	matchedStreet: string
 ): AddressStreetHit {
 	return {

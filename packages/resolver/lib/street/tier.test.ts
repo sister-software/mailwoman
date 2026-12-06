@@ -696,4 +696,39 @@ describe("unit-grade postcode precedence over un-interpolated street centroids (
 
 		expect(gbInterp[0]!.metadata?.["resolution_tier"]).toBe("interpolated")
 	})
+
+	test("forwards resolved Who's On First placeIDs into lookup.findStreetCentroid", async () => {
+		const roots: AddressNode[] = [
+			{ tag: "street", value: "Pariser Platz", start: 0, end: 13, confidence: 0.9, children: [] },
+			{
+				tag: "locality",
+				value: "Berlin",
+				start: 15,
+				end: 21,
+				confidence: 0.9,
+				placeID: "wof:101748779",
+				children: [],
+			},
+		]
+
+		let seenPlaceIDs: readonly number[] | undefined
+
+		await applyAddressPointStreetCentroid(roots, {
+			find: () => null,
+			findStreetCentroid: async (query) => {
+				seenPlaceIDs = query.placeIDs
+
+				return {
+					lat: 52.5163,
+					lon: 13.3777,
+					uncertaintyM: 80,
+					source: "openstreetmap:de",
+					release: "2026-10-26",
+				}
+			},
+		})
+
+		expect(seenPlaceIDs).toEqual([101_748_779])
+		expect(roots[0]!.metadata?.["resolution_tier"]).toBe("street")
+	})
 })

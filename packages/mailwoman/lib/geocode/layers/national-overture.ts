@@ -5,13 +5,18 @@
  * @file Opens the national address-point databases built from Overture, one for each country that has one under the data root.
  */
 
+import { sortedGlob } from "@mailwoman/core/fs/readers"
 import { pathExists } from "@mailwoman/core/fs/readers/stat"
 import { ServingRole } from "@mailwoman/core/layers"
 import type { RegionDatabaseProvider, RegionDatabases } from "@mailwoman/core/resolver"
 import { AddressPointSqliteLookup } from "@mailwoman/resolver-wof-sqlite"
-import { createStreetLocaleRegistry, type StreetLocale } from "@mailwoman/resolver-wof-sqlite/labels/street"
+import {
+	createStreetLocaleRegistry,
+	streetLocaleForCountry,
+	type StreetLocale,
+} from "@mailwoman/resolver-wof-sqlite/labels/street"
 import { addressPointDatabaseRoot } from "@mailwoman/resolver-wof-sqlite/paths"
-import type { PathBuilderLike } from "path-ts"
+import { basename, type PathBuilderLike } from "path-ts"
 
 import { LayerCatalog } from "#data/catalog"
 import { isNationalAddressPointArtifact } from "#geocode/layers/osm"
@@ -479,8 +484,15 @@ export function nationalAddressPointsPath(dataRoot: PathBuilderLike, countryCode
 	return addressPointDatabaseRoot(dataRoot)(`address-points-${countryCode.toLowerCase()}.db`).toString()
 }
 
+const NATIONAL_ADDRESS_POINTS_FILENAME = /^address-points-([a-z]{2})\.db$/u
+const COUNTRY_CODE_PATTERN = /^[a-z]{2}$/u
+
 /**
  * Opens and caches national Overture rooftop lookups by country.
+ *
+ * Discovers every `address-points-<cc>.db` file on disk and every country-scoped
+ * national address-point entry in the active selection.
+ * Keys each country under {@link streetLocaleForCountry}.
  *
  * Use {@link OvertureNationalDatabaseProvider.create}, because `for` answers
  * only from what `warm` found on disk.
@@ -521,8 +533,31 @@ export class OvertureNationalDatabaseProvider implements RegionDatabaseProvider<
 
 	async #probe(): Promise<void> {
 		const catalog = this.#catalog ?? (await LayerCatalog.read(this.#dataRoot))
+		const countries = new Set<string>()
 
-		for (const cc of supportedOvertureCountries()) {
+		for (const entry of catalog.selection?.entries ?? []) {
+			if (entry.role === ServingRole.AddressPoints && entry.scope.country && entry.scope.subdivision === null) {
+				const lowered = entry.scope.country.toLowerCase()
+
+				if (COUNTRY_CODE_PATTERN.test(lowered)) {
+					countries.add(lowered)
+				}
+			}
+		}
+
+		const root = addressPointDatabaseRoot(this.#dataRoot)
+
+		if (await pathExists(root)) {
+			for (const entry of await sortedGlob(root, "address-points-*.db")) {
+				const match = NATIONAL_ADDRESS_POINTS_FILENAME.exec(basename(entry.toString()))
+
+				if (match?.[1]) {
+					countries.add(match[1])
+				}
+			}
+		}
+
+		for (const cc of [...countries].toSorted()) {
 			// National Overture countries and BAN (fr) are disjoint today.
 			// A selection entry for one of these countries lists its Overture database first.
 			// An OpenStreetMap build in the same entry is consulted after this one.
@@ -545,8 +580,8 @@ export class OvertureNationalDatabaseProvider implements RegionDatabaseProvider<
 	}
 
 	/**
-	 * Returns the rooftop lookup for an ISO 3166-1 alpha-2 country, or `{}`
-	 * when the country is unsupported or its database isn't on disk.
+	 * Returns the rooftop lookup for an ISO 3166-1 alpha-2 country.
+	 * Returns `{}` when its database isn't on disk.
 	 */
 	readonly for = (country: string): RegionDatabases => {
 		const cc = country.toLowerCase()
@@ -556,7 +591,7 @@ export class OvertureNationalDatabaseProvider implements RegionDatabaseProvider<
 
 		const entry: RegionDatabases = {}
 
-		if (supportedOvertureCountries().includes(cc)) {
+		if (COUNTRY_CODE_PATTERN.test(cc)) {
 			const path = this.#path(cc)
 
 			if (this.#onDisk.has(path)) {
@@ -564,7 +599,7 @@ export class OvertureNationalDatabaseProvider implements RegionDatabaseProvider<
 				// which differs from a village or neighborhood name written on the address line
 				// (for example Danish `4050 Onsved` stored under `skibby` or `8700 Lund` under `horsens`).
 				entry.addressPoints = new AddressPointSqliteLookup(path, {
-					streetLocale: streetLocaleForOvertureCountry(cc),
+					streetLocale: streetLocaleForCountry(cc),
 					localityLevel: "finest",
 				})
 			}
