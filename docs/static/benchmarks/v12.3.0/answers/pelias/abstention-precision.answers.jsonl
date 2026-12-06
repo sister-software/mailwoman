@@ -1,0 +1,90 @@
+{"id":"abstain-001","lat":57.439466,"lon":-4.492412,"tier":"venue","label":"Coffee Shop, Scotland, United Kingdom","source":"openstreetmap","latency_ms":30.851,"empty":false,"error":null}
+{"id":"abstain-002","lat":53.6817,"lon":-1.493777,"tier":"venue","label":"Pizza Pizza, Wakefield, England, United Kingdom","source":"openstreetmap","latency_ms":57.118,"empty":false,"error":null}
+{"id":"abstain-003","lat":32.833162,"lon":-96.951322,"tier":"neighbourhood","label":"Hospital District, Irving, TX, USA","source":"whosonfirst","latency_ms":70.188,"empty":false,"error":null}
+{"id":"abstain-004","lat":51.531904,"lon":-0.232833,"tier":"venue","label":"Smart Pharm Pharmacy, London, England, United Kingdom","source":"openstreetmap","latency_ms":52.306,"empty":false,"error":null}
+{"id":"abstain-005","lat":34.2876,"lon":-92.864999,"tier":"county","label":"Hot Spring County, AR, USA","source":"whosonfirst","latency_ms":66.557,"empty":false,"error":null}
+{"id":"abstain-006","lat":37.399105,"lon":-118.345392,"tier":"venue","label":"Gas Station, Inyo County, CA, USA","source":"openstreetmap","latency_ms":83.849,"empty":false,"error":null}
+{"id":"abstain-007","lat":52.312534,"lon":4.991056,"tier":"venue","label":"Supermarket, Amsterdam, NH, Netherlands","source":"openstreetmap","latency_ms":59.025,"empty":false,"error":null}
+{"id":"abstain-008","lat":38.741639,"lon":-90.359883,"tier":"localadmin","label":"Airport Township, MO, USA","source":"whosonfirst","latency_ms":23.794,"empty":false,"error":null}
+{"id":"abstain-009","lat":-32.368592,"lon":117.010208,"tier":"venue","label":"train station, Brookton, WA, Australia","source":"openstreetmap","latency_ms":65.686,"empty":false,"error":null}
+{"id":"abstain-010","lat":40.714787,"lon":-89.269654,"tier":"venue","label":"Melick Library, Eureka, IL, USA","source":"openstreetmap","latency_ms":56.057,"empty":false,"error":null}
+{"id":"abstain-011","lat":47.392057,"lon":8.539101,"tier":"venue","label":"Bakery Bakery, Zürich, Switzerland","source":"openstreetmap","latency_ms":46.226,"empty":false,"error":null}
+{"id":"abstain-012","lat":-37.811287,"lon":145.153169,"tier":"venue","label":"Sushi Sushi, Blackburn, VIC, Australia","source":"openstreetmap","latency_ms":39.727,"empty":false,"error":null}
+{"id":"abstain-013","lat":50.819869,"lon":-0.131444,"tier":"venue","label":"Sea Spray Brighton Luxury Hotel, Brighton and Hove, England, United Kingdom","source":"openstreetmap","latency_ms":97.934,"empty":false,"error":null}
+{"id":"abstain-014","lat":57.274845,"lon":-5.513627,"tier":"venue","label":"Coffee Shop, Scotland, United Kingdom","source":"openstreetmap","latency_ms":29.341,"empty":false,"error":null}
+{"id":"abstain-015","lat":51.894625,"lon":-0.451897,"tier":"venue","label":"Grocery Store, Luton, England, United Kingdom","source":"openstreetmap","latency_ms":40.883,"empty":false,"error":null}
+{"id":"abstain-016","lat":34.128483,"lon":-117.862004,"tier":"venue","label":"Dentist, Glendora, CA, USA","source":"openstreetmap","latency_ms":34.449,"empty":false,"error":null}
+{"id":"abstain-017","lat":50.930256,"lon":13.063768,"tier":"venue","label":"ATM Reparaturzentrum, Frankenberg/Sa., SN, Germany","source":"openstreetmap","latency_ms":41.327,"empty":false,"error":null}
+{"id":"abstain-018","lat":51.38797,"lon":0.543903,"tier":"venue","label":"Gillingham Post Office, Chatham, England, United Kingdom","source":"openstreetmap","latency_ms":74.433,"empty":false,"error":null}
+{"id":"abstain-019","lat":52.383106,"lon":8.614801,"tier":"venue","label":"Parking lot, Espelkamp, NW, Germany","source":"openstreetmap","latency_ms":55.434,"empty":false,"error":null}
+{"id":"abstain-020","lat":46.975743,"lon":11.010841,"tier":"street","label":"Car Wash, Sölden, TR, Austria","source":"openstreetmap","latency_ms":47.847,"empty":false,"error":null}
+{"id":"abstain-021","lat":-27.50731,"lon":153.050976,"tier":"venue","label":"Laundromat, Greenslopes, QLD, Australia","source":"openstreetmap","latency_ms":15.901,"empty":false,"error":null}
+{"id":"abstain-022","lat":-37.927737,"lon":145.119611,"tier":"venue","label":"Hardware Store, Clayton, VIC, Australia","source":"openstreetmap","latency_ms":54.112,"empty":false,"error":null}
+{"id":"abstain-023","lat":-40.226306,"lon":175.565515,"tier":"venue","label":"Bookshop, Feilding, MW, New Zealand","source":"openstreetmap","latency_ms":36.124,"empty":false,"error":null}
+{"id":"abstain-024","lat":33.862638,"lon":-118.255917,"tier":"venue","label":"Gymnasium (GYM), Carson, CA, USA","source":"openstreetmap","latency_ms":44.486,"empty":false,"error":null}
+{"id":"abstain-025","lat":42.740336,"lon":-84.736251,"tier":"venue","label":"Urgent Care, Grand Ledge, MI, USA","source":"openstreetmap","latency_ms":26.53,"empty":false,"error":null}
+{"id":"abstain-026","lat":49.541002,"lon":17.04295,"tier":"venue","label":"Veterinarian, OK, Czech Republic","source":"openstreetmap","latency_ms":33.226,"empty":false,"error":null}
+{"id":"abstain-027","lat":50.56552,"lon":3.781629,"tier":"venue","label":"Ladeuze Boulangerie, HT, Belgium","source":"openstreetmap","latency_ms":25.67,"empty":false,"error":null}
+{"id":"abstain-028","lat":51.905613,"lon":11.771837,"tier":"venue","label":"Calbe, Apotheke, Calbe (Saale), ST, Germany","source":"openstreetmap","latency_ms":40.064,"empty":false,"error":null}
+{"id":"abstain-029","lat":51.915879,"lon":4.479736,"tier":"venue","label":"Supermercado, Rotterdam, ZH, Netherlands","source":"openstreetmap","latency_ms":29.173,"empty":false,"error":null}
+{"id":"abstain-030","lat":47.13115,"lon":7.239888,"tier":"venue","label":"Restaurant Restaurant Residenz, Biel/Bienne, BE, Switzerland","source":"openstreetmap","latency_ms":46.471,"empty":false,"error":null}
+{"id":"abstain-031","lat":51.546233,"lon":-0.103688,"tier":"venue","label":"Exit, London, England, United Kingdom","source":"openstreetmap","latency_ms":17.921,"empty":false,"error":null}
+{"id":"abstain-032","lat":-31.977804,"lon":116.015506,"tier":"street","label":"Exit, Forrestfield, WA, Australia","source":"openstreetmap","latency_ms":24.613,"empty":false,"error":null}
+{"id":"abstain-033","lat":-31.977804,"lon":116.015506,"tier":"street","label":"Exit, Forrestfield, WA, Australia","source":"openstreetmap","latency_ms":36.87,"empty":false,"error":null}
+{"id":"abstain-034","lat":-33.802081,"lon":151.216717,"tier":"street","label":"Sortie Port, Castlecrag, NSW, Australia","source":"openstreetmap","latency_ms":8.882,"empty":false,"error":null}
+{"id":"abstain-035","lat":54.181465,"lon":7.885607,"tier":"venue","label":"Ausgang Luftschutzbunker, Helgoland, SH, Germany","source":"openstreetmap","latency_ms":24.271,"empty":false,"error":null}
+{"id":"abstain-036","lat":null,"lon":null,"tier":null,"label":null,"source":null,"latency_ms":6.269,"empty":true,"error":null}
+{"id":"abstain-037","lat":47.015138,"lon":8.645412,"tier":"street","label":"Ausfahrt, Ibach, SZ, Switzerland","source":"openstreetmap","latency_ms":15.851,"empty":false,"error":null}
+{"id":"abstain-038","lat":-37.867015,"lon":147.998505,"tier":"locality","label":"Lakes Entrance, VIC, Australia","source":"whosonfirst","latency_ms":38.26,"empty":false,"error":null}
+{"id":"abstain-039","lat":-37.926518,"lon":144.677492,"tier":"street","label":"Main Entrance, Werribee South, VIC, Australia","source":"openstreetmap","latency_ms":49.151,"empty":false,"error":null}
+{"id":"abstain-040","lat":30.414877,"lon":-91.17813,"tier":"neighbourhood","label":"North Gate, Baton Rouge, LA, USA","source":"whosonfirst","latency_ms":128.834,"empty":false,"error":null}
+{"id":"abstain-041","lat":-37.609235,"lon":143.875904,"tier":"address","label":"4 Platform Close, Mount Clear, VIC, Australia","source":"openaddresses","latency_ms":704.938,"empty":false,"error":null}
+{"id":"abstain-042","lat":33.949039,"lon":-118.198254,"tier":"locality","label":"South Gate, CA, USA","source":"whosonfirst","latency_ms":34.182,"empty":false,"error":null}
+{"id":"abstain-043","lat":33.945367,"lon":-118.403371,"tier":"venue","label":"Terminal 2, Los Angeles, CA, USA","source":"openstreetmap","latency_ms":625.741,"empty":false,"error":null}
+{"id":"abstain-044","lat":-31.999548,"lon":115.539659,"tier":"venue","label":"Loading Dock, Rottnest Island, WA, Australia","source":"openstreetmap","latency_ms":29.636,"empty":false,"error":null}
+{"id":"abstain-045","lat":-28.196798,"lon":153.543847,"tier":"street","label":"Service Entrance, Tweed Heads South, NSW, Australia","source":"openstreetmap","latency_ms":11.48,"empty":false,"error":null}
+{"id":"abstain-046","lat":53.292134,"lon":9.275312,"tier":"street","label":"Emergency-Exit, Zeven, NI, Germany","source":"openstreetmap","latency_ms":21.336,"empty":false,"error":null}
+{"id":"abstain-047","lat":43.114093,"lon":-72.907086,"tier":"venue","label":"Parking Garage, Stratton, VT, USA","source":"openstreetmap","latency_ms":36.658,"empty":false,"error":null}
+{"id":"abstain-048","lat":42.72594,"lon":-83.11311,"tier":"venue","label":"Rest Area, Oakland, MI, USA","source":"openstreetmap","latency_ms":46.418,"empty":false,"error":null}
+{"id":"abstain-049","lat":55.913295,"lon":-4.473944,"tier":"street","label":"Toll Plaza Interchange, Scotland, United Kingdom","source":"openstreetmap","latency_ms":63.344,"empty":false,"error":null}
+{"id":"abstain-050","lat":34.104967,"lon":-117.787965,"tier":"venue","label":"Bus Stop, La Verne, CA, USA","source":"openstreetmap","latency_ms":54.412,"empty":false,"error":null}
+{"id":"abstain-051","lat":51.819488,"lon":4.603286,"tier":"address","label":"Suite 17, Zwijndrecht, ZH, Netherlands","source":"openaddresses","latency_ms":50.686,"empty":false,"error":null}
+{"id":"abstain-052","lat":36.1213342,"lon":-88.523212,"tier":"address","label":"12 Hillview Apt Drive, McKenzie, TN, USA","source":"mixed","latency_ms":46.266,"empty":false,"error":null}
+{"id":"abstain-053","lat":-33.313344,"lon":117.345664,"tier":"address","label":"7 Unit Street, Wagin, WA, Australia","source":"openaddresses","latency_ms":611,"empty":false,"error":null}
+{"id":"abstain-054","lat":51.859025,"lon":6.105654,"tier":"address","label":"Floor Popveld 3, Tolkamer, GE, Netherlands","source":"openaddresses","latency_ms":657.007,"empty":false,"error":null}
+{"id":"abstain-055","lat":52.231736,"lon":6.897976,"tier":"address","label":"Roomweg 204, Enschede, OV, Netherlands","source":"openaddresses","latency_ms":69.197,"empty":false,"error":null}
+{"id":"abstain-056","lat":55.861491,"lon":-4.366636,"tier":"venue","label":"Hillington PO Box, Scotland, United Kingdom","source":"openstreetmap","latency_ms":39.197,"empty":false,"error":null}
+{"id":"abstain-057","lat":44.79287,"lon":-96.45688,"tier":"address","label":"1 Po Box, Gary, SD, USA","source":"openaddresses","latency_ms":13.124,"empty":false,"error":null}
+{"id":"abstain-058","lat":55.861491,"lon":-4.366636,"tier":"venue","label":"Hillington PO Box, Scotland, United Kingdom","source":"openstreetmap","latency_ms":19.486,"empty":false,"error":null}
+{"id":"abstain-059","lat":null,"lon":null,"tier":null,"label":null,"source":null,"latency_ms":9.304,"empty":true,"error":null}
+{"id":"abstain-060","lat":48.953817,"lon":11.398319,"tier":"street","label":"C.-O.-Müller-Straße, Kipfenberg, BY, Germany","source":"openstreetmap","latency_ms":38.584,"empty":false,"error":null}
+{"id":"abstain-061","lat":33.95778,"lon":-118.432691,"tier":"venue","label":"Building 'C, Los Angeles, CA, USA","source":"openstreetmap","latency_ms":70.69,"empty":false,"error":null}
+{"id":"abstain-062","lat":40.355548,"lon":-111.795219,"tier":"neighbourhood","label":"Wing, Utah County, UT, USA","source":"whosonfirst","latency_ms":34.024,"empty":false,"error":null}
+{"id":"abstain-063","lat":48.946468,"lon":9.428279,"tier":"venue","label":"DeSK Showroom, Backnang, BW, Germany","source":"openstreetmap","latency_ms":371.433,"empty":false,"error":null}
+{"id":"abstain-064","lat":37.238153,"lon":-121.831284,"tier":"venue","label":"Mail Stop, San Jose, CA, USA","source":"openstreetmap","latency_ms":26.111,"empty":false,"error":null}
+{"id":"abstain-065","lat":50.264443,"lon":3.411104,"tier":"region","label":"Département du Nord, France","source":"whosonfirst","latency_ms":55.635,"empty":false,"error":null}
+{"id":"abstain-066","lat":-37.996358,"lon":145.22722,"tier":"address","label":"99 Box Street, Dandenong, VIC, Australia","source":"openaddresses","latency_ms":144.745,"empty":false,"error":null}
+{"id":"abstain-067","lat":43.402991,"lon":5.914183,"tier":"address","label":"500 Sainte Anne, Tourves, France","source":"openaddresses","latency_ms":83.829,"empty":false,"error":null}
+{"id":"abstain-068","lat":42.266123,"lon":-83.358148,"tier":"address","label":"32500 Gateway Bldg 2, Romulus, MI, USA","source":"openaddresses","latency_ms":689.718,"empty":false,"error":null}
+{"id":"abstain-069","lat":42.099307,"lon":-83.269033,"tier":"locality","label":"Flat Rock, MI, USA","source":"whosonfirst","latency_ms":23.659,"empty":false,"error":null}
+{"id":"abstain-070","lat":54.130034,"lon":9.69472,"tier":"address","label":"Door 9, Nindorf, SH, Germany","source":"openstreetmap","latency_ms":556.321,"empty":false,"error":null}
+{"id":"abstain-071","lat":null,"lon":null,"tier":null,"label":null,"source":null,"latency_ms":7.595,"empty":true,"error":null}
+{"id":"abstain-072","lat":null,"lon":null,"tier":null,"label":null,"source":null,"latency_ms":6.893,"empty":true,"error":null}
+{"id":"abstain-073","lat":null,"lon":null,"tier":null,"label":null,"source":null,"latency_ms":5.934,"empty":true,"error":null}
+{"id":"abstain-074","lat":null,"lon":null,"tier":null,"label":null,"source":null,"latency_ms":5.12,"empty":true,"error":null}
+{"id":"abstain-075","lat":null,"lon":null,"tier":null,"label":null,"source":null,"latency_ms":3.909,"empty":true,"error":null}
+{"id":"abstain-076","lat":null,"lon":null,"tier":null,"label":null,"source":null,"latency_ms":4.127,"empty":true,"error":null}
+{"id":"abstain-077","lat":52.118685,"lon":9.071215,"tier":"venue","label":"Nüll, Extertal, NW, Germany","source":"openstreetmap","latency_ms":22.288,"empty":false,"error":null}
+{"id":"abstain-078","lat":52.830785,"lon":0.846391,"tier":"venue","label":"Undefined Hair Space, Fakenham, England, United Kingdom","source":"openstreetmap","latency_ms":6.845,"empty":false,"error":null}
+{"id":"abstain-079","lat":51.261472,"lon":6.738063,"tier":"venue","label":"Eingang Nord A, Düsseldorf, NW, Germany","source":"openstreetmap","latency_ms":111.453,"empty":false,"error":null}
+{"id":"abstain-080","lat":45.933591,"lon":-112.511209,"tier":"venue","label":"TBD, Butte-Silver Bow, MT, USA","source":"openstreetmap","latency_ms":38.343,"empty":false,"error":null}
+{"id":"abstain-081","lat":55.72593,"lon":12.586453,"tier":"venue","label":"Address, Copenhagen, HS, Denmark","source":"openstreetmap","latency_ms":29.861,"empty":false,"error":null}
+{"id":"abstain-082","lat":34.559105,"lon":-115.667757,"tier":"venue","label":"Foo Lions, San Bernardino County, CA, USA","source":"openstreetmap","latency_ms":54.84,"empty":false,"error":null}
+{"id":"abstain-083","lat":49.235748,"lon":16.572917,"tier":"venue","label":"Qwerty, JM, Czech Republic","source":"openstreetmap","latency_ms":7.065,"empty":false,"error":null}
+{"id":"abstain-084","lat":null,"lon":null,"tier":null,"label":null,"source":null,"latency_ms":4.24,"empty":true,"error":null}
+{"id":"abstain-085","lat":null,"lon":null,"tier":null,"label":null,"source":null,"latency_ms":3.461,"empty":true,"error":null}
+{"id":"abstain-086","lat":null,"lon":null,"tier":null,"label":null,"source":null,"latency_ms":4.166,"empty":true,"error":null}
+{"id":"abstain-087","lat":null,"lon":null,"tier":null,"label":null,"source":null,"latency_ms":3.86,"empty":true,"error":null}
+{"id":"abstain-088","lat":51.946997,"lon":13.888653,"tier":"venue","label":"None, Lübben (Spreewald), BB, Germany","source":"openstreetmap","latency_ms":15.236,"empty":false,"error":null}
+{"id":"abstain-089","lat":48.685006,"lon":8.11741,"tier":"venue","label":"unknown, Bühl, BW, Germany","source":"openstreetmap","latency_ms":24.33,"empty":false,"error":null}
+{"id":"abstain-090","lat":40.584235,"lon":-79.986649,"tier":"neighbourhood","label":"Sample, Hampton, PA, USA","source":"whosonfirst","latency_ms":41.031,"empty":false,"error":null}

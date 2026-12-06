@@ -1,0 +1,13 @@
+{
+	"engine": "pelias",
+	"total_queries": 174,
+	"total_wall_ms": 7508.1,
+	"qps": 23.18,
+	"latency_ms": {
+		"p50": 10.132,
+		"p95": 208.403,
+		"p99": 586.286,
+		"mean": 42.892
+	},
+	"timestamp": "2026-12-06T21:27:50.283Z"
+}

@@ -1,0 +1,13 @@
+{
+	"engine": "nominatim-4.5-nz",
+	"total_queries": 460,
+	"total_wall_ms": 10349.4,
+	"qps": 44.45,
+	"latency_ms": {
+		"p50": 15.805,
+		"p95": 57.701,
+		"p99": 126.498,
+		"mean": 22.307
+	},
+	"timestamp": "2026-12-06T20:40:27.448Z"
+}
