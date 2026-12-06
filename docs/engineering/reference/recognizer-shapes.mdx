@@ -27,14 +27,13 @@ A recognition is a claim about a span and not a confirmation. A shape of digits,
 
 ## Families
 
-The families `postal` and `postcode_legacy` belong to `@mailwoman/postcode`, which generates their IR and witnesses. This tool documents them from those files.
+The `postal` family belongs to `@mailwoman/postcode`, which generates its IR and witnesses. This tool documents it from those files.
 
-| Family                                                       | Package      | Shapes | Reads                                                                                                 |
-| ------------------------------------------------------------ | ------------ | ------ | ----------------------------------------------------------------------------------------------------- |
-| [`coordinates`](./recognizer-shapes/coordinates.mdx)         | `recognizer` | 7      | WGS84 points in the spellings a search field receives, with a validator for each pair.                |
-| [`identifiers`](./recognizer-shapes/identifiers.mdx)         | `recognizer` | 12     | Names that stand in for a place: H3 cells, geohashes, Who's On First ids, Census GEOIDs and GNIS ids. |
-| [`primitives`](./recognizer-shapes/primitives.mdx)           | `recognizer` | 4      | Four small grammars for numbers, white space and words. Other families overlap these grammars.        |
-| [`spatial`](./recognizer-shapes/spatial.mdx)                 | `recognizer` | 4      | Grid codes and documents that stand for a place: Plus Codes, DIGIPIN and GeoJSON.                     |
-| [`structure`](./recognizer-shapes/structure.mdx)             | `recognizer` | 11     | The token, class, script and segment partitions that fill the structural fields of a result.          |
-| [`postal`](./recognizer-shapes/postal.mdx)                   | `postcode`   | 98     | The postcode syntax of every country, grouped into shapes that share a language.                      |
-| [`postcode_legacy`](./recognizer-shapes/postcode_legacy.mdx) | `postcode`   | 18     | The thirteen hand-written postcode patterns that fill the known formats of a result.                  |
+| Family                                               | Package      | Shapes | Reads                                                                                                 |
+| ---------------------------------------------------- | ------------ | ------ | ----------------------------------------------------------------------------------------------------- |
+| [`coordinates`](./recognizer-shapes/coordinates.mdx) | `recognizer` | 7      | WGS84 points in the spellings a search field receives, with a validator for each pair.                |
+| [`identifiers`](./recognizer-shapes/identifiers.mdx) | `recognizer` | 12     | Names that stand in for a place: H3 cells, geohashes, Who's On First ids, Census GEOIDs and GNIS ids. |
+| [`primitives`](./recognizer-shapes/primitives.mdx)   | `recognizer` | 4      | Four small grammars for numbers, white space and words. Other families overlap these grammars.        |
+| [`spatial`](./recognizer-shapes/spatial.mdx)         | `recognizer` | 4      | Grid codes and documents that stand for a place: Plus Codes, DIGIPIN and GeoJSON.                     |
+| [`structure`](./recognizer-shapes/structure.mdx)     | `recognizer` | 11     | The token, class, script and segment partitions that fill the structural fields of a result.          |
+| [`postal`](./recognizer-shapes/postal.mdx)           | `postcode`   | 99     | The postcode syntax of every country, grouped into shapes that share a language.                      |

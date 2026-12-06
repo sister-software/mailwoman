@@ -14,8 +14,6 @@
 
 import { walkNodes, type AddressTree } from "@mailwoman/core/decoder"
 import { computeQueryShape } from "@mailwoman/postcode/recognizer/query-shape"
-import { QueryShapeGeneration } from "@mailwoman/postcode/recognizer/rule-generation"
-import { scriptForRange } from "@mailwoman/recognizer/query-shape/charset"
 import { rangeScript } from "@mailwoman/recognizer/query-shape/script-run"
 
 /**
@@ -31,16 +29,10 @@ import { rangeScript } from "@mailwoman/recognizer/query-shape/script-run"
  * to the registry's script code would be a cast asserting what this call can compute.
  * It is one engine call over an address-length string, next to a model inference.
  */
-export function stampSpanScripts(
-	tree: AddressTree,
-	text: string,
-	generation: QueryShapeGeneration = QueryShapeGeneration.Legacy
-): void {
-	const { tokenClasses } = computeQueryShape(text, generation)
-
-	const scriptOfSpan = generation === QueryShapeGeneration.Postal ? rangeScript : scriptForRange
+export function stampSpanScripts(tree: AddressTree, text: string): void {
+	const { tokenClasses } = computeQueryShape(text)
 
 	for (const node of walkNodes(tree.roots)) {
-		node.script = scriptOfSpan(tokenClasses, node.start, node.end)
+		node.script = rangeScript(tokenClasses, node.start, node.end)
 	}
 }

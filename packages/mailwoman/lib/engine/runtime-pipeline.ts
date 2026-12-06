@@ -35,7 +35,6 @@ import { groupPhrases as defaultGroupPhrases } from "@mailwoman/phrase-grouper"
 import { getPOICategory, requiresBuildLocalLayer, resolveOvertureCategories } from "@mailwoman/poi-taxonomy"
 import { venueHeadLexicon } from "@mailwoman/poi-taxonomy/venue-heads"
 import { computeQueryShape } from "@mailwoman/postcode/recognizer/query-shape"
-import { queryShapeGenerationOf } from "@mailwoman/postcode/recognizer/rule-generation"
 import type { StreetLocalityEvidence } from "@mailwoman/resolver"
 import type { POILookup } from "@mailwoman/resolver-wof-sqlite/poi"
 import { createToken, ServiceRegistry, type ServiceToken } from "async-init"
@@ -399,15 +398,13 @@ export function createRuntimePipeline(
 	}
 
 	const classifierShape = opts.classifier as Pick<GeocodeClassifier, "encoder" | "forInput"> | undefined
-	const queryShapeGeneration = queryShapeGenerationOf(opts.classifier)
 
 	const keepPostalMark = (raw: string): boolean =>
-		keepsPostalMark(classifierShape) ||
-		(!!classifierShape?.forInput && scriptFamilyForText(raw, queryShapeGeneration) === "cjk")
+		keepsPostalMark(classifierShape) || (!!classifierShape?.forInput && scriptFamilyForText(raw) === "cjk")
 
 	const stages: RuntimePipelineStages = {
 		normalize: (raw) => normalizeGeocodeInput(raw, keepPostalMark(raw) ? { encoder: "char" } : classifierShape),
-		computeQueryShape: (input) => computeQueryShape(input, queryShapeGeneration),
+		computeQueryShape,
 
 		classifyKind:
 			opts.classifyKind ??
@@ -556,7 +553,7 @@ export function createRuntimePipeline(
 
 		const result = await runPipeline(raw, stages, effectiveRunOpts)
 
-		stampSpanScripts(result.tree, result.normalized.normalized, queryShapeGeneration)
+		stampSpanScripts(result.tree, result.normalized.normalized)
 		opts.profile?.record(result)
 
 		return result

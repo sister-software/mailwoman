@@ -600,8 +600,15 @@ describe("ParseForGeocode — query-shape emission prior", () => {
 		const { classifier, calls } = recordingClassifier()
 		await parseForGeocode("Damrak 1, 1012 LG Amsterdam", { classifier })
 
-		const formats = calls[0]!.opts!.queryShape!.knownFormats.map((f) => f.format)
-		expect(formats).toContain("nl_postcode")
+		const formats = calls[0]!.opts!.queryShape!.knownFormats
+
+		expect(formats).toEqual([
+			expect.objectContaining({
+				format: "postcode",
+				locale: "nl-NL",
+				span: expect.objectContaining({ body: "1012 LG" }),
+			}),
+		])
 	})
 
 	it("Is an empty-format shape for the bare street+city class — nothing for the prior to bias ( falsified)", async () => {

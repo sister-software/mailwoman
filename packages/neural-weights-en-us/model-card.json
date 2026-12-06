@@ -464,7 +464,8 @@
 		},
 		"outcome_hint": {
 			"required": true
-		}
+		},
+		"query_shape": "postal"
 	},
 	"outcomes": {
 		"revision": "43fc245418e231bd0743d7d058dbf71ef98f71c5",

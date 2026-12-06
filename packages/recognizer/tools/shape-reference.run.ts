@@ -14,11 +14,10 @@
  *   the declarations (`data/declarations/<family>.json`) and the overlap witnesses (`data/fixtures/`).
  *   The five families `@mailwoman/recognizer` owns read those files from this package.
  *
- *   The two families `@mailwoman/postcode` owns, `postal` and `postcode_legacy`,
- *   are documented by this same tool.
- *   It reads their IR and witnesses from that package.
+ *   The `postal` family `@mailwoman/postcode` owns is documented by this same tool.
+ *   It reads its IR and witnesses from that package.
  *
- *   They declare no validator, so their sections hold no payload or rejection codes.
+ *   It declares no validator, so its sections hold no payload or rejection codes.
  *   `@mailwoman/postcode` generates its own files, and this tool only reads them.
  *
  *   An overlap is a pair of shapes that accept a common string.
@@ -102,7 +101,6 @@ const FAMILIES = [
 	{ id: "spatial", owner: "recognizer" },
 	{ id: "structure", owner: "recognizer" },
 	{ id: "postal", owner: "postcode" },
-	{ id: "postcode_legacy", owner: "postcode" },
 ] as const
 
 const WITNESS_FILES = [
@@ -122,7 +120,6 @@ const DESCRIPTIONS: Record<string, string> = {
 	spatial: "Grid codes and documents that stand for a place: Plus Codes, DIGIPIN and GeoJSON.",
 	structure: "The token, class, script and segment partitions that fill the structural fields of a result.",
 	postal: "The postcode syntax of every country, grouped into shapes that share a language.",
-	postcode_legacy: "The thirteen hand-written postcode patterns that fill the known formats of a result.",
 }
 
 function escapeCharacter(character: string): string {
@@ -402,7 +399,7 @@ pages.set(
 		"",
 		"## Families",
 		"",
-		"The families `postal` and `postcode_legacy` belong to `@mailwoman/postcode`, which generates their IR and witnesses. This tool documents them from those files.",
+		"The `postal` family belongs to `@mailwoman/postcode`, which generates its IR and witnesses. This tool documents it from those files.",
 		"",
 		"| Family | Package | Shapes | Reads |",
 		"| --- | --- | --- | --- |",

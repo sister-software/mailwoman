@@ -2,38 +2,32 @@
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
 /**
- *   Compiles this package's two families with `recognizer-build --definition` and writes their files:
+ * Compiles this package's `postal` family with `recognizer-build --definition` and writes its files:
  *
- *   - `postcode_legacy`, from the legacy-formats table.
- *   - `postal`, from every country's postcode syntax.
+ * - `data/definitions/postal.definition.json`, the family definition.
+ * - `data/ir/postal.json`, the compiled family's IR.
+ * - `data/artifacts/postal.rca1`, the artifact.
+ * - `data/manifests/postal.json` and `data/reports/postal.compiler-report.json`.
+ * - `lib/recognizer/postal.generated.ts` and `lib/recognizer/artifacts/postal.generated.ts`,
+ *   the family's declarations and its artifact as hexadecimal text.
+ * - `data/fixtures/postal-overlap-witnesses.json`, the shortest string each declared
+ *   overlapping pair shares, and `data/fixtures/postal-groups.json`.
  *
- *   For each family `<id>`:
+ * The `postal` definition is built in three compiler runs, because the compiler
+ * owns two answers a generator mustn't guess.
+ * The first run compiles one shape for each country's bare form and each prefixed country's
+ * printed form, and its equivalence analysis decides which countries share a shape.
  *
- *   - `data/definitions/<id>.definition.json`, the family definition.
- *   - `data/ir/<id>.json`, the compiled family's IR.
- *   - `data/artifacts/<id>.rca1`, the artifact.
- *   - `data/manifests/<id>.json` and `data/reports/<id>.compiler-report.json`.
- *   - `lib/recognizer/<id>.generated.ts` and `lib/recognizer/artifacts/<id>.generated.ts`,
- *     the family's declarations and its artifact as hexadecimal text.
+ * The second compiles the grouped definition with no overlap declared and lists every
+ * pair that shares a string, and the generator declares each pair on one side.
+ * The third compiles the final definition, where an undeclared overlap is a build error.
  *
- *   The `postal` family also writes `data/fixtures/postal-overlap-witnesses.json`, the shortest string
- *   each declared overlapping pair shares, and the shared-language groups it was generated from.
+ * A refused definition prints each diagnostic with the definition's file and line,
+ * and the tool exits non-zero without writing.
  *
- *   The `postal` definition is built in three compiler runs, because the compiler
- *   owns two answers a generator mustn't guess.
- *   The first run compiles one shape for each country's bare form and each prefixed country's
- *   printed form, and its equivalence analysis decides which countries share a shape.
+ * `--check` generates into a scratch directory and exits non-zero when a committed file differs.
  *
- *   The second compiles the grouped definition with no overlap declared and lists every
- *   pair that shares a string, and the generator declares each pair on one side.
- *   The third compiles the final definition, where an undeclared overlap is a build error.
- *
- *   A refused definition prints each diagnostic with the definition's file and line,
- *   and the tool exits non-zero without writing.
- *
- *   `--check` generates into a scratch directory and exits non-zero when a committed file differs.
- *
- *   Usage: `node packages/postcode/tools/generate.run.ts [--check]`
+ * Usage: `node packages/postcode/tools/generate.run.ts [--check]`
  */
 
 import { sha256Hex } from "@mailwoman/core/crypto/hash"
@@ -46,11 +40,6 @@ import { runFile } from "@mailwoman/core/scripting/process"
 import { parseJSONStrict, prettyJSON } from "@mailwoman/core/values/json"
 import { type FormatConfig, format } from "oxfmt"
 
-import {
-	DEFINITION_FILE as LEGACY_DEFINITION_FILE,
-	FAMILY_ID as LEGACY_ID,
-	legacyDefinition,
-} from "#tools/legacy-definition"
 import {
 	DEFINITION_FILE as POSTAL_DEFINITION_FILE,
 	FAMILY_ID as POSTAL_ID,
@@ -203,8 +192,6 @@ async function generate(
 
 	await extra(out)
 }
-
-await generate(LEGACY_ID, LEGACY_DEFINITION_FILE, legacyDefinition())
 
 // The groups come from the compiler's equivalence analysis of one probe shape for each form.
 const probe = await listOverlaps(postalProbeDefinition(), "postal_probe.definition.json")

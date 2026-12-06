@@ -21,10 +21,6 @@
  *   `acceptingCountries` is the whole-input form that equals `countriesAcceptingPostcode`,
  *   and `postalCandidates` lists the candidates of a result.
  *   `postal/readers.ts` states the boundary rule for a code inside an address.
- *
- *   The `postcode_legacy` family has its own module, `@mailwoman/postcode/recognizer/legacy`.
- *   This module imports its own artifact only, so a bundle that imports it
- *   holds no byte of the legacy artifact.
  */
 
 export { postal, POSTAL_FAMILY_ID, PostalKind } from "#recognizer/postal.generated"

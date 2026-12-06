@@ -110,7 +110,7 @@ describe("parse --debug (runtime pipeline)", () => {
 		const result = extractJSON(stdout) as Record<string, unknown>
 		const shape = result["queryShape"] as Record<string, unknown>
 		const formats = shape["knownFormats"] as Array<Record<string, unknown>>
-		expect(formats.some((f) => f["format"] === "us_zip4")).toBe(true)
+		expect(formats.some((f) => f["format"] === "postcode" && f["locale"] === "en-US")).toBe(true)
 	}, 40_000)
 
 	test("normalize records the offsetMap so consumers can map spans back to raw", async () => {

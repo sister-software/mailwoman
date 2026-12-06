@@ -35,17 +35,37 @@ describe("repairPostcodeContradiction (#1735)", () => {
 		expect(t.roots[0]!.metadata).toMatchObject({ repaired: "postcode_shape_contradiction" })
 	})
 
-	it("repairs the same misread under the postal generation, from the form of the hit", () => {
-		const t = tree("KT2 6AB", [node("street", "KT2", 0, 3), node("house_number", "6AB", 4, 7)])
-
-		expect(repairPostcodeContradiction(t, computeQueryShape("KT2 6AB", "postal"))).toBe(true)
-		expect(tags(t)).toEqual(["postcode:KT2 6AB"])
-	})
-
-	it("leaves a digit-led form alone under the postal generation, because it can be a house number and a direction", () => {
+	it("leaves a digit-led form alone, because it can be a house number and a direction", () => {
 		const t = tree("1012 AB", [node("house_number", "1012", 0, 4), node("street", "AB", 5, 7)])
 
-		expect(repairPostcodeContradiction(t, computeQueryShape("1012 AB", "postal"))).toBe(false)
+		expect(repairPostcodeContradiction(t, computeQueryShape("1012 AB"))).toBe(false)
+	})
+
+	it("never overwrites short unit or highway tokens matching small alphanumeric postcode grammars", () => {
+		const lot = tree("9807 RATTLER Ridge LOT6, KINGSTON, OK 73439", [
+			node("house_number", "9807", 0, 4),
+			node("street", "RATTLER", 5, 12),
+			node("street_suffix", "Ridge", 13, 18),
+			node("unit", "LOT6", 19, 23),
+			node("locality", "KINGSTON", 25, 33),
+			node("region", "OK", 35, 37),
+			node("postcode", "73439", 38, 43),
+		])
+
+		expect(repairPostcodeContradiction(lot, computeQueryShape(lot.raw))).toBe(false)
+		expect(tags(lot)).toContain("unit:LOT6")
+
+		const hwy = tree("4433 West US56 Highway BURLINGAME KS", [
+			node("house_number", "4433", 0, 4),
+			node("street_prefix", "West", 5, 9),
+			node("street", "US56", 10, 14),
+			node("street_suffix", "Highway", 15, 22),
+			node("locality", "BURLINGAME", 23, 33),
+			node("region", "KS", 34, 36),
+		])
+
+		expect(repairPostcodeContradiction(hwy, computeQueryShape(hwy.raw))).toBe(false)
+		expect(tags(hwy)).toContain("street:US56")
 	})
 
 	it("repairs the suffixed form and leaves the country node alone", () => {

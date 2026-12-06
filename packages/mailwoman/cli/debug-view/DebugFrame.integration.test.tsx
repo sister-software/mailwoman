@@ -129,6 +129,7 @@ const TRACE = {
 		knownFormats: [],
 		regionAbbreviations: [],
 		totalLength: RESULT.input.length,
+		generation: "postal",
 	},
 	kind: { kind: "structured_address", confidence: 0.9, alternatives: [], intentMarkers: null },
 	inputMode: "formatted",

@@ -355,12 +355,15 @@ export function postalSpans(recognitions: ReadonlyArray<PostalRecognitionLike>, 
 	// with the countries of every shape that does.
 	// The countries of a range that several shapes match are collected in a set and sorted once.
 	const distinct: PostalSpan[] = []
+	const indexByRange = new Map<string, number>()
 	const merged = new Map<number, Set<string>>()
 
 	for (const candidate of candidates) {
-		const index = distinct.findIndex((earlier) => earlier.start === candidate.start && earlier.end === candidate.end)
+		const rangeKey = `${candidate.start}:${candidate.end}`
+		const index = indexByRange.get(rangeKey)
 
-		if (index === -1) {
+		if (index == null) {
+			indexByRange.set(rangeKey, distinct.length)
 			distinct.push(candidate)
 		} else {
 			const countries = merged.get(index) ?? new Set(distinct[index]!.countries)
@@ -377,7 +380,80 @@ export function postalSpans(recognitions: ReadonlyArray<PostalRecognitionLike>, 
 		distinct[index] = { ...distinct[index]!, countries: [...countries].toSorted() }
 	}
 
-	return distinct.filter((candidate) => !distinct.some((container) => isConnectorFragment(candidate, container, text)))
+	return filterConnectorFragments(distinct, text)
+}
+
+/**
+ * Half-open UTF-16 range used by connector-fragment filtering.
+ */
+interface SpanRange {
+	readonly start: number
+	readonly end: number
+}
+
+/**
+ * Computes the `"start:end"` keys of every postal candidate code range that survives
+ * connector-fragment filtering, without allocating or merging per-span country lists.
+ */
+export function standingPostalRangeKeys(recognitions: ReadonlyArray<PostalRecognitionLike>, text: string): Set<string> {
+	const ranges = new Map<string, SpanRange>()
+
+	for (const recognition of recognitions) {
+		if (!isPostalRecognition(recognition)) continue
+
+		const printed = splitPrintedPostcode(recognition)
+
+		const code = printed
+			? recognition.text.length - recognition.text.slice(printed.prefix.length).trimStart().length
+			: 0
+
+		const start = recognition.start + code
+		const end = recognition.end
+		const key = `${start}:${end}`
+
+		if (!ranges.has(key)) {
+			ranges.set(key, { start, end })
+		}
+	}
+
+	const kept = filterConnectorFragments([...ranges.values()], text)
+
+	return new Set(kept.map((span) => `${span.start}:${span.end}`))
+}
+
+/**
+ * Removes connector fragments in a single sweep ordered by `start` ascending,
+ * `end` descending, avoiding a quadratic pairwise scan across long inputs.
+ *
+ * Preserves the input's order in the returned array.
+ */
+function filterConnectorFragments<T extends SpanRange>(distinct: readonly T[], text: string): T[] {
+	if (distinct.length < 2) return [...distinct]
+
+	const byStart = distinct.map((span, index) => ({ span, index }))
+
+	byStart.sort((a, b) => a.span.start - b.span.start || b.span.end - a.span.end)
+
+	const dropped = new Uint8Array(distinct.length)
+	let active: T[] = []
+
+	for (const { span, index } of byStart) {
+		if (active.length) {
+			active = active.filter((container) => container.end > span.start)
+
+			const touchesConnector =
+				(span.start > 0 && CONNECTORS.includes(text[span.start - 1]!)) ||
+				(span.end < text.length && CONNECTORS.includes(text[span.end]!))
+
+			if (touchesConnector && active.some((container) => isConnectorFragment(span, container, text))) {
+				dropped[index] = 1
+			}
+		}
+
+		active.push(span)
+	}
+
+	return distinct.filter((_, index) => dropped[index] === 0)
 }
 
 /**
@@ -394,7 +470,7 @@ const CONNECTORS = "-'_‘’"
  * A piece that white space separates, as `05401` in `VT 05401`, is no fragment,
  * because the longer candidate may be no postcode at all.
  */
-function isConnectorFragment(candidate: PostalSpan, container: PostalSpan, text: string): boolean {
+function isConnectorFragment(candidate: SpanRange, container: SpanRange, text: string): boolean {
 	if (container.start > candidate.start || container.end < candidate.end) return false
 
 	const cutAtStart = candidate.start > container.start
