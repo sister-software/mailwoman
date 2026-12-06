@@ -250,7 +250,7 @@ export function addressLayerFileURL(relativePath: string): string {
  * Every model release shares it.
  * Update it after uploading a rebuilt gazetteer.
  */
-export const ADMIN_GAZETTEER_VERSION = "2026-12-01d"
+export const ADMIN_GAZETTEER_VERSION = "2026-12-06a"
 
 /**
  * Version of the Who's On First boundary file, built by `mailwoman gazetteer build polygons`.
