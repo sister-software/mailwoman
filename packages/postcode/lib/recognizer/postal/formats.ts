@@ -26,8 +26,8 @@ import {
 	type PostalForm,
 	type PostalRecognitionLike,
 	postalCountryCodes,
-	postalSpans,
 	splitPrintedPostcode,
+	standingPostalRangeKeys,
 } from "#recognizer/postal/readers"
 
 /**
@@ -257,15 +257,28 @@ export function postalFormatHits(
 	if (!groups.size) return finish(hits, tokens, text)
 
 	// A code that a connector separates from a longer code stands no more, as `69152` in `69152-656`.
-	const standing = new Set(postalSpans(recognitions, text).map((span) => `${span.start}:${span.end}`))
-	const printedGroups = [...groups.values()].filter((group) => group.printed)
+	const standing = standingPostalRangeKeys(recognitions, text)
+	const earliestPrintedStartByEnd = new Map<number, number>()
+
+	for (const group of groups.values()) {
+		if (!group.printed) continue
+
+		const prev = earliestPrintedStartByEnd.get(group.end)
+
+		if (prev == null || group.start < prev) {
+			earliestPrintedStartByEnd.set(group.end, group.start)
+		}
+	}
 
 	for (const group of groups.values()) {
 		if (!standing.has(`${group.codeStart}:${group.end}`)) continue
 
 		// A bare code that a printed hit contains adds no evidence: the prefix already marks it as a postcode.
-		if (!group.printed && printedGroups.some((printed) => printed.start <= group.start && group.end === printed.end))
-			continue
+		if (!group.printed) {
+			const printedStart = earliestPrintedStartByEnd.get(group.end)
+
+			if (printedStart != null && printedStart <= group.start) continue
+		}
 
 		const body = text.slice(group.start, group.end)
 		const form = formOf(group.printed ? "designated" : "numeric", body)

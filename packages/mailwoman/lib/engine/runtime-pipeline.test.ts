@@ -12,7 +12,6 @@ import type { AddressTree } from "@mailwoman/core/decoder"
 import { MaskProfile, queryShapeMask } from "@mailwoman/core/pipeline"
 import type { ResolveOpts, Resolver } from "@mailwoman/core/resolver"
 import { computeQueryShape } from "@mailwoman/postcode/recognizer/query-shape"
-import { QueryShapeGeneration } from "@mailwoman/postcode/recognizer/rule-generation"
 import { ServiceRegistry } from "async-init"
 import { describe, expect, it, vi } from "vitest"
 
@@ -109,14 +108,11 @@ describe("queryShapeMask with computeQueryShape", () => {
 		["3004 SCOTT ROAD, OXFORD, OH 45056", "9999 A+ , A+ , A+ 99999"],
 	]
 
-	it.each([QueryShapeGeneration.Legacy, QueryShapeGeneration.Postal] as const)(
-		"produces the expected masks for fixed inputs under %s generation",
-		(generation) => {
-			for (const [input, expected] of fixedCases) {
-				expect(queryShapeMask(computeQueryShape(input, generation)), input).toBe(expected)
-			}
+	it("produces the expected masks for fixed inputs", () => {
+		for (const [input, expected] of fixedCases) {
+			expect(queryShapeMask(computeQueryShape(input)), input).toBe(expected)
 		}
-	)
+	})
 })
 
 describe("createRuntimePipeline: runtime mask profile", () => {

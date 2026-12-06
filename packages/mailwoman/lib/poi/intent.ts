@@ -5,12 +5,14 @@ import type { LocaleHint, PipelineOpts, PipelineResult, POIIntent, POIQueryResul
 import type { NormalizedInputLite } from "@mailwoman/core/pipeline/types"
 import { matchPOISubject, type POIPhraseLookup, type POIPhraseMatch } from "@mailwoman/kind-classifier"
 import {
+	lookupAmbiguousPOIPhrase,
 	lookupPOIBrand,
 	lookupPOICategory,
 	lookupPOICategoryLocaleNormalized,
 	lookupPOICategoryTypo,
 	resolveBrandName,
 } from "@mailwoman/poi-taxonomy"
+import { findExitSpans } from "@mailwoman/recognizer/route/exit"
 import type { AliasLookupResult, BrandAlias } from "@mailwoman/variant-aliases"
 import { lookupVariantAliases } from "@mailwoman/variant-aliases"
 
@@ -78,7 +80,11 @@ export function createStopwordPOIPhraseLookup(leadingStopwords: ReadonlySet<stri
 	return (phrase, locale) => lookupPOIPhrase(phrase, locale, leadingStopwords)
 }
 
-function lookupPOIPhrase(phrase: string, locale: string | undefined, leadingStopwords: ReadonlySet<string>) {
+function lookupPOIPhrase(
+	phrase: string,
+	locale: string | undefined,
+	leadingStopwords: ReadonlySet<string>
+): POIPhraseMatch[] {
 	let categoryHits = lookupPOICategory(phrase, locale)
 	const words = phrase.trim().split(/\s+/)
 
@@ -152,6 +158,45 @@ function lookupPOIPhrase(phrase: string, locale: string | undefined, leadingStop
 			reading: "preference",
 			countryScope: null,
 		}))
+	}
+
+	const trimmed = phrase.trim()
+
+	const ambiguousHit =
+		lookupAmbiguousPOIPhrase(trimmed, locale) ??
+		(!locale || locale.toLowerCase().startsWith("en") ? lookupAmbiguousPOIPhrase(words.join(" "), locale) : null)
+
+	if (ambiguousHit) {
+		return ambiguousHit.categories.map((category): POIPhraseMatch => ({
+			kind: "category",
+			categoryID: category.id,
+			matchedPhrase: ambiguousHit.phrase,
+			confidence: ambiguousHit.confidence,
+			mechanism: "ambiguous",
+			inputPhrase: phrase,
+			wikidata: null,
+			reading: "set",
+			countryScope: null,
+		}))
+	}
+
+	const exitHits = findExitSpans(trimmed)
+	const wholeExit = exitHits.find((span) => span.start === 0 && span.end === trimmed.length)
+
+	if (wholeExit) {
+		return [
+			{
+				kind: "category",
+				categoryID: wholeExit.categoryID,
+				matchedPhrase: wholeExit.text,
+				confidence: 1,
+				mechanism: "exact",
+				inputPhrase: phrase,
+				wikidata: null,
+				reading: "preference",
+				countryScope: null,
+			},
+		]
 	}
 
 	const brandHits = lookupPOIBrand(phrase)

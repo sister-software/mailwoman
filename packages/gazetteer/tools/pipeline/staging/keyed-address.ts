@@ -114,8 +114,15 @@ export async function* stagingAddressesToRecords(options: {
 		}
 
 		let street = rec.street?.trim() || null
+		let usedPlaceAsStreet = false
 		let rowSource = source
 		let recovered = false
+
+		// In OpenStreetMap rural addressing, `addr:place` acts as the street stand-in when `addr:street` is absent.
+		if (!street && rec.place?.trim()) {
+			street = rec.place.trim()
+			usedPlaceAsStreet = true
+		}
 
 		if (!street && options.recoveryIndex) {
 			const nearest = options.recoveryIndex.nearest(rec.lon, rec.lat, recoverRadiusKm)
@@ -167,7 +174,11 @@ export async function* stagingAddressesToRecords(options: {
 		names.add("dependent_locality", AddressNameForm.Written, rec.suburb)
 		names.add("dependent_locality", AddressNameForm.Written, rec.subdistrict)
 		names.add("locality", AddressNameForm.Written, rec.city)
-		names.add("locality", AddressNameForm.Written, rec.place)
+
+		if (!usedPlaceAsStreet) {
+			names.add("locality", AddressNameForm.Written, rec.place)
+		}
+
 		names.add("subregion", AddressNameForm.Written, rec.district)
 		names.add("region", AddressNameForm.Written, rec.province)
 		names.add("region", AddressNameForm.Written, rec.state)
@@ -427,6 +438,7 @@ export async function buildKeyedOSMAddressLayersFromStaging(
 
 		log(
 			`${cc}: done in ${(wallClockMS / 1000).toFixed(1)}s — ${summary.records.toLocaleString()} records, ` +
+				`forms/addr=${summary.localityFormsPerRecord.toFixed(2)}, ` +
 				`key_place=${summary.keys.key_place.toLocaleString()}, ` +
 				`lookup=${(lookupFile.bytes / 1e6).toFixed(1)} MB, detail=${(detailFile.bytes / 1e6).toFixed(1)} MB`
 		)

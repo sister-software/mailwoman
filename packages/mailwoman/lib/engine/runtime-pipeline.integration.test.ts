@@ -66,7 +66,11 @@ describe("createRuntimePipeline — wiring", () => {
 
 		expect(result.normalized.normalized).toBe("350 5th Ave, New York, NY 10118")
 
-		expect(result.queryShape.knownFormats.some((f) => f.format === "us_zip")).toBe(true)
+		expect(
+			result.queryShape.knownFormats.some(
+				(f) => f.format === "postcode" && result.normalized.normalized.slice(f.span.start, f.span.end) === "10118"
+			)
+		).toBe(true)
 
 		expect(result.locale.locale).toBe("en-US")
 		expect(result.locale.source).toBe("caller")
@@ -85,12 +89,14 @@ describe("createRuntimePipeline — wiring", () => {
 
 		await pipeline("10118")
 
-		const sawUSZip = expect.arrayContaining([expect.objectContaining({ format: "us_zip" })])
+		const sawPostcode = expect.arrayContaining([
+			expect.objectContaining({ format: "postcode", span: expect.objectContaining({ body: "10118" }) }),
+		])
 
 		expect(classifier.parse).toHaveBeenCalledWith(
 			expect.any(String),
 			expect.objectContaining({
-				queryShape: expect.objectContaining({ knownFormats: sawUSZip }),
+				queryShape: expect.objectContaining({ knownFormats: sawPostcode }),
 			})
 		)
 	})

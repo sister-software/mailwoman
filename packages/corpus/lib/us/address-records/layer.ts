@@ -199,6 +199,14 @@ export interface USStateBuild {
 	runs: number
 	seconds: number
 	/**
+	 * Average locality names written per address record, or `undefined` on older `build.json` files.
+	 */
+	localityFormsPerRecord?: number
+	/**
+	 * Post-vacuum B-tree depth per key table, or `undefined` on older `build.json` files.
+	 */
+	tableDepths?: Record<string, number>
+	/**
 	 * Records left out of the state, per source id and reason.
 	 */
 	refused: Record<string, Record<string, number>>
@@ -629,6 +637,8 @@ export async function buildUSAddressLayer(options: BuildUSAddressLayerOptions): 
 			openAddresses: summary.records - nad - overture,
 			runs: runs.length,
 			seconds: Math.round((Date.now() - started) / 1000),
+			localityFormsPerRecord: summary.localityFormsPerRecord,
+			tableDepths: summary.tableDepths,
 			refused: summary.refused,
 			excluded,
 			admittedUnread,

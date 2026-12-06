@@ -274,6 +274,14 @@ function hasResolvedAddressPoint(tree: AddressTree): boolean {
 	return hasResolvedTier(tree, "address_point")
 }
 
+function hasResolvedCoordinate(tree: AddressTree): boolean {
+	for (const node of walkNodes(tree.roots)) {
+		if (node.lat != null) return true
+	}
+
+	return false
+}
+
 function hasResolvedAddressPointStreetCentroid(tree: AddressTree): boolean {
 	for (const node of walkNodes(tree.roots)) {
 		if (
@@ -309,7 +317,25 @@ async function corroborateCountryByPostcodeRooftop(
 	opts: ResolveOpts,
 	nationalDatabases: (country: string) => RegionDatabases
 ): Promise<{ country: string; lookup: AddressPointLookup } | null> {
-	if (opts.defaultCountry?.source === "caller") return null
+	// A caller scope or a hard inferred country-scope pass stays inside its country.
+	// On a miss under a hard inferred scope, the outer retry withdraws the scope and runs unscoped.
+	if (
+		opts.defaultCountry &&
+		(opts.defaultCountry.source === "caller" || opts.defaultCountry.strength !== ScopeStrength.Soft)
+	) {
+		return null
+	}
+
+	// Defer to `inferredScopeYieldsOnMiss` when a hard inferred scope found zero coordinates,
+	// so the outer retry withholds the inferred scope and records `no_match_in_country` before
+	// cross-country rooftop corroboration probes other national registers on the unscoped pass.
+	if (
+		opts.defaultCountry?.source === "inferred" &&
+		opts.defaultCountry.strength !== ScopeStrength.Soft &&
+		!hasResolvedCoordinate(resolved)
+	) {
+		return null
+	}
 
 	for (const node of walkNodes(tree.roots)) {
 		if (node.tag === "country" && node.value.trim()) return null

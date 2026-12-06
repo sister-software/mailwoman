@@ -24,5 +24,6 @@ describe("rowFitsVenueHead", () => {
 	it("accepts any row when the last word states no category", () => {
 		expect(rowFitsVenueHead("Empire State Building", "historic_site")).toBe(true)
 		expect(rowFitsVenueHead("Empire State Building", null)).toBe(true)
+		expect(rowFitsVenueHead("Last Exit", "bar")).toBe(true)
 	})
 })

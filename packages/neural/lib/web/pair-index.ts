@@ -6,8 +6,7 @@
  */
 
 import { detectLocale } from "@mailwoman/locale-hint"
-import { computeQueryShape, type QueryShape } from "@mailwoman/postcode/recognizer/query-shape"
-import { QueryShapeGeneration } from "@mailwoman/postcode/recognizer/rule-generation"
+import { type QueryShape, computeQueryShape } from "@mailwoman/postcode/recognizer/query-shape"
 
 import { PairIndexLookup } from "#pair/index/resolver"
 import type { PlacetypePairPriorOpts } from "#placetype/pair-prior"
@@ -67,12 +66,8 @@ export async function loadPairIndexes(urls: readonly string[], fetchImpl: typeof
  * place-name dictionaries, so "10 Downing St, London SW1A 2AA" detects `gb` while a bare
  * "Shoreditch London" falls through to the `en-US` fallback and therefore to `us`.
  */
-export function detectPairIndexCountry(
-	text: string,
-	generation: QueryShapeGeneration = QueryShapeGeneration.Legacy,
-	queryShape?: QueryShape
-): string {
-	const shape = queryShape ?? computeQueryShape(text, generation)
+export function detectPairIndexCountry(text: string, queryShape?: QueryShape): string {
+	const shape = queryShape ?? computeQueryShape(text)
 	const hint = detectLocale(shape)
 
 	return resolvePairIndexCountry(hint.locale)
@@ -89,13 +84,11 @@ export function detectPairIndexCountry(
 export function resolvePairIndexForText(
 	pairIndexes: readonly LoadedPairIndex[],
 	text: string,
-	opts?: { country?: string; generation?: QueryShapeGeneration; queryShape?: QueryShape }
+	opts?: { country?: string; queryShape?: QueryShape }
 ): PlacetypePairPriorOpts | null {
 	if (!pairIndexes.length) return null
 
-	const country = opts?.country
-		? resolvePairIndexCountry(opts.country)
-		: detectPairIndexCountry(text, opts?.generation, opts?.queryShape)
+	const country = opts?.country ? resolvePairIndexCountry(opts.country) : detectPairIndexCountry(text, opts?.queryShape)
 
 	const match = pairIndexes.find((index) => index.country === country)
 

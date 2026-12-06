@@ -39,6 +39,7 @@ function queryShapeOf(knownFormats: GeocodeTrace["queryShape"]["knownFormats"] =
 		knownFormats,
 		regionAbbreviations: [],
 		totalLength: TEXT.length,
+		generation: "postal",
 	}
 }
 
@@ -135,9 +136,18 @@ describe("systemRow", () => {
 	it("lists the query-shape known formats when Stage 2 found any", () => {
 		const trace = traceOf()
 
-		trace.queryShape = queryShapeOf([{ format: "us_zip", span: { start: 0, end: 5, body: "97202" }, confidence: 1 }])
+		trace.queryShape = queryShapeOf([
+			{
+				format: "postcode",
+				span: { start: 0, end: 5, body: "97202" },
+				confidence: 1,
+				countries: null,
+				form: "numeric",
+				locale: "en-US",
+			},
+		])
 
-		expect(systemRow(trace)).toContain("format us_zip")
+		expect(systemRow(trace)).toContain("format postcode")
 	})
 })
 

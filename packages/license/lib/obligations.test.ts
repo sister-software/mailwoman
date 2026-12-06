@@ -94,6 +94,26 @@ describe("summarizeLicense", () => {
 
 		expect(poland.recognized).toBe(true)
 		expect(poland.obligations).toEqual([])
+
+		const singapore = summarizeLicense("LicenseRef-Singapore-Open-Data-1.0")
+
+		expect(singapore.recognized).toBe(true)
+		expect(singapore.obligations).toEqual([LicenseObligation.Attribution, LicenseObligation.Indemnity])
+		expect(singapore.obligations).not.toContain(LicenseObligation.ShareAlike)
+		expect(() => assertAdmissibleLicenseExpression("LicenseRef-Singapore-Open-Data-1.0")).not.toThrow()
+
+		const liechtenstein = summarizeLicense("LicenseRef-LI-LLV-OGD-2")
+
+		expect(liechtenstein.recognized).toBe(true)
+
+		expect(liechtenstein.obligations).toEqual([
+			LicenseObligation.Attribution,
+			LicenseObligation.NoticePassThrough,
+			LicenseObligation.UseRestriction,
+		])
+
+		expect(liechtenstein.obligations).not.toContain(LicenseObligation.ShareAlike)
+		expect(() => assertAdmissibleLicenseExpression("LicenseRef-LI-LLV-OGD-2")).not.toThrow()
 	})
 })
 

@@ -57,11 +57,7 @@ describe("observeC4Boundaries", () => {
 
 		expect(available!.delimiterSegmentEdges).toEqual([{ separator: "comma", leftSegmentEnd: 5, rightSegmentStart: 7 }])
 		expect(available!.characterClassChange).toEqual({ from: "alpha", to: "digit" })
-		expect(available!.knownFormatEdges).toEqual([
-			expect.objectContaining({ format: "us_zip", edge: "start" }),
-			expect.objectContaining({ format: "fr_postcode", edge: "start" }),
-			expect.objectContaining({ format: "de_postcode", edge: "start" }),
-		])
+		expect(available!.knownFormatEdges).toEqual([expect.objectContaining({ format: "postcode", edge: "start" })])
 		expect(available!.registryFSTEdges).toEqual([expect.objectContaining({ edge: "end" })])
 		expect(available!.streetAffixEdges).toEqual([])
 		expect(unavailable!.registryFSTEdges).toBeNull()

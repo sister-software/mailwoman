@@ -183,16 +183,15 @@ describe("runCascade (shared resolveTree over the candidate lookup)", () => {
 describe("runClassifyStage query-shape deduplication", () => {
 	test("threads a single QueryShape through script routing, pair-index selection, and runPipeline", async () => {
 		const { computeQueryShape } = await import("@mailwoman/postcode/recognizer/query-shape")
-		const { QueryShapeGeneration } = await import("@mailwoman/postcode/recognizer/rule-generation")
 		const { scriptFamilyForText } = await import("@mailwoman/neural/classifier/script-router")
 		const { PairIndexLookup } = await import("@mailwoman/neural/pair/index/resolver")
 		const { resolvePairIndexForText } = await import("@mailwoman/neural/web/pair-index")
 		const { runClassifyStage } = await import("#browser-runtime/classify")
 
 		const input = "10 Downing Street, London SW1A 2AA"
-		const precomputed = computeQueryShape(input, QueryShapeGeneration.Legacy)
+		const precomputed = computeQueryShape(input)
 
-		expect(scriptFamilyForText(input, QueryShapeGeneration.Legacy, precomputed)).toBeNull()
+		expect(scriptFamilyForText(input, precomputed)).toBeNull()
 
 		let receivedShapeInPairSelector: unknown = null
 		let receivedShapeInClassifier: unknown = null
@@ -205,7 +204,6 @@ describe("runClassifyStage query-shape deduplication", () => {
 			return (
 				resolvePairIndexForText([{ url: "pair-gb.bin", country: "gb", resolver: pairResolver }], text, {
 					country: opts?.country,
-					generation: QueryShapeGeneration.Legacy,
 					queryShape: opts?.queryShape as typeof precomputed | undefined,
 				}) ?? undefined
 			)

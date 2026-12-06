@@ -12,7 +12,7 @@
 //! {
 //!   "format": "mailwoman.recognizer.family-definition",
 //!   "version": 1,
-//!   "family": "postcode_legacy",
+//!   "family": "postal",
 //!   "generator": "node packages/postcode/tools/generate.run.ts",
 //!   "fields": { "reader": "knownFormats", "type": "Fields", "from": "./fields.generated.ts" },
 //!   "metadata": { "poBox": { "format": "po_box" } },

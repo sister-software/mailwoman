@@ -92,6 +92,7 @@
 		"route": {
 			"required": true
 		},
+		"query_shape": "postal",
 		"locality_surface": {
 			"required": true,
 			"feature_dim": 2,

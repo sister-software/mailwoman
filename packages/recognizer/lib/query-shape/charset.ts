@@ -22,7 +22,7 @@
 
 import type { BCP47 } from "@mailwoman/registry/types"
 
-import type { TokenCharacterClass, TokenClass } from "#types"
+import type { TokenCharacterClass } from "#types"
 
 /**
  * The character class of a single codepoint.
@@ -409,44 +409,4 @@ export function classifyToken(text: string): TokenCharacterClass {
 	if (hasPunct) return "punct"
 
 	return "mixed"
-}
-
-/**
- * Returns the script of the tokens that overlap the half-open range `[start, end)`.
- *
- * A part of an address can use a different script from the whole.
- * In `逊克二分场四队, heilongjiang, china`, the whole string is mostly `Latn`, but the first segment is `Hani`.
- *
- * Each token counts by its length in UTF-16 code units, so one long token can outweigh several short ones.
- * `Zyyy` tokens are skipped.
- * A range with only such tokens returns `Zyyy`.
- *
- * The offsets index the same text as `TokenClass.span`.
- */
-export function scriptForRange(
-	tokens: ReadonlyArray<Pick<TokenClass, "span" | "script">>,
-	start: number,
-	end: number
-): BCP47.ScriptCode {
-	const weights = new Map<BCP47.ScriptCode, number>()
-
-	for (const token of tokens) {
-		if (token.span.end <= start || token.span.start >= end) continue
-
-		if ((token.script as string) === "Zyyy") continue
-
-		weights.set(token.script, (weights.get(token.script) ?? 0) + (token.span.end - token.span.start))
-	}
-
-	let best = asScript("Zyyy")
-	let bestWeight = 0
-
-	for (const [script, weight] of weights) {
-		if (weight > bestWeight) {
-			best = script
-			bestWeight = weight
-		}
-	}
-
-	return best
 }

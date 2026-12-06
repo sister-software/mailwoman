@@ -16,7 +16,6 @@ let capturedConfig: Record<string, unknown> | null = null
 vi.mock("#classifier", async (importOriginal) => ({
 	...(await importOriginal<typeof import("#classifier")>()),
 	NeuralAddressClassifier: class {
-		queryShapeGeneration = "legacy"
 		constructor(cfg: Record<string, unknown>) {
 			capturedConfig = cfg
 		}

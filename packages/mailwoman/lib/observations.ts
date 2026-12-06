@@ -91,6 +91,10 @@ export {
 
 export type { LayerDesignationRoutes } from "#observations/observation-marker"
 
+export type { QueryIntentRoute, QueryIntentRouteOptions } from "#observations/intent-route"
+
+export { createQueryIntentRoute } from "#observations/intent-route"
+
 export type {
 	SemanticObservation,
 	SemanticObservationRoute,

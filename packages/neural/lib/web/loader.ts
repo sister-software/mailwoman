@@ -687,8 +687,7 @@ export async function loadNeuralClassifierFromURLs(opts: LoadFromURLsOptions): P
 		labels,
 		modelVersion,
 		pairIndexes,
-		selectPairIndexForText: (text, selectOpts) =>
-			resolvePairIndexForText(pairIndexes, text, { generation: classifier.queryShapeGeneration, ...selectOpts }),
+		selectPairIndexForText: (text, selectOpts) => resolvePairIndexForText(pairIndexes, text, selectOpts),
 		...(anchorRegions ? { anchorRegions } : {}),
 
 		release: () => runner.release(),

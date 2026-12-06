@@ -4,12 +4,8 @@
 import type { BCP47 } from "@mailwoman/registry/types"
 import { describe, expect, it } from "vitest"
 
-import { createRecognizer } from "#index"
-import { classifyCodepoint, classifyToken, classifyTokenScript, scriptForRange } from "#query-shape/charset"
-import { structure } from "#structure"
+import { classifyCodepoint, classifyToken, classifyTokenScript } from "#query-shape/charset"
 import { readFrozenFixture } from "#tools/frozen"
-
-const recognizer = createRecognizer([structure])
 
 describe("classifyCodepoint", () => {
 	it("recognizes ASCII digits and letters", () => {
@@ -142,34 +138,6 @@ describe("classifyTokenScript", () => {
 
 	it("says Zzzz for a script it has no ranges for", () => {
 		expect(classifyTokenScript(String.fromCodePoint(0x09_17))).toBe("Zzzz")
-	})
-})
-
-describe("scriptForRange", () => {
-	const CHINESE_UNIT = "逊克二分场四队, HEILONGJIANG, CHINA"
-
-	it("answers per segment, which is not what the whole string answers", () => {
-		const { fields } = recognizer.recognize(CHINESE_UNIT)
-
-		expect(fields.scripts[0]!.script).toBe("Latn")
-
-		expect(
-			fields.segments.map((segment) => scriptForRange(fields.tokenClasses, segment.span.start, segment.span.end))
-		).toEqual(["Hani", "Latn", "Latn"])
-	})
-
-	it("weighs by code units, so one long run is not outvoted by several short ones", () => {
-		const { fields } = recognizer.recognize(CHINESE_UNIT)
-
-		expect(scriptForRange(fields.tokenClasses, 0, CHINESE_UNIT.length)).toBe("Latn")
-		expect(scriptForRange(fields.tokenClasses, 0, 7)).toBe("Hani")
-	})
-
-	it("abstains on a range carrying no script, rather than borrowing a neighbor's", () => {
-		const { fields } = recognizer.recognize("東京都千代田区丸の内1-9-1")
-		const houseNumber = fields.tokenClasses.at(-1)!.span
-
-		expect(scriptForRange(fields.tokenClasses, houseNumber.start, houseNumber.end)).toBe("Zyyy")
 	})
 })
 

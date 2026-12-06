@@ -187,8 +187,19 @@ export interface OvertureAddressLevelsProjection {
  *   Level 2 is the municipality.
  * - `BR`: `[uf, município]` (2 levels).
  *   Level 2 is the municipality.
- * - `JP`: `[prefecture, municipality]` (2 levels, 0 postcodes).
+ * - `JP`: `[prefecture, municipality]` (2 levels, 0 postcodes, block-level `街区レベル`).
  *   The projection joins levels 1 and 2 to match the prefecture + municipality prefix.
+ * - `LU`: `[locality]` (1 level).
+ *   Level 1 is the locality.
+ * - `LV`: `[municipality_or_city, town_or_parish, village]`
+ *   (3 levels, trailing levels NULL for state cities and towns).
+ *   Level 3 falls back to level 2 and then level 1 to project the finest populated locality.
+ * - `SI`: `[statistična regija, občina, naselje]` (3 levels).
+ *   Level 3 (`naselje`) is the settlement name, falling back to level 2 (`občina`).
+ * - `SG`: `["Singapore"]` (1 level).
+ *   Level 1 is the city-state locality.
+ * - `LI`: `[locality]` (1 level).
+ *   Level 1 is the municipality or village locality.
  */
 // country-branch: Overture publishes each national register's own `address_levels` depth
 // and order without level-type metadata.
@@ -266,6 +277,27 @@ const OVERTURE_ADDRESS_LEVELS_PROJECTIONS: Readonly<Record<string, OvertureAddre
 	JP: {
 		localitySQL:
 			"nullif(concat(coalesce(trim(address_levels[1].value), ''), coalesce(trim(address_levels[2].value), '')), '')",
+		adminCodeSQL: "CAST(NULL AS VARCHAR)",
+	},
+	LU: {
+		localitySQL: "nullif(trim(address_levels[1].value), '')",
+		adminCodeSQL: "CAST(NULL AS VARCHAR)",
+	},
+	LV: {
+		localitySQL:
+			"coalesce(nullif(trim(address_levels[3].value), ''), nullif(trim(address_levels[2].value), ''), nullif(trim(address_levels[1].value), ''))",
+		adminCodeSQL: "CAST(NULL AS VARCHAR)",
+	},
+	SI: {
+		localitySQL: "coalesce(nullif(trim(address_levels[3].value), ''), nullif(trim(address_levels[2].value), ''))",
+		adminCodeSQL: "CAST(NULL AS VARCHAR)",
+	},
+	SG: {
+		localitySQL: "nullif(trim(address_levels[1].value), '')",
+		adminCodeSQL: "CAST(NULL AS VARCHAR)",
+	},
+	LI: {
+		localitySQL: "nullif(trim(address_levels[1].value), '')",
 		adminCodeSQL: "CAST(NULL AS VARCHAR)",
 	},
 }

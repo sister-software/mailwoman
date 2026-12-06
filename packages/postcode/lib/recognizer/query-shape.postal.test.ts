@@ -2,10 +2,8 @@
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
 /**
- *   The `postal` generation of `computeQueryShape`, one test for each of the eleven behaviors
- *   of the legacy generation that the generation changes, and for the postcode hits.
- *
- *   Each test states the legacy answer beside the new one, so the change stays visible.
+ * The postal query-shape rules of `computeQueryShape`: postcode hits,
+ * Unicode script coverage, and edge behaviors.
  */
 
 import { hasCountry } from "@mailwoman/codex/country/sets"
@@ -13,13 +11,15 @@ import { describe, expect, it } from "vitest"
 
 import { computeQueryShape } from "#recognizer/query-shape"
 
-const postal = (text: string) => computeQueryShape(text, "postal")
-const legacy = (text: string) => computeQueryShape(text, "legacy")
+const postal = (text: string) => computeQueryShape(text)
 
-describe("the postcode hits of the postal generation", () => {
-	it("records its generation on the shape", () => {
+describe("the postcode hits of computeQueryShape", () => {
+	it("records the postal generation on the shape", () => {
 		expect(postal("x").generation).toBe("postal")
-		expect(legacy("x").generation).toBeUndefined()
+	})
+
+	it("reads a normalized input's normalized text", () => {
+		expect(computeQueryShape({ raw: "x", normalized: "SW1A 1AA" })).toEqual(computeQueryShape("SW1A 1AA"))
 	})
 
 	it("reports a postcode hit with the accepting countries, the form and the locale of the most populous one", () => {
@@ -58,10 +58,8 @@ describe("the postcode hits of the postal generation", () => {
 	})
 })
 
-describe("the eleven behaviors", () => {
-	it("1: reports Greek as alpha, where the legacy generation reported alphanumeric and the script Zzzz", () => {
-		expect(legacy("Αθήνα").characterClass).toBe("alphanumeric")
-		expect(legacy("Αθήνα").tokenClasses[0]!.script).toBe("Zzzz")
+describe("the specified structural behaviors", () => {
+	it("1: reports Greek as alpha with script Grek", () => {
 		expect(postal("Αθήνα").characterClass).toBe("alpha")
 		expect(postal("Αθήνα").tokenClasses[0]).toMatchObject({ class: "alpha", script: "Grek" })
 	})
@@ -72,8 +70,7 @@ describe("the eleven behaviors", () => {
 		expect(postal("गांधी मार्ग").scripts[0]!.script).toBe("Deva")
 	})
 
-	it("2: reports 123-4567 as a digit form that two countries accept, not as a Japanese code at 0.95", () => {
-		expect(legacy("123-4567").knownFormats[0]).toMatchObject({ format: "jp_postcode", confidence: 0.95 })
+	it("2: reports 123-4567 as a digit form that two countries accept, below 0.9 confidence", () => {
 		expect(postal("123-4567").knownFormats[0]).toMatchObject({ format: "postcode", form: "numeric" })
 		expect(postal("123-4567").knownFormats[0]!.confidence).toBeLessThan(0.9)
 	})
@@ -85,16 +82,11 @@ describe("the eleven behaviors", () => {
 	})
 
 	it("3: reports no two-token postcode across a comma", () => {
-		expect(legacy("Box 1012, LG").knownFormats.map(({ format }) => format)).toContain("nl_postcode")
 		expect(postal("Box 1012, LG").knownFormats.some(({ span }) => span.body.includes(","))).toBe(false)
 	})
 
 	it("4: a zero-width space neither blocks a postcode nor sets the script", () => {
-		const legacyShape = legacy("​12345")
 		const shape = postal("​12345")
-
-		expect(legacyShape.tokenClasses[0]!.script).toBe("Zzzz")
-		expect(legacyShape.knownFormats).toEqual([])
 
 		expect(shape.tokenClasses[0]).toMatchObject({
 			class: "digit",
@@ -105,15 +97,12 @@ describe("the eleven behaviors", () => {
 		expect(shape.knownFormats[0]!.span).toMatchObject({ start: 1, end: 6 })
 	})
 
-	it("5: reads fullwidth Latin letters as Latin and alpha, not as cjk", () => {
-		expect(legacy("ＡＢＣ １２３").characterClass).toBe("cjk")
+	it("5: reads fullwidth Latin letters as Latin and alpha", () => {
 		expect(postal("ＡＢＣ １２３").characterClass).toBe("alphanumeric")
 		expect(postal("ＡＢＣ １２３").scripts[0]!.script).toBe("Latn")
 	})
 
 	it("6: reports every PO box", () => {
-		expect(legacy("PO Box 5, BP 7").knownFormats.filter(({ format }) => format === "po_box")).toHaveLength(1)
-
 		expect(
 			postal("PO Box 5, BP 7")
 				.knownFormats.filter(({ format }) => format === "po_box")
@@ -122,7 +111,6 @@ describe("the eleven behaviors", () => {
 	})
 
 	it("7: ranks equal scripts by the earlier start, in the token and in the text", () => {
-		// The legacy token rule gave a tie to the script seen first, and the legacy text ranking gave it to the code.
 		expect(postal("北a").tokenClasses[0]!.script).toBe("Hani")
 		expect(postal("a北").tokenClasses[0]!.script).toBe("Latn")
 		expect(postal("北a").scripts.map(({ script }) => script)).toEqual(["Hani", "Latn"])
@@ -130,7 +118,6 @@ describe("the eleven behaviors", () => {
 	})
 
 	it("7: a tie that starts together goes to the longer run, then to the code", () => {
-		// `ａ` and `я` start at different offsets, so build a tie of two scripts that each hold one run of the same length.
 		expect(postal("я a").scripts.map(({ script }) => script)).toEqual(["Cyrl", "Latn"])
 		expect(postal("a я").scripts.map(({ script }) => script)).toEqual(["Latn", "Cyrl"])
 	})
@@ -138,7 +125,7 @@ describe("the eleven behaviors", () => {
 	it("8: reports a region abbreviation that a table holds, in any segment, with its countries", () => {
 		const first = postal("NY 10118")
 		const later = postal("Albany, NY 10118")
-		const countries = (text: string) => postal(text).regionAbbreviations[0]!.countries!
+		const countries = (text: string) => postal(text).regionAbbreviations[0]!.countries
 
 		expect(first.regionAbbreviations).toHaveLength(1)
 		expect(later.regionAbbreviations).toHaveLength(1)
@@ -148,7 +135,6 @@ describe("the eleven behaviors", () => {
 	})
 
 	it("8: reports no abbreviation for two capitals that no table holds", () => {
-		expect(legacy("Main St, NW, Washington").regionAbbreviations).toHaveLength(1)
 		expect(postal("Main St, NW, Washington").regionAbbreviations).toEqual([])
 	})
 
@@ -156,11 +142,6 @@ describe("the eleven behaviors", () => {
 		const shape = postal("68161")
 
 		expect(shape.knownFormats[0]!.span).not.toBe(shape.tokenClasses[0]!.span)
-		const old = legacy("68161")
-
-		// The reader the swap installed builds a fresh span for each hit in both generations,
-		// so the shared object of the original classifier is already gone from the legacy generation.
-		expect(old.knownFormats[0]!.span).not.toBe(old.tokenClasses[0]!.span)
 	})
 
 	it("9: a write through one span leaves the others unchanged", () => {
@@ -177,7 +158,6 @@ describe("the eleven behaviors", () => {
 	it("11: a region abbreviation holds a span of offsets", () => {
 		const [abbreviation] = postal("Albany, NY").regionAbbreviations
 
-		expect(legacy("Albany, NY").regionAbbreviations[0]!.span).toBe("NY")
 		expect(abbreviation!.span).toEqual({ start: 8, end: 10, body: "NY" })
 	})
 })

@@ -118,6 +118,32 @@ describe("OpenAddresses address records", () => {
 			"locality:written:CITY OF WAUWATOSA",
 			"locality:bare:WAUWATOSA",
 		])
+
+		const townOfMadison = openAddressesAddressRecord(
+			{
+				lon: "-89.3842",
+				lat: "43.0445",
+				number: "2120",
+				street: "Fish Hatchery Rd",
+				city: "Town of Madison",
+				district: "Dane",
+				region: "WI",
+				postcode: "53713",
+				hash: "d1b2c3d4e5f60718",
+			},
+			"us/wi/statewide",
+			US,
+			undefined,
+			(_country, postcode) => (postcode === "53713" ? "Fitchburg" : null)
+		)
+
+		expect(townOfMadison?.names.map(({ level, form, value }) => `${level}:${form}:${value}`)).toEqual([
+			"region:written:WI",
+			"subregion:written:Dane",
+			"locality:written:Town of Madison",
+			"locality:bare:Madison",
+			"locality:postal:Fitchburg",
+		])
 	})
 
 	it("derives no bare form outside a country with legal-form words, and digests a row without an id", () => {

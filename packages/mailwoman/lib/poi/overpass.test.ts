@@ -84,6 +84,29 @@ describe("emitOverpassQL", () => {
 		expect(ql).toContain(String.raw`nwr["name"~"St\\. Mary's Hospital \\(Main\\)",i]`)
 	})
 
+	it("emits distinct OverpassQL tags for station_exit, motorway_junction, and their union", () => {
+		const stationQL = emitOverpassQL(
+			{ subject: { kind: "category", categoryIDs: ["station_exit"] }, anchor: null },
+			{ osmTags: ["railway=subway_entrance"] }
+		)
+
+		expect(stationQL).toContain('nwr["railway"="subway_entrance"];')
+
+		const junctionQL = emitOverpassQL(
+			{ subject: { kind: "category", categoryIDs: ["motorway_junction"] }, anchor: null },
+			{ osmTags: ["highway=motorway_junction"] }
+		)
+
+		expect(junctionQL).toContain('nwr["highway"="motorway_junction"];')
+
+		const unionQL = emitOverpassQL(
+			{ subject: { kind: "category", categoryIDs: ["station_exit", "motorway_junction"] }, anchor: null },
+			{ osmTags: ["railway=subway_entrance", "highway=motorway_junction"] }
+		)
+
+		expect(unionQL).toContain('(nwr["railway"="subway_entrance"];nwr["highway"="motorway_junction"];);')
+	})
+
 	it("throws on a malformed osmTag", () => {
 		const intent = category()
 		expect(() => emitOverpassQL(intent, { osmTags: ["amenity"] })).toThrow(/malformed osmTag/)

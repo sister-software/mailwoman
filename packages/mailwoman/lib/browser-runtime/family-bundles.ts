@@ -12,7 +12,6 @@
 
 import { scriptFamilyForText } from "@mailwoman/neural/classifier/script-router"
 import type { QueryShape } from "@mailwoman/postcode/recognizer/query-shape"
-import type { QueryShapeGeneration } from "@mailwoman/postcode/recognizer/rule-generation"
 import { Service } from "async-init"
 
 import { DEFAULT_LOCALE } from "#browser-runtime/classify"
@@ -87,8 +86,8 @@ export class FamilyBundles<TAssets> {
 	/**
 	 * The family whose bundle reads `input`, or null when the base release reads it.
 	 */
-	familyFor(input: string, opts?: { generation?: QueryShapeGeneration; queryShape?: QueryShape }): string | null {
-		const family = scriptFamilyForText(input, opts?.generation, opts?.queryShape)
+	familyFor(input: string, opts?: { queryShape?: QueryShape }): string | null {
+		const family = scriptFamilyForText(input, opts?.queryShape)
 
 		return family && family !== this.#baseFamily ? family : null
 	}
@@ -126,10 +125,7 @@ export class FamilyBundles<TAssets> {
 	 * The bundle that reads `input`, or null when the base release reads it
 	 * or its family has no published release.
 	 */
-	async forInput(
-		input: string,
-		opts?: { generation?: QueryShapeGeneration; queryShape?: QueryShape }
-	): Promise<TAssets | null> {
+	async forInput(input: string, opts?: { queryShape?: QueryShape }): Promise<TAssets | null> {
 		const family = this.familyFor(input, opts)
 
 		return family ? this.ensure(family) : null

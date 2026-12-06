@@ -12,7 +12,7 @@ owner: engineering
 
 The postcode syntax of every country, grouped into shapes that share a language.
 
-The family has 98 shapes. Its IR hash is `ee69a384964adaf15ee1fdd7a223c15bb5593bf8d5ae2738448da9e80adfa614`. It is built from `packages/postcode/data/ir/postal.json`. [The index](../recognizer-shapes.mdx) explains each field.
+The family has 99 shapes. Its IR hash is `00a073b926de5a29a1a44b2afdb95c7053dc86e6defce3db21e70ce2f086611a`. It is built from `packages/postcode/data/ir/postal.json`. [The index](../recognizer-shapes.mdx) explains each field.
 
 ## `postal.ac`
 
@@ -1439,7 +1439,7 @@ Overlaps declared (8). Each witness is the shortest string that both shapes acce
 Grammar:
 
 ```text
-/(?i:(?:LV-[0-9]{4}))/
+/(?i:(?:LV-[0-9]{4})|(?:LV[–—][0-9]{4}))/
 ```
 
 The shape declares no captures.
@@ -2716,7 +2716,7 @@ Overlaps declared (13). Each witness is the shortest string that both shapes acc
 Grammar:
 
 ```text
-/[\x{41}\x{61}][\x{58}\x{78}][\x{2d}][\x{9}-\x{d}\x{20}\x{a0}\x{1680}\x{2000}-\x{200a}\x{2028}-\x{2029}\x{202f}\x{205f}\x{3000}\x{feff}]*(?:(?i:(?:22[0-9]{3})))/
+/[\x{41}\x{61}][\x{58}\x{78}][\x{2d}\x{2013}-\x{2014}][\x{9}-\x{d}\x{20}\x{a0}\x{1680}\x{2000}-\x{200a}\x{2028}-\x{2029}\x{202f}\x{205f}\x{3000}\x{feff}]*(?:(?i:(?:22[0-9]{3})))/
 ```
 
 The shape declares no captures.
@@ -2758,7 +2758,26 @@ Overlaps declared (1). Each witness is the shortest string that both shapes acce
 Grammar:
 
 ```text
-/[\x{43}\x{63}][\x{48}\x{68}][\x{2d}][\x{9}-\x{d}\x{20}\x{a0}\x{1680}\x{2000}-\x{200a}\x{2028}-\x{2029}\x{202f}\x{205f}\x{3000}\x{feff}]*(?:(?i:(?:[0-9]{4})))/
+/[\x{43}\x{63}][\x{48}\x{68}][\x{2d}\x{2013}-\x{2014}][\x{9}-\x{d}\x{20}\x{a0}\x{1680}\x{2000}-\x{200a}\x{2028}-\x{2029}\x{202f}\x{205f}\x{3000}\x{feff}]*(?:(?i:(?:[0-9]{4})))/
+```
+
+The shape declares no captures.
+
+No other shape accepts a string this shape accepts.
+
+## `printed.cy`
+
+| Field       | Value                                                       |
+| ----------- | ----------------------------------------------------------- |
+| Scope       | Whole input or embedded                                     |
+| Boundary    | A letter or a digit can't touch an embedded match (`alnum`) |
+| Validator   | None, a shape-only recognition                              |
+| Declared at | `postal.definition.json:1883`                               |
+
+Grammar:
+
+```text
+/[\x{43}\x{63}][\x{59}\x{79}][\x{2d}\x{2013}-\x{2014}][\x{9}-\x{d}\x{20}\x{a0}\x{1680}\x{2000}-\x{200a}\x{2028}-\x{2029}\x{202f}\x{205f}\x{3000}\x{feff}]*(?:(?i:(?:[0-9]{4})))/
 ```
 
 The shape declares no captures.
@@ -2772,12 +2791,12 @@ No other shape accepts a string this shape accepts.
 | Scope       | Whole input or embedded                                     |
 | Boundary    | A letter or a digit can't touch an embedded match (`alnum`) |
 | Validator   | None, a shape-only recognition                              |
-| Declared at | `postal.definition.json:1883`                               |
+| Declared at | `postal.definition.json:1898`                               |
 
 Grammar:
 
 ```text
-/[\x{46}\x{66}][\x{49}\x{69}\x{131}][\x{2d}][\x{9}-\x{d}\x{20}\x{a0}\x{1680}\x{2000}-\x{200a}\x{2028}-\x{2029}\x{202f}\x{205f}\x{3000}\x{feff}]*(?:(?i:(?:[0-9]{5})))/
+/[\x{46}\x{66}][\x{49}\x{69}\x{131}][\x{2d}\x{2013}-\x{2014}][\x{9}-\x{d}\x{20}\x{a0}\x{1680}\x{2000}-\x{200a}\x{2028}-\x{2029}\x{202f}\x{205f}\x{3000}\x{feff}]*(?:(?i:(?:[0-9]{5})))/
 ```
 
 The shape declares no captures.
@@ -2791,7 +2810,7 @@ No other shape accepts a string this shape accepts.
 | Scope       | Whole input or embedded                                     |
 | Boundary    | A letter or a digit can't touch an embedded match (`alnum`) |
 | Validator   | None, a shape-only recognition                              |
-| Declared at | `postal.definition.json:1898`                               |
+| Declared at | `postal.definition.json:1913`                               |
 
 Grammar:
 
@@ -2810,12 +2829,12 @@ No other shape accepts a string this shape accepts.
 | Scope       | Whole input or embedded                                     |
 | Boundary    | A letter or a digit can't touch an embedded match (`alnum`) |
 | Validator   | None, a shape-only recognition                              |
-| Declared at | `postal.definition.json:1913`                               |
+| Declared at | `postal.definition.json:1928`                               |
 
 Grammar:
 
 ```text
-/[\x{48}\x{68}][\x{52}\x{72}][\x{2d}][\x{9}-\x{d}\x{20}\x{a0}\x{1680}\x{2000}-\x{200a}\x{2028}-\x{2029}\x{202f}\x{205f}\x{3000}\x{feff}]*(?:(?i:(?:[0-9]{5})))/
+/[\x{48}\x{68}][\x{52}\x{72}][\x{2d}\x{2013}-\x{2014}][\x{9}-\x{d}\x{20}\x{a0}\x{1680}\x{2000}-\x{200a}\x{2028}-\x{2029}\x{202f}\x{205f}\x{3000}\x{feff}]*(?:(?i:(?:[0-9]{5})))/
 ```
 
 The shape declares no captures.
@@ -2829,7 +2848,7 @@ No other shape accepts a string this shape accepts.
 | Scope       | Whole input or embedded                                     |
 | Boundary    | A letter or a digit can't touch an embedded match (`alnum`) |
 | Validator   | None, a shape-only recognition                              |
-| Declared at | `postal.definition.json:1928`                               |
+| Declared at | `postal.definition.json:1943`                               |
 
 Grammar:
 
@@ -2852,7 +2871,7 @@ Overlaps declared (1). Each witness is the shortest string that both shapes acce
 | Scope       | Whole input or embedded                                     |
 | Boundary    | A letter or a digit can't touch an embedded match (`alnum`) |
 | Validator   | None, a shape-only recognition                              |
-| Declared at | `postal.definition.json:1943`                               |
+| Declared at | `postal.definition.json:1958`                               |
 
 Grammar:
 
@@ -2871,12 +2890,12 @@ No other shape accepts a string this shape accepts.
 | Scope       | Whole input or embedded                                     |
 | Boundary    | A letter or a digit can't touch an embedded match (`alnum`) |
 | Validator   | None, a shape-only recognition                              |
-| Declared at | `postal.definition.json:1958`                               |
+| Declared at | `postal.definition.json:1973`                               |
 
 Grammar:
 
 ```text
-/[\x{46}\x{66}][\x{4c}\x{6c}][\x{2d}][\x{9}-\x{d}\x{20}\x{a0}\x{1680}\x{2000}-\x{200a}\x{2028}-\x{2029}\x{202f}\x{205f}\x{3000}\x{feff}]*(?:(?i:(?:948[5-9]|949[0-8])))/
+/[\x{46}\x{66}][\x{4c}\x{6c}][\x{2d}\x{2013}-\x{2014}][\x{9}-\x{d}\x{20}\x{a0}\x{1680}\x{2000}-\x{200a}\x{2028}-\x{2029}\x{202f}\x{205f}\x{3000}\x{feff}]*(?:(?i:(?:948[5-9]|949[0-8])))/
 ```
 
 The shape declares no captures.
@@ -2890,12 +2909,12 @@ No other shape accepts a string this shape accepts.
 | Scope       | Whole input or embedded                                     |
 | Boundary    | A letter or a digit can't touch an embedded match (`alnum`) |
 | Validator   | None, a shape-only recognition                              |
-| Declared at | `postal.definition.json:1973`                               |
+| Declared at | `postal.definition.json:1988`                               |
 
 Grammar:
 
 ```text
-/[\x{4c}\x{6c}][\x{54}\x{74}][\x{2d}][\x{9}-\x{d}\x{20}\x{a0}\x{1680}\x{2000}-\x{200a}\x{2028}-\x{2029}\x{202f}\x{205f}\x{3000}\x{feff}]*(?:(?i:(?:[0-9]{5})))/
+/[\x{4c}\x{6c}][\x{54}\x{74}][\x{2d}\x{2013}-\x{2014}][\x{9}-\x{d}\x{20}\x{a0}\x{1680}\x{2000}-\x{200a}\x{2028}-\x{2029}\x{202f}\x{205f}\x{3000}\x{feff}]*(?:(?i:(?:[0-9]{5})))/
 ```
 
 The shape declares no captures.
@@ -2909,12 +2928,12 @@ No other shape accepts a string this shape accepts.
 | Scope       | Whole input or embedded                                     |
 | Boundary    | A letter or a digit can't touch an embedded match (`alnum`) |
 | Validator   | None, a shape-only recognition                              |
-| Declared at | `postal.definition.json:1988`                               |
+| Declared at | `postal.definition.json:2003`                               |
 
 Grammar:
 
 ```text
-/[\x{4c}\x{6c}][\x{2d}][\x{9}-\x{d}\x{20}\x{a0}\x{1680}\x{2000}-\x{200a}\x{2028}-\x{2029}\x{202f}\x{205f}\x{3000}\x{feff}]*(?:(?i:(?:[0-9]{4})))/
+/[\x{4c}\x{6c}][\x{2d}\x{2013}-\x{2014}][\x{9}-\x{d}\x{20}\x{a0}\x{1680}\x{2000}-\x{200a}\x{2028}-\x{2029}\x{202f}\x{205f}\x{3000}\x{feff}]*(?:(?i:(?:[0-9]{4})))/
 ```
 
 The shape declares no captures.
@@ -2928,12 +2947,12 @@ No other shape accepts a string this shape accepts.
 | Scope       | Whole input or embedded                                     |
 | Boundary    | A letter or a digit can't touch an embedded match (`alnum`) |
 | Validator   | None, a shape-only recognition                              |
-| Declared at | `postal.definition.json:2003`                               |
+| Declared at | `postal.definition.json:2018`                               |
 
 Grammar:
 
 ```text
-/[\x{4d}\x{6d}][\x{43}\x{63}][\x{2d}][\x{9}-\x{d}\x{20}\x{a0}\x{1680}\x{2000}-\x{200a}\x{2028}-\x{2029}\x{202f}\x{205f}\x{3000}\x{feff}]*(?:(?i:(?:980[0-9]{2})))/
+/[\x{4d}\x{6d}][\x{43}\x{63}][\x{2d}\x{2013}-\x{2014}][\x{9}-\x{d}\x{20}\x{a0}\x{1680}\x{2000}-\x{200a}\x{2028}-\x{2029}\x{202f}\x{205f}\x{3000}\x{feff}]*(?:(?i:(?:980[0-9]{2})))/
 ```
 
 The shape declares no captures.
@@ -2947,12 +2966,12 @@ No other shape accepts a string this shape accepts.
 | Scope       | Whole input or embedded                                     |
 | Boundary    | A letter or a digit can't touch an embedded match (`alnum`) |
 | Validator   | None, a shape-only recognition                              |
-| Declared at | `postal.definition.json:2018`                               |
+| Declared at | `postal.definition.json:2033`                               |
 
 Grammar:
 
 ```text
-/[\x{4d}\x{6d}][\x{44}\x{64}][\x{2d}][\x{9}-\x{d}\x{20}\x{a0}\x{1680}\x{2000}-\x{200a}\x{2028}-\x{2029}\x{202f}\x{205f}\x{3000}\x{feff}]*(?:(?i:(?:[0-9]{4})))/
+/[\x{4d}\x{6d}][\x{44}\x{64}][\x{2d}\x{2013}-\x{2014}][\x{9}-\x{d}\x{20}\x{a0}\x{1680}\x{2000}-\x{200a}\x{2028}-\x{2029}\x{202f}\x{205f}\x{3000}\x{feff}]*(?:(?i:(?:[0-9]{4})))/
 ```
 
 The shape declares no captures.
@@ -2966,12 +2985,12 @@ No other shape accepts a string this shape accepts.
 | Scope       | Whole input or embedded                                     |
 | Boundary    | A letter or a digit can't touch an embedded match (`alnum`) |
 | Validator   | None, a shape-only recognition                              |
-| Declared at | `postal.definition.json:2033`                               |
+| Declared at | `postal.definition.json:2048`                               |
 
 Grammar:
 
 ```text
-/[\x{53}\x{73}\x{17f}][\x{45}\x{65}][\x{2d}][\x{9}-\x{d}\x{20}\x{a0}\x{1680}\x{2000}-\x{200a}\x{2028}-\x{2029}\x{202f}\x{205f}\x{3000}\x{feff}]*(?:(?i:(?:[0-9]{3}[\x{9}-\x{d}\x{20}\x{a0}\x{1680}\x{2000}-\x{200a}\x{2028}-\x{2029}\x{202f}\x{205f}\x{3000}\x{feff}]*[0-9]{2})))/
+/[\x{53}\x{73}\x{17f}][\x{45}\x{65}][\x{2d}\x{2013}-\x{2014}][\x{9}-\x{d}\x{20}\x{a0}\x{1680}\x{2000}-\x{200a}\x{2028}-\x{2029}\x{202f}\x{205f}\x{3000}\x{feff}]*(?:(?i:(?:[0-9]{3}[\x{9}-\x{d}\x{20}\x{a0}\x{1680}\x{2000}-\x{200a}\x{2028}-\x{2029}\x{202f}\x{205f}\x{3000}\x{feff}]*[0-9]{2})))/
 ```
 
 The shape declares no captures.
@@ -2985,12 +3004,12 @@ No other shape accepts a string this shape accepts.
 | Scope       | Whole input or embedded                                     |
 | Boundary    | A letter or a digit can't touch an embedded match (`alnum`) |
 | Validator   | None, a shape-only recognition                              |
-| Declared at | `postal.definition.json:2048`                               |
+| Declared at | `postal.definition.json:2063`                               |
 
 Grammar:
 
 ```text
-/[\x{53}\x{73}\x{17f}][\x{49}\x{69}\x{131}][\x{2d}][\x{9}-\x{d}\x{20}\x{a0}\x{1680}\x{2000}-\x{200a}\x{2028}-\x{2029}\x{202f}\x{205f}\x{3000}\x{feff}]*(?:(?i:(?:[0-9]{4})))/
+/[\x{53}\x{73}\x{17f}][\x{49}\x{69}\x{131}][\x{2d}\x{2013}-\x{2014}][\x{9}-\x{d}\x{20}\x{a0}\x{1680}\x{2000}-\x{200a}\x{2028}-\x{2029}\x{202f}\x{205f}\x{3000}\x{feff}]*(?:(?i:(?:[0-9]{4})))/
 ```
 
 The shape declares no captures.

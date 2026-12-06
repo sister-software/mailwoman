@@ -9,7 +9,6 @@ import { readLocalBuffer, readLocalJSONFile, readLocalTextFile } from "@mailwoma
 import { pathExists } from "@mailwoman/core/fs/readers/stat"
 import { tryParsingJSON, stringifyJSON } from "@mailwoman/core/values/json"
 import { PostcodeBinaryLookup } from "@mailwoman/postcode/binary-resolver"
-import { QueryShapeGeneration } from "@mailwoman/postcode/recognizer/rule-generation"
 import { type PathBuilderLike, resolvePath } from "path-ts"
 
 import {
@@ -107,15 +106,9 @@ export interface RequiredChannels {
 	 */
 	outcome_hint?: { required: boolean }
 	/**
-	 * The generation of the query-shape rules the model trained beside.
-	 *
-	 * Absent or `legacy` selects the original thirteen postcode patterns,
-	 * ten scripts and accidental behaviors.
-	 * Model 10.8.0 trained with them.
-	 *
-	 * `postal` selects postcode hits from the postal family, every Unicode script and the specified behavior.
+	 * The query-shape generation the model card declares (`"postal"`).
 	 */
-	query_shape?: QueryShapeGeneration
+	query_shape?: "postal"
 }
 
 /**
@@ -384,14 +377,10 @@ export async function readRequiredChannels(
 	// An unknown generation would run the wrong rules without any error, so it throws.
 	const queryShape = obj.query_shape
 
-	if (
-		queryShape !== undefined &&
-		queryShape !== QueryShapeGeneration.Legacy &&
-		queryShape !== QueryShapeGeneration.Postal
-	) {
+	if (queryShape != null && queryShape !== "postal") {
 		throw new Error(
 			`model-card.json at ${modelCardPath} has a malformed \`requires.query_shape\` — ` +
-				`expected "legacy" or "postal", got ${stringifyJSON(queryShape)}.`
+				`expected "postal", got ${stringifyJSON(queryShape)}.`
 		)
 	}
 

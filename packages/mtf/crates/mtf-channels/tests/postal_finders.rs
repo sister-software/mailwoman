@@ -91,14 +91,14 @@ fn candidates_are_the_codes_of_a_line_longest_first() {
 
 #[test]
 fn an_artifact_that_is_not_the_postal_family_is_refused_with_its_path() {
-	let legacy = std::fs::read(path("../../../postcode/data/artifacts/postcode_legacy.rca1")).unwrap();
+	let structure = std::fs::read(path("../../../recognizer/data/artifacts/structure.rca1")).unwrap();
 	let message = refusal(PostalFinders::load(
-		&legacy,
-		"legacy.rca1",
+		&structure,
+		"structure.rca1",
 		&text(DEFINITION),
 		DEFINITION,
 	));
-	assert!(message.contains("legacy.rca1"), "{message}");
+	assert!(message.contains("structure.rca1"), "{message}");
 }
 
 #[test]

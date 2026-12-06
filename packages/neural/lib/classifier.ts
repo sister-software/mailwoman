@@ -28,7 +28,6 @@ import {
 	type WordConsistencySetting,
 } from "@mailwoman/core/pipeline"
 import { normalizeInputCase } from "@mailwoman/normalize/case"
-import { QueryShapeGeneration } from "@mailwoman/postcode/recognizer/rule-generation"
 import type { PathBuilderLike } from "path-ts"
 
 import { anchoredRegionIDs } from "#channels/anchor-inference"
@@ -188,15 +187,6 @@ export class NeuralAddressClassifier {
 		if (this.cfg.byteStem) return "byte-stem"
 
 		return this.cfg.charEncoder ? "char" : "sentencepiece"
-	}
-
-	/**
-	 * The generation of the query-shape rules the model's card declares, `legacy` when it declares none.
-	 *
-	 * Callers pass it to `computeQueryShape`.
-	 */
-	get queryShapeGeneration(): QueryShapeGeneration {
-		return this.cfg.queryShapeGeneration ?? QueryShapeGeneration.Legacy
 	}
 
 	constructor(cfg: NeuralAddressClassifierConfig) {

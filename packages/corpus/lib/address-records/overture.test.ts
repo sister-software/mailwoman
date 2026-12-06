@@ -80,4 +80,95 @@ describe("overtureAddressRecord", () => {
 		expect(overtureAddressRecord({ ...LORIDA, sources: [] }, EN)).toBeNull()
 		expect(overtureAddressRecord({ ...LORIDA, lat: null }, EN)).toBeNull()
 	})
+
+	it("emits seven of ten fixture rows, handles Wisconsin cases, and derives postal city from a postcode lookup", () => {
+		const fixture: OvertureAddressRow[] = [
+			{
+				...LORIDA,
+				id: "wi-1",
+				postcode: "53713",
+				street: "Fish Hatchery Rd",
+				number: "2120",
+				address_levels: [{ value: "WI" }, { value: "Town of Madison" }],
+				postal_city: null,
+			},
+			{
+				...LORIDA,
+				id: "wi-2",
+				postcode: null,
+				street: "Harwood Ave",
+				number: "7720",
+				address_levels: [{ value: "WI" }, { value: "CITY OF WAUWATOSA" }],
+				postal_city: null,
+			},
+			{
+				...LORIDA,
+				id: "wi-3",
+				postcode: "53213",
+				street: "Blanchard St",
+				number: "6840",
+				address_levels: [{ value: "WI" }, { value: "CITY OF WAUWATOSA" }],
+				postal_city: null,
+			},
+			{
+				...LORIDA,
+				id: "wi-4",
+				postcode: "54304",
+				street: "11th Ave",
+				number: "1140",
+				address_levels: [{ value: "WI" }, { value: "Green Bay" }],
+				postal_city: "Green Bay",
+			},
+			{ ...LORIDA, id: "fl-5", postcode: "33857" },
+			{
+				...LORIDA,
+				id: "ca-6",
+				postcode: "95678",
+				street: "Vernon St",
+				number: "100",
+				unit: "Apt 4",
+				address_levels: [{ value: "CA" }, { value: "Roseville" }],
+			},
+			{
+				...LORIDA,
+				id: "ny-7",
+				postcode: "10001",
+				street: "W 34th St",
+				number: "350",
+				address_levels: [{ value: "NY" }, { value: "New York" }],
+				postal_city: "New York",
+			},
+			// Three refused rows: missing number, missing street, missing coordinates.
+			{ ...LORIDA, id: "bad-8", number: null },
+			{ ...LORIDA, id: "bad-9", street: "  " },
+			{ ...LORIDA, id: "bad-10", lat: null },
+		]
+
+		const lookup = (_country: string, postcode: string) => (postcode === "53213" ? "Milwaukee" : null)
+		const records = fixture.map((row) => overtureAddressRecord(row, EN, undefined, lookup)).filter((r) => r != null)
+
+		expect(fixture).toHaveLength(10)
+		expect(records).toHaveLength(7)
+
+		expect(records[0]?.names.map(({ level, form, value }) => `${level}:${form}:${value}`)).toEqual([
+			"region:written:WI",
+			"locality:written:Town of Madison",
+			"locality:bare:Madison",
+		])
+
+		expect(records[1]?.postcode).toBeNull()
+
+		expect(records[1]?.names.map(({ level, form, value }) => `${level}:${form}:${value}`)).toEqual([
+			"region:written:WI",
+			"locality:written:CITY OF WAUWATOSA",
+			"locality:bare:WAUWATOSA",
+		])
+
+		expect(records[2]?.names.map(({ level, form, value }) => `${level}:${form}:${value}`)).toEqual([
+			"region:written:WI",
+			"locality:written:CITY OF WAUWATOSA",
+			"locality:bare:WAUWATOSA",
+			"locality:postal:Milwaukee",
+		])
+	})
 })

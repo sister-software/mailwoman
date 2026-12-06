@@ -180,25 +180,16 @@ export function attachParserWorkerHost(port: ParserWorkerPort, deps: ParserWorke
 	}> => {
 		if (!activeAssets) throw new Error("Classifier not ready")
 
-		const [{ computeQueryShape }, { queryShapeGenerationOf }] = await Promise.all([
-			import("@mailwoman/postcode/recognizer/query-shape"),
-			import("@mailwoman/postcode/recognizer/rule-generation"),
-		])
+		const { computeQueryShape } = await import("@mailwoman/postcode/recognizer/query-shape")
 
-		const baseGeneration = queryShapeGenerationOf(activeAssets.classifier)
-		const queryShape = computeQueryShape(input, baseGeneration)
+		const queryShape = computeQueryShape(input)
 		const isByteStem = activeRelease?.encoder === "byte-stem"
 
 		const reader = isByteStem
 			? activeAssets
-			: ((await familyBundles?.forInput(input, { generation: baseGeneration, queryShape }).catch(() => null)) ??
-				activeAssets)
+			: ((await familyBundles?.forInput(input, { queryShape }).catch(() => null)) ?? activeAssets)
 
-		// Reuse the already-computed QueryShape whenever the chosen classifier uses the same rule generation.
-		const readerQueryShape =
-			reader === activeAssets || queryShapeGenerationOf(reader.classifier) === baseGeneration ? queryShape : undefined
-
-		return { reader, queryShape: readerQueryShape }
+		return { reader, queryShape }
 	}
 
 	const handleClassify = async (id: number, input: string): Promise<ParserWorkerClassifyResult> => {

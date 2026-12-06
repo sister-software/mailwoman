@@ -16,7 +16,6 @@ import type { AddressTree } from "@mailwoman/core/decoder"
 import { scoreByPostcode, scoreByScript } from "@mailwoman/locale-hint"
 import { collapseWhitespace } from "@mailwoman/normalize/whitespace"
 import { computeQueryShape, type QueryShape } from "@mailwoman/postcode/recognizer/query-shape"
-import { QueryShapeGeneration, queryShapeGenerationOf } from "@mailwoman/postcode/recognizer/rule-generation"
 
 import type { NeuralAddressClassifier } from "#classifier"
 import type { ParseOpts } from "#classifier/options"
@@ -62,15 +61,12 @@ export function carriesFamilySegment(shape: Pick<QueryShape, "tokenClasses" | "s
  * This experimental router is used only for measurement by `dev-tools/census/route.run.ts`.
  * Because it runs only on an abstention, it can add routes and never changes an existing one.
  */
-export function routeFamilyWithLeadingRun(
-	text: string,
-	generation: QueryShapeGeneration = QueryShapeGeneration.Legacy
-): RoutingDecision {
-	const shipped = routeFamilyForText(text, generation)
+export function routeFamilyWithLeadingRun(text: string): RoutingDecision {
+	const shipped = routeFamilyForText(text)
 
 	if (shipped.family) return shipped
 
-	const shape = computeQueryShape(text, generation)
+	const shape = computeQueryShape(text)
 
 	for (const family of FAMILIES) {
 		if (!family.routingScripts) continue
@@ -90,19 +86,13 @@ export function routeFamilyWithLeadingRun(
  * It can route romanized Japanese.
  *
  * Romanized text has no non-Latin characters for a script rule to match.
- *
- * Of the unambiguous formats that `scoreByPostcode` recognizes, only `jp_postcode`
- * maps to a family with routing scripts.
  */
-export function routeFamilyWithPostcode(
-	text: string,
-	generation: QueryShapeGeneration = QueryShapeGeneration.Legacy
-): RoutingDecision {
-	const shipped = routeFamilyForText(text, generation)
+export function routeFamilyWithPostcode(text: string): RoutingDecision {
+	const shipped = routeFamilyForText(text)
 
 	if (shipped.family) return shipped
 
-	const candidate = scoreByPostcode(computeQueryShape(text, generation))
+	const candidate = scoreByPostcode(computeQueryShape(text))
 
 	if (!candidate || candidate.confidence < POSTCODE_ROUTE_CONFIDENCE) return shipped
 
@@ -117,7 +107,7 @@ export function routeFamilyWithPostcode(
 /**
  * The minimum postcode confidence that may select a family.
  *
- * `scoreByPostcode` returns 0.95 for an unambiguous format and 0.5 for the five-digit fallback.
+ * `scoreByPostcode` returns 0.95 for an unambiguous format and 0.55 for the five-digit fallback.
  * This threshold admits only the unambiguous formats.
  */
 const POSTCODE_ROUTE_CONFIDENCE = 0.9
@@ -135,13 +125,9 @@ const POSTCODE_ROUTE_CONFIDENCE = 0.9
  * The shape's segmentation reads a raw tab as a separator, so an unfolded tab would split
  * `Chinese\t口福羊汤` into a Han segment and route a Latin address that the same text with spaces doesn't.
  */
-export function routeFamilyForText(
-	text: string,
-	generation: QueryShapeGeneration = QueryShapeGeneration.Legacy,
-	queryShape?: QueryShape
-): RoutingDecision {
+export function routeFamilyForText(text: string, queryShape?: QueryShape): RoutingDecision {
 	const collapsed = collapseWhitespace(text).text
-	const shape = queryShape && collapsed === text ? queryShape : computeQueryShape(collapsed, generation)
+	const shape = queryShape && collapsed === text ? queryShape : computeQueryShape(collapsed)
 	const candidate = scoreByScript(shape)
 	const hinted = candidate ? scriptFamilyBase(candidate.locale) : null
 
@@ -164,12 +150,8 @@ export function routeFamilyForText(
  *
  * {@linkcode routeFamilyForText} also returns the rule that selected the family.
  */
-export function scriptFamilyForText(
-	text: string,
-	generation: QueryShapeGeneration = QueryShapeGeneration.Legacy,
-	queryShape?: QueryShape
-): string | null {
-	return routeFamilyForText(text, generation, queryShape).family
+export function scriptFamilyForText(text: string, queryShape?: QueryShape): string | null {
+	return routeFamilyForText(text, queryShape).family
 }
 
 /**
@@ -242,14 +224,6 @@ export class ScriptRoutedClassifier<C extends RoutableClassifier = RoutableClass
 		return this.primary.encoder
 	}
 
-	/**
-	 * The query-shape generation of the primary's model card.
-	 * The routing decision follows it.
-	 */
-	get queryShapeGeneration(): QueryShapeGeneration {
-		return queryShapeGenerationOf(this.primary)
-	}
-
 	get fstPath(): RoutableClassifier["fstPath"] {
 		return this.primary.fstPath
 	}
@@ -279,7 +253,7 @@ export class ScriptRoutedClassifier<C extends RoutableClassifier = RoutableClass
 	 * when one applies and loads, else the primary.
 	 */
 	async forInput(text: string): Promise<C> {
-		const family = scriptFamilyForText(text, this.queryShapeGeneration)
+		const family = scriptFamilyForText(text)
 
 		// A primary using `char` or unified `byte-stem` handles every script directly without rerouting.
 		if (

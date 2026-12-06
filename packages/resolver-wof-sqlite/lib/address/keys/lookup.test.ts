@@ -320,4 +320,49 @@ describe("AddressKeyLookup", () => {
 			hits: [{ addressID: 99, lat: 43.075, lon: -87.88 }],
 		})
 	})
+
+	it("probes street_place by Who's On First id when postcode is absent and stays compatible when street_place is missing", async () => {
+		const { dir, db, lookup } = await lookupOver([
+			{
+				...record("10", "Main St", null, "Unlisted", 43.07),
+				names: [],
+				placeIDs: [101_731_535],
+			},
+			{
+				...record("20", "Main St", null, "Unlisted", 43.072),
+				names: [],
+				placeIDs: [101_731_535],
+			},
+		])
+
+		await using _dir = dir
+		using _db = db
+
+		const hit = await lookup.findStreet({ street: "Main Street", placeIDs: [101_731_535] })
+
+		expect(hit).toMatchObject({
+			level: "place",
+			points: 2,
+			matchedStreet: "main street",
+		})
+
+		expect(hit?.lat).toBeCloseTo(43.071, 5)
+
+		// A stated postcode never falls through to street_place.
+		expect(await lookup.findStreet({ street: "Main St", postcode: "99999", placeIDs: [101_731_535] })).toBeNull()
+
+		// A legacy database without street_place answers null without throwing.
+		using legacy = DatabaseClient.temp<AddressLookupDatabase>()
+
+		for (const table of ADDRESS_SCOPED_KEY_TABLES) {
+			await createAddressScopedKeyTable(legacy, table)
+		}
+
+		await createAddressPlaceKeyTable(legacy)
+		await createAddressRegionKeyTable(legacy)
+
+		const legacyLookup = new AddressKeyLookup(localAddressStatementRunner(legacy), { country: "US" })
+
+		expect(await legacyLookup.findStreet({ street: "Main St", placeIDs: [101_731_535] })).toBeNull()
+	})
 })

@@ -21,12 +21,13 @@ it("computes the structural fields and the known formats on the first call", () 
 
 	expect(shape.characterClass).toBe("alphanumeric")
 	expect(shape.segments.map(({ body }) => body)).toEqual(["350 5th Ave", "New York", "NY 10118"])
-	expect(shape.regionAbbreviations).toEqual([{ start: 23, span: "NY" }])
 
-	expect(shape.knownFormats.map(({ format, confidence }) => [format, confidence])).toEqual([
-		["us_zip", 0.6],
-		["fr_postcode", 0.6],
-		["de_postcode", 0.6],
+	expect(shape.regionAbbreviations.map(({ start, span }) => ({ start, span }))).toEqual([
+		{ start: 23, span: { start: 23, end: 25, body: "NY" } },
+	])
+
+	expect(shape.knownFormats.map(({ format, form, span }) => [format, form, span.body])).toEqual([
+		["postcode", "numeric", "10118"],
 	])
 })
 
@@ -34,5 +35,5 @@ it("reads a script other than Latin", () => {
 	const shape = computeQueryShape("〒100-0001 東京都千代田区千代田1-1")
 
 	expect(shape.scripts[0]?.script).toBe("Hani")
-	expect(shape.knownFormats.map(({ format }) => format)).toEqual(["jp_postcode"])
+	expect(shape.knownFormats.map(({ format, form }) => [format, form])).toEqual([["postcode", "designated"]])
 })

@@ -27,7 +27,6 @@ import type { ResolveOpts } from "@mailwoman/core/resolver"
 import { extractDelimited } from "@mailwoman/core/scripting/arguments"
 import { CommandError } from "@mailwoman/core/scripting/command"
 import { tryParsingJSON } from "@mailwoman/core/values/json"
-import { queryShapeGenerationOf } from "@mailwoman/postcode/recognizer/rule-generation"
 import { Globerator } from "spliterator/node/fs"
 
 import { readReleaseManifest } from "#data/catalog/release"
@@ -226,10 +225,7 @@ export async function createServeEngine(stated: ServeSessionOptionsInput = {}): 
 		const classifier = (await processScope.resolve(ClassifierService)).primary
 
 		parse = async (address, opts) => {
-			const inputMode =
-				opts.inputMode === "auto"
-					? deriveGeocodeRegister(address, undefined, queryShapeGenerationOf(classifier))
-					: opts.inputMode
+			const inputMode = opts.inputMode === "auto" ? deriveGeocodeRegister(address) : opts.inputMode
 
 			const tree = await classifier.parse(address, { postcodeRepair: true, inputMode })
 

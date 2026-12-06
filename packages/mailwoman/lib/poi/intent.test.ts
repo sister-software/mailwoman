@@ -150,6 +150,37 @@ describe("poiTaxonomyLookup adapter", () => {
 		const hits = poiTaxonomyLookup("hospital", "en-US")
 		expect(hits[0]?.kind).toBe("category")
 	})
+
+	it("distinguishes transit exits, highway exits, and ambiguous bare 'exit' (#1649)", () => {
+		expect(poiTaxonomyLookup("subway exit", "en-US")[0]).toMatchObject({
+			kind: "category",
+			categoryID: "station_exit",
+			mechanism: "exact",
+		})
+
+		expect(poiTaxonomyLookup("train station exit", "en-US")[0]?.categoryID).toBe("station_exit")
+		expect(poiTaxonomyLookup("出口", "ja-JP")[0]?.categoryID).toBe("station_exit")
+		expect(poiTaxonomyLookup("Ausgang", "de-DE")[0]?.categoryID).toBe("station_exit")
+		expect(poiTaxonomyLookup("Sortie", "fr-FR")[0]?.categoryID).toBe("station_exit")
+		expect(poiTaxonomyLookup("Exit B", "en-US")[0]?.categoryID).toBe("station_exit")
+
+		expect(poiTaxonomyLookup("highway exit", "en-US")[0]).toMatchObject({
+			kind: "category",
+			categoryID: "motorway_junction",
+			mechanism: "exact",
+		})
+
+		expect(poiTaxonomyLookup("Exit 123 off I-95", "en-US")[0]?.categoryID).toBe("motorway_junction")
+		expect(poiTaxonomyLookup("Ausfahrt 42 Autobahn A7", "de-DE")[0]?.categoryID).toBe("motorway_junction")
+
+		const bareExit = poiTaxonomyLookup("exit", "en-US")
+
+		expect(bareExit.map((hit) => hit.categoryID)).toEqual(["station_exit", "motorway_junction"])
+		expect(bareExit.every((hit) => hit.reading === "set" && hit.mechanism === "ambiguous")).toBe(true)
+
+		// Compound venue + exit query isn't swallowed as a bare highway exit.
+		expect(poiTaxonomyLookup("Denny's, Exit 123 off I-95", "en-US")).toEqual([])
+	})
 })
 
 describe("createPOINameLookup", () => {
@@ -658,6 +689,88 @@ describe("createRuntimePipeline poiQueryKind flag", () => {
 
 		expect(result.path).toBe("poi")
 		expect(result.poiIntent).toEqual({ type: "abstain", reason: "requires_build_local_layer" })
+	})
+
+	it("ON: bare 'exit' abstains on the POI path with an explicit ambiguity marker across both exit classes (#1649)", async () => {
+		await using pipeline = createRuntimePipeline({ ...HERMETIC, poiQueryKind: "extract" })
+		const result = await pipeline("exit", { locale: "en-US" })
+
+		expect(result.path).toBe("poi")
+		expect(result.kind.kind).toBe("poi_category")
+		expect(result.poiIntent).toEqual({ type: "abstain", reason: "requires_build_local_layer" })
+
+		expect(result.intentMarkers).toContainEqual(
+			expect.objectContaining({
+				kind: "poi_category",
+				code: "poi_category",
+				mechanism: "poi-taxonomy:ambiguous",
+				evidence: expect.objectContaining({
+					categoryIDs: ["station_exit", "motorway_junction"],
+					ambiguous: true,
+					matchedPhrase: "exit",
+				}),
+			})
+		)
+	})
+
+	it.each([
+		["subway exit", "en-US", "station_exit"],
+		["Exit B", "en-US", "station_exit"],
+		["出口", "ja-JP", "station_exit"],
+		["Ausgang", "de-DE", "station_exit"],
+		["Sortie", "fr-FR", "station_exit"],
+		["highway exit", "en-US", "motorway_junction"],
+		["Exit 123 off I-95", "en-US", "motorway_junction"],
+	] as const)(
+		"ON: structured exit %j (%s) routes to %s and abstains build-local",
+		async (query, locale, categoryID) => {
+			await using pipeline = createRuntimePipeline({ ...HERMETIC, poiQueryKind: "extract" })
+			const result = await pipeline(query, { locale })
+
+			expect(result.path).toBe("poi")
+			expect(result.kind.kind).toBe("poi_category")
+			expect(result.poiIntent).toEqual({ type: "abstain", reason: "requires_build_local_layer" })
+
+			const categoryMarker = result.intentMarkers.find((marker) => marker.code === "poi_category")
+
+			expect(categoryMarker?.evidence?.["categoryID"]).toBe(categoryID)
+		}
+	)
+
+	it("ON: splits compound venue + highway exit anchors for known brands and names (#1649)", async () => {
+		const stage = createPOIIntentStage({
+			lookup: poiTaxonomyLookup,
+			parseAnchor: async (text) => anchorResult(text),
+		})
+
+		const brandExit = await stage(
+			{ raw: "Chevron, Exit 123 off I-95", normalized: "Chevron, Exit 123 off I-95" },
+			LOCALE
+		)
+
+		expect(brandExit?.type).toBe("intent")
+
+		if (brandExit?.type !== "intent") throw new Error("unreachable")
+
+		expect(brandExit.intent.subject).toMatchObject({ kind: "brand", name: "Chevron" })
+		expect(brandExit.intent.relation).toBe("comma")
+		expect(brandExit.intent.anchor?.text).toBe("Exit 123 off I-95")
+
+		const namedLookup = createPOINameLookup({ search: () => [{ name: "Denny's", confidence: 0.98 }] })
+		const namedStage = createPOIIntentStage({ lookup: namedLookup, parseAnchor: async (text) => anchorResult(text) })
+
+		const dennysExit = await namedStage(
+			{ raw: "Denny's, Exit 123 off I-95", normalized: "Denny's, Exit 123 off I-95" },
+			LOCALE
+		)
+
+		expect(dennysExit?.type).toBe("intent")
+
+		if (dennysExit?.type !== "intent") throw new Error("unreachable")
+
+		expect(dennysExit.intent.subject).toEqual({ kind: "name", text: "Denny's" })
+		expect(dennysExit.intent.relation).toBe("comma")
+		expect(dennysExit.intent.anchor?.text).toBe("Exit 123 off I-95")
 	})
 
 	it("object form: reverse-geocoder degrade is hermetic — no throw, intent result, results (if any) carry no ancestry", async () => {

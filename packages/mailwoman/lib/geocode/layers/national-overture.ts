@@ -5,13 +5,18 @@
  * @file Opens the national address-point databases built from Overture, one for each country that has one under the data root.
  */
 
+import { sortedGlob } from "@mailwoman/core/fs/readers"
 import { pathExists } from "@mailwoman/core/fs/readers/stat"
 import { ServingRole } from "@mailwoman/core/layers"
 import type { RegionDatabaseProvider, RegionDatabases } from "@mailwoman/core/resolver"
 import { AddressPointSqliteLookup } from "@mailwoman/resolver-wof-sqlite"
-import { createStreetLocaleRegistry, type StreetLocale } from "@mailwoman/resolver-wof-sqlite/labels/street"
+import {
+	createStreetLocaleRegistry,
+	streetLocaleForCountry,
+	type StreetLocale,
+} from "@mailwoman/resolver-wof-sqlite/labels/street"
 import { addressPointDatabaseRoot } from "@mailwoman/resolver-wof-sqlite/paths"
-import type { PathBuilderLike } from "path-ts"
+import { basename, type PathBuilderLike } from "path-ts"
 
 import { LayerCatalog } from "#data/catalog"
 import { isNationalAddressPointArtifact } from "#geocode/layers/osm"
@@ -41,6 +46,11 @@ const NATIONAL_OVERTURE_COUNTRIES = [
 	"jp",
 	"ca",
 	"br",
+	"lu",
+	"lv",
+	"si",
+	"sg",
+	"li",
 ] as const
 
 const registry = createStreetLocaleRegistry(
@@ -306,10 +316,12 @@ const COUNTRY_LICENSES = new Map<string, OvertureCountryLicense>([
 		"jp",
 		{
 			expression: "LicenseRef-PDL-1.0 OR CC-BY-4.0",
-			// MLIT Location Reference Information (ISJ / 位置参照情報) is governed by Japan Public
-			// Data License v1.0 (PDL 1.0), whose section 1.7 also grants reuse under CC BY 4.0.
+			// MLIT Location Reference Information (ISJ / 位置参照情報) is block-level
+			// (`街区レベル`, one representative point per block rather than building-level `住居番号`).
+			// It is governed by Japan Public Data License v1.0 (PDL 1.0), whose section
+			// 1.7 also grants reuse under CC BY 4.0.
 			evidence: [
-				"Overture addresses-jp.parquet (2026-06-17.0): OpenAddresses/Japanese Ministry of Land, Infrastructure and Transport (19,587,926 rows)",
+				"Overture addresses-jp.parquet (2026-06-17.0): OpenAddresses/Japanese Ministry of Land, Infrastructure and Transport (19,587,926 block-level rows)",
 				"MLIT ISJ and Digital Agency PDL 1.0 primary receipt (packages/corpus/data/licenses/jp-mlit-isj-pdl-1.0.md, retrieved 2026-12-02), elected in packages/corpus/data/license-decisions.json (unchecked-access-free-jp-ministry-of-land-infrastructure-transport-and)",
 			],
 			register: "OpenAddresses/Japanese Ministry of Land, Infrastructure and Transport",
@@ -342,6 +354,72 @@ const COUNTRY_LICENSES = new Map<string, OvertureCountryLicense>([
 				"Operator provisional registration (2026-12-02): packages/corpus/data/licenses/br-ibge-cnefe-open-data.md (LicenseRef-BR-IBGE-Open-Data, attribution `Fonte: IBGE — Censo Demográfico 2022, Cadastro Nacional de Endereços para Fins Estatísticos (CNEFE), 2024.`), elected in packages/corpus/data/license-decisions.json (unchecked-access-free-br-instituto-brasileiro-de-geografia-e-estat-sti)",
 			],
 			register: "br_ibge",
+		},
+	],
+	[
+		"lu",
+		{
+			expression: "CC0-1.0",
+			// Administration du cadastre et de la topographie (ACT) BD-Adresses published on data.public.lu under CC0 1.0.
+			evidence: [
+				"Overture addresses-lu.parquet (2026-06-17.0): OpenAddresses/data.public.lu (179,157 rows)",
+				"ACT BD-Adresses data.public.lu record elected in packages/corpus/data/license-decisions.json (unchecked-access-free-lu-administration-du-cadastre-et-de-la-topograph): CC0-1.0",
+			],
+			register: "OpenAddresses/data.public.lu",
+		},
+	],
+	[
+		"lv",
+		{
+			expression: "CC-BY-4.0",
+			// Valsts zemes dienests publishes Latvia's State Address Register (Valsts adrešu reģistrs)
+			// on data.gov.lv (operated by Valsts digitālās attīstības aģentūra) under CC BY 4.0.
+			evidence: [
+				"Overture addresses-lv.parquet (2026-06-17.0): OpenAddresses/Valsts digitālās attīstības aģentūra (549,594 rows; OpenAddresses lv/countrywide fetches data.gov.lv dataset varis-atvertie-dati)",
+				"Valsts zemes dienests CKAN record (`varis-atvertie-dati`) elected in packages/corpus/data/license-decisions.json (unchecked-national-terms-lv-valsts-zemes-dienests): CC-BY-4.0",
+			],
+			register: "OpenAddresses/Valsts digitālās attīstības aģentūra",
+		},
+	],
+	[
+		"si",
+		{
+			expression: "CC-BY-4.0",
+			// GURS (Surveying and Mapping Authority of the Republic of Slovenia) publishes Register naslovov under CC BY 4.0.
+			evidence: [
+				"Overture addresses-si.parquet (2026-06-17.0): GURS (579,215 rows)",
+				"GURS Register naslovov ISO 19139 record and Splošni pogoji uporabe geodetskih podatkov elected in packages/corpus/data/license-decisions.json (unchecked-corpus-input-si-geodetska-uprava-republike-slovenije): CC-BY-4.0",
+			],
+			register: "GURS",
+		},
+	],
+	[
+		"sg",
+		{
+			expression: "LicenseRef-Singapore-Open-Data-1.0",
+			// Singapore Land Authority OneMap address data redistributed through OpenAddresses under the
+			// Singapore Open Data Licence version 1.0 (attribution and indemnity, zero share-alike).
+			evidence: [
+				"Overture addresses-sg.parquet (2026-06-17.0): OpenAddresses/Singapore Land Authority (142,210 rows)",
+				"Singapore Open Data Licence version 1.0 elected in packages/corpus/data/license-decisions.json (unchecked-corpus-input-sg-singapore-land-authority)",
+			],
+			register: "OpenAddresses/Singapore Land Authority",
+		},
+	],
+	[
+		"li",
+		{
+			expression: "LicenseRef-LI-LLV-OGD-2",
+			// Liechtensteinische Landesverwaltung Verzeichnis der Gebäudeadressen under
+			// Nutzungsbedingungen für Open Government Data der Liechtensteinischen
+			// Landesverwaltung (ABI/OGD-Version 2, 5.2.2021): commercial use permitted,
+			// zero share-alike, attribution (`Liechtensteinische Landesverwaltung`),
+			// terms pass-through, and free redistribution of raw data.
+			evidence: [
+				"Overture addresses-li.parquet (2026-05-20.0): OpenAddresses/Liechtensteinische Landesverwaltung (12,946 rows)",
+				"ABI/OGD-Version 2 (5.2.2021) PDF receipt elected in packages/corpus/data/license-decisions.json (unchecked-corpus-input-li-liechtensteinische-landesverwaltung)",
+			],
+			register: "OpenAddresses/Liechtensteinische Landesverwaltung",
 		},
 	],
 ])
@@ -406,8 +484,15 @@ export function nationalAddressPointsPath(dataRoot: PathBuilderLike, countryCode
 	return addressPointDatabaseRoot(dataRoot)(`address-points-${countryCode.toLowerCase()}.db`).toString()
 }
 
+const NATIONAL_ADDRESS_POINTS_FILENAME = /^address-points-([a-z]{2})\.db$/u
+const COUNTRY_CODE_PATTERN = /^[a-z]{2}$/u
+
 /**
  * Opens and caches national Overture rooftop lookups by country.
+ *
+ * Discovers every `address-points-<cc>.db` file on disk and every country-scoped
+ * national address-point entry in the active selection.
+ * Keys each country under {@link streetLocaleForCountry}.
  *
  * Use {@link OvertureNationalDatabaseProvider.create}, because `for` answers
  * only from what `warm` found on disk.
@@ -448,8 +533,31 @@ export class OvertureNationalDatabaseProvider implements RegionDatabaseProvider<
 
 	async #probe(): Promise<void> {
 		const catalog = this.#catalog ?? (await LayerCatalog.read(this.#dataRoot))
+		const countries = new Set<string>()
 
-		for (const cc of supportedOvertureCountries()) {
+		for (const entry of catalog.selection?.entries ?? []) {
+			if (entry.role === ServingRole.AddressPoints && entry.scope.country && entry.scope.subdivision === null) {
+				const lowered = entry.scope.country.toLowerCase()
+
+				if (COUNTRY_CODE_PATTERN.test(lowered)) {
+					countries.add(lowered)
+				}
+			}
+		}
+
+		const root = addressPointDatabaseRoot(this.#dataRoot)
+
+		if (await pathExists(root)) {
+			for (const entry of await sortedGlob(root, "address-points-*.db")) {
+				const match = NATIONAL_ADDRESS_POINTS_FILENAME.exec(basename(entry.toString()))
+
+				if (match?.[1]) {
+					countries.add(match[1])
+				}
+			}
+		}
+
+		for (const cc of [...countries].toSorted()) {
 			// National Overture countries and BAN (fr) are disjoint today.
 			// A selection entry for one of these countries lists its Overture database first.
 			// An OpenStreetMap build in the same entry is consulted after this one.
@@ -472,8 +580,8 @@ export class OvertureNationalDatabaseProvider implements RegionDatabaseProvider<
 	}
 
 	/**
-	 * Returns the rooftop lookup for an ISO 3166-1 alpha-2 country, or `{}`
-	 * when the country is unsupported or its database isn't on disk.
+	 * Returns the rooftop lookup for an ISO 3166-1 alpha-2 country.
+	 * Returns `{}` when its database isn't on disk.
 	 */
 	readonly for = (country: string): RegionDatabases => {
 		const cc = country.toLowerCase()
@@ -483,7 +591,7 @@ export class OvertureNationalDatabaseProvider implements RegionDatabaseProvider<
 
 		const entry: RegionDatabases = {}
 
-		if (supportedOvertureCountries().includes(cc)) {
+		if (COUNTRY_CODE_PATTERN.test(cc)) {
 			const path = this.#path(cc)
 
 			if (this.#onDisk.has(path)) {
@@ -491,7 +599,7 @@ export class OvertureNationalDatabaseProvider implements RegionDatabaseProvider<
 				// which differs from a village or neighborhood name written on the address line
 				// (for example Danish `4050 Onsved` stored under `skibby` or `8700 Lund` under `horsens`).
 				entry.addressPoints = new AddressPointSqliteLookup(path, {
-					streetLocale: streetLocaleForOvertureCountry(cc),
+					streetLocale: streetLocaleForCountry(cc),
 					localityLevel: "finest",
 				})
 			}

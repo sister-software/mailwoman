@@ -101,7 +101,6 @@ const RUST_CRATE_INPUTS = [
 	"packages/recognizer/data/",
 	"packages/recognizer/tools/",
 	"packages/postcode/lib/recognizer/",
-	"packages/postcode/lib/legacy-formats/",
 	"packages/postcode/data/",
 	"packages/postcode/tools/",
 	// The `mtf-channels` tests replay these fixtures against the encoder's finders.

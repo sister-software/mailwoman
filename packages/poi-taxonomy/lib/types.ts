@@ -112,6 +112,31 @@ export interface SynonymEntry {
 }
 
 /**
+ * A lexicon phrase that cannot be assigned to a single category without context,
+ * listing the distinct categories it may refer to.
+ *
+ * @public
+ */
+export interface AmbiguousPhraseEntry {
+	/**
+	 * The phrase as typed, lowercase, e.g. `exit`.
+	 */
+	phrase: string
+	/**
+	 * The distinct categories this phrase could name (at least two).
+	 */
+	categoryIDs: POICategoryID[]
+	/**
+	 * BCP-47 locale filter with the same scope semantics as {@link SynonymEntry.locales}.
+	 */
+	locales?: string[]
+	/**
+	 * Brief explanation of why the phrase stays ambiguous without structural or anchor context.
+	 */
+	reason: string
+}
+
+/**
  * The on-disk shape of `data/taxonomy.json`.
  */
 export interface POITaxonomyTable {
@@ -123,6 +148,11 @@ export interface POITaxonomyTable {
 	overtureRelease: string | null
 	categories: CategoryRecord[]
 	synonyms: SynonymEntry[]
+	/**
+	 * Phrases intentionally omitted from single-category synonyms because they span
+	 * multiple distinct feature classes without structural or anchor context.
+	 */
+	ambiguousPhrases?: AmbiguousPhraseEntry[]
 }
 
 declare const POIBrandWikidataIDBrand: unique symbol

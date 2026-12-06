@@ -25,6 +25,7 @@
  *   so the provider leaves it unattached and lists it in `unreadExtracts`.
  */
 
+import { sortedGlob } from "@mailwoman/core/fs/readers"
 import { pathExists } from "@mailwoman/core/fs/readers/stat"
 import {
 	LayerManifestState,
@@ -34,12 +35,15 @@ import {
 } from "@mailwoman/core/layers"
 import type { RegionDatabaseProvider, RegionDatabases, RegionLayerDatabase } from "@mailwoman/core/resolver"
 import { AddressPointSqliteLookup } from "@mailwoman/resolver-wof-sqlite"
+import { streetLocaleForCountry } from "@mailwoman/resolver-wof-sqlite/labels/street"
 import { DatabaseClient } from "@mailwoman/sqlite/client"
-import type { PathBuilder } from "path-ts"
+import { basename, type PathBuilder } from "path-ts"
 
 import { osmDatabaseRoot } from "#paths"
 import { OSM_SOURCE_LOCATIONS } from "#source"
-import { streetLocaleForOSMCountry, supportedOSMCountries } from "#street-locale"
+
+const OSM_EXTRACT_FILENAME = /^address-points-([a-z]{2})-\1\.db$/u
+const COUNTRY_CODE_PATTERN = /^[a-z]{2}$/u
 
 /**
  * The member of {@link RegionDatabases} an OSM extract supplies, narrowed to the
@@ -198,7 +202,29 @@ export class OSMRegionDatabaseProvider implements RegionDatabaseProvider<string,
 	readonly warm = (): Promise<void> => (this.#warmPromise ??= this.#probeExtracts())
 
 	async #probeExtracts(): Promise<void> {
-		for (const cc of supportedOSMCountries()) {
+		const countries = new Set<string>()
+
+		for (const cc of this.#selected.keys()) {
+			const lowered = cc.toLowerCase()
+
+			if (COUNTRY_CODE_PATTERN.test(lowered)) {
+				countries.add(lowered)
+			}
+		}
+
+		const root = osmDatabaseRoot(this.#dataRoot)
+
+		if (await pathExists(root)) {
+			for (const entry of await sortedGlob(root, "address-points-*-*.db")) {
+				const match = OSM_EXTRACT_FILENAME.exec(basename(entry.toString()))
+
+				if (match?.[1]) {
+					countries.add(match[1])
+				}
+			}
+		}
+
+		for (const cc of [...countries].toSorted()) {
 			const path = this.#addressPointsPath(cc)
 
 			if (!(await pathExists(path))) continue
@@ -263,8 +289,7 @@ export class OSMRegionDatabaseProvider implements RegionDatabaseProvider<string,
 			return { addressPoints: cached }
 		}
 
-		// Only countries with a registered street locale and an on-disk extract, never key with the wrong rules.
-		if (!supportedOSMCountries().includes(cc)) return {}
+		if (!COUNTRY_CODE_PATTERN.test(cc)) return {}
 
 		const path = this.#addressPointsPath(cc)
 
@@ -283,7 +308,7 @@ export class OSMRegionDatabaseProvider implements RegionDatabaseProvider<string,
 
 		// The rooftop builder stores `addr:suburb` before `addr:city`, so a stored locality can be part of a place.
 		const lookup = new AddressPointSqliteLookup(path, {
-			streetLocale: streetLocaleForOSMCountry(cc),
+			streetLocale: streetLocaleForCountry(cc),
 			localityLevel: "finest",
 			cacheSizeKiB: this.#cacheSizeKiB,
 		})
@@ -299,7 +324,7 @@ export class OSMRegionDatabaseProvider implements RegionDatabaseProvider<string,
 	readonly layerDatabases = (country: string): RegionLayerDatabase[] => {
 		const cc = country.toLowerCase()
 
-		if (!supportedOSMCountries().includes(cc)) return []
+		if (!COUNTRY_CODE_PATTERN.test(cc)) return []
 
 		const path = this.#addressPointsPath(cc)
 

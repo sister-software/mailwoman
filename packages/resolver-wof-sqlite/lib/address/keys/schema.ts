@@ -105,6 +105,7 @@ export interface AddressLookupDatabase extends layerschemadatabase {
 	key_region: AddressRegionKeyTable
 	street_postcode: AddressStreetTable
 	street_locality: AddressStreetTable
+	street_place: AddressStreetTable
 	street_alias_postcode: AddressStreetAliasTable
 	street_alias_locality: AddressStreetAliasTable
 }
@@ -118,8 +119,10 @@ export type AddressScopedKeyTableName = (typeof ADDRESS_SCOPED_KEY_TABLES)[numbe
 
 /**
  * The street aggregate tables, one per scoped level a parse without a number can state.
+ *
+ * `street_place.scope` holds the decimal Who's On First place ID matching `key_place.wof_id`.
  */
-export const ADDRESS_STREET_TABLES = ["street_postcode", "street_locality"] as const
+export const ADDRESS_STREET_TABLES = ["street_postcode", "street_locality", "street_place"] as const
 
 export type AddressStreetTableName = (typeof ADDRESS_STREET_TABLES)[number]
 
