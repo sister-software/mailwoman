@@ -14,7 +14,22 @@ import { stringifyJSON } from "@mailwoman/core/values/json"
 import { oneEditDistance } from "@mailwoman/match/comparators"
 
 import { createPhraseIndex } from "#phrase-index"
-import type { CategoryRecord, POITaxonomyTable, SynonymEntry } from "#types"
+import type { AmbiguousPhraseEntry, CategoryRecord, POITaxonomyTable, SynonymEntry } from "#types"
+
+/**
+ * A match against an explicitly ambiguous phrase that spans multiple distinct categories.
+ *
+ * @public
+ */
+export interface AmbiguousCategoryMatch {
+	phrase: string
+	categories: CategoryRecord[]
+	/**
+	 * 1.0 = unrestricted or exact-locale. 0.5 = language-only locale match.
+	 */
+	confidence: number
+	reason: string
+}
 
 export interface CategoryMatch {
 	category: CategoryRecord
@@ -40,10 +55,18 @@ export interface POITaxonomyLookup {
 	lookupPOICategory(text: string, locale?: string): CategoryMatch[]
 	lookupPOICategoryLocaleNormalized(text: string, locale?: string): CategoryMatch[]
 	lookupPOICategoryTypo(text: string, locale?: string): CategoryMatch[]
+	lookupAmbiguousPOIPhrase(text: string, locale?: string): AmbiguousCategoryMatch | null
 	getPOICategory(id: string): CategoryRecord | null
 	getAllCategories(): ReadonlyArray<CategoryRecord>
 	requiresBuildLocalLayer(category: CategoryRecord): boolean
 	resolveOvertureCategories(seedID: string): string[]
+}
+
+interface ResolvedAmbiguousEntry {
+	phrase: string
+	categories: CategoryRecord[]
+	locales?: string[]
+	reason: string
 }
 
 interface PhraseEntry {
@@ -120,6 +143,56 @@ export function createLookupCore(table: POITaxonomyTable): POITaxonomyLookup {
 				phrase: synonym.phrase,
 				phraseSource: "synonym",
 				...(synonym.locales ? { locales: synonym.locales } : {}),
+			})
+		}
+	})
+
+	/**
+	 * Lowercased ambiguous phrase index: phrases intentionally excluded from single-category
+	 * matching because they span multiple distinct feature classes without structural context.
+	 */
+	const byAmbiguousPhrase: ReadonlyMap<
+		string,
+		ReadonlyArray<ResolvedAmbiguousEntry>
+	> = createPhraseIndex<ResolvedAmbiguousEntry>((add) => {
+		for (const entry of (table.ambiguousPhrases ?? []) as AmbiguousPhraseEntry[]) {
+			const categories: CategoryRecord[] = []
+			const seen = new Set<string>()
+
+			for (const categoryID of entry.categoryIDs) {
+				const category = byID.get(categoryID)
+
+				if (!category) {
+					throw new Error(
+						`poi-taxonomy: ambiguous phrase ${stringifyJSON(entry.phrase)} points at unknown category ${categoryID}`
+					)
+				}
+
+				if (!seen.has(category.id)) {
+					seen.add(category.id)
+					categories.push(category)
+				}
+			}
+
+			if (categories.length < 2) {
+				throw new Error(
+					`poi-taxonomy: ambiguous phrase ${stringifyJSON(entry.phrase)} must list at least two distinct categories`
+				)
+			}
+
+			const normalized = entry.phrase.trim().toLowerCase()
+
+			if (byPhrase.has(normalized)) {
+				throw new Error(
+					`poi-taxonomy: ambiguous phrase ${stringifyJSON(entry.phrase)} collides with an unambiguous phrase`
+				)
+			}
+
+			add(normalized, {
+				phrase: normalized,
+				categories,
+				reason: entry.reason,
+				...(entry.locales ? { locales: entry.locales } : {}),
 			})
 		}
 	})
@@ -341,6 +414,50 @@ export function createLookupCore(table: POITaxonomyTable): POITaxonomyLookup {
 	}
 
 	/**
+	 * Looks up a phrase recorded as ambiguous across multiple categories.
+	 *
+	 * Uses the same locale-scoping rules as {@link lookupPOICategory}: unrestricted
+	 * or exact-locale hits score 1.0, language-only hits score 0.5.
+	 */
+	function lookupAmbiguousPOIPhrase(text: string, locale?: string): AmbiguousCategoryMatch | null {
+		const norm = text.trim().toLowerCase()
+
+		if (!norm) return null
+
+		const entries = byAmbiguousPhrase.get(norm)
+
+		if (!entries || !entries.length) return null
+
+		const language = locale?.split(/[-_]/)[0]
+		let best: AmbiguousCategoryMatch | null = null
+
+		for (const entry of entries) {
+			let confidence: number
+
+			if (!entry.locales) {
+				confidence = 1
+			} else if (locale && entry.locales.includes(locale)) {
+				confidence = 1
+			} else if (language && entry.locales.some((l) => l.split(/[-_]/)[0] === language)) {
+				confidence = 0.5
+			} else {
+				continue
+			}
+
+			if (!best || best.confidence < confidence) {
+				best = {
+					phrase: entry.phrase,
+					categories: [...entry.categories],
+					confidence,
+					reason: entry.reason,
+				}
+			}
+		}
+
+		return best
+	}
+
+	/**
 	 * Fetch a category by id.
 	 */
 	function getPOICategory(id: string): CategoryRecord | null {
@@ -383,6 +500,7 @@ export function createLookupCore(table: POITaxonomyTable): POITaxonomyLookup {
 		lookupPOICategory,
 		lookupPOICategoryLocaleNormalized,
 		lookupPOICategoryTypo,
+		lookupAmbiguousPOIPhrase,
 		getPOICategory,
 		getAllCategories,
 		requiresBuildLocalLayer,

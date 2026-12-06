@@ -98,6 +98,44 @@ describe("createPOITaxonomyLookup", () => {
 		expect(() => createPOITaxonomyLookup(malformed)).toThrow(/synonym/)
 	})
 
+	it("validates ambiguousPhrases integrity at construction", () => {
+		const unknownCategory: POITaxonomyTable = {
+			version: "test-0.0.1",
+			overtureRelease: null,
+			categories: [hospital, telecomCabinet],
+			synonyms: [],
+			ambiguousPhrases: [
+				{
+					phrase: "exit",
+					categoryIDs: [hospital.id, "nope" as CategoryRecord["id"]],
+					reason: "test",
+				},
+			],
+		}
+
+		expect(() => createPOITaxonomyLookup(unknownCategory)).toThrow(/ambiguous phrase/)
+
+		const tooFew: POITaxonomyTable = {
+			version: "test-0.0.1",
+			overtureRelease: null,
+			categories: [hospital, telecomCabinet],
+			synonyms: [],
+			ambiguousPhrases: [{ phrase: "exit", categoryIDs: [hospital.id], reason: "test" }],
+		}
+
+		expect(() => createPOITaxonomyLookup(tooFew)).toThrow(/at least two/)
+
+		const collision: POITaxonomyTable = {
+			version: "test-0.0.1",
+			overtureRelease: null,
+			categories: [hospital, telecomCabinet],
+			synonyms: [],
+			ambiguousPhrases: [{ phrase: "hospital", categoryIDs: [hospital.id, telecomCabinet.id], reason: "test" }],
+		}
+
+		expect(() => createPOITaxonomyLookup(collision)).toThrow(/collides/)
+	})
+
 	it("agrees with the node entry on a shared phrase from the real taxonomy table", async () => {
 		// Load the same JSON the node entry loads, via the core reader
 		// (this test file itself runs under node, so this doesn't exercise bundler-safety —

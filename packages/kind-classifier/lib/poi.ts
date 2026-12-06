@@ -39,8 +39,11 @@ export interface POIPhraseMatch {
 	 * `short_label` is a category label without its trailing `restaurant`, `store` or `shop`
 	 * (`sushi`). {@linkcode matchPOISubject} accepts it only as a subject followed by an anchor.
 	 * Such a phrase can also be a place name: `sushi`, `rice` and `german` all name WOF places.
+	 *
+	 * `ambiguous` marks a phrase recorded in `@mailwoman/poi-taxonomy` as spanning multiple
+	 * distinct feature classes without structural or anchor context (for example, bare `exit`).
 	 */
-	mechanism: "exact" | "locale_normalized" | "typo" | "short_label" | null
+	mechanism: "exact" | "locale_normalized" | "typo" | "short_label" | "ambiguous" | null
 	/**
 	 * The phrase the lookup received, or `null` when the lookup doesn't report it.
 	 */

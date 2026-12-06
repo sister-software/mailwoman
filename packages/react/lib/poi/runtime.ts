@@ -39,6 +39,22 @@ export async function loadPOIRuntime(): Promise<POIRuntime> {
 			}))
 		}
 
+		const ambiguousHit = lookup.lookupAmbiguousPOIPhrase(phrase, locale)
+
+		if (ambiguousHit) {
+			return ambiguousHit.categories.map((category) => ({
+				kind: "category",
+				categoryID: category.id,
+				matchedPhrase: ambiguousHit.phrase,
+				confidence: ambiguousHit.confidence,
+				mechanism: "ambiguous",
+				inputPhrase: phrase,
+				wikidata: null,
+				reading: "set",
+				countryScope: null,
+			}))
+		}
+
 		return brands.lookupPOIBrand(phrase).map((match) => ({
 			kind: "brand",
 			categoryID: match.brand.name,

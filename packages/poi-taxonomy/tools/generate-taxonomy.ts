@@ -12,7 +12,7 @@ import { stringifyJSON } from "@mailwoman/core/values/json"
 import { resolvePath } from "path-ts"
 import { CSVSpliterator, sentenceCase, TextSpliterator } from "spliterator"
 
-import type { CategoryRecord, POICategoryID, POITaxonomyTable, SynonymEntry } from "#types"
+import type { AmbiguousPhraseEntry, CategoryRecord, POICategoryID, POITaxonomyTable, SynonymEntry } from "#types"
 
 /**
  * The Overture schema release the committed `overture-categories.csv` snapshot was taken from.
@@ -22,7 +22,7 @@ export const OVERTURE_RELEASE = "v1.17.0"
 /**
  * This taxonomy table's own data version — bump when the snapshot vintage or merge semantics change.
  */
-export const TAXONOMY_VERSION = "0.4.0"
+export const TAXONOMY_VERSION = "0.5.0"
 
 /**
  * Source URL for `--fetch` and provenance.
@@ -44,6 +44,7 @@ export interface OvertureSnapshotRow {
 export interface CuratedOverlay {
 	categories: CategoryRecord[]
 	synonyms: SynonymEntry[]
+	ambiguousPhrases?: AmbiguousPhraseEntry[]
 }
 
 /**
@@ -126,7 +127,17 @@ export function buildTaxonomyTable(snapshot: OvertureSnapshotRow[], overlay: Cur
 		(a, b) => compareByCodePoint(a.phrase, b.phrase) || compareByCodePoint(a.categoryID, b.categoryID)
 	)
 
-	return { version: TAXONOMY_VERSION, overtureRelease: OVERTURE_RELEASE, categories, synonyms }
+	const ambiguousPhrases = [...(overlay.ambiguousPhrases ?? [])].toSorted((a, b) =>
+		compareByCodePoint(a.phrase, b.phrase)
+	)
+
+	return {
+		version: TAXONOMY_VERSION,
+		overtureRelease: OVERTURE_RELEASE,
+		categories,
+		synonyms,
+		...(ambiguousPhrases.length ? { ambiguousPhrases } : {}),
+	}
 }
 
 /**

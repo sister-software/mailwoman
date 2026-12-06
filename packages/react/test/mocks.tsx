@@ -25,6 +25,7 @@ export function makePOIRuntime(): POIRuntime {
 		lookupPOICategory: () => [],
 		lookupPOICategoryLocaleNormalized: () => [],
 		lookupPOICategoryTypo: () => [],
+		lookupAmbiguousPOIPhrase: () => null,
 		getAllCategories: () => [],
 	} as TaxonomyLookup
 
@@ -64,6 +65,7 @@ export function makeBrandPOIRuntime(): POIRuntime {
 		lookupPOICategory: () => [],
 		lookupPOICategoryLocaleNormalized: () => [],
 		lookupPOICategoryTypo: () => [],
+		lookupAmbiguousPOIPhrase: () => null,
 		getAllCategories: () => [],
 	} as TaxonomyLookup
 

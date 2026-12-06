@@ -20,7 +20,7 @@ import type { CategoryRecord, POITaxonomyTable } from "#types"
 const TABLE = await readPackagedTable<POITaxonomyTable>("taxonomy.json")
 const CORE = createLookupCore(TABLE)
 
-export type { CategoryMatch } from "#lookup/core"
+export type { AmbiguousCategoryMatch, CategoryMatch } from "#lookup/core"
 
 /**
  * Exact-phrase category lookup.
@@ -41,6 +41,16 @@ export function lookupPOICategoryLocaleNormalized(text: string, locale?: string)
 
 export function lookupPOICategoryTypo(text: string, locale?: string) {
 	return CORE.lookupPOICategoryTypo(text, locale)
+}
+
+/**
+ * Exact-phrase lookup for terms explicitly recorded as ambiguous across multiple categories
+ * (for example, bare `exit` spanning `station_exit` and `motorway_junction`).
+ *
+ * @public
+ */
+export function lookupAmbiguousPOIPhrase(text: string, locale?: string) {
+	return CORE.lookupAmbiguousPOIPhrase(text, locale)
 }
 
 /**

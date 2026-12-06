@@ -9,6 +9,7 @@ import { afterEach, describe, expect, it, vi } from "vitest"
 import {
 	getAllCategories,
 	getPOICategory,
+	lookupAmbiguousPOIPhrase,
 	lookupPOICategory,
 	lookupPOICategoryLocaleNormalized,
 	requiresBuildLocalLayer,
@@ -76,6 +77,53 @@ describe("lookupPOICategory", () => {
 	it("prefers a synonym or identity phrase over a short-label phrase", () => {
 		// `coffee shop` would shorten to `coffee`, which the curated synonym table already maps to `cafe`.
 		expect(lookupPOICategory("coffee")[0]).toMatchObject({ category: { id: "cafe" }, phraseSource: "synonym" })
+	})
+
+	it("separates transit station exits (railway=subway_entrance) from highway exits (highway=motorway_junction)", () => {
+		const stationExit = getPOICategory("station_exit")
+		expect(stationExit?.osmTag).toBe("railway=subway_entrance")
+		expect(requiresBuildLocalLayer(stationExit!)).toBe(true)
+
+		const motorwayJunction = getPOICategory("motorway_junction")
+		expect(motorwayJunction?.osmTag).toBe("highway=motorway_junction")
+		expect(requiresBuildLocalLayer(motorwayJunction!)).toBe(true)
+
+		for (const phrase of ["station exit", "subway exit", "train station exit", "pedestrian exit", "出口"]) {
+			expect(lookupPOICategory(phrase)[0]?.category.id, phrase).toBe("station_exit")
+		}
+
+		expect(lookupPOICategory("ausgang", "de-DE")[0]).toMatchObject({
+			category: { id: "station_exit" },
+			confidence: 1,
+		})
+
+		expect(lookupPOICategory("ausgang", "en-US")).toEqual([])
+
+		expect(lookupPOICategory("sortie", "fr-FR")[0]).toMatchObject({
+			category: { id: "station_exit" },
+			confidence: 1,
+		})
+
+		expect(lookupPOICategory("sortie", "en-US")).toEqual([])
+
+		for (const phrase of ["motorway junction", "highway exit", "freeway exit", "interstate exit", "motorway exit"]) {
+			expect(lookupPOICategory(phrase)[0]?.category.id, phrase).toBe("motorway_junction")
+		}
+
+		expect(lookupPOICategory("ausfahrt", "de-DE")[0]?.category.id).toBe("motorway_junction")
+		expect(lookupPOICategory("sortie d'autoroute", "fr-FR")[0]?.category.id).toBe("motorway_junction")
+	})
+
+	it("keeps bare 'exit' out of single-category lookup and records it as ambiguous across both egress classes", () => {
+		expect(lookupPOICategory("exit")).toEqual([])
+		expect(lookupPOICategory("exit", "en-US")).toEqual([])
+
+		const ambiguous = lookupAmbiguousPOIPhrase("exit", "en-US")
+
+		expect(ambiguous?.phrase).toBe("exit")
+		expect(ambiguous?.confidence).toBe(1)
+		expect(ambiguous?.categories.map((category) => category.id)).toEqual(["station_exit", "motorway_junction"])
+		expect(lookupAmbiguousPOIPhrase("hospital")).toBeNull()
 	})
 })
 

@@ -19,19 +19,21 @@ the network.
 
 ## `curated-overlay.json` — mailwoman's hand-maintained overlay
 
-The 28 curated category records (curated hierarchies, `osmTag`s, `overtureCategories` rollups, the 6
-`mailwoman-infra` street-furniture classes, and `seaport`, which the Overture snapshot lacks and the
-structures layer files the World Port Index under) plus the 55 synonym phrases. No other file defines the curated
-layer, and the generator merges it over the Overture snapshot.
+The 30 curated category records (curated hierarchies, `osmTag`s, `overtureCategories` rollups, the 10
+`mailwoman-infra` infrastructure and egress classes including `station_exit` and `motorway_junction`,
+and `seaport`, which the Overture snapshot lacks and the structures layer files the World Port Index
+under), the 76 synonym phrases, and the `ambiguousPhrases` table (currently bare `exit`, spanning
+`station_exit` and `motorway_junction`). No other file defines the curated layer, and the generator
+merges it over the Overture snapshot.
 
 ## `taxonomy.json` — the generated, committed merge
 
-Produced by `scripts/generate-taxonomy.ts` from the two inputs above. **Do not hand-edit.** Regenerate with:
+Produced by `tools/generate-taxonomy.ts` from the two inputs above. **Do not hand-edit.** Regenerate with:
 
 ```sh
-node poi-taxonomy/scripts/generate-taxonomy.ts && npx oxfmt poi-taxonomy/data/taxonomy.json
+node packages/poi-taxonomy/tools/generate-taxonomy.ts && npx oxfmt packages/poi-taxonomy/data/taxonomy.json
 # add --fetch to refresh the CSV from the source URL first:
-node poi-taxonomy/scripts/generate-taxonomy.ts --fetch && npx oxfmt poi-taxonomy/data/taxonomy.json
+node packages/poi-taxonomy/tools/generate-taxonomy.ts --fetch && npx oxfmt packages/poi-taxonomy/data/taxonomy.json
 ```
 
 The oxfmt pass is required because committed JSON must be oxfmt-clean (short arrays inline), which raw

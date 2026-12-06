@@ -102,13 +102,23 @@ export function deriveIntentMarkers(
 		const match = poiCategoryOf(ctx.poiSubject ?? null)
 
 		if (match) {
+			const categoryIDs = ctx.poiSubject
+				? [...new Set(ctx.poiSubject.matches.filter((m) => m.kind === "category").map((m) => m.categoryID))]
+				: [match.categoryID]
+
+			const ambiguous = match.mechanism === "ambiguous" && categoryIDs.length > 1
+
 			markers.push({
 				kind: "poi_category",
 				code: "poi_category",
-				mechanism: "poi-taxonomy:synonym",
-				message: `"${match.matchedPhrase}" is a POI category with no place to search; resolution against poi.db is out of scope.`,
+				mechanism: ambiguous ? "poi-taxonomy:ambiguous" : "poi-taxonomy:synonym",
+				message: ambiguous
+					? `"${match.matchedPhrase}" is ambiguous across POI categories (${categoryIDs.join(", ")}) with no place to search; resolution against poi.db is out of scope.`
+					: `"${match.matchedPhrase}" is a POI category with no place to search; resolution against poi.db is out of scope.`,
 				evidence: {
 					categoryID: match.categoryID,
+					...(categoryIDs.length > 1 ? { categoryIDs } : {}),
+					...(ambiguous ? { ambiguous: true } : {}),
 					matchedPhrase: match.matchedPhrase,
 					...(match.wikidata ? { wikidata: match.wikidata } : {}),
 				},
