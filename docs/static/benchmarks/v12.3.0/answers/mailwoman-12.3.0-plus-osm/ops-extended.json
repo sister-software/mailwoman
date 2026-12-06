@@ -1,0 +1,78 @@
+{
+	"engine": "mailwoman-12.3.0-plus-osm",
+	"mailwoman_version": "12.3.0",
+	"resolved_module_path": "/home/lab/.gemini/antigravity-cli/worktrees/017862ea-7864-497e-953e-f702f75f2e1b/subagent-Multilingual--Worldwide---Esoteric-Benchmark-Runner-self-435bc720/packages/mailwoman/lib/geocode.ts",
+	"loaded_layers": {
+		"mode": "plus-osm",
+		"refuse_obligations": null,
+		"wof_candidate": "/mnt/mw/db/wof/candidate-global-2026-12-06a.db",
+		"osm_files": [
+			{
+				"name": "places-osm.db",
+				"target": "/mnt/mw/osm-planet/2026-10-26/places-osm.db"
+			},
+			{
+				"name": "poi-osm.db",
+				"target": "/mnt/mw/osm-planet/2026-10-26/poi-osm.db"
+			},
+			{
+				"name": "streets.db",
+				"target": "/mnt/mw/osm-planet/2026-10-26/streets.db"
+			}
+		],
+		"osm_address_layers": [
+			{
+				"country": "DE",
+				"dir": "/mnt/mw/osm-planet/2026-10-26/address/de"
+			},
+			{
+				"country": "GB",
+				"dir": "/mnt/mw/osm-planet/2026-10-26/address/gb"
+			},
+			{
+				"country": "ID",
+				"dir": "/mnt/mw/osm-planet/2026-10-26/address/id"
+			},
+			{
+				"country": "PK",
+				"dir": "/mnt/mw/osm-planet/2026-10-26/address/pk"
+			},
+			{
+				"country": "VN",
+				"dir": "/mnt/mw/osm-planet/2026-10-26/address/vn"
+			}
+		],
+		"poi_files": [
+			{
+				"name": "landmarks.db",
+				"target": "/mnt/mw/db/poi/landmarks-outcomes-2026-12-02.db"
+			},
+			{
+				"name": "poi.db",
+				"target": "/mnt/mw/db/poi/poi-2026-11-18-global.db"
+			},
+			{
+				"name": "structures.db",
+				"target": "/mnt/mw/db/poi/structures.db"
+			},
+			{
+				"name": "stations.db",
+				"target": "/mnt/mw/db/poi/stations.db"
+			}
+		]
+	},
+	"init_ms": 1675.1,
+	"rss_mb_after_init": 519.1,
+	"rss_mb_peak": 602.5,
+	"rss_mb_end": 602.5,
+	"total_queries": 863,
+	"total_wall_ms": 67987.2,
+	"qps": 12.69,
+	"latency_ms": {
+		"p50": 9.047,
+		"p95": 167.162,
+		"p99": 2521.027,
+		"mean": 78.764
+	},
+	"timestamp": "2026-12-06T21:24:31.749Z"
+}

@@ -1,6 +1,6 @@
 ---
 title: Mailwoman vs Pelias and libpostal
-description: Compare Mailwoman with Pelias and libpostal on runtime stack, memory footprint, August 2026 open-truth benchmark counts, and libpostal API compatibility.
+description: Compare Mailwoman 12.3.0 with Pelias and libpostal on runtime stack, same-host RAM and latency, December 2026 seven-suite benchmark counts, and libpostal API compatibility.
 ---
 
 import { NodeRequirement } from "#partials/runtime"
@@ -9,48 +9,58 @@ import "../evidence/evidence-tables.css"
 
 # Mailwoman vs Pelias and libpostal
 
-Pelias with libpostal and Mailwoman both self-host open geographic data and parse unstructured address strings. They differ in service topology, native dependency requirements, memory budget, and parser architecture. Third-party Pelias and libpostal requirements below were checked against published Pelias documentation on 25 November 2026.
+Pelias with libpostal and Mailwoman both self-host open geographic data and parse unstructured address strings. They differ in service topology, native dependency requirements, memory budget, and parser architecture. Third-party Pelias and libpostal documentation links were checked on 25 November 2026, and the live head-to-head measurements come from the 6 December 2026 seven-suite benchmark run sequentially on the same host.
 
 ## When each fits
 
-- **Choose Mailwoman** when you want a single Node.js and WebAssembly runtime without Elasticsearch or a C++ `libpostal` build, when you need browser-side parsing, or when you want smaller memory and disk footprints for local servers.
-- **Choose Pelias with libpostal** when you already run Elasticsearch, want Pelias's modular importer ecosystem for custom OpenStreetMap and OpenAddresses builds, and can allocate memory for Elasticsearch and the `libpostal` service.
+- **Choose Mailwoman** when you want a single Node.js and WebAssembly runtime without Elasticsearch or a C++ `libpostal` build, when you need browser-side parsing, when your inputs include unindexed venues, secondary units, missing postcodes, non-Latin scripts, or Plus Codes, or when you want a smaller memory footprint (`579–580 MiB` peak RSS vs `9.07 GB` for Pelias's 12-country and 9-US-state build).
+- **Choose Pelias with libpostal** when you already run Elasticsearch, want Pelias's modular importer ecosystem for custom OpenStreetMap and OpenAddresses builds, or need higher rooftop precision on clean canonical addresses in Pelias's indexed countries (`91.6%` at `≤ 100 m` on `open-truth-297`) and higher single-stream throughput across unresolvable queries (`31.39` vs `8.66–9.55` QPS).
 
 ## Architecture and resource comparison
 
 <div className="evidence-table evidence-table--wide" role="region" aria-label="Mailwoman versus Pelias and libpostal" tabIndex="0">
 
-| Question               | Mailwoman                                                                                                                                         | Pelias with libpostal                                                                                                                                                                                                                                                                                                                                      |
-| ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Runtime stack          | <NodeRequirement />, SQLite databases, and WebAssembly inference. No Elasticsearch or C++ compiler required.                                      | [Pelias requirements](https://github.com/pelias/documentation/blob/master/requirements.md) specify Elasticsearch 7.5 or later, Node.js 22 or later, and the `libpostal` C service.                                                                                                                                                                         |
-| Parser memory and disk | `node_modules/@mailwoman/neural-weights-en-us` measured 65.0 MB on disk in an npm 11.0.0 install ([deployment guide](/product/deployment)).       | Pelias docs list about 4 GB of `libpostal` disk data ([requirements](https://github.com/pelias/documentation/blob/master/requirements.md)) and about 3 GB of `libpostal` memory ([services guide](https://github.com/pelias/documentation/blob/master/services.md)).                                                                                       |
-| Geocoder host sizing   | Global place candidates take 2.9 GB. One server measured about 607 MB of memory after one geocode ([run a server](/docs/tutorials/run-a-server)). | The [from-scratch guide](https://github.com/pelias/documentation/blob/master/pelias_from_scratch.md) recommends 8 GB of RAM for a local build and 16 GB or more for a full-planet build, with separate import and serving sizing in the [production full-planet guide](https://github.com/pelias/documentation/blob/master/full_planet_considerations.md). |
-| Browser parsing        | Supported via WebAssembly ([parse in the browser](/docs/guides/parse-in-browser)).                                                                | Not supported in the browser; `libpostal` runs as a native C service.                                                                                                                                                                                                                                                                                      |
-| Main data sources      | Who's On First, Overture Maps, GeoNames, and national registers.                                                                                  | The sources you import, such as OpenStreetMap, OpenAddresses, Who's On First, and GeoNames.                                                                                                                                                                                                                                                                |
-| Software license       | AGPL-3.0-only, or a [commercial license](/pricing).                                                                                               | [MIT](https://github.com/pelias/pelias) for Pelias. Check `libpostal`'s own repository for its license.                                                                                                                                                                                                                                                    |
+| Question                                      | Mailwoman 12.3.0                                                                                                                                                                                                                              | Pelias with libpostal                                                                                                                                                                                                                          |
+| --------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Runtime stack                                 | <NodeRequirement />, SQLite databases, and WebAssembly inference. No Elasticsearch or C++ compiler required.                                                                                                                                  | [Pelias requirements](https://github.com/pelias/documentation/blob/master/requirements.md) specify Elasticsearch 7.5 or later, Node.js 22 or later, and the `libpostal` C service.                                                             |
+| Measured same-host RAM and disk               | `580 MiB` peak RSS permissive (`579 MiB` with `+OSM 2026-10-26`). `candidate-global-2026-12-06a.db` takes `4.65 GB`, weights `479 MB`, and the 12-country / 9-US-state register subset takes `39.4 GB` (`+37.5 GB` for optional OSM overlay). | Local 12-country / 9-US-state four-container stack measured `9.07 GB` RAM (`4.79 GB` Elasticsearch, `2.11 GB` interpolation, `2.04 GB` libpostal, `119 MB` API) and `71 GB` disk (`55 GB` Elasticsearch, `12 GB` WOF, `3.6 GB` interpolation). |
+| Measured canonical latency (`open-truth-297`) | `11.6 ms` p50 / `38.9 ms` p95 permissive, `9.3 ms` p50 / `17.3 ms` p95 `+OSM`.                                                                                                                                                                | `31.9 ms` p50 / `179.9 ms` p95.                                                                                                                                                                                                                |
+| Browser parsing                               | Supported via WebAssembly ([parse in the browser](/docs/guides/parse-in-browser)).                                                                                                                                                            | Not supported in the browser because `libpostal` runs as a native C service.                                                                                                                                                                   |
+| Main data sources                             | Who's On First, Overture Maps, GeoNames, national open registers, plus optional OSM overlay.                                                                                                                                                  | Sources you import, such as OpenStreetMap, OpenAddresses, Who's On First, and GeoNames.                                                                                                                                                        |
+| Software license                              | AGPL-3.0-only, or a [commercial license](/pricing).                                                                                                                                                                                           | [MIT](https://github.com/pelias/pelias) for Pelias. Check `libpostal`'s repository for its license.                                                                                                                                            |
 
 </div>
 
-## Measured August 2026 open-truth comparison
+## Measured December 2026 comparison (strict 12-country / 9-US-state Pelias footprint)
 
-The [open-truth three-arm report of 18 August 2026](https://github.com/sister-software/mailwoman/blob/v11.0.0/docs/records/evals/competitive-parity/2026-08-18-open-truth-three-arm.md) ran Mailwoman model 9.1.0 and Pelias on the same 297 rooftop-reference addresses across six groups ([panel](/benchmarks/open-truth-panel.jsonl)). The scorer counts a missing result as a miss at every distance threshold.
+The [December 2026 seven-suite report](https://github.com/sister-software/mailwoman/blob/main/docs/records/evals/competitive-parity/2026-12-06-v12-3-0-seven-suite-benchmark.md) ran both `mailwoman@12.3.0` arms (**permissive-only** with zero ODbL data and **`+OSM 2026-10-26`**) alongside the local Pelias stack (`AU, AT, BE, CH, CZ, DE, DK, FR, GB, NL, NZ` plus US `CA, DC, IA, IL, MI, MT, SD, TN, VT`). Every Pelias score below is computed strictly inside that 12-country and 9-US-state footprint.
 
-<div className="evidence-table evidence-table--wide" role="region" aria-label="Mailwoman versus Pelias measured counts" tabIndex="0">
+<div className="evidence-table evidence-table--wide" role="region" aria-label="Mailwoman 12.3.0 versus Pelias measured counts" tabIndex="0">
 
-| Arm             | Within 1 km        | Within 5 km        | Within 25 km       | No result |
-| --------------- | ------------------ | ------------------ | ------------------ | --------- |
-| Mailwoman 9.1.0 | 258 of 297 (86.9%) | 286 of 297 (96.3%) | 295 of 297 (99.3%) | 1         |
-| Pelias          | 273 of 297 (91.9%) | 275 of 297 (92.6%) | 281 of 297 (94.6%) | 0         |
+| Suite and metric (strict Pelias footprint)                             | `mailwoman-12.3.0-permissive` | `mailwoman-12.3.0-plus-osm` |     `pelias` (12c/9s) |
+| ---------------------------------------------------------------------- | ----------------------------: | --------------------------: | --------------------: |
+| `open-truth-297` (`n=297`) at `≤ 100 m` / `≤ 1 km`                     |                 71.4% / 82.2% |               80.1% / 91.2% | **91.6%** / **91.9%** |
+| `open-truth-297` (`n=297`) at `≤ 5 km` / `≤ 25 km`                     |         **94.9%** / **96.3%** |           **94.9%** / 96.0% |         92.6% / 94.6% |
+| `perturbation-ablation` combined (1,734 rows, `≤ 1 km`)                |                         84.2% |                   **86.5%** |                 76.1% |
+| `plus_unknown_venue` (`n=300`, `≤ 1 km`, paired Δ)                     |           87.3% (**-0.3 pp**) |     **92.0%** (**-0.3 pp**) |       84.3% (-8.0 pp) |
+| `plus_secondary_unit` (`n=300`, `≤ 1 km`, paired Δ)                    |           87.0% (**-0.7 pp**) |     **91.7%** (**-0.7 pp**) |       83.7% (-8.7 pp) |
+| `drop_postcode` (`n=244`, `≤ 1 km`, paired Δ)                          |              75.4% (-13.9 pp) |         **86.1%** (-9.0 pp) |      67.6% (-28.7 pp) |
+| `drop_house_number` (`n=290`, `≤ 1 km`, paired Δ)                      |           **80.0%** (-7.9 pp) |            75.9% (-16.6 pp) |      35.9% (-56.9 pp) |
+| `pelias-acceptance` + `geocoder-tester` (`n=416`, `≤ 1 km`)            |               58.7% (244/416) |         **62.7%** (261/416) |       47.8% (199/416) |
+| `multilingual-scripts` Pelias footprint (`n=54`, `≤ 5 km` / `≤ 25 km`) |         **66.7%** / **75.9%** |               51.9% / 61.1% |           0.0% / 5.6% |
+| `abstention-precision` (`n=90`, overall / bare categories `n=30`)      |         **67.8%** / **90.0%** |               63.3% / 86.7% |          13.3% / 0.0% |
+| `esoteric-spatial-inputs` Plus Codes (global `n=20` / local `n=20`)    |            **100%** / **75%** |          **100%** / **75%** |      0% / 0% (`n=13`) |
+| `esoteric-spatial-inputs` spatial queries abstention (`n=20`)          |            **100.0%** (20/20) |          **100.0%** (20/20) |          30.0% (6/20) |
 
 </div>
 
-Paired bootstrap resampling (seed `20260807`, 1,000 resamples) gave the Mailwoman minus Pelias difference across all 297 rows:
+Key tradeoffs and measured limits from this comparison:
 
-- −5.1 percentage points at 1 km, 95% interval [−9.8, −0.7]
-- +3.7 percentage points at 5 km, 95% interval [0.7, 6.7]
-- +4.7 percentage points at 25 km, 95% interval [2.0, 7.4]
+- **Perturbation resilience:** Mailwoman's neural parser isolates unindexed venues and secondary units before lookup (`-0.3 pp` and `-0.7 pp` drops at `≤ 1 km` with 95% CIs `[-1.0, 0.0]` and `[-1.7, 0.0]`), while Pelias drops `-8.0 pp`, `-8.7 pp`, `-28.7 pp` without postcodes, and `-56.9 pp` without house numbers.
+- **Rooftop precision on clean canonical inputs:** Pelias leads `open-truth-297` at `≤ 100 m` (`91.6%` vs `80.1%` `+OSM` and `71.4%` permissive, where permissive Mailwoman has no German rooftop register).
+- **Latency tail and open issues:** Mailwoman runs `2.8×` to `3.4×` faster than Pelias at p50 on canonical addresses (`9.3–11.6 ms` vs `31.9 ms`), whereas unresolvable POI fallback scans raise Mailwoman's all-suite p95 to `622–680 ms` vs Pelias's `87.3 ms` (`#3764`). Mailwoman also misses 11 hintless New Zealand suburbs (`#3765`), hasn't wired `@mailwoman/recognizer`'s `60/60` coordinate, H3, and geohash decoders into `mailwoman geocode` (`#996`), and sees `+OSM` venue hits override bare cross-script city exonyms (`75.9%` permissive vs `61.1%` `+OSM` on the 54-row multilingual subset).
 
-By group, Mailwoman led in New Zealand by 24.6 percentage points at every threshold across 57 rows, and trailed Pelias by 42.2 percentage points at 1 km across 45 rows in a mixed European group. Three limits govern these figures: they describe model 9.1.0 and August 2026 data rather than newer releases, both systems ingest some of the same open registers used as rooftop references, and 297 rows in six groups don't estimate error rates for every country. See [reproduce the comparison](/evidence/comparisons#reproduce-the-comparison) to run the offline scorer.
+See [reproduce the comparison](/evidence/comparisons#reproduce-the-comparison) to run `node docs/static/benchmarks/v12.3.0/score-benchmarks.mjs` offline.
 
 ## Migrate a libpostal HTTP client
 
@@ -64,6 +74,6 @@ Read [point a Nominatim, Photon or libpostal client at Mailwoman](/docs/guides/u
 
 ## Next steps
 
-- Inspect the full three-arm evidence table on [compare Mailwoman with other geocoders](/evidence/comparisons).
+- Inspect the full seven-suite evidence tables on [compare Mailwoman with other geocoders](/evidence/comparisons).
 - Review [deployment sizing](/product/deployment) for Node.js and browser asset sizes.
 - Return to [all geocoder comparisons](/compare).

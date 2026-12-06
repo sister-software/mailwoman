@@ -1,0 +1,120 @@
+{"id":"eso-0001","lat":null,"lon":null,"tier":null,"label":null,"source":null,"latency_ms":77.616,"empty":true,"error":null}
+{"id":"eso-0002","lat":null,"lon":null,"tier":null,"label":null,"source":null,"latency_ms":34.261,"empty":true,"error":null}
+{"id":"eso-0003","lat":null,"lon":null,"tier":null,"label":null,"source":null,"latency_ms":13.245,"empty":true,"error":null}
+{"id":"eso-0004","lat":null,"lon":null,"tier":null,"label":null,"source":null,"latency_ms":30.354,"empty":true,"error":null}
+{"id":"eso-0005","lat":null,"lon":null,"tier":null,"label":null,"source":null,"latency_ms":15.967,"empty":true,"error":null}
+{"id":"eso-0006","lat":null,"lon":null,"tier":null,"label":null,"source":null,"latency_ms":12.977,"empty":true,"error":null}
+{"id":"eso-0007","lat":null,"lon":null,"tier":null,"label":null,"source":null,"latency_ms":14.389,"empty":true,"error":null}
+{"id":"eso-0008","lat":null,"lon":null,"tier":null,"label":null,"source":null,"latency_ms":20.949,"empty":true,"error":null}
+{"id":"eso-0009","lat":null,"lon":null,"tier":null,"label":null,"source":null,"latency_ms":14.453,"empty":true,"error":null}
+{"id":"eso-0010","lat":null,"lon":null,"tier":null,"label":null,"source":null,"latency_ms":10.995,"empty":true,"error":null}
+{"id":"eso-0011","lat":null,"lon":null,"tier":null,"label":null,"source":null,"latency_ms":10.757,"empty":true,"error":null}
+{"id":"eso-0012","lat":null,"lon":null,"tier":null,"label":null,"source":null,"latency_ms":10.051,"empty":true,"error":null}
+{"id":"eso-0013","lat":null,"lon":null,"tier":null,"label":null,"source":null,"latency_ms":9.954,"empty":true,"error":null}
+{"id":"eso-0014","lat":null,"lon":null,"tier":null,"label":null,"source":null,"latency_ms":10.589,"empty":true,"error":null}
+{"id":"eso-0015","lat":null,"lon":null,"tier":null,"label":null,"source":null,"latency_ms":9.236,"empty":true,"error":null}
+{"id":"eso-0016","lat":null,"lon":null,"tier":null,"label":null,"source":null,"latency_ms":10.157,"empty":true,"error":null}
+{"id":"eso-0017","lat":null,"lon":null,"tier":null,"label":null,"source":null,"latency_ms":14.953,"empty":true,"error":null}
+{"id":"eso-0018","lat":null,"lon":null,"tier":null,"label":null,"source":null,"latency_ms":13.442,"empty":true,"error":null}
+{"id":"eso-0019","lat":null,"lon":null,"tier":null,"label":null,"source":null,"latency_ms":10.56,"empty":true,"error":null}
+{"id":"eso-0020","lat":null,"lon":null,"tier":null,"label":null,"source":null,"latency_ms":14.008,"empty":true,"error":null}
+{"id":"eso-0021","lat":45.9934279,"lon":-66.6522001,"tier":"house","label":"Service New Brunswick, 435 Brookside Drive, Fredericton, New Brunswick, E3A 8V4, Canada","source":"office:government","latency_ms":228.834,"empty":false,"error":null}
+{"id":"eso-0022","lat":30.4634889,"lon":72.0723168,"tier":"city","label":"Chak 11/8.R, پنجاب, پاکستان","source":"place:district","latency_ms":328.273,"empty":false,"error":null}
+{"id":"eso-0023","lat":55.9378551,"lon":-3.3919563,"tier":"house","label":"Berlin Packaging, 5 Ratho Park, Edinburgh, Alba / Scotland, EH28 8QQ, United Kingdom","source":"office:company","latency_ms":247.95,"empty":false,"error":null}
+{"id":"eso-0024","lat":null,"lon":null,"tier":null,"label":null,"source":null,"latency_ms":344.607,"empty":true,"error":null}
+{"id":"eso-0025","lat":null,"lon":null,"tier":null,"label":null,"source":null,"latency_ms":115.823,"empty":true,"error":null}
+{"id":"eso-0026","lat":null,"lon":null,"tier":null,"label":null,"source":null,"latency_ms":127.407,"empty":true,"error":null}
+{"id":"eso-0027","lat":51.450036,"lon":-0.3313232,"tier":"house","label":"The Exchange, 75 London Road, Twickenham, England, TW1 1BE, United Kingdom","source":"amenity:theatre","latency_ms":436.492,"empty":false,"error":null}
+{"id":"eso-0028","lat":-33.9150547,"lon":151.0355668,"tier":"house","label":"Western Sydney University - Bankstown City Campus, 74 Richard Rd, Sydney, NSW, 2200, Australia","source":"building:university","latency_ms":373.03,"empty":false,"error":null}
+{"id":"eso-0029","lat":null,"lon":null,"tier":null,"label":null,"source":null,"latency_ms":390.218,"empty":true,"error":null}
+{"id":"eso-0030","lat":41.7795949,"lon":-87.5906923,"tier":"house","label":"63rd Street, East 63rd Street, Chicago, IL, 60637, United States","source":"railway:station","latency_ms":350.84,"empty":false,"error":null}
+{"id":"eso-0031","lat":null,"lon":null,"tier":null,"label":null,"source":null,"latency_ms":403.624,"empty":true,"error":null}
+{"id":"eso-0032","lat":null,"lon":null,"tier":null,"label":null,"source":null,"latency_ms":220.836,"empty":true,"error":null}
+{"id":"eso-0033","lat":47.3759249,"lon":8.5466398,"tier":"house","label":"bQm Kulturcafé & Bar, 34 Leonhardstrasse, Zürich, Zürich, 8092, Schweiz/Suisse/Svizzera/Svizra","source":"amenity:cafe","latency_ms":132.759,"empty":false,"error":null}
+{"id":"eso-0034","lat":52.159707,"lon":5.3769348,"tier":"house","label":"2J Amsterdamseweg, Amersfoort, Utrecht, 3812RS, Nederland","source":"place:house","latency_ms":120.831,"empty":false,"error":null}
+{"id":"eso-0035","lat":35.5480542,"lon":139.4299719,"tier":"house","label":"F4, 境川ゆっくりロード, 東京都, 252-0301, 日本","source":"building:apartments","latency_ms":275.039,"empty":false,"error":null}
+{"id":"eso-0036","lat":null,"lon":null,"tier":null,"label":null,"source":null,"latency_ms":307.451,"empty":true,"error":null}
+{"id":"eso-0037","lat":null,"lon":null,"tier":null,"label":null,"source":null,"latency_ms":67.771,"empty":true,"error":null}
+{"id":"eso-0038","lat":-23.6386168,"lon":-46.5874313,"tier":"other","label":"Reservatório RM-19 Jaboticabal, São Paulo, São Paulo, Brasil","source":"water:basin","latency_ms":303.048,"empty":false,"error":null}
+{"id":"eso-0039","lat":-1.2735919,"lon":36.8779234,"tier":"house","label":"5Q Lounge, Mumias Road, Nairobi, Nairobi, 40653, Kenya","source":"amenity:bar","latency_ms":276.854,"empty":false,"error":null}
+{"id":"eso-0040","lat":19.10531,"lon":72.9213284,"tier":"house","label":"C3, Lal Bahadur Shastri Marg, Mumbai, Maharashtra, 400079, India","source":"building:yes","latency_ms":141.932,"empty":false,"error":null}
+{"id":"eso-0041","lat":null,"lon":null,"tier":null,"label":null,"source":null,"latency_ms":141.09,"empty":true,"error":null}
+{"id":"eso-0042","lat":51.5100187,"lon":-114.6071676,"tier":"street","label":"48-29415 Rge Rd 52, Alberta, T0M 2E0, Canada","source":"highway:service","latency_ms":283.748,"empty":false,"error":null}
+{"id":"eso-0043","lat":43.7490511,"lon":11.8201133,"tier":"street","label":"Via 13 Aprile, Bibbiena, Toscana, 52014, Italia","source":"highway:unclassified","latency_ms":637.523,"empty":false,"error":null}
+{"id":"eso-0044","lat":null,"lon":null,"tier":null,"label":null,"source":null,"latency_ms":200.643,"empty":true,"error":null}
+{"id":"eso-0045","lat":null,"lon":null,"tier":null,"label":null,"source":null,"latency_ms":152.24,"empty":true,"error":null}
+{"id":"eso-0046","lat":null,"lon":null,"tier":null,"label":null,"source":null,"latency_ms":133.372,"empty":true,"error":null}
+{"id":"eso-0047","lat":33.9089117,"lon":-5.5347921,"tier":"street","label":"Zenkat 51, Meknès ⴰⵎⴽⵏⴰⵙ مكناس, Fès-Meknès فاس - مكناس, 50010, Maroc ⵍⵎⵖⵔⵉⴱ المغرب","source":"highway:residential","latency_ms":321.503,"empty":false,"error":null}
+{"id":"eso-0048","lat":null,"lon":null,"tier":null,"label":null,"source":null,"latency_ms":259.835,"empty":true,"error":null}
+{"id":"eso-0049","lat":23.6515877,"lon":58.0993174,"tier":"street","label":"سكة 7749, السيب, محافظة مسقط, 122, عمان","source":"highway:tertiary","latency_ms":74.109,"empty":false,"error":null}
+{"id":"eso-0050","lat":53.14836917361809,"lon":18.86995719733668,"tier":"other","label":"87-410, gmina Kowalewo Pomorskie, województwo kujawsko-pomorskie, Polska","source":"place:postcode","latency_ms":90.081,"empty":false,"error":null}
+{"id":"eso-0051","lat":38.7125515,"lon":-9.1698103,"tier":"street","label":"Rua 48, Lisboa, 1350, Portugal","source":"highway:footway","latency_ms":86.067,"empty":false,"error":null}
+{"id":"eso-0052","lat":45.6427692,"lon":9.131367,"tier":"house","label":"Seveso - Via Cacciatori delle Alpi fr. 46 / 48 - Linea Z163, Via Cacciatori delle Alpi, Seveso, Lombardia, 20825, Italia","source":"highway:bus_stop","latency_ms":117.937,"empty":false,"error":null}
+{"id":"eso-0053","lat":36.0769775,"lon":129.394199,"tier":"street","label":"양덕남로8번길, 포항시, 경상북도, 37594, 대한민국","source":"highway:residential","latency_ms":211.929,"empty":false,"error":null}
+{"id":"eso-0054","lat":44.1603016,"lon":28.6314194,"tier":"house","label":"Bloc I4, 52 Bulevardul 1 Mai, Constanța, 900123, România","source":"building:apartments","latency_ms":93.684,"empty":false,"error":null}
+{"id":"eso-0055","lat":null,"lon":null,"tier":null,"label":null,"source":null,"latency_ms":97.461,"empty":true,"error":null}
+{"id":"eso-0056","lat":-25.2840798,"lon":-57.6346269,"tier":"house","label":"9, 9-4, 12-2, 12-4, 12y43, 15-1, 15-2, 15-3, 15-4, 16-2, 23y24, 26, 28, 30, 30-3, 30-4, 30-5, 31-1, 36, 37-B, 56, 513 independencia Nacional esquina Cerro Cora, Asuncion, Región Oriental, 1301, Paraguay","source":"highway:bus_stop","latency_ms":799.354,"empty":false,"error":null}
+{"id":"eso-0057","lat":25.0111942,"lon":121.4605643,"tier":"house","label":"40號 文化路一段46巷, 新北市, 220220, 臺灣","source":"place:house","latency_ms":475.057,"empty":false,"error":null}
+{"id":"eso-0058","lat":4.5817355,"lon":-74.1283419,"tier":"house","label":"Luis, 41-17 Calle 46Sur, Bogotá, Bogotá, Distrito Capital, 111811, Colombia","source":"shop:supermarket","latency_ms":468.083,"empty":false,"error":null}
+{"id":"eso-0059","lat":null,"lon":null,"tier":null,"label":null,"source":null,"latency_ms":133.046,"empty":true,"error":null}
+{"id":"eso-0060","lat":null,"lon":null,"tier":null,"label":null,"source":null,"latency_ms":163.039,"empty":true,"error":null}
+{"id":"eso-0061","lat":48.6399921,"lon":8.9817315,"tier":"house","label":"Hier und Jetzt N48°38'24\" E08°58'54\", Panoramaweg, Altdorf, Baden-Württemberg, 71155, Deutschland","source":"tourism:artwork","latency_ms":252.361,"empty":false,"error":null}
+{"id":"eso-0062","lat":52.7442468,"lon":21.814574,"tier":"house","label":"Zespół Szkół Publicznych w Nagoszewie, 40 Turka, Turka, województwo mazowieckie, 07-300, Polska","source":"amenity:school","latency_ms":183.864,"empty":false,"error":null}
+{"id":"eso-0063","lat":40.7678495,"lon":-73.8127198,"tier":"house","label":"151-08 33rd Road, New York, New York, 11354, United States","source":"building:yes","latency_ms":172.971,"empty":false,"error":null}
+{"id":"eso-0064","lat":null,"lon":null,"tier":null,"label":null,"source":null,"latency_ms":94.867,"empty":true,"error":null}
+{"id":"eso-0065","lat":40.744976,"lon":-73.9176147,"tier":"house","label":"41-52 47th Street, New York, New York, 11104, United States","source":"building:yes","latency_ms":67.762,"empty":false,"error":null}
+{"id":"eso-0066","lat":36.0192445,"lon":129.3221368,"tier":"house","label":"포항공과대학교 주차장22,8, 30 지곡로127번길, 포항시, 경상북도, 37673, 대한민국","source":"amenity:parking","latency_ms":127.291,"empty":false,"error":null}
+{"id":"eso-0067","lat":42.7621196,"lon":-78.8616084,"tier":"house","label":"Building 10;Building 12;Building 14;Building 16;Building 18;Building 20;Building 22;Building 24;Building 26;Building 28;Building 30;Building 32;Building 36, 4543 Camp Road, Hamburg, NY, 14075, United States","source":"place:house","latency_ms":117.313,"empty":false,"error":null}
+{"id":"eso-0068","lat":null,"lon":null,"tier":null,"label":null,"source":null,"latency_ms":95.947,"empty":true,"error":null}
+{"id":"eso-0069","lat":35.1186585,"lon":136.9363294,"tier":"house","label":"新瑞橋02, 環状線, 名古屋市, 愛知県, 467-0066, 日本","source":"railway:subway_entrance","latency_ms":137.037,"empty":false,"error":null}
+{"id":"eso-0070","lat":null,"lon":null,"tier":null,"label":null,"source":null,"latency_ms":71.239,"empty":true,"error":null}
+{"id":"eso-0071","lat":null,"lon":null,"tier":null,"label":null,"source":null,"latency_ms":10.217,"empty":true,"error":null}
+{"id":"eso-0072","lat":null,"lon":null,"tier":null,"label":null,"source":null,"latency_ms":38.004,"empty":true,"error":null}
+{"id":"eso-0073","lat":null,"lon":null,"tier":null,"label":null,"source":null,"latency_ms":12.759,"empty":true,"error":null}
+{"id":"eso-0074","lat":null,"lon":null,"tier":null,"label":null,"source":null,"latency_ms":11.772,"empty":true,"error":null}
+{"id":"eso-0075","lat":null,"lon":null,"tier":null,"label":null,"source":null,"latency_ms":11.432,"empty":true,"error":null}
+{"id":"eso-0076","lat":null,"lon":null,"tier":null,"label":null,"source":null,"latency_ms":11.17,"empty":true,"error":null}
+{"id":"eso-0077","lat":null,"lon":null,"tier":null,"label":null,"source":null,"latency_ms":15.731,"empty":true,"error":null}
+{"id":"eso-0078","lat":null,"lon":null,"tier":null,"label":null,"source":null,"latency_ms":16.532,"empty":true,"error":null}
+{"id":"eso-0079","lat":null,"lon":null,"tier":null,"label":null,"source":null,"latency_ms":21.388,"empty":true,"error":null}
+{"id":"eso-0080","lat":null,"lon":null,"tier":null,"label":null,"source":null,"latency_ms":13.918,"empty":true,"error":null}
+{"id":"eso-0081","lat":null,"lon":null,"tier":null,"label":null,"source":null,"latency_ms":14.29,"empty":true,"error":null}
+{"id":"eso-0082","lat":null,"lon":null,"tier":null,"label":null,"source":null,"latency_ms":12.856,"empty":true,"error":null}
+{"id":"eso-0083","lat":null,"lon":null,"tier":null,"label":null,"source":null,"latency_ms":12.233,"empty":true,"error":null}
+{"id":"eso-0084","lat":null,"lon":null,"tier":null,"label":null,"source":null,"latency_ms":11.577,"empty":true,"error":null}
+{"id":"eso-0085","lat":null,"lon":null,"tier":null,"label":null,"source":null,"latency_ms":14.42,"empty":true,"error":null}
+{"id":"eso-0086","lat":null,"lon":null,"tier":null,"label":null,"source":null,"latency_ms":134.426,"empty":true,"error":null}
+{"id":"eso-0087","lat":null,"lon":null,"tier":null,"label":null,"source":null,"latency_ms":23.342,"empty":true,"error":null}
+{"id":"eso-0088","lat":null,"lon":null,"tier":null,"label":null,"source":null,"latency_ms":12.655,"empty":true,"error":null}
+{"id":"eso-0089","lat":null,"lon":null,"tier":null,"label":null,"source":null,"latency_ms":27.367,"empty":true,"error":null}
+{"id":"eso-0090","lat":null,"lon":null,"tier":null,"label":null,"source":null,"latency_ms":10.988,"empty":true,"error":null}
+{"id":"eso-0091","lat":null,"lon":null,"tier":null,"label":null,"source":null,"latency_ms":11.423,"empty":true,"error":null}
+{"id":"eso-0092","lat":null,"lon":null,"tier":null,"label":null,"source":null,"latency_ms":8.51,"empty":true,"error":null}
+{"id":"eso-0093","lat":null,"lon":null,"tier":null,"label":null,"source":null,"latency_ms":8.299,"empty":true,"error":null}
+{"id":"eso-0094","lat":null,"lon":null,"tier":null,"label":null,"source":null,"latency_ms":10.74,"empty":true,"error":null}
+{"id":"eso-0095","lat":null,"lon":null,"tier":null,"label":null,"source":null,"latency_ms":8.46,"empty":true,"error":null}
+{"id":"eso-0096","lat":null,"lon":null,"tier":null,"label":null,"source":null,"latency_ms":8.575,"empty":true,"error":null}
+{"id":"eso-0097","lat":null,"lon":null,"tier":null,"label":null,"source":null,"latency_ms":8.657,"empty":true,"error":null}
+{"id":"eso-0098","lat":null,"lon":null,"tier":null,"label":null,"source":null,"latency_ms":8.594,"empty":true,"error":null}
+{"id":"eso-0099","lat":null,"lon":null,"tier":null,"label":null,"source":null,"latency_ms":20.189,"empty":true,"error":null}
+{"id":"eso-0100","lat":null,"lon":null,"tier":null,"label":null,"source":null,"latency_ms":36.323,"empty":true,"error":null}
+{"id":"eso-0101","lat":41.8694161,"lon":-87.6705195,"tier":"house","label":"University Of Illinois Hospital Cafeteria And Coffee Shop, 1740 West Taylor Street, Chicago, IL, 60612, United States","source":"amenity:cafe","latency_ms":301.116,"empty":false,"error":null}
+{"id":"eso-0102","lat":51.5229299,"lon":-0.1142792,"tier":"house","label":"youme sushi, Gray's Inn Road, London, England, WC1X 8TT, United Kingdom","source":"amenity:fast_food","latency_ms":207.21,"empty":false,"error":null}
+{"id":"eso-0103","lat":12.9383175,"lon":77.5549076,"tier":"house","label":"Apollo Pharmacy, 207 7th Main, Near Panchami Chats, 80 Feet Rd, Banashankari Stage I, Srinivasnagar, Banashankari, Bangalore, Karnataka, 560050, India","source":"amenity:pharmacy","latency_ms":673.014,"empty":false,"error":null}
+{"id":"eso-0104","lat":32.7159473,"lon":-117.1615122,"tier":"house","label":"The US Grant, A Luxury Collection Hotel, 326 Broadway, San Diego, CA, 92101, United States","source":"tourism:hotel","latency_ms":248.199,"empty":false,"error":null}
+{"id":"eso-0105","lat":-38.0421827,"lon":145.3461126,"tier":"house","label":"24 hour pharmacy, Kangan Drive, Melbourne, Victoria, 3806, Australia","source":"amenity:pharmacy","latency_ms":85.512,"empty":false,"error":null}
+{"id":"eso-0106","lat":null,"lon":null,"tier":null,"label":null,"source":null,"latency_ms":412.073,"empty":true,"error":null}
+{"id":"eso-0107","lat":36.9836589,"lon":-122.0608811,"tier":"house","label":"Horticulture I, 120 Arboretum Road, Santa Cruz, California, 95064, United States","source":"building:university","latency_ms":421.091,"empty":false,"error":null}
+{"id":"eso-0108","lat":35.689805,"lon":139.7022802,"tier":"house","label":"Taito Station Shinjuku South Exit, 武蔵野通り, 東京都, 160-0022, 日本","source":"tourism:attraction","latency_ms":772.879,"empty":false,"error":null}
+{"id":"eso-0109","lat":53.4290479,"lon":-2.1782166,"tier":"house","label":"Heaton Chapel, Wellington Road North / near Manchester Road, Wellington Road North, Stockport, England, SK4 5AA, United Kingdom","source":"highway:bus_stop","latency_ms":421.863,"empty":false,"error":null}
+{"id":"eso-0110","lat":22.7290566,"lon":75.8792853,"tier":"house","label":"Shalby Hospitals, 5/6 R.S. Bhandari Marg ,Race Course Road,near janjeerwala square, Indore, Madhya Pradesh, 452001, India","source":"amenity:hospital","latency_ms":208.718,"empty":false,"error":null}
+{"id":"eso-0111","lat":59.3342688,"lon":18.062908,"tier":"house","label":"Tokyo Ramen, Sergelgatan, Stockholm, 111 57, Sverige","source":"amenity:restaurant","latency_ms":435.15,"empty":false,"error":null}
+{"id":"eso-0112","lat":17.5226565,"lon":78.6709326,"tier":"street","label":"near HP gas station, Keesara, Telangana, India","source":"highway:residential","latency_ms":59.848,"empty":false,"error":null}
+{"id":"eso-0113","lat":null,"lon":null,"tier":null,"label":null,"source":null,"latency_ms":801.728,"empty":true,"error":null}
+{"id":"eso-0114","lat":-13.8294803,"lon":-171.7682819,"tier":"house","label":"Ministry of Natural Resources and Environment EV Charging Station, Market Road, Matafele, Tuamasaga, Sāmoa","source":"building:carport","latency_ms":452.53,"empty":false,"error":null}
+{"id":"eso-0115","lat":8.4935811,"lon":76.9265186,"tier":"house","label":"Best Bakery, Puthan Road, Pettah, Kerala, 695024, India","source":"shop:bakery","latency_ms":1444.576,"empty":false,"error":null}
+{"id":"eso-0116","lat":17.9539228,"lon":102.618594,"tier":"house","label":"open late, ທະຫນົນສາມແສນໄທ, ນະຄອນຫຼວງວຽງຈັນ, 01006, ປະເທດລາວ","source":"shop:convenience","latency_ms":897.706,"empty":false,"error":null}
+{"id":"eso-0117","lat":52.7398287,"lon":-1.1163233,"tier":"locality","label":"Gypsum Solar Farm, Charnwood, England, United Kingdom","source":"landuse:industrial","latency_ms":486.434,"empty":false,"error":null}
+{"id":"eso-0118","lat":null,"lon":null,"tier":null,"label":null,"source":null,"latency_ms":193.966,"empty":true,"error":null}
+{"id":"eso-0119","lat":44.6644849,"lon":-63.5686594,"tier":"house","label":"Alderney Gate Ferry Terminal Bay 2 (6063), Alderney Drive, Dartmouth, Nova Scotia, B2Y 4P8, Canada","source":"highway:bus_stop","latency_ms":815.021,"empty":false,"error":null}
+{"id":"eso-0120","lat":50.728349,"lon":-1.7430263,"tier":"house","label":"Wessex Pharmacies, 94 Mudeford, Christchurch, England, BH23 4AS, United Kingdom","source":"amenity:pharmacy","latency_ms":103.806,"empty":false,"error":null}

@@ -181,7 +181,7 @@ export function EvidenceIntro(): ReactNode {
 	return (
 		<>
 			<header className={styles.hero}>
-				<p className={styles.eyebrow}>Evidence · Mailwoman 11.0.0</p>
+				<p className={styles.eyebrow}>Evidence · Mailwoman 12.3.0</p>
 				<h1>See what the measurements cover.</h1>
 				<p className={styles.lead}>
 					The published evaluations measure specific models, address panels, and data vintages. The records below show
@@ -201,7 +201,7 @@ export function EvidenceIntro(): ReactNode {
 				<Link className={styles.cardLink} to="/evidence/comparisons">
 					<strong className={styles.cardTitle}>Compare geocoders</strong>
 					<span className={styles.cardCopy}>
-						Read the dated Mailwoman, Pelias, and Photon result beside the source limits.
+						Read the December 2026 seven-suite benchmark beside each engine's footprint and limits.
 					</span>
 					<span className={styles.cardArrow} aria-hidden="true">
 						→
@@ -241,19 +241,19 @@ const COMPARISONS: readonly { to: string; title: string; description: string }[]
 		to: "/compare/nominatim",
 		title: "Mailwoman vs Nominatim",
 		description:
-			"SQLite candidates and a standalone parser versus a PostgreSQL OpenStreetMap import, plus drop-in API compatibility.",
+			"SQLite candidates and a standalone parser versus a PostgreSQL OpenStreetMap import, with scoped New Zealand benchmark counts.",
 	},
 	{
 		to: "/compare/pelias-and-libpostal",
 		title: "Mailwoman vs Pelias and libpostal",
 		description:
-			"Single Node.js and WebAssembly runtime versus Elasticsearch and C++ libpostal, with August 2026 open-truth counts.",
+			"Single Node.js and WebAssembly runtime versus Elasticsearch and C++ libpostal, with December 2026 seven-suite counts.",
 	},
 	{
 		to: "/compare/photon",
 		title: "Mailwoman vs Photon",
 		description:
-			"Multi-source open registers and address parsing versus OpenStreetMap search, with August 2026 open-truth counts.",
+			"Multi-source open registers and address parsing versus OpenStreetMap search, with December 2026 seven-suite counts.",
 	},
 ]
 

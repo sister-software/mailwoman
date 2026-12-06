@@ -1,0 +1,54 @@
+{"id":"ml-0241","lat":null,"lon":null,"tier":null,"label":null,"source":null,"latency_ms":25.906,"empty":true,"error":null}
+{"id":"ml-0242","lat":null,"lon":null,"tier":null,"label":null,"source":null,"latency_ms":18.835,"empty":true,"error":null}
+{"id":"ml-0243","lat":48.226809,"lon":11.474979,"tier":"venue","label":"База Мюнхен, Karlsfeld, BY, Germany","source":"openstreetmap","latency_ms":15.747,"empty":false,"error":null}
+{"id":"ml-0244","lat":null,"lon":null,"tier":null,"label":null,"source":null,"latency_ms":11.324,"empty":true,"error":null}
+{"id":"ml-0245","lat":null,"lon":null,"tier":null,"label":null,"source":null,"latency_ms":11.46,"empty":true,"error":null}
+{"id":"ml-0246","lat":null,"lon":null,"tier":null,"label":null,"source":null,"latency_ms":11.499,"empty":true,"error":null}
+{"id":"ml-0247","lat":null,"lon":null,"tier":null,"label":null,"source":null,"latency_ms":11.994,"empty":true,"error":null}
+{"id":"ml-0248","lat":null,"lon":null,"tier":null,"label":null,"source":null,"latency_ms":11.133,"empty":true,"error":null}
+{"id":"ml-0249","lat":null,"lon":null,"tier":null,"label":null,"source":null,"latency_ms":11.751,"empty":true,"error":null}
+{"id":"ml-0250","lat":null,"lon":null,"tier":null,"label":null,"source":null,"latency_ms":10.581,"empty":true,"error":null}
+{"id":"ml-0251","lat":46.544576,"lon":0.50433,"tier":"region","label":"Département de la Vienne, France","source":"whosonfirst","latency_ms":194.959,"empty":false,"error":null}
+{"id":"ml-0252","lat":null,"lon":null,"tier":null,"label":null,"source":null,"latency_ms":10.1,"empty":true,"error":null}
+{"id":"ml-0253","lat":null,"lon":null,"tier":null,"label":null,"source":null,"latency_ms":12.345,"empty":true,"error":null}
+{"id":"ml-0254","lat":null,"lon":null,"tier":null,"label":null,"source":null,"latency_ms":9.402,"empty":true,"error":null}
+{"id":"ml-0255","lat":47.84145,"lon":7.882,"tier":"locality","label":"Wieden, BW, Germany","source":"whosonfirst","latency_ms":103.724,"empty":false,"error":null}
+{"id":"ml-0256","lat":null,"lon":null,"tier":null,"label":null,"source":null,"latency_ms":10.929,"empty":true,"error":null}
+{"id":"ml-0257","lat":null,"lon":null,"tier":null,"label":null,"source":null,"latency_ms":10.132,"empty":true,"error":null}
+{"id":"ml-0258","lat":null,"lon":null,"tier":null,"label":null,"source":null,"latency_ms":10.838,"empty":true,"error":null}
+{"id":"ml-0259","lat":51.207664,"lon":3.223086,"tier":"venue","label":"Paris Londres, Brugge, WV, Belgium","source":"openstreetmap","latency_ms":101.576,"empty":false,"error":null}
+{"id":"ml-0260","lat":null,"lon":null,"tier":null,"label":null,"source":null,"latency_ms":12.886,"empty":true,"error":null}
+{"id":"ml-0261","lat":null,"lon":null,"tier":null,"label":null,"source":null,"latency_ms":9.403,"empty":true,"error":null}
+{"id":"ml-0262","lat":null,"lon":null,"tier":null,"label":null,"source":null,"latency_ms":9.182,"empty":true,"error":null}
+{"id":"ml-0263","lat":null,"lon":null,"tier":null,"label":null,"source":null,"latency_ms":9.03,"empty":true,"error":null}
+{"id":"ml-0264","lat":null,"lon":null,"tier":null,"label":null,"source":null,"latency_ms":9.142,"empty":true,"error":null}
+{"id":"ml-0265","lat":null,"lon":null,"tier":null,"label":null,"source":null,"latency_ms":9.294,"empty":true,"error":null}
+{"id":"ml-0266","lat":null,"lon":null,"tier":null,"label":null,"source":null,"latency_ms":9.12,"empty":true,"error":null}
+{"id":"ml-0267","lat":null,"lon":null,"tier":null,"label":null,"source":null,"latency_ms":8.76,"empty":true,"error":null}
+{"id":"ml-0268","lat":null,"lon":null,"tier":null,"label":null,"source":null,"latency_ms":9.584,"empty":true,"error":null}
+{"id":"ml-0269","lat":null,"lon":null,"tier":null,"label":null,"source":null,"latency_ms":10.631,"empty":true,"error":null}
+{"id":"ml-0270","lat":null,"lon":null,"tier":null,"label":null,"source":null,"latency_ms":9.545,"empty":true,"error":null}
+{"id":"ml-0271","lat":null,"lon":null,"tier":null,"label":null,"source":null,"latency_ms":10.364,"empty":true,"error":null}
+{"id":"ml-0272","lat":null,"lon":null,"tier":null,"label":null,"source":null,"latency_ms":9.738,"empty":true,"error":null}
+{"id":"ml-0273","lat":50.901142,"lon":4.458387,"tier":"locality","label":"Brussel, VB, Belgium","source":"whosonfirst","latency_ms":78.865,"empty":false,"error":null}
+{"id":"ml-0274","lat":null,"lon":null,"tier":null,"label":null,"source":null,"latency_ms":13.128,"empty":true,"error":null}
+{"id":"ml-0275","lat":null,"lon":null,"tier":null,"label":null,"source":null,"latency_ms":10.32,"empty":true,"error":null}
+{"id":"ml-0276","lat":56.160315,"lon":10.208555,"tier":"venue","label":"Prag, Århus, MJ, Denmark","source":"openstreetmap","latency_ms":86.403,"empty":false,"error":null}
+{"id":"ml-0277","lat":null,"lon":null,"tier":null,"label":null,"source":null,"latency_ms":14.604,"empty":true,"error":null}
+{"id":"ml-0278","lat":50.04162,"lon":14.499061,"tier":"venue","label":"Pivovarská прага, Praha, PM, Czech Republic","source":"openstreetmap","latency_ms":16.391,"empty":false,"error":null}
+{"id":"ml-0279","lat":54.073731,"lon":10.772806,"tier":"venue","label":"Kopenhagen, Sierksdorf, SH, Germany","source":"openstreetmap","latency_ms":82.662,"empty":false,"error":null}
+{"id":"ml-0280","lat":null,"lon":null,"tier":null,"label":null,"source":null,"latency_ms":11.015,"empty":true,"error":null}
+{"id":"ml-0281","lat":null,"lon":null,"tier":null,"label":null,"source":null,"latency_ms":9.382,"empty":true,"error":null}
+{"id":"ml-0282","lat":null,"lon":null,"tier":null,"label":null,"source":null,"latency_ms":9.585,"empty":true,"error":null}
+{"id":"ml-0283","lat":null,"lon":null,"tier":null,"label":null,"source":null,"latency_ms":9.768,"empty":true,"error":null}
+{"id":"ml-0284","lat":null,"lon":null,"tier":null,"label":null,"source":null,"latency_ms":8.947,"empty":true,"error":null}
+{"id":"ml-0285","lat":null,"lon":null,"tier":null,"label":null,"source":null,"latency_ms":10.027,"empty":true,"error":null}
+{"id":"ml-0286","lat":null,"lon":null,"tier":null,"label":null,"source":null,"latency_ms":10.455,"empty":true,"error":null}
+{"id":"ml-0287","lat":null,"lon":null,"tier":null,"label":null,"source":null,"latency_ms":8.926,"empty":true,"error":null}
+{"id":"ml-0288","lat":null,"lon":null,"tier":null,"label":null,"source":null,"latency_ms":8.297,"empty":true,"error":null}
+{"id":"ml-0289","lat":null,"lon":null,"tier":null,"label":null,"source":null,"latency_ms":7.297,"empty":true,"error":null}
+{"id":"ml-0290","lat":null,"lon":null,"tier":null,"label":null,"source":null,"latency_ms":8.754,"empty":true,"error":null}
+{"id":"ml-0291","lat":null,"lon":null,"tier":null,"label":null,"source":null,"latency_ms":8.619,"empty":true,"error":null}
+{"id":"ml-0292","lat":null,"lon":null,"tier":null,"label":null,"source":null,"latency_ms":8.465,"empty":true,"error":null}
+{"id":"ml-0293","lat":null,"lon":null,"tier":null,"label":null,"source":null,"latency_ms":9.059,"empty":true,"error":null}
+{"id":"ml-0294","lat":null,"lon":null,"tier":null,"label":null,"source":null,"latency_ms":10.07,"empty":true,"error":null}

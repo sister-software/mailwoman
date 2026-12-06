@@ -1,0 +1,120 @@
+{"id":"eso-0001","lat":null,"lon":null,"tier":null,"label":null,"source":null,"latency_ms":12.22,"empty":true,"error":null}
+{"id":"eso-0002","lat":null,"lon":null,"tier":null,"label":null,"source":null,"latency_ms":14.077,"empty":true,"error":null}
+{"id":"eso-0003","lat":null,"lon":null,"tier":null,"label":null,"source":null,"latency_ms":25.8,"empty":true,"error":null}
+{"id":"eso-0004","lat":null,"lon":null,"tier":null,"label":null,"source":null,"latency_ms":10.268,"empty":true,"error":null}
+{"id":"eso-0005","lat":null,"lon":null,"tier":null,"label":null,"source":null,"latency_ms":10.374,"empty":true,"error":null}
+{"id":"eso-0006","lat":null,"lon":null,"tier":null,"label":null,"source":null,"latency_ms":11.518,"empty":true,"error":null}
+{"id":"eso-0007","lat":null,"lon":null,"tier":null,"label":null,"source":null,"latency_ms":9.928,"empty":true,"error":null}
+{"id":"eso-0008","lat":null,"lon":null,"tier":null,"label":null,"source":null,"latency_ms":9.218,"empty":true,"error":null}
+{"id":"eso-0009","lat":null,"lon":null,"tier":null,"label":null,"source":null,"latency_ms":8.775,"empty":true,"error":null}
+{"id":"eso-0010","lat":null,"lon":null,"tier":null,"label":null,"source":null,"latency_ms":9.329,"empty":true,"error":null}
+{"id":"eso-0011","lat":null,"lon":null,"tier":null,"label":null,"source":null,"latency_ms":8.962,"empty":true,"error":null}
+{"id":"eso-0012","lat":null,"lon":null,"tier":null,"label":null,"source":null,"latency_ms":8.961,"empty":true,"error":null}
+{"id":"eso-0013","lat":null,"lon":null,"tier":null,"label":null,"source":null,"latency_ms":9.152,"empty":true,"error":null}
+{"id":"eso-0014","lat":null,"lon":null,"tier":null,"label":null,"source":null,"latency_ms":20.656,"empty":true,"error":null}
+{"id":"eso-0015","lat":null,"lon":null,"tier":null,"label":null,"source":null,"latency_ms":9.244,"empty":true,"error":null}
+{"id":"eso-0016","lat":null,"lon":null,"tier":null,"label":null,"source":null,"latency_ms":9.75,"empty":true,"error":null}
+{"id":"eso-0017","lat":null,"lon":null,"tier":null,"label":null,"source":null,"latency_ms":10.857,"empty":true,"error":null}
+{"id":"eso-0018","lat":null,"lon":null,"tier":null,"label":null,"source":null,"latency_ms":10.712,"empty":true,"error":null}
+{"id":"eso-0019","lat":null,"lon":null,"tier":null,"label":null,"source":null,"latency_ms":10.16,"empty":true,"error":null}
+{"id":"eso-0020","lat":null,"lon":null,"tier":null,"label":null,"source":null,"latency_ms":9.74,"empty":true,"error":null}
+{"id":"eso-0021","lat":null,"lon":null,"tier":null,"label":null,"source":null,"latency_ms":13.363,"empty":true,"error":null}
+{"id":"eso-0022","lat":null,"lon":null,"tier":null,"label":null,"source":null,"latency_ms":10.393,"empty":true,"error":null}
+{"id":"eso-0023","lat":52.524932,"lon":13.407032,"tier":"locality","label":"Berlin, Germany","source":"whosonfirst","latency_ms":81.591,"empty":false,"error":null}
+{"id":"eso-0024","lat":null,"lon":null,"tier":null,"label":null,"source":null,"latency_ms":13.99,"empty":true,"error":null}
+{"id":"eso-0025","lat":null,"lon":null,"tier":null,"label":null,"source":null,"latency_ms":12.747,"empty":true,"error":null}
+{"id":"eso-0026","lat":null,"lon":null,"tier":null,"label":null,"source":null,"latency_ms":12.585,"empty":true,"error":null}
+{"id":"eso-0027","lat":null,"lon":null,"tier":null,"label":null,"source":null,"latency_ms":16.225,"empty":true,"error":null}
+{"id":"eso-0028","lat":null,"lon":null,"tier":null,"label":null,"source":null,"latency_ms":11.514,"empty":true,"error":null}
+{"id":"eso-0029","lat":null,"lon":null,"tier":null,"label":null,"source":null,"latency_ms":18.853,"empty":true,"error":null}
+{"id":"eso-0030","lat":null,"lon":null,"tier":null,"label":null,"source":null,"latency_ms":12.462,"empty":true,"error":null}
+{"id":"eso-0031","lat":null,"lon":null,"tier":null,"label":null,"source":null,"latency_ms":13.563,"empty":true,"error":null}
+{"id":"eso-0032","lat":null,"lon":null,"tier":null,"label":null,"source":null,"latency_ms":13.321,"empty":true,"error":null}
+{"id":"eso-0033","lat":null,"lon":null,"tier":null,"label":null,"source":null,"latency_ms":12.108,"empty":true,"error":null}
+{"id":"eso-0034","lat":null,"lon":null,"tier":null,"label":null,"source":null,"latency_ms":11.21,"empty":true,"error":null}
+{"id":"eso-0035","lat":null,"lon":null,"tier":null,"label":null,"source":null,"latency_ms":11.763,"empty":true,"error":null}
+{"id":"eso-0036","lat":null,"lon":null,"tier":null,"label":null,"source":null,"latency_ms":18.106,"empty":true,"error":null}
+{"id":"eso-0037","lat":null,"lon":null,"tier":null,"label":null,"source":null,"latency_ms":25.013,"empty":true,"error":null}
+{"id":"eso-0038","lat":null,"lon":null,"tier":null,"label":null,"source":null,"latency_ms":13.116,"empty":true,"error":null}
+{"id":"eso-0039","lat":null,"lon":null,"tier":null,"label":null,"source":null,"latency_ms":11.136,"empty":true,"error":null}
+{"id":"eso-0040","lat":null,"lon":null,"tier":null,"label":null,"source":null,"latency_ms":11.103,"empty":true,"error":null}
+{"id":"eso-0041","lat":null,"lon":null,"tier":null,"label":null,"source":null,"latency_ms":11.137,"empty":true,"error":null}
+{"id":"eso-0042","lat":null,"lon":null,"tier":null,"label":null,"source":null,"latency_ms":10.198,"empty":true,"error":null}
+{"id":"eso-0043","lat":null,"lon":null,"tier":null,"label":null,"source":null,"latency_ms":10.114,"empty":true,"error":null}
+{"id":"eso-0044","lat":null,"lon":null,"tier":null,"label":null,"source":null,"latency_ms":10.042,"empty":true,"error":null}
+{"id":"eso-0045","lat":null,"lon":null,"tier":null,"label":null,"source":null,"latency_ms":10.368,"empty":true,"error":null}
+{"id":"eso-0046","lat":null,"lon":null,"tier":null,"label":null,"source":null,"latency_ms":10.198,"empty":true,"error":null}
+{"id":"eso-0047","lat":null,"lon":null,"tier":null,"label":null,"source":null,"latency_ms":9.537,"empty":true,"error":null}
+{"id":"eso-0048","lat":null,"lon":null,"tier":null,"label":null,"source":null,"latency_ms":9.544,"empty":true,"error":null}
+{"id":"eso-0049","lat":null,"lon":null,"tier":null,"label":null,"source":null,"latency_ms":10.114,"empty":true,"error":null}
+{"id":"eso-0050","lat":null,"lon":null,"tier":null,"label":null,"source":null,"latency_ms":10.067,"empty":true,"error":null}
+{"id":"eso-0051","lat":null,"lon":null,"tier":null,"label":null,"source":null,"latency_ms":8.733,"empty":true,"error":null}
+{"id":"eso-0052","lat":null,"lon":null,"tier":null,"label":null,"source":null,"latency_ms":9.343,"empty":true,"error":null}
+{"id":"eso-0053","lat":null,"lon":null,"tier":null,"label":null,"source":null,"latency_ms":9.573,"empty":true,"error":null}
+{"id":"eso-0054","lat":null,"lon":null,"tier":null,"label":null,"source":null,"latency_ms":9.829,"empty":true,"error":null}
+{"id":"eso-0055","lat":null,"lon":null,"tier":null,"label":null,"source":null,"latency_ms":9.18,"empty":true,"error":null}
+{"id":"eso-0056","lat":null,"lon":null,"tier":null,"label":null,"source":null,"latency_ms":9.963,"empty":true,"error":null}
+{"id":"eso-0057","lat":null,"lon":null,"tier":null,"label":null,"source":null,"latency_ms":9.46,"empty":true,"error":null}
+{"id":"eso-0058","lat":null,"lon":null,"tier":null,"label":null,"source":null,"latency_ms":11.03,"empty":true,"error":null}
+{"id":"eso-0059","lat":null,"lon":null,"tier":null,"label":null,"source":null,"latency_ms":9.755,"empty":true,"error":null}
+{"id":"eso-0060","lat":null,"lon":null,"tier":null,"label":null,"source":null,"latency_ms":9.537,"empty":true,"error":null}
+{"id":"eso-0061","lat":null,"lon":null,"tier":null,"label":null,"source":null,"latency_ms":9.362,"empty":true,"error":null}
+{"id":"eso-0062","lat":null,"lon":null,"tier":null,"label":null,"source":null,"latency_ms":9.745,"empty":true,"error":null}
+{"id":"eso-0063","lat":null,"lon":null,"tier":null,"label":null,"source":null,"latency_ms":10.341,"empty":true,"error":null}
+{"id":"eso-0064","lat":null,"lon":null,"tier":null,"label":null,"source":null,"latency_ms":9.13,"empty":true,"error":null}
+{"id":"eso-0065","lat":null,"lon":null,"tier":null,"label":null,"source":null,"latency_ms":8.967,"empty":true,"error":null}
+{"id":"eso-0066","lat":null,"lon":null,"tier":null,"label":null,"source":null,"latency_ms":8.69,"empty":true,"error":null}
+{"id":"eso-0067","lat":null,"lon":null,"tier":null,"label":null,"source":null,"latency_ms":8.393,"empty":true,"error":null}
+{"id":"eso-0068","lat":null,"lon":null,"tier":null,"label":null,"source":null,"latency_ms":9.033,"empty":true,"error":null}
+{"id":"eso-0069","lat":null,"lon":null,"tier":null,"label":null,"source":null,"latency_ms":12.341,"empty":true,"error":null}
+{"id":"eso-0070","lat":null,"lon":null,"tier":null,"label":null,"source":null,"latency_ms":7.977,"empty":true,"error":null}
+{"id":"eso-0071","lat":null,"lon":null,"tier":null,"label":null,"source":null,"latency_ms":7.578,"empty":true,"error":null}
+{"id":"eso-0072","lat":null,"lon":null,"tier":null,"label":null,"source":null,"latency_ms":7.201,"empty":true,"error":null}
+{"id":"eso-0073","lat":null,"lon":null,"tier":null,"label":null,"source":null,"latency_ms":7.877,"empty":true,"error":null}
+{"id":"eso-0074","lat":null,"lon":null,"tier":null,"label":null,"source":null,"latency_ms":6.866,"empty":true,"error":null}
+{"id":"eso-0075","lat":null,"lon":null,"tier":null,"label":null,"source":null,"latency_ms":7.026,"empty":true,"error":null}
+{"id":"eso-0076","lat":null,"lon":null,"tier":null,"label":null,"source":null,"latency_ms":7.247,"empty":true,"error":null}
+{"id":"eso-0077","lat":null,"lon":null,"tier":null,"label":null,"source":null,"latency_ms":7.787,"empty":true,"error":null}
+{"id":"eso-0078","lat":null,"lon":null,"tier":null,"label":null,"source":null,"latency_ms":8.465,"empty":true,"error":null}
+{"id":"eso-0079","lat":null,"lon":null,"tier":null,"label":null,"source":null,"latency_ms":8.336,"empty":true,"error":null}
+{"id":"eso-0080","lat":null,"lon":null,"tier":null,"label":null,"source":null,"latency_ms":7.7,"empty":true,"error":null}
+{"id":"eso-0081","lat":null,"lon":null,"tier":null,"label":null,"source":null,"latency_ms":7.556,"empty":true,"error":null}
+{"id":"eso-0082","lat":null,"lon":null,"tier":null,"label":null,"source":null,"latency_ms":7.333,"empty":true,"error":null}
+{"id":"eso-0083","lat":null,"lon":null,"tier":null,"label":null,"source":null,"latency_ms":7.839,"empty":true,"error":null}
+{"id":"eso-0084","lat":null,"lon":null,"tier":null,"label":null,"source":null,"latency_ms":8.383,"empty":true,"error":null}
+{"id":"eso-0085","lat":null,"lon":null,"tier":null,"label":null,"source":null,"latency_ms":8.116,"empty":true,"error":null}
+{"id":"eso-0086","lat":null,"lon":null,"tier":null,"label":null,"source":null,"latency_ms":11.182,"empty":true,"error":null}
+{"id":"eso-0087","lat":null,"lon":null,"tier":null,"label":null,"source":null,"latency_ms":7.409,"empty":true,"error":null}
+{"id":"eso-0088","lat":null,"lon":null,"tier":null,"label":null,"source":null,"latency_ms":8.482,"empty":true,"error":null}
+{"id":"eso-0089","lat":null,"lon":null,"tier":null,"label":null,"source":null,"latency_ms":8.157,"empty":true,"error":null}
+{"id":"eso-0090","lat":null,"lon":null,"tier":null,"label":null,"source":null,"latency_ms":7.971,"empty":true,"error":null}
+{"id":"eso-0091","lat":null,"lon":null,"tier":null,"label":null,"source":null,"latency_ms":7.42,"empty":true,"error":null}
+{"id":"eso-0092","lat":null,"lon":null,"tier":null,"label":null,"source":null,"latency_ms":8.029,"empty":true,"error":null}
+{"id":"eso-0093","lat":null,"lon":null,"tier":null,"label":null,"source":null,"latency_ms":8.033,"empty":true,"error":null}
+{"id":"eso-0094","lat":null,"lon":null,"tier":null,"label":null,"source":null,"latency_ms":7.742,"empty":true,"error":null}
+{"id":"eso-0095","lat":null,"lon":null,"tier":null,"label":null,"source":null,"latency_ms":7.786,"empty":true,"error":null}
+{"id":"eso-0096","lat":null,"lon":null,"tier":null,"label":null,"source":null,"latency_ms":7.682,"empty":true,"error":null}
+{"id":"eso-0097","lat":null,"lon":null,"tier":null,"label":null,"source":null,"latency_ms":7.782,"empty":true,"error":null}
+{"id":"eso-0098","lat":null,"lon":null,"tier":null,"label":null,"source":null,"latency_ms":7.746,"empty":true,"error":null}
+{"id":"eso-0099","lat":null,"lon":null,"tier":null,"label":null,"source":null,"latency_ms":8.101,"empty":true,"error":null}
+{"id":"eso-0100","lat":null,"lon":null,"tier":null,"label":null,"source":null,"latency_ms":7.763,"empty":true,"error":null}
+{"id":"eso-0101","lat":57.274845,"lon":-5.513627,"tier":"venue","label":"Coffee Shop, Scotland, United Kingdom","source":"openstreetmap","latency_ms":145.781,"empty":false,"error":null}
+{"id":"eso-0102","lat":49.197655,"lon":8.119535,"tier":"venue","label":"Osahi Sushi, Landau in der Pfalz, RP, Germany","source":"openstreetmap","latency_ms":586.286,"empty":false,"error":null}
+{"id":"eso-0103","lat":-35.173887,"lon":147.380795,"tier":"address","label":"123 Main Street, Lake Albert, NSW, Australia","source":"openaddresses","latency_ms":580.522,"empty":false,"error":null}
+{"id":"eso-0104","lat":50.819869,"lon":-0.131444,"tier":"venue","label":"Sea Spray Brighton Luxury Hotel, Brighton and Hove, England, United Kingdom","source":"openstreetmap","latency_ms":222.213,"empty":false,"error":null}
+{"id":"eso-0105","lat":-38.042183,"lon":145.346113,"tier":"venue","label":"24 hour pharmacy, Berwick, VIC, Australia","source":"openstreetmap","latency_ms":238.176,"empty":false,"error":null}
+{"id":"eso-0106","lat":38.592186,"lon":-121.277305,"tier":"venue","label":"Edgeconnex Data Center, Rancho Cordova, CA, USA","source":"openstreetmap","latency_ms":208.403,"empty":false,"error":null}
+{"id":"eso-0107","lat":null,"lon":null,"tier":null,"label":null,"source":null,"latency_ms":257.274,"empty":true,"error":null}
+{"id":"eso-0108","lat":null,"lon":null,"tier":null,"label":null,"source":null,"latency_ms":113.353,"empty":true,"error":null}
+{"id":"eso-0109","lat":-39.479569,"lon":174.730129,"tier":"venue","label":"Trains Hut, Matemateaonga, TK, New Zealand","source":"openstreetmap","latency_ms":264.936,"empty":false,"error":null}
+{"id":"eso-0110","lat":51.315984,"lon":9.46965,"tier":"venue","label":"Hospitals-Kellerei, Kassel, HE, Germany","source":"openstreetmap","latency_ms":168.439,"empty":false,"error":null}
+{"id":"eso-0111","lat":null,"lon":null,"tier":null,"label":null,"source":null,"latency_ms":25.582,"empty":true,"error":null}
+{"id":"eso-0112","lat":37.399105,"lon":-118.345392,"tier":"venue","label":"Gas Station, Inyo County, CA, USA","source":"openstreetmap","latency_ms":116.595,"empty":false,"error":null}
+{"id":"eso-0113","lat":null,"lon":null,"tier":null,"label":null,"source":null,"latency_ms":283.383,"empty":true,"error":null}
+{"id":"eso-0114","lat":41.664117,"lon":-91.52842,"tier":"address","label":"500 East Market Street, Iowa City, IA, USA","source":"openaddresses","latency_ms":172.387,"empty":false,"error":null}
+{"id":"eso-0115","lat":-33.337297,"lon":115.640939,"tier":"venue","label":"Best In The West Bakery, South Bunbury, WA, Australia","source":"openstreetmap","latency_ms":38.77,"empty":false,"error":null}
+{"id":"eso-0116","lat":null,"lon":null,"tier":null,"label":null,"source":null,"latency_ms":58.759,"empty":true,"error":null}
+{"id":"eso-0117","lat":52.163381,"lon":0.063825,"tier":"venue","label":"Cantelupe Solar Farm, Haslingfield, England, United Kingdom","source":"openstreetmap","latency_ms":183.917,"empty":false,"error":null}
+{"id":"eso-0118","lat":null,"lon":null,"tier":null,"label":null,"source":null,"latency_ms":132.794,"empty":true,"error":null}
+{"id":"eso-0119","lat":51.014829,"lon":7.833633,"tier":"address","label":"Gate 4, Olpe, NW, Germany","source":"openstreetmap","latency_ms":1304.511,"empty":false,"error":null}
+{"id":"eso-0120","lat":50.728349,"lon":-1.743026,"tier":"venue","label":"Wessex Pharmacies, Christchurch, England, United Kingdom","source":"openstreetmap","latency_ms":87.105,"empty":false,"error":null}

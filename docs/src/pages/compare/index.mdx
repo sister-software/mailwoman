@@ -1,6 +1,6 @@
 ---
 title: Geocoder comparisons
-description: Compare Mailwoman with Google Geocoding API, Nominatim, Pelias with libpostal, and Photon across deployment, data terms, and measured panels.
+description: Compare Mailwoman 12.3.0 with Google Geocoding API, Nominatim, Pelias with libpostal, and Photon across deployment, data terms, and the December 2026 seven-suite benchmark.
 ---
 
 import { CompareIntro } from "#components/MarketingLanding/MarketingLanding"
@@ -12,22 +12,26 @@ import "../evidence/evidence-tables.css"
 
 ## Side-by-side summary
 
-Third-party documentation, service terms, and hardware guidance below were checked on 25 November 2026. Mailwoman requires <NodeRequirement /> for Node.js and server deployments.
+Third-party documentation, service terms, and hardware guidance below were checked on 25 November 2026, and the live benchmark figures come from the 6 December 2026 seven-suite evaluation (3,484 hintless top-1 queries run on one host). Mailwoman requires <NodeRequirement /> for Node.js and server deployments.
 
 <div className="evidence-table evidence-table--wide" role="region" aria-label="Geocoder comparison summary" tabIndex="0">
 
-| Dimension                                | Mailwoman                                                   | Google Geocoding API         | Self-hosted Nominatim  | Pelias with libpostal                                  | Photon                          |
-| ---------------------------------------- | ----------------------------------------------------------- | ---------------------------- | ---------------------- | ------------------------------------------------------ | ------------------------------- |
-| Where queries go                         | Your process, browser tab, or server                        | Google's hosted service      | Your server            | Your server                                            | Your server                     |
-| Standalone address parser                | Included (plus `@mailwoman/libpostal`)                      | Not offered separately       | Not offered separately | Separate `libpostal` C library                         | Not offered separately          |
-| Primary geographic sources               | Who's On First, Overture Maps, GeoNames, national registers | Google's proprietary dataset | OpenStreetMap          | Sources you import (OSM, OpenAddresses, WOF, GeoNames) | OpenStreetMap                   |
-| Compatibility server in Mailwoman        | Native CLI, library, and HTTP API                           | None                         | `@mailwoman/nominatim` | `@mailwoman/libpostal`                                 | `@mailwoman/photon`             |
-| Measured on August 2026 open-truth panel | Model 9.1.0 (297 rows)                                      | Not measured                 | Not measured           | Captured August 2026 (297 rows)                        | Captured August 2026 (297 rows) |
+| Dimension                                                                  | Mailwoman 12.3.0                                                                                | Google Geocoding API         | Self-hosted Nominatim 4.5                                                   | Pelias with libpostal                                  | Photon 1.3.0                                          |
+| -------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------- | ---------------------------- | --------------------------------------------------------------------------- | ------------------------------------------------------ | ----------------------------------------------------- |
+| Where queries go                                                           | Your process, browser tab, or server                                                            | Google's hosted service      | Your server                                                                 | Your server                                            | Your server                                           |
+| Standalone address parser                                                  | Included (plus `@mailwoman/libpostal`)                                                          | Not offered separately       | Not offered separately                                                      | Separate `libpostal` C service                         | Not offered separately                                |
+| Primary geographic sources                                                 | Who's On First, Overture Maps, GeoNames, national open registers, plus optional OSM overlay     | Google's proprietary dataset | OpenStreetMap                                                               | Sources you import (OSM, OpenAddresses, WOF, GeoNames) | OpenStreetMap                                         |
+| Measured same-host RAM and disk                                            | `579–580 MiB` peak RSS (`4.65 GB` global candidate DB + selected registers)                     | Not self-hosted              | `262 MiB` RAM / `29 GB` disk (**NZ only**, 128 GB+ / 1 TB+ planet per docs) | `9.07 GB` RAM / `71 GB` disk (**12c/9s footprint**)    | `2.79 GB` RAM / `89 GB` disk (full planet)            |
+| December 2026 benchmark scope                                              | Both **permissive-only** (zero ODbL) and **`+OSM 2026-10-26`** across all 7 suites (3,484 rows) | Not measured                 | **New Zealand (`NZ`) only** plus abstention suites                          | **12 countries / 9 US states only**                    | Full planet across all 7 suites (3,484 rows)          |
+| Perturbation retention (`≤ 1 km`, 1,734 rows)                              | `86.5%` (`+OSM`) / `84.2%` (permissive), venue/unit drop `-0.3` to `-0.7 pp`                    | Not measured                 | `0.0%` (`-100.0 pp`) on NZ venue and unit variants                          | `76.1%` overall, venue/unit drop `-8.0` to `-8.7 pp`   | `61.8%` overall, venue/unit drop `-82.0` / `-42.0 pp` |
+| Multilingual (`n=314`) and worldwide (`n=429`, 108 countries) at `≤ 25 km` | `91.1%` (permissive) / `87.6%` (`+OSM`) multilingual, `97.2%` worldwide                         | Not measured                 | Outside NZ index                                                            | `5.6%` on its 54-row multilingual footprint            | `60.5%` multilingual, `89.5%` worldwide               |
+| Abstention on non-addresses (`n=90`)                                       | `67.8%` permissive / `63.3%` `+OSM` (`90.0%` / `86.7%` bare categories)                         | Not measured                 | `42.2%` (`10.0%` bare categories)                                           | `13.3%` (`0.0%` bare categories)                       | `5.6%` (`0.0%` bare categories)                       |
+| Compatibility server in Mailwoman                                          | Native CLI, library, and HTTP API                                                               | None                         | `@mailwoman/nominatim`                                                      | `@mailwoman/libpostal`                                 | `@mailwoman/photon`                                   |
 
 </div>
 
 ## Evidence and methodology
 
-The [combined comparison record](/evidence/comparisons) holds the full hardware citations, the August 2026 three-arm open-truth panel over 297 rooftop-reference rows, paired bootstrap intervals, and the offline reproduction script. The [benchmark evidence index](/evidence/benchmarks) explains what each dated panel can and can't establish for current releases.
+The [combined comparison record](/evidence/comparisons) prints all seven suites, paired bootstrap confidence intervals, same-host latency and RAM tables, measured limits (`#3764`, `#3765`, `#996`, `+OSM` cross-script exonym venue overrides, and Photon's lead on OSM-node `geocoder-tester` rows), and the offline reproduction command (`node docs/static/benchmarks/v12.3.0/score-benchmarks.mjs`). The [benchmark evidence index](/evidence/benchmarks) lists the `v12.3.0` release verdict (`v23`, `pass`, 17 of 17 checks) alongside preserved historical records.
 
 If you're comparing geocoders against your own address population, run [evaluate Mailwoman on your addresses](/docs/guides/evaluate-your-addresses) on a labeled sample before selecting a stack.

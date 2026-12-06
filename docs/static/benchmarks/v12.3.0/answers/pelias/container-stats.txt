@@ -1,0 +1,4 @@
+pelias_elasticsearch	4.793GB / 31.31GB	15.31%	81.44%
+pelias_libpostal	2.041GB / 2.147GB	95.06%	4.96%
+pelias_api	118.9MB / 1.074GB	11.07%	14.74%
+pelias_interpolation_bench	2.112GB / 31.31GB	6.75%	6.73%
