@@ -546,22 +546,22 @@ export function renderRebuildCLIReference(surface: CLISurface): string {
 	const groupedCount = surface.totalCommands - documentedCount
 
 	const releaseChecks = [
-		"## Published 11.0.0 checks",
+		"## Published 12.3.0 checks",
 		"",
-		"The command tables below come from the current checkout's compiled command specifications. They can change after a release. The following syntax and exit statuses were checked with published `mailwoman@11.0.0` on 9 November 2026. Run `mailwoman <command> --help` in your installed version to check its complete flag set.",
+		"The command tables below come from the current checkout's compiled command specifications. They can change after a release. The following syntax and exit statuses were checked with `mailwoman@12.3.0` on 6 December 2026. Run `mailwoman <command> --help` in your installed version to check its complete flag set.",
 		"",
 		renderTable(
-			["Published command", "Observed 11.0.0 result", "Exit status"],
+			["Published command", "Observed 12.3.0 result", "Exit status"],
 			[
-				["`mailwoman --version`", "Printed `11.0.0`.", "`0`"],
+				["`mailwoman --version`", "Printed `12.3.0`.", "`0`"],
 				[
 					"`mailwoman parse --help`",
 					"Printed `Usage: mw parse <address...> [options]`. The `--locale` default was `en-US`.",
 					"`0`",
 				],
 				[
-					"`mailwoman data status candidate --data-root /tmp/mailwoman-r06-empty`",
-					"Reported `wof/candidate.db: missing (expected ~2.9 GB)` for an empty disposable data root.",
+					"`mailwoman data status candidate --data-root /tmp/mailwoman-r06-empty-1230`",
+					"Reported `wof/candidate.db: missing (expected ~4.7 GB)` for an empty disposable data root.",
 					"`1`",
 				],
 				[
@@ -589,7 +589,7 @@ export function renderRebuildCLIReference(surface: CLISurface): string {
 
 	const newScope = [
 		"This page lists the current checkout's `mailwoman` command tree. The command tables are generated",
-		"from compiled command specifications. Published 11.0.0 behavior is recorded separately below",
+		"from compiled command specifications. Published 12.3.0 behavior is recorded separately below",
 		"because checkout commands can change after release.",
 	].join("\n")
 
@@ -598,7 +598,7 @@ export function renderRebuildCLIReference(surface: CLISurface): string {
 	].join("\n")
 
 	const newExit =
-		"The current checkout defines these command completion statuses. Check the published examples above for observed 11.0.0 behavior."
+		"The current checkout defines these command completion statuses. Check the published examples above for observed 12.3.0 behavior."
 
 	const oldExitTable = renderTable(
 		["Code", "Meaning", "Next step"],
@@ -627,18 +627,18 @@ export function renderRebuildCLIReference(surface: CLISurface): string {
 	const oldSummary = `The CLI has ${surface.totalCommands} commands. This page documents the ${documentedCount} that a consumer of the published\npackage runs. The rest build the datasets and train the models inside a checkout of the repository,\nand they are listed by group under [Commands this page omits](#commands-this-page-omits).`
 	const newSummary = `The current checkout's generated tree contains ${surface.totalCommands} commands. This page gives full flags for ${documentedCount} of those ${surface.totalCommands} commands. The remaining ${groupedCount} commands appear by group under [Commands this page omits](#commands-this-page-omits). Some documented commands require repository inputs.`
 	const oldRationale = `This page is generated rather than written because a hand-maintained flag table is wrong the day a\nflag changes, and no check catches it. The generator reads the same command specifications that\nbuild the binary, so a flag string here is the flag string \`--help\` prints. A test asserts the\ncommitted page against a fresh render. A stale page therefore fails the build.\n\nThe scope split is deliberate. A page that covers all ${surface.totalCommands} commands would bury the ${documentedCount} that run against\nan installed package under training and dataset tooling that requires the repository, its data root,\nand hours of wall clock. The generator refuses to run if it meets a command group it has never been\ntold about, so the boundary is a decision someone makes rather than an omission.`
-	const newRationale = `The build regenerates this page from the current checkout's compiled command specifications. The exact-generation test compares the page with a fresh render. The published 11.0.0 checks above were run separately against an installed package. The generated tables describe the checkout and may differ from that release.`
+	const newRationale = `The build regenerates this page from the current checkout's compiled command specifications. The exact-generation test compares the page with a fresh render. The published 12.3.0 checks above were run separately against the release build. The generated tables describe the checkout and may differ from a later release.`
 
 	const replacements = [
 		["title: CLI", "title: CLI command reference"],
 		["\n# CLI\n", "\n# CLI command reference\n"],
 		[
 			"description: Every command and flag the published Mailwoman CLI accepts, generated from command specifications.",
-			"description: Current-checkout CLI commands and flags, with selected published 11.0.0 checks.",
+			"description: Current-checkout CLI commands and flags, with selected published 12.3.0 checks.",
 		],
 		[
 			"source-of-truth: generated — docs/scripts/generate-cli-reference.mts",
-			"source-of-truth: generated — docs/scripts/generate-cli-reference.mts\nverified-with: current compiled command specs and selected mailwoman v11.0.0 commands",
+			"source-of-truth: generated — docs/scripts/generate-cli-reference.mts\nverified-with: current compiled command specs and selected mailwoman v12.3.0 commands",
 		],
 		[oldScope, newScope],
 		[oldSummary, newSummary],
