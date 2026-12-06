@@ -334,7 +334,7 @@ export const BUNDLES: Record<string, DataBundle> = {
 				remotePath: `gazetteer/${ADMIN_GAZETTEER_VERSION}/candidate.db`,
 				localPath: "wof/candidate.db",
 				md5Sidecar: false,
-				approxBytes: 4_387_553_280,
+				approxBytes: 4_654_505_984,
 			},
 		],
 		rights: {
@@ -344,21 +344,21 @@ export const BUNDLES: Record<string, DataBundle> = {
 				"Overture Maps Foundation, for its Divisions theme",
 				"OpenStreetMap contributors, for the Northern Ireland postcode rows",
 			],
-			// The published artifact's own `layer_manifest.license`, read from the 2026-12-01d
+			// The published artifact's own `layer_manifest.license`, read from the 2026-12-06a
 			// artifact matching the bucket byte count on 2026-12-06.
 			expression:
 				"CC-BY-4.0 AND CDLA-Permissive-2.0 AND LicenseRef-Undeclared-Input AND LicenseRef-WhosOnFirst-Mixed AND ODbL-1.0 AND OGDL-Taiwan-1.0 AND OGL-UK-3.0",
 			terms: [
 				"Who's On First: Creative Commons Zero covers the format and structure, in those words, and the dataset is also a modification of existing open data whose sources carry their own terms. The text as retrieved on 2026-09-21 is archived at packages/corpus/data/licenses/whosonfirst-licenses.md.",
 				"GeoNames: Creative Commons Attribution 4.0, the version its export readme names. Its about page names the license without a version. Both as retrieved on 2026-09-21, archived at packages/corpus/data/licenses/geonames-publication.md.",
-				"Overture Maps Divisions: the Open Database License. Overture's attribution page gives its Divisions theme `License for theme: ODbL`, read 2026-09-25. The published 2026-12-01d artifact's own layer_manifest records `license = CC-BY-4.0 AND CDLA-Permissive-2.0 AND LicenseRef-Undeclared-Input AND LicenseRef-WhosOnFirst-Mixed AND ODbL-1.0 AND OGDL-Taiwan-1.0 AND OGL-UK-3.0`, derives from admin-global-priority@2026-12-01, and records 1,538,961 Overture rows across 1,023,252 places in `source_vintage`.",
+				"Overture Maps Divisions: the Open Database License. Overture's attribution page gives its Divisions theme `License for theme: ODbL`, read 2026-09-25. The published 2026-12-06a artifact's own layer_manifest records `license = CC-BY-4.0 AND CDLA-Permissive-2.0 AND LicenseRef-Undeclared-Input AND LicenseRef-WhosOnFirst-Mixed AND ODbL-1.0 AND OGDL-Taiwan-1.0 AND OGL-UK-3.0`, derives from admin-global-priority@2026-12-01, and records 1,538,961 Overture rows across 1,023,252 places in `source_vintage`.",
 				"OpenStreetMap, for the Northern Ireland postcode rows: the Open Database License, with the credit `© OpenStreetMap contributors` and https://www.openstreetmap.org/copyright. Those rows are an independent part of a collective database, so the license governs them and the rest of the file keeps its own terms. Read-only queries against the published artifact on 2026-10-17 found 9,514 Northern Ireland rows for 4,757 places, ids 9800000000000 to 9800000004756, whose names, coordinates and bounding boxes equal the rows of postalcode-ni-osm-2026-08-05.db. They carry region 0, population 0 and no importance or name role. No other row shares a name key or a coordinate with them, and they have no row in candidate_ancestor or candidate_interval. The step that adds them runs after every pass over the admin rows and reads no other row. They are published by themselves under the Open Database License, as the section 4.6 offer, at https://huggingface.co/datasets/sister-software/mailwoman-osm-ni-postcode-fold. The 22 Prague district rows from GeoNames share the ids 9800000000000 to 9800000000021 with them because both builders used one id base at the build revision 2b9894111, and they are excluded from that dataset by country and placetype.",
 			],
 			conditions: [
 				"Link back to the Who's On First license. Its own text makes the link required and crediting the project recommended, which is the one place those two differ.",
 				"Attribute GeoNames.",
 				"Credit OpenStreetMap contributors for the Northern Ireland postcode rows, and keep the Open Database License on those rows and on any database derived from them.",
-				"Credit `© OpenStreetMap contributors, Overture Maps Foundation` for the Overture Divisions part, and keep the Open Database License on that part and on any database derived from it. The served 2026-12-01d candidate gazetteer carries the `overture_wof_match` table and is a Collective Database: its Overture Divisions part, the rows with ids 8000000000000 to 8999999999999 and that table, is independent, and the rest of the file keeps its sources' own terms. An earlier candidate gazetteer without that table is a Derivative Database of Overture Divisions under the Open Database License 1.0 as a whole, because its Overture rows share its ancestry and importance passes with the other sources' rows.",
+				"Credit `© OpenStreetMap contributors, Overture Maps Foundation` for the Overture Divisions part, and keep the Open Database License on that part and on any database derived from it. The served 2026-12-06a candidate gazetteer carries the `overture_wof_match` table and is a Collective Database: its Overture Divisions part, the rows with ids 8000000000000 to 8999999999999 and that table, is independent, and the rest of the file keeps its sources' own terms. An earlier candidate gazetteer without that table is a Derivative Database of Overture Divisions under the Open Database License 1.0 as a whole, because its Overture rows share its ancestry and importance passes with the other sources' rows.",
 			],
 			parts: [
 				{
@@ -381,7 +381,7 @@ export const BUNDLES: Record<string, DataBundle> = {
 				},
 			],
 			unresolved: [
-				"Which Overture Divisions release reached the 2026-12-01d artifact, and the terms of the 22 undeclared postcode and locality inputs recorded in its manifest (`LicenseRef-Undeclared-Input`).",
+				"Which Overture Divisions release reached the 2026-12-06a artifact, and the terms of the 22 undeclared postcode and locality inputs recorded in its manifest (`LicenseRef-Undeclared-Input`).",
 				"Which Overture record each of those places came from. The admin build's Overture step wrote a concordance under `wd:id` alone and discards the GERS id, so no row here can be traced back to its Overture division. That bears on whether an alteration file is producible.",
 				"Which upstream project each row's name came from. Who's On First records a geometry source per record and the corpus adapters read none of it — see docs/engineering/reference/artifact-rights-inventory.mdx.",
 				"Whether the Ordnance Survey notice in Who's On First's source list reaches any row in this bundle. The list names Ordnance Survey of Northern Ireland under Open Government Licence v3.0 and Ordnance Survey Ireland under its own portal terms, and names Royal Mail nowhere.",
