@@ -278,7 +278,7 @@
 	},
 	"devDependencies": {
 		"@storybook/addon-docs": "^10.6.9",
-		"@storybook/react-vite": "^10.6.9",
+		"@storybook/react-vite": "^11.0.1",
 		"@styleframe/core": "^3.8.0",
 		"@styleframe/license": "^2.0.2",
 		"@styleframe/loader": "^3.0.5",
