@@ -1,6 +1,6 @@
 {
 	"name": "@mailwoman/zoning",
-	"version": "12.2.0",
+	"version": "12.3.0",
 	"description": "Irish Generalised Zoning Types (MyPlan.ie) — acquisition, build, and the zoning-ireland.db layer reader",
 	"keywords": [
 		"geospatial",
