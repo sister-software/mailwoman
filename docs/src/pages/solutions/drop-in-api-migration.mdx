@@ -1,0 +1,28 @@
+---
+title: Drop-in Nominatim, Photon, and libpostal migration
+description: Switch existing Nominatim, Photon, or libpostal HTTP clients to Mailwoman compatibility servers by changing the base URL.
+---
+
+import { NodeRequirement } from "#partials/runtime"
+
+# Drop-in Nominatim, Photon, and libpostal migration
+
+A full client rewrite slows down infrastructure migrations. Mailwoman publishes three compatibility packages (`@mailwoman/nominatim`, `@mailwoman/photon`, and `@mailwoman/libpostal`) that expose those services' HTTP routes so deployed clients can test or migrate by changing their base URL.
+
+## Choose the matching compatibility server
+
+- **Nominatim clients:** Install `mailwoman` and `@mailwoman/nominatim` to serve `GET /search`, `GET /reverse`, `GET /lookup`, `GET /status`, and `GET /openapi.json` over local candidate and address-point databases. Compare stacks in [Mailwoman vs Nominatim](/compare/nominatim).
+- **Photon clients:** Install `mailwoman` and `@mailwoman/photon` to serve Photon-compatible search routes over local geographic bundles. Compare stacks in [Mailwoman vs Photon](/compare/photon).
+- **libpostal REST clients:** Install `@mailwoman/libpostal` to replace a C++ `libpostal` parsing service without compiling native bindings or installing a geographic database. Compare stacks in [Mailwoman vs Pelias and libpostal](/compare/pelias-and-libpostal).
+
+All three packages run on <NodeRequirement />.
+
+## Verify response fields before switching production traffic
+
+Compatibility servers match the primary routes and core fields while differing on engine-specific metadata (such as native OpenStreetMap object internals or Mailwoman's provenance and annotation blocks). Follow [point a Nominatim, Photon or libpostal client at Mailwoman](/docs/guides/use-a-compatible-http-client) to compare the exact JSON fields your client reads, then validate output quality on your own queries with [evaluate Mailwoman on your addresses](/docs/guides/evaluate-your-addresses).
+
+## Next steps
+
+- Start a compatibility server with [point a Nominatim, Photon or libpostal client at Mailwoman](/docs/guides/use-a-compatible-http-client).
+- Review native endpoints in the [HTTP API reference](/docs/reference/http).
+- Browse [all address solutions](/solutions) or [all geocoder comparisons](/compare).

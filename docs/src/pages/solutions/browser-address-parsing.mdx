@@ -1,0 +1,25 @@
+---
+title: Browser address parsing
+description: Run Mailwoman's neural parser directly in the browser tab via WebAssembly without sending entered text to a server.
+---
+
+# Browser address parsing
+
+Client-side parsing lets a web application structure address text inside the user's tab without an API key, backend service, or third-party network call. Mailwoman compiles its neural inference kernel to WebAssembly and loads its model and support assets from your application's own origin.
+
+## What runs in the browser
+
+The checked browser path in [parse in the browser](/docs/guides/parse-in-browser) runs the parser inside Chromium without a geographic database, returning labeled components and text spans directly in the tab. Node.js is used only during the frontend build.
+
+Current browser builds load the `MWN1` binary model format and the Rust WebAssembly inference kernel (`neural-infer-simd.wasm`) from your application's origin. One historical `11.0.0` Vite example recorded in the [deployment guide](/product/deployment) copied 57,723,649 asset bytes (including the earlier ONNX Runtime Web pair) and fetched 44,150,884 encoded bytes across 16 requests in headless Chromium with cache disabled. A refreshed end-to-end transfer measurement for the Rust WebAssembly runtime hasn't been recorded yet. Actual transfer size depends on your server's compression policy and browser cache headers.
+
+## When to pair with a server
+
+Client-side parsing structures text immediately for form feedback, intake review, or privacy-sensitive pages where raw input shouldn't leave the device before submission. When the page also needs rooftop coordinates or large country address-point indexes, pair browser parsing with a self-hosted HTTP server or inspect [Earth](https://earth.mailwoman.post/) (which queries the hosted API by default or runs locally with `?geocoder=local`).
+
+## Next steps
+
+- Copy and run the Vite setup in [parse in the browser](/docs/guides/parse-in-browser).
+- Review asset sizes and runtime prerequisites in [choose a deployment shape](/product/deployment).
+- Add typeahead search with [add autocomplete](/docs/guides/add-autocomplete).
+- Browse [all address solutions](/solutions).

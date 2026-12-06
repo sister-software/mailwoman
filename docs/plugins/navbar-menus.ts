@@ -26,7 +26,7 @@ const MAX_DESCRIPTION_LENGTH = 110
 type SidebarItemConfig =
 	| string
 	| { type: "doc"; id: string }
-	| { type: "link"; label: string; href: string }
+	| { type: "link"; label: string; href: string; customProps?: { description?: string } }
 	| { type: "category"; label: string; items: SidebarItemConfig[] }
 	| { type: string }
 
@@ -91,16 +91,42 @@ const frontmatter = (source: string) => {
 	return fields
 }
 
-const readArticle = (articlesDir: string, id: string) => {
-	for (const extension of [".mdx", ".md"]) {
+const tryReadMarkdown = (baseDir: string, relativeID: string): string | null => {
+	const candidates = [`${relativeID}.mdx`, `${relativeID}.md`, `${relativeID}/index.mdx`, `${relativeID}/index.md`]
+
+	for (const candidate of candidates) {
 		try {
-			return readLocalTextFileSync(resolvePath(articlesDir, id + extension))
+			return readLocalTextFileSync(resolvePath(baseDir, candidate))
 		} catch {
-			// Try the next extension.
+			// Try the next candidate path.
 		}
 	}
 
-	throw new Error(`The sidebar names ${id}, which has no file under docs/articles`)
+	return null
+}
+
+const readArticle = (articlesDir: string, id: string) => {
+	const source = tryReadMarkdown(articlesDir, id)
+
+	if (source != null) return source
+
+	throw new Error(`The sidebar references ${id}, which has no file under docs/articles`)
+}
+
+const readPageDescription = (articlesDir: string, pagesDir: string, href: string): string | undefined => {
+	const cleanPath = href.split(/[?#]/)[0]?.replaceAll(/^\/+|\/+$/g, "") ?? ""
+
+	if (!cleanPath) return undefined
+
+	const source = cleanPath.startsWith("docs/")
+		? tryReadMarkdown(articlesDir, cleanPath.slice("docs/".length))
+		: tryReadMarkdown(pagesDir, cleanPath)
+
+	if (source == null) return undefined
+
+	const description = frontmatter(source).get("description")
+
+	return description ? firstSentence(description) : undefined
 }
 
 const docLink = (articlesDir: string, id: string): MenuLink => {
@@ -117,13 +143,22 @@ const docLink = (articlesDir: string, id: string): MenuLink => {
 const isCategory = (item: SidebarItemConfig): item is Extract<SidebarItemConfig, { type: "category" }> =>
 	typeof item === "object" && item.type === "category"
 
-const itemLink = (articlesDir: string, item: SidebarItemConfig): MenuLink | null => {
+const itemLink = (articlesDir: string, pagesDir: string, item: SidebarItemConfig): MenuLink | null => {
 	if (typeof item === "string") return docLink(articlesDir, item)
 
 	if ("id" in item) return docLink(articlesDir, item.id)
 
 	if ("href" in item) {
-		return item.href.startsWith("/") ? { label: item.label, to: item.href } : { label: item.label, href: item.href }
+		const explicit =
+			typeof item.customProps?.description === "string" ? firstSentence(item.customProps.description) : undefined
+
+		if (item.href.startsWith("/")) {
+			const description = explicit ?? readPageDescription(articlesDir, pagesDir, item.href)
+
+			return { label: item.label, to: item.href, description }
+		}
+
+		return { label: item.label, href: item.href, description: explicit }
 	}
 
 	return null
@@ -133,10 +168,11 @@ const itemLink = (articlesDir: string, item: SidebarItemConfig): MenuLink | null
  * Returns the builder for one sidebar's mega menu, as a `custom-megaMenu` navbar item.
  *
  * `siteDir` is the docs workspace.
- * It contains `articles/`.
+ * It contains `articles/` and `src/pages/`.
  */
 export const createSidebarMegaMenu = (siteDir: string) => (sidebarID: string, options: SidebarMenuOptions) => {
 	const articlesDir = resolvePath(siteDir, "articles").toString()
+	const pagesDir = resolvePath(siteDir, "src", "pages").toString()
 	const sidebar = (sidebars as Record<string, unknown>)[sidebarID]
 
 	if (!Array.isArray(sidebar)) throw new TypeError(`No sidebar named ${sidebarID}`)
@@ -151,7 +187,7 @@ export const createSidebarMegaMenu = (siteDir: string) => (sidebarID: string, op
 			if (isCategory(item)) {
 				addCategory(item.label, item.items, label)
 			} else {
-				const link = itemLink(articlesDir, item)
+				const link = itemLink(articlesDir, pagesDir, item)
 
 				if (link) {
 					links.push(link)
@@ -168,7 +204,7 @@ export const createSidebarMegaMenu = (siteDir: string) => (sidebarID: string, op
 		if (isCategory(item)) {
 			addCategory(item.label, item.items, options.topGroup)
 		} else {
-			const link = itemLink(articlesDir, item)
+			const link = itemLink(articlesDir, pagesDir, item)
 
 			if (link) {
 				loose.push(link)

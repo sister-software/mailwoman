@@ -1,0 +1,63 @@
+---
+title: Mailwoman vs Photon
+description: Compare Mailwoman and Photon on data sources, standalone parsing, August 2026 open-truth benchmark counts, and Photon API compatibility.
+---
+
+import { NodeRequirement } from "#partials/runtime"
+
+import "../evidence/evidence-tables.css"
+
+# Mailwoman vs Photon
+
+Photon is an open-source geocoder built on OpenStreetMap data. Mailwoman pairs an address-parsing neural model with local SQLite gazetteers and national address registers.
+
+## When each fits
+
+- **Choose Mailwoman** when you need structured address parsing as well as coordinates, want national address registers such as the US National Address Database or France's Base Adresse Nationale alongside administrative gazetteers, or want a Node.js and WebAssembly stack.
+- **Choose Photon** when OpenStreetMap is your intended source and you want a dedicated search-as-you-type geocoding server built around OSM data.
+
+## Key differences
+
+<div className="evidence-table evidence-table--wide" role="region" aria-label="Mailwoman versus Photon" tabIndex="0">
+
+| Question                     | Mailwoman                                                                                                                       | Photon                                                             |
+| ---------------------------- | ------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------ |
+| Where submitted addresses go | Your own process, browser tab, or server.                                                                                       | Your own server (or a third-party hosted endpoint if you use one). |
+| Main data sources            | Who's On First, Overture Maps, GeoNames, and national address registers. See [data and licensing](/product/data-and-licensing). | OpenStreetMap.                                                     |
+| Standalone address parser    | Included in Node.js, browser WebAssembly, CLI, and HTTP.                                                                        | Not offered separately.                                            |
+| Runtime                      | <NodeRequirement />, SQLite databases, and WebAssembly inference.                                                               | Java / OpenSearch-based search server over imported OSM data.      |
+| Compatibility server         | `@mailwoman/photon` serves Photon-compatible endpoints for existing clients.                                                    | Native Photon API.                                                 |
+| Software license             | AGPL-3.0-only, or a [commercial license](/pricing).                                                                             | Apache 2.0 (results derive from OpenStreetMap under ODbL).         |
+
+</div>
+
+## Measured August 2026 open-truth comparison
+
+The [open-truth three-arm report of 18 August 2026](https://github.com/sister-software/mailwoman/blob/v11.0.0/docs/records/evals/competitive-parity/2026-08-18-open-truth-three-arm.md) ran Mailwoman model 9.1.0 and Photon on the same 297 rooftop-reference addresses across six groups ([panel](/benchmarks/open-truth-panel.jsonl)). The scorer counts a missing result as a miss at every threshold.
+
+<div className="evidence-table evidence-table--wide" role="region" aria-label="Mailwoman versus Photon measured counts" tabIndex="0">
+
+| Arm             | Within 1 km        | Within 5 km        | Within 25 km       | No result |
+| --------------- | ------------------ | ------------------ | ------------------ | --------- |
+| Mailwoman 9.1.0 | 258 of 297 (86.9%) | 286 of 297 (96.3%) | 295 of 297 (99.3%) | 1         |
+| Photon          | 255 of 297 (85.9%) | 273 of 297 (91.9%) | 276 of 297 (92.9%) | 20        |
+
+</div>
+
+Three limits apply to these counts: they reflect Mailwoman model 9.1.0 and Photon results captured in August 2026 rather than current releases, the two geocoders operate over different data footprints (with Mailwoman ingesting some of the open registers that supplied the reference coordinates), and 297 rows across six groups don't represent every country or query mix. See [reproduce the comparison](/evidence/comparisons#reproduce-the-comparison) to run the offline scorer yourself.
+
+## Migrate a Photon client
+
+Mailwoman ships `@mailwoman/photon` so an existing Photon client can test Mailwoman by changing its base URL:
+
+```sh npm2yarn
+npm install mailwoman @mailwoman/photon
+```
+
+Follow [point a Nominatim, Photon or libpostal client at Mailwoman](/docs/guides/use-a-compatible-http-client) to install geographic data and verify which GeoJSON properties your client reads.
+
+## Next steps
+
+- Inspect the full three-arm evidence table on [compare Mailwoman with other geocoders](/evidence/comparisons).
+- Review [autocomplete setup](/docs/guides/add-autocomplete) and [data and locales](/docs/reference/data-and-locales).
+- Return to [all geocoder comparisons](/compare).

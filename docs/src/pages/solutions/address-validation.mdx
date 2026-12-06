@@ -1,0 +1,25 @@
+---
+title: Address intake validation
+description: Apply explicit component-presence and postcode-shape intake policies with pass, fail, and unknown triage.
+---
+
+# Address intake validation
+
+Address intake pipelines need deterministic acceptance rules rather than silent coercion. Mailwoman separates text labeling and postcode-shape checks from application policy. Your code decides whether each record passes automatically, fails, or enters human review.
+
+## Build an explicit intake policy
+
+1. **Supply country context independently.** A bare five-digit string such as `10118` matches US, French, and German postcode shapes. Pass the expected country from your form or account record rather than inferring a country from postcode syntax ([prefer one country](/docs/guides/prefer-one-country) and [handle bare postcodes](/docs/guides/handle-bare-postcodes)).
+2. **Check required components and postcode shapes.** Run the policy pattern in [check parsed records](/docs/guides/validate-records) using the parser and `@mailwoman/codex` helpers. Classify each record as `pass`, `fail`, or `unknown` based on the fields your downstream system requires.
+3. **Triage incomplete or irregular lines.** Follow [review parse results](/docs/guides/review-parse-results) to retain original input text and isolate records that miss a house number, street, or unit designator.
+4. **Measure error costs on your own data.** Run [evaluate Mailwoman on your addresses](/docs/guides/evaluate-your-addresses) against a labeled sample from your workflow before setting production thresholds.
+
+## Limits of structural validation
+
+A passing intake check confirms that the parsed text contains the components and postcode shape your policy requires. It doesn't verify building existence, occupancy, or postal deliverability. Review [result schema](/docs/reference/schema) and [why one building can have several useful addresses](/docs/explanation/address-systems) when combining mailing and premise checks.
+
+## Next steps
+
+- Implement a three-outcome policy in [check parsed records](/docs/guides/validate-records).
+- Stage a production rollout with [roll out an integration](/docs/guides/roll-out-an-integration).
+- Browse [all address solutions](/solutions).

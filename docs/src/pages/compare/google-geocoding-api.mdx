@@ -1,0 +1,48 @@
+---
+title: Mailwoman vs Google Geocoding API
+description: Compare Mailwoman and Google Geocoding API on query residency, result caching terms, billing model, and standalone address parsing.
+---
+
+import { NodeRequirement } from "#partials/runtime"
+
+import "../evidence/evidence-tables.css"
+
+# Mailwoman vs Google Geocoding API
+
+Choose between Mailwoman and Google's Geocoding API by deciding where customer addresses may travel, how long you need to store coordinates, and whether you need a standalone parser. Third-party requirements, service terms, and pricing on this page were checked against Google's published documentation on 25 November 2026.
+
+## When each fits
+
+- **Choose Mailwoman** when addresses must stay inside your own process, browser tab, or server, when you need a standalone address parser without per-request billing, or when you want result storage governed by the licenses of the open data bundles you install.
+- **Choose Google's Geocoding API** when you want a managed address-to-coordinate service without operating local geographic databases and your application can send queries to Google under its billing and storage terms.
+
+## Key differences
+
+<div className="evidence-table evidence-table--wide" role="region" aria-label="Mailwoman versus Google Geocoding API" tabIndex="0">
+
+| Question                        | Mailwoman                                                                                                                                     | Google Geocoding API                                                                                                                                                                                                                                                                                                                                                                                                                                              |
+| ------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Where submitted addresses go    | Your own process, browser tab, or server.                                                                                                     | Google's hosted service.                                                                                                                                                                                                                                                                                                                                                                                                                                          |
+| API key and network requirement | The parser runs locally without an API key or network calls. The geocoder reads local databases you install.                                  | Requires a Google Cloud billing account, an API key, and network access to Google's endpoints.                                                                                                                                                                                                                                                                                                                                                                    |
+| Coordinate caching and storage  | Results come from data bundles you installed, under each bundle's terms on [data and licensing](/product/data-and-licensing).                 | Google's [non-EEA service terms](https://cloud.google.com/maps-platform/terms/maps-service-terms) and [EEA service terms](https://cloud.google.com/terms/maps-platform/eea/maps-service-terms) permit temporary coordinate caching for up to 30 consecutive calendar days, then require deletion. Both allow indefinite caching for specified direct end-user features when the cache stays isolated to that user and doesn't replace an additional service call. |
+| Software license and fees       | Open-source software under AGPL-3.0-only, or a [commercial license](/pricing) without per-request metering.                                   | Proprietary managed service with per-request billing after a monthly free-use cap per [Google's Geocoding pricing](https://developers.google.com/maps/billing-and-pricing/pricing).                                                                                                                                                                                                                                                                               |
+| Standalone address parser       | Included as a Node.js library, browser WebAssembly module, CLI, and libpostal-compatible HTTP server.                                         | Not offered separately from the hosted [Geocoding API](https://developers.google.com/maps/documentation/geocoding/overview).                                                                                                                                                                                                                                                                                                                                      |
+| Data sources                    | Who's On First, Overture Maps, GeoNames, and national registers such as the US National Address Database and France's Base Adresse Nationale. | Google's proprietary dataset.                                                                                                                                                                                                                                                                                                                                                                                                                                     |
+| Self-hosting requirements       | <NodeRequirement />, npm packages, and the geographic bundles for your target area (2.9 GB for global place candidates).                      | Not self-hosted.                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
+
+</div>
+
+## Tradeoffs to weigh
+
+**Infrastructure ownership.** Google manages infrastructure, map updates, and global coverage behind one HTTP API. Mailwoman shifts database installation and upgrades to your team, while removing vendor network dependencies and per-request rate ceilings. The [deployment guide](/product/deployment) details the exact file sizes for Node.js, browser, and HTTP setups.
+
+**Result retention and downstream workflows.** Workflows that enrich CRM databases, deduplicate address tables, or store geocoded coordinates across shared user tables conflict with a 30-day coordinate deletion rule. With Mailwoman, retention obligations come from the specific open datasets installed in your data root rather than a SaaS API agreement. Review [data and licensing](/product/data-and-licensing) before deploying a bundle in production.
+
+**Accuracy measurement scope.** Google's Geocoding API wasn't measured on Mailwoman's August 2026 open-truth panel, so this page publishes no comparative coordinate-accuracy score between Mailwoman and Google. Measure both on a labeled sample of your own addresses before deciding on accuracy.
+
+## Next steps
+
+- Run a local parse without geographic databases in [your first parse](/docs/start).
+- Check source obligations on [data and licensing](/product/data-and-licensing).
+- Test Mailwoman against a labeled sample with [evaluate Mailwoman on your addresses](/docs/guides/evaluate-your-addresses).
+- Return to [all geocoder comparisons](/compare) or the [full evidence table](/evidence/comparisons).

@@ -1,0 +1,52 @@
+---
+title: Mailwoman vs Nominatim
+description: Compare Mailwoman and self-hosted Nominatim on PostgreSQL import footprint, data sources, rate limits, and drop-in API compatibility.
+---
+
+import { NodeRequirement } from "#partials/runtime"
+
+import "../evidence/evidence-tables.css"
+
+# Mailwoman vs Nominatim
+
+Both Mailwoman and Nominatim keep submitted addresses on your own server. They differ in their database engine, hardware requirements, data sources, and whether they include a standalone address parser. Nominatim requirements and policies below were checked against published Nominatim and OpenStreetMap Foundation documentation on 25 November 2026.
+
+## When each fits
+
+- **Choose Mailwoman** when you want an address parser alongside geocoding, want national open address registers such as the US National Address Database or France's Base Adresse Nationale alongside gazetteers, or need a smaller server footprint than a full-planet PostgreSQL import.
+- **Choose self-hosted Nominatim** when OpenStreetMap is your intended data source, you want native OSM object IDs and polygon details, and your infrastructure can host and maintain Nominatim's PostgreSQL database.
+
+## Key differences
+
+<div className="evidence-table evidence-table--wide" role="region" aria-label="Mailwoman versus Nominatim" tabIndex="0">
+
+| Question                           | Mailwoman                                                                                                                                                                                                                 | Self-hosted Nominatim                                                                                                                                                                                                                                                              |
+| ---------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Main data sources                  | Who's On First, Overture Maps, GeoNames, and national address registers. See [data and licensing](/product/data-and-licensing).                                                                                           | OpenStreetMap.                                                                                                                                                                                                                                                                     |
+| Full-planet self-hosting footprint | <NodeRequirement />, npm packages, and SQLite data bundles. Global place candidates take 2.9 GB. One server measured about 607 MB of memory on one host after one geocode ([run a server](/docs/tutorials/run-a-server)). | PostgreSQL database built from an OpenStreetMap import. For a full planet, the [Nominatim installation guide](https://nominatim.org/release-docs/latest/admin/Installation/) recommends 128 GB of RAM or more, at least 1 TB of disk, and estimates about 2.5 days for the import. |
+| Public hosted endpoint             | None.                                                                                                                                                                                                                     | The OpenStreetMap Foundation's [usage policy](https://operations.osmfoundation.org/policies/nominatim/) caps its public server at 1 request per second per application and prohibits heavy use. Self-hosted installations have no OSMF rate limit.                                 |
+| Standalone address parser          | Included in Node.js, browser WebAssembly, CLI, and HTTP.                                                                                                                                                                  | Not offered separately.                                                                                                                                                                                                                                                            |
+| Result licensing                   | Governed by the open data bundles installed in your data root.                                                                                                                                                            | Results derive from OpenStreetMap under the Open Database License (ODbL).                                                                                                                                                                                                          |
+| Software license                   | AGPL-3.0-only, or a [commercial license](/pricing).                                                                                                                                                                       | [GPL version 3 or later](https://github.com/osm-search/Nominatim) for the Python code, with other files under GPLv2 or Apache 2.0.                                                                                                                                                 |
+
+</div>
+
+## Migrate an existing Nominatim client
+
+Mailwoman ships a compatibility server in `@mailwoman/nominatim` that serves `GET /search`, `GET /reverse`, `GET /lookup`, `GET /status`, and `GET /openapi.json`. An existing Nominatim HTTP client can test Mailwoman by switching its base URL:
+
+```sh npm2yarn
+npm install mailwoman @mailwoman/nominatim
+```
+
+Check [point a Nominatim, Photon or libpostal client at Mailwoman](/docs/guides/use-a-compatible-http-client) to compare the exact JSON fields `@mailwoman/nominatim` returns and the Nominatim-specific fields it omits before switching production traffic.
+
+## Measurement scope
+
+Nominatim wasn't measured on Mailwoman's August 2026 open-truth panel, so this page reports no head-to-head coordinate-accuracy score between Mailwoman and Nominatim. Compare both on a representative sample of your target countries and address forms before committing to a host build.
+
+## Next steps
+
+- Follow [run a server](/docs/tutorials/run-a-server) to inspect Mailwoman's local database setup.
+- Follow [point a Nominatim, Photon or libpostal client at Mailwoman](/docs/guides/use-a-compatible-http-client) to test the compatibility server.
+- Return to [all geocoder comparisons](/compare) or the [full evidence table](/evidence/comparisons).

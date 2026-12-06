@@ -1,0 +1,25 @@
+---
+title: Form address parsing
+description: Parse single-line form entries into labeled address components with character spans in Node.js or the browser.
+---
+
+# Form address parsing
+
+Users paste full addresses into a single box or type apartment numbers, street names, and postcodes in varying order. Mailwoman labels each component and returns its character span in the input text so your form can inspect, highlight, or map fields without sending user input to an external API.
+
+## How the workflow runs
+
+1. **Normalize without losing the original text.** Use [normalize an input](/docs/guides/normalize-input) to keep an offset map from the cleaned string back to the exact characters the user typed.
+2. **Label components locally.** Install `mailwoman` and parse in Node.js ([your first parse](/docs/start)) or run the WebAssembly bundle directly in the browser tab ([parse in the browser](/docs/guides/parse-in-browser)). Neither path requires a geographic database.
+3. **Route non-street inputs explicitly.** Inspect the returned query kind so [PO boxes](/docs/guides/handle-po-boxes), [intersections](/docs/guides/handle-intersections), [bare postcodes](/docs/guides/handle-bare-postcodes), and [landmark queries](/docs/guides/handle-landmark-queries) follow your application's rules instead of failing a street-only form validator.
+
+## What parsing can and can't establish
+
+A parse identifies component roles in the string (such as `unit`, `house_number`, `street`, `locality`, and `postcode`) and returns spans into the text. It doesn't establish that the building exists or that a postal carrier delivers mail there. [Confidence and ambiguity](/docs/explanation/confidence-and-limits) explains why delivery or geocoding checks require postal or geographic evidence beyond text labels.
+
+## Next steps
+
+- Inspect a complete parse tree and stage trace in [inspect a parse](/docs/tutorials/inspect-a-parse).
+- Review incomplete parses before downstream storage in [review parse results](/docs/guides/review-parse-results).
+- Check browser bundle sizing on [browser address parsing](/solutions/browser-address-parsing).
+- Browse [all address solutions](/solutions).

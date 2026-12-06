@@ -1,0 +1,25 @@
+---
+title: Batch geocoding and enrichment
+description: Geocode address files locally without per-request API rate limits, then inspect resolution tiers and coordinate annotators.
+---
+
+# Batch geocoding and enrichment
+
+Batch-geocoding hundreds of thousands of rows against a hosted API runs into per-request billing, rate limits, and contractual caching restrictions. Mailwoman runs forward geocoding, reverse geocoding, and coordinate annotation against local SQLite bundles on your own hardware.
+
+## How local batch processing works
+
+1. **Install only the geographic bundles you need.** Pull the global place candidate bundle and any required country address-point bundles into your local data root, then verify them with `mailwoman data status` and `mailwoman doctor` ([data and locales](/docs/reference/data-and-locales)).
+2. **Process files locally.** Follow [geocode a file](/docs/tutorials/geocode-a-file) and [batch geocode](/docs/guides/batch-geocode) to resolve tabular address records without network round trips or third-party rate caps.
+3. **Inspect resolution tier and provenance per row.** Check whether each coordinate came from a rooftop address point, an interpolated range, or an administrative place centroid before using it in downstream decisions ([review geocode evidence](/docs/guides/review-geocode-evidence)).
+4. **Attach derived coordinate formats.** When you already hold a coordinate and country code, use [annotate results](/docs/guides/annotate-results) to add coordinate projections (such as DMS, MGRS, geohash, or Mercator) without re-geocoding.
+
+## Retention and provenance checks
+
+Result retention depends on the licenses of the specific open data bundles you install rather than a SaaS vendor's 30-day cache rule. Inspect [data and licensing](/product/data-and-licensing) for each bundle's source obligations before publishing or redistributing enriched tables.
+
+## Next steps
+
+- Run an end-to-end file walkthrough in [geocode a file](/docs/tutorials/geocode-a-file).
+- Compare local batch retention with hosted terms in [Mailwoman vs Google Geocoding API](/compare/google-geocoding-api).
+- Browse [all address solutions](/solutions).

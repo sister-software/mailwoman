@@ -213,6 +213,7 @@ const config: Config = {
 		"./plugins/runtime-assets/plugin.ts",
 		"./plugins/search-index/plugin.ts",
 		"./plugins/release-version/plugin.ts",
+		"./plugins/country-guides/plugin.ts",
 		[
 			// The snippet files TSX pages show, by the name `useCodeSnippet` reads.
 			"./plugins/code-snippet/plugin.ts",
@@ -360,11 +361,24 @@ const config: Config = {
 						linkLabel: "Open Earth",
 					},
 				}),
-				{
-					to: "/solutions",
+				sidebarMegaMenu("solutions", {
 					label: "Solutions",
-					position: "left",
-				},
+					descriptions: {
+						"By workflow": "Address parsing, validation, deduplication, and batch geocoding.",
+						"By operating requirement": "Browser execution, self-hosted privacy, and compatibility servers.",
+					},
+					featured: {
+						eyebrow: "Evaluate",
+						title: "Test Mailwoman on your addresses",
+						body: "Run the published parser on your own labeled sample and inspect every difference.",
+						to: "/docs/guides/evaluate-your-addresses",
+						linkLabel: "Run the evaluation guide",
+					},
+					footer: {
+						label: "All address solutions",
+						to: "/solutions",
+					},
+				}),
 				sidebarMegaMenu("developers", {
 					label: "Developers",
 					topGroup: "Docs",
@@ -384,9 +398,21 @@ const config: Config = {
 				}),
 				sidebarMegaMenu("resources", {
 					label: "Resources",
-					looseLabel: "Evidence and field notes",
 					descriptions: {
-						"Evidence and field notes": "Dated measurements and write-ups from the work.",
+						"Compare geocoders": "Deployment, hardware, data terms, and measured panels beside alternatives.",
+						"Address guides by country": "Primary postal layouts, postcode syntax, local customs, and support status.",
+						"Evidence and field notes": "Dated measurements, jurisdiction holdings, terminology, and design logs.",
+					},
+					featured: {
+						eyebrow: "Address atlas",
+						title: "43 cited country address guides",
+						body: "Inspect primary postal layouts, test postcode collisions, and format addresses live in your browser.",
+						to: "/addresses",
+						linkLabel: "Browse country guides",
+					},
+					footer: {
+						label: "Browse all 43 country guides",
+						to: "/addresses",
 					},
 				}),
 				{
@@ -422,6 +448,8 @@ const config: Config = {
 					title: "Product",
 					items: [
 						{ label: "Earth", href: "https://earth.mailwoman.post/" },
+						{ label: "Compare geocoders", to: "/compare" },
+						{ label: "Addresses by country", to: "/addresses" },
 						{ label: "Pricing", to: "/pricing" },
 						{ label: "Field notes", to: "/research" },
 						// /training is a published page with no other route into it.
