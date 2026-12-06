@@ -35,7 +35,7 @@
 	"dependencies": {
 		"@modelcontextprotocol/sdk": "^1.32.2",
 		"@playwright/mcp": "0.0.86",
-		"playwright": "^1.65.1",
+		"playwright": "^1.65.2",
 		"playwright-extra": "4.3.6",
 		"puppeteer-extra-plugin-stealth": "2.11.2"
 	},

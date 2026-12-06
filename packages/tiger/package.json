@@ -90,7 +90,7 @@
 		"@mailwoman/core": "workspace:*",
 		"@mailwoman/spatial": "workspace:*",
 		"@mailwoman/sqlite": "workspace:*",
-		"@turf/boolean-contains": "^7.4.0",
+		"@turf/boolean-contains": "^7.5.1",
 		"kysely": "^0.29.9",
 		"path-ts": "^2.5.0",
 		"spliterator": "^11.0.0",
