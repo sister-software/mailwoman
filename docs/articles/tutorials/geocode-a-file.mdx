@@ -33,7 +33,7 @@ npx mailwoman data pull us --only us-dc --dry-run
 npx mailwoman data pull us --only us-vt --dry-run
 ```
 
-Check the current download sizes and local disk space before running the pulls. The historical 11.0.0 registry listed about 10.2 GB for these four pulls: `candidate` 2.9 GB, `fr` 7 GB, DC 127.5 MB and Vermont 132.2 MB. The `candidate` bundle resolves places such as cities and regions worldwide. The `fr` and `us` files add individual address points. [Data and locales](../reference/data-and-locales.mdx) lists every bundle.
+Check the current download sizes and local disk space before running the pulls. The historical 11.0.0 registry listed about 10.2 GB for these four pulls: `candidate` 2.9 GB, `fr` 7 GB, DC 127.5 MB, and Vermont 132.2 MB. In `12.3.0`, the registry lists `candidate` (`2026-12-06a`) at ~4.7 GB, `fr` at ~7 GB, and per-state TIGER/Line interpolation-only `us` files (DC ~7.6 MB, Vermont ~59.3 MB), because legacy undated US situs paths were retired from `bundles.ts` in favor of the `2026-12-03` US address layer manifest. The `candidate` bundle resolves places such as cities and regions worldwide. [Data and locales](../reference/data-and-locales.mdx) lists every bundle.
 
 ```sh
 npx mailwoman data pull candidate fr

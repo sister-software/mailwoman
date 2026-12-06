@@ -33,7 +33,7 @@ npx mailwoman data pull candidate --dry-run
 npx mailwoman data pull us --only us-dc --dry-run
 ```
 
-Check the current download sizes and local disk space before running the pulls. The historical 11.0.0 registry listed about 3 GB for these two pulls: `candidate` 2.9 GB and DC 127.5 MB. If you completed [Geocode a file of addresses](./geocode-a-file.mdx), you already have both. The responses below were captured with local builds of these bundles that are newer than the 11.0.0 registry entries, so a coordinate or source release in your responses can differ.
+Check the current download sizes and local disk space before running the pulls. The historical 11.0.0 registry listed about 3 GB for these two pulls: `candidate` 2.9 GB and DC 127.5 MB. In `12.3.0`, `candidate` (`2026-12-06a`) is ~4.7 GB and the DC `us` entry is the ~7.6 MB TIGER/Line interpolation database, because legacy undated US situs paths were retired from `bundles.ts` in favor of the `2026-12-03` US address layer manifest. If you completed [Geocode a file of addresses](./geocode-a-file.mdx), you already have both. The responses below were captured with local builds of these bundles that are newer than the 11.0.0 registry entries, so a coordinate or source release in your responses can differ.
 
 ```sh
 npx mailwoman data pull candidate

@@ -1,19 +1,19 @@
 ---
 title: Packages and runtime
-description: Published 11.3.0 package roles, Node requirements, and installed sizes, with dated runtime path rules.
+description: Published 12.3.0 package roles, Node requirements, and unpacked sizes, with runtime path rules.
 role: reference
 source-of-truth: packages/mailwoman/package.json, packages/neural/package.json, packages/neural-weights-en-us/package.json, packages/codex/package.json, packages/mailwoman/lib/env/schema.ts, packages/mailwoman/lib/engine/resolver-backend.ts, packages/mailwoman/lib/geocode/session.ts, packages/mailwoman/lib/engine/api.ts, packages/resolver-wof-sqlite/lib/env.ts, packages/core/lib/env/schema.ts, packages/core/lib/env/paths.ts
-verified-with: published mailwoman, neural, neural-weights-en-us, and codex v11.3.0 on Linux x64, measured 2026-11-26. Runtime path rules retain the published 11.0.0 source baseline.
+verified-with: published mailwoman, neural, neural-weights-en-us, and codex v12.3.0 metadata and model card v12.2.0 checked 2026-12-06
 ---
 
 import { NodeRequirement } from "#partials/runtime"
 
 # Packages and runtime
 
-The first-parse exercise installs one package. The package roles and sizes below were checked against published 11.3.0. The runtime path rules retain their published 11.0.0 source baseline until the geographic-data rebuild can be checked. [The library reference](./library.mdx) gives callable signatures, options, and result types. [Limits and release status](/product/limits-and-status) distinguishes downloadable data from installed and evaluated coverage.
+The first-parse exercise installs one package. The package roles and sizes below were checked against published `12.3.0` on 6 December 2026. [The library reference](./library.mdx) gives callable signatures, options, and result types. [Limits and release status](/product/limits-and-status) distinguishes downloadable data from installed and evaluated coverage.
 
 The [data and locales reference](./data-and-locales.mdx) lists bundle dependencies, model families, and scope classifications.
-The [CLI reference](./cli.mdx) lists the current checkout's generated command and flag tables with selected published 11.0.0 checks.
+The [CLI reference](./cli.mdx) lists the current checkout's generated command and flag tables with selected `12.3.0` checks.
 
 ## Install for a first parse
 
@@ -21,54 +21,53 @@ The [CLI reference](./cli.mdx) lists the current checkout's generated command an
 npm install mailwoman
 ```
 
-The published `mailwoman@11.3.0` manifest depends on `@mailwoman/neural` and `@mailwoman/neural-weights-en-us`. The `mailwoman` entry point exports `createParser` and the tree readers used in the [first-parse tutorial](../start.mdx). Install a scoped package directly when your application imports its own entry point, as the [record-check guide](../guides/validate-records.mdx) does for `@mailwoman/codex`.
+The published `mailwoman@12.3.0` manifest depends on `@mailwoman/neural` and `@mailwoman/neural-weights-en-us`. The `mailwoman` entry point exports `createParser` and the tree readers used in the [first-parse tutorial](../start.mdx). Install a scoped package directly when your application imports its own entry point, as the [record-check guide](../guides/validate-records.mdx) does for `@mailwoman/codex`.
 
-## Package inventory checked with 11.3.0
+## Package inventory checked with 12.3.0
 
 | Package                                  | Purpose                                       | Public surface used here                                                                         |
 | ---------------------------------------- | --------------------------------------------- | ------------------------------------------------------------------------------------------------ |
-| `mailwoman@11.3.0`                       | CLI and parse pipeline                        | `mailwoman` and `mw` binaries; `mailwoman` for `parse`; `mailwoman/geocode` for geocoding calls. |
-| `@mailwoman/neural@11.3.0`               | Neural classifier runtime                     | `@mailwoman/neural` for `NeuralAddressClassifier`.                                               |
-| `@mailwoman/neural-weights-en-us@11.3.0` | en-US model and tokenizer files               | Asset package read by `NeuralAddressClassifier.loadFromWeights({ locale: "en-US" })`.            |
-| `@mailwoman/codex@11.3.0`                | Component vocabulary and postal shape helpers | `@mailwoman/codex/component` and `@mailwoman/codex/us`.                                          |
+| `mailwoman@12.3.0`                       | CLI and parse pipeline                        | `mailwoman` and `mw` binaries; `mailwoman` for `parse`; `mailwoman/geocode` for geocoding calls. |
+| `@mailwoman/neural@12.3.0`               | Neural classifier runtime                     | `@mailwoman/neural` for `NeuralAddressClassifier`.                                               |
+| `@mailwoman/neural-weights-en-us@12.3.0` | Unified global `byte-stem` model (`12.2.0`)   | Asset package read by `NeuralAddressClassifier.loadFromWeights({ locale: "en-US" })`.            |
+| `@mailwoman/codex@12.3.0`                | Component vocabulary and postal shape helpers | `@mailwoman/codex/component` and `@mailwoman/codex/us`.                                          |
 
-These package roles and import surfaces were checked against the 11.3.0 release. A geocoding call also needs a resolver and geographic data. The [library reference](./library.mdx#geocode-and-batch-calls) gives the resolver interface and call signature.
+These package roles and import surfaces were checked against the `12.3.0` release. A geocoding call also needs a resolver and geographic data. The [library reference](./library.mdx#geocode-and-batch-calls) gives the resolver interface and call signature.
 
 Mailwoman requires <NodeRequirement />. These are the patched release floors from the [November 2026 Node.js security release](https://nodejs.org/en/blog/vulnerability/november-2026-security-releases/).
 
-The manifest also declares `type: "module"`. The examples on these pages are TypeScript files that Node runs directly, from a project whose `package.json` sets `"type": "module"`. The published en-US weights package and its bundled model card both identify version 11.3.0. The bundled `calibration.json` still identifies model version 5.3.0, so it doesn't establish an accuracy mapping for the installed model. [Confidence and limits](../explanation/confidence-and-limits.mdx) explains that distinction.
+The manifest also declares `type: "module"`. The examples on these pages are TypeScript files that Node runs directly, from a project whose `package.json` sets `"type": "module"`. The published `@mailwoman/neural-weights-en-us@12.3.0` package ships unchanged model `12.2.0` (`model.onnx` md5 `2eef55657e38234e7455e825d5cbc943`). Its bundled `calibration.json` still identifies model version `5.3.0`, so it doesn't establish an accuracy mapping for the installed model. [Confidence and limits](../explanation/confidence-and-limits.mdx) explains that distinction.
 
 ## Runtime variables and path precedence
 
-The path rules in this table were checked with published 11.0.0. Check resolved paths in the installed release before relying on them for a new geographic-data artifact.
+The path rules in this table were checked against the `12.3.0` source tree. Check resolved paths in the installed release with `mailwoman doctor --verbose` before relying on them for a geographic-data installation.
 
-| Variable                 | Published 11.0.0 behavior                                                                                                                                                                                                                                                     |
-| ------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `MAILWOMAN_DATA_ROOT`    | Root for downloaded data and runtime artifacts. The default is the platform data directory.                                                                                                                                                                                   |
-| `MAILWOMAN_CANDIDATE_DB` | Pins a candidate database path. Candidate resolution checks an explicit call option first, then this variable, then the active selection, then the conventional path under the data root. A missing pinned file yields no candidate path; `none` selects the WOF FTS backend. |
-| `MAILWOMAN_WOF_DB`       | Supplies comma-separated WOF admin database paths when `--resolve-db` is absent. Without either pin, geocoding reads the active selection's WOF extracts, then the conventional paths under the data root when the selection lists none.                                      |
-| `MW_LOCALE`              | Supplies an environment locale hint to the runtime pipeline when a caller doesn't supply a locale.                                                                                                                                                                            |
-| `MAILWOMAN_MODEL_CARD`   | Supplies the first model-card path tried by the native server's health report. A missing or unreadable file falls back to the installed en-US weights card, then the repository copy.                                                                                         |
+| Variable                 | Behavior in `12.3.0`                                                                                                                                                                                                                                                                 |
+| ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `MAILWOMAN_DATA_ROOT`    | Root for downloaded data and runtime artifacts. The default is the platform data directory.                                                                                                                                                                                          |
+| `MAILWOMAN_CANDIDATE_DB` | Pins a candidate database path. Candidate resolution checks an explicit call option first, then this variable, then the active selection, then the conventional path under the data root. A missing pinned file yields no candidate path. Pass `none` to select the WOF FTS backend. |
+| `MAILWOMAN_WOF_DB`       | Supplies comma-separated WOF admin database paths when `--resolve-db` is absent. Without either pin, geocoding reads the active selection's WOF extracts, then the conventional paths under the data root when the selection lists none.                                             |
+| `MW_LOCALE`              | Supplies an environment locale hint to the runtime pipeline when a caller doesn't supply a locale.                                                                                                                                                                                   |
+| `MAILWOMAN_MODEL_CARD`   | Supplies the first model-card path tried by the native server's health report. A missing or unreadable file falls back to the installed en-US weights card, then the repository copy.                                                                                                |
 
 `MAILWOMAN_DATA_ROOT` selects a directory, while `MAILWOMAN_CANDIDATE_DB` and `MAILWOMAN_WOF_DB` pin database paths. An explicit database path takes precedence over its environment variable where the published resolver accepts one. A missing candidate pin can leave the WOF FTS backend available. The geocoder skips missing pinned WOF paths and reports an error if none remains. An unreadable artifact listed by the active selection raises an error. Check resolved paths with `mailwoman doctor`. The [release status](/product/limits-and-status) records the verification host's installed-data state. Check the data root of each deployment separately.
 
 ## Checked file sizes
 
-These are local apparent file and directory sizes from a published 11.3.0 installation on Linux x64, measured 26 November 2026. `du -sb` measured each installed package directory separately, and `stat -c %s` measured the model file. The values describe the listed directory or file in this installation. They exclude the rest of `node_modules` and any downloaded geocoding database.
+These unpacked package sizes come from `npm view <package>@12.3.0 dist.unpackedSize` on 6 December 2026, and the `model.onnx` size comes from `stat -c %s` on the `12.2.0` int8 artifact bundled in `@mailwoman/neural-weights-en-us@12.3.0` (`md5` `2eef55657e38234e7455e825d5cbc943`). They exclude transitive dependencies in `node_modules` and any downloaded geocoding database.
 
-| Installed path                                            | Method       |      Bytes |
-| --------------------------------------------------------- | ------------ | ---------: |
-| `node_modules/mailwoman`                                  | `du -sb`     | 20,438,302 |
-| `node_modules/@mailwoman/neural`                          | `du -sb`     |  1,702,682 |
-| `node_modules/@mailwoman/neural-weights-en-us`            | `du -sb`     | 69,117,825 |
-| `node_modules/@mailwoman/neural-weights-en-us/model.onnx` | `stat -c %s` | 29,831,448 |
+| Artifact or package                                       | Method                   |      Bytes |
+| --------------------------------------------------------- | ------------------------ | ---------: |
+| `mailwoman@12.3.0`                                        | `npm view` unpacked size | 22,704,876 |
+| `@mailwoman/neural@12.3.0`                                | `npm view` unpacked size |  2,990,910 |
+| `@mailwoman/neural-weights-en-us@12.3.0`                  | `npm view` unpacked size | 62,380,555 |
+| `@mailwoman/codex@12.3.0`                                 | `npm view` unpacked size |  2,948,502 |
+| `node_modules/@mailwoman/neural-weights-en-us/model.onnx` | `stat -c %s`             | 22,989,408 |
 
-The total size of a clean install containing only the three first-parse packages hasn't been measured for this page. This page doesn't measure runtime memory, browser download size, or server capacity. [Run the Mailwoman HTTP server](../tutorials/run-a-server.mdx) reports one resident-memory measurement from one Linux host, and [Parse an address in a browser](../guides/parse-in-browser.mdx) reports one browser transfer size. The bundle registry's declared data estimates are on [limits and release status](/product/limits-and-status).
-
-On 26 November 2026, `npm view <package>@11.3.0 dist.unpackedSize` returned the same three package-directory byte values shown above. This registry metadata checks the package contents separately from the local `du -sb` run. The `model.onnx` value comes from the local file measurement. The registry metadata doesn't report that file's size.
+The total size of a clean install containing transitive dependencies hasn't been measured for this page. This page doesn't measure runtime memory, browser download size, or server capacity. [Run the Mailwoman HTTP server](../tutorials/run-a-server.mdx) reports one historical resident-memory measurement from one Linux host, and [Parse an address in a browser](../guides/parse-in-browser.mdx) reports one historical browser transfer size. The bundle registry's declared data estimates are on [limits and release status](/product/limits-and-status).
 
 ## Published sources
 
-- [`mailwoman@11.3.0` manifest](https://github.com/sister-software/mailwoman/blob/v11.3.0/packages/mailwoman/package.json), [`@mailwoman/neural@11.3.0` manifest](https://github.com/sister-software/mailwoman/blob/v11.3.0/packages/neural/package.json), [en-US weights manifest](https://github.com/sister-software/mailwoman/blob/v11.3.0/packages/neural-weights-en-us/package.json), and [codex manifest](https://github.com/sister-software/mailwoman/blob/v11.3.0/packages/codex/package.json).
-- [Core storage variables](https://github.com/sister-software/mailwoman/blob/v11.0.0/packages/core/lib/env/schema.ts), [CLI runtime variables](https://github.com/sister-software/mailwoman/blob/v11.0.0/packages/mailwoman/lib/env/schema.ts), and [resolver path precedence](https://github.com/sister-software/mailwoman/blob/v11.0.0/packages/mailwoman/lib/resolver-backend.ts).
-- [Published geocode session](https://github.com/sister-software/mailwoman/blob/v11.0.0/packages/mailwoman/lib/geocode/session.ts), [resolver environment schema](https://github.com/sister-software/mailwoman/blob/v11.0.0/packages/resolver-wof-sqlite/lib/env.ts), and [native health report](https://github.com/sister-software/mailwoman/blob/v11.0.0/packages/mailwoman/lib/api-engine.ts).
+- [`mailwoman@12.3.0` manifest](https://github.com/sister-software/mailwoman/blob/v12.3.0/packages/mailwoman/package.json), [`@mailwoman/neural@12.3.0` manifest](https://github.com/sister-software/mailwoman/blob/v12.3.0/packages/neural/package.json), [en-US weights manifest](https://github.com/sister-software/mailwoman/blob/v12.3.0/packages/neural-weights-en-us/package.json), and [codex manifest](https://github.com/sister-software/mailwoman/blob/v12.3.0/packages/codex/package.json).
+- [Core storage variables](https://github.com/sister-software/mailwoman/blob/v12.3.0/packages/core/lib/env/schema.ts), [CLI runtime variables](https://github.com/sister-software/mailwoman/blob/v12.3.0/packages/mailwoman/lib/env/schema.ts), and [resolver path precedence](https://github.com/sister-software/mailwoman/blob/v12.3.0/packages/mailwoman/lib/engine/resolver-backend.ts).
+- [Published geocode session](https://github.com/sister-software/mailwoman/blob/v12.3.0/packages/mailwoman/lib/geocode/session.ts), [resolver environment schema](https://github.com/sister-software/mailwoman/blob/v12.3.0/packages/resolver-wof-sqlite/lib/env.ts), and [native health report](https://github.com/sister-software/mailwoman/blob/v12.3.0/packages/mailwoman/lib/engine/api.ts).
