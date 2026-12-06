@@ -229,3 +229,68 @@ export function EvidenceIntro(): ReactNode {
 		</>
 	)
 }
+
+const COMPARISONS: readonly { to: string; title: string; description: string }[] = [
+	{
+		to: "/compare/google-geocoding-api",
+		title: "Mailwoman vs Google Geocoding API",
+		description:
+			"In-process execution and local data terms versus a managed API with per-request billing and 30-day cache limits.",
+	},
+	{
+		to: "/compare/nominatim",
+		title: "Mailwoman vs Nominatim",
+		description:
+			"SQLite candidates and a standalone parser versus a PostgreSQL OpenStreetMap import, plus drop-in API compatibility.",
+	},
+	{
+		to: "/compare/pelias-and-libpostal",
+		title: "Mailwoman vs Pelias and libpostal",
+		description:
+			"Single Node.js and WebAssembly runtime versus Elasticsearch and C++ libpostal, with August 2026 open-truth counts.",
+	},
+	{
+		to: "/compare/photon",
+		title: "Mailwoman vs Photon",
+		description:
+			"Multi-source open registers and address parsing versus OpenStreetMap search, with August 2026 open-truth counts.",
+	},
+]
+
+/**
+ * Routes readers from the geocoder comparison hub to individual competitor breakdowns.
+ */
+export function CompareIntro(): ReactNode {
+	return (
+		<>
+			<header className={styles.hero}>
+				<p className={styles.eyebrow}>Compare · Mailwoman</p>
+				<h1>Compare Mailwoman with other geocoders.</h1>
+				<p className={styles.lead}>
+					Evaluate Mailwoman beside managed APIs and self-hosted geocoders by query residency, hardware footprint,
+					result retention terms, and standalone parsing.
+				</p>
+				<div className={styles.actions}>
+					<Link className="button button--primary button--lg" to="/docs/start">
+						Run the first parse
+					</Link>
+					<Link className={styles.textAction} to="/evidence/comparisons">
+						Read the full evidence table →
+					</Link>
+				</div>
+			</header>
+
+			<div className={styles.cards} aria-label="Individual geocoder comparisons">
+				{COMPARISONS.map((comparison) => (
+					<Link key={comparison.to} className={styles.cardLink} to={comparison.to}>
+						<strong className={styles.cardTitle}>{comparison.title}</strong>
+						<span className={styles.cardCopy}>{comparison.description}</span>
+						<span className={styles.cardArrow} aria-hidden="true">
+							→
+						</span>
+					</Link>
+				))}
+			</div>
+		</>
+	)
+}

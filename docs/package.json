@@ -6,6 +6,7 @@
 	"license": "AGPL-3.0-only OR LicenseRef-Commercial",
 	"imports": {
 		"#glossary-plugin": "./plugins/glossary/plugin.ts",
+		"#country-guides-plugin": "./plugins/country-guides/types.ts",
 		"#components/*": "./src/components/*.tsx",
 		"#hooks/*": "./src/hooks/*.ts",
 		"#shared/*": "./src/shared/*.ts",
@@ -68,6 +69,8 @@
 		"@mailwoman/license": "workspace:*",
 		"@mailwoman/license-worker": "workspace:*",
 		"@mailwoman/neural": "workspace:*",
+		"@mailwoman/osm": "workspace:*",
+		"@mailwoman/postcode": "workspace:*",
 		"@mailwoman/react": "workspace:^",
 		"@mailwoman/resolver-wof-wasm": "workspace:*",
 		"@mailwoman/sqlite": "workspace:*",

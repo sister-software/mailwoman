@@ -55,11 +55,14 @@
 	// `out/` holds at the moment this project compiles.
 	"references": [
 		{ "path": "../packages/cartographer" },
+		{ "path": "../packages/codex" },
 		{ "path": "../packages/core" },
 		{ "path": "../packages/license-worker" },
 		{ "path": "../packages/mailwoman" },
 		{ "path": "../packages/mailwoman/cli" },
 		{ "path": "../packages/neural" },
+		{ "path": "../packages/osm" },
+		{ "path": "../packages/postcode" },
 		{ "path": "../packages/react" },
 		{ "path": "../packages/resolver" },
 		{ "path": "../packages/resolver-wof-sqlite" },

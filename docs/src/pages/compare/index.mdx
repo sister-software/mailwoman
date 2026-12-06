@@ -1,0 +1,33 @@
+---
+title: Geocoder comparisons
+description: Compare Mailwoman with Google Geocoding API, Nominatim, Pelias with libpostal, and Photon across deployment, data terms, and measured panels.
+---
+
+import { CompareIntro } from "#components/MarketingLanding/MarketingLanding"
+import { NodeRequirement } from "#partials/runtime"
+
+import "../evidence/evidence-tables.css"
+
+<CompareIntro />
+
+## Side-by-side summary
+
+Third-party documentation, service terms, and hardware guidance below were checked on 25 November 2026. Mailwoman requires <NodeRequirement /> for Node.js and server deployments.
+
+<div className="evidence-table evidence-table--wide" role="region" aria-label="Geocoder comparison summary" tabIndex="0">
+
+| Dimension                                | Mailwoman                                                   | Google Geocoding API         | Self-hosted Nominatim  | Pelias with libpostal                                  | Photon                          |
+| ---------------------------------------- | ----------------------------------------------------------- | ---------------------------- | ---------------------- | ------------------------------------------------------ | ------------------------------- |
+| Where queries go                         | Your process, browser tab, or server                        | Google's hosted service      | Your server            | Your server                                            | Your server                     |
+| Standalone address parser                | Included (plus `@mailwoman/libpostal`)                      | Not offered separately       | Not offered separately | Separate `libpostal` C library                         | Not offered separately          |
+| Primary geographic sources               | Who's On First, Overture Maps, GeoNames, national registers | Google's proprietary dataset | OpenStreetMap          | Sources you import (OSM, OpenAddresses, WOF, GeoNames) | OpenStreetMap                   |
+| Compatibility server in Mailwoman        | Native CLI, library, and HTTP API                           | None                         | `@mailwoman/nominatim` | `@mailwoman/libpostal`                                 | `@mailwoman/photon`             |
+| Measured on August 2026 open-truth panel | Model 9.1.0 (297 rows)                                      | Not measured                 | Not measured           | Captured August 2026 (297 rows)                        | Captured August 2026 (297 rows) |
+
+</div>
+
+## Evidence and methodology
+
+The [combined comparison record](/evidence/comparisons) holds the full hardware citations, the August 2026 three-arm open-truth panel over 297 rooftop-reference rows, paired bootstrap intervals, and the offline reproduction script. The [benchmark evidence index](/evidence/benchmarks) explains what each dated panel can and can't establish for current releases.
+
+If you're comparing geocoders against your own address population, run [evaluate Mailwoman on your addresses](/docs/guides/evaluate-your-addresses) on a labeled sample before selecting a stack.

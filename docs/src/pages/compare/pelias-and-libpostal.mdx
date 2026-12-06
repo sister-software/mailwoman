@@ -1,0 +1,69 @@
+---
+title: Mailwoman vs Pelias and libpostal
+description: Compare Mailwoman with Pelias and libpostal on runtime stack, memory footprint, August 2026 open-truth benchmark counts, and libpostal API compatibility.
+---
+
+import { NodeRequirement } from "#partials/runtime"
+
+import "../evidence/evidence-tables.css"
+
+# Mailwoman vs Pelias and libpostal
+
+Pelias with libpostal and Mailwoman both self-host open geographic data and parse unstructured address strings. They differ in service topology, native dependency requirements, memory budget, and parser architecture. Third-party Pelias and libpostal requirements below were checked against published Pelias documentation on 25 November 2026.
+
+## When each fits
+
+- **Choose Mailwoman** when you want a single Node.js and WebAssembly runtime without Elasticsearch or a C++ `libpostal` build, when you need browser-side parsing, or when you want smaller memory and disk footprints for local servers.
+- **Choose Pelias with libpostal** when you already run Elasticsearch, want Pelias's modular importer ecosystem for custom OpenStreetMap and OpenAddresses builds, and can allocate memory for Elasticsearch and the `libpostal` service.
+
+## Architecture and resource comparison
+
+<div className="evidence-table evidence-table--wide" role="region" aria-label="Mailwoman versus Pelias and libpostal" tabIndex="0">
+
+| Question               | Mailwoman                                                                                                                                         | Pelias with libpostal                                                                                                                                                                                                                                                                                                                                      |
+| ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Runtime stack          | <NodeRequirement />, SQLite databases, and WebAssembly inference. No Elasticsearch or C++ compiler required.                                      | [Pelias requirements](https://github.com/pelias/documentation/blob/master/requirements.md) specify Elasticsearch 7.5 or later, Node.js 22 or later, and the `libpostal` C service.                                                                                                                                                                         |
+| Parser memory and disk | `node_modules/@mailwoman/neural-weights-en-us` measured 65.0 MB on disk in an npm 11.0.0 install ([deployment guide](/product/deployment)).       | Pelias docs list about 4 GB of `libpostal` disk data ([requirements](https://github.com/pelias/documentation/blob/master/requirements.md)) and about 3 GB of `libpostal` memory ([services guide](https://github.com/pelias/documentation/blob/master/services.md)).                                                                                       |
+| Geocoder host sizing   | Global place candidates take 2.9 GB. One server measured about 607 MB of memory after one geocode ([run a server](/docs/tutorials/run-a-server)). | The [from-scratch guide](https://github.com/pelias/documentation/blob/master/pelias_from_scratch.md) recommends 8 GB of RAM for a local build and 16 GB or more for a full-planet build, with separate import and serving sizing in the [production full-planet guide](https://github.com/pelias/documentation/blob/master/full_planet_considerations.md). |
+| Browser parsing        | Supported via WebAssembly ([parse in the browser](/docs/guides/parse-in-browser)).                                                                | Not supported in the browser; `libpostal` runs as a native C service.                                                                                                                                                                                                                                                                                      |
+| Main data sources      | Who's On First, Overture Maps, GeoNames, and national registers.                                                                                  | The sources you import, such as OpenStreetMap, OpenAddresses, Who's On First, and GeoNames.                                                                                                                                                                                                                                                                |
+| Software license       | AGPL-3.0-only, or a [commercial license](/pricing).                                                                                               | [MIT](https://github.com/pelias/pelias) for Pelias. Check `libpostal`'s own repository for its license.                                                                                                                                                                                                                                                    |
+
+</div>
+
+## Measured August 2026 open-truth comparison
+
+The [open-truth three-arm report of 18 August 2026](https://github.com/sister-software/mailwoman/blob/v11.0.0/docs/records/evals/competitive-parity/2026-08-18-open-truth-three-arm.md) ran Mailwoman model 9.1.0 and Pelias on the same 297 rooftop-reference addresses across six groups ([panel](/benchmarks/open-truth-panel.jsonl)). The scorer counts a missing result as a miss at every distance threshold.
+
+<div className="evidence-table evidence-table--wide" role="region" aria-label="Mailwoman versus Pelias measured counts" tabIndex="0">
+
+| Arm             | Within 1 km        | Within 5 km        | Within 25 km       | No result |
+| --------------- | ------------------ | ------------------ | ------------------ | --------- |
+| Mailwoman 9.1.0 | 258 of 297 (86.9%) | 286 of 297 (96.3%) | 295 of 297 (99.3%) | 1         |
+| Pelias          | 273 of 297 (91.9%) | 275 of 297 (92.6%) | 281 of 297 (94.6%) | 0         |
+
+</div>
+
+Paired bootstrap resampling (seed `20260807`, 1,000 resamples) gave the Mailwoman minus Pelias difference across all 297 rows:
+
+- −5.1 percentage points at 1 km, 95% interval [−9.8, −0.7]
+- +3.7 percentage points at 5 km, 95% interval [0.7, 6.7]
+- +4.7 percentage points at 25 km, 95% interval [2.0, 7.4]
+
+By group, Mailwoman led in New Zealand by 24.6 percentage points at every threshold across 57 rows, and trailed Pelias by 42.2 percentage points at 1 km across 45 rows in a mixed European group. Three limits govern these figures: they describe model 9.1.0 and August 2026 data rather than newer releases, both systems ingest some of the same open registers used as rooftop references, and 297 rows in six groups don't estimate error rates for every country. See [reproduce the comparison](/evidence/comparisons#reproduce-the-comparison) to run the offline scorer.
+
+## Migrate a libpostal HTTP client
+
+If your stack calls a `libpostal` REST service for address parsing, `@mailwoman/libpostal` provides a compatible HTTP server without a geographic database or native C build:
+
+```sh npm2yarn
+npm install @mailwoman/libpostal
+```
+
+Read [point a Nominatim, Photon or libpostal client at Mailwoman](/docs/guides/use-a-compatible-http-client) to check the exact route paths and response fields before switching clients.
+
+## Next steps
+
+- Inspect the full three-arm evidence table on [compare Mailwoman with other geocoders](/evidence/comparisons).
+- Review [deployment sizing](/product/deployment) for Node.js and browser asset sizes.
+- Return to [all geocoder comparisons](/compare).
