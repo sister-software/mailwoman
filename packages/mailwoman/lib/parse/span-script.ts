@@ -2,14 +2,14 @@
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
 /**
- *   Stamp each parsed span with the ISO 15924 script it is written in.
+ * Stamp each parsed span with the ISO 15924 script it is written in.
  *
- *   This lives in `mailwoman` rather than in either package it draws on, because neither may reach the
- *   other: `@mailwoman/recognizer` owns `scriptForRange` and may not import `@mailwoman/core`'s
- *   tree, and `@mailwoman/core` owns `AddressTree` and may not depend on `recognizer`.
+ * This lives in `mailwoman` rather than in either package it draws on.
+ * `@mailwoman/recognizer` owns `rangeScript` and cannot depend on `@mailwoman/core`.
  *
- *   The entry package depends on both, so the join happens once, here,
- *   rather than as a re-typed fold on either side.
+ * `@mailwoman/core` owns `AddressTree` and may not depend on `recognizer`.
+ *
+ * The entry package depends on both, so the join happens once here.
  */
 
 import { walkNodes, type AddressTree } from "@mailwoman/core/decoder"
