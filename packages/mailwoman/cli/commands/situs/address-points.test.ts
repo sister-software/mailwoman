@@ -295,6 +295,48 @@ describe("overtureAddressLevelsProjection", () => {
 		])
 	})
 
+	test("projects LU, SG, and LI single-level arrays with level 1 as locality", async () => {
+		expect(await projectInDuckDB("LU", [{ id: "1", levels: ["Esch-sur-Alzette"] }])).toEqual([
+			{ id: "1", locality: "Esch-sur-Alzette", admin_code: null },
+		])
+
+		expect(await projectInDuckDB("SG", [{ id: "1", levels: ["Singapore"] }])).toEqual([
+			{ id: "1", locality: "Singapore", admin_code: null },
+		])
+
+		expect(await projectInDuckDB("LI", [{ id: "1", levels: ["Schaan"] }])).toEqual([
+			{ id: "1", locality: "Schaan", admin_code: null },
+		])
+	})
+
+	test("projects LV [municipality_or_city, town_or_parish, village] using the finest populated level", async () => {
+		const rows = await projectInDuckDB("LV", [
+			{ id: "1", levels: ["Liepāja", null, null] },
+			{ id: "2", levels: ["Dienvidkurzemes nov.", "Grobiņa", null] },
+			{ id: "3", levels: ["Dienvidkurzemes nov.", "Medzes pag.", "Kapsēde"] },
+		])
+
+		expect(rows).toEqual([
+			{ id: "1", locality: "Liepāja", admin_code: null },
+			{ id: "2", locality: "Grobiņa", admin_code: null },
+			{ id: "3", locality: "Kapsēde", admin_code: null },
+		])
+	})
+
+	test("projects SI [region, municipality, settlement] with settlement at level 3 and level 2 fallback", async () => {
+		const rows = await projectInDuckDB("SI", [
+			{ id: "1", levels: ["Osrednjeslovenska", "Ljubljana", "Ljubljana"], postalCity: "Ljubljana" },
+			{ id: "2", levels: ["Obalno-kraška", "Koper", "Vanganel"], postalCity: "Koper - Capodistria" },
+			{ id: "3", levels: ["Obalno-kraška", "Koper", null], postalCity: "Koper - Capodistria" },
+		])
+
+		expect(rows).toEqual([
+			{ id: "1", locality: "Ljubljana", admin_code: null },
+			{ id: "2", locality: "Vanganel", admin_code: null },
+			{ id: "3", locality: "Koper", admin_code: null },
+		])
+	})
+
 	test("normalizes country casing and whitespace", () => {
 		expect(overtureAddressLevelsProjection("it")).toEqual(overtureAddressLevelsProjection("IT"))
 		expect(overtureAddressLevelsProjection(" tw ")).toEqual(overtureAddressLevelsProjection("TW"))
@@ -305,6 +347,11 @@ describe("overtureAddressLevelsProjection", () => {
 		expect(overtureAddressLevelsProjection("jp")).toEqual(overtureAddressLevelsProjection("JP"))
 		expect(overtureAddressLevelsProjection("ca")).toEqual(overtureAddressLevelsProjection("CA"))
 		expect(overtureAddressLevelsProjection("br")).toEqual(overtureAddressLevelsProjection("BR"))
+		expect(overtureAddressLevelsProjection("lu")).toEqual(overtureAddressLevelsProjection("LU"))
+		expect(overtureAddressLevelsProjection("lv")).toEqual(overtureAddressLevelsProjection("LV"))
+		expect(overtureAddressLevelsProjection("si")).toEqual(overtureAddressLevelsProjection("SI"))
+		expect(overtureAddressLevelsProjection("sg")).toEqual(overtureAddressLevelsProjection("SG"))
+		expect(overtureAddressLevelsProjection("li")).toEqual(overtureAddressLevelsProjection("LI"))
 	})
 
 	test("throws CommandError for an unregistered country", () => {
@@ -484,5 +531,108 @@ describe("surface-routed street indexing parity", () => {
 				bbox: null,
 			})
 		).toMatchObject({ lat: -23.561414, lon: -46.655881, streetMatch: "canonical-alias" })
+	})
+
+	test("indexes LU, LV, SI, SG, and LI streets under their resolved locales and answers queries", async () => {
+		const fixtures = [
+			{
+				cc: "LU",
+				street: "Rue Henri Dunant",
+				queryStreet: "Rue Henri Dunant",
+				number: "18",
+				postcode: "4848",
+				locality: "Rodange",
+				lat: 49.5469,
+				lon: 5.8398,
+			},
+			{
+				cc: "LV",
+				street: "Brīvības iela",
+				queryStreet: "Brivibas iela",
+				number: "94G",
+				postcode: "LV-3401",
+				locality: "Liepāja",
+				lat: 56.5112,
+				lon: 21.0136,
+			},
+			{
+				cc: "SI",
+				street: "Sulčja ulica",
+				queryStreet: "Sulcja ulica",
+				number: "29",
+				postcode: "1000",
+				locality: "Ljubljana",
+				lat: 46.0569,
+				lon: 14.5058,
+			},
+			{
+				cc: "SG",
+				street: "JURONG WEST STREET 65",
+				queryStreet: "Jurong West Street 65",
+				number: "658A",
+				postcode: "641658",
+				locality: "Singapore",
+				lat: 1.3401,
+				lon: 103.7001,
+			},
+			{
+				cc: "LI",
+				street: "Eschner Strasse",
+				queryStreet: "Eschner Str.",
+				number: "27",
+				postcode: "9494",
+				locality: "Schaan",
+				lat: 47.1662,
+				lon: 9.5097,
+			},
+		]
+
+		await using scratch = await temporaryDirectory("situs-eu-sg-surface-")
+
+		for (const row of fixtures) {
+			const dbPath = scratch.path(`address-points-${row.cc.toLowerCase()}.db`)
+			const locale = streetLocaleForCountry(row.cc)
+
+			{
+				using kdb = new DatabaseClient<AddressPointDatabase>(dbPath)
+
+				await createAddressPointTable(kdb)
+
+				const streetNorm = normalizeStreetForKeyLocale(row.street, streetLocaleForSurface(row.street, locale))
+
+				kdb
+					.prepare(
+						`INSERT INTO address_point (${ADDRESS_POINT_COLUMNS.join(", ")}) VALUES (${ADDRESS_POINT_COLUMNS.map(() => "?").join(", ")})`
+					)
+					.run(
+						streetNorm,
+						canonicalizeRouteKey(streetNorm),
+						normalizeHouseNumberForKey(row.number, locale),
+						null,
+						row.postcode,
+						normalizeLocalityForKeyLocale(row.locality, locale),
+						row.street,
+						row.lat,
+						row.lon,
+						`overture:test-${row.cc.toLowerCase()}`,
+						"2026-06-17.0",
+						null,
+						null
+					)
+			}
+
+			using lookup = new AddressPointSqliteLookup(dbPath, { streetLocale: locale, localityLevel: "finest" })
+
+			expect(
+				lookup.find({
+					street: row.queryStreet,
+					number: row.number,
+					postcode: row.postcode,
+					locality: row.locality,
+					bbox: null,
+				}),
+				row.cc
+			).toMatchObject({ lat: row.lat, lon: row.lon })
+		}
 	})
 })

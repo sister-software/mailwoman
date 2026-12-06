@@ -138,6 +138,22 @@ const KNOWN_OBLIGATIONS: ReadonlyMap<string, readonly LicenseObligation[]> = new
 	// `Fonte: IBGE — Censo Demográfico 2022, Cadastro Nacional de Endereços para Fins Estatísticos (CNEFE), 2024.`
 	// Recorded at `packages/corpus/data/licenses/br-ibge-cnefe-open-data.md`.
 	["LicenseRef-BR-IBGE-Open-Data", [LicenseObligation.Attribution]],
+	// The `Singapore Open Data Licence version 1.0`, governing Singapore Land Authority
+	// OneMap address data redistributed through OpenAddresses and Overture.
+	// The license permits commercial use, adaptation, and distribution with no share-alike term,
+	// requires conspicuous source attribution with a link to the license, and includes an indemnity clause.
+	// Retrieved 2026-10-17 and retained at internal/strategy/rights-receipts/training-sources-2026-10-17/C/.
+	["LicenseRef-Singapore-Open-Data-1.0", [LicenseObligation.Attribution, LicenseObligation.Indemnity]],
+	// Liechtenstein's Nutzungsbedingungen für Open Government Data der Liechtensteinischen
+	// Landesverwaltung (ABI/OGD-Version 2, 5.2.2021), governing Verzeichnis der Gebäudeadressen.
+	// Commercial use, adaptation, and combination are permitted with no share-alike term.
+	// Redistribution of the data requires crediting `Liechtensteinische Landesverwaltung`, enclosing
+	// or linking the terms, and distributing the raw data without charge (`kostenfrei weitergegeben`).
+	// Retrieved 2026-10-18 and retained at internal/strategy/rights-receipts/training-sources-2026-10-18/H/.
+	[
+		"LicenseRef-LI-LLV-OGD-2",
+		[LicenseObligation.Attribution, LicenseObligation.NoticePassThrough, LicenseObligation.UseRestriction],
+	],
 	// The GEBCO undersea gazetteer, under the operator's own election of 2026-11-02 (#2896).
 	// GEBCO and NOAA NCEI publish it with a citation request and no stated restriction.
 	// The disclaimer excludes only navigation and safety-at-sea use.

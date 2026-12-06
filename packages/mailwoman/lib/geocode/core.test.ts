@@ -1217,6 +1217,92 @@ describe("The request context of a geocode", () => {
 		})
 	})
 
+	it("withholds a hard inferred scope before cross-country rooftop corroboration runs on a zero-match address", async () => {
+		const records: GeocodeStageRecord[] = []
+
+		const sgLookup: NonNullable<ResolveOpts["addressPoints"]> = {
+			find: () => ({
+				lat: 1.3433218,
+				lon: 103.9600784,
+				source: "overture:OpenAddresses/Singapore Land Authority",
+				release: "2026-06-17.0",
+				localityNorm: "singapore",
+				postcode: "487972",
+			}),
+		}
+
+		const sgTree: AddressTree = {
+			raw: "10 Meragi Close S(487972)",
+			roots: [
+				node({ tag: "house_number", value: "10", start: 0, end: 2 }),
+				node({ tag: "street", value: "Meragi Close", start: 3, end: 15 }),
+				node({ tag: "postcode", value: "487972", start: 18, end: 24 }),
+			],
+		}
+
+		const deps: GeocodeDeps = {
+			...depsOver(async (tree, opts) => {
+				if (opts?.defaultCountry?.country === "US") {
+					return tree
+				}
+
+				return {
+					raw: tree.raw,
+					roots: [
+						node({ tag: "house_number", value: "10", start: 0, end: 2 }),
+						node({
+							tag: "street",
+							value: "Meragi Close",
+							start: 3,
+							end: 15,
+							metadata:
+								opts?.addressPoints === sgLookup
+									? {
+											resolution_tier: "address_point",
+											address_point: {
+												lat: 1.3433218,
+												lon: 103.9600784,
+												source: "overture:OpenAddresses/Singapore Land Authority",
+												release: "2026-06-17.0",
+												locality_norm: "singapore",
+											},
+										}
+									: {},
+						}),
+						node({
+							tag: "postcode",
+							value: "487972",
+							lat: 1.3433218,
+							lon: 103.9600784,
+							metadata: { resolver_country: "SG" },
+						}),
+					],
+				}
+			}),
+			classifier: { parse: async () => sgTree },
+			defaultCountry: { country: "US", source: "inferred" },
+			nationalDatabases: (country) => (country === "sg" ? { addressPoints: sgLookup } : {}),
+		}
+
+		const result = await geocodeAddress(
+			sgTree.raw,
+			deps,
+			createRequestContext<GeocodeStageRecord>({ trace: (record) => void records.push(record) })
+		)
+
+		expect(result.countryCode).toBe("SG")
+		expect(result.resolution_tier).toBe("address_point")
+
+		const scopeRecords = records.filter((record) => record.kind === "country-scope")
+
+		expect(scopeRecords.at(-1)).toEqual({
+			kind: "country-scope",
+			stage: "country-scope",
+			resolver: null,
+			withheld: { country: "US", reason: "no_match_in_country" },
+		})
+	})
+
 	it("rejects with the signal's reason before the resolve when the request aborts during the decode", async () => {
 		const controller = new AbortController()
 		const reason = new AbortReason(AbortKind.Caller)

@@ -59,6 +59,11 @@ describe("OvertureNationalDatabaseProvider", () => {
 			"jp",
 			"ca",
 			"br",
+			"lu",
+			"lv",
+			"si",
+			"sg",
+			"li",
 		]) {
 			expect(supportedOvertureCountries(), cc).toContain(cc)
 		}
@@ -81,6 +86,11 @@ describe("OvertureNationalDatabaseProvider", () => {
 		expect(streetLocaleForOvertureCountry("JP")).toBe("und")
 		expect(streetLocaleForOvertureCountry("CA")).toBe("en")
 		expect(streetLocaleForOvertureCountry("BR")).toBe("und")
+		expect(streetLocaleForOvertureCountry("LU")).toBe("und")
+		expect(streetLocaleForOvertureCountry("LV")).toBe("und")
+		expect(streetLocaleForOvertureCountry("SI")).toBe("und")
+		expect(streetLocaleForOvertureCountry("SG")).toBe("und")
+		expect(streetLocaleForOvertureCountry("LI")).toBe("de")
 		expect(() => streetLocaleForOvertureCountry("kr")).toThrow(/NATIONAL_OVERTURE_COUNTRIES/)
 	})
 
@@ -133,6 +143,13 @@ describe("OvertureNationalDatabaseProvider", () => {
 		expect(licenseForOvertureCountry("br")).toBe("LicenseRef-BR-IBGE-Open-Data")
 		expect(licenseForOvertureCountry("BR")).toBe("LicenseRef-BR-IBGE-Open-Data")
 		expect(overtureCountryLicense("br")?.register).toBe("br_ibge")
+		expect(licenseForOvertureCountry("lu")).toBe("CC0-1.0")
+		expect(overtureCountryLicense("lu")?.register).toBe("OpenAddresses/data.public.lu")
+		expect(licenseForOvertureCountry("lv")).toBe("CC-BY-4.0")
+		expect(licenseForOvertureCountry("si")).toBe("CC-BY-4.0")
+		expect(overtureCountryLicense("si")?.register).toBe("GURS")
+		expect(licenseForOvertureCountry("sg")).toBe("LicenseRef-Singapore-Open-Data-1.0")
+		expect(licenseForOvertureCountry("li")).toBe("LicenseRef-LI-LLV-OGD-2")
 		expect(() => licenseForOvertureCountry("kr")).toThrow(/COUNTRY_LICENSES/)
 	})
 
