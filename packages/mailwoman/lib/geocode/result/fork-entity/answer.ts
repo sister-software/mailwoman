@@ -8,7 +8,9 @@
 import { collectNodes, type AddressNode } from "@mailwoman/core/decoder"
 import type { AdminCoherenceReport, CoordinateSource } from "@mailwoman/core/geocode"
 import type { NameMatch } from "@mailwoman/evidence"
+import { getPOICategory } from "@mailwoman/poi-taxonomy"
 import { normalizeLocalityForKey } from "@mailwoman/resolver-wof-sqlite/labels/street"
+import { isProminentAdminNode } from "@mailwoman/resolver/decorate-node"
 
 import { type AdminCoherenceTreeNode, forkedEntityCoherenceField } from "#geocode/result/admin-coherence"
 import { epistemicStatusFor } from "#geocode/result/epistemic-status"
@@ -100,12 +102,57 @@ export function adminConsumedInput(roots: readonly AddressNode[], parseInput: st
 }
 
 /**
- * Reports whether the result is a bare (unqualified) admin answer whose winning
- * node matched through `name_role === "foreign-script"`.
+ * Taxonomy top-level roots representing geographic features or landmarks rather than commercial businesses.
+ */
+const LANDMARK_TAXONOMY_ROOTS: ReadonlySet<string> = new Set(["structure_and_geography", "attractions_and_activities"])
+
+/**
+ * OpenStreetMap `tourism:*` values that denote landmarks or cultural attractions rather than lodging.
+ */
+const OSM_LANDMARK_TOURISM_CATEGORIES: ReadonlySet<string> = new Set([
+	"tourism:aquarium",
+	"tourism:artwork",
+	"tourism:attraction",
+	"tourism:museum",
+	"tourism:theme_park",
+	"tourism:viewpoint",
+	"tourism:zoo",
+])
+
+/**
+ * Reports whether a POI category denotes a geographic feature or landmark.
  *
- * A query carrying a region, subregion, country, postcode, street, house number,
- * or comma-separated qualifier returns `false`, so qualified queries such as `Москва, Айдахо`
- * and `הר תבור, ורמונט` never lose their admin match to the entity probe.
+ * Commercial businesses, lodging venues, shops, and transit stops return `false`.
+ * Physical landmarks such as mountains return `true`.
+ */
+export function isLandmarkPOICategory(categoryID: string | null): boolean {
+	if (!categoryID) return false
+
+	const taxonomy = getPOICategory(categoryID)
+
+	if (taxonomy) {
+		const root = taxonomy.hierarchy[0]
+
+		return typeof root === "string" && LANDMARK_TAXONOMY_ROOTS.has(root)
+	}
+
+	const normalized = categoryID.trim().toLowerCase()
+
+	return (
+		normalized.startsWith("natural:") ||
+		normalized.startsWith("historic:") ||
+		OSM_LANDMARK_TOURISM_CATEGORIES.has(normalized)
+	)
+}
+
+/**
+ * Reports whether the result is a bare admin answer for a minor `foreign-script` match.
+ *
+ * Established divisions and cities ({@linkcode isProminentAdminNode}) return `false`.
+ * Cross-script city exonyms such as `ミュンヘン`, `ロンドン`, `برلين`, and `ウィーン`
+ * therefore keep their administrative match.
+ *
+ * Qualified queries such as `Москва, Айдахо` and `הר תבור, ורמונט` also return `false`.
  */
 export function isBareForeignScriptAdminAnswer(
 	result: Pick<
@@ -130,7 +177,9 @@ export function isBareForeignScriptAdminAnswer(
 			(node) => node.lat === result.lat && node.lon === result.lon && node.metadata?.["resolver_name_role"] != null
 		) ?? allNodes.find((node) => node.lat != null && node.metadata?.["resolver_name_role"] != null)
 
-	return winner?.metadata?.["resolver_name_role"] === "foreign-script"
+	if (winner?.metadata?.["resolver_name_role"] !== "foreign-script") return false
+
+	return !isProminentAdminNode(winner)
 }
 
 /**

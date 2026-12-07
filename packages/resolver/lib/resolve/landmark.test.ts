@@ -412,6 +412,38 @@ describe("applyLandmark", () => {
 			expect(roots[0]).toBe(vtLocality)
 			expect(roots[0]!.placeID).toBe("wof:404527057")
 		})
+
+		it("never lets an uncurated OpenStreetMap place replace a prominent foreign-script city exonym", async () => {
+			const munich = node("locality", "ミュンヘン", 0, {
+				placeID: "wof:101748479",
+				sourceID: "locality:101748479",
+				lat: 48.1521,
+				lon: 11.5445,
+				metadata: {
+					resolver_country: "DE",
+					resolver_name_role: "foreign-script",
+					resolver_score: 6.17,
+					resolver_importance: 0.811,
+				},
+			})
+
+			const osmVenue = hit({
+				qid: "osm:N123456",
+				name: "ミュンヘン",
+				country: "JP",
+				lat: 34.6927,
+				lon: 135.7837,
+				sitelinks: 0,
+				primary: false,
+			})
+
+			const roots = [munich]
+
+			await applyLandmark(roots, "ミュンヘン", lookup([osmVenue]))
+
+			expect(roots[0]).toBe(munich)
+			expect(roots[0]!.placeID).toBe("wof:101748479")
+		})
 	})
 
 	describe("border landmarks spanning multiple countries", () => {

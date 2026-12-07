@@ -40,7 +40,7 @@ import { isCountryAirportCollision } from "@mailwoman/registry/overlap/country-a
 import { isLatLonBounds, latLonBoundsContain } from "@mailwoman/spatial/bbox"
 import { haversine } from "@mailwoman/spatial/geometries/point/distance"
 
-import { decorateNode } from "#decorate-node"
+import { decorateNode, isProminentAdminNode } from "#decorate-node"
 import { foldName } from "#fold-name"
 import { findWithOutcome, OUTCOME_SET_KEY, OUTCOME_TARGET_KEY, outcomeOrderOf } from "#outcome/fetch"
 import { orderWithinLayerByOutcome } from "#outcome/ordering"
@@ -287,6 +287,9 @@ export async function applyLandmark(
 	const isForeignScriptAdmin = (node: AddressNode): boolean =>
 		node.metadata?.["resolver_name_role"] === "foreign-script"
 
+	const isMinorForeignScriptAdmin = (node: AddressNode): boolean =>
+		isForeignScriptAdmin(node) && !isProminentAdminNode(node)
+
 	const fromOSM = leader.qid.startsWith(OSM_LANDMARK_PREFIX)
 	const fromGeoNames = leader.qid.startsWith(GEONAMES_LANDMARK_PREFIX)
 
@@ -315,7 +318,7 @@ export async function applyLandmark(
 		// in South Carolina yields to the park in Atlanta.
 		const holdsName = (node: AddressNode) =>
 			typeof node.placeID === "string" &&
-			(hasQualifier || !isForeignScriptAdmin(node)) &&
+			(hasQualifier || !isMinorForeignScriptAdmin(node)) &&
 			foldName(node.value) === foldName(name) &&
 			(!readsAsPark || Number(node.metadata?.["resolver_score"] ?? 0) > 0)
 
@@ -326,7 +329,7 @@ export async function applyLandmark(
 
 		const nameResolved = resolved.some(
 			(root) =>
-				(hasQualifier || !isForeignScriptAdmin(root)) &&
+				(hasQualifier || !isMinorForeignScriptAdmin(root)) &&
 				(root.start < nameEnd || root.value.toLowerCase() === name.toLowerCase())
 		)
 

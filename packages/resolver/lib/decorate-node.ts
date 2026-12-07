@@ -17,6 +17,50 @@ import type { NameMatch } from "@mailwoman/evidence"
 const POINT_EXTENT_DEGREES = 0.0001
 
 /**
+ * Administrative placetypes above the settlement tier that outrank uncurated POIs.
+ */
+const MACRO_ADMIN_PLACETYPES: ReadonlySet<string> = new Set(["country", "dependency", "macroregion", "region"])
+
+/**
+ * Minimum `resolver_score` (`log10(population + 1)`) for an established city or town.
+ *
+ * A value of 4 corresponds to a population of at least 10,000.
+ */
+const PROMINENT_ADMIN_MIN_SCORE = 4
+
+/**
+ * Minimum `resolver_importance` for an established administrative place below score 4.
+ *
+ * Covers microstate capitals such as Vaduz and Valletta.
+ */
+const PROMINENT_ADMIN_MIN_IMPORTANCE = 0.4
+
+/**
+ * Reports whether an administrative node represents an established division or city.
+ *
+ * Returns `true` for macro-administrative placetypes, settlements with `resolver_score >= 4`,
+ * and places with `resolver_importance >= 0.4`.
+ */
+export function isProminentAdminNode(node: AddressNode): boolean {
+	if (node.tag === "country" || node.tag === "region") return true
+
+	if (typeof node.sourceID === "string") {
+		const separator = node.sourceID.indexOf(":")
+		const placetype = separator > 0 ? node.sourceID.slice(0, separator) : ""
+
+		if (MACRO_ADMIN_PLACETYPES.has(placetype)) return true
+	}
+
+	const score = node.metadata?.["resolver_score"]
+
+	if (typeof score === "number" && score >= PROMINENT_ADMIN_MIN_SCORE) return true
+
+	const importance = node.metadata?.["resolver_importance"]
+
+	return typeof importance === "number" && importance >= PROMINENT_ADMIN_MIN_IMPORTANCE
+}
+
+/**
  * A resolved node has a real coordinate (placeID set + non-zero lat/lon).
  */
 export function isResolvedWithCoord(n: AddressNode): boolean {

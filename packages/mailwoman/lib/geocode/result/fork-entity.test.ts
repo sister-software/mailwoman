@@ -24,6 +24,7 @@ import {
 	venueAnchorRadiusM,
 	type ForkEntityProbeOpts,
 } from "#geocode/result/fork-entity"
+import { isLandmarkPOICategory } from "#geocode/result/fork-entity/answer"
 import type { POIExecutorLookup } from "#poi"
 
 /**
@@ -901,6 +902,185 @@ describe("applyEntityTiers for a foreign-script admin winner (#3565)", () => {
 
 		expect(noCommaResult.resolution_tier).toBe("admin")
 		expect(noCommaResult.lat).toBeCloseTo(43.348996)
+	})
+
+	it("keeps exact major-city cross-script exonyms instead of letting foreign POI or OSM venues hijack them (#3766)", () => {
+		const cases = [
+			{
+				input: "ミュンヘン",
+				city: { lat: 48.1521, lon: 11.5445, cc: "DE", sourceID: "locality:101748479", score: 6.17, importance: 0.811 },
+				venue: { name: "ミュンヘン", categoryID: "restaurant", lat: 34.6927, lon: 135.7837, country: "JP" },
+			},
+			{
+				input: "ロンドン",
+				city: { lat: 51.4925, lon: -0.1093, cc: "GB", sourceID: "region:1880762729", score: 6.95, importance: 0.937 },
+				venue: { name: "ロンドン", categoryID: "shop:tailor", lat: 34.6583, lon: 133.9205, country: "JP" },
+			},
+			{
+				input: "برلين",
+				city: { lat: 52.5249, lon: 13.407, cc: "DE", sourceID: "locality:101909779", score: 6.56, importance: 0.852 },
+				venue: { name: "برلين", categoryID: "hotel", lat: 36.8668, lon: 43.0033, country: "IQ" },
+			},
+			{
+				input: "Сан-Франциско",
+				city: { lat: 37.778, lon: -122.4313, cc: "US", sourceID: "locality:85922583", score: 5.91, importance: 0.781 },
+				venue: { name: "Сан-Франциско", categoryID: "tourism:hostel", lat: 55.7632, lon: 37.6341, country: "RU" },
+			},
+			{
+				input: "ウィーン",
+				city: { lat: 48.2028, lon: 16.3816, cc: "AT", sourceID: "region:85681667", score: 6.29, importance: 0.831 },
+				venue: { name: "ウィーン", categoryID: "coffee_shop", lat: 36.5962, lon: 140.6542, country: "JP" },
+			},
+			{
+				input: "パリ",
+				city: { lat: 48.8587, lon: 2.3429, cc: "FR", sourceID: "locality:101751119", score: 6.33, importance: 0.897 },
+				venue: { name: "パリ", categoryID: "japanese_restaurant", lat: 35.4476, lon: 139.6289, country: "JP" },
+			},
+			{
+				input: "コペンハーゲン",
+				city: {
+					lat: 55.6984,
+					lon: 12.5715,
+					cc: "DK",
+					sourceID: "localadmin:1159297727",
+					score: 5.8,
+					importance: 0.665,
+				},
+				venue: { name: "コペンハーゲン", categoryID: "hot_dog_restaurant", lat: 34.6428, lon: 135.1134, country: "JP" },
+			},
+			{
+				input: "シカゴ",
+				city: { lat: 41.879, lon: -87.6606, cc: "US", sourceID: "locality:85940195", score: 6.44, importance: 0.816 },
+				venue: { name: "シカゴ", categoryID: "barber", lat: 32.8001, lon: 130.706, country: "JP" },
+			},
+			{
+				input: "Лондон",
+				city: { lat: 51.5096, lon: -0.0991, cc: "GB", sourceID: "locality:101750367", score: 6.94, importance: 0.936 },
+				venue: { name: "Лондон", categoryID: "pub", lat: 54.7203, lon: 20.4849, country: "RU" },
+			},
+		]
+
+		for (const c of cases) {
+			const result = {
+				...bareAdminResult(c.input),
+				lat: c.city.lat as number | null,
+				lon: c.city.lon as number | null,
+				countryCode: c.city.cc as string | null,
+			}
+
+			const root: AddressNode = {
+				tag: "locality",
+				value: c.input,
+				start: 0,
+				end: c.input.length,
+				confidence: 1,
+				children: [],
+				lat: c.city.lat,
+				lon: c.city.lon,
+				placeID: `wof:${c.city.sourceID.split(":")[1]}`,
+				sourceID: c.city.sourceID,
+				metadata: {
+					resolver_name_role: "foreign-script",
+					resolver_score: c.city.score,
+					resolver_importance: c.city.importance,
+				},
+			}
+
+			applyEntityTiers(result, [], c.input, [root], {
+				poiLookup: stubLookup([c.venue]),
+				osmPOILookup: stubLookup([c.venue]),
+				isStreetGeneric: NO_GENERICS,
+				kind: "vague",
+			})
+
+			expect(result.resolution_tier, c.input).toBe("admin")
+			expect(result.countryCode, c.input).toBe(c.city.cc)
+			expect(result.lat, c.input).toBeCloseTo(c.city.lat, 3)
+			expect(result.entity, c.input).toBeNull()
+		}
+	})
+
+	it("keeps a minor bare foreign-script admin match when the only POI hit is a commercial venue", () => {
+		const result = bareAdminResult("ハルシュタット")
+
+		const hallstattCafe = stubLookup([
+			{ name: "ハルシュタット", categoryID: "coffee_shop", lat: 35.68, lon: 139.76, country: "JP" },
+		])
+
+		const minorAdmin: AddressNode = {
+			...adminNode("ハルシュタット", "foreign-script"),
+			metadata: { resolver_name_role: "foreign-script", resolver_score: 2.97, resolver_importance: 0.317 },
+		}
+
+		applyEntityTiers(result, [], "ハルシュタット", [minorAdmin], {
+			poiLookup: hallstattCafe,
+			isStreetGeneric: NO_GENERICS,
+			kind: "vague",
+		})
+
+		expect(result.resolution_tier).toBe("admin")
+		expect(result.countryCode).toBe("US")
+		expect(result.entity).toBeNull()
+	})
+
+	it("preserves famous-landmark resolution controls (Eiffel Tower, Big Ben, Alcatraz Island, Matterhorn)", () => {
+		const landmarks = [
+			{
+				name: "Eiffel Tower",
+				categoryID: "landmark_and_historical_building",
+				lat: 48.8583,
+				lon: 2.2945,
+				country: "FR",
+			},
+			{ name: "Big Ben", categoryID: "landmark_and_historical_building", lat: 51.5007, lon: -0.1246, country: "GB" },
+			{ name: "Alcatraz Island", categoryID: "island", lat: 37.8267, lon: -122.4228, country: "US" },
+			{ name: "Matterhorn", categoryID: "mountain", lat: 45.9764, lon: 7.6586, country: "CH" },
+		]
+
+		for (const lm of landmarks) {
+			const result = {
+				lat: null as number | null,
+				lon: null as number | null,
+				resolution_tier: null as string | null,
+				countryCode: null as string | null,
+				venue: null as string | null,
+				entity: null,
+				admin_coherence: null,
+			}
+
+			applyEntityTiers(result, [], lm.name, [], {
+				poiLookup: stubLookup([lm]),
+				isStreetGeneric: NO_GENERICS,
+				kind: "landmark",
+			})
+
+			expect(result.resolution_tier, lm.name).toBe("venue")
+			expect(result.countryCode, lm.name).toBe(lm.country)
+			expect(result.lat, lm.name).toBeCloseTo(lm.lat, 3)
+		}
+	})
+})
+
+describe("isLandmarkPOICategory", () => {
+	it("accepts geographic and attraction taxonomy roots plus OSM natural/historic/attraction tags", () => {
+		expect(isLandmarkPOICategory("mountain")).toBe(true)
+		expect(isLandmarkPOICategory("landmark_and_historical_building")).toBe(true)
+		expect(isLandmarkPOICategory("museum")).toBe(true)
+		expect(isLandmarkPOICategory("natural:peak")).toBe(true)
+		expect(isLandmarkPOICategory("historic:monument")).toBe(true)
+		expect(isLandmarkPOICategory("tourism:attraction")).toBe(true)
+	})
+
+	it("rejects commercial venues, lodging, transit stops, and missing categories", () => {
+		expect(isLandmarkPOICategory("restaurant")).toBe(false)
+		expect(isLandmarkPOICategory("coffee_shop")).toBe(false)
+		expect(isLandmarkPOICategory("pub")).toBe(false)
+		expect(isLandmarkPOICategory("barber")).toBe(false)
+		expect(isLandmarkPOICategory("hotel")).toBe(false)
+		expect(isLandmarkPOICategory("shop:tailor")).toBe(false)
+		expect(isLandmarkPOICategory("tourism:hostel")).toBe(false)
+		expect(isLandmarkPOICategory("public_transport:stop_position")).toBe(false)
+		expect(isLandmarkPOICategory(null)).toBe(false)
 	})
 })
 
