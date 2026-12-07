@@ -32,6 +32,8 @@ import { haversine } from "@mailwoman/spatial/geometries/point/distance"
 import { decorateNode, isResolvedWithCoord, placeOfNode } from "#decorate-node"
 import { resolvedNodeExtent } from "#extent-winner"
 import { findRescoreCandidate, hasResolvedPlace, postcodeCodeSubset } from "#span-rescore"
+import { applyStreetCrossing } from "#street/crossing"
+import { applyAddressPointStreetCentroid, applyStreetCentroid } from "#street/tier"
 
 const TRACE_CANDIDATE_CAP = 10
 
@@ -754,5 +756,36 @@ export async function applyPostcodeConsistency(
 		node.lat = anchor.lat
 		node.lon = anchor.lon
 		node.metadata = { ...node.metadata, postcode_city_mismatch: true, coordinate_source: "postcode_fallback" }
+	}
+}
+
+/**
+ * Runs the street-crossing, street-centroid, sublocality, and fallback street passes in order.
+ */
+export async function applyStreetResolutionTiers(
+	roots: AddressNode[],
+	rawInput: string,
+	opts: Pick<ResolveOpts, "streetCentroids" | "fallbackStreetCentroids" | "addressPoints" | "streetCountryHints">,
+	resolveSublocality: () => Promise<void>
+): Promise<void> {
+	const hints = opts.streetCountryHints ?? []
+
+	if (opts.streetCentroids) {
+		applyStreetCrossing(roots, opts.streetCentroids, hints)
+		applyStreetCentroid(roots, rawInput, opts.streetCentroids, hints)
+	}
+
+	if (opts.fallbackStreetCentroids) {
+		applyStreetCrossing(roots, opts.fallbackStreetCentroids, hints)
+	}
+
+	await resolveSublocality()
+
+	if (opts.addressPoints) {
+		await applyAddressPointStreetCentroid(roots, opts.addressPoints)
+	}
+
+	if (opts.fallbackStreetCentroids) {
+		applyStreetCentroid(roots, rawInput, opts.fallbackStreetCentroids, hints, { fromFallback: true })
 	}
 }

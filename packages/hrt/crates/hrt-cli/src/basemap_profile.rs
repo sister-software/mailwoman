@@ -12,17 +12,18 @@ use hrt_profile::country::CountryCoder;
 use hrt_profile::layers::places::WikidataConfigs;
 use hrt_profile::layers::pois::QrankDb;
 use hrt_profile::layers::{
-	boundaries, buildings, earth, facilities, infrastructure, landcover, landuse, places, pois, roads, transit, trees,
-	water,
+	boundaries, buildings, districts, earth, facilities, infrastructure, landcover, landuse, places, pois, roads,
+	transit, trees, water,
 };
 use hrt_profile::pgf::FontRegistry;
 use hrt_profile::{CollectorConfig, Emitted, Input, Profile, TileFeature, TileLayers};
 use hrt_render::snap::SnapCounts;
 
 /// The layers this profile can build, in name order.
-pub const PORTED_LAYERS: [&str; 13] = [
+pub const PORTED_LAYERS: [&str; 14] = [
 	boundaries::LAYER_NAME,
 	buildings::LAYER_NAME,
+	districts::LAYER_NAME,
 	earth::LAYER_NAME,
 	facilities::LAYER_NAME,
 	infrastructure::LAYER_NAME,
@@ -113,8 +114,12 @@ impl Profile for BasemapProfile {
 		if let Some(layer) = self.layer_id(facilities::LAYER_NAME).filter(|_| osm) {
 			facilities::process_osm(&self.input(source), layer, &mut out, config);
 		}
-		if let Some(layer) = self.layer_id(trees::LAYER_NAME).filter(|_| osm) {
-			trees::process_osm(&self.input(source), layer, &mut out, config);
+		if let Some(layer) = self.layer_id(trees::LAYER_NAME) {
+			match source.source {
+				"osm" => trees::process_osm(&self.input(source), layer, &mut out, config),
+				"treetops" => trees::process_treetop(&self.input(source), layer, &mut out, config),
+				_ => {}
+			}
 		}
 		if let Some(layer) = self.layer_id(landuse::LAYER_NAME) {
 			match source.source {
@@ -130,6 +135,11 @@ impl Profile for BasemapProfile {
 					buildings::process_overture(&self.input(source), layer, self.footprints, &mut out, config)
 				}
 				_ => {}
+			}
+		}
+		if let Some(layer) = self.layer_id(districts::LAYER_NAME) {
+			if source.source == "overture_divisions" {
+				districts::process_overture(&mut self.input(source), layer, &mut out, config);
 			}
 		}
 		if let Some(layer) = self.layer_id(places::LAYER_NAME).filter(|_| osm) {
@@ -182,6 +192,7 @@ impl Profile for BasemapProfile {
 			match source.source {
 				"landcover" => landcover::process_daylight(&input, layer, &mut out, config),
 				"ne" => landcover::process_ne(&input, layer, &mut out, config),
+				"worldcover" => landcover::process_worldcover(&input, layer, &mut out, config),
 				_ => {}
 			}
 		}
@@ -208,6 +219,7 @@ impl Profile for BasemapProfile {
 			landuse::LAYER_NAME => landuse::post_process(zoom, features, &mut counts),
 			boundaries::LAYER_NAME => boundaries::post_process(zoom, features, &mut counts),
 			buildings::LAYER_NAME => buildings::post_process(zoom, features, &mut counts),
+			trees::LAYER_NAME => trees::post_process(zoom, features),
 			_ => features,
 		};
 		// Most calls add nothing, and skipping the lock for them keeps the encoding threads from queuing on it.

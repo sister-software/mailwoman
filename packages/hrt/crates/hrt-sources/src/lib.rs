@@ -8,7 +8,9 @@
 //! Planetiler's `SimpleFeature` converts its longitude and latitude.
 
 pub mod geopackage;
+pub mod geotiff;
 pub mod java_text;
+pub mod nature;
 pub mod overture;
 pub mod shapefile_zip;
 pub mod wkb;

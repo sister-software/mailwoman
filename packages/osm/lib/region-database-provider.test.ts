@@ -3,14 +3,16 @@
 
 import { temporaryDirectory } from "@mailwoman/core/fs/temporary"
 import { makeDirectories } from "@mailwoman/core/fs/writers"
-import { writeLayerManifest, type LayerManifest } from "@mailwoman/core/layers"
+import { LayerFreshnessPolicy, LayerTier, writeLayerManifest, type LayerManifest } from "@mailwoman/core/layers"
 import { AddressPointSqliteLookup } from "@mailwoman/resolver-wof-sqlite"
+import { buildAddressLayer } from "@mailwoman/resolver-wof-sqlite/address/keys/build"
 import { createAddressPointTable, type AddressPointDatabase } from "@mailwoman/resolver-wof-sqlite/address/point/schema"
 import {
 	createSpineAddressPointTables,
 	ADDRESS_POINT_H3_RESOLUTION,
 	type SpineAddressPointDatabase,
 } from "@mailwoman/resolver-wof-sqlite/address/point/spine-schema"
+import { AddressNameForm, type AddressRecord } from "@mailwoman/resolver-wof-sqlite/address/record"
 import {
 	canonicalizeRouteKey,
 	normalizeLocalityForKey,
@@ -154,13 +156,113 @@ describe("OSMRegionDatabaseProvider admission", () => {
 
 		expect(lookup).toBeDefined()
 
-		expect(lookup?.find({ street: "Grand-Rue", number: "12", postcode: "1660", bbox: null })).toMatchObject({
+		expect(await lookup?.find({ street: "Grand-Rue", number: "12", postcode: "1660", bbox: null })).toMatchObject({
 			lat: 49.6116,
 			lon: 6.1319,
 			source: "openstreetmap:lu",
 		})
 
 		expect(provider.layerDatabases("lu")).toHaveLength(1)
+	})
+
+	it("discovers keyed db/osm/address/<cc>/lookup.db extracts, prefers them over flat extracts, and enforces admit", async () => {
+		await using directory = await temporaryDirectory("mw-osm-keyed-")
+
+		// Seed a legacy flat extract at a different coordinate to verify precedence.
+		await seedCountryExtract(directory, "de", {
+			street_raw: "Schmitzweg",
+			number: "109",
+			postcode: "13437",
+			locality: "Berlin",
+			lat: 52.5,
+			lon: 13.3,
+		})
+
+		const keyedDir = osmDatabaseRoot(directory.path)("address", "de")
+
+		await makeDirectories(keyedDir)
+
+		const streetKey = normalizeStreetForKeyLocale("Schmitzweg", streetLocaleForCountry("DE"))
+
+		const records: AddressRecord[] = [
+			{
+				source: "openstreetmap:de",
+				sourceRecordID: "node/1",
+				country: "DE",
+				subdivision: null,
+				number: "109",
+				unit: null,
+				streetRaw: "Schmitzweg",
+				streetKey,
+				routeKey: canonicalizeRouteKey(streetKey),
+				postcode: "13437",
+				names: [
+					{
+						level: "locality",
+						form: AddressNameForm.Written,
+						value: "Berlin",
+						key: normalizeLocalityForKey("Berlin"),
+					},
+				],
+				adminCode: null,
+				lat: 52.5852,
+				lon: 13.33845,
+				placement: "rooftop",
+				authority: null,
+			},
+		]
+
+		async function* stream(items: readonly AddressRecord[]): AsyncGenerator<AddressRecord> {
+			for (const item of items) {
+				yield item
+			}
+		}
+
+		await buildAddressLayer({
+			records: stream(records),
+			sources: new Map([["openstreetmap:de", { license: OSM_LICENSE, authority: null }]]),
+			manifest: {
+				name: "osm-address-points-de-de",
+				version: "2026-10-26",
+				tier: LayerTier.BuildLocal,
+				license: OSM_LICENSE,
+				attribution: OSM_ATTRIBUTION,
+				source: "openstreetmap:de",
+				sourceVintage: "2026-10-26",
+				buildCmd: "vitest",
+				buildSHA: "0000000",
+				freshnessPolicy: LayerFreshnessPolicy.Sealed,
+				createdAt: "2026-10-26T00:00:00Z",
+			},
+			lookupPath: keyedDir("lookup.db"),
+			detailPath: keyedDir("detail.db"),
+		})
+
+		// Admission refusal applies to keyed lookup.db manifests.
+		await expect(
+			OSMRegionDatabaseProvider.create(directory.path, {
+				admit: (manifest, path) => {
+					throw new Error(`refused ${manifest.license} at ${path}`)
+				},
+			})
+		).rejects.toThrow(/refused ODbL-1\.0 at .*address\/de\/lookup\.db/u)
+
+		using provider = await OSMRegionDatabaseProvider.create(directory.path)
+		const lookup = provider.for("DE").addressPoints
+
+		expect(lookup).toBeDefined()
+
+		expect(
+			await lookup?.find({ street: "Schmitzweg", number: "109", postcode: "13437", locality: "Berlin", bbox: null })
+		).toMatchObject({
+			lat: 52.5852,
+			lon: 13.33845,
+			source: "openstreetmap:de",
+		})
+
+		expect(provider.layerDatabases("de")).toEqual([
+			expect.objectContaining({ tier: "addressPoints", path: keyedDir("lookup.db").toString() }),
+		])
 	})
 })
 
@@ -253,7 +355,7 @@ describe("OSMRegionDatabaseProvider LRU handle cap", () => {
 			expect(frFirst).toBeDefined()
 			expect(provider.openFileCount).toBe(2)
 
-			const frHitBefore = frFirst!.find({ street: "Rue de Rivoli", number: "10", postcode: "75004", bbox: null })
+			const frHitBefore = await frFirst!.find({ street: "Rue de Rivoli", number: "10", postcode: "75004", bbox: null })
 
 			expect(frHitBefore?.lat).toBeCloseTo(48.8556, 4)
 
@@ -279,7 +381,12 @@ describe("OSMRegionDatabaseProvider LRU handle cap", () => {
 			expect(disposeSpy).toHaveBeenCalledTimes(2)
 			expect(disposeSpy.mock.instances[1]).toBe(deFirst)
 
-			const frHitAfter = frReopened!.find({ street: "Rue de Rivoli", number: "10", postcode: "75004", bbox: null })
+			const frHitAfter = await frReopened!.find({
+				street: "Rue de Rivoli",
+				number: "10",
+				postcode: "75004",
+				bbox: null,
+			})
 
 			expect(frHitAfter).toEqual(frHitBefore)
 		} finally {

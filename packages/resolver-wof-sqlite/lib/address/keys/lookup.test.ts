@@ -365,4 +365,91 @@ describe("AddressKeyLookup", () => {
 
 		expect(await legacyLookup.findStreet({ street: "Main St", placeIDs: [101_731_535] })).toBeNull()
 	})
+
+	it("recovers a displaced single-letter house-number suffix prefixed to the street only when confirmed in scope", async () => {
+		const deLocale = streetLocaleForCountry("DE")
+
+		const deRecord = (number: string, streetRaw: string, postcode: string, lat: number): AddressRecord => {
+			const streetKey = normalizeStreetForKeyLocale(streetRaw, deLocale)
+
+			return {
+				source: "openstreetmap:de",
+				sourceRecordID: `${postcode}-${streetRaw}-${number}`,
+				country: "DE",
+				subdivision: null,
+				number,
+				unit: null,
+				streetRaw,
+				streetKey,
+				routeKey: canonicalizeRouteKey(streetKey),
+				postcode,
+				names: [
+					{
+						level: "locality",
+						form: AddressNameForm.Written,
+						value: "Berlin",
+						key: normalizeLocalityForKey("Berlin"),
+					},
+				],
+				adminCode: null,
+				lat,
+				lon: 13.5852,
+				placement: "rooftop",
+				authority: null,
+			}
+		}
+
+		await using dir = await temporaryDirectory("address-lookup-de-prefix-")
+
+		await buildAddressLayer({
+			records: stream([
+				deRecord("78", "Finkeldeweg", "12557", 52.4315),
+				deRecord("78c", "Finkeldeweg", "12557", 52.43161),
+				deRecord("10b", "Westfalenring", "12207", 52.40957),
+			]),
+			sources: new Map([["openstreetmap:de", { license: "ODbL-1.0", authority: null }]]),
+			manifest: {
+				name: "addresses-de",
+				version: "test",
+				tier: LayerTier.BuildLocal,
+				license: "ODbL-1.0",
+				attribution: null,
+				source: "fixture",
+				sourceVintage: "test",
+				buildCmd: "vitest",
+				buildSHA: "0000000",
+				freshnessPolicy: LayerFreshnessPolicy.Sealed,
+				createdAt: "2026-12-01T00:00:00Z",
+			},
+			lookupPath: dir.path("lookup.db"),
+			detailPath: dir.path("detail.db"),
+		})
+
+		using db = new DatabaseClient<unknown>(dir.path("lookup.db"), { readOnly: true })
+		const lookup = new AddressKeyLookup(localAddressStatementRunner(db), { country: "DE" })
+
+		expect(
+			await lookup.find({ street: "C Finkeldeweg", number: "78", postcode: "12557", localities: ["Berlin"] })
+		).toMatchObject({
+			level: "postcode",
+			hits: [{ lat: 52.43161 }],
+			matchedNumber: "78c",
+			numberMatch: "respelled",
+			matchedStreet: "finkeldeweg",
+			streetMatch: "respelled",
+		})
+
+		expect(
+			await lookup.find({ street: "B Westfalenring", number: "10", postcode: "12207", localities: ["Berlin"] })
+		).toMatchObject({
+			level: "postcode",
+			hits: [{ lat: 52.40957 }],
+			matchedNumber: "10b",
+		})
+
+		// When the suffixed house number doesn't exist, do not drop the letter to match bare `78`.
+		expect(
+			await lookup.find({ street: "D Finkeldeweg", number: "78", postcode: "12557", localities: ["Berlin"] })
+		).toBeNull()
+	})
 })

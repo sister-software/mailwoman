@@ -460,12 +460,14 @@ export class POILookup<DB extends POIDatabase = POIDatabase> extends SQLiteLooku
 		exactOnly: boolean
 	): POISearchHit[] {
 		const exactKey = normalizeLocalityForKey(name)
+		const storedKey = storedPOINameKey(name)
+		const exactKeys = storedKey && storedKey !== exactKey ? [exactKey, storedKey] : exactKey ? [exactKey] : []
 		const matchQuery = exactOnly ? "" : sanitizePOINameQuery(name)
 
-		if (!exactKey && !matchQuery) return []
+		if (!exactKeys.length && !matchQuery) return []
 
 		const candidateLimit = Math.max(limit * FTS_NAME_CANDIDATE_FACTOR, FTS_NAME_CANDIDATE_FLOOR)
-		const cacheKey = matchQuery ? `${exactKey}\0${matchQuery}\0${country ?? ""}\0${candidateLimit}` : null
+		const cacheKey = matchQuery ? `${exactKeys.join("|")}\0${matchQuery}\0${country ?? ""}\0${candidateLimit}` : null
 
 		if (cacheKey) {
 			const cached = this.#nameSearchCache.get(cacheKey)
@@ -482,18 +484,24 @@ export class POILookup<DB extends POIDatabase = POIDatabase> extends SQLiteLooku
 			}
 		}
 
-		const exactPrimaryRows = exactKey
-			? country
-				? allRows<POIRow>(this.#exactNameCountryProbe, exactKey, country)
-				: allRows<POIRow>(this.#exactNameProbe, exactKey)
-			: []
+		const exactPrimaryRows: POIRow[] = []
+		const exactVariantRows: POIRow[] = []
 
-		const exactVariantRows =
-			exactKey && this.#hasPOINameTable
-				? country
-					? allRows<POIRow>(this.#exactVariantCountryProbe!, exactKey, country)
-					: allRows<POIRow>(this.#exactVariantProbe!, exactKey)
-				: []
+		for (const key of exactKeys) {
+			exactPrimaryRows.push(
+				...(country
+					? allRows<POIRow>(this.#exactNameCountryProbe, key, country)
+					: allRows<POIRow>(this.#exactNameProbe, key))
+			)
+
+			if (this.#hasPOINameTable) {
+				exactVariantRows.push(
+					...(country
+						? allRows<POIRow>(this.#exactVariantCountryProbe!, key, country)
+						: allRows<POIRow>(this.#exactVariantProbe!, key))
+				)
+			}
+		}
 
 		const exactRows = dedupePOIRows([...exactPrimaryRows, ...exactVariantRows])
 
@@ -508,7 +516,7 @@ export class POILookup<DB extends POIDatabase = POIDatabase> extends SQLiteLooku
 		if (matchQuery) {
 			const ftsHits = allRows<{ name_key: string | null }>(this.#nameFTSProbe, matchQuery, candidateLimit)
 			const uniqueKeys: string[] = []
-			const seenKeys = new Set<string>(exactKey ? [exactKey] : [])
+			const seenKeys = new Set<string>(exactKeys)
 
 			for (const hit of ftsHits) {
 				if (!hit.name_key || seenKeys.has(hit.name_key)) continue
@@ -669,6 +677,21 @@ function toHit(
 		...(typeof row.matched_name === "string" && row.matched_name.length ? { matchedName: row.matched_name } : {}),
 		...(match ? { match } : {}),
 	}
+}
+
+/**
+ * Matches the stored `poi.name_key` normalization used in built `poi.db` and `poi-osm.db` artifacts.
+ *
+ * Those keys preserve hyphens and parentheses while eliding apostrophes without spaces.
+ */
+function storedPOINameKey(name: string): string {
+	return name
+		.normalize("NFD")
+		.replaceAll(/[\u0300-\u036F]/gu, "")
+		.toLowerCase()
+		.replaceAll(/['’`]/gu, "")
+		.replaceAll(/\s+/gu, " ")
+		.trim()
 }
 
 /**

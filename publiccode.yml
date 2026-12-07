@@ -3,8 +3,8 @@ publiccodeYmlVersion: "0.4"
 name: Mailwoman
 url: https://github.com/sister-software/mailwoman/
 landingURL: https://mailwoman.post
-softwareVersion: "12.3.0"
-releaseDate: "2026-12-06"
+softwareVersion: "12.4.0"
+releaseDate: "2026-12-07"
 logo: https://mailwoman.post/img/mailwoman-seal-magenta.svg
 
 platforms:

@@ -79,11 +79,11 @@ export function gunzipChunks(source: AsyncIterable<Uint8Array | string>): Readab
 }
 
 /**
- * The CRC-32 and synchronous gzip `node:zlib` offers, for a checksum over a buffer
- * already in memory and for a response body compressed inside a request handler.
+ * The CRC-32 and synchronous gzip/deflate codecs `node:zlib` offers, for a checksum over a buffer
+ * already in memory, GeoTIFF block compression, and response bodies compressed inside a request handler.
  * Everything streamed goes through {@linkcode gunzipChunks}.
  */
-export { crc32, gzipSync } from "node:zlib"
+export { crc32, deflateSync, gzipSync, inflateSync } from "node:zlib"
 
 /**
  * Compresses one bounded input with zstd.

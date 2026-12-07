@@ -624,19 +624,46 @@ export function configureTierSources(
 	}
 
 	const streetHints: string[] = []
+	const corroborate = corroborations !== null
 
-	const streetProvider = buildStreetCentroidsProvider({
-		...(params.nationalDatabases ? { nationalDatabases: params.nationalDatabases } : {}),
-		...(params.osmDatabases ? { osmDatabases: params.osmDatabases } : {}),
-		...(params.osmStreetTable ? { osmStreetTable: params.osmStreetTable } : {}),
-		sourceOrder: params.switches.sourceOrder,
-		corroborate: corroborations !== null,
-		...(corroborations ? { onCorroboration: recordCorroboration } : {}),
-	})
+	if (!corroborate) {
+		const primaryProvider = params.nationalDatabases
+			? (country: string) => params.nationalDatabases?.(country.toLowerCase())?.streetCentroids ?? null
+			: null
 
-	if (streetProvider) {
-		opts.streetCentroids = streetProvider
+		const hasOSMSource = params.osmStreetTable != null || params.osmDatabases != null
 
+		const fallbackProvider = hasOSMSource
+			? (country: string) => {
+					const slug = country.toLowerCase()
+
+					return params.osmStreetTable?.(slug) ?? params.osmDatabases?.(slug)?.streetCentroids ?? null
+				}
+			: null
+
+		if (primaryProvider) {
+			opts.streetCentroids = primaryProvider
+		}
+
+		if (fallbackProvider) {
+			opts.fallbackStreetCentroids = fallbackProvider
+		}
+	} else {
+		const streetProvider = buildStreetCentroidsProvider({
+			...(params.nationalDatabases ? { nationalDatabases: params.nationalDatabases } : {}),
+			...(params.osmDatabases ? { osmDatabases: params.osmDatabases } : {}),
+			...(params.osmStreetTable ? { osmStreetTable: params.osmStreetTable } : {}),
+			sourceOrder: params.switches.sourceOrder,
+			corroborate: true,
+			onCorroboration: recordCorroboration,
+		})
+
+		if (streetProvider) {
+			opts.streetCentroids = streetProvider
+		}
+	}
+
+	if (opts.streetCentroids || opts.fallbackStreetCentroids) {
 		for (const c of [
 			hardCountryOf(params.defaultCountry)?.toLowerCase(),
 			params.placedCountry?.toLowerCase(),

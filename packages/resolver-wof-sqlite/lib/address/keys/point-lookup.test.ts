@@ -11,7 +11,13 @@ import { localAddressStatementRunner } from "#address/keys/local-runner"
 import { openAddressLayerLookup } from "#address/keys/open"
 import { AddressKeyPointLookup } from "#address/keys/point-lookup"
 import { AddressNameForm, type AddressRecord } from "#address/record"
-import { canonicalizeRouteKey, normalizeLocalityForKey, normalizeStreetForKey } from "#labels/street/normalize"
+import { streetLocaleForCountry } from "#labels/street/locale"
+import {
+	canonicalizeRouteKey,
+	normalizeLocalityForKey,
+	normalizeStreetForKey,
+	normalizeStreetForKeyLocale,
+} from "#labels/street/normalize"
 
 function record(
 	number: string,
@@ -349,5 +355,98 @@ describe("openAddressLayerLookup", () => {
 		})
 
 		expect(multi?.sourceDisagreementM).toBeGreaterThan(100)
+	})
+
+	it("recovers a key_locality hit when multi-municipality postcode hits all contradict the queried locality", async () => {
+		await using dir = await temporaryDirectory("address-point-postcode-locality-")
+
+		const deStreetKey = normalizeStreetForKeyLocale("Teichstraße", streetLocaleForCountry("DE"))
+
+		const deRecord = (
+			id: string,
+			postcode: string | null,
+			locality: string,
+			lat: number,
+			lon: number
+		): AddressRecord => ({
+			source: "openstreetmap:de",
+			sourceRecordID: id,
+			country: "DE",
+			subdivision: null,
+			number: "3",
+			unit: null,
+			streetRaw: "Teichstraße",
+			streetKey: deStreetKey,
+			routeKey: canonicalizeRouteKey(deStreetKey),
+			postcode,
+			names: [
+				{
+					level: "locality",
+					form: AddressNameForm.Written,
+					value: locality,
+					key: normalizeLocalityForKey(locality),
+				},
+			],
+			adminCode: null,
+			lat,
+			lon,
+			placement: "rooftop",
+			authority: null,
+		})
+
+		await buildAddressLayer({
+			records: stream([
+				deRecord("wiedemar", "04509", "Wiedemar", 51.43667, 12.19578),
+				deRecord("lobnitz", "04509", "Löbnitz", 51.55598, 12.46001),
+				deRecord("schonwolkau", null, "Schönwölkau", 51.48355, 12.49992),
+				deRecord("berlin-13158", "13158", "Berlin", 52.61, 13.38),
+				deRecord("berlin-10827", "10827", "Berlin", 52.49, 13.36),
+			]),
+			sources: new Map([["openstreetmap:de", { license: "ODbL-1.0", authority: null }]]),
+			manifest: {
+				name: "addresses-de",
+				version: "2026-10-26",
+				tier: LayerTier.BuildLocal,
+				license: "ODbL-1.0",
+				attribution: null,
+				source: "fixture",
+				sourceVintage: "2026-10-26",
+				buildCmd: "vitest",
+				buildSHA: "0000000",
+				freshnessPolicy: LayerFreshnessPolicy.Sealed,
+				createdAt: "2026-10-26T00:00:00Z",
+			},
+			lookupPath: dir.path("lookup.db"),
+			detailPath: dir.path("detail.db"),
+		})
+
+		using lookup = openAddressLayerLookup(dir.path("lookup.db"), "DE")
+
+		// Both postcode `04509` rows belong to Wiedemar and Löbnitz, contradicting Schönwölkau.
+		// The Schönwölkau row has no postcode tag and is recovered via `key_locality`.
+		const recovered = await lookup.find({
+			street: "Teichstraße",
+			number: "3",
+			postcode: "04509",
+			locality: "Schönwölkau",
+			near: { lat: 51.49626, lon: 12.49772 },
+			bbox: null,
+		})
+
+		expect(recovered?.lat).toBeCloseTo(51.48355, 4)
+		expect(recovered?.lon).toBeCloseTo(12.49992, 4)
+
+		// When the postcode row's locality agrees with the query, keep the stated postcode
+		// even if another postcode in the same city sits closer to the city centroid.
+		const kept = await lookup.find({
+			street: "Teichstraße",
+			number: "3",
+			postcode: "13158",
+			locality: "Berlin",
+			near: { lat: 52.52, lon: 13.4 },
+			bbox: null,
+		})
+
+		expect(kept?.lat).toBeCloseTo(52.61, 4)
 	})
 })

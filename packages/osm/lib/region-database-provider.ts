@@ -33,11 +33,20 @@ import {
 	type LayerManifest,
 	type layerschemadatabase,
 } from "@mailwoman/core/layers"
-import type { RegionDatabaseProvider, RegionDatabases, RegionLayerDatabase } from "@mailwoman/core/resolver"
-import { AddressPointSqliteLookup } from "@mailwoman/resolver-wof-sqlite"
+import type {
+	AddressPointLookup,
+	RegionDatabaseProvider,
+	RegionDatabases,
+	RegionLayerDatabase,
+} from "@mailwoman/core/resolver"
+import {
+	AddressPointSqliteLookup,
+	isAddressLayerLookupDatabase,
+	openAddressLayerLookup,
+} from "@mailwoman/resolver-wof-sqlite"
 import { streetLocaleForCountry } from "@mailwoman/resolver-wof-sqlite/labels/street"
 import { DatabaseClient } from "@mailwoman/sqlite/client"
-import { basename, type PathBuilder } from "path-ts"
+import { basename, dirname, type PathBuilder } from "path-ts"
 
 import { osmDatabaseRoot } from "#paths"
 import { OSM_SOURCE_LOCATIONS } from "#source"
@@ -46,11 +55,11 @@ const OSM_EXTRACT_FILENAME = /^address-points-([a-z]{2})-\1\.db$/u
 const COUNTRY_CODE_PATTERN = /^[a-z]{2}$/u
 
 /**
- * The member of {@link RegionDatabases} an OSM extract supplies, narrowed to the
- * SQLite class that opened it so the provider can dispose the handle.
+ * The member of {@link RegionDatabases} an OSM extract supplies, narrowed to a disposable
+ * lookup so the provider can close both flat and keyed address handles.
  */
 export interface OSMExtracts extends Pick<RegionDatabases, "addressPoints"> {
-	addressPoints?: AddressPointSqliteLookup
+	addressPoints?: AddressPointLookup & Disposable
 }
 
 /**
@@ -137,13 +146,14 @@ export class OSMRegionDatabaseProvider implements RegionDatabaseProvider<string,
 	/**
 	 * Open country handles ordered from least recently used (first) to most recently used (last).
 	 */
-	readonly #openHandles = new Map<string, AddressPointSqliteLookup>()
+	readonly #openHandles = new Map<string, AddressPointLookup & Disposable>()
 	readonly #maxOpenFiles: number
 	readonly #cacheSizeKiB: number
 	/**
-	 * Extract paths {@linkcode warm} observed on disk, the synchronous existence source `for` consults.
+	 * Resolved extract path per lowercase country code {@linkcode warm} observed on disk,
+	 * the synchronous existence source `for` consults.
 	 */
-	readonly #onDisk = new Set<string>()
+	readonly #resolvedPaths = new Map<string, string>()
 	readonly #admit: OSMExtractAdmission | undefined
 	readonly #selected: ReadonlyMap<string, string>
 	readonly #unread: OSMUnreadExtract[] = []
@@ -186,11 +196,17 @@ export class OSMRegionDatabaseProvider implements RegionDatabaseProvider<string,
 		return provider
 	}
 
-	#addressPointsPath(countryCode: string): string {
-		return (
-			this.#selected.get(countryCode) ??
-			osmDatabaseRoot(this.#dataRoot)(`address-points-${countryCode}-${countryCode}.db`).toString()
-		)
+	#candidatePaths(countryCode: string): string[] {
+		const selected = this.#selected.get(countryCode)
+
+		if (selected) return [selected]
+
+		const root = osmDatabaseRoot(this.#dataRoot)
+
+		return [
+			root("address", countryCode, "lookup.db").toString(),
+			root(`address-points-${countryCode}-${countryCode}.db`).toString(),
+		]
 	}
 
 	/**
@@ -215,6 +231,14 @@ export class OSMRegionDatabaseProvider implements RegionDatabaseProvider<string,
 		const root = osmDatabaseRoot(this.#dataRoot)
 
 		if (await pathExists(root)) {
+			for (const entry of await sortedGlob(root, "address/*/lookup.db")) {
+				const cc = basename(dirname(entry.toString())).toLowerCase()
+
+				if (COUNTRY_CODE_PATTERN.test(cc)) {
+					countries.add(cc)
+				}
+			}
+
 			for (const entry of await sortedGlob(root, "address-points-*-*.db")) {
 				const match = OSM_EXTRACT_FILENAME.exec(basename(entry.toString()))
 
@@ -225,9 +249,17 @@ export class OSMRegionDatabaseProvider implements RegionDatabaseProvider<string,
 		}
 
 		for (const cc of [...countries].toSorted()) {
-			const path = this.#addressPointsPath(cc)
+			let path: string | null = null
 
-			if (!(await pathExists(path))) continue
+			for (const candidate of this.#candidatePaths(cc)) {
+				if (await pathExists(candidate)) {
+					path = candidate
+
+					break
+				}
+			}
+
+			if (!path) continue
 
 			if (this.#admit) {
 				using db = new DatabaseClient<layerschemadatabase>(path, { readOnly: true })
@@ -248,7 +280,7 @@ export class OSMRegionDatabaseProvider implements RegionDatabaseProvider<string,
 				this.#admit(read.manifest, path)
 			}
 
-			this.#onDisk.add(path)
+			this.#resolvedPaths.set(cc, path)
 		}
 	}
 
@@ -291,9 +323,9 @@ export class OSMRegionDatabaseProvider implements RegionDatabaseProvider<string,
 
 		if (!COUNTRY_CODE_PATTERN.test(cc)) return {}
 
-		const path = this.#addressPointsPath(cc)
+		const path = this.#resolvedPaths.get(cc)
 
-		if (!this.#onDisk.has(path)) return {}
+		if (!path) return {}
 
 		if (this.#openHandles.size >= this.#maxOpenFiles) {
 			const oldestKey = this.#openHandles.keys().next().value
@@ -306,12 +338,16 @@ export class OSMRegionDatabaseProvider implements RegionDatabaseProvider<string,
 			}
 		}
 
-		// The rooftop builder stores `addr:suburb` before `addr:city`, so a stored locality can be part of a place.
-		const lookup = new AddressPointSqliteLookup(path, {
-			streetLocale: streetLocaleForCountry(cc),
-			localityLevel: "finest",
-			cacheSizeKiB: this.#cacheSizeKiB,
-		})
+		// Keyed address layers (`lookup.db` + sibling `detail.db`) open via `openAddressLayerLookup`.
+		// Flat `address_point` extracts store `addr:suburb` before `addr:city`,
+		// so a stored locality can be part of a place.
+		const lookup = isAddressLayerLookupDatabase(path)
+			? openAddressLayerLookup(path, cc)
+			: new AddressPointSqliteLookup(path, {
+					streetLocale: streetLocaleForCountry(cc),
+					localityLevel: "finest",
+					cacheSizeKiB: this.#cacheSizeKiB,
+				})
 
 		this.#openHandles.set(cc, lookup)
 
@@ -326,9 +362,9 @@ export class OSMRegionDatabaseProvider implements RegionDatabaseProvider<string,
 
 		if (!COUNTRY_CODE_PATTERN.test(cc)) return []
 
-		const path = this.#addressPointsPath(cc)
+		const path = this.#resolvedPaths.get(cc)
 
-		return this.#onDisk.has(path) ? [{ tier: "addressPoints", path, sourceLocations: OSM_SOURCE_LOCATIONS }] : []
+		return path ? [{ tier: "addressPoints", path, sourceLocations: OSM_SOURCE_LOCATIONS }] : []
 	};
 
 	[Symbol.dispose](): void {

@@ -514,45 +514,58 @@ function lookupTranscribedStreetCentroid(
 	return null
 }
 
-/**
- * Adds a street centroid when no address-point, interpolated, or exact
- * unit-grade postcode coordinate exists.
- *
- * A numbered address whose number every address tier missed takes the street centroid
- * unless a unit-grade postcode already locates the building or walk.
- *
- * An un-interpolated street midpoint is coarser than an exact unit postcode
- * and would move the coordinate away from the target building.
- */
-export function applyStreetCentroid(
-	roots: AddressNode[],
-	raw: string,
-	provider: (country: string) => StreetCentroidLookup | null | undefined,
-	hints: readonly string[]
-): void {
-	if (resolvedUnitPostcodeNode(roots)) return
+interface StreetCentroidTreeScope {
+	alreadyResolved: boolean
+	streetNode: AddressNode | null
+	postcode: string | null
+	adminValues: string[]
+	resolvedCountries: string[]
+	scopedCountries: string[]
+	resolvedPlaceIDs: number[]
+	anchorNear: { lat: number; lon: number } | undefined
+	anchorExtent: LatLonBounds | null
+}
 
+function collectUnresolvedSubregions(roots: readonly AddressNode[], thoroughfares: string[], cap: number): void {
+	for (const n of walkNodes(roots)) {
+		if (n.tag === "subregion" && n.lat == null && n.value.trim()) {
+			pushCandidate(thoroughfares, n.value.trim(), cap)
+		}
+	}
+}
+
+function collectStreetCentroidScope(roots: readonly AddressNode[]): StreetCentroidTreeScope {
 	let streetNode: AddressNode | null = null
 	let postcode: string | null = null
-
 	const adminValues: string[] = []
 	const resolvedCountries: string[] = []
 	const scopedCountries: string[] = []
-	const resolvedPlaceIDs: number[] = []
-	let anchorNear: { lat: number; lon: number } | undefined
+	const finePlaceIDs: number[] = []
+	const regionPlaceIDs: number[] = []
+	let postcodeAnchor: AddressNode | null = null
+	let dependentLocalityAnchor: AddressNode | null = null
+	let localityAnchor: AddressNode | null = null
+	let regionAnchor: AddressNode | null = null
 
 	for (const n of walkNodes(roots)) {
 		if (n.tag === "street" && !streetNode) {
 			streetNode = n
 		}
 
-		if (
-			n.metadata?.["resolution_tier"] === "address_point" ||
-			n.metadata?.["resolution_tier"] === "interpolated" ||
-			n.metadata?.["resolution_tier"] === "intersection" ||
-			n.metadata?.["resolution_tier"] === "street"
-		) {
-			return
+		const tier = n.metadata?.["resolution_tier"]
+
+		if (tier === "address_point" || tier === "interpolated" || tier === "intersection" || tier === "street") {
+			return {
+				alreadyResolved: true,
+				streetNode,
+				postcode,
+				adminValues,
+				resolvedCountries,
+				scopedCountries,
+				resolvedPlaceIDs: [],
+				anchorNear: undefined,
+				anchorExtent: null,
+			}
 		}
 
 		if (!postcode && n.tag === "postcode" && n.value.trim()) {
@@ -566,12 +579,24 @@ export function applyStreetCentroid(
 		if (n.tag === "dependent_locality" || n.tag === "locality" || n.tag === "region" || n.tag === "postcode") {
 			const sprID = sprIDFromPlaceID(n.placeID ?? null)
 
-			if (sprID != null && !resolvedPlaceIDs.includes(sprID)) {
-				resolvedPlaceIDs.push(sprID)
+			if (sprID != null) {
+				const targetIDs = n.tag === "region" ? regionPlaceIDs : finePlaceIDs
+
+				if (!targetIDs.includes(sprID)) {
+					targetIDs.push(sprID)
+				}
 			}
 
-			if (!anchorNear && n.lat != null && n.lon != null) {
-				anchorNear = { lat: n.lat, lon: n.lon }
+			if (n.lat != null && n.lon != null) {
+				if (n.tag === "postcode" && !postcodeAnchor) {
+					postcodeAnchor = n
+				} else if (n.tag === "dependent_locality" && !dependentLocalityAnchor) {
+					dependentLocalityAnchor = n
+				} else if (n.tag === "locality" && !localityAnchor) {
+					localityAnchor = n
+				} else if (n.tag === "region" && !regionAnchor) {
+					regionAnchor = n
+				}
 			}
 		}
 
@@ -591,6 +616,69 @@ export function applyStreetCentroid(
 			scopedCountries.push(scope)
 		}
 	}
+
+	// Exclude state/region IDs when a finer settlement or postcode resolved.
+	// A missing street in a small town then cannot match a namesake elsewhere in the state.
+	const resolvedPlaceIDs = finePlaceIDs.length ? finePlaceIDs : regionPlaceIDs
+
+	// Center disambiguation and polyline snapping on the finest resolved anchor coordinate.
+	const finestAnchor = postcodeAnchor ?? dependentLocalityAnchor ?? localityAnchor ?? regionAnchor
+	const anchorNear = finestAnchor ? { lat: finestAnchor.lat!, lon: finestAnchor.lon! } : undefined
+
+	// Scope near-fallback searches to the postcode bounding box when a postcode resolved,
+	// or to the locality bounding box when no postcode was stated.
+	// A point-only postcode leaves `extent` unset so rural postcodes aren't
+	// over-constrained to their mailing town's polygon.
+	const anchorExtent = postcodeAnchor
+		? resolvedExtent(postcodeAnchor)
+		: (resolvedExtent(dependentLocalityAnchor) ?? resolvedExtent(localityAnchor))
+
+	return {
+		alreadyResolved: false,
+		streetNode,
+		postcode,
+		adminValues,
+		resolvedCountries,
+		scopedCountries,
+		resolvedPlaceIDs,
+		anchorNear,
+		anchorExtent,
+	}
+}
+
+/**
+ * Adds a street centroid when no address-point, interpolated, or exact
+ * unit-grade postcode coordinate exists.
+ *
+ * A numbered address whose number every address tier missed takes the street centroid
+ * unless a unit-grade postcode already locates the building or walk.
+ *
+ * An un-interpolated street midpoint is coarser than an exact unit postcode
+ * and would move the coordinate away from the target building.
+ */
+export function applyStreetCentroid(
+	roots: AddressNode[],
+	raw: string,
+	provider: (country: string) => StreetCentroidLookup | null | undefined,
+	hints: readonly string[],
+	options?: { fromFallback?: boolean }
+): void {
+	if (resolvedUnitPostcodeNode(roots)) return
+
+	const scope = collectStreetCentroidScope(roots)
+
+	if (scope.alreadyResolved) return
+
+	const {
+		streetNode,
+		postcode,
+		adminValues,
+		resolvedCountries,
+		scopedCountries,
+		resolvedPlaceIDs,
+		anchorNear,
+		anchorExtent,
+	} = scope
 
 	const countries: string[] = []
 
@@ -615,6 +703,9 @@ export function applyStreetCentroid(
 
 	if (streetNode) {
 		pushCandidate(thoroughfares, assembleStreetValue(streetNode), CAP)
+	} else {
+		// An unresolved subregion beside a resolved locality can hold a street name.
+		collectUnresolvedSubregions(roots, thoroughfares, CAP)
 	}
 
 	for (const v of adminValues) {
@@ -639,15 +730,20 @@ export function applyStreetCentroid(
 		}
 	}
 
-	for (const s of rawSegments) {
-		if (!isVoieShaped(s) && !thoroughfares.includes(s)) {
-			pushCandidate(communes, s, CAP)
+	if (rawSegments.length > 1) {
+		for (const s of rawSegments) {
+			if (!isVoieShaped(s) && !thoroughfares.includes(s)) {
+				pushCandidate(communes, s, CAP)
+			}
 		}
 	}
+
+	if (!postcode && !communes.length && !resolvedPlaceIDs.length && !anchorNear) return
 
 	const spatialScope = {
 		...(resolvedPlaceIDs.length ? { places: resolvedPlaceIDs } : {}),
 		...(anchorNear ? { near: anchorNear } : {}),
+		...(anchorExtent ? { extent: anchorExtent } : {}),
 	}
 
 	for (const lookup of lookups) {
@@ -702,6 +798,7 @@ export function applyStreetCentroid(
 				street_centroid: { lat: hit.lat, lon: hit.lon, source: hit.source, release: hit.release },
 				resolution_tier: "street",
 				uncertainty_m: hit.uncertaintyM,
+				...(options?.fromFallback ? { street_centroid_from_fallback: true } : {}),
 				...(streetTranscription ? { street_transcription: streetTranscription } : {}),
 			}
 
@@ -723,6 +820,18 @@ export function applyStreetCentroid(
 			return
 		}
 	}
+}
+
+/**
+ * Returns the base city name for a numbered urban district such as `Praha 5` or `Paris 15`.
+ * Returns `null` when the locality isn't a numbered district.
+ */
+function numberedDistrictBase(locality: string | null | undefined): string | null {
+	if (!locality) return null
+
+	const match = /^([\p{L}][\p{L}\s'-]{1,})\s+\d{1,2}$/u.exec(locality.trim())
+
+	return match?.[1]?.trim() || null
 }
 
 /**
@@ -777,6 +886,18 @@ export async function applyAddressPointStreetCentroid(roots: AddressNode[], look
 		...(locality ? { locality } : {}),
 		...(placeIDs.length ? { placeIDs } : {}),
 	})
+
+	if (!hit && locality) {
+		const baseCity = numberedDistrictBase(locality)
+
+		if (baseCity) {
+			hit = await lookup.findStreetCentroid({
+				street,
+				...(postcode ? { postcode } : {}),
+				locality: baseCity,
+			})
+		}
+	}
 
 	let streetTranscription: TranscriptionCandidate | null = null
 

@@ -257,6 +257,11 @@ export interface ResolverBackend {
 	 */
 	place?(id: number): ResolvedPlace | null
 	/**
+	 * Optional lookup returning distinct ISO 3166-1 alpha-2 country codes that hold a place
+	 * whose normalized name matches `text`, without population-ordered truncation.
+	 */
+	countriesForName?(text: string): string[]
+	/**
 	 * Optional artifact coverage facts.
 	 */
 	artifactCoverage?: GazetteerArtifactCoverage | null
@@ -619,6 +624,11 @@ export interface ResolveOpts {
 	 */
 	streetCentroids?: ((country: string) => StreetCentroidLookup | null) | null
 	/**
+	 * Secondary street-centroid provider (such as OpenStreetMap `streets.db`) consulted
+	 * after permissive dedicated street tables and permissive address-point street centroids miss.
+	 */
+	fallbackStreetCentroids?: ((country: string) => StreetCentroidLookup | null) | null
+	/**
 	 * Optional pre-resolution country hints for street-centroid tier.
 	 */
 	streetCountryHints?: readonly string[]
@@ -656,6 +666,12 @@ export interface ResolveOpts {
 	 * a venue's last word as a locality.
 	 */
 	isVenueCategoryWord?: (word: string) => boolean
+	/**
+	 * Reports whether mounted POI layers hold multiple distinct entities under `name`.
+	 *
+	 * Refuses bare non-Wikidata `osmPlaces` hits whose uniqueness comes from tag filtering.
+	 */
+	isAmbiguousPOIName?: (name: string) => boolean
 	/**
 	 * Radius in km for postcode-consistency checks.
 	 */
@@ -833,6 +849,10 @@ export interface Resolver {
 	 * Optional direct place lookup passthrough.
 	 */
 	findPlace?: ResolverBackend["findPlace"]
+	/**
+	 * Optional distinct-country name lookup passthrough.
+	 */
+	countriesForName?: ResolverBackend["countriesForName"]
 	/**
 	 * Optional artifact coverage facts passthrough.
 	 */

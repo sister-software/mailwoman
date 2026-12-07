@@ -76,7 +76,7 @@ pub fn process_ne(input: &Input<'_>, layer: u32, features: &mut Vec<Emitted>, co
 	features.extend(collector.finish());
 }
 
-/// `Landcover.processLandcover`: each Daylight landcover polygon through zoom 7, with an id and sort key per class.
+/// `Landcover.processDaylight`: each Daylight landcover polygon through zoom 7, with an id and sort key per class.
 pub fn process_daylight(input: &Input<'_>, layer: u32, features: &mut Vec<Emitted>, config: CollectorConfig) {
 	let daylight_class = input.tag("class");
 	let key = sort_key(daylight_class.unwrap_or(""));
@@ -89,6 +89,44 @@ pub fn process_daylight(input: &Input<'_>, layer: u32, features: &mut Vec<Emitte
 		.set_sort_key(key)
 		.set_min_pixel_size(1.0)
 		.set_pixel_tolerance(PIXEL_TOLERANCE);
+	features.extend(collector.finish());
+}
+
+/// Maps an ESA WorldCover 10 m class (numeric code or canonical name) to `(kind, sort_key)`.
+fn worldcover_kind(class: &str) -> Option<(&'static str, i32)> {
+	match class {
+		"10" | "trees" | "forest" => Some(("forest", 5)),
+		"20" | "shrub" | "scrub" => Some(("scrub", 3)),
+		"30" | "100" | "grass" | "grassland" | "moss" => Some(("grassland", 4)),
+		"40" | "crop" | "farmland" => Some(("farmland", 2)),
+		"60" | "barren" => Some(("barren", 0)),
+		"70" | "snow" | "glacier" => Some(("glacier", 1)),
+		"90" | "wetland" => Some(("wetland", 6)),
+		"95" | "mangrove" => Some(("mangrove", 7)),
+		_ => None,
+	}
+}
+
+/// High-zoom ESA WorldCover 10 m polygons (zooms 8 to 15) for standalone `nature.pmtiles` or detailed basemap builds.
+pub fn process_worldcover(input: &Input<'_>, layer: u32, features: &mut Vec<Emitted>, config: CollectorConfig) {
+	if !input.can_be_polygon() {
+		return;
+	}
+	let Some(class) = input.tag("class") else {
+		return;
+	};
+	let Some((mapped_kind, key)) = worldcover_kind(class) else {
+		return;
+	};
+	let mut collector = Collector::new(input, config);
+	collector
+		.polygon(layer)
+		.set_id(10 + i64::from(key))
+		.set_attr("kind", mapped_kind)
+		.set_zoom_range(8, 15)
+		.set_sort_key(key)
+		.set_min_pixel_size(1.5)
+		.set_pixel_tolerance(0.25);
 	features.extend(collector.finish());
 }
 
@@ -156,5 +194,36 @@ mod tests {
 		};
 		assert_eq!(glacier(0.8), 1);
 		assert_eq!(glacier(0.3), 0);
+	}
+
+	#[test]
+	fn worldcover_maps_classes_at_high_zooms_and_skips_built_up() {
+		let nodes = NodeStore::default();
+		let run = |class: &str| {
+			let tags = Tags(vec![("class".into(), class.into())]);
+			let source = SourceFeature::fixed(
+				1,
+				ElementKind::Other,
+				("worldcover", "worldcover"),
+				&tags,
+				square(0.37),
+				&nodes,
+			);
+			let mut out = Vec::new();
+			process_worldcover(&Input::new(&source), 0, &mut out, CollectorConfig::new(15));
+			out
+		};
+		let forest = run("forest");
+		assert_eq!(forest.len(), 1);
+		assert_eq!(forest[0].feature.min_zoom, 8);
+		assert_eq!(forest[0].feature.max_zoom, 15);
+		assert_eq!(
+			forest[0].attributes_at(12),
+			[("kind".to_owned(), Attr::String("forest".into()))]
+		);
+
+		assert_eq!(run("90").len(), 1);
+		assert!(run("50").is_empty());
+		assert!(run("80").is_empty());
 	}
 }

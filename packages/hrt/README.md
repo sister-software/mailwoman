@@ -25,14 +25,13 @@ crates as default members, because none of them links libtorch.
 | `hrt-facade`  | Building facade styles for the compact building tiles, ported from Arnis: category, era, region, materials, window rhythm and ground floor. |
 | `hrt-cli`     | The `hrt` program: the build pipeline, `extract`, `render-dump`, `basemap-test`, `clock` (the archive comparison) and `record`.             |
 
-`hrt-profile` holds thirteen of the fork's fourteen layers. `water` comes from OpenStreetMap, Natural Earth and the
+`hrt-profile` holds all fourteen layers of the fork. `water` comes from OpenStreetMap, Natural Earth and the
 prepared ocean polygons. `earth` comes from OpenStreetMap, Natural Earth and the prepared land polygons. `boundaries`
 comes from OpenStreetMap and Natural Earth, and `landcover` from the Daylight landcover GeoPackage and Natural Earth.
 `roads`, `buildings`, `places`, `pois`, `landuse`, `infrastructure`, `facilities`, `trees` and `transit` come from
-OpenStreetMap.
-`buildings` can also take its footprints from Overture's buildings theme, described below. The other Overture sources,
-the canopy-raster treetops and the Overture-only `districts` layer are not ported. The fork's `transit` layer emits no
-features. `hrt-cli` holds the parity profile and the basemap profile the comparisons below use.
+OpenStreetMap. `districts` comes from Overture's `divisions` theme (`type=division_area`).
+`buildings` can also take its footprints from Overture's buildings theme, described below. The fork's `transit` layer
+emits no features. `hrt-cli` holds the parity profile and the basemap profile the comparisons below use.
 
 ### Reference inputs from Who's On First
 
@@ -68,6 +67,14 @@ polygons to `<out-dir>/commercial-areas.parquet` (read by `basemap-test ... laye
 and write graph-colored `commercial_tint` indices (`0..5`, separating touching roofs within 3.5 m) to
 `<out-dir>/theme=buildings/`. Overture Buildings and Base use ODbL terms and Places use source-specific terms, so each
 enriched building preserves its Overture `id` for provenance review.
+
+### Overture districts
+
+`basemap-test - districts.pmtiles layer=districts overture-divisions=<dir>` builds the `districts` layer from a synced
+`theme=divisions/` directory (`type=division_area`) of Overture's release. It emits both the land polygon and an
+interior label point with `name`, allowed `name:<lang>` attributes from `names.common`, `kind` (`borough`, `locality`,
+`localadmin`, `macrohood`, `neighborhood`, `microhood`), `country`, and `division_id`, skipping maritime polygons and
+applying a zoom-graded label grid so dense neighborhoods do not collide.
 
 ### Compact building tiles
 
@@ -349,7 +356,18 @@ encoding, a tree's crown sorted ahead of its trunk in 3,121 Luxembourg tiles, be
 record decoder reproduces that order. One difference stays: Planetiler writes attribute keys as numbers assigned in first-use
 order across worker threads, so ties between features with different key sets order by thread scheduling in Java.
 
-The `trees` layer's canopy-raster source, `pm:treetops`, is a Parquet file `hrt` doesn't read yet.
+The `trees` layer also ingests canopy-raster treetop GeoParquet (`treetops=<path>`) alongside OpenStreetMap
+`natural=tree` and `natural=tree_row`, deduplicating canopy treetops within ~3 m of an OpenStreetMap tree at zoom 15.
+
+### Standalone nature archive
+
+`hrt nature-extract canopy <chm.tif> <treetops.parquet> [bounds=<w,s,e,n>]` detects individual treetop peaks from a 1 m
+canopy-height GeoTIFF (such as Meta/WRI Global Canopy Height), and
+`hrt nature-extract worldcover <worldcover.tif> <worldcover.parquet> [bounds=<w,s,e,n>]` polygonizes an ESA WorldCover
+10 m GeoTIFF into high-zoom landcover patches.
+`hrt nature <output.pmtiles> [treetops=<path>] [worldcover=<path>] [landcover=<daylight.gpkg>] [ne=<ne.gpkg>] [osm=<file.osm.pbf>] [bounds=<w,s,e,n>]`
+builds a standalone `nature.pmtiles` archive holding `landcover` (zooms 0 to 15) and `trees` (zoom 15) so natural
+landcover and canopy updates independently of human-development basemap layers.
 
 Island labels sit at the center of each island's maximum inscribed circle. `hrt-render`'s `inscribed` module ports
 the JTS 1.20 search Planetiler calls, seeded at GEOS's interior point. GEOS's own port of the search placed one Kii

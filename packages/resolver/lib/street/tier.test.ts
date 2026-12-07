@@ -10,7 +10,7 @@
 import type { BIOLabel } from "@mailwoman/codex/component"
 import { buildAddressTree, collectNodes, type AddressNode } from "@mailwoman/core/decoder"
 import type { DecoderToken } from "@mailwoman/core/decoder/types"
-import type { AddressPointLookup, Ancestor, InterpolationLookup } from "@mailwoman/core/resolver"
+import type { AddressPointLookup, Ancestor, InterpolationLookup, StreetCentroidLookup } from "@mailwoman/core/resolver"
 import { describe, expect, test } from "vitest"
 
 import { applyAddressPoint, applyAddressPointStreetCentroid, applyInterpolation, applyStreetCentroid } from "#street"
@@ -730,5 +730,177 @@ describe("unit-grade postcode precedence over un-interpolated street centroids (
 
 		expect(seenPlaceIDs).toEqual([101_748_779])
 		expect(roots[0]!.metadata?.["resolution_tier"]).toBe("street")
+	})
+
+	test("abstains on unanchored single-segment street fragments such as Flat 4 and Door 9", () => {
+		let called = false
+
+		const roots: AddressNode[] = [
+			{
+				tag: "street",
+				value: "Flat",
+				start: 0,
+				end: 4,
+				confidence: 0.9,
+				children: [{ tag: "house_number", value: "4", start: 5, end: 6, confidence: 0.9, children: [] }],
+			},
+		]
+
+		applyStreetCentroid(
+			roots,
+			"Flat 4",
+			() => ({
+				find() {
+					called = true
+
+					return { lat: 44.2278, lon: -121.9991, uncertaintyM: 100, source: "openstreetmap:planet", release: "2026" }
+				},
+			}),
+			["nl"]
+		)
+
+		expect(called).toBe(false)
+		expect(roots[0]!.metadata?.["resolution_tier"]).toBeUndefined()
+	})
+
+	test("prefers the finest resolved anchor for near, extent, and place IDs in applyStreetCentroid", () => {
+		let captured: Parameters<StreetCentroidLookup["find"]>[0] | null = null
+
+		const roots: AddressNode[] = [
+			{
+				tag: "region",
+				value: "Berlin",
+				start: 0,
+				end: 6,
+				confidence: 0.9,
+				placeID: "wof:85682499",
+				lat: 52.5,
+				lon: 13.4,
+				metadata: { resolver_country: "DE" },
+				children: [
+					{
+						tag: "locality",
+						value: "Berlin",
+						start: 22,
+						end: 28,
+						confidence: 0.9,
+						children: [],
+						placeID: "wof:101909779",
+						lat: 52.5249,
+						lon: 13.407,
+						metadata: {
+							resolver_country: "DE",
+							resolver_bbox: { minLat: 52.34, maxLat: 52.68, minLon: 13.09, maxLon: 13.76 },
+						},
+					},
+					{
+						tag: "postcode",
+						value: "13595",
+						start: 16,
+						end: 21,
+						confidence: 0.9,
+						children: [],
+						placeID: "wof:421231251",
+						lat: 52.5116,
+						lon: 13.1962,
+						metadata: {
+							resolver_country: "DE",
+							resolver_bbox: { minLat: 52.49, maxLat: 52.53, minLon: 13.16, maxLon: 13.23 },
+						},
+					},
+					{
+						tag: "street",
+						value: "Heerstraße",
+						start: 0,
+						end: 10,
+						confidence: 0.9,
+						children: [],
+					},
+				],
+			},
+		]
+
+		applyStreetCentroid(
+			roots,
+			"Heerstraße 255, 13595 Berlin",
+			() => ({
+				find(query) {
+					captured = query
+
+					return { lat: 52.5129, lon: 13.1973, uncertaintyM: 100, source: "openstreetmap:planet", release: "2026" }
+				},
+			}),
+			["de"]
+		)
+
+		expect(captured).toMatchObject({
+			places: [101_909_779, 421_231_251],
+			near: { lat: 52.5116, lon: 13.1962 },
+			extent: { minLat: 52.49, maxLat: 52.53, minLon: 13.16, maxLon: 13.23 },
+		})
+	})
+
+	test("retries numbered district localities with their base city in applyAddressPointStreetCentroid", async () => {
+		const roots: AddressNode[] = [
+			{ tag: "street", value: "Nýrská", start: 9, end: 15, confidence: 0.9, children: [] },
+			{ tag: "locality", value: "Praha 5", start: 0, end: 7, confidence: 0.9, children: [] },
+		]
+
+		const queriedLocalities: Array<string | undefined> = []
+
+		await applyAddressPointStreetCentroid(roots, {
+			find: () => null,
+			findStreetCentroid: async (query) => {
+				queriedLocalities.push(query.locality)
+
+				if (query.locality === "Praha") {
+					return {
+						lat: 49.977,
+						lon: 14.333,
+						uncertaintyM: 90,
+						source: "overture:cz",
+						release: "2026-11-18.0",
+					}
+				}
+
+				return null
+			},
+		})
+
+		expect(queriedLocalities).toEqual(["Praha 5", "Praha"])
+		expect(roots[0]!.metadata?.["resolution_tier"]).toBe("street")
+	})
+
+	test("probes an unresolved subregion span as a street candidate when no street node exists", () => {
+		const roots: AddressNode[] = [
+			{
+				tag: "locality",
+				value: "Berlin",
+				start: 15,
+				end: 21,
+				confidence: 0.9,
+				lat: 52.52,
+				lon: 13.4,
+				children: [],
+				metadata: { resolver_country: "DE" },
+			},
+			{ tag: "subregion", value: "grolmanstraße", start: 0, end: 13, confidence: 0.7, children: [] },
+		]
+
+		applyStreetCentroid(
+			roots,
+			"grolmanstraße, berlin, germany",
+			() => ({
+				find: (q) =>
+					q.street === "grolmanstraße"
+						? { lat: 52.50393, lon: 13.32403, uncertaintyM: 120, source: "openstreetmap:planet", release: "2026-10-26" }
+						: null,
+			}),
+			["de"]
+		)
+
+		const injected = roots.find((n) => n.tag === "street")
+
+		expect(injected?.metadata?.["resolution_tier"]).toBe("street")
 	})
 })

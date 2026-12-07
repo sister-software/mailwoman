@@ -51,12 +51,22 @@ export interface BasemapSources {
 	 * The overlay's postcode tile set, `wof-postcodes.v2` beside `wof.v2`, when the tile worker serves one.
 	 */
 	postcodes: OverlaySource | null
+	/**
+	 * The separate nature tile set that `?nature=` asks for, when the tile worker serves its TileJSON.
+	 */
+	nature: OverlaySource | null
 }
 
 function basemapTileJSONURL(config: EarthConfig): URL {
 	const name = pageTilesetParam("basemap")
 
 	return name ? new URL(`${name}.json`, config.tileWorkerURL) : config.basemapTileJSONURL
+}
+
+function natureTileJSONURL(config: EarthConfig): URL | null {
+	const name = pageTilesetParam("nature")
+
+	return name ? new URL(`${name}.json`, config.tileWorkerURL) : null
 }
 
 /**
@@ -107,10 +117,17 @@ async function readVectorLayers(
  */
 export async function readBasemapSources(config: EarthConfig): Promise<BasemapSources> {
 	const requested = basemapTileJSONURL(config).href
-	const requestedLayers = await readVectorLayers(requested)
+	const natureURL = natureTileJSONURL(config)?.href ?? null
+
+	const [requestedLayers, natureLayers] = await Promise.all([
+		readVectorLayers(requested),
+		natureURL ? readVectorLayers(natureURL, { absentIsExpected: true }) : Promise.resolve(new Set<string>()),
+	])
+
+	const nature: OverlaySource | null = natureURL && natureLayers.size ? { url: natureURL, layers: natureLayers } : null
 
 	if (!requestedLayers.size || requestedLayers.has(BASEMAP_SOURCE_LAYER)) {
-		return { baseURL: requested, baseLayers: requestedLayers, overlay: null, postcodes: null }
+		return { baseURL: requested, baseLayers: requestedLayers, overlay: null, postcodes: null, nature }
 	}
 
 	const baseURL = config.basemapTileJSONURL.href
@@ -126,5 +143,6 @@ export async function readBasemapSources(config: EarthConfig): Promise<BasemapSo
 		baseLayers,
 		overlay: { url: requested, layers: requestedLayers },
 		postcodes: postcodeLayers.size ? { url: postcodesURL, layers: postcodeLayers } : null,
+		nature,
 	}
 }

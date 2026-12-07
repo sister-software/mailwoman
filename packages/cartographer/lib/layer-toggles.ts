@@ -155,7 +155,7 @@ export const LAYER_TOGGLE_GROUPS: readonly LayerToggleGroup[] = [
 				key: "land-use",
 				label: "Land use & parks",
 				match:
-					/^(?:landcover|landuse_(?:commercial_area|park|guide_map|urban_green|hospital|industrial|school|beach|zoo|pedestrian|pier)|roads_pier)$/,
+					/^(?:landcover(?:_nature_detail)?|landuse_(?:commercial_area|park|guide_map|urban_green|hospital|industrial|school|beach|zoo|pedestrian|pier)|roads_pier)$/,
 			},
 			{ key: "inland-water", label: "Rivers & lakes", match: /^(?:water|water_stream|water_river|water-outline)$/ },
 			{ key: "ocean-depth", label: "Ocean depth", match: /^ocean-(?:depth|coast-glow|isobaths|isobath-labels)$/ },

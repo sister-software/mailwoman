@@ -25,7 +25,7 @@ import {
 	venueAnchorRadiusM,
 	type ForkEntityProbeOpts,
 } from "#geocode/result/fork-entity"
-import { isLandmarkPOICategory } from "#geocode/result/fork-entity/answer"
+import { isAmbiguousPOIName, isLandmarkPOICategory } from "#geocode/result/fork-entity/answer"
 import type { POIExecutorLookup } from "#poi"
 
 /**
@@ -1851,5 +1851,151 @@ describe("fallback POI query deduplication (#3764)", () => {
 
 		expect(result.lat).toBeNull()
 		expect(calls).toEqual(["parking garage:exact"])
+	})
+})
+
+describe("secondary OSM POI precedence and guards (#3777)", () => {
+	it("detects ambiguous exact POI names across mounted POI lookups", () => {
+		const multi = stubLookup([
+			{ name: "Urgent Care", categoryID: "urgent_care_clinic", lat: 39.77, lon: -94.8, country: "US" },
+			{ name: "Urgent Care", categoryID: "urgent_care_clinic", lat: 40.71, lon: -74, country: "US" },
+		])
+
+		const unique = stubLookup([
+			{ name: "Cingle de Montfort", categoryID: "tourism:viewpoint", lat: 44.83, lon: 1.24, country: "FR" },
+		])
+
+		expect(isAmbiguousPOIName("urgent care", [multi])).toBe(true)
+		expect(isAmbiguousPOIName("cingle de montfort", [unique])).toBe(false)
+	})
+
+	it("keeps resolved cities that consumed the whole input instead of letting near-anchor POIs displace them", () => {
+		const result = {
+			lat: 26.24316 as number | null,
+			lon: -80.13032 as number | null,
+			resolution_tier: "admin" as string | null,
+			countryCode: "US" as string | null,
+			venue: "Pompano Beach" as string | null,
+			entity: null,
+			admin_coherence: null,
+		}
+
+		const roots: AddressNode[] = [
+			{
+				tag: "locality",
+				value: "Pompano Beach",
+				start: 0,
+				end: 13,
+				confidence: 1,
+				children: [],
+				lat: 26.24316,
+				lon: -80.13032,
+				placeID: "wof:85932289",
+				metadata: { resolver_country: "US" },
+			},
+		]
+
+		const osmPOIs = stubLookup([
+			{ name: "Pompano Beach", categoryID: "railway:stop", lat: 26.2717, lon: -80.13496, country: "US" },
+		])
+
+		applyEntityTiers(result, [], "Pompano Beach", roots, {
+			osmPOILookup: osmPOIs,
+			isStreetGeneric: NO_GENERICS,
+			kind: "landmark",
+		})
+
+		expect(result.resolution_tier).toBe("admin")
+		expect(result.lat).toBeCloseTo(26.24316, 5)
+	})
+
+	it("does not strip a street-generic leading word when probing a venue near an anchor", () => {
+		const osmPOIs = stubLookup([
+			{
+				name: "Winston Churchill",
+				categoryID: "public_transport:stop_position",
+				lat: 48.76549,
+				lon: 2.52511,
+				country: "FR",
+			},
+		])
+
+		const hit = probeVenueNearAnchorFolded(
+			"Avenue Winston Churchill",
+			{ lat: 48.85871, lon: 2.34287 },
+			{
+				lookup: osmPOIs,
+				country: "FR",
+				isStreetGeneric: (token) => token === "avenue",
+			}
+		)
+
+		expect(hit).toBeNull()
+	})
+
+	it("keeps permissive street and unit-grade postcode coordinates ahead of secondary OSM near-anchor POIs", () => {
+		const streetResult = {
+			lat: 49.03673 as number | null,
+			lon: 2.0774 as number | null,
+			resolution_tier: "street" as string | null,
+			countryCode: "FR" as string | null,
+			venue: "Parvis de la Préfecture" as string | null,
+			street: "rue des Italiens" as string | null,
+			house_number: "2" as string | null,
+			entity: null,
+			admin_coherence: null,
+		}
+
+		const osmPlayground = stubLookup([
+			{ name: "Parvis de la Préfecture", categoryID: "leisure:playground", lat: 49.03751, lon: 2.08179, country: "FR" },
+		])
+
+		applyEntityTiers(streetResult, [], "Parvis de la Préfecture 2 rue des Italiens 95000 CERGY-PONTOISE", [], {
+			poiLookup: stubLookup([]),
+			osmPOILookup: osmPlayground,
+			isStreetGeneric: REAL_GENERICS,
+		})
+
+		expect(streetResult.resolution_tier).toBe("street")
+		expect(streetResult.lat).toBeCloseTo(49.03673, 5)
+
+		const postcodeResult = {
+			lat: 51.52431 as number | null,
+			lon: -0.05912 as number | null,
+			resolution_tier: "postcode" as string | null,
+			countryCode: "GB" as string | null,
+			venue: "Three Colts Lane" as string | null,
+			postcode: "E2 6JL" as string | null,
+			entity: null,
+			admin_coherence: null,
+		}
+
+		const postcodeRoots: AddressNode[] = [
+			{
+				tag: "postcode",
+				value: "E2 6JL",
+				start: 26,
+				end: 32,
+				confidence: 1,
+				children: [],
+				lat: 51.52431,
+				lon: -0.05912,
+				placeID: "wof:9700000466858",
+				metadata: { resolver_name: "E2 6JL", resolver_country: "GB" },
+			},
+		]
+
+		const osmBusStop = stubLookup([
+			{ name: "Three Colts Lane", categoryID: "public_transport:platform", lat: 51.5253, lon: -0.05517, country: "GB" },
+		])
+
+		applyEntityTiers(postcodeResult, [], "Three Colts Lane, London, E2 6JL", postcodeRoots, {
+			poiLookup: stubLookup([]),
+			osmPOILookup: osmBusStop,
+			isStreetGeneric: REAL_GENERICS,
+		})
+
+		expect(postcodeResult.resolution_tier).toBe("postcode")
+		expect(postcodeResult.lat).toBeCloseTo(51.52431, 5)
 	})
 })

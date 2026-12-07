@@ -59,7 +59,6 @@ import { buildVenueStreetHypothesis, shouldAdoptVenueStreetHypothesis } from "#g
 import { coarserAnswerMarker, declaredAmbiguityMarker } from "#geocode/intent/markers"
 import { thingQueryRefusalMarkers } from "#geocode/intent/refusal"
 import { type RegionDatabaseResolver, regionSubdivisionOfTree } from "#geocode/layers/regions"
-import { isOSMFirstOrder } from "#geocode/options/source-order"
 import { type GeocodeSwitches, geocodeSwitches } from "#geocode/options/switches"
 import { parsePriorOptions } from "#geocode/parse-priors"
 import { extractGeocodeResult } from "#geocode/result"
@@ -67,6 +66,8 @@ import { authoritativeQueryFrom, consultAuthoritativeProvider } from "#geocode/r
 import { attachCorroboration, configureTierSources } from "#geocode/result/corroboration"
 import { traceCollector } from "#geocode/result/derivation"
 import { applyEntityTiers, nameDroppingRescoreToWithdraw, repickLocalityByVenue } from "#geocode/result/fork-entity"
+import { isAmbiguousPOIName } from "#geocode/result/fork-entity/answer"
+import { applyTrailingLocalityVenueRescue, buildHasStreetNear } from "#geocode/result/fork-entity/match-helpers"
 import { applyOutcomeResult, outcomeHeadOrderOf, resolveOutcomeFor } from "#geocode/result/outcome"
 import { applyPlusCodeOverride } from "#geocode/result/plus-code-override"
 import { resolveDirectPointQuery } from "#geocode/result/point-query"
@@ -655,7 +656,7 @@ async function geocodeAddressWithArbitration(
 		context
 	)
 
-	if (shouldAdoptVenueStreetHypothesis(hypothesis.kind, candidate)) {
+	if (shouldAdoptVenueStreetHypothesis(hypothesis.kind, candidate, first)) {
 		for (const record of altTrace) {
 			resolveTraceSink?.(record)
 		}
@@ -895,16 +896,14 @@ async function geocodeAddressOnce(
 	const tree = deps.parsedTree ?? (await parseForGeocode(input, deps, context))
 	const queryShape = computeQueryShape(parseInput)
 	const subdivision = regionSubdivisionOfTree(tree)
-	const regionDatabases = deps.databases?.(subdivision) ?? {}
-	const interpolation = regionDatabases.interpolation
+	const { addressPoints: regionAddressPoints, interpolation } = deps.databases?.(subdivision) ?? {}
 
 	// Wrap trace sink so records can also be attached to the final result.
 	const trace = traceCollector(deps.resolveTraceSink)
-	const traceSink = trace.traceSink
 
 	const opts: ResolveOpts = {
 		includeAncestors: true,
-		...(traceSink ? { traceSink } : {}),
+		...(trace.traceSink ? { traceSink: trace.traceSink } : {}),
 		...(switches.diagnoseUnreachable ? { diagnoseUnreachable: true } : {}),
 	}
 
@@ -1026,29 +1025,22 @@ async function geocodeAddressOnce(
 		opts[key] = switches[key]
 	}
 
-	if (deps.isVenueCategoryWord) {
-		opts.isVenueCategoryWord = deps.isVenueCategoryWord
-	}
+	const poiLookups = deps.osmPlaces ? [deps.poiLookup, deps.osmPOILookup].filter((lookup) => lookup != null) : []
 
-	// The lookups the resolver reads under the same name, each passed only when the caller supplied it.
 	Object.assign(opts, {
+		...(deps.isVenueCategoryWord ? { isVenueCategoryWord: deps.isVenueCategoryWord } : {}),
+		...(deps.formerDivisionLookup ? { formerDivisionLookup: deps.formerDivisionLookup } : {}),
+		...(deps.landmarks ? { landmarks: deps.landmarks } : {}),
+		...(deps.landmarks || deps.osmPlaces ? { writtenInput: input } : {}),
 		...(deps.osmPlaces
 			? {
 					osmPlaces: deps.osmPlaces,
 					osmPlaceOrder: switches.sourceOrder,
 					corroboratePlaces: switches.corroborateSources,
+					...(poiLookups.length ? { isAmbiguousPOIName: (name: string) => isAmbiguousPOIName(name, poiLookups) } : {}),
 				}
 			: {}),
-		...(deps.formerDivisionLookup ? { formerDivisionLookup: deps.formerDivisionLookup } : {}),
 	})
-
-	if (deps.landmarks || deps.osmPlaces) {
-		if (deps.landmarks) {
-			opts.landmarks = deps.landmarks
-		}
-
-		opts.writtenInput = input
-	}
 
 	// The stage picks the address points, resolves, and resolves once more when the
 	// resolved country differs from the one the databases were picked for.
@@ -1058,7 +1050,7 @@ async function geocodeAddressOnce(
 			opts,
 			preResolveCountry,
 			regionSubdivision: subdivision,
-			regionAddressPoints: regionDatabases.addressPoints ?? null,
+			regionAddressPoints: regionAddressPoints ?? null,
 			streetHints,
 			sourceOrder: switches.sourceOrder,
 			corroborateSources: switches.corroborateSources,
@@ -1073,6 +1065,7 @@ async function geocodeAddressOnce(
 							),
 					}
 				: {}),
+			...(deps.databases ? { regionDatabases: deps.databases } : {}),
 			...(deps.nationalDatabases ? { nationalDatabases: deps.nationalDatabases } : {}),
 			...(deps.osmDatabases ? { osmDatabases: deps.osmDatabases } : {}),
 		}),
@@ -1124,20 +1117,7 @@ async function geocodeAddressOnce(
 		].filter((marker) => marker !== null)
 	)
 
-	const hasStreetNear =
-		deps.nationalDatabases || deps.osmDatabases
-			? ({ street, lat, lon, country }: { street: string; lat: number; lon: number; country: string }) => {
-					const slug = country.toLowerCase()
-					const first = isOSMFirstOrder(switches.sourceOrder) ? deps.osmDatabases : deps.nationalDatabases
-					const second = isOSMFirstOrder(switches.sourceOrder) ? deps.nationalDatabases : deps.osmDatabases
-
-					if (first?.(slug).addressPoints?.hasStreetNear?.({ street, lat, lon })) {
-						return true
-					}
-
-					return second?.(slug).addressPoints?.hasStreetNear?.({ street, lat, lon }) ?? false
-				}
-			: undefined
+	const hasStreetNear = buildHasStreetNear(deps, switches.sourceOrder)
 
 	// Apply entity tiers (declared-fork rescue and the venue tier).
 	applyEntityTiers(result, markers, parseInput, resolved.roots, {
@@ -1149,6 +1129,8 @@ async function geocodeAddressOnce(
 		...(hasStreetNear ? { hasStreetNear } : {}),
 		kind: verdict.kind,
 	})
+
+	await applyTrailingLocalityVenueRescue(result, parseInput, resolved.roots, deps, switches.sourceOrder)
 
 	if (corroborations?.size) {
 		attachCorroboration(result, corroborations)

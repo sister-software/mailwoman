@@ -17,6 +17,12 @@ describe("rowFitsVenueHead", () => {
 		expect(rowFitsVenueHead("Central Park", "park")).toBe(true)
 	})
 
+	it("maps OpenStreetMap key:value categories to their matching taxonomy head", () => {
+		expect(rowFitsVenueHead("Rouyn-Noranda Airport", "aeroway:aerodrome")).toBe(true)
+		expect(rowFitsVenueHead("Musée Eugène Delacroix", "tourism:museum")).toBe(true)
+		expect(rowFitsVenueHead("Rouyn-Noranda Airport", "amenity:cafe")).toBe(false)
+	})
+
 	it("refuses a row with no category when the name states one", () => {
 		expect(rowFitsVenueHead("Griffith Park", null)).toBe(false)
 	})

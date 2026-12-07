@@ -10,7 +10,7 @@ import { LandUnderlayLayers, OceanCoastLayers, OceanIsobathLabelLayers, OceanLay
 import { withGroundWidth } from "#base/road-width"
 import { HillshadeTileSetID } from "#base/terrain"
 import { GuideMapPalette, MailwomanBaseFlavor, MailwomanBaseTileSetID, MailwomanBuildingsTileSetID } from "#base/theme"
-import { TreeLayers } from "#base/trees"
+import { NatureLandcoverLayer, TreeLayers } from "#base/trees"
 import { MAP_FONT_REGULAR } from "#styles/fonts"
 import { LayerID } from "#styles/layers"
 
@@ -170,7 +170,7 @@ const CommercialAreaLayer: LayerSpecification = {
 }
 
 function toGuideMapLayers(source: LayerSpecification): LayerSpecification[] {
-	if (source.id === "landuse_park") return [CommercialAreaLayer, source, GuideMapLanduseLayer]
+	if (source.id === "landuse_park") return [CommercialAreaLayer, source, NatureLandcoverLayer, GuideMapLanduseLayer]
 
 	// The Protomaps footprint fill reads footprints from the buildings source and uses the
 	// warm commercial building palette when a footprint includes `commercial_tint`.

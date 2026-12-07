@@ -3,7 +3,7 @@
 
 import type { LayerSpecification } from "@maplibre/maplibre-gl-style-spec"
 
-import { MailwomanBaseTileSetID } from "#base/theme"
+import { GuideMapPalette, MailwomanBaseTileSetID, MailwomanNatureTileSetID } from "#base/theme"
 import { LayerID } from "#styles/layers"
 
 /**
@@ -20,7 +20,51 @@ export const TreePalette = {
 const TreeLayerID = LayerID.bind(null, MailwomanBaseTileSetID)
 
 /**
- * Trees from the `trees` source layer of the mailwoman/basemaps build.
+ * High-resolution landcover polygons (ESA WorldCover 10 m, zooms 8 to 15).
+ *
+ * Reads the `landcover` source layer of a standalone `nature.pmtiles` archive
+ * or a basemap built with `worldcover=`.
+ *
+ * Drawn beneath sports grounds, roads, water and ocean fills so woodland, scrub, wetland
+ * and alpine terrain remain distinct from human settlements across mid- and street-level zooms.
+ */
+export const NatureLandcoverLayer: LayerSpecification = {
+	id: "landcover_nature_detail",
+	type: "fill",
+	source: MailwomanNatureTileSetID,
+	"source-layer": "landcover",
+	minzoom: 8,
+	filter: [
+		"in",
+		["get", "kind"],
+		["literal", ["forest", "scrub", "grassland", "farmland", "barren", "glacier", "wetland", "mangrove"]],
+	],
+	paint: {
+		"fill-color": [
+			"match",
+			["get", "kind"],
+			"forest",
+			GuideMapPalette.planted,
+			"scrub",
+			GuideMapPalette.scrub,
+			"grassland",
+			GuideMapPalette.lawn,
+			"farmland",
+			GuideMapPalette.paddy,
+			"wetland",
+			GuideMapPalette.wetland,
+			"mangrove",
+			GuideMapPalette.mangrove,
+			"glacier",
+			GuideMapPalette.glacier,
+			GuideMapPalette.barren,
+		],
+		"fill-opacity": ["interpolate", ["linear"], ["zoom"], 8, 0.55, 12, 0.6, 15, 0.45],
+	},
+}
+
+/**
+ * Trees from the `trees` source layer of a standalone `nature.pmtiles` archive or basemap build.
  *
  * Each tree is a trunk and a crown polygon with `min_height` and `height` in meters.
  * The tiles show them at z15, and the map overzooms them above that.
@@ -31,7 +75,7 @@ export const TreeLayers: LayerSpecification[] = [
 	{
 		id: TreeLayerID("tree-trunks"),
 		type: "fill-extrusion",
-		source: MailwomanBaseTileSetID,
+		source: MailwomanNatureTileSetID,
 		"source-layer": "trees",
 		minzoom: 16,
 		filter: ["==", ["get", "kind"], "trunk"],
@@ -45,7 +89,7 @@ export const TreeLayers: LayerSpecification[] = [
 	{
 		id: TreeLayerID("tree-crowns"),
 		type: "fill-extrusion",
-		source: MailwomanBaseTileSetID,
+		source: MailwomanNatureTileSetID,
 		"source-layer": "trees",
 		minzoom: 15,
 		filter: ["==", ["get", "kind"], "crown"],

@@ -8,6 +8,87 @@
 import { getPOICategory, lookupPOICategory } from "@mailwoman/poi-taxonomy"
 
 /**
+ * Maps OpenStreetMap `key:value` POI categories (stored in `poi-osm.db`) to Overture taxonomy IDs
+ * so head-word compatibility checks accept OpenStreetMap stations, airports, museums, and venues.
+ */
+const OSM_TO_OVERTURE_CATEGORY: Readonly<Record<string, string>> = {
+	"aeroway:aerodrome": "airport",
+	"aeroway:terminal": "airport_terminal",
+	"aeroway:helipad": "airport",
+	"railway:station": "train_station",
+	"railway:halt": "train_station",
+	"railway:stop": "train_station",
+	"railway:platform": "train_station",
+	"public_transport:station": "train_station",
+	"public_transport:stop_position": "train_station",
+	"public_transport:platform": "train_station",
+	"tourism:museum": "museum",
+	"tourism:hotel": "hotel",
+	"tourism:motel": "motel",
+	"tourism:hostel": "hostel",
+	"tourism:guest_house": "bed_and_breakfast",
+	"tourism:attraction": "landmark_and_historical_building",
+	"tourism:artwork": "landmark_and_historical_building",
+	"tourism:viewpoint": "landmark_and_historical_building",
+	"tourism:zoo": "zoo",
+	"tourism:aquarium": "aquarium",
+	"tourism:theme_park": "amusement_park",
+	"historic:castle": "castle",
+	"historic:monument": "monument",
+	"historic:memorial": "monument",
+	"historic:ruins": "landmark_and_historical_building",
+	"historic:archaeological_site": "landmark_and_historical_building",
+	"amenity:university": "college_university",
+	"amenity:college": "college_university",
+	"amenity:school": "school",
+	"amenity:library": "library",
+	"amenity:hospital": "hospital",
+	"amenity:theatre": "performing_arts",
+	"amenity:cinema": "cinema",
+	"amenity:arts_centre": "arts_and_entertainment",
+	"amenity:place_of_worship": "church_cathedral",
+	"amenity:restaurant": "restaurant",
+	"amenity:cafe": "cafe",
+	"amenity:bar": "bar",
+	"amenity:pub": "pub",
+	"amenity:pharmacy": "pharmacy",
+	"amenity:bank": "bank",
+	"amenity:post_office": "post_office",
+	"amenity:parking": "parking",
+	"leisure:park": "park",
+	"leisure:garden": "botanical_garden",
+	"leisure:stadium": "stadium_arena",
+}
+
+function resolveCategoryHierarchy(categoryID: string): readonly string[] | null {
+	const direct = getPOICategory(categoryID)
+
+	if (direct) return direct.hierarchy
+
+	const normalized = categoryID.trim().toLowerCase()
+	const mapped = OSM_TO_OVERTURE_CATEGORY[normalized]
+
+	if (mapped) {
+		return getPOICategory(mapped)?.hierarchy ?? [mapped]
+	}
+
+	const colon = normalized.indexOf(":")
+
+	if (colon > 0) {
+		const rawValue = normalized.slice(colon + 1)
+		const byID = getPOICategory(rawValue)
+
+		if (byID) return byID.hierarchy
+
+		const byWord = lookupPOICategory(rawValue.replaceAll("_", " "))[0]?.category
+
+		if (byWord) return byWord.hierarchy
+	}
+
+	return null
+}
+
+/**
  * Returns whether a word is a POI category, as `Airport` is and `London` isn't.
  */
 export function isVenueCategoryWord(word: string): boolean {
@@ -34,5 +115,5 @@ export function rowFitsVenueHead(name: string, categoryID: string | null): boole
 
 	if (!categoryID) return false
 
-	return getPOICategory(categoryID)?.hierarchy.includes(stated.id) ?? false
+	return resolveCategoryHierarchy(categoryID)?.includes(stated.id) ?? false
 }
