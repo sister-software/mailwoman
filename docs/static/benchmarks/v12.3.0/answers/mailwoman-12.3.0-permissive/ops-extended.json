@@ -1,7 +1,9 @@
 {
 	"engine": "mailwoman-12.3.0-permissive",
 	"mailwoman_version": "12.3.0",
-	"resolved_module_path": "/home/lab/.gemini/antigravity-cli/worktrees/017862ea-7864-497e-953e-f702f75f2e1b/subagent-Multilingual--Worldwide---Esoteric-Benchmark-Runner-self-435bc720/packages/mailwoman/lib/geocode.ts",
+	"git_commit": "ce2e3f538041b6b8eb6fcd30c11097c87c9bb33f",
+	"build_note": "post-v12.3.0 main (ce2e3f5380, includes #3770, #3771, #3772, #3773)",
+	"resolved_module_path": "packages/mailwoman/lib/geocode.ts",
 	"loaded_layers": {
 		"mode": "permissive",
 		"refuse_obligations": "share-alike",
@@ -23,18 +25,18 @@
 			}
 		]
 	},
-	"init_ms": 1743.1,
-	"rss_mb_after_init": 491.5,
-	"rss_mb_peak": 507.4,
-	"rss_mb_end": 507.4,
+	"init_ms": 1622.8,
+	"rss_mb_after_init": 495.2,
+	"rss_mb_peak": 539.3,
+	"rss_mb_end": 539.3,
 	"total_queries": 863,
-	"total_wall_ms": 67965.9,
-	"qps": 12.7,
+	"total_wall_ms": 16470.6,
+	"qps": 52.4,
 	"latency_ms": {
-		"p50": 7.551,
-		"p95": 157.347,
-		"p99": 2496.499,
-		"mean": 78.741
+		"p50": 6.642,
+		"p95": 14.102,
+		"p99": 181.353,
+		"mean": 19.058
 	},
-	"timestamp": "2026-12-06T21:23:20.413Z"
+	"timestamp": "2026-12-07T04:27:11.800Z"
 }

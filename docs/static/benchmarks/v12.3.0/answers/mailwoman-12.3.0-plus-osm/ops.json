@@ -1,7 +1,9 @@
 {
 	"engine": "mailwoman-12.3.0-plus-osm",
 	"mailwoman_version": "12.3.0",
-	"resolved_module_path": "/home/lab/.gemini/antigravity-cli/worktrees/017862ea-7864-497e-953e-f702f75f2e1b/subagent-Unified-Cross-Geocoder-Benchmark---Podman-Runner-self-9a90ae8f/packages/mailwoman/lib/geocode.ts",
+	"git_commit": "ce2e3f538041b6b8eb6fcd30c11097c87c9bb33f",
+	"build_note": "post-v12.3.0 main (ce2e3f5380, includes #3770, #3771, #3772, #3773)",
+	"resolved_module_path": "packages/mailwoman/lib/geocode.ts",
 	"loaded_layers": {
 		"mode": "plus-osm",
 		"refuse_obligations": null,
@@ -61,18 +63,18 @@
 			}
 		]
 	},
-	"init_ms": 1669.8,
-	"rss_mb_after_init": 497.3,
-	"rss_mb_peak": 579.4,
-	"rss_mb_end": 480.9,
+	"init_ms": 1783.6,
+	"rss_mb_after_init": 493.6,
+	"rss_mb_peak": 598.1,
+	"rss_mb_end": 598.1,
 	"total_queries": 2621,
-	"total_wall_ms": 274411.5,
-	"qps": 9.55,
+	"total_wall_ms": 42437.3,
+	"qps": 61.76,
 	"latency_ms": {
-		"p50": 8.604,
-		"p95": 622.232,
-		"p99": 1879.465,
-		"mean": 104.685
+		"p50": 8.296,
+		"p95": 50.955,
+		"p99": 205.361,
+		"mean": 16.178
 	},
-	"timestamp": "2026-12-06T20:30:53.576Z"
+	"timestamp": "2026-12-07T04:27:57.524Z"
 }

@@ -1,90 +1,90 @@
-{"id":"abstain-001","lat":null,"lon":null,"tier":"admin","label":"Coffee Shop","source":null,"latency_ms":4.658,"empty":true,"error":null}
-{"id":"abstain-002","lat":10.47633,"lon":13.09611,"tier":"admin","label":"Pizza, NG","source":null,"latency_ms":5.854,"empty":false,"error":null}
-{"id":"abstain-003","lat":null,"lon":null,"tier":"admin","label":"Hospital","source":null,"latency_ms":3.826,"empty":true,"error":null}
-{"id":"abstain-004","lat":null,"lon":null,"tier":"admin","label":"Pharmacy","source":null,"latency_ms":3.131,"empty":true,"error":null}
-{"id":"abstain-005","lat":null,"lon":null,"tier":"admin","label":"Hotel","source":null,"latency_ms":2.887,"empty":true,"error":null}
-{"id":"abstain-006","lat":null,"lon":null,"tier":"admin","label":"Gas Station","source":null,"latency_ms":3.194,"empty":true,"error":null}
-{"id":"abstain-007","lat":null,"lon":null,"tier":"admin","label":"Supermarket","source":null,"latency_ms":3.618,"empty":true,"error":null}
-{"id":"abstain-008","lat":null,"lon":null,"tier":"admin","label":"Airport","source":null,"latency_ms":2.885,"empty":true,"error":null}
-{"id":"abstain-009","lat":null,"lon":null,"tier":"admin","label":"Train Station","source":null,"latency_ms":3.115,"empty":true,"error":null}
-{"id":"abstain-010","lat":null,"lon":null,"tier":"admin","label":"Library","source":null,"latency_ms":2.888,"empty":true,"error":null}
-{"id":"abstain-011","lat":null,"lon":null,"tier":"admin","label":"Bakery","source":null,"latency_ms":3.302,"empty":true,"error":null}
-{"id":"abstain-012","lat":19.201373,"lon":75.644555,"tier":"admin","label":"Sushi, IN","source":null,"latency_ms":6.461,"empty":false,"error":null}
-{"id":"abstain-013","lat":null,"lon":null,"tier":"admin","label":"Luxury Hotel","source":null,"latency_ms":524.134,"empty":true,"error":null}
-{"id":"abstain-014","lat":null,"lon":null,"tier":"admin","label":"Coffee Shop Near, ME","source":null,"latency_ms":6.387,"empty":true,"error":null}
-{"id":"abstain-015","lat":null,"lon":null,"tier":"admin","label":"Grocery Store","source":null,"latency_ms":4.478,"empty":true,"error":null}
-{"id":"abstain-016","lat":null,"lon":null,"tier":"admin","label":"Dentist","source":null,"latency_ms":3.583,"empty":true,"error":null}
-{"id":"abstain-017","lat":null,"lon":null,"tier":"admin","label":"Atm","source":null,"latency_ms":3.226,"empty":true,"error":null}
-{"id":"abstain-018","lat":null,"lon":null,"tier":"admin","label":"Post Office","source":null,"latency_ms":3.489,"empty":true,"error":null}
-{"id":"abstain-019","lat":null,"lon":null,"tier":"admin","label":"Parking Lot","source":null,"latency_ms":1374.054,"empty":true,"error":null}
-{"id":"abstain-020","lat":null,"lon":null,"tier":"admin","label":"Car Wash","source":null,"latency_ms":5.043,"empty":true,"error":null}
-{"id":"abstain-021","lat":null,"lon":null,"tier":"admin","label":"Laundromat","source":null,"latency_ms":3.76,"empty":true,"error":null}
-{"id":"abstain-022","lat":null,"lon":null,"tier":"admin","label":"Hardware Store","source":null,"latency_ms":3.734,"empty":true,"error":null}
-{"id":"abstain-023","lat":null,"lon":null,"tier":"admin","label":"Bookshop","source":null,"latency_ms":358.108,"empty":true,"error":null}
-{"id":"abstain-024","lat":null,"lon":null,"tier":"admin","label":null,"source":null,"latency_ms":5.519,"empty":true,"error":null}
-{"id":"abstain-025","lat":null,"lon":null,"tier":"admin","label":"Urgent Care","source":null,"latency_ms":1514.825,"empty":true,"error":null}
-{"id":"abstain-026","lat":null,"lon":null,"tier":"admin","label":"Veterinarian","source":null,"latency_ms":5.384,"empty":true,"error":null}
-{"id":"abstain-027","lat":null,"lon":null,"tier":"admin","label":"Boulangerie","source":null,"latency_ms":1818.396,"empty":true,"error":null}
-{"id":"abstain-028","lat":2.88333,"lon":-55.38333,"tier":"admin","label":"Apotheke, SR","source":null,"latency_ms":166.466,"empty":false,"error":null}
-{"id":"abstain-029","lat":null,"lon":null,"tier":"admin","label":"Supermercado","source":null,"latency_ms":730.41,"empty":true,"error":null}
-{"id":"abstain-030","lat":null,"lon":null,"tier":"admin","label":"Restaurant","source":null,"latency_ms":5.531,"empty":true,"error":null}
-{"id":"abstain-031","lat":null,"lon":null,"tier":"admin","label":"Exit","source":null,"latency_ms":5.105,"empty":true,"error":null}
-{"id":"abstain-032","lat":null,"lon":null,"tier":"admin","label":"Subway Exit","source":null,"latency_ms":5.185,"empty":true,"error":null}
-{"id":"abstain-033","lat":null,"lon":null,"tier":"admin","label":"Highway Exit","source":null,"latency_ms":4.42,"empty":true,"error":null}
-{"id":"abstain-034","lat":24.392504,"lon":76.754032,"tier":"admin","label":"Sortie, IN","source":null,"latency_ms":171.856,"empty":false,"error":null}
-{"id":"abstain-035","lat":25.06727,"lon":89.26806,"tier":"admin","label":"Ausgang, BD","source":null,"latency_ms":489.951,"empty":false,"error":null}
-{"id":"abstain-036","lat":null,"lon":null,"tier":"admin","label":"出口","source":null,"latency_ms":5.387,"empty":true,"error":null}
-{"id":"abstain-037","lat":47.43333,"lon":13.26667,"tier":"admin","label":"Ausfahrt, AT","source":null,"latency_ms":79.317,"empty":false,"error":null}
-{"id":"abstain-038","lat":53.36678,"lon":-117.68568,"tier":"admin","label":"Entrance, CA","source":null,"latency_ms":6.978,"empty":false,"error":null}
-{"id":"abstain-039","lat":null,"lon":null,"tier":"admin","label":"Main Entrance","source":null,"latency_ms":965.276,"empty":true,"error":null}
-{"id":"abstain-040","lat":37.90767,"lon":-121.99677,"tier":"admin","label":"North Gate, US","source":null,"latency_ms":9.262,"empty":false,"error":null}
-{"id":"abstain-041","lat":null,"lon":null,"tier":"admin","label":"4 Platform","source":null,"latency_ms":248.445,"empty":true,"error":null}
-{"id":"abstain-042","lat":39.17644847,"lon":-76.66945025,"tier":"venue","label":"Gate B12, US","source":null,"latency_ms":76.285,"empty":false,"error":null}
-{"id":"abstain-043","lat":-25.32838,"lon":-57.59224,"tier":"admin","label":"Terminal 2, Terminal, PY","source":null,"latency_ms":821.583,"empty":false,"error":null}
-{"id":"abstain-044","lat":null,"lon":null,"tier":"admin","label":"Loading Dock","source":null,"latency_ms":1064.145,"empty":true,"error":null}
-{"id":"abstain-045","lat":null,"lon":null,"tier":"admin","label":"Service Entrance","source":null,"latency_ms":980.982,"empty":true,"error":null}
-{"id":"abstain-046","lat":null,"lon":null,"tier":"admin","label":"Emergency Exit","source":null,"latency_ms":432.248,"empty":true,"error":null}
-{"id":"abstain-047","lat":null,"lon":null,"tier":"admin","label":"Parking Garage","source":null,"latency_ms":1966.198,"empty":true,"error":null}
-{"id":"abstain-048","lat":null,"lon":null,"tier":"admin","label":"Rest Area","source":null,"latency_ms":759.311,"empty":true,"error":null}
-{"id":"abstain-049","lat":null,"lon":null,"tier":"admin","label":"Toll Plaza","source":null,"latency_ms":409.089,"empty":true,"error":null}
-{"id":"abstain-050","lat":null,"lon":null,"tier":"admin","label":"Bus Stop","source":null,"latency_ms":447.186,"empty":true,"error":null}
-{"id":"abstain-051","lat":27.54539,"lon":86.22364,"tier":"admin","label":"Suite, NP","source":null,"latency_ms":53.814,"empty":false,"error":null}
-{"id":"abstain-052","lat":null,"lon":null,"tier":"admin","label":null,"source":null,"latency_ms":22.839,"empty":true,"error":null}
-{"id":"abstain-053","lat":53.4827093,"lon":-2.2453143,"tier":"venue","label":"Unit 7, GB","source":null,"latency_ms":64.424,"empty":false,"error":null}
-{"id":"abstain-054","lat":null,"lon":null,"tier":"admin","label":null,"source":null,"latency_ms":62.923,"empty":true,"error":null}
-{"id":"abstain-055","lat":25.135,"lon":81.741201,"tier":"admin","label":"Room, IN","source":null,"latency_ms":37.069,"empty":false,"error":null}
-{"id":"abstain-056","lat":41.4036638,"lon":2.1431689,"tier":"venue","label":"P.o. Box, ES","source":null,"latency_ms":60.509,"empty":false,"error":null}
-{"id":"abstain-057","lat":35.578179,"lon":-94.971606,"tier":"admin","label":"Box, US","source":null,"latency_ms":104.302,"empty":false,"error":null}
-{"id":"abstain-058","lat":41.4036638,"lon":2.1431689,"tier":"venue","label":"P.o. Box, ES","source":null,"latency_ms":58.265,"empty":false,"error":null}
-{"id":"abstain-059","lat":null,"lon":null,"tier":"admin","label":"Attn: Billing Dept","source":null,"latency_ms":1911.067,"empty":true,"error":null}
-{"id":"abstain-060","lat":null,"lon":null,"tier":"admin","label":"c/o Accounts, Payable","source":null,"latency_ms":397.186,"empty":true,"error":null}
-{"id":"abstain-061","lat":47.66432019,"lon":-122.37336852,"tier":"venue","label":"Building C, US","source":null,"latency_ms":952.481,"empty":false,"error":null}
-{"id":"abstain-062","lat":51.893666,"lon":-0.719259,"tier":"admin","label":"Wing B, GB","source":null,"latency_ms":365.782,"empty":false,"error":null}
-{"id":"abstain-063","lat":null,"lon":null,"tier":"admin","label":"14 Desk","source":null,"latency_ms":118.17,"empty":true,"error":null}
-{"id":"abstain-064","lat":null,"lon":null,"tier":"admin","label":"Mail Stop, 44","source":null,"latency_ms":206.12,"empty":true,"error":null}
-{"id":"abstain-065","lat":null,"lon":null,"tier":"admin","label":null,"source":null,"latency_ms":34.823,"empty":true,"error":null}
-{"id":"abstain-066","lat":35.578179,"lon":-94.971606,"tier":"admin","label":"Box, US","source":null,"latency_ms":9.539,"empty":false,"error":null}
-{"id":"abstain-067","lat":null,"lon":null,"tier":"admin","label":null,"source":null,"latency_ms":63.28,"empty":true,"error":null}
-{"id":"abstain-068","lat":null,"lon":null,"tier":"admin","label":"Bldg 2","source":null,"latency_ms":11.499,"empty":true,"error":null}
-{"id":"abstain-069","lat":null,"lon":null,"tier":"admin","label":"4 Flat","source":null,"latency_ms":292.819,"empty":true,"error":null}
-{"id":"abstain-070","lat":null,"lon":null,"tier":"admin","label":"9 Door","source":null,"latency_ms":118.143,"empty":true,"error":null}
-{"id":"abstain-071","lat":68.0745,"lon":29.3268,"tier":"postcode","label":"Asdfghjkl, 99999, FI","source":null,"latency_ms":18.865,"empty":false,"error":null}
-{"id":"abstain-072","lat":null,"lon":null,"tier":"admin","label":"Qqqqq Zzzzz","source":null,"latency_ms":14.775,"empty":true,"error":null}
-{"id":"abstain-073","lat":null,"lon":null,"tier":"admin","label":"Xkcd Plugh Xyzzy","source":null,"latency_ms":196.815,"empty":true,"error":null}
-{"id":"abstain-074","lat":null,"lon":null,"tier":"admin","label":"1234567890","source":null,"latency_ms":7.592,"empty":true,"error":null}
-{"id":"abstain-075","lat":null,"lon":null,"tier":"admin","label":null,"source":null,"latency_ms":5.119,"empty":true,"error":null}
-{"id":"abstain-076","lat":null,"lon":null,"tier":"admin","label":null,"source":null,"latency_ms":4.605,"empty":true,"error":null}
-{"id":"abstain-077","lat":26.548178,"lon":80.831792,"tier":"admin","label":"Null, IN","source":null,"latency_ms":5.334,"empty":false,"error":null}
-{"id":"abstain-078","lat":43.25737582,"lon":-79.86762689,"tier":"venue","label":"Undefined, CA","source":null,"latency_ms":438.117,"empty":false,"error":null}
-{"id":"abstain-079","lat":10.485,"lon":-66.843611111,"tier":"venue","label":"N/A, VE","source":"wikidata","latency_ms":7.471,"empty":false,"error":null}
-{"id":"abstain-080","lat":2.77777778,"lon":-77.66805556,"tier":"venue","label":"TBD, CO","source":"wikidata","latency_ms":4.755,"empty":false,"error":null}
-{"id":"abstain-081","lat":null,"lon":null,"tier":"admin","label":"Test Address","source":null,"latency_ms":543.114,"empty":true,"error":null}
-{"id":"abstain-082","lat":null,"lon":null,"tier":"admin","label":"Foo Bar Baz","source":null,"latency_ms":887.445,"empty":true,"error":null}
-{"id":"abstain-083","lat":64.39115,"lon":11.39969,"tier":"admin","label":"Zxcvbnm, Qwerty, NO","source":null,"latency_ms":35.386,"empty":false,"error":null}
-{"id":"abstain-084","lat":60.72874101034483,"lon":22.37520482758621,"tier":"postcode","label":"00000, FI","source":null,"latency_ms":6.325,"empty":false,"error":null}
-{"id":"abstain-085","lat":null,"lon":null,"tier":"admin","label":null,"source":null,"latency_ms":10.839,"empty":true,"error":null}
-{"id":"abstain-086","lat":null,"lon":null,"tier":"admin","label":"Aaaa Bbbb Cccc","source":null,"latency_ms":217.028,"empty":true,"error":null}
-{"id":"abstain-087","lat":null,"lon":null,"tier":"admin","label":null,"source":null,"latency_ms":7.963,"empty":true,"error":null}
-{"id":"abstain-088","lat":44.935171,"lon":7.540831,"tier":"admin","label":"None, IT","source":null,"latency_ms":7.414,"empty":false,"error":null}
-{"id":"abstain-089","lat":36.9,"lon":7.76667,"tier":"admin","label":"Unknown, DZ","source":null,"latency_ms":6.816,"empty":false,"error":null}
-{"id":"abstain-090","lat":38.47222,"lon":-105.35555,"tier":"admin","label":"Sample, Text, US","source":null,"latency_ms":7.218,"empty":false,"error":null}
+{"id":"abstain-001","lat":null,"lon":null,"tier":"admin","label":"Coffee Shop","source":null,"latency_ms":4.262,"empty":true,"error":null}
+{"id":"abstain-002","lat":10.47633,"lon":13.09611,"tier":"admin","label":"Pizza, NG","source":null,"latency_ms":5.532,"empty":false,"error":null}
+{"id":"abstain-003","lat":null,"lon":null,"tier":"admin","label":"Hospital","source":null,"latency_ms":3.358,"empty":true,"error":null}
+{"id":"abstain-004","lat":null,"lon":null,"tier":"admin","label":"Pharmacy","source":null,"latency_ms":2.991,"empty":true,"error":null}
+{"id":"abstain-005","lat":null,"lon":null,"tier":"admin","label":"Hotel","source":null,"latency_ms":2.786,"empty":true,"error":null}
+{"id":"abstain-006","lat":null,"lon":null,"tier":"admin","label":"Gas Station","source":null,"latency_ms":3.128,"empty":true,"error":null}
+{"id":"abstain-007","lat":null,"lon":null,"tier":"admin","label":"Supermarket","source":null,"latency_ms":2.997,"empty":true,"error":null}
+{"id":"abstain-008","lat":null,"lon":null,"tier":"admin","label":"Airport","source":null,"latency_ms":2.723,"empty":true,"error":null}
+{"id":"abstain-009","lat":null,"lon":null,"tier":"admin","label":"Train Station","source":null,"latency_ms":3.065,"empty":true,"error":null}
+{"id":"abstain-010","lat":null,"lon":null,"tier":"admin","label":"Library","source":null,"latency_ms":2.867,"empty":true,"error":null}
+{"id":"abstain-011","lat":null,"lon":null,"tier":"admin","label":"Bakery","source":null,"latency_ms":2.687,"empty":true,"error":null}
+{"id":"abstain-012","lat":19.201373,"lon":75.644555,"tier":"admin","label":"Sushi, IN","source":null,"latency_ms":6.19,"empty":false,"error":null}
+{"id":"abstain-013","lat":null,"lon":null,"tier":"admin","label":"Luxury Hotel","source":null,"latency_ms":186.215,"empty":true,"error":null}
+{"id":"abstain-014","lat":null,"lon":null,"tier":"admin","label":"Coffee Shop Near, ME","source":null,"latency_ms":8.332,"empty":true,"error":null}
+{"id":"abstain-015","lat":null,"lon":null,"tier":"admin","label":"Grocery Store","source":null,"latency_ms":5.133,"empty":true,"error":null}
+{"id":"abstain-016","lat":null,"lon":null,"tier":"admin","label":"Dentist","source":null,"latency_ms":4.029,"empty":true,"error":null}
+{"id":"abstain-017","lat":null,"lon":null,"tier":"admin","label":"Atm","source":null,"latency_ms":3.613,"empty":true,"error":null}
+{"id":"abstain-018","lat":null,"lon":null,"tier":"admin","label":"Post Office","source":null,"latency_ms":3.581,"empty":true,"error":null}
+{"id":"abstain-019","lat":null,"lon":null,"tier":"admin","label":"Parking Lot","source":null,"latency_ms":191.894,"empty":true,"error":null}
+{"id":"abstain-020","lat":null,"lon":null,"tier":"admin","label":"Car Wash","source":null,"latency_ms":5.5,"empty":true,"error":null}
+{"id":"abstain-021","lat":null,"lon":null,"tier":"admin","label":"Laundromat","source":null,"latency_ms":3.733,"empty":true,"error":null}
+{"id":"abstain-022","lat":null,"lon":null,"tier":"admin","label":"Hardware Store","source":null,"latency_ms":3.475,"empty":true,"error":null}
+{"id":"abstain-023","lat":null,"lon":null,"tier":"admin","label":"Bookshop","source":null,"latency_ms":149.419,"empty":true,"error":null}
+{"id":"abstain-024","lat":null,"lon":null,"tier":"admin","label":null,"source":null,"latency_ms":5.577,"empty":true,"error":null}
+{"id":"abstain-025","lat":null,"lon":null,"tier":"admin","label":"Urgent Care","source":null,"latency_ms":437.247,"empty":true,"error":null}
+{"id":"abstain-026","lat":null,"lon":null,"tier":"admin","label":"Veterinarian","source":null,"latency_ms":4.354,"empty":true,"error":null}
+{"id":"abstain-027","lat":null,"lon":null,"tier":"admin","label":"Boulangerie","source":null,"latency_ms":34.337,"empty":true,"error":null}
+{"id":"abstain-028","lat":2.88333,"lon":-55.38333,"tier":"admin","label":"Apotheke, SR","source":null,"latency_ms":71.752,"empty":false,"error":null}
+{"id":"abstain-029","lat":null,"lon":null,"tier":"admin","label":"Supermercado","source":null,"latency_ms":266.813,"empty":true,"error":null}
+{"id":"abstain-030","lat":null,"lon":null,"tier":"admin","label":"Restaurant","source":null,"latency_ms":5.515,"empty":true,"error":null}
+{"id":"abstain-031","lat":null,"lon":null,"tier":"admin","label":"Exit","source":null,"latency_ms":4.602,"empty":true,"error":null}
+{"id":"abstain-032","lat":null,"lon":null,"tier":"admin","label":"Subway Exit","source":null,"latency_ms":4.976,"empty":true,"error":null}
+{"id":"abstain-033","lat":null,"lon":null,"tier":"admin","label":"Highway Exit","source":null,"latency_ms":4.284,"empty":true,"error":null}
+{"id":"abstain-034","lat":24.392504,"lon":76.754032,"tier":"admin","label":"Sortie, IN","source":null,"latency_ms":54.537,"empty":false,"error":null}
+{"id":"abstain-035","lat":25.06727,"lon":89.26806,"tier":"admin","label":"Ausgang, BD","source":null,"latency_ms":174.808,"empty":false,"error":null}
+{"id":"abstain-036","lat":null,"lon":null,"tier":"admin","label":"出口","source":null,"latency_ms":5.294,"empty":true,"error":null}
+{"id":"abstain-037","lat":47.43333,"lon":13.26667,"tier":"admin","label":"Ausfahrt, AT","source":null,"latency_ms":38.483,"empty":false,"error":null}
+{"id":"abstain-038","lat":53.36678,"lon":-117.68568,"tier":"admin","label":"Entrance, CA","source":null,"latency_ms":10.239,"empty":false,"error":null}
+{"id":"abstain-039","lat":null,"lon":null,"tier":"admin","label":"Main Entrance","source":null,"latency_ms":37.538,"empty":true,"error":null}
+{"id":"abstain-040","lat":37.90767,"lon":-121.99677,"tier":"admin","label":"North Gate, US","source":null,"latency_ms":9.002,"empty":false,"error":null}
+{"id":"abstain-041","lat":null,"lon":null,"tier":"admin","label":"4 Platform","source":null,"latency_ms":15.205,"empty":true,"error":null}
+{"id":"abstain-042","lat":39.17644847,"lon":-76.66945025,"tier":"venue","label":"Gate B12, US","source":null,"latency_ms":9.42,"empty":false,"error":null}
+{"id":"abstain-043","lat":-25.32838,"lon":-57.59224,"tier":"admin","label":"Terminal 2, Terminal, PY","source":null,"latency_ms":95.821,"empty":false,"error":null}
+{"id":"abstain-044","lat":null,"lon":null,"tier":"admin","label":"Loading Dock","source":null,"latency_ms":33.436,"empty":true,"error":null}
+{"id":"abstain-045","lat":null,"lon":null,"tier":"admin","label":"Service Entrance","source":null,"latency_ms":26.988,"empty":true,"error":null}
+{"id":"abstain-046","lat":null,"lon":null,"tier":"admin","label":"Emergency Exit","source":null,"latency_ms":7.319,"empty":true,"error":null}
+{"id":"abstain-047","lat":null,"lon":null,"tier":"admin","label":"Parking Garage","source":null,"latency_ms":190.043,"empty":true,"error":null}
+{"id":"abstain-048","lat":null,"lon":null,"tier":"admin","label":"Rest Area","source":null,"latency_ms":157.529,"empty":true,"error":null}
+{"id":"abstain-049","lat":null,"lon":null,"tier":"admin","label":"Toll Plaza","source":null,"latency_ms":56.697,"empty":true,"error":null}
+{"id":"abstain-050","lat":null,"lon":null,"tier":"admin","label":"Bus Stop","source":null,"latency_ms":174.965,"empty":true,"error":null}
+{"id":"abstain-051","lat":27.54539,"lon":86.22364,"tier":"admin","label":"Suite, NP","source":null,"latency_ms":6.87,"empty":false,"error":null}
+{"id":"abstain-052","lat":null,"lon":null,"tier":"admin","label":null,"source":null,"latency_ms":6.354,"empty":true,"error":null}
+{"id":"abstain-053","lat":53.4827093,"lon":-2.2453143,"tier":"venue","label":"Unit 7, GB","source":null,"latency_ms":6.967,"empty":false,"error":null}
+{"id":"abstain-054","lat":null,"lon":null,"tier":"admin","label":null,"source":null,"latency_ms":5.457,"empty":true,"error":null}
+{"id":"abstain-055","lat":25.135,"lon":81.741201,"tier":"admin","label":"Room, IN","source":null,"latency_ms":5.904,"empty":false,"error":null}
+{"id":"abstain-056","lat":41.4036638,"lon":2.1431689,"tier":"venue","label":"P.o. Box, ES","source":null,"latency_ms":8.768,"empty":false,"error":null}
+{"id":"abstain-057","lat":35.578179,"lon":-94.971606,"tier":"admin","label":"Box, US","source":null,"latency_ms":6.032,"empty":false,"error":null}
+{"id":"abstain-058","lat":41.4036638,"lon":2.1431689,"tier":"venue","label":"P.o. Box, ES","source":null,"latency_ms":6.398,"empty":false,"error":null}
+{"id":"abstain-059","lat":null,"lon":null,"tier":"admin","label":"Attn: Billing Dept","source":null,"latency_ms":9.603,"empty":true,"error":null}
+{"id":"abstain-060","lat":null,"lon":null,"tier":"admin","label":"c/o Accounts, Payable","source":null,"latency_ms":70.304,"empty":true,"error":null}
+{"id":"abstain-061","lat":47.66432019,"lon":-122.37336852,"tier":"venue","label":"Building C, US","source":null,"latency_ms":8.234,"empty":false,"error":null}
+{"id":"abstain-062","lat":51.893666,"lon":-0.719259,"tier":"admin","label":"Wing B, GB","source":null,"latency_ms":135.612,"empty":false,"error":null}
+{"id":"abstain-063","lat":null,"lon":null,"tier":"admin","label":"14 Desk","source":null,"latency_ms":9.033,"empty":true,"error":null}
+{"id":"abstain-064","lat":null,"lon":null,"tier":"admin","label":"Mail Stop, 44","source":null,"latency_ms":25.349,"empty":true,"error":null}
+{"id":"abstain-065","lat":null,"lon":null,"tier":"admin","label":null,"source":null,"latency_ms":6.66,"empty":true,"error":null}
+{"id":"abstain-066","lat":35.578179,"lon":-94.971606,"tier":"admin","label":"Box, US","source":null,"latency_ms":5.171,"empty":false,"error":null}
+{"id":"abstain-067","lat":null,"lon":null,"tier":"admin","label":null,"source":null,"latency_ms":4.812,"empty":true,"error":null}
+{"id":"abstain-068","lat":null,"lon":null,"tier":"admin","label":"Bldg 2","source":null,"latency_ms":4.599,"empty":true,"error":null}
+{"id":"abstain-069","lat":null,"lon":null,"tier":"admin","label":"4 Flat","source":null,"latency_ms":14.107,"empty":true,"error":null}
+{"id":"abstain-070","lat":null,"lon":null,"tier":"admin","label":"9 Door","source":null,"latency_ms":13.728,"empty":true,"error":null}
+{"id":"abstain-071","lat":68.0745,"lon":29.3268,"tier":"postcode","label":"Asdfghjkl, 99999, FI","source":null,"latency_ms":17.077,"empty":false,"error":null}
+{"id":"abstain-072","lat":null,"lon":null,"tier":"admin","label":"Qqqqq Zzzzz","source":null,"latency_ms":7.14,"empty":true,"error":null}
+{"id":"abstain-073","lat":null,"lon":null,"tier":"admin","label":"Xkcd Plugh Xyzzy","source":null,"latency_ms":7.737,"empty":true,"error":null}
+{"id":"abstain-074","lat":null,"lon":null,"tier":"admin","label":"1234567890","source":null,"latency_ms":4.586,"empty":true,"error":null}
+{"id":"abstain-075","lat":null,"lon":null,"tier":"admin","label":null,"source":null,"latency_ms":4.502,"empty":true,"error":null}
+{"id":"abstain-076","lat":null,"lon":null,"tier":"admin","label":null,"source":null,"latency_ms":4.097,"empty":true,"error":null}
+{"id":"abstain-077","lat":26.548178,"lon":80.831792,"tier":"admin","label":"Null, IN","source":null,"latency_ms":4.842,"empty":false,"error":null}
+{"id":"abstain-078","lat":43.25737582,"lon":-79.86762689,"tier":"venue","label":"Undefined, CA","source":null,"latency_ms":5.913,"empty":false,"error":null}
+{"id":"abstain-079","lat":10.485,"lon":-66.843611111,"tier":"venue","label":"N/A, VE","source":"wikidata","latency_ms":5.564,"empty":false,"error":null}
+{"id":"abstain-080","lat":2.77777778,"lon":-77.66805556,"tier":"venue","label":"TBD, CO","source":"wikidata","latency_ms":4.106,"empty":false,"error":null}
+{"id":"abstain-081","lat":null,"lon":null,"tier":"admin","label":"Test Address","source":null,"latency_ms":9.451,"empty":true,"error":null}
+{"id":"abstain-082","lat":null,"lon":null,"tier":"admin","label":"Foo Bar Baz","source":null,"latency_ms":24.219,"empty":true,"error":null}
+{"id":"abstain-083","lat":64.39115,"lon":11.39969,"tier":"admin","label":"Zxcvbnm, Qwerty, NO","source":null,"latency_ms":46.317,"empty":false,"error":null}
+{"id":"abstain-084","lat":60.72874101034483,"lon":22.37520482758621,"tier":"postcode","label":"00000, FI","source":null,"latency_ms":6.768,"empty":false,"error":null}
+{"id":"abstain-085","lat":null,"lon":null,"tier":"admin","label":null,"source":null,"latency_ms":12.725,"empty":true,"error":null}
+{"id":"abstain-086","lat":null,"lon":null,"tier":"admin","label":"Aaaa Bbbb Cccc","source":null,"latency_ms":7.564,"empty":true,"error":null}
+{"id":"abstain-087","lat":null,"lon":null,"tier":"admin","label":null,"source":null,"latency_ms":5.649,"empty":true,"error":null}
+{"id":"abstain-088","lat":44.935171,"lon":7.540831,"tier":"admin","label":"None, IT","source":null,"latency_ms":6.176,"empty":false,"error":null}
+{"id":"abstain-089","lat":36.9,"lon":7.76667,"tier":"admin","label":"Unknown, DZ","source":null,"latency_ms":6.239,"empty":false,"error":null}
+{"id":"abstain-090","lat":38.47222,"lon":-105.35555,"tier":"admin","label":"Sample, Text, US","source":null,"latency_ms":7.017,"empty":false,"error":null}

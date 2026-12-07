@@ -502,15 +502,15 @@ export async function geocodeAddress(
 		const direct = resolveDirectPointQuery(input)
 
 		if (direct) {
-			if (deps.shapeExposureIndex !== undefined || deps.includeShapeExposure) {
-				const activeClassifier = await classifierForInput(deps.classifier, input)
+			if (deps.shapeExposureIndex != null || deps.includeShapeExposure) {
+				const servedModel = (await classifierForInput(deps.classifier, input)).modelIdentity ?? null
 
 				attachShapeExposureDiagnostic(
 					direct,
 					{ raw: input, roots: [] },
 					{
 						index: deps.shapeExposureIndex ?? null,
-						servedModel: activeClassifier.modelIdentity ?? null,
+						servedModel,
 						defaultCountry: deps.defaultCountry ?? null,
 					}
 				)
@@ -1098,12 +1098,8 @@ async function geocodeAddressOnce(
 		extract: extractGeocodeResult,
 	})
 
-	await applyPlusCodeOverride(
-		result,
-		input,
-		resolved,
-		deps.resolver.findPlace ? { findPlace: deps.resolver.findPlace } : undefined
-	)
+	const placeOpts = deps.resolver.findPlace ? { findPlace: deps.resolver.findPlace } : undefined
+	await applyPlusCodeOverride(result, input, resolved, placeOpts)
 
 	// Build intent markers from verdict plus resolve-time checks.
 	const markers = [...(verdict.intentMarkers ?? [])]
