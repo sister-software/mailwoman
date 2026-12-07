@@ -15,7 +15,7 @@
  */
 
 import { temporaryDirectory, type TemporaryDirectory } from "@mailwoman/core/fs/temporary"
-import { rectangleRing } from "@mailwoman/spatial"
+import { squarePolygon } from "@mailwoman/spatial"
 import type { PathBuilder } from "path-ts"
 import { afterAll, beforeAll, describe, expect, it } from "vitest"
 
@@ -42,10 +42,7 @@ function bandFeature(): ServiceFeature {
 
 	return {
 		properties: { frontageid: 1000 },
-		geometry: {
-			type: "Polygon",
-			coordinates: [rectangleRing(lon, lat, lon + FIXTURE_SIDE, lat + FIXTURE_SIDE)],
-		},
+		geometry: squarePolygon(lon, lat, FIXTURE_SIDE),
 	}
 }
 

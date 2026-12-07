@@ -1,6 +1,7 @@
 // SPDX-FileCopyrightText: Teffen Ellis and Mailwoman contributors
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
+import { squarePolygon } from "@mailwoman/spatial/geometries/shapes"
 import { expect, test } from "vitest"
 
 import { cameraToViewState, computeMapPlaceRenderSpec, type ResolvedMapPlace } from "#map/overlays/place-render"
@@ -53,18 +54,7 @@ test("an uncertainty radius with no street tier draws its circle and fits it", (
 })
 
 test("A pre-fetched crisp polygon → draw it and fit its bounds (padding 40)", () => {
-	const geometry = {
-		type: "Polygon" as const,
-		coordinates: [
-			[
-				[-74, 40],
-				[-73, 40],
-				[-73, 41],
-				[-74, 41],
-				[-74, 40],
-			],
-		],
-	}
+	const geometry = squarePolygon(-74, 40, 1)
 
 	const spec = computeMapPlaceRenderSpec(place({ geometry }))
 	expect(spec.outline).toBe(geometry)

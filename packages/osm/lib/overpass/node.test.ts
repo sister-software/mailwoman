@@ -2,22 +2,12 @@
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
 import type { PolygonLiteral } from "@mailwoman/spatial/geometries/polygon"
+import { squarePolygon } from "@mailwoman/spatial/geometries/shapes"
 import { expect, test } from "vitest"
 
 import { isResidentialElement, polygonToOSMFilter, type OSMOverpassElement } from "#overpass/nodes"
 
-const SOLID: PolygonLiteral = {
-	type: "Polygon",
-	coordinates: [
-		[
-			[100, 0],
-			[101, 0],
-			[101, 1],
-			[100, 1],
-			[100, 0],
-		],
-	],
-}
+const SOLID: PolygonLiteral = squarePolygon(100, 0, 1)
 
 test("polygonToOSMFilter: emits the exterior ring as Overpass 'lat lon' pairs (NOT GeoJSON lon,lat)", () => {
 	// GeoJSON positions are [lon, lat], but Overpass expects "lat lon".

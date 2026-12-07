@@ -1,6 +1,8 @@
 // SPDX-FileCopyrightText: Teffen Ellis and Mailwoman contributors
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
+import { createFeature, createFeatureCollection } from "@mailwoman/spatial/feature"
+import { rectanglePolygon } from "@mailwoman/spatial/geometries/shapes"
 import type { Meta, StoryObj } from "@storybook/react-vite"
 import type { ReactNode } from "react"
 
@@ -130,27 +132,7 @@ export const WithHostOverlay: Story = {
 				id: "coverage",
 				source: {
 					type: "geojson",
-					data: {
-						type: "FeatureCollection",
-						features: [
-							{
-								type: "Feature",
-								properties: {},
-								geometry: {
-									type: "Polygon",
-									coordinates: [
-										[
-											[-74.3, 40.5],
-											[-73.7, 40.5],
-											[-73.7, 40.95],
-											[-74.3, 40.95],
-											[-74.3, 40.5],
-										],
-									],
-								},
-							},
-						],
-					},
+					data: createFeatureCollection([createFeature(rectanglePolygon(-74.3, 40.5, -73.7, 40.95), {})]),
 				},
 				layers: [
 					{

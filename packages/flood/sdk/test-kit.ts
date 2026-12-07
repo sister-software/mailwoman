@@ -31,7 +31,13 @@
 // The exterior and hole ring builders live in `@mailwoman/spatial`.
 // Ring winding is a geometry convention owned by `@mailwoman/spatial`.
 // A local implementation would create another place for a hole to be lost.
-import { rectangleRing, reversedRing as holeRing, ringAreaReadings, type MultiPolygonRings } from "@mailwoman/spatial"
+import {
+	rectanglePolygon,
+	rectangleRing,
+	reversedRing as holeRing,
+	ringAreaReadings,
+	type MultiPolygonRings,
+} from "@mailwoman/spatial"
 
 import type { FloodFeatureSource, FloodSourceFeature } from "#sdk/ingest"
 import { EA_FLOOD_LAYER, EA_SOURCE_EPSG } from "#vocabulary"
@@ -114,10 +120,7 @@ export function fixtureFeatures(): FloodSourceFeature[] {
 export function fixtureExtentGeometry(): { type: "Polygon"; coordinates: number[][][] } {
 	const { lon, lat } = FIXTURE_ORIGIN
 
-	return {
-		type: "Polygon",
-		coordinates: [rectangleRing(lon - 0.5, lat - 0.5, lon + 0.5, lat + 0.5)],
-	}
+	return rectanglePolygon(lon - 0.5, lat - 0.5, lon + 0.5, lat + 0.5)
 }
 
 /**

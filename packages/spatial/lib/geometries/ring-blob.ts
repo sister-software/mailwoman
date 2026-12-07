@@ -8,7 +8,7 @@
  */
 
 import type { LatLonBounds } from "#bbox"
-import type { MultiPolygonRings } from "#geometries/polygon"
+import { arealPolygons, type MultiPolygonRings, type ParsedGeometry } from "#geometries/polygon"
 
 /**
  * Format version stamped into every blob, rejected by a reader that meets a different number.
@@ -258,6 +258,43 @@ export function ringAreaReadings(polygons: MultiPolygonRings): {
 	}
 
 	return { nested, allExterior }
+}
+
+/**
+ * Spherical area of a GeoJSON `Polygon` or `MultiPolygon` in square meters.
+ *
+ * Interior rings subtract from their exterior ring regardless of ring winding order,
+ * because gazetteer sources do not honor RFC 7946 hole winding consistently.
+ * Returns `0` for `null` or non-areal geometries.
+ *
+ * @public
+ */
+export function polygonAreaM2(geometry: ParsedGeometry | null): number {
+	const polygons = arealPolygons(geometry)
+
+	if (!polygons) return 0
+
+	let total = 0
+
+	for (const rings of polygons) {
+		const exterior = rings[0]
+
+		if (!exterior || exterior.length < MINIMUM_RING_POSITIONS) continue
+
+		let net = Math.abs(ringSignedAreaM2(exterior))
+
+		for (let i = 1; i < rings.length; i++) {
+			const hole = rings[i]
+
+			if (hole && hole.length >= MINIMUM_RING_POSITIONS) {
+				net -= Math.abs(ringSignedAreaM2(hole))
+			}
+		}
+
+		total += Math.max(0, net)
+	}
+
+	return total
 }
 
 /**

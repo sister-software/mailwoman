@@ -14,7 +14,7 @@ import {
 	type layerschemadatabase,
 } from "@mailwoman/core/layers"
 import { CoverageBasis, supportsExclusion } from "@mailwoman/evidence"
-import { type LineStringPath, type ParsedGeometry, shortCellToInt, interiorCoverageCells } from "@mailwoman/spatial"
+import { shortCellToInt, interiorCoverageCells, squarePolygon } from "@mailwoman/spatial"
 import { DatabaseClient } from "@mailwoman/sqlite/client"
 import { cellToBoundary, latLngToCell } from "@sister.software/h3"
 import { describe, expect, it } from "vitest"
@@ -24,19 +24,7 @@ import { buildExclusionCoverage } from "#tools/pipeline/poi/exclusion-coverage"
 
 const RESOLUTION = 6
 
-function square(minLon: number, minLat: number, size: number): ParsedGeometry {
-	const ring: LineStringPath = [
-		[minLon, minLat],
-		[minLon + size, minLat],
-		[minLon + size, minLat + size],
-		[minLon, minLat + size],
-		[minLon, minLat],
-	]
-
-	return { type: "Polygon", coordinates: [ring] }
-}
-
-const REGION = square(2, 48.5, 1)
+const REGION = squarePolygon(2, 48.5, 1)
 
 /**
  * The center of the nth interior cell — a coordinate guaranteed to land inside the region's cell set.
@@ -120,7 +108,7 @@ describe("buildExclusionCoverage", () => {
 	it("refuses a region no cell fits inside", () => {
 		expect(() =>
 			buildExclusionCoverage({
-				geometry: square(2, 48.5, 0.001),
+				geometry: squarePolygon(2, 48.5, 0.001),
 				resolution: RESOLUTION,
 				subject: [],
 				reference: [],

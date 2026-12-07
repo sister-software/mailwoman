@@ -14,6 +14,7 @@ export type GeometryType =
 	| "Polygon"
 	| "MultiPolygon"
 	| "GeometryCollection"
+	| "Feature"
 	| "FeatureCollection"
 
 /**
@@ -27,6 +28,7 @@ export const GeometryType = {
 	Polygon: "Polygon",
 	MultiPolygon: "MultiPolygon",
 	GeometryCollection: "GeometryCollection",
+	Feature: "Feature",
 	FeatureCollection: "FeatureCollection",
 } as const satisfies { [K in GeometryType]: K }
 

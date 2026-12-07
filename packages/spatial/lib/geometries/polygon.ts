@@ -4,6 +4,7 @@
 import type { GeometryLiteral } from "#geometries/collection"
 import type { LineStringPath } from "#geometries/line-string"
 import type { GeoObjectLiteral } from "#objects"
+import type { Coordinates2D } from "#position"
 
 /**
  * An array of positions forming a closed shape, such as a country or a lake.
@@ -178,8 +179,10 @@ export function geometryContains(geometry: ParsedGeometry | null, lon: number, l
 
 /**
  * An axis-aligned rectangle as a closed ring, in GeoJSON `[lon, lat]` order and counter-clockwise.
+ *
+ * @public
  */
-export function rectangleRing(minLon: number, minLat: number, maxLon: number, maxLat: number): number[][] {
+export function rectangleRing(minLon: number, minLat: number, maxLon: number, maxLat: number): Coordinates2D[] {
 	return [
 		[minLon, minLat],
 		[maxLon, minLat],
@@ -191,8 +194,10 @@ export function rectangleRing(minLon: number, minLat: number, maxLon: number, ma
 
 /**
  * The same rectangle wound the other way — a hole, under the GeoJSON convention.
+ *
+ * @public
  */
-export function reversedRing(minLon: number, minLat: number, maxLon: number, maxLat: number): number[][] {
+export function reversedRing(minLon: number, minLat: number, maxLon: number, maxLat: number): Coordinates2D[] {
 	return [
 		[minLon, minLat],
 		[minLon, maxLat],

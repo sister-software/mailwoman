@@ -9,37 +9,23 @@
  */
 
 import {
-	type LineStringPath,
 	type ParsedGeometry,
-	type PolygonRings,
 	geometryBBox,
 	interiorCoverageCells,
 	interiorCoverageCellSet,
+	multiPolygon,
+	polygonFromRings,
 	regionCoverageCells,
 	geometryContains,
+	squarePolygon,
 } from "@mailwoman/spatial"
 import { cellToBoundary } from "@sister.software/h3"
 import { describe, expect, it } from "vitest"
 
 /**
- * A lon/lat square, counter-clockwise and closed.
- */
-function square(minLon: number, minLat: number, size: number): ParsedGeometry {
-	const ring: LineStringPath = [
-		[minLon, minLat],
-		[minLon + size, minLat],
-		[minLon + size, minLat + size],
-		[minLon, minLat + size],
-		[minLon, minLat],
-	]
-
-	return { type: "Polygon", coordinates: [ring] }
-}
-
-/**
  * One degree square over the Paris basin, large enough at res 6 to have a real interior.
  */
-const REGION = square(2, 48.5, 1)
+const REGION = squarePolygon(2, 48.5, 1)
 
 describe("regionCoverageCells", () => {
 	it("polyfills a polygon", () => {
@@ -47,16 +33,10 @@ describe("regionCoverageCells", () => {
 	})
 
 	it("polyfills every polygon of a MultiPolygon", () => {
-		const single = regionCoverageCells(square(2, 48.5, 0.3), 6)
+		const single = regionCoverageCells(squarePolygon(2, 48.5, 0.3), 6)
 
 		const multi = regionCoverageCells(
-			{
-				type: "MultiPolygon",
-				coordinates: [
-					(square(2, 48.5, 0.3) as { coordinates: PolygonRings }).coordinates,
-					(square(6, 48.5, 0.3) as { coordinates: PolygonRings }).coordinates,
-				],
-			},
+			multiPolygon([squarePolygon(2, 48.5, 0.3).coordinates, squarePolygon(6, 48.5, 0.3).coordinates]),
 			6
 		)
 
@@ -89,13 +69,13 @@ describe("interiorCoverageCells", () => {
 	})
 
 	it("is empty when the region is smaller than a cell", () => {
-		expect(interiorCoverageCells(square(2, 48.5, 0.001), 6)).toHaveLength(0)
+		expect(interiorCoverageCells(squarePolygon(2, 48.5, 0.001), 6)).toHaveLength(0)
 	})
 
 	it("keeps a hole out of the interior", () => {
-		const outer = (square(2, 48.5, 1) as { coordinates: PolygonRings }).coordinates[0]!
-		const hole = (square(2.4, 48.9, 0.2) as { coordinates: PolygonRings }).coordinates[0]!
-		const holed: ParsedGeometry = { type: "Polygon", coordinates: [outer, hole] }
+		const outer = squarePolygon(2, 48.5, 1).coordinates[0]!
+		const hole = squarePolygon(2.4, 48.9, 0.2).coordinates[0]!
+		const holed = polygonFromRings(outer, hole)
 		const solid = new Set(interiorCoverageCells(REGION, 6))
 		const punched = new Set(interiorCoverageCells(holed, 6))
 
@@ -121,13 +101,7 @@ describe("geometryBBox", () => {
 	})
 
 	it("spans every polygon of a MultiPolygon", () => {
-		const multi: ParsedGeometry = {
-			type: "MultiPolygon",
-			coordinates: [
-				(square(2, 48.5, 0.3) as { coordinates: PolygonRings }).coordinates,
-				(square(6, 50, 0.3) as { coordinates: PolygonRings }).coordinates,
-			],
-		}
+		const multi = multiPolygon([squarePolygon(2, 48.5, 0.3).coordinates, squarePolygon(6, 50, 0.3).coordinates])
 
 		expect(geometryBBox(multi)).toEqual({ minLon: 2, minLat: 48.5, maxLon: 6.3, maxLat: 50.3 })
 	})

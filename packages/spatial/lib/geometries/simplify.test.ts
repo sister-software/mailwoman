@@ -3,7 +3,8 @@
 
 import { describe, expect, it } from "vitest"
 
-import { simplifyAreaGeometry } from "#geometries/simplify"
+import { multiPolygon, regularPolygonRing, squarePolygon } from "#geometries/shapes"
+import { asAreaGeometry, fitAreaGeometry, isAreaGeometry, simplifyAreaGeometry } from "#geometries/simplify"
 
 const square: [number, number][] = [
 	[0, 0],
@@ -84,5 +85,38 @@ describe("simplifyAreaGeometry", () => {
 		) as { coordinates: number[][][][] }
 
 		expect(out.coordinates[0]![0]![0]).toEqual([0.12346, 0])
+	})
+})
+
+describe("asAreaGeometry and fitAreaGeometry", () => {
+	it("extracts areal geometries and returns null for points or null", () => {
+		const sq = squarePolygon(0, 0, 2)
+
+		expect(isAreaGeometry(sq)).toBe(true)
+		expect(asAreaGeometry(sq)).toBe(sq)
+		expect(asAreaGeometry({ type: "Point", coordinates: [0, 0] })).toBeNull()
+		expect(asAreaGeometry(null)).toBeNull()
+	})
+
+	it("coarsens a dense ring and trims small multipolygon parts to fit maxBytes", () => {
+		const dense = { type: "Polygon" as const, coordinates: [regularPolygonRing(0, 0, 20, 10_000)] }
+		const fitted = fitAreaGeometry(dense, { tolerance: 0.00001, maxBytes: 5000 })
+
+		expect(fitted.coarsened).toBe(true)
+		expect(fitted.bytes).toBeLessThanOrEqual(5000)
+
+		const islets = Array.from({ length: 300 }, (_, i) => squarePolygon(i * 0.01, 10, 0.001).coordinates)
+		const mainland = squarePolygon(0, 0, 8).coordinates
+
+		const trimmed = fitAreaGeometry(multiPolygon([...islets, mainland]), {
+			tolerance: 0.001,
+			maxTolerance: 0.05,
+			maxBytes: 1000,
+		})
+
+		expect(trimmed.coarsened).toBe(true)
+		expect(trimmed.bytes).toBeLessThanOrEqual(1000)
+		expect(trimmed.geometry.type).toBe("MultiPolygon")
+		expect((trimmed.geometry as { coordinates: number[][][][] }).coordinates[0]![0]).toContainEqual([8, 8])
 	})
 })

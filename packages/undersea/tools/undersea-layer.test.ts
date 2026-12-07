@@ -1,19 +1,15 @@
 // SPDX-FileCopyrightText: Teffen Ellis and Mailwoman contributors
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
+import { createFeature } from "@mailwoman/spatial/feature"
+import { polygonFromRings } from "@mailwoman/spatial/geometries/shapes"
 import { describe, expect, test } from "vitest"
 
 import type { UnderseaSourceFeature } from "#sdk/download"
 import { reduceUnderseaRecord } from "#tools/undersea-layer"
 
-const source = (
-	geometry: UnderseaSourceFeature["geometry"],
-	name: string | null = "Mariana"
-): UnderseaSourceFeature => ({
-	type: "Feature",
-	geometry,
-	properties: { NAME: name, TYPE: "Trench", FEATURE_ID: 7, OBJECTID: 1 },
-})
+const source = (geometry: UnderseaSourceFeature["geometry"], name: string | null = "Mariana"): UnderseaSourceFeature =>
+	createFeature(geometry, { NAME: name, TYPE: "Trench", FEATURE_ID: 7, OBJECTID: 1 })
 
 describe("reduceUnderseaRecord", () => {
 	test("keeps the longest part of a multi-part line and labels it at its middle vertex", () => {
@@ -64,7 +60,7 @@ describe("reduceUnderseaRecord", () => {
 			[0, 0],
 		]
 
-		const reduced = reduceUnderseaRecord(source({ type: "Polygon", coordinates: [ring] }), "polygon")
+		const reduced = reduceUnderseaRecord(source(polygonFromRings(ring)), "polygon")
 		const [lon, lat] = reduced!.labelPoint
 
 		expect(lat).toBe(2)

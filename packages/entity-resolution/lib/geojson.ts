@@ -11,7 +11,13 @@
  */
 
 import { formatPersonName } from "@mailwoman/record/name"
-import type { GeoFeature, GeoFeatureCollection, PointLiteral } from "@mailwoman/spatial"
+import {
+	createFeature,
+	createFeatureCollection,
+	type GeoFeature,
+	type GeoFeatureCollection,
+	type PointLiteral,
+} from "@mailwoman/spatial"
 
 import type { EntityGeoData, ResolvedEntity, SourceRecord } from "#types"
 
@@ -35,13 +41,12 @@ export function toFeature(
 ): GeoFeature<PointLiteral, EntityGeoData> {
 	const rep = entity.representative
 
-	return {
-		type: "Feature",
-		geometry: {
+	return createFeature<PointLiteral, EntityGeoData>(
+		{
 			type: "Point",
 			coordinates: [entity.coordinate!.longitude, entity.coordinate!.latitude],
 		},
-		properties: {
+		{
 			entityID: entity.id,
 			recordCount: entity.records.length,
 			cohesion: entity.cohesion,
@@ -55,8 +60,8 @@ export function toFeature(
 			geocodeTier: rep.address?.geocode?.tier ?? null,
 			bucket: null,
 			...extra,
-		},
-	}
+		}
+	)
 }
 
 /**
@@ -65,8 +70,5 @@ export function toFeature(
  * Entities with no resolved coordinate are skipped.
  */
 export function toGeoJSON(entities: readonly ResolvedEntity[]): GeoFeatureCollection<PointLiteral, EntityGeoData> {
-	return {
-		type: "FeatureCollection",
-		features: entities.filter((entity) => entity.coordinate).map((entity) => toFeature(entity)),
-	}
+	return createFeatureCollection(entities.filter((entity) => entity.coordinate).map((entity) => toFeature(entity)))
 }

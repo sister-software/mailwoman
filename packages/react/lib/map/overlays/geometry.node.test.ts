@@ -1,6 +1,7 @@
 // SPDX-FileCopyrightText: Teffen Ellis and Mailwoman contributors
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
+import { multiPolygon, squarePolygon, trianglePolygon } from "@mailwoman/spatial/geometries/shapes"
 import { expect, test } from "vitest"
 
 import {
@@ -57,44 +58,16 @@ test("radiusCircleGeometry floors a sub-visible radius to ~8 m so a 10 m situs c
 })
 
 test("geomBounds walks a single-ring Polygon", () => {
-	const geom: PlaceGeometry = {
-		type: "Polygon",
-		coordinates: [
-			[
-				[-74, 40],
-				[-73, 40],
-				[-73, 41],
-				[-74, 41],
-				[-74, 40],
-			],
-		],
-	}
+	const geom: PlaceGeometry = squarePolygon(-74, 40, 1)
 
 	expect(geomBounds(geom)).toEqual({ minLon: -74, minLat: 40, maxLon: -73, maxLat: 41 })
 })
 
 test("geomBounds walks every part of a MultiPolygon", () => {
-	const geom: PlaceGeometry = {
-		type: "MultiPolygon",
-		coordinates: [
-			[
-				[
-					[0, 0],
-					[1, 0],
-					[1, 1],
-					[0, 0],
-				],
-			],
-			[
-				[
-					[10, 10],
-					[12, 10],
-					[12, 13],
-					[10, 10],
-				],
-			],
-		],
-	}
+	const geom: PlaceGeometry = multiPolygon([
+		trianglePolygon([0, 0], [1, 0], [1, 1]).coordinates,
+		trianglePolygon([10, 10], [12, 10], [12, 13]).coordinates,
+	])
 
 	expect(geomBounds(geom)).toEqual({ minLon: 0, minLat: 0, maxLon: 12, maxLat: 13 })
 })

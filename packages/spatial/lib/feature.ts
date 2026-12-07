@@ -49,7 +49,7 @@ export type ExtractPropertiesType<T> = T extends GeoFeature<any, infer P> ? P : 
 /**
  * A collection of feature objects.
  */
-export interface GeoFeatureCollection<G = GeometryLiteral, P extends Record<string, any> | null = Record<string, any>> {
+export interface GeoFeatureCollection<G = GeometryLiteral, P extends object | null = Record<string, any>> {
 	/**
 	 * Declares the type of GeoJSON object as a `FeatureCollection`.
 	 */
@@ -59,6 +59,36 @@ export interface GeoFeatureCollection<G = GeometryLiteral, P extends Record<stri
 	 * An array of feature objects.
 	 */
 	features: GeoFeature<G, P>[]
+}
+
+/**
+ * Wraps a GeoJSON geometry and properties object into a {@linkcode GeoFeature}.
+ *
+ * @public
+ */
+export function createFeature<G = GeometryLiteral, P extends object | null = Record<string, unknown>>(
+	geometry: G,
+	properties: P
+): GeoFeature<G, P> {
+	return {
+		type: "Feature",
+		geometry,
+		properties,
+	}
+}
+
+/**
+ * Wraps an array of {@linkcode GeoFeature} items into a {@linkcode GeoFeatureCollection}.
+ *
+ * @public
+ */
+export function createFeatureCollection<G = GeometryLiteral, P extends object | null = Record<string, unknown>>(
+	features: GeoFeature<G, P>[]
+): GeoFeatureCollection<G, P> {
+	return {
+		type: "FeatureCollection",
+		features,
+	}
 }
 
 /**

@@ -7,24 +7,36 @@
  *   Each feature holds an active country or dependency polygon in `CountryISO2`.
  *   Sentinel codes such as `XX`, `XN`, `XS`, and `UN` are excluded.
  *
- *   Features sort by ascending cosine-weighted polygon area.
+ *   Features sort by ascending spherical polygon area.
  *   Enclaves and microstates therefore precede their enclosing neighbors.
  */
 
-import { CountryISO2 } from "@mailwoman/codex/country/codes"
 import { wofReposPath } from "@mailwoman/core/data-root"
 import { readLocalTextFile } from "@mailwoman/core/fs/readers"
 import { pathExists } from "@mailwoman/core/fs/readers/stat"
 import { writeLocalJSONFileAtomically } from "@mailwoman/core/fs/writers"
-import { parseJSONStrict, stringifyJSON } from "@mailwoman/core/values/json"
-import { simplifyAreaGeometry, type AreaGeometry } from "@mailwoman/spatial/geometries/simplify"
+import { parseJSONStrict } from "@mailwoman/core/values/json"
+import {
+	createFeature,
+	createFeatureCollection,
+	type GeoFeature,
+	type GeoFeatureCollection,
+} from "@mailwoman/spatial/feature"
+import { polygonAreaM2 } from "@mailwoman/spatial/geometries/ring-blob"
+import { asAreaGeometry, fitAreaGeometry, type AreaGeometry } from "@mailwoman/spatial/geometries/simplify"
 import { PathBuilder, type PathBuilderLike } from "path-ts"
 import { parallelMap } from "spliterator"
 import { Globerator } from "spliterator/node/fs"
 
 import { repositoryPatterns } from "#tools/pipeline/admin/polygons"
-import type { WOFFeature } from "#whosonfirst"
-import { isEDTFDate } from "#whosonfirst/edtf"
+import {
+	isActiveWOFRecord,
+	VALID_COUNTRY_ISO2_CODES,
+	WOF_COUNTRY_LEVEL_PLACETYPES,
+	wofOwnCountryCode,
+	wofRepoName,
+	type WOFFeature,
+} from "#whosonfirst"
 import { openWOFRecordStoreReader, wofRecordStorePathFor } from "#whosonfirst/record-store"
 
 /**
@@ -43,41 +55,24 @@ export const DEFAULT_MAX_BORDER_BYTES = 120_000
 const MAX_BORDER_TOLERANCE_DEGREES = 0.05
 
 /**
- * Fewest positions a closed GeoJSON linear ring holds (three distinct vertices plus closing vertex).
+ * Properties stored on each `borders.json` GeoJSON feature, matching `CountryCoder::from_geojson`.
  */
-const MIN_CLOSED_RING_VERTICES = 4
-
-/**
- * Valid uppercase ISO 3166-1 alpha-2 codes from `@mailwoman/codex/country/codes`.
- */
-const VALID_ISO2_CODES: ReadonlySet<string> = new Set(Object.values(CountryISO2))
-
-/**
- * Who's On First placetypes that define sovereign countries and ISO-coded territories.
- */
-const BORDER_PLACETYPES: ReadonlySet<string> = new Set(["country", "dependency"])
-
-/**
- * One GeoJSON feature in the generated `borders.json`, matching `CountryCoder::from_geojson`.
- */
-export interface HRTBorderFeature {
-	type: "Feature"
-	properties: {
-		iso1A2: string
-		country: string
-		nameEn: string
-		wofID: number
-	}
-	geometry: AreaGeometry
+export interface HRTBorderProperties {
+	iso1A2: string
+	country: string
+	nameEn: string
+	wofID: number
 }
+
+/**
+ * One GeoJSON feature in the generated `borders.json`.
+ */
+export type HRTBorderFeature = GeoFeature<AreaGeometry, HRTBorderProperties>
 
 /**
  * GeoJSON FeatureCollection written to `borders.json`.
  */
-export interface HRTBordersGeoJSON {
-	type: "FeatureCollection"
-	features: HRTBorderFeature[]
-}
+export type HRTBordersGeoJSON = GeoFeatureCollection<AreaGeometry, HRTBorderProperties>
 
 /**
  * Options for {@link buildHRTBorders}.
@@ -150,137 +145,10 @@ interface BorderCandidate {
 	nameEn: string
 	wofID: number
 	placetype: "country" | "dependency"
-	area: number
+	areaM2: number
 	geometry: AreaGeometry
 	coarsened: boolean
 	bytes: number
-}
-
-/**
- * Signed area of a closed ring in square degrees via the shoelace formula.
- */
-function ringAreaDegrees(ring: readonly (readonly [number, number, ...number[]])[]): number {
-	let sum = 0
-
-	for (let i = 0; i < ring.length - 1; i++) {
-		const [x1, y1] = ring[i]!
-		const [x2, y2] = ring[i + 1]!
-
-		sum += x1 * y2 - x2 * y1
-	}
-
-	return Math.abs(sum) / 2
-}
-
-/**
- * Mean latitude in degrees of a closed ring's vertices.
- */
-function ringMeanLatitude(ring: readonly (readonly [number, number, ...number[]])[]): number {
-	if (ring.length <= 1) return 0
-
-	let sum = 0
-	const count = ring.length - 1
-
-	for (let i = 0; i < count; i++) {
-		sum += ring[i]![1]
-	}
-
-	return sum / count
-}
-
-/**
- * Cosine-weighted polygon area in square-degree-equivalents, accounting for holes and latitude compression.
- */
-export function borderPolygonArea(geometry: AreaGeometry): number {
-	const polygons = geometry.type === "Polygon" ? [geometry.coordinates] : geometry.coordinates
-	let total = 0
-
-	for (const polygon of polygons) {
-		const exterior = polygon[0]
-
-		if (!exterior || exterior.length < MIN_CLOSED_RING_VERTICES) continue
-
-		const cosLat = Math.max(0.01, Math.cos((ringMeanLatitude(exterior) * Math.PI) / 180))
-		let net = ringAreaDegrees(exterior)
-
-		for (let i = 1; i < polygon.length; i++) {
-			net -= ringAreaDegrees(polygon[i]!)
-		}
-
-		total += Math.max(0, net) * cosLat
-	}
-
-	return total
-}
-
-function normalizeISO2(value: unknown): string | null {
-	if (typeof value !== "string") return null
-
-	const upper = value.trim().toUpperCase()
-
-	return VALID_ISO2_CODES.has(upper) ? upper : null
-}
-
-function extractAreaGeometry(feature: WOFFeature): AreaGeometry | null {
-	const { geometry } = feature
-
-	return geometry?.type === "Polygon" || geometry?.type === "MultiPolygon" ? (geometry as AreaGeometry) : null
-}
-
-function keepLargestBorderPolygons(
-	geometry: AreaGeometry,
-	maxFeatureBytes: number
-): { geometry: AreaGeometry; bytes: number } {
-	if (geometry.type !== "MultiPolygon") {
-		return { geometry, bytes: stringifyJSON(geometry).length }
-	}
-
-	const largestFirst = geometry.coordinates
-		.map((polygon) => ({
-			polygon,
-			area: borderPolygonArea({ type: "Polygon", coordinates: polygon }),
-		}))
-		.toSorted((a, b) => b.area - a.area)
-
-	const kept: typeof geometry.coordinates = []
-	let bytes = stringifyJSON({ type: "MultiPolygon", coordinates: [] }).length
-
-	for (const { polygon } of largestFirst) {
-		const partBytes = stringifyJSON(polygon).length + 1
-
-		if (bytes + partBytes > maxFeatureBytes && kept.length) break
-
-		kept.push(polygon)
-		bytes += partBytes
-	}
-
-	const trimmed: AreaGeometry = { type: "MultiPolygon", coordinates: kept }
-
-	return { geometry: trimmed, bytes: stringifyJSON(trimmed).length }
-}
-
-function fitBorderGeometry(
-	area: AreaGeometry,
-	tolerance: number,
-	maxFeatureBytes: number
-): { geometry: AreaGeometry; bytes: number; coarsened: boolean } {
-	let current = tolerance
-	let simplified = simplifyAreaGeometry(area, current)
-	let bytes = stringifyJSON(simplified).length
-
-	while (bytes > maxFeatureBytes && current < MAX_BORDER_TOLERANCE_DEGREES) {
-		current = Math.min(current * 2, MAX_BORDER_TOLERANCE_DEGREES)
-		simplified = simplifyAreaGeometry(area, current)
-		bytes = stringifyJSON(simplified).length
-	}
-
-	if (bytes > maxFeatureBytes && simplified.type === "MultiPolygon") {
-		const trimmed = keepLargestBorderPolygons(simplified, maxFeatureBytes)
-
-		return { geometry: trimmed.geometry, bytes: trimmed.bytes, coarsened: true }
-	}
-
-	return { geometry: simplified, bytes, coarsened: current !== tolerance }
 }
 
 /**
@@ -305,9 +173,7 @@ async function collectBorderGeoJSONPaths(
 
 		using db = openWOFRecordStoreReader(storePath)
 
-		const repoSet = options.countries?.length
-			? new Set(options.countries.map((cc) => `whosonfirst-data-admin-${cc.toLowerCase()}`))
-			: null
+		const repoSet = options.countries?.length ? new Set(options.countries.map((cc) => wofRepoName("admin", cc))) : null
 
 		const rows = db
 			.prepare("SELECT repo, path FROM wof_record WHERE placetype IN ('country', 'dependency') ORDER BY id")
@@ -337,38 +203,9 @@ async function collectBorderGeoJSONPaths(
 }
 
 /**
- * Resolves the ISO 3166-1 alpha-2 code a WOF country or dependency record speaks for.
- *
- * Dependencies store their parent in `wof:country` and own code in `iso:country`.
- * Dependencies without an assigned `iso:country` are skipped.
- */
-function resolveBorderISO2(
-	properties: NonNullable<WOFFeature["properties"]>,
-	placetype: "country" | "dependency"
-): string | null {
-	if (placetype === "dependency") {
-		return normalizeISO2(properties["iso:country"])
-	}
-
-	return normalizeISO2(properties["iso:country"]) ?? normalizeISO2(properties["wof:country"])
-}
-
-function isActiveRecord(properties: NonNullable<WOFFeature["properties"]>): boolean {
-	if (properties["mz:is_current"] === 0) return false
-
-	if (properties["wof:superseded_by"]?.length) return false
-
-	if (isEDTFDate(properties["edtf:deprecated"])) return false
-
-	if (isEDTFDate(properties["edtf:cessation"])) return false
-
-	return true
-}
-
-/**
  * Picks the preferred record when two active WOF files resolve to one ISO code.
  *
- * A `country` record outranks a `dependency`, and larger polygon area breaks ties.
+ * A `country` record outranks a `dependency`, and larger spherical polygon area breaks ties.
  */
 function preferredCandidate(existing: BorderCandidate | undefined, incoming: BorderCandidate): BorderCandidate {
 	if (!existing) return incoming
@@ -377,8 +214,8 @@ function preferredCandidate(existing: BorderCandidate | undefined, incoming: Bor
 		return incoming.placetype === "country" ? incoming : existing
 	}
 
-	if (incoming.area !== existing.area) {
-		return incoming.area > existing.area ? incoming : existing
+	if (incoming.areaM2 !== existing.areaM2) {
+		return incoming.areaM2 > existing.areaM2 ? incoming : existing
 	}
 
 	return incoming.wofID < existing.wofID ? incoming : existing
@@ -442,16 +279,16 @@ export async function buildHRTBorders(options: BuildHRTBordersOptions): Promise<
 
 		const placetype = String(properties["wof:placetype"] ?? "")
 
-		if (!BORDER_PLACETYPES.has(placetype)) continue
+		if (!WOF_COUNTRY_LEVEL_PLACETYPES.has(placetype)) continue
 
-		if (!isActiveRecord(properties)) {
+		if (!isActiveWOFRecord(properties)) {
 			skippedInactive++
 
 			continue
 		}
 
 		const typedPlacetype = placetype as "country" | "dependency"
-		const iso1A2 = resolveBorderISO2(properties, typedPlacetype)
+		const iso1A2 = wofOwnCountryCode(properties, { placetype: typedPlacetype, validISO2Only: true })
 
 		if (!iso1A2) {
 			skippedInvalidCode++
@@ -459,7 +296,7 @@ export async function buildHRTBorders(options: BuildHRTBordersOptions): Promise<
 			continue
 		}
 
-		const rawArea = extractAreaGeometry(feature)
+		const rawArea = asAreaGeometry(feature.geometry)
 
 		if (!rawArea) {
 			skippedPointOnly++
@@ -467,8 +304,14 @@ export async function buildHRTBorders(options: BuildHRTBordersOptions): Promise<
 			continue
 		}
 
-		const area = borderPolygonArea(rawArea)
-		const fitted = fitBorderGeometry(rawArea, tolerance, maxFeatureBytes)
+		const areaM2 = polygonAreaM2(rawArea)
+
+		const fitted = fitAreaGeometry(rawArea, {
+			tolerance,
+			maxTolerance: MAX_BORDER_TOLERANCE_DEGREES,
+			maxBytes: maxFeatureBytes,
+		})
+
 		const wofID = Number(properties["wof:id"] ?? feature.id)
 		const nameEn = String(properties["wof:name"] ?? iso1A2)
 
@@ -477,7 +320,7 @@ export async function buildHRTBorders(options: BuildHRTBordersOptions): Promise<
 			nameEn,
 			wofID,
 			placetype: typedPlacetype,
-			area,
+			areaM2,
 			geometry: fitted.geometry,
 			coarsened: fitted.coarsened,
 			bytes: fitted.bytes,
@@ -486,21 +329,18 @@ export async function buildHRTBorders(options: BuildHRTBordersOptions): Promise<
 		byISO.set(iso1A2, preferredCandidate(byISO.get(iso1A2), candidate))
 	}
 
-	const ordered = [...byISO.values()].toSorted((a, b) => a.area - b.area || a.iso1A2.localeCompare(b.iso1A2))
+	const ordered = [...byISO.values()].toSorted((a, b) => a.areaM2 - b.areaM2 || a.iso1A2.localeCompare(b.iso1A2))
 
-	const collection: HRTBordersGeoJSON = {
-		type: "FeatureCollection",
-		features: ordered.map((entry) => ({
-			type: "Feature",
-			properties: {
+	const collection: HRTBordersGeoJSON = createFeatureCollection(
+		ordered.map((entry) =>
+			createFeature(entry.geometry, {
 				iso1A2: entry.iso1A2,
 				country: entry.iso1A2,
 				nameEn: entry.nameEn,
 				wofID: entry.wofID,
-			},
-			geometry: entry.geometry,
-		})),
-	}
+			})
+		)
+	)
 
 	await writeLocalJSONFileAtomically(collection, out)
 
@@ -508,8 +348,8 @@ export async function buildHRTBorders(options: BuildHRTBordersOptions): Promise<
 	const emittedSet = new Set(isoCodes)
 
 	const targetISO = options.countries?.length
-		? options.countries.map((cc) => cc.toUpperCase()).filter((cc) => VALID_ISO2_CODES.has(cc))
-		: [...VALID_ISO2_CODES]
+		? options.countries.map((cc) => cc.toUpperCase()).filter((cc) => VALID_COUNTRY_ISO2_CODES.has(cc))
+		: [...VALID_COUNTRY_ISO2_CODES]
 
 	const missingISOCodes = targetISO.filter((code) => !emittedSet.has(code)).toSorted()
 	const coarsened = ordered.filter((entry) => entry.coarsened).length

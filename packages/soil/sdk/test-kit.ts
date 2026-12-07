@@ -3,7 +3,7 @@
 
 // The exterior and hole ring builders live in `@mailwoman/spatial`; a second copy
 // is a second place for a hole to stop being one.
-import { rectangleRing } from "@mailwoman/spatial"
+import { rectanglePolygon, rectangleRing } from "@mailwoman/spatial"
 
 import type { SoilComponentTable, SoilMapUnitTable } from "#schema"
 import type { SoilDelineation, SoilFeatureSource } from "#sdk/ingest"
@@ -181,12 +181,7 @@ export function fixtureDelineations(areaSymbol = "XX001"): SoilDelineation[] {
 export function fixtureOutline(margin = 0.75): { type: "Polygon"; coordinates: number[][][] } {
 	const { lat, lon } = FIXTURE_ORIGIN
 
-	return {
-		type: "Polygon",
-		coordinates: [
-			rectangleRing(lon - margin, lat - margin, lon + 5 * FIXTURE_SIDE + margin, lat + FIXTURE_SIDE + margin),
-		],
-	}
+	return rectanglePolygon(lon - margin, lat - margin, lon + 5 * FIXTURE_SIDE + margin, lat + FIXTURE_SIDE + margin)
 }
 
 /**

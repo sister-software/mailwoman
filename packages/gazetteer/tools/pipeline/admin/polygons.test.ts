@@ -7,23 +7,13 @@ import { parseJSONStrict, stringifyJSON } from "@mailwoman/core/values/json"
 import type { CandidateDatabase } from "@mailwoman/resolver-wof-sqlite/candidate/schema"
 import type { WOFDatabase } from "@mailwoman/resolver-wof-sqlite/schema"
 import type { PolygonDatabase } from "@mailwoman/resolver-wof-sqlite/schema/polygon"
+import { multiPolygon, regularPolygon, squarePolygon } from "@mailwoman/spatial/geometries/shapes"
 import { DatabaseClient } from "@mailwoman/sqlite/client"
 import { describe, expect, it } from "vitest"
 
 import { buildPolygonsDatabase } from "#tools/pipeline/admin/polygons"
 
-const SQUARE = {
-	type: "Polygon",
-	coordinates: [
-		[
-			[0, 0],
-			[1, 0],
-			[1, 1],
-			[0, 1],
-			[0, 0],
-		],
-	],
-}
+const SQUARE = squarePolygon(0, 0, 1)
 
 const record = (id: number, geometry: unknown, properties: Record<string, unknown> = {}) =>
 	stringifyJSON({ id, type: "Feature", geometry, properties: { "wof:id": id, ...properties } })
@@ -109,19 +99,10 @@ describe("buildPolygonsDatabase", () => {
 
 	it("coarsens a boundary until it fits the size limit, and counts it", async () => {
 		await using directory = await temporaryDirectory("polygons-")
-		const ring: number[][] = []
 
 		// A circle of 40,000 positions serializes well past the limit at a tolerance that keeps them.
-		for (let step = 0; step < 40_000; step++) {
-			const angle = (step / 40_000) * 2 * Math.PI
-
-			ring.push([50 * Math.cos(angle), 50 * Math.sin(angle)])
-		}
-
-		ring.push(ring[0]!)
-
 		await writeLocalTextFile(
-			record(1, { type: "Polygon", coordinates: [ring] }),
+			record(1, regularPolygon(0, 0, 50, 40_000)),
 			directory.path("repos", "whosonfirst-data-admin-ru", "data", "1.geojson")
 		)
 
@@ -168,21 +149,11 @@ describe("buildPolygonsDatabase", () => {
 	it("drops an archipelago's smallest parts when simplifying cannot reach the limit, keeping the largest", async () => {
 		await using directory = await temporaryDirectory("polygons-")
 
-		const square = (x: number, y: number, size: number) => [
-			[
-				[x, y],
-				[x + size, y],
-				[x + size, y + size],
-				[x, y + size],
-				[x, y],
-			],
-		]
-
-		const islets = Array.from({ length: 20_000 }, (_, index) => square(index * 0.01, 10, 0.001))
-		const mainland = square(0, 0, 8)
+		const islets = Array.from({ length: 20_000 }, (_, index) => squarePolygon(index * 0.01, 10, 0.001).coordinates)
+		const mainland = squarePolygon(0, 0, 8).coordinates
 
 		await writeLocalTextFile(
-			record(1, { type: "MultiPolygon", coordinates: [...islets, mainland] }),
+			record(1, multiPolygon([...islets, mainland])),
 			directory.path("repos", "whosonfirst-data-admin-id", "data", "1.geojson")
 		)
 

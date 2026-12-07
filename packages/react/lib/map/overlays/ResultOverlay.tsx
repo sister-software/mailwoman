@@ -1,6 +1,7 @@
 // SPDX-FileCopyrightText: Teffen Ellis and Mailwoman contributors
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
+import { createFeature, createFeatureCollection } from "@mailwoman/spatial/feature"
 import { Tokens } from "@sister.software/theme"
 import type { ReactNode } from "react"
 import { Layer, Source } from "react-map-gl/maplibre"
@@ -57,10 +58,7 @@ export function ResultOverlay({
 }: ResultOverlayProps): ReactNode {
 	if (!outline) return null
 
-	const data = {
-		type: "FeatureCollection" as const,
-		features: [{ type: "Feature" as const, geometry: outline, properties: {} }],
-	}
+	const data = createFeatureCollection([createFeature(outline, {})])
 
 	return (
 		<Source id={id} type="geojson" data={data}>

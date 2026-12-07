@@ -1,27 +1,14 @@
 // SPDX-FileCopyrightText: Teffen Ellis and Mailwoman contributors
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
-import type { ParsedGeometry } from "@mailwoman/spatial"
+import { squarePolygon } from "@mailwoman/spatial"
 import { describe, expect, it } from "vitest"
 
 import { createAdminAreaLookup } from "#sdk/admin-area-lookup"
 import type { OSMAdminArea } from "#sdk/extract/boundary"
 
 function square(name: string, minLon: number, minLat: number, size: number): OSMAdminArea {
-	const geometry = {
-		type: "Polygon",
-		coordinates: [
-			[
-				[minLon, minLat],
-				[minLon + size, minLat],
-				[minLon + size, minLat + size],
-				[minLon, minLat + size],
-				[minLon, minLat],
-			],
-		],
-	} as ParsedGeometry
-
-	return { name, adminLevel: "9", osmID: name, geometry }
+	return { name, adminLevel: "9", osmID: name, geometry: squarePolygon(minLon, minLat, size) }
 }
 
 describe("createAdminAreaLookup", () => {

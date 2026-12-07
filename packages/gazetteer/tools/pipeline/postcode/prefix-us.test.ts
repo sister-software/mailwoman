@@ -11,6 +11,7 @@ import { temporaryDirectory, type TemporaryDirectory } from "@mailwoman/core/fs/
 import { stringifyJSON } from "@mailwoman/core/values/json"
 import type { WOFDatabase } from "@mailwoman/resolver-wof-sqlite/schema"
 import type { PolygonDatabase } from "@mailwoman/resolver-wof-sqlite/schema/polygon"
+import { squarePolygon } from "@mailwoman/spatial/geometries/shapes"
 import { DatabaseClient } from "@mailwoman/sqlite/client"
 import { afterAll, beforeAll, describe, expect, it } from "vitest"
 
@@ -27,19 +28,7 @@ const BETA_ID = 9_800_000_000_001
 /**
  * Two unit squares, side by side. `alpha` spans lon [0,2), `beta` spans lon [2,4), both lat [0,2).
  */
-const square = (minLon: number): string =>
-	stringifyJSON({
-		type: "Polygon",
-		coordinates: [
-			[
-				[minLon, 0],
-				[minLon + 2, 0],
-				[minLon + 2, 2],
-				[minLon, 2],
-				[minLon, 0],
-			],
-		],
-	})
+const square = (minLon: number): string => stringifyJSON(squarePolygon(minLon, 0, 2))
 
 let dir: TemporaryDirectory
 let built: ReturnType<typeof buildPostcodePrefixIndex>

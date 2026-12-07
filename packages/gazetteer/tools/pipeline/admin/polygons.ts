@@ -11,19 +11,19 @@
 
 import { wofReposPath } from "@mailwoman/core/data-root"
 import { readLocalTextFile } from "@mailwoman/core/fs/readers"
-import { parseJSONStrict, stringifyJSON } from "@mailwoman/core/values/json"
+import { parseJSONStrict } from "@mailwoman/core/values/json"
 import type { CandidateDatabase } from "@mailwoman/resolver-wof-sqlite/candidate/schema"
 import { wofDatabasePath } from "@mailwoman/resolver-wof-sqlite/paths"
 import type { WOFDatabase } from "@mailwoman/resolver-wof-sqlite/schema"
 import { createPolygonsTable, type PolygonDatabase } from "@mailwoman/resolver-wof-sqlite/schema/polygon"
-import { simplifyAreaGeometry, type AreaGeometry } from "@mailwoman/spatial/geometries/simplify"
+import { asAreaGeometry, fitAreaGeometry, type AreaGeometry } from "@mailwoman/spatial/geometries/simplify"
 import { DatabaseClient } from "@mailwoman/sqlite/client"
 import { buildSealedArtifact } from "@mailwoman/sqlite/sealed/build"
 import { PathBuilder, type PathBuilderLike } from "path-ts"
 import { parallelMap } from "spliterator"
 import { Globerator } from "spliterator/node/fs"
 
-import type { WOFFeature } from "#whosonfirst"
+import { WOF_COUNTRY_LEVEL_PLACETYPES, wofOwnCountryCode, type WOFFeature } from "#whosonfirst"
 import { isEDTFDate } from "#whosonfirst/edtf"
 
 export interface BuildPolygonsOptions {
@@ -107,81 +107,17 @@ const MAX_GEOMETRY_BYTES = 200_000
 const MAX_TOLERANCE_DEGREES = 0.5
 
 /**
- * The record placetypes that speak for a whole country code.
- * Who's On First files Puerto Rico as a dependency.
- */
-const COUNTRY_LEVEL_PLACETYPES: ReadonlySet<string> = new Set(["country", "dependency"])
-
-/**
- * The record's boundary, when its geometry holds an area.
- */
-function areaOf(feature: WOFFeature): AreaGeometry | null {
-	const { geometry } = feature
-
-	return geometry?.type === "Polygon" || geometry?.type === "MultiPolygon" ? (geometry as AreaGeometry) : null
-}
-
-/**
  * Serializes a boundary at the build's tolerance, doubling the tolerance
  * while the result exceeds the size limit.
  */
 export function fitGeometry(area: AreaGeometry, tolerance: number): { geom: string; coarsened: boolean } {
-	let current = tolerance
-	let geom = stringifyJSON(simplifyAreaGeometry(area, current))
+	const fitted = fitAreaGeometry(area, {
+		tolerance,
+		maxTolerance: MAX_TOLERANCE_DEGREES,
+		maxBytes: MAX_GEOMETRY_BYTES,
+	})
 
-	while (geom.length > MAX_GEOMETRY_BYTES && current < MAX_TOLERANCE_DEGREES) {
-		current *= 2
-		geom = stringifyJSON(simplifyAreaGeometry(area, current))
-	}
-
-	if (geom.length > MAX_GEOMETRY_BYTES && area.type === "MultiPolygon") {
-		geom = stringifyJSON(keepLargestPolygons(simplifyAreaGeometry(area, current)))
-	}
-
-	return { geom, coarsened: current !== tolerance }
-}
-
-/**
- * Returns the width plus the height of a polygon's outer ring, in degrees.
- */
-function polygonSpan(polygon: number[][][]): number {
-	let [minLon, minLat, maxLon, maxLat] = [Infinity, Infinity, -Infinity, -Infinity]
-
-	for (const [lon, lat] of polygon[0]!) {
-		minLon = Math.min(minLon, lon!)
-		maxLon = Math.max(maxLon, lon!)
-		minLat = Math.min(minLat, lat!)
-		maxLat = Math.max(maxLat, lat!)
-	}
-
-	return maxLon - minLon + maxLat - minLat
-}
-
-/**
- * Drops a multipolygon's smallest parts until the rest fit the size limit.
- *
- * Each ring keeps at least four positions at any tolerance, so an archipelago of
- * thousands of islets stays too large at the coarsest tolerance.
- */
-function keepLargestPolygons(geometry: AreaGeometry): AreaGeometry {
-	if (geometry.type !== "MultiPolygon") return geometry
-
-	const largestFirst = (geometry.coordinates as number[][][][])
-		.map((polygon) => ({ polygon, span: polygonSpan(polygon) }))
-		.toSorted((a, b) => b.span - a.span)
-
-	const kept: number[][][][] = []
-	let bytes = stringifyJSON({ ...geometry, coordinates: [] }).length
-
-	for (const { polygon } of largestFirst) {
-		bytes += stringifyJSON(polygon).length + 1
-
-		if (bytes > MAX_GEOMETRY_BYTES && kept.length) break
-
-		kept.push(polygon)
-	}
-
-	return { ...geometry, coordinates: kept } as AreaGeometry
+	return { geom: fitted.json, coarsened: fitted.coarsened }
 }
 
 /**
@@ -349,11 +285,12 @@ export async function buildPolygonsDatabase(
 
 				// A dependency states its parent in `wof:country` and its own code in
 				// `iso:country`: Puerto Rico holds US and PR.
-				const ownCode = properties?.["iso:country"] ?? properties?.["wof:country"]
+				const placetype = String(properties?.["wof:placetype"] ?? "")
+				const ownCode = wofOwnCountryCode(properties, { placetype })
 
 				const sameCountry =
-					COUNTRY_LEVEL_PLACETYPES.has(String(properties?.["wof:placetype"])) && ownCode
-						? (countryPlaces.get(String(ownCode))?.filter((place) => place !== id) ?? [])
+					WOF_COUNTRY_LEVEL_PLACETYPES.has(placetype) && ownCode
+						? (countryPlaces.get(ownCode)?.filter((place) => place !== id) ?? [])
 						: []
 
 				const held = gazetteerIDs.has(id)
@@ -365,7 +302,7 @@ export async function buildPolygonsDatabase(
 				} else if (!held && !linked.length && !sameCountry.length) {
 					counts.notInGazetteer++
 				} else {
-					const area = areaOf(feature)
+					const area = asAreaGeometry(feature.geometry)
 
 					if (!area) {
 						counts.pointOnly++
