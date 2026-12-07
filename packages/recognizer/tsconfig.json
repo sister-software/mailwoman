@@ -10,5 +10,5 @@
 	},
 	"include": ["./lib/**/*", "./lib/route/exit/surface.fixture.json"],
 	"exclude": ["./out/**/*", "./**/*.test.ts", "./**/*.test.tsx"],
-	"references": [{ "path": "../registry" }]
+	"references": [{ "path": "../core" }, { "path": "../registry" }]
 }
