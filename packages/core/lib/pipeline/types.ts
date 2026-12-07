@@ -418,6 +418,11 @@ export const QueryIntentCode = {
 	 * The request's `outcomeFilter` admitted zero candidates, and the result lists zero places.
 	 */
 	OutcomeFilterEmpty: "outcome_filter_empty",
+	/**
+	 * The input matches a structural non-address pattern, such as an unanchored unit fragment,
+	 * a placeholder sentinel, keyboard mash, or a non-postal numeric run, so geocoding abstains.
+	 */
+	NonAddressInput: "non_address_input",
 } as const
 
 /**

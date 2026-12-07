@@ -54,6 +54,14 @@ function buildAdminFixture(path: PathBuilderLike): void {
 		INSERT INTO spr VALUES (30, 'Smallville', 'locality', 'US', 39.0, -95.0, 38.9, -95.1, 39.1, -94.9, 1, 0);
 		INSERT INTO spr VALUES (31, 'Philadelphia', 'locality', 'US', 39.95, -75.16, 39.85, -75.28, 40.14, -74.95, 1, 0);
 
+		-- Fuzzy-guard fixtures: a 3-char alias ('zxc') must not fuzzy-match a 7-char keyboard mash ('zxcvbnm'),
+		-- and an unpopulated hamlet ('Alpfahrt') must not fuzzy-match an unscoped non-place token ('Ausfahrt').
+		INSERT INTO spr VALUES (32, 'Bangsund', 'locality', 'NO', 64.39, 11.39, 64.38, 11.38, 64.4, 11.4, 1, 0);
+		INSERT INTO spr VALUES (33, 'Alpfahrt', 'locality', 'AT', 47.2, 11.4, 47.19, 11.39, 47.21, 11.41, 1, 0);
+
+		INSERT INTO place_search VALUES (16, 'Yuzivka');
+		INSERT INTO place_search VALUES (32, 'zxc');
+
 		INSERT INTO place_population VALUES (1, 67871925);
 		INSERT INTO place_population VALUES (2, 38965193);
 		INSERT INTO place_population VALUES (3, 0);
@@ -70,6 +78,8 @@ function buildAdminFixture(path: PathBuilderLike): void {
 		INSERT INTO place_population VALUES (21, 50000);
 		INSERT INTO place_population VALUES (30, 250);
 		INSERT INTO place_population VALUES (31, 400);
+		INSERT INTO place_population VALUES (32, 850);
+		INSERT INTO place_population VALUES (33, 0);
 	`)
 }
 
@@ -262,5 +272,26 @@ describe("candidate_del1 prominent-place SymSpell 1-delete index", () => {
 		const longTypo = await lk.findPlace({ text: "Philidelphia", placetype: "locality", country: "US" })
 		expect(longTypo[0]?.name).toBe("Philadelphia")
 		expect(longTypo[0]?.exactMatch).toBe(false)
+	})
+
+	test("blocks short-alias FTS fuzzy hijacks and unscoped unpopulated fuzzy hamlets", async () => {
+		using lk = new WOFCandidateTableLookup({ databasePath: candidatePath })
+
+		// 3-char alias 'zxc' mustn't fuzzy-match 7-char 'zxcvbnm' (neither unscoped nor scoped).
+		await expect(lk.findPlace({ text: "zxcvbnm", placetype: "locality" })).resolves.toHaveLength(0)
+		await expect(lk.findPlace({ text: "zxcvbnm", placetype: "locality", country: "NO" })).resolves.toHaveLength(0)
+
+		// Unscoped fuzzy lookup doesn't match an unpopulated hamlet ('Alpfahrt', pop 0) from 'Ausfahrt'.
+		await expect(lk.findPlace({ text: "Ausfahrt", placetype: "locality" })).resolves.toHaveLength(0)
+
+		// Exact lookup for an unpopulated hamlet still resolves when queried directly.
+		const exactHamlet = await lk.findPlace({ text: "Alpfahrt", placetype: "locality" })
+		expect(exactHamlet[0]?.name).toBe("Alpfahrt")
+		expect(exactHamlet[0]?.exactMatch).toBe(true)
+
+		// Unscoped fuzzy lookup still recovers prominent aliases (population >= 5,000) through candidate_fts.
+		const prominentAlias = await lk.findPlace({ text: "Yuziv", placetype: "locality" })
+		expect(prominentAlias[0]?.name).toBe("Albuquerque")
+		expect(prominentAlias[0]?.exactMatch).toBe(false)
 	})
 })

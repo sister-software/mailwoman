@@ -57,7 +57,7 @@ import type { PlaceCountryFn } from "#default/placer"
 import { classifierForInput, type GeocodeClassifier, normalizeGeocodeInput } from "#geocode/classifier"
 import { buildVenueStreetHypothesis, shouldAdoptVenueStreetHypothesis } from "#geocode/hypothesis-arbitration"
 import { coarserAnswerMarker, declaredAmbiguityMarker } from "#geocode/intent/markers"
-import { thingQueryRefusalMarkers } from "#geocode/intent/refusal"
+import { nonAddressRefusalMarkers, thingQueryRefusalMarkers } from "#geocode/intent/refusal"
 import { type RegionDatabaseResolver, regionSubdivisionOfTree } from "#geocode/layers/regions"
 import { type GeocodeSwitches, geocodeSwitches } from "#geocode/options/switches"
 import { parsePriorOptions } from "#geocode/parse-priors"
@@ -521,12 +521,15 @@ export async function geocodeAddress(
 		}
 	}
 
-	// Optional first-refusal check for thing queries.
-	if (deps.classifyKind && (deps.inputMode ?? "auto") === "auto") {
+	// Early refusal check for structural non-address inputs and thing queries.
+	if ((deps.inputMode ?? "auto") === "auto") {
 		const activeClassifier = await classifierForInput(deps.classifier, input)
 		const parseInput = normalizeGeocodeInput(input, activeClassifier).normalized
 
-		const refusal = await thingQueryRefusalMarkers(deps.classifyKind, parseInput)
+		const refusal =
+			nonAddressRefusalMarkers(input) ??
+			nonAddressRefusalMarkers(parseInput) ??
+			(deps.classifyKind ? await thingQueryRefusalMarkers(deps.classifyKind, parseInput) : null)
 
 		if (refusal) {
 			// Return abstain with parsed components but no resolved coordinates.
