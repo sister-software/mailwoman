@@ -8,7 +8,7 @@
  */
 
 import { temporaryDirectory, type TemporaryDirectory } from "@mailwoman/core/fs/temporary"
-import { rectangleRing } from "@mailwoman/spatial"
+import { squarePolygon } from "@mailwoman/spatial"
 import type { PathBuilder } from "path-ts"
 import { afterAll, beforeAll, describe, expect, it } from "vitest"
 
@@ -29,17 +29,11 @@ function scriptedService(zone: string | null | undefined, offsetDegrees = 0): Se
 			: [
 					{
 						properties: zone ? { flood_zone: zone } : {},
-						geometry: {
-							type: "Polygon",
-							coordinates: [
-								rectangleRing(
-									FIXTURE_ORIGIN.lon + offsetDegrees,
-									FIXTURE_ORIGIN.lat + offsetDegrees,
-									FIXTURE_ORIGIN.lon + FIXTURE_SIDE + offsetDegrees,
-									FIXTURE_ORIGIN.lat + FIXTURE_SIDE + offsetDegrees
-								),
-							],
-						},
+						geometry: squarePolygon(
+							FIXTURE_ORIGIN.lon + offsetDegrees,
+							FIXTURE_ORIGIN.lat + offsetDegrees,
+							FIXTURE_SIDE
+						),
 					},
 				]
 }

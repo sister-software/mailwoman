@@ -9,7 +9,7 @@
  *   a geocode request as a weak bias.
  */
 
-import type { Coordinates2D, GeoFeature, PointLiteral } from "@mailwoman/spatial"
+import { createFeature, type Coordinates2D, type GeoFeature, type PointLiteral } from "@mailwoman/spatial"
 
 /**
  * The geographic fields of `request.cf` that the extraction keeps.
@@ -61,14 +61,11 @@ export function cfRequestToGeoFeature(
 ): GeoFeature<PointLiteral, IncomingRequestCfPropertiesGeographicInformation> {
 	const { coordinates, properties } = pluckCFRequestGeo(cf)
 
-	const feature: GeoFeature<PointLiteral, IncomingRequestCfPropertiesGeographicInformation> = {
-		type: "Feature",
-		geometry: {
+	return createFeature<PointLiteral, IncomingRequestCfPropertiesGeographicInformation>(
+		{
 			type: "Point",
 			coordinates,
 		},
-		properties,
-	}
-
-	return feature
+		properties
+	)
 }

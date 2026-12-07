@@ -20,6 +20,7 @@ import { readLocalJSONFile } from "@mailwoman/core/fs/readers"
 import { LicenseAction } from "@mailwoman/license/actions"
 import { statPath } from "@mailwoman/core/fs/readers/stat"
 import { makeDirectories, writeLocalJSONFile } from "@mailwoman/core/fs/writers"
+import { createFeature, createFeatureCollection } from "@mailwoman/spatial/feature"
 import { dirname, type PathBuilderLike } from "path-ts"
 import { runProcess } from "@mailwoman/core/scripting/process"
 
@@ -258,7 +259,7 @@ export function jurisdictionFeatures(
 		}
 
 		mapped.add(code)
-		features.push({ type: "Feature" as const, properties: entry, geometry: unit.geometry })
+		features.push(createFeature(unit.geometry, entry))
 	}
 
 	return {
@@ -329,7 +330,7 @@ export async function buildJurisdictionTiles(options: JurisdictionTileOptions): 
 	const geojsonPath = `${options.out}.geojson`
 
 	await makeDirectories(dirname(options.out))
-	await writeLocalJSONFile({ type: "FeatureCollection", features: joined.features }, geojsonPath)
+	await writeLocalJSONFile(createFeatureCollection(joined.features), geojsonPath)
 
 	const tipArgs = [
 		"-o",

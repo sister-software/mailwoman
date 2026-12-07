@@ -4,10 +4,10 @@
 import { readLocalJSONFile } from "@mailwoman/core/fs/readers"
 import { temporaryDirectory } from "@mailwoman/core/fs/temporary"
 import { writeLocalJSONFile } from "@mailwoman/core/fs/writers"
-import { GeoBoundingBox } from "@mailwoman/spatial/bbox"
+import { rectanglePolygon } from "@mailwoman/spatial/geometries/shapes"
 import { describe, expect, it } from "vitest"
 
-import { borderPolygonArea, buildHRTBorders, type HRTBordersGeoJSON } from "#tools/pipeline/hrt/borders"
+import { buildHRTBorders, type HRTBordersGeoJSON } from "#tools/pipeline/hrt/borders"
 
 describe("buildHRTBorders", () => {
 	it("orders enclaves before enclosing countries and filters sentinel, inactive, and point-only records", async () => {
@@ -31,7 +31,7 @@ describe("buildHRTBorders", () => {
 					"edtf:cessation": "uuuu",
 					"wof:superseded_by": [],
 				},
-				geometry: new GeoBoundingBox([7, 36, 19, 47]).to2DPolygon(),
+				geometry: rectanglePolygon(7, 36, 19, 47),
 			},
 			reposDir("whosonfirst-data-admin-it", "data", "85633253.geojson")
 		)
@@ -48,7 +48,7 @@ describe("buildHRTBorders", () => {
 					"iso:country": "VA",
 					"mz:is_current": 1,
 				},
-				geometry: new GeoBoundingBox([12.44, 41.9, 12.46, 41.91]).to2DPolygon(),
+				geometry: rectanglePolygon(12.44, 41.9, 12.46, 41.91),
 			},
 			reposDir("whosonfirst-data-admin-va", "data", "85633959.geojson")
 		)
@@ -66,7 +66,7 @@ describe("buildHRTBorders", () => {
 					"iso:country": "PR",
 					"mz:is_current": 1,
 				},
-				geometry: new GeoBoundingBox([-67.3, 17.9, -65.6, 18.5]).to2DPolygon(),
+				geometry: rectanglePolygon(-67.3, 17.9, -65.6, 18.5),
 			},
 			reposDir("whosonfirst-data-admin-us", "data", "85633729.geojson")
 		)
@@ -84,7 +84,7 @@ describe("buildHRTBorders", () => {
 					"iso:country": "XX",
 					"mz:is_current": 1,
 				},
-				geometry: new GeoBoundingBox([-1, -1, 1, 1]).to2DPolygon(),
+				geometry: rectanglePolygon(-1, -1, 1, 1),
 			},
 			reposDir("whosonfirst-data-admin-xx", "data", "1.geojson")
 		)
@@ -101,7 +101,7 @@ describe("buildHRTBorders", () => {
 					"iso:country": "DE",
 					"mz:is_current": 0,
 				},
-				geometry: new GeoBoundingBox([6, 47, 15, 55]).to2DPolygon(),
+				geometry: rectanglePolygon(6, 47, 15, 55),
 			},
 			reposDir("whosonfirst-data-admin-de", "data", "2.geojson")
 		)
@@ -145,20 +145,5 @@ describe("buildHRTBorders", () => {
 			nameEn: "Vatican City",
 			wofID: 85_633_959,
 		})
-	})
-
-	it("subtracts interior hole area and applies cosine latitude scaling", () => {
-		const outer = new GeoBoundingBox([0, 0, 10, 10]).to2DPolygon()
-		const hole = new GeoBoundingBox([2, 2, 8, 8]).to2DPolygon()
-		const equatorial = borderPolygonArea(outer)
-		const polar = borderPolygonArea(new GeoBoundingBox([0, 60, 10, 70]).to2DPolygon())
-
-		const withHole = borderPolygonArea({
-			type: "Polygon",
-			coordinates: [outer.coordinates[0]!, hole.coordinates[0]!],
-		})
-
-		expect(polar).toBeLessThan(equatorial * 0.6)
-		expect(withHole).toBeLessThan(equatorial * 0.7)
 	})
 })

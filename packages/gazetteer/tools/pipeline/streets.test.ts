@@ -8,6 +8,7 @@ import type { StreetTableDatabase } from "@mailwoman/resolver-wof-sqlite/labels/
 import type { PolygonDatabase } from "@mailwoman/resolver-wof-sqlite/schema/polygon"
 import { RangeStreetTable } from "@mailwoman/resolver-wof-wasm/httpvfs/street/table"
 import { readStreetFromTable } from "@mailwoman/resolver-wof-wasm/remote/street"
+import { rectanglePolygon } from "@mailwoman/spatial/geometries/shapes"
 import { DatabaseClient } from "@mailwoman/sqlite/client"
 import { describe, expect, it } from "vitest"
 
@@ -217,31 +218,8 @@ describe("buildStreetTable with a boundary file", () => {
 
 		// Place 1's box covers both streets, and its boundary holds only the southern half of the box.
 		// Place 2's boundary misses North Road inside a small box, and place 3 has no boundary.
-		const elsewhere = {
-			type: "Polygon",
-			coordinates: [
-				[
-					[-3, 51.7],
-					[-2.9, 51.7],
-					[-2.9, 51.75],
-					[-3, 51.75],
-					[-3, 51.7],
-				],
-			],
-		}
-
-		const southernHalf = {
-			type: "Polygon",
-			coordinates: [
-				[
-					[-3, 51],
-					[-2, 51],
-					[-2, 51.5],
-					[-3, 51.5],
-					[-3, 51],
-				],
-			],
-		}
+		const elsewhere = rectanglePolygon(-3, 51.7, -2.9, 51.75)
+		const southernHalf = rectanglePolygon(-3, 51, -2, 51.5)
 
 		{
 			using db = new DatabaseClient<PolygonDatabase>(boundariesPath)

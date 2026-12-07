@@ -3,4 +3,5 @@
 
 export * from "#whosonfirst/PlacetypeDataSource"
 export * from "#whosonfirst/extract-repo"
+export * from "#whosonfirst/metadata"
 export * from "#whosonfirst/placetypes"

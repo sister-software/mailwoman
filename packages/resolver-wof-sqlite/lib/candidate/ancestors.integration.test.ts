@@ -6,7 +6,7 @@ import { copyFileTo } from "@mailwoman/core/fs/writers"
 import { OVERTURE_ID_BASE } from "@mailwoman/core/resolver/synthetic-id-ranges"
 import { allRows, getRow } from "@mailwoman/core/utils"
 import { stringifyJSON } from "@mailwoman/core/values/json"
-import { rectangleRing } from "@mailwoman/spatial/geometries/polygon"
+import { rectanglePolygon } from "@mailwoman/spatial/geometries/shapes"
 import { DatabaseClient } from "@mailwoman/sqlite/client"
 import type { PathBuilder, PathBuilderLike } from "path-ts"
 import { afterAll, beforeAll, describe, expect, test } from "vitest"
@@ -518,7 +518,7 @@ describe("the candidate ancestors sidecar", () => {
 		`)
 
 		const polyJSON = (minLon: number, minLat: number, maxLon: number, maxLat: number) =>
-			stringifyJSON({ type: "Polygon", coordinates: [rectangleRing(minLon, minLat, maxLon, maxLat)] })
+			stringifyJSON(rectanglePolygon(minLon, minLat, maxLon, maxLat))
 
 		using poly = new DatabaseClient<PolygonDatabase>(boundaries)
 		await createPolygonsTable(poly)

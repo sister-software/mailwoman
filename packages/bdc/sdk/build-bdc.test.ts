@@ -27,6 +27,7 @@ import {
 } from "@mailwoman/filer"
 import { toFRN } from "@mailwoman/filer/frn"
 import type { ProviderListRow } from "@mailwoman/filer/sdk/provider-list"
+import { multiPolygon, rectanglePolygon, squarePolygon } from "@mailwoman/spatial/geometries/shapes"
 import { DatabaseClient } from "@mailwoman/sqlite/client"
 import type { PathBuilder } from "path-ts"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
@@ -748,18 +749,7 @@ describe("buildBDCDatabase — malformed provider_id via csvPaths (the productio
 
 describe("geometryCentroid", () => {
 	it("averages a Polygon's exterior ring vertices", () => {
-		const polygon = stringifyJSON({
-			type: "Polygon",
-			coordinates: [
-				[
-					[-122.42, 37.77],
-					[-122.41, 37.77],
-					[-122.41, 37.78],
-					[-122.42, 37.78],
-					[-122.42, 37.77],
-				],
-			],
-		})
+		const polygon = stringifyJSON(rectanglePolygon(-122.42, 37.77, -122.41, 37.78))
 
 		const centroid = geometryCentroid(polygon)
 		expect(centroid).toBeDefined()
@@ -768,22 +758,9 @@ describe("geometryCentroid", () => {
 	})
 
 	it("averages a MultiPolygon's exterior rings across all polygons", () => {
-		const multiPolygon = stringifyJSON({
-			type: "MultiPolygon",
-			coordinates: [
-				[
-					[
-						[0, 0],
-						[2, 0],
-						[2, 2],
-						[0, 2],
-						[0, 0],
-					],
-				],
-			],
-		})
+		const multi = stringifyJSON(multiPolygon([squarePolygon(0, 0, 2).coordinates]))
 
-		const centroid = geometryCentroid(multiPolygon)
+		const centroid = geometryCentroid(multi)
 		expect(centroid).toBeDefined()
 		// The shoelace formula weights the centroid by area.
 		// It ignores the repeated closing vertex.

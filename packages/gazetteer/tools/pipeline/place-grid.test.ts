@@ -5,23 +5,11 @@ import { temporaryDirectory } from "@mailwoman/core/fs/temporary"
 import { stringifyJSON } from "@mailwoman/core/values/json"
 import type { CandidateDatabase } from "@mailwoman/resolver-wof-sqlite/candidate/schema"
 import type { PolygonDatabase } from "@mailwoman/resolver-wof-sqlite/schema/polygon"
+import { rectanglePolygon } from "@mailwoman/spatial/geometries/shapes"
 import { DatabaseClient } from "@mailwoman/sqlite/client"
 import { describe, expect, it } from "vitest"
 
 import { readPlaceGrid } from "#tools/pipeline/place-grid"
-
-const boxPolygon = (minLon: number, minLat: number, maxLon: number, maxLat: number) => ({
-	type: "Polygon",
-	coordinates: [
-		[
-			[minLon, minLat],
-			[maxLon, minLat],
-			[maxLon, maxLat],
-			[minLon, maxLat],
-			[minLon, minLat],
-		],
-	],
-})
 
 describe("readPlaceGrid", () => {
 	it("orders containing places smallest-area first and distinguishes boundary, bbox, and none", async () => {
@@ -57,9 +45,14 @@ describe("readPlaceGrid", () => {
 			using db = new DatabaseClient<PolygonDatabase>(boundariesPath)
 
 			db.exec("CREATE TABLE polygons (id INTEGER PRIMARY KEY, geom TEXT NOT NULL)")
-			db.prepare("INSERT INTO polygons VALUES (?, ?)").run(10, stringifyJSON(boxPolygon(6, 49.5, 6.3, 49.6)))
-			db.prepare("INSERT INTO polygons VALUES (?, ?)").run(20, stringifyJSON(boxPolygon(6.05, 49.52, 6.15, 49.58)))
-			db.prepare("INSERT INTO polygons VALUES (?, ?)").run(30, stringifyJSON(boxPolygon(6, 49.62, 6.05, 49.64)))
+			db.prepare("INSERT INTO polygons VALUES (?, ?)").run(10, stringifyJSON(rectanglePolygon(6, 49.5, 6.3, 49.6)))
+
+			db.prepare("INSERT INTO polygons VALUES (?, ?)").run(
+				20,
+				stringifyJSON(rectanglePolygon(6.05, 49.52, 6.15, 49.58))
+			)
+
+			db.prepare("INSERT INTO polygons VALUES (?, ?)").run(30, stringifyJSON(rectanglePolygon(6, 49.62, 6.05, 49.64)))
 		}
 
 		const grid = readPlaceGrid({ candidatePath, boundariesPath, countries: ["LU"] })

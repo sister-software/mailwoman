@@ -12,20 +12,10 @@ import {
 	type PolygonPath,
 	type PolygonLiteral,
 } from "#geometries/polygon"
+import { multiPolygon, polygonFromRings, squarePolygon } from "#geometries/shapes"
 import type { LineStringPath } from "#index"
 
-const SOLID: PolygonLiteral = {
-	type: "Polygon",
-	coordinates: [
-		[
-			[100, 0],
-			[101, 0],
-			[101, 1],
-			[100, 1],
-			[100, 0],
-		],
-	],
-}
+const SOLID: PolygonLiteral = squarePolygon(100, 0, 1)
 
 test("isPolygonLiteral: only a {type:'Polygon', coordinates: []} object qualifies", () => {
 	expect(isPolygonLiteral(SOLID)).toBe(true)
@@ -38,10 +28,7 @@ test("isPolygonLiteral: only a {type:'Polygon', coordinates: []} object qualifie
 test("isSolidPolygonPath: one ring = solid, more rings = has holes", () => {
 	expect(isSolidPolygonPath(SOLID)).toBe(true)
 
-	const withHole: PolygonLiteral<PolygonPath> = {
-		type: "Polygon",
-		coordinates: [SOLID.coordinates[0]!, SOLID.coordinates[0]!],
-	}
+	const withHole: PolygonLiteral<PolygonPath> = polygonFromRings(SOLID.coordinates[0]!, SOLID.coordinates[0]!)
 
 	expect(isSolidPolygonPath(withHole)).toBe(false)
 })
@@ -86,26 +73,12 @@ test("PointInPolygon: a hole punches a void (even-odd handles holes without orie
 })
 
 test("GeometryContains: Polygon / MultiPolygon test; non-areal and null geometry → null", () => {
-	const polygon = { type: "Polygon" as const, coordinates: [SQUARE] }
+	const polygon = polygonFromRings(SQUARE)
 
 	expect(geometryContains(polygon, 0.5, 0.5)).toBe(true)
 	expect(geometryContains(polygon, 5, 5)).toBe(false)
 
-	const multi = {
-		type: "MultiPolygon" as const,
-		coordinates: [
-			[SQUARE],
-			[
-				[
-					[10, 10],
-					[10, 11],
-					[11, 11],
-					[11, 10],
-					[10, 10],
-				] as LineStringPath,
-			],
-		],
-	}
+	const multi = multiPolygon([[SQUARE], squarePolygon(10, 10, 1).coordinates])
 
 	expect(geometryContains(multi, 0.5, 0.5)).toBe(true)
 	expect(geometryContains(multi, 10.5, 10.5)).toBe(true)

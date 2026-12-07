@@ -1,13 +1,13 @@
 // SPDX-FileCopyrightText: Teffen Ellis and Mailwoman contributors
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
-import { rectangleRing } from "@mailwoman/spatial"
+import { createFeature, rectanglePolygon } from "@mailwoman/spatial"
 import { describe, expect, it } from "vitest"
 
 import { outlineFromGeoJSON, realizeFloodMapExtent } from "#sdk/extent"
 import { EA_COVERAGE_STATEMENT, EA_COVERAGE_STATEMENT_URL } from "#vocabulary"
 
-const GEOMETRY = { type: "Polygon", coordinates: [rectangleRing(-1, 52, 0, 53)] }
+const GEOMETRY = rectanglePolygon(-1, 52, 0, 53)
 
 function realize(geometry: unknown, coverageResolution = 6) {
 	return realizeFloodMapExtent({
@@ -25,7 +25,7 @@ describe("outlineFromGeoJSON", () => {
 	})
 
 	it("accepts a Feature wrapping one", () => {
-		expect(outlineFromGeoJSON({ type: "Feature", properties: {}, geometry: GEOMETRY }, "fixture")).toBe(GEOMETRY)
+		expect(outlineFromGeoJSON(createFeature(GEOMETRY, {}), "fixture")).toBe(GEOMETRY)
 	})
 
 	it("accepts a single-feature FeatureCollection, which is what every export tool writes", () => {

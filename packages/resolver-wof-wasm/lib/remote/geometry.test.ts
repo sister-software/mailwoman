@@ -1,6 +1,7 @@
 // SPDX-FileCopyrightText: Teffen Ellis and Mailwoman contributors
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
+import { trianglePolygon } from "@mailwoman/spatial/geometries/shapes"
 import { afterEach, describe, expect, it, vi } from "vitest"
 
 import { RemotePlaceGeometryLookup } from "#remote/geometry"
@@ -13,17 +14,7 @@ describe("RemotePlaceGeometryLookup", () => {
 	})
 
 	it("returns the GeoJSON polygon from /v1/place/:id/geometry", async () => {
-		const polygon = {
-			type: "Polygon" as const,
-			coordinates: [
-				[
-					[-93.4, 37.1],
-					[-93.2, 37.1],
-					[-93.2, 37.3],
-					[-93.4, 37.1],
-				],
-			],
-		}
+		const polygon = trianglePolygon([-93.4, 37.1], [-93.2, 37.1], [-93.2, 37.3])
 
 		const fetchRoute = vi.fn(async (_url: URL) =>
 			Response.json({ id: 85_971_363, geometry: polygon, attribution: "Who's On First", license: "CC0-1.0" })

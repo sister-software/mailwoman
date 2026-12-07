@@ -6,7 +6,8 @@
  */
 
 import { toRad } from "#coordinate/formats"
-import type { PolygonLiteral, SolidPolygonPath } from "#geometries/polygon"
+import type { PolygonLiteral } from "#geometries/polygon"
+import { rectanglePolygon } from "#geometries/shapes"
 import { clampLatitude, wrapLongitude } from "#position"
 import { CoordinateProjection } from "#projection"
 
@@ -440,17 +441,7 @@ export class GeoBoundingBox {
 	public to2DPolygon(): PolygonLiteral {
 		const { minLatitude, maxLatitude, minLongitude, maxLongitude } = this
 
-		const path: SolidPolygonPath = [
-			[
-				[minLongitude, minLatitude],
-				[maxLongitude, minLatitude],
-				[maxLongitude, maxLatitude],
-				[minLongitude, maxLatitude],
-				[minLongitude, minLatitude],
-			],
-		]
-
-		return { type: "Polygon", coordinates: path }
+		return rectanglePolygon(minLongitude, minLatitude, maxLongitude, maxLatitude)
 	}
 
 	/**

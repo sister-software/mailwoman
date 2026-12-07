@@ -8,24 +8,12 @@ import { stringifyJSON } from "@mailwoman/core/values/json"
 import { escapeSQLString, openDuckDB } from "@mailwoman/corpus/parquet/duckdb"
 import type { CandidateDatabase } from "@mailwoman/resolver-wof-sqlite/candidate/schema"
 import type { PolygonDatabase } from "@mailwoman/resolver-wof-sqlite/schema/polygon"
+import { rectanglePolygon } from "@mailwoman/spatial/geometries/shapes"
 import { DatabaseClient } from "@mailwoman/sqlite/client"
 import { describe, expect, it } from "vitest"
 
 import { assignWOFToStaging, resolveDefaultBoundariesPath } from "#tools/pipeline/staging/assign-wof"
 import { BoundaryRegressionError, WOF_ASSIGNMENT_MANIFEST_FILE } from "#tools/pipeline/staging/manifest"
-
-const rectPolygon = (minLon: number, minLat: number, maxLon: number, maxLat: number) => ({
-	type: "Polygon",
-	coordinates: [
-		[
-			[minLon, minLat],
-			[maxLon, minLat],
-			[maxLon, maxLat],
-			[minLon, maxLat],
-			[minLon, minLat],
-		],
-	],
-})
 
 async function buildSyntheticStaging(root: ReturnType<Awaited<ReturnType<typeof temporaryDirectory>>["path"]>) {
 	await makeDirectories(
@@ -108,9 +96,18 @@ describe("assignWOFToStaging", () => {
 			using db = new DatabaseClient<PolygonDatabase>(boundariesPath)
 
 			db.exec("CREATE TABLE polygons (id INTEGER PRIMARY KEY, geom TEXT NOT NULL)")
-			db.prepare("INSERT INTO polygons VALUES (?, ?)").run(1000, stringifyJSON(rectPolygon(6.05, 49.55, 6.2, 49.65)))
-			db.prepare("INSERT INTO polygons VALUES (?, ?)").run(2000, stringifyJSON(rectPolygon(6.12, 49.6, 6.14, 49.62)))
-			db.prepare("INSERT INTO polygons VALUES (?, ?)").run(3000, stringifyJSON(rectPolygon(6.1, 49.3, 6.25, 49.4)))
+
+			db.prepare("INSERT INTO polygons VALUES (?, ?)").run(
+				1000,
+				stringifyJSON(rectanglePolygon(6.05, 49.55, 6.2, 49.65))
+			)
+
+			db.prepare("INSERT INTO polygons VALUES (?, ?)").run(
+				2000,
+				stringifyJSON(rectanglePolygon(6.12, 49.6, 6.14, 49.62))
+			)
+
+			db.prepare("INSERT INTO polygons VALUES (?, ?)").run(3000, stringifyJSON(rectanglePolygon(6.1, 49.3, 6.25, 49.4)))
 		}
 
 		{

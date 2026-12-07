@@ -3,7 +3,7 @@
 
 import { temporaryDirectory } from "@mailwoman/core/fs/temporary"
 import type { layerschemadatabase } from "@mailwoman/core/layers/schema"
-import { rectangleRing } from "@mailwoman/spatial"
+import { rectanglePolygon } from "@mailwoman/spatial"
 import { DatabaseClient } from "@mailwoman/sqlite/client"
 import type { PathBuilder } from "path-ts"
 import { afterAll, describe, expect, it } from "vitest"
@@ -58,10 +58,7 @@ function county(areaSymbol: string, minLon: number, maxLon: number, offsets: rea
 
 	return {
 		attributes: fixtureAttributes(areaSymbol),
-		outline: {
-			type: "Polygon",
-			coordinates: [rectangleRing(minLon, lat - COUNTY_HALF_WIDTH, maxLon, lat + COUNTY_HALF_WIDTH)],
-		},
+		outline: rectanglePolygon(minLon, lat - COUNTY_HALF_WIDTH, maxLon, lat + COUNTY_HALF_WIDTH),
 		source: fixtureSource(delineations, areaSymbol),
 		declaredFeatureCount: delineations.length,
 	}

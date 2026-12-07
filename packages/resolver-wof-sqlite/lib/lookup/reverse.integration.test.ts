@@ -9,8 +9,8 @@
  */
 
 import { stringifyJSON } from "@mailwoman/core/values/json"
-import type { LineStringPath } from "@mailwoman/spatial"
-import { pointInPolygon } from "@mailwoman/spatial/geometries/polygon"
+import { pointInPolygon, rectangleRing } from "@mailwoman/spatial/geometries/polygon"
+import { rectanglePolygon } from "@mailwoman/spatial/geometries/shapes"
 import { DatabaseClient } from "@mailwoman/sqlite/client"
 import { afterAll, beforeAll, describe, expect, test } from "vitest"
 
@@ -18,21 +18,13 @@ import { $public } from "#env"
 import { WOFReverseGeocoder } from "#lookup/reverse"
 import type { WOFDatabase } from "#schema"
 
-const square = (minX: number, minY: number, maxX: number, maxY: number): LineStringPath => [
-	[minX, minY],
-	[maxX, minY],
-	[maxX, maxY],
-	[minX, maxY],
-	[minX, minY],
-]
-
 describe("point-in-polygon primitives", () => {
 	test("pointInPolygon — a hole excludes, an island within the hole includes again", () => {
-		const rings = [square(0, 0, 10, 10), square(4, 4, 6, 6)]
+		const rings = [rectangleRing(0, 0, 10, 10), rectangleRing(4, 4, 6, 6)]
 		expect(pointInPolygon(2, 2, rings)).toBe(true)
 		expect(pointInPolygon(5, 5, rings)).toBe(false)
 		// Even-odd: an island ring nested inside the hole flips back to inside.
-		expect(pointInPolygon(5, 5, [...rings, square(4.8, 4.8, 5.2, 5.2)])).toBe(true)
+		expect(pointInPolygon(5, 5, [...rings, rectangleRing(4.8, 4.8, 5.2, 5.2)])).toBe(true)
 	})
 })
 
@@ -86,9 +78,9 @@ function buildFixture(): { admin: DatabaseClient<WOFDatabase>; polygons: Databas
 	const polygons = DatabaseClient.temp<WOFDatabase>()
 	polygons.exec(`CREATE TABLE polygons (id INTEGER PRIMARY KEY, geom TEXT NOT NULL);`)
 	const insert = polygons.prepare(`INSERT INTO polygons (id, geom) VALUES (?, ?)`)
-	insert.run(2, stringifyJSON({ type: "Polygon", coordinates: [square(-73.5, 42.7, -71.4, 45)] }))
-	insert.run(3, stringifyJSON({ type: "Polygon", coordinates: [square(-72.5, 43.8, -71.8, 44.3)] }))
-	insert.run(6, stringifyJSON({ type: "Polygon", coordinates: [square(-72.45, 43.85, -71.85, 43.95)] }))
+	insert.run(2, stringifyJSON(rectanglePolygon(-73.5, 42.7, -71.4, 45)))
+	insert.run(3, stringifyJSON(rectanglePolygon(-72.5, 43.8, -71.8, 44.3)))
+	insert.run(6, stringifyJSON(rectanglePolygon(-72.45, 43.85, -71.85, 43.95)))
 
 	return { admin, polygons }
 }

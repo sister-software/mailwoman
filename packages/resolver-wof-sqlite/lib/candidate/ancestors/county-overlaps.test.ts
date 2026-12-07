@@ -3,7 +3,8 @@
 
 import { temporaryDirectory, type TemporaryDirectory } from "@mailwoman/core/fs/temporary"
 import { stringifyJSON } from "@mailwoman/core/values/json"
-import { rectangleRing, reversedRing } from "@mailwoman/spatial/geometries/polygon"
+import { reversedRing } from "@mailwoman/spatial/geometries/polygon"
+import { multiPolygon, rectanglePolygon } from "@mailwoman/spatial/geometries/shapes"
 import { DatabaseClient } from "@mailwoman/sqlite/client"
 import { afterAll, beforeAll, describe, expect, test } from "vitest"
 
@@ -55,10 +56,7 @@ function makePlace(
 }
 
 function rectGeoJSON(minLon: number, minLat: number, maxLon: number, maxLat: number): string {
-	return stringifyJSON({
-		type: "Polygon",
-		coordinates: [rectangleRing(minLon, minLat, maxLon, maxLat)],
-	})
+	return stringifyJSON(rectanglePolygon(minLon, minLat, maxLon, maxLat))
 }
 
 async function runOverlapCase(input: {
@@ -255,16 +253,12 @@ describe("discoverSecondaryCountyAncestors", () => {
 
 	test("handles polygons with holes and MultiPolygon geometries", async () => {
 		// Locality with a central hole [2, 8] x [2, 8] inside [0, 10] x [0, 10] (area = 64).
-		const localityWithHole = stringifyJSON({
-			type: "Polygon",
-			coordinates: [rectangleRing(0, 0, 10, 10), reversedRing(2, 2, 8, 8)],
-		})
+		const localityWithHole = stringifyJSON(rectanglePolygon(0, 0, 10, 10, [reversedRing(2, 2, 8, 8)]))
 
 		// MultiPolygon secondary county covering [5, 10] x [0, 5] and [5, 10] x [5, 10].
-		const multiCounty = stringifyJSON({
-			type: "MultiPolygon",
-			coordinates: [[rectangleRing(5, 0, 10, 5)], [rectangleRing(5, 5, 10, 10)]],
-		})
+		const multiCounty = stringifyJSON(
+			multiPolygon([rectanglePolygon(5, 0, 10, 5).coordinates, rectanglePolygon(5, 5, 10, 10).coordinates])
+		)
 
 		const result = await runOverlapCase({
 			localityID: 800,

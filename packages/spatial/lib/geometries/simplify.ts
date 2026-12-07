@@ -6,6 +6,10 @@
  *   for a place boundary drawn on a map.
  */
 
+import { stringifyJSON } from "@mailwoman/core/values/json"
+
+import type { ParsedGeometry } from "#geometries/polygon"
+import { polygonAreaM2 } from "#geometries/ring-blob"
 import { roundCoordinate } from "#geometries/rounding"
 
 type Position = [number, number, ...number[]]
@@ -123,4 +127,147 @@ export function simplifyAreaGeometry(geometry: AreaGeometry, tolerance: number, 
 	return geometry.type === "Polygon"
 		? { type: "Polygon", coordinates: polygon(geometry.coordinates) }
 		: { type: "MultiPolygon", coordinates: geometry.coordinates.map(polygon) }
+}
+
+/**
+ * Type predicate for a GeoJSON `Polygon` or `MultiPolygon` geometry matching {@linkcode AreaGeometry}.
+ *
+ * @public
+ */
+export function isAreaGeometry(geometry: unknown): geometry is AreaGeometry {
+	if (!geometry || typeof geometry !== "object") return false
+
+	const candidate = geometry as { type?: unknown; coordinates?: unknown }
+
+	return (candidate.type === "Polygon" || candidate.type === "MultiPolygon") && Array.isArray(candidate.coordinates)
+}
+
+/**
+ * Extracts a GeoJSON `Polygon` or `MultiPolygon` from a parsed geometry, returning `null` for other kinds.
+ *
+ * @public
+ */
+export function asAreaGeometry(geometry: ParsedGeometry | null | undefined): AreaGeometry | null {
+	return isAreaGeometry(geometry) ? geometry : null
+}
+
+/**
+ * Options for {@linkcode fitAreaGeometry}.
+ */
+export interface FitAreaGeometryOptions {
+	/**
+	 * Initial Douglas-Peucker simplification tolerance in degrees.
+	 */
+	tolerance: number
+	/**
+	 * Maximum serialized JSON byte length for the simplified geometry.
+	 */
+	maxBytes: number
+	/**
+	 * Coarsest simplification tolerance reached before dropping small multipolygon parts.
+	 *
+	 * @defaultValue `0.5`
+	 */
+	maxTolerance?: number
+	/**
+	 * Decimal coordinate rounding precision passed to {@linkcode simplifyAreaGeometry}.
+	 *
+	 * @defaultValue `5`
+	 */
+	decimals?: number
+}
+
+/**
+ * Result returned by {@linkcode fitAreaGeometry}.
+ */
+export interface FitAreaGeometryResult {
+	geometry: AreaGeometry
+	json: string
+	bytes: number
+	coarsened: boolean
+}
+
+const DEFAULT_MAX_FIT_TOLERANCE = 0.5
+
+/**
+ * Drops a multipolygon's smallest parts (by spherical area) until the JSON representation fits `maxBytes`.
+ *
+ * Always keeps at least the single largest part so an archipelago never empties completely.
+ *
+ * @public
+ */
+export function trimMultiPolygonToByteBudget(
+	geometry: AreaGeometry,
+	maxBytes: number
+): { geometry: AreaGeometry; json: string; bytes: number } {
+	if (geometry.type !== "MultiPolygon") {
+		const json = stringifyJSON(geometry)
+
+		return { geometry, json, bytes: json.length }
+	}
+
+	const largestFirst = geometry.coordinates
+		.map((polygon) => ({
+			polygon,
+			area: polygonAreaM2({ type: "Polygon", coordinates: polygon }),
+		}))
+		.toSorted((a, b) => b.area - a.area)
+
+	const kept: Ring[][] = []
+	let bytes = stringifyJSON({ type: "MultiPolygon", coordinates: [] }).length
+
+	for (const { polygon } of largestFirst) {
+		const partBytes = stringifyJSON(polygon).length + 1
+
+		if (bytes + partBytes > maxBytes && kept.length) break
+
+		kept.push(polygon)
+		bytes += partBytes
+	}
+
+	const trimmed: AreaGeometry = { type: "MultiPolygon", coordinates: kept }
+	const json = stringifyJSON(trimmed)
+
+	return { geometry: trimmed, json, bytes: json.length }
+}
+
+/**
+ * Simplifies an areal geometry until its serialized JSON fits `options.maxBytes`.
+ *
+ * Doubles the Douglas-Peucker tolerance up to `options.maxTolerance`.
+ * If a multipolygon still exceeds `options.maxBytes`, drops its smallest parts by spherical area.
+ *
+ * @public
+ */
+export function fitAreaGeometry(geometry: AreaGeometry, options: FitAreaGeometryOptions): FitAreaGeometryResult {
+	const maxTolerance = options.maxTolerance ?? DEFAULT_MAX_FIT_TOLERANCE
+	const decimals = options.decimals ?? 5
+
+	let current = options.tolerance
+	let simplified = simplifyAreaGeometry(geometry, current, decimals)
+	let json = stringifyJSON(simplified)
+
+	while (json.length > options.maxBytes && current < maxTolerance) {
+		current = Math.min(current * 2, maxTolerance)
+		simplified = simplifyAreaGeometry(geometry, current, decimals)
+		json = stringifyJSON(simplified)
+	}
+
+	if (json.length > options.maxBytes && simplified.type === "MultiPolygon") {
+		const trimmed = trimMultiPolygonToByteBudget(simplified, options.maxBytes)
+
+		return {
+			geometry: trimmed.geometry,
+			json: trimmed.json,
+			bytes: trimmed.bytes,
+			coarsened: true,
+		}
+	}
+
+	return {
+		geometry: simplified,
+		json,
+		bytes: json.length,
+		coarsened: current !== options.tolerance,
+	}
 }

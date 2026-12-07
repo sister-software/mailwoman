@@ -5,24 +5,13 @@ import { temporaryDirectory } from "@mailwoman/core/fs/temporary"
 import { stringifyJSON } from "@mailwoman/core/values/json"
 import type { WOFDatabase } from "@mailwoman/resolver-wof-sqlite/schema"
 import type { PolygonDatabase } from "@mailwoman/resolver-wof-sqlite/schema/polygon"
+import { squarePolygon } from "@mailwoman/spatial/geometries/shapes"
 import { DatabaseClient } from "@mailwoman/sqlite/client"
 import { describe, expect, it } from "vitest"
 
 import { AdminLocator } from "#tools/pipeline/admin/locator"
 
-const square = (minLon: number): string =>
-	stringifyJSON({
-		type: "Polygon",
-		coordinates: [
-			[
-				[minLon, 0],
-				[minLon + 2, 0],
-				[minLon + 2, 2],
-				[minLon, 2],
-				[minLon, 0],
-			],
-		],
-	})
+const square = (minLon: number): string => stringifyJSON(squarePolygon(minLon, 0, 2))
 
 describe("AdminLocator", () => {
 	it("reads each place's boundary from the first polygon database holding it", async () => {

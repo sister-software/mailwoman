@@ -3,6 +3,7 @@
 
 import type { ParseResult, ResolvedPlaceView } from "@mailwoman/core/pipeline/client-result"
 import type { PlaceGeometry } from "@mailwoman/react/map/overlays/geometry"
+import { rectanglePolygon } from "@mailwoman/spatial/geometries/shapes"
 import { afterAll, afterEach, describe, expect, test, vi } from "vitest"
 
 const {
@@ -129,18 +130,7 @@ const CONFIG = {
 	underseaFeaturesURL: new URL("https://public.mailwoman.post/undersea/test.geojson"),
 }
 
-const PARIS_GEOMETRY: PlaceGeometry = {
-	type: "Polygon",
-	coordinates: [
-		[
-			[2.25, 48.81],
-			[2.42, 48.81],
-			[2.42, 48.9],
-			[2.25, 48.9],
-			[2.25, 48.81],
-		],
-	],
-}
+const PARIS_GEOMETRY: PlaceGeometry = rectanglePolygon(2.25, 48.81, 2.42, 48.9)
 
 const PARIS: ResolvedPlaceView = {
 	id: 101_751_119,

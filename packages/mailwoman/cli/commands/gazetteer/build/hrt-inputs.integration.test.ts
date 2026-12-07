@@ -8,6 +8,7 @@ import { runFile } from "@mailwoman/core/scripting/process"
 import { childEnv } from "@mailwoman/core/scripting/utils"
 import { stripANSI } from "@mailwoman/core/strings/terminal"
 import type { HRTBordersGeoJSON } from "@mailwoman/gazetteer/tools/pipeline/hrt/borders"
+import { rectanglePolygon } from "@mailwoman/spatial/geometries/shapes"
 import { describe, expect, test } from "vitest"
 
 import { mailwomanCLIPath } from "#package/metadata"
@@ -32,18 +33,7 @@ describe("mailwoman gazetteer build hrt-inputs", () => {
 					"iso:country": "VA",
 					"mz:is_current": 1,
 				},
-				geometry: {
-					type: "Polygon",
-					coordinates: [
-						[
-							[12.44, 41.9],
-							[12.46, 41.9],
-							[12.46, 41.91],
-							[12.44, 41.91],
-							[12.44, 41.9],
-						],
-					],
-				},
+				geometry: rectanglePolygon(12.44, 41.9, 12.46, 41.91),
 			},
 			reposDir("whosonfirst-data-admin-va", "data", "85633959.geojson")
 		)
