@@ -222,6 +222,7 @@ export async function applyLandmark(
 		corroborate?: boolean
 		corroboratePlaces?: boolean
 		includeAncestors?: boolean
+		isAmbiguousPOIName?: (name: string) => boolean
 	}
 ): Promise<void> {
 	const order = placeOptions?.order ?? placeOptions?.osmPlaceOrder ?? "registers-first"
@@ -232,6 +233,7 @@ export async function applyLandmark(
 			order,
 			corroborate,
 			...(placeOptions.includeAncestors != null ? { includeAncestors: placeOptions.includeAncestors } : {}),
+			...(placeOptions.isAmbiguousPOIName ? { isAmbiguousPOIName: placeOptions.isAmbiguousPOIName } : {}),
 			outcome,
 		})
 
@@ -311,6 +313,13 @@ export async function applyLandmark(
 		// is held in India and Kiribati, and `The Big Apple` in South Carolina and Australia.
 		// With no context to choose, the layer abstains.
 		if (!hasContext && candidates.length > 1) return
+
+		// A bare non-Wikidata OSM place row answers solely on uniqueness.
+		// When mounted POI layers already hold multiple distinct entities under that name
+		// (for example `urgent care` or `platform 4`), the name is ambiguous and abstains.
+		if (!hasContext && leader.sitelinks === 0 && !leader.wikidata && placeOptions?.isAmbiguousPOIName?.(name)) {
+			return
+		}
 
 		// A school or a park in OpenStreetMap can share its town's name,
 		// so a place holding the whole name keeps it.
@@ -425,6 +434,7 @@ interface ApplyOSMPlaceNameOptions {
 	order?: "registers-first" | "osm-first" | "osm-first-strict"
 	corroborate?: boolean
 	includeAncestors?: boolean
+	isAmbiguousPOIName?: (name: string) => boolean
 	outcome?: ResolveOutcome | null
 }
 
@@ -448,7 +458,10 @@ async function applyOSMPlaceName(
 	const strictOSM = order === "osm-first-strict"
 
 	if (!osmFirst && !corroborate) {
-		await applyLandmark(roots, raw, osmPlaces, options.outcome ?? null)
+		await applyLandmark(roots, raw, osmPlaces, options.outcome ?? null, {
+			backend,
+			...(options.isAmbiguousPOIName ? { isAmbiguousPOIName: options.isAmbiguousPOIName } : {}),
+		})
 
 		return
 	}
@@ -555,7 +568,10 @@ async function applyOSMPlaceName(
 			return
 		}
 
-		await applyLandmark(roots, raw, osmPlaces, options.outcome ?? null)
+		await applyLandmark(roots, raw, osmPlaces, options.outcome ?? null, {
+			backend,
+			...(options.isAmbiguousPOIName ? { isAmbiguousPOIName: options.isAmbiguousPOIName } : {}),
+		})
 
 		const placed = roots.find((node) => typeof node.metadata?.["landmark_sitelinks"] === "number")
 

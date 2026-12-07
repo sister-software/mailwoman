@@ -9,11 +9,14 @@ import { collectNodes, type AddressNode } from "@mailwoman/core/decoder"
 import type { AdminCoherenceReport, CoordinateSource } from "@mailwoman/core/geocode"
 import type { NameMatch } from "@mailwoman/evidence"
 import { getPOICategory } from "@mailwoman/poi-taxonomy"
+import { isUnitGradePostcodeHit } from "@mailwoman/postcode/systems"
 import { normalizeLocalityForKey } from "@mailwoman/resolver-wof-sqlite/labels/street"
 import { isProminentAdminNode } from "@mailwoman/resolver/decorate-node"
+import { haversine } from "@mailwoman/spatial/geometries/point/distance"
 
 import { type AdminCoherenceTreeNode, forkedEntityCoherenceField } from "#geocode/result/admin-coherence"
 import { epistemicStatusFor } from "#geocode/result/epistemic-status"
+import type { POIExecutorLookup } from "#poi/executor"
 
 /**
  * A POI entity matched by a probe.
@@ -291,4 +294,73 @@ export function applyMatchedEntity(
 	}
 
 	result.coordinate_source = coordinateSource
+}
+
+const SAME_PHYSICAL_ENTITY_M = 150
+
+/**
+ * Reports whether the supplied POI lookups hold at least two distinct physical entities
+ * matching `name` exactly (after merging rows within 150 meters).
+ *
+ * Refuses bare non-Wikidata `places-osm.db` rows on ambiguous phrases such as `urgent care`.
+ */
+export function isAmbiguousPOIName(name: string, lookups: readonly POIExecutorLookup[]): boolean {
+	const nameKey = normalizeLocalityForKey(name)
+
+	if (!nameKey || !lookups.length) return false
+
+	const unique: Array<{ latitude: number; longitude: number }> = []
+
+	for (const lookup of lookups) {
+		for (const hit of lookup.search({ name, limit: 8, exactOnly: true })) {
+			if (hit.name === null) continue
+
+			const key = normalizeLocalityForKey(hit.name)
+			const matchedKey = hit.matchedName ? normalizeLocalityForKey(hit.matchedName) : ""
+
+			if (key !== nameKey && matchedKey !== nameKey) continue
+
+			const isTwin = unique.some(
+				(seen) => haversine(seen.latitude, seen.longitude, hit.latitude, hit.longitude) * 1000 <= SAME_PHYSICAL_ENTITY_M
+			)
+
+			if (!isTwin) {
+				unique.push(hit)
+
+				if (unique.length > 1) return true
+			}
+		}
+	}
+
+	return false
+}
+
+/**
+ * Reports whether `result` resolved to a `street` or unit-grade `postcode` coordinate.
+ *
+ * Secondary OSM POI near-anchor fallbacks leave these register anchors in place under `registers-first`.
+ */
+export function hasHighPrecisionRegisterAnchor(
+	result: Pick<ForkEntityAnswerTarget, "lat" | "lon" | "resolution_tier">,
+	roots: readonly AddressNode[]
+): boolean {
+	if (result.resolution_tier === "street") return true
+
+	if (result.resolution_tier !== "postcode" || result.lat === null || result.lon === null) return false
+
+	const postcode = collectNodes(
+		roots,
+		(node) => node.tag === "postcode" && node.lat === result.lat && node.lon === result.lon
+	)[0]
+
+	if (!postcode) return false
+
+	const resolverName = postcode.metadata?.["resolver_name"]
+	const country = postcode.metadata?.["resolver_country"]
+
+	return isUnitGradePostcodeHit(
+		postcode.value,
+		typeof resolverName === "string" ? resolverName : null,
+		typeof country === "string" ? country : null
+	)
 }

@@ -619,6 +619,11 @@ export interface ResolveOpts {
 	 */
 	streetCentroids?: ((country: string) => StreetCentroidLookup | null) | null
 	/**
+	 * Secondary street-centroid provider (such as OpenStreetMap `streets.db`) consulted
+	 * after permissive dedicated street tables and permissive address-point street centroids miss.
+	 */
+	fallbackStreetCentroids?: ((country: string) => StreetCentroidLookup | null) | null
+	/**
 	 * Optional pre-resolution country hints for street-centroid tier.
 	 */
 	streetCountryHints?: readonly string[]
@@ -656,6 +661,12 @@ export interface ResolveOpts {
 	 * a venue's last word as a locality.
 	 */
 	isVenueCategoryWord?: (word: string) => boolean
+	/**
+	 * Reports whether mounted POI layers hold multiple distinct entities under `name`.
+	 *
+	 * Refuses bare non-Wikidata `osmPlaces` hits whose uniqueness comes from tag filtering.
+	 */
+	isAmbiguousPOIName?: (name: string) => boolean
 	/**
 	 * Radius in km for postcode-consistency checks.
 	 */

@@ -126,6 +126,80 @@ describe("StreetTableCentroidLookup", () => {
 		// An ambiguous unscoped lookup returns null, while a unique unscoped lookup succeeds.
 		expect(lookup.find({ street: "Grand-Rue" })).toBeNull()
 		expect(lookup.find({ street: "Rue Unique" })?.lat).toBe(49.615)
+
+		// An unresolved locality or postcode doesn't fall through to the global unique-name lookup.
+		expect(lookup.find({ street: "Rue Unique", locality: "Nowhere" })).toBeNull()
+		expect(lookup.find({ street: "Rue Unique", postcode: "99999" })).toBeNull()
+
+		// A near-coordinate fallback respects the resolved place extent when supplied.
+		expect(
+			lookup.find({
+				street: "Grand-Rue",
+				places: [999_999],
+				near: { lat: 49.6116, lon: 6.1319 },
+				extent: { minLat: 49.55, maxLat: 49.59, minLon: 6.08, maxLon: 6.12 },
+			})
+		).toBeNull()
+
+		expect(
+			lookup.find({
+				street: "Grand-Rue",
+				places: [999_999],
+				near: { lat: 49.6116, lon: 6.1319 },
+				extent: { minLat: 49.6, maxLat: 49.63, minLon: 6.11, maxLon: 6.15 },
+			})?.lat
+		).toBe(49.612)
+	})
+
+	it("snaps long street_place hits to the polyline point closest to the postcode anchor", async () => {
+		await using dir = await temporaryDirectory("street-table-snap-")
+		const dbPath = dir.path("streets.db")
+
+		{
+			using db = new DatabaseClient<StreetTableDatabase>(dbPath)
+
+			db.exec(STREET_TABLE_DDL)
+
+			const key = String(normalizeStreetForKey("Heerstraße"))
+
+			db.prepare("INSERT INTO street (id, name, latitude, longitude, meters, points) VALUES (?, ?, ?, ?, ?, ?)").run(
+				1,
+				"Heerstraße",
+				52.5094,
+				13.2149,
+				21_000,
+				stringifyJSON([52.5129, 13.1973, 52.5094, 13.2149, 52.509, 13.25])
+			)
+
+			db.prepare("INSERT INTO street (id, name, latitude, longitude, meters, points) VALUES (?, ?, ?, ?, ?, ?)").run(
+				2,
+				"Heerstraße",
+				52.4916,
+				13.5744,
+				1050,
+				stringifyJSON([52.4916, 13.5744])
+			)
+
+			db.prepare(
+				"INSERT INTO street_place (name_key, place_id, street_id, latitude, longitude) VALUES (?, ?, ?, ?, ?)"
+			).run(key, 101_909_779, 1, 52.5094, 13.2149)
+
+			db.prepare(
+				"INSERT INTO street_place (name_key, place_id, street_id, latitude, longitude) VALUES (?, ?, ?, ?, ?)"
+			).run(key, 101_909_779, 2, 52.4916, 13.5744)
+		}
+
+		using lookup = new StreetTableCentroidLookup(dbPath)
+
+		const snapped = lookup.find({
+			street: "Heerstraße",
+			postcode: "13595",
+			places: [101_909_779],
+			near: { lat: 52.5116, lon: 13.1962 },
+		})
+
+		expect(snapped?.lat).toBeCloseTo(52.5129, 4)
+		expect(snapped?.lon).toBeCloseTo(13.1973, 4)
 	})
 
 	it("resolves street crossings by place ID, falls back to near radius, and avoids distant or ambiguous crossings", async () => {

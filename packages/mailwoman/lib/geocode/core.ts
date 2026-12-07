@@ -67,6 +67,7 @@ import { authoritativeQueryFrom, consultAuthoritativeProvider } from "#geocode/r
 import { attachCorroboration, configureTierSources } from "#geocode/result/corroboration"
 import { traceCollector } from "#geocode/result/derivation"
 import { applyEntityTiers, nameDroppingRescoreToWithdraw, repickLocalityByVenue } from "#geocode/result/fork-entity"
+import { isAmbiguousPOIName } from "#geocode/result/fork-entity/answer"
 import { applyOutcomeResult, outcomeHeadOrderOf, resolveOutcomeFor } from "#geocode/result/outcome"
 import { applyPlusCodeOverride } from "#geocode/result/plus-code-override"
 import { resolveDirectPointQuery } from "#geocode/result/point-query"
@@ -1026,29 +1027,22 @@ async function geocodeAddressOnce(
 		opts[key] = switches[key]
 	}
 
-	if (deps.isVenueCategoryWord) {
-		opts.isVenueCategoryWord = deps.isVenueCategoryWord
-	}
+	const poiLookups = deps.osmPlaces ? [deps.poiLookup, deps.osmPOILookup].filter((lookup) => lookup != null) : []
 
-	// The lookups the resolver reads under the same name, each passed only when the caller supplied it.
 	Object.assign(opts, {
+		...(deps.isVenueCategoryWord ? { isVenueCategoryWord: deps.isVenueCategoryWord } : {}),
+		...(deps.formerDivisionLookup ? { formerDivisionLookup: deps.formerDivisionLookup } : {}),
+		...(deps.landmarks ? { landmarks: deps.landmarks } : {}),
+		...(deps.landmarks || deps.osmPlaces ? { writtenInput: input } : {}),
 		...(deps.osmPlaces
 			? {
 					osmPlaces: deps.osmPlaces,
 					osmPlaceOrder: switches.sourceOrder,
 					corroboratePlaces: switches.corroborateSources,
+					...(poiLookups.length ? { isAmbiguousPOIName: (name: string) => isAmbiguousPOIName(name, poiLookups) } : {}),
 				}
 			: {}),
-		...(deps.formerDivisionLookup ? { formerDivisionLookup: deps.formerDivisionLookup } : {}),
 	})
-
-	if (deps.landmarks || deps.osmPlaces) {
-		if (deps.landmarks) {
-			opts.landmarks = deps.landmarks
-		}
-
-		opts.writtenInput = input
-	}
 
 	// The stage picks the address points, resolves, and resolves once more when the
 	// resolved country differs from the one the databases were picked for.
