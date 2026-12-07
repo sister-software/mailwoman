@@ -152,6 +152,7 @@ export class WOFCandidateTableLookup extends SQLiteLookup<CandidateDatabase> imp
 	 * Prepared unfiltered `name_key` existence probe, so fuzzy fallback runs only for true name misses.
 	 */
 	readonly #nameKeyExistsProbe: ReturnType<DatabaseClient["prepare"]> | undefined
+	readonly #countriesForNameProbe: ReturnType<DatabaseClient["prepare"]>
 
 	readonly artifactCoverage: GazetteerArtifactCoverage | null
 
@@ -222,6 +223,8 @@ export class WOFCandidateTableLookup extends SQLiteLookup<CandidateDatabase> imp
 		if (this.#hasDel1Table || this.#ftsProbe) {
 			this.#nameKeyExistsProbe = this.database.prepare("SELECT 1 FROM candidate WHERE name_key = ? LIMIT 1")
 		}
+
+		this.#countriesForNameProbe = this.database.prepare("SELECT DISTINCT country_id FROM candidate WHERE name_key = ?")
 
 		// Optional columns are detected once here for hot-path reads.
 		this.#importanceSelect = hasColumn(this.database, "candidate", "importance") ? ", importance" : ""
@@ -615,6 +618,45 @@ export class WOFCandidateTableLookup extends SQLiteLookup<CandidateDatabase> imp
 				.slice(0, DEL1_MAX_MATCHED_KEYS)
 				.map((h) => h.nk)
 		)
+	}
+
+	/**
+	 * Returns distinct ISO 3166-1 alpha-2 country codes holding a candidate row whose
+	 * folded `name_key` matches `text`, reading the leading `(name_key, country_id)`
+	 * prefix of the clustered primary key without population-ordered truncation.
+	 */
+	countriesForName(text: string): string[] {
+		const trimmed = text.trim()
+
+		if (!trimmed) return []
+
+		const nameKey = this.#queryKeyFold(normalizeLocalityForKey(trimmed))
+
+		if (!nameKey) return []
+
+		const codes = new Set<string>()
+
+		const collect = (key: NameKey): void => {
+			for (const row of allRows<{ country_id: number }>(this.#countriesForNameProbe, key)) {
+				const code = this.#idToCountry.get(Number(row.country_id))
+
+				if (code && /^[A-Z]{2}$/u.test(code) && code !== "XX") {
+					codes.add(code)
+				}
+			}
+		}
+
+		collect(nameKey)
+
+		if (!codes.size) {
+			const strippedKey = this.#queryKeyFold(normalizeLocalityForKey(stripLocalityQualifier(trimmed)))
+
+			if (strippedKey && strippedKey !== nameKey) {
+				collect(strippedKey)
+			}
+		}
+
+		return [...codes]
 	}
 
 	async findPlace(query: FindPlaceQuery): Promise<CandidatePlace[]> {

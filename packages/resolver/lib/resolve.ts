@@ -139,12 +139,19 @@ class WOFResolver implements Resolver {
 	constructor(backend: ResolverBackend) {
 		this.#backend = backend
 		this.artifactCoverage = backend.artifactCoverage ?? null
+
+		Object.assign(this, backend.countriesForName ? { countriesForName: backend.countriesForName.bind(backend) } : {})
 	}
 
 	/**
 	 * Direct `findPlace` passthrough.
 	 */
 	findPlace: Resolver["findPlace"] = (query) => this.#backend.findPlace(query)
+
+	/**
+	 * Direct `countriesForName` passthrough when the backend supports it.
+	 */
+	countriesForName?: Resolver["countriesForName"]
 
 	async resolveTree(parsed: AddressTree, callerOpts: ResolveOpts = {}): Promise<AddressTree> {
 		const tree = readRegionCodeAsCountry(parsed)
