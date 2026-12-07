@@ -13,7 +13,7 @@ import type { CountryGuideSummary } from "#country-guides-plugin"
 
 import styles from "./styles.module.css"
 
-type FilterKey = "all" | "editorial" | "supported" | "dual-script" | "no-postcode"
+type FilterKey = "all" | "editorial" | "supported" | "dual-script" | "no-postcode-format"
 
 export interface CountryIndexPageProps {
 	countries: readonly CountryGuideSummary[]
@@ -23,28 +23,17 @@ export default function CountryIndexPage({ countries }: CountryIndexPageProps): 
 	const [query, setQuery] = useState("")
 	const [filter, setFilter] = useState<FilterKey>("all")
 
-	const counts = useMemo(
-		() => ({
-			all: countries.length,
-			editorial: countries.filter((country) => country.hasEditorial).length,
-			supported: countries.filter((country) => country.deepestSupport != null).length,
-			dualScript: countries.filter((country) => country.hasDistinctLatin).length,
-			noPostcode: countries.filter((country) => country.postcodePattern == null).length,
-		}),
-		[countries]
-	)
-
 	const filtered = useMemo(() => {
 		const normalized = query.trim().toLowerCase()
 
 		return countries.filter((country) => {
 			if (filter === "editorial" && !country.hasEditorial) return false
 
-			if (filter === "supported" && country.deepestSupport == null) return false
+			if (filter === "supported" && !country.hasSupport) return false
 
 			if (filter === "dual-script" && !country.hasDistinctLatin) return false
 
-			if (filter === "no-postcode" && country.postcodePattern != null) return false
+			if (filter === "no-postcode-format" && country.hasPostcodeFormat) return false
 
 			if (!normalized) return true
 
@@ -59,28 +48,15 @@ export default function CountryIndexPage({ countries }: CountryIndexPageProps): 
 	return (
 		<Layout
 			title="Address formats and geocoding guides by country"
-			description="Primary-source postal layouts, postcode syntax, local addressing customs, and Mailwoman support status across 43 jurisdictions."
+			description="Find out how to write a local address, where the postcode goes, and what Mailwoman can look up."
 		>
 			<main className={`container ${styles.page}`}>
 				<article>
 					<header className={styles.hero}>
-						<p className={styles.eyebrow}>Address atlas · Mailwoman Codex</p>
-						<div className={styles.heroTitleRow}>
-							<h1 className={styles.heroTitle}>Address formats and geocoding by country.</h1>
-						</div>
+						<h1 className={styles.heroTitle}>Address formats by country</h1>
 						<p className={styles.lead}>
-							Every guide below cites a primary postal authority or UPU Postal Addressing Systems document, renders the
-							country&apos;s address layout directly from <code>@mailwoman/codex</code>, and states Mailwoman&apos;s
-							recorded support promise and open data status.
+							Find out how to write a local address, where the postcode goes, and what Mailwoman can look up.
 						</p>
-						<div className={styles.badgeRow}>
-							<span className={`${styles.badge} ${styles.badgeHighlight}`}>{counts.all} cited country guides</span>
-							<span className={styles.badge}>{counts.supported} with support promises</span>
-							<span className={styles.badge}>{counts.editorial} with local-customs essays</span>
-							<Link className={styles.badge} to="/docs/reference/coverage">
-								View all 259 jurisdictions in the coverage table →
-							</Link>
-						</div>
 					</header>
 
 					<div className={styles.controls}>
@@ -88,23 +64,24 @@ export default function CountryIndexPage({ countries }: CountryIndexPageProps): 
 							type="search"
 							aria-label="Filter countries by name, code, or convention"
 							className={styles.searchInput}
-							placeholder="Filter by country name or ISO code (e.g. Japan, DE, Brazil)…"
+							placeholder="Search by country name or code"
 							value={query}
 							onChange={(event) => setQuery(event.target.value)}
 						/>
 						<div className={styles.filterGroup} role="group" aria-label="Filter country guides">
 							{(
 								[
-									["all", `All (${counts.all})`],
-									["editorial", `Detailed guides (${counts.editorial})`],
-									["supported", `Support promise (${counts.supported})`],
-									["dual-script", `Dual script (${counts.dualScript})`],
-									["no-postcode", `No postcode (${counts.noPostcode})`],
+									["all", "All"],
+									["editorial", "Detailed guides"],
+									["supported", "Supported inputs"],
+									["dual-script", "Different Latin layout"],
+									["no-postcode-format", "No postcode format recorded"],
 								] as const
 							).map(([key, label]) => (
 								<button
 									key={key}
 									type="button"
+									aria-pressed={filter === key}
 									className={
 										filter === key ? `${styles.filterButton} ${styles.filterButtonActive}` : styles.filterButton
 									}
@@ -116,8 +93,10 @@ export default function CountryIndexPage({ countries }: CountryIndexPageProps): 
 						</div>
 					</div>
 
-					<p className={styles.countLine}>
-						Showing {filtered.length} of {countries.length} country guides.
+					<p className={styles.countLine} role="status">
+						{filtered.length
+							? `${filtered.length} ${filtered.length === 1 ? "guide" : "guides"}`
+							: "No guides match. Try another search or filter."}
 					</p>
 
 					<div className={styles.grid}>
@@ -133,30 +112,9 @@ export default function CountryIndexPage({ countries }: CountryIndexPageProps): 
 									<span className={styles.isoCode}>{country.code}</span>
 								</div>
 								<p className={styles.cardCopy}>{country.summary}</p>
-								<div className={styles.cardMeta}>
-									{country.deepestSupportLabel ? (
-										<span className={`${styles.badge} ${styles.badgeHighlight}`}>
-											Promise: {country.deepestSupportLabel}
-										</span>
-									) : null}
-									{country.hasEditorial ? <span className={styles.badge}>Customs guide</span> : null}
-									{country.hasDistinctLatin ? <span className={styles.badge}>Dual script</span> : null}
-									{country.postcodePattern == null ? <span className={styles.badge}>No postcode</span> : null}
-								</div>
 							</Link>
 						))}
 					</div>
-
-					<section className={styles.panel}>
-						<h2 className={styles.panelTitle}>Looking for another jurisdiction?</h2>
-						<p style={{ marginBottom: 0 }}>
-							This directory covers the {countries.length} jurisdictions that hold either a Mailwoman support promise or
-							a dedicated per-country module in <code>@mailwoman/codex</code>, all with primary-source layout citations.
-							Inspect the full 259-jurisdiction holdings table on{" "}
-							<Link to="/docs/reference/coverage">coverage by jurisdiction</Link> or check active regression guarantees
-							on <Link to="/docs/reference/support">support promises</Link>.
-						</p>
-					</section>
 				</article>
 			</main>
 		</Layout>

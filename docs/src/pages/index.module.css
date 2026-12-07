@@ -5,27 +5,40 @@
  * Homepage styles. Module-scoped, so none of these classes leak into article pages.
  */
 
-/* The hero: the tour map fills the first screen, and the panel floats over its left side. */
 .hero {
 	position: relative;
+	isolation: isolate;
 	display: flex;
 	align-items: center;
 	min-height: calc(100svh - var(--ss-navbar-full-height, var(--ifm-navbar-height)));
-	padding: 3rem 0;
-	overflow: hidden;
-	/* The ground the map loads over: close to the grayscale basemap's land. */
-	background: var(--ss-color-background-surface);
-	isolation: isolate;
+	padding-block: clamp(2rem, 4vw, 4rem);
+	background: var(--ss-color-background-surface) url("/img/midtown-hero.webp") center / cover no-repeat;
 }
 
 .heroMap {
 	position: absolute;
 	inset: 0;
-	z-index: -1;
+	z-index: -2;
+	overflow: hidden;
+	visibility: hidden;
+}
+
+.mapVisible {
+	visibility: visible;
+}
+
+.mapCredit {
+	position: absolute;
+	bottom: 0;
+	right: 0;
+	padding: 0.125rem 0.5rem;
+	background: var(--ss-color-background-surface);
+	font-size: 0.75rem;
 }
 
 .heroInner {
 	width: 100%;
+	pointer-events: none;
 }
 
 .heroPanel {
@@ -33,16 +46,7 @@
 	padding: 2rem;
 	border: 1px solid var(--ss-color-edge);
 	box-shadow: var(--mw-material-glass-shadow);
-}
-
-.heroEyebrow {
-	margin: 0 0 0.75rem;
-	font-family: var(--ifm-font-family-monospace);
-	font-size: 0.72rem;
-	font-weight: var(--ss-font-weight-semibold);
-	letter-spacing: 0.06em;
-	text-transform: uppercase;
-	color: var(--ss-color-selected);
+	pointer-events: auto;
 }
 
 .heroTitle {
@@ -135,7 +139,6 @@
 	color: var(--ifm-color-emphasis-800);
 }
 
-/* The address-to-coordinate line, as a single-line strip so cycling stops never shifts card height. */
 .heroTransform {
 	display: flex;
 	flex-wrap: nowrap;
@@ -172,56 +175,6 @@
 .heroOut {
 	font-weight: var(--ifm-font-weight-bold);
 	white-space: nowrap;
-}
-
-.heroRecorded {
-	margin: 0.4rem 0 0;
-	color: var(--ifm-color-emphasis-800);
-	font-size: 0.78rem;
-}
-
-.heroControls {
-	display: flex;
-	align-items: center;
-	justify-content: space-between;
-	margin-top: 0.75rem;
-}
-
-.heroDots {
-	display: flex;
-	gap: 0.4rem;
-}
-
-.heroDot {
-	width: 0.75rem;
-	height: 0.75rem;
-	padding: 0;
-	border: 2px solid var(--ss-color-key-edge);
-	border-radius: 50%;
-	background: transparent;
-	cursor: pointer;
-}
-
-.heroDotCurrent {
-	background: var(--ss-color-selected);
-}
-
-.heroPause {
-	display: inline-flex;
-	align-items: center;
-	justify-content: center;
-	width: var(--ss-spacing-8);
-	height: var(--ss-spacing-8);
-	padding: var(--ss-spacing-1);
-	border: 1px solid var(--ss-color-edge);
-	border-radius: var(--ss-radius-tag);
-	background: transparent;
-	color: var(--ifm-link-color);
-	cursor: pointer;
-}
-
-.heroPause:hover {
-	background: var(--ss-color-hover-overlay);
 }
 
 .benefits {
@@ -340,13 +293,6 @@
 	color: var(--ifm-color-emphasis-800);
 }
 
-.solutionArrow {
-	position: absolute;
-	top: var(--ss-spacing-6);
-	right: var(--ss-spacing-3);
-	color: var(--ss-color-selected) !important;
-}
-
 .codeSection {
 	margin-top: 4rem;
 	padding: 1rem 0 4rem;
@@ -360,15 +306,6 @@
 	font-weight: 600;
 }
 
-.cardJob {
-	font-family: var(--ifm-font-family-monospace);
-	font-size: 0.8rem;
-	font-weight: var(--ss-font-weight-semibold);
-	letter-spacing: 0.06em;
-	text-transform: uppercase;
-	color: var(--ifm-color-primary);
-	margin-bottom: 0.5rem;
-}
 .cardLinks {
 	font-size: 0.9rem;
 	margin-top: auto;
@@ -494,24 +431,13 @@
 }
 
 @media screen and (max-width: 996px) {
-	/* Below the desktop breakpoint the map is hidden and skipped, so the hero sizes to its panel. */
-	.hero {
-		display: block;
-		min-height: 0;
-		padding: 2rem 0;
-	}
-
-	.heroMap {
-		display: none;
+	.heroPanel {
+		margin-inline: auto;
+		padding: 1.5rem;
 	}
 
 	.heroTitle {
 		font-size: 2rem;
-	}
-
-	.heroPanel {
-		margin-inline: auto;
-		padding: 1.5rem;
 	}
 
 	.steps {

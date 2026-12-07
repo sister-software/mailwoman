@@ -31,6 +31,13 @@ describe("monthlyCost", () => {
 	test("returns null for a quote", () => {
 		expect(monthlyCost({ ...google, bands: null }, 1_000_000)).toBeNull()
 	})
+
+	test("applies a published free allowance even when the paid rate needs a quote", () => {
+		const quoted = { ...google, bands: null }
+
+		expect(monthlyCost(quoted, quoted.freePerMonth)).toBe(0)
+		expect(monthlyCost(quoted, quoted.freePerMonth + 1)).toBeNull()
+	})
 })
 
 test("every rate was read within 120 days", () => {

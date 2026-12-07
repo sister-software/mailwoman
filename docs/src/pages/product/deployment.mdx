@@ -1,40 +1,22 @@
 ---
-title: Choose a deployment shape
-description: Compare the checked library and browser paths with the data and resource requirements for HTTP deployments.
+title: Deployment options
+description: Run Mailwoman in an application, browser, or shared HTTP service.
 ---
 
-import { NodeRequirement } from "#partials/runtime"
+# Deployment options
 
-# Choose a deployment shape
+| Runtime                                        | Setup                                                                                                                                                              |
+| ---------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| [Node.js application](/docs/reference/library) | Install `mailwoman` to parse in the caller's process. The English parser needs no geographic database. Coordinate lookups need a resolver and suitable local data. |
+| [Browser](/docs/guides/parse-in-browser)       | Serve the model, supporting files, and WebAssembly runtime from your origin. The parser runs in the tab. Only the build needs Node.js.                             |
+| [HTTP service](/docs/tutorials/run-a-server)   | Install a valid candidate or Who's On First database before starting `mailwoman serve`. The native server requires one even for parse requests.                    |
+| Container                                      | Provide a compatible runtime and mount a readable database. Test the image on the target platform before sizing the host.                                          |
+| Serverless                                     | Check the platform's runtime, filesystem access, package size, memory, and cold-start limits with the files your operation needs.                                  |
 
-Choose where the caller needs the result and whether the result needs geographic data. A parse labels address text. A geographic lookup needs a suitable local database. The Node.js library path below has an executed example with `mailwoman@12.3.0` (model `12.2.0`). The browser and native service checks used published 11.0.0 packages. Their results haven't been checked again for 12.3.0. A data-backed HTTP deployment hasn't been run in this verification installation.
+## Storage and memory
 
-Self-hosting lets the operator choose the runtime and installed data files. The operator remains responsible for access, retention, source permissions, and checking the returned evidence for its use. [What an address result can establish](/docs/explanation/trust-and-evidence) describes the response's provenance limits.
+The [runtime reference](/docs/reference/packages-and-runtime) lists supported Node.js versions and package sizes. Budget separately for geographic databases and runtime memory. Browser transfer size depends on the runtime assets, compression, and cache.
 
-| Shape               | Choose it when                                                                      | Files and data to provide                                                                                                      | Checked status and next step                                                                                                                                                                                                          |
-| ------------------- | ----------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Node.js library     | An existing Node.js application needs parse results in its own process.             | Install `mailwoman`, which includes the English model. Add a resolver and local geographic data only for a geographic lookup.  | The `12.3.0` [first parse](/docs/start) ran as a TypeScript script under Node.js 26.2.0. Use the [library reference](/docs/reference/library) for its interfaces.                                                                     |
-| Browser             | A page needs parse components in the tab.                                           | Serve the model, lexicons, postcode data, pair index, and Rust WebAssembly runtime from the application's origin.              | The published 11.0.0 [browser parse](/docs/guides/parse-in-browser) ran in Chromium 156. This checked path returns components without a geographic lookup.                                                                            |
-| Native HTTP service | Several clients need a shared HTTP interface.                                       | Install the Node.js packages and a valid candidate or Who's On First database before launching `mailwoman serve`.              | The published command exited before listening without that database. Read the [HTTP reference](/docs/reference/http) and [data prerequisites](/docs/reference/data-and-locales). A complete service response remains unverified here. |
-| Container           | A team wants to package the native service and its local data for a container host. | Supply an image built for the chosen platform, the required Node.js runtime, and a readable database path.                     | No published 12.3.0 image or data-backed container run was checked for this page. Treat container readiness and capacity as unknown until that image and database are tested.                                                         |
-| Serverless          | An operator must fit a library call or HTTP handler within a platform's limits.     | Check that platform's Node.js version, package limit, filesystem behavior, and database access against the selected operation. | No published 12.3.0 serverless handler or data-backed run was checked here. Memory, cold start, and host compatibility are unknown.                                                                                                   |
+## Check an installation
 
-## Size the files you control
-
-The [packages and runtime reference](/docs/reference/packages-and-runtime) records npm `dist.unpackedSize` values for published `12.3.0` packages checked on 6 December 2026: `mailwoman` (`22,704,876` bytes), `@mailwoman/neural` (`2,990,910` bytes), and `@mailwoman/neural-weights-en-us` (`62,380,555` bytes, with `model.onnx` at `22,989,408` bytes). These figures cover individual packages and exclude transitive dependencies, geographic databases, and runtime memory.
-
-The [browser guide](/docs/guides/parse-in-browser) reports one historical `11.0.0` local browser build whose ten model and supporting assets totaled 42,850,059 bytes, plus an ONNX Runtime `.mjs` and `.wasm` pair totaling 14,873,590 bytes (57,723,649 copied asset bytes). Headless Chromium 156.0.8078.4 fetched 44,150,884 encoded bytes across 16 requests with cache disabled. Current browser builds use the `MWN1` binary format and the Rust WebAssembly inference kernel (`neural-infer-simd.wasm`) instead of ONNX Runtime Web, and a new end-to-end browser guide measurement hasn't been recorded here yet.
-
-The published `12.3.0` [bundle registry estimates](/product/limits-and-status#downloadable-data-in-the-published-registry) list 4,654,505,984 `approxBytes` for the `candidate` (`2026-12-06a`) bundle. This registry value estimates downloadable bytes. Installed size and service memory remain unknown. This verification installation has no valid candidate or Who's On First database. The native server's storage after installation, request latency, and capacity are also unknown here.
-
-## Check the deployment before serving requests
-
-For a Node.js application, native service, container, or serverless host, use <NodeRequirement />. These floors include the [November 2026 Node.js security fixes](https://nodejs.org/en/blog/vulnerability/november-2026-security-releases/).
-
-A browser deployment uses Node only to build. The browser runs the generated JavaScript and WebAssembly.
-
-For an HTTP deployment, first identify the database path in the target environment. The [data reference](/docs/reference/data-and-locales#check-an-installation) gives the published `data status` and `doctor --verbose` checks. The published `mailwoman serve` command exited 1 before listening in an empty data root with `createServeEngine: no WOF DBs found — set MAILWOMAN_WOF_DB or MAILWOMAN_CANDIDATE_DB`. The [HTTP schema](/docs/reference/http) describes declared routes and responses. A live health check, parse response, geocode response, and resource measurement still require a valid database and a tested deployment.
-
-Start with the [first library parse](/docs/start) if a Node.js application can own the call. Use the [browser parse guide](/docs/guides/parse-in-browser) if the page needs components without a service. For a shared HTTP deployment, inspect the [data requirements](/docs/reference/data-and-locales) and the [published route schemas](/docs/reference/http) before sizing a host.
-
-After choosing a runtime, [roll out an address integration](/docs/guides/roll-out-an-integration) to record the package and data selection, compare results on your own inputs, stage exposure, and keep a rollback path.
+Run `mailwoman data status` and `mailwoman doctor --verbose` in the serving environment. Test a request against the [HTTP schema](/docs/reference/http) and measure latency and memory there. The operator controls access and retention. [Source terms](/product/data-and-licensing) still apply to the installed data.

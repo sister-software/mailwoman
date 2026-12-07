@@ -3,6 +3,25 @@
 
 .wrapper {
 	margin-bottom: var(--ifm-spacing-vertical);
+	min-inline-size: 0;
+}
+
+.scroll {
+	overflow-x: auto;
+}
+
+.scroll table {
+	display: table;
+	margin: 0;
+	box-shadow: none;
+}
+
+.scroll th {
+	white-space: nowrap;
+}
+
+.scroll td {
+	vertical-align: top;
 }
 
 .controls {

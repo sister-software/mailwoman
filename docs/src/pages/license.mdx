@@ -162,9 +162,8 @@ For enterprise terms, seats, or a negotiated agreement,
 
 Three routes issue a key. Each writes it to `$MAILWOMAN_CONFIG_ROOT/license/key` with its refresh
 secret beside it. The purchase route is above. The other two stay on the open-source branch: the key
-admits the paid tiers, the source offer still applies, and the notice states it. The `declare`,
-`evaluate` and `setup` commands ship in the release after 10.7.0, and `npm view mailwoman version` tells
-you which release you have.
+admits the paid tiers, the source offer still applies, and the notice states it. If your installation
+lacks `mailwoman license declare`, `mailwoman license evaluate` or `mailwoman setup`, update the `mailwoman` package.
 
 **Declare** an open-source, non-profit, academic or student use. An open-source project gives its public
 source URL and receives the key in the response. The other intents give an organization and an address

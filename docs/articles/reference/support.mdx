@@ -1,6 +1,6 @@
 ---
 title: Supported languages and countries
-description: The countries and input languages Mailwoman supports, and how deep each one is guaranteed.
+description: Find the most detailed result Mailwoman guarantees for a country, language and writing system.
 role: reference
 source-of-truth: packages/codex/lib/support/promises.json
 ---
@@ -9,20 +9,12 @@ import SupportMatrix from "@site/src/components/SupportMatrix/SupportMatrix"
 
 # Supported languages and countries
 
-Each row below is a support promise. It states the country an address is in, the language and script you type it in, and the deepest component Mailwoman guarantees for it.
+The headings below show the most detailed result Mailwoman guarantees for each country and input language. A wrong parse or a missed result at that level is a bug. Below that level, Mailwoman leaves components unresolved rather than guessing.
 
-Inside that depth, a wrong parse or a missed result is a bug we fix. Below it, Mailwoman returns the deeper components as unresolved and leaves them unguessed. For example, the United States row for Japanese text guarantees cities: `ニューヨーク` resolves to New York City. A street typed in katakana, such as `ブロードウェイ`, can come back unresolved.
+For example, Japanese text can identify a US city: `ニューヨーク` resolves to New York City. A street name in katakana, such as `ブロードウェイ`, can remain unresolved. English input in Latin script for the same country is covered down to an address point.
 
 <SupportMatrix />
 
-## The support field in a response
+## The `support` field
 
-Every result from `POST /v1/geocode` and every geocoded row from `POST /v1/batch` includes a `support` field. It holds the row above that the query falls inside, matched on the resolved country and the script the query is written in, or `null` when no row covers it. A `null` value means the result sits outside every guarantee. The result may still be right. `POST /v1/parse` returns no `support` field, because a parse resolves no country to match on.
-
-## How a row is kept true
-
-The table is generated from `packages/codex/lib/support/promises.json`, which ships in `@mailwoman/codex` as `@mailwoman/codex/support`. Every code in it is checked against the IANA Language Subtag Registry through `@mailwoman/registry`.
-
-A row stays only while the regression suite holds a passing case in that country, written in that script. The repository check `support-promises` refuses a row without one, and it reports each failing case inside a row as an open bug.
-
-Text in a script the table doesn't list may still parse and resolve, but no row guarantees it.
+`POST /v1/geocode` and each geocoded row from `POST /v1/batch` return the matching `support` entry for the resolved country and input script. A `null` value means no entry covers that combination. The result can still be correct. `POST /v1/parse` returns parsed components without resolving a country, so its response omits `support`.

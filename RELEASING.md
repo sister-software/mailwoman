@@ -726,7 +726,7 @@ the old card or a CLI capture from the old weights. Do this after Step 4, once t
 captures run against the real shipped weights instead of a staging candidate:
 
 1. **Refresh the model-card-derived numbers** on the known pages. The public release status lives at
-   `docs/src/pages/product/limits-and-status.mdx`, and the homepage lives at `docs/src/pages/index.tsx`.
+   `docs/src/pages/evidence/benchmarks.mdx`, and the homepage lives at `docs/src/pages/index.tsx`.
    The published article tree is `docs/articles/` (`docusaurus.config.ts` sets `path: "articles"`).
    `docs/records/site-2026-08/` is the archived August site and mustn't be edited at release.
    `docs/src/components/AboutDemo/AboutDemo.tsx` is gone from the tracked tree, and only a compiled
@@ -754,7 +754,7 @@ captures run against the real shipped weights instead of a staging candidate:
    **If the demo is deliberately held on an older model** (because its runtime doesn't yet feed a new
    required input channel, as in the 6.2.0 precedent below), the demo's own captured screenshots and text
    stay on the old version. Only the library/CLI/server captures move to the new one. State this
-   explicitly in `limits-and-status.mdx`, so the version mismatch doesn't look like an oversight.
+   explicitly in `benchmarks.mdx`, so the version mismatch doesn't look like an oversight.
 3. **Check `evals/scores-by-version.json` for the new version's row.** `mailwoman eval
    ledger-append` writes it, and the promotion eval prints that command in its `PASS` output. The
    operator runs the command from the session that holds the promotion eval's `PASS` output. If your
@@ -762,8 +762,8 @@ captures run against the real shipped weights instead of a staging candidate:
    Verify whether the row is in the ledger and report it. Also flag any missing row for a prior version
    that you notice, because missing rows otherwise accumulate unnoticed.
 
-`limits-and-status.mdx` and `releases.mdx` change together when a model promotion changes the shipped
-model version. Add a row to the releases matrix and update the public status page's release summary.
+`benchmarks.mdx` and `releases.mdx` change together when a model promotion changes the shipped
+model version. Add a row to the releases matrix and update the public benchmark receipt's `model_version` frontmatter field.
 
 ### The metadata check — `verify-release-metadata.ts` backstops Step 5
 
@@ -781,7 +781,7 @@ yarn mwops release verify-metadata   # exit 0 = propagated; exit 1 = one actiona
 
 It uses the **model** version. That version is the `version` field of `neural-weights-en-us/model-card.json` and not the npm/`package.json` version. It checks three things: (1) `evals/scores-by-version.json` has a run for that
 `model_version`, (2) `releases.mdx` has a matrix row for it with the `(current)` marker on that row, and
-(3) `docs/src/pages/product/limits-and-status.mdx` identifies it as the model version before the first section. Because it reads the model card, a
+(3) `docs/src/pages/evidence/benchmarks.mdx` identifies it in the `model_version` frontmatter field. Because it reads the model card, a
 **code-only release** (npm bumps and the model card doesn't) passes without error. The `(current)` marker
 may sit on a newer row as long as every release above the model version is a documented "model unchanged"
 row. A dry run is the operator's last look before the real dispatch, and the check is meant to catch a

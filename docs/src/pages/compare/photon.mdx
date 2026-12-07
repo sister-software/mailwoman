@@ -1,75 +1,14 @@
 ---
 title: Mailwoman vs Photon
-description: Compare Mailwoman with full-planet Photon 1.3.0 across memory, latency, permissive national registers, messy addresses, multilingual coverage, and drop-in Photon API compatibility.
+description: Compare place-name search, address parsing, and data sources.
 ---
-
-import { NodeRequirement } from "#partials/runtime"
-
-import "../evidence/evidence-tables.css"
 
 # Mailwoman vs Photon
 
-Photon wraps an OpenSearch index over OpenStreetMap in a single Java container for fast type-ahead place search. Mailwoman pairs a neural address parser with compact SQLite gazetteers, permissive national open address registers, and an optional OpenStreetMap overlay inside a `~600 MiB` Node.js process.
+Photon searches an OpenStreetMap-based index and returns geographic features as a user types. A self-hosted Photon service uses Java and OpenSearch. Its OSM-derived data remains subject to OSM's license.
 
-## When each fits
+Mailwoman offers [place-name suggestions](/docs/guides/add-autocomplete) as well as a standalone parser that labels components in the input. Its geocoder can combine place data, national address registers, and an optional OSM layer. Address-level coverage and [reuse terms](/product/data-and-licensing) depend on the installed sources.
 
-- **Choose Mailwoman** when you want structured address parsing alongside geocoding, want permissive national registers without ODbL share-alike obligations, receive noisy queries with business names or apartment numbers, serve multilingual or global traffic across 100+ countries, decode coordinates, Plus Codes, H3 cells, or geohashes, or want `4.7×` lower RAM (`592–598 MiB` vs `2.79 GB`) and `7×` higher throughput (`58–62 QPS` vs `8.3 QPS`).
-- **Choose Photon** when OpenStreetMap is your intended source, you prefer a pre-built Java and OpenSearch planet image, or your queries consist mostly of OpenStreetMap-indexed POIs and small villages where Photon leads (`81.7%` vs `62.7%` `+OSM` / `58.7%` permissive on third-party OSM-node search queries).
+**Photon clients:** Mailwoman's [Photon-compatible endpoints](/docs/guides/use-a-compatible-http-client) can serve an existing client, but the index, rankings, and feature metadata differ. Check representative searches before changing the base URL.
 
-## Architecture and resource footprint
-
-<div className="evidence-table evidence-table--wide" role="region" aria-label="Mailwoman versus Photon architecture" tabIndex="0">
-
-| Dimension                 | Mailwoman                                                                                                                                                             | Photon 1.3.0                                                         |
-| ------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------- |
-| Where queries go          | Your process, browser tab, or server.                                                                                                                                 | Your server (or a third-party hosted endpoint).                      |
-| Primary data sources      | Who's On First, Overture Maps, GeoNames, national open address registers, plus optional OpenStreetMap overlay. See [data and licensing](/product/data-and-licensing). | OpenStreetMap.                                                       |
-| Same-host RAM and disk    | `592 MiB` peak RAM permissive (`598 MiB` with `+OSM`). Global gazetteer is `4.65 GB`.                                                                                 | `2.79 GB` RAM and `89 GB` disk (full-planet index).                  |
-| Same-host latency & QPS   | `8.0–8.1 ms` p50 / `34.1–43.4 ms` p95 across all 3,484 queries (`58.4–61.8 QPS` on core suites).                                                                      | `61.3 ms` p50 / `412.0 ms` p95 across all 3,484 queries (`8.3 QPS`). |
-| Standalone address parser | Included across Node.js, browser WebAssembly, CLI, and HTTP.                                                                                                          | Not offered separately.                                              |
-| Compatibility server      | `@mailwoman/photon` serves Photon-compatible endpoints for existing clients.                                                                                          | Native Photon API.                                                   |
-| Software license          | AGPL-3.0-only, or a [commercial license](/pricing).                                                                                                                   | Apache 2.0 (results derive from OpenStreetMap under ODbL 1.0).       |
-
-</div>
-
-## Head-to-head global benchmark (all 3,484 queries)
-
-Both Mailwoman configurations and full-planet Photon `1.3.0` ran sequentially on the same host with identical bare, hintless top-1 queries.
-
-<div className="evidence-table evidence-table--wide" role="region" aria-label="Mailwoman versus Photon 1.3.0 benchmark results" tabIndex="0">
-
-| Benchmark category                                                  | Mailwoman (permissive) |      Mailwoman (`+OSM`) | Photon 1.3.0 (planet) |
-| ------------------------------------------------------------------- | ---------------------: | ----------------------: | --------------------: |
-| Clean rooftop addresses (297, `≤ 1 km` / `≤ 5 km`)                  |      82.2% / **94.9%** |   **91.2%** / **94.9%** |         85.9% / 91.9% |
-| Clean rooftop addresses empty rate (297)                            |               **0.0%** |                **0.0%** |         6.7% (20/297) |
-| Messy addresses overall (1,734 variants, `≤ 1 km`)                  |                  84.4% |               **88.2%** |   61.5% (30.6% empty) |
-| With unknown business name prepended (300, `≤ 1 km`)                |    87.3% (**-0.3 pp**) | **92.0%** (**-0.3 pp**) |       3.0% (-82.0 pp) |
-| With secondary unit added (300, `≤ 1 km`)                           |    87.0% (**-0.7 pp**) | **91.7%** (**-0.7 pp**) |      43.0% (-42.0 pp) |
-| Multilingual & cross-script queries (314, `≤ 5 km` / `≤ 25 km`)     |  **76.4%** / **93.0%** |   **76.4%** / **93.0%** |         51.6% / 60.5% |
-| Worldwide coverage (429 across 108 countries, `≤ 5 km` / `≤ 25 km`) |  **86.7%** / **97.2%** |   **86.7%** / **97.2%** |         80.2% / 89.5% |
-| Non-address abstention (90 overall / 30 bare categories)            |  **67.8%** / **90.0%** |           63.3% / 86.7% |           5.6% / 0.0% |
-| Coordinates, H3, Plus Codes & geohashes (100)                       |   **100.0%** (100/100) |    **100.0%** (100/100) |          0.0% (0/100) |
-| Natural-language spatial query abstention (20)                      |     **100.0%** (20/20) |      **100.0%** (20/20) |          15.0% (3/20) |
-| Third-party OSM-node search queries (416 / 500, `≤ 1 km`)           |          58.7% / 57.2% |           62.7% / 60.8% | **81.7%** / **80.4%** |
-
-</div>
-
-### How to read the tradeoffs
-
-- **Messy addresses, multilingual scripts, and global coverage:** Mailwoman beats full-planet Photon on every inhabited continent (`+14.6 pp` in South America and `+12.5 pp` in Asia at `≤ 25 km`), leads multilingual queries by `+32.5 pp` (`93.0%` vs `60.5%`, leading or tying 9 of 10 script families while Photon leads Thai `100.0%` vs `91.7%`), keeps venue and unit drops under `0.7 pp` where Photon drops `-82.0 pp` and `-42.0 pp`, abstains on `90.0%` of bare categories where Photon hallucinates `30/30`, and decodes `100/100` spatial identifiers where Photon scores `0/100`.
-- **Speed and footprint:** Mailwoman runs `7.5×` faster at median (`8.0–8.1 ms` vs `61.3 ms`), `9.5×` to `12×` faster at p95 (`34.1–43.4 ms` vs `412.0 ms`), and uses `4.7×` less RAM (`592–598 MiB` vs `2.79 GB`).
-- **Where Photon leads:** Photon leads third-party search tests derived largely from OpenStreetMap nodes (`81.7%` vs `62.7%` `+OSM` and `58.7%` permissive on the 416-row subset), including French OSM tourist POIs, small German villages, and OSM downtown city nodes that sit several kilometers from Who's On First polygon centroids. Photon also scores `100%` on New Zealand (`57/57` vs Mailwoman's `81%`) and `98%` on Germany (`48/49` vs `88%` `+OSM` and `31%` permissive).
-
-## Migrate a Photon client
-
-`@mailwoman/photon` exposes Photon-compatible endpoints so an existing Photon client can test Mailwoman by switching its base URL:
-
-```sh npm2yarn
-npm install mailwoman @mailwoman/photon
-```
-
-Follow [point a Nominatim, Photon or libpostal client at Mailwoman](/docs/guides/use-a-compatible-http-client) to install geographic data and verify which GeoJSON properties your client reads.
-
-## Methodology and next steps
-
-Full seven-suite tables, confidence intervals, and the offline reproduction command live on the [combined comparison record](/evidence/comparisons). You can also review [autocomplete setup](/docs/guides/add-autocomplete), [data and locales](/docs/reference/data-and-locales), or return to [all geocoder comparisons](/compare).
+The [comparison results](/evidence/comparisons) include tests on address variants, non-address queries, and OSM features. The [benchmark report](https://github.com/sister-software/mailwoman/blob/main/docs/records/evals/competitive-parity/2026-12-06-v12-3-0-seven-suite-benchmark.md) and [reproduction instructions](/evidence/comparisons#reproduce-the-comparison) show where each engine returned closer matches.

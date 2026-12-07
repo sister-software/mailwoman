@@ -1,6 +1,6 @@
 ---
 title: CLI command reference
-description: Current-checkout CLI commands and flags, with selected published 12.3.0 checks.
+description: CLI commands, flags, examples, and exit statuses.
 role: reference
 source-of-truth: generated — docs/scripts/generate-cli-reference.mts
 verified-with: current compiled command specs and selected mailwoman v12.3.0 commands
@@ -13,7 +13,7 @@ verified-with: current compiled command specs and selected mailwoman v12.3.0 com
 ## Scope
 
 This page lists the current checkout's `mailwoman` command tree. The command tables are generated
-from compiled command specifications. Published 12.3.0 behavior is recorded separately below
+from compiled command specifications. Published examples are recorded separately below
 because checkout commands can change after release.
 
 The current checkout's generated tree contains 201 commands. This page gives full flags for 32 of those 201 commands. The remaining 169 commands appear by group under [Commands this page omits](#commands-this-page-omits). Some documented commands require repository inputs.
@@ -28,11 +28,11 @@ Three conventions apply to every table below.
 This page lists each command's synopsis and flags. For executed invocations with their real output, follow the
 tutorials and how-to guides linked under [See also](#see-also).
 
-## Published 12.3.0 checks
+## Published command examples
 
-The command tables below come from the current checkout's compiled command specifications. They can change after a release. The following syntax and exit statuses were checked with `mailwoman@12.3.0` on 6 December 2026. Run `mailwoman <command> --help` in your installed version to check its complete flag set.
+The command tables below come from the current checkout's compiled command specifications. These examples show output from an installed release. Run `mailwoman <command> --help` for the flags your installation accepts.
 
-| Published command                                                           | Observed 12.3.0 result                                                                                               | Exit status |
+| Command                                                                     | Example output                                                                                                       | Exit status |
 | --------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------- | ----------- |
 | `mailwoman --version`                                                       | Printed `12.3.0`.                                                                                                    | `0`         |
 | `mailwoman parse --help`                                                    | Printed `Usage: mw parse <address...> [options]`. The `--locale` default was `en-US`.                                | `0`         |
@@ -706,7 +706,7 @@ mailwoman registry viz [options] <figure>
 
 ## Exit codes
 
-The current checkout defines these command completion statuses. Check the published examples above for observed 12.3.0 behavior.
+The current checkout defines these exit statuses.
 
 | Code | Meaning                                                                                | Next step                                                                                                                 |
 | ---- | -------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
@@ -743,7 +743,7 @@ These groups build data and models using repository tooling and inputs. Their fl
 
 ## How this page is generated
 
-The build regenerates this page from the current checkout's compiled command specifications. The exact-generation test compares the page with a fresh render. The published 12.3.0 checks above were run separately against the release build. The generated tables describe the checkout and may differ from a later release.
+The build reads the same command specifications as the CLI. The tables describe this checkout, and the published command examples come from a separate release build.
 
 ## See also
 

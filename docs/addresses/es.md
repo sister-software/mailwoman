@@ -1,26 +1,15 @@
 ---
-summary: Spanish addresses place the thoroughfare type before the street name, put the house number, staircase, floor, and door after the street, and print a five-digit postcode ahead of the locality.
-sample:
-  street: "Calle Huertas"
-  house_number: "18"
-  unit: "4º C"
-  postcode: "29400"
-  locality: "Marbella"
-  region: "Málaga"
+summary: The street name comes before the house number. Put the five-digit postcode before the town.
 ---
 
-## Local addressing customs
+## Floors, doors and provincial names
 
-Correos formats Spanish street addresses with the thoroughfare (`Calle`, `Plaza`, `Avenida`, `Paseo`), followed by the house number and secondary premise tokens for staircase (`Esc`), floor (`3º`, `4º`), and door or letter (`C`, `Izq`, `Dcha`), as in `Plaza de las Descalzas 27, Esc 2, 3º, C`.
+After the house number, `Esc` identifies a staircase, an ordinal such as `3º` identifies a floor, and a letter or a word such as `Izq` identifies a door. `s/n` means `sin número`: the building has no street number.
 
-The five-digit postcode (`Código Postal`) prints ahead of the town (`29400 MARBELLA`). When the municipality differs from the provincial capital, the province name prints on the following line (`MÁLAGA`). Unnumbered buildings use `s/n` (`sin número`).
+The province can appear on the line below the town. Street types vary with the local language: `Calle`, `Carrer`, `Kalea` and `Rúa` may all introduce a street name.
 
-## Language and formatting quirks
+## Abbreviations and regional names
 
-Co-official languages across Catalonia, the Basque Country, Galicia, and Valencia introduce regional thoroughfare words (`Carrer`, `Kalea`, `Rúa`, `Plaça`) and dual town names (`Donostia / San Sebastián`, `A Coruña`).
+`C/`, `Avda.`, `Pza.` and `Pº` abbreviate calle, avenida, plaza and paseo. On a flat address, `Dcha` means the door on the right and `Izq` the door on the left. Neither is part of the street name.
 
-Writers abbreviate thoroughfare prefixes (`C/`, `Av.`, `Avda.`, `Pza.`, `Pº`) and omit or include commas between street name and house number. Five-digit Spanish postcodes share syntax with US, German, French, and Italian codes.
-
-## Open geographic data
-
-Spain's CartoCiudad and open cadastral datasets provide national street and address coverage alongside OpenStreetMap. Mailwoman guarantees locality-depth support for `es-Latn` input in Spain.
+`Donostia` and `San Sebastián` name the same city in Basque and Spanish. In Galicia, retain the article in `A Coruña`. CartoCiudad and the Spanish cadastre publish street and address data.

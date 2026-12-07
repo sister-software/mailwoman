@@ -11,7 +11,7 @@ import { NodeRequirement } from "#partials/runtime"
 
 In this tutorial you start the native Mailwoman HTTP server on your machine and send it four requests: a health check, a parse, a geocode, and a request with a missing field. You then stop the server. Each step shows the complete response the server returned.
 
-The displayed HTTP responses come from a historical 11.0.0 run with locally built data. Run the exercise only after the data commands below show bundles you can install and you've checked their disk requirements. The health response identifies the model and databases your server loaded. Use those identities when interpreting your geocode response.
+The HTTP responses below come from an earlier run with locally built data. Run the exercise only after the data commands below show bundles you can install and you've checked their disk requirements. The health response identifies the model and databases your server loaded. Use those identities when interpreting your geocode response.
 
 ## Prerequisites
 
@@ -33,7 +33,7 @@ npx mailwoman data pull candidate --dry-run
 npx mailwoman data pull us --only us-dc --dry-run
 ```
 
-Check the current download sizes and local disk space before running the pulls. The historical 11.0.0 registry listed about 3 GB for these two pulls: `candidate` 2.9 GB and DC 127.5 MB. In `12.3.0`, `candidate` (`2026-12-06a`) is ~4.7 GB and the DC `us` entry is the ~7.6 MB TIGER/Line interpolation database, because legacy undated US situs paths were retired from `bundles.ts` in favor of the `2026-12-03` US address layer manifest. If you completed [Geocode a file of addresses](./geocode-a-file.mdx), you already have both. The responses below were captured with local builds of these bundles that are newer than the 11.0.0 registry entries, so a coordinate or source release in your responses can differ.
+Check the current download sizes and local disk space before running the pulls. At the time of the example, the registry listed about 3 GB: `candidate` 2.9 GB and DC 127.5 MB. The example used newer local builds, so your coordinates and source releases can differ. For comparison, the `2026-12-06a` candidate bundle is about 4.7 GB. The DC `us` download is about 7.6 MB of TIGER/Line street ranges for interpolation. The `2026-12-03` US address layer manifest replaced the older, undated situs paths. If you completed [Geocode a file of addresses](./geocode-a-file.mdx), you already have both bundles.
 
 ```sh
 npx mailwoman data pull candidate
@@ -82,7 +82,7 @@ Keep-Alive: timeout=5
 {"status":"ok","uptime_s":10,"model":{"name":"neural-weights-en-us","version":"10.8.0","locale":"en-us","labels":33,"format":{"model":"ONNX int8 dynamic (quantized from fp32, opset 17)","tokenizer":"SentencePiece unigram, byte_fallback=true, vocab_size=73143 (v0.9.0-multisplice; ships WITH the model, both runtimes load it from this bundle)","max_sequence_length":128,"opset":17,"fp32_size_mb":146.6,"int8_size_mb":37.6,"pair_index_us_bin":"PIX1 binary (schema 3), 1,341,264 bytes, 47,878 pairs, δ=10, β=5, parentDelta=5"}},"data":{"data_root":"/home/you/mailwoman-data","versions":null,"wof_dbs":["/home/you/mailwoman-data/db/wof/admin-global-priority.db","/home/you/mailwoman-data/db/wof/postalcode-us.db","/home/you/mailwoman-data/db/wof/postalcode-geonames-tail.db","/home/you/mailwoman-data/db/wof/postalcode-intl.db","/home/you/mailwoman-data/db/wof/postalcode-nl-pc6.db","/home/you/mailwoman-data/db/wof/postalcode-ni-osm.db"],"situs_states":0,"interpolation_states":0}}
 ```
 
-This page shows the data directory as `/home/you/mailwoman-data`, so the body is longer than the captured `content-length`. `status: "ok"` means the server answered. `model` identifies the loaded en-US model, version 10.8.0. `data` lists the data root and the place databases the server found there. This health response doesn't show that a geocode will succeed. Step 4 checks that.
+This page shows the data directory as `/home/you/mailwoman-data`, so the body is longer than the captured `content-length`. `status: "ok"` means the server answered. Look under `model` for the loaded model's name, version, and locale. `data` lists the data root and the place databases the server found there. This health response doesn't show that a geocode will succeed. Step 4 checks that.
 
 On the host used for this page, the health route answered 13 seconds after the start command. The manager and worker processes then held 133,192 kB and 474,140 kB of resident memory after one geocode, about 607 MB in total. Those are single measurements from one Linux host. A server with more workers uses more memory.
 

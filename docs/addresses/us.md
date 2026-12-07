@@ -1,29 +1,18 @@
 ---
-summary: United States postal addresses put the house number before the street name, place the two-letter state abbreviation and five-digit or ZIP+4 code after the city, and distinguish street delivery from PO Box routing.
-sample:
-  house_number: "350"
-  street: "5th Ave"
-  unit: "Apt 4B"
-  locality: "New York"
-  region: "NY"
-  postcode: "10118"
+summary: Write the house number before the street. On the next line, put the city, two-letter state abbreviation and ZIP Code.
 relatedResearch:
   - title: "Does a postcode know what country it's in?"
     to: "/research/2026/06/03/does-a-postcode-know-what-country-its-in"
 ---
 
-## Local addressing customs
+## Street directions, apartments and ZIP Codes
 
-USPS Publication 28 standardizes domestic delivery lines in smallest-to-largest order: street line first, then city, two-letter state abbreviation, and five-digit ZIP Code or nine-digit ZIP+4. Secondary units such as `APT`, `STE`, or `#` appear on the delivery line or immediately above it.
+Keep direction letters such as `NW` with the street name: dropping the quadrant can send mail to a different block. `APT` identifies an apartment and `STE` a suite. Include the number after it.
 
-USPS also permits Post Office street addressing, where a street number and street name direct mail to a box inside a Post Office rather than a residence or office. A street-shaped string can therefore still route to a PO Box.
+A ZIP Code has five digits. ZIP+4 adds a hyphen and four more digits. A PO box address normally uses the box number in place of the street, although some post offices also offer street addressing for boxes.
 
-## Language and formatting quirks
+## Directions and delivery lines
 
-Street names combine pre-directionals (`N`, `SW`), suffixes (`Ave`, `Blvd`, `Pkwy`), and post-directionals (`NW` in Washington, DC). A missing quadrant or directional can point to a different block in the same city.
+A direction can come before a name (`N`, `SW`) or after it (`NW` in Washington, DC). Keep it distinct from the street suffix, such as `Ave`, `Blvd` or `Pkwy`. USPS Publication 28 places secondary unit details on the delivery line or immediately above it.
 
-Five-digit ZIP Codes collide with five-digit postcodes in Germany, France, Italy, Spain, and other countries. Bare `10118` matches multiple country postcode syntaxes, so intake validators must pass the country alongside the postcode rather than inferring the country from five digits.
-
-## Open geographic data
-
-Mailwoman's published `us` bundle provides per-state address points and street-range interpolation files derived from open public registers including the US National Address Database (NAD) and US Census TIGER alongside global administrative candidates.
+The five digits in a ZIP Code do not identify the country by themselves: France, Germany, Italy and Spain also use five digits. US address-point data includes the National Address Database (NAD); Census TIGER provides street ranges where an individual address point is unavailable.

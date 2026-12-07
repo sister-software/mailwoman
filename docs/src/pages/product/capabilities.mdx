@@ -1,36 +1,74 @@
 ---
-title: Choose a Mailwoman operation
-description: Choose an address operation using its required data, checked result, and release version.
+title: Address features
+description: Parse, locate, format, and enrich addresses, and clean and match records in your own application.
 ---
 
-# Choose a Mailwoman operation
+# Address features
 
-Mailwoman separates reading an address, locating a place, comparing records, and adding derived fields. Choose an operation by the result you need and the data you can provide. The parser example was executed with published 11.3.0 packages on 24 November 2026. The other checks below used published 11.0.0 packages on 10 November 2026. Their results haven't been checked again for 11.3.0. “Executed” means the stated path ran in a verification installation. A published interface without an executed data-backed call has an unknown result for that installation.
+Build address search, form feedback, and record processing into your own application. Mailwoman combines a local parser with geographic lookup, postal formatting, and tools for preparing address records.
 
-For a project that combines an operation with an application decision, [plan an address integration](/docs/guides/plan-an-integration). The guide records the chosen runtime and what the application does with incomplete results and faults.
+## Address parsing
 
-| You need to…                                           | Published interface                                                                                                                                                    | Local prerequisite                                                                                                                     | Checked outcome and current limit                                                                                                                                                                                                                          | Next step                                                                                                                                                       |
-| ------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Identify components in address text.                   | `mailwoman` provides a parser that loads its installed English model.                                                                                                  | Installed model and tokenizer. No geographic database for the checked parse.                                                           | **Executed with 11.3.0:** a tree labeled `unit`, `house_number`, `locality`, and `postcode` in `apt 4b 350 5th ave new york ny 10118`. A label doesn't establish address existence.                                                                        | [First parse](/docs/start) and [library API](/docs/reference/library).                                                                                          |
-| Find a coordinate for an address.                      | `mailwoman/geocode` exports `geocodeAddress`; the native HTTP API declares `POST /v1/geocode`.                                                                         | A classifier, resolver, and suitable local geographic database.                                                                        | **Declared, unrun here:** the result type includes coordinates, resolution tier, candidates, and provenance. Coordinate output, coverage, and latency for this installation are unknown.                                                                   | [Library API](/docs/reference/library#geocode-and-batch-calls), [HTTP schema](/docs/reference/http), and [data requirements](/docs/reference/data-and-locales). |
-| Find the containing place for a coordinate.            | `@mailwoman/resolver-wof-sqlite/reverse` exports `WOFReverseGeocoder`; compatibility HTTP schemas declare `GET /reverse`.                                              | WOF administrative database. A polygon sidecar is optional and enables polygon containment.                                            | **Declared, unrun here:** the library result includes a place hierarchy and a `polygon` or `approximate` containment value. It isn't a building-address reverse result.                                                                                    | [HTTP schema](/docs/reference/http) and [data requirements](/docs/reference/data-and-locales).                                                                  |
-| Complete a place name while someone types.             | The `mailwoman autocomplete` CLI and `@mailwoman/resolver-wof-sqlite/fst` expose FST prefix lookup.                                                                    | A valid FST file. Published `@mailwoman/neural-weights-en-us@11.0.0` includes `fst-en-us.bin`; this path needs no geographic database. | **Executed:** the prefix `san franc` returned two `San Francisco` entries when limited to two, one `locality` and one `county`. They're place-name suggestions, without coordinates or delivery evidence. Response latency is unmeasured.                  | [CLI reference](/docs/reference/cli#mailwoman-autocomplete) and [packages and runtime](/docs/reference/packages-and-runtime).                                   |
-| Compare candidate address records.                     | `@mailwoman/match` exports `block`, `exactKey`, `similarityComparison`, and `scorePair`.                                                                               | Candidate records and an application-defined comparison policy. The checked example needs no geographic database.                      | **Executed:** a small labeled fixture produced both false matches and missed matches under its selected threshold. Those fixture rates describe the fixture. Entity resolution of two people or organizations takes evidence beyond an address-text match. | [Match records](/docs/guides/match-records).                                                                                                                    |
-| Check whether a parsed record meets your requirements. | `mailwoman` supplies parse components; `@mailwoman/codex/us` exports `isZipCode` for <Country code="US" /> ZIP Code shape. The application supplies its policy.        | Parser model, an independently established country, and explicit required fields. No geographic database for the checked policy.       | **Executed:** a US-only example returned `pass`, `fail`, and `unknown`. A pass covers that example's completeness and shape rules. It doesn't verify a building or deliverability.                                                                         | [Check parsed records](/docs/guides/validate-records).                                                                                                          |
-| Add derived coordinate or country fields.              | `@mailwoman/annotations` exports `composeAnnotators`, `toNative`, and `toOpenCage`; `@mailwoman/spatial` and `@mailwoman/codex/country` supply the checked annotators. | An input coordinate or country code already obtained by the application. The checked annotators need no geographic database.           | **Executed:** the guide formats a supplied coordinate and country code. Annotation doesn't obtain or verify that coordinate. Projections can omit repeated parse components and geocode provenance.                                                        | [Annotate a result](/docs/guides/annotate-results).                                                                                                             |
+Read free-form address text as structured fields: units, house numbers, streets, localities, regions, and postcodes. Each component retains its position in the normalized text. The English parser is included in the npm package and needs no geographic database.
 
-## What the autocomplete check established
+[Parse a form entry](/solutions/form-address-parsing) or [try a first parse](/docs/start).
 
-The published CLI ran from an installed 11.0.0 project with this FST path relative to that project:
+## Address geocoding
 
-```sh
-mailwoman autocomplete "san franc" --fst node_modules/@mailwoman/neural-weights-en-us/fst-en-us.bin --limit 2 --json
-```
+Match address text to a place or coordinate using local geographic data. Results identify their resolution depth, so your application can distinguish an address-point match from a city-level result.
 
-The JSON `entries` array contained a `locality` entry with `name: "San Francisco"` and `wofID: 85922583`, plus a `county` entry with the same name and `wofID: 102087579`. Both had `completionTokens: ["francisco"]`. The command exited 0. It didn't return coordinates or complete a street address. A different weights package or installation needs its own FST path check.
+[Find coordinates](/product#find-coordinates) or [geocode a file](/solutions/batch-geocoding).
 
-## Check the release and the installation separately
+## Reverse lookup
 
-A package export shows that an interface is published. A bundle registry shows that data can be acquired. Neither establishes that the data is installed or that an operation has measured accuracy for your inputs. [Limits and release status](/product/limits-and-status) separates published, buildable, installed, and evaluated claims by release. [Data and locales](/docs/reference/data-and-locales) lists the specific data roles and installation checks. Start with [one parsed address](/docs/start) to see the executed 11.3.0 path.
+Add city, region, and country context to a coordinate through a Who's On First place hierarchy. Results describe administrative places. Containment is approximate without polygon data.
 
-The 11.3.0 parser run is recorded in the [first parse](/docs/start). The 11.0.0 source checks cover the published [`mailwoman` exports](https://github.com/sister-software/mailwoman/blob/v11.0.0/packages/mailwoman/package.json), [autocomplete implementation](https://github.com/sister-software/mailwoman/blob/v11.0.0/packages/mailwoman/lib/autocomplete/core.ts), [reverse interface](https://github.com/sister-software/mailwoman/blob/v11.0.0/packages/resolver-wof-sqlite/lib/reverse.ts), [matcher exports](https://github.com/sister-software/mailwoman/blob/v11.0.0/packages/match/lib/index.ts), and [annotation exports](https://github.com/sister-software/mailwoman/blob/v11.0.0/packages/annotations/lib/index.ts). The linked guides record the completed calls and their exact inputs.
+[Add place context to coordinates](/docs/guides/reverse-geocode).
+
+## Place-name suggestions {/* #what-the-autocomplete-check-established */}
+
+Suggest places while someone types. A prefix such as `san franc` can return both a locality and a county. Names, place types, and identifiers let your application distinguish them.
+
+[Build place-name autocomplete](/docs/guides/add-autocomplete).
+
+## Postal address formatting
+
+Arrange structured address fields in the destination country's line order. Country guides pair the formatter with examples from cited postal documents, so you can try the layout before integrating it.
+
+[Try a country's address formatter](/addresses).
+
+## Coordinate enrichment
+
+Add coordinate formats and country reference fields to a record you already have. Keep the original parse or geocode result alongside the derived fields when your application needs source information.
+
+[Enrich a result](/docs/guides/annotate-results).
+
+## Text normalization
+
+Clean spacing and punctuation while retaining the original input and a map between source and normalized positions. This lets an application show cleaned text without losing the entry it received.
+
+[Normalize address text](/docs/guides/normalize-input).
+
+## Address validation
+
+Apply your intake policy to required address components and country-specific postcode shapes. Use this to flag incomplete records for review, rather than treating a parse as proof of postal deliverability.
+
+[Check address records](/solutions/address-validation).
+
+## Duplicate matching
+
+Group candidate duplicates and score address pairs under your comparison rules. Review uncertain matches rather than assuming a shared address means a shared person or business.
+
+[Compare address records](/solutions/record-deduplication).
+
+## Batch processing
+
+Geocode address files with local data, inspect per-row results, and keep failures available for review. The commercial license has no per-address charge.
+
+[Process a file](/solutions/batch-geocoding) or [compare licensing options](/pricing).
+
+## Run it where you need it
+
+Use JavaScript and TypeScript packages in your application, parse in a browser tab, run command-line jobs, or serve compatible HTTP APIs on your own infrastructure.
+
+[Browser parsing](/solutions/browser-address-parsing), [self-hosted geocoding](/solutions/private-self-hosted-geocoding), and [compatible API clients](/solutions/drop-in-api-migration) describe the options. [Data and locales](/docs/reference/data-and-locales) lists the files each lookup needs. [Coverage](/product/limits-and-status) explains where geographic data is available.

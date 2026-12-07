@@ -546,12 +546,12 @@ export function renderRebuildCLIReference(surface: CLISurface): string {
 	const groupedCount = surface.totalCommands - documentedCount
 
 	const releaseChecks = [
-		"## Published 12.3.0 checks",
+		"## Published command examples",
 		"",
-		"The command tables below come from the current checkout's compiled command specifications. They can change after a release. The following syntax and exit statuses were checked with `mailwoman@12.3.0` on 6 December 2026. Run `mailwoman <command> --help` in your installed version to check its complete flag set.",
+		"The command tables below come from the current checkout's compiled command specifications. These examples show output from an installed release. Run `mailwoman <command> --help` for the flags your installation accepts.",
 		"",
 		renderTable(
-			["Published command", "Observed 12.3.0 result", "Exit status"],
+			["Command", "Example output", "Exit status"],
 			[
 				["`mailwoman --version`", "Printed `12.3.0`.", "`0`"],
 				[
@@ -589,7 +589,7 @@ export function renderRebuildCLIReference(surface: CLISurface): string {
 
 	const newScope = [
 		"This page lists the current checkout's `mailwoman` command tree. The command tables are generated",
-		"from compiled command specifications. Published 12.3.0 behavior is recorded separately below",
+		"from compiled command specifications. Published examples are recorded separately below",
 		"because checkout commands can change after release.",
 	].join("\n")
 
@@ -597,8 +597,7 @@ export function renderRebuildCLIReference(surface: CLISurface): string {
 		"Every command shares one exit-code interface, owned by `useCommandTask` in `packages/mailwoman/cli/kit`.",
 	].join("\n")
 
-	const newExit =
-		"The current checkout defines these command completion statuses. Check the published examples above for observed 12.3.0 behavior."
+	const newExit = "The current checkout defines these exit statuses."
 
 	const oldExitTable = renderTable(
 		["Code", "Meaning", "Next step"],
@@ -627,14 +626,14 @@ export function renderRebuildCLIReference(surface: CLISurface): string {
 	const oldSummary = `The CLI has ${surface.totalCommands} commands. This page documents the ${documentedCount} that a consumer of the published\npackage runs. The rest build the datasets and train the models inside a checkout of the repository,\nand they are listed by group under [Commands this page omits](#commands-this-page-omits).`
 	const newSummary = `The current checkout's generated tree contains ${surface.totalCommands} commands. This page gives full flags for ${documentedCount} of those ${surface.totalCommands} commands. The remaining ${groupedCount} commands appear by group under [Commands this page omits](#commands-this-page-omits). Some documented commands require repository inputs.`
 	const oldRationale = `This page is generated rather than written because a hand-maintained flag table is wrong the day a\nflag changes, and no check catches it. The generator reads the same command specifications that\nbuild the binary, so a flag string here is the flag string \`--help\` prints. A test asserts the\ncommitted page against a fresh render. A stale page therefore fails the build.\n\nThe scope split is deliberate. A page that covers all ${surface.totalCommands} commands would bury the ${documentedCount} that run against\nan installed package under training and dataset tooling that requires the repository, its data root,\nand hours of wall clock. The generator refuses to run if it meets a command group it has never been\ntold about, so the boundary is a decision someone makes rather than an omission.`
-	const newRationale = `The build regenerates this page from the current checkout's compiled command specifications. The exact-generation test compares the page with a fresh render. The published 12.3.0 checks above were run separately against the release build. The generated tables describe the checkout and may differ from a later release.`
+	const newRationale = `The build reads the same command specifications as the CLI. The tables describe this checkout, and the published command examples come from a separate release build.`
 
 	const replacements = [
 		["title: CLI", "title: CLI command reference"],
 		["\n# CLI\n", "\n# CLI command reference\n"],
 		[
 			"description: Every command and flag the published Mailwoman CLI accepts, generated from command specifications.",
-			"description: Current-checkout CLI commands and flags, with selected published 12.3.0 checks.",
+			"description: CLI commands, flags, examples, and exit statuses.",
 		],
 		[
 			"source-of-truth: generated — docs/scripts/generate-cli-reference.mts",

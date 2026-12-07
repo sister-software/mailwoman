@@ -60,7 +60,7 @@ for (const example of cases) {
 
 The application owns `applicationCountry`. The parser reads the same input in the first two cases. The policy reads the application field directly and marks a future country-scoped lookup as pending data. It requests a country when that field is absent, even when one format name looks specific to a country. Supply the country as a resolver preference when you perform the later lookup.
 
-Run `node route-postcodes.ts`. Published `mailwoman@11.3.0` on Node.js 24.22.3 and Linux x64 printed this complete output:
+Run `node route-postcodes.ts`. Example output:
 
 ```text
 10118 (application country: none)

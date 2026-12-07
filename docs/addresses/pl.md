@@ -1,24 +1,15 @@
 ---
-summary: Polish addresses place the street name (prefixed with ul., al., or pl.) before the building and flat numbers, and print a hyphenated five-digit postcode ahead of the city.
-sample:
-  street: "ul. Kręta"
-  house_number: "15/10"
-  postcode: "00-950"
-  locality: "Warszawa"
+summary: Write the building and flat numbers after the street. On the next line, put the postcode before the town, with a hyphen after its first two digits.
 ---
 
-## Local addressing customs
+## Flat numbers and villages
 
-Poczta Polska formats urban addresses with the thoroughfare prefix (`ul.` for street, `al.` for avenue, `pl.` for square, `os.` for housing estate), street name, building number, and apartment number separated by a slash (`15/10`) or `m.` (`15 m. 10`), followed by the five-digit hyphenated postcode and city (`00-950 WARSZAWA`).
+`ul.` introduces a street, `al.` an avenue, and `pl.` a square. A slash or `m.` can separate the building number from the flat number.
 
-In small villages without street names, the village name replaces the street line ahead of the house number, paired with the post-office town on the postcode line. Voivodeships (`województwa`) aren't printed on domestic envelopes.
+In a village without street names, write the village name with the house number. The town on the postcode line identifies the post office and can have a different name. Domestic addresses do not need the province.
 
-## Language and formatting quirks
+## Names and abbreviations
 
-Polish street names inflect in the genitive case for people or places (`ul. Marszałkowska`, `ul. Jana Pawła II`) and use nine Polish diacritics (`ą, ć, ę, ł, ń, ó, ś, ź, ż`). Everyday input drops diacritics or omits the `ul.` prefix.
+`os.` introduces a housing estate. `15/10` or `15 m. 10` identifies flat 10 in building 15. Do not drop the second number when converting a record to an envelope.
 
-The `00-000` hyphenated five-digit postcode syntax distinguishes Polish postcodes from unhyphenated five-digit codes in Germany, France, Spain, Italy, and the United States.
-
-## Open geographic data
-
-Poland's national address register (PRG) and OpenStreetMap provide open Polish street and address points. Mailwoman guarantees locality-depth support for `pl-Latn` input in Poland and includes `PL` in the `osm-address-points` build recipe.
+Personal names can appear in an inflected form in street names, as in `ul. Jana Pawła II`. Letters such as `ł`, `ń`, `ś`, `ź` and `ż` matter even when a keyboard drops their marks. Poland’s PRG register and OpenStreetMap provide street and address points.

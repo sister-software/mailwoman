@@ -72,7 +72,7 @@ export const ProviderRates: readonly ProviderRate[] = [
 	{
 		provider: "Amazon Location Service",
 		product: "Places Geocode, Stored",
-		note: "The bucket that lets you keep the result",
+		note: "Result storage permitted",
 		sourceURL: "https://aws.amazon.com/location/pricing/",
 		retrievedOn: "2026-10-21",
 		freePerMonth: 0,
@@ -94,6 +94,8 @@ export const ProviderRates: readonly ProviderRate[] = [
  * `null` when the provider publishes no figure.
  */
 export function monthlyCost(rate: ProviderRate, requests: number): number | null {
+	if (requests <= rate.freePerMonth) return 0
+
 	if (!rate.bands) return null
 
 	let total = 0

@@ -2,11 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
 /**
- *   The home page's full-bleed map.
- *
- *   It flies between the tour stops, switches the labels to each stop's language,
- *   and drops a marker on the answer Earth recorded.
- *   Client-only: the home page loads it after hydration, behind a static ground of the same color.
+ * The home page map marks the result Earth recorded for the example address.
  */
 
 import "#shared/maplibre/worker/index"
@@ -23,21 +19,6 @@ import styles from "./styles.module.css"
 const SOURCE_ID = "protomaps"
 
 /**
- * At desktop widths the hero panel covers the left of the map.
- *
- * The camera pads that side, so the marker lands in the open part.
- */
-const PANEL_BREAKPOINT = 996
-const PANEL_SHARE = 0.45
-
-const cameraPadding = (width: number) => ({
-	top: 0,
-	bottom: 0,
-	right: 0,
-	left: width > PANEL_BREAKPOINT ? Math.round(width * PANEL_SHARE) : 0,
-})
-
-/**
  * Grayscale until the brand gets a light basemap of its own.
  */
 const flavor = {
@@ -47,7 +28,7 @@ const flavor = {
 	italic: MAP_FONT_ITALIC,
 }
 
-const composeStyle = (lang: string): StyleSpecification => ({
+const styleForLanguage = (lang: string): StyleSpecification => ({
 	version: 8,
 	glyphs: "https://public.mailwoman.post/protomaps/fonts/{fontstack}/{range}.pbf",
 	sprite: "https://public.mailwoman.post/protomaps/sprites/v4/light",
@@ -61,48 +42,59 @@ const composeStyle = (lang: string): StyleSpecification => ({
 	layers: layers(SOURCE_ID, flavor, { lang }),
 })
 
-export interface HeroMapProps {
+export default function HeroMap({
+	stop,
+	reducedMotion,
+	onReady,
+}: {
 	stop: TourStop
 	reducedMotion: boolean
-}
-
-export default function HeroMap({ stop, reducedMotion }: HeroMapProps): ReactNode {
+	onReady: () => void
+}): ReactNode {
 	const mapRef = useRef<MapRef>(null)
-	const mapStyle = useMemo(() => composeStyle(stop.lang), [stop.lang])
+	const mapStyle = useMemo(() => styleForLanguage(stop.lang), [stop.lang])
+	const [longitude, latitude] = stop.coordinates
 
 	useEffect(() => {
 		const map = mapRef.current
 
-		if (!map) return
+		if (!map) {
+			return
+		}
 
 		const camera = {
-			center: [...stop.coordinates] as [number, number],
+			center: [longitude, latitude] as [number, number],
 			zoom: stop.zoom,
-			padding: cameraPadding(map.getContainer().clientWidth),
+			padding: { left: Math.round(map.getContainer().clientWidth * 0.45), right: 0, top: 0, bottom: 0 },
 		}
 
 		if (reducedMotion) {
 			map.jumpTo(camera)
 		} else {
-			map.flyTo({ ...camera, duration: 4500, essential: false })
+			map.flyTo({ ...camera, duration: 4500 })
 		}
-	}, [stop, reducedMotion])
+	}, [longitude, latitude, stop.zoom, reducedMotion])
 
 	return (
 		<Map
 			ref={mapRef}
 			mapStyle={mapStyle}
 			initialViewState={{
-				longitude: stop.coordinates[0],
-				latitude: stop.coordinates[1],
+				longitude,
+				latitude,
 				zoom: stop.zoom,
-				padding: cameraPadding(globalThis.innerWidth),
+				padding: { left: Math.round(globalThis.innerWidth * 0.45), right: 0, top: 0, bottom: 0 },
+			}}
+			onIdle={(event) => {
+				if (event.target.queryRenderedFeatures().some((feature) => feature.source === SOURCE_ID)) {
+					onReady()
+				}
 			}}
 			interactive={false}
 			attributionControl={{ compact: true }}
 			style={{ position: "absolute", inset: 0 }}
 		>
-			<Marker key={stop.query} longitude={stop.coordinates[0]} latitude={stop.coordinates[1]} anchor="center">
+			<Marker longitude={longitude} latitude={latitude} anchor="center">
 				<span className={styles.marker} aria-hidden="true" />
 			</Marker>
 		</Map>

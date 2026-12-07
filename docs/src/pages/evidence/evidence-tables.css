@@ -13,6 +13,7 @@
 }
 
 .evidence-table table {
+	display: table;
 	width: 100%;
 	min-width: 48rem;
 	margin-bottom: 0;
@@ -20,7 +21,7 @@
 }
 
 .evidence-table--wide table {
-	min-width: 52rem;
+	min-width: 72rem;
 }
 
 .evidence-table th,

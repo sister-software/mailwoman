@@ -3,7 +3,6 @@
 
 import type { AddressConnector, AddressSlot } from "@mailwoman/codex/address/layout"
 import type { ComponentTag } from "@mailwoman/codex/component"
-import type { SupportDepth } from "@mailwoman/codex/support"
 
 /**
  * JSON-serializable alternation node for client-side live formatting.
@@ -49,34 +48,9 @@ export interface CountryRelatedPost {
  * Primary-document citation behind a country's rendered address layout.
  */
 export interface CountryCitationSummary {
-	readonly source: string
 	readonly sourceLabel: string
 	readonly url: string
 	readonly documentDate: string
-	readonly retrieved: string
-	readonly sha256: string
-	readonly examples: readonly (readonly string[])[]
-	readonly notModeled: readonly string[]
-}
-
-/**
- * One source's recorded observation on an addressing convention claim.
- */
-export interface CountryConventionObservation {
-	readonly source: string
-	readonly sourceLabel: string
-	readonly kind: string
-	readonly stance: string
-	readonly readFrom: string
-}
-
-/**
- * One addressing-convention claim with all recorded source observations.
- */
-export interface CountryConventionSummary {
-	readonly id: string
-	readonly label: string
-	readonly observations: readonly CountryConventionObservation[]
 }
 
 /**
@@ -85,7 +59,6 @@ export interface CountryConventionSummary {
 export interface CountryPostcodeSummary {
 	readonly pattern: string
 	readonly prefix: string | null
-	readonly placement: "before_locality" | "after_locality" | null
 }
 
 /**
@@ -94,23 +67,18 @@ export interface CountryPostcodeSummary {
 export interface CountrySupportSummary {
 	readonly input: string
 	readonly inputLabel: string
-	readonly depth: SupportDepth
 	readonly depthLabel: string
 }
 
 /**
  * Compact postcode pattern entry used by the client-side collision checker.
  */
-export interface PostcodePatternEntry {
-	readonly code: string
+export interface PostcodePatternEntry extends CountryPostcodeSummary {
 	readonly name: string
-	readonly flag: string
-	readonly pattern: string
-	readonly prefix: string | null
 }
 
 /**
- * Compact summary row shown on the `/addresses` directory page and in related-country links.
+ * Compact summary row shown on the `/addresses` directory page.
  */
 export interface CountryGuideSummary {
 	readonly code: string
@@ -120,45 +88,32 @@ export interface CountryGuideSummary {
 	readonly summary: string
 	readonly hasEditorial: boolean
 	readonly hasDistinctLatin: boolean
-	readonly largestFirst: boolean | null
-	readonly houseNumberBeforeStreet: boolean | null
-	readonly postcodeBeforeLocality: boolean | null
-	readonly postcodePattern: string | null
-	readonly postcodePrefix: string | null
-	readonly s42Cohort: string | null
-	readonly deepestSupport: SupportDepth | null
-	readonly deepestSupportLabel: string | null
-	readonly rooftopBundle: boolean
-	readonly osmRecipeEligible: boolean
+	readonly hasSupport: boolean
+	readonly hasPostcodeFormat: boolean
 }
 
 /**
  * Full build-time payload for one `/addresses/<cc>` country page.
  */
-export interface CountryGuide extends CountryGuideSummary {
+export interface CountryGuide extends Omit<CountryGuideSummary, "hasEditorial" | "hasSupport" | "hasPostcodeFormat"> {
+	readonly largestFirst: boolean | null
+	readonly houseNumberBeforeStreet: boolean | null
+	readonly postcodeBeforeLocality: boolean | null
 	readonly callingCode: number | null
-	readonly currency: {
-		readonly isoCode: string
-		readonly name: string | null
-		readonly symbol: string | null
-	} | null
+	readonly currency: string | null
 	readonly officialLanguages: readonly string[]
-	readonly regionalLanguages: readonly string[]
 	readonly lineJoinLocal: string
 	readonly lineJoinLatin: string | null
-	readonly localSkeleton: readonly string[]
-	readonly latinSkeleton: readonly string[] | null
 	readonly localLayout: SerializedAddressLayout
 	readonly latinLayout: SerializedAddressLayout | null
 	readonly postcode: CountryPostcodeSummary | null
 	readonly citation: CountryCitationSummary
 	readonly latinCitation: CountryCitationSummary | null
-	readonly conventions: readonly CountryConventionSummary[]
 	readonly supportPromises: readonly CountrySupportSummary[]
 	readonly sampleComponents: Readonly<Partial<Record<ComponentTag, string>>>
+	readonly sampleSource: { readonly label: string; readonly url: string }
 	readonly editorialSections: readonly CountryEditorialSection[]
 	readonly relatedResearch: readonly CountryRelatedPost[]
-	readonly relatedCountries: readonly CountryGuideSummary[]
 }
 
 /**

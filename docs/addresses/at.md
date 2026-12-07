@@ -1,27 +1,20 @@
 ---
-summary: Austrian addresses place the house number and slash-separated staircase and flat numbers after the street name, followed by a four-digit postcode ahead of the locality.
-sample:
-  street: "Rennbahnweg"
-  house_number: "25/2/15"
-  postcode: "1220"
-  locality: "Wien"
+summary: Write the street name before the house number. The four-digit postcode comes before the town.
 relatedResearch:
   - title: "The model knew it was Austria, and the resolver sent it to West Virginia"
     to: "/research/2026/06/30/the-model-knew-it-was-austria"
 ---
 
-## Local addressing customs
+## Staircases, flats and villages
 
-Österreichische Post places the thoroughfare before the house number, then prints the four-digit postcode and locality on the last domestic line (`1220 WIEN`). Multi-unit buildings join staircase (`Stiege`) and door or flat numbers (`Tür` or `Top`) onto the house number with slashes (`Rennbahnweg 25/2/15`).
+Slashes can separate the house, staircase and flat numbers. Keep `25/2/15` together rather than treating it as a range of house numbers.
 
-In rural municipalities, a village or settlement line (`Rafing`) can sit between the street line and the postcode line. Federal states (`Bundesländer`) aren't printed on domestic envelopes.
+In rural areas, write the village on its own line between the street and the postal town. Domestic envelopes do not need the federal state.
 
-## Language and formatting quirks
+For example, Rafing is the village in the postal guide’s `3741 PULKAU` address. `Stiege` names the staircase; `Tür` or `Top` identifies the flat.
 
-Austrian German uses `Straße` (abbreviated `Str.`), `Gasse`, `Weg`, and `Platz`, plus umlauts (`ä`, `ö`, `ü`) and `ß`. International mail occasionally prefixes the four-digit code with `A-` (`A-1220`).
+## Place names and street names
 
-City names such as `Vienna` collide with smaller towns in the United States when country evidence isn't respected by the resolver. Four-digit Austrian postcodes also share syntax with Switzerland, Belgium, Denmark, Norway, Australia, and New Zealand.
+`Str.` abbreviates `Straße`. Other street types include `Gasse`, `Weg` and `Platz`. Keep umlauts and `ß` where supplied. Vienna appears as `Wien` in German. Other countries also use four-digit postcodes, so the digits alone do not identify Austria.
 
-## Open geographic data
-
-Austria publishes open address registers (`Adressregister`) alongside OpenStreetMap coverage. Mailwoman guarantees locality-depth support for `de-Latn` input in Austria and cites Österreichische Post conventions in its codex.
+Austria’s public address register is the `Adressregister`.

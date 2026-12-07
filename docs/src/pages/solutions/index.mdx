@@ -1,71 +1,34 @@
 ---
-title: Choose an address workflow
-description: Choose a parsing, intake, matching, or annotation guide and check what each result can establish.
+title: Address workflows
+description: Parse form entries, check address records, compare duplicates, and geocode files.
 ---
 
-import { SolutionsIntro } from "#components/MarketingLanding/MarketingLanding"
+# Address workflows
 
-<SolutionsIntro />
+## Parse a form entry {/* #inspect-an-address-entered-in-a-form */}
 
-If you're selecting Mailwoman for a project, [plan one address integration](/docs/guides/plan-an-integration) to choose an operation, runtime, and result rule. [Roll out the integration](/docs/guides/roll-out-an-integration) connects that decision to staged deployment and rollback. The workflows below lead to the individual task guides.
+[Form address parsing](/solutions/form-address-parsing) labels the unit, street, postcode, and other parts of a line. For feedback without sending the entry to a server, [run the parser in the browser](/solutions/browser-address-parsing).
 
-For an existing integration, [find a How-to guide](/docs/guides) by the task you need to complete.
+## Evaluate your addresses {/* #evaluate-addresses-from-your-workflow */}
 
-## Inspect an address entered in a form
+Compare parser output with independently labeled examples from your workflow. The [evaluation guide](/docs/guides/evaluate-your-addresses) shows how to inspect differences. Coordinate accuracy needs separate examples with known locations.
 
-**Use this when:** You need to separate a line into components and show the user what the parser read. Install `mailwoman`, then run [the first parse](/docs/start). [Inspect a parse](/docs/tutorials/inspect-a-parse) shows the query kind, labeled spans, and stage trace for one exact input. Both exercises were checked with published 11.3.0 packages and need no geographic database.
+## Review irregular records {/* #prepare-irregular-records-for-review */}
 
-**Limit:** A labeled house number or postcode is evidence about the text. Whether the address exists or accepts mail takes postal or geographic evidence. [Confidence and ambiguity](/docs/explanation/confidence-and-limits) explains why that decision needs more than a raw node score.
+[Normalize text](/docs/guides/normalize-input) without overwriting the original. [Review incomplete parses](/docs/guides/review-parse-results) when fields are missing.
 
-## Evaluate addresses from your workflow
+## Validate required fields {/* #check-a-parsed-record-against-your-intake-policy */}
 
-**Use this when:** You've labeled addresses and need to decide whether Mailwoman's parser meets your requirements. [Evaluate Mailwoman on your addresses](/docs/guides/evaluate-your-addresses) runs the published parser on the same inputs you label independently, then prints each exact difference. The example needs no geographic database.
+[Address intake validation](/solutions/address-validation) checks required components and postcode shape for a known country. Verify deliverability separately.
 
-**Limit:** The three-row fixture demonstrates the procedure. Use your own reviewed sample and record its input sources, error costs, and denominator before drawing a conclusion about your workflow. Coordinate accuracy requires a separate evaluation with known positions and a current data generation.
+## Compare duplicates {/* #compare-candidate-duplicate-addresses */}
 
-## Prepare irregular records for review
+[Record deduplication](/solutions/record-deduplication) groups and scores address pairs. Keep uncertain pairs for review: two households can share a street address.
 
-**Use this when:** You need a repeatable intake step before a human or another system reviews records. [Normalize an input](/docs/guides/normalize-input) shows how to retain the original text and map a normalized span back to it. It was executed with published 11.3.0 packages. [Review parse results](/docs/guides/review-parse-results) applies an explicit component-presence rule to a small labeled set. Its verification record identifies the parser source. Neither procedure needs a geographic database.
+## Format a coordinate {/* #add-fields-to-a-coordinate-you-already-have */}
 
-**Limit:** The review rule is an application choice. Its seven illustrative records show the rule's behavior, and a production error rate needs a representative labeled set. [How data and evaluation support quality claims](/docs/explanation/data-and-model-quality) explains the held-out evidence needed for a broader claim.
+[Annotate results](/docs/guides/annotate-results) adds coordinate formats and country fields using a coordinate and country code you supply. Verify the location independently.
 
-## Check a parsed record against your intake policy
+## Geocode files and serve clients {/* #workflows-that-need-geographic-data */}
 
-**Use this when:** A <Country code="US" /> street-address record must have particular components and a ZIP Code shape before downstream processing. [Check parsed records](/docs/guides/validate-records) runs a policy with `pass`, `fail`, and `unknown` outcomes. Supply the country independently of the postcode. The example needs the parser model and the published codex helper, with no geographic database.
-
-**Limit:** The example's pass means the required components and ZIP Code shape were present. Building existence and deliverability require separate evidence. [Result schema](/docs/reference/schema) identifies which fields belong to parsing and geocoding.
-
-## Compare candidate duplicate addresses
-
-**Use this when:** You have candidate pairs and known examples of the same and different addresses. [Match candidate records](/docs/guides/match-records) shows an executed blocking and scoring policy, with separate pairs for tuning and evaluation. Its checked fixture needs no parser or geographic database.
-
-**Limit:** The fixture contains false matches and missed matches. Its selected threshold is an example policy for those pairs, and an address match doesn't identify an occupant. The guide reports each error beside its exact pair. [Limits and release status](/product/limits-and-status) separates published interfaces from evaluated claims for the release.
-
-## Add fields to a coordinate you already have
-
-**Use this when:** A consumer needs coordinate formats or country reference fields. [Annotate a result](/docs/guides/annotate-results) executes published 11.3.0 annotators on a supplied coordinate and country code, then shows two output projections. The checked annotators need no geographic database.
-
-**Limit:** Annotation doesn't obtain or verify the coordinate. A projection can omit repeated parse components and geocode provenance. [Result schema](/docs/reference/schema) describes the source fields to retain if that evidence matters.
-
-## Workflows that need geographic data
-
-Forward geocoding and reverse containment need suitable local geographic databases. Published 11.0.0 interfaces and data bundles are described in [choose an operation](/product/capabilities) and [data and locales](/docs/reference/data-and-locales). [Limits and release status](/product/limits-and-status) explains the difference between a published bundle, an installed file, and release-matched evaluation. This page doesn't report a measured 11.0.0 geocoding result or latency.
-
-When a workflow uses a coordinate for a consequential decision, [review the result's evidence](/docs/guides/review-geocode-evidence) and the [source terms](/product/data-and-licensing) for the installed artifact. A recorded source or a self-hosted deployment by itself cannot establish coordinate accuracy or permission for the intended use.
-
-## Explore dedicated solution pages
-
-Each page below maps one workflow or operating requirement to its guides, deployment constraints, and verification limits.
-
-### By workflow
-
-- [Form address parsing](/solutions/form-address-parsing)
-- [Address intake validation](/solutions/address-validation)
-- [Address record deduplication](/solutions/record-deduplication)
-- [Batch geocoding and enrichment](/solutions/batch-geocoding)
-
-### By operating requirement
-
-- [Browser address parsing](/solutions/browser-address-parsing)
-- [Private and self-hosted geocoding](/solutions/private-self-hosted-geocoding)
-- [Drop-in Nominatim, Photon, and libpostal migration](/solutions/drop-in-api-migration)
+[Batch geocoding](/solutions/batch-geocoding) resolves file rows using local geographic data. For shared services, see [self-hosted geocoding](/solutions/private-self-hosted-geocoding) or [compatibility servers](/solutions/drop-in-api-migration) for existing Nominatim, Photon, and libpostal clients.

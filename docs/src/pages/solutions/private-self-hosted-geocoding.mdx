@@ -1,29 +1,14 @@
 ---
 title: Private and self-hosted geocoding
-description: Keep customer addresses inside your own process or network without API keys, third-party endpoints, or vendor caching caps.
+description: Process addresses within your own application or network using local models and geographic data.
 ---
-
-import { NodeRequirement } from "#partials/runtime"
 
 # Private and self-hosted geocoding
 
-Applications subject to strict data-residency, confidentiality, or air-gapped network policies can't forward customer addresses to a third-party geocoding API. Mailwoman runs inside your own Node.js process, browser tab, or internal server against local SQLite databases you control.
+To keep queries on your network, install the model and geographic files there and use a local resolver. Downloads and optional remote services have separate network requirements.
 
-## Deployment options by network boundary
+- **Application:** [Parse in Node.js](/docs/start) without a geographic database. Add a local resolver when you need coordinates.
+- **Browser:** [Serve parser assets from your own origin](/solutions/browser-address-parsing) to label text in the user's tab.
+- **Internal service:** [Run the HTTP server](/docs/tutorials/run-a-server) against a valid candidate or Who's On First database. Add address-point data for finer matches where available.
 
-- **In-process Node.js library (parse only):** Install `mailwoman` on <NodeRequirement />. The parser runs locally without an API key, geographic database, or outbound request ([your first parse](/docs/start)).
-- **Browser WebAssembly (parse only):** Serve model assets from your own origin so entered addresses stay in the user's tab ([browser address parsing](/solutions/browser-address-parsing)).
-- **Internal HTTP server (parse and geocode):** Install the required SQLite candidate and address-point bundles into your data root, verify them with `mailwoman data status` and `mailwoman doctor`, and run `mailwoman serve` inside your private network ([run a server](/docs/tutorials/run-a-server)).
-
-## Host footprint and governance
-
-Global place candidates occupy about 2.9 GB on disk, and one measured server used about 607 MB of memory on one host after one geocode ([compare geocoders](/evidence/comparisons)). That footprint avoids the 128 GB RAM and 1 TB disk recommended for a full-planet Nominatim PostgreSQL import, or the separate Elasticsearch and C++ `libpostal` services required by Pelias.
-
-Self-hosting keeps network traffic inside your perimeter, while leaving access control, retention, and dataset license compliance with your organization. Review [data and licensing](/product/data-and-licensing) for each bundle's source obligations and [what an address result can establish](/docs/explanation/trust-and-evidence) before relying on coordinates in consequential workflows.
-
-## Next steps
-
-- Compare deployment shapes in [choose a deployment shape](/product/deployment).
-- Compare self-hosted options in [Mailwoman vs Nominatim](/compare/nominatim) and [Mailwoman vs Pelias and libpostal](/compare/pelias-and-libpostal).
-- Plan a staged deployment with [plan an integration](/docs/guides/plan-an-integration) and [roll out an integration](/docs/guides/roll-out-an-integration).
-- Browse [all address solutions](/solutions).
+Check installed files with `mailwoman data status` and `mailwoman doctor`. Measure disk, memory, and latency with the data you plan to serve. Self-hosting leaves access control, logs, retention, and [dataset license obligations](/product/data-and-licensing) with your organization.

@@ -1,24 +1,15 @@
 ---
-summary: Indian addresses combine premise numbers, road names, multi-tier planning blocks or sectors, local landmarks, city, state, and a six-digit Postal Index Number (PIN) at the end.
-sample:
-  house_number: "4"
-  street: "Amrita Shergill Road"
-  locality: "New Delhi"
-  postcode: "110003"
+summary: Indian addresses can name a block, neighborhood or landmark between the street and the city. The six-digit postcode is the PIN.
 ---
 
-## Local addressing customs
+## Blocks, landmarks and rural addresses
 
-India Post places premise and thoroughfare details first, followed by one or more neighborhood, layout, or planning-block lines (`8th Block`, `Jayanagar`, `Sector 12`), the city, the state or union territory, and the six-digit `PIN` (`Postal Index Number`) such as `560082`.
+Keep plot numbers such as `32/1` together. `Block`, `Sector`, `Phase` and `Stage` can name part of a neighborhood rather than part of a building.
 
-Rural addresses include sub-district (`Taluk`, `Tehsil`, or `Mandal`) and `District` lines above the state and PIN. Writers also include local landmarks (`Near City Mall`, `Opposite Central Metro Station`) to guide last-mile delivery.
+Rural addresses can include a subdistrict (`Taluk`, `Tehsil` or `Mandal`) and a district above the state and PIN. If a landmark helps identify the property, include it along with the postal town and PIN.
 
-## Language and formatting quirks
+## Neighborhoods and PIN codes
 
-Words such as `Block`, `Sector`, `Phase`, `Stage`, and `Cross` act as sub-locality identifiers in Indian cities (`8th Block, Jayanagar`, `Sector 18, Noida`) rather than building subdivisions. Plot numbers frequently combine slashes and letters (`32/1`, `B-14/2`).
+`8th Block, Jayanagar` places the block inside a neighborhood in Bangalore. `Sector 18, Noida` likewise identifies an area rather than a floor or flat. A plot number can contain letters and slashes, as in `B-14/2`.
 
-Six-digit numeric PIN codes share syntax with Chinese, Russian, Romanian, and Singaporean six-digit postcodes. Country or state context distinguishes Indian PIN codes from other six-digit systems.
-
-## Open geographic data
-
-OpenStreetMap and public postal PIN directories supply Indian administrative and locality geometry. Mailwoman guarantees locality-depth support for `en-Latn` input in India.
+`PIN` stands for Postal Index Number. Keep all six digits, and include the country on international mail: China, Russia and Singapore also use six-digit codes. Public postal PIN directories identify the post offices that serve a locality.

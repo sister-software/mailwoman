@@ -127,25 +127,18 @@ function tagSetOfShape(shape: string): string {
 function aggregateGlobalShapes(byCountry: ReadonlyMap<string, ReadonlyMap<string, number>>): {
 	rowsByShape: Map<string, number>
 	countriesByShape: Map<string, number>
-	rowsByCountry: Map<string, number>
 } {
 	const rowsByShape = new Map<string, number>()
 	const countriesByShape = new Map<string, number>()
-	const rowsByCountry = new Map<string, number>()
 
-	for (const [country, shapes] of byCountry) {
-		let countryTotal = 0
-
+	for (const shapes of byCountry.values()) {
 		for (const [shape, rows] of shapes) {
-			countryTotal += rows
 			countInto(rowsByShape, shape, rows)
 			countInto(countriesByShape, shape, 1)
 		}
-
-		rowsByCountry.set(country, countryTotal)
 	}
 
-	return { rowsByShape, countriesByShape, rowsByCountry }
+	return { rowsByShape, countriesByShape }
 }
 
 /**
@@ -204,21 +197,21 @@ export function buildShapeFrequenciesDataset(
 			}
 		})
 
-	const allCountries = new Set<string>(exposure.byCountry.keys())
+	const allCountries = new Set<string>(exposure.rowsByCountry.keys())
 
 	if (corpus) {
-		for (const country of corpus.byCountry.keys()) {
+		for (const country of corpus.rowsByCountry.keys()) {
 			allCountries.add(country)
 		}
 	}
 
 	const countries: CountryShapeDatasetEntry[] = [...allCountries]
 		.toSorted((left, right) => {
-			const trainingDiff = (trainingAgg.rowsByCountry.get(right) ?? 0) - (trainingAgg.rowsByCountry.get(left) ?? 0)
+			const trainingDiff = (exposure.rowsByCountry.get(right) ?? 0) - (exposure.rowsByCountry.get(left) ?? 0)
 
 			if (trainingDiff !== 0) return trainingDiff
 
-			const corpusDiff = (corpusAgg?.rowsByCountry.get(right) ?? 0) - (corpusAgg?.rowsByCountry.get(left) ?? 0)
+			const corpusDiff = (corpus?.rowsByCountry.get(right) ?? 0) - (corpus?.rowsByCountry.get(left) ?? 0)
 
 			if (corpusDiff !== 0) return corpusDiff
 
@@ -227,8 +220,8 @@ export function buildShapeFrequenciesDataset(
 		.map((code) => {
 			const trainingMap = exposure.byCountry.get(code)
 			const corpusMap = corpus?.byCountry.get(code)
-			const countryTrainingRows = trainingAgg.rowsByCountry.get(code) ?? 0
-			const countryCorpusRows = corpusAgg ? (corpusAgg.rowsByCountry.get(code) ?? 0) : null
+			const countryTrainingRows = exposure.rowsByCountry.get(code) ?? 0
+			const countryCorpusRows = corpus ? (corpus.rowsByCountry.get(code) ?? 0) : null
 
 			const countryShapes = new Set<string>(trainingMap?.keys())
 
@@ -295,7 +288,7 @@ export function buildShapeFrequenciesDataset(
 			unreadableRows: exposure.unreadable.total,
 			unreadable: exposure.unreadable,
 			distinctShapes: trainingAgg.rowsByShape.size,
-			distinctCountries: exposure.byCountry.size,
+			distinctCountries: exposure.rowsByCountry.size,
 			uniqueAddresses: exposure.uniqueAddresses,
 		},
 		corpus: corpus
@@ -312,7 +305,7 @@ export function buildShapeFrequenciesDataset(
 					unreadableRows: corpus.unreadable.total,
 					unreadable: corpus.unreadable,
 					distinctShapes: corpusAgg!.rowsByShape.size,
-					distinctCountries: corpus.byCountry.size,
+					distinctCountries: corpus.rowsByCountry.size,
 				}
 			: null,
 		topGlobalLimit,
@@ -320,10 +313,6 @@ export function buildShapeFrequenciesDataset(
 		shapes: orderedShapes,
 		countries,
 	}
-}
-
-function formatCount(value: number | null): string {
-	return value == null ? "Unavailable" : value.toLocaleString("en-US")
 }
 
 function formatTableShare(rows: number | null, denominator: number | null): string {
@@ -344,11 +333,15 @@ export function renderShapeFrequenciesMDX(dataset: ShapeFrequenciesDataset, opti
 		"packages/mailwoman/tools/training/exposure/shape/frequencies.run.ts, packages/mailwoman/tools/training/exposure/shape/frequencies.ts, packages/mailwoman/tools/training/exposure/shape/render.ts, release.config.json"
 
 	const { training, corpus } = dataset
-	const releaseLabel = dataset.releaseVersion ? `Mailwoman ${dataset.releaseVersion}` : training.runName
 	const corpusVersion = corpus?.corpusVersion ?? training.corpusVersion ?? "unavailable"
 	const topShown = dataset.topGlobal.length
-	const topTrainingSum = dataset.topGlobal.reduce((sum, row) => sum + row.trainingRows, 0)
-	const topCorpusSum = corpus ? dataset.topGlobal.reduce((sum, row) => sum + (row.corpusRows ?? 0), 0) : null
+	let topTrainingSum = 0
+	let topCorpusSum: number | null = corpus ? 0 : null
+
+	for (const row of dataset.topGlobal) {
+		topTrainingSum += row.trainingRows
+		topCorpusSum = topCorpusSum != null && row.corpusRows != null ? topCorpusSum + row.corpusRows : null
+	}
 
 	const uniqueAddressCell =
 		training.uniqueAddresses.status === "measured"
@@ -368,25 +361,16 @@ export function renderShapeFrequenciesMDX(dataset: ShapeFrequenciesDataset, opti
 		)
 		.join("; ")
 
-	const topRowsMarkdown = dataset.topGlobal
-		.map((row) =>
-			[
-				String(row.rank),
-				`\`${row.shape}\``,
-				formatCount(row.trainingRows),
-				formatTableShare(row.trainingRows, training.consumedRows),
-				formatCount(row.trainingCountries),
-				formatCount(row.corpusRows),
-				formatTableShare(row.corpusRows, corpus?.trainRows ?? null),
-				formatCount(row.corpusCountries),
-			].join(" | ")
-		)
-		.map((line) => `| ${line} |`)
-		.join("\n")
+	const second = dataset.topGlobal[1]
+
+	const comparison =
+		second && second.corpusRows != null && corpus && corpus.trainRows > 0 && training.consumedRows > 0
+			? ` At rank 2, \`${second.shape}\` accounts for ${formatTableShare(second.trainingRows, training.consumedRows)} of training presentations and ${formatTableShare(second.corpusRows, corpus.trainRows)} of corpus rows.`
+			: ""
 
 	return `---
 title: Address shape frequencies
-description: Ordered component-label sequence frequencies in the ${dataset.releaseVersion ?? training.runName} training run alongside corpus train-split availability.
+description: Compare the ordered address shapes seen during training with their availability in the corpus, globally and by country.
 role: reference
 source-of-truth: ${sourceOfTruth}
 ---
@@ -397,19 +381,26 @@ import AddressShapeTable from "@site/src/components/AddressShapeTable/AddressSha
 
 # Address shape frequencies
 
-This reference reports which ordered component-label sequences the trainer consumed during the ${releaseLabel} run (\`${training.runName}\`), beside the counts and shares of those same sequences in the \`${corpusVersion}\` corpus train split.
+${topShown ? `The **${topShown} most frequent training shapes** account for **${formatTableShare(topTrainingSum, training.consumedRows)} of training presentations**${corpus && topCorpusSum != null ? ` and **${formatTableShare(topCorpusSum, corpus.trainRows)} of corpus train rows**` : ""}.${comparison}` : "No training shapes were recorded."}
 
-An **ordered shape** is the left-to-right sequence of \`ComponentTag\` labels on a labeled address, written with \`->\` separators such as \`house_number -> street -> locality -> region -> postcode\`. Order distinguishes layouts that share one **unordered tag set**: French \`house_number -> street -> postcode -> locality\` and British \`house_number -> street -> locality -> postcode\` share the tag set \`house_number|locality|postcode|street\`, while appearing as separate rows here.
+An **ordered shape** lists an address's component labels from left to right. For example, \`postcode -> locality\` and \`locality -> postcode\` are different shapes. Training counts repeated or augmented presentations. Corpus counts train-split rows before weighting and augmentation. Neither measures prediction accuracy or population frequency.
 
-**Training exposure** and **corpus availability** measure different stages and appear in separate columns:
+## Global top ${topShown} ordered shapes
 
-- **Training rows** count consumed row presentations across the training steps covered below. Source weights, country weights, repeated epochs, and training-time augmentations can present one underlying address more than once, or synthesize shapes that the unaugmented corpus doesn't hold.
-- **Corpus rows** count rows in the corpus train split after split attribution and manifest deletions, before mixture weighting and training-time augmentation.
-- Training exposure records which sequences the run consumed. It doesn't measure prediction accuracy on held-out addresses.
+<AddressShapeTable global />
+
+## Per-country ordered shapes
+
+<AddressShapeTable />
 
 ## Artifact provenance and denominators
 
-Every global share divides matching rows by the stage's total denominator below. Every per-country share divides matching rows in that country by that country's stage total. Unreadable rows remain part of the denominator and are reported separately rather than dropped.
+[Download full counts (JSON)](${datasetURL})
+
+<details>
+<summary>Inputs, row totals and unreadable shapes</summary>
+
+Shares use all rows at the indicated stage, including unreadable shapes. Country totals include rows attributable to that country.
 
 | Field | Value |
 | --- | --- |
@@ -429,19 +420,7 @@ Every global share divides matching rows by the stage's total denominator below.
 | Distinct corpus ordered shapes | ${corpus ? `${corpus.distinctShapes.toLocaleString("en-US")} across ${corpus.distinctCountries.toLocaleString("en-US")} countries` : "Unavailable"} |
 | Full counts dataset | [\`${datasetURL}\`](${datasetURL}) (${dataset.shapes.length.toLocaleString("en-US")} distinct shapes across ${dataset.countries.length.toLocaleString("en-US")} countries) |
 
-## Global top ${topShown} ordered shapes
-
-The top ${topShown} ordered shapes by consumed training rows account for ${topTrainingSum.toLocaleString("en-US")} of ${training.consumedRows.toLocaleString("en-US")} consumed rows (${formatTableShare(topTrainingSum, training.consumedRows)})${corpus && topCorpusSum != null ? `, and ${topCorpusSum.toLocaleString("en-US")} of ${corpus.trainRows.toLocaleString("en-US")} corpus train rows (${formatTableShare(topCorpusSum, corpus.trainRows)})` : ""}. Shares below use the global denominators from the provenance table.
-
-| Rank | Ordered shape | Training rows | Training share | Training countries | Corpus rows | Corpus share | Corpus countries |
-| ---: | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-${topRowsMarkdown}
-
-## Per-country ordered shapes
-
-Select a country to inspect every ordered shape recorded in either training exposure or corpus availability for that country. Each percentage uses that country's own stage total as its denominator, keeping training exposure separate from corpus availability.
-
-<AddressShapeTable />
+</details>
 
 ## Regeneration
 
@@ -456,7 +435,7 @@ node packages/mailwoman/tools/training/exposure/shape/frequencies.run.ts \\
 ## See also
 
 - [Component schema](./schema.mdx) defines every canonical \`ComponentTag\` label that appears in an ordered shape.
-- [Coverage by jurisdiction](./coverage.mdx) reports corpus row counts, training admission, gazetteer entries, and support promises per jurisdiction.
+- [Coverage by jurisdiction](./coverage.mdx) reports corpus row counts, training admission, gazetteer entries, and guaranteed resolution depths per jurisdiction.
 - [Supported languages and countries](./support.mdx) lists what Mailwoman guarantees by country and script.
 - [Data and model quality](../explanation/data-and-model-quality.mdx) explains how corpus composition relates to held-out evaluation.
 `

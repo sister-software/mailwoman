@@ -30,7 +30,7 @@ npx mailwoman data pull candidate
 npx mailwoman data pull us --only us-dc
 ```
 
-The output below was captured with local builds of these bundles that are newer than the 11.0.0 registry entries.
+The example used local builds newer than the bundles listed in the registry at the time.
 
 ## 1. Register the server with your client
 
@@ -154,7 +154,7 @@ The full message ends with the server's own list of which tools need the gazette
 | `mailwoman_parse`, `mailwoman_geocode`, `mailwoman_poi_search`, `mailwoman_overpass_export`                      | The gazetteer in the data root. `mailwoman_geocode` also uses address points for street addresses. |
 | `mailwoman_layer_manifest`, `mailwoman_bdc_filing_landscape`, `mailwoman_filer_lookup`, `mailwoman_filer_family` | No gazetteer. Each one takes a path to the layer database it reads.                                |
 
-The server's message leaves `mailwoman_plausibility_check` out of both groups. That tool takes optional `bdc_database_path` and `poi_database_path` arguments and reports no evidence for a layer it can't open. When it receives an `address` without a `point`, it geocodes the address. The documentation link in the published 11.0.0 message points to a page that's moved. The table above lists the same tool groups.
+The server's message leaves `mailwoman_plausibility_check` out of both groups. That tool takes optional `bdc_database_path` and `poi_database_path` arguments and reports no evidence for a layer it can't open. When it receives an `address` without a `point`, it geocodes the address. The documentation link in the captured message points to a page that's moved. Use the table above for the tool groups.
 
 `mailwoman_parse` also accepts `poi: true` to detect a point-of-interest request, such as a category or brand near a place. `mailwoman_overpass_export` builds an OverpassQL query string for such a request and never runs it.
 

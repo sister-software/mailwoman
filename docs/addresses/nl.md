@@ -1,24 +1,15 @@
 ---
-summary: Dutch addresses place the house number and suffix after the street name and print a six-character alphanumeric postcode (four digits and two letters) ahead of the city.
-sample:
-  street: "Drieslag"
-  house_number: "5-1"
-  postcode: "6832 AM"
-  locality: "Arnhem"
+summary: Put the house number after the street name. The postcode has four digits, a space and two letters.
 ---
 
-## Local addressing customs
+## House numbers and additions
 
-PostNL places the street name before the house number and any letter or numeric addition (`Drieslag 5-1`, `Keizersgracht 120A`), followed by the six-character postcode (`6832 AM`) and the locality name in capitals (`ARNHEM`). Formal PostNL formatting places two spaces between the postcode and city, though everyday input uses one space.
+Keep any addition with the house number: `5-1` and `120A` are complete numbers. Use the postcode and house number together to narrow down the destination.
 
-PO boxes use `Postbus` followed by the box number in place of a street line (`Postbus 278`). Provinces aren't printed on domestic postal addresses.
+On a PO box address, write `Postbus` and the box number instead of the street. On the final domestic line, write the postcode before the town in capitals and leave out the province.
 
-## Language and formatting quirks
+## Digits, letters and spaces
 
-Dutch postcodes follow `[1-9]\d{3} [A-Z]{2}` while excluding the letter combinations `SS`, `SD`, and `SA`. Together with a house number, a Dutch postcode identifies an exact building or narrow street segment. Writers alternate between spaced (`6832 AM`) and glued (`6832AM`) forms.
+In `6832 AM`, the first four characters are digits and the last two are letters. Everyday input sometimes drops the space (`6832AM`). On an envelope, PostNL separates the digits and letters with one space and leaves two spaces before the town.
 
-Because the four-digit plus two-letter form is structurally distinct from neighboring European numeric codes, a valid Dutch postcode is a strong country signal (apart from rare overlaps with trailing US state abbreviations in unsegmented text).
-
-## Open geographic data
-
-The Netherlands publishes its national Basisregistratie Adressen en Gebouwen (BAG) with nationwide building coordinates alongside OpenStreetMap. Mailwoman guarantees locality-depth support for `nl-Latn` input in the Netherlands and includes `NL` in the `osm-address-points` build recipe.
+The Netherlands publishes building coordinates and addresses in the Basisregistratie Adressen en Gebouwen (BAG).

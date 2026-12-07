@@ -18,11 +18,6 @@ import { useCodeSnippet } from "../hooks/snippet.ts"
 import styles from "./index.module.css"
 
 /**
- * How long the tour holds each stop, flight included.
- */
-const STOP_DURATION_MS = 7000
-
-/**
  * Matches the desktop breakpoint where the hero panel sits beside open map canvas.
  *
  * Narrower viewports hide the map and skip loading the MapLibre bundle and tiles.
@@ -48,36 +43,38 @@ const useMediaQuery = (mediaQuery: string) => {
 }
 
 function HomepageHeader(): ReactNode {
-	const [index, setIndex] = useState(0)
-	const [paused, setPaused] = useState(false)
-	const reducedMotion = useMediaQuery("(prefers-reduced-motion: reduce)")
 	const showMap = useMediaQuery(HERO_MAP_MEDIA_QUERY)
-	const stop = TourStops[index]!
-	const holding = paused || reducedMotion
+	const [mapReady, setMapReady] = useState(false)
+	const [index, setIndex] = useState(0)
+	const reducedMotion = useMediaQuery("(prefers-reduced-motion: reduce)")
+	const heroExample = showMap && mapReady ? TourStops[index]! : TourStops[0]
 
 	useEffect(() => {
-		if (holding) return
+		if (!showMap || !mapReady || reducedMotion) return
 
-		const timer = globalThis.setTimeout(() => setIndex((current) => (current + 1) % TourStops.length), STOP_DURATION_MS)
+		const timer = globalThis.setInterval(() => setIndex((current) => (current + 1) % TourStops.length), 7000)
 
-		return () => globalThis.clearTimeout(timer)
-	}, [index, holding])
+		return () => globalThis.clearInterval(timer)
+	}, [mapReady, reducedMotion, showMap])
 
-	const [latitude, longitude] = [stop.coordinates[1], stop.coordinates[0]]
+	const [longitude, latitude] = heroExample.coordinates
 
 	return (
 		<header className={styles.hero}>
-			{showMap ? (
-				<div className={styles.heroMap} aria-hidden="true">
+			{showMap && (
+				<div className={clsx(styles.heroMap, mapReady && styles.mapVisible)}>
 					<Suspense fallback={null}>
-						<HeroMap stop={stop} reducedMotion={reducedMotion} />
+						<HeroMap stop={heroExample} reducedMotion={reducedMotion} onReady={() => setMapReady(true)} />
 					</Suspense>
 				</div>
-			) : null}
-
+			)}
+			{(!showMap || !mapReady) && (
+				<a className={styles.mapCredit} href="https://www.openstreetmap.org/copyright">
+					© OpenStreetMap contributors
+				</a>
+			)}
 			<div className={clsx("container", styles.heroInner)}>
 				<div className={clsx(styles.heroPanel, "mw-glass-surface")}>
-					<p className={styles.heroEyebrow}>Open source · No API key · On your own devices</p>
 					<Heading as="h1" className={styles.heroTitle}>
 						Parse addresses. Find places. Run it yourself.
 					</Heading>
@@ -88,7 +85,7 @@ function HomepageHeader(): ReactNode {
 
 					<HeroSearch
 						action="https://earth.mailwoman.post/"
-						placeholder={stop.query}
+						placeholder={heroExample.query}
 						classes={{
 							form: styles.heroSearch,
 							input: styles.heroInput,
@@ -97,20 +94,16 @@ function HomepageHeader(): ReactNode {
 						}}
 					/>
 					<p className={styles.heroNext}>
-						Geocode opens Earth. <Link to="/docs/start">Run the first local parse →</Link>
+						Geocode opens Earth. <Link to="/docs/start">Parse an address locally</Link>
 					</p>
-
-					<figure className={styles.heroResult} aria-live="polite">
+					<figure className={styles.heroResult}>
 						<figcaption className={styles.heroLandmark}>
-							<span className={styles.heroLandmarkName} title={stop.landmark}>
-								{stop.landmark}
-							</span>
-							<span className={styles.heroTier}>{stop.tier}</span>
+							<span className={styles.heroLandmarkName}>{heroExample.landmark}</span>
+							<span className={styles.heroTier}>{heroExample.tier}</span>
 						</figcaption>
-						<p className={styles.heroRecorded}>Recorded {stop.recordedOn}. Current Earth results may differ.</p>
 						<p className={styles.heroTransform}>
-							<span className={styles.heroIn} lang={stop.lang} title={stop.query}>
-								{stop.query}
+							<span className={styles.heroIn} lang={heroExample.lang} title={heroExample.query}>
+								{heroExample.query}
 							</span>
 							<span className={styles.heroCoord}>
 								<span className={styles.heroArrow} aria-hidden="true">
@@ -121,33 +114,6 @@ function HomepageHeader(): ReactNode {
 								</span>
 							</span>
 						</p>
-						<div className={styles.heroControls}>
-							<div className={styles.heroDots} role="group" aria-label="Tour stops">
-								{TourStops.map((candidate, candidateIndex) => (
-									<button
-										key={candidate.query}
-										type="button"
-										className={clsx(styles.heroDot, candidateIndex === index && styles.heroDotCurrent)}
-										aria-label={candidate.landmark}
-										aria-pressed={candidateIndex === index}
-										onClick={() => setIndex(candidateIndex)}
-									/>
-								))}
-							</div>
-							{reducedMotion ? null : (
-								<button
-									type="button"
-									className={styles.heroPause}
-									aria-label={paused ? "Resume tour" : "Pause tour"}
-									title={paused ? "Resume tour" : "Pause tour"}
-									onClick={() => setPaused((value) => !value)}
-								>
-									<svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true">
-										{paused ? <path d="m8 5 11 7-11 7Z" /> : <path d="M6 5h4v14H6zM14 5h4v14h-4z" />}
-									</svg>
-								</button>
-							)}
-						</div>
 					</figure>
 				</div>
 			</div>
@@ -164,7 +130,7 @@ function Benefits(): ReactNode {
 					<p>Run the parser and local geocoder in your own application or server.</p>
 				</div>
 				<div>
-					<h2>More lookups. Same price.</h2>
+					<h2>No per-address license fee</h2>
 					<p>The commercial license has no per-address fee. Hosting and data costs depend on your setup.</p>
 				</div>
 				<div>
@@ -200,7 +166,7 @@ function HowItWorks(): ReactNode {
 					<code>parsed text + local geographic data → place or coordinate</code>
 				</li>
 				<li>
-					<h3>Keep the receipt</h3>
+					<h3>Check the result</h3>
 					<p>
 						Inspect the returned resolution tier and provenance fields before using a coordinate. A city or region
 						result gives that place's representative point.
@@ -216,11 +182,10 @@ function Coverage(): ReactNode {
 	return (
 		<section className={clsx("container", styles.section)}>
 			<Heading as="h2" className={styles.sectionHeading}>
-				Where it resolves
+				Coverage by country
 			</Heading>
 			<p className={styles.sectionLead}>
-				Explore the published coverage table for available city, region, and street data, alongside the addresses used
-				to evaluate parsing.
+				Each row shows the deepest result Mailwoman guarantees for that country, input language, and script.
 			</p>
 			<CoverageTable />
 		</section>
@@ -259,17 +224,13 @@ function SolutionFinder(): ReactNode {
 	return (
 		<section className={clsx("container", styles.section, styles.solutionSection)}>
 			<Heading as="h2" className={styles.sectionHeading}>
-				What will you build with Mailwoman?
+				Address workflows
 			</Heading>
-			<p className={styles.sectionLead}>Choose a task with an executed guide and inspect the limits of its result.</p>
 			<div className={styles.solutions}>
 				{SOLUTIONS.map((solution) => (
 					<Link key={solution.to} to={solution.to} className={styles.solution}>
 						<strong>{solution.title}</strong>
 						<span>{solution.body}</span>
-						<span className={styles.solutionArrow} aria-hidden="true">
-							→
-						</span>
 					</Link>
 				))}
 			</div>
@@ -290,7 +251,7 @@ function PricingTeaser(): ReactNode {
 					</p>
 				</div>
 				<Link className="button button--primary button--lg" to="/pricing">
-					See the pricing
+					See Pricing
 				</Link>
 			</div>
 		</section>
@@ -302,7 +263,7 @@ function FeaturedWork(): ReactNode {
 		<section className={styles.featured}>
 			<div className="container">
 				<Heading as="h2" className={styles.featuredSectionHeading}>
-					See what address data can do
+					Address data in practice
 				</Heading>
 				<div className={clsx("row", styles.featuredRow)}>
 					<div className="col col--6">
@@ -316,7 +277,6 @@ function FeaturedWork(): ReactNode {
 						</Link>
 					</div>
 					<div className="col col--6">
-						<p className={styles.cardJob}>Coverage reconciliation</p>
 						<Heading as="h3" className={styles.featuredTitle}>
 							The provider registry meets the Universal Service Fund
 						</Heading>
@@ -326,13 +286,12 @@ function FeaturedWork(): ReactNode {
 							Every dot is a real entity that turned up in more than one of them.
 						</p>
 						<p className={styles.cardLinks}>
-							<Link to="/research/provider-registry-meets-usf">See how it's done →</Link>
+							<Link to="/research/provider-registry-meets-usf">Read the registry study</Link>
 						</p>
 					</div>
 				</div>
 				<div className={clsx("row", styles.featuredRow, styles.featuredRowAlt)}>
 					<div className="col col--6">
-						<p className={styles.cardJob}>Data provenance</p>
 						<Heading as="h3" className={styles.featuredTitle}>
 							Inspect the source behind a matched point
 						</Heading>
@@ -342,7 +301,7 @@ function FeaturedWork(): ReactNode {
 							row's source and release. Coarser place results may have no source stamp for their selected coordinate.
 						</p>
 						<p className={styles.cardLinks}>
-							<Link to="/research/keep-the-receipt">Explore the New York source map →</Link>
+							<Link to="/research/keep-the-receipt">Explore the New York source map</Link>
 						</p>
 					</div>
 					<div className="col col--6">
@@ -389,7 +348,7 @@ region [28, 30): "NY"
 							explains how to read the spans. Geocoding needs a separate geographic data layer.
 						</p>
 						<p>
-							<Link to="/docs/start">Run the first parse →</Link>
+							<Link to="/docs/start">Run the first parse</Link>
 						</p>
 					</div>
 				</div>

@@ -1,24 +1,15 @@
 ---
-summary: Swedish addresses place the house number and optional apartment code after the street name, and print a five-digit postcode grouped as three plus two digits ahead of the locality.
-sample:
-  street: "Nyby"
-  house_number: "10"
-  postcode: "123 45"
-  locality: "Lillbyn"
+summary: Put the house number after the street name. The last domestic line gives the five-digit postcode, grouped three plus two, and the postal town.
 ---
 
-## Local addressing customs
+## Apartment numbers and street names
 
-PostNord places the street name and house number first (`NYBY 10`), followed by the five-digit `postnummer` grouped with a space (`123 45`) and the postal town in capitals (`LILLBYN`). Multi-unit buildings append a four-digit apartment identifier prefixed with `lgh` (`lgh 1102`) on the street line.
+When the address includes `lgh` and a four-digit apartment number, keep them with the street address. A PO box uses `Box` and its number instead of the street.
 
-PO boxes use `Box` followed by the box number (`BOX 1121`) in place of a street line. Counties (`län`) aren't printed on domestic envelopes.
+Swedish names such as `Kungsgatan` and `Sveavägen` include the street type in the same word. Write the postal town in capitals and leave the county off domestic mail.
 
-## Language and formatting quirks
+## The numbers on the envelope
 
-Swedish street names join thoroughfare roots (`gatan`, `vägen`, `torget`, `allén`) onto the base name (`Kungsgatan`, `Sveavägen`) and use the letters `å`, `ä`, and `ö`.
+In `lgh 1102`, `1102` identifies a flat. A postcode groups three digits and two digits, as in `123 45`. International addresses sometimes add `SE-` before the postcode. Keep the space when writing the envelope even if the original input has five unspaced digits.
 
-PostNord formats domestic codes as `NNN NN`, while international mail may add an `SE-` prefix (`SE-123 45`). Writers also enter five unspaced digits (`12345`), which then share syntax with five-digit postcodes in Germany, France, Italy, Spain, and the United States.
-
-## Open geographic data
-
-Lantmäteriet and OpenStreetMap provide Swedish administrative and street data. Mailwoman guarantees locality-depth support for `sv-Latn` input in Sweden.
+Swedish street names can end in `gatan`, `vägen`, `torget` or `allén`. Retain the letters `å`, `ä` and `ö` when looking up names in Lantmäteriet or OpenStreetMap data.

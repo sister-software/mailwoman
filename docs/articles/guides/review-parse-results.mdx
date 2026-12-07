@@ -95,7 +95,7 @@ The rule checks the kind and component tags across the whole tree. It prints the
 
 ## Inspect the decisions
 
-Run `node review-parses.ts`. Published `mailwoman@11.3.0` on Node.js 24.22.3 and Linux x64 printed this complete output:
+Run `node review-parses.ts`. Example output:
 
 ```text
 ┌─────────┬──────┬──────────┬──────────┬──────────────────────┬────────────────────────────────────────────────────┬────────────────────────────┐
@@ -119,6 +119,6 @@ The rule sent the three rows labeled `ready` to downstream validation and the fo
 
 Send `ready` rows with their original input and an application-established <Country code="US" /> country field to the [record validation policy](./validate-records.mdx). The example script doesn't store a country field, so add one to your intake record before connecting the two procedures. For a `review` row, inspect `faults` first. Investigate a stage fault before using the returned components. If the kind is `po_box` or `intersection`, use the corresponding [PO box](./handle-po-boxes.mdx) or [intersection](./handle-intersections.mdx) intake. Ask the sender for a missing component when the kind is `structured_address`, as in `R4`. Keep the input and the observed kind, missing tags, and faults with the review record. The `weakest` column is diagnostic information. It doesn't select a route in this rule.
 
-The PO box row's weakest node score is `0.910`, the same rounded value as ready row `A2`. A cutoff chosen from these seven scores would mix different query kinds and score origins. The installed 11.3.0 weights package contains calibration metadata for model 5.3.0. That metadata doesn't establish a probability interpretation for this run's raw scores. The [confidence and limits explanation](../explanation/confidence-and-limits.mdx) explains the score origins. Use a separate, representative labeled set to evaluate any score-based policy for your model, locale, and application costs.
+The PO box row's weakest node score is `0.910`, the same rounded value as ready row `A2`. A cutoff chosen from these seven scores would mix different query kinds and score origins. A raw score isn't a probability. [How to interpret scores](../explanation/confidence-and-limits.mdx) explains the difference. Evaluate a score-based policy on a separate labeled set representative of your users' addresses.
 
 For production intake, label records that cover your actual input sources before evaluating this rule. Count false ready decisions and unnecessary reviews with denominators, inspect the exact failed inputs, then change the condition that caused each error. The [result schema](../reference/schema.mdx) defines the kind, fault, tag, and score fields used here.

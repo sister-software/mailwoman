@@ -101,7 +101,7 @@ describe("generate-cli-reference", () => {
 	})
 
 	it("keeps published checks separate from checkout flags", () => {
-		expect(page).toContain("## Published 12.3.0 checks")
+		expect(page).toContain("## Published command examples")
 		expect(page).toContain("current checkout's compiled command specifications")
 	})
 

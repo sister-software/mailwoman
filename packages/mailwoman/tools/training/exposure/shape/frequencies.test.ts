@@ -117,6 +117,13 @@ describe("readRealizedShapeCounts", () => {
 		expect(exposure.coveredToStep).toBe(200)
 		expect(exposure.consumedRows).toBe(16)
 
+		expect(
+			buildShapeFrequenciesDataset(exposure, null).countries.find((country) => country.code === "US")
+		).toMatchObject({
+			trainingRows: 1,
+			trainingDistinctShapes: 0,
+		})
+
 		expect(exposure.unreadable).toEqual({
 			total: 2,
 			missingCountry: 0,
@@ -364,14 +371,9 @@ describe("readCorpusShapeAvailability and MDX rendering", () => {
 
 		expect(mdx).toContain("role: reference")
 
-		expect(mdx).toContain(
-			"| 1 | `house_number -> street -> postcode -> locality` | 7 | 70.00% | 1 | Unavailable | Unavailable | Unavailable |"
-		)
-
-		expect(mdx).toContain(
-			"| 2 | `house_number -> street -> locality -> postcode` | 3 | 30.00% | 1 | Unavailable | Unavailable | Unavailable |"
-		)
-
+		expect(mdx).toContain("100.00% of training presentations")
+		expect(mdx).toContain("Unavailable (no corpus artifact provided)")
+		expect(mdx).toContain("<AddressShapeTable global />")
 		expect(mdx).toContain("<AddressShapeTable />")
 	})
 })

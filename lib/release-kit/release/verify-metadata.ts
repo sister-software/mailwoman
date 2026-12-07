@@ -15,7 +15,7 @@
  *       --card packages/neural-weights-en-us/model-card.json \
  *       --ledger evals/scores-by-version.json \
  *       --releases docs/engineering/releases.mdx \
- *       --status docs/src/pages/product/limits-and-status.mdx
+ *       --status docs/src/pages/evidence/benchmarks.mdx
  */
 
 import { readLocalJSONFile, readLocalTextFile } from "@mailwoman/core/fs/readers"
@@ -65,7 +65,7 @@ export interface VerifyReleaseMetadataOptions {
 /**
  * The public status page is a Docusaurus page module under `docs/src/pages/`.
  */
-const PUBLISHED_STATUS_PAGE = "docs/src/pages/product/limits-and-status.mdx"
+const PUBLISHED_STATUS_PAGE = "docs/src/pages/evidence/benchmarks.mdx"
 
 /**
  * Refuse a different status path, so a checked historical page cannot substitute for the public page.
@@ -242,19 +242,17 @@ async function checkReleases(version: string, releasesPath: string): Promise<Sur
 async function checkStatus(version: string, statusPath: string): Promise<SurfaceResult> {
 	const surface = "public-status-page"
 	const markdown = await readLocalTextFile(statusPath)
-	const firstSection = markdown.split(/^## /mu, 1)[0] ?? ""
-	const modelVersion = `model version \`${version}\``
+	const header = /^---\r?\n([\s\S]*?)\r?\n---(?:\r?\n|$)/.exec(markdown)?.[1]
+	const modelVersion = header?.match(/^model_version:[ \t]*(["']?)([\w.+-]+)\1[ \t]*\r?$/m)?.[2]
 
-	if (firstSection.includes(modelVersion)) {
-		return { surface, ok: true, message: `limits-and-status.mdx identifies model version ${version}` }
+	if (modelVersion === version) {
+		return { surface, ok: true, message: `benchmarks.mdx identifies model version ${version}` }
 	}
 
 	return {
 		surface,
 		ok: false,
-		message:
-			`${PUBLISHED_STATUS_PAGE} does not identify the shipped model version ${version} before its first section.\n` +
-			`      Update the release summary to say "model version \`${version}\`".`,
+		message: `${PUBLISHED_STATUS_PAGE}: expected model_version ${version} in frontmatter; found ${modelVersion ?? "(missing)"}.`,
 	}
 }
 

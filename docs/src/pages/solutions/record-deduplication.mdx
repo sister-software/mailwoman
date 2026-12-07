@@ -1,25 +1,10 @@
 ---
 title: Address record deduplication
-description: Block, score, and review candidate duplicate address pairs across customer tables and registries.
+description: Group and score candidate address pairs, then review uncertain matches.
 ---
 
 # Address record deduplication
 
-Duplicate addresses enter databases through spelling variants, missing unit designators, abbreviated street suffixes, and reordered lines. Mailwoman provides normalization, parsing, and a blocking-and-scoring matching pipeline so you can compare candidate pairs and inspect uncertain matches explicitly.
+[Normalize records](/docs/guides/normalize-input) without overwriting their original text. Group records by shared fields before scoring candidate pairs. The [matching guide](/docs/guides/match-records) shows how to select a threshold on one set of pairs and measure false matches and missed matches on another.
 
-## Structure the matching workflow
-
-1. **Normalize and retain original records.** Follow [normalize an input](/docs/guides/normalize-input) so canonical comparisons don't overwrite the source text stored in your ledger.
-2. **Block and score candidate pairs.** Use [match candidate records](/docs/guides/match-records) to group candidate pairs before pairwise scoring, avoiding full quadratic scans across large tables.
-3. **Split tuning and evaluation pairs.** Select your match threshold on a tuning set and measure false matches and missed matches on a separate evaluation set before merging records automatically.
-4. **Keep unit and role distinctions intact.** A building coordinate or street-number match can group two distinct apartments or a company's registered office and warehouse. [Why one building can have several useful addresses](/docs/explanation/address-systems) details how address roles diverge even at the same street number.
-
-## What a match establishes
-
-A high pair score measures agreement under your selected blocking and comparison features. It doesn't establish that two records refer to the same person, household, or business occupant. Keep uncertain pairs in a review queue and audit errors on a representative sample from your own tables.
-
-## Next steps
-
-- Run the executed fixture in [match candidate records](/docs/guides/match-records).
-- Check [limits and release status](/product/limits-and-status) for what published packages verify.
-- Browse [all address solutions](/solutions).
+Keep unit numbers and address roles: two apartments can share a street number, and a registered office can differ from a delivery address. A high score indicates agreement between address fields. Use separate evidence to identify a shared occupant or business. Review uncertain pairs before merging records.

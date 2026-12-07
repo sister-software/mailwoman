@@ -1,6 +1,6 @@
 ---
 title: Node library API
-description: Look up the published 12.3.0 parser API and the documented geocode calls, options, return types, and errors.
+description: Parser and geocoder calls, options, return types, and errors.
 role: reference
 source-of-truth: packages/mailwoman/lib/index.ts, packages/mailwoman/lib/engine/parser.ts, packages/mailwoman/lib/engine/runtime-pipeline.ts, packages/mailwoman/lib/geocode.ts, packages/mailwoman/lib/geocode/core.ts, packages/mailwoman/lib/geocode/batch/stream.ts, packages/entity-resolution/lib/geocode-handler.ts, packages/neural/lib/classifier.ts, packages/neural/lib/classifier/loader.ts, packages/core/lib/pipeline/types.ts, packages/core/lib/pipeline/result.ts, packages/core/lib/decoder/serialize/json.ts
 verified-with: mailwoman v12.3.0 (model 12.2.0) first-parse and library runs on Node.js v26.2.0 and Linux x64, checked 2026-12-06, with dated 11.0.0 error checks retained in the neural and geocode sections
@@ -22,11 +22,11 @@ This page describes the principal Node library calls. A parser from `createParse
 | `@mailwoman/neural`                 | `NeuralAddressClassifier`                                                                |
 | `@mailwoman/core/decoder`           | `createCalibrator`                                                                       |
 
-The published `mailwoman@12.3.0` package installs the classifier and the en-US weights package (model `12.2.0`). A first parse needs only `npm install mailwoman`.
+`npm install mailwoman` installs the classifier and its default model.
 
 ## Parse calls
 
-The `12.3.0` package exports `createParser` and the tree readers from `mailwoman`. The [first-parse exercise](../start.mdx) ran this import and its complete output on Node.js 26.2.0 and Linux x64.
+Import `createParser` and the tree readers from `mailwoman`. See [Parse your first address](../start.mdx) for a runnable example.
 
 ```ts fragment
 function createParser(options?: ParserOptions): Promise<Parser>
@@ -126,7 +126,7 @@ NeuralAddressClassifier.loadFromWeights(
 ): Promise<NeuralAddressClassifier>
 ```
 
-`loadFromWeights` loads a model for one locale. The published en-US exercise installs `@mailwoman/neural-weights-en-us@11.0.0` and passes `{ locale: "en-US" }`. The loader also accepts explicit `modelPath`, `tokenizerPath` or `charVocabPath`, `modelCardPath`, `tier`, and `cacheRoot` options. `tier` is `server` by default; `pocket` omits lexicons and keeps the postcode anchor. The full loader type is `ResolveWeightsOpts` plus inference and diagnostic options in `packages/neural/lib/classifier/loader.ts`.
+`loadFromWeights` loads a model for one locale. For the en-US exercise, install `@mailwoman/neural-weights-en-us` and pass `{ locale: "en-US" }`. The loader also accepts explicit `modelPath`, `tokenizerPath` or `charVocabPath`, `modelCardPath`, `tier`, and `cacheRoot` options. `tier` is `server` by default; `pocket` omits lexicons and keeps the postcode anchor. The full loader type is `ResolveWeightsOpts` plus inference and diagnostic options in `packages/neural/lib/classifier/loader.ts`.
 
 | Method                         | Return type                                      | Projection                                                                                                                 |
 | ------------------------------ | ------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------- |
@@ -184,7 +184,7 @@ Import these functions from `mailwoman/geocode`. `GeocodeDeps` requires a `class
 | `batchSize`   | `number`; `16`                                                        | Sets the number of records per dispatched batch.                                                                          |
 | `worker`      | `string` or `URL`; compiled geocode worker                            | Replaces the worker module. The source uses this option for tests.                                                        |
 
-`GeocodeResult` separates parsed `components` from `lat`, `lon`, `resolution_tier`, `epistemic_status`, and `coordinate_source`. The [result schema](./schema.mdx#geocode-result-and-provenance) defines those fields. The geocoding calls and stream were checked against the published 11.0.0 declarations and repository source, without a geographic database, so this page records no geocoding response or batch output. [Geocode a file of addresses](../tutorials/geocode-a-file.mdx) shows executed geocodes.
+`GeocodeResult` separates parsed `components` from `lat`, `lon`, `resolution_tier`, `epistemic_status`, and `coordinate_source`. The [result schema](./schema.mdx#geocode-result-and-provenance) defines those fields. The geocoding calls and stream were checked against the published declarations and repository source, without a geographic database, so this page records no geocoding response or batch output. [Geocode a file of addresses](../tutorials/geocode-a-file.mdx) shows executed geocodes.
 
 ## Confidence calibration
 
@@ -199,8 +199,8 @@ type Calibrator = (rawConfidence: number) => number
 
 | Call or field                                                                                                          | Observed or declared behavior                                                                                                                                                       | Caller action                                                               |
 | ---------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------- |
-| `loadFromWeights({ modelPath: "/tmp/mailwoman-r01-missing.onnx", tokenizerPath: "/tmp/mailwoman-r01-missing.model" })` | Published 11.0.0 threw `Explicit modelPath does not exist: /tmp/mailwoman-r01-missing.onnx`.                                                                                        | Supply an existing model path or install the locale's weights package.      |
-| `createCalibrator([])`                                                                                                 | Published 11.0.0 threw `createCalibrator: empty calibration table`.                                                                                                                 | Supply at least one calibration bin.                                        |
+| `loadFromWeights({ modelPath: "/tmp/mailwoman-r01-missing.onnx", tokenizerPath: "/tmp/mailwoman-r01-missing.model" })` | The loader threw `Explicit modelPath does not exist: /tmp/mailwoman-r01-missing.onnx`.                                                                                              | Supply an existing model path or install the locale's weights package.      |
+| `createCalibrator([])`                                                                                                 | The call threw `createCalibrator: empty calibration table`.                                                                                                                         | Supply at least one calibration bin.                                        |
 | `geocodeAddress`                                                                                                       | Its declaration and source allow a fatal parse or resolve error to reject the promise. The exact error text depends on the failing dependency and is unknown from this page's runs. | Inspect the classifier, resolver, and data paths for the failing call.      |
 | `PipelineResult.faults`                                                                                                | The coordinator returns caught stage failures in this array. The executed example returned an empty array.                                                                          | Inspect each reported stage, name, and message before using a partial tree. |
 

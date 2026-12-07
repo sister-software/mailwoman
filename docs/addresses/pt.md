@@ -1,26 +1,15 @@
 ---
-summary: Portuguese addresses place the thoroughfare type before the street name, append building, floor, and side indicators after the street, and print a seven-digit hyphenated Código Postal ahead of the postal locality.
-sample:
-  street: "Rua Leal da Câmara"
-  house_number: "31"
-  unit: "RC ESQ"
-  dependent_locality: "Algueirão"
-  postcode: "2725-079"
-  locality: "Mem Martins"
+summary: Write the door number after the street, followed by the floor and side. The postcode has four digits, a hyphen and three more digits.
 ---
 
-## Local addressing customs
+## Floors, sides and PO boxes
 
-CTT (Correios de Portugal) prints the thoroughfare, door number, and floor-and-side indicator (`R. LEAL DA CÂMARA 31 RC ESQ`) first, optional sub-locality or neighborhood lines (`ALGUEIRÃO`), and closes with the seven-digit `Código Postal` (`2725-079`) and postal town (`MEM MARTINS`).
+`RC` or `R/C` means ground floor. `ESQ` means left, `DTO` means right, and `FRT` means front. Keep these details together so the carrier can identify the door.
 
-PO boxes appear as `APARTADO` followed by a number, with the serving post-office branch (`LOJA CTT TELHEIRAS`) on the line beneath.
+A neighborhood can have its own line above the postcode and postal town. For a PO box, use `APARTADO` and its number, with the serving post office below.
 
-## Language and formatting quirks
+## Abbreviations on the envelope
 
-Apartment indicators use Portuguese abbreviations for ground floor (`R/C` or `RC`), numbered floors (`1º`, `2º`), and side (`ESQ` for left, `DTO` for right, `FRT` for front). Thoroughfare prefixes include `Rua` (`R.`), `Avenida` (`Av.`), `Praça` (`Pç.`), `Largo`, and `Travessa`.
+`R.` introduces a rua, `Av.` an avenida and `Pç.` a praça. An ordinal such as `2º` identifies the second floor. `RC ESQ` identifies the left-hand ground-floor door.
 
-The seven-digit `0000-000` `Código Postal` identifies a street side or block rather than an entire municipality and doesn't collide with five-digit European or eight-digit Brazilian `CEP` codes.
-
-## Open geographic data
-
-OpenStreetMap and public Portuguese municipal geoportals supply street and administrative geometry. Mailwoman guarantees locality-depth support for `pt-Latn` input in Portugal.
+In the postal guide, `ALGUEIRÃO` sits above `2725-079 MEM MARTINS`: the first is the neighborhood and the second line gives the postcode and postal town. A Código Postal can narrow delivery to a street side or block rather than a whole municipality. Portuguese municipal geographic portals and OpenStreetMap publish street data.

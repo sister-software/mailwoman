@@ -64,7 +64,7 @@ export const PricingCalculator = (): ReactNode => {
 		<div className={styles.calculator}>
 			<div className={styles.controls}>
 				<label htmlFor={inputID} className={styles.label}>
-					Addresses geocoded a month
+					Monthly address lookups
 				</label>
 				<input
 					id={inputID}
@@ -81,7 +81,7 @@ export const PricingCalculator = (): ReactNode => {
 				/>
 				<input
 					id={rangeID}
-					aria-label="Addresses geocoded a month, on a logarithmic scale"
+					aria-label="Monthly address lookups, logarithmic scale"
 					aria-valuetext={`${count.format(requests)} addresses per month`}
 					className={styles.range}
 					type="range"
@@ -115,7 +115,7 @@ export const PricingCalculator = (): ReactNode => {
 					<tr>
 						<th scope="col">Provider</th>
 						<th scope="col" className={styles.amount}>
-							A month at {count.format(requests)}
+							Monthly cost (USD)
 						</th>
 					</tr>
 				</thead>
@@ -123,7 +123,7 @@ export const PricingCalculator = (): ReactNode => {
 					<tr className={styles.ours}>
 						<th scope="row">
 							<span className={styles.provider}>Mailwoman</span>
-							<span className={styles.product}>One flat monthly price. Unlimited address lookups.</span>
+							<span className={styles.product}>Commercial license, excluding hosting and data</span>
 						</th>
 						<td className={styles.amount}>
 							<span key={pulseCount} className={clsx(styles.price, pulseCount > 0 && styles.pricePulse)}>
@@ -180,9 +180,8 @@ export const PricingCalculator = (): ReactNode => {
 			</ul>
 
 			<p className={styles.fine}>
-				Published list prices as of {oldestReading()}, before volume agreements, credits or negotiated discounts. Read
-				each provider's page before you budget. The commercial license covers companies under 250 employees and $10M in
-				annual revenue, at any volume.
+				Estimates use the cited list prices (oldest source: {oldestReading()}). Credits and negotiated rates are
+				excluded.
 			</p>
 		</div>
 	)
