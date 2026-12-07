@@ -11,6 +11,7 @@
 import {
 	MailwomanBaseTileSetID,
 	MailwomanBuildingsTileSetID,
+	MailwomanNatureTileSetID,
 	StyleSpecificationComposer,
 } from "@mailwoman/cartographer/base"
 import { GuideMapLight, GuideMapSky } from "@mailwoman/cartographer/base/theme"
@@ -70,15 +71,24 @@ const UNDERSEA_LABELS_BEFORE = "water_label_ocean"
  * such as `address_label` over a basemap built without `buildings`.
  * With an unreadable TileJSON (an empty `vectorLayers`), only the build-only layers are dropped.
  */
-function basemapHasSourceLayer(
+function sourceHasVectorLayer(
 	layer: ReturnType<StyleSpecificationComposer["toJSON"]>["layers"][number],
-	vectorLayers: ReadonlySet<string>
+	baseLayers: ReadonlySet<string>,
+	natureLayers: ReadonlySet<string> | null
 ): boolean {
-	if (!("source-layer" in layer) || layer.source !== MailwomanBaseTileSetID) return true
+	if (!("source-layer" in layer)) return true
 
 	const sourceLayer = String(layer["source-layer"])
 
-	return vectorLayers.size ? vectorLayers.has(sourceLayer) : !BUILD_ONLY_SOURCE_LAYERS.has(sourceLayer)
+	if (layer.source === MailwomanBaseTileSetID) {
+		return baseLayers.size ? baseLayers.has(sourceLayer) : !BUILD_ONLY_SOURCE_LAYERS.has(sourceLayer)
+	}
+
+	if (layer.source === MailwomanNatureTileSetID && natureLayers !== null) {
+		return natureLayers.has(sourceLayer)
+	}
+
+	return true
 }
 
 /**
@@ -109,7 +119,7 @@ export function useEarthMapStyle(config: EarthConfig): MapCanvasStyle | null {
 	return useMemo<MapCanvasStyle | null>(() => {
 		if (sources === null) return null
 
-		const { baseURL, baseLayers, overlay, postcodes } = sources
+		const { baseURL, baseLayers, overlay, postcodes, nature } = sources
 
 		const style = new StyleSpecificationComposer({
 			sources: {
@@ -117,6 +127,7 @@ export function useEarthMapStyle(config: EarthConfig): MapCanvasStyle | null {
 				...(overlay ? { [PAGE_OVERLAY_SOURCE_ID]: { type: "vector", url: overlay.url } as const } : {}),
 				...(postcodes ? { [PAGE_POSTCODES_SOURCE_ID]: { type: "vector", url: postcodes.url } as const } : {}),
 				...(buildingsURL ? { [MailwomanBuildingsTileSetID]: { type: "vector", url: buildingsURL } as const } : {}),
+				...(nature ? { [MailwomanNatureTileSetID]: { type: "vector", url: nature.url } as const } : {}),
 				[UnderseaTileSetID]: createUnderseaLabelSource(EMPTY_UNDERSEA_ASSET),
 			},
 			// Undersea names draw under the ocean and island labels, so a sea's name wins a collision with a seamount's.
@@ -125,7 +136,9 @@ export function useEarthMapStyle(config: EarthConfig): MapCanvasStyle | null {
 			sky: GuideMapSky,
 		}).toJSON()
 
-		const basemap = style.layers.filter((layer) => basemapHasSourceLayer(layer, baseLayers))
+		const basemap = style.layers.filter((layer) =>
+			sourceHasVectorLayer(layer, baseLayers, nature ? nature.layers : null)
+		)
 
 		return {
 			...style,

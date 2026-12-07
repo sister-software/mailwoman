@@ -24,6 +24,13 @@
 //! - `hrt building-tiles <theme=buildings directory> <output.pmtiles> [bounds=<west,south,east,north>]
 //!   [osm=<input.osm.pbf>]` writes the compact building tiles `hrt_profile::building_buffers` describes, one per z14
 //!   tile. With an OpenStreetMap file, buildings join its tags and walls are classified against its roads.
+//! - `hrt nature <output.pmtiles> [treetops=<path>] [worldcover=<path>] [landcover=<daylight.gpkg>] [ne=<gpkg>]
+//!   [osm=<input.osm.pbf>] [bounds=<west,south,east,north>]` builds a standalone `nature.pmtiles` archive holding
+//!   `landcover` (z0–z15) and `trees` (z15), updated independently from human-development basemap layers.
+//! - `hrt nature-extract canopy <chm.tif> <treetops.parquet> [bounds=<w,s,e,n>] [min-height=<m>] [min-spacing=<m>]`
+//!   detects individual tree crown peaks from a 1 m canopy-height GeoTIFF into `pm:treetops` GeoParquet.
+//! - `hrt nature-extract worldcover <worldcover.tif> <worldcover.parquet> [bounds=<w,s,e,n>] [min-pixels=<n>]
+//!   [simplify=<px>]` polygonizes an ESA WorldCover 10 m GeoTIFF into GeoParquet.
 //! - `hrt overlay <export directory> <output.pmtiles> [max-zoom=<zoom>] [bounds=<west,south,east,north>]` builds the
 //!   gazetteer overlay from a `mailwoman gazetteer build geoparquet` export: its boundaries and label points, each
 //!   with the place's id and columns. The archive covers the world unless `bounds` limits it. With `postcodes-only`
@@ -42,6 +49,7 @@ mod building_tiles;
 mod clock;
 mod extract_cmd;
 mod merge_probe;
+mod nature_profile;
 mod overlay_profile;
 mod parity_profile;
 mod pgf_probe;
@@ -101,7 +109,16 @@ fn usage() -> ExitCode {
 	);
 	eprintln!("       hrt render-test <input.osm.pbf> <output.pmtiles>");
 	eprintln!(
-		"       hrt basemap-test <input.osm.pbf> <output.pmtiles> layer=<name>[,<name>] [borders=<path>] [places=<path>] [qrank=<path>] [raw] [ne=<path>] [osm-water=<path>] [osm-land=<path>] [landcover=<path>] [clip=<path>] [clip-buffer=<pixels>] [pgf=<path>] [overture-buildings=<dir>] [no-footprints] [bounds=<w,s,e,n>]"
+		"       hrt basemap-test <input.osm.pbf> <output.pmtiles> layer=<name>[,<name>] [borders=<path>] [places=<path>] [qrank=<path>] [raw] [ne=<path>] [osm-water=<path>] [osm-land=<path>] [landcover=<path>] [worldcover=<path>] [treetops=<path>] [clip=<path>] [clip-buffer=<pixels>] [pgf=<path>] [overture-buildings=<dir>] [no-footprints] [bounds=<w,s,e,n>]"
+	);
+	eprintln!(
+		"       hrt nature <output.pmtiles> [treetops=<path>] [worldcover=<path>] [landcover=<path>] [ne=<path>] [osm=<file.osm.pbf>] [bounds=<w,s,e,n>]"
+	);
+	eprintln!(
+		"       hrt nature-extract canopy <chm.tif> <treetops.parquet> [bounds=<w,s,e,n>] [min-height=<m>] [min-spacing=<m>]"
+	);
+	eprintln!(
+		"       hrt nature-extract worldcover <worldcover.tif> <worldcover.parquet> [bounds=<w,s,e,n>] [min-pixels=<n>] [simplify=<px>]"
 	);
 	eprintln!(
 		"       hrt building-tiles <theme=buildings dir> <output.pmtiles> [bounds=<w,s,e,n>] [osm=<file.osm.pbf>]"
@@ -187,6 +204,151 @@ fn main() -> ExitCode {
 					eprintln!("building-tiles failed: {error}");
 					ExitCode::FAILURE
 				}
+			}
+		}
+		Some("nature") if args.len() >= 2 => {
+			let mut bounds = None;
+			let mut osm = "-".to_owned();
+			let mut extra = Vec::new();
+			for option in &args[2..] {
+				if let Some(text) = option.strip_prefix("bounds=") {
+					match parse_bounds(text) {
+						Some(parsed) => bounds = Some(parsed),
+						None => {
+							eprintln!("bounds must be west,south,east,north degrees, but was {text}");
+							return ExitCode::FAILURE;
+						}
+					}
+				} else if let Some(path) = option.strip_prefix("treetops=") {
+					extra.push(pipeline::ExtraSource {
+						name: "treetops".into(),
+						path: path.into(),
+						format: pipeline::SourceFormat::GeoParquet,
+					});
+				} else if let Some(path) = option.strip_prefix("worldcover=") {
+					extra.push(pipeline::ExtraSource {
+						name: "worldcover".into(),
+						path: path.into(),
+						format: pipeline::SourceFormat::GeoParquet,
+					});
+				} else if let Some(path) = option.strip_prefix("landcover=") {
+					extra.push(pipeline::ExtraSource {
+						name: "landcover".into(),
+						path: path.into(),
+						format: pipeline::SourceFormat::GeoPackage,
+					});
+				} else if let Some(path) = option.strip_prefix("ne=") {
+					extra.push(pipeline::ExtraSource {
+						name: "ne".into(),
+						path: path.into(),
+						format: pipeline::SourceFormat::GeoPackage,
+					});
+				} else if let Some(path) = option.strip_prefix("osm=") {
+					osm = path.to_owned();
+				} else {
+					return usage();
+				}
+			}
+			build(&osm, bounds, &extra, &args[1], &nature_profile::NatureProfile)
+		}
+		Some("nature-extract") if args.len() >= 4 => {
+			let mode = args[1].as_str();
+			let input_tif = PathBuf::from(&args[2]);
+			let output_parquet = PathBuf::from(&args[3]);
+			let mut bounds = None;
+			let mut min_height: u8 = 3;
+			let mut min_spacing: f64 = 4.0;
+			let mut min_pixels: usize = 4;
+			let mut simplify: f64 = 0.6;
+			for option in &args[4..] {
+				if let Some(text) = option.strip_prefix("bounds=") {
+					match parse_bounds(text) {
+						Some(parsed) => bounds = Some(parsed),
+						None => {
+							eprintln!("bounds must be west,south,east,north degrees, but was {text}");
+							return ExitCode::FAILURE;
+						}
+					}
+				} else if let Some(text) = option.strip_prefix("min-height=") {
+					match text.parse::<u8>() {
+						Ok(v) if v >= 1 => min_height = v,
+						_ => {
+							eprintln!("min-height must be an integer >= 1, but was {text}");
+							return ExitCode::FAILURE;
+						}
+					}
+				} else if let Some(text) = option.strip_prefix("min-spacing=") {
+					match text.parse::<f64>() {
+						Ok(v) if v > 0.0 => min_spacing = v,
+						_ => {
+							eprintln!("min-spacing must be > 0, but was {text}");
+							return ExitCode::FAILURE;
+						}
+					}
+				} else if let Some(text) = option.strip_prefix("min-pixels=") {
+					match text.parse::<usize>() {
+						Ok(v) if v >= 1 => min_pixels = v,
+						_ => {
+							eprintln!("min-pixels must be >= 1, but was {text}");
+							return ExitCode::FAILURE;
+						}
+					}
+				} else if let Some(text) = option.strip_prefix("simplify=") {
+					match text.parse::<f64>() {
+						Ok(v) if v >= 0.0 => simplify = v,
+						_ => {
+							eprintln!("simplify must be >= 0, but was {text}");
+							return ExitCode::FAILURE;
+						}
+					}
+				} else {
+					return usage();
+				}
+			}
+			let started = Instant::now();
+			let window = match hrt_sources::geotiff::read_window(&input_tif, bounds) {
+				Ok(win) => win,
+				Err(error) => {
+					eprintln!("could not read {}: {error}", input_tif.display());
+					return ExitCode::FAILURE;
+				}
+			};
+			match mode {
+				"canopy" => {
+					let treetops = hrt_sources::nature::extract_treetops(&window, min_height, min_spacing);
+					if let Err(error) = hrt_sources::nature::write_treetops_parquet(&output_parquet, &treetops) {
+						eprintln!("could not write {}: {error}", output_parquet.display());
+						return ExitCode::FAILURE;
+					}
+					eprintln!(
+						"extracted {} treetops from {}x{} window ({:.2} m/px) into {} in {:.2?}",
+						treetops.len(),
+						window.width,
+						window.height,
+						window.meters_per_pixel(),
+						output_parquet.display(),
+						started.elapsed()
+					);
+					ExitCode::SUCCESS
+				}
+				"worldcover" => {
+					let patches = hrt_sources::nature::extract_worldcover(&window, min_pixels, simplify);
+					if let Err(error) = hrt_sources::nature::write_worldcover_parquet(&output_parquet, &patches) {
+						eprintln!("could not write {}: {error}", output_parquet.display());
+						return ExitCode::FAILURE;
+					}
+					let counts = hrt_sources::nature::patch_class_counts(&patches);
+					eprintln!(
+						"extracted {} worldcover patches ({counts:?}) from {}x{} window into {} in {:.2?}",
+						patches.len(),
+						window.width,
+						window.height,
+						output_parquet.display(),
+						started.elapsed()
+					);
+					ExitCode::SUCCESS
+				}
+				_ => usage(),
 			}
 		}
 		Some("overlay") if (3..=6).contains(&args.len()) => {
@@ -339,6 +501,18 @@ fn main() -> ExitCode {
 						name: "landcover".into(),
 						path: path.into(),
 						format: pipeline::SourceFormat::GeoPackage,
+					});
+				} else if let Some(path) = option.strip_prefix("worldcover=") {
+					extra.push(pipeline::ExtraSource {
+						name: "worldcover".into(),
+						path: path.into(),
+						format: pipeline::SourceFormat::GeoParquet,
+					});
+				} else if let Some(path) = option.strip_prefix("treetops=") {
+					extra.push(pipeline::ExtraSource {
+						name: "treetops".into(),
+						path: path.into(),
+						format: pipeline::SourceFormat::GeoParquet,
 					});
 				} else if let Some(path) = option.strip_prefix("osm-land=") {
 					extra.push(pipeline::ExtraSource {

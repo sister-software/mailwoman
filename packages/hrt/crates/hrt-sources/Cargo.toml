@@ -9,6 +9,7 @@ repository.workspace = true
 [dependencies]
 arrow-array = "60"
 arrow-schema = "60"
+flate2 = "1"
 geo-types = "0.7"
 hrt-osm = { path = "../hrt-osm" }
 parquet = { version = "60", default-features = false, features = ["arrow", "snap", "zstd", "simdutf8"] }

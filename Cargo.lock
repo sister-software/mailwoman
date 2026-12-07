@@ -1199,6 +1199,7 @@ dependencies = [
  "arrow-array",
  "arrow-buffer",
  "arrow-schema",
+ "flate2",
  "geo-types",
  "hrt-osm",
  "parquet",

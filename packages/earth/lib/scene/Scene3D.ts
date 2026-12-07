@@ -12,7 +12,11 @@ import { MapboxOverlay } from "@deck.gl/mapbox"
 import { SimpleMeshLayer } from "@deck.gl/mesh-layers"
 import { Tiles3DLoader } from "@loaders.gl/3d-tiles"
 import { BUILDING_MODELED_STATE } from "@mailwoman/cartographer/base/buildings"
-import { MailwomanBaseTileSetID, MailwomanBuildingsTileSetID } from "@mailwoman/cartographer/base/theme"
+import {
+	MailwomanBaseTileSetID,
+	MailwomanBuildingsTileSetID,
+	MailwomanNatureTileSetID,
+} from "@mailwoman/cartographer/base/theme"
 import { TreeLayers, TreePalette } from "@mailwoman/cartographer/base/trees"
 import landmarkList from "@mailwoman/structures/data/landmarks.json" with { type: "json" }
 import plateauTilesets from "@mailwoman/structures/data/plateau-tilesets.json" with { type: "json" }
@@ -436,8 +440,9 @@ function markModeledFootprints(
  */
 function addLoadedTrees(map: MapInstance, cache: Map<string, TreeInstance>): boolean {
 	let added = false
+	const source = map.getSource(MailwomanNatureTileSetID) ? MailwomanNatureTileSetID : MailwomanBaseTileSetID
 
-	for (const feature of map.querySourceFeatures(MailwomanBaseTileSetID, {
+	for (const feature of map.querySourceFeatures(source, {
 		sourceLayer: "trees",
 		filter: ["==", ["get", "kind"], "tree"],
 	})) {

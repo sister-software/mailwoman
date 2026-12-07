@@ -1,0 +1,721 @@
+// SPDX-FileCopyrightText: Teffen Ellis and Mailwoman contributors
+// SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
+
+//! Minimal single-band 8-bit GeoTIFF reader for Cloud-Optimized GeoTIFFs (both Classic TIFF and BigTIFF, striped and
+//! tiled, uncompressed and Deflate, with optional horizontal differencing predictor).
+//!
+//! Designed for Meta/WRI 1 m Canopy Height Models (EPSG:3857 BigTIFF, row-striped Deflate + predictor 2) and
+//! ESA WorldCover 10 m landcover tiles (EPSG:4326 Classic TIFF, 1024×1024 tiled Deflate).
+
+use std::fs::File;
+use std::io::{self, Read, Seek, SeekFrom};
+use std::path::Path;
+
+use flate2::read::ZlibDecoder;
+
+const HALF_CIRCUMFERENCE_METERS: f64 = 20_037_508.342_789_244;
+
+/// Coordinate reference system of a GeoTIFF raster.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Crs {
+	Epsg4326,
+	Epsg3857,
+}
+
+/// Converts WGS84 longitude/latitude in degrees to EPSG:3857 meters.
+pub fn lon_lat_to_3857(lon: f64, lat: f64) -> (f64, f64) {
+	let x = lon * HALF_CIRCUMFERENCE_METERS / 180.0;
+	let lat_clamped = lat.clamp(-85.051_128_779_806_59, 85.051_128_779_806_59);
+	let rad = lat_clamped.to_radians();
+	let y = ((std::f64::consts::FRAC_PI_4 + rad / 2.0).tan().ln()) * HALF_CIRCUMFERENCE_METERS / std::f64::consts::PI;
+	(x, y)
+}
+
+/// Converts EPSG:3857 meters to WGS84 longitude/latitude in degrees.
+pub fn epsg3857_to_lon_lat(x: f64, y: f64) -> (f64, f64) {
+	let lon = x * 180.0 / HALF_CIRCUMFERENCE_METERS;
+	let lat = (2.0 * (y * std::f64::consts::PI / HALF_CIRCUMFERENCE_METERS).exp().atan()
+		- std::f64::consts::FRAC_PI_2)
+		.to_degrees();
+	(lon, lat)
+}
+
+#[derive(Clone, Debug)]
+enum Layout {
+	Striped {
+		rows_per_strip: u32,
+		offsets: Vec<u64>,
+		byte_counts: Vec<u64>,
+	},
+	Tiled {
+		tile_width: u32,
+		tile_height: u32,
+		offsets: Vec<u64>,
+		byte_counts: Vec<u64>,
+	},
+}
+
+/// Parsed metadata of a single-band uint8 GeoTIFF.
+#[derive(Clone, Debug)]
+pub struct GeoTiffHeader {
+	pub width: u32,
+	pub height: u32,
+	pub compression: u16,
+	pub predictor: u16,
+	pub crs: Crs,
+	pub scale_x: f64,
+	pub scale_y: f64,
+	pub origin_x: f64,
+	pub origin_y: f64,
+	layout: Layout,
+}
+
+/// A decoded rectangular window of uint8 pixels with its georeferencing.
+#[derive(Clone, Debug)]
+pub struct RasterWindow {
+	pub width: usize,
+	pub height: usize,
+	/// Global pixel origin (column, row) of pixel `(0, 0)` in this window.
+	pub x0: u32,
+	pub y0: u32,
+	pub crs: Crs,
+	pub scale_x: f64,
+	pub scale_y: f64,
+	pub origin_x: f64,
+	pub origin_y: f64,
+	pub pixels: Vec<u8>,
+}
+
+impl RasterWindow {
+	/// Creates an in-memory window directly (useful for tests).
+	#[allow(clippy::too_many_arguments)]
+	pub fn new(
+		width: usize,
+		height: usize,
+		x0: u32,
+		y0: u32,
+		crs: Crs,
+		scale_x: f64,
+		scale_y: f64,
+		origin_x: f64,
+		origin_y: f64,
+		pixels: Vec<u8>,
+	) -> Self {
+		assert_eq!(pixels.len(), width * height);
+		RasterWindow {
+			width,
+			height,
+			x0,
+			y0,
+			crs,
+			scale_x,
+			scale_y,
+			origin_x,
+			origin_y,
+			pixels,
+		}
+	}
+
+	/// Returns pixel value at local `(x, y)`.
+	#[inline]
+	pub fn get(&self, x: usize, y: usize) -> u8 {
+		self.pixels[y * self.width + x]
+	}
+
+	/// Converts a fractional local pixel grid coordinate `(gx, gy)` (where `(0.0, 0.0)` is the NW corner of pixel
+	/// `(0, 0)` and `(0.5, 0.5)` is its center) to WGS84 `(lon, lat)`.
+	pub fn grid_to_lon_lat(&self, gx: f64, gy: f64) -> (f64, f64) {
+		let mx = self.origin_x + (f64::from(self.x0) + gx) * self.scale_x;
+		let my = self.origin_y - (f64::from(self.y0) + gy) * self.scale_y;
+		match self.crs {
+			Crs::Epsg4326 => (mx, my),
+			Crs::Epsg3857 => epsg3857_to_lon_lat(mx, my),
+		}
+	}
+
+	/// Center WGS84 `(lon, lat)` of local pixel `(x, y)`.
+	pub fn pixel_center_lon_lat(&self, x: usize, y: usize) -> (f64, f64) {
+		self.grid_to_lon_lat(x as f64 + 0.5, y as f64 + 0.5)
+	}
+
+	/// Ground pixel spacing in meters at the window's center latitude.
+	pub fn meters_per_pixel(&self) -> f64 {
+		let (_, center_lat) = self.grid_to_lon_lat(self.width as f64 * 0.5, self.height as f64 * 0.5);
+		let cos_lat = center_lat.to_radians().cos().max(0.01);
+		match self.crs {
+			Crs::Epsg3857 => self.scale_x * cos_lat,
+			Crs::Epsg4326 => self.scale_x * 111_320.0 * cos_lat,
+		}
+	}
+}
+
+struct Endian {
+	little: bool,
+}
+
+impl Endian {
+	fn u16(&self, b: &[u8]) -> u16 {
+		let arr: [u8; 2] = b[..2].try_into().unwrap();
+		if self.little {
+			u16::from_le_bytes(arr)
+		} else {
+			u16::from_be_bytes(arr)
+		}
+	}
+
+	fn u32(&self, b: &[u8]) -> u32 {
+		let arr: [u8; 4] = b[..4].try_into().unwrap();
+		if self.little {
+			u32::from_le_bytes(arr)
+		} else {
+			u32::from_be_bytes(arr)
+		}
+	}
+
+	fn u64(&self, b: &[u8]) -> u64 {
+		let arr: [u8; 8] = b[..8].try_into().unwrap();
+		if self.little {
+			u64::from_le_bytes(arr)
+		} else {
+			u64::from_be_bytes(arr)
+		}
+	}
+
+	fn f64(&self, b: &[u8]) -> f64 {
+		let arr: [u8; 8] = b[..8].try_into().unwrap();
+		if self.little {
+			f64::from_le_bytes(arr)
+		} else {
+			f64::from_be_bytes(arr)
+		}
+	}
+}
+
+fn read_at<R: Read + Seek>(reader: &mut R, offset: u64, len: usize) -> io::Result<Vec<u8>> {
+	reader.seek(SeekFrom::Start(offset))?;
+	let mut buf = vec![0u8; len];
+	reader.read_exact(&mut buf)?;
+	Ok(buf)
+}
+
+#[derive(Clone, Debug)]
+struct IfdEntry {
+	tag: u16,
+	field_type: u16,
+	count: u64,
+	inline_bytes: [u8; 8],
+	inline_capacity: usize,
+}
+
+impl IfdEntry {
+	fn type_size(field_type: u16) -> Option<usize> {
+		match field_type {
+			1 | 2 | 6 | 7 => Some(1),
+			3 | 8 => Some(2),
+			4 | 9 | 11 => Some(4),
+			5 | 10 | 12 | 16 | 17 | 18 => Some(8),
+			_ => None,
+		}
+	}
+
+	fn read_raw<R: Read + Seek>(&self, reader: &mut R, e: &Endian) -> io::Result<Vec<u8>> {
+		let elem = Self::type_size(self.field_type)
+			.ok_or_else(|| io::Error::new(io::ErrorKind::InvalidData, format!("unknown TIFF type {}", self.field_type)))?;
+		let total = (self.count as usize).checked_mul(elem).ok_or_else(|| {
+			io::Error::new(io::ErrorKind::InvalidData, "TIFF tag byte count overflow")
+		})?;
+		if total <= self.inline_capacity {
+			Ok(self.inline_bytes[..total].to_vec())
+		} else {
+			let offset = if self.inline_capacity == 8 {
+				e.u64(&self.inline_bytes)
+			} else {
+				u64::from(e.u32(&self.inline_bytes[..4]))
+			};
+			read_at(reader, offset, total)
+		}
+	}
+
+	fn read_u64s<R: Read + Seek>(&self, reader: &mut R, e: &Endian) -> io::Result<Vec<u64>> {
+		let raw = self.read_raw(reader, e)?;
+		let count = self.count as usize;
+		let mut out = Vec::with_capacity(count);
+		match self.field_type {
+			3 => {
+				for i in 0..count {
+					out.push(u64::from(e.u16(&raw[i * 2..])));
+				}
+			}
+			4 => {
+				for i in 0..count {
+					out.push(u64::from(e.u32(&raw[i * 4..])));
+				}
+			}
+			16 => {
+				for i in 0..count {
+					out.push(e.u64(&raw[i * 8..]));
+				}
+			}
+			other => {
+				return Err(io::Error::new(
+					io::ErrorKind::InvalidData,
+					format!("expected integer tag {}, got type {other}", self.tag),
+				))
+			}
+		}
+		Ok(out)
+	}
+
+	fn read_f64s<R: Read + Seek>(&self, reader: &mut R, e: &Endian) -> io::Result<Vec<f64>> {
+		let raw = self.read_raw(reader, e)?;
+		let count = self.count as usize;
+		if self.field_type != 12 {
+			return Err(io::Error::new(
+				io::ErrorKind::InvalidData,
+				format!("expected f64 tag {}, got type {}", self.tag, self.field_type),
+			));
+		}
+		Ok((0..count).map(|i| e.f64(&raw[i * 8..])).collect())
+	}
+}
+
+/// Parses the primary IFD header of a single-band uint8 GeoTIFF.
+pub fn parse_header<R: Read + Seek>(reader: &mut R) -> io::Result<GeoTiffHeader> {
+	let preamble = read_at(reader, 0, 16)?;
+	let little = match &preamble[0..2] {
+		b"II" => true,
+		b"MM" => false,
+		_ => return Err(io::Error::new(io::ErrorKind::InvalidData, "not a TIFF file")),
+	};
+	let e = Endian { little };
+	let magic = e.u16(&preamble[2..4]);
+	let big = match magic {
+		42 => false,
+		43 => true,
+		_ => {
+			return Err(io::Error::new(
+				io::ErrorKind::InvalidData,
+				format!("unsupported TIFF magic {magic}"),
+			))
+		}
+	};
+	let ifd_offset = if big {
+		e.u64(&preamble[8..16])
+	} else {
+		u64::from(e.u32(&preamble[4..8]))
+	};
+
+	let count_bytes = read_at(reader, ifd_offset, if big { 8 } else { 2 })?;
+	let num_entries = if big {
+		e.u64(&count_bytes) as usize
+	} else {
+		usize::from(e.u16(&count_bytes))
+	};
+	let entry_size = if big { 20 } else { 12 };
+	let raw_entries = read_at(
+		reader,
+		ifd_offset + if big { 8 } else { 2 },
+		num_entries * entry_size,
+	)?;
+
+	let mut entries = Vec::with_capacity(num_entries);
+	for i in 0..num_entries {
+		let slice = &raw_entries[i * entry_size..(i + 1) * entry_size];
+		let tag = e.u16(&slice[0..2]);
+		let field_type = e.u16(&slice[2..4]);
+		let (count, inline_bytes, inline_capacity) = if big {
+			let mut inline = [0u8; 8];
+			inline.copy_from_slice(&slice[12..20]);
+			(e.u64(&slice[4..12]), inline, 8)
+		} else {
+			let mut inline = [0u8; 8];
+			inline[..4].copy_from_slice(&slice[8..12]);
+			(u64::from(e.u32(&slice[4..8])), inline, 4)
+		};
+		entries.push(IfdEntry {
+			tag,
+			field_type,
+			count,
+			inline_bytes,
+			inline_capacity,
+		});
+	}
+
+	let find = |tag: u16| entries.iter().find(|entry| entry.tag == tag);
+	let one_u32 = |tag: u16, r: &mut R| -> io::Result<Option<u32>> {
+		match find(tag) {
+			Some(entry) => Ok(Some(entry.read_u64s(r, &e)?[0] as u32)),
+			None => Ok(None),
+		}
+	};
+
+	let width = one_u32(256, reader)?
+		.ok_or_else(|| io::Error::new(io::ErrorKind::InvalidData, "missing ImageWidth"))?;
+	let height = one_u32(257, reader)?
+		.ok_or_else(|| io::Error::new(io::ErrorKind::InvalidData, "missing ImageLength"))?;
+	let bps = one_u32(258, reader)?.unwrap_or(8);
+	if bps != 8 {
+		return Err(io::Error::new(
+			io::ErrorKind::InvalidData,
+			format!("unsupported BitsPerSample {bps}; expected 8"),
+		));
+	}
+	let compression = one_u32(259, reader)?.unwrap_or(1) as u16;
+	if !matches!(compression, 1 | 8 | 32946) {
+		return Err(io::Error::new(
+			io::ErrorKind::InvalidData,
+			format!("unsupported TIFF compression {compression}"),
+		));
+	}
+	let predictor = one_u32(317, reader)?.unwrap_or(1) as u16;
+	if !matches!(predictor, 1 | 2) {
+		return Err(io::Error::new(
+			io::ErrorKind::InvalidData,
+			format!("unsupported TIFF predictor {predictor}"),
+		));
+	}
+
+	let layout = if let Some(tile_width) = one_u32(322, reader)? {
+		let tile_height = one_u32(323, reader)?
+			.ok_or_else(|| io::Error::new(io::ErrorKind::InvalidData, "missing TileLength"))?;
+		let offsets = find(324)
+			.ok_or_else(|| io::Error::new(io::ErrorKind::InvalidData, "missing TileOffsets"))?
+			.read_u64s(reader, &e)?;
+		let byte_counts = find(325)
+			.ok_or_else(|| io::Error::new(io::ErrorKind::InvalidData, "missing TileByteCounts"))?
+			.read_u64s(reader, &e)?;
+		Layout::Tiled {
+			tile_width,
+			tile_height,
+			offsets,
+			byte_counts,
+		}
+	} else {
+		let rows_per_strip = one_u32(278, reader)?.unwrap_or(height);
+		let offsets = find(273)
+			.ok_or_else(|| io::Error::new(io::ErrorKind::InvalidData, "missing StripOffsets"))?
+			.read_u64s(reader, &e)?;
+		let byte_counts = find(279)
+			.ok_or_else(|| io::Error::new(io::ErrorKind::InvalidData, "missing StripByteCounts"))?
+			.read_u64s(reader, &e)?;
+		Layout::Striped {
+			rows_per_strip,
+			offsets,
+			byte_counts,
+		}
+	};
+
+	let scale = find(33550)
+		.ok_or_else(|| io::Error::new(io::ErrorKind::InvalidData, "missing ModelPixelScaleTag"))?
+		.read_f64s(reader, &e)?;
+	let tie = find(33922)
+		.ok_or_else(|| io::Error::new(io::ErrorKind::InvalidData, "missing ModelTiepointTag"))?
+		.read_f64s(reader, &e)?;
+	if scale.len() < 2 || tie.len() < 6 {
+		return Err(io::Error::new(io::ErrorKind::InvalidData, "truncated geotransform"));
+	}
+	let scale_x = scale[0];
+	let scale_y = scale[1];
+	let origin_x = tie[3] - tie[0] * scale_x;
+	let origin_y = tie[4] + tie[1] * scale_y;
+
+	let mut crs = Crs::Epsg4326;
+	if let Some(gk_entry) = find(34735) {
+		let keys = gk_entry.read_u64s(reader, &e)?;
+		if keys.len() >= 4 {
+			let num_keys = keys[3] as usize;
+			for i in 0..num_keys {
+				let base = 4 + i * 4;
+				if base + 3 >= keys.len() {
+					break;
+				}
+				let key_id = keys[base];
+				let tiff_loc = keys[base + 1];
+				let value = keys[base + 3];
+				if key_id == 3072 && tiff_loc == 0 && value == 3857 {
+					crs = Crs::Epsg3857;
+				}
+			}
+		}
+	}
+
+	Ok(GeoTiffHeader {
+		width,
+		height,
+		compression,
+		predictor,
+		crs,
+		scale_x,
+		scale_y,
+		origin_x,
+		origin_y,
+		layout,
+	})
+}
+
+fn decode_block(raw: &[u8], compression: u16, predictor: u16, row_width: usize, rows: usize) -> io::Result<Vec<u8>> {
+	let expected = row_width * rows;
+	let mut pixels = match compression {
+		1 => raw.to_vec(),
+		8 | 32946 => {
+			let mut decoder = ZlibDecoder::new(raw);
+			let mut out = Vec::with_capacity(expected);
+			decoder.read_to_end(&mut out)?;
+			out
+		}
+		other => {
+			return Err(io::Error::new(
+				io::ErrorKind::InvalidData,
+				format!("unsupported TIFF compression {other}"),
+			))
+		}
+	};
+	if pixels.len() < expected {
+		pixels.resize(expected, 0);
+	}
+	if predictor == 2 {
+		for row in 0..rows {
+			let base = row * row_width;
+			for col in 1..row_width {
+				pixels[base + col] = pixels[base + col].wrapping_add(pixels[base + col - 1]);
+			}
+		}
+	}
+	Ok(pixels)
+}
+
+/// Reads the pixel window intersecting `bounds` (`[west, south, east, north]` WGS84 degrees), or the full raster when
+/// `bounds` is `None`.
+pub fn read_window_from_reader<R: Read + Seek>(
+	reader: &mut R,
+	bounds: Option<[f64; 4]>,
+) -> io::Result<RasterWindow> {
+	let header = parse_header(reader)?;
+	let (x0, y0, x1, y1) = match bounds {
+		None => (0, 0, header.width, header.height),
+		Some([west, south, east, north]) => {
+			let (min_mx, min_my, max_mx, max_my) = match header.crs {
+				Crs::Epsg4326 => (west, south, east, north),
+				Crs::Epsg3857 => {
+					let (x_w, y_s) = lon_lat_to_3857(west, south);
+					let (x_e, y_n) = lon_lat_to_3857(east, north);
+					(x_w, y_s, x_e, y_n)
+				}
+			};
+			let px0 = ((min_mx - header.origin_x) / header.scale_x + 1e-9).floor() as i64;
+			let px1 = ((max_mx - header.origin_x) / header.scale_x - 1e-9).ceil() as i64;
+			let py0 = ((header.origin_y - max_my) / header.scale_y + 1e-9).floor() as i64;
+			let py1 = ((header.origin_y - min_my) / header.scale_y - 1e-9).ceil() as i64;
+			let x0 = px0.clamp(0, i64::from(header.width)) as u32;
+			let x1 = px1.clamp(0, i64::from(header.width)) as u32;
+			let y0 = py0.clamp(0, i64::from(header.height)) as u32;
+			let y1 = py1.clamp(0, i64::from(header.height)) as u32;
+			(x0, y0, x1, y1)
+		}
+	};
+
+	if x0 >= x1 || y0 >= y1 {
+		return Ok(RasterWindow {
+			width: 0,
+			height: 0,
+			x0,
+			y0,
+			crs: header.crs,
+			scale_x: header.scale_x,
+			scale_y: header.scale_y,
+			origin_x: header.origin_x,
+			origin_y: header.origin_y,
+			pixels: Vec::new(),
+		});
+	}
+
+	let win_w = (x1 - x0) as usize;
+	let win_h = (y1 - y0) as usize;
+	let mut pixels = vec![0u8; win_w * win_h];
+
+	match &header.layout {
+		Layout::Striped {
+			rows_per_strip,
+			offsets,
+			byte_counts,
+		} => {
+			let first_strip = (y0 / rows_per_strip) as usize;
+			let last_strip = ((y1 - 1) / rows_per_strip) as usize;
+			for strip in first_strip..=last_strip {
+				let byte_count = byte_counts[strip] as usize;
+				if byte_count == 0 {
+					continue;
+				}
+				let strip_y0 = (strip as u32) * rows_per_strip;
+				let strip_rows = (*rows_per_strip).min(header.height - strip_y0) as usize;
+				let raw = read_at(reader, offsets[strip], byte_count)?;
+				let decoded = decode_block(
+					&raw,
+					header.compression,
+					header.predictor,
+					header.width as usize,
+					strip_rows,
+				)?;
+				let copy_y0 = strip_y0.max(y0);
+				let copy_y1 = (strip_y0 + strip_rows as u32).min(y1);
+				for gy in copy_y0..copy_y1 {
+					let src_row = (gy - strip_y0) as usize;
+					let dst_row = (gy - y0) as usize;
+					let src_start = src_row * header.width as usize + x0 as usize;
+					let dst_start = dst_row * win_w;
+					pixels[dst_start..dst_start + win_w].copy_from_slice(&decoded[src_start..src_start + win_w]);
+				}
+			}
+		}
+		Layout::Tiled {
+			tile_width,
+			tile_height,
+			offsets,
+			byte_counts,
+		} => {
+			let tiles_across = header.width.div_ceil(*tile_width);
+			let tx0 = x0 / tile_width;
+			let tx1 = (x1 - 1) / tile_width;
+			let ty0 = y0 / tile_height;
+			let ty1 = (y1 - 1) / tile_height;
+			for ty in ty0..=ty1 {
+				for tx in tx0..=tx1 {
+					let idx = (ty * tiles_across + tx) as usize;
+					let byte_count = byte_counts[idx] as usize;
+					if byte_count == 0 {
+						continue;
+					}
+					let raw = read_at(reader, offsets[idx], byte_count)?;
+					let decoded = decode_block(
+						&raw,
+						header.compression,
+						header.predictor,
+						*tile_width as usize,
+						*tile_height as usize,
+					)?;
+					let tile_x0 = tx * tile_width;
+					let tile_y0 = ty * tile_height;
+					let copy_x0 = tile_x0.max(x0);
+					let copy_x1 = (tile_x0 + tile_width).min(x1);
+					let copy_y0 = tile_y0.max(y0);
+					let copy_y1 = (tile_y0 + tile_height).min(y1);
+					let span = (copy_x1 - copy_x0) as usize;
+					for gy in copy_y0..copy_y1 {
+						let src_start = (gy - tile_y0) as usize * (*tile_width as usize) + (copy_x0 - tile_x0) as usize;
+						let dst_start = (gy - y0) as usize * win_w + (copy_x0 - x0) as usize;
+						pixels[dst_start..dst_start + span].copy_from_slice(&decoded[src_start..src_start + span]);
+					}
+				}
+			}
+		}
+	}
+
+	Ok(RasterWindow {
+		width: win_w,
+		height: win_h,
+		x0,
+		y0,
+		crs: header.crs,
+		scale_x: header.scale_x,
+		scale_y: header.scale_y,
+		origin_x: header.origin_x,
+		origin_y: header.origin_y,
+		pixels,
+	})
+}
+
+/// Reads the pixel window intersecting `bounds` from a local GeoTIFF file.
+pub fn read_window(path: &Path, bounds: Option<[f64; 4]>) -> io::Result<RasterWindow> {
+	let mut file = File::open(path)?;
+	read_window_from_reader(&mut file, bounds)
+}
+
+#[cfg(test)]
+mod tests {
+	use std::io::Cursor;
+
+	use flate2::write::ZlibEncoder;
+	use flate2::Compression;
+	use std::io::Write as _;
+
+	use super::*;
+
+	/// Builds a minimal valid Classic GeoTIFF (EPSG:4326, striped Deflate + predictor 2) in memory.
+	fn build_synthetic_striped_geotiff(width: u32, height: u32, pixels: &[u8]) -> Vec<u8> {
+		let mut encoded = pixels.to_vec();
+		for row in 0..height as usize {
+			let base = row * width as usize;
+			for col in (1..width as usize).rev() {
+				encoded[base + col] = encoded[base + col].wrapping_sub(encoded[base + col - 1]);
+			}
+		}
+		let mut zlib = ZlibEncoder::new(Vec::new(), Compression::default());
+		zlib.write_all(&encoded).unwrap();
+		let compressed = zlib.finish().unwrap();
+
+		let mut out = Vec::new();
+		out.extend_from_slice(b"II");
+		out.extend_from_slice(&42u16.to_le_bytes());
+		out.extend_from_slice(&8u32.to_le_bytes()); // IFD at offset 8
+
+		let num_entries: u16 = 11;
+		let data_start = 8 + 2 + u32::from(num_entries) * 12 + 4;
+		let scale_offset = data_start;
+		let tie_offset = scale_offset + 24;
+		let strip_offset = tie_offset + 48;
+
+		out.extend_from_slice(&num_entries.to_le_bytes());
+		let mut write_entry = |tag: u16, ty: u16, count: u32, val: u32| {
+			out.extend_from_slice(&tag.to_le_bytes());
+			out.extend_from_slice(&ty.to_le_bytes());
+			out.extend_from_slice(&count.to_le_bytes());
+			out.extend_from_slice(&val.to_le_bytes());
+		};
+		write_entry(256, 4, 1, width);
+		write_entry(257, 4, 1, height);
+		write_entry(258, 3, 1, 8);
+		write_entry(259, 3, 1, 8);
+		write_entry(273, 4, 1, strip_offset);
+		write_entry(278, 4, 1, height);
+		write_entry(279, 4, 1, compressed.len() as u32);
+		write_entry(317, 3, 1, 2);
+		write_entry(339, 3, 1, 1);
+		write_entry(33550, 12, 3, scale_offset);
+		write_entry(33922, 12, 6, tie_offset);
+		out.extend_from_slice(&0u32.to_le_bytes()); // next IFD
+
+		for v in [0.001f64, 0.001, 0.0] {
+			out.extend_from_slice(&v.to_le_bytes());
+		}
+		for v in [0.0f64, 0.0, 0.0, -74.0, 41.0, 0.0] {
+			out.extend_from_slice(&v.to_le_bytes());
+		}
+		out.extend_from_slice(&compressed);
+		out
+	}
+
+	#[test]
+	fn striped_deflate_predictor2_geotiff_reads_subwindow() {
+		let mut pixels = Vec::new();
+		for y in 0..8u8 {
+			for x in 0..8u8 {
+				pixels.push(y * 10 + x);
+			}
+		}
+		let tiff = build_synthetic_striped_geotiff(8, 8, &pixels);
+		let mut cursor = Cursor::new(tiff);
+		// Full raster covers [-74.0, 40.992, -73.992, 41.0]. Ask for pixels x in 2..6, y in 1..5.
+		let win = read_window_from_reader(&mut cursor, Some([-73.998, 40.995, -73.994, 40.999])).unwrap();
+		assert_eq!((win.x0, win.y0, win.width, win.height), (2, 1, 4, 4));
+		assert_eq!(win.get(0, 0), 12);
+		assert_eq!(win.get(3, 3), 45);
+	}
+
+	#[test]
+	fn epsg3857_round_trips_brooklyn() {
+		let (mx, my) = lon_lat_to_3857(-73.968, 40.663);
+		let (lon, lat) = epsg3857_to_lon_lat(mx, my);
+		assert!((lon - -73.968).abs() < 1e-9);
+		assert!((lat - 40.663).abs() < 1e-9);
+	}
+}

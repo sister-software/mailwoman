@@ -25,6 +25,15 @@ export const MailwomanBaseTileSetID = TileSetSourceID(PROTOMAPS_PLANET_TILESET_N
  */
 export const MailwomanBuildingsTileSetID = TileSetSourceID("mailwoman-buildings")
 
+/**
+ * Identifier for the source the nature layers (`trees` and high-zoom `landcover`) read:
+ * a separate `nature.pmtiles` archive updated independently of human-development basemap layers.
+ *
+ * A style whose sources lack it reads `trees` and `landcover` from {@linkcode MailwomanBaseTileSetID}
+ * instead, as `StyleSpecificationComposer` arranges.
+ */
+export const MailwomanNatureTileSetID = TileSetSourceID("mailwoman-nature")
+
 const lightFlavor = namedFlavor("light")
 const darkFlavor = namedFlavor("dark")
 
@@ -97,6 +106,26 @@ export const GuideMapPalette = {
 	 * 砂地: sand.
 	 */
 	sand: "#f8f0a8",
+	/**
+	 * Low shrubland and heath in high-zoom nature landcover.
+	 */
+	scrub: "#d6e4b0",
+	/**
+	 * Herbaceous wetlands and marshes in high-zoom nature landcover.
+	 */
+	wetland: "#bfe0cc",
+	/**
+	 * Coastal mangroves in high-zoom nature landcover.
+	 */
+	mangrove: "#8fbf84",
+	/**
+	 * Bare rock and sparse alpine or desert ground in high-zoom nature landcover.
+	 */
+	barren: "#eae5d6",
+	/**
+	 * Permanent snow and ice in high-zoom nature landcover.
+	 */
+	glacier: "#edf4f8",
 	/**
 	 * 学校: school grounds.
 	 */

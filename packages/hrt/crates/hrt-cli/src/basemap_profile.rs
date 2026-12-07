@@ -113,8 +113,12 @@ impl Profile for BasemapProfile {
 		if let Some(layer) = self.layer_id(facilities::LAYER_NAME).filter(|_| osm) {
 			facilities::process_osm(&self.input(source), layer, &mut out, config);
 		}
-		if let Some(layer) = self.layer_id(trees::LAYER_NAME).filter(|_| osm) {
-			trees::process_osm(&self.input(source), layer, &mut out, config);
+		if let Some(layer) = self.layer_id(trees::LAYER_NAME) {
+			match source.source {
+				"osm" => trees::process_osm(&self.input(source), layer, &mut out, config),
+				"treetops" => trees::process_treetop(&self.input(source), layer, &mut out, config),
+				_ => {}
+			}
 		}
 		if let Some(layer) = self.layer_id(landuse::LAYER_NAME).filter(|_| osm) {
 			landuse::process_osm(&self.input(source), layer, &mut out, config);
@@ -178,6 +182,7 @@ impl Profile for BasemapProfile {
 			match source.source {
 				"landcover" => landcover::process_daylight(&input, layer, &mut out, config),
 				"ne" => landcover::process_ne(&input, layer, &mut out, config),
+				"worldcover" => landcover::process_worldcover(&input, layer, &mut out, config),
 				_ => {}
 			}
 		}
@@ -204,6 +209,7 @@ impl Profile for BasemapProfile {
 			landuse::LAYER_NAME => landuse::post_process(zoom, features, &mut counts),
 			boundaries::LAYER_NAME => boundaries::post_process(zoom, features, &mut counts),
 			buildings::LAYER_NAME => buildings::post_process(zoom, features, &mut counts),
+			trees::LAYER_NAME => trees::post_process(zoom, features),
 			_ => features,
 		};
 		// Most calls add nothing, and skipping the lock for them keeps the encoding threads from queuing on it.

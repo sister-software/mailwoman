@@ -27,6 +27,7 @@ describe("BaseLayers ocean order", () => {
 
 		expect(indexOf("boundaries_band")).toBeLessThan(oceanFill)
 		expect(BaseLayers.findIndex((layer) => layer.id === "boundaries")).toBeLessThan(oceanFill)
+		expect(BaseLayers.findIndex((layer) => layer.id === "landcover_nature_detail")).toBeLessThan(oceanFill)
 		expect(indexOf("boundaries_country")).toBeGreaterThan(oceanFill)
 	})
 

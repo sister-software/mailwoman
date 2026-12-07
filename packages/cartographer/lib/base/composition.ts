@@ -14,7 +14,7 @@ import {
 	createTerrainDEMSource,
 	HillshadeTileSetID,
 } from "#base/terrain"
-import { MailwomanBaseTileSetID, MailwomanBuildingsTileSetID } from "#base/theme"
+import { MailwomanBaseTileSetID, MailwomanBuildingsTileSetID, MailwomanNatureTileSetID } from "#base/theme"
 import { PROTOMAPS_GLYPHS_URL, PROTOMAPS_SPRITE_URL } from "#styles/assets"
 import {
 	LayerSpecificationList,
@@ -135,19 +135,29 @@ export class StyleSpecificationComposer {
 	/**
 	 * The composed layers.
 	 *
-	 * Without a separate buildings tileset among the sources, the footprint layers
-	 * read the basemap's `buildings` layer.
+	 * Without a separate buildings or nature tileset among the sources, those layers
+	 * fall back to the basemap's own source layers.
 	 */
 	public get layers(): LayerSpecificationListItem[] {
 		const layers = Array.from(this.layersList)
+		const hasBuildings = MailwomanBuildingsTileSetID in this.sources
+		const hasNature = MailwomanNatureTileSetID in this.sources
 
-		if (MailwomanBuildingsTileSetID in this.sources) return layers
+		if (hasBuildings && hasNature) return layers
 
-		return layers.map((layer) =>
-			"source" in layer && layer.source === MailwomanBuildingsTileSetID
-				? { ...layer, source: MailwomanBaseTileSetID }
-				: layer
-		)
+		return layers.map((layer) => {
+			if (!("source" in layer)) return layer
+
+			if (!hasBuildings && layer.source === MailwomanBuildingsTileSetID) {
+				return { ...layer, source: MailwomanBaseTileSetID }
+			}
+
+			if (!hasNature && layer.source === MailwomanNatureTileSetID) {
+				return { ...layer, source: MailwomanBaseTileSetID }
+			}
+
+			return layer
+		})
 	}
 
 	toJSON(): StyleSpecification {

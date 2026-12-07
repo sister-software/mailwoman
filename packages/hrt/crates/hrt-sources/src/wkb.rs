@@ -159,6 +159,33 @@ pub fn parse_wkb(bytes: &[u8]) -> Result<Geometry, WkbError> {
 	})
 }
 
+/// Encodes a 2D point as little-endian well-known binary.
+pub fn encode_wkb_point(x: f64, y: f64) -> Vec<u8> {
+	let mut out = Vec::with_capacity(21);
+	out.push(1u8);
+	out.extend_from_slice(&1u32.to_le_bytes());
+	out.extend_from_slice(&x.to_le_bytes());
+	out.extend_from_slice(&y.to_le_bytes());
+	out
+}
+
+/// Encodes a 2D polygon (`rings[0]` exterior, remaining rings holes) as little-endian well-known binary.
+pub fn encode_wkb_polygon(rings: &[Vec<[f64; 2]>]) -> Vec<u8> {
+	let coord_count: usize = rings.iter().map(Vec::len).sum();
+	let mut out = Vec::with_capacity(9 + rings.len() * 4 + coord_count * 16);
+	out.push(1u8);
+	out.extend_from_slice(&3u32.to_le_bytes());
+	out.extend_from_slice(&(rings.len() as u32).to_le_bytes());
+	for ring in rings {
+		out.extend_from_slice(&(ring.len() as u32).to_le_bytes());
+		for &[x, y] in ring {
+			out.extend_from_slice(&x.to_le_bytes());
+			out.extend_from_slice(&y.to_le_bytes());
+		}
+	}
+	out
+}
+
 /// Returns the well-known binary inside a GeoPackage geometry blob, or `None` for an empty geometry.
 pub fn geopackage_wkb(blob: &[u8]) -> Result<Option<&[u8]>, WkbError> {
 	if blob.len() < 8 || &blob[0..2] != b"GP" {

@@ -5,7 +5,7 @@ import type { SourceSpecification } from "@maplibre/maplibre-gl-style-spec"
 import { expect, test } from "vitest"
 
 import { createLightSpec, createSkySpec, StyleSpecificationComposer } from "#base/composition"
-import { MailwomanBaseTileSetID, MailwomanBuildingsTileSetID } from "#base/theme"
+import { MailwomanBaseTileSetID, MailwomanBuildingsTileSetID, MailwomanNatureTileSetID } from "#base/theme"
 
 test("createLightSpec: an override shadows the matching default key", () => {
 	const spec = createLightSpec({ intensity: 0.5 })
@@ -157,6 +157,28 @@ test("Composer: footprint layers read a separate buildings source when the style
 
 	expect(footprintSources({ [MailwomanBaseTileSetID]: base, [MailwomanBuildingsTileSetID]: buildings })).toEqual(
 		new Set([MailwomanBuildingsTileSetID])
+	)
+})
+
+test("Composer: nature layers read a separate nature source when the style has one, else the basemap", () => {
+	const base: SourceSpecification = { type: "vector", url: "https://tiles.mailwoman.post/planet.json" }
+	const nature: SourceSpecification = { type: "vector", url: "https://tiles.mailwoman.post/nature.json" }
+
+	const natureSources = (sources: Record<string, SourceSpecification>): Set<string> =>
+		new Set(
+			new StyleSpecificationComposer({ sources })
+				.toJSON()
+				.layers.filter(
+					(layer) =>
+						"source-layer" in layer && (layer["source-layer"] === "trees" || layer.id === "landcover_nature_detail")
+				)
+				.map((layer) => ("source" in layer ? String(layer.source) : ""))
+		)
+
+	expect(natureSources({ [MailwomanBaseTileSetID]: base })).toEqual(new Set([MailwomanBaseTileSetID]))
+
+	expect(natureSources({ [MailwomanBaseTileSetID]: base, [MailwomanNatureTileSetID]: nature })).toEqual(
+		new Set([MailwomanNatureTileSetID])
 	)
 })
 

@@ -337,7 +337,18 @@ encoding, a tree's crown sorted ahead of its trunk in 3,121 Luxembourg tiles, be
 record decoder reproduces that order. One difference stays: Planetiler writes attribute keys as numbers assigned in first-use
 order across worker threads, so ties between features with different key sets order by thread scheduling in Java.
 
-The `trees` layer's canopy-raster source, `pm:treetops`, is a Parquet file `hrt` doesn't read yet.
+The `trees` layer also ingests canopy-raster treetop GeoParquet (`treetops=<path>`) alongside OpenStreetMap
+`natural=tree` and `natural=tree_row`, deduplicating canopy treetops within ~3 m of an OpenStreetMap tree at zoom 15.
+
+### Standalone nature archive
+
+`hrt nature-extract canopy <chm.tif> <treetops.parquet> [bounds=<w,s,e,n>]` detects individual treetop peaks from a 1 m
+canopy-height GeoTIFF (such as Meta/WRI Global Canopy Height), and
+`hrt nature-extract worldcover <worldcover.tif> <worldcover.parquet> [bounds=<w,s,e,n>]` polygonizes an ESA WorldCover
+10 m GeoTIFF into high-zoom landcover patches.
+`hrt nature <output.pmtiles> [treetops=<path>] [worldcover=<path>] [landcover=<daylight.gpkg>] [ne=<ne.gpkg>] [osm=<file.osm.pbf>] [bounds=<w,s,e,n>]`
+builds a standalone `nature.pmtiles` archive holding `landcover` (zooms 0 to 15) and `trees` (zoom 15) so natural
+landcover and canopy updates independently of human-development basemap layers.
 
 Island labels sit at the center of each island's maximum inscribed circle. `hrt-render`'s `inscribed` module ports
 the JTS 1.20 search Planetiler calls, seeded at GEOS's interior point. GEOS's own port of the search placed one Kii

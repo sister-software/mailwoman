@@ -363,6 +363,8 @@ fn source_stage(name: &str) -> &'static str {
 		"osm_water" => "source: OSM water polygons",
 		"osm_land" => "source: OSM land polygons",
 		"landcover" => "source: Daylight land cover",
+		"worldcover" => "source: ESA WorldCover",
+		"treetops" => "source: canopy treetops",
 		"overture_buildings" => "source: Overture buildings",
 		_ => "source: other",
 	}
