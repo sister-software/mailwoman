@@ -14,7 +14,7 @@ use std::io;
 use std::path::Path;
 use std::sync::Arc;
 
-use arrow_array::builder::{BinaryBuilder, Float64Builder, Int32Builder, StringBuilder};
+use arrow_array::builder::{BinaryBuilder, BooleanBuilder, Float64Builder, Int32Builder, StringBuilder};
 use arrow_array::{ArrayRef, RecordBatch, StructArray};
 use arrow_schema::{DataType, Field, Fields, Schema};
 use geo::{Contains, Distance, Euclidean, Point, Polygon};
@@ -292,13 +292,19 @@ pub struct BuildingInput {
 	pub rings: Vec<Vec<[f64; 2]>>,
 	pub bbox: [f64; 4],
 	pub is_part: bool,
+	/// True on a parent `building` row whose 3D geometry is represented by `building_part` rows.
+	pub has_parts: bool,
+	/// Parent building GERS id on `building_part` rows, grouping parts of one structure.
+	pub building_id: Option<String>,
 	pub class: Option<String>,
 	pub subtype: Option<String>,
 	pub height: Option<f64>,
 	pub min_height: Option<f64>,
 	pub num_floors: Option<i32>,
 	pub facade_color: Option<String>,
+	pub facade_material: Option<String>,
 	pub roof_color: Option<String>,
+	pub roof_material: Option<String>,
 	pub roof_shape: Option<String>,
 	pub roof_height: Option<f64>,
 	pub source_dataset: Option<String>,
@@ -624,7 +630,9 @@ pub fn analyze_commercial_areas(
 		let geo_poly = Polygon::new(ext, ints);
 		let geos_poly = to_geos_polygon(&rings_m);
 
-		if bbox_m[0].is_finite() {
+		// Skip parent building envelopes that have `building_part` children: `process_overture` and `building_buffers`
+		// render only the parts, so venues, clusters, and graph coloring operate exclusively on rendered footprints.
+		if bbox_m[0].is_finite() && (b.is_part || !b.has_parts) {
 			let gx0 = (bbox_m[0] / cell_m).floor() as i32;
 			let gx1 = (bbox_m[2] / cell_m).floor() as i32;
 			let gy0 = (bbox_m[1] / cell_m).floor() as i32;
@@ -988,16 +996,67 @@ pub fn analyze_commercial_areas(
 	report.clusters_found = areas.len();
 	report.clustered_buildings = clustered_members.len();
 
-	// Stage 4: Build touching / near-touching adjacency graph over clustered buildings and graph-color with distinct
-	// warm tones (`0..palette_size`) so adjacent roofs never share the same fill.
+	// Stage 4: Group clustered footprints by structure (`building_id` for multi-part towers, else `id`) so all parts
+	// of one building share one cohesive tint, then graph-color touching structures with distinct warm tones (`0..k`).
+	let mut parts_by_parent: HashMap<&str, Vec<usize>> = HashMap::new();
+	for (idx, b) in buildings.iter().enumerate() {
+		if b.is_part {
+			if let Some(parent_id) = b.building_id.as_deref() {
+				parts_by_parent.entry(parent_id).or_default().push(idx);
+			}
+		}
+	}
+	let mut extra_siblings: Vec<usize> = Vec::new();
+	for &idx in &clustered_members {
+		if buildings[idx].is_part {
+			if let Some(parent_id) = buildings[idx].building_id.as_deref() {
+				if let Some(siblings) = parts_by_parent.get(parent_id) {
+					let cid = enrichments[idx].cluster_id;
+					for &sib in siblings {
+						if enrichments[sib].cluster_id.is_none() {
+							enrichments[sib].cluster_id = cid;
+							extra_siblings.push(sib);
+						}
+					}
+				}
+			}
+		}
+	}
+	clustered_members.extend(extra_siblings);
+	clustered_members.sort_unstable();
+	clustered_members.dedup();
+	report.clustered_buildings = clustered_members.len();
+
 	let mut in_clustered = vec![false; buildings.len()];
 	for &idx in &clustered_members {
 		in_clustered[idx] = true;
 	}
-	let mut color_adj: HashMap<usize, Vec<usize>> = HashMap::new();
+
+	let mut group_id_by_key: HashMap<&str, usize> = HashMap::new();
+	let mut group_keys: Vec<&str> = Vec::new();
+	let mut group_members: Vec<Vec<usize>> = Vec::new();
+	let mut building_group = vec![usize::MAX; buildings.len()];
+	for &idx in &clustered_members {
+		let key = if buildings[idx].is_part {
+			buildings[idx].building_id.as_deref().unwrap_or(&buildings[idx].id)
+		} else {
+			buildings[idx].id.as_str()
+		};
+		let gid = *group_id_by_key.entry(key).or_insert_with(|| {
+			let next = group_keys.len();
+			group_keys.push(key);
+			group_members.push(Vec::new());
+			next
+		});
+		building_group[idx] = gid;
+		group_members[gid].push(idx);
+	}
+
+	let mut group_adj: Vec<Vec<usize>> = vec![Vec::new(); group_keys.len()];
 	let adj_r_cells = (config.adjacency_meters / cell_m).ceil() as i32;
 
 	for &i in &clustered_members {
+		let gi = building_group[i];
 		let pb_i = &projected[i];
 		let Some(geos_i) = pb_i.geos_poly.as_ref() else {
 			continue;
@@ -1012,7 +1071,7 @@ pub fn analyze_commercial_areas(
 			for cx in gx0..=gx1 {
 				if let Some(list) = grid.get(&(cx, cy)) {
 					for &j in list {
-						if j > i && in_clustered[j] {
+						if j > i && in_clustered[j] && building_group[j] != gi {
 							candidates_seen.push(j);
 						}
 					}
@@ -1023,11 +1082,7 @@ pub fn analyze_commercial_areas(
 		candidates_seen.dedup();
 
 		for &j in &candidates_seen {
-			// Color parent footprints against parent footprints and building parts against building parts so a
-			// multi-part tower's parent footprint does not form an artificial high-degree clique with its own parts.
-			if buildings[i].is_part != buildings[j].is_part {
-				continue;
-			}
+			let gj = building_group[j];
 			let pb_j = &projected[j];
 			let dx = (pb_i.bbox_m[0] - pb_j.bbox_m[2])
 				.max(pb_j.bbox_m[0] - pb_i.bbox_m[2])
@@ -1040,35 +1095,38 @@ pub fn analyze_commercial_areas(
 			}
 			if let Some(geos_j) = pb_j.geos_poly.as_ref() {
 				if geos_i.distance(geos_j).is_ok_and(|d| d <= config.adjacency_meters) {
-					color_adj.entry(i).or_default().push(j);
-					color_adj.entry(j).or_default().push(i);
-					report.adjacent_pairs += 1;
+					group_adj[gi].push(gj);
+					group_adj[gj].push(gi);
 				}
 			}
 		}
 	}
 
-	// Degree-descending greedy coloring with deterministic hash offset so non-touching blocks vary naturally too.
-	let mut order = clustered_members.clone();
+	for nbrs in &mut group_adj {
+		nbrs.sort_unstable();
+		nbrs.dedup();
+	}
+	report.adjacent_pairs = group_adj.iter().map(Vec::len).sum::<usize>() / 2;
+
+	// Degree-descending greedy coloring per structure group with deterministic hash offset.
+	let mut order: Vec<usize> = (0..group_keys.len()).collect();
 	order.sort_by(|&a, &b| {
-		let da = color_adj.get(&a).map_or(0, Vec::len);
-		let db = color_adj.get(&b).map_or(0, Vec::len);
-		db.cmp(&da).then_with(|| buildings[a].id.cmp(&buildings[b].id))
+		group_adj[b]
+			.len()
+			.cmp(&group_adj[a].len())
+			.then_with(|| group_keys[a].cmp(group_keys[b]))
 	});
 
 	let k = config.palette_size.max(2);
-	for idx in order {
+	let mut group_color: Vec<Option<usize>> = vec![None; group_keys.len()];
+	for gid in order {
 		let mut neighbor_counts = vec![0usize; k];
-		if let Some(nbrs) = color_adj.get(&idx) {
-			for &n in nbrs {
-				if let Some(c) = enrichments[n].commercial_tint {
-					if (c as usize) < k {
-						neighbor_counts[c as usize] += 1;
-					}
-				}
+		for &n in &group_adj[gid] {
+			if let Some(c) = group_color[n] {
+				neighbor_counts[c] += 1;
 			}
 		}
-		let start = hash_index(&buildings[idx].id, k);
+		let start = hash_index(group_keys[gid], k);
 		let mut best_color = start;
 		let mut best_conflicts = usize::MAX;
 		for offset in 0..k {
@@ -1081,14 +1139,17 @@ pub fn analyze_commercial_areas(
 				}
 			}
 		}
-		enrichments[idx].commercial_tint = Some(best_color as i32);
+		group_color[gid] = Some(best_color);
+		for &member in &group_members[gid] {
+			enrichments[member].commercial_tint = Some(best_color as i32);
+		}
 	}
 
-	// Self-verify adjacent tint separation.
-	for (&i, nbrs) in &color_adj {
-		let ci = enrichments[i].commercial_tint;
-		for &j in nbrs {
-			if j > i && ci.is_some() && ci == enrichments[j].commercial_tint {
+	// Self-verify adjacent structure tint separation.
+	for (gi, nbrs) in group_adj.iter().enumerate() {
+		let ci = group_color[gi];
+		for &gj in nbrs {
+			if gj > gi && ci.is_some() && ci == group_color[gj] {
 				report.adjacent_tint_collisions += 1;
 			}
 		}
@@ -1241,13 +1302,17 @@ pub fn write_enriched_buildings_parquet(
 		let schema = Arc::new(Schema::new(vec![
 			Field::new("id", DataType::Utf8, false),
 			Field::new("geometry", DataType::Binary, false),
+			Field::new("has_parts", DataType::Boolean, true),
+			Field::new("building_id", DataType::Utf8, true),
 			Field::new("class", DataType::Utf8, true),
 			Field::new("subtype", DataType::Utf8, true),
 			Field::new("height", DataType::Float64, true),
 			Field::new("min_height", DataType::Float64, true),
 			Field::new("num_floors", DataType::Int32, true),
 			Field::new("facade_color", DataType::Utf8, true),
+			Field::new("facade_material", DataType::Utf8, true),
 			Field::new("roof_color", DataType::Utf8, true),
+			Field::new("roof_material", DataType::Utf8, true),
 			Field::new("roof_shape", DataType::Utf8, true),
 			Field::new("roof_height", DataType::Float64, true),
 			Field::new("commercial_cluster", DataType::Int32, true),
@@ -1260,13 +1325,17 @@ pub fn write_enriched_buildings_parquet(
 		let n = indices.len();
 		let mut id = StringBuilder::with_capacity(n, n * 36);
 		let mut geom = BinaryBuilder::with_capacity(n, n * 256);
+		let mut has_parts = BooleanBuilder::with_capacity(n);
+		let mut building_id = StringBuilder::with_capacity(n, n * 36);
 		let mut class = StringBuilder::with_capacity(n, n * 12);
 		let mut subtype = StringBuilder::with_capacity(n, n * 12);
 		let mut height = Float64Builder::with_capacity(n);
 		let mut min_height = Float64Builder::with_capacity(n);
 		let mut num_floors = Int32Builder::with_capacity(n);
 		let mut facade_color = StringBuilder::with_capacity(n, n * 8);
+		let mut facade_material = StringBuilder::with_capacity(n, n * 12);
 		let mut roof_color = StringBuilder::with_capacity(n, n * 8);
+		let mut roof_material = StringBuilder::with_capacity(n, n * 12);
 		let mut roof_shape = StringBuilder::with_capacity(n, n * 8);
 		let mut roof_height = Float64Builder::with_capacity(n);
 		let mut commercial_cluster = Int32Builder::with_capacity(n);
@@ -1280,13 +1349,17 @@ pub fn write_enriched_buildings_parquet(
 			let e = &enrichments[i];
 			id.append_value(&b.id);
 			geom.append_value(encode_wkb_polygon(&b.rings));
+			has_parts.append_option((!b.is_part).then_some(b.has_parts));
+			building_id.append_option(b.building_id.as_deref());
 			class.append_option(b.class.as_deref());
 			subtype.append_option(b.subtype.as_deref());
 			height.append_option(b.height);
 			min_height.append_option(b.min_height);
 			num_floors.append_option(b.num_floors);
 			facade_color.append_option(b.facade_color.as_deref());
+			facade_material.append_option(b.facade_material.as_deref());
 			roof_color.append_option(b.roof_color.as_deref());
+			roof_material.append_option(b.roof_material.as_deref());
 			roof_shape.append_option(b.roof_shape.as_deref());
 			roof_height.append_option(b.roof_height);
 			commercial_cluster.append_option(e.cluster_id);
@@ -1301,13 +1374,17 @@ pub fn write_enriched_buildings_parquet(
 			vec![
 				Arc::new(id.finish()),
 				Arc::new(geom.finish()),
+				Arc::new(has_parts.finish()),
+				Arc::new(building_id.finish()),
 				Arc::new(class.finish()),
 				Arc::new(subtype.finish()),
 				Arc::new(height.finish()),
 				Arc::new(min_height.finish()),
 				Arc::new(num_floors.finish()),
 				Arc::new(facade_color.finish()),
+				Arc::new(facade_material.finish()),
 				Arc::new(roof_color.finish()),
+				Arc::new(roof_material.finish()),
 				Arc::new(roof_shape.finish()),
 				Arc::new(roof_height.finish()),
 				Arc::new(commercial_cluster.finish()),
@@ -1355,13 +1432,17 @@ mod tests {
 			]],
 			bbox: [lon0, lat0, lon1, lat1],
 			is_part: false,
+			has_parts: false,
+			building_id: None,
 			class: None,
 			subtype: None,
 			height: Some(14.0),
 			min_height: None,
 			num_floors: Some(3),
 			facade_color: None,
+			facade_material: None,
 			roof_color: None,
+			roof_material: None,
 			roof_shape: None,
 			roof_height: None,
 			source_dataset: Some("OpenStreetMap".into()),
@@ -1472,5 +1553,43 @@ mod tests {
 		assert_eq!(result.areas.len(), 1);
 		assert_eq!(result.areas[0].venue_count, 5);
 		assert!(result.enrichments[0].commercial_tint.is_some());
+	}
+
+	#[test]
+	fn has_parts_parent_envelope_is_skipped_in_favor_of_its_building_parts() {
+		let mut parent = rect_building("tower-parent", -83.0500, 42.3340, -83.0492, 42.3348);
+		parent.has_parts = true;
+		let mut podium = rect_building("tower-podium", -83.0500, 42.3340, -83.0492, 42.3348);
+		podium.is_part = true;
+		podium.building_id = Some("tower-parent".into());
+		let mut setback = rect_building("tower-setback", -83.0498, 42.3342, -83.0494, 42.3346);
+		setback.is_part = true;
+		setback.building_id = Some("tower-parent".into());
+		setback.height = Some(60.0);
+		let mut b1 = rect_building("shop-1", -83.0492, 42.3340, -83.0489, 42.3344);
+		b1.has_parts = false;
+		let mut b2 = rect_building("shop-2", -83.0489, 42.3340, -83.0486, 42.3344);
+		b2.has_parts = false;
+		let buildings = vec![parent, podium, setback, b1, b2];
+		let venues = vec![
+			venue("v0", "restaurant", CommercialVenueKind::Dining, -83.0496, 42.3344),
+			venue("v1", "coffee_shop", CommercialVenueKind::Dining, -83.0495, 42.3343),
+			venue("v2", "clothing_store", CommercialVenueKind::Retail, -83.04905, 42.3342),
+			venue("v3", "bar", CommercialVenueKind::Dining, -83.04875, 42.3342),
+		];
+		let result = analyze_commercial_areas(&buildings, &venues, &CommercialConfig::default());
+		assert_eq!(result.areas.len(), 1);
+		// Parent envelope stays unclustered/untinted; sibling parts share one tint and differ from neighboring shops.
+		assert_eq!(result.enrichments[0].commercial_tint, None);
+		assert!(result.enrichments[1].commercial_tint.is_some());
+		assert_eq!(
+			result.enrichments[1].commercial_tint,
+			result.enrichments[2].commercial_tint
+		);
+		assert!(result.enrichments[3].commercial_tint.is_some());
+		assert_ne!(
+			result.enrichments[1].commercial_tint,
+			result.enrichments[3].commercial_tint
+		);
 	}
 }
