@@ -25,12 +25,14 @@ import {
 	AddressKeyLookup,
 	type AddressStatementRunner,
 } from "#address/keys/lookup"
+import { addressPostcodeKey } from "#address/keys/postcode"
 import {
 	type AddressHitDetail,
 	type AddressSourceInfo,
 	rankAddressKeyHits,
 	type RankedAddressResult,
 } from "#address/keys/ranking"
+import { normalizeLocalityForKey } from "#labels/street/normalize"
 
 /**
  * Either an already-open `detail.db` statement runner or a lazy opener invoked only when
@@ -115,6 +117,7 @@ function resolveNearPoint(
  * With no box, or with no `detail.db` to read, a region key doesn't answer.
  */
 export class AddressKeyPointLookup implements AddressPointLookup {
+	readonly #country: string
 	readonly #runner: AddressStatementRunner
 	readonly #detailSource: DetailRunnerSource
 	readonly #lookup: AddressKeyLookup
@@ -173,6 +176,7 @@ export class AddressKeyPointLookup implements AddressPointLookup {
 	})
 
 	constructor(runner: AddressStatementRunner, options: AddressKeyPointLookupOptions) {
+		this.#country = options.country.toUpperCase()
 		this.#runner = runner
 		this.#detailSource = options.detail ?? null
 		this.#sourceRank = options.sourceRank
@@ -271,21 +275,144 @@ export class AddressKeyPointLookup implements AddressPointLookup {
 	}
 
 	/**
+	 * Checks whether a postcode-level match in a multi-municipality postcode contradicts
+	 * every queried locality in `detail.db`, and recovers the matching `key_locality` rows
+	 * when those rows record either a matching postcode or no postcode tag.
+	 */
+	async #resolvePostcodeLocalityConflict(
+		queryPostcode: string | null | undefined,
+		localities: readonly string[],
+		matchedStreet: string,
+		matchedNumber: string,
+		postcodeHits: readonly AddressKeyHit[]
+	): Promise<{
+		level: AddressKeyLevel
+		hits: readonly AddressKeyHit[]
+		details: Map<number, AddressHitDetail>
+	} | null> {
+		const detail = await this.#openDetail()
+
+		if (!detail) return null
+
+		const placeholders = postcodeHits.map(() => "?").join(", ")
+
+		const rows = await detail.query<{
+			address_id: number
+			names: string
+			unit: string | null
+			placement: string | null
+		}>(
+			`SELECT address_id, names, unit, placement FROM address WHERE address_id IN (${placeholders})`,
+			postcodeHits.map((hit) => hit.addressID)
+		)
+
+		const queriedKeys = new Set(localities.map((value) => normalizeLocalityForKey(value)).filter((key) => key.length))
+
+		if (!queriedKeys.size) return null
+
+		const reusedDetails = new Map<number, AddressHitDetail>()
+		let anyCompatible = false
+
+		for (const row of rows) {
+			reusedDetails.set(Number(row.address_id), {
+				addressID: Number(row.address_id),
+				unit: row.unit == null ? null : String(row.unit),
+				placement: row.placement == null ? null : String(row.placement),
+			})
+
+			const localityNames = parseJSONStrict<Array<{ level: string; value?: string }>>(row.names).filter(
+				(name) => name.level === "locality" || name.level === "dependent_locality"
+			)
+
+			if (!localityNames.length) {
+				anyCompatible = true
+
+				continue
+			}
+
+			for (const name of localityNames) {
+				const key = normalizeLocalityForKey(name.value ?? "")
+
+				if (key && localityKeysAgree(queriedKeys, key)) {
+					anyCompatible = true
+
+					break
+				}
+			}
+		}
+
+		if (anyCompatible) {
+			return { level: AddressKeyLevel.Postcode, hits: postcodeHits, details: reusedDetails }
+		}
+
+		const localityHits = await this.#lookup.findInLocalities(localities, matchedStreet, matchedNumber)
+
+		if (!localityHits.length) {
+			return { level: AddressKeyLevel.Postcode, hits: postcodeHits, details: reusedDetails }
+		}
+
+		const locPlaceholders = localityHits.map(() => "?").join(", ")
+
+		const locRows = await detail.query<{
+			address_id: number
+			postcode: string | null
+			unit: string | null
+			placement: string | null
+		}>(
+			`SELECT address_id, postcode, unit, placement FROM address WHERE address_id IN (${locPlaceholders})`,
+			localityHits.map((hit) => hit.addressID)
+		)
+
+		const queriedPostcodeKey = addressPostcodeKey(this.#country, queryPostcode)
+		const locRowByID = new Map(locRows.map((row) => [Number(row.address_id), row]))
+		const compatibleLocHits: AddressKeyHit[] = []
+		const locDetails = new Map<number, AddressHitDetail>()
+
+		for (const hit of localityHits) {
+			const row = locRowByID.get(hit.addressID)
+
+			if (!row) continue
+
+			const rowPostcodeKey = addressPostcodeKey(this.#country, row.postcode)
+
+			if (rowPostcodeKey && queriedPostcodeKey && rowPostcodeKey !== queriedPostcodeKey) continue
+
+			compatibleLocHits.push(hit)
+
+			locDetails.set(hit.addressID, {
+				addressID: hit.addressID,
+				unit: row.unit == null ? null : String(row.unit),
+				placement: row.placement == null ? null : String(row.placement),
+			})
+		}
+
+		if (compatibleLocHits.length) {
+			return { level: AddressKeyLevel.Locality, hits: compatibleLocHits, details: locDetails }
+		}
+
+		return { level: AddressKeyLevel.Postcode, hits: postcodeHits, details: reusedDetails }
+	}
+
+	/**
 	 * Runs the keyed lookup and returns every ranked candidate row with the chosen
 	 * row marked, or `null` when no eligible row answers.
 	 */
 	async findRanked(query: Parameters<AddressPointLookup["find"]>[0]): Promise<AddressKeyPointRankedAnswer | null> {
+		const localities = collectQueryLocalities(query)
+		const near = resolveNearPoint(query)
+
 		const answer = await this.#lookup.find({
 			street: query.street,
 			number: query.number,
 			postcode: query.postcode ?? null,
-			localities: collectQueryLocalities(query),
+			localities,
 			...(query.placeIDs?.length ? { placeIDs: query.placeIDs } : {}),
 			subregion: query.subregion ?? null,
 		})
 
 		if (!answer) return null
 
+		let level = answer.level
 		let eligibleHits: readonly AddressKeyHit[]
 		let details: Map<number, AddressHitDetail>
 
@@ -298,6 +425,27 @@ export class AddressKeyPointLookup implements AddressPointLookup {
 
 			eligibleHits = scoped.hits
 			details = scoped.details
+		} else if (
+			answer.level === AddressKeyLevel.Postcode &&
+			localities.length &&
+			(answer.hits.length > 1 || (near != null && minHitDistanceKm(answer.hits, near) > POSTCODE_LOCALITY_CHECK_KM))
+		) {
+			const resolved = await this.#resolvePostcodeLocalityConflict(
+				query.postcode,
+				localities,
+				answer.matchedStreet,
+				answer.matchedNumber,
+				answer.hits
+			)
+
+			if (resolved) {
+				level = resolved.level
+				eligibleHits = resolved.hits
+				details = resolved.details
+			} else {
+				eligibleHits = answer.hits
+				details = await this.#readDetails(answer.hits)
+			}
 		} else {
 			eligibleHits = answer.hits
 			details = await this.#readDetails(answer.hits)
@@ -310,13 +458,13 @@ export class AddressKeyPointLookup implements AddressPointLookup {
 		const ranked = rankAddressKeyHits(eligibleHits, {
 			sources,
 			details,
-			near: resolveNearPoint(query),
+			near,
 			...(this.#sourceRank ? { sourceRank: this.#sourceRank } : {}),
 		})
 
 		return {
 			...ranked,
-			level: answer.level,
+			level,
 			release,
 			matchedNumber: answer.matchedNumber,
 			numberMatch: answer.numberMatch,
@@ -391,3 +539,30 @@ export class AddressKeyPointLookup implements AddressPointLookup {
 
 const MAX_STREET_CENTROID_SPAN_KM = 25
 const MIN_STREET_CENTROID_UNCERTAINTY_M = 50
+const POSTCODE_LOCALITY_CHECK_KM = 2
+
+function minHitDistanceKm(hits: readonly AddressKeyHit[], near: { lat: number; lon: number }): number {
+	let best = Number.POSITIVE_INFINITY
+
+	for (const hit of hits) {
+		const distance = haversine(near.lat, near.lon, hit.lat, hit.lon)
+
+		if (distance < best) {
+			best = distance
+		}
+	}
+
+	return best
+}
+
+function localityKeysAgree(queriedKeys: ReadonlySet<string>, candidateKey: string): boolean {
+	if (queriedKeys.has(candidateKey)) return true
+
+	for (const queried of queriedKeys) {
+		if (queried.startsWith(`${candidateKey} `) || candidateKey.startsWith(`${queried} `)) {
+			return true
+		}
+	}
+
+	return false
+}

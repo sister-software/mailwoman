@@ -895,8 +895,7 @@ async function geocodeAddressOnce(
 	const tree = deps.parsedTree ?? (await parseForGeocode(input, deps, context))
 	const queryShape = computeQueryShape(parseInput)
 	const subdivision = regionSubdivisionOfTree(tree)
-	const regionDatabases = deps.databases?.(subdivision) ?? {}
-	const interpolation = regionDatabases.interpolation
+	const { addressPoints: regionAddressPoints, interpolation } = deps.databases?.(subdivision) ?? {}
 
 	// Wrap trace sink so records can also be attached to the final result.
 	const trace = traceCollector(deps.resolveTraceSink)
@@ -1058,7 +1057,8 @@ async function geocodeAddressOnce(
 			opts,
 			preResolveCountry,
 			regionSubdivision: subdivision,
-			regionAddressPoints: regionDatabases.addressPoints ?? null,
+			regionAddressPoints: regionAddressPoints ?? null,
+			...(deps.databases ? { regionDatabases: deps.databases } : {}),
 			streetHints,
 			sourceOrder: switches.sourceOrder,
 			corroborateSources: switches.corroborateSources,

@@ -331,3 +331,17 @@ export function findFuzzyEdit1Streets(
 
 	return [...matched]
 }
+
+/**
+ * Reports whether `streetCanon` equals `baseCanon` followed by a single trailing
+ * parenthetical section disambiguator, such as `"way dampremy (ch)"` for `"way dampremy"`.
+ */
+export function hasTrailingParentheticalDisambiguator(streetCanon: string, baseCanon: string): boolean {
+	const prefix = `${baseCanon} (`
+
+	if (!streetCanon.startsWith(prefix) || !streetCanon.endsWith(")")) return false
+
+	const inner = streetCanon.slice(prefix.length, -1).trim()
+
+	return inner.length > 0 && !inner.includes("(") && !inner.includes(")")
+}
