@@ -95,6 +95,7 @@ export const LAYER_TOGGLE_GROUPS: readonly LayerToggleGroup[] = [
 			{ key: "regions", label: "Regions", match: /^places_region$/ },
 			{ key: "cities", label: "Cities & towns", match: /^places_locality$/ },
 			{ key: "neighborhoods", label: "Neighborhoods", match: /^places_subplace$/ },
+			{ key: "districts", label: "Districts & wards", match: /^districts_(?:boundary|label)$/ },
 			{ key: "pois", label: "Points of interest", match: /^pois$/ },
 			{ key: "house-numbers", label: "House numbers", match: /^address_label$/ },
 			{ key: "road-names", label: "Road names & shields", match: /^roads_(?:labels_(?:minor|major)|shields)$/ },

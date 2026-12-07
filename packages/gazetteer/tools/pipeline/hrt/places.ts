@@ -31,6 +31,7 @@ import {
 	type ImportanceSplit,
 	type PlaceImportanceDatabase,
 } from "@mailwoman/resolver-wof-sqlite/schema/place-importance"
+import { lonLatToUnitMercator } from "@mailwoman/spatial/projection/web-mercator"
 import { DatabaseClient } from "@mailwoman/sqlite/client"
 import { PathBuilder, type PathBuilderLike } from "path-ts"
 
@@ -53,8 +54,6 @@ const POPULATION_RANK_BREAKS = [
 const MAX_LOCALITY_RANK = POPULATION_RANK_BREAKS.length
 
 const WIKIDATA_ID_PATTERN = /^Q\d+$/
-
-const MAX_MERCATOR_LATITUDE = 85.05112878
 
 /**
  * Raw longitude span threshold in degrees indicating a bounding box crosses the antimeridian.
@@ -221,17 +220,6 @@ export function placePopulationRank(population: number): number {
 	}
 
 	return 1
-}
-
-/**
- * Projects `(longitude, latitude)` in degrees into Web Mercator unit square `[0, 1)^2`.
- */
-function toUnitMercator(longitude: number, latitude: number): [number, number] {
-	const x = Math.min(0.9999999, Math.max(0, (longitude + 180) / 360))
-	const latRad = (Math.max(-MAX_MERCATOR_LATITUDE, Math.min(MAX_MERCATOR_LATITUDE, latitude)) * Math.PI) / 180
-	const y = Math.min(0.9999999, Math.max(0, (1 - Math.log(Math.tan(latRad) + 1 / Math.cos(latRad)) / Math.PI) / 2))
-
-	return [x, y]
 }
 
 /**
@@ -445,7 +433,7 @@ export function selectHRTPlaceRows(places: readonly ScoredPlace[]): {
 
 			if (assigned.has(place.wikidata)) continue
 
-			const [wx, wy] = toUnitMercator(place.longitude, place.latitude)
+			const [wx, wy] = lonLatToUnitMercator(place.longitude, place.latitude)
 			const cellX = Math.floor(wx * gridWidth)
 			const cellY = Math.floor(wy * gridWidth)
 			const cellKey = cellY * gridWidth + cellX

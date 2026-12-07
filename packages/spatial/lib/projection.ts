@@ -17,6 +17,10 @@ export const CoordinateProjection = {
 	 * North American Datum 1983, a geodetic reference system used in the tiger/Line data.
 	 */
 	NAD83: "4269",
+	/**
+	 * Spherical Web Mercator (EPSG:3857), the projected coordinate system used by slippy map tiles and COGs.
+	 */
+	WebMercator: "3857",
 } as const
 
 export type CoordinateProjection = (typeof CoordinateProjection)[keyof typeof CoordinateProjection]

@@ -1,10 +1,18 @@
 // SPDX-FileCopyrightText: Teffen Ellis and Mailwoman contributors
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
+import { GuideMapPalette } from "@mailwoman/cartographer/base/theme"
 import blockPalette from "@mailwoman/structures/data/facade/block-palette.json" with { type: "json" }
 import { expect, test } from "vitest"
 
-import { decodeBuildingTile, ROOF_STRIDE, unitMeters, WALL_STRIDE, wallRuns } from "#scene/compact-buildings/decode"
+import {
+	byteRGB,
+	decodeBuildingTile,
+	ROOF_STRIDE,
+	unitMeters,
+	WALL_STRIDE,
+	wallRuns,
+} from "#scene/compact-buildings/decode"
 
 interface RecordSpec {
 	height: number
@@ -271,4 +279,17 @@ test("a ring that starts part way along a wall joins its last run to its first",
 test("a tile unit near the equator is about 0.3 m and shrinks toward the poles", () => {
 	expect(unitMeters(8191)).toBeCloseTo(0.2986, 3)
 	expect(unitMeters(2000)).toBeLessThan(unitMeters(6000))
+})
+
+test("a commercial tint bit in the district byte selects the warm commercial building palette", () => {
+	const decoded = decodeBuildingTile(
+		tile(record({ height: 100, eave: 100, district: 0x80 | 2, rings: [square], triangles: [0, 1, 2] })),
+		6000
+	)
+
+	const walls = new DataView(decoded.walls)
+
+	expect([walls.getUint8(12), walls.getUint8(13), walls.getUint8(14)]).toEqual(
+		byteRGB(GuideMapPalette.buildingCommercial[2]!)
+	)
 })

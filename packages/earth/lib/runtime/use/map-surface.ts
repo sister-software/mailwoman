@@ -11,6 +11,8 @@
 import {
 	MailwomanBaseTileSetID,
 	MailwomanBuildingsTileSetID,
+	MailwomanCommercialTileSetID,
+	MailwomanDistrictsTileSetID,
 	MailwomanNatureTileSetID,
 	StyleSpecificationComposer,
 } from "@mailwoman/cartographer/base"
@@ -35,19 +37,8 @@ import type { MapCanvasStyle, OverlaySpec } from "@mailwoman/react/map"
 import { useCallback, useEffect, useMemo, useState } from "react"
 
 import type { EarthConfig } from "#config"
-import { pageTilesetParam } from "#routes"
 import { type BasemapSources, BUILD_ONLY_SOURCE_LAYERS, readBasemapSources } from "#runtime/basemap/sources"
 import { EMPTY_UNDERSEA_ASSET } from "#runtime/undersea"
-
-/**
- * The TileJSON of the separate buildings tileset that `?buildings=` asks for,
- * or `null` to draw the footprints from the basemap's own `buildings` layer.
- */
-function buildingsTileJSONURL(config: EarthConfig): URL | null {
-	const name = pageTilesetParam("buildings")
-
-	return name ? new URL(`${name}.json`, config.tileWorkerURL) : null
-}
 
 /**
  * The style source of a requested tile set that draws as an overlay.
@@ -74,7 +65,7 @@ const UNDERSEA_LABELS_BEFORE = "water_label_ocean"
 function sourceHasVectorLayer(
 	layer: ReturnType<StyleSpecificationComposer["toJSON"]>["layers"][number],
 	baseLayers: ReadonlySet<string>,
-	natureLayers: ReadonlySet<string> | null
+	optionalSourceLayers: ReadonlyMap<string, ReadonlySet<string>>
 ): boolean {
 	if (!("source-layer" in layer)) return true
 
@@ -84,8 +75,10 @@ function sourceHasVectorLayer(
 		return baseLayers.size ? baseLayers.has(sourceLayer) : !BUILD_ONLY_SOURCE_LAYERS.has(sourceLayer)
 	}
 
-	if (layer.source === MailwomanNatureTileSetID && natureLayers !== null) {
-		return natureLayers.has(sourceLayer)
+	const layers = optionalSourceLayers.get(layer.source)
+
+	if (layers != null) {
+		return layers.has(sourceLayer)
 	}
 
 	return true
@@ -98,8 +91,6 @@ function sourceHasVectorLayer(
  * A changed style makes MapLibre rebuild the style from scratch and request every loaded tile again.
  */
 export function useEarthMapStyle(config: EarthConfig): MapCanvasStyle | null {
-	const buildingsURL = useMemo(() => buildingsTileJSONURL(config)?.href ?? null, [config])
-
 	const [sources, setSources] = useState<BasemapSources | null>(null)
 
 	useEffect(() => {
@@ -119,14 +110,35 @@ export function useEarthMapStyle(config: EarthConfig): MapCanvasStyle | null {
 	return useMemo<MapCanvasStyle | null>(() => {
 		if (sources === null) return null
 
-		const { baseURL, baseLayers, overlay, postcodes, nature } = sources
+		const { baseURL, baseLayers, overlay, postcodes, buildings, districts, nature } = sources
+		const commercialURL = buildings?.layers.has("landuse") ? buildings.url : null
+
+		const optionalSourceLayers = new Map<string, ReadonlySet<string>>()
+
+		if (buildings) {
+			optionalSourceLayers.set(MailwomanBuildingsTileSetID, buildings.layers)
+		}
+
+		if (commercialURL && buildings) {
+			optionalSourceLayers.set(MailwomanCommercialTileSetID, buildings.layers)
+		}
+
+		if (districts) {
+			optionalSourceLayers.set(MailwomanDistrictsTileSetID, districts.layers)
+		}
+
+		if (nature) {
+			optionalSourceLayers.set(MailwomanNatureTileSetID, nature.layers)
+		}
 
 		const style = new StyleSpecificationComposer({
 			sources: {
 				[MailwomanBaseTileSetID]: { type: "vector", url: baseURL },
 				...(overlay ? { [PAGE_OVERLAY_SOURCE_ID]: { type: "vector", url: overlay.url } as const } : {}),
 				...(postcodes ? { [PAGE_POSTCODES_SOURCE_ID]: { type: "vector", url: postcodes.url } as const } : {}),
-				...(buildingsURL ? { [MailwomanBuildingsTileSetID]: { type: "vector", url: buildingsURL } as const } : {}),
+				...(buildings ? { [MailwomanBuildingsTileSetID]: { type: "vector", url: buildings.url } as const } : {}),
+				...(commercialURL ? { [MailwomanCommercialTileSetID]: { type: "vector", url: commercialURL } as const } : {}),
+				...(districts ? { [MailwomanDistrictsTileSetID]: { type: "vector", url: districts.url } as const } : {}),
 				...(nature ? { [MailwomanNatureTileSetID]: { type: "vector", url: nature.url } as const } : {}),
 				[UnderseaTileSetID]: createUnderseaLabelSource(EMPTY_UNDERSEA_ASSET),
 			},
@@ -136,9 +148,7 @@ export function useEarthMapStyle(config: EarthConfig): MapCanvasStyle | null {
 			sky: GuideMapSky,
 		}).toJSON()
 
-		const basemap = style.layers.filter((layer) =>
-			sourceHasVectorLayer(layer, baseLayers, nature ? nature.layers : null)
-		)
+		const basemap = style.layers.filter((layer) => sourceHasVectorLayer(layer, baseLayers, optionalSourceLayers))
 
 		return {
 			...style,
@@ -149,7 +159,7 @@ export function useEarthMapStyle(config: EarthConfig): MapCanvasStyle | null {
 				...(postcodes ? gazetteerPostcodeLayers(PAGE_POSTCODES_SOURCE_ID, postcodes.layers) : []),
 			]),
 		}
-	}, [sources, buildingsURL])
+	}, [sources])
 }
 
 /**

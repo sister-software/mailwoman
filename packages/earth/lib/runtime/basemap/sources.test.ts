@@ -67,4 +67,43 @@ describe("readBasemapSources", () => {
 
 		expect(sources.nature).toBeNull()
 	})
+
+	test("probes ?buildings= and ?districts= TileJSONs alongside the basemap", async () => {
+		vi.stubGlobal("location", { search: "?buildings=detroit-commercial&districts=tokyo-districts" })
+
+		vi.stubGlobal(
+			"fetch",
+			vi.fn((url: string) => {
+				if (url === "https://tiles.mailwoman.post/planet.v4.json") {
+					return Promise.resolve(
+						new Response(stringifyJSON({ vector_layers: [{ id: "earth" }, { id: "roads" }] }), { status: 200 })
+					)
+				}
+
+				if (url === "https://tiles.mailwoman.post/detroit-commercial.json") {
+					return Promise.resolve(
+						new Response(stringifyJSON({ vector_layers: [{ id: "buildings" }, { id: "landuse" }] }), { status: 200 })
+					)
+				}
+
+				if (url === "https://tiles.mailwoman.post/tokyo-districts.json") {
+					return Promise.resolve(new Response(stringifyJSON({ vector_layers: [{ id: "districts" }] }), { status: 200 }))
+				}
+
+				return Promise.resolve(new Response("not found", { status: 404 }))
+			})
+		)
+
+		const sources = await readBasemapSources(TEST_CONFIG)
+
+		expect(sources.buildings).toEqual({
+			url: "https://tiles.mailwoman.post/detroit-commercial.json",
+			layers: new Set(["buildings", "landuse"]),
+		})
+
+		expect(sources.districts).toEqual({
+			url: "https://tiles.mailwoman.post/tokyo-districts.json",
+			layers: new Set(["districts"]),
+		})
+	})
 })

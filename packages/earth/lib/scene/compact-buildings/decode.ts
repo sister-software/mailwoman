@@ -235,6 +235,9 @@ export function byteRGB(hex: string): RGB {
 
 const BASE_COLOR = byteRGB(GuideMapPalette.building)
 const DISTRICT_COLORS = GuideMapPalette.buildingDistricts.map(byteRGB)
+const COMMERCIAL_COLORS = GuideMapPalette.buildingCommercial.map(byteRGB)
+const COMMERCIAL_TINT_BIT = 0x80
+const UNKNOWN_DISTRICT = 0xff
 
 /**
  * The glass of a building the build resolved no style for: the warm gray the window grid drew before styles.
@@ -417,13 +420,14 @@ export function decodeBuildingTile(bytes: ArrayBuffer, tileY: number): DecodedBu
 		const top = height === UNKNOWN_HEIGHT ? base + UNKNOWN_HEIGHT_DECIMETERS : height
 		const wallTop = eave === UNKNOWN_HEIGHT ? top : eave
 
+		const districtColor =
+			district !== UNKNOWN_DISTRICT && (district & COMMERCIAL_TINT_BIT) !== 0
+				? COMMERCIAL_COLORS[district & 0x7f]
+				: DISTRICT_COLORS[district]
+
 		// A resolved style already matched any tagged color to its nearest block, as Arnis does.
 		const wallColor =
-			blockColor(style[0]!) ??
-			taggedColor(wallTag) ??
-			taggedColor(roofTag) ??
-			(DISTRICT_COLORS[district] as RGB | undefined) ??
-			BASE_COLOR
+			blockColor(style[0]!) ?? taggedColor(wallTag) ?? taggedColor(roofTag) ?? districtColor ?? BASE_COLOR
 
 		const roofColor = blockColor(style[7]!) ?? taggedColor(roofTag) ?? scaledColor(wallColor, UNTAGGED_ROOF_SHADE)
 		const glassColor = blockColor(style[3]!) ?? DEFAULT_GLASS
