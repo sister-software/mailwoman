@@ -244,6 +244,12 @@ export interface RooftopResolveInputs {
 	regionAddressPoints: AddressPointLookup | null
 
 	/**
+	 * Optional region database resolver consulted by ISO 3166-1 country code when a
+	 * whole-country keyed address layer is installed without a subdivision key.
+	 */
+	regionDatabases?: (region: string | null) => RegionDatabases
+
+	/**
 	 * The countries the street tier already reads, lowercase.
 	 */
 	streetHints: readonly string[]
@@ -594,22 +600,30 @@ export function rooftopResolveStage(
 		country: string | null,
 		homeRegionLookup: AddressPointLookup | null = null
 	): { lookup: AddressPointLookup; source: AddressPointSource } | null => {
+		const slug = country?.toLowerCase() ?? null
+
+		const countryRegionLookup =
+			!homeRegionLookup && slug && (regionCountry === null || regionCountry === slug)
+				? (inputs.regionDatabases?.(slug.toUpperCase())?.addressPoints ?? null)
+				: null
+
 		if (!dualSource) {
 			if (homeRegionLookup) return { lookup: homeRegionLookup, source: "region" }
 
-			if (!country) return null
-			const slug = country.toLowerCase()
+			if (!slug) return null
 			const national = inputs.nationalDatabases?.(slug)?.addressPoints
 
 			if (national) return { lookup: national, source: "national" }
+
+			if (countryRegionLookup) return { lookup: countryRegionLookup, source: "region" }
 
 			const osm = inputs.osmDatabases?.(slug)?.addressPoints
 
 			return osm ? { lookup: osm, source: "osm" } : null
 		}
 
-		const slug = country?.toLowerCase() ?? null
-		const registerLookup = homeRegionLookup ?? (slug ? (inputs.nationalDatabases?.(slug)?.addressPoints ?? null) : null)
+		const nationalLookup = slug ? (inputs.nationalDatabases?.(slug)?.addressPoints ?? null) : null
+		const registerLookup = homeRegionLookup ?? nationalLookup ?? countryRegionLookup
 		const osmLookup = slug ? (inputs.osmDatabases?.(slug)?.addressPoints ?? null) : null
 
 		if (!registerLookup && !osmLookup) return null
@@ -626,9 +640,11 @@ export function rooftopResolveStage(
 				? "osm"
 				: homeRegionLookup
 					? "region"
-					: registerLookup
+					: nationalLookup
 						? "national"
-						: "osm"
+						: countryRegionLookup
+							? "region"
+							: "osm"
 
 		return { lookup, source }
 	}

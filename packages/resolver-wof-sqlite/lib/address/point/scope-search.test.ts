@@ -298,4 +298,31 @@ describe("AddressPointSqliteLookup canonical-alias, scoped fuzzy-edit1, and post
 			legacy.find({ street: "C. de los Cabestreros", number: "15", postcode: "28012", locality: "Madrid", bbox: null })
 		).toBeNull()
 	})
+
+	it("matches a register street with a trailing parenthetical section disambiguator when exact canonical key misses", async () => {
+		const lookup = await buildFixture("BE", [
+			{
+				streetRaw: "Rue de Dampremy (CH)",
+				number: "4",
+				postcode: "6000",
+				locality: "Charleroi",
+				lat: 50.4087,
+				lon: 4.44237,
+			},
+		])
+
+		expect(
+			lookup.find({ street: "Rue de Dampremy", number: "4", postcode: "6000", locality: "Charleroi", bbox: null })
+		).toMatchObject({
+			lat: 50.4087,
+			lon: 4.44237,
+			matchedStreet: "rue de dampremy (ch)",
+			streetMatch: "canonical-alias",
+		})
+
+		// Wrong house number still abstains.
+		expect(
+			lookup.find({ street: "Rue de Dampremy", number: "99", postcode: "6000", locality: "Charleroi", bbox: null })
+		).toBeNull()
+	})
 })
