@@ -464,7 +464,7 @@ export async function findRescoreCandidate(
 		const bare = softCountryEligible && wholeSpan
 		const qualifier = wholeSpan ? null : qualifierRemainder(sp)
 
-		const bareQuery = { text: sp.text, postcode, placetype: "locality", limit: BARE_TOPONYM_FETCH }
+		const bareQuery = { text: sp.text, postcode, placetype: "locality", limit: BARE_TOPONYM_FETCH, exactOnly: true }
 
 		const hits = bare
 			? opts.scopeCountryRetrieval
@@ -479,6 +479,7 @@ export async function findRescoreCandidate(
 					postcode,
 					placetype: "locality",
 					limit: 5,
+					exactOnly: true,
 					...(wholeSpan ? {} : { primaryOnly: true }),
 					// The qualifier the sub-span left behind.
 					// A backend without the ancestors sidecar ignores this qualifier.
@@ -565,7 +566,7 @@ export async function findRescoreCandidate(
 			const key = foldName(sp.text)
 
 			if (key.length < 2 || /^\d+$/.test(key)) continue
-			const hits = await backend.findPlace({ text: sp.text, placetype: "locality", limit: 5 })
+			const hits = await backend.findPlace({ text: sp.text, placetype: "locality", limit: 5, exactOnly: true })
 			// Same alias-surface admission as the scoped pass.
 			// The per-candidate postcode verification below is the sole admission bar.
 			const exact = hits.filter((h) => h.exactMatch && (h.lat !== 0 || h.lon !== 0))

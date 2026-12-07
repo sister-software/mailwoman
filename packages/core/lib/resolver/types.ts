@@ -222,6 +222,10 @@ export interface ResolverBackend {
 		 */
 		primaryOnly?: boolean
 		/**
+		 * Skip typo-fuzzy fallback when no exact or stripped key matches.
+		 */
+		exactOnly?: boolean
+		/**
 		 * Alias name roles to exclude.
 		 */
 		excludeNameRoles?: readonly string[]

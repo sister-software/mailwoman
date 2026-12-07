@@ -64,6 +64,10 @@ interface ExactEntities {
 	 * Rows whose name contains the query's name key without equaling it.
 	 */
 	decorated: POIHit[]
+	/**
+	 * Unfiltered search hits returned by `lookup.search`, reusable by a same-query head check.
+	 */
+	rawHits: POIHit[]
 }
 
 /**
@@ -77,6 +81,7 @@ function exactEntities(
 	venueRaw: string,
 	opts: Pick<ForkEntityProbeOpts, "lookup" | "country"> & {
 		center?: { latitude: number; longitude: number } | null
+		exactOnly?: boolean
 	}
 ): ExactEntities | null {
 	const nameKey = normalizeLocalityForKey(venueRaw)
@@ -87,12 +92,15 @@ function exactEntities(
 	const exact: POIHit[] = []
 	const decorated: POIHit[] = []
 
-	for (const hit of opts.lookup.search({
+	const rawHits = opts.lookup.search({
 		name: venueRaw,
 		limit: 24,
 		...(opts.center ? { center: opts.center } : {}),
 		...(country ? { country } : {}),
-	})) {
+		...(opts.exactOnly ? { exactOnly: true } : {}),
+	})
+
+	for (const hit of rawHits) {
 		if (hit.name === null) continue
 
 		if (country && hit.country.toUpperCase() !== country) continue
@@ -107,7 +115,7 @@ function exactEntities(
 		}
 	}
 
-	return { entities: mergeSameEntityRows(exact), decorated }
+	return { entities: mergeSameEntityRows(exact), decorated, rawHits }
 }
 
 /**
@@ -249,7 +257,7 @@ function probeSingleExactEntity(
 	rawQuery: string,
 	opts: Pick<ForkEntityProbeOpts, "lookup" | "rowFitsVenueHead" | "country">
 ): ForkEntityHit | null {
-	const found = exactEntities(rawQuery, opts)
+	const found = exactEntities(rawQuery, { ...opts, exactOnly: true })
 
 	if (!found) return null
 
@@ -407,7 +415,7 @@ export function probeVenueHeadAndStreet(rawQuery: string, opts: VenueHeadAndStre
 
 		if (!streetKey) continue
 
-		const found = exactEntities(head, opts)
+		const found = exactEntities(head, { ...opts, exactOnly: true })
 
 		if (!found || !found.entities.length) continue
 
@@ -439,11 +447,25 @@ export function probeLandmarkEntity(
 	rawQuery: string,
 	opts: Pick<ForkEntityProbeOpts, "lookup" | "rowFitsVenueHead" | "country">
 ): ForkEntityHit | null {
+	const exactOnly = exactEntities(rawQuery, { ...opts, exactOnly: true })
+
+	if (!exactOnly) return null
+
+	const { rowFitsVenueHead } = opts
+
+	const exactCandidates = rowFitsVenueHead
+		? exactOnly.entities.filter((entity) => rowFitsVenueHead(rawQuery, entity.categoryID))
+		: exactOnly.entities
+
+	if (!exactCandidates.length) return null
+
+	if (exactCandidates.length === 1) return hitOf(exactCandidates[0]!, rawQuery)
+
+	// Multiple distinct exact entities exist.
+	// Run the full search so decorated rows can disambiguate them.
 	const found = exactEntities(rawQuery, opts)
 
 	if (!found) return null
-
-	const { rowFitsVenueHead } = opts
 
 	const entities = rowFitsVenueHead
 		? found.entities.filter((entity) => rowFitsVenueHead(rawQuery, entity.categoryID))
@@ -509,13 +531,13 @@ function probeExactNearAnchor(
 		street?: string | null
 		hasStreetNear?: VenueHeadAndStreetProbeOpts["hasStreetNear"]
 	}
-): { hit: ForkEntityHit | null; exactNear: number } {
+): { hit: ForkEntityHit | null; exactNear: number; rawHits: POIHit[] | null } {
 	const found = exactEntities(venueRaw, {
 		...opts,
 		center: { latitude: anchor.lat, longitude: anchor.lon },
 	})
 
-	if (!found) return { hit: null, exactNear: 0 }
+	if (!found) return { hit: null, exactNear: 0, rawHits: null }
 
 	const radiusM = anchor.radiusM ?? VENUE_ANCHOR_THRESHOLD_M
 
@@ -530,14 +552,14 @@ function probeExactNearAnchor(
 			const onStreet = near.filter((entity) => rowMatchesStreet(entity, opts.street!, streetKey, opts.hasStreetNear))
 
 			if (onStreet.length === 1) {
-				return { hit: hitOf(onStreet[0]!, venueRaw), exactNear: near.length }
+				return { hit: hitOf(onStreet[0]!, venueRaw), exactNear: near.length, rawHits: found.rawHits }
 			}
 		}
 	}
 
 	const top = pickCorroborated(near, found.decorated)
 
-	return { hit: top ? hitOf(top, venueRaw) : null, exactNear: near.length }
+	return { hit: top ? hitOf(top, venueRaw) : null, exactNear: near.length, rawHits: found.rawHits }
 }
 
 /**
@@ -564,14 +586,17 @@ function probeVenueInCountry(
 	country: string,
 	opts: Pick<ForkEntityProbeOpts, "lookup"> & Partial<Pick<ForkEntityProbeOpts, "isStreetGeneric">>
 ): ForkEntityHit | null {
-	const found = exactEntities(venueRaw, { lookup: opts.lookup, country })
+	const exactOnly = exactEntities(venueRaw, { lookup: opts.lookup, country, exactOnly: true })
 
-	if (found) {
-		const top = pickCorroborated(found.entities, found.decorated)
+	if (exactOnly?.entities.length === 1) {
+		return hitOf(exactOnly.entities[0]!, venueRaw)
+	}
 
-		if (top) return hitOf(top, venueRaw)
+	if (exactOnly && exactOnly.entities.length > 1) {
+		const found = exactEntities(venueRaw, { lookup: opts.lookup, country })
+		const top = found ? pickCorroborated(found.entities, found.decorated) : null
 
-		if (found.entities.length) return null
+		return top ? hitOf(top, venueRaw) : null
 	}
 
 	const words = venueRaw.trim().split(/\s+/u)
@@ -581,10 +606,18 @@ function probeVenueInCountry(
 		const lastWord = normalizeLocalityForKey(remainder).split(" ").at(-1)
 
 		if (!opts.isStreetGeneric || !lastWord || !opts.isStreetGeneric(lastWord)) {
-			const trimmedFound = exactEntities(remainder, { lookup: opts.lookup, country })
-			const trimmedTop = trimmedFound ? pickCorroborated(trimmedFound.entities, trimmedFound.decorated) : null
+			const trimmedExact = exactEntities(remainder, { lookup: opts.lookup, country, exactOnly: true })
 
-			if (trimmedTop) return hitOf(trimmedTop, venueRaw)
+			if (trimmedExact?.entities.length === 1) {
+				return hitOf(trimmedExact.entities[0]!, venueRaw)
+			}
+
+			if (trimmedExact && trimmedExact.entities.length > 1) {
+				const trimmedFound = exactEntities(remainder, { lookup: opts.lookup, country })
+				const trimmedTop = trimmedFound ? pickCorroborated(trimmedFound.entities, trimmedFound.decorated) : null
+
+				if (trimmedTop) return hitOf(trimmedTop, venueRaw)
+			}
 		}
 	}
 
@@ -613,7 +646,11 @@ function probeEntityWithLookup(
 	const treeCountry = explicitTreeCountry(resolvedRoots)
 	const callerCountry = callerScopeCountry(deps.defaultCountry)
 
+	let forkProbedKey: string | null = null
+
 	if (result.lat === null && markers.some((m) => m.code === "declared_fork") && deps.isStreetGeneric) {
+		forkProbedKey = normalizeLocalityForKey(parseInput)
+
 		const entity = probeWithCountryScope(treeCountry, callerCountry, (country) =>
 			probeForkEntity(parseInput, {
 				lookup,
@@ -649,7 +686,12 @@ function probeEntityWithLookup(
 		}
 	}
 
-	if (result.lat === null && result.venue && deps.isStreetGeneric) {
+	if (
+		result.lat === null &&
+		result.venue &&
+		deps.isStreetGeneric &&
+		normalizeLocalityForKey(result.venue) !== forkProbedKey
+	) {
 		const entity = probeWithCountryScope(treeCountry, callerCountry, (country) =>
 			probeForkEntity(result.venue!, {
 				lookup,
@@ -1076,7 +1118,10 @@ export function probeVenueNearAnchorFolded(
 
 	if (exact.exactNear > 0) return null
 
-	return probeVenueHeadNearAnchor(venueRaw, anchor, opts) ?? probeVenueWithoutLeadingWord(venueRaw, anchor, opts)
+	return (
+		probeVenueHeadNearAnchor(venueRaw, anchor, opts, exact.rawHits) ??
+		probeVenueWithoutLeadingWord(venueRaw, anchor, opts)
+	)
 }
 
 /**
@@ -1128,22 +1173,28 @@ function probeVenueWithoutLeadingWord(
 function probeVenueHeadNearAnchor(
 	venueRaw: string,
 	anchor: VenueAnchor,
-	opts: Pick<ForkEntityProbeOpts, "lookup" | "country">
+	opts: Pick<ForkEntityProbeOpts, "lookup" | "country">,
+	prefetchedRawHits?: POIHit[] | null
 ): ForkEntityHit | null {
 	// Either side may include the decoration, so the retry runs even when the query has no head to strip.
-	const queryHead = venueHeadSegment(venueRaw) ?? venueRaw.trim()
+	const strippedHead = venueHeadSegment(venueRaw)
+	const queryHead = strippedHead ?? venueRaw.trim()
 	const queryKey = normalizeLocalityForKey(queryHead)
 
 	if (!queryKey) return null
 
 	const country = normalizeCountryScope(opts.country)
 
-	const hits = opts.lookup.search({
-		name: queryHead,
-		limit: 24,
-		center: { latitude: anchor.lat, longitude: anchor.lon },
-		...(country ? { country } : {}),
-	})
+	// Reuse the exact-anchor search result when `venueHeadSegment` left the query text unchanged.
+	const hits =
+		strippedHead === null && prefetchedRawHits != null
+			? prefetchedRawHits
+			: opts.lookup.search({
+					name: queryHead,
+					limit: 24,
+					center: { latitude: anchor.lat, longitude: anchor.lon },
+					...(country ? { country } : {}),
+				})
 
 	const folded = hits.filter((h) => {
 		if (!h.name) return false

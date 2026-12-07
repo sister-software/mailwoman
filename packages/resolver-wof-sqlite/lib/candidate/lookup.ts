@@ -829,6 +829,7 @@ export class WOFCandidateTableLookup extends SQLiteLookup<CandidateDatabase> imp
 
 			if (
 				!rows.length &&
+				!query.exactOnly &&
 				!wantsPostcode &&
 				!(query.fuzzyCountry && !query.country && typeof fuzzyCountryID !== "number") &&
 				(this.#hasDel1Table || this.#ftsProbe != null) &&

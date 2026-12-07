@@ -964,7 +964,11 @@ async function geocodeAddressOnce(
 
 			const dominant =
 				localityValue && deps.resolver.findPlace
-					? (await deps.resolver.findPlace({ text: localityValue, placetype: "locality", limit: 1 }).catch(() => []))[0]
+					? (
+							await deps.resolver
+								.findPlace({ text: localityValue, placetype: "locality", limit: 1, exactOnly: true })
+								.catch(() => [])
+						)[0]
 					: null
 
 			const dominantBearer = dominant?.country && dominant.exactMatch !== false ? dominant.country : null

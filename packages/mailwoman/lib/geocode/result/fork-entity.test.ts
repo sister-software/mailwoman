@@ -17,6 +17,7 @@ import {
 	applyEntityTiers,
 	nameDroppingRescoreToWithdraw,
 	probeForkEntity,
+	probeLandmarkEntity,
 	probeVenueHeadAndStreet,
 	probeVenueNearAnchor,
 	probeVenueNearAnchorFolded,
@@ -1766,5 +1767,89 @@ describe("applyEntityTiers center/country pushdown and country-centroid anchors"
 		expect(result.lon).toBeCloseTo(-0.1278519, 5)
 		expect(result.venue).toBe("The North Face - Covent Garden")
 		expect(result.entity?.name).toBe("The North Face")
+	})
+})
+
+describe("fallback POI query deduplication (#3764)", () => {
+	it("reuses the exact-anchor search in probeVenueNearAnchorFolded when the venue has no head separator", () => {
+		const calls: Array<{ name?: string; exactOnly?: boolean }> = []
+
+		const spy: POIExecutorLookup = {
+			search(query) {
+				calls.push({
+					...(query.name != null ? { name: query.name } : {}),
+					...(query.exactOnly ? { exactOnly: true } : {}),
+				})
+
+				return []
+			},
+		}
+
+		const hit = probeVenueNearAnchorFolded("Parking Garage", { lat: 48.8566, lon: 2.3522 }, { lookup: spy })
+
+		expect(hit).toBeNull()
+		expect(calls).toHaveLength(1)
+	})
+
+	it("probes exactOnly first in probeLandmarkEntity and avoids FTS when zero or one entity matches", () => {
+		const queries: Array<{ name?: string; exactOnly?: boolean }> = []
+
+		const single: POIExecutorLookup = {
+			search(query) {
+				queries.push({
+					...(query.name != null ? { name: query.name } : {}),
+					...(query.exactOnly ? { exactOnly: true } : {}),
+				})
+
+				return [
+					{
+						name: "Buckingham Palace",
+						categoryID: "palace",
+						brandWikidata: null,
+						latitude: 51.5014,
+						longitude: -0.1419,
+						country: "GB",
+						confidence: 0.99,
+						gersID: null,
+						distanceM: null,
+					},
+				]
+			},
+		}
+
+		const hit = probeLandmarkEntity("Buckingham Palace", { lookup: single })
+
+		expect(hit?.name).toBe("Buckingham Palace")
+		expect(queries).toEqual([{ name: "Buckingham Palace", exactOnly: true }])
+	})
+
+	it("skips a duplicate venue probe after declared_fork already probed the same normalized key", () => {
+		const calls: string[] = []
+
+		const spy: POIExecutorLookup = {
+			search(query) {
+				calls.push(`${query.name ?? ""}:${query.exactOnly ? "exact" : "full"}`)
+
+				return []
+			},
+		}
+
+		const result: Parameters<typeof applyEntityTiers>[0] = {
+			lat: null,
+			lon: null,
+			resolution_tier: null,
+			countryCode: null,
+			venue: "Parking Garage",
+			entity: null,
+			admin_coherence: null,
+		}
+
+		applyEntityTiers(result, [{ code: "declared_fork" }], "parking garage", [], {
+			poiLookup: spy,
+			isStreetGeneric: NO_GENERICS,
+		})
+
+		expect(result.lat).toBeNull()
+		expect(calls).toEqual(["parking garage:exact"])
 	})
 })

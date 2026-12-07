@@ -64,24 +64,26 @@ function tree(raw: string, value: string): AddressTree {
  * Returns the lookups that the walk makes for a bare place name.
  *
  * The walk looks up the locality, then checks whether the token is a country or a region.
- * With no locality row it also probes the sub-locality placetypes.
+ * With no locality row it also probes the sub-locality placetypes and runs the exact-only span rescore.
  * A fixture must record every one, or the replay misses.
  */
 function lookupsFor(text: string, candidates: SameDataCandidate[]) {
 	const queries = [
 		{ text, placetype: "locality", limit: 5 },
+		{ text, placetype: "locality", limit: 5, exactOnly: true },
 		...["country", "region", ...BARE_SUBLOCALITY_BANDS].map((placetype) => ({
 			text,
 			placetype,
 			limit: 1,
 			excludeNameRoles: ["abbr", "gloss"],
+			exactOnly: true,
 		})),
 	]
 
 	return queries.map((query, index) => ({
 		key: canonicalQueryKey(query),
 		query,
-		candidates: index === 0 ? candidates : [],
+		candidates: index < 2 ? candidates : [],
 	}))
 }
 

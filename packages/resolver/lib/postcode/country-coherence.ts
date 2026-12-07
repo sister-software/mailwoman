@@ -168,7 +168,13 @@ async function countriesHolding(
 	let hits: ResolvedPlace[]
 
 	try {
-		hits = await backend.findPlace({ text, placetype, limit, ...(opts?.primaryOnly ? { primaryOnly: true } : {}) })
+		hits = await backend.findPlace({
+			text,
+			placetype,
+			limit,
+			exactOnly: true,
+			...(opts?.primaryOnly ? { primaryOnly: true } : {}),
+		})
 	} catch {
 		return out
 	}
@@ -213,7 +219,13 @@ async function coherenceIn(
 	let localityHits: ResolvedPlace[]
 
 	try {
-		localityHits = await backend.findPlace({ text: locality, placetype: "locality", country, limit: 5 })
+		localityHits = await backend.findPlace({
+			text: locality,
+			placetype: "locality",
+			country,
+			limit: 5,
+			exactOnly: true,
+		})
 	} catch {
 		return null
 	}
@@ -361,7 +373,7 @@ export async function findPostcodeCountryScope(
 
 async function holdsLocality(backend: ResolverBackend, locality: string, country: string): Promise<boolean> {
 	try {
-		const hits = await backend.findPlace({ text: locality, placetype: "locality", country, limit: 3 })
+		const hits = await backend.findPlace({ text: locality, placetype: "locality", country, limit: 3, exactOnly: true })
 
 		return hits.some((hit) => hit.exactMatch && hasCoord(hit))
 	} catch {

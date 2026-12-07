@@ -180,6 +180,11 @@ export interface FindPlaceQuery {
 	primaryOnly?: boolean
 
 	/**
+	 * Skip typo-fuzzy fallback when no exact or stripped key matches.
+	 */
+	exactOnly?: boolean
+
+	/**
 	 * Alias name roles, such as `abbr` or `gloss`, that the probe excludes.
 	 *
 	 * Rows with no role and artifacts without a role column are unaffected.

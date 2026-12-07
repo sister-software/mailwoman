@@ -36,7 +36,7 @@ export async function applyWholeInputPlace(
 	// Fragments and a venue span didn't.
 	if (nodes.length < 2 && nodes[0]?.tag !== "venue") return
 
-	const found = await backend.findPlace({ text, ...(country ? { country } : {}) }).catch(() => [])
+	const found = await backend.findPlace({ text, exactOnly: true, ...(country ? { country } : {}) }).catch(() => [])
 	const [place, ...others] = found
 
 	if (!place?.exactMatch) return
