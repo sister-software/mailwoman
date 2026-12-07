@@ -1051,7 +1051,6 @@ async function geocodeAddressOnce(
 			preResolveCountry,
 			regionSubdivision: subdivision,
 			regionAddressPoints: regionAddressPoints ?? null,
-			...(deps.databases ? { regionDatabases: deps.databases } : {}),
 			streetHints,
 			sourceOrder: switches.sourceOrder,
 			corroborateSources: switches.corroborateSources,
