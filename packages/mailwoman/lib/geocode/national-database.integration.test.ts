@@ -426,6 +426,464 @@ describe("GeocodeAddress — national (BAN) rooftop tier wiring", () => {
 		})
 	})
 
+	test("corroborates country by unique exact (locality, street, number) hit for hintless postcode-less NZ suburb addresses", async () => {
+		const nzLookup: AddressPointLookup = {
+			find: vi.fn((query) =>
+				query.locality === "Hampden" && query.street === "Worcester Street" && query.number === "13"
+					? {
+							lat: -45.3338552,
+							lon: 170.8195297,
+							source: "overture:nz/countrywide",
+							release: "2026-11-18.0",
+							localityNorm: "hampden",
+							postcode: "9410",
+							streetMatch: "written" as const,
+							numberMatch: "written" as const,
+						}
+					: null
+			),
+		}
+
+		const auLookup = sentinel()
+		const caLookup = sentinel()
+		const seen: ResolveOpts[] = []
+
+		const parsed: AddressTree = {
+			raw: "13 Worcester Street, Hampden",
+			roots: [
+				{
+					tag: "locality",
+					value: "Hampden",
+					start: 21,
+					end: 28,
+					confidence: 1,
+					children: [
+						{
+							tag: "street",
+							value: "Worcester Street",
+							start: 3,
+							end: 19,
+							confidence: 1,
+							children: [{ tag: "house_number", value: "13", start: 0, end: 2, confidence: 1, children: [] }],
+						},
+					],
+				},
+			],
+		}
+
+		const stampStreetHit = (
+			children: AddressTree["roots"][number]["children"],
+			matched: boolean
+		): AddressTree["roots"][number]["children"] =>
+			children.map((child) =>
+				child.tag === "street" && matched
+					? {
+							...child,
+							lat: -45.3338552,
+							lon: 170.8195297,
+							metadata: {
+								resolution_tier: "address_point",
+								address_point: {
+									lat: -45.3338552,
+									lon: 170.8195297,
+									source: "overture:nz/countrywide",
+									release: "2026-11-18.0",
+								},
+							},
+						}
+					: child
+			)
+
+		const resolver: Resolver = {
+			countriesForName: vi.fn((name) => (name === "Hampden" ? ["US", "CA", "AU", "NZ", "GB"] : [])),
+			resolveTree: vi.fn(async (tree: AddressTree, opts?: ResolveOpts) => {
+				seen.push({ ...opts })
+				const countryCode = opts?.defaultCountry?.country ?? "US"
+
+				return {
+					...tree,
+					roots: tree.roots.map((root) => ({
+						...root,
+						lat: countryCode === "NZ" ? -45.3338552 : 44.760824,
+						lon: countryCode === "NZ" ? 170.8195297 : -68.831697,
+						metadata: {
+							resolver_country: countryCode,
+						},
+						children: stampStreetHit(root.children, opts?.addressPoints === nzLookup),
+					})),
+				}
+			}),
+			artifactCoverage: null,
+		}
+
+		const result = await geocodeAddress(parsed.raw, {
+			classifier: fakeClassifier(parsed),
+			resolver,
+			placeCountry: "none",
+			nationalDatabases: (c) =>
+				c === "nz"
+					? { addressPoints: nzLookup }
+					: c === "au"
+						? { addressPoints: auLookup }
+						: c === "ca"
+							? { addressPoints: caLookup }
+							: {},
+		})
+
+		const finalPass = seen.at(-1)
+
+		expect(seen).toHaveLength(2)
+		expect(finalPass?.addressPoints).toBe(nzLookup)
+		expect(finalPass?.defaultCountry?.country).toBe("NZ")
+		expect(finalPass?.hardCountry).toBe("NZ")
+		expect(result.lat).toBeCloseTo(-45.3338552, 5)
+		expect(result.lon).toBeCloseTo(170.8195297, 5)
+		expect(result.resolution_tier).toBe("address_point")
+	})
+
+	test("corroborates locality rooftop when primary country only matched street tier or coarse placer pinned hardCountry", async () => {
+		const nzLookup: AddressPointLookup = {
+			find: vi.fn((query) =>
+				query.locality === "Howick" && query.street === "Ridge Road" && query.number === "158A"
+					? {
+							lat: -36.89776,
+							lon: 174.9215,
+							source: "overture:nz/countrywide",
+							release: "2026-11-18.0",
+							localityNorm: "howick",
+							postcode: "2014",
+							streetMatch: "written" as const,
+							numberMatch: "written" as const,
+						}
+					: null
+			),
+		}
+
+		const parsed: AddressTree = {
+			raw: "158A Ridge Road, Howick",
+			roots: [
+				{
+					tag: "locality",
+					value: "Howick",
+					start: 17,
+					end: 23,
+					confidence: 1,
+					children: [
+						{
+							tag: "street",
+							value: "Ridge Road",
+							start: 5,
+							end: 15,
+							confidence: 1,
+							children: [{ tag: "house_number", value: "158A", start: 0, end: 4, confidence: 1, children: [] }],
+						},
+					],
+				},
+			],
+		}
+
+		const seen: ResolveOpts[] = []
+
+		const stampHowickStreet = (
+			children: AddressTree["roots"][number]["children"],
+			countryCode: string,
+			matched: boolean
+		): AddressTree["roots"][number]["children"] =>
+			children.map((child) =>
+				child.tag === "street"
+					? {
+							...child,
+							lat: countryCode === "NZ" ? -36.89776 : -29.4851,
+							lon: countryCode === "NZ" ? 174.9215 : 30.2218,
+							metadata: {
+								resolution_tier: matched ? "address_point" : "street",
+								...(matched
+									? {
+											address_point: {
+												lat: -36.89776,
+												lon: 174.9215,
+												source: "overture:nz/countrywide",
+												release: "2026-11-18.0",
+											},
+										}
+									: {}),
+							},
+						}
+					: child
+			)
+
+		const resolver: Resolver = {
+			countriesForName: vi.fn(() => ["ZA", "NZ", "AU"]),
+			resolveTree: vi.fn(async (tree: AddressTree, opts?: ResolveOpts) => {
+				seen.push({ ...opts })
+				const countryCode = opts?.defaultCountry?.country ?? "ZA"
+
+				return {
+					...tree,
+					roots: tree.roots.map((root) => ({
+						...root,
+						lat: countryCode === "NZ" ? -36.89776 : -29.4851,
+						lon: countryCode === "NZ" ? 174.9215 : 30.2218,
+						metadata: {
+							resolver_country: countryCode,
+						},
+						children: stampHowickStreet(root.children, countryCode, opts?.addressPoints === nzLookup),
+					})),
+				}
+			}),
+			artifactCoverage: null,
+		}
+
+		const result = await geocodeAddress(parsed.raw, {
+			classifier: fakeClassifier(parsed),
+			resolver,
+			placeCountry: () => ({ country: "AU", confidence: 0.99, posterior: { AU: 0.99 } }),
+			hardCountrySafelist: new Set(["AU"]),
+			nationalDatabases: (c) =>
+				c === "nz" ? { addressPoints: nzLookup } : c === "au" ? { addressPoints: sentinel() } : {},
+		})
+
+		expect(seen.at(-1)?.hardCountry).toBe("NZ")
+		expect(seen.at(-1)?.anchorPosterior).toBeUndefined()
+		expect(result.lat).toBeCloseTo(-36.89776, 5)
+		expect(result.resolution_tier).toBe("address_point")
+	})
+
+	test("keeps genuine US namesake addresses when the resolved US state DB matches, when interpolated, or when foreign DBs miss", async () => {
+		const sharedHit = {
+			lat: -45.33,
+			lon: 170.82,
+			source: "overture:nz/countrywide",
+			release: "2026",
+			localityNorm: "hampden",
+			postcode: null,
+			streetMatch: "written" as const,
+			numberMatch: "written" as const,
+		}
+
+		const usMeLookup: AddressPointLookup = {
+			find: vi.fn((query) =>
+				query.locality === "Hampden" && query.street === "Main Street" && query.number === "10"
+					? {
+							...sharedHit,
+							lat: 44.744,
+							lon: -68.837,
+							source: "overture:us-me",
+						}
+					: null
+			),
+		}
+
+		const nzLookup: AddressPointLookup = { find: vi.fn(() => sharedHit) }
+
+		const parsed: AddressTree = {
+			raw: "10 Main Street, Hampden",
+			roots: [
+				{
+					tag: "locality",
+					value: "Hampden",
+					start: 16,
+					end: 23,
+					confidence: 1,
+					children: [
+						{
+							tag: "street",
+							value: "Main Street",
+							start: 3,
+							end: 14,
+							confidence: 1,
+							children: [{ tag: "house_number", value: "10", start: 0, end: 2, confidence: 1, children: [] }],
+						},
+					],
+				},
+			],
+		}
+
+		const seenUSProtected: ResolveOpts[] = []
+
+		const usResolver: Resolver = {
+			countriesForName: vi.fn(() => ["US", "NZ"]),
+			resolveTree: vi.fn(async (tree: AddressTree, opts?: ResolveOpts) => {
+				seenUSProtected.push({ ...opts })
+
+				return {
+					...tree,
+					roots: tree.roots.map((root) => ({
+						...root,
+						lat: 44.760824,
+						lon: -68.831697,
+						metadata: {
+							resolver_country: "US",
+							resolution_tier: "admin",
+							ancestors: [
+								{ id: 85_688_769, placetype: "region", name: "Maine" },
+								{ id: 85_633_793, placetype: "country", name: "United States" },
+							],
+						},
+					})),
+				}
+			}),
+			artifactCoverage: null,
+		}
+
+		const usResult = await geocodeAddress(parsed.raw, {
+			classifier: fakeClassifier(parsed),
+			resolver: usResolver,
+			placeCountry: "none",
+			databases: (subdivision) => (subdivision === "US-ME" ? { addressPoints: usMeLookup } : {}),
+			nationalDatabases: (c) => (c === "nz" ? { addressPoints: nzLookup } : {}),
+		})
+
+		expect(seenUSProtected).toHaveLength(1)
+		expect(usMeLookup.find).toHaveBeenCalled()
+		expect(nzLookup.find).not.toHaveBeenCalled()
+		expect(usResult.lat).toBeCloseTo(44.760824, 5)
+
+		// Interpolated hit in the active US country also suppresses cross-country corroboration.
+		const nzInterpLookup: AddressPointLookup = { find: vi.fn(() => sharedHit) }
+		const seenInterp: ResolveOpts[] = []
+
+		const interpResolver: Resolver = {
+			countriesForName: vi.fn(() => ["US", "NZ"]),
+			resolveTree: vi.fn(async (tree: AddressTree, opts?: ResolveOpts) => {
+				seenInterp.push({ ...opts })
+
+				return {
+					...tree,
+					roots: tree.roots.map((root) => ({
+						...root,
+						lat: 44.75,
+						lon: -68.84,
+						metadata: { resolver_country: "US", resolution_tier: "interpolated" },
+					})),
+				}
+			}),
+			artifactCoverage: null,
+		}
+
+		await geocodeAddress(parsed.raw, {
+			classifier: fakeClassifier(parsed),
+			resolver: interpResolver,
+			placeCountry: "none",
+			nationalDatabases: (c) => (c === "nz" ? { addressPoints: nzInterpLookup } : {}),
+		})
+
+		expect(seenInterp).toHaveLength(1)
+		expect(nzInterpLookup.find).not.toHaveBeenCalled()
+	})
+
+	test("abstains from locality-rooftop corroboration on ambiguity, caller scope, fuzzy/base hits, or resolved region", async () => {
+		const exactHit = {
+			lat: -45.33,
+			lon: 170.82,
+			source: "s",
+			release: "r",
+			localityNorm: "hampden",
+			postcode: null,
+			streetMatch: "written" as const,
+			numberMatch: "written" as const,
+		}
+
+		const parsed: AddressTree = {
+			raw: "13 Worcester Street, Hampden",
+			roots: [
+				{
+					tag: "locality",
+					value: "Hampden",
+					start: 21,
+					end: 28,
+					confidence: 1,
+					children: [
+						{
+							tag: "street",
+							value: "Worcester Street",
+							start: 3,
+							end: 19,
+							confidence: 1,
+							children: [{ tag: "house_number", value: "13", start: 0, end: 2, confidence: 1, children: [] }],
+						},
+					],
+				},
+			],
+		}
+
+		const makeResolver = (extraMeta: Record<string, unknown> = {}) => {
+			const seen: ResolveOpts[] = []
+
+			const resolver: Resolver = {
+				countriesForName: vi.fn(() => ["US", "NZ", "CA"]),
+				resolveTree: vi.fn(async (tree: AddressTree, opts?: ResolveOpts) => {
+					seen.push({ ...opts })
+
+					return {
+						...tree,
+						roots: tree.roots.map((root) => ({
+							...root,
+							lat: 44.76,
+							lon: -68.83,
+							metadata: { resolver_country: "US", resolution_tier: "admin", ...extraMeta },
+						})),
+					}
+				}),
+				artifactCoverage: null,
+			}
+
+			return { resolver, seen }
+		}
+
+		// Two countries match -> abstain.
+		const ambiguous = makeResolver()
+
+		await geocodeAddress(parsed.raw, {
+			classifier: fakeClassifier(parsed),
+			resolver: ambiguous.resolver,
+			placeCountry: "none",
+			nationalDatabases: (c) => (c === "nz" || c === "ca" ? { addressPoints: { find: vi.fn(() => exactHit) } } : {}),
+		})
+
+		expect(ambiguous.seen).toHaveLength(1)
+
+		// Caller-pinned defaultCountry -> abstain.
+		const pinned = makeResolver()
+
+		await geocodeAddress(parsed.raw, {
+			classifier: fakeClassifier(parsed),
+			resolver: pinned.resolver,
+			placeCountry: "none",
+			defaultCountry: { country: "US", source: "caller" },
+			nationalDatabases: (c) => (c === "nz" ? { addressPoints: { find: vi.fn(() => exactHit) } } : {}),
+		})
+
+		expect(pinned.seen).toHaveLength(1)
+
+		// Fuzzy street match or base-only house number match -> abstain.
+		const fuzzy = makeResolver()
+
+		await geocodeAddress(parsed.raw, {
+			classifier: fakeClassifier(parsed),
+			resolver: fuzzy.resolver,
+			placeCountry: "none",
+			nationalDatabases: (c) =>
+				c === "nz"
+					? { addressPoints: { find: vi.fn(() => ({ ...exactHit, streetMatch: "fuzzy-edit1" as const })) } }
+					: {},
+		})
+
+		expect(fuzzy.seen).toHaveLength(1)
+
+		const baseNumber = makeResolver()
+
+		await geocodeAddress(parsed.raw, {
+			classifier: fakeClassifier(parsed),
+			resolver: baseNumber.resolver,
+			placeCountry: "none",
+			nationalDatabases: (c) =>
+				c === "nz" ? { addressPoints: { find: vi.fn(() => ({ ...exactHit, numberMatch: "base" as const })) } } : {},
+		})
+
+		expect(baseNumber.seen).toHaveLength(1)
+	})
+
 	test("resolves a street centroid in one pass when the coarse placer guesses a different country", async () => {
 		const seen: ResolveOpts[] = []
 

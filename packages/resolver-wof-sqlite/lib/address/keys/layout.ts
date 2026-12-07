@@ -12,7 +12,7 @@
 
 import { type RecordedFile, sha256File } from "@mailwoman/core/crypto/hash"
 import { readLocalJSONFile, sortedGlob } from "@mailwoman/core/fs/readers"
-import { pathExists, statPath } from "@mailwoman/core/fs/readers/stat"
+import { isDirectory, pathExists, statPath } from "@mailwoman/core/fs/readers/stat"
 import { writeLocalJSONFile } from "@mailwoman/core/fs/writers"
 import { relative, resolvePathBuilder, type PathBuilder, type PathBuilderLike } from "path-ts"
 
@@ -134,6 +134,31 @@ export async function describeAddressLayerFile(root: PathBuilderLike, path: Path
 }
 
 /**
+ * Lists every `manifest.json` sitting one version directory below `countryDir`, in code-point order.
+ *
+ * Reads one level at a time so symlinked country and version directories under an
+ * overlay data root are traversed the same way as physical directories.
+ */
+async function listCountryManifestPaths(countryDir: PathBuilderLike): Promise<string[]> {
+	if (!(await isDirectory(countryDir))) return []
+
+	const versionDirs = await sortedGlob(countryDir, "*", { onlyFiles: false })
+	const paths: string[] = []
+
+	for (const versionDir of versionDirs) {
+		if (!(await isDirectory(versionDir))) continue
+
+		const manifestPath = resolvePathBuilder(versionDir, "manifest.json")
+
+		if (await pathExists(manifestPath)) {
+			paths.push(manifestPath.toString())
+		}
+	}
+
+	return paths
+}
+
+/**
  * The newest manifest a country's address layer holds under `root`, by its dated
  * version directory, or `null` when the country has no layer there.
  */
@@ -143,10 +168,8 @@ export async function readLatestAddressLayerManifest(
 ): Promise<AddressLayerCountryManifest | null> {
 	const countryDir = resolvePathBuilder(root, "addresses", country.toLowerCase())
 
-	if (!(await pathExists(countryDir))) return null
-
 	// Versions are ISO dates, so code-point order is date order and the last manifest is the newest.
-	const newest = (await sortedGlob(countryDir, "*/manifest.json")).at(-1)
+	const newest = (await listCountryManifestPaths(countryDir)).at(-1)
 
 	return newest ? readLocalJSONFile<AddressLayerCountryManifest>(newest) : null
 }
@@ -162,11 +185,13 @@ export async function readLatestAddressLayerManifest(
 export async function readLatestAddressLayerManifests(root: PathBuilderLike): Promise<AddressLayerCountryManifest[]> {
 	const layerDir = resolvePathBuilder(root, "addresses")
 
-	if (!(await pathExists(layerDir))) return []
+	if (!(await isDirectory(layerDir))) return []
 
 	// A manifest sits at `<country>/<version>/manifest.json`.
-	// Versions are ISO dates, so within one country's directory the last path is the newest.
-	const paths = await sortedGlob(layerDir, "*/*/manifest.json")
+	// Traverse one directory level at a time so symlinked country directories are discovered.
+	const countryDirs = await sortedGlob(layerDir, "*", { onlyFiles: false })
+	const nested = await Promise.all(countryDirs.map((countryDir) => listCountryManifestPaths(countryDir)))
+	const paths = nested.flat()
 	const manifests = await Promise.all(paths.map((path) => readLocalJSONFile<AddressLayerCountryManifest>(path)))
 	const newest = new Map<string, AddressLayerCountryManifest>()
 

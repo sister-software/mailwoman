@@ -14,6 +14,7 @@ import {
 	canonicalStreetKey,
 	findFuzzyEdit1Streets,
 	FUZZY_SCOPE_ROW_LIMIT,
+	hasTrailingParentheticalDisambiguator,
 	MIN_FUZZY_CORE_LENGTH,
 } from "#labels/street/canonical"
 import { type StreetKey, streetKeyRulesOf, type StreetLocale } from "#labels/street/normalize"
@@ -50,6 +51,8 @@ export function postcodesAgree(stored: string, queried: string, locale: StreetLo
 	return postcodeScopeKey(stored, locale) === postcodeScopeKey(queried, locale)
 }
 
+const PARENTHETICAL_ALIAS_LIMIT = 16
+
 /**
  * Prepared statements over `street_scope_index`, opened once when the table exists.
  */
@@ -57,6 +60,10 @@ export interface StreetScopeIndexQueries {
 	byCanon: PreparedAll<
 		[scopeKind: "postcode" | "locality", scope: string, streetCanon: string],
 		{ street_norm: StreetKey }
+	>
+	byCanonPrefix: PreparedAll<
+		[scopeKind: "postcode" | "locality", scope: string, lowerCanon: string, upperCanon: string],
+		{ street_canon: string; street_norm: StreetKey }
 	>
 	byScope: PreparedAll<
 		[scopeKind: "postcode" | "locality", scope: string],
@@ -75,6 +82,10 @@ export function prepareStreetScopeIndexQueries<DB>(db: DatabaseClient<DB>): Stre
 		byCanon: prepareAll(
 			db,
 			"SELECT street_norm FROM street_scope_index WHERE scope_kind = ? AND scope = ? AND street_canon = ?"
+		),
+		byCanonPrefix: prepareAll(
+			db,
+			`SELECT street_canon, street_norm FROM street_scope_index WHERE scope_kind = ? AND scope = ? AND street_canon >= ? AND street_canon < ? LIMIT ${PARENTHETICAL_ALIAS_LIMIT}`
 		),
 		byScope: prepareAll(
 			db,
@@ -129,11 +140,24 @@ export function searchStreetScopeIndex<Hit>(params: {
 	if (!scopes.length) return null
 
 	// Step 2: canonical-alias via one B-tree seek per scope.
+	// On a miss, run a bounded prefix range seek for registers with a trailing parenthetical disambiguator.
 	for (const { kind, scope } of scopes) {
 		const aliasRows = queries.byCanon(kind, scope, canon.key)
 
 		for (const { street_norm: streetNorm } of aliasRows) {
 			if (tried.has(streetNorm)) continue
+
+			const hit = probeInScope(kind, streetNorm)
+
+			if (hit) {
+				return { hit, matchedStreet: streetNorm, streetMatch: "canonical-alias" }
+			}
+		}
+
+		const parentheticalRows = queries.byCanonPrefix(kind, scope, `${canon.key} (`, `${canon.key} )`)
+
+		for (const { street_canon: streetCanon, street_norm: streetNorm } of parentheticalRows) {
+			if (tried.has(streetNorm) || !hasTrailingParentheticalDisambiguator(streetCanon, canon.key)) continue
 
 			const hit = probeInScope(kind, streetNorm)
 

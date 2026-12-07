@@ -11,6 +11,7 @@
  *   so they keep its identifiers `token-classify` and `resolve`.
  */
 
+import { matchSubdivisionIn } from "@mailwoman/codex/country/subdivision"
 import { placetypeMapForCountry } from "@mailwoman/codex/labels/placetype-map"
 import { collectNodes, walkNodes, type AddressNode, type AddressTree } from "@mailwoman/core/decoder"
 import type { SourceCorroboration } from "@mailwoman/core/geocode"
@@ -25,7 +26,9 @@ import {
 	treeRewriteStage,
 } from "@mailwoman/core/pipeline"
 import {
+	type AddressPointHit,
 	type AddressPointLookup,
+	type Ancestor,
 	type DefaultCountry,
 	type InterpolationLookup,
 	type RegionDatabases,
@@ -45,6 +48,7 @@ import { repairPostcodeContradiction } from "#geocode/rewrites/postcode-repair"
 import { repairStrandedAffix } from "#geocode/rewrites/stranded-affix-repair"
 import { recognizeUSRegions } from "#geocode/rewrites/us/region-recognition"
 import { type CountryScopeDecision, type CountryScopeEvidence, decideCountryScope } from "#geocode/scope/inferred"
+import { corroborateLocalityByStreet } from "#geocode/scope/street-locality"
 import { postcodeCountryScopeOf, resolvedCountryOf, treePostcodeValue } from "#geocode/tree-reads"
 
 /**
@@ -241,6 +245,12 @@ export interface RooftopResolveInputs {
 	regionAddressPoints: AddressPointLookup | null
 
 	/**
+	 * Optional region database lookup keyed by ISO 3166-1 country code for whole-country keyed address
+	 * layers or by ISO 3166-2 subdivision code (such as `US-ME`) before cross-country corroboration.
+	 */
+	regionDatabases?: (region: string | null) => RegionDatabases
+
+	/**
 	 * The countries the street tier already reads, lowercase.
 	 */
 	streetHints: readonly string[]
@@ -295,12 +305,54 @@ function hasResolvedAddressPointStreetCentroid(tree: AddressTree): boolean {
 	return false
 }
 
+function hasResolvedFallbackStreetCentroid(tree: AddressTree): boolean {
+	for (const node of walkNodes(tree.roots)) {
+		if (node.metadata?.["resolution_tier"] === "street" && node.metadata?.["street_centroid_from_fallback"] === true) {
+			return true
+		}
+	}
+
+	return false
+}
+
 function assembledStreetSurface(streetNode: AddressNode): string {
 	const parts = collectNodes([streetNode], (node) => STREET_COMPONENT_TAGS.has(node.tag) && node.value.trim().length)
 
 	parts.sort((a, b) => a.start - b.start)
 
 	return parts.map((node) => node.value.trim()).join(" ")
+}
+
+function canCorroborateCountryAcrossBorders(tree: AddressTree, resolved: AddressTree, opts: ResolveOpts): boolean {
+	// A caller scope or a hard inferred country-scope pass stays inside its country.
+	// On a miss under a hard inferred scope, the outer retry withdraws the scope and runs unscoped.
+	if (
+		opts.defaultCountry &&
+		(opts.defaultCountry.source === "caller" || opts.defaultCountry.strength !== ScopeStrength.Soft)
+	) {
+		return false
+	}
+
+	// Defer to `inferredScopeYieldsOnMiss` when a hard inferred scope found zero coordinates,
+	// so the outer retry withholds the inferred scope and records `no_match_in_country` before
+	// cross-country rooftop corroboration probes other national registers on the unscoped pass.
+	if (
+		opts.defaultCountry?.source === "inferred" &&
+		opts.defaultCountry.strength !== ScopeStrength.Soft &&
+		!hasResolvedCoordinate(resolved)
+	) {
+		return false
+	}
+
+	for (const node of walkNodes(tree.roots)) {
+		if (node.tag === "country" && node.value.trim()) return false
+	}
+
+	for (const node of walkNodes(resolved.roots)) {
+		if (node.tag === "region" && node.lat != null) return false
+	}
+
+	return true
 }
 
 /**
@@ -317,33 +369,7 @@ async function corroborateCountryByPostcodeRooftop(
 	opts: ResolveOpts,
 	nationalDatabases: (country: string) => RegionDatabases
 ): Promise<{ country: string; lookup: AddressPointLookup } | null> {
-	// A caller scope or a hard inferred country-scope pass stays inside its country.
-	// On a miss under a hard inferred scope, the outer retry withdraws the scope and runs unscoped.
-	if (
-		opts.defaultCountry &&
-		(opts.defaultCountry.source === "caller" || opts.defaultCountry.strength !== ScopeStrength.Soft)
-	) {
-		return null
-	}
-
-	// Defer to `inferredScopeYieldsOnMiss` when a hard inferred scope found zero coordinates,
-	// so the outer retry withholds the inferred scope and records `no_match_in_country` before
-	// cross-country rooftop corroboration probes other national registers on the unscoped pass.
-	if (
-		opts.defaultCountry?.source === "inferred" &&
-		opts.defaultCountry.strength !== ScopeStrength.Soft &&
-		!hasResolvedCoordinate(resolved)
-	) {
-		return null
-	}
-
-	for (const node of walkNodes(tree.roots)) {
-		if (node.tag === "country" && node.value.trim()) return null
-	}
-
-	for (const node of walkNodes(resolved.roots)) {
-		if (node.tag === "region" && node.lat != null) return null
-	}
+	if (!canCorroborateCountryAcrossBorders(tree, resolved, opts)) return null
 
 	const postcode = treePostcodeValue(tree)?.trim()
 
@@ -385,6 +411,174 @@ async function corroborateCountryByPostcodeRooftop(
 	return matches.length === 1 ? matches[0]! : null
 }
 
+function isExactCorroborationHit(hit: AddressPointHit | null): boolean {
+	if (!hit) return false
+
+	if (hit.streetMatch === "fuzzy-edit1") return false
+
+	if (hit.numberMatch === "base") return false
+
+	return true
+}
+
+function treeLocalityValues(tree: AddressTree): string[] {
+	const seen = new Set<string>()
+	const values: string[] = []
+
+	for (const tag of ["locality", "dependent_locality"] as const) {
+		for (const node of walkNodes(tree.roots)) {
+			if (node.tag !== tag) continue
+
+			const value = node.value.trim()
+
+			if (!value) continue
+
+			const key = value.toLowerCase()
+
+			if (!seen.has(key)) {
+				seen.add(key)
+				values.push(value)
+			}
+		}
+
+		if (values.length) break
+	}
+
+	return values
+}
+
+function resolvedAncestorSubdivision(resolved: AddressTree, activeCountry: string): string | null {
+	for (const node of walkNodes(resolved.roots)) {
+		if (node.tag !== "locality" && node.tag !== "dependent_locality") continue
+
+		const ancestors = node.metadata?.["ancestors"]
+
+		if (!Array.isArray(ancestors)) continue
+
+		for (const ancestor of ancestors as Ancestor[]) {
+			if (ancestor.placetype !== "region" || !ancestor.name) continue
+
+			const match = matchSubdivisionIn(activeCountry, ancestor.name.trim())
+
+			if (match) return `${match.country}-${match.code}`
+		}
+	}
+
+	return null
+}
+
+/**
+ * Probes installed national and OSM address-point databases across namesake countries.
+ *
+ * Runs when a hintless, postcode-less numbered street address missed its rooftop.
+ * Returns a country when the active country's region database holds no exact hit
+ * and one other country holds an exact `(locality, street, number)` hit.
+ */
+async function corroborateCountryByLocalityRooftop(
+	tree: AddressTree,
+	resolved: AddressTree,
+	opts: ResolveOpts,
+	activeCountry: string | null,
+	inputs: Pick<RooftopResolveInputs, "resolver" | "regionDatabases" | "nationalDatabases" | "osmDatabases">
+): Promise<{ country: string; lookup: AddressPointLookup } | null> {
+	if (!canCorroborateCountryAcrossBorders(tree, resolved, opts)) return null
+
+	// Queries with a postcode stay under `corroborateCountryByPostcodeRooftop` so a written postcode is never ignored.
+	if (treePostcodeValue(tree)?.trim()) return null
+
+	const pairs = streetNumberPairs(tree.roots)
+
+	if (!pairs.length) return null
+
+	const localities = treeLocalityValues(tree)
+
+	if (!localities.length) return null
+
+	// Check the active country's region database before probing foreign countries.
+	// A state database isn't preloaded when the query omits its region.
+	if (activeCountry && inputs.regionDatabases) {
+		const activeSubdivision = resolvedAncestorSubdivision(resolved, activeCountry)
+		const activeRegionLookup = activeSubdivision ? inputs.regionDatabases(activeSubdivision)?.addressPoints : null
+
+		if (activeRegionLookup) {
+			for (const locality of localities) {
+				for (const pair of pairs) {
+					const hit = await activeRegionLookup.find({
+						street: assembledStreetSurface(pair.street),
+						number: pair.houseNumber.value,
+						postcode: null,
+						locality,
+						bbox: null,
+					})
+
+					if (isExactCorroborationHit(hit)) return null
+				}
+			}
+		}
+	}
+
+	const candidateCountries = new Set<string>()
+
+	for (const locality of localities) {
+		if (inputs.resolver.countriesForName) {
+			for (const country of inputs.resolver.countriesForName(locality)) {
+				candidateCountries.add(country.toUpperCase())
+			}
+		} else if (inputs.resolver.findPlace) {
+			const places = await inputs.resolver.findPlace({ text: locality, limit: 30, exactOnly: true }).catch(() => [])
+
+			for (const place of places) {
+				if (place.country) {
+					candidateCountries.add(place.country.toUpperCase())
+				}
+			}
+		}
+	}
+
+	if (activeCountry) {
+		candidateCountries.delete(activeCountry.toUpperCase())
+	}
+
+	if (!candidateCountries.size) return null
+
+	const matches: Array<{ country: string; lookup: AddressPointLookup }> = []
+
+	for (const country of candidateCountries) {
+		const slug = country.toLowerCase()
+
+		const lookup = inputs.nationalDatabases?.(slug)?.addressPoints ?? inputs.osmDatabases?.(slug)?.addressPoints ?? null
+
+		if (!lookup) continue
+
+		let matchedCountry = false
+
+		for (const locality of localities) {
+			for (const pair of pairs) {
+				const hit = await lookup.find({
+					street: assembledStreetSurface(pair.street),
+					number: pair.houseNumber.value,
+					postcode: null,
+					locality,
+					bbox: null,
+				})
+
+				if (isExactCorroborationHit(hit)) {
+					matches.push({ country, lookup })
+					matchedCountry = true
+
+					break
+				}
+			}
+
+			if (matchedCountry) break
+		}
+
+		if (matches.length > 1) return null
+	}
+
+	return matches.length === 1 ? matches[0]! : null
+}
+
 /**
  * The stage that picks the address-point source, resolves the tree, and resolves it once more
  * when the first resolve placed the address in a country other than the one the sources were picked for.
@@ -412,22 +606,30 @@ export function rooftopResolveStage(
 		country: string | null,
 		homeRegionLookup: AddressPointLookup | null = null
 	): { lookup: AddressPointLookup; source: AddressPointSource } | null => {
+		const slug = country?.toLowerCase() ?? null
+
+		const countryRegionLookup =
+			!homeRegionLookup && slug && (regionCountry === null || regionCountry === slug)
+				? (inputs.regionDatabases?.(slug.toUpperCase())?.addressPoints ?? null)
+				: null
+
 		if (!dualSource) {
 			if (homeRegionLookup) return { lookup: homeRegionLookup, source: "region" }
 
-			if (!country) return null
-			const slug = country.toLowerCase()
+			if (!slug) return null
 			const national = inputs.nationalDatabases?.(slug)?.addressPoints
 
 			if (national) return { lookup: national, source: "national" }
+
+			if (countryRegionLookup) return { lookup: countryRegionLookup, source: "region" }
 
 			const osm = inputs.osmDatabases?.(slug)?.addressPoints
 
 			return osm ? { lookup: osm, source: "osm" } : null
 		}
 
-		const slug = country?.toLowerCase() ?? null
-		const registerLookup = homeRegionLookup ?? (slug ? (inputs.nationalDatabases?.(slug)?.addressPoints ?? null) : null)
+		const nationalLookup = slug ? (inputs.nationalDatabases?.(slug)?.addressPoints ?? null) : null
+		const registerLookup = homeRegionLookup ?? nationalLookup ?? countryRegionLookup
 		const osmLookup = slug ? (inputs.osmDatabases?.(slug)?.addressPoints ?? null) : null
 
 		if (!registerLookup && !osmLookup) return null
@@ -444,9 +646,11 @@ export function rooftopResolveStage(
 				? "osm"
 				: homeRegionLookup
 					? "region"
-					: registerLookup
+					: nationalLookup
 						? "national"
-						: "osm"
+						: countryRegionLookup
+							? "region"
+							: "osm"
 
 		return { lookup, source }
 	}
@@ -489,7 +693,9 @@ export function rooftopResolveStage(
 				const foreignAddressPointStreetHit =
 					addressPoints != null &&
 					(hasResolvedAddressPointStreetCentroid(resolved) ||
-						(opts.streetCentroids == null && hasResolvedTier(resolved, "street")))
+						(opts.streetCentroids == null &&
+							opts.fallbackStreetCentroids == null &&
+							hasResolvedTier(resolved, "street")))
 
 				const foreignAddressPointHit =
 					addressPoints != null && (hasResolvedAddressPoint(resolved) || foreignAddressPointStreetHit)
@@ -497,7 +703,9 @@ export function rooftopResolveStage(
 				if (
 					scoped &&
 					(hasStreetNumber ||
-						((!hasResolvedTier(resolved, "street") || foreignAddressPointStreetHit) &&
+						((!hasResolvedTier(resolved, "street") ||
+							foreignAddressPointStreetHit ||
+							hasResolvedFallbackStreetCentroid(resolved)) &&
 							scoped.lookup.findStreetCentroid != null))
 				) {
 					opts.addressPoints = scoped.lookup
@@ -550,7 +758,10 @@ export function rooftopResolveStage(
 
 				// The street tier checks resolved countries ahead of pre-resolve hints on pass one.
 				// A hint update without another input change skips a second resolve.
-				if (opts.streetCentroids && !streetHints.includes(scopeCountry.toLowerCase())) {
+				if (
+					(opts.streetCentroids || opts.fallbackStreetCentroids) &&
+					!streetHints.includes(scopeCountry.toLowerCase())
+				) {
 					opts.streetCountryHints = [scopeCountry.toLowerCase(), ...streetHints]
 				}
 
@@ -560,11 +771,18 @@ export function rooftopResolveStage(
 				}
 			}
 
-			// When a numbered postcode address still missed its rooftop, check whether a single country
-			// whose postal syntax accepts the postcode holds that exact (postcode, street, number) point.
-			if (!hasResolvedAddressPoint(resolved) && inputs.nationalDatabases) {
-				const corroborated = await corroborateCountryByPostcodeRooftop(tree, resolved, opts, inputs.nationalDatabases)
+			// Probe other countries when a numbered address missed rooftops and interpolation.
+			if (
+				!hasResolvedAddressPoint(resolved) &&
+				!hasResolvedTier(resolved, "interpolated") &&
+				(inputs.nationalDatabases || inputs.osmDatabases)
+			) {
 				const activeCountry = (resolvedCountryOf(resolved) ?? postcodeCountryScopeOf(resolved))?.toUpperCase() ?? null
+
+				const corroborated =
+					(inputs.nationalDatabases
+						? await corroborateCountryByPostcodeRooftop(tree, resolved, opts, inputs.nationalDatabases)
+						: null) ?? (await corroborateCountryByLocalityRooftop(tree, resolved, opts, activeCountry, inputs))
 
 				if (corroborated && corroborated.country !== activeCountry) {
 					const changed: NonNullable<RooftopSelectionRecord["second"]>["changed"] = ["address-points"]
@@ -592,13 +810,38 @@ export function rooftopResolveStage(
 						changed.push("placetype-map")
 					}
 
-					if (opts.streetCentroids && !streetHints.includes(corroborated.country.toLowerCase())) {
+					if (
+						(opts.streetCentroids || opts.fallbackStreetCentroids) &&
+						!streetHints.includes(corroborated.country.toLowerCase())
+					) {
 						opts.streetCountryHints = [corroborated.country.toLowerCase(), ...streetHints]
 						changed.push("street-country-hints")
 					}
 
 					resolved = await runStage(resolveStage, tree, context)
 					second = { country: corroborated.country, source: scoped?.source ?? "national", changed }
+				}
+			}
+
+			// Probe same-name localities and displaced regional address-point keys when a street
+			// address without a postcode still fell back to the admin tier or missed.
+			if (!hasResolvedAddressPoint(resolved)) {
+				const corroborated = await corroborateLocalityByStreet({
+					tree,
+					resolved,
+					opts,
+					resolver,
+					rooftopFor,
+					regionAddressPoints,
+					regionCountry,
+				})
+
+				if (corroborated) {
+					second = {
+						country: corroborated.country,
+						source: (corroborated.source as AddressPointSource | null) ?? second?.source ?? null,
+						changed: ["address-points"],
+					}
 				}
 			}
 

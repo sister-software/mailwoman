@@ -5,6 +5,7 @@
 
 pub mod boundaries;
 pub mod buildings;
+pub mod districts;
 pub mod earth;
 pub mod facilities;
 pub mod infrastructure;

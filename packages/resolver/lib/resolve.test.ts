@@ -1765,3 +1765,273 @@ describe("French overseas DOM-TOM country scoping with written France", () => {
 		expect(out.roots[0]!.children[1]!.metadata?.["resolver_country"]).toBe("US")
 	})
 })
+
+describe("multilingual and worldwide recovery passes (#3779)", () => {
+	test("recovers an unresolved subregion beside a resolved country as a locality (Manukau City, New Zealand)", async () => {
+		const nz: ResolvedPlace = {
+			...EMPTY_PLACE_FIELDS,
+			id: 85_633_345,
+			name: "New Zealand",
+			placetype: "country",
+			country: "NZ",
+			lat: -45.175,
+			lon: 169.233,
+			score: 6.69,
+			exactMatch: true,
+		}
+
+		const manukau: ResolvedPlace = {
+			...EMPTY_PLACE_FIELDS,
+			id: 1_125_983_815,
+			name: "Manukau City",
+			placetype: "locality",
+			country: "NZ",
+			lat: -36.9928,
+			lon: 174.8799,
+			population: 362_000,
+			score: 5.56,
+			exactMatch: true,
+		}
+
+		const resolver = createWOFResolver(new FakeResolverBackend([nz, manukau]))
+
+		const input = tree("Manukau City, New Zealand", [
+			node("country", "New Zealand", 14, 25, [node("subregion", "Manukau City", 0, 12)]),
+		])
+
+		const out = await resolver.resolveTree(input)
+		const child = out.roots[0]!.children[0]!
+
+		expect(child.tag).toBe("locality")
+		expect(child.placeID).toBe("wof:1125983815")
+		expect(child.lat).toBeCloseTo(-36.9928, 4)
+	})
+
+	test("recovers an unresolved subregion beside a resolved region and country as a sub-locality (Ifo Junction, Ogun State, Nigeria)", async () => {
+		const nigeria: ResolvedPlace = {
+			...EMPTY_PLACE_FIELDS,
+			id: 85_632_735,
+			name: "Nigeria",
+			placetype: "country",
+			country: "NG",
+			lat: 9.4,
+			lon: 7.6,
+			score: 8.3,
+			exactMatch: true,
+		}
+
+		const ogun: ResolvedPlace = {
+			...EMPTY_PLACE_FIELDS,
+			id: 85_675_353,
+			name: "Ogun State",
+			placetype: "region",
+			country: "NG",
+			lat: 6.9716,
+			lon: 3.4634,
+			bbox: { minLat: 6.3, maxLat: 7.9, minLon: 2.6, maxLon: 4.6 },
+			score: 6.57,
+			exactMatch: true,
+		}
+
+		const ifo: ResolvedPlace = {
+			...EMPTY_PLACE_FIELDS,
+			id: 1_796_638_487,
+			name: "Ifo Junction",
+			placetype: "neighbourhood",
+			country: "NG",
+			lat: 6.8147,
+			lon: 3.1952,
+			score: 0,
+			exactMatch: true,
+		}
+
+		const resolver = createWOFResolver(new FakeResolverBackend([nigeria, ogun, ifo]))
+
+		const input = tree("Ifo Junction, Ogun State, Nigeria", [
+			node("country", "Nigeria", 26, 33, [
+				node("region", "Ogun State", 14, 24, [node("subregion", "Ifo Junction", 0, 12)]),
+			]),
+		])
+
+		const out = await resolver.resolveTree(input)
+		const leaf = out.roots[0]!.children[0]!.children[0]!
+
+		expect(leaf.tag).toBe("locality")
+		expect(leaf.placeID).toBe("wof:1796638487")
+		expect(leaf.lat).toBeCloseTo(6.8147, 4)
+	})
+
+	test("swaps mis-tagged Japanese city-country pairs (オークランド, ニュージーランド and ミュンヘン, ドイツ)", async () => {
+		const places: ResolvedPlace[] = [
+			{
+				...EMPTY_PLACE_FIELDS,
+				id: 1_309_701_997,
+				name: "ニュージーランド",
+				placetype: "locality",
+				country: "CA",
+				lat: 46.4168,
+				lon: -62.3153,
+				population: null,
+				score: 0,
+				exactMatch: true,
+				nameRole: "foreign-script",
+			},
+			{
+				...EMPTY_PLACE_FIELDS,
+				id: 85_633_345,
+				name: "ニュージーランド",
+				placetype: "country",
+				country: "NZ",
+				lat: -45.175,
+				lon: 169.233,
+				population: 4_917_000,
+				score: 6.69,
+				exactMatch: true,
+			},
+			{
+				...EMPTY_PLACE_FIELDS,
+				id: 101_914_257,
+				name: "オークランド",
+				placetype: "locality",
+				country: "NZ",
+				lat: -36.8485,
+				lon: 174.7633,
+				population: 1_454_300,
+				score: 6.16,
+				exactMatch: true,
+			},
+		]
+
+		const resolver = createWOFResolver(new FakeResolverBackend(places))
+
+		const input = tree("オークランド, ニュージーランド", [
+			node("country", "オークランド", 0, 6),
+			node("locality", "ニュージーランド", 8, 16),
+		])
+
+		const out = await resolver.resolveTree(input)
+		const city = out.roots.find((r) => r.value === "オークランド")!
+		const country = out.roots.find((r) => r.value === "ニュージーランド")!
+
+		expect(city.tag).toBe("locality")
+		expect(city.placeID).toBe("wof:101914257")
+		expect(country.tag).toBe("country")
+		expect(country.placeID).toBe("wof:85633345")
+	})
+
+	test("rescues split space-separated place names whose partial match is foreign-script (בני ברק)", async () => {
+		const places: ResolvedPlace[] = [
+			{
+				...EMPTY_PLACE_FIELDS,
+				id: 421_170_373,
+				name: "בני",
+				placetype: "locality",
+				country: "DO",
+				lat: 18.2805,
+				lon: -70.3298,
+				population: 66_000,
+				score: 4.82,
+				exactMatch: true,
+				nameRole: "foreign-script",
+			},
+			{
+				...EMPTY_PLACE_FIELDS,
+				id: 421_190_661,
+				name: "בני ברק",
+				placetype: "locality",
+				country: "IL",
+				lat: 32.084,
+				lon: 34.8338,
+				population: 144_663,
+				score: 5.16,
+				exactMatch: true,
+				nameRole: null,
+			},
+		]
+
+		const resolver = createWOFResolver(new FakeResolverBackend(places))
+		const input = tree("בני ברק", [node("locality", "בני", 0, 3), node("region", "ברק", 4, 7)])
+
+		const out = await resolver.resolveTree(input)
+
+		expect(out.roots).toHaveLength(1)
+		expect(out.roots[0]!.placeID).toBe("wof:421190661")
+		expect(out.roots[0]!.metadata?.["resolver_country"]).toBe("IL")
+	})
+
+	test("arbitrates whole-input region hits to same-country capitals inside the region extent (ウェリントン) without jumping outside the extent", async () => {
+		const wellingtonRegion: ResolvedPlace = {
+			...EMPTY_PLACE_FIELDS,
+			id: 85_687_233,
+			name: "ウェリントン",
+			placetype: "region",
+			country: "NZ",
+			lat: -41.2814,
+			lon: 175.329,
+			bbox: { minLat: -41.82, maxLat: -40.62, minLon: 174.38, maxLon: 176.57 },
+			population: 471_315,
+			score: 5.67,
+			exactMatch: true,
+		}
+
+		const wellingtonCity: ResolvedPlace = {
+			...EMPTY_PLACE_FIELDS,
+			id: 101_914_285,
+			name: "ウェリントン",
+			placetype: "locality",
+			country: "NZ",
+			lat: -41.285,
+			lon: 174.7762,
+			population: 381_900,
+			score: 5.58,
+			exactMatch: true,
+		}
+
+		const resolver = createWOFResolver(new FakeResolverBackend([wellingtonRegion, wellingtonCity]))
+		const input = tree("ウェリントン", [node("venue", "ウェリントン", 0, 6)])
+
+		const out = await resolver.resolveTree(input, {
+			capitalLevel: (p) => (p.country === "NZ" && p.name === "ウェリントン" ? 2 : 0),
+		})
+
+		expect(out.roots[0]!.placeID).toBe("wof:101914285")
+		expect(out.roots[0]!.lat).toBeCloseTo(-41.285, 3)
+
+		// A duplicate locality sitting outside the region's bounding box doesn't displace the region.
+		const brusselsRegion: ResolvedPlace = {
+			...EMPTY_PLACE_FIELDS,
+			id: 85_681_713,
+			name: "ブリュッセル",
+			placetype: "region",
+			country: "BE",
+			lat: 50.8358,
+			lon: 4.3689,
+			bbox: { minLat: 50.7637, maxLat: 50.9137, minLon: 4.2447, maxLon: 4.4823 },
+			population: 1_228_655,
+			score: 6.09,
+			exactMatch: true,
+		}
+
+		const outsideWaterlooDup: ResolvedPlace = {
+			...EMPTY_PLACE_FIELDS,
+			id: 101_913_247,
+			name: "ブリュッセル",
+			placetype: "locality",
+			country: "BE",
+			lat: 50.7332,
+			lon: 4.4361,
+			population: 1_019_022,
+			score: 6.01,
+			exactMatch: true,
+		}
+
+		const brusselsResolver = createWOFResolver(new FakeResolverBackend([brusselsRegion, outsideWaterlooDup]))
+		const brusselsInput = tree("ブリュッセル", [node("venue", "ブリュッセル", 0, 6)])
+
+		const brusselsOut = await brusselsResolver.resolveTree(brusselsInput, {
+			capitalLevel: (p) => (p.country === "BE" && p.name === "ブリュッセル" ? 2 : 0),
+		})
+
+		expect(brusselsOut.roots[0]!.placeID).toBe("wof:85681713")
+	})
+})

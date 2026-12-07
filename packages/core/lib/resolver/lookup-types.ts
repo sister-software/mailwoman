@@ -360,6 +360,12 @@ export interface StreetCentroidLookup {
 		locality?: string
 		places?: readonly number[]
 		near?: { lat: number; lon: number }
+		/**
+		 * Extent of the finest resolved place when the gazetteer stores an area for it.
+		 *
+		 * A near-coordinate fallback ignores points outside `extent`.
+		 */
+		extent?: { minLat: number; maxLat: number; minLon: number; maxLon: number } | null
 	}): StreetCentroidHit | null
 
 	/**

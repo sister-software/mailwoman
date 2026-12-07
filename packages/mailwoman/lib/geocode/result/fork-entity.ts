@@ -21,9 +21,11 @@ import {
 	type EntityProbeMatch,
 	type ForkEntityAnswerTarget,
 	type ForkEntityHit,
+	hasHighPrecisionRegisterAnchor,
 	isBareForeignScriptAdminAnswer,
 	isLandmarkPOICategory,
 } from "#geocode/result/fork-entity/answer"
+import { collapseSingleComplex } from "#geocode/result/fork-entity/match-helpers"
 import {
 	anchorCountryOf,
 	callerScopeCountry,
@@ -267,7 +269,11 @@ function probeSingleExactEntity(
 		? found.entities.filter((entity) => rowFitsVenueHead(rawQuery, entity.categoryID))
 		: found.entities
 
-	return entities.length === 1 ? hitOf(entities[0]!, rawQuery) : null
+	if (!entities.length) return null
+
+	const single = entities.length === 1 ? entities[0]! : collapseSingleComplex(entities)
+
+	return single ? hitOf(single, rawQuery) : null
 }
 
 /**
@@ -459,7 +465,9 @@ export function probeLandmarkEntity(
 
 	if (!exactCandidates.length) return null
 
-	if (exactCandidates.length === 1) return hitOf(exactCandidates[0]!, rawQuery)
+	const singleExact = exactCandidates.length === 1 ? exactCandidates[0]! : collapseSingleComplex(exactCandidates)
+
+	if (singleExact) return hitOf(singleExact, rawQuery)
 
 	// Multiple distinct exact entities exist.
 	// Run the full search so decorated rows can disambiguate them.
@@ -739,6 +747,9 @@ function probeEntityWithLookup(
 		if (entity) return { entity, mode: "fork" }
 	}
 
+	// When an admin place already consumed the entire input (`Pompano Beach`, `St. Louis`),
+	// keep the city instead of letting a near-anchor POI of the same name displace it.
+	if (result.resolution_tier === "admin" && consumedByAdmin) return null
 	const hit = venueNearAnswer(result, resolvedRoots, { ...deps, poiLookup: lookup })
 
 	return hit ? { entity: hit, mode: "near" } : null
@@ -798,6 +809,8 @@ export function applyEntityTiers(
 	const osmFirst = isOSMFirstOrder(sourceOrder)
 	const corroborate = isCorroborationEnabled({ sourceOrder, corroborateSources: deps.corroborateSources ?? false })
 
+	const protectRegisterAnchor = !osmFirst && hasHighPrecisionRegisterAnchor(result, resolvedRoots)
+
 	if (!corroborate) {
 		const overtureMatch = overtureLookup
 			? probeEntityWithLookup(overtureLookup, result, markers, parseInput, resolvedRoots, deps)
@@ -813,7 +826,7 @@ export function applyEntityTiers(
 			? probeEntityWithLookup(osmLookup, result, markers, parseInput, resolvedRoots, deps)
 			: null
 
-		if (osmMatch) {
+		if (osmMatch && !(protectRegisterAnchor && osmMatch.mode === "near")) {
 			applyMatchedEntity(
 				result,
 				osmMatch,
@@ -832,11 +845,16 @@ export function applyEntityTiers(
 	const overtureMatch = probe(overtureLookup)
 	const resolvedOSMMatch = osmFirst ? osmMatch : probe(osmLookup)
 
-	if (!overtureMatch && !resolvedOSMMatch) return
+	const usableOSMMatch =
+		resolvedOSMMatch && !(protectRegisterAnchor && !overtureMatch && resolvedOSMMatch.mode === "near")
+			? resolvedOSMMatch
+			: null
+
+	if (!overtureMatch && !usableOSMMatch) return
 
 	const selection = selectVenueSourceMatch({
 		overtureMatch,
-		osmMatch: resolvedOSMMatch,
+		osmMatch: usableOSMMatch,
 		sourceOrder,
 		overtureRelease: overtureLookup?.release ?? null,
 		osmRelease: osmLookup?.release ?? null,
@@ -845,7 +863,7 @@ export function applyEntityTiers(
 
 	applyMatchedEntity(
 		result,
-		selection.winnerIsOSM ? resolvedOSMMatch! : overtureMatch!,
+		selection.winnerIsOSM ? usableOSMMatch! : overtureMatch!,
 		resolvedRoots,
 		selection.coordinateSource
 	)
@@ -1156,6 +1174,12 @@ function probeVenueWithoutLeadingWord(
 	const words = venueRaw.trim().split(/\s+/u)
 
 	if (words.length - 1 < LEADING_WORD_RETRY_MIN_REMAINDER) return null
+
+	// Do not strip a leading thoroughfare designator (such as `Avenue` in `Avenue Winston Churchill`),
+	// which would turn a street name into a person's or stop's name.
+	const firstWord = normalizeLocalityForKey(words[0]!)
+
+	if (opts.isStreetGeneric && firstWord && opts.isStreetGeneric(firstWord)) return null
 
 	const remainder = words.slice(1).join(" ")
 

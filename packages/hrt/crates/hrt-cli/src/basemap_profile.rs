@@ -12,17 +12,18 @@ use hrt_profile::country::CountryCoder;
 use hrt_profile::layers::places::WikidataConfigs;
 use hrt_profile::layers::pois::QrankDb;
 use hrt_profile::layers::{
-	boundaries, buildings, earth, facilities, infrastructure, landcover, landuse, places, pois, roads, transit, trees,
-	water,
+	boundaries, buildings, districts, earth, facilities, infrastructure, landcover, landuse, places, pois, roads,
+	transit, trees, water,
 };
 use hrt_profile::pgf::FontRegistry;
 use hrt_profile::{CollectorConfig, Emitted, Input, Profile, TileFeature, TileLayers};
 use hrt_render::snap::SnapCounts;
 
 /// The layers this profile can build, in name order.
-pub const PORTED_LAYERS: [&str; 13] = [
+pub const PORTED_LAYERS: [&str; 14] = [
 	boundaries::LAYER_NAME,
 	buildings::LAYER_NAME,
+	districts::LAYER_NAME,
 	earth::LAYER_NAME,
 	facilities::LAYER_NAME,
 	infrastructure::LAYER_NAME,
@@ -130,6 +131,11 @@ impl Profile for BasemapProfile {
 					buildings::process_overture(&self.input(source), layer, self.footprints, &mut out, config)
 				}
 				_ => {}
+			}
+		}
+		if let Some(layer) = self.layer_id(districts::LAYER_NAME) {
+			if source.source == "overture_divisions" {
+				districts::process_overture(&mut self.input(source), layer, &mut out, config);
 			}
 		}
 		if let Some(layer) = self.layer_id(places::LAYER_NAME).filter(|_| osm) {

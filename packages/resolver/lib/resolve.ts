@@ -72,6 +72,7 @@ import {
 	applyPostcodeConsistency,
 	applyRooftopConsistency,
 	applySpanRescore,
+	applyStreetResolutionTiers,
 	createNodeTraceRecorder,
 	DIAGNOSTIC_BANDS,
 	firstPostcodeValue,
@@ -93,6 +94,7 @@ import {
 	applyRegionCity,
 	applyStreetAsSublocality,
 	applyStreetAsTown,
+	applySwappedLocalityCountry,
 	applyTownVsLandmarkArbitration,
 	applyVenueAsSublocality,
 	applyVenueAsTown,
@@ -139,12 +141,19 @@ class WOFResolver implements Resolver {
 	constructor(backend: ResolverBackend) {
 		this.#backend = backend
 		this.artifactCoverage = backend.artifactCoverage ?? null
+
+		Object.assign(this, backend.countriesForName ? { countriesForName: backend.countriesForName.bind(backend) } : {})
 	}
 
 	/**
 	 * Direct `findPlace` passthrough.
 	 */
 	findPlace: Resolver["findPlace"] = (query) => this.#backend.findPlace(query)
+
+	/**
+	 * Direct `countriesForName` passthrough when the backend supports it.
+	 */
+	countriesForName?: Resolver["countriesForName"]
 
 	async resolveTree(parsed: AddressTree, callerOpts: ResolveOpts = {}): Promise<AddressTree> {
 		const tree = readRegionCodeAsCountry(parsed)
@@ -252,8 +261,10 @@ class WOFResolver implements Resolver {
 		// Clear contradictory parent-fallback picks before coherence passes.
 		applyParentFallbackContradiction(newRoots)
 
+		const callerCountry = isCallerScope(state.defaultCountry) ? state.defaultCountry!.country : null
+
 		await applyAdminCoherence(newRoots, this.#backend, {
-			callerCountry: isCallerScope(state.defaultCountry) ? state.defaultCountry!.country : null,
+			callerCountry,
 			inferredCountry: state.defaultCountry?.source === "inferred" ? state.defaultCountry.country : null,
 			subregionLimit: state.subregionCandidatesPerLookup,
 		})
@@ -265,28 +276,25 @@ class WOFResolver implements Resolver {
 		await applyRegionCity(newRoots, this.#backend)
 		await applyCountryRegionCity(newRoots, this.#backend, state.capitalLevel)
 		await applyCountryAsRegion(newRoots, this.#backend)
+		await applySwappedLocalityCountry(newRoots, this.#backend)
 		await applyVenueAsTown(newRoots, this.#backend, opts.landmarks)
 		await applyStreetAsTown(newRoots, this.#backend)
 
-		if (isCallerScope(state.defaultCountry)) {
-			await applyLocalityAsRegion(newRoots, this.#backend, state.defaultCountry!.country)
+		if (callerCountry) {
+			await applyLocalityAsRegion(newRoots, this.#backend, callerCountry)
 		}
 
-		await applyCountryCode(newRoots, opts.writtenInput ?? tree.raw, this.#backend)
+		const written = opts.writtenInput ?? tree.raw
+
+		await applyCountryCode(newRoots, written, this.#backend)
 
 		if (opts.landmarks) {
 			await applyTownVsLandmarkArbitration(newRoots, opts.landmarks)
-			await applyLandmark(newRoots, opts.writtenInput ?? tree.raw, opts.landmarks, opts.outcome ?? null)
+			await applyLandmark(newRoots, written, opts.landmarks, opts.outcome ?? null)
 		}
 
 		await applyVenueAsSublocality(newRoots, this.#backend)
-
-		await applyWholeInputPlace(
-			newRoots,
-			opts.writtenInput ?? tree.raw,
-			this.#backend,
-			isCallerScope(state.defaultCountry) ? state.defaultCountry!.country : null
-		)
+		await applyWholeInputPlace(newRoots, written, this.#backend, callerCountry, state.capitalLevel)
 
 		// The postcode and rooftop passes hold a locality to the same distance from their point.
 		const consistencyThresholdKm = opts.postcodeConsistencyThresholdKm ?? 50
@@ -339,19 +347,7 @@ class WOFResolver implements Resolver {
 			await applyRooftopConsistency(newRoots, consistencyThresholdKm, this.#backend)
 		}
 
-		// Optional street-crossing and street-centroid tiers run after admin and rooftop passes.
-		if (opts.streetCentroids) {
-			streetTier.applyStreetCrossing(newRoots, opts.streetCentroids, opts.streetCountryHints ?? [])
-			streetTier.applyStreetCentroid(newRoots, tree.raw, opts.streetCentroids, opts.streetCountryHints ?? [])
-		}
-
-		// An unnumbered unresolved street beside a locality or postcode can name a sub-locality.
-		await applyStreetAsSublocality(newRoots, this.#backend)
-
-		// Fall back to the matched street's address-point centroid when finer tiers missed.
-		if (opts.addressPoints) {
-			await streetTier.applyAddressPointStreetCentroid(newRoots, opts.addressPoints)
-		}
+		await applyStreetResolutionTiers(newRoots, tree.raw, opts, () => applyStreetAsSublocality(newRoots, this.#backend))
 
 		// Optional extent-based selection across coherent street, postcode, and locality candidates.
 		if (opts.extentAdminWinner) {

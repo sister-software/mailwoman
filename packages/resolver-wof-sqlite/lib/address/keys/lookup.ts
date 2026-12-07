@@ -19,6 +19,7 @@ import {
 	canonicalStreetKey,
 	findFuzzyEdit1Streets,
 	FUZZY_SCOPE_ROW_LIMIT,
+	hasTrailingParentheticalDisambiguator,
 	MIN_FUZZY_CORE_LENGTH,
 	type ScopedStreetAliasRow,
 } from "#labels/street/canonical"
@@ -160,6 +161,10 @@ const SELECT_SCOPED = (table: string, cap: number) =>
 const SELECT_STREET = (table: "street_postcode" | "street_locality" | "street_place") =>
 	`SELECT lat, lon, min_lat, max_lat, min_lon, max_lon, points FROM ${table} WHERE scope = ? AND street = ? LIMIT 1`
 
+const PARENTHETICAL_ALIAS_LIMIT = 16
+const LEADING_LETTER_SUFFIX_STREET = /^([A-Za-z])\s+(.{3,})$/u
+const DIGITS_ONLY = /^\d+$/u
+
 /**
  * Finds address points by the most precise level a parse states: postcode,
  * then each locality name, then the subregion, then the file's whole region.
@@ -238,7 +243,8 @@ export class AddressKeyLookup {
 		const tables = await this.#optionalTables()
 		const tried = new Set<string>(variants)
 
-		// Step 2: canonical-alias via one B-tree seek on `street_alias_postcode` / `street_alias_locality`.
+		// Step 2: canonical-alias via one B-tree seek on `street_alias_postcode` / `street_alias_locality`,
+		// followed by a bounded prefix range seek for trailing parenthetical section disambiguators.
 		for (const scope of scopes) {
 			if (!tables.has(scope.aliasTable)) continue
 
@@ -256,54 +262,128 @@ export class AddressKeyLookup {
 					return { ...hit, matchedStreet: street, streetMatch: "canonical-alias" }
 				}
 			}
+
+			const parentheticalRows = await this.#runner.query<{ street_canon: string; street: string }>(
+				`SELECT street_canon, street FROM ${scope.aliasTable} WHERE scope = ? AND street_canon >= ? AND street_canon < ? LIMIT ${PARENTHETICAL_ALIAS_LIMIT}`,
+				[scope.value, `${canon.key} (`, `${canon.key} )`]
+			)
+
+			for (const { street_canon: streetCanon, street } of parentheticalRows) {
+				if (tried.has(street) || !hasTrailingParentheticalDisambiguator(streetCanon, canon.key)) continue
+
+				const hit = await this.#probeScopedNumberForms(scope.keyTable, scope.level, scope.value, street, number)
+
+				if (hit) {
+					return { ...hit, matchedStreet: street, streetMatch: "canonical-alias" }
+				}
+			}
 		}
 
 		// Step 3: scoped 1-edit fuzzy recovery, unique confirmed street only.
-		if (canon.core.length < MIN_FUZZY_CORE_LENGTH) return null
+		if (canon.core.length >= MIN_FUZZY_CORE_LENGTH) {
+			for (const scope of scopes) {
+				let scopeRows: ScopedStreetAliasRow[]
 
-		for (const scope of scopes) {
-			let scopeRows: ScopedStreetAliasRow[]
+				if (tables.has(scope.aliasTable)) {
+					scopeRows = await this.#runner.query<ScopedStreetAliasRow>(
+						`SELECT street_canon, street AS street_norm FROM ${scope.aliasTable} WHERE scope = ? LIMIT ${FUZZY_SCOPE_ROW_LIMIT + 1}`,
+						[scope.value]
+					)
+				} else if (tables.has(scope.streetTable)) {
+					const rawRows = await this.#runner.query<{ street: string }>(
+						`SELECT street FROM ${scope.streetTable} WHERE scope = ? LIMIT ${FUZZY_SCOPE_ROW_LIMIT + 1}`,
+						[scope.value]
+					)
 
-			if (tables.has(scope.aliasTable)) {
-				scopeRows = await this.#runner.query<ScopedStreetAliasRow>(
-					`SELECT street_canon, street AS street_norm FROM ${scope.aliasTable} WHERE scope = ? LIMIT ${FUZZY_SCOPE_ROW_LIMIT + 1}`,
-					[scope.value]
-				)
-			} else if (tables.has(scope.streetTable)) {
-				const rawRows = await this.#runner.query<{ street: string }>(
-					`SELECT street FROM ${scope.streetTable} WHERE scope = ? LIMIT ${FUZZY_SCOPE_ROW_LIMIT + 1}`,
-					[scope.value]
-				)
+					scopeRows = rawRows.map((row) => ({
+						street_canon: canonicalStreetKey(row.street, surfaceLocale).key,
+						street_norm: row.street,
+					}))
+				} else {
+					continue
+				}
 
-				scopeRows = rawRows.map((row) => ({
-					street_canon: canonicalStreetKey(row.street, surfaceLocale).key,
-					street_norm: row.street,
-				}))
-			} else {
-				continue
+				const candidates = findFuzzyEdit1Streets(canon, scopeRows)
+
+				if (!candidates.length) continue
+
+				let unique: (Omit<AddressKeyAnswer, "matchedStreet" | "streetMatch"> & { matchedStreet: string }) | null = null
+				let confirmedCount = 0
+
+				for (const candidate of candidates) {
+					const hit = await this.#probeScopedNumberForms(scope.keyTable, scope.level, scope.value, candidate, number)
+
+					if (!hit) continue
+
+					confirmedCount++
+
+					if (confirmedCount > 1) return null
+
+					unique = { ...hit, matchedStreet: candidate }
+				}
+
+				if (confirmedCount === 1 && unique) {
+					return { ...unique, streetMatch: "fuzzy-edit1" }
+				}
 			}
+		}
 
-			const candidates = findFuzzyEdit1Streets(canon, scopeRows)
+		// Step 4: recover a displaced single-letter house-number suffix prefixed to the street
+		// (for example `C Finkeldeweg 78` to `finkeldeweg` and `78c`), strictly in scope.
+		return this.#probeLeadingLetterSuffix(scopes, query.street, number, surfaceLocale)
+	}
 
-			if (!candidates.length) continue
+	/**
+	 * Queries `key_locality` for the given localities and normalized `(street, number)`.
+	 *
+	 * Used by {@link AddressKeyPointLookup} when a multi-municipality postcode hit
+	 * explicitly contradicts the queried locality in `detail.db`.
+	 */
+	async findInLocalities(localities: readonly string[], street: string, number: string): Promise<AddressKeyHit[]> {
+		for (const locality of localities) {
+			const key = normalizeLocalityForKey(locality)
 
-			let unique: (Omit<AddressKeyAnswer, "matchedStreet" | "streetMatch"> & { matchedStreet: string }) | null = null
-			let confirmedCount = 0
+			if (!key) continue
 
-			for (const candidate of candidates) {
-				const hit = await this.#probeScopedNumberForms(scope.keyTable, scope.level, scope.value, candidate, number)
+			const hits = await this.#scoped("key_locality", AddressKeyLevel.Locality, key, street, number)
 
-				if (!hit) continue
+			if (hits.length) return hits
+		}
 
-				confirmedCount++
+		return []
+	}
 
-				if (confirmedCount > 1) return null
+	async #probeLeadingLetterSuffix(
+		scopes: ReadonlyArray<{ level: AddressKeyLevel; keyTable: "key_postcode" | "key_locality"; value: string }>,
+		rawStreet: string,
+		number: string,
+		surfaceLocale: StreetLocale
+	): Promise<AddressKeyAnswer | null> {
+		if (!DIGITS_ONLY.test(number)) return null
 
-				unique = { ...hit, matchedStreet: candidate }
-			}
+		const match = LEADING_LETTER_SUFFIX_STREET.exec(rawStreet.trim())
 
-			if (confirmedCount === 1 && unique) {
-				return { ...unique, streetMatch: "fuzzy-edit1" }
+		if (!match?.[1] || !match[2]) return null
+
+		const suffixedNumber = `${number}${match[1].toLowerCase()}`
+		const strippedVariants = streetKeyVariants(match[2], surfaceLocale)
+
+		for (const street of strippedVariants) {
+			if (!street) continue
+
+			for (const scope of scopes) {
+				const hits = await this.#scoped(scope.keyTable, scope.level, scope.value, street, suffixedNumber)
+
+				if (hits.length) {
+					return {
+						level: scope.level,
+						hits,
+						matchedNumber: suffixedNumber,
+						numberMatch: "respelled",
+						matchedStreet: street,
+						streetMatch: "respelled",
+					}
+				}
 			}
 		}
 

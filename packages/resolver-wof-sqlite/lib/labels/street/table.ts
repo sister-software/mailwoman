@@ -221,7 +221,7 @@ const placeholders = (values: readonly unknown[]) => values.map(() => "?").join(
  */
 export function streetsInPlacesStatement(street: string, places: readonly number[]): [string, Array<string | number>] {
 	return [
-		`SELECT DISTINCT s.id AS id, s.name AS name, p.latitude AS latitude, p.longitude AS longitude, s.meters AS meters
+		`SELECT DISTINCT s.id AS id, s.name AS name, p.latitude AS latitude, p.longitude AS longitude, s.meters AS meters, s.points AS points
 		 FROM street_place p JOIN street s ON s.id = p.street_id
 		 WHERE p.name_key = ? AND p.place_id IN (${placeholders(places)})
 		 LIMIT ${STREET_TABLE_ROW_LIMIT}`,
