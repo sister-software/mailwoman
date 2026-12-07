@@ -244,8 +244,8 @@ export interface RooftopResolveInputs {
 	regionAddressPoints: AddressPointLookup | null
 
 	/**
-	 * Optional region database resolver consulted by ISO 3166-1 country code when a
-	 * whole-country keyed address layer is installed without a subdivision key.
+	 * Optional region database lookup keyed by ISO 3166-1 country code for whole-country keyed address
+	 * layers or by ISO 3166-2 subdivision code (such as `US-ME`) before cross-country corroboration.
 	 */
 	regionDatabases?: (region: string | null) => RegionDatabases
 
@@ -253,11 +253,6 @@ export interface RooftopResolveInputs {
 	 * The countries the street tier already reads, lowercase.
 	 */
 	streetHints: readonly string[]
-	/**
-	 * Optional per-region database lookup (keyed by ISO 3166-2 code such as `US-ME`),
-	 * used to check the resolved locality's own region before cross-country corroboration.
-	 */
-	regionDatabases?: (subdivision: string | null) => RegionDatabases
 	nationalDatabases?: (country: string) => RegionDatabases
 	osmDatabases?: (country: string) => RegionDatabases
 	interpolationForCountry?: (country: string, probeAbsent?: boolean) => InterpolationLookup | null
