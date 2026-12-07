@@ -350,9 +350,19 @@ const config: Config = {
 			items: [
 				sidebarMegaMenu("features", {
 					label: "Features",
-					footer: {
-						label: "Use cases",
-						to: "/solutions",
+					className: "mw-feature-menu",
+					activeBasePath: "/product",
+					descriptions: {
+						"Parsing & geocoding": "Read address text, find places, and add location context to your application.",
+						"Record processing": "Prepare address data for forms, imports, and record matching.",
+						"Deployment & integration": "Choose where the engine runs and how your application connects to it.",
+					},
+					featured: {
+						title: "Try an address on the map",
+						body: "Search in Earth and inspect the matched place, coordinates, and source.",
+						image: "/img/midtown-hero.webp",
+						to: "https://earth.mailwoman.post/",
+						linkLabel: "Open Earth",
 					},
 				}),
 				sidebarMegaMenu("developers", {
@@ -361,11 +371,6 @@ const config: Config = {
 				sidebarMegaMenu("resources", {
 					label: "Resources",
 				}),
-				{
-					to: "/about",
-					label: "About",
-					position: "left",
-				},
 				{
 					// A page of its own, outside the docs.
 					to: "/pricing",
@@ -396,7 +401,6 @@ const config: Config = {
 						{ label: "Address parsing and geocoding", to: "/product" },
 						{ label: "Earth", href: "https://earth.mailwoman.post/" },
 						{ label: "Pricing", to: "/pricing" },
-						{ label: "About", to: "/about" },
 					],
 				},
 				{

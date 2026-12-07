@@ -11,10 +11,26 @@ const DOCS_ROOT = resolvePackagePath("@mailwoman/docs").toString()
 describe("createSidebarMegaMenu", () => {
 	const buildMenu = createSidebarMegaMenu(DOCS_ROOT)
 
-	test("links to capabilities and use cases from Features without repeating page descriptions", () => {
-		const items = buildMenu("features", { label: "Features" }).sections.flatMap((section) => section.items)
-		expect(items.map((item) => item.to)).toEqual(expect.arrayContaining(["/product", "/solutions/batch-geocoding"]))
-		expect(items.find((item) => item.to === "/product")?.description).toBeUndefined()
+	test("shows the distinct address features with descriptions and marketing destinations", () => {
+		const menu = buildMenu("features", { label: "Features", className: "mw-feature-menu", activeBasePath: "/product" })
+		const items = menu.sections.flatMap((section) => section.items)
+
+		expect(menu.className).toBe("mw-feature-menu")
+		expect(menu.activeBasePath).toBe("/product")
+
+		expect(items.map((item) => item.to)).toEqual(
+			expect.arrayContaining([
+				"/product#parse-an-address",
+				"/product#find-coordinates",
+				"/product/capabilities#reverse-lookup",
+				"/product/capabilities#what-the-autocomplete-check-established",
+				"/product/capabilities#postal-address-formatting",
+				"/product/capabilities#coordinate-enrichment",
+				"/solutions/batch-geocoding",
+			])
+		)
+
+		expect(items.every((item) => item.description && !item.to?.startsWith("/docs/"))).toBe(true)
 	})
 
 	test("puts training data in Resources and the parser tutorial in Developers", () => {

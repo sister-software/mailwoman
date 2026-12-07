@@ -46,6 +46,8 @@ export interface SidebarMenuOptions {
 	 * The navbar tab's label.
 	 */
 	label: string
+	className?: string
+	activeBasePath?: string
 	/**
 	 * The rail heading over the sidebar's top-level categories.
 	 * Nested categories sit under their parent's label instead.
@@ -187,6 +189,8 @@ export const createSidebarMegaMenu = (siteDir: string) => (sidebarID: string, op
 		type: "custom-megaMenu",
 		position: "left" as const,
 		label: options.label,
+		className: options.className,
+		activeBasePath: options.activeBasePath,
 		sections,
 		footer: options.footer,
 		featured: options.featured,

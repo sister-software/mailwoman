@@ -85,14 +85,92 @@
 	gap: var(--ss-spacing-2);
 }
 
+.ss-megamenu-panel .ss-megamenu-rail {
+	padding-inline: 0;
+}
+
+.ss-megamenu-rail .ss-megamenu-rail-item,
+.ss-megamenu-rail .ss-megamenu-rail-item:hover {
+	width: fit-content;
+	max-width: 100%;
+	font-weight: 500;
+	background: none;
+	box-shadow: none;
+}
+
+/* Paint the whole row without making its empty gutter a section-switching target. */
+.ss-megamenu-rail li:has(> .ss-megamenu-rail-item:hover) {
+	background: var(--ss-color-hover-overlay);
+}
+
+.ss-megamenu-rail li:has(> .ss-megamenu-rail-item--current) {
+	background: var(--ss-color-key);
+	box-shadow: inset 3px 0 0 var(--ss-color-selected);
+}
+
+.ss-navbar-categories .navbar__item.navbar__link {
+	font-weight: 500;
+}
+
+.ss-navbar-categories:has(.ss-megamenu--open) .navbar__item.navbar__link--active:not([aria-expanded="true"]) {
+	border-bottom-color: transparent;
+	color: var(--ss-color-content);
+}
+
+.ss-navbar-categories .ss-megamenu--open .navbar__item.ss-megamenu-tab {
+	border-bottom-color: var(--ss-color-primary);
+	color: var(--ss-link-color);
+}
+
 .ss-megamenu-rail .ss-megamenu-footer {
 	max-inline-size: 100%;
 	white-space: normal;
 }
 
+.mw-feature-menu .ss-megamenu-featured > .ss-megamenu-eyebrow {
+	display: none;
+}
+
 @media (width >= 997px) {
+	.ss-megamenu-panel > .ss-megamenu-grid:has(.ss-megamenu-rail) {
+		grid-template-columns: 15rem minmax(0, 1fr) minmax(13rem, 17rem);
+	}
+
 	.ss-megamenu-panel > .ss-megamenu-grid:has(.ss-megamenu-rail):not(:has(.ss-megamenu-featured)) {
-		grid-template-columns: minmax(12rem, 16rem) minmax(0, 1fr);
+		grid-template-columns: 15rem minmax(0, 1fr);
+	}
+}
+
+@media (997px <= width <= 1200px) {
+	.ss-megamenu-panel > .ss-megamenu-grid:has(.ss-megamenu-rail),
+	.ss-megamenu-panel > .ss-megamenu-grid:has(.ss-megamenu-rail):not(:has(.ss-megamenu-featured)) {
+		grid-template-columns: 13rem minmax(0, 1fr);
+	}
+
+	.mw-feature-menu .ss-megamenu-featured {
+		display: block;
+		grid-column: 1 / -1;
+		padding: var(--ss-spacing-4);
+		border-left: 0;
+		border-top: var(--ss-border-width-global) solid var(--ss-color-rule);
+	}
+
+	.mw-feature-menu .ss-megamenu-card {
+		display: grid;
+		grid-template-columns: 8rem minmax(0, 1fr);
+		column-gap: var(--ss-spacing-4);
+		padding: var(--ss-spacing-3);
+	}
+
+	.mw-feature-menu .ss-megamenu-card img {
+		grid-row: 1 / 4;
+		align-self: center;
+		border: 0;
+	}
+
+	.mw-feature-menu .ss-megamenu-card > strong,
+	.mw-feature-menu .ss-megamenu-card > span {
+		padding: 0;
 	}
 }
 

@@ -1,22 +1,74 @@
 ---
-title: Address operations
-description: What each address operation returns and which data it needs.
+title: Address features
+description: Parse, locate, format, and enrich addresses; clean and match records in your own application.
 ---
 
-# Address operations
+# Address features
 
-| Operation                                                             | Input and result                                                                                                                                                           |
-| --------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| [Parse text](/docs/start)                                             | The installed model labels address components and their spans in the normalized text. No geographic database is required.                                                  |
-| [Geocode an address](/docs/reference/library#geocode-and-batch-calls) | A resolver matches text against geographic data. Check the resolution tier: a locality match locates the locality as a whole.                                              |
-| [Reverse lookup](/docs/reference/http)                                | The Who's On First resolver returns a place hierarchy for a coordinate. Without polygon data, containment is approximate; neither result is a building address.            |
-| [Suggest place names](/docs/reference/cli#mailwoman-autocomplete)     | Look up a prefix in a place-name index. Each suggestion identifies a place by name and type.                                                                               |
-| [Compare records](/docs/guides/match-records)                         | Group and score address pairs using your comparison rules. A shared address can belong to several people or businesses.                                                    |
-| [Validate fields](/docs/guides/validate-records)                      | Test required components and postcode shape for a known country. Postal deliverability requires a separate check.                                                          |
-| [Annotate coordinates](/docs/guides/annotate-results)                 | Format a coordinate you supply or add country fields. Verify the original location independently. A simplified output can omit repeated components and source information. |
+Build address search, form feedback, and record processing into your own application. Mailwoman combines a local parser with geographic lookup, postal formatting, and tools for preparing address records.
+
+## Address parsing
+
+Read free-form address text as structured fields: units, house numbers, streets, localities, regions, and postcodes. Each component retains its position in the normalized text. The English parser is included in the npm package and needs no geographic database.
+
+[Parse a form entry](/solutions/form-address-parsing) or [try a first parse](/docs/start).
+
+## Address geocoding
+
+Match address text to a place or coordinate using local geographic data. Results identify their resolution depth, so your application can distinguish an address-point match from a city-level result.
+
+[Find coordinates](/product#find-coordinates) or [geocode a file](/solutions/batch-geocoding).
+
+## Reverse lookup
+
+Add city, region, and country context to a coordinate through a Who's On First place hierarchy. Results describe administrative places; containment is approximate without polygon data.
+
+[Add place context to coordinates](/docs/guides/reverse-geocode).
 
 ## Place-name suggestions {/* #what-the-autocomplete-check-established */}
 
-For example, the place-name index can suggest both the locality and the county for `san franc`. Use the place type and identifier to distinguish results with the same name.
+Suggest places while someone types. A prefix such as `san franc` can return both a locality and a county; names, place types, and identifiers let your application distinguish them.
 
-See [data and locales](/docs/reference/data-and-locales) for the files each lookup needs and [coverage](/product/limits-and-status) for the distinction between available data and evaluated accuracy.
+[Build place-name autocomplete](/docs/guides/add-autocomplete).
+
+## Postal address formatting
+
+Arrange structured address fields in the destination country's line order. Country guides pair the formatter with examples from cited postal documents, so you can try the layout before integrating it.
+
+[Try a country's address formatter](/addresses).
+
+## Coordinate enrichment
+
+Add coordinate formats and country reference fields to a record you already have. Keep the original parse or geocode result alongside the derived fields when your application needs source information.
+
+[Enrich a result](/docs/guides/annotate-results).
+
+## Text normalization
+
+Clean spacing and punctuation while retaining the original input and a map between source and normalized positions. This lets an application show cleaned text without losing the entry it received.
+
+[Normalize address text](/docs/guides/normalize-input).
+
+## Address validation
+
+Apply your intake policy to required address components and country-specific postcode shapes. Use this to flag incomplete records for review, rather than treating a parse as proof of postal deliverability.
+
+[Check address records](/solutions/address-validation).
+
+## Duplicate matching
+
+Group candidate duplicates and score address pairs under your comparison rules. Review uncertain matches rather than assuming a shared address means a shared person or business.
+
+[Compare address records](/solutions/record-deduplication).
+
+## Batch processing
+
+Geocode address files with local data, inspect per-row results, and keep failures available for review. The commercial license has no per-address charge.
+
+[Process a file](/solutions/batch-geocoding) or [compare licensing options](/pricing).
+
+## Run it where you need it
+
+Use JavaScript and TypeScript packages in your application, parse in a browser tab, run command-line jobs, or serve compatible HTTP APIs on your own infrastructure.
+
+[Browser parsing](/solutions/browser-address-parsing), [self-hosted geocoding](/solutions/private-self-hosted-geocoding), and [compatible API clients](/solutions/drop-in-api-migration) describe the options. [Data and locales](/docs/reference/data-and-locales) lists the files each lookup needs; [coverage](/product/limits-and-status) explains where geographic data is available.
