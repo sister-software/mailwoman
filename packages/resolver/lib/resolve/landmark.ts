@@ -316,7 +316,7 @@ export async function applyLandmark(
 
 	const fromOSM = leader.qid.startsWith(OSM_LANDMARK_PREFIX)
 	const fromGeoNames = leader.qid.startsWith(GEONAMES_LANDMARK_PREFIX)
-	const isOSMSettlement = fromOSM && leader.kind === "settlement"
+	const isOSMSettlement = placeOptions != null && fromOSM && leader.kind === "settlement"
 
 	if (leader.kind !== "venue" && !isOSMSettlement) return
 

@@ -657,6 +657,7 @@ describe("applyLandmark", () => {
 				secondary: { source: { source: "openstreetmap:lu", release: null } },
 			})
 		})
+
 		it("refuses bare non-Wikidata OSM places when POI layers prove the name is ambiguous", async () => {
 			const urgentCare = hit({
 				qid: "osm:N14140593904",
