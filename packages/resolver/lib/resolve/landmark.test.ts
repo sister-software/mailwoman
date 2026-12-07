@@ -702,5 +702,161 @@ describe("applyLandmark", () => {
 			expect(wikidataRoots[0]!.placeID).toBe("openstreetmap:W12345")
 			expect(wikidataRoots[0]!.lat).toBe(haast.lat)
 		})
+
+		it("answers an unresolved leading settlement from OSM inside a resolved admin context (Jabal Amman, Amman)", async () => {
+			const osmHit = hit({
+				qid: "osm:N5628210121",
+				name: "Jabal Amman",
+				kind: "settlement",
+				country: "JO",
+				lat: 31.9507,
+				lon: 35.9215,
+				sitelinks: 0,
+				concordedWOFID: null,
+			})
+
+			const roots = [
+				node("venue", "Jabal Amman", 0),
+				node("region", "Amman", 13, {
+					placeID: "wof:85672627",
+					lat: 31.544,
+					lon: 36.327,
+					metadata: {
+						resolver_country: "JO",
+						resolver_bbox: { minLat: 31.1, maxLat: 32.1, minLon: 35.7, maxLon: 37.3 },
+					},
+				}),
+			]
+
+			await applyLandmark(roots, "Jabal Amman, Amman", lookup([osmHit]), null, {
+				backend,
+				order: "registers-first",
+				corroborate: false,
+			})
+
+			expect(roots[0]!.tag).toBe("locality")
+			expect(roots[0]!.placeID).toBe("openstreetmap:N5628210121")
+			expect(roots[0]!.lat).toBeCloseTo(31.9507, 4)
+			expect(roots[0]!.metadata?.["osm_place_source"]).toBe("openstreetmap:jo")
+		})
+
+		it("does not overwrite a resolved WOF locality child inside a country node (Sydney, Australia)", async () => {
+			const osmHit = hit({
+				qid: "osm:N13766899",
+				name: "Sydney",
+				kind: "settlement",
+				country: "AU",
+				lat: -33.8698,
+				lon: 151.2083,
+				sitelinks: 0,
+				concordedWOFID: 101_933_229,
+			})
+
+			const localityChild = node("locality", "Sydney", 0, {
+				placeID: "wof:101933229",
+				lat: -33.8678,
+				lon: 151.2073,
+				metadata: { resolver_country: "AU" },
+			})
+
+			const roots = [
+				node("country", "Australia", 8, {
+					placeID: "wof:85632793",
+					lat: -25,
+					lon: 133,
+					metadata: { resolver_country: "AU" },
+					children: [localityChild],
+				}),
+			]
+
+			await applyLandmark(roots, "Sydney, Australia", lookup([osmHit]), null, {
+				backend,
+				order: "registers-first",
+				corroborate: false,
+			})
+
+			expect(roots[0]!.tag).toBe("country")
+			expect(roots[0]!.children[0]!.placeID).toBe("wof:101933229")
+			expect(roots[0]!.children[0]!.lat).toBe(-33.8678)
+		})
+
+		it("answers a bare single-cluster concorded OSM settlement when candidate.db missed (СПб) while refusing category words and unconcorded noise", async () => {
+			const spbNode = hit({
+				qid: "osm:N27490597",
+				name: "Saint Petersburg",
+				kind: "settlement",
+				country: "RU",
+				lat: 59.9387,
+				lon: 30.3162,
+				sitelinks: 0,
+				concordedWOFID: 85_688_069,
+			})
+
+			const spbRel = hit({
+				qid: "osm:R421007",
+				name: "Saint Petersburg",
+				kind: "settlement",
+				country: "RU",
+				lat: 59.939,
+				lon: 30.3158,
+				sitelinks: 0,
+				concordedWOFID: 85_688_069,
+			})
+
+			const spbRoots = [node("locality", "СПб", 0)]
+
+			await applyLandmark(spbRoots, "СПб", lookup([spbNode, spbRel]), null, {
+				backend,
+				order: "registers-first",
+				corroborate: false,
+				isVenueCategoryWord: (token) => token.toLowerCase() === "hospital",
+			})
+
+			expect(spbRoots[0]!.placeID).toBe("openstreetmap:N27490597")
+			expect(spbRoots[0]!.lat).toBeCloseTo(59.9387, 4)
+
+			const hospitalHit = hit({
+				qid: "osm:N52249809",
+				name: "Hospital",
+				kind: "settlement",
+				country: "IE",
+				lat: 52.473,
+				lon: -8.431,
+				sitelinks: 0,
+				concordedWOFID: 101_805_987,
+			})
+
+			const hospitalRoots = [node("venue", "hospital", 0)]
+
+			await applyLandmark(hospitalRoots, "hospital", lookup([hospitalHit]), null, {
+				backend,
+				order: "registers-first",
+				corroborate: false,
+				isVenueCategoryWord: (token) => token.toLowerCase() === "hospital",
+			})
+
+			expect(hospitalRoots[0]!.placeID).toBeUndefined()
+
+			const supermarketHit = hit({
+				qid: "osm:N3096453702",
+				name: "Supermarket",
+				kind: "settlement",
+				country: "LR",
+				lat: 6.3,
+				lon: -10.8,
+				sitelinks: 0,
+				concordedWOFID: null,
+			})
+
+			const marketRoots = [node("venue", "supermarket", 0)]
+
+			await applyLandmark(marketRoots, "supermarket", lookup([supermarketHit]), null, {
+				backend,
+				order: "registers-first",
+				corroborate: false,
+			})
+
+			expect(marketRoots[0]!.placeID).toBeUndefined()
+		})
 	})
 })

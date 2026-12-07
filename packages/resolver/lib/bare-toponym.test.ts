@@ -968,4 +968,52 @@ describe("symmetric bare region and country-alias arbitration", () => {
 		expect(lux.roots[0]?.tag).toBe("country")
 		expect(lux.roots[0]?.placeID).toBe("wof:108")
 	})
+
+	it("keeps abbr aliases open for two-character non-Latin city names (전주) while still excluding two-letter ASCII codes (CA)", async () => {
+		const jeonjuBackend: ResolverBackend = {
+			async findPlace(query) {
+				if (query.text === "전주" && query.placetype === "locality") {
+					const all: ResolvedPlace[] = [
+						{
+							...EMPTY_PLACE_FIELDS,
+							id: 102_026_471,
+							name: "Jeonju",
+							placetype: "locality",
+							country: "KR",
+							lat: 35.8242,
+							lon: 127.148,
+							population: 711_424,
+							score: 5.85,
+							prominence: 5.85,
+							exactMatch: true,
+							nameRole: "abbr",
+						},
+						{
+							...EMPTY_PLACE_FIELDS,
+							id: 1_327_211_341,
+							name: "Ch'ongsu",
+							placetype: "locality",
+							country: "KP",
+							lat: 40.4475,
+							lon: 124.8828,
+							population: null,
+							score: 0,
+							prominence: 0,
+							exactMatch: true,
+							nameRole: null,
+						},
+					]
+
+					return all.filter((row) => !row.nameRole || !query.excludeNameRoles?.includes(row.nameRole))
+				}
+
+				return []
+			},
+		}
+
+		const out = await createWOFResolver(jeonjuBackend).resolveTree(bareOf("region", "전주"))
+
+		expect(out.roots[0]?.placeID).toBe("wof:102026471")
+		expect(out.roots[0]?.metadata?.["resolver_country"]).toBe("KR")
+	})
 })

@@ -33,7 +33,7 @@ import {
 import { normalizeLocalityForKey } from "@mailwoman/resolver-wof-sqlite/labels/street"
 import { readExtentWinner } from "@mailwoman/resolver/extent-winner"
 import { OUTCOME_SET_KEY } from "@mailwoman/resolver/outcome/fetch"
-import { isLatLonBounds } from "@mailwoman/spatial/bbox"
+import { isLatLonBounds, latLonBoundsContain } from "@mailwoman/spatial/bbox"
 import { haversine } from "@mailwoman/spatial/geometries/point/distance"
 
 import { adminCoherenceField } from "#geocode/result/admin-coherence"
@@ -196,20 +196,56 @@ function halfDiagonalM(bbox: unknown): number | null {
 }
 
 /**
- * The admin ladder for a tree, with a dependent locality the resolver placed inside
- * its parent moved ahead of the locality (#2804).
+ * Reports whether a resolved `district` sits inside a resolved `municipality`'s extent
+ * or stores `contained_by_parent`, so Japanese `chō` hits answer ahead of the ward.
+ */
+function hasContainedDistrict(allNodes: readonly AddressNode[]): boolean {
+	const municipality = allNodes.find((n) => n.tag === "municipality" && n.lat != null && n.lon != null)
+	const muniBox = municipality?.metadata?.["resolver_bbox"]
+
+	return allNodes.some(
+		(n) =>
+			n.tag === "district" &&
+			n.lat != null &&
+			n.lon != null &&
+			(n.metadata?.["contained_by_parent"] === true ||
+				(isLatLonBounds(muniBox) && latLonBoundsContain(muniBox, n.lat, n.lon)))
+	)
+}
+
+/**
+ * The admin ladder for a tree.
  *
- * A tree without the `contained_by_parent` stamp keeps the ladder as it stands.
+ * Moves a `dependent_locality` inside its parent ahead of `locality` (#2804)
+ * and moves a contained `district` ahead of `municipality`.
+ *
+ * A tree without either containment signal keeps the ladder as it stands.
  */
 function adminPriorityFor(allNodes: readonly AddressNode[]): ReadonlyArray<string> {
-	const ladder = adminLadderForNodes(allNodes)
+	let ladder = adminLadderForNodes(allNodes)
 
 	const contained = allNodes.some(
 		(n) =>
 			n.tag === "dependent_locality" && n.lat != null && n.lon != null && n.metadata?.["contained_by_parent"] === true
 	)
 
-	return contained ? ladderWithContainedDependentLocality(ladder) : ladder
+	if (contained) {
+		ladder = ladderWithContainedDependentLocality(ladder)
+	}
+
+	if (hasContainedDistrict(allNodes)) {
+		const districtIdx = ladder.indexOf("district")
+		const municipalityIdx = ladder.indexOf("municipality")
+
+		if (districtIdx > municipalityIdx && municipalityIdx !== -1) {
+			const moved = ladder.filter((rung) => rung !== "district")
+
+			moved.splice(moved.indexOf("municipality"), 0, "district")
+			ladder = moved
+		}
+	}
+
+	return ladder
 }
 
 /**

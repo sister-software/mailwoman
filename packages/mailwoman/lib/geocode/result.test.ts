@@ -1001,4 +1001,58 @@ describe("admin_choice provenance (#3508)", () => {
 		expect(result.resolution_tier).toBe("address_point")
 		expect(result.admin_choice).toBeNull()
 	})
+
+	it("prefers a resolved Japanese district contained inside its municipality bounding box over the ward centroid", () => {
+		const tree: AddressTree = {
+			raw: "東京都中央区日本橋本石町",
+			roots: [
+				{
+					tag: "prefecture",
+					value: "東京都",
+					start: 0,
+					end: 3,
+					confidence: 1,
+					placeID: "wof:85672817",
+					lat: 35.675099,
+					lon: 139.393288,
+					metadata: { resolver_country: "JP", resolver_name: "Tokyo" },
+					children: [],
+				},
+				{
+					tag: "municipality",
+					value: "中央区",
+					start: 3,
+					end: 6,
+					confidence: 1,
+					placeID: "wof:1762721405",
+					lat: 35.668049,
+					lon: 139.776745,
+					metadata: {
+						resolver_country: "JP",
+						resolver_name: "Chūō",
+						resolver_bbox: { minLat: 35.646, maxLat: 35.696331, minLon: 139.758102, maxLon: 139.792801 },
+					},
+					children: [],
+				},
+				{
+					tag: "district",
+					value: "日本橋本石町",
+					start: 6,
+					end: 12,
+					confidence: 1,
+					placeID: "wof:85910275",
+					lat: 35.684536,
+					lon: 139.771479,
+					metadata: { resolver_country: "JP", resolver_name: "１丁目" },
+					children: [],
+				},
+			],
+		}
+
+		const result = GeocodeResultSchema.parse(extractGeocodeResult(tree.raw, tree))
+
+		expect(result.resolution_tier).toBe("admin")
+		expect(result.lat).toBeCloseTo(35.684536, 5)
+		expect(result.lon).toBeCloseTo(139.771479, 5)
+	})
 })
