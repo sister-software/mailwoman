@@ -30,6 +30,7 @@ import dracoWrapperURL from "three/examples/jsm/libs/draco/draco_wasm_wrapper.js
 
 import { bytesPerTileset, type ThreeDBudget } from "#memory/device-tier"
 
+import { FULL_OPACITY_THRESHOLD, MIN_DRAW_OPACITY, zoomFadeOpacity } from "../dither.ts"
 import { EARTH_CIRCUMFERENCE, mercatorWorld } from "../mercator-world.ts"
 import { type CityFrame, cityFrame, createCityModelMaterial, styleCityModel } from "./style.ts"
 
@@ -240,8 +241,11 @@ export class CityModelsLayer implements CustomLayerInterface {
 		}
 	}
 
-	#reportCoverage(): void {
-		const covered = [...this.#active.values()].filter((active) => active.loaded).map((active) => active.city)
+	#reportCoverage(fullyOpaque: boolean): void {
+		const covered = fullyOpaque
+			? [...this.#active.values()].filter((active) => active.loaded).map((active) => active.city)
+			: []
+
 		const key = covered.map((city) => city.id).join(",")
 
 		if (key === this.#covered) return
@@ -256,7 +260,9 @@ export class CityModelsLayer implements CustomLayerInterface {
 		if (!map || !renderer || !(gl instanceof WebGL2RenderingContext)) return
 
 		const projection = args.defaultProjectionData
-		const drawing = map.getZoom() >= MIN_ZOOM && projection.projectionTransition <= MAX_PROJECTION_TRANSITION
+		const zoom = map.getZoom()
+		const drawing = zoom >= MIN_ZOOM && projection.projectionTransition <= MAX_PROJECTION_TRANSITION
+		const opacity = drawing ? zoomFadeOpacity(zoom, MIN_ZOOM, MIN_ZOOM + 1) : 0
 
 		for (const city of this.#cities) {
 			const wanted = drawing && inView(map, city.bounds)
@@ -274,9 +280,11 @@ export class CityModelsLayer implements CustomLayerInterface {
 			}
 		}
 
-		this.#reportCoverage()
+		this.#reportCoverage(opacity >= FULL_OPACITY_THRESHOLD)
 
-		if (!drawing || !this.#active.size) return
+		if (!drawing || opacity <= MIN_DRAW_OPACITY || !this.#active.size) return
+
+		this.#material.uniforms["u_opacity"]!.value = opacity
 
 		const mercatorToClip = new Matrix4().fromArray(Array.from(projection.fallbackMatrix))
 		const projectionMatrix = new Matrix4().fromArray(Array.from(args.projectionMatrix))

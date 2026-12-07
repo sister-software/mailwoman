@@ -97,4 +97,15 @@ describe("styleCityModel", () => {
 
 		expect([...geometry.getAttribute("a_district").array].slice(6)).toEqual([...centerColor])
 	})
+
+	it("initializes u_opacity for screen-door dithering after derivative calls", () => {
+		const material = createCityModelMaterial()
+
+		expect(material.uniforms["u_opacity"]?.value).toBe(1)
+		const fwidthIndex = material.fragmentShader.indexOf("fwidth(cell)")
+		const wallDiscardIndex = material.fragmentShader.lastIndexOf("screenDoorDiscard(u_opacity)")
+
+		expect(fwidthIndex).toBeGreaterThan(-1)
+		expect(wallDiscardIndex).toBeGreaterThan(fwidthIndex)
+	})
 })

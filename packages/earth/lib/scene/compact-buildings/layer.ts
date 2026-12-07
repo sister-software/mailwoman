@@ -15,8 +15,17 @@
 
 import type { CustomLayerInterface, CustomRenderMethodInput, Map as MapLibreMap } from "maplibre-gl"
 
-import { mercatorWorld } from "../mercator-world.ts"
-import { decodeBuildingTile, FacadeClass, ROOF_STRIDE, TILE_ZOOM, unitMeters, WALL_STRIDE } from "./decode.ts"
+import { IGN_DITHER_GLSL, zoomFadeOpacity } from "../dither.ts"
+import { cameraMercatorPosition, mercatorWorld } from "../mercator-world.ts"
+import {
+	decodeBuildingTile,
+	FacadeClass,
+	ROOF_STRIDE,
+	TILE_EXTENT,
+	TILE_ZOOM,
+	unitMeters,
+	WALL_STRIDE,
+} from "./decode.ts"
 
 /**
  * The lowest map zoom the layer draws at.
@@ -147,9 +156,12 @@ in vec4 a_glass;
 in vec4 a_trim;
 in vec4 a_bays;
 uniform float u_unit_meters;
+uniform float u_opacity;
+uniform vec3 u_camera_tile;
 out vec3 v_color;
 out vec2 v_wall;
 out float v_shade;
+out float v_opacity;
 flat out float v_floor_height;
 flat out float v_wall_height;
 flat out float v_run_length;
@@ -162,8 +174,11 @@ void main() {
 	vec2 position = mix(a_edge.xy, a_edge.zw, a_corner.x);
 	float base = a_height.x * 0.1;
 	float top = a_height.y * 0.1;
+	float altM = mix(base, top, a_corner.y);
 	// A whole edge drops when its first corner lies in a hidden area.
-	gl_Position = hidden(a_edge.xy) ? ${CULLED} : projectTileFor3D(position, mix(base, top, a_corner.y));
+	gl_Position = hidden(a_edge.xy) ? ${CULLED} : projectTileFor3D(position, altM);
+	vec3 toCamM = vec3((position - u_camera_tile.xy) * u_unit_meters, altM - u_camera_tile.z);
+	v_opacity = u_opacity * smoothstep(3.0, 14.0, length(toCamM));
 
 	vec2 along = a_edge.zw - a_edge.xy;
 	float meters = length(along) * u_unit_meters;
@@ -189,6 +204,7 @@ precision highp float;
 in vec3 v_color;
 in vec2 v_wall;
 in float v_shade;
+in float v_opacity;
 flat in float v_floor_height;
 flat in float v_wall_height;
 flat in float v_run_length;
@@ -197,6 +213,7 @@ flat in vec3 v_glass;
 flat in vec4 v_trim;
 flat in vec4 v_bays;
 out vec4 fragColor;
+${IGN_DITHER_GLSL}
 
 // Whether column i of a straight wall run len columns long is glass, as Arnis's BayLayout::plan and slot lay a run
 // out: as many windows as fit between corner piers, the spare columns split between the two ends, and an odd spare
@@ -315,6 +332,8 @@ void main() {
 	if (street && (ground == 1 || ground == 2) && groundStorey && v_wall.y >= groundTop - 1.0) trim = 1.0;
 	wall = mix(wall, v_trim.rgb, trim * detail);
 	vec3 glass = resolved ? v_glass : vec3(0.62);
+	// Run screen-door discard after fwidth(cell) so discarded pixels cannot corrupt 2x2 derivatives.
+	screenDoorDiscard(v_opacity);
 	fragColor = vec4(mix(wall, glass, window) * v_shade, 1.0);
 }`
 
@@ -323,19 +342,29 @@ ${HIDDEN_AREA_TEST}
 in vec2 a_position;
 in float a_z;
 in vec4 a_color;
+uniform float u_unit_meters;
+uniform float u_opacity;
+uniform vec3 u_camera_tile;
 out vec3 v_color;
+out float v_opacity;
 
 void main() {
-	gl_Position = hidden(a_position) ? ${CULLED} : projectTileFor3D(a_position, a_z * 0.1);
+	float altM = a_z * 0.1;
+	gl_Position = hidden(a_position) ? ${CULLED} : projectTileFor3D(a_position, altM);
 	v_color = a_color.rgb * a_color.a;
+	vec3 toCamM = vec3((a_position - u_camera_tile.xy) * u_unit_meters, altM - u_camera_tile.z);
+	v_opacity = u_opacity * smoothstep(3.0, 14.0, length(toCamM));
 }`
 
 const ROOF_FRAGMENT_SHADER = `#version 300 es
 precision highp float;
 in vec3 v_color;
+in float v_opacity;
 out vec4 fragColor;
+${IGN_DITHER_GLSL}
 
 void main() {
+	screenDoorDiscard(v_opacity);
 	fragColor = vec4(v_color, 1.0);
 }`
 
@@ -495,7 +524,7 @@ export class CompactBuildingsLayer implements CustomLayerInterface {
 			prelude + WALL_VERTEX_SHADER,
 			WALL_FRAGMENT_SHADER,
 			["a_corner", "a_edge", "a_height", "a_color", "a_run", "a_flags", "a_glass", "a_trim", "a_bays"],
-			["u_unit_meters", "u_hidden", "u_hidden_count", "u_tile_mercator"]
+			["u_unit_meters", "u_opacity", "u_camera_tile", "u_hidden", "u_hidden_count", "u_tile_mercator"]
 		)
 
 		this.#roofProgram = link(
@@ -503,7 +532,7 @@ export class CompactBuildingsLayer implements CustomLayerInterface {
 			prelude + ROOF_VERTEX_SHADER,
 			ROOF_FRAGMENT_SHADER,
 			["a_position", "a_z", "a_color"],
-			["u_hidden", "u_hidden_count", "u_tile_mercator"]
+			["u_unit_meters", "u_opacity", "u_camera_tile", "u_hidden", "u_hidden_count", "u_tile_mercator"]
 		)
 
 		this.#variant = shaderData.variantName
@@ -817,6 +846,9 @@ export class CompactBuildingsLayer implements CustomLayerInterface {
 
 		let drew = false
 		const missing: Array<[number, number]> = []
+		const zoomOpacity = zoomFadeOpacity(this.#map.getZoom(), MIN_ZOOM, MIN_ZOOM + 0.6)
+		const cam = cameraMercatorPosition(this.#map, args.fov)
+		const tileScale = 2 ** TILE_ZOOM
 
 		for (const [x, y, wrap] of visible) {
 			const key = `${x}/${y}`
@@ -831,15 +863,22 @@ export class CompactBuildingsLayer implements CustomLayerInterface {
 			}
 
 			tile.lastDrawn = this.#frame
+			const camTileX = (cam.x * tileScale - (x + wrap * tileScale)) * TILE_EXTENT
+			const camTileY = (cam.y * tileScale - y) * TILE_EXTENT
 
 			gl.useProgram(walls.program)
 			this.#setProjection(gl, walls, args, x, y, wrap)
 			gl.uniform1f(walls.uniforms.get("u_unit_meters") ?? null, tile.unitMeters)
+			gl.uniform1f(walls.uniforms.get("u_opacity") ?? null, zoomOpacity)
+			gl.uniform3f(walls.uniforms.get("u_camera_tile") ?? null, camTileX, camTileY, cam.altitudeMeters)
 			gl.bindVertexArray(tile.wallVAO)
 			gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, tile.wallCount)
 
 			gl.useProgram(roofs.program)
 			this.#setProjection(gl, roofs, args, x, y, wrap)
+			gl.uniform1f(roofs.uniforms.get("u_unit_meters") ?? null, tile.unitMeters)
+			gl.uniform1f(roofs.uniforms.get("u_opacity") ?? null, zoomOpacity)
+			gl.uniform3f(roofs.uniforms.get("u_camera_tile") ?? null, camTileX, camTileY, cam.altitudeMeters)
 			gl.bindVertexArray(tile.roofVAO)
 			gl.drawElements(gl.TRIANGLES, tile.roofIndexCount, gl.UNSIGNED_INT, 0)
 			drew = true

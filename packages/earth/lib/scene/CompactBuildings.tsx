@@ -32,6 +32,7 @@ import {
 	COMPACT_BUILDINGS_MIN_ZOOM,
 	CompactBuildingsLayer,
 } from "./compact-buildings/layer.ts"
+import { findFirstSymbolLayer } from "./mercator-world.ts"
 
 /**
  * The highest zoom a MapLibre style layer can declare.
@@ -78,10 +79,6 @@ const CITY_TILESETS = cityTilesets as CityTileset[]
  * view cannot push them past the shader's limit.
  */
 const LANDMARK_AREAS = (landmarks as Landmark[]).map(landmarkBounds)
-
-function firstSymbolLayerID(map: MapLibreMap): string | undefined {
-	return map.getStyle().layers.find((styleLayer) => styleLayer.type === "symbol")?.id
-}
 
 /**
  * Marks the 3D phase as running until the map next goes idle or the returned function runs.
@@ -147,7 +144,7 @@ export function CompactBuildings({ runtimeReady }: { runtimeReady: boolean }): n
 
 			buildings.setHiddenAreas(LANDMARK_AREAS)
 			endPhase = guardUntilIdle(map)
-			map.addLayer(buildings, firstSymbolLayerID(map))
+			map.addLayer(buildings, findFirstSymbolLayer(map))
 			buildingsRef.current = buildings
 		}
 
@@ -194,7 +191,7 @@ export function CompactBuildings({ runtimeReady }: { runtimeReady: boolean }): n
 
 			cityModels.setActivating(cityArmedRef.current)
 			endPhase = guardUntilIdle(map)
-			map.addLayer(cityModels, firstSymbolLayerID(map))
+			map.addLayer(cityModels, findFirstSymbolLayer(map))
 			cityModelsRef.current = cityModels
 		})()
 

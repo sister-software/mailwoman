@@ -14,6 +14,7 @@ import { GuideMapPalette } from "@mailwoman/cartographer/base/theme"
 import { BufferAttribute, DoubleSide, GLSL3, Matrix4, Mesh, type Object3D, ShaderMaterial, Vector3 } from "three"
 
 import { byteRGB } from "../compact-buildings/decode.ts"
+import { IGN_DITHER_GLSL } from "../dither.ts"
 
 /**
  * The side of a district cell in meters.
@@ -204,10 +205,12 @@ void main() {
  */
 const FRAGMENT_SHADER = `
 precision highp float;
+uniform float u_opacity;
 in vec3 v_local;
 in vec3 v_color;
 flat in vec2 v_building;
 out vec4 fragColor;
+${IGN_DITHER_GLSL}
 
 void main() {
 	// The face normal in the local east-north-up frame, from the screen-space change in position.
@@ -215,6 +218,7 @@ void main() {
 	float upness = abs(normal.z);
 
 	if (upness > 0.7) {
+		screenDoorDiscard(u_opacity);
 		// Roofs take the district color a little lighter than the walls.
 		fragColor = vec4(min(v_color * 1.04, vec3(1.0)), 1.0);
 		return;
@@ -241,6 +245,8 @@ void main() {
 	float window = mix(coverage, inBand * inBay, detail) * aboveGround;
 	vec3 glass = mix(vec3(0.62, 0.62, 0.62), vec3(0.50, 0.58, 0.68), tower);
 	vec3 color = v_color * shade;
+	// Run screen-door discard after dFdx/dFdy and fwidth so discarded fragments cannot corrupt derivatives.
+	screenDoorDiscard(u_opacity);
 	fragColor = vec4(mix(color, glass * shade, window * mix(0.4, 0.65, tower)), 1.0);
 }`
 
@@ -254,6 +260,7 @@ void main() {
 export function createCityModelMaterial(): ShaderMaterial {
 	return new ShaderMaterial({
 		glslVersion: GLSL3,
+		uniforms: { u_opacity: { value: 1 } },
 		vertexShader: VERTEX_SHADER,
 		fragmentShader: FRAGMENT_SHADER,
 		side: DoubleSide,
