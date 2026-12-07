@@ -75,12 +75,18 @@ async function waitForNewHead(
 export interface MonitorOptions {
 	run?: RunChecks
 	delay?: Wait
+	/**
+	 * Number of 10-second polls to wait for a new head commit after a check failure.
+	 *
+	 * Defaults to `0`, so the monitor exits non-zero as soon as the first check fails.
+	 */
 	followAttempts?: number
 	write?: (output: ProcessOutput) => void
 }
 
 /**
- * Watches the current PR head and follows a new head pushed after a failed check run.
+ * Watches the current PR head with `--fail-fast`, exiting non-zero on the first failed check
+ * unless `followAttempts` is set above zero to wait for a replacement commit.
  */
 export async function monitorPullRequestChecks(
 	repo: string,
@@ -89,7 +95,7 @@ export async function monitorPullRequestChecks(
 ): Promise<void> {
 	const run = options.run ?? ((args) => runFile("gh", args))
 	const delay = options.delay ?? wait
-	const followAttempts = options.followAttempts ?? PUSH_FOLLOW_ATTEMPTS
+	const followAttempts = options.followAttempts ?? 0
 
 	const write =
 		options.write ??
@@ -128,6 +134,8 @@ export async function monitorPullRequestChecks(
 
 			write(error)
 
+			if (followAttempts <= 0) throw error
+
 			const nextHead = await waitForNewHead(repo, pullRequestNumber, head, run, delay, followAttempts)
 
 			if (!nextHead) throw error
@@ -142,6 +150,7 @@ async function main(): Promise<void> {
 		options: {
 			repo: { type: "string" },
 			"pull-request": { type: "string" },
+			"follow-pushes": { type: "boolean" },
 		},
 	})
 
@@ -152,7 +161,9 @@ async function main(): Promise<void> {
 		throw new TypeError("The CI monitor requires `--repo` and a positive `--pull-request` number.")
 	}
 
-	await monitorPullRequestChecks(repo, pullRequestNumber)
+	await monitorPullRequestChecks(repo, pullRequestNumber, {
+		followAttempts: values["follow-pushes"] ? PUSH_FOLLOW_ATTEMPTS : 0,
+	})
 }
 
 // oxlint-disable-next-line sister-software/no-process-globals -- executable-entry detection has no project helper.

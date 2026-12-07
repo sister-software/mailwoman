@@ -4,16 +4,16 @@
 /**
  * `mwdev_pull_request`'s squash merge.
  *
- * A merge needs an open pull request whose branch merges without conflicts.
- * It doesn't wait for CI: the caller runs the checks locally first, and the result
- * reports the CI state the merge started under so the caller can state it.
+ * By default, a merge requires an open, conflict-free pull request whose checks passed.
+ * Pass `auto: true` to queue GitHub's native auto-merge while checks are pending.
  *
- * The merge passes `--match-head-commit`, so GitHub refuses it when the head moves after it was read.
+ * Pass `skipChecks: true` to bypass the local check-state refusal while pinning the head.
  */
 
 import { parseJSONStrict } from "@mailwoman/core/values/json"
 
 import {
+	CheckBucket,
 	ChecksCondition,
 	PULL_REQUEST_REPO,
 	type PullRequestChecksReading,
@@ -24,7 +24,7 @@ import type { RunGitHub } from "#dev-mcp/github"
 /**
  * Each merge condition that fails for this reading, as one sentence.
  */
-function mergeRefusals(reading: PullRequestChecksReading): string[] {
+function mergeRefusals(reading: PullRequestChecksReading, options: { auto: boolean; skipChecks: boolean }): string[] {
 	const refusals: string[] = []
 	const n = reading.number
 
@@ -33,7 +33,36 @@ function mergeRefusals(reading: PullRequestChecksReading): string[] {
 	}
 
 	if (reading.conflicting) {
-		refusals.push(`#${n} conflicts with its base; rebase or merge the base into the branch first.`)
+		refusals.push(`#${n} conflicts with its base. Rebase or merge the base into the branch first.`)
+	}
+
+	if (options.skipChecks) return refusals
+
+	if (reading.condition === ChecksCondition.Failed) {
+		const failing = (reading.checks ?? [])
+			.filter((check) => check.bucket === CheckBucket.Fail || check.bucket === CheckBucket.Cancel)
+			.map((check) => `${check.name} (${check.state})`)
+
+		const detail = failing.length ? `: ${failing.join(", ")}` : ""
+
+		refusals.push(`#${n} has failing or cancelled checks${detail}. Fix them or pass \`skip_checks: true\` to override.`)
+	} else if (reading.condition === ChecksCondition.Unread) {
+		refusals.push(
+			`#${n}'s checks could not be read (${reading.checksError ?? "unknown error"}). Retry or pass \`skip_checks: true\` to override.`
+		)
+	} else if (
+		!options.auto &&
+		(reading.condition === ChecksCondition.Pending || reading.condition === ChecksCondition.NoChecks)
+	) {
+		const summary =
+			reading.condition === ChecksCondition.Pending
+				? `${reading.counts?.pending ?? 0} check(s) are still pending`
+				: (reading.noChecksReason ?? "GitHub reports zero checks yet")
+
+		refusals.push(
+			`#${n} is not ready to merge because ${summary}. Use \`action: "wait"\` (or \`yarn mwops pr wait ${n}\`), ` +
+				`pass \`auto: true\` to queue GitHub auto-merge, or pass \`skip_checks: true\` to override.`
+		)
 	}
 
 	return refusals
@@ -55,7 +84,8 @@ function describeChecks(reading: PullRequestChecksReading): string {
 }
 
 /**
- * What a merge returned: the merge commit, the CI state it merged under,
+ * What a merge returned: the merge commit, whether GitHub auto-merge was queued,
+ * whether the local check-state refusal was overridden, the CI state it merged under,
  * and the state of each issue the pull request closes.
  */
 export interface PullRequestMerge {
@@ -63,6 +93,8 @@ export interface PullRequestMerge {
 	head: string
 	state: string
 	mergeCommit: string | null
+	autoMergeQueued: boolean
+	checksSkipped: boolean
 	checksAtMerge: string
 	linkedIssues: Array<{ number: number; state: string }>
 }
@@ -81,15 +113,19 @@ interface RawMergedView {
  */
 export async function mergePullRequest(
 	pullRequestNumber: number,
-	options: { run: RunGitHub; cwd?: string }
+	options: { run: RunGitHub; cwd?: string; auto?: boolean; skipChecks?: boolean }
 ): Promise<PullRequestMerge> {
-	const { run, cwd } = options
+	const { run, cwd, auto = false, skipChecks = false } = options
 	const reading = await readPullRequestChecks(pullRequestNumber, run)
-	const refusals = mergeRefusals(reading)
+	const refusals = mergeRefusals(reading, { auto, skipChecks })
 
 	if (refusals.length) {
 		throw new Error(`Merge of #${pullRequestNumber} refused:\n${refusals.map((line) => `- ${line}`).join("\n")}`)
 	}
+
+	// GitHub rejects `--auto` when the pull request is already in `CLEAN` merge state.
+	// Pass `--auto` only when checks are pending, absent, or branch policy reports a non-`CLEAN` state.
+	const useAuto = auto && (reading.condition !== ChecksCondition.Passed || reading.mergeState !== "CLEAN")
 
 	await run(
 		[
@@ -99,6 +135,7 @@ export async function mergePullRequest(
 			"--repo",
 			PULL_REQUEST_REPO,
 			"--squash",
+			...(useAuto ? ["--auto"] : []),
 			"--match-head-commit",
 			reading.headCommit,
 		],
@@ -132,6 +169,8 @@ export async function mergePullRequest(
 		head: reading.headCommit,
 		state: merged.state,
 		mergeCommit: merged.mergeCommit?.oid ?? null,
+		autoMergeQueued: useAuto && merged.state !== "MERGED",
+		checksSkipped: skipChecks,
 		checksAtMerge: describeChecks(reading),
 		linkedIssues,
 	}

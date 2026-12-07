@@ -20,7 +20,30 @@ describe("GitHub CI monitor", () => {
 		expect(delay).toHaveBeenCalledOnce()
 	})
 
-	it("follows a new head after the first head fails", async () => {
+	it("fails fast on the first failed check by default without waiting for a new push", async () => {
+		const failed = Object.assign(new Error("checks failed"), { code: 1, stdout: "failed head-a\n", stderr: "" })
+
+		const run = vi
+			.fn()
+			.mockResolvedValueOnce({ stdout: "head-a\n", stderr: "" })
+			.mockResolvedValueOnce({ stdout: "1\n", stderr: "" })
+			.mockRejectedValueOnce(failed)
+
+		const writes: string[] = []
+
+		await expect(
+			monitorPullRequestChecks("sister-software/mailwoman", 2366, {
+				run,
+				delay: async () => undefined,
+				write: (output) => writes.push(output.stdout),
+			})
+		).rejects.toThrow("checks failed")
+
+		expect(writes).toEqual(["failed head-a\n"])
+		expect(run).toHaveBeenCalledTimes(3)
+	})
+
+	it("follows a new head after the first head fails when followAttempts is set", async () => {
 		const failed = Object.assign(new Error("checks failed"), { code: 1, stdout: "failed head-a\n", stderr: "" })
 
 		const run = vi

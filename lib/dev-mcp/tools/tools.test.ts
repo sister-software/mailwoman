@@ -148,6 +148,58 @@ describe("mwdev_job", () => {
 
 		expect(jobs.cancel(job.jobID)).toBe(true)
 	})
+
+	it("waits for a JSON job to complete and returns its parsed result", async () => {
+		const jobs = new JobRegistry()
+		const registry = stubEngineRegistry({ repoRoot: process.cwd() })
+
+		const tools = new Map(
+			(await buildToolTable({ registry, jobs, startedAt: Date.now() })).map((tool) => [tool.name, tool])
+		)
+
+		const job = jobs.start(
+			"pr-wait:#3769",
+			process.execPath,
+			["-e", 'setTimeout(() => { console.log(JSON.stringify({ outcome: "concluded", exitCode: 0 })); }, 150)'],
+			process.cwd()
+		)
+
+		jobs.markJSON(job.jobID)
+
+		const result = (await tools.get("mwdev_job")!.handler({
+			action: "wait",
+			job_id: job.jobID,
+			timeout_s: 5,
+		})) as Record<string, unknown>
+
+		expect(result["state"]).toBe("succeeded")
+		expect(result["partial"]).toBe(false)
+		expect(result["result"]).toEqual({ outcome: "concluded", exitCode: 0 })
+	})
+
+	it("returns partial timed_out status from wait without cancelling a still-running job", async () => {
+		const jobs = new JobRegistry()
+		const registry = stubEngineRegistry({ repoRoot: process.cwd() })
+
+		const tools = new Map(
+			(await buildToolTable({ registry, jobs, startedAt: Date.now() })).map((tool) => [tool.name, tool])
+		)
+
+		const job = jobs.start("slow", process.execPath, ["-e", "setTimeout(() => {}, 30000)"], process.cwd())
+
+		const result = (await tools.get("mwdev_job")!.handler({
+			action: "wait",
+			job_id: job.jobID,
+			timeout_s: 0.2,
+		})) as Record<string, unknown>
+
+		expect(result["state"]).toBe("running")
+		expect(result["partial"]).toBe(true)
+		expect(result["timed_out"]).toBe(true)
+		expect(jobs.get(job.jobID)!.state).toBe("running")
+
+		expect(jobs.cancel(job.jobID)).toBe(true)
+	})
 })
 
 describe("mwdev_compare", () => {
