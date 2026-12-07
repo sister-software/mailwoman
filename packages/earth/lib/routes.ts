@@ -110,7 +110,9 @@ const TILESET_NAME = /^[a-z0-9][a-z0-9._-]*$/u
  * A build is served only as XYZ tiles through the tile worker, so the parameter takes a tileset name.
  * A URL to an archive is refused.
  */
-export function pageTilesetParam(parameter: "basemap" | "buildings" | "buildings3d" | "nature"): string | null {
+export function pageTilesetParam(
+	parameter: "basemap" | "buildings" | "buildings3d" | "districts" | "nature"
+): string | null {
 	const name = pageSearchParam(parameter)
 
 	if (name === null) return null

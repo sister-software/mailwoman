@@ -21,7 +21,7 @@
 //! | base | `u16` | `min_height` in decimeters, 0 when absent |
 //! | wall color | `u32` | `0x00RRGGBB` from `facade_color`, with bit 31 set when present |
 //! | roof color | `u32` | `0x00RRGGBB` from `roof_color`, with bit 31 set when present |
-//! | district | `u8` | The 128 m palette cell, 0 to 15, or 255 when the centroid could not be computed |
+//! | district | `u8` | The 128 m palette cell, 0 to 15; `0x80 \| tint` for commercial tint 0 to 5; or 255 when unknown |
 //! | floors | `u8` | `num_floors`, at most 255, or 0 when absent |
 //! | roof shape | `u8` | A [`RoofShape`] value; 0 flat |
 //! | flags | `u8` | Bit 0 attached, bit 1 enclosed, bit 2 a street faces at least one wall |
@@ -65,6 +65,10 @@ pub const UNRESOLVED_STYLE: u8 = 0xFF;
 /// parapet, bit 2 horizontal window bands, bit 3 accent lines at the floors, bit 4 an accent roof line, bit 5 a tall
 /// building, bit 6 a vertical accent, bit 7 a generated roof.
 pub const STYLE_BYTES: usize = 16;
+
+/// High bit set on `district` when the byte carries a graph-colored `commercial_tint` (0 to 5) instead of a 128 m
+/// district palette cell (0 to 15).
+pub const COMMERCIAL_TINT_BIT: u8 = 0x80;
 
 /// The `height` a building with no stated height or floor count records.
 pub const UNKNOWN_HEIGHT: u16 = 0xFFFF;
@@ -140,7 +144,12 @@ pub fn building_draft(input: &Input<'_>) -> Option<BuildingDraft> {
 		},
 		wall_color: packed_color(normalize_color(input.tag("facade_color"))),
 		roof_color: packed_color(normalize_color(input.tag("roof_color"))),
-		district: lon_lat_centroid(input).map_or(255, |(lon, lat)| district(lon, lat) as u8),
+		district: input
+			.tag("commercial_tint")
+			.and_then(|text| text.parse::<u8>().ok())
+			.filter(|&tint| tint <= 5)
+			.map(|tint| COMMERCIAL_TINT_BIT | tint)
+			.unwrap_or_else(|| lon_lat_centroid(input).map_or(255, |(lon, lat)| district(lon, lat) as u8)),
 		floors: input
 			.tag("num_floors")
 			.and_then(|text| text.parse::<f64>().ok())
@@ -602,5 +611,33 @@ mod tests {
 		let mut decoded = Vec::new();
 		io::Read::read_to_end(&mut flate2::read::GzDecoder::new(&body[..]), &mut decoded).unwrap();
 		assert_eq!(decoded, [b'M', b'W', b'B', b'2', 2, 0, 0, 0, 1, 2, 3]);
+	}
+
+	#[test]
+	fn commercial_tint_packs_into_the_district_high_bit() {
+		let tags = hrt_osm::Tags(vec![
+			("theme".into(), "buildings".into()),
+			("type".into(), "building".into()),
+			("id".into(), "08b2a10080000000".into()),
+			("commercial_tint".into(), "3".into()),
+		]);
+		let ring = geo_types::LineString::from(vec![
+			(-83.05, 42.33),
+			(-83.0499, 42.33),
+			(-83.0499, 42.3301),
+			(-83.05, 42.3301),
+			(-83.05, 42.33),
+		]);
+		let nodes = hrt_osm::NodeStore::default();
+		let source = hrt_osm::SourceFeature::fixed(
+			1,
+			hrt_osm::ElementKind::Other,
+			("overture_buildings", "building"),
+			&tags,
+			hrt_osm::Geometry::Polygon(geo_types::Polygon::new(ring, vec![])),
+			&nodes,
+		);
+		let draft = building_draft(&Input::new(&source)).expect("building draft");
+		assert_eq!(draft.attributes.district, COMMERCIAL_TINT_BIT | 3);
 	}
 }

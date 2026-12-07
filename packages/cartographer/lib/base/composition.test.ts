@@ -5,7 +5,13 @@ import type { SourceSpecification } from "@maplibre/maplibre-gl-style-spec"
 import { expect, test } from "vitest"
 
 import { createLightSpec, createSkySpec, StyleSpecificationComposer } from "#base/composition"
-import { MailwomanBaseTileSetID, MailwomanBuildingsTileSetID, MailwomanNatureTileSetID } from "#base/theme"
+import {
+	MailwomanBaseTileSetID,
+	MailwomanBuildingsTileSetID,
+	MailwomanCommercialTileSetID,
+	MailwomanDistrictsTileSetID,
+	MailwomanNatureTileSetID,
+} from "#base/theme"
 
 test("createLightSpec: an override shadows the matching default key", () => {
 	const spec = createLightSpec({ intensity: 0.5 })
@@ -180,6 +186,41 @@ test("Composer: nature layers read a separate nature source when the style has o
 	expect(natureSources({ [MailwomanBaseTileSetID]: base, [MailwomanNatureTileSetID]: nature })).toEqual(
 		new Set([MailwomanNatureTileSetID])
 	)
+})
+
+test("Composer: districts and commercial area layers read their separate sources when present, else the basemap", () => {
+	const base: SourceSpecification = { type: "vector", url: "https://tiles.mailwoman.post/planet.json" }
+	const districts: SourceSpecification = { type: "vector", url: "https://tiles.mailwoman.post/districts.json" }
+	const commercial: SourceSpecification = { type: "vector", url: "https://tiles.mailwoman.post/commercial.json" }
+
+	const sourcesOf = (sources: Record<string, SourceSpecification>, predicate: (id: string) => boolean): Set<string> =>
+		new Set(
+			new StyleSpecificationComposer({ sources })
+				.toJSON()
+				.layers.filter((layer) => predicate(layer.id))
+				.map((layer) => ("source" in layer ? String(layer.source) : ""))
+		)
+
+	expect(sourcesOf({ [MailwomanBaseTileSetID]: base }, (id) => id.startsWith("districts_"))).toEqual(
+		new Set([MailwomanBaseTileSetID])
+	)
+
+	expect(
+		sourcesOf({ [MailwomanBaseTileSetID]: base, [MailwomanDistrictsTileSetID]: districts }, (id) =>
+			id.startsWith("districts_")
+		)
+	).toEqual(new Set([MailwomanDistrictsTileSetID]))
+
+	expect(sourcesOf({ [MailwomanBaseTileSetID]: base }, (id) => id === "landuse_commercial_area")).toEqual(
+		new Set([MailwomanBaseTileSetID])
+	)
+
+	expect(
+		sourcesOf(
+			{ [MailwomanBaseTileSetID]: base, [MailwomanCommercialTileSetID]: commercial },
+			(id) => id === "landuse_commercial_area"
+		)
+	).toEqual(new Set([MailwomanCommercialTileSetID]))
 })
 
 test("Composer: two instances from the shared BaseLayers have independent layer lists", () => {

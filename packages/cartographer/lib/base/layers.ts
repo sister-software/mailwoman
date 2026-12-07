@@ -5,11 +5,18 @@ import { layers } from "@protomaps/basemaps"
 import type { ExpressionSpecification, LayerSpecification } from "maplibre-gl"
 
 import { buildingColor, BuildingLayers } from "#base/buildings"
+import { DistrictBoundaryLayer, DistrictLabelLayer } from "#base/districts"
 import { InfrastructureLayers } from "#base/infrastructure"
 import { LandUnderlayLayers, OceanCoastLayers, OceanIsobathLabelLayers, OceanLayers } from "#base/ocean"
 import { withGroundWidth } from "#base/road-width"
 import { HillshadeTileSetID } from "#base/terrain"
-import { GuideMapPalette, MailwomanBaseFlavor, MailwomanBaseTileSetID, MailwomanBuildingsTileSetID } from "#base/theme"
+import {
+	GuideMapPalette,
+	MailwomanBaseFlavor,
+	MailwomanBaseTileSetID,
+	MailwomanBuildingsTileSetID,
+	MailwomanCommercialTileSetID,
+} from "#base/theme"
 import { NatureLandcoverLayer, TreeLayers } from "#base/trees"
 import { MAP_FONT_REGULAR } from "#styles/fonts"
 import { LayerID } from "#styles/layers"
@@ -159,7 +166,7 @@ const GuideMapLanduseLayer: LayerSpecification = {
 const CommercialAreaLayer: LayerSpecification = {
 	id: "landuse_commercial_area",
 	type: "fill",
-	source: MailwomanBaseTileSetID,
+	source: MailwomanCommercialTileSetID,
 	"source-layer": "landuse",
 	minzoom: 11,
 	filter: ["==", ["get", "kind"], "commercial_area"],
@@ -452,7 +459,15 @@ function withOceanLayers(layer: LayerSpecification): LayerSpecification[] {
 
 	// The coast glow draws before inland water, so where a river polygon meets the ocean
 	// polygon the river covers the glow along their shared edge.
-	return [HillsLayer, ...subNationalBoundaryLayers, ...OceanLayers, ...OceanCoastLayers, inlandWater, FerryLayer]
+	return [
+		HillsLayer,
+		DistrictBoundaryLayer,
+		...subNationalBoundaryLayers,
+		...OceanLayers,
+		...OceanCoastLayers,
+		inlandWater,
+		FerryLayer,
+	]
 }
 
 /**
@@ -495,5 +510,6 @@ export const BaseLayers: LayerSpecification[] = [
 	...TreeLayers,
 	OneWayArrowLayer,
 	...OceanIsobathLabelLayers,
+	DistrictLabelLayer,
 	...labelLayers.map(toGuideMapLabel),
 ]

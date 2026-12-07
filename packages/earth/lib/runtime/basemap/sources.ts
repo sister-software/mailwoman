@@ -29,7 +29,7 @@ const BASEMAP_SOURCE_LAYER = "earth"
  *
  * When the basemap's TileJSON is unreadable, the style keeps the other basemap layers and drops these.
  */
-export const BUILD_ONLY_SOURCE_LAYERS = new Set(["trees", "infrastructure"])
+export const BUILD_ONLY_SOURCE_LAYERS = new Set(["trees", "infrastructure", "districts"])
 
 /**
  * A tile set drawn over the basemap, with the source layers its TileJSON lists.
@@ -52,6 +52,16 @@ export interface BasemapSources {
 	 */
 	postcodes: OverlaySource | null
 	/**
+	 * The separate buildings tile set that `?buildings=` asks for, with its TileJSON layers.
+	 *
+	 * When it also ships a `landuse` layer (for `commercial_area` ground tint), Earth wires both.
+	 */
+	buildings: OverlaySource | null
+	/**
+	 * The separate districts tile set that `?districts=` asks for, when the tile worker serves its TileJSON.
+	 */
+	districts: OverlaySource | null
+	/**
 	 * The separate nature tile set that `?nature=` asks for, when the tile worker serves its TileJSON.
 	 */
 	nature: OverlaySource | null
@@ -63,10 +73,10 @@ function basemapTileJSONURL(config: EarthConfig): URL {
 	return name ? new URL(`${name}.json`, config.tileWorkerURL) : config.basemapTileJSONURL
 }
 
-function natureTileJSONURL(config: EarthConfig): URL | null {
-	const name = pageTilesetParam("nature")
+function optionalTilesetURL(config: EarthConfig, parameter: "buildings" | "districts" | "nature"): string | null {
+	const name = pageTilesetParam(parameter)
 
-	return name ? new URL(`${name}.json`, config.tileWorkerURL) : null
+	return name ? new URL(`${name}.json`, config.tileWorkerURL).href : null
 }
 
 /**
@@ -117,17 +127,38 @@ async function readVectorLayers(
  */
 export async function readBasemapSources(config: EarthConfig): Promise<BasemapSources> {
 	const requested = basemapTileJSONURL(config).href
-	const natureURL = natureTileJSONURL(config)?.href ?? null
+	const buildingsURL = optionalTilesetURL(config, "buildings")
+	const districtsURL = optionalTilesetURL(config, "districts")
+	const natureURL = optionalTilesetURL(config, "nature")
 
-	const [requestedLayers, natureLayers] = await Promise.all([
+	const probeOptional = (url: string | null): Promise<ReadonlySet<string>> =>
+		url ? readVectorLayers(url, { absentIsExpected: true }) : Promise.resolve(new Set<string>())
+
+	const [requestedLayers, buildingsLayers, districtsLayers, natureLayers] = await Promise.all([
 		readVectorLayers(requested),
-		natureURL ? readVectorLayers(natureURL, { absentIsExpected: true }) : Promise.resolve(new Set<string>()),
+		probeOptional(buildingsURL),
+		probeOptional(districtsURL),
+		probeOptional(natureURL),
 	])
+
+	const buildings: OverlaySource | null =
+		buildingsURL && buildingsLayers.size ? { url: buildingsURL, layers: buildingsLayers } : null
+
+	const districts: OverlaySource | null =
+		districtsURL && districtsLayers.size ? { url: districtsURL, layers: districtsLayers } : null
 
 	const nature: OverlaySource | null = natureURL && natureLayers.size ? { url: natureURL, layers: natureLayers } : null
 
 	if (!requestedLayers.size || requestedLayers.has(BASEMAP_SOURCE_LAYER)) {
-		return { baseURL: requested, baseLayers: requestedLayers, overlay: null, postcodes: null, nature }
+		return {
+			baseURL: requested,
+			baseLayers: requestedLayers,
+			overlay: null,
+			postcodes: null,
+			buildings,
+			districts,
+			nature,
+		}
 	}
 
 	const baseURL = config.basemapTileJSONURL.href
@@ -143,6 +174,8 @@ export async function readBasemapSources(config: EarthConfig): Promise<BasemapSo
 		baseLayers,
 		overlay: { url: requested, layers: requestedLayers },
 		postcodes: postcodeLayers.size ? { url: postcodesURL, layers: postcodeLayers } : null,
+		buildings,
+		districts,
 		nature,
 	}
 }

@@ -34,6 +34,24 @@ export const MailwomanBuildingsTileSetID = TileSetSourceID("mailwoman-buildings"
  */
 export const MailwomanNatureTileSetID = TileSetSourceID("mailwoman-nature")
 
+/**
+ * Identifier for the source the `districts` layers (sub-municipal wards and neighborhoods) read:
+ * a separate Overture divisions tileset, or the basemap's own `districts` layer.
+ *
+ * A style whose sources lack it reads `districts` from {@linkcode MailwomanBaseTileSetID}
+ * instead, as `StyleSpecificationComposer` arranges.
+ */
+export const MailwomanDistrictsTileSetID = TileSetSourceID("mailwoman-districts")
+
+/**
+ * Identifier for the source the `landuse_commercial_area` ground tint reads when commercial
+ * areas ship beside a separate buildings tileset rather than inside the main planet basemap.
+ *
+ * A style whose sources lack it reads `landuse` from {@linkcode MailwomanBaseTileSetID}
+ * instead, as `StyleSpecificationComposer` arranges.
+ */
+export const MailwomanCommercialTileSetID = TileSetSourceID("mailwoman-commercial")
+
 const lightFlavor = namedFlavor("light")
 const darkFlavor = namedFlavor("dark")
 
@@ -213,6 +231,18 @@ export const GuideMapPalette = {
 	 * assigned by adjacency graph coloring (`commercial_tint` 0 to 5) so touching roofs stay distinct.
 	 */
 	buildingCommercial: ["#eee2cf", "#e5d7c3", "#ddd3c8", "#ecd9cc", "#e8dfc9", "#d8dedc"],
+	/**
+	 * Subtle hairline boundary stroke for sub-municipal wards and urban districts.
+	 */
+	districtBoundary: "#b6aea1",
+	/**
+	 * Warm slate text color for sub-municipal ward and neighborhood labels.
+	 */
+	districtLabel: "#6b6358",
+	/**
+	 * Crisp halo behind sub-municipal district labels.
+	 */
+	districtLabelHalo: "rgba(255, 255, 255, 0.9)",
 	/**
 	 * 建物の縁取り: building edges.
 	 */
