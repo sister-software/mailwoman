@@ -217,7 +217,10 @@ mod tests {
 		assert_eq!(forest.len(), 1);
 		assert_eq!(forest[0].feature.min_zoom, 8);
 		assert_eq!(forest[0].feature.max_zoom, 15);
-		assert_eq!(forest[0].attributes_at(12), [("kind".to_owned(), Attr::String("forest".into()))]);
+		assert_eq!(
+			forest[0].attributes_at(12),
+			[("kind".to_owned(), Attr::String("forest".into()))]
+		);
 
 		assert_eq!(run("90").len(), 1);
 		assert!(run("50").is_empty());

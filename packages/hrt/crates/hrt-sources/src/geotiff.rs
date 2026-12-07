@@ -34,8 +34,7 @@ pub fn lon_lat_to_3857(lon: f64, lat: f64) -> (f64, f64) {
 /// Converts EPSG:3857 meters to WGS84 longitude/latitude in degrees.
 pub fn epsg3857_to_lon_lat(x: f64, y: f64) -> (f64, f64) {
 	let lon = x * 180.0 / HALF_CIRCUMFERENCE_METERS;
-	let lat = (2.0 * (y * std::f64::consts::PI / HALF_CIRCUMFERENCE_METERS).exp().atan()
-		- std::f64::consts::FRAC_PI_2)
+	let lat = (2.0 * (y * std::f64::consts::PI / HALF_CIRCUMFERENCE_METERS).exp().atan() - std::f64::consts::FRAC_PI_2)
 		.to_degrees();
 	(lon, lat)
 }
@@ -219,11 +218,15 @@ impl IfdEntry {
 	}
 
 	fn read_raw<R: Read + Seek>(&self, reader: &mut R, e: &Endian) -> io::Result<Vec<u8>> {
-		let elem = Self::type_size(self.field_type)
-			.ok_or_else(|| io::Error::new(io::ErrorKind::InvalidData, format!("unknown TIFF type {}", self.field_type)))?;
-		let total = (self.count as usize).checked_mul(elem).ok_or_else(|| {
-			io::Error::new(io::ErrorKind::InvalidData, "TIFF tag byte count overflow")
+		let elem = Self::type_size(self.field_type).ok_or_else(|| {
+			io::Error::new(
+				io::ErrorKind::InvalidData,
+				format!("unknown TIFF type {}", self.field_type),
+			)
 		})?;
+		let total = (self.count as usize)
+			.checked_mul(elem)
+			.ok_or_else(|| io::Error::new(io::ErrorKind::InvalidData, "TIFF tag byte count overflow"))?;
 		if total <= self.inline_capacity {
 			Ok(self.inline_bytes[..total].to_vec())
 		} else {
@@ -312,11 +315,7 @@ pub fn parse_header<R: Read + Seek>(reader: &mut R) -> io::Result<GeoTiffHeader>
 		usize::from(e.u16(&count_bytes))
 	};
 	let entry_size = if big { 20 } else { 12 };
-	let raw_entries = read_at(
-		reader,
-		ifd_offset + if big { 8 } else { 2 },
-		num_entries * entry_size,
-	)?;
+	let raw_entries = read_at(reader, ifd_offset + if big { 8 } else { 2 }, num_entries * entry_size)?;
 
 	let mut entries = Vec::with_capacity(num_entries);
 	for i in 0..num_entries {
@@ -349,10 +348,10 @@ pub fn parse_header<R: Read + Seek>(reader: &mut R) -> io::Result<GeoTiffHeader>
 		}
 	};
 
-	let width = one_u32(256, reader)?
-		.ok_or_else(|| io::Error::new(io::ErrorKind::InvalidData, "missing ImageWidth"))?;
-	let height = one_u32(257, reader)?
-		.ok_or_else(|| io::Error::new(io::ErrorKind::InvalidData, "missing ImageLength"))?;
+	let width =
+		one_u32(256, reader)?.ok_or_else(|| io::Error::new(io::ErrorKind::InvalidData, "missing ImageWidth"))?;
+	let height =
+		one_u32(257, reader)?.ok_or_else(|| io::Error::new(io::ErrorKind::InvalidData, "missing ImageLength"))?;
 	let bps = one_u32(258, reader)?.unwrap_or(8);
 	if bps != 8 {
 		return Err(io::Error::new(
@@ -376,8 +375,8 @@ pub fn parse_header<R: Read + Seek>(reader: &mut R) -> io::Result<GeoTiffHeader>
 	}
 
 	let layout = if let Some(tile_width) = one_u32(322, reader)? {
-		let tile_height = one_u32(323, reader)?
-			.ok_or_else(|| io::Error::new(io::ErrorKind::InvalidData, "missing TileLength"))?;
+		let tile_height =
+			one_u32(323, reader)?.ok_or_else(|| io::Error::new(io::ErrorKind::InvalidData, "missing TileLength"))?;
 		let offsets = find(324)
 			.ok_or_else(|| io::Error::new(io::ErrorKind::InvalidData, "missing TileOffsets"))?
 			.read_u64s(reader, &e)?;
@@ -486,10 +485,7 @@ fn decode_block(raw: &[u8], compression: u16, predictor: u16, row_width: usize, 
 
 /// Reads the pixel window intersecting `bounds` (`[west, south, east, north]` WGS84 degrees), or the full raster when
 /// `bounds` is `None`.
-pub fn read_window_from_reader<R: Read + Seek>(
-	reader: &mut R,
-	bounds: Option<[f64; 4]>,
-) -> io::Result<RasterWindow> {
+pub fn read_window_from_reader<R: Read + Seek>(reader: &mut R, bounds: Option<[f64; 4]>) -> io::Result<RasterWindow> {
 	let header = parse_header(reader)?;
 	let (x0, y0, x1, y1) = match bounds {
 		None => (0, 0, header.width, header.height),

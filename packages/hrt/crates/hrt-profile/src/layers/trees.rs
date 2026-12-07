@@ -160,7 +160,15 @@ pub fn process_osm(input: &Input<'_>, layer: u32, features: &mut Vec<Emitted>, c
 	let mut collector = Collector::new(input, config);
 	if input.is_point() && input.tag("natural") == Some("tree") {
 		if let Ok(hrt_osm::Geometry::Point(point)) = input.source.world_geometry() {
-			emit_tree(&mut collector, layer, [point.x(), point.y()], height, crown, leaf_type, false);
+			emit_tree(
+				&mut collector,
+				layer,
+				[point.x(), point.y()],
+				height,
+				crown,
+				leaf_type,
+				false,
+			);
 		}
 	} else if input.can_be_line() && input.tag("natural") == Some("tree_row") {
 		if let Ok(line) = input.source.line() {
@@ -179,8 +187,8 @@ pub fn process_treetop(input: &Input<'_>, layer: u32, features: &mut Vec<Emitted
 	if !input.is_point() {
 		return;
 	}
-	let Some(height) = parse_double_or_null(input.tag("height"))
-		.filter(|value| *value >= MIN_CANOPY_HEIGHT_METERS && *value < 150.0)
+	let Some(height) =
+		parse_double_or_null(input.tag("height")).filter(|value| *value >= MIN_CANOPY_HEIGHT_METERS && *value < 150.0)
 	else {
 		return;
 	};
@@ -194,7 +202,15 @@ pub fn process_treetop(input: &Input<'_>, layer: u32, features: &mut Vec<Emitted
 		return;
 	};
 	let mut collector = Collector::new(input, config);
-	emit_tree(&mut collector, layer, [point.x(), point.y()], height, crown, leaf_type, true);
+	emit_tree(
+		&mut collector,
+		layer,
+		[point.x(), point.y()],
+		height,
+		crown,
+		leaf_type,
+		true,
+	);
 	features.extend(collector.finish());
 }
 
@@ -323,12 +339,20 @@ mod tests {
 		process_treetop(&Input::new(&source), 0, &mut out, CollectorConfig::new(15));
 		assert_eq!(out.len(), 3);
 		assert_eq!(
-			out[0].attributes_at(15).iter().find(|(k, _)| k == "crown_diameter").map(|(_, v)| v),
+			out[0]
+				.attributes_at(15)
+				.iter()
+				.find(|(k, _)| k == "crown_diameter")
+				.map(|(_, v)| v),
 			Some(&Value::Double(10.8))
 		);
 
 		let point_geom = |x: i32, y: i32| VectorGeometry {
-			commands: vec![(1 << 3) | 1, hrt_render::commands::zig_zag(x), hrt_render::commands::zig_zag(y)],
+			commands: vec![
+				(1 << 3) | 1,
+				hrt_render::commands::zig_zag(x),
+				hrt_render::commands::zig_zag(y),
+			],
 			geom_type: GeometryType::Point,
 			scale: 0,
 		};

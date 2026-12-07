@@ -79,7 +79,12 @@ pub fn extract_treetops(window: &RasterWindow, min_height: u8, min_spacing_m: f6
 	}
 
 	// Taller, denser canopy peaks claim space first; deterministic tie-breaking by pixel position.
-	candidates.sort_unstable_by(|a, b| b.0.cmp(&a.0).then_with(|| b.1.cmp(&a.1)).then_with(|| a.3.cmp(&b.3)).then_with(|| a.2.cmp(&b.2)));
+	candidates.sort_unstable_by(|a, b| {
+		b.0.cmp(&a.0)
+			.then_with(|| b.1.cmp(&a.1))
+			.then_with(|| a.3.cmp(&b.3))
+			.then_with(|| a.2.cmp(&b.2))
+	});
 
 	// Step 2: greedy minimum-spacing suppression via a uniform spatial hash grid.
 	let spacing_px = (min_spacing_m / m_per_px).max(1.0);
@@ -240,7 +245,7 @@ fn simplify_closed_ring(ring: &[(i32, i32)], tolerance_px: f64) -> Vec<(f64, f64
 		dedup.push(dedup[0]);
 		return dedup;
 	}
-	// Close and simplify from the point farthest from dedup[0] so the ring seam stays sharp.
+	// Close and simplify from the point farthest from dedup[0] so the closing vertex stays sharp.
 	let anchor = dedup[0];
 	let split = dedup
 		.iter()
@@ -635,7 +640,7 @@ mod tests {
 		let w = 10usize;
 		let h = 10usize;
 		let mut pixels = vec![50u8; w * h]; // built-up background (skipped)
-		// 6x6 forest block with a 2x2 grassland clearing hole in the center.
+									  // 6x6 forest block with a 2x2 grassland clearing hole in the center.
 		for y in 2..8 {
 			for x in 2..8 {
 				pixels[y * w + x] = 10;
@@ -646,18 +651,7 @@ mod tests {
 				pixels[y * w + x] = 30;
 			}
 		}
-		let window = RasterWindow::new(
-			w,
-			h,
-			0,
-			0,
-			Crs::Epsg4326,
-			0.0001,
-			0.0001,
-			-73.97,
-			40.67,
-			pixels,
-		);
+		let window = RasterWindow::new(w, h, 0, 0, Crs::Epsg4326, 0.0001, 0.0001, -73.97, 40.67, pixels);
 		let patches = extract_worldcover(&window, 4, 0.0);
 		let counts = patch_class_counts(&patches);
 		assert_eq!(counts.get("forest"), Some(&1));
