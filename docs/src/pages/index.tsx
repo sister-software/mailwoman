@@ -48,6 +48,7 @@ function HomepageHeader(): ReactNode {
 	const [index, setIndex] = useState(0)
 	const reducedMotion = useMediaQuery("(prefers-reduced-motion: reduce)")
 	const heroExample = showMap && mapReady ? TourStops[index]! : TourStops[0]
+
 	useEffect(() => {
 		if (!showMap || !mapReady || reducedMotion) return
 
@@ -100,9 +101,8 @@ function HomepageHeader(): ReactNode {
 							<span className={styles.heroLandmarkName}>{heroExample.landmark}</span>
 							<span className={styles.heroTier}>{heroExample.tier}</span>
 						</figcaption>
-						<p className={styles.heroRecorded}>Earth result recorded {heroExample.recordedOn}.</p>
 						<p className={styles.heroTransform}>
-							<span className={styles.heroIn} lang={heroExample.lang}>
+							<span className={styles.heroIn} lang={heroExample.lang} title={heroExample.query}>
 								{heroExample.query}
 							</span>
 							<span className={styles.heroCoord}>

@@ -174,7 +174,7 @@ const nextDrops = nextAdmitted ? admitted.filter((code) => !nextAdmitted.has(cod
 const membershipDate = isoDate()
 
 /**
- * The deepest support promise per country, across every input language and script.
+ * The deepest guaranteed resolution per country, across every input language and script.
  */
 const deepestPromise = deepestSupportPromises()
 
@@ -217,7 +217,7 @@ const COLUMN_HEADINGS: Record<GroupingCoverageColumn, string> = {
 	addressFormRows: "address-form rows",
 	heldOut: "held out",
 	board: "board",
-	promise: "promise",
+	promise: "guaranteed coverage",
 }
 
 /**
@@ -298,7 +298,7 @@ const regimeRows = POSTAL_REGIMES.map(
 
 const page = `---
 title: Coverage by jurisdiction
-description: What this repository holds for each of ${sorted.length} jurisdictions and each country grouping, from training rows to support promises.
+description: Training data, geographic data, and supported resolution depths for each of ${sorted.length} jurisdictions and each country grouping.
 role: reference
 source-of-truth: packages/mailwoman/tools/dev-tools/corpus/jurisdiction-coverage.run.ts, packages/mailwoman/tools/coverage/census.ts, packages/mailwoman/tools/coverage/groupings.ts, packages/mailwoman/tools/coverage/grouping-requirements.json, packages/registry/definitions/groupings.json, packages/codex/lib/support/promises.json
 ---
@@ -310,7 +310,7 @@ source-of-truth: packages/mailwoman/tools/dev-tools/corpus/jurisdiction-coverage
 This page lists what the repository holds for each of ${sorted.length} jurisdictions: every ISO 3166-1 alpha-2
 code in \`@mailwoman/codex/country\`, plus the non-ISO operational codes that \`@mailwoman/codex/postal-regimes\`
 defines. A second table counts the same holdings over each country grouping in \`@mailwoman/registry/groupings\`.
-The page states holdings. A [support promise](./support.mdx) states what Mailwoman guarantees.
+These holdings don't establish guaranteed coverage. [Supported languages and countries](./support.mdx) lists what Mailwoman guarantees.
 
 Corpus counts were taken over \`${report.corpusVersion}\`${report.corpusCensusTakenAt ? `, cached ${report.corpusCensusTakenAt}` : ", counted in this run"}, ${report.corpusRowsTotal.toLocaleString()} rows.
 **Admitted by** shows each shipped graph whose training config admits the jurisdiction. Admission is per
@@ -382,7 +382,7 @@ any other row only tracks. A jurisdiction reading
 \`—\` has no board row. That jurisdiction is unmeasured rather than failing. The board is the two-letter
 country directories under \`gauntlet/cases/\`, so a sweep row under \`generalization/\` isn't a board row.
 
-**Promise** is the deepest [support promise](./support.mdx) for the jurisdiction, in any input language and
+**Guaranteed to** is the deepest [guaranteed resolution](./support.mdx) for the jurisdiction, in any input language and
 script.
 
 **Groupings** lists the country groupings the jurisdiction belonged to on ${membershipDate}, by grouping ID.
@@ -401,7 +401,7 @@ script.
 | absent from every layer | ${absent.length} |
 | rooftop geocoding a consumer can obtain | ${rooftop.length} |
 | has a weights package | ${packaged.length} |
-| holds a support promise | ${sorted.filter((code) => deepestPromise.has(code)).length} |
+| has guaranteed coverage | ${sorted.filter((code) => deepestPromise.has(code)).length} |
 
 ## Country groupings
 
@@ -410,7 +410,7 @@ An organization's members come from Wikidata, and a classification's from its pu
 \`packages/registry/data/manifests/coverage.json\` records each grouping's Wikidata statements that state no
 role or no start date, and the members whose Wikidata item holds no ISO 3166-1 code.
 
-| grouping | name | members | corpus rows | street rows | address-form rows | admitted | gazetteer | cited layout | held out | board | promise |
+| grouping | name | members | corpus rows | street rows | address-form rows | admitted | gazetteer | cited layout | held out | board | guaranteed coverage |
 | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
 ${groupingTableRows.join("\n")}
 
@@ -431,7 +431,7 @@ ${tierLines.join("\n")}
 
 ## Every jurisdiction
 
-| code | name | corpus rows | street rows | address-form rows | admitted by | gazetteer | weights | cited layout | held out | board | promise | groupings |
+| code | name | corpus rows | street rows | address-form rows | admitted by | gazetteer | weights | cited layout | held out | board | guaranteed to | groupings |
 | --- | --- | --- | ---: | ---: | --- | ---: | --- | --- | ---: | ---: | --- | --- |
 ${rows.join("\n")}
 
@@ -488,7 +488,7 @@ node packages/mailwoman/tools/dev-tools/corpus/jurisdiction-coverage.run.ts --re
 ## See also
 
 - [Data and locales](./data-and-locales.mdx) lists the data bundles and weight families a user can install.
-- [Supported languages and countries](./support.mdx) lists the support promises.
+- [Supported languages and countries](./support.mdx) lists guaranteed resolution depths by country, language, and script.
 `
 
 const out = values.out ?? repoRootPath("docs", "articles", "reference", "coverage.mdx")

@@ -40,7 +40,7 @@ The [December 2026 seven-suite benchmark report](https://github.com/sister-softw
 
 Footprint disclosures apply to every table below:
 
-- **Mailwoman runs in two arms** (post-`12.3.0` `main` `ce2e3f5380`, model `12.2.0`): **permissive-only** (`mailwoman-12.3.0-permissive`, `MAILWOMAN_REFUSE_OBLIGATIONS=share-alike`, zero OpenStreetMap data) and **`+OSM 2026-10-26`** (`mailwoman-12.3.0-plus-osm`, adding `places-osm.db`, `poi-osm.db`, `streets.db`, and `address/{de,gb,id,pk,vn}/`).
+- **Mailwoman was tested with two data configurations** (post-`12.3.0` `main` `ce2e3f5380`, model `12.2.0`): **permissive-only** (`mailwoman-12.3.0-permissive`, `MAILWOMAN_REFUSE_OBLIGATIONS=share-alike`, zero OpenStreetMap data) and **with OpenStreetMap** (`mailwoman-12.3.0-plus-osm`, using the `2026-10-26` data snapshot and adding `places-osm.db`, `poi-osm.db`, `streets.db`, and `address/{de,gb,id,pk,vn}/`).
 - **Pelias** ran over its **12-country and 9-US-state index** (`AU, AT, BE, CH, CZ, DE, DK, FR, GB, NL, NZ` plus US `CA, DC, IA, IL, MI, MT, SD, TN, VT`) and is scored strictly inside that footprint.
 - **Photon `1.3.0`** ran over a full-planet OpenStreetMap index (`planet-1.0-2026-08-03`).
 - **Nominatim `5.3.0`** (`nominatim-osmf-planet`) ran over the full planet on the public OSMF service (`nominatim.openstreetmap.org`, `data_updated: 2026-12-07T02:01:19+00:00`, Data © OpenStreetMap contributors, ODbL 1.0) across six suites (`1,833` rows, including a stratified 100-base / 583-row perturbation sample). Its HTTP timings include remote WAN RTT and aren't comparable to local same-host latency.
@@ -61,7 +61,7 @@ Live December 2026 Pelias and Photon runs reproduce the August 2026 frozen resul
 
 </div>
 
-On the 57-row New Zealand subset, both Mailwoman arms score `80.7%` (46/57, missing 11 hintless US-namesake suburbs tracked in `#3765`), Pelias scores `75.4%` (43/57), and both Photon `1.3.0` and planet Nominatim `5.3.0` score `100.0%` (57/57). On Germany (`n=49`), permissive Mailwoman has no German rooftop register (`0%` at `100 m`, `31%` at `1 km`) while `+OSM` rises to `51%` at `100 m` and `88%` at `1 km`, exceeding planet Nominatim `5.3.0` (`73%`).
+On the 57-row New Zealand subset, both Mailwoman configurations score `80.7%` (46/57, missing 11 hintless US-namesake suburbs), Pelias scores `75.4%` (43/57), and both Photon `1.3.0` and planet Nominatim `5.3.0` score `100.0%` (57/57). On Germany (`n=49`), permissive Mailwoman has no German rooftop register (`0%` at `100 m`, `31%` at `1 km`) while `+OSM` rises to `51%` at `100 m` and `88%` at `1 km`, exceeding planet Nominatim `5.3.0` (`73%`).
 
 ### Suite 2: `perturbation-ablation` (1,734 paired rows, 300 held-out bases)
 
@@ -115,12 +115,12 @@ On Suite 7, both Mailwoman arms resolve `100/100` inputs across global Plus Code
 
 </div>
 
-### Measured limits and open issues
+### Measured limits
 
-- **Hintless NZ suburb defaults (`#3765`):** Eleven postcode-less, country-less New Zealand suburb lines collide with larger US or global namesakes under `countryScope: "none"`.
+- **Hintless NZ suburb defaults:** Eleven postcode-less, country-less New Zealand suburb lines collide with larger US or global namesakes under `countryScope: "none"`.
 - **Rooftop precision on clean German and French open registers:** Pelias leads `open-truth-297` at `≤ 100 m` (`91.6%` vs `80.1%` `+OSM` and `71.4%` permissive, where permissive Mailwoman omits German OSM rooftops).
 - **Photon's lead on OSM-node `geocoder-tester`:** Suite 3 truth coordinates come largely from OpenStreetMap nodes, giving Photon an `81.7%` vs `62.7%` (`+OSM`) / `58.7%` (permissive) lead at `≤ 1 km` on the 416-row Pelias footprint.
-- **Planet Nominatim's lead on cross-script exonyms:** On Suite 5's 74-row `cross-script-exonyms` stratum, planet Nominatim `5.3.0` reaches `100.0%` at `≤ 25 km` versus `82.4%` for Mailwoman (after `#3772` eliminated the prior `+OSM` POI hijack regression).
+- **Planet Nominatim's lead on cross-script exonyms:** On Suite 5's 74-row `cross-script-exonyms` stratum, planet Nominatim `5.3.0` reaches `100.0%` at `≤ 25 km` versus `82.4%` for Mailwoman.
 
 ## Reproduce the comparison
 

@@ -2,8 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
 /**
- *   The home page's coverage table: one row per country with a support promise,
- *   read from `@mailwoman/codex/support`.
+ *   The home page's coverage table: one row per supported country, read from `@mailwoman/codex/support`.
  *
  *   Edit `packages/codex/lib/support/promises.json` rather than this component.
  */

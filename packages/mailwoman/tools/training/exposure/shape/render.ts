@@ -435,7 +435,7 @@ node packages/mailwoman/tools/training/exposure/shape/frequencies.run.ts \\
 ## See also
 
 - [Component schema](./schema.mdx) defines every canonical \`ComponentTag\` label that appears in an ordered shape.
-- [Coverage by jurisdiction](./coverage.mdx) reports corpus row counts, training admission, gazetteer entries, and support promises per jurisdiction.
+- [Coverage by jurisdiction](./coverage.mdx) reports corpus row counts, training admission, gazetteer entries, and guaranteed resolution depths per jurisdiction.
 - [Supported languages and countries](./support.mdx) lists what Mailwoman guarantees by country and script.
 - [Data and model quality](../explanation/data-and-model-quality.mdx) explains how corpus composition relates to held-out evaluation.
 `

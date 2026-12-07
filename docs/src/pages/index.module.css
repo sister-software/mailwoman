@@ -155,7 +155,9 @@
 .heroIn {
 	flex: 1 1 auto;
 	min-width: 0;
-	overflow-wrap: anywhere;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
 }
 
 .heroCoord {
@@ -173,12 +175,6 @@
 .heroOut {
 	font-weight: var(--ifm-font-weight-bold);
 	white-space: nowrap;
-}
-
-.heroRecorded {
-	margin: 0.4rem 0 0;
-	color: var(--ifm-color-emphasis-800);
-	font-size: 0.78rem;
 }
 
 .benefits {

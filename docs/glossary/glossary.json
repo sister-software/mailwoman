@@ -4,7 +4,7 @@
 	"terms": [
 		{
 			"term": "absence curriculum",
-			"definition": "Training-time ramped per-row zero-out of an evidence channel's confidence so the model keeps label competence with AND without the clue — the anti-over-reliance leg. The ablation check (evidence-zeroed parse ≥ baseline) is its eval-side check.",
+			"definition": "A training technique that gradually withholds contextual evidence from some rows so a model learns to parse with or without that evidence.",
 			"tags": ["training", "evidence"],
 			"aliases": ["evidence curriculum", "anti-over-trust curriculum"],
 			"relatedTerms": ["false-evidence noise", "evidence bundle", "over-trust decay"]
@@ -19,7 +19,7 @@
 		},
 		{
 			"term": "acceptance battery",
-			"definition": "The packaged promotion harness — golden floors with noise-honest margins, fragment boards with lowercase legs, invariance, gauntlet, canaries, evidence ablation, capability manifest — run identically for our own promotes and (with per-customer canaries + the EWC guarantee check) at fine-tune-engagement delivery.",
+			"definition": "A collection of checks used to evaluate a candidate model before release, including regression cases, input variations, and behavior with contextual evidence removed.",
 			"tags": ["evals", "enterprise"],
 			"aliases": ["battery", "promotion battery"],
 			"relatedTerms": ["gauntlet", "canary fixture", "EWC", "golden master"]
@@ -126,7 +126,7 @@
 		},
 		{
 			"term": "attention head",
-			"definition": "One of several parallel attention computations in a layer, each free to focus on a different kind of relationship between tokens. Their outputs are concatenated — 'multi-head attention'. Mailwoman uses 4 heads.",
+			"definition": "One of several parallel attention computations in a model layer. Each can focus on different relationships between tokens; their combined output is called multi-head attention.",
 			"tags": ["neural"],
 			"aliases": ["multi-head attention", "head"],
 			"relatedTerms": ["attention", "layer", "encoder"]
@@ -385,7 +385,7 @@
 		},
 		{
 			"term": "conventions mask",
-			"definition": "A decode-time constraint layer keyed by the model's own address-system detection (the exported locale head): tags that are ungrammatical in the detected system are removed from the Viterbi vocabulary, and the system's postcode shape arms a snap-only repair pass. The first increment forbids USPS street-affix decomposition for French. Same knowledge-outside-the-weights property as the gazetteer anchor — add a codex conventions row, no retrain.",
+			"definition": "Rules that restrict the labels a parser may assign according to the detected country's address conventions.",
 			"tags": ["hybrid", "neural"],
 			"relatedTerms": ["Viterbi decoding", "gazetteer anchor", "locale check"]
 		},
@@ -711,7 +711,7 @@
 		},
 		{
 			"term": "fine label",
-			"definition": "The Tier 2 labels added to the model vocabulary — venue, street, house_number — as opposed to the coarse labels (country, region, locality, postcode).",
+			"definition": "A label for a more detailed address component, such as a venue, street, or house number, rather than a country or region.",
 			"tags": ["neural"],
 			"aliases": ["coarse label"],
 			"relatedTerms": ["tier", "component tag"]
@@ -1037,7 +1037,7 @@
 		},
 		{
 			"term": "intersection",
-			"definition": "An address that names a location by two crossing streets ('5th & Main') rather than a number and street. Mailwoman tags the two streets as intersection_a and intersection_b — a negative-space format that starved the early model.",
+			"definition": "A location described by two crossing streets, such as '5th & Main', rather than a house number and street.",
 			"tags": ["intersection", "domain"],
 			"aliases": ["cross-street", "corner address"],
 			"relatedTerms": ["named intersection", "negative space", "starved"]
@@ -1144,13 +1144,13 @@
 		},
 		{
 			"term": "change-shape taxonomy",
-			"definition": "A classification of parity-gap fixes by mechanism: distributional tags (street_prefix, unit, locality) need synthetic extracts plus retraining; closed-vocab tags (country, po_box, cedex) respond better to deterministic matchers as proposal sources.",
+			"definition": "A way to group parser changes by their mechanism, such as changes to training data, model weights, or deterministic matching rules.",
 			"tags": ["training", "evals"],
 			"relatedTerms": ["parity campaign", "synthetic extract", "country"]
 		},
 		{
 			"term": "libpostal",
-			"definition": "An open-source C address parser used by Pelias. Mailwoman's rule-based v0 and neural classifier supersede it.",
+			"definition": "An open-source C library for parsing and normalizing international addresses, also used by Pelias.",
 			"tags": ["rule-based"],
 			"relatedTerms": ["Pelias", "rule-based classifier"]
 		},
@@ -1511,7 +1511,7 @@
 		},
 		{
 			"term": "parity scorecard",
-			"definition": "The authoritative per-tag table tracking neural-vs-v0/Pelias F1 and resolver accuracy across head-to-head arenas. It answers 'where are we at parity, where do we still bleed?' and governs the parity campaign's priorities.",
+			"definition": "A table comparing parser scores by component label and resolver accuracy against a baseline. Each comparison depends on its recorded dataset and scoring method.",
 			"tags": ["evals"],
 			"relatedTerms": ["parity campaign", "arena", "change-shape taxonomy"]
 		},
@@ -2047,14 +2047,14 @@
 		},
 		{
 			"term": "user register",
-			"definition": "The doctrine that lowercase, comma-light, fragmentary input is the PRIMARY register real users type (Google Maps trained them). Every eval gets a lowercase leg; no mechanism may key on case. Evidence value peaks in this register because the case cue is dead.",
+			"definition": "The style of address text entered by a user, which may use lowercase letters, omit punctuation, or contain only part of an address.",
 			"tags": ["doctrine", "evals"],
 			"aliases": ["lowercase register"],
 			"relatedTerms": ["input mode", "fragment board"]
 		},
 		{
 			"term": "venue",
-			"definition": "A named, non-address place — a business, building, park, or stadium. Mailwoman's free-text point-of-interest component, added as a Tier 2 fine label.",
+			"definition": "The name of a business, building, park, stadium, or other point of interest in an address.",
 			"tags": ["venue"],
 			"aliases": ["named place"],
 			"relatedTerms": ["point of interest", "component tag", "fine label"]
