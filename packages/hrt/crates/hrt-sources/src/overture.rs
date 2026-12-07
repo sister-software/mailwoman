@@ -325,7 +325,9 @@ fn read_batch(
 	let bbox = batch.column_by_name(BBOX).and_then(|column| column.as_struct_opt());
 	let sources = batch.column_by_name(SOURCES);
 	let names = batch.column_by_name(NAMES).and_then(|column| column.as_struct_opt());
-	let categories = batch.column_by_name(CATEGORIES).and_then(|column| column.as_struct_opt());
+	let categories = batch
+		.column_by_name(CATEGORIES)
+		.and_then(|column| column.as_struct_opt());
 	let tag_columns: Vec<(&str, &ArrayRef)> = schema
 		.fields()
 		.iter()

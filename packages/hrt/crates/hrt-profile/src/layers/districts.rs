@@ -102,7 +102,10 @@ pub fn process_overture(input: &mut Input<'_>, layer: u32, out: &mut Vec<Emitted
 			.set_zoom_range(min_zoom, 15)
 			.set_sort_key(sort_key)
 			.set_buffer_pixels(16.0)
-			.set_point_label_grid_pixel_size(ZoomThresholds::from_max_zoom_thresholds(&[(11, 96.0), (13, 64.0)], 48.0))
+			.set_point_label_grid_pixel_size(ZoomThresholds::from_max_zoom_thresholds(
+				&[(11, 96.0), (13, 64.0)],
+				48.0,
+			))
 			.set_point_label_grid_limit(ZoomThresholds::from_max_zoom_thresholds(&[(13, 2.0)], 3.0));
 		set_osm_names(label, input, min_zoom);
 	}
