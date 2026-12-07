@@ -10,7 +10,7 @@ import clsx from "clsx"
 import { lazy, Suspense, useEffect, useState, type ReactNode } from "react"
 
 import { CoverageTable } from "../components/CoverageTable/CoverageTable.tsx"
-import { heroExample } from "../components/HeroMap/tour.ts"
+import { TourStops } from "../components/HeroMap/tour.ts"
 import { HeroSearch } from "../components/HeroSearch/HeroSearch.tsx"
 import { useSiteConfig } from "../hooks/site.ts"
 import { useCodeSnippet } from "../hooks/snippet.ts"
@@ -45,6 +45,17 @@ const useMediaQuery = (mediaQuery: string) => {
 function HomepageHeader(): ReactNode {
 	const showMap = useMediaQuery(HERO_MAP_MEDIA_QUERY)
 	const [mapReady, setMapReady] = useState(false)
+	const [index, setIndex] = useState(0)
+	const reducedMotion = useMediaQuery("(prefers-reduced-motion: reduce)")
+	const heroExample = showMap && mapReady ? TourStops[index]! : TourStops[0]
+	useEffect(() => {
+		if (!showMap || !mapReady || reducedMotion) return
+
+		const timer = globalThis.setInterval(() => setIndex((current) => (current + 1) % TourStops.length), 7000)
+
+		return () => globalThis.clearInterval(timer)
+	}, [mapReady, reducedMotion, showMap])
+
 	const [longitude, latitude] = heroExample.coordinates
 
 	return (
@@ -52,7 +63,7 @@ function HomepageHeader(): ReactNode {
 			{showMap && (
 				<div className={clsx(styles.heroMap, mapReady && styles.mapVisible)}>
 					<Suspense fallback={null}>
-						<HeroMap onReady={() => setMapReady(true)} />
+						<HeroMap stop={heroExample} reducedMotion={reducedMotion} onReady={() => setMapReady(true)} />
 					</Suspense>
 				</div>
 			)}

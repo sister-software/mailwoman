@@ -9,10 +9,10 @@ import "#shared/maplibre/worker/index"
 import { MAP_FONT_ITALIC, MAP_FONT_MEDIUM, MAP_FONT_REGULAR } from "@mailwoman/cartographer/styles/fonts"
 import { layers, namedFlavor } from "@protomaps/basemaps"
 import type { StyleSpecification } from "maplibre-gl"
-import type { ReactNode } from "react"
-import { Map, Marker } from "react-map-gl/maplibre"
+import { useEffect, useMemo, useRef, type ReactNode } from "react"
+import { Map, Marker, type MapRef } from "react-map-gl/maplibre"
 
-import { heroExample } from "./tour.ts"
+import type { TourStop } from "./tour.ts"
 
 import styles from "./styles.module.css"
 
@@ -28,7 +28,7 @@ const flavor = {
 	italic: MAP_FONT_ITALIC,
 }
 
-const mapStyle: StyleSpecification = {
+const styleForLanguage = (lang: string): StyleSpecification => ({
 	version: 8,
 	glyphs: "https://public.mailwoman.post/protomaps/fonts/{fontstack}/{range}.pbf",
 	sprite: "https://public.mailwoman.post/protomaps/sprites/v4/light",
@@ -39,19 +39,42 @@ const mapStyle: StyleSpecification = {
 			attribution: '<a href="https://www.openstreetmap.org/copyright">© OpenStreetMap</a>',
 		},
 	},
-	layers: layers(SOURCE_ID, flavor, { lang: heroExample.lang }),
-}
+	layers: layers(SOURCE_ID, flavor, { lang }),
+})
 
-export default function HeroMap({ onReady }: { onReady: () => void }): ReactNode {
-	const [longitude, latitude] = heroExample.coordinates
+export default function HeroMap({
+	stop,
+	reducedMotion,
+	onReady,
+}: {
+	stop: TourStop
+	reducedMotion: boolean
+	onReady: () => void
+}): ReactNode {
+	const mapRef = useRef<MapRef>(null)
+	const mapStyle = useMemo(() => styleForLanguage(stop.lang), [stop.lang])
+	const [longitude, latitude] = stop.coordinates
+	useEffect(() => {
+		const map = mapRef.current
+		if (!map) return
+
+		const camera = {
+			center: [longitude, latitude] as [number, number],
+			zoom: stop.zoom,
+			padding: { left: Math.round(map.getContainer().clientWidth * 0.45), right: 0, top: 0, bottom: 0 },
+		}
+		if (reducedMotion) map.jumpTo(camera)
+		else map.flyTo({ ...camera, duration: 4500 })
+	}, [longitude, latitude, stop.zoom, reducedMotion])
 
 	return (
 		<Map
+			ref={mapRef}
 			mapStyle={mapStyle}
 			initialViewState={{
 				longitude,
 				latitude,
-				zoom: heroExample.zoom,
+				zoom: stop.zoom,
 				padding: { left: Math.round(globalThis.innerWidth * 0.45), right: 0, top: 0, bottom: 0 },
 			}}
 			onIdle={(event) => {
