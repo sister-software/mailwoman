@@ -25,14 +25,13 @@ crates as default members, because none of them links libtorch.
 | `hrt-facade`  | Building facade styles for the compact building tiles, ported from Arnis: category, era, region, materials, window rhythm and ground floor. |
 | `hrt-cli`     | The `hrt` program: the build pipeline, `extract`, `render-dump`, `basemap-test`, `clock` (the archive comparison) and `record`.             |
 
-`hrt-profile` holds thirteen of the fork's fourteen layers. `water` comes from OpenStreetMap, Natural Earth and the
+`hrt-profile` holds all fourteen layers of the fork. `water` comes from OpenStreetMap, Natural Earth and the
 prepared ocean polygons. `earth` comes from OpenStreetMap, Natural Earth and the prepared land polygons. `boundaries`
 comes from OpenStreetMap and Natural Earth, and `landcover` from the Daylight landcover GeoPackage and Natural Earth.
 `roads`, `buildings`, `places`, `pois`, `landuse`, `infrastructure`, `facilities`, `trees` and `transit` come from
-OpenStreetMap.
-`buildings` can also take its footprints from Overture's buildings theme, described below. The other Overture sources,
-the canopy-raster treetops and the Overture-only `districts` layer are not ported. The fork's `transit` layer emits no
-features. `hrt-cli` holds the parity profile and the basemap profile the comparisons below use.
+OpenStreetMap. `districts` comes from Overture's `divisions` theme (`type=division_area`).
+`buildings` can also take its footprints from Overture's buildings theme, described below. The fork's `transit` layer
+emits no features. `hrt-cli` holds the parity profile and the basemap profile the comparisons below use.
 
 ### Reference inputs from Who's On First
 
@@ -56,6 +55,14 @@ doesn't record which one, so this comparison checks counts rather than bytes. On
 2026-10-21.0, with 35,223 buildings and 379 building parts, tile `15/28718/13015` held 3,855 buildings, 4 building
 parts and 2,810 heights in both archives. `planet.v4` predates the fork's `height_src`, `district` and `class`
 attributes, so only the `hrt` tile has them.
+
+### Overture districts
+
+`basemap-test - districts.pmtiles layer=districts overture-divisions=<dir>` builds the `districts` layer from a synced
+`theme=divisions/` directory (`type=division_area`) of Overture's release. It emits both the land polygon and an
+interior label point with `name`, allowed `name:<lang>` attributes from `names.common`, `kind` (`borough`, `locality`,
+`localadmin`, `macrohood`, `neighborhood`, `microhood`), `country`, and `division_id`, skipping maritime polygons and
+applying a zoom-graded label grid so dense neighborhoods do not collide.
 
 ### Compact building tiles
 

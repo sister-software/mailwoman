@@ -46,6 +46,70 @@ use crate::{lon_lat_to_world, Record};
 const GEOMETRY: &str = "geometry";
 const BBOX: &str = "bbox";
 const SOURCES: &str = "sources";
+const NAMES: &str = "names";
+const CATEGORIES: &str = "categories";
+
+/// Extracts `names.primary` and `name:<lang>` entries from an Overture `names` struct column.
+fn name_tags(names: &StructArray, row: usize) -> Vec<(String, String)> {
+	if names.is_null(row) {
+		return Vec::new();
+	}
+	let mut tags = Vec::new();
+	if let Some(primary) = names
+		.column_by_name("primary")
+		.and_then(|column| cell_text(column, row))
+		.filter(|text| !text.is_empty())
+	{
+		tags.push(("names.primary".to_owned(), primary));
+	}
+	if let Some(common) = names.column_by_name("common") {
+		if !common.is_null(row) {
+			match common.data_type() {
+				DataType::Map(_, _) => {
+					let map = common.as_map();
+					let entries = map.value(row);
+					if entries.num_columns() >= 2 {
+						let keys = entries.column(0);
+						let values = entries.column(1);
+						for index in 0..entries.len() {
+							if let (Some(lang), Some(val)) = (cell_text(keys, index), cell_text(values, index)) {
+								if !lang.is_empty() && !val.is_empty() {
+									tags.push((format!("name:{lang}"), val));
+								}
+							}
+						}
+					}
+				}
+				DataType::Struct(_) => {
+					if let Some(entries) = common.as_struct_opt() {
+						for (field, column) in entries.fields().iter().zip(entries.columns()) {
+							if let Some(val) = cell_text(column, row).filter(|text| !text.is_empty()) {
+								tags.push((format!("name:{}", field.name()), val));
+							}
+						}
+					}
+				}
+				_ => {}
+			}
+		}
+	}
+	tags
+}
+
+/// Extracts `categories.primary` from an Overture `categories` struct column.
+fn category_tags(categories: &StructArray, row: usize) -> Vec<(String, String)> {
+	if categories.is_null(row) {
+		return Vec::new();
+	}
+	let Some(primary) = categories
+		.column_by_name("primary")
+		.and_then(|column| cell_text(column, row))
+		.filter(|text| !text.is_empty())
+	else {
+		return Vec::new();
+	};
+	vec![("categories.primary".to_owned(), primary)]
+}
 
 /// The `sources:<dataset>` tags of a row: each dataset's `record_id`, preferring its entry with no `property`.
 fn source_tags(sources: &ArrayRef, row: usize) -> Vec<(String, String)> {
@@ -260,6 +324,8 @@ fn read_batch(
 		.ok_or_else(|| io::Error::other(format!("{} has no geometry column", opened.path.display())))?;
 	let bbox = batch.column_by_name(BBOX).and_then(|column| column.as_struct_opt());
 	let sources = batch.column_by_name(SOURCES);
+	let names = batch.column_by_name(NAMES).and_then(|column| column.as_struct_opt());
+	let categories = batch.column_by_name(CATEGORIES).and_then(|column| column.as_struct_opt());
 	let tag_columns: Vec<(&str, &ArrayRef)> = schema
 		.fields()
 		.iter()
@@ -289,6 +355,12 @@ fn read_batch(
 		}
 		if let Some(sources) = sources {
 			tags.extend(source_tags(sources, row));
+		}
+		if let Some(names) = names {
+			tags.extend(name_tags(names, row));
+		}
+		if let Some(categories) = categories {
+			tags.extend(category_tags(categories, row));
 		}
 		each(Record {
 			id: first_id + row as i64,
@@ -348,6 +420,8 @@ pub fn read(root: &Path, bounds: Option<[f64; 4]>, each: impl Fn(Record) + Sync)
 					field.name() == GEOMETRY
 						|| field.name() == BBOX
 						|| field.name() == SOURCES
+						|| field.name() == NAMES
+						|| field.name() == CATEGORIES
 						|| is_tag_type(field.data_type())
 				})
 				.map(|(index, _)| index)
@@ -527,5 +601,61 @@ mod tests {
 		ids.sort_unstable();
 		assert_eq!(rows, 5);
 		assert_eq!(ids, [1, 2, 5]);
+	}
+
+	#[test]
+	fn names_and_categories_structs_become_primary_and_localized_tags() {
+		let entry_fields = Fields::from(vec![
+			Field::new("key", DataType::Utf8, false),
+			Field::new("value", DataType::Utf8, true),
+		]);
+		let entries = StructArray::new(
+			entry_fields.clone(),
+			vec![
+				Arc::new(StringArray::from(vec!["en", "ja"])) as ArrayRef,
+				Arc::new(StringArray::from(vec![Some("Shibuya"), Some("渋谷区")])) as ArrayRef,
+			],
+			None,
+		);
+		let common = arrow_array::MapArray::new(
+			Arc::new(Field::new("entries", DataType::Struct(entry_fields), false)),
+			arrow_buffer::OffsetBuffer::new(vec![0, 2, 2].into()),
+			entries,
+			None,
+			false,
+		);
+		let names_fields = Fields::from(vec![
+			Field::new("primary", DataType::Utf8, true),
+			Field::new("common", common.data_type().clone(), true),
+		]);
+		let names = StructArray::new(
+			names_fields,
+			vec![
+				Arc::new(StringArray::from(vec![Some("渋谷区"), None])) as ArrayRef,
+				Arc::new(common) as ArrayRef,
+			],
+			None,
+		);
+		assert_eq!(
+			name_tags(&names, 0),
+			[
+				("names.primary".to_owned(), "渋谷区".to_owned()),
+				("name:en".to_owned(), "Shibuya".to_owned()),
+				("name:ja".to_owned(), "渋谷区".to_owned()),
+			]
+		);
+		assert!(name_tags(&names, 1).is_empty());
+
+		let cat_fields = Fields::from(vec![Field::new("primary", DataType::Utf8, true)]);
+		let categories = StructArray::new(
+			cat_fields,
+			vec![Arc::new(StringArray::from(vec![Some("coffee_shop"), None])) as ArrayRef],
+			None,
+		);
+		assert_eq!(
+			category_tags(&categories, 0),
+			[("categories.primary".to_owned(), "coffee_shop".to_owned())]
+		);
+		assert!(category_tags(&categories, 1).is_empty());
 	}
 }

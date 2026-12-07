@@ -29,7 +29,7 @@ use crate::progress::{Progress, Work};
 /// The number of zooms [`ZoomTimes`] keeps, 0 to 15.
 const ZOOMS: usize = 16;
 
-/// The most layers [`ZoomTimes`] keeps per zoom. The basemap profile has thirteen.
+/// The most layers [`ZoomTimes`] keeps per zoom. The basemap profile has fourteen.
 const MAX_LAYERS: usize = 32;
 
 /// A tile with more records than this post-processes its layers on several threads.
@@ -364,6 +364,7 @@ fn source_stage(name: &str) -> &'static str {
 		"osm_land" => "source: OSM land polygons",
 		"landcover" => "source: Daylight land cover",
 		"overture_buildings" => "source: Overture buildings",
+		"overture_divisions" => "source: Overture divisions",
 		_ => "source: other",
 	}
 }

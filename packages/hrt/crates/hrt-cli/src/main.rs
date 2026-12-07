@@ -13,7 +13,8 @@
 //! - `hrt basemap-test <input.osm.pbf> <output.pmtiles> layer=<name>[,<name>] [borders=<borders.json>] [raw]
 //!   [places=<places.csv>] [qrank=<qrank.csv.gz>] [ne=<gpkg or zip>] [osm-water=<zip>] [osm-land=<zip>]
 //!   [landcover=<daylight-landcover.gpkg>] [clip=<polygon.geojson>] [clip-buffer=<pixels>] [pgf=<pgf-encoding.zip>]
-//!   [overture-buildings=<theme=buildings directory>] [no-footprints] [bounds=<west,south,east,north>]`
+//!   [overture-buildings=<theme=buildings directory>] [overture-divisions=<theme=divisions directory>] [no-footprints]
+//!   [bounds=<west,south,east,north>]`
 //!   builds ported layers of the basemap profile as `packages/hrt/parity/LayerDump.java` builds the fork's own. An
 //!   input of `-` reads no OpenStreetMap file. `overture-buildings` takes the `buildings` layer's footprints from
 //!   Overture instead of OpenStreetMap, `no-footprints` keeps only its address points, and `bounds` replaces the
@@ -101,7 +102,7 @@ fn usage() -> ExitCode {
 	);
 	eprintln!("       hrt render-test <input.osm.pbf> <output.pmtiles>");
 	eprintln!(
-		"       hrt basemap-test <input.osm.pbf> <output.pmtiles> layer=<name>[,<name>] [borders=<path>] [places=<path>] [qrank=<path>] [raw] [ne=<path>] [osm-water=<path>] [osm-land=<path>] [landcover=<path>] [clip=<path>] [clip-buffer=<pixels>] [pgf=<path>] [overture-buildings=<dir>] [no-footprints] [bounds=<w,s,e,n>]"
+		"       hrt basemap-test <input.osm.pbf> <output.pmtiles> layer=<name>[,<name>] [borders=<path>] [places=<path>] [qrank=<path>] [raw] [ne=<path>] [osm-water=<path>] [osm-land=<path>] [landcover=<path>] [clip=<path>] [clip-buffer=<pixels>] [pgf=<path>] [overture-buildings=<dir>] [overture-divisions=<dir>] [no-footprints] [bounds=<w,s,e,n>]"
 	);
 	eprintln!(
 		"       hrt building-tiles <theme=buildings dir> <output.pmtiles> [bounds=<w,s,e,n>] [osm=<file.osm.pbf>]"
@@ -271,6 +272,12 @@ fn main() -> ExitCode {
 					if footprints == hrt_profile::layers::buildings::Footprints::Osm {
 						footprints = hrt_profile::layers::buildings::Footprints::Overture;
 					}
+				} else if let Some(path) = option.strip_prefix("overture-divisions=") {
+					extra.push(pipeline::ExtraSource {
+						name: "overture_divisions".into(),
+						path: path.into(),
+						format: pipeline::SourceFormat::GeoParquet,
+					});
 				} else if option == "no-footprints" {
 					footprints = hrt_profile::layers::buildings::Footprints::None;
 				} else if let Some(text) = option.strip_prefix("bounds=") {

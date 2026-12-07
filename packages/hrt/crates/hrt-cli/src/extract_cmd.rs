@@ -78,6 +78,12 @@ pub fn run(args: &[String]) -> ExitCode {
 			if footprints == hrt_profile::layers::buildings::Footprints::Osm {
 				footprints = hrt_profile::layers::buildings::Footprints::Overture;
 			}
+		} else if let Some(path) = option.strip_prefix("overture-divisions=") {
+			extra.push(pipeline::ExtraSource {
+				name: "overture_divisions".into(),
+				path: path.into(),
+				format: pipeline::SourceFormat::GeoParquet,
+			});
 		} else if option == "no-footprints" {
 			footprints = hrt_profile::layers::buildings::Footprints::None;
 		} else if let Some(text) = option.strip_prefix("bounds=") {
