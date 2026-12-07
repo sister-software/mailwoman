@@ -1,19 +1,18 @@
 // SPDX-FileCopyrightText: Teffen Ellis and Mailwoman contributors
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
-import type { Map as MapLibreMap } from "maplibre-gl"
 import { describe, expect, test } from "vitest"
 
 import { cameraMercatorPosition, mercatorWorld } from "#scene/mercator-world"
 
-function mockMap(options: { lng: number; lat: number; zoom: number; pitch: number; bearing: number }): MapLibreMap {
+function mockMap(options: { lng: number; lat: number; zoom: number; pitch: number; bearing: number }) {
 	return {
 		getCenter: () => ({ lng: options.lng, lat: options.lat }),
 		getZoom: () => options.zoom,
 		getPitch: () => options.pitch,
 		getBearing: () => options.bearing,
 		getCanvas: () => ({ clientHeight: 800 }),
-	} as unknown as MapLibreMap
+	}
 }
 
 describe("cameraMercatorPosition", () => {

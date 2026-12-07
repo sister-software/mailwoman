@@ -41,7 +41,7 @@ export interface TreeArchetypePair {
 /**
  * Stable index for each procedural tree silhouette archetype drawn by the instanced tree layer.
  */
-export const TreeArchetypeID = {
+const TreeArchetypeID = {
 	BroadleafOak: 0,
 	BroadleafElm: 1,
 	BroadleafSpreading: 2,
@@ -50,17 +50,17 @@ export const TreeArchetypeID = {
 	ConiferCypress: 5,
 } as const
 
-export type TreeArchetypeID = (typeof TreeArchetypeID)[keyof typeof TreeArchetypeID]
+type TreeArchetypeID = (typeof TreeArchetypeID)[keyof typeof TreeArchetypeID]
 
 /**
- * Number of distinct tree silhouette archetypes indexed by {@link TreeArchetypeID}.
+ * Number of distinct tree silhouette archetypes built by {@link buildTreeArchetypes}.
  */
 export const TREE_ARCHETYPE_COUNT = 6
 
 /**
  * Interleaved float count per static tree mesh vertex: position (3), normal (3), color + crown mask (4).
  */
-export const TREE_VERTEX_FLOATS = 10
+const TREE_VERTEX_FLOATS = 10
 
 /**
  * Byte stride per static tree mesh vertex.
@@ -391,7 +391,7 @@ function buildConiferCypress(): TreeArchetypePair {
 }
 
 /**
- * Builds the ordered array of six dual-detail tree archetypes indexed by {@link TreeArchetypeID}.
+ * Builds the ordered array of six dual-detail tree archetypes (broadleafs 0..3, conifers 4..5).
  */
 export function buildTreeArchetypes(): readonly TreeArchetypePair[] {
 	return [

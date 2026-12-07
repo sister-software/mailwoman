@@ -9,7 +9,7 @@
  *   IGN screen-door dithering dissolves zoom emergence, low-to-high detail cross-fades,
  *   and camera-proximity occlusion in the opaque depth-writing pass.
  *
- *   Positions pass through MapLibre's `projectTileFor3D` so every tree aligns with both Mercator
+ *   Positions pass through MapLibre's 3D tile projection so every tree aligns with both Mercator
  *   and Globe projections and writes exact depth into the shared depth buffer.
  */
 
@@ -17,7 +17,7 @@ import { MailwomanBaseTileSetID, MailwomanNatureTileSetID } from "@mailwoman/car
 import { TreeLayers } from "@mailwoman/cartographer/base/trees"
 import type { CustomLayerInterface, CustomRenderMethodInput, Map as MapLibreMap, MapSourceDataEvent } from "maplibre-gl"
 
-import { computeDetailCrossfade, IGN_DITHER_GLSL, MIN_DRAW_OPACITY, zoomFadeOpacity } from "../dither.ts"
+import { IGN_DITHER_GLSL, MIN_DRAW_OPACITY, TREE_MIN_ZOOM, treeRenderState } from "../dither.ts"
 import { cameraMercatorPosition, mercatorWorld, tileUnitMeters } from "../mercator-world.ts"
 import {
 	buildTreeArchetypes,
@@ -37,25 +37,14 @@ export const INSTANCED_TREES_LAYER_ID = "instanced-trees"
 /**
  * The vector tile zoom that supplies `trees` points.
  */
-export const TREE_TILE_ZOOM = 15
+const TREE_TILE_ZOOM = 15
 
 /**
- * Tile coordinate extent expected by MapLibre's `projectTileFor3D`.
+ * Tile coordinate extent expected by MapLibre's 3D tile projection.
  */
 const TREE_TILE_EXTENT = 8192
 
 const TREE_TILE_SCALE = 2 ** TREE_TILE_ZOOM
-
-/**
- * Lowest zoom at which emergent 3D trees begin dissolving in over the 2D landcover canopy.
- */
-export const TREE_MIN_ZOOM = 13.5
-
-/**
- * Midpoint zoom where canopy density switches from the overview ramp (18%..45%)
- * to the street ramp (45%..100%).
- */
-const DENSITY_MID_ZOOM = 14.8
 
 /**
  * GPU memory budget for resident tree instance buffers before off-screen tiles evict LRU.
@@ -72,7 +61,7 @@ const INSTANCE_STRIDE = INSTANCE_FLOATS * Float32Array.BYTES_PER_ELEMENT
 /**
  * Diagnostics published on `globalThis.__mailwomanTrees3d` for profiling and verification.
  */
-export interface InstancedTreesStats {
+interface InstancedTreesStats {
 	tilesResident: number
 	treesResident: number
 	treesDrawn: number
@@ -81,48 +70,6 @@ export interface InstancedTreesStats {
 	density: number
 	detailLowWeight: number
 	detailHighWeight: number
-}
-
-/**
- * Per-zoom rendering parameters controlling density thinning, zoom emergence, and dual-detail cross-fade.
- */
-export interface TreeRenderState {
-	readonly visible: boolean
-	readonly density: number
-	readonly globalOpacity: number
-	readonly lowWeight: number
-	readonly highWeight: number
-}
-
-/**
- * Computes zoom-driven density, global fade-in opacity, and complementary low/high detail weights.
- *
- * - Below z13.5: hidden (ESA WorldCover landcover polygons render canopy cover).
- * - z13.5..14.3: tallest 18%..36% canopy emergents dissolve in via IGN screen-door dithering.
- * - z14.3..16: density ramps smoothly to 100% as understory trees materialize by importance rank.
- * - z15.6..16.4: low-detail crowns (~16 tris) cross-fade into multi-lobe high-detail crowns (~55 tris).
- */
-export function treeRenderState(zoom: number): TreeRenderState {
-	if (zoom < TREE_MIN_ZOOM) {
-		return { visible: false, density: 0, globalOpacity: 0, lowWeight: 0, highWeight: 0 }
-	}
-
-	const globalOpacity = zoomFadeOpacity(zoom, TREE_MIN_ZOOM, 14.3)
-
-	const density =
-		zoom <= DENSITY_MID_ZOOM
-			? 0.18 + 0.27 * zoomFadeOpacity(zoom, TREE_MIN_ZOOM, DENSITY_MID_ZOOM)
-			: 0.45 + 0.55 * zoomFadeOpacity(zoom, DENSITY_MID_ZOOM, 16)
-
-	const detail = computeDetailCrossfade(zoom, 15.6, 16.4)
-
-	return {
-		visible: true,
-		density,
-		globalOpacity,
-		lowWeight: detail.low * globalOpacity,
-		highWeight: detail.high * globalOpacity,
-	}
 }
 
 const PROJECTION_UNIFORMS = [

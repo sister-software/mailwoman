@@ -44,12 +44,23 @@ export function findFirstSymbolLayer(map: MapLibreMap): string | undefined {
 }
 
 /**
+ * Minimal camera surface read by {@link cameraMercatorPosition}.
+ */
+interface CameraMapView {
+	getCenter(): { readonly lng: number; readonly lat: number }
+	getZoom(): number
+	getPitch(): number
+	getBearing(): number
+	getCanvas(): { readonly clientHeight: number }
+}
+
+/**
  * Computes the camera's Mercator `[x, y]` in `[0, 1]` and altitude in meters above ground.
  *
  * Uses MapLibre's public camera state and the frame's vertical field of view.
  */
 export function cameraMercatorPosition(
-	map: MapLibreMap,
+	map: CameraMapView,
 	fovRadians: number
 ): { readonly x: number; readonly y: number; readonly altitudeMeters: number } {
 	const center = map.getCenter()

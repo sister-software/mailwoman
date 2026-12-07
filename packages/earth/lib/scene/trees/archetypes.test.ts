@@ -8,9 +8,10 @@ import {
 	classifyTreeInstance,
 	TREE_ARCHETYPE_COUNT,
 	TREE_FOLIAGE_PALETTE,
-	TREE_VERTEX_FLOATS,
-	TreeArchetypeID,
+	TREE_VERTEX_STRIDE,
 } from "#scene/trees/archetypes"
+
+const VERTEX_FLOATS = TREE_VERTEX_STRIDE / Float32Array.BYTES_PER_ELEMENT
 
 describe("tree archetypes", () => {
 	const archetypes = buildTreeArchetypes()
@@ -25,8 +26,8 @@ describe("tree archetypes", () => {
 			expect(pair.low.triangleCount).toBeLessThanOrEqual(24)
 			expect(pair.high.triangleCount).toBeGreaterThan(pair.low.triangleCount)
 			expect(pair.high.triangleCount).toBeLessThanOrEqual(80)
-			expect(pair.low.vertices).toHaveLength(pair.low.indices.length * TREE_VERTEX_FLOATS)
-			expect(pair.high.vertices).toHaveLength(pair.high.indices.length * TREE_VERTEX_FLOATS)
+			expect(pair.low.vertices).toHaveLength(pair.low.indices.length * VERTEX_FLOATS)
+			expect(pair.high.vertices).toHaveLength(pair.high.indices.length * VERTEX_FLOATS)
 		}
 	})
 
@@ -38,7 +39,7 @@ describe("tree archetypes", () => {
 				let trunkVertices = 0
 				let crownVertices = 0
 
-				for (let i = 0; i < geom.vertices.length; i += TREE_VERTEX_FLOATS) {
+				for (let i = 0; i < geom.vertices.length; i += VERTEX_FLOATS) {
 					const z = geom.vertices[i + 2]!
 					const mask = geom.vertices[i + 9]!
 					minZ = Math.min(minZ, z)
@@ -68,20 +69,13 @@ describe("tree archetypes", () => {
 			const lon = -73.97 + i * 0.00017
 			const lat = 40.66 + (i % 7) * 0.00013
 			const evergreen = classifyTreeInstance(lon, lat, 14, 6, true)
-			expect([TreeArchetypeID.ConiferSpruce, TreeArchetypeID.ConiferCypress]).toContain(evergreen.archetype)
+			expect([4, 5]).toContain(evergreen.archetype)
 			expect(evergreen.paletteIndex).toBeGreaterThanOrEqual(4)
 			expect(evergreen.paletteIndex).toBeLessThan(TREE_FOLIAGE_PALETTE.length)
 			coniferSeen.add(evergreen.archetype)
 
 			const street = classifyTreeInstance(lon, lat, 8, 5, false)
-
-			expect([
-				TreeArchetypeID.BroadleafOak,
-				TreeArchetypeID.BroadleafElm,
-				TreeArchetypeID.BroadleafSpreading,
-				TreeArchetypeID.BroadleafMound,
-			]).toContain(street.archetype)
-
+			expect([0, 1, 2, 3]).toContain(street.archetype)
 			expect(street.paletteIndex).toBeGreaterThanOrEqual(0)
 			expect(street.paletteIndex).toBeLessThan(4)
 			broadleafSeen.add(street.archetype)

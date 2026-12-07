@@ -3,8 +3,8 @@
 
 import { describe, expect, test } from "vitest"
 
+import { TREE_MIN_ZOOM, treeRenderState } from "#scene/dither"
 import { tileUnitMeters } from "#scene/mercator-world"
-import { TREE_MIN_ZOOM, TREE_TILE_ZOOM, treeRenderState } from "#scene/trees/layer"
 
 describe("treeRenderState", () => {
 	test("hides trees below TREE_MIN_ZOOM", () => {
@@ -46,7 +46,7 @@ describe("treeRenderState", () => {
 describe("tileUnitMeters", () => {
 	test("computes ~0.113 m per z15 tile unit at Prospect Park latitude", () => {
 		// Prospect Park (40.66° N) lies in z15 tile row y = 12326.
-		const meters = tileUnitMeters(12_326, TREE_TILE_ZOOM)
+		const meters = tileUnitMeters(12_326, 15)
 		expect(meters).toBeGreaterThan(0.11)
 		expect(meters).toBeLessThan(0.116)
 	})

@@ -3,7 +3,7 @@
 
 import { describe, expect, test } from "vitest"
 
-import { computeDetailCrossfade, IGN_DITHER_GLSL, zoomFadeOpacity } from "#scene/dither"
+import { IGN_DITHER_GLSL, treeRenderState, zoomFadeOpacity } from "#scene/dither"
 
 describe("dither helpers", () => {
 	test("zoomFadeOpacity clamps at endpoints and smoothsteps between them", () => {
@@ -14,15 +14,20 @@ describe("dither helpers", () => {
 		expect(zoomFadeOpacity(16, 13, 14)).toBe(1)
 	})
 
-	test("computeDetailCrossfade produces exact complements across the transition band", () => {
-		expect(computeDetailCrossfade(15, 15.6, 16.4)).toEqual({ low: 1, high: 0 })
-		expect(computeDetailCrossfade(16.8, 15.6, 16.4)).toEqual({ low: 0, high: 1 })
+	test("treeRenderState produces exact complementary detail weights across z15.6..16.4", () => {
+		const overview = treeRenderState(15)
+		expect(overview.lowWeight).toBe(1)
+		expect(overview.highWeight).toBe(0)
+
+		const street = treeRenderState(16.8)
+		expect(street.lowWeight).toBe(0)
+		expect(street.highWeight).toBe(1)
 
 		for (const zoom of [15.6, 15.8, 16, 16.2, 16.4]) {
-			const { low, high } = computeDetailCrossfade(zoom, 15.6, 16.4)
-			expect(low + high).toBeCloseTo(1, 10)
-			expect(low).toBeGreaterThanOrEqual(0)
-			expect(high).toBeGreaterThanOrEqual(0)
+			const state = treeRenderState(zoom)
+			expect(state.lowWeight + state.highWeight).toBeCloseTo(1, 10)
+			expect(state.lowWeight).toBeGreaterThanOrEqual(0)
+			expect(state.highWeight).toBeGreaterThanOrEqual(0)
 		}
 	})
 
