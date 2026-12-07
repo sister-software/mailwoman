@@ -180,11 +180,11 @@ describe("resolveDirectPointQuery", () => {
 
 describe("geocodeAddress direct point short-circuit", () => {
 	it("resolves coordinates, H3 cells, prefixed geohashes, and full plus codes without calling the neural parser or resolver", async () => {
-		const parse = vi.fn(() => {
+		const parse = vi.fn<GeocodeClassifier["parse"]>(() => {
 			throw new Error("neural parser must not run for direct point inputs")
 		})
 
-		const resolveTree = vi.fn(() => {
+		const resolveTree = vi.fn<Resolver["resolveTree"]>(() => {
 			throw new Error("gazetteer resolver must not run for direct point inputs")
 		})
 
@@ -192,8 +192,8 @@ describe("geocodeAddress direct point short-circuit", () => {
 			throw new Error("POI kind classifier must not run for direct point inputs")
 		})
 
-		const classifier = { parse } as unknown as GeocodeClassifier
-		const resolver = { resolveTree } as unknown as Resolver
+		const classifier: GeocodeClassifier = { parse }
+		const resolver: Resolver = { resolveTree, artifactCoverage: null }
 
 		for (const [input, expectedTier] of [
 			["40.7533, -73.9753", "coordinate"],
