@@ -22,6 +22,7 @@ import {
 	type ForkEntityAnswerTarget,
 	type ForkEntityHit,
 	isBareForeignScriptAdminAnswer,
+	isLandmarkPOICategory,
 } from "#geocode/result/fork-entity/answer"
 import {
 	anchorCountryOf,
@@ -627,12 +628,13 @@ function probeEntityWithLookup(
 	}
 
 	const bareForeignScriptAdmin = isBareForeignScriptAdminAnswer(result, resolvedRoots, parseInput)
+	const consumedByAdmin = adminConsumedInput(resolvedRoots, parseInput)
 
 	if (
 		deps.kind === "landmark" &&
 		!result.street &&
 		(!result.venue || normalizeLocalityForKey(result.venue) === normalizeLocalityForKey(parseInput)) &&
-		(!adminConsumedInput(resolvedRoots, parseInput) || bareForeignScriptAdmin)
+		(!consumedByAdmin || bareForeignScriptAdmin)
 	) {
 		const entity = probeWithCountryScope(treeCountry, callerCountry, (country) =>
 			probeLandmarkEntity(parseInput, {
@@ -642,7 +644,9 @@ function probeEntityWithLookup(
 			})
 		)
 
-		if (entity) return { entity, mode: "whole" }
+		if (entity && (!consumedByAdmin || isLandmarkPOICategory(entity.categoryID))) {
+			return { entity, mode: "whole" }
+		}
 	}
 
 	if (result.lat === null && result.venue && deps.isStreetGeneric) {
@@ -670,7 +674,7 @@ function probeEntityWithLookup(
 			})
 		)
 
-		if (entity) {
+		if (entity && (result.lat === null || isLandmarkPOICategory(entity.categoryID))) {
 			return { entity, mode: bareForeignScriptAdmin ? "whole" : "fork" }
 		}
 	}

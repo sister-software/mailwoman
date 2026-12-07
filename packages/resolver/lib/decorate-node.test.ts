@@ -15,7 +15,7 @@ import type { AddressNode } from "@mailwoman/core/decoder"
 import { EMPTY_PLACE_FIELDS, type ResolvedPlace } from "@mailwoman/core/resolver"
 import { describe, expect, it } from "vitest"
 
-import { decorateNode, isResolvedWithCoord, placeOfNode } from "#decorate-node"
+import { decorateNode, isProminentAdminNode, isResolvedWithCoord, placeOfNode } from "#decorate-node"
 
 const node = (over: Partial<AddressNode> = {}): AddressNode => ({
 	tag: "postcode",
@@ -268,5 +268,50 @@ describe("decorateNode replacing a place the resolver already wrote (#2994)", ()
 
 		decorateNode(n, arran, [])
 		expect(n.metadata?.["resolver_name_role"]).toBeUndefined()
+	})
+})
+
+describe("isProminentAdminNode", () => {
+	it("treats macro-administrative tags and sourceID placetypes as prominent", () => {
+		expect(isProminentAdminNode(node({ tag: "country", value: "Japan" }))).toBe(true)
+		expect(isProminentAdminNode(node({ tag: "region", value: "Wien" }))).toBe(true)
+		expect(isProminentAdminNode(node({ tag: "locality", value: "ロンドン", sourceID: "region:1880762729" }))).toBe(true)
+
+		expect(isProminentAdminNode(node({ tag: "locality", value: "サンマリノ", sourceID: "country:85633763" }))).toBe(
+			true
+		)
+	})
+
+	it("treats populated cities and high-importance capitals as prominent", () => {
+		const munich = node({
+			tag: "locality",
+			value: "ミュンヘン",
+			sourceID: "locality:101748479",
+			metadata: { resolver_score: 6.17, resolver_importance: 0.811 },
+		})
+
+		const vaduz = node({
+			tag: "locality",
+			value: "ファドゥーツ",
+			sourceID: "locality:101828603",
+			metadata: { resolver_score: 3.72, resolver_importance: 0.438 },
+		})
+
+		expect(isProminentAdminNode(munich)).toBe(true)
+		expect(isProminentAdminNode(vaduz)).toBe(true)
+	})
+
+	it("treats minor namesakes and unmeasured nodes as non-prominent", () => {
+		const mountTaborVT = node({
+			tag: "locality",
+			value: "הר תבור",
+			sourceID: "localadmin:404527057",
+			metadata: { resolver_score: 2.33, resolver_importance: 0.02 },
+		})
+
+		const unmeasured = node({ tag: "locality", value: "הר תבור" })
+
+		expect(isProminentAdminNode(mountTaborVT)).toBe(false)
+		expect(isProminentAdminNode(unmeasured)).toBe(false)
 	})
 })
