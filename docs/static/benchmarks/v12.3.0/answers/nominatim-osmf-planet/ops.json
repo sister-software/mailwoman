@@ -1,0 +1,15 @@
+{
+	"engine": "nominatim-osmf-planet",
+	"endpoint": "https://nominatim.openstreetmap.org/search",
+	"attribution": "Data © OpenStreetMap contributors, ODbL 1.0 (https://www.openstreetmap.org/copyright)",
+	"policy": "https://operations.osmfoundation.org/policies/nominatim/ (single-threaded, >= 1.2s spacing, cached)",
+	"software_version": "5.3.0",
+	"database_version": "5.3.99-5",
+	"data_updated": "2026-12-07T02:01:19+00:00",
+	"started_at": "2026-12-07T02:57:32.357Z",
+	"completed_at": "2026-12-07T03:33:11.787Z",
+	"total_rows": 1833,
+	"unique_requests": 1777,
+	"perturbation_bases_sampled": 100,
+	"note": "Remote public OSMF planet service; HTTP latency includes WAN RTT and is not comparable to local same-host latency."
+}

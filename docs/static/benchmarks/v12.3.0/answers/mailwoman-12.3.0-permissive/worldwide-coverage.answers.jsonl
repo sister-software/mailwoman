@@ -1,429 +1,429 @@
-{"id":"ww-ng-0001","lat":6.971633,"lon":3.463354,"tier":"admin","label":"Ogun State, NG","source":null,"latency_ms":10.762,"empty":false,"error":null}
-{"id":"ww-ng-0002","lat":9.047364,"lon":7.434935,"tier":"admin","label":"Abuja, NG","source":null,"latency_ms":11.654,"empty":false,"error":null}
-{"id":"ww-ng-0003","lat":6.447048,"lon":3.344747,"tier":"admin","label":"Lagos, NG","source":null,"latency_ms":7.27,"empty":false,"error":null}
-{"id":"ww-ng-0004","lat":7.397973,"lon":3.918735,"tier":"admin","label":"Ibadan, NG","source":null,"latency_ms":13.323,"empty":false,"error":null}
-{"id":"ww-za-0005","lat":-29.115158,"lon":26.204475,"tier":"admin","label":"Bloemfontein, ZA","source":null,"latency_ms":6.692,"empty":false,"error":null}
-{"id":"ww-za-0006","lat":-33.96216,"lon":18.41352,"tier":"venue","label":"Table Mountain, ZA","source":"wikidata","latency_ms":5.004,"empty":false,"error":null}
-{"id":"ww-za-0007","lat":-26.271914,"lon":28.003392,"tier":"admin","label":"Johannesburg, ZA","source":null,"latency_ms":7.742,"empty":false,"error":null}
-{"id":"ww-za-0008","lat":-29.855494,"lon":31.017954,"tier":"admin","label":"Durban, ZA","source":null,"latency_ms":7.547,"empty":false,"error":null}
-{"id":"ww-eg-0009","lat":30.079694,"lon":31.323437,"tier":"admin","label":"1 Tahrir Square, Downtown, Cairo, EG","source":null,"latency_ms":24.531,"empty":false,"error":null}
-{"id":"ww-eg-0010","lat":29.97527,"lon":31.13768,"tier":"venue","label":"The Great Sphinx, EG","source":"wikidata","latency_ms":6.789,"empty":false,"error":null}
-{"id":"ww-eg-0011","lat":30.079694,"lon":31.323437,"tier":"admin","label":"Cairo, EG","source":null,"latency_ms":8.163,"empty":false,"error":null}
-{"id":"ww-eg-0012","lat":30.00808,"lon":31.21093,"tier":"admin","label":"Giza, EG","source":null,"latency_ms":7.229,"empty":false,"error":null}
-{"id":"ww-ke-0013","lat":-1.28333,"lon":36.81667,"tier":"admin","label":"Nairobi, KE","source":null,"latency_ms":10.294,"empty":false,"error":null}
-{"id":"ww-ke-0014","lat":0.288819,"lon":34.75047,"tier":"admin","label":"Kakamega, KE","source":null,"latency_ms":6.986,"empty":false,"error":null}
-{"id":"ww-ke-0015","lat":-4.05361,"lon":39.675664,"tier":"admin","label":"Mombasa, KE","source":null,"latency_ms":8.423,"empty":false,"error":null}
-{"id":"ww-ke-0016","lat":-0.28333,"lon":36.06667,"tier":"admin","label":"Nakuru, KE","source":null,"latency_ms":6.617,"empty":false,"error":null}
-{"id":"ww-ma-0017","lat":33.970785,"lon":-6.842736,"tier":"admin","label":"Rabat, MA","source":null,"latency_ms":8.317,"empty":false,"error":null}
-{"id":"ww-ma-0018","lat":33.590627,"lon":-7.603352,"tier":"admin","label":"Casablanca, MA","source":null,"latency_ms":8.236,"empty":false,"error":null}
-{"id":"ww-ma-0019","lat":34.036996,"lon":-5.002923,"tier":"admin","label":"Fes, MA","source":null,"latency_ms":6.807,"empty":false,"error":null}
-{"id":"ww-ma-0020","lat":35.75894,"lon":-5.829375,"tier":"admin","label":"Tangier, MA","source":null,"latency_ms":7.23,"empty":false,"error":null}
-{"id":"ww-gh-0021","lat":5.545935,"lon":-0.210089,"tier":"admin","label":"The Bank Hospital, Block F6, near NAFTI, Shippi Close, Accra, GH","source":null,"latency_ms":1095.454,"empty":false,"error":null}
-{"id":"ww-gh-0022","lat":5.545935,"lon":-0.210089,"tier":"admin","label":"Accra, GH","source":null,"latency_ms":10.619,"empty":false,"error":null}
-{"id":"ww-gh-0023","lat":6.698152,"lon":-1.621229,"tier":"admin","label":"Kumasi, GH","source":null,"latency_ms":9.756,"empty":false,"error":null}
-{"id":"ww-gh-0024","lat":9.40078,"lon":-0.8393,"tier":"admin","label":"Tamale, GH","source":null,"latency_ms":7.424,"empty":false,"error":null}
-{"id":"ww-et-0025","lat":9.018947,"lon":38.746032,"tier":"admin","label":"Addis Ababa, ET","source":null,"latency_ms":7.303,"empty":false,"error":null}
-{"id":"ww-et-0026","lat":9.35,"lon":42.8,"tier":"admin","label":"Jijiga, ET","source":null,"latency_ms":6.664,"empty":false,"error":null}
-{"id":"ww-et-0027","lat":12.6,"lon":37.46667,"tier":"admin","label":"Gonder, ET","source":null,"latency_ms":6.709,"empty":false,"error":null}
-{"id":"ww-et-0028","lat":13.49667,"lon":39.47528,"tier":"admin","label":"Mek'ele, ET","source":null,"latency_ms":7.92,"empty":false,"error":null}
-{"id":"ww-tz-0029","lat":-6.165909,"lon":39.20264,"tier":"admin","label":"Zanzibar City, TZ","source":null,"latency_ms":6.333,"empty":false,"error":null}
-{"id":"ww-tz-0030","lat":-3.0666666666667,"lon":37.359166666667,"tier":"venue","label":"Mount Kilimanjaro, TZ","source":"wikidata","latency_ms":5.09,"empty":false,"error":null}
-{"id":"ww-tz-0031","lat":-6.798067,"lon":39.266396,"tier":"admin","label":"Dar es Salaam, TZ","source":null,"latency_ms":8.495,"empty":false,"error":null}
-{"id":"ww-tz-0032","lat":-6.181104,"lon":35.746696,"tier":"admin","label":"Dodoma, TZ","source":null,"latency_ms":8.983,"empty":false,"error":null}
-{"id":"ww-ug-0033","lat":0.31628,"lon":32.58219,"tier":"admin","label":"Kampala, UG","source":null,"latency_ms":12.077,"empty":false,"error":null}
-{"id":"ww-ug-0034","lat":0.36389,"lon":32.52861,"tier":"admin","label":"Nansana, UG","source":null,"latency_ms":7.539,"empty":false,"error":null}
-{"id":"ww-ug-0035","lat":0.4,"lon":32.63333,"tier":"admin","label":"Kira, UG","source":null,"latency_ms":7.262,"empty":false,"error":null}
-{"id":"ww-ug-0036","lat":0.25344,"lon":32.55723,"tier":"admin","label":"Bunamwaya, UG","source":null,"latency_ms":10.964,"empty":false,"error":null}
-{"id":"ww-dz-0037","lat":36.74395,"lon":3.083627,"tier":"admin","label":"Algiers, DZ","source":null,"latency_ms":7.664,"empty":false,"error":null}
-{"id":"ww-dz-0038","lat":35.701346,"lon":-0.646243,"tier":"admin","label":"Oran, DZ","source":null,"latency_ms":7.018,"empty":false,"error":null}
-{"id":"ww-dz-0039","lat":36.365,"lon":6.61472,"tier":"admin","label":"Constantine, DZ","source":null,"latency_ms":7.501,"empty":false,"error":null}
-{"id":"ww-dz-0040","lat":36.9,"lon":7.76667,"tier":"admin","label":"Annaba, DZ","source":null,"latency_ms":6.995,"empty":false,"error":null}
-{"id":"ww-tn-0041","lat":36.800587,"lon":10.179269,"tier":"admin","label":"Tunis, TN","source":null,"latency_ms":8.15,"empty":false,"error":null}
-{"id":"ww-tn-0042","lat":34.74056,"lon":10.76028,"tier":"admin","label":"Sfax, TN","source":null,"latency_ms":7.129,"empty":false,"error":null}
-{"id":"ww-tn-0043","lat":35.82539,"lon":10.63699,"tier":"admin","label":"Sousse, TN","source":null,"latency_ms":7.086,"empty":false,"error":null}
-{"id":"ww-tn-0044","lat":36.87744,"lon":10.2468,"tier":"admin","label":"Sukrah, TN","source":null,"latency_ms":7.209,"empty":false,"error":null}
-{"id":"ww-sn-0045","lat":13.00769,"lon":-12.91459,"tier":"venue","label":"Niokolo-Koba National Park, SN","source":"wikidata","latency_ms":5.753,"empty":false,"error":null}
-{"id":"ww-sn-0046","lat":14.6937,"lon":-17.44406,"tier":"admin","label":"Dakar, SN","source":null,"latency_ms":6.667,"empty":false,"error":null}
-{"id":"ww-sn-0047","lat":14.76457,"lon":-17.39071,"tier":"admin","label":"Pikine, SN","source":null,"latency_ms":6.103,"empty":false,"error":null}
-{"id":"ww-sn-0048","lat":14.85,"lon":-15.88333,"tier":"admin","label":"Touba, SN","source":null,"latency_ms":9.032,"empty":false,"error":null}
-{"id":"ww-cm-0049","lat":3.86667,"lon":11.51667,"tier":"admin","label":"Yaoundé, CM","source":null,"latency_ms":6.958,"empty":false,"error":null}
-{"id":"ww-cm-0050","lat":4.036332,"lon":9.706494,"tier":"admin","label":"Douala, CM","source":null,"latency_ms":8.067,"empty":false,"error":null}
-{"id":"ww-cm-0051","lat":3.86667,"lon":11.51667,"tier":"admin","label":"Yaounde, CM","source":null,"latency_ms":6.326,"empty":false,"error":null}
-{"id":"ww-cm-0052","lat":5.95266,"lon":10.15824,"tier":"admin","label":"Bamenda, CM","source":null,"latency_ms":7.787,"empty":false,"error":null}
-{"id":"ww-ci-0053","lat":8.82245,"lon":-3.59069,"tier":"venue","label":"Comoé National Park, CI","source":"wikidata","latency_ms":5.766,"empty":false,"error":null}
-{"id":"ww-ci-0054","lat":5.30966,"lon":-4.01266,"tier":"admin","label":"Abidjan, CI","source":null,"latency_ms":7.195,"empty":false,"error":null}
-{"id":"ww-ci-0055","lat":5.41613,"lon":-4.0159,"tier":"admin","label":"Abobo, CI","source":null,"latency_ms":6.854,"empty":false,"error":null}
-{"id":"ww-ci-0056","lat":7.69385,"lon":-5.03031,"tier":"admin","label":"Bouake, CI","source":null,"latency_ms":7.169,"empty":false,"error":null}
-{"id":"ww-ao-0057","lat":-8.83682,"lon":13.23432,"tier":"admin","label":"Luanda, AO","source":null,"latency_ms":9.145,"empty":false,"error":null}
-{"id":"ww-ao-0058","lat":-8.86695,"lon":13.3344,"tier":"admin","label":"Mulenvos, AO","source":null,"latency_ms":7.039,"empty":false,"error":null}
-{"id":"ww-ao-0059","lat":-8.84649,"lon":15.93338,"tier":"admin","label":"Viana, AO","source":null,"latency_ms":7.502,"empty":false,"error":null}
-{"id":"ww-ao-0060","lat":-8.7815,"lon":13.33384,"tier":"admin","label":"Kikolo, AO","source":null,"latency_ms":6.107,"empty":false,"error":null}
-{"id":"ww-zw-0061","lat":-17.82772,"lon":31.05337,"tier":"admin","label":"Harare, ZW","source":null,"latency_ms":7.051,"empty":false,"error":null}
-{"id":"ww-zw-0062","lat":-20.15,"lon":28.58333,"tier":"admin","label":"Bulawayo, ZW","source":null,"latency_ms":6.742,"empty":false,"error":null}
-{"id":"ww-zw-0063","lat":-18.01274,"lon":31.07555,"tier":"admin","label":"Chitungwiza, ZW","source":null,"latency_ms":10.622,"empty":false,"error":null}
-{"id":"ww-zw-0064","lat":-18.9707,"lon":32.67086,"tier":"admin","label":"Mutare, ZW","source":null,"latency_ms":7.952,"empty":false,"error":null}
-{"id":"ww-zm-0065","lat":-17.924777777,"lon":25.858055555,"tier":"venue","label":"Victoria Falls, ZM","source":"wikidata","latency_ms":6.022,"empty":false,"error":null}
-{"id":"ww-zm-0066","lat":-15.40669,"lon":28.28713,"tier":"admin","label":"Lusaka, ZM","source":null,"latency_ms":7.846,"empty":false,"error":null}
-{"id":"ww-zm-0067","lat":-12.80243,"lon":28.21323,"tier":"admin","label":"Kitwe, ZM","source":null,"latency_ms":11.452,"empty":false,"error":null}
-{"id":"ww-zm-0068","lat":-12.95867,"lon":28.63659,"tier":"admin","label":"Ndola, ZM","source":null,"latency_ms":8.714,"empty":false,"error":null}
-{"id":"ww-rw-0069","lat":-1.947466,"lon":30.059795,"tier":"admin","label":"Kigali, RW","source":null,"latency_ms":10.376,"empty":false,"error":null}
-{"id":"ww-rw-0070","lat":-1.70278,"lon":29.25639,"tier":"admin","label":"Gisenyi, RW","source":null,"latency_ms":11.352,"empty":false,"error":null}
-{"id":"ww-rw-0071","lat":-1.49984,"lon":29.63497,"tier":"admin","label":"Musanze, RW","source":null,"latency_ms":12.937,"empty":false,"error":null}
-{"id":"ww-rw-0072","lat":-1.2952,"lon":30.3226,"tier":"admin","label":"Nyagatare, RW","source":null,"latency_ms":11.655,"empty":false,"error":null}
-{"id":"ww-mz-0073","lat":-25.96553,"lon":32.58322,"tier":"admin","label":"Maputo, MZ","source":null,"latency_ms":9.262,"empty":false,"error":null}
-{"id":"ww-mz-0074","lat":-25.96222,"lon":32.45889,"tier":"admin","label":"Matola, MZ","source":null,"latency_ms":8.528,"empty":false,"error":null}
-{"id":"ww-mz-0075","lat":-15.11646,"lon":39.2666,"tier":"admin","label":"Nampula, MZ","source":null,"latency_ms":7.842,"empty":false,"error":null}
-{"id":"ww-mz-0076","lat":-19.84361,"lon":34.83889,"tier":"admin","label":"Beira, MZ","source":null,"latency_ms":7.251,"empty":false,"error":null}
-{"id":"ww-na-0077","lat":-22.570006,"lon":17.083546,"tier":"admin","label":"Windhoek, NA","source":null,"latency_ms":7.883,"empty":false,"error":null}
-{"id":"ww-na-0078","lat":-17.9174,"lon":19.766666,"tier":"admin","label":"Rundu, NA","source":null,"latency_ms":6.969,"empty":false,"error":null}
-{"id":"ww-na-0079","lat":-22.946833,"lon":14.500107,"tier":"admin","label":"Walvis Bay, NA","source":null,"latency_ms":6.761,"empty":false,"error":null}
-{"id":"ww-na-0080","lat":-22.68333,"lon":14.53333,"tier":"admin","label":"Swakopmund, NA","source":null,"latency_ms":6.235,"empty":false,"error":null}
-{"id":"ww-bw-0081","lat":-24.65451,"lon":25.90859,"tier":"admin","label":"Gaborone, BW","source":null,"latency_ms":7.322,"empty":false,"error":null}
-{"id":"ww-bw-0082","lat":-21.16995,"lon":27.50788,"tier":"admin","label":"Francistown, BW","source":null,"latency_ms":6.779,"empty":false,"error":null}
-{"id":"ww-bw-0083","lat":-24.62694,"lon":25.86556,"tier":"admin","label":"Mogoditshane, BW","source":null,"latency_ms":6.587,"empty":false,"error":null}
-{"id":"ww-bw-0084","lat":-19.98333,"lon":23.41667,"tier":"admin","label":"Maun, BW","source":null,"latency_ms":6.311,"empty":false,"error":null}
-{"id":"ww-mu-0085","lat":-20.154478,"lon":57.497475,"tier":"admin","label":"Port Louis, MU","source":null,"latency_ms":8.301,"empty":false,"error":null}
-{"id":"ww-mu-0086","lat":-20.29806,"lon":57.47833,"tier":"admin","label":"Vacoas, MU","source":null,"latency_ms":8.473,"empty":false,"error":null}
-{"id":"ww-mu-0087","lat":-20.21944,"lon":57.45833,"tier":"admin","label":"Beau Bassin-Rose Hill, MU","source":null,"latency_ms":8.827,"empty":false,"error":null}
-{"id":"ww-mu-0088","lat":-20.31472,"lon":57.52028,"tier":"admin","label":"Curepipe, MU","source":null,"latency_ms":7.107,"empty":false,"error":null}
-{"id":"ww-jp-0089","lat":35.658611111,"lon":139.745555555,"tier":"venue","label":"Tokyo Tower, JP","source":"wikidata","latency_ms":96.348,"empty":false,"error":null}
-{"id":"ww-jp-0090","lat":35.36055555555556,"lon":138.7275,"tier":"venue","label":"Mount Fuji, JP","source":"wikidata","latency_ms":92.172,"empty":false,"error":null}
-{"id":"ww-jp-0091","lat":35.695126,"lon":139.75391,"tier":"admin","label":"Tokyo, JP","source":null,"latency_ms":8.02,"empty":false,"error":null}
-{"id":"ww-jp-0092","lat":34.734853,"lon":137.747952,"tier":"admin","label":"Hamamatsu, JP","source":null,"latency_ms":7.292,"empty":false,"error":null}
-{"id":"ww-kr-0093","lat":37.539619,"lon":127.009676,"tier":"admin","label":"Seoul, KR","source":null,"latency_ms":6.644,"empty":false,"error":null}
-{"id":"ww-kr-0094","lat":35.826708,"lon":127.128262,"tier":"admin","label":"Jeonju, KR","source":null,"latency_ms":6.924,"empty":false,"error":null}
-{"id":"ww-kr-0095","lat":37.316149,"lon":126.832242,"tier":"admin","label":"Ansan-si, KR","source":null,"latency_ms":8.628,"empty":false,"error":null}
-{"id":"ww-kr-0096","lat":37.402139,"lon":126.944154,"tier":"admin","label":"Anyang-si, KR","source":null,"latency_ms":6.855,"empty":false,"error":null}
-{"id":"ww-cn-0097","lat":31.232517,"lon":121.474855,"tier":"admin","label":"Nanjing Road, Huangpu, Shanghai, CN","source":null,"latency_ms":23.351,"empty":false,"error":null}
-{"id":"ww-cn-0098","lat":40.43138888888889,"lon":116.56444444444445,"tier":"venue","label":"Great Wall of China, CN","source":"wikidata","latency_ms":5.899,"empty":false,"error":null}
-{"id":"ww-cn-0099","lat":31.246027,"lon":121.483385,"tier":"admin","label":"Shanghai, CN","source":null,"latency_ms":7.74,"empty":false,"error":null}
-{"id":"ww-cn-0100","lat":22.551224,"lon":113.930539,"tier":"admin","label":"Shenzhen, CN","source":null,"latency_ms":7.032,"empty":false,"error":null}
-{"id":"ww-tw-0101","lat":25.058464,"lon":121.549514,"tier":"admin","label":"Taipei, TW","source":null,"latency_ms":6.848,"empty":false,"error":null}
-{"id":"ww-tw-0102","lat":24.867046,"lon":121.531676,"tier":"admin","label":"New Taipei City, TW","source":null,"latency_ms":6.935,"empty":false,"error":null}
-{"id":"ww-tw-0103","lat":24.141945,"lon":120.668406,"tier":"admin","label":"Taichung, TW","source":null,"latency_ms":8.034,"empty":false,"error":null}
-{"id":"ww-tw-0104","lat":22.629212,"lon":120.319724,"tier":"admin","label":"Kaohsiung, TW","source":null,"latency_ms":7.237,"empty":false,"error":null}
-{"id":"ww-in-0105","lat":31.62,"lon":74.876667,"tier":"venue","label":"Harmandir Sahib, IN","source":"wikidata","latency_ms":5.166,"empty":false,"error":null}
-{"id":"ww-in-0106","lat":18.921836,"lon":72.834705,"tier":"venue","label":"Gateway of India, IN","source":"wikidata","latency_ms":5.186,"empty":false,"error":null}
-{"id":"ww-in-0107","lat":19.131577,"lon":72.891418,"tier":"admin","label":"Mumbai, IN","source":null,"latency_ms":6.624,"empty":false,"error":null}
-{"id":"ww-in-0108","lat":12.970541,"lon":77.604785,"tier":"admin","label":"Bengaluru, IN","source":null,"latency_ms":6.389,"empty":false,"error":null}
-{"id":"ww-id-0109","lat":-6.182283,"lon":106.839426,"tier":"admin","label":"Jl. Jendral Sudirman No. 1, Jakarta, ID","source":null,"latency_ms":1827.573,"empty":false,"error":null}
-{"id":"ww-id-0110","lat":-7.60793,"lon":110.20384,"tier":"venue","label":"Borobudur Temple, ID","source":"wikidata","latency_ms":7.252,"empty":false,"error":null}
-{"id":"ww-id-0111","lat":-6.182283,"lon":106.839426,"tier":"admin","label":"Jakarta, ID","source":null,"latency_ms":7.481,"empty":false,"error":null}
-{"id":"ww-id-0112","lat":-6.268817,"lon":106.976813,"tier":"admin","label":"Bekasi, ID","source":null,"latency_ms":6.514,"empty":false,"error":null}
-{"id":"ww-ph-0113","lat":14.547814,"lon":121.034332,"tier":"admin","label":"Makati, Makati, PH","source":null,"latency_ms":3637.735,"empty":false,"error":null}
-{"id":"ww-ph-0114","lat":14.593819,"lon":120.992302,"tier":"admin","label":"Manila, PH","source":null,"latency_ms":10.063,"empty":false,"error":null}
-{"id":"ww-ph-0115","lat":14.650435,"lon":121.029966,"tier":"admin","label":"Quezon City, PH","source":null,"latency_ms":8.318,"empty":false,"error":null}
-{"id":"ww-ph-0116","lat":14.750244,"lon":121.053688,"tier":"admin","label":"Caloocan, PH","source":null,"latency_ms":9.76,"empty":false,"error":null}
-{"id":"ww-vn-0117","lat":10.781971,"lon":106.693081,"tier":"admin","label":"The American Center, Diamond Plaza, 34 Lê Duẩn, Sài Gòn, Hồ Chí Minh, 700000, VN","source":null,"latency_ms":82.53,"empty":false,"error":null}
-{"id":"ww-vn-0118","lat":20.9,"lon":107.2,"tier":"venue","label":"Ha Long Bay, VN","source":"wikidata","latency_ms":6.961,"empty":false,"error":null}
-{"id":"ww-vn-0119","lat":10.781971,"lon":106.693081,"tier":"admin","label":"Ho Chi Minh City, VN","source":null,"latency_ms":7.672,"empty":false,"error":null}
-{"id":"ww-vn-0120","lat":20.861858,"lon":106.67973,"tier":"admin","label":"Haiphong, VN","source":null,"latency_ms":7.99,"empty":false,"error":null}
-{"id":"ww-th-0121","lat":13.742987,"lon":100.554721,"tier":"admin","label":"Sukhumvit Soi 11, Bangkok, TH","source":null,"latency_ms":311.773,"empty":false,"error":null}
-{"id":"ww-th-0122","lat":13.743688888,"lon":100.488919444,"tier":"venue","label":"Wat Arun, TH","source":"wikidata","latency_ms":7.99,"empty":false,"error":null}
-{"id":"ww-th-0123","lat":13.881591,"lon":100.644533,"tier":"admin","label":"Bangkok, TH","source":null,"latency_ms":11.324,"empty":false,"error":null}
-{"id":"ww-th-0124","lat":13.863564,"lon":100.471137,"tier":"admin","label":"Mueang Nonthaburi, TH","source":null,"latency_ms":9.836,"empty":false,"error":null}
-{"id":"ww-my-0125","lat":5.407652,"lon":100.308282,"tier":"admin","label":"Georgetown, Penang, MY","source":null,"latency_ms":38.91,"empty":false,"error":null}
-{"id":"ww-my-0126","lat":3.1577777777777776,"lon":101.71166666666667,"tier":"venue","label":"Petronas Towers, MY","source":"wikidata","latency_ms":8.633,"empty":false,"error":null}
-{"id":"ww-my-0127","lat":3.160318,"lon":101.691466,"tier":"admin","label":"Kuala Lumpur, MY","source":null,"latency_ms":9.972,"empty":false,"error":null}
-{"id":"ww-my-0128","lat":3.13823775,"lon":101.53623947460287,"tier":"admin","label":"Kampung Baru Subang, MY","source":null,"latency_ms":12.043,"empty":false,"error":null}
-{"id":"ww-sg-0129","lat":1.366923,"lon":103.801292,"tier":"admin","label":"SG","source":null,"latency_ms":8.855,"empty":false,"error":null}
-{"id":"ww-sg-0130","lat":1.2825,"lon":103.86,"tier":"venue","label":"Marina Bay Sands, SG","source":"wikidata","latency_ms":7.015,"empty":false,"error":null}
-{"id":"ww-sg-0131","lat":1.33333,"lon":103.93333,"tier":"admin","label":"Ulu Bedok, Ulu Bedok, SG","source":null,"latency_ms":7.307,"empty":false,"error":null}
-{"id":"ww-sg-0132","lat":1.366923,"lon":103.801292,"tier":"admin","label":"Bedok New Town, Singapore, SG","source":null,"latency_ms":382.144,"empty":false,"error":null}
-{"id":"ww-pk-0133","lat":33.679668,"lon":73.029883,"tier":"admin","label":"4 Street 25, F-7/2, Islamabad, PK","source":null,"latency_ms":15.631,"empty":false,"error":null}
-{"id":"ww-pk-0134","lat":33.679668,"lon":73.029883,"tier":"admin","label":"Islamabad, PK","source":null,"latency_ms":11.161,"empty":false,"error":null}
-{"id":"ww-pk-0135","lat":31.529702,"lon":74.347287,"tier":"admin","label":"Lahore, PK","source":null,"latency_ms":8.108,"empty":false,"error":null}
-{"id":"ww-pk-0136","lat":34.004986,"lon":71.563282,"tier":"admin","label":"Peshawar, PK","source":null,"latency_ms":6.759,"empty":false,"error":null}
-{"id":"ww-bd-0137","lat":23.7104,"lon":90.40744,"tier":"admin","label":"Dhaka, BD","source":null,"latency_ms":8.262,"empty":false,"error":null}
-{"id":"ww-bd-0138","lat":22.333778,"lon":91.8344348,"tier":"admin","label":"Chattogram, BD","source":null,"latency_ms":6.955,"empty":false,"error":null}
-{"id":"ww-bd-0139","lat":23.9997166,"lon":90.4184036,"tier":"admin","label":"Gazipur, BD","source":null,"latency_ms":9.894,"empty":false,"error":null}
-{"id":"ww-bd-0140","lat":23.003365,"lon":89.315305,"tier":"admin","label":"Khulna, BD","source":null,"latency_ms":7.223,"empty":false,"error":null}
-{"id":"ww-lk-0141","lat":6.934744,"lon":79.842725,"tier":"admin","label":"Colombo, LK","source":null,"latency_ms":7.658,"empty":false,"error":null}
-{"id":"ww-lk-0142","lat":6.892784,"lon":79.897135,"tier":"admin","label":"Sri Jayawardenepura Kotte, LK","source":null,"latency_ms":6.325,"empty":false,"error":null}
-{"id":"ww-lk-0143","lat":6.83389,"lon":79.86444,"tier":"admin","label":"Dehiwala-Mount Lavinia, LK","source":null,"latency_ms":7.136,"empty":false,"error":null}
-{"id":"ww-lk-0144","lat":6.848,"lon":79.9265,"tier":"admin","label":"Maharagama, LK","source":null,"latency_ms":7.267,"empty":false,"error":null}
-{"id":"ww-np-0145","lat":27.5,"lon":84.333333,"tier":"venue","label":"Chitwan National Park, NP","source":"wikidata","latency_ms":4.92,"empty":false,"error":null}
-{"id":"ww-np-0146","lat":27.891069,"lon":86.693033,"tier":"venue","label":"Sagarmatha National Park, NP","source":"wikidata","latency_ms":4.866,"empty":false,"error":null}
-{"id":"ww-np-0147","lat":27.70704,"lon":85.33218,"tier":"admin","label":"Kathmandu, NP","source":null,"latency_ms":6.838,"empty":false,"error":null}
-{"id":"ww-np-0148","lat":27.68333,"lon":84.43333,"tier":"admin","label":"Bharatpur, NP","source":null,"latency_ms":9.607,"empty":false,"error":null}
-{"id":"ww-kz-0149","lat":51.189242,"lon":71.43209,"tier":"admin","label":"Astana, KZ","source":null,"latency_ms":7.096,"empty":false,"error":null}
-{"id":"ww-kz-0150","lat":43.25654,"lon":76.92848,"tier":"admin","label":"Almaty, KZ","source":null,"latency_ms":6.488,"empty":false,"error":null}
-{"id":"ww-kz-0151","lat":42.3,"lon":69.6,"tier":"admin","label":"Shymkent, KZ","source":null,"latency_ms":7.197,"empty":false,"error":null}
-{"id":"ww-kz-0152","lat":50.27969,"lon":57.20718,"tier":"admin","label":"Aktobe, KZ","source":null,"latency_ms":10.03,"empty":false,"error":null}
-{"id":"ww-uz-0153","lat":41.26465,"lon":69.21627,"tier":"admin","label":"Tashkent, UZ","source":null,"latency_ms":8.048,"empty":false,"error":null}
-{"id":"ww-uz-0154","lat":40.78206,"lon":72.34424,"tier":"admin","label":"Andijon, UZ","source":null,"latency_ms":8.406,"empty":false,"error":null}
-{"id":"ww-uz-0155","lat":40.9983,"lon":71.67257,"tier":"admin","label":"Namangan, UZ","source":null,"latency_ms":7.109,"empty":false,"error":null}
-{"id":"ww-uz-0156","lat":39.65417,"lon":66.95972,"tier":"admin","label":"Samarkand, UZ","source":null,"latency_ms":7.28,"empty":false,"error":null}
-{"id":"ww-ae-0157","lat":25.197222222222223,"lon":55.274166666666666,"tier":"venue","label":"Burj Khalifa, AE","source":"wikidata","latency_ms":4.945,"empty":false,"error":null}
-{"id":"ww-ae-0158","lat":25.141388888,"lon":55.185277777,"tier":"venue","label":"Burj al-Arab, AE","source":"wikidata","latency_ms":4.923,"empty":false,"error":null}
-{"id":"ww-ae-0159","lat":25.080209,"lon":55.283596,"tier":"admin","label":"Dubai, AE","source":null,"latency_ms":7.124,"empty":false,"error":null}
-{"id":"ww-ae-0160","lat":25.302103,"lon":55.548564,"tier":"admin","label":"Sharjah, AE","source":null,"latency_ms":6.531,"empty":false,"error":null}
-{"id":"ww-sa-0161","lat":21.4225,"lon":39.826166666667,"tier":"venue","label":"Kaaba, SA","source":"wikidata","latency_ms":8.412,"empty":false,"error":null}
-{"id":"ww-sa-0162","lat":21.505879,"lon":39.271699,"tier":"admin","label":"Jeddah, SA","source":null,"latency_ms":7.343,"empty":false,"error":null}
-{"id":"ww-sa-0163","lat":24.664126,"lon":46.814232,"tier":"admin","label":"Riyadh, SA","source":null,"latency_ms":7.092,"empty":false,"error":null}
-{"id":"ww-sa-0164","lat":21.939103,"lon":41.689276,"tier":"admin","label":"Makkah, SA","source":null,"latency_ms":6.236,"empty":false,"error":null}
-{"id":"ww-il-0165","lat":32.066455,"lon":34.783553,"tier":"admin","label":"12 Ben Yehuda St, Tel Aviv, IL","source":null,"latency_ms":10.384,"empty":false,"error":null}
-{"id":"ww-il-0166","lat":31.5207,"lon":35.4845,"tier":"venue","label":"Dead Sea, JO","source":"wikidata","latency_ms":5.265,"empty":false,"error":null}
-{"id":"ww-il-0167","lat":31.759595,"lon":35.215315,"tier":"admin","label":"Jerusalem, IL","source":null,"latency_ms":7.437,"empty":false,"error":null}
-{"id":"ww-il-0168","lat":32.792761,"lon":34.995336,"tier":"admin","label":"Haifa, IL","source":null,"latency_ms":6.39,"empty":false,"error":null}
-{"id":"ww-jo-0169","lat":31.544046,"lon":36.327236,"tier":"admin","label":"Jabal Amman, Amman, JO","source":null,"latency_ms":207.298,"empty":false,"error":null}
-{"id":"ww-jo-0170","lat":30.328888888889,"lon":35.440277777778,"tier":"venue","label":"Petra, JO","source":"wikidata","latency_ms":8.723,"empty":false,"error":null}
-{"id":"ww-jo-0171","lat":31.95522,"lon":35.94503,"tier":"admin","label":"Amman, JO","source":null,"latency_ms":7.508,"empty":false,"error":null}
-{"id":"ww-jo-0172","lat":32.55556,"lon":35.85,"tier":"admin","label":"Irbid, JO","source":null,"latency_ms":7.17,"empty":false,"error":null}
-{"id":"ww-lb-0173","lat":33.88432,"lon":35.501527,"tier":"admin","label":"Beirut, LB","source":null,"latency_ms":6.922,"empty":false,"error":null}
-{"id":"ww-lb-0174","lat":34.435643,"lon":35.838332,"tier":"admin","label":"Tripoli, LB","source":null,"latency_ms":6.624,"empty":false,"error":null}
-{"id":"ww-lb-0175","lat":33.56306,"lon":35.36889,"tier":"admin","label":"Sidon, LB","source":null,"latency_ms":6.342,"empty":false,"error":null}
-{"id":"ww-lb-0176","lat":33.27333,"lon":35.19389,"tier":"admin","label":"Tyre, LB","source":null,"latency_ms":7.083,"empty":false,"error":null}
-{"id":"ww-tr-0177","lat":41.00833333333333,"lon":28.98,"tier":"venue","label":"Hagia Sophia, TR","source":"wikidata","latency_ms":5.041,"empty":false,"error":null}
-{"id":"ww-tr-0178","lat":41.007107,"lon":28.972182,"tier":"admin","label":"Istanbul, TR","source":null,"latency_ms":7.149,"empty":false,"error":null}
-{"id":"ww-tr-0179","lat":39.91987,"lon":32.85427,"tier":"admin","label":"Ankara, TR","source":null,"latency_ms":6.724,"empty":false,"error":null}
-{"id":"ww-tr-0180","lat":40.184644,"lon":29.074218,"tier":"admin","label":"Bursa, TR","source":null,"latency_ms":6.613,"empty":false,"error":null}
-{"id":"ww-mn-0181","lat":47.9230375,"lon":106.918890625,"tier":"plus_code","label":"National University of Mongolia, WWF9+6H6, SBD - 6 khoroo, Ulaanbaatar, 14200, MN","source":null,"latency_ms":610.259,"empty":false,"error":null}
-{"id":"ww-mn-0182","lat":47.90771,"lon":106.88324,"tier":"admin","label":"Ulaanbaatar, MN","source":null,"latency_ms":8.137,"empty":false,"error":null}
-{"id":"ww-mn-0183","lat":47.90771,"lon":106.88324,"tier":"admin","label":"Ulan Bator, MN","source":null,"latency_ms":8.323,"empty":false,"error":null}
-{"id":"ww-mn-0184","lat":49.48667,"lon":105.92278,"tier":"admin","label":"Darhan, MN","source":null,"latency_ms":9.841,"empty":false,"error":null}
-{"id":"ww-kh-0185","lat":13.4125,"lon":103.86666666667,"tier":"venue","label":"Angkor Wat, KH","source":"wikidata","latency_ms":6.395,"empty":false,"error":null}
-{"id":"ww-kh-0186","lat":11.56245,"lon":104.91601,"tier":"admin","label":"Phnom Penh, KH","source":null,"latency_ms":8.972,"empty":false,"error":null}
-{"id":"ww-kh-0187","lat":10.99081,"lon":104.78498,"tier":"admin","label":"Takeo, KH","source":null,"latency_ms":8.554,"empty":false,"error":null}
-{"id":"ww-kh-0188","lat":13.370581,"lon":103.86441,"tier":"admin","label":"Siem Reap, KH","source":null,"latency_ms":9.297,"empty":false,"error":null}
-{"id":"ww-om-0189","lat":23.611705,"lon":58.492641,"tier":"admin","label":"Muscat, OM","source":null,"latency_ms":8.237,"empty":false,"error":null}
-{"id":"ww-om-0190","lat":23.67027,"lon":58.18911,"tier":"admin","label":"Seeb, OM","source":null,"latency_ms":7.558,"empty":false,"error":null}
-{"id":"ww-om-0191","lat":23.55563,"lon":58.3989,"tier":"admin","label":"Bawshar, OM","source":null,"latency_ms":6.928,"empty":false,"error":null}
-{"id":"ww-om-0192","lat":23.22573,"lon":56.51572,"tier":"admin","label":"Ibri, OM","source":null,"latency_ms":7.477,"empty":false,"error":null}
-{"id":"ww-de-0193","lat":53.577469,"lon":9.875588,"tier":"admin","label":"Altona, Hamburg, DE","source":null,"latency_ms":18.255,"empty":false,"error":null}
-{"id":"ww-de-0194","lat":47.5574885428434,"lon":10.74944180794,"tier":"venue","label":"Neuschwanstein Castle, DE","source":"wikidata","latency_ms":243.028,"empty":false,"error":null}
-{"id":"ww-de-0195","lat":52.524932,"lon":13.407032,"tier":"admin","label":"Berlin, DE","source":null,"latency_ms":8.285,"empty":false,"error":null}
-{"id":"ww-de-0196","lat":48.152126,"lon":11.544467,"tier":"admin","label":"Munich, DE","source":null,"latency_ms":11.085,"empty":false,"error":null}
-{"id":"ww-fr-0197","lat":48.937832,"lon":3.101926,"tier":"address_point","label":"27b Rue de la Mairie, Sept-Sorts, 77260, FR","source":"ban:fr@2026-05-18","latency_ms":27.543,"empty":false,"error":null}
-{"id":"ww-fr-0198","lat":48.861111111111114,"lon":2.3358333333333334,"tier":"venue","label":"Louvre Museum, FR","source":"wikidata","latency_ms":107.516,"empty":false,"error":null}
-{"id":"ww-fr-0199","lat":48.858705,"lon":2.342865,"tier":"admin","label":"Paris, FR","source":null,"latency_ms":9.689,"empty":false,"error":null}
-{"id":"ww-fr-0200","lat":45.752181,"lon":4.840823,"tier":"admin","label":"Lyon, FR","source":null,"latency_ms":8.367,"empty":false,"error":null}
-{"id":"ww-gb-0201","lat":51.50100892769383,"lon":-0.14158759669311527,"tier":"postcode","label":"SW1A 1AA, GB","source":null,"latency_ms":8.615,"empty":false,"error":null}
-{"id":"ww-gb-0202","lat":52.639733,"lon":-2.493044,"tier":"venue","label":"Ironbridge Gorge, GB","source":null,"latency_ms":527.324,"empty":false,"error":null}
-{"id":"ww-gb-0203","lat":51.509648,"lon":-0.099076,"tier":"admin","label":"London, GB","source":null,"latency_ms":10.628,"empty":false,"error":null}
-{"id":"ww-gb-0204","lat":55.860766,"lon":-4.268234,"tier":"admin","label":"Glasgow, GB","source":null,"latency_ms":8.105,"empty":false,"error":null}
-{"id":"ww-it-0205","lat":45.471367,"lon":9.186785,"tier":"admin","label":"Brera, Milano, IT","source":null,"latency_ms":7.608,"empty":false,"error":null}
-{"id":"ww-it-0206","lat":41.890277777778,"lon":12.492222222222,"tier":"venue","label":"Colosseum, IT","source":"wikidata","latency_ms":8.915,"empty":false,"error":null}
-{"id":"ww-it-0207","lat":41.878243,"lon":12.528091,"tier":"admin","label":"Rome, IT","source":null,"latency_ms":7.46,"empty":false,"error":null}
-{"id":"ww-it-0208","lat":40.862838,"lon":14.237375,"tier":"admin","label":"Naples, IT","source":null,"latency_ms":7.197,"empty":false,"error":null}
-{"id":"ww-es-0209","lat":37.384414,"lon":-6.00338,"tier":"admin","label":"Triana, Sevilla, ES","source":null,"latency_ms":14.12,"empty":false,"error":null}
-{"id":"ww-es-0210","lat":41.413611111,"lon":2.152777777,"tier":"venue","label":"Park Güell, ES","source":"wikidata","latency_ms":7.118,"empty":false,"error":null}
-{"id":"ww-es-0211","lat":40.43489,"lon":-3.678245,"tier":"admin","label":"Madrid, ES","source":null,"latency_ms":6.923,"empty":false,"error":null}
-{"id":"ww-es-0212","lat":39.464773,"lon":-0.363258,"tier":"admin","label":"Valencia, ES","source":null,"latency_ms":8.851,"empty":false,"error":null}
-{"id":"ww-pl-0213","lat":51.0250121,"lon":15.8784271,"tier":"address_point","label":"1 Środkowa, Sędziszowa, 59-540, PL","source":"overture:pl/dolnoslaskie@2026-11-18.0","latency_ms":12.475,"empty":false,"error":null}
-{"id":"ww-pl-0214","lat":52.237695,"lon":21.005427,"tier":"admin","label":"Warsaw, PL","source":null,"latency_ms":7.232,"empty":false,"error":null}
-{"id":"ww-pl-0215","lat":50.052652,"lon":19.987345,"tier":"admin","label":"Krakow, PL","source":null,"latency_ms":9.865,"empty":false,"error":null}
-{"id":"ww-pl-0216","lat":51.097349,"lon":17.023978,"tier":"admin","label":"Wroclaw, PL","source":null,"latency_ms":6.413,"empty":false,"error":null}
-{"id":"ww-nl-0217","lat":52.3900271,"lon":4.8384282,"tier":"address_point","label":"P+R Sloterdijk, 1 Piarcoplein, Amsterdam, 1043 DW, NL","source":"overture:OpenAddresses/NGR@2026-05-20.0","latency_ms":29.639,"empty":false,"error":null}
-{"id":"ww-nl-0218","lat":52.37243,"lon":4.89973,"tier":"admin","label":"Amsterdam, NL","source":null,"latency_ms":7.616,"empty":false,"error":null}
-{"id":"ww-nl-0219","lat":51.92278,"lon":4.47578,"tier":"admin","label":"Rotterdam, NL","source":null,"latency_ms":7.359,"empty":false,"error":null}
-{"id":"ww-nl-0220","lat":52.09153,"lon":5.11733,"tier":"admin","label":"Utrecht, NL","source":null,"latency_ms":7.15,"empty":false,"error":null}
-{"id":"ww-be-0221","lat":51.222805,"lon":4.655059,"tier":"admin","label":"Antwerpen, BE","source":null,"latency_ms":6.112,"empty":false,"error":null}
-{"id":"ww-be-0222","lat":50.8449844,"lon":4.349988,"tier":"venue","label":"Manneken Pis, BE","source":"wikidata","latency_ms":157.347,"empty":false,"error":null}
-{"id":"ww-be-0223","lat":50.733183,"lon":4.436117,"tier":"admin","label":"Brussels, BE","source":null,"latency_ms":8.448,"empty":false,"error":null}
-{"id":"ww-be-0224","lat":51.057496,"lon":3.732703,"tier":"admin","label":"Gent, BE","source":null,"latency_ms":7.167,"empty":false,"error":null}
-{"id":"ww-at-0225","lat":48.198674,"lon":16.348388,"tier":"admin","label":"Vienna, AT","source":null,"latency_ms":7.175,"empty":false,"error":null}
-{"id":"ww-at-0226","lat":48.18479,"lon":16.31227,"tier":"venue","label":"Schönbrunn Palace, AT","source":"wikidata","latency_ms":297.697,"empty":false,"error":null}
-{"id":"ww-at-0227","lat":47.074233,"lon":15.437637,"tier":"admin","label":"Graz, AT","source":null,"latency_ms":12.347,"empty":false,"error":null}
-{"id":"ww-at-0228","lat":48.284136,"lon":14.306943,"tier":"admin","label":"Linz, AT","source":null,"latency_ms":8.395,"empty":false,"error":null}
-{"id":"ww-ch-0229","lat":47.380542,"lon":8.531424,"tier":"admin","label":"Zurich, CH","source":null,"latency_ms":7.983,"empty":false,"error":null}
-{"id":"ww-ch-0230","lat":47.677222222,"lon":8.615833333,"tier":"venue","label":"Rhine Falls, CH","source":"wikidata","latency_ms":7.026,"empty":false,"error":null}
-{"id":"ww-ch-0231","lat":47.373754,"lon":8.537087,"tier":"admin","label":"Zuerich, CH","source":null,"latency_ms":6.253,"empty":false,"error":null}
-{"id":"ww-ch-0232","lat":47.553808,"lon":7.592036,"tier":"admin","label":"Basel, CH","source":null,"latency_ms":6.644,"empty":false,"error":null}
-{"id":"ww-cz-0233","lat":50.1581401,"lon":17.196296138177786,"tier":"admin","label":"225 Adolfovice, Bělá pod Pradědem, 79001, CZ","source":null,"latency_ms":17.293,"empty":false,"error":null}
-{"id":"ww-cz-0234","lat":50.09,"lon":14.4,"tier":"venue","label":"Prague Castle, CZ","source":"wikidata","latency_ms":5.274,"empty":false,"error":null}
-{"id":"ww-cz-0235","lat":50.06694,"lon":14.460249,"tier":"admin","label":"Prague, CZ","source":null,"latency_ms":6.913,"empty":false,"error":null}
-{"id":"ww-cz-0236","lat":49.817521,"lon":18.283419,"tier":"admin","label":"Ostrava, CZ","source":null,"latency_ms":7.002,"empty":false,"error":null}
-{"id":"ww-dk-0237","lat":55.69286,"lon":12.59926,"tier":"venue","label":"The Little Mermaid, DK","source":"wikidata","latency_ms":5.205,"empty":false,"error":null}
-{"id":"ww-dk-0238","lat":55.704438,"lon":12.502119,"tier":"admin","label":"Copenhagen, DK","source":null,"latency_ms":7.193,"empty":false,"error":null}
-{"id":"ww-dk-0239","lat":56.142797,"lon":10.178555,"tier":"admin","label":"Arhus, DK","source":null,"latency_ms":6.852,"empty":false,"error":null}
-{"id":"ww-dk-0240","lat":55.391817,"lon":10.37355,"tier":"admin","label":"Odense, DK","source":null,"latency_ms":6.251,"empty":false,"error":null}
-{"id":"ww-se-0241","lat":59.275254,"lon":18.035164,"tier":"admin","label":"Stockholm, SE","source":null,"latency_ms":11.064,"empty":false,"error":null}
-{"id":"ww-se-0242","lat":57.735628,"lon":12.014286,"tier":"admin","label":"Gothenburg, SE","source":null,"latency_ms":6.964,"empty":false,"error":null}
-{"id":"ww-se-0243","lat":55.59438,"lon":13.029953,"tier":"admin","label":"Malmoe, SE","source":null,"latency_ms":6.778,"empty":false,"error":null}
-{"id":"ww-se-0244","lat":59.85131,"lon":17.632732,"tier":"admin","label":"Uppsala, SE","source":null,"latency_ms":8.567,"empty":false,"error":null}
-{"id":"ww-no-0245","lat":60.0159,"lon":10.704384,"tier":"admin","label":"Oslo, NO","source":null,"latency_ms":7.905,"empty":false,"error":null}
-{"id":"ww-no-0246","lat":60.354965,"lon":5.302935,"tier":"admin","label":"Bergen, NO","source":null,"latency_ms":7.637,"empty":false,"error":null}
-{"id":"ww-no-0247","lat":63.41247,"lon":10.41322,"tier":"admin","label":"Trondheim, NO","source":null,"latency_ms":6.623,"empty":false,"error":null}
-{"id":"ww-no-0248","lat":58.946702,"lon":5.721292,"tier":"admin","label":"Stavanger, NO","source":null,"latency_ms":6.131,"empty":false,"error":null}
-{"id":"ww-fi-0249","lat":60.20787,"lon":24.99935,"tier":"admin","label":"Helsinki, FI","source":null,"latency_ms":7.107,"empty":false,"error":null}
-{"id":"ww-fi-0250","lat":60.20956,"lon":24.65104,"tier":"admin","label":"Espoo, FI","source":null,"latency_ms":6.565,"empty":false,"error":null}
-{"id":"ww-fi-0251","lat":61.62611,"lon":23.88146,"tier":"admin","label":"Tampere, FI","source":null,"latency_ms":7.707,"empty":false,"error":null}
-{"id":"ww-fi-0252","lat":60.31648,"lon":24.854328,"tier":"admin","label":"Vantaa, FI","source":null,"latency_ms":8.538,"empty":false,"error":null}
-{"id":"ww-ie-0253","lat":53.59944,"lon":-6.77592,"tier":"admin","label":"Ballymacoll Little, Co. Meath, IE","source":null,"latency_ms":678.395,"empty":false,"error":null}
-{"id":"ww-ie-0254","lat":52.936111111,"lon":-9.470833333,"tier":"venue","label":"Cliffs of Moher, IE","source":"wikidata","latency_ms":84.783,"empty":false,"error":null}
-{"id":"ww-ie-0255","lat":53.340305,"lon":-6.293676,"tier":"admin","label":"Dublin, IE","source":null,"latency_ms":9.246,"empty":false,"error":null}
-{"id":"ww-ie-0256","lat":52.657093,"lon":-8.624803,"tier":"admin","label":"Limerick, IE","source":null,"latency_ms":8.712,"empty":false,"error":null}
-{"id":"ww-pt-0257","lat":41.329386,"lon":-6.558479,"tier":"admin","label":"Tó, PT","source":null,"latency_ms":8.927,"empty":false,"error":null}
-{"id":"ww-pt-0258","lat":38.691388888,"lon":-9.215833333,"tier":"venue","label":"Belém Tower, PT","source":"wikidata","latency_ms":5.324,"empty":false,"error":null}
-{"id":"ww-pt-0259","lat":38.748243,"lon":-9.140093,"tier":"admin","label":"Lisbon, PT","source":null,"latency_ms":6.94,"empty":false,"error":null}
-{"id":"ww-pt-0260","lat":41.550782,"lon":-8.415415,"tier":"admin","label":"Braga, PT","source":null,"latency_ms":11.849,"empty":false,"error":null}
-{"id":"ww-gr-0261","lat":35.271111111,"lon":23.961388888,"tier":"venue","label":"Samariá Gorge National Park, GR","source":"wikidata","latency_ms":5.285,"empty":false,"error":null}
-{"id":"ww-gr-0262","lat":37.971527,"lon":23.726601,"tier":"venue","label":"Parthenon, GR","source":"wikidata","latency_ms":5.824,"empty":false,"error":null}
-{"id":"ww-gr-0263","lat":37.988579,"lon":23.728541,"tier":"admin","label":"Athens, GR","source":null,"latency_ms":7.409,"empty":false,"error":null}
-{"id":"ww-gr-0264","lat":38.237639,"lon":21.736168,"tier":"admin","label":"Patra, GR","source":null,"latency_ms":6.496,"empty":false,"error":null}
-{"id":"ww-hu-0265","lat":47.516581,"lon":19.092281,"tier":"admin","label":"Budapest, HU","source":null,"latency_ms":7.195,"empty":false,"error":null}
-{"id":"ww-hu-0266","lat":47.533282,"lon":21.628133,"tier":"admin","label":"Debrecen, HU","source":null,"latency_ms":6.496,"empty":false,"error":null}
-{"id":"ww-hu-0267","lat":46.256116,"lon":20.141016,"tier":"admin","label":"Szeged, HU","source":null,"latency_ms":6.093,"empty":false,"error":null}
-{"id":"ww-hu-0268","lat":48.106487,"lon":20.796365,"tier":"admin","label":"Miskolc, HU","source":null,"latency_ms":6.16,"empty":false,"error":null}
-{"id":"ww-ro-0269","lat":44.43225,"lon":26.10626,"tier":"admin","label":"Bucharest, RO","source":null,"latency_ms":6.105,"empty":false,"error":null}
-{"id":"ww-ro-0270","lat":47.160306,"lon":27.589244,"tier":"admin","label":"Iasi, RO","source":null,"latency_ms":6.667,"empty":false,"error":null}
-{"id":"ww-ro-0271","lat":44.172285,"lon":28.653219,"tier":"admin","label":"Constanta, RO","source":null,"latency_ms":7.008,"empty":false,"error":null}
-{"id":"ww-ro-0272","lat":46.765225,"lon":23.615723,"tier":"admin","label":"Cluj-Napoca, RO","source":null,"latency_ms":6.709,"empty":false,"error":null}
-{"id":"ww-bg-0273","lat":42.685984,"lon":23.326714,"tier":"admin","label":"Sofia, BG","source":null,"latency_ms":6.55,"empty":false,"error":null}
-{"id":"ww-bg-0274","lat":42.144039,"lon":24.744011,"tier":"admin","label":"Plovdiv, BG","source":null,"latency_ms":6.199,"empty":false,"error":null}
-{"id":"ww-bg-0275","lat":43.210214,"lon":27.906614,"tier":"admin","label":"Varna, BG","source":null,"latency_ms":6.322,"empty":false,"error":null}
-{"id":"ww-bg-0276","lat":42.523568,"lon":27.45523,"tier":"admin","label":"Burgas, BG","source":null,"latency_ms":6.8,"empty":false,"error":null}
-{"id":"ww-hr-0277","lat":45.806026,"lon":15.976218,"tier":"admin","label":"Zagreb, HR","source":null,"latency_ms":6.697,"empty":false,"error":null}
-{"id":"ww-hr-0278","lat":43.514594,"lon":16.452375,"tier":"admin","label":"Split, HR","source":null,"latency_ms":5.977,"empty":false,"error":null}
-{"id":"ww-hr-0279","lat":45.333666,"lon":14.437921,"tier":"admin","label":"Rijeka, HR","source":null,"latency_ms":7.701,"empty":false,"error":null}
-{"id":"ww-hr-0280","lat":45.553981,"lon":18.697227,"tier":"admin","label":"Osijek, HR","source":null,"latency_ms":6.18,"empty":false,"error":null}
-{"id":"ww-sk-0281","lat":48.165064,"lon":17.145673,"tier":"admin","label":"Bratislava, SK","source":null,"latency_ms":7.135,"empty":false,"error":null}
-{"id":"ww-sk-0282","lat":48.72,"lon":21.263007,"tier":"admin","label":"Kosice, SK","source":null,"latency_ms":6.767,"empty":false,"error":null}
-{"id":"ww-sk-0283","lat":48.110972,"lon":17.1112897,"tier":"admin","label":"Petrzalka, SK","source":null,"latency_ms":6.757,"empty":false,"error":null}
-{"id":"ww-sk-0284","lat":48.316447,"lon":18.097968,"tier":"admin","label":"Nitra, SK","source":null,"latency_ms":6.567,"empty":false,"error":null}
-{"id":"ww-si-0285","lat":46.37850772561192,"lon":15.801072855739253,"tier":"address_point","label":"108 Apače, Apače, 2324, SI","source":"overture:GURS@2026-06-17.0","latency_ms":12.91,"empty":false,"error":null}
-{"id":"ww-si-0286","lat":46.063562,"lon":14.48854,"tier":"admin","label":"Ljubljana, SI","source":null,"latency_ms":6.968,"empty":false,"error":null}
-{"id":"ww-si-0287","lat":46.544724,"lon":15.650578,"tier":"admin","label":"Maribor, SI","source":null,"latency_ms":6.467,"empty":false,"error":null}
-{"id":"ww-si-0288","lat":46.237476,"lon":15.274376,"tier":"admin","label":"Celje, SI","source":null,"latency_ms":7.277,"empty":false,"error":null}
-{"id":"ww-ua-0289","lat":50.451017,"lon":30.547874,"tier":"admin","label":"Kyiv, UA","source":null,"latency_ms":4.455,"empty":false,"error":null}
-{"id":"ww-ua-0290","lat":48.440788,"lon":35.021515,"tier":"admin","label":"Dnipro, UA","source":null,"latency_ms":5.898,"empty":false,"error":null}
-{"id":"ww-ua-0291","lat":48.023,"lon":37.80224,"tier":"admin","label":"Donetsk, UA","source":null,"latency_ms":6.128,"empty":false,"error":null}
-{"id":"ww-ua-0292","lat":49.841559,"lon":24.031393,"tier":"admin","label":"Lviv, UA","source":null,"latency_ms":6.997,"empty":false,"error":null}
-{"id":"ww-rs-0293","lat":44.782449,"lon":20.46444,"tier":"admin","label":"Belgrade, RS","source":null,"latency_ms":6.07,"empty":false,"error":null}
-{"id":"ww-rs-0294","lat":43.31274,"lon":21.875424,"tier":"admin","label":"Nis, RS","source":null,"latency_ms":6.369,"empty":false,"error":null}
-{"id":"ww-rs-0295","lat":45.25167,"lon":19.83694,"tier":"admin","label":"Novi Sad, RS","source":null,"latency_ms":6.443,"empty":false,"error":null}
-{"id":"ww-rs-0296","lat":44.787038,"lon":20.370411,"tier":"admin","label":"Novi Beograd, RS","source":null,"latency_ms":11.19,"empty":false,"error":null}
-{"id":"ww-us-0297","lat":38.94685699963508,"lon":-77.00783426883936,"tier":"address_point","label":"26 Hawaii Avenue Ne, Washington, DC, 20011, US","source":"usgov-nad@2026-11-21","latency_ms":20.417,"empty":false,"error":null}
-{"id":"ww-us-0298","lat":44.46368,"lon":-110.83649,"tier":"venue","label":"Castle Geyser, US","source":"wikidata","latency_ms":110.894,"empty":false,"error":null}
-{"id":"ww-us-0299","lat":40.68295,"lon":-73.9708,"tier":"admin","label":"New York City, US","source":null,"latency_ms":8.719,"empty":false,"error":null}
-{"id":"ww-us-0300","lat":40.652256,"lon":-73.956582,"tier":"admin","label":"Brooklyn, US","source":null,"latency_ms":9.467,"empty":false,"error":null}
-{"id":"ww-ca-0301","lat":47.56494,"lon":-52.70931,"tier":"admin","label":"St. John's, Newfoundland and Labrador, CA","source":null,"latency_ms":20.108,"empty":false,"error":null}
-{"id":"ww-ca-0302","lat":43.642752777,"lon":-79.387147222,"tier":"venue","label":"CN Tower, CA","source":"wikidata","latency_ms":69.577,"empty":false,"error":null}
-{"id":"ww-ca-0303","lat":43.725433,"lon":-79.390071,"tier":"admin","label":"Toronto, CA","source":null,"latency_ms":8.791,"empty":false,"error":null}
-{"id":"ww-ca-0304","lat":51.056508,"lon":-114.033822,"tier":"admin","label":"Calgary, CA","source":null,"latency_ms":7.339,"empty":false,"error":null}
-{"id":"ww-mx-0305","lat":18.00308698,"lon":-92.95367348,"tier":"venue","label":"one Villahermosa 2000, 2000 Avenue Paseo La Choca No. 112, Col. Tabasco, Villahermosa, Tab., 86035, MX","source":null,"latency_ms":30.101,"empty":false,"error":null}
-{"id":"ww-mx-0306","lat":19.6925,"lon":-98.843888888889,"tier":"venue","label":"Teotihuacan, MX","source":"wikidata","latency_ms":9.445,"empty":false,"error":null}
-{"id":"ww-mx-0307","lat":19.371422,"lon":-99.150344,"tier":"admin","label":"Mexico City, MX","source":null,"latency_ms":7.639,"empty":false,"error":null}
-{"id":"ww-mx-0308","lat":19.346606,"lon":-99.055438,"tier":"admin","label":"Iztapalapa, MX","source":null,"latency_ms":6.931,"empty":false,"error":null}
-{"id":"ww-gt-0309","lat":14.64072,"lon":-90.51327,"tier":"admin","label":"Guatemala City, GT","source":null,"latency_ms":6.826,"empty":false,"error":null}
-{"id":"ww-gt-0310","lat":14.52694,"lon":-90.5875,"tier":"admin","label":"Villa Nueva, GT","source":null,"latency_ms":11.035,"empty":false,"error":null}
-{"id":"ww-gt-0311","lat":14.63333,"lon":-90.60639,"tier":"admin","label":"Mixco, GT","source":null,"latency_ms":6.983,"empty":false,"error":null}
-{"id":"ww-gt-0312","lat":15.47083,"lon":-90.37083,"tier":"admin","label":"Coban, GT","source":null,"latency_ms":7.452,"empty":false,"error":null}
-{"id":"ww-cr-0313","lat":9.91667,"lon":-84.05,"tier":"admin","label":"Barrio España, Río Oro, CR","source":null,"latency_ms":715.113,"empty":false,"error":null}
-{"id":"ww-cr-0314","lat":9.93333,"lon":-84.08333,"tier":"admin","label":"San José, CR","source":null,"latency_ms":15.118,"empty":false,"error":null}
-{"id":"ww-cr-0315","lat":9.93333,"lon":-84.08333,"tier":"admin","label":"San Jose, CR","source":null,"latency_ms":8.668,"empty":false,"error":null}
-{"id":"ww-cr-0316","lat":10.01625,"lon":-84.21163,"tier":"admin","label":"Alajuela, CR","source":null,"latency_ms":6.886,"empty":false,"error":null}
-{"id":"ww-pa-0317","lat":8.9936,"lon":-79.51973,"tier":"admin","label":"Panama City, PA","source":null,"latency_ms":6.609,"empty":false,"error":null}
-{"id":"ww-pa-0318","lat":9.03333,"lon":-79.5,"tier":"admin","label":"San Miguelito, PA","source":null,"latency_ms":7.768,"empty":false,"error":null}
-{"id":"ww-pa-0319","lat":8.46667,"lon":-80.28333,"tier":"admin","label":"Juan Diaz, PA","source":null,"latency_ms":7.658,"empty":false,"error":null}
-{"id":"ww-pa-0320","lat":8.42729,"lon":-82.43085,"tier":"admin","label":"David, PA","source":null,"latency_ms":6.491,"empty":false,"error":null}
-{"id":"ww-cu-0321","lat":23.13657,"lon":-82.388657,"tier":"admin","label":"Havana, CU","source":null,"latency_ms":7.339,"empty":false,"error":null}
-{"id":"ww-cu-0322","lat":20.02472,"lon":-75.82194,"tier":"admin","label":"Santiago de Cuba, CU","source":null,"latency_ms":12.101,"empty":false,"error":null}
-{"id":"ww-cu-0323","lat":21.329612,"lon":-77.967722,"tier":"admin","label":"Camagueey, CU","source":null,"latency_ms":10.976,"empty":false,"error":null}
-{"id":"ww-cu-0324","lat":20.88722,"lon":-76.26306,"tier":"admin","label":"Holguin, CU","source":null,"latency_ms":6.773,"empty":false,"error":null}
-{"id":"ww-do-0325","lat":18.471621,"lon":-69.89213,"tier":"admin","label":"Santo Domingo, DO","source":null,"latency_ms":8.97,"empty":false,"error":null}
-{"id":"ww-do-0326","lat":19.452804,"lon":-70.697686,"tier":"admin","label":"Santiago de los Caballeros, DO","source":null,"latency_ms":7.307,"empty":false,"error":null}
-{"id":"ww-do-0327","lat":18.471621,"lon":-69.89213,"tier":"admin","label":"Santo Domingo Oeste, DO","source":null,"latency_ms":7.437,"empty":false,"error":null}
-{"id":"ww-do-0328","lat":18.48847,"lon":-69.85707,"tier":"admin","label":"Santo Domingo Este, DO","source":null,"latency_ms":6.949,"empty":false,"error":null}
-{"id":"ww-jm-0329","lat":17.971462,"lon":-76.792778,"tier":"admin","label":"Kingston, JM","source":null,"latency_ms":7.682,"empty":false,"error":null}
-{"id":"ww-jm-0330","lat":17.99107,"lon":-76.95742,"tier":"admin","label":"Spanish Town, JM","source":null,"latency_ms":6.596,"empty":false,"error":null}
-{"id":"ww-jm-0331","lat":17.97024,"lon":-76.86722,"tier":"admin","label":"Portmore, JM","source":null,"latency_ms":6.525,"empty":false,"error":null}
-{"id":"ww-jm-0332","lat":18.47116,"lon":-77.91883,"tier":"admin","label":"Montego Bay, JM","source":null,"latency_ms":6.525,"empty":false,"error":null}
-{"id":"ww-tt-0333","lat":10.651997,"lon":-61.517031,"tier":"admin","label":"Port of Spain, TT","source":null,"latency_ms":7.722,"empty":false,"error":null}
-{"id":"ww-tt-0334","lat":10.51667,"lon":-61.41667,"tier":"admin","label":"Chaguanas, TT","source":null,"latency_ms":7.074,"empty":false,"error":null}
-{"id":"ww-tt-0335","lat":10.283,"lon":-61.44605,"tier":"admin","label":"Mon Repos, TT","source":null,"latency_ms":6.836,"empty":false,"error":null}
-{"id":"ww-tt-0336","lat":10.28333,"lon":-61.46667,"tier":"admin","label":"San Fernando, TT","source":null,"latency_ms":7.89,"empty":false,"error":null}
-{"id":"ww-hn-0337","lat":14.0818,"lon":-87.20681,"tier":"admin","label":"Tegucigalpa, HN","source":null,"latency_ms":7.487,"empty":false,"error":null}
-{"id":"ww-hn-0338","lat":15.50417,"lon":-88.025,"tier":"admin","label":"San Pedro Sula, HN","source":null,"latency_ms":7.154,"empty":false,"error":null}
-{"id":"ww-hn-0339","lat":14.03333,"lon":-86.58333,"tier":"admin","label":"Danli, HN","source":null,"latency_ms":6.017,"empty":false,"error":null}
-{"id":"ww-hn-0340","lat":15.76667,"lon":-86.83333,"tier":"admin","label":"La Ceiba, HN","source":null,"latency_ms":8.352,"empty":false,"error":null}
-{"id":"ww-sv-0341","lat":13.698156,"lon":-89.191355,"tier":"admin","label":"San Salvador, SV","source":null,"latency_ms":8.072,"empty":false,"error":null}
-{"id":"ww-sv-0342","lat":13.73472,"lon":-89.15139,"tier":"admin","label":"Soyapango, SV","source":null,"latency_ms":6.584,"empty":false,"error":null}
-{"id":"ww-sv-0343","lat":13.48333,"lon":-88.18333,"tier":"admin","label":"San Miguel, SV","source":null,"latency_ms":10.257,"empty":false,"error":null}
-{"id":"ww-sv-0344","lat":13.99417,"lon":-89.55972,"tier":"admin","label":"Santa Ana, SV","source":null,"latency_ms":9.951,"empty":false,"error":null}
-{"id":"ww-ni-0345","lat":12.888462500000001,"lon":-86.53992187499999,"tier":"plus_code","label":"Alcaldía Municipal de El Sauce, VFQ6+92P, Costado Oeste del Parque Central, El Sauce, NI","source":null,"latency_ms":2496.499,"empty":false,"error":null}
-{"id":"ww-ni-0346","lat":12.13282,"lon":-86.2504,"tier":"admin","label":"Managua, NI","source":null,"latency_ms":13.039,"empty":false,"error":null}
-{"id":"ww-ni-0347","lat":12.43787,"lon":-86.87804,"tier":"admin","label":"Leon, NI","source":null,"latency_ms":9.323,"empty":false,"error":null}
-{"id":"ww-ni-0348","lat":11.976104,"lon":-86.099853,"tier":"admin","label":"Masaya, NI","source":null,"latency_ms":7.307,"empty":false,"error":null}
-{"id":"ww-bs-0349","lat":25.05823,"lon":-77.34306,"tier":"admin","label":"Nassau, BS","source":null,"latency_ms":7.893,"empty":false,"error":null}
-{"id":"ww-bs-0350","lat":26.53333,"lon":-78.66667,"tier":"admin","label":"Lucaya, BS","source":null,"latency_ms":6.653,"empty":false,"error":null}
-{"id":"ww-bs-0351","lat":26.53333,"lon":-78.7,"tier":"admin","label":"Freeport, BS","source":null,"latency_ms":10.785,"empty":false,"error":null}
-{"id":"ww-bs-0352","lat":25.05,"lon":-77.41667,"tier":"admin","label":"Killarney, BS","source":null,"latency_ms":7.009,"empty":false,"error":null}
-{"id":"ww-br-0353","lat":-11.929178,"lon":-49.542799,"tier":"admin","label":"SHCS Superquadra Sul 308 - Asa Sul, Brasília - Federal District, 70390-100, BR","source":null,"latency_ms":7461.59,"empty":false,"error":null}
-{"id":"ww-br-0354","lat":-22.967033333,"lon":-43.180697222,"tier":"venue","label":"Copacabana, BR","source":"wikidata","latency_ms":11.514,"empty":false,"error":null}
-{"id":"ww-br-0355","lat":-23.570533,"lon":-46.663713,"tier":"admin","label":"Sao Paulo, BR","source":null,"latency_ms":13.774,"empty":false,"error":null}
-{"id":"ww-br-0356","lat":-19.914319,"lon":-43.959502,"tier":"admin","label":"Belo Horizonte, BR","source":null,"latency_ms":12.098,"empty":false,"error":null}
-{"id":"ww-ar-0357","lat":-23.199861111,"lon":-65.348861111,"tier":"venue","label":"Quebrada de Humahuaca, AR","source":"wikidata","latency_ms":5.372,"empty":false,"error":null}
-{"id":"ww-ar-0358","lat":-50.330530387,"lon":-73.234164314,"tier":"venue","label":"Los Glaciares National Park, AR","source":"wikidata","latency_ms":5.219,"empty":false,"error":null}
-{"id":"ww-ar-0359","lat":-34.607357,"lon":-58.454595,"tier":"admin","label":"Buenos Aires, AR","source":null,"latency_ms":7.957,"empty":false,"error":null}
-{"id":"ww-ar-0360","lat":-32.942284,"lon":-60.661453,"tier":"admin","label":"Rosario, AR","source":null,"latency_ms":9.471,"empty":false,"error":null}
-{"id":"ww-co-0361","lat":4.635456,"lon":-74.08768,"tier":"admin","label":"Ak 7 #72-41, Chapinero, Bogotá, CO","source":null,"latency_ms":18.041,"empty":false,"error":null}
-{"id":"ww-co-0362","lat":4.635456,"lon":-74.08768,"tier":"admin","label":"Bogotá, CO","source":null,"latency_ms":6.46,"empty":false,"error":null}
-{"id":"ww-co-0363","lat":4.635456,"lon":-74.08768,"tier":"admin","label":"Bogota, CO","source":null,"latency_ms":5.914,"empty":false,"error":null}
-{"id":"ww-co-0364","lat":6.276949,"lon":-75.576955,"tier":"admin","label":"Medellin, CO","source":null,"latency_ms":9.284,"empty":false,"error":null}
-{"id":"ww-cl-0365","lat":-33.428532,"lon":-70.630133,"tier":"admin","label":"Santiago de Chile, CL","source":null,"latency_ms":6.781,"empty":false,"error":null}
-{"id":"ww-cl-0366","lat":-27.12,"lon":-109.35,"tier":"venue","label":"Easter Island, CL","source":"wikidata","latency_ms":5.343,"empty":false,"error":null}
-{"id":"ww-cl-0367","lat":-33.428532,"lon":-70.630133,"tier":"admin","label":"Santiago, CL","source":null,"latency_ms":7.811,"empty":false,"error":null}
-{"id":"ww-cl-0368","lat":-33.513359,"lon":-70.761596,"tier":"admin","label":"Maipu, CL","source":null,"latency_ms":6.919,"empty":false,"error":null}
-{"id":"ww-pe-0369","lat":-13.163333333333334,"lon":-72.54555555555555,"tier":"venue","label":"Machu Picchu, PE","source":"wikidata","latency_ms":4.917,"empty":false,"error":null}
-{"id":"ww-pe-0370","lat":-12.049141,"lon":-77.021217,"tier":"admin","label":"Lima, PE","source":null,"latency_ms":8.522,"empty":false,"error":null}
-{"id":"ww-pe-0371","lat":-12.05658,"lon":-77.11814,"tier":"admin","label":"Callao, PE","source":null,"latency_ms":8.351,"empty":false,"error":null}
-{"id":"ww-pe-0372","lat":-16.405748,"lon":-71.540056,"tier":"admin","label":"Arequipa, PE","source":null,"latency_ms":7.927,"empty":false,"error":null}
-{"id":"ww-ve-0373","lat":10.133,"lon":-64.692001,"tier":"admin","label":"Barcelona, 6001, VE","source":null,"latency_ms":9.905,"empty":false,"error":null}
-{"id":"ww-ve-0374","lat":5.970055555,"lon":-62.536222222,"tier":"venue","label":"Angel Falls, VE","source":"wikidata","latency_ms":5.419,"empty":false,"error":null}
-{"id":"ww-ve-0375","lat":10.505146,"lon":-66.917878,"tier":"admin","label":"Caracas, VE","source":null,"latency_ms":7.004,"empty":false,"error":null}
-{"id":"ww-ve-0376","lat":10.231927,"lon":-67.981967,"tier":"admin","label":"Valencia, VE","source":null,"latency_ms":7.285,"empty":false,"error":null}
-{"id":"ww-ec-0377","lat":-0.66666666666667,"lon":-90.55,"tier":"venue","label":"Galapagos Islands, EC","source":"wikidata","latency_ms":4.728,"empty":false,"error":null}
-{"id":"ww-ec-0378","lat":-0.22985,"lon":-78.52495,"tier":"admin","label":"Quito, EC","source":null,"latency_ms":7.324,"empty":false,"error":null}
-{"id":"ww-ec-0379","lat":-2.189354,"lon":-79.889587,"tier":"admin","label":"Guayaquil, EC","source":null,"latency_ms":10.561,"empty":false,"error":null}
-{"id":"ww-ec-0380","lat":-2.90054,"lon":-79.00453,"tier":"admin","label":"Cuenca, EC","source":null,"latency_ms":6.409,"empty":false,"error":null}
-{"id":"ww-bo-0381","lat":-20.33333,"lon":-67.7,"tier":"venue","label":"Salar de Uyuni, BO","source":"wikidata","latency_ms":5.131,"empty":false,"error":null}
-{"id":"ww-bo-0382","lat":-17.783777,"lon":-63.180481,"tier":"admin","label":"Santa Cruz de la Sierra, BO","source":null,"latency_ms":7.7,"empty":false,"error":null}
-{"id":"ww-bo-0383","lat":-17.3895,"lon":-66.1568,"tier":"admin","label":"Cochabamba, BO","source":null,"latency_ms":8.092,"empty":false,"error":null}
-{"id":"ww-bo-0384","lat":-19.050768,"lon":-65.255068,"tier":"admin","label":"Sucre, BO","source":null,"latency_ms":8.509,"empty":false,"error":null}
-{"id":"ww-py-0385","lat":-25.30066,"lon":-57.63591,"tier":"admin","label":"Asunción, PY","source":null,"latency_ms":7.314,"empty":false,"error":null}
-{"id":"ww-py-0386","lat":-25.30066,"lon":-57.63591,"tier":"admin","label":"Asuncion, PY","source":null,"latency_ms":7.482,"empty":false,"error":null}
-{"id":"ww-py-0387","lat":-25.50972,"lon":-54.61111,"tier":"admin","label":"Ciudad del Este, PY","source":null,"latency_ms":7.542,"empty":false,"error":null}
-{"id":"ww-py-0388","lat":-25.33968,"lon":-57.50879,"tier":"admin","label":"San Lorenzo, PY","source":null,"latency_ms":8.914,"empty":false,"error":null}
-{"id":"ww-uy-0389","lat":-34.83346,"lon":-56.16735,"tier":"admin","label":"Montevideo, UY","source":null,"latency_ms":8.383,"empty":false,"error":null}
-{"id":"ww-uy-0390","lat":-31.38333,"lon":-57.96667,"tier":"admin","label":"Salto, UY","source":null,"latency_ms":7.149,"empty":false,"error":null}
-{"id":"ww-uy-0391","lat":-34.9,"lon":-54.95,"tier":"admin","label":"Maldonado, UY","source":null,"latency_ms":6.832,"empty":false,"error":null}
-{"id":"ww-uy-0392","lat":-30.90534,"lon":-55.55076,"tier":"admin","label":"Rivera, UY","source":null,"latency_ms":6.719,"empty":false,"error":null}
-{"id":"ww-gy-0393","lat":6.80448,"lon":-58.15527,"tier":"admin","label":"Georgetown, GY","source":null,"latency_ms":6.524,"empty":false,"error":null}
-{"id":"ww-gy-0394","lat":6.00809,"lon":-58.30714,"tier":"admin","label":"Linden, GY","source":null,"latency_ms":6.664,"empty":false,"error":null}
-{"id":"ww-gy-0395","lat":6.24793,"lon":-57.5171,"tier":"admin","label":"New Amsterdam, GY","source":null,"latency_ms":6.506,"empty":false,"error":null}
-{"id":"ww-gy-0396","lat":7.270421,"lon":-58.500057,"tier":"admin","label":"Anna Regina, GY","source":null,"latency_ms":6.433,"empty":false,"error":null}
-{"id":"ww-sr-0397","lat":5.822445,"lon":-55.172672,"tier":"admin","label":"Paramaribo, SR","source":null,"latency_ms":6.825,"empty":false,"error":null}
-{"id":"ww-sr-0398","lat":5.7,"lon":-55.23333,"tier":"admin","label":"Lelydorp, SR","source":null,"latency_ms":6.466,"empty":false,"error":null}
-{"id":"ww-sr-0399","lat":5.040376,"lon":-55.020011,"tier":"admin","label":"Brokopondo, SR","source":null,"latency_ms":6.024,"empty":false,"error":null}
-{"id":"ww-sr-0400","lat":5.95,"lon":-56.98333,"tier":"admin","label":"Nieuw Nickerie, SR","source":null,"latency_ms":6.027,"empty":false,"error":null}
-{"id":"ww-au-0401","lat":-33.868633,"lon":151.209421,"tier":"admin","label":"Sydney, AU","source":null,"latency_ms":8.017,"empty":false,"error":null}
-{"id":"ww-au-0402","lat":-25.345,"lon":131.0361111111111,"tier":"venue","label":"Uluru, AU","source":"wikidata","latency_ms":8.04,"empty":false,"error":null}
-{"id":"ww-au-0403","lat":-37.825071,"lon":144.978682,"tier":"admin","label":"Melbourne, AU","source":null,"latency_ms":7.552,"empty":false,"error":null}
-{"id":"ww-au-0404","lat":-27.469309,"lon":153.026164,"tier":"admin","label":"Brisbane, AU","source":null,"latency_ms":7.324,"empty":false,"error":null}
-{"id":"ww-nz-0405","lat":-41.285046,"lon":174.776173,"tier":"admin","label":"Wellington, NZ","source":null,"latency_ms":5.9,"empty":false,"error":null}
-{"id":"ww-nz-0406","lat":-45.175323,"lon":169.232531,"tier":"admin","label":"Waimangu Geyser, NZ","source":null,"latency_ms":1234.39,"empty":false,"error":null}
-{"id":"ww-nz-0407","lat":-36.8957933757508,"lon":174.72291133297057,"tier":"admin","label":"Auckland, NZ","source":null,"latency_ms":8.335,"empty":false,"error":null}
-{"id":"ww-nz-0408","lat":-45.175323,"lon":169.232531,"tier":"admin","label":"NZ","source":null,"latency_ms":8.102,"empty":false,"error":null}
-{"id":"ww-pg-0409","lat":-5.4049625,"lon":144.27395312500002,"tier":"plus_code","label":"Lake 2, Tanubada Central Province, PG","source":null,"latency_ms":1484.364,"empty":false,"error":null}
-{"id":"ww-pg-0410","lat":-9.44314,"lon":147.17972,"tier":"admin","label":"Port Moresby, PG","source":null,"latency_ms":12.499,"empty":false,"error":null}
-{"id":"ww-pg-0411","lat":-6.72098,"lon":146.99429,"tier":"admin","label":"Lae, PG","source":null,"latency_ms":7.473,"empty":false,"error":null}
-{"id":"ww-pg-0412","lat":-6.21319,"lon":155.53674,"tier":"admin","label":"Arawa, PG","source":null,"latency_ms":6.948,"empty":false,"error":null}
-{"id":"ww-fj-0413","lat":-18.138099,"lon":178.427957,"tier":"admin","label":"Suva, FJ","source":null,"latency_ms":7.417,"empty":false,"error":null}
-{"id":"ww-fj-0414","lat":-18.06667,"lon":178.5,"tier":"admin","label":"Nasinu, FJ","source":null,"latency_ms":7.791,"empty":false,"error":null}
-{"id":"ww-fj-0415","lat":-17.61667,"lon":177.46667,"tier":"admin","label":"Lautoka, FJ","source":null,"latency_ms":8.182,"empty":false,"error":null}
-{"id":"ww-fj-0416","lat":-17.8,"lon":177.41667,"tier":"admin","label":"Nadi, FJ","source":null,"latency_ms":6.594,"empty":false,"error":null}
-{"id":"ww-ws-0417","lat":-13.83333,"lon":-171.76666,"tier":"admin","label":"Apia, WS","source":null,"latency_ms":7.053,"empty":false,"error":null}
-{"id":"ww-ws-0418","lat":-13.75859,"lon":-172.29858,"tier":"admin","label":"Palauli, WS","source":null,"latency_ms":6.451,"empty":false,"error":null}
-{"id":"ww-ws-0419","lat":-13.82933,"lon":-171.80604,"tier":"admin","label":"Vaitele, WS","source":null,"latency_ms":6.503,"empty":false,"error":null}
-{"id":"ww-ws-0420","lat":-13.51963,"lon":-172.63784,"tier":"admin","label":"Asau, WS","source":null,"latency_ms":6.495,"empty":false,"error":null}
-{"id":"ww-to-0421","lat":-21.138512,"lon":-175.220564,"tier":"admin","label":"Nukuʻalofa, TO","source":null,"latency_ms":6.321,"empty":false,"error":null}
-{"id":"ww-to-0422","lat":-21.138512,"lon":-175.220564,"tier":"admin","label":"Nuku'alofa, TO","source":null,"latency_ms":7.796,"empty":false,"error":null}
-{"id":"ww-vu-0423","lat":-17.73381,"lon":168.32188,"tier":"admin","label":"Port Vila, VU","source":null,"latency_ms":6.851,"empty":false,"error":null}
-{"id":"ww-vu-0424","lat":-17.73381,"lon":168.32188,"tier":"admin","label":"Port-Vila, VU","source":null,"latency_ms":6.201,"empty":false,"error":null}
-{"id":"ww-vu-0425","lat":-15.512556,"lon":167.176607,"tier":"admin","label":"Luganville, VU","source":null,"latency_ms":6.343,"empty":false,"error":null}
-{"id":"ww-sb-0426","lat":-9.59,"lon":160.235,"tier":"venue","label":"Guadalcanal, SB","source":"wikidata","latency_ms":6.212,"empty":false,"error":null}
-{"id":"ww-sb-0427","lat":-9.43333,"lon":159.95,"tier":"admin","label":"Honiara, SB","source":null,"latency_ms":6.859,"empty":false,"error":null}
-{"id":"ww-sb-0428","lat":-9.44666,"lon":159.94549,"tier":"admin","label":"Tandai, SB","source":null,"latency_ms":6.372,"empty":false,"error":null}
-{"id":"ww-sb-0429","lat":-9.42497,"lon":160.05329,"tier":"admin","label":"Malango, SB","source":null,"latency_ms":7.335,"empty":false,"error":null}
+{"id":"ww-ng-0001","lat":6.971633,"lon":3.463354,"tier":"admin","label":"Ogun State, NG","source":null,"latency_ms":11.982,"empty":false,"error":null}
+{"id":"ww-ng-0002","lat":9.047364,"lon":7.434935,"tier":"admin","label":"Abuja, NG","source":null,"latency_ms":9.75,"empty":false,"error":null}
+{"id":"ww-ng-0003","lat":6.447048,"lon":3.344747,"tier":"admin","label":"Lagos, NG","source":null,"latency_ms":6.391,"empty":false,"error":null}
+{"id":"ww-ng-0004","lat":7.397973,"lon":3.918735,"tier":"admin","label":"Ibadan, NG","source":null,"latency_ms":8.724,"empty":false,"error":null}
+{"id":"ww-za-0005","lat":-29.115158,"lon":26.204475,"tier":"admin","label":"Bloemfontein, ZA","source":null,"latency_ms":5.296,"empty":false,"error":null}
+{"id":"ww-za-0006","lat":-33.96216,"lon":18.41352,"tier":"venue","label":"Table Mountain, ZA","source":"wikidata","latency_ms":4.838,"empty":false,"error":null}
+{"id":"ww-za-0007","lat":-26.271914,"lon":28.003392,"tier":"admin","label":"Johannesburg, ZA","source":null,"latency_ms":7.134,"empty":false,"error":null}
+{"id":"ww-za-0008","lat":-29.855494,"lon":31.017954,"tier":"admin","label":"Durban, ZA","source":null,"latency_ms":6.009,"empty":false,"error":null}
+{"id":"ww-eg-0009","lat":30.079694,"lon":31.323437,"tier":"admin","label":"1 Tahrir Square, Downtown, Cairo, EG","source":null,"latency_ms":10.983,"empty":false,"error":null}
+{"id":"ww-eg-0010","lat":29.97527,"lon":31.13768,"tier":"venue","label":"The Great Sphinx, EG","source":"wikidata","latency_ms":5.618,"empty":false,"error":null}
+{"id":"ww-eg-0011","lat":30.079694,"lon":31.323437,"tier":"admin","label":"Cairo, EG","source":null,"latency_ms":7.461,"empty":false,"error":null}
+{"id":"ww-eg-0012","lat":30.00808,"lon":31.21093,"tier":"admin","label":"Giza, EG","source":null,"latency_ms":7.06,"empty":false,"error":null}
+{"id":"ww-ke-0013","lat":-1.28333,"lon":36.81667,"tier":"admin","label":"Nairobi, KE","source":null,"latency_ms":9.599,"empty":false,"error":null}
+{"id":"ww-ke-0014","lat":0.288819,"lon":34.75047,"tier":"admin","label":"Kakamega, KE","source":null,"latency_ms":6.686,"empty":false,"error":null}
+{"id":"ww-ke-0015","lat":-4.05361,"lon":39.675664,"tier":"admin","label":"Mombasa, KE","source":null,"latency_ms":7.287,"empty":false,"error":null}
+{"id":"ww-ke-0016","lat":-0.28333,"lon":36.06667,"tier":"admin","label":"Nakuru, KE","source":null,"latency_ms":5.734,"empty":false,"error":null}
+{"id":"ww-ma-0017","lat":33.970785,"lon":-6.842736,"tier":"admin","label":"Rabat, MA","source":null,"latency_ms":7.474,"empty":false,"error":null}
+{"id":"ww-ma-0018","lat":33.590627,"lon":-7.603352,"tier":"admin","label":"Casablanca, MA","source":null,"latency_ms":7.235,"empty":false,"error":null}
+{"id":"ww-ma-0019","lat":34.036996,"lon":-5.002923,"tier":"admin","label":"Fes, MA","source":null,"latency_ms":6.183,"empty":false,"error":null}
+{"id":"ww-ma-0020","lat":35.75894,"lon":-5.829375,"tier":"admin","label":"Tangier, MA","source":null,"latency_ms":10.423,"empty":false,"error":null}
+{"id":"ww-gh-0021","lat":5.545935,"lon":-0.210089,"tier":"admin","label":"The Bank Hospital, Block F6, near NAFTI, Shippi Close, Accra, GH","source":null,"latency_ms":14.716,"empty":false,"error":null}
+{"id":"ww-gh-0022","lat":5.545935,"lon":-0.210089,"tier":"admin","label":"Accra, GH","source":null,"latency_ms":6.488,"empty":false,"error":null}
+{"id":"ww-gh-0023","lat":6.698152,"lon":-1.621229,"tier":"admin","label":"Kumasi, GH","source":null,"latency_ms":7.615,"empty":false,"error":null}
+{"id":"ww-gh-0024","lat":9.40078,"lon":-0.8393,"tier":"admin","label":"Tamale, GH","source":null,"latency_ms":6.947,"empty":false,"error":null}
+{"id":"ww-et-0025","lat":9.018947,"lon":38.746032,"tier":"admin","label":"Addis Ababa, ET","source":null,"latency_ms":6.99,"empty":false,"error":null}
+{"id":"ww-et-0026","lat":9.35,"lon":42.8,"tier":"admin","label":"Jijiga, ET","source":null,"latency_ms":6.825,"empty":false,"error":null}
+{"id":"ww-et-0027","lat":12.6,"lon":37.46667,"tier":"admin","label":"Gonder, ET","source":null,"latency_ms":6.71,"empty":false,"error":null}
+{"id":"ww-et-0028","lat":13.49667,"lon":39.47528,"tier":"admin","label":"Mek'ele, ET","source":null,"latency_ms":6.921,"empty":false,"error":null}
+{"id":"ww-tz-0029","lat":-6.165909,"lon":39.20264,"tier":"admin","label":"Zanzibar City, TZ","source":null,"latency_ms":5.606,"empty":false,"error":null}
+{"id":"ww-tz-0030","lat":-3.0666666666667,"lon":37.359166666667,"tier":"venue","label":"Mount Kilimanjaro, TZ","source":"wikidata","latency_ms":4.879,"empty":false,"error":null}
+{"id":"ww-tz-0031","lat":-6.798067,"lon":39.266396,"tier":"admin","label":"Dar es Salaam, TZ","source":null,"latency_ms":7.835,"empty":false,"error":null}
+{"id":"ww-tz-0032","lat":-6.181104,"lon":35.746696,"tier":"admin","label":"Dodoma, TZ","source":null,"latency_ms":7.565,"empty":false,"error":null}
+{"id":"ww-ug-0033","lat":0.31628,"lon":32.58219,"tier":"admin","label":"Kampala, UG","source":null,"latency_ms":7.131,"empty":false,"error":null}
+{"id":"ww-ug-0034","lat":0.36389,"lon":32.52861,"tier":"admin","label":"Nansana, UG","source":null,"latency_ms":7.063,"empty":false,"error":null}
+{"id":"ww-ug-0035","lat":0.4,"lon":32.63333,"tier":"admin","label":"Kira, UG","source":null,"latency_ms":7.112,"empty":false,"error":null}
+{"id":"ww-ug-0036","lat":0.25344,"lon":32.55723,"tier":"admin","label":"Bunamwaya, UG","source":null,"latency_ms":6.387,"empty":false,"error":null}
+{"id":"ww-dz-0037","lat":36.74395,"lon":3.083627,"tier":"admin","label":"Algiers, DZ","source":null,"latency_ms":6.34,"empty":false,"error":null}
+{"id":"ww-dz-0038","lat":35.701346,"lon":-0.646243,"tier":"admin","label":"Oran, DZ","source":null,"latency_ms":6.728,"empty":false,"error":null}
+{"id":"ww-dz-0039","lat":36.365,"lon":6.61472,"tier":"admin","label":"Constantine, DZ","source":null,"latency_ms":7.017,"empty":false,"error":null}
+{"id":"ww-dz-0040","lat":36.9,"lon":7.76667,"tier":"admin","label":"Annaba, DZ","source":null,"latency_ms":6.712,"empty":false,"error":null}
+{"id":"ww-tn-0041","lat":36.800587,"lon":10.179269,"tier":"admin","label":"Tunis, TN","source":null,"latency_ms":7.652,"empty":false,"error":null}
+{"id":"ww-tn-0042","lat":34.74056,"lon":10.76028,"tier":"admin","label":"Sfax, TN","source":null,"latency_ms":7.075,"empty":false,"error":null}
+{"id":"ww-tn-0043","lat":35.82539,"lon":10.63699,"tier":"admin","label":"Sousse, TN","source":null,"latency_ms":6.974,"empty":false,"error":null}
+{"id":"ww-tn-0044","lat":36.87744,"lon":10.2468,"tier":"admin","label":"Sukrah, TN","source":null,"latency_ms":7.063,"empty":false,"error":null}
+{"id":"ww-sn-0045","lat":13.00769,"lon":-12.91459,"tier":"venue","label":"Niokolo-Koba National Park, SN","source":"wikidata","latency_ms":5.481,"empty":false,"error":null}
+{"id":"ww-sn-0046","lat":14.6937,"lon":-17.44406,"tier":"admin","label":"Dakar, SN","source":null,"latency_ms":6.215,"empty":false,"error":null}
+{"id":"ww-sn-0047","lat":14.76457,"lon":-17.39071,"tier":"admin","label":"Pikine, SN","source":null,"latency_ms":5.992,"empty":false,"error":null}
+{"id":"ww-sn-0048","lat":14.85,"lon":-15.88333,"tier":"admin","label":"Touba, SN","source":null,"latency_ms":8.903,"empty":false,"error":null}
+{"id":"ww-cm-0049","lat":3.86667,"lon":11.51667,"tier":"admin","label":"Yaoundé, CM","source":null,"latency_ms":6.794,"empty":false,"error":null}
+{"id":"ww-cm-0050","lat":4.036332,"lon":9.706494,"tier":"admin","label":"Douala, CM","source":null,"latency_ms":7.596,"empty":false,"error":null}
+{"id":"ww-cm-0051","lat":3.86667,"lon":11.51667,"tier":"admin","label":"Yaounde, CM","source":null,"latency_ms":5.962,"empty":false,"error":null}
+{"id":"ww-cm-0052","lat":5.95266,"lon":10.15824,"tier":"admin","label":"Bamenda, CM","source":null,"latency_ms":10.049,"empty":false,"error":null}
+{"id":"ww-ci-0053","lat":8.82245,"lon":-3.59069,"tier":"venue","label":"Comoé National Park, CI","source":"wikidata","latency_ms":6.188,"empty":false,"error":null}
+{"id":"ww-ci-0054","lat":5.30966,"lon":-4.01266,"tier":"admin","label":"Abidjan, CI","source":null,"latency_ms":7.261,"empty":false,"error":null}
+{"id":"ww-ci-0055","lat":5.41613,"lon":-4.0159,"tier":"admin","label":"Abobo, CI","source":null,"latency_ms":7.061,"empty":false,"error":null}
+{"id":"ww-ci-0056","lat":7.69385,"lon":-5.03031,"tier":"admin","label":"Bouake, CI","source":null,"latency_ms":7.307,"empty":false,"error":null}
+{"id":"ww-ao-0057","lat":-8.83682,"lon":13.23432,"tier":"admin","label":"Luanda, AO","source":null,"latency_ms":8.916,"empty":false,"error":null}
+{"id":"ww-ao-0058","lat":-8.86695,"lon":13.3344,"tier":"admin","label":"Mulenvos, AO","source":null,"latency_ms":6.485,"empty":false,"error":null}
+{"id":"ww-ao-0059","lat":-8.84649,"lon":15.93338,"tier":"admin","label":"Viana, AO","source":null,"latency_ms":7.283,"empty":false,"error":null}
+{"id":"ww-ao-0060","lat":-8.7815,"lon":13.33384,"tier":"admin","label":"Kikolo, AO","source":null,"latency_ms":6.425,"empty":false,"error":null}
+{"id":"ww-zw-0061","lat":-17.82772,"lon":31.05337,"tier":"admin","label":"Harare, ZW","source":null,"latency_ms":5.869,"empty":false,"error":null}
+{"id":"ww-zw-0062","lat":-20.15,"lon":28.58333,"tier":"admin","label":"Bulawayo, ZW","source":null,"latency_ms":6.169,"empty":false,"error":null}
+{"id":"ww-zw-0063","lat":-18.01274,"lon":31.07555,"tier":"admin","label":"Chitungwiza, ZW","source":null,"latency_ms":6.345,"empty":false,"error":null}
+{"id":"ww-zw-0064","lat":-18.9707,"lon":32.67086,"tier":"admin","label":"Mutare, ZW","source":null,"latency_ms":6.635,"empty":false,"error":null}
+{"id":"ww-zm-0065","lat":-17.924777777,"lon":25.858055555,"tier":"venue","label":"Victoria Falls, ZM","source":"wikidata","latency_ms":4.661,"empty":false,"error":null}
+{"id":"ww-zm-0066","lat":-15.40669,"lon":28.28713,"tier":"admin","label":"Lusaka, ZM","source":null,"latency_ms":6.97,"empty":false,"error":null}
+{"id":"ww-zm-0067","lat":-12.80243,"lon":28.21323,"tier":"admin","label":"Kitwe, ZM","source":null,"latency_ms":6.106,"empty":false,"error":null}
+{"id":"ww-zm-0068","lat":-12.95867,"lon":28.63659,"tier":"admin","label":"Ndola, ZM","source":null,"latency_ms":6.184,"empty":false,"error":null}
+{"id":"ww-rw-0069","lat":-1.947466,"lon":30.059795,"tier":"admin","label":"Kigali, RW","source":null,"latency_ms":8.395,"empty":false,"error":null}
+{"id":"ww-rw-0070","lat":-1.70278,"lon":29.25639,"tier":"admin","label":"Gisenyi, RW","source":null,"latency_ms":8.31,"empty":false,"error":null}
+{"id":"ww-rw-0071","lat":-1.49984,"lon":29.63497,"tier":"admin","label":"Musanze, RW","source":null,"latency_ms":7.029,"empty":false,"error":null}
+{"id":"ww-rw-0072","lat":-1.2952,"lon":30.3226,"tier":"admin","label":"Nyagatare, RW","source":null,"latency_ms":8.525,"empty":false,"error":null}
+{"id":"ww-mz-0073","lat":-25.96553,"lon":32.58322,"tier":"admin","label":"Maputo, MZ","source":null,"latency_ms":6.793,"empty":false,"error":null}
+{"id":"ww-mz-0074","lat":-25.96222,"lon":32.45889,"tier":"admin","label":"Matola, MZ","source":null,"latency_ms":7.283,"empty":false,"error":null}
+{"id":"ww-mz-0075","lat":-15.11646,"lon":39.2666,"tier":"admin","label":"Nampula, MZ","source":null,"latency_ms":6.584,"empty":false,"error":null}
+{"id":"ww-mz-0076","lat":-19.84361,"lon":34.83889,"tier":"admin","label":"Beira, MZ","source":null,"latency_ms":5.907,"empty":false,"error":null}
+{"id":"ww-na-0077","lat":-22.570006,"lon":17.083546,"tier":"admin","label":"Windhoek, NA","source":null,"latency_ms":6.117,"empty":false,"error":null}
+{"id":"ww-na-0078","lat":-17.9174,"lon":19.766666,"tier":"admin","label":"Rundu, NA","source":null,"latency_ms":6.521,"empty":false,"error":null}
+{"id":"ww-na-0079","lat":-22.946833,"lon":14.500107,"tier":"admin","label":"Walvis Bay, NA","source":null,"latency_ms":5.959,"empty":false,"error":null}
+{"id":"ww-na-0080","lat":-22.68333,"lon":14.53333,"tier":"admin","label":"Swakopmund, NA","source":null,"latency_ms":6.021,"empty":false,"error":null}
+{"id":"ww-bw-0081","lat":-24.65451,"lon":25.90859,"tier":"admin","label":"Gaborone, BW","source":null,"latency_ms":6.133,"empty":false,"error":null}
+{"id":"ww-bw-0082","lat":-21.16995,"lon":27.50788,"tier":"admin","label":"Francistown, BW","source":null,"latency_ms":9.641,"empty":false,"error":null}
+{"id":"ww-bw-0083","lat":-24.62694,"lon":25.86556,"tier":"admin","label":"Mogoditshane, BW","source":null,"latency_ms":6.512,"empty":false,"error":null}
+{"id":"ww-bw-0084","lat":-19.98333,"lon":23.41667,"tier":"admin","label":"Maun, BW","source":null,"latency_ms":6.546,"empty":false,"error":null}
+{"id":"ww-mu-0085","lat":-20.154478,"lon":57.497475,"tier":"admin","label":"Port Louis, MU","source":null,"latency_ms":7.592,"empty":false,"error":null}
+{"id":"ww-mu-0086","lat":-20.29806,"lon":57.47833,"tier":"admin","label":"Vacoas, MU","source":null,"latency_ms":7.352,"empty":false,"error":null}
+{"id":"ww-mu-0087","lat":-20.21944,"lon":57.45833,"tier":"admin","label":"Beau Bassin-Rose Hill, MU","source":null,"latency_ms":8.839,"empty":false,"error":null}
+{"id":"ww-mu-0088","lat":-20.31472,"lon":57.52028,"tier":"admin","label":"Curepipe, MU","source":null,"latency_ms":7.147,"empty":false,"error":null}
+{"id":"ww-jp-0089","lat":35.658611111,"lon":139.745555555,"tier":"venue","label":"Tokyo Tower, JP","source":"wikidata","latency_ms":6.611,"empty":false,"error":null}
+{"id":"ww-jp-0090","lat":35.36055555555556,"lon":138.7275,"tier":"venue","label":"Mount Fuji, JP","source":"wikidata","latency_ms":6.547,"empty":false,"error":null}
+{"id":"ww-jp-0091","lat":35.695126,"lon":139.75391,"tier":"admin","label":"Tokyo, JP","source":null,"latency_ms":6.791,"empty":false,"error":null}
+{"id":"ww-jp-0092","lat":34.734853,"lon":137.747952,"tier":"admin","label":"Hamamatsu, JP","source":null,"latency_ms":6.558,"empty":false,"error":null}
+{"id":"ww-kr-0093","lat":37.539619,"lon":127.009676,"tier":"admin","label":"Seoul, KR","source":null,"latency_ms":6.07,"empty":false,"error":null}
+{"id":"ww-kr-0094","lat":35.826708,"lon":127.128262,"tier":"admin","label":"Jeonju, KR","source":null,"latency_ms":6.081,"empty":false,"error":null}
+{"id":"ww-kr-0095","lat":37.316149,"lon":126.832242,"tier":"admin","label":"Ansan-si, KR","source":null,"latency_ms":8.069,"empty":false,"error":null}
+{"id":"ww-kr-0096","lat":37.402139,"lon":126.944154,"tier":"admin","label":"Anyang-si, KR","source":null,"latency_ms":6.711,"empty":false,"error":null}
+{"id":"ww-cn-0097","lat":31.232517,"lon":121.474855,"tier":"admin","label":"Nanjing Road, Huangpu, Shanghai, CN","source":null,"latency_ms":17.256,"empty":false,"error":null}
+{"id":"ww-cn-0098","lat":40.43138888888889,"lon":116.56444444444445,"tier":"venue","label":"Great Wall of China, CN","source":"wikidata","latency_ms":6.237,"empty":false,"error":null}
+{"id":"ww-cn-0099","lat":31.246027,"lon":121.483385,"tier":"admin","label":"Shanghai, CN","source":null,"latency_ms":7.691,"empty":false,"error":null}
+{"id":"ww-cn-0100","lat":22.551224,"lon":113.930539,"tier":"admin","label":"Shenzhen, CN","source":null,"latency_ms":7.404,"empty":false,"error":null}
+{"id":"ww-tw-0101","lat":25.058464,"lon":121.549514,"tier":"admin","label":"Taipei, TW","source":null,"latency_ms":6.599,"empty":false,"error":null}
+{"id":"ww-tw-0102","lat":24.867046,"lon":121.531676,"tier":"admin","label":"New Taipei City, TW","source":null,"latency_ms":6.709,"empty":false,"error":null}
+{"id":"ww-tw-0103","lat":24.141945,"lon":120.668406,"tier":"admin","label":"Taichung, TW","source":null,"latency_ms":7.572,"empty":false,"error":null}
+{"id":"ww-tw-0104","lat":22.629212,"lon":120.319724,"tier":"admin","label":"Kaohsiung, TW","source":null,"latency_ms":7.117,"empty":false,"error":null}
+{"id":"ww-in-0105","lat":31.62,"lon":74.876667,"tier":"venue","label":"Harmandir Sahib, IN","source":"wikidata","latency_ms":5.014,"empty":false,"error":null}
+{"id":"ww-in-0106","lat":18.921836,"lon":72.834705,"tier":"venue","label":"Gateway of India, IN","source":"wikidata","latency_ms":5.13,"empty":false,"error":null}
+{"id":"ww-in-0107","lat":19.131577,"lon":72.891418,"tier":"admin","label":"Mumbai, IN","source":null,"latency_ms":6.326,"empty":false,"error":null}
+{"id":"ww-in-0108","lat":12.970541,"lon":77.604785,"tier":"admin","label":"Bengaluru, IN","source":null,"latency_ms":6.252,"empty":false,"error":null}
+{"id":"ww-id-0109","lat":-6.182283,"lon":106.839426,"tier":"admin","label":"Jl. Jendral Sudirman No. 1, Jakarta, ID","source":null,"latency_ms":8.497,"empty":false,"error":null}
+{"id":"ww-id-0110","lat":-7.60793,"lon":110.20384,"tier":"venue","label":"Borobudur Temple, ID","source":"wikidata","latency_ms":5.135,"empty":false,"error":null}
+{"id":"ww-id-0111","lat":-6.182283,"lon":106.839426,"tier":"admin","label":"Jakarta, ID","source":null,"latency_ms":6.319,"empty":false,"error":null}
+{"id":"ww-id-0112","lat":-6.268817,"lon":106.976813,"tier":"admin","label":"Bekasi, ID","source":null,"latency_ms":6.408,"empty":false,"error":null}
+{"id":"ww-ph-0113","lat":14.547814,"lon":121.034332,"tier":"admin","label":"Makati, Makati, PH","source":null,"latency_ms":631.363,"empty":false,"error":null}
+{"id":"ww-ph-0114","lat":14.593819,"lon":120.992302,"tier":"admin","label":"Manila, PH","source":null,"latency_ms":9.197,"empty":false,"error":null}
+{"id":"ww-ph-0115","lat":14.650435,"lon":121.029966,"tier":"admin","label":"Quezon City, PH","source":null,"latency_ms":10.119,"empty":false,"error":null}
+{"id":"ww-ph-0116","lat":14.750244,"lon":121.053688,"tier":"admin","label":"Caloocan, PH","source":null,"latency_ms":8.435,"empty":false,"error":null}
+{"id":"ww-vn-0117","lat":10.781971,"lon":106.693081,"tier":"admin","label":"The American Center, Diamond Plaza, 34 Lê Duẩn, Sài Gòn, Hồ Chí Minh, 700000, VN","source":null,"latency_ms":39.358,"empty":false,"error":null}
+{"id":"ww-vn-0118","lat":20.9,"lon":107.2,"tier":"venue","label":"Ha Long Bay, VN","source":"wikidata","latency_ms":7,"empty":false,"error":null}
+{"id":"ww-vn-0119","lat":10.781971,"lon":106.693081,"tier":"admin","label":"Ho Chi Minh City, VN","source":null,"latency_ms":8.266,"empty":false,"error":null}
+{"id":"ww-vn-0120","lat":20.861858,"lon":106.67973,"tier":"admin","label":"Haiphong, VN","source":null,"latency_ms":7.822,"empty":false,"error":null}
+{"id":"ww-th-0121","lat":13.881591,"lon":100.644533,"tier":"admin","label":"Sukhumvit Soi 11, Bangkok, TH","source":null,"latency_ms":8.205,"empty":false,"error":null}
+{"id":"ww-th-0122","lat":13.743688888,"lon":100.488919444,"tier":"venue","label":"Wat Arun, TH","source":"wikidata","latency_ms":4.654,"empty":false,"error":null}
+{"id":"ww-th-0123","lat":13.881591,"lon":100.644533,"tier":"admin","label":"Bangkok, TH","source":null,"latency_ms":8.05,"empty":false,"error":null}
+{"id":"ww-th-0124","lat":13.863564,"lon":100.471137,"tier":"admin","label":"Mueang Nonthaburi, TH","source":null,"latency_ms":6.57,"empty":false,"error":null}
+{"id":"ww-my-0125","lat":5.407652,"lon":100.308282,"tier":"admin","label":"Georgetown, Penang, MY","source":null,"latency_ms":15.719,"empty":false,"error":null}
+{"id":"ww-my-0126","lat":3.1577777777777776,"lon":101.71166666666667,"tier":"venue","label":"Petronas Towers, MY","source":"wikidata","latency_ms":5.643,"empty":false,"error":null}
+{"id":"ww-my-0127","lat":3.160318,"lon":101.691466,"tier":"admin","label":"Kuala Lumpur, MY","source":null,"latency_ms":7.42,"empty":false,"error":null}
+{"id":"ww-my-0128","lat":3.13823775,"lon":101.53623947460287,"tier":"admin","label":"Kampung Baru Subang, MY","source":null,"latency_ms":6.946,"empty":false,"error":null}
+{"id":"ww-sg-0129","lat":1.366923,"lon":103.801292,"tier":"admin","label":"SG","source":null,"latency_ms":7.669,"empty":false,"error":null}
+{"id":"ww-sg-0130","lat":1.2825,"lon":103.86,"tier":"venue","label":"Marina Bay Sands, SG","source":"wikidata","latency_ms":5.478,"empty":false,"error":null}
+{"id":"ww-sg-0131","lat":1.33333,"lon":103.93333,"tier":"admin","label":"Ulu Bedok, Ulu Bedok, SG","source":null,"latency_ms":5.87,"empty":false,"error":null}
+{"id":"ww-sg-0132","lat":1.366923,"lon":103.801292,"tier":"admin","label":"Bedok New Town, Singapore, SG","source":null,"latency_ms":94.332,"empty":false,"error":null}
+{"id":"ww-pk-0133","lat":33.679668,"lon":73.029883,"tier":"admin","label":"4 Street 25, F-7/2, Islamabad, PK","source":null,"latency_ms":14.292,"empty":false,"error":null}
+{"id":"ww-pk-0134","lat":33.679668,"lon":73.029883,"tier":"admin","label":"Islamabad, PK","source":null,"latency_ms":10.09,"empty":false,"error":null}
+{"id":"ww-pk-0135","lat":31.529702,"lon":74.347287,"tier":"admin","label":"Lahore, PK","source":null,"latency_ms":7.283,"empty":false,"error":null}
+{"id":"ww-pk-0136","lat":34.004986,"lon":71.563282,"tier":"admin","label":"Peshawar, PK","source":null,"latency_ms":6.748,"empty":false,"error":null}
+{"id":"ww-bd-0137","lat":23.7104,"lon":90.40744,"tier":"admin","label":"Dhaka, BD","source":null,"latency_ms":7.427,"empty":false,"error":null}
+{"id":"ww-bd-0138","lat":22.333778,"lon":91.8344348,"tier":"admin","label":"Chattogram, BD","source":null,"latency_ms":6.264,"empty":false,"error":null}
+{"id":"ww-bd-0139","lat":23.9997166,"lon":90.4184036,"tier":"admin","label":"Gazipur, BD","source":null,"latency_ms":9.078,"empty":false,"error":null}
+{"id":"ww-bd-0140","lat":23.003365,"lon":89.315305,"tier":"admin","label":"Khulna, BD","source":null,"latency_ms":6.847,"empty":false,"error":null}
+{"id":"ww-lk-0141","lat":6.934744,"lon":79.842725,"tier":"admin","label":"Colombo, LK","source":null,"latency_ms":7.052,"empty":false,"error":null}
+{"id":"ww-lk-0142","lat":6.892784,"lon":79.897135,"tier":"admin","label":"Sri Jayawardenepura Kotte, LK","source":null,"latency_ms":6.264,"empty":false,"error":null}
+{"id":"ww-lk-0143","lat":6.83389,"lon":79.86444,"tier":"admin","label":"Dehiwala-Mount Lavinia, LK","source":null,"latency_ms":6.769,"empty":false,"error":null}
+{"id":"ww-lk-0144","lat":6.848,"lon":79.9265,"tier":"admin","label":"Maharagama, LK","source":null,"latency_ms":7.115,"empty":false,"error":null}
+{"id":"ww-np-0145","lat":27.5,"lon":84.333333,"tier":"venue","label":"Chitwan National Park, NP","source":"wikidata","latency_ms":7.83,"empty":false,"error":null}
+{"id":"ww-np-0146","lat":27.891069,"lon":86.693033,"tier":"venue","label":"Sagarmatha National Park, NP","source":"wikidata","latency_ms":5.465,"empty":false,"error":null}
+{"id":"ww-np-0147","lat":27.70704,"lon":85.33218,"tier":"admin","label":"Kathmandu, NP","source":null,"latency_ms":7.318,"empty":false,"error":null}
+{"id":"ww-np-0148","lat":27.68333,"lon":84.43333,"tier":"admin","label":"Bharatpur, NP","source":null,"latency_ms":10.469,"empty":false,"error":null}
+{"id":"ww-kz-0149","lat":51.189242,"lon":71.43209,"tier":"admin","label":"Astana, KZ","source":null,"latency_ms":7.339,"empty":false,"error":null}
+{"id":"ww-kz-0150","lat":43.25654,"lon":76.92848,"tier":"admin","label":"Almaty, KZ","source":null,"latency_ms":6.278,"empty":false,"error":null}
+{"id":"ww-kz-0151","lat":42.3,"lon":69.6,"tier":"admin","label":"Shymkent, KZ","source":null,"latency_ms":7.146,"empty":false,"error":null}
+{"id":"ww-kz-0152","lat":50.27969,"lon":57.20718,"tier":"admin","label":"Aktobe, KZ","source":null,"latency_ms":9.196,"empty":false,"error":null}
+{"id":"ww-uz-0153","lat":41.26465,"lon":69.21627,"tier":"admin","label":"Tashkent, UZ","source":null,"latency_ms":7.651,"empty":false,"error":null}
+{"id":"ww-uz-0154","lat":40.78206,"lon":72.34424,"tier":"admin","label":"Andijon, UZ","source":null,"latency_ms":8.356,"empty":false,"error":null}
+{"id":"ww-uz-0155","lat":40.9983,"lon":71.67257,"tier":"admin","label":"Namangan, UZ","source":null,"latency_ms":6.883,"empty":false,"error":null}
+{"id":"ww-uz-0156","lat":39.65417,"lon":66.95972,"tier":"admin","label":"Samarkand, UZ","source":null,"latency_ms":7.219,"empty":false,"error":null}
+{"id":"ww-ae-0157","lat":25.197222222222223,"lon":55.274166666666666,"tier":"venue","label":"Burj Khalifa, AE","source":"wikidata","latency_ms":4.992,"empty":false,"error":null}
+{"id":"ww-ae-0158","lat":25.141388888,"lon":55.185277777,"tier":"venue","label":"Burj al-Arab, AE","source":"wikidata","latency_ms":5.048,"empty":false,"error":null}
+{"id":"ww-ae-0159","lat":25.080209,"lon":55.283596,"tier":"admin","label":"Dubai, AE","source":null,"latency_ms":6.312,"empty":false,"error":null}
+{"id":"ww-ae-0160","lat":25.302103,"lon":55.548564,"tier":"admin","label":"Sharjah, AE","source":null,"latency_ms":6.784,"empty":false,"error":null}
+{"id":"ww-sa-0161","lat":21.4225,"lon":39.826166666667,"tier":"venue","label":"Kaaba, SA","source":"wikidata","latency_ms":5.392,"empty":false,"error":null}
+{"id":"ww-sa-0162","lat":21.505879,"lon":39.271699,"tier":"admin","label":"Jeddah, SA","source":null,"latency_ms":6.895,"empty":false,"error":null}
+{"id":"ww-sa-0163","lat":24.664126,"lon":46.814232,"tier":"admin","label":"Riyadh, SA","source":null,"latency_ms":6.317,"empty":false,"error":null}
+{"id":"ww-sa-0164","lat":21.939103,"lon":41.689276,"tier":"admin","label":"Makkah, SA","source":null,"latency_ms":6.673,"empty":false,"error":null}
+{"id":"ww-il-0165","lat":32.066455,"lon":34.783553,"tier":"admin","label":"12 Ben Yehuda St, Tel Aviv, IL","source":null,"latency_ms":9.515,"empty":false,"error":null}
+{"id":"ww-il-0166","lat":31.5207,"lon":35.4845,"tier":"venue","label":"Dead Sea, JO","source":"wikidata","latency_ms":5.344,"empty":false,"error":null}
+{"id":"ww-il-0167","lat":31.759595,"lon":35.215315,"tier":"admin","label":"Jerusalem, IL","source":null,"latency_ms":7.511,"empty":false,"error":null}
+{"id":"ww-il-0168","lat":32.792761,"lon":34.995336,"tier":"admin","label":"Haifa, IL","source":null,"latency_ms":5.931,"empty":false,"error":null}
+{"id":"ww-jo-0169","lat":31.544046,"lon":36.327236,"tier":"admin","label":"Jabal Amman, Amman, JO","source":null,"latency_ms":9.606,"empty":false,"error":null}
+{"id":"ww-jo-0170","lat":30.328888888889,"lon":35.440277777778,"tier":"venue","label":"Petra, JO","source":"wikidata","latency_ms":5.821,"empty":false,"error":null}
+{"id":"ww-jo-0171","lat":31.95522,"lon":35.94503,"tier":"admin","label":"Amman, JO","source":null,"latency_ms":7.008,"empty":false,"error":null}
+{"id":"ww-jo-0172","lat":32.55556,"lon":35.85,"tier":"admin","label":"Irbid, JO","source":null,"latency_ms":6.323,"empty":false,"error":null}
+{"id":"ww-lb-0173","lat":33.88432,"lon":35.501527,"tier":"admin","label":"Beirut, LB","source":null,"latency_ms":6.04,"empty":false,"error":null}
+{"id":"ww-lb-0174","lat":34.435643,"lon":35.838332,"tier":"admin","label":"Tripoli, LB","source":null,"latency_ms":6.493,"empty":false,"error":null}
+{"id":"ww-lb-0175","lat":33.56306,"lon":35.36889,"tier":"admin","label":"Sidon, LB","source":null,"latency_ms":6.126,"empty":false,"error":null}
+{"id":"ww-lb-0176","lat":33.27333,"lon":35.19389,"tier":"admin","label":"Tyre, LB","source":null,"latency_ms":6.258,"empty":false,"error":null}
+{"id":"ww-tr-0177","lat":41.00833333333333,"lon":28.98,"tier":"venue","label":"Hagia Sophia, TR","source":"wikidata","latency_ms":4.939,"empty":false,"error":null}
+{"id":"ww-tr-0178","lat":41.007107,"lon":28.972182,"tier":"admin","label":"Istanbul, TR","source":null,"latency_ms":6.726,"empty":false,"error":null}
+{"id":"ww-tr-0179","lat":39.91987,"lon":32.85427,"tier":"admin","label":"Ankara, TR","source":null,"latency_ms":6.822,"empty":false,"error":null}
+{"id":"ww-tr-0180","lat":40.184644,"lon":29.074218,"tier":"admin","label":"Bursa, TR","source":null,"latency_ms":6.248,"empty":false,"error":null}
+{"id":"ww-mn-0181","lat":47.9230375,"lon":106.918890625,"tier":"plus_code","label":"National University of Mongolia, SBD - 6 khoroo, Ulaanbaatar, 14200, MN","source":null,"latency_ms":37.575,"empty":false,"error":null}
+{"id":"ww-mn-0182","lat":47.90771,"lon":106.88324,"tier":"admin","label":"Ulaanbaatar, MN","source":null,"latency_ms":8.084,"empty":false,"error":null}
+{"id":"ww-mn-0183","lat":47.90771,"lon":106.88324,"tier":"admin","label":"Ulan Bator, MN","source":null,"latency_ms":7.504,"empty":false,"error":null}
+{"id":"ww-mn-0184","lat":49.48667,"lon":105.92278,"tier":"admin","label":"Darhan, MN","source":null,"latency_ms":7.609,"empty":false,"error":null}
+{"id":"ww-kh-0185","lat":13.4125,"lon":103.86666666667,"tier":"venue","label":"Angkor Wat, KH","source":"wikidata","latency_ms":5.413,"empty":false,"error":null}
+{"id":"ww-kh-0186","lat":11.56245,"lon":104.91601,"tier":"admin","label":"Phnom Penh, KH","source":null,"latency_ms":7.603,"empty":false,"error":null}
+{"id":"ww-kh-0187","lat":10.99081,"lon":104.78498,"tier":"admin","label":"Takeo, KH","source":null,"latency_ms":8.353,"empty":false,"error":null}
+{"id":"ww-kh-0188","lat":13.370581,"lon":103.86441,"tier":"admin","label":"Siem Reap, KH","source":null,"latency_ms":7.863,"empty":false,"error":null}
+{"id":"ww-om-0189","lat":23.611705,"lon":58.492641,"tier":"admin","label":"Muscat, OM","source":null,"latency_ms":7.155,"empty":false,"error":null}
+{"id":"ww-om-0190","lat":23.67027,"lon":58.18911,"tier":"admin","label":"Seeb, OM","source":null,"latency_ms":6.204,"empty":false,"error":null}
+{"id":"ww-om-0191","lat":23.55563,"lon":58.3989,"tier":"admin","label":"Bawshar, OM","source":null,"latency_ms":6.096,"empty":false,"error":null}
+{"id":"ww-om-0192","lat":23.22573,"lon":56.51572,"tier":"admin","label":"Ibri, OM","source":null,"latency_ms":6.972,"empty":false,"error":null}
+{"id":"ww-de-0193","lat":53.577469,"lon":9.875588,"tier":"admin","label":"Altona, Hamburg, DE","source":null,"latency_ms":13.287,"empty":false,"error":null}
+{"id":"ww-de-0194","lat":47.5574885428434,"lon":10.74944180794,"tier":"venue","label":"Neuschwanstein Castle, DE","source":"wikidata","latency_ms":5.95,"empty":false,"error":null}
+{"id":"ww-de-0195","lat":52.524932,"lon":13.407032,"tier":"admin","label":"Berlin, DE","source":null,"latency_ms":6.107,"empty":false,"error":null}
+{"id":"ww-de-0196","lat":48.152126,"lon":11.544467,"tier":"admin","label":"Munich, DE","source":null,"latency_ms":6.13,"empty":false,"error":null}
+{"id":"ww-fr-0197","lat":48.937832,"lon":3.101926,"tier":"address_point","label":"27b Rue de la Mairie, Sept-Sorts, 77260, FR","source":"ban:fr@2026-05-18","latency_ms":17.186,"empty":false,"error":null}
+{"id":"ww-fr-0198","lat":48.861111111111114,"lon":2.3358333333333334,"tier":"venue","label":"Louvre Museum, FR","source":"wikidata","latency_ms":6.734,"empty":false,"error":null}
+{"id":"ww-fr-0199","lat":48.858705,"lon":2.342865,"tier":"admin","label":"Paris, FR","source":null,"latency_ms":6.497,"empty":false,"error":null}
+{"id":"ww-fr-0200","lat":45.752181,"lon":4.840823,"tier":"admin","label":"Lyon, FR","source":null,"latency_ms":5.865,"empty":false,"error":null}
+{"id":"ww-gb-0201","lat":51.50100892769383,"lon":-0.14158759669311527,"tier":"postcode","label":"SW1A 1AA, GB","source":null,"latency_ms":6.705,"empty":false,"error":null}
+{"id":"ww-gb-0202","lat":52.639733,"lon":-2.493044,"tier":"venue","label":"Ironbridge Gorge, GB","source":null,"latency_ms":10.373,"empty":false,"error":null}
+{"id":"ww-gb-0203","lat":51.509648,"lon":-0.099076,"tier":"admin","label":"London, GB","source":null,"latency_ms":7.333,"empty":false,"error":null}
+{"id":"ww-gb-0204","lat":55.860766,"lon":-4.268234,"tier":"admin","label":"Glasgow, GB","source":null,"latency_ms":6.394,"empty":false,"error":null}
+{"id":"ww-it-0205","lat":45.471367,"lon":9.186785,"tier":"admin","label":"Brera, Milano, IT","source":null,"latency_ms":6.555,"empty":false,"error":null}
+{"id":"ww-it-0206","lat":41.890277777778,"lon":12.492222222222,"tier":"venue","label":"Colosseum, IT","source":"wikidata","latency_ms":7.08,"empty":false,"error":null}
+{"id":"ww-it-0207","lat":41.878243,"lon":12.528091,"tier":"admin","label":"Rome, IT","source":null,"latency_ms":6.676,"empty":false,"error":null}
+{"id":"ww-it-0208","lat":40.862838,"lon":14.237375,"tier":"admin","label":"Naples, IT","source":null,"latency_ms":6.994,"empty":false,"error":null}
+{"id":"ww-es-0209","lat":37.384414,"lon":-6.00338,"tier":"admin","label":"Triana, Sevilla, ES","source":null,"latency_ms":13.223,"empty":false,"error":null}
+{"id":"ww-es-0210","lat":41.413611111,"lon":2.152777777,"tier":"venue","label":"Park Güell, ES","source":"wikidata","latency_ms":7.031,"empty":false,"error":null}
+{"id":"ww-es-0211","lat":40.43489,"lon":-3.678245,"tier":"admin","label":"Madrid, ES","source":null,"latency_ms":6.06,"empty":false,"error":null}
+{"id":"ww-es-0212","lat":39.464773,"lon":-0.363258,"tier":"admin","label":"Valencia, ES","source":null,"latency_ms":8.105,"empty":false,"error":null}
+{"id":"ww-pl-0213","lat":51.0250121,"lon":15.8784271,"tier":"address_point","label":"1 Środkowa, Sędziszowa, 59-540, PL","source":"overture:pl/dolnoslaskie@2026-11-18.0","latency_ms":13.882,"empty":false,"error":null}
+{"id":"ww-pl-0214","lat":52.237695,"lon":21.005427,"tier":"admin","label":"Warsaw, PL","source":null,"latency_ms":7.203,"empty":false,"error":null}
+{"id":"ww-pl-0215","lat":50.052652,"lon":19.987345,"tier":"admin","label":"Krakow, PL","source":null,"latency_ms":8.612,"empty":false,"error":null}
+{"id":"ww-pl-0216","lat":51.097349,"lon":17.023978,"tier":"admin","label":"Wroclaw, PL","source":null,"latency_ms":6.14,"empty":false,"error":null}
+{"id":"ww-nl-0217","lat":52.3900271,"lon":4.8384282,"tier":"address_point","label":"P+R Sloterdijk, 1 Piarcoplein, Amsterdam, 1043 DW, NL","source":"overture:OpenAddresses/NGR@2026-05-20.0","latency_ms":21.686,"empty":false,"error":null}
+{"id":"ww-nl-0218","lat":52.37243,"lon":4.89973,"tier":"admin","label":"Amsterdam, NL","source":null,"latency_ms":7.035,"empty":false,"error":null}
+{"id":"ww-nl-0219","lat":51.92278,"lon":4.47578,"tier":"admin","label":"Rotterdam, NL","source":null,"latency_ms":6.53,"empty":false,"error":null}
+{"id":"ww-nl-0220","lat":52.09153,"lon":5.11733,"tier":"admin","label":"Utrecht, NL","source":null,"latency_ms":6.087,"empty":false,"error":null}
+{"id":"ww-be-0221","lat":51.222805,"lon":4.655059,"tier":"admin","label":"Antwerpen, BE","source":null,"latency_ms":5.71,"empty":false,"error":null}
+{"id":"ww-be-0222","lat":50.8449844,"lon":4.349988,"tier":"venue","label":"Manneken Pis, BE","source":"wikidata","latency_ms":6.189,"empty":false,"error":null}
+{"id":"ww-be-0223","lat":50.733183,"lon":4.436117,"tier":"admin","label":"Brussels, BE","source":null,"latency_ms":6.592,"empty":false,"error":null}
+{"id":"ww-be-0224","lat":51.057496,"lon":3.732703,"tier":"admin","label":"Gent, BE","source":null,"latency_ms":6.579,"empty":false,"error":null}
+{"id":"ww-at-0225","lat":48.198674,"lon":16.348388,"tier":"admin","label":"Vienna, AT","source":null,"latency_ms":6.175,"empty":false,"error":null}
+{"id":"ww-at-0226","lat":48.18479,"lon":16.31227,"tier":"venue","label":"Schönbrunn Palace, AT","source":"wikidata","latency_ms":6.047,"empty":false,"error":null}
+{"id":"ww-at-0227","lat":47.074233,"lon":15.437637,"tier":"admin","label":"Graz, AT","source":null,"latency_ms":6.403,"empty":false,"error":null}
+{"id":"ww-at-0228","lat":48.284136,"lon":14.306943,"tier":"admin","label":"Linz, AT","source":null,"latency_ms":6.729,"empty":false,"error":null}
+{"id":"ww-ch-0229","lat":47.380542,"lon":8.531424,"tier":"admin","label":"Zurich, CH","source":null,"latency_ms":6.1,"empty":false,"error":null}
+{"id":"ww-ch-0230","lat":47.677222222,"lon":8.615833333,"tier":"venue","label":"Rhine Falls, CH","source":"wikidata","latency_ms":6.168,"empty":false,"error":null}
+{"id":"ww-ch-0231","lat":47.373754,"lon":8.537087,"tier":"admin","label":"Zuerich, CH","source":null,"latency_ms":5.586,"empty":false,"error":null}
+{"id":"ww-ch-0232","lat":47.553808,"lon":7.592036,"tier":"admin","label":"Basel, CH","source":null,"latency_ms":6.145,"empty":false,"error":null}
+{"id":"ww-cz-0233","lat":50.1581401,"lon":17.196296138177786,"tier":"admin","label":"225 Adolfovice, Bělá pod Pradědem, 79001, CZ","source":null,"latency_ms":10.298,"empty":false,"error":null}
+{"id":"ww-cz-0234","lat":50.09,"lon":14.4,"tier":"venue","label":"Prague Castle, CZ","source":"wikidata","latency_ms":4.8,"empty":false,"error":null}
+{"id":"ww-cz-0235","lat":50.06694,"lon":14.460249,"tier":"admin","label":"Prague, CZ","source":null,"latency_ms":6.542,"empty":false,"error":null}
+{"id":"ww-cz-0236","lat":49.817521,"lon":18.283419,"tier":"admin","label":"Ostrava, CZ","source":null,"latency_ms":6.308,"empty":false,"error":null}
+{"id":"ww-dk-0237","lat":55.69286,"lon":12.59926,"tier":"venue","label":"The Little Mermaid, DK","source":"wikidata","latency_ms":5.105,"empty":false,"error":null}
+{"id":"ww-dk-0238","lat":55.704438,"lon":12.502119,"tier":"admin","label":"Copenhagen, DK","source":null,"latency_ms":6.699,"empty":false,"error":null}
+{"id":"ww-dk-0239","lat":56.142797,"lon":10.178555,"tier":"admin","label":"Arhus, DK","source":null,"latency_ms":6.593,"empty":false,"error":null}
+{"id":"ww-dk-0240","lat":55.391817,"lon":10.37355,"tier":"admin","label":"Odense, DK","source":null,"latency_ms":5.86,"empty":false,"error":null}
+{"id":"ww-se-0241","lat":59.275254,"lon":18.035164,"tier":"admin","label":"Stockholm, SE","source":null,"latency_ms":8.136,"empty":false,"error":null}
+{"id":"ww-se-0242","lat":57.735628,"lon":12.014286,"tier":"admin","label":"Gothenburg, SE","source":null,"latency_ms":6.261,"empty":false,"error":null}
+{"id":"ww-se-0243","lat":55.59438,"lon":13.029953,"tier":"admin","label":"Malmoe, SE","source":null,"latency_ms":6.272,"empty":false,"error":null}
+{"id":"ww-se-0244","lat":59.85131,"lon":17.632732,"tier":"admin","label":"Uppsala, SE","source":null,"latency_ms":8.2,"empty":false,"error":null}
+{"id":"ww-no-0245","lat":60.0159,"lon":10.704384,"tier":"admin","label":"Oslo, NO","source":null,"latency_ms":6.809,"empty":false,"error":null}
+{"id":"ww-no-0246","lat":60.354965,"lon":5.302935,"tier":"admin","label":"Bergen, NO","source":null,"latency_ms":7.515,"empty":false,"error":null}
+{"id":"ww-no-0247","lat":63.41247,"lon":10.41322,"tier":"admin","label":"Trondheim, NO","source":null,"latency_ms":10.092,"empty":false,"error":null}
+{"id":"ww-no-0248","lat":58.946702,"lon":5.721292,"tier":"admin","label":"Stavanger, NO","source":null,"latency_ms":6.562,"empty":false,"error":null}
+{"id":"ww-fi-0249","lat":60.20787,"lon":24.99935,"tier":"admin","label":"Helsinki, FI","source":null,"latency_ms":6.536,"empty":false,"error":null}
+{"id":"ww-fi-0250","lat":60.20956,"lon":24.65104,"tier":"admin","label":"Espoo, FI","source":null,"latency_ms":6.47,"empty":false,"error":null}
+{"id":"ww-fi-0251","lat":61.62611,"lon":23.88146,"tier":"admin","label":"Tampere, FI","source":null,"latency_ms":7.194,"empty":false,"error":null}
+{"id":"ww-fi-0252","lat":60.31648,"lon":24.854328,"tier":"admin","label":"Vantaa, FI","source":null,"latency_ms":6.514,"empty":false,"error":null}
+{"id":"ww-ie-0253","lat":53.59944,"lon":-6.77592,"tier":"admin","label":"Ballymacoll Little, Co. Meath, IE","source":null,"latency_ms":519.515,"empty":false,"error":null}
+{"id":"ww-ie-0254","lat":52.936111111,"lon":-9.470833333,"tier":"venue","label":"Cliffs of Moher, IE","source":"wikidata","latency_ms":7.857,"empty":false,"error":null}
+{"id":"ww-ie-0255","lat":53.340305,"lon":-6.293676,"tier":"admin","label":"Dublin, IE","source":null,"latency_ms":7.941,"empty":false,"error":null}
+{"id":"ww-ie-0256","lat":52.657093,"lon":-8.624803,"tier":"admin","label":"Limerick, IE","source":null,"latency_ms":8.151,"empty":false,"error":null}
+{"id":"ww-pt-0257","lat":41.329386,"lon":-6.558479,"tier":"admin","label":"Tó, PT","source":null,"latency_ms":6.347,"empty":false,"error":null}
+{"id":"ww-pt-0258","lat":38.691388888,"lon":-9.215833333,"tier":"venue","label":"Belém Tower, PT","source":"wikidata","latency_ms":4.762,"empty":false,"error":null}
+{"id":"ww-pt-0259","lat":38.748243,"lon":-9.140093,"tier":"admin","label":"Lisbon, PT","source":null,"latency_ms":6.667,"empty":false,"error":null}
+{"id":"ww-pt-0260","lat":41.550782,"lon":-8.415415,"tier":"admin","label":"Braga, PT","source":null,"latency_ms":6.763,"empty":false,"error":null}
+{"id":"ww-gr-0261","lat":35.271111111,"lon":23.961388888,"tier":"venue","label":"Samariá Gorge National Park, GR","source":"wikidata","latency_ms":5.012,"empty":false,"error":null}
+{"id":"ww-gr-0262","lat":37.971527,"lon":23.726601,"tier":"venue","label":"Parthenon, GR","source":"wikidata","latency_ms":5.797,"empty":false,"error":null}
+{"id":"ww-gr-0263","lat":37.988579,"lon":23.728541,"tier":"admin","label":"Athens, GR","source":null,"latency_ms":8.688,"empty":false,"error":null}
+{"id":"ww-gr-0264","lat":38.237639,"lon":21.736168,"tier":"admin","label":"Patra, GR","source":null,"latency_ms":8.36,"empty":false,"error":null}
+{"id":"ww-hu-0265","lat":47.516581,"lon":19.092281,"tier":"admin","label":"Budapest, HU","source":null,"latency_ms":7.704,"empty":false,"error":null}
+{"id":"ww-hu-0266","lat":47.533282,"lon":21.628133,"tier":"admin","label":"Debrecen, HU","source":null,"latency_ms":7.187,"empty":false,"error":null}
+{"id":"ww-hu-0267","lat":46.256116,"lon":20.141016,"tier":"admin","label":"Szeged, HU","source":null,"latency_ms":7.002,"empty":false,"error":null}
+{"id":"ww-hu-0268","lat":48.106487,"lon":20.796365,"tier":"admin","label":"Miskolc, HU","source":null,"latency_ms":7.798,"empty":false,"error":null}
+{"id":"ww-ro-0269","lat":44.43225,"lon":26.10626,"tier":"admin","label":"Bucharest, RO","source":null,"latency_ms":6.767,"empty":false,"error":null}
+{"id":"ww-ro-0270","lat":47.160306,"lon":27.589244,"tier":"admin","label":"Iasi, RO","source":null,"latency_ms":7.287,"empty":false,"error":null}
+{"id":"ww-ro-0271","lat":44.172285,"lon":28.653219,"tier":"admin","label":"Constanta, RO","source":null,"latency_ms":7.793,"empty":false,"error":null}
+{"id":"ww-ro-0272","lat":46.765225,"lon":23.615723,"tier":"admin","label":"Cluj-Napoca, RO","source":null,"latency_ms":7.744,"empty":false,"error":null}
+{"id":"ww-bg-0273","lat":42.685984,"lon":23.326714,"tier":"admin","label":"Sofia, BG","source":null,"latency_ms":7.445,"empty":false,"error":null}
+{"id":"ww-bg-0274","lat":42.144039,"lon":24.744011,"tier":"admin","label":"Plovdiv, BG","source":null,"latency_ms":6.756,"empty":false,"error":null}
+{"id":"ww-bg-0275","lat":43.210214,"lon":27.906614,"tier":"admin","label":"Varna, BG","source":null,"latency_ms":6.988,"empty":false,"error":null}
+{"id":"ww-bg-0276","lat":42.523568,"lon":27.45523,"tier":"admin","label":"Burgas, BG","source":null,"latency_ms":7.272,"empty":false,"error":null}
+{"id":"ww-hr-0277","lat":45.806026,"lon":15.976218,"tier":"admin","label":"Zagreb, HR","source":null,"latency_ms":7.388,"empty":false,"error":null}
+{"id":"ww-hr-0278","lat":43.514594,"lon":16.452375,"tier":"admin","label":"Split, HR","source":null,"latency_ms":6.52,"empty":false,"error":null}
+{"id":"ww-hr-0279","lat":45.333666,"lon":14.437921,"tier":"admin","label":"Rijeka, HR","source":null,"latency_ms":8.317,"empty":false,"error":null}
+{"id":"ww-hr-0280","lat":45.553981,"lon":18.697227,"tier":"admin","label":"Osijek, HR","source":null,"latency_ms":7.243,"empty":false,"error":null}
+{"id":"ww-sk-0281","lat":48.165064,"lon":17.145673,"tier":"admin","label":"Bratislava, SK","source":null,"latency_ms":7.478,"empty":false,"error":null}
+{"id":"ww-sk-0282","lat":48.72,"lon":21.263007,"tier":"admin","label":"Kosice, SK","source":null,"latency_ms":12.363,"empty":false,"error":null}
+{"id":"ww-sk-0283","lat":48.110972,"lon":17.1112897,"tier":"admin","label":"Petrzalka, SK","source":null,"latency_ms":7.275,"empty":false,"error":null}
+{"id":"ww-sk-0284","lat":48.316447,"lon":18.097968,"tier":"admin","label":"Nitra, SK","source":null,"latency_ms":6.882,"empty":false,"error":null}
+{"id":"ww-si-0285","lat":46.37850772561192,"lon":15.801072855739253,"tier":"address_point","label":"108 Apače, Apače, 2324, SI","source":"overture:GURS@2026-06-17.0","latency_ms":9.364,"empty":false,"error":null}
+{"id":"ww-si-0286","lat":46.063562,"lon":14.48854,"tier":"admin","label":"Ljubljana, SI","source":null,"latency_ms":7.058,"empty":false,"error":null}
+{"id":"ww-si-0287","lat":46.544724,"lon":15.650578,"tier":"admin","label":"Maribor, SI","source":null,"latency_ms":7.133,"empty":false,"error":null}
+{"id":"ww-si-0288","lat":46.237476,"lon":15.274376,"tier":"admin","label":"Celje, SI","source":null,"latency_ms":7.675,"empty":false,"error":null}
+{"id":"ww-ua-0289","lat":50.451017,"lon":30.547874,"tier":"admin","label":"Kyiv, UA","source":null,"latency_ms":5.162,"empty":false,"error":null}
+{"id":"ww-ua-0290","lat":48.440788,"lon":35.021515,"tier":"admin","label":"Dnipro, UA","source":null,"latency_ms":6.83,"empty":false,"error":null}
+{"id":"ww-ua-0291","lat":48.023,"lon":37.80224,"tier":"admin","label":"Donetsk, UA","source":null,"latency_ms":6.948,"empty":false,"error":null}
+{"id":"ww-ua-0292","lat":49.841559,"lon":24.031393,"tier":"admin","label":"Lviv, UA","source":null,"latency_ms":7.531,"empty":false,"error":null}
+{"id":"ww-rs-0293","lat":44.782449,"lon":20.46444,"tier":"admin","label":"Belgrade, RS","source":null,"latency_ms":7.272,"empty":false,"error":null}
+{"id":"ww-rs-0294","lat":43.31274,"lon":21.875424,"tier":"admin","label":"Nis, RS","source":null,"latency_ms":7.444,"empty":false,"error":null}
+{"id":"ww-rs-0295","lat":45.25167,"lon":19.83694,"tier":"admin","label":"Novi Sad, RS","source":null,"latency_ms":8.215,"empty":false,"error":null}
+{"id":"ww-rs-0296","lat":44.787038,"lon":20.370411,"tier":"admin","label":"Novi Beograd, RS","source":null,"latency_ms":8.067,"empty":false,"error":null}
+{"id":"ww-us-0297","lat":38.94685699963508,"lon":-77.00783426883936,"tier":"address_point","label":"26 Hawaii Avenue Ne, Washington, DC, 20011, US","source":"usgov-nad@2026-11-21","latency_ms":13.938,"empty":false,"error":null}
+{"id":"ww-us-0298","lat":44.46368,"lon":-110.83649,"tier":"venue","label":"Castle Geyser, US","source":"wikidata","latency_ms":7.467,"empty":false,"error":null}
+{"id":"ww-us-0299","lat":40.68295,"lon":-73.9708,"tier":"admin","label":"New York City, US","source":null,"latency_ms":6.868,"empty":false,"error":null}
+{"id":"ww-us-0300","lat":40.652256,"lon":-73.956582,"tier":"admin","label":"Brooklyn, US","source":null,"latency_ms":7.341,"empty":false,"error":null}
+{"id":"ww-ca-0301","lat":47.56494,"lon":-52.70931,"tier":"admin","label":"St. John's, Newfoundland and Labrador, CA","source":null,"latency_ms":13.841,"empty":false,"error":null}
+{"id":"ww-ca-0302","lat":43.642752777,"lon":-79.387147222,"tier":"venue","label":"CN Tower, CA","source":"wikidata","latency_ms":6.28,"empty":false,"error":null}
+{"id":"ww-ca-0303","lat":43.725433,"lon":-79.390071,"tier":"admin","label":"Toronto, CA","source":null,"latency_ms":6.253,"empty":false,"error":null}
+{"id":"ww-ca-0304","lat":51.056508,"lon":-114.033822,"tier":"admin","label":"Calgary, CA","source":null,"latency_ms":6.115,"empty":false,"error":null}
+{"id":"ww-mx-0305","lat":18.00308698,"lon":-92.95367348,"tier":"venue","label":"one Villahermosa 2000, 2000 Avenue Paseo La Choca No. 112, Col. Tabasco, Villahermosa, Tab., 86035, MX","source":null,"latency_ms":22.796,"empty":false,"error":null}
+{"id":"ww-mx-0306","lat":19.6925,"lon":-98.843888888889,"tier":"venue","label":"Teotihuacan, MX","source":"wikidata","latency_ms":8.16,"empty":false,"error":null}
+{"id":"ww-mx-0307","lat":19.371422,"lon":-99.150344,"tier":"admin","label":"Mexico City, MX","source":null,"latency_ms":6.697,"empty":false,"error":null}
+{"id":"ww-mx-0308","lat":19.346606,"lon":-99.055438,"tier":"admin","label":"Iztapalapa, MX","source":null,"latency_ms":6.567,"empty":false,"error":null}
+{"id":"ww-gt-0309","lat":14.64072,"lon":-90.51327,"tier":"admin","label":"Guatemala City, GT","source":null,"latency_ms":6.528,"empty":false,"error":null}
+{"id":"ww-gt-0310","lat":14.52694,"lon":-90.5875,"tier":"admin","label":"Villa Nueva, GT","source":null,"latency_ms":9.55,"empty":false,"error":null}
+{"id":"ww-gt-0311","lat":14.63333,"lon":-90.60639,"tier":"admin","label":"Mixco, GT","source":null,"latency_ms":9.771,"empty":false,"error":null}
+{"id":"ww-gt-0312","lat":15.47083,"lon":-90.37083,"tier":"admin","label":"Coban, GT","source":null,"latency_ms":7.553,"empty":false,"error":null}
+{"id":"ww-cr-0313","lat":9.91667,"lon":-84.05,"tier":"admin","label":"Barrio España, Río Oro, CR","source":null,"latency_ms":377.115,"empty":false,"error":null}
+{"id":"ww-cr-0314","lat":9.93333,"lon":-84.08333,"tier":"admin","label":"San José, CR","source":null,"latency_ms":10.939,"empty":false,"error":null}
+{"id":"ww-cr-0315","lat":9.93333,"lon":-84.08333,"tier":"admin","label":"San Jose, CR","source":null,"latency_ms":9.178,"empty":false,"error":null}
+{"id":"ww-cr-0316","lat":10.01625,"lon":-84.21163,"tier":"admin","label":"Alajuela, CR","source":null,"latency_ms":7.413,"empty":false,"error":null}
+{"id":"ww-pa-0317","lat":8.9936,"lon":-79.51973,"tier":"admin","label":"Panama City, PA","source":null,"latency_ms":6.233,"empty":false,"error":null}
+{"id":"ww-pa-0318","lat":9.03333,"lon":-79.5,"tier":"admin","label":"San Miguelito, PA","source":null,"latency_ms":7.766,"empty":false,"error":null}
+{"id":"ww-pa-0319","lat":8.46667,"lon":-80.28333,"tier":"admin","label":"Juan Diaz, PA","source":null,"latency_ms":7.338,"empty":false,"error":null}
+{"id":"ww-pa-0320","lat":8.42729,"lon":-82.43085,"tier":"admin","label":"David, PA","source":null,"latency_ms":6.388,"empty":false,"error":null}
+{"id":"ww-cu-0321","lat":23.13657,"lon":-82.388657,"tier":"admin","label":"Havana, CU","source":null,"latency_ms":6.829,"empty":false,"error":null}
+{"id":"ww-cu-0322","lat":20.02472,"lon":-75.82194,"tier":"admin","label":"Santiago de Cuba, CU","source":null,"latency_ms":6.932,"empty":false,"error":null}
+{"id":"ww-cu-0323","lat":21.329612,"lon":-77.967722,"tier":"admin","label":"Camagueey, CU","source":null,"latency_ms":7.571,"empty":false,"error":null}
+{"id":"ww-cu-0324","lat":20.88722,"lon":-76.26306,"tier":"admin","label":"Holguin, CU","source":null,"latency_ms":6.242,"empty":false,"error":null}
+{"id":"ww-do-0325","lat":18.471621,"lon":-69.89213,"tier":"admin","label":"Santo Domingo, DO","source":null,"latency_ms":7.853,"empty":false,"error":null}
+{"id":"ww-do-0326","lat":19.452804,"lon":-70.697686,"tier":"admin","label":"Santiago de los Caballeros, DO","source":null,"latency_ms":6.42,"empty":false,"error":null}
+{"id":"ww-do-0327","lat":18.471621,"lon":-69.89213,"tier":"admin","label":"Santo Domingo Oeste, DO","source":null,"latency_ms":7.213,"empty":false,"error":null}
+{"id":"ww-do-0328","lat":18.48847,"lon":-69.85707,"tier":"admin","label":"Santo Domingo Este, DO","source":null,"latency_ms":6.725,"empty":false,"error":null}
+{"id":"ww-jm-0329","lat":17.971462,"lon":-76.792778,"tier":"admin","label":"Kingston, JM","source":null,"latency_ms":6.89,"empty":false,"error":null}
+{"id":"ww-jm-0330","lat":17.99107,"lon":-76.95742,"tier":"admin","label":"Spanish Town, JM","source":null,"latency_ms":6.788,"empty":false,"error":null}
+{"id":"ww-jm-0331","lat":17.97024,"lon":-76.86722,"tier":"admin","label":"Portmore, JM","source":null,"latency_ms":5.979,"empty":false,"error":null}
+{"id":"ww-jm-0332","lat":18.47116,"lon":-77.91883,"tier":"admin","label":"Montego Bay, JM","source":null,"latency_ms":5.976,"empty":false,"error":null}
+{"id":"ww-tt-0333","lat":10.651997,"lon":-61.517031,"tier":"admin","label":"Port of Spain, TT","source":null,"latency_ms":7.478,"empty":false,"error":null}
+{"id":"ww-tt-0334","lat":10.51667,"lon":-61.41667,"tier":"admin","label":"Chaguanas, TT","source":null,"latency_ms":6.794,"empty":false,"error":null}
+{"id":"ww-tt-0335","lat":10.283,"lon":-61.44605,"tier":"admin","label":"Mon Repos, TT","source":null,"latency_ms":6.495,"empty":false,"error":null}
+{"id":"ww-tt-0336","lat":10.28333,"lon":-61.46667,"tier":"admin","label":"San Fernando, TT","source":null,"latency_ms":6.885,"empty":false,"error":null}
+{"id":"ww-hn-0337","lat":14.0818,"lon":-87.20681,"tier":"admin","label":"Tegucigalpa, HN","source":null,"latency_ms":6.611,"empty":false,"error":null}
+{"id":"ww-hn-0338","lat":15.50417,"lon":-88.025,"tier":"admin","label":"San Pedro Sula, HN","source":null,"latency_ms":6.671,"empty":false,"error":null}
+{"id":"ww-hn-0339","lat":14.03333,"lon":-86.58333,"tier":"admin","label":"Danli, HN","source":null,"latency_ms":5.978,"empty":false,"error":null}
+{"id":"ww-hn-0340","lat":15.76667,"lon":-86.83333,"tier":"admin","label":"La Ceiba, HN","source":null,"latency_ms":8.274,"empty":false,"error":null}
+{"id":"ww-sv-0341","lat":13.698156,"lon":-89.191355,"tier":"admin","label":"San Salvador, SV","source":null,"latency_ms":12.485,"empty":false,"error":null}
+{"id":"ww-sv-0342","lat":13.73472,"lon":-89.15139,"tier":"admin","label":"Soyapango, SV","source":null,"latency_ms":6.575,"empty":false,"error":null}
+{"id":"ww-sv-0343","lat":13.48333,"lon":-88.18333,"tier":"admin","label":"San Miguel, SV","source":null,"latency_ms":10.389,"empty":false,"error":null}
+{"id":"ww-sv-0344","lat":13.99417,"lon":-89.55972,"tier":"admin","label":"Santa Ana, SV","source":null,"latency_ms":8.132,"empty":false,"error":null}
+{"id":"ww-ni-0345","lat":12.888462500000001,"lon":-86.53992187499999,"tier":"plus_code","label":"Alcaldía Municipal de El Sauce, Costado Oeste del Parque Central, El Sauce, NI","source":null,"latency_ms":17.438,"empty":false,"error":null}
+{"id":"ww-ni-0346","lat":12.13282,"lon":-86.2504,"tier":"admin","label":"Managua, NI","source":null,"latency_ms":7.605,"empty":false,"error":null}
+{"id":"ww-ni-0347","lat":12.43787,"lon":-86.87804,"tier":"admin","label":"Leon, NI","source":null,"latency_ms":7.002,"empty":false,"error":null}
+{"id":"ww-ni-0348","lat":11.976104,"lon":-86.099853,"tier":"admin","label":"Masaya, NI","source":null,"latency_ms":6.474,"empty":false,"error":null}
+{"id":"ww-bs-0349","lat":25.05823,"lon":-77.34306,"tier":"admin","label":"Nassau, BS","source":null,"latency_ms":7.338,"empty":false,"error":null}
+{"id":"ww-bs-0350","lat":26.53333,"lon":-78.66667,"tier":"admin","label":"Lucaya, BS","source":null,"latency_ms":6.706,"empty":false,"error":null}
+{"id":"ww-bs-0351","lat":26.53333,"lon":-78.7,"tier":"admin","label":"Freeport, BS","source":null,"latency_ms":6.389,"empty":false,"error":null}
+{"id":"ww-bs-0352","lat":25.05,"lon":-77.41667,"tier":"admin","label":"Killarney, BS","source":null,"latency_ms":7.142,"empty":false,"error":null}
+{"id":"ww-br-0353","lat":-11.929178,"lon":-49.542799,"tier":"admin","label":"SHCS Superquadra Sul 308 - Asa Sul, Brasília - Federal District, 70390-100, BR","source":null,"latency_ms":2199.524,"empty":false,"error":null}
+{"id":"ww-br-0354","lat":-22.967033333,"lon":-43.180697222,"tier":"venue","label":"Copacabana, BR","source":"wikidata","latency_ms":9.458,"empty":false,"error":null}
+{"id":"ww-br-0355","lat":-23.570533,"lon":-46.663713,"tier":"admin","label":"Sao Paulo, BR","source":null,"latency_ms":11.581,"empty":false,"error":null}
+{"id":"ww-br-0356","lat":-19.914319,"lon":-43.959502,"tier":"admin","label":"Belo Horizonte, BR","source":null,"latency_ms":11.311,"empty":false,"error":null}
+{"id":"ww-ar-0357","lat":-23.199861111,"lon":-65.348861111,"tier":"venue","label":"Quebrada de Humahuaca, AR","source":"wikidata","latency_ms":5.35,"empty":false,"error":null}
+{"id":"ww-ar-0358","lat":-50.330530387,"lon":-73.234164314,"tier":"venue","label":"Los Glaciares National Park, AR","source":"wikidata","latency_ms":5.174,"empty":false,"error":null}
+{"id":"ww-ar-0359","lat":-34.607357,"lon":-58.454595,"tier":"admin","label":"Buenos Aires, AR","source":null,"latency_ms":7.93,"empty":false,"error":null}
+{"id":"ww-ar-0360","lat":-32.942284,"lon":-60.661453,"tier":"admin","label":"Rosario, AR","source":null,"latency_ms":8.453,"empty":false,"error":null}
+{"id":"ww-co-0361","lat":4.635456,"lon":-74.08768,"tier":"admin","label":"Ak 7 #72-41, Chapinero, Bogotá, CO","source":null,"latency_ms":9.693,"empty":false,"error":null}
+{"id":"ww-co-0362","lat":4.635456,"lon":-74.08768,"tier":"admin","label":"Bogotá, CO","source":null,"latency_ms":5.974,"empty":false,"error":null}
+{"id":"ww-co-0363","lat":4.635456,"lon":-74.08768,"tier":"admin","label":"Bogota, CO","source":null,"latency_ms":6.093,"empty":false,"error":null}
+{"id":"ww-co-0364","lat":6.276949,"lon":-75.576955,"tier":"admin","label":"Medellin, CO","source":null,"latency_ms":8.342,"empty":false,"error":null}
+{"id":"ww-cl-0365","lat":-33.428532,"lon":-70.630133,"tier":"admin","label":"Santiago de Chile, CL","source":null,"latency_ms":6.711,"empty":false,"error":null}
+{"id":"ww-cl-0366","lat":-27.12,"lon":-109.35,"tier":"venue","label":"Easter Island, CL","source":"wikidata","latency_ms":5.068,"empty":false,"error":null}
+{"id":"ww-cl-0367","lat":-33.428532,"lon":-70.630133,"tier":"admin","label":"Santiago, CL","source":null,"latency_ms":7.307,"empty":false,"error":null}
+{"id":"ww-cl-0368","lat":-33.513359,"lon":-70.761596,"tier":"admin","label":"Maipu, CL","source":null,"latency_ms":10.084,"empty":false,"error":null}
+{"id":"ww-pe-0369","lat":-13.163333333333334,"lon":-72.54555555555555,"tier":"venue","label":"Machu Picchu, PE","source":"wikidata","latency_ms":5.072,"empty":false,"error":null}
+{"id":"ww-pe-0370","lat":-12.049141,"lon":-77.021217,"tier":"admin","label":"Lima, PE","source":null,"latency_ms":8.493,"empty":false,"error":null}
+{"id":"ww-pe-0371","lat":-12.05658,"lon":-77.11814,"tier":"admin","label":"Callao, PE","source":null,"latency_ms":8.534,"empty":false,"error":null}
+{"id":"ww-pe-0372","lat":-16.405748,"lon":-71.540056,"tier":"admin","label":"Arequipa, PE","source":null,"latency_ms":7.921,"empty":false,"error":null}
+{"id":"ww-ve-0373","lat":10.133,"lon":-64.692001,"tier":"admin","label":"Barcelona, 6001, VE","source":null,"latency_ms":8.666,"empty":false,"error":null}
+{"id":"ww-ve-0374","lat":5.970055555,"lon":-62.536222222,"tier":"venue","label":"Angel Falls, VE","source":"wikidata","latency_ms":4.825,"empty":false,"error":null}
+{"id":"ww-ve-0375","lat":10.505146,"lon":-66.917878,"tier":"admin","label":"Caracas, VE","source":null,"latency_ms":6.241,"empty":false,"error":null}
+{"id":"ww-ve-0376","lat":10.231927,"lon":-67.981967,"tier":"admin","label":"Valencia, VE","source":null,"latency_ms":7.938,"empty":false,"error":null}
+{"id":"ww-ec-0377","lat":-0.66666666666667,"lon":-90.55,"tier":"venue","label":"Galapagos Islands, EC","source":"wikidata","latency_ms":5.093,"empty":false,"error":null}
+{"id":"ww-ec-0378","lat":-0.22985,"lon":-78.52495,"tier":"admin","label":"Quito, EC","source":null,"latency_ms":6.273,"empty":false,"error":null}
+{"id":"ww-ec-0379","lat":-2.189354,"lon":-79.889587,"tier":"admin","label":"Guayaquil, EC","source":null,"latency_ms":6.79,"empty":false,"error":null}
+{"id":"ww-ec-0380","lat":-2.90054,"lon":-79.00453,"tier":"admin","label":"Cuenca, EC","source":null,"latency_ms":6.247,"empty":false,"error":null}
+{"id":"ww-bo-0381","lat":-20.33333,"lon":-67.7,"tier":"venue","label":"Salar de Uyuni, BO","source":"wikidata","latency_ms":4.918,"empty":false,"error":null}
+{"id":"ww-bo-0382","lat":-17.783777,"lon":-63.180481,"tier":"admin","label":"Santa Cruz de la Sierra, BO","source":null,"latency_ms":7.655,"empty":false,"error":null}
+{"id":"ww-bo-0383","lat":-17.3895,"lon":-66.1568,"tier":"admin","label":"Cochabamba, BO","source":null,"latency_ms":8.569,"empty":false,"error":null}
+{"id":"ww-bo-0384","lat":-19.050768,"lon":-65.255068,"tier":"admin","label":"Sucre, BO","source":null,"latency_ms":8.457,"empty":false,"error":null}
+{"id":"ww-py-0385","lat":-25.30066,"lon":-57.63591,"tier":"admin","label":"Asunción, PY","source":null,"latency_ms":7.228,"empty":false,"error":null}
+{"id":"ww-py-0386","lat":-25.30066,"lon":-57.63591,"tier":"admin","label":"Asuncion, PY","source":null,"latency_ms":6.864,"empty":false,"error":null}
+{"id":"ww-py-0387","lat":-25.50972,"lon":-54.61111,"tier":"admin","label":"Ciudad del Este, PY","source":null,"latency_ms":8.459,"empty":false,"error":null}
+{"id":"ww-py-0388","lat":-25.33968,"lon":-57.50879,"tier":"admin","label":"San Lorenzo, PY","source":null,"latency_ms":8.791,"empty":false,"error":null}
+{"id":"ww-uy-0389","lat":-34.83346,"lon":-56.16735,"tier":"admin","label":"Montevideo, UY","source":null,"latency_ms":6.771,"empty":false,"error":null}
+{"id":"ww-uy-0390","lat":-31.38333,"lon":-57.96667,"tier":"admin","label":"Salto, UY","source":null,"latency_ms":7.293,"empty":false,"error":null}
+{"id":"ww-uy-0391","lat":-34.9,"lon":-54.95,"tier":"admin","label":"Maldonado, UY","source":null,"latency_ms":6.814,"empty":false,"error":null}
+{"id":"ww-uy-0392","lat":-30.90534,"lon":-55.55076,"tier":"admin","label":"Rivera, UY","source":null,"latency_ms":6.415,"empty":false,"error":null}
+{"id":"ww-gy-0393","lat":6.80448,"lon":-58.15527,"tier":"admin","label":"Georgetown, GY","source":null,"latency_ms":6.45,"empty":false,"error":null}
+{"id":"ww-gy-0394","lat":6.00809,"lon":-58.30714,"tier":"admin","label":"Linden, GY","source":null,"latency_ms":6.112,"empty":false,"error":null}
+{"id":"ww-gy-0395","lat":6.24793,"lon":-57.5171,"tier":"admin","label":"New Amsterdam, GY","source":null,"latency_ms":6.108,"empty":false,"error":null}
+{"id":"ww-gy-0396","lat":7.270421,"lon":-58.500057,"tier":"admin","label":"Anna Regina, GY","source":null,"latency_ms":6.196,"empty":false,"error":null}
+{"id":"ww-sr-0397","lat":5.822445,"lon":-55.172672,"tier":"admin","label":"Paramaribo, SR","source":null,"latency_ms":6.249,"empty":false,"error":null}
+{"id":"ww-sr-0398","lat":5.7,"lon":-55.23333,"tier":"admin","label":"Lelydorp, SR","source":null,"latency_ms":5.839,"empty":false,"error":null}
+{"id":"ww-sr-0399","lat":5.040376,"lon":-55.020011,"tier":"admin","label":"Brokopondo, SR","source":null,"latency_ms":5.68,"empty":false,"error":null}
+{"id":"ww-sr-0400","lat":5.95,"lon":-56.98333,"tier":"admin","label":"Nieuw Nickerie, SR","source":null,"latency_ms":6.004,"empty":false,"error":null}
+{"id":"ww-au-0401","lat":-33.868633,"lon":151.209421,"tier":"admin","label":"Sydney, AU","source":null,"latency_ms":9.396,"empty":false,"error":null}
+{"id":"ww-au-0402","lat":-25.345,"lon":131.0361111111111,"tier":"venue","label":"Uluru, AU","source":"wikidata","latency_ms":7.222,"empty":false,"error":null}
+{"id":"ww-au-0403","lat":-37.825071,"lon":144.978682,"tier":"admin","label":"Melbourne, AU","source":null,"latency_ms":6.696,"empty":false,"error":null}
+{"id":"ww-au-0404","lat":-27.469309,"lon":153.026164,"tier":"admin","label":"Brisbane, AU","source":null,"latency_ms":6.757,"empty":false,"error":null}
+{"id":"ww-nz-0405","lat":-41.285046,"lon":174.776173,"tier":"admin","label":"Wellington, NZ","source":null,"latency_ms":5.316,"empty":false,"error":null}
+{"id":"ww-nz-0406","lat":-45.175323,"lon":169.232531,"tier":"admin","label":"Waimangu Geyser, NZ","source":null,"latency_ms":6.75,"empty":false,"error":null}
+{"id":"ww-nz-0407","lat":-36.8957933757508,"lon":174.72291133297057,"tier":"admin","label":"Auckland, NZ","source":null,"latency_ms":6.547,"empty":false,"error":null}
+{"id":"ww-nz-0408","lat":-45.175323,"lon":169.232531,"tier":"admin","label":"NZ","source":null,"latency_ms":7.795,"empty":false,"error":null}
+{"id":"ww-pg-0409","lat":-5.4049625,"lon":144.27395312500002,"tier":"plus_code","label":"Lake 2, Tanubada Central Province, PG","source":null,"latency_ms":2057.921,"empty":false,"error":null}
+{"id":"ww-pg-0410","lat":-9.44314,"lon":147.17972,"tier":"admin","label":"Port Moresby, PG","source":null,"latency_ms":9.122,"empty":false,"error":null}
+{"id":"ww-pg-0411","lat":-6.72098,"lon":146.99429,"tier":"admin","label":"Lae, PG","source":null,"latency_ms":7.625,"empty":false,"error":null}
+{"id":"ww-pg-0412","lat":-6.21319,"lon":155.53674,"tier":"admin","label":"Arawa, PG","source":null,"latency_ms":6.861,"empty":false,"error":null}
+{"id":"ww-fj-0413","lat":-18.138099,"lon":178.427957,"tier":"admin","label":"Suva, FJ","source":null,"latency_ms":6.529,"empty":false,"error":null}
+{"id":"ww-fj-0414","lat":-18.06667,"lon":178.5,"tier":"admin","label":"Nasinu, FJ","source":null,"latency_ms":7.277,"empty":false,"error":null}
+{"id":"ww-fj-0415","lat":-17.61667,"lon":177.46667,"tier":"admin","label":"Lautoka, FJ","source":null,"latency_ms":7.214,"empty":false,"error":null}
+{"id":"ww-fj-0416","lat":-17.8,"lon":177.41667,"tier":"admin","label":"Nadi, FJ","source":null,"latency_ms":6.321,"empty":false,"error":null}
+{"id":"ww-ws-0417","lat":-13.83333,"lon":-171.76666,"tier":"admin","label":"Apia, WS","source":null,"latency_ms":6.103,"empty":false,"error":null}
+{"id":"ww-ws-0418","lat":-13.75859,"lon":-172.29858,"tier":"admin","label":"Palauli, WS","source":null,"latency_ms":5.846,"empty":false,"error":null}
+{"id":"ww-ws-0419","lat":-13.82933,"lon":-171.80604,"tier":"admin","label":"Vaitele, WS","source":null,"latency_ms":6.104,"empty":false,"error":null}
+{"id":"ww-ws-0420","lat":-13.51963,"lon":-172.63784,"tier":"admin","label":"Asau, WS","source":null,"latency_ms":5.921,"empty":false,"error":null}
+{"id":"ww-to-0421","lat":-21.138512,"lon":-175.220564,"tier":"admin","label":"Nukuʻalofa, TO","source":null,"latency_ms":5.021,"empty":false,"error":null}
+{"id":"ww-to-0422","lat":-21.138512,"lon":-175.220564,"tier":"admin","label":"Nuku'alofa, TO","source":null,"latency_ms":7.204,"empty":false,"error":null}
+{"id":"ww-vu-0423","lat":-17.73381,"lon":168.32188,"tier":"admin","label":"Port Vila, VU","source":null,"latency_ms":6.657,"empty":false,"error":null}
+{"id":"ww-vu-0424","lat":-17.73381,"lon":168.32188,"tier":"admin","label":"Port-Vila, VU","source":null,"latency_ms":5.858,"empty":false,"error":null}
+{"id":"ww-vu-0425","lat":-15.512556,"lon":167.176607,"tier":"admin","label":"Luganville, VU","source":null,"latency_ms":6.274,"empty":false,"error":null}
+{"id":"ww-sb-0426","lat":-9.59,"lon":160.235,"tier":"venue","label":"Guadalcanal, SB","source":"wikidata","latency_ms":5.214,"empty":false,"error":null}
+{"id":"ww-sb-0427","lat":-9.43333,"lon":159.95,"tier":"admin","label":"Honiara, SB","source":null,"latency_ms":6.6,"empty":false,"error":null}
+{"id":"ww-sb-0428","lat":-9.44666,"lon":159.94549,"tier":"admin","label":"Tandai, SB","source":null,"latency_ms":6.359,"empty":false,"error":null}
+{"id":"ww-sb-0429","lat":-9.42497,"lon":160.05329,"tier":"admin","label":"Malango, SB","source":null,"latency_ms":6.182,"empty":false,"error":null}

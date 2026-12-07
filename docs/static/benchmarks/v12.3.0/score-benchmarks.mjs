@@ -21,7 +21,9 @@ import { parseArgs } from "node:util"
 /* oxlint-enable typescript/no-restricted-imports */
 
 const BENCH_DIR = dirname(fileURLToPath(import.meta.url))
-const AUG_2026_RESULTS_PATH = join(BENCH_DIR, "..", "open-truth-results.jsonl")
+const REL_AUG_2026_PATH = join(BENCH_DIR, "..", "open-truth-results.jsonl")
+const CWD_AUG_2026_PATH = join(process.cwd(), "docs", "static", "benchmarks", "open-truth-results.jsonl")
+const AUG_2026_RESULTS_PATH = existsSync(REL_AUG_2026_PATH) ? REL_AUG_2026_PATH : CWD_AUG_2026_PATH
 
 const { values: flags } = parseArgs({
 	options: { write: { type: "boolean", default: false } },
@@ -32,11 +34,18 @@ const ENGINES = [
 	"mailwoman-12.3.0-plus-osm",
 	"pelias",
 	"photon-1.3.0",
-	"nominatim-4.5-nz",
+	"nominatim-osmf-planet",
 ]
 
-const GLOBAL_ENGINES = ["mailwoman-12.3.0-permissive", "mailwoman-12.3.0-plus-osm", "photon-1.3.0"]
-const NON_NOMINATIM_ENGINES = ENGINES.filter((e) => e !== "nominatim-4.5-nz")
+const GLOBAL_ENGINES = [
+	"mailwoman-12.3.0-permissive",
+	"mailwoman-12.3.0-plus-osm",
+	"photon-1.3.0",
+	"nominatim-osmf-planet",
+]
+
+const LOCAL_ENGINES = ["mailwoman-12.3.0-permissive", "mailwoman-12.3.0-plus-osm", "pelias", "photon-1.3.0"]
+const SUITE3_GLOBAL_ENGINES = ["mailwoman-12.3.0-permissive", "mailwoman-12.3.0-plus-osm", "photon-1.3.0"]
 
 const SUITES = [
 	"open-truth-297",
@@ -137,10 +146,8 @@ function summarizeDistances(n, dists, lats, wTol, empty, errors) {
 	const sortedDists = dists.toSorted((a, b) => a - b)
 	const sortedLats = lats.toSorted((a, b) => a - b)
 	const pct = (v) => (n ? (PERCENT_SCALE * v) / n : 0)
-	const w100 = dists.filter((d) => d <= THRESHOLD.m100).length
-	const w1k = dists.filter((d) => d <= THRESHOLD.km1).length
-	const w5k = dists.filter((d) => d <= THRESHOLD.km5).length
-	const w25k = dists.filter((d) => d <= THRESHOLD.km25).length
+	const count = (t) => dists.filter((d) => d <= t).length
+	const [w100, w1k, w5k, w25k] = [THRESHOLD.m100, THRESHOLD.km1, THRESHOLD.km5, THRESHOLD.km25].map(count)
 
 	return {
 		n,
@@ -153,6 +160,7 @@ function summarizeDistances(n, dists, lats, wTol, empty, errors) {
 		within1k: w1k,
 		within5k: w5k,
 		within25k: w25k,
+		withinTol: wTol,
 		empty,
 		emptyPct: pct(empty),
 		errors,
@@ -324,18 +332,25 @@ function scoreEsotericCoordSlice(rows, ansMap) {
 	}
 }
 
-function collectGlobalMissAndWinSamples(rows, mwMap, phoMap, extraFields, includePhotonLabel) {
+function collectGlobalMissAndWinSamples(rows, mwMap, phoMap, nomMap, extraFields, includeLabels) {
 	const misses = []
 	const wins = []
 	const toKM = (d) => (d == null ? "EMPTY" : Number((d / METERS_PER_KM).toFixed(DECIMALS.km)))
 
 	for (const r of rows) {
-		const mw = mwMap.get(r.id)
-		const pho = phoMap.get(r.id)
-		const mwD = rowDistance(r, mw)
-		const phoD = rowDistance(r, pho)
-		const phoLabel = includePhotonLabel ? { photon_label: pho?.label ?? null } : {}
-		const base = { id: r.id, ...extraFields(r), input: r.input, mw_km: toKM(mwD), photon_km: toKM(phoD), ...phoLabel }
+		const [mw, pho, nom] = [mwMap.get(r.id), phoMap.get(r.id), nomMap.get(r.id)]
+		const [mwD, phoD, nomD] = [rowDistance(r, mw), rowDistance(r, pho), rowDistance(r, nom)]
+		const labels = includeLabels ? { photon_label: pho?.label ?? null, nominatim_label: nom?.label ?? null } : {}
+
+		const base = {
+			id: r.id,
+			...extraFields(r),
+			input: r.input,
+			mw_km: toKM(mwD),
+			photon_km: toKM(phoD),
+			nominatim_km: toKM(nomD),
+			...labels,
+		}
 
 		if ((mwD == null || mwD > THRESHOLD.km25) && misses.length < SAMPLE_MAX.miss) {
 			misses.push({ ...base, mw_label: mw?.label ?? null })
@@ -397,16 +412,18 @@ const aug2026Raw = readJSONL(AUG_2026_RESULTS_PATH)
 
 const otRows = panels["open-truth-297"]
 const pertRows = panels["perturbation-ablation"]
-const pertNZ = pertRows.filter((r) => r.in_nominatim_nz_footprint)
+const nomPertIds = new Set(answers["nominatim-osmf-planet"]["perturbation-ablation"].keys())
+const pertNom100 = pertRows.filter((r) => nomPertIds.has(r.id))
 const accRows = panels["pelias-acceptance"]
 const absRows = panels["abstention-precision"]
 const mlRows = panels["multilingual-scripts"]
 const wwRows = panels["worldwide-coverage"]
 const esoRows = panels["esoteric-spatial-inputs"]
+const esoCoordRows = esoRows.filter((r) => ESOTERIC_COORD_STRATA.includes(r.stratum))
 
 const summary = {
 	suite1_open_truth_297: {
-		...scoreEngines(NON_NOMINATIM_ENGINES, otRows, "open-truth-297"),
+		...scoreEngines(ENGINES, otRows, "open-truth-297"),
 		...(aug2026Raw.length
 			? {
 					"mailwoman-aug2026-frozen": scoreFrozenAug2026(aug2026Raw, "mailwoman_km"),
@@ -415,19 +432,15 @@ const summary = {
 				}
 			: {}),
 	},
-	suite1_open_truth_297_by_country: scoreGrouped(otRows, "country", NON_NOMINATIM_ENGINES, "open-truth-297"),
-	suite1_open_truth_nz57: scoreEngines(
-		ENGINES,
-		otRows.filter((r) => r.country === "NZ"),
-		"open-truth-297"
-	),
-	suite2_perturbation_all: scoreEngines(NON_NOMINATIM_ENGINES, pertRows, "perturbation-ablation"),
-	suite2_perturbation_paired_100m: buildPairedTable(pertRows, answers, NON_NOMINATIM_ENGINES, THRESHOLD.m100),
-	suite2_perturbation_paired_1km: buildPairedTable(pertRows, answers, NON_NOMINATIM_ENGINES, THRESHOLD.km1),
-	suite2_perturbation_nz57_paired_1km: buildPairedTable(pertNZ, answers, ENGINES, THRESHOLD.km1),
-	suite2_perturbation_nz57_paired_100m: buildPairedTable(pertNZ, answers, ENGINES, THRESHOLD.m100),
+	suite1_open_truth_297_by_country: scoreGrouped(otRows, "country", ENGINES, "open-truth-297"),
+	suite2_perturbation_all: scoreEngines(LOCAL_ENGINES, pertRows, "perturbation-ablation"),
+	suite2_perturbation_paired_100m: buildPairedTable(pertRows, answers, LOCAL_ENGINES, THRESHOLD.m100),
+	suite2_perturbation_paired_1km: buildPairedTable(pertRows, answers, LOCAL_ENGINES, THRESHOLD.km1),
+	suite2_perturbation_nominatim100_all: scoreEngines(ENGINES, pertNom100, "perturbation-ablation"),
+	suite2_perturbation_nominatim100_paired_100m: buildPairedTable(pertNom100, answers, ENGINES, THRESHOLD.m100),
+	suite2_perturbation_nominatim100_paired_1km: buildPairedTable(pertNom100, answers, ENGINES, THRESHOLD.km1),
 	suite3_pelias_footprint_416: scoreEngines(
-		NON_NOMINATIM_ENGINES,
+		LOCAL_ENGINES,
 		accRows.filter((r) => r.in_pelias_footprint),
 		"pelias-acceptance"
 	),
@@ -436,7 +449,7 @@ const summary = {
 			const subAll = accRows.filter((r) => r.stratum === st)
 			const subPel = subAll.filter((r) => r.in_pelias_footprint)
 
-			const entries = NON_NOMINATIM_ENGINES.map((e) => {
+			const entries = LOCAL_ENGINES.map((e) => {
 				const target = e === "pelias" ? subPel : subAll
 
 				return [e, target.length ? scoreCoordSlice(target, answers[e]["pelias-acceptance"]) : null]
@@ -445,15 +458,10 @@ const summary = {
 			return [st, { n_all: subAll.length, n_pelias: subPel.length, ...Object.fromEntries(entries) }]
 		})
 	),
-	suite3_global_500: scoreEngines(GLOBAL_ENGINES, accRows, "pelias-acceptance"),
+	suite3_global_500: scoreEngines(SUITE3_GLOBAL_ENGINES, accRows, "pelias-acceptance"),
 	suite3_outside_pelias_84: scoreEngines(
-		GLOBAL_ENGINES,
+		SUITE3_GLOBAL_ENGINES,
 		accRows.filter((r) => !r.in_pelias_footprint),
-		"pelias-acceptance"
-	),
-	suite3_nz27: scoreEngines(
-		ENGINES,
-		accRows.filter((r) => r.in_nominatim_nz_footprint),
 		"pelias-acceptance"
 	),
 	suite4_abstention_90: {},
@@ -462,7 +470,7 @@ const summary = {
 	suite2_failure_samples: [],
 	suite5_multilingual_all_314: scoreEngines(GLOBAL_ENGINES, mlRows, "multilingual-scripts"),
 	suite5_multilingual_pelias_footprint: scoreEngines(
-		[...GLOBAL_ENGINES, "pelias"],
+		ENGINES,
 		mlRows.filter((r) => r.in_pelias_footprint),
 		"multilingual-scripts"
 	),
@@ -488,6 +496,7 @@ const summary = {
 		mlRows,
 		answers["mailwoman-12.3.0-plus-osm"]["multilingual-scripts"],
 		answers["photon-1.3.0"]["multilingual-scripts"],
+		answers["nominatim-osmf-planet"]["multilingual-scripts"],
 		(r) => ({ stratum: r.stratum, script: r.script, country: r.country }),
 		true
 	),
@@ -508,14 +517,22 @@ const summary = {
 		wwRows,
 		answers["mailwoman-12.3.0-plus-osm"]["worldwide-coverage"],
 		answers["photon-1.3.0"]["worldwide-coverage"],
+		answers["nominatim-osmf-planet"]["worldwide-coverage"],
 		(r) => ({ continent: r.continent, country: r.country, truth_type: r.truth_type }),
 		false
 	),
+	suite7_esoteric_100_coord_summary: {
+		...scoreEngines(ENGINES, esoCoordRows, "esoteric-spatial-inputs", scoreEsotericCoordSlice),
+		pelias_footprint_only: scoreEsotericCoordSlice(
+			esoCoordRows.filter((r) => r.in_pelias_footprint),
+			answers.pelias["esoteric-spatial-inputs"]
+		),
+		"mailwoman-recognizer": scoreEsotericCoordSlice(esoCoordRows, recognizerSuite7),
+	},
 	suite7_esoteric_by_stratum: Object.fromEntries(
 		ESOTERIC_COORD_STRATA.map((st) => {
 			const subAll = esoRows.filter((r) => r.stratum === st)
 			const subPel = subAll.filter((r) => r.in_pelias_footprint)
-			const subNZ = subAll.filter((r) => r.in_nominatim_nz_footprint)
 			const recDetected = subAll.filter((r) => recognizerSuite7.get(r.id)?.detected).length
 
 			return [
@@ -523,10 +540,8 @@ const summary = {
 				{
 					n: subAll.length,
 					n_pelias: subPel.length,
-					n_nz: subNZ.length,
 					...scoreEngines(ENGINES, subAll, "esoteric-spatial-inputs", scoreEsotericCoordSlice),
 					pelias_footprint_only: scoreEsotericCoordSlice(subPel, answers.pelias["esoteric-spatial-inputs"]),
-					nominatim_nz_only: scoreEsotericCoordSlice(subNZ, answers["nominatim-4.5-nz"]["esoteric-spatial-inputs"]),
 					"mailwoman-recognizer": {
 						...scoreEsotericCoordSlice(subAll, recognizerSuite7),
 						detected: recDetected,
@@ -536,8 +551,6 @@ const summary = {
 			]
 		})
 	),
-	suite7_esoteric_pelias_footprint: {},
-	suite7_esoteric_nz_footprint: {},
 	suite7_recognizer_summary: {},
 	suite7_spatial_queries_abstention: {},
 	suite7_defect_samples: [],
@@ -549,8 +562,10 @@ for (const p of ["plus_unknown_venue", "plus_secondary_unit", "no_commas_abbrevi
 		const mwD = rowDistance(r, answers["mailwoman-12.3.0-permissive"]["perturbation-ablation"].get(r.id))
 		const pel = answers.pelias["perturbation-ablation"].get(r.id)
 		const pho = answers["photon-1.3.0"]["perturbation-ablation"].get(r.id)
+		const nom = answers["nominatim-osmf-planet"]["perturbation-ablation"].get(r.id)
 		const pelD = rowDistance(r, pel)
 		const phoD = rowDistance(r, pho)
+		const nomD = rowDistance(r, nom)
 
 		if (
 			mwD != null &&
@@ -568,6 +583,8 @@ for (const p of ["plus_unknown_venue", "plus_secondary_unit", "no_commas_abbrevi
 				pelias_label: pel?.label ?? null,
 				photon_m: phoD == null ? "EMPTY" : Math.round(phoD),
 				photon_label: pho?.label ?? null,
+				nominatim_m: nom == null ? "NOT_SAMPLED" : nomD == null ? "EMPTY" : Math.round(nomD),
+				nominatim_label: nom?.label ?? null,
 			})
 
 			break
@@ -626,7 +643,6 @@ for (const st of new Set(absRows.map((r) => r.stratum))) {
 }
 
 const sqRows = esoRows.filter((r) => r.stratum === "spatial_queries")
-const sqNZ = sqRows.filter((r) => r.in_nominatim_nz_footprint)
 
 for (const e of ENGINES) {
 	const r = scoreAbstention(sqRows, answers[e]["esoteric-spatial-inputs"], SAMPLE_MAX.sqHalluc, false)
@@ -638,15 +654,6 @@ for (const e of ENGINES) {
 		abstentionPct: r.abstentionPct,
 		hallucinationSamples: r.samples,
 	}
-}
-
-const nzSq = scoreAbstention(sqNZ, answers["nominatim-4.5-nz"]["esoteric-spatial-inputs"], 0, false)
-
-summary.suite7_spatial_queries_abstention["nominatim-4.5-nz-footprint"] = {
-	n: nzSq.n,
-	abstained: nzSq.abstained,
-	hallucinated: nzSq.hallucinated,
-	abstentionPct: nzSq.abstentionPct,
 }
 
 const intentGroups = {}
@@ -704,12 +711,27 @@ for (const st of [...ESOTERIC_COORD_STRATA, "spatial_queries"]) {
 			mw_recognizer_dist_m: dist(rec),
 			photon: dist(answers["photon-1.3.0"]["esoteric-spatial-inputs"].get(r.id)),
 			pelias: dist(answers.pelias["esoteric-spatial-inputs"].get(r.id)),
-			nominatim_nz: dist(answers["nominatim-4.5-nz"]["esoteric-spatial-inputs"].get(r.id)),
+			nominatim_osmf_planet: dist(answers["nominatim-osmf-planet"]["esoteric-spatial-inputs"].get(r.id)),
 		})
 	}
 }
 
+const latSummary = (xs) => ({
+	n: xs.length,
+	p50: percentile(xs, PCT.p50),
+	p95: percentile(xs, PCT.p95),
+	p99: percentile(xs, PCT.p99),
+})
+
+const NOMINATIM_META = {
+	latency_scope_note:
+		"Remote public OSMF planet service; HTTP latency includes WAN RTT and is not comparable to local same-host latency.",
+	attribution: "Data © OpenStreetMap contributors, ODbL 1.0 (https://www.openstreetmap.org/copyright)",
+}
+
 for (const e of ENGINES) {
+	const allLats = []
+
 	const suiteLat = Object.fromEntries(
 		SUITES.map((s) => {
 			const list = [...answers[e][s].values()]
@@ -717,15 +739,9 @@ for (const e of ENGINES) {
 				.filter((x) => typeof x === "number")
 				.toSorted((a, b) => a - b)
 
-			return [
-				s,
-				{
-					n: list.length,
-					p50: percentile(list, PCT.p50),
-					p95: percentile(list, PCT.p95),
-					p99: percentile(list, PCT.p99),
-				},
-			]
+			allLats.push(...list)
+
+			return [s, latSummary(list)]
 		})
 	)
 
@@ -733,8 +749,10 @@ for (const e of ENGINES) {
 
 	summary.ops_by_engine[e] = {
 		ops: ops[e],
+		all_suites_latency_ms: latSummary(allLats.toSorted((a, b) => a - b)),
 		per_suite_latency_ms: suiteLat,
 		container_stats: existsSync(statsPath) ? readFileSync(statsPath, "utf8").trim() : null,
+		...(e === "nominatim-osmf-planet" ? NOMINATIM_META : {}),
 	}
 }
 
@@ -749,9 +767,10 @@ const fmt = (v) => (v == null ? "—" : `${v.toFixed(1)}%`)
 const fmtM = (v) =>
 	v == null ? "—" : v >= METERS_PER_KM ? `${(v / METERS_PER_KM).toFixed(2)} km` : `${Math.round(v)} m`
 
-const out = (line) => {
-	process.stdout.write(`${line}\n`)
-}
+const out = (line) => process.stdout.write(`${line}\n`)
+
+const shortEngine = (e) =>
+	e.replace("mailwoman-12.3.0-", "mw-").replace("nominatim-osmf-planet", "nom-planet").replace("photon-1.3.0", "pho")
 
 function printCoordTable(title, table, options = {}) {
 	out(`\n=== ${title} ===`)
@@ -767,71 +786,26 @@ function printCoordTable(title, table, options = {}) {
 			options.showMed === false ? "" : `med=${fmtM(s.medianM).padStart(PAD.med)}`,
 			options.showP90 ? `p90=${fmtM(s.p90M).padStart(PAD.p90)}` : "",
 			options.showCountries ? `countries=${s.countriesCovered25km}/${s.countriesTotal}` : "",
-		].filter(Boolean)
+		]
 
-		out(cols.join(" "))
+		out(cols.filter(Boolean).join(" "))
 	}
 }
 
-function printPairedTable(title, table, engineList, pertList, includeCI) {
+function printPairedTable(title, table, engineList, includeCI) {
 	out(`\n=== ${title} ===`)
 
-	for (const p of pertList) {
+	for (const p of PERTS) {
 		const parts = engineList.map((e) => {
 			const x = table[e][p]
-			const label = e.replace("mailwoman-12.3.0-", "mw-").replace("-4.5-nz", "")
 			const delta = `${x.deltaPP >= 0 ? "+" : ""}${x.deltaPP.toFixed(1)}pp`
-			const ci = includeCI ? ` [${x.ciLow.toFixed(1)},${x.ciHigh.toFixed(1)}]` : ""
 
-			return `${label}:${x.pertPct.toFixed(1)}%(${delta}${ci})`
+			return `${shortEngine(e)}:${x.pertPct.toFixed(1)}%(${delta}${includeCI ? ` [${x.ciLow.toFixed(1)},${x.ciHigh.toFixed(1)}]` : ""})`
 		})
 
 		out(`  ${p.padEnd(PAD.str)} ${parts.join(" | ")}`)
 	}
 }
-
-printCoordTable("SUITE 1: open-truth-297 (n=297, 11 countries / 9 US states)", summary.suite1_open_truth_297, {
-	showP90: true,
-})
-
-printCoordTable("SUITE 1: open-truth-297 NZ-ONLY (n=57)", summary.suite1_open_truth_nz57, { show25km: false })
-
-printPairedTable(
-	"SUITE 2: perturbation-ablation PAIRED @ <=1km (300 bases, 12c/9s)",
-	summary.suite2_perturbation_paired_1km,
-	NON_NOMINATIM_ENGINES,
-	PERTS,
-	true
-)
-
-printPairedTable(
-	"SUITE 2: perturbation-ablation PAIRED @ <=100m (300 bases, 12c/9s)",
-	summary.suite2_perturbation_paired_100m,
-	NON_NOMINATIM_ENGINES,
-	PERTS,
-	false
-)
-
-printPairedTable(
-	"SUITE 2: perturbation-ablation NZ-ONLY PAIRED @ <=1km (57 bases)",
-	summary.suite2_perturbation_nz57_paired_1km,
-	ENGINES,
-	PERTS.filter((x) => x !== "drop_postcode"),
-	false
-)
-
-printCoordTable("SUITE 3: pelias-acceptance (Pelias footprint n=416)", summary.suite3_pelias_footprint_416)
-out("\n=== SUITE 3: pelias-acceptance GLOBAL (n=500) & OUTSIDE-PELIAS (n=84) ===")
-
-for (const [k, s] of Object.entries(summary.suite3_global_500)) {
-	const outside = summary.suite3_outside_pelias_84[k]
-
-	out(
-		`${k.padEnd(PAD.engine)} ALL500: <=1km=${fmt(s.acc1km).padStart(PAD.pct)} <=5km=${fmt(s.acc5km).padStart(PAD.pct)} <=25km=${fmt(s.acc25km).padStart(PAD.pct)} | OUT84: <=1km=${fmt(outside.acc1km).padStart(PAD.pct)} <=5km=${fmt(outside.acc5km).padStart(PAD.pct)} <=25km=${fmt(outside.acc25km).padStart(PAD.pct)}`
-	)
-}
-
-const shortEngine = (e) => e.replace("mailwoman-12.3.0-", "mw-")
 
 function printAbstentionTable(title, table, prefix = "") {
 	out(`\n=== ${title} ===`)
@@ -843,51 +817,56 @@ function printAbstentionTable(title, table, prefix = "") {
 	}
 }
 
-printCoordTable("SUITE 3: pelias-acceptance NZ-ONLY (n=27)", summary.suite3_nz27, { show25km: false, showMed: false })
+const COORD_TABLES = [
+	["SUITE 1: open-truth-297 (n=297, 11 countries / 9 US states)", summary.suite1_open_truth_297, { showP90: true }],
+	["SUITE 3: pelias-acceptance (Pelias footprint n=416)", summary.suite3_pelias_footprint_416, {}],
+	[
+		"SUITE 5: multilingual-scripts GLOBAL (n=314)",
+		summary.suite5_multilingual_all_314,
+		{ show100m: false, showP90: true },
+	],
+	[
+		"SUITE 5: multilingual-scripts PELIAS FOOTPRINT (n=54)",
+		summary.suite5_multilingual_pelias_footprint,
+		{ show100m: false },
+	],
+	[
+		"SUITE 6: worldwide-coverage GLOBAL (n=429, 108 countries, 6 continents)",
+		summary.suite6_worldwide_all,
+		{ show100m: false, showCountries: true },
+	],
+]
+
+for (const [title, table, opts] of COORD_TABLES) {
+	printCoordTable(title, table, opts)
+}
+
+const PAIRED_TABLES = [
+	[
+		"SUITE 2: perturbation-ablation PAIRED @ <=1km (300 bases, 12c/9s)",
+		summary.suite2_perturbation_paired_1km,
+		LOCAL_ENGINES,
+		true,
+	],
+	[
+		"SUITE 2: perturbation-ablation PAIRED @ <=100m (300 bases, 12c/9s)",
+		summary.suite2_perturbation_paired_100m,
+		LOCAL_ENGINES,
+		false,
+	],
+	[
+		"SUITE 2: perturbation-ablation PAIRED 100-BASE SAMPLE @ <=1km (583 rows, ALL 5 ENGINES)",
+		summary.suite2_perturbation_nominatim100_paired_1km,
+		ENGINES,
+		false,
+	],
+]
+
+for (const [title, table, engs, ci] of PAIRED_TABLES) {
+	printPairedTable(title, table, engs, ci)
+}
+
 printAbstentionTable("SUITE 4: abstention-precision (n=90, higher = better abstention)", summary.suite4_abstention_90)
-
-printCoordTable("SUITE 5: multilingual-scripts GLOBAL (n=314)", summary.suite5_multilingual_all_314, {
-	show100m: false,
-	showP90: true,
-})
-
-printCoordTable("SUITE 5: multilingual-scripts PELIAS FOOTPRINT (n=54)", summary.suite5_multilingual_pelias_footprint, {
-	show100m: false,
-})
-
-out("\n=== SUITE 5: multilingual-scripts BY STRATUM (<=5km / <=25km) ===")
-
-for (const [st, e] of Object.entries(summary.suite5_multilingual_by_stratum)) {
-	const parts = GLOBAL_ENGINES.map(
-		(eng) => `${shortEngine(eng)}:${e[eng].acc5km.toFixed(1)}%/${e[eng].acc25km.toFixed(1)}%`
-	)
-
-	if (e.pelias) {
-		parts.push(`pelias(n=${e.n_pelias}):${e.pelias.acc5km.toFixed(1)}%/${e.pelias.acc25km.toFixed(1)}%`)
-	}
-
-	out(`  ${st.padEnd(PAD.str)} (n=${String(e.n).padStart(PAD.c2)}) ${parts.join(" | ")}`)
-}
-
-printCoordTable(
-	"SUITE 6: worldwide-coverage GLOBAL (n=429, 108 countries, 6 continents)",
-	summary.suite6_worldwide_all,
-	{ show100m: false, showCountries: true }
-)
-
-out("\n=== SUITE 6: worldwide-coverage BY CONTINENT (<=5km / <=25km / countries) ===")
-
-for (const [cont, e] of Object.entries(summary.suite6_worldwide_by_continent)) {
-	const parts = GLOBAL_ENGINES.map(
-		(eng) =>
-			`${shortEngine(eng)}:${e[eng].acc5km.toFixed(1)}%/${e[eng].acc25km.toFixed(1)}%(${e[eng].countriesCovered25km}/${e.countries})`
-	)
-
-	out(
-		`  ${cont.padEnd(PAD.cont)} (n=${String(e.n).padStart(PAD.c3)}, c=${String(e.countries).padStart(PAD.c2)}) ${parts.join(" | ")}`
-	)
-}
-
 out("\n=== SUITE 7: esoteric-spatial-inputs BY STRATUM (within_tol / empty / wrong) ===")
 
 for (const st of ESOTERIC_COORD_STRATA) {
@@ -896,18 +875,18 @@ for (const st of ESOTERIC_COORD_STRATA) {
 	const fmtE = (x) => `${x.accTol.toFixed(0)}%(e:${x.empty},w:${x.wrongHits})`
 
 	out(
-		`  ${st.padEnd(PAD.eso)} (n=${String(e.n).padStart(PAD.c2)}) mw-perm:${fmtE(e["mailwoman-12.3.0-permissive"])} | mw-osm:${fmtE(e["mailwoman-12.3.0-plus-osm"])} | rec:${rec.detected}/${e.n}(dec:${rec.accTol.toFixed(0)}%) | pho:${fmtE(e["photon-1.3.0"])} | pel:${fmtE(e.pelias)} | nomNZ(n=${e.n_nz}):${fmtE(e.nominatim_nz_only)}`
+		`  ${st.padEnd(PAD.eso)} (n=${String(e.n).padStart(PAD.c2)}) mw-perm:${fmtE(e["mailwoman-12.3.0-permissive"])} | mw-osm:${fmtE(e["mailwoman-12.3.0-plus-osm"])} | rec:${rec.detected}/${e.n}(dec:${rec.accTol.toFixed(0)}%) | pho:${fmtE(e["photon-1.3.0"])} | pel:${fmtE(e.pelias)} | nom:${fmtE(e["nominatim-osmf-planet"])}`
 	)
 }
 
 printAbstentionTable(
-	"SUITE 7: spatial_queries (n=20, expect_abstain: true + recognizer intent)",
+	"SUITE 7: spatial_queries (n=20, expect_abstain: true)",
 	summary.suite7_spatial_queries_abstention,
 	"  "
 )
 
-const recSq = summary.suite7_recognizer_summary
+const sr = summary.suite7_recognizer_summary
 
 out(
-	`  mailwoman-recognizer/intent  matched=${recSq.spatial_queries_matched}/${recSq.spatial_queries_total} (${recSq.spatial_queries_pct.toFixed(1)}%)`
+	`  mailwoman-recognizer/intent  matched=${sr.spatial_queries_matched}/${sr.spatial_queries_total} (${sr.spatial_queries_pct.toFixed(1)}%)`
 )

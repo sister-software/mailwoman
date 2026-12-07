@@ -241,7 +241,7 @@ const COMPARISONS: readonly { to: string; title: string; description: string }[]
 		to: "/compare/nominatim",
 		title: "Mailwoman vs Nominatim",
 		description:
-			"SQLite candidates and a standalone parser versus a PostgreSQL OpenStreetMap import, with scoped New Zealand benchmark counts.",
+			"SQLite candidates and a standalone parser versus a PostgreSQL OpenStreetMap import, with planet-wide Nominatim 5.3.0 benchmark results.",
 	},
 	{
 		to: "/compare/pelias-and-libpostal",
