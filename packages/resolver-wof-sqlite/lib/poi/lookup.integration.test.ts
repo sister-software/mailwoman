@@ -527,6 +527,34 @@ describe("POILookup", () => {
 		expect(hits[0]!.street).toBeUndefined()
 	})
 
+	test("exactOnly skips FTS5 partial matches and repeated center-varying searches re-sort cached rows accurately", () => {
+		using lk = new POILookup({ databasePath: dbPath })
+
+		// "Cafe" has no exact name_key row, so exactOnly returns empty while the full search finds Cafe Alpha/Beta/Gamma.
+		expect(lk.search({ name: "Cafe", exactOnly: true })).toHaveLength(0)
+		expect(lk.search({ name: "Cafe" }).length).toBeGreaterThanOrEqual(3)
+
+		// Exact matches still return under exactOnly.
+		const exactPier = lk.search({ name: "Pier 39", exactOnly: true })
+		expect(exactPier.map((h) => h.name)).toEqual(["Pier 39"])
+
+		// Repeated name searches with different centers return the nearest row for each center.
+		const nearAlpha = lk.search({
+			name: "Cafe",
+			center: { latitude: CAFE_ALPHA.latitude, longitude: CAFE_ALPHA.longitude },
+			limit: 1,
+		})
+
+		const nearBeta = lk.search({
+			name: "Cafe",
+			center: { latitude: CAFE_BETA.latitude, longitude: CAFE_BETA.longitude },
+			limit: 1,
+		})
+
+		expect(nearAlpha[0]?.name).toBe("Cafe Alpha")
+		expect(nearBeta[0]?.name).toBe("Cafe Beta")
+	})
+
 	test("Disposable: Symbol.dispose closes the lookup", () => {
 		const lk = new POILookup({ databasePath: dbPath })
 		lk[Symbol.dispose]()

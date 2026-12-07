@@ -74,6 +74,19 @@ const FTS_NAME_CANDIDATE_FACTOR = 8
  */
 const HYDRATE_KEY_CHUNK_SIZE = 400
 
+/**
+ * Maximum entries retained in the per-reader name-search row cache.
+ *
+ * Repeated namesake-anchor probes ask for the same name and country across several centers,
+ * differing only in in-memory haversine sorting.
+ */
+const NAME_SEARCH_CACHE_MAX_ENTRIES = 8
+
+/**
+ * Maximum hydrated rows cached under one name-search key to keep memory bounded.
+ */
+const NAME_SEARCH_CACHE_MAX_ROWS = 2000
+
 export interface POISearchQuery {
 	/**
 	 * Poi-taxonomy category ids (string side of the dictionary) to search.
@@ -96,6 +109,10 @@ export interface POISearchQuery {
 	 * Free-text name (exact `name_key` index plus FTS5 fallback).
 	 */
 	name?: string
+	/**
+	 * Skip the FTS5 fallback and read only exact `name_key` and variant-table rows.
+	 */
+	exactOnly?: boolean
 	/**
 	 * ISO 3166-1 alpha-2 country code filter applied before sorting and slicing.
 	 */
@@ -218,6 +235,10 @@ export class POILookup<DB extends POIDatabase = POIDatabase> extends SQLiteLooku
 	 * FTS5 `match` over `poi_search`, returning candidate `name_key`s to hydrate.
 	 */
 	readonly #nameFTSProbe: ReturnType<DatabaseClient["prepare"]>
+	/**
+	 * Bounded LRU cache of pre-sort hydrated name-search rows keyed by query parameters excluding `center`.
+	 */
+	readonly #nameSearchCache = new Map<string, POIRow[]>()
 
 	/**
 	 * Release tag read from `layer_manifest` (`version` or `source_snapshot_date`), or `null` when absent.
@@ -324,7 +345,7 @@ export class POILookup<DB extends POIDatabase = POIDatabase> extends SQLiteLooku
 		const country = query.country?.trim() ? query.country.trim().toUpperCase() : null
 
 		if (query.name) {
-			return this.#searchByName(query.name, limit, query.center ?? undefined, country)
+			return this.#searchByName(query.name, limit, query.center ?? undefined, country, query.exactOnly === true)
 		}
 
 		if (query.categoryIDs?.length || query.brandWikidata) {
@@ -435,12 +456,31 @@ export class POILookup<DB extends POIDatabase = POIDatabase> extends SQLiteLooku
 		name: string,
 		limit: number,
 		center: { latitude: number; longitude: number } | undefined,
-		country: string | null
+		country: string | null,
+		exactOnly: boolean
 	): POISearchHit[] {
 		const exactKey = normalizeLocalityForKey(name)
-		const matchQuery = sanitizePOINameQuery(name)
+		const matchQuery = exactOnly ? "" : sanitizePOINameQuery(name)
 
 		if (!exactKey && !matchQuery) return []
+
+		const candidateLimit = Math.max(limit * FTS_NAME_CANDIDATE_FACTOR, FTS_NAME_CANDIDATE_FLOOR)
+		const cacheKey = matchQuery ? `${exactKey}\0${matchQuery}\0${country ?? ""}\0${candidateLimit}` : null
+
+		if (cacheKey) {
+			const cached = this.#nameSearchCache.get(cacheKey)
+
+			if (cached) {
+				this.#nameSearchCache.delete(cacheKey)
+				this.#nameSearchCache.set(cacheKey, cached)
+
+				if (!cached.length) return []
+
+				const ordered = center ? sortByDistance(cached, center) : cached
+
+				return ordered.slice(0, limit).map((row) => toHit(row, this.#idToCategory, center, this.#hasStreet))
+			}
+		}
 
 		const exactPrimaryRows = exactKey
 			? country
@@ -457,10 +497,15 @@ export class POILookup<DB extends POIDatabase = POIDatabase> extends SQLiteLooku
 
 		const exactRows = dedupePOIRows([...exactPrimaryRows, ...exactVariantRows])
 
+		// Without a search center, exact rows appear ahead of FTS rows.
+		// FTS rows are discarded once exact matches already fill `limit`.
+		if (!center && exactRows.length >= limit) {
+			return exactRows.slice(0, limit).map((row) => toHit(row, this.#idToCategory, center, this.#hasStreet))
+		}
+
 		const ftsRows: POIRow[] = []
 
 		if (matchQuery) {
-			const candidateLimit = Math.max(limit * FTS_NAME_CANDIDATE_FACTOR, FTS_NAME_CANDIDATE_FLOOR)
 			const ftsHits = allRows<{ name_key: string | null }>(this.#nameFTSProbe, matchQuery, candidateLimit)
 			const uniqueKeys: string[] = []
 			const seenKeys = new Set<string>(exactKey ? [exactKey] : [])
@@ -496,6 +541,18 @@ export class POILookup<DB extends POIDatabase = POIDatabase> extends SQLiteLooku
 
 		let rows: POIRow[] = [...exactRows, ...ftsRows]
 
+		if (cacheKey && rows.length <= NAME_SEARCH_CACHE_MAX_ROWS) {
+			if (this.#nameSearchCache.size >= NAME_SEARCH_CACHE_MAX_ENTRIES) {
+				const oldest = this.#nameSearchCache.keys().next().value
+
+				if (oldest != null) {
+					this.#nameSearchCache.delete(oldest)
+				}
+			}
+
+			this.#nameSearchCache.set(cacheKey, rows)
+		}
+
 		if (!rows.length) return []
 
 		if (center) {
@@ -503,6 +560,11 @@ export class POILookup<DB extends POIDatabase = POIDatabase> extends SQLiteLooku
 		}
 
 		return rows.slice(0, limit).map((row) => toHit(row, this.#idToCategory, center, this.#hasStreet))
+	}
+
+	override [Symbol.dispose](): void {
+		this.#nameSearchCache.clear()
+		super[Symbol.dispose]()
 	}
 
 	/**

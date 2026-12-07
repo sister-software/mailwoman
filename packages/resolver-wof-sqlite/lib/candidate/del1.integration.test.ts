@@ -52,6 +52,7 @@ function buildAdminFixture(path: PathBuilderLike): void {
 
 		-- Small village below 5,000 population: absent from candidate_del1, recovered via candidate_fts fallback.
 		INSERT INTO spr VALUES (30, 'Smallville', 'locality', 'US', 39.0, -95.0, 38.9, -95.1, 39.1, -94.9, 1, 0);
+		INSERT INTO spr VALUES (31, 'Philadelphia', 'locality', 'US', 39.95, -75.16, 39.85, -75.28, 40.14, -74.95, 1, 0);
 
 		INSERT INTO place_population VALUES (1, 67871925);
 		INSERT INTO place_population VALUES (2, 38965193);
@@ -68,6 +69,7 @@ function buildAdminFixture(path: PathBuilderLike): void {
 		INSERT INTO place_population VALUES (20, 10000);
 		INSERT INTO place_population VALUES (21, 50000);
 		INSERT INTO place_population VALUES (30, 250);
+		INSERT INTO place_population VALUES (31, 400);
 	`)
 }
 
@@ -239,5 +241,26 @@ describe("candidate_del1 prominent-place SymSpell 1-delete index", () => {
 
 		// Without candidate_del1, trigram FTS shares 0 trigrams on a 4-char transposition.
 		await expect(lk.findPlace({ text: "Loyn", placetype: "locality", country: "FR" })).resolves.toHaveLength(0)
+	})
+
+	test("skips both candidate_del1 and candidate_fts when exactOnly is set while preserving exact and default fuzzy matches", async () => {
+		using lk = new WOFCandidateTableLookup({ databasePath: candidatePath })
+
+		// exactOnly skips candidate_del1 (1-edit typo) and candidate_fts (2-edit / sub-threshold typo).
+		await expect(lk.findPlace({ text: "Aucklnad", placetype: "locality", exactOnly: true })).resolves.toHaveLength(0)
+
+		await expect(
+			lk.findPlace({ text: "Smallvile", placetype: "locality", country: "US", exactOnly: true })
+		).resolves.toHaveLength(0)
+
+		// Exact lookups keep answering under exactOnly.
+		const exact = await lk.findPlace({ text: "Auckland", placetype: "locality", exactOnly: true })
+		expect(exact[0]?.name).toBe("Auckland")
+		expect(exact[0]?.exactMatch).toBe(true)
+
+		// Default lookups (without exactOnly) still recover sub-threshold typos through candidate_fts.
+		const longTypo = await lk.findPlace({ text: "Philidelphia", placetype: "locality", country: "US" })
+		expect(longTypo[0]?.name).toBe("Philadelphia")
+		expect(longTypo[0]?.exactMatch).toBe(false)
 	})
 })

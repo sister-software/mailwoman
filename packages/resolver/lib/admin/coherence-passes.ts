@@ -275,6 +275,7 @@ async function findContainedChild(
 		parentQualifierID: parent.id,
 		...(parent.country ? { country: parent.country } : {}),
 		limit: 3,
+		exactOnly: true,
 	})
 
 	const hit = scoped.find(
@@ -371,6 +372,7 @@ async function reconcileSubregionPair(
 				text: subregionNode.value,
 				placetype: "county",
 				limit: context.subregionLimit,
+				exactOnly: true,
 			})
 		).filter((candidate) => candidate.exactMatch && (typeof candidate.id !== "number" || !seenIDs.has(candidate.id)))
 
@@ -395,6 +397,7 @@ async function reconcileSubregionPair(
 			placetype: "region",
 			...(context.countryScope ? { country: context.countryScope } : {}),
 			limit: 5,
+			exactOnly: true,
 		})
 	).filter((candidate) => candidate.exactMatch && admitsCountry(candidate))
 
@@ -422,6 +425,7 @@ async function reconcileSubregionPair(
 			text: subregionNode.value,
 			placetype: "country",
 			limit: 3,
+			exactOnly: true,
 		})
 	).filter((candidate) => candidate.exactMatch)
 
@@ -456,6 +460,7 @@ async function reconcileAdminPair(
 			placetype: "locality",
 			parentID: region.id,
 			limit: 3,
+			exactOnly: true,
 		})
 
 		const lc = scoped.find((l) => l.exactMatch && !(l.lat === 0 && l.lon === 0))
@@ -481,9 +486,9 @@ async function reconcileAdminPair(
 		}
 	}
 
-	const countryCands = (await backend.findPlace({ text: regionNode.value, placetype: "country", limit: 3 })).filter(
-		(c) => c.exactMatch
-	)
+	const countryCands = (
+		await backend.findPlace({ text: regionNode.value, placetype: "country", limit: 3, exactOnly: true })
+	).filter((c) => c.exactMatch)
 
 	for (const country of countryCands) {
 		const scoped = await backend.findPlace({
@@ -491,6 +496,7 @@ async function reconcileAdminPair(
 			placetype: "locality",
 			parentID: country.id,
 			limit: 3,
+			exactOnly: true,
 		})
 
 		const lc = scoped.find((l) => l.exactMatch && !(l.lat === 0 && l.lon === 0))
@@ -519,6 +525,7 @@ async function reconcileAdminPair(
 			placetype: "locality",
 			country: mc.iso2,
 			limit: 3,
+			exactOnly: true,
 		})
 
 		const lc = scoped.find((l) => l.exactMatch && !(l.lat === 0 && l.lon === 0))
@@ -613,6 +620,7 @@ async function reconcileExplicitCountry(
 		placetype: "locality",
 		country: iso2,
 		limit: 3,
+		exactOnly: true,
 	})
 
 	const lc = scoped.find((l) => l.exactMatch && !(l.lat === 0 && l.lon === 0))
@@ -687,6 +695,7 @@ async function reconcileRegionCountry(
 		placetype: "region",
 		country: sub.country,
 		limit: 3,
+		exactOnly: true,
 	})
 
 	const rc = regionScoped.find((r) => r.exactMatch && !(r.lat === 0 && r.lon === 0))
@@ -698,6 +707,7 @@ async function reconcileRegionCountry(
 		placetype: "locality",
 		country: sub.country,
 		limit: 3,
+		exactOnly: true,
 	})
 
 	const lc = scoped.find((l) => l.exactMatch && !(l.lat === 0 && l.lon === 0))

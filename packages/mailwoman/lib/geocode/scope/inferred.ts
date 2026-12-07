@@ -211,7 +211,7 @@ async function largerNamesakeAbroad(
 	if (!locality || !evidence.findPlace) return false
 
 	const query = { text: locality, placetype: "locality", limit: 1 }
-	const [leading] = await evidence.findPlace(query)
+	const [leading] = await evidence.findPlace({ ...query, exactOnly: true })
 	const country = scope.country.toUpperCase()
 
 	if (!leading?.country || leading.exactMatch === false || leading.country.toUpperCase() === country) return false

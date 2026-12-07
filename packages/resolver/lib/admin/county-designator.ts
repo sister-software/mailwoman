@@ -85,7 +85,13 @@ async function regionIDsFor(backend: ResolverBackend, scope: CountyDesignatorSco
 
 	if (!qualifier) return []
 
-	const regions = await backend.findPlace({ text: qualifier, placetype: "region", country: scope.country, limit: 3 })
+	const regions = await backend.findPlace({
+		text: qualifier,
+		placetype: "region",
+		country: scope.country,
+		limit: 3,
+		exactOnly: true,
+	})
 
 	return regions.filter((region) => region.exactMatch === true && region.regionScopeMiss !== true).map((r) => r.id)
 }

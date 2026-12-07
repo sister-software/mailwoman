@@ -62,7 +62,7 @@ describe("applyWholeInputPlace", () => {
 		await applyWholeInputPlace(fragments(), "ミュンヘン", recording, "US")
 
 		expect(lone[0]!.placeID).toBeUndefined()
-		expect(asked).toEqual([{ text: "ミュンヘン", country: "US" }])
+		expect(asked).toEqual([{ text: "ミュンヘン", country: "US", exactOnly: true }])
 	})
 
 	it("keeps the parse when the whole text names no place exactly", async () => {

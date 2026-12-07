@@ -61,6 +61,7 @@ export async function applyRegionCity(roots: AddressNode[], backend: ResolverBac
 		text: region.value,
 		placetype: "locality",
 		parentID: sprIDFromPlaceID(region.placeID)!,
+		exactOnly: true,
 	})
 
 	// A lookup that finds the name only outside the parent answers with that place and marks the miss.
@@ -131,6 +132,7 @@ export async function applyCountryRegionCity(
 				text: form,
 				placetype: "locality",
 				country: cc,
+				exactOnly: true,
 			})
 
 			if (!city?.exactMatch || city.country?.toUpperCase() !== cc.toUpperCase()) continue
@@ -153,6 +155,7 @@ export async function applyCountryRegionCity(
 		text: region.value,
 		placetype: "locality",
 		country: cc,
+		exactOnly: true,
 		excludeNameRoles: localityRaceExcludedRoles(region.value),
 	})
 
@@ -179,7 +182,12 @@ export async function applyLocalityAsRegion(
 
 	if (!locality || nodes.some((node) => node.tag === "region" && node.placeID)) return
 
-	const [region, ...others] = await backend.findPlace({ text: locality.value, placetype: "region", country })
+	const [region, ...others] = await backend.findPlace({
+		text: locality.value,
+		placetype: "region",
+		country,
+		exactOnly: true,
+	})
 
 	if (!region?.exactMatch || region.country !== country) return
 
@@ -205,18 +213,24 @@ export async function applyCountryAsRegion(roots: AddressNode[], backend: Resolv
 	const stated = country.metadata?.["resolver_country"]
 
 	if (typeof stated === "string") {
-		const [local] = await backend.findPlace({ text: locality.value, placetype: "locality", country: stated })
+		const [local] = await backend.findPlace({
+			text: locality.value,
+			placetype: "locality",
+			country: stated,
+			exactOnly: true,
+		})
 
 		if (local?.exactMatch) return
 	}
 
-	for (const region of await backend.findPlace({ text: country.value, placetype: "region" })) {
+	for (const region of await backend.findPlace({ text: country.value, placetype: "region", exactOnly: true })) {
 		if (!region.exactMatch) continue
 
 		const [city, ...others] = await backend.findPlace({
 			text: locality.value,
 			placetype: "locality",
 			parentID: region.id,
+			exactOnly: true,
 		})
 
 		if (!city?.exactMatch || city.regionScopeMiss) continue
@@ -286,6 +300,7 @@ export async function applyStreetAsTown(roots: AddressNode[], backend: ResolverB
 	const [town, ...others] = await backend.findPlace({
 		text: name,
 		placetype: "locality",
+		exactOnly: true,
 		...(region ? { parentID: sprIDFromPlaceID(region.placeID)! } : { country: country as string }),
 	})
 
@@ -418,6 +433,7 @@ export async function applyStreetAsSublocality(roots: AddressNode[], backend: Re
 			country,
 			bias: [{ lat: anchor.lat!, lon: anchor.lon! }],
 			limit: SUBLOCALITY_LOOKUP_LIMIT,
+			exactOnly: true,
 		})
 
 		const matching = hits
@@ -632,6 +648,7 @@ export async function applyVenueAsTown(
 		const found = await backend.findPlace({
 			text: form,
 			placetype: "locality",
+			exactOnly: true,
 			...(parentID != null ? { parentID } : {}),
 			...(pair.country ? { country: pair.country } : {}),
 			...(regionBox && pair.region?.lat != null && pair.region?.lon != null

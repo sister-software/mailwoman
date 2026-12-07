@@ -251,6 +251,7 @@ export async function bareLocalityCandidates(
 			text,
 			placetype: "locality",
 			limit,
+			exactOnly: true,
 			excludeNameRoles: localityRaceExcludedRoles(text),
 			...(scopedCountry ? { country: scopedCountry } : {}),
 		})
@@ -313,6 +314,7 @@ async function probeBareRace(
 			text,
 			placetype,
 			limit: 1,
+			exactOnly: true,
 			excludeNameRoles: BARE_RACE_EXCLUDED_NAME_ROLES,
 			...(scopedCountry ? { country: scopedCountry } : {}),
 		})
@@ -405,6 +407,7 @@ export async function scopedSublocalityCandidates(
 			const hits = await backend.findPlace({
 				...query,
 				placetype: band,
+				exactOnly: true,
 				excludeNameRoles: BARE_RACE_EXCLUDED_NAME_ROLES,
 			})
 
