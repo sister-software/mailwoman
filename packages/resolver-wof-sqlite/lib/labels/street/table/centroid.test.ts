@@ -314,4 +314,41 @@ describe("StreetTableCentroidLookup", () => {
 		expect(lookup.findCrossings({ first: "Main St", second: "5th Ave" })).toEqual([])
 		expect(lookup.findCrossings({ first: "That St", second: "The Other St" })).toHaveLength(1)
 	})
+
+	it("retries German strasse and str abbreviations against ß street_name keys", async () => {
+		await using dir = await temporaryDirectory("street-table-de-beta-")
+		const dbPath = dir.path("streets.db")
+
+		{
+			using db = new DatabaseClient<StreetTableDatabase>(dbPath)
+			db.exec(STREET_TABLE_DDL)
+
+			db.prepare("INSERT INTO street (id, name, latitude, longitude, meters, points) VALUES (?, ?, ?, ?, ?, ?)").run(
+				1,
+				"Grolmanstraße",
+				52.50393,
+				13.32403,
+				800,
+				stringifyJSON([52.50393, 13.32403])
+			)
+
+			db.prepare("INSERT INTO street_name VALUES (?, ?, ?, ?, ?, ?)").run("grolmanstraße", 1, 52.5, 52.51, 13.32, 13.33)
+
+			db.prepare("INSERT INTO street_place VALUES (?, ?, ?, ?, ?)").run(
+				"grolmanstraße",
+				101_748_779,
+				1,
+				52.50393,
+				13.32403
+			)
+		}
+
+		using lookup = new StreetTableCentroidLookup(dbPath)
+
+		const fromAbbr = lookup.find({ street: "Grolmanstr", places: [101_748_779], near: { lat: 52.52, lon: 13.4 } })
+		const fromSS = lookup.find({ street: "Grolmanstrasse", places: [101_748_779], near: { lat: 52.52, lon: 13.4 } })
+
+		expect(fromAbbr?.lat).toBeCloseTo(52.50393, 4)
+		expect(fromSS?.lat).toBeCloseTo(52.50393, 4)
+	})
 })

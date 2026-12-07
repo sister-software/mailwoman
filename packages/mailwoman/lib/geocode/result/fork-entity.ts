@@ -25,6 +25,7 @@ import {
 	isBareForeignScriptAdminAnswer,
 	isLandmarkPOICategory,
 } from "#geocode/result/fork-entity/answer"
+import { collapseSingleComplex } from "#geocode/result/fork-entity/match-helpers"
 import {
 	anchorCountryOf,
 	callerScopeCountry,
@@ -268,7 +269,11 @@ function probeSingleExactEntity(
 		? found.entities.filter((entity) => rowFitsVenueHead(rawQuery, entity.categoryID))
 		: found.entities
 
-	return entities.length === 1 ? hitOf(entities[0]!, rawQuery) : null
+	if (!entities.length) return null
+
+	const single = entities.length === 1 ? entities[0]! : collapseSingleComplex(entities)
+
+	return single ? hitOf(single, rawQuery) : null
 }
 
 /**
@@ -460,7 +465,9 @@ export function probeLandmarkEntity(
 
 	if (!exactCandidates.length) return null
 
-	if (exactCandidates.length === 1) return hitOf(exactCandidates[0]!, rawQuery)
+	const singleExact = exactCandidates.length === 1 ? exactCandidates[0]! : collapseSingleComplex(exactCandidates)
+
+	if (singleExact) return hitOf(singleExact, rawQuery)
 
 	// Multiple distinct exact entities exist.
 	// Run the full search so decorated rows can disambiguate them.
@@ -743,7 +750,6 @@ function probeEntityWithLookup(
 	// When an admin place already consumed the entire input (`Pompano Beach`, `St. Louis`),
 	// keep the city instead of letting a near-anchor POI of the same name displace it.
 	if (result.resolution_tier === "admin" && consumedByAdmin) return null
-
 	const hit = venueNearAnswer(result, resolvedRoots, { ...deps, poiLookup: lookup })
 
 	return hit ? { entity: hit, mode: "near" } : null
