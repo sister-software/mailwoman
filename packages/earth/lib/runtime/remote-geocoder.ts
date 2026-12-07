@@ -84,6 +84,9 @@ const NON_GAZETTEER_TIERS = new Set<GeocodeResponse["resolution_tier"]>([
 	"street",
 	"venue",
 	"plus_code",
+	"coordinate",
+	"h3",
+	"geohash",
 ])
 
 function candidateView(candidate: GeocodeCandidate): ResolvedPlaceView {

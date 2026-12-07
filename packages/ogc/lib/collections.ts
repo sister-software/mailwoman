@@ -86,6 +86,9 @@ export function collectionOfTier(tier: ResolutionTier): OGCCollectionID | null {
 		case "plus_code":
 			return OGCCollectionID.PlusCodes
 		case "venue":
+		case "coordinate":
+		case "h3":
+		case "geohash":
 			return null
 	}
 }

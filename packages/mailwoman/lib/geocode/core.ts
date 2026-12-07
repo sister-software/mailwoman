@@ -69,6 +69,7 @@ import { traceCollector } from "#geocode/result/derivation"
 import { applyEntityTiers, nameDroppingRescoreToWithdraw, repickLocalityByVenue } from "#geocode/result/fork-entity"
 import { applyOutcomeResult, outcomeHeadOrderOf, resolveOutcomeFor } from "#geocode/result/outcome"
 import { applyPlusCodeOverride } from "#geocode/result/plus-code-override"
+import { resolveDirectPointQuery } from "#geocode/result/point-query"
 import { attachShapeExposureDiagnostic } from "#geocode/result/shape-exposure"
 import {
 	isCoarseGeocodeResult,
@@ -493,6 +494,32 @@ export async function geocodeAddress(
 	deps: GeocodeDeps,
 	context: GeocodeRequestContext = createRequestContext()
 ): Promise<GeocodeResult> {
+	context.signal?.throwIfAborted()
+
+	// Direct deterministic resolution for standalone coordinates, H3 cells, prefixed geohashes,
+	// and full plus codes skips neural parsing and gazetteer/POI lookups.
+	if (!deps.parsedTree) {
+		const direct = resolveDirectPointQuery(input)
+
+		if (direct) {
+			if (deps.shapeExposureIndex !== undefined || deps.includeShapeExposure) {
+				const activeClassifier = await classifierForInput(deps.classifier, input)
+
+				attachShapeExposureDiagnostic(
+					direct,
+					{ raw: input, roots: [] },
+					{
+						index: deps.shapeExposureIndex ?? null,
+						servedModel: activeClassifier.modelIdentity ?? null,
+						defaultCountry: deps.defaultCountry ?? null,
+					}
+				)
+			}
+
+			return direct
+		}
+	}
+
 	// Optional first-refusal check for thing queries.
 	if (deps.classifyKind && (deps.inputMode ?? "auto") === "auto") {
 		const activeClassifier = await classifierForInput(deps.classifier, input)
