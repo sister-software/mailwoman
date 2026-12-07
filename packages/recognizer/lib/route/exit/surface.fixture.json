@@ -1,0 +1,16 @@
+{
+	"osmTag": "aeroway=gate",
+	"qualifiedLeaders": [
+		"airport gate",
+		"boarding gate",
+		"departure gate",
+		"departures gate",
+		"terminal gate",
+		"flugsteig",
+		"porte d'embarquement",
+		"porte d’embarquement",
+		"puerta de embarque"
+	],
+	"contextualLeaders": ["gate", "porte", "puerta"],
+	"cjkLeaders": ["搭乗口", "登机口", "登機口"]
+}

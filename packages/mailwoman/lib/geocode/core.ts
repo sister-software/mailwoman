@@ -1094,7 +1094,12 @@ async function geocodeAddressOnce(
 		extract: extractGeocodeResult,
 	})
 
-	applyPlusCodeOverride(result, input, resolved)
+	await applyPlusCodeOverride(
+		result,
+		input,
+		resolved,
+		deps.resolver.findPlace ? { findPlace: deps.resolver.findPlace } : undefined
+	)
 
 	// Build intent markers from verdict plus resolve-time checks.
 	const markers = [...(verdict.intentMarkers ?? [])]

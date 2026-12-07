@@ -9,6 +9,9 @@ import { describe, expect, it } from "vitest"
 
 import { ExitKind, exitSpans, extractCompoundExit, findExitSpans } from "#route/exit"
 
+import cases from "../../data/fixtures/route-exit-cases.fixture.json" with { type: "json" }
+import surface from "./exit/surface.fixture.json" with { type: "json" }
+
 describe("findExitSpans", () => {
 	it.each([
 		["Exit 123 off I-95", "123", "I-95", "Exit 123 off I-95"],
@@ -117,6 +120,42 @@ describe("findExitSpans", () => {
 		expect(spans[0]?.route?.text).toBe("I-95")
 	})
 
+	it.each(cases.terminalEgressSpans)(
+		"recognizes terminal boarding designator $input as terminal_egress",
+		({ input, ref, expectedText }) => {
+			const spans = findExitSpans(input)
+
+			expect(spans).toHaveLength(1)
+
+			expect(spans[0]).toMatchObject({
+				kind: ExitKind.TerminalEgress,
+				categoryID: "airport_terminal",
+				osmTag: surface.osmTag,
+				ref,
+				route: null,
+				text: expectedText,
+			})
+
+			expect(input.slice(spans[0]!.start, spans[0]!.end)).toBe(expectedText)
+		}
+	)
+
+	it("recognizes numeric station exits paired with a transit station anchor", () => {
+		for (const input of ["Exit 3, Shinjuku Station", "Shinjuku Station, Exit 3"]) {
+			const spans = findExitSpans(input)
+
+			expect(spans, input).toHaveLength(1)
+
+			expect(spans[0], input).toMatchObject({
+				kind: ExitKind.StationExit,
+				categoryID: "station_exit",
+				osmTag: "railway=subway_entrance",
+				ref: "3",
+				text: "Exit 3",
+			})
+		}
+	})
+
 	it("returns no spans for bare exit, prepositional phrases, or ordinary addresses", () => {
 		for (const input of [
 			"exit",
@@ -126,7 +165,9 @@ describe("findExitSpans", () => {
 			"Exit Road, London",
 			"42 Exit Lane, Austin, TX",
 			"123 Main St, Austin, TX",
+			"45 Station Rd, Oxford",
 			"Ifo Junction, Ogun State, Nigeria",
+			...cases.nonExitSpanControls,
 		]) {
 			expect(findExitSpans(input), input).toEqual([])
 		}
@@ -164,6 +205,14 @@ describe("extractCompoundExit", () => {
 		["Penn Station Exit B", "Penn Station", " ", ExitKind.StationExit, "B", null],
 		["Shinjuku Station 出口B", "Shinjuku Station", " ", ExitKind.StationExit, "B", null],
 		["新宿駅出口B", "新宿駅", "", ExitKind.StationExit, "B", null],
+		["Exit B, Shinjuku Station", "Shinjuku Station", ",", ExitKind.StationExit, "B", null],
+		["Exit 3, Shinjuku Station", "Shinjuku Station", ",", ExitKind.StationExit, "3", null],
+		["South Exit, Tokyo Station", "Tokyo Station", ",", ExitKind.StationExit, "South", null],
+		["Sortie 2, Gare du Nord", "Gare du Nord", ",", ExitKind.StationExit, "2", null],
+		["Ausgang Nord, Hauptbahnhof", "Hauptbahnhof", ",", ExitKind.StationExit, "Nord", null],
+		...cases.terminalEgressCompounds.map(
+			({ input, subject, separator, ref }) => [input, subject, separator, ExitKind.TerminalEgress, ref, null] as const
+		),
 	] as const)(
 		"splits compound query %j into subject=%j, separator=%j, kind=%s",
 		(input, subject, separator, kind, ref, routeText) => {
@@ -175,14 +224,22 @@ describe("extractCompoundExit", () => {
 				exit: { kind, ref },
 			})
 
+			expect(input.slice(result!.subjectStart, result!.subjectEnd)).toBe(subject)
 			expect(result?.exit.route?.text ?? null).toBe(routeText)
 		}
 	)
 
-	it("returns null when the exit starts at offset 0 or no exit exists", () => {
+	it("returns null when no paired non-postal subject or exit exists", () => {
 		expect(extractCompoundExit("Exit 123 off I-95")).toBeNull()
 		expect(extractCompoundExit("Exit B")).toBeNull()
+		expect(extractCompoundExit(cases.standaloneTerminalEgress)).toBeNull()
 		expect(extractCompoundExit("exit")).toBeNull()
 		expect(extractCompoundExit("123 Main St, Austin, TX")).toBeNull()
+		expect(extractCompoundExit("45 Station Rd, Oxford")).toBeNull()
+		expect(extractCompoundExit("Exit B, 45 Station Rd, Oxford")).toBeNull()
+
+		for (const postal of cases.postalControls) {
+			expect(extractCompoundExit(postal), postal).toBeNull()
+		}
 	})
 })

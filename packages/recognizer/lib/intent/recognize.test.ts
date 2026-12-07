@@ -15,11 +15,15 @@ import {
 	type QueryIntentRecognition,
 	recognizeFeasibilityQuery,
 	recognizeQueryIntent,
+	recognizeRouteExitQuery,
 	recognizeSpatialConjunction,
 	SpatialAnchorKind,
 	SpatialRelationKind,
 } from "#intent"
+import { ExitKind } from "#route/exit/match"
 import type { TextSpan } from "#types"
+
+import routeExitCases from "../../data/fixtures/route-exit-cases.fixture.json" with { type: "json" }
 
 function assertSpanExact(input: string, span: TextSpan | null | undefined): void {
 	if (!span) return
@@ -57,6 +61,10 @@ function assertAllSpansExact(input: string, intent: QueryIntentRecognition): voi
 				assertSpanExact(input, criterion.span)
 			}
 
+			break
+		case QueryIntentKind.RouteExit:
+			expect(input.slice(intent.exit.start, intent.exit.end)).toBe(intent.exit.text)
+			assertSpanExact(input, intent.subject)
 			break
 	}
 }
@@ -558,9 +566,71 @@ describe("recognizeQueryIntent — feasibility and site-selection queries", () =
 	})
 })
 
+describe("recognizeQueryIntent — compound transit exits, terminal departures, and motorway junctions", () => {
+	it.each([
+		["Exit B, Shinjuku Station", ExitKind.StationExit, "B", "Exit B", "Shinjuku Station", ","],
+		...routeExitCases.terminalEgressIntents.map(
+			({ input, ref, exitText, subject, separator }) =>
+				[input, ExitKind.TerminalEgress, ref, exitText, subject, separator] as const
+		),
+		["Denny's, Exit 123 off I-95", ExitKind.HighwayExit, "123", "Exit 123 off I-95", "Denny's", ","],
+		["Starbucks, Exit 42 off I-90", ExitKind.HighwayExit, "42", "Exit 42 off I-90", "Starbucks", ","],
+		["Grand Central, Exit B", ExitKind.StationExit, "B", "Exit B", "Grand Central", ","],
+		["Exit 3, Shinjuku Station", ExitKind.StationExit, "3", "Exit 3", "Shinjuku Station", ","],
+	] as const)(
+		"recognizes %j as route_exit (%s, ref=%s, subject=%j)",
+		(input, exitKind, ref, exitText, subject, separator) => {
+			const result = recognizeQueryIntent(input)
+
+			expect(result.abstention, input).toBeNull()
+			expect(result.intent?.kind, input).toBe(QueryIntentKind.RouteExit)
+
+			if (result.intent?.kind !== QueryIntentKind.RouteExit) return
+
+			expect(result.intent.outcomeKind).toBeNull()
+			expect(result.intent.exit).toMatchObject({ kind: exitKind, ref, text: exitText })
+			expect(result.intent.subject?.body).toBe(subject)
+			expect(result.intent.separator).toBe(separator)
+			assertAllSpansExact(input, result.intent)
+		}
+	)
+
+	it("keeps proximity venue searches anchored on an exit on the venue_search path", () => {
+		const input = "gas station near Exit 123 off I-95"
+		const result = recognizeQueryIntent(input)
+
+		expect(result.abstention).toBeNull()
+		expect(result.intent?.kind).toBe(QueryIntentKind.VenueSearch)
+
+		if (result.intent?.kind !== QueryIntentKind.VenueSearch) return
+
+		expect(result.intent.subject.head.body).toBe("gas station")
+		expect(result.intent.conjunction?.relation).toBe(SpatialRelationKind.Near)
+		expect(result.intent.conjunction?.anchor.span?.body).toBe("Exit 123 off I-95")
+		assertAllSpansExact(input, result.intent)
+	})
+
+	it("recognizes standalone terminal boarding points and rejects street addresses in recognizeRouteExitQuery", () => {
+		const departure = recognizeRouteExitQuery(routeExitCases.standaloneTerminalEgress)
+
+		expect(departure?.kind).toBe(QueryIntentKind.RouteExit)
+		expect(departure?.exit.kind).toBe(ExitKind.TerminalEgress)
+		expect(departure?.subject).toBeNull()
+
+		expect(recognizeRouteExitQuery("45 Station Rd, Oxford")).toBeNull()
+
+		for (const postal of routeExitCases.postalControls) {
+			expect(recognizeRouteExitQuery(postal), postal).toBeNull()
+		}
+	})
+})
+
 describe("recognizeQueryIntent — postal address and toponym negative controls", () => {
 	const postalAddresses = [
 		"123 Coffee Shop Ln, London",
+		"45 Station Rd, Oxford",
+		"Station Rd, Oxford",
+		...routeExitCases.postalControls,
 		"Luxury Hotel Way, Las Vegas, NV",
 		"Luxury Hotel Place, Las Vegas, NV",
 		"Starbucks, 123 Main St, Boston, MA",
@@ -592,7 +662,15 @@ describe("recognizeQueryIntent — postal address and toponym negative controls"
 		})
 	}
 
-	const bareToponyms = ["Paris", "London", "Mt. Tabor", "New York, NY", "Cheapside", "Stratford-upon-Avon"]
+	const bareToponyms = [
+		"Paris",
+		"London",
+		"Mt. Tabor",
+		"New York, NY",
+		"Cheapside",
+		"Stratford-upon-Avon",
+		...routeExitCases.bareToponymControls,
+	]
 
 	for (const place of bareToponyms) {
 		it(`abstains with no_intent_signal on bare toponym "${place}"`, () => {
