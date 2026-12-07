@@ -28,6 +28,7 @@ import { pageSearchParam } from "#routes"
 import { loadUnderseaAsset } from "#runtime/undersea"
 
 import { CompactBuildings } from "../scene/CompactBuildings.tsx"
+import { Trees3D } from "../scene/Trees3D.tsx"
 import { CameraPermalink } from "./CameraPermalink.tsx"
 import { JurisdictionInspector } from "./JurisdictionInspector.tsx"
 import { DebugControl } from "./MapDebug.tsx"
@@ -103,9 +104,12 @@ export const MapControls: React.FC<{ devMode: boolean; runtimeReady: boolean }> 
 	return (
 		<>
 			{scene3D ? (
-				<Suspense fallback={null}>
-					<Scene3D runtimeReady={runtimeReady} budget={scene3D.budget} />
-				</Suspense>
+				<>
+					<Trees3D />
+					<Suspense fallback={null}>
+						<Scene3D runtimeReady={runtimeReady} budget={scene3D.budget} />
+					</Suspense>
+				</>
 			) : null}
 			<CompactBuildings runtimeReady={runtimeReady} />
 			<CameraPermalink />

@@ -2,8 +2,10 @@
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
 /**
- *   `<Scene3D>` draws trees and modeled landmarks as meshes through a deck.gl overlay interleaved
- *   with the MapLibre layers, so the meshes share the map's depth buffer with the extruded buildings.
+ *   `<Scene3D>` draws street furniture, modeled landmarks, and PLATEAU city models through a
+ *   deck.gl overlay interleaved with MapLibre layers so meshes share the map's depth buffer.
+ *
+ *   Trees render through the dedicated WebGL2 instanced tree layer.
  */
 
 import { COORDINATE_SYSTEM } from "@deck.gl/core"
@@ -12,12 +14,7 @@ import { MapboxOverlay } from "@deck.gl/mapbox"
 import { SimpleMeshLayer } from "@deck.gl/mesh-layers"
 import { Tiles3DLoader } from "@loaders.gl/3d-tiles"
 import { BUILDING_MODELED_STATE } from "@mailwoman/cartographer/base/buildings"
-import {
-	MailwomanBaseTileSetID,
-	MailwomanBuildingsTileSetID,
-	MailwomanNatureTileSetID,
-} from "@mailwoman/cartographer/base/theme"
-import { TreeLayers, TreePalette } from "@mailwoman/cartographer/base/trees"
+import { MailwomanBaseTileSetID, MailwomanBuildingsTileSetID } from "@mailwoman/cartographer/base/theme"
 import landmarkList from "@mailwoman/structures/data/landmarks.json" with { type: "json" }
 import plateauTilesets from "@mailwoman/structures/data/plateau-tilesets.json" with { type: "json" }
 import { electedPlateauTilesets, plateauTilesetsInView, type PlateauTileset } from "@mailwoman/structures/jp/plateau"
@@ -31,7 +28,7 @@ import {
 } from "@mailwoman/structures/landmarks"
 import { Matrix4, Vector3 } from "@math.gl/core"
 import { Ellipsoid } from "@math.gl/geospatial"
-import type { Map as MapInstance } from "maplibre-gl"
+import type { Map as MapInstance, MapSourceDataEvent } from "maplibre-gl"
 import type React from "react"
 import { useEffect, useMemo, useRef } from "react"
 import { useControl, useMap } from "react-map-gl/maplibre"
@@ -45,8 +42,6 @@ import { LANDMARK_MODEL_CACHE_LIMIT, LandmarkModelCache } from "#scene/landmark-
 
 import { byteRGB } from "./compact-buildings/decode.ts"
 import {
-	broadleafTreeMesh,
-	coniferTreeMesh,
 	directionHeading,
 	type SceneMesh,
 	StreetProp,
@@ -54,16 +49,6 @@ import {
 	tokyoSkytreeMesh,
 	tokyoTowerMesh,
 } from "./meshes.ts"
-
-/**
- * A tree point from the `trees` source layer, in meters.
- */
-interface TreeInstance {
-	position: [number, number]
-	height: number
-	crownDiameter: number
-	conifer: boolean
-}
 
 /**
  * A street-furniture point from the `infrastructure` source layer.
@@ -132,14 +117,6 @@ function nearView(map: MapInstance, [longitude, latitude]: readonly [number, num
 		latitude <= bounds.getNorth() + latMargin
 	)
 }
-
-/**
- * The zoom below which the overlay clears its trees.
- *
- * Tiles supply tree points at z15.
- * The cached trees remain visible through z14 and fade with distance as the camera zooms out across z15.
- */
-const TREE_MIN_ZOOM = 14
 
 interface MapLibreCameraInternals {
 	_camera?: {
@@ -433,43 +410,8 @@ function markModeledFootprints(
 }
 
 /**
- * Adds the tree points of the tiles the map has loaded to `cache`, keyed by position
- * so the copies that adjacent tiles repeat collapse to one.
- *
- * Returns whether the cache gained a tree.
- */
-function addLoadedTrees(map: MapInstance, cache: Map<string, TreeInstance>): boolean {
-	let added = false
-	const source = map.getSource(MailwomanNatureTileSetID) ? MailwomanNatureTileSetID : MailwomanBaseTileSetID
-
-	for (const feature of map.querySourceFeatures(source, {
-		sourceLayer: "trees",
-		filter: ["==", ["get", "kind"], "tree"],
-	})) {
-		if (feature.geometry.type !== "Point") continue
-		const [lon, lat] = feature.geometry.coordinates as [number, number]
-		const key = `${lon.toFixed(6)},${lat.toFixed(6)}`
-		const height = Number(feature.properties["height"])
-		const crownDiameter = Number(feature.properties["crown_diameter"])
-
-		if (cache.has(key) || !(height > 0 && crownDiameter > 0)) continue
-
-		cache.set(key, {
-			position: [lon, lat],
-			height,
-			crownDiameter,
-			conifer: feature.properties["leaf_type"] === "needleleaved",
-		})
-
-		added = true
-	}
-
-	return added
-}
-
-/**
- * Adds the street-furniture points of the loaded tiles to `cache`,
- * keyed by position like {@link addLoadedTrees}.
+ * Adds the street-furniture points of loaded tiles to `cache`, keyed by position
+ * so repeated copies collapse.
  *
  * A point whose `prop` this overlay has no mesh for is skipped.
  * A point without a stated heading faces north, as do points from tiles built
@@ -563,8 +505,6 @@ export const Scene3D: React.FC<{ runtimeReady: boolean; budget: ThreeDBudget }> 
 
 	const meshes = useMemo(
 		() => ({
-			broadleaf: broadleafTreeMesh(TreePalette.trunk, TreePalette.crown),
-			conifer: coniferTreeMesh(TreePalette.trunk, TreePalette.needleCrown),
 			procedural: LANDMARKS.filter((landmark) => landmark.model.format === LandmarkModelFormat.Procedural).map(
 				(landmark) => {
 					const build = PROCEDURAL_LANDMARK_MESHES[landmark.id]
@@ -582,10 +522,6 @@ export const Scene3D: React.FC<{ runtimeReady: boolean; budget: ThreeDBudget }> 
 	useEffect(() => {
 		if (!map) return
 
-		// Trees accumulate as tiles load and leave only when they fall far outside the view,
-		// so a pan or a tile reload keeps the trees already drawn.
-		// The overlay redraws only when the cache changes.
-		const trees = new Map<string, TreeInstance>()
 		const props = new Map<string, PropInstance>()
 		const modeledFootprints = new Set<string | number>()
 		const keptCityModels = new Set<string>()
@@ -594,7 +530,6 @@ export const Scene3D: React.FC<{ runtimeReady: boolean; budget: ThreeDBudget }> 
 		// GPU buffers and CPU typed arrays.
 		const landmarkModels = new LandmarkModelCache<LandmarkModelMesh>(LANDMARK_MODEL_CACHE_LIMIT)
 		let nearLandmarkIDs = new Set<string>()
-		let drawnSize = -1
 		let drawnProps = -1
 		let drawnCityModels: string | null = null
 		let drawnTilesets = new Set<string>()
@@ -631,14 +566,6 @@ export const Scene3D: React.FC<{ runtimeReady: boolean; budget: ThreeDBudget }> 
 		// Every read of the style runs once the style has loaded and `getStyle()` lists its layers.
 		const update = () => {
 			if (!map.isStyleLoaded()) return
-
-			if (map.getZoom() < TREE_MIN_ZOOM) {
-				changed ||= trees.size > 0
-				trees.clear()
-			} else {
-				changed = addLoadedTrees(map, trees) || changed
-				changed = pruneDistant(map, trees) || changed
-			}
 
 			if (map.getZoom() < PROP_MIN_ZOOM) {
 				changed ||= props.size > 0
@@ -681,43 +608,16 @@ export const Scene3D: React.FC<{ runtimeReady: boolean; budget: ThreeDBudget }> 
 				changed = true
 			}
 
-			if (!changed && drawnSize === trees.size && drawnProps === props.size && drawnCityModels === cityModelKey) return
+			if (!changed && drawnProps === props.size && drawnCityModels === cityModelKey) return
 			changed = false
-			drawnSize = trees.size
 			drawnProps = props.size
 			drawnCityModels = cityModelKey
-
-			// The overlay draws every tree, so the extruded tree layers stay hidden while it is mounted.
-			for (const layer of TreeLayers) {
-				if (map.getLayer(layer.id) && map.getLayoutProperty(layer.id, "visibility") !== "none") {
-					map.setLayoutProperty(layer.id, "visibility", "none")
-				}
-			}
 
 			// Interleaved deck.gl layers join the end of MapLibre's layer list unless they name a `beforeId`.
 			// Place them before the first symbol layer to keep every label drawn above the meshes.
 			// `@deck.gl/mapbox` reads the prop from every layer and declares it in an
 			// internal type, so each layer spreads it in from this object.
 			const placement = { beforeId: map.getStyle().layers.find((layer) => layer.type === "symbol")?.id }
-
-			const cached = [...trees.values()]
-
-			const treeLayer = (id: string, data: TreeInstance[], mesh: typeof meshes.broadleaf) =>
-				new SimpleMeshLayer<TreeInstance>({
-					id,
-					...placement,
-					data,
-					mesh,
-					getPosition: (d) => d.position,
-					getScale: (d) => [d.crownDiameter, d.crownDiameter, d.height],
-					// A small per-tree variation in shade keeps a row of identical meshes from reading as one block.
-					getColor: (d) => {
-						const shade = 230 + ((d.position[0] * 1e6 + d.position[1] * 1e6) % 25)
-
-						return [shade, shade, shade]
-					},
-					material: { ambient: 0.6, diffuse: 0.55, shininess: 8, specularColor: [20, 20, 20] },
-				})
 
 			const landmarkMaterial = {
 				ambient: 0.55,
@@ -782,16 +682,6 @@ export const Scene3D: React.FC<{ runtimeReady: boolean; budget: ThreeDBudget }> 
 			overlay.setProps({
 				layers: [
 					...propLayers,
-					treeLayer(
-						"trees-broadleaf",
-						cached.filter((tree) => !tree.conifer),
-						meshes.broadleaf
-					),
-					treeLayer(
-						"trees-conifer",
-						cached.filter((tree) => tree.conifer),
-						meshes.conifer
-					),
 					...landmarkLayers,
 					...cityModels.map(
 						(tileset) =>
@@ -824,6 +714,15 @@ export const Scene3D: React.FC<{ runtimeReady: boolean; budget: ThreeDBudget }> 
 			}
 		}
 
+		const scheduleSource = (event: MapSourceDataEvent) => {
+			if (
+				event.isSourceLoaded &&
+				(event.sourceId === MailwomanBaseTileSetID || event.sourceId === MailwomanBuildingsTileSetID)
+			) {
+				schedule()
+			}
+		}
+
 		let scheduledOpacity = cityModelOpacity(map.getZoom())
 
 		// A zoom gesture redraws the overlay only when the city models' opacity crosses a step.
@@ -838,7 +737,7 @@ export const Scene3D: React.FC<{ runtimeReady: boolean; budget: ThreeDBudget }> 
 
 		schedule()
 		scheduleRef.current = schedule
-		map.on("sourcedata", schedule)
+		map.on("sourcedata", scheduleSource)
 		map.on("moveend", schedule)
 		map.on("zoom", scheduleFade)
 
@@ -846,7 +745,7 @@ export const Scene3D: React.FC<{ runtimeReady: boolean; budget: ThreeDBudget }> 
 			cancelAnimationFrame(frame)
 			scheduleRef.current = null
 			landmarkModels.clear()
-			map.off("sourcedata", schedule)
+			map.off("sourcedata", scheduleSource)
 			map.off("moveend", schedule)
 			map.off("zoom", scheduleFade)
 		}

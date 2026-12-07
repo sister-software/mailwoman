@@ -11,6 +11,7 @@
 import { GuideMapPalette } from "@mailwoman/cartographer/base/theme"
 import blockPalette from "@mailwoman/structures/data/facade/block-palette.json" with { type: "json" }
 
+import { tileUnitMeters } from "../mercator-world.ts"
 import { hexRGB } from "../meshes.ts"
 
 /**
@@ -295,10 +296,7 @@ function scaledColor([red, green, blue]: RGB, factor: number): RGB {
  * Meters per tile unit at the latitude of z14 row `tileY`.
  */
 export function unitMeters(tileY: number): number {
-	const n = Math.PI - (2 * Math.PI * (tileY + 0.5)) / 2 ** TILE_ZOOM
-	const latitude = Math.atan(Math.sinh(n))
-
-	return (40_075_016.686 * Math.cos(latitude)) / 2 ** TILE_ZOOM / TILE_EXTENT
+	return tileUnitMeters(tileY, TILE_ZOOM, TILE_EXTENT)
 }
 
 /**

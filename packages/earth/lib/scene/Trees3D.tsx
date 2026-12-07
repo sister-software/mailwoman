@@ -1,0 +1,48 @@
+// SPDX-FileCopyrightText: Teffen Ellis and Mailwoman contributors
+// SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
+
+/**
+ *   `<Trees3D>` mounts {@link InstancedTreesLayer} beneath the first symbol layer.
+ *
+ *   Multi-archetype instanced trees share the depth buffer with buildings and stay below labels.
+ */
+
+import { useEffect } from "react"
+import { useMap } from "react-map-gl/maplibre"
+
+import { findFirstSymbolLayer } from "./mercator-world.ts"
+import { INSTANCED_TREES_LAYER_ID, InstancedTreesLayer } from "./trees/layer.ts"
+
+/**
+ * Mounts the WebGL2 instanced tree layer on the surrounding `<Map>`.
+ */
+export function Trees3D(): null {
+	const { current: mapRef } = useMap()
+	const map = mapRef?.getMap() ?? null
+
+	useEffect(() => {
+		if (!map) return
+
+		const layer = new InstancedTreesLayer()
+
+		const mount = () => {
+			if (!map.isStyleLoaded() || map.getLayer(INSTANCED_TREES_LAYER_ID)) return
+			map.addLayer(layer, findFirstSymbolLayer(map))
+		}
+
+		mount()
+		map.on("load", mount)
+		map.on("styledata", mount)
+
+		return () => {
+			map.off("load", mount)
+			map.off("styledata", mount)
+
+			if (map.getLayer(INSTANCED_TREES_LAYER_ID)) {
+				map.removeLayer(INSTANCED_TREES_LAYER_ID)
+			}
+		}
+	}, [map])
+
+	return null
+}
