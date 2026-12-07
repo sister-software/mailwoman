@@ -34,6 +34,13 @@ OpenStreetMap.
 the canopy-raster treetops and the Overture-only `districts` layer are not ported. The fork's `transit` layer emits no
 features. `hrt-cli` holds the parity profile and the basemap profile the comparisons below use.
 
+### Reference inputs from Who's On First
+
+`hrt extract`, `roads`, and `places` take two reference inputs (`borders=<borders.json>` and `places=<places.csv>`).
+`mailwoman gazetteer build hrt-inputs` generates both files directly from Mailwoman's Who's On First clones, admin
+database, importance database, and `data/gazetteer/capitals-v1.json` into `<data-root>/db/wof/hrt/` (or `--out <dir>`),
+replacing the static resource files from the retired `mailwoman/basemaps` Java fork.
+
 ### Overture buildings
 
 `basemap-test - buildings.pmtiles layer=buildings overture-buildings=<dir>` builds the `buildings` layer from a synced
