@@ -10,6 +10,7 @@
 pub mod builder;
 pub mod building_buffers;
 pub mod clip;
+pub mod commercial;
 pub mod country;
 pub mod expr;
 pub mod extract;

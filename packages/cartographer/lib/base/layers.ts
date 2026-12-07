@@ -4,7 +4,7 @@
 import { layers } from "@protomaps/basemaps"
 import type { ExpressionSpecification, LayerSpecification } from "maplibre-gl"
 
-import { BuildingLayers } from "#base/buildings"
+import { buildingColor, BuildingLayers } from "#base/buildings"
 import { InfrastructureLayers } from "#base/infrastructure"
 import { LandUnderlayLayers, OceanCoastLayers, OceanIsobathLabelLayers, OceanLayers } from "#base/ocean"
 import { withGroundWidth } from "#base/road-width"
@@ -151,11 +151,46 @@ const GuideMapLanduseLayer: LayerSpecification = {
 	},
 }
 
-function toGuideMapLayers(source: LayerSpecification): LayerSpecification[] {
-	if (source.id === "landuse_park") return [source, GuideMapLanduseLayer]
+/**
+ * Soft warm cream ground shading underlying clustered commercial corridors and retail areas.
+ *
+ * Drawn immediately before `landuse_park` so parks, lawns, roads and water stay crisp above it.
+ */
+const CommercialAreaLayer: LayerSpecification = {
+	id: "landuse_commercial_area",
+	type: "fill",
+	source: MailwomanBaseTileSetID,
+	"source-layer": "landuse",
+	minzoom: 11,
+	filter: ["==", ["get", "kind"], "commercial_area"],
+	paint: {
+		"fill-color": GuideMapPalette.commercialGround,
+		"fill-opacity": ["interpolate", ["linear"], ["zoom"], 11, 0, 12, 0.72, 15, 0.85],
+	},
+}
 
-	// The Protomaps footprint fill reads the footprints wherever the extruded building layers do.
-	if (source.id === "buildings" && source.type === "fill") return [{ ...source, source: MailwomanBuildingsTileSetID }]
+function toGuideMapLayers(source: LayerSpecification): LayerSpecification[] {
+	if (source.id === "landuse_park") return [CommercialAreaLayer, source, GuideMapLanduseLayer]
+
+	// The Protomaps footprint fill reads footprints from the buildings source and uses the
+	// warm commercial building palette when a footprint includes `commercial_tint`.
+	if (source.id === "buildings" && source.type === "fill") {
+		const fallbackFill = source.paint?.["fill-color"]
+
+		const defaultColor: string | ExpressionSpecification =
+			typeof fallbackFill === "string" || Array.isArray(fallbackFill) ? fallbackFill : GuideMapPalette.building
+
+		return [
+			{
+				...source,
+				source: MailwomanBuildingsTileSetID,
+				paint: {
+					...source.paint,
+					"fill-color": ["case", ["has", "commercial_tint"], buildingColor, defaultColor],
+				},
+			},
+		]
+	}
 
 	if (source.type !== "line") return [source]
 

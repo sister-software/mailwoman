@@ -24,6 +24,10 @@
 //! - `hrt building-tiles <theme=buildings directory> <output.pmtiles> [bounds=<west,south,east,north>]
 //!   [osm=<input.osm.pbf>]` writes the compact building tiles `hrt_profile::building_buffers` describes, one per z14
 //!   tile. With an OpenStreetMap file, buildings join its tags and walls are classified against its roads.
+//! - `hrt commercial-analyze <theme=buildings dir> <places.parquet> <out-dir> [bounds=<west,south,east,north>]`
+//!   links public-facing Overture venues to building footprints, clusters commercial corridors into
+//!   `<out-dir>/commercial-areas.parquet`, and writes enriched building footprints with graph-colored
+//!   `commercial_tint` into `<out-dir>/theme=buildings/`.
 //! - `hrt overlay <export directory> <output.pmtiles> [max-zoom=<zoom>] [bounds=<west,south,east,north>]` builds the
 //!   gazetteer overlay from a `mailwoman gazetteer build geoparquet` export: its boundaries and label points, each
 //!   with the place's id and columns. The archive covers the world unless `bounds` limits it. With `postcodes-only`
@@ -40,6 +44,7 @@
 mod basemap_profile;
 mod building_tiles;
 mod clock;
+mod commercial_cmd;
 mod extract_cmd;
 mod merge_probe;
 mod overlay_profile;
@@ -101,7 +106,10 @@ fn usage() -> ExitCode {
 	);
 	eprintln!("       hrt render-test <input.osm.pbf> <output.pmtiles>");
 	eprintln!(
-		"       hrt basemap-test <input.osm.pbf> <output.pmtiles> layer=<name>[,<name>] [borders=<path>] [places=<path>] [qrank=<path>] [raw] [ne=<path>] [osm-water=<path>] [osm-land=<path>] [landcover=<path>] [clip=<path>] [clip-buffer=<pixels>] [pgf=<path>] [overture-buildings=<dir>] [no-footprints] [bounds=<w,s,e,n>]"
+		"       hrt basemap-test <input.osm.pbf> <output.pmtiles> layer=<name>[,<name>] [borders=<path>] [places=<path>] [qrank=<path>] [raw] [ne=<path>] [osm-water=<path>] [osm-land=<path>] [landcover=<path>] [commercial-areas=<path>] [clip=<path>] [clip-buffer=<pixels>] [pgf=<path>] [overture-buildings=<dir>] [no-footprints] [bounds=<w,s,e,n>]"
+	);
+	eprintln!(
+		"       hrt commercial-analyze <theme=buildings dir> <places.parquet> <out-dir> [bounds=<w,s,e,n>]"
 	);
 	eprintln!(
 		"       hrt building-tiles <theme=buildings dir> <output.pmtiles> [bounds=<w,s,e,n>] [osm=<file.osm.pbf>]"
@@ -185,6 +193,37 @@ fn main() -> ExitCode {
 				}
 				Err(error) => {
 					eprintln!("building-tiles failed: {error}");
+					ExitCode::FAILURE
+				}
+			}
+		}
+		Some("commercial-analyze") if (4..=5).contains(&args.len()) => {
+			let mut bounds = None;
+			if let Some(option) = args.get(4) {
+				if let Some(text) = option.strip_prefix("bounds=") {
+					let Some(parsed) = parse_bounds(text) else {
+						eprintln!("bounds must be bounds=west,south,east,north degrees, but was {option}");
+						return ExitCode::FAILURE;
+					};
+					bounds = Some(parsed);
+				} else {
+					eprintln!("commercial-analyze takes bounds=<w,s,e,n>, but was given {option}");
+					return ExitCode::FAILURE;
+				}
+			}
+			let started = Instant::now();
+			match commercial_cmd::run(
+				&PathBuf::from(&args[1]),
+				&PathBuf::from(&args[2]),
+				&PathBuf::from(&args[3]),
+				bounds,
+			) {
+				Ok(_) => {
+					eprintln!("wrote commercial outputs to {} in {:.2?}", args[3], started.elapsed());
+					ExitCode::SUCCESS
+				}
+				Err(error) => {
+					eprintln!("commercial-analyze failed: {error}");
 					ExitCode::FAILURE
 				}
 			}
@@ -339,6 +378,12 @@ fn main() -> ExitCode {
 						name: "landcover".into(),
 						path: path.into(),
 						format: pipeline::SourceFormat::GeoPackage,
+					});
+				} else if let Some(path) = option.strip_prefix("commercial-areas=") {
+					extra.push(pipeline::ExtraSource {
+						name: "commercial_areas".into(),
+						path: path.into(),
+						format: pipeline::SourceFormat::GeoParquet,
 					});
 				} else if let Some(path) = option.strip_prefix("osm-land=") {
 					extra.push(pipeline::ExtraSource {

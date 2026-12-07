@@ -197,11 +197,39 @@ pub fn post_process(zoom: u8, features: Vec<TileFeature>, counts: &mut SnapCount
 		6 => 600.0 * tile_pixels,
 		_ => 400.0 * tile_pixels,
 	};
-	let features = filter_area(features, min_area);
+	let (commercial, other): (Vec<TileFeature>, Vec<TileFeature>) = features.into_iter().partition(|feature| {
+		feature
+			.attributes
+			.iter()
+			.any(|(key, val)| key == "kind" && *val == hrt_e::Value::String("commercial_area".into()))
+	});
+	let mut features = filter_area(other, min_area);
+	features.extend(commercial);
 	if zoom <= 6 {
 		return merge_nearby_polygons(features, 3.125, 3.125, 0.5, 0.5, counts);
 	}
 	features
+}
+
+/// Emits a precomputed commercial corridor / Area of Interest ground polygon (`kind = "commercial_area"`) across
+/// zooms 11 to 15 so corridors read before individual venue labels appear.
+pub fn process_commercial_area(input: &Input<'_>, layer: u32, features: &mut Vec<Emitted>, config: CollectorConfig) {
+	if !input.can_be_polygon() {
+		return;
+	}
+	let mut collector = Collector::new(input, config);
+	collector
+		.polygon(layer)
+		.set_id(feature_id(input.source))
+		.set_attr("kind", "commercial_area")
+		.set_attr("cluster_id", crate::parse::parse_int_or_null(input.tag("cluster_id")))
+		.set_attr("building_count", crate::parse::parse_int_or_null(input.tag("building_count")))
+		.set_attr("venue_count", crate::parse::parse_int_or_null(input.tag("venue_count")))
+		.set_attr("dominant_category", input.tag("dominant_category"))
+		.set_sort_key(2)
+		.set_zoom_range(11, 15)
+		.set_min_pixel_size(1.5);
+	features.extend(collector.finish());
 }
 
 #[cfg(test)]

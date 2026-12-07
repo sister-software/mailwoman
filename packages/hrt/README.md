@@ -57,6 +57,18 @@ doesn't record which one, so this comparison checks counts rather than bytes. On
 parts and 2,810 heights in both archives. `planet.v4` predates the fork's `height_src`, `district` and `class`
 attributes, so only the `hrt` tile has them.
 
+### Commercial areas and building coloration
+
+`hrt commercial-analyze <theme=buildings dir> <places parquet> <out-dir> [bounds=<west,south,east,north>]` links
+public-facing Overture `places` (dining, retail, and walk-in entertainment/services, excluding office, legal,
+financial, government, and parking POIs) to Overture `buildings` and `building_part` footprints. Contained points match
+the smallest enclosing footprint. Sidewalk-interpolated points within 12 m snap only when one footprint wins by at
+least 1.5 m, leaving equidistant matches unassigned. Clusters that meet the density threshold write softened ground
+polygons to `<out-dir>/commercial-areas.parquet` (read by `basemap-test ... layer=landuse,buildings commercial-areas=<path>`)
+and write graph-colored `commercial_tint` indices (`0..5`, separating touching roofs within 3.5 m) to
+`<out-dir>/theme=buildings/`. Overture Buildings and Base use ODbL terms and Places use source-specific terms, so each
+enriched building preserves its Overture `id` for provenance review.
+
 ### Compact building tiles
 
 `hrt building-tiles <theme=buildings dir> <out.pmtiles> [bounds=<west,south,east,north>] [osm=<file.osm.pbf>]` writes

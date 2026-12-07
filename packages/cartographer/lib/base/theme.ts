@@ -51,6 +51,10 @@ export const GuideMapPalette = {
 	 */
 	ground: "#efede8",
 	/**
+	 * Warm cream ground tint underlying clustered commercial corridors and retail areas.
+	 */
+	commercialGround: "#f7efdc",
+	/**
 	 * 河川・海: water.
 	 *
 	 * Rivers, lakes and the sea over the continental shelf share this color.
@@ -175,6 +179,11 @@ export const GuideMapPalette = {
 		"#f6f4f3",
 		"#f3f5f3",
 	],
+	/**
+	 * Harmonious warm fills for buildings and building parts inside clustered commercial areas,
+	 * assigned by adjacency graph coloring (`commercial_tint` 0 to 5) so touching roofs stay distinct.
+	 */
+	buildingCommercial: ["#eee2cf", "#e5d7c3", "#ddd3c8", "#ecd9cc", "#e8dfc9", "#d8dedc"],
 	/**
 	 * 建物の縁取り: building edges.
 	 */

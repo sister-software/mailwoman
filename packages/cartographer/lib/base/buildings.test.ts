@@ -42,9 +42,16 @@ test("buildingColor: every district index takes its own tint", () => {
 	})
 })
 
-test("buildingColor: a tagged facade color is mixed toward the base color and wins over the roof color", () => {
-	const facade = colorOf({ facade_color: "#ff0000", roof_color: "#0000ff", district: 3 })
+test("buildingColor: every commercial_tint index takes its own warm commercial fill", () => {
+	GuideMapPalette.buildingCommercial.forEach((tint, commercialTint) => {
+		expect(colorOf({ commercial_tint: commercialTint, district: 2 })).toBe(rgba(tint))
+	})
+})
+
+test("buildingColor: a tagged facade color is mixed toward the base color and wins over roof and commercial tints", () => {
+	const facade = colorOf({ facade_color: "#ff0000", roof_color: "#0000ff", commercial_tint: 1, district: 3 })
 	expect(facade).not.toBe(rgba("#ff0000"))
+	expect(facade).not.toBe(rgba(GuideMapPalette.buildingCommercial[1]!))
 	expect(facade).not.toBe(rgba(GuideMapPalette.buildingDistricts[3]!))
 	expect(colorOf({ roof_color: "#0000ff" })).not.toBe(colorOf({ facade_color: "#ff0000" }))
 })

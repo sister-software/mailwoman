@@ -106,11 +106,22 @@ function districtTint(): ExpressionSpecification {
 }
 
 /**
+ * The warm fill for a building's `commercial_tint` index (0 to 5), or its district tint when absent.
+ */
+function commercialTint(): ExpressionSpecification {
+	const [first, ...rest] = GuideMapPalette.buildingCommercial
+	const branches = rest.flatMap((tint, index) => [index + 1, tint])
+
+	return ["match", ["to-number", ["coalesce", ["get", "commercial_tint"], -1]], 0, first, ...branches, districtTint()]
+}
+
+/**
  * A building's extrusion color.
  *
  * The tagged facade color comes first, then the roof color.
- * A building with neither takes its district tint, and a tile built before districts
- * existed falls back to the base building color.
+ * Buildings inside a clustered commercial area take their graph-colored warm commercial tint.
+ *
+ * All others take their district tint or fall back to the base building color.
  */
 export const buildingColor: ExpressionSpecification = [
 	"case",
@@ -118,6 +129,8 @@ export const buildingColor: ExpressionSpecification = [
 	taggedColor("facade_color"),
 	["has", "roof_color"],
 	taggedColor("roof_color"),
+	["has", "commercial_tint"],
+	commercialTint(),
 	districtTint(),
 ]
 

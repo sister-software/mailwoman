@@ -116,8 +116,12 @@ impl Profile for BasemapProfile {
 		if let Some(layer) = self.layer_id(trees::LAYER_NAME).filter(|_| osm) {
 			trees::process_osm(&self.input(source), layer, &mut out, config);
 		}
-		if let Some(layer) = self.layer_id(landuse::LAYER_NAME).filter(|_| osm) {
-			landuse::process_osm(&self.input(source), layer, &mut out, config);
+		if let Some(layer) = self.layer_id(landuse::LAYER_NAME) {
+			match source.source {
+				"osm" => landuse::process_osm(&self.input(source), layer, &mut out, config),
+				"commercial_areas" => landuse::process_commercial_area(&self.input(source), layer, &mut out, config),
+				_ => {}
+			}
 		}
 		if let Some(layer) = self.layer_id(buildings::LAYER_NAME) {
 			match source.source {
