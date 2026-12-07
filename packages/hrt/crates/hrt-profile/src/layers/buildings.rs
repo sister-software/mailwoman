@@ -421,7 +421,11 @@ pub fn process_overture(
 		.set_attr_with_min_zoom("roof_shape", input.tag("roof_shape"), 15)
 		.set_attr_with_min_zoom("roof_height", number("roof_height"), 15)
 		.set_attr_with_min_zoom("commercial_tint", parse_int_or_null(input.tag("commercial_tint")), 13)
-		.set_attr_with_min_zoom("commercial_venues", parse_int_or_null(input.tag("commercial_venues")), 15)
+		.set_attr_with_min_zoom(
+			"commercial_venues",
+			parse_int_or_null(input.tag("commercial_venues")),
+			15,
+		)
 		.set_attr("sort_rank", 400)
 		.set_zoom_range(if part { 13 } else { 11 }, 15)
 		.set_min_pixel_size(0.0)

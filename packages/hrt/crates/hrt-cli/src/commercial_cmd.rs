@@ -117,7 +117,10 @@ pub fn run(
 				.or_else(|| tags.get("gers_id"))
 				.map(str::to_owned)
 				.unwrap_or_else(|| format!("v-{}", record.id)),
-			name: tags.get("name").or_else(|| tags.get("names.primary")).map(str::to_owned),
+			name: tags
+				.get("name")
+				.or_else(|| tags.get("names.primary"))
+				.map(str::to_owned),
 			category: category.unwrap_or("").to_owned(),
 			kind: class.kind,
 			is_mall_anchor: class.is_mall_anchor,

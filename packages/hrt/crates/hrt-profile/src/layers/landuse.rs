@@ -223,7 +223,10 @@ pub fn process_commercial_area(input: &Input<'_>, layer: u32, features: &mut Vec
 		.set_id(feature_id(input.source))
 		.set_attr("kind", "commercial_area")
 		.set_attr("cluster_id", crate::parse::parse_int_or_null(input.tag("cluster_id")))
-		.set_attr("building_count", crate::parse::parse_int_or_null(input.tag("building_count")))
+		.set_attr(
+			"building_count",
+			crate::parse::parse_int_or_null(input.tag("building_count")),
+		)
 		.set_attr("venue_count", crate::parse::parse_int_or_null(input.tag("venue_count")))
 		.set_attr("dominant_category", input.tag("dominant_category"))
 		.set_sort_key(2)

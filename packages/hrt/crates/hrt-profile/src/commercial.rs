@@ -204,7 +204,9 @@ pub fn classify_commercial_venue(
 	let cat = raw.to_ascii_lowercase();
 
 	// Reject explicit non-walk-in office/utility categories first unless it is clearly a storefront shop/restaurant.
-	if EXCLUDED_CATEGORY_TOKENS.iter().any(|tok| cat == *tok || cat.contains(tok))
+	if EXCLUDED_CATEGORY_TOKENS
+		.iter()
+		.any(|tok| cat == *tok || cat.contains(tok))
 		&& !cat.ends_with("_store")
 		&& !cat.ends_with("_shop")
 		&& !cat.contains("restaurant")
@@ -557,7 +559,8 @@ pub fn analyze_commercial_areas(
 		qualifying_venues: venues.len(),
 		..CommercialReport::default()
 	};
-	let mut enrichments: Vec<BuildingEnrichment> = (0..buildings.len()).map(|_| BuildingEnrichment::default()).collect();
+	let mut enrichments: Vec<BuildingEnrichment> =
+		(0..buildings.len()).map(|_| BuildingEnrichment::default()).collect();
 	if buildings.is_empty() || venues.is_empty() {
 		return CommercialAnalysis {
 			areas: Vec::new(),
@@ -799,8 +802,12 @@ pub fn analyze_commercial_areas(
 
 		for &j in &candidates_seen {
 			let pb_j = &projected[j];
-			let dx = (pb_i.bbox_m[0] - pb_j.bbox_m[2]).max(pb_j.bbox_m[0] - pb_i.bbox_m[2]).max(0.0);
-			let dy = (pb_i.bbox_m[1] - pb_j.bbox_m[3]).max(pb_j.bbox_m[1] - pb_i.bbox_m[3]).max(0.0);
+			let dx = (pb_i.bbox_m[0] - pb_j.bbox_m[2])
+				.max(pb_j.bbox_m[0] - pb_i.bbox_m[2])
+				.max(0.0);
+			let dy = (pb_i.bbox_m[1] - pb_j.bbox_m[3])
+				.max(pb_j.bbox_m[1] - pb_i.bbox_m[3])
+				.max(0.0);
 			if dx * dx + dy * dy > config.cluster_distance_meters * config.cluster_distance_meters {
 				continue;
 			}
@@ -936,7 +943,9 @@ pub fn analyze_commercial_areas(
 			unioned
 		};
 		let simplified = if config.simplify_meters > 0.0 {
-			closed.topology_preserve_simplify(config.simplify_meters).unwrap_or(closed)
+			closed
+				.topology_preserve_simplify(config.simplify_meters)
+				.unwrap_or(closed)
 		} else {
 			closed
 		};
@@ -1020,8 +1029,12 @@ pub fn analyze_commercial_areas(
 				continue;
 			}
 			let pb_j = &projected[j];
-			let dx = (pb_i.bbox_m[0] - pb_j.bbox_m[2]).max(pb_j.bbox_m[0] - pb_i.bbox_m[2]).max(0.0);
-			let dy = (pb_i.bbox_m[1] - pb_j.bbox_m[3]).max(pb_j.bbox_m[1] - pb_i.bbox_m[3]).max(0.0);
+			let dx = (pb_i.bbox_m[0] - pb_j.bbox_m[2])
+				.max(pb_j.bbox_m[0] - pb_i.bbox_m[2])
+				.max(0.0);
+			let dy = (pb_i.bbox_m[1] - pb_j.bbox_m[3])
+				.max(pb_j.bbox_m[1] - pb_i.bbox_m[3])
+				.max(0.0);
 			if dx * dx + dy * dy > config.adjacency_meters * config.adjacency_meters {
 				continue;
 			}
@@ -1378,9 +1391,11 @@ mod tests {
 			classify_commercial_venue(Some("clothing_store"), None, Some(0.9), 0.5).map(|v| v.kind),
 			Some(CommercialVenueKind::Retail)
 		);
-		assert!(classify_commercial_venue(Some("shopping_mall"), None, Some(0.96), 0.5)
-			.unwrap()
-			.is_mall_anchor);
+		assert!(
+			classify_commercial_venue(Some("shopping_mall"), None, Some(0.96), 0.5)
+				.unwrap()
+				.is_mall_anchor
+		);
 		assert_eq!(
 			classify_commercial_venue(Some("legal_service"), None, Some(0.99), 0.5),
 			None
@@ -1427,7 +1442,10 @@ mod tests {
 		// Every storefront has a tint and no touching pair shares the same tint.
 		for i in 0..3 {
 			assert!(result.enrichments[i].commercial_tint.is_some());
-			assert_ne!(result.enrichments[i].commercial_tint, result.enrichments[i + 1].commercial_tint);
+			assert_ne!(
+				result.enrichments[i].commercial_tint,
+				result.enrichments[i + 1].commercial_tint
+			);
 		}
 		// Isolated office tower with 1 cafe stays unclustered.
 		assert_eq!(result.enrichments[4].cluster_id, None);
@@ -1441,7 +1459,13 @@ mod tests {
 			venue("m0", "shopping_mall", CommercialVenueKind::Retail, -74.0154, 40.7130),
 			venue("m1", "clothing_store", CommercialVenueKind::Retail, -74.0155, 40.7132),
 			venue("m2", "brewery", CommercialVenueKind::Dining, -74.0156, 40.7128),
-			venue("m3", "hair_salon", CommercialVenueKind::Entertainment, -74.0152, 40.7134),
+			venue(
+				"m3",
+				"hair_salon",
+				CommercialVenueKind::Entertainment,
+				-74.0152,
+				40.7134,
+			),
 			venue("m4", "bakery", CommercialVenueKind::Dining, -74.0153, 40.7131),
 		];
 		let result = analyze_commercial_areas(&buildings, &venues, &CommercialConfig::default());
