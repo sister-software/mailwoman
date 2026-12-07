@@ -1270,4 +1270,43 @@ describe("foreign-script ranking and containment through buildCandidateTable + f
 		expect(qualified[0]!.nameRole).toBe("foreign-script")
 		expect(qualified[0]!.exactMatch).toBe(true)
 	})
+
+	test("countriesForName returns distinct ISO alpha-2 country codes without population truncation", async () => {
+		const adminPath = scratch.path("admin-countries-for-name.db")
+		const outPath = scratch.path("candidate-countries-for-name.db")
+
+		using db = new DatabaseClient<WOFDatabase>(adminPath)
+
+		db.exec(`
+			CREATE TABLE spr (
+				id INTEGER PRIMARY KEY, parent_id INTEGER, name TEXT, placetype TEXT, country TEXT,
+				latitude REAL, longitude REAL, min_latitude REAL, min_longitude REAL, max_latitude REAL, max_longitude REAL,
+				is_current INTEGER, is_deprecated INTEGER, is_ceased INTEGER, is_superseded INTEGER, is_superseding INTEGER,
+				lastmodified INTEGER
+			);
+			CREATE TABLE place_population (id INTEGER PRIMARY KEY, population INTEGER);
+			CREATE TABLE place_search (wof_id INTEGER PRIMARY KEY, alt_names TEXT);
+			CREATE TABLE place_abbr (id INTEGER, abbr TEXT);
+			CREATE TABLE ancestors (id INTEGER, ancestor_id INTEGER, ancestor_placetype TEXT);
+			CREATE TABLE names (id INTEGER, name TEXT, language TEXT, privateuse TEXT, official INTEGER);
+
+			INSERT INTO spr VALUES (1, 0, 'Miramar', 'locality', 'US', 25.97, -80.33, 25.95, -80.40, 26.00, -80.20, 1, 0, 0, 0, 0, 0);
+			INSERT INTO spr VALUES (2, 0, 'Miramar', 'locality', 'MX', 22.28, -97.86, 22.25, -97.90, 22.30, -97.80, 1, 0, 0, 0, 0, 0);
+			INSERT INTO spr VALUES (3, 0, 'Miramar', 'locality', 'NZ', -41.31, 174.82, -41.33, 174.80, -41.29, 174.84, 1, 0, 0, 0, 0, 0);
+			INSERT INTO spr VALUES (4, 0, 'Miramar', 'locality', 'XX', 0.0, 0.0, -0.1, -0.1, 0.1, 0.1, 1, 0, 0, 0, 0, 0);
+
+			INSERT INTO place_population VALUES (1, 134721);
+			INSERT INTO place_population VALUES (2, 118614);
+		`)
+
+		await buildCandidateTable({ input: adminPath, output: outPath })
+
+		using lk = new WOFCandidateTableLookup({ databasePath: outPath })
+
+		expect(lk.countriesForName("Miramar").toSorted()).toEqual(["MX", "NZ", "US"])
+		expect(lk.countriesForName("  miramar  ").toSorted()).toEqual(["MX", "NZ", "US"])
+		expect(lk.countriesForName("Miramar im Tal").toSorted()).toEqual(["MX", "NZ", "US"])
+		expect(lk.countriesForName("Nowhereville")).toEqual([])
+		expect(lk.countriesForName("   ")).toEqual([])
+	})
 })

@@ -257,6 +257,11 @@ export interface ResolverBackend {
 	 */
 	place?(id: number): ResolvedPlace | null
 	/**
+	 * Optional lookup returning distinct ISO 3166-1 alpha-2 country codes that hold a place
+	 * whose normalized name matches `text`, without population-ordered truncation.
+	 */
+	countriesForName?(text: string): string[]
+	/**
 	 * Optional artifact coverage facts.
 	 */
 	artifactCoverage?: GazetteerArtifactCoverage | null
@@ -833,6 +838,10 @@ export interface Resolver {
 	 * Optional direct place lookup passthrough.
 	 */
 	findPlace?: ResolverBackend["findPlace"]
+	/**
+	 * Optional distinct-country name lookup passthrough.
+	 */
+	countriesForName?: ResolverBackend["countriesForName"]
 	/**
 	 * Optional artifact coverage facts passthrough.
 	 */

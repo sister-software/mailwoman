@@ -900,11 +900,10 @@ async function geocodeAddressOnce(
 
 	// Wrap trace sink so records can also be attached to the final result.
 	const trace = traceCollector(deps.resolveTraceSink)
-	const traceSink = trace.traceSink
 
 	const opts: ResolveOpts = {
 		includeAncestors: true,
-		...(traceSink ? { traceSink } : {}),
+		...(trace.traceSink ? { traceSink: trace.traceSink } : {}),
 		...(switches.diagnoseUnreachable ? { diagnoseUnreachable: true } : {}),
 	}
 
@@ -1073,6 +1072,7 @@ async function geocodeAddressOnce(
 							),
 					}
 				: {}),
+			...(deps.databases ? { regionDatabases: deps.databases } : {}),
 			...(deps.nationalDatabases ? { nationalDatabases: deps.nationalDatabases } : {}),
 			...(deps.osmDatabases ? { osmDatabases: deps.osmDatabases } : {}),
 		}),
