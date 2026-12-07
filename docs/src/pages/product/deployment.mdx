@@ -7,7 +7,7 @@ description: Run Mailwoman in an application, browser, or shared HTTP service.
 
 | Runtime                                        | Setup                                                                                                                                                              |
 | ---------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| [Node.js application](/docs/reference/library) | Install `mailwoman` to parse in the caller's process. The English parser needs no geographic database; coordinate lookups need a resolver and suitable local data. |
+| [Node.js application](/docs/reference/library) | Install `mailwoman` to parse in the caller's process. The English parser needs no geographic database. Coordinate lookups need a resolver and suitable local data. |
 | [Browser](/docs/guides/parse-in-browser)       | Serve the model, supporting files, and WebAssembly runtime from your origin. The parser runs in the tab. Only the build needs Node.js.                             |
 | [HTTP service](/docs/tutorials/run-a-server)   | Install a valid candidate or Who's On First database before starting `mailwoman serve`. The native server requires one even for parse requests.                    |
 | Container                                      | Provide a compatible runtime and mount a readable database. Test the image on the target platform before sizing the host.                                          |
@@ -19,4 +19,4 @@ The [runtime reference](/docs/reference/packages-and-runtime) lists supported No
 
 ## Check an installation
 
-Run `mailwoman data status` and `mailwoman doctor --verbose` in the serving environment. Test a request against the [HTTP schema](/docs/reference/http) and measure latency and memory there. The operator controls access and retention; [source terms](/product/data-and-licensing) still apply to the installed data.
+Run `mailwoman data status` and `mailwoman doctor --verbose` in the serving environment. Test a request against the [HTTP schema](/docs/reference/http) and measure latency and memory there. The operator controls access and retention. [Source terms](/product/data-and-licensing) still apply to the installed data.

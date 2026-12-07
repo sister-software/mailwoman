@@ -15,4 +15,4 @@ On mail to some public offices and large businesses, `CEDEX` follows the town. I
 
 The French standard NF Z 10-011 allows up to six domestic address lines. A `lieu-dit` (named rural place) or `BP` (boîte postale) can go between the street and the postcode line. Write the commune in capitals on the last line.
 
-Street types such as `Rue`, `Avenue`, `Allée`, `Place` and `Impasse` precede the name. The first two postcode digits can identify the department; an overseas department can use three, as in `974`. The Base Adresse Nationale (BAN) publishes French address coordinates.
+Street types such as `Rue`, `Avenue`, `Allée`, `Place` and `Impasse` precede the name. The first two postcode digits can identify the department. An overseas department can use three, as in `974`. The Base Adresse Nationale (BAN) publishes French address coordinates.

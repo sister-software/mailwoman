@@ -17,4 +17,4 @@ For example, `1-3-2 Kasumigaseki, Chiyoda-ku, Tokyo 100-0013` puts the block and
 
 Tokyo’s 23 special wards and the wards of designated cities appear between the larger administrative area and the neighborhood. In Kyoto, an address can also describe a position relative to a street intersection: `上る` and `下る` indicate north and south, while `東入` and `西入` indicate east and west.
 
-National open registers record administrative areas and block boundaries; Who’s On First also records place names and their relationships.
+National open registers record administrative areas and block boundaries. Who’s On First also records place names and their relationships.

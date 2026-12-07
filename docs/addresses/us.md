@@ -7,7 +7,7 @@ relatedResearch:
 
 ## Street directions, apartments and ZIP Codes
 
-Keep direction letters such as `NW` with the street name: dropping the quadrant can send mail to a different block. `APT` identifies an apartment and `STE` a suite; include the number after it.
+Keep direction letters such as `NW` with the street name: dropping the quadrant can send mail to a different block. `APT` identifies an apartment and `STE` a suite. Include the number after it.
 
 A ZIP Code has five digits. ZIP+4 adds a hyphen and four more digits. A PO box address normally uses the box number in place of the street, although some post offices also offer street addressing for boxes.
 

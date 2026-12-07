@@ -12,4 +12,4 @@ Keep the neighborhood (`bairro`) below the street. It can distinguish streets wi
 
 `Rua`, `Avenida`, `Travessa`, `Alameda` and `Praça` come before the street name. A comma can separate the street name and number, as in `Avenida Paulista, 1578`. In `São Paulo - SP`, the city comes before its state abbreviation.
 
-`01310-200` and `01310200` have the same eight digits; keep the leading zero. In major cities, a CEP can identify a street or part of one. Brazil’s IBGE publishes census address records in CNEFE.
+`01310-200` and `01310200` have the same eight digits. Keep the leading zero. In major cities, a CEP can identify a street or part of one. Brazil’s IBGE publishes census address records in CNEFE.
