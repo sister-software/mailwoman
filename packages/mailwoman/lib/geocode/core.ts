@@ -59,7 +59,6 @@ import { buildVenueStreetHypothesis, shouldAdoptVenueStreetHypothesis } from "#g
 import { coarserAnswerMarker, declaredAmbiguityMarker } from "#geocode/intent/markers"
 import { thingQueryRefusalMarkers } from "#geocode/intent/refusal"
 import { type RegionDatabaseResolver, regionSubdivisionOfTree } from "#geocode/layers/regions"
-import { isOSMFirstOrder } from "#geocode/options/source-order"
 import { type GeocodeSwitches, geocodeSwitches } from "#geocode/options/switches"
 import { parsePriorOptions } from "#geocode/parse-priors"
 import { extractGeocodeResult } from "#geocode/result"
@@ -68,6 +67,7 @@ import { attachCorroboration, configureTierSources } from "#geocode/result/corro
 import { traceCollector } from "#geocode/result/derivation"
 import { applyEntityTiers, nameDroppingRescoreToWithdraw, repickLocalityByVenue } from "#geocode/result/fork-entity"
 import { isAmbiguousPOIName } from "#geocode/result/fork-entity/answer"
+import { applyTrailingLocalityVenueRescue, buildHasStreetNear } from "#geocode/result/fork-entity/match-helpers"
 import { applyOutcomeResult, outcomeHeadOrderOf, resolveOutcomeFor } from "#geocode/result/outcome"
 import { applyPlusCodeOverride } from "#geocode/result/plus-code-override"
 import { resolveDirectPointQuery } from "#geocode/result/point-query"
@@ -656,7 +656,7 @@ async function geocodeAddressWithArbitration(
 		context
 	)
 
-	if (shouldAdoptVenueStreetHypothesis(hypothesis.kind, candidate)) {
+	if (shouldAdoptVenueStreetHypothesis(hypothesis.kind, candidate, first)) {
 		for (const record of altTrace) {
 			resolveTraceSink?.(record)
 		}
@@ -1117,20 +1117,7 @@ async function geocodeAddressOnce(
 		].filter((marker) => marker !== null)
 	)
 
-	const hasStreetNear =
-		deps.nationalDatabases || deps.osmDatabases
-			? ({ street, lat, lon, country }: { street: string; lat: number; lon: number; country: string }) => {
-					const slug = country.toLowerCase()
-					const first = isOSMFirstOrder(switches.sourceOrder) ? deps.osmDatabases : deps.nationalDatabases
-					const second = isOSMFirstOrder(switches.sourceOrder) ? deps.nationalDatabases : deps.osmDatabases
-
-					if (first?.(slug).addressPoints?.hasStreetNear?.({ street, lat, lon })) {
-						return true
-					}
-
-					return second?.(slug).addressPoints?.hasStreetNear?.({ street, lat, lon }) ?? false
-				}
-			: undefined
+	const hasStreetNear = buildHasStreetNear(deps, switches.sourceOrder)
 
 	// Apply entity tiers (declared-fork rescue and the venue tier).
 	applyEntityTiers(result, markers, parseInput, resolved.roots, {
@@ -1142,6 +1129,8 @@ async function geocodeAddressOnce(
 		...(hasStreetNear ? { hasStreetNear } : {}),
 		kind: verdict.kind,
 	})
+
+	await applyTrailingLocalityVenueRescue(result, parseInput, resolved.roots, deps, switches.sourceOrder)
 
 	if (corroborations?.size) {
 		attachCorroboration(result, corroborations)

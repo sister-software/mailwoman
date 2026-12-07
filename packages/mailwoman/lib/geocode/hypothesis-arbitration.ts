@@ -15,12 +15,15 @@
 import { US_STREET_SUFFIX_LOOKUP } from "@mailwoman/codex/us"
 import { type AddressNode, type AddressTree, walkNodes } from "@mailwoman/core/decoder"
 import type { GeocodeResult } from "@mailwoman/core/geocode"
+import { normalizeLocalityForKey } from "@mailwoman/resolver-wof-sqlite/labels/street"
 
 /**
- * A competing `(house_number, street)` or `(venue)` tree hypothesis to verify against the atlas.
+ * A competing tree hypothesis to verify against the atlas.
+ *
+ * Covers `(house_number, street)`, `(venue)`, and comma-split `(locality, street)` readings.
  */
 export interface VenueStreetHypothesis {
-	kind: "venue_to_street" | "street_to_venue"
+	kind: "venue_to_street" | "street_to_venue" | "comma_street_split"
 	tree: AddressTree
 }
 
@@ -274,6 +277,13 @@ export function buildVenueStreetHypothesis(
 		}
 	}
 
+	// Direction D: split a single-comma `street` span into `(locality, street)` on street misses.
+	if (street && (!firstResult.resolution_tier || !STREET_RESOLVED_TIERS.has(firstResult.resolution_tier))) {
+		const commaSplit = tryCommaStreetSplit(tree, nodes, street)
+
+		if (commaSplit) return commaSplit
+	}
+
 	// Direction B: `(house_number, street)` or numbered street phrase → `(venue)`
 	// when every street tier missed.
 	// Unnumbered streets (`Abbey Road`, `Clarach Bay Holiday Village`) stay streets
@@ -346,19 +356,89 @@ export function buildVenueStreetHypothesis(
 	return null
 }
 
+function tryCommaStreetSplit(
+	tree: AddressTree,
+	nodes: readonly AddressNode[],
+	street: AddressNode
+): VenueStreetHypothesis | null {
+	const commaIndex = street.value.indexOf(",")
+
+	if (commaIndex <= 0) return null
+
+	const leftRaw = street.value.slice(0, commaIndex)
+	const rightRaw = street.value.slice(commaIndex + 1)
+	const left = leftRaw.trim()
+	const right = rightRaw.trim()
+
+	if (!left || !right || right.includes(",")) return null
+
+	const existingLocality = nodes.find((n) => n.tag === "locality" && n.value.trim())
+	const leftLeading = leftRaw.length - leftRaw.trimStart().length
+	const rightLeading = rightRaw.length - rightRaw.trimStart().length
+	const cloned: AddressTree = { ...tree, roots: tree.roots.map(cloneNode) }
+
+	const clonedStreet = [...walkNodes(cloned.roots)].find(
+		(n) => n.tag === "street" && n.start === street.start && n.end === street.end
+	)
+
+	if (!clonedStreet) return null
+
+	if (!existingLocality) {
+		const localityNode: AddressNode = {
+			tag: "locality",
+			value: left,
+			start: street.start + leftLeading,
+			end: street.start + leftLeading + left.length,
+			confidence: clonedStreet.confidence,
+			children: [],
+		}
+
+		const streetNode: AddressNode = {
+			...clonedStreet,
+			value: right,
+			start: street.start + commaIndex + 1 + rightLeading,
+			end: street.end,
+		}
+
+		if (replaceNodeInList(cloned.roots, clonedStreet, [localityNode, streetNode])) {
+			return { kind: "comma_street_split", tree: cloned }
+		}
+
+		return null
+	}
+
+	if (normalizeLocalityForKey(existingLocality.value) === normalizeLocalityForKey(left)) {
+		clonedStreet.value = right
+		clonedStreet.start = street.start + commaIndex + 1 + rightLeading
+
+		return { kind: "comma_street_split", tree: cloned }
+	}
+
+	return null
+}
+
 /**
  * Decides whether the atlas-verified alternate hypothesis replaces the primary geocode result.
  *
  * `venue_to_street` requires an exact `address_point` rooftop hit.
  * `street_to_venue` requires a located `venue` tier hit from `poi.db` or `landmarks.db`.
+ *
+ * `comma_street_split` adopts a located result on an empty primary pass or any street-tier hit.
  */
 export function shouldAdoptVenueStreetHypothesis(
 	kind: VenueStreetHypothesis["kind"],
-	candidate: Pick<GeocodeResult, "resolution_tier" | "lat">
+	candidate: Pick<GeocodeResult, "resolution_tier" | "lat">,
+	firstResult?: Pick<GeocodeResult, "resolution_tier" | "lat">
 ): boolean {
 	if (candidate.lat == null) return false
 
 	if (kind === "venue_to_street") return candidate.resolution_tier === "address_point"
+
+	if (kind === "comma_street_split") {
+		if (firstResult?.lat == null) return true
+
+		return candidate.resolution_tier != null && STREET_RESOLVED_TIERS.has(candidate.resolution_tier)
+	}
 
 	return candidate.resolution_tier === "venue"
 }

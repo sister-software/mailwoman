@@ -48,6 +48,7 @@ import { repairPostcodeContradiction } from "#geocode/rewrites/postcode-repair"
 import { repairStrandedAffix } from "#geocode/rewrites/stranded-affix-repair"
 import { recognizeUSRegions } from "#geocode/rewrites/us/region-recognition"
 import { type CountryScopeDecision, type CountryScopeEvidence, decideCountryScope } from "#geocode/scope/inferred"
+import { corroborateLocalityByStreet } from "#geocode/scope/street-locality"
 import { postcodeCountryScopeOf, resolvedCountryOf, treePostcodeValue } from "#geocode/tree-reads"
 
 /**
@@ -819,6 +820,28 @@ export function rooftopResolveStage(
 
 					resolved = await runStage(resolveStage, tree, context)
 					second = { country: corroborated.country, source: scoped?.source ?? "national", changed }
+				}
+			}
+
+			// Probe same-name localities and displaced regional address-point keys when a street
+			// address without a postcode still fell back to the admin tier or missed.
+			if (!hasResolvedAddressPoint(resolved)) {
+				const corroborated = await corroborateLocalityByStreet({
+					tree,
+					resolved,
+					opts,
+					resolver,
+					rooftopFor,
+					regionAddressPoints,
+					regionCountry,
+				})
+
+				if (corroborated) {
+					second = {
+						country: corroborated.country,
+						source: (corroborated.source as AddressPointSource | null) ?? second?.source ?? null,
+						changed: ["address-points"],
+					}
 				}
 			}
 

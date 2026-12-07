@@ -526,6 +526,14 @@ interface StreetCentroidTreeScope {
 	anchorExtent: LatLonBounds | null
 }
 
+function collectUnresolvedSubregions(roots: readonly AddressNode[], thoroughfares: string[], cap: number): void {
+	for (const n of walkNodes(roots)) {
+		if (n.tag === "subregion" && n.lat == null && n.value.trim()) {
+			pushCandidate(thoroughfares, n.value.trim(), cap)
+		}
+	}
+}
+
 function collectStreetCentroidScope(roots: readonly AddressNode[]): StreetCentroidTreeScope {
 	let streetNode: AddressNode | null = null
 	let postcode: string | null = null
@@ -695,6 +703,9 @@ export function applyStreetCentroid(
 
 	if (streetNode) {
 		pushCandidate(thoroughfares, assembleStreetValue(streetNode), CAP)
+	} else {
+		// An unresolved subregion beside a resolved locality can hold a street name.
+		collectUnresolvedSubregions(roots, thoroughfares, CAP)
 	}
 
 	for (const v of adminValues) {
@@ -812,6 +823,18 @@ export function applyStreetCentroid(
 }
 
 /**
+ * Returns the base city name for a numbered urban district such as `Praha 5` or `Paris 15`.
+ * Returns `null` when the locality isn't a numbered district.
+ */
+function numberedDistrictBase(locality: string | null | undefined): string | null {
+	if (!locality) return null
+
+	const match = /^([\p{L}][\p{L}\s'-]{1,})\s+\d{1,2}$/u.exec(locality.trim())
+
+	return match?.[1]?.trim() || null
+}
+
+/**
  * Stamps a parsed street node with the street-tier centroid aggregated from `lookup.findStreetCentroid`
  * when exact address-point lookup, interpolation, and dedicated street-centroid tables all missed.
  *
@@ -863,6 +886,18 @@ export async function applyAddressPointStreetCentroid(roots: AddressNode[], look
 		...(locality ? { locality } : {}),
 		...(placeIDs.length ? { placeIDs } : {}),
 	})
+
+	if (!hit && locality) {
+		const baseCity = numberedDistrictBase(locality)
+
+		if (baseCity) {
+			hit = await lookup.findStreetCentroid({
+				street,
+				...(postcode ? { postcode } : {}),
+				locality: baseCity,
+			})
+		}
+	}
 
 	let streetTranscription: TranscriptionCandidate | null = null
 

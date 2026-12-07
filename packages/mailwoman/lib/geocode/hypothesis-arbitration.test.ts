@@ -196,6 +196,47 @@ describe("buildVenueStreetHypothesis", () => {
 		expect(hyp?.kind).toBe("street_to_venue")
 		expect(hyp?.tree.roots.map((r) => `${r.tag}:${r.value}`)).toEqual(["venue:2 Veneti"])
 	})
+
+	it("splits a comma-joined street span into locality and street when locality is absent", () => {
+		const tree: AddressTree = {
+			raw: "Olomouc, Libušina 96/11",
+			roots: [node("street", "Olomouc, Libušina", 0), node("house_number", "96/11", 18)],
+		}
+
+		const hyp = buildVenueStreetHypothesis(tree, { resolution_tier: "admin", lat: null })
+
+		expect(hyp?.kind).toBe("comma_street_split")
+
+		expect(hyp?.tree.roots.map((r) => `${r.tag}:${r.value}`)).toEqual([
+			"locality:Olomouc",
+			"street:Libušina",
+			"house_number:96/11",
+		])
+	})
+
+	it("strips a duplicated locality prefix from a comma-joined street span", () => {
+		const tree: AddressTree = {
+			raw: "Kostelec, Popov 4",
+			roots: [node("locality", "Kostelec", 0), node("street", "Kostelec, Popov", 0), node("house_number", "4", 16)],
+		}
+
+		const hyp = buildVenueStreetHypothesis(tree, { resolution_tier: "admin", lat: 49.36 })
+
+		expect(hyp?.kind).toBe("comma_street_split")
+
+		expect(hyp?.tree.roots.map((r) => `${r.tag}:${r.value}`)).toEqual([
+			"locality:Kostelec",
+			"street:Popov",
+			"house_number:4",
+		])
+	})
+
+	it("ignores multi-comma unparsed street blobs", () => {
+		const raw = "Carroll Township Municipal Building, 130Baird Street, Monongahela, PA 15063"
+		const tree: AddressTree = { raw, roots: [node("street", raw, 0)] }
+
+		expect(buildVenueStreetHypothesis(tree, { resolution_tier: "admin", lat: 40.2 })).toBeNull()
+	})
 })
 
 describe("shouldAdoptVenueStreetHypothesis", () => {
@@ -216,5 +257,31 @@ describe("shouldAdoptVenueStreetHypothesis", () => {
 		expect(shouldAdoptVenueStreetHypothesis("street_to_venue", { resolution_tier: "venue", lat: 51.52 })).toBe(true)
 		expect(shouldAdoptVenueStreetHypothesis("street_to_venue", { resolution_tier: "admin", lat: 51.52 })).toBe(false)
 		expect(shouldAdoptVenueStreetHypothesis("street_to_venue", { resolution_tier: "venue", lat: null })).toBe(false)
+	})
+
+	it("adopts comma_street_split on any located result when the primary pass was empty, or on a street tier", () => {
+		expect(
+			shouldAdoptVenueStreetHypothesis(
+				"comma_street_split",
+				{ resolution_tier: "admin", lat: 49.6 },
+				{ resolution_tier: "admin", lat: null }
+			)
+		).toBe(true)
+
+		expect(
+			shouldAdoptVenueStreetHypothesis(
+				"comma_street_split",
+				{ resolution_tier: "address_point", lat: 49.6 },
+				{ resolution_tier: "admin", lat: 49.3 }
+			)
+		).toBe(true)
+
+		expect(
+			shouldAdoptVenueStreetHypothesis(
+				"comma_street_split",
+				{ resolution_tier: "admin", lat: 49.6 },
+				{ resolution_tier: "admin", lat: 49.3 }
+			)
+		).toBe(false)
 	})
 })

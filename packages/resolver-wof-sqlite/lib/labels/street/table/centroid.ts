@@ -120,6 +120,24 @@ function readStreetTableManifest(db: DatabaseClient<StreetTableDatabase>): { sou
 }
 
 /**
+ * Returns German `ß` spelling variants (`strasse` → `straße`, `str.`/`str` → `straße`).
+ *
+ * Runs when a primary `streets.db` lookup misses because `street_name.name_key` preserves `ß`.
+ */
+function streetKeyFallbacks(street: string): string[] {
+	const trimmed = street.trim()
+	const out: string[] = []
+
+	if (/strasse$/iu.test(trimmed)) {
+		out.push(trimmed.replace(/strasse$/iu, "straße"))
+	} else if (/(?:\p{L}|\s)str\.?$/iu.test(trimmed)) {
+		out.push(trimmed.replace(/str\.?$/iu, "straße"))
+	}
+
+	return out
+}
+
+/**
  * Adapts a sealed `streets.db` (`street`, `street_name`, `street_place`, `street_crossing`,
  * `street_crossing_place`) to `StreetCentroidLookup`.
  *
@@ -155,12 +173,35 @@ export class StreetTableCentroidLookup implements StreetCentroidLookup, Disposab
 	}): StreetCentroidHit | null {
 		if (!this.#hasTables) return null
 
-		const key = String(normalizeStreetForKey(query.street))
+		const primary = this.#findExact(query.street, query)
+
+		if (primary) return primary
+
+		for (const variant of streetKeyFallbacks(query.street)) {
+			const hit = this.#findExact(variant, query)
+
+			if (hit) return hit
+		}
+
+		return null
+	}
+
+	#findExact(
+		street: string,
+		query: {
+			postcode?: string
+			locality?: string
+			places?: readonly number[]
+			near?: { lat: number; lon: number }
+			extent?: { minLat: number; maxLat: number; minLon: number; maxLon: number } | null
+		}
+	): StreetCentroidHit | null {
+		const key = String(normalizeStreetForKey(street))
 
 		if (!key) return null
 
 		if (query.places?.length && hasTable(this.#db, "street_place")) {
-			const [sql, params] = streetsInPlacesStatement(query.street, query.places)
+			const [sql, params] = streetsInPlacesStatement(street, query.places)
 			const rows = allRows<StreetPlaceRow>(this.#db.prepare(sql), ...params)
 
 			if (rows.length) {
@@ -197,7 +238,7 @@ export class StreetTableCentroidLookup implements StreetCentroidLookup, Disposab
 		}
 
 		if (query.near) {
-			const [sql, params] = streetsNearStatement(query.street, {
+			const [sql, params] = streetsNearStatement(street, {
 				lat: query.near.lat,
 				lon: query.near.lon,
 				radiusM: NEAR_SEARCH_RADIUS_M,
