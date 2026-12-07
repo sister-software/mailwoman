@@ -390,6 +390,12 @@ pub struct BuildingEnrichment {
 	pub venue_count: i32,
 	pub commercial_score: f64,
 	pub dominant_category: Option<&'static str>,
+	/// True when a `building_part` lies wholly inside a taller or identical sibling part of the same `building_id`
+	/// and would only cause coplanar wall Z-fighting if emitted.
+	pub suppressed: bool,
+	/// Lifted `min_height` when an upper setback or rooftop penthouse sits inside a wider sibling podium whose
+	/// `min_height` covers its base, removing interior wall overlap without changing the exterior silhouette.
+	pub resolved_min_height: Option<f64>,
 }
 
 /// Provenance and quality summary for a clustering run.
@@ -615,7 +621,10 @@ pub fn analyze_commercial_areas(
 			}
 			rings_m.push(r);
 		}
-		let area_m2 = rings_m.first().map_or(0.0, |r| ring_area_m2(r));
+		let area_m2 = rings_m.first().map_or(0.0, |ext| {
+			let holes: f64 = rings_m.iter().skip(1).map(|h| ring_area_m2(h)).sum();
+			(ring_area_m2(ext) - holes).max(0.0)
+		});
 		let ext = geo_types::LineString::from(
 			rings_m
 				.first()
@@ -650,6 +659,153 @@ pub fn analyze_commercial_areas(
 			geo_poly,
 			geos_poly,
 		});
+	}
+
+	// Stage 0: Remove strictly enclosed duplicate `building_part`s (such as 7 WTC's 224 m / 225 m twin) and lift
+	// unlifted upper setbacks/penthouses whose base lies inside a wider sibling podium of the same `building_id`.
+	let effective_span = |idx: usize, enrichments: &[BuildingEnrichment]| -> (f64, f64) {
+		let b = &buildings[idx];
+		let mh = enrichments[idx].resolved_min_height.or(b.min_height).unwrap_or(0.0);
+		let h = b
+			.height
+			.or_else(|| b.num_floors.map(|f| f64::from(f.max(1)) * 3.0 + 2.0))
+			.unwrap_or(mh + 10.0);
+		(mh, h)
+	};
+	let mut all_parts_by_parent: HashMap<&str, Vec<usize>> = HashMap::new();
+	for (idx, b) in buildings.iter().enumerate() {
+		if b.is_part {
+			if let Some(parent_id) = b.building_id.as_deref() {
+				all_parts_by_parent.entry(parent_id).or_default().push(idx);
+			}
+		}
+	}
+	let suppress_enclosed = |siblings: &[usize], enrichments: &mut [BuildingEnrichment]| {
+		for &a in siblings {
+			if enrichments[a].suppressed {
+				continue;
+			}
+			let pb_a = &projected[a];
+			let (Some(geos_a), true) = (pb_a.geos_poly.as_ref(), pb_a.area_m2 > 0.1) else {
+				continue;
+			};
+			let (mh_a, h_a) = effective_span(a, enrichments);
+			for &b in siblings {
+				if a == b || enrichments[b].suppressed {
+					continue;
+				}
+				let pb_b = &projected[b];
+				if pb_a.bbox_m[0] > pb_b.bbox_m[2]
+					|| pb_b.bbox_m[0] > pb_a.bbox_m[2]
+					|| pb_a.bbox_m[1] > pb_b.bbox_m[3]
+					|| pb_b.bbox_m[1] > pb_a.bbox_m[3]
+				{
+					continue;
+				}
+				let (mh_b, h_b) = effective_span(b, enrichments);
+				if mh_b > mh_a + 0.05 || h_b < h_a - 0.05 {
+					continue;
+				}
+				let Some(geos_b) = pb_b.geos_poly.as_ref() else {
+					continue;
+				};
+				let Ok(inter) = geos_a.intersection(geos_b) else {
+					continue;
+				};
+				let Ok(inter_area) = inter.area() else {
+					continue;
+				};
+				if inter_area / pb_a.area_m2 < 0.98 {
+					continue;
+				}
+				let same_box = pb_b.area_m2 > 0.1
+					&& inter_area / pb_b.area_m2 >= 0.98
+					&& (h_b - h_a).abs() <= 0.05
+					&& (mh_b - mh_a).abs() <= 0.05;
+				if same_box {
+					let a_rank = (buildings[a].facade_color.is_some(), &buildings[a].id);
+					let b_rank = (buildings[b].facade_color.is_some(), &buildings[b].id);
+					if a_rank >= b_rank {
+						continue;
+					}
+				}
+				enrichments[a].suppressed = true;
+				break;
+			}
+		}
+	};
+	for siblings in all_parts_by_parent.values() {
+		if siblings.len() < 2 {
+			continue;
+		}
+		// Pass 1: suppress any part enclosed inside a taller/equal sibling part.
+		suppress_enclosed(siblings, &mut enrichments);
+
+		// Pass 2: lift `min_height` of upper setbacks/penthouses wholly inside a continuous vertical stack of wider
+		// sibling podiums.
+		let mut lifted_any = false;
+		for &upper in siblings {
+			if enrichments[upper].suppressed {
+				continue;
+			}
+			let pb_u = &projected[upper];
+			let (Some(geos_u), true) = (pb_u.geos_poly.as_ref(), pb_u.area_m2 > 0.1) else {
+				continue;
+			};
+			let (orig_mh_u, h_u) = effective_span(upper, &enrichments);
+			let mut enclosing_spans: Vec<(f64, f64)> = Vec::new();
+			for &podium in siblings {
+				if upper == podium || enrichments[podium].suppressed {
+					continue;
+				}
+				let pb_p = &projected[podium];
+				if pb_u.bbox_m[0] > pb_p.bbox_m[2]
+					|| pb_p.bbox_m[0] > pb_u.bbox_m[2]
+					|| pb_u.bbox_m[1] > pb_p.bbox_m[3]
+					|| pb_p.bbox_m[1] > pb_u.bbox_m[3]
+				{
+					continue;
+				}
+				let (mh_p, h_p) = effective_span(podium, &enrichments);
+				if h_u <= h_p + 0.05 || orig_mh_u >= h_p - 0.05 {
+					continue;
+				}
+				let Some(geos_p) = pb_p.geos_poly.as_ref() else {
+					continue;
+				};
+				let Ok(inter) = geos_u.intersection(geos_p) else {
+					continue;
+				};
+				let Ok(inter_area) = inter.area() else {
+					continue;
+				};
+				if inter_area / pb_u.area_m2 >= 0.98 {
+					enclosing_spans.push((mh_p, h_p));
+				}
+			}
+			enclosing_spans.sort_by(|a, b| a.0.total_cmp(&b.0));
+			let mut lifted_mh = orig_mh_u;
+			for (mh_p, h_p) in enclosing_spans {
+				if mh_p <= lifted_mh + 0.05 && h_p > lifted_mh {
+					lifted_mh = h_p;
+				}
+			}
+			if lifted_mh > orig_mh_u + 0.05 {
+				enrichments[upper].resolved_min_height = Some(lifted_mh);
+				lifted_any = true;
+			}
+		}
+		// Pass 3: suppress any lifted part whose resolved vertical span now sits wholly inside another sibling.
+		if lifted_any {
+			suppress_enclosed(siblings, &mut enrichments);
+		}
+	}
+
+	// Drop suppressed duplicate parts from the spatial grid so venues bind to the surviving sibling.
+	if enrichments.iter().any(|e| e.suppressed) {
+		for list in grid.values_mut() {
+			list.retain(|&idx| !enrichments[idx].suppressed);
+		}
 	}
 
 	// Stage 1: Link each commercial venue to its containing building (smallest footprint wins), else nearest within
@@ -998,22 +1154,14 @@ pub fn analyze_commercial_areas(
 
 	// Stage 4: Group clustered footprints by structure (`building_id` for multi-part towers, else `id`) so all parts
 	// of one building share one cohesive tint, then graph-color touching structures with distinct warm tones (`0..k`).
-	let mut parts_by_parent: HashMap<&str, Vec<usize>> = HashMap::new();
-	for (idx, b) in buildings.iter().enumerate() {
-		if b.is_part {
-			if let Some(parent_id) = b.building_id.as_deref() {
-				parts_by_parent.entry(parent_id).or_default().push(idx);
-			}
-		}
-	}
 	let mut extra_siblings: Vec<usize> = Vec::new();
 	for &idx in &clustered_members {
 		if buildings[idx].is_part {
 			if let Some(parent_id) = buildings[idx].building_id.as_deref() {
-				if let Some(siblings) = parts_by_parent.get(parent_id) {
+				if let Some(siblings) = all_parts_by_parent.get(parent_id) {
 					let cid = enrichments[idx].cluster_id;
 					for &sib in siblings {
-						if enrichments[sib].cluster_id.is_none() {
+						if !enrichments[sib].suppressed && enrichments[sib].cluster_id.is_none() {
 							enrichments[sib].cluster_id = cid;
 							extra_siblings.push(sib);
 						}
@@ -1290,7 +1438,7 @@ pub fn write_enriched_buildings_parquet(
 		let indices: Vec<usize> = buildings
 			.iter()
 			.enumerate()
-			.filter_map(|(i, b)| (b.is_part == part_flag).then_some(i))
+			.filter_map(|(i, b)| (b.is_part == part_flag && !enrichments[i].suppressed).then_some(i))
 			.collect();
 		if indices.is_empty() {
 			continue;
@@ -1354,7 +1502,7 @@ pub fn write_enriched_buildings_parquet(
 			class.append_option(b.class.as_deref());
 			subtype.append_option(b.subtype.as_deref());
 			height.append_option(b.height);
-			min_height.append_option(b.min_height);
+			min_height.append_option(e.resolved_min_height.or(b.min_height));
 			num_floors.append_option(b.num_floors);
 			facade_color.append_option(b.facade_color.as_deref());
 			facade_material.append_option(b.facade_material.as_deref());
@@ -1591,5 +1739,41 @@ mod tests {
 			result.enrichments[1].commercial_tint,
 			result.enrichments[3].commercial_tint
 		);
+	}
+
+	#[test]
+	fn enclosed_duplicate_part_is_suppressed_and_unlifted_penthouse_is_lifted() {
+		// Models 7 WTC: an enclosed 224 m duplicate inside a 225 m tower plus an unlifted 228 m rooftop penthouse.
+		let mut twin_224 = rect_building("wtc7-224", -74.0124, 40.7131, -74.0117, 40.7138);
+		twin_224.is_part = true;
+		twin_224.building_id = Some("wtc7".into());
+		twin_224.height = Some(224.0);
+		twin_224.roof_color = Some("#dedcdb".into());
+
+		let mut tower_225 = rect_building("wtc7-225", -74.0124, 40.7131, -74.0117, 40.7138);
+		tower_225.is_part = true;
+		tower_225.building_id = Some("wtc7".into());
+		tower_225.height = Some(225.0);
+		tower_225.facade_color = Some("#8085a2".into());
+
+		let mut penthouse = rect_building("wtc7-228", -74.0121, 40.7134, -74.0119, 40.7136);
+		penthouse.is_part = true;
+		penthouse.building_id = Some("wtc7".into());
+		penthouse.height = Some(228.0);
+		penthouse.min_height = None;
+
+		let buildings = vec![twin_224, tower_225, penthouse];
+		let venues = vec![venue(
+			"v0",
+			"restaurant",
+			CommercialVenueKind::Dining,
+			-74.0120,
+			40.7134,
+		)];
+		let result = analyze_commercial_areas(&buildings, &venues, &CommercialConfig::default());
+		assert!(result.enrichments[0].suppressed);
+		assert!(!result.enrichments[1].suppressed);
+		assert!(!result.enrichments[2].suppressed);
+		assert_eq!(result.enrichments[2].resolved_min_height, Some(225.0));
 	}
 }
