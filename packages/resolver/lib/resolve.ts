@@ -94,6 +94,7 @@ import {
 	applyRegionCity,
 	applyStreetAsSublocality,
 	applyStreetAsTown,
+	applySwappedLocalityCountry,
 	applyTownVsLandmarkArbitration,
 	applyVenueAsSublocality,
 	applyVenueAsTown,
@@ -260,8 +261,10 @@ class WOFResolver implements Resolver {
 		// Clear contradictory parent-fallback picks before coherence passes.
 		applyParentFallbackContradiction(newRoots)
 
+		const callerCountry = isCallerScope(state.defaultCountry) ? state.defaultCountry!.country : null
+
 		await applyAdminCoherence(newRoots, this.#backend, {
-			callerCountry: isCallerScope(state.defaultCountry) ? state.defaultCountry!.country : null,
+			callerCountry,
 			inferredCountry: state.defaultCountry?.source === "inferred" ? state.defaultCountry.country : null,
 			subregionLimit: state.subregionCandidatesPerLookup,
 		})
@@ -273,28 +276,25 @@ class WOFResolver implements Resolver {
 		await applyRegionCity(newRoots, this.#backend)
 		await applyCountryRegionCity(newRoots, this.#backend, state.capitalLevel)
 		await applyCountryAsRegion(newRoots, this.#backend)
+		await applySwappedLocalityCountry(newRoots, this.#backend)
 		await applyVenueAsTown(newRoots, this.#backend, opts.landmarks)
 		await applyStreetAsTown(newRoots, this.#backend)
 
-		if (isCallerScope(state.defaultCountry)) {
-			await applyLocalityAsRegion(newRoots, this.#backend, state.defaultCountry!.country)
+		if (callerCountry) {
+			await applyLocalityAsRegion(newRoots, this.#backend, callerCountry)
 		}
 
-		await applyCountryCode(newRoots, opts.writtenInput ?? tree.raw, this.#backend)
+		const written = opts.writtenInput ?? tree.raw
+
+		await applyCountryCode(newRoots, written, this.#backend)
 
 		if (opts.landmarks) {
 			await applyTownVsLandmarkArbitration(newRoots, opts.landmarks)
-			await applyLandmark(newRoots, opts.writtenInput ?? tree.raw, opts.landmarks, opts.outcome ?? null)
+			await applyLandmark(newRoots, written, opts.landmarks, opts.outcome ?? null)
 		}
 
 		await applyVenueAsSublocality(newRoots, this.#backend)
-
-		await applyWholeInputPlace(
-			newRoots,
-			opts.writtenInput ?? tree.raw,
-			this.#backend,
-			isCallerScope(state.defaultCountry) ? state.defaultCountry!.country : null
-		)
+		await applyWholeInputPlace(newRoots, written, this.#backend, callerCountry, state.capitalLevel)
 
 		// The postcode and rooftop passes hold a locality to the same distance from their point.
 		const consistencyThresholdKm = opts.postcodeConsistencyThresholdKm ?? 50

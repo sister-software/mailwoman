@@ -109,16 +109,26 @@ export function pickLargerAdmin(country: ResolvedPlace | null, region: ResolvedP
  */
 const BARE_RACE_EXCLUDED_NAME_ROLES: readonly string[] = ["abbr", "gloss"]
 
+const SHORT_ASCII_CODE_PATTERN = /^[A-Za-z]{1,2}$/u
+
+/**
+ * Reports whether `text` is a one- or two-letter ASCII code (`CA`, `TX`, `NY`).
+ *
+ * Non-Latin two-character strings (`전주`, `대구`, `東京`) write full place names.
+ */
+function isShortASCIICode(text: string): boolean {
+	return SHORT_ASCII_CODE_PATTERN.test(text.trim())
+}
+
 /**
  * Alias roles excluded when probing the locality band for a `region`-tagged toponym.
  *
- * Two-character strings exclude both `abbr` and `gloss` so state codes (`CA`, `TX`)
- * never resolve through an abbreviation alias.
- * Longer names (`Turkmenabat` → `Chärjew`) keep `abbr` open because some
- * gazetteer alternate names store that role.
+ * One- and two-letter ASCII strings exclude `abbr` and `gloss` so state codes
+ * (`CA`, `TX`) never resolve through an abbreviation alias.
+ * Longer names (`Turkmenabat`) and non-Latin names (`전주`) keep `abbr` open.
  */
 export function localityRaceExcludedRoles(text: string): readonly string[] {
-	return text.trim().length <= 2 ? BARE_RACE_EXCLUDED_NAME_ROLES : ["gloss"]
+	return isShortASCIICode(text) ? BARE_RACE_EXCLUDED_NAME_ROLES : ["gloss"]
 }
 
 const CAPITAL_LEVEL_ADMIN1 = 1
@@ -178,8 +188,8 @@ export function shouldRegionYieldToLocality(
 		return false
 	}
 
-	// Preserve 2-letter region/state codes ("CA", "TX", "NY") as regions when the region itself resolved.
-	if (queryText.trim().length <= 2) return false
+	// Preserve 2-letter ASCII region/state codes ("CA", "TX", "NY") as regions when the region itself resolved.
+	if (isShortASCIICode(queryText)) return false
 
 	const cap = maxCapitalLevel(locality, queryText, capitalLevel)
 
@@ -544,7 +554,7 @@ export async function probeBareToponymSides(
 	const { text, scopedCountry, softCountry, retrieveSoft, limit, isBareLocalityRace, isBareRegionRace } = params
 
 	const bareCountry =
-		isBareLocalityRace || (isBareRegionRace && text.trim().length > 2)
+		isBareLocalityRace || (isBareRegionRace && !isShortASCIICode(text))
 			? await bareCountryCandidate(backend, text, scopedCountry)
 			: null
 

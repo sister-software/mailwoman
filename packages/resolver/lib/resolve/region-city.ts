@@ -20,7 +20,7 @@ import {
 	scopedSublocalityCandidates,
 	shouldRegionYieldToLocality,
 } from "#bare-toponym-race"
-import { decorateNode, placeOfNode } from "#decorate-node"
+import { decorateNode, isProminentAdminNode, placeOfNode } from "#decorate-node"
 import { resolvedNodeExtent } from "#extent-winner"
 import { foldName } from "#fold-name"
 import { OUTCOME_TARGET_KEY } from "#outcome/fetch"
@@ -101,13 +101,13 @@ function slashSplitForms(value: string): string[] {
 }
 
 /**
- * Arbitrates a country-qualified `(region, country)` pair against the `locality` band.
+ * Arbitrates a country-qualified `(region, country)` or unresolved `(subregion, country)`
+ * pair against the `locality` band.
  *
- * When the region node didn't resolve in the stated country
- * (`Tó, Portugal`, `Derry/Londonderry, United Kingdom`), checks exact localities in that country.
- * When the region node resolved (`Buenos Aires, Argentina`, `Kyiv, Ukraine`, `Zurich, Switzerland`),
- * applies {@link shouldRegionYieldToLocality} so capital and eponymous cities resolve
- * as localities while non-eponymous regions stay regions.
+ * When the region or subregion node didn't resolve in the stated country, checks exact
+ * localities in that country (`Manukau City, New Zealand`, `Tó, Portugal`).
+ * When the region node resolved (`Buenos Aires, Argentina`, `Kyiv, Ukraine`),
+ * applies {@link shouldRegionYieldToLocality} so capital cities resolve as localities.
  */
 export async function applyCountryRegionCity(
 	roots: AddressNode[],
@@ -115,7 +115,10 @@ export async function applyCountryRegionCity(
 	capitalLevel?: CapitalLevelProbe
 ): Promise<void> {
 	const nodes = [...walkNodes(roots)]
-	const region = nodes.find((node) => node.tag === "region" && node.value.trim())
+
+	const region = nodes.find(
+		(node) => (node.tag === "region" || (node.tag === "subregion" && !node.placeID)) && node.value.trim()
+	)
 
 	const country = nodes.find(
 		(node) => node.tag === "country" && typeof node.metadata?.["resolver_country"] === "string"
@@ -607,19 +610,6 @@ function venueQualifierForms(roots: AddressNode[]): {
 }
 
 /**
- * The unresolved venue, country code, and slash-split forms for a venue beside a country.
- *
- * Returns null when any other node is present or the venue already resolved.
- */
-function venueCountryForms(roots: AddressNode[]): { venue: AddressNode; country: string; forms: string[] } | null {
-	const pair = venueQualifierForms(roots)
-
-	if (!pair || pair.region || !pair.country) return null
-
-	return { venue: pair.venue, country: pair.country, forms: pair.forms }
-}
-
-/**
  * Reads a venue as a town when the input states a country and/or resolved region beside it
  * and that parent holds an exact town of that name, unless a more prominent primary
  * `venue` landmark in the same scope outranks the town.
@@ -759,27 +749,118 @@ export async function applyTownVsLandmarkArbitration(roots: AddressNode[], landm
 }
 
 /**
- * Reads an unresolved venue beside a country as an exact sub-locality in that country.
+ * Recovers a two-node query whose country was tagged `locality` while the city stayed unresolved.
+ *
+ * Japanese-script `city, country` exonyms (`オークランド, ニュージーランド`, `ミュンヘン, ドイツ`) can assign
+ * `locality` to the country span and match minor hamlets (`New Zealand` in CA, `Germany` in BY)
+ * while leaving the city span unresolved.
+ */
+export async function applySwappedLocalityCountry(roots: AddressNode[], backend: ResolverBackend): Promise<void> {
+	const nodes = [...walkNodes(roots)]
+
+	if (nodes.length !== 2) return
+
+	const locality = nodes.find(
+		(node) => node.tag === "locality" && node.value.trim() && (!node.placeID || !isProminentAdminNode(node))
+	)
+
+	const other = nodes.find(
+		(node) =>
+			node !== locality && !node.placeID && (node.tag === "country" || node.tag === "venue") && node.value.trim()
+	)
+
+	if (!locality || !other) return
+
+	const countries = await backend.findPlace({
+		text: locality.value,
+		placetype: "country",
+		exactOnly: true,
+		limit: 2,
+	})
+
+	const [countryHit, ...otherCountries] = countries
+
+	if (
+		!countryHit?.exactMatch ||
+		countryHit.placetype !== "country" ||
+		!countryHit.country ||
+		(countryHit.lat === 0 && countryHit.lon === 0)
+	) {
+		return
+	}
+
+	const cities = await backend.findPlace({
+		text: other.value,
+		placetype: "locality",
+		country: countryHit.country,
+		exactOnly: true,
+		limit: 5,
+	})
+
+	const [cityHit, ...otherCities] = cities.filter(
+		(candidate) =>
+			candidate.exactMatch &&
+			candidate.country?.toUpperCase() === countryHit.country?.toUpperCase() &&
+			!(candidate.lat === 0 && candidate.lon === 0)
+	)
+
+	if (!cityHit) return
+
+	locality.tag = "country"
+	decorateNode(locality, countryHit, otherCountries)
+	other.tag = "locality"
+	decorateNode(other, cityHit, otherCities)
+}
+
+/**
+ * Reads an unresolved venue or subregion beside a country or resolved region as a sub-locality.
  *
  * Runs after the landmark layer so landmarks keep their landmark resolution.
- * Settlements at `macrohood`, `neighbourhood`, or `microhood` rank remain reachable.
+ * Sub-locality settlements (`Ifo Junction, Ogun State, Nigeria`) stay reachable
+ * inside their stated country or region extent.
  */
 export async function applyVenueAsSublocality(roots: AddressNode[], backend: ResolverBackend): Promise<void> {
-	const pair = venueCountryForms(roots)
+	const nodes = [...walkNodes(roots)]
 
-	if (!pair) return
+	const target = nodes.find(
+		(node) => (node.tag === "venue" || node.tag === "subregion") && !node.placeID && node.value.trim()
+	)
 
-	for (const form of pair.forms) {
+	const countryNode = nodes.find(
+		(node) => node.tag === "country" && typeof node.metadata?.["resolver_country"] === "string"
+	)
+
+	const regionNode = nodes.find((node) => node.tag === "region" && sprIDFromPlaceID(node.placeID) != null)
+
+	if (!target || (!countryNode && !regionNode)) return
+
+	if (nodes.some((node) => node !== target && node !== countryNode && node !== regionNode)) return
+
+	const country =
+		(countryNode?.metadata?.["resolver_country"] as string | undefined) ??
+		(regionNode?.metadata?.["resolver_country"] as string | undefined) ??
+		null
+
+	if (!country) return
+
+	for (const form of slashSplitForms(target.value)) {
 		const found = await scopedSublocalityCandidates(backend, {
 			text: form,
-			country: pair.country,
+			country,
+			...(regionNode?.lat != null && regionNode?.lon != null
+				? { bias: [{ lat: regionNode.lat, lon: regionNode.lon }], limit: 10 }
+				: {}),
 		})
 
-		const [place, ...others] = found
+		const matching = regionNode
+			? found.filter((candidate) => insideParentExtent(regionNode, candidate.lat, candidate.lon))
+			: found
+
+		const [place, ...others] = matching
 
 		if (place) {
-			pair.venue.tag = "locality"
-			decorateNode(pair.venue, place, others)
+			target.tag = "locality"
+			decorateNode(target, place, others)
 
 			return
 		}

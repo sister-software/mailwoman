@@ -205,10 +205,45 @@ function listCodeHoldersOnCountry(roots: AddressNode[], code: string, hits: read
 }
 
 /**
+ * Maximum spread across multiple OpenStreetMap rows (e.g. a place node plus its
+ * administrative boundary relation) to still treat them as one unambiguous settlement.
+ */
+const OSM_SINGLE_SETTLEMENT_CLUSTER_KM = 15
+
+/**
+ * Reports whether every candidate is an OpenStreetMap settlement in one country
+ * cluster anchored by at least one WOF concordance.
+ */
+function isSingleConcordedOSMSettlement(candidates: readonly LandmarkHit[]): boolean {
+	const leader = candidates[0]
+
+	if (!leader || leader.kind !== "settlement" || !leader.country) return false
+
+	let hasConcordance = false
+
+	for (const hit of candidates) {
+		if (!hit.qid.startsWith(OSM_LANDMARK_PREFIX) || hit.kind !== "settlement") return false
+
+		if (hit.country?.toUpperCase() !== leader.country.toUpperCase()) return false
+
+		if (haversine(leader.lat, leader.lon, hit.lat, hit.lon, "km") > OSM_SINGLE_SETTLEMENT_CLUSTER_KM) return false
+
+		if (hit.concordedWOFID != null) {
+			hasConcordance = true
+		}
+	}
+
+	return hasConcordance
+}
+
+/**
  * Replaces the parse's reading of a landmark name with a venue node that holds the answer.
  *
- * The first comma-separated part is the name, and any other part is context that has to have resolved.
- * A settlement that leads the name stays with the admin ladder, because the ladder ranks settlements.
+ * The first comma-separated part is the name, and any other part is resolved context.
+ * A settlement that leads the name stays with the admin ladder.
+ *
+ * Under `registers-first`, an OpenStreetMap settlement answers only when the
+ * candidate gazetteer left the leading name unresolved.
  */
 export async function applyLandmark(
 	roots: AddressNode[],
@@ -223,6 +258,7 @@ export async function applyLandmark(
 		corroboratePlaces?: boolean
 		includeAncestors?: boolean
 		isAmbiguousPOIName?: (name: string) => boolean
+		isVenueCategoryWord?: (token: string) => boolean
 	}
 ): Promise<void> {
 	const order = placeOptions?.order ?? placeOptions?.osmPlaceOrder ?? "registers-first"
@@ -234,6 +270,7 @@ export async function applyLandmark(
 			corroborate,
 			...(placeOptions.includeAncestors != null ? { includeAncestors: placeOptions.includeAncestors } : {}),
 			...(placeOptions.isAmbiguousPOIName ? { isAmbiguousPOIName: placeOptions.isAmbiguousPOIName } : {}),
+			...(placeOptions.isVenueCategoryWord ? { isVenueCategoryWord: placeOptions.isVenueCategoryWord } : {}),
 			outcome,
 		})
 
@@ -275,7 +312,13 @@ export async function applyLandmark(
 	const candidates = outcome ? orderWithinLayerByOutcome(inContext, outcomeOrderOf(outcome)) : inContext
 	const leader = candidates[0]
 
-	if (!leader || leader.kind !== "venue") return
+	if (!leader) return
+
+	const fromOSM = leader.qid.startsWith(OSM_LANDMARK_PREFIX)
+	const fromGeoNames = leader.qid.startsWith(GEONAMES_LANDMARK_PREFIX)
+	const isOSMSettlement = fromOSM && leader.kind === "settlement"
+
+	if (leader.kind !== "venue" && !isOSMSettlement) return
 
 	// A translation or alias is the weakest claim on a name, so it answers only where the
 	// gazetteer holds none: `Hamburg` is an alias of Hamburg Airport and the name of a city.
@@ -292,9 +335,6 @@ export async function applyLandmark(
 	const isMinorForeignScriptAdmin = (node: AddressNode): boolean =>
 		isForeignScriptAdmin(node) && !isProminentAdminNode(node)
 
-	const fromOSM = leader.qid.startsWith(OSM_LANDMARK_PREFIX)
-	const fromGeoNames = leader.qid.startsWith(GEONAMES_LANDMARK_PREFIX)
-
 	// The parser reads `Wall Street` and `Times Square` as streets, and `Central Park` as a venue.
 	// It also reads some parks as a street with the suffix `Park`, and those stay places.
 	const inName = (node: AddressNode) => node.start < nameEnd
@@ -304,6 +344,58 @@ export async function applyLandmark(
 	)
 
 	const readsAsStreet = !readsAsPark && nodes.some((node) => node.tag === "street" && inName(node))
+
+	if (isOSMSettlement) {
+		if (readsAsStreet) return
+
+		// Never displace a WOF admin place that already resolved for the leading name
+		// (check all walked nodes, because `locality` sits as a child of `country` or `region`).
+		if (nodes.some((node) => typeof node.placeID === "string" && node.start < nameEnd)) return
+
+		if (!hasContext) {
+			if (nodes.some((node) => typeof node.placeID === "string")) return
+
+			if (placeOptions?.isVenueCategoryWord?.(name)) return
+
+			if (leader.sitelinks === 0 && !leader.wikidata && placeOptions?.isAmbiguousPOIName?.(name)) {
+				return
+			}
+
+			if (!isSingleConcordedOSMSettlement(candidates)) return
+		}
+
+		const hasLocalityContext = context.some((ctx) => ctx.tag === "locality")
+		const osmSource = osmPlaceSourceOf(leader)
+		const osmRelease = leader.release ?? landmarks.release ?? null
+
+		const node: AddressNode = {
+			tag: hasLocalityContext ? "dependent_locality" : "locality",
+			value: name.normalize("NFC").replaceAll(/\s+/gu, " "),
+			start: raw.indexOf(name),
+			end: nameEnd,
+			confidence: 1,
+			children: [],
+		}
+
+		const place: ResolvedPlace = {
+			...placeOfLandmark(leader),
+			placetype: "locality",
+		}
+
+		decorateNode(node, place, candidates.slice(1, LISTED_ALTERNATIVES + 1).map(placeOfLandmark))
+		node.placeID = landmarkPlaceID(leader.qid)
+
+		node.metadata = {
+			...node.metadata,
+			osm_place_source: osmSource,
+			...(osmRelease ? { osm_place_release: osmRelease } : {}),
+			...(hasLocalityContext ? { contained_by_parent: true } : {}),
+		}
+
+		roots.splice(0, roots.length, node, ...context)
+
+		return
+	}
 
 	if (fromOSM) {
 		// OpenStreetMap holds a place spelled like a street in some other town: `Wall Street` also answers in Utah.
@@ -435,6 +527,7 @@ interface ApplyOSMPlaceNameOptions {
 	corroborate?: boolean
 	includeAncestors?: boolean
 	isAmbiguousPOIName?: (name: string) => boolean
+	isVenueCategoryWord?: (token: string) => boolean
 	outcome?: ResolveOutcome | null
 }
 
@@ -461,6 +554,7 @@ async function applyOSMPlaceName(
 		await applyLandmark(roots, raw, osmPlaces, options.outcome ?? null, {
 			backend,
 			...(options.isAmbiguousPOIName ? { isAmbiguousPOIName: options.isAmbiguousPOIName } : {}),
+			...(options.isVenueCategoryWord ? { isVenueCategoryWord: options.isVenueCategoryWord } : {}),
 		})
 
 		return
@@ -571,6 +665,7 @@ async function applyOSMPlaceName(
 		await applyLandmark(roots, raw, osmPlaces, options.outcome ?? null, {
 			backend,
 			...(options.isAmbiguousPOIName ? { isAmbiguousPOIName: options.isAmbiguousPOIName } : {}),
+			...(options.isVenueCategoryWord ? { isVenueCategoryWord: options.isVenueCategoryWord } : {}),
 		})
 
 		const placed = roots.find((node) => typeof node.metadata?.["landmark_sitelinks"] === "number")
