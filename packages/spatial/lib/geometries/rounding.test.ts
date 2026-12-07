@@ -3,7 +3,7 @@
 
 import { describe, expect, it } from "vitest"
 
-import { roundCoordinate, roundGeometryCoordinates } from "#geometries/round"
+import { roundCoordinate, roundGeometryCoordinates } from "#geometries/rounding"
 
 describe("roundCoordinate", () => {
 	it("rounds to the given places and moves a value by at most half a step", () => {

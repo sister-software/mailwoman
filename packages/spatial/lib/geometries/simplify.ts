@@ -6,7 +6,7 @@
  *   for a place boundary drawn on a map.
  */
 
-import { roundCoordinate } from "#geometries/round"
+import { roundCoordinate } from "#geometries/rounding"
 
 type Position = [number, number, ...number[]]
 
