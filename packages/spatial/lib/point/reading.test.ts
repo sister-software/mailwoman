@@ -85,6 +85,12 @@ describe("recognizePointQuery", () => {
 
 	test("names the generated kind the reading came from", () => {
 		expect(recognizePointQuery("geo:48.8584,2.2945")).toMatchObject({ recognized: "coordinate.geo_uri" })
+
+		expect(recognizePointQuery("geo:48.8584,2.2945,35;u=10")).toMatchObject({
+			recognized: "coordinate.geo_uri",
+			uncertainty: 10,
+		})
+
 		expect(recognizePointQuery("@48.8584,2.2945,17z")).toMatchObject({ recognized: "coordinate.maps_segment" })
 		expect(recognizePointQuery("lat 48.8584 lon 2.2945")).toMatchObject({ recognized: "coordinate.labeled_pair" })
 	})

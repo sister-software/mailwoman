@@ -13,6 +13,9 @@ export const RESOLUTION_TIERS = [
 	"admin",
 	"venue",
 	"plus_code",
+	"coordinate",
+	"h3",
+	"geohash",
 ] as const
 
 /**

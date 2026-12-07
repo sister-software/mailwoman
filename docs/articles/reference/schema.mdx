@@ -136,16 +136,19 @@ This result has no field for the selected database's content digest, complete ca
 
 The result also has nullable convenience fields for `locality`, `region`, `postcode`, `house_number`, `street`, `venue`, `dependent_locality`, `unit`, and `countryCode`. `house_number` can be present on a coarse tier. Only `address_point` and `interpolated` place the coordinate at the house. Other fields record query-intent markers, administrative coherence, and resolution decisions. The `GeocodeResultSchema` source listed in the frontmatter defines the remaining fields.
 
-| `resolution_tier` | Coordinate mechanism                     |
-| ----------------- | ---------------------------------------- |
-| `address_point`   | Matched address-point row.               |
-| `interpolated`    | Number interpolated from a register row. |
-| `intersection`    | Matched crossing of two named streets.   |
-| `street`          | Street-level result.                     |
-| `postcode`        | Postcode-level result.                   |
-| `admin`           | Administrative place result.             |
-| `venue`           | Point-of-interest result.                |
-| `plus_code`       | Plus-code result.                        |
+| `resolution_tier` | Coordinate mechanism                                  |
+| ----------------- | ----------------------------------------------------- |
+| `address_point`   | Matched address-point row.                            |
+| `interpolated`    | Number interpolated from a register row.              |
+| `intersection`    | Matched crossing of two named streets.                |
+| `street`          | Street-level result.                                  |
+| `postcode`        | Postcode-level result.                                |
+| `admin`           | Administrative place result.                          |
+| `venue`           | Point-of-interest result.                             |
+| `plus_code`       | Plus-code result.                                     |
+| `coordinate`      | Direct coordinate pair, `geo:` URI, or GeoJSON Point. |
+| `h3`              | Decoded H3 hexagonal cell index.                      |
+| `geohash`         | Decoded prefixed geohash cell.                        |
 
 | `epistemic_status` | Claim supported by the evidence                                  |
 | ------------------ | ---------------------------------------------------------------- |

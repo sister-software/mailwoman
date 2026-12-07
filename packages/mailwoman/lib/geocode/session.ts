@@ -44,7 +44,12 @@ import { geocodeAddress, parseForGeocode, type GeocodeDecoderSettingDeps, type G
 import type { LayerContribution } from "#geocode/layers/contributions"
 import { type RegionDatabaseResolver, regionSubdivisionOfTree } from "#geocode/layers/regions"
 import type { GeocodeSessionOptions, SessionOptionSource } from "#geocode/options"
-import { readShapeExposureIndex, SHAPE_EXPOSURE_INDEX_FILENAME } from "#geocode/result/shape-exposure"
+import { resolveDirectPointQuery } from "#geocode/result/point-query"
+import {
+	attachShapeExposureDiagnostic,
+	readShapeExposureIndex,
+	SHAPE_EXPOSURE_INDEX_FILENAME,
+} from "#geocode/result/shape-exposure"
 import { localeToCountry, resolverDefaultCountry, scopedDefaultCountry } from "#geocode/scope/country"
 import type { CountryScopeDecision } from "#geocode/scope/inferred"
 import {
@@ -557,7 +562,38 @@ export async function createGeocodeSession(
 	}
 
 	const geocode = async (input: string, request: GeocodeRequestOptions = {}): Promise<GeocodeRun> => {
+		request.signal?.throwIfAborted()
+
 		const startedAt = performance.now()
+		const direct = resolveDirectPointQuery(input)
+
+		if (direct) {
+			const emptyTree: AddressTree = { raw: input, roots: [] }
+
+			if (shapeExposureEnabled) {
+				const scopeOptions = request.defaultCountry ? { ...options, defaultCountry: request.defaultCountry } : options
+
+				attachShapeExposureDiagnostic(direct, emptyTree, {
+					index: shapeExposureIndex,
+					servedModel: routed.primary.modelIdentity ?? null,
+					defaultCountry: scopedDefaultCountry(scopeOptions, false),
+				})
+			}
+
+			const finishedAt = performance.now()
+
+			return {
+				result: direct,
+				tree: emptyTree,
+				applied: { locale: { locale: options.locale, source: options.localeSource }, countryScope: null },
+				timing: {
+					parse: 0,
+					resolve: finishedAt - startedAt,
+					total: finishedAt - startedAt,
+				},
+				faults: [],
+			}
+		}
 
 		const requestParseDeps: GeocodeSessionParseDeps =
 			request.inputMode || request.outcomeHint != null

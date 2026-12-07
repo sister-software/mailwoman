@@ -70,6 +70,10 @@ export type PointReading = {
 			readonly latitude: Validated.Latitude
 			readonly longitude: Validated.Longitude
 			readonly order: AxisOrder
+			/**
+			 * Uncertainty radius in meters when stated by the input, such as an RFC 5870 `geo:` `;u=` parameter.
+			 */
+			readonly uncertainty?: Validated.Uncertainty
 	  }
 	| {
 			/**
@@ -217,9 +221,16 @@ const handlers = {
 	"coordinate.maps_segment": coordinatePair,
 	// RFC 5870 fixes the order as latitude, longitude, altitude, and the payload has no order of its own.
 	"coordinate.geo_uri": (recognition): PointReading => {
-		const { latitude, longitude } = payloadOf(recognition)
+		const { latitude, longitude, uncertainty } = payloadOf(recognition)
 
-		return { kind: "coordinates", recognized: recognition.kind, latitude, longitude, order: "lat_lon" }
+		return {
+			kind: "coordinates",
+			recognized: recognition.kind,
+			latitude,
+			longitude,
+			order: "lat_lon",
+			...(uncertainty != null ? { uncertainty } : {}),
+		}
 	},
 
 	"plus_code.token": (recognition): PointReading => {
