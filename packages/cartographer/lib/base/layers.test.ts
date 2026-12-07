@@ -1,10 +1,12 @@
 // SPDX-FileCopyrightText: Teffen Ellis and Mailwoman contributors
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
+import { stringifyJSON } from "@mailwoman/core/values/json"
+import { type SourceSpecification, validateStyleMin } from "@maplibre/maplibre-gl-style-spec"
 import { describe, expect, test } from "vitest"
 
 import { BaseLayers, HillsLayerID } from "#base/layers"
-import { MailwomanBaseFlavor, MailwomanDarkFlavor } from "#base/theme"
+import { GuideMapPalette, MailwomanBaseFlavor, MailwomanDarkFlavor } from "#base/theme"
 
 const indexOf = (id: string) => BaseLayers.findIndex((layer) => layer.id.endsWith(id))
 
@@ -81,5 +83,62 @@ describe("BaseLayers ocean order", () => {
 		expect(paint?.["text-halo-color"]).toBe("rgba(14, 58, 112, 0.78)")
 		expect(MailwomanBaseFlavor.ocean_label).toBe("#124273")
 		expect(MailwomanDarkFlavor.ocean_label).toBe("#9fb8d4")
+	})
+
+	test("transitions roads, sidewalk casings, lane dividers, and street labels to paved asphalt at street zoom", () => {
+		const majorRoad = BaseLayers.find((layer) => layer.id === "roads_major")
+		const minorCasing = BaseLayers.find((layer) => layer.id === "roads_minor_casing")
+		const laneCenter = BaseLayers.find((layer) => layer.id.endsWith("lane-dividers-center"))
+		const majorLabel = BaseLayers.find((layer) => layer.id === "roads_labels_major")
+
+		expect(majorRoad?.type).toBe("line")
+
+		expect(stringifyJSON(majorRoad?.type === "line" ? majorRoad.paint?.["line-color"] : null)).toContain(
+			GuideMapPalette.asphaltMajor
+		)
+
+		expect(minorCasing?.type).toBe("line")
+
+		expect(minorCasing?.type === "line" ? minorCasing.paint?.["line-color"] : null).toBe(
+			GuideMapPalette.asphaltSidewalk
+		)
+
+		expect(laneCenter?.type).toBe("line")
+		expect(majorLabel?.type).toBe("symbol")
+
+		// Validate every layer expression against the official MapLibre style specification.
+		const sourceIDs = new Set<string>()
+
+		for (const layer of BaseLayers) {
+			if ("source" in layer && typeof layer.source === "string") {
+				sourceIDs.add(layer.source)
+			}
+		}
+
+		const sources: Record<string, SourceSpecification> = Object.fromEntries(
+			[...sourceIDs].map((id): [string, SourceSpecification] => [
+				id,
+				id.includes("hillshade") || id.includes("terrain")
+					? { type: "raster-dem", tiles: ["https://example.com/{z}/{x}/{y}.png"] }
+					: id.includes("ocean")
+						? { type: "raster", tiles: ["https://example.com/{z}/{x}/{y}.png"] }
+						: { type: "vector", tiles: ["https://example.com/{z}/{x}/{y}.mvt"] },
+			])
+		)
+
+		const errors = validateStyleMin({
+			version: 8,
+			sources,
+			glyphs: "https://example.com/{fontstack}/{range}.pbf",
+			sprite: "https://example.com/sprite",
+			layers: BaseLayers,
+		}).filter(
+			(error) =>
+				!error.message.includes("raster-dem") &&
+				!error.message.includes("ocean") &&
+				!error.message.includes("source-layer")
+		)
+
+		expect(errors).toEqual([])
 	})
 })

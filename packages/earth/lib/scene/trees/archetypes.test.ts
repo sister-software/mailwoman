@@ -16,28 +16,29 @@ const VERTEX_FLOATS = TREE_VERTEX_STRIDE / Float32Array.BYTES_PER_ELEMENT
 describe("tree archetypes", () => {
 	const archetypes = buildTreeArchetypes()
 
-	test("builds six archetypes with paired low- and high-detail geometry", () => {
+	test("builds six archetypes with paired low- and high-detail smooth-shaded geometry", () => {
 		expect(archetypes).toHaveLength(TREE_ARCHETYPE_COUNT)
 
 		for (let i = 0; i < archetypes.length; i++) {
 			const pair = archetypes[i]!
 			expect(pair.id).toBe(i)
-			expect(pair.low.triangleCount).toBeGreaterThanOrEqual(12)
-			expect(pair.low.triangleCount).toBeLessThanOrEqual(24)
+			expect(pair.low.triangleCount).toBeGreaterThanOrEqual(20)
+			expect(pair.low.triangleCount).toBeLessThanOrEqual(45)
 			expect(pair.high.triangleCount).toBeGreaterThan(pair.low.triangleCount)
-			expect(pair.high.triangleCount).toBeLessThanOrEqual(80)
-			expect(pair.low.vertices).toHaveLength(pair.low.indices.length * VERTEX_FLOATS)
-			expect(pair.high.vertices).toHaveLength(pair.high.indices.length * VERTEX_FLOATS)
+			expect(pair.high.triangleCount).toBeLessThanOrEqual(190)
+			expect(pair.low.vertices.length % VERTEX_FLOATS).toBe(0)
+			expect(pair.high.vertices.length % VERTEX_FLOATS).toBe(0)
 		}
 	})
 
-	test("every detail mesh stands on ground z=0, reaches near z=1, and separates trunk and crown masks", () => {
+	test("every detail mesh stands on ground z=0, reaches near z=1, and separates trunk, crown, and shadow masks", () => {
 		for (const pair of archetypes) {
 			for (const geom of [pair.low, pair.high]) {
 				let minZ = Infinity
 				let maxZ = -Infinity
 				let trunkVertices = 0
 				let crownVertices = 0
+				let shadowVertices = 0
 
 				for (let i = 0; i < geom.vertices.length; i += VERTEX_FLOATS) {
 					const z = geom.vertices[i + 2]!
@@ -45,7 +46,9 @@ describe("tree archetypes", () => {
 					minZ = Math.min(minZ, z)
 					maxZ = Math.max(maxZ, z)
 
-					if (mask < 0.5) {
+					if (mask >= 1.5) {
+						shadowVertices++
+					} else if (mask < 0.5) {
 						trunkVertices++
 					} else {
 						crownVertices++
@@ -57,13 +60,15 @@ describe("tree archetypes", () => {
 				expect(maxZ).toBeLessThanOrEqual(1.05)
 				expect(trunkVertices).toBeGreaterThan(0)
 				expect(crownVertices).toBeGreaterThan(0)
+				expect(shadowVertices).toBeGreaterThan(0)
 			}
 		}
 	})
 
-	test("classifyTreeInstance routes explicit conifers to evergreen archetypes and spreads broadleafs across silhouettes", () => {
+	test("classifyTreeInstance keeps untagged temperate parks broadleaf while routing explicit and boreal conifers", () => {
 		const coniferSeen = new Set<number>()
 		const broadleafSeen = new Set<number>()
+		let borealConifers = 0
 
 		for (let i = 0; i < 60; i++) {
 			const lon = -73.97 + i * 0.00017
@@ -74,14 +79,23 @@ describe("tree archetypes", () => {
 			expect(evergreen.paletteIndex).toBeLessThan(TREE_FOLIAGE_PALETTE.length)
 			coniferSeen.add(evergreen.archetype)
 
-			const street = classifyTreeInstance(lon, lat, 8, 5, false)
-			expect([0, 1, 2, 3]).toContain(street.archetype)
-			expect(street.paletteIndex).toBeGreaterThanOrEqual(0)
-			expect(street.paletteIndex).toBeLessThan(4)
-			broadleafSeen.add(street.archetype)
+			// Tall untagged canopy trees at New York latitude (40.66° N) stay strictly broadleaf.
+			const brooklynCanopy = classifyTreeInstance(lon, lat, 22, 9, false)
+			expect([0, 1, 2, 3]).toContain(brooklynCanopy.archetype)
+			expect(brooklynCanopy.paletteIndex).toBeGreaterThanOrEqual(0)
+			expect(brooklynCanopy.paletteIndex).toBeLessThan(4)
+			broadleafSeen.add(brooklynCanopy.archetype)
+
+			// Untagged boreal forest (60° N) receives a conifer majority.
+			const boreal = classifyTreeInstance(lon, 60.2 + (i % 7) * 0.001, 18, 6, false)
+
+			if (boreal.archetype >= 4) {
+				borealConifers++
+			}
 		}
 
 		expect(coniferSeen.size).toBe(2)
 		expect(broadleafSeen.size).toBe(4)
+		expect(borealConifers).toBeGreaterThan(25)
 	})
 })

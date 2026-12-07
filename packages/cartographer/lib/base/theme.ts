@@ -197,6 +197,42 @@ export const GuideMapPalette = {
 	 */
 	expressway: "#7e92ce",
 	/**
+	 * Warm slate asphalt fill that major roads and highways transition into at street zoom (z16.2–17.5).
+	 */
+	asphaltMajor: "#7c8388",
+	/**
+	 * Slightly lighter slate asphalt for minor residential streets at street zoom.
+	 */
+	asphaltMinor: "#858c91",
+	/**
+	 * Pale slate asphalt for service roads and alleys at street zoom.
+	 */
+	asphaltService: "#969ca0",
+	/**
+	 * Cream-white sidewalk apron framing paved streets at street zoom.
+	 */
+	asphaltSidewalk: "#faf9f5",
+	/**
+	 * Dashed white lane divider ink over paved asphalt.
+	 */
+	asphaltLaneMarking: "rgba(255, 255, 255, 0.72)",
+	/**
+	 * Painted emerald-teal bike lane fill at street zoom.
+	 */
+	asphaltBikeLane: "#469984",
+	/**
+	 * Crisp white pavement label ink over dark asphalt at street zoom.
+	 */
+	asphaltPavementLabel: "#f7f9fa",
+	/**
+	 * Subtle dark asphalt halo behind street-zoom pavement labels.
+	 */
+	asphaltPavementHalo: "rgba(64, 70, 74, 0.72)",
+	/**
+	 * White painted pavement arrow over dark asphalt at street zoom.
+	 */
+	asphaltOneway: "rgba(255, 255, 255, 0.8)",
+	/**
 	 * 建物: buildings.
 	 */
 	building: "#f8f7f4",

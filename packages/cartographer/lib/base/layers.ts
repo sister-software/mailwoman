@@ -56,24 +56,102 @@ const isPrefecturalRoad: ExpressionSpecification = [
 	["all", ["==", ["get", "kind_detail"], "tertiary"], ["has", "ref"]],
 ]
 
+/**
+ * Zoom at which guide-map road fills begin shifting into paved asphalt slate.
+ */
+const ASPHALT_START_ZOOM = 16.2
+
+/**
+ * Zoom at which paved street labels switch to uppercase pavement ink.
+ */
+const ASPHALT_LABEL_UPPERCASE_ZOOM = 16.8
+
+/**
+ * Zoom at which roads, sidewalk aprons, lane markings, and pavement labels complete the asphalt shift.
+ */
+const ASPHALT_END_ZOOM = 17.5
+
+const PAVEMENT_LABEL_LAYER_IDS = new Set(["roads_labels_major", "roads_labels_minor"])
+
 const majorRoadColor: ExpressionSpecification = [
-	"case",
-	["in", ["get", "kind_detail"], ["literal", ["trunk", "primary"]]],
-	GuideMapPalette.nationalRoad,
-	isPrefecturalRoad,
-	GuideMapPalette.prefecturalRoad,
+	"interpolate",
+	["linear"],
+	["zoom"],
+	ASPHALT_START_ZOOM,
+	[
+		"case",
+		["in", ["get", "kind_detail"], ["literal", ["trunk", "primary"]]],
+		GuideMapPalette.nationalRoad,
+		isPrefecturalRoad,
+		GuideMapPalette.prefecturalRoad,
+		GuideMapPalette.road,
+	],
+	ASPHALT_END_ZOOM,
+	GuideMapPalette.asphaltMajor,
+]
+
+const highwayRoadColor: ExpressionSpecification = [
+	"interpolate",
+	["linear"],
+	["zoom"],
+	ASPHALT_START_ZOOM,
+	GuideMapPalette.expressway,
+	ASPHALT_END_ZOOM,
+	GuideMapPalette.asphaltMajor,
+]
+
+const minorRoadColor: ExpressionSpecification = [
+	"interpolate",
+	["linear"],
+	["zoom"],
+	ASPHALT_START_ZOOM,
 	GuideMapPalette.road,
+	ASPHALT_END_ZOOM,
+	GuideMapPalette.asphaltMinor,
+]
+
+const serviceRoadColor: ExpressionSpecification = [
+	"interpolate",
+	["linear"],
+	["zoom"],
+	ASPHALT_START_ZOOM,
+	GuideMapPalette.road,
+	ASPHALT_END_ZOOM,
+	GuideMapPalette.asphaltService,
 ]
 
 /**
- * Edge color of a major road: the flavor's edge for a classed road,
- * and none for a municipal road drawn white.
+ * Edge color of a major road: the flavor's edge at city zoom, shifting to the
+ * cream sidewalk apron at street zoom.
  */
 const majorRoadEdge = (edge: unknown): ExpressionSpecification => [
-	"case",
-	["any", ["in", ["get", "kind_detail"], ["literal", ["trunk", "primary"]]], isPrefecturalRoad],
-	edge as string,
-	"rgba(0, 0, 0, 0)",
+	"interpolate",
+	["linear"],
+	["zoom"],
+	ASPHALT_START_ZOOM,
+	[
+		"case",
+		["any", ["in", ["get", "kind_detail"], ["literal", ["trunk", "primary"]]], isPrefecturalRoad],
+		edge as string,
+		"rgba(0, 0, 0, 0)",
+	],
+	ASPHALT_END_ZOOM,
+	GuideMapPalette.asphaltSidewalk,
+]
+
+/**
+ * Sidewalk apron width that widens around road carriageways as paved asphalt fades in.
+ */
+const sidewalkApronWidth: ExpressionSpecification = [
+	"interpolate",
+	["exponential", 2],
+	["zoom"],
+	16.2,
+	1,
+	17.5,
+	3.5,
+	20,
+	18,
 ]
 
 const MAJOR_CASING_LAYER_IDS = new Set([
@@ -81,6 +159,11 @@ const MAJOR_CASING_LAYER_IDS = new Set([
 	"roads_major_casing_early",
 	"roads_bridges_major_casing",
 	"roads_tunnels_major_casing",
+	"roads_highway_casing_late",
+	"roads_highway_casing_early",
+	"roads_bridges_highway_casing",
+	"roads_link_casing",
+	"roads_bridges_link_casing",
 ])
 
 /**
@@ -97,17 +180,23 @@ const railWidth: ExpressionSpecification = ["interpolate", ["linear"], ["zoom"],
 const RAIL_HATCH_MAXZOOM = 15
 
 const MAJOR_ROAD_LAYER_IDS = new Set(["roads_major", "roads_bridges_major", "roads_tunnels_major"])
+const HIGHWAY_ROAD_LAYER_IDS = new Set(["roads_highway", "roads_bridges_highway", "roads_tunnels_highway"])
+const LINK_ROAD_LAYER_IDS = new Set(["roads_link", "roads_bridges_link", "roads_tunnels_link"])
+const MINOR_ROAD_LAYER_IDS = new Set(["roads_minor", "roads_bridges_minor", "roads_tunnels_minor"])
 
 /**
- * Edges of streets below the major class.
- *
- * Minor streets are bare white lines on the ground color at every zoom.
- * The contrast between white street and gray block draws the block shape.
+ * Street casings below the major class that become rounded cream sidewalk aprons at street zoom.
  */
-const MINOR_EDGE_LAYER_IDS = new Set([
+const MINOR_SIDEWALK_CASING_IDS = new Set([
 	"roads_minor_casing",
 	"roads_minor_service_casing",
 	"roads_bridges_minor_casing",
+])
+
+/**
+ * Edges of non-paved paths and tunnels left hidden.
+ */
+const HIDDEN_CASING_LAYER_IDS = new Set([
 	"roads_bridges_other_casing",
 	"roads_tunnels_minor_casing",
 	"roads_tunnels_other_casing",
@@ -212,15 +301,54 @@ function toGuideMapLayers(source: LayerSpecification): LayerSpecification[] {
 		return [{ ...layer, paint: { ...layer.paint, "line-color": majorRoadColor } }]
 	}
 
+	if (HIGHWAY_ROAD_LAYER_IDS.has(layer.id)) {
+		return [{ ...layer, paint: { ...layer.paint, "line-color": highwayRoadColor } }]
+	}
+
+	if (LINK_ROAD_LAYER_IDS.has(layer.id)) {
+		return [{ ...layer, paint: { ...layer.paint, "line-color": majorRoadColor } }]
+	}
+
+	if (MINOR_ROAD_LAYER_IDS.has(layer.id)) {
+		return [{ ...layer, paint: { ...layer.paint, "line-color": minorRoadColor } }]
+	}
+
+	if (layer.id === "roads_minor_service") {
+		return [{ ...layer, paint: { ...layer.paint, "line-color": serviceRoadColor } }]
+	}
+
 	if (MAJOR_CASING_LAYER_IDS.has(layer.id)) {
-		return [{ ...layer, paint: { ...layer.paint, "line-color": majorRoadEdge(layer.paint?.["line-color"]) } }]
+		return [
+			{
+				...layer,
+				paint: {
+					...layer.paint,
+					"line-color": majorRoadEdge(layer.paint?.["line-color"]),
+					"line-width": sidewalkApronWidth,
+				},
+			},
+		]
+	}
+
+	if (MINOR_SIDEWALK_CASING_IDS.has(layer.id)) {
+		return [
+			{
+				...layer,
+				paint: {
+					...layer.paint,
+					"line-color": GuideMapPalette.asphaltSidewalk,
+					"line-width": sidewalkApronWidth,
+					"line-opacity": ["interpolate", ["linear"], ["zoom"], ASPHALT_START_ZOOM, 0, ASPHALT_END_ZOOM, 1],
+				},
+			},
+		]
 	}
 
 	if (PATH_LAYER_IDS.has(layer.id)) {
 		return [{ ...layer, paint: { ...layer.paint, "line-opacity": pathOpacity } }]
 	}
 
-	if (MINOR_EDGE_LAYER_IDS.has(layer.id)) {
+	if (HIDDEN_CASING_LAYER_IDS.has(layer.id)) {
 		return [{ ...layer, layout: { ...layer.layout, visibility: "none" } }]
 	}
 
@@ -331,6 +459,53 @@ function toGuideMapLabel(layer: LayerSpecification): LayerSpecification {
 		}
 	}
 
+	if ((layer.id === "roads_labels_major" || layer.id === "roads_labels_minor") && layer.type === "symbol") {
+		const baseTextColor = typeof layer.paint?.["text-color"] === "string" ? layer.paint["text-color"] : "#52585c"
+
+		const baseHaloColor =
+			typeof layer.paint?.["text-halo-color"] === "string" ? layer.paint["text-halo-color"] : "#ffffff"
+
+		// Shift paved street labels to crisp white pavement ink on dark asphalt while keeping park footpaths dark.
+		const pavementColor: ExpressionSpecification | string =
+			layer.id === "roads_labels_minor"
+				? ["case", ["==", ["get", "kind"], "path"], baseTextColor, GuideMapPalette.asphaltPavementLabel]
+				: GuideMapPalette.asphaltPavementLabel
+
+		const pavementHalo: ExpressionSpecification | string =
+			layer.id === "roads_labels_minor"
+				? ["case", ["==", ["get", "kind"], "path"], baseHaloColor, GuideMapPalette.asphaltPavementHalo]
+				: GuideMapPalette.asphaltPavementHalo
+
+		return {
+			...layer,
+			layout: {
+				...layer.layout,
+				"text-transform": ["step", ["zoom"], "none", ASPHALT_LABEL_UPPERCASE_ZOOM, "uppercase"],
+			},
+			paint: {
+				...layer.paint,
+				"text-color": [
+					"interpolate",
+					["linear"],
+					["zoom"],
+					ASPHALT_START_ZOOM,
+					baseTextColor,
+					ASPHALT_END_ZOOM,
+					pavementColor,
+				],
+				"text-halo-color": [
+					"interpolate",
+					["linear"],
+					["zoom"],
+					ASPHALT_START_ZOOM,
+					baseHaloColor,
+					ASPHALT_END_ZOOM,
+					pavementHalo,
+				],
+			},
+		}
+	}
+
 	if (layer.id !== "address_label" || layer.type !== "symbol") return layer
 
 	return {
@@ -369,7 +544,15 @@ const OneWayArrowLayer: LayerSpecification = {
 		"text-rotation-alignment": "map",
 	},
 	paint: {
-		"text-color": GuideMapPalette.oneway,
+		"text-color": [
+			"interpolate",
+			["linear"],
+			["zoom"],
+			ASPHALT_START_ZOOM,
+			GuideMapPalette.oneway,
+			ASPHALT_END_ZOOM,
+			GuideMapPalette.asphaltOneway,
+		],
 	},
 }
 
@@ -488,9 +671,12 @@ const FerryLayer: LayerSpecification = {
 	},
 }
 
+const pavementLabelLayers = labelLayers.filter((layer) => PAVEMENT_LABEL_LAYER_IDS.has(layer.id))
+const overlayLabelLayers = labelLayers.filter((layer) => !PAVEMENT_LABEL_LAYER_IDS.has(layer.id))
+
 /**
- * The base map's layer stack, in draw order: land, hillshade, sub-national boundaries,
- * ocean and inland water over them, then roads, buildings and labels.
+ * The base map's layer stack, in draw order: land, hillshade, sub-national boundaries, ocean
+ * and inland water over them, then roads, pavement markings, buildings, trees, and overlay labels.
  */
 export const BaseLayers: LayerSpecification[] = [
 	...nonLabelLayers.flatMap(withOceanLayers),
@@ -506,10 +692,11 @@ export const BaseLayers: LayerSpecification[] = [
 		},
 	},
 	...InfrastructureLayers,
+	OneWayArrowLayer,
+	...pavementLabelLayers.map(toGuideMapLabel),
 	...BuildingLayers,
 	...TreeLayers,
-	OneWayArrowLayer,
 	...OceanIsobathLabelLayers,
 	DistrictLabelLayer,
-	...labelLayers.map(toGuideMapLabel),
+	...overlayLabelLayers.map(toGuideMapLabel),
 ]
