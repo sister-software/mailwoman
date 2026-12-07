@@ -23,6 +23,8 @@ export { recognizeFeasibilityQuery } from "#intent/feasibility"
 
 export { recognizeQueryIntent } from "#intent/recognize"
 
+export { recognizeRouteExitQuery } from "#intent/route-exit"
+
 export { recognizeSpatialConjunction, type SpatialConjunctionOptions } from "#intent/spatial-conjunction"
 
 export {
@@ -41,6 +43,7 @@ export {
 	type QueryIntentOptions,
 	type QueryIntentRecognition,
 	type QueryIntentResult,
+	type RouteExitIntentRecognition,
 	type SpatialAnchor,
 	SpatialAnchorKind,
 	type SpatialConjunction,

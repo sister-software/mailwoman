@@ -17,6 +17,7 @@
 
 import { hasPostalAddressGrammar } from "#intent/address-guard"
 import { recognizeFeasibilityQuery } from "#intent/feasibility"
+import { recognizeRouteExitQuery } from "#intent/route-exit"
 import { trimmedTextSpan } from "#intent/span"
 import { recognizeSpatialConjunction } from "#intent/spatial-conjunction"
 import {
@@ -225,6 +226,21 @@ export function recognizeQueryIntent(text: string, options: QueryIntentOptions =
 		...(acceptSubject ? { acceptSubject } : {}),
 		allowComma: false,
 	})
+
+	// 2b.
+	// Recognize transit exits, terminal boarding points, and motorway junctions.
+	// Keep explicit proximity searches (`gas station near Exit 123 off I-95`) on venue search.
+	if (
+		!conjunction ||
+		conjunction.relation === SpatialRelationKind.Comma ||
+		conjunction.relation === SpatialRelationKind.At
+	) {
+		const routeExit = recognizeRouteExitQuery(text)
+
+		if (routeExit) {
+			return { intent: routeExit, abstention: null }
+		}
+	}
 
 	const subjectSpan = conjunction ? conjunction.subject : span
 

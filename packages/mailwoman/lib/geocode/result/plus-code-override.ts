@@ -14,12 +14,25 @@
 import type { AddressTree } from "@mailwoman/core/decoder"
 import { collectNodes, firstNodeWhere, slotNodes } from "@mailwoman/core/decoder"
 import type { GeocodeResult } from "@mailwoman/core/geocode"
+import type { ResolvedPlace, ResolverBackend } from "@mailwoman/core/resolver"
+import { escapeRegExp } from "@mailwoman/core/strings/regexp"
 import { createRecognizer } from "@mailwoman/recognizer"
 import { SpatialKind, spatial } from "@mailwoman/recognizer/spatial"
 import type { Validated } from "@mailwoman/recognizer/types"
 import { cellRadiusMeters, decodePlusCode, recoverNearestPlusCode } from "@mailwoman/spatial"
 
 import { epistemicStatusFor } from "#geocode/result/epistemic-status"
+
+/**
+ * Optional lookups supplied to {@link applyPlusCodeOverride} when recovering short codes.
+ */
+export interface PlusCodeOverrideOptions {
+	/**
+	 * Direct gazetteer lookup consulted when a short plus code has no resolved locality node
+	 * (for example, when the neural parser merged the short code and city name into one span).
+	 */
+	readonly findPlace?: ResolverBackend["findPlace"]
+}
 
 /**
  * The recognizer the override reads a geocode input with.
@@ -45,6 +58,8 @@ const recognizer = createRecognizer([spatial])
  */
 interface PlusCodeToken {
 	readonly code: string
+	readonly start: number
+	readonly end: number
 	readonly decodable:
 		| { readonly full: true; readonly code: Validated.FullPlusCode }
 		| { readonly full: false; readonly code: Validated.ShortPlusCode }
@@ -77,15 +92,221 @@ function findPlusCodeToken(input: string): PlusCodeToken | null {
 		if (validation.status === "validated") {
 			const { full_code, short_code } = validation.payload
 
-			if (full_code != null) return { code, decodable: { full: true, code: full_code } }
+			if (full_code != null) {
+				return {
+					code,
+					start: recognition.start,
+					end: recognition.end,
+					decodable: { full: true, code: full_code },
+				}
+			}
 
-			if (short_code != null) return { code, decodable: { full: false, code: short_code } }
+			if (short_code != null) {
+				return {
+					code,
+					start: recognition.start,
+					end: recognition.end,
+					decodable: { full: false, code: short_code },
+				}
+			}
 
 			throw new RangeError("a validated plus code holds neither a full code nor a short code")
 		}
 
 		if (validation.status === "rejected" && validation.rejection.code === "invalid_prefix_length") {
-			return { code, decodable: null }
+			return { code, start: recognition.start, end: recognition.end, decodable: null }
+		}
+	}
+
+	return null
+}
+
+/**
+ * Removes a standalone occurrence of `code` from a merged span value and trims leftover separators.
+ */
+function stripCodeFromSpan(value: string, code: string): string {
+	const pattern = new RegExp(
+		String.raw`(?:^|(?<=[^\p{L}\p{N}+]))` + escapeRegExp(code) + String.raw`(?=$|[^\p{L}\p{N}+])`,
+		"giu"
+	)
+
+	const stripped = value.replaceAll(pattern, " ").replaceAll(/\s+/gu, " ").trim()
+
+	return stripped.replaceAll(/^[\s,;:\-()]+|[\s,;:\-()]+$/gu, "").trim()
+}
+
+/**
+ * Extracts ordered locality/place candidate strings after removing a short plus code from the input.
+ *
+ * Prefers substrings peeled from merged parser spans (`"GV2G+75 London"` -> `"London"`),
+ * followed by comma-delimited segments outside resolved country and region values.
+ */
+function extractStrippedLocalityCandidates(input: string, token: PlusCodeToken, resolved: AddressTree): string[] {
+	const resolvedCountries = new Set(
+		collectNodes(resolved.roots, (n) => n.tag === "country" && n.lat != null && n.lon != null).map((n) =>
+			n.value.trim().toLowerCase()
+		)
+	)
+
+	const resolvedRegions = new Set(
+		collectNodes(resolved.roots, (n) => n.tag === "region" && n.lat != null && n.lon != null).map((n) =>
+			n.value.trim().toLowerCase()
+		)
+	)
+
+	const primary: string[] = []
+	const secondary: string[] = []
+	const seen = new Set<string>()
+
+	const push = (raw: string, bucket: string[]): void => {
+		const cleaned = raw.replaceAll(/^[\s,;:\-()]+|[\s,;:\-()]+$/gu, "").trim()
+
+		if (!cleaned) return
+
+		const key = cleaned.toLowerCase()
+
+		if (seen.has(key)) return
+
+		seen.add(key)
+		bucket.push(cleaned)
+	}
+
+	// 1. Substrings peeled from spans where the parser glued the short code to a locality name.
+	for (const node of collectNodes(resolved.roots, (n) => n.value.toUpperCase().includes(token.code))) {
+		const cleaned = stripCodeFromSpan(node.value, token.code)
+
+		if (cleaned && cleaned !== node.value.trim()) {
+			const key = cleaned.toLowerCase()
+
+			if (!resolvedCountries.has(key) && !resolvedRegions.has(key)) {
+				push(cleaned, primary)
+			} else if (resolvedRegions.has(key)) {
+				push(cleaned, secondary)
+			}
+		}
+	}
+
+	// 2. Comma- or semicolon-delimited segments remaining in the raw input after removing the token span.
+	const strippedInput = `${input.slice(0, token.start)} ${input.slice(token.end)}`
+
+	for (const segment of strippedInput.split(/[,;\n]+/gu)) {
+		const cleaned = segment
+			.replaceAll(/\s+/gu, " ")
+			.replaceAll(/^[\s,;:\-()]+|[\s,;:\-()]+$/gu, "")
+			.trim()
+
+		if (!cleaned) continue
+
+		const key = cleaned.toLowerCase()
+
+		if (resolvedCountries.has(key)) continue
+
+		if (resolvedRegions.has(key)) {
+			push(cleaned, secondary)
+		} else {
+			push(cleaned, primary)
+		}
+	}
+
+	return [...primary, ...secondary]
+}
+
+function pickBestPlaceCoordinate(hits: readonly ResolvedPlace[]): { lat: number; lon: number } | null {
+	const contained = hits.find(
+		(hit) =>
+			hit.containedByQualifier === true &&
+			typeof hit.lat === "number" &&
+			typeof hit.lon === "number" &&
+			Number.isFinite(hit.lat) &&
+			Number.isFinite(hit.lon)
+	)
+
+	if (contained) {
+		return { lat: contained.lat, lon: contained.lon }
+	}
+
+	const first = hits.find(
+		(hit) =>
+			typeof hit.lat === "number" && typeof hit.lon === "number" && Number.isFinite(hit.lat) && Number.isFinite(hit.lon)
+	)
+
+	return first ? { lat: first.lat, lon: first.lon } : null
+}
+
+function numericPlaceIDOf(node: { sourceID?: string | null; placeID?: string } | null | undefined): number | null {
+	const raw = node?.sourceID ?? node?.placeID ?? null
+
+	if (!raw) return null
+
+	const tail = raw.includes(":") ? raw.slice(raw.lastIndexOf(":") + 1) : raw
+
+	if (!/^\d+$/u.test(tail)) return null
+
+	const parsed = Number(tail)
+
+	return Number.isSafeInteger(parsed) ? parsed : null
+}
+
+function metadataCountryOf(node: { metadata?: Record<string, unknown> | null } | null | undefined): string | null {
+	const value = node?.metadata?.["resolver_country"] ?? node?.metadata?.["country"]
+
+	return typeof value === "string" && value.length ? value.toUpperCase() : null
+}
+
+/**
+ * Resolves a locality-grade reference coordinate from the non-code portion of a short
+ * plus-code query, scoped by any resolved country or region in `resolved`.
+ */
+async function resolveStrippedLocalityReference(
+	input: string,
+	token: PlusCodeToken,
+	resolved: AddressTree,
+	result: GeocodeResult,
+	findPlace: ResolverBackend["findPlace"]
+): Promise<{ lat: number; lon: number } | null> {
+	const candidates = extractStrippedLocalityCandidates(input, token, resolved)
+
+	if (!candidates.length) return null
+
+	const countryNode = firstNodeWhere(resolved.roots, (n) => n.tag === "country" && n.lat != null && n.lon != null)
+	const regionNode = firstNodeWhere(resolved.roots, (n) => n.tag === "region" && n.lat != null && n.lon != null)
+
+	const country =
+		result.countryCode?.toUpperCase() ?? metadataCountryOf(countryNode) ?? metadataCountryOf(regionNode) ?? null
+
+	const regionID = numericPlaceIDOf(regionNode)
+	const regionQualifier = regionNode?.value?.trim() || null
+
+	const placetypeTiers: ReadonlyArray<string | string[]> = ["locality", ["localadmin", "borough", "neighbourhood"]]
+
+	for (const candidate of candidates) {
+		for (const placetype of placetypeTiers) {
+			if (regionID != null) {
+				const scopedHits = await findPlace({
+					text: candidate,
+					placetype,
+					...(country ? { country } : {}),
+					parentID: regionID,
+					...(regionQualifier ? { regionQualifier } : {}),
+					limit: 5,
+				}).catch(() => [])
+
+				const scopedPoint = pickBestPlaceCoordinate(scopedHits)
+
+				if (scopedPoint) return scopedPoint
+			}
+
+			const hits = await findPlace({
+				text: candidate,
+				placetype,
+				...(country ? { country } : {}),
+				...(regionQualifier ? { regionQualifier } : {}),
+				limit: 5,
+			}).catch(() => [])
+
+			const point = pickBestPlaceCoordinate(hits)
+
+			if (point) return point
 		}
 	}
 
@@ -103,6 +324,10 @@ function findPlusCodeToken(input: string): PlusCodeToken | null {
  * A short code recovers against the coordinate the rest of the address resolved to
  * (the locality/admin answer — which is why this runs last, after every resolve tier).
  *
+ * When the neural parser merges a short code with its locality name (`"GV2G+75 London"`),
+ * the override strips the code and resolves the remaining locality reference via the
+ * candidate gazetteer before calling `recoverNearestPlusCode`.
+ *
  * The parse typically mislabels the code (`street: "VFQ6+92P"`), which is
  * irrelevant here: the override replaces the coordinate claim, tier `plus_code`,
  * uncertainty priced at the decoded cell's half-diagonal.
@@ -110,7 +335,12 @@ function findPlusCodeToken(input: string): PlusCodeToken | null {
  * A short code with no resolved reference stays an abstention.
  * A cell modulo 20° isn't an answer.
  */
-export function applyPlusCodeOverride(result: GeocodeResult, input: string, resolved: AddressTree): void {
+export async function applyPlusCodeOverride(
+	result: GeocodeResult,
+	input: string,
+	resolved: AddressTree,
+	options: PlusCodeOverrideOptions = {}
+): Promise<void> {
 	const token = findPlusCodeToken(input)
 
 	if (!token) return
@@ -120,33 +350,39 @@ export function applyPlusCodeOverride(result: GeocodeResult, input: string, reso
 	// A token the validator rejected is evicted above and has no cell to decode.
 	if (!token.decodable) return
 
-	// The short-code reference must be locality-grade: recovery needs a point within half a
-	// prefix-resolution (0.5 degrees for the common 4-digit short form) of the true cell.
-	// The blended result coordinate can be poisoned by a ZIP-lookalike postcode
-	// ('Managua 11001' answered a Floral Park NY point) or a coarse admin centroid
-	// (Ulaanbaatar's reference arrived ~2 degrees off) — both measured recovering
-	// into the wrong degree cell with perfect fractions.
-	// The resolved locality node is the reference the code was shortened against.
-	const referenceNode = firstNodeWhere(
-		resolved.roots,
-		(n) => (n.tag === "locality" || n.tag === "dependent_locality") && n.lat != null && n.lon != null
-	)
-
-	let reference: { lat: number; lon: number } | null = referenceNode
-		? { lat: referenceNode.lat!, lon: referenceNode.lon! }
-		: null
-
-	if (!reference && result.lat != null && result.lon != null) {
-		reference = { lat: result.lat, lon: result.lon }
-	}
-
 	const { decodable } = token
 
-	const cell = decodable.full
-		? decodePlusCode(decodable.code)
-		: reference
-			? recoverNearestPlusCode(decodable.code, reference.lat, reference.lon)
+	let cell: ReturnType<typeof decodePlusCode> | null
+
+	if (decodable.full) {
+		cell = decodePlusCode(decodable.code)
+	} else {
+		// The short-code reference must be locality-grade: recovery needs a point within half a
+		// prefix-resolution (0.5 degrees for the common 4-digit short form) of the true cell.
+		// The blended result coordinate can be poisoned by a ZIP-lookalike postcode
+		// ('Managua 11001' answered a Floral Park NY point) or a coarse admin centroid
+		// (Ulaanbaatar's reference arrived ~2 degrees off) — both measured recovering
+		// into the wrong degree cell with perfect fractions.
+		// The resolved locality node is the reference the code was shortened against.
+		const referenceNode = firstNodeWhere(
+			resolved.roots,
+			(n) => (n.tag === "locality" || n.tag === "dependent_locality") && n.lat != null && n.lon != null
+		)
+
+		let reference: { lat: number; lon: number } | null = referenceNode
+			? { lat: referenceNode.lat!, lon: referenceNode.lon! }
 			: null
+
+		if (!reference && options.findPlace) {
+			reference = await resolveStrippedLocalityReference(input, token, resolved, result, options.findPlace)
+		}
+
+		if (!reference && result.lat != null && result.lon != null) {
+			reference = { lat: result.lat, lon: result.lon }
+		}
+
+		cell = reference ? recoverNearestPlusCode(decodable.code, reference.lat, reference.lon) : null
+	}
 
 	if (!cell) return
 
@@ -193,28 +429,50 @@ function evictCodeFromComponents(result: GeocodeResult, tree: AddressTree, token
 
 	const components = result.components as Partial<Record<string, string>>
 
-	for (const node of collectNodes(tree.roots, (n) => isCode(n.value))) {
+	for (const node of collectNodes(tree.roots, (n) => n.value.toUpperCase().includes(upper))) {
 		const tag = node.tag
 		const current = components[tag]
 
-		const replacement =
-			slotNodes(tree.roots)
-				.find((n) => n.tag === tag && !isCode(n.value))
-				?.value.trim() || null
+		if (isCode(node.value)) {
+			const replacement =
+				slotNodes(tree.roots)
+					.find((n) => n.tag === tag && !isCode(n.value))
+					?.value.trim() || null
 
-		if (current && isCode(current)) {
-			if (replacement) {
-				components[tag] = replacement
-			} else {
-				Reflect.deleteProperty(components, tag)
+			if (current && isCode(current)) {
+				if (replacement) {
+					components[tag] = replacement
+				} else {
+					Reflect.deleteProperty(components, tag)
+				}
 			}
+
+			if (COMPONENT_SLOTS.has(tag as ComponentSlot)) {
+				const slot = tag as ComponentSlot
+
+				if (result[slot] && isCode(result[slot]!)) {
+					result[slot] = replacement
+				}
+			}
+
+			continue
+		}
+
+		// When the parser merged the code into a wider span (for example `"QHFJ+X6 San Francisco"`),
+		// strip the standalone code token while keeping the remaining place text.
+		const cleaned = stripCodeFromSpan(node.value, upper)
+
+		if (!cleaned || cleaned === node.value.trim()) continue
+
+		if (current && current.trim() === node.value.trim()) {
+			components[tag] = cleaned
 		}
 
 		if (COMPONENT_SLOTS.has(tag as ComponentSlot)) {
 			const slot = tag as ComponentSlot
 
-			if (result[slot] && isCode(result[slot]!)) {
-				result[slot] = replacement
+			if (result[slot] && result[slot]!.trim() === node.value.trim()) {
+				result[slot] = cleaned
 			}
 		}
 	}

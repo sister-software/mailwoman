@@ -4,16 +4,16 @@
 /**
  *   Types and vocabularies for structured query-intent recognition.
  *
- *   Separates three non-address query families — `venue_search` (outcome-aligned venue lookup),
- *   `activity` (an action performed at a place, outside the WOF outcome vocabulary),
- *   and `feasibility` (site-selection and address-intelligence criteria) —
+ *   Separates four non-address query families — `venue_search`, `activity`, `feasibility`,
+ *   and `route_exit` (transit exits, terminal boarding points, and motorway junctions) —
  *   while preserving exact UTF-16 character spans into the caller's input string.
  */
 
+import type { ExitSpan } from "#route/exit/match"
 import type { TextSpan } from "#types"
 
 /**
- * Discriminator for the three recognized non-address query intent families.
+ * Discriminator for the four recognized non-address query intent families.
  *
  * @public
  */
@@ -21,6 +21,7 @@ export const QueryIntentKind = {
 	VenueSearch: "venue_search",
 	Activity: "activity",
 	Feasibility: "feasibility",
+	RouteExit: "route_exit",
 } as const
 
 /**
@@ -312,11 +313,40 @@ export interface FeasibilityIntentRecognition {
 }
 
 /**
- * Discriminated union of the three recognized query intents.
+ * Transit station exit, terminal boarding point, or highway-junction egress recognition.
  *
  * @public
  */
-export type QueryIntentRecognition = VenueSearchRecognition | ActivityIntentRecognition | FeasibilityIntentRecognition
+export interface RouteExitIntentRecognition {
+	readonly kind: typeof QueryIntentKind.RouteExit
+	/**
+	 * Egress queries target a station exit, terminal boarding point, or motorway junction
+	 * rather than a general outcome class.
+	 */
+	readonly outcomeKind: null
+	readonly exit: ExitSpan
+	/**
+	 * Paired station, airport terminal, or landmark subject when present, otherwise `null`.
+	 */
+	readonly subject: TextSpan | null
+	/**
+	 * Separator joining the exit and its paired subject (`","`, `"at"`, `"near"`), or `null` when unpaired.
+	 */
+	readonly separator: string | null
+	readonly conjunction: null
+	readonly span: TextSpan
+}
+
+/**
+ * Discriminated union of the four recognized query intents.
+ *
+ * @public
+ */
+export type QueryIntentRecognition =
+	| VenueSearchRecognition
+	| ActivityIntentRecognition
+	| FeasibilityIntentRecognition
+	| RouteExitIntentRecognition
 
 /**
  * Reason why {@link recognizeQueryIntent} abstained instead of claiming a non-address intent.
