@@ -1,25 +1,15 @@
 ---
-summary: Italian addresses place the thoroughfare type before the street name, put the house number after the street, and print a five-digit CAP, commune, and two-letter province code on the locality line.
-sample:
-  street: "Viale Europa"
-  house_number: "22"
-  postcode: "00144"
-  locality: "Roma"
-  region: "RM"
+summary: Put the house number after the street name. Finish with the five-digit CAP, the town and the two-letter province abbreviation.
 ---
 
-## Local addressing customs
+## Buildings and flats
 
-Poste Italiane formats domestic delivery lines with the thoroughfare and house number (`VIALE EUROPA 22`) followed by the five-digit `CAP` (`Codice di Avviamento Postale`), the commune in uppercase, and the two-letter province abbreviation (`00144 ROMA RM`).
+Street names start with words such as `Via`, `Viale`, `Piazza` or `Corso`. `snc` stands for `senza numero civico`: the building has no street number.
 
-Stairway (`Scala`), floor (`Piano`), and apartment (`Interno`) details can print above the street line (`INTERNO 12 PIANO 10`) or after the house number. Buildings without a civic number write `snc` (`senza numero civico`).
+`Scala` identifies a stairway, `piano` a floor, and `interno` a flat or office. In some cities a suffix such as `r` or `rosso` belongs to the house number and distinguishes a separate numbering system.
 
-## Language and formatting quirks
+## Province codes and local numbering
 
-Thoroughfare prefixes include `Via`, `Viale`, `Piazza`, `Corso`, `Largo`, `Vicolo`, and `Strada`. In some historic Italian cities (such as Florence, Genoa, and Venice), color-coded commercial and residential numbering adds `r` or `rosso` suffixes (`Via Roma 12/r`).
+In `00122 ROMA RM`, the first part is the CAP (`Codice di Avviamento Postale`), `ROMA` the commune and `RM` the province. Keep leading zeros. Other province codes include `MI` for Milan and `TO` for Turin.
 
-Five-digit `CAP` codes share syntax with US, French, German, and Spanish postcodes. The trailing two-letter province code (`RM`, `MI`, `TO`, `NA`) provides a strong disambiguation cue when present.
-
-## Open geographic data
-
-Italy's national address archive (ANNCSU) and regional open geoportals supplement OpenStreetMap across Italian communes. Mailwoman guarantees locality-depth support for `it-Latn` input in Italy.
+Florence and Genoa are among the cities where red numbers can distinguish commercial doors from residential ones. Do not drop `/r` from a number such as `12/r`. Italy’s national address archive is ANNCSU; regional geographic portals also publish street records.

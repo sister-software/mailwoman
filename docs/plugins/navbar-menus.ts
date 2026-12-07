@@ -5,20 +5,17 @@
  *   Builds the navbar's mega menus from the docs sidebars.
  *
  *   Each sidebar category becomes a section in the menu's rail.
- *   The section links to each document and shows the first sentence of its
- *   frontmatter `description` below the link.
+ *   Menu labels come from the sidebar or the document's frontmatter.
+ *
+ *   Only descriptions written for the menu appear below a link.
  *   Add a page to its sidebar to include it in the menu.
  */
 
 import { readLocalTextFileSync } from "@mailwoman/core/fs/readers"
+import { isFileSync } from "@mailwoman/core/fs/readers/stat"
 import { resolvePath } from "path-ts"
 
 import sidebars from "../sidebars.mts"
-
-/**
- * A menu line longer than this is shortened to the last whole word and given an ellipsis.
- */
-const MAX_DESCRIPTION_LENGTH = 110
 
 /**
  * The sidebar entries this builder reads: a doc id, a doc, a link or a category.
@@ -66,14 +63,6 @@ export interface SidebarMenuOptions {
 	featured?: { eyebrow?: string; title: string; body?: string; to: string; linkLabel?: string; image?: string }
 }
 
-const firstSentence = (text: string) => {
-	const sentence = text.split(/(?<=[.!?])\s|\s—\s/)[0] ?? text
-
-	if (sentence.length <= MAX_DESCRIPTION_LENGTH) return sentence
-
-	return `${sentence.slice(0, sentence.lastIndexOf(" ", MAX_DESCRIPTION_LENGTH))}…`
-}
-
 /**
  * The scalar `key: value` lines of a page's frontmatter block.
  *
@@ -95,11 +84,9 @@ const tryReadMarkdown = (baseDir: string, relativeID: string): string | null => 
 	const candidates = [`${relativeID}.mdx`, `${relativeID}.md`, `${relativeID}/index.mdx`, `${relativeID}/index.md`]
 
 	for (const candidate of candidates) {
-		try {
-			return readLocalTextFileSync(resolvePath(baseDir, candidate))
-		} catch {
-			// Try the next candidate path.
-		}
+		const path = resolvePath(baseDir, candidate)
+
+		if (isFileSync(path)) return readLocalTextFileSync(path)
 	}
 
 	return null
@@ -113,52 +100,31 @@ const readArticle = (articlesDir: string, id: string) => {
 	throw new Error(`The sidebar references ${id}, which has no file under docs/articles`)
 }
 
-const readPageDescription = (articlesDir: string, pagesDir: string, href: string): string | undefined => {
-	const cleanPath = href.split(/[?#]/)[0]?.replaceAll(/^\/+|\/+$/g, "") ?? ""
-
-	if (!cleanPath) return undefined
-
-	const source = cleanPath.startsWith("docs/")
-		? tryReadMarkdown(articlesDir, cleanPath.slice("docs/".length))
-		: tryReadMarkdown(pagesDir, cleanPath)
-
-	if (source == null) return undefined
-
-	const description = frontmatter(source).get("description")
-
-	return description ? firstSentence(description) : undefined
-}
-
 const docLink = (articlesDir: string, id: string): MenuLink => {
 	const fields = frontmatter(readArticle(articlesDir, id))
-	const description = fields.get("description")
 
 	return {
 		label: fields.get("sidebar_label") ?? fields.get("title") ?? id,
 		to: `/docs/${id.replace(/\/index$/, "")}`,
-		description: description ? firstSentence(description) : undefined,
 	}
 }
 
 const isCategory = (item: SidebarItemConfig): item is Extract<SidebarItemConfig, { type: "category" }> =>
 	typeof item === "object" && item.type === "category"
 
-const itemLink = (articlesDir: string, pagesDir: string, item: SidebarItemConfig): MenuLink | null => {
+const itemLink = (articlesDir: string, item: SidebarItemConfig): MenuLink | null => {
 	if (typeof item === "string") return docLink(articlesDir, item)
 
 	if ("id" in item) return docLink(articlesDir, item.id)
 
 	if ("href" in item) {
-		const explicit =
-			typeof item.customProps?.description === "string" ? firstSentence(item.customProps.description) : undefined
+		const description = item.customProps?.description
 
 		if (item.href.startsWith("/")) {
-			const description = explicit ?? readPageDescription(articlesDir, pagesDir, item.href)
-
 			return { label: item.label, to: item.href, description }
 		}
 
-		return { label: item.label, href: item.href, description: explicit }
+		return { label: item.label, href: item.href, description }
 	}
 
 	return null
@@ -172,7 +138,6 @@ const itemLink = (articlesDir: string, pagesDir: string, item: SidebarItemConfig
  */
 export const createSidebarMegaMenu = (siteDir: string) => (sidebarID: string, options: SidebarMenuOptions) => {
 	const articlesDir = resolvePath(siteDir, "articles").toString()
-	const pagesDir = resolvePath(siteDir, "src", "pages").toString()
 	const sidebar = (sidebars as Record<string, unknown>)[sidebarID]
 
 	if (!Array.isArray(sidebar)) throw new TypeError(`No sidebar named ${sidebarID}`)
@@ -187,7 +152,7 @@ export const createSidebarMegaMenu = (siteDir: string) => (sidebarID: string, op
 			if (isCategory(item)) {
 				addCategory(item.label, item.items, label)
 			} else {
-				const link = itemLink(articlesDir, pagesDir, item)
+				const link = itemLink(articlesDir, item)
 
 				if (link) {
 					links.push(link)
@@ -204,7 +169,7 @@ export const createSidebarMegaMenu = (siteDir: string) => (sidebarID: string, op
 		if (isCategory(item)) {
 			addCategory(item.label, item.items, options.topGroup)
 		} else {
-			const link = itemLink(articlesDir, pagesDir, item)
+			const link = itemLink(articlesDir, item)
 
 			if (link) {
 				loose.push(link)

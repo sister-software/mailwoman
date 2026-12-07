@@ -1,6 +1,7 @@
 ---
 title: Benchmark evidence and status
-description: Find the Mailwoman 12.3.0 release verdict, the December 2026 seven-suite cross-geocoder benchmark archive with planet-wide Nominatim 5.3.0, and dated historical evaluations.
+model_version: "12.2.0"
+description: Geocoder benchmarks, release evaluations, and the data used for each comparison.
 ---
 
 import { EvidenceIntro } from "#components/MarketingLanding/MarketingLanding"
@@ -8,7 +9,7 @@ import "./evidence-tables.css"
 
 <EvidenceIntro />
 
-The published `mailwoman@12.3.0` package ships model `12.2.0` (`v9.3.0-bytestem-global-v093-s42`, step 80,000, int8 quantized). On 3 December 2026, that model received a `pass` verdict (`17` of `17` checks passed, Lean 4 certificate verified) under [release requirements v23](https://github.com/sister-software/mailwoman/blob/v12.3.0/docs/records/evals/2026-12-03-release-requirements-v23.md) across 17,831 verified-unseen confirmation rows: equal-weighted nine-country parse objective `0.9860` (+0.11 pp over `12.1.0`), geocode accuracy `0.9589` (+0.80 pp), overall exact parse `99.23%`, and `18` of `18` promotion-battery floors passed.
+The [3 December release evaluation](https://github.com/sister-software/mailwoman/blob/v12.3.0/docs/records/evals/2026-12-03-release-requirements-v23.md) passed all 17 checks across 17,831 previously unseen confirmation rows. The record identifies the tested model, its baseline, and the gains and losses by country.
 
 On 7 December 2026, post-`12.3.0` `main` (`ce2e3f5380`, adding `#3770`, `#3771`, `#3772`, and `#3773`) was evaluated in both **permissive-only** mode (`mailwoman-12.3.0-permissive`, zero ODbL data) and **`+OSM 2026-10-26`** mode (`mailwoman-12.3.0-plus-osm`) against Pelias (scoped strictly to its 12-country and 9-US-state index), full-planet Photon `1.3.0`, and planet-wide OSMF Nominatim `5.3.0` (Data © OpenStreetMap contributors, ODbL 1.0) across 3,484 hintless queries in seven suites. Across all 3,484 queries on one idle host, warm Mailwoman measured `8.0–8.1 ms` p50 and `34.1–43.4 ms` p95 latency (`58.4–61.8 QPS` on Suites 1–4) at `592–598 MiB` peak RSS in one Node.js process over the `4.65 GB` global candidate database (`candidate-global-2026-12-06a.db`). [How data and evaluation support quality claims](/docs/explanation/data-and-model-quality) explains how versioned datasets and release verdicts support quality claims.
 

@@ -10,7 +10,7 @@ import { CommonPrerequisites } from "#partials/runtime"
 
 # Add place-name autocomplete
 
-Use the published finite-state transducer (FST) to suggest **place names** as someone types. The FST in `@mailwoman/neural-weights-en-us@11.3.0` runs without a geographic database. Each suggestion is a place name with its Who's On First ID. Coordinates, street addresses, and delivery evidence come from other sources. This guide starts a local JSON endpoint and checks it with a fixed sequence of typing events.
+Use the finite-state transducer (FST) in `@mailwoman/neural-weights-en-us` to suggest **place names** as someone types. It runs without a geographic database. Each suggestion is a place name with its Who's On First ID. Coordinates, street addresses, and delivery evidence come from other sources. This guide starts a local JSON endpoint and checks it with a fixed sequence of typing events.
 
 ## Prerequisites
 
@@ -120,7 +120,7 @@ for (const input of ["s", "sa", "san", "san ", "san f", "san fr", "san franc"]) 
 console.log(`HTTP requests: ${requests} of 7 input events`)
 ```
 
-Run `node autocomplete-check.ts` in a second terminal while the server is running. The published 11.3.0 packages returned this complete client output:
+Run `node autocomplete-check.ts` in a second terminal while the server is running. In the example run, the client printed:
 
 ```text
 "s": skipped (short)

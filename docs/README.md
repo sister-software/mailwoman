@@ -2,6 +2,16 @@
 
 This website is built using [Docusaurus](https://docusaurus.io/), a modern static website generator.
 
+The menus in `sidebars.mts` group pages by what the visitor needs:
+
+- **Features** shows what Mailwoman does and links to a tutorial or pricing.
+- **Developers** holds getting started, tutorials, API reference, and integration guides.
+- **Resources** holds comparisons, country guides, data sources, and benchmark reports.
+
+A page can move between menus without changing its URL. Menu labels stand on their own;
+add a description only when it helps distinguish two destinations. The glossary plugin
+annotates the first eligible use of a term on each page, including its aliases.
+
 ## Installation
 
 ```sh

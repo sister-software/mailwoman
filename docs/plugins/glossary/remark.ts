@@ -106,6 +106,8 @@ function attributeValue(node: GlossaryTermNode, name: string): string {
 }
 
 function applyGuards(tree: Node, noAutoLink: readonly string[]): void {
+	const linkedTerms = new Set<string>()
+
 	visit(tree, isGlossaryTermNode, (node: GlossaryTermNode, index: number | undefined, parent: Parent | undefined) => {
 		if (!parent || typeof index !== "number") return
 
@@ -113,26 +115,18 @@ function applyGuards(tree: Node, noAutoLink: readonly string[]): void {
 		const display = displayChild?.type === "text" ? displayChild.value : ""
 		const term = attributeValue(node, "term")
 
-		// Guard 2 runs first: it keys only on the surface, so neither the term's casing
-		// nor the neighboring words matter to it.
-		if (isSuppressedSurface(display, noAutoLink)) {
-			const replacement: TextNode = { type: "text", value: display }
-
-			parent.children.splice(index, 1, replacement)
-
-			return index + 1
-		}
-
-		if (!/^[a-z]/.test(term)) return
-
-		if (!/^[A-Z]/.test(display)) return
-
 		const previous = parent.children[index - 1] as TextNode | undefined
 		const next = parent.children[index + 1] as TextNode | undefined
 		const previousCapitalized = previous?.type === "text" && ENDS_WITH_CAPITALIZED_WORD.test(previous.value)
 		const nextCapitalized = next?.type === "text" && STARTS_WITH_CAPITALIZED_WORD.test(next.value)
 
-		if (!previousCapitalized && !nextCapitalized) return
+		const properNoun = /^[a-z]/.test(term) && /^[A-Z]/.test(display) && (previousCapitalized || nextCapitalized)
+
+		if (!properNoun && !isSuppressedSurface(display, noAutoLink) && !linkedTerms.has(term)) {
+			linkedTerms.add(term)
+
+			return
+		}
 
 		const replacement: TextNode = { type: "text", value: display }
 

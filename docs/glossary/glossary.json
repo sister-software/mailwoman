@@ -411,7 +411,7 @@
 		},
 		{
 			"term": "country",
-			"definition": "The top-level address component (an ISO country). Closed-vocabulary, so it is best handled by a deterministic matcher feeding a proposal rather than a retrained model head.",
+			"definition": "The country an address belongs to. For example, FR is the country code for France.",
 			"tags": ["country"],
 			"relatedTerms": ["region", "component tag", "change-shape taxonomy"]
 		},
@@ -1888,7 +1888,7 @@
 		},
 		{
 			"term": "street",
-			"definition": "The named linear feature along which house numbers are ordered. Decomposes into a name plus street affixes; one of the Tier 2 fine labels.",
+			"definition": "The road named in an address. Mailwoman can label its name separately from a prefix or suffix such as Avenue.",
 			"tags": ["street"],
 			"relatedTerms": ["street affix", "house number", "fine label"]
 		},

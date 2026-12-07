@@ -1,48 +1,27 @@
 ---
-title: Install Mailwoman and inspect a first parse
+title: Parse your first address
 description: Install the Node library, parse one address, and read its labeled tree and source spans.
 role: tutorial
 verified-with: mailwoman v12.3.0 (model 12.2.0) on Node.js v26.2.0 and Linux x64, checked 2026-12-06
 ---
 
-import { NodeRequirement } from "#partials/runtime"
+# Parse your first address
 
-# Install Mailwoman and inspect a first parse
+Parse an address locally with Node.js and print the parts Mailwoman recognizes. You don't need a geocoding database.
 
-You'll make a small TypeScript script that parses one address and prints each labeled part with its position in the text. The exercise installs the current published Mailwoman package and takes about ten minutes, plus package download time.
+## 1. Install Mailwoman
 
-## Prerequisites
-
-- <NodeRequirement />.
-- An empty project directory with room for the packages and the English model. This exercise reads no geocoding database.
-
-## 1. Set up the project
-
-Run this command in the empty project directory. It creates a `package.json` that marks the project as an ECMAScript module project. Node needs that setting to run the script's `import` statements and top-level `await`:
-
-```sh
-npm init -y --init-type=module
-```
-
-## 2. Install the package
+In an empty directory, run:
 
 ```sh npm2yarn
 npm install mailwoman
 ```
 
-`mailwoman` installs the parser together with the classifier and the English model files. npm reports its download progress and dependency count for your environment. Check the installed Mailwoman version:
+The package includes the English model.
 
-```sh
-node -p "require('mailwoman/package.json').version"
-```
+## 2. Write the script
 
-```text
-{{release.version}}
-```
-
-## 3. Write the parser script
-
-Save the following complete file as `parse.ts` in the same directory:
+Save this as `parse.mts` in the same directory:
 
 ```ts file=./start.snippet.mts
 
@@ -50,12 +29,12 @@ Save the following complete file as `parse.ts` in the same directory:
 
 The address is lowercase, has no commas, and places the apartment before the street number. `createParser` loads the English model once for reuse across `parser.parse` calls. `await using` releases the model when the script ends. `decodeAsOutline` prints the returned tree one node per line and indents each child under its parent.
 
-## 4. Run the script
+## 3. Run the script
 
 Node runs the TypeScript file directly:
 
 ```sh
-node parse.ts
+node parse.mts
 ```
 
 ```text
@@ -76,10 +55,6 @@ The printed indentation shows the returned tree. Each node has a component tag, 
 
 The `locale` and `kind` lines report the pipeline's decisions for this input. This script returns labeled address components. Forward geocoding reads a separate geographic data layer. [Geocode a file of addresses](./tutorials/geocode-a-file.mdx) installs one.
 
-## What you have now
-
-The `parse.ts` file runs a local parse and prints the case-adjusted text, classification, and component tree. You can replace the input string with another address and inspect its returned tags and spans with the same script.
-
 ## Next
 
 [Inspect the decisions behind a parse](./tutorials/inspect-a-parse.mdx) uses the same address to show the query-shape matches, locale and kind decisions, and node scores behind this tree.
@@ -92,4 +67,4 @@ The `parse.ts` file runs a local parse and prints the case-adjusted text, classi
 
 [Plan an address integration](./guides/plan-an-integration.mdx) connects the result your application needs to an operation, runtime, and handling rule.
 
-[Find a How-to guide](./guides/index.mdx) lists the available procedures by task.
+[Browse the guides](./guides/index.mdx) for other tasks.

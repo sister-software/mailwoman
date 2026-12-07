@@ -1,28 +1,18 @@
 ---
-summary: Canadian addresses place the unit prefix and civic number before the street, use two-letter province codes, and pair English and French street conventions with six-character alphanumeric postcodes in ANA NAN format.
-sample:
-  house_number: "111"
-  street: "Wellington Street"
-  locality: "Ottawa"
-  region: "ON"
-  postcode: "K1A 0A6"
+summary: Write the municipality, two-letter province or territory abbreviation, and postcode on the last domestic line.
 relatedResearch:
   - title: "843,000 postcodes and no Canada"
     to: "/research/843000-postcodes-and-no-canada"
 ---
 
-## Local addressing customs
+## Unit numbers and street names
 
-Canada Post formats civic addresses with the unit and house number before the street name, followed on the last domestic line by the municipality, the two-letter province or territory abbreviation (`ON`, `QC`, `BC`), two spaces, and the six-character postcode (`K1A 0A6`).
+A unit number can come before the civic number, separated by a hyphen. Keep rural route (`RR`) and postal station (`STN`) designations on the delivery line.
 
-Apartment and suite numbers frequently appear as a hyphenated prefix ahead of the civic number (`101-123 Main St`) rather than a trailing `Apt` token. Rural routes (`RR 2`), station designators (`STN MAIN`), and PO Boxes remain in active postal use.
+English street names such as `Wellington Street` end with the street type. French names such as `Rue Sainte-Catherine Ouest` put it first. Postcodes alternate letters and digits, with a space after the third character.
 
-## Language and formatting quirks
+## The last line
 
-Canada mixes two street grammars inside one country. English-language streets put the street type at the end (`Wellington Street`, `Yonge St N`), while French-language streets in Quebec and bilingual regions place the street type before the name (`Rue Sainte-Catherine Ouest`, `Boulevard René-Lévesque`).
+`ON`, `QC` and `BC` are province abbreviations. Canada Post calls for two spaces between the abbreviation and postcode. In `H3Z 2Y7`, `H3Z` is the Forward Sortation Area and `2Y7` the Local Delivery Unit.
 
-Every Canadian postcode uses alternating letters and digits (`ANA NAN`), split into a Forward Sortation Area (first three characters) and a Local Delivery Unit (last three characters). The `ANA NAN` shape doesn't collide with US ZIP Codes or UK postcodes, making valid Canadian postcodes strong country signals.
-
-## Open geographic data
-
-OpenStreetMap and Statistics Canada's Open Database of Addresses (ODA) supply open Canadian civic points. Mailwoman's `osm-address-points` recipe lists Canada as an eligible country for local address-point builds alongside the global candidate bundle.
+Street directions can be part of either language’s street name, for example `Yonge St N` or `Boulevard René-Lévesque Ouest`. Statistics Canada publishes civic address points in its Open Database of Addresses.

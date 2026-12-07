@@ -8,7 +8,6 @@
  * The postcode checker tests syntax and lists cross-country collisions.
  */
 
-import Link from "@docusaurus/Link"
 import type { AddressAtom, AddressLayout } from "@mailwoman/codex/address/layout"
 import { type ComponentDict, joinRendering, renderAddress } from "@mailwoman/codex/address/render"
 import type { ComponentTag } from "@mailwoman/codex/component"
@@ -23,12 +22,9 @@ import type {
 
 import styles from "./styles.module.css"
 
-/**
- * Maximum number of colliding country badges shown before collapsing the remainder into a `+N more` chip.
- */
-const MAX_VISIBLE_COLLISIONS = 18
-
 const EDITABLE_FIELDS: readonly { tag: ComponentTag; label: string }[] = [
+	{ tag: "venue", label: "Building" },
+	{ tag: "po_box", label: "PO box" },
 	{ tag: "house_number", label: "House number" },
 	{ tag: "street", label: "Street" },
 	{ tag: "unit", label: "Unit" },
@@ -83,7 +79,10 @@ export function AddressInteractiveTools({
 	country,
 	postcodePatterns,
 }: AddressInteractiveToolsProps): React.JSX.Element {
-	const [script, setScript] = useState<"local" | "latin">("local")
+	const [script, setScript] = useState<"local" | "latin">(() =>
+		country.hasDistinctLatin && /\p{Script=Latin}/u.test(country.sampleComponents.street ?? "") ? "latin" : "local"
+	)
+
 	const [components, setComponents] = useState<ComponentDict>(() => ({ ...country.sampleComponents }))
 	const [postcodeInput, setPostcodeInput] = useState<string>(() => country.sampleComponents.postcode ?? "")
 
@@ -117,7 +116,12 @@ export function AddressInteractiveTools({
 		return { empty: false as const, matchesCurrent, collisions }
 	}, [country.postcode, postcodeInput, postcodePatterns])
 
-	const earthQueryURL = `https://earth.mailwoman.post/?q=${encodeURIComponent(formatted.singleLine)}`
+	const earthQueryURL = `https://earth.mailwoman.post/?q=${encodeURIComponent(`${formatted.singleLine}, ${country.name}`)}`
+
+	const fields = useMemo(
+		() => EDITABLE_FIELDS.filter(({ tag }) => renderAddress(activeLayout, { [tag]: "x" }).placed.includes(tag)),
+		[activeLayout]
+	)
 
 	const updateField = (tag: ComponentTag, value: string) => {
 		setComponents((previous) => ({ ...previous, [tag]: value }))
@@ -125,13 +129,18 @@ export function AddressInteractiveTools({
 
 	return (
 		<section className={styles.section} aria-labelledby="interactive-tools-heading">
-			<h2 id="interactive-tools-heading">Format and test a {country.name} address</h2>
+			<h2 id="interactive-tools-heading">Try the address format</h2>
+			<p>
+				Edit the example from <a href={country.sampleSource.url}>{country.sampleSource.label}</a> to see how the address
+				lines change.
+			</p>
 			<div className={styles.panel}>
 				<div className={styles.toolTabs}>
 					{country.hasDistinctLatin ? (
 						<>
 							<button
 								type="button"
+								aria-pressed={script === "local"}
 								className={
 									script === "local" ? `${styles.filterButton} ${styles.filterButtonActive}` : styles.filterButton
 								}
@@ -141,6 +150,7 @@ export function AddressInteractiveTools({
 							</button>
 							<button
 								type="button"
+								aria-pressed={script === "latin"}
 								className={
 									script === "latin" ? `${styles.filterButton} ${styles.filterButtonActive}` : styles.filterButton
 								}
@@ -155,12 +165,12 @@ export function AddressInteractiveTools({
 						className={styles.filterButton}
 						onClick={() => setComponents({ ...country.sampleComponents })}
 					>
-						Reset sample
+						Restore example
 					</button>
 				</div>
 
 				<div className={styles.formGrid}>
-					{EDITABLE_FIELDS.map(({ tag, label }) => (
+					{fields.map(({ tag, label }) => (
 						<label key={tag} className={styles.field}>
 							<span className={styles.fieldLabel}>{label}</span>
 							<input
@@ -173,32 +183,24 @@ export function AddressInteractiveTools({
 					))}
 				</div>
 
-				<div className={styles.outputGrid}>
-					<div>
-						<p className={styles.factLabel}>Postal envelope layout (@mailwoman/codex)</p>
-						<pre className={styles.codeBlock}>{formatted.multiline || "(enter at least one component)"}</pre>
-					</div>
-					<div>
-						<p className={styles.factLabel}>Single-line join</p>
-						<pre className={styles.codeBlock}>{formatted.singleLine || "(enter at least one component)"}</pre>
-					</div>
-				</div>
+				<h3 className={styles.panelTitle}>Mailwoman’s formatted address</h3>
+				<pre className={styles.codeBlock}>{formatted.multiline || "Enter an address above."}</pre>
 
-				<div className={styles.toolActions}>
+				<div>
 					{formatted.singleLine ? (
 						<a className="button button--primary" href={earthQueryURL} target="_blank" rel="noopener noreferrer">
-							Geocode this line in Earth →
+							Look up this address in Earth
 						</a>
 					) : null}
-					<Link to="/docs/guides/parse-in-browser">Run the parser in your own browser app →</Link>
 				</div>
 			</div>
 
 			{country.postcode ? (
 				<div className={styles.panel} style={{ marginTop: "1rem" }}>
-					<h3 className={styles.panelTitle}>Check {country.name} postcode syntax and collisions</h3>
+					<h3 className={styles.panelTitle}>Check a postcode</h3>
+					<p>Check the format, not whether the postcode exists or receives mail.</p>
 					<label className={styles.field} style={{ maxWidth: "24rem", marginBottom: "0.75rem" }}>
-						<span className={styles.fieldLabel}>Enter a postcode string</span>
+						<span className={styles.fieldLabel}>Postcode</span>
 						<input
 							type="text"
 							className={styles.textInput}
@@ -209,39 +211,24 @@ export function AddressInteractiveTools({
 					</label>
 
 					{postcodeCheck.empty ? (
-						<p className={styles.cardCopy}>
-							Type a postcode to test it against <code>{country.postcode.pattern}</code> and see which other countries
-							accept the same syntax.
-						</p>
+						<p className={styles.cardCopy}>Enter a postcode to check its format.</p>
 					) : (
 						<div>
 							<p style={{ marginBottom: "0.4rem" }}>
 								<span className={postcodeCheck.matchesCurrent ? styles.statusMatch : styles.statusMismatch}>
 									{postcodeCheck.matchesCurrent
-										? `Matches ${country.name} (${country.code}) postcode syntax.`
-										: `Does not match ${country.name} (${country.code}) postcode syntax.`}
+										? `Matches the format Mailwoman checks for ${country.name}.`
+										: `Does not match the format Mailwoman checks for ${country.name}.`}
 								</span>{" "}
-								Matching jurisdictions across the full postcode table:{" "}
-								<strong>{postcodeCheck.collisions.length}</strong> of {postcodePatterns.length}.
+								{!postcodeCheck.matchesCurrent && postcodeInput.trim() === country.sampleComponents.postcode
+									? "The postal source uses this postcode, but the checker does not recognize its format."
+									: null}
 							</p>
 							{postcodeCheck.collisions.length ? (
-								<div className={styles.collisionList}>
-									{postcodeCheck.collisions.slice(0, MAX_VISIBLE_COLLISIONS).map((entry) => (
-										<span
-											key={entry.code}
-											className={
-												entry.code === country.code ? `${styles.badge} ${styles.badgeHighlight}` : styles.badge
-											}
-										>
-											{entry.flag} {entry.code}
-										</span>
-									))}
-									{postcodeCheck.collisions.length > MAX_VISIBLE_COLLISIONS ? (
-										<span className={styles.badge}>
-											+{postcodeCheck.collisions.length - MAX_VISIBLE_COLLISIONS} more
-										</span>
-									) : null}
-								</div>
+								<details>
+									<summary>Places with a matching format ({postcodeCheck.collisions.length})</summary>
+									<p>{postcodeCheck.collisions.map((entry) => entry.name).join(", ")}</p>
+								</details>
 							) : null}
 						</div>
 					)}

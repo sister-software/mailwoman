@@ -31,7 +31,7 @@ export MAILWOMAN_DATA_ROOT="$HOME/mailwoman-data"
 npx mailwoman data pull candidate poi
 ```
 
-The two bundles download about 6.8 GB: `candidate` 2.9 GB and `poi` 3.9 GB. The `poi` bundle covers the <Country code="US" />, Canada, Mexico and France. The output below was captured with local builds of both bundles that are newer than the 11.1.0 registry entries, so your coordinates and confidence values can differ.
+At the time of the example, the registry listed about 6.8 GB for both downloads: `candidate` 2.9 GB and `poi` 3.9 GB. The `poi` bundle covers the <Country code="US" />, Canada, Mexico and France. The example used local builds newer than those registry entries, so your coordinates and confidence values can differ.
 
 ## 1. Geocode the queries
 
@@ -61,7 +61,7 @@ The confidence values in the table are rounded to two places.
 
 ## 2. Recognize a query with no place to return
 
-For `Behind the gas station`, the parser read the whole input as a venue, and no point of interest matched it. The geocoder then looked for a town spelled by part of the input and matched the last word, `station`, to a town called Station in Kentucky, Who's On First place `wof:1343272895`. That match drops the rest of the input, so the geocoder keeps it only when a venue answers near the town. None does, so the result is `unresolved`, with no coordinate and no entity. Version 11.0.0 returned the Kentucky town's point here with `epistemic_status: "observed"`.
+For `Behind the gas station`, the parser read the whole input as a venue, and no point of interest matched it. The geocoder then looked for a town spelled by part of the input and matched the last word, `station`, to a town called Station in Kentucky, Who's On First place `wof:1343272895`. That match drops the rest of the input, so the geocoder keeps it only when a venue answers near the town. None does, so the result is `unresolved`, with no coordinate and no entity. An earlier run returned the Kentucky town's point with `epistemic_status: "observed"`, even though the input didn't identify that town.
 
 The user described a spot relative to their own position. A relative description such as "behind", "near" or "across from" depends on where the user is, so a gazetteer lookup by place name can't resolve it. When a query has a `venue` component and the result's tier is anything other than `venue`, a non-null `lat` and `lon` locate some other place.
 
@@ -143,7 +143,7 @@ Keep the user's original text with each routed result. When you ask for an addre
 
 ## When a landmark layer is installed
 
-The geocoder also reads an optional `landmarks.db` file from the directory that holds `poi.db`. The 11.1.0 data bundles ship without it. When it is present, a matched landmark sets `coordinate_source` to the layer's source, such as `wikidata`, with `release: null`. With a landmark layer on the host used for this page, `Eiffel Tower, Paris` returned `48.858296, 2.294479` and `Empire State Building` returned `40.748333333333335, -73.98555555555555`. `Behind the gas station` was `unresolved` either way. The routing rule above applies to both setups, because it reads `resolution_tier` and `entity` rather than the coordinate's source.
+The geocoder also reads an optional `landmarks.db` file from the directory that holds `poi.db`. The downloadable bundles checked for this example didn't include it. When it is present, a matched landmark sets `coordinate_source` to the layer's source, such as `wikidata`, with `release: null`. With a landmark layer on the host used for this page, `Eiffel Tower, Paris` returned `48.858296, 2.294479` and `Empire State Building` returned `40.748333333333335, -73.98555555555555`. `Behind the gas station` was `unresolved` either way. The routing rule above applies to both setups, because it reads `resolution_tier` and `entity` rather than the coordinate's source.
 
 ## Related
 

@@ -8,7 +8,6 @@
  *   Edit `packages/codex/lib/support/promises.json` rather than this component.
  */
 
-import Link from "@docusaurus/Link"
 import { SUPPORT_DEPTHS, SUPPORT_PROMISES, type SupportDepth, type SupportPromise } from "@mailwoman/codex/support"
 import type { ReactNode } from "react"
 
@@ -85,8 +84,7 @@ export const CoverageTable = (): ReactNode => (
 		</table>
 		<p className={styles.fine}>
 			Inside the guaranteed depth, a wrong or missing result is a bug we fix. Below it, deeper components can come back
-			unresolved, and other countries and scripts may still parse without a guarantee.{" "}
-			<Link to="/docs/reference/support">See every support promise →</Link>
+			unresolved, and other countries and scripts may still parse without a guarantee.
 		</p>
 	</div>
 )

@@ -9,7 +9,7 @@ verified-with: mailwoman v11.1.0
 
 Use this procedure to run the native Mailwoman HTTP server from the published container image, `ghcr.io/sister-software/mailwoman`. The image installs the published packages at its tag's version and includes the model weights. You mount the geographic data into it read-only.
 
-Each release publishes an image tagged with its version, such as `{{release.version}}`, and moves `latest` to it. The commands below were run with Podman. Docker accepts the same `pull` and `run` arguments.
+Each release publishes an image tagged with its version and moves `latest` to it. Use the release tag to repeat a deployment with the same image. The commands below were run with Podman. Docker accepts the same `pull` and `run` arguments.
 
 ## Prerequisites
 

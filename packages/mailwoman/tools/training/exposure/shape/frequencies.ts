@@ -149,6 +149,7 @@ export interface RealizedShapeCounts {
 	segmentCount: number
 	segments: RealizedExposureSegment[]
 	consumedRows: number
+	rowsByCountry: Map<string, number>
 	unreadable: UnreadableShapeRows
 	uniqueAddresses: UniqueAddressMeasurement
 	/**
@@ -177,6 +178,7 @@ export interface CorpusShapeAvailability {
 	filesHeldOut: number
 	deletionsApplied: number | null
 	trainRows: number
+	rowsByCountry: Map<string, number>
 	unreadable: UnreadableShapeRows
 	/**
 	 * Train-split rows per country (`ISO2`), then ordered shape (`tag -> tag`).
@@ -500,6 +502,7 @@ export async function readRealizedShapeCounts(
 		(mode === RealizedExposureSourceMode.Auto && shapeCheckpoints.length > 0)
 
 	const byCountry = new Map<string, Map<string, number>>()
+	const rowsByCountry = new Map<string, number>()
 	const unreadable = emptyUnreadable()
 	const segments: RealizedExposureSegment[] = []
 	let consumedRows = 0
@@ -553,6 +556,7 @@ export async function readRealizedShapeCounts(
 					continue
 				}
 
+				countInto(rowsByCountry, country, rows)
 				const tags = rawShape.length ? rawShape.split(SHAPE_SEPARATOR) : []
 				const parsed = canonicalizeTags(tags)
 
@@ -628,6 +632,7 @@ export async function readRealizedShapeCounts(
 					continue
 				}
 
+				countInto(rowsByCountry, country, 1)
 				const parsed = canonicalizeTags(row.span_tags)
 
 				if ("error" in parsed) {
@@ -680,6 +685,7 @@ export async function readRealizedShapeCounts(
 		segmentCount: segments.length,
 		segments,
 		consumedRows,
+		rowsByCountry,
 		unreadable,
 		uniqueAddresses,
 		byCountry,
@@ -692,8 +698,9 @@ function quotedSQL(value: string): string {
 
 function ingestGroupedCorpusRows(
 	grouped: ReadonlyArray<{ country: string | null; shape: string | null; rows: string | number }>
-): { byCountry: Map<string, Map<string, number>>; unreadable: UnreadableShapeRows; countedRows: number } {
+) {
 	const byCountry = new Map<string, Map<string, number>>()
+	const rowsByCountry = new Map<string, number>()
 	const unreadable = emptyUnreadable()
 	let countedRows = 0
 
@@ -709,6 +716,8 @@ function ingestGroupedCorpusRows(
 
 			continue
 		}
+
+		countInto(rowsByCountry, country, count)
 
 		if (typeof row.shape !== "string" || !row.shape.length) {
 			addUnreadable(unreadable, "missingOrEmptySpans", count)
@@ -727,7 +736,7 @@ function ingestGroupedCorpusRows(
 		recordCountryShapeCount(byCountry, country, parsed.shape, count)
 	}
 
-	return { byCountry, unreadable, countedRows }
+	return { byCountry, rowsByCountry, unreadable, countedRows }
 }
 
 async function readCorpusFromSupportIndex(indexDir: string, limits?: DuckDBLimits): Promise<CorpusShapeAvailability> {
@@ -751,7 +760,7 @@ async function readCorpusFromSupportIndex(indexDir: string, limits?: DuckDBLimit
 		)
 	).getRowObjectsJson() as Array<{ country: string | null; shape: string | null; rows: string | number }>
 
-	const { byCountry, unreadable, countedRows } = ingestGroupedCorpusRows(grouped)
+	const { byCountry, rowsByCountry, unreadable, countedRows } = ingestGroupedCorpusRows(grouped)
 
 	if (countedRows > record.train_rows) {
 		throw new Error(
@@ -772,6 +781,7 @@ async function readCorpusFromSupportIndex(indexDir: string, limits?: DuckDBLimit
 		filesHeldOut: record.files_held_out,
 		deletionsApplied: null,
 		trainRows: record.train_rows,
+		rowsByCountry,
 		unreadable,
 		byCountry,
 	}
@@ -834,7 +844,7 @@ async function readCorpusFromManifest(
 		await db.runAndReadAll("SELECT country, shape, sum(n)::BIGINT AS rows FROM shapes GROUP BY ALL")
 	).getRowObjectsJson() as Array<{ country: string | null; shape: string | null; rows: string | number }>
 
-	const { byCountry, unreadable } = ingestGroupedCorpusRows(grouped)
+	const { byCountry, rowsByCountry, unreadable } = ingestGroupedCorpusRows(grouped)
 
 	return {
 		sourceKind: "manifest-train-split",
@@ -847,6 +857,7 @@ async function readCorpusFromManifest(
 		filesHeldOut,
 		deletionsApplied: deletions.length,
 		trainRows,
+		rowsByCountry,
 		unreadable,
 		byCountry,
 	}

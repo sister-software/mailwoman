@@ -10,42 +10,42 @@ import { ECMAScriptModuleProject, NodeRequirement } from "#partials/runtime"
 
 # Parse and geocode result schema
 
-This page describes the `12.3.0` component vocabulary and the result types used by the parser and geocoder. A parse returns a `PipelineResult` with an `AddressTree`. A geocode returns a separate `GeocodeResult`. Fields below are grouped by the interface that owns them.
+This page describes the component vocabulary and the result types used by the parser and geocoder. A parse returns a `PipelineResult` with an `AddressTree`. A geocode returns a separate `GeocodeResult`. Fields below are grouped by the interface that owns them.
 
 ## Component tags
 
-`ComponentTag` is the union of the 26 strings exported as `COMPONENT_TAGS` by `@mailwoman/codex/component@12.3.0`. A tag identifies a span's role. The schema lists every possible tag, and a model's card lists the tags that model supports. The `@mailwoman/neural-weights-en-us@12.3.0` card identifies its unified global `byte-stem` model as version `12.2.0` and lists 24 supported tags. The final column describes that model head. Rule-based stages have their own capabilities.
+`ComponentTag` is the union of the 26 strings exported as `COMPONENT_TAGS` by `@mailwoman/codex/component`. A tag identifies a span's role. The schema lists every possible tag, and a model's card lists the tags that model supports. The final column shows the 24 tags listed for the unified global `byte-stem` model in the `@mailwoman/neural-weights-en-us` card checked here. Rule-based stages have their own capabilities.
 
-| Tag                      | Component                                          | en-US `12.2.0` model head |
-| ------------------------ | -------------------------------------------------- | ------------------------- |
-| `country`                | Country name or code                               | Yes                       |
-| `region`                 | First-level administrative region                  | Yes                       |
-| `locality`               | City or other main settlement                      | Yes                       |
-| `dependent_locality`     | Settlement or neighborhood below a locality        | Yes                       |
-| `postcode`               | Postcode                                           | Yes                       |
-| `subregion`              | Administrative region below `region`               | Yes                       |
-| `house_number`           | Street address number                              | Yes                       |
-| `street`                 | Base street name                                   | Yes                       |
-| `street_prefix`          | Street type or directional prefix                  | Yes                       |
-| `street_prefix_particle` | Particle within a street prefix                    | No                        |
-| `street_suffix`          | Street type or directional suffix                  | Yes                       |
-| `intersection_a`         | First street of an intersection                    | Yes                       |
-| `intersection_b`         | Second street of an intersection                   | Yes                       |
-| `unit`                   | Apartment, suite, or other unit                    | Yes                       |
-| `venue`                  | Place or building used as a destination            | Yes                       |
-| `attention`              | Addressee or attention line                        | No                        |
-| `po_box`                 | Post office box                                    | Yes                       |
-| `cedex`                  | French CEDEX routing detail                        | Yes                       |
-| `prefecture`             | Prefecture in a locale-specific hierarchy          | Yes                       |
-| `municipality`           | Municipality in a locale-specific hierarchy        | Yes                       |
-| `district`               | District in a locale-specific hierarchy            | Yes                       |
-| `block`                  | Block in a locale-specific hierarchy               | Yes                       |
-| `sub_block`              | Sub-block in a locale-specific hierarchy           | Yes                       |
-| `building_number`        | Building number within a locale-specific hierarchy | Yes                       |
-| `building_name`          | Building name within a locale-specific hierarchy   | Yes                       |
-| `locality_unit`          | Unit settlement in a Chinese rural address         | Yes                       |
+| Tag                      | Component                                          | en-US model head |
+| ------------------------ | -------------------------------------------------- | ---------------- |
+| `country`                | Country name or code                               | Yes              |
+| `region`                 | First-level administrative region                  | Yes              |
+| `locality`               | City or other main settlement                      | Yes              |
+| `dependent_locality`     | Settlement or neighborhood below a locality        | Yes              |
+| `postcode`               | Postcode                                           | Yes              |
+| `subregion`              | Administrative region below `region`               | Yes              |
+| `house_number`           | Street address number                              | Yes              |
+| `street`                 | Base street name                                   | Yes              |
+| `street_prefix`          | Street type or directional prefix                  | Yes              |
+| `street_prefix_particle` | Particle within a street prefix                    | No               |
+| `street_suffix`          | Street type or directional suffix                  | Yes              |
+| `intersection_a`         | First street of an intersection                    | Yes              |
+| `intersection_b`         | Second street of an intersection                   | Yes              |
+| `unit`                   | Apartment, suite, or other unit                    | Yes              |
+| `venue`                  | Place or building used as a destination            | Yes              |
+| `attention`              | Addressee or attention line                        | No               |
+| `po_box`                 | Post office box                                    | Yes              |
+| `cedex`                  | French CEDEX routing detail                        | Yes              |
+| `prefecture`             | Prefecture in a locale-specific hierarchy          | Yes              |
+| `municipality`           | Municipality in a locale-specific hierarchy        | Yes              |
+| `district`               | District in a locale-specific hierarchy            | Yes              |
+| `block`                  | Block in a locale-specific hierarchy               | Yes              |
+| `sub_block`              | Sub-block in a locale-specific hierarchy           | Yes              |
+| `building_number`        | Building number within a locale-specific hierarchy | Yes              |
+| `building_name`          | Building name within a locale-specific hierarchy   | Yes              |
+| `locality_unit`          | Unit settlement in a Chinese rural address         | Yes              |
 
-`BIO_LABELS` contains `O` for text outside a component, plus `B-<tag>` for the beginning and `I-<tag>` for the continuation of each tag. Its 53 labels comprise one `O` and two labels for each of the 26 component tags. The `12.2.0` en-US model card declares 49 labels: one `O` and two labels for each of its 24 supported tags.
+`BIO_LABELS` contains `O` for text outside a component, plus `B-<tag>` for the beginning and `I-<tag>` for the continuation of each tag. Its 53 labels comprise one `O` and two labels for each of the 26 component tags. The en-US model card checked here declares 49 labels: one `O` and two labels for each of its 24 supported tags.
 
 ## Parse result
 
@@ -80,11 +80,11 @@ This page describes the `12.3.0` component vocabulary and the result types used 
 | `alternatives`, `interpretations` | optional arrays                            | Runner-up places or secondary tags for this span.                                |
 | `metadata`, `script`              | optional object or `null`, optional string | Diagnostic metadata and ISO 15924 script, when available.                        |
 
-The half-open span `[start, end)` selects `tree.raw.slice(start, end)`. In the `12.3.0` example, the input `apt 4b 350 5th ave new york ny 10118` yields `tree.raw` as `Apt 4B 350 5TH Ave New York NY 10118`. Its `locality` node has `[19, 27)` and value `New York`. The expression `tree.raw.slice(19, 27)` returns `New York`.
+The half-open span `[start, end)` selects `tree.raw.slice(start, end)`. For example, the input `apt 4b 350 5th ave new york ny 10118` yields `tree.raw` as `Apt 4B 350 5TH Ave New York NY 10118`. Its `locality` node has `[19, 27)` and value `New York`. The expression `tree.raw.slice(19, 27)` returns `New York`.
 
 ## Query kinds
 
-`QueryKindResult.kind` is one of the following 12 values exported by `QueryKindSchema` in `@mailwoman/core/pipeline@12.3.0`:
+`QueryKindResult.kind` is one of the following 12 values exported by `QueryKindSchema` in `@mailwoman/core/pipeline`:
 
 | Kind                 | Input or requested operation                                     |
 | -------------------- | ---------------------------------------------------------------- |
@@ -203,7 +203,7 @@ console.log("BIO labels:", BIO_LABELS.length)
 console.log("query kinds:", QueryKindSchema.options.join(", "))
 ```
 
-Run it with `node schema.ts`. The following output was captured from `12.3.0` packages:
+Run it with `node schema.ts`. The example printed:
 
 ```text
 component tags: country, region, locality, dependent_locality, postcode, subregion, house_number, street, street_prefix, street_prefix_particle, street_suffix, intersection_a, intersection_b, unit, venue, attention, po_box, cedex, prefecture, municipality, district, block, sub_block, building_number, building_name, locality_unit

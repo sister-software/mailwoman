@@ -18,15 +18,16 @@ afterAll(() => fixtures.disposeAsync())
 
 const MODEL = "9.1.0"
 
-const statusPage = (version: string) =>
+const statusPage = (version: string | null) =>
 	[
 		"---",
-		"title: Limits and release status",
+		"title: Benchmark evidence and status",
+		...(version === null ? [] : [`model_version: "${version}"`]),
 		"---",
 		"",
-		`The published weights identify model version \`${version}\` for this release.`,
+		`Historical receipt: model version \`${MODEL}\`.`,
 		"",
-		"## Downloadable data",
+		"## Dated artifacts",
 		"",
 	].join("\n")
 
@@ -44,14 +45,14 @@ const releasesPage = (version: string) =>
 		"",
 	].join("\n")
 
-async function plant(options: { status: string; statusVersion?: string }) {
+async function plant(options: { status: string; statusVersion?: string | null }) {
 	const repoRoot = fixtures.use(await temporaryDirectory("verify-metadata-")).path
 
 	const files: Record<string, string> = {
 		"packages/neural-weights-en-us/model-card.json": stringifyJSON({ version: MODEL }),
 		"evals/scores-by-version.json": stringifyJSON({ schema_version: 1, runs: [{ model_version: MODEL }] }),
 		"docs/engineering/releases.mdx": releasesPage(MODEL),
-		[options.status]: statusPage(options.statusVersion ?? MODEL),
+		[options.status]: statusPage("statusVersion" in options ? (options.statusVersion ?? null) : MODEL),
 	}
 
 	for (const [file, text] of Object.entries(files)) {
@@ -64,7 +65,7 @@ async function plant(options: { status: string; statusVersion?: string }) {
 
 describe("verifyReleaseMetadata", () => {
 	it("passes when the published status page cites the shipped model", async () => {
-		const repoRoot = await plant({ status: "docs/src/pages/product/limits-and-status.mdx" })
+		const repoRoot = await plant({ status: "docs/src/pages/evidence/benchmarks.mdx" })
 		const report = await verifyReleaseMetadata({ repoRoot, log: () => {} })
 
 		expect(report.modelVersion).toBe(MODEL)
@@ -72,11 +73,17 @@ describe("verifyReleaseMetadata", () => {
 	})
 
 	it("fails when the published status page cites a superseded release", async () => {
-		const repoRoot = await plant({ status: "docs/src/pages/product/limits-and-status.mdx", statusVersion: "8.6.0" })
+		const repoRoot = await plant({ status: "docs/src/pages/evidence/benchmarks.mdx", statusVersion: "8.6.0" })
 
 		await expect(verifyReleaseMetadata({ repoRoot, log: () => {} })).rejects.toThrow(
 			/1 of 3 surfaces stale for model 9\.1\.0/u
 		)
+	})
+
+	it("rejects a missing frontmatter identity even if the prose names the shipped model", async () => {
+		const repoRoot = await plant({ status: "docs/src/pages/evidence/benchmarks.mdx", statusVersion: null })
+
+		await expect(verifyReleaseMetadata({ repoRoot, log: () => {} })).rejects.toThrow(/1 of 3 surfaces stale/u)
 	})
 
 	it("refuses a status page outside the tree the site publishes", async () => {
@@ -85,6 +92,6 @@ describe("verifyReleaseMetadata", () => {
 		// The archived copy cites the shipped model, so without the constraint this run would pass.
 		await expect(
 			verifyReleaseMetadata({ repoRoot, status: "docs/records/site-2026-08/status.mdx", log: () => {} })
-		).rejects.toThrow(/must be docs\/src\/pages\/product\/limits-and-status\.mdx/u)
+		).rejects.toThrow(/must be docs\/src\/pages\/evidence\/benchmarks\.mdx/u)
 	})
 })

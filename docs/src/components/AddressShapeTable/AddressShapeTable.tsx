@@ -1,363 +1,268 @@
 // SPDX-FileCopyrightText: Teffen Ellis and Mailwoman contributors
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
-/**
- *   Interactive per-country ordered address-shape frequency table.
- *
- *   Reads the generated dataset from `docs/static/data/address-shape-frequencies.json`
- *   and displays training exposure beside corpus train-split availability in separate columns.
- */
-
 import rawDataset from "@site/static/data/address-shape-frequencies.json"
-import { type ReactNode, useId, useMemo, useState } from "react"
+import { useMemo, useState } from "react"
+
+import {
+	cumulativeShares,
+	decodeCountryShapes,
+	displayGap,
+	displayPercent,
+	rankGlobalShapes,
+	type ShapeCounts,
+	type StageTotals,
+	shapeShares,
+} from "./counts.ts"
+import CumulativeChart from "./CumulativeChart.tsx"
+import ShareComparison from "./ShareComparison.tsx"
 
 import styles from "./styles.module.css"
 
-const INITIAL_VISIBLE_ROWS = 100
+const PAGE_SIZE = 25
 
-/**
- * Smallest non-zero percentage shown at two decimal places before falling back to `<0.01%`.
- */
-const MIN_DISPLAYED_PERCENT = 0.01
-
-type SortColumn = "shape" | "trainingRows" | "trainingShare" | "corpusRows" | "corpusShare"
-
-type SortDirection = "asc" | "desc"
-
-type PresenceFilter = "all" | "training" | "corpus-only" | "training-only"
-
-interface CountryEntry {
-	code: string
-	name: string
-	trainingRows: number
-	trainingGlobalShare: number
-	trainingDistinctShapes: number
-	corpusRows: number | null
-	corpusGlobalShare: number | null
-	corpusDistinctShapes: number | null
-	shapes: ReadonlyArray<ReadonlyArray<number | null>>
-}
-
-interface ShapeDataset {
-	training: {
-		consumedRows: number
-	}
-	corpus: {
-		trainRows: number
-	} | null
+const dataset: {
+	training: { consumedRows: number }
+	corpus: { trainRows: number } | null
+	topGlobalLimit: number
+	topGlobal: readonly ShapeCounts[]
 	shapes: readonly string[]
-	countries: readonly CountryEntry[]
+	countries: readonly (StageTotals & { code: string; name: string; shapes: readonly (readonly (number | null)[])[] })[]
+} = rawDataset
+
+type SortKey = "shape" | "trainingRows" | "corpusRows" | "gap"
+
+type Presence = "all" | "training" | "training-only" | "corpus-only"
+
+function formatCount(count: number | null | undefined) {
+	return count == null ? "Unavailable" : count.toLocaleString("en-US")
 }
 
-interface CountryShapeRow {
-	shape: string
-	trainingRows: number
-	trainingShare: number | null
-	corpusRows: number | null
-	corpusShare: number | null
-}
+function globalCounts(): ShapeCounts[] {
+	const rows: ShapeCounts[] = dataset.shapes.map((shape) => ({
+		shape,
+		trainingRows: 0,
+		trainingCountries: 0,
+		corpusRows: dataset.corpus ? 0 : null,
+		corpusCountries: dataset.corpus ? 0 : null,
+	}))
 
-const dataset: ShapeDataset = rawDataset
+	const lookup = new Map(rows.map((row) => [row.shape, row]))
 
-function formatCount(value: number | null): string {
-	return value == null ? "Unavailable" : value.toLocaleString("en-US")
-}
+	for (const country of dataset.countries) {
+		for (const counts of decodeCountryShapes(country.shapes, dataset.shapes)) {
+			const row = lookup.get(counts.shape)!
+			row.trainingRows += counts.trainingRows
 
-function formatShare(rows: number | null, denominator: number | null): string {
-	if (rows == null || denominator == null) return "Unavailable"
+			if (counts.trainingRows > 0) {
+				row.trainingCountries!++
+			}
 
-	if (denominator === 0) return "—"
+			if (counts.corpusRows == null) {
+				row.corpusRows = null
+				row.corpusCountries = null
+			} else if (row.corpusRows != null) {
+				row.corpusRows += counts.corpusRows
 
-	if (rows === 0) return "0.00%"
-
-	const pct = (100 * rows) / denominator
-
-	return pct < MIN_DISPLAYED_PERCENT ? "<0.01%" : `${pct.toFixed(2)}%`
-}
-
-function compareNullableNumbers(left: number | null, right: number | null, direction: SortDirection): number {
-	if (left == null && right == null) return 0
-
-	if (left == null) return 1
-
-	if (right == null) return -1
-
-	return direction === "asc" ? left - right : right - left
-}
-
-function compareRows(
-	left: CountryShapeRow,
-	right: CountryShapeRow,
-	sortColumn: SortColumn,
-	sortDirection: SortDirection
-): number {
-	let primary: number
-
-	if (sortColumn === "shape") {
-		primary = sortDirection === "asc" ? left.shape.localeCompare(right.shape) : right.shape.localeCompare(left.shape)
-	} else if (sortColumn === "trainingRows") {
-		primary = compareNullableNumbers(left.trainingRows, right.trainingRows, sortDirection)
-	} else if (sortColumn === "trainingShare") {
-		primary = compareNullableNumbers(left.trainingShare, right.trainingShare, sortDirection)
-	} else if (sortColumn === "corpusRows") {
-		primary = compareNullableNumbers(left.corpusRows, right.corpusRows, sortDirection)
-	} else {
-		primary = compareNullableNumbers(left.corpusShare, right.corpusShare, sortDirection)
+				if (counts.corpusRows > 0) {
+					row.corpusCountries!++
+				}
+			}
+		}
 	}
 
-	if (primary !== 0) return primary
-
-	return right.trainingRows - left.trainingRows || left.shape.localeCompare(right.shape)
+	return rankGlobalShapes(dataset.topGlobal, rows)
 }
 
-/**
- * Filterable and sortable per-country table showing realized training exposure and corpus availability.
- */
-export default function AddressShapeTable(): ReactNode {
-	const defaultCode = dataset.countries[0]?.code ?? ""
-	const [selectedCode, setSelectedCode] = useState(defaultCode)
-	const [shapeFilter, setShapeFilter] = useState("")
-	const [presence, setPresence] = useState<PresenceFilter>("all")
-	const [sortColumn, setSortColumn] = useState<SortColumn>("trainingRows")
-	const [sortDirection, setSortDirection] = useState<SortDirection>("desc")
-	const [showAll, setShowAll] = useState(false)
+export default function AddressShapeTable({ global = false }: { global?: boolean }) {
+	const [code, setCode] = useState(dataset.countries[0]?.code ?? "")
+	const [query, setQuery] = useState("")
+	const [presence, setPresence] = useState<Presence>("all")
+	const [sort, setSort] = useState<SortKey>("trainingRows")
+	const [descending, setDescending] = useState(true)
+	const [page, setPage] = useState(0)
+	const country = dataset.countries.find((entry) => entry.code === code)
+	const place = global ? "All countries" : (country?.name ?? "No country")
+	const trainingRows = global ? dataset.training.consumedRows : (country?.trainingRows ?? 0)
+	const corpusRows = global ? (dataset.corpus?.trainRows ?? null) : (country?.corpusRows ?? null)
 
-	const countryID = useId()
-	const filterID = useId()
-	const presenceID = useId()
+	const data = useMemo(() => {
+		const totals = { trainingRows, corpusRows }
+		const counts = global ? globalCounts() : decodeCountryShapes(country?.shapes ?? [], dataset.shapes)
 
-	const country = useMemo(
-		() => dataset.countries.find((entry) => entry.code === selectedCode) ?? dataset.countries[0] ?? null,
-		[selectedCode]
-	)
+		const rows = counts.map((row, index) => ({
+			...shapeShares(row, totals),
+			rank: row.trainingRows ? index + 1 : null,
+		}))
 
-	const rows = useMemo<CountryShapeRow[]>(() => {
-		if (!country) return []
+		let maximum = 0
 
-		const query = shapeFilter.trim().toLowerCase()
-		const list: CountryShapeRow[] = []
+		for (const row of rows) {
+			maximum = Math.max(maximum, row.training ?? 0, row.corpus ?? 0)
+		}
 
-		for (const tuple of country.shapes) {
-			const shapeIndex = tuple[0]
-			const trainingRows = tuple[1] ?? 0
-			const corpusRows = tuple[2] ?? null
+		const points = cumulativeShares(global ? dataset.topGlobal : counts, totals, global ? dataset.topGlobalLimit : 50)
 
-			if (shapeIndex == null) continue
+		return { rows, maximum, points }
+	}, [global, country, trainingRows, corpusRows])
 
-			const shape = dataset.shapes[shapeIndex] ?? ""
+	const filtered = useMemo(() => {
+		const term = query.trim().toLowerCase()
 
-			if (query && !shape.toLowerCase().includes(query)) continue
+		return data.rows
+			.filter(
+				(row) =>
+					row.shape.toLowerCase().includes(term) &&
+					(presence === "all" ||
+						(presence === "training" && row.trainingRows > 0) ||
+						(presence === "training-only" && row.trainingRows > 0 && row.corpusRows === 0) ||
+						(presence === "corpus-only" && row.trainingRows === 0 && (row.corpusRows ?? 0) > 0))
+			)
+			.toSorted((a, b) => {
+				const dir = descending ? -1 : 1
 
-			if (presence === "training" && trainingRows === 0) continue
+				if (sort === "shape") return dir * a.shape.localeCompare(b.shape)
 
-			if (presence === "corpus-only" && !(trainingRows === 0 && (corpusRows ?? 0) > 0)) continue
+				const left = a[sort],
+					right = b[sort]
 
-			if (presence === "training-only" && !(trainingRows > 0 && corpusRows === 0)) continue
+				if (left == null || right == null) return Number(left == null) - Number(right == null)
 
-			list.push({
-				shape,
-				trainingRows,
-				trainingShare: country.trainingRows > 0 ? trainingRows / country.trainingRows : null,
-				corpusRows,
-				corpusShare:
-					corpusRows != null && country.corpusRows != null && country.corpusRows > 0
-						? corpusRows / country.corpusRows
-						: null,
+				return dir * (sort === "gap" ? Math.abs(left) - Math.abs(right) : left - right)
 			})
-		}
+	}, [data, query, presence, sort, descending])
 
-		return list.toSorted((left, right) => compareRows(left, right, sortColumn, sortDirection))
-	}, [country, presence, shapeFilter, sortColumn, sortDirection])
-
-	if (!country) {
-		return <p>No country shape counts are available in the dataset.</p>
+	function sortHeading(key: SortKey, label: string) {
+		return (
+			<th scope="col" aria-sort={sort === key ? (descending ? "descending" : "ascending") : undefined}>
+				<button
+					type="button"
+					className={styles.sortButton}
+					onClick={() => {
+						setDescending(sort === key ? !descending : key !== "shape")
+						setSort(key)
+						setPage(0)
+					}}
+				>
+					{label} <span aria-hidden="true">{sort !== key ? "↕" : descending ? "↓" : "↑"}</span>
+				</button>
+			</th>
+		)
 	}
 
-	const visibleRows = showAll ? rows : rows.slice(0, INITIAL_VISIBLE_ROWS)
-
-	const toggleSort = (column: SortColumn): void => {
-		if (sortColumn === column) {
-			setSortDirection((current) => (current === "desc" ? "asc" : "desc"))
-		} else {
-			setSortColumn(column)
-			setSortDirection(column === "shape" ? "asc" : "desc")
-		}
-	}
-
-	const ariaSortFor = (column: SortColumn): "ascending" | "descending" | "none" => {
-		if (sortColumn !== column) return "none"
-
-		return sortDirection === "asc" ? "ascending" : "descending"
-	}
-
-	const indicatorFor = (column: SortColumn): string => {
-		if (sortColumn !== column) return "↕"
-
-		return sortDirection === "asc" ? "▲" : "▼"
-	}
+	const offset = page * PAGE_SIZE
 
 	return (
 		<div className={styles.wrapper}>
-			<div className={styles.controls}>
-				<div className={styles.field}>
-					<label htmlFor={countryID}>Country</label>
+			{!global && (
+				<label className={styles.field}>
+					Country
 					<select
-						id={countryID}
-						className={styles.select}
-						value={country.code}
-						onChange={(event) => {
-							setSelectedCode(event.target.value)
-							setShowAll(false)
+						value={code}
+						onChange={(e) => {
+							setCode(e.target.value)
+							setPage(0)
 						}}
 					>
 						{dataset.countries.map((entry) => (
-							<option key={entry.code} value={entry.code}>
-								{entry.code} — {entry.name} ({entry.trainingRows.toLocaleString("en-US")} train)
+							<option value={entry.code} key={entry.code}>
+								{entry.code} — {entry.name}
 							</option>
 						))}
 					</select>
-				</div>
-
-				<div className={styles.field}>
-					<label htmlFor={filterID}>Filter ordered shape</label>
+				</label>
+			)}
+			<CumulativeChart place={place} points={data.points} hasCorpus={corpusRows != null} />
+			<div className={styles.controls}>
+				<label className={styles.field}>
+					Search ordered shapes
 					<input
-						id={filterID}
 						type="search"
-						className={styles.search}
-						value={shapeFilter}
-						placeholder="e.g. postcode, venue"
-						onChange={(event) => {
-							setShapeFilter(event.target.value)
-							setShowAll(false)
+						value={query}
+						placeholder="e.g. postcode"
+						onChange={(e) => {
+							setQuery(e.target.value)
+							setPage(0)
 						}}
 					/>
-				</div>
-
-				<div className={styles.field}>
-					<label htmlFor={presenceID}>Stage presence</label>
+				</label>
+				<label className={styles.field}>
+					Stage presence
 					<select
-						id={presenceID}
-						className={styles.select}
 						value={presence}
-						onChange={(event) => {
-							setPresence(event.target.value as PresenceFilter)
-							setShowAll(false)
+						onChange={(e) => {
+							setPresence(e.target.value as Presence)
+							setPage(0)
 						}}
 					>
-						<option value="all">All recorded shapes</option>
+						<option value="all">All shapes</option>
 						<option value="training">Observed in training</option>
-						<option value="corpus-only">Corpus only (0 training rows)</option>
-						<option value="training-only">Training only (0 corpus rows)</option>
+						<option value="training-only">Training only</option>
+						<option value="corpus-only">Corpus only</option>
 					</select>
-				</div>
+				</label>
 			</div>
-
-			<div className={styles.summary} aria-live="polite">
-				<div className={styles.summaryItem}>
-					<span className={styles.summaryLabel}>Selected country</span>
-					<span>
-						<strong>{country.name}</strong> (<code>{country.code}</code>)
-					</span>
-				</div>
-				<div className={styles.summaryItem}>
-					<span className={styles.summaryLabel}>Training exposure denominator</span>
-					<span>
-						{country.trainingRows.toLocaleString("en-US")} rows (
-						{formatShare(country.trainingRows, dataset.training.consumedRows)} of run,{" "}
-						{country.trainingDistinctShapes.toLocaleString("en-US")} shapes)
-					</span>
-				</div>
-				<div className={styles.summaryItem}>
-					<span className={styles.summaryLabel}>Corpus availability denominator</span>
-					<span>
-						{dataset.corpus != null && country.corpusRows != null
-							? `${country.corpusRows.toLocaleString("en-US")} rows (${formatShare(country.corpusRows, dataset.corpus.trainRows)} of corpus, ${(country.corpusDistinctShapes ?? 0).toLocaleString("en-US")} shapes)`
-							: "Unavailable"}
-					</span>
-				</div>
-			</div>
-
 			<div className={styles.tableScroll}>
-				<table>
+				<table className={styles.counts}>
+					<caption>
+						{place}: {formatCount(trainingRows)} training presentations; {formatCount(corpusRows)} corpus rows. Bars
+						share a scale from 0% to {displayPercent(data.maximum)}. Gap is training minus corpus, sorted by magnitude.
+					</caption>
 					<thead>
 						<tr>
-							<th className={styles.shapeCell} aria-sort={ariaSortFor("shape")}>
-								<button type="button" className={styles.sortButton} onClick={() => toggleSort("shape")}>
-									Ordered shape
-									<span aria-hidden="true" className={styles.indicator}>
-										{indicatorFor("shape")}
-									</span>
-								</button>
-							</th>
-							<th className={styles.numeric} aria-sort={ariaSortFor("trainingRows")}>
-								<button type="button" className={styles.sortButton} onClick={() => toggleSort("trainingRows")}>
-									Training rows
-									<span aria-hidden="true" className={styles.indicator}>
-										{indicatorFor("trainingRows")}
-									</span>
-								</button>
-							</th>
-							<th className={styles.numeric} aria-sort={ariaSortFor("trainingShare")}>
-								<button type="button" className={styles.sortButton} onClick={() => toggleSort("trainingShare")}>
-									Training share
-									<span aria-hidden="true" className={styles.indicator}>
-										{indicatorFor("trainingShare")}
-									</span>
-								</button>
-							</th>
-							<th className={styles.numeric} aria-sort={ariaSortFor("corpusRows")}>
-								<button type="button" className={styles.sortButton} onClick={() => toggleSort("corpusRows")}>
-									Corpus rows
-									<span aria-hidden="true" className={styles.indicator}>
-										{indicatorFor("corpusRows")}
-									</span>
-								</button>
-							</th>
-							<th className={styles.numeric} aria-sort={ariaSortFor("corpusShare")}>
-								<button type="button" className={styles.sortButton} onClick={() => toggleSort("corpusShare")}>
-									Corpus share
-									<span aria-hidden="true" className={styles.indicator}>
-										{indicatorFor("corpusShare")}
-									</span>
-								</button>
-							</th>
+							{sortHeading("shape", "Ordered shape")}
+							{sortHeading("trainingRows", "Training")}
+							{sortHeading("corpusRows", "Corpus")}
+							{sortHeading("gap", "Gap (pp)")}
 						</tr>
 					</thead>
 					<tbody>
-						{!visibleRows.length ? (
-							<tr>
-								<td colSpan={5}>No ordered shapes match the active filters for {country.code}.</td>
-							</tr>
-						) : (
-							visibleRows.map((row) => (
-								<tr key={row.shape}>
-									<td className={styles.shapeCell}>
-										<code>{row.shape}</code>
+						{filtered.slice(offset, offset + PAGE_SIZE).map((row) => (
+							<tr key={row.shape}>
+								<th scope="row" className={styles.shapeCell}>
+									{row.rank != null && <small>Rank {row.rank}</small>}
+									<code>{row.shape}</code>
+								</th>
+								{(["training", "corpus"] as const).map((stage) => (
+									<td key={stage} className={styles.numeric}>
+										<ShareComparison
+											stage={stage}
+											value={row[stage]}
+											maximum={data.maximum}
+											available={row[`${stage}Rows`] != null}
+										/>
+										<small>
+											{formatCount(row[`${stage}Rows`])} rows
+											{global && <> · {formatCount(row[`${stage}Countries`])} countries</>}
+										</small>
 									</td>
-									<td className={styles.numeric}>{formatCount(row.trainingRows)}</td>
-									<td className={styles.numeric}>{formatShare(row.trainingRows, country.trainingRows)}</td>
-									<td className={styles.numeric}>{formatCount(row.corpusRows)}</td>
-									<td className={styles.numeric}>{formatShare(row.corpusRows, country.corpusRows)}</td>
-								</tr>
-							))
+								))}
+								<td className={styles.numeric}>{displayGap(row.gap)}</td>
+							</tr>
+						))}
+						{!filtered.length && (
+							<tr>
+								<td colSpan={4}>No shapes match these filters for {place}.</td>
+							</tr>
 						)}
 					</tbody>
 				</table>
 			</div>
-
 			<div className={styles.footer}>
-				<span>
-					Showing {visibleRows.length.toLocaleString("en-US")} of {rows.length.toLocaleString("en-US")} matching shapes
-					for {country.code} ({country.shapes.length.toLocaleString("en-US")} recorded in total).
+				<span aria-live="polite">
+					{filtered.length ? `${offset + 1}–${Math.min(offset + PAGE_SIZE, filtered.length)} of ` : ""}
+					{formatCount(filtered.length)} matching shapes
 				</span>
-				{!showAll && rows.length > INITIAL_VISIBLE_ROWS ? (
-					<button type="button" className={styles.moreButton} onClick={() => setShowAll(true)}>
-						Show all {rows.length.toLocaleString("en-US")} shapes
-					</button>
-				) : null}
-				<a href="/data/address-shape-frequencies.json" download>
-					Download full counts JSON
-				</a>
+				{filtered.length > PAGE_SIZE && (
+					<span>
+						<button type="button" disabled={!page} onClick={() => setPage(page - 1)}>
+							Previous
+						</button>{" "}
+						<button type="button" disabled={offset + PAGE_SIZE >= filtered.length} onClick={() => setPage(page + 1)}>
+							Next
+						</button>
+					</span>
+				)}
 			</div>
 		</div>
 	)

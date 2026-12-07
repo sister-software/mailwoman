@@ -52,26 +52,11 @@ const Tier = ({ name, price, basis, audience, points, cta, featured }: TierProps
 )
 
 const INCLUDED: readonly (readonly [string, string, string, string])[] = [
-	["The parser, the geocoder and the servers", "✓", "✓", "✓"],
-	["The base model weights", "✓", "✓", "✓"],
-	["Country weights overlays", "With a declared key", "✓", "✓"],
-	["Atlas tiers beyond the base", "With a declared key", "✓", "✓"],
-	["Release from the AGPL source offer", "—", "✓", "✓"],
-	["OEM redistribution", "Under the AGPL", "Ask about OEM terms", "By agreement"],
-	["Support", "The public tracker", "The engineers who built it", "Named contacts, agreed response time"],
-	["Fine-tunes and acceptance suites", "—", "—", "Scoped with you"],
-]
-
-const DECLARATIONS: readonly (readonly [string, string, string])[] = [
-	[
-		"Open-source project",
-		`mailwoman license declare --intent open-source --name "<project>" --project <source URL>`,
-		"to the next quarter date",
-	],
-	["Academic", `mailwoman license declare --intent academic --organization "<university>" …`, "one year"],
-	["Student", `mailwoman license declare --intent student --organization "<school>" …`, "one year"],
-	["Non-profit", `mailwoman license declare --intent non-profit --organization "<name>" …`, "to the next quarter date"],
-	["Evaluation", `mailwoman license evaluate --name "<team>" --email <address>`, "thirty days, once"],
+	["Country overlays and additional atlas data", "Available after declaring eligible use", "Included", "Included"],
+	["Proprietary terms for covered code and models", "—", "✓", "✓"],
+	["Standalone redistribution", "Under the AGPL", "Not included", "By agreement"],
+	["Support", "Public tracker", "Engineering support", "Named contacts and agreed response times"],
+	["Custom models and acceptance tests", "—", "—", "By agreement"],
 ]
 
 export default function Pricing(): ReactNode {
@@ -82,14 +67,12 @@ export default function Pricing(): ReactNode {
 		>
 			<header className={styles.hero}>
 				<div className="container">
-					<p className={styles.eyebrow}>Pricing</p>
 					<Heading as="h1" className={styles.heroTitle}>
-						Geocoding without a meter.
+						Pricing
 					</Heading>
 					<p className={styles.heroLead}>
-						Run Mailwoman on your own machines under the AGPL, or choose a commercial license for an eligible company
-						that keeps its product source closed. The license has no per-address charge. Hosting and data costs depend
-						on your setup.
+						Self-host Mailwoman under the AGPL or a commercial license. Neither has a per-address fee. Hosting and data
+						costs are separate.
 					</p>
 				</div>
 			</header>
@@ -99,61 +82,59 @@ export default function Pricing(): ReactNode {
 					<Tier
 						name="Open source"
 						price="Free"
-						basis="AGPL-3.0, forever"
-						audience="Open-source projects, research, teaching, non-profits, evaluations."
+						basis="AGPL-3.0-only"
+						audience="For anyone using Mailwoman under the AGPL."
 						points={[
-							"The parser, the geocoder and the drop-in servers",
-							"The base model weights",
-							"Paid tiers with a declared key",
-							"Share your source with the people you serve",
+							"Parser, geocoder, servers, and base model",
+							"Licensed data downloads with an eligible key",
+							"AGPL attribution and source obligations apply",
 						]}
-						cta={{ label: "Start building for free", to: "/docs/start" }}
+						cta={{ label: "Install Mailwoman", to: "/docs/start" }}
 					/>
 					<Tier
 						featured
 						name="Commercial"
 						price={PRICE_MONTHLY}
-						basis={`a month, or ${PRICE_YEARLY} a year (${PRICE_YEARLY_PER_MONTH} a month). Per company.`}
-						audience="Companies under 250 employees and $10M in annual revenue."
+						basis={`per company per month, or ${PRICE_YEARLY} per year (${PRICE_YEARLY_PER_MONTH}/month)`}
+						audience="For companies with fewer than 250 employees and less than $10 million in annual revenue."
 						points={[
-							"Keep your product closed source",
-							"Every developer, environment and product",
+							"Proprietary products and hosted services",
+							"All developers and environments at the licensed company",
 							"Every country overlay and atlas tier",
-							"A direct line to the engineers who built it",
+							"Inference with published pretrained models",
 						]}
 						cta={{ label: "Buy a license", to: "/license#purchase-a-license" }}
 					/>
 					<Tier
 						name="Enterprise"
-						price="Let's talk"
-						basis="Scoped with you, billed yearly"
-						audience="Larger companies, OEM, and address data unlike any public corpus."
+						price="Custom"
+						basis="Annual agreement"
+						audience="For larger companies or deployments that need negotiated terms."
 						points={[
-							"The commercial license at any company size",
-							"A model fine-tuned on your addresses",
-							"An acceptance suite built from your data",
-							"Named contacts and an agreed response time",
+							"OEM redistribution by agreement",
+							"Custom models and acceptance tests by agreement",
+							"Named support contacts and agreed response times",
 						]}
-						cta={{ label: "Contact us", to: SALES_MAILTO }}
+						cta={{ label: "Contact licensing", to: SALES_MAILTO }}
 					/>
 				</section>
 
 				<section className={clsx("container", styles.section)}>
 					<Heading as="h2" className={styles.sectionTitle}>
-						Move the slider. Watch which row moves.
+						Monthly cost calculator
 					</Heading>
 					<p className={styles.sectionLead}>
-						The calculator applies each provider's dated list rate to the same monthly address count. Mailwoman's
-						commercial license stays at {PRICE_MONTHLY} a month for eligible companies; hosting and data costs are
-						separate.
+						Compare hosted API list prices with the monthly Mailwoman license. The Mailwoman estimate excludes hosting
+						and data.
 					</p>
 					<PricingCalculator />
 				</section>
 
 				<section className={clsx("container", styles.section)}>
 					<Heading as="h2" className={styles.sectionTitle}>
-						What each tier includes
+						Plan features
 					</Heading>
+					<p>All plans include the parser, geocoder, servers, and base model weights.</p>
 					<div className={styles.tableWrap}>
 						<table className={styles.compare}>
 							<thead>
@@ -183,88 +164,26 @@ export default function Pricing(): ReactNode {
 					<p className={styles.fine}>All prices are in US dollars and exclude VAT and sales taxes.</p>
 				</section>
 
-				<section className={clsx("container", styles.section, styles.split)}>
-					<div>
-						<Heading as="h2" className={styles.sectionTitle}>
-							Free keys for open work
-						</Heading>
-						<p>
-							A declared key admits the paid tiers without changing the terms. The AGPL still applies, as the notice
-							states. Each route is one command. Read the <Link to="/license">license terms</Link> and the{" "}
-							<a href="https://github.com/sister-software/mailwoman/blob/v11.0.0/CITATION.cff">citation file</a> for
-							published attribution details.
-						</p>
-					</div>
-					<dl className={styles.declarations}>
-						{DECLARATIONS.map(([intent, command, lasts]) => (
-							<div key={intent}>
-								<dt>
-									{intent} <span className={styles.lasts}>· {lasts}</span>
-								</dt>
-								<dd>
-									<code>{command}</code>
-								</dd>
-							</div>
-						))}
-					</dl>
-				</section>
-
-				<section className={clsx("container", styles.section, styles.promises)}>
-					<div>
-						<Heading as="h2" className={styles.sectionTitle}>
-							What we commit to
-						</Heading>
-						<dl>
-							<dt>Your rate is fixed at signup.</dt>
-							<dd>A later price rise applies to new subscriptions. Yours stays where it started while it is active.</dd>
-							<dt>Published releases stay published.</dt>
-							<dd>Every AGPL release already shipped is yours permanently. We could not withdraw that grant.</dd>
-							<dt>We don't count your lookups.</dt>
-							<dd>
-								There is no usage to true up at renewal. <Link to="/solutions">Choose a workflow</Link> to see the local
-								tasks with executed examples.
-							</dd>
-							<dt>A key never changes what runs.</dt>
-							<dd>An artifact already on disk keeps working after its key expires.</dd>
-						</dl>
-					</div>
-					<div>
-						<Heading as="h2" className={styles.sectionTitle}>
-							What we don't commit to
-						</Heading>
-						<dl>
-							<dt>A data refresh cadence.</dt>
-							<dd>
-								The gazetteer is rebuilt when coverage changes or an ingest bug is fixed. Each artifact is sealed and
-								dated, so you can tell which vintage you run.
-							</dd>
-							<dt>A license for the data.</dt>
-							<dd>
-								Ours covers the code. The reference data comes from open sources with their own terms. Read{" "}
-								<Link to="/product/data-and-licensing">Data and licensing</Link> before you ship.
-							</dd>
-						</dl>
-					</div>
-				</section>
-
-				<section className={styles.closing}>
-					<div className="container">
-						<Heading as="h2" className={styles.closingTitle}>
-							Try it before anyone signs anything.
-						</Heading>
-						<p>Try the browser geocoder, or install Mailwoman and inspect a first parse.</p>
-						<div className={styles.closingButtons}>
-							<Link className="button button--primary button--lg" href="https://earth.mailwoman.post/">
-								Try the geocoder
-							</Link>
-							<Link className="button button--secondary button--lg" to="/docs/start">
-								Run the first parse
-							</Link>
-						</div>
-						<p className={styles.fine}>
-							OEM, redistribution, or a negotiated agreement: <a href={SALES_MAILTO}>email us about a license</a>.
-						</p>
-					</div>
+				<section className={clsx("container", styles.section, styles.terms)}>
+					<Heading as="h2" className={styles.sectionTitle}>
+						License terms
+					</Heading>
+					<p>
+						Open-source projects, non-profits, academics, and students can{" "}
+						<Link to="/license#get-a-key-by-declaration-or-evaluation">declare an eligible use</Link> for licensed
+						downloads under the AGPL. A one-time 30-day evaluation is also available. Key expiry stops new licensed
+						downloads; installed files keep working.
+					</p>
+					<p>
+						The subscription rate stays fixed while active. The{" "}
+						<Link to="/license/terms/commercial-2026-11">commercial agreement</Link> excludes standalone resale,
+						sublicensing, and commercial training. Training requires a{" "}
+						<Link to="/license/terms/commercial-training-2026-11">separate written agreement</Link>.
+					</p>
+					<p>
+						Third-party components and reference data retain their{" "}
+						<Link to="/product/data-and-licensing">source licenses</Link>. There is no fixed data refresh schedule.
+					</p>
 				</section>
 			</main>
 		</Layout>

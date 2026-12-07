@@ -42,7 +42,7 @@ npx mailwoman data pull candidate
 npx mailwoman data pull us --only us-dc
 ```
 
-The Nominatim and Photon responses below were captured with local builds and an earlier data root. Their coordinate and response-field examples haven't been rerun against published 11.3.0 and the rebuilt geographic data. The libpostal responses were checked against the published 11.3.0 package without a geographic database.
+The Nominatim and Photon responses below were captured with local builds and an earlier data root. Neither the coordinates nor the response fields have been rechecked with the rebuilt geographic data. The libpostal responses were checked separately with the published package and no geographic database.
 
 ## Nominatim clients
 
@@ -237,7 +237,7 @@ Without an admin gazetteer, `/reverse` returns an empty feature collection with 
 
 ## libpostal clients
 
-If your client uses libpostal REST routes, start this server. Published `@mailwoman/libpostal@11.3.0` parsed and expanded text without geographic data:
+If your client uses libpostal REST routes, start this server. In this example, `@mailwoman/libpostal` parsed and expanded text without geographic data:
 
 ```sh
 npx libpostal serve --port 7805 --host 127.0.0.1
@@ -261,7 +261,7 @@ curl -X POST http://127.0.0.1:7805/parse -H "content-type: application/json" -d 
 ]
 ```
 
-The response is an ordered array of `label` and `value` pairs. Values keep the input's casing. In this 11.3.0 run, the parser included `Heights` in `road` and returned two `city` entries. A client that stores one road and one city must decide how to handle those values before switching its base URL. The two services may assign different labels to the same input even when their routes and response fields match.
+The response is an ordered array of `label` and `value` pairs. Values keep the input's casing. In this response, the parser included `Heights` in `road` and returned two `city` entries. A client that stores one road and one city must decide how to handle those values before switching its base URL. The two services may assign different labels to the same input even when their routes and response fields match.
 
 An expansion:
 

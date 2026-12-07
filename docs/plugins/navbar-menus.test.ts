@@ -11,43 +11,16 @@ const DOCS_ROOT = resolvePackagePath("@mailwoman/docs").toString()
 describe("createSidebarMegaMenu", () => {
 	const buildMenu = createSidebarMegaMenu(DOCS_ROOT)
 
-	test("reads frontmatter descriptions for page links in the Product menu", () => {
-		const menu = buildMenu("product", { label: "Product" })
-		const items = menu.sections.flatMap((section) => section.items)
-
-		expect(items.length).toBeGreaterThan(0)
-
-		for (const item of items) {
-			expect(item.description, `Missing description for ${item.label}`).toBeTruthy()
-		}
+	test("links to capabilities and use cases from Features without repeating page descriptions", () => {
+		const items = buildMenu("features", { label: "Features" }).sections.flatMap((section) => section.items)
+		expect(items.map((item) => item.to)).toEqual(expect.arrayContaining(["/product", "/solutions/batch-geocoding"]))
+		expect(items.find((item) => item.to === "/product")?.description).toBeUndefined()
 	})
 
-	test("groups Solutions into workflow and operating-requirement sections with descriptions", () => {
-		const menu = buildMenu("solutions", { label: "Solutions" })
-
-		expect(menu.sections.map((section) => section.label)).toEqual(["By workflow", "By operating requirement"])
-
-		for (const item of menu.sections.flatMap((section) => section.items)) {
-			expect(item.description, `Missing description for ${item.label}`).toBeTruthy()
-		}
-	})
-
-	test("groups Resources into comparisons, country guides, and evidence sections with descriptions", () => {
-		const menu = buildMenu("resources", { label: "Resources" })
-
-		expect(menu.sections.map((section) => section.label)).toEqual([
-			"Compare geocoders",
-			"Address guides by country",
-			"Evidence and field notes",
-		])
-
-		const items = menu.sections.flatMap((section) => section.items)
-
-		for (const item of items) {
-			expect(item.description, `Missing description for ${item.label}`).toBeTruthy()
-		}
-
-		expect(items.find((item) => item.to === "/research")?.description).toContain("Iteration notes")
-		expect(items.find((item) => item.to === "/docs/reference/coverage")?.description).toBeTruthy()
+	test("puts training data in Resources and the parser tutorial in Developers", () => {
+		const targets = (id: string) => buildMenu(id, { label: id }).sections.flatMap((s) => s.items.map((i) => i.to))
+		expect(targets("resources")).toContain("/docs/reference/address-shapes")
+		expect(targets("developers")).not.toContain("/docs/reference/address-shapes")
+		expect(targets("developers")).toContain("/docs/start")
 	})
 })

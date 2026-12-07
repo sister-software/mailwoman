@@ -1,40 +1,19 @@
 ---
+hide_table_of_contents: true
+wrapperClassName: mw-comparison-overview
 title: Geocoder comparisons
-description: Compare Mailwoman with Google Geocoding API, Nominatim 5.3.0, Pelias with libpostal, and Photon 1.3.0 across architecture, licensing, and global benchmarks.
+description: Compare where each geocoder runs, what data it searches, and whether it can parse an address without a lookup.
 ---
 
-import { CompareIntro } from "#components/MarketingLanding/MarketingLanding"
-import { NodeRequirement } from "#partials/runtime"
+# Compare geocoders
 
-import "../evidence/evidence-tables.css"
+Mailwoman can label address text without a geographic database. For coordinates, it searches the place and address data you install. The result can be an address point, an estimate along a street, or a representative point for a larger place.
 
-<CompareIntro />
+| Alternative                                            | Where it runs                       | What differs from Mailwoman                                                                                                 |
+| ------------------------------------------------------ | ----------------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
+| [Google Geocoding API](/compare/google-geocoding-api)  | Google's hosted service             | Google maintains the data and bills for API usage. Its service terms govern storage and reuse of results.                   |
+| [Nominatim](/compare/nominatim)                        | Self-hosted or hosted by a provider | Searches an OpenStreetMap import in PostgreSQL. Choose it when clients need native OSM object identifiers.                  |
+| [Pelias with libpostal](/compare/pelias-and-libpostal) | Self-hosted or hosted by a provider | Pelias indexes the sources you import in Elasticsearch. Libpostal can parse text independently of that index.               |
+| [Photon](/compare/photon)                              | Self-hosted or hosted by a provider | Searches an OpenStreetMap-based index as you type. Its suggestions identify places rather than labeling spans in the input. |
 
-## Side-by-side summary
-
-Mailwoman runs both neural address parsing and local geocoding inside one <NodeRequirement /> process or browser WebAssembly module, using permissive national open address registers and gazetteers with an optional OpenStreetMap overlay.
-
-<div className="evidence-table evidence-table--wide" role="region" aria-label="Geocoder comparison summary" tabIndex="0">
-
-| Dimension                                     | Mailwoman                                                                                   | Google Geocoding API         | Nominatim 5.3.0 (planet)                              | Pelias with libpostal                                     | Photon 1.3.0 (planet)                            |
-| --------------------------------------------- | ------------------------------------------------------------------------------------------- | ---------------------------- | ----------------------------------------------------- | --------------------------------------------------------- | ------------------------------------------------ |
-| Where queries go                              | Your process, browser tab, or server                                                        | Google's hosted service      | Your server (or OSMF public server at 1 req/s)        | Your server                                               | Your server                                      |
-| Standalone address parser                     | Included (plus `@mailwoman/libpostal`)                                                      | Not offered separately       | Not offered separately                                | Separate `libpostal` C service                            | Not offered separately                           |
-| Primary geographic sources                    | Who's On First, Overture Maps, GeoNames, national open registers, plus optional OSM overlay | Google's proprietary dataset | OpenStreetMap                                         | Sources you import (OSM, OpenAddresses, WOF, GeoNames)    | OpenStreetMap                                    |
-| Server memory and disk                        | `592–598 MiB` peak RAM (`4.65 GB` global gazetteer + selected national registers)           | Managed service              | 128 GB+ RAM / 1 TB+ disk for planet import (per docs) | `9.07 GB` RAM / `71 GB` disk (12-country / 9-state build) | `2.79 GB` RAM / `89 GB` disk (full planet)       |
-| Same-host latency and throughput              | `8.3–8.7 ms` median, `51–58 ms` p95 (`58–62 QPS`)                                           | Remote API                   | Remote WAN RTT on OSMF endpoint                       | `14.2 ms` median, `87.3 ms` p95 (`31.4 QPS`)              | `64.3 ms` median, `398.5 ms` p95 (`8.3 QPS`)     |
-| Clean rooftop addresses (297, `≤ 1 km`)       | `91.2%` (`+OSM`) / `82.2%` (permissive), `0.0%` empty                                       | Not measured                 | `82.2%` (`14.1%` empty)                               | `91.9%` (inside its 12-country / 9-state index)           | `85.9%` (`6.7%` empty)                           |
-| Messy addresses (all variants, `≤ 1 km`)      | `88.2%` (`+OSM`) / `84.4%` (permissive); `-0.3` to `-0.7 pp` with unknown venues or units   | Not measured                 | `53.9%` on 100-base sample (`0.0%` with venues/units) | `76.1%` (`-8.0` to `-8.7 pp` with venues/units)           | `61.5%` (`-82.0` / `-42.0 pp` with venues/units) |
-| Multilingual & cross-script (314, `≤ 25 km`)  | `93.0%` (both permissive and `+OSM`)                                                        | Not measured                 | `91.7%` (`83.1%` at `≤ 5 km`)                         | `5.6%` (54 rows inside its footprint)                     | `60.5%`                                          |
-| Worldwide coverage (108 countries, `≤ 25 km`) | `97.2%` (`0.0%` empty)                                                                      | Not measured                 | `92.8%` (`4.0%` empty)                                | Regional index only                                       | `89.5%` (`1.9%` empty)                           |
-| Non-address category abstention (30)          | `90.0%` permissive / `86.7%` `+OSM`                                                         | Not measured                 | `3.3%`                                                | `0.0%`                                                    | `0.0%`                                           |
-| Coordinates, H3, Plus Codes & geohashes (100) | `100.0%` (100/100)                                                                          | Not measured                 | `29.0%` (decimal & DMS coordinates only)              | `0.0%`                                                    | `0.0%`                                           |
-| Drop-in compatibility server                  | Native CLI, library, and HTTP API                                                           | None                         | `@mailwoman/nominatim`                                | `@mailwoman/libpostal`                                    | `@mailwoman/photon`                              |
-
-</div>
-
-## Methodology and evaluation on your data
-
-Full tables, confidence intervals, per-country breakdowns, and the offline reproduction script live on the [combined comparison record](/evidence/comparisons). OpenStreetMap benchmark data from Nominatim `5.3.0` is © OpenStreetMap contributors under ODbL 1.0.
-
-To measure accuracy against your own address population before choosing a stack, follow [evaluate Mailwoman on your addresses](/docs/guides/evaluate-your-addresses).
+On your own server, you control query traffic. The [source licenses](/product/data-and-licensing) still govern storage and redistribution. For measured accuracy, latency, and resource use, read the [geocoder comparison results](/evidence/comparisons) and [benchmark records](/evidence/benchmarks). The tested indexes cover different areas. Compare results for the places you need.

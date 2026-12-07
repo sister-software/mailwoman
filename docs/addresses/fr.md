@@ -1,27 +1,18 @@
 ---
-summary: French addresses follow AFNOR NF Z 10-011 with six structured lines, place the house number and repetition index before leading street-type words, and use five-digit Codes Postaux plus CEDEX codes for high-volume mailers.
-sample:
-  house_number: "12"
-  street: "Rue de Rivoli"
-  postcode: "75004"
-  locality: "Paris"
+summary: Write the house number before the street name, then the five-digit postcode and the commune on the last domestic line.
 relatedResearch:
   - title: "Does a postcode know what country it's in?"
     to: "/research/2026/06/03/does-a-postcode-know-what-country-its-in"
 ---
 
-## Local addressing customs
+## Apartments, house numbers and CEDEX
 
-La Poste and AFNOR NF Z 10-011 structure French mail into up to six lines: recipient, internal delivery point (apartment or floor), building or entrance, street number and thoroughfare, special mention or rural hamlet (`lieu-dit`) or `BP` box, and the five-digit `Code Postal` followed by the commune in uppercase.
+Write apartment, floor, building or entrance details above the street. Keep `bis`, `ter` or `quater` with the house number: `12 bis` and `12` identify different doors.
 
-High-volume recipients and public offices use `CEDEX` (`Courrier d'Entreprise à Distribution Exceptionnelle`) after the locality name. A `CEDEX` code routes mail to a dedicated sorting center rather than a physical street block.
+On mail to some public offices and large businesses, `CEDEX` follows the town. It routes mail to the recipient's sorting service and need not correspond to the postcode of the building.
 
-## Language and formatting quirks
+## The lines on a French envelope
 
-House numbers precede the thoroughfare and can include Latin repetition indices (`bis`, `ter`, `quater`) such as `12 bis Rue de la Paix`. Street types appear at the start of the street name (`Rue`, `Avenue`, `Boulevard`, `Allée`, `Place`, `Impasse`) rather than as trailing suffixes.
+The French standard NF Z 10-011 allows up to six domestic address lines. A `lieu-dit` (named rural place) or `BP` (boîte postale) can go between the street and the postcode line. Write the commune in capitals on the last line.
 
-The first two digits of a `Code Postal` identify the department (or three digits for overseas departments such as `974`). Because the five-digit shape matches US, German, and Spanish postcodes, bare codes require country context.
-
-## Open geographic data
-
-France publishes the open Base Adresse Nationale (BAN) with nationwide rooftop coordinates. Mailwoman distributes a dedicated `fr` BAN rooftop bundle in its published registry and guarantees address-point depth for `fr-Latn` input in France.
+Street types such as `Rue`, `Avenue`, `Allée`, `Place` and `Impasse` precede the name. The first two postcode digits can identify the department; an overseas department can use three, as in `974`. The Base Adresse Nationale (BAN) publishes French address coordinates.

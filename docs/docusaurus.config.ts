@@ -347,73 +347,19 @@ const config: Config = {
 				// Navy/blue alternatives ship under /img for lighter surfaces.
 				src: "img/mailwoman-seal-magenta.svg",
 			},
-			// The doors, in reading order; `docSidebar` items point at sidebar ids declared in sidebars.mts.
-			// Resources follows Docs (the evidence door) and Product leads Docs (the undecided visitor.
 			items: [
-				sidebarMegaMenu("product", {
-					label: "Product",
-					descriptions: { Product: "Turn addresses into useful location data." },
-					featured: {
-						eyebrow: "Try it",
-						title: "Geocode an address in your browser",
-						body: "Earth queries the hosted API by default, or pass ?geocoder=local to run the parser in your tab.",
-						to: "https://earth.mailwoman.post/",
-						linkLabel: "Open Earth",
-					},
-				}),
-				sidebarMegaMenu("solutions", {
-					label: "Solutions",
-					descriptions: {
-						"By workflow": "Address parsing, validation, deduplication, and batch geocoding.",
-						"By operating requirement": "Browser execution, self-hosted privacy, and compatibility servers.",
-					},
-					featured: {
-						eyebrow: "Evaluate",
-						title: "Test Mailwoman on your addresses",
-						body: "Run the published parser on your own labeled sample and inspect every difference.",
-						to: "/docs/guides/evaluate-your-addresses",
-						linkLabel: "Run the evaluation guide",
-					},
+				sidebarMegaMenu("features", {
+					label: "Features",
 					footer: {
-						label: "All address solutions",
+						label: "Use cases",
 						to: "/solutions",
 					},
 				}),
 				sidebarMegaMenu("developers", {
 					label: "Developers",
-					topGroup: "Docs",
-					descriptions: {
-						"Get started": "Install the parser and inspect a first result.",
-						Tutorials: "Controlled exercises with observed results.",
-						"How-to guides": "One task, start to finish.",
-						Reference: "The APIs, the CLI, packages, and data.",
-						Explanation: "How addresses and the parser work.",
-					},
-					featured: {
-						eyebrow: "Featured",
-						title: "Your first parse",
-						body: "Install the parser and inspect its labeled result.",
-						to: "/docs/start",
-					},
 				}),
 				sidebarMegaMenu("resources", {
 					label: "Resources",
-					descriptions: {
-						"Compare geocoders": "Deployment, hardware, data terms, and measured panels beside alternatives.",
-						"Address guides by country": "Primary postal layouts, postcode syntax, local customs, and support status.",
-						"Evidence and field notes": "Dated measurements, jurisdiction holdings, terminology, and design logs.",
-					},
-					featured: {
-						eyebrow: "Address atlas",
-						title: "43 cited country address guides",
-						body: "Inspect primary postal layouts, test postcode collisions, and format addresses live in your browser.",
-						to: "/addresses",
-						linkLabel: "Browse country guides",
-					},
-					footer: {
-						label: "Browse all 43 country guides",
-						to: "/addresses",
-					},
 				}),
 				{
 					to: "/about",
@@ -445,16 +391,30 @@ const config: Config = {
 		footer: {
 			links: [
 				{
-					title: "Product",
+					title: "Features",
 					items: [
+						{ label: "Address parsing and geocoding", to: "/product" },
 						{ label: "Earth", href: "https://earth.mailwoman.post/" },
+						{ label: "Pricing", to: "/pricing" },
+						{ label: "About", to: "/about" },
+					],
+				},
+				{
+					title: "Developers",
+					items: [
+						{ label: "Parse your first address", to: "/docs/start" },
+						{ label: "Developer guides", to: "/docs/guides" },
+						{ label: "Library API", to: "/docs/reference/library" },
+					],
+				},
+				{
+					title: "Resources",
+					items: [
 						{ label: "Compare geocoders", to: "/compare" },
 						{ label: "Addresses by country", to: "/addresses" },
-						{ label: "Pricing", to: "/pricing" },
+						{ label: "Benchmarks", to: "/evidence/benchmarks" },
 						{ label: "Field notes", to: "/research" },
-						// /training is a published page with no other route into it.
 						{ label: "Training", to: "/training" },
-						{ label: "About", to: "/about" },
 					],
 				},
 				{

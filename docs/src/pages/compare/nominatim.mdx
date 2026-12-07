@@ -1,77 +1,14 @@
 ---
 title: Mailwoman vs Nominatim
-description: Compare Mailwoman with planet-wide Nominatim 5.3.0 on hardware footprint, permissive national registers versus OpenStreetMap, messy-address resilience, global benchmarks, and drop-in API compatibility.
+description: Compare local data options, address parsing, and planet-wide OpenStreetMap search.
 ---
-
-import { NodeRequirement } from "#partials/runtime"
-
-import "../evidence/evidence-tables.css"
 
 # Mailwoman vs Nominatim
 
-Both Mailwoman and Nominatim let you geocode addresses without per-request API billing or sending customer data to a commercial vendor. They differ sharply in runtime footprint, data licensing, tolerance for messy user input, and whether they include a standalone address parser.
+Self-hosted [Nominatim](https://github.com/osm-search/Nominatim) searches an OpenStreetMap import in PostgreSQL. It exposes native OSM identifiers and geometry. The [installation guide](https://nominatim.org/release-docs/latest/admin/Installation/) describes the resources needed for an import. The OSM Foundation's [public endpoint policy](https://operations.osmfoundation.org/policies/nominatim/) applies only to its public service.
 
-## When each fits
+Mailwoman parses address text without a geographic database. For coordinates it uses local SQLite data such as place names, national address registers, or an optional OSM layer. Check the [source terms](/product/data-and-licensing) for the files you install.
 
-- **Choose Mailwoman** when you want both an address parser and a geocoder in one `~600 MiB` Node.js process, need permissive national open registers without ODbL share-alike obligations, receive noisy addresses with business names or apartment numbers, accept Plus Codes, H3 cells, or geohashes alongside coordinates, or want abstention on non-address searches.
-- **Choose Nominatim** when OpenStreetMap is your intended data source, you need native OSM object IDs, full polygon geometries, or OSM-backed cross-script exonym lookup, and your team can host and maintain Nominatim's PostgreSQL planet database.
+**Nominatim clients:** Mailwoman's [compatibility server](/docs/guides/use-a-compatible-http-client) implements common routes using its own geographic index. Check the fields, object identifiers, geometry, and search results your client relies on.
 
-## Architecture and licensing
-
-<div className="evidence-table evidence-table--wide" role="region" aria-label="Mailwoman versus Nominatim architecture" tabIndex="0">
-
-| Dimension                 | Mailwoman                                                                                                                                                                 | Nominatim 5.3.0                                                                                                                                                                                                  |
-| ------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Primary data sources      | Who's On First, Overture Maps, GeoNames, national open address registers, plus an optional OpenStreetMap overlay. See [data and licensing](/product/data-and-licensing).  | OpenStreetMap.                                                                                                                                                                                                   |
-| Self-hosting footprint    | <NodeRequirement />, SQLite bundles, and WebAssembly inference. Global gazetteer is `4.65 GB`; measured peak memory is `592 MiB` permissive (`598 MiB` with OSM overlay). | PostgreSQL over OpenStreetMap. For a full planet, the [Nominatim installation guide](https://nominatim.org/release-docs/latest/admin/Installation/) recommends 128 GB+ RAM, 1 TB+ disk, and ~2.5 days to import. |
-| Public endpoint limits    | Self-hosted in your process, browser tab, or server.                                                                                                                      | The OSMF [usage policy](https://operations.osmfoundation.org/policies/nominatim/) caps `nominatim.openstreetmap.org` at 1 request per second and prohibits heavy use. Self-hosted servers have no rate limit.    |
-| Standalone address parser | Included across Node.js, browser WebAssembly, CLI, and HTTP.                                                                                                              | Not offered separately.                                                                                                                                                                                          |
-| Result licensing          | Governed by the open data bundles you install (zero ODbL in permissive mode).                                                                                             | Results derive from OpenStreetMap under the Open Database License (ODbL 1.0).                                                                                                                                    |
-| Software license          | AGPL-3.0-only, or a [commercial license](/pricing).                                                                                                                       | [GPL version 3 or later](https://github.com/osm-search/Nominatim) for the Python code, with other files under GPLv2 or Apache 2.0.                                                                               |
-
-</div>
-
-## Global benchmark comparison (planet-wide Nominatim 5.3.0)
-
-Every row below compares Mailwoman in both **permissive-only** mode (zero OpenStreetMap data) and **`+OSM`** mode against **planet-wide Nominatim `5.3.0`** (`nominatim.openstreetmap.org`, planet data updated `2026-12-07`, Data © OpenStreetMap contributors, ODbL 1.0) on identical bare, hintless top-1 queries. Messy-address perturbation rows are strictly paired on the same 100 base addresses (583 queries).
-
-<div className="evidence-table evidence-table--wide" role="region" aria-label="Mailwoman versus planet-wide Nominatim 5.3.0 benchmark results" tabIndex="0">
-
-| Benchmark category                                                  | Mailwoman (permissive) |    Mailwoman (`+OSM`) | Nominatim 5.3.0 (planet) |
-| ------------------------------------------------------------------- | ---------------------: | --------------------: | -----------------------: |
-| Clean rooftop addresses (297, `≤ 1 km` / `≤ 5 km`)                  |      82.2% / **94.9%** | **91.2%** / **94.9%** |            82.2% / 84.8% |
-| Clean rooftop addresses empty rate (297)                            |               **0.0%** |              **0.0%** |           14.1% (42/297) |
-| Messy addresses overall (100 bases / 583 variants, `≤ 1 km`)        |                  76.0% |             **87.0%** |      53.9% (44.4% empty) |
-| With unknown business name prepended (100, `≤ 1 km`)                |        80.0% (-1.0 pp) |   **91.0%** (-1.0 pp) |          0.0% (-84.0 pp) |
-| With secondary unit added (100, `≤ 1 km`)                           |        80.0% (-1.0 pp) |   **91.0%** (-1.0 pp) |          0.0% (-84.0 pp) |
-| Without commas and with abbreviations (100, `≤ 1 km`)               |        80.0% (-1.0 pp) |   **87.0%** (-5.0 pp) |          81.0% (-3.0 pp) |
-| Without postcode (88, `≤ 1 km`)                                     |       56.8% (-26.1 pp) |  **81.8%** (-13.6 pp) |   **81.8%** (**0.0 pp**) |
-| Without house number (95, `≤ 1 km`)                                 |        75.8% (-6.3 pp) |      77.9% (-14.7 pp) |  **81.1%** (**-4.2 pp**) |
-| Multilingual & cross-script queries (314, `≤ 5 km` / `≤ 25 km`)     |      76.4% / **93.0%** |     76.4% / **93.0%** |        **83.1%** / 91.7% |
-| Worldwide coverage (429 across 108 countries, `≤ 5 km` / `≤ 25 km`) |  **86.7%** / **97.2%** | **86.7%** / **97.2%** |            85.5% / 92.8% |
-| Non-address abstention (90 overall / 30 bare categories)            |  **67.8%** / **90.0%** |         63.3% / 86.7% |             15.6% / 3.3% |
-| Coordinates, H3, Plus Codes & geohashes (100)                       |   **100.0%** (100/100) |  **100.0%** (100/100) |           29.0% (29/100) |
-| Natural-language spatial query abstention (20)                      |     **100.0%** (20/20) |    **100.0%** (20/20) |            75.0% (15/20) |
-
-</div>
-
-### How to read the tradeoffs
-
-- **Messy real-world addresses:** Nominatim parses tokens against indexed OpenStreetMap names and returns zero results (`0.0%`) whenever an unindexed business name or apartment unit sits inside an otherwise valid address. Mailwoman's neural parser isolates leading venues and secondary units before lookup, losing only `1.0 pp` on the same 100 addresses (`91.0%` with `+OSM`, `80.0%` permissive).
-- **National registers vs OpenStreetMap coverage:** On clean addresses, national open registers give Mailwoman a strong edge in the US (`100%` permissive / `98%` `+OSM` vs `71%` Nominatim at `1 km`), France (`87%` / `84%` vs `53%`), and Australia (`98%` vs `91%`), with `0.0%` empty results versus Nominatim's `14.1%`. Nominatim scores `100%` on New Zealand (`57/57` vs Mailwoman's `81%`, where postcode-less suburbs collide with US city names without a country hint) and retains full accuracy when postcodes are omitted (`81.8%`, `0.0 pp` drop).
-- **Multilingual scripts and worldwide reach:** Mailwoman leads overall at `≤ 25 km` on both multilingual queries (`93.0%` vs `91.7%`, leading or tying in 8 of 10 script families including Japanese, Chinese, Arabic, Cyrillic, Greek, and Hebrew) and 108-country global coverage (`97.2%` vs `92.8%`). Planet Nominatim leads on cross-script city exonyms (`100.0%` vs `82.4%`), Thai (`100.0%` vs `91.7%`), and tighter `≤ 5 km` multilingual precision (`83.1%` vs `76.4%`).
-- **Non-address abstention and spatial identifiers:** Mailwoman abstains on `90.0%` of bare category searches (`"coffee shop"`, `"hospital"`) where Nominatim returns a matching venue or village somewhere on Earth (`3.3%` abstention). Mailwoman also decodes `100/100` decimal coordinates, DMS coordinates, global and local Plus Codes, H3 cells, and geohashes natively, whereas Nominatim resolves decimal and DMS coordinates (`29/30`) and returns empty on Plus Codes, H3, and geohashes (`0/70`).
-
-## Migrate an existing Nominatim client
-
-`@mailwoman/nominatim` serves `GET /search`, `GET /reverse`, `GET /lookup`, `GET /status`, and `GET /openapi.json` so existing Nominatim clients can test Mailwoman by changing their base URL:
-
-```sh npm2yarn
-npm install mailwoman @mailwoman/nominatim
-```
-
-Check [point a Nominatim, Photon or libpostal client at Mailwoman](/docs/guides/use-a-compatible-http-client) to review exact JSON field coverage before switching production traffic.
-
-## Methodology and next steps
-
-Full methodology, latency disclosures (Nominatim's remote OSMF WAN timings are excluded from same-host speed comparisons), and the offline reproduction script live on the [combined comparison record](/evidence/comparisons). You can also follow [run a server](/docs/tutorials/run-a-server) or return to [all geocoder comparisons](/compare).
+The [comparison results](/evidence/comparisons) compare Mailwoman with planet-wide Nominatim `5.3.0` (`nominatim.openstreetmap.org`, Data © OpenStreetMap contributors, ODbL 1.0). The [benchmark report](https://github.com/sister-software/mailwoman/blob/main/docs/records/evals/competitive-parity/2026-12-06-v12-3-0-seven-suite-benchmark.md) and [reproduction instructions](/evidence/comparisons#reproduce-the-comparison) identify the queries and data used.

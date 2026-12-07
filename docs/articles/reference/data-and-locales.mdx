@@ -1,6 +1,6 @@
 ---
 title: Data and locales
-description: Published 12.3.0 data bundles, weight families, locale classifications, and installation checks.
+description: Geographic data bundles, parser models, and how to check your installation.
 role: reference
 source-of-truth: packages/mailwoman/lib/data/published/bundles.ts, packages/mailwoman/lib/geocode/layers/national-overture.ts, packages/neural/lib/weights/families.ts, packages/neural-weights-en-us/model-card.json, packages/codex/lib/support/promises.json, docs/engineering/SCOPE.mdx, docs/articles/reference/coverage.mdx
 verified-with: mailwoman v12.3.0 (model 12.2.0) checked 2026-12-06
@@ -8,9 +8,7 @@ verified-with: mailwoman v12.3.0 (model 12.2.0) checked 2026-12-06
 
 # Data and locales
 
-This reference records the bundle registry and model-family declarations checked for `mailwoman@12.3.0` on 6 December 2026. The registry describes files a user can obtain. The [release status](/product/limits-and-status) separates those declarations from installed files and evaluated results. [Packages and runtime](./packages-and-runtime.mdx) lists the Node requirements and database path settings.
-
-The [CLI reference](./cli.mdx) lists generated command and flag tables and selected checks against `12.3.0`.
+The registry lists geographic files available to download. To see which files your application can use, [check your installation](#check-an-installation). [Packages and runtime](./packages-and-runtime.mdx) explains how the resolver finds those files.
 
 ## Published data bundles
 
@@ -29,24 +27,24 @@ The published CLI also exposes `osm-address-points` as a build recipe for <Count
 
 ## Model families and locale packages
 
-`@mailwoman/neural-weights-en-us@12.3.0` ships model `12.2.0`, a unified global `byte-stem` graph (49 BIO labels across 24 component tags) that covers Latin, Cyrillic, Arabic, Indic, and CJK scripts directly without loading `@mailwoman/neural-weights-cjk`. The family declaration in `packages/neural/lib/weights/families.ts` still retains both graph packages so locale overlays and legacy character-graph callers remain resolvable. A locale overlay supplies retrieval artifacts (FSTs, postcode anchors, and pair indexes) while using its family's model graph. Geographic databases require a separate installation.
+`@mailwoman/neural-weights-en-us` includes the parser for Latin, Cyrillic, Arabic, Indic, and CJK scripts. Locale overlays supply lookup data such as postcode anchors. Geographic databases are a separate download.
 
-| Family graph package              | Input encoder                                            | Declared locale packages or ids                                                  | Selection mechanism                                                                                                                                   |
-| --------------------------------- | -------------------------------------------------------- | -------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `@mailwoman/neural-weights-en-us` | Unified global `byte-stem` (`model-card.json` `12.2.0`). | `en-us`, `en-gb`, `en-au`, `en-in`, `en-nz`, `de-de`, `es-es`, `fr-fr`, `it-it`. | The caller's locale selects the primary graph and any installed locale overlay. Model `12.2.0` handles CJK scripts directly on the `byte-stem` graph. |
-| `@mailwoman/neural-weights-cjk`   | Character ids (legacy CJK family).                       | `cjk`, `ja-jp`, `zh-cn`.                                                         | Retained in `families.ts` for Han, Katakana, Hiragana, and Hangul callers that explicitly load the character graph.                                   |
+| Family graph package              | Input encoder                      | Declared locale packages or ids                                                  | Selection mechanism                                                                                                 |
+| --------------------------------- | ---------------------------------- | -------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
+| `@mailwoman/neural-weights-en-us` | Unified global `byte-stem` model.  | `en-us`, `en-gb`, `en-au`, `en-in`, `en-nz`, `de-de`, `es-es`, `fr-fr`, `it-it`. | The locale selects the primary graph and any installed overlay. The graph also handles CJK scripts.                 |
+| `@mailwoman/neural-weights-cjk`   | Character ids (legacy CJK family). | `cjk`, `ja-jp`, `zh-cn`.                                                         | Retained in `families.ts` for Han, Katakana, Hiragana, and Hangul callers that explicitly load the character graph. |
 
 Each listed locale id maps to an `@mailwoman/neural-weights-<id>` package. The `cjk` id identifies its legacy character graph package. The family declaration lists no `ko-kr` or `zh-tw` overlay. Pretrained model artifacts are also published under the [Sister Software Hugging Face organization](https://huggingface.co/sister-software). The [first parse](/docs/start) shows the installed en-US graph. [Inspect a parse](/docs/tutorials/inspect-a-parse) shows the parser's locale and kind trace.
 
-## Support promises
+## Supported countries and languages
 
 The [support reference](./support.mdx) lists what Mailwoman guarantees: each country, the language and script of the typed text, and the deepest component inside the guarantee. The list ships in `@mailwoman/codex/support`. The [scope declaration](https://github.com/sister-software/mailwoman/blob/main/docs/engineering/SCOPE.mdx) keeps the dated evidence each country group recorded.
 
-The generated [coverage reference](./coverage.mdx) separately reports corpus rows, training admission, gazetteer entries, weight packages, checking-board rows, support promises, and country groupings per jurisdiction and per grouping. Release-level evaluation evidence for model `12.2.0` sits in the [v23 confirmation record](https://github.com/sister-software/mailwoman/blob/main/docs/records/evals/2026-12-03-release-requirements-v23.md) (`17` of `17` checks pass across `17,831` verified-unseen rows) and the [release matrix](https://github.com/sister-software/mailwoman/blob/main/docs/engineering/releases.mdx) (`12.3.0` gauntlet `805/898` hinted and `801/898` hintless, `806/900` total truth-point hits).
+See [coverage by jurisdiction](./coverage.mdx) for data holdings and [benchmarks](/evidence/benchmarks) for measured results.
 
 ## Check an installation
 
-Run these `12.3.0` commands in the same environment and with the same data root used by the application:
+Run these commands in your application's environment with its data root:
 
 ```sh
 mailwoman data status

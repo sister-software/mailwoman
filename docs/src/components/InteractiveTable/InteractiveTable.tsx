@@ -44,6 +44,7 @@ import styles from "./styles.module.css"
  * A shorter table is read whole.
  */
 const MIN_INTERACTIVE_ROWS = 10
+const PAGE_SIZE = 25
 
 /**
  * The TanStack features a sortable table registers.
@@ -148,11 +149,12 @@ function SortableTable({
 }: ComponentProps<"table"> & { head: Cell[]; body: Cell[][] }): ReactNode {
 	const [sorting, setSorting] = useState<SortingState>([])
 	const [filter, setFilter] = useState("")
+	const [page, setPage] = useState(0)
 	const filterID = useId()
 
 	const columns = useMemo<Array<ColumnDef<typeof features, Cell[]>>>(
 		() =>
-			head.map((header, index) => {
+			head.map((_, index) => {
 				const numeric = isNumericColumn(body.map((row) => row[index]!.key))
 
 				return {
@@ -164,7 +166,6 @@ function SortableTable({
 
 						return key.kind === "blank" || (numeric && key.kind === "text") ? undefined : key
 					},
-					header: () => header.node,
 					cell: (context) => context.row.original[index]!.node,
 					sortUndefined: "last",
 					sortFn: (a, b, id) =>
@@ -184,7 +185,10 @@ function SortableTable({
 		data: body,
 		columns,
 		state: { sorting, globalFilter: filter },
-		onSortingChange: setSorting,
+		onSortingChange: (update) => {
+			setSorting(update)
+			setPage(0)
+		},
 		onGlobalFilterChange: setFilter,
 		// TanStack filters only columns whose first value is a string or a number, and these values are sort keys.
 		getColumnCanGlobalFilter: () => true,
@@ -193,6 +197,9 @@ function SortableTable({
 	})
 
 	const rows = table.getRowModel().rows
+	const paginated = rows.length > PAGE_SIZE
+	const start = Math.min(page, Math.max(0, Math.ceil(rows.length / PAGE_SIZE) - 1)) * PAGE_SIZE
+	const end = Math.min(start + PAGE_SIZE, rows.length)
 
 	return (
 		<div className={styles.wrapper}>
@@ -202,49 +209,64 @@ function SortableTable({
 					id={filterID}
 					type="search"
 					value={filter}
-					onChange={(event) => setFilter(event.target.value)}
+					onChange={(event) => {
+						setFilter(event.target.value)
+						setPage(0)
+					}}
 					className={styles.filter}
 				/>
 				<span aria-live="polite" className={styles.count}>
-					{rows.length} of {body.length} rows
+					{paginated ? `${start + 1}–${end} of ${rows.length}` : rows.length} {rows.length === 1 ? "row" : "rows"}
 				</span>
+				{paginated && (
+					<>
+						<button type="button" disabled={start === 0} onClick={() => setPage(page - 1)}>
+							Previous
+						</button>
+						<button type="button" disabled={end === rows.length} onClick={() => setPage(page + 1)}>
+							Next
+						</button>
+					</>
+				)}
 			</div>
-			<table {...props}>
-				<thead>
-					<tr>
-						{table.getHeaderGroups()[0]!.headers.map((header) => {
-							const direction = header.column.getIsSorted()
-							const original = head[Number(header.column.id)]!
+			<div className={styles.scroll}>
+				<table {...props}>
+					<thead>
+						<tr>
+							{table.getHeaderGroups()[0]!.headers.map((header) => {
+								const direction = header.column.getIsSorted()
+								const original = head[Number(header.column.id)]!
 
-							return (
-								<th
-									key={header.id}
-									{...original.props}
-									aria-sort={direction === "asc" ? "ascending" : direction === "desc" ? "descending" : "none"}
-								>
-									<button type="button" className={styles.sort} onClick={header.column.getToggleSortingHandler()}>
-										{flexRender(header.column.columnDef.header, header.getContext())}
-										<span aria-hidden="true" className={styles.indicator}>
-											{direction === "asc" ? "▲" : direction === "desc" ? "▼" : "↕"}
-										</span>
-									</button>
-								</th>
-							)
-						})}
-					</tr>
-				</thead>
-				<tbody>
-					{rows.map((row) => (
-						<tr key={row.id}>
-							{row.getAllCells().map((cell) => (
-								<td key={cell.id} {...row.original[Number(cell.column.id)]!.props}>
-									{flexRender(cell.column.columnDef.cell, cell.getContext())}
-								</td>
-							))}
+								return (
+									<th
+										key={header.id}
+										{...original.props}
+										aria-sort={direction === "asc" ? "ascending" : direction === "desc" ? "descending" : "none"}
+									>
+										<button type="button" className={styles.sort} onClick={header.column.getToggleSortingHandler()}>
+											{original.text}
+											<span aria-hidden="true" className={styles.indicator}>
+												{direction === "asc" ? "▲" : direction === "desc" ? "▼" : "↕"}
+											</span>
+										</button>
+									</th>
+								)
+							})}
 						</tr>
-					))}
-				</tbody>
-			</table>
+					</thead>
+					<tbody>
+						{rows.slice(start, end).map((row) => (
+							<tr key={row.id}>
+								{row.getAllCells().map((cell) => (
+									<td key={cell.id} {...row.original[Number(cell.column.id)]!.props}>
+										{flexRender(cell.column.columnDef.cell, cell.getContext())}
+									</td>
+								))}
+							</tr>
+						))}
+					</tbody>
+				</table>
+			</div>
 		</div>
 	)
 }

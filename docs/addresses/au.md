@@ -1,26 +1,15 @@
 ---
-summary: Australian addresses place the unit and house number before the street name and close with the suburb, state or territory abbreviation, and four-digit postcode on one uppercase line.
-sample:
-  unit: "Unit 2"
-  house_number: "45"
-  street: "George Street"
-  locality: "Sydney"
-  region: "NSW"
-  postcode: "2000"
+summary: The last domestic line gives the suburb, state or territory abbreviation, and four-digit postcode.
 ---
 
-## Local addressing customs
+## Units and rural properties
 
-Australia Post prints the suburb or locality, the two- or three-letter state or territory abbreviation (`NSW`, `VIC`, `QLD`, `WA`, `SA`, `TAS`, `ACT`, `NT`), and the four-digit postcode on the final domestic line without commas (`SYDNEY NSW 2000`).
+In `2/45`, the first number is the unit and the second is the street number. A hyphen has a different meaning: `45-47` spans more than one street number. A level or suite can also appear by name before the street address.
 
-Sub-premises appear either with a designator (`Unit 2`, `Suite 5`, `Level 3`) or in compact slash form ahead of the street number (`2/45 George Street`). Rural properties use lot numbers (`Lot 14`) or Rural Mail Bag (`RMB`) designations.
+For a rural address, keep the lot number or Rural Mail Bag (`RMB`) designation if supplied. Write the suburb, state and postcode together without commas.
 
-## Language and formatting quirks
+## The last line
 
-Slash notation (`2/45`) denotes unit 2 at street number 45 rather than a street-number range, whereas hyphenated forms (`45-47 George Street`) denote a multi-number frontage. Parsers that treat `/` as a range separator mislabel Australian unit numbers.
+Use the postal abbreviation for the state or territory: `NSW`, `VIC`, `QLD`, `WA`, `SA`, `TAS`, `ACT` or `NT`. In `KALGOORLIE WA 6430`, the middle part means Western Australia. The postcode alone cannot distinguish an Australian address from a four-digit code in New Zealand or Europe.
 
-Four-digit postcodes share syntax with Austria, Belgium, Denmark, New Zealand, Norway, and Switzerland. The state abbreviation or country context separates Australian codes from European four-digit systems.
-
-## Open geographic data
-
-Australia publishes the open Geocoded National Address File (G-NAF) alongside OpenStreetMap coverage. Mailwoman guarantees locality-depth support for `en-Latn` input in Australia and renders Australia Post conventions from its codex.
+Australia publishes street address locations in the Geocoded National Address File (G-NAF).

@@ -1,27 +1,18 @@
 ---
-summary: United Kingdom addresses place the house number or building name before the street, print the post town in capitals, and end with an alphanumeric outward-and-inward postcode that narrows delivery to a single street side or large building.
-sample:
-  house_number: "10"
-  street: "Downing Street"
-  locality: "London"
-  postcode: "SW1A 2AA"
+summary: Give the building number or name, street and post town. Put the postcode on the last domestic line.
 relatedResearch:
   - title: "Does a postcode know what country it's in?"
     to: "/research/2026/06/03/does-a-postcode-know-what-country-its-in"
 ---
 
-## Local addressing customs
+## Post towns and named buildings
 
-Royal Mail formats domestic lines from premise up to post town and postcode. Rural properties, historic cottages, and commercial premises frequently use a building name without a street number, and sometimes omit a thoroughfare name entirely.
+A property can have a name without a street number, and some rural addresses have no street name. Keep the village or suburb above the post town if supplied. Royal Mail treats the county as optional when the post town and postcode are present.
 
-The post town is the routing anchor rather than the ceremonial or administrative county. Royal Mail no longer requires county names on domestic mail when the post town and postcode are present, though writers still include counties and dependent localities (villages or suburbs) in everyday input.
+Write the post town in capitals. Separate the two parts of the postcode with a space; the part after the space always has three characters.
 
-## Language and formatting quirks
+## The two parts of a postcode
 
-UK postcodes follow six variable-length alphanumeric patterns (`A9 9AA`, `A99 9AA`, `AA9 9AA`, `AA99 9AA`, `A9A 9AA`, `AA9A 9AA`) split by a single space into an outward code (`SW1A`) and a three-character inward code (`2AA`). Users routinely type glued forms such as `SW1A2AA` or lowercase letters.
+In `SW1A 2AA`, `SW1A` is the outward code and `2AA` is the inward code. The outward part varies in length; the inward part always starts with a digit. The same postcode can appear as `sw1a2aa` in typed input.
 
-Because the outward code varies from two to four characters, naive tokenizers can split a postcode across a region token and a trailing code. Mailwoman's GB convention rules enforce the full outward-plus-inward shape during postcode snapping.
-
-## Open geographic data
-
-OpenStreetMap and Ordnance Survey open datasets provide administrative boundaries and street geometry, while Royal Mail's Postcode Address File (PAF) remains proprietary. Mailwoman's `osm-address-points` recipe supports building local GB address points from OpenStreetMap alongside global administrative candidates.
+A street, a group of properties or a single large recipient can have its own postcode. Royal Mail maintains the Postcode Address File (PAF) under license. Ordnance Survey also publishes open geographic data, including roads and boundaries.

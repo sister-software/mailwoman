@@ -1,6 +1,6 @@
 ---
 title: Address shape frequencies
-description: Ordered component-label sequence frequencies in the 12.2.0 training run alongside corpus train-split availability.
+description: Compare the ordered address shapes seen during training with their availability in the corpus, globally and by country.
 role: reference
 source-of-truth: packages/mailwoman/tools/training/exposure/shape/frequencies.run.ts, packages/mailwoman/tools/training/exposure/shape/frequencies.ts, packages/mailwoman/tools/training/exposure/shape/render.ts, release.config.json
 ---
@@ -11,19 +11,26 @@ import AddressShapeTable from "@site/src/components/AddressShapeTable/AddressSha
 
 # Address shape frequencies
 
-This reference reports which ordered component-label sequences the trainer consumed during the Mailwoman 12.2.0 run (`v9.3.0-bytestem-global-v093-s42`), beside the counts and shares of those same sequences in the `0.9.3-compact` corpus train split.
+The **50 most frequent training shapes** account for **79.42% of training presentations** and **79.69% of corpus train rows**. At rank 2, `house_number -> street_prefix -> street -> postcode -> locality` accounts for 8.87% of training presentations and 14.73% of corpus rows.
 
-An **ordered shape** is the left-to-right sequence of `ComponentTag` labels on a labeled address, written with `->` separators such as `house_number -> street -> locality -> region -> postcode`. Order distinguishes layouts that share one **unordered tag set**: French `house_number -> street -> postcode -> locality` and British `house_number -> street -> locality -> postcode` share the tag set `house_number|locality|postcode|street`, while appearing as separate rows here.
+An **ordered shape** lists an address's component labels from left to right. For example, `postcode -> locality` and `locality -> postcode` are different shapes. Training counts repeated or augmented presentations. Corpus counts train-split rows before weighting and augmentation. Neither measures prediction accuracy or population frequency.
 
-**Training exposure** and **corpus availability** measure different stages and appear in separate columns:
+## Global top 50 ordered shapes
 
-- **Training rows** count consumed row presentations across the training steps covered below. Source weights, country weights, repeated epochs, and training-time augmentations can present one underlying address more than once, or synthesize shapes that the unaugmented corpus doesn't hold.
-- **Corpus rows** count rows in the corpus train split after split attribution and manifest deletions, before mixture weighting and training-time augmentation.
-- Training exposure records which sequences the run consumed. It doesn't measure prediction accuracy on held-out addresses.
+<AddressShapeTable global />
+
+## Per-country ordered shapes
+
+<AddressShapeTable />
 
 ## Artifact provenance and denominators
 
-Every global share divides matching rows by the stage's total denominator below. Every per-country share divides matching rows in that country by that country's stage total. Unreadable rows remain part of the denominator and are reported separately rather than dropped.
+[Download full counts (JSON)](/data/address-shape-frequencies.json)
+
+<details>
+<summary>Inputs, row totals and unreadable shapes</summary>
+
+Shares use all rows at the indicated stage, including unreadable shapes. Country totals include rows attributable to that country.
 
 | Field                                | Value                                                                                                                                                                                                |
 | ------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -43,68 +50,7 @@ Every global share divides matching rows by the stage's total denominator below.
 | Distinct corpus ordered shapes       | 964 across 259 countries                                                                                                                                                                             |
 | Full counts dataset                  | [`/data/address-shape-frequencies.json`](/data/address-shape-frequencies.json) (1,366 distinct shapes across 259 countries)                                                                          |
 
-## Global top 50 ordered shapes
-
-The top 50 ordered shapes by consumed training rows account for 32,532,044 of 40,959,724 consumed rows (79.42%), and 52,500,259 of 65,883,587 corpus train rows (79.69%). Shares below use the global denominators from the provenance table.
-
-| Rank | Ordered shape                                                                                                 | Training rows | Training share | Training countries | Corpus rows | Corpus share | Corpus countries |
-| ---: | ------------------------------------------------------------------------------------------------------------- | ------------: | -------------: | -----------------: | ----------: | -----------: | ---------------: |
-|    1 | `locality -> subregion -> region -> country`                                                                  |     4,031,936 |          9.84% |                139 |   4,307,833 |        6.54% |              141 |
-|    2 | `house_number -> street_prefix -> street -> postcode -> locality`                                             |     3,635,025 |          8.87% |                 11 |   9,703,268 |       14.73% |               11 |
-|    3 | `street -> house_number -> postcode -> locality`                                                              |     2,450,182 |          5.98% |                 45 |   2,200,994 |        3.34% |               45 |
-|    4 | `house_number -> street -> street_suffix -> locality -> region -> postcode`                                   |     1,756,919 |          4.29% |                  7 |   5,451,845 |        8.27% |                1 |
-|    5 | `venue -> house_number -> street -> street_suffix -> locality -> region -> postcode`                          |     1,648,717 |          4.03% |                  5 |      43,087 |        0.07% |                1 |
-|    6 | `street -> street_suffix -> region -> postcode`                                                               |     1,461,004 |          3.57% |                  3 |   4,131,902 |        6.27% |                1 |
-|    7 | `street -> house_number -> locality`                                                                          |     1,171,815 |          2.86% |                 55 |   1,046,733 |        1.59% |               56 |
-|    8 | `region -> subregion -> street -> house_number`                                                               |       907,651 |          2.22% |                  2 |   1,441,816 |        2.19% |                2 |
-|    9 | `locality -> region -> country`                                                                               |       838,585 |          2.05% |                204 |     536,070 |        0.81% |              206 |
-|   10 | `venue -> street -> house_number -> postcode -> locality`                                                     |       777,578 |          1.90% |                 57 |     988,164 |        1.50% |               58 |
-|   11 | `region -> subregion -> dependent_locality -> street -> house_number`                                         |       659,326 |          1.61% |                  2 |     977,412 |        1.48% |                2 |
-|   12 | `venue -> house_number -> street_prefix -> street -> street_suffix -> locality -> region -> postcode`         |       610,028 |          1.49% |                  3 |      18,351 |        0.03% |                1 |
-|   13 | `venue -> house_number -> street -> locality -> region -> postcode`                                           |       609,701 |          1.49% |                  5 |   7,133,913 |       10.83% |                5 |
-|   14 | `house_number -> street -> postcode -> locality`                                                              |       577,193 |          1.41% |                 23 |   1,440,952 |        2.19% |               23 |
-|   15 | `prefecture -> municipality -> district -> house_number`                                                      |       559,860 |          1.37% |                  1 |     879,795 |        1.34% |                1 |
-|   16 | `locality -> region`                                                                                          |       539,162 |          1.32% |                230 |     354,936 |        0.54% |              234 |
-|   17 | `venue -> house_number -> street -> street_suffix -> unit -> locality -> region -> postcode`                  |       517,811 |          1.26% |                  4 |      51,379 |        0.08% |                1 |
-|   18 | `street -> house_number`                                                                                      |       456,382 |          1.11% |                 58 |     421,422 |        0.64% |               61 |
-|   19 | `house_number -> street -> street_suffix -> locality -> postcode`                                             |       439,111 |          1.07% |                 27 |           0 |        0.00% |                0 |
-|   20 | `street -> house_number -> locality -> country`                                                               |       438,602 |          1.07% |                 54 |     391,506 |        0.59% |               55 |
-|   21 | `street -> house_number -> locality -> region -> postcode`                                                    |       437,779 |          1.07% |                  6 |     786,033 |        1.19% |                6 |
-|   22 | `locality`                                                                                                    |       416,078 |          1.02% |                246 |     269,166 |        0.41% |              250 |
-|   23 | `subregion -> region -> country`                                                                              |       409,775 |          1.00% |                159 |     206,097 |        0.31% |              161 |
-|   24 | `country -> region -> subregion -> locality`                                                                  |       409,383 |          1.00% |                131 |     490,230 |        0.74% |              132 |
-|   25 | `house_number -> street -> locality -> postcode`                                                              |       398,859 |          0.97% |                 31 |     757,944 |        1.15% |               32 |
-|   26 | `street -> house_number -> locality -> postcode`                                                              |       335,251 |          0.82% |                 13 |     298,986 |        0.45% |               14 |
-|   27 | `venue`                                                                                                       |       331,013 |          0.81% |                247 |     296,194 |        0.45% |              254 |
-|   28 | `house_number -> street -> street_suffix -> unit -> locality -> region -> postcode`                           |       328,645 |          0.80% |                  3 |     899,743 |        1.37% |                1 |
-|   29 | `street -> postcode -> locality`                                                                              |       325,778 |          0.80% |                 45 |     292,227 |        0.44% |               46 |
-|   30 | `house_number -> street -> street_suffix -> dependent_locality -> locality`                                   |       312,376 |          0.76% |                 29 |           0 |        0.00% |                0 |
-|   31 | `house_number -> street -> street_suffix -> locality`                                                         |       296,604 |          0.72% |                 51 |         880 |        0.00% |                1 |
-|   32 | `postcode`                                                                                                    |       293,598 |          0.72% |                 12 |     261,633 |        0.40% |               12 |
-|   33 | `house_number -> street_prefix -> street -> street_suffix -> locality -> region -> postcode`                  |       290,443 |          0.71% |                  4 |   1,023,220 |        1.55% |                1 |
-|   34 | `locality -> country`                                                                                         |       282,740 |          0.69% |                246 |     273,676 |        0.42% |              248 |
-|   35 | `prefecture -> municipality -> district -> block -> house_number -> building_name`                            |       272,107 |          0.66% |                  1 |     242,884 |        0.37% |                1 |
-|   36 | `dependent_locality -> locality -> subregion -> region -> country`                                            |       264,174 |          0.64% |                 52 |     261,280 |        0.40% |               52 |
-|   37 | `street -> house_number -> postcode -> locality -> region`                                                    |       261,753 |          0.64% |                  8 |     466,804 |        0.71% |                8 |
-|   38 | `region -> subregion -> dependent_locality -> street -> house_number -> unit`                                 |       257,836 |          0.63% |                  2 |     230,252 |        0.35% |                2 |
-|   39 | `venue -> house_number -> street_prefix -> street -> street_suffix -> unit -> locality -> region -> postcode` |       248,813 |          0.61% |                  2 |      16,684 |        0.03% |                1 |
-|   40 | `region -> subregion -> street -> house_number -> unit`                                                       |       242,444 |          0.59% |                  2 |     271,768 |        0.41% |                2 |
-|   41 | `postcode -> prefecture -> municipality -> district -> house_number`                                          |       238,949 |          0.58% |                  1 |     375,010 |        0.57% |                1 |
-|   42 | `locality -> subregion -> region`                                                                             |       225,601 |          0.55% |                144 |     206,128 |        0.31% |              146 |
-|   43 | `street_prefix -> street -> street_suffix -> region -> postcode`                                              |       214,525 |          0.52% |                  1 |     608,122 |        0.92% |                1 |
-|   44 | `house_number -> street -> locality`                                                                          |       209,563 |          0.51% |                 57 |     481,822 |        0.73% |               58 |
-|   45 | `house_number -> street -> locality -> region -> postcode`                                                    |       209,375 |          0.51% |                  9 |     998,848 |        1.52% |                9 |
-|   46 | `region -> subregion -> dependent_locality -> house_number`                                                   |       204,199 |          0.50% |                  1 |     262,535 |        0.40% |                1 |
-|   47 | `country`                                                                                                     |       195,210 |          0.48% |                207 |      20,889 |        0.03% |              211 |
-|   48 | `street -> locality -> postcode`                                                                              |       178,344 |          0.44% |                 36 |     269,554 |        0.41% |               38 |
-|   49 | `street -> house_number -> postcode`                                                                          |       178,229 |          0.44% |                 40 |     160,476 |        0.24% |               41 |
-|   50 | `region -> subregion -> street -> house_number -> dependent_locality`                                         |       176,012 |          0.43% |                  1 |     249,796 |        0.38% |                1 |
-
-## Per-country ordered shapes
-
-Select a country to inspect every ordered shape recorded in either training exposure or corpus availability for that country. Each percentage uses that country's own stage total as its denominator, keeping training exposure separate from corpus availability.
-
-<AddressShapeTable />
+</details>
 
 ## Regeneration
 

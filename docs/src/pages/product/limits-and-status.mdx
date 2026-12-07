@@ -1,60 +1,31 @@
 ---
-title: Limits and release status
-description: What Mailwoman 12.3.0 publishes, what a user can build or install, and what the current evidence establishes.
+title: Limits and coverage
+description: Distinguish downloadable data, local builds, installed files, and evaluated address coverage.
 ---
-
-import { NodeRequirement } from "#partials/runtime"
 
 import SupportMatrix from "@site/src/components/SupportMatrix/SupportMatrix"
 
-# Limits and release status
+# Limits and coverage
 
-This page records published `mailwoman@12.3.0` and model version `12.2.0`, read from its model card and bundle registry on 6 December 2026. `12.3.0` is a code-only release on unchanged model bytes (`model.onnx` md5 `2eef55657e38234e7455e825d5cbc943`). Model `12.2.0` (`v9.3.0-bytestem-global-v093-s42`, unified global byte-CNN stem with the 2-dim route-designator channel, CC0 QRank outcome supervision, `street-type-lexicon-v4.json`, and postcode anchor binaries for `de-de`, `es-es`, and `it-it`) clears 18 of 18 `v9.0.0-base` floors and passes 17 of 17 release requirements v23 confirmation checks (0 failures, Lean 4 certificate verified, `geocode` +0.80 pp, `US` exact parse +1.50 pp and geocode +7.01 pp). Its card lists the measured per-country gains and losses against 12.1.0 (`country-IN`, `country-ES`, `po_box_cedex`, and `country_token`, all inside registered minimums). A package declaration, a downloadable data bundle, an installed database, and a coordinate-graded evaluation answer different availability questions. Check your own installation before relying on a coordinate result.
+The parser labels text without a geographic database. To find coordinates, install data that covers the place and the level of detail you need. A country can appear in a place index even when the index has no streets or buildings there.
 
-| Question                             | Checked answer                                                                                                                                                                                                                                                                                                              | Evidence boundary                                                                                                                                                    |
-| ------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| What does npm publish?               | The `mailwoman@12.3.0` CLI and parser library, with separately installed model packages. `@mailwoman/neural-weights-en-us@12.3.0` ships model version `12.2.0` (`model.onnx` md5 `2eef55657e38234e7455e825d5cbc943`).                                                                                                       | Published `12.3.0` package metadata and the `12.2.0` model card.                                                                                                     |
-| What data can be downloaded?         | For `12.3.0`, the package registry declares `candidate` (`gazetteer/2026-12-06a/candidate.db`), `poi`, `fr`, and `us` (51 per-state TIGER/Line interpolation files). Legacy undated US situs bundle paths were retired in favor of the `2026-12-03` US address layer manifest.                                              | Registry `approxBytes` totals match `published-bundles.json` (measured 6 December 2026). This page downloaded no files.                                              |
-| What can a user build locally?       | The published CLI exposes the `osm-address-points` recipe for <Countries codes="CA DE FR GB ID NL NZ PK PL VN" />. Repository build tooling also registers 23 permissively licensed national Overture address-point countries (<Countries codes="AT BE BR CA CH CZ DK ES FI IT JP LI LU LV MX NL NO NZ PL PT SG SI TW" />). | A recipe or registered country describes a possible build. Source data and output each require separate acquisition and installation. Japan MLIT ISJ is block-level. |
-| What was installed for this check?   | `mailwoman data status` exited 1 against an empty disposable data root and reported all 54 declared artifacts missing across the four bundles.                                                                                                                                                                              | A reader must check their own installation separately.                                                                                                               |
-| What has coordinate-graded evidence? | Release `12.3.0` recorded `805/898` hinted and `801/898` hintless hits on the gauntlet truth-point suite (`806/900` total truth-point hits, against Photon 1.3.0 `570/898`), alongside `12.2.0` v23 confirmation geocode `95.89%` (`8,631` rows) and the dated panels in `SCOPE.mdx`.                                       | Benchmark and gauntlet scores describe those specific artifacts and suites. Your local data root requires its own verification.                                      |
+The [model card](https://github.com/sister-software/mailwoman/blob/v12.3.0/packages/neural-weights-en-us/model-card.json) identifies the published parser weights.
 
-Mailwoman requires <NodeRequirement />. These floors include the [November 2026 Node.js security fixes](https://nodejs.org/en/blog/vulnerability/november-2026-security-releases/).
+## Downloadable data {/* #downloadable-data-in-the-published-registry */}
 
-The `@mailwoman/neural-weights-en-us@12.3.0` package bundles model version `12.2.0` (`v9.3.0-bytestem-global-v093-s42` seed 42 unified global byte-stem graph), and the [first parse](/docs/start) ran with `12.3.0`. The parser runs without a gazetteer. The geocoder and native server need suitable local geographic data.
+| Bundle      | What it contains                                                                                               |
+| ----------- | -------------------------------------------------------------------------------------------------------------- |
+| `candidate` | Global place candidates and postcode data. A locality match may locate only the locality.                      |
+| `poi`       | Points of interest in <Countries codes="US CA MX FR" />.                                                       |
+| `fr`        | French Base Adresse Nationale address points.                                                                  |
+| `us`        | State-level TIGER/Line street ranges for interpolation. Surveyed building locations require a separate source. |
 
-## Downloadable data in the published registry
-
-The table gives the `12.3.0` package registry's `approxBytes` values, verified against `packages/mailwoman/data/published-bundles.json` on 6 December 2026. This verification environment didn't download the files to measure their sizes locally. Legacy undated US situs files were retired from `bundles.ts` and replaced by the `2026-12-03` US address layer manifest (`release.config.json`), so the downloadable `us` bundle now declares 51 per-state TIGER/Line interpolation artifacts.
-
-| Bundle      | Registry description                                                                 | Declared artifacts | Registry `approxBytes` total |
-| ----------- | ------------------------------------------------------------------------------------ | -----------------: | ---------------------------: |
-| `candidate` | Global administrative candidates and postcode coverage (`2026-12-06a`)               |                  1 |                4,654,505,984 |
-| `poi`       | Point-of-interest layer for <Countries codes="US CA MX FR" /> (`2026-07-20a`)        |                  1 |                3,889,184,768 |
-| `fr`        | French BAN address points (`2026-07-10`)                                             |                  1 |                6,952,509,440 |
-| `us`        | <Country code="US" /> per-state TIGER/Line street interpolation files (`2026-10-02`) |                 51 |               11,190,370,304 |
-
-The published `mailwoman data --list` command prints these four names and rounded size estimates (`~4.7 GB`, `~3.9 GB`, `~7 GB`, and `~11.2 GB`). The totals above sum each bundle's declared artifact `approxBytes` values. A bundle's listed geographic reach doesn't mean that every address in that area has a matching point. [Data and licensing](/product/data-and-licensing) describes recorded sources and unresolved rights questions for each bundle.
-
-The [data and locales reference](/docs/reference/data-and-locales) lists each bundle's role, dependency, and locale mechanism.
-
-The published `mailwoman data build --help` command names `osm-address-points` as its build recipe. Its published recipe lists <Countries codes="CA DE FR GB ID NL NZ PK PL VN" /> as eligible countries. A build requires its source inputs and a completed run. Repository `situs` tooling also registers 23 permissively licensed national Overture address-point countries (<Countries codes="AT BE BR CA CH CZ DK ES FI IT JP LI LU LV MX NL NO NZ PL PT SG SI TW" />, with Japan's MLIT ISJ register at block level) and the `2026-12-03` US address layer. Only `osm-address-points` appeared in `mailwoman data build --help` checked for this page.
-
-To inspect your own installation, run `mailwoman data status` and `mailwoman doctor` in the environment that will serve requests. Against an empty disposable data root, `mailwoman data status` exited 1 and reported all 54 declared artifacts across the four bundles as missing. No local geocode response was verified for this page.
+Use `mailwoman data --list` for available bundles and download estimates. `mailwoman data status` and `mailwoman doctor` check the files **installed on your machine**. To use a build recipe such as `osm-address-points`, obtain the source data and run the build yourself. See [data and locales](/docs/reference/data-and-locales) and [source terms](/product/data-and-licensing) for each layer.
 
 ## Locale claims and evaluation
 
-The [support reference](/docs/reference/support) lists each support promise: the country, the language and script of the typed text, and the deepest component Mailwoman guarantees. A promise holds only while the regression suite has a passing case in that country and script. Which data bundles a reader's machine holds is a separate question, answered by `mailwoman data status`.
+The [support reference](/docs/reference/support) identifies the country, input language, script, and deepest component covered by each tested promise.
 
 <SupportMatrix />
 
-The [scope declaration](https://github.com/sister-software/mailwoman/blob/main/docs/engineering/SCOPE.mdx) keeps the coordinate evaluations and the separate <Countries codes="JP KR TW" /> evidence each country group recorded. The [evaluation ledger](https://github.com/sister-software/mailwoman/blob/main/evals/scores-by-version.json) records model `12.2.0` (`v930-bytestem-global-v093-s42-20261203`) with 18 of 18 `v9.0.0-base` floors passing, and the [v23 confirmation record](https://github.com/sister-software/mailwoman/blob/main/docs/records/evals/2026-12-03-release-requirements-v23.md) reports 17 of 17 checks passing across `17,831` verified-unseen rows. The `candidate` bundle's declared 244-country coverage describes place data. The scope declaration and release records supply the separate evidence for evaluated accuracy.
-
-For the current API fields and their evidence scopes, read the [result schema](/docs/reference/schema). [Start with one parse](/docs/start) before installing geographic data, or return to the [product overview](/product) for the parser and geocoder split.
-
-The [benchmark evidence index](/evidence/benchmarks) separates historical panels from current release records.
-
-## Sources checked
-
-- Published [`mailwoman@12.3.0` package metadata](https://www.npmjs.com/package/mailwoman/v/12.3.0), [bundle registry](https://github.com/sister-software/mailwoman/blob/v12.3.0/packages/mailwoman/lib/data/published/bundles.ts), [published-bundle snapshot](https://github.com/sister-software/mailwoman/blob/v12.3.0/packages/mailwoman/data/published-bundles.json), [national Overture registry](https://github.com/sister-software/mailwoman/blob/v12.3.0/packages/mailwoman/lib/geocode/layers/national-overture.ts), and [`osm-address-points` recipe](https://github.com/sister-software/mailwoman/blob/v12.3.0/packages/osm/tools/address-points-recipe.ts).
-- Published [en-US model card](https://github.com/sister-software/mailwoman/blob/v12.3.0/packages/neural-weights-en-us/model-card.json), [release configuration](https://github.com/sister-software/mailwoman/blob/v12.3.0/release.config.json), [scope declaration](https://github.com/sister-software/mailwoman/blob/main/docs/engineering/SCOPE.mdx), [scope register](https://github.com/sister-software/mailwoman/blob/main/scope.config.json), and [evaluation ledger](https://github.com/sister-software/mailwoman/blob/main/evals/scores-by-version.json).
+Coordinate accuracy is measured separately. The [benchmark records](/evidence/benchmarks), [scope declaration](https://github.com/sister-software/mailwoman/blob/main/docs/engineering/SCOPE.mdx), and [evaluation ledger](https://github.com/sister-software/mailwoman/blob/main/evals/scores-by-version.json) identify the models, inputs, and data used. Each result measures accuracy only for the population tested.
