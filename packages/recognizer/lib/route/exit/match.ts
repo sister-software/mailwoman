@@ -8,8 +8,6 @@
  *   can share the same structured exit and compound-exit matchers without bundling the engine.
  */
 
-import { escapeRegExp } from "@mailwoman/core/strings/regexp"
-
 import { hasLeadingHouseNumber, hasPostalAddressGrammar, hasStreetThoroughfareShape } from "#intent/address-guard"
 import type { RouteSpan } from "#route/readers"
 
@@ -98,7 +96,9 @@ export interface CompoundExitSpan {
 }
 
 function alternationFrom(items: readonly string[]): string {
-	return items.map((item) => escapeRegExp(item).replaceAll(/\s+/gu, String.raw`\s+`)).join("|")
+	return items
+		.map((item) => item.replaceAll(/[.*+?^${}()|[\]\\]/gu, String.raw`\$&`).replaceAll(/\s+/gu, String.raw`\s+`))
+		.join("|")
 }
 
 const QUALIFIED_TERMINAL_LEADERS = alternationFrom(surface.qualifiedLeaders)
