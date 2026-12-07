@@ -552,10 +552,19 @@ export async function buildSpawnTools(registry: EngineRegistryLike, jobs: JobReg
 
 		{
 			name: "mwdev_job",
-			description: "Poll, read or cancel a background job started by another tool.",
+			description:
+				"Poll, wait on, read, or cancel a background job started by another tool. `wait` blocks up to `timeout_s` " +
+				"(default 60, max 600) with progress updates and returns the parsed result as soon as the job finishes, or " +
+				"returns `partial: true, timed_out: true` without cancelling the job.",
 			inputSchema: z.object({
-				action: z.enum(["status", "result", "list", "cancel"]).default("status"),
+				action: z.enum(["status", "wait", "result", "list", "cancel"]).default("status"),
 				job_id: z.string().optional(),
+				timeout_s: z
+					.number()
+					.positive()
+					.max(600)
+					.optional()
+					.describe("Maximum seconds for `wait` before returning partial status without cancelling. Defaults to 60."),
 				tail_lines: z
 					.number()
 					.int()
@@ -563,7 +572,7 @@ export async function buildSpawnTools(registry: EngineRegistryLike, jobs: JobReg
 					.optional()
 					.describe("Return only the last N log lines. The parsed report is unaffected."),
 			}),
-			handler: async (args) => {
+			handler: async (args, { progress } = WITHOUT_PROGRESS) => {
 				const action = (args["action"] as string) ?? "status"
 
 				if (action === "list") return { jobs: jobs.list() }
@@ -578,10 +587,46 @@ export async function buildSpawnTools(registry: EngineRegistryLike, jobs: JobReg
 
 				if (action === "cancel") return { job_id: jobID, cancelled: jobs.cancel(jobID) }
 
+				if (action === "wait" && job.state === "running") {
+					const timeoutSeconds = (args["timeout_s"] as number | undefined) ?? 60
+					const timeoutMs = timeoutSeconds * 1000
+					const startedAt = Date.now()
+					let lastReportBucket = -1
+
+					while (job.state === "running" && Date.now() - startedAt < timeoutMs) {
+						const elapsedSeconds = Math.floor((Date.now() - startedAt) / 1000)
+						const bucket = Math.floor(elapsedSeconds / 5)
+
+						if (bucket !== lastReportBucket) {
+							lastReportBucket = bucket
+
+							progress({
+								stage: `Waiting for ${job.label} (${job.jobID}), ${elapsedSeconds}s of ${timeoutSeconds}s`,
+							})
+						}
+
+						await new Promise((resolve) => {
+							setTimeout(resolve, 100)
+						})
+					}
+
+					if (job.state === "running") {
+						return {
+							...jobs.summarize(job),
+							partial: true,
+							timed_out: true,
+							note: "Still running when timeout_s elapsed. The job was not cancelled; call wait again, check status later, or cancel.",
+						}
+					}
+				}
+
 				const summary = jobs.summarize(job)
 
 				if (action === "status" && job.state === "running") {
-					return { ...summary, note: 'Still running. Call again, or use action "result" once it has finished.' }
+					return {
+						...summary,
+						note: 'Still running. Call again, use action "wait", or use action "result" once finished.',
+					}
 				}
 
 				if (repositoryCheckJobs.has(jobID) || jobs.isJSON(jobID)) {

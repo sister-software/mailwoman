@@ -146,8 +146,9 @@ describe("GitHub MCP tools", () => {
 		})
 	})
 
-	it("creates a pull request that closes no issue, and reads no issue", async () => {
+	it("creates a pull request that closes no issue, reads no issue, and starts the CI wait job by default", async () => {
 		const calls: string[][] = []
+		const waitCalls: Array<{ pullRequestNumber: number; cwd: string; pollSeconds: number; maxMinutes: number }> = []
 
 		const run: RunGitHub = vi.fn(async (args) => {
 			calls.push(args)
@@ -157,22 +158,106 @@ describe("GitHub MCP tools", () => {
 			return stringifyJSON({ number: 2402, headRefName: "feature/test", baseRefName: "main", state: "OPEN" })
 		})
 
-		const [, tool] = githubTools(
-			{ registry: stubEngineRegistry({ repoRoot: process.cwd() }), jobs: new JobRegistry(), startedAt: Date.now() },
-			{ run, lint: async () => undefined, branch: async () => "feature/test" }
+		const startWait = vi.fn(
+			(pullRequestNumber: number, options: { cwd: string; pollSeconds: number; maxMinutes: number }) => {
+				waitCalls.push({ pullRequestNumber, ...options })
+
+				return {
+					job_id: "job-1",
+					label: `pr-wait:#${pullRequestNumber}`,
+					state: "running" as const,
+					elapsed_s: 0,
+					exit_code: null,
+					command: `node cli.ts pr wait ${pullRequestNumber} --json`,
+					stdout_bytes: 0,
+					stderr_bytes: 0,
+				}
+			}
 		)
 
-		await tool.handler({
+		const [, tool] = githubTools(
+			{ registry: stubEngineRegistry({ repoRoot: process.cwd() }), jobs: new JobRegistry(), startedAt: Date.now() },
+			{ run, lint: async () => undefined, branch: async () => "feature/test", startWait }
+		)
+
+		const created = (await tool.handler({
 			action: "create",
 			title: "Title",
 			summary: "Summary.",
 			evidence: "Evidence.",
-		})
+		})) as Record<string, unknown>
 
 		const createArgs = calls.find((args) => args[0] === "pr" && args[1] === "create")!
 
 		expect(createArgs[createArgs.indexOf("--body") + 1]).not.toContain("Closes")
 		expect(calls.some((args) => args[0] === "issue")).toBe(false)
+
+		expect(waitCalls).toEqual([{ pullRequestNumber: 2402, cwd: process.cwd(), pollSeconds: 20, maxMinutes: 40 }])
+
+		expect(created["ci_monitor"]).toMatchObject({ job_id: "job-1", label: "pr-wait:#2402" })
+	})
+
+	it("skips starting the CI wait job when create passes watch_ci: false", async () => {
+		const startWait = vi.fn()
+
+		const run: RunGitHub = vi.fn(async (args) => {
+			if (args[1] === "create") return "https://github.com/sister-software/mailwoman/pull/2403\n"
+
+			return stringifyJSON({ number: 2403, headRefName: "feature/test", baseRefName: "main", state: "OPEN" })
+		})
+
+		const [, tool] = githubTools(
+			{ registry: stubEngineRegistry({ repoRoot: process.cwd() }), jobs: new JobRegistry(), startedAt: Date.now() },
+			{ run, lint: async () => undefined, branch: async () => "feature/test", startWait }
+		)
+
+		const created = (await tool.handler({
+			action: "create",
+			title: "Title",
+			summary: "Summary.",
+			evidence: "Evidence.",
+			watch_ci: false,
+		})) as Record<string, unknown>
+
+		expect(startWait).not.toHaveBeenCalled()
+		expect(created["ci_monitor"]).toBeUndefined()
+	})
+
+	it("starts a background wait job for an existing pull request with action wait", async () => {
+		const startWait = vi.fn((pullRequestNumber: number) => ({
+			job_id: "job-9",
+			label: `pr-wait:#${pullRequestNumber}`,
+			state: "running" as const,
+			elapsed_s: 0,
+			exit_code: null,
+			command: `node cli.ts pr wait ${pullRequestNumber} --json`,
+			stdout_bytes: 0,
+			stderr_bytes: 0,
+		}))
+
+		const [, tool] = githubTools(
+			{ registry: stubEngineRegistry({ repoRoot: process.cwd() }), jobs: new JobRegistry(), startedAt: Date.now() },
+			{ startWait }
+		)
+
+		const result = (await tool.handler({
+			action: "wait",
+			pull_request_number: 3769,
+			poll_seconds: 15,
+			max_minutes: 25,
+		})) as Record<string, unknown>
+
+		expect(startWait).toHaveBeenCalledWith(3769, {
+			cwd: process.cwd(),
+			pollSeconds: 15,
+			maxMinutes: 25,
+		})
+
+		expect(result).toMatchObject({
+			action: "wait",
+			pull_request_number: 3769,
+			ci_monitor: { job_id: "job-9", label: "pr-wait:#3769" },
+		})
 	})
 
 	it("creates a checked issue and links the checkout", async () => {
@@ -235,9 +320,20 @@ describe("GitHub MCP tools", () => {
 			})
 		})
 
+		const startWait = vi.fn((pullRequestNumber: number) => ({
+			job_id: "job-1",
+			label: `pr-wait:#${pullRequestNumber}`,
+			state: "running" as const,
+			elapsed_s: 0,
+			exit_code: null,
+			command: `node cli.ts pr wait ${pullRequestNumber} --json`,
+			stdout_bytes: 0,
+			stderr_bytes: 0,
+		}))
+
 		const [, tool] = githubTools(
 			{ registry: stubEngineRegistry({ repoRoot: process.cwd() }), jobs: new JobRegistry(), startedAt: Date.now() },
-			{ run, lint: async () => undefined, branch: async () => "feature/test" }
+			{ run, lint: async () => undefined, branch: async () => "feature/test", startWait }
 		)
 
 		await tool.handler({
@@ -254,6 +350,7 @@ describe("GitHub MCP tools", () => {
 
 		expect(body).toContain("Closes #2365.")
 		expect(calls.some((args) => args[0] === "issue" && args[1] === "edit")).toBe(false)
+		expect(startWait).toHaveBeenCalledWith(2400, { cwd: process.cwd(), pollSeconds: 20, maxMinutes: 40 })
 	})
 
 	it("creates a PR from the branch of a named worktree checkout", async () => {
@@ -270,9 +367,20 @@ describe("GitHub MCP tools", () => {
 			return stringifyJSON({ number: 2401, headRefName: "feature/worktree", baseRefName: "main", state: "OPEN" })
 		})
 
+		const startWait = vi.fn((pullRequestNumber: number) => ({
+			job_id: "job-2",
+			label: `pr-wait:#${pullRequestNumber}`,
+			state: "running" as const,
+			elapsed_s: 0,
+			exit_code: null,
+			command: `node cli.ts pr wait ${pullRequestNumber} --json`,
+			stdout_bytes: 0,
+			stderr_bytes: 0,
+		}))
+
 		const [, tool] = githubTools(
 			{ registry: stubEngineRegistry({ repoRoot: repo }), jobs: new JobRegistry(), startedAt: Date.now() },
-			{ run, lint: async () => undefined }
+			{ run, lint: async () => undefined, startWait }
 		)
 
 		await tool.handler({
@@ -288,6 +396,7 @@ describe("GitHub MCP tools", () => {
 		const createArgs = calls.find((args) => args[0] === "pr" && args[1] === "create")!
 
 		expect(createArgs[createArgs.indexOf("--head") + 1]).toBe("feature/worktree")
+		expect(startWait).toHaveBeenCalledWith(2401, { cwd: worktree, pollSeconds: 20, maxMinutes: 40 })
 	})
 
 	it("refuses a checkout that belongs to another repository", async () => {

@@ -302,8 +302,12 @@ it applies, so the symbol precheck runs on every edit. A `PreToolUse` hook enfor
 shell writes inside the repository. Do not use destructive Git commands to discard operator work.
 
 One feature lands as one branch and one pull request. Split it only when the operator asks for an ablation
-or a separate review. Merge once the local checks on the final head exit 0, without waiting for CI, and
-state the CI state at merge in the report. Parallel lanes that share an interface not yet on `main`, such
+or a separate review. `mwdev_pull_request` `create` starts a cancellable fail-fast CI wait job (`mwops pr wait --json`)
+unless `watch_ci` is `false`, `wait` starts one for an existing PR, and `mwdev_job` `wait` returns its parsed result as
+soon as the first check fails or all checks pass. `mwdev_pull_request` `merge` requires passed checks by default,
+accepts `auto: true` to queue GitHub auto-merge while checks are pending or branch policy blocks immediate merge, and
+accepts `skip_checks: true` as an explicit override when the operator directs merging without waiting for checks. State
+the CI state at merge in the report. Parallel lanes that share an interface not yet on `main`, such
 as a type, a table name or a function signature, wait for a commit on `main` that defines it, and each
 lane imports it from there. Before launching a training run or promoting a built database into the data
 root, verify the wiring end to end: every new input has a caller, a table is read under the name its
