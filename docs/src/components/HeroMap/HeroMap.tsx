@@ -54,17 +54,25 @@ export default function HeroMap({
 	const mapRef = useRef<MapRef>(null)
 	const mapStyle = useMemo(() => styleForLanguage(stop.lang), [stop.lang])
 	const [longitude, latitude] = stop.coordinates
+
 	useEffect(() => {
 		const map = mapRef.current
-		if (!map) return
+
+		if (!map) {
+			return
+		}
 
 		const camera = {
 			center: [longitude, latitude] as [number, number],
 			zoom: stop.zoom,
 			padding: { left: Math.round(map.getContainer().clientWidth * 0.45), right: 0, top: 0, bottom: 0 },
 		}
-		if (reducedMotion) map.jumpTo(camera)
-		else map.flyTo({ ...camera, duration: 4500 })
+
+		if (reducedMotion) {
+			map.jumpTo(camera)
+		} else {
+			map.flyTo({ ...camera, duration: 4500 })
+		}
 	}, [longitude, latitude, stop.zoom, reducedMotion])
 
 	return (
