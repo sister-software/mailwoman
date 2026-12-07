@@ -100,6 +100,14 @@ const DEL1_MAX_MATCHED_KEYS = 128
 
 const WORD_FUZZY_MIN = 0.85
 
+const FTS_FUZZY_MAX_LENGTH_DELTA = 2
+
+const FTS_FUZZY_MIN_KEY_LENGTH = 4
+
+const FTS_FUZZY_UNSCOPED_MIN_POP = 5000
+
+const FTS_UNCONDITIONAL_PLACETYPES: ReadonlySet<string> = new Set(["country", "region", "macroregion"])
+
 function wordFuzzySimilarity(a: string, b: string): number {
 	return Math.max(jaroWinkler(a, b), levenshteinSimilarity(a, b))
 }
@@ -891,22 +899,41 @@ export class WOFCandidateTableLookup extends SQLiteLookup<CandidateDatabase> imp
 
 					if (match) {
 						const hits = allRows<{ name_key: string }>(this.#ftsProbe, match, FUZZY_FETCH)
+						const singleWordQuery = wordCount(nameKey) === 1
 
 						const ranked = hits
 							// An index built before the artifact's key folds holds unfolded keys, so each hit is folded too.
 							.map((h) => this.#queryKeyFold(String(h.name_key) as NameKey))
+							.filter(
+								(nk) =>
+									(nameKey.length < FTS_FUZZY_MIN_KEY_LENGTH || nk.length >= FTS_FUZZY_MIN_KEY_LENGTH) &&
+									(!singleWordQuery ||
+										wordCount(nk) !== 1 ||
+										Math.abs(nameKey.length - nk.length) <= FTS_FUZZY_MAX_LENGTH_DELTA)
+							)
 							.map((nk) => ({ nk, s: wordFuzzySimilarity(nameKey, nk) }))
 							.filter((h) => h.s >= WORD_FUZZY_MIN && (hasCountryEvidence || h.nk[0] === nameKey[0]))
 							// oxlint-disable-next-line unicorn/no-array-sort -- sorts a freshly-built array. toSorted would double-allocate on a hot path
 							.sort((a, b) => b.s - a.s)
 
 						const seen = new Set<string>()
+						const requireProminent = !hasCountryEvidence && this.#hasDel1Table
 
 						for (const h of ranked) {
 							if (seen.has(h.nk)) continue
 							seen.add(h.nk)
 
-							rows.push(...probe(h.nk, regionID, fuzzyCountryID).map((r) => ({ ...r, fuzzy: true })))
+							const probed = probe(h.nk, regionID, fuzzyCountryID)
+
+							const eligible = requireProminent
+								? probed.filter(
+										(r) =>
+											(r.population ?? 0) >= FTS_FUZZY_UNSCOPED_MIN_POP ||
+											FTS_UNCONDITIONAL_PLACETYPES.has(this.#idToPlacetype.get(r.placetype_id) ?? "")
+									)
+								: probed
+
+							rows.push(...eligible.map((r) => ({ ...r, fuzzy: true })))
 
 							if (rows.length >= limit) break
 						}

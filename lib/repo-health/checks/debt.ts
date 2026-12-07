@@ -535,6 +535,8 @@ const BANNED_VOCABULARY_ALLOWED: ReadonlyArray<readonly [prefix: string, reason:
 	],
 	["packages/core/lib/decoder/containment.ts", "containment names the physical gate"],
 	["packages/mailwoman/lib/geocode/result.ts", "the result shape names the physical gate"],
+	["packages/mailwoman/lib/geocode/intent/refusal.ts", "unanchored fragment refusal names the physical gate"],
+	["packages/mailwoman/lib/geocode/intent/refusal.test.ts", "unanchored fragment refusal tests name the physical gate"],
 	[
 		"packages/mailwoman/tools/eval-harness/conformance/punctuation.ts",
 		"punctuation conformance names the physical gate",
