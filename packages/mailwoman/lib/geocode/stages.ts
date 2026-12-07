@@ -309,6 +309,16 @@ function hasResolvedAddressPointStreetCentroid(tree: AddressTree): boolean {
 	return false
 }
 
+function hasResolvedFallbackStreetCentroid(tree: AddressTree): boolean {
+	for (const node of walkNodes(tree.roots)) {
+		if (node.metadata?.["resolution_tier"] === "street" && node.metadata?.["street_centroid_from_fallback"] === true) {
+			return true
+		}
+	}
+
+	return false
+}
+
 function assembledStreetSurface(streetNode: AddressNode): string {
 	const parts = collectNodes([streetNode], (node) => STREET_COMPONENT_TAGS.has(node.tag) && node.value.trim().length)
 
@@ -687,7 +697,9 @@ export function rooftopResolveStage(
 				const foreignAddressPointStreetHit =
 					addressPoints != null &&
 					(hasResolvedAddressPointStreetCentroid(resolved) ||
-						(opts.streetCentroids == null && hasResolvedTier(resolved, "street")))
+						(opts.streetCentroids == null &&
+							opts.fallbackStreetCentroids == null &&
+							hasResolvedTier(resolved, "street")))
 
 				const foreignAddressPointHit =
 					addressPoints != null && (hasResolvedAddressPoint(resolved) || foreignAddressPointStreetHit)
@@ -695,7 +707,9 @@ export function rooftopResolveStage(
 				if (
 					scoped &&
 					(hasStreetNumber ||
-						((!hasResolvedTier(resolved, "street") || foreignAddressPointStreetHit) &&
+						((!hasResolvedTier(resolved, "street") ||
+							foreignAddressPointStreetHit ||
+							hasResolvedFallbackStreetCentroid(resolved)) &&
 							scoped.lookup.findStreetCentroid != null))
 				) {
 					opts.addressPoints = scoped.lookup
@@ -748,7 +762,10 @@ export function rooftopResolveStage(
 
 				// The street tier checks resolved countries ahead of pre-resolve hints on pass one.
 				// A hint update without another input change skips a second resolve.
-				if (opts.streetCentroids && !streetHints.includes(scopeCountry.toLowerCase())) {
+				if (
+					(opts.streetCentroids || opts.fallbackStreetCentroids) &&
+					!streetHints.includes(scopeCountry.toLowerCase())
+				) {
 					opts.streetCountryHints = [scopeCountry.toLowerCase(), ...streetHints]
 				}
 
@@ -797,7 +814,10 @@ export function rooftopResolveStage(
 						changed.push("placetype-map")
 					}
 
-					if (opts.streetCentroids && !streetHints.includes(corroborated.country.toLowerCase())) {
+					if (
+						(opts.streetCentroids || opts.fallbackStreetCentroids) &&
+						!streetHints.includes(corroborated.country.toLowerCase())
+					) {
 						opts.streetCountryHints = [corroborated.country.toLowerCase(), ...streetHints]
 						changed.push("street-country-hints")
 					}

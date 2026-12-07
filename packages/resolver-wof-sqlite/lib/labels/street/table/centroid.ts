@@ -11,6 +11,7 @@
 import type { StreetCentroidHit, StreetCentroidLookup, StreetCrossingHit } from "@mailwoman/core/resolver"
 import { allRows } from "@mailwoman/core/utils"
 import { tryParsingJSON } from "@mailwoman/core/values/json"
+import { latLonBoundsContain } from "@mailwoman/spatial/bbox"
 import { haversine } from "@mailwoman/spatial/geometries/point/distance"
 import { DatabaseClient } from "@mailwoman/sqlite/client"
 import type { PathBuilderLike } from "path-ts"
@@ -42,6 +43,7 @@ interface StreetPlaceRow {
 	latitude: number
 	longitude: number
 	meters: number
+	points: string
 }
 
 interface StreetNearRow {
@@ -149,6 +151,7 @@ export class StreetTableCentroidLookup implements StreetCentroidLookup, Disposab
 		locality?: string
 		places?: readonly number[]
 		near?: { lat: number; lon: number }
+		extent?: { minLat: number; maxLat: number; minLon: number; maxLon: number } | null
 	}): StreetCentroidHit | null {
 		if (!this.#hasTables) return null
 
@@ -163,21 +166,33 @@ export class StreetTableCentroidLookup implements StreetCentroidLookup, Disposab
 			if (rows.length) {
 				let picked = rows[0]!
 
+				let pickedSnapped: { lat: number; lon: number } | null = query.near
+					? closestPointInFlatList(picked.points, query.near)
+					: null
+
 				if (query.near && rows.length > 1) {
-					let bestDist = haversine(query.near.lat, query.near.lon, picked.latitude, picked.longitude)
+					const initialPoint = pickedSnapped ?? { lat: picked.latitude, lon: picked.longitude }
+					let bestDist = haversine(query.near.lat, query.near.lon, initialPoint.lat, initialPoint.lon)
 
 					for (let i = 1; i < rows.length; i++) {
 						const candidate = rows[i]!
-						const dist = haversine(query.near.lat, query.near.lon, candidate.latitude, candidate.longitude)
+						const snapped = closestPointInFlatList(candidate.points, query.near)
+						const point = snapped ?? { lat: candidate.latitude, lon: candidate.longitude }
+						const dist = haversine(query.near.lat, query.near.lon, point.lat, point.lon)
 
 						if (dist < bestDist) {
 							bestDist = dist
 							picked = candidate
+							pickedSnapped = snapped
 						}
 					}
 				}
 
-				return this.#hitOf(picked.latitude, picked.longitude, picked.meters)
+				// When a postcode narrows the segment along a long street, snap to the polyline point
+				// closest to the postcode anchor instead of returning the whole-city street midpoint.
+				const coord = query.postcode && pickedSnapped ? pickedSnapped : { lat: picked.latitude, lon: picked.longitude }
+
+				return this.#hitOf(coord.lat, coord.lon, picked.meters)
 			}
 		}
 
@@ -199,6 +214,10 @@ export class StreetTableCentroidLookup implements StreetCentroidLookup, Disposab
 
 					if (!pt) continue
 
+					// When the resolved place stores an explicit bounding box, refuse near-fallback hits
+					// outside that extent so a missing street cannot match a namesake in a neighboring town.
+					if (query.extent && !latLonBoundsContain(query.extent, pt.lat, pt.lon)) continue
+
 					const dist = haversine(query.near.lat, query.near.lon, pt.lat, pt.lon)
 
 					if (dist < bestDist) {
@@ -213,8 +232,8 @@ export class StreetTableCentroidLookup implements StreetCentroidLookup, Disposab
 			}
 		}
 
-		// When neither resolved places nor an anchor coordinate are present, answer only on a unique street name.
-		if (!query.places?.length && !query.near) {
+		// When the query states no place, anchor, locality, or postcode, answer only on a globally unique street name.
+		if (!query.places?.length && !query.near && !query.locality && !query.postcode) {
 			const rows = allRows<StreetNameRow>(
 				this.#db.prepare(
 					"SELECT s.id AS id, s.latitude AS latitude, s.longitude AS longitude, s.meters AS meters " +

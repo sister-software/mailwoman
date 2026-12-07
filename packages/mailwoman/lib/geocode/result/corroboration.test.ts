@@ -34,7 +34,12 @@ import {
 	type SpineAddressPointDatabase,
 } from "@mailwoman/resolver-wof-sqlite/address/point/spine-schema"
 import { applyLandmark } from "@mailwoman/resolver/resolve/landmark"
-import { applyAddressPoint, applyInterpolation, applyStreetCentroid } from "@mailwoman/resolver/street/tier"
+import {
+	applyAddressPoint,
+	applyAddressPointStreetCentroid,
+	applyInterpolation,
+	applyStreetCentroid,
+} from "@mailwoman/resolver/street/tier"
 import { DatabaseClient } from "@mailwoman/sqlite/client"
 import { describe, expect, it, vi } from "vitest"
 
@@ -535,6 +540,10 @@ describe("remaining four resolver tiers in sourceOrder (#3515)", () => {
 					applyStreetCentroid(cloned.roots, cloned.raw, opts.streetCentroids, opts.streetCountryHints ?? ["gb"])
 				}
 
+				if (opts?.fallbackStreetCentroids) {
+					applyStreetCentroid(cloned.roots, cloned.raw, opts.fallbackStreetCentroids, opts.streetCountryHints ?? ["gb"])
+				}
+
 				return cloned
 			},
 		}
@@ -921,5 +930,81 @@ describe("remaining four resolver tiers in sourceOrder (#3515)", () => {
 		expect(strictRes.corroboration?.primary.source).toEqual({ source: "openstreetmap:lu", release: "2026-10-26" })
 		expect(strictRes.corroboration?.secondary?.source?.source).toBe("gazetteer:wof")
 		expect(() => GeocodeResultSchema.parse(strictRes)).not.toThrow()
+	})
+
+	it("prefers permissive address-point street centroids over secondary OSM streets, including after country rescope (#3777)", async () => {
+		const nzRegisterStreet: StreetCentroidHit = {
+			lat: -40.62013,
+			lon: 175.28154,
+			uncertaintyM: 250,
+			source: "overture:nz/countrywide",
+			release: "2026-11-18.0",
+		}
+
+		const osmStreet: StreetCentroidHit = {
+			lat: -40.61581,
+			lon: 175.28467,
+			uncertaintyM: 600,
+			source: "openstreetmap:planet",
+			release: "2026-10-26",
+		}
+
+		const nzAddressPoints: AddressPointLookup = {
+			find: () => null,
+			findStreetCentroid: () => nzRegisterStreet,
+		}
+
+		const rescopingResolver: Resolver = {
+			artifactCoverage: null,
+			async resolveTree(tree: AddressTree, opts?: ResolveOpts): Promise<AddressTree> {
+				const cloned = structuredClone(tree)
+				const locality = cloned.roots.find((n) => n.tag === "locality")
+
+				if (locality) {
+					locality.lat = -40.6217
+					locality.lon = 175.2867
+					locality.placeID = "wof:101914279"
+					locality.metadata = { resolver_name: "Levin", resolver_country: "NZ" }
+				}
+
+				if (opts?.streetCentroids) {
+					applyStreetCentroid(cloned.roots, cloned.raw, opts.streetCentroids, opts.streetCountryHints ?? [])
+				}
+
+				if (opts?.addressPoints) {
+					await applyAddressPointStreetCentroid(cloned.roots, opts.addressPoints)
+				}
+
+				if (opts?.fallbackStreetCentroids) {
+					applyStreetCentroid(cloned.roots, cloned.raw, opts.fallbackStreetCentroids, opts.streetCountryHints ?? [], {
+						fromFallback: true,
+					})
+				}
+
+				return cloned
+			},
+		}
+
+		const tree: AddressTree = {
+			raw: "Weraroa Road, Levin",
+			roots: [
+				{ tag: "street", value: "Weraroa Road", start: 0, end: 12, confidence: 1, children: [] },
+				{ tag: "locality", value: "Levin", start: 14, end: 19, confidence: 1, children: [] },
+			],
+		}
+
+		// Simulate a coarse placer guessing GB on pass 1 before Levin resolves to NZ on pass 2.
+		const result = await geocodeAddress("Weraroa Road, Levin", {
+			classifier: STUB_CLASSIFIER,
+			parsedTree: tree,
+			resolver: rescopingResolver,
+			placeCountry: () => ({ country: "GB", confidence: 0.7 }),
+			nationalDatabases: (cc) => (cc === "nz" ? { addressPoints: nzAddressPoints } : {}),
+			osmStreetTable: () => fakeStreetLookup(osmStreet),
+		})
+
+		expect(result.resolution_tier).toBe("street")
+		expect(result.lat).toBeCloseTo(nzRegisterStreet.lat, 5)
+		expect(result.coordinate_source?.source).toBe("overture:nz/countrywide")
 	})
 })

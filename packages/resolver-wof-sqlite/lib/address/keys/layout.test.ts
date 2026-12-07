@@ -4,7 +4,8 @@
 import { sha256Hex } from "@mailwoman/core/crypto/hash"
 import { readLocalJSONFile } from "@mailwoman/core/fs/readers"
 import { temporaryDirectory } from "@mailwoman/core/fs/temporary"
-import { writeLocalTextFile } from "@mailwoman/core/fs/writers"
+import { createSymbolicLink, writeLocalTextFile } from "@mailwoman/core/fs/writers"
+import { resolvePath } from "path-ts"
 import { describe, expect, it } from "vitest"
 
 import {
@@ -13,6 +14,8 @@ import {
 	type AddressLayerCountryManifest,
 	describeAddressLayerFile,
 	planAddressLayerRegions,
+	readLatestAddressLayerManifest,
+	readLatestAddressLayerManifests,
 	writeAddressLayerManifest,
 } from "#address/keys/layout"
 
@@ -95,5 +98,39 @@ describe("address layer paths", () => {
 		expect(addressLayerManifestPath("/data", "US", "2026-11-07").toString()).toBe(
 			"/data/addresses/us/2026-11-07/manifest.json"
 		)
+	})
+
+	it("discovers manifests inside symlinked country directories", async () => {
+		await using source = await temporaryDirectory("address-layout-src-")
+		await using overlay = await temporaryDirectory("address-layout-overlay-")
+
+		const files = addressLayerFiles(source.path, "us-ia", "2026-11-21")
+
+		await writeLocalTextFile("lookup", files.lookup)
+		await writeLocalTextFile("detail", files.detail)
+
+		await writeAddressLayerManifest(source.path, {
+			country: "US",
+			version: "2026-12-03",
+			splitRows: 10_000_000,
+			regions: [
+				{
+					region: "us-ia",
+					subdivision: "US-IA",
+					records: 1,
+					lookup: await describeAddressLayerFile(source.path, files.lookup),
+					detail: await describeAddressLayerFile(source.path, files.detail),
+				},
+			],
+		})
+
+		await createSymbolicLink(resolvePath(source.path, "addresses", "us"), resolvePath(overlay.path, "addresses", "us"))
+
+		const single = await readLatestAddressLayerManifest(overlay.path, "US")
+		const all = await readLatestAddressLayerManifests(overlay.path)
+
+		expect(single?.country).toBe("US")
+		expect(single?.version).toBe("2026-12-03")
+		expect(all.map((m) => `${m.country}:${m.version}`)).toEqual(["US:2026-12-03"])
 	})
 })

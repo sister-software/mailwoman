@@ -657,5 +657,50 @@ describe("applyLandmark", () => {
 				secondary: { source: { source: "openstreetmap:lu", release: null } },
 			})
 		})
+
+		it("refuses bare non-Wikidata OSM places when POI layers prove the name is ambiguous", async () => {
+			const urgentCare = hit({
+				qid: "osm:N14140593904",
+				name: "Urgent Care",
+				kind: "venue",
+				country: "US",
+				lat: 39.7776,
+				lon: -94.8027,
+				sitelinks: 0,
+				importance: 0.35,
+			})
+
+			const haast = hit({
+				qid: "osm:W12345",
+				name: "Haast Aerodrome",
+				kind: "venue",
+				country: "NZ",
+				lat: -43.8667,
+				lon: 169.04,
+				sitelinks: 0,
+				wikidata: "Q507683",
+				importance: 0.65,
+			})
+
+			const ambiguousRoots = [node("venue", "Urgent Care", 0)]
+
+			await applyLandmark(ambiguousRoots, "urgent care", lookup([urgentCare]), null, {
+				backend,
+				isAmbiguousPOIName: (name) => name.toLowerCase() === "urgent care",
+			})
+
+			expect(ambiguousRoots[0]!.placeID).toBeUndefined()
+			expect(ambiguousRoots[0]!.lat).toBeUndefined()
+
+			const wikidataRoots = [node("venue", "Haast Aerodrome", 0)]
+
+			await applyLandmark(wikidataRoots, "Haast Aerodrome", lookup([haast]), null, {
+				backend,
+				isAmbiguousPOIName: () => true,
+			})
+
+			expect(wikidataRoots[0]!.placeID).toBe("openstreetmap:W12345")
+			expect(wikidataRoots[0]!.lat).toBe(haast.lat)
+		})
 	})
 })

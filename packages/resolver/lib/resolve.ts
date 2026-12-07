@@ -72,6 +72,7 @@ import {
 	applyPostcodeConsistency,
 	applyRooftopConsistency,
 	applySpanRescore,
+	applyStreetResolutionTiers,
 	createNodeTraceRecorder,
 	DIAGNOSTIC_BANDS,
 	firstPostcodeValue,
@@ -346,19 +347,7 @@ class WOFResolver implements Resolver {
 			await applyRooftopConsistency(newRoots, consistencyThresholdKm, this.#backend)
 		}
 
-		// Optional street-crossing and street-centroid tiers run after admin and rooftop passes.
-		if (opts.streetCentroids) {
-			streetTier.applyStreetCrossing(newRoots, opts.streetCentroids, opts.streetCountryHints ?? [])
-			streetTier.applyStreetCentroid(newRoots, tree.raw, opts.streetCentroids, opts.streetCountryHints ?? [])
-		}
-
-		// An unnumbered unresolved street beside a locality or postcode can name a sub-locality.
-		await applyStreetAsSublocality(newRoots, this.#backend)
-
-		// Fall back to the matched street's address-point centroid when finer tiers missed.
-		if (opts.addressPoints) {
-			await streetTier.applyAddressPointStreetCentroid(newRoots, opts.addressPoints)
-		}
+		await applyStreetResolutionTiers(newRoots, tree.raw, opts, () => applyStreetAsSublocality(newRoots, this.#backend))
 
 		// Optional extent-based selection across coherent street, postcode, and locality candidates.
 		if (opts.extentAdminWinner) {
