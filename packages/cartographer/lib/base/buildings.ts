@@ -24,11 +24,10 @@ const POP_END = 12
 /**
  * Building opacity by zoom, starting at the first zoom where the tiles show buildings.
  *
- * Blocks stay translucent while they're small, so streets read through them,
- * and become nearly opaque by z15.
- * At 0.6 a tall tower seen at street zoom showed the map through its walls.
+ * Blocks stay translucent while they're small, so streets read through them, and reach full
+ * opacity by z14.5 so street-level towers never show ghosted lines behind their walls.
  */
-const buildingOpacity: ExpressionSpecification = ["interpolate", ["linear"], ["zoom"], 11, 0, 11.5, 0.6, 15, 0.9]
+const buildingOpacity: ExpressionSpecification = ["interpolate", ["linear"], ["zoom"], 11, 0, 11.5, 0.65, 14.5, 1]
 
 /**
  * The height in meters given to a building or part whose tags state no height.
@@ -150,10 +149,10 @@ export const BuildingLayers: LayerSpecification[] = [
 	createBuildingFillStyleLayer({
 		id: BuildingLayerID("buildings-extruded"),
 
-		// Buildings are pale translucent volumes, so the streets and rail lines behind them stay legible.
+		// Extruded fallback buildings reach full opacity at street zoom with subtle ground-to-roof shading.
 		paint: {
 			"fill-extrusion-color": buildingColor,
-			"fill-extrusion-vertical-gradient": false,
+			"fill-extrusion-vertical-gradient": true,
 			"fill-extrusion-opacity": buildingOpacity,
 		},
 	}),

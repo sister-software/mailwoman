@@ -34,13 +34,23 @@ export function tileUnitMeters(tileY: number, zoom: number, extent = 8192): numb
 	return (EARTH_CIRCUMFERENCE * Math.cos(latitude)) / scale / extent
 }
 
+const PAVEMENT_SYMBOL_LAYER_IDS = new Set(["roads_labels_major", "roads_labels_minor"])
+
 /**
- * Returns the first symbol layer identifier in the active MapLibre style.
+ * Returns the first overlay symbol layer identifier in the active MapLibre style.
  *
- * Custom 3D layers pass this value as `beforeId` so every map label draws above them.
+ * Skips flat road-surface symbols (`roads_labels_*` and `oneway-arrows`) so custom 3D buildings
+ * and trees occlude pavement markings while POI icons and place labels still draw above them.
  */
 export function findFirstSymbolLayer(map: MapLibreMap): string | undefined {
-	return map.getStyle().layers.find((styleLayer) => styleLayer.type === "symbol")?.id
+	return map
+		.getStyle()
+		.layers.find(
+			(styleLayer) =>
+				styleLayer.type === "symbol" &&
+				!PAVEMENT_SYMBOL_LAYER_IDS.has(styleLayer.id) &&
+				!styleLayer.id.endsWith("oneway-arrows")
+		)?.id
 }
 
 /**

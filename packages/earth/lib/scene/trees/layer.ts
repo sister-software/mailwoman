@@ -88,6 +88,7 @@ const TREE_UNIFORMS = [
 	"u_palette",
 	"u_detail_opacity",
 	"u_detail_invert",
+	"u_shadow_pass",
 	"u_density",
 	"u_total_instances",
 ] as const
@@ -109,30 +110,40 @@ uniform float u_detail_opacity;
 uniform float u_density;
 uniform float u_total_instances;
 
-out vec3 v_color;
+out vec3 v_base_color;
+out vec3 v_normal;
 out float v_opacity;
+out float v_is_shadow;
 
 void main() {
 	float yaw = a_inst_style.x;
 	float c = cos(yaw);
 	float s = sin(yaw);
+	bool isShadow = a_color.a >= 1.5;
 
-	vec2 rotatedXY = vec2(
-		a_position.x * c - a_position.y * s,
-		a_position.x * s + a_position.y * c
-	);
-	vec3 worldNormal = normalize(vec3(
-		a_normal.x * c - a_normal.y * s,
-		a_normal.x * s + a_normal.y * c,
-		a_normal.z
-	));
+	// Ground contact shadows stay oriented toward the sun direction (south-east) rather than spinning with tree yaw.
+	vec2 rotatedXY = isShadow
+		? a_position.xy
+		: vec2(
+			a_position.x * c - a_position.y * s,
+			a_position.x * s + a_position.y * c
+		);
+	vec3 worldNormal = isShadow
+		? vec3(0.0, 0.0, 1.0)
+		: normalize(vec3(
+			a_normal.x * c - a_normal.y * s,
+			a_normal.x * s + a_normal.y * c,
+			a_normal.z
+		));
 
 	float crownM = a_inst_pos_scale.z;
 	float heightM = a_inst_pos_scale.w;
-	float altM = a_position.z * heightM;
+	float altM = isShadow ? 0.08 : a_position.z * heightM;
 	// Slight deterministic trunk lean keeps dense groves from reading as rigid verticals.
 	vec2 leanDir = vec2(cos(yaw * 2.3), sin(yaw * 2.3));
-	vec2 worldOffsetM = rotatedXY * crownM + leanDir * (a_inst_style.w * altM);
+	vec2 worldOffsetM = isShadow
+		? rotatedXY * crownM
+		: rotatedXY * crownM + leanDir * (a_inst_style.w * altM);
 	// Tile y increases southward while local tree y points north.
 	vec2 tilePos = a_inst_pos_scale.xy + vec2(worldOffsetM.x, -worldOffsetM.y) * u_units_per_meter;
 
@@ -140,16 +151,13 @@ void main() {
 
 	int palIdx = clamp(int(a_inst_style.y + 0.5), 0, ${TREE_FOLIAGE_PALETTE.length - 1});
 	float shadeJitter = a_inst_style.z;
-	vec3 baseColor = a_color.a > 0.5
-		? a_color.rgb * u_palette[palIdx] * shadeJitter
-		: a_color.rgb * mix(1.0, shadeJitter, 0.35);
-
-	// Directional north-west sunlight plus sky-to-ground hemisphere bounce matching the building layers.
-	vec3 sunDir = normalize(vec3(-0.45, 0.55, 0.70));
-	float ndotl = max(dot(worldNormal, sunDir), 0.0);
-	float hemi = 0.5 + 0.5 * worldNormal.z;
-	float lighting = 0.44 + 0.22 * hemi + 0.42 * ndotl;
-	v_color = min(baseColor * lighting, vec3(1.0));
+	v_base_color = isShadow
+		? a_color.rgb
+		: (a_color.a > 0.5
+			? a_color.rgb * u_palette[palIdx] * shadeJitter
+			: a_color.rgb * mix(1.0, shadeJitter, 0.35));
+	v_normal = worldNormal;
+	v_is_shadow = isShadow ? 1.0 : 0.0;
 
 	// Importance-sorted frontier dissolve as density grows during zoom-in.
 	float rank = float(gl_InstanceID) / max(u_total_instances, 1.0);
@@ -159,7 +167,8 @@ void main() {
 	vec3 toCamM = vec3((tilePos - u_camera_tile.xy) * u_unit_meters, altM - u_camera_tile.z);
 	float camFade = smoothstep(4.0, 18.0, length(toCamM));
 
-	v_opacity = u_detail_opacity * densityFade * camFade;
+	float surfaceAlpha = isShadow ? max(a_color.a - 2.0, 0.0) : 1.0;
+	v_opacity = u_detail_opacity * densityFade * camFade * surfaceAlpha;
 }
 `
 
@@ -167,16 +176,31 @@ const TREE_FRAGMENT_SHADER = `#version 300 es
 precision highp float;
 
 uniform int u_detail_invert;
+uniform int u_shadow_pass;
 
-in vec3 v_color;
+in vec3 v_base_color;
+in vec3 v_normal;
 in float v_opacity;
+in float v_is_shadow;
 out vec4 fragColor;
 
 ${IGN_DITHER_GLSL}
 
 void main() {
+	if (u_shadow_pass != 0) {
+		if (v_is_shadow < 0.5 || v_opacity <= 0.005) discard;
+		fragColor = vec4(v_base_color, v_opacity);
+		return;
+	}
+	if (v_is_shadow > 0.5) discard;
 	screenDoorCrossfade(v_opacity, u_detail_invert != 0);
-	fragColor = vec4(v_color, 1.0);
+	vec3 n = normalize(v_normal);
+	// Soft matte wrap-diffuse sunlight from north-west plus sky-to-ground hemisphere bounce.
+	vec3 sunDir = normalize(vec3(-0.45, 0.55, 0.70));
+	float wrapDiffuse = max((dot(n, sunDir) + 0.35) / 1.35, 0.0);
+	float hemi = 0.5 + 0.5 * n.z;
+	float lighting = 0.48 + 0.22 * hemi + 0.38 * wrapDiffuse;
+	fragColor = vec4(min(v_base_color * lighting, vec3(1.0)), 1.0);
 }
 `
 
@@ -793,9 +817,7 @@ export class InstancedTreesLayer implements CustomLayerInterface {
 		gl.useProgram(program.program)
 		gl.enable(gl.DEPTH_TEST)
 		gl.depthFunc(gl.LEQUAL)
-		gl.depthMask(true)
 		gl.disable(gl.CULL_FACE)
-		gl.disable(gl.BLEND)
 
 		const uniform = (name: string) => program.uniforms.get(name) ?? null
 		gl.uniform3fv(uniform("u_palette"), PALETTE_UNIFORM_DATA)
@@ -804,52 +826,75 @@ export class InstancedTreesLayer implements CustomLayerInterface {
 		let treesDrawn = 0
 		let trianglesDrawn = 0
 
-		for (const [x, y, wrap] of visible) {
-			const tile = this.#tiles.get(tileNumericKey(x, y))
+		// Pass 1 renders feathered ground contact shadows with smooth alpha blending and depth write off.
+		// Pass 2 renders opaque depth-writing trunks and smooth canopies with IGN screen-door crossfades.
+		for (const shadowPass of [1, 0] as const) {
+			if (shadowPass) {
+				gl.enable(gl.BLEND)
+				gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA)
+				gl.depthMask(false)
+			} else {
+				gl.disable(gl.BLEND)
+				gl.depthMask(true)
+			}
 
-			if (!tile) continue
+			gl.uniform1i(uniform("u_shadow_pass"), shadowPass)
 
-			tile.lastDrawn = this.#frame
+			for (const [x, y, wrap] of visible) {
+				const tile = this.#tiles.get(tileNumericKey(x, y))
 
-			const data = args.getProjectionData({
-				tileID: { wrap, canonical: { x, y, z: TREE_TILE_ZOOM } },
-				applyGlobeMatrix: true,
-			})
+				if (!tile) continue
 
-			gl.uniformMatrix4fv(uniform("u_projection_matrix"), false, Float32Array.from(data.mainMatrix))
-			gl.uniform4fv(uniform("u_projection_tile_mercator_coords"), data.tileMercatorCoords)
-			gl.uniform4fv(uniform("u_projection_clipping_plane"), data.clippingPlane)
-			gl.uniform1f(uniform("u_projection_transition"), data.projectionTransition)
-			gl.uniformMatrix4fv(uniform("u_projection_fallback_matrix"), false, Float32Array.from(data.fallbackMatrix))
-			gl.uniform1f(uniform("u_unit_meters"), tile.unitMeters)
-			gl.uniform1f(uniform("u_units_per_meter"), 1 / tile.unitMeters)
+				tile.lastDrawn = this.#frame
 
-			const camTileX = (cam.x * TREE_TILE_SCALE - (x + wrap * TREE_TILE_SCALE)) * TREE_TILE_EXTENT
-			const camTileY = (cam.y * TREE_TILE_SCALE - y) * TREE_TILE_EXTENT
-			gl.uniform3f(uniform("u_camera_tile"), camTileX, camTileY, cam.altitudeMeters)
+				const data = args.getProjectionData({
+					tileID: { wrap, canonical: { x, y, z: TREE_TILE_ZOOM } },
+					applyGlobeMatrix: true,
+				})
 
-			for (const batch of tile.batches) {
-				const activeCount = Math.min(batch.count, Math.max(1, Math.ceil(batch.count * state.density)))
-				const mesh = this.#meshes[batch.archetype]!
-				gl.uniform1f(uniform("u_total_instances"), batch.count)
+				gl.uniformMatrix4fv(uniform("u_projection_matrix"), false, Float32Array.from(data.mainMatrix))
+				gl.uniform4fv(uniform("u_projection_tile_mercator_coords"), data.tileMercatorCoords)
+				gl.uniform4fv(uniform("u_projection_clipping_plane"), data.clippingPlane)
+				gl.uniform1f(uniform("u_projection_transition"), data.projectionTransition)
+				gl.uniformMatrix4fv(uniform("u_projection_fallback_matrix"), false, Float32Array.from(data.fallbackMatrix))
+				gl.uniform1f(uniform("u_unit_meters"), tile.unitMeters)
+				gl.uniform1f(uniform("u_units_per_meter"), 1 / tile.unitMeters)
 
-				if (state.lowWeight > MIN_DRAW_OPACITY) {
-					gl.uniform1f(uniform("u_detail_opacity"), state.lowWeight)
-					gl.uniform1i(uniform("u_detail_invert"), 0)
-					gl.bindVertexArray(batch.lowVAO)
-					gl.drawElementsInstanced(gl.TRIANGLES, mesh.low.indexCount, gl.UNSIGNED_SHORT, 0, activeCount)
-					trianglesDrawn += activeCount * mesh.low.triangleCount
+				const camTileX = (cam.x * TREE_TILE_SCALE - (x + wrap * TREE_TILE_SCALE)) * TREE_TILE_EXTENT
+				const camTileY = (cam.y * TREE_TILE_SCALE - y) * TREE_TILE_EXTENT
+				gl.uniform3f(uniform("u_camera_tile"), camTileX, camTileY, cam.altitudeMeters)
+
+				for (const batch of tile.batches) {
+					const activeCount = Math.min(batch.count, Math.max(1, Math.ceil(batch.count * state.density)))
+					const mesh = this.#meshes[batch.archetype]!
+					gl.uniform1f(uniform("u_total_instances"), batch.count)
+
+					if (state.lowWeight > MIN_DRAW_OPACITY) {
+						gl.uniform1f(uniform("u_detail_opacity"), state.lowWeight)
+						gl.uniform1i(uniform("u_detail_invert"), 0)
+						gl.bindVertexArray(batch.lowVAO)
+						gl.drawElementsInstanced(gl.TRIANGLES, mesh.low.indexCount, gl.UNSIGNED_SHORT, 0, activeCount)
+
+						if (!shadowPass) {
+							trianglesDrawn += activeCount * mesh.low.triangleCount
+						}
+					}
+
+					if (state.highWeight > MIN_DRAW_OPACITY) {
+						gl.uniform1f(uniform("u_detail_opacity"), state.highWeight)
+						gl.uniform1i(uniform("u_detail_invert"), 1)
+						gl.bindVertexArray(batch.highVAO)
+						gl.drawElementsInstanced(gl.TRIANGLES, mesh.high.indexCount, gl.UNSIGNED_SHORT, 0, activeCount)
+
+						if (!shadowPass) {
+							trianglesDrawn += activeCount * mesh.high.triangleCount
+						}
+					}
+
+					if (!shadowPass) {
+						treesDrawn += activeCount
+					}
 				}
-
-				if (state.highWeight > MIN_DRAW_OPACITY) {
-					gl.uniform1f(uniform("u_detail_opacity"), state.highWeight)
-					gl.uniform1i(uniform("u_detail_invert"), 1)
-					gl.bindVertexArray(batch.highVAO)
-					gl.drawElementsInstanced(gl.TRIANGLES, mesh.high.indexCount, gl.UNSIGNED_SHORT, 0, activeCount)
-					trianglesDrawn += activeCount * mesh.high.triangleCount
-				}
-
-				treesDrawn += activeCount
 			}
 		}
 

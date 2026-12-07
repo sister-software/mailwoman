@@ -127,7 +127,8 @@ export const LAYER_TOGGLE_GROUPS: readonly LayerToggleGroup[] = [
 			{
 				key: "street-detail",
 				label: "Street detail",
-				match: /^(?:crosswalks|bike-lanes|infrastructure-(?:areas|embankments|hedges|walls|kerbs|street-marks))$/,
+				match:
+					/^(?:crosswalks|bike-lanes|lane-dividers-(?:center|left|right)|infrastructure-(?:areas|embankments|hedges|walls|kerbs|street-marks))$/,
 			},
 			{
 				key: "utilities",
@@ -143,9 +144,10 @@ export const LAYER_TOGGLE_GROUPS: readonly LayerToggleGroup[] = [
 			{
 				key: "buildings",
 				label: "Buildings",
-				match: /^(?:buildings|buildings-extruded|basemap-buildings-outline|compact-buildings|city-models)$/,
+				match:
+					/^(?:buildings|buildings-extruded|basemap-buildings-outline|compact-buildings|vector-buildings|city-models)$/,
 			},
-			{ key: "trees", label: "Trees", match: /^tree-(?:trunks|crowns)$/ },
+			{ key: "trees", label: "Trees", match: /^(?:tree-(?:trunks|crowns)|instanced-trees)$/ },
 		],
 	},
 	{
