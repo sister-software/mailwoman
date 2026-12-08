@@ -1146,12 +1146,11 @@ pub fn analyze_commercial_areas(
 							.is_some_and(|pt| closed.contains(&pt).unwrap_or(false));
 						if inside
 							|| (closed.intersects(geos_o).unwrap_or(false)
-								&& po.area_m2 > 0.0
-								&& closed
-									.intersection(geos_o)
-									.ok()
-									.and_then(|inter| inter.area().ok())
-									.is_some_and(|a| a >= po.area_m2 * 0.35))
+								&& po.area_m2 > 0.0 && closed
+								.intersection(geos_o)
+								.ok()
+								.and_then(|inter| inter.area().ok())
+								.is_some_and(|a| a >= po.area_m2 * 0.35))
 						{
 							pocket_additions.push(other);
 						}
