@@ -34,7 +34,64 @@ export function tileUnitMeters(tileY: number, zoom: number, extent = 8192): numb
 	return (EARTH_CIRCUMFERENCE * Math.cos(latitude)) / scale / extent
 }
 
-const PAVEMENT_SYMBOL_LAYER_IDS = new Set(["roads_labels_major", "roads_labels_minor"])
+const PAVEMENT_SYMBOL_LAYER_IDS = new Set(["roads_labels_major", "roads_labels_minor", "roads_oneway", "roads_shields"])
+
+/**
+ * Projection transition threshold below which the map is treated as flat Mercator.
+ */
+const GLOBE_TRANSITION_EPSILON = 0.01
+
+/**
+ * Unit-sphere clearance margin behind the geometric horizon so tall buildings
+ * or trees right on the limb are not popped out prematurely.
+ */
+const GLOBE_HORIZON_MARGIN = -0.002
+
+function unitSphereFromMercator(mx: number, my: number): readonly [number, number, number] {
+	const lonRad = mx * Math.PI * 2 + Math.PI
+	const t = Math.exp(Math.PI - my * Math.PI * 2)
+	const t2 = t * t
+	const denom = t2 + 1
+	const sinLat = (t2 - 1) / denom
+	const cosLat = (2 * t) / denom
+
+	return [Math.sin(lonRad) * cosLat, sinLat, Math.cos(lonRad) * cosLat]
+}
+
+/**
+ * Returns `true` when all four corners and the center of tile `(x, y, zoom)` lie strictly behind
+ * MapLibre's globe horizon clipping plane, allowing custom 3D layers to skip far-side draw calls.
+ */
+export function isTileBehindGlobeHorizon(
+	x: number,
+	y: number,
+	zoom: number,
+	clippingPlane: readonly [number, number, number, number],
+	projectionTransition: number
+): boolean {
+	if (projectionTransition <= GLOBE_TRANSITION_EPSILON) return false
+
+	const scale = 2 ** zoom
+	const [px, py, pz, pw] = clippingPlane
+
+	const samples: ReadonlyArray<readonly [number, number]> = [
+		[x / scale, y / scale],
+		[(x + 1) / scale, y / scale],
+		[x / scale, (y + 1) / scale],
+		[(x + 1) / scale, (y + 1) / scale],
+		[(x + 0.5) / scale, (y + 0.5) / scale],
+	]
+
+	for (const [mx, my] of samples) {
+		const [sx, sy, sz] = unitSphereFromMercator(mx, my)
+
+		if (sx * px + sy * py + sz * pz + pw >= GLOBE_HORIZON_MARGIN) {
+			return false
+		}
+	}
+
+	return true
+}
 
 /**
  * Returns the first overlay symbol layer identifier in the active MapLibre style.

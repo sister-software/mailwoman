@@ -8,7 +8,20 @@
 
 import { GuideMapPalette } from "@mailwoman/cartographer/base/theme"
 
+import { mercatorWorld } from "../mercator-world.ts"
 import { hexRGB } from "../meshes.ts"
+
+/**
+ * Tile coordinate extent expected by MapLibre's 3D tile projection.
+ */
+export const BUILDING_TILE_EXTENT = 8192
+
+/**
+ * Interleaved float count per building vertex: tile x/y, altitude (m), normal (3), linear RGB (3).
+ */
+export const BUILDING_VERTEX_FLOATS = 9
+
+const MIN_WALL_SEGMENT_UNITS = 1e-4
 
 const BASE_BUILDING_RGB = hexRGB(GuideMapPalette.building)
 const DISTRICT_BUILDING_RGBS = GuideMapPalette.buildingDistricts.map(hexRGB)
@@ -233,7 +246,7 @@ function bridgeHole(coords: readonly number[], outer: number[], hole: number[]):
  * `coords` stores interleaved `[x0, y0, x1, y1, ...]` coordinates.
  * `holeStarts` lists the starting vertex index of each interior hole ring inside `coords`.
  */
-export function triangulatePolygon(coords: readonly number[], holeStarts: readonly number[] = []): number[] {
+function triangulatePolygon(coords: readonly number[], holeStarts: readonly number[] = []): number[] {
 	const totalVerts = Math.floor(coords.length / 2)
 
 	if (totalVerts < MIN_RING_VERTICES) return []
@@ -334,4 +347,140 @@ export function triangulatePolygon(coords: readonly number[], holeStarts: readon
 	}
 
 	return triangles
+}
+
+/**
+ * Geometry parameters for extruding one building polygon into interleaved vertex and index arrays.
+ */
+interface ExtrudedPolygonInput {
+	readonly rings: ReadonlyArray<ReadonlyArray<readonly number[]>>
+	readonly tx: number
+	readonly ty: number
+	readonly scale: number
+	readonly baseM: number
+	readonly topM: number
+	readonly wallRGB: readonly [number, number, number]
+	readonly roofRGB: readonly [number, number, number]
+}
+
+/**
+ * Appends extruded wall quads and ear-clipped roof triangles for one polygon (including courtyard holes).
+ */
+export function appendExtrudedPolygon(
+	mesh: { readonly vertices: number[]; readonly indices: number[] },
+	input: ExtrudedPolygonInput
+): void {
+	const { rings, tx, ty, scale, baseM, topM, wallRGB, roofRGB } = input
+	const coords: number[] = []
+	const holeStarts: number[] = []
+	const ringStarts: number[] = []
+	const ringLengths: number[] = []
+
+	for (let r = 0; r < rings.length; r++) {
+		const ring = rings[r]!
+
+		if (ring.length < MIN_RING_VERTICES) continue
+		const startVert = coords.length / 2
+
+		if (r > 0) {
+			holeStarts.push(startVert)
+		}
+
+		ringStarts.push(startVert)
+		const last = ring.at(-1)!
+		const first = ring[0]!
+
+		const count =
+			ring.length > MIN_RING_VERTICES && last[0] === first[0] && last[1] === first[1] ? ring.length - 1 : ring.length
+
+		for (let i = 0; i < count; i++) {
+			const pt = ring[i]!
+			const [mx, my] = mercatorWorld(pt[0]!, pt[1]!)
+			coords.push((mx * scale - tx) * BUILDING_TILE_EXTENT, (my * scale - ty) * BUILDING_TILE_EXTENT)
+		}
+
+		ringLengths.push(count)
+	}
+
+	if (!ringLengths.length || ringLengths[0]! < MIN_RING_VERTICES) return
+
+	const verts = mesh.vertices
+	const indices = mesh.indices
+
+	for (let r = 0; r < ringStarts.length; r++) {
+		const start = ringStarts[r]!
+		const len = ringLengths[r]!
+
+		for (let i = 0; i < len; i++) {
+			const j = (i + 1) % len
+			const x0 = coords[(start + i) * 2]!
+			const y0 = coords[(start + i) * 2 + 1]!
+			const x1 = coords[(start + j) * 2]!
+			const y1 = coords[(start + j) * 2 + 1]!
+			const dx = x1 - x0
+			const dy = y1 - y0
+			const segLen = Math.hypot(dx, dy)
+
+			if (segLen < MIN_WALL_SEGMENT_UNITS) continue
+			const nx = dy / segLen
+			const ny = -dx / segLen
+			const baseIdx = verts.length / BUILDING_VERTEX_FLOATS
+
+			verts.push(
+				x0,
+				y0,
+				baseM,
+				nx,
+				ny,
+				0,
+				wallRGB[0],
+				wallRGB[1],
+				wallRGB[2],
+				x1,
+				y1,
+				baseM,
+				nx,
+				ny,
+				0,
+				wallRGB[0],
+				wallRGB[1],
+				wallRGB[2],
+				x1,
+				y1,
+				topM,
+				nx,
+				ny,
+				0,
+				wallRGB[0],
+				wallRGB[1],
+				wallRGB[2],
+				x0,
+				y0,
+				topM,
+				nx,
+				ny,
+				0,
+				wallRGB[0],
+				wallRGB[1],
+				wallRGB[2]
+			)
+
+			indices.push(baseIdx, baseIdx + 1, baseIdx + 2, baseIdx, baseIdx + 2, baseIdx + 3)
+		}
+	}
+
+	const roofTris = triangulatePolygon(coords, holeStarts)
+
+	if (!roofTris.length) return
+
+	const roofBaseIdx = verts.length / BUILDING_VERTEX_FLOATS
+	const totalVerts = coords.length / 2
+
+	for (let v = 0; v < totalVerts; v++) {
+		verts.push(coords[v * 2]!, coords[v * 2 + 1]!, topM, 0, 0, 1, roofRGB[0], roofRGB[1], roofRGB[2])
+	}
+
+	for (const triIdx of roofTris) {
+		indices.push(roofBaseIdx + triIdx)
+	}
 }

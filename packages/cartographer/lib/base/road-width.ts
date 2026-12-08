@@ -150,6 +150,66 @@ export function roadBodyWidth(protomapsCurve: unknown, roadClass: RoadClass): Ex
 }
 
 /**
+ * Exact carriageway width in meters for any road feature across all road kinds.
+ *
+ * Uses OSM `width`, else `lanes * 3.25 m`, else each road kind's typical carriageway width.
+ */
+export function carriagewayMetersExpression(): ExpressionSpecification {
+	const classFallback: ExpressionSpecification = [
+		"match",
+		["get", "kind"],
+		"highway",
+		CLASS_WIDTH_METERS.highway,
+		"major_road",
+		CLASS_WIDTH_METERS.major,
+		"minor_road",
+		CLASS_WIDTH_METERS.minor,
+		CLASS_WIDTH_METERS.other,
+	]
+
+	return groundWidth(classFallback)
+}
+
+/**
+ * Converts a ground-meter width or offset expression into an exponential base-2
+ * pixel curve through `MAX_WIDTH_ZOOM` (z24) so street markings, sidewalks,
+ * and bike lanes stay locked to road carriageways at every street zoom.
+ */
+export function metersToPixelsCurve(
+	meters: number | ExpressionSpecification,
+	options?: {
+		readonly rampFromZoom?: number
+		readonly rampFromPixels?: number
+		readonly floorPixels?: number
+	}
+): ExpressionSpecification {
+	const zBase = 17
+	const px17 = Number(pixelsPerMeter(zBase).toPrecision(6))
+	const px24 = Number(pixelsPerMeter(MAX_WIDTH_ZOOM).toPrecision(6))
+
+	const scale = (px: number): number | ExpressionSpecification => {
+		const raw: number | ExpressionSpecification =
+			typeof meters === "number" ? Number((meters * px).toFixed(3)) : ["*", meters, px]
+
+		if (options?.floorPixels != null) {
+			return typeof raw === "number" ? Math.max(options.floorPixels, raw) : ["max", options.floorPixels, raw]
+		}
+
+		return raw
+	}
+
+	const stops: Array<number | ExpressionSpecification> = []
+
+	if (options?.rampFromZoom != null && options.rampFromPixels != null) {
+		stops.push(options.rampFromZoom, options.rampFromPixels)
+	}
+
+	stops.push(zBase, scale(px17), MAX_WIDTH_ZOOM, scale(px24))
+
+	return ["interpolate", ["exponential", 2], ["zoom"], ...stops] as ExpressionSpecification
+}
+
+/**
  * Replaces a road layer's body width with {@link roadBodyWidth}.
  *
  * A road fill sets the body as `line-width`.

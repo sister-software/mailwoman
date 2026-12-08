@@ -16,7 +16,7 @@
 import type { CustomLayerInterface, CustomRenderMethodInput, Map as MapLibreMap } from "maplibre-gl"
 
 import { IGN_DITHER_GLSL, zoomFadeOpacity } from "../dither.ts"
-import { cameraMercatorPosition, mercatorWorld } from "../mercator-world.ts"
+import { cameraMercatorPosition, isTileBehindGlobeHorizon, mercatorWorld } from "../mercator-world.ts"
 import {
 	decodeBuildingTile,
 	FacadeClass,
@@ -863,6 +863,16 @@ export class CompactBuildingsLayer implements CustomLayerInterface {
 			}
 
 			tile.lastDrawn = this.#frame
+
+			const projection = args.getProjectionData({
+				tileID: { wrap, canonical: { x, y, z: TILE_ZOOM } },
+				applyGlobeMatrix: true,
+			})
+
+			if (isTileBehindGlobeHorizon(x, y, TILE_ZOOM, projection.clippingPlane, projection.projectionTransition)) {
+				continue
+			}
+
 			const camTileX = (cam.x * tileScale - (x + wrap * tileScale)) * TILE_EXTENT
 			const camTileY = (cam.y * tileScale - y) * TILE_EXTENT
 
