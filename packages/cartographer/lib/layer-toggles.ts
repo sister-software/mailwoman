@@ -96,7 +96,7 @@ export const LAYER_TOGGLE_GROUPS: readonly LayerToggleGroup[] = [
 			{ key: "cities", label: "Cities & towns", match: /^places_locality$/ },
 			{ key: "neighborhoods", label: "Neighborhoods", match: /^places_subplace$/ },
 			{ key: "districts", label: "Districts & wards", match: /^districts_(?:boundary|label)$/ },
-			{ key: "pois", label: "Points of interest", match: /^pois$/ },
+			{ key: "pois", label: "Points of interest", match: /^pois(?:_street_furniture)?$/ },
 			{ key: "house-numbers", label: "House numbers", match: /^address_label$/ },
 			{ key: "road-names", label: "Road names & shields", match: /^roads_(?:labels_(?:minor|major)|shields)$/ },
 			{
@@ -128,7 +128,7 @@ export const LAYER_TOGGLE_GROUPS: readonly LayerToggleGroup[] = [
 				key: "street-detail",
 				label: "Street detail",
 				match:
-					/^(?:crosswalks|vector-crosswalks|bike-(?:greenways|lanes(?:-buffer|-painted)?)|lane-dividers-(?:center|left|right)|infrastructure-(?:areas|embankments|hedges|walls|kerbs|street-marks))$/,
+					/^(?:crosswalks|vector-crosswalks|bike-(?:greenways|lanes(?:-buffer|-painted)?(?:--[a-z]+)?)|lane-dividers-(?:center|left|right)|infrastructure-(?:areas|embankments|hedges|walls|kerbs|street-marks))$/,
 			},
 			{
 				key: "utilities",

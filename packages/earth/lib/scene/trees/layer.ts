@@ -17,7 +17,7 @@ import { MailwomanBaseTileSetID, MailwomanNatureTileSetID } from "@mailwoman/car
 import { TreeLayers } from "@mailwoman/cartographer/base/trees"
 import type { CustomLayerInterface, CustomRenderMethodInput, Map as MapLibreMap, MapSourceDataEvent } from "maplibre-gl"
 
-import { IGN_DITHER_GLSL, MIN_DRAW_OPACITY, TREE_MIN_ZOOM, treeRenderState } from "../dither.ts"
+import { IGN_DITHER_GLSL, MIN_DRAW_OPACITY, TREE_MIN_ZOOM, treeRenderState, zoomFadeOpacity } from "../dither.ts"
 import { cameraMercatorPosition, isTileBehindGlobeHorizon, mercatorWorld, tileUnitMeters } from "../mercator-world.ts"
 import {
 	buildTreeArchetypes,
@@ -72,6 +72,16 @@ interface InstancedTreesStats {
 	detailHighWeight: number
 }
 
+/**
+ * Camera pitch in degrees below which tree trunks collapse flat and canopies lower toward the ground.
+ */
+const TRUNK_COLLAPSE_MIN_PITCH = 8
+
+/**
+ * Camera pitch in degrees at which tree trunks reach full height underneath their canopies.
+ */
+const TRUNK_COLLAPSE_FULL_PITCH = 34
+
 const PROJECTION_UNIFORMS = [
 	"u_projection_matrix",
 	"u_projection_tile_mercator_coords",
@@ -91,6 +101,7 @@ const TREE_UNIFORMS = [
 	"u_shadow_pass",
 	"u_density",
 	"u_total_instances",
+	"u_trunk_scale",
 ] as const
 
 const TREE_ATTRIBUTES = ["a_position", "a_normal", "a_color", "a_inst_pos_scale", "a_inst_style"] as const
@@ -109,6 +120,7 @@ uniform vec3 u_palette[${TREE_FOLIAGE_PALETTE.length}];
 uniform float u_detail_opacity;
 uniform float u_density;
 uniform float u_total_instances;
+uniform float u_trunk_scale;
 
 out vec3 v_base_color;
 out vec3 v_normal;
@@ -138,12 +150,16 @@ void main() {
 
 	float crownM = a_inst_pos_scale.z;
 	float heightM = a_inst_pos_scale.w;
-	float altM = isShadow ? 0.08 : a_position.z * heightM;
-	// Slight deterministic trunk lean keeps dense groves from reading as rigid verticals.
+	bool isTrunk = !isShadow && a_color.a < 0.5;
+	// Collapse trunks to zero height and radius at flat pitch while lowering canopies intact toward the ground.
+	float trunkRadial = isTrunk ? smoothstep(0.0, 0.15, u_trunk_scale) : 1.0;
+	float canopyZ = max(0.04, a_position.z - 0.28 * (1.0 - u_trunk_scale));
+	float altM = isShadow ? 0.08 : (isTrunk ? a_position.z * heightM * u_trunk_scale : canopyZ * heightM);
+	// Slight deterministic trunk lean keeps dense groves from reading as rigid verticals when pitched.
 	vec2 leanDir = vec2(cos(yaw * 2.3), sin(yaw * 2.3));
 	vec2 worldOffsetM = isShadow
 		? rotatedXY * crownM
-		: rotatedXY * crownM + leanDir * (a_inst_style.w * altM);
+		: rotatedXY * (crownM * trunkRadial) + leanDir * (a_inst_style.w * altM * u_trunk_scale);
 	// Tile y increases southward while local tree y points north.
 	vec2 tilePos = a_inst_pos_scale.xy + vec2(worldOffsetM.x, -worldOffsetM.y) * u_units_per_meter;
 
@@ -820,8 +836,10 @@ export class InstancedTreesLayer implements CustomLayerInterface {
 		gl.disable(gl.CULL_FACE)
 
 		const uniform = (name: string) => program.uniforms.get(name) ?? null
+		const trunkScale = zoomFadeOpacity(this.#map.getPitch(), TRUNK_COLLAPSE_MIN_PITCH, TRUNK_COLLAPSE_FULL_PITCH)
 		gl.uniform3fv(uniform("u_palette"), PALETTE_UNIFORM_DATA)
 		gl.uniform1f(uniform("u_density"), state.density)
+		gl.uniform1f(uniform("u_trunk_scale"), trunkScale)
 
 		let treesDrawn = 0
 		let trianglesDrawn = 0

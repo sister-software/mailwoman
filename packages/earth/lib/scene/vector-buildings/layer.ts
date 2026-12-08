@@ -10,10 +10,7 @@
  *   while preserving district, commercial, and tagged facade/roof colors.
  */
 
-import { BUILDING_MODELED_STATE } from "@mailwoman/cartographer/base/buildings"
 import { MailwomanBaseTileSetID, MailwomanBuildingsTileSetID } from "@mailwoman/cartographer/base/theme"
-import landmarkList from "@mailwoman/structures/data/landmarks.json" with { type: "json" }
-import { type Landmark, landmarkCovering } from "@mailwoman/structures/landmarks"
 import type {
 	CustomLayerInterface,
 	CustomRenderMethodInput,
@@ -25,18 +22,14 @@ import type {
 import { MIN_DRAW_OPACITY, zoomFadeOpacity } from "../dither.ts"
 import { cameraMercatorPosition, isTileBehindGlobeHorizon, mercatorWorld, tileUnitMeters } from "../mercator-world.ts"
 import {
-	type BlockColorCandidate,
 	type BuildingOcclusionPrism,
+	firstSightlineBuildingCutoff,
 	isLabelOccludedByBuildings,
-	resolveBlockBuildingColors,
+	pitchAccordionFactor,
 } from "./occlusion.ts"
 import { type BuildingProgram, linkBuildingProgram } from "./shader.ts"
-import {
-	appendExtrudedPolygon,
-	BUILDING_TILE_EXTENT,
-	BUILDING_VERTEX_FLOATS,
-	resolveBuildingColors,
-} from "./triangulate.ts"
+import { buildingTileKey, buildMissingBuildingTileMeshes, type StagedTileMesh } from "./stage.ts"
+import { BUILDING_TILE_EXTENT, BUILDING_VERTEX_FLOATS } from "./triangulate.ts"
 
 /**
  * The layer's id in the MapLibre style.
@@ -64,25 +57,9 @@ const BUILDING_FADE_END_ZOOM = 12.4
 const MIN_TILE_ZOOM = 12
 
 /**
- * Maximum vector tile zoom emitted by the basemap and Overture building archives.
+ * Maximum vector tile zoom bucketed by the layer, matching MapLibre's overscaled tile grid at street zoom.
  */
-const MAX_TILE_ZOOM = 15
-
-/**
- * Default height in meters for a building without a `height` tag.
- */
-const DEFAULT_BUILDING_HEIGHT = 10
-
-/**
- * Minimum extruded building thickness in meters.
- * Thinner extrusions collapse to zero-height slivers.
- */
-const MIN_EXTRUDED_HEIGHT_METERS = 0.05
-
-/**
- * Minimum vertex count required for a closed polygon ring.
- */
-const MIN_RING_VERTICES = 3
+const MAX_TILE_ZOOM = 18
 
 /**
  * GPU memory budget for resident vector-building tile meshes before off-screen tiles evict LRU.
@@ -112,6 +89,11 @@ const SIGHTLINE_DITHER_MIN_ZOOM = 17.5
 const SIGHTLINE_DITHER_FULL_ZOOM = 18.2
 
 /**
+ * Minimum sightline weight required to run the first-occluder ray test.
+ */
+const MIN_SIGHTLINE_WEIGHT = 0.01
+
+/**
  * Target elevation in meters above ground for the camera-to-focus sightline ray.
  */
 const SIGHTLINE_TARGET_ALTITUDE_METERS = 6
@@ -124,14 +106,12 @@ const SYMBOL_OCCLUSION_MIN_PITCH = 10
 /**
  * Symbol layer identifiers whose features read `feature-state.occluded` for 3D building occlusion.
  */
-const OCCLUDABLE_SYMBOL_LAYERS = ["pois", "address_label"] as const
+const OCCLUDABLE_SYMBOL_LAYERS = ["pois", "pois_street_furniture", "address_label"] as const
 
 /**
  * Default vertical field of view in radians before the first WebGL frame supplies `args.fov`.
  */
 const DEFAULT_FOV_RADIANS = (36.87 * Math.PI) / 180
-
-const LANDMARKS = landmarkList as Landmark[]
 
 interface VectorBuildingsStats {
 	tilesResident: number
@@ -160,32 +140,8 @@ interface ResidentBuildingTile {
 	lastDrawn: number
 }
 
-interface PendingTileBuilding {
-	readonly rings: ReadonlyArray<ReadonlyArray<readonly number[]>>
-	readonly tx: number
-	readonly ty: number
-	readonly scale: number
-	readonly baseM: number
-	readonly topM: number
-	readonly candidate: BlockColorCandidate
-	readonly prism: BuildingOcclusionPrism
-}
-
-interface StagedTileMesh {
-	seen: Set<string>
-	pending: PendingTileBuilding[]
-	vertices: number[]
-	indices: number[]
-	prisms: BuildingOcclusionPrism[]
-	buildingCount: number
-}
-
 function activeTileZoomFor(zoom: number): number {
 	return Math.min(MAX_TILE_ZOOM, Math.max(MIN_TILE_ZOOM, Math.floor(zoom)))
-}
-
-function tileKey(x: number, y: number, zoom: number): number {
-	return x * 2 ** zoom + y
 }
 
 /**
@@ -460,7 +416,7 @@ export class VectorBuildingsLayer implements CustomLayerInterface {
 		const prisms: BuildingOcclusionPrism[] = []
 
 		for (const [x, y] of visible) {
-			const tile = this.#tiles.get(tileKey(x, y, drawZoom))
+			const tile = this.#tiles.get(buildingTileKey(x, y, drawZoom))
 
 			if (tile) {
 				for (const prism of tile.prisms) {
@@ -476,6 +432,7 @@ export class VectorBuildingsLayer implements CustomLayerInterface {
 		}
 
 		const cam = cameraMercatorPosition(map, this.#lastFov)
+		const pitchExpand = pitchAccordionFactor(map.getPitch())
 		const features = map.queryRenderedFeatures({ layers: activeLayers })
 
 		const nextOccluded = new Map<
@@ -492,7 +449,7 @@ export class VectorBuildingsLayer implements CustomLayerInterface {
 			if (lon == null || lat == null) continue
 			const [fx, fy] = mercatorWorld(lon, lat)
 
-			if (isLabelOccludedByBuildings(cam.x, cam.y, cam.altitudeMeters, fx, fy, prisms)) {
+			if (isLabelOccludedByBuildings(cam.x, cam.y, cam.altitudeMeters, fx, fy, prisms, pitchExpand)) {
 				const stateKey = `${feature.source}:${feature.sourceLayer}:${String(feature.id)}`
 				nextOccluded.set(stateKey, { source: feature.source, sourceLayer: feature.sourceLayer, id: feature.id })
 			}
@@ -541,7 +498,7 @@ export class VectorBuildingsLayer implements CustomLayerInterface {
 		const missing = new Map<number, [number, number]>()
 
 		for (const [x, y] of visible) {
-			const key = tileKey(x, y, tileZoom)
+			const key = buildingTileKey(x, y, tileZoom)
 
 			if (!this.#tiles.has(key) && !this.#empty.has(key)) {
 				missing.set(key, [x, y])
@@ -550,144 +507,13 @@ export class VectorBuildingsLayer implements CustomLayerInterface {
 
 		if (!missing.size) return
 
-		const scale = 2 ** tileZoom
-		const features = map.querySourceFeatures(sourceID, { sourceLayer: "buildings" })
-		const staged = new Map<number, StagedTileMesh>()
-
-		for (const feature of features) {
-			const geom = feature.geometry
-
-			if (geom.type !== "Polygon" && geom.type !== "MultiPolygon") continue
-
-			if (feature.id != null) {
-				const state = map.getFeatureState({ source: sourceID, sourceLayer: "buildings", id: feature.id }) as Record<
-					string,
-					unknown
-				>
-
-				if (state[BUILDING_MODELED_STATE]) continue
-			}
-
-			const props = feature.properties
-			const baseRaw = Number(props["min_height"])
-			const baseM = Number.isFinite(baseRaw) && baseRaw > 0 ? baseRaw : 0
-			const heightRaw = Number(props["height"])
-			const topM = Number.isFinite(heightRaw) && heightRaw > 0 ? heightRaw : baseM + DEFAULT_BUILDING_HEIGHT
-
-			if (topM <= baseM + MIN_EXTRUDED_HEIGHT_METERS) continue
-
-			const polygons: ReadonlyArray<ReadonlyArray<ReadonlyArray<readonly number[]>>> =
-				geom.type === "Polygon" ? [geom.coordinates] : geom.coordinates
-
-			const { wall, roof } = resolveBuildingColors(props)
-			const facadeRaw = typeof props["facade_color"] === "string" ? props["facade_color"].trim() : ""
-			const roofRaw = typeof props["roof_color"] === "string" ? props["roof_color"].trim() : ""
-			const hasExplicitColor = facadeRaw.startsWith("#") || roofRaw.startsWith("#")
-			const commercialRaw = Number(props["commercial_tint"])
-			const commercialTint = Number.isInteger(commercialRaw) && commercialRaw >= 0 ? commercialRaw : null
-			const districtRaw = Number(props["district"])
-			const districtTint = Number.isInteger(districtRaw) && districtRaw >= 0 ? districtRaw : null
-
-			for (const poly of polygons) {
-				const outer = poly[0]
-
-				if (!outer || outer.length < MIN_RING_VERTICES) continue
-				let sumLon = 0
-				let sumLat = 0
-				const n = outer.length > 1 ? outer.length - 1 : outer.length
-
-				for (let i = 0; i < n; i++) {
-					sumLon += outer[i]![0]!
-					sumLat += outer[i]![1]!
-				}
-
-				const cLon = sumLon / n
-				const cLat = sumLat / n
-
-				if (landmarkCovering(LANDMARKS, cLon, cLat)) continue
-
-				const [mx, my] = mercatorWorld(cLon, cLat)
-				const tx = Math.floor(mx * scale)
-				const ty = Math.floor(my * scale)
-				const key = tileKey(tx, ty, tileZoom)
-
-				if (!missing.has(key)) continue
-
-				let bucket = staged.get(key)
-
-				if (!bucket) {
-					bucket = { seen: new Set<string>(), pending: [], vertices: [], indices: [], prisms: [], buildingCount: 0 }
-					staged.set(key, bucket)
-				}
-
-				const dedup = `${String(feature.id ?? "")}:${Math.round(cLon * 1e6)}:${Math.round(cLat * 1e6)}:${Math.round(baseM * 10)}:${Math.round(topM * 10)}`
-
-				if (bucket.seen.has(dedup)) continue
-				bucket.seen.add(dedup)
-
-				const ringMercator = new Float64Array(n * 2)
-				let minMX = Infinity
-				let minMY = Infinity
-				let maxMX = -Infinity
-				let maxMY = -Infinity
-				let minTX = Infinity
-				let minTY = Infinity
-				let maxTX = -Infinity
-				let maxTY = -Infinity
-
-				for (let i = 0; i < n; i++) {
-					const [pmx, pmy] = mercatorWorld(outer[i]![0]!, outer[i]![1]!)
-					ringMercator[i * 2] = pmx
-					ringMercator[i * 2 + 1] = pmy
-					minMX = Math.min(minMX, pmx)
-					minMY = Math.min(minMY, pmy)
-					maxMX = Math.max(maxMX, pmx)
-					maxMY = Math.max(maxMY, pmy)
-					const ptx = (pmx * scale - tx) * BUILDING_TILE_EXTENT
-					const pty = (pmy * scale - ty) * BUILDING_TILE_EXTENT
-					minTX = Math.min(minTX, ptx)
-					minTY = Math.min(minTY, pty)
-					maxTX = Math.max(maxTX, ptx)
-					maxTY = Math.max(maxTY, pty)
-				}
-
-				bucket.pending.push({
-					rings: poly,
-					tx,
-					ty,
-					scale,
-					baseM,
-					topM,
-					candidate: {
-						minX: minTX,
-						minY: minTY,
-						maxX: maxTX,
-						maxY: maxTY,
-						hasExplicitColor,
-						commercialTint,
-						districtTint,
-						wall,
-						roof,
-					},
-					prism: {
-						minX: minMX,
-						minY: minMY,
-						maxX: maxMX,
-						maxY: maxMY,
-						baseM,
-						topM,
-						ring: ringMercator,
-					},
-				})
-			}
-		}
-
+		const stagedMeshes = buildMissingBuildingTileMeshes(map, sourceID, tileZoom, missing)
 		let uploaded = false
 
 		for (const [key, [x, y]] of missing) {
-			const bucket = staged.get(key)
+			const staged = stagedMeshes.get(key)
 
-			if (!bucket || !bucket.pending.length) {
+			if (!staged) {
 				if (settled && map.areTilesLoaded()) {
 					this.#empty.add(key)
 				}
@@ -695,35 +521,7 @@ export class VectorBuildingsLayer implements CustomLayerInterface {
 				continue
 			}
 
-			const unitMeters = tileUnitMeters(y, tileZoom, BUILDING_TILE_EXTENT)
-
-			const resolvedColors = resolveBlockBuildingColors(
-				bucket.pending.map((item) => item.candidate),
-				unitMeters
-			)
-
-			for (let i = 0; i < bucket.pending.length; i++) {
-				const item = bucket.pending[i]!
-				const colors = resolvedColors[i]!
-
-				bucket.buildingCount++
-				bucket.prisms.push(item.prism)
-
-				appendExtrudedPolygon(bucket, {
-					rings: item.rings,
-					tx: item.tx,
-					ty: item.ty,
-					scale: item.scale,
-					baseM: item.baseM,
-					topM: item.topM,
-					wallRGB: colors.wall,
-					roofRGB: colors.roof,
-				})
-			}
-
-			if (!bucket.indices.length) continue
-
-			this.#uploadTile(gl, key, x, y, tileZoom, bucket)
+			this.#uploadTile(gl, key, x, y, tileZoom, staged)
 			uploaded = true
 		}
 
@@ -849,7 +647,7 @@ export class VectorBuildingsLayer implements CustomLayerInterface {
 		let hasMissing = false
 
 		for (const [x, y] of visible) {
-			const key = tileKey(x, y, drawZoom)
+			const key = buildingTileKey(x, y, drawZoom)
 
 			if (!this.#tiles.has(key) && !this.#empty.has(key)) {
 				hasMissing = true
@@ -867,9 +665,39 @@ export class VectorBuildingsLayer implements CustomLayerInterface {
 		const center = this.#map.getCenter()
 		const [targetMX, targetMY] = mercatorWorld(center.lng, center.lat)
 
+		const pitch = this.#map.getPitch()
+		const pitchExpand = pitchAccordionFactor(pitch)
+
 		const sightlineWeight =
-			zoomFadeOpacity(this.#map.getPitch(), SIGHTLINE_DITHER_MIN_PITCH, SIGHTLINE_DITHER_FULL_PITCH) *
+			zoomFadeOpacity(pitch, SIGHTLINE_DITHER_MIN_PITCH, SIGHTLINE_DITHER_FULL_PITCH) *
 			zoomFadeOpacity(zoom, SIGHTLINE_DITHER_MIN_ZOOM, SIGHTLINE_DITHER_FULL_ZOOM)
+
+		let sightlineMaxT = 0
+
+		if (sightlineWeight > MIN_SIGHTLINE_WEIGHT) {
+			const visiblePrisms: BuildingOcclusionPrism[] = []
+
+			for (const [x, y] of visible) {
+				const tile = this.#tiles.get(buildingTileKey(x, y, drawZoom))
+
+				if (tile) {
+					for (const prism of tile.prisms) {
+						visiblePrisms.push(prism)
+					}
+				}
+			}
+
+			sightlineMaxT = firstSightlineBuildingCutoff(
+				cam.x,
+				cam.y,
+				cam.altitudeMeters,
+				targetMX,
+				targetMY,
+				SIGHTLINE_TARGET_ALTITUDE_METERS,
+				visiblePrisms,
+				pitchExpand
+			)
+		}
 
 		const scale = 2 ** drawZoom
 
@@ -877,19 +705,23 @@ export class VectorBuildingsLayer implements CustomLayerInterface {
 		gl.enable(gl.DEPTH_TEST)
 		gl.depthFunc(gl.LEQUAL)
 		gl.depthMask(true)
-		gl.disable(gl.CULL_FACE)
+		gl.enable(gl.CULL_FACE)
+		gl.cullFace(gl.BACK)
+		gl.frontFace(gl.CCW)
 		gl.disable(gl.BLEND)
 
 		const uniform = (name: string) => program.uniforms.get(name) ?? null
 		gl.uniform1f(uniform("u_height_scale"), heightScale)
+		gl.uniform1f(uniform("u_pitch_expand"), pitchExpand)
 		gl.uniform1f(uniform("u_opacity"), opacity)
 		gl.uniform1f(uniform("u_sightline_weight"), sightlineWeight)
+		gl.uniform1f(uniform("u_sightline_max_t"), sightlineMaxT)
 
 		let trianglesDrawn = 0
 		let culledHorizon = 0
 
 		for (const [x, y, wrap] of visible) {
-			const tile = this.#tiles.get(tileKey(x, y, drawZoom))
+			const tile = this.#tiles.get(buildingTileKey(x, y, drawZoom))
 
 			if (!tile) continue
 

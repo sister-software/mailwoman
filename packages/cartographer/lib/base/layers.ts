@@ -8,7 +8,7 @@ import { buildingColor, BuildingLayers } from "#base/buildings"
 import { DistrictBoundaryLayer, DistrictLabelLayer } from "#base/districts"
 import { InfrastructureLayers } from "#base/infrastructure"
 import { LandUnderlayLayers, OceanCoastLayers, OceanIsobathLabelLayers, OceanLayers } from "#base/ocean"
-import { metersToPixelsCurve, withGroundWidth } from "#base/road-width"
+import { expandGroundWidthLayers, legacyFilterToExpression, metersToPixelsCurve } from "#base/road-width"
 import { HillshadeTileSetID } from "#base/terrain"
 import {
 	GuideMapPalette,
@@ -141,7 +141,7 @@ const majorRoadEdge = (edge: unknown): ExpressionSpecification => [
 
 /**
  * Ground-meter sidewalk apron width (2.2 m) scaling at exact base-2 lockstep through
- * z24 alongside `roadBodyWidth`'s `line-gap-width`.
+ * z24 alongside `expandGroundWidthLayers`'s `line-gap-width`.
  */
 const sidewalkApronWidth: ExpressionSpecification = metersToPixelsCurve(2.2, {
 	rampFromZoom: ASPHALT_START_ZOOM,
@@ -297,103 +297,106 @@ function toGuideMapLayers(source: LayerSpecification): LayerSpecification[] {
 	// Protomaps defaults to miter joins.
 	// They draw road corners and bends as sharp points.
 	// A road's body width follows its ground width at street zoom.
-	const layer: typeof source = source.id.startsWith("roads_")
-		? withGroundWidth({ ...source, layout: { ...source.layout, "line-join": "round", "line-cap": "round" } })
-		: source
+	if (source.id.startsWith("roads_")) {
+		const rounded = {
+			...source,
+			layout: { ...source.layout, "line-join": "round" as const, "line-cap": "round" as const },
+		}
 
-	if (MAJOR_ROAD_LAYER_IDS.has(layer.id)) {
-		return [{ ...layer, paint: { ...layer.paint, "line-color": majorRoadColor } }]
-	}
+		if (MAJOR_ROAD_LAYER_IDS.has(source.id)) {
+			return expandGroundWidthLayers({ ...rounded, paint: { ...rounded.paint, "line-color": majorRoadColor } })
+		}
 
-	if (HIGHWAY_ROAD_LAYER_IDS.has(layer.id)) {
-		return [{ ...layer, paint: { ...layer.paint, "line-color": highwayRoadColor } }]
-	}
+		if (HIGHWAY_ROAD_LAYER_IDS.has(source.id)) {
+			return expandGroundWidthLayers({ ...rounded, paint: { ...rounded.paint, "line-color": highwayRoadColor } })
+		}
 
-	if (LINK_ROAD_LAYER_IDS.has(layer.id)) {
-		return [{ ...layer, paint: { ...layer.paint, "line-color": majorRoadColor } }]
-	}
+		if (LINK_ROAD_LAYER_IDS.has(source.id)) {
+			return expandGroundWidthLayers({ ...rounded, paint: { ...rounded.paint, "line-color": majorRoadColor } })
+		}
 
-	if (MINOR_ROAD_LAYER_IDS.has(layer.id)) {
-		return [{ ...layer, paint: { ...layer.paint, "line-color": minorRoadColor } }]
-	}
+		if (MINOR_ROAD_LAYER_IDS.has(source.id)) {
+			return expandGroundWidthLayers({ ...rounded, paint: { ...rounded.paint, "line-color": minorRoadColor } })
+		}
 
-	if (layer.id === "roads_minor_service") {
-		return [{ ...layer, paint: { ...layer.paint, "line-color": serviceRoadColor } }]
-	}
+		if (source.id === "roads_minor_service") {
+			return expandGroundWidthLayers({ ...rounded, paint: { ...rounded.paint, "line-color": serviceRoadColor } })
+		}
 
-	if (MAJOR_CASING_LAYER_IDS.has(layer.id)) {
-		return [
-			{
-				...layer,
+		if (MAJOR_CASING_LAYER_IDS.has(source.id)) {
+			return expandGroundWidthLayers({
+				...rounded,
 				paint: {
-					...layer.paint,
-					"line-color": majorRoadEdge(layer.paint?.["line-color"]),
+					...rounded.paint,
+					"line-color": majorRoadEdge(rounded.paint?.["line-color"]),
 					"line-width": sidewalkApronWidth,
 				},
-			},
-		]
-	}
+			})
+		}
 
-	if (MINOR_SIDEWALK_CASING_IDS.has(layer.id)) {
-		return [
-			{
-				...layer,
+		if (MINOR_SIDEWALK_CASING_IDS.has(source.id)) {
+			return expandGroundWidthLayers({
+				...rounded,
 				paint: {
-					...layer.paint,
+					...rounded.paint,
 					"line-color": GuideMapPalette.asphaltSidewalk,
 					"line-width": sidewalkApronWidth,
 					"line-opacity": ["interpolate", ["linear"], ["zoom"], ASPHALT_START_ZOOM, 0, ASPHALT_END_ZOOM, 1],
 				},
-			},
-		]
-	}
+			})
+		}
 
-	if (PATH_LAYER_IDS.has(layer.id)) {
-		return [{ ...layer, paint: { ...layer.paint, "line-opacity": pathOpacity } }]
-	}
+		if (PATH_LAYER_IDS.has(source.id)) {
+			return expandGroundWidthLayers({ ...rounded, paint: { ...rounded.paint, "line-opacity": pathOpacity } })
+		}
 
-	if (HIDDEN_CASING_LAYER_IDS.has(layer.id)) {
-		return [{ ...layer, layout: { ...layer.layout, visibility: "none" } }]
-	}
+		if (HIDDEN_CASING_LAYER_IDS.has(source.id)) {
+			return [{ ...rounded, layout: { ...rounded.layout, visibility: "none" } }]
+		}
 
-	if (layer.id === "roads_rail") {
-		// A Japanese railway is a dark line hatched with white dashes.
-		// Track in a tunnel is a thin red dashed line at reduced opacity, drawn over the streets above it.
-		const surface: ExpressionSpecification = ["all", ["==", ["get", "kind"], "rail"], ["!", ["has", "is_tunnel"]]]
-		const tunnel: ExpressionSpecification = ["all", ["==", ["get", "kind"], "rail"], ["has", "is_tunnel"]]
+		if (source.id === "roads_rail") {
+			// A Japanese railway is a dark line hatched with white dashes.
+			// Track in a tunnel is a thin red dashed line at reduced opacity, drawn over the streets above it.
+			const surface: ExpressionSpecification = ["all", ["==", ["get", "kind"], "rail"], ["!", ["has", "is_tunnel"]]]
+			const tunnel: ExpressionSpecification = ["all", ["==", ["get", "kind"], "rail"], ["has", "is_tunnel"]]
 
-		return [
-			{
-				...layer,
-				filter: surface,
-				paint: { "line-color": GuideMapPalette.railway, "line-width": railWidth },
-			},
-			{
-				...layer,
-				id: "roads_rail_hatch",
-				minzoom: 11,
-				maxzoom: RAIL_HATCH_MAXZOOM,
-				filter: surface,
-				paint: {
-					"line-color": "#ffffff",
-					"line-width": ["interpolate", ["linear"], ["zoom"], 11, 1, 14, 1.6],
-					"line-dasharray": [3, 3],
+			return [
+				{
+					...rounded,
+					filter: surface,
+					paint: { "line-color": GuideMapPalette.railway, "line-width": railWidth },
 				},
-			},
-			{
-				...layer,
-				id: "roads_rail_tunnel",
-				minzoom: 12,
-				filter: tunnel,
-				paint: {
-					"line-color": GuideMapPalette.subway,
-					"line-opacity": 0.6,
-					"line-width": ["interpolate", ["linear"], ["zoom"], 12, 1, 18, 2],
-					"line-dasharray": [4, 3],
+				{
+					...rounded,
+					id: "roads_rail_hatch",
+					minzoom: 11,
+					maxzoom: RAIL_HATCH_MAXZOOM,
+					filter: surface,
+					paint: {
+						"line-color": "#ffffff",
+						"line-width": ["interpolate", ["linear"], ["zoom"], 11, 1, 14, 1.6],
+						"line-dasharray": [3, 3],
+					},
 				},
-			},
-		]
+				{
+					...rounded,
+					id: "roads_rail_tunnel",
+					minzoom: 12,
+					filter: tunnel,
+					paint: {
+						"line-color": GuideMapPalette.subway,
+						"line-opacity": 0.6,
+						"line-width": ["interpolate", ["linear"], ["zoom"], 12, 1, 18, 2],
+						"line-dasharray": [4, 3],
+					},
+				},
+			]
+		}
+
+		return expandGroundWidthLayers(rounded)
 	}
+
+	const layer = source
 
 	if (layer.id === "boundaries") {
 		// A municipal boundary is a translucent red band under a dark dash-dot line.
@@ -436,29 +439,75 @@ const SYMBOL_OCCLUSION_OPACITY: ExpressionSpecification = [
 	1,
 ]
 
-function toGuideMapLabel(layer: LayerSpecification): LayerSpecification {
+/**
+ * Micro street-furniture POI kinds deferred to very high street zoom (`z19.5+`) so benches
+ * and bins do not crowd plaza and park views or displace venue labels.
+ */
+const MICRO_STREET_FURNITURE_KINDS = [
+	"bench",
+	"waste_basket",
+	"recycling",
+	"bicycle_parking",
+	"drinking_water",
+	"bollard",
+	"post_box",
+	"vending_machine",
+]
+
+const STREET_FURNITURE_MIN_ZOOM = 19.5
+
+function toGuideMapLabels(layer: LayerSpecification): LayerSpecification[] {
 	if (layer.id === "pois" && layer.type === "symbol") {
 		// The feature's kind selects the POI icon.
 		// The sprite has no icon for kinds such as `townhall`.
 		// Those kinds take the sprite's generic marker instead of an empty icon and a console warning.
-		return {
-			...layer,
-			layout: {
-				...layer.layout,
-				"icon-image": [
-					"coalesce",
-					["image", ["match", ["get", "kind"], "station", "train_station", ["get", "kind"]]],
-					["image", "townspot"],
-				],
+		const iconImage: ExpressionSpecification = [
+			"coalesce",
+			["image", ["match", ["get", "kind"], "station", "train_station", ["get", "kind"]]],
+			["image", "townspot"],
+		]
+
+		const isMicroFurniture: ExpressionSpecification = ["in", ["get", "kind"], ["literal", MICRO_STREET_FURNITURE_KINDS]]
+
+		const baseFilter = layer.filter ? [legacyFilterToExpression(layer.filter)] : []
+
+		return [
+			{
+				...layer,
+				filter: ["all", ...baseFilter, ["!", isMicroFurniture]],
+				layout: {
+					...layer.layout,
+					"icon-image": iconImage,
+				},
+				paint: {
+					...layer.paint,
+					"icon-opacity": SYMBOL_OCCLUSION_OPACITY,
+					"text-opacity": SYMBOL_OCCLUSION_OPACITY,
+				},
 			},
-			paint: {
-				...layer.paint,
-				"icon-opacity": SYMBOL_OCCLUSION_OPACITY,
-				"text-opacity": SYMBOL_OCCLUSION_OPACITY,
+			{
+				...layer,
+				id: "pois_street_furniture",
+				minzoom: STREET_FURNITURE_MIN_ZOOM,
+				filter: ["all", ...baseFilter, isMicroFurniture],
+				layout: {
+					...layer.layout,
+					"icon-image": iconImage,
+					"icon-size": 0.78,
+				},
+				paint: {
+					...layer.paint,
+					"icon-opacity": SYMBOL_OCCLUSION_OPACITY,
+					"text-opacity": SYMBOL_OCCLUSION_OPACITY,
+				},
 			},
-		}
+		]
 	}
 
+	return [toGuideMapLabel(layer)]
+}
+
+function toGuideMapLabel(layer: LayerSpecification): LayerSpecification {
 	if (layer.id === "water_label_ocean" && layer.type === "symbol") {
 		// Ocean and sea names sit directly over the bathymetry fills, where blue-on-blue loses contrast.
 		// Light ink with a deep-ocean halo stays legible across shelf and abyssal water
@@ -736,10 +785,10 @@ export const BaseLayers: LayerSpecification[] = [
 	},
 	...InfrastructureLayers,
 	OneWayArrowLayer,
-	...pavementLabelLayers.map(toGuideMapLabel),
+	...pavementLabelLayers.flatMap(toGuideMapLabels),
 	...BuildingLayers,
 	...TreeLayers,
 	...OceanIsobathLabelLayers,
 	DistrictLabelLayer,
-	...overlayLabelLayers.map(toGuideMapLabel),
+	...overlayLabelLayers.flatMap(toGuideMapLabels),
 ]

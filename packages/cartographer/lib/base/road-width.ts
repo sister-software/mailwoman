@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
 import { stringifyJSON } from "@mailwoman/core/values/json"
-import type { ExpressionSpecification, LayerSpecification } from "maplibre-gl"
+import type { ExpressionSpecification, FilterSpecification, LayerSpecification } from "maplibre-gl"
 
 /**
  * Carriageway width per OSM lane, in meters.
@@ -76,6 +76,48 @@ const CLASS_WIDTH_METERS = {
 
 type RoadClass = keyof typeof CLASS_WIDTH_METERS
 
+interface RoadWidthBucket {
+	readonly suffix: string
+	readonly meters: number
+	readonly minMeters?: number
+	readonly maxMeters?: number
+}
+
+/**
+ * Discrete carriageway width buckets per road class.
+ *
+ * Filter-level width buckets let every road fill and casing use a pure camera-zoom
+ * `line-width` and `line-gap-width` expression (MapLibre's `ConstantBinder`).
+ * Composite zoom-and-property width expressions clamp per tile to `[tile.overscaledZ, tile.overscaledZ + 1]`,
+ * which makes roads expand and contract across tiles at pitched street-level angles.
+ */
+const ROAD_WIDTH_BUCKETS: Record<RoadClass, readonly RoadWidthBucket[]> = {
+	highway: [
+		{ suffix: "--narrow", meters: 8, maxMeters: 9.5 },
+		{ suffix: "", meters: 11, minMeters: 9.5, maxMeters: 13.5 },
+		{ suffix: "--wide", meters: 16, minMeters: 13.5 },
+	],
+	major: [
+		{ suffix: "--narrow", meters: 8, maxMeters: 9 },
+		{ suffix: "", meters: 10, minMeters: 9, maxMeters: 11.5 },
+		{ suffix: "--wide", meters: 13, minMeters: 11.5, maxMeters: 15.5 },
+		{ suffix: "--boulevard", meters: 18, minMeters: 15.5 },
+	],
+	link: [{ suffix: "", meters: 6.5 }],
+	minor: [
+		{ suffix: "", meters: 6, maxMeters: 7.5 },
+		{ suffix: "--wide", meters: 9.5, minMeters: 7.5 },
+	],
+	other: [
+		{ suffix: "--path", meters: 2.5, maxMeters: 3.25 },
+		{ suffix: "", meters: 4, minMeters: 3.25 },
+	],
+	runway: [{ suffix: "", meters: 45 }],
+	taxiway: [{ suffix: "", meters: 23 }],
+}
+
+const SERVICE_WIDTH_BUCKETS: readonly RoadWidthBucket[] = [{ suffix: "", meters: 4 }]
+
 /**
  * The road class a Protomaps road layer draws, from its layer id, or `null`
  * for a layer drawn at a fixed scale.
@@ -121,15 +163,13 @@ function evaluateCurve(curve: unknown, zoom: number): number {
 }
 
 /**
- * A road body width that's the wider of the Protomaps curve and the road's ground width at every zoom.
+ * Camera-only road body width curve for a fixed ground-meter width, keeping the wider
+ * of the Protomaps curve and the ground width at every integer zoom stop.
  *
- * At low zoom the Protomaps curve keeps a road visible.
- * At street zoom the ground width takes over, so a road keeps its footprint as the map scales.
- *
- * The curve interpolates exponentially with base 2 between integer zoom stops.
- * The map doubles in scale per zoom, so base 2 gives the exact ground width between stops.
+ * Because every stop output is a literal number, MapLibre evaluates the width once
+ * per frame at the exact camera zoom across all overscaled tiles.
  */
-export function roadBodyWidth(protomapsCurve: unknown, roadClass: RoadClass): ExpressionSpecification {
+function roadBodyWidthForMeters(protomapsCurve: unknown, meters: number): ExpressionSpecification {
 	const stops = (protomapsCurve as number[]).slice(3)
 	const firstZoom = stops[0]!
 	const zooms = new Set<number>(stops.filter((_, index) => index % 2 === 0))
@@ -138,12 +178,12 @@ export function roadBodyWidth(protomapsCurve: unknown, roadClass: RoadClass): Ex
 		zooms.add(zoom)
 	}
 
-	const meters = groundWidth(CLASS_WIDTH_METERS[roadClass])
-	const output: Array<number | ExpressionSpecification> = []
+	const output: number[] = []
 
 	for (const zoom of [...zooms].toSorted((a, b) => a - b)) {
 		const protomaps = Number(evaluateCurve(protomapsCurve, zoom).toFixed(3))
-		output.push(zoom, ["max", protomaps, ["*", meters, Number(pixelsPerMeter(zoom).toPrecision(6))]])
+		const groundPx = Number((meters * pixelsPerMeter(zoom)).toFixed(3))
+		output.push(zoom, Math.max(protomaps, groundPx))
 	}
 
 	return ["interpolate", ["exponential", 2], ["zoom"], ...output] as ExpressionSpecification
@@ -171,7 +211,7 @@ export function carriagewayMetersExpression(): ExpressionSpecification {
 }
 
 /**
- * Converts a ground-meter width or offset expression into an exponential base-2
+ * Converts a ground-meter width or offset value into an exponential base-2
  * pixel curve through `MAX_WIDTH_ZOOM` (z24) so street markings, sidewalks,
  * and bike lanes stay locked to road carriageways at every street zoom.
  */
@@ -210,24 +250,121 @@ export function metersToPixelsCurve(
 }
 
 /**
- * Replaces a road layer's body width with {@link roadBodyWidth}.
+ * Converts a legacy MapLibre filter (such as Protomaps' `["!has", "is_bridge"]`
+ * or `["==", "kind", "major_road"]`) into expression syntax so it can be combined
+ * with expression clauses inside `["all", ...]`.
+ */
+export function legacyFilterToExpression(filter: FilterSpecification): ExpressionSpecification {
+	if (!Array.isArray(filter) || !filter.length) return filter as ExpressionSpecification
+
+	const [op, ...args] = filter as [string, ...unknown[]]
+
+	if (op === "all" || op === "any") {
+		return [
+			op,
+			...args.map((child) => legacyFilterToExpression(child as FilterSpecification)),
+		] as ExpressionSpecification
+	}
+
+	if (op === "none") {
+		return [
+			"!",
+			["any", ...args.map((child) => legacyFilterToExpression(child as FilterSpecification))],
+		] as ExpressionSpecification
+	}
+
+	if (op === "has") {
+		return ["has", args[0]] as ExpressionSpecification
+	}
+
+	if (op === "!has") {
+		return ["!", ["has", args[0]]] as ExpressionSpecification
+	}
+
+	const key = args[0]
+
+	if (typeof key === "string") {
+		const getKey: ExpressionSpecification = key === "$type" ? ["geometry-type"] : ["get", key]
+
+		if (op === "==" || op === "!=" || op === "<" || op === "<=" || op === ">" || op === ">=") {
+			return [op, getKey, args[1]] as ExpressionSpecification
+		}
+
+		if (op === "in") {
+			return ["in", getKey, ["literal", args.slice(1)]] as ExpressionSpecification
+		}
+
+		if (op === "!in") {
+			return ["!", ["in", getKey, ["literal", args.slice(1)]]] as ExpressionSpecification
+		}
+	}
+
+	return filter as ExpressionSpecification
+}
+
+function combineBucketFilter(
+	existingFilter: FilterSpecification | undefined,
+	metersExpr: ExpressionSpecification,
+	bucket: RoadWidthBucket
+): FilterSpecification | undefined {
+	const clauses: ExpressionSpecification[] = []
+
+	if (existingFilter) {
+		clauses.push(legacyFilterToExpression(existingFilter))
+	}
+
+	if (bucket.minMeters != null) {
+		clauses.push([">=", metersExpr, bucket.minMeters])
+	}
+
+	if (bucket.maxMeters != null) {
+		clauses.push(["<", metersExpr, bucket.maxMeters])
+	}
+
+	if (!clauses.length) return undefined
+
+	if (clauses.length === 1) return clauses[0] as FilterSpecification
+
+	return ["all", ...clauses] as FilterSpecification
+}
+
+/**
+ * Expands a road line layer into camera-only ground-width bucket layers.
  *
  * A road fill sets the body as `line-width`.
  * A casing sets it as `line-gap-width` and keeps its own `line-width` as the outline.
+ *
+ * Each bucket filters by carriageway width so every paint property stays free of data
+ * expressions and MapLibre evaluates exact zoom scaling across all pitched tiles.
  */
-export function withGroundWidth<T extends LayerSpecification>(layer: T): T {
+export function expandGroundWidthLayers<T extends LayerSpecification>(layer: T): T[] {
 	const roadClass = roadClassOf(layer.id)
 
-	if (!roadClass || layer.type !== "line" || !layer.paint) return layer
+	if (!roadClass || layer.type !== "line" || !layer.paint) return [layer]
 
-	const paint = { ...layer.paint }
-	const gap = paint["line-gap-width"]
+	const buckets =
+		roadClass === "minor" && layer.id.includes("_service") ? SERVICE_WIDTH_BUCKETS : ROAD_WIDTH_BUCKETS[roadClass]
 
-	if (gap != null) {
-		paint["line-gap-width"] = roadBodyWidth(gap, roadClass)
-	} else if (paint["line-width"] != null) {
-		paint["line-width"] = roadBodyWidth(paint["line-width"], roadClass)
-	}
+	const metersExpr = groundWidth(CLASS_WIDTH_METERS[roadClass])
+	const gap = layer.paint["line-gap-width"]
+	const width = layer.paint["line-width"]
 
-	return { ...layer, paint }
+	return buckets.map((bucket) => {
+		const paint = { ...layer.paint }
+
+		if (gap != null) {
+			paint["line-gap-width"] = roadBodyWidthForMeters(gap, bucket.meters)
+		} else if (width != null) {
+			paint["line-width"] = roadBodyWidthForMeters(width, bucket.meters)
+		}
+
+		const filter = combineBucketFilter(layer.filter, metersExpr, bucket)
+
+		return {
+			...layer,
+			id: `${layer.id}${bucket.suffix}`,
+			...(filter ? { filter } : {}),
+			paint,
+		}
+	})
 }

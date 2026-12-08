@@ -180,6 +180,18 @@ function linkCrosswalkProgram(gl: WebGL2RenderingContext, vertexPrelude: string,
 	}
 }
 
+function polylineLengthDeg(line: ReadonlyArray<readonly number[]>): number {
+	let len = 0
+
+	for (let i = 1; i < line.length; i++) {
+		const a = line[i - 1]!
+		const b = line[i]!
+		len += Math.hypot(b[0]! - a[0]!, b[1]! - a[1]!)
+	}
+
+	return len
+}
+
 function canonicalSegmentKey(first: readonly number[], last: readonly number[]): string {
 	const a = `${Math.round(first[0]! * DEDUPE_COORD_SCALE)},${Math.round(first[1]! * DEDUPE_COORD_SCALE)}`
 	const b = `${Math.round(last[0]! * DEDUPE_COORD_SCALE)},${Math.round(last[1]! * DEDUPE_COORD_SCALE)}`
@@ -362,6 +374,7 @@ export class CrosswalksLayer implements CustomLayerInterface {
 		if (event.sourceId !== MailwomanBaseTileSetID) return
 
 		if (event.isSourceLoaded) {
+			this.#empty.clear()
 			this.#scheduleSync(false)
 		}
 	}
@@ -419,6 +432,17 @@ export class CrosswalksLayer implements CustomLayerInterface {
 
 		const staged = new Map<number, StagedCrosswalkTile>()
 
+		// A crossing near a z15 tile boundary can appear in two tiles: full in one
+		// and clipped at the tile buffer in the neighbor.
+		// Keep only the longest copy per feature id so clipped stubs never duplicate bars
+		// or shift their centered offsets.
+		const bestByID = new Map<
+			string,
+			{ readonly lines: ReadonlyArray<ReadonlyArray<readonly number[]>>; readonly length: number }
+		>()
+
+		const anonymousLines: Array<ReadonlyArray<readonly number[]>> = []
+
 		for (const feature of features) {
 			if (feature.properties["is_tunnel"]) continue
 
@@ -429,46 +453,73 @@ export class CrosswalksLayer implements CustomLayerInterface {
 			const lines: ReadonlyArray<ReadonlyArray<readonly number[]>> =
 				geom.type === "LineString" ? [geom.coordinates] : geom.coordinates
 
-			for (const line of lines) {
-				if (line.length < 2) continue
+			if (feature.id != null) {
+				const fid = String(feature.id)
+				let totalLen = 0
 
-				const first = line[0]!
-				const last = line.at(-1)!
-				const midLon = (first[0]! + last[0]!) * 0.5
-				const midLat = (first[1]! + last[1]!) * 0.5
-				const [mx, my] = mercatorWorld(midLon, midLat)
-				const tx = Math.floor(mx * scale)
-				const ty = Math.floor(my * scale)
-				const key = tileKey(tx, ty)
-
-				if (!missing.has(key)) continue
-
-				let bucket = staged.get(key)
-
-				if (!bucket) {
-					bucket = { seen: new Set<string>(), vertices: [], indices: [], crossingCount: 0, barCount: 0 }
-					staged.set(key, bucket)
+				for (const line of lines) {
+					totalLen += polylineLengthDeg(line)
 				}
 
-				const segKey = canonicalSegmentKey(first, last)
+				const prev = bestByID.get(fid)
 
-				if (bucket.seen.has(segKey)) continue
-				bucket.seen.add(segKey)
-
-				const tilePoints: Array<readonly [number, number]> = []
-
-				for (const coord of line) {
-					const [pmx, pmy] = mercatorWorld(coord[0]!, coord[1]!)
-					tilePoints.push([(pmx * scale - tx) * CROSSWALK_TILE_EXTENT, (pmy * scale - ty) * CROSSWALK_TILE_EXTENT])
+				if (!prev || totalLen > prev.length) {
+					bestByID.set(fid, { lines, length: totalLen })
 				}
-
-				const unitMeters = tileUnitMeters(ty, CROSSWALK_TILE_ZOOM, CROSSWALK_TILE_EXTENT)
-				const emitted = appendCrosswalkBars(tilePoints, unitMeters, bucket.vertices, bucket.indices)
-
-				if (emitted > 0) {
-					bucket.crossingCount++
-					bucket.barCount += emitted
+			} else {
+				for (const line of lines) {
+					anonymousLines.push(line)
 				}
+			}
+		}
+
+		const allLines: Array<ReadonlyArray<readonly number[]>> = [...anonymousLines]
+
+		for (const entry of bestByID.values()) {
+			for (const line of entry.lines) {
+				allLines.push(line)
+			}
+		}
+
+		for (const line of allLines) {
+			if (line.length < 2) continue
+
+			const first = line[0]!
+			const last = line.at(-1)!
+			const midLon = (first[0]! + last[0]!) * 0.5
+			const midLat = (first[1]! + last[1]!) * 0.5
+			const [mx, my] = mercatorWorld(midLon, midLat)
+			const tx = Math.floor(mx * scale)
+			const ty = Math.floor(my * scale)
+			const key = tileKey(tx, ty)
+
+			if (!missing.has(key)) continue
+
+			let bucket = staged.get(key)
+
+			if (!bucket) {
+				bucket = { seen: new Set<string>(), vertices: [], indices: [], crossingCount: 0, barCount: 0 }
+				staged.set(key, bucket)
+			}
+
+			const segKey = canonicalSegmentKey(first, last)
+
+			if (bucket.seen.has(segKey)) continue
+			bucket.seen.add(segKey)
+
+			const tilePoints: Array<readonly [number, number]> = []
+
+			for (const coord of line) {
+				const [pmx, pmy] = mercatorWorld(coord[0]!, coord[1]!)
+				tilePoints.push([(pmx * scale - tx) * CROSSWALK_TILE_EXTENT, (pmy * scale - ty) * CROSSWALK_TILE_EXTENT])
+			}
+
+			const unitMeters = tileUnitMeters(ty, CROSSWALK_TILE_ZOOM, CROSSWALK_TILE_EXTENT)
+			const emitted = appendCrosswalkBars(tilePoints, unitMeters, bucket.vertices, bucket.indices)
+
+			if (emitted > 0) {
+				bucket.crossingCount++
+				bucket.barCount += emitted
 			}
 		}
 
@@ -478,7 +529,7 @@ export class CrosswalksLayer implements CustomLayerInterface {
 			const bucket = staged.get(key)
 
 			if (!bucket || !bucket.indices.length) {
-				if (settled && map.isSourceLoaded(MailwomanBaseTileSetID)) {
+				if (settled && map.areTilesLoaded() && features.length) {
 					this.#empty.add(key)
 				}
 
@@ -572,6 +623,10 @@ export class CrosswalksLayer implements CustomLayerInterface {
 		this.stats.trianglesDrawn = 0
 
 		if (zoom < CROSSWALK_MIN_ZOOM || opacity <= MIN_DRAW_OPACITY) return
+
+		if (!this.#styleMuted && this.#map.isStyleLoaded()) {
+			this.#muteStyleCrosswalks(this.#map)
+		}
 
 		this.#frame++
 		const hadProgram = this.#program !== null
