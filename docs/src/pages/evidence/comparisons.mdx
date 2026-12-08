@@ -7,7 +7,7 @@ import "./evidence-tables.css"
 
 # Compare Mailwoman with other geocoders
 
-The feature table compares query handling, data terms, and deployment. The measured tables report the December 2026 full-planet seven-suite benchmark (`v12.4.0`, 3,484 hintless queries) across five full-planet geocoder configurations with zero partial-footprint exclusions.
+The feature table compares query handling, data terms, and deployment. The measured tables report the December 2026 full-planet seven-suite benchmark (`v12.4.0`, 3,484 hintless queries) across five full-planet geocoder configurations with zero partial-footprint exclusions, including [per-country breakdowns across all 108 tested countries](#per-country-breakdowns).
 
 ## Choose by operating requirement
 
@@ -122,6 +122,205 @@ Mailwoman and Photon ran locally on the lab host (`mailwoman-12.4.0` QPS measure
 - **Rooftop precision on rural French addresses (`open-truth-297`, `≤ 100 m`):** Full-planet Pelias leads `open-truth-297` at `≤ 100 m` by `1.3 pp` (`92.9%` vs `91.6%` `+OSM`), driven by France (`97.8%` vs `64.4%` at `≤ 100 m`). Permissive Mailwoman omits German OSM rooftops (`0.0%` at `≤ 100 m` on Germany vs `98.0%` with `+OSM`).
 - **Photon's lead on OSM-node `geocoder-tester`:** Suite 3 truth coordinates come largely from OpenStreetMap nodes, giving Photon an `80.4%` vs `66.0%` (`+OSM`) / `59.8%` (permissive) / `58.0%` (`pelias-planet`) lead at `≤ 1 km` across all 500 rows.
 - **Planet Nominatim's `≤ 1 km` lead on `multilingual-scripts`:** On Suite 5 (`n=314`), `mailwoman-12.4.0-plus-osm` leads at `≤ 25 km` (`98.4%` vs `91.7%` Nominatim, `81.5%` Pelias, `60.5%` Photon), while Nominatim leads at `≤ 1 km` (`46.5%` vs `34.4%` `+OSM`) because OSM downtown place nodes sit closer to GeoNames city centroids than municipal polygon centroids.
+
+## Per-country breakdowns
+
+Every table with 10 or more rows below supports instant text filtering (by country name, ISO code, or continent) and numeric column sorting. All five engines are scored over 100% of each suite with zero partial-footprint exclusions.
+
+### Suite 1 by country: `open-truth-297` (11 countries, 297 rooftops)
+
+<div className="evidence-table evidence-table--wide" role="region" aria-label="Suite 1 per-country breakdown" tabIndex="0">
+
+| Country       | Code | `n` | `mw-12.4.0-permissive` (`≤ 1 km` / `≤ 100 m`) | `mw-12.4.0-plus-osm` (`≤ 1 km` / `≤ 100 m`) | `pelias-planet` (`≤ 1 km` / `≤ 100 m`) | `photon-1.3.0` (`≤ 1 km` / `≤ 100 m`) | `nominatim-osmf-planet` (`≤ 1 km` / `≤ 100 m`) |
+| ------------- | ---- | --: | --------------------------------------------: | ------------------------------------------: | -------------------------------------: | ------------------------------------: | ---------------------------------------------: |
+| Australia     | `AU` |  56 |                                 98.2% / 91.1% |                               98.2% / 91.1% |                          94.6% / 92.9% |                         83.9% / 53.6% |                                  91.1% / 57.1% |
+| Austria       | `AT` |   8 |                               100.0% / 100.0% |                             100.0% / 100.0% |                         100.0% / 87.5% |                        100.0% / 87.5% |                                 100.0% / 87.5% |
+| Belgium       | `BE` |   7 |                                 85.7% / 85.7% |                              100.0% / 85.7% |                          85.7% / 57.1% |                       100.0% / 100.0% |                                 100.0% / 85.7% |
+| Czechia       | `CZ` |   8 |                               100.0% / 100.0% |                             100.0% / 100.0% |                          87.5% / 75.0% |                       100.0% / 100.0% |                                100.0% / 100.0% |
+| Denmark       | `DK` |   7 |                               100.0% / 100.0% |                             100.0% / 100.0% |                          71.4% / 71.4% |                       100.0% / 100.0% |                                  85.7% / 85.7% |
+| France        | `FR` |  45 |                                 86.7% / 64.4% |                               86.7% / 64.4% |                         100.0% / 97.8% |                         55.6% / 37.8% |                                  53.3% / 42.2% |
+| Germany       | `DE` |  49 |                                  30.6% / 0.0% |                               98.0% / 98.0% |                          89.8% / 89.8% |                         98.0% / 95.9% |                                  73.5% / 73.5% |
+| Netherlands   | `NL` |   7 |                               100.0% / 100.0% |                             100.0% / 100.0% |                        100.0% / 100.0% |                       100.0% / 100.0% |                                100.0% / 100.0% |
+| New Zealand   | `NZ` |  57 |                               100.0% / 100.0% |                             100.0% / 100.0% |                          98.2% / 98.2% |                       100.0% / 100.0% |                                100.0% / 100.0% |
+| Switzerland   | `CH` |   8 |                               100.0% / 100.0% |                             100.0% / 100.0% |                        100.0% / 100.0% |                         87.5% / 75.0% |                                 100.0% / 87.5% |
+| United States | `US` |  45 |                                100.0% / 95.6% |                              100.0% / 95.6% |                          97.8% / 95.6% |                         75.6% / 42.2% |                                  71.1% / 62.2% |
+
+</div>
+
+### Suite 2 by country: `perturbation-ablation` (12 countries, 1,734 paired queries)
+
+<div className="evidence-table evidence-table--wide" role="region" aria-label="Suite 2 per-country breakdown" tabIndex="0">
+
+| Country        | Code | `n` | `mw-12.4.0-permissive` (`≤ 1 km` / `≤ 100 m`) | `mw-12.4.0-plus-osm` (`≤ 1 km` / `≤ 100 m`) | `pelias-planet` (`≤ 1 km` / `≤ 100 m`) | `photon-1.3.0` (`≤ 1 km` / `≤ 100 m`) |
+| -------------- | ---- | --: | --------------------------------------------: | ------------------------------------------: | -------------------------------------: | ------------------------------------: |
+| Australia      | `AU` |  70 |                                 92.9% / 75.7% |                               92.9% / 74.3% |                          81.4% / 67.1% |                         50.0% / 30.0% |
+| Austria        | `AT` |  18 |                                 94.4% / 88.9% |                               94.4% / 88.9% |                          94.4% / 55.6% |                         66.7% / 61.1% |
+| Belgium        | `BE` |  18 |                                100.0% / 94.4% |                              100.0% / 94.4% |                          66.7% / 33.3% |                         83.3% / 72.2% |
+| Czechia        | `CZ` | 180 |                                 59.4% / 38.9% |                               67.8% / 38.9% |                          22.8% / 12.2% |                         71.1% / 62.2% |
+| Denmark        | `DK` |  24 |                                 91.7% / 83.3% |                               91.7% / 87.5% |                          66.7% / 58.3% |                         75.0% / 66.7% |
+| France         | `FR` | 354 |                                 90.7% / 75.7% |                               94.1% / 79.1% |                          97.7% / 91.0% |                         68.4% / 49.7% |
+| Germany        | `DE` |  71 |                                  22.5% / 0.0% |                               98.6% / 91.5% |                          88.7% / 77.5% |                         74.6% / 70.4% |
+| Netherlands    | `NL` |  24 |                               100.0% / 100.0% |                             100.0% / 100.0% |                         100.0% / 95.8% |                         75.0% / 75.0% |
+| New Zealand    | `NZ` | 286 |                                 96.2% / 85.0% |                               96.5% / 85.3% |                          91.6% / 81.5% |                         64.7% / 53.8% |
+| Switzerland    | `CH` |  23 |                                100.0% / 82.6% |                              100.0% / 82.6% |                          95.7% / 78.3% |                         52.2% / 52.2% |
+| United Kingdom | `GB` |  66 |                                 84.8% / 68.2% |                              100.0% / 97.0% |                          90.9% / 86.4% |                         83.3% / 78.8% |
+| United States  | `US` | 600 |                                 96.8% / 85.2% |                               97.0% / 85.2% |                          90.3% / 82.7% |                         49.0% / 26.2% |
+
+</div>
+
+### Suite 5 by script stratum: `multilingual-scripts` (35 countries, 314 queries)
+
+<div className="evidence-table evidence-table--wide" role="region" aria-label="Suite 5 script stratum breakdown" tabIndex="0">
+
+| Script stratum              | `n` | `mw-12.4.0-permissive` (`≤ 25 km` / `≤ 5 km`) | `mw-12.4.0-plus-osm` (`≤ 25 km` / `≤ 5 km`) | `pelias-planet` (`≤ 25 km` / `≤ 5 km`) | `photon-1.3.0` (`≤ 25 km` / `≤ 5 km`) | `nominatim-osmf-planet` (`≤ 25 km` / `≤ 5 km`) |
+| --------------------------- | --: | --------------------------------------------: | ------------------------------------------: | -------------------------------------: | ------------------------------------: | ---------------------------------------------: |
+| Arabic and Hebrew           |  42 |                                 95.2% / 78.6% |                               95.2% / 78.6% |                          61.9% / 40.5% |                         64.3% / 57.1% |                                  85.7% / 73.8% |
+| Cross-script exonyms        |  74 |                                100.0% / 83.8% |                              100.0% / 83.8% |                          89.2% / 78.4% |                         12.2% / 10.8% |                                 100.0% / 95.9% |
+| Cyrillic                    |  45 |                                 93.3% / 80.0% |                               95.6% / 82.2% |                          62.2% / 46.7% |                         57.8% / 51.1% |                                  86.7% / 75.6% |
+| Devanagari, Thai, and Greek |  36 |                                 97.2% / 72.2% |                              100.0% / 75.0% |                          94.4% / 66.7% |                         72.2% / 61.1% |                                  91.7% / 91.7% |
+| Japanese (Kanji and Kana)   |  27 |                                100.0% / 85.2% |                              100.0% / 85.2% |                          81.5% / 66.7% |                         85.2% / 77.8% |                                  88.9% / 85.2% |
+| Japanese (Romaji)           |  21 |                                100.0% / 85.7% |                              100.0% / 85.7% |                          90.5% / 76.2% |                         85.7% / 71.4% |                                  90.5% / 76.2% |
+| Korean (Hangul)             |  20 |                                100.0% / 85.0% |                              100.0% / 85.0% |                          85.0% / 65.0% |                         95.0% / 65.0% |                                  90.0% / 65.0% |
+| Korean (Romanized)          |  17 |                                100.0% / 76.5% |                              100.0% / 82.4% |                          94.1% / 76.5% |                         88.2% / 76.5% |                                 100.0% / 88.2% |
+| Chinese (Hanzi)             |  32 |                                 96.9% / 81.3% |                               96.9% / 81.3% |                          87.5% / 65.6% |                         84.4% / 71.9% |                                  87.5% / 78.1% |
+
+</div>
+
+### Suite 6 by continent: `worldwide-coverage` (108 countries, 429 queries)
+
+Mailwoman leads every inhabited continent at `≤ 25 km`, hitting `100%` of tested rows on `99/108` countries with `+OSM` and `98/108` countries in permissive mode, compared with `79/108` for planet Nominatim `5.3.0`, `71/108` for full-planet Photon `1.3.0`, and `59/108` for full-planet Pelias.
+
+<div className="evidence-table evidence-table--wide" role="region" aria-label="Suite 6 per-continent breakdown" tabIndex="0">
+
+| Continent     | Countries | `n` | `mw-12.4.0-permissive` (`≤ 25 km` / `≤ 5 km`) | `mw-12.4.0-plus-osm` (`≤ 25 km` / `≤ 5 km`) | `pelias-planet` (`≤ 25 km` / `≤ 5 km`) | `photon-1.3.0` (`≤ 25 km` / `≤ 5 km`) | `nominatim-osmf-planet` (`≤ 25 km` / `≤ 5 km`) |
+| ------------- | --------: | --: | --------------------------------------------: | ------------------------------------------: | -------------------------------------: | ------------------------------------: | ---------------------------------------------: |
+| Africa        |        22 |  88 |                                 97.7% / 86.4% |                               97.7% / 86.4% |                          92.0% / 78.4% |                         90.9% / 84.1% |                                  93.2% / 87.5% |
+| Asia          |        26 | 104 |                                 97.1% / 82.7% |                               98.1% / 83.7% |                          80.8% / 63.5% |                         84.6% / 68.3% |                                  90.4% / 78.8% |
+| Europe        |        26 | 104 |                                 99.0% / 92.3% |                               99.0% / 92.3% |                          88.5% / 79.8% |                         96.2% / 91.3% |                                  96.2% / 92.3% |
+| North America |        14 |  56 |                                 98.2% / 89.3% |                               98.2% / 89.3% |                          91.1% / 83.9% |                         91.1% / 85.7% |                                  89.3% / 83.9% |
+| South America |        12 |  48 |                                 97.9% / 91.7% |                               97.9% / 91.7% |                          81.3% / 75.0% |                         83.3% / 72.9% |                                  95.8% / 85.4% |
+| Oceania       |         8 |  29 |                                 93.1% / 79.3% |                               93.1% / 79.3% |                          82.8% / 69.0% |                         86.2% / 72.4% |                                  89.7% / 82.8% |
+
+</div>
+
+### Suite 6 by country: all 108 countries (`≤ 25 km`, hits / `n`)
+
+Filter by country name, ISO code, or continent, or click any column header to sort. Each cell reports the percentage and exact count of queries resolved within `25 km`.
+
+<div className="evidence-table evidence-table--wide" role="region" aria-label="Suite 6 all 108 countries breakdown" tabIndex="0">
+
+| Country              | Code | Continent     | `n` | `mw-12.4.0-permissive` | `mw-12.4.0-plus-osm` | `pelias-planet` | `photon-1.3.0` | `nominatim-osmf-planet` |
+| -------------------- | ---- | ------------- | --: | ---------------------: | -------------------: | --------------: | -------------: | ----------------------: |
+| Algeria              | `DZ` | Africa        |   4 |             100% (4/4) |           100% (4/4) |      100% (4/4) |     100% (4/4) |              100% (4/4) |
+| Angola               | `AO` | Africa        |   4 |              75% (3/4) |            75% (3/4) |       50% (2/4) |     100% (4/4) |              100% (4/4) |
+| Argentina            | `AR` | South America |   4 |             100% (4/4) |           100% (4/4) |       50% (2/4) |      75% (3/4) |               75% (3/4) |
+| Australia            | `AU` | Oceania       |   4 |             100% (4/4) |           100% (4/4) |       75% (3/4) |     100% (4/4) |              100% (4/4) |
+| Austria              | `AT` | Europe        |   4 |             100% (4/4) |           100% (4/4) |      100% (4/4) |     100% (4/4) |              100% (4/4) |
+| Bahamas              | `BS` | North America |   4 |             100% (4/4) |           100% (4/4) |      100% (4/4) |     100% (4/4) |              100% (4/4) |
+| Bangladesh           | `BD` | Asia          |   4 |              75% (3/4) |            75% (3/4) |      100% (4/4) |      75% (3/4) |               75% (3/4) |
+| Belgium              | `BE` | Europe        |   4 |             100% (4/4) |           100% (4/4) |      100% (4/4) |     100% (4/4) |              100% (4/4) |
+| Bolivia              | `BO` | South America |   4 |             100% (4/4) |           100% (4/4) |       50% (2/4) |     100% (4/4) |              100% (4/4) |
+| Botswana             | `BW` | Africa        |   4 |             100% (4/4) |           100% (4/4) |      100% (4/4) |     100% (4/4) |              100% (4/4) |
+| Brazil               | `BR` | South America |   4 |              75% (3/4) |            75% (3/4) |      100% (4/4) |      75% (3/4) |               75% (3/4) |
+| Bulgaria             | `BG` | Europe        |   4 |             100% (4/4) |           100% (4/4) |      100% (4/4) |     100% (4/4) |              100% (4/4) |
+| Cambodia             | `KH` | Asia          |   4 |             100% (4/4) |           100% (4/4) |      100% (4/4) |      75% (3/4) |              100% (4/4) |
+| Cameroon             | `CM` | Africa        |   4 |             100% (4/4) |           100% (4/4) |      100% (4/4) |     100% (4/4) |              100% (4/4) |
+| Canada               | `CA` | North America |   4 |             100% (4/4) |           100% (4/4) |       75% (3/4) |     100% (4/4) |              100% (4/4) |
+| Chile                | `CL` | South America |   4 |             100% (4/4) |           100% (4/4) |      100% (4/4) |      75% (3/4) |              100% (4/4) |
+| China                | `CN` | Asia          |   4 |             100% (4/4) |           100% (4/4) |       75% (3/4) |      75% (3/4) |               75% (3/4) |
+| Colombia             | `CO` | South America |   4 |             100% (4/4) |           100% (4/4) |      100% (4/4) |      50% (2/4) |              100% (4/4) |
+| Costa Rica           | `CR` | North America |   4 |             100% (4/4) |           100% (4/4) |       50% (2/4) |      75% (3/4) |               75% (3/4) |
+| Côte d’Ivoire        | `CI` | Africa        |   4 |              75% (3/4) |            75% (3/4) |       75% (3/4) |      25% (1/4) |              100% (4/4) |
+| Croatia              | `HR` | Europe        |   4 |             100% (4/4) |           100% (4/4) |      100% (4/4) |     100% (4/4) |              100% (4/4) |
+| Cuba                 | `CU` | North America |   4 |             100% (4/4) |           100% (4/4) |      100% (4/4) |      75% (3/4) |               50% (2/4) |
+| Czechia              | `CZ` | Europe        |   4 |             100% (4/4) |           100% (4/4) |       75% (3/4) |     100% (4/4) |              100% (4/4) |
+| Denmark              | `DK` | Europe        |   4 |             100% (4/4) |           100% (4/4) |       75% (3/4) |      75% (3/4) |              100% (4/4) |
+| Dominican Republic   | `DO` | North America |   4 |             100% (4/4) |           100% (4/4) |      100% (4/4) |     100% (4/4) |              100% (4/4) |
+| Ecuador              | `EC` | South America |   4 |             100% (4/4) |           100% (4/4) |       75% (3/4) |     100% (4/4) |              100% (4/4) |
+| Egypt                | `EG` | Africa        |   4 |             100% (4/4) |           100% (4/4) |      100% (4/4) |     100% (4/4) |               75% (3/4) |
+| El Salvador          | `SV` | North America |   4 |             100% (4/4) |           100% (4/4) |      100% (4/4) |     100% (4/4) |              100% (4/4) |
+| Ethiopia             | `ET` | Africa        |   4 |             100% (4/4) |           100% (4/4) |      100% (4/4) |     100% (4/4) |              100% (4/4) |
+| Fiji                 | `FJ` | Oceania       |   4 |             100% (4/4) |           100% (4/4) |       75% (3/4) |     100% (4/4) |              100% (4/4) |
+| Finland              | `FI` | Europe        |   4 |             100% (4/4) |           100% (4/4) |      100% (4/4) |     100% (4/4) |              100% (4/4) |
+| France               | `FR` | Europe        |   4 |             100% (4/4) |           100% (4/4) |       75% (3/4) |     100% (4/4) |              100% (4/4) |
+| Germany              | `DE` | Europe        |   4 |             100% (4/4) |           100% (4/4) |       75% (3/4) |     100% (4/4) |              100% (4/4) |
+| Ghana                | `GH` | Africa        |   4 |             100% (4/4) |           100% (4/4) |      100% (4/4) |      75% (3/4) |               75% (3/4) |
+| Greece               | `GR` | Europe        |   4 |             100% (4/4) |           100% (4/4) |       75% (3/4) |      75% (3/4) |               75% (3/4) |
+| Guatemala            | `GT` | North America |   4 |             100% (4/4) |           100% (4/4) |      100% (4/4) |     100% (4/4) |              100% (4/4) |
+| Guyana               | `GY` | South America |   4 |             100% (4/4) |           100% (4/4) |       75% (3/4) |     100% (4/4) |              100% (4/4) |
+| Honduras             | `HN` | North America |   4 |             100% (4/4) |           100% (4/4) |      100% (4/4) |     100% (4/4) |              100% (4/4) |
+| Hungary              | `HU` | Europe        |   4 |             100% (4/4) |           100% (4/4) |      100% (4/4) |     100% (4/4) |              100% (4/4) |
+| India                | `IN` | Asia          |   4 |             100% (4/4) |           100% (4/4) |       50% (2/4) |     100% (4/4) |              100% (4/4) |
+| Indonesia            | `ID` | Asia          |   4 |             100% (4/4) |           100% (4/4) |      100% (4/4) |     100% (4/4) |               75% (3/4) |
+| Ireland              | `IE` | Europe        |   4 |              75% (3/4) |            75% (3/4) |       50% (2/4) |     100% (4/4) |               75% (3/4) |
+| Israel               | `IL` | Asia          |   4 |             100% (4/4) |           100% (4/4) |       75% (3/4) |      75% (3/4) |              100% (4/4) |
+| Italy                | `IT` | Europe        |   4 |             100% (4/4) |           100% (4/4) |       75% (3/4) |     100% (4/4) |              100% (4/4) |
+| Jamaica              | `JM` | North America |   4 |             100% (4/4) |           100% (4/4) |      100% (4/4) |     100% (4/4) |              100% (4/4) |
+| Japan                | `JP` | Asia          |   4 |             100% (4/4) |           100% (4/4) |       75% (3/4) |     100% (4/4) |              100% (4/4) |
+| Jordan               | `JO` | Asia          |   4 |              75% (3/4) |           100% (4/4) |      100% (4/4) |      50% (2/4) |               75% (3/4) |
+| Kazakhstan           | `KZ` | Asia          |   4 |             100% (4/4) |           100% (4/4) |      100% (4/4) |      75% (3/4) |              100% (4/4) |
+| Kenya                | `KE` | Africa        |   4 |             100% (4/4) |           100% (4/4) |      100% (4/4) |     100% (4/4) |              100% (4/4) |
+| Lebanon              | `LB` | Asia          |   4 |             100% (4/4) |           100% (4/4) |      100% (4/4) |     100% (4/4) |              100% (4/4) |
+| Malaysia             | `MY` | Asia          |   4 |             100% (4/4) |           100% (4/4) |       25% (1/4) |     100% (4/4) |              100% (4/4) |
+| Mauritius            | `MU` | Africa        |   4 |             100% (4/4) |           100% (4/4) |      100% (4/4) |     100% (4/4) |              100% (4/4) |
+| Mexico               | `MX` | North America |   4 |             100% (4/4) |           100% (4/4) |       75% (3/4) |      75% (3/4) |               75% (3/4) |
+| Mongolia             | `MN` | Asia          |   4 |             100% (4/4) |           100% (4/4) |       75% (3/4) |      50% (2/4) |               75% (3/4) |
+| Morocco              | `MA` | Africa        |   4 |             100% (4/4) |           100% (4/4) |      100% (4/4) |      75% (3/4) |              100% (4/4) |
+| Mozambique           | `MZ` | Africa        |   4 |             100% (4/4) |           100% (4/4) |      100% (4/4) |     100% (4/4) |              100% (4/4) |
+| Namibia              | `NA` | Africa        |   4 |             100% (4/4) |           100% (4/4) |       75% (3/4) |     100% (4/4) |              100% (4/4) |
+| Nepal                | `NP` | Asia          |   4 |             100% (4/4) |           100% (4/4) |       50% (2/4) |     100% (4/4) |              100% (4/4) |
+| Netherlands          | `NL` | Europe        |   4 |             100% (4/4) |           100% (4/4) |       75% (3/4) |     100% (4/4) |               75% (3/4) |
+| New Zealand          | `NZ` | Oceania       |   4 |              75% (3/4) |            75% (3/4) |       75% (3/4) |     100% (4/4) |               75% (3/4) |
+| Nicaragua            | `NI` | North America |   4 |             100% (4/4) |           100% (4/4) |      100% (4/4) |      75% (3/4) |               75% (3/4) |
+| Nigeria              | `NG` | Africa        |   4 |             100% (4/4) |           100% (4/4) |      100% (4/4) |     100% (4/4) |               75% (3/4) |
+| Norway               | `NO` | Europe        |   4 |             100% (4/4) |           100% (4/4) |      100% (4/4) |     100% (4/4) |              100% (4/4) |
+| Oman                 | `OM` | Asia          |   4 |             100% (4/4) |           100% (4/4) |      100% (4/4) |     100% (4/4) |              100% (4/4) |
+| Pakistan             | `PK` | Asia          |   4 |             100% (4/4) |           100% (4/4) |       75% (3/4) |     100% (4/4) |              100% (4/4) |
+| Panama               | `PA` | North America |   4 |              75% (3/4) |            75% (3/4) |       75% (3/4) |      75% (3/4) |               75% (3/4) |
+| Papua New Guinea     | `PG` | Oceania       |   4 |              75% (3/4) |            75% (3/4) |       75% (3/4) |      75% (3/4) |               75% (3/4) |
+| Paraguay             | `PY` | South America |   4 |             100% (4/4) |           100% (4/4) |      100% (4/4) |     100% (4/4) |              100% (4/4) |
+| Peru                 | `PE` | South America |   4 |             100% (4/4) |           100% (4/4) |       75% (3/4) |      75% (3/4) |              100% (4/4) |
+| Philippines          | `PH` | Asia          |   4 |             100% (4/4) |           100% (4/4) |       75% (3/4) |     100% (4/4) |              100% (4/4) |
+| Poland               | `PL` | Europe        |   4 |             100% (4/4) |           100% (4/4) |      100% (4/4) |     100% (4/4) |              100% (4/4) |
+| Portugal             | `PT` | Europe        |   4 |             100% (4/4) |           100% (4/4) |       75% (3/4) |     100% (4/4) |              100% (4/4) |
+| Romania              | `RO` | Europe        |   4 |             100% (4/4) |           100% (4/4) |      100% (4/4) |     100% (4/4) |              100% (4/4) |
+| Rwanda               | `RW` | Africa        |   4 |             100% (4/4) |           100% (4/4) |      100% (4/4) |     100% (4/4) |              100% (4/4) |
+| Samoa                | `WS` | Oceania       |   4 |             100% (4/4) |           100% (4/4) |      100% (4/4) |     100% (4/4) |              100% (4/4) |
+| Saudi Arabia         | `SA` | Asia          |   4 |              75% (3/4) |            75% (3/4) |       75% (3/4) |      75% (3/4) |               75% (3/4) |
+| Senegal              | `SN` | Africa        |   4 |             100% (4/4) |           100% (4/4) |      100% (4/4) |      75% (3/4) |               75% (3/4) |
+| Serbia               | `RS` | Europe        |   4 |             100% (4/4) |           100% (4/4) |      100% (4/4) |     100% (4/4) |              100% (4/4) |
+| Singapore            | `SG` | Asia          |   4 |             100% (4/4) |           100% (4/4) |       75% (3/4) |     100% (4/4) |               75% (3/4) |
+| Slovakia             | `SK` | Europe        |   4 |             100% (4/4) |           100% (4/4) |      100% (4/4) |     100% (4/4) |              100% (4/4) |
+| Slovenia             | `SI` | Europe        |   4 |             100% (4/4) |           100% (4/4) |       75% (3/4) |     100% (4/4) |              100% (4/4) |
+| Solomon Islands      | `SB` | Oceania       |   4 |             100% (4/4) |           100% (4/4) |       75% (3/4) |      50% (2/4) |               75% (3/4) |
+| South Africa         | `ZA` | Africa        |   4 |             100% (4/4) |           100% (4/4) |       75% (3/4) |     100% (4/4) |              100% (4/4) |
+| South Korea          | `KR` | Asia          |   4 |             100% (4/4) |           100% (4/4) |      100% (4/4) |      75% (3/4) |              100% (4/4) |
+| Spain                | `ES` | Europe        |   4 |             100% (4/4) |           100% (4/4) |      100% (4/4) |      75% (3/4) |              100% (4/4) |
+| Sri Lanka            | `LK` | Asia          |   4 |             100% (4/4) |           100% (4/4) |       75% (3/4) |     100% (4/4) |              100% (4/4) |
+| Suriname             | `SR` | South America |   4 |             100% (4/4) |           100% (4/4) |       75% (3/4) |      75% (3/4) |              100% (4/4) |
+| Sweden               | `SE` | Europe        |   4 |             100% (4/4) |           100% (4/4) |      100% (4/4) |     100% (4/4) |              100% (4/4) |
+| Switzerland          | `CH` | Europe        |   4 |             100% (4/4) |           100% (4/4) |       75% (3/4) |     100% (4/4) |              100% (4/4) |
+| Taiwan               | `TW` | Asia          |   4 |             100% (4/4) |           100% (4/4) |      100% (4/4) |     100% (4/4) |              100% (4/4) |
+| Tanzania             | `TZ` | Africa        |   4 |             100% (4/4) |           100% (4/4) |       75% (3/4) |      75% (3/4) |               75% (3/4) |
+| Thailand             | `TH` | Asia          |   4 |             100% (4/4) |           100% (4/4) |      100% (4/4) |     100% (4/4) |              100% (4/4) |
+| Tonga                | `TO` | Oceania       |   2 |             100% (2/2) |           100% (2/2) |      100% (2/2) |     100% (2/2) |              100% (2/2) |
+| Trinidad & Tobago    | `TT` | North America |   4 |             100% (4/4) |           100% (4/4) |      100% (4/4) |     100% (4/4) |              100% (4/4) |
+| Tunisia              | `TN` | Africa        |   4 |             100% (4/4) |           100% (4/4) |      100% (4/4) |      75% (3/4) |               75% (3/4) |
+| Türkiye              | `TR` | Asia          |   4 |             100% (4/4) |           100% (4/4) |       75% (3/4) |      75% (3/4) |              100% (4/4) |
+| Uganda               | `UG` | Africa        |   4 |             100% (4/4) |           100% (4/4) |       75% (3/4) |     100% (4/4) |              100% (4/4) |
+| Ukraine              | `UA` | Europe        |   4 |             100% (4/4) |           100% (4/4) |      100% (4/4) |      75% (3/4) |               75% (3/4) |
+| United Arab Emirates | `AE` | Asia          |   4 |             100% (4/4) |           100% (4/4) |       75% (3/4) |      50% (2/4) |               50% (2/4) |
+| United Kingdom       | `GB` | Europe        |   4 |             100% (4/4) |           100% (4/4) |      100% (4/4) |     100% (4/4) |              100% (4/4) |
+| United States        | `US` | North America |   4 |             100% (4/4) |           100% (4/4) |      100% (4/4) |     100% (4/4) |              100% (4/4) |
+| Uruguay              | `UY` | South America |   4 |             100% (4/4) |           100% (4/4) |      100% (4/4) |     100% (4/4) |              100% (4/4) |
+| Uzbekistan           | `UZ` | Asia          |   4 |             100% (4/4) |           100% (4/4) |       75% (3/4) |     100% (4/4) |              100% (4/4) |
+| Vanuatu              | `VU` | Oceania       |   3 |             100% (3/3) |           100% (3/3) |      100% (3/3) |      67% (2/3) |              100% (3/3) |
+| Venezuela            | `VE` | South America |   4 |             100% (4/4) |           100% (4/4) |       75% (3/4) |      75% (3/4) |              100% (4/4) |
+| Vietnam              | `VN` | Asia          |   4 |             100% (4/4) |           100% (4/4) |       75% (3/4) |      50% (2/4) |               75% (3/4) |
+| Zambia               | `ZM` | Africa        |   4 |             100% (4/4) |           100% (4/4) |      100% (4/4) |     100% (4/4) |              100% (4/4) |
+| Zimbabwe             | `ZW` | Africa        |   4 |             100% (4/4) |           100% (4/4) |      100% (4/4) |     100% (4/4) |              100% (4/4) |
+
+</div>
 
 ## Reproduce the comparison
 
