@@ -1,0 +1,120 @@
+{"id":"eso-0001","lat":null,"lon":null,"tier":null,"label":null,"source":null,"latency_ms":5.35,"empty":true,"error":null}
+{"id":"eso-0002","lat":null,"lon":null,"tier":null,"label":null,"source":null,"latency_ms":5.065,"empty":true,"error":null}
+{"id":"eso-0003","lat":null,"lon":null,"tier":null,"label":null,"source":null,"latency_ms":9.918,"empty":true,"error":null}
+{"id":"eso-0004","lat":null,"lon":null,"tier":null,"label":null,"source":null,"latency_ms":4.236,"empty":true,"error":null}
+{"id":"eso-0005","lat":null,"lon":null,"tier":null,"label":null,"source":null,"latency_ms":4.264,"empty":true,"error":null}
+{"id":"eso-0006","lat":null,"lon":null,"tier":null,"label":null,"source":null,"latency_ms":4.231,"empty":true,"error":null}
+{"id":"eso-0007","lat":null,"lon":null,"tier":null,"label":null,"source":null,"latency_ms":3.922,"empty":true,"error":null}
+{"id":"eso-0008","lat":null,"lon":null,"tier":null,"label":null,"source":null,"latency_ms":4.432,"empty":true,"error":null}
+{"id":"eso-0009","lat":null,"lon":null,"tier":null,"label":null,"source":null,"latency_ms":4.22,"empty":true,"error":null}
+{"id":"eso-0010","lat":null,"lon":null,"tier":null,"label":null,"source":null,"latency_ms":4.446,"empty":true,"error":null}
+{"id":"eso-0011","lat":null,"lon":null,"tier":null,"label":null,"source":null,"latency_ms":4.315,"empty":true,"error":null}
+{"id":"eso-0012","lat":null,"lon":null,"tier":null,"label":null,"source":null,"latency_ms":4.413,"empty":true,"error":null}
+{"id":"eso-0013","lat":null,"lon":null,"tier":null,"label":null,"source":null,"latency_ms":4.548,"empty":true,"error":null}
+{"id":"eso-0014","lat":null,"lon":null,"tier":null,"label":null,"source":null,"latency_ms":9.017,"empty":true,"error":null}
+{"id":"eso-0015","lat":null,"lon":null,"tier":null,"label":null,"source":null,"latency_ms":4.357,"empty":true,"error":null}
+{"id":"eso-0016","lat":null,"lon":null,"tier":null,"label":null,"source":null,"latency_ms":4.611,"empty":true,"error":null}
+{"id":"eso-0017","lat":null,"lon":null,"tier":null,"label":null,"source":null,"latency_ms":4.485,"empty":true,"error":null}
+{"id":"eso-0018","lat":null,"lon":null,"tier":null,"label":null,"source":null,"latency_ms":4.541,"empty":true,"error":null}
+{"id":"eso-0019","lat":null,"lon":null,"tier":null,"label":null,"source":null,"latency_ms":4.27,"empty":true,"error":null}
+{"id":"eso-0020","lat":null,"lon":null,"tier":null,"label":null,"source":null,"latency_ms":4.161,"empty":true,"error":null}
+{"id":"eso-0021","lat":40.68295,"lon":-73.9708,"tier":"locality","label":"New York, NY, USA","source":"whosonfirst","latency_ms":12.061,"empty":false,"error":null}
+{"id":"eso-0022","lat":null,"lon":null,"tier":null,"label":null,"source":null,"latency_ms":9.096,"empty":true,"error":null}
+{"id":"eso-0023","lat":52.524932,"lon":13.407032,"tier":"locality","label":"Berlin, Germany","source":"whosonfirst","latency_ms":49.934,"empty":false,"error":null}
+{"id":"eso-0024","lat":null,"lon":null,"tier":null,"label":null,"source":null,"latency_ms":10.61,"empty":true,"error":null}
+{"id":"eso-0025","lat":null,"lon":null,"tier":null,"label":null,"source":null,"latency_ms":8.848,"empty":true,"error":null}
+{"id":"eso-0026","lat":null,"lon":null,"tier":null,"label":null,"source":null,"latency_ms":8.713,"empty":true,"error":null}
+{"id":"eso-0027","lat":null,"lon":null,"tier":null,"label":null,"source":null,"latency_ms":9.763,"empty":true,"error":null}
+{"id":"eso-0028","lat":null,"lon":null,"tier":null,"label":null,"source":null,"latency_ms":7.777,"empty":true,"error":null}
+{"id":"eso-0029","lat":null,"lon":null,"tier":null,"label":null,"source":null,"latency_ms":11.416,"empty":true,"error":null}
+{"id":"eso-0030","lat":null,"lon":null,"tier":null,"label":null,"source":null,"latency_ms":7.818,"empty":true,"error":null}
+{"id":"eso-0031","lat":null,"lon":null,"tier":null,"label":null,"source":null,"latency_ms":7.028,"empty":true,"error":null}
+{"id":"eso-0032","lat":null,"lon":null,"tier":null,"label":null,"source":null,"latency_ms":6.76,"empty":true,"error":null}
+{"id":"eso-0033","lat":null,"lon":null,"tier":null,"label":null,"source":null,"latency_ms":7.296,"empty":true,"error":null}
+{"id":"eso-0034","lat":null,"lon":null,"tier":null,"label":null,"source":null,"latency_ms":7.062,"empty":true,"error":null}
+{"id":"eso-0035","lat":35.695126,"lon":139.75391,"tier":"locality","label":"Tokyo, Chiyoda, Japan","source":"whosonfirst","latency_ms":6.873,"empty":false,"error":null}
+{"id":"eso-0036","lat":null,"lon":null,"tier":null,"label":null,"source":null,"latency_ms":10.161,"empty":true,"error":null}
+{"id":"eso-0037","lat":30.079694,"lon":31.323437,"tier":"locality","label":"Cairo, Egypt","source":"whosonfirst","latency_ms":8.463,"empty":false,"error":null}
+{"id":"eso-0038","lat":-23.570533,"lon":-46.663713,"tier":"locality","label":"São Paulo, Brazil","source":"whosonfirst","latency_ms":20.341,"empty":false,"error":null}
+{"id":"eso-0039","lat":null,"lon":null,"tier":null,"label":null,"source":null,"latency_ms":8.035,"empty":true,"error":null}
+{"id":"eso-0040","lat":null,"lon":null,"tier":null,"label":null,"source":null,"latency_ms":7.412,"empty":true,"error":null}
+{"id":"eso-0041","lat":20.751452,"lon":-103.437015,"tier":"address","label":"407533 Calle Paseo De Las Quintas Poniente, Zapopan, JAL, Mexico","source":"openaddresses","latency_ms":10.084,"empty":false,"error":null}
+{"id":"eso-0042","lat":null,"lon":null,"tier":null,"label":null,"source":null,"latency_ms":5.886,"empty":true,"error":null}
+{"id":"eso-0043","lat":null,"lon":null,"tier":null,"label":null,"source":null,"latency_ms":5.014,"empty":true,"error":null}
+{"id":"eso-0044","lat":null,"lon":null,"tier":null,"label":null,"source":null,"latency_ms":4.834,"empty":true,"error":null}
+{"id":"eso-0045","lat":null,"lon":null,"tier":null,"label":null,"source":null,"latency_ms":4.75,"empty":true,"error":null}
+{"id":"eso-0046","lat":null,"lon":null,"tier":null,"label":null,"source":null,"latency_ms":5.151,"empty":true,"error":null}
+{"id":"eso-0047","lat":null,"lon":null,"tier":null,"label":null,"source":null,"latency_ms":4.978,"empty":true,"error":null}
+{"id":"eso-0048","lat":null,"lon":null,"tier":null,"label":null,"source":null,"latency_ms":4.966,"empty":true,"error":null}
+{"id":"eso-0049","lat":null,"lon":null,"tier":null,"label":null,"source":null,"latency_ms":4.755,"empty":true,"error":null}
+{"id":"eso-0050","lat":null,"lon":null,"tier":null,"label":null,"source":null,"latency_ms":4.628,"empty":true,"error":null}
+{"id":"eso-0051","lat":21.189335,"lon":-99.323803,"tier":"address","label":"481(351) Calle Paraíso, Landa de Matamoros, QUE, Mexico","source":"openaddresses","latency_ms":11.379,"empty":false,"error":null}
+{"id":"eso-0052","lat":null,"lon":null,"tier":null,"label":null,"source":null,"latency_ms":5.727,"empty":true,"error":null}
+{"id":"eso-0053","lat":null,"lon":null,"tier":null,"label":null,"source":null,"latency_ms":5.325,"empty":true,"error":null}
+{"id":"eso-0054","lat":null,"lon":null,"tier":null,"label":null,"source":null,"latency_ms":4.945,"empty":true,"error":null}
+{"id":"eso-0055","lat":null,"lon":null,"tier":null,"label":null,"source":null,"latency_ms":4.935,"empty":true,"error":null}
+{"id":"eso-0056","lat":null,"lon":null,"tier":null,"label":null,"source":null,"latency_ms":4.41,"empty":true,"error":null}
+{"id":"eso-0057","lat":null,"lon":null,"tier":null,"label":null,"source":null,"latency_ms":4.269,"empty":true,"error":null}
+{"id":"eso-0058","lat":null,"lon":null,"tier":null,"label":null,"source":null,"latency_ms":5.066,"empty":true,"error":null}
+{"id":"eso-0059","lat":null,"lon":null,"tier":null,"label":null,"source":null,"latency_ms":4.762,"empty":true,"error":null}
+{"id":"eso-0060","lat":null,"lon":null,"tier":null,"label":null,"source":null,"latency_ms":3.942,"empty":true,"error":null}
+{"id":"eso-0061","lat":null,"lon":null,"tier":null,"label":null,"source":null,"latency_ms":3.964,"empty":true,"error":null}
+{"id":"eso-0062","lat":null,"lon":null,"tier":null,"label":null,"source":null,"latency_ms":4.515,"empty":true,"error":null}
+{"id":"eso-0063","lat":null,"lon":null,"tier":null,"label":null,"source":null,"latency_ms":4.301,"empty":true,"error":null}
+{"id":"eso-0064","lat":null,"lon":null,"tier":null,"label":null,"source":null,"latency_ms":4.448,"empty":true,"error":null}
+{"id":"eso-0065","lat":null,"lon":null,"tier":null,"label":null,"source":null,"latency_ms":4.25,"empty":true,"error":null}
+{"id":"eso-0066","lat":null,"lon":null,"tier":null,"label":null,"source":null,"latency_ms":4.158,"empty":true,"error":null}
+{"id":"eso-0067","lat":null,"lon":null,"tier":null,"label":null,"source":null,"latency_ms":4.767,"empty":true,"error":null}
+{"id":"eso-0068","lat":null,"lon":null,"tier":null,"label":null,"source":null,"latency_ms":5.189,"empty":true,"error":null}
+{"id":"eso-0069","lat":null,"lon":null,"tier":null,"label":null,"source":null,"latency_ms":4.68,"empty":true,"error":null}
+{"id":"eso-0070","lat":null,"lon":null,"tier":null,"label":null,"source":null,"latency_ms":4.013,"empty":true,"error":null}
+{"id":"eso-0071","lat":null,"lon":null,"tier":null,"label":null,"source":null,"latency_ms":4.098,"empty":true,"error":null}
+{"id":"eso-0072","lat":null,"lon":null,"tier":null,"label":null,"source":null,"latency_ms":4.888,"empty":true,"error":null}
+{"id":"eso-0073","lat":null,"lon":null,"tier":null,"label":null,"source":null,"latency_ms":4.651,"empty":true,"error":null}
+{"id":"eso-0074","lat":null,"lon":null,"tier":null,"label":null,"source":null,"latency_ms":4.634,"empty":true,"error":null}
+{"id":"eso-0075","lat":null,"lon":null,"tier":null,"label":null,"source":null,"latency_ms":4.79,"empty":true,"error":null}
+{"id":"eso-0076","lat":null,"lon":null,"tier":null,"label":null,"source":null,"latency_ms":5.022,"empty":true,"error":null}
+{"id":"eso-0077","lat":null,"lon":null,"tier":null,"label":null,"source":null,"latency_ms":4.789,"empty":true,"error":null}
+{"id":"eso-0078","lat":null,"lon":null,"tier":null,"label":null,"source":null,"latency_ms":4.884,"empty":true,"error":null}
+{"id":"eso-0079","lat":null,"lon":null,"tier":null,"label":null,"source":null,"latency_ms":5.183,"empty":true,"error":null}
+{"id":"eso-0080","lat":null,"lon":null,"tier":null,"label":null,"source":null,"latency_ms":4.67,"empty":true,"error":null}
+{"id":"eso-0081","lat":null,"lon":null,"tier":null,"label":null,"source":null,"latency_ms":4.998,"empty":true,"error":null}
+{"id":"eso-0082","lat":null,"lon":null,"tier":null,"label":null,"source":null,"latency_ms":4.388,"empty":true,"error":null}
+{"id":"eso-0083","lat":null,"lon":null,"tier":null,"label":null,"source":null,"latency_ms":3.776,"empty":true,"error":null}
+{"id":"eso-0084","lat":null,"lon":null,"tier":null,"label":null,"source":null,"latency_ms":4.54,"empty":true,"error":null}
+{"id":"eso-0085","lat":null,"lon":null,"tier":null,"label":null,"source":null,"latency_ms":4.758,"empty":true,"error":null}
+{"id":"eso-0086","lat":null,"lon":null,"tier":null,"label":null,"source":null,"latency_ms":5.75,"empty":true,"error":null}
+{"id":"eso-0087","lat":null,"lon":null,"tier":null,"label":null,"source":null,"latency_ms":4.45,"empty":true,"error":null}
+{"id":"eso-0088","lat":null,"lon":null,"tier":null,"label":null,"source":null,"latency_ms":4.335,"empty":true,"error":null}
+{"id":"eso-0089","lat":null,"lon":null,"tier":null,"label":null,"source":null,"latency_ms":5.352,"empty":true,"error":null}
+{"id":"eso-0090","lat":null,"lon":null,"tier":null,"label":null,"source":null,"latency_ms":4.243,"empty":true,"error":null}
+{"id":"eso-0091","lat":null,"lon":null,"tier":null,"label":null,"source":null,"latency_ms":4.726,"empty":true,"error":null}
+{"id":"eso-0092","lat":null,"lon":null,"tier":null,"label":null,"source":null,"latency_ms":4.718,"empty":true,"error":null}
+{"id":"eso-0093","lat":null,"lon":null,"tier":null,"label":null,"source":null,"latency_ms":4.5,"empty":true,"error":null}
+{"id":"eso-0094","lat":null,"lon":null,"tier":null,"label":null,"source":null,"latency_ms":4.898,"empty":true,"error":null}
+{"id":"eso-0095","lat":null,"lon":null,"tier":null,"label":null,"source":null,"latency_ms":5.049,"empty":true,"error":null}
+{"id":"eso-0096","lat":null,"lon":null,"tier":null,"label":null,"source":null,"latency_ms":5.072,"empty":true,"error":null}
+{"id":"eso-0097","lat":null,"lon":null,"tier":null,"label":null,"source":null,"latency_ms":4.73,"empty":true,"error":null}
+{"id":"eso-0098","lat":null,"lon":null,"tier":null,"label":null,"source":null,"latency_ms":4.961,"empty":true,"error":null}
+{"id":"eso-0099","lat":null,"lon":null,"tier":null,"label":null,"source":null,"latency_ms":4.376,"empty":true,"error":null}
+{"id":"eso-0100","lat":null,"lon":null,"tier":null,"label":null,"source":null,"latency_ms":3.928,"empty":true,"error":null}
+{"id":"eso-0101","lat":43.647412,"lon":-70.240588,"tier":"venue","label":"Second Rodeo Coffee Shop, South Portland, ME, USA","source":"openstreetmap","latency_ms":15.8,"empty":false,"error":null}
+{"id":"eso-0102","lat":49.197655,"lon":8.119535,"tier":"venue","label":"Osahi Sushi, Landau, RP, Germany","source":"openstreetmap","latency_ms":37.784,"empty":false,"error":null}
+{"id":"eso-0103","lat":49.888925,"lon":-97.134589,"tier":"address","label":"123 Main Street, Winnipeg, MB, Canada","source":"openstreetmap","latency_ms":90.952,"empty":false,"error":null}
+{"id":"eso-0104","lat":40.221558,"lon":44.58198,"tier":"venue","label":"Luxury Hotel, Yerevan, ER, Armenia","source":"openstreetmap","latency_ms":20.099,"empty":false,"error":null}
+{"id":"eso-0105","lat":6.695593,"lon":-1.628804,"tier":"venue","label":"24 Hour Pharmacy, Kumasi, AH, Ghana","source":"openstreetmap","latency_ms":27.989,"empty":false,"error":null}
+{"id":"eso-0106","lat":45.377888,"lon":-75.681014,"tier":"street","label":"Data Centre Road, Ottawa, ON, Canada","source":"openstreetmap","latency_ms":32.812,"empty":false,"error":null}
+{"id":"eso-0107","lat":30.712134,"lon":-81.669858,"tier":"address","label":"77136 I 95/17 Nb Off Ramp, Yulee, FL, USA","source":"openaddresses","latency_ms":37.753,"empty":false,"error":null}
+{"id":"eso-0108","lat":35.689805,"lon":139.70228,"tier":"venue","label":"Taito Station Shinjuku South Exit, Shinjuku, Tokyo, Japan","source":"openstreetmap","latency_ms":20.325,"empty":false,"error":null}
+{"id":"eso-0109","lat":-39.479569,"lon":174.730129,"tier":"venue","label":"Trains Hut, Matemateaonga, TK, New Zealand","source":"openstreetmap","latency_ms":27.579,"empty":false,"error":null}
+{"id":"eso-0110","lat":2.743363,"lon":32.265406,"tier":"venue","label":"hospitals, GL, Uganda","source":"openstreetmap","latency_ms":24.559,"empty":false,"error":null}
+{"id":"eso-0111","lat":40.746575,"lon":-73.945618,"tier":"venue","label":"Ramen Spot Made in NY (LIC), Long Island City, NY, USA","source":"openstreetmap","latency_ms":15.515,"empty":false,"error":null}
+{"id":"eso-0112","lat":26.954464,"lon":75.842135,"tier":"venue","label":"HP GAS STATION NEAR JAL MAHAL , JAIPUR, Jaipur, RJ, India","source":"openstreetmap","latency_ms":24.385,"empty":false,"error":null}
+{"id":"eso-0113","lat":null,"lon":null,"tier":null,"label":null,"source":null,"latency_ms":19.842,"empty":true,"error":null}
+{"id":"eso-0114","lat":41.663677,"lon":-91.528284,"tier":"address","label":"500 East Market Street, Iowa City, IA, USA","source":"openstreetmap","latency_ms":55.053,"empty":false,"error":null}
+{"id":"eso-0115","lat":23.719494,"lon":90.418512,"tier":"venue","label":"Paramount Best Bakery in Wari, Bakery, Dhaka - Sylhet Hwy, Dhaka, Dhaka, Bangladesh","source":"openstreetmap","latency_ms":23.164,"empty":false,"error":null}
+{"id":"eso-0116","lat":17.953923,"lon":102.618594,"tier":"venue","label":"open late, Vientiane, VT, Laos","source":"openstreetmap","latency_ms":12.428,"empty":false,"error":null}
+{"id":"eso-0117","lat":39.529843,"lon":-75.782263,"tier":"street","label":"Solar Farm Lane, Cecil County, MD, USA","source":"openstreetmap","latency_ms":30.502,"empty":false,"error":null}
+{"id":"eso-0118","lat":null,"lon":null,"tier":null,"label":null,"source":null,"latency_ms":20.179,"empty":true,"error":null}
+{"id":"eso-0119","lat":51.977468,"lon":6.726999,"tier":"address","label":"G.a. Brederostraat 4, Winterswijk, GE, Netherlands","source":"openaddresses","latency_ms":222.251,"empty":false,"error":null}
+{"id":"eso-0120","lat":50.728349,"lon":-1.743026,"tier":"venue","label":"Wessex Pharmacies, Christchurch, England, United Kingdom","source":"openstreetmap","latency_ms":23.586,"empty":false,"error":null}

@@ -1,0 +1,314 @@
+{"id":"ml-0001","lat":35.6590111,"lon":139.7024969,"tier":"house","label":"渋谷駅, B4F, 東京都, 150-0002, 日本","source":"railway:platform","latency_ms":102.356,"empty":false,"error":null}
+{"id":"ml-0002","lat":null,"lon":null,"tier":null,"label":null,"source":null,"latency_ms":689.251,"empty":true,"error":null}
+{"id":"ml-0003","lat":null,"lon":null,"tier":null,"label":null,"source":null,"latency_ms":157.657,"empty":true,"error":null}
+{"id":"ml-0004","lat":35.6868492,"lon":139.7734674,"tier":"locality","label":"日本橋本石町, 東京都, 103-0022, 日本","source":"place:quarter","latency_ms":46.446,"empty":false,"error":null}
+{"id":"ml-0005","lat":null,"lon":null,"tier":null,"label":null,"source":null,"latency_ms":100.035,"empty":true,"error":null}
+{"id":"ml-0006","lat":35.6672123,"lon":139.7089044,"tier":"house","label":"表参道ヒルズ, 10 12, 渋谷区, 東京都, 150-0001, 日本","source":"shop:mall","latency_ms":1986.419,"empty":false,"error":null}
+{"id":"ml-0007","lat":35.6768601,"lon":139.7638947,"tier":"city","label":"東京都, 日本","source":"place:province","latency_ms":38.201,"empty":false,"error":null}
+{"id":"ml-0008","lat":35.6584491,"lon":139.745536,"tier":"house","label":"東京タワー, 東京タワー通り, 東京都, 106-0041, 日本","source":"man_made:tower","latency_ms":33.025,"empty":false,"error":null}
+{"id":"ml-0009","lat":35.3628384,"lon":138.7307677,"tier":"other","label":"富士山, 小山町, 静岡県, 日本","source":"natural:volcano","latency_ms":60.977,"empty":false,"error":null}
+{"id":"ml-0010","lat":35.7100543,"lon":139.8107141,"tier":"house","label":"東京スカイツリー, 2 1, 墨田区, 東京都, 131-0045, 日本","source":"tourism:attraction","latency_ms":24.291,"empty":false,"error":null}
+{"id":"ml-0011","lat":34.9675192,"lon":135.7797101,"tier":"other","label":"伏見稲荷大社, 京都市, 京都府, 612-0882, 日本","source":"landuse:religious","latency_ms":86.21,"empty":false,"error":null}
+{"id":"ml-0012","lat":35.4503381,"lon":139.6343802,"tier":"city","label":"横浜市, 神奈川県, 231-0017, 日本","source":"place:city","latency_ms":23.052,"empty":false,"error":null}
+{"id":"ml-0013","lat":34.6937569,"lon":135.5014539,"tier":"city","label":"大阪市, 大阪府, 日本","source":"place:city","latency_ms":19.806,"empty":false,"error":null}
+{"id":"ml-0014","lat":35.1851045,"lon":136.8998438,"tier":"city","label":"名古屋市, 愛知県, 日本","source":"place:city","latency_ms":23.535,"empty":false,"error":null}
+{"id":"ml-0015","lat":43.061936,"lon":141.3542924,"tier":"city","label":"札幌市, 北海道, 日本","source":"place:city","latency_ms":18.015,"empty":false,"error":null}
+{"id":"ml-0016","lat":33.5898988,"lon":130.4017509,"tier":"city","label":"福岡市, 福岡県, 日本","source":"place:city","latency_ms":21.191,"empty":false,"error":null}
+{"id":"ml-0017","lat":35.5306639,"lon":139.7037668,"tier":"city","label":"川崎市, 神奈川県, 日本","source":"place:city","latency_ms":21.468,"empty":false,"error":null}
+{"id":"ml-0018","lat":39.0834385,"lon":117.1656189,"tier":"other","label":"神户园, 南开区, 天津, 300381, 中国","source":"leisure:park","latency_ms":25.007,"empty":false,"error":null}
+{"id":"ml-0019","lat":35.0115754,"lon":135.7681441,"tier":"city","label":"京都市, 京都府, 日本","source":"place:city","latency_ms":24.003,"empty":false,"error":null}
+{"id":"ml-0020","lat":35.8616141,"lon":139.6455666,"tier":"city","label":"さいたま市, 埼玉県, 日本","source":"place:city","latency_ms":66.154,"empty":false,"error":null}
+{"id":"ml-0021","lat":34.3917241,"lon":132.4517589,"tier":"city","label":"広島市, 広島県, 日本","source":"place:city","latency_ms":17.84,"empty":false,"error":null}
+{"id":"ml-0022","lat":38.2677554,"lon":140.8691498,"tier":"city","label":"仙台市, 宮城県, 日本","source":"place:city","latency_ms":19.115,"empty":false,"error":null}
+{"id":"ml-0023","lat":35.6070629,"lon":140.1062653,"tier":"city","label":"千葉市, 千葉県, 日本","source":"place:city","latency_ms":18.308,"empty":false,"error":null}
+{"id":"ml-0024","lat":33.8829996,"lon":130.8749015,"tier":"city","label":"北九州市, 福岡県, 日本","source":"place:city","latency_ms":19.088,"empty":false,"error":null}
+{"id":"ml-0025","lat":34.5737364,"lon":135.4828866,"tier":"city","label":"堺市, 大阪府, 590-0078, 日本","source":"place:city","latency_ms":19.765,"empty":false,"error":null}
+{"id":"ml-0026","lat":37.9163757,"lon":139.0365062,"tier":"city","label":"新潟市, 新潟県, 日本","source":"place:city","latency_ms":18.807,"empty":false,"error":null}
+{"id":"ml-0027","lat":34.7109786,"lon":137.7259431,"tier":"city","label":"浜松市, 静岡県, 日本","source":"place:city","latency_ms":20.164,"empty":false,"error":null}
+{"id":"ml-0028","lat":34.9846076,"lon":135.7584303,"tier":"house","label":"京都, 南北自由通路, 京都市, 京都府, 601-8002, 日本","source":"railway:station","latency_ms":434.387,"empty":false,"error":null}
+{"id":"ml-0029","lat":35.6633709,"lon":139.6964952,"tier":"district","label":"渋谷区, 東京都, 日本","source":"place:city","latency_ms":70.789,"empty":false,"error":null}
+{"id":"ml-0030","lat":35.6577595,"lon":139.7039427,"tier":"house","label":"渋谷警察署, 15 8, 渋谷区, 東京都, 150-0002, 日本","source":"amenity:police","latency_ms":202.488,"empty":false,"error":null}
+{"id":"ml-0031","lat":35.6937632,"lon":139.7036319,"tier":"district","label":"新宿区, 東京都, 160-8484, 日本","source":"place:city","latency_ms":211.887,"empty":false,"error":null}
+{"id":"ml-0032","lat":null,"lon":null,"tier":null,"label":null,"source":null,"latency_ms":903.347,"empty":true,"error":null}
+{"id":"ml-0033","lat":35.6672123,"lon":139.7089044,"tier":"house","label":"表参道ヒルズ, 10 12, 渋谷区, 東京都, 150-0001, 日本","source":"shop:mall","latency_ms":337.018,"empty":false,"error":null}
+{"id":"ml-0034","lat":35.4503381,"lon":139.6343802,"tier":"city","label":"横浜市, 神奈川県, 231-0017, 日本","source":"place:city","latency_ms":319.938,"empty":false,"error":null}
+{"id":"ml-0035","lat":34.6937569,"lon":135.5014539,"tier":"city","label":"大阪市, 大阪府, 日本","source":"place:city","latency_ms":268.083,"empty":false,"error":null}
+{"id":"ml-0036","lat":35.1851045,"lon":136.8998438,"tier":"city","label":"名古屋市, 愛知県, 日本","source":"place:city","latency_ms":224.027,"empty":false,"error":null}
+{"id":"ml-0037","lat":43.061936,"lon":141.3542924,"tier":"city","label":"札幌市, 北海道, 日本","source":"place:city","latency_ms":52.221,"empty":false,"error":null}
+{"id":"ml-0038","lat":33.6251241,"lon":130.6180016,"tier":"state","label":"福岡県, 日本","source":"place:province","latency_ms":55.522,"empty":false,"error":null}
+{"id":"ml-0039","lat":35.5306639,"lon":139.7037668,"tier":"city","label":"川崎市, 神奈川県, 日本","source":"place:city","latency_ms":139.461,"empty":false,"error":null}
+{"id":"ml-0040","lat":34.6932379,"lon":135.1943764,"tier":"city","label":"神戸市, 兵庫県, 日本","source":"place:city","latency_ms":260.058,"empty":false,"error":null}
+{"id":"ml-0041","lat":35.0115754,"lon":135.7681441,"tier":"city","label":"京都市, 京都府, 日本","source":"place:city","latency_ms":136.014,"empty":false,"error":null}
+{"id":"ml-0042","lat":35.9754168,"lon":139.4160114,"tier":"state","label":"埼玉県, 日本","source":"place:province","latency_ms":36.531,"empty":false,"error":null}
+{"id":"ml-0043","lat":34.5666725,"lon":132.753565,"tier":"state","label":"広島県, 日本","source":"place:province","latency_ms":215.067,"empty":false,"error":null}
+{"id":"ml-0044","lat":38.2677554,"lon":140.8691498,"tier":"city","label":"仙台市, 宮城県, 日本","source":"place:city","latency_ms":74.044,"empty":false,"error":null}
+{"id":"ml-0045","lat":35.549399,"lon":140.2647303,"tier":"state","label":"千葉県, 日本","source":"place:province","latency_ms":63.349,"empty":false,"error":null}
+{"id":"ml-0046","lat":33.8829996,"lon":130.8749015,"tier":"city","label":"北九州市, 福岡県, 日本","source":"place:city","latency_ms":33.493,"empty":false,"error":null}
+{"id":"ml-0047","lat":34.5737364,"lon":135.4828866,"tier":"city","label":"堺市, 大阪府, 590-0078, 日本","source":"place:city","latency_ms":35.29,"empty":false,"error":null}
+{"id":"ml-0048","lat":37.6452283,"lon":138.7669125,"tier":"state","label":"新潟県, 日本","source":"place:province","latency_ms":71.292,"empty":false,"error":null}
+{"id":"ml-0049","lat":35.1155532,"lon":129.0425868,"tier":"house","label":"부산, 1187-21 중앙대로206번길, 부산광역시, 48760, 대한민국","source":"railway:station","latency_ms":38.397,"empty":false,"error":null}
+{"id":"ml-0050","lat":37.4766821,"lon":126.6168874,"tier":"house","label":"인천, 제물량로, 인천광역시, 22312, 대한민국","source":"railway:station","latency_ms":23.123,"empty":false,"error":null}
+{"id":"ml-0051","lat":35.8760013,"lon":128.5960548,"tier":"house","label":"대구, 161 태평로, 대구광역시, 41581, 대한민국","source":"railway:station","latency_ms":16.662,"empty":false,"error":null}
+{"id":"ml-0052","lat":36.3322464,"lon":127.4346482,"tier":"house","label":"대전, 215 중앙로, 대전광역시, 34626, 대한민국","source":"railway:station","latency_ms":22.263,"empty":false,"error":null}
+{"id":"ml-0053","lat":35.1594647,"lon":126.8515034,"tier":"city","label":"광주, 전남광주통합특별시, 61945, 대한민국","source":"place:city","latency_ms":15.331,"empty":false,"error":null}
+{"id":"ml-0054","lat":37.2662775,"lon":127.0004098,"tier":"house","label":"수원, 924 덕영대로, 수원시, 경기도, 16622, 대한민국","source":"railway:station","latency_ms":16.356,"empty":false,"error":null}
+{"id":"ml-0055","lat":35.5513139,"lon":129.1379303,"tier":"house","label":"울산, 진장길, 울산광역시, 44941, 대한민국","source":"railway:station","latency_ms":17.432,"empty":false,"error":null}
+{"id":"ml-0056","lat":37.6581862,"lon":126.8319452,"tier":"city","label":"고양시, 경기도, 대한민국","source":"place:city","latency_ms":13.512,"empty":false,"error":null}
+{"id":"ml-0057","lat":35.227956,"lon":128.6818586,"tier":"city","label":"창원시, 경상남도, 대한민국","source":"place:city","latency_ms":18.469,"empty":false,"error":null}
+{"id":"ml-0058","lat":37.3936894,"lon":127.1205842,"tier":"house","label":"성남, 분당수서로, 성남시, 경기도, 13565, 대한민국","source":"railway:station","latency_ms":23.211,"empty":false,"error":null}
+{"id":"ml-0059","lat":36.6471132,"lon":127.3923613,"tier":"house","label":"청주, 청주역로358번길, 청주시, 충청북도, 28113, 대한민국","source":"railway:station","latency_ms":14.944,"empty":false,"error":null}
+{"id":"ml-0060","lat":37.4841098,"lon":126.7827347,"tier":"house","label":"부천, 자유로, 부천시, 경기도, 14710, 대한민국","source":"railway:station","latency_ms":16.646,"empty":false,"error":null}
+{"id":"ml-0061","lat":36.8102804,"lon":127.14684,"tier":"house","label":"천안, 239 대흥로, 천안시, 충청남도, 31122, 대한민국","source":"railway:station","latency_ms":13.791,"empty":false,"error":null}
+{"id":"ml-0062","lat":39.1021826,"lon":125.7708031,"tier":"district","label":"화성, 평양시, 조선민주주의인민공화국","source":"place:suburb","latency_ms":13.675,"empty":false,"error":null}
+{"id":"ml-0063","lat":35.8500537,"lon":127.1623649,"tier":"house","label":"전주, 680 동부대로, 전주시, 전북특별자치도, 54908, 대한민국","source":"railway:station","latency_ms":14.394,"empty":false,"error":null}
+{"id":"ml-0064","lat":37.3270474,"lon":126.7887966,"tier":"house","label":"안산, 중앙대로, 안산시, 경기도, 15431, 대한민국","source":"railway:station","latency_ms":22.455,"empty":false,"error":null}
+{"id":"ml-0065","lat":37.4016302,"lon":126.9228826,"tier":"house","label":"안양, 232 만안로, 안양시, 경기도, 13992, 대한민국","source":"railway:station","latency_ms":24.366,"empty":false,"error":null}
+{"id":"ml-0066","lat":35.2279109,"lon":128.8895378,"tier":"city","label":"김해시, 경상남도, 대한민국","source":"place:city","latency_ms":15.657,"empty":false,"error":null}
+{"id":"ml-0067","lat":36.0712333,"lon":129.3426784,"tier":"house","label":"포항, 1 포항역로, 포항시, 경상북도, 37561, 대한민국","source":"railway:station","latency_ms":14.271,"empty":false,"error":null}
+{"id":"ml-0068","lat":33.4887737,"lon":126.4987083,"tier":"state","label":"제주특별자치도, 대한민국","source":"place:province","latency_ms":15.077,"empty":false,"error":null}
+{"id":"ml-0069","lat":45.3294385,"lon":7.6557322,"tier":"city","label":"Busano, Piemonte, Italia","source":"place:village","latency_ms":247.963,"empty":false,"error":null}
+{"id":"ml-0070","lat":37.5171756,"lon":127.0412865,"tier":"house","label":"강남구청, 선릉로, 서울특별시, 06056, 대한민국","source":"railway:station","latency_ms":224.161,"empty":false,"error":null}
+{"id":"ml-0071","lat":37.5666791,"lon":126.9782914,"tier":"city","label":"서울특별시, 대한민국","source":"place:city","latency_ms":179.144,"empty":false,"error":null}
+{"id":"ml-0072","lat":35.1799528,"lon":129.0752365,"tier":"city","label":"부산광역시, 대한민국","source":"place:city","latency_ms":426.214,"empty":false,"error":null}
+{"id":"ml-0073","lat":37.456,"lon":126.7052,"tier":"city","label":"인천광역시, 대한민국","source":"place:city","latency_ms":92.106,"empty":false,"error":null}
+{"id":"ml-0074","lat":35.8713,"lon":128.6018,"tier":"city","label":"대구광역시, 대한민국","source":"place:city","latency_ms":234.036,"empty":false,"error":null}
+{"id":"ml-0075","lat":36.3497007,"lon":127.3849016,"tier":"city","label":"대전광역시, 대한민국","source":"place:city","latency_ms":19.747,"empty":false,"error":null}
+{"id":"ml-0076","lat":35.1594647,"lon":126.8515034,"tier":"city","label":"광주, 전남광주통합특별시, 61945, 대한민국","source":"place:city","latency_ms":111.728,"empty":false,"error":null}
+{"id":"ml-0077","lat":37.2633325,"lon":127.0287472,"tier":"city","label":"수원시, 경기도, 대한민국","source":"place:city","latency_ms":78.515,"empty":false,"error":null}
+{"id":"ml-0078","lat":35.5391697,"lon":129.3119136,"tier":"city","label":"울산광역시, 대한민국","source":"place:city","latency_ms":96.821,"empty":false,"error":null}
+{"id":"ml-0079","lat":37.6642838,"lon":126.8183008,"tier":"street","label":"고양대로1119번길, 고양시, 경기도, 10299, 대한민국","source":"highway:residential","latency_ms":86.559,"empty":false,"error":null}
+{"id":"ml-0080","lat":35.227956,"lon":128.6818586,"tier":"city","label":"창원시, 경상남도, 대한민국","source":"place:city","latency_ms":46.41,"empty":false,"error":null}
+{"id":"ml-0081","lat":37.4156914,"lon":127.0986922,"tier":"house","label":"한국국제협력단, 대왕판교로851번길, 성남시, 경기도, 13449, 대한민국","source":"office:government","latency_ms":19.863,"empty":false,"error":null}
+{"id":"ml-0082","lat":36.7898733,"lon":127.042093,"tier":"street","label":"당진청주고속도로, 아산시, 충청남도, 31476, 대한민국","source":"highway:motorway","latency_ms":29.23,"empty":false,"error":null}
+{"id":"ml-0083","lat":37.4814348,"lon":126.7826558,"tier":"house","label":"부천남초등학교, 성주로, 부천시, 경기도, 14713, 대한민국","source":"amenity:school","latency_ms":55.748,"empty":false,"error":null}
+{"id":"ml-0084","lat":36.8150283,"lon":127.1140654,"tier":"city","label":"천안시, 충청남도, 대한민국","source":"place:city","latency_ms":22.743,"empty":false,"error":null}
+{"id":"ml-0085","lat":37.2398634,"lon":126.8011378,"tier":"district","label":"시리, 화성시, 경기도, 18258, 대한민국","source":"place:village","latency_ms":45.121,"empty":false,"error":null}
+{"id":"ml-0086","lat":25.0375198,"lon":121.5636796,"tier":"city","label":"臺北市, 臺灣","source":"place:city","latency_ms":47.721,"empty":false,"error":null}
+{"id":"ml-0087","lat":39.9057136,"lon":116.3912972,"tier":"city","label":"北京市, 中国","source":"place:city","latency_ms":36.522,"empty":false,"error":null}
+{"id":"ml-0088","lat":40.8054225,"lon":115.5804045,"tier":"house","label":"长城, 京环线, 张家口市, 河北省, 中国","source":"historic:citywalls","latency_ms":46.389,"empty":false,"error":null}
+{"id":"ml-0089","lat":null,"lon":null,"tier":null,"label":null,"source":null,"latency_ms":18.146,"empty":true,"error":null}
+{"id":"ml-0090","lat":27.9880614,"lon":86.92521,"tier":"other","label":"珠穆朗玛峰 ཇོ་མོ་གླང་མ། सगरमाथा, खुम्बु पासाङल्हामु गाउँपालिका, कोशी प्रदेश, Nepal","source":"natural:peak","latency_ms":34.792,"empty":false,"error":null}
+{"id":"ml-0091","lat":29.6579054,"lon":91.1173983,"tier":"house","label":"布达拉宫 ཕོ་བྲང་པོ་ཏ་ལ།, 康昂多北路, 拉萨市 ལྷ་ས་གྲོང་ཁྱེར།, 西藏自治区 བོད་རང་སྐྱོང་ལྗོངས།, 850000, 中国","source":"historic:building","latency_ms":15.093,"empty":false,"error":null}
+{"id":"ml-0092","lat":39.9172757,"lon":116.3907694,"tier":"other","label":"故宫, 北京市, 100010, 中国","source":"boundary:historic","latency_ms":18.16,"empty":false,"error":null}
+{"id":"ml-0093","lat":33.1183597,"lon":103.8838886,"tier":"other","label":"九寨沟风景名胜区, 四川省, 623400, 中国","source":"boundary:national_park","latency_ms":17.807,"empty":false,"error":null}
+{"id":"ml-0094","lat":31.2323437,"lon":121.4691024,"tier":"district","label":"上海市, 黄浦区, 上海市, 200001, 中国","source":"place:city","latency_ms":22.143,"empty":false,"error":null}
+{"id":"ml-0095","lat":22.5445741,"lon":114.0545429,"tier":"city","label":"深圳市, 广东省, 中国","source":"place:city","latency_ms":18.713,"empty":false,"error":null}
+{"id":"ml-0096","lat":23.1288429,"lon":113.2589581,"tier":"city","label":"广州市, 广东省, 中国","source":"place:city","latency_ms":14.46,"empty":false,"error":null}
+{"id":"ml-0097","lat":30.659867,"lon":104.063315,"tier":"city","label":"成都市, 四川省, 中国","source":"place:city","latency_ms":15.256,"empty":false,"error":null}
+{"id":"ml-0098","lat":39.0844064,"lon":117.1957475,"tier":"district","label":"天津市, 河西区, 天津, 300061, 中国","source":"place:city","latency_ms":17.363,"empty":false,"error":null}
+{"id":"ml-0099","lat":30.578891,"lon":114.2921197,"tier":"city","label":"武汉市, 湖北省, 中国","source":"place:city","latency_ms":14.648,"empty":false,"error":null}
+{"id":"ml-0100","lat":23.0183568,"lon":113.7452332,"tier":"city","label":"东莞市, 广东省, 中国","source":"place:city","latency_ms":16.986,"empty":false,"error":null}
+{"id":"ml-0101","lat":34.261004,"lon":108.9423363,"tier":"city","label":"西安市, 陕西省, 中国","source":"place:city","latency_ms":12.337,"empty":false,"error":null}
+{"id":"ml-0102","lat":32.0438284,"lon":118.7788631,"tier":"city","label":"南京市, 江苏省, 中国","source":"place:city","latency_ms":12.082,"empty":false,"error":null}
+{"id":"ml-0103","lat":30.2489634,"lon":120.2052342,"tier":"city","label":"杭州市, 浙江省, 中国","source":"place:city","latency_ms":13.154,"empty":false,"error":null}
+{"id":"ml-0104","lat":35.1061472,"lon":133.0792379,"tier":"other","label":"仏山, 奥出雲町, 島根県, 日本","source":"natural:peak","latency_ms":19.724,"empty":false,"error":null}
+{"id":"ml-0105","lat":30.05518,"lon":107.8748712,"tier":"state","label":"重庆市, 中国","source":"place:state","latency_ms":19.417,"empty":false,"error":null}
+{"id":"ml-0106","lat":37.4922984,"lon":106.5151923,"tier":"county","label":"吴忠市, 宁夏回族自治区, 中国","source":"place:region","latency_ms":18.17,"empty":false,"error":null}
+{"id":"ml-0107","lat":36.0663249,"lon":120.3777659,"tier":"city","label":"青岛市, 山东省, 266000, 中国","source":"place:city","latency_ms":20.542,"empty":false,"error":null}
+{"id":"ml-0108","lat":41.8026095,"lon":123.4279105,"tier":"city","label":"沈阳市, 辽宁省, 中国","source":"place:city","latency_ms":13.371,"empty":false,"error":null}
+{"id":"ml-0109","lat":31.311123,"lon":120.6212881,"tier":"city","label":"苏州市, 江苏省, 中国","source":"place:city","latency_ms":13.451,"empty":false,"error":null}
+{"id":"ml-0110","lat":25.0503151,"lon":121.5205666,"tier":"house","label":"台北市身心障礙福利會館, 15 長安西路, 台北市, 104, 臺灣","source":"building:civic","latency_ms":14.323,"empty":false,"error":null}
+{"id":"ml-0111","lat":25.011997,"lon":121.4656619,"tier":"city","label":"新北市, 臺灣","source":"place:city","latency_ms":16.042,"empty":false,"error":null}
+{"id":"ml-0112","lat":24.1487456,"lon":120.6868401,"tier":"house","label":"台中市長公館, 125 雙十路一段, 臺中市, 404, 臺灣","source":"building:house","latency_ms":18.708,"empty":false,"error":null}
+{"id":"ml-0113","lat":22.6203348,"lon":120.3120375,"tier":"city","label":"高雄市, 臺灣","source":"place:city","latency_ms":24.386,"empty":false,"error":null}
+{"id":"ml-0114","lat":22.9921256,"lon":120.1852496,"tier":"house","label":"台南市政府永華市政中心, 6 永華路二段, 臺南市, 70801, 臺灣","source":"amenity:townhall","latency_ms":17.115,"empty":false,"error":null}
+{"id":"ml-0115","lat":25.0144988,"lon":121.462992,"tier":"house","label":"板橋, 7 縣民大道二段, 新北市, 220, 臺灣","source":"railway:station","latency_ms":18.603,"empty":false,"error":null}
+{"id":"ml-0116","lat":24.9929995,"lon":121.3010003,"tier":"city","label":"桃園市, 臺灣","source":"place:city","latency_ms":13.844,"empty":false,"error":null}
+{"id":"ml-0117","lat":24.8066333,"lon":120.9686833,"tier":"city","label":"新竹市, 臺灣","source":"place:city","latency_ms":16.827,"empty":false,"error":null}
+{"id":"ml-0118","lat":null,"lon":null,"tier":null,"label":null,"source":null,"latency_ms":334.415,"empty":true,"error":null}
+{"id":"ml-0119","lat":54.4377549,"lon":160.1389023,"tier":"locality","label":"Долина гейзеров, Камчатский край, Россия","source":"place:locality","latency_ms":76.59,"empty":false,"error":null}
+{"id":"ml-0120","lat":51.1159933,"lon":71.4677059,"tier":"state","label":"Астана, Қазақстан","source":"boundary:administrative","latency_ms":229.04,"empty":false,"error":null}
+{"id":"ml-0121","lat":57.099061,"lon":93.3343983,"tier":"district","label":"Минск, Красноярский край, Россия","source":"place:hamlet","latency_ms":126.751,"empty":false,"error":null}
+{"id":"ml-0122","lat":55.7505412,"lon":37.6174782,"tier":"city","label":"Москва, Москва, Россия","source":"place:city","latency_ms":69.09,"empty":false,"error":null}
+{"id":"ml-0123","lat":47.5196535,"lon":42.2111119,"tier":"house","label":"Храм Василия Блаженного, улица Маршала Кошевого, Волгодонск, Ростовская область, 347360, Россия","source":"amenity:place_of_worship","latency_ms":152.824,"empty":false,"error":null}
+{"id":"ml-0124","lat":55.7516212,"lon":37.618122,"tier":"house","label":"Московский Кремль, Софийская набережная, Москва, Москва, 109548, Россия","source":"office:government","latency_ms":123.634,"empty":false,"error":null}
+{"id":"ml-0125","lat":55.7535908,"lon":37.6215013,"tier":"street","label":"Красная площадь, Москва, Москва, 109012, Россия","source":"place:square","latency_ms":154.368,"empty":false,"error":null}
+{"id":"ml-0126","lat":53.925095,"lon":55.883785,"tier":"district","label":"Байкал, Балыклыкульский сельсовет, Башкортостан, Россия","source":"place:hamlet","latency_ms":54.413,"empty":false,"error":null}
+{"id":"ml-0127","lat":42.1418541,"lon":24.7499297,"tier":"city","label":"Пловдив, Пловдив, 4000, Бългaрия","source":"place:city","latency_ms":60.025,"empty":false,"error":null}
+{"id":"ml-0128","lat":42.6977028,"lon":23.3217359,"tier":"city","label":"София, София-град, Бългaрия","source":"place:city","latency_ms":53.546,"empty":false,"error":null}
+{"id":"ml-0129","lat":45.2551338,"lon":19.8451756,"tier":"city","label":"Нови Сад, Војводина, Србија","source":"place:city","latency_ms":144.57,"empty":false,"error":null}
+{"id":"ml-0130","lat":null,"lon":null,"tier":null,"label":null,"source":null,"latency_ms":292.039,"empty":true,"error":null}
+{"id":"ml-0131","lat":47.8965213,"lon":106.9114391,"tier":"house","label":"ХУД, 15 хороо, Богд Жавзандамбын гудамж, Улан-Батор, 17040, Монгол улс ᠮᠤᠩᠭᠤᠯ ᠤᠯᠤᠰ","source":"office:government","latency_ms":45.216,"empty":false,"error":null}
+{"id":"ml-0132","lat":58.213455,"lon":113.287155,"tier":"district","label":"Мусковит, Витимское городское поселение, Иркутская область, Россия","source":"place:hamlet","latency_ms":20.604,"empty":false,"error":null}
+{"id":"ml-0133","lat":54.4947345,"lon":53.4954059,"tier":"house","label":"СПБ, 25Б Северная улица, Октябрьский, Башкортостан, 452600, Россия","source":"building:yes","latency_ms":16.956,"empty":false,"error":null}
+{"id":"ml-0134","lat":54.9678145,"lon":82.9515989,"tier":"city","label":"Новосибирск, Новосибирская область, 630000, Россия","source":"place:city","latency_ms":30.998,"empty":false,"error":null}
+{"id":"ml-0135","lat":55.9016773,"lon":38.1397082,"tier":"city","label":"Свердловский, Московская область, Россия","source":"place:town","latency_ms":31.206,"empty":false,"error":null}
+{"id":"ml-0136","lat":46.018131,"lon":40.754974,"tier":"district","label":"Горький, Новопокровское сельское поселение, Краснодарский край, 353026, Россия","source":"place:hamlet","latency_ms":43.862,"empty":false,"error":null}
+{"id":"ml-0137","lat":40.2878284,"lon":69.6415788,"tier":"other","label":"Озах, Хуҷанд, Вилояти Суғд, 735690, Тоҷикистон","source":"landuse:cemetery","latency_ms":13.76,"empty":false,"error":null}
+{"id":"ml-0138","lat":51.378661,"lon":24.0218096,"tier":"city","label":"Сильне, Волинська область, 44314, Україна","source":"place:village","latency_ms":23.09,"empty":false,"error":null}
+{"id":"ml-0139","lat":50.4500336,"lon":30.5241361,"tier":"city","label":"Київ, Україна","source":"place:city","latency_ms":24.446,"empty":false,"error":null}
+{"id":"ml-0140","lat":49.9923181,"lon":36.2310146,"tier":"city","label":"Харків, Харківська область, Україна","source":"place:city","latency_ms":22.182,"empty":false,"error":null}
+{"id":"ml-0141","lat":48.8256419,"lon":26.3886874,"tier":"city","label":"Кочубіїв, Хмельницька область, 31665, Україна","source":"place:village","latency_ms":12.945,"empty":false,"error":null}
+{"id":"ml-0142","lat":49.6243131,"lon":31.6666824,"tier":"other","label":"Дніпро, Мошнівська сільська громада, Черкаська область, 19611, Україна","source":"waterway:river","latency_ms":23.53,"empty":false,"error":null}
+{"id":"ml-0143","lat":48.0158753,"lon":37.8013407,"tier":"district","label":"Донецьк, Донецька міська громада, Донецька область, 83000-83490, Україна","source":"place:city","latency_ms":13.482,"empty":false,"error":null}
+{"id":"ml-0144","lat":42.6977028,"lon":23.3217359,"tier":"city","label":"София, София-град, Бългaрия","source":"place:city","latency_ms":16.849,"empty":false,"error":null}
+{"id":"ml-0145","lat":43.2073873,"lon":27.9166653,"tier":"city","label":"Варна, Варна, Бългaрия","source":"place:city","latency_ms":15.547,"empty":false,"error":null}
+{"id":"ml-0146","lat":42.1557734,"lon":24.7471373,"tier":"street","label":"Белград, Пловдив, Пловдив, 4018, Бългaрия","source":"highway:residential","latency_ms":19.413,"empty":false,"error":null}
+{"id":"ml-0147","lat":43.3211301,"lon":21.8959232,"tier":"city","label":"Ниш, Централна Србија, Србија","source":"place:city","latency_ms":14.799,"empty":false,"error":null}
+{"id":"ml-0148","lat":50.4403499,"lon":30.6580393,"tier":"street","label":"Алматинська вулиця, Київ, 02092, Україна","source":"highway:tertiary","latency_ms":18.46,"empty":false,"error":null}
+{"id":"ml-0149","lat":50.1007011,"lon":65.1927293,"tier":"locality","label":"Акмола, Қостанай облысы, Қазақстан","source":"place:locality","latency_ms":17.521,"empty":false,"error":null}
+{"id":"ml-0150","lat":51.6066616,"lon":39.404784,"tier":"house","label":"Чимкент, 90 Ростовская улица, Новая Усмань, Воронежская область, 396310, Россия","source":"amenity:cafe","latency_ms":25.457,"empty":false,"error":null}
+{"id":"ml-0151","lat":47.940974,"lon":106.9179638,"tier":"city","label":"Улан-Батор, Монгол улс ᠮᠤᠩᠭᠤᠯ ᠤᠯᠤᠰ","source":"place:city","latency_ms":23.748,"empty":false,"error":null}
+{"id":"ml-0152","lat":54.9210187,"lon":36.446956,"tier":"city","label":"Ерденево, Калужская область, Россия","source":"place:village","latency_ms":24.775,"empty":false,"error":null}
+{"id":"ml-0153","lat":55.7505412,"lon":37.6174782,"tier":"city","label":"Москва, Москва, Россия","source":"place:city","latency_ms":313.563,"empty":false,"error":null}
+{"id":"ml-0154","lat":59.9606739,"lon":30.1586551,"tier":"state","label":"Санкт-Петербург, Россия","source":"place:state","latency_ms":219.823,"empty":false,"error":null}
+{"id":"ml-0155","lat":55.0288307,"lon":82.9226887,"tier":"city","label":"Новосибирск, Новосибирская область, Россия","source":"place:city","latency_ms":71.233,"empty":false,"error":null}
+{"id":"ml-0156","lat":56.8382071,"lon":60.6007886,"tier":"city","label":"Екатеринбург, Свердловская область, Россия","source":"place:city","latency_ms":36.321,"empty":false,"error":null}
+{"id":"ml-0157","lat":56.269986,"lon":43.9910136,"tier":"house","label":"Нижегородская академия МВД РФ, Анкудиновское шоссе, Нижний Новгород, Нижегородская область, 603144, Россия","source":"amenity:university","latency_ms":60.747,"empty":false,"error":null}
+{"id":"ml-0158","lat":55.7946485,"lon":49.1115022,"tier":"city","label":"Казань, Татарстан, Россия","source":"place:city","latency_ms":52.214,"empty":false,"error":null}
+{"id":"ml-0159","lat":54.8560272,"lon":57.1402678,"tier":"house","label":"Челябинская область, «Урал», Майский сельсовет, Башкортостан, Россия","source":"tourism:information","latency_ms":38.156,"empty":false,"error":null}
+{"id":"ml-0160","lat":50.4500336,"lon":30.5241361,"tier":"city","label":"Київ, Україна","source":"place:city","latency_ms":75.105,"empty":false,"error":null}
+{"id":"ml-0161","lat":49.9923181,"lon":36.2310146,"tier":"city","label":"Харків, Харківська область, Україна","source":"place:city","latency_ms":84.281,"empty":false,"error":null}
+{"id":"ml-0162","lat":46.4843023,"lon":30.7322878,"tier":"city","label":"Одеса, Одеська область, Україна","source":"place:city","latency_ms":112.836,"empty":false,"error":null}
+{"id":"ml-0163","lat":24.4538352,"lon":54.3774014,"tier":"city","label":"أبو ظبي, إمارة أبوظبي, الإمارات العربية المتحدة","source":"place:city","latency_ms":304.154,"empty":false,"error":null}
+{"id":"ml-0164","lat":35.6761886,"lon":10.8822402,"tier":"house","label":"الرباط, نهج الرباط, لمطة, ولاية المنستير, 5099, تونس","source":"building:fort","latency_ms":70.235,"empty":false,"error":null}
+{"id":"ml-0165","lat":24.638916,"lon":46.7160104,"tier":"city","label":"الرياض, منطقة الرياض, 12643, السعودية","source":"place:city","latency_ms":45.858,"empty":false,"error":null}
+{"id":"ml-0166","lat":32.3779611,"lon":15.0872417,"tier":"district","label":"ⵔⴰⵙ ⵄⵎⴰⵔ رَاسْ عَمَّارْ, ⵎⵚⵔⴰⵜⴰ مصراتة Misrata, ⴰⵜ ⵡⵍⵉⴷ بني وليد Bani Walid, ليبيا","source":"place:suburb","latency_ms":52.442,"empty":false,"error":null}
+{"id":"ml-0167","lat":33.8892265,"lon":35.5025585,"tier":"other","label":"بيروت, البسطة التحتا, محافظة بيروت, لبنان","source":"landuse:harbour","latency_ms":26.866,"empty":false,"error":null}
+{"id":"ml-0168","lat":30.0443879,"lon":31.2357257,"tier":"city","label":"القاهرة, القاهرة, مصر","source":"place:city","latency_ms":30.819,"empty":false,"error":null}
+{"id":"ml-0169","lat":25.1970336,"lon":55.2741329,"tier":"house","label":"برج خليفة, 1 شارع الشيخ محمد بن راشد, دبي, إمارة دبي, الإمارات العربية المتحدة","source":"building:yes","latency_ms":103.501,"empty":false,"error":null}
+{"id":"ml-0170","lat":29.9752811,"lon":31.1375124,"tier":"house","label":"أبو الهول, شارع ابو الهول السياحي, الجيزة, الجيزة, 12125, مصر","source":"tourism:artwork","latency_ms":27.311,"empty":false,"error":null}
+{"id":"ml-0171","lat":21.4225079,"lon":39.826189,"tier":"house","label":"الكعبة, Al Haram, Mecca, منطقة مكة المكرمة, 24231, السعودية","source":"amenity:place_of_worship","latency_ms":24.862,"empty":false,"error":null}
+{"id":"ml-0172","lat":29.9791647,"lon":31.1342133,"tier":"house","label":"هرم خوفو, شارع ابو الهول السياحي, Giza, الجيزة, 12125, مصر","source":"building:yes","latency_ms":17.066,"empty":false,"error":null}
+{"id":"ml-0173","lat":30.3258363,"lon":35.4745669,"tier":"city","label":"البتراء, محافظة معان, 71810, الأردن","source":"place:village","latency_ms":29.35,"empty":false,"error":null}
+{"id":"ml-0174","lat":25.1413271,"lon":55.1853967,"tier":"house","label":"برج العرب جميرا, P.O.Box 74147, دبي, إمارة دبي, الإمارات العربية المتحدة","source":"tourism:hotel","latency_ms":62.982,"empty":false,"error":null}
+{"id":"ml-0175","lat":24.322114,"lon":54.7364839,"tier":"street","label":"شارع الصحراء الكبرى, إمارة أبوظبي, الإمارات العربية المتحدة","source":"highway:residential","latency_ms":16.82,"empty":false,"error":null}
+{"id":"ml-0176","lat":24.4812271,"lon":54.3587192,"tier":"house","label":"جامع الشيخ زايد, شارع زايد الأول, الحِصِن, إمارة أبوظبي, الإمارات العربية المتحدة","source":"amenity:place_of_worship","latency_ms":21.164,"empty":false,"error":null}
+{"id":"ml-0177","lat":29.8900664,"lon":31.2697729,"tier":"street","label":"شارع اسكندريه, الحوامدية, الجيزة, 12916, مصر","source":"highway:residential","latency_ms":16.844,"empty":false,"error":null}
+{"id":"ml-0178","lat":29.9870753,"lon":31.2118063,"tier":"city","label":"الجيزة, الجيزة, 12524, مصر","source":"place:city","latency_ms":22.973,"empty":false,"error":null}
+{"id":"ml-0179","lat":30.1285988,"lon":31.242218,"tier":"city","label":"شبرا الخيمة, القليوبية, 13771, مصر","source":"place:city","latency_ms":29.945,"empty":false,"error":null}
+{"id":"ml-0180","lat":31.263235,"lon":32.305505,"tier":"city","label":"بورسعيد, محافظة بورسعيد, 42531, مصر","source":"place:city","latency_ms":17.313,"empty":false,"error":null}
+{"id":"ml-0181","lat":21.5504432,"lon":39.1742363,"tier":"city","label":"جدة, منطقة مكة المكرمة, 23124, السعودية","source":"place:city","latency_ms":17.462,"empty":false,"error":null}
+{"id":"ml-0182","lat":36.7286032,"lon":3.1469366,"tier":"house","label":"رياض, Cité 632 Logements, الجزائر ⴷⵣⴰⵢⴻⵔ, 16000, Algérie / ⵍⵣⵣⴰⵢⴻⵔ / الجزائر","source":"shop:convenience","latency_ms":29.889,"empty":false,"error":null}
+{"id":"ml-0183","lat":21.420847,"lon":39.826869,"tier":"city","label":"مكة, منطقة مكة المكرمة, السعودية","source":"place:province","latency_ms":21.634,"empty":false,"error":null}
+{"id":"ml-0184","lat":30.8830096,"lon":29.6108407,"tier":"other","label":"مدينه برج العرب الجديده, الإسكندرية, 21934, مصر","source":"place:neighbourhood","latency_ms":23.055,"empty":false,"error":null}
+{"id":"ml-0185","lat":25.2647227,"lon":55.2924146,"tier":"city","label":"دبي, إمارة دبي, الإمارات العربية المتحدة","source":"place:city","latency_ms":19.957,"empty":false,"error":null}
+{"id":"ml-0186","lat":24.4538352,"lon":54.3774014,"tier":"city","label":"أبو ظبي, إمارة أبوظبي, الإمارات العربية المتحدة","source":"place:city","latency_ms":15.944,"empty":false,"error":null}
+{"id":"ml-0187","lat":36.5970713,"lon":52.572331,"tier":"district","label":"شاره, دهستان کاری پی, استان مازندران, ایران","source":"place:village","latency_ms":19.621,"empty":false,"error":null}
+{"id":"ml-0188","lat":31.296883,"lon":-6.711992,"tier":"locality","label":"أنفارنو, Toundoute توندوت, Drâa-Tafilalet ⴷⴰⵔⵄⴰ-ⵜⴰⴼⵉⵍⴰⵍⵜ درعة تافيلالت, Maroc ⵍⵎⵖⵔⵉⴱ المغرب","source":"landuse:residential","latency_ms":19.387,"empty":false,"error":null}
+{"id":"ml-0189","lat":36.8696532,"lon":43.6171672,"tier":"city","label":"رباتي, دھۆک, العراق","source":"place:village","latency_ms":14.199,"empty":false,"error":null}
+{"id":"ml-0190","lat":24.8104367,"lon":46.7826025,"tier":"street","label":"فاس, منطقة الرياض, 13251, السعودية","source":"highway:residential","latency_ms":14.439,"empty":false,"error":null}
+{"id":"ml-0191","lat":30.8915469,"lon":55.2778523,"tier":"district","label":"تراب, دهستان حسین آباد, Kerman, ایران","source":"place:village","latency_ms":20.698,"empty":false,"error":null}
+{"id":"ml-0192","lat":33.564733,"lon":35.374978,"tier":"city","label":"صيدا, محافظة الجنوب, 1600, لبنان","source":"place:city","latency_ms":18.344,"empty":false,"error":null}
+{"id":"ml-0193","lat":36.7064812,"lon":45.1487206,"tier":"street","label":"امان, پیرانشهر, استان آذربایجان غربی, 57818-49633, ایران","source":"highway:residential","latency_ms":19.148,"empty":false,"error":null}
+{"id":"ml-0194","lat":32.0404507,"lon":36.0741817,"tier":"house","label":"زرقاء, شارع التباشير, محافظة الزرقاء, 17312, الأردن","source":"tourism:guest_house","latency_ms":15.782,"empty":false,"error":null}
+{"id":"ml-0195","lat":32.0498564,"lon":34.8148649,"tier":"street","label":"שלם, רמת גן, מחוז תל אביב, 5223403, ישראל","source":"highway:residential","latency_ms":14.558,"empty":false,"error":null}
+{"id":"ml-0196","lat":32.0852997,"lon":34.7818064,"tier":"city","label":"תל אביב–יפו, מחוז תל אביב, ישראל","source":"place:city","latency_ms":30.457,"empty":false,"error":null}
+{"id":"ml-0197","lat":32.3441559,"lon":34.9105813,"tier":"city","label":"מטה מועצה אזורית עמק חפר, מחוז המרכז, ישראל","source":"place:region","latency_ms":26.429,"empty":false,"error":null}
+{"id":"ml-0198","lat":31.9635712,"lon":34.8101149,"tier":"city","label":"ראשון לציון, מחוז המרכז, ישראל","source":"place:town","latency_ms":20.332,"empty":false,"error":null}
+{"id":"ml-0199","lat":31.7941187,"lon":35.2043187,"tier":"street","label":"פתח תקוה, ירושלים, מחוז ירושלים, 9432531, ישראל","source":"highway:tertiary","latency_ms":22.566,"empty":false,"error":null}
+{"id":"ml-0200","lat":32.3137219,"lon":34.8667577,"tier":"city","label":"נתניה, מחוז המרכז, ישראל","source":"place:town","latency_ms":17.591,"empty":false,"error":null}
+{"id":"ml-0201","lat":31.7957411,"lon":34.6488659,"tier":"city","label":"אשדוד, מחוז הדרום, ישראל","source":"place:town","latency_ms":14.501,"empty":false,"error":null}
+{"id":"ml-0202","lat":32.0873899,"lon":34.8324376,"tier":"city","label":"בני ברק, מחוז תל אביב, ישראל","source":"place:town","latency_ms":16.547,"empty":false,"error":null}
+{"id":"ml-0203","lat":32.0159989,"lon":34.7859564,"tier":"locality","label":"חולון, חולון, מחוז תל אביב, ישראל","source":"landuse:residential","latency_ms":15.135,"empty":false,"error":null}
+{"id":"ml-0204","lat":31.2457442,"lon":34.7925181,"tier":"city","label":"באר שבע, מחוז הדרום, ישראל","source":"place:city","latency_ms":13.826,"empty":false,"error":null}
+{"id":"ml-0205","lat":19.1369537,"lon":72.8641854,"tier":"other","label":"मुंबई महापालिका गार्डन, Mumbai, Maharashtra, India","source":"leisure:park","latency_ms":24.63,"empty":false,"error":null}
+{"id":"ml-0206","lat":28.6221333,"lon":77.0967834,"tier":"house","label":"दिल्ली हाट, Shaheed Major Rajeev Laul Marg, Delhi, 110064, India","source":"tourism:attraction","latency_ms":31.387,"empty":false,"error":null}
+{"id":"ml-0207","lat":27.9940223,"lon":82.6690466,"tier":"city","label":"बंगलाचुली, लुम्बिनी प्रदेश, Nepal","source":"boundary:administrative","latency_ms":28.14,"empty":false,"error":null}
+{"id":"ml-0208","lat":null,"lon":null,"tier":null,"label":null,"source":null,"latency_ms":17.696,"empty":true,"error":null}
+{"id":"ml-0209","lat":null,"lon":null,"tier":null,"label":null,"source":null,"latency_ms":15.642,"empty":true,"error":null}
+{"id":"ml-0210","lat":13.0338335,"lon":80.2479924,"tier":"house","label":"चेन्नई में जापान के वाणिज्य दूतावास जनरल, Cenotaph 1st Street, Chennai, Tamil Nadu, 600002, India","source":"office:diplomatic","latency_ms":9.112,"empty":false,"error":null}
+{"id":"ml-0211","lat":27.6783421,"lon":85.3414291,"tier":"house","label":"कोलकाता एगग्रोल केन्द्र, Seti O.P. Marg, काठमाडौं, बागमती प्रदेश, 44617, Nepal","source":"amenity:restaurant","latency_ms":15.364,"empty":false,"error":null}
+{"id":"ml-0212","lat":28.6130867,"lon":77.0334559,"tier":"house","label":"सूरज विहार, Azad Hind Fauj Marg, Delhi, 110078, India","source":"highway:bus_stop","latency_ms":14.66,"empty":false,"error":null}
+{"id":"ml-0213","lat":28.8360791,"lon":81.8588175,"tier":"district","label":"पुगे, Bhagawatimai, कर्णाली प्रदेश, Nepal","source":"place:hamlet","latency_ms":10.076,"empty":false,"error":null}
+{"id":"ml-0214","lat":26.9153803,"lon":85.7291978,"tier":"district","label":"जयपुर, गौशाला नगरपालिका, मधेश प्रदेश, Nepal","source":"place:hamlet","latency_ms":14.331,"empty":false,"error":null}
+{"id":"ml-0215","lat":27.5357318,"lon":85.6997754,"tier":"district","label":"कानपुर कालापानी, नमोबुद्ध नगरपालिका, बागमती प्रदेश, Nepal","source":"place:hamlet","latency_ms":21.694,"empty":false,"error":null}
+{"id":"ml-0216","lat":26.8618965,"lon":81.0307278,"tier":"house","label":"लखनऊ पब्लिक स्कूल, West End Lake Road, बड़ा भरवांरा, Uttar Pradesh, 227105, India","source":"amenity:school","latency_ms":12.564,"empty":false,"error":null}
+{"id":"ml-0217","lat":13.7393113,"lon":100.5166499,"tier":"house","label":"กรุงเทพ, 1 ถนนรองเมือง, แขวงรองเมือง, กรุงเทพมหานคร, 10330, ประเทศไทย","source":"railway:station","latency_ms":25.638,"empty":false,"error":null}
+{"id":"ml-0218","lat":13.5949486,"lon":100.5966707,"tier":"district","label":"สมุทรปราการ, ตำบลปากน้ำ, จังหวัดสมุทรปราการ, 10270, ประเทศไทย","source":"place:city","latency_ms":37.956,"empty":false,"error":null}
+{"id":"ml-0219","lat":13.8611656,"lon":100.5133155,"tier":"house","label":"ศูนย์บริการสาธารณสุขที่ 1 (รัตนาธิเบศร์) เทศบาลนครนนทบุรี, 1 ซอย รัตนาธิเบศร์ 6, นนทบุรี, นนทบุรี, 11000, ประเทศไทย","source":"amenity:doctors","latency_ms":22.702,"empty":false,"error":null}
+{"id":"ml-0220","lat":13.3662087,"lon":100.9872185,"tier":"city","label":"ชลบุรี, จังหวัดชลบุรี, 20000, ประเทศไทย","source":"place:town","latency_ms":15.346,"empty":false,"error":null}
+{"id":"ml-0221","lat":13.6591779,"lon":100.5338323,"tier":"city","label":"พระประแดง, จังหวัดสมุทรปราการ, ประเทศไทย","source":"place:town","latency_ms":16.748,"empty":false,"error":null}
+{"id":"ml-0222","lat":13.7107428,"lon":100.4208233,"tier":"district","label":"บางแค, กรุงเทพมหานคร, 10160, ประเทศไทย","source":"place:suburb","latency_ms":16.741,"empty":false,"error":null}
+{"id":"ml-0223","lat":7.0074644,"lon":100.4689889,"tier":"city","label":"หาดใหญ่, จังหวัดสงขลา, ประเทศไทย","source":"place:city","latency_ms":30.578,"empty":false,"error":null}
+{"id":"ml-0224","lat":13.9120701,"lon":100.4974327,"tier":"district","label":"ปากเกร็ด, ปากเกร็ด, จังหวัดนนทบุรี, 11120, ประเทศไทย","source":"place:city","latency_ms":11.93,"empty":false,"error":null}
+{"id":"ml-0225","lat":13.92126,"lon":100.657842,"tier":"district","label":"สายไหม, กรุงเทพมหานคร, 10220, ประเทศไทย","source":"place:suburb","latency_ms":16.55,"empty":false,"error":null}
+{"id":"ml-0226","lat":13.1674773,"lon":100.9281036,"tier":"city","label":"ศรีราชา, จังหวัดชลบุรี, ประเทศไทย","source":"place:town","latency_ms":13.363,"empty":false,"error":null}
+{"id":"ml-0227","lat":13.7427931,"lon":100.5605006,"tier":"district","label":"วัฒนา, กรุงเทพมหานคร, 10110, ประเทศไทย","source":"place:suburb","latency_ms":14.273,"empty":false,"error":null}
+{"id":"ml-0228","lat":13.6567671,"lon":100.4300809,"tier":"district","label":"บางขุนเทียน, กรุงเทพมหานคร, 10150, ประเทศไทย","source":"place:suburb","latency_ms":15.731,"empty":false,"error":null}
+{"id":"ml-0229","lat":39.5244829,"lon":20.5573277,"tier":"district","label":"Σαλονίκη, Δήμος Σουλίου, Αποκεντρωμένη Διοίκηση Ηπείρου - Δυτικής Μακεδονίας, 46200, Ελλάς","source":"place:hamlet","latency_ms":25.77,"empty":false,"error":null}
+{"id":"ml-0230","lat":38.246242,"lon":21.7350847,"tier":"district","label":"Πάτρα, Δημοτική Ενότητα Πατρέων, Αποκεντρωμένη Διοίκηση Πελοποννήσου, Δυτικής Ελλάδας και Ιονίου, 262 21, Ελλάς","source":"place:city","latency_ms":19.949,"empty":false,"error":null}
+{"id":"ml-0231","lat":37.9481439,"lon":23.6434303,"tier":"house","label":"Πειραιάς, Αλιπέδου, Πειραιάς, Αποκεντρωμένη Διοίκηση Αττικής, 185 31, Ελλάς","source":"railway:station","latency_ms":19.94,"empty":false,"error":null}
+{"id":"ml-0232","lat":39.6383092,"lon":22.4160706,"tier":"district","label":"Λάρισα, Δημοτική Ενότητα Λαρισαίων, Αποκεντρωμένη Διοίκηση Θεσσαλίας - Στερεάς Ελλάδος, 422 22, Ελλάς","source":"place:city","latency_ms":25.092,"empty":false,"error":null}
+{"id":"ml-0233","lat":38.0128111,"lon":23.6955137,"tier":"district","label":"Περιστέρι, Δήμος Περιστερίου, Αποκεντρωμένη Διοίκηση Αττικής, 121 34, Ελλάς","source":"place:suburb","latency_ms":20.52,"empty":false,"error":null}
+{"id":"ml-0234","lat":35.33908,"lon":25.1332843,"tier":"district","label":"Ηράκλειο, Δημοτική Ενότητα Ηρακλείου, Αποκεντρωμένη Διοίκηση Κρήτης, 712 02, Ελλάς","source":"place:city","latency_ms":22.542,"empty":false,"error":null}
+{"id":"ml-0235","lat":37.9560111,"lon":23.7033792,"tier":"district","label":"Καλλιθέα, Δήμος Καλλιθέας, Αποκεντρωμένη Διοίκηση Αττικής, 176 72, Ελλάς","source":"place:suburb","latency_ms":20.361,"empty":false,"error":null}
+{"id":"ml-0236","lat":39.0428031,"lon":21.1160568,"tier":"district","label":"Μενίδι, Δημοτική Ενότητα Μενιδίου, Αποκεντρωμένη Διοίκηση Πελοποννήσου, Δυτικής Ελλάδας και Ιονίου, 30016, Ελλάς","source":"place:village","latency_ms":21.47,"empty":false,"error":null}
+{"id":"ml-0237","lat":40.584719,"lon":22.9530945,"tier":"house","label":"Καλαμαριά, Πόντου, Θέρμη, Αποκεντρωμένη Διοίκηση Μακεδονίας - Θράκης, 570 01, Ελλάς","source":"railway:construction","latency_ms":21.71,"empty":false,"error":null}
+{"id":"ml-0238","lat":37.9682435,"lon":23.6490822,"tier":"district","label":"Νίκαια, Νίκαια, Αποκεντρωμένη Διοίκηση Αττικής, Ελλάς","source":"place:suburb","latency_ms":16.547,"empty":false,"error":null}
+{"id":"ml-0239","lat":37.8615966,"lon":23.7545902,"tier":"district","label":"Γλυφάδα, Δήμος Γλυφάδας, Αποκεντρωμένη Διοίκηση Αττικής, 166 74, Ελλάς","source":"place:suburb","latency_ms":12.481,"empty":false,"error":null}
+{"id":"ml-0240","lat":39.3624833,"lon":22.9401864,"tier":"city","label":"Βόλος, Αποκεντρωμένη Διοίκηση Θεσσαλίας - Στερεάς Ελλάδος, Ελλάς","source":"place:city","latency_ms":10.509,"empty":false,"error":null}
+{"id":"ml-0241","lat":34.6927474,"lon":135.7836955,"tier":"house","label":"ミュンヘン, 国見小路, 奈良市, 奈良県, 631-0824, 日本","source":"amenity:restaurant","latency_ms":12.531,"empty":false,"error":null}
+{"id":"ml-0242","lat":null,"lon":null,"tier":null,"label":null,"source":null,"latency_ms":53.515,"empty":true,"error":null}
+{"id":"ml-0243","lat":42.6605497,"lon":23.4099429,"tier":"street","label":"Мюнхен, Бусманци, София-град, 1528, Бългaрия","source":"highway:residential","latency_ms":18.316,"empty":false,"error":null}
+{"id":"ml-0244","lat":36.721768,"lon":10.2056057,"tier":"street","label":"نهج ميونخ, ولاية بن عروس, 2074, تونس","source":"highway:residential","latency_ms":20.004,"empty":false,"error":null}
+{"id":"ml-0245","lat":37.1019874,"lon":-3.4694079,"tier":"city","label":"Monachil, Andalucía, España","source":"boundary:administrative","latency_ms":359.569,"empty":false,"error":null}
+{"id":"ml-0246","lat":36.3497795,"lon":139.3825256,"tier":"house","label":"ベルリー, 丸山葉鹿線, 太田市, 群馬県, 373-0018, 日本","source":"shop:confectionery","latency_ms":17.826,"empty":false,"error":null}
+{"id":"ml-0247","lat":50.11977,"lon":25.0733128,"tier":"city","label":"Берлин, Львівська область, Україна","source":"place:village","latency_ms":28.097,"empty":false,"error":null}
+{"id":"ml-0248","lat":18.0803222,"lon":-15.9809368,"tier":"street","label":"برلين, نواكشوط, Nouakchott Ouest نواكشوط الغربية, موريتانيا","source":"highway:residential","latency_ms":18.431,"empty":false,"error":null}
+{"id":"ml-0249","lat":29.167844,"lon":105.943906,"tier":"house","label":"柏林, 何埂镇, 重庆市, 中国","source":"railway:station","latency_ms":49.566,"empty":false,"error":null}
+{"id":"ml-0250","lat":36.2464189,"lon":28.1615242,"tier":"street","label":"Βερολίνου, Κολύμπια, Αποκεντρωμένη Διοίκηση Αιγαίου, 851 02, Ελλάς","source":"highway:unclassified","latency_ms":18.907,"empty":false,"error":null}
+{"id":"ml-0251","lat":48.2083537,"lon":16.3725042,"tier":"city","label":"Wien, Österreich","source":"place:city","latency_ms":609.044,"empty":false,"error":null}
+{"id":"ml-0252","lat":35.1583509,"lon":136.8800137,"tier":"house","label":"ウィーン, 大須通, 名古屋市, 愛知県, 454-0801, 日本","source":"amenity:cafe","latency_ms":19.363,"empty":false,"error":null}
+{"id":"ml-0253","lat":49.784918,"lon":27.5814654,"tier":"other","label":"Вена, Сербинівка, Хмельницька область, 31146, Україна","source":"waterway:stream","latency_ms":54.71,"empty":false,"error":null}
+{"id":"ml-0254","lat":25.685712,"lon":55.7743342,"tier":"street","label":"شارع فيينا, إمارة رأس الخيمة, الإمارات العربية المتحدة","source":"highway:tertiary","latency_ms":19.982,"empty":false,"error":null}
+{"id":"ml-0255","lat":48.1923144,"lon":16.3713671,"tier":"district","label":"Wieden, Wien, 1040, Österreich","source":"boundary:administrative","latency_ms":496.44,"empty":false,"error":null}
+{"id":"ml-0256","lat":34.8320758,"lon":134.6879392,"tier":"house","label":"チューリップ, 西二階町, 姫路市, 兵庫県, 670-0901, 日本","source":"amenity:brothel","latency_ms":24.536,"empty":false,"error":null}
+{"id":"ml-0257","lat":56.8474101,"lon":60.6039338,"tier":"house","label":"Цюрих, улица Николая Никонова, Екатеринбург, Свердловская область, 620027, Россия","source":"office:insurance","latency_ms":21.423,"empty":false,"error":null}
+{"id":"ml-0258","lat":15.5986528,"lon":32.5289097,"tier":"house","label":"زيورخ, شارع القصر, الخرطوم, الخرطوم, 10934, السودان","source":"amenity:fast_food","latency_ms":10.447,"empty":false,"error":null}
+{"id":"ml-0259","lat":-27.7126212,"lon":-67.1355516,"tier":"city","label":"Londres, Catamarca, K4750, Argentina","source":"place:village","latency_ms":442.881,"empty":false,"error":null}
+{"id":"ml-0260","lat":34.6582904,"lon":133.9205349,"tier":"house","label":"ロンドン, 市役所筋, 岡山市, 岡山県, 700-0903, 日本","source":"shop:tailor","latency_ms":17.717,"empty":false,"error":null}
+{"id":"ml-0261","lat":44.8083363,"lon":20.4634558,"tier":"locality","label":"Лондон, Београд, Централна Србија, 11000, Србија","source":"place:neighbourhood","latency_ms":34.902,"empty":false,"error":null}
+{"id":"ml-0262","lat":29.3011537,"lon":21.6475257,"tier":"house","label":"لندن, جالو-اجخره, ⴰⵊⵅⵔⴰ اجخرة, ⵍⵡⴰⵃⴰⵜ الواحات Al Wahat, ليبيا","source":"amenity:cafe","latency_ms":22.175,"empty":false,"error":null}
+{"id":"ml-0263","lat":31.1637178,"lon":121.3725327,"tier":"locality","label":"伦敦园, 闵行区, 上海市, 中国","source":"landuse:residential","latency_ms":14.16,"empty":false,"error":null}
+{"id":"ml-0264","lat":36.420413,"lon":28.2180827,"tier":"street","label":"Λονδίνου, Δημοτική Ενότητα Ρόδου, Αποκεντρωμένη Διοίκηση Αιγαίου, 851 00, Ελλάς","source":"highway:residential","latency_ms":13.109,"empty":false,"error":null}
+{"id":"ml-0265","lat":36.0622108,"lon":136.2407504,"tier":"house","label":"パリオCITY, 国道8号, 福井市, 福井県, 910-0851, 日本","source":"shop:supermarket","latency_ms":19.806,"empty":false,"error":null}
+{"id":"ml-0266","lat":55.558487,"lon":58.584225,"tier":"district","label":"Париж, Нижнекигинский сельсовет, Башкортостан, Россия","source":"place:hamlet","latency_ms":19.036,"empty":false,"error":null}
+{"id":"ml-0267","lat":24.673692,"lon":30.605118,"tier":"city","label":"باريس, الوادي الجديد, مصر","source":"place:town","latency_ms":19.23,"empty":false,"error":null}
+{"id":"ml-0268","lat":22.6563678,"lon":120.2963705,"tier":"house","label":"巴黎, 120 龍勝路, 高雄市, 804, 臺灣","source":"building:apartments","latency_ms":16.574,"empty":false,"error":null}
+{"id":"ml-0269","lat":40.2129673,"lon":21.2820188,"tier":"house","label":"Μικρό Παρίσι, Κοζάνης - Ιωαννίνων, Τσοτύλι, Αποκεντρωμένη Διοίκηση Ηπείρου - Δυτικής Μακεδονίας, 500 02, Ελλάς","source":"amenity:restaurant","latency_ms":22.089,"empty":false,"error":null}
+{"id":"ml-0270","lat":33.0836539,"lon":129.7872989,"tier":"house","label":"アムステルダム, Parris Island Avenue, 佐世保市, 長崎県, 859-3243, 日本","source":"tourism:hotel","latency_ms":17.495,"empty":false,"error":null}
+{"id":"ml-0271","lat":42.6536836,"lon":23.413246,"tier":"street","label":"Амстердам, София-град, 1582, Бългaрия","source":"highway:tertiary","latency_ms":35.104,"empty":false,"error":null}
+{"id":"ml-0272","lat":36.7165904,"lon":3.1879962,"tier":"house","label":"أمستردام, Cité Smail Yefsah, Bab Ezzouar ⴱⴰⴱ ⵣⵡⴰⵔ باب الزوار, الجزائر ⴷⵣⴰⵢⴻⵔ, 16033, Algérie / ⵍⵣⵣⴰⵢⴻⵔ / الجزائر","source":"amenity:fast_food","latency_ms":20.573,"empty":false,"error":null}
+{"id":"ml-0273","lat":50.8467372,"lon":4.352493,"tier":"city","label":"Bruxelles - Brussel, Région de Bruxelles-Capitale - Brussels Hoofdstedelijk Gewest, België / Belgique / Belgien","source":"place:city","latency_ms":334.189,"empty":false,"error":null}
+{"id":"ml-0274","lat":35.697278,"lon":139.7590922,"tier":"house","label":"ブリュッケ, 錦華通り, 東京都, 102-0000, 日本","source":"amenity:cafe","latency_ms":15.514,"empty":false,"error":null}
+{"id":"ml-0275","lat":59.9377037,"lon":30.360115,"tier":"house","label":"Брюссель, 20/16 улица Восстания, Санкт-Петербург, Санкт-Петербург, 191014, Россия","source":"amenity:pub","latency_ms":20.575,"empty":false,"error":null}
+{"id":"ml-0276","lat":50.0874654,"lon":14.4212535,"tier":"city","label":"Praha, Česko","source":"place:city","latency_ms":330.363,"empty":false,"error":null}
+{"id":"ml-0277","lat":34.9615893,"lon":138.3695644,"tier":"house","label":"プラハ, 本通, 静岡市, 静岡県, 420-8602, 日本","source":"building:yes","latency_ms":14.961,"empty":false,"error":null}
+{"id":"ml-0278","lat":48.0854235,"lon":142.2032294,"tier":"other","label":"Прага, Сахалинская область, Россия","source":"natural:peak","latency_ms":17.247,"empty":false,"error":null}
+{"id":"ml-0279","lat":55.6867243,"lon":12.5700724,"tier":"city","label":"København, Region Hovedstaden, 1357, Danmark","source":"place:city","latency_ms":84.886,"empty":false,"error":null}
+{"id":"ml-0280","lat":34.6428268,"lon":135.1132902,"tier":"house","label":"コペンハーゲン, 須磨停車場線, 神戸市, 兵庫県, 654-0054, 日本","source":"amenity:fast_food","latency_ms":15.655,"empty":false,"error":null}
+{"id":"ml-0281","lat":56.857623,"lon":53.2374528,"tier":"house","label":"ЖК Копенгаген, 12 улица Литвинова, Ижевск, Удмуртия, 426035, Россия","source":"building:apartments","latency_ms":14.297,"empty":false,"error":null}
+{"id":"ml-0282","lat":35.6517504,"lon":139.6816525,"tier":"house","label":"シドニーコーポ, 目黒川緑道, 東京都, 153-0044, 日本","source":"building:apartments","latency_ms":13.019,"empty":false,"error":null}
+{"id":"ml-0283","lat":54.6989676,"lon":55.8558261,"tier":"locality","label":"Сидней, Уфа, Башкортостан, 450000, Россия","source":"place:quarter","latency_ms":19.769,"empty":false,"error":null}
+{"id":"ml-0284","lat":15.3524487,"lon":44.2031761,"tier":"house","label":"سيدني سنتر للأزياء, شارع جمال عبد الناصر, أمانة العاصمة, اليمن","source":"shop:clothes","latency_ms":17.775,"empty":false,"error":null}
+{"id":"ml-0285","lat":null,"lon":null,"tier":null,"label":null,"source":null,"latency_ms":40.894,"empty":true,"error":null}
+{"id":"ml-0286","lat":null,"lon":null,"tier":null,"label":null,"source":null,"latency_ms":105.701,"empty":true,"error":null}
+{"id":"ml-0287","lat":34.9306004,"lon":135.7431355,"tier":"house","label":"ウェリントン, 油掛通, 京都市, 京都府, 612-8483, 日本","source":"shop:furniture","latency_ms":15.163,"empty":false,"error":null}
+{"id":"ml-0288","lat":null,"lon":null,"tier":null,"label":null,"source":null,"latency_ms":18.906,"empty":true,"error":null}
+{"id":"ml-0289","lat":34.3612858,"lon":135.7149079,"tier":"house","label":"シカゴ, 国道24号, 五條市, 奈良県, 637-0004, 日本","source":"leisure:adult_gaming_centre","latency_ms":15.541,"empty":false,"error":null}
+{"id":"ml-0290","lat":59.1315464,"lon":37.8871116,"tier":"house","label":"Чикаго, улица Гагарина, Череповец, Вологодская область, 162610, Россия","source":"shop:convenience","latency_ms":26.903,"empty":false,"error":null}
+{"id":"ml-0291","lat":31.9965791,"lon":44.3567955,"tier":"house","label":"شيكاغو كافية, شارع الزهور, البلدية الثالثة, مرقد الامام علي, 54001, العراق","source":"amenity:cafe","latency_ms":19.95,"empty":false,"error":null}
+{"id":"ml-0292","lat":34.7148438,"lon":135.5740771,"tier":"house","label":"アメリカ合衆国(サンフランシスコ市), 花博通, 大阪市, 大阪府, 538-0035, 日本","source":"information:board","latency_ms":11.905,"empty":false,"error":null}
+{"id":"ml-0293","lat":55.7632306,"lon":37.6340974,"tier":"house","label":"Сан-Франциско, 15-13 Мясницкая улица, Москва, Москва, 101000, Россия","source":"tourism:hostel","latency_ms":24.34,"empty":false,"error":null}
+{"id":"ml-0294","lat":35.7807498,"lon":-5.8240771,"tier":"house","label":"Pharmacie San Francisco صيدلية سان فرانسيسكو, Avenue Habib Bourguiba, Tanger طنجة, Tanger-Tétouan-Al Hoceïma ⵟⴰⵏⵊⴰ ⵜⵉⵟⵟⴰⵡⵉⵏ ⵍⵃⵓⵙⵉⵎⴰ طنجة تطوان الحسيمة, 90000, Maroc ⵍⵎⵖⵔⵉⴱ المغرب","source":"amenity:pharmacy","latency_ms":13.26,"empty":false,"error":null}
+{"id":"ml-0295","lat":52.2319581,"lon":21.0067249,"tier":"city","label":"Warszawa, województwo mazowieckie, Polska","source":"place:city","latency_ms":89.857,"empty":false,"error":null}
+{"id":"ml-0296","lat":51.4248103,"lon":81.7771097,"tier":"district","label":"Варшава, Алтайский край, Россия","source":"place:hamlet","latency_ms":19.137,"empty":false,"error":null}
+{"id":"ml-0297","lat":null,"lon":null,"tier":null,"label":null,"source":null,"latency_ms":13.856,"empty":true,"error":null}
+{"id":"ml-0298","lat":14.8060072,"lon":-87.3530407,"tier":"district","label":"Nueva York, Minas de Oro, Comayagua, Honduras","source":"place:village","latency_ms":458.268,"empty":false,"error":null}
+{"id":"ml-0299","lat":36.337066,"lon":138.633839,"tier":"house","label":"ニューヨーク, 下仁田軽井沢線, 軽井沢町, 長野県, 389-0100, 日本","source":"amenity:restaurant","latency_ms":22.317,"empty":false,"error":null}
+{"id":"ml-0300","lat":48.3320198,"lon":37.8365875,"tier":"city","label":"Нью-Йорк, Донецька область, 85294-85297, Україна","source":"place:town","latency_ms":59.924,"empty":false,"error":null}
+{"id":"ml-0301","lat":37.5666791,"lon":126.9782914,"tier":"city","label":"서울특별시, 대한민국","source":"place:city","latency_ms":14.922,"empty":false,"error":null}
+{"id":"ml-0302","lat":35.5520396,"lon":139.7402101,"tier":"house","label":"ソウル, 産業道路, 東京都, 144-0047, 日本","source":"amenity:restaurant","latency_ms":17.137,"empty":false,"error":null}
+{"id":"ml-0303","lat":61.0459896,"lon":66.7750418,"tier":"other","label":"Сеуль, Ханты-Мансийский автономный округ — Югра, Россия","source":"waterway:river","latency_ms":17.003,"empty":false,"error":null}
+{"id":"ml-0304","lat":35.6812546,"lon":139.766706,"tier":"house","label":"東京, 1 9, 千代田区, 東京都, 100-0005, 日本","source":"railway:station","latency_ms":14.915,"empty":false,"error":null}
+{"id":"ml-0305","lat":46.0979787,"lon":19.6685403,"tier":"locality","label":"Токио, Суботица, Војводина, 24000, Србија","source":"place:quarter","latency_ms":20.408,"empty":false,"error":null}
+{"id":"ml-0306","lat":15.3790258,"lon":44.2341582,"tier":"house","label":"طوكيو, شارع النصر, أمانة العاصمة, اليمن","source":"shop:mobile_phone","latency_ms":16.247,"empty":false,"error":null}
+{"id":"ml-0307","lat":43.3068366,"lon":143.9036131,"tier":"street","label":"カイロの沢林道, 白糠町, 北海道, 日本","source":"highway:track","latency_ms":14.061,"empty":false,"error":null}
+{"id":"ml-0308","lat":59.9176086,"lon":30.2973385,"tier":"house","label":"Каир, 30 Лермонтовский проспект, Санкт-Петербург, Санкт-Петербург, 190068, Россия","source":"amenity:fast_food","latency_ms":22.986,"empty":false,"error":null}
+{"id":"ml-0309","lat":37.9755648,"lon":23.7348324,"tier":"city","label":"Αθήνα, Αποκεντρωμένη Διοίκηση Αττικής, 105 57, Ελλάς","source":"place:city","latency_ms":15.978,"empty":false,"error":null}
+{"id":"ml-0310","lat":35.8631407,"lon":139.9729744,"tier":"house","label":"アテネ, 市役所通り, 柏市, 千葉県, 277-0841, 日本","source":"amenity:love_hotel","latency_ms":13.584,"empty":false,"error":null}
+{"id":"ml-0311","lat":56.3072418,"lon":44.0004574,"tier":"house","label":"Афины, 9 к1 улица Тимирязева, Нижний Новгород, Нижегородская область, 603098, Россия","source":"building:apartments","latency_ms":19.14,"empty":false,"error":null}
+{"id":"ml-0312","lat":34.5960076,"lon":135.502948,"tier":"house","label":"ローマ, 住吉八尾線, 大阪市, 大阪府, 558-0023, 日本","source":"shop:clothes","latency_ms":15.782,"empty":false,"error":null}
+{"id":"ml-0313","lat":55.7463418,"lon":37.683251,"tier":"house","label":"Римская, бульвар Энтузиастов, Москва, Москва, 109544, Россия","source":"railway:station","latency_ms":10.768,"empty":false,"error":null}
+{"id":"ml-0314","lat":18.0817539,"lon":-15.976575,"tier":"street","label":"روما, نواكشوط, Nouakchott Ouest نواكشوط الغربية, موريتانيا","source":"highway:residential","latency_ms":18.267,"empty":false,"error":null}

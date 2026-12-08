@@ -1,0 +1,15 @@
+=== df -h ===
+Filesystem      Size  Used Avail Use% Mounted on
+/dev/root        58G   16G   42G  28% /
+/dev/nvme1n1    984G  437G  497G  47% /data/pelias
+=== du -sh /data/pelias/data/* ===
+4.0K	/data/pelias/data/blacklist
+237G	/data/pelias/data/elasticsearch
+404M	/data/pelias/data/geonames
+56G	/data/pelias/data/interpolation
+47G	/data/pelias/data/openaddresses
+28K	/data/pelias/data/openstreetmap
+5.6G	/data/pelias/data/placeholder
+3.5G	/data/pelias/data/polylines
+4.0K	/data/pelias/data/tiger
+68G	/data/pelias/data/whosonfirst

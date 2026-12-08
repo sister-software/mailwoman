@@ -1,0 +1,429 @@
+{"id":"ww-ng-0001","lat":6.6409995,"lon":3.3773109,"tier":"house","label":"Lagos State Rehabilitation and Vocational Training Centre, Adejokun Street, Isheri, Ogun, 100248, Nigeria","source":"amenity:school","latency_ms":561.483,"empty":false,"error":null}
+{"id":"ww-ng-0002","lat":9.0643305,"lon":7.4892974,"tier":"city","label":"Abuja, Federal Capital Territory, 223140, Nigeria","source":"place:city","latency_ms":253.341,"empty":false,"error":null}
+{"id":"ww-ng-0003","lat":6.4550575,"lon":3.3941795,"tier":"city","label":"Lagos, Lagos, 100242, Nigeria","source":"place:city","latency_ms":105.626,"empty":false,"error":null}
+{"id":"ww-ng-0004","lat":7.3786064,"lon":3.8969928,"tier":"city","label":"Ìbàdàn, Oyo, 234102, Nigeria","source":"place:city","latency_ms":22.765,"empty":false,"error":null}
+{"id":"ww-za-0005","lat":-29.116395,"lon":26.215496,"tier":"city","label":"Bloemfontein, Free State, 9310, South Africa","source":"place:city","latency_ms":101.886,"empty":false,"error":null}
+{"id":"ww-za-0006","lat":-33.9590635,"lon":18.4038716,"tier":"other","label":"Table Mountain, Cape Town, Western Cape, 7735, South Africa","source":"natural:cliff","latency_ms":411.241,"empty":false,"error":null}
+{"id":"ww-za-0007","lat":-26.205,"lon":28.049722,"tier":"city","label":"Johannesburg, Gauteng, 2001, South Africa","source":"place:city","latency_ms":187.511,"empty":false,"error":null}
+{"id":"ww-za-0008","lat":-29.8618145,"lon":31.009909,"tier":"city","label":"Durban, KwaZulu-Natal, 4057, South Africa","source":"place:city","latency_ms":363.479,"empty":false,"error":null}
+{"id":"ww-eg-0009","lat":29.9601308,"lon":31.2754557,"tier":"street","label":"ميدان التحرير, القاهرة, القاهرة, 11431, مصر","source":"highway:residential","latency_ms":929.329,"empty":false,"error":null}
+{"id":"ww-eg-0010","lat":29.9743921,"lon":31.1385155,"tier":"house","label":"The Great Sphinx, شارع ابو الهول السياحي, الجيزة, الجيزة, 12125, مصر","source":"information:board","latency_ms":337.879,"empty":false,"error":null}
+{"id":"ww-eg-0011","lat":30.0443879,"lon":31.2357257,"tier":"city","label":"القاهرة, القاهرة, مصر","source":"place:city","latency_ms":158.397,"empty":false,"error":null}
+{"id":"ww-eg-0012","lat":29.9870753,"lon":31.2118063,"tier":"city","label":"الجيزة, الجيزة, 12524, مصر","source":"place:city","latency_ms":94.747,"empty":false,"error":null}
+{"id":"ww-ke-0013","lat":-1.2890006,"lon":36.8172812,"tier":"city","label":"Nairobi, Nairobi, Kenya","source":"place:city","latency_ms":38.666,"empty":false,"error":null}
+{"id":"ww-ke-0014","lat":0.4957104,"lon":34.8015489,"tier":"state","label":"Kakamega, Kenya","source":"boundary:administrative","latency_ms":36.583,"empty":false,"error":null}
+{"id":"ww-ke-0015","lat":-4.05052,"lon":39.667169,"tier":"district","label":"Mombasa, Tononoka ward, Mombasa, 80100, Kenya","source":"place:city","latency_ms":55.592,"empty":false,"error":null}
+{"id":"ww-ke-0016","lat":-0.2802724,"lon":36.0712048,"tier":"city","label":"Nakuru, Nakuru, 20100, Kenya","source":"place:city","latency_ms":12.025,"empty":false,"error":null}
+{"id":"ww-ma-0017","lat":34.0218454,"lon":-6.8408929,"tier":"city","label":"Rabat ⵔⴱⴰⵟ الرباط, Rabat-Salé-Kénitra ⴻⵕⵕⴱⴰⵟ-ⵙⵍⴰ-ⵈⵏⵉⵟⵔⴰ الرباط سلا, Maroc ⵍⵎⵖⵔⵉⴱ المغرب","source":"place:city","latency_ms":223.121,"empty":false,"error":null}
+{"id":"ww-ma-0018","lat":33.5945144,"lon":-7.6200284,"tier":"city","label":"Casablanca ⵜⴰⴷⴷⴰⵔⵜ ⵜⵓⵎⵍⵉⵍⵜ الدار البيضاء, Casablanca-Settat ⴰⵏⴼⴰ - ⵙⵟⵟⴰⵜ الدار البيضاء سطات, Maroc ⵍⵎⵖⵔⵉⴱ المغرب","source":"place:city","latency_ms":109.149,"empty":false,"error":null}
+{"id":"ww-ma-0019","lat":33.8333136,"lon":-4.8556382,"tier":"state","label":"Fès-Meknès فاس - مكناس, Maroc ⵍⵎⵖⵔⵉⴱ المغرب","source":"place:state","latency_ms":138.57,"empty":false,"error":null}
+{"id":"ww-ma-0020","lat":35.7696302,"lon":-5.8033522,"tier":"city","label":"Tanger ⵟⴰⵏⵊⴰ طنجة, Tanger-Tétouan-Al Hoceïma ⵟⴰⵏⵊⴰ ⵜⵉⵟⵟⴰⵡⵉⵏ ⵍⵃⵓⵙⵉⵎⴰ طنجة تطوان الحسيمة, Maroc ⵍⵎⵖⵔⵉⴱ المغرب","source":"place:city","latency_ms":23.233,"empty":false,"error":null}
+{"id":"ww-gh-0021","lat":null,"lon":null,"tier":null,"label":null,"source":null,"latency_ms":958.503,"empty":true,"error":null}
+{"id":"ww-gh-0022","lat":5.5571096,"lon":-0.2012376,"tier":"city","label":"Accra, Greater Accra Region, Ghana","source":"place:city","latency_ms":38.889,"empty":false,"error":null}
+{"id":"ww-gh-0023","lat":6.6985605,"lon":-1.6233086,"tier":"city","label":"Kumasi, Ashanti Region, AK-010-1295, Ghana","source":"place:city","latency_ms":27.014,"empty":false,"error":null}
+{"id":"ww-gh-0024","lat":9.4051992,"lon":-0.8423986,"tier":"city","label":"Tamale, Northern Region, NT-0148-3057, Ghana","source":"place:city","latency_ms":16.13,"empty":false,"error":null}
+{"id":"ww-et-0025","lat":9,"lon":38.75,"tier":"state","label":"ኣዲስ ኣበባ / Addis Ababa, ኢትዮጵያ","source":"place:state","latency_ms":91.469,"empty":false,"error":null}
+{"id":"ww-et-0026","lat":9.3508526,"lon":42.8003788,"tier":"city","label":"Jigjiga, ሶማሌ ክልል / Somali Region, ኢትዮጵያ","source":"place:city","latency_ms":18.655,"empty":false,"error":null}
+{"id":"ww-et-0027","lat":12.6,"lon":37.46667,"tier":"locality","label":"Gonder, ጎንደር غندار, አማራ ክልል / Amhara Region, 6200, ኢትዮጵያ","source":"place:locality","latency_ms":62.514,"empty":false,"error":null}
+{"id":"ww-et-0028","lat":13.4966644,"lon":39.4768259,"tier":"city","label":"መቐለ Mek'elē مقلى, ትግራይ / Tigray, ኢትዮጵያ","source":"place:city","latency_ms":159.777,"empty":false,"error":null}
+{"id":"ww-tz-0029","lat":-6.1664908,"lon":39.2074312,"tier":"city","label":"Zanzibar City مدينة زنجبار, Unguja Mjini Magharibi, 71109, Tanzania","source":"place:city","latency_ms":205.102,"empty":false,"error":null}
+{"id":"ww-tz-0030","lat":14.5958155,"lon":121.1632919,"tier":"street","label":"Mount Kilimanjaro Street, Antipolo, Rizal, 1870, Philippines","source":"highway:residential","latency_ms":74.664,"empty":false,"error":null}
+{"id":"ww-tz-0031","lat":-6.8160837,"lon":39.2803583,"tier":"city","label":"Dar es Salaam, Coastal Zone, Tanzania","source":"place:city","latency_ms":248.919,"empty":false,"error":null}
+{"id":"ww-tz-0032","lat":-6.1791181,"lon":35.7468174,"tier":"city","label":"Dodoma, Dodoma, Tanzania","source":"place:city","latency_ms":42.576,"empty":false,"error":null}
+{"id":"ww-ug-0033","lat":0.3177137,"lon":32.5813539,"tier":"district","label":"Kampala, Kampala, Central Region, Uganda","source":"place:city","latency_ms":85.384,"empty":false,"error":null}
+{"id":"ww-ug-0034","lat":0.365816,"lon":32.529226,"tier":"city","label":"Nansana, Wakiso, Uganda","source":"place:city","latency_ms":32.049,"empty":false,"error":null}
+{"id":"ww-ug-0035","lat":0.4003408,"lon":32.6391845,"tier":"city","label":"Kira, Wakiso, Uganda","source":"place:city","latency_ms":39.41,"empty":false,"error":null}
+{"id":"ww-ug-0036","lat":0.2651317,"lon":32.5460443,"tier":"city","label":"Bunamwaya, Wakiso, Uganda","source":"place:town","latency_ms":52.808,"empty":false,"error":null}
+{"id":"ww-dz-0037","lat":36.7729333,"lon":3.0588445,"tier":"city","label":"Alger ⴷⵣⴰⵢⴻⵔ الجزائر, الجزائر ⴷⵣⴰⵢⴻⵔ, 16007, Algérie / ⵍⵣⵣⴰⵢⴻⵔ / الجزائر","source":"place:city","latency_ms":133.869,"empty":false,"error":null}
+{"id":"ww-dz-0038","lat":35.7044415,"lon":-0.6502981,"tier":"city","label":"Oran ⵡⴰⵀⵔⴻⵏ وهران, وهران Oran ⵡⴻⵀⵔⴰⵏ, 31000, Algérie / ⵍⵣⵣⴰⵢⴻⵔ / الجزائر","source":"place:city","latency_ms":98.206,"empty":false,"error":null}
+{"id":"ww-dz-0039","lat":36.3641642,"lon":6.6084281,"tier":"city","label":"قسنطينة ⵇⵙⵏⵟⵉⵏⴰ, قسنطينة ⵇⵙⵏⵟⵉⵏⴰ, 25000, Algérie / ⵍⵣⵣⴰⵢⴻⵔ / الجزائر","source":"place:city","latency_ms":88.343,"empty":false,"error":null}
+{"id":"ww-dz-0040","lat":36.8982165,"lon":7.7549272,"tier":"city","label":"عنابة ⵄⵏⵏⴰⴱⴰ, عنابة ⵄⵏⵏⴰⴱⴰ, Algérie / ⵍⵣⵣⴰⵢⴻⵔ / الجزائر","source":"place:city","latency_ms":118.001,"empty":false,"error":null}
+{"id":"ww-tn-0041","lat":36.8002068,"lon":10.1857757,"tier":"city","label":"تونس, ولاية تونس, تونس","source":"place:city","latency_ms":104.709,"empty":false,"error":null}
+{"id":"ww-tn-0042","lat":34.7394361,"lon":10.7604024,"tier":"city","label":"صفاقس, ولاية صفاقس, 3000, تونس","source":"place:city","latency_ms":56.036,"empty":false,"error":null}
+{"id":"ww-tn-0043","lat":35.8288284,"lon":10.6405254,"tier":"city","label":"سوسة, ولاية سوسة, تونس","source":"place:city","latency_ms":36.213,"empty":false,"error":null}
+{"id":"ww-tn-0044","lat":null,"lon":null,"tier":null,"label":null,"source":null,"latency_ms":118.519,"empty":true,"error":null}
+{"id":"ww-sn-0045","lat":13.0014786,"lon":-13.0355074,"tier":"other","label":"Parc national du Niokolo-Koba, Région de Kédougou, Sénégal","source":"leisure:nature_reserve","latency_ms":103.742,"empty":false,"error":null}
+{"id":"ww-sn-0046","lat":14.693425,"lon":-17.447938,"tier":"city","label":"Dakar, Dakar, Sénégal","source":"place:city","latency_ms":65.421,"empty":false,"error":null}
+{"id":"ww-sn-0047","lat":14.751544,"lon":-17.396413,"tier":"locality","label":"Pikine, Arrondissement de Pikine-Dagoudane, Dakar, Sénégal","source":"place:city","latency_ms":26.79,"empty":false,"error":null}
+{"id":"ww-sn-0048","lat":14.864559,"lon":-15.876047,"tier":"district","label":"Touba, Communauté rurale de Touba Mosquée, Région de Diourbel, Sénégal","source":"place:city","latency_ms":72.518,"empty":false,"error":null}
+{"id":"ww-cm-0049","lat":3.8689867,"lon":11.5213344,"tier":"city","label":"Yaoundé, Centre, Cameroun","source":"place:city","latency_ms":77.396,"empty":false,"error":null}
+{"id":"ww-cm-0050","lat":4.0429389,"lon":9.7062018,"tier":"district","label":"Douala, Douala II, Littoral, Cameroun","source":"place:city","latency_ms":34.812,"empty":false,"error":null}
+{"id":"ww-cm-0051","lat":3.8689867,"lon":11.5213344,"tier":"city","label":"Yaoundé, Centre, Cameroun","source":"place:city","latency_ms":9.106,"empty":false,"error":null}
+{"id":"ww-cm-0052","lat":5.9614117,"lon":10.1516505,"tier":"city","label":"Bamenda, Nord-Ouest, Cameroun","source":"place:city","latency_ms":45.955,"empty":false,"error":null}
+{"id":"ww-ci-0053","lat":8.7696932,"lon":-3.7894391,"tier":"house","label":"Comoé National Park Research Station, Pont de Kongo, Zanzan, Côte d’Ivoire","source":"office:research","latency_ms":322.323,"empty":false,"error":null}
+{"id":"ww-ci-0054","lat":5.3799927,"lon":-4.0862133,"tier":"house","label":"Friesland Campina Ivory Coast, Rue R30, Abidjan, Abidjan, Côte d’Ivoire","source":"office:company","latency_ms":123.468,"empty":false,"error":null}
+{"id":"ww-ci-0055","lat":7.9897371,"lon":-5.5679458,"tier":"country","label":"Côte d'Ivoire, Côte d’Ivoire","source":"place:country","latency_ms":136.585,"empty":false,"error":null}
+{"id":"ww-ci-0056","lat":7.9897371,"lon":-5.5679458,"tier":"country","label":"Côte d'Ivoire, Côte d’Ivoire","source":"place:country","latency_ms":299.364,"empty":false,"error":null}
+{"id":"ww-ao-0057","lat":-8.8272699,"lon":13.2439512,"tier":"city","label":"Luanda, Luanda, Angola","source":"place:city","latency_ms":146.62,"empty":false,"error":null}
+{"id":"ww-ao-0058","lat":-8.861165,"lon":13.3189397,"tier":"street","label":"Estrada do Mulenvos, Luanda, Angola","source":"highway:tertiary","latency_ms":70.565,"empty":false,"error":null}
+{"id":"ww-ao-0059","lat":-8.9053515,"lon":13.371089,"tier":"city","label":"Viana, Luanda, Angola","source":"place:village","latency_ms":85.073,"empty":false,"error":null}
+{"id":"ww-ao-0060","lat":-8.7896501,"lon":13.3326579,"tier":"district","label":"Bairro Kikolo, Luanda, Angola","source":"place:suburb","latency_ms":12.79,"empty":false,"error":null}
+{"id":"ww-zw-0061","lat":-17.831773,"lon":31.045686,"tier":"city","label":"Harare, Harare, Zimbabwe","source":"place:city","latency_ms":167.151,"empty":false,"error":null}
+{"id":"ww-zw-0062","lat":-20.1053948,"lon":28.5426856,"tier":"state","label":"Bulawayo, Zimbabwe","source":"place:state","latency_ms":35.265,"empty":false,"error":null}
+{"id":"ww-zw-0063","lat":-18.0143462,"lon":31.0726737,"tier":"city","label":"Chitungwiza, Harare, Zimbabwe","source":"place:city","latency_ms":16.049,"empty":false,"error":null}
+{"id":"ww-zw-0064","lat":-18.974656,"lon":32.670473,"tier":"city","label":"Mutare, Manicaland, Zimbabwe","source":"place:city","latency_ms":74.489,"empty":false,"error":null}
+{"id":"ww-zm-0065","lat":-17.9349458,"lon":25.8252767,"tier":"district","label":"Victoria Falls, Victoria Falls Municipality, Matabeleland North, Zimbabwe","source":"place:town","latency_ms":348.006,"empty":false,"error":null}
+{"id":"ww-zm-0066","lat":-15.4163395,"lon":28.2818414,"tier":"city","label":"Lusaka, Lusaka Province, 10101, Zambia","source":"place:city","latency_ms":128.259,"empty":false,"error":null}
+{"id":"ww-zm-0067","lat":-12.8203689,"lon":28.2155973,"tier":"city","label":"Kitwe, Copperbelt Province, 1001, Zambia","source":"place:city","latency_ms":48.861,"empty":false,"error":null}
+{"id":"ww-zm-0068","lat":-12.9693056,"lon":28.6365894,"tier":"city","label":"Ndola, Copperbelt Province, Zambia","source":"place:city","latency_ms":23.199,"empty":false,"error":null}
+{"id":"ww-rw-0069","lat":-1.9534357,"lon":30.1140089,"tier":"city","label":"Kigali, Rwanda","source":"place:city","latency_ms":51.847,"empty":false,"error":null}
+{"id":"ww-rw-0070","lat":-1.693545,"lon":29.259855,"tier":"district","label":"Gisenyi, Gisenyi, Iburengerazuba, Rwanda","source":"place:city","latency_ms":28.82,"empty":false,"error":null}
+{"id":"ww-rw-0071","lat":-1.50405,"lon":29.63631,"tier":"city","label":"Musanze, majyaruguru, Rwanda","source":"place:city","latency_ms":14.613,"empty":false,"error":null}
+{"id":"ww-rw-0072","lat":-1.298632,"lon":30.329535,"tier":"district","label":"Nyagatare, Nyagatare, Eastern Province, Rwanda","source":"place:town","latency_ms":19.251,"empty":false,"error":null}
+{"id":"ww-mz-0073","lat":-25.966213,"lon":32.56745,"tier":"city","label":"Maputo, Zona Sul, Moçambique","source":"place:city","latency_ms":108.675,"empty":false,"error":null}
+{"id":"ww-mz-0074","lat":-25.966917,"lon":32.466956,"tier":"city","label":"Matola, Maputo, Moçambique","source":"place:city","latency_ms":88.184,"empty":false,"error":null}
+{"id":"ww-mz-0075","lat":-14.966969,"lon":39.2707752,"tier":"state","label":"Nampula, Moçambique","source":"place:state","latency_ms":10.944,"empty":false,"error":null}
+{"id":"ww-mz-0076","lat":-19.8472839,"lon":34.8653789,"tier":"house","label":"Université catholique du Mozambique, Rua Dom Gonçalo da Silveira (1.057), Beira, Sofala, 2100, Moçambique","source":"amenity:university","latency_ms":156.678,"empty":false,"error":null}
+{"id":"ww-na-0077","lat":-22.5776104,"lon":17.0772739,"tier":"city","label":"Windhoek, Khomas Region, Namibia","source":"place:city","latency_ms":119.52,"empty":false,"error":null}
+{"id":"ww-na-0078","lat":-17.913716,"lon":19.7672535,"tier":"city","label":"Rundu, Kavango East Region, 19001, Namibia","source":"place:city","latency_ms":58.524,"empty":false,"error":null}
+{"id":"ww-na-0079","lat":-22.9557607,"lon":14.5071125,"tier":"city","label":"Walvis Bay, Erongo Region, 13013, Namibia","source":"place:city","latency_ms":126.021,"empty":false,"error":null}
+{"id":"ww-na-0080","lat":-22.6768424,"lon":14.528972,"tier":"city","label":"Swakopmund, Erongo Region, 13001, Namibia","source":"place:city","latency_ms":18.799,"empty":false,"error":null}
+{"id":"ww-bw-0081","lat":-24.6581357,"lon":25.9088474,"tier":"city","label":"Gaborone, Botswana","source":"place:city","latency_ms":66.812,"empty":false,"error":null}
+{"id":"ww-bw-0082","lat":-21.16636,"lon":27.502515,"tier":"city","label":"Francistown, Botswana","source":"place:city","latency_ms":15.79,"empty":false,"error":null}
+{"id":"ww-bw-0083","lat":-24.6282115,"lon":25.8691824,"tier":"city","label":"Mogoditshane, Kweneng District, Botswana","source":"place:town","latency_ms":44.186,"empty":false,"error":null}
+{"id":"ww-bw-0084","lat":-19.9860951,"lon":23.4224352,"tier":"city","label":"Maun, North-West District, Botswana","source":"place:city","latency_ms":80.652,"empty":false,"error":null}
+{"id":"ww-mu-0085","lat":-20.1624522,"lon":57.5028044,"tier":"city","label":"Port Louis, Port Louis, 11317, Mauritius","source":"place:city","latency_ms":374.817,"empty":false,"error":null}
+{"id":"ww-mu-0086","lat":-20.2933761,"lon":57.4978036,"tier":"city","label":"Vacoas-Phoenix, Plaines Wilhems, Mauritius","source":"place:city","latency_ms":71.437,"empty":false,"error":null}
+{"id":"ww-mu-0087","lat":-20.234269,"lon":57.4693447,"tier":"district","label":"Beau Bassin-Rose Hill, Beau Bassin / Rose Hill, Plaines Wilhems, 71510, Mauritius","source":"place:city","latency_ms":436.827,"empty":false,"error":null}
+{"id":"ww-mu-0088","lat":-20.3150516,"lon":57.5211497,"tier":"city","label":"Curepipe, Plaines Wilhems, Mauritius","source":"place:city","latency_ms":50.757,"empty":false,"error":null}
+{"id":"ww-jp-0089","lat":35.6584491,"lon":139.745536,"tier":"house","label":"東京タワー, 東京タワー通り, 東京都, 106-0041, 日本","source":"man_made:tower","latency_ms":87.389,"empty":false,"error":null}
+{"id":"ww-jp-0090","lat":35.3628384,"lon":138.7307677,"tier":"other","label":"富士山, 小山町, 静岡県, 日本","source":"natural:volcano","latency_ms":213.999,"empty":false,"error":null}
+{"id":"ww-jp-0091","lat":35.6768601,"lon":139.7638947,"tier":"city","label":"東京都, 日本","source":"place:province","latency_ms":88.862,"empty":false,"error":null}
+{"id":"ww-jp-0092","lat":34.7109786,"lon":137.7259431,"tier":"city","label":"浜松市, 静岡県, 日本","source":"place:city","latency_ms":63.087,"empty":false,"error":null}
+{"id":"ww-kr-0093","lat":37.5666791,"lon":126.9782914,"tier":"city","label":"서울특별시, 대한민국","source":"place:city","latency_ms":88.451,"empty":false,"error":null}
+{"id":"ww-kr-0094","lat":35.8237631,"lon":127.1472805,"tier":"city","label":"전주시, 전북특별자치도, 대한민국","source":"place:city","latency_ms":18.221,"empty":false,"error":null}
+{"id":"ww-kr-0095","lat":34.6091293,"lon":126.0722334,"tier":"street","label":"안산길, 신의면, 전라남도, 58857, 대한민국","source":"highway:residential","latency_ms":118.094,"empty":false,"error":null}
+{"id":"ww-kr-0096","lat":37.5057019,"lon":126.8710412,"tier":"street","label":"안양천로, 서울특별시, 08103, 대한민국","source":"highway:secondary","latency_ms":36.053,"empty":false,"error":null}
+{"id":"ww-cn-0097","lat":31.2367348,"lon":121.4717101,"tier":"house","label":"世茂皇家艾美酒店, 789 南京路步行街, Shanghai, Shanghai, 200001, 中国","source":"tourism:hotel","latency_ms":208.612,"empty":false,"error":null}
+{"id":"ww-cn-0098","lat":40.8054225,"lon":115.5804045,"tier":"house","label":"长城, 京环线, 张家口市, 河北省, 中国","source":"historic:citywalls","latency_ms":685.877,"empty":false,"error":null}
+{"id":"ww-cn-0099","lat":31.2323437,"lon":121.4691024,"tier":"district","label":"上海市, 黄浦区, 上海市, 200001, 中国","source":"place:city","latency_ms":71.62,"empty":false,"error":null}
+{"id":"ww-cn-0100","lat":22.5445741,"lon":114.0545429,"tier":"city","label":"深圳市, 广东省, 中国","source":"place:city","latency_ms":29.609,"empty":false,"error":null}
+{"id":"ww-tw-0101","lat":25.0375198,"lon":121.5636796,"tier":"city","label":"臺北市, 臺灣","source":"place:city","latency_ms":32.893,"empty":false,"error":null}
+{"id":"ww-tw-0102","lat":25.0267902,"lon":121.4710784,"tier":"house","label":"新北市議會, 166 文化路二段, 新北市, 22044, 臺灣","source":"office:government","latency_ms":71.457,"empty":false,"error":null}
+{"id":"ww-tw-0103","lat":24.163162,"lon":120.6478282,"tier":"city","label":"臺中市, 臺灣","source":"place:city","latency_ms":15.076,"empty":false,"error":null}
+{"id":"ww-tw-0104","lat":22.6203348,"lon":120.3120375,"tier":"city","label":"高雄市, 臺灣","source":"place:city","latency_ms":72.192,"empty":false,"error":null}
+{"id":"ww-in-0105","lat":31.6199787,"lon":74.8765281,"tier":"house","label":"Shri Harmandir Sahib, Golden Temple Road, Amritsar, Punjab, 143001, India","source":"amenity:place_of_worship","latency_ms":74.221,"empty":false,"error":null}
+{"id":"ww-in-0106","lat":18.9219661,"lon":72.8345657,"tier":"house","label":"Gateway of India - गेटवे ऑफ इंडिया, Apollo Bandar, Mumbai, Maharashtra, 400039, India","source":"historic:monument","latency_ms":318.17,"empty":false,"error":null}
+{"id":"ww-in-0107","lat":19.054999,"lon":72.8692035,"tier":"city","label":"Mumbai, Maharashtra, 400051, India","source":"place:city","latency_ms":60.394,"empty":false,"error":null}
+{"id":"ww-in-0108","lat":12.9767936,"lon":77.590082,"tier":"city","label":"Bengaluru, Karnataka, India","source":"place:city","latency_ms":79.183,"empty":false,"error":null}
+{"id":"ww-id-0109","lat":-6.2237809,"lon":106.8098165,"tier":"house","label":"The Ritz-Carlton Jakarta, Kav. 52-53 Sudirman Central Business District (SCBD), Jl. Jendral Sudirman, South Jakarta, Jawa, 12190, Indonesia","source":"tourism:hotel","latency_ms":477.634,"empty":false,"error":null}
+{"id":"ww-id-0110","lat":-7.6079583,"lon":110.2038245,"tier":"house","label":"Borobudur, jalur, Magelang, Jawa Tengah, Jawa Tengah, 56553, Indonesia","source":"amenity:place_of_worship","latency_ms":41.303,"empty":false,"error":null}
+{"id":"ww-id-0111","lat":-6.1754049,"lon":106.827168,"tier":"city","label":"Jakarta, Jawa, Indonesia","source":"place:city","latency_ms":24.442,"empty":false,"error":null}
+{"id":"ww-id-0112","lat":-6.2349858,"lon":106.9945444,"tier":"city","label":"Bekasi, Jawa Barat, Indonesia","source":"place:city","latency_ms":15.76,"empty":false,"error":null}
+{"id":"ww-ph-0113","lat":14.5622446,"lon":121.0086306,"tier":"house","label":"San Antonio Barangay Hall, Lumbayao Street, Makati, Metro Manila, 1203, Philippines","source":"amenity:townhall","latency_ms":76.065,"empty":false,"error":null}
+{"id":"ww-ph-0114","lat":14.5904492,"lon":120.9803621,"tier":"city","label":"Manila, Metro Manila, Philippines","source":"place:city","latency_ms":117.603,"empty":false,"error":null}
+{"id":"ww-ph-0115","lat":14.6510546,"lon":121.0486254,"tier":"city","label":"Quezon City, Metro Manila, Philippines","source":"place:city","latency_ms":78.88,"empty":false,"error":null}
+{"id":"ww-ph-0116","lat":14.6513445,"lon":120.9723835,"tier":"city","label":"Caloocan, Metro Manila, Philippines","source":"place:city","latency_ms":20.703,"empty":false,"error":null}
+{"id":"ww-vn-0117","lat":null,"lon":null,"tier":null,"label":null,"source":null,"latency_ms":1956.024,"empty":true,"error":null}
+{"id":"ww-vn-0118","lat":49.2830665,"lon":-123.1126225,"tier":"house","label":"Ha Long Bay, 430 West Pender Street, Vancouver, BC, V6B 1T5, Canada","source":"amenity:restaurant","latency_ms":465.72,"empty":false,"error":null}
+{"id":"ww-vn-0119","lat":10.7737261,"lon":106.7166008,"tier":"city","label":"Thành phố Hồ Chí Minh, Việt Nam","source":"place:city","latency_ms":115.946,"empty":false,"error":null}
+{"id":"ww-vn-0120","lat":20.8623278,"lon":106.6799266,"tier":"city","label":"Hải Phòng, Việt Nam","source":"place:city","latency_ms":12.419,"empty":false,"error":null}
+{"id":"ww-th-0121","lat":13.7443599,"lon":100.5562918,"tier":"house","label":"Aloft Bangkok Sukhumvit 11, 35 ซอยสุขุมวิท 11, กรุงเทพมหานคร, กรุงเทพมหานคร, 10110, ประเทศไทย","source":"tourism:hotel","latency_ms":213.764,"empty":false,"error":null}
+{"id":"ww-th-0122","lat":13.7438976,"lon":100.4885137,"tier":"house","label":"วัดอรุณ, 158 Thanon Wang Doem, กรุงเทพมหานคร, 10600, ประเทศไทย","source":"amenity:place_of_worship","latency_ms":193.631,"empty":false,"error":null}
+{"id":"ww-th-0123","lat":13.7524938,"lon":100.4935089,"tier":"city","label":"กรุงเทพมหานคร, ประเทศไทย","source":"place:city","latency_ms":45.889,"empty":false,"error":null}
+{"id":"ww-th-0124","lat":13.8428962,"lon":100.4937886,"tier":"city","label":"นนทบุรี, จังหวัดนนทบุรี, 11000, ประเทศไทย","source":"place:city","latency_ms":37.604,"empty":false,"error":null}
+{"id":"ww-my-0125","lat":5.4686686,"lon":100.2783191,"tier":"house","label":"Masjid Terapung Pulau Pinang, Jalan Tanjung Bungah, Georgetown, Pulau Pinang, 11200, Malaysia","source":"amenity:place_of_worship","latency_ms":182.436,"empty":false,"error":null}
+{"id":"ww-my-0126","lat":3.1561762,"lon":101.7137639,"tier":"house","label":"Petronas Towers Viewpoint #2, Lorong Kuda, Kuala Lumpur, 50088, Malaysia","source":"tourism:viewpoint","latency_ms":104.442,"empty":false,"error":null}
+{"id":"ww-my-0127","lat":3.1516964,"lon":101.6942371,"tier":"city","label":"Kuala Lumpur, Malaysia","source":"place:state","latency_ms":79.619,"empty":false,"error":null}
+{"id":"ww-my-0128","lat":3.1382378,"lon":101.5362395,"tier":"district","label":"Kampung Baru Subang, Shah Alam, Selangor, Malaysia","source":"place:hamlet","latency_ms":40.638,"empty":false,"error":null}
+{"id":"ww-sg-0129","lat":1.357107,"lon":103.8194992,"tier":"country","label":"Singapore, Singapore","source":"place:country","latency_ms":368.831,"empty":false,"error":null}
+{"id":"ww-sg-0130","lat":1.2836965,"lon":103.8607226,"tier":"house","label":"Marina Bay Sands, 10 Bayfront Avenue, Singapore, 018956, Singapore","source":"tourism:hotel","latency_ms":197.044,"empty":false,"error":null}
+{"id":"ww-sg-0131","lat":1.3142227,"lon":103.9282339,"tier":"street","label":"Jalan Ulu Siglap, Singapore, 456532, Singapore","source":"highway:residential","latency_ms":74.799,"empty":false,"error":null}
+{"id":"ww-sg-0132","lat":1.3239666,"lon":103.9302175,"tier":"house","label":"Bedok, 315 New Upper Changi Road, Singapore, 467347, Singapore","source":"railway:station","latency_ms":456.82,"empty":false,"error":null}
+{"id":"ww-pk-0133","lat":33.7186702,"lon":73.0612259,"tier":"house","label":"Islamabad Guest House, Street 51, اسلام آباد, وفاقی دارالحکومت اسلام آباد, 44000, پاکستان","source":"tourism:guest_house","latency_ms":2496.954,"empty":false,"error":null}
+{"id":"ww-pk-0134","lat":33.6938118,"lon":73.0651511,"tier":"city","label":"اسلام آباد, وفاقی دارالحکومت اسلام آباد, 44000, پاکستان","source":"place:city","latency_ms":72.807,"empty":false,"error":null}
+{"id":"ww-pk-0135","lat":31.5656822,"lon":74.3141829,"tier":"city","label":"لاہور, پنجاب, 54100, پاکستان","source":"place:city","latency_ms":76.529,"empty":false,"error":null}
+{"id":"ww-pk-0136","lat":34.0123846,"lon":71.5787458,"tier":"city","label":"پيښور, خیبر پښتونخوا, پاکستان","source":"place:city","latency_ms":17.042,"empty":false,"error":null}
+{"id":"ww-bd-0137","lat":23.765714,"lon":90.4230068,"tier":"house","label":"বাংলাদেশ টেলিভিশন, Rampura, Dhaka, ঢাকা বিভাগ, 1219, Bangladesh","source":"amenity:studio","latency_ms":35,"empty":false,"error":null}
+{"id":"ww-bd-0138","lat":22.3632031,"lon":91.7814784,"tier":"house","label":"Green Line Paribahan, Dhaka-Chittagong Highway, Chattogram, ঢাকা-চট্টগ্রাম মহাসড়ক, চট্টগ্রাম, চট্টগ্রাম বিভাগ, 4207, Bangladesh","source":"amenity:bus_station","latency_ms":30.367,"empty":false,"error":null}
+{"id":"ww-bd-0139","lat":24.0279899,"lon":90.3835199,"tier":"county","label":"গাজীপুর সদর উপজেলা, ঢাকা বিভাগ, Bangladesh","source":"boundary:administrative","latency_ms":13.436,"empty":false,"error":null}
+{"id":"ww-bd-0140","lat":22.9372087,"lon":89.2852741,"tier":"state","label":"খুলনা বিভাগ, Bangladesh","source":"place:state","latency_ms":10.539,"empty":false,"error":null}
+{"id":"ww-lk-0141","lat":6.9388614,"lon":79.8542005,"tier":"city","label":"Colombo, Western Province, ශ්‍රී ලංකාව இலங்கை","source":"place:city","latency_ms":228.59,"empty":false,"error":null}
+{"id":"ww-lk-0142","lat":6.8912538,"lon":79.9035254,"tier":"house","label":"Blue Lanka Tours, 10 1/1 Mission Road, Sri Jayawardenepura Kotte, Western Province, 10100, ශ්‍රී ලංකාව இலங்கை","source":"office:guide","latency_ms":46.217,"empty":false,"error":null}
+{"id":"ww-lk-0143","lat":6.831684,"lon":79.8625654,"tier":"house","label":"Mount Lavinia, Station Road, Dehiwala, Western Province, 10370, ශ්‍රී ලංකාව இலங்கை","source":"railway:stop","latency_ms":35.683,"empty":false,"error":null}
+{"id":"ww-lk-0144","lat":6.8497185,"lon":79.9237502,"tier":"house","label":"Sri Lanka Insurance Corporation, High Level Road, Maharagama, Western Province, 10280, ශ්‍රී ලංකාව இலங்கை","source":"office:insurance","latency_ms":23.172,"empty":false,"error":null}
+{"id":"ww-np-0145","lat":27.5783695,"lon":84.5000557,"tier":"house","label":"Chitwan National Park Sauraha Safari Tour Booking, Mriga chowk, Sauraha, sauraha, बागमती प्रदेश, 44204, Nepal","source":"office:guide","latency_ms":123.028,"empty":false,"error":null}
+{"id":"ww-np-0146","lat":27.773798,"lon":86.722325,"tier":"house","label":"Sagarmatha National Park Check Point, नाम्चे बजार, कोशी प्रदेश, 56002, Nepal","source":"information:office","latency_ms":96.207,"empty":false,"error":null}
+{"id":"ww-np-0147","lat":27.6939119,"lon":85.3582197,"tier":"house","label":"त्रिभुवन अन्तर्राष्ट्रिय विमानस्थल, Kathmandu Ringroad, काठमाडौं, बागमती प्रदेश, 44810, Nepal","source":"aeroway:aerodrome","latency_ms":122.979,"empty":false,"error":null}
+{"id":"ww-np-0148","lat":27.676911,"lon":84.428897,"tier":"house","label":"भरतपुर विमानस्थल, भरतपुर, बागमती प्रदेश, 44207, Nepal","source":"aeroway:aerodrome","latency_ms":29.139,"empty":false,"error":null}
+{"id":"ww-kz-0149","lat":51.1159933,"lon":71.4677059,"tier":"state","label":"Астана, Қазақстан","source":"boundary:administrative","latency_ms":66.636,"empty":false,"error":null}
+{"id":"ww-kz-0150","lat":43.2363924,"lon":76.9457275,"tier":"city","label":"Алматы, Алматы, Қазақстан","source":"place:city","latency_ms":60.371,"empty":false,"error":null}
+{"id":"ww-kz-0151","lat":42.3146962,"lon":69.5883282,"tier":"city","label":"Шымкент, Қазақстан","source":"place:city","latency_ms":14.682,"empty":false,"error":null}
+{"id":"ww-kz-0152","lat":48.8078278,"lon":58.2341793,"tier":"state","label":"Ақтөбе облысы, Қазақстан","source":"place:state","latency_ms":26.602,"empty":false,"error":null}
+{"id":"ww-uz-0153","lat":41.3123363,"lon":69.2787079,"tier":"city","label":"Toshkent, 100000, Oʻzbekiston","source":"place:city","latency_ms":121.261,"empty":false,"error":null}
+{"id":"ww-uz-0154","lat":40.7833471,"lon":72.3506746,"tier":"city","label":"Andijon, Andijon Viloyati, 171000, Oʻzbekiston","source":"place:city","latency_ms":37.689,"empty":false,"error":null}
+{"id":"ww-uz-0155","lat":40.9996482,"lon":71.6726238,"tier":"city","label":"Namangan, Namangan Viloyati, Oʻzbekiston","source":"place:city","latency_ms":47.459,"empty":false,"error":null}
+{"id":"ww-uz-0156","lat":39.6550017,"lon":66.9756954,"tier":"city","label":"Samarqand, Samarqand Viloyati, 140000, Oʻzbekiston","source":"place:city","latency_ms":82.038,"empty":false,"error":null}
+{"id":"ww-ae-0157","lat":55.7349476,"lon":9.1283478,"tier":"other","label":"Burj Khalifa, Billund, Region Syddanmark, Danmark","source":"leisure:garden","latency_ms":153.603,"empty":false,"error":null}
+{"id":"ww-ae-0158","lat":25.1413271,"lon":55.1853967,"tier":"house","label":"برج العرب جميرا, P.O.Box 74147, دبي, إمارة دبي, الإمارات العربية المتحدة","source":"tourism:hotel","latency_ms":202.705,"empty":false,"error":null}
+{"id":"ww-ae-0159","lat":25.0742823,"lon":55.1885624,"tier":"other","label":"دبي, إمارة دبي, الإمارات العربية المتحدة","source":"boundary:administrative","latency_ms":206.765,"empty":false,"error":null}
+{"id":"ww-ae-0160","lat":25.2691848,"lon":55.6934811,"tier":"state","label":"إمارة الشارقة, الإمارات العربية المتحدة","source":"place:state","latency_ms":28.384,"empty":false,"error":null}
+{"id":"ww-sa-0161","lat":10.7795329,"lon":-12.9612856,"tier":"city","label":"Kaaba, Kindia, Guinée","source":"place:village","latency_ms":397.418,"empty":false,"error":null}
+{"id":"ww-sa-0162","lat":21.5504432,"lon":39.1742363,"tier":"city","label":"جدة, منطقة مكة المكرمة, 23124, السعودية","source":"place:city","latency_ms":80.83,"empty":false,"error":null}
+{"id":"ww-sa-0163","lat":24.638916,"lon":46.7160104,"tier":"city","label":"الرياض, منطقة الرياض, 12643, السعودية","source":"place:city","latency_ms":128.926,"empty":false,"error":null}
+{"id":"ww-sa-0164","lat":21.420847,"lon":39.826869,"tier":"city","label":"مكة, منطقة مكة المكرمة, السعودية","source":"place:province","latency_ms":29.265,"empty":false,"error":null}
+{"id":"ww-il-0165","lat":32.050785,"lon":34.779301,"tier":"house","label":"12 גבעת בן יהודה, תל אביב–יפו, מחוז תל אביב, 6775393, ישראל","source":"place:house","latency_ms":683.34,"empty":false,"error":null}
+{"id":"ww-il-0166","lat":-39.9732757,"lon":143.9402267,"tier":"other","label":"Dead Sea, Tasmania, 7256, Australia","source":"water:pond","latency_ms":414.048,"empty":false,"error":null}
+{"id":"ww-il-0167","lat":31.7788472,"lon":35.2257856,"tier":"city","label":"ירושלים, מחוז ירושלים, ישראל","source":"place:city","latency_ms":28.093,"empty":false,"error":null}
+{"id":"ww-il-0168","lat":32.8191218,"lon":34.9983856,"tier":"city","label":"חיפה, מחוז חיפה, ישראל","source":"place:city","latency_ms":58.816,"empty":false,"error":null}
+{"id":"ww-jo-0169","lat":31.9515734,"lon":35.9213638,"tier":"locality","label":"Jabal Amman, عمان, محافظة العاصمة, 11110, الأردن","source":"landuse:residential","latency_ms":19.207,"empty":false,"error":null}
+{"id":"ww-jo-0170","lat":39.6134574,"lon":3.1128071,"tier":"city","label":"Petra, Illes Balears, 07520, España","source":"place:village","latency_ms":286.254,"empty":false,"error":null}
+{"id":"ww-jo-0171","lat":31.9515694,"lon":35.9239625,"tier":"city","label":"عمان, محافظة العاصمة, 11110, الأردن","source":"place:city","latency_ms":40.044,"empty":false,"error":null}
+{"id":"ww-jo-0172","lat":32.4010093,"lon":35.5607928,"tier":"other","label":"נהר הירדן‎‎/نهر الأردن‎‎, محافظة إربد, الأردن","source":"waterway:river","latency_ms":25.028,"empty":false,"error":null}
+{"id":"ww-lb-0173","lat":33.8959203,"lon":35.47843,"tier":"city","label":"بيروت, محافظة بيروت, 2034 1111, لبنان","source":"place:city","latency_ms":49.946,"empty":false,"error":null}
+{"id":"ww-lb-0174","lat":34.4373616,"lon":35.8348551,"tier":"city","label":"طرابلس, محافظة الشمال, 1300, لبنان","source":"place:city","latency_ms":87.12,"empty":false,"error":null}
+{"id":"ww-lb-0175","lat":33.564733,"lon":35.374978,"tier":"city","label":"صيدا, محافظة الجنوب, 1600, لبنان","source":"place:city","latency_ms":35.43,"empty":false,"error":null}
+{"id":"ww-lb-0176","lat":33.2721211,"lon":35.1964023,"tier":"city","label":"صور, محافظة الجنوب, 1601, لبنان","source":"place:city","latency_ms":44.507,"empty":false,"error":null}
+{"id":"ww-tr-0177","lat":39.1613928,"lon":20.9878578,"tier":"other","label":"Hagia Sophia Park, Άρτα, Αποκεντρωμένη Διοίκηση Ηπείρου - Δυτικής Μακεδονίας, 471 00, Ελλάς","source":"leisure:park","latency_ms":123.252,"empty":false,"error":null}
+{"id":"ww-tr-0178","lat":41.006381,"lon":28.9758715,"tier":"district","label":"İstanbul, Fatih, İstanbul, 34122, Türkiye","source":"place:city","latency_ms":31.805,"empty":false,"error":null}
+{"id":"ww-tr-0179","lat":39.9207759,"lon":32.8540497,"tier":"district","label":"Ankara, Çankaya, Ankara, 06420, Türkiye","source":"place:city","latency_ms":17.777,"empty":false,"error":null}
+{"id":"ww-tr-0180","lat":40.1825734,"lon":29.0675039,"tier":"district","label":"Bursa, Osmangazi, Bursa, 16010, Türkiye","source":"place:city","latency_ms":22.464,"empty":false,"error":null}
+{"id":"ww-mn-0181","lat":null,"lon":null,"tier":null,"label":null,"source":null,"latency_ms":421.033,"empty":true,"error":null}
+{"id":"ww-mn-0182","lat":47.9184676,"lon":106.9177016,"tier":"city","label":"Улаанбаатар ᠤᠯᠠᠭᠠᠨ ᠪᠠᠭᠠᠲᠤᠷ, Монгол улс ᠮᠤᠩᠭᠤᠯ ᠤᠯᠤᠰ","source":"place:city","latency_ms":24.015,"empty":false,"error":null}
+{"id":"ww-mn-0183","lat":47.940974,"lon":106.9179638,"tier":"city","label":"Улан-Батор, Монгол улс ᠮᠤᠩᠭᠤᠯ ᠤᠯᠤᠰ","source":"place:city","latency_ms":53.44,"empty":false,"error":null}
+{"id":"ww-mn-0184","lat":49.3767291,"lon":106.2901384,"tier":"state","label":"Дархан-Уул ᠳᠠᠷᠬᠠᠨ ᠠᠭᠤᠯᠠ, Монгол улс ᠮᠤᠩᠭᠤᠯ ᠤᠯᠤᠰ","source":"place:state","latency_ms":25.41,"empty":false,"error":null}
+{"id":"ww-kh-0185","lat":16.0427531,"lon":108.2256026,"tier":"house","label":"Angkor Wat, Đường Bạch Đằng, Đà Nẵng, 02363, Việt Nam","source":"building:yes","latency_ms":164.58,"empty":false,"error":null}
+{"id":"ww-kh-0186","lat":11.5730391,"lon":104.857807,"tier":"state","label":"រាជធានីភ្នំពេញ, ព្រះរាជាណាចក្រ​កម្ពុជា","source":"place:state","latency_ms":76.527,"empty":false,"error":null}
+{"id":"ww-kh-0187","lat":10.9358547,"lon":104.7796413,"tier":"state","label":"ខេត្តតាកែវ, ព្រះរាជាណាចក្រ​កម្ពុជា","source":"boundary:administrative","latency_ms":18.767,"empty":false,"error":null}
+{"id":"ww-kh-0188","lat":13.3617562,"lon":103.8590321,"tier":"city","label":"ក្រុងសៀមរាប, ខេត្ត​សៀមរាប, 123456, ព្រះរាជាណាចក្រ​កម្ពុជា","source":"place:city","latency_ms":107.702,"empty":false,"error":null}
+{"id":"ww-om-0189","lat":23.6123628,"lon":58.5938134,"tier":"city","label":"مسقط, محافظة مسقط, عمان","source":"place:city","latency_ms":98.05,"empty":false,"error":null}
+{"id":"ww-om-0190","lat":23.65478,"lon":58.2058419,"tier":"city","label":"السيب, محافظة مسقط, عمان","source":"place:province","latency_ms":27.152,"empty":false,"error":null}
+{"id":"ww-om-0191","lat":23.5108509,"lon":58.3142073,"tier":"county","label":"ولاية بوشر, محافظة مسقط, عمان","source":"place:province","latency_ms":16.249,"empty":false,"error":null}
+{"id":"ww-om-0192","lat":23.186392,"lon":56.4333348,"tier":"house","label":"مطار عبري, طريق الشرية, عبري, محافظة الظاهرة, عمان","source":"aeroway:aerodrome","latency_ms":34.634,"empty":false,"error":null}
+{"id":"ww-de-0193","lat":53.5864667,"lon":9.7776709,"tier":"district","label":"Altona, Hamburg, Deutschland","source":"boundary:administrative","latency_ms":106.779,"empty":false,"error":null}
+{"id":"ww-de-0194","lat":47.5575522,"lon":10.7496959,"tier":"house","label":"Schloss Neuschwanstein, Neuschwansteinstraße, Schwangau, Bayern, 87645, Deutschland","source":"tourism:attraction","latency_ms":49.977,"empty":false,"error":null}
+{"id":"ww-de-0195","lat":52.5173885,"lon":13.3951309,"tier":"city","label":"Berlin, Deutschland","source":"place:city","latency_ms":84.84,"empty":false,"error":null}
+{"id":"ww-de-0196","lat":48.1371079,"lon":11.5753822,"tier":"city","label":"München, Bayern, Deutschland","source":"place:city","latency_ms":39.404,"empty":false,"error":null}
+{"id":"ww-fr-0197","lat":48.9375438,"lon":3.10256,"tier":"street","label":"Rue de la Mairie, Sept-Sorts, Île-de-France, 77260, France","source":"highway:tertiary","latency_ms":978.554,"empty":false,"error":null}
+{"id":"ww-fr-0198","lat":48.8611473,"lon":2.3380277,"tier":"house","label":"Musée du Louvre, Place du Carrousel, Paris, Île-de-France, 75001, France","source":"tourism:museum","latency_ms":68.636,"empty":false,"error":null}
+{"id":"ww-fr-0199","lat":48.8534951,"lon":2.3483915,"tier":"city","label":"Paris, Île-de-France, France","source":"place:city","latency_ms":177.356,"empty":false,"error":null}
+{"id":"ww-fr-0200","lat":45.7578137,"lon":4.8320114,"tier":"city","label":"Lyon, Auvergne-Rhône-Alpes, France","source":"place:city","latency_ms":57.852,"empty":false,"error":null}
+{"id":"ww-gb-0201","lat":51.50133745,"lon":-0.1417955,"tier":"other","label":"SW1A 1AA, London, England, United Kingdom","source":"place:postcode","latency_ms":128.325,"empty":false,"error":null}
+{"id":"ww-gb-0202","lat":52.6277859,"lon":-2.4821575,"tier":"other","label":"Ironbridge Gorge WHS, Madeley, England, United Kingdom","source":"boundary:protected_area","latency_ms":102.598,"empty":false,"error":null}
+{"id":"ww-gb-0203","lat":51.5074456,"lon":-0.1277653,"tier":"city","label":"London, England, United Kingdom","source":"place:city","latency_ms":57.439,"empty":false,"error":null}
+{"id":"ww-gb-0204","lat":55.861155,"lon":-4.2501687,"tier":"city","label":"Glasgow, Alba / Scotland, G2 1AL, United Kingdom","source":"place:city","latency_ms":47.637,"empty":false,"error":null}
+{"id":"ww-it-0205","lat":45.4715187,"lon":9.1877351,"tier":"locality","label":"Brera, Milano, Lombardia, Italia","source":"place:suburb","latency_ms":123.698,"empty":false,"error":null}
+{"id":"ww-it-0206","lat":41.8909421,"lon":12.491903,"tier":"street","label":"Colosseo, Piazza del Colosseo, Roma, Lazio, 00184, Italia","source":"highway:pedestrian","latency_ms":43.25,"empty":false,"error":null}
+{"id":"ww-it-0207","lat":41.8933203,"lon":12.4829321,"tier":"city","label":"Roma, Lazio, Italia","source":"place:city","latency_ms":59.95,"empty":false,"error":null}
+{"id":"ww-it-0208","lat":40.8358846,"lon":14.2487679,"tier":"city","label":"Napoli, Campania, Italia","source":"place:city","latency_ms":47.503,"empty":false,"error":null}
+{"id":"ww-es-0209","lat":37.3834516,"lon":-6.0040669,"tier":"district","label":"Triana, Sevilla, Andalucía, España","source":"place:suburb","latency_ms":39.244,"empty":false,"error":null}
+{"id":"ww-es-0210","lat":41.4142348,"lon":2.1524576,"tier":"other","label":"Parc Güell, Barcelona, Catalunya, España","source":"leisure:park","latency_ms":166.909,"empty":false,"error":null}
+{"id":"ww-es-0211","lat":40.4237276,"lon":-3.6899043,"tier":"house","label":"Biblioteca Nacional de España, 20-22 Paseo de Recoletos, Madrid, Comunidad de Madrid, 28071, España","source":"amenity:library","latency_ms":40.042,"empty":false,"error":null}
+{"id":"ww-es-0212","lat":39.6819591,"lon":-0.7654406,"tier":"state","label":"Comunitat Valenciana, España","source":"place:state","latency_ms":85.603,"empty":false,"error":null}
+{"id":"ww-pl-0213","lat":51.0249869,"lon":15.8785289,"tier":"house","label":"1 Środkowa, Sędziszowa, województwo dolnośląskie, 59-540, Polska","source":"building:yes","latency_ms":82.718,"empty":false,"error":null}
+{"id":"ww-pl-0214","lat":52.2138636,"lon":21.0037346,"tier":"house","label":"Biblioteka Narodowa, 213 Aleja Niepodległości, Warszawa, województwo mazowieckie, 02-086, Polska","source":"amenity:library","latency_ms":165.802,"empty":false,"error":null}
+{"id":"ww-pl-0215","lat":50.0619474,"lon":19.9368564,"tier":"city","label":"Kraków, województwo małopolskie, Polska","source":"place:city","latency_ms":287.863,"empty":false,"error":null}
+{"id":"ww-pl-0216","lat":51.1263106,"lon":16.9781963,"tier":"other","label":"Wrocław, województwo dolnośląskie, Polska","source":"boundary:administrative","latency_ms":100.761,"empty":false,"error":null}
+{"id":"ww-nl-0217","lat":52.3902312,"lon":4.8383691,"tier":"house","label":"P+R Sloterdijk, Piarcoplein, Amsterdam, Noord-Holland, 1043 DW, Nederland","source":"amenity:parking","latency_ms":155.459,"empty":false,"error":null}
+{"id":"ww-nl-0218","lat":52.3730796,"lon":4.8924534,"tier":"city","label":"Amsterdam, Noord-Holland, Nederland","source":"place:city","latency_ms":151.529,"empty":false,"error":null}
+{"id":"ww-nl-0219","lat":51.9244424,"lon":4.47775,"tier":"city","label":"Rotterdam, Zuid-Holland, Nederland","source":"place:city","latency_ms":28.564,"empty":false,"error":null}
+{"id":"ww-nl-0220","lat":52.0907006,"lon":5.1215634,"tier":"city","label":"Utrecht, Utrecht, Nederland","source":"place:city","latency_ms":41.303,"empty":false,"error":null}
+{"id":"ww-be-0221","lat":51.2211097,"lon":4.3997081,"tier":"city","label":"Antwerpen, Antwerpen, België / Belgique / Belgien","source":"place:city","latency_ms":280.859,"empty":false,"error":null}
+{"id":"ww-be-0222","lat":50.8449861,"lon":4.3499932,"tier":"house","label":"Manneken Pis, Rue de l'Étuve - Stoofstraat, Bruxelles - Brussel, Région de Bruxelles-Capitale - Brussels Hoofdstedelijk Gewest, 1000, België / Belgique / Belgien","source":"tourism:attraction","latency_ms":90.802,"empty":false,"error":null}
+{"id":"ww-be-0223","lat":50.8387951,"lon":4.3753041,"tier":"state","label":"Région de Bruxelles-Capitale - Brussels Hoofdstedelijk Gewest, België / Belgique / Belgien","source":"boundary:administrative","latency_ms":119.854,"empty":false,"error":null}
+{"id":"ww-be-0224","lat":51.0538286,"lon":3.7250121,"tier":"city","label":"Gent, Oost-Vlaanderen, België / Belgique / Belgien","source":"place:city","latency_ms":23.381,"empty":false,"error":null}
+{"id":"ww-at-0225","lat":48.2083537,"lon":16.3725042,"tier":"city","label":"Wien, Österreich","source":"place:city","latency_ms":140.316,"empty":false,"error":null}
+{"id":"ww-at-0226","lat":48.1849894,"lon":16.3115684,"tier":"house","label":"Schloss Schönbrunn, 47 Schönbrunner Schloßstraße, Wien, 1130, Österreich","source":"tourism:attraction","latency_ms":83.234,"empty":false,"error":null}
+{"id":"ww-at-0227","lat":47.0708678,"lon":15.4382786,"tier":"city","label":"Graz, Steiermark, Österreich","source":"place:city","latency_ms":86.03,"empty":false,"error":null}
+{"id":"ww-at-0228","lat":48.3059078,"lon":14.286198,"tier":"city","label":"Linz, Oberösterreich, Österreich","source":"place:city","latency_ms":105.774,"empty":false,"error":null}
+{"id":"ww-ch-0229","lat":47.3744489,"lon":8.5410422,"tier":"city","label":"Zürich, Zürich, Schweiz/Suisse/Svizzera/Svizra","source":"place:city","latency_ms":207.665,"empty":false,"error":null}
+{"id":"ww-ch-0230","lat":47.6783615,"lon":8.6148706,"tier":"other","label":"Rheinfall, Neuhausen am Rheinfall, Schaffhausen, 8212, Schweiz/Suisse/Svizzera/Svizra","source":"waterway:waterfall","latency_ms":93.867,"empty":false,"error":null}
+{"id":"ww-ch-0231","lat":47.3744489,"lon":8.5410422,"tier":"city","label":"Zürich, Zürich, Schweiz/Suisse/Svizzera/Svizra","source":"place:city","latency_ms":8.073,"empty":false,"error":null}
+{"id":"ww-ch-0232","lat":47.5581077,"lon":7.5878261,"tier":"city","label":"Basel, Basel-Stadt, Schweiz/Suisse/Svizzera/Svizra","source":"place:city","latency_ms":29.981,"empty":false,"error":null}
+{"id":"ww-cz-0233","lat":50.1949264,"lon":17.195036,"tier":"house","label":"225 Adolfovice, Bělá pod Pradědem, Olomoucký kraj, 79001, Česko","source":"place:house","latency_ms":117.971,"empty":false,"error":null}
+{"id":"ww-cz-0234","lat":50.0904904,"lon":14.3993133,"tier":"house","label":"Prague Castle Museum Shop, 2. nádvoří, Praha, 119 00, Česko","source":"shop:gift","latency_ms":124.654,"empty":false,"error":null}
+{"id":"ww-cz-0235","lat":50.0864234,"lon":14.4156772,"tier":"house","label":"Národní knihovna České republiky, 190 Klementinum, Praha 1, 11000, Česko","source":"amenity:library","latency_ms":186.781,"empty":false,"error":null}
+{"id":"ww-cz-0236","lat":49.7868356,"lon":18.1912596,"tier":"locality","label":"TSR Czech republic s.r.o. - kovošrot, Ostrava, Moravskoslezský kraj, Česko","source":"landuse:industrial","latency_ms":93.553,"empty":false,"error":null}
+{"id":"ww-dk-0237","lat":41.6298667,"lon":-95.0725151,"tier":"house","label":"The Little Mermaid, Esbeck Street, Kimballton, Iowa, 51543, United States","source":"amenity:fountain","latency_ms":174.853,"empty":false,"error":null}
+{"id":"ww-dk-0238","lat":55.6867243,"lon":12.5700724,"tier":"city","label":"København, Region Hovedstaden, 1357, Danmark","source":"place:city","latency_ms":121.432,"empty":false,"error":null}
+{"id":"ww-dk-0239","lat":56.1496278,"lon":10.2134046,"tier":"city","label":"Aarhus, Region Midtjylland, 8000, Danmark","source":"place:city","latency_ms":51.027,"empty":false,"error":null}
+{"id":"ww-dk-0240","lat":55.3997225,"lon":10.3852104,"tier":"city","label":"Odense, Region Syddanmark, 5000, Danmark","source":"place:city","latency_ms":69.513,"empty":false,"error":null}
+{"id":"ww-se-0241","lat":59.3251172,"lon":18.0710935,"tier":"city","label":"Stockholm, 111 29, Sverige","source":"place:city","latency_ms":74.415,"empty":false,"error":null}
+{"id":"ww-se-0242","lat":57.7072326,"lon":11.9670171,"tier":"city","label":"Göteborg, 411 10, Sverige","source":"place:city","latency_ms":26.276,"empty":false,"error":null}
+{"id":"ww-se-0243","lat":55.6052931,"lon":13.0001566,"tier":"city","label":"Malmö, Sverige","source":"place:city","latency_ms":25.362,"empty":false,"error":null}
+{"id":"ww-se-0244","lat":59.8586126,"lon":17.6387436,"tier":"city","label":"Uppsala, 753 20, Sverige","source":"place:city","latency_ms":45.29,"empty":false,"error":null}
+{"id":"ww-no-0245","lat":59.9067935,"lon":10.7610162,"tier":"house","label":"Microsoft Norway, Dronning Eufemias gate, Oslo, 0191, Norge","source":"office:it","latency_ms":158.369,"empty":false,"error":null}
+{"id":"ww-no-0246","lat":60.3943055,"lon":5.3259192,"tier":"city","label":"Bergen, Norge","source":"place:municipality","latency_ms":80.165,"empty":false,"error":null}
+{"id":"ww-no-0247","lat":63.4304475,"lon":10.3952118,"tier":"city","label":"Trondheim, Norge","source":"place:municipality","latency_ms":23.127,"empty":false,"error":null}
+{"id":"ww-no-0248","lat":58.9699675,"lon":5.7318101,"tier":"city","label":"Stavanger, Norge","source":"place:municipality","latency_ms":36.034,"empty":false,"error":null}
+{"id":"ww-fi-0249","lat":60.1666204,"lon":24.9435408,"tier":"city","label":"Helsinki, Uusimaa, Suomi","source":"place:city","latency_ms":247.727,"empty":false,"error":null}
+{"id":"ww-fi-0250","lat":60.2049651,"lon":24.6559808,"tier":"city","label":"Espoo, Uusimaa, Suomi","source":"place:city","latency_ms":60.928,"empty":false,"error":null}
+{"id":"ww-fi-0251","lat":61.4977988,"lon":23.7616335,"tier":"city","label":"Tampere, Pirkanmaa, Suomi","source":"place:city","latency_ms":49.9,"empty":false,"error":null}
+{"id":"ww-fi-0252","lat":60.2929883,"lon":25.0436744,"tier":"city","label":"Vantaa, Uusimaa, Suomi","source":"place:city","latency_ms":40.008,"empty":false,"error":null}
+{"id":"ww-ie-0253","lat":53.4571226,"lon":-6.4377474,"tier":"district","label":"Ballymacoll Little, The Municipal District of Ratoath, Éire / Ireland","source":"boundary:administrative","latency_ms":36.449,"empty":false,"error":null}
+{"id":"ww-ie-0254","lat":52.9595342,"lon":-9.4440647,"tier":"other","label":"Cliffs of Moher, West Clare Municipal District, Éire / Ireland","source":"natural:cliff","latency_ms":142.275,"empty":false,"error":null}
+{"id":"ww-ie-0255","lat":53.3493795,"lon":-6.2605593,"tier":"city","label":"Dublin, Éire / Ireland","source":"place:city","latency_ms":72.778,"empty":false,"error":null}
+{"id":"ww-ie-0256","lat":52.661252,"lon":-8.6301239,"tier":"city","label":"Limerick, Éire / Ireland","source":"place:city","latency_ms":53.643,"empty":false,"error":null}
+{"id":"ww-pt-0257","lat":41.3236305,"lon":-6.5661627,"tier":"district","label":"Tó, Mogadouro, Portugal","source":"place:village","latency_ms":150.356,"empty":false,"error":null}
+{"id":"ww-pt-0258","lat":38.691586,"lon":-9.2159288,"tier":"house","label":"Torre de Belém, Avenida de Brasília, Lisboa, 1400-038, Portugal","source":"tourism:attraction","latency_ms":140.228,"empty":false,"error":null}
+{"id":"ww-pt-0259","lat":38.7077507,"lon":-9.1365919,"tier":"city","label":"Lisboa, Portugal","source":"place:city","latency_ms":18.94,"empty":false,"error":null}
+{"id":"ww-pt-0260","lat":41.5510583,"lon":-8.4280045,"tier":"city","label":"Braga, Portugal","source":"place:city","latency_ms":82.223,"empty":false,"error":null}
+{"id":"ww-gr-0261","lat":35.327573,"lon":23.8739083,"tier":"house","label":"Samaria National Park, Gorge Fughi (E4), Επανωχώρι, Αποκεντρωμένη Διοίκηση Κρήτης, 730 09, Ελλάς","source":"information:board","latency_ms":48.876,"empty":false,"error":null}
+{"id":"ww-gr-0262","lat":36.1497159,"lon":-86.8133822,"tier":"house","label":"Parthenon, 27th Avenue North, Nashville, Tennessee, 37236, United States","source":"historic:building","latency_ms":186.257,"empty":false,"error":null}
+{"id":"ww-gr-0263","lat":37.9755648,"lon":23.7348324,"tier":"city","label":"Αθήνα, Αποκεντρωμένη Διοίκηση Αττικής, 105 57, Ελλάς","source":"place:city","latency_ms":80.756,"empty":false,"error":null}
+{"id":"ww-gr-0264","lat":38.2449515,"lon":21.7417282,"tier":"house","label":"Κάστρο της Πάτρας, Παπαδιαμαντοπούλου, Δημοτική Ενότητα Πατρέων, Αποκεντρωμένη Διοίκηση Πελοποννήσου, Δυτικής Ελλάδας και Ιονίου, 262 25, Ελλάς","source":"tourism:attraction","latency_ms":63.334,"empty":false,"error":null}
+{"id":"ww-hu-0265","lat":47.4978789,"lon":19.0402383,"tier":"city","label":"Budapest, Közép-Magyarország, Magyarország","source":"place:city","latency_ms":111.365,"empty":false,"error":null}
+{"id":"ww-hu-0266","lat":47.531399,"lon":21.6259782,"tier":"city","label":"Debrecen, Alföld és Észak, Magyarország","source":"place:city","latency_ms":23.719,"empty":false,"error":null}
+{"id":"ww-hu-0267","lat":46.2546312,"lon":20.1486016,"tier":"city","label":"Szeged, Alföld és Észak, Magyarország","source":"place:city","latency_ms":21.174,"empty":false,"error":null}
+{"id":"ww-hu-0268","lat":48.1030643,"lon":20.7900429,"tier":"city","label":"Miskolc, Alföld és Észak, Magyarország","source":"place:city","latency_ms":25.268,"empty":false,"error":null}
+{"id":"ww-ro-0269","lat":44.4361414,"lon":26.102684,"tier":"city","label":"București, România","source":"place:city","latency_ms":29.735,"empty":false,"error":null}
+{"id":"ww-ro-0270","lat":47.1615598,"lon":27.5837814,"tier":"city","label":"Iași, România","source":"place:city","latency_ms":51.244,"empty":false,"error":null}
+{"id":"ww-ro-0271","lat":44.1728896,"lon":28.6215154,"tier":"city","label":"Constanța, România","source":"place:city","latency_ms":18.771,"empty":false,"error":null}
+{"id":"ww-ro-0272","lat":46.769379,"lon":23.5899542,"tier":"city","label":"Cluj-Napoca, România","source":"place:city","latency_ms":24.547,"empty":false,"error":null}
+{"id":"ww-bg-0273","lat":42.6977028,"lon":23.3217359,"tier":"city","label":"София, София-град, Бългaрия","source":"place:city","latency_ms":73.843,"empty":false,"error":null}
+{"id":"ww-bg-0274","lat":42.1418541,"lon":24.7499297,"tier":"city","label":"Пловдив, Пловдив, 4000, Бългaрия","source":"place:city","latency_ms":33.936,"empty":false,"error":null}
+{"id":"ww-bg-0275","lat":43.2073873,"lon":27.9166653,"tier":"city","label":"Варна, Варна, Бългaрия","source":"place:city","latency_ms":42.58,"empty":false,"error":null}
+{"id":"ww-bg-0276","lat":42.4936616,"lon":27.4721276,"tier":"city","label":"Бургас, Бургас, Бългaрия","source":"place:city","latency_ms":24.65,"empty":false,"error":null}
+{"id":"ww-hr-0277","lat":45.8426414,"lon":15.9622315,"tier":"district","label":"Zagreb, Zagreb, Hrvatska","source":"boundary:administrative","latency_ms":174.259,"empty":false,"error":null}
+{"id":"ww-hr-0278","lat":43.5116383,"lon":16.4399659,"tier":"city","label":"Split, Hrvatska","source":"place:city","latency_ms":57.457,"empty":false,"error":null}
+{"id":"ww-hr-0279","lat":45.3267976,"lon":14.442208,"tier":"city","label":"Rijeka, Hrvatska","source":"place:city","latency_ms":69.555,"empty":false,"error":null}
+{"id":"ww-hr-0280","lat":45.5548793,"lon":18.6953685,"tier":"city","label":"Osijek, Hrvatska","source":"place:city","latency_ms":26.563,"empty":false,"error":null}
+{"id":"ww-sk-0281","lat":48.1516988,"lon":17.1093063,"tier":"city","label":"Bratislava, Bratislavský kraj, 811 06, Slovensko","source":"place:city","latency_ms":53.772,"empty":false,"error":null}
+{"id":"ww-sk-0282","lat":48.697265,"lon":21.2644253,"tier":"other","label":"Košice, Košický kraj, Slovensko","source":"place:city","latency_ms":77.733,"empty":false,"error":null}
+{"id":"ww-sk-0283","lat":48.110972,"lon":17.1112897,"tier":"district","label":"Petržalka, Bratislavský kraj, Slovensko","source":"place:borough","latency_ms":29.516,"empty":false,"error":null}
+{"id":"ww-sk-0284","lat":48.222746,"lon":18.3439907,"tier":"state","label":"Nitriansky kraj, Slovensko","source":"place:region","latency_ms":76.404,"empty":false,"error":null}
+{"id":"ww-si-0285","lat":46.378518,"lon":15.8010801,"tier":"house","label":"108 Apače, Lovrenc na Dravskem polju, 2324, Slovenija","source":"building:house","latency_ms":171.703,"empty":false,"error":null}
+{"id":"ww-si-0286","lat":46.0500268,"lon":14.5069289,"tier":"district","label":"Ljubljana, Ljubljana, 1000, Slovenija","source":"place:city","latency_ms":18.661,"empty":false,"error":null}
+{"id":"ww-si-0287","lat":46.5576439,"lon":15.6455854,"tier":"city","label":"Maribor, 2000, Slovenija","source":"place:city","latency_ms":27.669,"empty":false,"error":null}
+{"id":"ww-si-0288","lat":46.2293889,"lon":15.2616828,"tier":"city","label":"Celje, 3000, Slovenija","source":"place:city","latency_ms":66.896,"empty":false,"error":null}
+{"id":"ww-ua-0289","lat":50.4500336,"lon":30.5241361,"tier":"city","label":"Київ, Україна","source":"place:city","latency_ms":144.398,"empty":false,"error":null}
+{"id":"ww-ua-0290","lat":51.5567163,"lon":30.6121981,"tier":"other","label":"Дніпро, Любецька селищна громада, Чернігівська область, 15082, Україна","source":"waterway:river","latency_ms":89.618,"empty":false,"error":null}
+{"id":"ww-ua-0291","lat":47.9212914,"lon":37.7809825,"tier":"state","label":"Донецька область, 83000-87999, Україна","source":"place:state","latency_ms":119.251,"empty":false,"error":null}
+{"id":"ww-ua-0292","lat":49.841952,"lon":24.0315921,"tier":"city","label":"Львів, Львівська область, Україна","source":"place:city","latency_ms":30.331,"empty":false,"error":null}
+{"id":"ww-rs-0293","lat":44.8178131,"lon":20.4568974,"tier":"city","label":"Београд, Централна Србија, 11000, Србија","source":"place:city","latency_ms":45.058,"empty":false,"error":null}
+{"id":"ww-rs-0294","lat":43.3211301,"lon":21.8959232,"tier":"city","label":"Ниш, Централна Србија, Србија","source":"place:city","latency_ms":27.475,"empty":false,"error":null}
+{"id":"ww-rs-0295","lat":45.2551338,"lon":19.8451756,"tier":"city","label":"Нови Сад, Војводина, Србија","source":"place:city","latency_ms":84.599,"empty":false,"error":null}
+{"id":"ww-rs-0296","lat":44.8133048,"lon":20.4183382,"tier":"district","label":"Нови Београд, Централна Србија, Србија","source":"place:suburb","latency_ms":31.905,"empty":false,"error":null}
+{"id":"ww-us-0297","lat":38.9450068,"lon":-77.0050863,"tier":"house","label":"Hawaii Ave NE at 1st St NE, Hawaii Avenue Northeast, Washington, District of Columbia, 20011, United States","source":"highway:bus_stop","latency_ms":672.239,"empty":false,"error":null}
+{"id":"ww-us-0298","lat":44.4636593,"lon":-110.8364765,"tier":"house","label":"Castle Geyser, Continental Divide National Scenic Trail, Wyoming, 82180, United States","source":"natural:geyser","latency_ms":61.587,"empty":false,"error":null}
+{"id":"ww-us-0299","lat":40.7127281,"lon":-74.0060152,"tier":"city","label":"New York, New York, United States","source":"place:city","latency_ms":178.424,"empty":false,"error":null}
+{"id":"ww-us-0300","lat":40.6526006,"lon":-73.9497211,"tier":"district","label":"Brooklyn, New York, New York, United States","source":"place:suburb","latency_ms":177.998,"empty":false,"error":null}
+{"id":"ww-ca-0301","lat":47.5733474,"lon":-52.7333092,"tier":"house","label":"Memorial University of Newfoundland and Labrador, P.O. Box 4200, St. John's, Newfoundland and Labrador, A1B 5S7, Canada","source":"amenity:university","latency_ms":361.733,"empty":false,"error":null}
+{"id":"ww-ca-0302","lat":43.6425637,"lon":-79.3870872,"tier":"house","label":"CN Tower, 290 Bremner Boulevard, Toronto, Ontario, M5V 3L9, Canada","source":"man_made:tower","latency_ms":218.055,"empty":false,"error":null}
+{"id":"ww-ca-0303","lat":43.6534817,"lon":-79.3839347,"tier":"city","label":"Toronto, Ontario, Canada","source":"place:city","latency_ms":234.596,"empty":false,"error":null}
+{"id":"ww-ca-0304","lat":51.0456064,"lon":-114.057541,"tier":"city","label":"Calgary, Alberta, Canada","source":"place:city","latency_ms":85.237,"empty":false,"error":null}
+{"id":"ww-mx-0305","lat":null,"lon":null,"tier":null,"label":null,"source":null,"latency_ms":1459.516,"empty":true,"error":null}
+{"id":"ww-mx-0306","lat":19.6902654,"lon":-98.8449395,"tier":"house","label":"Zona de Monumentos Arqueologicos de Teotihuacan, Camino de los Muertos, San Sebastián Xolalpa, Estado de México, 55804, México","source":"tourism:attraction","latency_ms":70.676,"empty":false,"error":null}
+{"id":"ww-mx-0307","lat":19.3207722,"lon":-99.1514678,"tier":"state","label":"Ciudad de México, México","source":"place:state","latency_ms":144.612,"empty":false,"error":null}
+{"id":"ww-mx-0308","lat":19.3588629,"lon":-99.0925404,"tier":"district","label":"Iztapalapa, Ciudad de México, México","source":"place:borough","latency_ms":97.924,"empty":false,"error":null}
+{"id":"ww-gt-0309","lat":14.6416142,"lon":-90.5132836,"tier":"city","label":"Ciudad de Guatemala, Departamento de Guatemala, Guatemala","source":"place:city","latency_ms":75.353,"empty":false,"error":null}
+{"id":"ww-gt-0310","lat":14.5308826,"lon":-90.5963325,"tier":"city","label":"Villa Nueva, Departamento de Guatemala, 01064, Guatemala","source":"place:city","latency_ms":120.82,"empty":false,"error":null}
+{"id":"ww-gt-0311","lat":14.6307175,"lon":-90.6061595,"tier":"city","label":"Mixco, Departamento de Guatemala, Guatemala","source":"place:city","latency_ms":30.999,"empty":false,"error":null}
+{"id":"ww-gt-0312","lat":15.4702001,"lon":-90.3735065,"tier":"city","label":"Cobán, Alta Verapaz, Guatemala","source":"place:city","latency_ms":33.099,"empty":false,"error":null}
+{"id":"ww-cr-0313","lat":9.9164612,"lon":-84.1962039,"tier":"house","label":"Barrio España, Avenida 34, Uruca, San José, 10904, Costa Rica","source":"highway:bus_stop","latency_ms":679.364,"empty":false,"error":null}
+{"id":"ww-cr-0314","lat":9.9327707,"lon":-84.0796144,"tier":"city","label":"San José, San José, Costa Rica","source":"place:city","latency_ms":173.114,"empty":false,"error":null}
+{"id":"ww-cr-0315","lat":9.9327707,"lon":-84.0796144,"tier":"city","label":"San José, San José, Costa Rica","source":"place:city","latency_ms":14.9,"empty":false,"error":null}
+{"id":"ww-cr-0316","lat":10.4523317,"lon":-84.4663284,"tier":"state","label":"Alajuela, Costa Rica","source":"boundary:administrative","latency_ms":31.529,"empty":false,"error":null}
+{"id":"ww-pa-0317","lat":30.1586518,"lon":-85.6602936,"tier":"city","label":"Panama City, Florida, United States","source":"place:city","latency_ms":184.059,"empty":false,"error":null}
+{"id":"ww-pa-0318","lat":9.0551061,"lon":-79.4933063,"tier":"district","label":"San Miguelito, Provincia de Panamá, Panamá","source":"place:suburb","latency_ms":38.317,"empty":false,"error":null}
+{"id":"ww-pa-0319","lat":9.0329592,"lon":-79.4710178,"tier":"house","label":"Arena Roberto Durán, Calle 117 Este, Juan Díaz, Provincia de Panamá, Panamá","source":"leisure:sports_centre","latency_ms":53.151,"empty":false,"error":null}
+{"id":"ww-pa-0320","lat":8.4371469,"lon":-82.4286281,"tier":"city","label":"David, Chiriquí, Panamá","source":"place:city","latency_ms":84.514,"empty":false,"error":null}
+{"id":"ww-cu-0321","lat":23.135305,"lon":-82.3589631,"tier":"district","label":"La Habana, La Habana, 10000, Cuba","source":"place:city","latency_ms":78.329,"empty":false,"error":null}
+{"id":"ww-cu-0322","lat":20.0214263,"lon":-75.8294928,"tier":"city","label":"Santiago de Cuba, Santiago de Cuba, Cuba","source":"place:municipality","latency_ms":78.343,"empty":false,"error":null}
+{"id":"ww-cu-0323","lat":21.3791765,"lon":-77.9183681,"tier":"city","label":"Camagüey, Camagüey, Cuba","source":"place:municipality","latency_ms":102.985,"empty":false,"error":null}
+{"id":"ww-cu-0324","lat":20.9115577,"lon":-75.7891978,"tier":"state","label":"Holguín, Cuba","source":"place:province","latency_ms":69.608,"empty":false,"error":null}
+{"id":"ww-do-0325","lat":18.4713858,"lon":-69.8918436,"tier":"city","label":"Santo Domingo, Distrito Nacional, 03201, República Dominicana","source":"place:city","latency_ms":53.951,"empty":false,"error":null}
+{"id":"ww-do-0326","lat":19.4508468,"lon":-70.6947386,"tier":"city","label":"Santiago de los Caballeros, Santiago, República Dominicana","source":"place:city","latency_ms":202.343,"empty":false,"error":null}
+{"id":"ww-do-0327","lat":18.484498,"lon":-69.9984494,"tier":"city","label":"Santo Domingo Oeste, Santo Domingo, 03008, República Dominicana","source":"place:city","latency_ms":19.514,"empty":false,"error":null}
+{"id":"ww-do-0328","lat":18.4936515,"lon":-69.8383703,"tier":"city","label":"Santo Domingo Este, Santo Domingo, 03006, República Dominicana","source":"place:city","latency_ms":88.982,"empty":false,"error":null}
+{"id":"ww-jm-0329","lat":17.9712148,"lon":-76.7928128,"tier":"city","label":"Kingston, Jamaica","source":"place:city","latency_ms":87.477,"empty":false,"error":null}
+{"id":"ww-jm-0330","lat":17.9956926,"lon":-76.9540831,"tier":"city","label":"Spanish Town, Jamaica","source":"place:city","latency_ms":21.868,"empty":false,"error":null}
+{"id":"ww-jm-0331","lat":17.9717917,"lon":-76.8738048,"tier":"city","label":"Portmore, Jamaica","source":"place:city","latency_ms":58.944,"empty":false,"error":null}
+{"id":"ww-jm-0332","lat":18.4724603,"lon":-77.9217357,"tier":"city","label":"Montego Bay, Jamaica","source":"place:city","latency_ms":74.804,"empty":false,"error":null}
+{"id":"ww-tt-0333","lat":10.6572678,"lon":-61.5180173,"tier":"city","label":"Port of Spain, Trinidad and Tobago","source":"place:city","latency_ms":117.985,"empty":false,"error":null}
+{"id":"ww-tt-0334","lat":10.5147394,"lon":-61.4076757,"tier":"city","label":"Chaguanas, Trinidad and Tobago","source":"place:city","latency_ms":42.939,"empty":false,"error":null}
+{"id":"ww-tt-0335","lat":10.2832527,"lon":-61.4500825,"tier":"locality","label":"Mon Repos, San Fernando, 602905, Trinidad and Tobago","source":"place:neighbourhood","latency_ms":33.667,"empty":false,"error":null}
+{"id":"ww-tt-0336","lat":10.2807069,"lon":-61.4645896,"tier":"city","label":"San Fernando, Trinidad and Tobago","source":"place:city","latency_ms":90.875,"empty":false,"error":null}
+{"id":"ww-hn-0337","lat":14.1058135,"lon":-87.2047053,"tier":"district","label":"Tegucigalpa, Tegucigalpa, Francisco Morazán, Honduras","source":"place:city","latency_ms":32.575,"empty":false,"error":null}
+{"id":"ww-hn-0338","lat":15.5053535,"lon":-88.0250839,"tier":"city","label":"San Pedro Sula, Cortés, Honduras","source":"place:municipality","latency_ms":101.835,"empty":false,"error":null}
+{"id":"ww-hn-0339","lat":14.0324698,"lon":-86.5682844,"tier":"city","label":"Danlí, El Paraíso, 13201, Honduras","source":"place:municipality","latency_ms":29.17,"empty":false,"error":null}
+{"id":"ww-hn-0340","lat":15.7833743,"lon":-86.7917749,"tier":"city","label":"La Ceiba, Atlántida, 31101, Honduras","source":"place:municipality","latency_ms":56.915,"empty":false,"error":null}
+{"id":"ww-sv-0341","lat":13.697629,"lon":-89.191156,"tier":"city","label":"San Salvador, San Salvador, El Salvador","source":"place:district","latency_ms":239.936,"empty":false,"error":null}
+{"id":"ww-sv-0342","lat":13.7037442,"lon":-89.1500703,"tier":"city","label":"Soyapango, San Salvador, 1116, El Salvador","source":"place:district","latency_ms":20.45,"empty":false,"error":null}
+{"id":"ww-sv-0343","lat":13.4803899,"lon":-88.17722,"tier":"city","label":"San Miguel, San Miguel, El Salvador","source":"place:district","latency_ms":22.662,"empty":false,"error":null}
+{"id":"ww-sv-0344","lat":13.9947753,"lon":-89.5566069,"tier":"city","label":"Santa Ana, Santa Ana, El Salvador","source":"place:district","latency_ms":85.788,"empty":false,"error":null}
+{"id":"ww-ni-0345","lat":null,"lon":null,"tier":null,"label":null,"source":null,"latency_ms":421.273,"empty":true,"error":null}
+{"id":"ww-ni-0346","lat":12.1547116,"lon":-86.273725,"tier":"city","label":"Managua, Managua, 10000 (código maestro), Nicaragua","source":"place:municipality","latency_ms":98.007,"empty":false,"error":null}
+{"id":"ww-ni-0347","lat":12.3021275,"lon":-86.9679698,"tier":"city","label":"León, León, 21000, Nicaragua","source":"place:municipality","latency_ms":103.323,"empty":false,"error":null}
+{"id":"ww-ni-0348","lat":11.9736474,"lon":-86.0960547,"tier":"city","label":"Masaya, Masaya, 41000, Nicaragua","source":"place:municipality","latency_ms":83.04,"empty":false,"error":null}
+{"id":"ww-bs-0349","lat":25.0782266,"lon":-77.3383438,"tier":"district","label":"Nassau, New Providence, The Bahamas","source":"place:city","latency_ms":145.236,"empty":false,"error":null}
+{"id":"ww-bs-0350","lat":26.5237636,"lon":-78.6597359,"tier":"district","label":"Lucaya, Freeport, The Bahamas","source":"place:village","latency_ms":95.422,"empty":false,"error":null}
+{"id":"ww-bs-0351","lat":26.535681,"lon":-78.6953623,"tier":"city","label":"Freeport, The Bahamas","source":"place:city","latency_ms":60.925,"empty":false,"error":null}
+{"id":"ww-bs-0352","lat":25.0560732,"lon":-77.4175965,"tier":"locality","label":"Killarney Shores, New Providence, The Bahamas","source":"place:subdivision","latency_ms":63.643,"empty":false,"error":null}
+{"id":"ww-br-0353","lat":null,"lon":null,"tier":null,"label":null,"source":null,"latency_ms":945.797,"empty":true,"error":null}
+{"id":"ww-br-0354","lat":-22.971974,"lon":-43.1842997,"tier":"district","label":"Copacabana, Rio de Janeiro, Rio de Janeiro, Brasil","source":"place:suburb","latency_ms":70.091,"empty":false,"error":null}
+{"id":"ww-br-0355","lat":-23.5506507,"lon":-46.6333824,"tier":"city","label":"São Paulo, São Paulo, Brasil","source":"place:municipality","latency_ms":49.345,"empty":false,"error":null}
+{"id":"ww-br-0356","lat":-19.9227318,"lon":-43.9450948,"tier":"city","label":"Belo Horizonte, Minas Gerais, Brasil","source":"place:municipality","latency_ms":72.87,"empty":false,"error":null}
+{"id":"ww-ar-0357","lat":-23.3194113,"lon":-65.4148914,"tier":"other","label":"Quebrada de Humahuaca, Jujuy, Argentina","source":"boundary:protected_area","latency_ms":291.152,"empty":false,"error":null}
+{"id":"ww-ar-0358","lat":-49.9790031,"lon":-73.3670321,"tier":"other","label":"Parque Nacional Los Glaciares, Santa Cruz, Argentina","source":"boundary:protected_area","latency_ms":197.288,"empty":false,"error":null}
+{"id":"ww-ar-0359","lat":-34.6095579,"lon":-58.3887904,"tier":"city","label":"Buenos Aires, Ciudad Autónoma de Buenos Aires, Argentina","source":"place:city","latency_ms":161.265,"empty":false,"error":null}
+{"id":"ww-ar-0360","lat":-32.9593609,"lon":-60.6617024,"tier":"city","label":"Rosario, Santa Fe, S2000, Argentina","source":"place:city","latency_ms":104.201,"empty":false,"error":null}
+{"id":"ww-co-0361","lat":null,"lon":null,"tier":null,"label":null,"source":null,"latency_ms":491.263,"empty":true,"error":null}
+{"id":"ww-co-0362","lat":4.6533817,"lon":-74.0836331,"tier":"city","label":"Bogotá, Bogotá, Distrito Capital, Colombia","source":"place:city","latency_ms":76.401,"empty":false,"error":null}
+{"id":"ww-co-0363","lat":4.2834715,"lon":-74.1753606,"tier":"state","label":"Bogotá, Distrito Capital, Colombia","source":"boundary:administrative","latency_ms":9.959,"empty":false,"error":null}
+{"id":"ww-co-0364","lat":6.2697324,"lon":-75.6025597,"tier":"city","label":"Medellín, Antioquia, 0500, Colombia","source":"place:city","latency_ms":88.132,"empty":false,"error":null}
+{"id":"ww-cl-0365","lat":-33.4376995,"lon":-70.6510671,"tier":"city","label":"Santiago, Región Metropolitana de Santiago, 8320000, Chile","source":"place:city","latency_ms":185.098,"empty":false,"error":null}
+{"id":"ww-cl-0366","lat":32.7742221,"lon":-85.9902153,"tier":"other","label":"Easter Island, Alabama, United States","source":"place:island","latency_ms":497.486,"empty":false,"error":null}
+{"id":"ww-cl-0367","lat":-33.4376995,"lon":-70.6510671,"tier":"city","label":"Santiago, Región Metropolitana de Santiago, 8320000, Chile","source":"place:city","latency_ms":13.632,"empty":false,"error":null}
+{"id":"ww-cl-0368","lat":-33.5094409,"lon":-70.756182,"tier":"district","label":"Maipú, Santiago, Región Metropolitana de Santiago, 8320000, Chile","source":"place:suburb","latency_ms":21.201,"empty":false,"error":null}
+{"id":"ww-pe-0369","lat":47.4149628,"lon":-121.6687346,"tier":"other","label":"Machu Picchu, Washington, United States","source":"natural:peak","latency_ms":215.158,"empty":false,"error":null}
+{"id":"ww-pe-0370","lat":-12.0459808,"lon":-77.0305912,"tier":"district","label":"Lima, Lima, Lima, 15001, Perú","source":"place:city","latency_ms":185.329,"empty":false,"error":null}
+{"id":"ww-pe-0371","lat":-12.0864633,"lon":-77.2234463,"tier":"state","label":"Callao, Perú","source":"boundary:administrative","latency_ms":14.984,"empty":false,"error":null}
+{"id":"ww-pe-0372","lat":-16.3988667,"lon":-71.5369607,"tier":"district","label":"Arequipa, Arequipa, Arequipa, 04001, Perú","source":"place:city","latency_ms":36.106,"empty":false,"error":null}
+{"id":"ww-ve-0373","lat":10.1339847,"lon":-64.6847637,"tier":"house","label":"Catedral San Cristóbal de Barcelona, Calle Juncal, Barcelona, Anzoátegui, 6001, Venezuela","source":"amenity:place_of_worship","latency_ms":372.928,"empty":false,"error":null}
+{"id":"ww-ve-0374","lat":36.4953322,"lon":-84.6509588,"tier":"other","label":"Angel Falls, Tennessee, United States","source":"waterway:waterfall","latency_ms":100.024,"empty":false,"error":null}
+{"id":"ww-ve-0375","lat":10.5060934,"lon":-66.9146008,"tier":"city","label":"Caracas, Distrito Capital, Venezuela","source":"place:city","latency_ms":49.582,"empty":false,"error":null}
+{"id":"ww-ve-0376","lat":10.170026,"lon":-68.0003987,"tier":"city","label":"Valencia, Carabobo, 2001, Venezuela","source":"place:city","latency_ms":24.685,"empty":false,"error":null}
+{"id":"ww-ec-0377","lat":-0.628815,"lon":-90.3638752,"tier":"other","label":"Archipélago de Galápagos, Galápagos, Ecuador","source":"place:archipelago","latency_ms":281.681,"empty":false,"error":null}
+{"id":"ww-ec-0378","lat":-0.2201641,"lon":-78.5123274,"tier":"city","label":"Quito, Pichincha, 170130, Ecuador","source":"place:city","latency_ms":104.872,"empty":false,"error":null}
+{"id":"ww-ec-0379","lat":-2.1900572,"lon":-79.8868669,"tier":"city","label":"Guayaquil, Guayas, Ecuador","source":"place:city","latency_ms":17.782,"empty":false,"error":null}
+{"id":"ww-ec-0380","lat":-2.8974072,"lon":-79.0041726,"tier":"city","label":"Cuenca, Azuay, 010101, Ecuador","source":"place:city","latency_ms":18.582,"empty":false,"error":null}
+{"id":"ww-bo-0381","lat":-20.2042644,"lon":-67.5149954,"tier":"other","label":"Salar de Uyuni, Potosí, Bolivia","source":"natural:wetland","latency_ms":44.248,"empty":false,"error":null}
+{"id":"ww-bo-0382","lat":-17.7834217,"lon":-63.1820853,"tier":"city","label":"Santa Cruz de la Sierra, Andres Ibanez, Bolivia","source":"place:city","latency_ms":83.03,"empty":false,"error":null}
+{"id":"ww-bo-0383","lat":-17.4012458,"lon":-66.1675681,"tier":"locality","label":"Cochabamba, Cochabamba, Cochabamba, Bolivia","source":"boundary:administrative","latency_ms":17.417,"empty":false,"error":null}
+{"id":"ww-bo-0384","lat":-19.0477251,"lon":-65.2594306,"tier":"district","label":"Sucre, Municipio Sucre, Chuquisaca, Bolivia","source":"place:city","latency_ms":68.868,"empty":false,"error":null}
+{"id":"ww-py-0385","lat":-25.2800459,"lon":-57.6343814,"tier":"city","label":"Asunción, Región Oriental, Paraguay","source":"place:region","latency_ms":172.297,"empty":false,"error":null}
+{"id":"ww-py-0386","lat":-25.2779378,"lon":-57.5754936,"tier":"house","label":"Banco Central del Paraguay, Federación Rusa, Asuncion, Región Oriental, 001528, Paraguay","source":"amenity:bank","latency_ms":41.904,"empty":false,"error":null}
+{"id":"ww-py-0387","lat":-25.5169015,"lon":-54.6168645,"tier":"city","label":"Ciudad del Este, Departamento del Alto Paraná, Paraguay","source":"place:city","latency_ms":90.878,"empty":false,"error":null}
+{"id":"ww-py-0388","lat":-25.3425224,"lon":-57.509397,"tier":"city","label":"San Lorenzo, Departamento Central, Paraguay","source":"place:city","latency_ms":56.773,"empty":false,"error":null}
+{"id":"ww-uy-0389","lat":-34.9058916,"lon":-56.1913095,"tier":"city","label":"Montevideo, Montevideo, Uruguay","source":"place:city","latency_ms":61.935,"empty":false,"error":null}
+{"id":"ww-uy-0390","lat":-31.38889,"lon":-57.9608876,"tier":"city","label":"Salto, Salto, 50000, Uruguay","source":"place:city","latency_ms":23.657,"empty":false,"error":null}
+{"id":"ww-uy-0391","lat":-34.9087162,"lon":-54.9582718,"tier":"city","label":"Maldonado, Maldonado, 20000, Uruguay","source":"place:city","latency_ms":43.821,"empty":false,"error":null}
+{"id":"ww-uy-0392","lat":-30.900058,"lon":-55.5408151,"tier":"city","label":"Rivera, Rivera, 40000, Uruguay","source":"place:city","latency_ms":26.103,"empty":false,"error":null}
+{"id":"ww-gy-0393","lat":6.8032561,"lon":-58.1455403,"tier":"city","label":"Georgetown, Demerara-Mahaica, Guyana","source":"place:city","latency_ms":65.715,"empty":false,"error":null}
+{"id":"ww-gy-0394","lat":6.0100019,"lon":-58.312488,"tier":"city","label":"Linden, Upper Demerara-Berbice, Guyana","source":"place:city","latency_ms":18.534,"empty":false,"error":null}
+{"id":"ww-gy-0395","lat":6.2426407,"lon":-57.5168359,"tier":"city","label":"New Amsterdam, East Berbice-Corentyne, Guyana","source":"place:city","latency_ms":38.776,"empty":false,"error":null}
+{"id":"ww-gy-0396","lat":7.2622058,"lon":-58.4822122,"tier":"district","label":"Anna Regina, Anna Regina - Cotton Field District, Pomeroon-Supenaam, Guyana","source":"place:city","latency_ms":69.873,"empty":false,"error":null}
+{"id":"ww-sr-0397","lat":5.8247628,"lon":-55.1703941,"tier":"city","label":"Paramaribo, Paramaribo, Suriname","source":"place:city","latency_ms":29.204,"empty":false,"error":null}
+{"id":"ww-sr-0398","lat":5.6935158,"lon":-55.2139345,"tier":"city","label":"Lelydorp, Wanica, Suriname","source":"place:town","latency_ms":30.817,"empty":false,"error":null}
+{"id":"ww-sr-0399","lat":4.6851644,"lon":-55.061093,"tier":"state","label":"Brokopondo, Suriname","source":"boundary:administrative","latency_ms":8.252,"empty":false,"error":null}
+{"id":"ww-sr-0400","lat":5.9420605,"lon":-56.9893521,"tier":"city","label":"Nieuw Nickerie, Nickerie, Suriname","source":"place:town","latency_ms":21.645,"empty":false,"error":null}
+{"id":"ww-au-0401","lat":-33.8698439,"lon":151.2082848,"tier":"city","label":"Sydney, New South Wales, Australia","source":"place:city","latency_ms":33.732,"empty":false,"error":null}
+{"id":"ww-au-0402","lat":-25.344857,"lon":131.0325171,"tier":"other","label":"Uluṟu, Northern Territory, Australia","source":"natural:peak","latency_ms":15.774,"empty":false,"error":null}
+{"id":"ww-au-0403","lat":-37.8142454,"lon":144.9631732,"tier":"city","label":"Melbourne, Victoria, Australia","source":"place:city","latency_ms":41.891,"empty":false,"error":null}
+{"id":"ww-au-0404","lat":-27.4689623,"lon":153.0235009,"tier":"city","label":"Brisbane, Queensland, Australia","source":"place:city","latency_ms":32.879,"empty":false,"error":null}
+{"id":"ww-nz-0405","lat":-41.2887953,"lon":174.7772114,"tier":"city","label":"Wellington, Wellington, 6011, New Zealand / Aotearoa","source":"place:city","latency_ms":527.876,"empty":false,"error":null}
+{"id":"ww-nz-0406","lat":-38.2831574,"lon":176.3971485,"tier":"house","label":"Waomangu Geyser 1900 - 1904, Waimangu Bus Route, Bay of Plenty, New Zealand / Aotearoa","source":"information:board","latency_ms":143.757,"empty":false,"error":null}
+{"id":"ww-nz-0407","lat":-36.852095,"lon":174.7631803,"tier":"district","label":"Auckland, Waitematā, Auckland, 1010, New Zealand / Aotearoa","source":"place:city","latency_ms":174.953,"empty":false,"error":null}
+{"id":"ww-nz-0408","lat":-36.9912848,"lon":174.8810127,"tier":"house","label":"Westfield Manukau City, 1 Leyton Way, Manukau, Auckland, 2104, New Zealand / Aotearoa","source":"shop:mall","latency_ms":20.878,"empty":false,"error":null}
+{"id":"ww-pg-0409","lat":-9.4047652,"lon":147.2736367,"tier":"other","label":"PAU LAKE 2, Tanubada, Central Province, Papua Niugini","source":"water:lake","latency_ms":528.79,"empty":false,"error":null}
+{"id":"ww-pg-0410","lat":-9.4099744,"lon":147.1734397,"tier":"house","label":"University of Papua New Guinea, Waigani Campus, Ninth Street, Port Moresby, National Capital District, 271, Papua Niugini","source":"amenity:university","latency_ms":81.929,"empty":false,"error":null}
+{"id":"ww-pg-0411","lat":-9.4099744,"lon":147.1734397,"tier":"house","label":"University of Papua New Guinea, Waigani Campus, Ninth Street, Port Moresby, National Capital District, 271, Papua Niugini","source":"amenity:university","latency_ms":27.61,"empty":false,"error":null}
+{"id":"ww-pg-0412","lat":-6.2262566,"lon":155.5651139,"tier":"city","label":"Arawa, Autonomous Region of Bougainville, Papua Niugini","source":"place:city","latency_ms":27.311,"empty":false,"error":null}
+{"id":"ww-fj-0413","lat":-18.1415884,"lon":178.4421662,"tier":"city","label":"Suva, Central, Viti","source":"place:city","latency_ms":71.999,"empty":false,"error":null}
+{"id":"ww-fj-0414","lat":-18.0964402,"lon":178.4807568,"tier":"city","label":"Nasinu, Central, Viti","source":"place:town","latency_ms":9.732,"empty":false,"error":null}
+{"id":"ww-fj-0415","lat":-17.6046057,"lon":177.4482766,"tier":"city","label":"Lautoka, Western, Viti","source":"place:city","latency_ms":48.597,"empty":false,"error":null}
+{"id":"ww-fj-0416","lat":-17.7992725,"lon":177.4178549,"tier":"city","label":"Nadi, Western, Viti","source":"place:city","latency_ms":34.99,"empty":false,"error":null}
+{"id":"ww-ws-0417","lat":-13.8299709,"lon":-171.767777,"tier":"house","label":"Central Bank of Samoa, 2 Apia City Boulevard, Apia, Tuamasaga, Sāmoa","source":"amenity:bank","latency_ms":44.288,"empty":false,"error":null}
+{"id":"ww-ws-0418","lat":-13.7063577,"lon":-172.4839701,"tier":"state","label":"Palauli, Sāmoa","source":"boundary:administrative","latency_ms":9.556,"empty":false,"error":null}
+{"id":"ww-ws-0419","lat":-13.8274804,"lon":-171.8050856,"tier":"house","label":"Samoa Water Authority Vaitele Yard, Asitoa Street, Vaitele Tai, Tuamasaga, Sāmoa","source":"office:water_utility","latency_ms":44.99,"empty":false,"error":null}
+{"id":"ww-ws-0420","lat":-13.5154438,"lon":-172.6273822,"tier":"city","label":"Asau, Vaisigano, Sāmoa","source":"place:town","latency_ms":31.377,"empty":false,"error":null}
+{"id":"ww-to-0421","lat":-21.1343401,"lon":-175.201808,"tier":"city","label":"Nukuʻalofa, Tongatapu, Tonga","source":"place:city","latency_ms":97.987,"empty":false,"error":null}
+{"id":"ww-to-0422","lat":-21.1625922,"lon":-175.2723397,"tier":"house","label":"Nuku'alofa Tonga Temple, Hala Loto, Tokomololo, Tongatapu, Tonga","source":"amenity:place_of_worship","latency_ms":80.848,"empty":false,"error":null}
+{"id":"ww-vu-0423","lat":-17.7414972,"lon":168.3150163,"tier":"city","label":"Port Vila, Shefa, Vanuatu","source":"place:city","latency_ms":26.116,"empty":false,"error":null}
+{"id":"ww-vu-0424","lat":-17.7414972,"lon":168.3150163,"tier":"city","label":"Port Vila, Shefa, Vanuatu","source":"place:city","latency_ms":8.804,"empty":false,"error":null}
+{"id":"ww-vu-0425","lat":-17.6739005,"lon":168.3648386,"tier":"other","label":"Vanuatu, Santo, Luganville (East Coast Road), Vanuatu","source":"place:archipelago","latency_ms":23.559,"empty":false,"error":null}
+{"id":"ww-sb-0426","lat":38.0928826,"lon":-5.8176004,"tier":"city","label":"Guadalcanal, Andalucía, 41390, España","source":"place:village","latency_ms":192.493,"empty":false,"error":null}
+{"id":"ww-sb-0427","lat":-9.4310769,"lon":159.9552552,"tier":"city","label":"Honiara, Solomon Islands","source":"place:city","latency_ms":29.686,"empty":false,"error":null}
+{"id":"ww-sb-0428","lat":-9.4271114,"lon":159.9360607,"tier":"locality","label":"Tandai, Mendana Avenue, Honiara, Solomon Islands","source":"landuse:residential","latency_ms":29.369,"empty":false,"error":null}
+{"id":"ww-sb-0429","lat":-8.7053941,"lon":159.1070694,"tier":"country","label":"Solomon Islands, Solomon Islands","source":"place:country","latency_ms":128.647,"empty":false,"error":null}

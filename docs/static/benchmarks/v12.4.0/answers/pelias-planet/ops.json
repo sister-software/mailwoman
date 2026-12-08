@@ -1,0 +1,107 @@
+{
+	"engine": "pelias-planet",
+	"total_queries": 3484,
+	"total_errors": 0,
+	"total_wall_ms": 117662.6,
+	"qps": 29.61,
+	"latency_ms": {
+		"p50": 18.001,
+		"p95": 102.108,
+		"p99": 290.255,
+		"mean": 33.616
+	},
+	"per_suite": {
+		"open-truth-297": {
+			"queries": 297,
+			"empty": 0,
+			"errors": 0,
+			"wall_ms": 20445.4,
+			"qps": 14.53,
+			"latency_ms": {
+				"p50": 42.239,
+				"p95": 228.981,
+				"p99": 599.295,
+				"mean": 68.633
+			}
+		},
+		"perturbation-ablation": {
+			"queries": 1734,
+			"empty": 4,
+			"errors": 0,
+			"wall_ms": 42251.9,
+			"qps": 41.04,
+			"latency_ms": {
+				"p50": 13.545,
+				"p95": 65.062,
+				"p99": 158.061,
+				"mean": 24.214
+			}
+		},
+		"pelias-acceptance": {
+			"queries": 500,
+			"empty": 3,
+			"errors": 0,
+			"wall_ms": 19749.8,
+			"qps": 25.32,
+			"latency_ms": {
+				"p50": 23.628,
+				"p95": 130.114,
+				"p99": 310.187,
+				"mean": 39.359
+			}
+		},
+		"abstention-precision": {
+			"queries": 90,
+			"empty": 8,
+			"errors": 0,
+			"wall_ms": 3773.5,
+			"qps": 23.85,
+			"latency_ms": {
+				"p50": 26.165,
+				"p95": 188.78,
+				"p99": 318.267,
+				"mean": 41.788
+			}
+		},
+		"multilingual-scripts": {
+			"queries": 314,
+			"empty": 19,
+			"errors": 0,
+			"wall_ms": 8341.3,
+			"qps": 37.64,
+			"latency_ms": {
+				"p50": 14.495,
+				"p95": 101.242,
+				"p99": 220.817,
+				"mean": 26.445
+			}
+		},
+		"worldwide-coverage": {
+			"queries": 429,
+			"empty": 1,
+			"errors": 0,
+			"wall_ms": 21651.8,
+			"qps": 19.81,
+			"latency_ms": {
+				"p50": 24.111,
+				"p95": 154.348,
+				"p99": 598.098,
+				"mean": 50.348
+			}
+		},
+		"esoteric-spatial-inputs": {
+			"queries": 120,
+			"empty": 95,
+			"errors": 0,
+			"wall_ms": 1415.1,
+			"qps": 84.8,
+			"latency_ms": {
+				"p50": 4.998,
+				"p95": 37.753,
+				"p99": 90.952,
+				"mean": 11.684
+			}
+		}
+	},
+	"timestamp": "2026-12-07T23:45:04.555Z"
+}

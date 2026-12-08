@@ -1,0 +1,123 @@
+---
+title: Stoppable AWS full-planet Pelias benchmark host runbook
+role: reference
+audience: maintainer
+owner: operations
+source-of-truth: docs/static/benchmarks/v12.4.0/score-benchmarks.mjs
+tags:
+  - operations
+  - benchmarks
+  - pelias
+  - aws
+---
+
+# Stoppable AWS full-planet Pelias benchmark host runbook
+
+Use this runbook to start, query, benchmark, and stop the persistent AWS full-planet Pelias host used for cross-geocoder parity evaluations. The host stays stopped between benchmark runs so compute billing stays at zero while the indexed Elasticsearch, Placeholder, Interpolation, and Who's On First data remain preserved on an encrypted persistent EBS `gp3` volume.
+
+## Provisioned AWS resources (`us-west-2`)
+
+| Resource               | Identifier              | Configuration                                                                                   |
+| ---------------------- | ----------------------- | ----------------------------------------------------------------------------------------------- |
+| EC2 instance           | `i-0affb65001b371b5f`   | `r7i.8xlarge` (32 vCPU, 256 GiB RAM), `us-west-2c`, `instance-initiated-shutdown-behavior=stop` |
+| Persistent data volume | `vol-0087633574f76453b` | `1,000` GiB encrypted `gp3`, `DeleteOnTermination=false`, mounted by UUID at `/data/pelias`     |
+| Security group         | `sg-0578c3146319b4af7`  | Zero inbound rules (all interactive access and command execution runs over AWS Systems Manager) |
+| Idle state             | `stopped`               | Baseline EBS performance (`3,000` IOPS, `125` MB/s throughput), zero EC2 hourly charge          |
+
+## Start the host for a benchmark run
+
+Confirm your AWS CLI session holds active credentials for `us-west-2` before running these commands.
+
+1. Start the EC2 instance and wait for the running state:
+
+```sh
+aws ec2 start-instances --region us-west-2 --instance-ids i-0affb65001b371b5f
+aws ec2 wait instance-running --region us-west-2 --instance-ids i-0affb65001b371b5f
+```
+
+2. Wait for the SSM agent to come online, then start the serving containers (`elasticsearch`, `libpostal`, `placeholder`, `pip-service`, `interpolation`, `api`) from `/data/pelias/project`:
+
+```sh
+aws ssm start-session --region us-west-2 --target i-0affb65001b371b5f
+```
+
+Inside the SSM session:
+
+```sh
+cd /data/pelias/project
+docker compose up -d elasticsearch libpostal placeholder pip-service interpolation api
+curl -sf 'http://127.0.0.1:4000/v1/search?text=Berlin,%20Germany&size=1' | jq '.features[0].properties.label'
+```
+
+3. Run the sequential seven-suite benchmark over loopback (`http://127.0.0.1:4000`) with zero external network hops:
+
+```sh
+node /data/pelias/bench/run-pelias-bench.mjs \
+  --panels-dir /data/pelias/bench/input \
+  --out-dir /data/pelias/bench/results \
+  --url http://127.0.0.1:4000 \
+  --engine pelias-planet
+```
+
+## Stop the host and verify zero idle compute billing
+
+Always stop the containers with `docker compose down` before stopping the instance so Elasticsearch flushes its index state.
+
+1. Stop the Docker Compose stack inside the SSM session:
+
+```sh
+cd /data/pelias/project
+docker compose down
+```
+
+2. Confirm `vol-0087633574f76453b` is set to baseline `gp3` performance (`3,000` IOPS and `125` MB/s throughput, zero provisioned-IOPS surcharge):
+
+```sh
+aws ec2 describe-volumes --region us-west-2 --volume-ids vol-0087633574f76453b \
+  --query 'Volumes[0].{Size:Size,Iops:Iops,Throughput:Throughput,State:State}'
+```
+
+If IOPS or throughput were raised for an index rebuild, scale them back down:
+
+```sh
+aws ec2 modify-volume --region us-west-2 --volume-id vol-0087633574f76453b \
+  --iops 3000 --throughput 125
+```
+
+3. Stop the EC2 instance and confirm `State.Name` reaches `stopped`:
+
+```sh
+aws ec2 stop-instances --region us-west-2 --instance-ids i-0affb65001b371b5f
+aws ec2 wait instance-stopped --region us-west-2 --instance-ids i-0affb65001b371b5f
+aws ec2 describe-instances --region us-west-2 --instance-ids i-0affb65001b371b5f \
+  --query 'Reservations[0].Instances[0].State.Name'
+```
+
+## Full-planet index build architecture
+
+The initial 2026-12-07 full-planet import on `i-0affb65001b371b5f` ran with EBS temporarily provisioned at `10,000` IOPS and `750` MB/s, then scaled back down to baseline (`3,000` IOPS, `125` MB/s) before stopping. Three build optimizations kept the full-planet import under one day without timeouts:
+
+- **Dedicated PIP sidecars for parallel importers:** Running 16 OpenAddresses workers against one shared `pelias_pip-service` container caused `68,304` 1,000 ms PIP timeouts in 12 minutes. Each of the 8 importer workers now talks 1:1 to its own `pip-service` container (`maxConcurrentReqs: 64`, `timeout: 10000`). That pairing reduced PIP timeouts to zero and sustained `70–75M` OpenAddresses documents per hour.
+- **Twelve-region `osmium extract` (`complete_ways`) for parallel OSM:** Splitting `planet-261026.osm.pbf` into 12 bounding-box extracts covering `[-180, -90, 180, 90]` (`5,767 s`, `88` GiB total) enabled 8-way dedicated-PIP OpenStreetMap import instead of a single-threaded multi-day pass.
+- **Prioritized interpolation conflation:** Building full-planet `street.db` (`9.4` GiB) first and conflating OpenAddresses into `address.db` in prioritized order prevented slow single-threaded SQLite conflation from blocking Elasticsearch ingestion.
+
+## Measured build receipt and costs
+
+The initial full-planet import ran on `2026-12-07` from `06:58:37Z` (EC2 launch) through `23:47Z` (verified `stopped`), indexing **`763,714,835` Elasticsearch documents** (cluster `green`) with zero failed records and zero PIP timeouts across the parallel OpenAddresses and OpenStreetMap passes. Raw receipts are archived in `docs/static/benchmarks/v12.4.0/answers/pelias-planet/` (`import-ledger.json`, `hardware-receipt.json`, `container-stats.txt`, `disk-usage.txt`, and `ops.json`).
+
+| Import stage    | Wall time                 | Indexed documents / output                             | Notes                                                                                 |
+| --------------- | ------------------------- | ------------------------------------------------------ | ------------------------------------------------------------------------------------- |
+| `whosonfirst`   | `1,918 s`                 | `8,290,648` ES docs                                    | Geocode Earth SQLite admin (`2025-10-14`) + postalcode (`2025-09-11`)                 |
+| `placeholder`   | `1,985 s`                 | `5.6 GiB` `store.sqlite3`                              | Built from full-planet WOF SQLite                                                     |
+| `geonames`      | `2,545 s`                 | `13,405,813` ES docs                                   | `allCountries.zip` (`countryCode: "ALL"`)                                             |
+| `polylines`     | `6,254 s`                 | `31,435,609` ES docs                                   | Valhalla global road network (`2025-03-18`)                                           |
+| `openaddresses` | `28,398 s`                | `488,369,074` ES docs                                  | Global + share-alike CSVs (`49.73` GB), 8-way dedicated PIP, `0` timeouts             |
+| `openstreetmap` | `15,054 s`                | `218,369,691` added (`253,649,300` total w/ polylines) | `planet-261026.osm.pbf` across 12 regional extracts, 8-way dedicated PIP, `0` retries |
+| `interpolation` | `2,068 s` (`vertices.sh`) | `street.db` (`9.4 GiB`) + `address.db` (`26 GiB`)      | Full-planet Valhalla streets + `99,053,143` interpolated street vertices              |
+
+**Measured serving footprint (after 3,484 warm benchmark queries):**
+
+- **Warm container RAM:** **`68.1 GiB`** total (`pelias_elasticsearch` `52.01 GiB` with `-Xms31g -Xmx31g`, `pelias_pip-service` `10.91 GiB`, `pelias_interpolation` `1.96 GiB`, `pelias_libpostal` `1.92 GiB`, `pelias_placeholder` `1.09 GiB`, `pelias_api` `186.7 MiB`).
+- **Disk usage on `/data/pelias` (`vol-0087633574f76453b`):** **`437 GiB` used** of `984 GiB` (`47%`, `497 GiB` available): `elasticsearch` `237 GiB`, `whosonfirst` `68 GiB`, `interpolation` `56 GiB`, `openaddresses` `47 GiB`, `placeholder` `5.6 GiB`, `polylines` `3.5 GiB`, `geonames` `404 MiB`.
+- **Benchmark runtime:** `3,484` sequential queries over `http://127.0.0.1:4000` finished in `117.7 s` (`29.61 qps`, `p50: 18.0 ms`, `p95: 102.1 ms`, `p99: 290.3 ms`, `0` errors).
+- **AWS cost and future resize guidance:** The `16.8`-hour initial build on `r7i.8xlarge` (`us-west-2` on-demand ~\$2.12/hr) cost roughly **\$36** in EC2 compute plus temporary `gp3` IOPS/throughput boost. With `i-0affb65001b371b5f` verified `stopped` and `vol-0087633574f76453b` downscaled to baseline `3,000` IOPS / `125` MB/s, ongoing idle cost is **\$0/hr compute** and **~\$80/month** for `1,000 GiB` `gp3` storage (plus ~\$4.80/month for the `60 GiB` root volume). Before future benchmark restarts, you can resize the stopped instance to `r7i.4xlarge` (`16` vCPU, `128 GiB` RAM, ~\$1.06/hr) to keep the full `31g` Elasticsearch heap plus ~`60 GiB` OS page cache at half the build-host hourly rate.

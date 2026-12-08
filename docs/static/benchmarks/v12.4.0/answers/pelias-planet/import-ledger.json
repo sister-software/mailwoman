@@ -1,0 +1,93 @@
+{
+	"started_at": "2026-12-07T07:11:20+00:00",
+	"stages": [
+		{
+			"stage": "whosonfirst",
+			"started_at": "2026-12-07T07:11:20+00:00",
+			"finished_at": "2026-12-07T07:43:18+00:00",
+			"wall_seconds": 1918,
+			"es_docs_before": 0,
+			"es_docs_after": 8290648,
+			"es_docs_added": 8290648,
+			"status": "ok",
+			"note": ""
+		},
+		{
+			"stage": "placeholder_build",
+			"started_at": "2026-12-07T07:11:20+00:00",
+			"finished_at": "2026-12-07T07:44:25+00:00",
+			"wall_seconds": 1985,
+			"es_docs_before": 0,
+			"es_docs_after": 8579653,
+			"es_docs_added": 8579653,
+			"status": "ok",
+			"note": "5.6G"
+		},
+		{
+			"stage": "geonames",
+			"started_at": "2026-12-07T07:43:18+00:00",
+			"finished_at": "2026-12-07T08:25:43+00:00",
+			"wall_seconds": 2545,
+			"es_docs_before": 8290648,
+			"es_docs_after": 21696461,
+			"es_docs_added": 13405813,
+			"status": "ok",
+			"note": ""
+		},
+		{
+			"stage": "polylines",
+			"started_at": "2026-12-07T08:25:44+00:00",
+			"finished_at": "2026-12-07T10:09:58+00:00",
+			"wall_seconds": 6254,
+			"es_docs_before": 21696461,
+			"es_docs_after": 53132070,
+			"es_docs_added": 31435609,
+			"status": "ok",
+			"note": ""
+		},
+		{
+			"stage": "openaddresses",
+			"started_at": "2026-12-07T10:11:14+00:00",
+			"finished_at": "2026-12-07T10:24:17+00:00",
+			"wall_seconds": 783,
+			"es_docs_before": 53132070,
+			"es_docs_after": 56504983,
+			"es_docs_added": 3372913,
+			"status": "failed",
+			"note": "exit=137"
+		},
+		{
+			"stage": "openaddresses",
+			"started_at": "2026-12-07T10:31:08+00:00",
+			"finished_at": "2026-12-07T18:24:26+00:00",
+			"wall_seconds": 28398,
+			"es_docs_before": 56537111,
+			"es_docs_after": 545345144,
+			"es_docs_added": 488808033,
+			"status": "ok",
+			"note": "parallel=8_dedicated_pip,source_docs=488369074"
+		},
+		{
+			"stage": "openstreetmap",
+			"started_at": "2026-12-07T18:35:24+00:00",
+			"finished_at": "2026-12-07T22:46:18+00:00",
+			"wall_seconds": 15054,
+			"es_docs_before": 545345144,
+			"es_docs_after": 763714835,
+			"es_docs_added": 218369691,
+			"status": "ok",
+			"note": "8way_12slices_dedicated_pip,osm_plus_polylines_docs=253649300"
+		},
+		{
+			"stage": "interpolation_build",
+			"started_at": "2026-12-07T22:55:52+00:00",
+			"finished_at": "2026-12-07T23:30:20+00:00",
+			"wall_seconds": 2068,
+			"es_docs_before": 763714835,
+			"es_docs_after": 763714835,
+			"es_docs_added": 0,
+			"status": "ok",
+			"note": "street_planet_9.4G+address_priority_global_16G+vertices,/data/pelias/data/interpolation/address.db:26G /data/pelias/data/interpolation/street.db:9.4G "
+		}
+	]
+}

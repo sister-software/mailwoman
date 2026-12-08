@@ -1,0 +1,314 @@
+{"id":"ml-0001","lat":35.658513888,"lon":139.701330555,"tier":"venue","label":"渋谷駅, JP","source":"wikidata","latency_ms":13.961,"empty":false,"error":null}
+{"id":"ml-0002","lat":36.1386,"lon":137.254,"tier":"postcode","label":"57, 506-0025, JP","source":null,"latency_ms":31.619,"empty":false,"error":null}
+{"id":"ml-0003","lat":36.7,"lon":137.36667,"tier":"admin","label":"148-7, JP","source":null,"latency_ms":58.402,"empty":false,"error":null}
+{"id":"ml-0004","lat":35.684536,"lon":139.771479,"tier":"admin","label":"日本橋本石町, JP","source":null,"latency_ms":20.206,"empty":false,"error":null}
+{"id":"ml-0005","lat":35.684536,"lon":139.771479,"tier":"admin","label":"JP","source":null,"latency_ms":16.155,"empty":false,"error":null}
+{"id":"ml-0006","lat":35.6689,"lon":139.7078,"tier":"postcode","label":"表参道ヒルズ ゼルコバテラス, 4-chōme-12-10 Shibuya, Jingūmae, Tokyo, 150-0001, JP","source":null,"latency_ms":46.83,"empty":false,"error":null}
+{"id":"ml-0007","lat":35.695126,"lon":139.75391,"tier":"admin","label":"東京都, JP","source":null,"latency_ms":13.127,"empty":false,"error":null}
+{"id":"ml-0008","lat":35.658611111,"lon":139.745555555,"tier":"venue","label":"東京タワー, JP","source":"wikidata","latency_ms":22.627,"empty":false,"error":null}
+{"id":"ml-0009","lat":35.36055555555556,"lon":138.7275,"tier":"venue","label":"富士山, JP","source":"wikidata","latency_ms":9.353,"empty":false,"error":null}
+{"id":"ml-0010","lat":35.710055555555556,"lon":139.8107222222222,"tier":"venue","label":"東京スカイツリー, JP","source":"wikidata","latency_ms":11.32,"empty":false,"error":null}
+{"id":"ml-0011","lat":34.967202,"lon":135.773386,"tier":"venue","label":"伏見稲荷大社, JP","source":"wikidata","latency_ms":21.69,"empty":false,"error":null}
+{"id":"ml-0012","lat":35.453899,"lon":139.580781,"tier":"admin","label":"横浜市, JP","source":null,"latency_ms":12.49,"empty":false,"error":null}
+{"id":"ml-0013","lat":34.691802,"lon":135.50506,"tier":"admin","label":"大阪市, JP","source":null,"latency_ms":11.623,"empty":false,"error":null}
+{"id":"ml-0014","lat":35.150343,"lon":136.92629,"tier":"admin","label":"名古屋市, JP","source":null,"latency_ms":11.823,"empty":false,"error":null}
+{"id":"ml-0015","lat":43.080237,"lon":141.336707,"tier":"admin","label":"札幌市, JP","source":null,"latency_ms":9.087,"empty":false,"error":null}
+{"id":"ml-0016","lat":33.568796,"lon":130.396607,"tier":"admin","label":"福岡市, JP","source":null,"latency_ms":11.034,"empty":false,"error":null}
+{"id":"ml-0017","lat":35.599384,"lon":139.582591,"tier":"admin","label":"川崎市, JP","source":null,"latency_ms":9.885,"empty":false,"error":null}
+{"id":"ml-0018","lat":34.670444,"lon":135.136282,"tier":"admin","label":"神户市, JP","source":null,"latency_ms":10.424,"empty":false,"error":null}
+{"id":"ml-0019","lat":34.986533,"lon":135.744161,"tier":"admin","label":"京都市, JP","source":null,"latency_ms":9.903,"empty":false,"error":null}
+{"id":"ml-0020","lat":35.859414,"lon":139.606266,"tier":"admin","label":"さいたま, JP","source":null,"latency_ms":11.499,"empty":false,"error":null}
+{"id":"ml-0021","lat":34.397832,"lon":132.453581,"tier":"admin","label":"広島市, JP","source":null,"latency_ms":10.66,"empty":false,"error":null}
+{"id":"ml-0022","lat":38.258865,"lon":140.878035,"tier":"admin","label":"仙台市, JP","source":null,"latency_ms":9.778,"empty":false,"error":null}
+{"id":"ml-0023","lat":35.614457,"lon":140.127845,"tier":"admin","label":"千葉市, JP","source":null,"latency_ms":10.132,"empty":false,"error":null}
+{"id":"ml-0024","lat":33.884104,"lon":130.862023,"tier":"admin","label":"北九州市, JP","source":null,"latency_ms":9.995,"empty":false,"error":null}
+{"id":"ml-0025","lat":34.560419,"lon":135.478501,"tier":"admin","label":"堺市, JP","source":null,"latency_ms":9.059,"empty":false,"error":null}
+{"id":"ml-0026","lat":37.909525,"lon":139.040458,"tier":"admin","label":"新潟市, JP","source":null,"latency_ms":8.718,"empty":false,"error":null}
+{"id":"ml-0027","lat":34.734853,"lon":137.747952,"tier":"admin","label":"浜松市, JP","source":null,"latency_ms":8.795,"empty":false,"error":null}
+{"id":"ml-0028","lat":34.986533,"lon":135.744161,"tier":"admin","label":"Kyoto, JP","source":null,"latency_ms":8.624,"empty":false,"error":null}
+{"id":"ml-0029","lat":35.658573,"lon":139.702082,"tier":"admin","label":"Shibuya, Tokyo, JP","source":null,"latency_ms":10.965,"empty":false,"error":null}
+{"id":"ml-0030","lat":35.658513888,"lon":139.701330555,"tier":"venue","label":"Shibuya Station, JP","source":"wikidata","latency_ms":6.659,"empty":false,"error":null}
+{"id":"ml-0031","lat":35.692843,"lon":139.706577,"tier":"admin","label":"Shinjuku, JP","source":null,"latency_ms":8.465,"empty":false,"error":null}
+{"id":"ml-0032","lat":36.1386,"lon":137.254,"tier":"postcode","label":"Rinrin, 3 Chome-57 Tenmanmachi, Takayama, Gifu, 506-0025, JP","source":null,"latency_ms":24.994,"empty":false,"error":null}
+{"id":"ml-0033","lat":35.6689,"lon":139.7078,"tier":"postcode","label":"4-chōme-12-10 Jingūmae, Shibuya, Tokyo, 150-0001, JP","source":null,"latency_ms":14.218,"empty":false,"error":null}
+{"id":"ml-0034","lat":35.453899,"lon":139.580781,"tier":"admin","label":"Yokohama, JP","source":null,"latency_ms":11.34,"empty":false,"error":null}
+{"id":"ml-0035","lat":34.691802,"lon":135.50506,"tier":"admin","label":"Osaka, JP","source":null,"latency_ms":12.613,"empty":false,"error":null}
+{"id":"ml-0036","lat":35.150343,"lon":136.92629,"tier":"admin","label":"Nagoya, JP","source":null,"latency_ms":12.489,"empty":false,"error":null}
+{"id":"ml-0037","lat":43.080237,"lon":141.336707,"tier":"admin","label":"Sapporo, JP","source":null,"latency_ms":11.59,"empty":false,"error":null}
+{"id":"ml-0038","lat":33.568796,"lon":130.396607,"tier":"admin","label":"Fukuoka, JP","source":null,"latency_ms":12.727,"empty":false,"error":null}
+{"id":"ml-0039","lat":35.599384,"lon":139.582591,"tier":"admin","label":"Kawasaki, JP","source":null,"latency_ms":13.69,"empty":false,"error":null}
+{"id":"ml-0040","lat":34.670444,"lon":135.136282,"tier":"admin","label":"Kobe, JP","source":null,"latency_ms":11.506,"empty":false,"error":null}
+{"id":"ml-0041","lat":34.986533,"lon":135.744161,"tier":"admin","label":"Kyoto, JP","source":null,"latency_ms":9.718,"empty":false,"error":null}
+{"id":"ml-0042","lat":35.859414,"lon":139.606266,"tier":"admin","label":"Saitama, JP","source":null,"latency_ms":10.06,"empty":false,"error":null}
+{"id":"ml-0043","lat":34.397832,"lon":132.453581,"tier":"admin","label":"Hiroshima, JP","source":null,"latency_ms":9.563,"empty":false,"error":null}
+{"id":"ml-0044","lat":38.258865,"lon":140.878035,"tier":"admin","label":"Sendai, JP","source":null,"latency_ms":11.084,"empty":false,"error":null}
+{"id":"ml-0045","lat":35.614457,"lon":140.127845,"tier":"admin","label":"Chiba, JP","source":null,"latency_ms":10.776,"empty":false,"error":null}
+{"id":"ml-0046","lat":33.884104,"lon":130.862023,"tier":"admin","label":"Kitakyushu, JP","source":null,"latency_ms":12.147,"empty":false,"error":null}
+{"id":"ml-0047","lat":34.560419,"lon":135.478501,"tier":"admin","label":"Sakai, JP","source":null,"latency_ms":13.94,"empty":false,"error":null}
+{"id":"ml-0048","lat":37.909525,"lon":139.040458,"tier":"admin","label":"Niigata, JP","source":null,"latency_ms":11.081,"empty":false,"error":null}
+{"id":"ml-0049","lat":35.11741,"lon":129.002102,"tier":"admin","label":"부산, KR","source":null,"latency_ms":11.123,"empty":false,"error":null}
+{"id":"ml-0050","lat":37.448687,"lon":126.68388,"tier":"admin","label":"인천, KR","source":null,"latency_ms":9.024,"empty":false,"error":null}
+{"id":"ml-0051","lat":35.889078,"lon":128.610003,"tier":"admin","label":"대구, KR","source":null,"latency_ms":10.947,"empty":false,"error":null}
+{"id":"ml-0052","lat":36.353937,"lon":127.381337,"tier":"admin","label":"대전, KR","source":null,"latency_ms":9.027,"empty":false,"error":null}
+{"id":"ml-0053","lat":35.146937,"lon":126.873489,"tier":"admin","label":"광주, KR","source":null,"latency_ms":14.324,"empty":false,"error":null}
+{"id":"ml-0054","lat":37.276296,"lon":127.023293,"tier":"admin","label":"수원, KR","source":null,"latency_ms":8.544,"empty":false,"error":null}
+{"id":"ml-0055","lat":35.548151,"lon":129.317835,"tier":"admin","label":"울산, KR","source":null,"latency_ms":7.846,"empty":false,"error":null}
+{"id":"ml-0056","lat":37.663222,"lon":126.801291,"tier":"admin","label":"고양, KR","source":null,"latency_ms":7.772,"empty":false,"error":null}
+{"id":"ml-0057","lat":35.227671,"lon":128.680384,"tier":"admin","label":"창원시, KR","source":null,"latency_ms":8.989,"empty":false,"error":null}
+{"id":"ml-0058","lat":37.393565,"lon":127.110205,"tier":"admin","label":"성남, KR","source":null,"latency_ms":12.924,"empty":false,"error":null}
+{"id":"ml-0059","lat":36.716388888,"lon":127.499166666,"tier":"venue","label":"청주, KR","source":"wikidata","latency_ms":35.656,"empty":false,"error":null}
+{"id":"ml-0060","lat":37.499314,"lon":126.775761,"tier":"admin","label":"부천, KR","source":null,"latency_ms":12.043,"empty":false,"error":null}
+{"id":"ml-0061","lat":36.813722,"lon":127.138932,"tier":"admin","label":"천안, KR","source":null,"latency_ms":10.545,"empty":false,"error":null}
+{"id":"ml-0062","lat":37.203781,"lon":127.048962,"tier":"admin","label":"화성, KR","source":null,"latency_ms":13.523,"empty":false,"error":null}
+{"id":"ml-0063","lat":35.826708,"lon":127.128262,"tier":"admin","label":"전주, KR","source":null,"latency_ms":10.266,"empty":false,"error":null}
+{"id":"ml-0064","lat":37.316149,"lon":126.832242,"tier":"admin","label":"안산, KR","source":null,"latency_ms":9.245,"empty":false,"error":null}
+{"id":"ml-0065","lat":37.402139,"lon":126.944154,"tier":"admin","label":"안양, KR","source":null,"latency_ms":9.654,"empty":false,"error":null}
+{"id":"ml-0066","lat":35.234899,"lon":128.863909,"tier":"admin","label":"김해시, KR","source":null,"latency_ms":9.488,"empty":false,"error":null}
+{"id":"ml-0067","lat":36.068283,"lon":129.378543,"tier":"admin","label":"포항, KR","source":null,"latency_ms":9.655,"empty":false,"error":null}
+{"id":"ml-0068","lat":33.495589,"lon":126.493274,"tier":"admin","label":"제주, KR","source":null,"latency_ms":7.869,"empty":false,"error":null}
+{"id":"ml-0069","lat":35.11741,"lon":129.002102,"tier":"admin","label":"Busan, KR","source":null,"latency_ms":9.445,"empty":false,"error":null}
+{"id":"ml-0070","lat":37.548901,"lon":126.996157,"tier":"admin","label":"Gangnam-gu, Seoul, KR","source":null,"latency_ms":10.993,"empty":false,"error":null}
+{"id":"ml-0071","lat":37.539619,"lon":127.009676,"tier":"admin","label":"Seoul, KR","source":null,"latency_ms":7.473,"empty":false,"error":null}
+{"id":"ml-0072","lat":35.11741,"lon":129.002102,"tier":"admin","label":"Busan, KR","source":null,"latency_ms":9.922,"empty":false,"error":null}
+{"id":"ml-0073","lat":37.448687,"lon":126.68388,"tier":"admin","label":"Incheon, KR","source":null,"latency_ms":10.536,"empty":false,"error":null}
+{"id":"ml-0074","lat":35.889078,"lon":128.610003,"tier":"admin","label":"Daegu, KR","source":null,"latency_ms":10.604,"empty":false,"error":null}
+{"id":"ml-0075","lat":36.353937,"lon":127.381337,"tier":"admin","label":"Daejeon, KR","source":null,"latency_ms":12.815,"empty":false,"error":null}
+{"id":"ml-0076","lat":35.146937,"lon":126.873489,"tier":"admin","label":"Gwangju, KR","source":null,"latency_ms":12.444,"empty":false,"error":null}
+{"id":"ml-0077","lat":37.276296,"lon":127.023293,"tier":"admin","label":"Suwon, KR","source":null,"latency_ms":12.422,"empty":false,"error":null}
+{"id":"ml-0078","lat":35.548151,"lon":129.317835,"tier":"admin","label":"Ulsan, KR","source":null,"latency_ms":9.91,"empty":false,"error":null}
+{"id":"ml-0079","lat":37.663222,"lon":126.801291,"tier":"admin","label":"Goyang-si, KR","source":null,"latency_ms":10.226,"empty":false,"error":null}
+{"id":"ml-0080","lat":35.227671,"lon":128.680384,"tier":"admin","label":"Changwon, KR","source":null,"latency_ms":10.015,"empty":false,"error":null}
+{"id":"ml-0081","lat":37.393565,"lon":127.110205,"tier":"admin","label":"Seongnam-si, KR","source":null,"latency_ms":9.388,"empty":false,"error":null}
+{"id":"ml-0082","lat":36.64363,"lon":127.466629,"tier":"admin","label":"Cheongju-si, KR","source":null,"latency_ms":10.483,"empty":false,"error":null}
+{"id":"ml-0083","lat":37.499314,"lon":126.775761,"tier":"admin","label":"Bucheon-si, KR","source":null,"latency_ms":10.893,"empty":false,"error":null}
+{"id":"ml-0084","lat":36.813722,"lon":127.138932,"tier":"admin","label":"Cheonan, KR","source":null,"latency_ms":11.45,"empty":false,"error":null}
+{"id":"ml-0085","lat":37.203781,"lon":127.048962,"tier":"admin","label":"Hwaseong-si, KR","source":null,"latency_ms":11.429,"empty":false,"error":null}
+{"id":"ml-0086","lat":25.04776,"lon":121.53185,"tier":"admin","label":"臺北市, TW","source":null,"latency_ms":10.632,"empty":false,"error":null}
+{"id":"ml-0087","lat":39.937967,"lon":116.417592,"tier":"admin","label":"北京市, CN","source":null,"latency_ms":10.399,"empty":false,"error":null}
+{"id":"ml-0088","lat":40.43138888888889,"lon":116.56444444444445,"tier":"venue","label":"长城, CN","source":"wikidata","latency_ms":10.764,"empty":false,"error":null}
+{"id":"ml-0089","lat":39.904567,"lon":116.391392,"tier":"venue","label":"天安門廣場, CN","source":"wikidata","latency_ms":8.678,"empty":false,"error":null}
+{"id":"ml-0090","lat":27.988055555555555,"lon":86.925,"tier":"venue","label":"珠穆朗瑪峰, NP","source":"wikidata","latency_ms":7.795,"empty":false,"error":null}
+{"id":"ml-0091","lat":29.657777777,"lon":91.116944444,"tier":"venue","label":"布达拉宫, CN","source":"wikidata","latency_ms":8.726,"empty":false,"error":null}
+{"id":"ml-0092","lat":39.91583333333333,"lon":116.39083333333333,"tier":"venue","label":"故宫, CN","source":"wikidata","latency_ms":6.392,"empty":false,"error":null}
+{"id":"ml-0093","lat":33.2,"lon":103.9,"tier":"venue","label":"九寨沟风景名胜区, CN","source":"wikidata","latency_ms":11.153,"empty":false,"error":null}
+{"id":"ml-0094","lat":31.22222,"lon":121.45806,"tier":"admin","label":"上海市, CN","source":null,"latency_ms":10.693,"empty":false,"error":null}
+{"id":"ml-0095","lat":22.551224,"lon":113.930539,"tier":"admin","label":"深圳市, CN","source":null,"latency_ms":10.915,"empty":false,"error":null}
+{"id":"ml-0096","lat":23.113511,"lon":113.289942,"tier":"admin","label":"广州市, CN","source":null,"latency_ms":10.297,"empty":false,"error":null}
+{"id":"ml-0097","lat":30.66667,"lon":104.06667,"tier":"admin","label":"成都市, CN","source":null,"latency_ms":10.074,"empty":false,"error":null}
+{"id":"ml-0098","lat":39.107355,"lon":117.185182,"tier":"admin","label":"天津市, CN","source":null,"latency_ms":9.732,"empty":false,"error":null}
+{"id":"ml-0099","lat":30.539706,"lon":114.328408,"tier":"admin","label":"武汉市, CN","source":null,"latency_ms":9.729,"empty":false,"error":null}
+{"id":"ml-0100","lat":23.03644,"lon":113.757398,"tier":"admin","label":"东莞市, CN","source":null,"latency_ms":9.039,"empty":false,"error":null}
+{"id":"ml-0101","lat":34.234808,"lon":108.944699,"tier":"admin","label":"西安市, CN","source":null,"latency_ms":9.815,"empty":false,"error":null}
+{"id":"ml-0102","lat":32.044972,"lon":118.773596,"tier":"admin","label":"南京市, CN","source":null,"latency_ms":16.449,"empty":false,"error":null}
+{"id":"ml-0103","lat":30.29365,"lon":120.16142,"tier":"admin","label":"杭州市, CN","source":null,"latency_ms":9.031,"empty":false,"error":null}
+{"id":"ml-0104","lat":23.019063,"lon":113.116793,"tier":"admin","label":"仏山市, CN","source":null,"latency_ms":9.713,"empty":false,"error":null}
+{"id":"ml-0105","lat":29.565015,"lon":106.548238,"tier":"admin","label":"重庆市, CN","source":null,"latency_ms":9.132,"empty":false,"error":null}
+{"id":"ml-0106","lat":37.9867,"lon":106.201,"tier":"admin","label":"吴忠市, CN","source":null,"latency_ms":8.557,"empty":false,"error":null}
+{"id":"ml-0107","lat":36.080251,"lon":120.363522,"tier":"admin","label":"青岛市, CN","source":null,"latency_ms":8.947,"empty":false,"error":null}
+{"id":"ml-0108","lat":41.800541,"lon":123.426898,"tier":"admin","label":"沈阳市, CN","source":null,"latency_ms":9.395,"empty":false,"error":null}
+{"id":"ml-0109","lat":31.30408,"lon":120.59538,"tier":"admin","label":"苏州市, CN","source":null,"latency_ms":8.831,"empty":false,"error":null}
+{"id":"ml-0110","lat":25.04776,"lon":121.53185,"tier":"admin","label":"台北市, TW","source":null,"latency_ms":8.937,"empty":false,"error":null}
+{"id":"ml-0111","lat":24.872264,"lon":121.560334,"tier":"admin","label":"新北市, TW","source":null,"latency_ms":8.048,"empty":false,"error":null}
+{"id":"ml-0112","lat":24.141945,"lon":120.668406,"tier":"admin","label":"台中市, TW","source":null,"latency_ms":8.467,"empty":false,"error":null}
+{"id":"ml-0113","lat":22.629212,"lon":120.319724,"tier":"admin","label":"高雄市, TW","source":null,"latency_ms":9.455,"empty":false,"error":null}
+{"id":"ml-0114","lat":23.109964,"lon":120.301152,"tier":"admin","label":"台南市, TW","source":null,"latency_ms":10.34,"empty":false,"error":null}
+{"id":"ml-0115","lat":35.777724,"lon":139.682034,"tier":"admin","label":"板橋, JP","source":null,"latency_ms":10.102,"empty":false,"error":null}
+{"id":"ml-0116","lat":24.982686,"lon":121.212607,"tier":"admin","label":"桃園市, TW","source":null,"latency_ms":9.074,"empty":false,"error":null}
+{"id":"ml-0117","lat":24.791708,"lon":120.987171,"tier":"admin","label":"新竹市, TW","source":null,"latency_ms":8.598,"empty":false,"error":null}
+{"id":"ml-0118","lat":42.744722222,"lon":44.6225,"tier":"venue","label":"Дарьяльское ущелье, RU","source":"wikidata","latency_ms":8.51,"empty":false,"error":null}
+{"id":"ml-0119","lat":54.430556,"lon":160.139444,"tier":"venue","label":"Долина гейзеров, RU","source":"wikidata","latency_ms":8.241,"empty":false,"error":null}
+{"id":"ml-0120","lat":51.189242,"lon":71.43209,"tier":"admin","label":"Астана, KZ","source":null,"latency_ms":10.618,"empty":false,"error":null}
+{"id":"ml-0121","lat":53.9,"lon":27.56667,"tier":"admin","label":"Минск, BY","source":null,"latency_ms":9.708,"empty":false,"error":null}
+{"id":"ml-0122","lat":55.741469,"lon":37.615561,"tier":"admin","label":"Москва, RU","source":null,"latency_ms":9.455,"empty":false,"error":null}
+{"id":"ml-0123","lat":55.7525,"lon":37.623055555,"tier":"venue","label":"Храм Василия Блаженного, RU","source":"wikidata","latency_ms":7.544,"empty":false,"error":null}
+{"id":"ml-0124","lat":55.751666666666665,"lon":37.617777777777775,"tier":"venue","label":"Московский Кремль, RU","source":"wikidata","latency_ms":7.502,"empty":false,"error":null}
+{"id":"ml-0125","lat":55.754166666,"lon":37.62,"tier":"venue","label":"Красная площадь, RU","source":"wikidata","latency_ms":9.78,"empty":false,"error":null}
+{"id":"ml-0126","lat":53.30277778,"lon":108.00472222,"tier":"venue","label":"Байкал, RU","source":"wikidata","latency_ms":11.318,"empty":false,"error":null}
+{"id":"ml-0127","lat":42.144039,"lon":24.744011,"tier":"admin","label":"Пловдив, BG","source":null,"latency_ms":9.305,"empty":false,"error":null}
+{"id":"ml-0128","lat":42.685984,"lon":23.326714,"tier":"admin","label":"София, BG","source":null,"latency_ms":11.054,"empty":false,"error":null}
+{"id":"ml-0129","lat":45.25167,"lon":19.83694,"tier":"admin","label":"Нови Сад, RS","source":null,"latency_ms":10.492,"empty":false,"error":null}
+{"id":"ml-0130","lat":47.90771,"lon":106.88324,"tier":"admin","label":"Gandantegchinlen Monastery / Гандантэгчинлэн хийд, Улаанбаатар, Монгол / BGD - 16 khoroo, Ulaanbaatar, 16040, MN","source":null,"latency_ms":26.58,"empty":false,"error":null}
+{"id":"ml-0131","lat":47.970116,"lon":106.978931,"tier":"admin","label":"ХУД - 15 хороо, Ulaanbaatar, MN","source":null,"latency_ms":10.267,"empty":false,"error":null}
+{"id":"ml-0132","lat":55.741469,"lon":37.615561,"tier":"admin","label":"Муско, RU","source":null,"latency_ms":8.106,"empty":false,"error":null}
+{"id":"ml-0133","lat":null,"lon":null,"tier":"admin","label":"СПб","source":null,"latency_ms":10.234,"empty":true,"error":null}
+{"id":"ml-0134","lat":55.0288307,"lon":82.9226887,"tier":"admin","label":"Новосібір, RU","source":null,"latency_ms":9.751,"empty":false,"error":null}
+{"id":"ml-0135","lat":56.858724,"lon":60.609505,"tier":"admin","label":"Свердловск, RU","source":null,"latency_ms":11.512,"empty":false,"error":null}
+{"id":"ml-0136","lat":56.32867,"lon":44.00205,"tier":"admin","label":"Горький, RU","source":null,"latency_ms":12.349,"empty":false,"error":null}
+{"id":"ml-0137","lat":55.836366,"lon":49.194134,"tier":"admin","label":"Озаҥ, RU","source":null,"latency_ms":10.185,"empty":false,"error":null}
+{"id":"ml-0138","lat":55.157561,"lon":61.439629,"tier":"admin","label":"Силәбе, RU","source":null,"latency_ms":8.47,"empty":false,"error":null}
+{"id":"ml-0139","lat":50.451017,"lon":30.547874,"tier":"admin","label":"Київ, UA","source":null,"latency_ms":10.347,"empty":false,"error":null}
+{"id":"ml-0140","lat":49.978037,"lon":36.230969,"tier":"admin","label":"Харків, UA","source":null,"latency_ms":10.504,"empty":false,"error":null}
+{"id":"ml-0141","lat":48.8256419,"lon":26.3886874,"tier":"admin","label":"Коцюбіїв, UA","source":null,"latency_ms":45.285,"empty":false,"error":null}
+{"id":"ml-0142","lat":48.440788,"lon":35.021515,"tier":"admin","label":"Дніпро, UA","source":null,"latency_ms":7.129,"empty":false,"error":null}
+{"id":"ml-0143","lat":48.023,"lon":37.80224,"tier":"admin","label":"Юзів, UA","source":null,"latency_ms":23.525,"empty":false,"error":null}
+{"id":"ml-0144","lat":42.685984,"lon":23.326714,"tier":"admin","label":"Софи, BG","source":null,"latency_ms":8.529,"empty":false,"error":null}
+{"id":"ml-0145","lat":43.210214,"lon":27.906614,"tier":"admin","label":"Варна, BG","source":null,"latency_ms":8.608,"empty":false,"error":null}
+{"id":"ml-0146","lat":44.782449,"lon":20.46444,"tier":"admin","label":"Белград, RS","source":null,"latency_ms":9.02,"empty":false,"error":null}
+{"id":"ml-0147","lat":43.31274,"lon":21.875424,"tier":"admin","label":"Ниш, RS","source":null,"latency_ms":7.761,"empty":false,"error":null}
+{"id":"ml-0148","lat":43.25654,"lon":76.92848,"tier":"admin","label":"Алмати, KZ","source":null,"latency_ms":8.676,"empty":false,"error":null}
+{"id":"ml-0149","lat":51.861143,"lon":69.908713,"tier":"admin","label":"Акмола, KZ","source":null,"latency_ms":8.861,"empty":false,"error":null}
+{"id":"ml-0150","lat":42.365,"lon":69.476111111,"tier":"venue","label":"Чимкент, KZ","source":"wikidata","latency_ms":8.812,"empty":false,"error":null}
+{"id":"ml-0151","lat":47.90771,"lon":106.88324,"tier":"admin","label":"Уланбатар, MN","source":null,"latency_ms":7.835,"empty":false,"error":null}
+{"id":"ml-0152","lat":49.03333,"lon":104.08333,"tier":"admin","label":"Ерденет, MN","source":null,"latency_ms":7.721,"empty":false,"error":null}
+{"id":"ml-0153","lat":55.741469,"lon":37.615561,"tier":"admin","label":"Moscow, RU","source":null,"latency_ms":10.321,"empty":false,"error":null}
+{"id":"ml-0154","lat":59.92346082591365,"lon":30.213246815424608,"tier":"admin","label":"Saint Petersburg, RU","source":null,"latency_ms":18.569,"empty":false,"error":null}
+{"id":"ml-0155","lat":55.045575,"lon":82.932136,"tier":"admin","label":"Novosibirsk, RU","source":null,"latency_ms":11.655,"empty":false,"error":null}
+{"id":"ml-0156","lat":56.8575,"lon":60.6125,"tier":"admin","label":"Yekaterinburg, RU","source":null,"latency_ms":12.243,"empty":false,"error":null}
+{"id":"ml-0157","lat":56.32867,"lon":44.00205,"tier":"admin","label":"Nizhniy Novgorod, RU","source":null,"latency_ms":12.49,"empty":false,"error":null}
+{"id":"ml-0158","lat":55.836366,"lon":49.194134,"tier":"admin","label":"Kazan, RU","source":null,"latency_ms":13.459,"empty":false,"error":null}
+{"id":"ml-0159","lat":55.157561,"lon":61.439629,"tier":"admin","label":"Chelyabinsk, RU","source":null,"latency_ms":11.349,"empty":false,"error":null}
+{"id":"ml-0160","lat":50.451017,"lon":30.547874,"tier":"admin","label":"Kyiv, UA","source":null,"latency_ms":12.148,"empty":false,"error":null}
+{"id":"ml-0161","lat":49.98081,"lon":36.25272,"tier":"admin","label":"Kharkiv, UA","source":null,"latency_ms":10.913,"empty":false,"error":null}
+{"id":"ml-0162","lat":46.458713,"lon":30.728374,"tier":"admin","label":"Odesa, UA","source":null,"latency_ms":12.321,"empty":false,"error":null}
+{"id":"ml-0163","lat":24.45118,"lon":54.39696,"tier":"admin","label":"أبو ظبي, AE","source":null,"latency_ms":9.703,"empty":false,"error":null}
+{"id":"ml-0164","lat":33.970785,"lon":-6.842736,"tier":"admin","label":"الرباط, MA","source":null,"latency_ms":11.052,"empty":false,"error":null}
+{"id":"ml-0165","lat":24.664126,"lon":46.814232,"tier":"admin","label":"الرياض, SA","source":null,"latency_ms":10.169,"empty":false,"error":null}
+{"id":"ml-0166","lat":31.95522,"lon":35.94503,"tier":"admin","label":"عَمَّان, JO","source":null,"latency_ms":9.041,"empty":false,"error":null}
+{"id":"ml-0167","lat":33.88432,"lon":35.501527,"tier":"admin","label":"بيروت, LB","source":null,"latency_ms":9.215,"empty":false,"error":null}
+{"id":"ml-0168","lat":30.079694,"lon":31.323437,"tier":"admin","label":"القاهرة, EG","source":null,"latency_ms":9.472,"empty":false,"error":null}
+{"id":"ml-0169","lat":25.197222222222223,"lon":55.274166666666666,"tier":"venue","label":"برج خليفة, AE","source":"wikidata","latency_ms":6.65,"empty":false,"error":null}
+{"id":"ml-0170","lat":29.97527,"lon":31.13768,"tier":"venue","label":"أبو الهول, EG","source":"wikidata","latency_ms":67.15,"empty":false,"error":null}
+{"id":"ml-0171","lat":21.4225,"lon":39.826166666667,"tier":"venue","label":"الكعبة, SA","source":"wikidata","latency_ms":33.166,"empty":false,"error":null}
+{"id":"ml-0172","lat":29.97915,"lon":31.13422,"tier":"venue","label":"الهرم الأكبر, EG","source":"wikidata","latency_ms":9.838,"empty":false,"error":null}
+{"id":"ml-0173","lat":30.328888888889,"lon":35.440277777778,"tier":"venue","label":"البتراء, JO","source":"wikidata","latency_ms":9.665,"empty":false,"error":null}
+{"id":"ml-0174","lat":25.141388888,"lon":55.185277777,"tier":"venue","label":"برج العرب, AE","source":"wikidata","latency_ms":6.625,"empty":false,"error":null}
+{"id":"ml-0175","lat":23.079722222222223,"lon":12.612222222222222,"tier":"venue","label":"الصحراء الكبرى, DZ","source":"wikidata","latency_ms":7.572,"empty":false,"error":null}
+{"id":"ml-0176","lat":24.412,"lon":54.474,"tier":"venue","label":"جامع الشيخ زايد, AE","source":"wikidata","latency_ms":7.452,"empty":false,"error":null}
+{"id":"ml-0177","lat":31.201965,"lon":29.94805,"tier":"admin","label":"اسكندريه, EG","source":null,"latency_ms":8.167,"empty":false,"error":null}
+{"id":"ml-0178","lat":30.00808,"lon":31.21093,"tier":"admin","label":"الجيزة, EG","source":null,"latency_ms":11.204,"empty":false,"error":null}
+{"id":"ml-0179","lat":30.12511,"lon":31.25053,"tier":"admin","label":"شبرا الخيمة, EG","source":null,"latency_ms":9.554,"empty":false,"error":null}
+{"id":"ml-0180","lat":31.25654,"lon":32.28412,"tier":"admin","label":"بورسعيد, EG","source":null,"latency_ms":10.428,"empty":false,"error":null}
+{"id":"ml-0181","lat":21.505879,"lon":39.271699,"tier":"admin","label":"جدة, SA","source":null,"latency_ms":9.01,"empty":false,"error":null}
+{"id":"ml-0182","lat":24.664126,"lon":46.814232,"tier":"admin","label":"رياض, SA","source":null,"latency_ms":8.533,"empty":false,"error":null}
+{"id":"ml-0183","lat":21.939103,"lon":41.689276,"tier":"admin","label":"مكة, SA","source":null,"latency_ms":10.172,"empty":false,"error":null}
+{"id":"ml-0184","lat":24.473668,"lon":39.629912,"tier":"admin","label":"مدينه, SA","source":null,"latency_ms":9.554,"empty":false,"error":null}
+{"id":"ml-0185","lat":25.080209,"lon":55.283596,"tier":"admin","label":"دبى, AE","source":null,"latency_ms":10.124,"empty":false,"error":null}
+{"id":"ml-0186","lat":24.45118,"lon":54.39696,"tier":"admin","label":"أبوظبي, AE","source":null,"latency_ms":8.751,"empty":false,"error":null}
+{"id":"ml-0187","lat":25.302103,"lon":55.548564,"tier":"admin","label":"شارجه, AE","source":null,"latency_ms":8.592,"empty":false,"error":null}
+{"id":"ml-0188","lat":33.59117,"lon":-7.67285,"tier":"admin","label":"أنفا, MA","source":null,"latency_ms":7.183,"empty":false,"error":null}
+{"id":"ml-0189","lat":33.970785,"lon":-6.842736,"tier":"admin","label":"ربات, MA","source":null,"latency_ms":8.718,"empty":false,"error":null}
+{"id":"ml-0190","lat":34.036996,"lon":-5.002923,"tier":"admin","label":"فاس, MA","source":null,"latency_ms":9.262,"empty":false,"error":null}
+{"id":"ml-0191","lat":32.894139,"lon":13.180612,"tier":"admin","label":"ترابلس, LY","source":null,"latency_ms":10.212,"empty":false,"error":null}
+{"id":"ml-0192","lat":33.56306,"lon":35.36889,"tier":"admin","label":"صيدا, LB","source":null,"latency_ms":10.459,"empty":false,"error":null}
+{"id":"ml-0193","lat":31.95522,"lon":35.94503,"tier":"admin","label":"امان, JO","source":null,"latency_ms":10.229,"empty":false,"error":null}
+{"id":"ml-0194","lat":32.07275,"lon":36.08796,"tier":"admin","label":"زرقاء, JO","source":null,"latency_ms":9.6,"empty":false,"error":null}
+{"id":"ml-0195","lat":31.759595,"lon":35.215315,"tier":"admin","label":"שלם, IL","source":null,"latency_ms":8.268,"empty":false,"error":null}
+{"id":"ml-0196","lat":32.066455,"lon":34.783553,"tier":"admin","label":"תל אביב, IL","source":null,"latency_ms":8.219,"empty":false,"error":null}
+{"id":"ml-0197","lat":32.792761,"lon":34.995336,"tier":"admin","label":"חפה, IL","source":null,"latency_ms":6.601,"empty":false,"error":null}
+{"id":"ml-0198","lat":31.9693,"lon":34.778173,"tier":"admin","label":"ראשון לציון, IL","source":null,"latency_ms":7.978,"empty":false,"error":null}
+{"id":"ml-0199","lat":32.095942,"lon":34.882543,"tier":"admin","label":"פתח תקוה, IL","source":null,"latency_ms":6.968,"empty":false,"error":null}
+{"id":"ml-0200","lat":32.310694,"lon":34.862344,"tier":"admin","label":"נתניה, IL","source":null,"latency_ms":6.246,"empty":false,"error":null}
+{"id":"ml-0201","lat":31.791658,"lon":34.651074,"tier":"admin","label":"אשדוד, IL","source":null,"latency_ms":6.245,"empty":false,"error":null}
+{"id":"ml-0202","lat":32.089868,"lon":34.83468,"tier":"admin","label":"בני ברק, IL","source":null,"latency_ms":9.327,"empty":false,"error":null}
+{"id":"ml-0203","lat":32.008484,"lon":34.780119,"tier":"admin","label":"חולון, IL","source":null,"latency_ms":6.279,"empty":false,"error":null}
+{"id":"ml-0204","lat":31.257023,"lon":34.785262,"tier":"admin","label":"באר שבע, IL","source":null,"latency_ms":7.591,"empty":false,"error":null}
+{"id":"ml-0205","lat":19.131577,"lon":72.891418,"tier":"admin","label":"मुंबई, IN","source":null,"latency_ms":8.26,"empty":false,"error":null}
+{"id":"ml-0206","lat":28.557163,"lon":77.163665,"tier":"admin","label":"दिल्ली, IN","source":null,"latency_ms":13.825,"empty":false,"error":null}
+{"id":"ml-0207","lat":12.970541,"lon":77.604785,"tier":"admin","label":"बंगलौर, IN","source":null,"latency_ms":8.632,"empty":false,"error":null}
+{"id":"ml-0208","lat":17.442274,"lon":78.460469,"tier":"admin","label":"हैदराबाद, IN","source":null,"latency_ms":10.286,"empty":false,"error":null}
+{"id":"ml-0209","lat":23.031773,"lon":72.530662,"tier":"admin","label":"अहमदाबाद, IN","source":null,"latency_ms":10.446,"empty":false,"error":null}
+{"id":"ml-0210","lat":13.062627,"lon":80.231267,"tier":"admin","label":"चेन्नई, IN","source":null,"latency_ms":8.439,"empty":false,"error":null}
+{"id":"ml-0211","lat":22.524007,"lon":88.355464,"tier":"admin","label":"कोलकाता, IN","source":null,"latency_ms":7.429,"empty":false,"error":null}
+{"id":"ml-0212","lat":21.187072,"lon":72.849587,"tier":"admin","label":"सूरत, IN","source":null,"latency_ms":8.195,"empty":false,"error":null}
+{"id":"ml-0213","lat":18.482571,"lon":73.857768,"tier":"admin","label":"पुणे, IN","source":null,"latency_ms":6.785,"empty":false,"error":null}
+{"id":"ml-0214","lat":26.904789,"lon":75.756797,"tier":"admin","label":"जयपुर, IN","source":null,"latency_ms":9.459,"empty":false,"error":null}
+{"id":"ml-0215","lat":26.453562,"lon":80.309698,"tier":"admin","label":"कानपुर, IN","source":null,"latency_ms":10.104,"empty":false,"error":null}
+{"id":"ml-0216","lat":26.792975,"lon":80.911919,"tier":"admin","label":"लखनऊ, IN","source":null,"latency_ms":11.491,"empty":false,"error":null}
+{"id":"ml-0217","lat":13.881591,"lon":100.644533,"tier":"admin","label":"กรุงเทพ, TH","source":null,"latency_ms":8.938,"empty":false,"error":null}
+{"id":"ml-0218","lat":13.595918,"lon":100.618817,"tier":"admin","label":"สมุทรปราการ, TH","source":null,"latency_ms":8.819,"empty":false,"error":null}
+{"id":"ml-0219","lat":13.863564,"lon":100.471137,"tier":"admin","label":"เทศบาลนครนนทบุรี, TH","source":null,"latency_ms":8.392,"empty":false,"error":null}
+{"id":"ml-0220","lat":13.300203,"lon":101.204231,"tier":"admin","label":"ชลบุรี, TH","source":null,"latency_ms":8.374,"empty":false,"error":null}
+{"id":"ml-0221","lat":13.679431,"lon":100.570335,"tier":"admin","label":"พระประแดง, TH","source":null,"latency_ms":8.425,"empty":false,"error":null}
+{"id":"ml-0222","lat":13.715607,"lon":100.410662,"tier":"admin","label":"บางแค, TH","source":null,"latency_ms":8.795,"empty":false,"error":null}
+{"id":"ml-0223","lat":7.010259,"lon":100.473036,"tier":"admin","label":"หาดใหญ่, TH","source":null,"latency_ms":7.688,"empty":false,"error":null}
+{"id":"ml-0224","lat":13.922736,"lon":100.530046,"tier":"admin","label":"ปากเกร็ด, TH","source":null,"latency_ms":7.823,"empty":false,"error":null}
+{"id":"ml-0225","lat":null,"lon":null,"tier":"admin","label":"สายไหม","source":null,"latency_ms":18.451,"empty":true,"error":null}
+{"id":"ml-0226","lat":13.130051,"lon":100.953809,"tier":"admin","label":"ศรีราชา, TH","source":null,"latency_ms":7.824,"empty":false,"error":null}
+{"id":"ml-0227","lat":13.730714,"lon":100.57228,"tier":"admin","label":"วัฒนา, TH","source":null,"latency_ms":7.205,"empty":false,"error":null}
+{"id":"ml-0228","lat":13.663099,"lon":100.439703,"tier":"admin","label":"บางขุนเทียน, TH","source":null,"latency_ms":8.449,"empty":false,"error":null}
+{"id":"ml-0229","lat":40.656485,"lon":22.937343,"tier":"admin","label":"Σαλονίκη, GR","source":null,"latency_ms":8.788,"empty":false,"error":null}
+{"id":"ml-0230","lat":38.237639,"lon":21.736168,"tier":"admin","label":"Πάτρα, GR","source":null,"latency_ms":8.345,"empty":false,"error":null}
+{"id":"ml-0231","lat":37.959412,"lon":23.64693,"tier":"admin","label":"Πειραιάς, GR","source":null,"latency_ms":8.58,"empty":false,"error":null}
+{"id":"ml-0232","lat":39.63862,"lon":22.412977,"tier":"admin","label":"Λάρισα, GR","source":null,"latency_ms":8.569,"empty":false,"error":null}
+{"id":"ml-0233","lat":38.01667,"lon":23.7,"tier":"admin","label":"Περιστέρι, GR","source":null,"latency_ms":10.438,"empty":false,"error":null}
+{"id":"ml-0234","lat":35.331068,"lon":25.132863,"tier":"admin","label":"Ηράκλειο, GR","source":null,"latency_ms":10.836,"empty":false,"error":null}
+{"id":"ml-0235","lat":37.95,"lon":23.7,"tier":"admin","label":"Καλλιθέα, GR","source":null,"latency_ms":10.595,"empty":false,"error":null}
+{"id":"ml-0236","lat":38.08333,"lon":23.73333,"tier":"admin","label":"Μενίδι, GR","source":null,"latency_ms":9.34,"empty":false,"error":null}
+{"id":"ml-0237","lat":40.5825,"lon":22.95028,"tier":"admin","label":"Καλαμαριά, GR","source":null,"latency_ms":9.329,"empty":false,"error":null}
+{"id":"ml-0238","lat":37.96667,"lon":23.65,"tier":"admin","label":"Νίκαια, GR","source":null,"latency_ms":9.823,"empty":false,"error":null}
+{"id":"ml-0239","lat":37.85858,"lon":23.76916,"tier":"admin","label":"Γλυφάδα, GR","source":null,"latency_ms":9.349,"empty":false,"error":null}
+{"id":"ml-0240","lat":39.368361,"lon":22.946424,"tier":"admin","label":"Βόλος, GR","source":null,"latency_ms":8.435,"empty":false,"error":null}
+{"id":"ml-0241","lat":48.152126,"lon":11.544467,"tier":"admin","label":"ミュンヘン, DE","source":null,"latency_ms":9.5,"empty":false,"error":null}
+{"id":"ml-0242","lat":48.152126,"lon":11.544467,"tier":"admin","label":"ミュンヘン, DE","source":null,"latency_ms":13.295,"empty":false,"error":null}
+{"id":"ml-0243","lat":48.152126,"lon":11.544467,"tier":"admin","label":"Мюнхен, DE","source":null,"latency_ms":9.942,"empty":false,"error":null}
+{"id":"ml-0244","lat":48.152126,"lon":11.544467,"tier":"admin","label":"ميونخ, DE","source":null,"latency_ms":8.504,"empty":false,"error":null}
+{"id":"ml-0245","lat":48.152126,"lon":11.544467,"tier":"admin","label":"Monachium, DE","source":null,"latency_ms":7.891,"empty":false,"error":null}
+{"id":"ml-0246","lat":52.524932,"lon":13.407032,"tier":"admin","label":"ベルリン, DE","source":null,"latency_ms":9.587,"empty":false,"error":null}
+{"id":"ml-0247","lat":52.524932,"lon":13.407032,"tier":"admin","label":"Берлин, DE","source":null,"latency_ms":9.009,"empty":false,"error":null}
+{"id":"ml-0248","lat":52.524932,"lon":13.407032,"tier":"admin","label":"برلين, DE","source":null,"latency_ms":8.241,"empty":false,"error":null}
+{"id":"ml-0249","lat":52.524932,"lon":13.407032,"tier":"admin","label":"柏林, DE","source":null,"latency_ms":9.741,"empty":false,"error":null}
+{"id":"ml-0250","lat":52.524932,"lon":13.407032,"tier":"admin","label":"Βερολίνο, DE","source":null,"latency_ms":8.717,"empty":false,"error":null}
+{"id":"ml-0251","lat":48.198674,"lon":16.348388,"tier":"admin","label":"Vienne, AT","source":null,"latency_ms":10.643,"empty":false,"error":null}
+{"id":"ml-0252","lat":48.198674,"lon":16.348388,"tier":"admin","label":"ウィーン, AT","source":null,"latency_ms":9.355,"empty":false,"error":null}
+{"id":"ml-0253","lat":48.198674,"lon":16.348388,"tier":"admin","label":"Вена, AT","source":null,"latency_ms":7.824,"empty":false,"error":null}
+{"id":"ml-0254","lat":48.198674,"lon":16.348388,"tier":"admin","label":"فيينا, AT","source":null,"latency_ms":7.823,"empty":false,"error":null}
+{"id":"ml-0255","lat":48.198674,"lon":16.348388,"tier":"admin","label":"Wiedeń, AT","source":null,"latency_ms":9.187,"empty":false,"error":null}
+{"id":"ml-0256","lat":47.373754,"lon":8.537087,"tier":"admin","label":"チューリッヒ, CH","source":null,"latency_ms":9.582,"empty":false,"error":null}
+{"id":"ml-0257","lat":47.373754,"lon":8.537087,"tier":"admin","label":"Цюрих, CH","source":null,"latency_ms":8.03,"empty":false,"error":null}
+{"id":"ml-0258","lat":47.373754,"lon":8.537087,"tier":"admin","label":"زيورخ, CH","source":null,"latency_ms":7.537,"empty":false,"error":null}
+{"id":"ml-0259","lat":51.509648,"lon":-0.099076,"tier":"admin","label":"Londres, GB","source":null,"latency_ms":14.309,"empty":false,"error":null}
+{"id":"ml-0260","lat":51.509648,"lon":-0.099076,"tier":"admin","label":"ロンドン, GB","source":null,"latency_ms":10.751,"empty":false,"error":null}
+{"id":"ml-0261","lat":51.509648,"lon":-0.099076,"tier":"admin","label":"Лондон, GB","source":null,"latency_ms":9.986,"empty":false,"error":null}
+{"id":"ml-0262","lat":51.509648,"lon":-0.099076,"tier":"admin","label":"لندن, GB","source":null,"latency_ms":11.124,"empty":false,"error":null}
+{"id":"ml-0263","lat":51.509648,"lon":-0.099076,"tier":"admin","label":"伦敦, GB","source":null,"latency_ms":10.814,"empty":false,"error":null}
+{"id":"ml-0264","lat":51.509648,"lon":-0.099076,"tier":"admin","label":"Λονδίνο, GB","source":null,"latency_ms":10.977,"empty":false,"error":null}
+{"id":"ml-0265","lat":48.858705,"lon":2.342865,"tier":"admin","label":"パリ, FR","source":null,"latency_ms":11.041,"empty":false,"error":null}
+{"id":"ml-0266","lat":48.858705,"lon":2.342865,"tier":"admin","label":"Париж, FR","source":null,"latency_ms":12.628,"empty":false,"error":null}
+{"id":"ml-0267","lat":48.858705,"lon":2.342865,"tier":"admin","label":"باريس, FR","source":null,"latency_ms":12.814,"empty":false,"error":null}
+{"id":"ml-0268","lat":48.858705,"lon":2.342865,"tier":"admin","label":"巴黎, FR","source":null,"latency_ms":10.749,"empty":false,"error":null}
+{"id":"ml-0269","lat":48.858705,"lon":2.342865,"tier":"admin","label":"Παρίσι, FR","source":null,"latency_ms":9.686,"empty":false,"error":null}
+{"id":"ml-0270","lat":52.37243,"lon":4.89973,"tier":"admin","label":"アムステルダム, NL","source":null,"latency_ms":11.79,"empty":false,"error":null}
+{"id":"ml-0271","lat":52.37243,"lon":4.89973,"tier":"admin","label":"Амстердам, NL","source":null,"latency_ms":8.532,"empty":false,"error":null}
+{"id":"ml-0272","lat":52.37243,"lon":4.89973,"tier":"admin","label":"أمستردام, NL","source":null,"latency_ms":8.141,"empty":false,"error":null}
+{"id":"ml-0273","lat":50.733183,"lon":4.436117,"tier":"admin","label":"Brüssel, BE","source":null,"latency_ms":9.027,"empty":false,"error":null}
+{"id":"ml-0274","lat":50.901142,"lon":4.458387,"tier":"admin","label":"ブリュッセル, BE","source":null,"latency_ms":10.678,"empty":false,"error":null}
+{"id":"ml-0275","lat":50.733183,"lon":4.436117,"tier":"admin","label":"Брюссель, BE","source":null,"latency_ms":9.131,"empty":false,"error":null}
+{"id":"ml-0276","lat":50.06694,"lon":14.460249,"tier":"admin","label":"Prag, CZ","source":null,"latency_ms":8.998,"empty":false,"error":null}
+{"id":"ml-0277","lat":50.06694,"lon":14.460249,"tier":"admin","label":"プラハ, CZ","source":null,"latency_ms":9.136,"empty":false,"error":null}
+{"id":"ml-0278","lat":50.06694,"lon":14.460249,"tier":"admin","label":"Прага, CZ","source":null,"latency_ms":10.002,"empty":false,"error":null}
+{"id":"ml-0279","lat":55.704438,"lon":12.502119,"tier":"admin","label":"Kopenhagen, DK","source":null,"latency_ms":9.482,"empty":false,"error":null}
+{"id":"ml-0280","lat":55.698354,"lon":12.571489,"tier":"admin","label":"コペンハーゲン, DK","source":null,"latency_ms":9.549,"empty":false,"error":null}
+{"id":"ml-0281","lat":55.704438,"lon":12.502119,"tier":"admin","label":"Копенгаген, DK","source":null,"latency_ms":8.78,"empty":false,"error":null}
+{"id":"ml-0282","lat":-33.868633,"lon":151.209421,"tier":"admin","label":"シドニー, AU","source":null,"latency_ms":10.062,"empty":false,"error":null}
+{"id":"ml-0283","lat":-33.868633,"lon":151.209421,"tier":"admin","label":"Сидней, AU","source":null,"latency_ms":10.095,"empty":false,"error":null}
+{"id":"ml-0284","lat":-33.868633,"lon":151.209421,"tier":"admin","label":"سيدني, AU","source":null,"latency_ms":9.893,"empty":false,"error":null}
+{"id":"ml-0285","lat":-36.8957933757508,"lon":174.72291133297057,"tier":"admin","label":"オークランド, NZ","source":null,"latency_ms":15.685,"empty":false,"error":null}
+{"id":"ml-0286","lat":-36.8957933757508,"lon":174.72291133297057,"tier":"admin","label":"Окленд, NZ","source":null,"latency_ms":9.205,"empty":false,"error":null}
+{"id":"ml-0287","lat":-41.285046,"lon":174.776173,"tier":"admin","label":"ウェリントン, NZ","source":null,"latency_ms":10.27,"empty":false,"error":null}
+{"id":"ml-0288","lat":-41.285046,"lon":174.776173,"tier":"admin","label":"Веллингтон, NZ","source":null,"latency_ms":10.802,"empty":false,"error":null}
+{"id":"ml-0289","lat":41.87897,"lon":-87.66063,"tier":"admin","label":"シカゴ, US","source":null,"latency_ms":10.787,"empty":false,"error":null}
+{"id":"ml-0290","lat":41.87897,"lon":-87.66063,"tier":"admin","label":"Чикаго, US","source":null,"latency_ms":10.273,"empty":false,"error":null}
+{"id":"ml-0291","lat":41.87897,"lon":-87.66063,"tier":"admin","label":"شيكاغو, US","source":null,"latency_ms":8.776,"empty":false,"error":null}
+{"id":"ml-0292","lat":37.778008,"lon":-122.431272,"tier":"admin","label":"サンフランシスコ, US","source":null,"latency_ms":11.564,"empty":false,"error":null}
+{"id":"ml-0293","lat":37.778008,"lon":-122.431272,"tier":"admin","label":"Сан-Франциско, US","source":null,"latency_ms":12.022,"empty":false,"error":null}
+{"id":"ml-0294","lat":37.778008,"lon":-122.431272,"tier":"admin","label":"سان فرانسيسكو, US","source":null,"latency_ms":12.267,"empty":false,"error":null}
+{"id":"ml-0295","lat":52.237695,"lon":21.005427,"tier":"admin","label":"Warschau, PL","source":null,"latency_ms":8.04,"empty":false,"error":null}
+{"id":"ml-0296","lat":52.237695,"lon":21.005427,"tier":"admin","label":"Варшава, PL","source":null,"latency_ms":7.374,"empty":false,"error":null}
+{"id":"ml-0297","lat":52.237695,"lon":21.005427,"tier":"admin","label":"ワルシャワ, PL","source":null,"latency_ms":7.715,"empty":false,"error":null}
+{"id":"ml-0298","lat":40.68295,"lon":-73.9708,"tier":"admin","label":"Nueva York, US","source":null,"latency_ms":8.479,"empty":false,"error":null}
+{"id":"ml-0299","lat":40.68295,"lon":-73.9708,"tier":"admin","label":"ニューヨーク, US","source":null,"latency_ms":8.675,"empty":false,"error":null}
+{"id":"ml-0300","lat":40.68295,"lon":-73.9708,"tier":"admin","label":"Нью-Йорк, US","source":null,"latency_ms":7.946,"empty":false,"error":null}
+{"id":"ml-0301","lat":37.539619,"lon":127.009676,"tier":"admin","label":"서울, KR","source":null,"latency_ms":6.314,"empty":false,"error":null}
+{"id":"ml-0302","lat":37.539619,"lon":127.009676,"tier":"admin","label":"ソウル, KR","source":null,"latency_ms":6.225,"empty":false,"error":null}
+{"id":"ml-0303","lat":37.539619,"lon":127.009676,"tier":"admin","label":"Сеул, KR","source":null,"latency_ms":6.186,"empty":false,"error":null}
+{"id":"ml-0304","lat":35.695126,"lon":139.75391,"tier":"admin","label":"東京, JP","source":null,"latency_ms":5.819,"empty":false,"error":null}
+{"id":"ml-0305","lat":35.695126,"lon":139.75391,"tier":"admin","label":"Токио, JP","source":null,"latency_ms":7.015,"empty":false,"error":null}
+{"id":"ml-0306","lat":35.695126,"lon":139.75391,"tier":"admin","label":"طوكيو, JP","source":null,"latency_ms":6.541,"empty":false,"error":null}
+{"id":"ml-0307","lat":30.079694,"lon":31.323437,"tier":"admin","label":"カイロ, EG","source":null,"latency_ms":6.911,"empty":false,"error":null}
+{"id":"ml-0308","lat":30.079694,"lon":31.323437,"tier":"admin","label":"Каир, EG","source":null,"latency_ms":13.12,"empty":false,"error":null}
+{"id":"ml-0309","lat":37.988579,"lon":23.728541,"tier":"admin","label":"Αθήνα, GR","source":null,"latency_ms":7.368,"empty":false,"error":null}
+{"id":"ml-0310","lat":37.988579,"lon":23.728541,"tier":"admin","label":"アテネ, GR","source":null,"latency_ms":8.027,"empty":false,"error":null}
+{"id":"ml-0311","lat":37.988579,"lon":23.728541,"tier":"admin","label":"Афины, GR","source":null,"latency_ms":7.918,"empty":false,"error":null}
+{"id":"ml-0312","lat":41.878243,"lon":12.528091,"tier":"admin","label":"ローマ, IT","source":null,"latency_ms":8.998,"empty":false,"error":null}
+{"id":"ml-0313","lat":41.878243,"lon":12.528091,"tier":"admin","label":"Рим, IT","source":null,"latency_ms":8.239,"empty":false,"error":null}
+{"id":"ml-0314","lat":41.878243,"lon":12.528091,"tier":"admin","label":"روما, IT","source":null,"latency_ms":9.129,"empty":false,"error":null}

@@ -1,0 +1,429 @@
+{"id":"ww-ng-0001","lat":6.81449,"lon":3.23491,"tier":"neighbourhood","label":"Ifo Junction, Ifo, OG, Nigeria","source":"whosonfirst","latency_ms":24.139,"empty":false,"error":null}
+{"id":"ww-ng-0002","lat":9.047364,"lon":7.434935,"tier":"locality","label":"Abuja, FC, Nigeria","source":"whosonfirst","latency_ms":18.338,"empty":false,"error":null}
+{"id":"ww-ng-0003","lat":6.447048,"lon":3.344747,"tier":"locality","label":"Lagos, Nigeria","source":"whosonfirst","latency_ms":16.416,"empty":false,"error":null}
+{"id":"ww-ng-0004","lat":7.397973,"lon":3.918735,"tier":"locality","label":"Ibadan, OY, Nigeria","source":"whosonfirst","latency_ms":39.474,"empty":false,"error":null}
+{"id":"ww-za-0005","lat":-29.115158,"lon":26.204475,"tier":"locality","label":"Bloemfontein, FS, South Africa","source":"whosonfirst","latency_ms":8.904,"empty":false,"error":null}
+{"id":"ww-za-0006","lat":-29.580573,"lon":30.572613,"tier":"locality","label":"Table Mountain, NL, South Africa","source":"whosonfirst","latency_ms":8.277,"empty":false,"error":null}
+{"id":"ww-za-0007","lat":-26.27291,"lon":27.99505,"tier":"locality","label":"Johannesburg South, GT, South Africa","source":"whosonfirst","latency_ms":23.039,"empty":false,"error":null}
+{"id":"ww-za-0008","lat":-29.855494,"lon":31.017954,"tier":"locality","label":"Durban, NL, South Africa","source":"whosonfirst","latency_ms":19.951,"empty":false,"error":null}
+{"id":"ww-eg-0009","lat":29.960132,"lon":31.275455,"tier":"street","label":"Al Tahrir Square, Cairo, Egypt","source":"openstreetmap","latency_ms":435.193,"empty":false,"error":null}
+{"id":"ww-eg-0010","lat":29.974392,"lon":31.138516,"tier":"venue","label":"The Great Sphinx, JZ, Egypt","source":"openstreetmap","latency_ms":25.173,"empty":false,"error":null}
+{"id":"ww-eg-0011","lat":30.079694,"lon":31.323437,"tier":"locality","label":"Cairo, Egypt","source":"whosonfirst","latency_ms":46.905,"empty":false,"error":null}
+{"id":"ww-eg-0012","lat":30.00808,"lon":31.21093,"tier":"locality","label":"Giza, Egypt","source":"whosonfirst","latency_ms":17.605,"empty":false,"error":null}
+{"id":"ww-ke-0013","lat":-1.28333,"lon":36.81667,"tier":"locality","label":"Nairobi, NA, Kenya","source":"whosonfirst","latency_ms":19.82,"empty":false,"error":null}
+{"id":"ww-ke-0014","lat":0.288819,"lon":34.75047,"tier":"locality","label":"Kakamega, WE, Kenya","source":"whosonfirst","latency_ms":13.146,"empty":false,"error":null}
+{"id":"ww-ke-0015","lat":-4.04563,"lon":39.661174,"tier":"locality","label":"Mombasa, CO, Kenya","source":"whosonfirst","latency_ms":11.8,"empty":false,"error":null}
+{"id":"ww-ke-0016","lat":-0.28333,"lon":36.06667,"tier":"locality","label":"Nakuru, RV, Kenya","source":"whosonfirst","latency_ms":10.221,"empty":false,"error":null}
+{"id":"ww-ma-0017","lat":33.970785,"lon":-6.842736,"tier":"locality","label":"Rabat, Morocco","source":"whosonfirst","latency_ms":80.264,"empty":false,"error":null}
+{"id":"ww-ma-0018","lat":33.590627,"lon":-7.603352,"tier":"locality","label":"Casablanca, Morocco","source":"whosonfirst","latency_ms":81.907,"empty":false,"error":null}
+{"id":"ww-ma-0019","lat":33.984911,"lon":-4.941731,"tier":"county","label":"Fez, Morocco","source":"whosonfirst","latency_ms":15.214,"empty":false,"error":null}
+{"id":"ww-ma-0020","lat":35.75894,"lon":-5.829375,"tier":"locality","label":"Tangier, Morocco","source":"whosonfirst","latency_ms":14.077,"empty":false,"error":null}
+{"id":"ww-gh-0021","lat":5.545935,"lon":-0.210089,"tier":"locality","label":"Accra, AA, Ghana","source":"whosonfirst","latency_ms":37.643,"empty":false,"error":null}
+{"id":"ww-gh-0022","lat":5.545935,"lon":-0.210089,"tier":"locality","label":"Accra, AA, Ghana","source":"whosonfirst","latency_ms":44.68,"empty":false,"error":null}
+{"id":"ww-gh-0023","lat":6.698152,"lon":-1.621229,"tier":"locality","label":"Kumasi, AH, Ghana","source":"whosonfirst","latency_ms":26.517,"empty":false,"error":null}
+{"id":"ww-gh-0024","lat":9.40078,"lon":-0.8393,"tier":"locality","label":"Tamale, NP, Ghana","source":"whosonfirst","latency_ms":17.45,"empty":false,"error":null}
+{"id":"ww-et-0025","lat":9.018947,"lon":38.746032,"tier":"locality","label":"Addis Ababa, Ethiopia","source":"whosonfirst","latency_ms":22.619,"empty":false,"error":null}
+{"id":"ww-et-0026","lat":9.35,"lon":42.8,"tier":"locality","label":"Jijiga, SO, Ethiopia","source":"whosonfirst","latency_ms":15.644,"empty":false,"error":null}
+{"id":"ww-et-0027","lat":12.6,"lon":37.46667,"tier":"locality","label":"Gondar, AM, Ethiopia","source":"whosonfirst","latency_ms":31.892,"empty":false,"error":null}
+{"id":"ww-et-0028","lat":13.49667,"lon":39.47528,"tier":"locality","label":"Mek'ele, TI, Ethiopia","source":"whosonfirst","latency_ms":17.93,"empty":false,"error":null}
+{"id":"ww-tz-0029","lat":-6.165909,"lon":39.20264,"tier":"locality","label":"Zanzibar, ZW, Tanzania","source":"whosonfirst","latency_ms":9.263,"empty":false,"error":null}
+{"id":"ww-tz-0030","lat":-3.38114,"lon":37.33449,"tier":"venue","label":"Mount-Kilimanjaro Primary School, KL, Tanzania","source":"openstreetmap","latency_ms":32.514,"empty":false,"error":null}
+{"id":"ww-tz-0031","lat":-6.798067,"lon":39.266396,"tier":"locality","label":"Dar es Salaam, Tanzania","source":"whosonfirst","latency_ms":43.714,"empty":false,"error":null}
+{"id":"ww-tz-0032","lat":-6.181104,"lon":35.746696,"tier":"locality","label":"Dodoma, Tanzania","source":"whosonfirst","latency_ms":27.913,"empty":false,"error":null}
+{"id":"ww-ug-0033","lat":0.31628,"lon":32.58219,"tier":"locality","label":"Kampala, Uganda","source":"whosonfirst","latency_ms":35.936,"empty":false,"error":null}
+{"id":"ww-ug-0034","lat":0.37,"lon":32,"tier":"locality","label":"Nansana, TY, Uganda","source":"whosonfirst","latency_ms":14.564,"empty":false,"error":null}
+{"id":"ww-ug-0035","lat":0.4,"lon":32.63333,"tier":"locality","label":"Kira, WA, Uganda","source":"whosonfirst","latency_ms":49.155,"empty":false,"error":null}
+{"id":"ww-ug-0036","lat":0.25344,"lon":32.55723,"tier":"locality","label":"Bunamwaya, WA, Uganda","source":"whosonfirst","latency_ms":10.333,"empty":false,"error":null}
+{"id":"ww-dz-0037","lat":36.74395,"lon":3.083627,"tier":"locality","label":"Algiers, AL, Algeria","source":"whosonfirst","latency_ms":27.333,"empty":false,"error":null}
+{"id":"ww-dz-0038","lat":35.701346,"lon":-0.646243,"tier":"locality","label":"Oran, Algeria","source":"whosonfirst","latency_ms":56.53,"empty":false,"error":null}
+{"id":"ww-dz-0039","lat":36.365,"lon":6.61472,"tier":"locality","label":"Constantine, Algeria","source":"whosonfirst","latency_ms":21.642,"empty":false,"error":null}
+{"id":"ww-dz-0040","lat":36.9,"lon":7.76667,"tier":"locality","label":"Annaba, Algeria","source":"whosonfirst","latency_ms":13.424,"empty":false,"error":null}
+{"id":"ww-tn-0041","lat":36.800587,"lon":10.179269,"tier":"locality","label":"Tunis, Tunisia","source":"whosonfirst","latency_ms":37.416,"empty":false,"error":null}
+{"id":"ww-tn-0042","lat":34.74056,"lon":10.76028,"tier":"locality","label":"Sfax, Tunisia","source":"whosonfirst","latency_ms":13.666,"empty":false,"error":null}
+{"id":"ww-tn-0043","lat":35.82539,"lon":10.63699,"tier":"locality","label":"Sousse, Tunisia","source":"whosonfirst","latency_ms":16.244,"empty":false,"error":null}
+{"id":"ww-tn-0044","lat":36.87744,"lon":10.2468,"tier":"locality","label":"La Soukra, AN, Tunisia","source":"whosonfirst","latency_ms":13.844,"empty":false,"error":null}
+{"id":"ww-sn-0045","lat":13.00769,"lon":-12.91459,"tier":"venue","label":"Parc National du Niokolo-Koba, KG, Senegal","source":"geonames","latency_ms":20.972,"empty":false,"error":null}
+{"id":"ww-sn-0046","lat":14.713018,"lon":-17.454726,"tier":"locality","label":"Dakar, Senegal","source":"whosonfirst","latency_ms":44.057,"empty":false,"error":null}
+{"id":"ww-sn-0047","lat":14.76457,"lon":-17.39071,"tier":"locality","label":"Pikine, DK, Senegal","source":"whosonfirst","latency_ms":10.717,"empty":false,"error":null}
+{"id":"ww-sn-0048","lat":14.85,"lon":-15.88333,"tier":"locality","label":"Touba, DB, Senegal","source":"whosonfirst","latency_ms":108.365,"empty":false,"error":null}
+{"id":"ww-cm-0049","lat":3.86667,"lon":11.51667,"tier":"locality","label":"Yaoundé, CE, Cameroon","source":"whosonfirst","latency_ms":14.977,"empty":false,"error":null}
+{"id":"ww-cm-0050","lat":4.036332,"lon":9.706494,"tier":"locality","label":"Douala, LT, Cameroon","source":"whosonfirst","latency_ms":28.192,"empty":false,"error":null}
+{"id":"ww-cm-0051","lat":3.86667,"lon":11.51667,"tier":"locality","label":"Yaoundé, CE, Cameroon","source":"whosonfirst","latency_ms":4.928,"empty":false,"error":null}
+{"id":"ww-cm-0052","lat":5.95266,"lon":10.15824,"tier":"locality","label":"Bamenda, NW, Cameroon","source":"whosonfirst","latency_ms":11.639,"empty":false,"error":null}
+{"id":"ww-ci-0053","lat":30.154978,"lon":-97.789697,"tier":"street","label":"National Park, Austin, TX, USA","source":"openstreetmap","latency_ms":35.356,"empty":false,"error":null}
+{"id":"ww-ci-0054","lat":5.30966,"lon":-4.01266,"tier":"locality","label":"Abidjan, Ivory Coast","source":"whosonfirst","latency_ms":26.099,"empty":false,"error":null}
+{"id":"ww-ci-0055","lat":5.41613,"lon":-4.0159,"tier":"locality","label":"Abobo, AB, Ivory Coast","source":"whosonfirst","latency_ms":16.142,"empty":false,"error":null}
+{"id":"ww-ci-0056","lat":7.69385,"lon":-5.03031,"tier":"locality","label":"Bouaké, VB, Ivory Coast","source":"whosonfirst","latency_ms":14.448,"empty":false,"error":null}
+{"id":"ww-ao-0057","lat":-8.83682,"lon":13.23432,"tier":"locality","label":"Luanda, LU, Angola","source":"whosonfirst","latency_ms":88.064,"empty":false,"error":null}
+{"id":"ww-ao-0058","lat":-12.180859,"lon":17.996347,"tier":"country","label":"Angola","source":"whosonfirst","latency_ms":37.995,"empty":false,"error":null}
+{"id":"ww-ao-0059","lat":-8.90553,"lon":13.37499,"tier":"locality","label":"Viana, LU, Angola","source":"whosonfirst","latency_ms":63.33,"empty":false,"error":null}
+{"id":"ww-ao-0060","lat":-4.83635,"lon":14.03465,"tier":"locality","label":"Kikolo, BC, Democratic Republic of Congo","source":"whosonfirst","latency_ms":59.595,"empty":false,"error":null}
+{"id":"ww-zw-0061","lat":-17.82772,"lon":31.05337,"tier":"locality","label":"Harare, Zimbabwe","source":"whosonfirst","latency_ms":24.531,"empty":false,"error":null}
+{"id":"ww-zw-0062","lat":-20.15,"lon":28.58333,"tier":"locality","label":"Bulawayo, Zimbabwe","source":"whosonfirst","latency_ms":15.925,"empty":false,"error":null}
+{"id":"ww-zw-0063","lat":-18.01274,"lon":31.07555,"tier":"locality","label":"Chitungwiza, HA, Zimbabwe","source":"whosonfirst","latency_ms":11.738,"empty":false,"error":null}
+{"id":"ww-zw-0064","lat":-18.9707,"lon":32.67086,"tier":"locality","label":"Mutare, MA, Zimbabwe","source":"whosonfirst","latency_ms":24.903,"empty":false,"error":null}
+{"id":"ww-zm-0065","lat":-17.92353,"lon":25.84299,"tier":"locality","label":"Victoria Falls, MN, Zimbabwe","source":"whosonfirst","latency_ms":11.879,"empty":false,"error":null}
+{"id":"ww-zm-0066","lat":-15.40669,"lon":28.28713,"tier":"locality","label":"Lusaka, Zambia","source":"whosonfirst","latency_ms":42.741,"empty":false,"error":null}
+{"id":"ww-zm-0067","lat":-12.80243,"lon":28.21323,"tier":"locality","label":"Kitwe, CO, Zambia","source":"whosonfirst","latency_ms":24.117,"empty":false,"error":null}
+{"id":"ww-zm-0068","lat":-12.95867,"lon":28.63659,"tier":"locality","label":"Ndola, CO, Zambia","source":"whosonfirst","latency_ms":18.269,"empty":false,"error":null}
+{"id":"ww-rw-0069","lat":-1.947466,"lon":30.059795,"tier":"locality","label":"Kigali, KV, Rwanda","source":"whosonfirst","latency_ms":63.034,"empty":false,"error":null}
+{"id":"ww-rw-0070","lat":-1.70278,"lon":29.25639,"tier":"locality","label":"Gisenyi, Rwanda","source":"whosonfirst","latency_ms":80.592,"empty":false,"error":null}
+{"id":"ww-rw-0071","lat":-1.49984,"lon":29.63497,"tier":"locality","label":"Ruhengeri, NO, Rwanda","source":"whosonfirst","latency_ms":30.575,"empty":false,"error":null}
+{"id":"ww-rw-0072","lat":-1.4233,"lon":30.1955,"tier":"locality","label":"Nyagatare, ES, Rwanda","source":"whosonfirst","latency_ms":38.247,"empty":false,"error":null}
+{"id":"ww-mz-0073","lat":-25.96553,"lon":32.58322,"tier":"locality","label":"Maputo, Mozambique","source":"whosonfirst","latency_ms":32.082,"empty":false,"error":null}
+{"id":"ww-mz-0074","lat":-25.96222,"lon":32.45889,"tier":"locality","label":"Matola, MP, Mozambique","source":"whosonfirst","latency_ms":44.407,"empty":false,"error":null}
+{"id":"ww-mz-0075","lat":-15.11646,"lon":39.2666,"tier":"locality","label":"Nampula, Mozambique","source":"whosonfirst","latency_ms":24.183,"empty":false,"error":null}
+{"id":"ww-mz-0076","lat":-19.84361,"lon":34.83889,"tier":"locality","label":"Beira, SO, Mozambique","source":"whosonfirst","latency_ms":29.821,"empty":false,"error":null}
+{"id":"ww-na-0077","lat":-22.73523,"lon":17.592593,"tier":"region","label":"Khomas, Namibia","source":"whosonfirst","latency_ms":22.27,"empty":false,"error":null}
+{"id":"ww-na-0078","lat":-17.9174,"lon":19.766666,"tier":"locality","label":"Rundu, KW, Namibia","source":"whosonfirst","latency_ms":12.865,"empty":false,"error":null}
+{"id":"ww-na-0079","lat":-22.946833,"lon":14.500107,"tier":"locality","label":"Walvis Bay, ER, Namibia","source":"whosonfirst","latency_ms":19.608,"empty":false,"error":null}
+{"id":"ww-na-0080","lat":-22.68333,"lon":14.53333,"tier":"locality","label":"Swakopmund, ER, Namibia","source":"whosonfirst","latency_ms":11.89,"empty":false,"error":null}
+{"id":"ww-bw-0081","lat":-24.618994,"lon":25.929288,"tier":"region","label":"South-East, Botswana","source":"whosonfirst","latency_ms":14.128,"empty":false,"error":null}
+{"id":"ww-bw-0082","lat":-21.168761,"lon":27.50629,"tier":"region","label":"North-East, Botswana","source":"whosonfirst","latency_ms":12.842,"empty":false,"error":null}
+{"id":"ww-bw-0083","lat":-24.62694,"lon":25.86556,"tier":"locality","label":"Mogoditshane, GB, Botswana","source":"whosonfirst","latency_ms":10.974,"empty":false,"error":null}
+{"id":"ww-bw-0084","lat":-19.98333,"lon":23.41667,"tier":"locality","label":"Maun, NC, Botswana","source":"whosonfirst","latency_ms":23.945,"empty":false,"error":null}
+{"id":"ww-mu-0085","lat":-20.154478,"lon":57.497475,"tier":"locality","label":"Port Louis, Mauritius","source":"whosonfirst","latency_ms":38.483,"empty":false,"error":null}
+{"id":"ww-mu-0086","lat":-20.29806,"lon":57.47833,"tier":"locality","label":"Vacoas, VP, Mauritius","source":"whosonfirst","latency_ms":11.418,"empty":false,"error":null}
+{"id":"ww-mu-0087","lat":-20.21944,"lon":57.45833,"tier":"locality","label":"Beau Bassin-Rose Hill, BL, Mauritius","source":"whosonfirst","latency_ms":31.805,"empty":false,"error":null}
+{"id":"ww-mu-0088","lat":-20.31472,"lon":57.52028,"tier":"locality","label":"Curepipe, Mauritius","source":"whosonfirst","latency_ms":12.241,"empty":false,"error":null}
+{"id":"ww-jp-0089","lat":35.658565,"lon":139.746673,"tier":"street","label":"Tokyo Tower Street, Minato, Tokyo, Japan","source":"openstreetmap","latency_ms":80.048,"empty":false,"error":null}
+{"id":"ww-jp-0090","lat":7.06583,"lon":-11.135189,"tier":"region","label":"Grand Cape Mount, Liberia","source":"whosonfirst","latency_ms":28.678,"empty":false,"error":null}
+{"id":"ww-jp-0091","lat":35.695126,"lon":139.75391,"tier":"locality","label":"Tokyo, Chiyoda, Japan","source":"whosonfirst","latency_ms":5.85,"empty":false,"error":null}
+{"id":"ww-jp-0092","lat":34.734853,"lon":137.747952,"tier":"locality","label":"Hamamatsu-shi, Shizuoka Prefecture, Japan","source":"whosonfirst","latency_ms":12.349,"empty":false,"error":null}
+{"id":"ww-kr-0093","lat":37.539619,"lon":127.009676,"tier":"locality","label":"Seoul, South Korea","source":"whosonfirst","latency_ms":5.965,"empty":false,"error":null}
+{"id":"ww-kr-0094","lat":35.826708,"lon":127.128262,"tier":"locality","label":"Jeonju, South Korea","source":"whosonfirst","latency_ms":9.682,"empty":false,"error":null}
+{"id":"ww-kr-0095","lat":37.316149,"lon":126.832242,"tier":"locality","label":"Ansan, South Korea","source":"whosonfirst","latency_ms":116.295,"empty":false,"error":null}
+{"id":"ww-kr-0096","lat":37.402139,"lon":126.944154,"tier":"locality","label":"Anyang, South Korea","source":"whosonfirst","latency_ms":7.623,"empty":false,"error":null}
+{"id":"ww-cn-0097","lat":31.240344,"lon":121.482884,"tier":"street","label":"East Nanjing Road, Shanghai, China","source":"openstreetmap","latency_ms":91.558,"empty":false,"error":null}
+{"id":"ww-cn-0098","lat":54,"lon":-2,"tier":"venue","label":"Great Britain, Embsay with Eastby, England, United Kingdom","source":"geonames","latency_ms":55.939,"empty":false,"error":null}
+{"id":"ww-cn-0099","lat":31.246027,"lon":121.483385,"tier":"locality","label":"Shanghai, China","source":"whosonfirst","latency_ms":112.655,"empty":false,"error":null}
+{"id":"ww-cn-0100","lat":22.551224,"lon":113.930539,"tier":"locality","label":"Shenzhen, GD, China","source":"whosonfirst","latency_ms":28.332,"empty":false,"error":null}
+{"id":"ww-tw-0101","lat":25.04776,"lon":121.53185,"tier":"locality","label":"Taipei, TC, Taiwan","source":"whosonfirst","latency_ms":93.502,"empty":false,"error":null}
+{"id":"ww-tw-0102","lat":24.872182,"lon":121.560326,"tier":"macrocounty","label":"New Taipei, TP, Taiwan","source":"whosonfirst","latency_ms":8.02,"empty":false,"error":null}
+{"id":"ww-tw-0103","lat":24.141945,"lon":120.668406,"tier":"locality","label":"Taichung, TU, Taiwan","source":"whosonfirst","latency_ms":32.338,"empty":false,"error":null}
+{"id":"ww-tw-0104","lat":22.629212,"lon":120.319724,"tier":"locality","label":"Kaohsiung City, Taiwan","source":"whosonfirst","latency_ms":28.344,"empty":false,"error":null}
+{"id":"ww-in-0105","lat":-27.490597,"lon":-58.757962,"tier":"venue","label":"Hotel Harmandir-Sahib, CR, Argentina","source":"openstreetmap","latency_ms":20.29,"empty":false,"error":null}
+{"id":"ww-in-0106","lat":38.89113,"lon":-76.91851,"tier":"locality","label":"Capitol Gateway, DC, USA","source":"geonames","latency_ms":56.429,"empty":false,"error":null}
+{"id":"ww-in-0107","lat":19.131577,"lon":72.891418,"tier":"locality","label":"Mumbai, MH, India","source":"whosonfirst","latency_ms":30.575,"empty":false,"error":null}
+{"id":"ww-in-0108","lat":12.970541,"lon":77.604785,"tier":"locality","label":"Bangalore, KA, India","source":"whosonfirst","latency_ms":16.728,"empty":false,"error":null}
+{"id":"ww-id-0109","lat":-6.182283,"lon":106.839426,"tier":"locality","label":"Jakarta, Indonesia","source":"whosonfirst","latency_ms":18.327,"empty":false,"error":null}
+{"id":"ww-id-0110","lat":-7.60111,"lon":110.20444,"tier":"locality","label":"Borobudur, JT, Indonesia","source":"whosonfirst","latency_ms":28.98,"empty":false,"error":null}
+{"id":"ww-id-0111","lat":-6.182283,"lon":106.839426,"tier":"locality","label":"Jakarta, Indonesia","source":"whosonfirst","latency_ms":15.495,"empty":false,"error":null}
+{"id":"ww-id-0112","lat":-6.268817,"lon":106.976813,"tier":"locality","label":"Bekasi, JR, Indonesia","source":"whosonfirst","latency_ms":17.094,"empty":false,"error":null}
+{"id":"ww-ph-0113","lat":15.320872,"lon":120.836234,"tier":"venue","label":"Papaya Barangay Hall, NE, Philippines","source":"openstreetmap","latency_ms":41.314,"empty":false,"error":null}
+{"id":"ww-ph-0114","lat":14.593819,"lon":120.992302,"tier":"locality","label":"Manila, Philippines","source":"whosonfirst","latency_ms":61.87,"empty":false,"error":null}
+{"id":"ww-ph-0115","lat":14.650435,"lon":121.029966,"tier":"locality","label":"Quezon City, Philippines","source":"whosonfirst","latency_ms":18.245,"empty":false,"error":null}
+{"id":"ww-ph-0116","lat":14.750244,"lon":121.053688,"tier":"locality","label":"Caloocan, Philippines","source":"whosonfirst","latency_ms":46.735,"empty":false,"error":null}
+{"id":"ww-vn-0117","lat":21.732568,"lon":105.396672,"tier":"country","label":"Vietnam","source":"whosonfirst","latency_ms":46.155,"empty":false,"error":null}
+{"id":"ww-vn-0118","lat":20.954233,"lon":107.046538,"tier":"street","label":"Hạ Long, QN, Vietnam","source":"openstreetmap","latency_ms":30.27,"empty":false,"error":null}
+{"id":"ww-vn-0119","lat":10.781971,"lon":106.693081,"tier":"locality","label":"Ho Chi Minh City, HC, Vietnam","source":"whosonfirst","latency_ms":28.171,"empty":false,"error":null}
+{"id":"ww-vn-0120","lat":20.861858,"lon":106.67973,"tier":"locality","label":"Haiphong, HP, Vietnam","source":"whosonfirst","latency_ms":17.957,"empty":false,"error":null}
+{"id":"ww-th-0121","lat":13.744286,"lon":100.556743,"tier":"street","label":"Soi Sukhumvit 11, Bangkok, Thailand","source":"openstreetmap","latency_ms":39.25,"empty":false,"error":null}
+{"id":"ww-th-0122","lat":13.743761,"lon":100.487824,"tier":"neighbourhood","label":"Wat Arun, Bangkok, Thailand","source":"whosonfirst","latency_ms":10.598,"empty":false,"error":null}
+{"id":"ww-th-0123","lat":13.881591,"lon":100.644533,"tier":"locality","label":"Bangkok, Thailand","source":"whosonfirst","latency_ms":23.046,"empty":false,"error":null}
+{"id":"ww-th-0124","lat":13.863564,"lon":100.471137,"tier":"locality","label":"Mueang Nonthaburi, NO, Thailand","source":"whosonfirst","latency_ms":10.84,"empty":false,"error":null}
+{"id":"ww-my-0125","lat":6.80448,"lon":-58.15527,"tier":"locality","label":"Georgetown, ES, Guyana","source":"whosonfirst","latency_ms":21.264,"empty":false,"error":null}
+{"id":"ww-my-0126","lat":4.413676,"lon":101.384272,"tier":"street","label":"Petronas, Cameron Highlands, PHG, Malaysia","source":"openstreetmap","latency_ms":26.516,"empty":false,"error":null}
+{"id":"ww-my-0127","lat":3.160318,"lon":101.691466,"tier":"locality","label":"Kuala Lumpur, Malaysia","source":"whosonfirst","latency_ms":30.193,"empty":false,"error":null}
+{"id":"ww-my-0128","lat":3.2651,"lon":102.4459,"tier":"locality","label":"Kampung Baru, PHG, Malaysia","source":"whosonfirst","latency_ms":190.542,"empty":false,"error":null}
+{"id":"ww-sg-0129","lat":1.366923,"lon":103.801292,"tier":"country","label":"Singapore","source":"whosonfirst","latency_ms":13.302,"empty":false,"error":null}
+{"id":"ww-sg-0130","lat":37.917455,"lon":-122.346753,"tier":"neighbourhood","label":"Marina Bay, Richmond, CA, USA","source":"whosonfirst","latency_ms":32.528,"empty":false,"error":null}
+{"id":"ww-sg-0131","lat":1.322898,"lon":103.952794,"tier":"street","label":"Bedok Garden, Bedok South, Singapore","source":"openstreetmap","latency_ms":24.701,"empty":false,"error":null}
+{"id":"ww-sg-0132","lat":1.33333,"lon":103.93333,"tier":"locality","label":"Ulu Bedok, Bedok North, Singapore","source":"geonames","latency_ms":84.342,"empty":false,"error":null}
+{"id":"ww-pk-0133","lat":33.64805,"lon":72.988023,"tier":"venue","label":"ASAB Animal House, Islamabad, Pakistan","source":"openstreetmap","latency_ms":27.088,"empty":false,"error":null}
+{"id":"ww-pk-0134","lat":33.679668,"lon":73.029883,"tier":"locality","label":"Islamabad, Pakistan","source":"whosonfirst","latency_ms":272.042,"empty":false,"error":null}
+{"id":"ww-pk-0135","lat":31.529702,"lon":74.347287,"tier":"locality","label":"Lahore, PB, Pakistan","source":"whosonfirst","latency_ms":23.264,"empty":false,"error":null}
+{"id":"ww-pk-0136","lat":33.923744,"lon":71.977564,"tier":"county","label":"Nowshera, KP, Pakistan","source":"whosonfirst","latency_ms":15.115,"empty":false,"error":null}
+{"id":"ww-bd-0137","lat":23.7104,"lon":90.40744,"tier":"locality","label":"Dhaka, Bangladesh","source":"whosonfirst","latency_ms":53.723,"empty":false,"error":null}
+{"id":"ww-bd-0138","lat":22.3384,"lon":91.83168,"tier":"locality","label":"Chattogram, CG, Bangladesh","source":"geonames","latency_ms":50.87,"empty":false,"error":null}
+{"id":"ww-bd-0139","lat":24.126097,"lon":90.472114,"tier":"county","label":"Gazipur, DH, Bangladesh","source":"whosonfirst","latency_ms":235.932,"empty":false,"error":null}
+{"id":"ww-bd-0140","lat":22.837283,"lon":89.540056,"tier":"locality","label":"Khulna, Bangladesh","source":"whosonfirst","latency_ms":24.213,"empty":false,"error":null}
+{"id":"ww-lk-0141","lat":6.934744,"lon":79.842725,"tier":"locality","label":"Colombo, Sri Lanka","source":"whosonfirst","latency_ms":49.766,"empty":false,"error":null}
+{"id":"ww-lk-0142","lat":6.892784,"lon":79.897135,"tier":"locality","label":"Kotte, CO, Sri Lanka","source":"whosonfirst","latency_ms":6.672,"empty":false,"error":null}
+{"id":"ww-lk-0143","lat":7.622919,"lon":80.68822,"tier":"country","label":"Sri Lanka","source":"whosonfirst","latency_ms":37.916,"empty":false,"error":null}
+{"id":"ww-lk-0144","lat":6.848,"lon":79.9265,"tier":"locality","label":"Maharagama, CO, Sri Lanka","source":"whosonfirst","latency_ms":12.551,"empty":false,"error":null}
+{"id":"ww-np-0145","lat":39.867822,"lon":-75.186258,"tier":"locality","label":"National Park, NJ, USA","source":"whosonfirst","latency_ms":24.853,"empty":false,"error":null}
+{"id":"ww-np-0146","lat":30.154978,"lon":-97.789697,"tier":"street","label":"National Park, Austin, TX, USA","source":"openstreetmap","latency_ms":17.328,"empty":false,"error":null}
+{"id":"ww-np-0147","lat":27.70169,"lon":85.3206,"tier":"locality","label":"Kathmandu, TH, Nepal","source":"whosonfirst","latency_ms":26.334,"empty":false,"error":null}
+{"id":"ww-np-0148","lat":27.68333,"lon":84.43333,"tier":"locality","label":"Bharatpur, TH, Nepal","source":"whosonfirst","latency_ms":281.598,"empty":false,"error":null}
+{"id":"ww-kz-0149","lat":51.189242,"lon":71.43209,"tier":"locality","label":"Astana, Kazakhstan","source":"whosonfirst","latency_ms":47.86,"empty":false,"error":null}
+{"id":"ww-kz-0150","lat":43.25654,"lon":76.92848,"tier":"locality","label":"Almaty, Kazakhstan","source":"whosonfirst","latency_ms":29.412,"empty":false,"error":null}
+{"id":"ww-kz-0151","lat":42.3,"lon":69.6,"tier":"locality","label":"Shymkent, SK, Kazakhstan","source":"whosonfirst","latency_ms":11.127,"empty":false,"error":null}
+{"id":"ww-kz-0152","lat":50.27969,"lon":57.20718,"tier":"locality","label":"Aqtöbe, Kazakhstan","source":"whosonfirst","latency_ms":128.662,"empty":false,"error":null}
+{"id":"ww-uz-0153","lat":41.26465,"lon":69.21627,"tier":"locality","label":"Tashkent, TK, Uzbekistan","source":"whosonfirst","latency_ms":26.197,"empty":false,"error":null}
+{"id":"ww-uz-0154","lat":40.65307,"lon":72.36193,"tier":"locality","label":"Andijon, Uzbekistan","source":"whosonfirst","latency_ms":21.49,"empty":false,"error":null}
+{"id":"ww-uz-0155","lat":40.9983,"lon":71.67257,"tier":"locality","label":"Namangan, Uzbekistan","source":"whosonfirst","latency_ms":11.818,"empty":false,"error":null}
+{"id":"ww-uz-0156","lat":39.819905,"lon":66.480798,"tier":"region","label":"Samarqand, Uzbekistan","source":"whosonfirst","latency_ms":24.111,"empty":false,"error":null}
+{"id":"ww-ae-0157","lat":25.19517,"lon":55.27571,"tier":"locality","label":"Burj Khalifa, DU, United Arab Emirates","source":"geonames","latency_ms":19.151,"empty":false,"error":null}
+{"id":"ww-ae-0158","lat":25.687774,"lon":51.505164,"tier":"street","label":"Al Burj, KR, Qatar","source":"openstreetmap","latency_ms":45.842,"empty":false,"error":null}
+{"id":"ww-ae-0159","lat":25.080209,"lon":55.283596,"tier":"locality","label":"Dubai, United Arab Emirates","source":"whosonfirst","latency_ms":44.005,"empty":false,"error":null}
+{"id":"ww-ae-0160","lat":25.302103,"lon":55.548564,"tier":"locality","label":"Sharjah, United Arab Emirates","source":"whosonfirst","latency_ms":19.874,"empty":false,"error":null}
+{"id":"ww-sa-0161","lat":50.078568,"lon":14.43705,"tier":"venue","label":"Kaaba, Prague, Czechia","source":"openstreetmap","latency_ms":18.012,"empty":false,"error":null}
+{"id":"ww-sa-0162","lat":21.505879,"lon":39.271699,"tier":"locality","label":"Jeddah, MK, Saudi Arabia","source":"whosonfirst","latency_ms":12.935,"empty":false,"error":null}
+{"id":"ww-sa-0163","lat":24.664126,"lon":46.814232,"tier":"locality","label":"Riyadh, Saudi Arabia","source":"whosonfirst","latency_ms":10.605,"empty":false,"error":null}
+{"id":"ww-sa-0164","lat":21.399587,"lon":39.820917,"tier":"locality","label":"Mecca, MK, Saudi Arabia","source":"whosonfirst","latency_ms":13.078,"empty":false,"error":null}
+{"id":"ww-il-0165","lat":32.087066,"lon":34.773227,"tier":"address","label":"170 Ben Yehuda St, Tel Aviv, Israel","source":"openstreetmap","latency_ms":55.66,"empty":false,"error":null}
+{"id":"ww-il-0166","lat":31.122801,"lon":35.425628,"tier":"county","label":"Dead Sea, HD, Israel","source":"whosonfirst","latency_ms":11.127,"empty":false,"error":null}
+{"id":"ww-il-0167","lat":31.759595,"lon":35.215315,"tier":"locality","label":"Jerusalem, Israel","source":"whosonfirst","latency_ms":107.191,"empty":false,"error":null}
+{"id":"ww-il-0168","lat":32.792761,"lon":34.995336,"tier":"locality","label":"Haifa, Israel","source":"whosonfirst","latency_ms":13.606,"empty":false,"error":null}
+{"id":"ww-jo-0169","lat":31.95522,"lon":35.94503,"tier":"locality","label":"Amman, Jordan","source":"whosonfirst","latency_ms":13.893,"empty":false,"error":null}
+{"id":"ww-jo-0170","lat":30.32221,"lon":35.47933,"tier":"locality","label":"Petra, MN, Jordan","source":"whosonfirst","latency_ms":64.753,"empty":false,"error":null}
+{"id":"ww-jo-0171","lat":31.95522,"lon":35.94503,"tier":"locality","label":"Amman, Jordan","source":"whosonfirst","latency_ms":53.117,"empty":false,"error":null}
+{"id":"ww-jo-0172","lat":32.55556,"lon":35.85,"tier":"locality","label":"Irbid, Jordan","source":"whosonfirst","latency_ms":13.026,"empty":false,"error":null}
+{"id":"ww-lb-0173","lat":33.88432,"lon":35.501527,"tier":"locality","label":"Beirut, Lebanon","source":"whosonfirst","latency_ms":46.621,"empty":false,"error":null}
+{"id":"ww-lb-0174","lat":34.435643,"lon":35.838332,"tier":"locality","label":"Tripoli, NL, Lebanon","source":"whosonfirst","latency_ms":37.074,"empty":false,"error":null}
+{"id":"ww-lb-0175","lat":33.56306,"lon":35.36889,"tier":"locality","label":"Sidon, JA, Lebanon","source":"whosonfirst","latency_ms":12.733,"empty":false,"error":null}
+{"id":"ww-lb-0176","lat":33.27333,"lon":35.19389,"tier":"locality","label":"Tyre, JA, Lebanon","source":"whosonfirst","latency_ms":15.095,"empty":false,"error":null}
+{"id":"ww-tr-0177","lat":34.910837,"lon":32.332945,"tier":"venue","label":"Hagia Matrona, PA, Cyprus","source":"openstreetmap","latency_ms":18.001,"empty":false,"error":null}
+{"id":"ww-tr-0178","lat":41.007107,"lon":28.972182,"tier":"locality","label":"Istanbul, Turkey","source":"whosonfirst","latency_ms":22.721,"empty":false,"error":null}
+{"id":"ww-tr-0179","lat":39.91987,"lon":32.85427,"tier":"locality","label":"Ankara, AN, Turkey","source":"whosonfirst","latency_ms":38.713,"empty":false,"error":null}
+{"id":"ww-tr-0180","lat":40.184644,"lon":29.074218,"tier":"locality","label":"Bursa, Turkey","source":"whosonfirst","latency_ms":24.221,"empty":false,"error":null}
+{"id":"ww-mn-0181","lat":48.07808,"lon":114.529566,"tier":"venue","label":"Eastern Regional Branch of National University of Mongolia, DD, Mongolia","source":"openstreetmap","latency_ms":45.387,"empty":false,"error":null}
+{"id":"ww-mn-0182","lat":47.90771,"lon":106.88324,"tier":"locality","label":"Ulan Bator, UB, Mongolia","source":"whosonfirst","latency_ms":5.693,"empty":false,"error":null}
+{"id":"ww-mn-0183","lat":47.90771,"lon":106.88324,"tier":"locality","label":"Ulan Bator, UB, Mongolia","source":"whosonfirst","latency_ms":25.04,"empty":false,"error":null}
+{"id":"ww-mn-0184","lat":49.48667,"lon":105.92278,"tier":"locality","label":"Darhan, Mongolia","source":"whosonfirst","latency_ms":30.792,"empty":false,"error":null}
+{"id":"ww-kh-0185","lat":13.41237,"lon":103.86661,"tier":"venue","label":"Angkor Wat, SI, Cambodia","source":"geonames","latency_ms":28.692,"empty":false,"error":null}
+{"id":"ww-kh-0186","lat":11.56245,"lon":104.91601,"tier":"locality","label":"Phnom Penh, PP, Cambodia","source":"whosonfirst","latency_ms":24.311,"empty":false,"error":null}
+{"id":"ww-kh-0187","lat":10.99081,"lon":104.78498,"tier":"locality","label":"Takeo, TA, Cambodia","source":"whosonfirst","latency_ms":17.927,"empty":false,"error":null}
+{"id":"ww-kh-0188","lat":13.475017,"lon":104.031224,"tier":"region","label":"Siem Reap Province, Cambodia","source":"whosonfirst","latency_ms":19.072,"empty":false,"error":null}
+{"id":"ww-om-0189","lat":23.611705,"lon":58.492641,"tier":"locality","label":"Muscat, MA, Oman","source":"whosonfirst","latency_ms":23.533,"empty":false,"error":null}
+{"id":"ww-om-0190","lat":23.67027,"lon":58.18911,"tier":"locality","label":"Seeb, MA, Oman","source":"whosonfirst","latency_ms":11.734,"empty":false,"error":null}
+{"id":"ww-om-0191","lat":23.55563,"lon":58.3989,"tier":"locality","label":"Bawshar, MA, Oman","source":"whosonfirst","latency_ms":10.502,"empty":false,"error":null}
+{"id":"ww-om-0192","lat":23.22573,"lon":56.51572,"tier":"locality","label":"Ibri, DH, Oman","source":"whosonfirst","latency_ms":15.787,"empty":false,"error":null}
+{"id":"ww-de-0193","lat":53.577469,"lon":9.875588,"tier":"borough","label":"Altona, Hamburg, Germany","source":"whosonfirst","latency_ms":44.994,"empty":false,"error":null}
+{"id":"ww-de-0194","lat":39.810246,"lon":116.280597,"tier":"venue","label":"Neuschwanstein Castle, Beijing, China","source":"openstreetmap","latency_ms":54.021,"empty":false,"error":null}
+{"id":"ww-de-0195","lat":52.524932,"lon":13.407032,"tier":"locality","label":"Berlin, Germany","source":"whosonfirst","latency_ms":8.201,"empty":false,"error":null}
+{"id":"ww-de-0196","lat":48.152126,"lon":11.544467,"tier":"locality","label":"Munich, BY, Germany","source":"whosonfirst","latency_ms":13.336,"empty":false,"error":null}
+{"id":"ww-fr-0197","lat":48.937832,"lon":3.101926,"tier":"address","label":"27b Rue De La Mairie, Sept-Sorts, France","source":"openaddresses","latency_ms":30.781,"empty":false,"error":null}
+{"id":"ww-fr-0198","lat":24.533039,"lon":54.399814,"tier":"venue","label":"Louvre Museum Abu Dhabi, Abu Dhabi, United Arab Emirates","source":"openstreetmap","latency_ms":47.719,"empty":false,"error":null}
+{"id":"ww-fr-0199","lat":48.858705,"lon":2.342865,"tier":"locality","label":"Paris, France","source":"whosonfirst","latency_ms":58.948,"empty":false,"error":null}
+{"id":"ww-fr-0200","lat":45.732398,"lon":4.835571,"tier":"borough","label":"7th Arr., Lyon, France","source":"whosonfirst","latency_ms":44.382,"empty":false,"error":null}
+{"id":"ww-gb-0201","lat":51.501009,"lon":-0.141588,"tier":"postalcode","label":"SW1A 1AA, London, England, United Kingdom","source":"whosonfirst","latency_ms":9.721,"empty":false,"error":null}
+{"id":"ww-gb-0202","lat":52.62795,"lon":-2.48465,"tier":"neighbourhood","label":"Ironbridge, The Gorge, England, United Kingdom","source":"whosonfirst","latency_ms":38.699,"empty":false,"error":null}
+{"id":"ww-gb-0203","lat":51.509648,"lon":-0.099076,"tier":"locality","label":"London, England, United Kingdom","source":"whosonfirst","latency_ms":37.906,"empty":false,"error":null}
+{"id":"ww-gb-0204","lat":55.860766,"lon":-4.268234,"tier":"locality","label":"Glasgow, Scotland, United Kingdom","source":"whosonfirst","latency_ms":9.644,"empty":false,"error":null}
+{"id":"ww-it-0205","lat":45.471367,"lon":9.186785,"tier":"neighbourhood","label":"Brera, Milan, MI, Italy","source":"whosonfirst","latency_ms":26.935,"empty":false,"error":null}
+{"id":"ww-it-0206","lat":45.003229,"lon":11.083693,"tier":"country","label":"Italy","source":"whosonfirst","latency_ms":32.761,"empty":false,"error":null}
+{"id":"ww-it-0207","lat":41.878243,"lon":12.528091,"tier":"locality","label":"Rome, RM, Italy","source":"whosonfirst","latency_ms":42.349,"empty":false,"error":null}
+{"id":"ww-it-0208","lat":40.862838,"lon":14.237375,"tier":"locality","label":"Naples, NA, Italy","source":"whosonfirst","latency_ms":24.294,"empty":false,"error":null}
+{"id":"ww-es-0209","lat":37.384414,"lon":-6.00338,"tier":"neighbourhood","label":"Triana, Seville, Spain","source":"whosonfirst","latency_ms":64.907,"empty":false,"error":null}
+{"id":"ww-es-0210","lat":41.413929,"lon":2.152559,"tier":"venue","label":"Park Güell, Barcelona, Spain","source":"openstreetmap","latency_ms":96.2,"empty":false,"error":null}
+{"id":"ww-es-0211","lat":40.43489,"lon":-3.678245,"tier":"locality","label":"Madrid, Spain","source":"whosonfirst","latency_ms":45.749,"empty":false,"error":null}
+{"id":"ww-es-0212","lat":39.464773,"lon":-0.363258,"tier":"locality","label":"Valencia, Spain","source":"whosonfirst","latency_ms":126.537,"empty":false,"error":null}
+{"id":"ww-pl-0213","lat":51.02639,"lon":15.87602,"tier":"locality","label":"Sędziszowa, DS, Poland","source":"whosonfirst","latency_ms":15.753,"empty":false,"error":null}
+{"id":"ww-pl-0214","lat":52.237695,"lon":21.005427,"tier":"locality","label":"Warsaw, MZ, Poland","source":"whosonfirst","latency_ms":36.815,"empty":false,"error":null}
+{"id":"ww-pl-0215","lat":50.052652,"lon":19.987345,"tier":"locality","label":"Krakow, MA, Poland","source":"whosonfirst","latency_ms":17.345,"empty":false,"error":null}
+{"id":"ww-pl-0216","lat":51.097349,"lon":17.023978,"tier":"locality","label":"Wrocław, DS, Poland","source":"whosonfirst","latency_ms":15.259,"empty":false,"error":null}
+{"id":"ww-nl-0217","lat":47.558132,"lon":19.08825,"tier":"address","label":"Tanoda tér 1, Budapest, Hungary","source":"openstreetmap","latency_ms":215.183,"empty":false,"error":null}
+{"id":"ww-nl-0218","lat":52.37243,"lon":4.89973,"tier":"locality","label":"Amsterdam, NH, Netherlands","source":"whosonfirst","latency_ms":31.548,"empty":false,"error":null}
+{"id":"ww-nl-0219","lat":51.92278,"lon":4.47578,"tier":"locality","label":"Rotterdam, ZH, Netherlands","source":"whosonfirst","latency_ms":12.743,"empty":false,"error":null}
+{"id":"ww-nl-0220","lat":52.09153,"lon":5.11733,"tier":"locality","label":"Utrecht, Netherlands","source":"whosonfirst","latency_ms":10.38,"empty":false,"error":null}
+{"id":"ww-be-0221","lat":51.246664,"lon":4.402453,"tier":"localadmin","label":"Antwerpen, Belgium","source":"whosonfirst","latency_ms":17.443,"empty":false,"error":null}
+{"id":"ww-be-0222","lat":50.844986,"lon":4.349993,"tier":"venue","label":"Manneken Pis, BU, Belgium","source":"openstreetmap","latency_ms":29.568,"empty":false,"error":null}
+{"id":"ww-be-0223","lat":50.843183,"lon":4.371755,"tier":"locality","label":"Brussels, BU, Belgium","source":"whosonfirst","latency_ms":20.278,"empty":false,"error":null}
+{"id":"ww-be-0224","lat":51.057496,"lon":3.732703,"tier":"locality","label":"Ghent, OV, Belgium","source":"whosonfirst","latency_ms":15.409,"empty":false,"error":null}
+{"id":"ww-at-0225","lat":48.198674,"lon":16.348388,"tier":"locality","label":"Vienna, Austria","source":"whosonfirst","latency_ms":26.718,"empty":false,"error":null}
+{"id":"ww-at-0226","lat":48.185025,"lon":16.313298,"tier":"venue","label":"Schloss Schönbrunn, Vienna, Austria","source":"openstreetmap","latency_ms":39.922,"empty":false,"error":null}
+{"id":"ww-at-0227","lat":47.065852,"lon":15.432739,"tier":"locality","label":"Graz, ST, Austria","source":"whosonfirst","latency_ms":20.026,"empty":false,"error":null}
+{"id":"ww-at-0228","lat":48.284136,"lon":14.306943,"tier":"locality","label":"Linz, OO, Austria","source":"whosonfirst","latency_ms":25.725,"empty":false,"error":null}
+{"id":"ww-ch-0229","lat":47.373754,"lon":8.537087,"tier":"locality","label":"Zurich, Switzerland","source":"whosonfirst","latency_ms":154.348,"empty":false,"error":null}
+{"id":"ww-ch-0230","lat":46.730219,"lon":7.509687,"tier":"country","label":"Switzerland","source":"whosonfirst","latency_ms":54.961,"empty":false,"error":null}
+{"id":"ww-ch-0231","lat":47.373754,"lon":8.537087,"tier":"locality","label":"Zurich, Switzerland","source":"whosonfirst","latency_ms":45.862,"empty":false,"error":null}
+{"id":"ww-ch-0232","lat":47.553808,"lon":7.592036,"tier":"locality","label":"Basel, BS, Switzerland","source":"whosonfirst","latency_ms":18.124,"empty":false,"error":null}
+{"id":"ww-cz-0233","lat":51.24581,"lon":1.113559,"tier":"locality","label":"Bridge, England, United Kingdom","source":"whosonfirst","latency_ms":23.781,"empty":false,"error":null}
+{"id":"ww-cz-0234","lat":50.0911,"lon":14.4108,"tier":"venue","label":"Prague Castle Hotel, Prague, Czechia","source":"geonames","latency_ms":21.842,"empty":false,"error":null}
+{"id":"ww-cz-0235","lat":50.06694,"lon":14.460249,"tier":"locality","label":"Prague, Czechia","source":"whosonfirst","latency_ms":10.896,"empty":false,"error":null}
+{"id":"ww-cz-0236","lat":49.817521,"lon":18.283419,"tier":"locality","label":"Ostrava, VK, Czechia","source":"whosonfirst","latency_ms":6.81,"empty":false,"error":null}
+{"id":"ww-dk-0237","lat":33.450065,"lon":-86.296383,"tier":"street","label":"The Little Road, Talladega County, AL, USA","source":"openstreetmap","latency_ms":54.87,"empty":false,"error":null}
+{"id":"ww-dk-0238","lat":55.704438,"lon":12.502119,"tier":"locality","label":"Copenhagen, HS, Denmark","source":"whosonfirst","latency_ms":34.615,"empty":false,"error":null}
+{"id":"ww-dk-0239","lat":56.142797,"lon":10.178555,"tier":"locality","label":"Aarhus, MJ, Denmark","source":"whosonfirst","latency_ms":14.143,"empty":false,"error":null}
+{"id":"ww-dk-0240","lat":55.391817,"lon":10.37355,"tier":"locality","label":"Odense, SD, Denmark","source":"whosonfirst","latency_ms":10.737,"empty":false,"error":null}
+{"id":"ww-se-0241","lat":59.275254,"lon":18.035164,"tier":"locality","label":"Stockholm, Sweden","source":"whosonfirst","latency_ms":31.533,"empty":false,"error":null}
+{"id":"ww-se-0242","lat":57.735628,"lon":12.014286,"tier":"locality","label":"Gothenburg, VG, Sweden","source":"whosonfirst","latency_ms":9.559,"empty":false,"error":null}
+{"id":"ww-se-0243","lat":55.59438,"lon":13.029953,"tier":"locality","label":"Malmo, SN, Sweden","source":"whosonfirst","latency_ms":23.174,"empty":false,"error":null}
+{"id":"ww-se-0244","lat":59.85131,"lon":17.632732,"tier":"locality","label":"Uppsala, Sweden","source":"whosonfirst","latency_ms":18.635,"empty":false,"error":null}
+{"id":"ww-no-0245","lat":59.974453,"lon":10.735045,"tier":"locality","label":"Oslo, Norway","source":"whosonfirst","latency_ms":33.587,"empty":false,"error":null}
+{"id":"ww-no-0246","lat":60.354965,"lon":5.302935,"tier":"locality","label":"Bergen, Norway","source":"whosonfirst","latency_ms":65.396,"empty":false,"error":null}
+{"id":"ww-no-0247","lat":63.41247,"lon":10.41322,"tier":"locality","label":"Trondheim, TR, Norway","source":"whosonfirst","latency_ms":8.594,"empty":false,"error":null}
+{"id":"ww-no-0248","lat":58.946702,"lon":5.721292,"tier":"locality","label":"Stavanger, RO, Norway","source":"whosonfirst","latency_ms":10.096,"empty":false,"error":null}
+{"id":"ww-fi-0249","lat":60.20787,"lon":24.99935,"tier":"locality","label":"Helsinki, Finland","source":"whosonfirst","latency_ms":17.858,"empty":false,"error":null}
+{"id":"ww-fi-0250","lat":60.20956,"lon":24.65104,"tier":"locality","label":"Espoo, Finland","source":"whosonfirst","latency_ms":9.71,"empty":false,"error":null}
+{"id":"ww-fi-0251","lat":61.708766,"lon":23.673573,"tier":"region","label":"Pirkanmaa, Finland","source":"whosonfirst","latency_ms":19.51,"empty":false,"error":null}
+{"id":"ww-fi-0252","lat":60.31648,"lon":24.854328,"tier":"locality","label":"Vantaa, Finland","source":"whosonfirst","latency_ms":15.869,"empty":false,"error":null}
+{"id":"ww-ie-0253","lat":53.644811,"lon":-6.740901,"tier":"county","label":"Meath, MH, Ireland","source":"whosonfirst","latency_ms":27.028,"empty":false,"error":null}
+{"id":"ww-ie-0254","lat":54.06694,"lon":-7.97389,"tier":"locality","label":"Moher, LM, Ireland","source":"whosonfirst","latency_ms":38.453,"empty":false,"error":null}
+{"id":"ww-ie-0255","lat":53.340305,"lon":-6.293676,"tier":"locality","label":"Dublin, Ireland","source":"whosonfirst","latency_ms":48.223,"empty":false,"error":null}
+{"id":"ww-ie-0256","lat":52.657093,"lon":-8.624803,"tier":"locality","label":"Limerick, Ireland","source":"whosonfirst","latency_ms":27.079,"empty":false,"error":null}
+{"id":"ww-pt-0257","lat":41.32383,"lon":-6.56636,"tier":"locality","label":"To, BA, Portugal","source":"whosonfirst","latency_ms":121.778,"empty":false,"error":null}
+{"id":"ww-pt-0258","lat":14.281498,"lon":121.098564,"tier":"street","label":"Belem, LG, Philippines","source":"openstreetmap","latency_ms":36.706,"empty":false,"error":null}
+{"id":"ww-pt-0259","lat":38.748243,"lon":-9.140093,"tier":"locality","label":"Lisbon, Portugal","source":"whosonfirst","latency_ms":33.065,"empty":false,"error":null}
+{"id":"ww-pt-0260","lat":41.550782,"lon":-8.415415,"tier":"locality","label":"Braga, Portugal","source":"whosonfirst","latency_ms":47.3,"empty":false,"error":null}
+{"id":"ww-gr-0261","lat":35.327573,"lon":23.873908,"tier":"venue","label":"Samaria National Park, CR, Greece","source":"openstreetmap","latency_ms":23.356,"empty":false,"error":null}
+{"id":"ww-gr-0262","lat":40.12054,"lon":23.81264,"tier":"locality","label":"Parthenonas, MC, Greece","source":"whosonfirst","latency_ms":10.203,"empty":false,"error":null}
+{"id":"ww-gr-0263","lat":37.988579,"lon":23.728541,"tier":"locality","label":"Athens, AT, Greece","source":"whosonfirst","latency_ms":30.247,"empty":false,"error":null}
+{"id":"ww-gr-0264","lat":38.237639,"lon":21.736168,"tier":"locality","label":"Patras, WG, Greece","source":"whosonfirst","latency_ms":40.904,"empty":false,"error":null}
+{"id":"ww-hu-0265","lat":47.516581,"lon":19.092281,"tier":"locality","label":"Budapest, Hungary","source":"whosonfirst","latency_ms":18.821,"empty":false,"error":null}
+{"id":"ww-hu-0266","lat":47.533282,"lon":21.628133,"tier":"locality","label":"Debrecen, HB, Hungary","source":"whosonfirst","latency_ms":11.416,"empty":false,"error":null}
+{"id":"ww-hu-0267","lat":46.256116,"lon":20.141016,"tier":"locality","label":"Szegedin, CS, Hungary","source":"whosonfirst","latency_ms":8.579,"empty":false,"error":null}
+{"id":"ww-hu-0268","lat":48.106487,"lon":20.796365,"tier":"locality","label":"Miskolc, BZ, Hungary","source":"whosonfirst","latency_ms":8.757,"empty":false,"error":null}
+{"id":"ww-ro-0269","lat":44.43225,"lon":26.10626,"tier":"locality","label":"Bucharest, Romania","source":"whosonfirst","latency_ms":14.759,"empty":false,"error":null}
+{"id":"ww-ro-0270","lat":47.160306,"lon":27.589244,"tier":"locality","label":"Iași, Romania","source":"whosonfirst","latency_ms":21.343,"empty":false,"error":null}
+{"id":"ww-ro-0271","lat":44.172285,"lon":28.653219,"tier":"locality","label":"Constanța, Romania","source":"whosonfirst","latency_ms":17.994,"empty":false,"error":null}
+{"id":"ww-ro-0272","lat":46.765225,"lon":23.615723,"tier":"locality","label":"Cluj-Napoca, CJ, Romania","source":"whosonfirst","latency_ms":11.168,"empty":false,"error":null}
+{"id":"ww-bg-0273","lat":42.685984,"lon":23.326714,"tier":"locality","label":"Sofia, SF, Bulgaria","source":"whosonfirst","latency_ms":29.405,"empty":false,"error":null}
+{"id":"ww-bg-0274","lat":42.144039,"lon":24.744011,"tier":"locality","label":"Plovdiv, Bulgaria","source":"whosonfirst","latency_ms":8.064,"empty":false,"error":null}
+{"id":"ww-bg-0275","lat":43.210214,"lon":27.906614,"tier":"locality","label":"Varna, Bulgaria","source":"whosonfirst","latency_ms":28.506,"empty":false,"error":null}
+{"id":"ww-bg-0276","lat":42.523568,"lon":27.45523,"tier":"locality","label":"Burgas, Bulgaria","source":"whosonfirst","latency_ms":13.331,"empty":false,"error":null}
+{"id":"ww-hr-0277","lat":45.806026,"lon":15.976218,"tier":"locality","label":"Zagreb, GZ, Croatia","source":"whosonfirst","latency_ms":18.415,"empty":false,"error":null}
+{"id":"ww-hr-0278","lat":43.514594,"lon":16.452375,"tier":"locality","label":"Split, SD, Croatia","source":"whosonfirst","latency_ms":8.736,"empty":false,"error":null}
+{"id":"ww-hr-0279","lat":45.333666,"lon":14.437921,"tier":"locality","label":"Rijeka, PG, Croatia","source":"whosonfirst","latency_ms":104.001,"empty":false,"error":null}
+{"id":"ww-hr-0280","lat":45.553981,"lon":18.697227,"tier":"locality","label":"Esseg, OB, Croatia","source":"whosonfirst","latency_ms":13.303,"empty":false,"error":null}
+{"id":"ww-sk-0281","lat":48.165064,"lon":17.145673,"tier":"locality","label":"Bratislava, Slovakia","source":"whosonfirst","latency_ms":21.898,"empty":false,"error":null}
+{"id":"ww-sk-0282","lat":48.72,"lon":21.263007,"tier":"locality","label":"Kosice, Slovakia","source":"whosonfirst","latency_ms":22.639,"empty":false,"error":null}
+{"id":"ww-sk-0283","lat":48.115554,"lon":17.111455,"tier":"neighbourhood","label":"Petržalka, Bratislava, Slovakia","source":"whosonfirst","latency_ms":9.417,"empty":false,"error":null}
+{"id":"ww-sk-0284","lat":48.116439,"lon":18.243751,"tier":"region","label":"Nitriansky kraj, Slovakia","source":"whosonfirst","latency_ms":15.147,"empty":false,"error":null}
+{"id":"ww-si-0285","lat":46.700608,"lon":15.910007,"tier":"address","label":"Apače 108, Apače, Slovenia","source":"openaddresses","latency_ms":29.624,"empty":false,"error":null}
+{"id":"ww-si-0286","lat":46.063562,"lon":14.48854,"tier":"locality","label":"Ljubljana, Slovenia","source":"whosonfirst","latency_ms":13.988,"empty":false,"error":null}
+{"id":"ww-si-0287","lat":46.544724,"lon":15.650578,"tier":"locality","label":"Maribor, Slovenia","source":"whosonfirst","latency_ms":10.385,"empty":false,"error":null}
+{"id":"ww-si-0288","lat":46.237476,"lon":15.274376,"tier":"locality","label":"Celje, Slovenia","source":"whosonfirst","latency_ms":15.656,"empty":false,"error":null}
+{"id":"ww-ua-0289","lat":50.469863,"lon":30.431971,"tier":"locality","label":"Kyiv, Ukraine","source":"whosonfirst","latency_ms":4.806,"empty":false,"error":null}
+{"id":"ww-ua-0290","lat":48.440788,"lon":35.021515,"tier":"locality","label":"Dnipro, DP, Ukraine","source":"whosonfirst","latency_ms":11.498,"empty":false,"error":null}
+{"id":"ww-ua-0291","lat":48.023,"lon":37.80224,"tier":"locality","label":"Donetsk, Ukraine","source":"whosonfirst","latency_ms":19.714,"empty":false,"error":null}
+{"id":"ww-ua-0292","lat":49.841559,"lon":24.031393,"tier":"locality","label":"Lviv, Ukraine","source":"whosonfirst","latency_ms":23.294,"empty":false,"error":null}
+{"id":"ww-rs-0293","lat":44.782449,"lon":20.46444,"tier":"locality","label":"Belgrade, BG, Serbia","source":"whosonfirst","latency_ms":14.035,"empty":false,"error":null}
+{"id":"ww-rs-0294","lat":43.31274,"lon":21.875424,"tier":"locality","label":"Niš, BG, Serbia","source":"whosonfirst","latency_ms":17.278,"empty":false,"error":null}
+{"id":"ww-rs-0295","lat":45.25167,"lon":19.83694,"tier":"locality","label":"Novi Sad, JC, Serbia","source":"whosonfirst","latency_ms":12.253,"empty":false,"error":null}
+{"id":"ww-rs-0296","lat":44.815276,"lon":20.404978,"tier":"borough","label":"Novi Beograd, Belgrade, BG, Serbia","source":"whosonfirst","latency_ms":11.939,"empty":false,"error":null}
+{"id":"ww-us-0297","lat":38.946857,"lon":-77.007834,"tier":"address","label":"26 Hawaii Avenue NE, Washington, DC, USA","source":"openaddresses","latency_ms":18.676,"empty":false,"error":null}
+{"id":"ww-us-0298","lat":44.463659,"lon":-110.836477,"tier":"venue","label":"Castle Geyser, Teton County, WY, USA","source":"openstreetmap","latency_ms":98.716,"empty":false,"error":null}
+{"id":"ww-us-0299","lat":40.68295,"lon":-73.9708,"tier":"locality","label":"New York, NY, USA","source":"whosonfirst","latency_ms":9.679,"empty":false,"error":null}
+{"id":"ww-us-0300","lat":40.652256,"lon":-73.956582,"tier":"borough","label":"Brooklyn, NY, USA","source":"whosonfirst","latency_ms":175.824,"empty":false,"error":null}
+{"id":"ww-ca-0301","lat":47.56494,"lon":-52.70931,"tier":"locality","label":"St. John's, NL, Canada","source":"whosonfirst","latency_ms":105.575,"empty":false,"error":null}
+{"id":"ww-ca-0302","lat":34.345052,"lon":-87.339191,"tier":"street","label":"Central Tower Road, Lawrence County, AL, USA","source":"openstreetmap","latency_ms":49.012,"empty":false,"error":null}
+{"id":"ww-ca-0303","lat":43.64877,"lon":-79.38171,"tier":"locality","label":"Toronto, ON, Canada","source":"whosonfirst","latency_ms":87.201,"empty":false,"error":null}
+{"id":"ww-ca-0304","lat":51.056508,"lon":-114.033822,"tier":"locality","label":"Calgary, AB, Canada","source":"whosonfirst","latency_ms":9.39,"empty":false,"error":null}
+{"id":"ww-mx-0305","lat":null,"lon":null,"tier":null,"label":null,"source":null,"latency_ms":51.437,"empty":true,"error":null}
+{"id":"ww-mx-0306","lat":19.68859,"lon":-98.86263,"tier":"locality","label":"San Juan Teotihuacán, MEX, Mexico","source":"whosonfirst","latency_ms":42.031,"empty":false,"error":null}
+{"id":"ww-mx-0307","lat":19.371422,"lon":-99.150344,"tier":"locality","label":"Mexico City, DF, Mexico","source":"whosonfirst","latency_ms":6.338,"empty":false,"error":null}
+{"id":"ww-mx-0308","lat":19.346606,"lon":-99.055438,"tier":"borough","label":"Iztapalapa, Mexico City, DF, Mexico","source":"whosonfirst","latency_ms":10.223,"empty":false,"error":null}
+{"id":"ww-gt-0309","lat":14.64072,"lon":-90.51327,"tier":"locality","label":"Guatemala City, GU, Guatemala","source":"whosonfirst","latency_ms":24.583,"empty":false,"error":null}
+{"id":"ww-gt-0310","lat":14.52694,"lon":-90.5875,"tier":"locality","label":"Villa Nueva, GU, Guatemala","source":"whosonfirst","latency_ms":119.652,"empty":false,"error":null}
+{"id":"ww-gt-0311","lat":14.63333,"lon":-90.60639,"tier":"locality","label":"Mixco, GU, Guatemala","source":"whosonfirst","latency_ms":15.783,"empty":false,"error":null}
+{"id":"ww-gt-0312","lat":15.47083,"lon":-90.37083,"tier":"locality","label":"Cobán, AV, Guatemala","source":"whosonfirst","latency_ms":30.639,"empty":false,"error":null}
+{"id":"ww-cr-0313","lat":9.916498,"lon":-84.196175,"tier":"venue","label":"Barrio España, SJ, Costa Rica","source":"openstreetmap","latency_ms":74.762,"empty":false,"error":null}
+{"id":"ww-cr-0314","lat":16.14222,"lon":-97.08806,"tier":"locality","label":"San Jose Costa Rica, OAX, Mexico","source":"whosonfirst","latency_ms":16.213,"empty":false,"error":null}
+{"id":"ww-cr-0315","lat":16.14222,"lon":-97.08806,"tier":"locality","label":"San Jose Costa Rica, OAX, Mexico","source":"whosonfirst","latency_ms":4.881,"empty":false,"error":null}
+{"id":"ww-cr-0316","lat":10.01625,"lon":-84.21163,"tier":"locality","label":"Alajuela, Costa Rica","source":"whosonfirst","latency_ms":52.066,"empty":false,"error":null}
+{"id":"ww-pa-0317","lat":8.9936,"lon":-79.51973,"tier":"locality","label":"Panama City, PM, Panama","source":"whosonfirst","latency_ms":9.402,"empty":false,"error":null}
+{"id":"ww-pa-0318","lat":9.03333,"lon":-79.5,"tier":"locality","label":"San Miguelito District, PM, Panama","source":"whosonfirst","latency_ms":162.761,"empty":false,"error":null}
+{"id":"ww-pa-0319","lat":8.46667,"lon":-80.28333,"tier":"locality","label":"Juan Díaz, CC, Panama","source":"whosonfirst","latency_ms":34.624,"empty":false,"error":null}
+{"id":"ww-pa-0320","lat":8.42729,"lon":-82.43085,"tier":"localadmin","label":"David, CH, Panama","source":"whosonfirst","latency_ms":55.54,"empty":false,"error":null}
+{"id":"ww-cu-0321","lat":23.13657,"lon":-82.388657,"tier":"locality","label":"Havana, CH, Cuba","source":"whosonfirst","latency_ms":75.969,"empty":false,"error":null}
+{"id":"ww-cu-0322","lat":20.02472,"lon":-75.82194,"tier":"locality","label":"Santiago de Cuba, Cuba","source":"whosonfirst","latency_ms":15.643,"empty":false,"error":null}
+{"id":"ww-cu-0323","lat":21.38083,"lon":-77.91694,"tier":"locality","label":"Camagüey, Cuba","source":"whosonfirst","latency_ms":18.358,"empty":false,"error":null}
+{"id":"ww-cu-0324","lat":20.88722,"lon":-76.26306,"tier":"locality","label":"Holguín, Cuba","source":"whosonfirst","latency_ms":16.032,"empty":false,"error":null}
+{"id":"ww-do-0325","lat":18.471621,"lon":-69.89213,"tier":"locality","label":"Santo Domingo, NC, Dominican Republic","source":"whosonfirst","latency_ms":659.617,"empty":false,"error":null}
+{"id":"ww-do-0326","lat":19.452804,"lon":-70.697686,"tier":"locality","label":"Santiago, Dominican Republic","source":"whosonfirst","latency_ms":15.372,"empty":false,"error":null}
+{"id":"ww-do-0327","lat":18.471621,"lon":-69.89213,"tier":"locality","label":"Santo Domingo, NC, Dominican Republic","source":"whosonfirst","latency_ms":12.97,"empty":false,"error":null}
+{"id":"ww-do-0328","lat":18.48847,"lon":-69.85707,"tier":"locality","label":"Santo Domingo Este, SD, Dominican Republic","source":"whosonfirst","latency_ms":10.215,"empty":false,"error":null}
+{"id":"ww-jm-0329","lat":17.975224,"lon":-76.787568,"tier":"region","label":"Kingston St. John, Jamaica","source":"whosonfirst","latency_ms":112.937,"empty":false,"error":null}
+{"id":"ww-jm-0330","lat":17.99107,"lon":-76.95742,"tier":"locality","label":"Spanish Town, SC, Jamaica","source":"whosonfirst","latency_ms":12.918,"empty":false,"error":null}
+{"id":"ww-jm-0331","lat":17.97024,"lon":-76.86722,"tier":"locality","label":"Portmore, SC, Jamaica","source":"whosonfirst","latency_ms":10.863,"empty":false,"error":null}
+{"id":"ww-jm-0332","lat":18.47116,"lon":-77.91883,"tier":"locality","label":"Montego Bay, SJ, Jamaica","source":"whosonfirst","latency_ms":10.198,"empty":false,"error":null}
+{"id":"ww-tt-0333","lat":10.651997,"lon":-61.517031,"tier":"locality","label":"Port of Spain, Trinidad and Tobago","source":"whosonfirst","latency_ms":14.865,"empty":false,"error":null}
+{"id":"ww-tt-0334","lat":10.51667,"lon":-61.41667,"tier":"locality","label":"Chaguanas, Trinidad and Tobago","source":"whosonfirst","latency_ms":12.473,"empty":false,"error":null}
+{"id":"ww-tt-0335","lat":10.283,"lon":-61.44605,"tier":"locality","label":"Mon Repos, SF, Trinidad and Tobago","source":"whosonfirst","latency_ms":24.531,"empty":false,"error":null}
+{"id":"ww-tt-0336","lat":10.2801,"lon":-61.449424,"tier":"region","label":"San Fernando, Trinidad and Tobago","source":"whosonfirst","latency_ms":466.35,"empty":false,"error":null}
+{"id":"ww-hn-0337","lat":14.0818,"lon":-87.20681,"tier":"locality","label":"Tegucigalpa, FM, Honduras","source":"whosonfirst","latency_ms":42.6,"empty":false,"error":null}
+{"id":"ww-hn-0338","lat":15.50417,"lon":-88.025,"tier":"locality","label":"San Pedro Sula, CR, Honduras","source":"whosonfirst","latency_ms":14.658,"empty":false,"error":null}
+{"id":"ww-hn-0339","lat":14.03333,"lon":-86.58333,"tier":"locality","label":"Danlí, EP, Honduras","source":"whosonfirst","latency_ms":19.346,"empty":false,"error":null}
+{"id":"ww-hn-0340","lat":15.75971,"lon":-86.78221,"tier":"locality","label":"La Ceiba, AT, Honduras","source":"whosonfirst","latency_ms":598.098,"empty":false,"error":null}
+{"id":"ww-sv-0341","lat":13.698156,"lon":-89.191355,"tier":"locality","label":"San Salvador, El Salvador","source":"whosonfirst","latency_ms":296.052,"empty":false,"error":null}
+{"id":"ww-sv-0342","lat":13.73472,"lon":-89.15139,"tier":"locality","label":"Soyapango, SS, El Salvador","source":"whosonfirst","latency_ms":11.695,"empty":false,"error":null}
+{"id":"ww-sv-0343","lat":13.48333,"lon":-88.18333,"tier":"locality","label":"San Miguel, El Salvador","source":"whosonfirst","latency_ms":1373.803,"empty":false,"error":null}
+{"id":"ww-sv-0344","lat":13.99417,"lon":-89.55972,"tier":"locality","label":"Santa Ana, El Salvador","source":"whosonfirst","latency_ms":365.867,"empty":false,"error":null}
+{"id":"ww-ni-0345","lat":12.88687,"lon":-86.53903,"tier":"locality","label":"El Sauce, LE, Nicaragua","source":"whosonfirst","latency_ms":38.715,"empty":false,"error":null}
+{"id":"ww-ni-0346","lat":12.13282,"lon":-86.2504,"tier":"locality","label":"Managua, Nicaragua","source":"whosonfirst","latency_ms":42.08,"empty":false,"error":null}
+{"id":"ww-ni-0347","lat":12.43787,"lon":-86.87804,"tier":"locality","label":"León, Nicaragua","source":"whosonfirst","latency_ms":69.847,"empty":false,"error":null}
+{"id":"ww-ni-0348","lat":11.976104,"lon":-86.099853,"tier":"locality","label":"Masaya, Nicaragua","source":"whosonfirst","latency_ms":18.881,"empty":false,"error":null}
+{"id":"ww-bs-0349","lat":25.05823,"lon":-77.34306,"tier":"locality","label":"Nassau, NW, The Bahamas","source":"whosonfirst","latency_ms":23.427,"empty":false,"error":null}
+{"id":"ww-bs-0350","lat":26.53333,"lon":-78.66667,"tier":"locality","label":"Lucaya, WB, The Bahamas","source":"whosonfirst","latency_ms":11.693,"empty":false,"error":null}
+{"id":"ww-bs-0351","lat":26.530786,"lon":-78.630123,"tier":"region","label":"City of Freeport, The Bahamas","source":"whosonfirst","latency_ms":20.116,"empty":false,"error":null}
+{"id":"ww-bs-0352","lat":25.05,"lon":-77.41667,"tier":"locality","label":"Killarney, The Bahamas","source":"whosonfirst","latency_ms":33.221,"empty":false,"error":null}
+{"id":"ww-br-0353","lat":-15.803598,"lon":-47.903099,"tier":"locality","label":"Brasilia, DF, Brazil","source":"whosonfirst","latency_ms":343.977,"empty":false,"error":null}
+{"id":"ww-br-0354","lat":-22.976478,"lon":-43.187679,"tier":"neighbourhood","label":"Copacabana, Rio de Janeiro, Brazil","source":"whosonfirst","latency_ms":40.77,"empty":false,"error":null}
+{"id":"ww-br-0355","lat":-23.570533,"lon":-46.663713,"tier":"locality","label":"São Paulo, Brazil","source":"whosonfirst","latency_ms":92.48,"empty":false,"error":null}
+{"id":"ww-br-0356","lat":-19.914319,"lon":-43.959502,"tier":"locality","label":"Belo Horizonte, MG, Brazil","source":"whosonfirst","latency_ms":138.357,"empty":false,"error":null}
+{"id":"ww-ar-0357","lat":-37.32134,"lon":-57.033494,"tier":"street","label":"Quebrada de Humahuaca, BA, Argentina","source":"openstreetmap","latency_ms":11.7,"empty":false,"error":null}
+{"id":"ww-ar-0358","lat":-40.83044,"lon":-71.62605,"tier":"venue","label":"Los Arrayanes National Park, NQ, Argentina","source":"geonames","latency_ms":23.389,"empty":false,"error":null}
+{"id":"ww-ar-0359","lat":-34.607357,"lon":-58.454595,"tier":"locality","label":"Buenos Aires, CF, Argentina","source":"whosonfirst","latency_ms":849.129,"empty":false,"error":null}
+{"id":"ww-ar-0360","lat":-32.942284,"lon":-60.661453,"tier":"locality","label":"Rosario, SF, Argentina","source":"whosonfirst","latency_ms":363.073,"empty":false,"error":null}
+{"id":"ww-co-0361","lat":4.655669,"lon":-74.055228,"tier":"address","label":"Ak 7 72 41, Bogotá, DC, Colombia","source":"openaddresses","latency_ms":130.034,"empty":false,"error":null}
+{"id":"ww-co-0362","lat":4.635456,"lon":-74.08768,"tier":"locality","label":"Bogotá, DC, Colombia","source":"whosonfirst","latency_ms":6.519,"empty":false,"error":null}
+{"id":"ww-co-0363","lat":4.635456,"lon":-74.08768,"tier":"locality","label":"Bogotá, DC, Colombia","source":"whosonfirst","latency_ms":6.564,"empty":false,"error":null}
+{"id":"ww-co-0364","lat":6.276949,"lon":-75.576955,"tier":"locality","label":"Medellín, AN, Colombia","source":"whosonfirst","latency_ms":44.435,"empty":false,"error":null}
+{"id":"ww-cl-0365","lat":-33.428532,"lon":-70.630133,"tier":"locality","label":"Santiago, RM, Chile","source":"whosonfirst","latency_ms":13.496,"empty":false,"error":null}
+{"id":"ww-cl-0366","lat":-27.11667,"lon":-109.36667,"tier":"locality","label":"Easter Island, Chile","source":"whosonfirst","latency_ms":9.578,"empty":false,"error":null}
+{"id":"ww-cl-0367","lat":-33.428532,"lon":-70.630133,"tier":"locality","label":"Santiago, RM, Chile","source":"whosonfirst","latency_ms":498.73,"empty":false,"error":null}
+{"id":"ww-cl-0368","lat":-33.513359,"lon":-70.761596,"tier":"locality","label":"Maipú, RM, Chile","source":"whosonfirst","latency_ms":18.526,"empty":false,"error":null}
+{"id":"ww-pe-0369","lat":-16.40041,"lon":-71.533903,"tier":"venue","label":"Machu Picchu, Arequipa, Peru","source":"openstreetmap","latency_ms":27.147,"empty":false,"error":null}
+{"id":"ww-pe-0370","lat":-12.049141,"lon":-77.021217,"tier":"locality","label":"Lima, Peru","source":"whosonfirst","latency_ms":162.655,"empty":false,"error":null}
+{"id":"ww-pe-0371","lat":-12.05658,"lon":-77.11814,"tier":"locality","label":"Callao, Peru","source":"whosonfirst","latency_ms":39.158,"empty":false,"error":null}
+{"id":"ww-pe-0372","lat":-16.405748,"lon":-71.540056,"tier":"locality","label":"Arequipa, Peru","source":"whosonfirst","latency_ms":28.364,"empty":false,"error":null}
+{"id":"ww-ve-0373","lat":10.133,"lon":-64.692001,"tier":"locality","label":"Barcelona, AN, Venezuela","source":"whosonfirst","latency_ms":28.154,"empty":false,"error":null}
+{"id":"ww-ve-0374","lat":34.76479,"lon":-83.474996,"tier":"street","label":"Angel Falls, Rabun County, GA, USA","source":"openstreetmap","latency_ms":30.542,"empty":false,"error":null}
+{"id":"ww-ve-0375","lat":10.505146,"lon":-66.917878,"tier":"locality","label":"Caracas, DF, Venezuela","source":"whosonfirst","latency_ms":42.335,"empty":false,"error":null}
+{"id":"ww-ve-0376","lat":10.231927,"lon":-67.981967,"tier":"locality","label":"Valencia, CA, Venezuela","source":"whosonfirst","latency_ms":19.189,"empty":false,"error":null}
+{"id":"ww-ec-0377","lat":22.23157,"lon":114.018829,"tier":"region","label":"Islands, Hong Kong S.A.R.","source":"whosonfirst","latency_ms":45.613,"empty":false,"error":null}
+{"id":"ww-ec-0378","lat":-0.22985,"lon":-78.52495,"tier":"localadmin","label":"Quito, PC, Ecuador","source":"whosonfirst","latency_ms":28.229,"empty":false,"error":null}
+{"id":"ww-ec-0379","lat":-2.189354,"lon":-79.889587,"tier":"locality","label":"Guayaquil, GY, Ecuador","source":"whosonfirst","latency_ms":32.518,"empty":false,"error":null}
+{"id":"ww-ec-0380","lat":-2.90054,"lon":-79.00453,"tier":"locality","label":"Cuenca, AZ, Ecuador","source":"whosonfirst","latency_ms":30.272,"empty":false,"error":null}
+{"id":"ww-bo-0381","lat":-20.31537,"lon":-66.980038,"tier":"street","label":"Ruta Salar de Uyuni-Colchani-Salar, PO, Bolivia","source":"openstreetmap","latency_ms":16.087,"empty":false,"error":null}
+{"id":"ww-bo-0382","lat":-17.783777,"lon":-63.180481,"tier":"locality","label":"Santa Cruz de la Sierra, SC, Bolivia","source":"whosonfirst","latency_ms":37.459,"empty":false,"error":null}
+{"id":"ww-bo-0383","lat":-17.3895,"lon":-66.1568,"tier":"locality","label":"Cochabamba, Bolivia","source":"whosonfirst","latency_ms":44.58,"empty":false,"error":null}
+{"id":"ww-bo-0384","lat":-20.257594,"lon":-64.313771,"tier":"region","label":"Chuquisaca, Bolivia","source":"whosonfirst","latency_ms":59.623,"empty":false,"error":null}
+{"id":"ww-py-0385","lat":-25.30066,"lon":-57.63591,"tier":"locality","label":"Asunción, Paraguay","source":"whosonfirst","latency_ms":90.817,"empty":false,"error":null}
+{"id":"ww-py-0386","lat":-25.30066,"lon":-57.63591,"tier":"locality","label":"Asunción, Paraguay","source":"whosonfirst","latency_ms":38.929,"empty":false,"error":null}
+{"id":"ww-py-0387","lat":-25.50972,"lon":-54.61111,"tier":"locality","label":"Ciudad del Este, AA, Paraguay","source":"whosonfirst","latency_ms":16.087,"empty":false,"error":null}
+{"id":"ww-py-0388","lat":-25.33968,"lon":-57.50879,"tier":"locality","label":"San Lorenzo, CE, Paraguay","source":"whosonfirst","latency_ms":634.805,"empty":false,"error":null}
+{"id":"ww-uy-0389","lat":-34.83346,"lon":-56.16735,"tier":"locality","label":"Montevideo, Uruguay","source":"whosonfirst","latency_ms":61.368,"empty":false,"error":null}
+{"id":"ww-uy-0390","lat":-31.38333,"lon":-57.96667,"tier":"locality","label":"Salto, Uruguay","source":"whosonfirst","latency_ms":105.468,"empty":false,"error":null}
+{"id":"ww-uy-0391","lat":-34.9,"lon":-54.95,"tier":"locality","label":"Maldonado, Uruguay","source":"whosonfirst","latency_ms":35.194,"empty":false,"error":null}
+{"id":"ww-uy-0392","lat":-30.90534,"lon":-55.55076,"tier":"locality","label":"Rivera, Uruguay","source":"whosonfirst","latency_ms":45.281,"empty":false,"error":null}
+{"id":"ww-gy-0393","lat":6.80448,"lon":-58.15527,"tier":"locality","label":"Georgetown, ES, Guyana","source":"whosonfirst","latency_ms":130.031,"empty":false,"error":null}
+{"id":"ww-gy-0394","lat":6.00809,"lon":-58.30714,"tier":"locality","label":"Linden, UT, Guyana","source":"whosonfirst","latency_ms":136.84,"empty":false,"error":null}
+{"id":"ww-gy-0395","lat":5.128714,"lon":-58.938396,"tier":"country","label":"Guyana","source":"whosonfirst","latency_ms":10.11,"empty":false,"error":null}
+{"id":"ww-gy-0396","lat":7.270421,"lon":-58.500057,"tier":"locality","label":"Anna Regina, CU, Guyana","source":"whosonfirst","latency_ms":15.8,"empty":false,"error":null}
+{"id":"ww-sr-0397","lat":5.822445,"lon":-55.172672,"tier":"locality","label":"Paramaribo, Suriname","source":"whosonfirst","latency_ms":12.944,"empty":false,"error":null}
+{"id":"ww-sr-0398","lat":5.7,"lon":-55.23333,"tier":"locality","label":"Lelydorp, WA, Suriname","source":"whosonfirst","latency_ms":10.779,"empty":false,"error":null}
+{"id":"ww-sr-0399","lat":5.040376,"lon":-55.020011,"tier":"locality","label":"Brokopondo, Suriname","source":"whosonfirst","latency_ms":12.098,"empty":false,"error":null}
+{"id":"ww-sr-0400","lat":5.611434,"lon":-56.885684,"tier":"region","label":"Nickerie, Suriname","source":"whosonfirst","latency_ms":12.401,"empty":false,"error":null}
+{"id":"ww-au-0401","lat":-33.868633,"lon":151.209421,"tier":"locality","label":"Sydney, NSW, Australia","source":"whosonfirst","latency_ms":33.448,"empty":false,"error":null}
+{"id":"ww-au-0402","lat":-23.992438,"lon":134.050443,"tier":"country","label":"Australia","source":"whosonfirst","latency_ms":52.524,"empty":false,"error":null}
+{"id":"ww-au-0403","lat":-37.825071,"lon":144.978682,"tier":"locality","label":"Melbourne, VIC, Australia","source":"whosonfirst","latency_ms":32.433,"empty":false,"error":null}
+{"id":"ww-au-0404","lat":-27.469309,"lon":153.026164,"tier":"locality","label":"Brisbane, QLD, Australia","source":"whosonfirst","latency_ms":21.638,"empty":false,"error":null}
+{"id":"ww-nz-0405","lat":-41.281385,"lon":175.32902,"tier":"region","label":"Wellington Region, New Zealand","source":"whosonfirst","latency_ms":35.519,"empty":false,"error":null}
+{"id":"ww-nz-0406","lat":-38.28333,"lon":176.38333,"tier":"locality","label":"Waimangu, BP, New Zealand","source":"whosonfirst","latency_ms":18.843,"empty":false,"error":null}
+{"id":"ww-nz-0407","lat":-36.849193,"lon":174.764111,"tier":"locality","label":"Auckland, AU, New Zealand","source":"whosonfirst","latency_ms":8.298,"empty":false,"error":null}
+{"id":"ww-nz-0408","lat":-36.99282,"lon":174.87986,"tier":"locality","label":"Manukau, AU, New Zealand","source":"whosonfirst","latency_ms":11.793,"empty":false,"error":null}
+{"id":"ww-pg-0409","lat":38.681627,"lon":-96.541687,"tier":"street","label":"Lake Road, 2, KS, USA","source":"openstreetmap","latency_ms":352.034,"empty":false,"error":null}
+{"id":"ww-pg-0410","lat":-9.434881,"lon":147.208705,"tier":"region","label":"National Capital, Papua New Guinea","source":"whosonfirst","latency_ms":16.808,"empty":false,"error":null}
+{"id":"ww-pg-0411","lat":-6.72098,"lon":146.99429,"tier":"locality","label":"Lae, MR, Papua New Guinea","source":"whosonfirst","latency_ms":28.534,"empty":false,"error":null}
+{"id":"ww-pg-0412","lat":-6.21319,"lon":155.53674,"tier":"locality","label":"Arawa, NS, Papua New Guinea","source":"whosonfirst","latency_ms":20.528,"empty":false,"error":null}
+{"id":"ww-fj-0413","lat":-18.138099,"lon":178.427957,"tier":"locality","label":"Suva, Fiji","source":"whosonfirst","latency_ms":20.333,"empty":false,"error":null}
+{"id":"ww-fj-0414","lat":-17.5683,"lon":178.47213,"tier":"locality","label":"Nasinu, CE, Fiji","source":"whosonfirst","latency_ms":23.217,"empty":false,"error":null}
+{"id":"ww-fj-0415","lat":-17.61667,"lon":177.46667,"tier":"locality","label":"Lautoka, WE, Fiji","source":"whosonfirst","latency_ms":10.91,"empty":false,"error":null}
+{"id":"ww-fj-0416","lat":-17.8,"lon":177.41667,"tier":"locality","label":"Nadi, WE, Fiji","source":"whosonfirst","latency_ms":53.719,"empty":false,"error":null}
+{"id":"ww-ws-0417","lat":-13.83333,"lon":-171.76666,"tier":"locality","label":"Apia, TU, Samoa","source":"whosonfirst","latency_ms":26.757,"empty":false,"error":null}
+{"id":"ww-ws-0418","lat":-13.75859,"lon":-172.29858,"tier":"locality","label":"Palauli, Samoa","source":"whosonfirst","latency_ms":15.898,"empty":false,"error":null}
+{"id":"ww-ws-0419","lat":-13.82933,"lon":-171.80604,"tier":"locality","label":"Vaitele, GE, Samoa","source":"whosonfirst","latency_ms":11.769,"empty":false,"error":null}
+{"id":"ww-ws-0420","lat":-13.51963,"lon":-172.63784,"tier":"locality","label":"Asau","source":"whosonfirst","latency_ms":42.137,"empty":false,"error":null}
+{"id":"ww-to-0421","lat":-21.138512,"lon":-175.220564,"tier":"locality","label":"Nuku'alofa, TT, Tonga","source":"whosonfirst","latency_ms":13.019,"empty":false,"error":null}
+{"id":"ww-to-0422","lat":-21.138512,"lon":-175.220564,"tier":"locality","label":"Nuku'alofa, TT, Tonga","source":"whosonfirst","latency_ms":30.899,"empty":false,"error":null}
+{"id":"ww-vu-0423","lat":-17.73381,"lon":168.32188,"tier":"locality","label":"Port-Vila, SE, Vanuatu","source":"whosonfirst","latency_ms":12.891,"empty":false,"error":null}
+{"id":"ww-vu-0424","lat":-17.73381,"lon":168.32188,"tier":"locality","label":"Port-Vila, SE, Vanuatu","source":"whosonfirst","latency_ms":7.102,"empty":false,"error":null}
+{"id":"ww-vu-0425","lat":-15.512556,"lon":167.176607,"tier":"locality","label":"Luganville, SN, Vanuatu","source":"whosonfirst","latency_ms":10.602,"empty":false,"error":null}
+{"id":"ww-sb-0426","lat":-9.614923,"lon":160.180632,"tier":"region","label":"Guadalcanal, Solomon Islands","source":"whosonfirst","latency_ms":12.766,"empty":false,"error":null}
+{"id":"ww-sb-0427","lat":-9.43333,"lon":159.95,"tier":"locality","label":"Honiara, Solomon Islands","source":"whosonfirst","latency_ms":10.661,"empty":false,"error":null}
+{"id":"ww-sb-0428","lat":-9.45238,"lon":159.82692,"tier":"county","label":"Tandai, GU, Solomon Islands","source":"geonames","latency_ms":22.621,"empty":false,"error":null}
+{"id":"ww-sb-0429","lat":-9.69523,"lon":159.71734,"tier":"locality","label":"Malango, Solomon Islands","source":"whosonfirst","latency_ms":17.978,"empty":false,"error":null}

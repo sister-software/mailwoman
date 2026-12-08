@@ -1,0 +1,90 @@
+{"id":"abstain-001","lat":24.807151,"lon":89.383401,"tier":"venue","label":"Atikul coffee shop, Coffee shop, RS, Bangladesh","source":"openstreetmap","latency_ms":42.151,"empty":false,"error":null}
+{"id":"abstain-002","lat":10.47633,"lon":13.09611,"tier":"locality","label":"Pizza, BO, Nigeria","source":"whosonfirst","latency_ms":10.14,"empty":false,"error":null}
+{"id":"abstain-003","lat":5.13278,"lon":-74.15977,"tier":"locality","label":"Pacho, CU, Colombia","source":"whosonfirst","latency_ms":54.282,"empty":false,"error":null}
+{"id":"abstain-004","lat":0.313888,"lon":32.578115,"tier":"venue","label":"Pharm Pharmacy, Kampala, Uganda","source":"openstreetmap","latency_ms":41.504,"empty":false,"error":null}
+{"id":"abstain-005","lat":1.40049,"lon":-74.80662,"tier":"locality","label":"Hotel, CQ, Colombia","source":"whosonfirst","latency_ms":20.014,"empty":false,"error":null}
+{"id":"abstain-006","lat":25.749603,"lon":89.230717,"tier":"venue","label":"Laugfs Gas Station, Gas station, RP, Bangladesh","source":"openstreetmap","latency_ms":51.35,"empty":false,"error":null}
+{"id":"abstain-007","lat":-37.065985,"lon":-12.31255,"tier":"venue","label":"Supermarket","source":"openstreetmap","latency_ms":27.38,"empty":false,"error":null}
+{"id":"abstain-008","lat":38.750377,"lon":-90.363144,"tier":"locality","label":"Airport, MO, USA","source":"whosonfirst","latency_ms":7.79,"empty":false,"error":null}
+{"id":"abstain-009","lat":38.777174,"lon":-90.482031,"tier":"venue","label":"Train Station, St. Charles, MO, USA","source":"openstreetmap","latency_ms":44.92,"empty":false,"error":null}
+{"id":"abstain-010","lat":40.28979,"lon":-80.00977,"tier":"locality","label":"Library, PA, USA","source":"whosonfirst","latency_ms":12.578,"empty":false,"error":null}
+{"id":"abstain-011","lat":47.045201,"lon":8.306916,"tier":"venue","label":"Bakery Bakery, Lucerne, Switzerland","source":"openstreetmap","latency_ms":28.025,"empty":false,"error":null}
+{"id":"abstain-012","lat":19.201373,"lon":75.644555,"tier":"locality","label":"Sushi, MH, India","source":"whosonfirst","latency_ms":17.817,"empty":false,"error":null}
+{"id":"abstain-013","lat":40.221558,"lon":44.58198,"tier":"venue","label":"Luxury Hotel, Yerevan, ER, Armenia","source":"openstreetmap","latency_ms":34.056,"empty":false,"error":null}
+{"id":"abstain-014","lat":43.647412,"lon":-70.240588,"tier":"venue","label":"Second Rodeo Coffee Shop, South Portland, ME, USA","source":"openstreetmap","latency_ms":31.816,"empty":false,"error":null}
+{"id":"abstain-015","lat":9.344001,"lon":12.212926,"tier":"venue","label":"Grocery Store, AD, Nigeria","source":"openstreetmap","latency_ms":32.612,"empty":false,"error":null}
+{"id":"abstain-016","lat":13.7259,"lon":100.53928,"tier":"venue","label":"SDC1st Dentist, Bang Rak, BM, Thailand","source":"geonames","latency_ms":22.04,"empty":false,"error":null}
+{"id":"abstain-017","lat":50.930256,"lon":13.063768,"tier":"venue","label":"ATM Reparaturzentrum, Frankenberg, SN, Germany","source":"openstreetmap","latency_ms":22.382,"empty":false,"error":null}
+{"id":"abstain-018","lat":51.38797,"lon":0.543903,"tier":"venue","label":"Gillingham Post Office, Chatham, England, United Kingdom","source":"openstreetmap","latency_ms":41.056,"empty":false,"error":null}
+{"id":"abstain-019","lat":44.664858,"lon":-90.203772,"tier":"venue","label":"East Parking Lot, Marshfield, WI, USA","source":"openstreetmap","latency_ms":35.229,"empty":false,"error":null}
+{"id":"abstain-020","lat":-33.813494,"lon":150.958345,"tier":"street","label":"car wash, Greystanes, NSW, Australia","source":"openstreetmap","latency_ms":39.827,"empty":false,"error":null}
+{"id":"abstain-021","lat":47.646989,"lon":-90.676685,"tier":"venue","label":"Laundromat, Lutsen, MN, USA","source":"openstreetmap","latency_ms":23.725,"empty":false,"error":null}
+{"id":"abstain-022","lat":25.761621,"lon":88.726835,"tier":"venue","label":"JELLY HARDWARE STORE, Hardware store, RP, Bangladesh","source":"openstreetmap","latency_ms":33.854,"empty":false,"error":null}
+{"id":"abstain-023","lat":-40.226306,"lon":175.565515,"tier":"venue","label":"Bookshop, Feilding, MW, New Zealand","source":"openstreetmap","latency_ms":29.988,"empty":false,"error":null}
+{"id":"abstain-024","lat":27.917558,"lon":-110.907123,"tier":"locality","label":"Guaymas, SON, Mexico","source":"whosonfirst","latency_ms":7.974,"empty":false,"error":null}
+{"id":"abstain-025","lat":44.048231,"lon":-123.14184,"tier":"venue","label":"Urgent Care, Eugene, OR, USA","source":"openstreetmap","latency_ms":26.165,"empty":false,"error":null}
+{"id":"abstain-026","lat":49.541002,"lon":17.04295,"tier":"venue","label":"Veterinarian, OK, Czechia","source":"openstreetmap","latency_ms":17.602,"empty":false,"error":null}
+{"id":"abstain-027","lat":50.566201,"lon":3.781889,"tier":"venue","label":"Ladeuze Boulangerie, HT, Belgium","source":"openstreetmap","latency_ms":19.034,"empty":false,"error":null}
+{"id":"abstain-028","lat":51.905613,"lon":11.771837,"tier":"venue","label":"Calbe, Apotheke, Kalbe, ST, Germany","source":"openstreetmap","latency_ms":23.327,"empty":false,"error":null}
+{"id":"abstain-029","lat":-28.325216,"lon":-49.176996,"tier":"venue","label":"Supermercado Terra, São Ludgero, SC, Brazil","source":"openstreetmap","latency_ms":24.501,"empty":false,"error":null}
+{"id":"abstain-030","lat":49.176288,"lon":-2.08615,"tier":"venue","label":"Restaurant parking, Jersey","source":"openstreetmap","latency_ms":24.574,"empty":false,"error":null}
+{"id":"abstain-031","lat":51.03838,"lon":-114.08118,"tier":"venue","label":"EXIT, Calgary, AB, Canada","source":"openstreetmap","latency_ms":23.674,"empty":false,"error":null}
+{"id":"abstain-032","lat":53.789004,"lon":-2.264009,"tier":"street","label":"Subway, Burnley, England, United Kingdom","source":"openstreetmap","latency_ms":32.449,"empty":false,"error":null}
+{"id":"abstain-033","lat":14.307096,"lon":120.952784,"tier":"street","label":"Highway Exit, CV, Philippines","source":"openstreetmap","latency_ms":22.586,"empty":false,"error":null}
+{"id":"abstain-034","lat":43.128974,"lon":5.989479,"tier":"street","label":"Sortie, La Valette-du-Var, France","source":"openstreetmap","latency_ms":31.82,"empty":false,"error":null}
+{"id":"abstain-035","lat":54.181465,"lon":7.885607,"tier":"venue","label":"Ausgang Luftschutzbunker, Helgoland, SH, Germany","source":"openstreetmap","latency_ms":20.356,"empty":false,"error":null}
+{"id":"abstain-036","lat":35.95315,"lon":139.80264,"tier":"locality","label":"Deguchi, Kasukabe, Saitama Prefecture, Japan","source":"whosonfirst","latency_ms":34.408,"empty":false,"error":null}
+{"id":"abstain-037","lat":47.805033,"lon":13.032232,"tier":"street","label":"Ausfahrt Parkplatz, Salzburg, Austria","source":"openstreetmap","latency_ms":24.118,"empty":false,"error":null}
+{"id":"abstain-038","lat":-47.0731,"lon":168.22078,"tier":"locality","label":"Entrance, SO, New Zealand","source":"whosonfirst","latency_ms":10.135,"empty":false,"error":null}
+{"id":"abstain-039","lat":61.572063,"lon":-149.521334,"tier":"street","label":"Main Entrance, Wasilla, AK, USA","source":"openstreetmap","latency_ms":37.633,"empty":false,"error":null}
+{"id":"abstain-040","lat":47.711073,"lon":-122.328145,"tier":"macrohood","label":"Northgate, Seattle, WA, USA","source":"whosonfirst","latency_ms":25.222,"empty":false,"error":null}
+{"id":"abstain-041","lat":-37.609235,"lon":143.875904,"tier":"address","label":"4 Platform Close, Mount Clear, VIC, Australia","source":"openaddresses","latency_ms":188.78,"empty":false,"error":null}
+{"id":"abstain-042","lat":5.669162,"lon":-0.333376,"tier":"county","label":"Ga, AA, Ghana","source":"whosonfirst","latency_ms":37.939,"empty":false,"error":null}
+{"id":"abstain-043","lat":1.35538,"lon":103.988358,"tier":"venue","label":"Changi Airport Terminal 2, Changi Airport, Singapore","source":"openstreetmap","latency_ms":163.591,"empty":false,"error":null}
+{"id":"abstain-044","lat":34.200304,"lon":-82.166127,"tier":"venue","label":"Loading Dock, Greenwood, SC, USA","source":"openstreetmap","latency_ms":30.442,"empty":false,"error":null}
+{"id":"abstain-045","lat":42.687925,"lon":-80.352476,"tier":"street","label":"Service Entrance, Norfolk, ON, Canada","source":"openstreetmap","latency_ms":19.638,"empty":false,"error":null}
+{"id":"abstain-046","lat":9.823222,"lon":77.02578,"tier":"street","label":"EMERGENCY EXIT, Kalverymount, KL, India","source":"openstreetmap","latency_ms":30.75,"empty":false,"error":null}
+{"id":"abstain-047","lat":25.778575,"lon":-80.187865,"tier":"venue","label":"Parking Garage, Miami, FL, USA","source":"openstreetmap","latency_ms":26.086,"empty":false,"error":null}
+{"id":"abstain-048","lat":-0.965598,"lon":116.720083,"tier":"venue","label":"Halte Rest Area IKN, KM, Indonesia","source":"openstreetmap","latency_ms":32.87,"empty":false,"error":null}
+{"id":"abstain-049","lat":55.913265,"lon":-4.474486,"tier":"street","label":"Toll Plaza Interchange, Scotland, United Kingdom","source":"openstreetmap","latency_ms":52.818,"empty":false,"error":null}
+{"id":"abstain-050","lat":17.401836,"lon":81.80107,"tier":"venue","label":"Sitapalli Bus Stop \\ Sitapalli Bus Stop, AP, India","source":"openstreetmap","latency_ms":35.041,"empty":false,"error":null}
+{"id":"abstain-051","lat":39.565061,"lon":-86.093835,"tier":"address","label":"400 Tracy Suite 4, New Whiteland, IN, USA","source":"openaddresses","latency_ms":36.715,"empty":false,"error":null}
+{"id":"abstain-052","lat":37.058902,"lon":-94.533569,"tier":"address","label":"2902 #12B Mcclelland Blvd Apt# 12b, Joplin, MO, USA","source":"openaddresses","latency_ms":30.349,"empty":false,"error":null}
+{"id":"abstain-053","lat":53.601148,"lon":-3.032225,"tier":"address","label":"7 Unit Road, Southport, England, United Kingdom","source":"openstreetmap","latency_ms":238.85,"empty":false,"error":null}
+{"id":"abstain-054","lat":51.859025,"lon":6.105654,"tier":"address","label":"Floor Popveld 3, Tolkamer, GE, Netherlands","source":"openaddresses","latency_ms":186.226,"empty":false,"error":null}
+{"id":"abstain-055","lat":14.60622,"lon":120.9886,"tier":"address","label":"Room 204-205 G. Tolentino Street, Manila, Philippines","source":"openstreetmap","latency_ms":34.296,"empty":false,"error":null}
+{"id":"abstain-056","lat":37.803038,"lon":-93.98873,"tier":"locality","label":"Box, MO, USA","source":"whosonfirst","latency_ms":318.267,"empty":false,"error":null}
+{"id":"abstain-057","lat":37.803038,"lon":-93.98873,"tier":"locality","label":"Box, MO, USA","source":"whosonfirst","latency_ms":13.434,"empty":false,"error":null}
+{"id":"abstain-058","lat":37.803038,"lon":-93.98873,"tier":"locality","label":"Box, MO, USA","source":"whosonfirst","latency_ms":12.382,"empty":false,"error":null}
+{"id":"abstain-059","lat":33.501945,"lon":-112.172021,"tier":"venue","label":"GB Family Care Administration & Billing Department, Phoenix, AZ, USA","source":"openstreetmap","latency_ms":17.377,"empty":false,"error":null}
+{"id":"abstain-060","lat":-2.20499,"lon":-78.848891,"tier":"street","label":"C. O, CB, Ecuador","source":"openstreetmap","latency_ms":42.023,"empty":false,"error":null}
+{"id":"abstain-061","lat":39.980761,"lon":-82.985331,"tier":"locality","label":"Columbus, OH, USA","source":"whosonfirst","latency_ms":14.009,"empty":false,"error":null}
+{"id":"abstain-062","lat":40.355548,"lon":-111.795219,"tier":"neighbourhood","label":"Wing, Utah County, UT, USA","source":"whosonfirst","latency_ms":23.398,"empty":false,"error":null}
+{"id":"abstain-063","lat":25.313701,"lon":82.991339,"tier":"address","label":"Desk No. 7, C 14/165 Sonia Rd, Varanasi, UP, India","source":"openstreetmap","latency_ms":106.001,"empty":false,"error":null}
+{"id":"abstain-064","lat":37.238153,"lon":-121.831284,"tier":"venue","label":"Mail Stop, San Jose, CA, USA","source":"openstreetmap","latency_ms":31.027,"empty":false,"error":null}
+{"id":"abstain-065","lat":39.44702,"lon":-83.36504,"tier":"venue","label":"Wayne Township Fire Department Station 200, Good Hope, OH, USA","source":"geonames","latency_ms":40.096,"empty":false,"error":null}
+{"id":"abstain-066","lat":60.31667,"lon":25.4,"tier":"locality","label":"Box, Finland","source":"whosonfirst","latency_ms":30.504,"empty":false,"error":null}
+{"id":"abstain-067","lat":45.525693,"lon":-73.492268,"tier":"address","label":"500 Sainte-foy, Longueuil, QC, Canada","source":"openaddresses","latency_ms":43.385,"empty":false,"error":null}
+{"id":"abstain-068","lat":39.745865,"lon":-75.064355,"tier":"address","label":"2 John Witherspoon Bldg, Turnersville, NJ, USA","source":"openaddresses","latency_ms":220.683,"empty":false,"error":null}
+{"id":"abstain-069","lat":61.579775,"lon":-127.236868,"tier":"venue","label":"Flat River, NT, Canada","source":"openstreetmap","latency_ms":25.521,"empty":false,"error":null}
+{"id":"abstain-070","lat":54.130034,"lon":9.69472,"tier":"address","label":"Door 9, Nindorf, SH, Germany","source":"openstreetmap","latency_ms":191.716,"empty":false,"error":null}
+{"id":"abstain-071","lat":null,"lon":null,"tier":null,"label":null,"source":null,"latency_ms":6.166,"empty":true,"error":null}
+{"id":"abstain-072","lat":51.17902,"lon":16.023486,"tier":"venue","label":"zzzzz, Gmina Złotoryja, DS, Poland","source":"openstreetmap","latency_ms":15.864,"empty":false,"error":null}
+{"id":"abstain-073","lat":null,"lon":null,"tier":null,"label":null,"source":null,"latency_ms":6.111,"empty":true,"error":null}
+{"id":"abstain-074","lat":null,"lon":null,"tier":null,"label":null,"source":null,"latency_ms":4.156,"empty":true,"error":null}
+{"id":"abstain-075","lat":null,"lon":null,"tier":null,"label":null,"source":null,"latency_ms":3.793,"empty":true,"error":null}
+{"id":"abstain-076","lat":null,"lon":null,"tier":null,"label":null,"source":null,"latency_ms":5.35,"empty":true,"error":null}
+{"id":"abstain-077","lat":44.464662,"lon":66.465277,"tier":"county","label":"Shieli, QO, Kazakhstan","source":"whosonfirst","latency_ms":15.974,"empty":false,"error":null}
+{"id":"abstain-078","lat":43.257353,"lon":-79.867581,"tier":"venue","label":"Undefined, Hamilton, ON, Canada","source":"openstreetmap","latency_ms":16.148,"empty":false,"error":null}
+{"id":"abstain-079","lat":51.261472,"lon":6.738063,"tier":"venue","label":"Eingang Nord A, Dusseldorf, NW, Germany","source":"openstreetmap","latency_ms":108.999,"empty":false,"error":null}
+{"id":"abstain-080","lat":18.78333,"lon":98.485399,"tier":"street","label":"tbd, CM, Thailand","source":"openstreetmap","latency_ms":20.275,"empty":false,"error":null}
+{"id":"abstain-081","lat":6.5244,"lon":3.3792,"tier":"venue","label":"Tizeti HQ Test Address, Ikeja, LA, Nigeria","source":"openstreetmap","latency_ms":19.022,"empty":false,"error":null}
+{"id":"abstain-082","lat":28.078675,"lon":-80.606881,"tier":"venue","label":"Foo Bar, Melbourne, FL, USA","source":"openstreetmap","latency_ms":33.915,"empty":false,"error":null}
+{"id":"abstain-083","lat":49.235748,"lon":16.572917,"tier":"venue","label":"Qwerty, JM, Czechia","source":"openstreetmap","latency_ms":16.267,"empty":false,"error":null}
+{"id":"abstain-084","lat":0,"lon":100.220302,"tier":"venue","label":"0.0000, Bonjol, SB, Indonesia","source":"openstreetmap","latency_ms":15.834,"empty":false,"error":null}
+{"id":"abstain-085","lat":null,"lon":null,"tier":null,"label":null,"source":null,"latency_ms":4.746,"empty":true,"error":null}
+{"id":"abstain-086","lat":null,"lon":null,"tier":null,"label":null,"source":null,"latency_ms":7.999,"empty":true,"error":null}
+{"id":"abstain-087","lat":null,"lon":null,"tier":null,"label":null,"source":null,"latency_ms":7.728,"empty":true,"error":null}
+{"id":"abstain-088","lat":44.935171,"lon":7.540831,"tier":"locality","label":"None, TO, Italy","source":"whosonfirst","latency_ms":30.275,"empty":false,"error":null}
+{"id":"abstain-089","lat":36.9,"lon":7.76667,"tier":"locality","label":"Annaba, Algeria","source":"whosonfirst","latency_ms":14.999,"empty":false,"error":null}
+{"id":"abstain-090","lat":40.57951,"lon":-79.96811,"tier":"locality","label":"Sample, PA, USA","source":"geonames","latency_ms":23.008,"empty":false,"error":null}
