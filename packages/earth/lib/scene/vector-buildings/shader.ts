@@ -70,6 +70,7 @@ precision highp float;
 
 uniform vec3 u_camera_m;
 uniform vec3 u_target_m;
+uniform float u_pitch_expand;
 uniform float u_sightline_weight;
 uniform float u_sightline_max_t;
 uniform float u_opacity;
@@ -81,14 +82,16 @@ out vec4 fragColor;
 ${IGN_DITHER_GLSL}
 
 void main() {
-	// Per-pixel camera-proximity screen-door dissolve when flying close to building facades.
+	// Direct camera lens clearance in pitched views: dissolve facades or roofs within 48 m of the camera.
 	float camDistM = length(v_world_m - u_camera_m);
-	float camFade = smoothstep(8.0, 28.0, camDistM);
+	float lensWeight = smoothstep(0.0, 0.22, u_pitch_expand);
+	float camFade = mix(1.0, smoothstep(14.0, 48.0, camDistM), lensWeight);
 
-	// First-occluder sightline dissolve: dither only the frontmost foreground building along the
-	// camera-to-focus ray and terminate before u_sightline_max_t so the next building stays solid.
+	// Distance-bounded first-occluder sightline dissolve: only foreground buildings within 110 m of the
+	// camera open along the sightline ray, terminating before u_sightline_max_t so the next building stays solid.
 	float sightFade = 1.0;
-	if (u_sightline_weight > 0.01 && u_sightline_max_t > 0.04) {
+	float nearCamera = smoothstep(110.0, 42.0, camDistM);
+	if (u_sightline_weight > 0.01 && u_sightline_max_t > 0.04 && nearCamera > 0.01) {
 		vec3 ray = u_target_m - u_camera_m;
 		float rayLen2 = dot(ray, ray);
 		if (rayLen2 > 1.0) {
@@ -97,8 +100,8 @@ void main() {
 				vec3 closest = u_camera_m + ray * t;
 				float perpDistM = length(v_world_m - closest);
 				float endFade = smoothstep(u_sightline_max_t, max(0.04, u_sightline_max_t - 0.03), t);
-				float corridor = mix(0.22, 1.0, smoothstep(4.0, 15.0, perpDistM));
-				sightFade = mix(1.0, corridor, u_sightline_weight * endFade);
+				float corridor = mix(0.18, 1.0, smoothstep(6.0, 22.0, perpDistM));
+				sightFade = mix(1.0, corridor, u_sightline_weight * nearCamera * endFade);
 			}
 		}
 	}

@@ -427,19 +427,6 @@ function toGuideMapLayers(source: LayerSpecification): LayerSpecification[] {
 const nonLabelLayers = allBaseLayers.filter((layer) => !labelLayerIDs.has(layer.id)).flatMap(toGuideMapLayers)
 
 /**
- * Rewrites the Protomaps label layers for the guide map.
- *
- * House numbers appear from street zoom in an upright face, where Protomaps
- * shows them only at z18 in italic.
- */
-const SYMBOL_OCCLUSION_OPACITY: ExpressionSpecification = [
-	"case",
-	["boolean", ["feature-state", "occluded"], false],
-	0,
-	1,
-]
-
-/**
  * Micro street-furniture POI kinds deferred to very high street zoom (`z19.5+`) so benches
  * and bins do not crowd plaza and park views or displace venue labels.
  */
@@ -479,11 +466,6 @@ function toGuideMapLabels(layer: LayerSpecification): LayerSpecification[] {
 					...layer.layout,
 					"icon-image": iconImage,
 				},
-				paint: {
-					...layer.paint,
-					"icon-opacity": SYMBOL_OCCLUSION_OPACITY,
-					"text-opacity": SYMBOL_OCCLUSION_OPACITY,
-				},
 			},
 			{
 				...layer,
@@ -495,11 +477,6 @@ function toGuideMapLabels(layer: LayerSpecification): LayerSpecification[] {
 					"icon-image": iconImage,
 					"icon-size": 0.78,
 				},
-				paint: {
-					...layer.paint,
-					"icon-opacity": SYMBOL_OCCLUSION_OPACITY,
-					"text-opacity": SYMBOL_OCCLUSION_OPACITY,
-				},
 			},
 		]
 	}
@@ -507,6 +484,12 @@ function toGuideMapLabels(layer: LayerSpecification): LayerSpecification[] {
 	return [toGuideMapLabel(layer)]
 }
 
+/**
+ * Rewrites the Protomaps label layers for the guide map.
+ *
+ * House numbers appear from street zoom in an upright face, where Protomaps
+ * shows them only at z18 in italic.
+ */
 function toGuideMapLabel(layer: LayerSpecification): LayerSpecification {
 	if (layer.id === "water_label_ocean" && layer.type === "symbol") {
 		// Ocean and sea names sit directly over the bathymetry fills, where blue-on-blue loses contrast.
@@ -605,10 +588,6 @@ function toGuideMapLabel(layer: LayerSpecification): LayerSpecification {
 			"text-field": ["coalesce", ["get", "addr_housenumber"], ["get", "addr_block_number"]],
 			"text-font": [MAP_FONT_REGULAR],
 			"text-size": ["interpolate", ["linear"], ["zoom"], 16, 9, 18, 12],
-		},
-		paint: {
-			...layer.paint,
-			"text-opacity": SYMBOL_OCCLUSION_OPACITY,
 		},
 	}
 }
