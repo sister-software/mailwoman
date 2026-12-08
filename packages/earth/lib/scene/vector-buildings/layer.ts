@@ -21,12 +21,7 @@ import type {
 
 import { MIN_DRAW_OPACITY, zoomFadeOpacity } from "../dither.ts"
 import { cameraMercatorPosition, isTileBehindGlobeHorizon, mercatorWorld, tileUnitMeters } from "../mercator-world.ts"
-import {
-	type BuildingOcclusionPrism,
-	firstSightlineBuildingCutoff,
-	isLabelOccludedByBuildings,
-	pitchAccordionFactor,
-} from "./occlusion.ts"
+import { type BuildingOcclusionPrism, firstSightlineBuildingCutoff, pitchAccordionFactor } from "./occlusion.ts"
 import { type BuildingProgram, linkBuildingProgram } from "./shader.ts"
 import { buildingTileKey, buildMissingBuildingTileMeshes, type StagedTileMesh } from "./stage.ts"
 import { BUILDING_TILE_EXTENT, BUILDING_VERTEX_FLOATS } from "./triangulate.ts"
@@ -69,24 +64,14 @@ const BUILDING_GPU_BUDGET_BYTES = 36 * 1024 * 1024
 const VERTEX_STRIDE = BUILDING_VERTEX_FLOATS * Float32Array.BYTES_PER_ELEMENT
 
 /**
- * Minimum camera pitch in degrees at which foreground buildings begin sightline dithering.
+ * Minimum camera pitch in degrees at which sightline dithering begins within 110 m.
  */
 const SIGHTLINE_DITHER_MIN_PITCH = 22
 
 /**
- * Camera pitch in degrees at which sightline dithering reaches full strength.
+ * Camera pitch in degrees at which sightline dithering reaches full strength within 110 m.
  */
 const SIGHTLINE_DITHER_FULL_PITCH = 38
-
-/**
- * Minimum map zoom at which street-canyon sightline dithering activates so skyline overviews stay solid.
- */
-const SIGHTLINE_DITHER_MIN_ZOOM = 17.5
-
-/**
- * Map zoom at which street-canyon sightline dithering reaches full strength.
- */
-const SIGHTLINE_DITHER_FULL_ZOOM = 18.2
 
 /**
  * Minimum sightline weight required to run the first-occluder ray test.
@@ -98,21 +83,6 @@ const MIN_SIGHTLINE_WEIGHT = 0.01
  */
 const SIGHTLINE_TARGET_ALTITUDE_METERS = 6
 
-/**
- * Minimum camera pitch in degrees at which 3D buildings can occlude ground-anchored symbols.
- */
-const SYMBOL_OCCLUSION_MIN_PITCH = 10
-
-/**
- * Symbol layer identifiers whose features read `feature-state.occluded` for 3D building occlusion.
- */
-const OCCLUDABLE_SYMBOL_LAYERS = ["pois", "pois_street_furniture", "address_label"] as const
-
-/**
- * Default vertical field of view in radians before the first WebGL frame supplies `args.fov`.
- */
-const DEFAULT_FOV_RADIANS = (36.87 * Math.PI) / 180
-
 interface VectorBuildingsStats {
 	tilesResident: number
 	buildingsResident: number
@@ -120,7 +90,6 @@ interface VectorBuildingsStats {
 	gpuBytes: number
 	tileZoom: number
 	opacity: number
-	occludedLabels: number
 	tilesCulledHorizon: number
 }
 
@@ -159,7 +128,6 @@ export class VectorBuildingsLayer implements CustomLayerInterface {
 		gpuBytes: 0,
 		tileZoom: 0,
 		opacity: 0,
-		occludedLabels: 0,
 		tilesCulledHorizon: 0,
 	}
 
@@ -173,20 +141,13 @@ export class VectorBuildingsLayer implements CustomLayerInterface {
 	#activeTileZoom = 0
 	#frame = 0
 	#syncFrame = 0
-	#occlusionFrame = 0
-	#lastFov = DEFAULT_FOV_RADIANS
 	#hiddenLayers = new Map<string, DataDrivenPropertyValueSpecification<number> | undefined>()
-	#occludedSymbols = new Map<
-		string,
-		{ readonly source: string; readonly sourceLayer: string; readonly id: string | number }
-	>()
 
 	onAdd(map: MapLibreMap, gl: WebGL2RenderingContext): void {
 		this.#map = map
 		this.#gl = gl
 		map.on("sourcedata", this.#onSourceData)
 		map.on("styledata", this.#onStyleData)
-		map.on("move", this.#onMove)
 		map.on("moveend", this.#onMoveEnd)
 
 		map.on("idle", this.#onIdle)
@@ -196,13 +157,10 @@ export class VectorBuildingsLayer implements CustomLayerInterface {
 
 	onRemove(map: MapLibreMap, gl: WebGL2RenderingContext): void {
 		cancelAnimationFrame(this.#syncFrame)
-		cancelAnimationFrame(this.#occlusionFrame)
 		map.off("sourcedata", this.#onSourceData)
 		map.off("styledata", this.#onStyleData)
-		map.off("move", this.#onMove)
 		map.off("moveend", this.#onMoveEnd)
 		map.off("idle", this.#onIdle)
-		this.#clearOccludedSymbols(map)
 
 		for (const [layerID, opacity] of this.#hiddenLayers) {
 			if (map.getLayer(layerID)) {
@@ -344,18 +302,12 @@ export class VectorBuildingsLayer implements CustomLayerInterface {
 		this.#scheduleSync(false)
 	}
 
-	#onMove = (): void => {
-		this.#scheduleOcclusionSync()
-	}
-
 	#onMoveEnd = (): void => {
 		this.#scheduleSync(false)
-		this.#scheduleOcclusionSync()
 	}
 
 	#onIdle = (): void => {
 		this.#scheduleSync(true)
-		this.#scheduleOcclusionSync()
 	}
 
 	#scheduleSync(settled: boolean): void {
@@ -365,110 +317,6 @@ export class VectorBuildingsLayer implements CustomLayerInterface {
 			this.#syncFrame = 0
 			this.#syncMissingTiles(settled)
 		})
-	}
-
-	#scheduleOcclusionSync(): void {
-		if (this.#occlusionFrame) return
-
-		this.#occlusionFrame = requestAnimationFrame(() => {
-			this.#occlusionFrame = 0
-			this.#syncSymbolOcclusion()
-		})
-	}
-
-	#clearOccludedSymbols(map: MapLibreMap): void {
-		if (!this.#occludedSymbols.size) return
-
-		for (const ref of this.#occludedSymbols.values()) {
-			if (map.getSource(ref.source)) {
-				map.setFeatureState({ source: ref.source, sourceLayer: ref.sourceLayer, id: ref.id }, { occluded: false })
-			}
-		}
-
-		this.#occludedSymbols.clear()
-		this.stats.occludedLabels = 0
-	}
-
-	#syncSymbolOcclusion(): void {
-		const map = this.#map
-
-		if (!map || !map.isStyleLoaded()) return
-
-		const zoom = map.getZoom()
-		const pitch = map.getPitch()
-
-		if (zoom < BUILDING_MIN_ZOOM || pitch < SYMBOL_OCCLUSION_MIN_PITCH || !this.#tiles.size) {
-			this.#clearOccludedSymbols(map)
-
-			return
-		}
-
-		const activeLayers = OCCLUDABLE_SYMBOL_LAYERS.filter((layerID) => Boolean(map.getLayer(layerID)))
-
-		if (!activeLayers.length) {
-			this.#clearOccludedSymbols(map)
-
-			return
-		}
-
-		const drawZoom = this.#activeTileZoom || activeTileZoomFor(zoom)
-		const visible = this.#visibleTiles(drawZoom)
-		const prisms: BuildingOcclusionPrism[] = []
-
-		for (const [x, y] of visible) {
-			const tile = this.#tiles.get(buildingTileKey(x, y, drawZoom))
-
-			if (tile) {
-				for (const prism of tile.prisms) {
-					prisms.push(prism)
-				}
-			}
-		}
-
-		if (!prisms.length) {
-			this.#clearOccludedSymbols(map)
-
-			return
-		}
-
-		const cam = cameraMercatorPosition(map, this.#lastFov)
-		const pitchExpand = pitchAccordionFactor(map.getPitch())
-		const features = map.queryRenderedFeatures({ layers: activeLayers })
-
-		const nextOccluded = new Map<
-			string,
-			{ readonly source: string; readonly sourceLayer: string; readonly id: string | number }
-		>()
-
-		for (const feature of features) {
-			if (feature.id == null || !feature.sourceLayer || feature.geometry.type !== "Point") continue
-			const coords = feature.geometry.coordinates
-			const lon = coords[0]
-			const lat = coords[1]
-
-			if (lon == null || lat == null) continue
-			const [fx, fy] = mercatorWorld(lon, lat)
-
-			if (isLabelOccludedByBuildings(cam.x, cam.y, cam.altitudeMeters, fx, fy, prisms, pitchExpand)) {
-				const stateKey = `${feature.source}:${feature.sourceLayer}:${String(feature.id)}`
-				nextOccluded.set(stateKey, { source: feature.source, sourceLayer: feature.sourceLayer, id: feature.id })
-			}
-		}
-
-		for (const [stateKey, ref] of this.#occludedSymbols) {
-			if (!nextOccluded.has(stateKey) && map.getSource(ref.source)) {
-				map.setFeatureState({ source: ref.source, sourceLayer: ref.sourceLayer, id: ref.id }, { occluded: false })
-			}
-		}
-
-		for (const [stateKey, ref] of nextOccluded) {
-			if (!this.#occludedSymbols.has(stateKey) && map.getSource(ref.source)) {
-				map.setFeatureState({ source: ref.source, sourceLayer: ref.sourceLayer, id: ref.id }, { occluded: true })
-			}
-		}
-
-		this.#occludedSymbols = nextOccluded
-		this.stats.occludedLabels = nextOccluded.size
 	}
 
 	#syncMissingTiles(settled: boolean): void {
@@ -527,7 +375,6 @@ export class VectorBuildingsLayer implements CustomLayerInterface {
 
 		if (uploaded) {
 			this.#evict(gl)
-			this.#scheduleOcclusionSync()
 			map.triggerRepaint()
 		}
 	}
@@ -660,17 +507,13 @@ export class VectorBuildingsLayer implements CustomLayerInterface {
 			this.#scheduleSync(false)
 		}
 
-		this.#lastFov = args.fov
 		const cam = cameraMercatorPosition(this.#map, args.fov)
 		const center = this.#map.getCenter()
 		const [targetMX, targetMY] = mercatorWorld(center.lng, center.lat)
 
 		const pitch = this.#map.getPitch()
 		const pitchExpand = pitchAccordionFactor(pitch)
-
-		const sightlineWeight =
-			zoomFadeOpacity(pitch, SIGHTLINE_DITHER_MIN_PITCH, SIGHTLINE_DITHER_FULL_PITCH) *
-			zoomFadeOpacity(zoom, SIGHTLINE_DITHER_MIN_ZOOM, SIGHTLINE_DITHER_FULL_ZOOM)
+		const sightlineWeight = zoomFadeOpacity(pitch, SIGHTLINE_DITHER_MIN_PITCH, SIGHTLINE_DITHER_FULL_PITCH)
 
 		let sightlineMaxT = 0
 

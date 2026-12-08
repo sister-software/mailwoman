@@ -2,9 +2,8 @@
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
 /**
- *   Per-tile building pocket color propagation, floating-part grounding,
- *   pitch-accordion height scaling, sightline cutoff calculation, and 3D ray-vs-prism
- *   symbol occlusion helpers for the WebGL2 vector building layer.
+ *   Per-tile building pocket color propagation, floating-part grounding, pitch-accordion height
+ *   scaling, and first-occluder sightline cutoff helpers for the WebGL2 vector building layer.
  */
 
 import { GuideMapPalette } from "@mailwoman/cartographer/base/theme"
@@ -29,16 +28,6 @@ const POCKET_MIN_COMMERCIAL_NEIGHBORS = 2
  * Maximum iterative propagation passes when filling an enclosed pocket of untagged buildings.
  */
 const POCKET_PROPAGATION_PASSES = 3
-
-/**
- * Minimum ray parameter along `[camera -> point]` to count a hit strictly in front of the camera.
- */
-const MIN_OCCLUSION_T = 0.01
-
-/**
- * Maximum ray parameter along `[camera -> point]` to count a hit strictly before the label point.
- */
-const MAX_OCCLUSION_T = 0.99
 
 /**
  * Mercator coordinate scale factor converting `[0, 1]` world coordinates into O(1) local units
@@ -123,8 +112,8 @@ export interface BlockColorCandidate {
 }
 
 /**
- * Extruded 3D building prism stored in Mercator `[0, 1]` coordinates for fast symbol
- * occlusion and first-occluder sightline termination.
+ * Extruded 3D building prism stored in Mercator `[0, 1]` coordinates for
+ * first-occluder sightline termination.
  */
 export interface BuildingOcclusionPrism {
 	readonly minX: number
@@ -416,78 +405,6 @@ function pointInMercatorRing(px: number, py: number, ring: Float64Array): boolea
 	}
 
 	return inside
-}
-
-/**
- * Tests whether a 3D camera ray from `(camX, camY, camAltM)` to a ground-level label at
- * `(targetX, targetY, 0)` strikes any solid extruded building prism before reaching the label.
- *
- * A building whose own footprint contains `(targetX, targetY)` is skipped so a shop or house number
- * stays visible on its own unobstructed building while labels behind taller towers are hidden.
- */
-export function isLabelOccludedByBuildings(
-	camX: number,
-	camY: number,
-	camAltM: number,
-	targetX: number,
-	targetY: number,
-	prisms: readonly BuildingOcclusionPrism[],
-	pitchExpand = 1
-): boolean {
-	if (camAltM <= 0 || !prisms.length) return false
-
-	const segMinX = Math.min(camX, targetX)
-	const segMaxX = Math.max(camX, targetX)
-	const segMinY = Math.min(camY, targetY)
-	const segMaxY = Math.max(camY, targetY)
-	const rdx = (targetX - camX) * MERCATOR_LOCAL_SCALE
-	const rdy = (targetY - camY) * MERCATOR_LOCAL_SCALE
-
-	for (const prism of prisms) {
-		if (prism.maxX < segMinX || prism.minX > segMaxX || prism.maxY < segMinY || prism.minY > segMaxY) {
-			continue
-		}
-
-		// Do not let a building occlude a POI or address anchored inside its own footprint.
-		if (
-			targetX >= prism.minX &&
-			targetX <= prism.maxX &&
-			targetY >= prism.minY &&
-			targetY <= prism.maxY &&
-			pointInMercatorRing(targetX, targetY, prism.ring)
-		) {
-			continue
-		}
-
-		const baseM = accordionBuildingHeight(prism.baseM, pitchExpand)
-		const topM = accordionBuildingHeight(prism.topM, pitchExpand)
-		const ring = prism.ring
-		const verts = ring.length / 2
-
-		for (let i = 0; i < verts; i++) {
-			const j = (i + 1) % verts
-			const ax = (ring[i * 2]! - camX) * MERCATOR_LOCAL_SCALE
-			const ay = (ring[i * 2 + 1]! - camY) * MERCATOR_LOCAL_SCALE
-			const edx = (ring[j * 2]! - ring[i * 2]!) * MERCATOR_LOCAL_SCALE
-			const edy = (ring[j * 2 + 1]! - ring[i * 2 + 1]!) * MERCATOR_LOCAL_SCALE
-			const denom = rdx * edy - rdy * edx
-
-			if (Math.abs(denom) < RAY_EPSILON) continue
-
-			const t = (ax * edy - ay * edx) / denom
-			const u = (ax * rdy - ay * rdx) / denom
-
-			if (t > MIN_OCCLUSION_T && t < MAX_OCCLUSION_T && u >= 0 && u <= 1) {
-				const rayZ = camAltM * (1 - t)
-
-				if (rayZ >= baseM && rayZ <= topM) {
-					return true
-				}
-			}
-		}
-	}
-
-	return false
 }
 
 /**

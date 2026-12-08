@@ -10,7 +10,6 @@ import {
 	type BuildingOcclusionPrism,
 	firstSightlineBuildingCutoff,
 	groundUnsupportedBuildingParts,
-	isLabelOccludedByBuildings,
 	pitchAccordionFactor,
 	resolveBlockBuildingColors,
 } from "#scene/vector-buildings/occlusion"
@@ -64,55 +63,8 @@ describe("resolveBlockBuildingColors", () => {
 	})
 })
 
-describe("isLabelOccludedByBuildings", () => {
-	const tower: BuildingOcclusionPrism = {
-		minX: 0.4,
-		minY: 0.4,
-		maxX: 0.6,
-		maxY: 0.6,
-		baseM: 0,
-		topM: 100,
-		ring: new Float64Array([0.4, 0.4, 0.6, 0.4, 0.6, 0.6, 0.4, 0.6]),
-	}
-
-	test("occludes a ground label behind a taller building along the camera sightline", () => {
-		// Camera at y = 0.9, alt = 120 m looking north toward label at (0.5, 0.35, 0);
-		// ray crosses tower front wall at y = 0.6 (t = 0.545, rayZ = 54.5 m <= 100 m).
-		expect(isLabelOccludedByBuildings(0.5, 0.9, 120, 0.5, 0.35, [tower])).toBe(true)
-	})
-
-	test("keeps a label visible when the camera ray clears the roof or sits in front of the tower", () => {
-		// Label in front of the tower (y = 0.75) is unobstructed.
-		expect(isLabelOccludedByBuildings(0.5, 0.9, 120, 0.5, 0.75, [tower])).toBe(false)
-		// High camera (alt = 400 m) sees over the 100 m roof to a label at y = 0.1 (rayZ = 150 m at back wall y = 0.4).
-		expect(isLabelOccludedByBuildings(0.5, 0.9, 400, 0.5, 0.1, [tower])).toBe(false)
-	})
-
-	test("does not occlude a label anchored inside the building's own footprint", () => {
-		expect(isLabelOccludedByBuildings(0.5, 0.9, 120, 0.5, 0.5, [tower])).toBe(false)
-	})
-
-	test("handles street-zoom Mercator coordinates (~1e-6 width) without epsilon underflow", () => {
-		const x0 = 0.29441
-		const y0 = 0.37582
-		const w = 1e-6
-
-		const manhattanTower: BuildingOcclusionPrism = {
-			minX: x0,
-			minY: y0,
-			maxX: x0 + w,
-			maxY: y0 + w,
-			baseM: 0,
-			topM: 180,
-			ring: new Float64Array([x0, y0, x0 + w, y0, x0 + w, y0 + w, x0, y0 + w]),
-		}
-
-		expect(isLabelOccludedByBuildings(x0 + w * 0.5, y0 + w * 4, 200, x0 + w * 0.5, y0 - w, [manhattanTower])).toBe(true)
-	})
-})
-
-describe("pitchAccordionFactor and flat-angle occlusion", () => {
-	test("compacts buildings below 8 degrees so tall towers do not falsely occlude labels in flat view", () => {
+describe("pitchAccordionFactor and flat-angle sightline clearance", () => {
+	test("compacts buildings below 8 degrees so tall towers clear the sightline ray in flat view", () => {
 		expect(pitchAccordionFactor(0)).toBe(0)
 		expect(pitchAccordionFactor(8)).toBe(0)
 		expect(pitchAccordionFactor(20)).toBeGreaterThan(0)
@@ -129,10 +81,10 @@ describe("pitchAccordionFactor and flat-angle occlusion", () => {
 			ring: new Float64Array([0.4, 0.4, 0.6, 0.4, 0.6, 0.6, 0.4, 0.6]),
 		}
 
-		// At full pitch (pitchExpand = 1), the 100 m tower occludes the label behind it.
-		expect(isLabelOccludedByBuildings(0.5, 0.9, 120, 0.5, 0.35, [tower], 1)).toBe(true)
-		// At flat pitch (pitchExpand = 0), the compacted relief (< 6.2 m) stays well below the 54.5 m camera ray.
-		expect(isLabelOccludedByBuildings(0.5, 0.9, 120, 0.5, 0.35, [tower], 0)).toBe(false)
+		// At full pitch (pitchExpand = 1), the 100 m tower intersects the sightline ray at 57 m altitude.
+		expect(firstSightlineBuildingCutoff(0.5, 0.9, 120, 0.5, 0.35, 6, [tower], 1)).toBeGreaterThan(0)
+		// At flat pitch (pitchExpand = 0), the compacted relief (< 6.2 m) stays well below the camera ray.
+		expect(firstSightlineBuildingCutoff(0.5, 0.9, 120, 0.5, 0.35, 6, [tower], 0)).toBe(0)
 	})
 })
 
