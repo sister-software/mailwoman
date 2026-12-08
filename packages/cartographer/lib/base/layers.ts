@@ -18,7 +18,7 @@ import {
 	MailwomanCommercialTileSetID,
 } from "#base/theme"
 import { NatureLandcoverLayer, TreeLayers } from "#base/trees"
-import { MAP_FONT_REGULAR } from "#styles/fonts"
+import { MAP_FONT_MEDIUM, MAP_FONT_REGULAR } from "#styles/fonts"
 import { LayerID } from "#styles/layers"
 
 /**
@@ -481,21 +481,42 @@ function toGuideMapLabel(layer: LayerSpecification): LayerSpecification {
 		const baseHaloColor =
 			typeof layer.paint?.["text-halo-color"] === "string" ? layer.paint["text-halo-color"] : "#ffffff"
 
-		// Shift paved street labels to crisp white pavement ink on dark asphalt while keeping park footpaths dark.
-		const pavementColor: ExpressionSpecification | string =
-			layer.id === "roads_labels_minor"
-				? ["case", ["==", ["get", "kind"], "path"], baseTextColor, GuideMapPalette.asphaltPavementLabel]
-				: GuideMapPalette.asphaltPavementLabel
+		const isMinor = layer.id === "roads_labels_minor"
 
-		const pavementHalo: ExpressionSpecification | string =
-			layer.id === "roads_labels_minor"
-				? ["case", ["==", ["get", "kind"], "path"], baseHaloColor, GuideMapPalette.asphaltPavementHalo]
-				: GuideMapPalette.asphaltPavementHalo
+		// Shift paved street labels to bold high-contrast white pavement ink while keeping park footpaths dark and compact.
+		const pavementColor: ExpressionSpecification | string = isMinor
+			? ["case", ["==", ["get", "kind"], "path"], baseTextColor, "#ffffff"]
+			: "#ffffff"
+
+		const pavementHalo: ExpressionSpecification | string = isMinor
+			? ["case", ["==", ["get", "kind"], "path"], baseHaloColor, "rgba(52, 58, 62, 0.85)"]
+			: "rgba(52, 58, 62, 0.85)"
+
+		const streetTextSize: ExpressionSpecification = isMinor
+			? [
+					"interpolate",
+					["linear"],
+					["zoom"],
+					15,
+					10.5,
+					16.2,
+					12,
+					17,
+					["case", ["==", ["get", "kind"], "path"], 11, 14.5],
+					18.5,
+					["case", ["==", ["get", "kind"], "path"], 12.5, 17.5],
+					20,
+					["case", ["==", ["get", "kind"], "path"], 13.5, 20.5],
+				]
+			: ["interpolate", ["linear"], ["zoom"], 12, 10, 15, 12, 16.2, 13.5, 17, 15.5, 18.5, 18.5, 20, 22]
 
 		return {
 			...layer,
 			layout: {
 				...layer.layout,
+				"text-font": [MAP_FONT_MEDIUM],
+				"text-size": streetTextSize,
+				"text-letter-spacing": ["interpolate", ["linear"], ["zoom"], ASPHALT_START_ZOOM, 0.04, 17.2, 0.14],
 				"text-transform": ["step", ["zoom"], "none", ASPHALT_LABEL_UPPERCASE_ZOOM, "uppercase"],
 			},
 			paint: {
@@ -518,6 +539,8 @@ function toGuideMapLabel(layer: LayerSpecification): LayerSpecification {
 					ASPHALT_END_ZOOM,
 					pavementHalo,
 				],
+				"text-halo-width": ["interpolate", ["linear"], ["zoom"], ASPHALT_START_ZOOM, 1.5, ASPHALT_END_ZOOM, 1.15],
+				"text-halo-blur": ["interpolate", ["linear"], ["zoom"], ASPHALT_START_ZOOM, 0.5, ASPHALT_END_ZOOM, 0.35],
 			},
 		}
 	}

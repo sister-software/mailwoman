@@ -50,21 +50,19 @@ const base = {
 const ROAD_HALF_WIDTH_METERS: ExpressionSpecification = ["/", carriagewayMetersExpression(), 2]
 
 /**
- * Outer curb-flush center offset (in meters) for a 1.6 m painted green bike-lane pavement strip.
- *
- * Dedicated cycleway paths (`kind == "path"`) stay centered on their own geometry.
+ * Outer curb-flush center offset (in meters) for a 1.5 m curb-separated green bike track.
  */
-const BIKE_LANE_OFFSET_METERS: ExpressionSpecification = [
-	"case",
-	["==", ["get", "kind"], "path"],
-	0,
-	["max", 0, ["-", ROAD_HALF_WIDTH_METERS, 0.8]],
-]
+const BIKE_TRACK_OFFSET_METERS: ExpressionSpecification = ["max", 0, ["-", ROAD_HALF_WIDTH_METERS, 0.75]]
 
 /**
- * Inner white buffer stripe offset (in meters) along the traffic-side edge of the 1.6 m bike lane.
+ * Inner white buffer stripe offset (in meters) along the traffic-side edge of a 1.5 m bike track.
  */
-const BIKE_LANE_EDGE_OFFSET_METERS: ExpressionSpecification = ["max", 0, ["-", ROAD_HALF_WIDTH_METERS, 1.65]]
+const BIKE_TRACK_EDGE_OFFSET_METERS: ExpressionSpecification = ["max", 0, ["-", ROAD_HALF_WIDTH_METERS, 1.58]]
+
+/**
+ * Curb-side center offset (in meters) for a 0.9 m painted on-street bike lane.
+ */
+const BIKE_LANE_PAINTED_OFFSET_METERS: ExpressionSpecification = ["max", 0, ["-", ROAD_HALF_WIDTH_METERS, 0.6]]
 
 /**
  * Layers for the `infrastructure` source layer of the mailwoman/basemaps build.
@@ -132,14 +130,41 @@ export const InfrastructureLayers: LayerSpecification[] = [
 		},
 	},
 	{
-		// Painted 1.6 m emerald-teal bike-lane pavement strip flush against the outer road curb,
-		// drawn beneath crosswalks and lane markings so intersections stay crisp.
+		// Dedicated separated greenways and cycleway paths (e.g. Hudson River Greenway), centered on their own geometry.
+		source: MailwomanBaseTileSetID,
+		"source-layer": "roads",
+		id: InfrastructureLayerID("bike-greenways"),
+		type: "line",
+		minzoom: 14,
+		filter: [
+			"all",
+			["==", ["get", "kind"], "path"],
+			["==", ["get", "kind_detail"], "cycleway"],
+			["!=", ["coalesce", ["get", "cycleway"], ""], "crossing"],
+			["!", ["has", "is_tunnel"]],
+		],
+		layout: { "line-cap": "round", "line-join": "round" },
+		paint: {
+			"line-color": [
+				"interpolate-lab",
+				["linear"],
+				["zoom"],
+				16.5,
+				InfrastructurePalette.bikeLane,
+				17,
+				GuideMapPalette.asphaltBikeLane,
+			],
+			"line-width": metersToPixelsCurve(2.4, { rampFromZoom: 14, rampFromPixels: 1.2 }),
+		},
+	},
+	{
+		// Physically separated bike tracks (`cycleway == "track"`) along streets, drawn beneath crosswalks.
 		source: MailwomanBaseTileSetID,
 		"source-layer": "roads",
 		id: InfrastructureLayerID("bike-lanes"),
 		type: "line",
 		minzoom: 15,
-		filter: ["all", ["has", "cycleway"], ["!", ["has", "is_tunnel"]]],
+		filter: ["all", ["!=", ["get", "kind"], "path"], ["==", ["get", "cycleway"], "track"], ["!", ["has", "is_tunnel"]]],
 		layout: { "line-cap": "butt", "line-join": "round" },
 		paint: {
 			"line-color": [
@@ -151,24 +176,50 @@ export const InfrastructureLayers: LayerSpecification[] = [
 				17,
 				GuideMapPalette.asphaltBikeLane,
 			],
-			"line-width": metersToPixelsCurve(1.6, { rampFromZoom: 15, rampFromPixels: 0.9 }),
-			"line-offset": metersToPixelsCurve(BIKE_LANE_OFFSET_METERS, { rampFromZoom: 15, rampFromPixels: 1.5 }),
+			"line-width": metersToPixelsCurve(1.5, { rampFromZoom: 15, rampFromPixels: 0.9 }),
+			"line-offset": metersToPixelsCurve(BIKE_TRACK_OFFSET_METERS, { rampFromZoom: 15, rampFromPixels: 1.5 }),
 		},
 	},
 	{
-		// Crisp white painted lane border separating curb-side green bike-lane pavement from motor traffic.
+		// Crisp white painted lane border separating curb-side green bike tracks from motor traffic.
 		source: MailwomanBaseTileSetID,
 		"source-layer": "roads",
 		id: InfrastructureLayerID("bike-lanes-buffer"),
 		type: "line",
 		minzoom: 16.5,
-		filter: ["all", ["has", "cycleway"], ["!=", ["get", "kind"], "path"], ["!", ["has", "is_tunnel"]]],
+		filter: ["all", ["!=", ["get", "kind"], "path"], ["==", ["get", "cycleway"], "track"], ["!", ["has", "is_tunnel"]]],
 		layout: { "line-cap": "butt", "line-join": "round" },
 		paint: {
 			"line-color": GuideMapPalette.asphaltBikeLaneEdge,
 			"line-width": metersToPixelsCurve(0.16, { floorPixels: 0.8 }),
-			"line-offset": metersToPixelsCurve(BIKE_LANE_EDGE_OFFSET_METERS),
+			"line-offset": metersToPixelsCurve(BIKE_TRACK_EDGE_OFFSET_METERS),
 			"line-opacity": ["interpolate", ["linear"], ["zoom"], 16.5, 0, 17, 0.92],
+		},
+	},
+	{
+		// Standard painted on-street bike lanes (`cycleway == "lane"`),
+		// styled more subtly than separated tracks.
+		// Shared sharrow lanes (`shared_lane`) and crossings are omitted so asphalt stays unmarked.
+		source: MailwomanBaseTileSetID,
+		"source-layer": "roads",
+		id: InfrastructureLayerID("bike-lanes-painted"),
+		type: "line",
+		minzoom: 15,
+		filter: ["all", ["!=", ["get", "kind"], "path"], ["==", ["get", "cycleway"], "lane"], ["!", ["has", "is_tunnel"]]],
+		layout: { "line-cap": "round", "line-join": "round" },
+		paint: {
+			"line-color": [
+				"interpolate-lab",
+				["linear"],
+				["zoom"],
+				16.5,
+				InfrastructurePalette.bikeLane,
+				17,
+				GuideMapPalette.asphaltBikeLane,
+			],
+			"line-opacity": ["interpolate", ["linear"], ["zoom"], 16.5, 0.7, 17, 0.5],
+			"line-width": metersToPixelsCurve(0.9, { rampFromZoom: 15, rampFromPixels: 0.75 }),
+			"line-offset": metersToPixelsCurve(BIKE_LANE_PAINTED_OFFSET_METERS, { rampFromZoom: 15, rampFromPixels: 1.2 }),
 		},
 	},
 	{

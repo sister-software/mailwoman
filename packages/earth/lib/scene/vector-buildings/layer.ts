@@ -102,6 +102,16 @@ const SIGHTLINE_DITHER_MIN_PITCH = 22
 const SIGHTLINE_DITHER_FULL_PITCH = 38
 
 /**
+ * Minimum map zoom at which street-canyon sightline dithering activates so skyline overviews stay solid.
+ */
+const SIGHTLINE_DITHER_MIN_ZOOM = 17.5
+
+/**
+ * Map zoom at which street-canyon sightline dithering reaches full strength.
+ */
+const SIGHTLINE_DITHER_FULL_ZOOM = 18.2
+
+/**
  * Target elevation in meters above ground for the camera-to-focus sightline ray.
  */
 const SIGHTLINE_TARGET_ALTITUDE_METERS = 6
@@ -857,11 +867,9 @@ export class VectorBuildingsLayer implements CustomLayerInterface {
 		const center = this.#map.getCenter()
 		const [targetMX, targetMY] = mercatorWorld(center.lng, center.lat)
 
-		const sightlineWeight = zoomFadeOpacity(
-			this.#map.getPitch(),
-			SIGHTLINE_DITHER_MIN_PITCH,
-			SIGHTLINE_DITHER_FULL_PITCH
-		)
+		const sightlineWeight =
+			zoomFadeOpacity(this.#map.getPitch(), SIGHTLINE_DITHER_MIN_PITCH, SIGHTLINE_DITHER_FULL_PITCH) *
+			zoomFadeOpacity(zoom, SIGHTLINE_DITHER_MIN_ZOOM, SIGHTLINE_DITHER_FULL_ZOOM)
 
 		const scale = 2 ** drawZoom
 

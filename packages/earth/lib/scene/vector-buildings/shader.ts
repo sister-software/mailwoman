@@ -74,9 +74,9 @@ ${IGN_DITHER_GLSL}
 void main() {
 	// Per-pixel camera-proximity screen-door dissolve when flying close to building facades.
 	float camDistM = length(v_world_m - u_camera_m);
-	float camFade = smoothstep(12.0, 48.0, camDistM);
+	float camFade = smoothstep(10.0, 34.0, camDistM);
 
-	// Mario Odyssey sightline dissolve: dither foreground towers crossing the ray from camera to viewport focus.
+	// Mario Odyssey sightline dissolve: dither foreground towers crossing the ray from camera to street focus at high zoom.
 	float sightFade = 1.0;
 	if (u_sightline_weight > 0.01) {
 		vec3 ray = u_target_m - u_camera_m;
@@ -86,7 +86,7 @@ void main() {
 			if (t > 0.06 && t < 0.88) {
 				vec3 closest = u_camera_m + ray * t;
 				float perpDistM = length(v_world_m - closest);
-				float corridor = mix(0.24, 1.0, smoothstep(6.0, 24.0, perpDistM));
+				float corridor = mix(0.24, 1.0, smoothstep(4.0, 16.0, perpDistM));
 				sightFade = mix(1.0, corridor, u_sightline_weight);
 			}
 		}
