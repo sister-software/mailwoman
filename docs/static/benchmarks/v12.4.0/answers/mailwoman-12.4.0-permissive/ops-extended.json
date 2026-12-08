@@ -1,0 +1,42 @@
+{
+	"engine": "mailwoman-12.4.0-permissive",
+	"mailwoman_version": "12.3.0",
+	"git_commit": "c90f88d79005f1930e76dbde9dc6e21930d362bb",
+	"build_note": "v12.4.0 candidate main (c90f88d790, includes #3765, #3777, #3778, #3779, #3780)",
+	"resolved_module_path": "packages/mailwoman/lib/geocode.ts",
+	"loaded_layers": {
+		"mode": "permissive",
+		"refuse_obligations": "share-alike",
+		"wof_candidate": "/mnt/mw/db/wof/candidate-global-2026-12-06a.db",
+		"osm_files": [],
+		"osm_address_layers": [],
+		"poi_files": [
+			{
+				"name": "landmarks.db",
+				"target": "/mnt/mw/db/poi/landmarks-outcomes-2026-12-02.db"
+			},
+			{
+				"name": "poi.db",
+				"target": "/mnt/mw/db/poi/poi-2026-11-18-global.db"
+			},
+			{
+				"name": "structures.db",
+				"target": "/mnt/mw/db/poi/structures.db"
+			}
+		]
+	},
+	"init_ms": 1779.3,
+	"rss_mb_after_init": 494.3,
+	"rss_mb_peak": 631,
+	"rss_mb_end": 631,
+	"total_queries": 863,
+	"total_wall_ms": 27734.7,
+	"qps": 31.12,
+	"latency_ms": {
+		"p50": 11.084,
+		"p95": 27.347,
+		"p99": 279.431,
+		"mean": 32.126
+	},
+	"timestamp": "2026-12-07T09:28:11.912Z"
+}

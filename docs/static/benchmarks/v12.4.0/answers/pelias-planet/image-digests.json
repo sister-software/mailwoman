@@ -1,0 +1,14 @@
+{
+	"pelias/elasticsearch:8.19.25": "pelias/elasticsearch@sha256:d64e556e372193b11114d8c61d5eebaad654d7df79cdca344aa825112ce9926a",
+	"pelias/schema:master": "pelias/schema@sha256:4baf74c4f6ff76c1cf75c4f0ca0407eda21214170b8352da3bbe07ffeadad563",
+	"pelias/libpostal-service": "pelias/libpostal-service@sha256:72beeef72e968a7865ad7538854d900de7aa9cf27f3de899f29c00cd4a4d96fe",
+	"pelias/api:master": "pelias/api@sha256:4c22392188fad5a81875da9a964142c32479b4275dd58653e19554d9340b5731",
+	"pelias/placeholder:master": "pelias/placeholder@sha256:69f687fa20ed21bca67012ef618ec9890bb33409d3b792fd1de24df116552cd4",
+	"pelias/pip-service:master": "pelias/pip-service@sha256:91bba48a0de975489e68cf848e2954ce36b0ffc67bda47bb92bb84b7ef0491c4",
+	"pelias/whosonfirst:master": "pelias/whosonfirst@sha256:2c25febcf46c5caf7e02071aaa3aeecc0e352c49e43a49ad92000ac0fd37b98e",
+	"pelias/geonames:master": "pelias/geonames@sha256:43ac4039e46bfee5fc1c4bc2887b65c599264a3cfdb67539657f8fe52a4ff4fb",
+	"pelias/openstreetmap:master": "pelias/openstreetmap@sha256:88141e7b70d3eb6e41906fe709740a19bd634d7dd1b901a635fbd7c6e7273d9a",
+	"pelias/openaddresses:master": "pelias/openaddresses@sha256:83b3654cbd09a824fc4cfaeee584471eee1e6c6c66cfad80ffcd40e2b061c0e9",
+	"pelias/polylines:master": "pelias/polylines@sha256:9689d416dc4f56a04a4bb1eb69ec0d14e8f9c30eb742e898565f92fe1ea5497f",
+	"pelias/interpolation:master": "pelias/interpolation@sha256:6b55f95e85d06f5d25a3a8fc3774c01d057ab778f7f13a7292fbd3c785da3b49"
+}

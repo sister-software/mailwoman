@@ -1,0 +1,6 @@
+pelias_interpolation	1.958GiB / 247.7GiB	0.79%	0.00%
+pelias_api	186.7MiB / 247.7GiB	0.07%	0.00%
+pelias_placeholder	1.086GiB / 247.7GiB	0.44%	0.00%
+pelias_pip-service	10.91GiB / 247.7GiB	4.40%	0.00%
+pelias_libpostal	1.919GiB / 247.7GiB	0.77%	0.00%
+pelias_elasticsearch	52.01GiB / 247.7GiB	21.00%	0.27%

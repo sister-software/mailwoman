@@ -1,0 +1,500 @@
+{"id":"pa-ext-0001","lat":40.746812307433125,"lon":-73.99611767378737,"tier":"street","label":"475F West 26TH Street, New York, US","source":"address-layer@2026-11-21","latency_ms":41.744,"empty":false,"error":null}
+{"id":"pa-ext-0002","lat":40.74684671428572,"lon":-73.99625257142857,"tier":"interpolated","label":"257 West 26TH Street, New York, US","source":"tiger:edges@TIGER2023","latency_ms":33.676,"empty":false,"error":null}
+{"id":"pa-ext-0003","lat":52.516615830327076,"lon":13.463328714577283,"tier":"street","label":"11 Rigaer Strasse, Berlin, DE","source":"openstreetmap:de@2026-10-26","latency_ms":26.098,"empty":false,"error":null}
+{"id":"pa-ext-0004","lat":52.50922233065444,"lon":13.376167107546221,"tier":"street","label":"6 Potsdamer Platz, Berlin, DE","source":"openstreetmap:de@2026-10-26","latency_ms":16.373,"empty":false,"error":null}
+{"id":"pa-ext-0005","lat":-41.28768,"lon":174.76703,"tier":"street","label":"19 Glasgow Street, Wellington, NZ","source":"openstreetmap:planet@2026-10-26","latency_ms":20.185,"empty":false,"error":null}
+{"id":"pa-ext-0006","lat":37.778008,"lon":-122.431272,"tier":"admin","label":"San Francisco, US","source":null,"latency_ms":72.971,"empty":false,"error":null}
+{"id":"pa-ext-0007","lat":52.54637,"lon":-1.408386,"tier":"admin","label":"Rushendon Furlong, England, GB","source":null,"latency_ms":22.497,"empty":false,"error":null}
+{"id":"pa-ext-0008","lat":52.506086445562744,"lon":13.322292972896626,"tier":"street","label":"Grolmanstr, Berlin, DE","source":"openstreetmap:de@2026-10-26","latency_ms":13.815,"empty":false,"error":null}
+{"id":"pa-ext-0009","lat":43.408777,"lon":-74.871618,"tier":"admin","label":"W 26 ST, New York, US","source":null,"latency_ms":15.741,"empty":false,"error":null}
+{"id":"pa-ext-0010","lat":-41.28703249848485,"lon":174.76376322424244,"tier":"street","label":"Glen RD, Kelburn, NZ","source":"overture:nz/countrywide@2026-11-18.0","latency_ms":20.704,"empty":false,"error":null}
+{"id":"pa-ext-0011","lat":37.96967324923772,"lon":23.731386065483093,"tier":"venue","label":"Διονυσίου Αρεοπαγίτου, Διονυσίου Αρεοπαγίτου, Αθήνα, GR","source":"openstreetmap:gr@2026-10-26","latency_ms":52.504,"empty":false,"error":null}
+{"id":"pa-ext-0012","lat":51.53679796179679,"lon":-0.06161787251284125,"tier":"street","label":"Broadway Market, London, GB","source":"openstreetmap:gb@2026-10-26","latency_ms":19.894,"empty":false,"error":null}
+{"id":"pa-ext-0013","lat":52.50393496057746,"lon":13.324027629355346,"tier":"street","label":"grolmanstraße, berlin, DE","source":"openstreetmap:planet@2026-10-26","latency_ms":671.378,"empty":false,"error":null}
+{"id":"pa-ext-0014","lat":50.679709,"lon":1.571742,"tier":"address_point","label":"2 place Albert-Bécard, Équihen-Plage, 62224, FR","source":"ban:fr@2026-05-18","latency_ms":15.665,"empty":false,"error":null}
+{"id":"pa-ext-0015","lat":50.125192,"lon":3.220184,"tier":"address_point","label":"70 rue Charles-Gide, Rumilly-en-Cambrésis, 59281, FR","source":"ban:fr@2026-05-18","latency_ms":14.198,"empty":false,"error":null}
+{"id":"pa-ext-0016","lat":50.116696,"lon":2.693941,"tier":"address_point","label":"12 rue du 11-Novembre, Puisieux, 62116, FR","source":"ban:fr@2026-05-18","latency_ms":14.481,"empty":false,"error":null}
+{"id":"pa-ext-0017","lat":50.613808,"lon":2.930547,"tier":"address_point","label":"Hôtel de Ville, 132 rue de l'Église, Erquinghem-le-Sec, 59320, FR","source":"ban:fr@2026-05-18","latency_ms":20.164,"empty":false,"error":null}
+{"id":"pa-ext-0018","lat":50.358247,"lon":3.523882,"tier":"admin","label":"Le Mont-Houy, VALENCIENNES, 59313, FR","source":null,"latency_ms":27.557,"empty":false,"error":null}
+{"id":"pa-ext-0019","lat":50.494898,"lon":2.853431,"tier":"address_point","label":"26 rue Jules-Guesde, Wingles, 62410, FR","source":"ban:fr@2026-05-18","latency_ms":12.572,"empty":false,"error":null}
+{"id":"pa-ext-0020","lat":50.707345,"lon":2.999616,"tier":"address_point","label":"49 rue de Verlinghem, Quesnoy-sur-Deûle, 59890, FR","source":"ban:fr@2026-05-18","latency_ms":11.791,"empty":false,"error":null}
+{"id":"pa-ext-0021","lat":50.21464,"lon":2.564854,"tier":"address_point","label":"5 route Nationale, Bavincourt, 62158, FR","source":"ban:fr@2026-05-18","latency_ms":11.066,"empty":false,"error":null}
+{"id":"pa-ext-0022","lat":50.120608,"lon":3.926863,"tier":"address_point","label":"36 rue Cambrésienne, Avesnes-sur-Helpe, 59362, FR","source":"ban:fr@2026-05-18","latency_ms":18.862,"empty":false,"error":null}
+{"id":"pa-ext-0023","lat":50.179457,"lon":3.229149,"tier":"address_point","label":"10 rue Saint-Lazare, Cambrai, 59400, FR","source":"ban:fr@2026-05-18","latency_ms":15.727,"empty":false,"error":null}
+{"id":"pa-ext-0024","lat":50.226996,"lon":2.738452,"tier":"address_point","label":"14 rue Hector Bonnel, FICHEUX, 62173, FR","source":"ban:fr@2026-05-18","latency_ms":16.697,"empty":false,"error":null}
+{"id":"pa-ext-0025","lat":50.94460321104481,"lon":1.860088364166372,"tier":"venue","label":"Palais de Justice, 15 place Crèvecoeur BP 139, CALAIS CEDEX, 62103, FR","source":"openstreetmap:fr@2026-10-26","latency_ms":563.946,"empty":false,"error":null}
+{"id":"pa-ext-0026","lat":50.289488,"lon":2.784932,"tier":"address_point","label":"31 rue Saint-Michel, ARRAS, 62000, FR","source":"ban:fr@2026-05-18","latency_ms":16.414,"empty":false,"error":null}
+{"id":"pa-ext-0027","lat":50.203179,"lon":3.932681,"tier":"address_point","label":"2 chemin Margot, Éclaibes, 59330, FR","source":"ban:fr@2026-05-18","latency_ms":13.653,"empty":false,"error":null}
+{"id":"pa-ext-0028","lat":50.689335,"lon":3.182393,"tier":"admin","label":"80 avenue Jean Baptiste Lebas, ROUBAIX, 59100, FR","source":null,"latency_ms":16.649,"empty":false,"error":null}
+{"id":"pa-ext-0029","lat":50.35863716200919,"lon":3.523447997868061,"tier":"venue","label":"Place d'Armes, Valenciennes, 59304, FR","source":"openstreetmap:fr@2026-10-26","latency_ms":137.765,"empty":false,"error":null}
+{"id":"pa-ext-0030","lat":50.420209,"lon":1.6369,"tier":"address_point","label":"158 rue de l'Église, Rang-du-Fliers, 62180, FR","source":"ban:fr@2026-05-18","latency_ms":18.129,"empty":false,"error":null}
+{"id":"pa-ext-0031","lat":50.4959606083151,"lon":2.1086854945295403,"tier":"street","label":"67 rue Principale, SAINS LES FRESSIN, 62310, FR","source":"ban:fr@2026-05-18","latency_ms":256.966,"empty":false,"error":null}
+{"id":"pa-ext-0032","lat":50.807456,"lon":2.400241,"tier":"address_point","label":"230 rue de la Mairie, Noordpeene, 59670, FR","source":"ban:fr@2026-05-18","latency_ms":15.138,"empty":false,"error":null}
+{"id":"pa-ext-0033","lat":50.43432,"lon":3.344565,"tier":"address_point","label":"167 rue du Bois, Bousignies, 59178, FR","source":"ban:fr@2026-05-18","latency_ms":15.911,"empty":false,"error":null}
+{"id":"pa-ext-0034","lat":50.935526,"lon":2.454146,"tier":"address_point","label":"1 bis route de Socx, Quaëdypre, 59380, FR","source":"ban:fr@2026-05-18","latency_ms":15.876,"empty":false,"error":null}
+{"id":"pa-ext-0035","lat":50.943247,"lon":1.870075,"tier":"address_point","label":"87 quai Lucien-Lheureux, Calais, 62107, FR","source":"ban:fr@2026-05-18","latency_ms":20.973,"empty":false,"error":null}
+{"id":"pa-ext-0036","lat":50.728004,"lon":3.158724,"tier":"address_point","label":"65 rue de Gand, TOURCOING, 59200, FR","source":"ban:fr@2026-05-18","latency_ms":12.736,"empty":false,"error":null}
+{"id":"pa-ext-0037","lat":50.356549,"lon":3.520573,"tier":"address_point","label":"6 avenue des dentellieres, VALENCIENNES, 59304, FR","source":"ban:fr@2026-05-18","latency_ms":14.276,"empty":false,"error":null}
+{"id":"pa-ext-0038","lat":50.228262,"lon":2.213741,"tier":"address_point","label":"5 rue de la Mairie, Villers-l'Hôpital, 62390, FR","source":"ban:fr@2026-05-18","latency_ms":13.01,"empty":false,"error":null}
+{"id":"pa-ext-0039","lat":50.434395,"lon":2.839739,"tier":"address_point","label":"21 rue Marcel-Sembat, Lens, 62302, FR","source":"ban:fr@2026-05-18","latency_ms":14.012,"empty":false,"error":null}
+{"id":"pa-ext-0040","lat":50.687797612903225,"lon":2.8874474032258064,"tier":"street","label":"17 rue des Chauffours, Armentières, 59280, FR","source":"ban:fr@2026-05-18","latency_ms":12.421,"empty":false,"error":null}
+{"id":"pa-ext-0041","lat":50.210897,"lon":3.087599,"tier":"address_point","label":"83 route Nationale, Marquion, 62860, FR","source":"ban:fr@2026-05-18","latency_ms":21.478,"empty":false,"error":null}
+{"id":"pa-ext-0042","lat":50.431048,"lon":2.824253,"tier":"address_point","label":"24 rue du 11-Novembre, Lens, 62300, FR","source":"ban:fr@2026-05-18","latency_ms":12.992,"empty":false,"error":null}
+{"id":"pa-ext-0043","lat":50.397205,"lon":3.101529,"tier":"address_point","label":"746 rue Jean-Perrin, Douai, 59351, FR","source":"ban:fr@2026-05-18","latency_ms":12.787,"empty":false,"error":null}
+{"id":"pa-ext-0044","lat":50.339303,"lon":3.743768,"tier":"address_point","label":"2 rue Émile-Sohier, Gussignies, 59570, FR","source":"ban:fr@2026-05-18","latency_ms":13.654,"empty":false,"error":null}
+{"id":"pa-ext-0045","lat":50.285928,"lon":3.387142,"tier":"address_point","label":"75 Grand'rue, Noyelles-sur-Selle, 59282, FR","source":"ban:fr@2026-05-18","latency_ms":11.823,"empty":false,"error":null}
+{"id":"pa-ext-0046","lat":50.120243,"lon":3.406248,"tier":"address_point","label":"17 rue Jean Lebas, CAUDRY, 59540, FR","source":"ban:fr@2026-05-18","latency_ms":13.644,"empty":false,"error":null}
+{"id":"pa-ext-0047","lat":50.62036,"lon":3.14814,"tier":"address_point","label":"Maison des Genêts, 2 rue des Genêts, Villeneuve-d'Ascq, 59650, FR","source":"ban:fr@2026-05-18","latency_ms":17.013,"empty":false,"error":null}
+{"id":"pa-ext-0048","lat":50.501867,"lon":3.44988,"tier":"address_point","label":"71 rue Simon Beauchamp, Mortagne-du-Nord, 59158, FR","source":"ban:fr@2026-05-18","latency_ms":15.331,"empty":false,"error":null}
+{"id":"pa-ext-0049","lat":50.434865,"lon":2.829538,"tier":"admin","label":"12 rue René-Lanoy CS 10014, Lens, 62303, FR","source":null,"latency_ms":23.54,"empty":false,"error":null}
+{"id":"pa-ext-0050","lat":50.579147,"lon":3.188746,"tier":"address_point","label":"59 chaussée Brunehaut, Bouvines, 59830, FR","source":"ban:fr@2026-05-18","latency_ms":18.009,"empty":false,"error":null}
+{"id":"pa-ext-0051","lat":50.526923,"lon":2.642529,"tier":"admin","label":"85 rue Georges-Guynemer CS 20712, Béthune, 62407, FR","source":null,"latency_ms":20.786,"empty":false,"error":null}
+{"id":"pa-ext-0052","lat":50.248214681818176,"lon":3.635391431818182,"tier":"street","label":"18 rue Achille Carlier, Quesnoy, 59530, FR","source":"ban:fr@2026-05-18","latency_ms":20.89,"empty":false,"error":null}
+{"id":"pa-ext-0053","lat":50.67029,"lon":2.286322,"tier":"admin","label":"31 place d'Ecques, Ecques, 62129, FR","source":null,"latency_ms":18.013,"empty":false,"error":null}
+{"id":"pa-ext-0054","lat":50.741986,"lon":2.245478,"tier":"admin","label":"Site des particuliers 1, allée Honoré de Balzac BP 30009, Longuenesse Cedex, 62967, FR","source":null,"latency_ms":322.647,"empty":false,"error":null}
+{"id":"pa-ext-0055","lat":50.366742,"lon":2.389824,"tier":"address_point","label":"84 route Nationale, Roëllecourt, 62130, FR","source":"ban:fr@2026-05-18","latency_ms":12.367,"empty":false,"error":null}
+{"id":"pa-ext-0056","lat":50.635957,"lon":2.257737,"tier":"address_point","label":"5 place de l'Église, Thérouanne, 62129, FR","source":"ban:fr@2026-05-18","latency_ms":13.347,"empty":false,"error":null}
+{"id":"pa-ext-0057","lat":50.490343,"lon":2.950765,"tier":"admin","label":"74 rue Edouard Plachez Mairie, Service Jeunesse, CARVIN, 62220, FR","source":null,"latency_ms":19.486,"empty":false,"error":null}
+{"id":"pa-ext-0058","lat":50.476136,"lon":2.663437,"tier":"admin","label":"5 rue Sébastopol, Noeux-les-Mines, 62290, FR","source":null,"latency_ms":26.799,"empty":false,"error":null}
+{"id":"pa-ext-0059","lat":50.511575,"lon":2.120665,"tier":"address_point","label":"15 rue du Marais, Fruges, 62310, FR","source":"ban:fr@2026-05-18","latency_ms":14.516,"empty":false,"error":null}
+{"id":"pa-ext-0060","lat":50.725953,"lon":2.536947,"tier":"admin","label":"222 rue du Vieux-Berquin, Hazebrouck, 59190, FR","source":null,"latency_ms":26.288,"empty":false,"error":null}
+{"id":"pa-ext-0061","lat":50.105555,"lon":3.542741,"tier":"address_point","label":"1 rue Victor-Hugo, Le Cateau-Cambrésis, 59360, FR","source":"ban:fr@2026-05-18","latency_ms":16.716,"empty":false,"error":null}
+{"id":"pa-ext-0062","lat":50.62079216666667,"lon":2.547250625,"tier":"street","label":"1 place du Général-de-Gaulle, Busnes, 62350, FR","source":"ban:fr@2026-05-18","latency_ms":21.172,"empty":false,"error":null}
+{"id":"pa-ext-0063","lat":50.701617,"lon":3.140618,"tier":"address_point","label":"Mairie, 42 boulevard Carnot, MOUVAUX, 59420, FR","source":"ban:fr@2026-05-18","latency_ms":13.247,"empty":false,"error":null}
+{"id":"pa-ext-0064","lat":50.383191,"lon":2.335029,"tier":"address_point","label":"31 rue des Procureurs, ST POL SUR TERNOISE, 62166, FR","source":"ban:fr@2026-05-18","latency_ms":245.447,"empty":false,"error":null}
+{"id":"pa-ext-0065","lat":50.6702,"lon":2.990471,"tier":"address_point","label":"46 rue de l'Église, Lompret, 59840, FR","source":"ban:fr@2026-05-18","latency_ms":15.317,"empty":false,"error":null}
+{"id":"pa-ext-0066","lat":50.654246,"lon":1.633599,"tier":"address_point","label":"28 rue de la Marne, Condette, 62360, FR","source":"ban:fr@2026-05-18","latency_ms":13.623,"empty":false,"error":null}
+{"id":"pa-ext-0067","lat":50.442725177966096,"lon":1.928400563559322,"tier":"street","label":"Rue Principale, Contes, 62990, FR","source":"ban:fr@2026-05-18","latency_ms":12.215,"empty":false,"error":null}
+{"id":"pa-ext-0068","lat":50.76505,"lon":3.005582,"tier":"street","label":"1 rue du Maréchal-Foch, Comines, 59560, FR","source":"ban:fr@2026-05-18","latency_ms":21.539,"empty":false,"error":null}
+{"id":"pa-ext-0069","lat":50.482891,"lon":2.625653,"tier":"address_point","label":"27 rue de Béthune, Houchin, 62620, FR","source":"ban:fr@2026-05-18","latency_ms":14.049,"empty":false,"error":null}
+{"id":"pa-ext-0070","lat":50.28159,"lon":3.56369,"tier":"street","label":"143 Grand'rue, Sepmeries, 59269, FR","source":"openstreetmap:planet@2026-10-26","latency_ms":22.13,"empty":false,"error":null}
+{"id":"pa-ext-0071","lat":50.709522,"lon":3.151692,"tier":"address_point","label":"28 avenue de la Marne, Tourcoing, 59200, FR","source":"ban:fr@2026-05-18","latency_ms":15.74,"empty":false,"error":null}
+{"id":"pa-ext-0072","lat":50.3002386,"lon":3.0416122000000003,"tier":"street","label":"Place de la Mairie, Bellonne, 62490, FR","source":"ban:fr@2026-05-18","latency_ms":14.34,"empty":false,"error":null}
+{"id":"pa-ext-0073","lat":50.409951,"lon":3.3256,"tier":"admin","label":"168 Grande rue, Warlaing, 59870, FR","source":null,"latency_ms":23.419,"empty":false,"error":null}
+{"id":"pa-ext-0074","lat":50.52638635135135,"lon":3.1671861891891893,"tier":"street","label":"24 Rue Demesmay, Templeuve, 59242, FR","source":"ban:fr@2026-05-18","latency_ms":15.527,"empty":false,"error":null}
+{"id":"pa-ext-0075","lat":50.809832,"lon":1.607695,"tier":"address_point","label":"8 Rue DU Marechal Foch, Ambleteuse, 62164, FR","source":"ban:fr@2026-05-18","latency_ms":13.142,"empty":false,"error":null}
+{"id":"pa-ext-0076","lat":51.07492244755245,"lon":2.514361825174825,"tier":"street","label":"10 Avenue DU General DE Gaulle, Bray Dunes, 59123, FR","source":"ban:fr@2026-05-18","latency_ms":136.511,"empty":false,"error":null}
+{"id":"pa-ext-0077","lat":50.610997,"lon":3.202186,"tier":"address_point","label":"64 Route Nationale, Chereng, 59152, FR","source":"ban:fr@2026-05-18","latency_ms":10.537,"empty":false,"error":null}
+{"id":"pa-ext-0078","lat":50.92809995555555,"lon":2.077208088888889,"tier":"street","label":"165 Rue DU Village, Vieille Eglise, 62162, FR","source":"ban:fr@2026-05-18","latency_ms":17.365,"empty":false,"error":null}
+{"id":"pa-ext-0079","lat":50.551232,"lon":3.030514,"tier":"address_point","label":"21 Boulevard Joseph Hentges, Seclin, 59113, FR","source":"ban:fr@2026-05-18","latency_ms":11.985,"empty":false,"error":null}
+{"id":"pa-ext-0080","lat":50.728471,"lon":3.137403,"tier":"address_point","label":"349 Chaussee Denis Papin, Tourcoing, 59200, FR","source":"ban:fr@2026-05-18","latency_ms":19.719,"empty":false,"error":null}
+{"id":"pa-ext-0081","lat":50.605189,"lon":3.077319,"tier":"address_point","label":"1 Rue Lavoisier, Ronchin, 59790, FR","source":"ban:fr@2026-05-18","latency_ms":10.776,"empty":false,"error":null}
+{"id":"pa-ext-0082","lat":50.615096,"lon":3.012186,"tier":"address_point","label":"1 Square Eugene Thomas, Loos, 59120, FR","source":"ban:fr@2026-05-18","latency_ms":11.837,"empty":false,"error":null}
+{"id":"pa-ext-0083","lat":50.470966,"lon":3.393294,"tier":"address_point","label":"1797 Route DE Roubaix, Lecelles, 59226, FR","source":"ban:fr@2026-05-18","latency_ms":11.88,"empty":false,"error":null}
+{"id":"pa-ext-0084","lat":50.769543,"lon":1.612542,"tier":"address_point","label":"2 Quai Theophile Dobelle, Wimereux, 62930, FR","source":"ban:fr@2026-05-18","latency_ms":11.255,"empty":false,"error":null}
+{"id":"pa-ext-0085","lat":50.563656,"lon":1.613147,"tier":"address_point","label":"7 Grand Rue, Camiers, 62176, FR","source":"ban:fr@2026-05-18","latency_ms":10.982,"empty":false,"error":null}
+{"id":"pa-ext-0086","lat":50.346118,"lon":3.200175,"tier":"street","label":"2 Place DU General DE Gaulle, Masny, 59176, FR","source":"ban:fr@2026-05-18","latency_ms":20.165,"empty":false,"error":null}
+{"id":"pa-ext-0087","lat":50.689335,"lon":3.182393,"tier":"admin","label":"1 Rue Des 7 Ponts, Roubaix, 59100, FR","source":null,"latency_ms":17.549,"empty":false,"error":null}
+{"id":"pa-ext-0088","lat":50.45174767015706,"lon":2.797515994764398,"tier":"street","label":"22 Rue Roger Salengro, Loos EN Gohelle, 62750, FR","source":"ban:fr@2026-05-18","latency_ms":189.364,"empty":false,"error":null}
+{"id":"pa-ext-0089","lat":50.725183,"lon":2.539208,"tier":"address_point","label":"1 Rue DE LA Gare, Hazebrouck, 59190, FR","source":"ban:fr@2026-05-18","latency_ms":10.96,"empty":false,"error":null}
+{"id":"pa-ext-0090","lat":50.249104244444446,"lon":3.3723625333333334,"tier":"street","label":"3 Rue DU Calvaire, Avesnes LE Sec, 59296, FR","source":"ban:fr@2026-05-18","latency_ms":178.105,"empty":false,"error":null}
+{"id":"pa-ext-0091","lat":50.51300219672131,"lon":2.432663979508197,"tier":"street","label":"23 Chaussee Brunehaut, Cauchy A LA Tour, 62260, FR","source":"ban:fr@2026-05-18","latency_ms":260.955,"empty":false,"error":null}
+{"id":"pa-ext-0092","lat":50.666751,"lon":3.208885,"tier":"address_point","label":"25 Rue Nationale, Lannoy, 59390, FR","source":"ban:fr@2026-05-18","latency_ms":14.64,"empty":false,"error":null}
+{"id":"pa-ext-0093","lat":50.660791,"lon":3.184523,"tier":"address_point","label":"122 B Boulevard Clemenceau, Hem, 59510, FR","source":"ban:fr@2026-05-18","latency_ms":15.292,"empty":false,"error":null}
+{"id":"pa-ext-0094","lat":50.488555235294115,"lon":2.7229944705882354,"tier":"street","label":"4 Rue Henri Piquart, Noyelles Les Vermelles, 62980, FR","source":"ban:fr@2026-05-18","latency_ms":209.793,"empty":false,"error":null}
+{"id":"pa-ext-0095","lat":50.367120740740745,"lon":3.1902645185185183,"tier":"street","label":"157 Avenue Raymond Honore, Montigny EN Ostrevent, 59182, FR","source":"ban:fr@2026-05-18","latency_ms":277.232,"empty":false,"error":null}
+{"id":"pa-ext-0096","lat":50.866219,"lon":2.327353,"tier":"address_point","label":"2 Rue DE LA Poste, Bollezeele, 59470, FR","source":"ban:fr@2026-05-18","latency_ms":15.551,"empty":false,"error":null}
+{"id":"pa-ext-0097","lat":50.172531,"lon":3.232732,"tier":"address_point","label":"1 Place Saint Sepulcre, Cambrai, 59400, FR","source":"ban:fr@2026-05-18","latency_ms":12.345,"empty":false,"error":null}
+{"id":"pa-ext-0098","lat":50.703519,"lon":3.235362,"tier":"address_point","label":"104 Rue Leon Blum, Wattrelos, 59150, FR","source":"ban:fr@2026-05-18","latency_ms":13.324,"empty":false,"error":null}
+{"id":"pa-ext-0099","lat":50.338962,"lon":3.049465,"tier":"address_point","label":"13 Rue DE Courchelettes, Corbehem, 62112, FR","source":"ban:fr@2026-05-18","latency_ms":11.502,"empty":false,"error":null}
+{"id":"pa-ext-0100","lat":50.95373357142857,"lon":1.7972670714285714,"tier":"street","label":"1389 Route Nationale, Sangatte, 62231, FR","source":"ban:fr@2026-05-18","latency_ms":13.076,"empty":false,"error":null}
+{"id":"pa-ext-0101","lat":50.634556,"lon":2.261499,"tier":"address_point","label":"46 Grand Rue, Therouanne, 62129, FR","source":"ban:fr@2026-05-18","latency_ms":19.291,"empty":false,"error":null}
+{"id":"pa-ext-0102","lat":50.237758,"lon":2.394512,"tier":"address_point","label":"21 Rue Principale, Ivergny, 62810, FR","source":"ban:fr@2026-05-18","latency_ms":13.344,"empty":false,"error":null}
+{"id":"pa-ext-0103","lat":50.686239,"lon":3.053346,"tier":"address_point","label":"1 B Rue Obert, Wambrechies, 59118, FR","source":"ban:fr@2026-05-18","latency_ms":16.311,"empty":false,"error":null}
+{"id":"pa-ext-0104","lat":50.80308870588235,"lon":2.0453240588235295,"tier":"street","label":"103 Rue DE Valenciennes, Tournehem Sur LA Hem, 62890, FR","source":"ban:fr@2026-05-18","latency_ms":291.391,"empty":false,"error":null}
+{"id":"pa-ext-0105","lat":50.651983,"lon":2.832634,"tier":"address_point","label":"2 Place Jean Levasseur, Fleurbaix, 62840, FR","source":"ban:fr@2026-05-18","latency_ms":12.907,"empty":false,"error":null}
+{"id":"pa-ext-0106","lat":50.513628,"lon":2.135302,"tier":"address_point","label":"22 Place DU General DE Gaulle, Fruges, 62310, FR","source":"ban:fr@2026-05-18","latency_ms":13.739,"empty":false,"error":null}
+{"id":"pa-ext-0107","lat":50.994151,"lon":2.141701,"tier":"address_point","label":"78 Avenue Leon Jouhaux, Gravelines, 59820, FR","source":"ban:fr@2026-05-18","latency_ms":12.539,"empty":false,"error":null}
+{"id":"pa-ext-0108","lat":50.211321,"lon":3.088447,"tier":"address_point","label":"3 Rue DU Cimetiere, Marquion, 62860, FR","source":"ban:fr@2026-05-18","latency_ms":11.666,"empty":false,"error":null}
+{"id":"pa-ext-0109","lat":50.41749074125874,"lon":2.943038237762238,"tier":"street","label":"164 Rue Robert Ayle, Henin Beaumont, 62110, FR","source":"ban:fr@2026-05-18","latency_ms":14.301,"empty":false,"error":null}
+{"id":"pa-ext-0110","lat":50.700392,"lon":3.214966,"tier":"address_point","label":"2 Rue DE LA Gendarmerie, Wattrelos, 59150, FR","source":"ban:fr@2026-05-18","latency_ms":11.231,"empty":false,"error":null}
+{"id":"pa-ext-0111","lat":50.896205,"lon":2.188163,"tier":"address_point","label":"36 Rue DE LA Gare, ST Pierre Brouck, 59630, FR","source":"ban:fr@2026-05-18","latency_ms":188.458,"empty":false,"error":null}
+{"id":"pa-ext-0112","lat":50.211688,"lon":2.997022,"tier":"address_point","label":"3 Rue DE LA Poste, Cagnicourt, 62182, FR","source":"ban:fr@2026-05-18","latency_ms":10.898,"empty":false,"error":null}
+{"id":"pa-ext-0113","lat":50.32240490909091,"lon":2.990689272727273,"tier":"street","label":"2 Place DU 11 Novembre, Vitry EN Artois, 62490, FR","source":"ban:fr@2026-05-18","latency_ms":154.623,"empty":false,"error":null}
+{"id":"pa-ext-0114","lat":48.85441,"lon":2.363701,"tier":"address_point","label":"Hôtel de Bethune-Sully, 62 rue Saint-Antoine, PARIS, FR","source":"ban:fr@2026-05-18","latency_ms":15.461,"empty":false,"error":null}
+{"id":"pa-ext-0115","lat":48.858705,"lon":2.342865,"tier":"admin","label":"Avenue Winston Churchill Nef du Grand-Palais, PARIS, FR","source":null,"latency_ms":17.559,"empty":false,"error":null}
+{"id":"pa-ext-0116","lat":48.883041,"lon":2.307711,"tier":"address_point","label":"43 avenue de Villiers, PARIS, FR","source":"ban:fr@2026-05-18","latency_ms":14.186,"empty":false,"error":null}
+{"id":"pa-ext-0117","lat":48.856491,"lon":2.334499,"tier":"address_point","label":"14 rue Bonaparte, PARIS, 75272, FR","source":"ban:fr@2026-05-18","latency_ms":17.668,"empty":false,"error":null}
+{"id":"pa-ext-0118","lat":49.03675,"lon":2.077721,"tier":"address_point","label":"Parvis de la Préfecture, 2 rue des Italiens, CERGY-PONTOISE, FR","source":"ban:fr@2026-05-18","latency_ms":24.748,"empty":false,"error":null}
+{"id":"pa-ext-0119","lat":48.851528,"lon":2.370115,"tier":"address_point","label":"120 rue de Lyon, PARIS, FR","source":"ban:fr@2026-05-18","latency_ms":15.386,"empty":false,"error":null}
+{"id":"pa-ext-0120","lat":48.832704,"lon":2.378833,"tier":"address_point","label":"11 quai François Mauriac, PARIS, FR","source":"ban:fr@2026-05-18","latency_ms":15.713,"empty":false,"error":null}
+{"id":"pa-ext-0121","lat":48.86238487,"lon":2.28806914,"tier":"venue","label":"Palais de Chaillot - 1, Place du Trocadéro et du 11 novembre, PARIS, 75116, FR","source":null,"latency_ms":42.809,"empty":false,"error":null}
+{"id":"pa-ext-0122","lat":48.858684,"lon":2.32665,"tier":"address_point","label":"53 rue de Verneuil, PARIS, 75343, FR","source":"ban:fr@2026-05-18","latency_ms":29.159,"empty":false,"error":null}
+{"id":"pa-ext-0123","lat":48.859751,"lon":2.325929,"tier":"address_point","label":"62 rue de Lille, PARIS, 75007, FR","source":"ban:fr@2026-05-18","latency_ms":19.982,"empty":false,"error":null}
+{"id":"pa-ext-0124","lat":48.89724,"lon":2.385575,"tier":"address_point","label":"30 avenue Corentin Cariou, PARIS, 75930, FR","source":"ban:fr@2026-05-18","latency_ms":16.721,"empty":false,"error":null}
+{"id":"pa-ext-0125","lat":48.878441,"lon":2.321101,"tier":"address_point","label":"7 rue de Madrid, PARIS, 75008, FR","source":"ban:fr@2026-05-18","latency_ms":18.03,"empty":false,"error":null}
+{"id":"pa-ext-0126","lat":48.878441,"lon":2.321101,"tier":"address_point","label":"7 rue de Madrid, PARIS, FR","source":"ban:fr@2026-05-18","latency_ms":11.968,"empty":false,"error":null}
+{"id":"pa-ext-0127","lat":48.942971,"lon":2.675006,"tier":"postcode","label":"10-12 avenue Blaise Pascal - Champs sur Marne, MARNE-LA-VALLÉE, 77447, FR","source":null,"latency_ms":210.296,"empty":false,"error":null}
+{"id":"pa-ext-0128","lat":48.86065780724795,"lon":2.332345542608316,"tier":"venue","label":"Palais du Louvre - Porte Jaujard, Place du Carrousel, PARIS, FR","source":null,"latency_ms":24.174,"empty":false,"error":null}
+{"id":"pa-ext-0129","lat":48.822612,"lon":2.211992,"tier":"admin","label":"Place de la Manufacture, SÈVRES, 92310, FR","source":null,"latency_ms":17.948,"empty":false,"error":null}
+{"id":"pa-ext-0130","lat":48.858705,"lon":2.342865,"tier":"admin","label":"6 place de Furstenberg, PARIS, 75006, FR","source":null,"latency_ms":18.405,"empty":false,"error":null}
+{"id":"pa-ext-0131","lat":48.895389,"lon":2.401987,"tier":"address_point","label":"1 rue Victor Hugo, PANTIN, 93507, FR","source":"ban:fr@2026-05-18","latency_ms":15.354,"empty":false,"error":null}
+{"id":"pa-ext-0132","lat":48.858705,"lon":2.342865,"tier":"admin","label":"Avenue Winston Churchill, Nef du Grand-Palais, PARIS, 75008, FR","source":null,"latency_ms":34.611,"empty":false,"error":null}
+{"id":"pa-ext-0133","lat":48.874873,"lon":2.374218,"tier":"address_point","label":"60 boulevard de la Villette, PARIS, 75019, FR","source":"ban:fr@2026-05-18","latency_ms":14.692,"empty":false,"error":null}
+{"id":"pa-ext-0134","lat":48.858705,"lon":2.342865,"tier":"admin","label":"2 rue Vivienne Galerie Colbert, PARIS, 75002, FR","source":null,"latency_ms":18.575,"empty":false,"error":null}
+{"id":"pa-ext-0135","lat":48.800991,"lon":2.126916,"tier":"address_point","label":"Petites Écuries du Roy, 5 avenue de Sceaux, VERSAILLES, 78006, FR","source":"ban:fr@2026-05-18","latency_ms":16.785,"empty":false,"error":null}
+{"id":"pa-ext-0136","lat":48.858705,"lon":2.342865,"tier":"admin","label":"2 rue de Corneille, PARIS, FR","source":null,"latency_ms":17.435,"empty":false,"error":null}
+{"id":"pa-ext-0137","lat":48.866499,"lon":2.338842,"tier":"address_point","label":"2 rue Vivienne, PARIS, FR","source":"ban:fr@2026-05-18","latency_ms":10.194,"empty":false,"error":null}
+{"id":"pa-ext-0138","lat":48.895389,"lon":2.401987,"tier":"address_point","label":"1 rue Victor Hugo, PANTIN, FR","source":"ban:fr@2026-05-18","latency_ms":9.199,"empty":false,"error":null}
+{"id":"pa-ext-0139","lat":48.883025,"lon":2.326006,"tier":"address_point","label":"9 boulevard des Batignolles, PARIS, FR","source":"ban:fr@2026-05-18","latency_ms":11.641,"empty":false,"error":null}
+{"id":"pa-ext-0140","lat":48.8661,"lon":2.293157,"tier":"address_point","label":"12 rue de Lübeck, PARIS, FR","source":"ban:fr@2026-05-18","latency_ms":12.992,"empty":false,"error":null}
+{"id":"pa-ext-0141","lat":48.85441,"lon":2.363701,"tier":"address_point","label":"Hôtel de Bethune-Sully, 62 rue Saint-Antoine, PARIS, 75004, FR","source":"ban:fr@2026-05-18","latency_ms":16.981,"empty":false,"error":null}
+{"id":"pa-ext-0142","lat":48.888952,"lon":2.392454,"tier":"address_point","label":"211 avenue Jean Jaurès, PARIS, FR","source":"ban:fr@2026-05-18","latency_ms":22.635,"empty":false,"error":null}
+{"id":"pa-ext-0143","lat":48.859604,"lon":2.362517,"tier":"address_point","label":"5 rue de Thorigny, PARIS, 75003, FR","source":"ban:fr@2026-05-18","latency_ms":14.166,"empty":false,"error":null}
+{"id":"pa-ext-0144","lat":48.859604,"lon":2.362517,"tier":"address_point","label":"5 rue de Thorigny, PARIS, FR","source":"ban:fr@2026-05-18","latency_ms":9.892,"empty":false,"error":null}
+{"id":"pa-ext-0145","lat":48.86319909,"lon":2.33634137,"tier":"venue","label":"Place Colette, PARIS, 75001, FR","source":null,"latency_ms":16.28,"empty":false,"error":null}
+{"id":"pa-ext-0146","lat":48.858705,"lon":2.342865,"tier":"admin","label":"144 rue de Flandre, PARIS, FR","source":null,"latency_ms":16.611,"empty":false,"error":null}
+{"id":"pa-ext-0147","lat":48.8661,"lon":2.293157,"tier":"address_point","label":"12 rue de Lübeck, PARIS, 75116, FR","source":"ban:fr@2026-05-18","latency_ms":14.732,"empty":false,"error":null}
+{"id":"pa-ext-0148","lat":48.872551,"lon":2.346869,"tier":"address_point","label":"2 bis rue du Conservatoire, PARIS, FR","source":"ban:fr@2026-05-18","latency_ms":10.871,"empty":false,"error":null}
+{"id":"pa-ext-0149","lat":48.856491,"lon":2.334499,"tier":"address_point","label":"14 rue Bonaparte, PARIS, FR","source":"ban:fr@2026-05-18","latency_ms":9.989,"empty":false,"error":null}
+{"id":"pa-ext-0150","lat":48.88132,"lon":2.41398,"tier":"street","label":"14 rue de la Rochefoucauld, PARIS, FR","source":"openstreetmap:planet@2026-10-26","latency_ms":14.107,"empty":false,"error":null}
+{"id":"pa-ext-0151","lat":48.889311,"lon":2.393824,"tier":"address_point","label":"221 avenue Jean Jaurès, PARIS, 75019, FR","source":"ban:fr@2026-05-18","latency_ms":18,"empty":false,"error":null}
+{"id":"pa-ext-0152","lat":48.800991,"lon":2.126916,"tier":"address_point","label":"Petites Écuries du Roy, 5 avenue de Sceaux, VERSAILLES, FR","source":"ban:fr@2026-05-18","latency_ms":13.372,"empty":false,"error":null}
+{"id":"pa-ext-0153","lat":49.0367283,"lon":2.077397,"tier":"street","label":"Parvis de la Préfecture, 2 rue des Italiens, CERGY-PONTOISE, 95000, FR","source":"ban:fr@2026-05-18","latency_ms":71.652,"empty":false,"error":null}
+{"id":"pa-ext-0154","lat":48.872551,"lon":2.346869,"tier":"address_point","label":"2 bis rue du Conservatoire, PARIS, 75009, FR","source":"ban:fr@2026-05-18","latency_ms":12.768,"empty":false,"error":null}
+{"id":"pa-ext-0155","lat":48.86216,"lon":2.28877,"tier":"street","label":"1 place du Trocadéro, PARIS, 75761, FR","source":"openstreetmap:planet@2026-10-26","latency_ms":14.878,"empty":false,"error":null}
+{"id":"pa-ext-0156","lat":48.832704,"lon":2.378833,"tier":"address_point","label":"11 quai François Mauriac, PARIS, 75706, FR","source":"ban:fr@2026-05-18","latency_ms":13.698,"empty":false,"error":null}
+{"id":"pa-ext-0157","lat":48.851528,"lon":2.370115,"tier":"address_point","label":"120 rue de Lyon, PARIS, 75012, FR","source":"ban:fr@2026-05-18","latency_ms":12.97,"empty":false,"error":null}
+{"id":"pa-ext-0158","lat":null,"lon":null,"tier":"admin","label":"Place de la Manufacture SÈVRES","source":null,"latency_ms":10.264,"empty":true,"error":null}
+{"id":"pa-ext-0159","lat":48.855866,"lon":2.315993,"tier":"address_point","label":"77 rue de Varenne, PARIS, 75007, FR","source":"ban:fr@2026-05-18","latency_ms":15.66,"empty":false,"error":null}
+{"id":"pa-ext-0160","lat":48.858705,"lon":2.342865,"tier":"admin","label":"144 rue de Flandre, PARIS, 75019, FR","source":null,"latency_ms":17.117,"empty":false,"error":null}
+{"id":"pa-ext-0161","lat":48.858705,"lon":2.342865,"tier":"admin","label":"30 rue du Château des Rentiers - CS 61336, PARIS, 75647, FR","source":null,"latency_ms":16.541,"empty":false,"error":null}
+{"id":"pa-ext-0162","lat":48.88936,"lon":2.24238,"tier":"street","label":"Tour atlantique - 1er étage, 1 place de la Pyramide, PARIS LA DÉFENSE, 92911, FR","source":"openstreetmap:planet@2026-10-26","latency_ms":401.263,"empty":false,"error":null}
+{"id":"pa-ext-0163","lat":48.860202,"lon":2.297264,"tier":"address_point","label":"222 rue de l'Université, PARIS, FR","source":"ban:fr@2026-05-18","latency_ms":13.288,"empty":false,"error":null}
+{"id":"pa-ext-0164","lat":48.89040356721949,"lon":2.342510138722983,"tier":"venue","label":"École Nationale Supérieure Des Métiers DE L'Image ET DU Son, Paris, FR","source":"openstreetmap:fr@2026-10-26","latency_ms":178.472,"empty":false,"error":null}
+{"id":"pa-ext-0165","lat":48.85444984,"lon":2.33560312,"tier":"venue","label":"Musee Eugene Delacroix Paris, FR","source":null,"latency_ms":24.055,"empty":false,"error":null}
+{"id":"pa-ext-0166","lat":48.85677826195743,"lon":2.33415990535702,"tier":"venue","label":"École Nationale Supérieure Des Beaux-Arts Paris, FR","source":"openstreetmap:fr@2026-10-26","latency_ms":36.82,"empty":false,"error":null}
+{"id":"pa-ext-0167","lat":48.82903,"lon":2.2244799,"tier":"venue","label":"Établissement Public Sèvres - Cité DE LA Céramique Sèvres, FR","source":null,"latency_ms":64.243,"empty":false,"error":null}
+{"id":"pa-ext-0168","lat":null,"lon":null,"tier":"admin","label":"Centre National DU Livre Paris","source":null,"latency_ms":29.103,"empty":true,"error":null}
+{"id":"pa-ext-0169","lat":null,"lon":null,"tier":"admin","label":"Guimet Musée National Des Arts Asiatiques Paris","source":null,"latency_ms":28.441,"empty":true,"error":null}
+{"id":"pa-ext-0170","lat":48.83562747,"lon":2.33215879,"tier":"venue","label":"Centre National DU Cinéma ET DE L'Image Animée, Paris, FR","source":null,"latency_ms":76.593,"empty":false,"error":null}
+{"id":"pa-ext-0171","lat":null,"lon":null,"tier":"admin","label":"Opérateur DU Patrimoine ET Des Projets Immobiliers DE LA Culture (Oppic) Paris","source":null,"latency_ms":39.276,"empty":true,"error":null}
+{"id":"pa-ext-0172","lat":null,"lon":null,"tier":"admin","label":"Centre National DE LA Chanson, Des Variétés ET DU Jazz Paris","source":null,"latency_ms":34.959,"empty":true,"error":null}
+{"id":"pa-ext-0173","lat":null,"lon":null,"tier":"admin","label":"Établissement Public DU Parc ET DE LA Grande Halle DE LA Villette Paris","source":null,"latency_ms":66.188,"empty":true,"error":null}
+{"id":"pa-ext-0174","lat":48.89372317,"lon":2.38103853,"tier":"venue","label":"École Nationale Supérieure D'Architecture DE Paris-LA Villette Paris, FR","source":null,"latency_ms":210.808,"empty":false,"error":null}
+{"id":"pa-ext-0175","lat":48.80168139,"lon":2.12697778,"tier":"venue","label":"École Nationale Supérieure D'Architecture DE Versailles Versailles, FR","source":null,"latency_ms":180.529,"empty":false,"error":null}
+{"id":"pa-ext-0176","lat":48.858705,"lon":2.342865,"tier":"admin","label":"Établissement Public DU Musée National Picasso, Paris, Paris, FR","source":null,"latency_ms":37,"empty":false,"error":null}
+{"id":"pa-ext-0177","lat":48.86088797,"lon":2.29789796,"tier":"venue","label":"Établissement Public DU Musée DU Quai Branly, Paris, FR","source":null,"latency_ms":24.445,"empty":false,"error":null}
+{"id":"pa-ext-0178","lat":48.858705,"lon":2.342865,"tier":"admin","label":"Cité DE LA Musique, Paris, FR","source":null,"latency_ms":325.774,"empty":false,"error":null}
+{"id":"pa-ext-0179","lat":null,"lon":null,"tier":"admin","label":"Musée ET Domaine National DE Versailles Versailles","source":null,"latency_ms":26.076,"empty":true,"error":null}
+{"id":"pa-ext-0180","lat":null,"lon":null,"tier":"admin","label":"École Nationale Supérieure D'Art DE Cergy-Pontoise Cergy-Pontoise","source":null,"latency_ms":28.82,"empty":true,"error":null}
+{"id":"pa-ext-0181","lat":48.86283399,"lon":2.28832259,"tier":"venue","label":"Cité DE L'Architecture ET DU Patrimoine Paris, FR","source":null,"latency_ms":106.274,"empty":false,"error":null}
+{"id":"pa-ext-0182","lat":48.86648102,"lon":2.3389198,"tier":"venue","label":"Institut National D'Histoire DE L'Art Paris, FR","source":null,"latency_ms":77.048,"empty":false,"error":null}
+{"id":"pa-ext-0183","lat":48.86026709,"lon":2.35205531,"tier":"venue","label":"Bibliothèque Publique d'Information, Bibliothèque Publique D'Information, Paris, FR","source":null,"latency_ms":363.58,"empty":false,"error":null}
+{"id":"pa-ext-0184","lat":48.858705,"lon":2.342865,"tier":"admin","label":"Établissement Public DE LA Porte Dorée - Cité Nationale DE L'Histoire DE L'Immigration, Paris, FR","source":null,"latency_ms":60.232,"empty":false,"error":null}
+{"id":"pa-ext-0185","lat":48.858705,"lon":2.342865,"tier":"admin","label":"Ecole DU Louvre, Paris, FR","source":null,"latency_ms":150.913,"empty":false,"error":null}
+{"id":"pa-ext-0186","lat":null,"lon":null,"tier":"admin","label":"Centre National Des Arts Plastiques Paris LA Défense","source":null,"latency_ms":31.129,"empty":true,"error":null}
+{"id":"pa-ext-0187","lat":48.85860426066643,"lon":2.3699440860322545,"tier":"venue","label":"École Nationale Supérieure DE Création Industrielle - Les Ateliers Paris, FR","source":"openstreetmap:fr@2026-10-26","latency_ms":88.536,"empty":false,"error":null}
+{"id":"pa-ext-0188","lat":48.8888142,"lon":2.391923,"tier":"venue","label":"Conservatoire National Supérieur DE Musique ET DE Danse DE Paris, Paris, FR","source":null,"latency_ms":135.313,"empty":false,"error":null}
+{"id":"pa-ext-0189","lat":44.823611111,"lon":1.113333333,"tier":"venue","label":"Chateau des Milandes, FR","source":"wikidata","latency_ms":9.818,"empty":false,"error":null}
+{"id":"pa-ext-0190","lat":44.82379060392101,"lon":1.2878445535898209,"tier":"venue","label":"Hotel DU Pont Grolejac, FR","source":"openstreetmap:fr@2026-10-26","latency_ms":89.408,"empty":false,"error":null}
+{"id":"pa-ext-0191","lat":null,"lon":null,"tier":"admin","label":"Single DE Montfort","source":null,"latency_ms":65.305,"empty":true,"error":null}
+{"id":"pa-ext-0192","lat":44.84340823615827,"lon":1.2590667977929115,"tier":"venue","label":"cingle de montfort, FR","source":"openstreetmap:planet@2026-10-26","latency_ms":11.9,"empty":false,"error":null}
+{"id":"pa-ext-0193","lat":44.81516923,"lon":2.31467225,"tier":"venue","label":"Mairie DE Vitrac, Vitrac, FR","source":null,"latency_ms":69.834,"empty":false,"error":null}
+{"id":"pa-ext-0194","lat":44.89073573,"lon":1.21536689,"tier":"venue","label":"Auberge de Ravilhon, Auberge DE Ravilhon, Sarlat, FR","source":null,"latency_ms":315.741,"empty":false,"error":null}
+{"id":"pa-ext-0195","lat":null,"lon":null,"tier":"admin","label":"Jardins Eyrignac","source":null,"latency_ms":12.907,"empty":true,"error":null}
+{"id":"pa-ext-0196","lat":45.053766,"lon":1.170959,"tier":"venue","label":"lascaux, FR","source":"wikidata","latency_ms":29.766,"empty":false,"error":null}
+{"id":"pa-ext-0197","lat":45.049166666667,"lon":1.1761111111111,"tier":"venue","label":"Grotte Lascaux, FR","source":null,"latency_ms":12.565,"empty":false,"error":null}
+{"id":"pa-ext-0198","lat":16.11268,"lon":-61.57182,"tier":"admin","label":"Roque ST, Christophe, GP","source":null,"latency_ms":12.316,"empty":false,"error":null}
+{"id":"pa-ext-0199","lat":null,"lon":null,"tier":"admin","label":"Abri DU Moustier","source":null,"latency_ms":19.395,"empty":true,"error":null}
+{"id":"pa-ext-0200","lat":44.9365411,"lon":1.10338829,"tier":"venue","label":"Chateau Commarque, FR","source":null,"latency_ms":12.869,"empty":false,"error":null}
+{"id":"pa-ext-0201","lat":null,"lon":null,"tier":"admin","label":"Chateau Commarques Eyzies","source":null,"latency_ms":12.64,"empty":true,"error":null}
+{"id":"pa-ext-0202","lat":21.8,"lon":103.1,"tier":"admin","label":"Abri Pataud, VN","source":null,"latency_ms":172.062,"empty":false,"error":null}
+{"id":"pa-ext-0203","lat":44.8878,"lon":3.81759,"tier":"admin","label":"Proumeyssac, FR","source":null,"latency_ms":85.794,"empty":false,"error":null}
+{"id":"pa-ext-0204","lat":null,"lon":null,"tier":"admin","label":"Gouffre DE Proumessac","source":null,"latency_ms":15.847,"empty":true,"error":null}
+{"id":"pa-ext-0205","lat":44.93707034,"lon":1.02661979,"tier":"venue","label":"Grotte Font DE Gaume, FR","source":null,"latency_ms":92.631,"empty":false,"error":null}
+{"id":"pa-ext-0206","lat":null,"lon":null,"tier":"admin","label":"Grotte Fond DE Gaume","source":null,"latency_ms":20.226,"empty":true,"error":null}
+{"id":"pa-ext-0207","lat":44.819721,"lon":0.984289,"tier":"venue","label":"gare siorac en périgord, FR","source":null,"latency_ms":23.941,"empty":false,"error":null}
+{"id":"pa-ext-0208","lat":44.784785734175315,"lon":1.0117640253156424,"tier":"venue","label":"filature de belves, FR","source":"openstreetmap:planet@2026-10-26","latency_ms":16.432,"empty":false,"error":null}
+{"id":"pa-ext-0209","lat":null,"lon":null,"tier":"admin","label":"église d'orliac","source":null,"latency_ms":14.573,"empty":true,"error":null}
+{"id":"pa-ext-0210","lat":null,"lon":null,"tier":"admin","label":"église orliac","source":null,"latency_ms":14.282,"empty":true,"error":null}
+{"id":"pa-ext-0211","lat":null,"lon":null,"tier":"admin","label":"gouter de charlotte villefranche du périgord","source":null,"latency_ms":25.14,"empty":true,"error":null}
+{"id":"pa-ext-0212","lat":null,"lon":null,"tier":"admin","label":"Chateau DE Benac Cazebac","source":null,"latency_ms":17.917,"empty":true,"error":null}
+{"id":"pa-ext-0213","lat":50.355975,"lon":7.592158,"tier":"admin","label":"Koblenz, DE","source":null,"latency_ms":17.274,"empty":false,"error":null}
+{"id":"pa-ext-0214","lat":51.309934,"lon":9.47572,"tier":"admin","label":"Kassel, DE","source":null,"latency_ms":16.326,"empty":false,"error":null}
+{"id":"pa-ext-0215","lat":51.437117,"lon":6.894836,"tier":"admin","label":"Mülheim, DE","source":null,"latency_ms":22.441,"empty":false,"error":null}
+{"id":"pa-ext-0216","lat":53.633013,"lon":11.401311,"tier":"admin","label":"Schwerin, DE","source":null,"latency_ms":19.159,"empty":false,"error":null}
+{"id":"pa-ext-0217","lat":49.283416,"lon":6.978223,"tier":"admin","label":"Saarbrücken, DE","source":null,"latency_ms":15.054,"empty":false,"error":null}
+{"id":"pa-ext-0218","lat":52.423458,"lon":10.759152,"tier":"admin","label":"Wolfsburg, DE","source":null,"latency_ms":19.899,"empty":false,"error":null}
+{"id":"pa-ext-0219","lat":48.369338,"lon":10.896842,"tier":"admin","label":"Augsburg, DE","source":null,"latency_ms":20.695,"empty":false,"error":null}
+{"id":"pa-ext-0220","lat":52.157833,"lon":10.411769,"tier":"admin","label":"Salzgitter, DE","source":null,"latency_ms":13.837,"empty":false,"error":null}
+{"id":"pa-ext-0221","lat":53.095538,"lon":8.811077,"tier":"admin","label":"Bremen, DE","source":null,"latency_ms":33.205,"empty":false,"error":null}
+{"id":"pa-ext-0222","lat":49.018533,"lon":8.368045,"tier":"admin","label":"Karlsruhe, DE","source":null,"latency_ms":19.378,"empty":false,"error":null}
+{"id":"pa-ext-0223","lat":53.576158,"lon":10.007046,"tier":"admin","label":"Hamburg, DE","source":null,"latency_ms":45.864,"empty":false,"error":null}
+{"id":"pa-ext-0224","lat":51.577106,"lon":6.905807,"tier":"admin","label":"Bottrop, DE","source":null,"latency_ms":11.671,"empty":false,"error":null}
+{"id":"pa-ext-0225","lat":50.774209,"lon":6.08443,"tier":"admin","label":"Aachen, DE","source":null,"latency_ms":12.515,"empty":false,"error":null}
+{"id":"pa-ext-0226","lat":51.197317,"lon":6.692426,"tier":"admin","label":"Neuss, DE","source":null,"latency_ms":13.177,"empty":false,"error":null}
+{"id":"pa-ext-0227","lat":50.920271,"lon":11.580264,"tier":"admin","label":"Jena, DE","source":null,"latency_ms":17.544,"empty":false,"error":null}
+{"id":"pa-ext-0228","lat":50.982915,"lon":11.026063,"tier":"admin","label":"Erfurt, DE","source":null,"latency_ms":13.233,"empty":false,"error":null}
+{"id":"pa-ext-0229","lat":53.870029,"lon":10.68237,"tier":"admin","label":"Lübeck, DE","source":null,"latency_ms":13.502,"empty":false,"error":null}
+{"id":"pa-ext-0230","lat":52.409514,"lon":13.052214,"tier":"admin","label":"Potsdam, DE","source":null,"latency_ms":15.765,"empty":false,"error":null}
+{"id":"pa-ext-0231","lat":51.674274,"lon":7.821892,"tier":"admin","label":"Hamm, DE","source":null,"latency_ms":28.126,"empty":false,"error":null}
+{"id":"pa-ext-0232","lat":51.055604,"lon":13.731021,"tier":"admin","label":"Dresden, DE","source":null,"latency_ms":27.869,"empty":false,"error":null}
+{"id":"pa-ext-0233","lat":48.774575,"lon":9.172065,"tier":"admin","label":"Stuttgart, DE","source":null,"latency_ms":16.016,"empty":false,"error":null}
+{"id":"pa-ext-0234","lat":49.997895,"lon":8.253032,"tier":"admin","label":"Mainz, DE","source":null,"latency_ms":13.454,"empty":false,"error":null}
+{"id":"pa-ext-0235","lat":47.992573,"lon":7.818045,"tier":"admin","label":"Freiburg im Breisgau, DE","source":null,"latency_ms":18.029,"empty":false,"error":null}
+{"id":"pa-ext-0236","lat":51.762889,"lon":14.326664,"tier":"admin","label":"Cottbus, DE","source":null,"latency_ms":14.311,"empty":false,"error":null}
+{"id":"pa-ext-0237","lat":53.553611,"lon":8.589778,"tier":"admin","label":"Bremerhaven, DE","source":null,"latency_ms":12.534,"empty":false,"error":null}
+{"id":"pa-ext-0238","lat":49.488789,"lon":8.492765,"tier":"admin","label":"Mannheim, DE","source":null,"latency_ms":14.603,"empty":false,"error":null}
+{"id":"pa-ext-0239","lat":49.439283,"lon":7.760953,"tier":"admin","label":"Kaiserslautern, DE","source":null,"latency_ms":13.597,"empty":false,"error":null}
+{"id":"pa-ext-0240","lat":53.15846,"lon":8.210671,"tier":"admin","label":"Oldenburg, DE","source":null,"latency_ms":18.168,"empty":false,"error":null}
+{"id":"pa-ext-0241","lat":51.47994,"lon":6.75966,"tier":"admin","label":"Duisburg, DE","source":null,"latency_ms":14.963,"empty":false,"error":null}
+{"id":"pa-ext-0242","lat":50.11796,"lon":8.644192,"tier":"admin","label":"Frankfurt am Main, DE","source":null,"latency_ms":14.04,"empty":false,"error":null}
+{"id":"pa-ext-0243","lat":50.83382,"lon":12.912219,"tier":"admin","label":"Chemnitz, DE","source":null,"latency_ms":13.109,"empty":false,"error":null}
+{"id":"pa-ext-0244","lat":51.488623,"lon":11.976793,"tier":"admin","label":"Halle (Saale), DE","source":null,"latency_ms":10.786,"empty":false,"error":null}
+{"id":"pa-ext-0245","lat":51.455116,"lon":6.63761,"tier":"admin","label":"Moers, DE","source":null,"latency_ms":10.566,"empty":false,"error":null}
+{"id":"pa-ext-0246","lat":51.553934,"lon":7.071173,"tier":"admin","label":"Gelsenkirchen, DE","source":null,"latency_ms":10.545,"empty":false,"error":null}
+{"id":"pa-ext-0247","lat":50.724104,"lon":7.114887,"tier":"admin","label":"Bonn, DE","source":null,"latency_ms":15.586,"empty":false,"error":null}
+{"id":"pa-ext-0248","lat":49.436236,"lon":11.082745,"tier":"admin","label":"Nürnberg, DE","source":null,"latency_ms":11.852,"empty":false,"error":null}
+{"id":"pa-ext-0249","lat":51.345247,"lon":6.57968,"tier":"admin","label":"Krefeld, DE","source":null,"latency_ms":10.383,"empty":false,"error":null}
+{"id":"pa-ext-0250","lat":51.686784,"lon":7.178652,"tier":"admin","label":"Recklinghausen, DE","source":null,"latency_ms":13.521,"empty":false,"error":null}
+{"id":"pa-ext-0251","lat":51.371236,"lon":7.487553,"tier":"admin","label":"Hagen, DE","source":null,"latency_ms":308.32,"empty":false,"error":null}
+{"id":"pa-ext-0252","lat":49.784984,"lon":9.941828,"tier":"admin","label":"Würzburg, DE","source":null,"latency_ms":15.977,"empty":false,"error":null}
+{"id":"pa-ext-0253","lat":48.309603,"lon":8.371026,"tier":"admin","label":"Schenkenzell, DE","source":null,"latency_ms":10.707,"empty":false,"error":null}
+{"id":"pa-ext-0254","lat":50.151512,"lon":8.531482,"tier":"admin","label":"Schwalbach am Taunus, DE","source":null,"latency_ms":13.406,"empty":false,"error":null}
+{"id":"pa-ext-0255","lat":49.768389,"lon":11.93984,"tier":"admin","label":"Pressath, DE","source":null,"latency_ms":10.392,"empty":false,"error":null}
+{"id":"pa-ext-0256","lat":50.877526,"lon":7.624778,"tier":"admin","label":"Waldbröl, DE","source":null,"latency_ms":11.108,"empty":false,"error":null}
+{"id":"pa-ext-0257","lat":49.458786,"lon":12.421445,"tier":"admin","label":"Oberviechtach, DE","source":null,"latency_ms":8.727,"empty":false,"error":null}
+{"id":"pa-ext-0258","lat":49.194583,"lon":12.270583,"tier":"admin","label":"Nittenau, DE","source":null,"latency_ms":8.877,"empty":false,"error":null}
+{"id":"pa-ext-0259","lat":47.848759,"lon":12.060436,"tier":"admin","label":"Kolbermoor, DE","source":null,"latency_ms":11.687,"empty":false,"error":null}
+{"id":"pa-ext-0260","lat":50.527579,"lon":12.403174,"tier":"admin","label":"Rodewisch, DE","source":null,"latency_ms":10.7,"empty":false,"error":null}
+{"id":"pa-ext-0261","lat":47.789542,"lon":11.83299,"tier":"admin","label":"Miesbach, DE","source":null,"latency_ms":10.622,"empty":false,"error":null}
+{"id":"pa-ext-0262","lat":48.124492,"lon":11.437092,"tier":"admin","label":"Gräfelfing, DE","source":null,"latency_ms":10.533,"empty":false,"error":null}
+{"id":"pa-ext-0263","lat":49.380878,"lon":8.381432,"tier":"admin","label":"Schifferstadt, DE","source":null,"latency_ms":11.461,"empty":false,"error":null}
+{"id":"pa-ext-0264","lat":49.118136,"lon":12.131489,"tier":"admin","label":"Regenstauf, DE","source":null,"latency_ms":11.386,"empty":false,"error":null}
+{"id":"pa-ext-0265","lat":50.748404,"lon":6.488628,"tier":"admin","label":"Kreuzau, DE","source":null,"latency_ms":11.551,"empty":false,"error":null}
+{"id":"pa-ext-0266","lat":51.154965,"lon":12.103886,"tier":"admin","label":"Hohenmölsen, DE","source":null,"latency_ms":10.708,"empty":false,"error":null}
+{"id":"pa-ext-0267","lat":51.185752,"lon":11.24633,"tier":"admin","label":"Kölleda, DE","source":null,"latency_ms":12.103,"empty":false,"error":null}
+{"id":"pa-ext-0268","lat":50.133709,"lon":8.448888,"tier":"admin","label":"Kelkheim, DE","source":null,"latency_ms":11.205,"empty":false,"error":null}
+{"id":"pa-ext-0269","lat":54.299862,"lon":9.662606,"tier":"admin","label":"Rendsburg, DE","source":null,"latency_ms":9.929,"empty":false,"error":null}
+{"id":"pa-ext-0270","lat":48.206931,"lon":11.333329,"tier":"admin","label":"Olching, DE","source":null,"latency_ms":10.508,"empty":false,"error":null}
+{"id":"pa-ext-0271","lat":50.01655,"lon":8.782946,"tier":"admin","label":"Dietzenbach, DE","source":null,"latency_ms":11.048,"empty":false,"error":null}
+{"id":"pa-ext-0272","lat":49.201487,"lon":12.039464,"tier":"admin","label":"Burglengenfeld, DE","source":null,"latency_ms":9.831,"empty":false,"error":null}
+{"id":"pa-ext-0273","lat":49.956074,"lon":8.015709,"tier":"admin","label":"Gau-Algesheim, DE","source":null,"latency_ms":12.738,"empty":false,"error":null}
+{"id":"pa-ext-0274","lat":49.845203,"lon":9.605811,"tier":"admin","label":"Marktheidenfeld, DE","source":null,"latency_ms":11.511,"empty":false,"error":null}
+{"id":"pa-ext-0275","lat":49.831263,"lon":8.744914,"tier":"admin","label":"Ober-Ramstadt, DE","source":null,"latency_ms":12.086,"empty":false,"error":null}
+{"id":"pa-ext-0276","lat":50.39926,"lon":8.813758,"tier":"admin","label":"Wölfersheim, DE","source":null,"latency_ms":11.774,"empty":false,"error":null}
+{"id":"pa-ext-0277","lat":51.306941,"lon":7.385694,"tier":"admin","label":"Ennepetal, DE","source":null,"latency_ms":9.14,"empty":false,"error":null}
+{"id":"pa-ext-0278","lat":51.365966,"lon":7.245189,"tier":"admin","label":"Sprockhövel, DE","source":null,"latency_ms":9.624,"empty":false,"error":null}
+{"id":"pa-ext-0279","lat":49.026614,"lon":11.944795,"tier":"admin","label":"Nittendorf, DE","source":null,"latency_ms":9.346,"empty":false,"error":null}
+{"id":"pa-ext-0280","lat":50.814731,"lon":7.129776,"tier":"admin","label":"Troisdorf, DE","source":null,"latency_ms":10.613,"empty":false,"error":null}
+{"id":"pa-ext-0281","lat":50.054606,"lon":8.803714,"tier":"admin","label":"Heusenstamm, DE","source":null,"latency_ms":12.296,"empty":false,"error":null}
+{"id":"pa-ext-0282","lat":50.02752,"lon":8.885209,"tier":"admin","label":"Rodgau, DE","source":null,"latency_ms":10.337,"empty":false,"error":null}
+{"id":"pa-ext-0283","lat":50.476077,"lon":8.898116,"tier":"admin","label":"Hungen, DE","source":null,"latency_ms":12.816,"empty":false,"error":null}
+{"id":"pa-ext-0284","lat":50.614274,"lon":12.243176,"tier":"admin","label":"Netzschkau, DE","source":null,"latency_ms":12.254,"empty":false,"error":null}
+{"id":"pa-ext-0285","lat":51.201482,"lon":7.355663,"tier":"admin","label":"Radevormwald, DE","source":null,"latency_ms":15.677,"empty":false,"error":null}
+{"id":"pa-ext-0286","lat":49.746425,"lon":8.11676,"tier":"admin","label":"Alzey, DE","source":null,"latency_ms":9.556,"empty":false,"error":null}
+{"id":"pa-ext-0287","lat":48.717791,"lon":9.52853,"tier":"admin","label":"Ebersbach an der Fils, DE","source":null,"latency_ms":11.999,"empty":false,"error":null}
+{"id":"pa-ext-0288","lat":50.24463,"lon":10.01127,"tier":"admin","label":"Stralsbach, DE","source":null,"latency_ms":9.454,"empty":false,"error":null}
+{"id":"pa-ext-0289","lat":51.64728591,"lon":12.93886961,"tier":"venue","label":"Hirschmühle, DE","source":null,"latency_ms":12.759,"empty":false,"error":null}
+{"id":"pa-ext-0290","lat":48.49295,"lon":8.00054,"tier":"admin","label":"Unterweiler, DE","source":null,"latency_ms":20.911,"empty":false,"error":null}
+{"id":"pa-ext-0291","lat":49.951763,"lon":8.640025,"tier":"admin","label":"Erzhausen, DE","source":null,"latency_ms":12.066,"empty":false,"error":null}
+{"id":"pa-ext-0292","lat":52.37895,"lon":9.566,"tier":"admin","label":"Almhorst, DE","source":null,"latency_ms":11.468,"empty":false,"error":null}
+{"id":"pa-ext-0293","lat":52.11478,"lon":9.69406,"tier":"admin","label":"Mehle, DE","source":null,"latency_ms":9.599,"empty":false,"error":null}
+{"id":"pa-ext-0294","lat":47.4392253,"lon":8.5344952,"tier":"admin","label":"Letten, CH","source":null,"latency_ms":38.083,"empty":false,"error":null}
+{"id":"pa-ext-0295","lat":49.5763872,"lon":6.2756939,"tier":"admin","label":"Ersingen, LU","source":null,"latency_ms":12.067,"empty":false,"error":null}
+{"id":"pa-ext-0296","lat":47.90171,"lon":9.80885,"tier":"admin","label":"Ehrensberg, DE","source":null,"latency_ms":11.92,"empty":false,"error":null}
+{"id":"pa-ext-0297","lat":48.33742,"lon":9.93902,"tier":"admin","label":"Gögglingen, DE","source":null,"latency_ms":10.19,"empty":false,"error":null}
+{"id":"pa-ext-0298","lat":48.16242,"lon":10.07755,"tier":"admin","label":"Oberbalzheim, DE","source":null,"latency_ms":10.084,"empty":false,"error":null}
+{"id":"pa-ext-0299","lat":47.13673,"lon":7.92495,"tier":"admin","label":"Zell an der Rot, CH","source":null,"latency_ms":12.892,"empty":false,"error":null}
+{"id":"pa-ext-0300","lat":52.24276,"lon":18.09534,"tier":"admin","label":"Gollin, PL","source":null,"latency_ms":15.807,"empty":false,"error":null}
+{"id":"pa-ext-0301","lat":52.14613,"lon":9.88083,"tier":"admin","label":"Sorsum, DE","source":null,"latency_ms":15.259,"empty":false,"error":null}
+{"id":"pa-ext-0302","lat":50.5,"lon":10.4,"tier":"admin","label":"Bauerbach, DE","source":null,"latency_ms":14.309,"empty":false,"error":null}
+{"id":"pa-ext-0303","lat":49.98333,"lon":6.31667,"tier":"admin","label":"Niederraden, Niederraden, DE","source":null,"latency_ms":13.567,"empty":false,"error":null}
+{"id":"pa-ext-0304","lat":52.59749,"lon":9.15479,"tier":"admin","label":"Leeseringen, DE","source":null,"latency_ms":9.529,"empty":false,"error":null}
+{"id":"pa-ext-0305","lat":50.005374,"lon":11.777648,"tier":"admin","label":"Warmensteinach, DE","source":null,"latency_ms":10.764,"empty":false,"error":null}
+{"id":"pa-ext-0306","lat":47.53764,"lon":6.63291,"tier":"admin","label":"Großvillars, FR","source":null,"latency_ms":163.247,"empty":false,"error":null}
+{"id":"pa-ext-0307","lat":50.834629,"lon":10.090686,"tier":"admin","label":"Dorndorf, DE","source":null,"latency_ms":15.33,"empty":false,"error":null}
+{"id":"pa-ext-0308","lat":49.13403,"lon":10.61639,"tier":"admin","label":"Kemmathen, DE","source":null,"latency_ms":11.961,"empty":false,"error":null}
+{"id":"pa-ext-0309","lat":48.303031,"lon":9.832995,"tier":"admin","label":"Oberdischingen, DE","source":null,"latency_ms":8.633,"empty":false,"error":null}
+{"id":"pa-ext-0310","lat":53.17106,"lon":13.56168,"tier":"admin","label":"Klosterwalde, DE","source":null,"latency_ms":10.312,"empty":false,"error":null}
+{"id":"pa-ext-0311","lat":null,"lon":null,"tier":"admin","label":"Heßlingen","source":null,"latency_ms":170.76,"empty":true,"error":null}
+{"id":"pa-ext-0312","lat":54.660394,"lon":9.927115,"tier":"admin","label":"Kappel, DE","source":null,"latency_ms":30.7,"empty":false,"error":null}
+{"id":"pa-ext-0313","lat":54.26062,"lon":13.35008,"tier":"admin","label":"Zudar, DE","source":null,"latency_ms":9.59,"empty":false,"error":null}
+{"id":"pa-ext-0314","lat":51.68549,"lon":8.39847,"tier":"admin","label":"Esbeck, DE","source":null,"latency_ms":10.279,"empty":false,"error":null}
+{"id":"pa-ext-0315","lat":52.01886,"lon":9.75346,"tier":"admin","label":"Hoyershausen, DE","source":null,"latency_ms":11.752,"empty":false,"error":null}
+{"id":"pa-ext-0316","lat":48.011282,"lon":8.986302,"tier":"admin","label":"Buchheim, DE","source":null,"latency_ms":16.09,"empty":false,"error":null}
+{"id":"pa-ext-0317","lat":49.59608,"lon":11.24064,"tier":"admin","label":"Ebach, DE","source":null,"latency_ms":8.583,"empty":false,"error":null}
+{"id":"pa-ext-0318","lat":49.37003,"lon":12.38416,"tier":"admin","label":"Mitteraschau, DE","source":null,"latency_ms":9.014,"empty":false,"error":null}
+{"id":"pa-ext-0319","lat":49.6359,"lon":11.29034,"tier":"admin","label":"Lilling, DE","source":null,"latency_ms":8.124,"empty":false,"error":null}
+{"id":"pa-ext-0320","lat":53.35914,"lon":15.42886,"tier":"admin","label":"Jakobshagen, PL","source":null,"latency_ms":9.904,"empty":false,"error":null}
+{"id":"pa-ext-0321","lat":52.53453,"lon":9.33102,"tier":"admin","label":"Schneeren, DE","source":null,"latency_ms":9.624,"empty":false,"error":null}
+{"id":"pa-ext-0322","lat":47.641233,"lon":7.070211,"tier":"admin","label":"Elbach, FR","source":null,"latency_ms":11.559,"empty":false,"error":null}
+{"id":"pa-ext-0323","lat":52.521909414808775,"lon":13.408780072051197,"tier":"street","label":"Dircksenstraße, Berlin, DE","source":"openstreetmap:de@2026-10-26","latency_ms":11.115,"empty":false,"error":null}
+{"id":"pa-ext-0324","lat":52.395646188577444,"lon":13.034223599099425,"tier":"street","label":"Carl-von-Ossietzky-Straße, Potsdam, DE","source":"openstreetmap:de@2026-10-26","latency_ms":13.248,"empty":false,"error":null}
+{"id":"pa-ext-0325","lat":52.530432023728025,"lon":13.409679063186733,"tier":"street","label":"Georgenstraße, Berlin, DE","source":"openstreetmap:de@2026-10-26","latency_ms":12.317,"empty":false,"error":null}
+{"id":"pa-ext-0326","lat":47.45437868734061,"lon":10.268922824179645,"tier":"street","label":"Mühlenstraße, Fischen, DE","source":"openstreetmap:planet@2026-10-26","latency_ms":11.942,"empty":false,"error":null}
+{"id":"pa-ext-0327","lat":48.39908043335996,"lon":9.994588177185506,"tier":"street","label":"Hafengasse, Ulm, DE","source":"openstreetmap:de@2026-10-26","latency_ms":11.285,"empty":false,"error":null}
+{"id":"pa-ext-0328","lat":52.5235,"lon":13.40655,"tier":"street","label":"Dircksenstraße, Berlin, 7777, DE","source":"openstreetmap:planet@2026-10-26","latency_ms":13.707,"empty":false,"error":null}
+{"id":"pa-ext-0329","lat":47.41795,"lon":10.27484,"tier":"street","label":"Rubinger Straße, Oberstdorf, 7777, DE","source":"openstreetmap:planet@2026-10-26","latency_ms":10.66,"empty":false,"error":null}
+{"id":"pa-ext-0330","lat":51.32996,"lon":6.78248,"tier":"street","label":"Bahnhofstraße, Düsseldorf, 7777, DE","source":"openstreetmap:planet@2026-10-26","latency_ms":9.663,"empty":false,"error":null}
+{"id":"pa-ext-0331","lat":null,"lon":null,"tier":"admin","label":"Regierungsbezirk Arnsberg","source":null,"latency_ms":12.876,"empty":true,"error":null}
+{"id":"pa-ext-0332","lat":50.036643,"lon":10.091633,"tier":"admin","label":"Unterfranken, DE","source":null,"latency_ms":8.407,"empty":false,"error":null}
+{"id":"pa-ext-0333","lat":49.397059,"lon":12.102134,"tier":"admin","label":"Oberpfalz, DE","source":null,"latency_ms":10.228,"empty":false,"error":null}
+{"id":"pa-ext-0334","lat":49.348499,"lon":10.785933,"tier":"admin","label":"Mittelfranken, DE","source":null,"latency_ms":9.713,"empty":false,"error":null}
+{"id":"pa-ext-0335","lat":48.01327981873896,"lon":11.573710998930126,"tier":"admin","label":"Oberbayern, DE","source":"openstreetmap:de@2026-10-26","latency_ms":10.791,"empty":false,"error":null}
+{"id":"pa-ext-0336","lat":53.552778,"lon":10.006389,"tier":"venue","label":"Hamburg Hauptbahnhof, DE","source":"wikidata","latency_ms":8.547,"empty":false,"error":null}
+{"id":"pa-ext-0337","lat":54.075955,"lon":9.97988,"tier":"venue","label":"Bahnhof Neumünster, DE","source":null,"latency_ms":14.398,"empty":false,"error":null}
+{"id":"pa-ext-0338","lat":53.249770067,"lon":10.419560626,"tier":"venue","label":"Bahnhof Lüneburg, DE","source":null,"latency_ms":12.757,"empty":false,"error":null}
+{"id":"pa-ext-0339","lat":48.8937,"lon":8.70299,"tier":"venue","label":"Pforzheim Hauptbahnhof, DE","source":null,"latency_ms":13.223,"empty":false,"error":null}
+{"id":"pa-ext-0340","lat":51.47412,"lon":6.85379,"tier":"venue","label":"Oberhausen Hauptbahnhof, DE","source":null,"latency_ms":11.175,"empty":false,"error":null}
+{"id":"pa-ext-0341","lat":52.3772,"lon":9.74167,"tier":"venue","label":"Hannover Hauptbahnhof, DE","source":"wikidata","latency_ms":7.724,"empty":false,"error":null}
+{"id":"pa-ext-0342","lat":52.525083333,"lon":13.369388888,"tier":"venue","label":"Berlin Hauptbahnhof, DE","source":"wikidata","latency_ms":8.088,"empty":false,"error":null}
+{"id":"pa-ext-0343","lat":47.85034,"lon":12.11951,"tier":"venue","label":"Bahnhof Rosenheim, DE","source":null,"latency_ms":12.343,"empty":false,"error":null}
+{"id":"pa-ext-0344","lat":51.220405194583,"lon":6.7929235403148,"tier":"venue","label":"Düsseldorf Hauptbahnhof, DE","source":null,"latency_ms":20.364,"empty":false,"error":null}
+{"id":"pa-ext-0345","lat":51.19696888,"lon":6.44528901,"tier":"venue","label":"Mönchengladbach Hauptbahnhof, DE","source":null,"latency_ms":12.179,"empty":false,"error":null}
+{"id":"pa-ext-0346","lat":49.142742228047645,"lon":9.208139352062231,"tier":"venue","label":"Heilbronn Hauptbahnhof, DE","source":null,"latency_ms":12.172,"empty":false,"error":null}
+{"id":"pa-ext-0347","lat":50.000741116635375,"lon":8.259503915905952,"tier":"venue","label":"Mainz Hauptbahnhof, DE","source":"openstreetmap:de@2026-10-26","latency_ms":13.607,"empty":false,"error":null}
+{"id":"pa-ext-0348","lat":48.4,"lon":9.9833333333333,"tier":"venue","label":"Ulm Hauptbahnhof, DE","source":null,"latency_ms":13.447,"empty":false,"error":null}
+{"id":"pa-ext-0349","lat":51.040277777,"lon":13.731666666,"tier":"venue","label":"Dresden Hauptbahnhof, DE","source":"wikidata","latency_ms":9.604,"empty":false,"error":null}
+{"id":"pa-ext-0350","lat":52.13057813250405,"lon":11.627663411200047,"tier":"venue","label":"Magdeburg Hauptbahnhof, DE","source":"openstreetmap:de@2026-10-26","latency_ms":12.081,"empty":false,"error":null}
+{"id":"pa-ext-0351","lat":52.548611111,"lon":13.389444444,"tier":"venue","label":"Bahnhof Berlin Gesundbrunnen, DE","source":"wikidata","latency_ms":7.974,"empty":false,"error":null}
+{"id":"pa-ext-0352","lat":null,"lon":null,"tier":"admin","label":"Bahnhof Berlin-Lichtenberg","source":null,"latency_ms":15.918,"empty":true,"error":null}
+{"id":"pa-ext-0353","lat":52.392451930758,"lon":13.066208169189,"tier":"venue","label":"Potsdam Hauptbahnhof, DE","source":null,"latency_ms":17.209,"empty":false,"error":null}
+{"id":"pa-ext-0354","lat":51.25591997608183,"lon":7.148419953882694,"tier":"venue","label":"Wuppertal Hauptbahnhof, DE","source":"openstreetmap:de@2026-10-26","latency_ms":15.027,"empty":false,"error":null}
+{"id":"pa-ext-0355","lat":52.252397825472315,"lon":10.53939221732845,"tier":"venue","label":"Braunschweig Hauptbahnhof, DE","source":null,"latency_ms":15.46,"empty":false,"error":null}
+{"id":"pa-ext-0356","lat":51.31821775238471,"lon":9.489857985505036,"tier":"venue","label":"Kassel Hauptbahnhof, DE","source":"openstreetmap:de@2026-10-26","latency_ms":14.218,"empty":false,"error":null}
+{"id":"pa-ext-0357","lat":49.446388888,"lon":11.081944444,"tier":"venue","label":"Nürnberg Hauptbahnhof, DE","source":"wikidata","latency_ms":7.952,"empty":false,"error":null}
+{"id":"pa-ext-0358","lat":null,"lon":null,"tier":"admin","label":"Freiburg, Hauptbahnhof","source":null,"latency_ms":153.8,"empty":true,"error":null}
+{"id":"pa-ext-0359","lat":53.151979,"lon":8.226132,"tier":"admin","label":"Hauptbahnhof, DE","source":null,"latency_ms":247.625,"empty":false,"error":null}
+{"id":"pa-ext-0360","lat":null,"lon":null,"tier":"admin","label":"Bahnhof Hamm (Westfalen)","source":null,"latency_ms":16.717,"empty":true,"error":null}
+{"id":"pa-ext-0361","lat":50.107256,"lon":8.662616,"tier":"venue","label":"Frankfurt (Main) Hauptbahnhof, DE","source":"wikidata","latency_ms":81.604,"empty":false,"error":null}
+{"id":"pa-ext-0362","lat":51.312222222,"lon":9.447222222,"tier":"venue","label":"Bahnhof Kassel-Wilhelmshöhe, DE","source":"wikidata","latency_ms":9.84,"empty":false,"error":null}
+{"id":"pa-ext-0363","lat":50.768055555556,"lon":6.0911111111111,"tier":"venue","label":"Aachen Hauptbahnhof, DE","source":null,"latency_ms":9.592,"empty":false,"error":null}
+{"id":"pa-ext-0364","lat":48.99364337330799,"lon":8.401039760858922,"tier":"venue","label":"Karlsruhe Hauptbahnhof, DE","source":null,"latency_ms":9.806,"empty":false,"error":null}
+{"id":"pa-ext-0365","lat":null,"lon":null,"tier":"admin","label":"Neustadt, Hauptbahnhof","source":null,"latency_ms":83.027,"empty":true,"error":null}
+{"id":"pa-ext-0366","lat":52.520277777,"lon":13.386944444,"tier":"venue","label":"Bahnhof Berlin Friedrichstraße, DE","source":"wikidata","latency_ms":11.204,"empty":false,"error":null}
+{"id":"pa-ext-0367","lat":52.272777777778,"lon":8.0616666666667,"tier":"venue","label":"Osnabrück Hauptbahnhof, DE","source":null,"latency_ms":15.832,"empty":false,"error":null}
+{"id":"pa-ext-0368","lat":51.36250175759271,"lon":7.4611524772064595,"tier":"venue","label":"Hagen Hauptbahnhof, DE","source":null,"latency_ms":17.065,"empty":false,"error":null}
+{"id":"pa-ext-0369","lat":49.6348778270694,"lon":8.356730064600564,"tier":"venue","label":"Worms Hauptbahnhof, DE","source":null,"latency_ms":13.565,"empty":false,"error":null}
+{"id":"pa-ext-0370","lat":50.972576500646326,"lon":11.037876781002742,"tier":"venue","label":"Erfurt Hauptbahnhof, DE","source":null,"latency_ms":12.054,"empty":false,"error":null}
+{"id":"pa-ext-0371","lat":48.713085756766844,"lon":9.411786810565403,"tier":"venue","label":"Bahnhof Plochingen, DE","source":null,"latency_ms":13.108,"empty":false,"error":null}
+{"id":"pa-ext-0372","lat":54.078055555556,"lon":12.130833333333,"tier":"venue","label":"Rostock Hauptbahnhof, DE","source":null,"latency_ms":14.253,"empty":false,"error":null}
+{"id":"pa-ext-0373","lat":50.55440327192868,"lon":9.683462787219469,"tier":"venue","label":"Bahnhof Fulda, DE","source":null,"latency_ms":12.134,"empty":false,"error":null}
+{"id":"pa-ext-0374","lat":49.479013246414326,"lon":8.469176888465881,"tier":"venue","label":"Mannheim Hauptbahnhof, DE","source":"openstreetmap:de@2026-10-26","latency_ms":14.253,"empty":false,"error":null}
+{"id":"pa-ext-0375","lat":48.515884198701,"lon":9.0556142194662,"tier":"venue","label":"Tübingen Hauptbahnhof, DE","source":null,"latency_ms":12.089,"empty":false,"error":null}
+{"id":"pa-ext-0376","lat":null,"lon":null,"tier":"admin","label":"Alexandra Airport","source":null,"latency_ms":15.125,"empty":true,"error":null}
+{"id":"pa-ext-0377","lat":-36.828371922344374,"lon":175.68238114808187,"tier":"venue","label":"Whitianga Airport, NZ","source":"openstreetmap:planet@2026-10-26","latency_ms":12.847,"empty":false,"error":null}
+{"id":"pa-ext-0378","lat":null,"lon":null,"tier":"admin","label":"Wigram Airport","source":null,"latency_ms":12.284,"empty":true,"error":null}
+{"id":"pa-ext-0379","lat":-43.863627809924076,"lon":169.04172486858442,"tier":"venue","label":"Haast Aerodrome, NZ","source":"openstreetmap:planet@2026-10-26","latency_ms":10.767,"empty":false,"error":null}
+{"id":"pa-ext-0380","lat":-44.0045131665166,"lon":170.44533830474722,"tier":"venue","label":"Tekapo Aerodrome, NZ","source":"openstreetmap:planet@2026-10-26","latency_ms":10.09,"empty":false,"error":null}
+{"id":"pa-ext-0381","lat":-43.489444444,"lon":172.532222222,"tier":"venue","label":"Christchurch International Airport, NZ","source":"wikidata","latency_ms":9.783,"empty":false,"error":null}
+{"id":"pa-ext-0382","lat":-44.67333333,"lon":167.92333333,"tier":"venue","label":"Milford Sound Airport, NZ","source":"wikidata","latency_ms":9.483,"empty":false,"error":null}
+{"id":"pa-ext-0383","lat":-41.518333333,"lon":173.870277777,"tier":"venue","label":"Woodbourne Airport, NZ","source":"wikidata","latency_ms":19.382,"empty":false,"error":null}
+{"id":"pa-ext-0384","lat":-46.899722222,"lon":168.101666666,"tier":"venue","label":"Ryans Creek Aerodrome, NZ","source":"wikidata","latency_ms":11.339,"empty":false,"error":null}
+{"id":"pa-ext-0385","lat":-39.64462482746393,"lon":176.76668482630149,"tier":"venue","label":"Hastings Aerodrome, NZ","source":"openstreetmap:planet@2026-10-26","latency_ms":11.371,"empty":false,"error":null}
+{"id":"pa-ext-0386","lat":-39.465833,"lon":176.87,"tier":"venue","label":"Hawke's Bay Airport, NZ","source":"wikidata","latency_ms":9.406,"empty":false,"error":null}
+{"id":"pa-ext-0387","lat":-35.262777777,"lon":173.911944444,"tier":"venue","label":"Kerikeri Airport, NZ","source":"wikidata","latency_ms":8.97,"empty":false,"error":null}
+{"id":"pa-ext-0388","lat":-37.866666666,"lon":175.331944444,"tier":"venue","label":"Hamilton International Airport, NZ","source":"wikidata","latency_ms":8.629,"empty":false,"error":null}
+{"id":"pa-ext-0389","lat":-44.7225,"lon":169.245833333,"tier":"venue","label":"Wanaka Airport, NZ","source":"wikidata","latency_ms":9.371,"empty":false,"error":null}
+{"id":"pa-ext-0390","lat":-46.412222222,"lon":168.312777777,"tier":"venue","label":"Invercargill Airport, NZ","source":"wikidata","latency_ms":9.789,"empty":false,"error":null}
+{"id":"pa-ext-0391","lat":null,"lon":null,"tier":"admin","label":"Hood Airport","source":null,"latency_ms":15.133,"empty":true,"error":null}
+{"id":"pa-ext-0392","lat":-41.2983,"lon":173.221,"tier":"venue","label":"Nelson Airport, NZ","source":"wikidata","latency_ms":12.008,"empty":false,"error":null}
+{"id":"pa-ext-0393","lat":-44.97,"lon":171.081666666,"tier":"venue","label":"Oamaru Airport, NZ","source":"wikidata","latency_ms":8.188,"empty":false,"error":null}
+{"id":"pa-ext-0394","lat":-36.241,"lon":175.468,"tier":"venue","label":"Great Barrier Aerodrome, NZ","source":"wikidata","latency_ms":8.805,"empty":false,"error":null}
+{"id":"pa-ext-0395","lat":-41.11999791581719,"lon":172.9919469729066,"tier":"venue","label":"Motueka Airport, NZ","source":"openstreetmap:planet@2026-10-26","latency_ms":10.729,"empty":false,"error":null}
+{"id":"pa-ext-0396","lat":-40.814302075609845,"lon":172.7747863456607,"tier":"venue","label":"Takaka Airport, NZ","source":"openstreetmap:planet@2026-10-26","latency_ms":9.782,"empty":false,"error":null}
+{"id":"pa-ext-0397","lat":-37.671944444,"lon":176.196111111,"tier":"venue","label":"Tauranga Airport, NZ","source":"wikidata","latency_ms":8.589,"empty":false,"error":null}
+{"id":"pa-ext-0398","lat":-37.920555555,"lon":176.914166666,"tier":"venue","label":"Whakatane Airport, NZ","source":"wikidata","latency_ms":9.728,"empty":false,"error":null}
+{"id":"pa-ext-0399","lat":-35.07,"lon":173.285277777,"tier":"venue","label":"Kaitaia Airport, NZ","source":"wikidata","latency_ms":8.119,"empty":false,"error":null}
+{"id":"pa-ext-0400","lat":-41.3447,"lon":173.958,"tier":"venue","label":"Picton Aerodrome, NZ","source":"wikidata","latency_ms":9.466,"empty":false,"error":null}
+{"id":"pa-ext-0401","lat":37.51377,"lon":-121.944821,"tier":"admin","label":"Fremont, US","source":null,"latency_ms":37.755,"empty":false,"error":null}
+{"id":"pa-ext-0402","lat":33.949274,"lon":-117.36368,"tier":"admin","label":"Riverside, US","source":null,"latency_ms":159.286,"empty":false,"error":null}
+{"id":"pa-ext-0403","lat":43.539387,"lon":-96.728952,"tier":"admin","label":"Sioux Falls, US","source":null,"latency_ms":10.67,"empty":false,"error":null}
+{"id":"pa-ext-0404","lat":33.732249,"lon":-117.880826,"tier":"admin","label":"Santa Ana, US","source":null,"latency_ms":384.907,"empty":false,"error":null}
+{"id":"pa-ext-0405","lat":37.945186,"lon":-121.284615,"tier":"admin","label":"Stockton, US","source":null,"latency_ms":36.108,"empty":false,"error":null}
+{"id":"pa-ext-0406","lat":36.75156,"lon":-119.800612,"tier":"admin","label":"Fresno, US","source":null,"latency_ms":21.685,"empty":false,"error":null}
+{"id":"pa-ext-0407","lat":35.091981,"lon":-85.234979,"tier":"admin","label":"Chattanooga, US","source":null,"latency_ms":16.134,"empty":false,"error":null}
+{"id":"pa-ext-0408","lat":37.785199,"lon":-122.197811,"tier":"admin","label":"Oakland, US","source":null,"latency_ms":65.729,"empty":false,"error":null}
+{"id":"pa-ext-0409","lat":45.774972,"lon":-108.55997,"tier":"admin","label":"Billings, US","source":null,"latency_ms":23.755,"empty":false,"error":null}
+{"id":"pa-ext-0410","lat":32.72793,"lon":-117.15529,"tier":"admin","label":"San Diego, US","source":null,"latency_ms":83.677,"empty":false,"error":null}
+{"id":"pa-ext-0411","lat":35.112125,"lon":-89.954644,"tier":"admin","label":"Memphis, US","source":null,"latency_ms":14.702,"empty":false,"error":null}
+{"id":"pa-ext-0412","lat":41.574349,"lon":-93.61043,"tier":"admin","label":"Des Moines, US","source":null,"latency_ms":14.671,"empty":false,"error":null}
+{"id":"pa-ext-0413","lat":41.87897,"lon":-87.66063,"tier":"admin","label":"Chicago, US","source":null,"latency_ms":16.886,"empty":false,"error":null}
+{"id":"pa-ext-0414","lat":33.797395,"lon":-118.121307,"tier":"admin","label":"Long Beach, Long Beach, US","source":null,"latency_ms":45.605,"empty":false,"error":null}
+{"id":"pa-ext-0415","lat":36.171367,"lon":-86.784292,"tier":"admin","label":"Nashville, US","source":null,"latency_ms":28.858,"empty":false,"error":null}
+{"id":"pa-ext-0416","lat":35.973011,"lon":-83.969472,"tier":"admin","label":"Knoxville, US","source":null,"latency_ms":16.011,"empty":false,"error":null}
+{"id":"pa-ext-0417","lat":42.966406,"lon":-85.662014,"tier":"admin","label":"Grand Rapids, Grand Rapids, US","source":null,"latency_ms":41.342,"empty":false,"error":null}
+{"id":"pa-ext-0418","lat":39.696178,"lon":-104.77848,"tier":"admin","label":"Aurora, US","source":null,"latency_ms":89.808,"empty":false,"error":null}
+{"id":"pa-ext-0419","lat":33.82415,"lon":-117.897707,"tier":"admin","label":"Anaheim, US","source":null,"latency_ms":10.713,"empty":false,"error":null}
+{"id":"pa-ext-0420","lat":34.133677,"lon":-117.458299,"tier":"admin","label":"Fontana, US","source":null,"latency_ms":84.879,"empty":false,"error":null}
+{"id":"pa-ext-0421","lat":37.077755,"lon":-76.514264,"tier":"admin","label":"Newport News, US","source":null,"latency_ms":12.579,"empty":false,"error":null}
+{"id":"pa-ext-0422","lat":30.369914,"lon":-81.660992,"tier":"admin","label":"Jacksonville, US","source":null,"latency_ms":32.698,"empty":false,"error":null}
+{"id":"pa-ext-0423","lat":37.620384,"lon":-122.13194,"tier":"admin","label":"Hayward, US","source":null,"latency_ms":17.201,"empty":false,"error":null}
+{"id":"pa-ext-0424","lat":36.042978,"lon":-95.803165,"tier":"admin","label":"Broken Arrow, US","source":null,"latency_ms":11.044,"empty":false,"error":null}
+{"id":"pa-ext-0425","lat":34.713561,"lon":-92.355844,"tier":"admin","label":"Little Rock, Little Rock, US","source":null,"latency_ms":50.891,"empty":false,"error":null}
+{"id":"pa-ext-0426","lat":44.96313,"lon":-93.266563,"tier":"admin","label":"Minneapolis, US","source":null,"latency_ms":13.501,"empty":false,"error":null}
+{"id":"pa-ext-0427","lat":36.834539,"lon":-76.033786,"tier":"admin","label":"Virginia Beach, US","source":null,"latency_ms":12.08,"empty":false,"error":null}
+{"id":"pa-ext-0428","lat":38.463407,"lon":-122.718931,"tier":"admin","label":"Santa Rosa, US","source":null,"latency_ms":616.011,"empty":false,"error":null}
+{"id":"pa-ext-0429","lat":30.46297,"lon":-91.14273,"tier":"admin","label":"Baton Rouge, US","source":null,"latency_ms":20.299,"empty":false,"error":null}
+{"id":"pa-ext-0430","lat":26.243162,"lon":-80.130316,"tier":"admin","label":"Pompano Beach, Pompano Beach, US","source":null,"latency_ms":28.588,"empty":false,"error":null}
+{"id":"pa-ext-0431","lat":38.633024,"lon":-90.244086,"tier":"admin","label":"St. Louis, St. Louis, US","source":null,"latency_ms":57.141,"empty":false,"error":null}
+{"id":"pa-ext-0432","lat":42.365492,"lon":-87.850008,"tier":"admin","label":"Waukegan, US","source":null,"latency_ms":14.528,"empty":false,"error":null}
+{"id":"pa-ext-0433","lat":53.471419,"lon":-2.244834,"tier":"admin","label":"Manchester, GB","source":null,"latency_ms":52.714,"empty":false,"error":null}
+{"id":"pa-ext-0434","lat":46.305919,"lon":4.823162,"tier":"admin","label":"Macon, FR","source":null,"latency_ms":41.788,"empty":false,"error":null}
+{"id":"pa-ext-0435","lat":42.164491,"lon":-88.321699,"tier":"admin","label":"Algonquin, US","source":null,"latency_ms":11.403,"empty":false,"error":null}
+{"id":"pa-ext-0436","lat":38.760442,"lon":-121.286318,"tier":"admin","label":"Roseville, US","source":null,"latency_ms":25.418,"empty":false,"error":null}
+{"id":"pa-ext-0437","lat":33.665019,"lon":-117.920311,"tier":"admin","label":"Costa Mesa, US","source":null,"latency_ms":11.21,"empty":false,"error":null}
+{"id":"pa-ext-0438","lat":35.10548587155824,"lon":-106.64750946872189,"tier":"admin","label":"Albuquerque, US","source":null,"latency_ms":15.762,"empty":false,"error":null}
+{"id":"pa-ext-0439","lat":43.081817,"lon":-89.396584,"tier":"admin","label":"Madison, US","source":null,"latency_ms":30.934,"empty":false,"error":null}
+{"id":"pa-ext-0440","lat":33.275162,"lon":-111.746129,"tier":"admin","label":"Gilbert, US","source":null,"latency_ms":26.677,"empty":false,"error":null}
+{"id":"pa-ext-0441","lat":51.20909,"lon":0.78365,"tier":"admin","label":"Kent, GB","source":null,"latency_ms":32.247,"empty":false,"error":null}
+{"id":"pa-ext-0442","lat":33.652574,"lon":-112.428561,"tier":"admin","label":"Surprise, US","source":null,"latency_ms":11.612,"empty":false,"error":null}
+{"id":"pa-ext-0443","lat":32.729442,"lon":-97.33181,"tier":"admin","label":"Fort Worth, US","source":null,"latency_ms":10.8,"empty":false,"error":null}
+{"id":"pa-ext-0444","lat":41.188221,"lon":-73.187333,"tier":"admin","label":"Bridgeport, US","source":null,"latency_ms":34.607,"empty":false,"error":null}
+{"id":"pa-ext-0445","lat":33.60503,"lon":-112.070892,"tier":"admin","label":"Phoenix, US","source":null,"latency_ms":32.138,"empty":false,"error":null}
+{"id":"pa-ext-0446","lat":49.784234,"lon":22.775079,"tier":"admin","label":"Przemyśl, PL","source":null,"latency_ms":19.184,"empty":false,"error":null}
+{"id":"pa-ext-0447","lat":50.199679,"lon":19.275912,"tier":"admin","label":"Jaworzno, PL","source":null,"latency_ms":13.088,"empty":false,"error":null}
+{"id":"pa-ext-0448","lat":50.573907,"lon":21.675421,"tier":"admin","label":"Tarnobrzeg, PL","source":null,"latency_ms":12.851,"empty":false,"error":null}
+{"id":"pa-ext-0449","lat":52.655054,"lon":19.066665,"tier":"admin","label":"Włocławek, PL","source":null,"latency_ms":13.56,"empty":false,"error":null}
+{"id":"pa-ext-0450","lat":50.086122,"lon":18.535946,"tier":"admin","label":"Rybnik, PL","source":null,"latency_ms":68.671,"empty":false,"error":null}
+{"id":"pa-ext-0451","lat":51.844297,"lon":16.577266,"tier":"admin","label":"Leszno, PL","source":null,"latency_ms":21.336,"empty":false,"error":null}
+{"id":"pa-ext-0452","lat":50.308262,"lon":18.780525,"tier":"admin","label":"Zabrze, PL","source":null,"latency_ms":16.315,"empty":false,"error":null}
+{"id":"pa-ext-0453","lat":50.036512,"lon":18.688635,"tier":"admin","label":"Żory, PL","source":null,"latency_ms":14.739,"empty":false,"error":null}
+{"id":"pa-ext-0454","lat":50.052652,"lon":19.987345,"tier":"admin","label":"Krakow, PL","source":null,"latency_ms":19.144,"empty":false,"error":null}
+{"id":"pa-ext-0455","lat":51.239457,"lon":22.567676,"tier":"admin","label":"Lublin, PL","source":null,"latency_ms":12.606,"empty":false,"error":null}
+{"id":"pa-ext-0456","lat":50.300614,"lon":18.906076,"tier":"admin","label":"Świętochłowice, PL","source":null,"latency_ms":10.884,"empty":false,"error":null}
+{"id":"pa-ext-0457","lat":54.372781,"lon":18.628385,"tier":"admin","label":"Gdansk, PL","source":null,"latency_ms":11.338,"empty":false,"error":null}
+{"id":"pa-ext-0458","lat":50.113039,"lon":18.992468,"tier":"admin","label":"Tychy, PL","source":null,"latency_ms":11.037,"empty":false,"error":null}
+{"id":"pa-ext-0459","lat":50.298586,"lon":18.670967,"tier":"admin","label":"Gliwice, PL","source":null,"latency_ms":13.943,"empty":false,"error":null}
+{"id":"pa-ext-0460","lat":54.190015,"lon":16.182495,"tier":"admin","label":"Koszalin, PL","source":null,"latency_ms":11.96,"empty":false,"error":null}
+{"id":"pa-ext-0461","lat":50.391424,"lon":18.899081,"tier":"admin","label":"Bytom, PL","source":null,"latency_ms":9.434,"empty":false,"error":null}
+{"id":"pa-ext-0462","lat":52.396172,"lon":16.916073,"tier":"admin","label":"Poznań, PL","source":null,"latency_ms":13.7,"empty":false,"error":null}
+{"id":"pa-ext-0463","lat":51.135351,"lon":23.491696,"tier":"admin","label":"Chełm, PL","source":null,"latency_ms":20.752,"empty":false,"error":null}
+{"id":"pa-ext-0464","lat":50.765898,"lon":16.282544,"tier":"admin","label":"Wałbrzych, PL","source":null,"latency_ms":11.682,"empty":false,"error":null}
+{"id":"pa-ext-0465","lat":51.406224,"lon":21.156576,"tier":"admin","label":"Radom, PL","source":null,"latency_ms":17.689,"empty":false,"error":null}
+{"id":"pa-ext-0466","lat":50.808379,"lon":19.119375,"tier":"admin","label":"Tschenstochau, PL","source":null,"latency_ms":9.923,"empty":false,"error":null}
+{"id":"pa-ext-0467","lat":50.7170854,"lon":23.2525711,"tier":"admin","label":"Zamosch, PL","source":null,"latency_ms":10.757,"empty":false,"error":null}
+{"id":"pa-ext-0468","lat":54.190015,"lon":16.182495,"tier":"admin","label":"Köslin, PL","source":null,"latency_ms":9.386,"empty":false,"error":null}
+{"id":"pa-ext-0469","lat":50.305028,"lon":18.961503,"tier":"admin","label":"Königshütte, PL","source":null,"latency_ms":11.644,"empty":false,"error":null}
+{"id":"pa-ext-0470","lat":50.903115,"lon":15.734433,"tier":"admin","label":"Hirschberg, PL","source":null,"latency_ms":32.976,"empty":false,"error":null}
+{"id":"pa-ext-0471","lat":52.655054,"lon":19.066665,"tier":"admin","label":"Leslau, PL","source":null,"latency_ms":8.632,"empty":false,"error":null}
+{"id":"pa-ext-0472","lat":54.43623,"lon":18.564968,"tier":"admin","label":"Zoppot, PL","source":null,"latency_ms":9.441,"empty":false,"error":null}
+{"id":"pa-ext-0473","lat":52.754156,"lon":11.93186,"tier":"admin","label":"Hindenburg O.S, Hindenburg O.S, DE","source":null,"latency_ms":15.773,"empty":false,"error":null}
+{"id":"pa-ext-0474","lat":53.7765,"lon":20.4665,"tier":"admin","label":"Allenstein, PL","source":null,"latency_ms":9.615,"empty":false,"error":null}
+{"id":"pa-ext-0475","lat":51.195349,"lon":16.173284,"tier":"admin","label":"Liegnitz, PL","source":null,"latency_ms":10.542,"empty":false,"error":null}
+{"id":"pa-ext-0476","lat":50.036512,"lon":18.688635,"tier":"admin","label":"Sohrau, PL","source":null,"latency_ms":8.561,"empty":false,"error":null}
+{"id":"pa-ext-0477","lat":50.3470387,"lon":18.9231857,"tier":"admin","label":"Beuthen O.S, Beuthen O.S, PL","source":null,"latency_ms":11.141,"empty":false,"error":null}
+{"id":"pa-ext-0478","lat":49.629286,"lon":20.691014,"tier":"admin","label":"Neu Sandez, PL","source":null,"latency_ms":11.524,"empty":false,"error":null}
+{"id":"pa-ext-0479","lat":-28.28222,"lon":-54.16889,"tier":"venue","label":"Santo Ângelo Airport, BR","source":"wikidata","latency_ms":8.811,"empty":false,"error":null}
+{"id":"pa-ext-0480","lat":58.095,"lon":-68.422222222,"tier":"venue","label":"Kuujjuaq Airport, CA","source":"wikidata","latency_ms":9.905,"empty":false,"error":null}
+{"id":"pa-ext-0481","lat":53.31,"lon":-113.579444444,"tier":"venue","label":"Edmonton International Airport, CA","source":"wikidata","latency_ms":10.372,"empty":false,"error":null}
+{"id":"pa-ext-0482","lat":48.494105,"lon":-81.280241,"tier":"admin","label":"Timmins/Victor M. Power, Timmins/Victor M. Power, CA","source":null,"latency_ms":33.569,"empty":false,"error":null}
+{"id":"pa-ext-0483","lat":-28.316801939042843,"lon":31.418214447017927,"tier":"venue","label":"Prince Mangosuthu Buthelezi Airport, ZA","source":"openstreetmap:planet@2026-10-26","latency_ms":10.829,"empty":false,"error":null}
+{"id":"pa-ext-0484","lat":null,"lon":null,"tier":"admin","label":"Changde Airport","source":null,"latency_ms":13.846,"empty":true,"error":null}
+{"id":"pa-ext-0485","lat":-3.146111111,"lon":-59.986388888,"tier":"venue","label":"Ponta Pelada Airport, BR","source":"wikidata","latency_ms":10.455,"empty":false,"error":null}
+{"id":"pa-ext-0486","lat":48.20679346070368,"lon":-78.8351570956152,"tier":"venue","label":"Rouyn Noranda Airport, CA","source":"openstreetmap:ca@2026-10-26","latency_ms":26.334,"empty":false,"error":null}
+{"id":"pa-ext-0487","lat":38.52,"lon":-28.716388888,"tier":"venue","label":"Horta Airport, PT","source":"wikidata","latency_ms":11.865,"empty":false,"error":null}
+{"id":"pa-ext-0488","lat":39.6042,"lon":-116.005,"tier":"venue","label":"Eureka Airport, US","source":"wikidata","latency_ms":10.724,"empty":false,"error":null}
+{"id":"pa-ext-0489","lat":-28.801666666,"lon":24.763611111,"tier":"venue","label":"Kimberley Airport, ZA","source":"wikidata","latency_ms":9.239,"empty":false,"error":null}
+{"id":"pa-ext-0490","lat":45.2925,"lon":131.194166666,"tier":"venue","label":"Jixi Xingkaihu Airport, CN","source":"wikidata","latency_ms":10.015,"empty":false,"error":null}
+{"id":"pa-ext-0491","lat":-21.80444,"lon":-48.14028,"tier":"venue","label":"Araraquara Airport, BR","source":"wikidata","latency_ms":11.833,"empty":false,"error":null}
+{"id":"pa-ext-0492","lat":-27.45666667,"lon":23.41138889,"tier":"venue","label":"Johan Pienaar Airport, ZA","source":"wikidata","latency_ms":9.967,"empty":false,"error":null}
+{"id":"pa-ext-0493","lat":-16.43806,"lon":-39.07778,"tier":"venue","label":"Porto Seguro Airport, BR","source":"wikidata","latency_ms":10.447,"empty":false,"error":null}
+{"id":"pa-ext-0494","lat":-27.45,"lon":-59.05611111,"tier":"venue","label":"Resistencia International Airport, AR","source":"wikidata","latency_ms":16.202,"empty":false,"error":null}
+{"id":"pa-ext-0495","lat":44.975,"lon":-79.303888888,"tier":"venue","label":"Muskoka Airport, CA","source":"wikidata","latency_ms":13.72,"empty":false,"error":null}
+{"id":"pa-ext-0496","lat":17.110277777,"lon":81.818333333,"tier":"venue","label":"Rajahmundry Airport, IN","source":"wikidata","latency_ms":11.371,"empty":false,"error":null}
+{"id":"pa-ext-0497","lat":22.25892648150076,"lon":-100.93447700360572,"tier":"venue","label":"Ponciano Arriaga International Airport, MX","source":"openstreetmap:planet@2026-10-26","latency_ms":12.843,"empty":false,"error":null}
+{"id":"pa-ext-0498","lat":63.720277777,"lon":23.139166666,"tier":"venue","label":"Kokkola-Pietarsaari Airport, FI","source":"wikidata","latency_ms":11.475,"empty":false,"error":null}
+{"id":"pa-ext-0499","lat":56.64884907,"lon":-111.23045693,"tier":"venue","label":"Fort McMurray Airport, CA","source":null,"latency_ms":21.978,"empty":false,"error":null}
+{"id":"pa-ext-0500","lat":39.124444444,"lon":117.346111111,"tier":"venue","label":"Tianjin Binhai International Airport, CN","source":"wikidata","latency_ms":10.443,"empty":false,"error":null}
