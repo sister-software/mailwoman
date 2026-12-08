@@ -329,6 +329,9 @@ describe("bash-write-guard: the work a session actually does", () => {
 		["a script whose name starts with a refused subcommand", `yarn exec-plan --dry-run`],
 		["a compressed-size report on the data root", `compsize -x /mnt/mw/db`],
 		["a disk-usage report on the data root", `du -sh /mnt/mw/corpus`],
+		["a Google Docs plugin command", `gdocs readonly read doc-id`],
+		["a Google Drive plugin command", `gdrive readonly ls`],
+		["a Google Slides plugin command", `gslides --version`],
 	])("admits %s", (_label, command) => {
 		expect(refusalFor(command)).toBeNull()
 	})

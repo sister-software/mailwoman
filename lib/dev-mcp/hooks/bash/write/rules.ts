@@ -121,6 +121,10 @@ const ADMITTED = new Set([
 	"lean",
 	"docker",
 	"duckdb",
+	// Google Workspace plugin CLIs act on remote Google Docs, Drive, and Slides resources.
+	"gdocs",
+	"gdrive",
+	"gslides",
 	"hf",
 	"mailwoman",
 	"modal",
