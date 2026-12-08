@@ -128,7 +128,7 @@ export const LAYER_TOGGLE_GROUPS: readonly LayerToggleGroup[] = [
 				key: "street-detail",
 				label: "Street detail",
 				match:
-					/^(?:crosswalks|bike-lanes(?:-buffer)?|lane-dividers-(?:center|left|right)|infrastructure-(?:areas|embankments|hedges|walls|kerbs|street-marks))$/,
+					/^(?:crosswalks|vector-crosswalks|bike-(?:greenways|lanes(?:-buffer|-painted)?)|lane-dividers-(?:center|left|right)|infrastructure-(?:areas|embankments|hedges|walls|kerbs|street-marks))$/,
 			},
 			{
 				key: "utilities",
