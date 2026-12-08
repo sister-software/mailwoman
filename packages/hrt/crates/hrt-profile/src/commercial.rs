@@ -1096,7 +1096,7 @@ pub fn analyze_commercial_areas(
 		let Ok(unioned) = collection.unary_union() else {
 			continue;
 		};
-		// Morphological closing bridges narrow alleys and courtyards between opposite storefronts cleanly without
+		// Morphological closing bridges narrow alleys and courtyards between opposite storefronts without
 		// expanding outward over wide parking lots.
 		let closed = if config.corridor_close_meters > 0.0 {
 			unioned
@@ -1106,6 +1106,65 @@ pub fn analyze_commercial_areas(
 		} else {
 			unioned
 		};
+
+		// Absorb untagged buildings nestled inside the closed commercial corridor polygon so blocks do not show
+		// uncolored white pockets surrounded by tinted commercial structures.
+		let mut cmin_x = f64::INFINITY;
+		let mut cmin_y = f64::INFINITY;
+		let mut cmax_x = f64::NEG_INFINITY;
+		let mut cmax_y = f64::NEG_INFINITY;
+		for &bidx in members {
+			let b = &projected[bidx].bbox_m;
+			cmin_x = cmin_x.min(b[0]);
+			cmin_y = cmin_y.min(b[1]);
+			cmax_x = cmax_x.max(b[2]);
+			cmax_y = cmax_y.max(b[3]);
+		}
+		let pad = config.ground_buffer_meters + config.corridor_close_meters;
+		let cgx0 = ((cmin_x - pad) / cell_m).floor() as i32;
+		let cgx1 = ((cmax_x + pad) / cell_m).floor() as i32;
+		let cgy0 = ((cmin_y - pad) / cell_m).floor() as i32;
+		let cgy1 = ((cmax_y + pad) / cell_m).floor() as i32;
+		let mut pocket_additions: Vec<usize> = Vec::new();
+		for cy in cgy0..=cgy1 {
+			for cx in cgx0..=cgx1 {
+				if let Some(list) = grid.get(&(cx, cy)) {
+					for &other in list {
+						if enrichments[other].cluster_id.is_some()
+							|| enrichments[other].suppressed
+							|| buildings[other].has_parts
+						{
+							continue;
+						}
+						let po = &projected[other];
+						let Some(geos_o) = po.geos_poly.as_ref() else {
+							continue;
+						};
+						let inside = geos_o
+							.get_centroid()
+							.ok()
+							.is_some_and(|pt| closed.contains(&pt).unwrap_or(false));
+						if inside
+							|| (closed.intersects(geos_o).unwrap_or(false)
+								&& po.area_m2 > 0.0 && closed
+								.intersection(geos_o)
+								.ok()
+								.and_then(|inter| inter.area().ok())
+								.is_some_and(|a| a >= po.area_m2 * 0.35))
+						{
+							pocket_additions.push(other);
+						}
+					}
+				}
+			}
+		}
+		pocket_additions.sort_unstable();
+		pocket_additions.dedup();
+		for bidx in pocket_additions {
+			enrichments[bidx].cluster_id = Some(cluster_id);
+			clustered_members.push(bidx);
+		}
+
 		let simplified = if config.simplify_meters > 0.0 {
 			closed
 				.topology_preserve_simplify(config.simplify_meters)
@@ -1775,5 +1834,34 @@ mod tests {
 		assert!(!result.enrichments[1].suppressed);
 		assert!(!result.enrichments[2].suppressed);
 		assert_eq!(result.enrichments[2].resolved_min_height, Some(225.0));
+	}
+
+	#[test]
+	fn nestled_building_inside_commercial_block_receives_tint() {
+		// Three adjacent storefronts with an untagged residential building nestled directly between them.
+		let buildings = vec![
+			rect_building("shop-a", -83.0490, 42.3350, -83.0487, 42.3352),
+			rect_building("nestled", -83.0487, 42.3350, -83.0484, 42.3352),
+			rect_building("shop-b", -83.0484, 42.3350, -83.0481, 42.3352),
+			rect_building("shop-c", -83.0481, 42.3350, -83.0478, 42.3352),
+		];
+		let venues = vec![
+			venue("v0", "restaurant", CommercialVenueKind::Dining, -83.04885, 42.3351),
+			venue("v1", "coffee_shop", CommercialVenueKind::Dining, -83.04882, 42.3351),
+			venue("v2", "clothing_store", CommercialVenueKind::Retail, -83.04825, 42.3351),
+			venue("v3", "bakery", CommercialVenueKind::Dining, -83.04795, 42.3351),
+		];
+
+		let result = analyze_commercial_areas(&buildings, &venues, &CommercialConfig::default());
+		assert_eq!(result.areas.len(), 1);
+		assert!(result.enrichments[1].commercial_tint.is_some());
+		assert_ne!(
+			result.enrichments[1].commercial_tint,
+			result.enrichments[0].commercial_tint
+		);
+		assert_ne!(
+			result.enrichments[1].commercial_tint,
+			result.enrichments[2].commercial_tint
+		);
 	}
 }

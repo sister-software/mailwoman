@@ -18,7 +18,7 @@ import { TreeLayers } from "@mailwoman/cartographer/base/trees"
 import type { CustomLayerInterface, CustomRenderMethodInput, Map as MapLibreMap, MapSourceDataEvent } from "maplibre-gl"
 
 import { IGN_DITHER_GLSL, MIN_DRAW_OPACITY, TREE_MIN_ZOOM, treeRenderState } from "../dither.ts"
-import { cameraMercatorPosition, mercatorWorld, tileUnitMeters } from "../mercator-world.ts"
+import { cameraMercatorPosition, isTileBehindGlobeHorizon, mercatorWorld, tileUnitMeters } from "../mercator-world.ts"
 import {
 	buildTreeArchetypes,
 	classifyTreeInstance,
@@ -851,6 +851,10 @@ export class InstancedTreesLayer implements CustomLayerInterface {
 					tileID: { wrap, canonical: { x, y, z: TREE_TILE_ZOOM } },
 					applyGlobeMatrix: true,
 				})
+
+				if (isTileBehindGlobeHorizon(x, y, TREE_TILE_ZOOM, data.clippingPlane, data.projectionTransition)) {
+					continue
+				}
 
 				gl.uniformMatrix4fv(uniform("u_projection_matrix"), false, Float32Array.from(data.mainMatrix))
 				gl.uniform4fv(uniform("u_projection_tile_mercator_coords"), data.tileMercatorCoords)

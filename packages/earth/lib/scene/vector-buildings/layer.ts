@@ -22,9 +22,21 @@ import type {
 	MapSourceDataEvent,
 } from "maplibre-gl"
 
-import { IGN_DITHER_GLSL, MIN_DRAW_OPACITY, zoomFadeOpacity } from "../dither.ts"
-import { cameraMercatorPosition, mercatorWorld, tileUnitMeters } from "../mercator-world.ts"
-import { resolveBuildingColors, triangulatePolygon } from "./triangulate.ts"
+import { MIN_DRAW_OPACITY, zoomFadeOpacity } from "../dither.ts"
+import { cameraMercatorPosition, isTileBehindGlobeHorizon, mercatorWorld, tileUnitMeters } from "../mercator-world.ts"
+import {
+	type BlockColorCandidate,
+	type BuildingOcclusionPrism,
+	isLabelOccludedByBuildings,
+	resolveBlockBuildingColors,
+} from "./occlusion.ts"
+import { type BuildingProgram, linkBuildingProgram } from "./shader.ts"
+import {
+	appendExtrudedPolygon,
+	BUILDING_TILE_EXTENT,
+	BUILDING_VERTEX_FLOATS,
+	resolveBuildingColors,
+} from "./triangulate.ts"
 
 /**
  * The layer's id in the MapLibre style.
@@ -57,11 +69,6 @@ const MIN_TILE_ZOOM = 12
 const MAX_TILE_ZOOM = 15
 
 /**
- * Tile coordinate extent expected by MapLibre's 3D tile projection.
- */
-const BUILDING_TILE_EXTENT = 8192
-
-/**
  * Default height in meters for a building without a `height` tag.
  */
 const DEFAULT_BUILDING_HEIGHT = 10
@@ -78,21 +85,41 @@ const MIN_EXTRUDED_HEIGHT_METERS = 0.05
 const MIN_RING_VERTICES = 3
 
 /**
- * Minimum horizontal wall edge length in tile-extent units to avoid degenerate wall normals.
- */
-const MIN_WALL_SEGMENT_UNITS = 1e-4
-
-/**
  * GPU memory budget for resident vector-building tile meshes before off-screen tiles evict LRU.
  */
 const BUILDING_GPU_BUDGET_BYTES = 36 * 1024 * 1024
 
-/**
- * Interleaved float count per building vertex: tile x/y, altitude (m), normal (3), linear RGB (3).
- */
-const VERTEX_FLOATS = 9
+const VERTEX_STRIDE = BUILDING_VERTEX_FLOATS * Float32Array.BYTES_PER_ELEMENT
 
-const VERTEX_STRIDE = VERTEX_FLOATS * Float32Array.BYTES_PER_ELEMENT
+/**
+ * Minimum camera pitch in degrees at which foreground buildings begin sightline dithering.
+ */
+const SIGHTLINE_DITHER_MIN_PITCH = 22
+
+/**
+ * Camera pitch in degrees at which sightline dithering reaches full strength.
+ */
+const SIGHTLINE_DITHER_FULL_PITCH = 38
+
+/**
+ * Target elevation in meters above ground for the camera-to-focus sightline ray.
+ */
+const SIGHTLINE_TARGET_ALTITUDE_METERS = 6
+
+/**
+ * Minimum camera pitch in degrees at which 3D buildings can occlude ground-anchored symbols.
+ */
+const SYMBOL_OCCLUSION_MIN_PITCH = 10
+
+/**
+ * Symbol layer identifiers whose features read `feature-state.occluded` for 3D building occlusion.
+ */
+const OCCLUDABLE_SYMBOL_LAYERS = ["pois", "address_label"] as const
+
+/**
+ * Default vertical field of view in radians before the first WebGL frame supplies `args.fov`.
+ */
+const DEFAULT_FOV_RADIANS = (36.87 * Math.PI) / 180
 
 const LANDMARKS = landmarkList as Landmark[]
 
@@ -103,79 +130,8 @@ interface VectorBuildingsStats {
 	gpuBytes: number
 	tileZoom: number
 	opacity: number
-}
-
-const PROJECTION_UNIFORMS = [
-	"u_projection_matrix",
-	"u_projection_tile_mercator_coords",
-	"u_projection_clipping_plane",
-	"u_projection_transition",
-	"u_projection_fallback_matrix",
-] as const
-
-const BUILDING_UNIFORMS = [
-	...PROJECTION_UNIFORMS,
-	"u_unit_meters",
-	"u_camera_tile",
-	"u_height_scale",
-	"u_opacity",
-] as const
-
-const BUILDING_ATTRIBUTES = ["a_pos", "a_normal", "a_color"] as const
-
-const BUILDING_VERTEX_SHADER = `
-in vec3 a_pos;
-in vec3 a_normal;
-in vec3 a_color;
-
-uniform float u_unit_meters;
-uniform vec3 u_camera_tile;
-uniform float u_height_scale;
-uniform float u_opacity;
-
-out vec3 v_color;
-out float v_opacity;
-
-void main() {
-	float altM = a_pos.z * u_height_scale;
-	gl_Position = projectTileFor3D(a_pos.xy, altM);
-
-	if (a_normal.z > 0.5) {
-		v_color = min(a_color * 1.03, vec3(1.0));
-	} else {
-		vec2 wallN = normalize(a_normal.xy + vec2(1e-6));
-		// Soft north-west directional light plus gentle ground-level ambient darkening.
-		float sun = 0.78 + 0.22 * abs(dot(wallN, normalize(vec2(-0.55, -0.83))));
-		float groundAO = mix(0.88, 1.0, smoothstep(0.0, 24.0, altM));
-		v_color = a_color * sun * groundAO;
-	}
-
-	// Mario Odyssey camera-proximity screen-door dissolve when flying close to tall facades.
-	vec3 toCamM = vec3((a_pos.xy - u_camera_tile.xy) * u_unit_meters, altM - u_camera_tile.z);
-	float camFade = smoothstep(3.0, 14.0, length(toCamM));
-	v_opacity = u_opacity * camFade;
-}
-`
-
-const BUILDING_FRAGMENT_SHADER = `#version 300 es
-precision highp float;
-
-in vec3 v_color;
-in float v_opacity;
-out vec4 fragColor;
-
-${IGN_DITHER_GLSL}
-
-void main() {
-	screenDoorDiscard(v_opacity);
-	fragColor = vec4(v_color, 1.0);
-}
-`
-
-interface BuildingProgram {
-	program: WebGLProgram
-	uniforms: Map<string, WebGLUniformLocation | null>
-	attributes: Map<string, number>
+	occludedLabels: number
+	tilesCulledHorizon: number
 }
 
 interface ResidentBuildingTile {
@@ -190,43 +146,28 @@ interface ResidentBuildingTile {
 	buildingCount: number
 	bytes: number
 	unitMeters: number
+	prisms: readonly BuildingOcclusionPrism[]
 	lastDrawn: number
+}
+
+interface PendingTileBuilding {
+	readonly rings: ReadonlyArray<ReadonlyArray<readonly number[]>>
+	readonly tx: number
+	readonly ty: number
+	readonly scale: number
+	readonly baseM: number
+	readonly topM: number
+	readonly candidate: BlockColorCandidate
+	readonly prism: BuildingOcclusionPrism
 }
 
 interface StagedTileMesh {
 	seen: Set<string>
+	pending: PendingTileBuilding[]
 	vertices: number[]
 	indices: number[]
+	prisms: BuildingOcclusionPrism[]
 	buildingCount: number
-}
-
-function compileShader(gl: WebGL2RenderingContext, type: number, source: string): WebGLShader {
-	const shader = gl.createShader(type)!
-	gl.shaderSource(shader, source)
-	gl.compileShader(shader)
-
-	if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS)) {
-		throw new Error(`vector building shader failed to compile: ${gl.getShaderInfoLog(shader)}`)
-	}
-
-	return shader
-}
-
-function linkProgram(gl: WebGL2RenderingContext, vertex: string, fragment: string): BuildingProgram {
-	const program = gl.createProgram()!
-	gl.attachShader(program, compileShader(gl, gl.VERTEX_SHADER, vertex))
-	gl.attachShader(program, compileShader(gl, gl.FRAGMENT_SHADER, fragment))
-	gl.linkProgram(program)
-
-	if (!gl.getProgramParameter(program, gl.LINK_STATUS)) {
-		throw new Error(`vector building shader failed to link: ${gl.getProgramInfoLog(program)}`)
-	}
-
-	return {
-		program,
-		uniforms: new Map(BUILDING_UNIFORMS.map((name) => [name, gl.getUniformLocation(program, name)])),
-		attributes: new Map(BUILDING_ATTRIBUTES.map((name) => [name, gl.getAttribLocation(program, name)])),
-	}
 }
 
 function activeTileZoomFor(zoom: number): number {
@@ -235,136 +176,6 @@ function activeTileZoomFor(zoom: number): number {
 
 function tileKey(x: number, y: number, zoom: number): number {
 	return x * 2 ** zoom + y
-}
-
-interface ExtrudedPolygonInput {
-	readonly rings: ReadonlyArray<ReadonlyArray<readonly number[]>>
-	readonly tx: number
-	readonly ty: number
-	readonly scale: number
-	readonly baseM: number
-	readonly topM: number
-	readonly wallRGB: readonly [number, number, number]
-	readonly roofRGB: readonly [number, number, number]
-}
-
-function appendExtrudedPolygon(mesh: StagedTileMesh, input: ExtrudedPolygonInput): void {
-	const { rings, tx, ty, scale, baseM, topM, wallRGB, roofRGB } = input
-	const coords: number[] = []
-	const holeStarts: number[] = []
-	const ringStarts: number[] = []
-	const ringLengths: number[] = []
-
-	for (let r = 0; r < rings.length; r++) {
-		const ring = rings[r]!
-
-		if (ring.length < MIN_RING_VERTICES) continue
-		const startVert = coords.length / 2
-
-		if (r > 0) {
-			holeStarts.push(startVert)
-		}
-
-		ringStarts.push(startVert)
-		// Drop repeated closing vertex if present.
-		const last = ring.at(-1)!
-		const first = ring[0]!
-
-		const count =
-			ring.length > MIN_RING_VERTICES && last[0] === first[0] && last[1] === first[1] ? ring.length - 1 : ring.length
-
-		for (let i = 0; i < count; i++) {
-			const pt = ring[i]!
-			const [mx, my] = mercatorWorld(pt[0]!, pt[1]!)
-			coords.push((mx * scale - tx) * BUILDING_TILE_EXTENT, (my * scale - ty) * BUILDING_TILE_EXTENT)
-		}
-
-		ringLengths.push(count)
-	}
-
-	if (!ringLengths.length || ringLengths[0]! < MIN_RING_VERTICES) return
-
-	const verts = mesh.vertices
-	const indices = mesh.indices
-
-	// 1. Extrude vertical wall quads around the outer ring and any interior courtyard holes.
-	for (let r = 0; r < ringStarts.length; r++) {
-		const start = ringStarts[r]!
-		const len = ringLengths[r]!
-
-		for (let i = 0; i < len; i++) {
-			const j = (i + 1) % len
-			const x0 = coords[(start + i) * 2]!
-			const y0 = coords[(start + i) * 2 + 1]!
-			const x1 = coords[(start + j) * 2]!
-			const y1 = coords[(start + j) * 2 + 1]!
-			const dx = x1 - x0
-			const dy = y1 - y0
-			const segLen = Math.hypot(dx, dy)
-
-			if (segLen < MIN_WALL_SEGMENT_UNITS) continue
-			const nx = dy / segLen
-			const ny = -dx / segLen
-			const baseIdx = verts.length / VERTEX_FLOATS
-
-			verts.push(
-				x0,
-				y0,
-				baseM,
-				nx,
-				ny,
-				0,
-				wallRGB[0],
-				wallRGB[1],
-				wallRGB[2],
-				x1,
-				y1,
-				baseM,
-				nx,
-				ny,
-				0,
-				wallRGB[0],
-				wallRGB[1],
-				wallRGB[2],
-				x1,
-				y1,
-				topM,
-				nx,
-				ny,
-				0,
-				wallRGB[0],
-				wallRGB[1],
-				wallRGB[2],
-				x0,
-				y0,
-				topM,
-				nx,
-				ny,
-				0,
-				wallRGB[0],
-				wallRGB[1],
-				wallRGB[2]
-			)
-
-			indices.push(baseIdx, baseIdx + 1, baseIdx + 2, baseIdx, baseIdx + 2, baseIdx + 3)
-		}
-	}
-
-	// 2. Triangulate flat roof polygon (preserving interior courtyard holes).
-	const roofTris = triangulatePolygon(coords, holeStarts)
-
-	if (!roofTris.length) return
-
-	const roofBaseIdx = verts.length / VERTEX_FLOATS
-	const totalVerts = coords.length / 2
-
-	for (let v = 0; v < totalVerts; v++) {
-		verts.push(coords[v * 2]!, coords[v * 2 + 1]!, topM, 0, 0, 1, roofRGB[0], roofRGB[1], roofRGB[2])
-	}
-
-	for (const triIdx of roofTris) {
-		indices.push(roofBaseIdx + triIdx)
-	}
 }
 
 /**
@@ -382,6 +193,8 @@ export class VectorBuildingsLayer implements CustomLayerInterface {
 		gpuBytes: 0,
 		tileZoom: 0,
 		opacity: 0,
+		occludedLabels: 0,
+		tilesCulledHorizon: 0,
 	}
 
 	#map: MapLibreMap | null = null
@@ -394,13 +207,20 @@ export class VectorBuildingsLayer implements CustomLayerInterface {
 	#activeTileZoom = 0
 	#frame = 0
 	#syncFrame = 0
+	#occlusionFrame = 0
+	#lastFov = DEFAULT_FOV_RADIANS
 	#hiddenLayers = new Map<string, DataDrivenPropertyValueSpecification<number> | undefined>()
+	#occludedSymbols = new Map<
+		string,
+		{ readonly source: string; readonly sourceLayer: string; readonly id: string | number }
+	>()
 
 	onAdd(map: MapLibreMap, gl: WebGL2RenderingContext): void {
 		this.#map = map
 		this.#gl = gl
 		map.on("sourcedata", this.#onSourceData)
 		map.on("styledata", this.#onStyleData)
+		map.on("move", this.#onMove)
 		map.on("moveend", this.#onMoveEnd)
 
 		map.on("idle", this.#onIdle)
@@ -410,10 +230,13 @@ export class VectorBuildingsLayer implements CustomLayerInterface {
 
 	onRemove(map: MapLibreMap, gl: WebGL2RenderingContext): void {
 		cancelAnimationFrame(this.#syncFrame)
+		cancelAnimationFrame(this.#occlusionFrame)
 		map.off("sourcedata", this.#onSourceData)
 		map.off("styledata", this.#onStyleData)
+		map.off("move", this.#onMove)
 		map.off("moveend", this.#onMoveEnd)
 		map.off("idle", this.#onIdle)
+		this.#clearOccludedSymbols(map)
 
 		for (const [layerID, opacity] of this.#hiddenLayers) {
 			if (map.getLayer(layerID)) {
@@ -475,8 +298,7 @@ export class VectorBuildingsLayer implements CustomLayerInterface {
 			gl.deleteProgram(this.#program.program)
 		}
 
-		const prelude = `#version 300 es\n${shaderData.vertexShaderPrelude}\n${shaderData.define}\n`
-		const program = linkProgram(gl, prelude + BUILDING_VERTEX_SHADER, BUILDING_FRAGMENT_SHADER)
+		const program = linkBuildingProgram(gl, shaderData.vertexShaderPrelude, shaderData.define)
 		this.#program = program
 		this.#variant = shaderData.variantName
 
@@ -556,12 +378,18 @@ export class VectorBuildingsLayer implements CustomLayerInterface {
 		this.#scheduleSync(false)
 	}
 
+	#onMove = (): void => {
+		this.#scheduleOcclusionSync()
+	}
+
 	#onMoveEnd = (): void => {
 		this.#scheduleSync(false)
+		this.#scheduleOcclusionSync()
 	}
 
 	#onIdle = (): void => {
 		this.#scheduleSync(true)
+		this.#scheduleOcclusionSync()
 	}
 
 	#scheduleSync(settled: boolean): void {
@@ -571,6 +399,109 @@ export class VectorBuildingsLayer implements CustomLayerInterface {
 			this.#syncFrame = 0
 			this.#syncMissingTiles(settled)
 		})
+	}
+
+	#scheduleOcclusionSync(): void {
+		if (this.#occlusionFrame) return
+
+		this.#occlusionFrame = requestAnimationFrame(() => {
+			this.#occlusionFrame = 0
+			this.#syncSymbolOcclusion()
+		})
+	}
+
+	#clearOccludedSymbols(map: MapLibreMap): void {
+		if (!this.#occludedSymbols.size) return
+
+		for (const ref of this.#occludedSymbols.values()) {
+			if (map.getSource(ref.source)) {
+				map.setFeatureState({ source: ref.source, sourceLayer: ref.sourceLayer, id: ref.id }, { occluded: false })
+			}
+		}
+
+		this.#occludedSymbols.clear()
+		this.stats.occludedLabels = 0
+	}
+
+	#syncSymbolOcclusion(): void {
+		const map = this.#map
+
+		if (!map || !map.isStyleLoaded()) return
+
+		const zoom = map.getZoom()
+		const pitch = map.getPitch()
+
+		if (zoom < BUILDING_MIN_ZOOM || pitch < SYMBOL_OCCLUSION_MIN_PITCH || !this.#tiles.size) {
+			this.#clearOccludedSymbols(map)
+
+			return
+		}
+
+		const activeLayers = OCCLUDABLE_SYMBOL_LAYERS.filter((layerID) => Boolean(map.getLayer(layerID)))
+
+		if (!activeLayers.length) {
+			this.#clearOccludedSymbols(map)
+
+			return
+		}
+
+		const drawZoom = this.#activeTileZoom || activeTileZoomFor(zoom)
+		const visible = this.#visibleTiles(drawZoom)
+		const prisms: BuildingOcclusionPrism[] = []
+
+		for (const [x, y] of visible) {
+			const tile = this.#tiles.get(tileKey(x, y, drawZoom))
+
+			if (tile) {
+				for (const prism of tile.prisms) {
+					prisms.push(prism)
+				}
+			}
+		}
+
+		if (!prisms.length) {
+			this.#clearOccludedSymbols(map)
+
+			return
+		}
+
+		const cam = cameraMercatorPosition(map, this.#lastFov)
+		const features = map.queryRenderedFeatures({ layers: activeLayers })
+
+		const nextOccluded = new Map<
+			string,
+			{ readonly source: string; readonly sourceLayer: string; readonly id: string | number }
+		>()
+
+		for (const feature of features) {
+			if (feature.id == null || !feature.sourceLayer || feature.geometry.type !== "Point") continue
+			const coords = feature.geometry.coordinates
+			const lon = coords[0]
+			const lat = coords[1]
+
+			if (lon == null || lat == null) continue
+			const [fx, fy] = mercatorWorld(lon, lat)
+
+			if (isLabelOccludedByBuildings(cam.x, cam.y, cam.altitudeMeters, fx, fy, prisms)) {
+				const stateKey = `${feature.source}:${feature.sourceLayer}:${String(feature.id)}`
+				nextOccluded.set(stateKey, { source: feature.source, sourceLayer: feature.sourceLayer, id: feature.id })
+			}
+		}
+
+		for (const [stateKey, ref] of this.#occludedSymbols) {
+			if (!nextOccluded.has(stateKey) && map.getSource(ref.source)) {
+				map.setFeatureState({ source: ref.source, sourceLayer: ref.sourceLayer, id: ref.id }, { occluded: false })
+			}
+		}
+
+		for (const [stateKey, ref] of nextOccluded) {
+			if (!this.#occludedSymbols.has(stateKey) && map.getSource(ref.source)) {
+				map.setFeatureState({ source: ref.source, sourceLayer: ref.sourceLayer, id: ref.id }, { occluded: true })
+			}
+		}
+
+		this.#occludedSymbols = nextOccluded
+		this.stats.occludedLabels = nextOccluded.size
 	}
 
 	#syncMissingTiles(settled: boolean): void {
@@ -639,6 +570,13 @@ export class VectorBuildingsLayer implements CustomLayerInterface {
 				geom.type === "Polygon" ? [geom.coordinates] : geom.coordinates
 
 			const { wall, roof } = resolveBuildingColors(props)
+			const facadeRaw = typeof props["facade_color"] === "string" ? props["facade_color"].trim() : ""
+			const roofRaw = typeof props["roof_color"] === "string" ? props["roof_color"].trim() : ""
+			const hasExplicitColor = facadeRaw.startsWith("#") || roofRaw.startsWith("#")
+			const commercialRaw = Number(props["commercial_tint"])
+			const commercialTint = Number.isInteger(commercialRaw) && commercialRaw >= 0 ? commercialRaw : null
+			const districtRaw = Number(props["district"])
+			const districtTint = Number.isInteger(districtRaw) && districtRaw >= 0 ? districtRaw : null
 
 			for (const poly of polygons) {
 				const outer = poly[0]
@@ -668,7 +606,7 @@ export class VectorBuildingsLayer implements CustomLayerInterface {
 				let bucket = staged.get(key)
 
 				if (!bucket) {
-					bucket = { seen: new Set<string>(), vertices: [], indices: [], buildingCount: 0 }
+					bucket = { seen: new Set<string>(), pending: [], vertices: [], indices: [], prisms: [], buildingCount: 0 }
 					staged.set(key, bucket)
 				}
 
@@ -677,17 +615,59 @@ export class VectorBuildingsLayer implements CustomLayerInterface {
 				if (bucket.seen.has(dedup)) continue
 				bucket.seen.add(dedup)
 
-				bucket.buildingCount++
+				const ringMercator = new Float64Array(n * 2)
+				let minMX = Infinity
+				let minMY = Infinity
+				let maxMX = -Infinity
+				let maxMY = -Infinity
+				let minTX = Infinity
+				let minTY = Infinity
+				let maxTX = -Infinity
+				let maxTY = -Infinity
 
-				appendExtrudedPolygon(bucket, {
+				for (let i = 0; i < n; i++) {
+					const [pmx, pmy] = mercatorWorld(outer[i]![0]!, outer[i]![1]!)
+					ringMercator[i * 2] = pmx
+					ringMercator[i * 2 + 1] = pmy
+					minMX = Math.min(minMX, pmx)
+					minMY = Math.min(minMY, pmy)
+					maxMX = Math.max(maxMX, pmx)
+					maxMY = Math.max(maxMY, pmy)
+					const ptx = (pmx * scale - tx) * BUILDING_TILE_EXTENT
+					const pty = (pmy * scale - ty) * BUILDING_TILE_EXTENT
+					minTX = Math.min(minTX, ptx)
+					minTY = Math.min(minTY, pty)
+					maxTX = Math.max(maxTX, ptx)
+					maxTY = Math.max(maxTY, pty)
+				}
+
+				bucket.pending.push({
 					rings: poly,
 					tx,
 					ty,
 					scale,
 					baseM,
 					topM,
-					wallRGB: wall,
-					roofRGB: roof,
+					candidate: {
+						minX: minTX,
+						minY: minTY,
+						maxX: maxTX,
+						maxY: maxTY,
+						hasExplicitColor,
+						commercialTint,
+						districtTint,
+						wall,
+						roof,
+					},
+					prism: {
+						minX: minMX,
+						minY: minMY,
+						maxX: maxMX,
+						maxY: maxMY,
+						baseM,
+						topM,
+						ring: ringMercator,
+					},
 				})
 			}
 		}
@@ -697,7 +677,7 @@ export class VectorBuildingsLayer implements CustomLayerInterface {
 		for (const [key, [x, y]] of missing) {
 			const bucket = staged.get(key)
 
-			if (!bucket || !bucket.indices.length) {
+			if (!bucket || !bucket.pending.length) {
 				if (settled && map.areTilesLoaded()) {
 					this.#empty.add(key)
 				}
@@ -705,12 +685,41 @@ export class VectorBuildingsLayer implements CustomLayerInterface {
 				continue
 			}
 
+			const unitMeters = tileUnitMeters(y, tileZoom, BUILDING_TILE_EXTENT)
+
+			const resolvedColors = resolveBlockBuildingColors(
+				bucket.pending.map((item) => item.candidate),
+				unitMeters
+			)
+
+			for (let i = 0; i < bucket.pending.length; i++) {
+				const item = bucket.pending[i]!
+				const colors = resolvedColors[i]!
+
+				bucket.buildingCount++
+				bucket.prisms.push(item.prism)
+
+				appendExtrudedPolygon(bucket, {
+					rings: item.rings,
+					tx: item.tx,
+					ty: item.ty,
+					scale: item.scale,
+					baseM: item.baseM,
+					topM: item.topM,
+					wallRGB: colors.wall,
+					roofRGB: colors.roof,
+				})
+			}
+
+			if (!bucket.indices.length) continue
+
 			this.#uploadTile(gl, key, x, y, tileZoom, bucket)
 			uploaded = true
 		}
 
 		if (uploaded) {
 			this.#evict(gl)
+			this.#scheduleOcclusionSync()
 			map.triggerRepaint()
 		}
 	}
@@ -749,6 +758,7 @@ export class VectorBuildingsLayer implements CustomLayerInterface {
 			buildingCount: bucket.buildingCount,
 			bytes,
 			unitMeters: tileUnitMeters(y, zoom, BUILDING_TILE_EXTENT),
+			prisms: bucket.prisms,
 			lastDrawn: this.#frame,
 		})
 
@@ -842,7 +852,17 @@ export class VectorBuildingsLayer implements CustomLayerInterface {
 			this.#scheduleSync(false)
 		}
 
+		this.#lastFov = args.fov
 		const cam = cameraMercatorPosition(this.#map, args.fov)
+		const center = this.#map.getCenter()
+		const [targetMX, targetMY] = mercatorWorld(center.lng, center.lat)
+
+		const sightlineWeight = zoomFadeOpacity(
+			this.#map.getPitch(),
+			SIGHTLINE_DITHER_MIN_PITCH,
+			SIGHTLINE_DITHER_FULL_PITCH
+		)
+
 		const scale = 2 ** drawZoom
 
 		gl.useProgram(program.program)
@@ -855,8 +875,10 @@ export class VectorBuildingsLayer implements CustomLayerInterface {
 		const uniform = (name: string) => program.uniforms.get(name) ?? null
 		gl.uniform1f(uniform("u_height_scale"), heightScale)
 		gl.uniform1f(uniform("u_opacity"), opacity)
+		gl.uniform1f(uniform("u_sightline_weight"), sightlineWeight)
 
 		let trianglesDrawn = 0
+		let culledHorizon = 0
 
 		for (const [x, y, wrap] of visible) {
 			const tile = this.#tiles.get(tileKey(x, y, drawZoom))
@@ -870,6 +892,12 @@ export class VectorBuildingsLayer implements CustomLayerInterface {
 				applyGlobeMatrix: true,
 			})
 
+			if (isTileBehindGlobeHorizon(x, y, drawZoom, data.clippingPlane, data.projectionTransition)) {
+				culledHorizon++
+
+				continue
+			}
+
 			gl.uniformMatrix4fv(uniform("u_projection_matrix"), false, Float32Array.from(data.mainMatrix))
 			gl.uniform4fv(uniform("u_projection_tile_mercator_coords"), data.tileMercatorCoords)
 			gl.uniform4fv(uniform("u_projection_clipping_plane"), data.clippingPlane)
@@ -879,7 +907,17 @@ export class VectorBuildingsLayer implements CustomLayerInterface {
 
 			const camTileX = (cam.x * scale - (x + wrap * scale)) * BUILDING_TILE_EXTENT
 			const camTileY = (cam.y * scale - y) * BUILDING_TILE_EXTENT
-			gl.uniform3f(uniform("u_camera_tile"), camTileX, camTileY, cam.altitudeMeters)
+			gl.uniform3f(uniform("u_camera_m"), camTileX * tile.unitMeters, camTileY * tile.unitMeters, cam.altitudeMeters)
+
+			const targetTileX = (targetMX * scale - (x + wrap * scale)) * BUILDING_TILE_EXTENT
+			const targetTileY = (targetMY * scale - y) * BUILDING_TILE_EXTENT
+
+			gl.uniform3f(
+				uniform("u_target_m"),
+				targetTileX * tile.unitMeters,
+				targetTileY * tile.unitMeters,
+				SIGHTLINE_TARGET_ALTITUDE_METERS
+			)
 
 			gl.bindVertexArray(tile.vao)
 			gl.drawElements(gl.TRIANGLES, tile.indexCount, gl.UNSIGNED_INT, 0)
@@ -888,6 +926,7 @@ export class VectorBuildingsLayer implements CustomLayerInterface {
 
 		gl.bindVertexArray(null)
 		this.stats.trianglesDrawn = trianglesDrawn
+		this.stats.tilesCulledHorizon = culledHorizon
 		this.#evict(gl)
 	}
 }

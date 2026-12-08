@@ -3,6 +3,7 @@
 
 import type { ExpressionSpecification, LayerSpecification } from "@maplibre/maplibre-gl-style-spec"
 
+import { carriagewayMetersExpression, metersToPixelsCurve } from "#base/road-width"
 import { GuideMapPalette, MailwomanBaseTileSetID } from "#base/theme"
 import { LayerID } from "#styles/layers"
 
@@ -45,6 +46,25 @@ const base = {
 	source: MailwomanBaseTileSetID,
 	"source-layer": "infrastructure",
 } as const
+
+const ROAD_HALF_WIDTH_METERS: ExpressionSpecification = ["/", carriagewayMetersExpression(), 2]
+
+/**
+ * Outer curb-flush center offset (in meters) for a 1.6 m painted green bike-lane pavement strip.
+ *
+ * Dedicated cycleway paths (`kind == "path"`) stay centered on their own geometry.
+ */
+const BIKE_LANE_OFFSET_METERS: ExpressionSpecification = [
+	"case",
+	["==", ["get", "kind"], "path"],
+	0,
+	["max", 0, ["-", ROAD_HALF_WIDTH_METERS, 0.8]],
+]
+
+/**
+ * Inner white buffer stripe offset (in meters) along the traffic-side edge of the 1.6 m bike lane.
+ */
+const BIKE_LANE_EDGE_OFFSET_METERS: ExpressionSpecification = ["max", 0, ["-", ROAD_HALF_WIDTH_METERS, 1.65]]
 
 /**
  * Layers for the `infrastructure` source layer of the mailwoman/basemaps build.
@@ -112,12 +132,52 @@ export const InfrastructureLayers: LayerSpecification[] = [
 		},
 	},
 	{
+		// Painted 1.6 m emerald-teal bike-lane pavement strip flush against the outer road curb,
+		// drawn beneath crosswalks and lane markings so intersections stay crisp.
+		source: MailwomanBaseTileSetID,
+		"source-layer": "roads",
+		id: InfrastructureLayerID("bike-lanes"),
+		type: "line",
+		minzoom: 15,
+		filter: ["all", ["has", "cycleway"], ["!", ["has", "is_tunnel"]]],
+		layout: { "line-cap": "butt", "line-join": "round" },
+		paint: {
+			"line-color": [
+				"interpolate-lab",
+				["linear"],
+				["zoom"],
+				16.5,
+				InfrastructurePalette.bikeLane,
+				17,
+				GuideMapPalette.asphaltBikeLane,
+			],
+			"line-width": metersToPixelsCurve(1.6, { rampFromZoom: 15, rampFromPixels: 0.9 }),
+			"line-offset": metersToPixelsCurve(BIKE_LANE_OFFSET_METERS, { rampFromZoom: 15, rampFromPixels: 1.5 }),
+		},
+	},
+	{
+		// Crisp white painted lane border separating curb-side green bike-lane pavement from motor traffic.
+		source: MailwomanBaseTileSetID,
+		"source-layer": "roads",
+		id: InfrastructureLayerID("bike-lanes-buffer"),
+		type: "line",
+		minzoom: 16.5,
+		filter: ["all", ["has", "cycleway"], ["!=", ["get", "kind"], "path"], ["!", ["has", "is_tunnel"]]],
+		layout: { "line-cap": "butt", "line-join": "round" },
+		paint: {
+			"line-color": GuideMapPalette.asphaltBikeLaneEdge,
+			"line-width": metersToPixelsCurve(0.16, { floorPixels: 0.8 }),
+			"line-offset": metersToPixelsCurve(BIKE_LANE_EDGE_OFFSET_METERS),
+			"line-opacity": ["interpolate", ["linear"], ["zoom"], 16.5, 0, 17, 0.92],
+		},
+	},
+	{
 		// Dashed white centerline for multi-lane paved streets as roads shift to asphalt.
 		source: MailwomanBaseTileSetID,
 		"source-layer": "roads",
 		id: InfrastructureLayerID("lane-dividers-center"),
 		type: "line",
-		minzoom: 16.4,
+		minzoom: 16.5,
 		filter: [
 			"all",
 			["in", ["get", "kind"], ["literal", ["major_road", "minor_road", "highway"]]],
@@ -126,13 +186,13 @@ export const InfrastructureLayers: LayerSpecification[] = [
 		],
 		paint: {
 			"line-color": GuideMapPalette.asphaltLaneMarking,
-			"line-width": ["interpolate", ["linear"], ["zoom"], 16.5, 0.75, 19, 1.5],
+			"line-width": metersToPixelsCurve(0.15, { floorPixels: 0.8 }),
 			"line-dasharray": [4, 4],
-			"line-opacity": ["interpolate", ["linear"], ["zoom"], 16.4, 0, 17.4, 1],
+			"line-opacity": ["interpolate", ["linear"], ["zoom"], 16.5, 0, 17, 1],
 		},
 	},
 	{
-		// Outer dashed white lane divider (+1 lane offset, ~3.25 m) on roads with 3 or more lanes.
+		// Outer dashed white lane divider (+1 lane offset, 3.25 m) on roads with 3 or more lanes.
 		source: MailwomanBaseTileSetID,
 		"source-layer": "roads",
 		id: InfrastructureLayerID("lane-dividers-right"),
@@ -146,14 +206,14 @@ export const InfrastructureLayers: LayerSpecification[] = [
 		],
 		paint: {
 			"line-color": GuideMapPalette.asphaltLaneMarking,
-			"line-width": ["interpolate", ["linear"], ["zoom"], 16.6, 0.7, 19, 1.4],
-			"line-offset": ["interpolate", ["exponential", 2], ["zoom"], 17, 7.1, 20, 56.8],
+			"line-width": metersToPixelsCurve(0.14, { floorPixels: 0.75 }),
+			"line-offset": metersToPixelsCurve(3.25),
 			"line-dasharray": [4, 4],
-			"line-opacity": ["interpolate", ["linear"], ["zoom"], 16.6, 0, 17.5, 0.9],
+			"line-opacity": ["interpolate", ["linear"], ["zoom"], 16.6, 0, 17, 0.9],
 		},
 	},
 	{
-		// Outer dashed white lane divider (-1 lane offset, ~3.25 m) on roads with 3 or more lanes.
+		// Outer dashed white lane divider (-1 lane offset, -3.25 m) on roads with 3 or more lanes.
 		source: MailwomanBaseTileSetID,
 		"source-layer": "roads",
 		id: InfrastructureLayerID("lane-dividers-left"),
@@ -167,72 +227,26 @@ export const InfrastructureLayers: LayerSpecification[] = [
 		],
 		paint: {
 			"line-color": GuideMapPalette.asphaltLaneMarking,
-			"line-width": ["interpolate", ["linear"], ["zoom"], 16.6, 0.7, 19, 1.4],
-			"line-offset": ["interpolate", ["exponential", 2], ["zoom"], 17, -7.1, 20, -56.8],
+			"line-width": metersToPixelsCurve(0.14, { floorPixels: 0.75 }),
+			"line-offset": metersToPixelsCurve(-3.25),
 			"line-dasharray": [4, 4],
-			"line-opacity": ["interpolate", ["linear"], ["zoom"], 16.6, 0, 17.5, 0.9],
+			"line-opacity": ["interpolate", ["linear"], ["zoom"], 16.6, 0, 17, 0.9],
 		},
 	},
 	{
-		// Zebra crossings: the crossing ways of the road network, striped across their direction.
+		// Zebra crossings: the crossing ways of the road network, striped across their direction above bike lanes.
 		source: MailwomanBaseTileSetID,
 		"source-layer": "roads",
 		id: InfrastructureLayerID("crosswalks"),
 		type: "line",
 		minzoom: 16.5,
 		filter: ["==", ["get", "kind_detail"], "crossing"],
+		layout: { "line-cap": "butt" },
 		paint: {
 			"line-color": InfrastructurePalette.crosswalk,
-			"line-width": ["interpolate", ["exponential", 2], ["zoom"], 16.5, 3.5, 20, 28],
+			"line-width": metersToPixelsCurve(2.6, { rampFromZoom: 16.5, rampFromPixels: 3.2 }),
 			"line-dasharray": [0.3, 0.25],
-			"line-opacity": ["interpolate", ["linear"], ["zoom"], 16.5, 0, 17.3, 0.94],
-		},
-	},
-	{
-		// Cycleways along roads shift from a thin blue guide line to a painted green curb strip on asphalt.
-		source: MailwomanBaseTileSetID,
-		"source-layer": "roads",
-		id: InfrastructureLayerID("bike-lanes"),
-		type: "line",
-		minzoom: 15,
-		filter: ["has", "cycleway"],
-		layout: { "line-cap": "butt", "line-join": "round" },
-		paint: {
-			"line-color": [
-				"interpolate",
-				["linear"],
-				["zoom"],
-				16.2,
-				InfrastructurePalette.bikeLane,
-				17.5,
-				GuideMapPalette.asphaltBikeLane,
-			],
-			"line-width": ["interpolate", ["exponential", 2], ["zoom"], 15, 0.85, 16.5, 1.3, 17.5, 2.3, 20, 12.5],
-			"line-offset": [
-				"interpolate",
-				["exponential", 2],
-				["zoom"],
-				15,
-				["case", ["==", ["get", "kind"], "path"], 0, 2],
-				17.5,
-				[
-					"case",
-					["==", ["get", "kind"], "path"],
-					0,
-					[">=", ["to-number", ["coalesce", ["get", "lanes"], 0]], 3],
-					12.5,
-					7,
-				],
-				20,
-				[
-					"case",
-					["==", ["get", "kind"], "path"],
-					0,
-					[">=", ["to-number", ["coalesce", ["get", "lanes"], 0]], 3],
-					70,
-					40,
-				],
-			],
+			"line-opacity": ["interpolate", ["linear"], ["zoom"], 16.5, 0, 17, 0.96],
 		},
 	},
 	{

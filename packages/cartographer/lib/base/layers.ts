@@ -8,7 +8,7 @@ import { buildingColor, BuildingLayers } from "#base/buildings"
 import { DistrictBoundaryLayer, DistrictLabelLayer } from "#base/districts"
 import { InfrastructureLayers } from "#base/infrastructure"
 import { LandUnderlayLayers, OceanCoastLayers, OceanIsobathLabelLayers, OceanLayers } from "#base/ocean"
-import { withGroundWidth } from "#base/road-width"
+import { metersToPixelsCurve, withGroundWidth } from "#base/road-width"
 import { HillshadeTileSetID } from "#base/terrain"
 import {
 	GuideMapPalette,
@@ -59,22 +59,22 @@ const isPrefecturalRoad: ExpressionSpecification = [
 /**
  * Zoom at which guide-map road fills begin shifting into paved asphalt slate.
  */
-const ASPHALT_START_ZOOM = 16.2
+const ASPHALT_START_ZOOM = 16.5
 
 /**
  * Zoom at which paved street labels switch to uppercase pavement ink.
  */
-const ASPHALT_LABEL_UPPERCASE_ZOOM = 16.8
+const ASPHALT_LABEL_UPPERCASE_ZOOM = 16.75
 
 /**
  * Zoom at which roads, sidewalk aprons, lane markings, and pavement labels complete the asphalt shift.
  */
-const ASPHALT_END_ZOOM = 17.5
+const ASPHALT_END_ZOOM = 17
 
-const PAVEMENT_LABEL_LAYER_IDS = new Set(["roads_labels_major", "roads_labels_minor"])
+const PAVEMENT_LABEL_LAYER_IDS = new Set(["roads_labels_major", "roads_labels_minor", "roads_oneway", "roads_shields"])
 
 const majorRoadColor: ExpressionSpecification = [
-	"interpolate",
+	"interpolate-lab",
 	["linear"],
 	["zoom"],
 	ASPHALT_START_ZOOM,
@@ -91,7 +91,7 @@ const majorRoadColor: ExpressionSpecification = [
 ]
 
 const highwayRoadColor: ExpressionSpecification = [
-	"interpolate",
+	"interpolate-lab",
 	["linear"],
 	["zoom"],
 	ASPHALT_START_ZOOM,
@@ -101,7 +101,7 @@ const highwayRoadColor: ExpressionSpecification = [
 ]
 
 const minorRoadColor: ExpressionSpecification = [
-	"interpolate",
+	"interpolate-lab",
 	["linear"],
 	["zoom"],
 	ASPHALT_START_ZOOM,
@@ -111,7 +111,7 @@ const minorRoadColor: ExpressionSpecification = [
 ]
 
 const serviceRoadColor: ExpressionSpecification = [
-	"interpolate",
+	"interpolate-lab",
 	["linear"],
 	["zoom"],
 	ASPHALT_START_ZOOM,
@@ -125,7 +125,7 @@ const serviceRoadColor: ExpressionSpecification = [
  * cream sidewalk apron at street zoom.
  */
 const majorRoadEdge = (edge: unknown): ExpressionSpecification => [
-	"interpolate",
+	"interpolate-lab",
 	["linear"],
 	["zoom"],
 	ASPHALT_START_ZOOM,
@@ -140,27 +140,19 @@ const majorRoadEdge = (edge: unknown): ExpressionSpecification => [
 ]
 
 /**
- * Sidewalk apron width that widens around road carriageways as paved asphalt fades in.
+ * Ground-meter sidewalk apron width (2.2 m) scaling at exact base-2 lockstep through
+ * z24 alongside `roadBodyWidth`'s `line-gap-width`.
  */
-const sidewalkApronWidth: ExpressionSpecification = [
-	"interpolate",
-	["exponential", 2],
-	["zoom"],
-	16.2,
-	1,
-	17.5,
-	3.5,
-	20,
-	18,
-]
+const sidewalkApronWidth: ExpressionSpecification = metersToPixelsCurve(2.2, {
+	rampFromZoom: ASPHALT_START_ZOOM,
+	rampFromPixels: 1,
+})
 
 const MAJOR_CASING_LAYER_IDS = new Set([
 	"roads_major_casing_late",
-	"roads_major_casing_early",
 	"roads_bridges_major_casing",
 	"roads_tunnels_major_casing",
 	"roads_highway_casing_late",
-	"roads_highway_casing_early",
 	"roads_bridges_highway_casing",
 	"roads_link_casing",
 	"roads_bridges_link_casing",
@@ -209,7 +201,19 @@ const HIDDEN_CASING_LAYER_IDS = new Set([
  */
 const PATH_LAYER_IDS = new Set(["roads_other", "roads_bridges_other", "roads_tunnels_other"])
 
-const pathOpacity: ExpressionSpecification = ["interpolate", ["linear"], ["zoom"], 13, 0, 15, 1]
+const pathOpacity: ExpressionSpecification = [
+	"interpolate",
+	["linear"],
+	["zoom"],
+	13,
+	0,
+	15,
+	1,
+	ASPHALT_START_ZOOM,
+	1,
+	ASPHALT_END_ZOOM,
+	["case", ["in", ["get", "kind_detail"], ["literal", ["crossing", "sidewalk"]]], 0, 1],
+]
 
 /**
  * Rewrites the Protomaps layers whose Japanese treatment needs more than one flavor color.
@@ -425,6 +429,13 @@ const nonLabelLayers = allBaseLayers.filter((layer) => !labelLayerIDs.has(layer.
  * House numbers appear from street zoom in an upright face, where Protomaps
  * shows them only at z18 in italic.
  */
+const SYMBOL_OCCLUSION_OPACITY: ExpressionSpecification = [
+	"case",
+	["boolean", ["feature-state", "occluded"], false],
+	0,
+	1,
+]
+
 function toGuideMapLabel(layer: LayerSpecification): LayerSpecification {
 	if (layer.id === "pois" && layer.type === "symbol") {
 		// The feature's kind selects the POI icon.
@@ -439,6 +450,11 @@ function toGuideMapLabel(layer: LayerSpecification): LayerSpecification {
 					["image", ["match", ["get", "kind"], "station", "train_station", ["get", "kind"]]],
 					["image", "townspot"],
 				],
+			},
+			paint: {
+				...layer.paint,
+				"icon-opacity": SYMBOL_OCCLUSION_OPACITY,
+				"text-opacity": SYMBOL_OCCLUSION_OPACITY,
 			},
 		}
 	}
@@ -517,6 +533,10 @@ function toGuideMapLabel(layer: LayerSpecification): LayerSpecification {
 			"text-field": ["coalesce", ["get", "addr_housenumber"], ["get", "addr_block_number"]],
 			"text-font": [MAP_FONT_REGULAR],
 			"text-size": ["interpolate", ["linear"], ["zoom"], 16, 9, 18, 12],
+		},
+		paint: {
+			...layer.paint,
+			"text-opacity": SYMBOL_OCCLUSION_OPACITY,
 		},
 	}
 }

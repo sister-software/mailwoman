@@ -64,7 +64,7 @@ const darkFlavor = namedFlavor("dark")
  * The base tiles hold only country polygons, so the ground is one color.
  *
  * Road color encodes administrative class: national routes (国道) are orange, prefectural roads
- * (都道府県道) yellow, expressways (高速道路) blue-violet, and every other street a bare white line.
+ * (都道府県道) yellow, expressways (高速道路) coral-terracotta, and every other street a bare white line.
  * Buildings are pale gray blocks, stations red, and green space a saturated yellow-green.
  *
  * Railways are dark lines hatched with white dashes.
@@ -195,9 +195,9 @@ export const GuideMapPalette = {
 	/**
 	 * 高速道路: expressways.
 	 */
-	expressway: "#7e92ce",
+	expressway: "#e59273",
 	/**
-	 * Warm slate asphalt fill that major roads and highways transition into at street zoom (z16.2–17.5).
+	 * Warm slate asphalt fill that major roads and highways transition into at street zoom (z16.5–17.0).
 	 */
 	asphaltMajor: "#7c8388",
 	/**
@@ -217,9 +217,13 @@ export const GuideMapPalette = {
 	 */
 	asphaltLaneMarking: "rgba(255, 255, 255, 0.72)",
 	/**
-	 * Painted emerald-teal bike lane fill at street zoom.
+	 * Painted emerald-teal bike lane pavement fill at street zoom.
 	 */
 	asphaltBikeLane: "#469984",
+	/**
+	 * Crisp white painted stripe separating a street-zoom bike lane from motor lanes.
+	 */
+	asphaltBikeLaneEdge: "rgba(255, 255, 255, 0.86)",
 	/**
 	 * Crisp white pavement label ink over dark asphalt at street zoom.
 	 */
@@ -235,32 +239,30 @@ export const GuideMapPalette = {
 	/**
 	 * 建物: buildings.
 	 */
-	building: "#f8f7f4",
+	building: "#eeebe4",
 	/**
-	 * Off-white tints a building takes from its tile `district` index, 0 to 15.
+	 * Warm architectural stone tints a building takes from its tile `district` index, 0 to 15.
 	 *
 	 * Buildings in one 128 m district cell share a tint, so a block reads as one fabric
-	 * and neighboring blocks differ.
-	 * Each tint stays within a few steps of {@link GuideMapPalette.building}
-	 * so the map keeps its pale ground.
+	 * and neighboring blocks differ without creating bleached white pockets beside commercial tints.
 	 */
 	buildingDistricts: [
-		"#f8f7f4",
-		"#f6f3ee",
-		"#f4f5f2",
-		"#f7f2ec",
-		"#f2f4f5",
-		"#f8f5ef",
-		"#f3f2ef",
-		"#f6f6f1",
-		"#f5f1ed",
-		"#f1f3f1",
-		"#f8f4f1",
-		"#f4f3f6",
-		"#f7f6ef",
-		"#f2f2ee",
-		"#f6f4f3",
-		"#f3f5f3",
+		"#eeebe4",
+		"#eae5dc",
+		"#e6e6e1",
+		"#ede6dd",
+		"#e4e7e6",
+		"#ece7de",
+		"#e5e4df",
+		"#ebeae2",
+		"#e9e3dc",
+		"#e3e6e3",
+		"#ede7e2",
+		"#e6e5e9",
+		"#eceae0",
+		"#e5e5df",
+		"#eae6e4",
+		"#e5e8e5",
 	],
 	/**
 	 * Harmonious warm fills for buildings and building parts inside clustered commercial areas,
@@ -416,7 +418,7 @@ export const MailwomanBaseFlavor: Flavor = {
 	// This keeps the road class readable.
 	major_casing_early: "#d9c983",
 	major: GuideMapPalette.prefecturalRoad,
-	highway_casing_early: "#5f72ad",
+	highway_casing_early: "#bf6c4e",
 	highway: GuideMapPalette.expressway,
 
 	// #endregion
