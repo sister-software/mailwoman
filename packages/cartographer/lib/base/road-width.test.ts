@@ -1,6 +1,7 @@
 // SPDX-FileCopyrightText: Teffen Ellis and Mailwoman contributors
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
+import { stringifyJSON } from "@mailwoman/core/values/json"
 import {
 	type Feature,
 	expression as styleExpression,
@@ -13,7 +14,7 @@ import { pixelsPerMeter, roadClassOf } from "#base/road-width"
 
 /**
  * The style specification's definition of `line-width` and `line-gap-width`:
- * a data-driven number interpolated over zoom.
+ * a number interpolated over zoom.
  */
 const LINE_WIDTH_SPEC: StylePropertySpecification = {
 	type: "number",
@@ -22,19 +23,47 @@ const LINE_WIDTH_SPEC: StylePropertySpecification = {
 	transition: true,
 }
 
+const FILTER_SPEC: StylePropertySpecification = {
+	type: "boolean",
+	"property-type": "data-driven",
+	expression: { interpolated: false, parameters: ["zoom", "feature"] },
+	transition: false,
+}
+
 /**
- * Evaluates a layer's line paint property with MapLibre's expression evaluator.
+ * Finds the width-bucket layer under `baseLayerID` whose filter matches `properties`
+ * and evaluates its line paint property with MapLibre's expression evaluator.
  */
-function widthAt(layerID: string, property: "line-width" | "line-gap-width", zoom: number, properties = {}): number {
-	const layer = BaseLayers.find((entry) => entry.id === layerID)
+function widthAt(
+	baseLayerID: string,
+	property: "line-width" | "line-gap-width",
+	zoom: number,
+	properties = {}
+): number {
+	const feature: Feature = { type: 2, properties }
 
-	if (layer?.type !== "line") throw new Error(`${layerID} is not a line layer`)
+	const candidates = BaseLayers.filter(
+		(entry) => entry.type === "line" && (entry.id === baseLayerID || entry.id.startsWith(`${baseLayerID}--`))
+	)
 
-	const compiled = styleExpression.createPropertyExpression(layer.paint?.[property], property, LINE_WIDTH_SPEC)
+	const matched = candidates.find((entry) => {
+		if (!("filter" in entry) || !entry.filter) return true
+		const compiledFilter = styleExpression.createPropertyExpression(entry.filter, "filter", FILTER_SPEC)
+
+		if (compiledFilter.result !== "success") {
+			throw new Error(compiledFilter.value.map((error) => error.message).join("; "))
+		}
+
+		return Boolean(compiledFilter.value.evaluate({ zoom }, feature))
+	})
+
+	if (matched?.type !== "line") {
+		throw new Error(`no matching line bucket found for ${baseLayerID} with ${stringifyJSON(properties)}`)
+	}
+
+	const compiled = styleExpression.createPropertyExpression(matched.paint?.[property], property, LINE_WIDTH_SPEC)
 
 	if (compiled.result !== "success") throw new Error(compiled.value.map((error) => error.message).join("; "))
-
-	const feature: Feature = { type: 2, properties }
 
 	return compiled.value.evaluate({ zoom }, feature)
 }
@@ -49,13 +78,32 @@ describe("road body width", () => {
 		}
 	})
 
-	test("a road's width tag, then its lane count, sets its ground width", () => {
+	test("wider tagged roads and multi-lane arterials route to wider camera-only buckets", () => {
 		const zoom = 20
-		const tagged = widthAt("roads_major", "line-width", zoom, { kind: "major_road", width: 21, lanes: 2 })
-		const laned = widthAt("roads_major", "line-width", zoom, { kind: "major_road", lanes: 4 })
+		const narrow = widthAt("roads_major", "line-width", zoom, { kind: "major_road", kind_detail: "tertiary" })
+		const secondary = widthAt("roads_major", "line-width", zoom, { kind: "major_road", kind_detail: "secondary" })
+		const fourLane = widthAt("roads_major", "line-width", zoom, { kind: "major_road", lanes: 4 })
+		const boulevard = widthAt("roads_major", "line-width", zoom, { kind: "major_road", width: 21, lanes: 2 })
 
-		expect(tagged).toBeCloseTo(21 * pixelsPerMeter(zoom), 0)
-		expect(laned).toBeCloseTo(4 * 3.25 * pixelsPerMeter(zoom), 0)
+		expect(narrow).toBeCloseTo(8 * pixelsPerMeter(zoom), 0)
+		expect(secondary).toBeCloseTo(10 * pixelsPerMeter(zoom), 0)
+		expect(fourLane).toBeCloseTo(13 * pixelsPerMeter(zoom), 0)
+		expect(boulevard).toBeCloseTo(18 * pixelsPerMeter(zoom), 0)
+	})
+
+	test("every road width and casing gap uses a camera-only expression without per-tile data clamping", () => {
+		for (const layer of BaseLayers) {
+			if (layer.type !== "line" || !roadClassOf(layer.id)) continue
+
+			const prop = layer.paint?.["line-gap-width"] != null ? "line-gap-width" : "line-width"
+			const compiled = styleExpression.createPropertyExpression(layer.paint?.[prop], prop, LINE_WIDTH_SPEC)
+
+			expect(compiled.result).toBe("success")
+
+			if (compiled.result === "success") {
+				expect(compiled.value.kind).toBe("camera")
+			}
+		}
 	})
 
 	test("a casing's gap equals its road's body width, so the outline stays on the road edge", () => {

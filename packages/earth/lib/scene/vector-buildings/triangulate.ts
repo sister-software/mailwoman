@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
 /**
- *   Dependency-free 2D polygon ear-clipping triangulator with hole bridging
+ *   Dependency-free 2D polygon ear-clipping triangulator, tile-boundary clipper,
  *   and building color resolution for extruded WebGL2 vector building meshes.
  */
 
@@ -23,6 +23,15 @@ export const BUILDING_VERTEX_FLOATS = 9
 
 const MIN_WALL_SEGMENT_UNITS = 1e-4
 
+/**
+ * Tolerance in tile units for recognizing an artificial edge introduced by clipping
+ * a building against `[0, BUILDING_TILE_EXTENT]`.
+ *
+ * Walls along clipped tile edges are omitted so neighboring tiles join edge-to-edge
+ * without internal divider walls or buffer-overlap z-fighting.
+ */
+const TILE_EDGE_EPSILON = 0.25
+
 const BASE_BUILDING_RGB = hexRGB(GuideMapPalette.building)
 const DISTRICT_BUILDING_RGBS = GuideMapPalette.buildingDistricts.map(hexRGB)
 const COMMERCIAL_BUILDING_RGBS = GuideMapPalette.buildingCommercial.map(hexRGB)
@@ -33,6 +42,8 @@ const COLLINEAR_EPSILON = 1e-10
 const MIN_RING_VERTICES = 3
 
 type LinearRGB = readonly [number, number, number]
+
+type Point2 = readonly [number, number]
 
 function mixTowardBase(hex: string): LinearRGB {
 	const rgb = hexRGB(hex)
@@ -90,6 +101,136 @@ function signedArea2(coords: readonly number[], ring: readonly number[]): number
 	}
 
 	return sum
+}
+
+function signedArea2Points(points: readonly Point2[]): number {
+	let sum = 0
+
+	for (let i = 0, j = points.length - 1; i < points.length; j = i++) {
+		const [ax, ay] = points[j]!
+		const [bx, by] = points[i]!
+		sum += (bx - ax) * (by + ay)
+	}
+
+	return sum
+}
+
+function clipPolygonHalfPlane(
+	points: readonly Point2[],
+	inside: (p: Point2) => boolean,
+	intersect: (a: Point2, b: Point2) => Point2
+): Point2[] {
+	if (!points.length) return []
+
+	const output: Point2[] = []
+	let prev = points.at(-1)!
+	let prevInside = inside(prev)
+
+	for (const curr of points) {
+		const currInside = inside(curr)
+
+		if (currInside) {
+			if (!prevInside) {
+				output.push(intersect(prev, curr))
+			}
+
+			output.push(curr)
+		} else if (prevInside) {
+			output.push(intersect(prev, curr))
+		}
+
+		prev = curr
+		prevInside = currInside
+	}
+
+	return output
+}
+
+interface TileClipBounds {
+	readonly minX: number
+	readonly minY: number
+	readonly maxX: number
+	readonly maxY: number
+}
+
+const DEFAULT_TILE_CLIP_BOUNDS: TileClipBounds = {
+	minX: 0,
+	minY: 0,
+	maxX: BUILDING_TILE_EXTENT,
+	maxY: BUILDING_TILE_EXTENT,
+}
+
+function clipRingToBounds(points: readonly Point2[], bounds: TileClipBounds): Point2[] {
+	let minX = Infinity
+	let minY = Infinity
+	let maxX = -Infinity
+	let maxY = -Infinity
+
+	for (const [x, y] of points) {
+		minX = Math.min(minX, x)
+		minY = Math.min(minY, y)
+		maxX = Math.max(maxX, x)
+		maxY = Math.max(maxY, y)
+	}
+
+	if (maxX <= bounds.minX || minX >= bounds.maxX || maxY <= bounds.minY || minY >= bounds.maxY) {
+		return []
+	}
+
+	if (minX >= bounds.minX && maxX <= bounds.maxX && minY >= bounds.minY && maxY <= bounds.maxY) {
+		return [...points]
+	}
+
+	let clipped = clipPolygonHalfPlane(
+		points,
+		(p) => p[0] >= bounds.minX,
+		(a, b) => {
+			const t = (bounds.minX - a[0]) / (b[0] - a[0])
+
+			return [bounds.minX, a[1] + t * (b[1] - a[1])]
+		}
+	)
+
+	clipped = clipPolygonHalfPlane(
+		clipped,
+		(p) => p[0] <= bounds.maxX,
+		(a, b) => {
+			const t = (bounds.maxX - a[0]) / (b[0] - a[0])
+
+			return [bounds.maxX, a[1] + t * (b[1] - a[1])]
+		}
+	)
+
+	clipped = clipPolygonHalfPlane(
+		clipped,
+		(p) => p[1] >= bounds.minY,
+		(a, b) => {
+			const t = (bounds.minY - a[1]) / (b[1] - a[1])
+
+			return [a[0] + t * (b[0] - a[0]), bounds.minY]
+		}
+	)
+
+	clipped = clipPolygonHalfPlane(
+		clipped,
+		(p) => p[1] <= bounds.maxY,
+		(a, b) => {
+			const t = (bounds.maxY - a[1]) / (b[1] - a[1])
+
+			return [a[0] + t * (b[0] - a[0]), bounds.maxY]
+		}
+	)
+
+	return clipped
+}
+
+function isTileClipBoundaryEdge(x0: number, y0: number, x1: number, y1: number, bounds: TileClipBounds): boolean {
+	return (
+		(Math.abs(x0 - bounds.minX) <= TILE_EDGE_EPSILON && Math.abs(x1 - bounds.minX) <= TILE_EDGE_EPSILON) ||
+		(Math.abs(x0 - bounds.maxX) <= TILE_EDGE_EPSILON && Math.abs(x1 - bounds.maxX) <= TILE_EDGE_EPSILON) ||
+		(Math.abs(y0 - bounds.minY) <= TILE_EDGE_EPSILON && Math.abs(y1 - bounds.minY) <= TILE_EDGE_EPSILON) ||
+		(Math.abs(y0 - bounds.maxY) <= TILE_EDGE_EPSILON && Math.abs(y1 - bounds.maxY) <= TILE_EDGE_EPSILON)
+	)
 }
 
 function cross2(ax: number, ay: number, bx: number, by: number, cx: number, cy: number): number {
@@ -361,16 +502,21 @@ interface ExtrudedPolygonInput {
 	readonly topM: number
 	readonly wallRGB: readonly [number, number, number]
 	readonly roofRGB: readonly [number, number, number]
+	readonly clipBounds?: TileClipBounds
 }
 
 /**
  * Appends extruded wall quads and ear-clipped roof triangles for one polygon (including courtyard holes).
+ *
+ * Clips polygons to `clipBounds` (defaulting to `[0, BUILDING_TILE_EXTENT]`) and omits artificial
+ * walls along clipped borders so tile-buffer overlaps never z-fight across neighboring vector tiles.
+ * Every wall and roof triangle is wound outward counter-clockwise in screen space for back-face culling.
  */
 export function appendExtrudedPolygon(
 	mesh: { readonly vertices: number[]; readonly indices: number[] },
 	input: ExtrudedPolygonInput
 ): void {
-	const { rings, tx, ty, scale, baseM, topM, wallRGB, roofRGB } = input
+	const { rings, tx, ty, scale, baseM, topM, wallRGB, roofRGB, clipBounds = DEFAULT_TILE_CLIP_BOUNDS } = input
 	const coords: number[] = []
 	const holeStarts: number[] = []
 	const ringStarts: number[] = []
@@ -380,6 +526,38 @@ export function appendExtrudedPolygon(
 		const ring = rings[r]!
 
 		if (ring.length < MIN_RING_VERTICES) continue
+		const last = ring.at(-1)!
+		const first = ring[0]!
+
+		const count =
+			ring.length > MIN_RING_VERTICES && last[0] === first[0] && last[1] === first[1] ? ring.length - 1 : ring.length
+
+		const rawPoints: Point2[] = []
+
+		for (let i = 0; i < count; i++) {
+			const pt = ring[i]!
+			const [mx, my] = mercatorWorld(pt[0]!, pt[1]!)
+			rawPoints.push([(mx * scale - tx) * BUILDING_TILE_EXTENT, (my * scale - ty) * BUILDING_TILE_EXTENT])
+		}
+
+		const clipped = clipRingToBounds(rawPoints, clipBounds)
+
+		if (clipped.length < MIN_RING_VERTICES) {
+			if (r === 0) return
+
+			continue
+		}
+
+		// Normalize ring winding before wall extrusion: outer rings tile-XY CCW
+		// (`signedArea2 < 0`), courtyard hole rings tile-XY CW (`signedArea2 > 0`),
+		// so outward normals and back-face culling match.
+		const wantTileCCW = r === 0
+		const isTileCCW = signedArea2Points(clipped) < 0
+
+		if (isTileCCW !== wantTileCCW) {
+			clipped.reverse()
+		}
+
 		const startVert = coords.length / 2
 
 		if (r > 0) {
@@ -387,19 +565,12 @@ export function appendExtrudedPolygon(
 		}
 
 		ringStarts.push(startVert)
-		const last = ring.at(-1)!
-		const first = ring[0]!
 
-		const count =
-			ring.length > MIN_RING_VERTICES && last[0] === first[0] && last[1] === first[1] ? ring.length - 1 : ring.length
-
-		for (let i = 0; i < count; i++) {
-			const pt = ring[i]!
-			const [mx, my] = mercatorWorld(pt[0]!, pt[1]!)
-			coords.push((mx * scale - tx) * BUILDING_TILE_EXTENT, (my * scale - ty) * BUILDING_TILE_EXTENT)
+		for (const [cx, cy] of clipped) {
+			coords.push(cx, cy)
 		}
 
-		ringLengths.push(count)
+		ringLengths.push(clipped.length)
 	}
 
 	if (!ringLengths.length || ringLengths[0]! < MIN_RING_VERTICES) return
@@ -417,6 +588,9 @@ export function appendExtrudedPolygon(
 			const y0 = coords[(start + i) * 2 + 1]!
 			const x1 = coords[(start + j) * 2]!
 			const y1 = coords[(start + j) * 2 + 1]!
+
+			if (isTileClipBoundaryEdge(x0, y0, x1, y1, clipBounds)) continue
+
 			const dx = x1 - x0
 			const dy = y1 - y0
 			const segLen = Math.hypot(dx, dy)
@@ -465,7 +639,8 @@ export function appendExtrudedPolygon(
 				wallRGB[2]
 			)
 
-			indices.push(baseIdx, baseIdx + 1, baseIdx + 2, baseIdx, baseIdx + 2, baseIdx + 3)
+			// Screen-space CCW outward winding for `gl.CULL_FACE` with tile +y pointing south.
+			indices.push(baseIdx, baseIdx + 3, baseIdx + 2, baseIdx, baseIdx + 2, baseIdx + 1)
 		}
 	}
 
@@ -480,7 +655,8 @@ export function appendExtrudedPolygon(
 		verts.push(coords[v * 2]!, coords[v * 2 + 1]!, topM, 0, 0, 1, roofRGB[0], roofRGB[1], roofRGB[2])
 	}
 
-	for (const triIdx of roofTris) {
-		indices.push(roofBaseIdx + triIdx)
+	// Swap each ear-clipped tile-XY CCW triangle to screen-space CCW so upward roofs face the camera.
+	for (let i = 0; i < roofTris.length; i += 3) {
+		indices.push(roofBaseIdx + roofTris[i]!, roofBaseIdx + roofTris[i + 2]!, roofBaseIdx + roofTris[i + 1]!)
 	}
 }

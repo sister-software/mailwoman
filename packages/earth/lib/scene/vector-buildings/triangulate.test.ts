@@ -109,6 +109,53 @@ describe("appendExtrudedPolygon", () => {
 		// A centered 40% x 40% courtyard leaves 84% of the outer roof area.
 		expect(netArea / fullArea).toBeCloseTo(0.84, 3)
 	})
+
+	test("clips tile-crossing polygons to tile bounds without emitting clipped boundary walls and keeps screen-space CCW roof winding", () => {
+		const mesh = { vertices: [] as number[], indices: [] as number[] }
+
+		// Tile (0, 0) at scale = 2 spans lon [-180, 0], lat [0, 85.05]; this polygon straddles lon = 0 (x = 8192).
+		const straddling = [
+			[-1, 10],
+			[1, 10],
+			[1, 11],
+			[-1, 11],
+			[-1, 10],
+		]
+
+		appendExtrudedPolygon(mesh, {
+			rings: [straddling],
+			tx: 0,
+			ty: 0,
+			scale: 2,
+			baseM: 0,
+			topM: 30,
+			wallRGB: WHITE,
+			roofRGB: WHITE,
+		})
+
+		// 3 true exterior walls (6 tris, east clipped boundary wall omitted) + 2 roof tris = 8 tris = 24 indices.
+		expect(mesh.indices).toHaveLength(24)
+
+		for (let i = 0; i < mesh.vertices.length; i += BUILDING_VERTEX_FLOATS) {
+			expect(mesh.vertices[i]!).toBeGreaterThanOrEqual(-0.001)
+			expect(mesh.vertices[i]!).toBeLessThanOrEqual(8192.001)
+		}
+
+		// Every roof triangle is screen-space CCW (`cross2_tileXY < 0` because tile +y points south).
+		for (let i = 0; i < mesh.indices.length; i += 3) {
+			const a = mesh.indices[i]! * BUILDING_VERTEX_FLOATS
+			const b = mesh.indices[i + 1]! * BUILDING_VERTEX_FLOATS
+			const c = mesh.indices[i + 2]! * BUILDING_VERTEX_FLOATS
+
+			if (mesh.vertices[a + 5]! <= 0.5) continue
+
+			const crossTile =
+				(mesh.vertices[b]! - mesh.vertices[a]!) * (mesh.vertices[c + 1]! - mesh.vertices[a + 1]!) -
+				(mesh.vertices[b + 1]! - mesh.vertices[a + 1]!) * (mesh.vertices[c]! - mesh.vertices[a]!)
+
+			expect(crossTile).toBeLessThan(0)
+		}
+	})
 })
 
 describe("resolveBuildingColors", () => {

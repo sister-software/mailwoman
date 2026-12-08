@@ -3,7 +3,7 @@
 
 /**
  *   WebGL2 shaders and program linker for opaque extruded vector buildings with
- *   per-fragment IGN screen-door dithering.
+ *   pitch-accordion height scaling and per-fragment IGN screen-door dithering.
  */
 
 import { IGN_DITHER_GLSL } from "../dither.ts"
@@ -22,7 +22,9 @@ const BUILDING_UNIFORMS = [
 	"u_camera_m",
 	"u_target_m",
 	"u_sightline_weight",
+	"u_sightline_max_t",
 	"u_height_scale",
+	"u_pitch_expand",
 	"u_opacity",
 ] as const
 
@@ -35,12 +37,18 @@ in vec3 a_color;
 
 uniform float u_unit_meters;
 uniform float u_height_scale;
+uniform float u_pitch_expand;
 
 out vec3 v_color;
 out vec3 v_world_m;
 
 void main() {
-	float altM = a_pos.z * u_height_scale;
+	// Compact flat-angle relief keeps buildings shorter than street trees at top-down pitch
+	// while preserving subtle height separation for stacked building_part setbacks.
+	float flatAltM = a_pos.z <= 0.001
+		? 0.0
+		: min(6.2, 1.8 + log2(1.0 + a_pos.z * 0.12) * 0.82);
+	float altM = mix(flatAltM, a_pos.z, u_pitch_expand) * u_height_scale;
 	gl_Position = projectTileFor3D(a_pos.xy, altM);
 
 	if (a_normal.z > 0.5) {
@@ -63,6 +71,7 @@ precision highp float;
 uniform vec3 u_camera_m;
 uniform vec3 u_target_m;
 uniform float u_sightline_weight;
+uniform float u_sightline_max_t;
 uniform float u_opacity;
 
 in vec3 v_color;
@@ -74,20 +83,22 @@ ${IGN_DITHER_GLSL}
 void main() {
 	// Per-pixel camera-proximity screen-door dissolve when flying close to building facades.
 	float camDistM = length(v_world_m - u_camera_m);
-	float camFade = smoothstep(10.0, 34.0, camDistM);
+	float camFade = smoothstep(8.0, 28.0, camDistM);
 
-	// Mario Odyssey sightline dissolve: dither foreground towers crossing the ray from camera to street focus at high zoom.
+	// First-occluder sightline dissolve: dither only the frontmost foreground building along the
+	// camera-to-focus ray and terminate before u_sightline_max_t so the next building stays solid.
 	float sightFade = 1.0;
-	if (u_sightline_weight > 0.01) {
+	if (u_sightline_weight > 0.01 && u_sightline_max_t > 0.04) {
 		vec3 ray = u_target_m - u_camera_m;
 		float rayLen2 = dot(ray, ray);
 		if (rayLen2 > 1.0) {
 			float t = dot(v_world_m - u_camera_m, ray) / rayLen2;
-			if (t > 0.06 && t < 0.88) {
+			if (t > 0.04 && t < u_sightline_max_t) {
 				vec3 closest = u_camera_m + ray * t;
 				float perpDistM = length(v_world_m - closest);
-				float corridor = mix(0.24, 1.0, smoothstep(4.0, 16.0, perpDistM));
-				sightFade = mix(1.0, corridor, u_sightline_weight);
+				float endFade = smoothstep(u_sightline_max_t, max(0.04, u_sightline_max_t - 0.03), t);
+				float corridor = mix(0.22, 1.0, smoothstep(4.0, 15.0, perpDistM));
+				sightFade = mix(1.0, corridor, u_sightline_weight * endFade);
 			}
 		}
 	}
