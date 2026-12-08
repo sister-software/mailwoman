@@ -451,6 +451,7 @@ const summary = {
 	},
 	suite1_open_truth_297_by_country: scoreGrouped(otRows, "country", ENGINES, "open-truth-297"),
 	suite2_perturbation_all: scoreEngines(FULL_LOCAL_ENGINES, pertRows, "perturbation-ablation"),
+	suite2_perturbation_by_country: scoreGrouped(pertRows, "country", FULL_LOCAL_ENGINES, "perturbation-ablation"),
 	suite2_perturbation_paired_100m: buildPairedTable(pertRows, answers, FULL_LOCAL_ENGINES, THRESHOLD.m100),
 	suite2_perturbation_paired_1km: buildPairedTable(pertRows, answers, FULL_LOCAL_ENGINES, THRESHOLD.km1),
 	suite2_perturbation_nominatim100_all: scoreEngines(ENGINES, pertNom100, "perturbation-ablation"),
@@ -470,6 +471,7 @@ const summary = {
 	suite5_multilingual_all_314: scoreEngines(GLOBAL_ENGINES, mlRows, "multilingual-scripts"),
 	suite5_multilingual_by_stratum: scoreGrouped(mlRows, "stratum", GLOBAL_ENGINES, "multilingual-scripts"),
 	suite5_multilingual_by_script: scoreGrouped(mlRows, "script", GLOBAL_ENGINES, "multilingual-scripts"),
+	suite5_multilingual_by_country: scoreGrouped(mlRows, "country", GLOBAL_ENGINES, "multilingual-scripts"),
 	suite5_failure_samples: collectGlobalMissAndWinSamples(
 		mlRows,
 		answers["mailwoman-12.4.0-plus-osm"]["multilingual-scripts"],
@@ -488,6 +490,20 @@ const summary = {
 			return [
 				cont,
 				{ n: sub.length, countries, ...scoreEngines(GLOBAL_ENGINES, sub, "worldwide-coverage", scoreWorldwideGroup) },
+			]
+		})
+	),
+	suite6_worldwide_by_country: Object.fromEntries(
+		[...new Set(wwRows.map((r) => r.country))].toSorted().map((cc) => {
+			const sub = wwRows.filter((r) => r.country === cc)
+
+			return [
+				cc,
+				{
+					n: sub.length,
+					continent: sub[0]?.continent ?? null,
+					...scoreEngines(GLOBAL_ENGINES, sub, "worldwide-coverage"),
+				},
 			]
 		})
 	),

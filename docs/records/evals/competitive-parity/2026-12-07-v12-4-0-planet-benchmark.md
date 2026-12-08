@@ -41,7 +41,21 @@ Note: `mailwoman-12.4.0-{permissive,plus-osm}` and `photon-1.3.0` ran locally on
 | `photon-1.3.0`                | `71.4%`     | `85.9%`     | `91.9%`     | `92.9%`      | `6.7%`  | `5 m`        | `668 m`     |
 | `nominatim-osmf-planet`       | `71.7%`     | `82.2%`     | `84.8%`     | `85.5%`      | `14.1%` | `4 m`        | `209 m`     |
 
-Per-country `<= 100 m / <= 1 km` highlights: `mailwoman-12.4.0-plus-osm` hits `100.0/100.0` in `AT, CH, CZ, DK, NL, NZ`, `98.0/98.0` in `DE` (vs `89.8/89.8` for Pelias and `95.9/98.0` for Photon), `95.6/100.0` in `US` (vs `95.6/97.8` for Pelias), and `91.1/98.2` in `AU` (vs `92.9/94.6` for Pelias). Pelias leads in `FR` (`97.8/100.0` vs `64.4/86.7` for Mailwoman) due to BAN rooftop normalization on rural communes.
+Per-country `<= 1 km / <= 100 m` breakdown across all 11 countries:
+
+| Country       | Code | `n` | `mw-permissive` | `mw-plus-osm`   | `pelias-planet` | `photon-1.3.0`  | `nominatim-osmf-planet` |
+| ------------- | ---- | --- | --------------- | --------------- | --------------- | --------------- | ----------------------- |
+| Australia     | `AU` | 56  | 98.2% / 91.1%   | 98.2% / 91.1%   | 94.6% / 92.9%   | 83.9% / 53.6%   | 91.1% / 57.1%           |
+| Austria       | `AT` | 8   | 100.0% / 100.0% | 100.0% / 100.0% | 100.0% / 87.5%  | 100.0% / 87.5%  | 100.0% / 87.5%          |
+| Belgium       | `BE` | 7   | 85.7% / 85.7%   | 100.0% / 85.7%  | 85.7% / 57.1%   | 100.0% / 100.0% | 100.0% / 85.7%          |
+| Czechia       | `CZ` | 8   | 100.0% / 100.0% | 100.0% / 100.0% | 87.5% / 75.0%   | 100.0% / 100.0% | 100.0% / 100.0%         |
+| Denmark       | `DK` | 7   | 100.0% / 100.0% | 100.0% / 100.0% | 71.4% / 71.4%   | 100.0% / 100.0% | 85.7% / 85.7%           |
+| France        | `FR` | 45  | 86.7% / 64.4%   | 86.7% / 64.4%   | 100.0% / 97.8%  | 55.6% / 37.8%   | 53.3% / 42.2%           |
+| Germany       | `DE` | 49  | 30.6% / 0.0%    | 98.0% / 98.0%   | 89.8% / 89.8%   | 98.0% / 95.9%   | 73.5% / 73.5%           |
+| Netherlands   | `NL` | 7   | 100.0% / 100.0% | 100.0% / 100.0% | 100.0% / 100.0% | 100.0% / 100.0% | 100.0% / 100.0%         |
+| New Zealand   | `NZ` | 57  | 100.0% / 100.0% | 100.0% / 100.0% | 98.2% / 98.2%   | 100.0% / 100.0% | 100.0% / 100.0%         |
+| Switzerland   | `CH` | 8   | 100.0% / 100.0% | 100.0% / 100.0% | 100.0% / 100.0% | 87.5% / 75.0%   | 100.0% / 87.5%          |
+| United States | `US` | 45  | 100.0% / 95.6%  | 100.0% / 95.6%  | 97.8% / 95.6%   | 75.6% / 42.2%   | 71.1% / 62.2%           |
 
 ### Suite 2: `perturbation-ablation` (`300` bases, `1,734` rows, paired `<= 1 km`)
 
@@ -55,6 +69,23 @@ Per-country `<= 100 m / <= 1 km` highlights: `mailwoman-12.4.0-plus-osm` hits `1
 | `drop_house_number`     | 290 | `82.4%` (`-9.3 pp`) | **`86.6%`** (`-9.7 pp`) | `71.4%` (`-18.3 pp`) | `80.0%` (`-5.9 pp`)  |
 
 On the paired 100-base sample (`583` rows) covering all five engines including `nominatim-osmf-planet`, Nominatim drops from `84.0%` (`canonical`) to `0.0%` on both `plus_unknown_venue` (`-84.0 pp`) and `plus_secondary_unit` (`-84.0 pp`), while `mailwoman-12.4.0-plus-osm` holds `95.0%` (`-1.0 pp`) on both.
+
+Per-country `<= 1 km / <= 100 m` breakdown across all 12 Suite 2 countries (`1,734` paired queries):
+
+| Country        | Code | `n` | `mw-permissive` | `mw-plus-osm`   | `pelias-planet` | `photon-1.3.0` |
+| -------------- | ---- | --- | --------------- | --------------- | --------------- | -------------- |
+| Australia      | `AU` | 70  | 92.9% / 75.7%   | 92.9% / 74.3%   | 81.4% / 67.1%   | 50.0% / 30.0%  |
+| Austria        | `AT` | 18  | 94.4% / 88.9%   | 94.4% / 88.9%   | 94.4% / 55.6%   | 66.7% / 61.1%  |
+| Belgium        | `BE` | 18  | 100.0% / 94.4%  | 100.0% / 94.4%  | 66.7% / 33.3%   | 83.3% / 72.2%  |
+| Czechia        | `CZ` | 180 | 59.4% / 38.9%   | 67.8% / 38.9%   | 22.8% / 12.2%   | 71.1% / 62.2%  |
+| Denmark        | `DK` | 24  | 91.7% / 83.3%   | 91.7% / 87.5%   | 66.7% / 58.3%   | 75.0% / 66.7%  |
+| France         | `FR` | 354 | 90.7% / 75.7%   | 94.1% / 79.1%   | 97.7% / 91.0%   | 68.4% / 49.7%  |
+| Germany        | `DE` | 71  | 22.5% / 0.0%    | 98.6% / 91.5%   | 88.7% / 77.5%   | 74.6% / 70.4%  |
+| Netherlands    | `NL` | 24  | 100.0% / 100.0% | 100.0% / 100.0% | 100.0% / 95.8%  | 75.0% / 75.0%  |
+| New Zealand    | `NZ` | 286 | 96.2% / 85.0%   | 96.5% / 85.3%   | 91.6% / 81.5%   | 64.7% / 53.8%  |
+| Switzerland    | `CH` | 23  | 100.0% / 82.6%  | 100.0% / 82.6%  | 95.7% / 78.3%   | 52.2% / 52.2%  |
+| United Kingdom | `GB` | 66  | 84.8% / 68.2%   | 100.0% / 97.0%  | 90.9% / 86.4%   | 83.3% / 78.8%  |
+| United States  | `US` | 600 | 96.8% / 85.2%   | 97.0% / 85.2%   | 90.3% / 82.7%   | 49.0% / 26.2%  |
 
 ### Suite 3: `pelias-acceptance` (full `n=500`, zero exclusions)
 
@@ -94,6 +125,19 @@ On the paired 100-base sample (`583` rows) covering all five engines including `
 | `nominatim-osmf-planet`       | **`54.1%`** | `85.5%`     | `92.8%`     | `108/108`              | `4.0%`     | **`789 m`**  |
 | `photon-1.3.0`                | `51.5%`     | `80.2%`     | `89.5%`     | `108/108`              | `1.9%`     | `944 m`      |
 | `pelias-planet`               | `38.5%`     | `74.8%`     | `86.5%`     | `108/108`              | `0.2%`     | `1.67 km`    |
+
+At `<= 25 km`, `mailwoman-12.4.0-plus-osm` resolves `100%` of tested queries in `99/108` countries and `mailwoman-12.4.0-permissive` resolves `100%` in `98/108` countries, compared with `79/108` for `nominatim-osmf-planet`, `71/108` for `photon-1.3.0`, and `59/108` for `pelias-planet`. The complete 108-country table is published in `docs/static/benchmarks/v12.4.0/scores-summary.json` (`suite6_worldwide_by_country`) and rendered on `/evidence/comparisons#per-country-breakdowns`.
+
+Per-continent `<= 25 km / <= 5 km` breakdown:
+
+| Continent     | Countries | `n` | `mw-permissive` | `mw-plus-osm` | `pelias-planet` | `photon-1.3.0` | `nominatim-osmf-planet` |
+| ------------- | --------- | --- | --------------- | ------------- | --------------- | -------------- | ----------------------- |
+| Africa        | 22        | 88  | 97.7% / 86.4%   | 97.7% / 86.4% | 92.0% / 78.4%   | 90.9% / 84.1%  | 93.2% / 87.5%           |
+| Asia          | 26        | 104 | 97.1% / 82.7%   | 98.1% / 83.7% | 80.8% / 63.5%   | 84.6% / 68.3%  | 90.4% / 78.8%           |
+| Europe        | 26        | 104 | 99.0% / 92.3%   | 99.0% / 92.3% | 88.5% / 79.8%   | 96.2% / 91.3%  | 96.2% / 92.3%           |
+| North America | 14        | 56  | 98.2% / 89.3%   | 98.2% / 89.3% | 91.1% / 83.9%   | 91.1% / 85.7%  | 89.3% / 83.9%           |
+| South America | 12        | 48  | 97.9% / 91.7%   | 97.9% / 91.7% | 81.3% / 75.0%   | 83.3% / 72.9%  | 95.8% / 85.4%           |
+| Oceania       | 8         | 29  | 93.1% / 79.3%   | 93.1% / 79.3% | 82.8% / 69.0%   | 86.2% / 72.4%  | 89.7% / 82.8%           |
 
 ### Suite 7: `esoteric-spatial-inputs` (`n=100` coordinate rows + `n=20` spatial-query abstentions)
 
