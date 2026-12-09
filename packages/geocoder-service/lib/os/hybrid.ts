@@ -17,8 +17,8 @@ import type { OSLinkedIdentifiersClient } from "#os/linked-identifiers"
 import { type OSPlaceRecord, type OSPlacesClient, OSPlacesDataset } from "#os/places"
 import { type GeocodeAttempt, type GeocoderProvider, ProviderPlacement } from "#provider"
 
-const DEFAULT_DELEGATED_COUNTRIES = countriesDeclaredBy("os-places-hybrid", ["GB"])
-const DEFAULT_DELEGATED_PRIMARY = [...DEFAULT_DELEGATED_COUNTRIES][0]!
+const DEFAULT_OS_COUNTRIES = countriesDeclaredBy("os-places-hybrid", ["GB"])
+const DEFAULT_OS_COUNTRY = [...DEFAULT_OS_COUNTRIES][0]!
 
 const DEFAULT_PROVIDER_ID = "os-places-hybrid"
 const DEFAULT_MAX_RESULTS = 5
@@ -205,10 +205,10 @@ function resolveTargetCountry(
 
 	if (
 		localResult.postcode &&
-		delegatedCountries.has(DEFAULT_DELEGATED_PRIMARY) &&
+		delegatedCountries.has(DEFAULT_OS_COUNTRY) &&
 		UK_POSTCODE_SHAPE.test(localResult.postcode.trim())
 	) {
-		return DEFAULT_DELEGATED_PRIMARY
+		return DEFAULT_OS_COUNTRY
 	}
 
 	return null
@@ -357,7 +357,7 @@ export class OSHybridGeocoderProvider<
 			? new Set(
 					options.countries.map((code) => normalizeCountryCode(code)).filter((code): code is string => code != null)
 				)
-			: DEFAULT_DELEGATED_COUNTRIES
+			: DEFAULT_OS_COUNTRIES
 
 		this.#dataset = options.dataset ?? [OSPlacesDataset.DPA, OSPlacesDataset.LPI]
 		this.#maxResults = options.maxResults ?? DEFAULT_MAX_RESULTS
