@@ -116,7 +116,7 @@ export function CompactBuildings({ runtimeReady }: { runtimeReady: boolean }): n
 		if (!map || !tileset || !buildingsDwell.everArmed) return
 
 		const buildings = new CompactBuildingsLayer(
-			(x, y) => new URL(`${tileset}/14/${x}/${y}.bin`, PRODUCTION_CONFIG.tileWorkerURL).href
+			(z, x, y) => new URL(`${tileset}/${z}/${x}/${y}.bin`, PRODUCTION_CONFIG.tileWorkerURL).href
 		)
 
 		// Each vector building layer the compact layer takes over from, with the zoom range the style gave it.
@@ -125,12 +125,15 @@ export function CompactBuildings({ runtimeReady }: { runtimeReady: boolean }): n
 
 		const mount = () => {
 			if (map.getLayer(COMPACT_BUILDINGS_LAYER_ID)) return
+			const style = map.getStyle()
+
+			if (!style?.layers?.length) return
 
 			// The extruded footprints would draw the same buildings twice where the compact
 			// layer draws, so they stop at its lowest zoom and keep the zooms below it,
 			// as the page without compact buildings shows them.
 			// Address labels stay.
-			for (const styleLayer of map.getStyle().layers) {
+			for (const styleLayer of style.layers) {
 				if (
 					"source-layer" in styleLayer &&
 					styleLayer["source-layer"] === "buildings" &&
@@ -148,14 +151,17 @@ export function CompactBuildings({ runtimeReady }: { runtimeReady: boolean }): n
 			buildingsRef.current = buildings
 		}
 
-		if (map.isStyleLoaded()) {
-			mount()
-		} else {
-			map.once("load", mount)
-		}
+		mount()
+		map.on("style.load", mount)
+		map.on("styledata", mount)
+		map.on("load", mount)
+		map.on("idle", mount)
 
 		return () => {
+			map.off("style.load", mount)
+			map.off("styledata", mount)
 			map.off("load", mount)
+			map.off("idle", mount)
 			endPhase?.()
 			buildingsRef.current = null
 
@@ -206,10 +212,11 @@ export function CompactBuildings({ runtimeReady }: { runtimeReady: boolean }): n
 		}
 	}, [map, budget, buildingsDwell.everArmed, cityDwell.everArmed])
 
-	// A layer already mounted keeps drawing what it loaded and fetches more only while the camera rests.
+	// Once mounted, compact MWB2 tiles stream continuously during pans (capped by MAX_REQUESTS).
+	// Heavy 3D Tiles city models still wait for camera dwell.
 	useEffect(() => {
-		buildingsRef.current?.setFetching(buildingsDwell.armed)
-	}, [buildingsDwell.armed, buildingsDwell.everArmed])
+		buildingsRef.current?.setFetching(buildingsDwell.everArmed)
+	}, [buildingsDwell.everArmed])
 
 	useEffect(() => {
 		cityArmedRef.current = cityDwell.armed

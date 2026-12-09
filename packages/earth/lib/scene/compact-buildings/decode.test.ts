@@ -293,3 +293,33 @@ test("a commercial tint bit in the district byte selects the warm commercial bui
 		byteRGB(GuideMapPalette.buildingCommercial[2]!)
 	)
 })
+
+test("unitMeters and decodeBuildingTile scale wall runs accurately at coarse z12 and z13 zooms", () => {
+	expect(unitMeters(3000, 13)).toBeCloseTo(unitMeters(6000, 14) * 2, 2)
+	expect(unitMeters(1500, 12)).toBeCloseTo(unitMeters(6000, 14) * 4, 2)
+
+	const z14 = decodeBuildingTile(
+		tile(record({ height: 120, eave: 120, rings: [square], triangles: [0, 1, 2] })),
+		6000,
+		14
+	)
+
+	const z13 = decodeBuildingTile(
+		tile(record({ height: 120, eave: 120, rings: [square], triangles: [0, 1, 2] })),
+		3000,
+		13
+	)
+
+	const runZ14 = new DataView(z14.walls).getUint16(16, true)
+	const runZ13 = new DataView(z13.walls).getUint16(16, true)
+
+	// Same tile-unit span represents twice the ground length at z13 compared to z14.
+	expect(Math.abs(runZ13 - runZ14 * 2)).toBeLessThanOrEqual(2)
+
+	// Roof vertices encode a deterministic signed millimeter bias in bytes 6..7.
+	const roofZ13 = new DataView(z13.roofVertices)
+	const biasMm = roofZ13.getInt16(6, true)
+	expect(biasMm).toBeGreaterThanOrEqual(-18)
+	expect(biasMm).toBeLessThanOrEqual(18)
+	expect(roofZ13.getInt16(ROOF_STRIDE + 6, true)).toBe(biasMm)
+})

@@ -179,10 +179,27 @@ export function wallRuns(xs: ArrayLike<number>, ys: ArrayLike<number>): { length
 }
 
 /**
- * Bytes per roof vertex: `i16` x, y; `u16` z in decimeters and two bytes of padding;
- * `u8` red, green, blue and shade.
+ * Bytes per roof vertex: `i16` x, y; `u16` z in decimeters and `i16` deterministic per-assembly
+ * millimeter bias to prevent coplanar roof z-fighting; `u8` red, green, blue and shade.
  */
 export const ROOF_STRIDE = 12
+
+/**
+ * Maximum magnitude in millimeters of the deterministic per-assembly roof altitude bias.
+ */
+const ROOF_BIAS_RANGE_MM = 18
+
+/**
+ * Deterministic signed millimeter offset in `[-ROOF_BIAS_RANGE_MM, +ROOF_BIAS_RANGE_MM]`
+ * derived from an assembly's 8-byte id so sibling parts share one offset while touching
+ * neighbors of equal height separate in the depth buffer without z-fighting.
+ */
+function assemblyRoofBiasMm(id: number): number {
+	const hash = Math.imul((id | 0) ^ Math.trunc(id / 0x1_00_00_00_00), 2_654_435_761) >>> 0
+	const span = ROOF_BIAS_RANGE_MM * 2 + 1
+
+	return (hash % span) - ROOF_BIAS_RANGE_MM
+}
 
 /**
  * How far a tagged facade or roof color moves from the base building color, as in the vector-tile style.
@@ -293,26 +310,25 @@ function scaledColor([red, green, blue]: RGB, factor: number): RGB {
 }
 
 /**
- * Meters per tile unit at the latitude of z14 row `tileY`.
+ * Meters per tile unit at the latitude of row `tileY` at `zoom` (defaults to z14).
  */
-export function unitMeters(tileY: number): number {
-	return tileUnitMeters(tileY, TILE_ZOOM, TILE_EXTENT)
+export function unitMeters(tileY: number, zoom = TILE_ZOOM): number {
+	return tileUnitMeters(tileY, zoom, TILE_EXTENT)
 }
 
 /**
- * Decodes a decompressed tile body for z14 row `tileY`, which sets the meters per
- * tile unit that pitched roofs are shaded with.
+ * Decodes a decompressed tile body for row `tileY` at `zoom` (defaults to z14).
  *
  * @throws When the body doesn't start with `MWB2` or ends inside a record.
  */
-export function decodeBuildingTile(bytes: ArrayBuffer, tileY: number): DecodedBuildingTile {
+export function decodeBuildingTile(bytes: ArrayBuffer, tileY: number, zoom = TILE_ZOOM): DecodedBuildingTile {
 	const view = new DataView(bytes)
 	const magic = String.fromCharCode(view.getUint8(0), view.getUint8(1), view.getUint8(2), view.getUint8(3))
 
 	if (magic !== MAGIC) throw new Error(`a compact building tile starts with ${MAGIC}, not ${magic}`)
 
 	const count = view.getUint32(4, true)
-	const metersPerUnit = unitMeters(tileY)
+	const metersPerUnit = unitMeters(tileY, zoom)
 
 	// Sized for the common case and grown as needed.
 	let walls = new DataView(new ArrayBuffer(Math.max(64, count * 8 * WALL_STRIDE)))
@@ -346,11 +362,12 @@ export function decodeBuildingTile(bytes: ArrayBuffer, tileY: number): DecodedBu
 		}
 	}
 
-	const writeRoofVertex = (x: number, y: number, z: number, color: RGB, shade: number) => {
+	const writeRoofVertex = (x: number, y: number, z: number, biasMm: number, color: RGB, shade: number) => {
 		const at = roofVertexCount * ROOF_STRIDE
 		roof.setInt16(at, x, true)
 		roof.setInt16(at + 2, y, true)
 		roof.setUint16(at + 4, z, true)
+		roof.setInt16(at + 6, biasMm, true)
 		roof.setUint8(at + 8, color[0])
 		roof.setUint8(at + 9, color[1])
 		roof.setUint8(at + 10, color[2])
@@ -362,8 +379,9 @@ export function decodeBuildingTile(bytes: ArrayBuffer, tileY: number): DecodedBu
 	let at = 8
 
 	for (let building = 0; building < count; building++) {
-		// The record opens with the building's 8-byte id.
-		// The layer draws without it.
+		// The record opens with the building assembly's 8-byte GERS id.
+		const assemblyID = view.getFloat64(at, true)
+		const roofBiasMm = assemblyRoofBiasMm(assemblyID)
 		at += 8
 		const height = view.getUint16(at, true)
 		const eave = view.getUint16(at + 2, true)
@@ -471,7 +489,7 @@ export function decodeBuildingTile(bytes: ArrayBuffer, tileY: number): DecodedBu
 			const first = roofVertexCount
 
 			for (let vertex = 0; vertex < vertexCount; vertex++) {
-				writeRoofVertex(xs[vertex]!, ys[vertex]!, wallTop, roofColor, 255)
+				writeRoofVertex(xs[vertex]!, ys[vertex]!, wallTop, roofBiasMm, roofColor, 255)
 			}
 
 			for (const index of triangles) {
@@ -503,7 +521,7 @@ export function decodeBuildingTile(bytes: ArrayBuffer, tileY: number): DecodedBu
 
 				for (const index of corners) {
 					indices[indexCount++] = roofVertexCount
-					writeRoofVertex(xs[index]!, ys[index]!, z(index), roofColor, shade)
+					writeRoofVertex(xs[index]!, ys[index]!, z(index), roofBiasMm, roofColor, shade)
 				}
 			}
 		}
