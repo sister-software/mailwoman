@@ -1,0 +1,439 @@
+{
+	"generated_at": "2026-12-08T06:07:28.237Z",
+	"status": "PASS",
+	"failures": [],
+	"warnings": [],
+	"totals": {
+		"main_queries": 32000,
+		"nominatim_subsample": 2000,
+		"distinct_countries_all": 249,
+		"distinct_countries_tier_a1": 31,
+		"distinct_countries_tier_b": 248,
+		"tier_a1_us_states": 51,
+		"tier_a2_bases": 1200,
+		"subsample_a2_bases": 80
+	},
+	"invariants": {
+		"unique_ids": true,
+		"subsample_100pct_in_main": true,
+		"zero_within_panel_query_dups": true,
+		"zero_cross_panel_query_dups": true,
+		"a1_a2_street_locality_overlap": 0,
+		"a1_max_per_street_locality": 1,
+		"a2_max_bases_per_street_locality": 1,
+		"a1_postcode_cap_violations_non_LI": 0,
+		"a1_s3_placeholder_unit_count": 0,
+		"b3b_max_per_city": 1,
+		"invalid_coords": 0,
+		"invalid_tolerances": 0,
+		"dirty_strings": 0
+	},
+	"counts_by_panel": {
+		"tier-a1-rooftop.jsonl": 10465,
+		"tier-a2-perturbations.jsonl": 6000,
+		"tier-b-worldwide.jsonl": 13276,
+		"tier-c-gauntlet-external.jsonl": 1659,
+		"tier-d-abstention-esoteric.jsonl": 600
+	},
+	"counts_by_tier": {
+		"B": 13276,
+		"A1": 10465,
+		"A2": 6000,
+		"C": 1659,
+		"D": 600
+	},
+	"counts_by_sub_tier": {
+		"A1_rooftop": 9627,
+		"B1_settlement": 6776,
+		"B2_civic_poi": 5000,
+		"A2_canonical": 1200,
+		"A2_no_commas_abbreviated": 1200,
+		"A2_plus_secondary_unit": 1200,
+		"A2_plus_unknown_venue": 1200,
+		"A2_drop_postcode": 974,
+		"C1_gauntlet_pass": 916,
+		"A1_street_no_hn": 838,
+		"B3a_multilingual_address": 750,
+		"B3b_multilingual_place": 750,
+		"C2_pelias_acceptance": 500,
+		"D1_abstention": 400,
+		"C1_gauntlet_target": 243,
+		"A2_drop_house_number": 226,
+		"D2_esoteric_coord": 150,
+		"D2_esoteric_spatial_abstain": 50
+	},
+	"subsample_by_sub_tier": {
+		"A1_rooftop": 595,
+		"B1_settlement": 350,
+		"B2_civic_poi": 250,
+		"A2_canonical": 80,
+		"A2_no_commas_abbreviated": 80,
+		"A2_plus_secondary_unit": 80,
+		"A2_plus_unknown_venue": 80,
+		"B3a_multilingual_address": 75,
+		"B3b_multilingual_place": 75,
+		"A2_drop_postcode": 66,
+		"C1_gauntlet_pass": 63,
+		"A1_street_no_hn": 55,
+		"D1_abstention": 50,
+		"C2_pelias_acceptance": 40,
+		"D2_esoteric_coord": 20,
+		"C1_gauntlet_target": 17,
+		"A2_drop_house_number": 14,
+		"D2_esoteric_spatial_abstain": 10
+	},
+	"counts_by_provenance_arm": {
+		"shared_national_register": 14365,
+		"wof_gazetteer": 6776,
+		"civic_landmark": 3114,
+		"independent_or_osm_only": 2805,
+		"overture_poi": 1886,
+		"gauntlet_committed": 1159,
+		"wof_multilingual": 750,
+		"overture_poi_street": 545,
+		"synthetic_abstention": 400,
+		"synthetic_esoteric": 200
+	},
+	"counts_by_shape_id": {
+		"B1_city_country": 4823,
+		"S1_canonical_postcode": 4534,
+		"B2_poi_city_country": 4509,
+		"S2_rooftop_no_postcode": 3223,
+		"S3_rooftop_with_unit": 2154,
+		"S10_informal_noisy": 2038,
+		"B1_city_region_country": 1953,
+		"S9_venue_prefixed": 1200,
+		"S8_street_no_hn": 1064,
+		"S4_alpha_or_range_hn": 947,
+		"B3b_nonlatin_city_country": 704,
+		"C1_coarse": 619,
+		"S6_suburb_deploc_colonia": 593,
+		"C1_fine": 540,
+		"B2_poi_street_city_country": 491,
+		"B3a_native_script_street": 479,
+		"S5_block_district_nostreet": 398,
+		"S7_multilingual_dual_script": 314,
+		"C2_settlement": 193,
+		"C2_numbered_address": 171,
+		"C2_poi_station_airport": 136,
+		"B3a_nonwestern_rooftop": 105,
+		"B3a_cjk_native_address": 100,
+		"B3a_romanized_street": 66,
+		"D1_bare-category-poi": 65,
+		"D1_unanchored-unit-fragment": 60,
+		"D1_non-latin-non-address": 55,
+		"D1_structured-non-address-token": 55,
+		"D1_conversational-non-address": 51,
+		"D2_spatial_query": 50,
+		"D1_gibberish-noise": 49,
+		"B3b_nonlatin_bare_city": 46,
+		"D1_person-or-company-name": 45,
+		"D2_coordinates_decimal": 30,
+		"D2_plus_code_global": 30,
+		"D2_plus_code_local": 30,
+		"D1_ambiguous-exit-transit": 20,
+		"D2_coordinates_dms": 20,
+		"D2_geohash_prefixed": 20,
+		"D2_h3_cell": 20
+	},
+	"counts_by_script": {
+		"Latn": 28936,
+		"Hani": 1652,
+		"Cyrl": 377,
+		"Arab": 376,
+		"Grek": 163,
+		"Jpan": 138,
+		"Thai": 74,
+		"Beng": 68,
+		"Mymr": 58,
+		"Hang": 38,
+		"Geor": 29,
+		"Hebr": 29,
+		"Deva": 25,
+		"Armn": 20,
+		"Khmr": 11,
+		"Laoo": 3,
+		"Ethi": 1,
+		"Sinh": 1,
+		"Taml": 1
+	},
+	"counts_by_continent": {
+		"Europe": 12759,
+		"Asia": 6777,
+		"North America": 5196,
+		"Africa": 3125,
+		"Oceania": 2010,
+		"South America": 1514,
+		"None": 600,
+		"Other": 11,
+		"Antarctica": 8
+	},
+	"tier_a1_countries": [
+		{
+			"country": "US",
+			"n": 1275,
+			"wilson95_hw_at_95pct_pp": 1.2,
+			"wilson95_hw_at_85pct_pp": 1.96
+		},
+		{
+			"country": "FR",
+			"n": 550,
+			"wilson95_hw_at_95pct_pp": 1.84,
+			"wilson95_hw_at_85pct_pp": 2.98
+		},
+		{
+			"country": "IT",
+			"n": 550,
+			"wilson95_hw_at_95pct_pp": 1.84,
+			"wilson95_hw_at_85pct_pp": 2.98
+		},
+		{
+			"country": "ES",
+			"n": 520,
+			"wilson95_hw_at_95pct_pp": 1.9,
+			"wilson95_hw_at_85pct_pp": 3.07
+		},
+		{
+			"country": "JP",
+			"n": 470,
+			"wilson95_hw_at_95pct_pp": 2,
+			"wilson95_hw_at_85pct_pp": 3.23
+		},
+		{
+			"country": "BR",
+			"n": 450,
+			"wilson95_hw_at_95pct_pp": 2.04,
+			"wilson95_hw_at_85pct_pp": 3.3
+		},
+		{
+			"country": "AU",
+			"n": 400,
+			"wilson95_hw_at_95pct_pp": 2.17,
+			"wilson95_hw_at_85pct_pp": 3.5
+		},
+		{
+			"country": "CA",
+			"n": 400,
+			"wilson95_hw_at_95pct_pp": 2.17,
+			"wilson95_hw_at_85pct_pp": 3.5
+		},
+		{
+			"country": "DE",
+			"n": 400,
+			"wilson95_hw_at_95pct_pp": 2.17,
+			"wilson95_hw_at_85pct_pp": 3.5
+		},
+		{
+			"country": "GB",
+			"n": 400,
+			"wilson95_hw_at_95pct_pp": 2.17,
+			"wilson95_hw_at_85pct_pp": 3.5
+		},
+		{
+			"country": "MX",
+			"n": 400,
+			"wilson95_hw_at_95pct_pp": 2.17,
+			"wilson95_hw_at_85pct_pp": 3.5
+		},
+		{
+			"country": "PL",
+			"n": 400,
+			"wilson95_hw_at_95pct_pp": 2.17,
+			"wilson95_hw_at_85pct_pp": 3.5
+		},
+		{
+			"country": "TW",
+			"n": 400,
+			"wilson95_hw_at_95pct_pp": 2.17,
+			"wilson95_hw_at_85pct_pp": 3.5
+		},
+		{
+			"country": "AT",
+			"n": 250,
+			"wilson95_hw_at_95pct_pp": 2.77,
+			"wilson95_hw_at_85pct_pp": 4.42
+		},
+		{
+			"country": "BE",
+			"n": 250,
+			"wilson95_hw_at_95pct_pp": 2.77,
+			"wilson95_hw_at_85pct_pp": 4.42
+		},
+		{
+			"country": "CH",
+			"n": 250,
+			"wilson95_hw_at_95pct_pp": 2.77,
+			"wilson95_hw_at_85pct_pp": 4.42
+		},
+		{
+			"country": "CZ",
+			"n": 250,
+			"wilson95_hw_at_95pct_pp": 2.77,
+			"wilson95_hw_at_85pct_pp": 4.42
+		},
+		{
+			"country": "DK",
+			"n": 250,
+			"wilson95_hw_at_95pct_pp": 2.77,
+			"wilson95_hw_at_85pct_pp": 4.42
+		},
+		{
+			"country": "FI",
+			"n": 250,
+			"wilson95_hw_at_95pct_pp": 2.77,
+			"wilson95_hw_at_85pct_pp": 4.42
+		},
+		{
+			"country": "NL",
+			"n": 250,
+			"wilson95_hw_at_95pct_pp": 2.77,
+			"wilson95_hw_at_85pct_pp": 4.42
+		},
+		{
+			"country": "NO",
+			"n": 250,
+			"wilson95_hw_at_95pct_pp": 2.77,
+			"wilson95_hw_at_85pct_pp": 4.42
+		},
+		{
+			"country": "NZ",
+			"n": 250,
+			"wilson95_hw_at_95pct_pp": 2.77,
+			"wilson95_hw_at_85pct_pp": 4.42
+		},
+		{
+			"country": "PT",
+			"n": 250,
+			"wilson95_hw_at_95pct_pp": 2.77,
+			"wilson95_hw_at_85pct_pp": 4.42
+		},
+		{
+			"country": "ID",
+			"n": 200,
+			"wilson95_hw_at_95pct_pp": 3.11,
+			"wilson95_hw_at_85pct_pp": 4.95
+		},
+		{
+			"country": "PK",
+			"n": 200,
+			"wilson95_hw_at_95pct_pp": 3.11,
+			"wilson95_hw_at_85pct_pp": 4.95
+		},
+		{
+			"country": "VN",
+			"n": 200,
+			"wilson95_hw_at_95pct_pp": 3.11,
+			"wilson95_hw_at_85pct_pp": 4.95
+		},
+		{
+			"country": "LI",
+			"n": 150,
+			"wilson95_hw_at_95pct_pp": 3.62,
+			"wilson95_hw_at_85pct_pp": 5.71
+		},
+		{
+			"country": "LU",
+			"n": 150,
+			"wilson95_hw_at_95pct_pp": 3.62,
+			"wilson95_hw_at_85pct_pp": 5.71
+		},
+		{
+			"country": "LV",
+			"n": 150,
+			"wilson95_hw_at_95pct_pp": 3.62,
+			"wilson95_hw_at_85pct_pp": 5.71
+		},
+		{
+			"country": "SG",
+			"n": 150,
+			"wilson95_hw_at_95pct_pp": 3.62,
+			"wilson95_hw_at_85pct_pp": 5.71
+		},
+		{
+			"country": "SI",
+			"n": 150,
+			"wilson95_hw_at_95pct_pp": 3.62,
+			"wilson95_hw_at_85pct_pp": 5.71
+		}
+	],
+	"tier_a1_us_states_coverage": {
+		"AK": 25,
+		"AL": 25,
+		"AR": 25,
+		"AZ": 25,
+		"CA": 25,
+		"CO": 25,
+		"CT": 25,
+		"DC": 25,
+		"DE": 25,
+		"FL": 25,
+		"GA": 25,
+		"HI": 25,
+		"IA": 25,
+		"ID": 25,
+		"IL": 25,
+		"IN": 25,
+		"KS": 25,
+		"KY": 25,
+		"LA": 25,
+		"MA": 25,
+		"MD": 25,
+		"ME": 25,
+		"MI": 25,
+		"MN": 25,
+		"MO": 25,
+		"MS": 25,
+		"MT": 25,
+		"NC": 25,
+		"ND": 25,
+		"NE": 25,
+		"NH": 25,
+		"NJ": 25,
+		"NM": 25,
+		"NV": 25,
+		"NY": 25,
+		"OH": 25,
+		"OK": 25,
+		"OR": 25,
+		"PA": 25,
+		"RI": 25,
+		"SC": 25,
+		"SD": 25,
+		"TN": 25,
+		"TX": 25,
+		"UT": 25,
+		"VA": 25,
+		"VT": 25,
+		"WA": 25,
+		"WI": 25,
+		"WV": 25,
+		"WY": 25
+	},
+	"tier_wilson95_hw_at_95pct_pp": {
+		"A1": {
+			"n": 10465,
+			"hw95": 0.42,
+			"hw85": 0.68
+		},
+		"A2": {
+			"n": 6000,
+			"hw95": 0.55,
+			"hw85": 0.9
+		},
+		"B": {
+			"n": 13276,
+			"hw95": 0.37,
+			"hw85": 0.61
+		},
+		"C": {
+			"n": 1659,
+			"hw95": 1.05,
+			"hw85": 1.72
+		},
+		"D": {
+			"n": 600,
+			"hw95": 1.76,
+			"hw85": 2.86
+		}
+	}
+}

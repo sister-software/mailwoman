@@ -1,0 +1,106 @@
+{
+	"engine": "mailwoman-permissive",
+	"git_sha": "47bf082173ee81dac38dbf5dcd61eb3ea39cd108",
+	"package_version": "12.4.0",
+	"mode": "permissive",
+	"total_queries": 32000,
+	"ok": 31469,
+	"abstained": 531,
+	"errors": 0,
+	"wall_s": 2064.485,
+	"qps": 15.5,
+	"p50_ms": 8.71,
+	"p95_ms": 378.848,
+	"p99_ms": 1253.858,
+	"mean_ms": 64.509,
+	"peak_rss_mib": 744.27,
+	"vm_hwm_mib": 744.52,
+	"init_ms": 1970.87,
+	"rss_after_init_mib": 492.23,
+	"rss_end_mib": 713.86,
+	"loaded_layers": {
+		"mode": "permissive",
+		"refuse_obligations": "share-alike",
+		"wof_candidate": "/mnt/mw/db/wof/candidate-global-2026-12-06a.db",
+		"osm_files": [],
+		"osm_address_layers": [],
+		"poi_files": [
+			{
+				"name": "landmarks.db",
+				"target": "/mnt/mw/db/poi/landmarks-outcomes-2026-12-02.db"
+			},
+			{
+				"name": "poi.db",
+				"target": "/mnt/mw/db/poi/poi-2026-11-18-global.db"
+			},
+			{
+				"name": "structures.db",
+				"target": "/mnt/mw/db/poi/structures.db"
+			}
+		]
+	},
+	"per_panel": {
+		"tier-a1-rooftop.jsonl": {
+			"queries": 10465,
+			"ok": 10457,
+			"abstained": 8,
+			"errors": 0,
+			"wall_s": 640.894,
+			"qps": 16.33,
+			"p50_ms": 13.256,
+			"p95_ms": 294.554,
+			"p99_ms": 1285.874,
+			"mean_ms": 61.235
+		},
+		"tier-a2-perturbations.jsonl": {
+			"queries": 6000,
+			"ok": 5990,
+			"abstained": 10,
+			"errors": 0,
+			"wall_s": 246.028,
+			"qps": 24.39,
+			"p50_ms": 8.288,
+			"p95_ms": 136.942,
+			"p99_ms": 899.383,
+			"mean_ms": 40.999
+		},
+		"tier-b-worldwide.jsonl": {
+			"queries": 13276,
+			"ok": 13241,
+			"abstained": 35,
+			"errors": 0,
+			"wall_s": 1121.302,
+			"qps": 11.84,
+			"p50_ms": 6.991,
+			"p95_ms": 550.98,
+			"p99_ms": 1395.726,
+			"mean_ms": 84.454
+		},
+		"tier-c-gauntlet-external.jsonl": {
+			"queries": 1659,
+			"ok": 1599,
+			"abstained": 60,
+			"errors": 0,
+			"wall_s": 38.507,
+			"qps": 43.08,
+			"p50_ms": 7.598,
+			"p95_ms": 76.609,
+			"p99_ms": 341.922,
+			"mean_ms": 23.204
+		},
+		"tier-d-abstention-esoteric.jsonl": {
+			"queries": 600,
+			"ok": 182,
+			"abstained": 418,
+			"errors": 0,
+			"wall_s": 17.753,
+			"qps": 33.8,
+			"p50_ms": 7.853,
+			"p95_ms": 136.93,
+			"p99_ms": 295.402,
+			"mean_ms": 29.582
+		}
+	},
+	"started_at": "2026-12-09T12:15:00.541Z",
+	"completed_at": "2026-12-09T12:49:28.466Z"
+}

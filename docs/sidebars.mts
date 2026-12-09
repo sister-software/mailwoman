@@ -151,6 +151,7 @@ const sidebars: SidebarsConfig = {
 						"guides/reverse-geocode",
 						"guides/review-geocode-evidence",
 						"guides/operate-data",
+						"guides/bring-your-own-address-data",
 					],
 				},
 				{

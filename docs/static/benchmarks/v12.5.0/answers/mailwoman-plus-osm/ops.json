@@ -1,0 +1,144 @@
+{
+	"engine": "mailwoman-plus-osm",
+	"git_sha": "47bf082173ee81dac38dbf5dcd61eb3ea39cd108",
+	"package_version": "12.4.0",
+	"mode": "plus-osm",
+	"total_queries": 32000,
+	"ok": 31499,
+	"abstained": 501,
+	"errors": 0,
+	"wall_s": 2010.641,
+	"qps": 15.92,
+	"p50_ms": 8.317,
+	"p95_ms": 373.596,
+	"p99_ms": 1233.57,
+	"mean_ms": 62.827,
+	"peak_rss_mib": 794.54,
+	"vm_hwm_mib": 797.66,
+	"init_ms": 1730.49,
+	"rss_after_init_mib": 493.75,
+	"rss_end_mib": 753.52,
+	"loaded_layers": {
+		"mode": "plus-osm",
+		"refuse_obligations": null,
+		"wof_candidate": "/mnt/mw/db/wof/candidate-global-2026-12-06a.db",
+		"osm_files": [
+			{
+				"name": "places-osm.db",
+				"target": "/mnt/mw/osm-planet/2026-10-26/places-osm.db"
+			},
+			{
+				"name": "poi-osm.db",
+				"target": "/mnt/mw/osm-planet/2026-10-26/poi-osm.db"
+			},
+			{
+				"name": "streets.db",
+				"target": "/mnt/mw/osm-planet/2026-10-26/streets.db"
+			}
+		],
+		"osm_address_layers": [
+			{
+				"country": "DE",
+				"dir": "/mnt/mw/osm-planet/2026-10-26/address/de"
+			},
+			{
+				"country": "GB",
+				"dir": "/mnt/mw/osm-planet/2026-10-26/address/gb"
+			},
+			{
+				"country": "ID",
+				"dir": "/mnt/mw/osm-planet/2026-10-26/address/id"
+			},
+			{
+				"country": "PK",
+				"dir": "/mnt/mw/osm-planet/2026-10-26/address/pk"
+			},
+			{
+				"country": "VN",
+				"dir": "/mnt/mw/osm-planet/2026-10-26/address/vn"
+			}
+		],
+		"poi_files": [
+			{
+				"name": "landmarks.db",
+				"target": "/mnt/mw/db/poi/landmarks-outcomes-2026-12-02.db"
+			},
+			{
+				"name": "poi.db",
+				"target": "/mnt/mw/db/poi/poi-2026-11-18-global.db"
+			},
+			{
+				"name": "structures.db",
+				"target": "/mnt/mw/db/poi/structures.db"
+			},
+			{
+				"name": "stations.db",
+				"target": "/mnt/mw/db/poi/stations.db"
+			}
+		]
+	},
+	"per_panel": {
+		"tier-a1-rooftop.jsonl": {
+			"queries": 10465,
+			"ok": 10460,
+			"abstained": 5,
+			"errors": 0,
+			"wall_s": 554.588,
+			"qps": 18.87,
+			"p50_ms": 8.988,
+			"p95_ms": 273.14,
+			"p99_ms": 1135.265,
+			"mean_ms": 52.99
+		},
+		"tier-a2-perturbations.jsonl": {
+			"queries": 6000,
+			"ok": 5994,
+			"abstained": 6,
+			"errors": 0,
+			"wall_s": 249.676,
+			"qps": 24.03,
+			"p50_ms": 8.309,
+			"p95_ms": 125.077,
+			"p99_ms": 908.564,
+			"mean_ms": 41.607
+		},
+		"tier-b-worldwide.jsonl": {
+			"queries": 13276,
+			"ok": 13242,
+			"abstained": 34,
+			"errors": 0,
+			"wall_s": 1151.632,
+			"qps": 11.53,
+			"p50_ms": 7.755,
+			"p95_ms": 554.501,
+			"p99_ms": 1424.225,
+			"mean_ms": 86.74
+		},
+		"tier-c-gauntlet-external.jsonl": {
+			"queries": 1659,
+			"ok": 1620,
+			"abstained": 39,
+			"errors": 0,
+			"wall_s": 38.527,
+			"qps": 43.06,
+			"p50_ms": 7.503,
+			"p95_ms": 60.944,
+			"p99_ms": 378.014,
+			"mean_ms": 23.217
+		},
+		"tier-d-abstention-esoteric.jsonl": {
+			"queries": 600,
+			"ok": 183,
+			"abstained": 417,
+			"errors": 0,
+			"wall_s": 16.217,
+			"qps": 37,
+			"p50_ms": 8.076,
+			"p95_ms": 100.029,
+			"p99_ms": 241.01,
+			"mean_ms": 27.023
+		}
+	},
+	"started_at": "2026-12-09T12:49:28.659Z",
+	"completed_at": "2026-12-09T13:23:02.798Z"
+}
