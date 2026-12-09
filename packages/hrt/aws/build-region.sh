@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # SPDX-FileCopyrightText: Teffen Ellis and Mailwoman contributors
 # SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
-#
+
 # Builds split regional or planet PMTiles archives on an AWS arm64 EC2 instance using the release `hrt` binary and
 # uploads each built archive to the private `mailwoman-tiles` R2 bucket under `tiles/`.
 #
