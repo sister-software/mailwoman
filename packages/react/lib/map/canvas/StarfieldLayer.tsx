@@ -25,6 +25,9 @@ export interface StarfieldLayerProps extends StarfieldOptions {
 	canvas: HTMLCanvasElement | null
 }
 
+const STARFIELD_HIGH_ZOOM_MIN = 10
+const STARFIELD_HIGH_ZOOM_MIN_PITCH = 65
+
 /**
  * Keeps the sky canvas in step with the map camera.
  */
@@ -47,9 +50,30 @@ export function StarfieldLayer({
 		if (!context) return
 
 		let frame = 0
+		let cleared = false
 
 		const paint = () => {
 			frame = 0
+
+			// Mercator and high-zoom globe views fill the canvas edge to edge, so the star sky is hidden.
+			const skyHidden =
+				map.getProjection()?.type !== "globe" ||
+				(map.getZoom() >= STARFIELD_HIGH_ZOOM_MIN && map.getPitch() < STARFIELD_HIGH_ZOOM_MIN_PITCH)
+
+			if (skyHidden) {
+				if (!cleared) {
+					const width = canvas.clientWidth
+					const height = canvas.clientHeight
+					const ratio = window.devicePixelRatio || 1
+					context.setTransform(ratio, 0, 0, ratio, 0, 0)
+					context.clearRect(0, 0, width, height)
+					cleared = true
+				}
+
+				return
+			}
+
+			cleared = false
 
 			const width = canvas.clientWidth
 			const height = canvas.clientHeight
@@ -63,13 +87,6 @@ export function StarfieldLayer({
 			}
 
 			context.setTransform(ratio, 0, 0, ratio, 0, 0)
-
-			// Mercator fills the canvas edge to edge, so the sky shows only around a globe.
-			if (map.getProjection()?.type !== "globe") {
-				context.clearRect(0, 0, width, height)
-
-				return
-			}
 
 			const center = map.getCenter()
 

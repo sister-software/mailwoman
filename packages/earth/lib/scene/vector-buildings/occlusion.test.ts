@@ -9,17 +9,16 @@ import {
 	type BlockColorCandidate,
 	type BuildingOcclusionPrism,
 	findSightlineOccluderAssembly,
-	groupBuildingAssemblies,
 	groundUnsupportedBuildingParts,
 	pitchAccordionFactor,
 	pitchLabelOpacity,
-	resolveBlockBuildingColors,
+	resolveTileBuildingColorsAndGroups,
 } from "#scene/vector-buildings/occlusion"
 
 const COMMERCIAL_RGBS = GuideMapPalette.buildingCommercial.map(hexRGB)
 const BASE_RGB = hexRGB(GuideMapPalette.building)
 
-describe("resolveBlockBuildingColors", () => {
+describe("resolveTileBuildingColorsAndGroups", () => {
 	test("promotes an untagged building nestled between commercial neighbors without adjacent collisions", () => {
 		const candidates: BlockColorCandidate[] = [
 			{
@@ -57,7 +56,7 @@ describe("resolveBlockBuildingColors", () => {
 			},
 		]
 
-		const resolved = resolveBlockBuildingColors(candidates, 1)
+		const { colors: resolved } = resolveTileBuildingColorsAndGroups(candidates, 1)
 
 		expect(resolved[1]!.wall).not.toEqual(BASE_RGB)
 		expect(resolved[1]!.wall).not.toEqual(resolved[0]!.wall)
@@ -133,8 +132,7 @@ describe("resolveBlockBuildingColors", () => {
 			},
 		]
 
-		const groups = groupBuildingAssemblies(candidates, 1)
-		const resolved = resolveBlockBuildingColors(candidates, 1)
+		const { groupIDs: groups, colors: resolved } = resolveTileBuildingColorsAndGroups(candidates, 1)
 
 		expect(groups[0]).toBeGreaterThan(0)
 		expect(groups[1]).toBe(groups[0])
@@ -145,6 +143,65 @@ describe("resolveBlockBuildingColors", () => {
 		expect(resolved[1]!.wall).toEqual(resolved[0]!.wall)
 		expect(resolved[2]!.wall).toEqual(resolved[0]!.wall)
 		expect(resolved[4]!.wall).not.toEqual(resolved[3]!.wall)
+	})
+
+	test("gives a tile-crossing multi-part building the same stone color across tiles with different part subsets", () => {
+		const { colors: tileA } = resolveTileBuildingColorsAndGroups(
+			[
+				{
+					minX: 0,
+					minY: 10,
+					maxX: 40,
+					maxY: 30,
+					hasExplicitColor: false,
+					commercialTint: null,
+					districtTint: null,
+					wall: BASE_RGB,
+					roof: BASE_RGB,
+					featureKey: "999999",
+					touchesTileEdge: true,
+					isPart: true,
+				},
+				{
+					minX: 10,
+					minY: 30,
+					maxX: 20,
+					maxY: 35,
+					hasExplicitColor: false,
+					commercialTint: null,
+					districtTint: null,
+					wall: BASE_RGB,
+					roof: BASE_RGB,
+					featureKey: "100001",
+					touchesTileEdge: false,
+					isPart: true,
+				},
+			],
+			1
+		)
+
+		const { colors: tileB } = resolveTileBuildingColorsAndGroups(
+			[
+				{
+					minX: 0,
+					minY: 10,
+					maxX: 40,
+					maxY: 30,
+					hasExplicitColor: false,
+					commercialTint: null,
+					districtTint: null,
+					wall: BASE_RGB,
+					roof: BASE_RGB,
+					featureKey: "999999",
+					touchesTileEdge: true,
+					isPart: true,
+				},
+			],
+			1
+		)
+
+		expect(tileA[0]!.wall).toEqual(tileB[0]!.wall)
+		expect(tileA[1]!.wall).toEqual(tileB[0]!.wall)
 	})
 })
 

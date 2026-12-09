@@ -286,6 +286,85 @@ function accordionBuildingHeight(zMeters: number, pitchExpand: number): number {
 }
 
 /**
+ * Minimum uniform spatial-grid cell span in tile units, capping grid lookups to <= 64x64 cells per tile.
+ */
+const SPATIAL_GRID_MIN_CELL_UNITS = 128
+
+const SPATIAL_GRID_KEY_STRIDE = 65_536
+
+interface Box2D {
+	readonly minX: number
+	readonly minY: number
+	readonly maxX: number
+	readonly maxY: number
+}
+
+function visitSpatialGridPairs(boxes: readonly Box2D[], pad: number, onPair: (i: number, j: number) => void): void {
+	const n = boxes.length
+
+	if (n < 2) return
+
+	const cellSize = Math.max(pad, SPATIAL_GRID_MIN_CELL_UNITS)
+	const grid = new Map<number, number[]>()
+
+	for (let i = 0; i < n; i++) {
+		const b = boxes[i]!
+		const gx0 = Math.floor(b.minX / cellSize)
+		const gx1 = Math.floor(b.maxX / cellSize)
+		const gy0 = Math.floor(b.minY / cellSize)
+		const gy1 = Math.floor(b.maxY / cellSize)
+
+		for (let gy = gy0; gy <= gy1; gy++) {
+			for (let gx = gx0; gx <= gx1; gx++) {
+				const cellKey = gx * SPATIAL_GRID_KEY_STRIDE + gy
+				let bucket = grid.get(cellKey)
+
+				if (!bucket) {
+					bucket = []
+					grid.set(cellKey, bucket)
+				}
+
+				bucket.push(i)
+			}
+		}
+	}
+
+	const seenStamp = new Int32Array(n)
+	let stamp = 0
+
+	for (let i = 0; i < n; i++) {
+		const a = boxes[i]!
+		const gx0 = Math.floor((a.minX - pad) / cellSize)
+		const gx1 = Math.floor((a.maxX + pad) / cellSize)
+		const gy0 = Math.floor((a.minY - pad) / cellSize)
+		const gy1 = Math.floor((a.maxY + pad) / cellSize)
+
+		stamp++
+
+		for (let gy = gy0; gy <= gy1; gy++) {
+			for (let gx = gx0; gx <= gx1; gx++) {
+				const bucket = grid.get(gx * SPATIAL_GRID_KEY_STRIDE + gy)
+
+				if (!bucket) continue
+
+				for (const j of bucket) {
+					if (j <= i || seenStamp[j] === stamp) continue
+					seenStamp[j] = stamp
+
+					const b = boxes[j]!
+
+					if (a.maxX + pad < b.minX || b.maxX + pad < a.minX || a.maxY + pad < b.minY || b.maxY + pad < a.minY) {
+						continue
+					}
+
+					onPair(i, j)
+				}
+			}
+		}
+	}
+}
+
+/**
  * Grounds orphaned high-altitude `building_part` features whose lower base was omitted in OSM
  * or tile generation so upper tower shafts extend to the ground rather than floating midair.
  *
@@ -296,36 +375,69 @@ export function groundUnsupportedBuildingParts(parts: readonly GroundableBuildin
 	if (!parts.length) return
 
 	const order = parts.map((_, idx) => idx).toSorted((a, b) => parts[a]!.baseM - parts[b]!.baseM)
-	const grounded: GroundableBuildingPart[] = []
+	const grid = new Map<number, GroundableBuildingPart[]>()
+
+	const insertGrounded = (item: GroundableBuildingPart): void => {
+		const gx0 = Math.floor(item.minX / SPATIAL_GRID_MIN_CELL_UNITS)
+		const gx1 = Math.floor(item.maxX / SPATIAL_GRID_MIN_CELL_UNITS)
+		const gy0 = Math.floor(item.minY / SPATIAL_GRID_MIN_CELL_UNITS)
+		const gy1 = Math.floor(item.maxY / SPATIAL_GRID_MIN_CELL_UNITS)
+
+		for (let gy = gy0; gy <= gy1; gy++) {
+			for (let gx = gx0; gx <= gx1; gx++) {
+				const key = gx * SPATIAL_GRID_KEY_STRIDE + gy
+				let bucket = grid.get(key)
+
+				if (!bucket) {
+					bucket = []
+					grid.set(key, bucket)
+				}
+
+				bucket.push(item)
+			}
+		}
+	}
 
 	for (const idx of order) {
 		const item = parts[idx]!
 
 		if (item.baseM <= 0) {
-			grounded.push(item)
+			insertGrounded(item)
 
 			continue
 		}
 
 		let supported = false
+		const gx0 = Math.floor(item.minX / SPATIAL_GRID_MIN_CELL_UNITS)
+		const gx1 = Math.floor(item.maxX / SPATIAL_GRID_MIN_CELL_UNITS)
+		const gy0 = Math.floor(item.minY / SPATIAL_GRID_MIN_CELL_UNITS)
+		const gy1 = Math.floor(item.maxY / SPATIAL_GRID_MIN_CELL_UNITS)
 
-		for (const lower of grounded) {
-			if (lower.topM + SUPPORT_GAP_TOLERANCE_METERS < item.baseM) continue
+		for (let gy = gy0; gy <= gy1 && !supported; gy++) {
+			for (let gx = gx0; gx <= gx1 && !supported; gx++) {
+				const bucket = grid.get(gx * SPATIAL_GRID_KEY_STRIDE + gy)
 
-			if (lower.maxX < item.minX || item.maxX < lower.minX || lower.maxY < item.minY || item.maxY < lower.minY) {
-				continue
+				if (!bucket) continue
+
+				for (const lower of bucket) {
+					if (lower.topM + SUPPORT_GAP_TOLERANCE_METERS < item.baseM) continue
+
+					if (lower.maxX < item.minX || item.maxX < lower.minX || lower.maxY < item.minY || item.maxY < lower.minY) {
+						continue
+					}
+
+					supported = true
+
+					break
+				}
 			}
-
-			supported = true
-
-			break
 		}
 
 		if (!supported && item.baseM >= ORPHAN_PART_MIN_BASE_METERS) {
 			item.baseM = 0
-			grounded.push(item)
+			insertGrounded(item)
 		} else if (supported) {
-			grounded.push(item)
+			insertGrounded(item)
 		}
 	}
 }
@@ -445,26 +557,11 @@ function buildAssemblyLayout(candidates: readonly BlockColorCandidate[], unitMet
 	if (unitMeters > 0) {
 		const partPad = PART_GROUP_TOLERANCE_METERS / unitMeters
 
-		for (let i = 0; i < n; i++) {
-			const a = candidates[i]!
-
-			for (let j = i + 1; j < n; j++) {
-				const b = candidates[j]!
-
-				if (!a.isPart && !b.isPart) continue
-
-				if (
-					a.maxX + partPad < b.minX ||
-					b.maxX + partPad < a.minX ||
-					a.maxY + partPad < b.minY ||
-					b.maxY + partPad < a.minY
-				) {
-					continue
-				}
-
+		visitSpatialGridPairs(candidates, partPad, (i, j) => {
+			if (candidates[i]!.isPart || candidates[j]!.isPart) {
 				unionRoots(parent, i, j)
 			}
-		}
+		})
 	}
 
 	const rootToAssembly = new Map<number, number>()
@@ -518,23 +615,16 @@ function buildAssemblyLayout(candidates: readonly BlockColorCandidate[], unitMet
 }
 
 /**
- * Groups touching or overlapping `building_part` features into connected building assemblies
- * and returns a deterministic 24-bit WebGL float-safe group id for each candidate.
- */
-export function groupBuildingAssemblies(candidates: readonly BlockColorCandidate[], unitMeters: number): number[] {
-	return buildAssemblyLayout(candidates, unitMeters).groupIDs
-}
-
-/**
  * Resolves final wall and roof linear RGB colors across a tile's buildings.
  *
  * Connected `building_part` assemblies receive one uniform stone or commercial color
  * across all parts, untagged pockets nestled inside commercial blocks inherit warm tints,
  * and distinct neighboring buildings separate within the architectural palette.
  */
-export function resolveBlockBuildingColors(
+function resolveColorsWithLayout(
 	candidates: readonly BlockColorCandidate[],
-	unitMeters: number
+	unitMeters: number,
+	layout: BuildingAssemblyLayout
 ): Array<{ readonly wall: LinearRGB; readonly roof: LinearRGB }> {
 	const n = candidates.length
 
@@ -545,7 +635,7 @@ export function resolveBlockBuildingColors(
 
 	if (!n || unitMeters <= 0) return out
 
-	const { membersByAssembly } = buildAssemblyLayout(candidates, unitMeters)
+	const { membersByAssembly } = layout
 	const assemblyCount = membersByAssembly.length
 
 	const boxes = membersByAssembly.map((members) => {
@@ -555,6 +645,8 @@ export function resolveBlockBuildingColors(
 		let maxY = -Infinity
 		let hasExplicitColor = false
 		let touchesTileEdge = false
+		let hasPart = false
+		let hasBuildingID = false
 		let commercialTint: number | null = null
 		let districtTint: number | null = null
 		let featureKey: string | null = null
@@ -572,6 +664,14 @@ export function resolveBlockBuildingColors(
 
 			if (c.touchesTileEdge) {
 				touchesTileEdge = true
+			}
+
+			if (c.isPart) {
+				hasPart = true
+			}
+
+			if (c.buildingID) {
+				hasBuildingID = true
 			}
 
 			if (commercialTint == null && c.commercialTint != null) {
@@ -596,6 +696,8 @@ export function resolveBlockBuildingColors(
 			maxY,
 			hasExplicitColor,
 			touchesTileEdge,
+			hasPart,
+			hasBuildingID,
 			commercialTint,
 			districtTint,
 			featureKey,
@@ -605,20 +707,10 @@ export function resolveBlockBuildingColors(
 	const pad = BLOCK_ADJACENCY_METERS / unitMeters
 	const adj: number[][] = Array.from({ length: assemblyCount }, () => [])
 
-	for (let i = 0; i < assemblyCount; i++) {
-		const a = boxes[i]!
-
-		for (let j = i + 1; j < assemblyCount; j++) {
-			const b = boxes[j]!
-
-			if (a.maxX + pad < b.minX || b.maxX + pad < a.minX || a.maxY + pad < b.minY || b.maxY + pad < a.minY) {
-				continue
-			}
-
-			adj[i]!.push(j)
-			adj[j]!.push(i)
-		}
-	}
+	visitSpatialGridPairs(boxes, pad, (i, j) => {
+		adj[i]!.push(j)
+		adj[j]!.push(i)
+	})
 
 	const commercialIdx: Array<number | null> = boxes.map((b) => b.commercialTint)
 	const districtIdx: Array<number | null> = boxes.map((b) => b.districtTint)
@@ -668,10 +760,18 @@ export function resolveBlockBuildingColors(
 		if (b.hasExplicitColor || commercialIdx[i] != null) continue
 
 		if (b.touchesTileEdge) {
-			const picked =
-				districtIdx[i] != null
-					? districtIdx[i]! % DISTRICT_RGBS.length
-					: deterministicPaletteIndex(b.minX, b.minY, DISTRICT_RGBS.length, b.featureKey)
+			// A multi-part building straddling a tile border sees different sibling subsets on each tile.
+			// Without an explicit shared building_id or district index, pin it to palette index 0
+			// so both halves receive identical stone RGB without a color split along the tile edge.
+			let picked: number
+
+			if (districtIdx[i] != null) {
+				picked = districtIdx[i]! % DISTRICT_RGBS.length
+			} else if (b.hasPart && !b.hasBuildingID) {
+				picked = 0
+			} else {
+				picked = deterministicPaletteIndex(b.minX, b.minY, DISTRICT_RGBS.length, b.featureKey)
+			}
 
 			districtIdx[i] = picked
 			assemblyRGB[i] = DISTRICT_RGBS[picked]!
@@ -702,6 +802,24 @@ export function resolveBlockBuildingColors(
 	}
 
 	return out
+}
+
+/**
+ * Computes connected building assembly group ids and resolved colors in one layout pass.
+ */
+export function resolveTileBuildingColorsAndGroups(
+	candidates: readonly BlockColorCandidate[],
+	unitMeters: number
+): {
+	readonly groupIDs: number[]
+	readonly colors: Array<{ readonly wall: LinearRGB; readonly roof: LinearRGB }>
+} {
+	const layout = buildAssemblyLayout(candidates, unitMeters)
+
+	return {
+		groupIDs: layout.groupIDs,
+		colors: resolveColorsWithLayout(candidates, unitMeters, layout),
+	}
 }
 
 function pointInMercatorRing(px: number, py: number, ring: Float64Array): boolean {

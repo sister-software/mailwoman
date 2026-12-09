@@ -143,34 +143,139 @@ function recordStaleModuleReload(now: number): void {
 }
 
 /**
- * Handles Vite's `vite:preloadError`, raised when the page imports a module of its build that
- * the server no longer has, as after a deploy replaced the build's hashed files.
+ * Maximum time to wait for a freshly fetched service worker to reach `installed`
+ * before falling back to a direct page reload during stale-module recovery.
+ */
+const STALE_MODULE_UPDATE_WAIT_MS = 2500
+
+const DYNAMIC_IMPORT_ERROR_RE =
+	/Failed to fetch dynamically imported module|Importing a module script failed|error loading dynamically imported module/i
+
+function isDynamicImportFailure(reason: unknown): boolean {
+	if (reason instanceof Error) {
+		return DYNAMIC_IMPORT_ERROR_RE.test(reason.message)
+	}
+
+	return typeof reason === "string" && DYNAMIC_IMPORT_ERROR_RE.test(reason)
+}
+
+function postSkipWaiting(worker: ServiceWorker): void {
+	worker.postMessage({ type: "SKIP_WAITING" })
+}
+
+async function activateUpdatedWorkerOrReload(reloadFallback: () => void): Promise<void> {
+	const sw = navigator.serviceWorker
+
+	if (!sw || typeof sw.getRegistration !== "function") {
+		reloadFallback()
+
+		return
+	}
+
+	try {
+		const registration = await sw.getRegistration()
+
+		if (!registration) {
+			reloadFallback()
+
+			return
+		}
+
+		if (registration.waiting) {
+			postSkipWaiting(registration.waiting)
+
+			return
+		}
+
+		await registration.update()
+
+		if (registration.waiting) {
+			postSkipWaiting(registration.waiting)
+
+			return
+		}
+
+		const installing = registration.installing
+
+		if (installing) {
+			const activated = await new Promise<boolean>((resolve) => {
+				const timer = setTimeout(() => resolve(false), STALE_MODULE_UPDATE_WAIT_MS)
+
+				const onStateChange = (): void => {
+					if (installing.state === "installed") {
+						clearTimeout(timer)
+						installing.removeEventListener("statechange", onStateChange)
+						postSkipWaiting(installing)
+						resolve(true)
+					} else if (installing.state === "redundant") {
+						clearTimeout(timer)
+						installing.removeEventListener("statechange", onStateChange)
+						resolve(false)
+					}
+				}
+
+				installing.addEventListener("statechange", onStateChange)
+			})
+
+			if (activated) return
+		}
+	} catch {
+		// Fall through to a direct reload when service worker inspection fails.
+	}
+
+	reloadFallback()
+}
+
+/**
+ * Handles Vite's `vite:preloadError` and dynamic-import `unhandledrejection` failures raised
+ * when the page imports a chunk that a newer deploy replaced on the static-asset host.
  *
- * Online, the page reloads once to run the current build.
- * Offline, a reload would fail to fetch the page.
- * `onOffline` runs instead, and the page reloads when the `online` event fires.
- * A second failure within {@link STALE_MODULE_RELOAD_INTERVAL_MS} of a reload is left to Vite.
- * Vite then raises the import error.
+ * Online, activates any waiting or newly fetched service worker via `SKIP_WAITING` before
+ * reloading so the reloaded navigation receives the new `index.html` instead of the old
+ * worker's precached shell.
+ * Offline, waits for the `online` event before recovering.
+ * A second failure within {@link STALE_MODULE_RELOAD_INTERVAL_MS} is left uncaught to prevent loops.
  */
 export function reloadOnStaleModule(onOffline: () => void): void {
-	const reload = (): void => {
+	const recover = (): void => {
 		recordStaleModuleReload(Date.now())
+
+		const sw = navigator.serviceWorker
+
+		if (sw && typeof sw.getRegistration === "function") {
+			void activateUpdatedWorkerOrReload(() => globalThis.location.reload())
+
+			return
+		}
+
 		globalThis.location.reload()
 	}
 
-	globalThis.addEventListener("vite:preloadError", (event) => {
+	const handleStaleModule = (preventDefault: () => void): void => {
 		if (reloadedForStaleModuleRecently(Date.now())) return
 
-		event.preventDefault()
+		preventDefault()
 
 		if (navigator.onLine) {
-			reload()
+			recover()
 
 			return
 		}
 
 		onOffline()
-		globalThis.addEventListener("online", reload, { once: true })
+		globalThis.addEventListener("online", recover, { once: true })
+	}
+
+	globalThis.addEventListener("vite:preloadError", (event) => {
+		handleStaleModule(() => event.preventDefault())
+	})
+
+	globalThis.addEventListener("unhandledrejection", (event) => {
+		const rejection = event as PromiseRejectionEvent
+
+		if (isDynamicImportFailure(rejection.reason)) {
+			handleStaleModule(() => event.preventDefault())
+		}
 	})
 }
 

@@ -58,6 +58,7 @@ import { answerCacheControl, isCacheControlMessage } from "@mailwoman/service-wo
 import { missingWhenUnreachablePlugin } from "@mailwoman/service-worker-cache/missing-when-unreachable"
 import { isPruneMessage, pruneOtherVersions } from "@mailwoman/service-worker-cache/prune"
 import { createRangeChunkHandler, createRangeGuardHandler } from "@mailwoman/service-worker-cache/range-chunks"
+import { rejectHTMLFallbackPlugin } from "@mailwoman/service-worker-cache/reject-html-fallback"
 import { reloadBypassPlugin } from "@mailwoman/service-worker-cache/reload-bypass"
 import { servedFromCachePlugin } from "@mailwoman/service-worker-cache/served-from"
 import { isSkipWaitingMessage } from "@mailwoman/service-worker-cache/skip-waiting"
@@ -271,6 +272,7 @@ registerRoute(
 		cacheName: APP_ASSET_CACHE,
 		plugins: [
 			reloadBypassPlugin(),
+			rejectHTMLFallbackPlugin(),
 			new CacheableResponsePlugin({ statuses: [200] }),
 			tornBodyPlugin(),
 			new ExpirationPlugin({ maxEntries: MAX_APP_ASSET_ENTRIES, purgeOnQuotaError: true }),
@@ -287,7 +289,7 @@ registerRoute(
 		url.origin === self.location.origin && url.pathname.startsWith(`${PRODUCTION_CONFIG.sqliteRuntimeBaseURL}/`),
 	new StaleWhileRevalidate({
 		cacheName: APP_ASSET_CACHE,
-		plugins: [new CacheableResponsePlugin({ statuses: [200] }), tornBodyPlugin()],
+		plugins: [rejectHTMLFallbackPlugin(), new CacheableResponsePlugin({ statuses: [200] }), tornBodyPlugin()],
 	})
 )
 

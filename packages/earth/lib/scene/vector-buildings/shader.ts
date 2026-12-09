@@ -25,15 +25,16 @@ const BUILDING_UNIFORMS = [
 	"u_height_scale",
 	"u_pitch_expand",
 	"u_opacity",
+	"u_horizon_dist_m",
 ] as const
 
 const BUILDING_ATTRIBUTES = ["a_pos", "a_normal", "a_color", "a_group"] as const
 
 const BUILDING_VERTEX_SHADER = `
-in vec3 a_pos;
-in vec3 a_normal;
-in vec3 a_color;
-in float a_group;
+layout(location = 0) in vec3 a_pos;
+layout(location = 1) in vec3 a_normal;
+layout(location = 2) in vec3 a_color;
+layout(location = 3) in float a_group;
 
 uniform float u_unit_meters;
 uniform float u_height_scale;
@@ -81,6 +82,7 @@ precision highp float;
 uniform vec3 u_camera_m;
 uniform float u_pitch_expand;
 uniform float u_opacity;
+uniform float u_horizon_dist_m;
 
 in vec3 v_color;
 in vec3 v_world_m;
@@ -91,11 +93,31 @@ ${IGN_DITHER_GLSL}
 
 void main() {
 	// Near-lens clip clearance only within 14 m of the camera so distant roofs and domes stay solid.
-	float camDistM = length(v_world_m - u_camera_m);
+	vec3 delta = v_world_m - u_camera_m;
+	float camDistM = length(delta);
 	float lensWeight = smoothstep(0.0, 0.22, u_pitch_expand);
 	float camFade = mix(1.0, smoothstep(4.0, 14.0, camDistM), lensWeight);
 
-	screenDoorDiscard(u_opacity * camFade * v_occluder_alpha);
+	float horizonFade = 1.0;
+	if (u_horizon_dist_m > 1.0) {
+		float horizDistM = length(delta.xy);
+		horizonFade = smoothstep(u_horizon_dist_m, u_horizon_dist_m * 0.72, horizDistM);
+	}
+
+	screenDoorDiscard(u_opacity * camFade * v_occluder_alpha * horizonFade);
+	fragColor = vec4(v_color, 1.0);
+}
+`
+
+// Fast opaque variant without `discard` so Vulkan/Metal/D3D hardware Early-Z depth rejection
+// stays active on solid foreground tiles when no screen-door fade or horizon dissolve is needed.
+const BUILDING_OPAQUE_FRAGMENT_SHADER = `#version 300 es
+precision highp float;
+
+in vec3 v_color;
+out vec4 fragColor;
+
+void main() {
 	fragColor = vec4(v_color, 1.0);
 }
 `
@@ -121,18 +143,16 @@ function compileShader(gl: WebGL2RenderingContext, type: number, source: string)
 	return shader
 }
 
-/**
- * Compiles and links the WebGL2 vector-building shader program with MapLibre's projection prelude.
- */
-export function linkBuildingProgram(
+function linkProgramVariant(
 	gl: WebGL2RenderingContext,
 	vertexPrelude: string,
-	define: string
+	define: string,
+	fragmentSource: string
 ): BuildingProgram {
 	const prelude = `#version 300 es\n${vertexPrelude}\n${define}\n`
 	const program = gl.createProgram()!
 	gl.attachShader(program, compileShader(gl, gl.VERTEX_SHADER, prelude + BUILDING_VERTEX_SHADER))
-	gl.attachShader(program, compileShader(gl, gl.FRAGMENT_SHADER, BUILDING_FRAGMENT_SHADER))
+	gl.attachShader(program, compileShader(gl, gl.FRAGMENT_SHADER, fragmentSource))
 	gl.linkProgram(program)
 
 	if (!gl.getProgramParameter(program, gl.LINK_STATUS)) {
@@ -144,4 +164,26 @@ export function linkBuildingProgram(
 		uniforms: new Map(BUILDING_UNIFORMS.map((name) => [name, gl.getUniformLocation(program, name)])),
 		attributes: new Map(BUILDING_ATTRIBUTES.map((name) => [name, gl.getAttribLocation(program, name)])),
 	}
+}
+
+/**
+ * Compiles and links the WebGL2 dithered vector-building shader program with MapLibre's projection prelude.
+ */
+export function linkBuildingProgram(
+	gl: WebGL2RenderingContext,
+	vertexPrelude: string,
+	define: string
+): BuildingProgram {
+	return linkProgramVariant(gl, vertexPrelude, define, BUILDING_FRAGMENT_SHADER)
+}
+
+/**
+ * Compiles and links the discard-free opaque building shader program for hardware Early-Z rejection.
+ */
+export function linkOpaqueBuildingProgram(
+	gl: WebGL2RenderingContext,
+	vertexPrelude: string,
+	define: string
+): BuildingProgram {
+	return linkProgramVariant(gl, vertexPrelude, define, BUILDING_OPAQUE_FRAGMENT_SHADER)
 }

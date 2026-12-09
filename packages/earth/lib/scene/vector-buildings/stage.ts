@@ -16,8 +16,7 @@ import {
 	type BlockColorCandidate,
 	type BuildingOcclusionPrism,
 	groundUnsupportedBuildingParts,
-	groupBuildingAssemblies,
-	resolveBlockBuildingColors,
+	resolveTileBuildingColorsAndGroups,
 } from "./occlusion.ts"
 import { appendExtrudedPolygon, BUILDING_TILE_EXTENT, resolveBuildingColors } from "./triangulate.ts"
 
@@ -27,6 +26,7 @@ const MIN_RING_VERTICES = 3
 const ROOF_HEIGHT_JITTER_STEP_METERS = 0.001
 const ROOF_HEIGHT_JITTER_BUCKETS = 17
 const ROOF_HEIGHT_JITTER_CENTER = 8
+const TILE_EDGE_TOUCH_FRACTION = 0.002
 const LANDMARKS = landmarkList as Landmark[]
 
 interface PendingTileBuilding {
@@ -56,7 +56,41 @@ export interface StagedTileMesh {
 	buildingCount: number
 }
 
-interface TileStageBucket {
+/**
+ * Minimum footprint span in meters kept during mid-zoom simplification (`z <= 14`)
+ * so sub-pixel sheds and kiosks do not inflate distant tile vertex buffers.
+ */
+const MID_ZOOM_MIN_FOOTPRINT_METERS = 3.5
+
+/**
+ * Maximum tile zoom receiving coarse low-zoom polygon simplification.
+ */
+const LOW_ZOOM_SIMPLIFY_MAX_ZOOM = 13
+
+/**
+ * Mid-zoom tile level receiving moderate polygon simplification.
+ */
+const MID_ZOOM_SIMPLIFY_ZOOM = 14
+
+/**
+ * Douglas-Peucker simplification tolerance in meters for z14 footprints.
+ */
+const Z14_SIMPLIFY_METERS = 1.4
+
+/**
+ * Douglas-Peucker simplification tolerance in meters for z11–z13 footprints.
+ */
+const LOW_ZOOM_SIMPLIFY_METERS = 2.5
+
+/**
+ * Tile zoom threshold at or above which per-building occlusion prisms are retained for sightline rays.
+ */
+const PRISM_MIN_TILE_ZOOM = 15
+
+/**
+ * Staged per-tile building records waiting for per-frame budgeted color resolution and mesh extrusion.
+ */
+export interface TileStageBucket {
 	readonly byFeature: Map<string, number>
 	readonly pending: PendingTileBuilding[]
 }
@@ -174,7 +208,8 @@ function stagePolygonIntoTile(
 	let sumLon = 0
 	let sumLat = 0
 	const n = outer.length > 1 ? outer.length - 1 : outer.length
-	const ringMercator = new Float64Array(n * 2)
+	const retainPrism = tz >= PRISM_MIN_TILE_ZOOM
+	const ringMercator = retainPrism ? new Float64Array(n * 2) : null
 	let minMX = Infinity
 	let minMY = Infinity
 	let maxMX = -Infinity
@@ -186,8 +221,12 @@ function stagePolygonIntoTile(
 		sumLon += lon
 		sumLat += lat
 		const [pmx, pmy] = mercatorWorld(lon, lat)
-		ringMercator[i * 2] = pmx
-		ringMercator[i * 2 + 1] = pmy
+
+		if (ringMercator) {
+			ringMercator[i * 2] = pmx
+			ringMercator[i * 2 + 1] = pmy
+		}
+
 		minMX = Math.min(minMX, pmx)
 		minMY = Math.min(minMY, pmy)
 		maxMX = Math.max(maxMX, pmx)
@@ -208,7 +247,14 @@ function stagePolygonIntoTile(
 
 	if (overlapW <= 0 || overlapH <= 0) return
 
-	const touchesTileEdge = minMX < cellMinMX || maxMX > cellMaxMX || minMY < cellMinMY || maxMY > cellMaxMY
+	const edgeTol = (cellMaxMX - cellMinMX) * TILE_EDGE_TOUCH_FRACTION
+
+	const touchesTileEdge =
+		minMX <= cellMinMX + edgeTol ||
+		maxMX >= cellMaxMX - edgeTol ||
+		minMY <= cellMinMY + edgeTol ||
+		maxMY >= cellMaxMY - edgeTol
+
 	const key = buildingTileKey(tx, ty, tz)
 
 	const dedup = parsed.featureKey
@@ -270,7 +316,7 @@ function stagePolygonIntoTile(
 			maxY: maxMY,
 			baseM: parsed.baseM,
 			topM: parsed.topM,
-			ring: ringMercator,
+			ring: ringMercator ?? new Float64Array(0),
 			isPart: parsed.isPart,
 		},
 	}
@@ -290,21 +336,43 @@ function stagePolygonIntoTile(
 }
 
 /**
- * Queries vector-tile `buildings` features for missing canonical `(x, y, z)` tiles.
- *
- * Grounds floating parts, resolves pocket colors, and extrudes clipped tile meshes.
+ * Incremental extrusion job for a single building tile so dense mid-zoom tiles spread
+ * polygon triangulation across animation frames within the per-frame CPU budget.
  */
-export function buildMissingBuildingTileMeshes(
+export interface BuildingTileExtrusionJob {
+	readonly pending: readonly PendingTileBuilding[]
+	readonly groupIDs: readonly number[]
+	readonly resolvedColors: ReadonlyArray<{
+		readonly wall: readonly [number, number, number]
+		readonly roof: readonly [number, number, number]
+	}>
+	readonly midZoomSimplified: boolean
+	readonly simplifyUnits: number
+	readonly staged: StagedTileMesh
+	cursor: number
+}
+
+const EXTRUDE_BATCH_SIZE = 64
+
+/**
+ * Queries vector-tile `buildings` features once and partitions records into per-tile
+ * buckets for the requested missing canonical `(x, y, z)` tiles.
+ */
+export function collectMissingBuildingBuckets(
 	map: MapLibreMap,
 	sourceID: string,
 	missing: ReadonlyMap<number, readonly [number, number, number]>
-): Map<number, StagedTileMesh> {
+): Map<number, TileStageBucket> {
 	const features = map.querySourceFeatures(sourceID, { sourceLayer: "buildings" })
 	const buckets = new Map<number, TileStageBucket>()
-	const fallbackZooms = new Set<number>()
+	const fallbackZooms: number[] = []
+	const seenZooms = new Set<number>()
 
 	for (const coords of missing.values()) {
-		fallbackZooms.add(coords[2])
+		if (!seenZooms.has(coords[2])) {
+			seenZooms.add(coords[2])
+			fallbackZooms.push(coords[2])
+		}
 	}
 
 	const maxMissingZoom = Math.max(...fallbackZooms, 0)
@@ -338,11 +406,18 @@ export function buildMissingBuildingTileMeshes(
 			continue
 		}
 
-		const parsed = parseBuildingFeature(map, sourceID, feature)
+		const geom = feature.geometry
 
-		if (!parsed) continue
+		if (geom.type !== "Polygon" && geom.type !== "MultiPolygon") continue
 
-		for (const poly of parsed.polygons) {
+		const polygons: ReadonlyArray<ReadonlyArray<ReadonlyArray<readonly number[]>>> =
+			geom.type === "Polygon" ? [geom.coordinates] : geom.coordinates
+
+		// Reject features whose polygons fall entirely inside already-resident tiles
+		// before calling `getFeatureState` and color parsing.
+		let parsed: ParsedBuildingFeature | null | undefined
+
+		for (const poly of polygons) {
 			const outer = poly[0]
 
 			if (!outer || outer.length < MIN_RING_VERTICES) continue
@@ -353,41 +428,98 @@ export function buildMissingBuildingTileMeshes(
 				const tx = Math.floor(pmx * scale)
 				const ty = Math.floor(pmy * scale)
 
-				if (missing.has(buildingTileKey(tx, ty, tz))) {
-					stagePolygonIntoTile(poly, parsed, tx, ty, tz, buckets)
+				if (!missing.has(buildingTileKey(tx, ty, tz))) continue
+
+				if (parsed === undefined) {
+					parsed = parseBuildingFeature(map, sourceID, feature)
 				}
+
+				if (!parsed) break
+
+				stagePolygonIntoTile(poly, parsed, tx, ty, tz, buckets)
 			}
+
+			if (parsed === null) break
 		}
 	}
 
-	const meshes = new Map<number, StagedTileMesh>()
+	return buckets
+}
 
-	for (const [key, [, y, tz]] of missing) {
-		const bucket = buckets.get(key)
+/**
+ * Prepares one tile bucket for progressive per-frame extrusion by filtering sub-pixel
+ * mid-zoom footprints, grounding floating parts, and resolving unified assembly colors.
+ */
+export function prepareBuildingTileExtrusion(
+	bucket: TileStageBucket,
+	y: number,
+	tz: number
+): BuildingTileExtrusionJob | null {
+	if (!bucket.pending.length) return null
 
-		if (!bucket || !bucket.pending.length) continue
+	const unitMeters = tileUnitMeters(y, tz, BUILDING_TILE_EXTENT)
+	const midZoomSimplified = tz < PRISM_MIN_TILE_ZOOM
+	const minUnits = midZoomSimplified && unitMeters > 0 ? MID_ZOOM_MIN_FOOTPRINT_METERS / unitMeters : 0
 
-		groundUnsupportedBuildingParts(bucket.pending)
+	const pending = midZoomSimplified
+		? bucket.pending.filter((item) => item.maxX - item.minX >= minUnits || item.maxY - item.minY >= minUnits)
+		: bucket.pending
 
-		const unitMeters = tileUnitMeters(y, tz, BUILDING_TILE_EXTENT)
-		const candidates = bucket.pending.map((item) => item.candidate)
-		const groupIDs = groupBuildingAssemblies(candidates, unitMeters)
-		const resolvedColors = resolveBlockBuildingColors(candidates, unitMeters)
+	if (!pending.length) return null
 
-		const staged: StagedTileMesh = {
+	groundUnsupportedBuildingParts(pending)
+
+	const candidates = pending.map((item) => item.candidate)
+	const { groupIDs, colors: resolvedColors } = resolveTileBuildingColorsAndGroups(candidates, unitMeters)
+
+	let simplifyUnits = 0
+
+	if (unitMeters > 0) {
+		if (tz <= LOW_ZOOM_SIMPLIFY_MAX_ZOOM) {
+			simplifyUnits = LOW_ZOOM_SIMPLIFY_METERS / unitMeters
+		} else if (tz === MID_ZOOM_SIMPLIFY_ZOOM) {
+			simplifyUnits = Z14_SIMPLIFY_METERS / unitMeters
+		}
+	}
+
+	return {
+		pending,
+		groupIDs,
+		resolvedColors,
+		midZoomSimplified,
+		simplifyUnits,
+		staged: {
 			vertices: [],
 			indices: [],
 			prisms: [],
 			buildingCount: 0,
-		}
+		},
+		cursor: 0,
+	}
+}
 
-		for (let i = 0; i < bucket.pending.length; i++) {
-			const item = bucket.pending[i]!
+/**
+ * Advances a tile extrusion job until every pending building is extruded or `deadlineMs` elapses.
+ *
+ * Returns true when the job finished extruding all buildings in the tile.
+ */
+export function stepBuildingTileExtrusion(job: BuildingTileExtrusionJob, deadlineMs: number): boolean {
+	const { pending, groupIDs, resolvedColors, midZoomSimplified, simplifyUnits, staged } = job
+	const total = pending.length
+
+	while (job.cursor < total) {
+		const batchEnd = Math.min(total, job.cursor + EXTRUDE_BATCH_SIZE)
+
+		for (let i = job.cursor; i < batchEnd; i++) {
+			const item = pending[i]!
 			const colors = resolvedColors[i]!
 			const groupID = groupIDs[i] ?? 0
 
 			staged.buildingCount++
-			staged.prisms.push({ ...item.prism, baseM: item.baseM, groupID })
+
+			if (!midZoomSimplified && item.prism.ring.length) {
+				staged.prisms.push({ ...item.prism, baseM: item.baseM, groupID })
+			}
 
 			appendExtrudedPolygon(staged, {
 				rings: item.rings,
@@ -399,14 +531,18 @@ export function buildMissingBuildingTileMeshes(
 				wallRGB: colors.wall,
 				roofRGB: colors.roof,
 				groupID,
+				simplifyUnits,
+				skipHoles: midZoomSimplified,
 				...(item.clipBounds ? { clipBounds: item.clipBounds } : {}),
 			})
 		}
 
-		if (staged.indices.length) {
-			meshes.set(key, staged)
+		job.cursor = batchEnd
+
+		if (job.cursor < total && performance.now() >= deadlineMs) {
+			return false
 		}
 	}
 
-	return meshes
+	return true
 }
