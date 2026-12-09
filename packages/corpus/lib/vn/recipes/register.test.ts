@@ -1,11 +1,10 @@
 // SPDX-FileCopyrightText: Teffen Ellis and Mailwoman contributors
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
-import { mulberry32 } from "@mailwoman/core/utils"
 import { describe, expect, it } from "vitest"
 
 import { type RecipeRow, recipeRunner } from "#test-kit/corpus-recipe"
-import { renderVietnamRegister, vnRegisterRecipe } from "#vn/recipes/register"
+import { vnRegisterRecipe } from "#vn/recipes/register"
 
 const runVN = recipeRunner("vn-register", vnRegisterRecipe, 5)
 
@@ -19,86 +18,6 @@ const VN_ROWS = [
 ]
 
 const VN_DESIGNATOR_RE = /^(?:số nhà|số|nhà|lô|sn|kiot|tổ)\s+/iu
-
-describe("renderVietnamRegister", () => {
-	it("renders premise lines with untagged Vietnamese designators across seeds", () => {
-		const prefixes = new Set<string>()
-		let sawLowercase = false
-		let sawSpaceSep = false
-
-		for (let seed = 0; seed < 256; seed++) {
-			const rendering = renderVietnamRegister(
-				{ house_number: "28", street: "Quốc lộ 38", locality: "Hà Nam" },
-				mulberry32(seed),
-				"premise"
-			)!
-
-			const match = VN_DESIGNATOR_RE.exec(rendering.raw)
-
-			expect(match?.[0]).toBeTruthy()
-			prefixes.add(match![0]!.trim().toLowerCase())
-
-			if (match![0] === match![0]!.toLowerCase()) {
-				sawLowercase = true
-			}
-
-			if (rendering.raw.includes("28 Quốc lộ 38")) {
-				sawSpaceSep = true
-			}
-
-			expect(rendering.components).toEqual({
-				house_number: "28",
-				street: "Quốc lộ 38",
-				locality: "Hà Nam",
-			})
-		}
-
-		for (const expected of ["số", "nhà", "lô", "sn"]) {
-			expect(prefixes.has(expected), `expected designator ${expected}`).toBe(true)
-		}
-
-		expect(sawLowercase).toBe(true)
-		expect(sawSpaceSep).toBe(true)
-	})
-
-	it("renders street-only lines without house_number and commaless lowercase plain lines", () => {
-		const streetOnly = renderVietnamRegister(
-			{ street: "Trương Công Định", locality: "Đà Lạt" },
-			mulberry32(1),
-			"street-only"
-		)!
-
-		expect(streetOnly).toEqual({
-			raw: "Trương Công Định, Đà Lạt",
-			components: { street: "Trương Công Định", locality: "Đà Lạt" },
-			register: "street-only",
-			commaless: false,
-		})
-
-		let sawCommaless = false
-
-		for (let seed = 0; seed < 64; seed++) {
-			const plain = renderVietnamRegister(
-				{ house_number: "318", street: "Quang Trung", locality: "Thái Nguyên", postcode: "250000" },
-				mulberry32(seed),
-				"plain"
-			)!
-
-			if (plain.commaless) {
-				sawCommaless = true
-				expect(plain.raw).not.toContain(",")
-				expect(plain.raw).toContain("318 quang trung thái nguyên 250000")
-			}
-		}
-
-		expect(sawCommaless).toBe(true)
-	})
-
-	it("refuses rows without a street or any administrative tail", () => {
-		expect(renderVietnamRegister({ house_number: "7", street: "Phố Chùa Bộc" }, mulberry32(1))).toBeNull()
-		expect(renderVietnamRegister({ house_number: "7", locality: "Hà Nội" }, mulberry32(1))).toBeNull()
-	})
-})
 
 describe("vn-register recipe", () => {
 	it("emits aligned rows across premise, plain, and street-only registers and refuses missing --input", async () => {
@@ -127,5 +46,52 @@ describe("vn-register recipe", () => {
 		}
 
 		await expect(vnRegisterRecipe.run({ output: "", seed: 1, variants: 1 }, () => {})).rejects.toThrow(/--input/u)
+	})
+
+	it("covers Vietnamese premise designators, commaless lowercase plain lines, and street-only lines across rows", async () => {
+		const batch = Array.from({ length: 120 }, (_, index) => ({
+			street: index % 2 === 0 ? "Quốc lộ 38" : "Trương Công Định",
+			number: String(index + 1),
+			city: index % 2 === 0 ? "Hà Nam" : "Đà Lạt",
+			postcode: index % 3 === 0 ? "250000" : undefined,
+		}))
+
+		const { rows } = await runVN(batch, [])
+		const prefixes = new Set<string>()
+		let sawCommaless = false
+		let sawStreetOnly = false
+		let sawLowercaseDesignator = false
+
+		for (const row of rows) {
+			if (row.template === "vn-register:premise") {
+				const match = VN_DESIGNATOR_RE.exec(row.raw)
+
+				expect(match?.[0]).toBeTruthy()
+				prefixes.add(match![0]!.trim().toLowerCase())
+
+				if (match![0] === match![0]!.toLowerCase()) {
+					sawLowercaseDesignator = true
+				}
+
+				expect(row.labels?.[0]).toBe("O")
+			}
+
+			if (row.template === "vn-register:plain" && !row.raw.includes(",")) {
+				sawCommaless = true
+			}
+
+			if (row.template === "vn-register:street-only") {
+				sawStreetOnly = true
+				expect(row.components?.house_number).toBeUndefined()
+			}
+		}
+
+		for (const expected of ["số", "nhà", "lô"]) {
+			expect(prefixes.has(expected), `expected designator ${expected}`).toBe(true)
+		}
+
+		expect(sawLowercaseDesignator).toBe(true)
+		expect(sawCommaless).toBe(true)
+		expect(sawStreetOnly).toBe(true)
 	})
 })

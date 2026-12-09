@@ -74,9 +74,9 @@ const VN_DESIGNATORS: readonly WeightedChoice<string>[] = [
 	{ value: "Tổ ", weight: 0.05 },
 ]
 
-export type VietnamRegister = "premise" | "plain" | "street-only"
+type VietnamRegister = "premise" | "plain" | "street-only"
 
-export interface VietnamRendering {
+interface VietnamRendering {
 	raw: string
 	components: Record<string, string>
 	register: VietnamRegister
@@ -107,7 +107,7 @@ function formatDesignator(random: () => number): string {
  * @returns Null when the row lacks a street or any administrative tail
  * (`locality`, `dependent_locality`, or `region`).
  */
-export function renderVietnamRegister(
+function renderVietnamRegister(
 	components: CanonicalRow["components"],
 	random: () => number,
 	register?: VietnamRegister

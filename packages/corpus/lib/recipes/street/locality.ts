@@ -62,7 +62,7 @@ const CONJUNCTION_TOKEN = /\b(?:and|&|et|und|y|e|og|och|en)\b/iu
 /**
  * Input tuple for {@link streetLocalityRecipe}.
  */
-export interface StreetLocalityTuple {
+interface StreetLocalityTuple {
 	street?: string | null
 	locality?: string | null
 	dependent_locality?: string | null
@@ -74,9 +74,9 @@ export interface StreetLocalityTuple {
 	sourceID?: string | null
 }
 
-export type StreetLocalityForm = "street-locality" | "street-bare"
+type StreetLocalityForm = "street-locality" | "street-bare"
 
-export interface StreetLocalityRendering {
+interface StreetLocalityRendering {
 	raw: string
 	components: CanonicalRow["components"]
 	form: StreetLocalityForm
@@ -85,7 +85,7 @@ export interface StreetLocalityRendering {
 /**
  * Reports whether `street` includes an explicit thoroughfare generic or numbered-street form.
  */
-export function hasExplicitStreetGeneric(street: string, country: string, lexicon?: StreetTypeLexicon | null): boolean {
+function hasExplicitStreetGeneric(street: string, country: string, lexicon?: StreetTypeLexicon | null): boolean {
 	const trimmed = street.trim()
 
 	if (!trimmed) return false
@@ -177,7 +177,7 @@ function formatAdminTail(
 /**
  * Render one street-only line (either `street, locality[, region]` or a bare street with a generic).
  */
-export function renderStreetLocalityRow(
+function renderStreetLocalityRow(
 	tuple: StreetLocalityTuple,
 	random: () => number,
 	lexicon?: StreetTypeLexicon | null,
