@@ -1191,4 +1191,118 @@ describe("Italian comune/provincia and unresolved-locality street recovery (#380
 		expect(singleWordCalls).toBe(0)
 		expect(singleWordRoots[0]!.tag).toBe("locality")
 	})
+
+	test("appends joined dependent_locality + locality scope and retries adjacent trailing dependent_locality or unit into street within outer scope", async () => {
+		// Case 1: compound `dependent_locality + locality` scope (`Bhara Kahu Islamabad`).
+		const rawCompound = "3 ST NO. 40G Bhara Kahu Islamabad"
+
+		const compoundTree = buildAddressTree(rawCompound, [
+			tok("3", 0, 1, "B-house_number"),
+			tok("ST", 2, 4, "B-street"),
+			tok("NO.", 5, 8, "I-street"),
+			tok("40G", 9, 12, "I-street"),
+			tok("Bhara", 13, 18, "B-dependent_locality"),
+			tok("Kahu", 19, 23, "I-dependent_locality"),
+			tok("Islamabad", 24, 33, "B-locality"),
+		])
+
+		const compoundQueries: Array<Parameters<AddressPointLookup["find"]>[0]> = []
+
+		await applyAddressPoint(compoundTree.roots, {
+			find: (query) => {
+				compoundQueries.push(query)
+
+				return query.localities?.includes("Bhara Kahu Islamabad")
+					? { lat: 33.7465, lon: 73.1866, source: "osm:pk", release: "r", localityNorm: null, postcode: null }
+					: null
+			},
+		})
+
+		expect(compoundQueries[0]?.localities).toEqual(["Bhara Kahu", "Islamabad", "Bhara Kahu Islamabad"])
+		expect(streetOf(compoundTree.roots).metadata?.["resolution_tier"]).toBe("address_point")
+
+		// Case 2: adjacent trailing `dependent_locality` absorbed into street strictly inside outer scope (`bbox: null`).
+		const rawTail = "207 Street 5 Sector U Phase 2, Lahore"
+
+		const tailTree = buildAddressTree(rawTail, [
+			tok("207", 0, 3, "B-house_number"),
+			tok("Street", 4, 10, "B-street"),
+			tok("5", 11, 12, "I-street"),
+			tok("Sector", 13, 19, "B-dependent_locality"),
+			tok("U", 20, 21, "I-dependent_locality"),
+			tok("Phase", 22, 27, "I-dependent_locality"),
+			tok("2", 28, 29, "I-dependent_locality"),
+			tok("Lahore", 31, 37, "B-locality"),
+		])
+
+		const [lahore] = collectNodes(tailTree.roots, (n) => n.tag === "locality")
+
+		lahore!.placeID = "wof:421204525"
+		lahore!.lat = 31.5297
+		lahore!.lon = 74.3473
+
+		const tailQueries: Array<Parameters<AddressPointLookup["find"]>[0]> = []
+
+		await applyAddressPoint(tailTree.roots, {
+			find: (query) => {
+				tailQueries.push(query)
+
+				if (query.street === "Street 5 Sector U Phase 2" && query.number === "207" && query.bbox === null) {
+					return { lat: 31.464, lon: 74.415, source: "osm:pk", release: "r", localityNorm: null, postcode: null }
+				}
+
+				return null
+			},
+		})
+
+		expect(tailQueries).toHaveLength(2)
+
+		expect(tailQueries[1]).toMatchObject({
+			street: "Street 5 Sector U Phase 2",
+			number: "207",
+			locality: "Lahore",
+			localities: ["Lahore"],
+			placeIDs: [421_204_525],
+			bbox: null,
+		})
+
+		expect(streetOf(tailTree.roots).metadata?.["resolution_tier"]).toBe("address_point")
+
+		// Case 3: adjacent trailing `unit` absorbed into street when postcode/locality scope remains.
+		const rawUnit = "126v St 3 Sec V Ph 2, Lahore 54792"
+
+		const unitTree = buildAddressTree(rawUnit, [
+			tok("126v", 0, 4, "B-house_number"),
+			tok("St", 5, 7, "B-street"),
+			tok("3", 8, 9, "I-street"),
+			tok("Sec", 10, 13, "I-street"),
+			tok("V", 14, 15, "I-street"),
+			tok("Ph", 16, 18, "B-unit"),
+			tok("2", 19, 20, "I-unit"),
+			tok("Lahore", 22, 28, "B-locality"),
+			tok("54792", 29, 34, "B-postcode"),
+		])
+
+		const unitQueries: Array<Parameters<AddressPointLookup["find"]>[0]> = []
+
+		await applyAddressPoint(unitTree.roots, {
+			find: (query) => {
+				unitQueries.push(query)
+
+				if (
+					query.street === "St 3 Sec V Ph 2" &&
+					query.postcode === "54792" &&
+					query.unit == null &&
+					query.bbox === null
+				) {
+					return { lat: 31.47, lon: 74.41, source: "osm:pk", release: "r", localityNorm: null, postcode: "54792" }
+				}
+
+				return null
+			},
+		})
+
+		expect(unitQueries).toHaveLength(2)
+		expect(streetOf(unitTree.roots).metadata?.["resolution_tier"]).toBe("address_point")
+	})
 })

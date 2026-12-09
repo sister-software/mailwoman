@@ -30,6 +30,7 @@ import {
 import {
 	collectStreetCentroidLocalities,
 	primaryLocalityForAddressPoint,
+	probeAdjacentStreetTail,
 	recoverAddressPointFromUnresolvedLocality,
 	recoverStreetCentroidFromUnresolvedLocality,
 } from "#street/locality-recovery"
@@ -222,6 +223,30 @@ export async function applyAddressPoint(
 			houseNumber = pair.houseNumber
 
 			break
+		}
+	}
+
+	if (!hit && !isBlockAddress) {
+		for (const pair of lookupPairs) {
+			hit = await probeAdjacentStreetTail(roots, lookup, pair, {
+				directionalUnit,
+				unit,
+				postcode,
+				locality,
+				localities,
+				placeIDs,
+				near,
+				region: effectiveRegion,
+				subregion,
+			})
+
+			if (hit) {
+				matchedPair = pair.streetPair
+				street = pair.target
+				houseNumber = pair.houseNumber
+
+				break
+			}
 		}
 	}
 

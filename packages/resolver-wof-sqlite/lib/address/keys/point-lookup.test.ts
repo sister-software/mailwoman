@@ -449,4 +449,158 @@ describe("openAddressLayerLookup", () => {
 
 		expect(kept?.lat).toBeCloseTo(52.61, 4)
 	})
+
+	it("recovers unscoped region rows just outside a tight extent or inside 15 km for an unindexed locality, and refuses indexed or ambiguous fallbacks", async () => {
+		await using dir = await temporaryDirectory("address-point-unscoped-near-extent-")
+
+		const pkStreet = (raw: string) => normalizeStreetForKeyLocale(raw, streetLocaleForCountry("PK"))
+
+		const pkRow = (
+			id: string,
+			streetRaw: string,
+			number: string,
+			lat: number,
+			lon: number,
+			opts: { locality?: string | null; postcode?: string | null; placeIDs?: number[] } = {}
+		): AddressRecord => {
+			const streetKey = pkStreet(streetRaw)
+
+			return {
+				source: "openstreetmap:pk",
+				sourceRecordID: id,
+				country: "PK",
+				subdivision: null,
+				number,
+				unit: null,
+				streetRaw,
+				streetKey,
+				routeKey: canonicalizeRouteKey(streetKey),
+				postcode: opts.postcode ?? null,
+				names: opts.locality
+					? [
+							{
+								level: "locality",
+								form: AddressNameForm.Written,
+								value: opts.locality,
+								key: normalizeLocalityForKey(opts.locality),
+							},
+						]
+					: [],
+				...(opts.placeIDs ? { placeIDs: opts.placeIDs } : {}),
+				adminCode: null,
+				lat,
+				lon,
+				placement: "rooftop",
+				authority: null,
+			}
+		}
+
+		await buildAddressLayer({
+			records: stream([
+				// Unscoped point 300 m outside Muzaffarabad's tight WOF extent (2 km edge buffer).
+				pkRow("muz-1", "Awan Street", "02", 34.3858, 73.4574),
+				pkRow("muz-other", "Other Road", "1", 34.374, 73.468, { placeIDs: [421_187_637] }),
+				// Unscoped point 12 km from Sharqpur (indexed under tehsil 8906102908785, zero rows under 421172371).
+				pkRow("shq-1", "Street 2", "122", 31.3823, 74.1891, { placeIDs: [8_906_102_908_785] }),
+				// Scoped Lahore row 29 km away must be excluded as scoped.
+				pkRow("lhr-1", "Street 2", "122", 31.4614, 74.4087, { locality: "Lahore" }),
+				// Two distant unscoped rows within 15 km (> 2 km apart) must abstain as ambiguous.
+				pkRow("amb-1", "Ambiguous St", "5", 31.41, 74.13),
+				pkRow("amb-2", "Ambiguous St", "5", 31.37, 74.19),
+				// Unscoped row 10 km outside an already-indexed town must be refused.
+				pkRow("idx-local", "Indexed Rd", "1", 31.5, 74.3, { locality: "IndexedTown", placeIDs: [999] }),
+				pkRow("idx-far", "Outside Rd", "9", 31.42, 74.3),
+			]),
+			sources: new Map([["openstreetmap:pk", { license: "ODbL-1.0", authority: null }]]),
+			manifest: {
+				name: "addresses-pk",
+				version: "2026-10-26",
+				tier: LayerTier.BuildLocal,
+				license: "ODbL-1.0",
+				attribution: null,
+				source: "fixture",
+				sourceVintage: "2026-10-26",
+				buildCmd: "vitest",
+				buildSHA: "0000000",
+				freshnessPolicy: LayerFreshnessPolicy.Sealed,
+				createdAt: "2026-10-26T00:00:00Z",
+			},
+			lookupPath: dir.path("lookup.db"),
+			detailPath: dir.path("detail.db"),
+		})
+
+		using lookup = openAddressLayerLookup(dir.path("lookup.db"), "PK")
+
+		const muzExtent = { minLat: 34.366, maxLat: 34.3845, minLon: 73.4605, maxLon: 73.4765 }
+
+		// Edge buffer recovers an unscoped point 300 m outside the locality box even when the place has other rows.
+		expect(
+			await lookup.find({
+				street: "Awan Street",
+				number: "02",
+				locality: "Muzaffarabad",
+				placeIDs: [421_187_637],
+				near: { lat: 34.3745, lon: 73.4684 },
+				bbox: muzExtent,
+				extent: muzExtent,
+			})
+		).toMatchObject({ lat: 34.3858, lon: 73.4574 })
+
+		const shqExtent = { minLat: 31.4547, maxLat: 31.4758, minLon: 74.0877, maxLon: 74.1108 }
+
+		// Unindexed-locality fallback recovers a compact unscoped cluster within 15 km.
+		expect(
+			await lookup.find({
+				street: "Street 2",
+				number: "122",
+				locality: "Sharqpur",
+				placeIDs: [421_172_371],
+				near: { lat: 31.4647, lon: 74.1021 },
+				bbox: shqExtent,
+				extent: shqExtent,
+			})
+		).toMatchObject({ lat: 31.3823, lon: 74.1891 })
+
+		// Ambiguous unscoped hits > 2 km apart within 15 km are refused.
+		expect(
+			await lookup.find({
+				street: "Ambiguous St",
+				number: "5",
+				locality: "Sharqpur",
+				placeIDs: [421_172_371],
+				near: { lat: 31.4647, lon: 74.1021 },
+				bbox: shqExtent,
+				extent: shqExtent,
+			})
+		).toBeNull()
+
+		// A stated postcode disables the outside-extent fallback.
+		expect(
+			await lookup.find({
+				street: "Street 2",
+				number: "122",
+				postcode: "39350",
+				locality: "Sharqpur",
+				placeIDs: [421_172_371],
+				near: { lat: 31.4647, lon: 74.1021 },
+				bbox: shqExtent,
+				extent: shqExtent,
+			})
+		).toBeNull()
+
+		// An already-indexed locality never reaches 10 km outside its extent.
+		const idxExtent = { minLat: 31.49, maxLat: 31.51, minLon: 74.29, maxLon: 74.31 }
+
+		expect(
+			await lookup.find({
+				street: "Outside Rd",
+				number: "9",
+				locality: "IndexedTown",
+				placeIDs: [999],
+				near: { lat: 31.5, lon: 74.3 },
+				bbox: idxExtent,
+				extent: idxExtent,
+			})
+		).toBeNull()
+	})
 })
