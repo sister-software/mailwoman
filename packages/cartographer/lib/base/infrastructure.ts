@@ -4,7 +4,7 @@
 import type { ExpressionSpecification, LayerSpecification } from "@maplibre/maplibre-gl-style-spec"
 
 import { carriagewayMetersExpression, metersToPixelsCurve } from "#base/road-width"
-import { GuideMapPalette, MailwomanBaseTileSetID } from "#base/theme"
+import { GuideMapPalette, MailwomanBaseTileSetID, MailwomanStreetsTileSetID } from "#base/theme"
 import { LayerID } from "#styles/layers"
 
 /**
@@ -43,7 +43,7 @@ const isPoint: ExpressionSpecification = ["==", ["geometry-type"], "Point"]
 const isArea: ExpressionSpecification = ["==", ["geometry-type"], "Polygon"]
 
 const base = {
-	source: MailwomanBaseTileSetID,
+	source: MailwomanStreetsTileSetID,
 	"source-layer": "infrastructure",
 } as const
 
@@ -98,7 +98,7 @@ const bikeTrackColor: ExpressionSpecification = [
 ]
 
 const BIKE_TRACK_LAYERS: LayerSpecification[] = BIKE_CARRIAGEWAY_BUCKETS.map((bucket) => ({
-	source: MailwomanBaseTileSetID,
+	source: MailwomanStreetsTileSetID,
 	"source-layer": "roads",
 	id: InfrastructureLayerID(`bike-lanes${bucket.suffix}`),
 	type: "line",
@@ -116,7 +116,7 @@ const BIKE_TRACK_LAYERS: LayerSpecification[] = BIKE_CARRIAGEWAY_BUCKETS.map((bu
 }))
 
 const BIKE_TRACK_BUFFER_LAYERS: LayerSpecification[] = BIKE_CARRIAGEWAY_BUCKETS.map((bucket) => ({
-	source: MailwomanBaseTileSetID,
+	source: MailwomanStreetsTileSetID,
 	"source-layer": "roads",
 	id: InfrastructureLayerID(`bike-lanes-buffer${bucket.suffix}`),
 	type: "line",
@@ -132,7 +132,7 @@ const BIKE_TRACK_BUFFER_LAYERS: LayerSpecification[] = BIKE_CARRIAGEWAY_BUCKETS.
 }))
 
 const BIKE_PAINTED_LANE_LAYERS: LayerSpecification[] = BIKE_CARRIAGEWAY_BUCKETS.map((bucket) => ({
-	source: MailwomanBaseTileSetID,
+	source: MailwomanStreetsTileSetID,
 	"source-layer": "roads",
 	id: InfrastructureLayerID(`bike-lanes-painted${bucket.suffix}`),
 	type: "line",
@@ -217,7 +217,7 @@ export const InfrastructureLayers: LayerSpecification[] = [
 	},
 	{
 		// Dedicated separated greenways and cycleway paths (e.g. Hudson River Greenway), centered on their own geometry.
-		source: MailwomanBaseTileSetID,
+		source: MailwomanStreetsTileSetID,
 		"source-layer": "roads",
 		id: InfrastructureLayerID("bike-greenways"),
 		type: "line",
@@ -252,7 +252,7 @@ export const InfrastructureLayers: LayerSpecification[] = [
 	...BIKE_PAINTED_LANE_LAYERS,
 	{
 		// Dashed white centerline for multi-lane paved streets as roads shift to asphalt.
-		source: MailwomanBaseTileSetID,
+		source: MailwomanStreetsTileSetID,
 		"source-layer": "roads",
 		id: InfrastructureLayerID("lane-dividers-center"),
 		type: "line",
@@ -272,7 +272,7 @@ export const InfrastructureLayers: LayerSpecification[] = [
 	},
 	{
 		// Outer dashed white lane divider (+1 lane offset, 3.25 m) on roads with 3 or more lanes.
-		source: MailwomanBaseTileSetID,
+		source: MailwomanStreetsTileSetID,
 		"source-layer": "roads",
 		id: InfrastructureLayerID("lane-dividers-right"),
 		type: "line",
@@ -293,7 +293,7 @@ export const InfrastructureLayers: LayerSpecification[] = [
 	},
 	{
 		// Outer dashed white lane divider (-1 lane offset, -3.25 m) on roads with 3 or more lanes.
-		source: MailwomanBaseTileSetID,
+		source: MailwomanStreetsTileSetID,
 		"source-layer": "roads",
 		id: InfrastructureLayerID("lane-dividers-left"),
 		type: "line",
@@ -314,7 +314,7 @@ export const InfrastructureLayers: LayerSpecification[] = [
 	},
 	{
 		// Zebra crossings: the crossing ways of the road network, striped across their direction above bike lanes.
-		source: MailwomanBaseTileSetID,
+		source: MailwomanStreetsTileSetID,
 		"source-layer": "roads",
 		id: InfrastructureLayerID("crosswalks"),
 		type: "line",

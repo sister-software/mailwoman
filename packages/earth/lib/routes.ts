@@ -111,7 +111,7 @@ const TILESET_NAME = /^[a-z0-9][a-z0-9._-]*$/u
  * A URL to an archive is refused.
  */
 export function pageTilesetParam(
-	parameter: "basemap" | "buildings" | "buildings3d" | "districts" | "nature"
+	parameter: "basemap" | "streets" | "buildings" | "buildings3d" | "districts" | "nature"
 ): string | null {
 	const name = pageSearchParam(parameter)
 

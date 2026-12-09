@@ -9,7 +9,7 @@
  */
 
 import type { EarthConfig } from "#config"
-import { pageTilesetParam } from "#routes"
+import { pageSearchParam, pageTilesetParam } from "#routes"
 
 /**
  * The status a tile worker answers for a tile set it doesn't serve.
@@ -52,19 +52,40 @@ export interface BasemapSources {
 	 */
 	postcodes: OverlaySource | null
 	/**
-	 * The separate buildings tile set that `?buildings=` asks for, with its TileJSON layers.
+	 * The separate streets tile set (`roads`, `transit`, `places`, `pois`, `landuse`, `infrastructure`,
+	 * addresses) that `?streets=` or `config.splitTilesets.streetsTileJSONURL` asks for.
+	 */
+	streets: OverlaySource | null
+	/**
+	 * The separate buildings tile set that `?buildings=` or `config.splitTilesets.buildingsTileJSONURL`
+	 * asks for, with its TileJSON layers.
 	 *
 	 * When it also ships a `landuse` layer (for `commercial_area` ground tint), Earth wires both.
 	 */
 	buildings: OverlaySource | null
 	/**
-	 * The separate districts tile set that `?districts=` asks for, when the tile worker serves its TileJSON.
+	 * The separate districts tile set that `?districts=` or `config.splitTilesets.districtsTileJSONURL`
+	 * asks for, when the tile worker serves its TileJSON.
 	 */
 	districts: OverlaySource | null
 	/**
-	 * The separate nature tile set that `?nature=` asks for, when the tile worker serves its TileJSON.
+	 * The separate nature tile set that `?nature=` or `config.splitTilesets.natureTileJSONURL`
+	 * asks for, when the tile worker serves its TileJSON.
 	 */
 	nature: OverlaySource | null
+}
+
+/**
+ * The compact `MWB2` 3D buildings tileset name for the current page, or `null`
+ * when vector-tile extrusion handles 3D buildings.
+ *
+ * `?no-3d` disables 3D buildings, `?buildings3d=<name>` selects an explicit archive,
+ * and otherwise `config.splitTilesets?.buildings3dTileset` decides.
+ */
+export function activeBuildings3dTileset(config: EarthConfig): string | null {
+	if (pageSearchParam("no-3d") !== null) return null
+
+	return pageTilesetParam("buildings3d") ?? config.splitTilesets?.buildings3dTileset ?? null
 }
 
 function basemapTileJSONURL(config: EarthConfig): URL {
@@ -73,10 +94,35 @@ function basemapTileJSONURL(config: EarthConfig): URL {
 	return name ? new URL(`${name}.json`, config.tileWorkerURL) : config.basemapTileJSONURL
 }
 
-function optionalTilesetURL(config: EarthConfig, parameter: "buildings" | "districts" | "nature"): string | null {
+type SplitLayerParam = "streets" | "buildings" | "districts" | "nature"
+
+function configuredSplitURL(config: EarthConfig, parameter: SplitLayerParam): string | null {
+	const split = config.splitTilesets
+
+	if (!split) return null
+
+	switch (parameter) {
+		case "streets":
+			return split.streetsTileJSONURL?.href ?? null
+		case "buildings":
+			return split.buildingsTileJSONURL?.href ?? null
+		case "districts":
+			return split.districtsTileJSONURL?.href ?? null
+		case "nature":
+			return split.natureTileJSONURL?.href ?? null
+	}
+}
+
+function optionalTilesetURL(
+	config: EarthConfig,
+	parameter: SplitLayerParam,
+	useConfiguredDefaults: boolean
+): string | null {
 	const name = pageTilesetParam(parameter)
 
-	return name ? new URL(`${name}.json`, config.tileWorkerURL).href : null
+	if (name) return new URL(`${name}.json`, config.tileWorkerURL).href
+
+	return useConfiguredDefaults ? configuredSplitURL(config, parameter) : null
 }
 
 /**
@@ -126,28 +172,37 @@ async function readVectorLayers(
  * An overlay without a postcode tile set beside it, such as `wof.v1`, draws without postcodes.
  */
 export async function readBasemapSources(config: EarthConfig): Promise<BasemapSources> {
+	const customBasemapRequested = pageTilesetParam("basemap") !== null
 	const requested = basemapTileJSONURL(config).href
-	const buildingsURL = optionalTilesetURL(config, "buildings")
-	const districtsURL = optionalTilesetURL(config, "districts")
-	const natureURL = optionalTilesetURL(config, "nature")
 
 	const probeOptional = (url: string | null): Promise<ReadonlySet<string>> =>
 		url ? readVectorLayers(url, { absentIsExpected: true }) : Promise.resolve(new Set<string>())
 
-	const [requestedLayers, buildingsLayers, districtsLayers, natureLayers] = await Promise.all([
+	const probeSplit = async (useConfiguredDefaults: boolean) => {
+		const streetsURL = optionalTilesetURL(config, "streets", useConfiguredDefaults)
+		const buildingsURL = optionalTilesetURL(config, "buildings", useConfiguredDefaults)
+		const districtsURL = optionalTilesetURL(config, "districts", useConfiguredDefaults)
+		const natureURL = optionalTilesetURL(config, "nature", useConfiguredDefaults)
+
+		const [streetsLayers, buildingsLayers, districtsLayers, natureLayers] = await Promise.all([
+			probeOptional(streetsURL),
+			probeOptional(buildingsURL),
+			probeOptional(districtsURL),
+			probeOptional(natureURL),
+		])
+
+		return {
+			streets: streetsURL && streetsLayers.size ? { url: streetsURL, layers: streetsLayers } : null,
+			buildings: buildingsURL && buildingsLayers.size ? { url: buildingsURL, layers: buildingsLayers } : null,
+			districts: districtsURL && districtsLayers.size ? { url: districtsURL, layers: districtsLayers } : null,
+			nature: natureURL && natureLayers.size ? { url: natureURL, layers: natureLayers } : null,
+		}
+	}
+
+	const [requestedLayers, initialSplit] = await Promise.all([
 		readVectorLayers(requested),
-		probeOptional(buildingsURL),
-		probeOptional(districtsURL),
-		probeOptional(natureURL),
+		probeSplit(!customBasemapRequested),
 	])
-
-	const buildings: OverlaySource | null =
-		buildingsURL && buildingsLayers.size ? { url: buildingsURL, layers: buildingsLayers } : null
-
-	const districts: OverlaySource | null =
-		districtsURL && districtsLayers.size ? { url: districtsURL, layers: districtsLayers } : null
-
-	const nature: OverlaySource | null = natureURL && natureLayers.size ? { url: natureURL, layers: natureLayers } : null
 
 	if (!requestedLayers.size || requestedLayers.has(BASEMAP_SOURCE_LAYER)) {
 		return {
@@ -155,18 +210,19 @@ export async function readBasemapSources(config: EarthConfig): Promise<BasemapSo
 			baseLayers: requestedLayers,
 			overlay: null,
 			postcodes: null,
-			buildings,
-			districts,
-			nature,
+			...initialSplit,
 		}
 	}
 
 	const baseURL = config.basemapTileJSONURL.href
 	const postcodesURL = postcodeTileJSONURL(requested)
 
-	const [baseLayers, postcodeLayers] = await Promise.all([
+	// When `?basemap=` selects a non-basemap overlay (such as `wof.v2`), Earth falls back to
+	// `config.basemapTileJSONURL` underneath it and honors configured split defaults too.
+	const [baseLayers, postcodeLayers, overlaySplit] = await Promise.all([
 		readVectorLayers(baseURL),
 		readVectorLayers(postcodesURL, { absentIsExpected: true }),
+		customBasemapRequested && config.splitTilesets ? probeSplit(true) : Promise.resolve(initialSplit),
 	])
 
 	return {
@@ -174,8 +230,6 @@ export async function readBasemapSources(config: EarthConfig): Promise<BasemapSo
 		baseLayers,
 		overlay: { url: requested, layers: requestedLayers },
 		postcodes: postcodeLayers.size ? { url: postcodesURL, layers: postcodeLayers } : null,
-		buildings,
-		districts,
-		nature,
+		...overlaySplit,
 	}
 }

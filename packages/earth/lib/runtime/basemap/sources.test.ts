@@ -5,7 +5,7 @@ import { stringifyJSON } from "@mailwoman/core/values/json"
 import { afterEach, describe, expect, test, vi } from "vitest"
 
 import type { EarthConfig } from "#config"
-import { readBasemapSources } from "#runtime/basemap/sources"
+import { activeBuildings3dTileset, readBasemapSources } from "#runtime/basemap/sources"
 
 const TEST_CONFIG = {
 	tileWorkerURL: new URL("https://tiles.mailwoman.post/"),
@@ -105,5 +105,137 @@ describe("readBasemapSources", () => {
 			url: "https://tiles.mailwoman.post/tokyo-districts.json",
 			layers: new Set(["districts"]),
 		})
+	})
+
+	test("probes ?streets= TileJSON alongside the basemap", async () => {
+		vi.stubGlobal("location", { search: "?streets=streets-2026-12" })
+
+		vi.stubGlobal(
+			"fetch",
+			vi.fn((url: string) => {
+				if (url === "https://tiles.mailwoman.post/planet.v4.json") {
+					return Promise.resolve(
+						new Response(stringifyJSON({ vector_layers: [{ id: "earth" }, { id: "water" }] }), { status: 200 })
+					)
+				}
+
+				if (url === "https://tiles.mailwoman.post/streets-2026-12.json") {
+					return Promise.resolve(
+						new Response(
+							stringifyJSON({ vector_layers: [{ id: "roads" }, { id: "pois" }, { id: "infrastructure" }] }),
+							{
+								status: 200,
+							}
+						)
+					)
+				}
+
+				return Promise.resolve(new Response("not found", { status: 404 }))
+			})
+		)
+
+		const sources = await readBasemapSources(TEST_CONFIG)
+
+		expect(sources.streets).toEqual({
+			url: "https://tiles.mailwoman.post/streets-2026-12.json",
+			layers: new Set(["roads", "pois", "infrastructure"]),
+		})
+	})
+
+	test("uses configured splitTilesets defaults and lets query params override individual archives", async () => {
+		const splitConfig = {
+			...TEST_CONFIG,
+			basemapTileJSONURL: new URL("https://tiles.mailwoman.post/geography-2026-12.json"),
+			splitTilesets: {
+				streetsTileJSONURL: new URL("https://tiles.mailwoman.post/streets-2026-12.json"),
+				buildingsTileJSONURL: new URL("https://tiles.mailwoman.post/buildings-2026-12.json"),
+				natureTileJSONURL: new URL("https://tiles.mailwoman.post/nature-2026-12.json"),
+				buildings3dTileset: "buildings3d-2026-12",
+			},
+		} as EarthConfig
+
+		vi.stubGlobal("location", { search: "?buildings=manhattan-buildings" })
+
+		vi.stubGlobal(
+			"fetch",
+			vi.fn((url: string) => {
+				if (url === "https://tiles.mailwoman.post/geography-2026-12.json") {
+					return Promise.resolve(new Response(stringifyJSON({ vector_layers: [{ id: "earth" }] }), { status: 200 }))
+				}
+
+				if (url === "https://tiles.mailwoman.post/streets-2026-12.json") {
+					return Promise.resolve(new Response(stringifyJSON({ vector_layers: [{ id: "roads" }] }), { status: 200 }))
+				}
+
+				if (url === "https://tiles.mailwoman.post/manhattan-buildings.json") {
+					return Promise.resolve(new Response(stringifyJSON({ vector_layers: [{ id: "buildings" }] }), { status: 200 }))
+				}
+
+				return Promise.resolve(new Response("not found", { status: 404 }))
+			})
+		)
+
+		const sources = await readBasemapSources(splitConfig)
+
+		expect(sources.baseURL).toBe("https://tiles.mailwoman.post/geography-2026-12.json")
+
+		expect(sources.streets).toEqual({
+			url: "https://tiles.mailwoman.post/streets-2026-12.json",
+			layers: new Set(["roads"]),
+		})
+
+		expect(sources.buildings).toEqual({
+			url: "https://tiles.mailwoman.post/manhattan-buildings.json",
+			layers: new Set(["buildings"]),
+		})
+
+		// An absent optional archive falls back without failing the style load.
+		expect(sources.nature).toBeNull()
+	})
+
+	test("suppresses configured splitTilesets defaults when ?basemap= selects a custom basemap", async () => {
+		const splitConfig = {
+			...TEST_CONFIG,
+			splitTilesets: {
+				streetsTileJSONURL: new URL("https://tiles.mailwoman.post/streets-2026-12.json"),
+			},
+		} as EarthConfig
+
+		vi.stubGlobal("location", { search: "?basemap=tokyo-2026-12" })
+
+		vi.stubGlobal(
+			"fetch",
+			vi.fn((url: string) => {
+				if (url === "https://tiles.mailwoman.post/tokyo-2026-12.json") {
+					return Promise.resolve(
+						new Response(stringifyJSON({ vector_layers: [{ id: "earth" }, { id: "roads" }] }), { status: 200 })
+					)
+				}
+
+				return Promise.resolve(new Response("not found", { status: 404 }))
+			})
+		)
+
+		const sources = await readBasemapSources(splitConfig)
+
+		expect(sources.baseURL).toBe("https://tiles.mailwoman.post/tokyo-2026-12.json")
+		expect(sources.streets).toBeNull()
+	})
+
+	test("activeBuildings3dTileset honors ?no-3d, ?buildings3d=, and configured defaults", () => {
+		const splitConfig = {
+			...TEST_CONFIG,
+			splitTilesets: { buildings3dTileset: "buildings3d-2026-12" },
+		} as EarthConfig
+
+		vi.stubGlobal("location", { search: "" })
+		expect(activeBuildings3dTileset(TEST_CONFIG)).toBeNull()
+		expect(activeBuildings3dTileset(splitConfig)).toBe("buildings3d-2026-12")
+
+		vi.stubGlobal("location", { search: "?buildings3d=nyc-mwb2" })
+		expect(activeBuildings3dTileset(splitConfig)).toBe("nyc-mwb2")
+
+		vi.stubGlobal("location", { search: "?buildings3d=nyc-mwb2&no-3d" })
+		expect(activeBuildings3dTileset(splitConfig)).toBeNull()
 	})
 })

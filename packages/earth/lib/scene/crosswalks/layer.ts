@@ -9,7 +9,7 @@
  *   source active, so stripe counts stay invariant across every fractional zoom level.
  */
 
-import { MailwomanBaseTileSetID } from "@mailwoman/cartographer/base/theme"
+import { MailwomanBaseTileSetID, MailwomanStreetsTileSetID } from "@mailwoman/cartographer/base/theme"
 import type {
 	CustomLayerInterface,
 	CustomRenderMethodInput,
@@ -374,8 +374,16 @@ export class CrosswalksLayer implements CustomLayerInterface {
 		return tiles
 	}
 
+	#roadsSource(map: MapLibreMap): string | null {
+		if (map.getSource(MailwomanStreetsTileSetID)) return MailwomanStreetsTileSetID
+
+		if (map.getSource(MailwomanBaseTileSetID)) return MailwomanBaseTileSetID
+
+		return null
+	}
+
 	#onSourceData = (event: MapSourceDataEvent): void => {
-		if (event.sourceId !== MailwomanBaseTileSetID) return
+		if (event.sourceId !== MailwomanStreetsTileSetID && event.sourceId !== MailwomanBaseTileSetID) return
 
 		if (event.isSourceLoaded) {
 			this.#sourceRevision++
@@ -424,11 +432,9 @@ export class CrosswalksLayer implements CustomLayerInterface {
 			// Continue when layer layout lookup is unavailable during teardown.
 		}
 
-		if (
-			map.getZoom() < CROSSWALK_MIN_ZOOM ||
-			!map.getSource(MailwomanBaseTileSetID) ||
-			!map.isSourceLoaded(MailwomanBaseTileSetID)
-		) {
+		const roadsSource = this.#roadsSource(map)
+
+		if (map.getZoom() < CROSSWALK_MIN_ZOOM || !roadsSource || !map.isSourceLoaded(roadsSource)) {
 			return
 		}
 
@@ -448,7 +454,7 @@ export class CrosswalksLayer implements CustomLayerInterface {
 
 		const scale = 2 ** CROSSWALK_TILE_ZOOM
 
-		const features = map.querySourceFeatures(MailwomanBaseTileSetID, {
+		const features = map.querySourceFeatures(roadsSource, {
 			sourceLayer: "roads",
 			filter: ["==", ["get", "kind_detail"], "crossing"],
 		})

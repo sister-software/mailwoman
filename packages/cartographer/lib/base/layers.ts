@@ -16,6 +16,7 @@ import {
 	MailwomanBaseTileSetID,
 	MailwomanBuildingsTileSetID,
 	MailwomanCommercialTileSetID,
+	MailwomanStreetsTileSetID,
 } from "#base/theme"
 import { NatureLandcoverLayer, TreeLayers } from "#base/trees"
 import { MAP_FONT_MEDIUM, MAP_FONT_REGULAR } from "#styles/fonts"
@@ -870,10 +871,29 @@ const pavementLabelLayers = labelLayers.filter((layer) => PAVEMENT_LABEL_LAYER_I
 const overlayLabelLayers = labelLayers.filter((layer) => !PAVEMENT_LABEL_LAYER_IDS.has(layer.id))
 
 /**
- * The base map's layer stack, in draw order: land, hillshade, sub-national boundaries, ocean
- * and inland water over them, then roads, pavement markings, buildings, trees, and overlay labels.
+ * Source layers that move to the separate streets tileset when the basemap splits into
+ * geography (`earth`, `water`, `landcover`, `boundaries`) and streets archives.
+ *
+ * `address_label` also moves to the streets tileset because OSM address points build
+ * into the streets archive's `buildings` layer with footprints disabled.
  */
-export const BaseLayers: LayerSpecification[] = [
+const STREETS_SOURCE_LAYERS = new Set(["roads", "transit", "places", "pois", "landuse", "infrastructure"])
+
+function assignStreetsSource(layer: LayerSpecification): LayerSpecification {
+	if (!("source" in layer) || !("source-layer" in layer) || layer.source !== MailwomanBaseTileSetID) {
+		return layer
+	}
+
+	const sourceLayer = String(layer["source-layer"])
+
+	if (STREETS_SOURCE_LAYERS.has(sourceLayer) || layer.id === "address_label") {
+		return { ...layer, source: MailwomanStreetsTileSetID }
+	}
+
+	return layer
+}
+
+const rawBaseLayers: LayerSpecification[] = [
 	...nonLabelLayers.flatMap(withOceanLayers),
 	{
 		id: LayerID(MailwomanBaseTileSetID, "water-outline"),
@@ -895,3 +915,9 @@ export const BaseLayers: LayerSpecification[] = [
 	DistrictLabelLayer,
 	...overlayLabelLayers.flatMap(toGuideMapLabels),
 ]
+
+/**
+ * The base map's layer stack, in draw order: land, hillshade, sub-national boundaries, ocean
+ * and inland water over them, then roads, pavement markings, buildings, trees, and overlay labels.
+ */
+export const BaseLayers: LayerSpecification[] = rawBaseLayers.map(assignStreetsSource)

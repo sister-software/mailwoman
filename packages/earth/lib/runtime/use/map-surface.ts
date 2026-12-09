@@ -14,6 +14,7 @@ import {
 	MailwomanCommercialTileSetID,
 	MailwomanDistrictsTileSetID,
 	MailwomanNatureTileSetID,
+	MailwomanStreetsTileSetID,
 	StyleSpecificationComposer,
 } from "@mailwoman/cartographer/base"
 import { GuideMapLight, GuideMapSky } from "@mailwoman/cartographer/base/theme"
@@ -37,8 +38,13 @@ import type { MapCanvasStyle, OverlaySpec } from "@mailwoman/react/map"
 import { useCallback, useEffect, useMemo, useState } from "react"
 
 import type { EarthConfig } from "#config"
-import { pageSearchParam, pageTilesetParam } from "#routes"
-import { type BasemapSources, BUILD_ONLY_SOURCE_LAYERS, readBasemapSources } from "#runtime/basemap/sources"
+import { pageSearchParam } from "#routes"
+import {
+	activeBuildings3dTileset,
+	type BasemapSources,
+	BUILD_ONLY_SOURCE_LAYERS,
+	readBasemapSources,
+} from "#runtime/basemap/sources"
 import { EMPTY_UNDERSEA_ASSET } from "#runtime/undersea"
 
 /**
@@ -111,10 +117,14 @@ export function useEarthMapStyle(config: EarthConfig): MapCanvasStyle | null {
 	return useMemo<MapCanvasStyle | null>(() => {
 		if (sources === null) return null
 
-		const { baseURL, baseLayers, overlay, postcodes, buildings, districts, nature } = sources
+		const { baseURL, baseLayers, overlay, postcodes, streets, buildings, districts, nature } = sources
 		const commercialURL = buildings?.layers.has("landuse") ? buildings.url : null
 
 		const optionalSourceLayers = new Map<string, ReadonlySet<string>>()
+
+		if (streets) {
+			optionalSourceLayers.set(MailwomanStreetsTileSetID, streets.layers)
+		}
 
 		if (buildings) {
 			optionalSourceLayers.set(MailwomanBuildingsTileSetID, buildings.layers)
@@ -137,6 +147,7 @@ export function useEarthMapStyle(config: EarthConfig): MapCanvasStyle | null {
 				[MailwomanBaseTileSetID]: { type: "vector", url: baseURL },
 				...(overlay ? { [PAGE_OVERLAY_SOURCE_ID]: { type: "vector", url: overlay.url } as const } : {}),
 				...(postcodes ? { [PAGE_POSTCODES_SOURCE_ID]: { type: "vector", url: postcodes.url } as const } : {}),
+				...(streets ? { [MailwomanStreetsTileSetID]: { type: "vector", url: streets.url } as const } : {}),
 				...(buildings ? { [MailwomanBuildingsTileSetID]: { type: "vector", url: buildings.url } as const } : {}),
 				...(commercialURL ? { [MailwomanCommercialTileSetID]: { type: "vector", url: commercialURL } as const } : {}),
 				...(districts ? { [MailwomanDistrictsTileSetID]: { type: "vector", url: districts.url } as const } : {}),
@@ -149,7 +160,7 @@ export function useEarthMapStyle(config: EarthConfig): MapCanvasStyle | null {
 			sky: GuideMapSky,
 		}).toJSON()
 
-		const useVectorBuildings = pageSearchParam("no-3d") === null && pageTilesetParam("buildings3d") === null
+		const useVectorBuildings = pageSearchParam("no-3d") === null && activeBuildings3dTileset(config) === null
 
 		// Mute MapLibre's un-collapsed fill-extrusion layer from frame 0 when WebGL2 vector buildings
 		// handle 3D extrusion, preventing full-height buildings from flashing on initial flat load.
@@ -173,7 +184,7 @@ export function useEarthMapStyle(config: EarthConfig): MapCanvasStyle | null {
 				...(postcodes ? gazetteerPostcodeLayers(PAGE_POSTCODES_SOURCE_ID, postcodes.layers) : []),
 			]),
 		}
-	}, [sources])
+	}, [config, sources])
 }
 
 /**

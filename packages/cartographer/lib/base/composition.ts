@@ -20,6 +20,7 @@ import {
 	MailwomanCommercialTileSetID,
 	MailwomanDistrictsTileSetID,
 	MailwomanNatureTileSetID,
+	MailwomanStreetsTileSetID,
 } from "#base/theme"
 import { PROTOMAPS_GLYPHS_URL, PROTOMAPS_SPRITE_URL } from "#styles/assets"
 import {
@@ -141,13 +142,15 @@ export class StyleSpecificationComposer {
 	/**
 	 * The composed layers.
 	 *
-	 * Without a separate buildings, commercial, districts, or nature tileset among the sources,
-	 * those layers fall back to the basemap's own source layers.
+	 * Without a separate streets, buildings, commercial, districts, or nature tileset among
+	 * the sources, those layers fall back to the basemap's own source layers.
 	 */
 	public get layers(): LayerSpecificationListItem[] {
 		const layers = Array.from(this.layersList)
+		const hasStreets = MailwomanStreetsTileSetID in this.sources
 
 		const fallbackSources = [
+			MailwomanStreetsTileSetID,
 			MailwomanBuildingsTileSetID,
 			MailwomanCommercialTileSetID,
 			MailwomanDistrictsTileSetID,
@@ -162,7 +165,12 @@ export class StyleSpecificationComposer {
 			if (!("source" in layer)) return layer
 
 			if (fallbackSet.has(layer.source)) {
-				return { ...layer, source: MailwomanBaseTileSetID }
+				const fallbackSource =
+					layer.source === MailwomanCommercialTileSetID && hasStreets
+						? MailwomanStreetsTileSetID
+						: MailwomanBaseTileSetID
+
+				return { ...layer, source: fallbackSource }
 			}
 
 			return layer
