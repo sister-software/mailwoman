@@ -24,8 +24,9 @@
 //!   256-pixel tile as a fraction of the polygon's larger side, and `pgf` registers the fork's fonts so names in their
 //!   scripts get `pgf:` attributes.
 //! - `hrt building-tiles <theme=buildings directory> <output.pmtiles> [bounds=<west,south,east,north>]
-//!   [osm=<input.osm.pbf>]` writes the compact building tiles `hrt_profile::building_buffers` describes, one per z14
-//!   tile. With an OpenStreetMap file, buildings join its tags and walls are classified against its roads.
+//!   [osm=<input.osm.pbf>] [coarse=12,13|13|12|none]` writes the compact building tiles
+//!   `hrt_profile::building_buffers` describes across coarse mid-zoom tiers and full-detail z14 tiles. With an
+//!   OpenStreetMap file, buildings join its tags and walls are classified against its roads.
 //! - `hrt commercial-analyze <theme=buildings dir> <places.parquet> <out-dir> [bounds=<west,south,east,north>]`
 //!   links public-facing Overture venues to building footprints, clusters commercial corridors into
 //!   `<out-dir>/commercial-areas.parquet`, and writes enriched building footprints with graph-colored
@@ -129,7 +130,7 @@ fn usage() -> ExitCode {
 	);
 	eprintln!("       hrt commercial-analyze <theme=buildings dir> <places.parquet> <out-dir> [bounds=<w,s,e,n>]");
 	eprintln!(
-		"       hrt building-tiles <theme=buildings dir> <output.pmtiles> [bounds=<w,s,e,n>] [osm=<file.osm.pbf>]"
+		"       hrt building-tiles <theme=buildings dir> <output.pmtiles> [bounds=<w,s,e,n>] [osm=<file.osm.pbf>] [coarse=12,13|13|12|none]"
 	);
 	eprintln!("       hrt overlay <export dir> <output.pmtiles> [max-zoom=<zoom>] [bounds=<w,s,e,n>] [postcodes-only]");
 	eprintln!("       hrt pgf-probe <pgf-encoding.zip> <names.txt> <out.tsv>");
@@ -165,9 +166,10 @@ fn main() -> ExitCode {
 				}
 			}
 		}
-		Some("building-tiles") if (3..=5).contains(&args.len()) => {
+		Some("building-tiles") if (3..=6).contains(&args.len()) => {
 			let mut bounds = None;
 			let mut osm = None;
+			let mut coarse_tiers = hrt_profile::building_buffers::DEFAULT_COARSE_TIERS.to_vec();
 			for option in &args[3..] {
 				if let Some(text) = option.strip_prefix("bounds=") {
 					let Some(parsed) = parse_bounds(text) else {
@@ -177,8 +179,26 @@ fn main() -> ExitCode {
 					bounds = Some(parsed);
 				} else if let Some(path) = option.strip_prefix("osm=") {
 					osm = Some(PathBuf::from(path));
+				} else if let Some(spec) = option.strip_prefix("coarse=") {
+					coarse_tiers.clear();
+					if spec != "none" {
+						for token in spec.split(',') {
+							match token {
+								"12" => coarse_tiers.push(hrt_profile::building_buffers::CoarseTier::Z12),
+								"13" => coarse_tiers.push(hrt_profile::building_buffers::CoarseTier::Z13),
+								_ => {
+									eprintln!("coarse must be none, 12, 13, or 12,13, but was {option}");
+									return ExitCode::FAILURE;
+								}
+							}
+						}
+						coarse_tiers.sort_by_key(|tier| tier.zoom);
+						coarse_tiers.dedup_by_key(|tier| tier.zoom);
+					}
 				} else {
-					eprintln!("building-tiles takes bounds=<w,s,e,n> and osm=<file.osm.pbf>, but was given {option}");
+					eprintln!(
+						"building-tiles takes bounds=<w,s,e,n>, osm=<file.osm.pbf>, and coarse=12,13|13|12|none, but was given {option}"
+					);
 					return ExitCode::FAILURE;
 				}
 			}
@@ -190,12 +210,25 @@ fn main() -> ExitCode {
 				osm.as_deref(),
 				&PathBuf::from(&args[2]),
 				scratch.path(),
+				&coarse_tiers,
 			) {
 				Ok(report) => {
 					eprintln!(
-						"read {} rows; wrote {} building records into {} tiles, {} bytes",
-						report.rows, report.records, report.tiles, report.archive_bytes
+						"read {} rows; wrote {} z14 records ({} tiles) and {} coarse records ({} tiles), {} archive bytes",
+						report.rows,
+						report.records,
+						report.tiles,
+						report.coarse_records,
+						report.coarse_tiles,
+						report.archive_bytes
 					);
+					for stats in &report.by_zoom {
+						let avg_bytes = stats.body_bytes.checked_div(stats.tiles).unwrap_or(0);
+						eprintln!(
+							"  z{}: {} tiles, {} records, {} gzip bytes ({} B/tile avg)",
+							stats.zoom, stats.tiles, stats.records, stats.body_bytes, avg_bytes
+						);
+					}
 					eprintln!(
 						"OpenStreetMap: {} buildings, {} roads, {} rows joined",
 						report.osm_buildings, report.osm_roads, report.joined

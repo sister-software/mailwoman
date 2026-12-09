@@ -78,12 +78,16 @@ applying a zoom-graded label grid so dense neighborhoods do not collide.
 
 ### Compact building tiles
 
-`hrt building-tiles <theme=buildings dir> <out.pmtiles> [bounds=<west,south,east,north>] [osm=<file.osm.pbf>]` writes
+`hrt building-tiles <theme=buildings dir> <out.pmtiles> [bounds=<west,south,east,north>] [osm=<file.osm.pbf>] [coarse=12,13|13|12|none]` writes
 an archive for Earth's GPU building layer. With an OpenStreetMap file, each building joins the tags of the way or
 relation its Overture `sources` names, and each exterior wall is classified as a street, rear, party or open wall
-against the file's roads and the neighboring footprints, by rules adapted from Arnis (`hrt-profile/src/facade_plan.rs`). The page parameter `?buildings3d=<tileset>` turns that layer on. Each building is written once, into the z14 tile
-that holds the center of its bounding box, with coordinates relative to that tile in 8,192 units per side. Each record
-holds the building's id, heights, colors, floor count, roof shape, footprint rings and roof triangles.
+against the file's roads and the neighboring footprints, by rules adapted from Arnis (`hrt-profile/src/facade_plan.rs`).
+The page parameter `?buildings3d=<tileset>` turns that layer on. Each full-detail building is written once, into the z14
+tile that holds the center of its bounding box, with coordinates relative to that tile in 8,192 units per side. By
+default the archive also writes coarse z12 and z13 tiers (`coarse=12,13`) that filter sub-threshold footprints and minor
+`building_part` setbacks, simplify exterior rings (collapsing compact rectangular footprints to 4-vertex OBBs), omit
+courtyard holes, flatten roofs, and preserve offline-unified multi-part assembly colors and group ids. Each record holds
+the assembly id, heights, colors, floor count, roof shape, footprint rings and roof triangles.
 `hrt-profile/src/building_buffers.rs` documents the record layout. The archive has tile type `Unknown` and no archive
 compression. Each tile body is gzipped, so the tile worker serves it as `.bin` unchanged and the browser decompresses
 it.

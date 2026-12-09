@@ -1,8 +1,8 @@
 // SPDX-FileCopyrightText: Teffen Ellis and Mailwoman contributors
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
-//! `hrt building-tiles`: an archive of compact building tiles, one per z14 tile, from a synced Overture
-//! `theme=buildings/` directory. `hrt_profile::building_buffers` describes the tile body.
+//! `hrt building-tiles`: an archive of compact building tiles across coarse z12/z13 tiers and full-detail z14 tiles,
+//! from a synced Overture `theme=buildings/` directory. `hrt_profile::building_buffers` describes the tile body.
 //!
 //! The build runs in three phases:
 //! 1. With an OpenStreetMap file, it reads the tags of every building and building part, keyed by way or relation id,
@@ -10,12 +10,13 @@
 //! 2. It reads the Overture rows. Each row joins the OpenStreetMap tags of the element its `sources:OpenStreetMap` tag
 //!    names, as `osm:<key>` tags, and goes to the sort under the z14 tile of each of its polygons. A row also goes, as
 //!    context, to every other tile within [`MARGIN_METERS`] of it, so a wall on a tile edge sees its neighbors.
-//! 3. For each tile, it draws every footprint and road surface onto a grid of one cell per meter, classifies each
-//!    building's walls with `hrt_profile::facade_plan`, and writes the records.
+//! 3. For each z14 tile, it draws every footprint and road surface onto a grid of one cell per meter, unifies
+//!    multi-part assembly colors and classifies each building's walls with `hrt_profile::facade_plan`, writes the z14
+//!    records, and emits simplified coarse records into z12 and z13 tiles in ascending PMTiles order.
 
-use std::collections::{HashMap, HashSet};
+use std::collections::{BTreeMap, HashMap, HashSet};
 use std::fs::File;
-use std::io::{self, BufWriter, Write};
+use std::io::{self, BufReader, BufWriter, Read, Seek, SeekFrom, Write};
 use std::path::Path;
 use std::sync::Mutex;
 
@@ -24,8 +25,9 @@ use hrt_facade::{FacadeInput, FacadeStyle, NeighborFacts, Outline, RoofType};
 use hrt_osm::{ElementKind, Tags};
 use hrt_pmtiles::{Compression, TileType, Writer, WriterOptions};
 use hrt_profile::building_buffers::{
-	building_draft, draft_records, home_tile, quantize_polygon, tile_body, unit_meters, BuildingDraft, RoofShape,
-	RoofSpec, EXTENT, STYLE_BYTES, TILE_ZOOM, UNRESOLVED_STYLE,
+	building_draft, coarse_records_in_z14_tile, district_cell_byte, draft_records, home_tile, pack_optional_color,
+	quantize_polygon, tile_body, unit_meters, BuildingDraft, CoarseTier, RoofShape, RoofSpec, COMMERCIAL_TINT_BIT,
+	EXTENT, STYLE_BYTES, TILE_ZOOM, UNRESOLVED_STYLE,
 };
 use hrt_profile::facade_plan::{
 	compute_facade_plan, fill_cells, highway_block_range, stamp_road, surface_highway_type, Bitmap, FacadeClass,
@@ -84,6 +86,15 @@ const OSM_ROAD_KEYS: &[&str] = &[
 	"width",
 ];
 
+/// Per-zoom tile, record, and gzipped-body byte counts written to the archive.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct ZoomStats {
+	pub zoom: u8,
+	pub tiles: u64,
+	pub records: u64,
+	pub body_bytes: u64,
+}
+
 /// What a build wrote.
 #[derive(Default)]
 pub struct Report {
@@ -93,6 +104,9 @@ pub struct Report {
 	pub joined: u64,
 	pub records: u64,
 	pub tiles: u64,
+	pub coarse_records: u64,
+	pub coarse_tiles: u64,
+	pub by_zoom: Vec<ZoomStats>,
 	pub archive_bytes: u64,
 	/// Exterior edges by class: street, rear, party, open.
 	pub edges: [u64; 4],
@@ -548,6 +562,20 @@ struct StyleGroup {
 	tags: hrt_facade::Tags,
 	/// Where the district cell is taken: the building's center, so every part shares one district.
 	district_center: (f64, f64),
+	/// Unified fallback district byte (commercial tint or 128 m palette cell) shared by every part in the assembly.
+	district: u8,
+	/// Inherited parent facade color when a part carries none of its own.
+	wall_color: Option<u32>,
+	/// Inherited parent roof color when a part carries none of its own.
+	roof_color: Option<u32>,
+}
+
+/// Reads an optional `commercial_tint` (0..=5) packed with [`COMMERCIAL_TINT_BIT`].
+fn commercial_tint_byte(tags: &Tags) -> Option<u8> {
+	tags.get("commercial_tint")
+		.and_then(|text| text.parse::<u8>().ok())
+		.filter(|&tint| tint <= 5)
+		.map(|tint| COMMERCIAL_TINT_BIT | tint)
 }
 
 /// The style group of a building, or of a part whose building is among `rows`, as Arnis's `osm_parser` groups the
@@ -561,11 +589,17 @@ fn style_group(row: &SortedRow, polygon: &Polygon, rows: &[SortedRow], by_id: &H
 		.and_then(|id| by_id.get(id))
 		.map(|&index| &rows[index]);
 	let Some(parent) = parent else {
+		let district_center = center(polygon);
+		let district =
+			commercial_tint_byte(&row.tags).unwrap_or_else(|| district_cell_byte(district_center.0, district_center.1));
 		return StyleGroup {
 			seed: element_id,
 			element_id,
 			tags,
-			district_center: center(polygon),
+			district_center,
+			district,
+			wall_color: None,
+			roof_color: None,
 		};
 	};
 	let outline = facade_tags(&parent.tags);
@@ -587,11 +621,29 @@ fn style_group(row: &SortedRow, polygon: &Polygon, rows: &[SortedRow], by_id: &H
 		}
 	}
 	let district_center = parent.polygons.first().map_or_else(|| center(polygon), center);
+	let district = commercial_tint_byte(&parent.tags)
+		.or_else(|| commercial_tint_byte(&row.tags))
+		.unwrap_or_else(|| district_cell_byte(district_center.0, district_center.1));
+	let wall_color = pack_optional_color(
+		parent
+			.tags
+			.get("facade_color")
+			.or_else(|| parent.tags.get("osm:building:colour")),
+	);
+	let roof_color = pack_optional_color(
+		parent
+			.tags
+			.get("roof_color")
+			.or_else(|| parent.tags.get("osm:roof:colour")),
+	);
 	StyleGroup {
 		seed,
 		element_id,
 		tags,
 		district_center,
+		district,
+		wall_color,
+		roof_color,
 	}
 }
 
@@ -636,13 +688,15 @@ fn resolve_style(
 #[derive(Default)]
 struct TileOutput {
 	records: Vec<Vec<u8>>,
+	coarse: Vec<(u64, Vec<u8>)>,
 	edges: [u64; 4],
 	attached: u64,
 	enclosed: u64,
 }
 
-/// Classifies and writes the home buildings of tile `(tx, ty)` among the rows the sort gave it.
-fn process_tile((tx, ty): (u32, u32), rows: &[SortedRow], osm: &OsmInputs) -> TileOutput {
+/// Classifies and writes the home buildings of tile `(tx, ty)` among the rows the sort gave it, and emits simplified
+/// coarse-tier records for every polygon whose z14 home tile is `(tx, ty)`.
+fn process_tile((tx, ty): (u32, u32), rows: &[SortedRow], osm: &OsmInputs, coarse_tiers: &[CoarseTier]) -> TileOutput {
 	let tile_id = hrt_pmtiles::tile_id(TILE_ZOOM, tx, ty);
 	let unit = unit_meters(ty);
 	let nodes = hrt_osm::NodeStore::default();
@@ -719,23 +773,21 @@ fn process_tile((tx, ty): (u32, u32), rows: &[SortedRow], osm: &OsmInputs) -> Ti
 		let (true, Some(mut draft)) = (row.home, draft) else {
 			continue;
 		};
-		let styled = draft
-			.polygons
-			.first()
-			.filter(|first| home_tile(first) == (tx, ty))
-			.and_then(|first| {
-				let rings = quantize_polygon(first, (tx, ty))?;
+		let Some(first) = draft.polygons.first().cloned() else {
+			continue;
+		};
+		let group = style_group(row, &first, rows, &by_id);
+		draft.unify_assembly(group.district, group.wall_color, group.roof_color);
+		if home_tile(&first) == (tx, ty) {
+			if let Some(rings) = quantize_polygon(&first, (tx, ty)) {
 				let exterior = cells(&rings[0], unit);
 				let plan = compute_facade_plan(&exterior, own.get(&draft.group).unwrap_or(&empty), &near);
-				Some((exterior, plan))
-			});
-		if let Some((exterior, plan)) = styled {
-			let fill = fill_cells(&exterior).len();
-			let group = style_group(row, &draft.polygons[0], rows, &by_id);
-			if ignores_overture_height(&row.tags) {
-				draft.clear_height();
+				let fill = fill_cells(&exterior).len();
+				if ignores_overture_height(&row.tags) {
+					draft.clear_height();
+				}
+				resolve_style(&mut draft, &group, &exterior, fill, &plan);
 			}
-			resolve_style(&mut draft, &group, &exterior, fill, &plan);
 		}
 		let draft = &draft;
 		let plans = Mutex::new(Vec::<FacadePlan>::new());
@@ -752,6 +804,9 @@ fn process_tile((tx, ty): (u32, u32), rows: &[SortedRow], osm: &OsmInputs) -> Ti
 				output.records.push(record);
 			}
 		}
+		for tier in coarse_tiers {
+			output.coarse.extend(coarse_records_in_z14_tile(draft, tier, (tx, ty)));
+		}
 		for plan in plans.into_inner().unwrap() {
 			for segment in plan.segments.iter() {
 				let class = segment.map_or(FacadeClass::Open, |segment| segment.class);
@@ -765,14 +820,16 @@ fn process_tile((tx, ty): (u32, u32), rows: &[SortedRow], osm: &OsmInputs) -> Ti
 	output
 }
 
-/// Builds `output` from the GeoParquet files under `root`, keeping the rows whose `bbox` meets `bounds` when given.
-/// With `osm`, buildings join their OpenStreetMap tags and walls are classified against its roads.
+/// Builds `output` from the GeoParquet files under `root` with the requested coarse tiers (`z12`, `z13`, or empty for
+/// `z14`-only) and full `z14` tiles, keeping the rows whose `bbox` meets `bounds` when given. With `osm`, buildings
+/// join their OpenStreetMap tags and walls are classified against its roads.
 pub fn build(
 	root: &Path,
 	bounds: Option<[f64; 4]>,
 	osm: Option<&Path>,
 	output: &Path,
 	scratch: &Path,
+	coarse_tiers: &[CoarseTier],
 ) -> io::Result<Report> {
 	let osm_inputs = match osm {
 		Some(path) => read_osm(path, bounds)?,
@@ -838,24 +895,44 @@ pub fn build(
 		joined: joined.into_inner(),
 		..Report::default()
 	};
+	let min_zoom = coarse_tiers.iter().map(|tier| tier.zoom).min().unwrap_or(TILE_ZOOM);
 	let mut options = WriterOptions {
 		tile_type: TileType::Unknown,
 		// Each body is already gzipped, so the tile worker passes it through and the client decompresses it.
 		tile_compression: Compression::None,
-		zoom_range: Some((TILE_ZOOM, TILE_ZOOM)),
+		zoom_range: Some((min_zoom, TILE_ZOOM)),
 		..WriterOptions::default()
 	};
 	if let Some(bounds) = bounds {
 		options.bounds = bounds;
 	}
 	let mut archive = Writer::new(options, tempfile::tempfile_in(scratch)?);
+	let mut zoom_stats: BTreeMap<u8, ZoomStats> = BTreeMap::new();
+	let record_zoom = |stats: &mut BTreeMap<u8, ZoomStats>, zoom: u8, records: u64, body_bytes: u64| {
+		let entry = stats.entry(zoom).or_insert(ZoomStats {
+			zoom,
+			tiles: 0,
+			records: 0,
+			body_bytes: 0,
+		});
+		entry.tiles += 1;
+		entry.records += records;
+		entry.body_bytes += body_bytes;
+	};
+
+	let has_coarse = !coarse_tiers.is_empty();
+	let coarse_sorter = has_coarse.then(|| Sorter::new(scratch, 32 << 20));
+	let mut coarse_writer = coarse_sorter.as_ref().map(Sorter::writer);
+	let mut z14_spool = has_coarse.then(|| tempfile::tempfile_in(scratch)).transpose()?;
+	let mut z14_index: Vec<(u64, u32)> = Vec::new();
+
 	let mut batch: Vec<(u64, Vec<SortedRow>)> = Vec::new();
 	let mut flush = |batch: &mut Vec<(u64, Vec<SortedRow>)>, report: &mut Report| -> io::Result<()> {
 		let outputs: Vec<(u64, TileOutput)> = batch
 			.par_iter()
 			.map(|(tile, rows)| {
 				let (_, x, y) = hrt_pmtiles::tile_id_to_zxy(*tile);
-				(*tile, process_tile((x, y), rows, &osm_inputs))
+				(*tile, process_tile((x, y), rows, &osm_inputs, coarse_tiers))
 			})
 			.collect();
 		for (tile, output) in outputs {
@@ -864,12 +941,25 @@ pub fn build(
 			}
 			report.attached += output.attached;
 			report.enclosed += output.enclosed;
+			if let Some(writer) = coarse_writer.as_mut() {
+				for (coarse_tile, record) in &output.coarse {
+					writer.add(*coarse_tile, record)?;
+				}
+			}
 			if output.records.is_empty() {
 				continue;
 			}
-			report.records += output.records.len() as u64;
-			archive.add_tile(tile, &tile_body(&output.records)?)?;
+			let body = tile_body(&output.records)?;
+			let count = output.records.len() as u64;
+			report.records += count;
 			report.tiles += 1;
+			record_zoom(&mut zoom_stats, TILE_ZOOM, count, body.len() as u64);
+			if let Some(spool) = z14_spool.as_mut() {
+				spool.write_all(&body)?;
+				z14_index.push((tile, body.len() as u32));
+			} else {
+				archive.add_tile(tile, &body)?;
+			}
 		}
 		batch.clear();
 		Ok(())
@@ -888,7 +978,68 @@ pub fn build(
 		}
 	}
 	flush(&mut batch, &mut report)?;
-	let metadata = r#"{"name":"mailwoman buildings","format":"mwb2","description":"Overture building footprints for GPU extrusion with facade classes per wall, one gzipped MWB2 body per z14 tile","vector_layers":[]}"#;
+
+	if let Some(writer) = coarse_writer {
+		writer.finish()?;
+	}
+	if let Some(coarse) = coarse_sorter {
+		let mut current_tile: Option<u64> = None;
+		let mut records: Vec<Vec<u8>> = Vec::new();
+		let flush_coarse = |tile_id: u64,
+		                    records: &mut Vec<Vec<u8>>,
+		                    archive: &mut Writer,
+		                    report: &mut Report,
+		                    zoom_stats: &mut BTreeMap<u8, ZoomStats>|
+		 -> io::Result<()> {
+			if records.is_empty() {
+				return Ok(());
+			}
+			records.sort();
+			let body = tile_body(records)?;
+			let (zoom, _, _) = hrt_pmtiles::tile_id_to_zxy(tile_id);
+			let count = records.len() as u64;
+			archive.add_tile(tile_id, &body)?;
+			report.coarse_records += count;
+			report.coarse_tiles += 1;
+			record_zoom(zoom_stats, zoom, count, body.len() as u64);
+			records.clear();
+			Ok(())
+		};
+		for entry in coarse.merge()? {
+			let (tile_id, record) = entry?;
+			if current_tile != Some(tile_id) {
+				if let Some(prev) = current_tile {
+					flush_coarse(prev, &mut records, &mut archive, &mut report, &mut zoom_stats)?;
+				}
+				current_tile = Some(tile_id);
+			}
+			records.push(record);
+		}
+		if let Some(prev) = current_tile {
+			flush_coarse(prev, &mut records, &mut archive, &mut report, &mut zoom_stats)?;
+		}
+	}
+	if let Some(mut spool) = z14_spool {
+		spool.flush()?;
+		spool.seek(SeekFrom::Start(0))?;
+		let mut reader = BufReader::new(spool);
+		let mut body = Vec::new();
+		for (tile_id, length) in z14_index {
+			body.resize(length as usize, 0);
+			reader.read_exact(&mut body)?;
+			archive.add_tile(tile_id, &body)?;
+		}
+	}
+
+	report.by_zoom = zoom_stats.into_values().collect();
+	let coarse_list: String = coarse_tiers
+		.iter()
+		.map(|tier| tier.zoom.to_string())
+		.collect::<Vec<_>>()
+		.join(",");
+	let metadata = format!(
+		r#"{{"name":"mailwoman buildings","format":"mwb2","tile_zoom":{TILE_ZOOM},"coarse_zooms":[{coarse_list}],"description":"Overture building footprints for GPU extrusion with facade classes per wall, gzipped MWB2 bodies across coarse and z14 tiers","vector_layers":[]}}"#
+	);
 	let mut out = BufWriter::new(File::create(output)?);
 	let summary = archive.finish(metadata.as_bytes(), &mut out)?;
 	out.flush()?;
@@ -899,6 +1050,7 @@ pub fn build(
 #[cfg(test)]
 mod tests {
 	use super::*;
+	use hrt_profile::building_buffers::DEFAULT_COARSE_TIERS;
 
 	#[test]
 	fn a_sorted_row_round_trips() {
@@ -970,7 +1122,107 @@ mod tests {
 		assert_eq!(east.tags.get("building:material").map(String::as_str), Some("brick"));
 		// The outline's year rides in the group seed, as Arnis packs it for pre-war buildings.
 		assert_eq!(hrt_facade::seed::year_from_seed(east.seed), Some(1914));
+		assert_eq!(east.district, west.district);
 		assert_eq!(loose.seed, loose.element_id);
+	}
+
+	#[test]
+	fn process_tile_unifies_part_colors_and_emits_coarse_records() {
+		let cx = hrt_osm::coords::world_x(-74.006);
+		let cy = hrt_osm::coords::world_y(40.713);
+		let world_per_m = 1.0 / (40_075_016.686 * 40.713_f64.to_radians().cos());
+		let rect = |ox: f64, oy: f64, w: f64, h: f64| {
+			let x0 = cx + ox * world_per_m;
+			let y0 = cy + oy * world_per_m;
+			let x1 = x0 + w * world_per_m;
+			let y1 = y0 + h * world_per_m;
+			Polygon::new(
+				LineString::from(vec![(x0, y0), (x1, y0), (x1, y1), (x0, y1), (x0, y0)]),
+				vec![],
+			)
+		};
+		let outline_poly = rect(0.0, 0.0, 30.0, 20.0);
+		let tile = home_tile(&outline_poly);
+		let row = |id: i64, tags: Vec<(&str, &str)>, poly: Polygon| SortedRow {
+			home: true,
+			id,
+			tags: Tags(tags.into_iter().map(|(k, v)| (k.to_owned(), v.to_owned())).collect()),
+			polygons: vec![poly],
+		};
+		let rows = vec![
+			row(
+				1,
+				vec![
+					("theme", "buildings"),
+					("type", "building"),
+					("id", "assembly-1"),
+					("has_parts", "true"),
+					("facade_color", "#b09070"),
+					("commercial_tint", "4"),
+				],
+				outline_poly,
+			),
+			row(
+				2,
+				vec![
+					("theme", "buildings"),
+					("type", "building_part"),
+					("id", "part-main"),
+					("building_id", "assembly-1"),
+					("height", "36"),
+				],
+				rect(0.0, 0.0, 20.0, 20.0),
+			),
+			row(
+				3,
+				vec![
+					("theme", "buildings"),
+					("type", "building_part"),
+					("id", "part-wing"),
+					("building_id", "assembly-1"),
+					("height", "24"),
+				],
+				rect(20.0, 0.0, 10.0, 20.0),
+			),
+			// Tiny 4 m x 4 m shed should appear at z14 but be filtered out of z13 and z12.
+			row(
+				4,
+				vec![
+					("theme", "buildings"),
+					("type", "building"),
+					("id", "tiny-shed"),
+					("height", "4"),
+				],
+				rect(40.0, 0.0, 4.0, 4.0),
+			),
+		];
+		let output = process_tile(tile, &rows, &OsmInputs::default(), &DEFAULT_COARSE_TIERS);
+		// z14 keeps both parts plus the tiny shed (3 records).
+		assert_eq!(output.records.len(), 3);
+		// Coarse tiers drop the tiny shed and keep both assembly parts at z13 (20x20=400 m², 10x20=200 m²) and z12 (both >= 180 m² and >= 8 m).
+		let z13_count = output
+			.coarse
+			.iter()
+			.filter(|(tid, _)| hrt_pmtiles::tile_id_to_zxy(*tid).0 == 13)
+			.count();
+		let z12_count = output
+			.coarse
+			.iter()
+			.filter(|(tid, _)| hrt_pmtiles::tile_id_to_zxy(*tid).0 == 12)
+			.count();
+		assert_eq!(z13_count, 2);
+		assert_eq!(z12_count, 2);
+		// Both parts carry identical assembly id (bytes 0..8), wall color (bytes 14..18), and commercial district byte (byte 22).
+		let part_records: Vec<&Vec<u8>> = output
+			.coarse
+			.iter()
+			.filter(|(tid, _)| hrt_pmtiles::tile_id_to_zxy(*tid).0 == 13)
+			.map(|(_, rec)| rec)
+			.collect();
+		assert_eq!(part_records[0][0..8], part_records[1][0..8]);
+		assert_eq!(part_records[0][14..18], part_records[1][14..18]);
+		assert_eq!(part_records[0][22], COMMERCIAL_TINT_BIT | 4);
+		assert_eq!(part_records[1][22], COMMERCIAL_TINT_BIT | 4);
 	}
 
 	#[test]
