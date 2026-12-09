@@ -15,7 +15,7 @@
 //!   [landcover=<daylight-landcover.gpkg>] [worldcover=<worldcover.parquet>] [treetops=<treetops.parquet>]
 //!   [clip=<polygon.geojson>] [clip-buffer=<pixels>] [pgf=<pgf-encoding.zip>]
 //!   [overture-buildings=<theme=buildings directory>] [overture-divisions=<theme=divisions directory>] [no-footprints]
-//!   [bounds=<west,south,east,north>]`
+//!   [bounds=<west,south,east,north>] [chunk-mb=<n>] [gzip-level=<0..9>]`
 //!   builds ported layers of the basemap profile as `packages/hrt/parity/LayerDump.java` builds the fork's own. An
 //!   input of `-` reads no OpenStreetMap file. `overture-buildings` takes the `buildings` layer's footprints from
 //!   Overture instead of OpenStreetMap, `no-footprints` keeps only its address points, and `bounds` replaces the
@@ -50,6 +50,9 @@
 //!   differs.
 //! - `hrt record <archive.pmtiles> <out.jsonl>` writes the per-tile parity record: each layer's feature count and the
 //!   digest of its features in the form `clock` compares.
+//! - `hrt titrate <input.osm.pbf> [threads=<n[,n...]>] [chunk-mb=<n[,n...]>] [gzip-level=<0..9[,...]>] [repeat=<n>]
+//!   [<basemap-test options>...]` sweeps thread count, sort-chunk memory, and tile gzip level in isolated child runs
+//!   and prints wall clock, peak RSS, and archive size for each configuration.
 
 mod basemap_profile;
 mod building_tiles;
@@ -65,12 +68,31 @@ mod pipeline;
 mod progress;
 mod record;
 mod render_dump;
+mod titrate;
 
 use std::path::PathBuf;
 use std::process::ExitCode;
 use std::time::Instant;
 
 use hrt_profile::Profile;
+
+/// Returns the process peak resident set size (`VmHWM`) in KiB on Linux.
+#[cfg(target_os = "linux")]
+fn peak_rss_kib() -> Option<u64> {
+	let status = std::fs::read_to_string("/proc/self/status").ok()?;
+	for line in status.lines() {
+		if let Some(rest) = line.strip_prefix("VmHWM:") {
+			let value = rest.split_whitespace().next()?;
+			return value.parse::<u64>().ok();
+		}
+	}
+	None
+}
+
+#[cfg(not(target_os = "linux"))]
+fn peak_rss_kib() -> Option<u64> {
+	None
+}
 
 /// Builds `output` with `profile`. An `input` of `-` reads no OpenStreetMap file, for an archive built from the extra
 /// sources alone.
@@ -81,16 +103,46 @@ fn build(
 	output: &str,
 	profile: &impl Profile,
 ) -> ExitCode {
+	build_with_options(
+		input,
+		bounds,
+		extra,
+		output,
+		profile,
+		pipeline::PipelineOptions::default(),
+	)
+}
+
+/// Builds `output` with `profile` and explicit sort-chunk and compression options.
+fn build_with_options(
+	input: &str,
+	bounds: Option<[f64; 4]>,
+	extra: &[pipeline::ExtraSource],
+	output: &str,
+	profile: &impl Profile,
+	pipeline_options: pipeline::PipelineOptions,
+) -> ExitCode {
 	let started = Instant::now();
 	let output = PathBuf::from(output);
 	let input = (input != "-").then(|| PathBuf::from(input));
 	let scratch = tempfile::tempdir().expect("a scratch directory");
-	match pipeline::build(input.as_deref(), bounds, extra, &output, scratch.path(), profile) {
+	match pipeline::build_with_options(
+		input.as_deref(),
+		bounds,
+		extra,
+		&output,
+		scratch.path(),
+		profile,
+		pipeline_options,
+	) {
 		Ok(report) => {
 			eprintln!("render: {:?}", report.render);
 			eprintln!("sorted {} records into {} tiles", report.records, report.tiles);
 			if let Some(archive) = &report.archive {
 				eprintln!("archive: {archive:?}");
+			}
+			if let Some(rss_kib) = peak_rss_kib() {
+				eprintln!("peak rss: {rss_kib} KiB");
 			}
 			eprintln!("built {} in {:.2?}", output.display(), started.elapsed());
 			ExitCode::SUCCESS
@@ -117,7 +169,7 @@ fn usage() -> ExitCode {
 	);
 	eprintln!("       hrt render-test <input.osm.pbf> <output.pmtiles>");
 	eprintln!(
-		"       hrt basemap-test <input.osm.pbf> <output.pmtiles> layer=<name>[,<name>] [borders=<path>] [places=<path>] [qrank=<path>] [raw] [ne=<path>] [osm-water=<path>] [osm-land=<path>] [landcover=<path>] [worldcover=<path>] [treetops=<path>] [commercial-areas=<path>] [clip=<path>] [clip-buffer=<pixels>] [pgf=<path>] [overture-buildings=<dir>] [overture-divisions=<dir>] [no-footprints] [bounds=<w,s,e,n>]"
+		"       hrt basemap-test <input.osm.pbf> <output.pmtiles> layer=<name>[,<name>] [borders=<path>] [places=<path>] [qrank=<path>] [raw] [ne=<path>] [osm-water=<path>] [osm-land=<path>] [landcover=<path>] [worldcover=<path>] [treetops=<path>] [commercial-areas=<path>] [clip=<path>] [clip-buffer=<pixels>] [pgf=<path>] [overture-buildings=<dir>] [overture-divisions=<dir>] [no-footprints] [bounds=<w,s,e,n>] [chunk-mb=<n>] [gzip-level=<0..9>]"
 	);
 	eprintln!(
 		"       hrt nature <output.pmtiles> [treetops=<path>] [worldcover=<path>] [landcover=<path>] [ne=<path>] [osm=<file.osm.pbf>] [bounds=<w,s,e,n>]"
@@ -137,6 +189,9 @@ fn usage() -> ExitCode {
 	eprintln!("       hrt render-dump <input.osm.pbf>");
 	eprintln!("       hrt clock <a.pmtiles> <b.pmtiles> [max details]");
 	eprintln!("       hrt record <archive.pmtiles> <out.jsonl>");
+	eprintln!(
+		"       hrt titrate <input.osm.pbf> [threads=<n[,n...]>] [chunk-mb=<n[,n...]>] [gzip-level=<0..9[,...]>] [repeat=<n>] [<basemap-test options>...]"
+	);
 	ExitCode::from(2)
 }
 
@@ -495,6 +550,7 @@ fn main() -> ExitCode {
 			let mut fonts = None;
 			let mut bounds = None;
 			let mut footprints = hrt_profile::layers::buildings::Footprints::Osm;
+			let mut pipeline_options = pipeline::PipelineOptions::default();
 			for option in &args[3..] {
 				if let Some(path) = option.strip_prefix("overture-buildings=") {
 					extra.push(pipeline::ExtraSource {
@@ -610,6 +666,22 @@ fn main() -> ExitCode {
 						path: path.into(),
 						format: pipeline::SourceFormat::ShapefileZip,
 					});
+				} else if let Some(text) = option.strip_prefix("chunk-mb=") {
+					match text.parse::<usize>() {
+						Ok(mb) if mb >= 1 => pipeline_options.sort_chunk_bytes = mb << 20,
+						_ => {
+							eprintln!("chunk-mb must be an integer >= 1, but was {text}");
+							return ExitCode::FAILURE;
+						}
+					}
+				} else if let Some(text) = option.strip_prefix("gzip-level=") {
+					match text.parse::<u32>() {
+						Ok(level) if level <= 9 => pipeline_options.gzip_level = level,
+						_ => {
+							eprintln!("gzip-level must be an integer 0 to 9, but was {text}");
+							return ExitCode::FAILURE;
+						}
+					}
 				} else {
 					return usage();
 				}
@@ -637,7 +709,7 @@ fn main() -> ExitCode {
 			if let Some(qrank) = qrank {
 				profile.qrank = qrank;
 			}
-			let code = build(&args[1], bounds, &extra, &args[2], &profile);
+			let code = build_with_options(&args[1], bounds, &extra, &args[2], &profile, pipeline_options);
 			eprintln!("merge snapping: {:?}", profile.merge_counts.lock().unwrap());
 			if let Some(clip) = &profile.clip {
 				eprintln!("clip failures: {:?}", clip.failures);
@@ -671,6 +743,7 @@ fn main() -> ExitCode {
 				}
 			}
 		}
+		Some("titrate") if args.len() >= 2 => titrate::run(&args[1..]),
 		Some("clock") if args.len() == 3 || args.len() == 4 => {
 			let max_details = args.get(3).and_then(|text| text.parse().ok()).unwrap_or(20);
 			match clock::compare(&PathBuf::from(&args[1]), &PathBuf::from(&args[2]), max_details) {

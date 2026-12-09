@@ -48,6 +48,7 @@ const BBOX: &str = "bbox";
 const SOURCES: &str = "sources";
 const NAMES: &str = "names";
 const CATEGORIES: &str = "categories";
+const TAXONOMY: &str = "taxonomy";
 
 /// Extracts `names.primary` and `name:<lang>` entries from an Overture `names` struct column.
 fn name_tags(names: &StructArray, row: usize) -> Vec<(String, String)> {
@@ -98,17 +99,26 @@ fn name_tags(names: &StructArray, row: usize) -> Vec<(String, String)> {
 
 /// Extracts `categories.primary` from an Overture `categories` struct column.
 fn category_tags(categories: &StructArray, row: usize) -> Vec<(String, String)> {
-	if categories.is_null(row) {
+	primary_struct_tag(categories, row, "categories.primary")
+}
+
+/// Extracts `taxonomy.primary` from an Overture `taxonomy` struct column (Places `2026-11` schema and later).
+fn taxonomy_tags(taxonomy: &StructArray, row: usize) -> Vec<(String, String)> {
+	primary_struct_tag(taxonomy, row, "taxonomy.primary")
+}
+
+fn primary_struct_tag(column: &StructArray, row: usize, tag_key: &str) -> Vec<(String, String)> {
+	if column.is_null(row) {
 		return Vec::new();
 	}
-	let Some(primary) = categories
+	let Some(primary) = column
 		.column_by_name("primary")
-		.and_then(|column| cell_text(column, row))
+		.and_then(|field| cell_text(field, row))
 		.filter(|text| !text.is_empty())
 	else {
 		return Vec::new();
 	};
-	vec![("categories.primary".to_owned(), primary)]
+	vec![(tag_key.to_owned(), primary)]
 }
 
 /// The `sources:<dataset>` tags of a row: each dataset's `record_id`, preferring its entry with no `property`.
@@ -328,6 +338,7 @@ fn read_batch(
 	let categories = batch
 		.column_by_name(CATEGORIES)
 		.and_then(|column| column.as_struct_opt());
+	let taxonomy = batch.column_by_name(TAXONOMY).and_then(|column| column.as_struct_opt());
 	let tag_columns: Vec<(&str, &ArrayRef)> = schema
 		.fields()
 		.iter()
@@ -363,6 +374,9 @@ fn read_batch(
 		}
 		if let Some(categories) = categories {
 			tags.extend(category_tags(categories, row));
+		}
+		if let Some(taxonomy) = taxonomy {
+			tags.extend(taxonomy_tags(taxonomy, row));
 		}
 		each(Record {
 			id: first_id + row as i64,
@@ -424,6 +438,7 @@ pub fn read(root: &Path, bounds: Option<[f64; 4]>, each: impl Fn(Record) + Sync)
 						|| field.name() == SOURCES
 						|| field.name() == NAMES
 						|| field.name() == CATEGORIES
+						|| field.name() == TAXONOMY
 						|| is_tag_type(field.data_type())
 				})
 				.map(|(index, _)| index)
@@ -659,5 +674,66 @@ mod tests {
 			[("categories.primary".to_owned(), "coffee_shop".to_owned())]
 		);
 		assert!(category_tags(&categories, 1).is_empty());
+	}
+
+	#[test]
+	fn taxonomy_and_basic_category_columns_become_tags() {
+		let dir = tempfile::tempdir().unwrap();
+		let path = dir.path().join("places.parquet");
+		let bbox_fields = Fields::from(vec![
+			Field::new("xmin", DataType::Float32, false),
+			Field::new("xmax", DataType::Float32, false),
+			Field::new("ymin", DataType::Float32, false),
+			Field::new("ymax", DataType::Float32, false),
+		]);
+		let taxonomy_fields = Fields::from(vec![Field::new("primary", DataType::Utf8, true)]);
+		let schema = Arc::new(Schema::new(vec![
+			Field::new("id", DataType::Utf8, false),
+			Field::new(GEOMETRY, DataType::Binary, false),
+			Field::new(BBOX, DataType::Struct(bbox_fields.clone()), false),
+			Field::new("basic_category", DataType::Utf8, true),
+			Field::new(TAXONOMY, DataType::Struct(taxonomy_fields.clone()), true),
+		]));
+		let floats = |values: Vec<f32>| Arc::new(Float32Array::from(values)) as ArrayRef;
+		let bbox = StructArray::new(
+			bbox_fields,
+			vec![
+				floats(vec![1.0, 2.0]),
+				floats(vec![1.001, 2.001]),
+				floats(vec![10.0, 10.0]),
+				floats(vec![10.001, 10.001]),
+			],
+			None,
+		);
+		let taxonomy = StructArray::new(
+			taxonomy_fields,
+			vec![Arc::new(StringArray::from(vec![Some("japanese_restaurant"), None])) as ArrayRef],
+			None,
+		);
+		let wkb = [square_wkb(1.0, 10.0), square_wkb(2.0, 10.0)];
+		let batch = RecordBatch::try_new(
+			schema.clone(),
+			vec![
+				Arc::new(StringArray::from(vec!["p-0", "p-1"])),
+				Arc::new(BinaryArray::from(wkb.iter().map(Vec::as_slice).collect::<Vec<_>>())),
+				Arc::new(bbox),
+				Arc::new(StringArray::from(vec![Some("restaurant"), Some("cafe")])),
+				Arc::new(taxonomy),
+			],
+		)
+		.unwrap();
+		let mut writer = ArrowWriter::try_new(File::create(&path).unwrap(), schema, None).unwrap();
+		writer.write(&batch).unwrap();
+		writer.close().unwrap();
+
+		let records = std::sync::Mutex::new(Vec::new());
+		read(&path, None, |record| records.lock().unwrap().push(record)).unwrap();
+		let mut records = records.into_inner().unwrap();
+		records.sort_by_key(|record| record.id);
+		assert_eq!(records.len(), 2);
+		assert_eq!(records[0].tags.get("taxonomy.primary"), Some("japanese_restaurant"));
+		assert_eq!(records[0].tags.get("basic_category"), Some("restaurant"));
+		assert_eq!(records[1].tags.get("taxonomy.primary"), None);
+		assert_eq!(records[1].tags.get("basic_category"), Some("cafe"));
 	}
 }

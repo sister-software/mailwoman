@@ -108,7 +108,11 @@ pub fn run(
 			return;
 		};
 		let tags = &record.tags;
-		let category = tags.get("category").or_else(|| tags.get("categories.primary"));
+		let category = tags
+			.get("category")
+			.or_else(|| tags.get("categories.primary"))
+			.or_else(|| tags.get("taxonomy.primary"))
+			.or_else(|| tags.get("basic_category"));
 		let status = tags.get("operating_status");
 		let confidence = parse_double_or_null(tags.get("confidence"));
 		let Some(class) = classify_commercial_venue(category, status, confidence, config.min_confidence) else {
