@@ -96,4 +96,26 @@ describe("houseNumberForms", () => {
 			expect(forms("5/32", locale)).toEqual([{ number: "5/32", match: "written" }])
 		}
 	})
+
+	it("probes Indonesian designator-prefixed spellings after the bare number and before base fallbacks", () => {
+		expect(forms("63", "id")).toEqual([
+			{ number: "63", match: "written" },
+			{ number: "no. 63", match: "respelled" },
+			{ number: "no.63", match: "respelled" },
+			{ number: "no 63", match: "respelled" },
+			{ number: "nomor 63", match: "respelled" },
+		])
+
+		expect(forms("16 a", "id")).toEqual([
+			{ number: "16 a", match: "written" },
+			{ number: "no. 16 a", match: "respelled" },
+			{ number: "no.16 a", match: "respelled" },
+			{ number: "no 16 a", match: "respelled" },
+			{ number: "nomor 16 a", match: "respelled" },
+			{ number: "16a", match: "respelled" },
+			{ number: "16", match: "base" },
+		])
+
+		expect(forms("63", "us")).toEqual([{ number: "63", match: "written" }])
+	})
 })

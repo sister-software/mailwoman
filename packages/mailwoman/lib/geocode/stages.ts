@@ -683,7 +683,10 @@ export function rooftopResolveStage(
 
 			if (scopeCountry && scopeCountry.toLowerCase() !== preResolveCountry && !regionServedFirst) {
 				const hasStreet = hasStreetNode(tree)
-				const hasStreetNumber = hasStreet && streetNumberPairs(tree.roots).length > 0
+
+				const hasStreetNumber =
+					hasStreet && (streetNumberPairs(tree.roots).length > 0 || streetNumberPairs(resolved.roots).length > 0)
+
 				const scoped = hasStreet ? rooftopFor(scopeCountry, regionMatchesScope ? regionAddressPoints : null) : null
 				const changed: NonNullable<RooftopSelectionRecord["second"]>["changed"] = []
 				let secondSource: AddressPointSource | null = firstSource
