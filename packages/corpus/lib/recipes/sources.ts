@@ -154,6 +154,11 @@ export const RECIPE_SOURCES: ReadonlyArray<RecipeSource> = [
 		["sg-register", "sg/recipes/register.ts"],
 		["pk-register", "south-asia/recipes/register.ts"],
 		["bd-register", "south-asia/recipes/register.ts"],
+		[
+			"vn-register",
+			"vn/recipes/register.ts",
+			"Vietnam typed registers over the OpenStreetMap VN rows (premise designators, commaless lowercase, street-only). The retired spelling never reached a corpus.",
+		],
 		["cz-pcfirst-preposition", "cz/recipes/pcfirst-preposition.ts"],
 		["cz-pcfirst-preposition-v20", "cz/recipes/pcfirst-preposition.ts"],
 		["cz-pcfirst-preposition-v21", "cz/recipes/pcfirst-preposition.ts"],
@@ -237,6 +242,11 @@ export const RECIPE_SOURCES: ReadonlyArray<RecipeSource> = [
 		["fr-bare-street-v20", "fr/recipes/bare-street.ts"],
 		["fr-bare-street-v21", "fr/recipes/bare-street.ts"],
 		["fr-bare-street-v22", "fr/recipes/bare-street.ts"],
+		[
+			"street-locality",
+			"recipes/street/locality.ts",
+			"Street-only queries without house numbers across countries (explicit thoroughfare generics only) and bare conjunction streets (#1750). The retired spelling never reached a corpus.",
+		],
 		[
 			"venue-bare",
 			"recipes/venue.ts",

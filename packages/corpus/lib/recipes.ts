@@ -41,6 +41,7 @@ import type { CorpusRecipe } from "#recipes/scaffold"
 import { streetRecipe } from "#recipes/street"
 import { streetAffixRecipe, suffixBoundaryRecipe } from "#recipes/street/affix"
 import { streetBareRecipe } from "#recipes/street/bare"
+import { streetLocalityRecipe } from "#recipes/street/locality"
 import { subVenueRecipe } from "#recipes/sub-venue"
 import { trailingRegionRecipe } from "#recipes/trailing-region"
 import { unitRecipe } from "#recipes/unit"
@@ -50,6 +51,7 @@ import { siBareVillageRecipe } from "#si/recipes/bare-village"
 import { bdRegisterRecipe, pkRegisterRecipe } from "#south-asia/recipes/register"
 import { usCountyRecipe } from "#us/recipes/county"
 import { reviewedPostcodeTailRecipe } from "#ve/recipes/reviewed-postcode-tail"
+import { vnRegisterRecipe } from "#vn/recipes/register"
 
 export * from "#recipes/scaffold"
 
@@ -65,6 +67,7 @@ const RECIPES: readonly CorpusRecipe[] = [
 	reviewedPostcodeTailRecipe,
 	streetRecipe,
 	streetBareRecipe,
+	streetLocalityRecipe,
 	streetAffixRecipe,
 	suffixBoundaryRecipe,
 	noStreetRecipe,
@@ -80,6 +83,7 @@ const RECIPES: readonly CorpusRecipe[] = [
 	sgRegisterRecipe,
 	pkRegisterRecipe,
 	bdRegisterRecipe,
+	vnRegisterRecipe,
 	localeRecipe,
 	frOrderRecipe,
 	frAdminSplitRecipe,

@@ -831,6 +831,30 @@
 				}
 			]
 		},
+		"fragment-street-locality": {
+			"aliases": ["synth-street-locality"],
+			"inputs": [
+				{
+					"registerSource": "us-geodata-aggregate-1",
+					"license": "unchecked-corpus-input-us-overture-maps-foundation",
+					"reads": "street, locality, region, and postcode tuples from admitted train-split Overture address rows"
+				},
+				{
+					"registerSource": "us-property-building-1",
+					"license": "unchecked-corpus-input-us-u-s-department-of-transportation",
+					"reads": "street, locality, region, and postcode tuples from admitted train-split US National Address Database rows"
+				},
+				{
+					"registerSource": "gb-geodata-aggregate-1",
+					"license": "unchecked-corpus-input-gb-openstreetmap-foundation",
+					"reads": "street, locality, region, and postcode tuples from admitted train-split OpenStreetMap address rows"
+				}
+			],
+			"authored": [
+				"thoroughfare generic filters in packages/corpus/lib/recipes/street/locality.ts",
+				"country display names via withTrailingCountry in packages/corpus/lib/adapters/osm/adapter.ts"
+			]
+		},
 		"fragment-venue-bare": {
 			"aliases": ["synth-venue-bare"],
 			"inputs": [
@@ -3511,6 +3535,20 @@
 			"authored": [
 				"US_COUNTY_DESIGNATORS in @mailwoman/codex/us/county, read off the Census Bureau's legal/statistical area descriptions",
 				"US state codes and names in @mailwoman/codex/us/state"
+			]
+		},
+		"rendered-vn-register": {
+			"aliases": ["synth-vn-register"],
+			"inputs": [
+				{
+					"registerSource": "gb-geodata-aggregate-1",
+					"license": "unchecked-corpus-input-gb-openstreetmap-foundation",
+					"reads": "the osm adapter's VN rows"
+				}
+			],
+			"authored": [
+				"Vietnamese premise designators in packages/corpus/lib/vn/recipes/register.ts",
+				"country display names via withTrailingCountry in packages/corpus/lib/adapters/osm/adapter.ts"
 			]
 		},
 		"reviewed-postcode-tail": {

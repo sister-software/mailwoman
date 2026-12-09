@@ -698,4 +698,86 @@ describe("AddressKeyLookup", () => {
 		// When two different designator prefixes match the same bare number in one scope, abstain.
 		expect(await lookup.find({ street: "Ambiguous Street", number: "6", localities: ["Lahore"] })).toBeNull()
 	})
+
+	it("recovers Vietnamese premise-designator prefixed numbers (số, lô, nhà) uniquely in scope", async () => {
+		const viLocale = streetLocaleForCountry("VN")
+
+		const vnRecord = (number: string, streetRaw: string, locality: string, lat: number): AddressRecord => {
+			const streetKey = normalizeStreetForKeyLocale(streetRaw, viLocale)
+
+			return {
+				source: "openstreetmap:vn",
+				sourceRecordID: `vn-designator-${streetRaw}-${number}-${lat}`,
+				country: "VN",
+				subdivision: null,
+				number,
+				unit: null,
+				streetRaw,
+				streetKey,
+				routeKey: canonicalizeRouteKey(streetKey),
+				postcode: null,
+				names: [
+					{
+						level: "locality",
+						form: AddressNameForm.Written,
+						value: locality,
+						key: normalizeLocalityForKey(locality),
+					},
+				],
+				placeIDs: [],
+				adminCode: null,
+				lat,
+				lon: 105.8,
+				placement: "rooftop",
+				authority: null,
+			}
+		}
+
+		await using dir = await temporaryDirectory("address-lookup-vn-designators-")
+
+		await buildAddressLayer({
+			records: stream([
+				vnRecord("số 6", "Phố Nguyễn Văn Lộc", "Hà Nội", 20.9801),
+				vnRecord("lô 1", "Quốc lộ 38", "Hà Nam", 20.6311),
+				vnRecord("nhà 28", "xóm Lác", "Hòa Bình", 20.6512),
+			]),
+			sources: new Map([["openstreetmap:vn", { license: "ODbL-1.0", authority: null }]]),
+			manifest: {
+				name: "addresses-vn",
+				version: "test",
+				tier: LayerTier.BuildLocal,
+				license: "ODbL-1.0",
+				attribution: null,
+				source: "fixture",
+				sourceVintage: "test",
+				buildCmd: "vitest",
+				buildSHA: "0000000",
+				freshnessPolicy: LayerFreshnessPolicy.Sealed,
+				createdAt: "2026-12-09T00:00:00Z",
+			},
+			lookupPath: dir.path("lookup.db"),
+			detailPath: dir.path("detail.db"),
+		})
+
+		using db = new DatabaseClient<unknown>(dir.path("lookup.db"), { readOnly: true })
+		const lookup = new AddressKeyLookup(localAddressStatementRunner(db), { country: "VN" })
+
+		expect(await lookup.find({ street: "Phố Nguyễn Văn Lộc", number: "6", localities: ["Hà Nội"] })).toMatchObject({
+			level: "locality",
+			hits: [{ lat: 20.9801 }],
+			matchedNumber: "số 6",
+		})
+
+		expect(await lookup.find({ street: "Quốc lộ 38", number: "1", localities: ["Hà Nam"] })).toMatchObject({
+			level: "locality",
+			hits: [{ lat: 20.6311 }],
+			matchedNumber: "lô 1",
+		})
+
+		expect(await lookup.find({ street: "xóm Lác", number: "28", localities: ["Hòa Bình"] })).toMatchObject({
+			level: "locality",
+			hits: [{ lat: 20.6512 }],
+			matchedNumber: "nhà 28",
+		})
+	})
 })
