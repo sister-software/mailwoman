@@ -512,6 +512,9 @@ export function searchFeature(hit: OGCSearchHit, href?: string): OGCSearchFeatur
 			...(href ? { href } : {}),
 			...(hit.sourceRecordID ? { source_record_id: hit.sourceRecordID } : {}),
 			...(hit.externalIDs && Object.keys(hit.externalIDs).length ? { external_ids: hit.externalIDs } : {}),
+			...(hit.source ? { source: hit.source } : {}),
+			...(hit.license ? { license: hit.license } : {}),
+			...(hit.attribution ? { attribution: hit.attribution } : {}),
 		},
 	}
 }

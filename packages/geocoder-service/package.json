@@ -32,6 +32,7 @@
 		}
 	},
 	"dependencies": {
+		"@mailwoman/codex": "workspace:*",
 		"@mailwoman/core": "workspace:*"
 	}
 }

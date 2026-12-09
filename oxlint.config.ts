@@ -197,6 +197,8 @@ export default {
 				// Corpus tests sit beside their modules and start local HTTP and TCP servers.
 				"packages/corpus/lib/**/*.test.ts",
 				"packages/corpus/lib/**/*.test.tsx",
+				// Ordnance Survey API compatibility tests start local `node:http` mock servers.
+				"packages/geocoder-service/lib/os/**/*.test.ts",
 				// These files use builtins that core doesn't wrap yet, such as readline,
 				// worker_threads, cluster, http and https.
 				"packages/filer/sdk/form499.ts",

@@ -12,7 +12,12 @@
 import { formatAddress } from "@mailwoman/codex/address/format"
 import type { ComponentDict } from "@mailwoman/codex/address/render"
 import { ISO2_TO_NAME } from "@mailwoman/codex/country"
-import type { GeocodeCandidate, GeocodeResult } from "@mailwoman/core/geocode"
+import {
+	type GeocodeCandidate,
+	type GeocodeResult,
+	isOpenStreetMapSource,
+	OPENSTREETMAP_CREDIT,
+} from "@mailwoman/core/geocode"
 import { type Ancestor, isSyntheticPostcodeID, ScoreUnmeasuredReason, sprIDFromPlaceID } from "@mailwoman/core/resolver"
 
 import { collectionOfPlacetype, collectionOfTier, OGCCollectionID } from "#collections"
@@ -151,6 +156,32 @@ function placeIdentity(candidate: GeocodeCandidate): Pick<OGCSearchHit, "placeID
 }
 
 /**
+ * The coordinate provenance, license, and attribution of a house-grade or street-grade answer.
+ */
+function hitProvenance(result: GeocodeResult): Pick<OGCSearchHit, "source" | "license" | "attribution"> {
+	const source = result.coordinate_source?.source ?? undefined
+
+	const authoritative =
+		result.authoritative && (result.authoritative.status === "matched" || result.authoritative.status === "ambiguous")
+			? result.authoritative
+			: null
+
+	let license = authoritative?.license ?? undefined
+	let attribution = authoritative?.attribution ?? undefined
+
+	if (!license && isOpenStreetMapSource(source)) {
+		license = "ODbL-1.0"
+		attribution ??= OPENSTREETMAP_CREDIT
+	}
+
+	return {
+		...(source ? { source } : {}),
+		...(license ? { license } : {}),
+		...(attribution ? { attribution } : {}),
+	}
+}
+
+/**
  * The `/search` matches for one geocode result, best first.
  *
  * The answer's own coordinate comes first.
@@ -191,6 +222,7 @@ export function geocodeSearchHits(result: GeocodeResult, ancestorsOf?: Ancestors
 				...scoreOf(answering),
 				...(sourceRecordID ? { sourceRecordID } : {}),
 				...(externalIDs ? { externalIDs } : {}),
+				...hitProvenance(result),
 			})
 		} else {
 			hits.push({
