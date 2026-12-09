@@ -315,7 +315,7 @@ describe("Mailwoman-mcp — cold start over stdio without data", () => {
 	})
 
 	test.skipIf(!hasMCPCLI)(
-		"connects and lists its tools with no data, and mailwoman_parse answers with the data-pull fix",
+		"connects and lists its tools with no data, parses offline, and mailwoman_geocode answers with the data-pull fix",
 		async () => {
 			const dataRoot = await freshDataRoot()
 
@@ -329,20 +329,31 @@ describe("Mailwoman-mcp — cold start over stdio without data", () => {
 							method: "tools/call",
 							params: { name: "mailwoman_parse", arguments: { text: "1600 Pennsylvania Ave NW, Washington DC" } },
 						},
+						{
+							method: "tools/call",
+							params: { name: "mailwoman_geocode", arguments: { text: "1600 Pennsylvania Ave NW, Washington DC" } },
+						},
 					]
 				)
 
-				const [list, call] = results as [
+				const [list, parseCall, geocodeCall] = results as [
 					{ tools: Array<{ name: string }> },
+					{ isError?: boolean; content: Array<{ text: string }> },
 					{ isError?: boolean; content: Array<{ text: string }> },
 				]
 
 				expect(list.tools.map((t) => t.name)).toContain("mailwoman_parse")
 				expect(list.tools.map((t) => t.name)).toContain("mailwoman_layer_manifest")
 
-				expect(call.isError).toBe(true)
-				expect(call.content[0]!.text).toContain("mailwoman data pull candidate")
-				expect(call.content[0]!.text).not.toContain("resolveExtracts")
+				expect(parseCall.isError).not.toBe(true)
+				const parsedBody = parseJSONStrict<Record<string, unknown>>(parseCall.content[0]!.text)
+
+				expect(parsedBody["normalized"]).toBe("1600 Pennsylvania Ave NW, Washington DC")
+				expect(parsedBody["timing"]).toBeUndefined()
+
+				expect(geocodeCall.isError).toBe(true)
+				expect(geocodeCall.content[0]!.text).toContain("mailwoman data pull candidate")
+				expect(geocodeCall.content[0]!.text).not.toContain("resolveExtracts")
 			})
 		},
 		TEST_TIMEOUT_MS

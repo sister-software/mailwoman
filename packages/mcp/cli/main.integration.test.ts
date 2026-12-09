@@ -24,7 +24,7 @@ it("prints help and version without hanging on stdio", () => {
 	expect(version).toMatch(/^\d+\.\d+\.\d+/)
 }, 30_000)
 
-it("advertises five default tools, parses without candidate.db, and guards missing databases", async () => {
+it("advertises five default tools, reads layer manifests without coverage, and guards missing databases", async () => {
 	await using directory = await temporaryDirectory("mcp-default-surface-")
 	const manifestOnlyPath = directory.path("candidate-like.db")
 
@@ -84,21 +84,6 @@ it("advertises five default tools, parses without candidate.db, and guards missi
 	for (const tool of tools) {
 		expect(tool.annotations?.readOnlyHint).toBe(true)
 	}
-
-	// Plain parse runs with zero geographic databases installed and returns compact output by default.
-	const parsed = await client.callTool({
-		name: "mailwoman_parse",
-		arguments: { text: "10 Downing St, London SW1A 2AA" },
-	})
-
-	expect(parsed.isError, stringifyJSON(parsed)).not.toBe(true)
-
-	const parsedBody = parseJSONStrict<Record<string, unknown>>(
-		(parsed.content as Array<{ type: "text"; text: string }>)[0]!.text
-	)
-
-	expect(parsedBody["normalized"]).toBe("10 Downing St, London SW1A 2AA")
-	expect(parsedBody["timing"]).toBeUndefined()
 
 	// Layer manifest works on a database that contains layer_manifest without layer_coverage.
 	const manifest = await client.callTool({
