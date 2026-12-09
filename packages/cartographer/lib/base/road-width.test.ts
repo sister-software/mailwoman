@@ -10,7 +10,7 @@ import {
 import { describe, expect, test } from "vitest"
 
 import { BaseLayers } from "#base/layers"
-import { pixelsPerMeter, roadClassOf } from "#base/road-width"
+import { pixelsPerMeter, roadClassOf, WIDTH_BUCKET_MIN_ZOOM } from "#base/road-width"
 
 /**
  * The style specification's definition of `line-width` and `line-gap-width`:
@@ -43,7 +43,11 @@ function widthAt(
 	const feature: Feature = { type: 2, properties }
 
 	const candidates = BaseLayers.filter(
-		(entry) => entry.type === "line" && (entry.id === baseLayerID || entry.id.startsWith(`${baseLayerID}--`))
+		(entry) =>
+			entry.type === "line" &&
+			(entry.id === baseLayerID || entry.id.startsWith(`${baseLayerID}--`)) &&
+			(entry.minzoom ?? 0) <= zoom &&
+			zoom < (entry.maxzoom ?? Infinity)
 	)
 
 	const matched = candidates.find((entry) => {
@@ -129,5 +133,26 @@ describe("road body width", () => {
 		).map((layer) => layer.id)
 
 		expect(new Set(unclassed)).toEqual(new Set(["roads_pier", "roads_rail", "roads_rail_hatch", "roads_rail_tunnel"]))
+	})
+
+	test("width-bucket splits stay inactive below z15 and transition smoothly into z15", () => {
+		const activeAt142 = BaseLayers.filter(
+			(layer) => layer.type === "line" && (layer.minzoom ?? 0) <= 14.2 && 14.2 < (layer.maxzoom ?? Infinity)
+		)
+
+		const splitAt142 = activeAt142.filter((layer) => /--(?:narrow|wide|boulevard|path)$/.test(layer.id))
+		expect(splitAt142).toEqual([])
+		expect(activeAt142.length).toBeLessThanOrEqual(52)
+
+		for (const [id, properties] of [
+			["roads_highway", { kind: "highway" }],
+			["roads_major", { kind: "major_road", kind_detail: "primary" }],
+			["roads_major", { kind: "major_road", kind_detail: "tertiary" }],
+			["roads_minor", { kind: "minor_road" }],
+		] as const) {
+			const before = widthAt(id, "line-width", WIDTH_BUCKET_MIN_ZOOM - 0.01, properties)
+			const after = widthAt(id, "line-width", WIDTH_BUCKET_MIN_ZOOM + 0.01, properties)
+			expect(Math.abs(after - before)).toBeLessThan(0.15)
+		}
 	})
 })
