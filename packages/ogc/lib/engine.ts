@@ -137,6 +137,22 @@ export interface OGCSearchHit {
 	 * Absent when the answering address-point layer records none.
 	 */
 	externalIDs?: Readonly<Record<string, string>>
+	/**
+	 * Coordinate source for an address or street match, such as `OS Places API (DPA)`.
+	 *
+	 * Absent when the answering tier recorded no coordinate source.
+	 */
+	source?: string
+	/**
+	 * License identifier for the match's source data, such as `ODbL-1.0`.
+	 *
+	 * Absent when the engine recorded no per-feature license.
+	 */
+	license?: string
+	/**
+	 * Attribution notice for the match's data source, present when the source requires credit.
+	 */
+	attribution?: string
 }
 
 /**

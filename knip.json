@@ -84,6 +84,9 @@
 		"packages/entity-resolution": {
 			"entry": ["lib/index.ts", "lib/cli.ts", "lib/models/**/*.ts", "tools/**/*.ts"]
 		},
+		"packages/geocoder-service": {
+			"entry": ["lib/index.ts", "lib/os.ts"]
+		},
 		"packages/tile-worker": {
 			"entry": ["lib/index.ts", "lib/_worker.ts"],
 			"ignoreDependencies": ["wrangler"]

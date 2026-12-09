@@ -281,6 +281,65 @@ describe("search", () => {
 		expect(body.numberReturned).toBe(0)
 	})
 
+	test("serializes per-feature source, license, attribution, and external IDs on /search features", async () => {
+		const osAttribution = "Contains OS data © Crown copyright and database right (OS Places API)"
+
+		const hybridApp = createOGCApp({
+			collections: [{ id: OGCCollectionID.Addresses, regions: ["GB", "FR"] }],
+			search: async () => [
+				{
+					collectionID: OGCCollectionID.Addresses,
+					lon: -3.5339,
+					lat: 50.7184,
+					displayName: "42 Fictional Meadow Close, Exampleton, EX1 1AA, United Kingdom",
+					score: null,
+					scoreUnmeasured: "unrecorded",
+					sourceRecordID: "100099900001",
+					externalIDs: {
+						uprn: "100099900001",
+						usrn: "99900001",
+						toid: "osgb1000000999001",
+					},
+					source: "OS Places API (DPA)",
+					license: "LicenseRef-OrdnanceSurvey-Customer",
+					attribution: osAttribution,
+				},
+				{
+					collectionID: OGCCollectionID.Addresses,
+					lon: 2.3522,
+					lat: 48.8566,
+					displayName: "10 Rue de Rivoli, 75004 Paris, France",
+					score: null,
+					scoreUnmeasured: "unrecorded",
+					source: "ban:fr",
+				},
+			],
+		})
+
+		const response = await hybridApp.request("/search?q=42+Fictional+Meadow+Close")
+		const body = (await response.json()) as OGCSearchResponse
+
+		expect(response.status).toBe(200)
+
+		expect(body.features[0]?.properties).toMatchObject({
+			source_record_id: "100099900001",
+			external_ids: {
+				uprn: "100099900001",
+				usrn: "99900001",
+				toid: "osgb1000000999001",
+			},
+			source: "OS Places API (DPA)",
+			license: "LicenseRef-OrdnanceSurvey-Customer",
+			attribution: osAttribution,
+		})
+
+		expect(body.features[1]?.properties).toMatchObject({
+			source: "ban:fr",
+		})
+
+		expect(body.features[1]?.properties.license).toBeUndefined()
+	})
+
 	test("a collection parameter restricts the matches to the named collections", async () => {
 		const body = await search(`${DAM_1_QUERY}&places[version]=1&places[relevance]=0.5`)
 

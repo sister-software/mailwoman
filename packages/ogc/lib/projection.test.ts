@@ -141,6 +141,93 @@ describe("geocodeSearchHits", () => {
 		})
 	})
 
+	test("projects OS Places API provenance alongside local permissive and ODbL-1.0 features", () => {
+		const osAttribution = "Contains OS data © Crown copyright and database right (OS Places API)"
+
+		const osHits = geocodeSearchHits(
+			geocodeResult({
+				input: "42 Fictional Meadow Close, Exampleton, EX1 1AA",
+				lat: 50.7184,
+				lon: -3.5339,
+				resolution_tier: "address_point",
+				epistemic_status: "designated",
+				house_number: "42",
+				street: "Fictional Meadow Close",
+				postcode: "EX1 1AA",
+				locality: "Exampleton",
+				countryCode: "GB",
+				rooftop: {
+					localityNorm: "exampleton",
+					postcode: "EX1 1AA",
+					sourceRecordID: "100099900001",
+					externalIDs: {
+						uprn: "100099900001",
+						udprn: "99900001",
+						usrn: "99900001",
+						toid: "osgb1000000999001",
+					},
+				},
+				coordinate_source: { source: "OS Places API (DPA)", release: "112" },
+				authoritative: {
+					provider: "OS Places API",
+					status: "matched",
+					matches: null,
+					attribution: osAttribution,
+					license: "LicenseRef-OrdnanceSurvey-Customer",
+					retrieved_at: "2026-12-09T10:30:00Z",
+					dataset_version: "112",
+					error: null,
+				},
+			})
+		)
+
+		expect(osHits[0]).toMatchObject({
+			collectionID: OGCCollectionID.Addresses,
+			sourceRecordID: "100099900001",
+			externalIDs: {
+				uprn: "100099900001",
+				udprn: "99900001",
+				usrn: "99900001",
+				toid: "osgb1000000999001",
+			},
+			source: "OS Places API (DPA)",
+			license: "LicenseRef-OrdnanceSurvey-Customer",
+			attribution: osAttribution,
+		})
+
+		const osmHits = geocodeSearchHits(
+			geocodeResult({
+				input: "10 Rue de Rivoli, 75004 Paris",
+				lat: 48.8566,
+				lon: 2.3522,
+				resolution_tier: "address_point",
+				house_number: "10",
+				street: "Rue de Rivoli",
+				postcode: "75004",
+				locality: "Paris",
+				countryCode: "FR",
+				coordinate_source: { source: "openstreetmap:fr", release: "2026-11-01" },
+				authoritative: {
+					provider: "OS Places API",
+					status: "transport_error",
+					matches: null,
+					attribution: osAttribution,
+					license: "LicenseRef-OrdnanceSurvey-Customer",
+					retrieved_at: "2026-12-09T10:30:00Z",
+					dataset_version: null,
+					error: "503 Service Unavailable",
+				},
+			})
+		)
+
+		expect(osmHits[0]).toMatchObject({
+			collectionID: OGCCollectionID.Addresses,
+			source: "openstreetmap:fr",
+			license: "ODbL-1.0",
+			attribution: "© OpenStreetMap contributors, ODbL 1.0, https://www.openstreetmap.org/copyright",
+		})
+	})
+
 	test("a place answer takes its candidate's score, and a second place at the same coordinate stays a match", () => {
 		const localadmin = { ...CAMDEN_NJ, placetype: "localadmin", placeID: "wof:404477989" }
 		const postcode = { ...CAMDEN_NJ, placetype: "postalcode", placeID: "wof:1", lat: 1, lon: 1, score: null }

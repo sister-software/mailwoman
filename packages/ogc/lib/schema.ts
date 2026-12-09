@@ -254,6 +254,17 @@ export const OGCSearchPropertiesSchema = z
 			description:
 				"Structured publisher external identifiers for an address match, such as `uprn`, `usrn`, and `toid`. Absent when the answering address-point layer records none.",
 		}),
+		source: z.string().optional().openapi({
+			description:
+				"The data source that supplied the coordinate, such as `OS Places API (DPA)`, `os-addressbase:gb`, or `openstreetmap:fr`. Absent when the engine recorded no coordinate source.",
+		}),
+		license: z.string().optional().openapi({
+			description:
+				"License identifier for the match's source data, such as `LicenseRef-OrdnanceSurvey-Customer` or `ODbL-1.0`. Absent when the engine recorded no per-feature license.",
+		}),
+		attribution: z.string().optional().openapi({
+			description: "Attribution credit required for the match's source data. Absent when the source requires none.",
+		}),
 	})
 	.openapi("OGCSearchProperties")
 
