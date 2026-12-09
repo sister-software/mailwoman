@@ -387,6 +387,19 @@ describe("the zh branch — the Taiwanese register's Han keys", () => {
 	})
 })
 
+describe("the id branch — Indonesian street and house-number keys", () => {
+	it("strips leading no./no/nomor designators while preserving bare numbers and internal designators", () => {
+		expect(normalizeHouseNumberForKey("19", LOCALE.id)).toBe("19")
+		expect(normalizeHouseNumberForKey("No. 19", LOCALE.id)).toBe("19")
+		expect(normalizeHouseNumberForKey("no.337", LOCALE.id)).toBe("337")
+		expect(normalizeHouseNumberForKey("no 63", LOCALE.id)).toBe("63")
+		expect(normalizeHouseNumberForKey("nomor 57", LOCALE.id)).toBe("57")
+		expect(normalizeHouseNumberForKey("No. blok a02 no. 08", LOCALE.id)).toBe("blok a02 no. 08")
+		expect(normalizeHouseNumberForKey("no.", LOCALE.id)).toBe("no.")
+		expect(normalizeHouseNumberForKey("north", LOCALE.id)).toBe("north")
+	})
+})
+
 describe("streetKeyVariants interior USPS abbreviation expansion", () => {
 	it("probes the interior-expanded form after the primary key (Little Crk Xing → little creek crossing)", () => {
 		const variants = usVariants("Little Crk Xing")

@@ -39,7 +39,8 @@ export interface HouseNumberForm {
 export function* houseNumberForms(number: string, locale: StreetLocale): Generator<HouseNumberForm> {
 	yield { number, match: "written" }
 
-	const indexes = streetKeyRulesOf(locale).houseNumberRepetition
+	const rules = streetKeyRulesOf(locale)
+	const indexes = rules.houseNumberRepetition
 	const repetition = indexes ? repetitionForms(number, indexes) : null
 
 	if (repetition) {
@@ -50,6 +51,18 @@ export function* houseNumberForms(number: string, locale: StreetLocale): Generat
 		}
 
 		return
+	}
+
+	// Probe designator-prefixed spellings before approximate base fallbacks so pre-existing
+	// extracts storing literal `no. 19` or `nomor 57` return an exact respelled hit.
+	if (rules.houseNumberDesignatorPrefixes) {
+		for (const prefix of rules.houseNumberDesignatorPrefixes) {
+			const prefixed = `${prefix}${number}`
+
+			if (prefixed !== number) {
+				yield { number: prefixed, match: "respelled" }
+			}
+		}
 	}
 
 	if (isJoinedHouseNumber(number)) {

@@ -671,3 +671,8 @@ extend-words = { cll = "cll", singel = "singel" }
 # and Québec's Ministère des Ressources naturelles et des Forêts.
 extend-glob = ["national-overture.ts", "address-points.test.ts"]
 extend-words = { INE = "INE", instituto = "instituto", Ressources = "Ressources" }
+
+[type.indonesian-address-terms]
+# Indonesian housing-block designator `Blok`/`blok` in address examples and tests.
+extend-glob = ["designator.ts", "designator.test.ts", "normalize.integration.test.ts", "tier-pairs.test.ts"]
+extend-words = { Blok = "Blok", blok = "blok" }

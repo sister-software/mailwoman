@@ -1,6 +1,10 @@
 // SPDX-FileCopyrightText: Teffen Ellis and Mailwoman contributors
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
+import {
+	ID_HOUSE_NUMBER_DESIGNATOR_PREFIXES,
+	stripLeadingHouseNumberDesignator,
+} from "@mailwoman/codex/labels/house-number/designator"
 import { HOUSE_NUMBER_REPETITION_INDEXES } from "@mailwoman/codex/labels/house-number/repetition"
 import { AbbreviationToDirectional, US_STREET_SUFFIX_LOOKUP } from "@mailwoman/codex/us"
 import type { Tagged } from "type-fest"
@@ -297,6 +301,16 @@ export interface StreetKeyRules {
 	 * `null` when the locale writes no repetition index.
 	 */
 	houseNumberRepetition: readonly string[] | null
+	/**
+	 * Designator prefixes a register may store verbatim ahead of house numbers
+	 * (such as Indonesian `no. `, `no.`, `no `, and `nomor `).
+	 *
+	 * A reader probes each prefixed form after the bare normalized number misses,
+	 * so pre-existing extracts match alongside rebuilt extracts whose keys strip the designator.
+	 *
+	 * `null` when the locale's registers store no prefixed house-number designators.
+	 */
+	houseNumberDesignatorPrefixes: readonly string[] | null
 }
 
 /**
@@ -381,6 +395,7 @@ const SHARED_KEY_RULES: StreetKeyRules = {
 	canonicalMorphology: "leading",
 	houseNumberBase: null,
 	houseNumberRepetition: null,
+	houseNumberDesignatorPrefixes: null,
 }
 
 /**
@@ -456,7 +471,12 @@ const STREET_KEY_RULES: Readonly<Record<string, StreetKeyRules>> = {
 				}
 			}),
 	},
-	id: { ...SHARED_KEY_RULES, streetKey: (street) => wordStreetKey(street, expandEveryWord(ID_STREET_ABBREV)) },
+	id: {
+		...SHARED_KEY_RULES,
+		streetKey: (street) => wordStreetKey(street, expandEveryWord(ID_STREET_ABBREV)),
+		houseNumberKey: (number) => stripLeadingHouseNumberDesignator(number.trim().toLowerCase()),
+		houseNumberDesignatorPrefixes: ID_HOUSE_NUMBER_DESIGNATOR_PREFIXES,
+	},
 	zh: {
 		...SHARED_KEY_RULES,
 		// A Han street name has no spaces and no type-word abbreviations.

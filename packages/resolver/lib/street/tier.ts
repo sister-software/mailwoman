@@ -2,8 +2,9 @@
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
 import { isFrenchStreetWord } from "@mailwoman/codex/fr"
+import { usesStreetHouseNumberDesignator } from "@mailwoman/codex/labels/house-number/designator"
 import { isStreetDirectionalToken } from "@mailwoman/codex/us"
-import { collectNodes, walkNodes, type AddressNode } from "@mailwoman/core/decoder"
+import { walkNodes, type AddressNode } from "@mailwoman/core/decoder"
 import {
 	type AddressPointLookup,
 	type Ancestor,
@@ -20,21 +21,17 @@ import { TextSpliterator } from "spliterator"
 
 import { resolvedUnitPostcodeNode } from "#admin/winner"
 import { foldName } from "#fold-name"
+import {
+	assembleStreetValue,
+	commitMatchedPairSurfaces,
+	extractStreetNumberPairs,
+	hasStreetDesignatorCountry,
+	pairHouseNumberSurface,
+	pairStreetSurface,
+	type StreetNumberPair,
+	stripStreetDesignatorTail,
+} from "#street/pairs"
 import { hasKatakana, proposeNarrowedTranscriptions } from "#transcription"
-
-const STREET_NAME_TAGS = new Set(["street", "street_prefix", "street_prefix_particle", "street_suffix"])
-
-function assembleStreetValue(streetNode: AddressNode, directionalUnit?: AddressNode): string {
-	const parts = collectNodes([streetNode], (n) => STREET_NAME_TAGS.has(n.tag) && n.value.trim().length)
-
-	if (directionalUnit && directionalUnit.value.trim()) {
-		parts.push(directionalUnit)
-	}
-
-	parts.sort((a, b) => a.start - b.start)
-
-	return parts.map((n) => n.value.trim()).join(" ")
-}
 
 const isDirectionalUnit = (value: string): boolean => isStreetDirectionalToken(value.replaceAll(".", ""))
 
@@ -78,39 +75,13 @@ function ancestorLocalityNames(
 }
 
 /**
- * Returns every `(street, house_number)` pair in the tree, ordered by how close the
- * two spans sit, with a number before the street winning a tie.
+ * Returns every `(street, house_number)` pair in the tree, ordered nearest-first.
  *
  * A venue-led address can contain several house numbers.
  * The tiers take the first pair that hits the register.
  */
-export function streetNumberPairs(
-	roots: readonly AddressNode[]
-): Array<{ street: AddressNode; houseNumber: AddressNode }> {
-	const streets: AddressNode[] = []
-	const numbers: AddressNode[] = []
-
-	for (const node of walkNodes(roots)) {
-		if (node.tag === "street") {
-			streets.push(node)
-		}
-
-		if (node.tag === "house_number") {
-			numbers.push(node)
-		}
-	}
-
-	const pairs = streets.flatMap((street) => numbers.map((houseNumber) => ({ street, houseNumber })))
-
-	return pairs.toSorted((a, b) => pairGap(a) - pairGap(b))
-}
-
-function pairGap(pair: { street: AddressNode; houseNumber: AddressNode }): number {
-	const { street, houseNumber } = pair
-
-	if (houseNumber.end <= street.start) return street.start - houseNumber.end
-
-	return houseNumber.start - street.end + 1
+export function streetNumberPairs(roots: readonly AddressNode[]): StreetNumberPair[] {
+	return extractStreetNumberPairs(roots)
 }
 
 function firstOfTag(roots: readonly AddressNode[], tag: AddressNode["tag"]): AddressNode | null {
@@ -248,6 +219,7 @@ export async function applyAddressPoint(
 				: (extent ?? radius)
 	}
 
+	let matchedPair: StreetNumberPair | null = null
 	let street: AddressNode | null = null
 	let houseNumber: AddressNode | null = null
 	let hit: Awaited<ReturnType<AddressPointLookup["find"]>> = null
@@ -255,8 +227,8 @@ export async function applyAddressPoint(
 
 	for (const pair of pairs) {
 		hit = await lookup.find({
-			street: assembleStreetValue(pair.street, directionalUnit),
-			number: pair.houseNumber.value,
+			street: pairStreetSurface(pair, directionalUnit),
+			number: pairHouseNumberSurface(pair),
 			...(unit ? { unit } : {}),
 			postcode: postcode ?? null,
 			locality: locality ?? null,
@@ -270,6 +242,7 @@ export async function applyAddressPoint(
 		})
 
 		if (hit) {
+			matchedPair = pair
 			street = pair.street
 			houseNumber = pair.houseNumber
 
@@ -293,7 +266,7 @@ export async function applyAddressPoint(
 
 		if (areaNames.length) {
 			transcribed: for (const pair of pairs) {
-				const rawStreet = assembleStreetValue(pair.street, directionalUnit)
+				const rawStreet = pairStreetSurface(pair, directionalUnit)
 
 				if (!hasKatakana(rawStreet)) continue
 
@@ -308,7 +281,7 @@ export async function applyAddressPoint(
 				for (const proposed of proposals) {
 					const candidate = await lookup.find({
 						street: proposed.candidate,
-						number: pair.houseNumber.value,
+						number: pairHouseNumberSurface(pair),
 						...(unit ? { unit } : {}),
 						postcode: postcode ?? null,
 						locality: locality ?? null,
@@ -323,6 +296,7 @@ export async function applyAddressPoint(
 
 					if (candidate) {
 						hit = candidate
+						matchedPair = pair
 						street = pair.street
 						houseNumber = pair.houseNumber
 						streetTranscription = proposed
@@ -340,8 +314,8 @@ export async function applyAddressPoint(
 		retry: for (const name of ancestorLocalityNames(localityNode, ancestorsOf)) {
 			for (const pair of pairs) {
 				const candidate = await lookup.find({
-					street: assembleStreetValue(pair.street, directionalUnit),
-					number: pair.houseNumber.value,
+					street: pairStreetSurface(pair, directionalUnit),
+					number: pairHouseNumberSurface(pair),
 					...(unit ? { unit } : {}),
 					postcode: postcode ?? null,
 					locality: name,
@@ -354,6 +328,7 @@ export async function applyAddressPoint(
 
 				if (candidate && latLonBoundsContain(extent, candidate.lat, candidate.lon)) {
 					hit = candidate
+					matchedPair = pair
 					street = pair.street
 					houseNumber = pair.houseNumber
 					ancestorLocality = name
@@ -364,7 +339,9 @@ export async function applyAddressPoint(
 		}
 	}
 
-	if (!hit || !street || !houseNumber) return
+	if (!hit || !street || !houseNumber || !matchedPair) return
+
+	commitMatchedPairSurfaces(matchedPair)
 
 	houseNumber.metadata = { ...houseNumber.metadata, resolution_tier: "address_point" }
 
@@ -415,8 +392,8 @@ export function applyInterpolation(
 
 	for (const pair of pairs) {
 		hit = lookup.find({
-			street: assembleStreetValue(pair.street, directionalUnit),
-			number: pair.houseNumber.value,
+			street: pairStreetSurface(pair, directionalUnit),
+			number: pairHouseNumberSurface(pair),
 			postcode,
 			...(near ? { near } : {}),
 		})
@@ -726,8 +703,17 @@ export function applyStreetCentroid(
 
 	const thoroughfares: string[] = []
 
+	const usesDesignator = countries.some(usesStreetHouseNumberDesignator)
+
 	if (streetNode) {
-		pushCandidate(thoroughfares, assembleStreetValue(streetNode), CAP)
+		const assembled = assembleStreetValue(streetNode)
+		const cleaned = usesDesignator ? stripStreetDesignatorTail(assembled) : assembled
+
+		pushCandidate(thoroughfares, cleaned, CAP)
+
+		if (cleaned !== assembled) {
+			pushCandidate(thoroughfares, assembled, CAP)
+		}
 	} else {
 		// An unresolved subregion beside a resolved locality can hold a street name.
 		collectUnresolvedSubregions(roots, thoroughfares, CAP)
@@ -903,7 +889,9 @@ export async function applyAddressPointStreetCentroid(roots: AddressNode[], look
 	if (!postcode && !locality && !placeIDs.length) return
 
 	const directionalUnit = [...walkNodes(roots)].find((n) => n.tag === "unit" && isDirectionalUnit(n.value))
-	const street = assembleStreetValue(streetNode, directionalUnit)
+	const assembledStreet = assembleStreetValue(streetNode, directionalUnit)
+
+	const street = hasStreetDesignatorCountry(roots) ? stripStreetDesignatorTail(assembledStreet) : assembledStreet
 
 	let hit = await lookup.findStreetCentroid({
 		street,
