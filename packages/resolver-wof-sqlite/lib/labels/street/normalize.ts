@@ -376,12 +376,13 @@ function expandStreetSuffix(full: string): (words: string[]) => void {
 }
 
 /**
- * Matches a Central European dual house number (`conscription/orientation` or `building/flat`),
- * such as Czech `481/32` or Polish `12/4`, capturing the leading building number.
+ * Matches a dual or sub-numbered house number joined by `/` (`conscription/orientation`,
+ * `building/flat`, or Italian `numero/esponente` such as `29/a`, `3/4`, `29/bis`),
+ * capturing the leading base number.
  *
  * Kept off `en` and `us`, where `12/345` denotes unit 12 at house number 345.
  */
-const SLASH_HOUSE_NUMBER_BASE = /^(\d+[a-z]?)\/\d+[a-z]?$/
+const SLASH_HOUSE_NUMBER_BASE = /^(\d+[a-z]?)\/(?:\d+[a-z]?|[a-z]+\d*)$/
 
 /**
  * The rules every locale has unless its row states another.
@@ -449,7 +450,11 @@ const STREET_KEY_RULES: Readonly<Record<string, StreetKeyRules>> = {
 		canonicalMorphology: "germanic-fused",
 		houseNumberBase: SLASH_HOUSE_NUMBER_BASE,
 	},
-	it: { ...SHARED_KEY_RULES, streetKey: (street) => wordStreetKey(street, expandLeadingWord(IT_STREET_TYPE_ABBREV)) },
+	it: {
+		...SHARED_KEY_RULES,
+		streetKey: (street) => wordStreetKey(street, expandLeadingWord(IT_STREET_TYPE_ABBREV)),
+		houseNumberBase: SLASH_HOUSE_NUMBER_BASE,
+	},
 	nl: {
 		...SHARED_KEY_RULES,
 		streetKey: (street) => wordStreetKey(street, expandStreetSuffix("straat")),

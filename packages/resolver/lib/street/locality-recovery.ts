@@ -1,0 +1,375 @@
+// SPDX-FileCopyrightText: Teffen Ellis and Mailwoman contributors
+// SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
+
+import { walkNodes, type AddressNode } from "@mailwoman/core/decoder"
+import {
+	type AddressPointHit,
+	type AddressPointLookup,
+	sprIDFromPlaceID,
+	type StreetCentroidHit,
+} from "@mailwoman/core/resolver"
+
+function firstNodeOfTag(roots: readonly AddressNode[], tag: AddressNode["tag"]): AddressNode | null {
+	for (const node of walkNodes(roots)) {
+		if (node.tag === tag && node.value.trim()) return node
+	}
+
+	return null
+}
+
+/**
+ * Splits a bilingual slash-joined place name into its whole form and each distinct branch.
+ */
+export function slashSplitPlaceForms(value: string): string[] {
+	const trimmed = value.trim()
+
+	if (!trimmed) return []
+
+	if (!trimmed.includes("/")) return [trimmed]
+
+	return [trimmed, ...trimmed.split("/").map((part) => part.trim())].filter(
+		(part, index, all) => part.length > 0 && all.indexOf(part) === index
+	)
+}
+
+interface StreetNumberSplit {
+	street: string
+	number: string
+	streetStartOffset: number
+	numberStartOffset: number
+}
+
+/**
+ * Extracts candidate `(street, house_number)` splits from an unresolved `locality` span.
+ */
+function splitStreetAndHouseNumber(rawValue: string): StreetNumberSplit[] {
+	const trimmed = rawValue.trim()
+
+	if (!trimmed) return []
+
+	const leadTrim = rawValue.indexOf(trimmed)
+	const results: StreetNumberSplit[] = []
+
+	// A trailing house number sits after the street name (`Via Fratelli Rosselli 14/b`, `Via Parco Rimembranze 19`).
+	const trailing = /^(.+?)\s+(\d+[a-zA-Z]?(?:[/-][0-9a-zA-Z]+)?)$/.exec(trimmed)
+
+	if (trailing && /\p{L}/u.test(trailing[1]!)) {
+		const street = trailing[1]!.trimEnd()
+		const number = trailing[2]!
+		const numberStartOffset = leadTrim + trimmed.lastIndexOf(number)
+
+		results.push({ street, number, streetStartOffset: leadTrim, numberStartOffset })
+	}
+
+	// A leading house number sits before the street name (`123 Main St`, `14/b Via Roma`).
+	const leading = /^(\d+[a-zA-Z]?(?:[/-][0-9a-zA-Z]+)?)\s+(.+)$/.exec(trimmed)
+
+	if (leading && /\p{L}/u.test(leading[2]!)) {
+		const number = leading[1]!
+		const street = leading[2]!.trimStart()
+		const streetStartOffset = leadTrim + trimmed.indexOf(street, number.length)
+
+		results.push({ street, number, streetStartOffset, numberStartOffset: leadTrim })
+	}
+
+	return results
+}
+
+function isUnresolvedLocality(node: AddressNode): boolean {
+	return node.tag === "locality" && !node.placeID && node.lat == null && node.lon == null && Boolean(node.value.trim())
+}
+
+/**
+ * Collects scoping locality names from other place nodes in the tree, ordered by proximity.
+ *
+ * The node closest to `excludeNode` runs first so a finer municipality precedes a province.
+ */
+function scopingLocalitiesExcluding(roots: readonly AddressNode[], excludeNode: AddressNode): string[] {
+	const fineNodes: AddressNode[] = []
+	const regionNodes: AddressNode[] = []
+
+	for (const node of walkNodes(roots)) {
+		if (node === excludeNode || !node.value.trim()) continue
+
+		if (node.tag === "dependent_locality" || node.tag === "locality" || node.tag === "subregion") {
+			fineNodes.push(node)
+		} else if (node.tag === "region") {
+			regionNodes.push(node)
+		}
+	}
+
+	const gapTo = (node: AddressNode): number =>
+		node.start >= excludeNode.end
+			? node.start - excludeNode.end
+			: excludeNode.start >= node.end
+				? excludeNode.start - node.end
+				: Math.abs(node.start - excludeNode.start)
+
+	const orderedFineNodes = fineNodes.toSorted((a, b) => gapTo(a) - gapTo(b))
+	const orderedNodes = orderedFineNodes.length ? orderedFineNodes : regionNodes
+	const result: string[] = []
+	const seen = new Set<string>()
+
+	for (const node of orderedNodes) {
+		const value = node.value.trim()
+
+		if (!value || seen.has(value)) continue
+
+		seen.add(value)
+		result.push(value)
+	}
+
+	return result
+}
+
+/**
+ * Selects the primary locality string for an address-point probe.
+ *
+ * When `applyRegionCity` promoted a region into `locality` (`region_city: true`)
+ * beside a finer parsed place, the finer place probes first.
+ * The promoted city stays in `localities` as fallback.
+ */
+export function primaryLocalityForAddressPoint(
+	roots: readonly AddressNode[],
+	localityNode: AddressNode | null,
+	subregion: string | undefined
+): string | null {
+	const locality = localityNode?.value.trim() ?? null
+
+	if (localityNode?.metadata?.["region_city"] !== true) return locality
+
+	const finerPlace =
+		[...walkNodes(roots)]
+			.find((node) => node.tag === "locality" && node !== localityNode && node.value.trim())
+			?.value.trim() ??
+		firstNodeOfTag(roots, "dependent_locality")?.value.trim() ??
+		subregion ??
+		null
+
+	return finerPlace && finerPlace !== locality ? finerPlace : locality
+}
+
+/**
+ * Recovers an exact address point from an unresolved `locality` node beside another place scope.
+ *
+ * The probe runs with `bbox: null` so only an exact register match within the other place
+ * or postcode scope promotes the node to `street`.
+ */
+export async function recoverAddressPointFromUnresolvedLocality(
+	roots: AddressNode[],
+	lookup: AddressPointLookup,
+	scope: {
+		unit?: string
+		postcode?: string
+		region?: string
+		formatMetadata: (hit: AddressPointHit) => Record<string, unknown>
+	}
+): Promise<void> {
+	for (const node of walkNodes(roots)) {
+		if (node.metadata?.["resolution_tier"] === "address_point") return
+	}
+
+	const unresolvedLocalities = [...walkNodes(roots)].filter(isUnresolvedLocality)
+
+	if (!unresolvedLocalities.length) return
+
+	const existingHouseNumber = firstNodeOfTag(roots, "house_number")
+
+	for (const candidate of unresolvedLocalities) {
+		const scopeLocalities = scopingLocalitiesExcluding(roots, candidate)
+
+		if (!scope.postcode && !scopeLocalities.length) continue
+
+		if (existingHouseNumber) {
+			const hit = await lookup.find({
+				street: candidate.value.trim(),
+				number: existingHouseNumber.value.trim(),
+				...(scope.unit ? { unit: scope.unit } : {}),
+				postcode: scope.postcode ?? null,
+				locality: scopeLocalities[0] ?? null,
+				...(scopeLocalities.length > 1 ? { localities: scopeLocalities } : {}),
+				region: scope.region ?? null,
+				subregion: null,
+				bbox: null,
+			})
+
+			if (!hit) continue
+
+			candidate.tag = "street"
+			existingHouseNumber.metadata = { ...existingHouseNumber.metadata, resolution_tier: "address_point" }
+
+			candidate.metadata = {
+				...candidate.metadata,
+				address_point: scope.formatMetadata(hit),
+				resolution_tier: "address_point",
+			}
+
+			return
+		}
+
+		for (const split of splitStreetAndHouseNumber(candidate.value)) {
+			const hit = await lookup.find({
+				street: split.street,
+				number: split.number,
+				...(scope.unit ? { unit: scope.unit } : {}),
+				postcode: scope.postcode ?? null,
+				locality: scopeLocalities[0] ?? null,
+				...(scopeLocalities.length > 1 ? { localities: scopeLocalities } : {}),
+				region: scope.region ?? null,
+				subregion: null,
+				bbox: null,
+			})
+
+			if (!hit) continue
+
+			const baseStart = candidate.start
+			const streetStart = baseStart + split.streetStartOffset
+			const numberStart = baseStart + split.numberStartOffset
+
+			candidate.tag = "street"
+			candidate.value = split.street
+			candidate.start = streetStart
+			candidate.end = streetStart + split.street.length
+
+			const houseNumberNode: AddressNode = {
+				tag: "house_number",
+				value: split.number,
+				start: numberStart,
+				end: numberStart + split.number.length,
+				confidence: candidate.confidence,
+				children: [],
+				metadata: { resolution_tier: "address_point" },
+			}
+
+			candidate.children = [...(candidate.children ?? []), houseNumberNode]
+
+			candidate.metadata = {
+				...candidate.metadata,
+				address_point: scope.formatMetadata(hit),
+				resolution_tier: "address_point",
+			}
+
+			return
+		}
+	}
+}
+
+/**
+ * Recovers a street centroid when the parser tagged a multi-word street as an unresolved `locality`.
+ */
+export async function recoverStreetCentroidFromUnresolvedLocality(
+	roots: AddressNode[],
+	lookup: AddressPointLookup,
+	postcode: string | undefined
+): Promise<void> {
+	if (!lookup.findStreetCentroid) return
+
+	const unresolvedLocalities = [...walkNodes(roots)].filter(isUnresolvedLocality)
+
+	for (const candidate of unresolvedLocalities) {
+		const streetText = candidate.value.trim()
+
+		// A single-word unknown town stays a locality rather than matching a street centroid.
+		if (!/\s/.test(streetText)) continue
+
+		const scopeLocalities = scopingLocalitiesExcluding(roots, candidate).flatMap(slashSplitPlaceForms)
+
+		if (!postcode && !scopeLocalities.length) continue
+
+		let recovered: StreetCentroidHit | null = null
+
+		if (scopeLocalities.length) {
+			for (const scopeLocality of scopeLocalities) {
+				recovered = await lookup.findStreetCentroid({
+					street: streetText,
+					...(postcode ? { postcode } : {}),
+					locality: scopeLocality,
+				})
+
+				if (recovered) break
+			}
+		} else if (postcode) {
+			recovered = await lookup.findStreetCentroid({ street: streetText, postcode })
+		}
+
+		if (!recovered) continue
+
+		candidate.tag = "street"
+
+		candidate.metadata = {
+			...candidate.metadata,
+			street_centroid: {
+				lat: recovered.lat,
+				lon: recovered.lon,
+				source: recovered.source,
+				release: recovered.release,
+			},
+			resolution_tier: "street",
+			street_centroid_from_address_points: true,
+			uncertainty_m: recovered.uncertaintyM,
+		}
+
+		return
+	}
+}
+
+/**
+ * Collects ordered locality candidates and resolved WOF place IDs for `applyAddressPointStreetCentroid`.
+ */
+export function collectStreetCentroidLocalities(roots: readonly AddressNode[]): {
+	candidateLocalities: string[]
+	placeIDs: number[]
+} {
+	const localityNode = firstNodeOfTag(roots, "locality")
+	const locality = localityNode?.value.trim()
+	const subregion = firstNodeOfTag(roots, "subregion")?.value.trim()
+	const placeIDs: number[] = []
+	const seenPlaceIDs = new Set<number>()
+	const candidateLocalities: string[] = []
+	const seenLocalityNames = new Set<string>()
+
+	const pushLocality = (value: string | null | undefined) => {
+		if (!value) return
+
+		for (const form of slashSplitPlaceForms(value)) {
+			const key = form.toLowerCase()
+
+			if (!key || seenLocalityNames.has(key)) continue
+
+			seenLocalityNames.add(key)
+			candidateLocalities.push(form)
+		}
+	}
+
+	if (localityNode?.metadata?.["region_city"] === true) {
+		for (const node of walkNodes(roots)) {
+			if (node.tag === "locality" && node !== localityNode) {
+				pushLocality(node.value)
+			}
+		}
+
+		pushLocality(firstNodeOfTag(roots, "dependent_locality")?.value)
+		pushLocality(subregion)
+	}
+
+	pushLocality(locality)
+
+	for (const tag of ["dependent_locality", "locality"] as const) {
+		for (const node of walkNodes(roots)) {
+			if (node.tag !== tag) continue
+
+			pushLocality(node.value)
+
+			const placeID = sprIDFromPlaceID(node.placeID ?? null)
+
+			if (placeID != null && !seenPlaceIDs.has(placeID)) {
+				seenPlaceIDs.add(placeID)
+				placeIDs.push(placeID)
+			}
+		}
+	}
+
+	pushLocality(subregion)
+
+	return { candidateLocalities, placeIDs }
+}

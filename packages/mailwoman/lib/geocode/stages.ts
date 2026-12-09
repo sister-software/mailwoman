@@ -279,7 +279,7 @@ function passTwoAddressTarget(
 	tree: AddressTree,
 	resolved: AddressTree,
 	scopeCountry: string
-): { hasStreetNumber: boolean; hasBlockNumber: boolean; hasAddressTarget: boolean } {
+): { hasStreetNumber: boolean; hasBlockNumber: boolean; hasUnresolvedLocality: boolean; hasAddressTarget: boolean } {
 	const hasStreet = hasStreetNode(tree)
 
 	const hasStreetNumber =
@@ -295,11 +295,68 @@ function passTwoAddressTarget(
 				.localityFromRegionAndSubregion,
 		}) != null
 
+	const hasUnresolvedLocality =
+		!hasStreet && !hasBlockNumber && !hasBlockCentroid && hasUnresolvedLocalityBesideScope(resolved)
+
 	return {
 		hasStreetNumber,
 		hasBlockNumber,
-		hasAddressTarget: hasStreet || hasBlockNumber || hasBlockCentroid,
+		hasUnresolvedLocality,
+		hasAddressTarget: hasStreet || hasBlockNumber || hasBlockCentroid || hasUnresolvedLocality,
 	}
+}
+
+const UNRESOLVED_LOCALITY_SCOPE_TAGS = new Set(["subregion", "dependent_locality", "locality", "region", "postcode"])
+
+/**
+ * Reports whether the tree holds an unresolved `locality` span beside another place or postcode.
+ *
+ * Pass 2 attaches the country's address-point lookup when this holds so a mis-tagged street
+ * or street-and-number span can be recovered from the register.
+ */
+function hasUnresolvedLocalityBesideScope(tree: AddressTree): boolean {
+	let unresolvedLocality: AddressNode | null = null
+
+	for (const node of walkNodes(tree.roots)) {
+		if (node.tag === "locality" && !node.placeID && node.lat == null && node.lon == null && node.value.trim().length) {
+			unresolvedLocality = node
+
+			break
+		}
+	}
+
+	if (!unresolvedLocality) return false
+
+	for (const node of walkNodes(tree.roots)) {
+		if (node !== unresolvedLocality && UNRESOLVED_LOCALITY_SCOPE_TAGS.has(node.tag) && node.value.trim().length) {
+			return true
+		}
+	}
+
+	return false
+}
+
+function shouldAttachScopedAddressPoints(
+	scoped: { lookup: AddressPointLookup } | null,
+	resolved: AddressTree,
+	flags: {
+		hasStreetNumber: boolean
+		hasBlockNumber: boolean
+		hasUnresolvedLocality: boolean
+		foreignAddressPointStreetHit: boolean
+	}
+): boolean {
+	if (!scoped) return false
+
+	if (flags.hasStreetNumber || flags.hasBlockNumber || flags.hasUnresolvedLocality) return true
+
+	if (scoped.lookup.findStreetCentroid == null) return false
+
+	return (
+		!hasResolvedTier(resolved, "street") ||
+		flags.foreignAddressPointStreetHit ||
+		hasResolvedFallbackStreetCentroid(resolved)
+	)
 }
 
 function hasResolvedTier(tree: AddressTree, tier: string): boolean {
@@ -712,7 +769,11 @@ export function rooftopResolveStage(
 			const regionServedFirst = regionMatchesScope && rooftop == null
 
 			if (scopeCountry && scopeCountry.toLowerCase() !== preResolveCountry && !regionServedFirst) {
-				const { hasStreetNumber, hasBlockNumber, hasAddressTarget } = passTwoAddressTarget(tree, resolved, scopeCountry)
+				const { hasStreetNumber, hasBlockNumber, hasUnresolvedLocality, hasAddressTarget } = passTwoAddressTarget(
+					tree,
+					resolved,
+					scopeCountry
+				)
 
 				const scoped = hasAddressTarget
 					? rooftopFor(scopeCountry, regionMatchesScope ? regionAddressPoints : null)
@@ -734,16 +795,15 @@ export function rooftopResolveStage(
 					addressPoints != null && (hasResolvedAddressPoint(resolved) || foreignAddressPointStreetHit)
 
 				if (
-					scoped &&
-					(hasStreetNumber ||
-						hasBlockNumber ||
-						((!hasResolvedTier(resolved, "street") ||
-							foreignAddressPointStreetHit ||
-							hasResolvedFallbackStreetCentroid(resolved)) &&
-							scoped.lookup.findStreetCentroid != null))
+					shouldAttachScopedAddressPoints(scoped, resolved, {
+						hasStreetNumber,
+						hasBlockNumber,
+						hasUnresolvedLocality,
+						foreignAddressPointStreetHit,
+					})
 				) {
-					opts.addressPoints = scoped.lookup
-					secondSource = scoped.source
+					opts.addressPoints = scoped!.lookup
+					secondSource = scoped!.source
 					changed.push("address-points")
 				} else if (addressPoints != null) {
 					delete opts.addressPoints

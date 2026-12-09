@@ -227,4 +227,82 @@ describe("rooftopResolveStage whole-country regionDatabases fallback", () => {
 
 		expect(seenLookups).toEqual([undefined, jpLookup])
 	})
+
+	it("attaches national addressPoints on pass 2 when an unresolved locality sits beside a subregion without a street node (#3803)", async () => {
+		const seenLookups: Array<AddressPointLookup | undefined> = []
+
+		const italyLookup: AddressPointLookup = {
+			find: () => null,
+		}
+
+		const unresolvedStreetTree: AddressTree = {
+			raw: "Via Cave 3/d, Carvico, Monza E Della Brianza, Italy",
+			roots: [
+				{
+					tag: "country",
+					value: "Italy",
+					start: 46,
+					end: 51,
+					confidence: 0.99,
+					children: [
+						{
+							tag: "region",
+							value: "Monza E Della Brianza",
+							start: 23,
+							end: 44,
+							confidence: 0.95,
+							children: [
+								{
+									tag: "subregion",
+									value: "Carvico",
+									start: 14,
+									end: 21,
+									confidence: 0.9,
+									children: [
+										{ tag: "locality", value: "Via Cave 3/d", start: 0, end: 12, confidence: 0.8, children: [] },
+									],
+								},
+							],
+						},
+					],
+				},
+			],
+		}
+
+		const resolver: Resolver = {
+			artifactCoverage: null,
+			resolveTree: async (tree, opts) => {
+				seenLookups.push(opts?.addressPoints)
+
+				return {
+					...tree,
+					roots: tree.roots.map((node) =>
+						node.tag === "country"
+							? { ...node, placeID: "wof:85633253", lat: 45, lon: 11, metadata: { resolver_country: "IT" } }
+							: node
+					),
+				}
+			},
+		}
+
+		const stage = rooftopResolveStage({
+			resolver,
+			opts: {},
+			preResolveCountry: null,
+			regionSubdivision: null,
+			regionAddressPoints: null,
+			nationalDatabases: (slug) => (slug === "it" ? { addressPoints: italyLookup } : {}),
+			streetHints: [],
+		})
+
+		await runStage(stage, unresolvedStreetTree, {
+			timing: {},
+			faults: [],
+			trace: null,
+			detail: false,
+			signal: new AbortController().signal,
+		})
+
+		expect(seenLookups).toEqual([undefined, italyLookup])
+	})
 })

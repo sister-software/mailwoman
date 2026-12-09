@@ -904,3 +904,291 @@ describe("unit-grade postcode precedence over un-interpolated street centroids (
 		expect(injected?.metadata?.["resolution_tier"]).toBe("street")
 	})
 })
+
+describe("Italian comune/provincia and unresolved-locality street recovery (#3803)", () => {
+	test("recovers street and slash house_number from an unresolved locality beside subregion and resolved province, probing the closer comune first", async () => {
+		const raw = "Via Fratelli Rosselli 14/b, Colle di Val d'Elsa, Siena, Italy"
+
+		const roots: AddressNode[] = [
+			{
+				tag: "country",
+				value: "Italy",
+				start: 56,
+				end: 61,
+				confidence: 0.99,
+				placeID: "wof:85633253",
+				children: [
+					{
+						tag: "subregion",
+						value: "Colle di Val d'Elsa",
+						start: 28,
+						end: 47,
+						confidence: 0.9,
+						children: [
+							{
+								tag: "locality",
+								value: "Via Fratelli Rosselli 14/b",
+								start: 0,
+								end: 26,
+								confidence: 0.6,
+								children: [],
+							},
+							{
+								tag: "locality",
+								value: "Siena",
+								start: 49,
+								end: 54,
+								confidence: 0.5,
+								placeID: "wof:101836949",
+								lat: 43.3208,
+								lon: 11.3242,
+								children: [],
+							},
+						],
+					},
+				],
+			},
+		]
+
+		const queries: Array<Parameters<AddressPointLookup["find"]>[0]> = []
+
+		await applyAddressPoint(roots, {
+			find: (query) => {
+				queries.push(query)
+
+				if (
+					query.street === "Via Fratelli Rosselli" &&
+					query.number === "14/b" &&
+					query.locality === "Colle di Val d'Elsa"
+				) {
+					return {
+						lat: 43.41439,
+						lon: 11.1309,
+						source: "anncsu:it",
+						release: "r",
+						localityNorm: "colle di val delsa",
+						postcode: null,
+						matchedNumber: "14",
+						numberMatch: "base",
+					}
+				}
+
+				return null
+			},
+		})
+
+		expect(queries).toHaveLength(1)
+
+		expect(queries[0]).toMatchObject({
+			street: "Via Fratelli Rosselli",
+			number: "14/b",
+			locality: "Colle di Val d'Elsa",
+			localities: ["Colle di Val d'Elsa", "Siena"],
+			bbox: null,
+		})
+
+		const street = streetOf(roots)
+		const [hn] = collectNodes(roots, (n) => n.tag === "house_number")
+
+		expect(street.value).toBe("Via Fratelli Rosselli")
+		expect(raw.slice(street.start, street.end)).toBe("Via Fratelli Rosselli")
+		expect(street.metadata?.["resolution_tier"]).toBe("address_point")
+		expect(hn?.value).toBe("14/b")
+		expect(raw.slice(hn!.start, hn!.end)).toBe("14/b")
+		expect(hn?.metadata?.["resolution_tier"]).toBe("address_point")
+	})
+
+	test("does not rewrite a resolved locality or a bare unresolved locality without another place scope", async () => {
+		const resolvedLocalityRoots: AddressNode[] = [
+			{
+				tag: "locality",
+				value: "Via Roma 12",
+				start: 0,
+				end: 11,
+				confidence: 0.8,
+				placeID: "wof:12345",
+				lat: 45,
+				lon: 9,
+				children: [],
+			},
+			{ tag: "subregion", value: "Govone", start: 13, end: 19, confidence: 0.8, children: [] },
+		]
+
+		const bareUnresolvedRoots: AddressNode[] = [
+			{ tag: "locality", value: "Via Roma 12", start: 0, end: 11, confidence: 0.8, children: [] },
+		]
+
+		let calls = 0
+
+		const lookup: AddressPointLookup = {
+			find: () => {
+				calls++
+
+				return { lat: 45, lon: 9, source: "test", release: "r", localityNorm: "govone", postcode: null }
+			},
+		}
+
+		await applyAddressPoint(resolvedLocalityRoots, lookup)
+		await applyAddressPoint(bareUnresolvedRoots, lookup)
+
+		expect(calls).toBe(0)
+		expect(resolvedLocalityRoots[0]!.tag).toBe("locality")
+		expect(bareUnresolvedRoots[0]!.tag).toBe("locality")
+	})
+
+	test("probes the explicitly parsed subregion before a region_city-promoted locality while preserving primary locality when not region_city", async () => {
+		const promotedRoots: AddressNode[] = [
+			{
+				tag: "locality",
+				value: "Pavia",
+				start: 28,
+				end: 33,
+				confidence: 0.9,
+				placeID: "wof:1",
+				lat: 45.18,
+				lon: 9.15,
+				metadata: { region_city: true },
+				children: [
+					{
+						tag: "subregion",
+						value: "San Zenone al Po",
+						start: 10,
+						end: 26,
+						confidence: 0.8,
+						children: [
+							{
+								tag: "street",
+								value: "Via Roma",
+								start: 0,
+								end: 8,
+								confidence: 0.9,
+								children: [{ tag: "house_number", value: "16", start: 9, end: 11, confidence: 0.9, children: [] }],
+							},
+						],
+					},
+				],
+			},
+		]
+
+		const promotedQueries: Array<Parameters<AddressPointLookup["find"]>[0]> = []
+
+		await applyAddressPoint(promotedRoots, {
+			find: (query) => {
+				promotedQueries.push(query)
+
+				return {
+					lat: 45.11,
+					lon: 9.36,
+					source: "anncsu:it",
+					release: "r",
+					localityNorm: "san zenone al po",
+					postcode: null,
+				}
+			},
+		})
+
+		expect(promotedQueries[0]?.locality).toBe("San Zenone al Po")
+		expect(promotedQueries[0]?.localities).toContain("Pavia")
+
+		// Direct locality (not region_city) stays primary and is never overridden by subregion.
+		const directRoots: AddressNode[] = [
+			{
+				tag: "locality",
+				value: "Asti",
+				start: 20,
+				end: 24,
+				confidence: 0.9,
+				placeID: "wof:2",
+				lat: 44.9,
+				lon: 8.2,
+				children: [
+					{
+						tag: "subregion",
+						value: "Govone",
+						start: 12,
+						end: 18,
+						confidence: 0.8,
+						children: [
+							{
+								tag: "street",
+								value: "Via Roma",
+								start: 0,
+								end: 8,
+								confidence: 0.9,
+								children: [{ tag: "house_number", value: "10", start: 9, end: 11, confidence: 0.9, children: [] }],
+							},
+						],
+					},
+				],
+			},
+		]
+
+		const directQueries: Array<Parameters<AddressPointLookup["find"]>[0]> = []
+
+		await applyAddressPoint(directRoots, {
+			find: (query) => {
+				directQueries.push(query)
+
+				return { lat: 44.9, lon: 8.2, source: "anncsu:it", release: "r", localityNorm: "asti", postcode: null }
+			},
+		})
+
+		expect(directQueries[0]?.locality).toBe("Asti")
+	})
+
+	test("recovers multi-word unresolved locality street centroids and skips single-word unknown towns in applyAddressPointStreetCentroid", async () => {
+		const multiWordRoots: AddressNode[] = [
+			{
+				tag: "region",
+				value: "Grosseto",
+				start: 31,
+				end: 39,
+				confidence: 0.9,
+				placeID: "wof:85685433",
+				children: [
+					{
+						tag: "subregion",
+						value: "Roccastrada",
+						start: 18,
+						end: 29,
+						confidence: 0.8,
+						children: [
+							{ tag: "locality", value: "Via della Lastra", start: 0, end: 16, confidence: 0.6, children: [] },
+						],
+					},
+				],
+			},
+		]
+
+		await applyAddressPointStreetCentroid(multiWordRoots, {
+			find: () => null,
+			findStreetCentroid: (query) =>
+				query.street === "Via della Lastra" && query.locality === "Roccastrada"
+					? { lat: 43.0095, lon: 11.1666, uncertaintyM: 120, source: "anncsu:it", release: "r" }
+					: null,
+		})
+
+		const promotedStreet = streetOf(multiWordRoots)
+		expect(promotedStreet.value).toBe("Via della Lastra")
+		expect(promotedStreet.metadata?.["resolution_tier"]).toBe("street")
+
+		const singleWordRoots: AddressNode[] = [
+			{ tag: "locality", value: "Nowhere", start: 0, end: 7, confidence: 0.6, children: [] },
+			{ tag: "subregion", value: "Roccastrada", start: 9, end: 20, confidence: 0.8, children: [] },
+		]
+
+		let singleWordCalls = 0
+
+		await applyAddressPointStreetCentroid(singleWordRoots, {
+			find: () => null,
+			findStreetCentroid: () => {
+				singleWordCalls++
+
+				return { lat: 43, lon: 11.1, uncertaintyM: 120, source: "anncsu:it", release: "r" }
+			},
+		})
+
+		expect(singleWordCalls).toBe(0)
+		expect(singleWordRoots[0]!.tag).toBe("locality")
+	})
+})
