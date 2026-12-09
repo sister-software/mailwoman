@@ -6,9 +6,7 @@ import { describe, expect, test } from "vitest"
 
 import { hexRGB } from "#scene/meshes"
 import {
-	BUILDING_ALT_SCALE,
 	BUILDING_VERTEX_BYTES,
-	BUILDING_XY_SCALE,
 	createPackedBuildingMesh,
 	finalizePackedBuildingMesh,
 	type PackedBuildingMesh,
@@ -16,6 +14,8 @@ import {
 import { appendExtrudedPolygon, resolveBuildingColors } from "#scene/vector-buildings/triangulate"
 
 const SHORTS_PER_VERTEX = BUILDING_VERTEX_BYTES / Int16Array.BYTES_PER_ELEMENT
+const BUILDING_XY_SCALE = 4
+const BUILDING_ALT_SCALE = 64
 
 function vertexX(mesh: PackedBuildingMesh, index: number): number {
 	return mesh.vertexUint16[index * SHORTS_PER_VERTEX]! / BUILDING_XY_SCALE

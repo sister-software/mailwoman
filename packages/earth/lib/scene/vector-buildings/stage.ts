@@ -8,18 +8,14 @@
 
 import { BUILDING_MODELED_STATE } from "@mailwoman/cartographer/base/buildings"
 import landmarkList from "@mailwoman/structures/data/landmarks.json" with { type: "json" }
+import plateauTilesets from "@mailwoman/structures/data/plateau-tilesets.json" with { type: "json" }
+import { electedPlateauTilesets, type PlateauTileset, plateauTilesetsInView } from "@mailwoman/structures/jp/plateau"
 import { type Landmark, landmarkCovering } from "@mailwoman/structures/landmarks"
 import type { Map as MapLibreMap } from "maplibre-gl"
 
-import { mercatorWorld, tileUnitMeters } from "../mercator-world.ts"
-import {
-	type BlockColorCandidate,
-	type BuildingOcclusionPrism,
-	groundUnsupportedBuildingParts,
-	resolveTileBuildingColorsAndGroups,
-} from "./occlusion.ts"
-import { createPackedBuildingMesh, type PackedBuildingMesh } from "./packed-mesh.ts"
-import { appendExtrudedPolygon, BUILDING_TILE_EXTENT, resolveBuildingColors } from "./triangulate.ts"
+import { mercatorWorld } from "../mercator-world.ts"
+import type { BlockColorCandidate, BuildingOcclusionPrism } from "./occlusion.ts"
+import { BUILDING_TILE_EXTENT, resolveBuildingColors } from "./triangulate.ts"
 
 const DEFAULT_BUILDING_HEIGHT = 10
 const MIN_EXTRUDED_HEIGHT_METERS = 0.05
@@ -28,7 +24,9 @@ const ROOF_HEIGHT_JITTER_STEP_METERS = 0.016
 const ROOF_HEIGHT_JITTER_BUCKETS = 9
 const ROOF_HEIGHT_JITTER_CENTER = 4
 const TILE_EDGE_TOUCH_FRACTION = 0.002
+const PRISM_MIN_TILE_ZOOM = 15
 const LANDMARKS = landmarkList as Landmark[]
+const CITY_MODELS = electedPlateauTilesets(plateauTilesets as PlateauTileset[])
 
 interface PendingTileBuilding {
 	readonly rings: ReadonlyArray<ReadonlyArray<readonly number[]>>
@@ -48,47 +46,7 @@ interface PendingTileBuilding {
 }
 
 /**
- * Assembled CPU-side packed vertex/index buffers and occlusion prisms ready for WebGL2 upload.
- */
-export interface StagedTileMesh {
-	readonly mesh: PackedBuildingMesh
-	readonly prisms: BuildingOcclusionPrism[]
-	buildingCount: number
-}
-
-/**
- * Minimum footprint span in meters kept during mid-zoom simplification (`z <= 14`)
- * so sub-pixel sheds and kiosks do not inflate distant tile vertex buffers.
- */
-const MID_ZOOM_MIN_FOOTPRINT_METERS = 4.5
-
-/**
- * Maximum tile zoom receiving coarse low-zoom polygon simplification.
- */
-const LOW_ZOOM_SIMPLIFY_MAX_ZOOM = 13
-
-/**
- * Mid-zoom tile level receiving moderate polygon simplification.
- */
-const MID_ZOOM_SIMPLIFY_ZOOM = 14
-
-/**
- * Douglas-Peucker simplification tolerance in meters for z14 footprints.
- */
-const Z14_SIMPLIFY_METERS = 1.8
-
-/**
- * Douglas-Peucker simplification tolerance in meters for z11–z13 footprints.
- */
-const LOW_ZOOM_SIMPLIFY_METERS = 2.5
-
-/**
- * Tile zoom threshold at or above which per-building occlusion prisms are retained for sightline rays.
- */
-const PRISM_MIN_TILE_ZOOM = 15
-
-/**
- * Staged per-tile building records waiting for per-frame budgeted color resolution and mesh extrusion.
+ * Staged per-tile building records waiting for off-thread color resolution and mesh extrusion.
  */
 export interface TileStageBucket {
 	readonly byFeature: Map<string, number>
@@ -136,13 +94,14 @@ type QueriedSourceFeature = ReturnType<MapLibreMap["querySourceFeatures"]>[numbe
 function parseBuildingFeature(
 	map: MapLibreMap,
 	sourceID: string,
-	feature: QueriedSourceFeature
+	feature: QueriedSourceFeature,
+	checkModeledState: boolean
 ): ParsedBuildingFeature | null {
 	const geom = feature.geometry
 
 	if (geom.type !== "Polygon" && geom.type !== "MultiPolygon") return null
 
-	if (feature.id != null) {
+	if (checkModeledState && feature.id != null) {
 		const state = map.getFeatureState({ source: sourceID, sourceLayer: "buildings", id: feature.id }) as Record<
 			string,
 			unknown
@@ -336,25 +295,6 @@ function stagePolygonIntoTile(
 }
 
 /**
- * Incremental extrusion job for a single building tile so dense mid-zoom tiles spread
- * polygon triangulation across animation frames within the per-frame CPU budget.
- */
-export interface BuildingTileExtrusionJob {
-	readonly pending: readonly PendingTileBuilding[]
-	readonly groupIDs: readonly number[]
-	readonly resolvedColors: ReadonlyArray<{
-		readonly wall: readonly [number, number, number]
-		readonly roof: readonly [number, number, number]
-	}>
-	readonly midZoomSimplified: boolean
-	readonly simplifyUnits: number
-	readonly staged: StagedTileMesh
-	cursor: number
-}
-
-const EXTRUDE_BATCH_SIZE = 64
-
-/**
  * Queries vector-tile `buildings` features once and partitions records into per-tile
  * buckets for the requested missing canonical `(x, y, z)` tiles.
  */
@@ -363,6 +303,12 @@ export function collectMissingBuildingBuckets(
 	sourceID: string,
 	missing: ReadonlyMap<number, readonly [number, number, number]>
 ): Map<number, TileStageBucket> {
+	const bounds = map.getBounds()
+
+	const checkModeledState =
+		plateauTilesetsInView(CITY_MODELS, [bounds.getWest(), bounds.getSouth(), bounds.getEast(), bounds.getNorth()])
+			.length > 0
+
 	const features = map.querySourceFeatures(sourceID, { sourceLayer: "buildings" })
 	const buckets = new Map<number, TileStageBucket>()
 	const fallbackZooms: number[] = []
@@ -395,7 +341,7 @@ export function collectMissingBuildingBuckets(
 
 			if (!missing.has(key)) continue
 
-			const parsed = parseBuildingFeature(map, sourceID, feature)
+			const parsed = parseBuildingFeature(map, sourceID, feature, checkModeledState)
 
 			if (!parsed) continue
 
@@ -431,7 +377,7 @@ export function collectMissingBuildingBuckets(
 				if (!missing.has(buildingTileKey(tx, ty, tz))) continue
 
 				if (parsed === undefined) {
-					parsed = parseBuildingFeature(map, sourceID, feature)
+					parsed = parseBuildingFeature(map, sourceID, feature, checkModeledState)
 				}
 
 				if (!parsed) break
@@ -444,104 +390,4 @@ export function collectMissingBuildingBuckets(
 	}
 
 	return buckets
-}
-
-/**
- * Prepares one tile bucket for progressive per-frame extrusion by filtering sub-pixel
- * mid-zoom footprints, grounding floating parts, and resolving unified assembly colors.
- */
-export function prepareBuildingTileExtrusion(
-	bucket: TileStageBucket,
-	y: number,
-	tz: number
-): BuildingTileExtrusionJob | null {
-	if (!bucket.pending.length) return null
-
-	const unitMeters = tileUnitMeters(y, tz, BUILDING_TILE_EXTENT)
-	const midZoomSimplified = tz < PRISM_MIN_TILE_ZOOM
-	const minUnits = midZoomSimplified && unitMeters > 0 ? MID_ZOOM_MIN_FOOTPRINT_METERS / unitMeters : 0
-
-	const pending = midZoomSimplified
-		? bucket.pending.filter((item) => item.maxX - item.minX >= minUnits || item.maxY - item.minY >= minUnits)
-		: bucket.pending
-
-	if (!pending.length) return null
-
-	groundUnsupportedBuildingParts(pending)
-
-	const candidates = pending.map((item) => item.candidate)
-	const { groupIDs, colors: resolvedColors } = resolveTileBuildingColorsAndGroups(candidates, unitMeters)
-
-	let simplifyUnits = 0
-
-	if (unitMeters > 0) {
-		if (tz <= LOW_ZOOM_SIMPLIFY_MAX_ZOOM) {
-			simplifyUnits = LOW_ZOOM_SIMPLIFY_METERS / unitMeters
-		} else if (tz === MID_ZOOM_SIMPLIFY_ZOOM) {
-			simplifyUnits = Z14_SIMPLIFY_METERS / unitMeters
-		}
-	}
-
-	return {
-		pending,
-		groupIDs,
-		resolvedColors,
-		midZoomSimplified,
-		simplifyUnits,
-		staged: {
-			mesh: createPackedBuildingMesh(Math.max(256, pending.length * 24), Math.max(512, pending.length * 36)),
-			prisms: [],
-			buildingCount: 0,
-		},
-		cursor: 0,
-	}
-}
-
-/**
- * Advances a tile extrusion job until every pending building is extruded or `deadlineMs` elapses.
- *
- * Returns true when the job finished extruding all buildings in the tile.
- */
-export function stepBuildingTileExtrusion(job: BuildingTileExtrusionJob, deadlineMs: number): boolean {
-	const { pending, groupIDs, resolvedColors, midZoomSimplified, simplifyUnits, staged } = job
-	const total = pending.length
-
-	while (job.cursor < total) {
-		const batchEnd = Math.min(total, job.cursor + EXTRUDE_BATCH_SIZE)
-
-		for (let i = job.cursor; i < batchEnd; i++) {
-			const item = pending[i]!
-			const colors = resolvedColors[i]!
-			const groupID = groupIDs[i] ?? 0
-
-			staged.buildingCount++
-
-			if (!midZoomSimplified && item.prism.ring.length) {
-				staged.prisms.push({ ...item.prism, baseM: item.baseM, groupID })
-			}
-
-			appendExtrudedPolygon(staged.mesh, {
-				rings: item.rings,
-				tx: item.tx,
-				ty: item.ty,
-				scale: item.scale,
-				baseM: item.baseM,
-				topM: item.topM,
-				wallRGB: colors.wall,
-				roofRGB: colors.roof,
-				groupID,
-				simplifyUnits,
-				skipHoles: midZoomSimplified,
-				...(item.clipBounds ? { clipBounds: item.clipBounds } : {}),
-			})
-		}
-
-		job.cursor = batchEnd
-
-		if (job.cursor < total && performance.now() >= deadlineMs) {
-			return false
-		}
-	}
-
-	return true
 }
