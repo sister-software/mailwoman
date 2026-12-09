@@ -155,11 +155,39 @@ function toolNamed(table: ReturnType<typeof buildToolTable>, name: string) {
 }
 
 describe("buildToolTable", () => {
-	it("every tool carries a non-empty description", () => {
-		const table = buildToolTable(stubDeps())
+	it("registers the five general spatial tools by default and all nine with includeTelecom", () => {
+		const defaultNames = buildToolTable(stubDeps()).map((t) => t.name)
+		const allNames = buildToolTable(stubDeps(), { includeTelecom: true }).map((t) => t.name)
+
+		expect(defaultNames).toEqual([
+			"mailwoman_parse",
+			"mailwoman_geocode",
+			"mailwoman_poi_search",
+			"mailwoman_overpass_export",
+			"mailwoman_layer_manifest",
+		])
+
+		expect(allNames).toEqual([
+			...defaultNames,
+			"mailwoman_bdc_filing_landscape",
+			"mailwoman_plausibility_check",
+			"mailwoman_filer_lookup",
+			"mailwoman_filer_family",
+		])
+	})
+
+	it("every tool carries a non-empty description and read-only MCP annotations", () => {
+		const table = buildToolTable(stubDeps(), { includeTelecom: true })
 
 		for (const tool of table) {
 			expect(tool.description.length).toBeGreaterThan(20)
+
+			expect(tool.annotations).toEqual({
+				readOnlyHint: true,
+				destructiveHint: false,
+				idempotentHint: true,
+				openWorldHint: false,
+			})
 		}
 	})
 
@@ -173,20 +201,20 @@ describe("buildToolTable", () => {
 			expect(tool.inputSchema.safeParse({ text: "" }).success).toBe(false)
 		})
 
-		it("routes to deps.parse with the poi flag threaded through", async () => {
+		it("routes to deps.parse with poi and verbose flags threaded through", async () => {
 			const deps = stubDeps()
 			const tool = toolNamed(buildToolTable(deps), "mailwoman_parse")
 
-			await tool.handler({ text: "350 5th Ave", poi: true })
-			expect(deps.parse).toHaveBeenCalledWith("350 5th Ave", { poi: true })
+			await tool.handler({ text: "350 5th Ave", poi: true, verbose: true })
+			expect(deps.parse).toHaveBeenCalledWith("350 5th Ave", { poi: true, verbose: true })
 		})
 
-		it("defaults poi to undefined when omitted", async () => {
+		it("defaults poi and verbose to null when omitted", async () => {
 			const deps = stubDeps()
 			const tool = toolNamed(buildToolTable(deps), "mailwoman_parse")
 
 			await tool.handler({ text: "350 5th Ave" })
-			expect(deps.parse).toHaveBeenCalledWith("350 5th Ave", { poi: null })
+			expect(deps.parse).toHaveBeenCalledWith("350 5th Ave", { poi: null, verbose: null })
 		})
 	})
 
@@ -234,15 +262,33 @@ describe("buildToolTable", () => {
 			expect(tool.inputSchema.safeParse({ query: "" }).success).toBe(false)
 		})
 
-		it("routes to deps.poiSearch with the query + optional db path", async () => {
+		it("routes to deps.poiSearch with pagination defaults, radius_m, and snake_case/camelCase db paths", async () => {
 			const deps = stubDeps()
 			const tool = toolNamed(buildToolTable(deps), "mailwoman_poi_search")
 
 			await tool.handler({ query: "coffee near 350 5th Ave", poiDatabasePath: "/tmp/poi.db" })
 
-			expect(deps.poiSearch).toHaveBeenCalledWith({
+			expect(deps.poiSearch).toHaveBeenNthCalledWith(1, {
 				query: "coffee near 350 5th Ave",
 				poiDatabasePath: "/tmp/poi.db",
+				limit: 50,
+				offset: 0,
+			})
+
+			await tool.handler({
+				query: "Chinese restaurants in London",
+				limit: 100,
+				offset: 50,
+				radius_m: 3000,
+				poi_database_path: "/data/poi.db",
+			})
+
+			expect(deps.poiSearch).toHaveBeenNthCalledWith(2, {
+				query: "Chinese restaurants in London",
+				poiDatabasePath: "/data/poi.db",
+				limit: 100,
+				offset: 50,
+				radiusM: 3000,
 			})
 		})
 	})
@@ -267,26 +313,30 @@ describe("buildToolTable", () => {
 	})
 
 	describe("mailwoman_layer_manifest", () => {
-		it("accepts a canonical example and rejects a missing databasePath", () => {
+		it("accepts database_path and legacy databasePath and rejects missing paths", async () => {
 			const tool = toolNamed(buildToolTable(stubDeps()), "mailwoman_layer_manifest")
 
+			expect(tool.inputSchema.safeParse({ database_path: "/data/poi.db" }).success).toBe(true)
 			expect(tool.inputSchema.safeParse({ databasePath: "/data/poi.db" }).success).toBe(true)
-			expect(tool.inputSchema.safeParse({}).success).toBe(false)
+			expect(tool.inputSchema.safeParse({ database_path: "" }).success).toBe(false)
 			expect(tool.inputSchema.safeParse({ databasePath: "" }).success).toBe(false)
+			await expect(tool.handler({})).rejects.toThrow(/database_path/)
 		})
 
-		it("routes to deps.layerManifest", async () => {
+		it("routes to deps.layerManifest from either database_path or databasePath", async () => {
 			const deps = stubDeps()
 			const tool = toolNamed(buildToolTable(deps), "mailwoman_layer_manifest")
 
-			await tool.handler({ databasePath: "/data/poi.db" })
-			expect(deps.layerManifest).toHaveBeenCalledWith("/data/poi.db")
+			await tool.handler({ database_path: "/data/poi.db" })
+			await tool.handler({ databasePath: "/data/candidate.db" })
+			expect(deps.layerManifest).toHaveBeenNthCalledWith(1, "/data/poi.db")
+			expect(deps.layerManifest).toHaveBeenNthCalledWith(2, "/data/candidate.db")
 		})
 	})
 
 	describe("mailwoman_bdc_filing_landscape", () => {
 		it("accepts a canonical geoids example and a canonical h3_cells example", () => {
-			const tool = toolNamed(buildToolTable(stubDeps()), "mailwoman_bdc_filing_landscape")
+			const tool = toolNamed(buildToolTable(stubDeps(), { includeTelecom: true }), "mailwoman_bdc_filing_landscape")
 
 			expect(tool.inputSchema.safeParse({ database_path: "/data/bdc.db", geoids: ["060750101001000"] }).success).toBe(
 				true
@@ -303,7 +353,7 @@ describe("buildToolTable", () => {
 			// `[]` passes a bare `.optional()` array schema (it's still a valid, present array)
 			// and would otherwise reach `filingLandscape` as a query that answers with
 			// a vacuous all-zero landscape instead of erroring.
-			const tool = toolNamed(buildToolTable(stubDeps()), "mailwoman_bdc_filing_landscape")
+			const tool = toolNamed(buildToolTable(stubDeps(), { includeTelecom: true }), "mailwoman_bdc_filing_landscape")
 
 			expect(tool.inputSchema.safeParse({ database_path: "/data/bdc.db", geoids: [] }).success).toBe(false)
 			expect(tool.inputSchema.safeParse({ database_path: "/data/bdc.db", h3_cells: [] }).success).toBe(false)
@@ -311,7 +361,7 @@ describe("buildToolTable", () => {
 
 		it("routes to deps.bdcFilingLandscape with the parsed database path and geoids, and returns its result verbatim", async () => {
 			const deps = stubDeps()
-			const tool = toolNamed(buildToolTable(deps), "mailwoman_bdc_filing_landscape")
+			const tool = toolNamed(buildToolTable(deps, { includeTelecom: true }), "mailwoman_bdc_filing_landscape")
 
 			const result = await tool.handler({ database_path: "/data/bdc.db", geoids: ["060750101001000"] })
 
@@ -326,7 +376,7 @@ describe("buildToolTable", () => {
 
 		it("routes to deps.bdcFilingLandscape with the parsed database path and h3Cells", async () => {
 			const deps = stubDeps()
-			const tool = toolNamed(buildToolTable(deps), "mailwoman_bdc_filing_landscape")
+			const tool = toolNamed(buildToolTable(deps, { includeTelecom: true }), "mailwoman_bdc_filing_landscape")
 
 			await tool.handler({ database_path: "/data/bdc.db", h3_cells: [140_737_488_355_328] })
 
@@ -340,7 +390,7 @@ describe("buildToolTable", () => {
 
 	describe("mailwoman_plausibility_check", () => {
 		it("accepts a canonical geoid claim, a point claim, and an address claim", () => {
-			const tool = toolNamed(buildToolTable(stubDeps()), "mailwoman_plausibility_check")
+			const tool = toolNamed(buildToolTable(stubDeps(), { includeTelecom: true }), "mailwoman_plausibility_check")
 
 			expect(
 				tool.inputSchema.safeParse({
@@ -368,7 +418,7 @@ describe("buildToolTable", () => {
 		})
 
 		it("accepts optional bdc_database_path and poi_database_path", () => {
-			const tool = toolNamed(buildToolTable(stubDeps()), "mailwoman_plausibility_check")
+			const tool = toolNamed(buildToolTable(stubDeps(), { includeTelecom: true }), "mailwoman_plausibility_check")
 
 			expect(
 				tool.inputSchema.safeParse({
@@ -382,7 +432,7 @@ describe("buildToolTable", () => {
 		})
 
 		it("rejects a claim missing technology_code or claimed_download_mbps", () => {
-			const tool = toolNamed(buildToolTable(stubDeps()), "mailwoman_plausibility_check")
+			const tool = toolNamed(buildToolTable(stubDeps(), { includeTelecom: true }), "mailwoman_plausibility_check")
 
 			expect(tool.inputSchema.safeParse({ geoid: "170010001001001", claimed_download_mbps: 100 }).success).toBe(false)
 			expect(tool.inputSchema.safeParse({ geoid: "170010001001001", technology_code: 50 }).success).toBe(false)
@@ -391,7 +441,7 @@ describe("buildToolTable", () => {
 
 		it("routes to deps.plausibilityCheck with snake_case fields mapped to the claim shape, and returns its result verbatim", async () => {
 			const deps = stubDeps()
-			const tool = toolNamed(buildToolTable(deps), "mailwoman_plausibility_check")
+			const tool = toolNamed(buildToolTable(deps, { includeTelecom: true }), "mailwoman_plausibility_check")
 
 			const result = await tool.handler({
 				geoid: "170010001001001",
@@ -417,7 +467,7 @@ describe("buildToolTable", () => {
 
 	describe("mailwoman_filer_lookup", () => {
 		it("accepts a canonical example for each of frn, form499_id, and bdc_provider_id", () => {
-			const tool = toolNamed(buildToolTable(stubDeps()), "mailwoman_filer_lookup")
+			const tool = toolNamed(buildToolTable(stubDeps(), { includeTelecom: true }), "mailwoman_filer_lookup")
 
 			expect(tool.inputSchema.safeParse({ database_path: "/data/filer.db", frn: "0001753557" }).success).toBe(true)
 			expect(tool.inputSchema.safeParse({ database_path: "/data/filer.db", form499_id: "899901" }).success).toBe(true)
@@ -428,7 +478,7 @@ describe("buildToolTable", () => {
 		})
 
 		it("accepts an optional as_of and rejects a missing database_path", () => {
-			const tool = toolNamed(buildToolTable(stubDeps()), "mailwoman_filer_lookup")
+			const tool = toolNamed(buildToolTable(stubDeps(), { includeTelecom: true }), "mailwoman_filer_lookup")
 
 			expect(
 				tool.inputSchema.safeParse({ database_path: "/data/filer.db", frn: "0001753557", as_of: "2026-06-01" }).success
@@ -440,7 +490,7 @@ describe("buildToolTable", () => {
 
 		it("routes to deps.filerLookup with the parsed database path and identifier fields, and returns its result verbatim", async () => {
 			const deps = stubDeps()
-			const tool = toolNamed(buildToolTable(deps), "mailwoman_filer_lookup")
+			const tool = toolNamed(buildToolTable(deps, { includeTelecom: true }), "mailwoman_filer_lookup")
 
 			const result = await tool.handler({
 				database_path: "/data/filer.db",
@@ -462,7 +512,7 @@ describe("buildToolTable", () => {
 
 	describe("mailwoman_filer_family", () => {
 		it("accepts a canonical example for each of family_id and node_id", () => {
-			const tool = toolNamed(buildToolTable(stubDeps()), "mailwoman_filer_family")
+			const tool = toolNamed(buildToolTable(stubDeps(), { includeTelecom: true }), "mailwoman_filer_family")
 
 			expect(
 				tool.inputSchema.safeParse({
@@ -477,7 +527,7 @@ describe("buildToolTable", () => {
 		})
 
 		it("accepts an optional as_of and rejects a missing database_path", () => {
-			const tool = toolNamed(buildToolTable(stubDeps()), "mailwoman_filer_family")
+			const tool = toolNamed(buildToolTable(stubDeps(), { includeTelecom: true }), "mailwoman_filer_family")
 
 			expect(
 				tool.inputSchema.safeParse({
@@ -493,7 +543,7 @@ describe("buildToolTable", () => {
 
 		it("routes to deps.filerFamily with the parsed database path and identifier fields, and returns its result verbatim", async () => {
 			const deps = stubDeps()
-			const tool = toolNamed(buildToolTable(deps), "mailwoman_filer_family")
+			const tool = toolNamed(buildToolTable(deps, { includeTelecom: true }), "mailwoman_filer_family")
 
 			const result = await tool.handler({
 				database_path: "/data/filer.db",

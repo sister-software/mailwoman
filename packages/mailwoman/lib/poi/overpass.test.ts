@@ -2,7 +2,8 @@
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
 import type { POIIntent } from "@mailwoman/core/pipeline"
-import { emitOverpassQL } from "@mailwoman/poi-taxonomy/overpass"
+import { getPOICategory } from "@mailwoman/poi-taxonomy"
+import { emitOverpassQL, resolveOverpassTagSet } from "@mailwoman/poi-taxonomy/overpass"
 import { describe, expect, it } from "vitest"
 
 const category = (anchor: POIIntent["anchor"] = null): POIIntent => ({
@@ -112,5 +113,33 @@ describe("emitOverpassQL", () => {
 		expect(() => emitOverpassQL(intent, { osmTags: ["amenity"] })).toThrow(/malformed osmTag/)
 		expect(() => emitOverpassQL(intent, { osmTags: ["a=b=c"] })).toThrow(/malformed osmTag/)
 		expect(() => emitOverpassQL(intent, { osmTags: ["=value"] })).toThrow(/malformed osmTag/)
+	})
+
+	it("scopes locality areas by ISO3166-1 country when resolver_country metadata is present", () => {
+		const ql = emitOverpassQL(
+			{
+				subject: { kind: "category", categoryIDs: ["chinese_restaurant"] },
+				anchor: {
+					tree: {
+						roots: [{ tag: "locality", value: "London", metadata: { resolver_country: "GB" } }],
+					},
+				},
+			},
+			{ osmTagSets: [["amenity=restaurant", "cuisine=chinese"]] }
+		)
+
+		expect(ql).toContain('area["ISO3166-1"="GB"][admin_level=2]->.country;')
+		expect(ql).toContain('area["name"="London"](area.country)->.anchor;')
+		expect(ql).toContain('nwr["amenity"="restaurant"]["cuisine"="chinese"](area.anchor);')
+	})
+
+	it("resolves restaurant cuisine subcategories and fallback hierarchy tags through resolveOverpassTagSet", () => {
+		expect(resolveOverpassTagSet("chinese_restaurant", getPOICategory)).toEqual([
+			"amenity=restaurant",
+			"cuisine=chinese",
+		])
+
+		expect(resolveOverpassTagSet("asian_restaurant", getPOICategory)).toEqual(["amenity=restaurant"])
+		expect(resolveOverpassTagSet("bakery", getPOICategory)).toEqual(["shop=bakery"])
 	})
 })

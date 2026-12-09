@@ -170,6 +170,16 @@ function reachedMatches(hits: ReadonlyArray<POIPhraseMatch>): POIPhraseMatch[] {
 }
 
 /**
+ * Natural-language command or determiner prefixes stripped only as a fallback
+ * when a direct POI subject match misses and an anchor separator is present.
+ *
+ * Keeps `"find all the Chinese restaurants in London"` and `"show me pharmacies near 10 Downing St"`
+ * working while leaving direct lexicon matches and structured addresses untouched.
+ */
+const NATURAL_LANGUAGE_LEAD_IN =
+	/^(?:(?:please\s+)?(?:find|show(?:\s+me)?|list|search(?:\s+for)?|look\s+up|get(?:\s+me)?|where\s+(?:are|is|can\s+i\s+find))\s+(?:(?:all|any|every|some|the|a|an)\s+)*|(?:all\s+(?:the\s+)?|every\s+))/i
+
+/**
  * Match a POI subject: the whole input, or the text before the first anchor
  * separator whose prefix hits the lexicon (≤ 8 tokens).
  *
@@ -203,6 +213,30 @@ export function matchPOISubject(text: string, locale: string | null, lookup: POI
 		}
 	}
 
+	const direct = matchAnchoredPOISubject(trimmed, inputStart, locale, lookup)
+
+	if (direct) return direct
+
+	const leadIn = NATURAL_LANGUAGE_LEAD_IN.exec(trimmed)
+
+	if (leadIn && leadIn[0].length < trimmed.length) {
+		const stripped = trimmed.slice(leadIn[0].length).trimStart()
+		const strippedStart = inputStart + (trimmed.length - stripped.length)
+
+		if (stripped) {
+			return matchAnchoredPOISubject(stripped, strippedStart, locale, lookup)
+		}
+	}
+
+	return null
+}
+
+function matchAnchoredPOISubject(
+	trimmed: string,
+	inputStart: number,
+	locale: string | null,
+	lookup: POIPhraseLookup
+): POISubjectMatch | null {
 	for (const separator of trimmed.matchAll(ANCHOR_SEPARATOR)) {
 		if (separator.index === 0) continue
 

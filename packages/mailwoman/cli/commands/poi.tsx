@@ -129,21 +129,22 @@ function formatSubject(subject: POIIntent["subject"]): string {
  * Resolve the OverpassQL block, or a clear message when a category subject has no osmTag mapping.
  */
 async function formatOverpassBlock(intent: POIIntent): Promise<string> {
-	const { emitOverpassQL } = await import("@mailwoman/poi-taxonomy/overpass")
+	const { emitOverpassQL, resolveOverpassTagSet } = await import("@mailwoman/poi-taxonomy/overpass")
 
 	if (intent.subject.kind === "category") {
 		const { getPOICategory } = await import("@mailwoman/poi-taxonomy")
 		const { categoryIDs } = intent.subject
 		// Every member needs a tag rather than only one: a union emitted from the subset that
-		// happens to include `osmTag` is a narrower query than the one the POI branch ran.
+		// happens to include an OSM tag is a narrower query than the one the POI branch ran.
 		// The printed result would hide that difference.
-		const untagged = categoryIDs.filter((id) => !getPOICategory(id)?.osmTag)
+		const resolved = categoryIDs.map((id) => resolveOverpassTagSet(id, getPOICategory))
+		const untagged = categoryIDs.filter((_, index) => !resolved[index]?.length)
 
 		if (untagged.length) {
 			return `(no OverpassQL export — ${untagged.length === 1 ? "category" : "categories"} '${untagged.join("', '")}' ${untagged.length === 1 ? "has" : "have"} no osmTag mapping in @mailwoman/poi-taxonomy)`
 		}
 
-		return emitOverpassQL(intent, { osmTags: categoryIDs.map((id) => getPOICategory(id)!.osmTag!) })
+		return emitOverpassQL(intent, { osmTagSets: resolved as string[][] })
 	}
 
 	return emitOverpassQL(intent)

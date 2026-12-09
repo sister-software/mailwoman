@@ -294,12 +294,19 @@ export function createPOIIntentStage(
 							},
 			relation: matched.relation ?? null,
 			anchor: null,
-			limit: null,
+			limit: opts?.poi?.limit ?? null,
+			...(typeof opts?.poi?.offset === "number" ? { offset: opts.poi.offset } : {}),
 		}
 
 		if (matched.remainder) {
 			const anchor = await deps.parseAnchor(matched.remainder, opts)
-			intent.anchor = { text: matched.remainder, tree: anchor.tree, biasPoint: null, radiusM: null }
+
+			intent.anchor = {
+				text: matched.remainder,
+				tree: anchor.tree,
+				biasPoint: null,
+				radiusM: opts?.poi?.radiusM ?? null,
+			}
 		}
 
 		if (intent.subject.kind === "category") {

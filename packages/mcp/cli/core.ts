@@ -16,18 +16,21 @@ import type { Resolver } from "@mailwoman/core/resolver"
 import type { NeuralAddressClassifier, ScriptRoutedClassifier } from "@mailwoman/neural"
 import { createWOFResolver } from "@mailwoman/resolver"
 import { wofExtractPaths } from "@mailwoman/resolver-wof-sqlite/paths"
+import { createParser, type Parser } from "mailwoman/engine/parser"
 import { buildNoGazetteerMessage, resolveCandidateDBPath } from "mailwoman/engine/resolver-backend"
 import type { LayerContribution } from "mailwoman/geocode/layers/contributions"
+import { resolveLayerDatabasePath } from "mailwoman/geocode/layers/paths"
 import type { GeocodeRun, GeocodeSession } from "mailwoman/geocode/session"
 import { createDropInGeocodeSession } from "mailwoman/geocode/session/drop-in"
 import { NODE_LAYER_CONTRIBUTIONS } from "mailwoman/services/entry/node"
 
 import type { MCPGeocodeParent } from "#tools"
 
-const CORE_BACKED_TOOLS = "mailwoman_parse, mailwoman_geocode, mailwoman_poi_search, mailwoman_overpass_export"
+const CORE_BACKED_TOOLS =
+	"mailwoman_geocode, mailwoman_poi_search, mailwoman_overpass_export (plus mailwoman_parse with poi: true and mailwoman_plausibility_check with address)"
 
 const CORE_FREE_TOOLS =
-	"mailwoman_layer_manifest, mailwoman_bdc_filing_landscape, mailwoman_filer_lookup, mailwoman_filer_family"
+	"mailwoman_parse, mailwoman_layer_manifest, mailwoman_bdc_filing_landscape, mailwoman_filer_lookup, mailwoman_filer_family"
 
 /**
  * The data layers the MCP server composes: every layer `mailwoman geocode` composes, in the same order.
@@ -40,6 +43,36 @@ const MCP_LAYERS: readonly LayerContribution[] = NODE_LAYER_CONTRIBUTIONS
  * The session {@linkcode loadCore} built, kept so the server can close it at shutdown without building one.
  */
 let openSession: GeocodeSession | null = null
+let openParserOnly: Parser | null = null
+
+/**
+ * Loads the neural classifier and shipped parse priors without opening any gazetteer database,
+ * so `mailwoman_parse` succeeds even on a host without `candidate.db`.
+ */
+export const loadParserOnly = memoizeResettable(async (): Promise<Parser> => {
+	const parser = await createParser({ poiQueryKind: "none" })
+
+	openParserOnly = parser
+
+	return parser
+})
+
+/**
+ * Resolves the default `poi.db` path from `--poi-db` or `$MAILWOMAN_DATA_ROOT`.
+ *
+ * Checks the active data selection first, then `<dataRoot>/db/poi/poi.db`, and returns `null` when absent.
+ */
+export async function resolveDefaultPOIDBPath(explicit?: string | null): Promise<string | null> {
+	if (explicit) return explicit
+
+	try {
+		const candidate = await resolveLayerDatabasePath(dataRootPath(), "poi")
+
+		return (await pathExists(candidate)) ? candidate : null
+	} catch {
+		return null
+	}
+}
 
 /**
  * The geocode session the core-backed tools share, with the classifier and resolver it geocodes through.
@@ -104,10 +137,13 @@ export const loadCore = memoizeResettable(
  */
 export async function closeCore(): Promise<void> {
 	const session = openSession
+	const parser = openParserOnly
 
 	openSession = null
+	openParserOnly = null
 
 	await session?.[Symbol.asyncDispose]()
+	await parser?.[Symbol.asyncDispose]()
 }
 
 /**

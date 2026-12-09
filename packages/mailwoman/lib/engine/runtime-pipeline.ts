@@ -83,7 +83,7 @@ function buildSyncReverseGeocode(
  * - `"none"` removes the POI stage.
  * - `{ poiDatabasePath }` also executes intents against a lookup opened on the first call.
  */
-export type POIQueryKindSetting = "extract" | "none" | { poiDatabasePath: PathBuilderLike }
+export type POIQueryKindSetting = "extract" | "none" | { poiDatabasePath: PathBuilderLike; strict?: boolean }
 
 /**
  * Options for {@link createRuntimePipeline}.
@@ -461,6 +461,7 @@ export function createRuntimePipeline(
 	}
 
 	const poiDatabasePath = typeof poiQueryKind === "object" ? poiQueryKind.poiDatabasePath : null
+	const poiDatabaseStrict = typeof poiQueryKind === "object" && poiQueryKind.strict === true
 
 	if (poiDatabasePath) {
 		registry.define(POILookupService, {
@@ -488,6 +489,7 @@ export function createRuntimePipeline(
 		if (poiDatabasePath) {
 			try {
 				// A POI database that fails to open leaves the pipeline extracting intents without executing them.
+				// When `strict` is true (used by the MCP server), the error is rethrown instead.
 				const lookup = await registry.resolve(POILookupService)
 				const reverseGeocoder = await registry.resolve(ReverseGeocoderService)
 
@@ -499,7 +501,9 @@ export function createRuntimePipeline(
 					resolveOvertureCategories,
 					...(reverseGeocoder ? { reverseGeocode: buildSyncReverseGeocode(reverseGeocoder) } : {}),
 				})
-			} catch {}
+			} catch (error) {
+				if (poiDatabaseStrict) throw error
+			}
 		}
 
 		if (streetEvidenceSource === "auto") {

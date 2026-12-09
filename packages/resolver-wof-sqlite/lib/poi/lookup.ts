@@ -13,12 +13,14 @@
  *   is `@mailwoman/spatial`'s `shortCellToInt`, and that math is never reimplemented here.
  */
 
+import type { POISearchScope } from "@mailwoman/core/pipeline"
 import { allRows } from "@mailwoman/core/utils"
 import type { NameMatch } from "@mailwoman/evidence"
 import { haversine, shortCellToInt } from "@mailwoman/spatial"
+import { latLonBoundsContain, type LatLonBounds } from "@mailwoman/spatial/bbox"
 import type { DatabaseClient } from "@mailwoman/sqlite/client"
 import { SQLiteLookup, type SQLiteLookupOptions } from "@mailwoman/sqlite/lookup"
-import { gridDisk, latLngToCell } from "@sister.software/h3"
+import { gridDisk, latLngToCell, polygonToCells } from "@sister.software/h3"
 
 import { normalizeLocalityForKey } from "#labels/street/normalize"
 import { POI_NAME_TABLE, type POICategoryCodeTable, type POIDatabase, type POITable } from "#poi/schema"
@@ -58,6 +60,30 @@ const BRAND_MAX_DISTANCE_KM = 500
 const DEFAULT_LIMIT = 20
 
 /**
+ * Maximum res-9 H3 rings a caller-supplied `radiusM` expands into (~21 km).
+ */
+const MAX_RADIUS_RINGS = 64
+
+/**
+ * Approximate res-9 hex ring spacing in meters (edge-to-edge ~340 m).
+ */
+const RES9_RING_STEP_M = 340
+
+/**
+ * Maximum res-9 H3 cells scanned for an area bounding-box query.
+ *
+ * Greater London's full bounding box covers ~28,000 cells.
+ * Country-scale boxes exceed this cap and fall back to radial search around the anchor.
+ */
+const MAX_BBOX_CELLS = 60_000
+
+/**
+ * Coarse cosine-corrected square-degree ceiling corresponding to roughly 18,000 km²,
+ * preventing huge bounding boxes from allocating millions of cells in `polygonToCells`.
+ */
+const MAX_BBOX_SQ_DEG = 1.5
+
+/**
  * Minimum candidate rows fetched from FTS5 before country filtering, distance sorting, and final slicing.
  */
 const FTS_NAME_CANDIDATE_FLOOR = 250
@@ -86,6 +112,18 @@ const NAME_SEARCH_CACHE_MAX_ENTRIES = 8
  * Maximum hydrated rows cached under one name-search key to keep memory bounded.
  */
 const NAME_SEARCH_CACHE_MAX_ROWS = 2000
+
+/**
+ * Paginated POI search result with total-count and truncation metadata.
+ */
+export interface POISearchPage {
+	hits: POISearchHit[]
+	totalMatched: number
+	truncated: boolean
+	scope: POISearchScope
+	offset: number
+	limit: number
+}
 
 export interface POISearchQuery {
 	/**
@@ -120,9 +158,20 @@ export interface POISearchQuery {
 	/**
 	 * Search center.
 	 *
-	 * Required for category/brand queries (k-ring expansion).
+	 * Required for category/brand queries (k-ring expansion), and used for distance sorting on bbox queries.
 	 */
 	center?: { latitude: number; longitude: number } | null
+	/**
+	 * The bounding box for an area-scoped category search (such as `"Chinese restaurants in London"`).
+	 *
+	 * When within {@link MAX_BBOX_CELLS}, scans every res-9 cell covering the box
+	 * instead of stopping at a radial k-ring.
+	 */
+	bbox?: LatLonBounds | null
+	/**
+	 * Optional search radius in meters for radial category search.
+	 */
+	radiusM?: number | null
 	/**
 	 * Ring budget: the count of res-9 k-rings to expand before giving up.
 	 *
@@ -132,6 +181,10 @@ export interface POISearchQuery {
 	 */
 	maxRings?: number
 	limit?: number | null
+	/**
+	 * Zero-based offset into the sorted result set.
+	 */
+	offset?: number | null
 }
 
 export interface POISearchHit {
@@ -210,6 +263,10 @@ export class POILookup<DB extends POIDatabase = POIDatabase> extends SQLiteLooku
 	 * `(h3_cell, category_id)` → the cell's category-clustered range, most-confident-first.
 	 */
 	readonly #categoryCellProbe: ReturnType<DatabaseClient["prepare"]>
+	/**
+	 * Unbounded `(h3_cell, category_id)` probe for area bounding-box scans.
+	 */
+	readonly #categoryCellAllProbe: ReturnType<DatabaseClient["prepare"]>
 	/**
 	 * `brand_wikidata` → all of a brand's rows globally (partial-index range-scan).
 	 * The sort happens in JS.
@@ -316,6 +373,10 @@ export class POILookup<DB extends POIDatabase = POIDatabase> extends SQLiteLooku
 			`SELECT ${this.#columns} FROM poi WHERE h3_cell = ? AND category_id = ? ORDER BY neg_rank ASC LIMIT ?`
 		)
 
+		this.#categoryCellAllProbe = this.database.prepare(
+			`SELECT ${this.#columns} FROM poi WHERE h3_cell = ? AND category_id = ? ORDER BY neg_rank ASC`
+		)
+
 		this.#brandProbe = this.database.prepare(`SELECT ${this.#columns} FROM poi WHERE brand_wikidata = ?`)
 
 		this.#exactNameProbe = this.database.prepare(`SELECT ${this.#columns} FROM poi WHERE name_key = ?`)
@@ -341,26 +402,44 @@ export class POILookup<DB extends POIDatabase = POIDatabase> extends SQLiteLooku
 	}
 
 	search(query: POISearchQuery): POISearchHit[] {
+		return this.searchDetailed(query).hits
+	}
+
+	/**
+	 * Runs a POI search and returns the paginated hits alongside total match count and truncation metadata.
+	 */
+	searchDetailed(query: POISearchQuery): POISearchPage {
 		const limit = Math.max(1, query.limit ?? DEFAULT_LIMIT)
+		const offset = Math.max(0, query.offset ?? 0)
 		const country = query.country?.trim() ? query.country.trim().toUpperCase() : null
 
 		if (query.name) {
-			return this.#searchByName(query.name, limit, query.center ?? undefined, country, query.exactOnly === true)
+			return this.#searchByName(query.name, limit, offset, query.center ?? undefined, country, query.exactOnly === true)
 		}
 
 		if (query.categoryIDs?.length || query.brandWikidata) {
+			if (query.brandWikidata) {
+				if (!query.center) {
+					throw new Error("POILookup.search: category/brand search requires a `center`")
+				}
+
+				return this.#searchBrand(query.brandWikidata, query.center, limit, offset, country, query.bbox ?? null)
+			}
+
+			if (query.bbox && query.radiusM == null) {
+				const bboxPage = this.#searchBBox(query, query.bbox, limit, offset, country)
+
+				if (bboxPage) return bboxPage
+			}
+
 			if (!query.center) {
 				throw new Error("POILookup.search: category/brand search requires a `center`")
 			}
 
-			if (query.brandWikidata) {
-				return this.#searchBrand(query.brandWikidata, query.center, limit, country)
-			}
-
-			return this.#searchKRing(query, limit, country)
+			return this.#searchKRing(query, limit, offset, country)
 		}
 
-		return []
+		return { hits: [], totalMatched: 0, truncated: false, scope: "name", offset, limit }
 	}
 
 	/**
@@ -370,52 +449,157 @@ export class POILookup<DB extends POIDatabase = POIDatabase> extends SQLiteLooku
 	 * instead of a 13.68M full scan.
 	 * Rows are sorted by haversine distance from `center`.
 	 *
-	 * The lookup drops rows past {@link BRAND_MAX_DISTANCE_KM}.
-	 * It returns the nearest `limit` rows.
+	 * The lookup drops rows past {@link BRAND_MAX_DISTANCE_KM} (or outside `bbox` when supplied).
+	 * It returns the requested page of rows.
 	 */
 	#searchBrand(
 		brandWikidata: string,
 		center: { latitude: number; longitude: number },
 		limit: number,
-		country: string | null
-	): POISearchHit[] {
+		offset: number,
+		country: string | null,
+		bbox: LatLonBounds | null
+	): POISearchPage {
 		const rows = allRows<POIRow>(this.#brandProbe, brandWikidata)
 
-		return sortByDistance(rows, center)
-			.filter(
-				(row) =>
-					(!country || row.country === country) &&
-					haversine(center.latitude, center.longitude, row.latitude, row.longitude) <= BRAND_MAX_DISTANCE_KM
-			)
-			.slice(0, limit)
-			.map((row) => toHit(row, this.#idToCategory, center, this.#hasStreet))
+		const filtered = sortByDistance(rows, center).filter(
+			(row) =>
+				(!country || row.country === country) &&
+				(bbox
+					? latLonBoundsContain(bbox, row.latitude, row.longitude)
+					: haversine(center.latitude, center.longitude, row.latitude, row.longitude) <= BRAND_MAX_DISTANCE_KM)
+		)
+
+		const page = filtered.slice(offset, offset + limit)
+
+		return {
+			hits: page.map((row) => toHit(row, this.#idToCategory, center, this.#hasStreet)),
+			totalMatched: filtered.length,
+			truncated: offset + page.length < filtered.length,
+			scope: bbox ? "bbox" : "brand",
+			offset,
+			limit,
+		}
+	}
+
+	/**
+	 * Area category path: scan every res-9 H3 cell overlapping `bbox`, filtering rows to the exact rectangle.
+	 *
+	 * Returns `null` when the box exceeds {@link MAX_BBOX_CELLS} so the caller falls back to radial search.
+	 */
+	#searchBBox(
+		query: POISearchQuery,
+		bbox: LatLonBounds,
+		limit: number,
+		offset: number,
+		country: string | null
+	): POISearchPage | null {
+		const latSpan = bbox.maxLat - bbox.minLat
+		const lonSpan = bbox.maxLon - bbox.minLon
+
+		if (latSpan <= 0 || lonSpan <= 0) return null
+
+		const midLatRad = (((bbox.minLat + bbox.maxLat) / 2) * Math.PI) / 180
+
+		if (latSpan * lonSpan * Math.max(0.1, Math.cos(midLatRad)) > MAX_BBOX_SQ_DEG) {
+			return null
+		}
+
+		const ring: Array<[number, number]> = [
+			[bbox.minLat, bbox.minLon],
+			[bbox.minLat, bbox.maxLon],
+			[bbox.maxLat, bbox.maxLon],
+			[bbox.maxLat, bbox.minLon],
+			[bbox.minLat, bbox.minLon],
+		]
+
+		const cells = polygonToCells(ring, POI_H3_RESOLUTION)
+
+		if (!cells.length || cells.length > MAX_BBOX_CELLS) return null
+
+		const categoryIDs = this.#resolveCategoryIDs(query.categoryIDs ?? [])
+
+		if (!categoryIDs.length) {
+			return { hits: [], totalMatched: 0, truncated: false, scope: "bbox", offset, limit }
+		}
+
+		const rawRows: POIRow[] = []
+
+		for (const cell of cells) {
+			const shortCell = shortCellToInt(cell)
+
+			for (const categoryID of categoryIDs) {
+				const cellRows = allRows<POIRow>(this.#categoryCellAllProbe, shortCell, categoryID)
+
+				for (const row of cellRows) {
+					if ((!country || row.country === country) && latLonBoundsContain(bbox, row.latitude, row.longitude)) {
+						rawRows.push(row)
+					}
+				}
+			}
+		}
+
+		const deduped = dedupePOIRows(rawRows)
+		const center = query.center ?? undefined
+
+		const ordered = center
+			? sortByDistance(deduped, center)
+			: deduped.toSorted((a, b) => b.confidence - a.confidence || (a.name ?? "").localeCompare(b.name ?? ""))
+
+		const page = ordered.slice(offset, offset + limit)
+
+		return {
+			hits: page.map((row) => toHit(row, this.#idToCategory, center, this.#hasStreet)),
+			totalMatched: ordered.length,
+			truncated: offset + page.length < ordered.length,
+			scope: "bbox",
+			offset,
+			limit,
+		}
+	}
+
+	#resolveCategoryIDs(ids: readonly string[]): number[] {
+		const resolvedIDs: number[] = []
+
+		// Each id resolves through the dictionary.
+		// Unresolved ids are dropped to cover Overture taxonomy drift and identity ids with no rows.
+		for (const id of ids) {
+			const resolved = this.#categoryToID.get(id)
+
+			if (resolved) {
+				resolvedIDs.push(resolved)
+			}
+		}
+
+		return resolvedIDs
 	}
 
 	/**
 	 * Category path: k-ring expansion from `query.center`'s res-9 cell, probing each new ring's cells.
 	 */
-	#searchKRing(query: POISearchQuery, limit: number, country: string | null): POISearchHit[] {
+	#searchKRing(query: POISearchQuery, limit: number, offset: number, country: string | null): POISearchPage {
 		const center = query.center!
-		const maxRings = query.maxRings ?? DEFAULT_MAX_RINGS
-		const categoryIDs: number[] = []
+		const radiusM = query.radiusM != null && query.radiusM > 0 ? query.radiusM : null
 
-		// Each id resolves through the dictionary.
-		// Unresolved ids are dropped to cover Overture taxonomy drift and identity ids with no rows.
-		for (const id of query.categoryIDs ?? []) {
-			const resolved = this.#categoryToID.get(id)
+		const maxRings =
+			query.maxRings ??
+			(radiusM != null
+				? Math.min(MAX_RADIUS_RINGS, Math.max(1, Math.ceil(radiusM / RES9_RING_STEP_M) + 1))
+				: DEFAULT_MAX_RINGS)
 
-			if (resolved) {
-				categoryIDs.push(resolved)
-			}
-		}
+		const categoryIDs = this.#resolveCategoryIDs(query.categoryIDs ?? [])
 
 		// No resolvable leaf can have rows, since every id is unknown to the dictionary.
 		// This is a clean miss instead of a throw.
-		if (!categoryIDs.length) return []
+		if (!categoryIDs.length) {
+			return { hits: [], totalMatched: 0, truncated: false, scope: "radius", offset, limit }
+		}
 
 		const origin = latLngToCell(center.latitude, center.longitude, POI_H3_RESOLUTION)
 		const seenCells = new Set<string>()
+		const needed = offset + limit
 		let rows: POIRow[] = []
+		let stoppedEarly = false
 
 		// `ring` starts at 0 (the origin cell itself), so this loop's k reaches `maxRings - 1`.
 		for (let ring = 0; ring < maxRings; ring++) {
@@ -429,18 +613,46 @@ export class POILookup<DB extends POIDatabase = POIDatabase> extends SQLiteLooku
 				const shortCell = shortCellToInt(cell)
 
 				for (const categoryID of categoryIDs) {
-					const cellRows = allRows<POIRow>(this.#categoryCellProbe, shortCell, categoryID, limit)
+					const cellRows =
+						radiusM != null
+							? allRows<POIRow>(this.#categoryCellAllProbe, shortCell, categoryID)
+							: allRows<POIRow>(this.#categoryCellProbe, shortCell, categoryID, needed)
 
-					rows.push(...(country ? cellRows.filter((row) => row.country === country) : cellRows))
+					for (const row of cellRows) {
+						if (country && row.country !== country) continue
+
+						if (
+							radiusM != null &&
+							haversine(center.latitude, center.longitude, row.latitude, row.longitude) * 1000 > radiusM
+						) {
+							continue
+						}
+
+						rows.push(row)
+					}
 				}
 			}
 
 			rows = sortByDistance(rows, center)
 
-			if (rows.length >= limit) break
+			if (radiusM == null && rows.length >= needed) {
+				stoppedEarly = ring < maxRings - 1
+
+				break
+			}
 		}
 
-		return rows.slice(0, limit).map((row) => toHit(row, this.#idToCategory, center, this.#hasStreet))
+		const deduped = dedupePOIRows(rows)
+		const page = deduped.slice(offset, offset + limit)
+
+		return {
+			hits: page.map((row) => toHit(row, this.#idToCategory, center, this.#hasStreet)),
+			totalMatched: deduped.length,
+			truncated: offset + page.length < deduped.length || stoppedEarly,
+			scope: "radius",
+			offset,
+			limit,
+		}
 	}
 
 	/**
@@ -455,18 +667,22 @@ export class POILookup<DB extends POIDatabase = POIDatabase> extends SQLiteLooku
 	#searchByName(
 		name: string,
 		limit: number,
+		offset: number,
 		center: { latitude: number; longitude: number } | undefined,
 		country: string | null,
 		exactOnly: boolean
-	): POISearchHit[] {
+	): POISearchPage {
 		const exactKey = normalizeLocalityForKey(name)
 		const storedKey = storedPOINameKey(name)
 		const exactKeys = storedKey && storedKey !== exactKey ? [exactKey, storedKey] : exactKey ? [exactKey] : []
 		const matchQuery = exactOnly ? "" : sanitizePOINameQuery(name)
 
-		if (!exactKeys.length && !matchQuery) return []
+		if (!exactKeys.length && !matchQuery) {
+			return { hits: [], totalMatched: 0, truncated: false, scope: "name", offset, limit }
+		}
 
-		const candidateLimit = Math.max(limit * FTS_NAME_CANDIDATE_FACTOR, FTS_NAME_CANDIDATE_FLOOR)
+		const needed = offset + limit
+		const candidateLimit = Math.max(needed * FTS_NAME_CANDIDATE_FACTOR, FTS_NAME_CANDIDATE_FLOOR)
 		const cacheKey = matchQuery ? `${exactKeys.join("|")}\0${matchQuery}\0${country ?? ""}\0${candidateLimit}` : null
 
 		if (cacheKey) {
@@ -476,11 +692,21 @@ export class POILookup<DB extends POIDatabase = POIDatabase> extends SQLiteLooku
 				this.#nameSearchCache.delete(cacheKey)
 				this.#nameSearchCache.set(cacheKey, cached)
 
-				if (!cached.length) return []
+				if (!cached.length) {
+					return { hits: [], totalMatched: 0, truncated: false, scope: "name", offset, limit }
+				}
 
 				const ordered = center ? sortByDistance(cached, center) : cached
+				const page = ordered.slice(offset, offset + limit)
 
-				return ordered.slice(0, limit).map((row) => toHit(row, this.#idToCategory, center, this.#hasStreet))
+				return {
+					hits: page.map((row) => toHit(row, this.#idToCategory, center, this.#hasStreet)),
+					totalMatched: ordered.length,
+					truncated: offset + page.length < ordered.length,
+					scope: "name",
+					offset,
+					limit,
+				}
 			}
 		}
 
@@ -506,9 +732,18 @@ export class POILookup<DB extends POIDatabase = POIDatabase> extends SQLiteLooku
 		const exactRows = dedupePOIRows([...exactPrimaryRows, ...exactVariantRows])
 
 		// Without a search center, exact rows appear ahead of FTS rows.
-		// FTS rows are discarded once exact matches already fill `limit`.
-		if (!center && exactRows.length >= limit) {
-			return exactRows.slice(0, limit).map((row) => toHit(row, this.#idToCategory, center, this.#hasStreet))
+		// FTS rows are discarded once exact matches already fill `needed`.
+		if (!center && exactRows.length >= needed) {
+			const page = exactRows.slice(offset, offset + limit)
+
+			return {
+				hits: page.map((row) => toHit(row, this.#idToCategory, center, this.#hasStreet)),
+				totalMatched: exactRows.length,
+				truncated: offset + page.length < exactRows.length,
+				scope: "name",
+				offset,
+				limit,
+			}
 		}
 
 		const ftsRows: POIRow[] = []
@@ -561,13 +796,24 @@ export class POILookup<DB extends POIDatabase = POIDatabase> extends SQLiteLooku
 			this.#nameSearchCache.set(cacheKey, rows)
 		}
 
-		if (!rows.length) return []
+		if (!rows.length) {
+			return { hits: [], totalMatched: 0, truncated: false, scope: "name", offset, limit }
+		}
 
 		if (center) {
 			rows = sortByDistance(rows, center)
 		}
 
-		return rows.slice(0, limit).map((row) => toHit(row, this.#idToCategory, center, this.#hasStreet))
+		const page = rows.slice(offset, offset + limit)
+
+		return {
+			hits: page.map((row) => toHit(row, this.#idToCategory, center, this.#hasStreet)),
+			totalMatched: rows.length,
+			truncated: offset + page.length < rows.length,
+			scope: "name",
+			offset,
+			limit,
+		}
 	}
 
 	override [Symbol.dispose](): void {

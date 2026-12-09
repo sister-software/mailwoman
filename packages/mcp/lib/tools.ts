@@ -8,9 +8,15 @@ import { z } from "zod"
  * `cli.ts` implements those operations.
  */
 export interface MCPToolDeps {
-	parse: (text: string, opts?: { poi?: boolean | null }) => Promise<unknown>
+	parse: (text: string, opts?: { poi?: boolean | null; verbose?: boolean | null }) => Promise<unknown>
 	geocode: (text: string, opts?: { parent?: MCPGeocodeParent | null }) => Promise<unknown>
-	poiSearch: (q: { query: string; poiDatabasePath?: string }) => Promise<unknown>
+	poiSearch: (q: {
+		query: string
+		poiDatabasePath?: string
+		limit?: number
+		offset?: number
+		radiusM?: number
+	}) => Promise<unknown>
 	overpassExport: (query: string) => Promise<string>
 	layerManifest: (databasePath: string) => Promise<unknown>
 	bdcFilingLandscape: (q: {
@@ -43,6 +49,36 @@ export interface MCPToolDeps {
 }
 
 /**
+ * Options controlling which tool groups {@link buildToolTable} registers.
+ */
+export interface BuildToolTableOptions {
+	/**
+	 * Include the four US FCC broadband/filer tools (`mailwoman_bdc_filing_landscape`,
+	 * `mailwoman_plausibility_check`, `mailwoman_filer_lookup`, `mailwoman_filer_family`).
+	 *
+	 * @defaultValue `false`
+	 */
+	includeTelecom?: boolean
+}
+
+/**
+ * MCP safety and execution hints attached to each registered tool.
+ */
+export interface MCPToolAnnotations {
+	readOnlyHint: boolean
+	destructiveHint: boolean
+	idempotentHint: boolean
+	openWorldHint: boolean
+}
+
+const READ_ONLY_TOOL_ANNOTATIONS: MCPToolAnnotations = {
+	readOnlyHint: true,
+	destructiveHint: false,
+	idempotentHint: true,
+	openWorldHint: false,
+}
+
+/**
  * Describes one MCP tool as registered with the server.
  *
  * Each `handler` re-parses `args` through its own `inputSchema` instead of trusting a cast,
@@ -52,6 +88,7 @@ interface MCPToolDef {
 	name: string
 	description: string
 	inputSchema: z.ZodObject<z.ZodRawShape>
+	annotations: MCPToolAnnotations
 	handler: (args: Record<string, unknown>) => Promise<unknown>
 }
 
@@ -62,6 +99,12 @@ const ParseInputSchema = z.object({
 		.optional()
 		.describe(
 			"Also run POI-intent detection/extraction (category/brand/name subject + spatial anchor). Default false — plain address parse."
+		),
+	verbose: z
+		.boolean()
+		.optional()
+		.describe(
+			"Include full diagnostic pipeline fields (`offsetMap`, `tokenClasses`, `phraseProposals`, stage `timing`). Default false — compact parse output."
 		),
 })
 
@@ -91,17 +134,46 @@ export interface MCPGeocodeParent {
 	scope: "hard" | "soft"
 }
 
+const DEFAULT_POI_SEARCH_LIMIT = 50
+const MAX_POI_SEARCH_LIMIT = 500
+
 const POISearchInputSchema = z.object({
 	query: z
 		.string()
 		.min(1)
 		.describe(
-			"A free-text POI query with a spatial anchor, e.g. 'coffee shops near 350 5th Ave, New York' or 'starbucks in Chicago'."
+			"A free-text POI query with a spatial anchor, e.g. 'Chinese restaurants in London', 'find all the Chinese restaurants in London', 'coffee shops near 350 5th Ave, New York', or 'Starbucks in Chicago'."
 		),
-	poiDatabasePath: z
-		.string()
+	limit: z
+		.number()
+		.int()
+		.min(1)
+		.max(MAX_POI_SEARCH_LIMIT)
 		.optional()
-		.describe("Path to a specific poi.db extract to search. Omit to use the server's configured default (if any)."),
+		.describe(
+			`Maximum results to return in this page (1–${MAX_POI_SEARCH_LIMIT}, default ${DEFAULT_POI_SEARCH_LIMIT}).`
+		),
+	offset: z
+		.number()
+		.int()
+		.min(0)
+		.optional()
+		.describe("Zero-based offset into the sorted match list for pagination (default 0)."),
+	radius_m: z
+		.number()
+		.positive()
+		.optional()
+		.describe(
+			"Optional search radius in meters for radial queries. Omit to use the anchor city's bounding box for 'in <place>' queries."
+		),
+	poi_database_path: z
+		.string()
+		.min(1)
+		.optional()
+		.describe(
+			"Path to a specific poi.db extract to search. Omit to auto-discover poi.db from $MAILWOMAN_DATA_ROOT or --poi-db."
+		),
+	poiDatabasePath: z.string().min(1).optional().describe("Deprecated alias for `poi_database_path`."),
 })
 
 const OverpassExportInputSchema = z.object({
@@ -112,10 +184,14 @@ const OverpassExportInputSchema = z.object({
 })
 
 const LayerManifestInputSchema = z.object({
-	databasePath: z
+	database_path: z
 		.string()
 		.min(1)
-		.describe("Path to a mailwoman spatial-layer database (poi.db, an address-points extract, etc.)."),
+		.optional()
+		.describe(
+			"Path to a mailwoman spatial-layer database with a `layer_manifest` table (for example `poi.db`, `candidate.db`, or `bdc.db`)."
+		),
+	databasePath: z.string().min(1).optional().describe("Deprecated alias for `database_path`."),
 })
 
 const BDCFilingLandscapeInputSchema = z.object({
@@ -143,7 +219,8 @@ const BDCFilingLandscapeInputSchema = z.object({
 const PlausibilityCheckPointInputSchema = z.object({
 	type: z.literal("Point").describe('GeoJSON geometry type — always "Point".'),
 	coordinates: z
-		.tuple([z.number(), z.number()])
+		.array(z.number())
+		.length(2)
 		.describe("[longitude, latitude] pair, GeoJSON coordinate order (longitude first)."),
 })
 
@@ -253,22 +330,26 @@ const FilerFamilyInputSchema = z.object({
 /**
  * Builds the MCP tool table over the given dependencies, without opening a transport
  * or performing I/O itself.
+ *
+ * By default, returns the five general spatial tools (`mailwoman_parse`, `mailwoman_geocode`,
+ * `mailwoman_poi_search`, `mailwoman_overpass_export`, `mailwoman_layer_manifest`).
+ * Pass `{ includeTelecom: true }` to also register the four US FCC broadband/filer tools.
  */
-export function buildToolTable(deps: MCPToolDeps): MCPToolDef[] {
-	return [
+export function buildToolTable(deps: MCPToolDeps, options: BuildToolTableOptions = {}): MCPToolDef[] {
+	const coreTools: MCPToolDef[] = [
 		{
 			name: "mailwoman_parse",
 			description:
 				"Parse a free-text location string (postal address or POI query) into a structured address tree — house " +
-				"number, street, locality, region, postcode, country, and (with `poi: true`) a POI intent. Use this to " +
-				"understand a query's structure before geocoding or searching; it does not resolve coordinates. The " +
-				"result's `locale` states the locale the parse ran under and its `source`: `detected` from the input, " +
-				"`environment` ($MW_LOCALE), `machine` (the server host's locale, with `evidence`) or `caller`.",
+				"number, street, locality, region, postcode, country, and (with `poi: true`) a POI intent. Plain address " +
+				"parsing needs no local gazetteer database; pass `verbose: true` to include character offset maps and stage " +
+				"timings. The result's `locale` states the locale the parse ran under and its `source`.",
 			inputSchema: ParseInputSchema,
+			annotations: READ_ONLY_TOOL_ANNOTATIONS,
 			handler: async (args) => {
-				const { text, poi } = ParseInputSchema.parse(args)
+				const { text, poi, verbose } = ParseInputSchema.parse(args)
 
-				return deps.parse(text, { poi: poi ?? null })
+				return deps.parse(text, { poi: poi ?? null, verbose: verbose ?? null })
 			},
 		},
 		{
@@ -280,6 +361,7 @@ export function buildToolTable(deps: MCPToolDeps): MCPToolDef[] {
 				"The result's `applied` states the session's `locale` with its `source`, and `countryScope`: the country " +
 				"scope the resolver was given (`resolver`, null when it searched every country) and any scope `withheld`.",
 			inputSchema: GeocodeInputSchema,
+			annotations: READ_ONLY_TOOL_ANNOTATIONS,
 			handler: async (args) => {
 				const { text, parent, parent_scope } = GeocodeInputSchema.parse(args)
 
@@ -289,23 +371,36 @@ export function buildToolTable(deps: MCPToolDeps): MCPToolDef[] {
 		{
 			name: "mailwoman_poi_search",
 			description:
-				"Search for points of interest — a category ('coffee shop'), a brand ('Starbucks'), or a named place — " +
-				"near the spatial anchor extracted from the query text (e.g. 'pharmacies near 10 Downing St, London'). " +
-				"Returns the parsed intent and, when a POI database is available, ranked nearby results.",
+				"Search for points of interest — a category ('Chinese restaurants', 'coffee shop'), a brand ('Starbucks'), " +
+				"or a named place — in or near the spatial anchor extracted from the query text (e.g. 'Chinese restaurants " +
+				"in London' or 'pharmacies near 10 Downing St, London'). Queries phrased with 'in <place>' scan the place's " +
+				"bounding box; 'near <place>' searches radially. Returns the parsed intent, ranked results with street " +
+				"addresses and WOF ancestry when available, and `search` metadata (`scope`, `totalMatched`, `returned`, " +
+				"`offset`, `limit`, `truncated`) so callers can paginate with `offset` and `limit`.",
 			inputSchema: POISearchInputSchema,
+			annotations: READ_ONLY_TOOL_ANNOTATIONS,
 			handler: async (args) => {
-				const { query, poiDatabasePath } = POISearchInputSchema.parse(args)
+				const { query, limit, offset, radius_m, poi_database_path, poiDatabasePath } = POISearchInputSchema.parse(args)
+				const resolvedDBPath = poi_database_path ?? poiDatabasePath
 
-				return deps.poiSearch({ query, poiDatabasePath })
+				return deps.poiSearch({
+					query,
+					...(resolvedDBPath ? { poiDatabasePath: resolvedDBPath } : {}),
+					limit: limit ?? DEFAULT_POI_SEARCH_LIMIT,
+					offset: offset ?? 0,
+					...(radius_m != null ? { radiusM: radius_m } : {}),
+				})
 			},
 		},
 		{
 			name: "mailwoman_overpass_export",
 			description:
 				"Turn a POI-shaped query into an OverpassQL query string for Overpass Turbo — this NEVER executes the " +
-				"query itself, it only prints it. Use this when the operator wants to explore or run the search " +
-				"themselves against live OpenStreetMap data.",
+				"query itself, it only prints it. Uses country-scoped area filters when the anchor resolves to a known " +
+				"country, and inherits parent taxonomy OSM tags (with `cuisine` tags for restaurant subcategories). Use this " +
+				"when the operator wants to run the search themselves against live OpenStreetMap data.",
 			inputSchema: OverpassExportInputSchema,
+			annotations: READ_ONLY_TOOL_ANNOTATIONS,
 			handler: async (args) => {
 				const { query } = OverpassExportInputSchema.parse(args)
 
@@ -315,17 +410,28 @@ export function buildToolTable(deps: MCPToolDeps): MCPToolDef[] {
 		{
 			name: "mailwoman_layer_manifest",
 			description:
-				"Inspect a mailwoman spatial-layer database (poi.db, an address-points extract, etc.): read its provenance " +
-				"and licensing manifest (source, vintage, build command, license) plus a coverage summary (how many H3 " +
-				"cells were surveyed, average completeness, total observed rows). Use this to check what a layer " +
+				"Inspect a mailwoman spatial-layer database carrying a `layer_manifest` table (`poi.db`, `candidate.db`, " +
+				"`bdc.db`, etc.): read its provenance and licensing manifest (source, vintage, build command, license) plus " +
+				"a coverage summary when `layer_coverage` is present (`null` otherwise). Use this to check what a layer " +
 				"actually covers before relying on it.",
 			inputSchema: LayerManifestInputSchema,
+			annotations: READ_ONLY_TOOL_ANNOTATIONS,
 			handler: async (args) => {
-				const { databasePath } = LayerManifestInputSchema.parse(args)
+				const { database_path, databasePath } = LayerManifestInputSchema.parse(args)
+				const resolved = database_path ?? databasePath
 
-				return deps.layerManifest(databasePath)
+				if (!resolved) {
+					throw new Error("mailwoman_layer_manifest: `database_path` is required")
+				}
+
+				return deps.layerManifest(resolved)
 			},
 		},
+	]
+
+	if (!options.includeTelecom) return coreTools
+
+	const telecomTools: MCPToolDef[] = [
 		{
 			name: "mailwoman_bdc_filing_landscape",
 			description:
@@ -334,6 +440,7 @@ export function buildToolTable(deps: MCPToolDeps): MCPToolDef[] {
 				"vintage, how many queried blocks were surveyed vs. unknown (never surveyed), and the filing summary. " +
 				"Provide exactly one of `geoids` or `h3_cells`.",
 			inputSchema: BDCFilingLandscapeInputSchema,
+			annotations: READ_ONLY_TOOL_ANNOTATIONS,
 			handler: async (args) => {
 				const { database_path, geoids, h3_cells } = BDCFilingLandscapeInputSchema.parse(args)
 
@@ -353,6 +460,7 @@ export function buildToolTable(deps: MCPToolDeps): MCPToolDef[] {
 				"returns a verdict stronger than 'no supporting evidence found' — absence of evidence degrades " +
 				"confidence, it never disproves the claim. Provide at least one of `address`, `point`, or `geoid`.",
 			inputSchema: PlausibilityCheckInputSchema,
+			annotations: READ_ONLY_TOOL_ANNOTATIONS,
 			handler: async (args) => {
 				const { bdc_database_path, poi_database_path, address, point, geoid, technology_code, claimed_download_mbps } =
 					PlausibilityCheckInputSchema.parse(args)
@@ -361,7 +469,7 @@ export function buildToolTable(deps: MCPToolDeps): MCPToolDef[] {
 					bdcDatabasePath: bdc_database_path ?? null,
 					poiDatabasePath: poi_database_path ?? null,
 					address: address ?? null,
-					point: point ?? null,
+					point: point ? { type: point.type, coordinates: [point.coordinates[0]!, point.coordinates[1]!] } : null,
 					geoid: geoid ?? null,
 					technologyCode: technology_code,
 					claimedDownloadMbps: claimed_download_mbps,
@@ -378,6 +486,7 @@ export function buildToolTable(deps: MCPToolDeps): MCPToolDef[] {
 				"into the cluster. Scoped `as_of` a date (defaults to today, always present in the result). Provide " +
 				"exactly one of `frn`, `form499_id`, or `bdc_provider_id`.",
 			inputSchema: FilerLookupInputSchema,
+			annotations: READ_ONLY_TOOL_ANNOTATIONS,
 			handler: async (args) => {
 				const { database_path, frn, form499_id, bdc_provider_id, as_of } = FilerLookupInputSchema.parse(args)
 
@@ -402,6 +511,7 @@ export function buildToolTable(deps: MCPToolDeps): MCPToolDef[] {
 				"match_score), a deduped distinct_member_count, and its known display names. Provide exactly one of " +
 				"`family_id` or `node_id`.",
 			inputSchema: FilerFamilyInputSchema,
+			annotations: READ_ONLY_TOOL_ANNOTATIONS,
 			handler: async (args) => {
 				const { database_path, family_id, node_id, as_of } = FilerFamilyInputSchema.parse(args)
 
@@ -414,4 +524,6 @@ export function buildToolTable(deps: MCPToolDeps): MCPToolDef[] {
 			},
 		},
 	]
+
+	return [...coreTools, ...telecomTools]
 }

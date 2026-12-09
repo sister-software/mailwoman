@@ -211,6 +211,7 @@ export class WOFReverseGeocoder implements Disposable {
 	 */
 	readonly #geometryCache = new Map<number, ParsedGeometry | null>()
 	static readonly #GEOMETRY_CACHE_CAP = 4096
+	readonly #hasBBoxStmt: ReturnType<DatabaseClient<WOFDatabase>["prepare"]>
 
 	constructor(opts: WOFReverseGeocoderOpts) {
 		if (opts.adminDatabase && opts.adminDBPath) {
@@ -250,6 +251,8 @@ export class WOFReverseGeocoder implements Disposable {
 					"built by scripts/build-wof-polygons.mjs."
 			)
 		}
+
+		this.#hasBBoxStmt = this.#admin.prepare(`SELECT 1 FROM ${PLACE_BBOX_TABLE} WHERE id = ? LIMIT 1`)
 	}
 
 	/**
@@ -403,6 +406,8 @@ export class WOFReverseGeocoder implements Disposable {
 			}
 		}
 
+		this.#reconcileSpatialCountyAncestors(byID, candidates, lat, lon, current.country ?? winner.country ?? "")
+
 		const hierarchy = [...byID.values()]
 
 		if (opts.placetypes) {
@@ -418,6 +423,88 @@ export class WOFReverseGeocoder implements Disposable {
 		hierarchy.sort((a, b) => placetypeDepth(b.placetype) - placetypeDepth(a.placetype))
 
 		return { hierarchy, containment: currentConfirmed ? "polygon" : "approximate" }
+	}
+
+	/**
+	 * Replaces a spatially contradicted `county` ancestor with the same-country
+	 * `county` candidate that contains `(lat, lon)`.
+	 *
+	 * Upstream WOF multi-county locality hierarchies can attach one borough's county to every sibling borough.
+	 */
+	#reconcileSpatialCountyAncestors(
+		byID: Map<number, PlaceCandidate>,
+		candidates: readonly CandidateRow[],
+		lat: number,
+		lon: number,
+		country: string
+	): void {
+		if (!country) return
+
+		const candidateIDs = new Set(candidates.map((c) => c.id))
+
+		const sameCountryCounties = candidates.filter(
+			(c) =>
+				c.placetype === "county" && c.country === country && geometryContains(this.#geometry(c.id), lon, lat) !== false
+		)
+
+		if (!sameCountryCounties.length) return
+
+		const boroughNames = new Set(
+			[...byID.values()].filter((p) => p.placetype === "borough" && p.name).map((p) => p.name.toLowerCase())
+		)
+
+		const pickBestCounty = (): CandidateRow | null => {
+			for (const c of sameCountryCounties) {
+				if (geometryContains(this.#geometry(c.id), lon, lat) === true) return c
+			}
+
+			if (boroughNames.size) {
+				const matchedBorough = sameCountryCounties.find((c) => boroughNames.has(c.name.toLowerCase()))
+
+				if (matchedBorough) return matchedBorough
+			}
+
+			let best: CandidateRow | null = null
+			let bestKm = Infinity
+
+			for (const c of sameCountryCounties) {
+				const km = haversine(lat, lon, c.lat, c.lon)
+
+				if (km < bestKm) {
+					bestKm = km
+					best = c
+				}
+			}
+
+			return best
+		}
+
+		for (const [id, entry] of Array.from(byID.entries())) {
+			if (entry.placetype !== "county") continue
+
+			const polyContains = geometryContains(this.#geometry(id), lon, lat)
+
+			if (polyContains === true) continue
+
+			const outsideBBox = !candidateIDs.has(id) && Boolean(this.#hasBBoxStmt.get(id))
+
+			const boroughMismatch =
+				boroughNames.size > 0 &&
+				!boroughNames.has(entry.name.toLowerCase()) &&
+				sameCountryCounties.some((c) => boroughNames.has(c.name.toLowerCase()))
+
+			if (polyContains !== false && !outsideBBox && !boroughMismatch) continue
+
+			const replacement = pickBestCounty()
+
+			if (!replacement || replacement.id === id) continue
+
+			byID.delete(id)
+
+			if (!byID.has(replacement.id)) {
+				byID.set(replacement.id, toPlaceCandidate(replacement))
+			}
+		}
 	}
 
 	/**

@@ -555,6 +555,51 @@ describe("POILookup", () => {
 		expect(nearBeta[0]?.name).toBe("Cafe Beta")
 	})
 
+	test("searchDetailed scans bbox areas with exact pagination and totalMatched", () => {
+		using lk = new POILookup({ databasePath: dbPath })
+
+		const page1 = lk.searchDetailed({
+			categoryIDs: ["cafe"],
+			center: SPRINGFIELD,
+			bbox: { minLat: 39.77, maxLat: 39.8, minLon: -89.67, maxLon: -89.63 },
+			limit: 2,
+			offset: 0,
+		})
+
+		expect(page1.scope).toBe("bbox")
+		expect(page1.totalMatched).toBe(3)
+		expect(page1.truncated).toBe(true)
+		expect(page1.hits.map((h) => h.name)).toEqual(["Cafe Alpha", "Cafe Beta"])
+
+		const page2 = lk.searchDetailed({
+			categoryIDs: ["cafe"],
+			center: SPRINGFIELD,
+			bbox: { minLat: 39.77, maxLat: 39.8, minLon: -89.67, maxLon: -89.63 },
+			limit: 2,
+			offset: 2,
+		})
+
+		expect(page2.scope).toBe("bbox")
+		expect(page2.totalMatched).toBe(3)
+		expect(page2.truncated).toBe(false)
+		expect(page2.hits.map((h) => h.name)).toEqual(["Cafe Gamma"])
+	})
+
+	test("searchDetailed respects explicit radiusM filtering", () => {
+		using lk = new POILookup({ databasePath: dbPath })
+
+		const close = lk.searchDetailed({
+			categoryIDs: ["cafe"],
+			center: SPRINGFIELD,
+			radiusM: 500,
+			limit: 10,
+		})
+
+		expect(close.scope).toBe("radius")
+		expect(close.hits.map((h) => h.name)).toEqual(["Cafe Alpha", "Cafe Beta"])
+		expect(close.truncated).toBe(false)
+	})
+
 	test("Disposable: Symbol.dispose closes the lookup", () => {
 		const lk = new POILookup({ databasePath: dbPath })
 		lk[Symbol.dispose]()
