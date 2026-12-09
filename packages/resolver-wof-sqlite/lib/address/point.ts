@@ -369,15 +369,10 @@ export class AddressPointSqliteLookup<DB extends AddressPointDatabase = AddressP
 		if (!number) return null
 
 		// A `zh` extract keys locality as 縣市 + 鄉鎮市區.
-		// The parser tags 縣市 as `region` and 鄉鎮市區 as `subregion`.
-		// The Taiwanese register has no postcode, so this pair becomes the locality key.
+		// The parser or resolver tags 縣市 as `region` or `locality`, and 鄉鎮市區 as `subregion`.
+		// The composed pair becomes the primary locality key, with bare `locality` as fallback.
 		// A query with only the 鄉鎮市區 matches the stored key by its suffix.
-		const scoped =
-			this.#rules.localityFromRegionAndSubregion && !query.locality && query.subregion
-				? query.region
-					? { ...query, locality: `${query.region}${query.subregion}` }
-					: { ...query, localityTail: this.#rules.localityKey(query.subregion) }
-				: query
+		const scoped = this.#scopeQuery(query)
 
 		// Step 1: exact / existing streetKeyVariants (zero overhead on exact hits).
 		const surfaceLocale = streetLocaleForSurface(query.street, this.#locale)
@@ -446,6 +441,67 @@ export class AddressPointSqliteLookup<DB extends AddressPointDatabase = AddressP
 		}
 	}
 
+	#scopeQuery<
+		T extends {
+			locality?: string | null
+			region?: string | null
+			subregion?: string | null
+		},
+	>(query: T): T & { localityKeys?: readonly NameKey[]; localityTail?: NameKey } {
+		if (!this.#rules.localityFromRegionAndSubregion) {
+			return query
+		}
+
+		const loc = query.locality?.trim() || null
+		const reg = query.region?.trim() || null
+		const sub = query.subregion?.trim() || null
+		const locKey = loc ? this.#localityKey(loc) : null
+		const regKey = reg ? this.#localityKey(reg) : null
+		const subKey = sub ? this.#localityKey(sub) : null
+
+		const candidates: Array<{ raw: string; key: NameKey }> = []
+		const seen = new Set<NameKey>()
+
+		const push = (raw: string) => {
+			const key = this.#localityKey(raw)
+
+			if (!key || seen.has(key)) return
+
+			seen.add(key)
+			candidates.push({ raw, key })
+		}
+
+		if (loc && sub && locKey && subKey && !locKey.endsWith(subKey)) {
+			push(`${loc}${sub}`)
+		}
+
+		if (reg && sub && regKey && subKey && !regKey.endsWith(subKey)) {
+			push(`${reg}${sub}`)
+		}
+
+		if (reg && loc && regKey && locKey && !locKey.startsWith(regKey)) {
+			push(`${reg}${loc}`)
+		}
+
+		if (loc) {
+			push(loc)
+		}
+
+		if (candidates.length) {
+			return {
+				...query,
+				locality: candidates[0]!.raw,
+				localityKeys: candidates.map((candidate) => candidate.key),
+			}
+		}
+
+		if (subKey) {
+			return { ...query, localityTail: subKey }
+		}
+
+		return query
+	}
+
 	/**
 	 * Probes one candidate street within a single scope (`postcode` or `locality`) using
 	 * `houseNumberForms`, for Step 2 (`canonical-alias`) and Step 3 (`fuzzy-edit1`) confirmation.
@@ -460,6 +516,7 @@ export class AddressPointSqliteLookup<DB extends AddressPointDatabase = AddressP
 			unit?: string | null
 			postcode?: string | null
 			locality?: string | null
+			localityKeys?: readonly NameKey[]
 			localityTail?: NameKey
 			near?: { lat: number; lon: number } | null
 			bbox: { minLat: number; maxLat: number; minLon: number; maxLon: number } | null
@@ -485,20 +542,26 @@ export class AddressPointSqliteLookup<DB extends AddressPointDatabase = AddressP
 			unit?: string | null
 			postcode?: string | null
 			locality?: string | null
+			localityKeys?: readonly NameKey[]
 			bbox: { minLat: number; maxLat: number; minLon: number; maxLon: number } | null
 		}
 	): AddressPointRow | null {
 		if (!query.postcode) return null
 
-		const localityKey = query.locality ? this.#localityKey(query.locality) : null
+		const localityKeys = query.localityKeys ?? (query.locality ? [this.#localityKey(query.locality)] : [])
 		const unitKey = normalizeUnitKey(query.unit)
 		let heldBack: AddressPointRow | null = null
 
 		for (const postcode of postcodeProbeForms(query.postcode, this.#locale)) {
-			const agreeing = localityKey
-				? ((unitKey ? this.#byPostcodeLocalityUnit!(postcode, localityKey, streetNorm, number, unitKey) : null) ??
-					this.#byPostcodeLocality!(postcode, localityKey, streetNorm, number))
-				: null
+			let agreeing: AddressPointRow | null = null
+
+			for (const localityKey of localityKeys) {
+				agreeing =
+					(unitKey ? this.#byPostcodeLocalityUnit!(postcode, localityKey, streetNorm, number, unitKey) : null) ??
+					this.#byPostcodeLocality!(postcode, localityKey, streetNorm, number)
+
+				if (agreeing) break
+			}
 
 			const candidate =
 				agreeing ??
@@ -524,18 +587,26 @@ export class AddressPointSqliteLookup<DB extends AddressPointDatabase = AddressP
 			unit?: string | null
 			postcode?: string | null
 			locality?: string | null
+			localityKeys?: readonly NameKey[]
 		}
 	): AddressPointRow | null {
-		if (!query.locality) return null
+		const localityKeys = query.localityKeys ?? (query.locality ? [this.#localityKey(query.locality)] : [])
 
-		const localityKey = this.#localityKey(query.locality)
+		if (!localityKeys.length) return null
+
 		const unitKey = normalizeUnitKey(query.unit)
 
-		const candidate =
-			(unitKey ? this.#byLocalityUnit!(localityKey, streetNorm, number, unitKey) : null) ??
-			this.#byLocality!(localityKey, streetNorm, number)
+		for (const localityKey of localityKeys) {
+			const candidate =
+				(unitKey ? this.#byLocalityUnit!(localityKey, streetNorm, number, unitKey) : null) ??
+				this.#byLocality!(localityKey, streetNorm, number)
 
-		return candidate && !this.#scopeContradicts(candidate, query) ? candidate : null
+			if (candidate && !this.#scopeContradicts(candidate, query)) {
+				return candidate
+			}
+		}
+
+		return null
 	}
 
 	/**
@@ -551,6 +622,7 @@ export class AddressPointSqliteLookup<DB extends AddressPointDatabase = AddressP
 			unit?: string | null
 			postcode?: string | null
 			locality?: string | null
+			localityKeys?: readonly NameKey[]
 			localityTail?: NameKey
 			near?: { lat: number; lon: number } | null
 			bbox: { minLat: number; maxLat: number; minLon: number; maxLon: number } | null
@@ -577,6 +649,7 @@ export class AddressPointSqliteLookup<DB extends AddressPointDatabase = AddressP
 			unit?: string | null
 			postcode?: string | null
 			locality?: string | null
+			localityKeys?: readonly NameKey[]
 			localityTail?: NameKey
 			near?: { lat: number; lon: number } | null
 			bbox: { minLat: number; maxLat: number; minLon: number; maxLon: number } | null
@@ -587,19 +660,23 @@ export class AddressPointSqliteLookup<DB extends AddressPointDatabase = AddressP
 		// A postcode row stored under a different locality waits until the probe for the query's own locality misses.
 		let heldBack: AddressPointRow | null = null
 		const unitKey = normalizeUnitKey(query.unit)
+		const localityKeys = query.localityKeys ?? (query.locality ? [this.#localityKey(query.locality)] : [])
 
 		if (query.postcode) {
-			const localityKey = query.locality ? this.#localityKey(query.locality) : null
-
 			// One postcode can cover several places with the same street and number,
 			// so a row whose locality agrees with the query is tried first.
 			// Probe both raw trimmed and compact normalized forms (`4413 ND` → `4413ND`).
 			// The postcode-only row answers only if `#scopeContradicts` accepts it.
 			for (const postcode of postcodeProbeForms(query.postcode, this.#locale)) {
-				const agreeing = localityKey
-					? ((unitKey ? this.#byPostcodeLocalityUnit!(postcode, localityKey, streetNorm, number, unitKey) : null) ??
-						this.#byPostcodeLocality!(postcode, localityKey, streetNorm, number))
-					: null
+				let agreeing: AddressPointRow | null = null
+
+				for (const localityKey of localityKeys) {
+					agreeing =
+						(unitKey ? this.#byPostcodeLocalityUnit!(postcode, localityKey, streetNorm, number, unitKey) : null) ??
+						this.#byPostcodeLocality!(postcode, localityKey, streetNorm, number)
+
+					if (agreeing) break
+				}
 
 				const candidate =
 					agreeing ??
@@ -618,12 +695,14 @@ export class AddressPointSqliteLookup<DB extends AddressPointDatabase = AddressP
 			}
 		}
 
-		if (!row && query.locality) {
-			const localityKey = this.#localityKey(query.locality)
+		if (!row && localityKeys.length) {
+			for (const localityKey of localityKeys) {
+				row =
+					(unitKey ? this.#byLocalityUnit!(localityKey, streetNorm, number, unitKey) : null) ??
+					this.#byLocality!(localityKey, streetNorm, number)
 
-			row =
-				(unitKey ? this.#byLocalityUnit!(localityKey, streetNorm, number, unitKey) : null) ??
-				this.#byLocality!(localityKey, streetNorm, number)
+				if (row) break
+			}
 		}
 
 		if (!row && query.localityTail && this.#byLocalityTail) {
@@ -714,6 +793,10 @@ export class AddressPointSqliteLookup<DB extends AddressPointDatabase = AddressP
 	 * Two locality keys agree when they're equal or when one is the leading words of the other.
 	 * A German disambiguated name such as `Lauta b Hoyerswerda` or `Freiberg Sachs` begins with the place
 	 * name that OSM's `addr:city` records, and a word boundary keeps `lauta` apart from `lautabach`.
+	 *
+	 * Han locality keys contain no spaces between city and district.
+	 * Under `han` morphology, a prefix of at least two characters agrees directly
+	 * (such as `台北市` against `台北市信義區`).
 	 */
 	#scopeContradicts(row: AddressPointRow, query: { postcode?: string | null; locality?: string | null }): boolean {
 		if (query.postcode && row.postcode && !postcodesAgree(row.postcode, query.postcode, this.#locale)) return true
@@ -724,7 +807,12 @@ export class AddressPointSqliteLookup<DB extends AddressPointDatabase = AddressP
 			const [shorter, longer] =
 				row.locality_norm.length <= queryKey.length ? [row.locality_norm, queryKey] : [queryKey, row.locality_norm]
 
-			return shorter !== longer && !longer.startsWith(`${shorter} `)
+			const prefixAgrees =
+				this.#rules.canonicalMorphology === "han"
+					? shorter.length >= 2 && longer.startsWith(shorter)
+					: longer.startsWith(`${shorter} `)
+
+			return shorter !== longer && !prefixAgrees
 		}
 
 		return false

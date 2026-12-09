@@ -241,4 +241,94 @@ describe("GeocodeAddress — the dominant-bearer condition on hardCountry", () =
 
 		expect(seen[0]?.hardCountry).toBe("FR")
 	})
+
+	test("a disagreeing exact region bearer withholds the placer when no locality node is present", async () => {
+		const { resolver, seen } = captureResolver()
+
+		resolver.findPlace = vi.fn(async (query) =>
+			query.placetype === "region"
+				? [
+						{
+							...EMPTY_PLACE_FIELDS,
+							id: 85_679_637,
+							name: "Yunlin",
+							placetype: "region",
+							country: "TW",
+							lat: 23.72,
+							lon: 120.36,
+							score: 5.8,
+							exactMatch: true,
+						},
+					]
+				: []
+		)
+
+		const tree: AddressTree = {
+			raw: "雲林縣西螺鎮大同路95號之1",
+			roots: [
+				{ tag: "region", value: "雲林縣", start: 0, end: 3, confidence: 0.95, children: [] },
+				{ tag: "subregion", value: "西螺鎮", start: 3, end: 6, confidence: 0.95, children: [] },
+				{ tag: "street", value: "大同路", start: 6, end: 9, confidence: 0.95, children: [] },
+			],
+		}
+
+		await geocodeAddress("雲林縣西螺鎮大同路95號之1", {
+			classifier: fakeClassifier(tree),
+			resolver,
+			placeCountry: () => ({ country: "NL", confidence: 0.96 }),
+		})
+
+		expect(seen[0]?.hardCountry).toBeUndefined()
+		expect(seen[0]?.anchorPosterior).toBeUndefined()
+	})
+
+	test("an agreeing region bearer among multi-country matches keeps the placer anchor and hardCountry", async () => {
+		const { resolver, seen } = captureResolver()
+
+		resolver.findPlace = vi.fn(async (query) =>
+			query.placetype === "region"
+				? [
+						{
+							...EMPTY_PLACE_FIELDS,
+							id: 1,
+							name: "Pará",
+							placetype: "region",
+							country: "BR",
+							lat: -1.45,
+							lon: -48.5,
+							score: 6.9,
+							exactMatch: true,
+						},
+						{
+							...EMPTY_PLACE_FIELDS,
+							id: 2,
+							name: "Pennsylvania",
+							placetype: "region",
+							country: "US",
+							lat: 40.87,
+							lon: -77.8,
+							score: 7.1,
+							exactMatch: true,
+						},
+					]
+				: []
+		)
+
+		const tree: AddressTree = {
+			raw: "123 Main St, PA",
+			roots: [
+				{ tag: "street", value: "Main St", start: 4, end: 11, confidence: 0.95, children: [] },
+				{ tag: "region", value: "PA", start: 13, end: 15, confidence: 0.95, children: [] },
+			],
+		}
+
+		await geocodeAddress("123 Main St, PA", {
+			classifier: fakeClassifier(tree),
+			resolver,
+			placeCountry: () => ({ country: "US", confidence: 0.96 }),
+		})
+
+		expect(seen[0]?.hardCountry).toBe("US")
+		expect(seen[0]?.anchorPosterior).toMatchObject({ US: 0.96 })
+	})
 })
