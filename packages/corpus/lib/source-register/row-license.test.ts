@@ -105,6 +105,10 @@ describe("committedRowLicenses", () => {
  */
 const JOINS_SHARE_ALIKE: ReadonlyMap<string, string> = new Map([
 	["coarse-placer-cn-units", "CN rows of the coarse-placer sample, some from osm-cn, rendered with GeoNames places"],
+	[
+		"fragment-street-locality",
+		"Street-and-locality fragments drawn from Overture, USGov NAD, and per-country OSM corpora; each row reads one source, and the combined output records all three inputs' licenses",
+	],
 	["spliced-sub-venue", "OpenStreetMap venue and sub-venue names spliced onto other publishers' address skeletons"],
 ])
 
