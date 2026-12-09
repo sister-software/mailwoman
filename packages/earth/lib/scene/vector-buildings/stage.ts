@@ -28,12 +28,6 @@ const ROOF_HEIGHT_JITTER_BUCKETS = 17
 const ROOF_HEIGHT_JITTER_CENTER = 8
 const LANDMARKS = landmarkList as Landmark[]
 
-interface SourceTileCell {
-	readonly x: number
-	readonly y: number
-	readonly z: number
-}
-
 interface PendingTileBuilding {
 	readonly rings: ReadonlyArray<ReadonlyArray<readonly number[]>>
 	readonly tx: number
@@ -91,7 +85,6 @@ interface ParsedBuildingFeature {
 	readonly rawTopM: number
 	readonly topM: number
 	readonly featureKey: string | null
-	readonly sourceTile: SourceTileCell | null
 	readonly hasExplicitColor: boolean
 	readonly commercialTint: number | null
 	readonly districtTint: number | null
@@ -143,20 +136,12 @@ function parseBuildingFeature(
 	const featureKey = feature.id != null ? String(feature.id) : null
 	const topM = Math.max(baseM + MIN_EXTRUDED_HEIGHT_METERS, rawTopM + featureRoofJitter(featureKey))
 
-	const tileMeta = feature.tile
-
-	const sourceTile: SourceTileCell | null =
-		tileMeta && typeof tileMeta.x === "number" && typeof tileMeta.y === "number" && typeof tileMeta.z === "number"
-			? { x: tileMeta.x, y: tileMeta.y, z: tileMeta.z }
-			: null
-
 	return {
 		polygons,
 		baseM,
 		rawTopM,
 		topM,
 		featureKey,
-		sourceTile,
 		hasExplicitColor,
 		commercialTint,
 		districtTint,
@@ -165,18 +150,19 @@ function parseBuildingFeature(
 	}
 }
 
-function stagePolygonIntoTiles(
+function stagePolygonIntoTile(
 	poly: ReadonlyArray<ReadonlyArray<readonly number[]>>,
 	parsed: ParsedBuildingFeature,
-	tileZoom: number,
-	scale: number,
-	missing: ReadonlyMap<number, [number, number]>,
+	tx: number,
+	ty: number,
+	tz: number,
 	buckets: Map<number, TileStageBucket>
 ): void {
 	const outer = poly[0]
 
 	if (!outer || outer.length < MIN_RING_VERTICES) return
 
+	const scale = 2 ** tz
 	let sumLon = 0
 	let sumLat = 0
 	const n = outer.length > 1 ? outer.length - 1 : outer.length
@@ -205,150 +191,174 @@ function stagePolygonIntoTiles(
 
 	if (landmarkCovering(LANDMARKS, cLon, cLat)) return
 
-	const srcTile = parsed.sourceTile
-	const srcScale = srcTile ? 2 ** srcTile.z : scale
-	const cellMinMX = srcTile ? srcTile.x / srcScale : minMX
-	const cellMaxMX = srcTile ? (srcTile.x + 1) / srcScale : maxMX
-	const cellMinMY = srcTile ? srcTile.y / srcScale : minMY
-	const cellMaxMY = srcTile ? (srcTile.y + 1) / srcScale : maxMY
+	const cellMinMX = tx / scale
+	const cellMaxMX = (tx + 1) / scale
+	const cellMinMY = ty / scale
+	const cellMaxMY = (ty + 1) / scale
+	const overlapW = Math.min(maxMX, cellMaxMX) - Math.max(minMX, cellMinMX)
+	const overlapH = Math.min(maxMY, cellMaxMY) - Math.max(minMY, cellMinMY)
 
-	const startTX = Math.floor(Math.max(minMX, cellMinMX) * scale)
-	const endTX = Math.floor(Math.min(maxMX, cellMaxMX) * scale)
-	const startTY = Math.floor(Math.max(minMY, cellMinMY) * scale)
-	const endTY = Math.floor(Math.min(maxMY, cellMaxMY) * scale)
+	if (overlapW <= 0 || overlapH <= 0) return
 
-	const touchesTileEdge = srcTile
-		? minMX < cellMinMX || maxMX > cellMaxMX || minMY < cellMinMY || maxMY > cellMaxMY
-		: startTX !== endTX || startTY !== endTY
-
-	const cellSuffix = srcTile ? `:${srcTile.z}/${srcTile.x}/${srcTile.y}` : ""
+	const touchesTileEdge = minMX < cellMinMX || maxMX > cellMaxMX || minMY < cellMinMY || maxMY > cellMaxMY
+	const key = buildingTileKey(tx, ty, tz)
 
 	const dedup = parsed.featureKey
-		? `${parsed.featureKey}${cellSuffix}:${Math.round(parsed.baseM * 10)}:${Math.round(parsed.rawTopM * 10)}`
-		: `${Math.round(cLon * 1e6)}:${Math.round(cLat * 1e6)}${cellSuffix}:${Math.round(parsed.baseM * 10)}:${Math.round(parsed.rawTopM * 10)}`
+		? `${parsed.featureKey}:${tz}/${tx}/${ty}:${Math.round(parsed.baseM * 10)}:${Math.round(parsed.rawTopM * 10)}`
+		: `${Math.round(cLon * 1e6)}:${Math.round(cLat * 1e6)}:${tz}/${tx}/${ty}:${Math.round(parsed.baseM * 10)}:${Math.round(parsed.rawTopM * 10)}`
 
-	for (let tx = startTX; tx <= endTX; tx++) {
-		for (let ty = startTY; ty <= endTY; ty++) {
-			const key = buildingTileKey(tx, ty, tileZoom)
+	let bucket = buckets.get(key)
 
-			if (!missing.has(key)) continue
-
-			const clipMinMX = Math.max(tx / scale, cellMinMX)
-			const clipMaxMX = Math.min((tx + 1) / scale, cellMaxMX)
-			const clipMinMY = Math.max(ty / scale, cellMinMY)
-			const clipMaxMY = Math.min((ty + 1) / scale, cellMaxMY)
-			const overlapW = Math.min(maxMX, clipMaxMX) - Math.max(minMX, clipMinMX)
-			const overlapH = Math.min(maxMY, clipMaxMY) - Math.max(minMY, clipMinMY)
-
-			if (overlapW <= 0 || overlapH <= 0) continue
-
-			let bucket = buckets.get(key)
-
-			if (!bucket) {
-				bucket = { byFeature: new Map<string, number>(), pending: [] }
-				buckets.set(key, bucket)
-			}
-
-			const clipBounds = {
-				minX: (clipMinMX * scale - tx) * BUILDING_TILE_EXTENT,
-				minY: (clipMinMY * scale - ty) * BUILDING_TILE_EXTENT,
-				maxX: (clipMaxMX * scale - tx) * BUILDING_TILE_EXTENT,
-				maxY: (clipMaxMY * scale - ty) * BUILDING_TILE_EXTENT,
-			}
-
-			const minTX = Math.max(clipBounds.minX, (minMX * scale - tx) * BUILDING_TILE_EXTENT)
-			const minTY = Math.max(clipBounds.minY, (minMY * scale - ty) * BUILDING_TILE_EXTENT)
-			const maxTX = Math.min(clipBounds.maxX, (maxMX * scale - tx) * BUILDING_TILE_EXTENT)
-			const maxTY = Math.min(clipBounds.maxY, (maxMY * scale - ty) * BUILDING_TILE_EXTENT)
-			const overlapArea = overlapW * overlapH
-
-			const entry: PendingTileBuilding = {
-				rings: poly,
-				tx,
-				ty,
-				scale,
-				clipBounds,
-				minX: minTX,
-				minY: minTY,
-				maxX: maxTX,
-				maxY: maxTY,
-				overlapArea,
-				baseM: parsed.baseM,
-				topM: parsed.topM,
-				candidate: {
-					minX: minTX,
-					minY: minTY,
-					maxX: maxTX,
-					maxY: maxTY,
-					hasExplicitColor: parsed.hasExplicitColor,
-					commercialTint: parsed.commercialTint,
-					districtTint: parsed.districtTint,
-					wall: parsed.wall,
-					roof: parsed.roof,
-					featureKey: parsed.featureKey,
-					touchesTileEdge,
-				},
-				prism: {
-					minX: minMX,
-					minY: minMY,
-					maxX: maxMX,
-					maxY: maxMY,
-					baseM: parsed.baseM,
-					topM: parsed.topM,
-					ring: ringMercator,
-				},
-			}
-
-			const prevIndex = bucket.byFeature.get(dedup)
-
-			if (prevIndex != null) {
-				if (overlapArea > bucket.pending[prevIndex]!.overlapArea) {
-					bucket.pending[prevIndex] = entry
-				}
-
-				continue
-			}
-
-			bucket.byFeature.set(dedup, bucket.pending.length)
-			bucket.pending.push(entry)
-		}
+	if (!bucket) {
+		bucket = { byFeature: new Map<string, number>(), pending: [] }
+		buckets.set(key, bucket)
 	}
+
+	const clipBounds = {
+		minX: 0,
+		minY: 0,
+		maxX: BUILDING_TILE_EXTENT,
+		maxY: BUILDING_TILE_EXTENT,
+	}
+
+	const minTX = Math.max(0, (minMX * scale - tx) * BUILDING_TILE_EXTENT)
+	const minTY = Math.max(0, (minMY * scale - ty) * BUILDING_TILE_EXTENT)
+	const maxTX = Math.min(BUILDING_TILE_EXTENT, (maxMX * scale - tx) * BUILDING_TILE_EXTENT)
+	const maxTY = Math.min(BUILDING_TILE_EXTENT, (maxMY * scale - ty) * BUILDING_TILE_EXTENT)
+	const overlapArea = overlapW * overlapH
+
+	const entry: PendingTileBuilding = {
+		rings: poly,
+		tx,
+		ty,
+		scale,
+		clipBounds,
+		minX: minTX,
+		minY: minTY,
+		maxX: maxTX,
+		maxY: maxTY,
+		overlapArea,
+		baseM: parsed.baseM,
+		topM: parsed.topM,
+		candidate: {
+			minX: minTX,
+			minY: minTY,
+			maxX: maxTX,
+			maxY: maxTY,
+			hasExplicitColor: parsed.hasExplicitColor,
+			commercialTint: parsed.commercialTint,
+			districtTint: parsed.districtTint,
+			wall: parsed.wall,
+			roof: parsed.roof,
+			featureKey: parsed.featureKey,
+			touchesTileEdge,
+		},
+		prism: {
+			minX: minMX,
+			minY: minMY,
+			maxX: maxMX,
+			maxY: maxMY,
+			baseM: parsed.baseM,
+			topM: parsed.topM,
+			ring: ringMercator,
+		},
+	}
+
+	const prevIndex = bucket.byFeature.get(dedup)
+
+	if (prevIndex != null) {
+		if (overlapArea > bucket.pending[prevIndex]!.overlapArea) {
+			bucket.pending[prevIndex] = entry
+		}
+
+		return
+	}
+
+	bucket.byFeature.set(dedup, bucket.pending.length)
+	bucket.pending.push(entry)
 }
 
 /**
- * Queries vector-tile `buildings` features for all missing tiles, grounds orphaned floating
- * `building_part` features, resolves pocket and tile-boundary colors, and extrudes clipped tile meshes.
+ * Queries vector-tile `buildings` features for missing canonical `(x, y, z)` tiles.
+ *
+ * Grounds floating parts, resolves pocket colors, and extrudes clipped tile meshes.
  */
 export function buildMissingBuildingTileMeshes(
 	map: MapLibreMap,
 	sourceID: string,
-	tileZoom: number,
-	missing: ReadonlyMap<number, [number, number]>
+	missing: ReadonlyMap<number, readonly [number, number, number]>
 ): Map<number, StagedTileMesh> {
-	const scale = 2 ** tileZoom
 	const features = map.querySourceFeatures(sourceID, { sourceLayer: "buildings" })
 	const buckets = new Map<number, TileStageBucket>()
+	const fallbackZooms = new Set<number>()
+
+	for (const coords of missing.values()) {
+		fallbackZooms.add(coords[2])
+	}
+
+	const maxMissingZoom = Math.max(...fallbackZooms, 0)
 
 	for (const feature of features) {
+		const tileMeta = (feature as QueriedSourceFeature).tile
+
+		if (
+			tileMeta &&
+			typeof tileMeta.x === "number" &&
+			typeof tileMeta.y === "number" &&
+			typeof tileMeta.z === "number"
+		) {
+			// Skip already-resident tiles before reading `feature.geometry`, which lazily decodes protobuf coordinates.
+			const shift = tileMeta.z > maxMissingZoom ? tileMeta.z - maxMissingZoom : 0
+			const tx = shift > 0 ? tileMeta.x >> shift : tileMeta.x
+			const ty = shift > 0 ? tileMeta.y >> shift : tileMeta.y
+			const tz = shift > 0 ? maxMissingZoom : tileMeta.z
+			const key = buildingTileKey(tx, ty, tz)
+
+			if (!missing.has(key)) continue
+
+			const parsed = parseBuildingFeature(map, sourceID, feature)
+
+			if (!parsed) continue
+
+			for (const poly of parsed.polygons) {
+				stagePolygonIntoTile(poly, parsed, tx, ty, tz, buckets)
+			}
+
+			continue
+		}
+
 		const parsed = parseBuildingFeature(map, sourceID, feature)
 
 		if (!parsed) continue
 
 		for (const poly of parsed.polygons) {
-			stagePolygonIntoTiles(poly, parsed, tileZoom, scale, missing, buckets)
+			const outer = poly[0]
+
+			if (!outer || outer.length < MIN_RING_VERTICES) continue
+			const [pmx, pmy] = mercatorWorld(outer[0]![0]!, outer[0]![1]!)
+
+			for (const tz of fallbackZooms) {
+				const scale = 2 ** tz
+				const tx = Math.floor(pmx * scale)
+				const ty = Math.floor(pmy * scale)
+
+				if (missing.has(buildingTileKey(tx, ty, tz))) {
+					stagePolygonIntoTile(poly, parsed, tx, ty, tz, buckets)
+				}
+			}
 		}
 	}
 
 	const meshes = new Map<number, StagedTileMesh>()
 
-	for (const [key, [, y]] of missing) {
+	for (const [key, [, y, tz]] of missing) {
 		const bucket = buckets.get(key)
 
 		if (!bucket || !bucket.pending.length) continue
 
 		groundUnsupportedBuildingParts(bucket.pending)
 
-		const unitMeters = tileUnitMeters(y, tileZoom, BUILDING_TILE_EXTENT)
+		const unitMeters = tileUnitMeters(y, tz, BUILDING_TILE_EXTENT)
 
 		const resolvedColors = resolveBlockBuildingColors(
 			bucket.pending.map((item) => item.candidate),

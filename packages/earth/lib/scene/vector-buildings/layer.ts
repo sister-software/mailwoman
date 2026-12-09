@@ -54,10 +54,10 @@ const BUILDING_FADE_END_ZOOM = 12.4
 /**
  * Minimum vector tile zoom bucketed by the layer.
  */
-const MIN_TILE_ZOOM = 12
+const MIN_TILE_ZOOM = 11
 
 /**
- * Maximum vector tile zoom bucketed by the layer, matching MapLibre's overscaled tile grid at street zoom.
+ * Maximum vector tile zoom bucketed by the layer, matching MapLibre's reparsed tile grid at street zoom.
  */
 const MAX_TILE_ZOOM = 18
 
@@ -97,7 +97,17 @@ const MAPLIBRE_MAX_ZOOM = 24
 /**
  * Opacity quantization step for pitch-driven symbol fade updates during continuous camera motion.
  */
-const LABEL_OPACITY_STEP = 50
+const LABEL_OPACITY_STEP = 16
+
+/**
+ * Maximum horizontal camera distance in meters for a tile to affect the 110 m sightline cutoff.
+ */
+const SIGHTLINE_TILE_MARGIN_METERS = 180
+
+/**
+ * Camera altitude in meters above which no building can come within the 110 m sightline cutoff.
+ */
+const SIGHTLINE_MAX_CAMERA_ALTITUDE_METERS = 600
 
 interface PitchLabelSpec {
 	readonly id: string
@@ -154,8 +164,11 @@ interface ResidentBuildingTile {
 	lastDrawn: number
 }
 
-function activeTileZoomFor(zoom: number): number {
-	return Math.min(MAX_TILE_ZOOM, Math.max(MIN_TILE_ZOOM, Math.floor(zoom)))
+interface VisibleBuildingTile {
+	readonly x: number
+	readonly y: number
+	readonly z: number
+	readonly wrap: number
 }
 
 /**
@@ -181,11 +194,15 @@ export class VectorBuildingsLayer implements CustomLayerInterface {
 	#variant = ""
 	#program: BuildingProgram | null = null
 	#tiles = new Map<number, ResidentBuildingTile>()
-	#empty = new Set<number>()
+	#emptyAtRev = new Map<number, number>()
+	#sourceRevision = 0
+	#settledRevision = -1
 	#activeSourceID: string | null = null
-	#activeTileZoom = 0
 	#frame = 0
 	#syncFrame = 0
+	#mutatingStyle = false
+	#mainMatrix = new Float32Array(16)
+	#fallbackMatrix = new Float32Array(16)
 	#hiddenLayers = new Map<string, DataDrivenPropertyValueSpecification<number> | undefined>()
 	#pitchLabels = new Map<string, PitchLabelBaseline>()
 
@@ -201,7 +218,7 @@ export class VectorBuildingsLayer implements CustomLayerInterface {
 		;(globalThis as { __mailwomanVectorBuildings?: VectorBuildingsStats }).__mailwomanVectorBuildings = this.stats
 		this.#muteExtrudedBuildingLayers(map)
 		this.#syncPitchLabels(map)
-		this.#scheduleSync(false)
+		this.#scheduleSync()
 	}
 
 	onRemove(map: MapLibreMap, gl: WebGL2RenderingContext): void {
@@ -336,78 +353,91 @@ export class VectorBuildingsLayer implements CustomLayerInterface {
 		if (!style?.layers?.length) return
 
 		const zoom = map.getZoom()
-		const pitch = map.getPitch()
+		let buildingsHidden = false
 
-		for (const spec of PITCH_LABEL_SPECS) {
-			const layer = map.getLayer(spec.id)
+		try {
+			buildingsHidden = map.getLayoutProperty(this.id, "visibility") === "none"
+		} catch {
+			// Treat buildings as visible when the layer layout lookup is unavailable.
+		}
 
-			if (!layer) continue
+		const pitch = buildingsHidden ? 0 : map.getPitch()
+		this.#mutatingStyle = true
 
-			let baseline = this.#pitchLabels.get(spec.id)
+		try {
+			for (const spec of PITCH_LABEL_SPECS) {
+				const layer = map.getLayer(spec.id)
 
-			if (!baseline) {
-				baseline = {
-					minzoom: layer.minzoom ?? 0,
-					maxzoom: layer.maxzoom ?? MAPLIBRE_MAX_ZOOM,
-					hasIcon: spec.hasIcon,
-					iconOpacity: spec.hasIcon
-						? (map.getPaintProperty(spec.id, "icon-opacity") as
-								| DataDrivenPropertyValueSpecification<number>
-								| undefined)
-						: undefined,
-					textOpacity: map.getPaintProperty(spec.id, "text-opacity") as
-						| DataDrivenPropertyValueSpecification<number>
-						| undefined,
-					lastOpacity: -1,
-					lastActive: true,
+				if (!layer) continue
+
+				let baseline = this.#pitchLabels.get(spec.id)
+
+				if (!baseline) {
+					baseline = {
+						minzoom: layer.minzoom ?? 0,
+						maxzoom: layer.maxzoom ?? MAPLIBRE_MAX_ZOOM,
+						hasIcon: spec.hasIcon,
+						iconOpacity: spec.hasIcon
+							? (map.getPaintProperty(spec.id, "icon-opacity") as
+									| DataDrivenPropertyValueSpecification<number>
+									| undefined)
+							: undefined,
+						textOpacity: map.getPaintProperty(spec.id, "text-opacity") as
+							| DataDrivenPropertyValueSpecification<number>
+							| undefined,
+						lastOpacity: -1,
+						lastActive: true,
+					}
+
+					this.#pitchLabels.set(spec.id, baseline)
 				}
 
-				this.#pitchLabels.set(spec.id, baseline)
-			}
+				const rawOpacity = pitchLabelOpacity(zoom, pitch, spec.startZoom, spec.endZoom)
+				const quantized = Math.round(rawOpacity * LABEL_OPACITY_STEP) / LABEL_OPACITY_STEP
+				const active = quantized > MIN_DRAW_OPACITY
 
-			const rawOpacity = pitchLabelOpacity(zoom, pitch, spec.startZoom, spec.endZoom)
-			const quantized = Math.round(rawOpacity * LABEL_OPACITY_STEP) / LABEL_OPACITY_STEP
-			const active = quantized > MIN_DRAW_OPACITY
+				if (active !== baseline.lastActive) {
+					map.setLayerZoomRange(
+						spec.id,
+						active ? baseline.minzoom : MAPLIBRE_MAX_ZOOM,
+						active ? baseline.maxzoom : MAPLIBRE_MAX_ZOOM
+					)
 
-			if (active !== baseline.lastActive) {
-				map.setLayerZoomRange(
-					spec.id,
-					active ? baseline.minzoom : MAPLIBRE_MAX_ZOOM,
-					active ? baseline.maxzoom : MAPLIBRE_MAX_ZOOM
-				)
-
-				baseline.lastActive = active
-			}
-
-			if (quantized !== baseline.lastOpacity) {
-				map.setPaintProperty(spec.id, "text-opacity", quantized)
-
-				if (spec.hasIcon) {
-					map.setPaintProperty(spec.id, "icon-opacity", quantized)
+					baseline.lastActive = active
 				}
 
-				baseline.lastOpacity = quantized
+				if (quantized !== baseline.lastOpacity) {
+					map.setPaintProperty(spec.id, "text-opacity", quantized)
+
+					if (spec.hasIcon) {
+						map.setPaintProperty(spec.id, "icon-opacity", quantized)
+					}
+
+					baseline.lastOpacity = quantized
+				}
 			}
+		} finally {
+			this.#mutatingStyle = false
 		}
 	}
 
-	#visibleTiles(tileZoom: number): Array<[number, number, number]> {
+	#visibleTiles(): VisibleBuildingTile[] {
 		const map = this.#map
 
 		if (!map || map.getZoom() < BUILDING_MIN_ZOOM) return []
 
 		const seen = new Set<string>()
-		const tiles: Array<[number, number, number]> = []
+		const tiles: VisibleBuildingTile[] = []
 
-		for (const id of map.coveringTiles({ tileSize: 256, minzoom: tileZoom, maxzoom: tileZoom })) {
+		for (const id of map.coveringTiles({ tileSize: 512, minzoom: MIN_TILE_ZOOM, maxzoom: MAX_TILE_ZOOM })) {
 			const { x, y, z } = id.canonical
 
-			if (z !== tileZoom) continue
-			const key = `${x}/${y}/${id.wrap}`
+			if (z < MIN_TILE_ZOOM || z > MAX_TILE_ZOOM) continue
+			const key = `${z}/${x}/${y}/${id.wrap}`
 
 			if (seen.has(key)) continue
 			seen.add(key)
-			tiles.push([x, y, id.wrap])
+			tiles.push({ x, y, z, wrap: id.wrap })
 		}
 
 		return tiles
@@ -422,16 +452,14 @@ export class VectorBuildingsLayer implements CustomLayerInterface {
 		if (!sourceID || event.sourceId !== sourceID) return
 
 		if (event.isSourceLoaded) {
-			this.#scheduleSync(false)
+			this.#sourceRevision++
+			this.#scheduleSync()
 		}
 	}
 
 	#onStyleData = (): void => {
-		if (this.#map) {
-			this.#syncPitchLabels(this.#map)
-		}
-
-		this.#scheduleSync(false)
+		if (this.#mutatingStyle || !this.#map) return
+		this.#syncPitchLabels(this.#map)
 	}
 
 	#onMove = (): void => {
@@ -445,7 +473,7 @@ export class VectorBuildingsLayer implements CustomLayerInterface {
 			this.#syncPitchLabels(this.#map)
 		}
 
-		this.#scheduleSync(false)
+		this.#scheduleSync()
 	}
 
 	#onIdle = (): void => {
@@ -453,69 +481,84 @@ export class VectorBuildingsLayer implements CustomLayerInterface {
 			this.#syncPitchLabels(this.#map)
 		}
 
-		this.#scheduleSync(true)
+		if (this.#settledRevision !== this.#sourceRevision) {
+			this.#sourceRevision++
+			this.#settledRevision = this.#sourceRevision
+			this.#scheduleSync()
+		}
 	}
 
-	#scheduleSync(settled: boolean): void {
+	#scheduleSync(): void {
 		if (this.#syncFrame) return
 
 		this.#syncFrame = requestAnimationFrame(() => {
 			this.#syncFrame = 0
-			this.#syncMissingTiles(settled)
+			this.#syncMissingTiles()
 		})
 	}
 
-	#syncMissingTiles(settled: boolean): void {
+	#syncMissingTiles(): void {
 		const map = this.#map
 		const gl = this.#gl
 
 		if (!map || !gl || !map.getStyle()?.layers?.length) return
+
+		try {
+			if (map.getLayoutProperty(this.id, "visibility") === "none") return
+		} catch {
+			// Continue when layer layout lookup is unavailable during teardown.
+		}
 
 		this.#muteExtrudedBuildingLayers(map)
 
 		const sourceID = this.#resolveSourceID(map)
 		const zoom = map.getZoom()
 
-		if (!sourceID || zoom < BUILDING_MIN_ZOOM) return
+		if (!sourceID || zoom < BUILDING_MIN_ZOOM || !map.isSourceLoaded(sourceID)) return
 
-		const tileZoom = activeTileZoomFor(zoom)
-
-		if (sourceID !== this.#activeSourceID || tileZoom !== this.#activeTileZoom) {
+		if (sourceID !== this.#activeSourceID) {
 			this.#clearTiles(gl)
-			this.#empty.clear()
+			this.#emptyAtRev.clear()
+
+			this.#sourceRevision++
 			this.#activeSourceID = sourceID
-			this.#activeTileZoom = tileZoom
-			this.stats.tileZoom = tileZoom
 		}
 
-		const visible = this.#visibleTiles(tileZoom)
-		const missing = new Map<number, [number, number]>()
+		const rev = this.#sourceRevision
+		const visible = this.#visibleTiles()
+		const missing = new Map<number, readonly [number, number, number]>()
+		let maxVisibleZ = 0
 
-		for (const [x, y] of visible) {
-			const key = buildingTileKey(x, y, tileZoom)
+		for (const { x, y, z } of visible) {
+			if (z > maxVisibleZ) {
+				maxVisibleZ = z
+			}
 
-			if (!this.#tiles.has(key) && !this.#empty.has(key)) {
-				missing.set(key, [x, y])
+			const key = buildingTileKey(x, y, z)
+
+			if (!this.#tiles.has(key) && this.#emptyAtRev.get(key) !== rev) {
+				missing.set(key, [x, y, z])
 			}
 		}
 
+		this.stats.tileZoom = maxVisibleZ
+
 		if (!missing.size) return
 
-		const stagedMeshes = buildMissingBuildingTileMeshes(map, sourceID, tileZoom, missing)
+		const stagedMeshes = buildMissingBuildingTileMeshes(map, sourceID, missing)
 		let uploaded = false
 
-		for (const [key, [x, y]] of missing) {
+		for (const [key, [x, y, z]] of missing) {
 			const staged = stagedMeshes.get(key)
 
 			if (!staged) {
-				if (settled && map.areTilesLoaded()) {
-					this.#empty.add(key)
-				}
+				this.#emptyAtRev.set(key, rev)
 
 				continue
 			}
 
-			this.#uploadTile(gl, key, x, y, tileZoom, staged)
+			this.#emptyAtRev.delete(key)
+			this.#uploadTile(gl, key, x, y, z, staged)
 			uploaded = true
 		}
 
@@ -626,23 +669,17 @@ export class VectorBuildingsLayer implements CustomLayerInterface {
 			}
 		}
 
-		const tileZoom = activeTileZoomFor(zoom)
-
-		if (tileZoom !== this.#activeTileZoom) {
-			this.#scheduleSync(false)
-		}
-
-		const drawZoom = this.#activeTileZoom || tileZoom
-		const visible = this.#visibleTiles(drawZoom)
+		const visible = this.#visibleTiles()
 
 		if (!visible.length) return
 
+		const rev = this.#sourceRevision
 		let hasMissing = false
 
-		for (const [x, y] of visible) {
-			const key = buildingTileKey(x, y, drawZoom)
+		for (const { x, y, z } of visible) {
+			const key = buildingTileKey(x, y, z)
 
-			if (!this.#tiles.has(key) && !this.#empty.has(key)) {
+			if (!this.#tiles.has(key) && this.#emptyAtRev.get(key) !== rev) {
 				hasMissing = true
 
 				break
@@ -650,7 +687,7 @@ export class VectorBuildingsLayer implements CustomLayerInterface {
 		}
 
 		if (hasMissing) {
-			this.#scheduleSync(false)
+			this.#scheduleSync()
 		}
 
 		const cam = cameraMercatorPosition(this.#map, args.fov)
@@ -663,32 +700,40 @@ export class VectorBuildingsLayer implements CustomLayerInterface {
 
 		let sightlineMaxT = 0
 
-		if (sightlineWeight > MIN_SIGHTLINE_WEIGHT) {
+		if (sightlineWeight > MIN_SIGHTLINE_WEIGHT && cam.altitudeMeters < SIGHTLINE_MAX_CAMERA_ALTITUDE_METERS) {
 			const visiblePrisms: BuildingOcclusionPrism[] = []
 
-			for (const [x, y] of visible) {
-				const tile = this.#tiles.get(buildingTileKey(x, y, drawZoom))
+			for (const { x, y, z } of visible) {
+				const tile = this.#tiles.get(buildingTileKey(x, y, z))
 
-				if (tile) {
-					for (const prism of tile.prisms) {
-						visiblePrisms.push(prism)
-					}
+				if (!tile) continue
+
+				// Skip tiles farther than 180 m horizontally from the camera since sightline dithering fades out at 110 m.
+				const tileScale = 2 ** z
+				const tileMeters = tile.unitMeters * BUILDING_TILE_EXTENT
+				const dxTiles = Math.max(0, x / tileScale - cam.x, cam.x - (x + 1) / tileScale) * tileScale
+				const dyTiles = Math.max(0, y / tileScale - cam.y, cam.y - (y + 1) / tileScale) * tileScale
+
+				if (Math.hypot(dxTiles, dyTiles) * tileMeters > SIGHTLINE_TILE_MARGIN_METERS) continue
+
+				for (const prism of tile.prisms) {
+					visiblePrisms.push(prism)
 				}
 			}
 
-			sightlineMaxT = firstSightlineBuildingCutoff(
-				cam.x,
-				cam.y,
-				cam.altitudeMeters,
-				targetMX,
-				targetMY,
-				SIGHTLINE_TARGET_ALTITUDE_METERS,
-				visiblePrisms,
-				pitchExpand
-			)
+			if (visiblePrisms.length) {
+				sightlineMaxT = firstSightlineBuildingCutoff(
+					cam.x,
+					cam.y,
+					cam.altitudeMeters,
+					targetMX,
+					targetMY,
+					SIGHTLINE_TARGET_ALTITUDE_METERS,
+					visiblePrisms,
+					pitchExpand
+				)
+			}
 		}
-
-		const scale = 2 ** drawZoom
 
 		gl.useProgram(program.program)
 		gl.enable(gl.DEPTH_TEST)
@@ -709,29 +754,32 @@ export class VectorBuildingsLayer implements CustomLayerInterface {
 		let trianglesDrawn = 0
 		let culledHorizon = 0
 
-		for (const [x, y, wrap] of visible) {
-			const tile = this.#tiles.get(buildingTileKey(x, y, drawZoom))
+		for (const { x, y, z, wrap } of visible) {
+			const tile = this.#tiles.get(buildingTileKey(x, y, z))
 
 			if (!tile) continue
 
 			tile.lastDrawn = this.#frame
 
 			const data = args.getProjectionData({
-				tileID: { wrap, canonical: { x, y, z: drawZoom } },
+				tileID: { wrap, canonical: { x, y, z } },
 				applyGlobeMatrix: true,
 			})
 
-			if (isTileBehindGlobeHorizon(x, y, drawZoom, data.clippingPlane, data.projectionTransition)) {
+			if (isTileBehindGlobeHorizon(x, y, z, data.clippingPlane, data.projectionTransition)) {
 				culledHorizon++
 
 				continue
 			}
 
-			gl.uniformMatrix4fv(uniform("u_projection_matrix"), false, Float32Array.from(data.mainMatrix))
+			const scale = 2 ** z
+			this.#mainMatrix.set(data.mainMatrix)
+			this.#fallbackMatrix.set(data.fallbackMatrix)
+			gl.uniformMatrix4fv(uniform("u_projection_matrix"), false, this.#mainMatrix)
 			gl.uniform4fv(uniform("u_projection_tile_mercator_coords"), data.tileMercatorCoords)
 			gl.uniform4fv(uniform("u_projection_clipping_plane"), data.clippingPlane)
 			gl.uniform1f(uniform("u_projection_transition"), data.projectionTransition)
-			gl.uniformMatrix4fv(uniform("u_projection_fallback_matrix"), false, Float32Array.from(data.fallbackMatrix))
+			gl.uniformMatrix4fv(uniform("u_projection_fallback_matrix"), false, this.#fallbackMatrix)
 			gl.uniform1f(uniform("u_unit_meters"), tile.unitMeters)
 
 			const camTileX = (cam.x * scale - (x + wrap * scale)) * BUILDING_TILE_EXTENT

@@ -333,10 +333,14 @@ export class InstancedTreesLayer implements CustomLayerInterface {
 	#variant = ""
 	#program: TreeProgram | null = null
 	#tiles = new Map<number, ResidentTreeTile>()
-	#empty = new Set<number>()
+	#emptyAtRev = new Map<number, number>()
+	#sourceRevision = 0
+	#settledRevision = -1
 	#activeSourceID: string | null = null
 	#frame = 0
 	#syncFrame = 0
+	#mainMatrix = new Float32Array(16)
+	#fallbackMatrix = new Float32Array(16)
 	#hiddenTreeLayers = new Map<string, "visible" | "none">()
 
 	onAdd(map: MapLibreMap, gl: WebGL2RenderingContext): void {
@@ -354,7 +358,8 @@ export class InstancedTreesLayer implements CustomLayerInterface {
 
 		map.on("idle", this.#onIdle)
 		;(globalThis as { __mailwomanTrees3d?: InstancedTreesStats }).__mailwomanTrees3d = this.stats
-		this.#scheduleSync(false)
+		this.#hideExtrudedTreeLayers(map)
+		this.#scheduleSync()
 	}
 
 	onRemove(map: MapLibreMap, gl: WebGL2RenderingContext): void {
@@ -532,56 +537,72 @@ export class InstancedTreesLayer implements CustomLayerInterface {
 		if (!sourceID || event.sourceId !== sourceID) return
 
 		if (event.isSourceLoaded) {
-			this.#scheduleSync(false)
+			this.#sourceRevision++
+			this.#scheduleSync()
 		}
 	}
 
 	#onStyleData = (): void => {
-		this.#scheduleSync(false)
+		if (this.#map) {
+			this.#hideExtrudedTreeLayers(this.#map)
+		}
 	}
 
 	#onMoveEnd = (): void => {
-		this.#scheduleSync(false)
+		this.#scheduleSync()
 	}
 
 	#onIdle = (): void => {
-		this.#scheduleSync(true)
+		if (this.#settledRevision !== this.#sourceRevision) {
+			this.#sourceRevision++
+			this.#settledRevision = this.#sourceRevision
+			this.#scheduleSync()
+		}
 	}
 
-	#scheduleSync(settled: boolean): void {
+	#scheduleSync(): void {
 		if (this.#syncFrame) return
 
 		this.#syncFrame = requestAnimationFrame(() => {
 			this.#syncFrame = 0
-			this.#syncMissingTiles(settled)
+			this.#syncMissingTiles()
 		})
 	}
 
-	#syncMissingTiles(settled: boolean): void {
+	#syncMissingTiles(): void {
 		const map = this.#map
 		const gl = this.#gl
 
-		if (!map || !gl || !map.isStyleLoaded()) return
+		if (!map || !gl || !map.getStyle()?.layers?.length) return
 
 		this.#hideExtrudedTreeLayers(map)
+
+		try {
+			if (map.getLayoutProperty(this.id, "visibility") === "none") return
+		} catch {
+			// Continue when layer layout lookup is unavailable during teardown.
+		}
 
 		const sourceID = this.#resolveSourceID(map)
 
 		if (sourceID !== this.#activeSourceID) {
 			this.#clearTiles(gl)
-			this.#empty.clear()
+			this.#emptyAtRev.clear()
+
+			this.#sourceRevision++
 			this.#activeSourceID = sourceID
 		}
 
-		if (!sourceID || map.getZoom() < TREE_MIN_ZOOM) return
+		if (!sourceID || map.getZoom() < TREE_MIN_ZOOM || !map.isSourceLoaded(sourceID)) return
 
+		const rev = this.#sourceRevision
 		const visible = this.#visibleTiles()
 		const missing = new Map<number, [number, number]>()
 
 		for (const [x, y] of visible) {
 			const key = tileNumericKey(x, y)
 
-			if (!this.#tiles.has(key) && !this.#empty.has(key)) {
+			if (!this.#tiles.has(key) && this.#emptyAtRev.get(key) !== rev) {
 				missing.set(key, [x, y])
 			}
 		}
@@ -654,13 +675,12 @@ export class InstancedTreesLayer implements CustomLayerInterface {
 			const bucket = perTileBuckets.get(key)
 
 			if (!bucket || !bucket.seen.size) {
-				if (settled && map.areTilesLoaded()) {
-					this.#empty.add(key)
-				}
+				this.#emptyAtRev.set(key, rev)
 
 				continue
 			}
 
+			this.#emptyAtRev.delete(key)
 			this.#uploadTile(gl, key, x, y, bucket.archetypes)
 			uploaded = true
 		}
@@ -812,12 +832,13 @@ export class InstancedTreesLayer implements CustomLayerInterface {
 
 		if (!visible.length) return
 
+		const rev = this.#sourceRevision
 		let hasMissing = false
 
 		for (const [x, y] of visible) {
 			const key = tileNumericKey(x, y)
 
-			if (!this.#tiles.has(key) && !this.#empty.has(key)) {
+			if (!this.#tiles.has(key) && this.#emptyAtRev.get(key) !== rev) {
 				hasMissing = true
 
 				break
@@ -825,10 +846,43 @@ export class InstancedTreesLayer implements CustomLayerInterface {
 		}
 
 		if (hasMissing) {
-			this.#scheduleSync(false)
+			this.#scheduleSync()
 		}
 
 		const cam = cameraMercatorPosition(this.#map, args.fov)
+
+		const drawableTiles: Array<{
+			readonly tile: ResidentTreeTile
+			readonly x: number
+			readonly y: number
+			readonly wrap: number
+			readonly data: ReturnType<CustomRenderMethodInput["getProjectionData"]>
+		}> = []
+
+		for (const [x, y, wrap] of visible) {
+			const tile = this.#tiles.get(tileNumericKey(x, y))
+
+			if (!tile) continue
+
+			tile.lastDrawn = this.#frame
+
+			const data = args.getProjectionData({
+				tileID: { wrap, canonical: { x, y, z: TREE_TILE_ZOOM } },
+				applyGlobeMatrix: true,
+			})
+
+			if (isTileBehindGlobeHorizon(x, y, TREE_TILE_ZOOM, data.clippingPlane, data.projectionTransition)) {
+				continue
+			}
+
+			drawableTiles.push({ tile, x, y, wrap, data })
+		}
+
+		if (!drawableTiles.length) {
+			this.#evict(gl)
+
+			return
+		}
 
 		gl.useProgram(program.program)
 		gl.enable(gl.DEPTH_TEST)
@@ -858,27 +912,14 @@ export class InstancedTreesLayer implements CustomLayerInterface {
 
 			gl.uniform1i(uniform("u_shadow_pass"), shadowPass)
 
-			for (const [x, y, wrap] of visible) {
-				const tile = this.#tiles.get(tileNumericKey(x, y))
-
-				if (!tile) continue
-
-				tile.lastDrawn = this.#frame
-
-				const data = args.getProjectionData({
-					tileID: { wrap, canonical: { x, y, z: TREE_TILE_ZOOM } },
-					applyGlobeMatrix: true,
-				})
-
-				if (isTileBehindGlobeHorizon(x, y, TREE_TILE_ZOOM, data.clippingPlane, data.projectionTransition)) {
-					continue
-				}
-
-				gl.uniformMatrix4fv(uniform("u_projection_matrix"), false, Float32Array.from(data.mainMatrix))
+			for (const { tile, x, y, wrap, data } of drawableTiles) {
+				this.#mainMatrix.set(data.mainMatrix)
+				this.#fallbackMatrix.set(data.fallbackMatrix)
+				gl.uniformMatrix4fv(uniform("u_projection_matrix"), false, this.#mainMatrix)
 				gl.uniform4fv(uniform("u_projection_tile_mercator_coords"), data.tileMercatorCoords)
 				gl.uniform4fv(uniform("u_projection_clipping_plane"), data.clippingPlane)
 				gl.uniform1f(uniform("u_projection_transition"), data.projectionTransition)
-				gl.uniformMatrix4fv(uniform("u_projection_fallback_matrix"), false, Float32Array.from(data.fallbackMatrix))
+				gl.uniformMatrix4fv(uniform("u_projection_fallback_matrix"), false, this.#fallbackMatrix)
 				gl.uniform1f(uniform("u_unit_meters"), tile.unitMeters)
 				gl.uniform1f(uniform("u_units_per_meter"), 1 / tile.unitMeters)
 

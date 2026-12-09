@@ -530,6 +530,7 @@ export const Scene3D: React.FC<{ runtimeReady: boolean; budget: ThreeDBudget }> 
 		// GPU buffers and CPU typed arrays.
 		const landmarkModels = new LandmarkModelCache<LandmarkModelMesh>(LANDMARK_MODEL_CACHE_LIMIT)
 		let nearLandmarkIDs = new Set<string>()
+		let drawnLandmarks = ""
 		let drawnProps = -1
 		let drawnCityModels: string | null = null
 		let drawnTilesets = new Set<string>()
@@ -590,6 +591,7 @@ export const Scene3D: React.FC<{ runtimeReady: boolean; budget: ThreeDBudget }> 
 			const landmarksNear = LANDMARKS.filter((landmark) => nearView(map, landmark.anchor))
 
 			nearLandmarkIDs = new Set(landmarksNear.map((landmark) => landmark.id))
+			const landmarkKey = landmarksNear.map((landmark) => landmark.id).join(",")
 
 			// While the models fade in, the footprints under them stay drawn, so the two cross-fade.
 			markModeledFootprints(map, opacity === 1 ? cityModels : [], landmarksNear, modeledFootprints)
@@ -608,10 +610,14 @@ export const Scene3D: React.FC<{ runtimeReady: boolean; budget: ThreeDBudget }> 
 				changed = true
 			}
 
-			if (!changed && drawnProps === props.size && drawnCityModels === cityModelKey) return
+			if (!changed && drawnProps === props.size && drawnCityModels === cityModelKey && drawnLandmarks === landmarkKey) {
+				return
+			}
+
 			changed = false
 			drawnProps = props.size
 			drawnCityModels = cityModelKey
+			drawnLandmarks = landmarkKey
 
 			// Interleaved deck.gl layers join the end of MapLibre's layer list unless they name a `beforeId`.
 			// Place them before the first symbol layer to keep every label drawn above the meshes.
@@ -627,57 +633,66 @@ export const Scene3D: React.FC<{ runtimeReady: boolean; budget: ThreeDBudget }> 
 			}
 
 			const landmarkLayers = [
-				...meshes.procedural.map(
-					(landmark) =>
-						new SimpleMeshLayer({
-							id: `landmark-${landmark.id}`,
-							...placement,
-							data: [landmark],
-							mesh: landmark.mesh,
-							getPosition: (d: typeof landmark) => d.position,
-							getColor: [255, 255, 255],
-							coordinateSystem: COORDINATE_SYSTEM.LNGLAT,
-							material: landmarkMaterial,
-						})
-				),
-				...LANDMARKS.filter(isGLBLandmark).flatMap((landmark) => {
-					const mesh = landmarkModels.get(landmark.id)
+				...meshes.procedural
+					.filter((landmark) => nearLandmarkIDs.has(landmark.id))
+					.map(
+						(landmark) =>
+							new SimpleMeshLayer({
+								id: `landmark-${landmark.id}`,
+								...placement,
+								data: [landmark],
+								mesh: landmark.mesh,
+								getPosition: (d: typeof landmark) => d.position,
+								getColor: [255, 255, 255],
+								coordinateSystem: COORDINATE_SYSTEM.LNGLAT,
+								material: landmarkMaterial,
+							})
+					),
+				...LANDMARKS.filter((landmark) => isGLBLandmark(landmark) && nearLandmarkIDs.has(landmark.id)).flatMap(
+					(landmark) => {
+						const mesh = landmarkModels.get(landmark.id)
 
-					return mesh
-						? [
-								new SimpleMeshLayer({
-									id: `landmark-${landmark.id}`,
-									...placement,
-									data: [landmark],
-									mesh,
-									getPosition: (d: Landmark) => d.anchor,
-									// deck.gl's yaw turns counterclockwise seen from above, and a landmark's yaw turns clockwise.
-									getOrientation: (d: Landmark) => [0, -d.yaw, 0],
-									getColor: byteRGB(landmark.color ?? "#ffffff"),
-									coordinateSystem: COORDINATE_SYSTEM.LNGLAT,
-									material: landmarkMaterial,
-								}),
-							]
-						: []
-				}),
+						return mesh
+							? [
+									new SimpleMeshLayer({
+										id: `landmark-${landmark.id}`,
+										...placement,
+										data: [landmark],
+										mesh,
+										getPosition: (d: Landmark) => d.anchor,
+										// deck.gl's yaw turns counterclockwise seen from above, and a landmark's yaw turns clockwise.
+										getOrientation: (d: Landmark) => [0, -d.yaw, 0],
+										getColor: byteRGB(landmark.color ?? "#ffffff"),
+										coordinateSystem: COORDINATE_SYSTEM.LNGLAT,
+										material: landmarkMaterial,
+									}),
+								]
+							: []
+					}
+				),
 			]
 
 			const cachedProps = [...props.values()]
 
-			const propLayers = Object.values(StreetProp).map(
-				(prop) =>
-					new SimpleMeshLayer<PropInstance>({
-						id: `street-prop-${prop}`,
-						...placement,
-						data: cachedProps.filter((instance) => instance.prop === prop),
-						mesh: meshes.props[prop],
-						getPosition: (d) => d.position,
-						// deck.gl's yaw turns counterclockwise seen from above, and an OSM heading turns clockwise.
-						getOrientation: (d) => [0, -d.heading, 0],
-						getColor: [255, 255, 255],
-						material: { ambient: 0.6, diffuse: 0.55, shininess: 16, specularColor: [30, 30, 30] },
-					})
-			)
+			const propLayers = Object.values(StreetProp).flatMap((prop) => {
+				const instances = cachedProps.filter((instance) => instance.prop === prop)
+
+				return instances.length
+					? [
+							new SimpleMeshLayer<PropInstance>({
+								id: `street-prop-${prop}`,
+								...placement,
+								data: instances,
+								mesh: meshes.props[prop],
+								getPosition: (d) => d.position,
+								// deck.gl's yaw turns counterclockwise seen from above, and an OSM heading turns clockwise.
+								getOrientation: (d) => [0, -d.heading, 0],
+								getColor: [255, 255, 255],
+								material: { ambient: 0.6, diffuse: 0.55, shininess: 16, specularColor: [30, 30, 30] },
+							}),
+						]
+					: []
+			})
 
 			overlay.setProps({
 				layers: [
