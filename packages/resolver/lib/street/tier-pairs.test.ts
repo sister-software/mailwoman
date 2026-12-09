@@ -13,7 +13,13 @@ import type { DecoderToken } from "@mailwoman/core/decoder/types"
 import type { AddressPointLookup } from "@mailwoman/core/resolver"
 import { describe, expect, test } from "vitest"
 
-import { applyAddressPoint, applyStreetCentroid, streetNumberPairs } from "#street"
+import {
+	applyAddressPoint,
+	applyAddressPointStreetCentroid,
+	applyStreetCentroid,
+	blockAddressNumberPairs,
+	streetNumberPairs,
+} from "#street"
 
 function tok(piece: string, start: number, end: number, label: BIOLabel): DecoderToken {
 	return { piece, start, end, label, confidence: 0.9 }
@@ -373,5 +379,100 @@ describe("applyAddressPoint", () => {
 
 		expect(probed).toEqual(["Gang Aneka"])
 		expect(streetNode.metadata?.["resolution_tier"]).toBe("street")
+	})
+
+	test("pairs district and block with house_number on Japanese block addresses and stamps block granularity", async () => {
+		const raw = "愛知県半田市鴉根町二丁目12-7"
+
+		const tree = buildAddressTree(raw, [
+			tok("愛知県", 0, 3, "B-prefecture"),
+			tok("半田市", 3, 6, "B-municipality"),
+			tok("鴉根町", 6, 9, "B-district"),
+			tok("二丁目", 9, 12, "B-block"),
+			tok("12-7", 12, 16, "B-house_number"),
+		])
+
+		const pairs = blockAddressNumberPairs(tree.roots)
+
+		expect(pairs).toHaveLength(1)
+		expect(pairs[0]?.surface).toBe("鴉根町二丁目")
+		expect(pairs[0]?.houseNumber.value).toBe("12-7")
+
+		const queries: Array<Parameters<AddressPointLookup["find"]>[0]> = []
+
+		const lookup: AddressPointLookup = {
+			find(query) {
+				queries.push(query)
+
+				return {
+					lat: 34.8921,
+					lon: 136.9352,
+					source: "overture:OpenAddresses/Japanese Ministry of Land, Infrastructure and Transport",
+					release: "2026-06-17.0",
+					localityNorm: "愛知県半田市",
+					postcode: null,
+				}
+			},
+		}
+
+		await applyAddressPoint(tree.roots, lookup)
+
+		expect(queries).toHaveLength(1)
+
+		expect(queries[0]).toMatchObject({
+			street: "鴉根町二丁目",
+			number: "12-7",
+			region: "愛知県",
+			subregion: "半田市",
+			locality: null,
+		})
+
+		const district = collectNodes(tree.roots, (n) => n.tag === "district")[0]
+		const houseNumber = collectNodes(tree.roots, (n) => n.tag === "house_number")[0]
+
+		expect(district?.metadata?.["resolution_tier"]).toBe("address_point")
+		expect((district?.metadata?.["address_point"] as { granularity?: string } | undefined)?.granularity).toBe("block")
+		expect(houseNumber?.metadata?.["resolution_tier"]).toBe("address_point")
+	})
+
+	test("does not pair dependent_locality and house_number on a streetless tree outside a block hierarchy", () => {
+		const tree = buildAddressTree("123 Brooklyn, NY", [
+			tok("123", 0, 3, "B-house_number"),
+			tok("Brooklyn", 4, 12, "B-dependent_locality"),
+			tok("NY", 14, 16, "B-region"),
+		])
+
+		expect(blockAddressNumberPairs(tree.roots)).toEqual([])
+	})
+
+	test("resolves unnumbered Japanese district and chōme centroids via findStreetCentroid", async () => {
+		const raw = "山梨県大月市御太刀二丁目"
+
+		const tree = buildAddressTree(raw, [
+			tok("山梨県", 0, 3, "B-prefecture"),
+			tok("大月市", 3, 6, "B-municipality"),
+			tok("御太刀", 6, 9, "B-district"),
+			tok("二丁目", 9, 12, "B-block"),
+		])
+
+		const queries: Array<Parameters<NonNullable<AddressPointLookup["findStreetCentroid"]>>[0]> = []
+
+		const lookup: AddressPointLookup = {
+			find: () => null,
+			findStreetCentroid(query) {
+				queries.push(query)
+
+				return { lat: 35.612, lon: 138.943, uncertaintyM: 120, source: "overture:jp", release: "2026-06-17.0" }
+			},
+		}
+
+		await applyAddressPointStreetCentroid(tree.roots, lookup)
+
+		expect(queries).toEqual([{ street: "御太刀二丁目", region: "山梨県", subregion: "大月市" }])
+
+		const district = collectNodes(tree.roots, (n) => n.tag === "district")[0]
+
+		expect(district?.metadata?.["resolution_tier"]).toBe("street")
+		expect(district?.metadata?.["street_centroid_from_address_points"]).toBe(true)
 	})
 })

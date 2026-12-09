@@ -672,7 +672,7 @@ export async function applyRooftopConsistency(
 	backend?: ResolverBackend
 ): Promise<void> {
 	const street = [...walkNodes(roots)].find(
-		(n) => n.tag === "street" && n.metadata?.["resolution_tier"] === "address_point"
+		(n) => n.metadata?.["resolution_tier"] === "address_point" && n.metadata?.["address_point"] != null
 	)
 
 	const point = street?.metadata?.["address_point"] as { lat: number; lon: number } | undefined

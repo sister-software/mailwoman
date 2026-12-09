@@ -693,7 +693,16 @@ export function extractGeocodeResult(input: string, tree: AddressTree): GeocodeR
 	const unfollowed = unfollowedComponents(allNodes)
 
 	const streetNode = allNodes.find((n) => n.tag === "street")
-	const streetSelection = selectStreetTierCoordinate(streetNode, allNodes)
+
+	const addressTierNode =
+		streetNode ??
+		allNodes.find(
+			(n) =>
+				(n.metadata?.["resolution_tier"] === "address_point" && n.metadata?.["address_point"] != null) ||
+				(n.metadata?.["resolution_tier"] === "street" && n.metadata?.["street_centroid"] != null)
+		)
+
+	const streetSelection = selectStreetTierCoordinate(addressTierNode, allNodes)
 
 	let lat: number | null = streetSelection?.lat ?? null
 	let lon: number | null = streetSelection?.lon ?? null

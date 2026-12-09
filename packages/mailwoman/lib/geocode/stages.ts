@@ -39,6 +39,9 @@ import {
 import type { NeuralParseTrace } from "@mailwoman/neural"
 import { postcodeAcceptedCountries } from "@mailwoman/postcode/postcode-format"
 import type { QueryShape } from "@mailwoman/postcode/recognizer/query-shape"
+import { streetLocaleForCountry } from "@mailwoman/resolver-wof-sqlite/labels/street/locale"
+import { streetKeyRulesOf } from "@mailwoman/resolver-wof-sqlite/labels/street/normalize"
+import { blockAddressCentroidTarget, blockAddressNumberPairs } from "@mailwoman/resolver/street/block"
 import { streetNumberPairs } from "@mailwoman/resolver/street/tier"
 
 import { isOSMFirstOrder, SOURCE_ORDER, type SourceOrder } from "#geocode/options/source-order"
@@ -270,6 +273,33 @@ function hasStreetNode(tree: AddressTree): boolean {
 	}
 
 	return false
+}
+
+function passTwoAddressTarget(
+	tree: AddressTree,
+	resolved: AddressTree,
+	scopeCountry: string
+): { hasStreetNumber: boolean; hasBlockNumber: boolean; hasAddressTarget: boolean } {
+	const hasStreet = hasStreetNode(tree)
+
+	const hasStreetNumber =
+		hasStreet && (streetNumberPairs(tree.roots).length > 0 || streetNumberPairs(resolved.roots).length > 0)
+
+	const hasBlockNumber = !hasStreet && blockAddressNumberPairs(tree.roots).length > 0
+
+	const hasBlockCentroid =
+		!hasStreet &&
+		!hasBlockNumber &&
+		blockAddressCentroidTarget(resolved.roots, {
+			allowRegionSubregionLocality: streetKeyRulesOf(streetLocaleForCountry(scopeCountry))
+				.localityFromRegionAndSubregion,
+		}) != null
+
+	return {
+		hasStreetNumber,
+		hasBlockNumber,
+		hasAddressTarget: hasStreet || hasBlockNumber || hasBlockCentroid,
+	}
 }
 
 function hasResolvedTier(tree: AddressTree, tier: string): boolean {
@@ -682,12 +712,12 @@ export function rooftopResolveStage(
 			const regionServedFirst = regionMatchesScope && rooftop == null
 
 			if (scopeCountry && scopeCountry.toLowerCase() !== preResolveCountry && !regionServedFirst) {
-				const hasStreet = hasStreetNode(tree)
+				const { hasStreetNumber, hasBlockNumber, hasAddressTarget } = passTwoAddressTarget(tree, resolved, scopeCountry)
 
-				const hasStreetNumber =
-					hasStreet && (streetNumberPairs(tree.roots).length > 0 || streetNumberPairs(resolved.roots).length > 0)
+				const scoped = hasAddressTarget
+					? rooftopFor(scopeCountry, regionMatchesScope ? regionAddressPoints : null)
+					: null
 
-				const scoped = hasStreet ? rooftopFor(scopeCountry, regionMatchesScope ? regionAddressPoints : null) : null
 				const changed: NonNullable<RooftopSelectionRecord["second"]>["changed"] = []
 				let secondSource: AddressPointSource | null = firstSource
 
@@ -706,6 +736,7 @@ export function rooftopResolveStage(
 				if (
 					scoped &&
 					(hasStreetNumber ||
+						hasBlockNumber ||
 						((!hasResolvedTier(resolved, "street") ||
 							foreignAddressPointStreetHit ||
 							hasResolvedFallbackStreetCentroid(resolved)) &&

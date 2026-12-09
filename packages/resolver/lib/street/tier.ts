@@ -16,11 +16,17 @@ import type { TranscriptionCandidate } from "@mailwoman/evidence"
 import { WOFPrefix } from "@mailwoman/gazetteer/whosonfirst/placetypes/definition"
 import { SETTLEMENT_PLACETYPES } from "@mailwoman/gazetteer/whosonfirst/placetypes/specificity"
 import type { LatLonBounds } from "@mailwoman/spatial"
-import { isLatLonBounds, latLonBoundsContain } from "@mailwoman/spatial/bbox"
+import { latLonBoundsContain } from "@mailwoman/spatial/bbox"
 import { TextSpliterator } from "spliterator"
 
 import { resolvedUnitPostcodeNode } from "#admin/winner"
 import { foldName } from "#fold-name"
+import {
+	blockAddressCentroidTarget,
+	blockAddressNumberPairs,
+	collectAddressPointScope,
+	resolvedExtent,
+} from "#street/block"
 import {
 	assembleStreetValue,
 	commitMatchedPairSurfaces,
@@ -34,18 +40,6 @@ import {
 import { hasKatakana, proposeNarrowedTranscriptions } from "#transcription"
 
 const isDirectionalUnit = (value: string): boolean => isStreetDirectionalToken(value.replaceAll(".", ""))
-
-const LOCALITY_BBOX_RADIUS_DEG = 0.25
-
-/**
- * Reads the resolved place's own extent from `resolver_bbox`, which `decorateNode`
- * writes only for an extent with area.
- */
-function resolvedExtent(node: AddressNode | null | undefined): LatLonBounds | null {
-	const box = node?.metadata?.["resolver_bbox"]
-
-	return isLatLonBounds(box) ? box : null
-}
 
 /**
  * Returns the names of the resolved locality's settlement ancestors, nearest first.
@@ -92,18 +86,6 @@ function firstOfTag(roots: readonly AddressNode[], tag: AddressNode["tag"]): Add
 	return null
 }
 
-/**
- * Stamps the street with an exact address-point coordinate from the first street
- * and number pair the lookup finds.
- *
- * The lookup is also bounded to a box around the resolved locality's coordinate when available.
- *
- * With `ancestorsOf`, a miss is retried with the names of the resolved locality's WOF ancestors,
- * nearest first, for a register that keys a borough or neighborhood to its city.
- * An ancestor-keyed row answers only when it lies inside the resolved locality's own bounding box,
- * because the ancestor key also matches the same street and number in the ancestor's other parts.
- * A locality without a bounding box gets no retry.
- */
 function nonDirectionalUnitValue(
 	roots: readonly AddressNode[],
 	directionalUnit: AddressNode | undefined
@@ -119,7 +101,10 @@ function nonDirectionalUnitValue(
 	return undefined
 }
 
-function addressPointMetadataOf(hit: NonNullable<Awaited<ReturnType<AddressPointLookup["find"]>>>) {
+function addressPointMetadataOf(
+	hit: NonNullable<Awaited<ReturnType<AddressPointLookup["find"]>>>,
+	isBlockAddress: boolean
+) {
 	return {
 		lat: hit.lat,
 		lon: hit.lon,
@@ -127,6 +112,7 @@ function addressPointMetadataOf(hit: NonNullable<Awaited<ReturnType<AddressPoint
 		release: hit.release,
 		locality_norm: hit.localityNorm || null,
 		postcode: hit.postcode || null,
+		...(isBlockAddress ? { granularity: "block" } : {}),
 		...(hit.matchedNumber != null ? { matched_number: hit.matchedNumber } : {}),
 		...(hit.numberMatch != null ? { number_match: hit.numberMatch } : {}),
 		...(hit.matchedStreet != null ? { matched_street: hit.matchedStreet } : {}),
@@ -137,87 +123,51 @@ function addressPointMetadataOf(hit: NonNullable<Awaited<ReturnType<AddressPoint
 	}
 }
 
+/**
+ * Stamps the street with an exact address-point coordinate from the first street
+ * and number pair the lookup finds.
+ *
+ * The lookup is also bounded to a box around the resolved locality's coordinate when available.
+ *
+ * With `ancestorsOf`, a miss is retried with the names of the resolved locality's WOF ancestors,
+ * nearest first, for a register that keys a borough or neighborhood to its city.
+ * An ancestor-keyed row answers only when it lies inside the resolved locality's own bounding box,
+ * because the ancestor key also matches the same street and number in the ancestor's other parts.
+ * A locality without a bounding box gets no retry.
+ */
 export async function applyAddressPoint(
 	roots: AddressNode[],
 	lookup: AddressPointLookup,
 	ancestorsOf?: (id: number | string) => Ancestor[]
 ): Promise<void> {
-	const pairs = streetNumberPairs(roots)
+	const streetPairs = streetNumberPairs(roots)
+	const blockPairs = streetPairs.length ? [] : blockAddressNumberPairs(roots)
+	const isBlockAddress = !streetPairs.length && blockPairs.length > 0
 	const directionalUnit = [...walkNodes(roots)].find((n) => n.tag === "unit" && isDirectionalUnit(n.value))
 	const unit = nonDirectionalUnitValue(roots, directionalUnit)
-	const localityNode = firstOfTag(roots, "locality")
-	const locality = localityNode?.value.trim()
-	const postcode = firstOfTag(roots, "postcode")?.value.trim()
 
-	const region = firstOfTag(roots, "region")?.value.trim()
-	const subregion = firstOfTag(roots, "subregion")?.value.trim()
+	const lookupPairs = isBlockAddress
+		? blockPairs.map((pair) => ({
+				target: pair.anchor,
+				surface: pair.surface,
+				numberSurface: pair.houseNumber.value,
+				houseNumber: pair.houseNumber,
+				streetPair: null as StreetNumberPair | null,
+			}))
+		: streetPairs.map((pair) => ({
+				target: pair.street,
+				surface: pairStreetSurface(pair, directionalUnit),
+				numberSurface: pairHouseNumberSurface(pair),
+				houseNumber: pair.houseNumber,
+				streetPair: pair,
+			}))
 
-	const localities: string[] = []
-	const seenLocalities = new Set<string>()
-	const placeIDs: number[] = []
-	const seenPlaceIDs = new Set<number>()
-	let near: { lat: number; lon: number } | null = null
+	if (!lookupPairs.length) return
 
-	for (const tag of ["dependent_locality", "locality"] as const) {
-		for (const node of walkNodes(roots)) {
-			if (node.tag !== tag) continue
+	if (lookupPairs.some((pair) => pair.target.metadata?.["resolution_tier"] === "address_point")) return
 
-			const value = node.value.trim()
-
-			if (value && !seenLocalities.has(value)) {
-				seenLocalities.add(value)
-				localities.push(value)
-			}
-
-			const placeID = sprIDFromPlaceID(node.placeID ?? null)
-
-			if (placeID != null && !seenPlaceIDs.has(placeID)) {
-				seenPlaceIDs.add(placeID)
-				placeIDs.push(placeID)
-			}
-
-			if (!near && node.lat != null && node.lon != null) {
-				near = { lat: node.lat, lon: node.lon }
-			}
-		}
-	}
-
-	if (localityNode?.lat != null && localityNode.lon != null) {
-		near = { lat: localityNode.lat, lon: localityNode.lon }
-	}
-
-	if (!pairs.length) return
-
-	if (pairs.some((pair) => pair.street.metadata?.["resolution_tier"] === "address_point")) return
-
-	const extent = resolvedExtent(localityNode)
-	let bbox: { minLat: number; maxLat: number; minLon: number; maxLon: number } | null = null
-
-	// A row stating no locality or postcode matches on its street and number,
-	// and the box keeps it in the stated place.
-	// The box is the town's own extent where the gazetteer holds one, because `W 1st St`
-	// repeats in the next town inside any fixed radius.
-	// A stated postcode adds the radius to it, because a rural ZIP Code's mailing town covers
-	// addresses far outside that town's own extent, and a row stating another postcode stays refused.
-	// The separate `extent` field keeps blank-scope rows inside the locality's own bounds.
-	if (localityNode?.lat != null && localityNode.lon != null) {
-		const radius = {
-			minLat: localityNode.lat - LOCALITY_BBOX_RADIUS_DEG,
-			maxLat: localityNode.lat + LOCALITY_BBOX_RADIUS_DEG,
-			minLon: localityNode.lon - LOCALITY_BBOX_RADIUS_DEG,
-			maxLon: localityNode.lon + LOCALITY_BBOX_RADIUS_DEG,
-		}
-
-		bbox =
-			extent && postcode
-				? {
-						minLat: Math.min(extent.minLat, radius.minLat),
-						maxLat: Math.max(extent.maxLat, radius.maxLat),
-						minLon: Math.min(extent.minLon, radius.minLon),
-						maxLon: Math.max(extent.maxLon, radius.maxLon),
-					}
-				: (extent ?? radius)
-	}
+	const { localityNode, locality, postcode, region, subregion, localities, placeIDs, near, extent, bbox } =
+		collectAddressPointScope(roots, isBlockAddress)
 
 	let matchedPair: StreetNumberPair | null = null
 	let street: AddressNode | null = null
@@ -225,10 +175,10 @@ export async function applyAddressPoint(
 	let hit: Awaited<ReturnType<AddressPointLookup["find"]>> = null
 	let streetTranscription: TranscriptionCandidate | null = null
 
-	for (const pair of pairs) {
+	for (const pair of lookupPairs) {
 		hit = await lookup.find({
-			street: pairStreetSurface(pair, directionalUnit),
-			number: pairHouseNumberSurface(pair),
+			street: pair.surface,
+			number: pair.numberSurface,
 			...(unit ? { unit } : {}),
 			postcode: postcode ?? null,
 			locality: locality ?? null,
@@ -242,8 +192,8 @@ export async function applyAddressPoint(
 		})
 
 		if (hit) {
-			matchedPair = pair
-			street = pair.street
+			matchedPair = pair.streetPair
+			street = pair.target
 			houseNumber = pair.houseNumber
 
 			break
@@ -252,7 +202,7 @@ export async function applyAddressPoint(
 
 	// Narrowed query-time transcription: runs only after postcode or locality narrowing
 	// when a Katakana street misses exact lookup and the reader exposes narrowed area streets.
-	if (!hit && (postcode || locality) && lookup.listStreets) {
+	if (!hit && !isBlockAddress && (postcode || locality) && lookup.listStreets) {
 		const searchedWithin = postcode
 			? `postcode:${postcode}`
 			: localityNode?.placeID
@@ -265,8 +215,8 @@ export async function applyAddressPoint(
 		})
 
 		if (areaNames.length) {
-			transcribed: for (const pair of pairs) {
-				const rawStreet = pairStreetSurface(pair, directionalUnit)
+			transcribed: for (const pair of lookupPairs) {
+				const rawStreet = pair.surface
 
 				if (!hasKatakana(rawStreet)) continue
 
@@ -281,7 +231,7 @@ export async function applyAddressPoint(
 				for (const proposed of proposals) {
 					const candidate = await lookup.find({
 						street: proposed.candidate,
-						number: pairHouseNumberSurface(pair),
+						number: pair.numberSurface,
 						...(unit ? { unit } : {}),
 						postcode: postcode ?? null,
 						locality: locality ?? null,
@@ -296,8 +246,8 @@ export async function applyAddressPoint(
 
 					if (candidate) {
 						hit = candidate
-						matchedPair = pair
-						street = pair.street
+						matchedPair = pair.streetPair
+						street = pair.target
 						houseNumber = pair.houseNumber
 						streetTranscription = proposed
 
@@ -312,10 +262,10 @@ export async function applyAddressPoint(
 
 	if (!hit && locality && extent) {
 		retry: for (const name of ancestorLocalityNames(localityNode, ancestorsOf)) {
-			for (const pair of pairs) {
+			for (const pair of lookupPairs) {
 				const candidate = await lookup.find({
-					street: pairStreetSurface(pair, directionalUnit),
-					number: pairHouseNumberSurface(pair),
+					street: pair.surface,
+					number: pair.numberSurface,
 					...(unit ? { unit } : {}),
 					postcode: postcode ?? null,
 					locality: name,
@@ -328,8 +278,8 @@ export async function applyAddressPoint(
 
 				if (candidate && latLonBoundsContain(extent, candidate.lat, candidate.lon)) {
 					hit = candidate
-					matchedPair = pair
-					street = pair.street
+					matchedPair = pair.streetPair
+					street = pair.target
 					houseNumber = pair.houseNumber
 					ancestorLocality = name
 
@@ -339,15 +289,17 @@ export async function applyAddressPoint(
 		}
 	}
 
-	if (!hit || !street || !houseNumber || !matchedPair) return
+	if (!hit || !street || !houseNumber) return
 
-	commitMatchedPairSurfaces(matchedPair)
+	if (matchedPair) {
+		commitMatchedPairSurfaces(matchedPair)
+	}
 
 	houseNumber.metadata = { ...houseNumber.metadata, resolution_tier: "address_point" }
 
 	street.metadata = {
 		...street.metadata,
-		address_point: addressPointMetadataOf(hit),
+		address_point: addressPointMetadataOf(hit, isBlockAddress),
 		resolution_tier: "address_point",
 		...(ancestorLocality ? { address_point_ancestor_locality: ancestorLocality } : {}),
 		...(streetTranscription ? { street_transcription: streetTranscription } : {}),
@@ -857,8 +809,12 @@ export async function applyAddressPointStreetCentroid(roots: AddressNode[], look
 	if (resolvedUnitPostcodeNode(roots)) return
 
 	const streetNode = firstOfTag(roots, "street")
+	const blockTarget = streetNode ? null : blockAddressCentroidTarget(roots, { allowRegionSubregionLocality: true })
+	const targetNode = streetNode ?? blockTarget?.anchor ?? null
 
-	if (!streetNode || streetNode.placeID != null || streetNode.lat != null) return
+	if (!targetNode) return
+
+	if (streetNode && (streetNode.placeID != null || streetNode.lat != null)) return
 
 	for (const node of walkNodes(roots)) {
 		const tier = node.metadata?.["resolution_tier"]
@@ -869,34 +825,46 @@ export async function applyAddressPointStreetCentroid(roots: AddressNode[], look
 	}
 
 	const postcode = firstOfTag(roots, "postcode")?.value.trim()
-	const locality = firstOfTag(roots, "locality")?.value.trim()
+	const locality = streetNode ? firstOfTag(roots, "locality")?.value.trim() : undefined
+	const region = firstOfTag(roots, "region")?.value.trim() ?? firstOfTag(roots, "prefecture")?.value.trim()
+	const subregion = firstOfTag(roots, "subregion")?.value.trim() ?? firstOfTag(roots, "municipality")?.value.trim()
 	const placeIDs: number[] = []
 	const seenPlaceIDs = new Set<number>()
 
-	for (const tag of ["dependent_locality", "locality"] as const) {
-		for (const node of walkNodes(roots)) {
-			if (node.tag !== tag) continue
+	if (streetNode) {
+		for (const tag of ["dependent_locality", "locality"] as const) {
+			for (const node of walkNodes(roots)) {
+				if (node.tag !== tag) continue
 
-			const placeID = sprIDFromPlaceID(node.placeID ?? null)
+				const placeID = sprIDFromPlaceID(node.placeID ?? null)
 
-			if (placeID != null && !seenPlaceIDs.has(placeID)) {
-				seenPlaceIDs.add(placeID)
-				placeIDs.push(placeID)
+				if (placeID != null && !seenPlaceIDs.has(placeID)) {
+					seenPlaceIDs.add(placeID)
+					placeIDs.push(placeID)
+				}
 			}
 		}
 	}
 
-	if (!postcode && !locality && !placeIDs.length) return
+	const hasRegionSubregion = Boolean(region && subregion)
 
-	const directionalUnit = [...walkNodes(roots)].find((n) => n.tag === "unit" && isDirectionalUnit(n.value))
-	const assembledStreet = assembleStreetValue(streetNode, directionalUnit)
+	if (!postcode && !locality && !placeIDs.length && !hasRegionSubregion) return
 
-	const street = hasStreetDesignatorCountry(roots) ? stripStreetDesignatorTail(assembledStreet) : assembledStreet
+	const directionalUnit = streetNode
+		? [...walkNodes(roots)].find((n) => n.tag === "unit" && isDirectionalUnit(n.value))
+		: undefined
+
+	const assembledStreet = streetNode ? assembleStreetValue(streetNode, directionalUnit) : blockTarget!.surface
+
+	const street =
+		streetNode && hasStreetDesignatorCountry(roots) ? stripStreetDesignatorTail(assembledStreet) : assembledStreet
 
 	let hit = await lookup.findStreetCentroid({
 		street,
 		...(postcode ? { postcode } : {}),
 		...(locality ? { locality } : {}),
+		...(region ? { region } : {}),
+		...(subregion ? { subregion } : {}),
 		...(placeIDs.length ? { placeIDs } : {}),
 	})
 
@@ -914,7 +882,7 @@ export async function applyAddressPointStreetCentroid(roots: AddressNode[], look
 
 	let streetTranscription: TranscriptionCandidate | null = null
 
-	if (!hit && hasKatakana(street) && lookup.listStreets) {
+	if (!hit && streetNode && hasKatakana(street) && lookup.listStreets) {
 		const searchedWithin = postcode ? `postcode:${postcode}` : `locality:${locality}`
 
 		const areaNames = await lookup.listStreets({
@@ -948,8 +916,8 @@ export async function applyAddressPointStreetCentroid(roots: AddressNode[], look
 
 	if (!hit) return
 
-	streetNode.metadata = {
-		...streetNode.metadata,
+	targetNode.metadata = {
+		...targetNode.metadata,
 		street_centroid: { lat: hit.lat, lon: hit.lon, source: hit.source, release: hit.release },
 		resolution_tier: "street",
 		street_centroid_from_address_points: true,

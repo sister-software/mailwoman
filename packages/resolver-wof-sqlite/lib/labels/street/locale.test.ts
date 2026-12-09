@@ -6,10 +6,12 @@ import { describe, expect, it } from "vitest"
 
 import { streetLocaleForCountry } from "#labels/street/locale"
 import {
+	normalizeLocalityForKeyLocale,
 	normalizeStreetForKeyLocale,
 	parseStreetLocale,
 	STREET_LOCALES,
 	streetKeyRulesOf,
+	streetKeyVariants,
 	streetLocaleForSurface,
 } from "#labels/street/normalize"
 
@@ -20,6 +22,7 @@ describe("streetLocaleForCountry", () => {
 		expect(streetLocaleForCountry("DE")).toBe("de")
 		expect(streetLocaleForCountry("VN")).toBe("vn")
 		expect(streetLocaleForCountry("TW")).toBe("zh")
+		expect(streetLocaleForCountry("JP")).toBe("ja")
 		expect(streetLocaleForCountry("PK")).toBe("en")
 	})
 
@@ -59,7 +62,25 @@ describe("streetLocaleForCountry", () => {
 			expect(locales.has(streetLocaleForCountry(country))).toBe(true)
 		}
 
-		expect(streetLocaleForCountry("JP")).toBe("und")
+		expect(streetLocaleForCountry("SE")).toBe("und")
+	})
+
+	it("keeps Japanese keys compatible with pre-built NFKD rows while probing Kanji chōme variants", () => {
+		const ja = streetLocaleForCountry("JP")
+		const und = parseStreetLocale("und")
+		const rules = streetKeyRulesOf(ja)
+
+		expect(ja).toBe("ja")
+		expect(rules.localityFromRegionAndSubregion).toBe(true)
+		expect(rules.canonicalMorphology).toBe("han")
+
+		expect(normalizeLocalityForKeyLocale("茨城県つくばみらい市", ja)).toBe(
+			normalizeLocalityForKeyLocale("茨城県つくばみらい市", und)
+		)
+
+		expect(normalizeStreetForKeyLocale("東野町河原", ja)).toBe(normalizeStreetForKeyLocale("東野町河原", und))
+		expect(streetKeyVariants("天満町3丁目", ja)).toEqual(["天満町3丁目", "天満町三丁目"])
+		expect(streetKeyVariants("丸の内 12丁目", ja)).toContain("丸の内十二丁目")
 	})
 
 	it("folds an und street with the shared fold alone", () => {

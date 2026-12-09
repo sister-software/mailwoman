@@ -35,6 +35,7 @@ const STREET_LOCALE_BY_LANGUAGE = streetLocaleTable([
 	["vi", "vn"],
 	["id", "id"],
 	["zh", "zh"],
+	["ja", "ja"],
 ])
 
 /**

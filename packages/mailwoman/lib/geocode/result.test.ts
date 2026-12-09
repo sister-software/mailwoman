@@ -1055,4 +1055,79 @@ describe("admin_choice provenance (#3508)", () => {
 		expect(result.lat).toBeCloseTo(35.684536, 5)
 		expect(result.lon).toBeCloseTo(139.771479, 5)
 	})
+
+	it("extracts address_point coordinates from a Japanese block-addressed district node while keeping street null", () => {
+		const tree: AddressTree = {
+			raw: "愛知県江南市東野町河原55-7",
+			roots: [
+				{
+					tag: "prefecture",
+					value: "愛知県",
+					start: 0,
+					end: 3,
+					confidence: 1,
+					placeID: "wof:85672731",
+					lat: 35.18,
+					lon: 136.9,
+					metadata: { resolver_country: "JP", resolver_name: "Aichi" },
+					children: [],
+				},
+				{
+					tag: "municipality",
+					value: "江南市",
+					start: 3,
+					end: 6,
+					confidence: 1,
+					placeID: "wof:102031597",
+					lat: 35.345763,
+					lon: 136.886428,
+					metadata: { resolver_country: "JP", resolver_name: "Kōnan" },
+					children: [],
+				},
+				{
+					tag: "district",
+					value: "東野町河原",
+					start: 6,
+					end: 11,
+					confidence: 1,
+					metadata: {
+						resolution_tier: "address_point",
+						address_point: {
+							lat: 35.337069,
+							lon: 136.850966,
+							source: "overture:OpenAddresses/Japanese Ministry of Land, Infrastructure and Transport",
+							release: "2026-06-17.0",
+							locality_norm: "愛知県江南市",
+							postcode: null,
+							granularity: "block",
+							matched_number: "55-7",
+							number_match: "written",
+							matched_street: "東野町河原",
+							street_match: "written",
+						},
+					},
+					children: [
+						{
+							tag: "house_number",
+							value: "55-7",
+							start: 11,
+							end: 15,
+							confidence: 1,
+							metadata: { resolution_tier: "address_point" },
+							children: [],
+						},
+					],
+				},
+			],
+		}
+
+		const result = GeocodeResultSchema.parse(extractGeocodeResult(tree.raw, tree))
+
+		expect(result.resolution_tier).toBe("address_point")
+		expect(result.lat).toBeCloseTo(35.337069, 6)
+		expect(result.lon).toBeCloseTo(136.850966, 6)
+		expect(result.street).toBeNull()
+		expect(result.house_number).toBe("55-7")
+		expect(result.rooftop).toEqual({ localityNorm: "愛知県江南市", postcode: null })
+	})
 })

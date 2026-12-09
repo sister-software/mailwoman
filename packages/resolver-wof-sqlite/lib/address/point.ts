@@ -128,6 +128,7 @@ interface StreetCentroidAggregateRow {
 	max_lon: number | null
 	places: number
 	n: number
+	with_postcode: number
 	source: string | null
 	release: string | null
 }
@@ -328,7 +329,8 @@ export class AddressPointSqliteLookup<DB extends AddressPointDatabase = AddressP
 			const centroidCols =
 				"AVG(lat) AS lat, AVG(lon) AS lon, MIN(lat) AS min_lat, MAX(lat) AS max_lat, " +
 				"MIN(lon) AS min_lon, MAX(lon) AS max_lon, COUNT(DISTINCT locality_norm) AS places, " +
-				"COUNT(*) AS n, MIN(source) AS source, MIN(release) AS release"
+				"COUNT(*) AS n, COUNT(NULLIF(postcode, '')) AS with_postcode, " +
+				"MIN(source) AS source, MIN(release) AS release"
 
 			this.#centroidByPostcode = prepareGet(
 				this.#db,
@@ -804,14 +806,30 @@ export class AddressPointSqliteLookup<DB extends AddressPointDatabase = AddressP
 	/**
 	 * Aggregates a street-tier centroid inside `postcode` or `locality`.
 	 *
-	 * When `postcode` is given, only rows in that postcode are eligible.
+	 * When `postcode` is given, only rows in that postcode are eligible unless the matched
+	 * locality rows store no postcodes at all (as in postcode-less national registers).
 	 * Returns `null` when no rows match or the span exceeds {@link MAX_STREET_CENTROID_SPAN_KM}.
 	 */
-	findStreetCentroid(query: { street: string; postcode?: string; locality?: string }): StreetCentroidHit | null {
+	findStreetCentroid(query: {
+		street: string
+		postcode?: string
+		locality?: string
+		region?: string | null
+		subregion?: string | null
+	}): StreetCentroidHit | null {
 		if (!this.#centroidByPostcode || !this.#centroidByPostcodeLocality || !this.#centroidByLocality) return null
 
 		const postcodeRaw = query.postcode?.trim() || null
-		const localityRaw = query.locality?.trim() || null
+		const explicitLocality = query.locality?.trim() || null
+		const regionRaw = query.region?.trim() || null
+		const subregionRaw = query.subregion?.trim() || null
+
+		const composedLocality =
+			this.#rules.localityFromRegionAndSubregion && !explicitLocality && regionRaw && subregionRaw
+				? `${regionRaw}${subregionRaw}`
+				: null
+
+		const localityRaw = explicitLocality ?? composedLocality
 
 		if (!postcodeRaw && !localityRaw) return null
 
@@ -846,10 +864,12 @@ export class AddressPointSqliteLookup<DB extends AddressPointDatabase = AddressP
 						break
 					}
 				}
-			} else if (localityKey) {
+			}
+
+			if (!aggregate && localityKey) {
 				const byLoc = this.#centroidByLocality(localityKey, streetNorm)
 
-				if (byLoc && byLoc.n > 0) {
+				if (byLoc && byLoc.n > 0 && (!postcodeRaw || byLoc.with_postcode === 0)) {
 					aggregate = byLoc
 				}
 			}
