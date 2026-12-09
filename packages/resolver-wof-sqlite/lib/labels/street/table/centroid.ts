@@ -90,9 +90,15 @@ function closestPointInFlatList(
 	return Number.isFinite(bestDist) ? { lat: bestLat, lon: bestLon } : null
 }
 
-function readStreetTableManifest(db: DatabaseClient<StreetTableDatabase>): { source: string; release: string } {
+function readStreetTableManifest(
+	db: DatabaseClient<StreetTableDatabase>,
+	defaults?: { source?: string; release?: string }
+): { source: string; release: string } {
+	const fallbackSource = defaults?.source ?? "openstreetmap:planet"
+	const fallbackRelease = defaults?.release ?? ""
+
 	if (!hasTable(db, "layer_manifest")) {
-		return { source: "openstreetmap:planet", release: "" }
+		return { source: fallbackSource, release: fallbackRelease }
 	}
 
 	const row = db.prepare("SELECT * FROM layer_manifest LIMIT 1").get() as
@@ -104,8 +110,7 @@ function readStreetTableManifest(db: DatabaseClient<StreetTableDatabase>): { sou
 		  }
 		| undefined
 
-	const source =
-		typeof row?.source === "string" && row.source.trim().length ? row.source.trim() : "openstreetmap:planet"
+	const source = typeof row?.source === "string" && row.source.trim().length ? row.source.trim() : fallbackSource
 
 	const release =
 		typeof row?.version === "string" && row.version.trim().length
@@ -114,7 +119,7 @@ function readStreetTableManifest(db: DatabaseClient<StreetTableDatabase>): { sou
 				? row.source_snapshot_date.trim()
 				: typeof row?.source_vintage === "string" && row.source_vintage.trim().length
 					? row.source_vintage.trim()
-					: ""
+					: fallbackRelease
 
 	return { source, release }
 }
@@ -152,12 +157,12 @@ export class StreetTableCentroidLookup implements StreetCentroidLookup, Disposab
 	readonly source: string
 	readonly release: string
 
-	constructor(dbPath: PathBuilderLike) {
+	constructor(dbPath: PathBuilderLike, defaults?: { source?: string; release?: string }) {
 		this.#db = new DatabaseClient<StreetTableDatabase>(dbPath, { readOnly: true })
 		this.#hasTables = hasTable(this.#db, "street") && hasTable(this.#db, "street_name")
 		this.#hasCrossingTable = hasTable(this.#db, "street_crossing")
 		this.#hasCrossingPlaceTable = hasTable(this.#db, "street_crossing_place")
-		const manifest = readStreetTableManifest(this.#db)
+		const manifest = readStreetTableManifest(this.#db, defaults)
 
 		this.source = manifest.source
 		this.release = manifest.release

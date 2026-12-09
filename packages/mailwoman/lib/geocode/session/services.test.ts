@@ -27,6 +27,7 @@ import { ClassifierService } from "#services/classifier"
 import {
 	BANLayerService,
 	NationalRegistersLayerService,
+	NationalStreetsLayerService,
 	NODE_LAYER_CONTRIBUTIONS,
 	OvertureLayerService,
 } from "#services/entry/node"
@@ -81,6 +82,7 @@ test("the graph holds every session token, and reading it builds no service", as
 		...Object.values(GenerationServices),
 		BANLayerService,
 		NationalRegistersLayerService,
+		NationalStreetsLayerService,
 		OvertureLayerService,
 	]
 

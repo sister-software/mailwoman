@@ -18,6 +18,7 @@ import { OvertureNationalDatabaseProvider } from "#geocode/layers/national-overt
 import { openOSMRegionDatabases } from "#geocode/layers/osm"
 import { createRegionDatabaseProvider } from "#geocode/layers/regions"
 import { openNationalRegisterDatabases } from "#geocode/layers/registers"
+import { openNationalStreetDatabases } from "#geocode/layers/streets"
 import { loadForkEntityDeps, loadLayerRoutes } from "#geocode/session/layers"
 import { GenerationServices } from "#geocode/session/services"
 import { defineUnlessProvided } from "#services/define"
@@ -51,6 +52,13 @@ export const BANLayerService: ServiceToken<NationalDatabaseSource> = createToken
  * @public
  */
 export const NationalRegistersLayerService: ServiceToken<NationalDatabaseSource> = createToken("national-registers")
+
+/**
+ * The token of permissive national street-table databases, such as Great Britain's OS Open Roads.
+ *
+ * @public
+ */
+export const NationalStreetsLayerService: ServiceToken<NationalDatabaseSource> = createToken("national-streets")
 
 /**
  * The token of the national Overture address-point extracts.
@@ -91,6 +99,15 @@ const nationalRegistersLayer: LayerContribution = ({ registry, options, national
 	})
 
 	nationalSource(NationalRegistersLayerService)
+}
+
+const nationalStreetsLayer: LayerContribution = ({ registry, options, nationalSource }) => {
+	defineUnlessProvided(registry, NationalStreetsLayerService, {
+		needs: { selection: S.selection },
+		build: ({ selection }) => openNationalStreetDatabases(options.dataRoot, selection.catalog),
+	})
+
+	nationalSource(NationalStreetsLayerService)
 }
 
 const overtureLayer: LayerContribution = ({ registry, options, nationalSource }) => {
@@ -169,6 +186,7 @@ export const NODE_LAYER_CONTRIBUTIONS: readonly LayerContribution[] = [
 	customerAddressPointsLayer,
 	banLayer,
 	nationalRegistersLayer,
+	nationalStreetsLayer,
 	overtureLayer,
 	osmLayer,
 	regionDatabases,

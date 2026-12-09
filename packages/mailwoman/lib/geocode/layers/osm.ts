@@ -52,6 +52,18 @@ export function isNationalAddressPointArtifact(manifest: ArtifactManifest): bool
 }
 
 /**
+ * Whether an installed street-centroid artifact is a permissive national street source
+ * rather than an OpenStreetMap or customer-local build.
+ */
+export function isNationalStreetArtifact(manifest: ArtifactManifest): boolean {
+	if (isOSMBuiltArtifact(manifest) || isCustomerBuiltArtifact(manifest)) return false
+
+	if (manifest.recipe?.startsWith("osm")) return false
+
+	return !manifest.sources.some((source) => source.publisher.toLowerCase().includes("openstreetmap"))
+}
+
+/**
  * The file name of the place layer `tools/dev-tools/landmarks/osm/places.run.ts` builds under `db/osm`.
  */
 export const OSM_PLACES_DATABASE_FILE = "places-osm.db"
