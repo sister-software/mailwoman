@@ -32,6 +32,15 @@ const WORLD_PIXELS_AT_ZOOM_0 = 512
 const MAX_WIDTH_ZOOM = 24
 
 /**
+ * Zoom at which vector tiles include per-road `width` and `lanes` tags
+ * and width-bucket layer splits activate.
+ *
+ * Below this zoom each road class draws in one unsplit overview layer so pitched
+ * mid-zoom views avoid dozens of redundant bucket passes per tile.
+ */
+export const WIDTH_BUCKET_MIN_ZOOM = 15
+
+/**
  * Pixels per ground meter at a zoom, at the reference latitude.
  */
 export function pixelsPerMeter(zoom: number): number {
@@ -169,7 +178,11 @@ function evaluateCurve(curve: unknown, zoom: number): number {
  * Because every stop output is a literal number, MapLibre evaluates the width once
  * per frame at the exact camera zoom across all overscaled tiles.
  */
-function roadBodyWidthForMeters(protomapsCurve: unknown, meters: number): ExpressionSpecification {
+function roadBodyWidthForMeters(
+	protomapsCurve: unknown,
+	meters: number,
+	overviewMeters?: number
+): ExpressionSpecification {
 	const stops = (protomapsCurve as number[]).slice(3)
 	const firstZoom = stops[0]!
 	const zooms = new Set<number>(stops.filter((_, index) => index % 2 === 0))
@@ -182,7 +195,8 @@ function roadBodyWidthForMeters(protomapsCurve: unknown, meters: number): Expres
 
 	for (const zoom of [...zooms].toSorted((a, b) => a - b)) {
 		const protomaps = Number(evaluateCurve(protomapsCurve, zoom).toFixed(3))
-		const groundPx = Number((meters * pixelsPerMeter(zoom)).toFixed(3))
+		const effectiveMeters = overviewMeters != null && zoom <= WIDTH_BUCKET_MIN_ZOOM ? overviewMeters : meters
+		const groundPx = Number((effectiveMeters * pixelsPerMeter(zoom)).toFixed(3))
 		output.push(zoom, Math.max(protomaps, groundPx))
 	}
 
@@ -349,22 +363,67 @@ export function expandGroundWidthLayers<T extends LayerSpecification>(layer: T):
 	const gap = layer.paint["line-gap-width"]
 	const width = layer.paint["line-width"]
 
-	return buckets.map((bucket) => {
+	const buildPaint = (meters: number, overviewMeters?: number): NonNullable<T["paint"]> => {
 		const paint = { ...layer.paint }
 
 		if (gap != null) {
-			paint["line-gap-width"] = roadBodyWidthForMeters(gap, bucket.meters)
+			paint["line-gap-width"] = roadBodyWidthForMeters(gap, meters, overviewMeters)
 		} else if (width != null) {
-			paint["line-width"] = roadBodyWidthForMeters(width, bucket.meters)
+			paint["line-width"] = roadBodyWidthForMeters(width, meters, overviewMeters)
 		}
 
+		return paint as NonNullable<T["paint"]>
+	}
+
+	if (buckets.length === 1) {
+		const bucket = buckets[0]!
 		const filter = combineBucketFilter(layer.filter, metersExpr, bucket)
 
-		return {
+		return [
+			{
+				...layer,
+				id: `${layer.id}${bucket.suffix}`,
+				...(filter ? { filter } : {}),
+				paint: buildPaint(bucket.meters),
+			},
+		]
+	}
+
+	const layerMinZoom = layer.minzoom ?? 0
+	const layerMaxZoom = layer.maxzoom ?? MAX_WIDTH_ZOOM
+	const defaultBucket = buckets.find((bucket) => bucket.suffix === "") ?? buckets[0]!
+	const expanded: T[] = []
+	const hasOverview = layerMinZoom < WIDTH_BUCKET_MIN_ZOOM
+
+	if (hasOverview) {
+		const overviewMaxZoom = Math.min(layerMaxZoom, WIDTH_BUCKET_MIN_ZOOM)
+		const overviewFilter = layer.filter ? (legacyFilterToExpression(layer.filter) as FilterSpecification) : undefined
+
+		expanded.push({
 			...layer,
-			id: `${layer.id}${bucket.suffix}`,
-			...(filter ? { filter } : {}),
-			paint,
+			id: `${layer.id}--overview`,
+			maxzoom: overviewMaxZoom,
+			...(overviewFilter ? { filter: overviewFilter } : {}),
+			paint: buildPaint(defaultBucket.meters),
+		})
+	}
+
+	if (layerMaxZoom > WIDTH_BUCKET_MIN_ZOOM) {
+		const bucketMinZoom = Math.max(layerMinZoom, WIDTH_BUCKET_MIN_ZOOM)
+		const overviewMeters = hasOverview ? defaultBucket.meters : undefined
+
+		for (const bucket of buckets) {
+			const filter = combineBucketFilter(layer.filter, metersExpr, bucket)
+
+			expanded.push({
+				...layer,
+				id: `${layer.id}${bucket.suffix}`,
+				minzoom: bucketMinZoom,
+				...(filter ? { filter } : {}),
+				paint: buildPaint(bucket.meters, overviewMeters),
+			})
 		}
-	})
+	}
+
+	return expanded
 }
