@@ -564,4 +564,138 @@ describe("AddressKeyLookup", () => {
 		expect(await lookup.hasScopedRows({ placeIDs: [421_173_213] })).toBe(true)
 		expect(await lookup.hasScopedRows({ localities: ["Sharqpur"], placeIDs: [421_172_371] })).toBe(false)
 	})
+
+	it("recovers plot, shop, building, villa, and office prefixed numbers uniquely in scope and abstains on ambiguity", async () => {
+		const enLocale = streetLocaleForCountry("PK")
+
+		const pkRecord = (
+			number: string,
+			streetRaw: string,
+			locality: string | null,
+			postcode: string | null,
+			placeIDs: number[],
+			lat: number
+		): AddressRecord => {
+			const streetKey = normalizeStreetForKeyLocale(streetRaw, enLocale)
+
+			return {
+				source: "openstreetmap:pk",
+				sourceRecordID: `pk-designator-${streetRaw}-${number}-${lat}`,
+				country: "PK",
+				subdivision: null,
+				number,
+				unit: null,
+				streetRaw,
+				streetKey,
+				routeKey: canonicalizeRouteKey(streetKey),
+				postcode,
+				names: locality
+					? [
+							{
+								level: "locality",
+								form: AddressNameForm.Written,
+								value: locality,
+								key: normalizeLocalityForKey(locality),
+							},
+						]
+					: [],
+				placeIDs,
+				adminCode: null,
+				lat,
+				lon: 73.06,
+				placement: "rooftop",
+				authority: null,
+			}
+		}
+
+		await using dir = await temporaryDirectory("address-lookup-pk-designators-")
+
+		await buildAddressLayer({
+			records: stream([
+				pkRecord("plot # 13/a", "کالج روڈ", "اسلام آباد", "44000", [421_168_811], 33.7201),
+				pkRecord("plot 5h", "Street 100", "Islamabad", null, [421_168_811], 33.6689),
+				pkRecord("shop # 6", "Montgomery Road", null, null, [421_204_525], 31.5582),
+				pkRecord("building no 69", "Khayaban-e-Iqbal", "Lahore", null, [421_204_525], 31.4712),
+				pkRecord("villa 28", "Mirador 1 Emaar Canyon Views", null, null, [8_317_724_580_848], 33.5419),
+				pkRecord("office no1", "Wasti Mansoorah Jatoi Road Shahajamal", "Muzaffargarh", null, [], 29.8812),
+				pkRecord("house 6", "Ambiguous Street", "Lahore", null, [421_204_525], 31.5001),
+				pkRecord("shop 6", "Ambiguous Street", "Lahore", null, [421_204_525], 31.5009),
+			]),
+			sources: new Map([["openstreetmap:pk", { license: "ODbL-1.0", authority: null }]]),
+			manifest: {
+				name: "addresses-pk",
+				version: "test",
+				tier: LayerTier.BuildLocal,
+				license: "ODbL-1.0",
+				attribution: null,
+				source: "fixture",
+				sourceVintage: "test",
+				buildCmd: "vitest",
+				buildSHA: "0000000",
+				freshnessPolicy: LayerFreshnessPolicy.Sealed,
+				createdAt: "2026-12-09T00:00:00Z",
+			},
+			lookupPath: dir.path("lookup.db"),
+			detailPath: dir.path("detail.db"),
+		})
+
+		using db = new DatabaseClient<unknown>(dir.path("lookup.db"), { readOnly: true })
+		const lookup = new AddressKeyLookup(localAddressStatementRunner(db), { country: "PK" })
+
+		expect(
+			await lookup.find({ street: "کالج روڈ", number: "13/a", postcode: "44000", localities: ["اسلام آباد"] })
+		).toMatchObject({
+			level: "postcode",
+			hits: [{ lat: 33.7201 }],
+			matchedNumber: "plot # 13/a",
+			numberMatch: "respelled",
+		})
+
+		expect(await lookup.find({ street: "Street 100", number: "5h", localities: ["Islamabad"] })).toMatchObject({
+			level: "locality",
+			hits: [{ lat: 33.6689 }],
+			matchedNumber: "plot 5h",
+		})
+
+		expect(
+			await lookup.find({ street: "Montgomery Rd", number: "6", localities: ["Lahore"], placeIDs: [421_204_525] })
+		).toMatchObject({
+			level: "place",
+			hits: [{ lat: 31.5582 }],
+			matchedNumber: "shop # 6",
+		})
+
+		expect(await lookup.find({ street: "Khayaban-e-Iqbal", number: "69", localities: ["Lahore"] })).toMatchObject({
+			level: "locality",
+			hits: [{ lat: 31.4712 }],
+			matchedNumber: "building no 69",
+		})
+
+		expect(
+			await lookup.find({
+				street: "Mirador 1 Emaar Canyon Views",
+				number: "28",
+				placeIDs: [8_317_724_580_848],
+			})
+		).toMatchObject({
+			level: "place",
+			hits: [{ lat: 33.5419 }],
+			matchedNumber: "villa 28",
+		})
+
+		expect(
+			await lookup.find({
+				street: "Wasti Mansoorah Jatoi Road Shahajamal",
+				number: "1",
+				localities: ["Muzaffargarh"],
+			})
+		).toMatchObject({
+			level: "locality",
+			hits: [{ lat: 29.8812 }],
+			matchedNumber: "office no1",
+		})
+
+		// When two different designator prefixes match the same bare number in one scope, abstain.
+		expect(await lookup.find({ street: "Ambiguous Street", number: "6", localities: ["Lahore"] })).toBeNull()
+	})
 })

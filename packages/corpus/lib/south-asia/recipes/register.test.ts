@@ -19,6 +19,8 @@ const PK_ROWS = [
 	{ street: "Street 25", number: "4", city: "Islamabad" },
 	{ street: "Street 5", number: "B230", city: "Karachi", place: "Block 3" },
 	{ street: "38th Street", number: "4", city: "Karachi", place: "DHA Phase 6", postcode: "75500" },
+	{ street: "کالج روڈ", number: "13/a", city: "اسلام آباد", postcode: "44000" },
+	{ street: "Muslim Commercial Street 2", number: "Phase 6", city: "Karachi", place: "DHA Phase 6" },
 	{ street: "Islamabad Highway", number: "B-S-1", postcode: "44000" },
 	{ street: "Chak shehzad", number: "Shehzad Town", city: "islamabad", postcode: "46000" },
 ]
@@ -30,37 +32,142 @@ const BD_ROWS = [
 	{ street: "Fuller Road", number: "-", city: "Dhaka" },
 ]
 
+const PREMISE_PREFIX_RE = /^(?:house|plot|shop|building|villa|office|flat|holding)(?:\s+(?:no\.?|#)|#)?\s+/iu
+
 describe("drawIslamabadSector", () => {
-	it("draws a sector code of the capital's grid", () => {
-		for (let seed = 0; seed < 32; seed++) {
-			expect(drawIslamabadSector(mulberry32(seed))).toMatch(/^[EFGI]-(?:6|7|8|9|10|11)\/[1-4]$/u)
+	it("draws a sector code of the capital's E-I by 6-12 grid", () => {
+		const rowsSeen = new Set<string>()
+		const colsSeen = new Set<string>()
+
+		for (let seed = 0; seed < 256; seed++) {
+			const sector = drawIslamabadSector(mulberry32(seed))
+
+			expect(sector).toMatch(/^[EFGHI]-(?:6|7|8|9|10|11|12)\/[1-4]$/u)
+
+			const [, row, col] = /^([EFGHI])-(\d+)\//u.exec(sector)!
+
+			rowsSeen.add(row!)
+			colsSeen.add(col!)
 		}
+
+		expect(rowsSeen.has("H")).toBe(true)
+		expect(colsSeen.has("12")).toBe(true)
 	})
 })
 
 describe("renderSouthAsiaRegister", () => {
-	it("renders the Islamabad house line with House untagged and a drawn sector as the dependent locality", () => {
+	it("renders the Islamabad premise line with designator untagged and a drawn sector as dependent locality", () => {
 		const rendering = renderSouthAsiaRegister(
 			{ house_number: "4", street: "Street 25", locality: "Islamabad" },
 			mulberry32(1),
-			"house"
+			"house",
+			"PK"
 		)
 
-		expect(rendering?.raw).toMatch(/^House (?:No\. |# )?4, Street 25, [EFGI]-\d+\/[1-4], Islamabad$/u)
+		expect(rendering?.raw).toMatch(
+			/^(?:house|plot|shop|building|villa|office|flat)(?:\s+(?:no\.?|#)|#)?\s+4(?:, | )Street 25(?:, | )[EFGHI]-\d+\/[1-4], Islamabad$/iu
+		)
 
 		expect(rendering?.components).toEqual({
 			house_number: "4",
 			street: "Street 25",
 			locality: "Islamabad",
-			dependent_locality: expect.stringMatching(/^[EFGI]-\d+\/[1-4]$/u),
+			dependent_locality: expect.stringMatching(/^[EFGHI]-\d+\/[1-4]$/u),
 		})
+	})
+
+	it("renders PK premise designators across plot, shop, building, villa, office, flat, space-separated and lowercase", () => {
+		const designatorsSeen = new Set<string>()
+		let sawSpaceAfterNumber = false
+		let sawLowercase = false
+		let sawUncommadSector = false
+
+		for (let seed = 0; seed < 256; seed++) {
+			const rendering = renderSouthAsiaRegister(
+				{ house_number: "13/a", street: "Street 100", locality: "Islamabad" },
+				mulberry32(seed),
+				"house",
+				"PK"
+			)!
+
+			const match = /^([a-z]+)/iu.exec(rendering.raw)
+
+			expect(match?.[1]).toBeTruthy()
+			designatorsSeen.add(match![1]!.toLowerCase())
+
+			if (rendering.raw.includes("13/a Street 100")) {
+				sawSpaceAfterNumber = true
+			}
+
+			if (match![1] === match![1]!.toLowerCase()) {
+				sawLowercase = true
+			}
+
+			if (/Street 100 [EFGHI]-\d+\/[1-4], Islamabad$/u.test(rendering.raw)) {
+				sawUncommadSector = true
+			}
+		}
+
+		for (const noun of ["house", "plot", "shop", "building", "villa", "office"]) {
+			expect(designatorsSeen.has(noun), `expected designator ${noun}`).toBe(true)
+		}
+
+		expect(sawSpaceAfterNumber).toBe(true)
+		expect(sawLowercase).toBe(true)
+		expect(sawUncommadSector).toBe(true)
+	})
+
+	it("renders scheme-first lines with dependent_locality ahead of street for phases, blocks, and Islamabad sectors", () => {
+		let sawBarePhase = false
+		let sawLowercasePhase = false
+		let sawSectorFirst = false
+
+		for (let seed = 0; seed < 128; seed++) {
+			const dha = renderSouthAsiaRegister(
+				{ street: "Muslim Commercial Street 2", locality: "Karachi", dependent_locality: "DHA Phase 6" },
+				mulberry32(seed),
+				"scheme-first",
+				"PK"
+			)!
+
+			expect(dha.register).toBe("scheme-first")
+			expect(dha.components.house_number).toBeUndefined()
+			expect(dha.components.street).toBe("Muslim Commercial Street 2")
+			expect(dha.raw.startsWith(dha.components.dependent_locality!)).toBe(true)
+
+			if (/^phase 6 /iu.test(dha.raw)) {
+				sawBarePhase = true
+			}
+
+			if (dha.raw.startsWith("phase ")) {
+				sawLowercasePhase = true
+			}
+
+			const islamabad = renderSouthAsiaRegister(
+				{ street: "Attar Hostels Road", locality: "Islamabad" },
+				mulberry32(seed),
+				"scheme-first",
+				"PK"
+			)!
+
+			expect(islamabad.components.dependent_locality).toBeTruthy()
+
+			if (/^sector [efghi][ -]\d+/iu.test(islamabad.raw)) {
+				sawSectorFirst = true
+			}
+		}
+
+		expect(sawBarePhase).toBe(true)
+		expect(sawLowercasePhase).toBe(true)
+		expect(sawSectorFirst).toBe(true)
 	})
 
 	it("renders the Dhaka plain line with the trailing postcode and no dash", () => {
 		const rendering = renderSouthAsiaRegister(
 			{ house_number: "58", street: "Kalabagan 1st Ln", locality: "Dhaka", postcode: "1205" },
 			mulberry32(1),
-			"plain"
+			"plain",
+			"BD"
 		)
 
 		expect(rendering).toEqual({
@@ -70,52 +177,70 @@ describe("renderSouthAsiaRegister", () => {
 		})
 	})
 
-	it("keeps the row's own scheme and refuses a row without a number or a locality", () => {
+	it("keeps the row's own scheme and refuses rows missing street, locality, or usable PK/BD fields", () => {
 		const rendering = renderSouthAsiaRegister(
 			{ house_number: "B230", street: "Street 5", locality: "Karachi", dependent_locality: "Block 3" },
 			mulberry32(2),
-			"house"
+			"house",
+			"PK"
 		)
 
-		expect(rendering?.raw).toMatch(/^House (?:No\. |# )?B230, Street 5, Block 3, Karachi$/u)
-		expect(renderSouthAsiaRegister({ street: "Street 5", locality: "Karachi" }, mulberry32(2))).toBeNull()
+		expect(rendering?.raw).toMatch(
+			/^(?:house|plot|shop|building|villa|office|flat)(?:\s+(?:no\.?|#)|#)?\s+B230(?:, | )Street 5, Block 3, Karachi$/iu
+		)
+
+		expect(
+			renderSouthAsiaRegister({ street: "Street 5", locality: "Karachi" }, mulberry32(2), undefined, "PK")
+		).toBeNull()
+
+		expect(renderSouthAsiaRegister({ street: "Road 4", locality: "Dhaka" }, mulberry32(2), undefined, "BD")).toBeNull()
 
 		const noLocality = { house_number: "5", street: "Street 5", postcode: "44000" }
 
-		expect(renderSouthAsiaRegister(noLocality, mulberry32(2))).toBeNull()
+		expect(renderSouthAsiaRegister(noLocality, mulberry32(2), undefined, "PK")).toBeNull()
 	})
 
 	it("keeps every component a substring of the line across the seeds", () => {
 		for (let seed = 0; seed < 64; seed++) {
-			const rendering = renderSouthAsiaRegister(
-				{ house_number: "34", street: "Road 4", locality: "Dhaka", dependent_locality: "Uttara", postcode: "1230" },
-				mulberry32(seed)
-			)!
+			for (const country of ["PK", "BD"] as const) {
+				const rendering = renderSouthAsiaRegister(
+					{ house_number: "34", street: "Road 4", locality: "Dhaka", dependent_locality: "Uttara", postcode: "1230" },
+					mulberry32(seed),
+					undefined,
+					country
+				)!
 
-			for (const [tag, value] of Object.entries(rendering.components)) {
-				expect(rendering.raw, `${tag} of ${rendering.raw}`).toContain(value)
+				for (const [tag, value] of Object.entries(rendering.components)) {
+					expect(rendering.raw, `${country} ${tag} of ${rendering.raw}`).toContain(value)
+				}
 			}
 		}
 	})
 })
 
 describe("pk-register recipe", () => {
-	it("emits an aligned row per usable register row and skips the rows the adapter refuses", async () => {
+	it("emits aligned rows for Latin, Urdu, and scheme-first tuples with designators untagged", async () => {
 		const { stats, rows } = await runPK(PK_ROWS, [])
 
-		expect(stats).toMatchObject({ read: 5, emitted: 3, skipped: 2 })
+		// Four numbered rows (including Urdu), one scheme-first row, and one Islamabad sector row.
+		expect(stats).toMatchObject({ read: 7, emitted: 6, skipped: 1 })
 
 		for (const row of rows as Array<RecipeRow & { country?: string; locale?: string; license?: string }>) {
 			expect(row.country).toBe("PK")
 			expect(row.locale).toBe("en-PK")
 			expect(row.license).toBe("ODbL-1.0")
-			expect(row.template).toMatch(/^pk-register:(house|plain)$/u)
-			expect(row.labels?.filter((label) => label.endsWith("house_number"))).toHaveLength(1)
+			expect(row.template).toMatch(/^pk-register:(house|plain|scheme-first)$/u)
+
+			if (row.template === "pk-register:scheme-first") {
+				expect(row.labels?.some((label) => label.endsWith("dependent_locality"))).toBe(true)
+			} else {
+				expect(row.labels?.filter((label) => label === "B-house_number")).toHaveLength(1)
+			}
 		}
 
-		const houseLines = rows.filter((row) => row.raw.startsWith("House"))
+		const designatorLines = rows.filter((row) => PREMISE_PREFIX_RE.test(row.raw))
 
-		for (const line of houseLines) {
+		for (const line of designatorLines) {
 			expect(line.labels?.[0]).toBe("O")
 		}
 	})
@@ -132,8 +257,8 @@ describe("bd-register recipe", () => {
 		expect(withPostcode).toHaveLength(2)
 
 		for (const row of withPostcode) {
-			expect(row.raw.endsWith(`Dhaka ${row.components!.postcode}`)).toBe(true)
-			expect(row.labels?.at(-1)).toBe("B-postcode")
+			expect(row.raw).toContain(`Dhaka ${row.components!.postcode}`)
+			expect(row.labels?.some((label) => label === "B-postcode")).toBe(true)
 		}
 
 		await expect(bdRegisterRecipe.run({ output: "", seed: 1, variants: 1 }, () => {})).rejects.toThrow(/--input/u)

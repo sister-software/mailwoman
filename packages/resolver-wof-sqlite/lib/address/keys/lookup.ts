@@ -146,6 +146,10 @@ interface KeyRow {
 	source_id: number
 }
 
+interface PrefixedKeyRow extends KeyRow {
+	number: string
+}
+
 interface StreetRow {
 	lat: number
 	lon: number
@@ -165,7 +169,44 @@ const SELECT_STREET = (table: "street_postcode" | "street_locality" | "street_pl
 const PARENTHETICAL_ALIAS_LIMIT = 16
 const LEADING_LETTER_SUFFIX_STREET = /^([A-Za-z])\s+(.{3,})$/u
 const DIGITS_ONLY = /^\d+$/u
-const SIMPLE_HOUSE_NUMBER = /^\d+[a-z]?$/u
+const PREMISE_DESIGNATOR_NUMBER = /^(?=.*\d)[a-z0-9]{1,8}(?:[/-][a-z0-9]{1,4})?$/u
+
+/**
+ * English premise designator prefixes stored verbatim in OSM `addr:housenumber`
+ * (`house 11`, `plot # 13/a`, `plot 5h`, `shop # 6`, `building no 69`, `villa 28`, `office no1`).
+ *
+ * Probed strictly within postcode, locality, or place scope after exact, alias, and fuzzy steps miss,
+ * and accepted only when every matched row in that scope shares one stored `number` key.
+ */
+const PREMISE_DESIGNATOR_PREFIXES = [
+	"house ",
+	"house # ",
+	"house no ",
+	"house no. ",
+	"house#",
+	"plot ",
+	"plot # ",
+	"plot no ",
+	"plot no. ",
+	"plot#",
+	"shop ",
+	"shop # ",
+	"shop no ",
+	"shop no. ",
+	"shop#",
+	"villa ",
+	"building ",
+	"building no ",
+	"building no. ",
+	"building # ",
+	"office ",
+	"office # ",
+	"office no ",
+	"office no. ",
+	"office no",
+] as const
+
+const PREMISE_DESIGNATOR_PLACEHOLDERS = PREMISE_DESIGNATOR_PREFIXES.map(() => "?").join(", ")
 
 /**
  * Finds address points by the most precise level a parse states: postcode,
@@ -345,10 +386,11 @@ export class AddressKeyLookup {
 
 		if (suffixAnswer) return suffixAnswer
 
-		// Step 5: for English-keyed layers where records store a literal `house <N>` prefix,
-		// probe `house ${number}` strictly within postcode, locality, or place scope.
-		if (streetKeyRulesOf(this.#locale).englishRespellings && SIMPLE_HOUSE_NUMBER.test(number)) {
-			return this.#probePrefixedNumberInScope(scopes, validPlaceIDs, tables, variants, `house ${number}`)
+		// Step 5: for English-keyed layers with literal premise designator prefixes
+		// (`house 11`, `plot # 13/a`, `shop # 6`, `building no 69`, `villa 28`, `office no1`),
+		// probe prefixed forms strictly in scope and accept only one stored key per scope.
+		if (streetKeyRulesOf(this.#locale).englishRespellings && PREMISE_DESIGNATOR_NUMBER.test(number)) {
+			return this.#probePremiseDesignatorNumbersInScope(scopes, validPlaceIDs, tables, variants, number)
 		}
 
 		return null
@@ -474,13 +516,40 @@ export class AddressKeyLookup {
 		return null
 	}
 
-	async #probePrefixedNumberInScope(
+	async #probePremiseDesignatorNumbersInScope(
 		scopes: ReadonlyArray<{ level: AddressKeyLevel; keyTable: "key_postcode" | "key_locality"; value: string }>,
 		placeIDs: readonly number[],
 		tables: ReadonlySet<string>,
 		variants: readonly string[],
-		prefixedNumber: string
+		number: string
 	): Promise<AddressKeyAnswer | null> {
+		const candidates = PREMISE_DESIGNATOR_PREFIXES.map((prefix) => `${prefix}${number}`)
+		const rowLimit = Math.max(this.#cap * 2, 16)
+
+		const pickUnique = (
+			rows: readonly PrefixedKeyRow[],
+			level: AddressKeyLevel,
+			street: string,
+			streetMatch: StreetMatchKind
+		): AddressKeyAnswer | null => {
+			if (!rows.length) return null
+
+			const matchedNumber = rows[0]!.number
+
+			for (const row of rows) {
+				if (row.number !== matchedNumber) return null
+			}
+
+			return {
+				level,
+				hits: rows.slice(0, this.#cap).map((row) => toHit(row, level)),
+				matchedNumber,
+				numberMatch: "respelled",
+				matchedStreet: street,
+				streetMatch,
+			}
+		}
+
 		for (let i = 0; i < variants.length; i++) {
 			const street = variants[i]!
 
@@ -489,36 +558,25 @@ export class AddressKeyLookup {
 			const streetMatch: StreetMatchKind = i === 0 ? "written" : "respelled"
 
 			for (const scope of scopes) {
-				const hits = await this.#scoped(scope.keyTable, scope.level, scope.value, street, prefixedNumber)
+				const rows = await this.#runner.query<PrefixedKeyRow>(
+					`SELECT number, lat, lon, address_id, source_id FROM ${scope.keyTable} WHERE scope = ? AND street = ? AND number IN (${PREMISE_DESIGNATOR_PLACEHOLDERS}) LIMIT ${rowLimit}`,
+					[scope.value, street, ...candidates]
+				)
 
-				if (hits.length) {
-					return {
-						level: scope.level,
-						hits,
-						matchedNumber: prefixedNumber,
-						numberMatch: "respelled",
-						matchedStreet: street,
-						streetMatch,
-					}
+				if (rows.length) {
+					return pickUnique(rows, scope.level, street, streetMatch)
 				}
 			}
 
 			if (placeIDs.length && tables.has("key_place")) {
 				for (const wofID of placeIDs) {
-					const rows = await this.#runner.query<KeyRow>(
-						`SELECT lat, lon, address_id, source_id FROM key_place WHERE wof_id = ? AND street = ? AND number = ? LIMIT ${this.#cap}`,
-						[wofID, street, prefixedNumber]
+					const rows = await this.#runner.query<PrefixedKeyRow>(
+						`SELECT number, lat, lon, address_id, source_id FROM key_place WHERE wof_id = ? AND street = ? AND number IN (${PREMISE_DESIGNATOR_PLACEHOLDERS}) LIMIT ${rowLimit}`,
+						[wofID, street, ...candidates]
 					)
 
 					if (rows.length) {
-						return {
-							level: AddressKeyLevel.Place,
-							hits: rows.map((row) => toHit(row, AddressKeyLevel.Place)),
-							matchedNumber: prefixedNumber,
-							numberMatch: "respelled",
-							matchedStreet: street,
-							streetMatch,
-						}
+						return pickUnique(rows, AddressKeyLevel.Place, street, streetMatch)
 					}
 				}
 			}
