@@ -44,7 +44,7 @@ export interface StreetNumberPair {
  * Returns whether any resolved or country-scoped node in `roots` belongs to a country
  * whose convention marks street-trailing house numbers with an explicit designator.
  */
-export function treeUsesStreetHouseNumberDesignator(roots: readonly AddressNode[]): boolean {
+export function hasStreetDesignatorCountry(roots: readonly AddressNode[]): boolean {
 	for (const node of walkNodes(roots)) {
 		const resolved = node.metadata?.["resolver_country"]
 
@@ -142,7 +142,7 @@ export function extractStreetNumberPairs(roots: readonly AddressNode[]): StreetN
 		}
 	}
 
-	const usesDesignator = streets.length > 0 && treeUsesStreetHouseNumberDesignator(roots)
+	const usesDesignator = streets.length > 0 && hasStreetDesignatorCountry(roots)
 
 	if (!numbers.length) {
 		if (!usesDesignator) return []

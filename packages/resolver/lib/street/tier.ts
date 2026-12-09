@@ -25,11 +25,11 @@ import {
 	assembleStreetValue,
 	commitMatchedPairSurfaces,
 	extractStreetNumberPairs,
+	hasStreetDesignatorCountry,
 	pairHouseNumberSurface,
 	pairStreetSurface,
 	type StreetNumberPair,
 	stripStreetDesignatorTail,
-	treeUsesStreetHouseNumberDesignator,
 } from "#street/pairs"
 import { hasKatakana, proposeNarrowedTranscriptions } from "#transcription"
 
@@ -891,9 +891,7 @@ export async function applyAddressPointStreetCentroid(roots: AddressNode[], look
 	const directionalUnit = [...walkNodes(roots)].find((n) => n.tag === "unit" && isDirectionalUnit(n.value))
 	const assembledStreet = assembleStreetValue(streetNode, directionalUnit)
 
-	const street = treeUsesStreetHouseNumberDesignator(roots)
-		? stripStreetDesignatorTail(assembledStreet)
-		: assembledStreet
+	const street = hasStreetDesignatorCountry(roots) ? stripStreetDesignatorTail(assembledStreet) : assembledStreet
 
 	let hit = await lookup.findStreetCentroid({
 		street,
