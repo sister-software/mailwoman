@@ -1,12 +1,13 @@
 // SPDX-FileCopyrightText: Teffen Ellis and Mailwoman contributors
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
-//! Compact building tiles: Overture footprints packed per z14 tile for a renderer that extrudes them on the GPU.
+//! Compact building tiles: Overture footprints packed per tile for a renderer that extrudes them on the GPU.
 //!
-//! Unlike the `buildings` vector-tile layer, a building is not clipped to tiles or repeated across zooms. Each footprint
-//! is written once, into the z14 tile that holds the center of its bounding box, with coordinates relative to that
-//! tile in the vector-tile extent of 8,192 units per tile side. Coordinates outside 0..8,192 are allowed, so a building
-//! that crosses a tile edge stays whole. One z14 tile serves every zoom the renderer draws buildings at.
+//! Unlike the `buildings` vector-tile layer, a building is not clipped to tiles. Each full-detail footprint is written
+//! once, into the z14 tile that holds the center of its bounding box, with coordinates relative to that tile in the
+//! vector-tile extent of 8,192 units per tile side. Coordinates outside 0..8,192 are allowed, so a building that
+//! crosses a tile edge stays whole. Coarse z12 and z13 tiers hold simplified, flat-roofed exterior footprints for
+//! mid-distance and skyline views so distant tiles carry fewer vertices and skip sub-threshold structures.
 //!
 //! # Tile body
 //!
@@ -48,8 +49,64 @@ use crate::layers::buildings::{
 };
 pub use crate::roof_mesh::{RoofShape, RoofSpec};
 
-/// The zoom of the tiles a building is written to.
+/// The zoom of the full-detail foreground tiles a building is written to.
 pub const TILE_ZOOM: u8 = 14;
+/// Default height in meters when a building states no height or floor count, matching the client decoder.
+const DEFAULT_HEIGHT_METERS: f64 = 10.0;
+
+/// Filtering and simplification thresholds for one coarse mid-zoom `MWB2` tier.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct CoarseTier {
+	pub zoom: u8,
+	/// Minimum exterior footprint area in square meters.
+	pub min_area_m2: f64,
+	/// Minimum effective top height in meters.
+	pub min_height_m: f64,
+	/// Minimum vertical span (`height - base`) in meters for a `building_part`.
+	pub min_part_span_m: f64,
+	/// Buildings at or above this height use `tall_min_area_m2` instead of `min_area_m2` so slender towers stay visible.
+	pub tall_height_m: f64,
+	pub tall_min_area_m2: f64,
+	/// Closed-ring Douglas-Peucker tolerance in meters.
+	pub simplify_meters: f64,
+	/// Maximum footprint area in square meters eligible to collapse to a 4-vertex oriented bounding box.
+	pub obb_max_area_m2: f64,
+	/// Minimum `footprint_area / obb_area` ratio required to replace a ring with its 4-vertex OBB.
+	pub obb_fill_ratio: f64,
+}
+
+impl CoarseTier {
+	/// Mid-distance z13 tier: drops sub-60 m² or sub-6 m footprints, omits holes and minor setbacks, flattens roofs,
+	/// and simplifies outer rings to ~1.8 m or 4-vertex OBBs.
+	pub const Z13: Self = Self {
+		zoom: 13,
+		min_area_m2: 60.0,
+		min_height_m: 6.0,
+		min_part_span_m: 4.0,
+		tall_height_m: 15.0,
+		tall_min_area_m2: 36.0,
+		simplify_meters: 1.8,
+		obb_max_area_m2: 240.0,
+		obb_fill_ratio: 0.85,
+	};
+
+	/// Skyline z12 tier: retains major blocks (>= 180 m², >= 8 m) and slender towers (>= 18 m, >= 60 m²) at 3.0 m
+	/// simplification so pitched horizons cover wide areas in a handful of tiles.
+	pub const Z12: Self = Self {
+		zoom: 12,
+		min_area_m2: 180.0,
+		min_height_m: 8.0,
+		min_part_span_m: 6.0,
+		tall_height_m: 18.0,
+		tall_min_area_m2: 60.0,
+		simplify_meters: 3.0,
+		obb_max_area_m2: 500.0,
+		obb_fill_ratio: 0.82,
+	};
+}
+
+/// Default coarse tiers built alongside z14, in ascending zoom order.
+pub const DEFAULT_COARSE_TIERS: [CoarseTier; 2] = [CoarseTier::Z12, CoarseTier::Z13];
 /// Units per tile side, MapLibre's vector-tile extent.
 pub const EXTENT: f64 = 8192.0;
 /// The first four bytes of a decompressed tile body.
@@ -97,6 +154,17 @@ fn packed_color(color: Option<String>) -> u32 {
 		.map_or(0, |rgb| rgb | 1 << 31)
 }
 
+/// Normalizes and packs an optional CSS/hex color tag into `0x80RRGGBB`, or `None` when absent or invalid.
+pub fn pack_optional_color(color: Option<&str>) -> Option<u32> {
+	let packed = packed_color(normalize_color(color));
+	(packed != 0).then_some(packed)
+}
+
+/// The 128 m district palette cell byte (0 to 15) for `(lon, lat)`.
+pub fn district_cell_byte(lon: f64, lat: f64) -> u8 {
+	district(lon, lat) as u8
+}
+
 /// Meters as decimeters in a `u16`, saturating.
 fn decimeters(meters: f64) -> u16 {
 	(meters * 10.0).round().clamp(0.0, f64::from(UNKNOWN_HEIGHT - 1)) as u16
@@ -109,6 +177,8 @@ pub struct BuildingDraft {
 	pub polygons: Vec<Polygon>,
 	/// The parts of one building share a group, its GERS id; a building is its own group.
 	pub group: i64,
+	/// True for a `building_part` feature, false for a standalone `building`.
+	pub is_part: bool,
 }
 
 /// The draft of one Overture building or building part, or `None` for a feature the `buildings` layer would skip:
@@ -133,8 +203,13 @@ pub fn building_draft(input: &Input<'_>) -> Option<BuildingDraft> {
 		Some("hipped") => RoofShape::Hipped,
 		_ => RoofShape::Flat,
 	};
+	let group = gers_feature_id(if part {
+		input.tag("building_id").or_else(|| input.tag("id"))
+	} else {
+		input.tag("id")
+	});
 	let attributes = Attributes {
-		id: gers_feature_id(input.tag("id")) as f64,
+		id: group as f64,
 		height,
 		height_is_walls: false,
 		base: base.unwrap_or(0.0),
@@ -162,15 +237,11 @@ pub fn building_draft(input: &Input<'_>) -> Option<BuildingDraft> {
 		Geometry::MultiPolygon(polygons) => polygons.0,
 		_ => Vec::new(),
 	};
-	let group = gers_feature_id(if part {
-		input.tag("building_id")
-	} else {
-		input.tag("id")
-	});
 	Some(BuildingDraft {
 		attributes,
 		polygons,
 		group,
+		is_part: part,
 	})
 }
 
@@ -197,11 +268,32 @@ impl BuildingDraft {
 		}
 		self.attributes.roof = roof;
 	}
+	/// Unifies a multi-part building's fallback palette byte and inherited facade/roof colors with its parent assembly.
+	pub fn unify_assembly(&mut self, district: u8, wall_color: Option<u32>, roof_color: Option<u32>) {
+		self.attributes.district = district;
+		if self.attributes.wall_color == 0 {
+			if let Some(color) = wall_color {
+				self.attributes.wall_color = color;
+			}
+		}
+		if self.attributes.roof_color == 0 {
+			if let Some(color) = roof_color {
+				self.attributes.roof_color = color;
+			}
+		}
+	}
+
+	/// Effective top height in meters, falling back to the client's 10 m default when height is unknown.
+	pub fn effective_height(&self) -> f64 {
+		self.attributes
+			.height
+			.unwrap_or(self.attributes.base + DEFAULT_HEIGHT_METERS)
+	}
 }
 
-/// The z14 tile that holds the center of a polygon's bounding box.
-pub fn home_tile(polygon: &Polygon) -> (u32, u32) {
-	let scale = f64::from(1u32 << TILE_ZOOM);
+/// The tile at `zoom` that holds the center of a polygon's bounding box.
+pub fn home_tile_at(polygon: &Polygon, zoom: u8) -> (u32, u32) {
+	let scale = f64::from(1u32 << zoom);
 	let [min_x, min_y, max_x, max_y] = polygon.exterior().0.iter().fold(
 		[f64::INFINITY, f64::INFINITY, f64::NEG_INFINITY, f64::NEG_INFINITY],
 		|[min_x, min_y, max_x, max_y], coord| {
@@ -213,24 +305,34 @@ pub fn home_tile(polygon: &Polygon) -> (u32, u32) {
 			]
 		},
 	);
-	let max_index = f64::from((1u32 << TILE_ZOOM) - 1);
+	let max_index = f64::from((1u32 << zoom) - 1);
 	(
 		((min_x + max_x) / 2.0 * scale).floor().clamp(0.0, max_index) as u32,
 		((min_y + max_y) / 2.0 * scale).floor().clamp(0.0, max_index) as u32,
 	)
 }
 
-/// One tile unit in meters at tile row `ty`: the tile's ground width over the extent.
-pub fn unit_meters(ty: u32) -> f64 {
-	let scale = f64::from(1u32 << TILE_ZOOM);
+/// The z14 tile that holds the center of a polygon's bounding box.
+pub fn home_tile(polygon: &Polygon) -> (u32, u32) {
+	home_tile_at(polygon, TILE_ZOOM)
+}
+
+/// One tile unit in meters at tile row `ty` of `zoom`: the tile's ground width over the extent.
+pub fn unit_meters_at(ty: u32, zoom: u8) -> f64 {
+	let scale = f64::from(1u32 << zoom);
 	let latitude = hrt_osm::coords::world_lat((f64::from(ty) + 0.5) / scale);
 	40_075_016.686 * latitude.to_radians().cos() / scale / EXTENT
 }
 
-/// A polygon's rings in tile units relative to tile `(tx, ty)`: the exterior, which must quantize, then each hole that
-/// does.
-pub fn quantize_polygon(polygon: &Polygon, (tx, ty): (u32, u32)) -> Option<Vec<Vec<[i16; 2]>>> {
-	let scale = f64::from(1u32 << TILE_ZOOM);
+/// One tile unit in meters at z14 tile row `ty`: the tile's ground width over the extent.
+pub fn unit_meters(ty: u32) -> f64 {
+	unit_meters_at(ty, TILE_ZOOM)
+}
+
+/// A polygon's rings in tile units relative to tile `(tx, ty)` at `zoom`: the exterior, which must quantize, then each
+/// hole that does.
+pub fn quantize_polygon_at(polygon: &Polygon, (tx, ty): (u32, u32), zoom: u8) -> Option<Vec<Vec<[i16; 2]>>> {
+	let scale = f64::from(1u32 << zoom);
 	let (tx, ty) = (f64::from(tx), f64::from(ty));
 	let mut rings = vec![quantize_ring(polygon.exterior(), scale, tx, ty)?];
 	rings.extend(
@@ -241,6 +343,12 @@ pub fn quantize_polygon(polygon: &Polygon, (tx, ty): (u32, u32)) -> Option<Vec<V
 	);
 	rings.truncate(usize::from(u8::MAX));
 	Some(rings)
+}
+
+/// A polygon's rings in tile units relative to z14 tile `(tx, ty)`: the exterior, which must quantize, then each hole
+/// that does.
+pub fn quantize_polygon(polygon: &Polygon, tile: (u32, u32)) -> Option<Vec<Vec<[i16; 2]>>> {
+	quantize_polygon_at(polygon, tile, TILE_ZOOM)
 }
 
 /// Classifies a polygon's exterior ring, given in tile units relative to its home tile `(x, y)`.
@@ -255,9 +363,345 @@ pub fn draft_records(draft: &BuildingDraft, plan: &ExteriorPlanner<'_>) -> Vec<(
 			let tile = home_tile(polygon);
 			let rings = quantize_polygon(polygon, tile)?;
 			let facade = plan(&rings[0], tile);
-			polygon_record(tile, rings, &draft.attributes, &facade)
+			polygon_record_at(TILE_ZOOM, tile, rings, &draft.attributes, &facade, false)
 		})
 		.collect()
+}
+
+/// Coarse-tier records of a resolved draft for `tier`: filters sub-threshold footprints and minor `building_part`
+/// setbacks, simplifies outer rings in meters (collapsing compact rectangular footprints to 4-vertex OBBs), omits
+/// courtyard holes, and flattens roofs.
+pub fn coarse_records(draft: &BuildingDraft, tier: &CoarseTier) -> Vec<(u64, Vec<u8>)> {
+	coarse_records_filtered(draft, tier, None)
+}
+
+/// Like [`coarse_records`], restricted to polygons whose z14 home tile is `z14_home`, so multi-polygon drafts emit
+/// each polygon at most once per coarse tier.
+pub fn coarse_records_in_z14_tile(
+	draft: &BuildingDraft,
+	tier: &CoarseTier,
+	z14_home: (u32, u32),
+) -> Vec<(u64, Vec<u8>)> {
+	coarse_records_filtered(draft, tier, Some(z14_home))
+}
+
+fn coarse_records_filtered(
+	draft: &BuildingDraft,
+	tier: &CoarseTier,
+	z14_home: Option<(u32, u32)>,
+) -> Vec<(u64, Vec<u8>)> {
+	let top = draft.effective_height();
+	if top < tier.min_height_m {
+		return Vec::new();
+	}
+	if draft.is_part && (top - draft.attributes.base) < tier.min_part_span_m {
+		return Vec::new();
+	}
+	let min_area = if top >= tier.tall_height_m {
+		tier.tall_min_area_m2
+	} else {
+		tier.min_area_m2
+	};
+	let scale = f64::from(1u32 << tier.zoom);
+	let empty_plan = FacadePlan::default();
+	draft
+		.polygons
+		.iter()
+		.filter(|polygon| z14_home.is_none_or(|home| home_tile(polygon) == home))
+		.filter_map(|polygon| {
+			let tile = home_tile_at(polygon, tier.zoom);
+			let unit = unit_meters_at(tile.1, tier.zoom);
+			if unit <= 0.0 {
+				return None;
+			}
+			let exterior_m = exterior_meters(polygon.exterior(), scale, tile, unit);
+			if exterior_m.len() < 3 {
+				return None;
+			}
+			let area = polygon_area(&exterior_m).abs();
+			if area < min_area {
+				return None;
+			}
+			let simplified = simplify_exterior_meters(
+				&exterior_m,
+				area,
+				tier.simplify_meters,
+				tier.obb_max_area_m2,
+				tier.obb_fill_ratio,
+			)?;
+			let ring = quantize_meter_ring(&simplified, unit)?;
+			polygon_record_at(tier.zoom, tile, vec![ring], &draft.attributes, &empty_plan, true)
+		})
+		.collect()
+}
+
+/// Converts a world-coordinate ring (dropping any duplicate closing vertex) into tile-local meters.
+fn exterior_meters(ring: &LineString, scale: f64, (tx, ty): (u32, u32), unit: f64) -> Vec<[f64; 2]> {
+	let (tx, ty) = (f64::from(tx), f64::from(ty));
+	let to_meters = EXTENT * unit;
+	let mut out: Vec<[f64; 2]> = Vec::with_capacity(ring.0.len());
+	for coord in &ring.0 {
+		let pt = [(coord.x * scale - tx) * to_meters, (coord.y * scale - ty) * to_meters];
+		if out
+			.last()
+			.is_none_or(|prev| (prev[0] - pt[0]).abs() > 1e-6 || (prev[1] - pt[1]).abs() > 1e-6)
+		{
+			out.push(pt);
+		}
+	}
+	if out.len() > 1 {
+		let first = out[0];
+		let last = *out.last().unwrap();
+		if (first[0] - last[0]).abs() <= 1e-6 && (first[1] - last[1]).abs() <= 1e-6 {
+			out.pop();
+		}
+	}
+	out
+}
+
+/// Signed area of a simple polygon (shoelace formula).
+fn polygon_area(ring: &[[f64; 2]]) -> f64 {
+	if ring.len() < 3 {
+		return 0.0;
+	}
+	let mut sum = 0.0;
+	for i in 0..ring.len() {
+		let a = ring[i];
+		let b = ring[(i + 1) % ring.len()];
+		sum += a[0] * b[1] - b[0] * a[1];
+	}
+	0.5 * sum
+}
+
+/// Squared Euclidean distance between two 2D points.
+fn dist_sq(a: [f64; 2], b: [f64; 2]) -> f64 {
+	let dx = a[0] - b[0];
+	let dy = a[1] - b[1];
+	dx * dx + dy * dy
+}
+
+/// Squared perpendicular distance from `p` to segment `a..=b`.
+fn point_segment_dist_sq(p: [f64; 2], a: [f64; 2], b: [f64; 2]) -> f64 {
+	let dx = b[0] - a[0];
+	let dy = b[1] - a[1];
+	let len_sq = dx * dx + dy * dy;
+	if len_sq <= 1e-12 {
+		return dist_sq(p, a);
+	}
+	let t = (((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / len_sq).clamp(0.0, 1.0);
+	let proj = [a[0] + t * dx, a[1] + t * dy];
+	dist_sq(p, proj)
+}
+
+/// Iterative Douglas-Peucker simplification of an open polyline, preserving endpoints.
+fn douglas_peucker(points: &[[f64; 2]], tolerance_sq: f64) -> Vec<[f64; 2]> {
+	if points.len() <= 2 {
+		return points.to_vec();
+	}
+	let mut keep = vec![false; points.len()];
+	keep[0] = true;
+	keep[points.len() - 1] = true;
+	let mut stack = vec![(0usize, points.len() - 1)];
+	while let Some((start, end)) = stack.pop() {
+		if end <= start + 1 {
+			continue;
+		}
+		let a = points[start];
+		let b = points[end];
+		let mut max_d2 = -1.0;
+		let mut farthest = start;
+		for (i, &p) in points.iter().enumerate().take(end).skip(start + 1) {
+			let d2 = point_segment_dist_sq(p, a, b);
+			if d2 > max_d2 {
+				max_d2 = d2;
+				farthest = i;
+			}
+		}
+		if max_d2 > tolerance_sq && farthest > start {
+			keep[farthest] = true;
+			stack.push((start, farthest));
+			stack.push((farthest, end));
+		}
+	}
+	points
+		.iter()
+		.zip(keep)
+		.filter_map(|(&pt, kept)| kept.then_some(pt))
+		.collect()
+}
+
+/// Simplifies a closed ring in meters without introducing a wrap-around kink at vertex 0, and optionally collapses
+/// compact near-rectangular shapes into their minimum-area 4-vertex oriented bounding box.
+fn simplify_exterior_meters(
+	ring: &[[f64; 2]],
+	original_area: f64,
+	tolerance: f64,
+	obb_max_area: f64,
+	obb_fill_ratio: f64,
+) -> Option<Vec<[f64; 2]>> {
+	let n = ring.len();
+	if n < 3 {
+		return None;
+	}
+	let mut simplified = if n <= 4 {
+		ring.to_vec()
+	} else {
+		// Split along an approximate diameter so closed-ring simplification starts on true extremal vertices.
+		let mut a = 0usize;
+		let mut best = -1.0;
+		for (i, &pt) in ring.iter().enumerate() {
+			let d2 = dist_sq(ring[0], pt);
+			if d2 > best {
+				best = d2;
+				a = i;
+			}
+		}
+		let mut b = a;
+		best = -1.0;
+		for (i, &pt) in ring.iter().enumerate() {
+			let d2 = dist_sq(ring[a], pt);
+			if d2 > best {
+				best = d2;
+				b = i;
+			}
+		}
+		if a == b {
+			return None;
+		}
+		let mut chain1 = Vec::with_capacity(n);
+		let mut idx = a;
+		loop {
+			chain1.push(ring[idx]);
+			if idx == b {
+				break;
+			}
+			idx = (idx + 1) % n;
+		}
+		let mut chain2 = Vec::with_capacity(n);
+		idx = b;
+		loop {
+			chain2.push(ring[idx]);
+			if idx == a {
+				break;
+			}
+			idx = (idx + 1) % n;
+		}
+		let tol_sq = tolerance * tolerance;
+		let s1 = douglas_peucker(&chain1, tol_sq);
+		let s2 = douglas_peucker(&chain2, tol_sq);
+		let mut merged = s1;
+		// Skip s2's duplicate endpoints (`b` at index 0 and `a` at last).
+		if s2.len() > 2 {
+			merged.extend_from_slice(&s2[1..s2.len() - 1]);
+		}
+		merged
+	};
+
+	// Prune near-collinear wrap-around vertices left at the split points.
+	let prune_sq = (tolerance * 0.5) * (tolerance * 0.5);
+	let mut changed = true;
+	while changed && simplified.len() > 3 {
+		changed = false;
+		let len = simplified.len();
+		for i in 0..len {
+			let prev = simplified[(i + len - 1) % len];
+			let curr = simplified[i];
+			let next = simplified[(i + 1) % len];
+			if point_segment_dist_sq(curr, prev, next) <= prune_sq {
+				simplified.remove(i);
+				changed = true;
+				break;
+			}
+		}
+	}
+
+	if simplified.len() < 3 || polygon_area(&simplified).abs() < original_area * 0.25 {
+		simplified = ring.to_vec();
+	}
+
+	// Compact footprints whose shape closely fills their minimum-area OBB collapse to 4 vertices (2 roof triangles).
+	if simplified.len() > 4 && original_area <= obb_max_area {
+		if let Some((obb, obb_area)) = minimum_area_obb(&simplified) {
+			if obb_area > 0.0 && original_area / obb_area >= obb_fill_ratio {
+				let original_ccw = polygon_area(ring) > 0.0;
+				let mut corners = obb.to_vec();
+				if (polygon_area(&corners) > 0.0) != original_ccw {
+					corners.reverse();
+				}
+				return Some(corners);
+			}
+		}
+	}
+
+	(simplified.len() >= 3).then_some(simplified)
+}
+
+/// Minimum-area oriented bounding box aligned with one edge of `ring`.
+fn minimum_area_obb(ring: &[[f64; 2]]) -> Option<([[f64; 2]; 4], f64)> {
+	let n = ring.len();
+	if n < 3 {
+		return None;
+	}
+	let mut best_area = f64::INFINITY;
+	let mut best_corners = [[0.0; 2]; 4];
+	for i in 0..n {
+		let a = ring[i];
+		let b = ring[(i + 1) % n];
+		let dx = b[0] - a[0];
+		let dy = b[1] - a[1];
+		let len = dx.hypot(dy);
+		if len <= 1e-6 {
+			continue;
+		}
+		let ux = dx / len;
+		let uy = dy / len;
+		let vx = -uy;
+		let vy = ux;
+		let (mut min_u, mut max_u) = (f64::INFINITY, f64::NEG_INFINITY);
+		let (mut min_v, mut max_v) = (f64::INFINITY, f64::NEG_INFINITY);
+		for &[px, py] in ring {
+			let u = px * ux + py * uy;
+			let v = px * vx + py * vy;
+			min_u = min_u.min(u);
+			max_u = max_u.max(u);
+			min_v = min_v.min(v);
+			max_v = max_v.max(v);
+		}
+		let area = (max_u - min_u) * (max_v - min_v);
+		if area > 0.0 && area < best_area {
+			best_area = area;
+			let corner = |u: f64, v: f64| [u * ux + v * vx, u * uy + v * vy];
+			best_corners = [
+				corner(min_u, min_v),
+				corner(max_u, min_v),
+				corner(max_u, max_v),
+				corner(min_u, max_v),
+			];
+		}
+	}
+	best_area.is_finite().then_some((best_corners, best_area))
+}
+
+/// Quantizes a tile-local meter ring into `i16` tile units, deduplicating consecutive points.
+fn quantize_meter_ring(ring: &[[f64; 2]], unit: f64) -> Option<Vec<[i16; 2]>> {
+	let mut out: Vec<[i16; 2]> = Vec::with_capacity(ring.len());
+	for &[mx, my] in ring {
+		let x = (mx / unit).round();
+		let y = (my / unit).round();
+		if !(f64::from(i16::MIN)..=f64::from(i16::MAX)).contains(&x)
+			|| !(f64::from(i16::MIN)..=f64::from(i16::MAX)).contains(&y)
+		{
+			return None;
+		}
+		let point = [x as i16, y as i16];
+		if out.last() != Some(&point) {
+			out.push(point);
+		}
+	}
+	if out.len() > 1 && out.first() == out.last() {
+		out.pop();
+	}
+	(out.len() >= 3).then_some(out)
 }
 
 /// A ring's vertices in tile units relative to tile `(tx, ty)`, without the closing vertex or repeated points, or
@@ -297,19 +741,26 @@ fn edge_flags(plan: &FacadePlan, edge: usize) -> u8 {
 	class | front | corner
 }
 
-/// The record of one polygon in tile `(tx, ty)`, with its tile id, or `None` when it has too many vertices or its roof
-/// does not triangulate.
-fn polygon_record(
+/// The record of one polygon in tile `(tx, ty)` at `zoom`, with its tile id, or `None` when it has too many vertices
+/// or its roof does not triangulate.
+fn polygon_record_at(
+	zoom: u8,
 	(tx, ty): (u32, u32),
 	rings: Vec<Vec<[i16; 2]>>,
 	attributes: &Attributes,
 	plan: &FacadePlan,
+	flat_only: bool,
 ) -> Option<(u64, Vec<u8>)> {
 	let vertices: Vec<[i16; 2]> = rings.iter().flatten().copied().collect();
 	if vertices.len() > usize::from(u16::MAX) {
 		return None;
 	}
-	let (height, eave, roof_vertices, triangles) = roof(&rings, &vertices, attributes, unit_meters(ty))?;
+	let (height, eave, roof_vertices, triangles) = if flat_only {
+		let height = attributes.height.map_or(UNKNOWN_HEIGHT, decimeters);
+		flat_roof(&rings, &vertices, height)?
+	} else {
+		roof(&rings, &vertices, attributes, unit_meters_at(ty, zoom))?
+	};
 	let flags =
 		attributes.flags | u8::from(plan.attached) | u8::from(plan.enclosed) << 1 | u8::from(plan.has_any_street) << 2;
 
@@ -348,7 +799,7 @@ fn polygon_record(
 	for index in &triangles {
 		record.extend_from_slice(&index.to_le_bytes());
 	}
-	Some((hrt_pmtiles::tile_id(TILE_ZOOM, tx, ty), record))
+	Some((hrt_pmtiles::tile_id(zoom, tx, ty), record))
 }
 
 /// A roof vertex: tile units and its height in decimeters.
@@ -465,7 +916,14 @@ mod tests {
 	/// The record of `polygon` in its home tile, with `plan` for its exterior.
 	fn record_of(polygon: &Polygon, attributes: &Attributes, plan: &FacadePlan) -> Option<(u64, Vec<u8>)> {
 		let tile = home_tile(polygon);
-		polygon_record(tile, quantize_polygon(polygon, tile)?, attributes, plan)
+		polygon_record_at(
+			TILE_ZOOM,
+			tile,
+			quantize_polygon(polygon, tile)?,
+			attributes,
+			plan,
+			false,
+		)
 	}
 
 	/// A square of side `side` world units with its top-left corner at `(x, y)` in world coordinates.
@@ -560,6 +1018,7 @@ mod tests {
 			attributes: attributes(RoofShape::Flat, None),
 			polygons: vec![polygon.clone()],
 			group: 1,
+			is_part: false,
 		};
 		draft.apply_style(
 			[UNRESOLVED_STYLE; STYLE_BYTES],
@@ -639,5 +1098,150 @@ mod tests {
 		);
 		let draft = building_draft(&Input::new(&source)).expect("building draft");
 		assert_eq!(draft.attributes.district, COMMERCIAL_TINT_BIT | 3);
+	}
+
+	/// A world-coordinate rectangle in meters centered near Manhattan (tile z14 y=6157).
+	fn rect_meters(width_m: f64, depth_m: f64) -> Polygon {
+		let cx = hrt_osm::coords::world_x(-74.006);
+		let cy = hrt_osm::coords::world_y(40.713);
+		let world_per_m = 1.0 / (40_075_016.686 * 40.713_f64.to_radians().cos());
+		let hw = 0.5 * width_m * world_per_m;
+		let hd = 0.5 * depth_m * world_per_m;
+		polygon![
+			(x: cx - hw, y: cy - hd),
+			(x: cx + hw, y: cy - hd),
+			(x: cx + hw, y: cy + hd),
+			(x: cx - hw, y: cy + hd),
+			(x: cx - hw, y: cy - hd),
+		]
+	}
+
+	#[test]
+	fn a_building_part_records_its_parent_group_id_and_unifies_assembly_colors() {
+		let tags = hrt_osm::Tags(vec![
+			("theme".into(), "buildings".into()),
+			("type".into(), "building_part".into()),
+			("id".into(), "part-0001".into()),
+			("building_id".into(), "parent-assembly-99".into()),
+			("height".into(), "24".into()),
+		]);
+		let ring = geo_types::LineString::from(vec![
+			(-74.006, 40.713),
+			(-74.0058, 40.713),
+			(-74.0058, 40.7132),
+			(-74.006, 40.7132),
+			(-74.006, 40.713),
+		]);
+		let nodes = hrt_osm::NodeStore::default();
+		let source = hrt_osm::SourceFeature::fixed(
+			1,
+			hrt_osm::ElementKind::Other,
+			("overture_buildings", "building_part"),
+			&tags,
+			hrt_osm::Geometry::Polygon(geo_types::Polygon::new(ring, vec![])),
+			&nodes,
+		);
+		let mut draft = building_draft(&Input::new(&source)).expect("part draft");
+		assert!(draft.is_part);
+		assert_eq!(draft.group, gers_feature_id(Some("parent-assembly-99")));
+		assert_eq!(draft.attributes.id, draft.group as f64);
+
+		let parent_wall = pack_optional_color(Some("#aabbcc"));
+		draft.unify_assembly(COMMERCIAL_TINT_BIT | 2, parent_wall, None);
+		assert_eq!(draft.attributes.district, COMMERCIAL_TINT_BIT | 2);
+		assert_eq!(draft.attributes.wall_color, parent_wall.unwrap());
+	}
+
+	#[test]
+	fn coarse_tier_filters_small_short_and_minor_setback_footprints() {
+		// 5 m x 5 m = 25 m² (< 60 m² floor on Z13) -> dropped.
+		let tiny = BuildingDraft {
+			attributes: attributes(RoofShape::Flat, Some(12.0)),
+			polygons: vec![rect_meters(5.0, 5.0)],
+			group: 1,
+			is_part: false,
+		};
+		assert!(coarse_records(&tiny, &CoarseTier::Z13).is_empty());
+
+		// 12 m x 12 m = 144 m², 4 m tall (< 6 m floor on Z13) -> dropped.
+		let short = BuildingDraft {
+			attributes: attributes(RoofShape::Flat, Some(4.0)),
+			polygons: vec![rect_meters(12.0, 12.0)],
+			group: 2,
+			is_part: false,
+		};
+		assert!(coarse_records(&short, &CoarseTier::Z13).is_empty());
+
+		// Minor 2 m rooftop penthouse part (base 18 m, top 20 m -> 2 m span < 4 m) -> dropped.
+		let mut setback_attrs = attributes(RoofShape::Flat, Some(20.0));
+		setback_attrs.base = 18.0;
+		let setback = BuildingDraft {
+			attributes: setback_attrs,
+			polygons: vec![rect_meters(12.0, 12.0)],
+			group: 3,
+			is_part: true,
+		};
+		assert!(coarse_records(&setback, &CoarseTier::Z13).is_empty());
+
+		// Slender 8 m x 8 m = 64 m², 30 m tower -> kept on both Z13 and Z12.
+		let tower = BuildingDraft {
+			attributes: attributes(RoofShape::Flat, Some(30.0)),
+			polygons: vec![rect_meters(8.0, 8.0)],
+			group: 4,
+			is_part: false,
+		};
+		let z13 = coarse_records(&tower, &CoarseTier::Z13);
+		let z12 = coarse_records(&tower, &CoarseTier::Z12);
+		assert_eq!(z13.len(), 1);
+		assert_eq!(z12.len(), 1);
+		assert_eq!(hrt_pmtiles::tile_id_to_zxy(z13[0].0).0, 13);
+		assert_eq!(hrt_pmtiles::tile_id_to_zxy(z12[0].0).0, 12);
+	}
+
+	#[test]
+	fn coarse_tier_simplifies_ring_omits_holes_and_flattens_pitched_roof() {
+		let cx = hrt_osm::coords::world_x(-74.006);
+		let cy = hrt_osm::coords::world_y(40.713);
+		let world_per_m = 1.0 / (40_075_016.686 * 40.713_f64.to_radians().cos());
+		// 12 m x 10 m footprint with 0.4 m facade bumps along its long sides (10 vertices -> collapses to 4-vertex OBB).
+		let pts: Vec<(f64, f64)> = vec![
+			(-6.0, -5.0),
+			(-2.0, -5.3),
+			(2.0, -4.7),
+			(6.0, -5.0),
+			(6.2, 0.0),
+			(6.0, 5.0),
+			(2.0, 5.3),
+			(-2.0, 4.8),
+			(-6.0, 5.0),
+			(-6.2, 0.0),
+			(-6.0, -5.0),
+		]
+		.into_iter()
+		.map(|(mx, my)| (cx + mx * world_per_m, cy + my * world_per_m))
+		.collect();
+		let hole: Vec<(f64, f64)> = vec![(-1.5, -1.5), (1.5, -1.5), (1.5, 1.5), (-1.5, 1.5), (-1.5, -1.5)]
+			.into_iter()
+			.map(|(mx, my)| (cx + mx * world_per_m, cy + my * world_per_m))
+			.collect();
+		let poly = Polygon::new(LineString::from(pts), vec![LineString::from(hole)]);
+		let draft = BuildingDraft {
+			attributes: attributes(RoofShape::Gabled, Some(20.0)),
+			polygons: vec![poly],
+			group: 9,
+			is_part: false,
+		};
+		let records = coarse_records(&draft, &CoarseTier::Z13);
+		assert_eq!(records.len(), 1);
+		let (_, record) = &records[0];
+		// Flat roof: eave equals height, shape is Flat, zero roof vertices, single exterior ring with 4 vertices.
+		assert_eq!(read_u16(record, 8), 200);
+		assert_eq!(read_u16(record, 10), 200);
+		assert_eq!(record[24], RoofShape::Flat as u8);
+		assert_eq!(record[RINGS_AT], 1);
+		assert_eq!(read_u16(record, RINGS_AT + 1), 4);
+		let roof_at = RINGS_AT + 1 + 2 + 4 * 4 + 4;
+		assert_eq!(read_u16(record, roof_at), 0);
+		assert_eq!(read_u16(record, roof_at + 2), 2);
 	}
 }
