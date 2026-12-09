@@ -24,9 +24,9 @@ const BLOCK_ADJACENCY_METERS = 4.5
 const PART_GROUP_TOLERANCE_METERS = 1.8
 
 /**
- * Maximum 24-bit integer group id representable with exact precision in WebGL2 32-bit floats.
+ * Maximum 16-bit integer group id stored in packed building vertices (`0` means ungrouped).
  */
-const MAX_FLOAT_GROUP_ID = 16_777_214
+const MAX_PACKED_GROUP_ID = 65_534
 
 /**
  * Camera-to-occluder distance in meters at which uniform sightline dissolve reaches full strength.
@@ -604,7 +604,7 @@ function buildAssemblyLayout(candidates: readonly BlockColorCandidate[], unitMet
 			? hashString(stableKey)
 			: Math.abs(Math.imul(Math.round(minX * 17), 374_761_393) ^ Math.imul(Math.round(minY * 17), 668_265_263))
 
-		const groupID = (rawHash % MAX_FLOAT_GROUP_ID) + 1
+		const groupID = (rawHash % MAX_PACKED_GROUP_ID) + 1
 
 		for (const idx of members) {
 			groupIDs[idx] = groupID
