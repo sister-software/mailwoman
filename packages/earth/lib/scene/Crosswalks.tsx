@@ -26,18 +26,25 @@ export function Crosswalks(): null {
 		const layer = new CrosswalksLayer()
 
 		const mount = () => {
-			if (!map.isStyleLoaded() || map.getLayer(VECTOR_CROSSWALKS_LAYER_ID)) return
+			if (map.getLayer(VECTOR_CROSSWALKS_LAYER_ID)) return
+			const style = map.getStyle()
+
+			if (!style?.layers?.length) return
 			const beforeID = map.getLayer(STYLE_CROSSWALKS_LAYER_ID) ? STYLE_CROSSWALKS_LAYER_ID : findFirstSymbolLayer(map)
 			map.addLayer(layer, beforeID)
 		}
 
 		mount()
-		map.on("load", mount)
+		map.on("style.load", mount)
 		map.on("styledata", mount)
+		map.on("load", mount)
+		map.on("idle", mount)
 
 		return () => {
-			map.off("load", mount)
+			map.off("style.load", mount)
 			map.off("styledata", mount)
+			map.off("load", mount)
+			map.off("idle", mount)
 
 			if (map.getLayer(VECTOR_CROSSWALKS_LAYER_ID)) {
 				map.removeLayer(VECTOR_CROSSWALKS_LAYER_ID)

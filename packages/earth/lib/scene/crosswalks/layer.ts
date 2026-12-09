@@ -221,11 +221,15 @@ export class CrosswalksLayer implements CustomLayerInterface {
 	#program: CrosswalkProgram | null = null
 	#variant = ""
 	#tiles = new Map<number, ResidentCrosswalkTile>()
-	#empty = new Set<number>()
+	#emptyAtRev = new Map<number, number>()
+	#sourceRevision = 0
+	#settledRevision = -1
 	#savedStyleOpacity: DataDrivenPropertyValueSpecification<number> | undefined
 	#styleMuted = false
 	#syncFrame = 0
 	#frame = 0
+	#mainMatrix = new Float32Array(16)
+	#fallbackMatrix = new Float32Array(16)
 
 	onAdd(map: MapLibreMap, gl: WebGL2RenderingContext | WebGLRenderingContext): void {
 		if (!(gl instanceof WebGL2RenderingContext)) return
@@ -239,9 +243,9 @@ export class CrosswalksLayer implements CustomLayerInterface {
 		map.on("moveend", this.#onMoveEnd)
 		map.on("idle", this.#onIdle)
 
-		if (map.isStyleLoaded()) {
+		if (map.getStyle()?.layers?.length) {
 			this.#muteStyleCrosswalks(map)
-			this.#scheduleSync(false)
+			this.#scheduleSync()
 		}
 	}
 
@@ -374,49 +378,68 @@ export class CrosswalksLayer implements CustomLayerInterface {
 		if (event.sourceId !== MailwomanBaseTileSetID) return
 
 		if (event.isSourceLoaded) {
-			this.#empty.clear()
-			this.#scheduleSync(false)
+			this.#sourceRevision++
+			this.#scheduleSync()
 		}
 	}
 
 	#onStyleData = (): void => {
-		this.#scheduleSync(false)
+		if (this.#map && !this.#styleMuted) {
+			this.#muteStyleCrosswalks(this.#map)
+		}
 	}
 
 	#onMoveEnd = (): void => {
-		this.#scheduleSync(false)
+		this.#scheduleSync()
 	}
 
 	#onIdle = (): void => {
-		this.#scheduleSync(true)
+		if (this.#settledRevision !== this.#sourceRevision) {
+			this.#sourceRevision++
+			this.#settledRevision = this.#sourceRevision
+			this.#scheduleSync()
+		}
 	}
 
-	#scheduleSync(settled: boolean): void {
+	#scheduleSync(): void {
 		if (this.#syncFrame) return
 
 		this.#syncFrame = requestAnimationFrame(() => {
 			this.#syncFrame = 0
-			this.#syncMissingTiles(settled)
+			this.#syncMissingTiles()
 		})
 	}
 
-	#syncMissingTiles(settled: boolean): void {
+	#syncMissingTiles(): void {
 		const map = this.#map
 		const gl = this.#gl
 
-		if (!map || !gl || !map.isStyleLoaded()) return
+		if (!map || !gl || !map.getStyle()?.layers?.length) return
 
 		this.#muteStyleCrosswalks(map)
 
-		if (map.getZoom() < CROSSWALK_MIN_ZOOM || !map.getSource(MailwomanBaseTileSetID)) return
+		try {
+			if (map.getLayoutProperty(this.id, "visibility") === "none") return
+		} catch {
+			// Continue when layer layout lookup is unavailable during teardown.
+		}
 
+		if (
+			map.getZoom() < CROSSWALK_MIN_ZOOM ||
+			!map.getSource(MailwomanBaseTileSetID) ||
+			!map.isSourceLoaded(MailwomanBaseTileSetID)
+		) {
+			return
+		}
+
+		const rev = this.#sourceRevision
 		const visible = this.#visibleTiles()
 		const missing = new Map<number, [number, number]>()
 
 		for (const [x, y] of visible) {
 			const key = tileKey(x, y)
 
-			if (!this.#tiles.has(key) && !this.#empty.has(key)) {
+			if (!this.#tiles.has(key) && this.#emptyAtRev.get(key) !== rev) {
 				missing.set(key, [x, y])
 			}
 		}
@@ -529,12 +552,12 @@ export class CrosswalksLayer implements CustomLayerInterface {
 			const bucket = staged.get(key)
 
 			if (!bucket || !bucket.indices.length) {
-				if (settled && map.areTilesLoaded() && features.length) {
-					this.#empty.add(key)
-				}
+				this.#emptyAtRev.set(key, rev)
 
 				continue
 			}
+
+			this.#emptyAtRev.delete(key)
 
 			const vertices = new Float32Array(bucket.vertices)
 			const indices = new Uint32Array(bucket.indices)
@@ -644,12 +667,13 @@ export class CrosswalksLayer implements CustomLayerInterface {
 
 		if (!visible.length) return
 
+		const rev = this.#sourceRevision
 		let hasMissing = false
 
 		for (const [x, y] of visible) {
 			const key = tileKey(x, y)
 
-			if (!this.#tiles.has(key) && !this.#empty.has(key)) {
+			if (!this.#tiles.has(key) && this.#emptyAtRev.get(key) !== rev) {
 				hasMissing = true
 
 				break
@@ -657,7 +681,7 @@ export class CrosswalksLayer implements CustomLayerInterface {
 		}
 
 		if (hasMissing) {
-			this.#scheduleSync(false)
+			this.#scheduleSync()
 		}
 
 		gl.useProgram(program.program)
@@ -688,11 +712,13 @@ export class CrosswalksLayer implements CustomLayerInterface {
 				continue
 			}
 
-			gl.uniformMatrix4fv(uniform("u_projection_matrix"), false, Float32Array.from(data.mainMatrix))
+			this.#mainMatrix.set(data.mainMatrix)
+			this.#fallbackMatrix.set(data.fallbackMatrix)
+			gl.uniformMatrix4fv(uniform("u_projection_matrix"), false, this.#mainMatrix)
 			gl.uniform4fv(uniform("u_projection_tile_mercator_coords"), data.tileMercatorCoords)
 			gl.uniform4fv(uniform("u_projection_clipping_plane"), data.clippingPlane)
 			gl.uniform1f(uniform("u_projection_transition"), data.projectionTransition)
-			gl.uniformMatrix4fv(uniform("u_projection_fallback_matrix"), false, Float32Array.from(data.fallbackMatrix))
+			gl.uniformMatrix4fv(uniform("u_projection_fallback_matrix"), false, this.#fallbackMatrix)
 
 			gl.bindVertexArray(tile.vao)
 			gl.drawElements(gl.TRIANGLES, tile.indexCount, gl.UNSIGNED_INT, 0)

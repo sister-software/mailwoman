@@ -99,6 +99,37 @@ function readGroups(
 		toggles.set(toggle.key, state)
 	}
 
+	// MapLibre's `getStyle().layers` omits custom WebGL layers because `CustomStyleLayer.serialize()` throws.
+	// Inspect `getLayersOrder()` so switches like Buildings, Trees, and Street detail control custom layers.
+	const orderedLayerIDs = typeof map.getLayersOrder === "function" ? map.getLayersOrder() : []
+
+	for (const layerID of orderedLayerIDs) {
+		if (mountedLayerIDs.has(layerID) || layerID.startsWith("mailwoman-")) continue
+		mountedLayerIDs.add(layerID)
+
+		const toggle = resolveLayerToggle({ id: layerID })
+
+		if (!toggle || toggle === "canvas") continue
+
+		let shown = true
+
+		try {
+			shown = map.getLayoutProperty(layerID, "visibility") !== "none"
+		} catch {
+			// Default to visible when the custom layer has no layout property map yet.
+		}
+
+		if (!defaults.has(layerID)) {
+			defaults.set(layerID, shown)
+		}
+
+		const state = toggles.get(toggle.key) ?? { ...toggle, layerIDs: [], visible: false }
+
+		state.layerIDs.push(layerID)
+		state.visible ||= shown
+		toggles.set(toggle.key, state)
+	}
+
 	// Include switches for overlays whose `<Source>` isn't mounted yet so toggling one mounts it on demand.
 	for (const overlay of deferredOverlays ?? []) {
 		if (overlay.visible !== false) continue
@@ -257,10 +288,20 @@ export interface LayerToggleControlProps {
 	onActivateOverlay?: (overlayID: string, visibleLayerIDs: readonly string[]) => void
 }
 
+function groupsFingerprint(groups: readonly GroupState[]): string {
+	return groups
+		.map(
+			(group) =>
+				`${group.key}:${group.toggles.map((t) => `${t.key}=${t.visible ? 1 : 0}[${t.layerIDs.join(",")}]`).join(";")}`
+		)
+		.join("|")
+}
+
 export function LayerToggleControl({ map, deferredOverlays, onActivateOverlay }: LayerToggleControlProps) {
 	const [groups, setGroups] = useState<GroupState[]>([])
 	const defaults = useRef<DefaultVisibility>(new Map())
 	const unplaced = useRef(new Set<string>())
+	const lastFingerprint = useRef("")
 
 	const read = useCallback(() => {
 		if (!map) return
@@ -268,7 +309,12 @@ export function LayerToggleControl({ map, deferredOverlays, onActivateOverlay }:
 		const next = readGroups(map, defaults.current, unplaced.current, deferredOverlays)
 
 		if (next.length) {
-			setGroups(next)
+			const fingerprint = groupsFingerprint(next)
+
+			if (fingerprint !== lastFingerprint.current) {
+				lastFingerprint.current = fingerprint
+				setGroups(next)
+			}
 		}
 	}, [map, deferredOverlays])
 
