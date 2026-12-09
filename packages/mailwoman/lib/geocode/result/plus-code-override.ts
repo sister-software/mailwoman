@@ -20,6 +20,7 @@ import { createRecognizer } from "@mailwoman/recognizer"
 import { SpatialKind, spatial } from "@mailwoman/recognizer/spatial"
 import type { Validated } from "@mailwoman/recognizer/types"
 import { cellRadiusMeters, decodePlusCode, recoverNearestPlusCode } from "@mailwoman/spatial"
+import { isLatLonBounds } from "@mailwoman/spatial/bbox"
 
 import { epistemicStatusFor } from "#geocode/result/epistemic-status"
 
@@ -211,24 +212,83 @@ function extractStrippedLocalityCandidates(input: string, token: PlusCodeToken, 
 	return [...primary, ...secondary]
 }
 
-function pickBestPlaceCoordinate(hits: readonly ResolvedPlace[]): { lat: number; lon: number } | null {
-	const contained = hits.find(
-		(hit) =>
-			hit.containedByQualifier === true &&
-			typeof hit.lat === "number" &&
-			typeof hit.lon === "number" &&
-			Number.isFinite(hit.lat) &&
-			Number.isFinite(hit.lon)
+/**
+ * The digits before the separator of a full Open Location Code.
+ */
+const FULL_PREFIX_LENGTH = 8
+
+/**
+ * The prefix grid cell widths, in degrees, for short codes missing 2, 4, or 6 prefix digits.
+ *
+ * A 4-digit short code (such as `5JR4+7GG`) omits 4 prefix digits and repeats every `1°`.
+ */
+const SHORT_CODE_PREFIX_RESOLUTIONS = [20, 1, 1 / 20] as const
+
+/**
+ * Address-tree component tags that represent a locality-grade place.
+ */
+const LOCALITY_REFERENCE_TAGS: ReadonlySet<string> = new Set([
+	"locality",
+	"dependent_locality",
+	"municipality",
+	"district",
+])
+
+/**
+ * Returns the prefix grid cell width in degrees for a validated short plus code.
+ *
+ * Recovery is unambiguous only within half this width (`0.5°` for a 4-digit short code)
+ * in both latitude and longitude.
+ */
+function shortCodePrefixResolutionDeg(shortCode: Validated.ShortPlusCode): number {
+	const missing = FULL_PREFIX_LENGTH - shortCode.indexOf("+")
+
+	return SHORT_CODE_PREFIX_RESOLUTIONS[missing / 2 - 1] ?? 1
+}
+
+/**
+ * Reports whether a stored bounding box fits within `prefixResolutionDeg` in both latitude
+ * and longitude, so every point inside the box lies within half a prefix cell of its center.
+ */
+function bboxFitsRecoveryWindow(bbox: unknown, prefixResolutionDeg: number): boolean {
+	if (!isLatLonBounds(bbox)) return false
+
+	const latSpan = bbox.maxLat - bbox.minLat
+	const lonSpan = bbox.maxLon - bbox.minLon
+
+	return (
+		Number.isFinite(latSpan) &&
+		Number.isFinite(lonSpan) &&
+		latSpan >= 0 &&
+		lonSpan >= 0 &&
+		latSpan <= prefixResolutionDeg &&
+		lonSpan <= prefixResolutionDeg
 	)
+}
+
+function isUsableReferencePlace(hit: ResolvedPlace, maxExtentDeg: number | null): boolean {
+	if (typeof hit.lat !== "number" || typeof hit.lon !== "number") return false
+
+	if (!Number.isFinite(hit.lat) || !Number.isFinite(hit.lon)) return false
+
+	if (maxExtentDeg != null && hit.bbox != null && !bboxFitsRecoveryWindow(hit.bbox, maxExtentDeg)) {
+		return false
+	}
+
+	return true
+}
+
+function pickBestPlaceCoordinate(
+	hits: readonly ResolvedPlace[],
+	maxExtentDeg: number | null = null
+): { lat: number; lon: number } | null {
+	const contained = hits.find((hit) => hit.containedByQualifier === true && isUsableReferencePlace(hit, maxExtentDeg))
 
 	if (contained) {
 		return { lat: contained.lat, lon: contained.lon }
 	}
 
-	const first = hits.find(
-		(hit) =>
-			typeof hit.lat === "number" && typeof hit.lon === "number" && Number.isFinite(hit.lat) && Number.isFinite(hit.lon)
-	)
+	const first = hits.find((hit) => isUsableReferencePlace(hit, maxExtentDeg))
 
 	return first ? { lat: first.lat, lon: first.lon } : null
 }
@@ -254,15 +314,19 @@ function metadataCountryOf(node: { metadata?: Record<string, unknown> | null } |
 }
 
 /**
- * Resolves a locality-grade reference coordinate from the non-code portion of a short
- * plus-code query, scoped by any resolved country or region in `resolved`.
+ * Resolves a locality- or county-grade reference coordinate from the non-code text,
+ * scoped by any resolved country or region in `resolved`.
+ *
+ * Each placetype tier runs across every candidate before widening to the next tier.
+ * County matches whose recorded bounding box exceeds `prefixResolutionDeg` are excluded.
  */
 async function resolveStrippedLocalityReference(
 	input: string,
 	token: PlusCodeToken,
 	resolved: AddressTree,
 	result: GeocodeResult,
-	findPlace: ResolverBackend["findPlace"]
+	findPlace: ResolverBackend["findPlace"],
+	prefixResolutionDeg: number
 ): Promise<{ lat: number; lon: number } | null> {
 	const candidates = extractStrippedLocalityCandidates(input, token, resolved)
 
@@ -277,10 +341,16 @@ async function resolveStrippedLocalityReference(
 	const regionID = numericPlaceIDOf(regionNode)
 	const regionQualifier = regionNode?.value?.trim() || null
 
-	const placetypeTiers: ReadonlyArray<string | string[]> = ["locality", ["localadmin", "borough", "neighbourhood"]]
+	const placetypeTiers: ReadonlyArray<string | string[]> = [
+		"locality",
+		["localadmin", "borough", "neighbourhood"],
+		"county",
+	]
 
-	for (const candidate of candidates) {
-		for (const placetype of placetypeTiers) {
+	for (const placetype of placetypeTiers) {
+		const maxExtentDeg = placetype === "county" ? prefixResolutionDeg : null
+
+		for (const candidate of candidates) {
 			if (regionID != null) {
 				const scopedHits = await findPlace({
 					text: candidate,
@@ -291,7 +361,7 @@ async function resolveStrippedLocalityReference(
 					limit: 5,
 				}).catch(() => [])
 
-				const scopedPoint = pickBestPlaceCoordinate(scopedHits)
+				const scopedPoint = pickBestPlaceCoordinate(scopedHits, maxExtentDeg)
 
 				if (scopedPoint) return scopedPoint
 			}
@@ -304,10 +374,101 @@ async function resolveStrippedLocalityReference(
 				limit: 5,
 			}).catch(() => [])
 
-			const point = pickBestPlaceCoordinate(hits)
+			const point = pickBestPlaceCoordinate(hits, maxExtentDeg)
 
 			if (point) return point
 		}
+	}
+
+	return null
+}
+
+/**
+ * Selects a recovery reference coordinate for a short plus code.
+ *
+ * Returns `null` when only coarse administrative centroids wider than the recovery window are available.
+ */
+async function resolveShortCodeReference(
+	input: string,
+	token: PlusCodeToken,
+	shortCode: Validated.ShortPlusCode,
+	resolved: AddressTree,
+	result: GeocodeResult,
+	findPlace: ResolverBackend["findPlace"] | undefined
+): Promise<{ lat: number; lon: number } | null> {
+	const prefixResolutionDeg = shortCodePrefixResolutionDeg(shortCode)
+
+	// The reference must lie within half a prefix cell (`0.5°` for a 4-digit short code).
+	// A blended result can come from a ZIP-lookalike postcode ('Managua 11001' answered Floral Park NY).
+	// A coarse admin centroid (such as Ulaanbaatar ~2 degrees off) can also shift the reference.
+	// Both recover into the wrong degree cell with exact fractional coordinates.
+	// The resolved locality node is the direct reference the code was shortened against.
+	const localityNode = firstNodeWhere(
+		resolved.roots,
+		(n) => LOCALITY_REFERENCE_TAGS.has(n.tag) && n.lat != null && n.lon != null
+	)
+
+	if (localityNode) {
+		return { lat: localityNode.lat!, lon: localityNode.lon! }
+	}
+
+	if (findPlace) {
+		const stripped = await resolveStrippedLocalityReference(
+			input,
+			token,
+			resolved,
+			result,
+			findPlace,
+			prefixResolutionDeg
+		)
+
+		if (stripped) return stripped
+	}
+
+	const subregionNode = firstNodeWhere(
+		resolved.roots,
+		(n) =>
+			n.tag === "subregion" &&
+			n.lat != null &&
+			n.lon != null &&
+			(n.metadata?.["resolver_bbox"] == null ||
+				bboxFitsRecoveryWindow(n.metadata["resolver_bbox"], prefixResolutionDeg))
+	)
+
+	if (subregionNode) {
+		return { lat: subregionNode.lat!, lon: subregionNode.lon! }
+	}
+
+	if (result.lat != null && result.lon != null && result.resolution_tier !== "admin") {
+		return { lat: result.lat, lon: result.lon }
+	}
+
+	// A compact region or microstate country (such as Singapore, Isle of Man, or Liechtenstein)
+	// stays unambiguous when its stored bounding box fits within the prefix cell width.
+	const compactRegionNode = firstNodeWhere(
+		resolved.roots,
+		(n) =>
+			(n.tag === "region" || n.tag === "prefecture") &&
+			n.lat != null &&
+			n.lon != null &&
+			bboxFitsRecoveryWindow(n.metadata?.["resolver_bbox"], prefixResolutionDeg)
+	)
+
+	if (compactRegionNode) {
+		return { lat: compactRegionNode.lat!, lon: compactRegionNode.lon! }
+	}
+
+	const compactCountryNode = firstNodeWhere(
+		resolved.roots,
+		(n) =>
+			n.tag === "country" &&
+			n.lat != null &&
+			n.lon != null &&
+			bboxFitsRecoveryWindow(n.metadata?.["resolver_bbox"], prefixResolutionDeg)
+	)
+
+	if (compactCountryNode) {
+		return { lat: compactCountryNode.lat!, lon: compactCountryNode.lon! }
 	}
 
 	return null
@@ -357,29 +518,7 @@ export async function applyPlusCodeOverride(
 	if (decodable.full) {
 		cell = decodePlusCode(decodable.code)
 	} else {
-		// The short-code reference must be locality-grade: recovery needs a point within half a
-		// prefix-resolution (0.5 degrees for the common 4-digit short form) of the true cell.
-		// The blended result coordinate can be poisoned by a ZIP-lookalike postcode
-		// ('Managua 11001' answered a Floral Park NY point) or a coarse admin centroid
-		// (Ulaanbaatar's reference arrived ~2 degrees off) — both measured recovering
-		// into the wrong degree cell with perfect fractions.
-		// The resolved locality node is the reference the code was shortened against.
-		const referenceNode = firstNodeWhere(
-			resolved.roots,
-			(n) => (n.tag === "locality" || n.tag === "dependent_locality") && n.lat != null && n.lon != null
-		)
-
-		let reference: { lat: number; lon: number } | null = referenceNode
-			? { lat: referenceNode.lat!, lon: referenceNode.lon! }
-			: null
-
-		if (!reference && options.findPlace) {
-			reference = await resolveStrippedLocalityReference(input, token, resolved, result, options.findPlace)
-		}
-
-		if (!reference && result.lat != null && result.lon != null) {
-			reference = { lat: result.lat, lon: result.lon }
-		}
+		const reference = await resolveShortCodeReference(input, token, decodable.code, resolved, result, options.findPlace)
 
 		cell = reference ? recoverNearestPlusCode(decodable.code, reference.lat, reference.lon) : null
 	}

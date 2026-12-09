@@ -7,7 +7,7 @@
  */
 
 import type { BIOLabel } from "@mailwoman/codex/component"
-import { buildAddressTree, type DecoderToken } from "@mailwoman/core/decoder"
+import { buildAddressTree, firstNodeWhere, type DecoderToken } from "@mailwoman/core/decoder"
 import type { GeocodeResult } from "@mailwoman/core/geocode"
 import { EMPTY_PLACE_FIELDS, type ResolvedPlace, type ResolverBackend } from "@mailwoman/core/resolver"
 import { describe, expect, it, vi } from "vitest"
@@ -216,7 +216,7 @@ describe("applyPlusCodeOverride", () => {
 			tok("CA", 23, 25, "B-region"),
 		])
 
-		const regionNode = tree.roots.find((n) => n.tag === "region")!
+		const regionNode = firstNodeWhere(tree.roots, (n) => n.tag === "region")!
 		regionNode.sourceID = "region:85688637"
 		regionNode.lat = 37.1661
 		regionNode.lon = -119.4494
@@ -290,5 +290,299 @@ describe("applyPlusCodeOverride", () => {
 		expect(result.resolution_tier).toBe("plus_code")
 		expect(result.lat).toBeCloseTo(40.7533125, 5)
 		expect(result.lon).toBeCloseTo(-73.9753125, 5)
+	})
+
+	it("recovers a short plus code against a county reference when locality lookup misses", async () => {
+		const input = "Jl. Lintas Flores No. 5jr4+7gg, Kabupaten Manggarai Timur, Indonesia"
+
+		const tree = buildAddressTree(input, [
+			tok("Jl. Lintas Flores No. 5jr4", 0, 26, "B-street"),
+			tok("7gg", 27, 30, "B-house_number"),
+			tok("Kabupaten Manggarai Timur", 32, 57, "B-locality"),
+			tok("Indonesia", 59, 68, "B-country"),
+		])
+
+		const countryNode = tree.roots.find((n) => n.tag === "country")!
+		countryNode.lat = -1.003189
+		countryNode.lon = 101.972332
+
+		countryNode.metadata = {
+			resolver_country: "ID",
+			resolver_bbox: { minLat: -11.0076, maxLat: 5.9012, minLon: 95.0112, maxLon: 141.025 },
+		}
+
+		const result = {
+			components: {
+				country: "Indonesia",
+				locality: "Kabupaten Manggarai Timur",
+				street: "Jl. Lintas Flores No. 5jr4",
+				house_number: "7gg",
+			},
+			lat: -1.003189,
+			lon: 101.972332,
+			countryCode: "ID",
+			resolution_tier: "admin",
+			epistemic_status: "derived",
+			uncertainty_m: null,
+			locality: "Kabupaten Manggarai Timur",
+			region: null,
+			postcode: null,
+			house_number: "7gg",
+			street: "Jl. Lintas Flores No. 5jr4",
+			venue: null,
+			dependent_locality: null,
+			unit: null,
+			coordinate_source: null,
+		} as GeocodeResult
+
+		const findPlace = vi.fn<ResolverBackend["findPlace"]>(async (query) => {
+			if (query.text === "Kabupaten Manggarai Timur" && query.placetype === "county" && query.country === "ID") {
+				return [
+					{
+						...place(1_108_796_849, "Manggarai Timur", "ID", -8.570159, 120.691208),
+						placetype: "county",
+						bbox: { minLat: -8.87862, maxLat: -8.24812, minLon: 120.498485, maxLon: 120.949989 },
+					},
+				]
+			}
+
+			return []
+		})
+
+		await applyPlusCodeOverride(result, input, tree, { findPlace })
+
+		expect(findPlace).toHaveBeenCalledWith(
+			expect.objectContaining({ text: "Kabupaten Manggarai Timur", placetype: "county", country: "ID" })
+		)
+
+		expect(result.resolution_tier).toBe("plus_code")
+		expect(result.lat).toBeCloseTo(-8.8093125, 5)
+		expect(result.lon).toBeCloseTo(120.606328125, 5)
+	})
+
+	it("prefers a locality match on a later segment over a county match on an earlier segment", async () => {
+		const input = "5JR4+7GG, EarlyCounty, Ruteng, Indonesia"
+
+		const tree = buildAddressTree(input, [
+			tok("5JR4+7GG", 0, 8, "B-postcode"),
+			tok("EarlyCounty", 10, 21, "B-venue"),
+			tok("Ruteng", 23, 29, "B-locality"),
+			tok("Indonesia", 31, 40, "B-country"),
+		])
+
+		const countryNode = tree.roots.find((n) => n.tag === "country")!
+		countryNode.lat = -1.003189
+		countryNode.lon = 101.972332
+
+		countryNode.metadata = {
+			resolver_country: "ID",
+			resolver_bbox: { minLat: -11.0076, maxLat: 5.9012, minLon: 95.0112, maxLon: 141.025 },
+		}
+
+		const result = {
+			components: { postcode: "5JR4+7GG", venue: "EarlyCounty", locality: "Ruteng", country: "Indonesia" },
+			lat: -1.003189,
+			lon: 101.972332,
+			countryCode: "ID",
+			resolution_tier: "admin",
+			epistemic_status: "derived",
+			uncertainty_m: null,
+			locality: "Ruteng",
+			postcode: "5JR4+7GG",
+			coordinate_source: null,
+		} as GeocodeResult
+
+		const findPlace = vi.fn<ResolverBackend["findPlace"]>(async (query) => {
+			if (query.text === "EarlyCounty" && query.placetype === "county") {
+				return [{ ...place(1, "EarlyCounty", "ID", -6.2, 106.8), placetype: "county" }]
+			}
+
+			if (query.text === "Ruteng" && query.placetype === "locality") {
+				return [place(2, "Ruteng", "ID", -8.6136, 120.4644)]
+			}
+
+			return []
+		})
+
+		await applyPlusCodeOverride(result, input, tree, { findPlace })
+
+		expect(result.resolution_tier).toBe("plus_code")
+		expect(result.lat).toBeCloseTo(-8.8093125, 5)
+		expect(result.lon).toBeCloseTo(120.606328125, 5)
+	})
+
+	it("refuses a large country centroid when a short plus code has no resolved locality or county", async () => {
+		const input = "Lake 2, H7WF+2H8, Tanubada Central Province, Papua New Guinea"
+
+		const tree = buildAddressTree(input, [
+			tok("Lake 2", 0, 6, "B-locality"),
+			tok("H7WF+2H8", 8, 16, "B-postcode"),
+			tok("Tanubada Central Province", 18, 43, "B-region"),
+			tok("Papua New Guinea", 45, 61, "B-country"),
+		])
+
+		const countryNode = tree.roots.find((n) => n.tag === "country")!
+		countryNode.lat = -5.695438
+		countryNode.lon = 143.910495
+
+		countryNode.metadata = {
+			resolver_country: "PG",
+			resolver_bbox: { minLat: -11.654, maxLat: -1.3115, minLon: 140.842, maxLon: 155.9679 },
+		}
+
+		const result = {
+			components: {
+				locality: "Lake 2",
+				postcode: "H7WF+2H8",
+				region: "Tanubada Central Province",
+				country: "Papua New Guinea",
+			},
+			lat: -5.695438,
+			lon: 143.910495,
+			countryCode: "PG",
+			resolution_tier: "admin",
+			epistemic_status: "derived",
+			uncertainty_m: null,
+			locality: "Lake 2",
+			region: "Tanubada Central Province",
+			postcode: "H7WF+2H8",
+			coordinate_source: null,
+		} as GeocodeResult
+
+		const findPlace = vi.fn<ResolverBackend["findPlace"]>(async () => [])
+
+		await applyPlusCodeOverride(result, input, tree, { findPlace })
+
+		expect(result.resolution_tier).toBe("admin")
+		expect(result.lat).toBe(-5.695438)
+		expect(result.lon).toBe(143.910495)
+		expect(result.uncertainty_m).toBeNull()
+		expect(result.postcode).toBeNull()
+		expect(result.components.postcode).toBeUndefined()
+	})
+
+	it("refuses a multi-degree region centroid and an oversized county bounding box", async () => {
+		const input = "H7WF+2H8, Central Province, Papua New Guinea"
+
+		const tree = buildAddressTree(input, [
+			tok("H7WF+2H8", 0, 8, "B-postcode"),
+			tok("Central Province", 10, 26, "B-region"),
+			tok("Papua New Guinea", 28, 44, "B-country"),
+		])
+
+		const regionNode = firstNodeWhere(tree.roots, (n) => n.tag === "region")!
+		regionNode.lat = -8.5336
+		regionNode.lon = 146.9302
+
+		regionNode.metadata = {
+			resolver_country: "PG",
+			resolver_bbox: { minLat: -10.35, maxLat: -7.75, minLon: 146.1, maxLon: 149.4 },
+		}
+
+		const result = {
+			components: { postcode: "H7WF+2H8", region: "Central Province", country: "Papua New Guinea" },
+			lat: -8.5336,
+			lon: 146.9302,
+			countryCode: "PG",
+			resolution_tier: "admin",
+			epistemic_status: "derived",
+			uncertainty_m: null,
+			locality: null,
+			region: "Central Province",
+			postcode: "H7WF+2H8",
+			coordinate_source: null,
+		} as GeocodeResult
+
+		const findPlace = vi.fn<ResolverBackend["findPlace"]>(async (query) => {
+			if (query.placetype === "county") {
+				return [
+					{
+						...place(99, "Oversized County", "PG", -8.5, 146.9),
+						placetype: "county",
+						bbox: { minLat: -10.5, maxLat: -6.5, minLon: 145, maxLon: 149 },
+					},
+				]
+			}
+
+			return []
+		})
+
+		await applyPlusCodeOverride(result, input, tree, { findPlace })
+
+		expect(result.resolution_tier).toBe("admin")
+		expect(result.lat).toBe(-8.5336)
+		expect(result.lon).toBe(146.9302)
+	})
+
+	it("recovers a short plus code against a microstate country whose bounding box fits the prefix window", async () => {
+		const input = "5G8H+8F5, Isle of Man"
+
+		const tree = buildAddressTree(input, [tok("5G8H+8F5", 0, 8, "B-postcode"), tok("Isle of Man", 10, 21, "B-country")])
+
+		const countryNode = tree.roots.find((n) => n.tag === "country")!
+		countryNode.lat = 54.255204
+		countryNode.lon = -4.49708
+
+		countryNode.metadata = {
+			resolver_country: "IM",
+			resolver_bbox: { minLat: 54.045, maxLat: 54.42, minLon: -4.82, maxLon: -4.2967 },
+		}
+
+		const result = {
+			components: { postcode: "5G8H+8F5", country: "Isle of Man" },
+			lat: 54.255204,
+			lon: -4.49708,
+			countryCode: "IM",
+			resolution_tier: "admin",
+			epistemic_status: "derived",
+			uncertainty_m: null,
+			locality: null,
+			postcode: "5G8H+8F5",
+			coordinate_source: null,
+		} as GeocodeResult
+
+		await applyPlusCodeOverride(result, input, tree)
+
+		expect(result.resolution_tier).toBe("plus_code")
+		expect(result.lat).toBeCloseTo(54.1657625, 5)
+		expect(result.lon).toBeCloseTo(-4.471265625, 5)
+	})
+
+	it("recovers a short plus code against a resolved subregion node whose bounding box fits the prefix window", async () => {
+		const input = "5JR4+7GG, Kabupaten Manggarai Timur, Indonesia"
+
+		const tree = buildAddressTree(input, [
+			tok("5JR4+7GG", 0, 8, "B-postcode"),
+			tok("Kabupaten Manggarai Timur", 10, 35, "B-subregion"),
+			tok("Indonesia", 37, 46, "B-country"),
+		])
+
+		const subregionNode = firstNodeWhere(tree.roots, (n) => n.tag === "subregion")!
+		subregionNode.lat = -8.570159
+		subregionNode.lon = 120.691208
+
+		subregionNode.metadata = {
+			resolver_country: "ID",
+			resolver_bbox: { minLat: -8.87862, maxLat: -8.24812, minLon: 120.498485, maxLon: 120.949989 },
+		}
+
+		const result = {
+			components: { postcode: "5JR4+7GG", subregion: "Kabupaten Manggarai Timur", country: "Indonesia" },
+			lat: -8.570159,
+			lon: 120.691208,
+			countryCode: "ID",
+			resolution_tier: "admin",
+			epistemic_status: "derived",
+			uncertainty_m: null,
+			locality: null,
+			postcode: "5JR4+7GG",
+			coordinate_source: null,
+		} as GeocodeResult
+
+		await applyPlusCodeOverride(result, input, tree)
+
+		expect(result.resolution_tier).toBe("plus_code")
+		expect(result.lat).toBeCloseTo(-8.8093125, 5)
+		expect(result.lon).toBeCloseTo(120.606328125, 5)
 	})
 })
