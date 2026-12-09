@@ -439,6 +439,10 @@ const MICRO_STREET_FURNITURE_KINDS = [
 	"bollard",
 	"post_box",
 	"vending_machine",
+	"toilets",
+	"atm",
+	"telephone",
+	"charging_station",
 ]
 
 /**
@@ -458,11 +462,45 @@ const LANDMARK_POI_KINDS = [
 	"zoo",
 	"stadium",
 	"university",
+	"college",
+	"hospital",
 	"museum",
+	"gallery",
+	"arts_centre",
 	"theatre",
+	"cinema",
 	"attraction",
+	"castle",
+	"monument",
+	"cathedral",
 	"townhall",
+	"courthouse",
 	"library",
+]
+
+const CULTURAL_LANDMARK_KINDS = [
+	"attraction",
+	"museum",
+	"gallery",
+	"arts_centre",
+	"theatre",
+	"cinema",
+	"castle",
+	"monument",
+	"artwork",
+]
+
+const CIVIC_LANDMARK_KINDS = [
+	"stadium",
+	"university",
+	"college",
+	"hospital",
+	"library",
+	"school",
+	"post_office",
+	"townhall",
+	"courthouse",
+	"cathedral",
 ]
 
 const STREET_FURNITURE_MIN_ZOOM = 19.5
@@ -470,21 +508,55 @@ const STREET_FURNITURE_MIN_ZOOM = 19.5
 function toGuideMapLabels(layer: LayerSpecification): LayerSpecification[] {
 	if (layer.id === "pois" && layer.type === "symbol") {
 		// The feature's kind selects the POI icon.
-		// The sprite has no icon for kinds such as `townhall`.
-		// Those kinds take the sprite's generic marker instead of an empty icon and a console warning.
+		// Kinds missing from the sprite map to a close category icon or the generic marker.
 		const iconImage: ExpressionSpecification = [
 			"coalesce",
-			["image", ["match", ["get", "kind"], "station", "train_station", ["get", "kind"]]],
+			[
+				"image",
+				[
+					"match",
+					["get", "kind"],
+					"station",
+					"train_station",
+					"gallery",
+					"museum",
+					"arts_centre",
+					"theatre",
+					["get", "kind"],
+				],
+			],
 			["image", "townspot"],
 		]
 
 		const isMicroFurniture: ExpressionSpecification = ["in", ["get", "kind"], ["literal", MICRO_STREET_FURNITURE_KINDS]]
 		const isLandmark: ExpressionSpecification = ["in", ["get", "kind"], ["literal", LANDMARK_POI_KINDS]]
+		const minZoomFilter: ExpressionSpecification = [">=", ["zoom"], ["coalesce", ["get", "min_zoom"], 15]]
+		const sortKey: ExpressionSpecification = ["coalesce", ["get", "min_zoom"], 16]
 
 		const baseFilter = layer.filter ? [legacyFilterToExpression(layer.filter)] : []
 
-		// Order street furniture, commercial venues, then landmarks so MapLibre's reverse-order
-		// symbol placement gives parks and transit stations collision priority over shops.
+		const landmarkTextColor: ExpressionSpecification = [
+			"case",
+			["in", ["get", "kind"], ["literal", ["beach", "forest", "marina", "park", "peak", "zoo", "garden"]]],
+			"#3f6b2e",
+			["in", ["get", "kind"], ["literal", ["aerodrome", "station", "ferry_terminal"]]],
+			GuideMapPalette.stationName,
+			["in", ["get", "kind"], ["literal", CULTURAL_LANDMARK_KINDS]],
+			"#8a3f3a",
+			["in", ["get", "kind"], ["literal", CIVIC_LANDMARK_KINDS]],
+			"#3a3a3a",
+			"#3a3a3a",
+		]
+
+		const crispHaloPaint = {
+			...layer.paint,
+			"text-halo-color": "#ffffff",
+			"text-halo-width": 1.75,
+			"text-halo-blur": 0.4,
+		}
+
+		// Order street furniture, commercial venues, then landmarks so MapLibre's reverse-order symbol
+		// placement gives major buildings, parks, and transit priority over indoor cafes and shops.
 		return [
 			{
 				...layer,
@@ -495,7 +567,9 @@ function toGuideMapLabels(layer: LayerSpecification): LayerSpecification[] {
 					...layer.layout,
 					"icon-image": iconImage,
 					"icon-size": 0.78,
+					"symbol-sort-key": sortKey,
 				},
+				paint: crispHaloPaint,
 			},
 			{
 				...layer,
@@ -503,19 +577,29 @@ function toGuideMapLabels(layer: LayerSpecification): LayerSpecification[] {
 				layout: {
 					...layer.layout,
 					"icon-image": iconImage,
-					"icon-padding": 10,
-					"text-padding": 6,
+					"icon-padding": 14,
+					"text-padding": 8,
+					"symbol-sort-key": sortKey,
 				},
+				paint: crispHaloPaint,
 			},
 			{
 				...layer,
 				id: "pois_landmarks",
-				filter: ["all", ...baseFilter, ["!", isMicroFurniture], isLandmark],
+				// Match expanded landmark kinds (such as `gallery`) directly
+				// instead of restricting to Protomaps' narrower default `kind` whitelist,
+				// while keeping the `min_zoom` threshold and requiring a name.
+				filter: ["all", isLandmark, minZoomFilter, ["any", ["has", "name"], ["has", "pgf:name"]]],
 				layout: {
 					...layer.layout,
 					"icon-image": iconImage,
 					"icon-padding": 6,
 					"text-padding": 4,
+					"symbol-sort-key": sortKey,
+				},
+				paint: {
+					...crispHaloPaint,
+					"text-color": landmarkTextColor,
 				},
 			},
 		]

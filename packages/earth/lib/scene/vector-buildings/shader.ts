@@ -20,27 +20,30 @@ const BUILDING_UNIFORMS = [
 	...PROJECTION_UNIFORMS,
 	"u_unit_meters",
 	"u_camera_m",
-	"u_target_m",
-	"u_sightline_weight",
-	"u_sightline_max_t",
+	"u_occluder_groups",
+	"u_occluder_alpha",
 	"u_height_scale",
 	"u_pitch_expand",
 	"u_opacity",
 ] as const
 
-const BUILDING_ATTRIBUTES = ["a_pos", "a_normal", "a_color"] as const
+const BUILDING_ATTRIBUTES = ["a_pos", "a_normal", "a_color", "a_group"] as const
 
 const BUILDING_VERTEX_SHADER = `
 in vec3 a_pos;
 in vec3 a_normal;
 in vec3 a_color;
+in float a_group;
 
 uniform float u_unit_meters;
 uniform float u_height_scale;
 uniform float u_pitch_expand;
+uniform vec4 u_occluder_groups;
+uniform float u_occluder_alpha;
 
 out vec3 v_color;
 out vec3 v_world_m;
+out float v_occluder_alpha;
 
 void main() {
 	// Compact flat-angle relief keeps buildings shorter than street trees at top-down pitch
@@ -61,6 +64,13 @@ void main() {
 		v_color = a_color * sun * groundAO;
 	}
 
+	// Uniform per-assembly dither opacity ensures deterministic IGN keeps the frontmost exterior shell
+	// in the depth buffer and hides internal building_part walls across the entire obstructing building.
+	vec4 groupDiff = abs(vec4(a_group) - u_occluder_groups);
+	float matchesOccluder = a_group > 0.5 && min(min(groupDiff.x, groupDiff.y), min(groupDiff.z, groupDiff.w)) < 0.5
+		? 1.0
+		: 0.0;
+	v_occluder_alpha = mix(1.0, u_occluder_alpha, matchesOccluder);
 	v_world_m = vec3(a_pos.xy * u_unit_meters, altM);
 }
 `
@@ -69,44 +79,23 @@ const BUILDING_FRAGMENT_SHADER = `#version 300 es
 precision highp float;
 
 uniform vec3 u_camera_m;
-uniform vec3 u_target_m;
 uniform float u_pitch_expand;
-uniform float u_sightline_weight;
-uniform float u_sightline_max_t;
 uniform float u_opacity;
 
 in vec3 v_color;
 in vec3 v_world_m;
+in float v_occluder_alpha;
 out vec4 fragColor;
 
 ${IGN_DITHER_GLSL}
 
 void main() {
-	// Direct camera lens clearance in pitched views: dissolve facades or roofs within 48 m of the camera.
+	// Near-lens clip clearance only within 14 m of the camera so distant roofs and domes stay solid.
 	float camDistM = length(v_world_m - u_camera_m);
 	float lensWeight = smoothstep(0.0, 0.22, u_pitch_expand);
-	float camFade = mix(1.0, smoothstep(14.0, 48.0, camDistM), lensWeight);
+	float camFade = mix(1.0, smoothstep(4.0, 14.0, camDistM), lensWeight);
 
-	// Distance-bounded first-occluder sightline dissolve: only foreground buildings within 110 m of the
-	// camera open along the sightline ray, terminating before u_sightline_max_t so the next building stays solid.
-	float sightFade = 1.0;
-	float nearCamera = smoothstep(110.0, 42.0, camDistM);
-	if (u_sightline_weight > 0.01 && u_sightline_max_t > 0.04 && nearCamera > 0.01) {
-		vec3 ray = u_target_m - u_camera_m;
-		float rayLen2 = dot(ray, ray);
-		if (rayLen2 > 1.0) {
-			float t = dot(v_world_m - u_camera_m, ray) / rayLen2;
-			if (t > 0.04 && t < u_sightline_max_t) {
-				vec3 closest = u_camera_m + ray * t;
-				float perpDistM = length(v_world_m - closest);
-				float endFade = smoothstep(u_sightline_max_t, max(0.04, u_sightline_max_t - 0.03), t);
-				float corridor = mix(0.18, 1.0, smoothstep(6.0, 22.0, perpDistM));
-				sightFade = mix(1.0, corridor, u_sightline_weight * nearCamera * endFade);
-			}
-		}
-	}
-
-	screenDoorDiscard(u_opacity * camFade * sightFade);
+	screenDoorDiscard(u_opacity * camFade * v_occluder_alpha);
 	fragColor = vec4(v_color, 1.0);
 }
 `

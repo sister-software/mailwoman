@@ -19,6 +19,61 @@ const DISTRICT_RGBS = GuideMapPalette.buildingDistricts.map(hexRGB)
 const BLOCK_ADJACENCY_METERS = 4.5
 
 /**
+ * Maximum ground distance in meters for a `building_part` to join its parent building assembly.
+ */
+const PART_GROUP_TOLERANCE_METERS = 1.8
+
+/**
+ * Maximum 24-bit integer group id representable with exact precision in WebGL2 32-bit floats.
+ */
+const MAX_FLOAT_GROUP_ID = 16_777_214
+
+/**
+ * Camera-to-occluder distance in meters at which uniform sightline dissolve reaches full strength.
+ */
+const SIGHTLINE_NEAR_METERS = 42
+
+/**
+ * Camera-to-occluder distance in meters beyond which distant foreground buildings stay solid.
+ */
+const SIGHTLINE_FAR_METERS = 110
+
+/**
+ * Horizontal clearance in meters around the camera lens that triggers whole-assembly dissolve.
+ */
+const LENS_ASSEMBLY_MARGIN_METERS = 16
+
+/**
+ * Vertical clearance in meters below the camera altitude for lens-proximity assembly dissolve.
+ */
+const LENS_ALTITUDE_MARGIN_METERS = 8
+
+/**
+ * Minimum uniform screen-door alpha for an obstructing foreground building assembly.
+ */
+const OCCLUDER_MIN_ALPHA = 0.22
+
+/**
+ * Minimum uniform screen-door alpha when the camera lens brushes against a building assembly.
+ */
+const LENS_OCCLUDER_MIN_ALPHA = 0.15
+
+/**
+ * Horizontal distance in meters inside which lens-proximity assembly dissolve reaches full strength.
+ */
+const LENS_FULL_DISSOLVE_METERS = 4
+
+/**
+ * Minimum pitch or sightline weight required before running occlusion tests.
+ */
+const MIN_ACTIVE_WEIGHT = 0.01
+
+/**
+ * Alpha threshold at or above which an assembly stays fully solid without screen-door discard.
+ */
+const SOLID_ALPHA_THRESHOLD = 0.99
+
+/**
  * Minimum number of commercial-tinted neighbors needed to promote an untagged pocket
  * building into the warm commercial palette on the first propagation pass.
  */
@@ -64,16 +119,6 @@ const SIGHTLINE_MIN_T = 0.04
  */
 const SIGHTLINE_MAX_T = 0.9
 
-/**
- * Ray clearance margin past the first occluding building so its entire front volume dissolves.
- */
-const SIGHTLINE_EXIT_MARGIN = 0.012
-
-/**
- * Ray stop margin before the second building so the next building ahead stays fully solid.
- */
-const SIGHTLINE_NEXT_BUILDING_MARGIN = 0.008
-
 const FLAT_BASE_HEIGHT_METERS = 1.8
 const FLAT_LOG_SCALE = 0.12
 const FLAT_LOG_GAIN = 0.82
@@ -111,11 +156,19 @@ export interface BlockColorCandidate {
 	 * tile-local neighbor differences across the boundary.
 	 */
 	readonly touchesTileEdge?: boolean
+	/**
+	 * True when the feature is a `building_part` or elevated setback belonging to a multi-part building.
+	 */
+	readonly isPart?: boolean
+	/**
+	 * Explicit parent building identifier when supplied by the vector tile source.
+	 */
+	readonly buildingID?: string | null
 }
 
 /**
  * Extruded 3D building prism stored in Mercator `[0, 1]` coordinates for
- * first-occluder sightline termination.
+ * whole-assembly sightline occlusion testing.
  */
 export interface BuildingOcclusionPrism {
 	readonly minX: number
@@ -128,6 +181,38 @@ export interface BuildingOcclusionPrism {
 	 * Closed outer footprint ring as interleaved Mercator `[x0, y0, x1, y1, ...]` coordinates in `[0, 1]`.
 	 */
 	readonly ring: Float64Array
+	/**
+	 * Deterministic 24-bit assembly group id shared by all extruded parts of the same building.
+	 */
+	readonly groupID?: number
+	/**
+	 * True when the prism came from a `building_part` or elevated setback.
+	 */
+	readonly isPart?: boolean
+}
+
+/**
+ * Inputs for whole-assembly sightline and lens-proximity occlusion selection.
+ */
+export interface SightlineOccluderQuery {
+	readonly camX: number
+	readonly camY: number
+	readonly camAltM: number
+	readonly targetX: number
+	readonly targetY: number
+	readonly targetAltM: number
+	readonly prisms: readonly BuildingOcclusionPrism[]
+	readonly metersPerMercator: number
+	readonly sightlineWeight: number
+	readonly pitchExpand?: number
+}
+
+/**
+ * Uniform dissolve target returned for the single frontmost obstructing building assembly.
+ */
+export interface SightlineOccluderAssembly {
+	readonly groupIDs: readonly [number, number, number, number]
+	readonly alpha: number
 }
 
 /**
@@ -300,10 +385,152 @@ function chooseLeastUsedIndex(
 	return best
 }
 
+function findRoot(parent: Int32Array, index: number): number {
+	let root = index
+
+	while (parent[root] !== root) {
+		root = parent[root]!
+	}
+
+	let cur = index
+
+	while (parent[cur] !== root) {
+		const next = parent[cur]!
+		parent[cur] = root
+		cur = next
+	}
+
+	return root
+}
+
+function unionRoots(parent: Int32Array, a: number, b: number): void {
+	const ra = findRoot(parent, a)
+	const rb = findRoot(parent, b)
+
+	if (ra !== rb) {
+		parent[rb] = ra
+	}
+}
+
+interface BuildingAssemblyLayout {
+	readonly assemblyOf: Int32Array
+	readonly membersByAssembly: number[][]
+	readonly groupIDs: number[]
+}
+
+function buildAssemblyLayout(candidates: readonly BlockColorCandidate[], unitMeters: number): BuildingAssemblyLayout {
+	const n = candidates.length
+	const parent = new Int32Array(n)
+
+	for (let i = 0; i < n; i++) {
+		parent[i] = i
+	}
+
+	const byBuildingID = new Map<string, number>()
+
+	for (let i = 0; i < n; i++) {
+		const bid = candidates[i]!.buildingID
+
+		if (!bid) continue
+
+		const prev = byBuildingID.get(bid)
+
+		if (prev != null) {
+			unionRoots(parent, prev, i)
+		} else {
+			byBuildingID.set(bid, i)
+		}
+	}
+
+	if (unitMeters > 0) {
+		const partPad = PART_GROUP_TOLERANCE_METERS / unitMeters
+
+		for (let i = 0; i < n; i++) {
+			const a = candidates[i]!
+
+			for (let j = i + 1; j < n; j++) {
+				const b = candidates[j]!
+
+				if (!a.isPart && !b.isPart) continue
+
+				if (
+					a.maxX + partPad < b.minX ||
+					b.maxX + partPad < a.minX ||
+					a.maxY + partPad < b.minY ||
+					b.maxY + partPad < a.minY
+				) {
+					continue
+				}
+
+				unionRoots(parent, i, j)
+			}
+		}
+	}
+
+	const rootToAssembly = new Map<number, number>()
+	const assemblyOf = new Int32Array(n)
+	const membersByAssembly: number[][] = []
+
+	for (let i = 0; i < n; i++) {
+		const root = findRoot(parent, i)
+		let assembly = rootToAssembly.get(root)
+
+		if (assembly == null) {
+			assembly = membersByAssembly.length
+			rootToAssembly.set(root, assembly)
+			membersByAssembly.push([])
+		}
+
+		assemblyOf[i] = assembly
+		membersByAssembly[assembly]!.push(i)
+	}
+
+	const groupIDs = Array.from<number>({ length: n }).fill(0)
+
+	for (const members of membersByAssembly) {
+		let stableKey: string | null = null
+		let minX = Infinity
+		let minY = Infinity
+
+		for (const idx of members) {
+			const c = candidates[idx]!
+			minX = Math.min(minX, c.minX)
+			minY = Math.min(minY, c.minY)
+			const key = c.buildingID ?? c.featureKey ?? null
+
+			if (key && (!stableKey || key < stableKey)) {
+				stableKey = key
+			}
+		}
+
+		const rawHash = stableKey
+			? hashString(stableKey)
+			: Math.abs(Math.imul(Math.round(minX * 17), 374_761_393) ^ Math.imul(Math.round(minY * 17), 668_265_263))
+
+		const groupID = (rawHash % MAX_FLOAT_GROUP_ID) + 1
+
+		for (const idx of members) {
+			groupIDs[idx] = groupID
+		}
+	}
+
+	return { assemblyOf, membersByAssembly, groupIDs }
+}
+
 /**
- * Resolves final wall and roof linear RGB colors across a tile's buildings so untagged
- * pockets nestled inside commercial blocks inherit non-colliding warm commercial tints
- * and touching non-commercial structures separate within the architectural stone palette.
+ * Groups touching or overlapping `building_part` features into connected building assemblies
+ * and returns a deterministic 24-bit WebGL float-safe group id for each candidate.
+ */
+export function groupBuildingAssemblies(candidates: readonly BlockColorCandidate[], unitMeters: number): number[] {
+	return buildAssemblyLayout(candidates, unitMeters).groupIDs
+}
+
+/**
+ * Resolves final wall and roof linear RGB colors across a tile's buildings.
+ *
+ * Connected `building_part` assemblies receive one uniform stone or commercial color
+ * across all parts, untagged pockets nestled inside commercial blocks inherit warm tints,
+ * and distinct neighboring buildings separate within the architectural palette.
  */
 export function resolveBlockBuildingColors(
 	candidates: readonly BlockColorCandidate[],
@@ -318,14 +545,71 @@ export function resolveBlockBuildingColors(
 
 	if (!n || unitMeters <= 0) return out
 
+	const { membersByAssembly } = buildAssemblyLayout(candidates, unitMeters)
+	const assemblyCount = membersByAssembly.length
+
+	const boxes = membersByAssembly.map((members) => {
+		let minX = Infinity
+		let minY = Infinity
+		let maxX = -Infinity
+		let maxY = -Infinity
+		let hasExplicitColor = false
+		let touchesTileEdge = false
+		let commercialTint: number | null = null
+		let districtTint: number | null = null
+		let featureKey: string | null = null
+
+		for (const idx of members) {
+			const c = candidates[idx]!
+			minX = Math.min(minX, c.minX)
+			minY = Math.min(minY, c.minY)
+			maxX = Math.max(maxX, c.maxX)
+			maxY = Math.max(maxY, c.maxY)
+
+			if (c.hasExplicitColor) {
+				hasExplicitColor = true
+			}
+
+			if (c.touchesTileEdge) {
+				touchesTileEdge = true
+			}
+
+			if (commercialTint == null && c.commercialTint != null) {
+				commercialTint = c.commercialTint
+			}
+
+			if (districtTint == null && c.districtTint != null) {
+				districtTint = c.districtTint
+			}
+
+			const key = c.buildingID ?? c.featureKey ?? null
+
+			if (key && (!featureKey || key < featureKey)) {
+				featureKey = key
+			}
+		}
+
+		return {
+			minX,
+			minY,
+			maxX,
+			maxY,
+			hasExplicitColor,
+			touchesTileEdge,
+			commercialTint,
+			districtTint,
+			featureKey,
+		}
+	})
+
 	const pad = BLOCK_ADJACENCY_METERS / unitMeters
-	const adj: number[][] = Array.from({ length: n }, () => [])
+	const adj: number[][] = Array.from({ length: assemblyCount }, () => [])
 
-	for (let i = 0; i < n; i++) {
-		const a = candidates[i]!
+	for (let i = 0; i < assemblyCount; i++) {
+		const a = boxes[i]!
 
-		for (let j = i + 1; j < n; j++) {
-			const b = candidates[j]!
+		for (let j = i + 1; j < assemblyCount; j++) {
+			const b = boxes[j]!
 
 			if (a.maxX + pad < b.minX || b.maxX + pad < a.minX || a.maxY + pad < b.minY || b.maxY + pad < a.minY) {
 				continue
@@ -336,17 +620,23 @@ export function resolveBlockBuildingColors(
 		}
 	}
 
-	const commercialIdx: Array<number | null> = candidates.map((c) => c.commercialTint)
-	const districtIdx: Array<number | null> = candidates.map((c) => c.districtTint)
+	const commercialIdx: Array<number | null> = boxes.map((b) => b.commercialTint)
+	const districtIdx: Array<number | null> = boxes.map((b) => b.districtTint)
 
-	// Iteratively absorb untagged pocket buildings flanked by commercial structures.
+	const assemblyRGB: Array<LinearRGB | null> = boxes.map((b) =>
+		b.commercialTint != null && b.commercialTint >= 0 && b.commercialTint < COMMERCIAL_RGBS.length
+			? COMMERCIAL_RGBS[b.commercialTint]!
+			: null
+	)
+
+	// Iteratively absorb untagged pocket assemblies flanked by commercial structures.
 	for (let pass = 0; pass < POCKET_PROPAGATION_PASSES; pass++) {
 		const toPromote: number[] = []
 
-		for (let i = 0; i < n; i++) {
-			const c = candidates[i]!
+		for (let i = 0; i < assemblyCount; i++) {
+			const b = boxes[i]!
 
-			if (c.hasExplicitColor || commercialIdx[i] != null || c.touchesTileEdge) continue
+			if (b.hasExplicitColor || commercialIdx[i] != null || b.touchesTileEdge) continue
 			let commercialNeighbors = 0
 
 			for (const j of adj[i]!) {
@@ -363,32 +653,28 @@ export function resolveBlockBuildingColors(
 		if (!toPromote.length) break
 
 		for (const i of toPromote) {
-			const c = candidates[i]!
-			const start = deterministicPaletteIndex(c.minX, c.minY, COMMERCIAL_RGBS.length, c.featureKey)
+			const b = boxes[i]!
+			const start = deterministicPaletteIndex(b.minX, b.minY, COMMERCIAL_RGBS.length, b.featureKey)
 			const picked = chooseLeastUsedIndex(adj[i]!, commercialIdx, COMMERCIAL_RGBS.length, start)
 			commercialIdx[i] = picked
-			const rgb = COMMERCIAL_RGBS[picked]!
-			out[i] = { wall: rgb, roof: rgb }
+			assemblyRGB[i] = COMMERCIAL_RGBS[picked]!
 		}
 	}
 
-	// Separate touching non-commercial buildings that lack explicit tags so blocks never merge into flat white blobs.
-	for (let i = 0; i < n; i++) {
-		const c = candidates[i]!
+	// Separate distinct touching non-commercial assemblies while keeping every part of an assembly unified.
+	for (let i = 0; i < assemblyCount; i++) {
+		const b = boxes[i]!
 
-		if (c.hasExplicitColor || commercialIdx[i] != null) continue
+		if (b.hasExplicitColor || commercialIdx[i] != null) continue
 
-		// Tile-boundary buildings pick a deterministic feature-id tint directly so clipped
-		// halves on adjacent tiles always receive identical wall and roof colors.
-		if (c.touchesTileEdge) {
+		if (b.touchesTileEdge) {
 			const picked =
 				districtIdx[i] != null
 					? districtIdx[i]! % DISTRICT_RGBS.length
-					: deterministicPaletteIndex(c.minX, c.minY, DISTRICT_RGBS.length, c.featureKey)
+					: deterministicPaletteIndex(b.minX, b.minY, DISTRICT_RGBS.length, b.featureKey)
 
 			districtIdx[i] = picked
-			const rgb = DISTRICT_RGBS[picked]!
-			out[i] = { wall: rgb, roof: rgb }
+			assemblyRGB[i] = DISTRICT_RGBS[picked]!
 
 			continue
 		}
@@ -396,12 +682,23 @@ export function resolveBlockBuildingColors(
 		const start =
 			districtIdx[i] != null
 				? districtIdx[i]! % DISTRICT_RGBS.length
-				: deterministicPaletteIndex(c.minX, c.minY, DISTRICT_RGBS.length, c.featureKey)
+				: deterministicPaletteIndex(b.minX, b.minY, DISTRICT_RGBS.length, b.featureKey)
 
 		const picked = chooseLeastUsedIndex(adj[i]!, districtIdx, DISTRICT_RGBS.length, start)
 		districtIdx[i] = picked
-		const rgb = DISTRICT_RGBS[picked]!
-		out[i] = { wall: rgb, roof: rgb }
+		assemblyRGB[i] = DISTRICT_RGBS[picked]!
+	}
+
+	for (let a = 0; a < assemblyCount; a++) {
+		const rgb = assemblyRGB[a]
+
+		if (!rgb) continue
+
+		for (const idx of membersByAssembly[a]!) {
+			if (!candidates[idx]!.hasExplicitColor) {
+				out[idx] = { wall: rgb, roof: rgb }
+			}
+		}
 	}
 
 	return out
@@ -425,112 +722,217 @@ function pointInMercatorRing(px: number, py: number, ring: Float64Array): boolea
 	return inside
 }
 
-/**
- * Finds the ray parameter cutoff `tMax` along `(cam -> target)` so sightline dithering dissolves
- * only the single frontmost obstructing building and terminates before the next building ahead.
- *
- * Returns `0` when no foreground building intersects the camera-to-focus sightline ray.
- */
-export function firstSightlineBuildingCutoff(
-	camX: number,
-	camY: number,
-	camAltM: number,
-	targetX: number,
-	targetY: number,
-	targetAltM: number,
+function collectConnectedAssemblyGroupIDs(
+	seedIndex: number,
 	prisms: readonly BuildingOcclusionPrism[],
-	pitchExpand = 1
-): number {
-	if (camAltM <= targetAltM || !prisms.length) return 0
+	partPadMercator: number
+): [number, number, number, number] {
+	const visited = new Uint8Array(prisms.length)
+	const queue: number[] = [seedIndex]
+	visited[seedIndex] = 1
+	const uniqueGroups: number[] = []
+	let head = 0
 
-	const segMinX = Math.min(camX, targetX)
-	const segMaxX = Math.max(camX, targetX)
-	const segMinY = Math.min(camY, targetY)
-	const segMaxY = Math.max(camY, targetY)
-	const rdx = (targetX - camX) * MERCATOR_LOCAL_SCALE
-	const rdy = (targetY - camY) * MERCATOR_LOCAL_SCALE
-	const dz = targetAltM - camAltM
+	while (head < queue.length) {
+		const curIdx = queue[head]!
 
-	const hits: Array<{ readonly tEnter: number; readonly tExit: number }> = []
+		head++
+		const cur = prisms[curIdx]!
+		const gid = cur.groupID ?? 0
 
-	for (const prism of prisms) {
-		if (prism.maxX < segMinX || prism.minX > segMaxX || prism.maxY < segMinY || prism.minY > segMaxY) {
-			continue
+		if (gid > 0 && !uniqueGroups.includes(gid)) {
+			uniqueGroups.push(gid)
 		}
 
-		const baseM = accordionBuildingHeight(prism.baseM, pitchExpand)
-		const topM = accordionBuildingHeight(prism.topM, pitchExpand)
-		let tEnter = Infinity
-		let tExit = -Infinity
+		for (let j = 0; j < prisms.length; j++) {
+			if (visited[j]) continue
+			const other = prisms[j]!
+			const sameGroup = gid > 0 && other.groupID === gid
 
-		// Check roof plane entry when looking downward into a tall foreground building.
-		if (dz < -RAY_EPSILON) {
-			const tRoof = (topM - camAltM) / dz
+			const touchingPart =
+				(cur.isPart || other.isPart) &&
+				cur.maxX + partPadMercator >= other.minX &&
+				other.maxX + partPadMercator >= cur.minX &&
+				cur.maxY + partPadMercator >= other.minY &&
+				other.maxY + partPadMercator >= cur.minY
 
-			if (tRoof > SIGHTLINE_MIN_T && tRoof < SIGHTLINE_MAX_T) {
-				const rx = camX + (targetX - camX) * tRoof
-				const ry = camY + (targetY - camY) * tRoof
-
-				if (
-					rx >= prism.minX &&
-					rx <= prism.maxX &&
-					ry >= prism.minY &&
-					ry <= prism.maxY &&
-					pointInMercatorRing(rx, ry, prism.ring)
-				) {
-					tEnter = Math.min(tEnter, tRoof)
-					tExit = Math.max(tExit, tRoof)
-				}
+			if (sameGroup || touchingPart) {
+				visited[j] = 1
+				queue.push(j)
 			}
-		}
-
-		const ring = prism.ring
-		const verts = ring.length / 2
-
-		for (let i = 0; i < verts; i++) {
-			const j = (i + 1) % verts
-			const ax = (ring[i * 2]! - camX) * MERCATOR_LOCAL_SCALE
-			const ay = (ring[i * 2 + 1]! - camY) * MERCATOR_LOCAL_SCALE
-			const edx = (ring[j * 2]! - ring[i * 2]!) * MERCATOR_LOCAL_SCALE
-			const edy = (ring[j * 2 + 1]! - ring[i * 2 + 1]!) * MERCATOR_LOCAL_SCALE
-			const denom = rdx * edy - rdy * edx
-
-			if (Math.abs(denom) < RAY_EPSILON) continue
-
-			const t = (ax * edy - ay * edx) / denom
-			const u = (ax * rdy - ay * rdx) / denom
-
-			if (t > SIGHTLINE_MIN_T && t < SIGHTLINE_MAX_T && u >= 0 && u <= 1) {
-				const rayZ = camAltM + dz * t
-
-				if (rayZ >= baseM && rayZ <= topM) {
-					tEnter = Math.min(tEnter, t)
-					tExit = Math.max(tExit, t)
-				}
-			}
-		}
-
-		if (tEnter <= tExit) {
-			hits.push({ tEnter, tExit })
 		}
 	}
 
-	if (!hits.length) return 0
+	return [uniqueGroups[0] ?? 0, uniqueGroups[1] ?? 0, uniqueGroups[2] ?? 0, uniqueGroups[3] ?? 0]
+}
 
-	hits.sort((a, b) => a.tEnter - b.tEnter)
-	const first = hits[0]!
+const NO_OCCLUDER: SightlineOccluderAssembly = {
+	groupIDs: [0, 0, 0, 0],
+	alpha: 1,
+}
 
-	// Find the first distinct building strictly behind the frontmost occluder.
-	for (let i = 1; i < hits.length; i++) {
-		const next = hits[i]!
+/**
+ * Finds the single frontmost obstructing building assembly along the camera-to-focus sightline
+ * (or brushing against the camera lens) and returns up to four matching 24-bit group ids with one
+ * uniform screen-door alpha so internal `building_part` walls stay hidden behind the outer shell.
+ */
+export function findSightlineOccluderAssembly(query: SightlineOccluderQuery): SightlineOccluderAssembly {
+	const {
+		camX,
+		camY,
+		camAltM,
+		targetX,
+		targetY,
+		targetAltM,
+		prisms,
+		metersPerMercator,
+		sightlineWeight,
+		pitchExpand = 1,
+	} = query
 
-		if (next.tEnter > first.tEnter + SIGHTLINE_NEXT_BUILDING_MARGIN) {
-			return Math.max(
-				first.tEnter + SIGHTLINE_NEXT_BUILDING_MARGIN,
-				Math.min(first.tExit + SIGHTLINE_EXIT_MARGIN, next.tEnter - SIGHTLINE_NEXT_BUILDING_MARGIN)
-			)
+	if (!prisms.length || metersPerMercator <= 0) return NO_OCCLUDER
+
+	const partPadMercator = PART_GROUP_TOLERANCE_METERS / metersPerMercator
+	let bestLensIdx = -1
+	let bestLensDistM = Infinity
+
+	if (pitchExpand > MIN_ACTIVE_WEIGHT) {
+		const lensPadMercator = LENS_ASSEMBLY_MARGIN_METERS / metersPerMercator
+
+		for (let p = 0; p < prisms.length; p++) {
+			const prism = prisms[p]!
+			const topM = accordionBuildingHeight(prism.topM, pitchExpand)
+
+			if (topM < camAltM - LENS_ALTITUDE_MARGIN_METERS) continue
+
+			if (
+				camX < prism.minX - lensPadMercator ||
+				camX > prism.maxX + lensPadMercator ||
+				camY < prism.minY - lensPadMercator ||
+				camY > prism.maxY + lensPadMercator
+			) {
+				continue
+			}
+
+			const dxM = Math.max(0, prism.minX - camX, camX - prism.maxX) * metersPerMercator
+			const dyM = Math.max(0, prism.minY - camY, camY - prism.maxY) * metersPerMercator
+			const horizM = Math.hypot(dxM, dyM)
+
+			if (horizM < bestLensDistM) {
+				bestLensDistM = horizM
+				bestLensIdx = p
+			}
 		}
 	}
 
-	return Math.min(SIGHTLINE_MAX_T, first.tExit + SIGHTLINE_EXIT_MARGIN)
+	let bestRayIdx = -1
+	let bestRayTEnter = Infinity
+
+	if (sightlineWeight > MIN_ACTIVE_WEIGHT && camAltM > targetAltM) {
+		const segMinX = Math.min(camX, targetX)
+		const segMaxX = Math.max(camX, targetX)
+		const segMinY = Math.min(camY, targetY)
+		const segMaxY = Math.max(camY, targetY)
+		const rdx = (targetX - camX) * MERCATOR_LOCAL_SCALE
+		const rdy = (targetY - camY) * MERCATOR_LOCAL_SCALE
+		const dz = targetAltM - camAltM
+
+		for (let p = 0; p < prisms.length; p++) {
+			const prism = prisms[p]!
+
+			if (prism.maxX < segMinX || prism.minX > segMaxX || prism.maxY < segMinY || prism.minY > segMaxY) {
+				continue
+			}
+
+			const baseM = accordionBuildingHeight(prism.baseM, pitchExpand)
+			const topM = accordionBuildingHeight(prism.topM, pitchExpand)
+			let tEnter = Infinity
+
+			if (dz < -RAY_EPSILON) {
+				const tRoof = (topM - camAltM) / dz
+
+				if (tRoof > SIGHTLINE_MIN_T && tRoof < SIGHTLINE_MAX_T) {
+					const rx = camX + (targetX - camX) * tRoof
+					const ry = camY + (targetY - camY) * tRoof
+
+					if (
+						rx >= prism.minX &&
+						rx <= prism.maxX &&
+						ry >= prism.minY &&
+						ry <= prism.maxY &&
+						pointInMercatorRing(rx, ry, prism.ring)
+					) {
+						tEnter = Math.min(tEnter, tRoof)
+					}
+				}
+			}
+
+			const ring = prism.ring
+			const verts = ring.length / 2
+
+			for (let i = 0; i < verts; i++) {
+				const j = (i + 1) % verts
+				const ax = (ring[i * 2]! - camX) * MERCATOR_LOCAL_SCALE
+				const ay = (ring[i * 2 + 1]! - camY) * MERCATOR_LOCAL_SCALE
+				const edx = (ring[j * 2]! - ring[i * 2]!) * MERCATOR_LOCAL_SCALE
+				const edy = (ring[j * 2 + 1]! - ring[i * 2 + 1]!) * MERCATOR_LOCAL_SCALE
+				const denom = rdx * edy - rdy * edx
+
+				if (Math.abs(denom) < RAY_EPSILON) continue
+
+				const t = (ax * edy - ay * edx) / denom
+				const u = (ax * rdy - ay * rdx) / denom
+
+				if (t > SIGHTLINE_MIN_T && t < SIGHTLINE_MAX_T && u >= 0 && u <= 1) {
+					const rayZ = camAltM + dz * t
+
+					if (rayZ >= baseM && rayZ <= topM) {
+						tEnter = Math.min(tEnter, t)
+					}
+				}
+			}
+
+			if (tEnter < bestRayTEnter) {
+				bestRayTEnter = tEnter
+				bestRayIdx = p
+			}
+		}
+	}
+
+	let seedIdx = -1
+	let alpha = 1
+
+	if (bestLensIdx >= 0) {
+		const lensStrength = 1 - smoothstep01(bestLensDistM, LENS_FULL_DISSOLVE_METERS, LENS_ASSEMBLY_MARGIN_METERS)
+		const lensAlpha = 1 - lensStrength * (1 - LENS_OCCLUDER_MIN_ALPHA)
+
+		if (lensAlpha < alpha) {
+			alpha = lensAlpha
+			seedIdx = bestLensIdx
+		}
+	}
+
+	if (bestRayIdx >= 0) {
+		const rayLenM = Math.hypot(
+			(targetX - camX) * metersPerMercator,
+			(targetY - camY) * metersPerMercator,
+			camAltM - targetAltM
+		)
+
+		const entryDistM = bestRayTEnter * rayLenM
+		const nearCamera = 1 - smoothstep01(entryDistM, SIGHTLINE_NEAR_METERS, SIGHTLINE_FAR_METERS)
+		const rayAlpha = 1 - sightlineWeight * nearCamera * (1 - OCCLUDER_MIN_ALPHA)
+
+		if (rayAlpha < alpha) {
+			alpha = rayAlpha
+			seedIdx = bestRayIdx
+		}
+	}
+
+	if (seedIdx < 0 || alpha >= SOLID_ALPHA_THRESHOLD) return NO_OCCLUDER
+
+	return {
+		groupIDs: collectConnectedAssemblyGroupIDs(seedIdx, prisms, partPadMercator),
+		alpha,
+	}
 }

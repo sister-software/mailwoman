@@ -8,7 +8,8 @@ import { hexRGB } from "#scene/meshes"
 import {
 	type BlockColorCandidate,
 	type BuildingOcclusionPrism,
-	firstSightlineBuildingCutoff,
+	findSightlineOccluderAssembly,
+	groupBuildingAssemblies,
 	groundUnsupportedBuildingParts,
 	pitchAccordionFactor,
 	pitchLabelOpacity,
@@ -62,6 +63,89 @@ describe("resolveBlockBuildingColors", () => {
 		expect(resolved[1]!.wall).not.toEqual(resolved[0]!.wall)
 		expect(resolved[1]!.wall).not.toEqual(resolved[2]!.wall)
 	})
+
+	test("gives touching building_part assemblies one uniform color while contrasting separate adjacent buildings", () => {
+		const candidates: BlockColorCandidate[] = [
+			{
+				minX: 0,
+				minY: 0,
+				maxX: 40,
+				maxY: 20,
+				hasExplicitColor: false,
+				commercialTint: null,
+				districtTint: null,
+				wall: BASE_RGB,
+				roof: BASE_RGB,
+				featureKey: "gallery-main",
+				isPart: true,
+			},
+			{
+				minX: 15,
+				minY: 20,
+				maxX: 25,
+				maxY: 24,
+				hasExplicitColor: false,
+				commercialTint: null,
+				districtTint: null,
+				wall: BASE_RGB,
+				roof: BASE_RGB,
+				featureKey: "gallery-portico",
+				isPart: true,
+			},
+			{
+				minX: 18,
+				minY: 8,
+				maxX: 22,
+				maxY: 12,
+				hasExplicitColor: false,
+				commercialTint: null,
+				districtTint: null,
+				wall: BASE_RGB,
+				roof: BASE_RGB,
+				featureKey: "gallery-dome",
+				isPart: true,
+			},
+			{
+				minX: 42,
+				minY: 0,
+				maxX: 60,
+				maxY: 20,
+				hasExplicitColor: false,
+				commercialTint: null,
+				districtTint: null,
+				wall: BASE_RGB,
+				roof: BASE_RGB,
+				featureKey: "adjacent-rowhouse-a",
+				isPart: false,
+			},
+			{
+				minX: 60,
+				minY: 0,
+				maxX: 78,
+				maxY: 20,
+				hasExplicitColor: false,
+				commercialTint: null,
+				districtTint: null,
+				wall: BASE_RGB,
+				roof: BASE_RGB,
+				featureKey: "adjacent-rowhouse-b",
+				isPart: false,
+			},
+		]
+
+		const groups = groupBuildingAssemblies(candidates, 1)
+		const resolved = resolveBlockBuildingColors(candidates, 1)
+
+		expect(groups[0]).toBeGreaterThan(0)
+		expect(groups[1]).toBe(groups[0])
+		expect(groups[2]).toBe(groups[0])
+		expect(groups[3]).not.toBe(groups[0])
+		expect(groups[4]).not.toBe(groups[3])
+
+		expect(resolved[1]!.wall).toEqual(resolved[0]!.wall)
+		expect(resolved[2]!.wall).toEqual(resolved[0]!.wall)
+		expect(resolved[4]!.wall).not.toEqual(resolved[3]!.wall)
+	})
 })
 
 describe("pitchAccordionFactor and flat-angle sightline clearance", () => {
@@ -80,12 +164,42 @@ describe("pitchAccordionFactor and flat-angle sightline clearance", () => {
 			baseM: 0,
 			topM: 100,
 			ring: new Float64Array([0.4, 0.4, 0.6, 0.4, 0.6, 0.6, 0.4, 0.6]),
+			groupID: 101,
 		}
 
-		// At full pitch (pitchExpand = 1), the 100 m tower intersects the sightline ray at 57 m altitude.
-		expect(firstSightlineBuildingCutoff(0.5, 0.9, 120, 0.5, 0.35, 6, [tower], 1)).toBeGreaterThan(0)
-		// At flat pitch (pitchExpand = 0), the compacted relief (< 6.2 m) stays well below the camera ray.
-		expect(firstSightlineBuildingCutoff(0.5, 0.9, 120, 0.5, 0.35, 6, [tower], 0)).toBe(0)
+		// At full pitch (pitchExpand = 1) within 110 m, the 100 m tower dissolves uniformly.
+		const pitched = findSightlineOccluderAssembly({
+			camX: 0.5,
+			camY: 0.9,
+			camAltM: 120,
+			targetX: 0.5,
+			targetY: 0.35,
+			targetAltM: 6,
+			prisms: [tower],
+			metersPerMercator: 200,
+			sightlineWeight: 1,
+			pitchExpand: 1,
+		})
+
+		expect(pitched.groupIDs[0]).toBe(101)
+		expect(pitched.alpha).toBeLessThan(0.85)
+
+		// At flat pitch (pitchExpand = 0), compacted relief stays below the sightline ray.
+		const flat = findSightlineOccluderAssembly({
+			camX: 0.5,
+			camY: 0.9,
+			camAltM: 120,
+			targetX: 0.5,
+			targetY: 0.35,
+			targetAltM: 6,
+			prisms: [tower],
+			metersPerMercator: 200,
+			sightlineWeight: 1,
+			pitchExpand: 0,
+		})
+
+		expect(flat.groupIDs[0]).toBe(0)
+		expect(flat.alpha).toBe(1)
 	})
 })
 
@@ -107,9 +221,9 @@ describe("groundUnsupportedBuildingParts", () => {
 	})
 })
 
-describe("firstSightlineBuildingCutoff", () => {
-	test("terminates sightline dithering before the second building along the camera ray", () => {
-		const front: BuildingOcclusionPrism = {
+describe("findSightlineOccluderAssembly", () => {
+	test("collects every touching building_part of the frontmost assembly while leaving the building behind solid", () => {
+		const frontMain: BuildingOcclusionPrism = {
 			minX: 0.4,
 			minY: 0.6,
 			maxX: 0.6,
@@ -117,6 +231,21 @@ describe("firstSightlineBuildingCutoff", () => {
 			baseM: 0,
 			topM: 120,
 			ring: new Float64Array([0.4, 0.6, 0.6, 0.6, 0.6, 0.7, 0.4, 0.7]),
+			groupID: 201,
+			isPart: true,
+		}
+
+		// A corner turret on a neighboring tile (different tile-local group id) touching the front building.
+		const frontTurret: BuildingOcclusionPrism = {
+			minX: 0.6,
+			minY: 0.6,
+			maxX: 0.63,
+			maxY: 0.63,
+			baseM: 0,
+			topM: 130,
+			ring: new Float64Array([0.6, 0.6, 0.63, 0.6, 0.63, 0.63, 0.6, 0.63]),
+			groupID: 202,
+			isPart: true,
 		}
 
 		const behind: BuildingOcclusionPrism = {
@@ -127,14 +256,27 @@ describe("firstSightlineBuildingCutoff", () => {
 			baseM: 0,
 			topM: 120,
 			ring: new Float64Array([0.4, 0.35, 0.6, 0.35, 0.6, 0.5, 0.4, 0.5]),
+			groupID: 303,
+			isPart: false,
 		}
 
-		// Camera at y = 0.9, alt = 100 m looking north to target at y = 0.2, alt = 6 m.
-		// Front wall hits at y = 0.7 (t = 0.286) and exits at y = 0.6 (t = 0.429);
-		// second building starts at y = 0.5 (t = 0.571).
-		const cutoff = firstSightlineBuildingCutoff(0.5, 0.9, 100, 0.5, 0.2, 6, [front, behind])
-		expect(cutoff).toBeGreaterThan(0.42)
-		expect(cutoff).toBeLessThan(0.57)
+		const result = findSightlineOccluderAssembly({
+			camX: 0.5,
+			camY: 0.9,
+			camAltM: 100,
+			targetX: 0.5,
+			targetY: 0.2,
+			targetAltM: 6,
+			prisms: [frontMain, frontTurret, behind],
+			metersPerMercator: 200,
+			sightlineWeight: 1,
+			pitchExpand: 1,
+		})
+
+		expect(result.groupIDs).toContain(201)
+		expect(result.groupIDs).toContain(202)
+		expect(result.groupIDs).not.toContain(303)
+		expect(result.alpha).toBeLessThan(0.5)
 	})
 })
 

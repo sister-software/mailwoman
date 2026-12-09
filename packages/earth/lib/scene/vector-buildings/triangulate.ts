@@ -17,9 +17,10 @@ import { hexRGB } from "../meshes.ts"
 export const BUILDING_TILE_EXTENT = 8192
 
 /**
- * Interleaved float count per building vertex: tile x/y, altitude (m), normal (3), linear RGB (3).
+ * Interleaved float count per building vertex: tile x/y, altitude (m), normal (3),
+ * linear RGB (3), and assembly group id.
  */
-export const BUILDING_VERTEX_FLOATS = 9
+export const BUILDING_VERTEX_FLOATS = 10
 
 const MIN_WALL_SEGMENT_UNITS = 1e-4
 
@@ -503,6 +504,7 @@ interface ExtrudedPolygonInput {
 	readonly wallRGB: readonly [number, number, number]
 	readonly roofRGB: readonly [number, number, number]
 	readonly clipBounds?: TileClipBounds
+	readonly groupID?: number
 }
 
 /**
@@ -516,7 +518,19 @@ export function appendExtrudedPolygon(
 	mesh: { readonly vertices: number[]; readonly indices: number[] },
 	input: ExtrudedPolygonInput
 ): void {
-	const { rings, tx, ty, scale, baseM, topM, wallRGB, roofRGB, clipBounds = DEFAULT_TILE_CLIP_BOUNDS } = input
+	const {
+		rings,
+		tx,
+		ty,
+		scale,
+		baseM,
+		topM,
+		wallRGB,
+		roofRGB,
+		clipBounds = DEFAULT_TILE_CLIP_BOUNDS,
+		groupID = 0,
+	} = input
+
 	const coords: number[] = []
 	const holeStarts: number[] = []
 	const ringStarts: number[] = []
@@ -610,6 +624,7 @@ export function appendExtrudedPolygon(
 				wallRGB[0],
 				wallRGB[1],
 				wallRGB[2],
+				groupID,
 				x1,
 				y1,
 				baseM,
@@ -619,6 +634,7 @@ export function appendExtrudedPolygon(
 				wallRGB[0],
 				wallRGB[1],
 				wallRGB[2],
+				groupID,
 				x1,
 				y1,
 				topM,
@@ -628,6 +644,7 @@ export function appendExtrudedPolygon(
 				wallRGB[0],
 				wallRGB[1],
 				wallRGB[2],
+				groupID,
 				x0,
 				y0,
 				topM,
@@ -636,7 +653,8 @@ export function appendExtrudedPolygon(
 				0,
 				wallRGB[0],
 				wallRGB[1],
-				wallRGB[2]
+				wallRGB[2],
+				groupID
 			)
 
 			// Screen-space CCW outward winding for `gl.CULL_FACE` with tile +y pointing south.
@@ -652,7 +670,7 @@ export function appendExtrudedPolygon(
 	const totalVerts = coords.length / 2
 
 	for (let v = 0; v < totalVerts; v++) {
-		verts.push(coords[v * 2]!, coords[v * 2 + 1]!, topM, 0, 0, 1, roofRGB[0], roofRGB[1], roofRGB[2])
+		verts.push(coords[v * 2]!, coords[v * 2 + 1]!, topM, 0, 0, 1, roofRGB[0], roofRGB[1], roofRGB[2], groupID)
 	}
 
 	// Swap each ear-clipped tile-XY CCW triangle to screen-space CCW so upward roofs face the camera.
