@@ -37,6 +37,7 @@ import type { MapCanvasStyle, OverlaySpec } from "@mailwoman/react/map"
 import { useCallback, useEffect, useMemo, useState } from "react"
 
 import type { EarthConfig } from "#config"
+import { pageSearchParam, pageTilesetParam } from "#routes"
 import { type BasemapSources, BUILD_ONLY_SOURCE_LAYERS, readBasemapSources } from "#runtime/basemap/sources"
 import { EMPTY_UNDERSEA_ASSET } from "#runtime/undersea"
 
@@ -148,7 +149,20 @@ export function useEarthMapStyle(config: EarthConfig): MapCanvasStyle | null {
 			sky: GuideMapSky,
 		}).toJSON()
 
-		const basemap = style.layers.filter((layer) => sourceHasVectorLayer(layer, baseLayers, optionalSourceLayers))
+		const useVectorBuildings = pageSearchParam("no-3d") === null && pageTilesetParam("buildings3d") === null
+
+		// Mute MapLibre's un-collapsed fill-extrusion layer from frame 0 when WebGL2 vector buildings
+		// handle 3D extrusion, preventing full-height buildings from flashing on initial flat load.
+		const basemap = style.layers
+			.filter((layer) => sourceHasVectorLayer(layer, baseLayers, optionalSourceLayers))
+			.map((layer) =>
+				useVectorBuildings &&
+				layer.type === "fill-extrusion" &&
+				"source-layer" in layer &&
+				layer["source-layer"] === "buildings"
+					? { ...layer, paint: { ...layer.paint, "fill-extrusion-opacity": 0 } }
+					: layer
+			)
 
 		return {
 			...style,

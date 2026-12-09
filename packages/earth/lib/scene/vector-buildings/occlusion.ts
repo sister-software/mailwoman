@@ -83,6 +83,8 @@ const PITCH_FLAT_END_DEG = 8
 const PITCH_STAGE_ONE_END_DEG = 22
 const PITCH_FULL_DEG = 40
 const PITCH_STAGE_ONE_WEIGHT = 0.22
+const PITCH_LABEL_START_DEG = 10
+const PITCH_LABEL_FULL_DEG = 30
 
 type LinearRGB = readonly [number, number, number]
 
@@ -165,6 +167,22 @@ export function pitchAccordionFactor(pitchDegrees: number): number {
 		PITCH_STAGE_ONE_WEIGHT +
 		(1 - PITCH_STAGE_ONE_WEIGHT) * smoothstep01(pitchDegrees, PITCH_STAGE_ONE_END_DEG, PITCH_FULL_DEG)
 	)
+}
+
+/**
+ * Computes a symbol layer's opacity in `[0, 1]` from camera zoom and pitch.
+ *
+ * Flat top-down views (`pitch <= 10°`) keep full opacity across all zoom levels.
+ * Pitched views (`10°..30°`) require higher zoom (`startZoom..endZoom`) as buildings rise.
+ */
+export function pitchLabelOpacity(zoom: number, pitchDegrees: number, startZoom: number, endZoom: number): number {
+	const buildingPresence = smoothstep01(pitchDegrees, PITCH_LABEL_START_DEG, PITCH_LABEL_FULL_DEG)
+
+	if (buildingPresence <= 0) return 1
+
+	const pitchedOpacity = smoothstep01(zoom, startZoom, endZoom)
+
+	return 1 - buildingPresence * (1 - pitchedOpacity)
 }
 
 /**

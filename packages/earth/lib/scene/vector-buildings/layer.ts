@@ -21,7 +21,12 @@ import type {
 
 import { MIN_DRAW_OPACITY, zoomFadeOpacity } from "../dither.ts"
 import { cameraMercatorPosition, isTileBehindGlobeHorizon, mercatorWorld, tileUnitMeters } from "../mercator-world.ts"
-import { type BuildingOcclusionPrism, firstSightlineBuildingCutoff, pitchAccordionFactor } from "./occlusion.ts"
+import {
+	type BuildingOcclusionPrism,
+	firstSightlineBuildingCutoff,
+	pitchAccordionFactor,
+	pitchLabelOpacity,
+} from "./occlusion.ts"
 import { type BuildingProgram, linkBuildingProgram } from "./shader.ts"
 import { buildingTileKey, buildMissingBuildingTileMeshes, type StagedTileMesh } from "./stage.ts"
 import { BUILDING_TILE_EXTENT, BUILDING_VERTEX_FLOATS } from "./triangulate.ts"
@@ -83,6 +88,46 @@ const MIN_SIGHTLINE_WEIGHT = 0.01
  */
 const SIGHTLINE_TARGET_ALTITUDE_METERS = 6
 
+/**
+ * Maximum MapLibre zoom passed to `setLayerZoomRange` when hiding a faded-out symbol layer
+ * so zero-opacity labels release collision boxes without altering user visibility toggles.
+ */
+const MAPLIBRE_MAX_ZOOM = 24
+
+/**
+ * Opacity quantization step for pitch-driven symbol fade updates during continuous camera motion.
+ */
+const LABEL_OPACITY_STEP = 50
+
+interface PitchLabelSpec {
+	readonly id: string
+	readonly startZoom: number
+	readonly endZoom: number
+	readonly hasIcon: boolean
+}
+
+/**
+ * Symbol layers whose zoom floor rises as camera pitch lifts buildings into 3D.
+ *
+ * Parks and transit landmarks stay visible at neighborhood overview zoom while commercial
+ * venue badges and house numbers defer until street-block close-up zoom.
+ */
+const PITCH_LABEL_SPECS: readonly PitchLabelSpec[] = [
+	{ id: "pois_landmarks", startZoom: 16, endZoom: 16.6, hasIcon: true },
+	{ id: "pois", startZoom: 18.2, endZoom: 18.8, hasIcon: true },
+	{ id: "address_label", startZoom: 18.5, endZoom: 19.1, hasIcon: false },
+]
+
+interface PitchLabelBaseline {
+	readonly minzoom: number
+	readonly maxzoom: number
+	readonly hasIcon: boolean
+	readonly iconOpacity: DataDrivenPropertyValueSpecification<number> | undefined
+	readonly textOpacity: DataDrivenPropertyValueSpecification<number> | undefined
+	lastOpacity: number
+	lastActive: boolean
+}
+
 interface VectorBuildingsStats {
 	tilesResident: number
 	buildingsResident: number
@@ -142,16 +187,20 @@ export class VectorBuildingsLayer implements CustomLayerInterface {
 	#frame = 0
 	#syncFrame = 0
 	#hiddenLayers = new Map<string, DataDrivenPropertyValueSpecification<number> | undefined>()
+	#pitchLabels = new Map<string, PitchLabelBaseline>()
 
 	onAdd(map: MapLibreMap, gl: WebGL2RenderingContext): void {
 		this.#map = map
 		this.#gl = gl
 		map.on("sourcedata", this.#onSourceData)
 		map.on("styledata", this.#onStyleData)
+		map.on("move", this.#onMove)
 		map.on("moveend", this.#onMoveEnd)
 
 		map.on("idle", this.#onIdle)
 		;(globalThis as { __mailwomanVectorBuildings?: VectorBuildingsStats }).__mailwomanVectorBuildings = this.stats
+		this.#muteExtrudedBuildingLayers(map)
+		this.#syncPitchLabels(map)
 		this.#scheduleSync(false)
 	}
 
@@ -159,6 +208,7 @@ export class VectorBuildingsLayer implements CustomLayerInterface {
 		cancelAnimationFrame(this.#syncFrame)
 		map.off("sourcedata", this.#onSourceData)
 		map.off("styledata", this.#onStyleData)
+		map.off("move", this.#onMove)
 		map.off("moveend", this.#onMoveEnd)
 		map.off("idle", this.#onIdle)
 
@@ -169,6 +219,19 @@ export class VectorBuildingsLayer implements CustomLayerInterface {
 		}
 
 		this.#hiddenLayers.clear()
+
+		for (const [layerID, baseline] of this.#pitchLabels) {
+			if (map.getLayer(layerID)) {
+				map.setLayerZoomRange(layerID, baseline.minzoom, baseline.maxzoom)
+				map.setPaintProperty(layerID, "text-opacity", baseline.textOpacity)
+
+				if (baseline.hasIcon) {
+					map.setPaintProperty(layerID, "icon-opacity", baseline.iconOpacity)
+				}
+			}
+		}
+
+		this.#pitchLabels.clear()
 		this.#clearTiles(gl)
 
 		if (this.#program) {
@@ -241,7 +304,11 @@ export class VectorBuildingsLayer implements CustomLayerInterface {
 	}
 
 	#muteExtrudedBuildingLayers(map: MapLibreMap): void {
-		for (const styleLayer of map.getStyle().layers) {
+		const style = map.getStyle()
+
+		if (!style?.layers?.length) return
+
+		for (const styleLayer of style.layers) {
 			if (
 				styleLayer.type === "fill-extrusion" &&
 				"source-layer" in styleLayer &&
@@ -259,6 +326,67 @@ export class VectorBuildingsLayer implements CustomLayerInterface {
 					// Zero opacity skips fill-extrusion rendering while keeping the vector tile source active.
 					map.setPaintProperty(styleLayer.id, "fill-extrusion-opacity", 0)
 				}
+			}
+		}
+	}
+
+	#syncPitchLabels(map: MapLibreMap): void {
+		const style = map.getStyle()
+
+		if (!style?.layers?.length) return
+
+		const zoom = map.getZoom()
+		const pitch = map.getPitch()
+
+		for (const spec of PITCH_LABEL_SPECS) {
+			const layer = map.getLayer(spec.id)
+
+			if (!layer) continue
+
+			let baseline = this.#pitchLabels.get(spec.id)
+
+			if (!baseline) {
+				baseline = {
+					minzoom: layer.minzoom ?? 0,
+					maxzoom: layer.maxzoom ?? MAPLIBRE_MAX_ZOOM,
+					hasIcon: spec.hasIcon,
+					iconOpacity: spec.hasIcon
+						? (map.getPaintProperty(spec.id, "icon-opacity") as
+								| DataDrivenPropertyValueSpecification<number>
+								| undefined)
+						: undefined,
+					textOpacity: map.getPaintProperty(spec.id, "text-opacity") as
+						| DataDrivenPropertyValueSpecification<number>
+						| undefined,
+					lastOpacity: -1,
+					lastActive: true,
+				}
+
+				this.#pitchLabels.set(spec.id, baseline)
+			}
+
+			const rawOpacity = pitchLabelOpacity(zoom, pitch, spec.startZoom, spec.endZoom)
+			const quantized = Math.round(rawOpacity * LABEL_OPACITY_STEP) / LABEL_OPACITY_STEP
+			const active = quantized > MIN_DRAW_OPACITY
+
+			if (active !== baseline.lastActive) {
+				map.setLayerZoomRange(
+					spec.id,
+					active ? baseline.minzoom : MAPLIBRE_MAX_ZOOM,
+					active ? baseline.maxzoom : MAPLIBRE_MAX_ZOOM
+				)
+
+				baseline.lastActive = active
+			}
+
+			if (quantized !== baseline.lastOpacity) {
+				map.setPaintProperty(spec.id, "text-opacity", quantized)
+
+				if (spec.hasIcon) {
+					map.setPaintProperty(spec.id, "icon-opacity", quantized)
+				}
+
+				baseline.lastOpacity = quantized
 			}
 		}
 	}
@@ -299,14 +427,32 @@ export class VectorBuildingsLayer implements CustomLayerInterface {
 	}
 
 	#onStyleData = (): void => {
+		if (this.#map) {
+			this.#syncPitchLabels(this.#map)
+		}
+
 		this.#scheduleSync(false)
 	}
 
+	#onMove = (): void => {
+		if (this.#map) {
+			this.#syncPitchLabels(this.#map)
+		}
+	}
+
 	#onMoveEnd = (): void => {
+		if (this.#map) {
+			this.#syncPitchLabels(this.#map)
+		}
+
 		this.#scheduleSync(false)
 	}
 
 	#onIdle = (): void => {
+		if (this.#map) {
+			this.#syncPitchLabels(this.#map)
+		}
+
 		this.#scheduleSync(true)
 	}
 
@@ -323,7 +469,7 @@ export class VectorBuildingsLayer implements CustomLayerInterface {
 		const map = this.#map
 		const gl = this.#gl
 
-		if (!map || !gl || !map.isStyleLoaded()) return
+		if (!map || !gl || !map.getStyle()?.layers?.length) return
 
 		this.#muteExtrudedBuildingLayers(map)
 

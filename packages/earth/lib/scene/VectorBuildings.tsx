@@ -29,17 +29,24 @@ export function VectorBuildings(): null {
 		const layer = new VectorBuildingsLayer()
 
 		const mount = () => {
-			if (!map.isStyleLoaded() || map.getLayer(VECTOR_BUILDINGS_LAYER_ID)) return
+			if (map.getLayer(VECTOR_BUILDINGS_LAYER_ID)) return
+			const style = map.getStyle()
+
+			if (!style?.layers?.length) return
 			map.addLayer(layer, findFirstSymbolLayer(map))
 		}
 
 		mount()
-		map.on("load", mount)
+		map.on("style.load", mount)
 		map.on("styledata", mount)
+		map.on("load", mount)
+		map.on("idle", mount)
 
 		return () => {
-			map.off("load", mount)
+			map.off("style.load", mount)
 			map.off("styledata", mount)
+			map.off("load", mount)
+			map.off("idle", mount)
 
 			if (map.getLayer(VECTOR_BUILDINGS_LAYER_ID)) {
 				map.removeLayer(VECTOR_BUILDINGS_LAYER_ID)

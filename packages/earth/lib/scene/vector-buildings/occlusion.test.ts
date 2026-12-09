@@ -11,6 +11,7 @@ import {
 	firstSightlineBuildingCutoff,
 	groundUnsupportedBuildingParts,
 	pitchAccordionFactor,
+	pitchLabelOpacity,
 	resolveBlockBuildingColors,
 } from "#scene/vector-buildings/occlusion"
 
@@ -134,5 +135,24 @@ describe("firstSightlineBuildingCutoff", () => {
 		const cutoff = firstSightlineBuildingCutoff(0.5, 0.9, 100, 0.5, 0.2, 6, [front, behind])
 		expect(cutoff).toBeGreaterThan(0.42)
 		expect(cutoff).toBeLessThan(0.57)
+	})
+})
+
+describe("pitchLabelOpacity", () => {
+	test("keeps full opacity in flat views and requires higher zoom once camera pitch raises 3D buildings", () => {
+		// Flat view (pitch <= 10 deg) leaves labels visible at standard zoom levels.
+		expect(pitchLabelOpacity(16, 0, 18.2, 18.8)).toBe(1)
+		expect(pitchLabelOpacity(17.4, 10, 18.2, 18.8)).toBe(1)
+
+		// Fully pitched view (pitch >= 30 deg) hides dense POIs below the pitched zoom floor,
+		// fades them in across [startZoom, endZoom], and restores full opacity at street zoom.
+		expect(pitchLabelOpacity(17.4, 45, 18.2, 18.8)).toBe(0)
+		expect(pitchLabelOpacity(18.5, 45, 18.2, 18.8)).toBeCloseTo(0.5, 5)
+		expect(pitchLabelOpacity(19, 45, 18.2, 18.8)).toBe(1)
+
+		// Mid-pitch transition blends smoothly between flat and pitched visibility.
+		const midPitch = pitchLabelOpacity(17.4, 20, 18.2, 18.8)
+		expect(midPitch).toBeGreaterThan(0)
+		expect(midPitch).toBeLessThan(1)
 	})
 })
