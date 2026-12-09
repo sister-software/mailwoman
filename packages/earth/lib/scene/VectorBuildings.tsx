@@ -10,7 +10,8 @@
 import { useEffect } from "react"
 import { useMap } from "react-map-gl/maplibre"
 
-import { pageTilesetParam } from "#routes"
+import { PRODUCTION_CONFIG } from "#config"
+import { activeBuildings3dTileset } from "#runtime/basemap/sources"
 
 import { findFirstSymbolLayer } from "./mercator-world.ts"
 import { VECTOR_BUILDINGS_LAYER_ID, VectorBuildingsLayer } from "./vector-buildings/layer.ts"
@@ -20,7 +21,7 @@ import { VECTOR_BUILDINGS_LAYER_ID, VectorBuildingsLayer } from "./vector-buildi
  */
 export function VectorBuildings(): null {
 	const { current: mapRef } = useMap()
-	const hasCompactBuildings = pageTilesetParam("buildings3d") !== null
+	const hasCompactBuildings = activeBuildings3dTileset(PRODUCTION_CONFIG) !== null
 	const map = hasCompactBuildings ? null : (mapRef?.getMap() ?? null)
 
 	useEffect(() => {

@@ -23,7 +23,7 @@ import { useMap } from "react-map-gl/maplibre"
 
 import { PRODUCTION_CONFIG } from "#config"
 import { beginThreeDPhase, useMemoryProfile } from "#memory/profile"
-import { pageTilesetParam } from "#routes"
+import { activeBuildings3dTileset } from "#runtime/basemap/sources"
 import { DWELL_MIN_PITCH, DWELL_MS, type DwellCriteria, useCameraDwell } from "#scene/camera-dwell"
 import type { CityModelsLayer } from "#scene/city-models/layer"
 
@@ -100,7 +100,7 @@ function guardUntilIdle(map: MapLibreMap): () => void {
  */
 export function CompactBuildings({ runtimeReady }: { runtimeReady: boolean }): null {
 	const { current: mapRef } = useMap()
-	const tileset = pageTilesetParam("buildings3d")
+	const tileset = activeBuildings3dTileset(PRODUCTION_CONFIG)
 	// The layers wait for the crash guard's reading, and stay off for a load whose guard tripped.
 	const profile = useMemoryProfile()
 	const budget = profile?.threeD ? profile.budget : null

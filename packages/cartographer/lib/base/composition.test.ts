@@ -11,6 +11,7 @@ import {
 	MailwomanCommercialTileSetID,
 	MailwomanDistrictsTileSetID,
 	MailwomanNatureTileSetID,
+	MailwomanStreetsTileSetID,
 } from "#base/theme"
 
 test("createLightSpec: an override shadows the matching default key", () => {
@@ -221,6 +222,41 @@ test("Composer: districts and commercial area layers read their separate sources
 			(id) => id === "landuse_commercial_area"
 		)
 	).toEqual(new Set([MailwomanCommercialTileSetID]))
+})
+
+test("Composer: street-network layers read a separate streets source when present while geography stays on the base source", () => {
+	const base: SourceSpecification = { type: "vector", url: "https://tiles.mailwoman.post/geography.json" }
+	const streets: SourceSpecification = { type: "vector", url: "https://tiles.mailwoman.post/streets.json" }
+
+	const sourcesOf = (sources: Record<string, SourceSpecification>, sourceLayers: ReadonlySet<string>): Set<string> =>
+		new Set(
+			new StyleSpecificationComposer({ sources })
+				.toJSON()
+				.layers.filter((layer) => "source-layer" in layer && sourceLayers.has(String(layer["source-layer"])))
+				.filter((layer) => layer.id !== "landcover_nature_detail")
+				.map((layer) => ("source" in layer ? String(layer.source) : ""))
+		)
+
+	const streetLayers = new Set(["roads", "places", "pois", "landuse", "infrastructure"])
+	const geographyLayers = new Set(["earth", "water", "landcover", "boundaries"])
+
+	expect(sourcesOf({ [MailwomanBaseTileSetID]: base }, streetLayers)).toEqual(new Set([MailwomanBaseTileSetID]))
+
+	expect(sourcesOf({ [MailwomanBaseTileSetID]: base, [MailwomanStreetsTileSetID]: streets }, streetLayers)).toEqual(
+		new Set([MailwomanStreetsTileSetID])
+	)
+
+	expect(sourcesOf({ [MailwomanBaseTileSetID]: base, [MailwomanStreetsTileSetID]: streets }, geographyLayers)).toEqual(
+		new Set([MailwomanBaseTileSetID])
+	)
+
+	const addressSource = new StyleSpecificationComposer({
+		sources: { [MailwomanBaseTileSetID]: base, [MailwomanStreetsTileSetID]: streets },
+	})
+		.toJSON()
+		.layers.find((layer) => layer.id === "address_label")
+
+	expect(addressSource && "source" in addressSource ? addressSource.source : null).toBe(MailwomanStreetsTileSetID)
 })
 
 test("Composer: two instances from the shared BaseLayers have independent layer lists", () => {

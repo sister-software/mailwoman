@@ -14,7 +14,11 @@ import { MapboxOverlay } from "@deck.gl/mapbox"
 import { SimpleMeshLayer } from "@deck.gl/mesh-layers"
 import { Tiles3DLoader } from "@loaders.gl/3d-tiles"
 import { BUILDING_MODELED_STATE } from "@mailwoman/cartographer/base/buildings"
-import { MailwomanBaseTileSetID, MailwomanBuildingsTileSetID } from "@mailwoman/cartographer/base/theme"
+import {
+	MailwomanBaseTileSetID,
+	MailwomanBuildingsTileSetID,
+	MailwomanStreetsTileSetID,
+} from "@mailwoman/cartographer/base/theme"
 import landmarkList from "@mailwoman/structures/data/landmarks.json" with { type: "json" }
 import plateauTilesets from "@mailwoman/structures/data/plateau-tilesets.json" with { type: "json" }
 import { electedPlateauTilesets, plateauTilesetsInView, type PlateauTileset } from "@mailwoman/structures/jp/plateau"
@@ -36,7 +40,7 @@ import { useControl, useMap } from "react-map-gl/maplibre"
 import { PRODUCTION_CONFIG } from "#config"
 import { bytesPerTileset, type ThreeDBudget } from "#memory/device-tier"
 import { beginThreeDPhase } from "#memory/profile"
-import { pageTilesetParam } from "#routes"
+import { activeBuildings3dTileset } from "#runtime/basemap/sources"
 import { DWELL_MIN_PITCH, DWELL_MS, type DwellCriteria, useCameraDwell } from "#scene/camera-dwell"
 import { LANDMARK_MODEL_CACHE_LIMIT, LandmarkModelCache } from "#scene/landmark-cache"
 
@@ -184,7 +188,7 @@ function exposeTransform(map: MapInstance): void {
  * Whether the page draws buildings with the GPU building layer.
  * That layer also draws the converted city models.
  */
-const GPU_BUILDINGS = pageTilesetParam("buildings3d") !== null
+const GPU_BUILDINGS = activeBuildings3dTileset(PRODUCTION_CONFIG) !== null
 
 const CITY_MODELS = electedPlateauTilesets(
 	plateauTilesets.map(({ bounds: [west = 0, south = 0, east = 0, north = 0], ...tileset }): PlateauTileset => ({
@@ -457,8 +461,11 @@ function markModeledFootprints(
  */
 function addLoadedProps(map: MapInstance, cache: Map<string, PropInstance>): boolean {
 	let added = false
+	const source = map.getSource(MailwomanStreetsTileSetID) ? MailwomanStreetsTileSetID : MailwomanBaseTileSetID
 
-	for (const feature of map.querySourceFeatures(MailwomanBaseTileSetID, {
+	if (!map.getSource(source)) return false
+
+	for (const feature of map.querySourceFeatures(source, {
 		sourceLayer: "infrastructure",
 		filter: ["has", "prop"],
 	})) {
@@ -768,7 +775,9 @@ export const Scene3D: React.FC<{ runtimeReady: boolean; budget: ThreeDBudget }> 
 		const scheduleSource = (event: MapSourceDataEvent) => {
 			if (
 				event.isSourceLoaded &&
-				(event.sourceId === MailwomanBaseTileSetID || event.sourceId === MailwomanBuildingsTileSetID)
+				(event.sourceId === MailwomanBaseTileSetID ||
+					event.sourceId === MailwomanStreetsTileSetID ||
+					event.sourceId === MailwomanBuildingsTileSetID)
 			) {
 				schedule()
 			}

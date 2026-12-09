@@ -17,6 +17,15 @@ import { TileSetSourceID } from "#styles/sources"
 export const MailwomanBaseTileSetID = TileSetSourceID(PROTOMAPS_PLANET_TILESET_NAME)
 
 /**
+ * Identifier for the source the street-network layers (`roads`, `transit`, `places`, `pois`,
+ * `landuse`, `infrastructure`, and `address_label`) read from a separate streets tileset.
+ *
+ * A style whose sources lack it reads those layers from {@linkcode MailwomanBaseTileSetID}
+ * instead, as `StyleSpecificationComposer` arranges.
+ */
+export const MailwomanStreetsTileSetID = TileSetSourceID("mailwoman-streets")
+
+/**
  * Identifier for the source the building footprint layers read: a separate buildings
  * tileset, such as one built from Overture's buildings theme.
  *

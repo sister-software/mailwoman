@@ -8,6 +8,36 @@
  *   One object lets a staging deployment swap all three at once.
  */
 
+/**
+ * Optional independent tileset archives layered over the geography basemap.
+ *
+ * When omitted, Earth loads every vector layer from `basemapTileJSONURL` unless a page parameter
+ * (`?streets=`, `?buildings=`, `?districts=`, `?nature=`, `?buildings3d=`) supplies an archive override.
+ */
+export interface SplitBasemapConfig {
+	/**
+	 * Separate streets tileset TileJSON (`roads`, `transit`, `places`, `pois`,
+	 * `landuse`, `infrastructure`, addresses).
+	 */
+	streetsTileJSONURL?: URL
+	/**
+	 * Separate buildings footprint tileset TileJSON, plus optional `landuse` commercial shading.
+	 */
+	buildingsTileJSONURL?: URL
+	/**
+	 * Separate sub-municipal districts tileset TileJSON (`districts`).
+	 */
+	districtsTileJSONURL?: URL
+	/**
+	 * Separate nature tileset TileJSON (`trees` and high-zoom `landcover`).
+	 */
+	natureTileJSONURL?: URL
+	/**
+	 * Default compact `MWB2` 3D buildings tileset name on the tile worker, overridden by `?buildings3d=`.
+	 */
+	buildings3dTileset?: string
+}
+
 export interface EarthConfig {
 	/**
 	 * The public, unauthenticated bucket every model and gazetteer artifact resolves against.
@@ -21,6 +51,11 @@ export interface EarthConfig {
 	 * The basemap's TileJSON, on the tile worker.
 	 */
 	basemapTileJSONURL: URL
+	/**
+	 * Independent per-cadence tilesets (`streets`, `buildings`, `districts`, `nature`, `buildings3d`)
+	 * layered over `basemapTileJSONURL` once split planet archives are published.
+	 */
+	splitTilesets?: SplitBasemapConfig
 	/**
 	 * Same-origin base for the staged range worker and sqlite-wasm runtime files.
 	 *
