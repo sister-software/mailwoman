@@ -10,19 +10,20 @@ import { GuideMapPalette } from "@mailwoman/cartographer/base/theme"
 
 import { mercatorWorld } from "../mercator-world.ts"
 import { hexRGB } from "../meshes.ts"
+import {
+	appendPackedRoofVertex,
+	appendPackedTriangle,
+	appendPackedWallQuad,
+	type PackedBuildingMesh,
+} from "./packed-mesh.ts"
 
 /**
  * Tile coordinate extent expected by MapLibre's 3D tile projection.
  */
 export const BUILDING_TILE_EXTENT = 8192
 
-/**
- * Interleaved float count per building vertex: tile x/y, altitude (m), normal (3),
- * linear RGB (3), and assembly group id.
- */
-export const BUILDING_VERTEX_FLOATS = 10
-
 const MIN_WALL_SEGMENT_UNITS = 1e-4
+const CONVEX_FAN_MAX_VERTICES = 16
 
 /**
  * Tolerance in tile units for recognizing an artificial edge introduced by clipping
@@ -394,6 +395,41 @@ function triangulatePolygon(coords: readonly number[], holeStarts: readonly numb
 
 	if (totalVerts < MIN_RING_VERTICES) return []
 
+	// Fast path for hole-free triangles and small convex footprints (majority of urban buildings).
+	if (!holeStarts.length && totalVerts <= CONVEX_FAN_MAX_VERTICES) {
+		let convex = true
+
+		for (let i = 0; i < totalVerts; i++) {
+			const prev = (i + totalVerts - 1) % totalVerts
+			const next = (i + 1) % totalVerts
+
+			if (
+				cross2(
+					coords[prev * 2]!,
+					coords[prev * 2 + 1]!,
+					coords[i * 2]!,
+					coords[i * 2 + 1]!,
+					coords[next * 2]!,
+					coords[next * 2 + 1]!
+				) <= COLLINEAR_EPSILON
+			) {
+				convex = false
+
+				break
+			}
+		}
+
+		if (convex) {
+			const fan: number[] = []
+
+			for (let i = 1; i < totalVerts - 1; i++) {
+				fan.push(0, i, i + 1)
+			}
+
+			return fan
+		}
+	}
+
 	const outerEnd = holeStarts.length ? holeStarts[0]! : totalVerts
 	let poly = cleanRing(coords, 0, outerEnd, true)
 
@@ -444,12 +480,19 @@ function triangulatePolygon(coords: readonly number[], holeStarts: readonly numb
 
 			if (cross2(ax, ay, bx, by, cx, cy) <= COLLINEAR_EPSILON) continue
 
+			const triMinX = Math.min(ax, bx, cx)
+			const triMaxX = Math.max(ax, bx, cx)
+			const triMinY = Math.min(ay, by, cy)
+			const triMaxY = Math.max(ay, by, cy)
+
 			let containsOther = false
 
 			for (const v of poly) {
 				if (v === prev || v === curr || v === next) continue
 				const px = coords[v * 2]!
 				const py = coords[v * 2 + 1]!
+
+				if (px < triMinX || px > triMaxX || py < triMinY || py > triMaxY) continue
 
 				if (
 					(Math.abs(px - ax) < COORD_EPSILON && Math.abs(py - ay) < COORD_EPSILON) ||
@@ -593,10 +636,7 @@ interface ExtrudedPolygonInput {
  * walls along clipped borders so tile-buffer overlaps never z-fight across neighboring vector tiles.
  * Every wall and roof triangle is wound outward counter-clockwise in screen space for back-face culling.
  */
-export function appendExtrudedPolygon(
-	mesh: { readonly vertices: number[]; readonly indices: number[] },
-	input: ExtrudedPolygonInput
-): void {
+export function appendExtrudedPolygon(mesh: PackedBuildingMesh, input: ExtrudedPolygonInput): void {
 	const {
 		rings,
 		tx,
@@ -673,9 +713,6 @@ export function appendExtrudedPolygon(
 
 	if (!ringLengths.length || ringLengths[0]! < MIN_RING_VERTICES) return
 
-	const verts = mesh.vertices
-	const indices = mesh.indices
-
 	for (let r = 0; r < ringStarts.length; r++) {
 		const start = ringStarts[r]!
 		const len = ringLengths[r]!
@@ -696,53 +733,19 @@ export function appendExtrudedPolygon(
 			if (segLen < MIN_WALL_SEGMENT_UNITS) continue
 			const nx = dy / segLen
 			const ny = -dx / segLen
-			const baseIdx = verts.length / BUILDING_VERTEX_FLOATS
 
-			verts.push(
+			appendPackedWallQuad(mesh, {
 				x0,
 				y0,
-				baseM,
-				nx,
-				ny,
-				0,
-				wallRGB[0],
-				wallRGB[1],
-				wallRGB[2],
-				groupID,
 				x1,
 				y1,
 				baseM,
-				nx,
-				ny,
-				0,
-				wallRGB[0],
-				wallRGB[1],
-				wallRGB[2],
-				groupID,
-				x1,
-				y1,
 				topM,
 				nx,
 				ny,
-				0,
-				wallRGB[0],
-				wallRGB[1],
-				wallRGB[2],
+				rgb: wallRGB,
 				groupID,
-				x0,
-				y0,
-				topM,
-				nx,
-				ny,
-				0,
-				wallRGB[0],
-				wallRGB[1],
-				wallRGB[2],
-				groupID
-			)
-
-			// Screen-space CCW outward winding for `gl.CULL_FACE` with tile +y pointing south.
-			indices.push(baseIdx, baseIdx + 3, baseIdx + 2, baseIdx, baseIdx + 2, baseIdx + 1)
+			})
 		}
 	}
 
@@ -750,15 +753,20 @@ export function appendExtrudedPolygon(
 
 	if (!roofTris.length) return
 
-	const roofBaseIdx = verts.length / BUILDING_VERTEX_FLOATS
+	const roofBaseIdx = mesh.vertexCount
 	const totalVerts = coords.length / 2
 
 	for (let v = 0; v < totalVerts; v++) {
-		verts.push(coords[v * 2]!, coords[v * 2 + 1]!, topM, 0, 0, 1, roofRGB[0], roofRGB[1], roofRGB[2], groupID)
+		appendPackedRoofVertex(mesh, coords[v * 2]!, coords[v * 2 + 1]!, topM, roofRGB, groupID)
 	}
 
 	// Swap each ear-clipped tile-XY CCW triangle to screen-space CCW so upward roofs face the camera.
 	for (let i = 0; i < roofTris.length; i += 3) {
-		indices.push(roofBaseIdx + roofTris[i]!, roofBaseIdx + roofTris[i + 2]!, roofBaseIdx + roofTris[i + 1]!)
+		appendPackedTriangle(
+			mesh,
+			roofBaseIdx + roofTris[i]!,
+			roofBaseIdx + roofTris[i + 2]!,
+			roofBaseIdx + roofTris[i + 1]!
+		)
 	}
 }

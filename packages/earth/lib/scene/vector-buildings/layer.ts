@@ -16,6 +16,7 @@ import type { CustomLayerInterface, CustomRenderMethodInput, Map as MapLibreMap,
 import { FULL_OPACITY_THRESHOLD, MIN_DRAW_OPACITY, zoomFadeOpacity } from "../dither.ts"
 import { cameraMercatorPosition, isTileBehindGlobeHorizon, mercatorWorld, tileUnitMeters } from "../mercator-world.ts"
 import { type BuildingOcclusionPrism, findSightlineOccluderAssembly, pitchAccordionFactor } from "./occlusion.ts"
+import { BUILDING_VERTEX_BYTES, finalizePackedBuildingMesh } from "./packed-mesh.ts"
 import {
 	createBuildingStyleOverlayState,
 	muteExtrudedBuildingLayers,
@@ -32,7 +33,7 @@ import {
 	stepBuildingTileExtrusion,
 	type TileStageBucket,
 } from "./stage.ts"
-import { BUILDING_TILE_EXTENT, BUILDING_VERTEX_FLOATS } from "./triangulate.ts"
+import { BUILDING_TILE_EXTENT } from "./triangulate.ts"
 
 /**
  * The layer's id in the MapLibre style.
@@ -113,7 +114,7 @@ function buildingHorizonDistanceMeters(zoom: number): number {
 	return HORIZON_NEAR_DISTANCE_METERS
 }
 
-const VERTEX_STRIDE = BUILDING_VERTEX_FLOATS * Float32Array.BYTES_PER_ELEMENT
+const VERTEX_STRIDE = BUILDING_VERTEX_BYTES
 
 /**
  * Minimum camera pitch in degrees at which sightline dithering begins within 110 m.
@@ -164,6 +165,7 @@ interface ResidentBuildingTile {
 	ibo: WebGLBuffer
 	vao: WebGLVertexArrayObject
 	indexCount: number
+	indexGLType: number
 	buildingCount: number
 	bytes: number
 	unitMeters: number
@@ -277,29 +279,35 @@ export class VectorBuildingsLayer implements CustomLayerInterface {
 		gl.bindVertexArray(vao)
 		gl.bindBuffer(gl.ARRAY_BUFFER, vbo)
 
-		const pos = program.attributes.get("a_pos") ?? -1
+		const xy = program.attributes.get("a_xy") ?? -1
+		const alt = program.attributes.get("a_alt") ?? -1
+		const grp = program.attributes.get("a_group") ?? -1
 		const norm = program.attributes.get("a_normal") ?? -1
 		const col = program.attributes.get("a_color") ?? -1
-		const grp = program.attributes.get("a_group") ?? -1
 
-		if (pos >= 0) {
-			gl.enableVertexAttribArray(pos)
-			gl.vertexAttribPointer(pos, 3, gl.FLOAT, false, VERTEX_STRIDE, 0)
+		if (xy >= 0) {
+			gl.enableVertexAttribArray(xy)
+			gl.vertexAttribPointer(xy, 2, gl.UNSIGNED_SHORT, false, VERTEX_STRIDE, 0)
 		}
 
-		if (norm >= 0) {
-			gl.enableVertexAttribArray(norm)
-			gl.vertexAttribPointer(norm, 3, gl.FLOAT, false, VERTEX_STRIDE, 12)
-		}
-
-		if (col >= 0) {
-			gl.enableVertexAttribArray(col)
-			gl.vertexAttribPointer(col, 3, gl.FLOAT, false, VERTEX_STRIDE, 24)
+		if (alt >= 0) {
+			gl.enableVertexAttribArray(alt)
+			gl.vertexAttribPointer(alt, 1, gl.UNSIGNED_SHORT, false, VERTEX_STRIDE, 4)
 		}
 
 		if (grp >= 0) {
 			gl.enableVertexAttribArray(grp)
-			gl.vertexAttribPointer(grp, 1, gl.FLOAT, false, VERTEX_STRIDE, 36)
+			gl.vertexAttribPointer(grp, 1, gl.UNSIGNED_SHORT, false, VERTEX_STRIDE, 6)
+		}
+
+		if (norm >= 0) {
+			gl.enableVertexAttribArray(norm)
+			gl.vertexAttribPointer(norm, 4, gl.BYTE, true, VERTEX_STRIDE, 8)
+		}
+
+		if (col >= 0) {
+			gl.enableVertexAttribArray(col)
+			gl.vertexAttribPointer(col, 4, gl.UNSIGNED_BYTE, true, VERTEX_STRIDE, 12)
 		}
 
 		gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, ibo)
@@ -545,7 +553,7 @@ export class VectorBuildingsLayer implements CustomLayerInterface {
 				const finished = this.#activeExtrusion
 				this.#activeExtrusion = null
 
-				if (finished.job.staged.indices.length) {
+				if (finished.job.staged.mesh.indexCount) {
 					this.#emptyAtRev.delete(finished.key)
 					this.#uploadTile(gl, finished.key, finished.x, finished.y, finished.z, finished.job.staged)
 					uploaded = true
@@ -586,7 +594,7 @@ export class VectorBuildingsLayer implements CustomLayerInterface {
 					break
 				}
 
-				if (!job.staged.indices.length) {
+				if (!job.staged.mesh.indexCount) {
 					this.#emptyAtRev.set(key, rev)
 
 					continue
@@ -618,19 +626,18 @@ export class VectorBuildingsLayer implements CustomLayerInterface {
 		zoom: number,
 		bucket: StagedTileMesh
 	): void {
-		const vertexData = new Float32Array(bucket.vertices)
-		const indexData = new Uint32Array(bucket.indices)
+		const finalized = finalizePackedBuildingMesh(bucket.mesh)
 
 		const vbo = gl.createBuffer()!
 		gl.bindBuffer(gl.ARRAY_BUFFER, vbo)
-		gl.bufferData(gl.ARRAY_BUFFER, vertexData, gl.STATIC_DRAW)
+		gl.bufferData(gl.ARRAY_BUFFER, finalized.vertices, gl.STATIC_DRAW)
 
 		const ibo = gl.createBuffer()!
 		gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, ibo)
-		gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, indexData, gl.STATIC_DRAW)
+		gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, finalized.indices, gl.STATIC_DRAW)
 
 		const vao = this.#program ? this.#createTileVAO(gl, this.#program, vbo, ibo) : gl.createVertexArray()!
-		const bytes = vertexData.byteLength + indexData.byteLength
+		const bytes = finalized.vertices.byteLength + finalized.indices.byteLength
 
 		this.#tiles.set(key, {
 			key,
@@ -640,7 +647,8 @@ export class VectorBuildingsLayer implements CustomLayerInterface {
 			vbo,
 			ibo,
 			vao,
-			indexCount: indexData.length,
+			indexCount: finalized.indexCount,
+			indexGLType: finalized.usesUint16Indices ? gl.UNSIGNED_SHORT : gl.UNSIGNED_INT,
 			buildingCount: bucket.buildingCount,
 			bytes,
 			unitMeters: tileUnitMeters(y, zoom, BUILDING_TILE_EXTENT),
@@ -936,7 +944,7 @@ export class VectorBuildingsLayer implements CustomLayerInterface {
 			}
 
 			gl.bindVertexArray(tile.vao)
-			gl.drawElements(gl.TRIANGLES, tile.indexCount, gl.UNSIGNED_INT, 0)
+			gl.drawElements(gl.TRIANGLES, tile.indexCount, tile.indexGLType, 0)
 			trianglesDrawn += tile.indexCount / 3
 		}
 

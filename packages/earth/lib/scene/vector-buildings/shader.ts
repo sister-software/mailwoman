@@ -28,13 +28,14 @@ const BUILDING_UNIFORMS = [
 	"u_horizon_dist_m",
 ] as const
 
-const BUILDING_ATTRIBUTES = ["a_pos", "a_normal", "a_color", "a_group"] as const
+const BUILDING_ATTRIBUTES = ["a_xy", "a_alt", "a_group", "a_normal", "a_color"] as const
 
 const BUILDING_VERTEX_SHADER = `
-layout(location = 0) in vec3 a_pos;
-layout(location = 1) in vec3 a_normal;
-layout(location = 2) in vec3 a_color;
-layout(location = 3) in float a_group;
+layout(location = 0) in vec2 a_xy;
+layout(location = 1) in float a_alt;
+layout(location = 2) in float a_group;
+layout(location = 3) in vec4 a_normal;
+layout(location = 4) in vec4 a_color;
 
 uniform float u_unit_meters;
 uniform float u_height_scale;
@@ -47,22 +48,25 @@ out vec3 v_world_m;
 out float v_occluder_alpha;
 
 void main() {
+	vec2 tileXY = a_xy * 0.25;
+	float baseAltM = a_alt * 0.015625;
 	// Compact flat-angle relief keeps buildings shorter than street trees at top-down pitch
 	// while preserving subtle height separation for stacked building_part setbacks.
-	float flatAltM = a_pos.z <= 0.001
+	float flatAltM = baseAltM <= 0.001
 		? 0.0
-		: min(6.2, 1.8 + log2(1.0 + a_pos.z * 0.12) * 0.82);
-	float altM = mix(flatAltM, a_pos.z, u_pitch_expand) * u_height_scale;
-	gl_Position = projectTileFor3D(a_pos.xy, altM);
+		: min(6.2, 1.8 + log2(1.0 + baseAltM * 0.12) * 0.82);
+	float altM = mix(flatAltM, baseAltM, u_pitch_expand) * u_height_scale;
+	gl_Position = projectTileFor3D(tileXY, altM);
 
+	vec3 rgb = a_color.rgb;
 	if (a_normal.z > 0.5) {
-		v_color = min(a_color * 1.03, vec3(1.0));
+		v_color = min(rgb * 1.03, vec3(1.0));
 	} else {
 		vec2 wallN = normalize(a_normal.xy + vec2(1e-6));
 		// Soft north-west directional light plus gentle ground-level ambient darkening.
 		float sun = 0.78 + 0.22 * abs(dot(wallN, normalize(vec2(-0.55, -0.83))));
 		float groundAO = mix(0.88, 1.0, smoothstep(0.0, 24.0, altM));
-		v_color = a_color * sun * groundAO;
+		v_color = rgb * sun * groundAO;
 	}
 
 	// Uniform per-assembly dither opacity ensures deterministic IGN keeps the frontmost exterior shell
@@ -72,7 +76,7 @@ void main() {
 		? 1.0
 		: 0.0;
 	v_occluder_alpha = mix(1.0, u_occluder_alpha, matchesOccluder);
-	v_world_m = vec3(a_pos.xy * u_unit_meters, altM);
+	v_world_m = vec3(tileXY * u_unit_meters, altM);
 }
 `
 

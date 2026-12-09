@@ -6,28 +6,52 @@ import { describe, expect, test } from "vitest"
 
 import { hexRGB } from "#scene/meshes"
 import {
-	appendExtrudedPolygon,
-	BUILDING_VERTEX_FLOATS,
-	resolveBuildingColors,
-} from "#scene/vector-buildings/triangulate"
+	BUILDING_ALT_SCALE,
+	BUILDING_VERTEX_BYTES,
+	BUILDING_XY_SCALE,
+	createPackedBuildingMesh,
+	finalizePackedBuildingMesh,
+	type PackedBuildingMesh,
+} from "#scene/vector-buildings/packed-mesh"
+import { appendExtrudedPolygon, resolveBuildingColors } from "#scene/vector-buildings/triangulate"
 
-function roofTriangleAreaSum(vertices: readonly number[], indices: readonly number[]): number {
+const SHORTS_PER_VERTEX = BUILDING_VERTEX_BYTES / Int16Array.BYTES_PER_ELEMENT
+
+function vertexX(mesh: PackedBuildingMesh, index: number): number {
+	return mesh.vertexUint16[index * SHORTS_PER_VERTEX]! / BUILDING_XY_SCALE
+}
+
+function vertexY(mesh: PackedBuildingMesh, index: number): number {
+	return mesh.vertexUint16[index * SHORTS_PER_VERTEX + 1]! / BUILDING_XY_SCALE
+}
+
+function vertexAlt(mesh: PackedBuildingMesh, index: number): number {
+	return mesh.vertexUint16[index * SHORTS_PER_VERTEX + 2]! / BUILDING_ALT_SCALE
+}
+
+function vertexNormalZ(mesh: PackedBuildingMesh, index: number): number {
+	return mesh.vertexInt8[index * BUILDING_VERTEX_BYTES + 10]! / 127
+}
+
+function roofTriangleAreaSum(mesh: PackedBuildingMesh): number {
 	let area = 0
 
-	for (let i = 0; i < indices.length; i += 3) {
-		const a = indices[i]! * BUILDING_VERTEX_FLOATS
-		const b = indices[i + 1]! * BUILDING_VERTEX_FLOATS
-		const c = indices[i + 2]! * BUILDING_VERTEX_FLOATS
+	for (let i = 0; i < mesh.indexCount; i += 3) {
+		const a = mesh.indices[i]!
+		const b = mesh.indices[i + 1]!
+		const c = mesh.indices[i + 2]!
 
 		// Count upward-facing roof triangles only (normal.z > 0.5).
-		if (vertices[a + 5]! <= 0.5) continue
+		if (vertexNormalZ(mesh, a) <= 0.5) continue
 
-		area +=
-			0.5 *
-			Math.abs(
-				(vertices[b]! - vertices[a]!) * (vertices[c + 1]! - vertices[a + 1]!) -
-					(vertices[c]! - vertices[a]!) * (vertices[b + 1]! - vertices[a + 1]!)
-			)
+		const ax = vertexX(mesh, a)
+		const ay = vertexY(mesh, a)
+		const bx = vertexX(mesh, b)
+		const by = vertexY(mesh, b)
+		const cx = vertexX(mesh, c)
+		const cy = vertexY(mesh, c)
+
+		area += 0.5 * Math.abs((bx - ax) * (cy - ay) - (cx - ax) * (by - ay))
 	}
 
 	return area
@@ -36,8 +60,8 @@ function roofTriangleAreaSum(vertices: readonly number[], indices: readonly numb
 const WHITE: readonly [number, number, number] = [1, 1, 1]
 
 describe("appendExtrudedPolygon", () => {
-	test("extrudes a convex rectangle with wall quads and two roof triangles", () => {
-		const mesh = { vertices: [] as number[], indices: [] as number[] }
+	test("extrudes a convex rectangle with wall quads, two roof triangles, and 16-byte packed vertices", () => {
+		const mesh = createPackedBuildingMesh()
 
 		const outer = [
 			[-74.01, 40.71],
@@ -47,25 +71,33 @@ describe("appendExtrudedPolygon", () => {
 			[-74.01, 40.71],
 		]
 
+		// Tile (4823, 6160) at z14 (`scale = 16384`) covers Lower Manhattan around (-74.01, 40.71).
 		appendExtrudedPolygon(mesh, {
 			rings: [outer],
-			tx: 0,
-			ty: 0,
-			scale: 1,
+			tx: 4823,
+			ty: 6160,
+			scale: 16_384,
 			baseM: 0,
 			topM: 30,
 			wallRGB: WHITE,
 			roofRGB: WHITE,
+			groupID: 42,
 		})
 
 		// 4 wall quads (8 tris) + 2 roof tris = 10 tris = 30 indices.
-		expect(mesh.indices).toHaveLength(30)
-		expect(roofTriangleAreaSum(mesh.vertices, mesh.indices)).toBeGreaterThan(0)
+		expect(mesh.indexCount).toBe(30)
+		expect(roofTriangleAreaSum(mesh)).toBeGreaterThan(0)
+
+		const finalized = finalizePackedBuildingMesh(mesh)
+		expect(finalized.vertices.byteLength).toBe(mesh.vertexCount * BUILDING_VERTEX_BYTES)
+		expect(finalized.usesUint16Indices).toBe(true)
+		expect(finalized.indices).toBeInstanceOf(Uint16Array)
+		expect(vertexAlt(mesh, mesh.vertexCount - 1)).toBeCloseTo(30, 1)
 	})
 
 	test("extrudes a concave L-shaped footprint and courtyard hole with exact net roof area ratio", () => {
-		const squareMesh = { vertices: [] as number[], indices: [] as number[] }
-		const courtyardMesh = { vertices: [] as number[], indices: [] as number[] }
+		const squareMesh = createPackedBuildingMesh()
+		const courtyardMesh = createPackedBuildingMesh()
 
 		const outer = [
 			[0, 0],
@@ -81,11 +113,12 @@ describe("appendExtrudedPolygon", () => {
 			[0.003, 0.007],
 		]
 
+		// Tile (1024, 1023) at z11 (`scale = 2048`) holds `(0.005, 0.005)` inside tile bounds.
 		appendExtrudedPolygon(squareMesh, {
 			rings: [outer],
-			tx: 0,
-			ty: 0,
-			scale: 1,
+			tx: 1024,
+			ty: 1023,
+			scale: 2048,
 			baseM: 0,
 			topM: 20,
 			wallRGB: WHITE,
@@ -94,24 +127,24 @@ describe("appendExtrudedPolygon", () => {
 
 		appendExtrudedPolygon(courtyardMesh, {
 			rings: [outer, hole],
-			tx: 0,
-			ty: 0,
-			scale: 1,
+			tx: 1024,
+			ty: 1023,
+			scale: 2048,
 			baseM: 0,
 			topM: 20,
 			wallRGB: WHITE,
 			roofRGB: WHITE,
 		})
 
-		const fullArea = roofTriangleAreaSum(squareMesh.vertices, squareMesh.indices)
-		const netArea = roofTriangleAreaSum(courtyardMesh.vertices, courtyardMesh.indices)
+		const fullArea = roofTriangleAreaSum(squareMesh)
+		const netArea = roofTriangleAreaSum(courtyardMesh)
 
 		// A centered 40% x 40% courtyard leaves 84% of the outer roof area.
-		expect(netArea / fullArea).toBeCloseTo(0.84, 3)
+		expect(netArea / fullArea).toBeCloseTo(0.84, 2)
 	})
 
 	test("clips tile-crossing polygons to tile bounds without emitting clipped boundary walls and keeps screen-space CCW roof winding", () => {
-		const mesh = { vertices: [] as number[], indices: [] as number[] }
+		const mesh = createPackedBuildingMesh()
 
 		// Tile (0, 0) at scale = 2 spans lon [-180, 0], lat [0, 85.05]; this polygon straddles lon = 0 (x = 8192).
 		const straddling = [
@@ -134,24 +167,24 @@ describe("appendExtrudedPolygon", () => {
 		})
 
 		// 3 true exterior walls (6 tris, east clipped boundary wall omitted) + 2 roof tris = 8 tris = 24 indices.
-		expect(mesh.indices).toHaveLength(24)
+		expect(mesh.indexCount).toBe(24)
 
-		for (let i = 0; i < mesh.vertices.length; i += BUILDING_VERTEX_FLOATS) {
-			expect(mesh.vertices[i]!).toBeGreaterThanOrEqual(-0.001)
-			expect(mesh.vertices[i]!).toBeLessThanOrEqual(8192.001)
+		for (let i = 0; i < mesh.vertexCount; i++) {
+			expect(vertexX(mesh, i)).toBeGreaterThanOrEqual(-0.001)
+			expect(vertexX(mesh, i)).toBeLessThanOrEqual(8192.001)
 		}
 
 		// Every roof triangle is screen-space CCW (`cross2_tileXY < 0` because tile +y points south).
-		for (let i = 0; i < mesh.indices.length; i += 3) {
-			const a = mesh.indices[i]! * BUILDING_VERTEX_FLOATS
-			const b = mesh.indices[i + 1]! * BUILDING_VERTEX_FLOATS
-			const c = mesh.indices[i + 2]! * BUILDING_VERTEX_FLOATS
+		for (let i = 0; i < mesh.indexCount; i += 3) {
+			const a = mesh.indices[i]!
+			const b = mesh.indices[i + 1]!
+			const c = mesh.indices[i + 2]!
 
-			if (mesh.vertices[a + 5]! <= 0.5) continue
+			if (vertexNormalZ(mesh, a) <= 0.5) continue
 
 			const crossTile =
-				(mesh.vertices[b]! - mesh.vertices[a]!) * (mesh.vertices[c + 1]! - mesh.vertices[a + 1]!) -
-				(mesh.vertices[b + 1]! - mesh.vertices[a + 1]!) * (mesh.vertices[c]! - mesh.vertices[a]!)
+				(vertexX(mesh, b) - vertexX(mesh, a)) * (vertexY(mesh, c) - vertexY(mesh, a)) -
+				(vertexY(mesh, b) - vertexY(mesh, a)) * (vertexX(mesh, c) - vertexX(mesh, a))
 
 			expect(crossTile).toBeLessThan(0)
 		}

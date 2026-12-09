@@ -18,14 +18,15 @@ import {
 	groundUnsupportedBuildingParts,
 	resolveTileBuildingColorsAndGroups,
 } from "./occlusion.ts"
+import { createPackedBuildingMesh, type PackedBuildingMesh } from "./packed-mesh.ts"
 import { appendExtrudedPolygon, BUILDING_TILE_EXTENT, resolveBuildingColors } from "./triangulate.ts"
 
 const DEFAULT_BUILDING_HEIGHT = 10
 const MIN_EXTRUDED_HEIGHT_METERS = 0.05
 const MIN_RING_VERTICES = 3
-const ROOF_HEIGHT_JITTER_STEP_METERS = 0.001
-const ROOF_HEIGHT_JITTER_BUCKETS = 17
-const ROOF_HEIGHT_JITTER_CENTER = 8
+const ROOF_HEIGHT_JITTER_STEP_METERS = 0.016
+const ROOF_HEIGHT_JITTER_BUCKETS = 9
+const ROOF_HEIGHT_JITTER_CENTER = 4
 const TILE_EDGE_TOUCH_FRACTION = 0.002
 const LANDMARKS = landmarkList as Landmark[]
 
@@ -47,11 +48,10 @@ interface PendingTileBuilding {
 }
 
 /**
- * Assembled CPU-side vertex/index buffers and occlusion prisms ready for WebGL2 upload.
+ * Assembled CPU-side packed vertex/index buffers and occlusion prisms ready for WebGL2 upload.
  */
 export interface StagedTileMesh {
-	readonly vertices: number[]
-	readonly indices: number[]
+	readonly mesh: PackedBuildingMesh
 	readonly prisms: BuildingOcclusionPrism[]
 	buildingCount: number
 }
@@ -60,7 +60,7 @@ export interface StagedTileMesh {
  * Minimum footprint span in meters kept during mid-zoom simplification (`z <= 14`)
  * so sub-pixel sheds and kiosks do not inflate distant tile vertex buffers.
  */
-const MID_ZOOM_MIN_FOOTPRINT_METERS = 3.5
+const MID_ZOOM_MIN_FOOTPRINT_METERS = 4.5
 
 /**
  * Maximum tile zoom receiving coarse low-zoom polygon simplification.
@@ -75,7 +75,7 @@ const MID_ZOOM_SIMPLIFY_ZOOM = 14
 /**
  * Douglas-Peucker simplification tolerance in meters for z14 footprints.
  */
-const Z14_SIMPLIFY_METERS = 1.4
+const Z14_SIMPLIFY_METERS = 1.8
 
 /**
  * Douglas-Peucker simplification tolerance in meters for z11–z13 footprints.
@@ -489,8 +489,7 @@ export function prepareBuildingTileExtrusion(
 		midZoomSimplified,
 		simplifyUnits,
 		staged: {
-			vertices: [],
-			indices: [],
+			mesh: createPackedBuildingMesh(Math.max(256, pending.length * 24), Math.max(512, pending.length * 36)),
 			prisms: [],
 			buildingCount: 0,
 		},
@@ -521,7 +520,7 @@ export function stepBuildingTileExtrusion(job: BuildingTileExtrusionJob, deadlin
 				staged.prisms.push({ ...item.prism, baseM: item.baseM, groupID })
 			}
 
-			appendExtrudedPolygon(staged, {
+			appendExtrudedPolygon(staged.mesh, {
 				rings: item.rings,
 				tx: item.tx,
 				ty: item.ty,
