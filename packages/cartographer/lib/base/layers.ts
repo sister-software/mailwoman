@@ -441,6 +441,30 @@ const MICRO_STREET_FURNITURE_KINDS = [
 	"vending_machine",
 ]
 
+/**
+ * Major geographic, park, transit, and cultural POI kinds that stay visible for orientation
+ * in pitched 3D building views while street-level shops and restaurants wait for closer zoom.
+ */
+const LANDMARK_POI_KINDS = [
+	"aerodrome",
+	"station",
+	"ferry_terminal",
+	"park",
+	"garden",
+	"beach",
+	"forest",
+	"marina",
+	"peak",
+	"zoo",
+	"stadium",
+	"university",
+	"museum",
+	"theatre",
+	"attraction",
+	"townhall",
+	"library",
+]
+
 const STREET_FURNITURE_MIN_ZOOM = 19.5
 
 function toGuideMapLabels(layer: LayerSpecification): LayerSpecification[] {
@@ -455,18 +479,13 @@ function toGuideMapLabels(layer: LayerSpecification): LayerSpecification[] {
 		]
 
 		const isMicroFurniture: ExpressionSpecification = ["in", ["get", "kind"], ["literal", MICRO_STREET_FURNITURE_KINDS]]
+		const isLandmark: ExpressionSpecification = ["in", ["get", "kind"], ["literal", LANDMARK_POI_KINDS]]
 
 		const baseFilter = layer.filter ? [legacyFilterToExpression(layer.filter)] : []
 
+		// Order street furniture, commercial venues, then landmarks so MapLibre's reverse-order
+		// symbol placement gives parks and transit stations collision priority over shops.
 		return [
-			{
-				...layer,
-				filter: ["all", ...baseFilter, ["!", isMicroFurniture]],
-				layout: {
-					...layer.layout,
-					"icon-image": iconImage,
-				},
-			},
 			{
 				...layer,
 				id: "pois_street_furniture",
@@ -476,6 +495,27 @@ function toGuideMapLabels(layer: LayerSpecification): LayerSpecification[] {
 					...layer.layout,
 					"icon-image": iconImage,
 					"icon-size": 0.78,
+				},
+			},
+			{
+				...layer,
+				filter: ["all", ...baseFilter, ["!", isMicroFurniture], ["!", isLandmark]],
+				layout: {
+					...layer.layout,
+					"icon-image": iconImage,
+					"icon-padding": 10,
+					"text-padding": 6,
+				},
+			},
+			{
+				...layer,
+				id: "pois_landmarks",
+				filter: ["all", ...baseFilter, ["!", isMicroFurniture], isLandmark],
+				layout: {
+					...layer.layout,
+					"icon-image": iconImage,
+					"icon-padding": 6,
+					"text-padding": 4,
 				},
 			},
 		]
