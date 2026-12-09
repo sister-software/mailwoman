@@ -1,0 +1,2 @@
+Filesystem      Size  Used Avail Use% Mounted on
+/dev/nvme1n1    984G  437G  497G  47% /data/pelias

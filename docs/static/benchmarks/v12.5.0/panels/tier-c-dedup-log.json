@@ -1,0 +1,122 @@
+[
+	{
+		"id": "be-cs-antwerpen",
+		"file": "be/regression.jsonl",
+		"query": "Antwerpen",
+		"reason": "duplicate_of_be-bare-capital-antwerpen"
+	},
+	{
+		"id": "fr-cs-brest-bare",
+		"file": "fr/regression.jsonl",
+		"query": "Brest",
+		"reason": "duplicate_of_by-cs-brest"
+	},
+	{
+		"id": "de-f3-kreuzberg-berlin-lower",
+		"file": "de/family-district-city.jsonl",
+		"query": "kreuzberg, berlin",
+		"reason": "duplicate_of_de-f3-kreuzberg-berlin"
+	},
+	{
+		"id": "do-cs-santiago",
+		"file": "do/regression.jsonl",
+		"query": "Santiago",
+		"reason": "duplicate_of_cl-cs-santiago"
+	},
+	{
+		"id": "venue-toponym-comer-bare",
+		"file": "fr/regression.jsonl",
+		"query": "COMER parís.méxico",
+		"reason": "duplicate_of_fr-fork-entity-comer"
+	},
+	{
+		"id": "global-paris-bare",
+		"file": "fr/regression.jsonl",
+		"query": "Paris",
+		"reason": "duplicate_of_fr-fuzzy-scope-paris-exact-under-us-locale"
+	},
+	{
+		"id": "fr-lyonnais-3-bare-no-context",
+		"file": "fr/regression.jsonl",
+		"query": "3 Rue des Lyonnais",
+		"reason": "duplicate_of_fr-lyonnais-3-bare-country-bias"
+	},
+	{
+		"id": "gb-f3-camden-london-lower",
+		"file": "gb/family-district-city.jsonl",
+		"query": "camden, london",
+		"reason": "duplicate_of_gb-f3-camden-london"
+	},
+	{
+		"id": "gb-f7-king-s-cross-london-lower",
+		"file": "gb/family-possessive-qualifier.jsonl",
+		"query": "king's cross, london",
+		"reason": "duplicate_of_gb-f7-king-s-cross-london"
+	},
+	{
+		"id": "gb-f7-st-mary-s-oxford-lower",
+		"file": "gb/family-possessive-qualifier.jsonl",
+		"query": "st mary's, oxford",
+		"reason": "duplicate_of_gb-f7-st-mary-s-oxford"
+	},
+	{
+		"id": "gb-venue-trailing-near-clarach-bay",
+		"file": "gb/regression.jsonl",
+		"query": "Clarach Bay Holiday Village Near, Aberystwyth SY23 3DT",
+		"reason": "duplicate_of_gb-postcode-tier-sy23-3dt-clarach-bay"
+	},
+	{
+		"id": "my-cs-george-town",
+		"file": "generalization/country-sweep-2026-08-05-passes.jsonl",
+		"query": "George Town",
+		"reason": "duplicate_of_ky-cs-george-town"
+	},
+	{
+		"id": "nz-bare-capital-wellington",
+		"file": "nz/bare-capital.jsonl",
+		"query": "Wellington",
+		"reason": "duplicate_of_nz-cs-wellington"
+	},
+	{
+		"id": "bare-country-jp-lower",
+		"file": "jp/bare-country.jsonl",
+		"query": "japan",
+		"reason": "duplicate_of_bare-country-jp"
+	},
+	{
+		"id": "nz-f5-auckland-1010-lower",
+		"file": "nz/family-locality-postcode.jsonl",
+		"query": "auckland 1010",
+		"reason": "duplicate_of_nz-f5-auckland-1010"
+	},
+	{
+		"id": "nz-fuzzy-scope-stanmore-bay-hard-scope",
+		"file": "nz/fuzzy-scope.jsonl",
+		"query": "Stanmore Bay",
+		"reason": "duplicate_of_nz-fuzzy-scope-stanmore-bay-locale"
+	},
+	{
+		"id": "ru-cs-moscow",
+		"file": "ru/regression.jsonl",
+		"query": "Moscow",
+		"reason": "duplicate_of_ru-fuzzy-scope-moscow-exact-under-us-locale"
+	},
+	{
+		"id": "sv-cs-santa-ana",
+		"file": "sv/regression.jsonl",
+		"query": "Santa Ana",
+		"reason": "overlap_with_pelias_acceptance"
+	},
+	{
+		"id": "us-f3-brooklyn-new-york-lower",
+		"file": "us/family-district-city.jsonl",
+		"query": "brooklyn, new york",
+		"reason": "duplicate_of_us-f3-brooklyn-new-york"
+	},
+	{
+		"id": "ve-f5-caracas-1010-venezuela-lower",
+		"file": "ve/family-locality-postcode.jsonl",
+		"query": "caracas 1010, venezuela",
+		"reason": "duplicate_of_ve-f5-caracas-1010-venezuela"
+	}
+]
