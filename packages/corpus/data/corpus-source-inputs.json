@@ -3117,6 +3117,10 @@
 					"license": "unchecked-corpus-input-gb-openstreetmap-foundation",
 					"reads": "the osm adapter's BD rows"
 				}
+			],
+			"authored": [
+				"English premise designators in packages/corpus/lib/south-asia/recipes/register.ts",
+				"country display names via withTrailingCountry in packages/corpus/lib/adapters/osm/adapter.ts"
 			]
 		},
 		"rendered-ch": {
@@ -3405,7 +3409,10 @@
 					"reads": "the osm adapter's PK rows"
 				}
 			],
-			"authored": ["the Islamabad sector grid in packages/corpus/lib/south-asia/recipes/register.ts"]
+			"authored": [
+				"the Islamabad sector grid and English premise designators in packages/corpus/lib/south-asia/recipes/register.ts",
+				"country display names via withTrailingCountry in packages/corpus/lib/adapters/osm/adapter.ts"
+			]
 		},
 		"rendered-prominent-places": {
 			"aliases": ["synth-prominent-places"],
