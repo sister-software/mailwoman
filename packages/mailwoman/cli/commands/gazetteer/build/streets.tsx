@@ -27,6 +27,7 @@ export const spec = {
 			description: "Directory of Open Roads GML. Default <cache-root>/sources/gb-os-open/open-roads/data",
 		},
 		boundaries: { type: "string", description: "Boundary file. Default <data-root>/db/wof/wof-polygons.db" },
+		release: { type: "string", description: "OS Open Roads release tag recorded in layer_manifest. Default 2026-04" },
 	},
 } as const satisfies CommandSpec
 
@@ -36,15 +37,27 @@ const GazetteerBuildStreets: CommandComponent<typeof spec> = ({ options }) => {
 	const state = useCommandTask(async () => {
 		const {
 			streets: { buildStreetTable },
-			gbOsOpenRoads: { readOpenRoadsEdges },
+			gbOsOpenRoads: { openRoadsStreetLayerManifest, readOpenRoadsEdges },
 			paths: { wofDatabasePath },
+			corePaths: { repoRootPath },
+			stampManifest: { buildSHA },
 		} = await allKeyed({
 			streets: import("@mailwoman/gazetteer/tools/pipeline/streets"),
 			gbOsOpenRoads: import("@mailwoman/gazetteer/tools/pipeline/streets/gb-os-open-roads"),
 			paths: import("@mailwoman/resolver-wof-sqlite/paths"),
+			corePaths: import("@mailwoman/core/paths"),
+			stampManifest: import("@mailwoman/gazetteer/tools/pipeline/manifest/stamp-manifest"),
 		})
 
 		const out = options.out ?? wofDatabasePath("streets-gb-os-open-roads.db")
+		const release = options.release ?? "2026-04"
+
+		const manifest = openRoadsStreetLayerManifest({
+			release,
+			buildCmd: "mailwoman gazetteer build streets",
+			buildSHA: buildSHA(repoRootPath()),
+			createdAt: new Date().toISOString(),
+		})
 
 		const counts = await buildStreetTable({
 			edges: readOpenRoadsEdges(options.input ?? currentSourcePath("gb-os-open", "open-roads", "data")),
@@ -53,6 +66,7 @@ const GazetteerBuildStreets: CommandComponent<typeof spec> = ({ options }) => {
 			// A country taken from each road source's manifest would replace the literal.
 			countries: ["GB"],
 			boundariesPath: options.boundaries ?? wofDatabasePath("wof-polygons.db"),
+			manifest,
 			out,
 			onProgress: progress.stage("streets"),
 		})

@@ -79,21 +79,35 @@ export interface UnavailableLayer {
 }
 
 /**
- * The databases for a country from the first source that holds address points or street centroids for it.
+ * Merges the first available lookup for each tier (`addressPoints`, `interpolation`, `streetCentroids`)
+ * across `sources` in priority order for one country.
  *
- * A country that no source covers reads the last source's answer, or an empty bundle
- * when there are no sources.
+ * Returns `{}` when no source covers the country or when `sources` is empty.
  */
 export function firstCoveringSource(sources: readonly NationalDatabaseSource[]): (country: string) => RegionDatabases {
 	return (country) => {
-		let answer: RegionDatabases = {}
+		const merged: RegionDatabases = {}
 
 		for (const source of sources) {
-			answer = source.for(country)
+			const candidate = source.for(country)
 
-			if (answer.addressPoints || answer.streetCentroids) return answer
+			if (!merged.addressPoints && candidate.addressPoints) {
+				merged.addressPoints = candidate.addressPoints
+			}
+
+			if (!merged.interpolation && candidate.interpolation) {
+				merged.interpolation = candidate.interpolation
+			}
+
+			if (!merged.streetCentroids && candidate.streetCentroids) {
+				merged.streetCentroids = candidate.streetCentroids
+			}
+
+			if (merged.addressPoints && merged.interpolation && merged.streetCentroids) {
+				return merged
+			}
 		}
 
-		return answer
+		return merged
 	}
 }

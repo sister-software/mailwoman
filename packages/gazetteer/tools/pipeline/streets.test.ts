@@ -2,9 +2,11 @@
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
 import { temporaryDirectory } from "@mailwoman/core/fs/temporary"
+import { LayerTier, readLayerManifest, type layerschemadatabase } from "@mailwoman/core/layers"
 import { stringifyJSON } from "@mailwoman/core/values/json"
 import type { CandidateDatabase } from "@mailwoman/resolver-wof-sqlite/candidate/schema"
 import type { StreetTableDatabase } from "@mailwoman/resolver-wof-sqlite/labels/street/table"
+import { StreetTableCentroidLookup } from "@mailwoman/resolver-wof-sqlite/labels/street/table/centroid"
 import type { PolygonDatabase } from "@mailwoman/resolver-wof-sqlite/schema/polygon"
 import { RangeStreetTable } from "@mailwoman/resolver-wof-wasm/httpvfs/street/table"
 import { readStreetFromTable } from "@mailwoman/resolver-wof-wasm/remote/street"
@@ -13,6 +15,7 @@ import { DatabaseClient } from "@mailwoman/sqlite/client"
 import { describe, expect, it } from "vitest"
 
 import { buildStreetTable, type StreetNetworkEdge } from "#tools/pipeline/streets"
+import { openRoadsStreetLayerManifest } from "#tools/pipeline/streets/gb-os-open-roads"
 
 const edge = (
 	name: string,
@@ -191,6 +194,59 @@ describe("buildStreetTable", () => {
 		expect(
 			await lookup.findCrossings({ first: "Friedrichstraße", second: "Unter den Linden", places: [101_748_779] })
 		).toHaveLength(1)
+	})
+
+	it("stamps OGL-UK-3.0 layer_manifest and res-6 layer_coverage when given openRoadsStreetLayerManifest", async () => {
+		await using directory = await temporaryDirectory("streets-os-manifest-")
+		const out = directory.path("streets-gb-os-open-roads.db")
+
+		const manifest = openRoadsStreetLayerManifest({
+			release: "2026-04",
+			buildCmd: "mailwoman gazetteer build streets",
+			buildSHA: "0123456",
+			createdAt: "2026-12-09T00:00:00.000Z",
+		})
+
+		const counts = await buildStreetTable({
+			edges: stream([
+				{ ...edge("Downing Street", "a", "b", 51.5034, -0.1276), wofIDs: [101_750_367] },
+				{ ...edge("Whitehall", "b", "c", 51.5036, -0.1272), wofIDs: [101_750_367] },
+			]),
+			countries: ["GB"],
+			useEdgeWOFIDs: true,
+			manifest,
+			out,
+		})
+
+		expect(counts.coverageCells).toBeGreaterThan(0)
+
+		{
+			using db = new DatabaseClient<StreetTableDatabase & layerschemadatabase>(out, { readOnly: true })
+			const stored = await readLayerManifest(db)
+
+			expect(stored).toMatchObject({
+				name: "streets-gb-os-open-roads",
+				version: "2026-04",
+				tier: LayerTier.Shipped,
+				license: "OGL-UK-3.0",
+				source: "os-open-roads:gb",
+				sourceVintage: "2026-04",
+			})
+
+			const coverageRows = db.prepare("SELECT COUNT(*) AS n FROM layer_coverage").get() as { n: number }
+
+			expect(coverageRows.n).toBe(counts.coverageCells)
+		}
+
+		using centroidLookup = new StreetTableCentroidLookup(out)
+
+		expect(centroidLookup.source).toBe("os-open-roads:gb")
+		expect(centroidLookup.release).toBe("2026-04")
+
+		expect(centroidLookup.find({ street: "Downing Street", places: [101_750_367] })).toMatchObject({
+			source: "os-open-roads:gb",
+			release: "2026-04",
+		})
 	})
 })
 
