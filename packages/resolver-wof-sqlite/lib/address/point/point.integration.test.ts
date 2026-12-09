@@ -27,6 +27,7 @@ import {
 const US = streetLocaleForCountry("US")
 const FR = streetLocaleForCountry("FR")
 const TW = streetLocaleForCountry("TW")
+const JP = streetLocaleForCountry("JP")
 
 const fixtures = new AsyncDisposableStack()
 
@@ -1064,5 +1065,111 @@ describe("AddressPointSqliteLookup.hasStreetNear", () => {
 
 		expect(ruralHit?.lat).toBeCloseTo(ruralOutside.lat, 6)
 		expect(ruralHit?.lon).toBeCloseTo(ruralOutside.lon, 6)
+	})
+
+	it("composes prefecture and municipality for Japanese block addresses and probes Kanji chōme and centroids", async () => {
+		const path = fixtures.use(await temporaryDirectory("ap-jp-block-")).path("address-points-jp.db")
+
+		{
+			using db = new DatabaseClient<AddressPointDatabase>(path)
+
+			await createAddressPointTable(db)
+
+			const insert = db.prepare(
+				"INSERT INTO address_point (street_norm, street_key, number, unit, postcode, locality_norm, street_raw, lat, lon, source, release, admin_code, certified) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)"
+			)
+
+			const rows: Array<[scope: string, street: string, number: string, lat: number, lon: number]> = [
+				["愛知県江南市", "東野町河原", "55-7", 35.337069, 136.850966],
+				["新潟県新潟市秋葉区", "金津", "1733-8", 37.768123, 139.123456],
+				["愛知県半田市", "鴉根町二丁目", "12-7", 34.8921, 136.9352],
+				["茨城県つくばみらい市", "小絹", "1363-9", 36.0123, 140.0234],
+				["茨城県つくばみらい市", "西楢戸", "10-9", 35.991, 140.011],
+				["茨城県つくばみらい市", "西楢戸", "20-9", 35.993, 140.013],
+			]
+
+			for (const [scope, street, number, lat, lon] of rows) {
+				const streetNorm = normalizeStreetForKeyLocale(street, JP)
+
+				insert.run(
+					streetNorm,
+					streetNorm,
+					normalizeHouseNumberForKey(number, JP),
+					null,
+					"",
+					normalizeLocalityForKeyLocale(scope, JP),
+					street,
+					lat,
+					lon,
+					"overture:OpenAddresses/Japanese Ministry of Land, Infrastructure and Transport",
+					"2026-06-17.0",
+					null,
+					null
+				)
+			}
+		}
+
+		using jpLookup = new AddressPointSqliteLookup(path, { streetLocale: JP, localityLevel: "finest" })
+
+		const konan = jpLookup.find({
+			street: "東野町河原",
+			number: "55-7",
+			region: "愛知県",
+			subregion: "江南市",
+			bbox: null,
+		})
+
+		expect(konan?.lat).toBeCloseTo(35.337069, 6)
+		expect(konan?.lon).toBeCloseTo(136.850966, 6)
+		expect(konan?.streetMatch).toBe("written")
+
+		const wardHit = jpLookup.find({
+			street: "金津",
+			number: "1733-8",
+			region: "新潟県",
+			subregion: "新潟市秋葉区",
+			bbox: null,
+		})
+
+		expect(wardHit?.lat).toBeCloseTo(37.768123, 6)
+
+		const chomeHit = jpLookup.find({
+			street: "鴉根町2丁目",
+			number: "12-7",
+			region: "愛知県",
+			subregion: "半田市",
+			bbox: null,
+		})
+
+		expect(chomeHit?.lat).toBeCloseTo(34.8921, 5)
+		expect(chomeHit?.streetMatch).toBe("respelled")
+
+		const voicedKanaHit = jpLookup.find({
+			street: "小絹",
+			number: "1363-9",
+			region: "茨城県",
+			subregion: "つくばみらい市",
+			bbox: null,
+		})
+
+		expect(voicedKanaHit?.lat).toBeCloseTo(36.0123, 5)
+
+		const centroid = jpLookup.findStreetCentroid({
+			street: "西楢戸",
+			region: "茨城県",
+			subregion: "つくばみらい市",
+		})
+
+		expect(centroid?.lat).toBeCloseTo(35.992, 5)
+		expect(centroid?.lon).toBeCloseTo(140.012, 5)
+
+		const centroidWithPostcode = jpLookup.findStreetCentroid({
+			street: "西楢戸",
+			postcode: "300-2436",
+			region: "茨城県",
+			subregion: "つくばみらい市",
+		})
+
+		expect(centroidWithPostcode?.lat).toBeCloseTo(35.992, 5)
 	})
 })

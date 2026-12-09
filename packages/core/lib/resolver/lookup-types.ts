@@ -214,6 +214,8 @@ export interface AddressPointLookup {
 		street: string
 		postcode?: string
 		locality?: string
+		region?: string | null
+		subregion?: string | null
 		placeIDs?: readonly number[]
 	}): StreetCentroidHit | null | Promise<StreetCentroidHit | null>
 

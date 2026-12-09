@@ -73,4 +73,158 @@ describe("rooftopResolveStage whole-country regionDatabases fallback", () => {
 		// Pass 2 resolved DE and picked the whole-country layer.
 		expect(seenLookups).toEqual([undefined, countryLookup])
 	})
+
+	it("attaches national address points on pass 2 for a Japanese block-addressed tree without a street node", async () => {
+		const seenLookups: Array<AddressPointLookup | undefined> = []
+
+		const nlLookup: AddressPointLookup = { find: () => null }
+
+		const jpLookup: AddressPointLookup = {
+			find: () => ({
+				lat: 35.337069,
+				lon: 136.850966,
+				source: "overture:OpenAddresses/Japanese Ministry of Land, Infrastructure and Transport",
+				release: "2026-06-17.0",
+				localityNorm: "愛知県江南市",
+				postcode: null,
+			}),
+		}
+
+		const jpTree: AddressTree = {
+			raw: "愛知県江南市東野町河原55-7",
+			roots: [
+				{
+					tag: "prefecture",
+					value: "愛知県",
+					start: 0,
+					end: 3,
+					confidence: 1,
+					children: [
+						{
+							tag: "municipality",
+							value: "江南市",
+							start: 3,
+							end: 6,
+							confidence: 1,
+							children: [
+								{
+									tag: "district",
+									value: "東野町河原",
+									start: 6,
+									end: 11,
+									confidence: 1,
+									children: [{ tag: "house_number", value: "55-7", start: 11, end: 15, confidence: 1, children: [] }],
+								},
+							],
+						},
+					],
+				},
+			],
+		}
+
+		const resolver: Resolver = {
+			artifactCoverage: null,
+			resolveTree: async (tree, opts) => {
+				seenLookups.push(opts?.addressPoints)
+
+				return {
+					...tree,
+					roots: tree.roots.map((node) => ({
+						...node,
+						lat: 35.18,
+						lon: 136.9,
+						metadata: { resolver_country: "JP" },
+					})),
+				}
+			},
+		}
+
+		const opts: ResolveOpts = {}
+
+		const stage = rooftopResolveStage({
+			resolver,
+			opts,
+			preResolveCountry: "nl",
+			regionSubdivision: null,
+			regionAddressPoints: null,
+			nationalDatabases: (country) => {
+				if (country === "nl") return { addressPoints: nlLookup }
+
+				if (country === "jp") return { addressPoints: jpLookup }
+
+				return {}
+			},
+			streetHints: [],
+		})
+
+		await runStage(stage, jpTree, {
+			timing: {},
+			faults: [],
+			trace: null,
+			detail: false,
+			signal: new AbortController().signal,
+		})
+
+		expect(seenLookups).toEqual([nlLookup, jpLookup])
+	})
+
+	it("attaches national address points on pass 2 for an unnumbered Japanese district centroid lookup", async () => {
+		const seenLookups: Array<AddressPointLookup | undefined> = []
+
+		const jpLookup: AddressPointLookup = {
+			find: () => null,
+			findStreetCentroid: () => ({
+				lat: 34.3877,
+				lon: 133.3045,
+				uncertaintyM: 250,
+				source: "overture:jp",
+				release: "2026-06-17.0",
+			}),
+		}
+
+		const unnumberedTree: AddressTree = {
+			raw: "広島県福山市沼隈町大字常石",
+			roots: [
+				{ tag: "prefecture", value: "広島県", start: 0, end: 3, confidence: 1, children: [] },
+				{ tag: "municipality", value: "福山市", start: 3, end: 6, confidence: 1, children: [] },
+				{ tag: "district", value: "沼隈町大字常石", start: 6, end: 13, confidence: 1, children: [] },
+			],
+		}
+
+		const resolver: Resolver = {
+			artifactCoverage: null,
+			resolveTree: async (tree, opts) => {
+				seenLookups.push(opts?.addressPoints)
+
+				return {
+					...tree,
+					roots: tree.roots.map((node) =>
+						node.tag === "prefecture"
+							? { ...node, lat: 34.39, lon: 132.45, metadata: { resolver_country: "JP" } }
+							: node
+					),
+				}
+			},
+		}
+
+		const stage = rooftopResolveStage({
+			resolver,
+			opts: {},
+			preResolveCountry: "cn",
+			regionSubdivision: null,
+			regionAddressPoints: null,
+			nationalDatabases: (country) => (country === "jp" ? { addressPoints: jpLookup } : {}),
+			streetHints: [],
+		})
+
+		await runStage(stage, unnumberedTree, {
+			timing: {},
+			faults: [],
+			trace: null,
+			detail: false,
+			signal: new AbortController().signal,
+		})
+
+		expect(seenLookups).toEqual([undefined, jpLookup])
+	})
 })

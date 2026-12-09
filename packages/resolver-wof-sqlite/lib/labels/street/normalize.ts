@@ -286,6 +286,10 @@ export interface StreetKeyRules {
 	 */
 	canonicalMorphology: "leading" | "trailing-english" | "germanic-fused" | "han"
 	/**
+	 * Whether a reader probes Kanji-numeral chōme spellings (`3丁目` → `三丁目`) and space-collapsed forms.
+	 */
+	chomeKanjiVariants: boolean
+	/**
 	 * Matches a house number written as a base number with joined sub-numbers, and captures the base.
 	 * A reader probes the base after the written number misses.
 	 *
@@ -393,6 +397,7 @@ const SHARED_KEY_RULES: StreetKeyRules = {
 	houseNumberKey: (number) => number.trim().toLowerCase(),
 	postcodeKey: (postcode) => addressPostcodeKey("", postcode),
 	canonicalMorphology: "leading",
+	chomeKanjiVariants: false,
 	houseNumberBase: null,
 	houseNumberRepetition: null,
 	houseNumberDesignatorPrefixes: null,
@@ -406,6 +411,8 @@ const SHARED_KEY_RULES: StreetKeyRules = {
  * - `es`, `fr`, `de`, `it`, `nl`, `pl` and `id` are ISO 639-1 language codes.
  * - `vn` is Vietnamese, spelled with the country's code where the language's is `vi`.
  * - `zh` is Han script, and the one database under it is the Taiwanese register's.
+ * - `ja` is Japanese, keeping `wordStreetKey` and `normalizeLocalityForKey` compatible with
+ *   built `address-points-jp.db` keys while composing `prefecture` and `municipality`.
  * - `en` and `us` build the same street key.
  *   `us` is the row of a database built without the surface route and with abbreviated
  *   locality keys, as the United States databases are.
@@ -491,6 +498,14 @@ const STREET_KEY_RULES: Readonly<Record<string, StreetKeyRules>> = {
 				.replace(/號$/u, ""),
 		// 之 and 附 join a sub-number to a base number, and the Taiwanese register stores the base.
 		houseNumberBase: /^(\d+)(?:[之附]\d+)+$/u,
+	},
+	ja: {
+		...SHARED_KEY_RULES,
+		// Built `address-points-jp.db` rows were keyed under `und`.
+		// Keep those NFKD key folds intact while composing prefecture and municipality.
+		localityFromRegionAndSubregion: true,
+		canonicalMorphology: "han",
+		chomeKanjiVariants: true,
 	},
 	und: {
 		...SHARED_KEY_RULES,
@@ -818,16 +833,66 @@ const INTERIOR_FEATURE_CANONICALS: ReadonlySet<string> = new Set([
 	"wells",
 ])
 
+const KANJI_DIGITS = ["", "一", "二", "三", "四", "五", "六", "七", "八", "九"] as const
+
 /**
- * Lists the lookup keys to probe for a street span, most literal first, adding the
- * English respellings for a locale whose rules probe them.
+ * Largest Japanese chōme ordinal formatted by {@link kanjiChomeNumber} (two-digit `1`–`99`).
+ */
+const MAX_CHOME_KANJI_NUMBER = 99
+
+/**
+ * Formats an integer from 1 to 99 in Japanese Kanji numerals (`3` → `三`, `12` → `十二`, `23` → `二十三`).
+ */
+function kanjiChomeNumber(n: number): string | null {
+	if (!Number.isInteger(n) || n < 1 || n > MAX_CHOME_KANJI_NUMBER) return null
+
+	const tens = Math.floor(n / 10)
+	const ones = n % 10
+
+	if (tens === 0) return KANJI_DIGITS[ones]!
+
+	return `${tens === 1 ? "" : KANJI_DIGITS[tens]!}十${KANJI_DIGITS[ones]!}`
+}
+
+/**
+ * Lists the lookup keys to probe for a street span, most literal first.
+ *
+ * Adds English respellings or Japanese chōme variants for a locale whose rules probe them.
  */
 export function streetKeyVariants(street: string, locale: StreetLocale): StreetKey[] {
 	const rules = streetKeyRulesOf(locale)
 	const primary = rules.streetKey(street)
 	const variants: StreetKey[] = primary ? [primary] : []
 
-	if (!primary || !rules.englishRespellings) return variants
+	if (!primary) return variants
+
+	if (rules.chomeKanjiVariants) {
+		if (primary.includes(" ")) {
+			const compact = primary.replaceAll(" ", "") as StreetKey
+
+			if (compact && !variants.includes(compact)) {
+				variants.push(compact)
+			}
+		}
+
+		for (const variant of variants.slice()) {
+			const match = /^(.+?)\s*(\d+)丁目$/u.exec(variant)
+
+			if (!match) continue
+
+			const kanji = kanjiChomeNumber(Number(match[2]))
+
+			if (!kanji) continue
+
+			const converted = `${match[1]}${kanji}丁目` as StreetKey
+
+			if (!variants.includes(converted)) {
+				variants.push(converted)
+			}
+		}
+	}
+
+	if (!rules.englishRespellings) return variants
 
 	const tokens = primary.split(" ")
 	const last = tokens.at(-1)

@@ -84,7 +84,7 @@ describe("OvertureNationalDatabaseProvider", () => {
 		expect(streetLocaleForOvertureCountry("DK")).toBe("und")
 		expect(streetLocaleForOvertureCountry("BE")).toBe("und")
 		expect(streetLocaleForOvertureCountry("CH")).toBe("und")
-		expect(streetLocaleForOvertureCountry("JP")).toBe("und")
+		expect(streetLocaleForOvertureCountry("JP")).toBe("ja")
 		expect(streetLocaleForOvertureCountry("CA")).toBe("en")
 		expect(streetLocaleForOvertureCountry("BR")).toBe("und")
 		expect(streetLocaleForOvertureCountry("LU")).toBe("und")
