@@ -885,6 +885,43 @@ function extractWithoutNameDroppingRescore(
 	return extractGeocodeResult(input, resolved)
 }
 
+/**
+ * Reports whether the tree's dominant exact locality or region bearer disagrees with `placedCountry`.
+ *
+ * When a locality node has an exact bearer, that bearer decides agreement.
+ * When no exact locality bearer answers and a region node is present, every exact region bearer
+ * lying outside `placedCountry` counts as disagreement so a misfired placer cannot pin the lookup.
+ */
+async function placerDisagreesWithBearer(
+	tree: AddressTree,
+	placedCountry: string,
+	findPlace: Resolver["findPlace"]
+): Promise<boolean> {
+	if (!findPlace) return false
+
+	const parsed = decodeAsJSON(tree)
+	const target = placedCountry.toUpperCase()
+
+	const queryExact = (text: string, placetype: "locality" | "region", limit: number) =>
+		findPlace({ text, placetype, limit, exactOnly: true }).catch(() => [])
+
+	if (typeof parsed.locality === "string") {
+		const [dominant] = await queryExact(parsed.locality, "locality", 1)
+
+		if (dominant?.country && dominant.exactMatch !== false) {
+			return dominant.country.toUpperCase() !== target
+		}
+	}
+
+	if (typeof parsed.region !== "string") return false
+
+	const exactRegionCountries = (await queryExact(parsed.region, "region", 10))
+		.filter((hit) => hit.country && hit.exactMatch !== false)
+		.map((hit) => hit.country!.toUpperCase())
+
+	return exactRegionCountries.length > 0 && !exactRegionCountries.includes(target)
+}
+
 async function geocodeAddressOnce(
 	input: string,
 	deps: GeocodeDeps,
@@ -961,24 +998,9 @@ async function geocodeAddressOnce(
 		placedCountry = placed.country && placed.country !== "OTHER" ? placed.country : null
 
 		if (placed.country && placed.country !== "OTHER" && !opts.anchorPosterior) {
-			// Probe dominant locality bearer once for disagreement checks.
-			const localityValue = decodeAsJSON(tree).locality as string | undefined
+			const dominantDisagreesWithPlacer = await placerDisagreesWithBearer(tree, placed.country, deps.resolver.findPlace)
 
-			const dominant =
-				localityValue && deps.resolver.findPlace
-					? (
-							await deps.resolver
-								.findPlace({ text: localityValue, placetype: "locality", limit: 1, exactOnly: true })
-								.catch(() => [])
-						)[0]
-					: null
-
-			const dominantBearer = dominant?.country && dominant.exactMatch !== false ? dominant.country : null
-
-			const dominantDisagreesWithPlacer =
-				dominantBearer !== null && dominantBearer.toUpperCase() !== placed.country.toUpperCase()
-
-			// Apply anchor only when placer doesn't contradict dominant locality bearer.
+			// Apply anchor only when placer doesn't contradict dominant locality or region bearer.
 			if (!dominantDisagreesWithPlacer) {
 				opts.anchorPosterior = placed.posterior ?? { [placed.country]: placed.confidence }
 				opts.anchorWeight = COARSE_PLACER_ANCHOR_WEIGHT
@@ -991,13 +1013,8 @@ async function geocodeAddressOnce(
 				hardCountrySetting(deps)
 			)
 
-			if (hardCountry) {
-				// Apply hard country only when not contradicted by dominant locality bearer.
-				const dominantDisagrees = dominantBearer !== null && dominantBearer.toUpperCase() !== hardCountry.toUpperCase()
-
-				if (!dominantDisagrees) {
-					opts.hardCountry = hardCountry
-				}
+			if (hardCountry && !dominantDisagreesWithPlacer) {
+				opts.hardCountry = hardCountry
 			}
 		}
 	}

@@ -542,11 +542,13 @@ describe("a zh extract — the Taiwanese register keyed by 縣市 + 鄉鎮市區
 		using kdb = new DatabaseClient<AddressPointDatabase>(path)
 
 		await createAddressPointTable(kdb)
+		kdb.exec("CREATE INDEX idx_ap_street ON address_point (street_norm, number)")
 
 		const insert = kdb.prepare(`INSERT INTO address_point VALUES (${ADDRESS_POINT_COLUMNS.map(() => "?").join(", ")})`)
 
 		const rows: Array<[string, string, string, string | null, string]> = [
 			["臺北市中正區", "重慶南路一段", "１２２號", null, "建國里"],
+			["臺北市", "凱達格蘭大道", "１號", null, "建國里"],
 			["基隆市中正區", "中正路", "１２２號", null, "正義里"],
 			["高雄市旗津區", "旗下巷", "１４", "之１２號", "旗下里"],
 		]
@@ -588,14 +590,61 @@ describe("a zh extract — the Taiwanese register keyed by 縣市 + 鄉鎮市區
 		)
 	})
 
-	it("falls from a sub-number to its base number, in either written order", () => {
+	it("answers the parse's locality + subregion as the scope, with bare locality as fallback", () => {
+		const composed = zh.find({
+			street: "重慶南路一段",
+			number: "122號",
+			locality: "台北市",
+			subregion: "中正區",
+			bbox: null,
+		})
+
+		expect(composed).toMatchObject({ lat: 25.0399658, lon: 121.5124584, localityNorm: "台北市中正區" })
+
+		// Composed key still keeps Keelung's 中正區 separate from Taipei's.
+		expect(
+			zh.find({ street: "中正路", number: "122號", locality: "台北市", subregion: "中正區", bbox: null })
+		).toBeNull()
+
+		expect(
+			zh.find({ street: "中正路", number: "122號", locality: "基隆市", subregion: "中正區", bbox: null })?.lat
+		).toBe(25.1283)
+
+		// Bare locality remains an exact fallback when a row stores only the city name.
+		expect(
+			zh.find({ street: "凱達格蘭大道", number: "1號", locality: "台北市", subregion: "中正區", bbox: null })
+		).toMatchObject({ lat: 25.0399658, localityNorm: "台北市" })
+	})
+
+	it("accepts spaceless Han prefix agreement in bbox fallback without crossing cities or districts", () => {
+		const taipeiBox = { minLat: 24.9, maxLat: 25.2, minLon: 121.4, maxLon: 121.8 }
+
+		// Bare city locality agrees with city+district row under Han morphology.
+		expect(zh.find({ street: "重慶南路一段", number: "122號", locality: "台北市", bbox: taipeiBox })).toMatchObject({
+			lat: 25.0399658,
+			localityNorm: "台北市中正區",
+		})
+
+		// Different city is rejected even inside the same bounding box.
+		expect(zh.find({ street: "重慶南路一段", number: "122號", locality: "新北市", bbox: taipeiBox })).toBeNull()
+
+		// Different district in the same city is rejected inside the bounding box.
+		expect(
+			zh.find({ street: "重慶南路一段", number: "122號", locality: "台北市", subregion: "信義區", bbox: taipeiBox })
+		).toBeNull()
+	})
+
+	it("falls from a sub-number to its base number, in either written order including double-號", () => {
 		const scope = { region: "高雄市", subregion: "旗津區" }
 
 		expect(zh.find({ street: "旗下巷", number: "14之12號", ...scope, bbox: null })?.lat).toBe(22.6133451)
 		expect(zh.find({ street: "旗下巷", number: "14號之12", ...scope, bbox: null })?.lat).toBe(22.6133451)
+		expect(zh.find({ street: "旗下巷", number: "14號之12號", ...scope, bbox: null })?.lat).toBe(22.6133451)
+		expect(zh.find({ street: "旗下巷", number: "１４號之１２號", ...scope, bbox: null })?.lat).toBe(22.6133451)
 		expect(zh.find({ street: "旗下巷", number: "１４號之１２", ...scope, bbox: null })?.lat).toBe(22.6133451)
 
 		expect(zh.find({ street: "旗下巷", number: "14附3號", ...scope, bbox: null })?.lat).toBe(22.6133451)
+		expect(zh.find({ street: "旗下巷", number: "14號附3號", ...scope, bbox: null })?.lat).toBe(22.6133451)
 		expect(zh.find({ street: "旗下巷", number: "14之12附1號", ...scope, bbox: null })?.lat).toBe(22.6133451)
 	})
 

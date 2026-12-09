@@ -492,9 +492,10 @@ const STREET_KEY_RULES: Readonly<Record<string, StreetKeyRules>> = {
 		localityFromRegionAndSubregion: true,
 		canonicalMorphology: "han",
 		// A Taiwanese house number ends in 號 and may be written in full-width digits.
+		// Sub-numbers also appear with an inner 號 before 之 or 附 (`40號之9號`, `5號之９號`).
 		houseNumberKey: (number) =>
 			foldHan(number)
-				.replace(/^(\d+)號([之附]\d+)$/u, "$1$2")
+				.replaceAll(/(\d+)號(?=[之附]\d+)/gu, "$1")
 				.replace(/號$/u, ""),
 		// 之 and 附 join a sub-number to a base number, and the Taiwanese register stores the base.
 		houseNumberBase: /^(\d+)(?:[之附]\d+)+$/u,
