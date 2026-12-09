@@ -414,7 +414,7 @@ export class CrosswalksLayer implements CustomLayerInterface {
 		const map = this.#map
 		const gl = this.#gl
 
-		if (!map || !gl || !map.getStyle()?.layers?.length) return
+		if (!map || !gl || !map.getLayer(this.id)) return
 
 		this.#muteStyleCrosswalks(map)
 

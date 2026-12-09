@@ -41,6 +41,7 @@ const HEX_COLOR_RE = /^#[0-9a-f]{6}$/i
 const COORD_EPSILON = 1e-9
 const COLLINEAR_EPSILON = 1e-10
 const MIN_RING_VERTICES = 3
+const MIN_SIMPLIFY_VERTICES = 4
 
 type LinearRGB = readonly [number, number, number]
 
@@ -491,6 +492,76 @@ function triangulatePolygon(coords: readonly number[], holeStarts: readonly numb
 	return triangles
 }
 
+function pointSegmentDistSq(p: Point2, a: Point2, b: Point2): number {
+	const dx = b[0] - a[0]
+	const dy = b[1] - a[1]
+	const lenSq = dx * dx + dy * dy
+
+	if (lenSq <= COORD_EPSILON) {
+		return (p[0] - a[0]) ** 2 + (p[1] - a[1]) ** 2
+	}
+
+	const t = Math.max(0, Math.min(1, ((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / lenSq))
+	const px = a[0] + t * dx
+	const py = a[1] + t * dy
+
+	return (p[0] - px) ** 2 + (p[1] - py) ** 2
+}
+
+/**
+ * Simplifies a closed 2D ring in tile units using iterative Douglas-Peucker
+ * while preserving at least 3 vertices.
+ */
+function simplifyClosedRing(points: readonly Point2[], toleranceUnits: number): Point2[] {
+	const n = points.length
+
+	if (n <= MIN_SIMPLIFY_VERTICES || toleranceUnits <= 0) return [...points]
+
+	const tolSq = toleranceUnits * toleranceUnits
+	const keep = new Uint8Array(n)
+	keep[0] = 1
+	const half = Math.floor(n / 2)
+	keep[half] = 1
+
+	const stack: number[] = [0, half, half, n]
+
+	while (stack.length >= 2) {
+		const end = stack.pop()!
+		const start = stack.pop()!
+
+		if (end - start <= 1) continue
+
+		const a = points[start]!
+		const b = points[end % n]!
+		let maxDistSq = -1
+		let maxIdx = -1
+
+		for (let i = start + 1; i < end; i++) {
+			const dSq = pointSegmentDistSq(points[i]!, a, b)
+
+			if (dSq > maxDistSq) {
+				maxDistSq = dSq
+				maxIdx = i
+			}
+		}
+
+		if (maxIdx >= 0 && maxDistSq > tolSq) {
+			keep[maxIdx] = 1
+			stack.push(start, maxIdx, maxIdx, end)
+		}
+	}
+
+	const out: Point2[] = []
+
+	for (let i = 0; i < n; i++) {
+		if (keep[i]) {
+			out.push(points[i]!)
+		}
+	}
+
+	return out.length >= MIN_RING_VERTICES ? out : [...points]
+}
+
 /**
  * Geometry parameters for extruding one building polygon into interleaved vertex and index arrays.
  */
@@ -505,6 +576,14 @@ interface ExtrudedPolygonInput {
 	readonly roofRGB: readonly [number, number, number]
 	readonly clipBounds?: TileClipBounds
 	readonly groupID?: number
+	/**
+	 * Optional Douglas-Peucker simplification tolerance in tile units for mid-zoom simplification.
+	 */
+	readonly simplifyUnits?: number
+	/**
+	 * When true, omits interior courtyard hole rings (used below street zoom where holes are sub-pixel).
+	 */
+	readonly skipHoles?: boolean
 }
 
 /**
@@ -529,6 +608,8 @@ export function appendExtrudedPolygon(
 		roofRGB,
 		clipBounds = DEFAULT_TILE_CLIP_BOUNDS,
 		groupID = 0,
+		simplifyUnits = 0,
+		skipHoles = false,
 	} = input
 
 	const coords: number[] = []
@@ -536,7 +617,9 @@ export function appendExtrudedPolygon(
 	const ringStarts: number[] = []
 	const ringLengths: number[] = []
 
-	for (let r = 0; r < rings.length; r++) {
+	const ringCount = skipHoles ? Math.min(1, rings.length) : rings.length
+
+	for (let r = 0; r < ringCount; r++) {
 		const ring = rings[r]!
 
 		if (ring.length < MIN_RING_VERTICES) continue
@@ -554,7 +637,8 @@ export function appendExtrudedPolygon(
 			rawPoints.push([(mx * scale - tx) * BUILDING_TILE_EXTENT, (my * scale - ty) * BUILDING_TILE_EXTENT])
 		}
 
-		const clipped = clipRingToBounds(rawPoints, clipBounds)
+		const simplified = simplifyUnits > 0 ? simplifyClosedRing(rawPoints, simplifyUnits) : rawPoints
+		const clipped = clipRingToBounds(simplified, clipBounds)
 
 		if (clipped.length < MIN_RING_VERTICES) {
 			if (r === 0) return

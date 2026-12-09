@@ -119,6 +119,38 @@ describe("registerServiceWorkerUpdates", () => {
 
 		expect(browser.reload).not.toHaveBeenCalled()
 	})
+
+	test("activates a waiting service worker via SKIP_WAITING on stale dynamic import failure", async () => {
+		const browser = stubBrowser({ controlled: true, onLine: true })
+		const postMessage = vi.fn()
+
+		Object.assign(browser.serviceWorker, {
+			getRegistration: vi.fn(async () => ({
+				waiting: { postMessage },
+				installing: null,
+				update: vi.fn(async () => {}),
+			})),
+		})
+
+		registerServiceWorkerUpdates(fakeRegister().register)
+
+		const rejection = Object.assign(new Event("unhandledrejection", { cancelable: true }), {
+			reason: new TypeError(
+				"Failed to fetch dynamically imported module: https://earth.mailwoman.post/assets/Scene3D-old.js"
+			),
+		})
+
+		browser.page.dispatchEvent(rejection)
+		await Promise.resolve()
+
+		expect(rejection.defaultPrevented).toBe(true)
+		expect(postMessage).toHaveBeenCalledWith({ type: "SKIP_WAITING" })
+		expect(browser.reload).not.toHaveBeenCalled()
+
+		// Once the waiting worker takes over, the takeover handler reloads into the new build.
+		browser.serviceWorker.dispatchEvent(new Event("controllerchange"))
+		expect(browser.reload).toHaveBeenCalledTimes(1)
+	})
 })
 
 describe("serviceWorkerControl", () => {

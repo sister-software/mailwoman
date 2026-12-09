@@ -45,6 +45,9 @@ const TREE_TILE_ZOOM = 15
 const TREE_TILE_EXTENT = 8192
 
 const TREE_TILE_SCALE = 2 ** TREE_TILE_ZOOM
+const MID_ZOOM_TREE_CULL_ZOOM = 14.8
+const MID_ZOOM_TREE_RADIUS_METERS = 1500
+const EARTH_CIRCUMFERENCE_METERS = 40_075_016.686
 
 /**
  * GPU memory budget for resident tree instance buffers before off-screen tiles evict LRU.
@@ -511,6 +514,12 @@ export class InstancedTreesLayer implements CustomLayerInterface {
 
 		if (!map || map.getZoom() < TREE_MIN_ZOOM) return []
 
+		const zoom = map.getZoom()
+		const center = map.getCenter()
+		const [centerMX, centerMY] = mercatorWorld(center.lng, center.lat)
+		const metersPerMercator = EARTH_CIRCUMFERENCE_METERS * Math.max(0.1, Math.cos((center.lat * Math.PI) / 180))
+		const maxTreeDistMerc = zoom < MID_ZOOM_TREE_CULL_ZOOM ? MID_ZOOM_TREE_RADIUS_METERS / metersPerMercator : Infinity
+
 		const seen = new Set<string>()
 		const tiles: Array<[number, number, number]> = []
 
@@ -518,6 +527,14 @@ export class InstancedTreesLayer implements CustomLayerInterface {
 			const { x, y, z } = id.canonical
 
 			if (z !== TREE_TILE_ZOOM) continue
+
+			if (maxTreeDistMerc < Infinity) {
+				const tileCenterMX = (x + 0.5) / TREE_TILE_SCALE
+				const tileCenterMY = (y + 0.5) / TREE_TILE_SCALE
+
+				if (Math.hypot(tileCenterMX - centerMX, tileCenterMY - centerMY) > maxTreeDistMerc) continue
+			}
+
 			const key = `${x}/${y}/${id.wrap}`
 
 			if (seen.has(key)) continue
@@ -573,7 +590,7 @@ export class InstancedTreesLayer implements CustomLayerInterface {
 		const map = this.#map
 		const gl = this.#gl
 
-		if (!map || !gl || !map.getStyle()?.layers?.length) return
+		if (!map || !gl || !map.getLayer(this.id)) return
 
 		this.#hideExtrudedTreeLayers(map)
 
