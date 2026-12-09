@@ -178,7 +178,7 @@ const PREMISE_DESIGNATOR_NUMBER = /^(?=.*\d)[a-z0-9]{1,8}(?:[/-][a-z0-9]{1,4})?$
  * Probed strictly within postcode, locality, or place scope after exact, alias, and fuzzy steps miss,
  * and accepted only when every matched row in that scope shares one stored `number` key.
  */
-const PREMISE_DESIGNATOR_PREFIXES = [
+const ENGLISH_PREMISE_DESIGNATOR_PREFIXES = [
 	"house ",
 	"house # ",
 	"house no ",
@@ -206,7 +206,28 @@ const PREMISE_DESIGNATOR_PREFIXES = [
 	"office no",
 ] as const
 
-const PREMISE_DESIGNATOR_PLACEHOLDERS = PREMISE_DESIGNATOR_PREFIXES.map(() => "?").join(", ")
+const VIETNAMESE_PREMISE_DESIGNATOR_PREFIXES = [
+	"số ",
+	"số nhà ",
+	"nhà ",
+	"lô ",
+	"lo ",
+	"sn ",
+	"kiot ",
+	"kiốt ",
+	"tổ ",
+	"khu ",
+] as const
+
+const LOCALE_PREMISE_DESIGNATOR_PREFIXES: Readonly<Record<string, readonly string[]>> = {
+	vn: VIETNAMESE_PREMISE_DESIGNATOR_PREFIXES,
+}
+
+function premiseDesignatorPrefixesFor(locale: StreetLocale): readonly string[] | null {
+	if (streetKeyRulesOf(locale).englishRespellings) return ENGLISH_PREMISE_DESIGNATOR_PREFIXES
+
+	return LOCALE_PREMISE_DESIGNATOR_PREFIXES[locale] ?? null
+}
 
 /**
  * Finds address points by the most precise level a parse states: postcode,
@@ -386,11 +407,20 @@ export class AddressKeyLookup {
 
 		if (suffixAnswer) return suffixAnswer
 
-		// Step 5: for English-keyed layers with literal premise designator prefixes
-		// (`house 11`, `plot # 13/a`, `shop # 6`, `building no 69`, `villa 28`, `office no1`),
+		// Step 5: for layers with literal premise designator prefixes
+		// (`house 11`, `plot # 13/a`, `shop # 6`, `building no 69`, `số 6`, `lô 1`, `nhà 28`),
 		// probe prefixed forms strictly in scope and accept only one stored key per scope.
-		if (streetKeyRulesOf(this.#locale).englishRespellings && PREMISE_DESIGNATOR_NUMBER.test(number)) {
-			return this.#probePremiseDesignatorNumbersInScope(scopes, validPlaceIDs, tables, variants, number)
+		const premisePrefixes = PREMISE_DESIGNATOR_NUMBER.test(number) ? premiseDesignatorPrefixesFor(this.#locale) : null
+
+		if (premisePrefixes) {
+			return this.#probePremiseDesignatorNumbersInScope(
+				scopes,
+				validPlaceIDs,
+				tables,
+				variants,
+				number,
+				premisePrefixes
+			)
 		}
 
 		return null
@@ -521,9 +551,11 @@ export class AddressKeyLookup {
 		placeIDs: readonly number[],
 		tables: ReadonlySet<string>,
 		variants: readonly string[],
-		number: string
+		number: string,
+		prefixes: readonly string[]
 	): Promise<AddressKeyAnswer | null> {
-		const candidates = PREMISE_DESIGNATOR_PREFIXES.map((prefix) => `${prefix}${number}`)
+		const candidates = prefixes.map((prefix) => `${prefix}${number}`)
+		const placeholders = candidates.map(() => "?").join(", ")
 		const rowLimit = Math.max(this.#cap * 2, 16)
 
 		const pickUnique = (
@@ -559,7 +591,7 @@ export class AddressKeyLookup {
 
 			for (const scope of scopes) {
 				const rows = await this.#runner.query<PrefixedKeyRow>(
-					`SELECT number, lat, lon, address_id, source_id FROM ${scope.keyTable} WHERE scope = ? AND street = ? AND number IN (${PREMISE_DESIGNATOR_PLACEHOLDERS}) LIMIT ${rowLimit}`,
+					`SELECT number, lat, lon, address_id, source_id FROM ${scope.keyTable} WHERE scope = ? AND street = ? AND number IN (${placeholders}) LIMIT ${rowLimit}`,
 					[scope.value, street, ...candidates]
 				)
 
@@ -571,7 +603,7 @@ export class AddressKeyLookup {
 			if (placeIDs.length && tables.has("key_place")) {
 				for (const wofID of placeIDs) {
 					const rows = await this.#runner.query<PrefixedKeyRow>(
-						`SELECT number, lat, lon, address_id, source_id FROM key_place WHERE wof_id = ? AND street = ? AND number IN (${PREMISE_DESIGNATOR_PLACEHOLDERS}) LIMIT ${rowLimit}`,
+						`SELECT number, lat, lon, address_id, source_id FROM key_place WHERE wof_id = ? AND street = ? AND number IN (${placeholders}) LIMIT ${rowLimit}`,
 						[wofID, street, ...candidates]
 					)
 
