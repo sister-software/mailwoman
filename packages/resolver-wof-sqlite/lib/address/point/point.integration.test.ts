@@ -1221,4 +1221,232 @@ describe("AddressPointSqliteLookup.hasStreetNear", () => {
 
 		expect(centroidWithPostcode?.lat).toBeCloseTo(35.992, 5)
 	})
+
+	it("resolves Italian slash sub-numbers, alternate localities, and subregion fallback without overriding a primary locality hit (#3803)", async () => {
+		const IT = streetLocaleForCountry("IT")
+		const path = fixtures.use(await temporaryDirectory("ap-it-comune-")).path("fixture.db")
+
+		{
+			using db = new DatabaseClient<AddressPointDatabase>(path)
+
+			await createAddressPointTable(db)
+
+			const insert = db.prepare(`INSERT INTO address_point VALUES (${ADDRESS_POINT_COLUMNS.map(() => "?").join(", ")})`)
+			const sanPietro = normalizeStreetForKeyLocale("Via San Pietro", IT)
+			const casaFavorita = normalizeStreetForKeyLocale("Vicolo Casa Favorita", IT)
+			const pozzillo = normalizeStreetForKeyLocale("Via Pozzillo", IT)
+			const chiesa = normalizeStreetForKeyLocale("Via Dietro Alla Chiesa", IT)
+			const roma = normalizeStreetForKeyLocale("Via Roma", IT)
+			const europa = normalizeStreetForKeyLocale("Via Europa", IT)
+			const capStreet = normalizeStreetForKeyLocale("Via Mazzini", IT)
+
+			// Base row and exact unit row in Govone: 29/a must prefer unit = 'a'.
+			insert.run(
+				sanPietro,
+				sanPietro,
+				"29",
+				null,
+				null,
+				"govone",
+				"Via San Pietro",
+				44.791,
+				8.09,
+				"anncsu:it",
+				"r",
+				null,
+				null
+			)
+
+			insert.run(
+				sanPietro,
+				sanPietro,
+				"29",
+				"a",
+				null,
+				"govone",
+				"Via San Pietro",
+				44.79246,
+				8.09098,
+				"anncsu:it",
+				"r",
+				null,
+				null
+			)
+
+			// Numeric slash sub-number stored as number + unit.
+			insert.run(
+				casaFavorita,
+				casaFavorita,
+				"3",
+				"4",
+				null,
+				"san polo di piave",
+				"Vicolo Casa Favorita",
+				45.79,
+				12.39,
+				"anncsu:it",
+				"r",
+				null,
+				null
+			)
+
+			// Only base number stored: 42/f falls back to base 42 when unit 'f' is absent.
+			insert.run(
+				pozzillo,
+				pozzillo,
+				"42",
+				null,
+				null,
+				"castellammare di stabia",
+				"Via Pozzillo",
+				40.701,
+				14.482,
+				"anncsu:it",
+				"r",
+				null,
+				null
+			)
+
+			// Row under dependent_locality when primary locality is the province.
+			insert.run(
+				chiesa,
+				chiesa,
+				"601",
+				null,
+				null,
+				"diano marina",
+				"Via Dietro Alla Chiesa",
+				43.90913,
+				8.08332,
+				"anncsu:it",
+				"r",
+				null,
+				null
+			)
+
+			// Same street+number exists in both primary locality (Asti) and subregion (Govone).
+			insert.run(roma, roma, "10", null, null, "asti", "Via Roma", 44.9008, 8.2064, "anncsu:it", "r", null, null)
+			insert.run(roma, roma, "10", null, null, "govone", "Via Roma", 44.793, 8.092, "anncsu:it", "r", null, null)
+
+			// Bilingual slash-joined place name (Bolzano/Bozen) stored under Italian name.
+			insert.run(
+				europa,
+				europa,
+				"10",
+				null,
+				null,
+				"bolzano",
+				"Via Europa",
+				46.493,
+				11.335,
+				"anncsu:it",
+				"r",
+				null,
+				null
+			)
+
+			// Postcoded row in Govone to verify contradicting postcode is still refused on subregion fallback.
+			insert.run(
+				capStreet,
+				capStreet,
+				"5",
+				null,
+				"12040",
+				"govone",
+				"Via Mazzini",
+				44.794,
+				8.093,
+				"anncsu:it",
+				"r",
+				null,
+				null
+			)
+		}
+
+		using itLookup = new AddressPointSqliteLookup(path, { streetLocale: IT, localityKeys: "full" })
+
+		// Subregion fallback + exact unit match on slash sub-number 29/a.
+		const govoneHit = itLookup.find({
+			street: "Via San Pietro",
+			number: "29/a",
+			locality: "Asti",
+			subregion: "Govone",
+			bbox: { minLat: 44.85, maxLat: 44.95, minLon: 8.15, maxLon: 8.25 },
+		})
+
+		expect(govoneHit?.lat).toBeCloseTo(44.79246, 5)
+		expect(govoneHit?.lon).toBeCloseTo(8.09098, 5)
+		expect(govoneHit?.matchedNumber).toBe("29")
+		expect(govoneHit?.numberMatch).toBe("base")
+
+		// Numeric slash sub-number 3/4 via subregion fallback.
+		const trevisoHit = itLookup.find({
+			street: "Vicolo Casa Favorita",
+			number: "3/4",
+			locality: "Treviso",
+			subregion: "San Polo di Piave",
+			bbox: null,
+		})
+
+		expect(trevisoHit?.lat).toBeCloseTo(45.79, 5)
+		expect(trevisoHit?.matchedNumber).toBe("3")
+
+		// Slash sub-number 42/f falls back to base row when unit 'f' is absent.
+		const stabiaHit = itLookup.find({
+			street: "Via Pozzillo",
+			number: "42/f",
+			locality: "Napoli",
+			subregion: "Castellammare di Stabia",
+			bbox: null,
+		})
+
+		expect(stabiaHit?.lat).toBeCloseTo(40.701, 5)
+		expect(stabiaHit?.matchedNumber).toBe("42")
+
+		// Alternate locality from query.localities (dependent_locality) hits when primary locality misses.
+		const dianoHit = itLookup.find({
+			street: "Via Dietro Alla Chiesa",
+			number: "601",
+			locality: "Imperia",
+			localities: ["Diano Marina", "Imperia"],
+			bbox: null,
+		})
+
+		expect(dianoHit?.lat).toBeCloseTo(43.90913, 5)
+
+		// Valid primary locality hit is never overridden by subregion or query.localities.
+		const primaryHit = itLookup.find({
+			street: "Via Roma",
+			number: "10",
+			locality: "Asti",
+			localities: ["Govone", "Asti"],
+			subregion: "Govone",
+			bbox: null,
+		})
+
+		expect(primaryHit?.lat).toBeCloseTo(44.9008, 4)
+		expect(primaryHit?.localityNorm).toBe("asti")
+
+		// Bilingual slash-joined place name falls back to its branch.
+		const bolzanoHit = itLookup.find({
+			street: "Via Europa",
+			number: "10",
+			locality: "Bolzano/Bozen",
+			bbox: null,
+		})
+
+		expect(bolzanoHit?.lat).toBeCloseTo(46.493, 4)
+
+		// A contradicting postcode is refused even when subregion matches locality_norm.
+		const contradictingPostcode = itLookup.find({
+			street: "Via Mazzini",
+			number: "5",
+			postcode: "14100",
+			locality: "Asti",
+			subregion: "Govone",
+			bbox: null,
+		})
+
+		expect(contradictingPostcode).toBeNull()
+	})
 })

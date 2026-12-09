@@ -76,8 +76,8 @@ describe("houseNumberForms", () => {
 		])
 	})
 
-	it("strips dual conscription/orientation slash numbers to the base number under und, de, and pl", () => {
-		for (const locale of ["und", "de", "pl"]) {
+	it("strips dual conscription/orientation and letter slash numbers to the base number under it, und, de, and pl", () => {
+		for (const locale of ["it", "und", "de", "pl"]) {
 			expect(forms("481/32", locale)).toEqual([
 				{ number: "481/32", match: "written" },
 				{ number: "481", match: "base" },
@@ -87,6 +87,21 @@ describe("houseNumberForms", () => {
 				{ number: "12a/3", match: "written" },
 				{ number: "12a", match: "base" },
 			])
+
+			expect(forms("29/a", locale)).toEqual([
+				{ number: "29/a", match: "written" },
+				{ number: "29", match: "base" },
+			])
+
+			expect(forms("42/f", locale)).toEqual([
+				{ number: "42/f", match: "written" },
+				{ number: "42", match: "base" },
+			])
+
+			expect(forms("29/bis", locale)).toEqual([
+				{ number: "29/bis", match: "written" },
+				{ number: "29", match: "base" },
+			])
 		}
 	})
 
@@ -94,6 +109,7 @@ describe("houseNumberForms", () => {
 		for (const locale of ["en", "us"]) {
 			expect(forms("12/345", locale)).toEqual([{ number: "12/345", match: "written" }])
 			expect(forms("5/32", locale)).toEqual([{ number: "5/32", match: "written" }])
+			expect(forms("29/a", locale)).toEqual([{ number: "29/a", match: "written" }])
 		}
 	})
 

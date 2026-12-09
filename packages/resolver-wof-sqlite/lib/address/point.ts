@@ -18,6 +18,8 @@ import type { PathBuilderLike } from "path-ts"
 import { type HouseNumberForm, houseNumberForms } from "#address/number-forms"
 import type { AddressPointDatabase, AddressPointTable } from "#address/point/schema"
 import {
+	collectAlternateLocalities,
+	fallbackUnitForBase,
 	postcodeProbeForms,
 	postcodesAgree,
 	postcodeScopeKey,
@@ -357,6 +359,7 @@ export class AddressPointSqliteLookup<DB extends AddressPointDatabase = AddressP
 		unit?: string | null
 		postcode?: string | null
 		locality?: string | null
+		localities?: readonly string[]
 		region?: string | null
 		subregion?: string | null
 		near?: { lat: number; lon: number } | null
@@ -417,6 +420,58 @@ export class AddressPointSqliteLookup<DB extends AddressPointDatabase = AddressP
 					matchedStreet: recovered.matchedStreet,
 					streetMatch: recovered.streetMatch,
 				}
+			}
+		}
+
+		// Step 4: retry alternate localities from `query.localities`, bilingual slash branches,
+		// and `query.subregion` only after the primary scope missed, keeping postcode scope intact.
+		if (!found) {
+			const alternateLocalities = collectAlternateLocalities({
+				primaryLocality: scoped.locality,
+				...(scoped.localityKeys ? { triedKeys: scoped.localityKeys } : {}),
+				...(query.localities ? { localities: query.localities } : {}),
+				subregion: query.subregion,
+				includeSubregion: !this.#rules.localityFromRegionAndSubregion,
+				localityKey: (raw) => this.#localityKey(raw),
+			})
+
+			for (const altLocality of alternateLocalities) {
+				const altScoped = { ...scoped, locality: altLocality, localityKeys: undefined, bbox: null, extent: null }
+
+				for (let i = 0; i < variants.length; i++) {
+					const streetNorm = variants[i]!
+					const hit = this.#findForKeyInLocality(streetNorm, number, altScoped)
+
+					if (hit) {
+						found = { ...hit, matchedStreet: streetNorm, streetMatch: i === 0 ? "written" : "respelled" }
+
+						break
+					}
+				}
+
+				if (!found && this.#scopeIndex) {
+					const localityScope = this.#localityKey(altLocality)
+
+					const recovered = searchStreetScopeIndex({
+						queries: this.#scopeIndex,
+						streetRaw: query.street,
+						locale: surfaceLocale,
+						tried: new Set(variants),
+						postcodeScope: null,
+						localityScope,
+						probeInScope: (scopeKind, streetNorm) => this.#findForKeyInScope(scopeKind, streetNorm, number, altScoped),
+					})
+
+					if (recovered) {
+						found = {
+							...recovered.hit,
+							matchedStreet: recovered.matchedStreet,
+							streetMatch: recovered.streetMatch,
+						}
+					}
+				}
+
+				if (found) break
 			}
 		}
 
@@ -524,15 +579,65 @@ export class AddressPointSqliteLookup<DB extends AddressPointDatabase = AddressP
 		}
 	): { row: AddressPointRow; form: HouseNumberForm } | null {
 		for (const form of houseNumberForms(number, this.#locale)) {
+			const probeQuery = this.#withBaseFallbackUnit(query, number, form)
+
 			const row =
 				scopeKind === "postcode"
-					? this.#probePostcodeScope(streetNorm, form.number, query)
-					: this.#probeLocalityScope(streetNorm, form.number, query)
+					? this.#probePostcodeScope(streetNorm, form.number, probeQuery)
+					: this.#probeLocalityScope(streetNorm, form.number, probeQuery)
 
 			if (row) return { row, form }
 		}
 
 		return null
+	}
+
+	/**
+	 * Probes an alternate locality candidate with postcode+locality agreement before locality-only.
+	 *
+	 * Refuses any row whose stored postcode contradicts `query.postcode`.
+	 */
+	#findForKeyInLocality(
+		streetNorm: StreetKey,
+		number: string,
+		query: {
+			unit?: string | null
+			postcode?: string | null
+			locality: string
+		}
+	): { row: AddressPointRow; form: HouseNumberForm } | null {
+		const localityKey = this.#localityKey(query.locality)
+
+		for (const form of houseNumberForms(number, this.#locale)) {
+			const probeQuery = this.#withBaseFallbackUnit(query, number, form)
+			const unitKey = normalizeUnitKey(probeQuery.unit)
+
+			if (probeQuery.postcode) {
+				for (const postcode of postcodeProbeForms(probeQuery.postcode, this.#locale)) {
+					const row =
+						(unitKey ? this.#byPostcodeLocalityUnit!(postcode, localityKey, streetNorm, form.number, unitKey) : null) ??
+						this.#byPostcodeLocality!(postcode, localityKey, streetNorm, form.number)
+
+					if (row && !this.#scopeContradicts(row, probeQuery)) {
+						return { row, form }
+					}
+				}
+			}
+
+			const row = this.#probeLocalityScope(streetNorm, form.number, probeQuery)
+
+			if (row) return { row, form }
+		}
+
+		return null
+	}
+
+	#withBaseFallbackUnit<T extends { unit?: string | null }>(query: T, number: string, form: HouseNumberForm): T {
+		if (query.unit || form.match !== "base") return query
+
+		const inferredUnit = fallbackUnitForBase(number, form.number)
+
+		return inferredUnit ? { ...query, unit: inferredUnit } : query
 	}
 
 	#probePostcodeScope(
@@ -630,7 +735,7 @@ export class AddressPointSqliteLookup<DB extends AddressPointDatabase = AddressP
 		}
 	): { row: AddressPointRow; form: HouseNumberForm } | null {
 		for (const form of houseNumberForms(number, this.#locale)) {
-			const row = this.#probe(streetNorm, form.number, query)
+			const row = this.#probe(streetNorm, form.number, this.#withBaseFallbackUnit(query, number, form))
 
 			if (row) return { row, form }
 		}

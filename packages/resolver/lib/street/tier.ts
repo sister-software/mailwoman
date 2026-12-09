@@ -28,6 +28,12 @@ import {
 	resolvedExtent,
 } from "#street/block"
 import {
+	collectStreetCentroidLocalities,
+	primaryLocalityForAddressPoint,
+	recoverAddressPointFromUnresolvedLocality,
+	recoverStreetCentroidFromUnresolvedLocality,
+} from "#street/locality-recovery"
+import {
 	assembleStreetValue,
 	commitMatchedPairSurfaces,
 	extractStreetNumberPairs,
@@ -162,12 +168,31 @@ export async function applyAddressPoint(
 				streetPair: pair,
 			}))
 
-	if (!lookupPairs.length) return
+	if (!lookupPairs.length) {
+		const { postcode, region } = collectAddressPointScope(roots, false)
+
+		await recoverAddressPointFromUnresolvedLocality(roots, lookup, {
+			...(unit ? { unit } : {}),
+			...(postcode ? { postcode } : {}),
+			...(region ? { region } : {}),
+			formatMetadata: (hit) => addressPointMetadataOf(hit, false),
+		})
+
+		return
+	}
 
 	if (lookupPairs.some((pair) => pair.target.metadata?.["resolution_tier"] === "address_point")) return
 
 	const { localityNode, locality, postcode, region, subregion, localities, placeIDs, near, extent, bbox } =
 		collectAddressPointScope(roots, isBlockAddress)
+
+	const primaryLocality = isBlockAddress
+		? (locality ?? null)
+		: primaryLocalityForAddressPoint(roots, localityNode, subregion)
+
+	// Keep the promoted region available in `region` when `region_city` yields to a finer place,
+	// so `localityFromRegionAndSubregion` locales can still compose `region + subregion`.
+	const effectiveRegion = region ?? (primaryLocality !== locality ? locality : null) ?? null
 
 	let matchedPair: StreetNumberPair | null = null
 	let street: AddressNode | null = null
@@ -181,11 +206,11 @@ export async function applyAddressPoint(
 			number: pair.numberSurface,
 			...(unit ? { unit } : {}),
 			postcode: postcode ?? null,
-			locality: locality ?? null,
+			locality: primaryLocality,
 			...(localities.length ? { localities } : {}),
 			...(placeIDs.length ? { placeIDs } : {}),
 			...(near ? { near } : {}),
-			region: region ?? null,
+			region: effectiveRegion,
 			subregion: subregion ?? null,
 			bbox,
 			...(extent ? { extent } : {}),
@@ -238,7 +263,7 @@ export async function applyAddressPoint(
 						...(localities.length ? { localities } : {}),
 						...(placeIDs.length ? { placeIDs } : {}),
 						...(near ? { near } : {}),
-						region: region ?? null,
+						region: effectiveRegion,
 						subregion: subregion ?? null,
 						bbox,
 						...(extent ? { extent } : {}),
@@ -270,7 +295,7 @@ export async function applyAddressPoint(
 					postcode: postcode ?? null,
 					locality: name,
 					...(near ? { near } : {}),
-					region: region ?? null,
+					region: effectiveRegion,
 					subregion: subregion ?? null,
 					bbox,
 					extent,
@@ -812,10 +837,6 @@ export async function applyAddressPointStreetCentroid(roots: AddressNode[], look
 	const blockTarget = streetNode ? null : blockAddressCentroidTarget(roots, { allowRegionSubregionLocality: true })
 	const targetNode = streetNode ?? blockTarget?.anchor ?? null
 
-	if (!targetNode) return
-
-	if (streetNode && (streetNode.placeID != null || streetNode.lat != null)) return
-
 	for (const node of walkNodes(roots)) {
 		const tier = node.metadata?.["resolution_tier"]
 
@@ -825,30 +846,25 @@ export async function applyAddressPointStreetCentroid(roots: AddressNode[], look
 	}
 
 	const postcode = firstOfTag(roots, "postcode")?.value.trim()
-	const locality = streetNode ? firstOfTag(roots, "locality")?.value.trim() : undefined
+
+	if (!targetNode) {
+		await recoverStreetCentroidFromUnresolvedLocality(roots, lookup, postcode)
+
+		return
+	}
+
+	if (streetNode && (streetNode.placeID != null || streetNode.lat != null)) return
+
 	const region = firstOfTag(roots, "region")?.value.trim() ?? firstOfTag(roots, "prefecture")?.value.trim()
 	const subregion = firstOfTag(roots, "subregion")?.value.trim() ?? firstOfTag(roots, "municipality")?.value.trim()
-	const placeIDs: number[] = []
-	const seenPlaceIDs = new Set<number>()
 
-	if (streetNode) {
-		for (const tag of ["dependent_locality", "locality"] as const) {
-			for (const node of walkNodes(roots)) {
-				if (node.tag !== tag) continue
-
-				const placeID = sprIDFromPlaceID(node.placeID ?? null)
-
-				if (placeID != null && !seenPlaceIDs.has(placeID)) {
-					seenPlaceIDs.add(placeID)
-					placeIDs.push(placeID)
-				}
-			}
-		}
-	}
+	const { candidateLocalities, placeIDs } = streetNode
+		? collectStreetCentroidLocalities(roots)
+		: { candidateLocalities: [] as string[], placeIDs: [] as number[] }
 
 	const hasRegionSubregion = Boolean(region && subregion)
 
-	if (!postcode && !locality && !placeIDs.length && !hasRegionSubregion) return
+	if (!postcode && !candidateLocalities.length && !placeIDs.length && !hasRegionSubregion) return
 
 	const directionalUnit = streetNode
 		? [...walkNodes(roots)].find((n) => n.tag === "unit" && isDirectionalUnit(n.value))
@@ -859,17 +875,27 @@ export async function applyAddressPointStreetCentroid(roots: AddressNode[], look
 	const street =
 		streetNode && hasStreetDesignatorCountry(roots) ? stripStreetDesignatorTail(assembledStreet) : assembledStreet
 
+	const primaryLocality = candidateLocalities[0]
+
 	let hit = await lookup.findStreetCentroid({
 		street,
 		...(postcode ? { postcode } : {}),
-		...(locality ? { locality } : {}),
+		...(primaryLocality ? { locality: primaryLocality } : {}),
 		...(region ? { region } : {}),
 		...(subregion ? { subregion } : {}),
 		...(placeIDs.length ? { placeIDs } : {}),
 	})
 
-	if (!hit && locality) {
-		const baseCity = numberedDistrictBase(locality)
+	for (let i = 1; !hit && i < candidateLocalities.length; i++) {
+		hit = await lookup.findStreetCentroid({
+			street,
+			...(postcode ? { postcode } : {}),
+			locality: candidateLocalities[i]!,
+		})
+	}
+
+	if (!hit && primaryLocality) {
+		const baseCity = numberedDistrictBase(primaryLocality)
 
 		if (baseCity) {
 			hit = await lookup.findStreetCentroid({
@@ -883,11 +909,11 @@ export async function applyAddressPointStreetCentroid(roots: AddressNode[], look
 	let streetTranscription: TranscriptionCandidate | null = null
 
 	if (!hit && streetNode && hasKatakana(street) && lookup.listStreets) {
-		const searchedWithin = postcode ? `postcode:${postcode}` : `locality:${locality}`
+		const searchedWithin = postcode ? `postcode:${postcode}` : `locality:${primaryLocality}`
 
 		const areaNames = await lookup.listStreets({
 			...(postcode ? { postcode } : {}),
-			...(locality ? { locality } : {}),
+			...(primaryLocality ? { locality: primaryLocality } : {}),
 		})
 
 		const proposals = proposeNarrowedTranscriptions({
@@ -902,7 +928,7 @@ export async function applyAddressPointStreetCentroid(roots: AddressNode[], look
 			const candidate = await lookup.findStreetCentroid({
 				street: proposed.candidate,
 				...(postcode ? { postcode } : {}),
-				...(locality ? { locality } : {}),
+				...(primaryLocality ? { locality: primaryLocality } : {}),
 			})
 
 			if (candidate) {
@@ -914,7 +940,13 @@ export async function applyAddressPointStreetCentroid(roots: AddressNode[], look
 		}
 	}
 
-	if (!hit) return
+	if (!hit) {
+		if (!streetNode) {
+			await recoverStreetCentroidFromUnresolvedLocality(roots, lookup, postcode)
+		}
+
+		return
+	}
 
 	targetNode.metadata = {
 		...targetNode.metadata,

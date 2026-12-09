@@ -17,7 +17,7 @@ import {
 	hasTrailingParentheticalDisambiguator,
 	MIN_FUZZY_CORE_LENGTH,
 } from "#labels/street/canonical"
-import { type StreetKey, streetKeyRulesOf, type StreetLocale } from "#labels/street/normalize"
+import { type NameKey, type StreetKey, streetKeyRulesOf, type StreetLocale } from "#labels/street/normalize"
 import { hasTable, prepareAll, type PreparedAll } from "#sqlite-utils"
 
 /**
@@ -200,4 +200,82 @@ export function searchStreetScopeIndex<Hit>(params: {
 	}
 
 	return null
+}
+
+/**
+ * Extracts a sub-unit token from a normalized house number when probing its base form.
+ */
+export function fallbackUnitForBase(writtenNumber: string, baseNumber: string): string | null {
+	if (writtenNumber.startsWith(`${baseNumber}/`)) {
+		return writtenNumber.slice(baseNumber.length + 1).trim() || null
+	}
+
+	const letter = /^(\d+)\s*([a-z])$/.exec(writtenNumber)
+
+	if (letter && letter[1] === baseNumber) {
+		return letter[2]!
+	}
+
+	return null
+}
+
+function slashSplitLocalityForms(locality: string): string[] {
+	const trimmed = locality.trim()
+
+	if (!trimmed) return []
+
+	if (!trimmed.includes("/")) return [trimmed]
+
+	return [trimmed, ...trimmed.split("/").map((part) => part.trim())].filter(
+		(part, index, all) => part.length > 0 && all.indexOf(part) === index
+	)
+}
+
+/**
+ * Collects deduplicated alternate locality spellings to retry after the primary scope missed.
+ *
+ * Includes bilingual slash branches, `localities`, and `subregion` when `includeSubregion` holds.
+ */
+export function collectAlternateLocalities(params: {
+	primaryLocality?: string | null
+	triedKeys?: readonly NameKey[]
+	localities?: readonly string[]
+	subregion?: string | null
+	includeSubregion: boolean
+	localityKey: (raw: string) => NameKey
+}): string[] {
+	const tried = new Set<NameKey>(params.triedKeys)
+
+	if (params.primaryLocality) {
+		tried.add(params.localityKey(params.primaryLocality))
+	}
+
+	const alternates: string[] = []
+
+	const push = (raw: string | null | undefined) => {
+		if (!raw) return
+
+		for (const form of slashSplitLocalityForms(raw)) {
+			const key = params.localityKey(form)
+
+			if (!key || tried.has(key)) continue
+
+			tried.add(key)
+			alternates.push(form)
+		}
+	}
+
+	if (params.primaryLocality?.includes("/")) {
+		push(params.primaryLocality)
+	}
+
+	for (const candidate of params.localities ?? []) {
+		push(candidate)
+	}
+
+	if (params.includeSubregion) {
+		push(params.subregion)
+	}
+
+	return alternates
 }
