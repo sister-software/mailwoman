@@ -7,10 +7,11 @@
 
 import type { AddressPointHit, AddressPointLookup, StreetCentroidHit, StreetMatchKind } from "@mailwoman/core/resolver"
 import { allRows } from "@mailwoman/core/utils"
+import { tryParsingJSON } from "@mailwoman/core/values/json"
 import { haversine, shortCellToInt } from "@mailwoman/spatial"
 import { latLonBoundsContain } from "@mailwoman/spatial/bbox"
 import { DatabaseClient } from "@mailwoman/sqlite/client"
-import { indexExists } from "@mailwoman/sqlite/introspection"
+import { hasColumn, indexExists } from "@mailwoman/sqlite/introspection"
 import { gridDisk, latLngToCell } from "@sister.software/h3"
 import type { PathBuilderLike } from "path-ts"
 
@@ -41,7 +42,10 @@ import { hasTable, prepareAll, type PreparedAll, prepareGet, type PreparedGet } 
  * The columns this lookup reads, typed from the shared {@link AddressPointTable}
  * so a writer-side rename fails to compile here.
  */
-type AddressPointRow = Pick<AddressPointTable, "lat" | "lon" | "source" | "release" | "locality_norm" | "postcode">
+type AddressPointRow = Pick<
+	AddressPointTable,
+	"lat" | "lon" | "source" | "release" | "locality_norm" | "postcode" | "source_record_id" | "external_ids"
+>
 
 /**
  * Row shape read by the bounding-box fallback.
@@ -51,10 +55,36 @@ type AddressPointRow = Pick<AddressPointTable, "lat" | "lon" | "source" | "relea
 type AddressPointBboxRow = AddressPointRow & Pick<AddressPointTable, "unit">
 
 /**
- * The column list every prepared SELECT uses.
- * It must match the fields of `AddressPointRow`.
+ * The baseline column list every legacy and current address-point table holds.
+ *
+ * Optional external-ID columns (`source_record_id`, `external_ids`) are appended
+ * at open time when present in the database schema.
  */
 const SELECT_COLS = "lat, lon, source, release, locality_norm, postcode"
+
+function parseExternalIDs(raw: string | null | undefined): Record<string, string> | null {
+	if (!raw) return null
+
+	const parsed = tryParsingJSON<unknown>(raw)
+
+	if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) return null
+
+	const entries: Array<[string, string]> = []
+
+	for (const [key, value] of Object.entries(parsed as Record<string, unknown>)) {
+		if (typeof value === "string" && value.trim()) {
+			entries.push([key, value.trim()])
+		}
+	}
+
+	return entries.length ? Object.fromEntries(entries) : null
+}
+
+function normalizeUnitKey(unit: string | null | undefined): string | null {
+	const trimmed = unit?.trim().toLowerCase().replaceAll(/\s+/g, " ")
+
+	return trimmed || null
+}
 
 /**
  * Maximum number of candidate rows fetched inside one bounding-box probe
@@ -122,8 +152,17 @@ export class AddressPointSqliteLookup<DB extends AddressPointDatabase = AddressP
 	readonly #localityKeys: "full" | "abbreviated"
 	readonly #localityLevel: "place" | "finest"
 	readonly #byPostcode: PreparedGet<[postcode: string, street: StreetKey, number: string], AddressPointRow> | undefined
+	readonly #byPostcodeUnit:
+		| PreparedGet<[postcode: string, street: StreetKey, number: string, unit: string], AddressPointRow>
+		| undefined
 	readonly #byPostcodeLocality:
 		| PreparedGet<[postcode: string, locality: NameKey, street: StreetKey, number: string], AddressPointRow>
+		| undefined
+	readonly #byPostcodeLocalityUnit:
+		| PreparedGet<
+				[postcode: string, locality: NameKey, street: StreetKey, number: string, unit: string],
+				AddressPointRow
+		  >
 		| undefined
 	/**
 	 * This query counts the distinct stored localities that hold one (postcode, street, number) key.
@@ -133,6 +172,9 @@ export class AddressPointSqliteLookup<DB extends AddressPointDatabase = AddressP
 		| PreparedGet<[postcode: string, street: StreetKey, number: string], { places: number }>
 		| undefined
 	readonly #byLocality: PreparedGet<[locality: NameKey, street: StreetKey, number: string], AddressPointRow> | undefined
+	readonly #byLocalityUnit:
+		| PreparedGet<[locality: NameKey, street: StreetKey, number: string, unit: string], AddressPointRow>
+		| undefined
 	/**
 	 * This query matches the locality key by its suffix, for a `zh` query that gives the 鄉鎮市區 without its 縣市.
 	 *
@@ -213,16 +255,34 @@ export class AddressPointSqliteLookup<DB extends AddressPointDatabase = AddressP
 
 		// An extract without an `address_point` table, such as an interrupted build, makes every lookup miss.
 		if (hasTable(this.#db, "address_point")) {
+			const selectCols = [
+				SELECT_COLS,
+				...(hasColumn(this.#db, "address_point", "source_record_id") ? ["source_record_id"] : []),
+				...(hasColumn(this.#db, "address_point", "external_ids") ? ["external_ids"] : []),
+			].join(", ")
+
 			this.#byPostcode = prepareGet(
 				this.#db,
-				`SELECT ${SELECT_COLS} FROM address_point
+				`SELECT ${selectCols} FROM address_point
 				 WHERE postcode = ? AND street_norm = ? AND number = ? ORDER BY unit IS NOT NULL LIMIT 1`
+			)
+
+			this.#byPostcodeUnit = prepareGet(
+				this.#db,
+				`SELECT ${selectCols} FROM address_point
+				 WHERE postcode = ? AND street_norm = ? AND number = ? AND LOWER(TRIM(unit)) = ? LIMIT 1`
 			)
 
 			this.#byPostcodeLocality = prepareGet(
 				this.#db,
-				`SELECT ${SELECT_COLS} FROM address_point
+				`SELECT ${selectCols} FROM address_point
 				 WHERE postcode = ? AND locality_norm = ? AND street_norm = ? AND number = ? ORDER BY unit IS NOT NULL LIMIT 1`
+			)
+
+			this.#byPostcodeLocalityUnit = prepareGet(
+				this.#db,
+				`SELECT ${selectCols} FROM address_point
+				 WHERE postcode = ? AND locality_norm = ? AND street_norm = ? AND number = ? AND LOWER(TRIM(unit)) = ? LIMIT 1`
 			)
 
 			this.#postcodeKeyPlaces = prepareGet(
@@ -233,8 +293,14 @@ export class AddressPointSqliteLookup<DB extends AddressPointDatabase = AddressP
 
 			this.#byLocality = prepareGet(
 				this.#db,
-				`SELECT ${SELECT_COLS} FROM address_point
+				`SELECT ${selectCols} FROM address_point
 				 WHERE locality_norm = ? AND street_norm = ? AND number = ? ORDER BY unit IS NOT NULL LIMIT 1`
+			)
+
+			this.#byLocalityUnit = prepareGet(
+				this.#db,
+				`SELECT ${selectCols} FROM address_point
+				 WHERE locality_norm = ? AND street_norm = ? AND number = ? AND LOWER(TRIM(unit)) = ? LIMIT 1`
 			)
 
 			this.#hasStreetIndex = indexExists(this.#db, "idx_ap_street")
@@ -248,14 +314,14 @@ export class AddressPointSqliteLookup<DB extends AddressPointDatabase = AddressP
 
 			this.#byBbox = prepareAll(
 				this.#db,
-				`SELECT ${SELECT_COLS}, unit FROM address_point
+				`SELECT ${selectCols}, unit FROM address_point
 				 WHERE street_norm = ? AND number = ? AND lat BETWEEN ? AND ? AND lon BETWEEN ? AND ?
 				 ORDER BY unit IS NOT NULL LIMIT ${BBOX_CANDIDATE_LIMIT}`
 			)
 
 			this.#byLocalityTail = prepareGet(
 				this.#db,
-				`SELECT ${SELECT_COLS} FROM address_point
+				`SELECT ${selectCols} FROM address_point
 				 WHERE street_norm = ? AND number = ? AND locality_norm LIKE ? LIMIT 1`
 			)
 
@@ -286,6 +352,7 @@ export class AddressPointSqliteLookup<DB extends AddressPointDatabase = AddressP
 	find(query: {
 		street: string
 		number: string
+		unit?: string | null
 		postcode?: string | null
 		locality?: string | null
 		region?: string | null
@@ -358,6 +425,9 @@ export class AddressPointSqliteLookup<DB extends AddressPointDatabase = AddressP
 
 		if (!found) return null
 
+		const sourceRecordID = found.row.source_record_id?.trim() || null
+		const externalIDs = parseExternalIDs(found.row.external_ids)
+
 		return {
 			lat: found.row.lat,
 			lon: found.row.lon,
@@ -369,6 +439,8 @@ export class AddressPointSqliteLookup<DB extends AddressPointDatabase = AddressP
 			numberMatch: found.form.match,
 			matchedStreet: found.matchedStreet,
 			streetMatch: found.streetMatch,
+			...(sourceRecordID ? { sourceRecordID } : {}),
+			...(externalIDs ? { externalIDs } : {}),
 		}
 	}
 
@@ -383,6 +455,7 @@ export class AddressPointSqliteLookup<DB extends AddressPointDatabase = AddressP
 		query: {
 			street: string
 			number: string
+			unit?: string | null
 			postcode?: string | null
 			locality?: string | null
 			localityTail?: NameKey
@@ -407,6 +480,7 @@ export class AddressPointSqliteLookup<DB extends AddressPointDatabase = AddressP
 		streetNorm: StreetKey,
 		number: string,
 		query: {
+			unit?: string | null
 			postcode?: string | null
 			locality?: string | null
 			bbox: { minLat: number; maxLat: number; minLon: number; maxLon: number } | null
@@ -415,11 +489,19 @@ export class AddressPointSqliteLookup<DB extends AddressPointDatabase = AddressP
 		if (!query.postcode) return null
 
 		const localityKey = query.locality ? this.#localityKey(query.locality) : null
+		const unitKey = normalizeUnitKey(query.unit)
 		let heldBack: AddressPointRow | null = null
 
 		for (const postcode of postcodeProbeForms(query.postcode, this.#locale)) {
-			const agreeing = localityKey ? this.#byPostcodeLocality!(postcode, localityKey, streetNorm, number) : null
-			const candidate = agreeing ?? this.#byPostcode!(postcode, streetNorm, number)
+			const agreeing = localityKey
+				? ((unitKey ? this.#byPostcodeLocalityUnit!(postcode, localityKey, streetNorm, number, unitKey) : null) ??
+					this.#byPostcodeLocality!(postcode, localityKey, streetNorm, number))
+				: null
+
+			const candidate =
+				agreeing ??
+				(unitKey ? this.#byPostcodeUnit!(postcode, streetNorm, number, unitKey) : null) ??
+				this.#byPostcode!(postcode, streetNorm, number)
 
 			if (candidate && !this.#scopeContradicts(candidate, query)) {
 				return candidate
@@ -437,13 +519,19 @@ export class AddressPointSqliteLookup<DB extends AddressPointDatabase = AddressP
 		streetNorm: StreetKey,
 		number: string,
 		query: {
+			unit?: string | null
 			postcode?: string | null
 			locality?: string | null
 		}
 	): AddressPointRow | null {
 		if (!query.locality) return null
 
-		const candidate = this.#byLocality!(this.#localityKey(query.locality), streetNorm, number)
+		const localityKey = this.#localityKey(query.locality)
+		const unitKey = normalizeUnitKey(query.unit)
+
+		const candidate =
+			(unitKey ? this.#byLocalityUnit!(localityKey, streetNorm, number, unitKey) : null) ??
+			this.#byLocality!(localityKey, streetNorm, number)
 
 		return candidate && !this.#scopeContradicts(candidate, query) ? candidate : null
 	}
@@ -458,6 +546,7 @@ export class AddressPointSqliteLookup<DB extends AddressPointDatabase = AddressP
 		query: {
 			street: string
 			number: string
+			unit?: string | null
 			postcode?: string | null
 			locality?: string | null
 			localityTail?: NameKey
@@ -483,6 +572,7 @@ export class AddressPointSqliteLookup<DB extends AddressPointDatabase = AddressP
 		streetNorm: StreetKey,
 		number: string,
 		query: {
+			unit?: string | null
 			postcode?: string | null
 			locality?: string | null
 			localityTail?: NameKey
@@ -494,6 +584,7 @@ export class AddressPointSqliteLookup<DB extends AddressPointDatabase = AddressP
 		let row: AddressPointRow | null = null
 		// A postcode row stored under a different locality waits until the probe for the query's own locality misses.
 		let heldBack: AddressPointRow | null = null
+		const unitKey = normalizeUnitKey(query.unit)
 
 		if (query.postcode) {
 			const localityKey = query.locality ? this.#localityKey(query.locality) : null
@@ -503,8 +594,15 @@ export class AddressPointSqliteLookup<DB extends AddressPointDatabase = AddressP
 			// Probe both raw trimmed and compact normalized forms (`4413 ND` → `4413ND`).
 			// The postcode-only row answers only if `#scopeContradicts` accepts it.
 			for (const postcode of postcodeProbeForms(query.postcode, this.#locale)) {
-				const agreeing = localityKey ? this.#byPostcodeLocality!(postcode, localityKey, streetNorm, number) : null
-				const candidate = agreeing ?? this.#byPostcode!(postcode, streetNorm, number)
+				const agreeing = localityKey
+					? ((unitKey ? this.#byPostcodeLocalityUnit!(postcode, localityKey, streetNorm, number, unitKey) : null) ??
+						this.#byPostcodeLocality!(postcode, localityKey, streetNorm, number))
+					: null
+
+				const candidate =
+					agreeing ??
+					(unitKey ? this.#byPostcodeUnit!(postcode, streetNorm, number, unitKey) : null) ??
+					this.#byPostcode!(postcode, streetNorm, number)
 
 				if (candidate && !this.#scopeContradicts(candidate, query)) {
 					row = candidate
@@ -519,7 +617,11 @@ export class AddressPointSqliteLookup<DB extends AddressPointDatabase = AddressP
 		}
 
 		if (!row && query.locality) {
-			row = this.#byLocality!(this.#localityKey(query.locality), streetNorm, number)
+			const localityKey = this.#localityKey(query.locality)
+
+			row =
+				(unitKey ? this.#byLocalityUnit!(localityKey, streetNorm, number, unitKey) : null) ??
+				this.#byLocality!(localityKey, streetNorm, number)
 		}
 
 		if (!row && query.localityTail && this.#byLocalityTail) {
@@ -564,6 +666,13 @@ export class AddressPointSqliteLookup<DB extends AddressPointDatabase = AddressP
 				const cosLat = Math.cos((anchor.lat * Math.PI) / 180)
 
 				eligible.sort((left, right) => {
+					if (unitKey) {
+						const leftMatches = Number(normalizeUnitKey(left.unit) === unitKey)
+						const rightMatches = Number(normalizeUnitKey(right.unit) === unitKey)
+
+						if (leftMatches !== rightMatches) return rightMatches - leftMatches
+					}
+
 					const unitDelta = Number(left.unit != null) - Number(right.unit != null)
 
 					if (unitDelta !== 0) return unitDelta

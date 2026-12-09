@@ -209,6 +209,26 @@ export async function planBuild(
 	for (const input of plan.inputs) {
 		const [kept] = await keptReceipts(root, input)
 
+		if (input.localPath) {
+			const localPath = resolvePath(input.localPath)
+			const stats = await tryStat(localPath)
+
+			if (!stats || !stats.isFile()) {
+				problems.push({
+					kind: ProblemKind.Unavailable,
+					detail: `local input file not found: ${localPath}`,
+				})
+			}
+
+			inputs.push({
+				input,
+				kept: kept ?? null,
+				destination: localPath,
+			})
+
+			continue
+		}
+
 		inputs.push({
 			input,
 			kept: kept ?? null,
@@ -257,7 +277,11 @@ export interface BuildResult {
  * Options for {@link executeBuild}.
  */
 export interface ExecuteBuildOptions {
-	client: APIClient
+	/**
+	 * HTTP client for remote build inputs.
+	 * Optional when every planned input is a local file.
+	 */
+	client?: APIClient
 	/**
 	 * The builder's identity, recorded in each manifest, such as `mailwoman@<version>`.
 	 */
@@ -340,11 +364,84 @@ function releaseOf(remote: RemoteIdentity): string | null {
 	return date && Number.isFinite(date.getTime()) ? isoDate(date) : null
 }
 
+async function acquireLocalInput(
+	dataRoot: string,
+	input: BuildInput,
+	options: ExecuteBuildOptions
+): Promise<BuildResult["inputs"][number] & { acquired: AcquiredBuildInput }> {
+	const path = resolvePath(input.localPath!)
+	const stats = await tryStat(path)
+
+	if (!stats || !stats.isFile()) {
+		throw new Error(`local input ${input.name} is missing or unreadable at ${path}`)
+	}
+
+	const sha256 = await sha256File(path)
+	const md5 = await md5File(path)
+	const release = Number.isFinite(stats.mtime.getTime()) ? isoDate(stats.mtime) : null
+	const url = input.url
+
+	for (const receipt of await keptReceipts(dataRoot, input)) {
+		if (receipt.sha256 === sha256 && receipt.bytes === stats.size && receipt.url === url) {
+			options.onProgress?.(`reusing local input ${input.fileName} (sha256 ${sha256.slice(0, 12)}) at ${path}`)
+
+			return {
+				input,
+				path,
+				sha256,
+				reused: true,
+				restartReason: null,
+				acquired: { input, path, sha256, md5, release: receipt.release, url },
+			}
+		}
+	}
+
+	const directory = buildPaths(dataRoot).inputDirectory(input)(releaseDirectoryName(release, sha256))
+
+	await makeDirectories(directory)
+
+	const receipt: InputReceipt = {
+		input,
+		url,
+		remote: {
+			url,
+			contentLength: stats.size,
+			etag: null,
+			lastModified: stats.mtime.toUTCString(),
+			md5,
+		},
+		release,
+		sha256,
+		md5,
+		bytes: stats.size,
+		acquiredAt: (options.now?.() ?? new Date()).toISOString(),
+	}
+
+	await writeLocalJSONFileAtomically(receipt, directory("receipt.json"))
+
+	return {
+		input,
+		path,
+		sha256,
+		reused: false,
+		restartReason: null,
+		acquired: { input, path, sha256, md5, release, url },
+	}
+}
+
 async function acquireInput(
 	dataRoot: string,
 	input: BuildInput,
 	options: ExecuteBuildOptions
 ): Promise<BuildResult["inputs"][number] & { acquired: AcquiredBuildInput }> {
+	if (input.localPath) {
+		return acquireLocalInput(dataRoot, input, options)
+	}
+
+	if (!options.client) {
+		throw new Error(`an HTTP client is required to acquire remote input ${input.name}`)
+	}
+
 	const url = await downloadURLOf(options.client, input)
 	const remote = await readRemoteIdentity(options.client, url, input.md5Sidecar)
 
@@ -431,6 +528,8 @@ export function buildIdentity(
 		canonicalJSON({
 			recipe: plan.recipe,
 			builderSHA,
+			...(plan.request.license ? { license: plan.request.license } : {}),
+			...(plan.request.sourceID ? { sourceID: plan.request.sourceID } : {}),
 			outputs: plan.outputs.map((output) => ({
 				country: output.country,
 				fileName: output.fileName,

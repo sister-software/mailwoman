@@ -3,6 +3,7 @@
 
 import { temporaryDirectory } from "@mailwoman/core/fs/temporary"
 import { readLayerCoverage, writeLayerManifest } from "@mailwoman/core/layers"
+import { stringifyJSON } from "@mailwoman/core/values/json"
 import { AddressPointSqliteLookup } from "@mailwoman/resolver-wof-sqlite"
 import {
 	canonicalizeRouteKey,
@@ -14,9 +15,11 @@ import { DatabaseClient } from "@mailwoman/sqlite/client"
 import { describe, expect, it } from "vitest"
 
 import {
+	createExternalIDSpineAddressPointTables,
 	createSpineAddressPointIndexes,
 	createSpineAddressPointTables,
 	ADDRESS_POINT_H3_RESOLUTION,
+	type ExternalIDSpineAddressPointDatabase,
 	type SpineAddressPointDatabase,
 } from "#address/point/spine-schema"
 
@@ -105,12 +108,88 @@ describe("address-point spine schema", () => {
 
 			using lookup = new AddressPointSqliteLookup(path, { streetLocale: streetLocaleForCountry("FR") })
 
-			expect(lookup.find({ street, number: "2", postcode: "75001", bbox: null })).toMatchObject({
+			const legacyHit = lookup.find({ street, number: "2", postcode: "75001", bbox: null })
+
+			expect(legacyHit).toMatchObject({
 				lat: 48.8566,
 				lon: 2.3522,
 				source: "openstreetmap:fr",
 			})
+
+			expect(legacyHit?.sourceRecordID).toBeUndefined()
+			expect(legacyHit?.externalIDs).toBeUndefined()
 		} finally {
 		}
+	})
+
+	it("stores and returns source_record_id and external_ids with unit preference on external-id spine tables", async () => {
+		await using dirDirectory = await temporaryDirectory("mailwoman-ext-id-address-schema-")
+		const path = dirDirectory.path("address-points-gb.db")
+
+		using db = new DatabaseClient<ExternalIDSpineAddressPointDatabase>(path)
+
+		await createExternalIDSpineAddressPointTables(db)
+
+		const street = "Fictional Way"
+		const streetNorm = normalizeStreetForKeyLocale(street, streetLocaleForCountry("GB"))
+		const routeKey = canonicalizeRouteKey(streetNorm)
+		const localityNorm = normalizeLocalityForKey("Testminster")
+
+		await db
+			.insertInto("address_point")
+			.values([
+				{
+					street_norm: streetNorm,
+					street_key: routeKey,
+					number: "42",
+					unit: "Flat 1",
+					postcode: "SW1A 9ZZ",
+					locality_norm: localityNorm,
+					street_raw: street,
+					lat: 51.50111,
+					lon: -0.14111,
+					source: "os-addressbase:gb",
+					release: "2026-12-09",
+					admin_code: "E09000999",
+					certified: null,
+					h3_cell: 123_456,
+					source_record_id: "100099900001",
+					external_ids: stringifyJSON({ uprn: "100099900001", usrn: "99000421" }),
+				},
+				{
+					street_norm: streetNorm,
+					street_key: routeKey,
+					number: "42",
+					unit: "Flat 2",
+					postcode: "SW1A 9ZZ",
+					locality_norm: localityNorm,
+					street_raw: street,
+					lat: 51.50122,
+					lon: -0.14122,
+					source: "os-addressbase:gb",
+					release: "2026-12-09",
+					admin_code: "E09000999",
+					certified: null,
+					h3_cell: 123_457,
+					source_record_id: "100099900002",
+					external_ids: stringifyJSON({ uprn: "100099900002", usrn: "99000421", toid: "osgb1000009990002" }),
+				},
+			])
+			.execute()
+
+		using lookup = new AddressPointSqliteLookup(path, { streetLocale: streetLocaleForCountry("GB") })
+
+		expect(lookup.find({ street, number: "42", unit: "Flat 2", postcode: "SW1A 9ZZ", bbox: null })).toMatchObject({
+			lat: 51.50122,
+			lon: -0.14122,
+			sourceRecordID: "100099900002",
+			externalIDs: { uprn: "100099900002", usrn: "99000421", toid: "osgb1000009990002" },
+		})
+
+		expect(lookup.find({ street, number: "42", postcode: "SW1A 9ZZ", bbox: null })).toMatchObject({
+			lat: 51.50111,
+			lon: -0.14111,
+			sourceRecordID: "100099900001",
+		})
 	})
 })

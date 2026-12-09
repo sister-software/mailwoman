@@ -246,6 +246,14 @@ export const OGCSearchPropertiesSchema = z
 			description:
 				"The URL of the same place at `/collections/{collectionId}/items/{featureId}`, as on PDOK. Absent when the collection serves no items or holds no item for the place.",
 		}),
+		source_record_id: z.string().optional().openapi({
+			description:
+				"Publisher canonical record identifier for an address match, such as an Ordnance Survey `UPRN` or a customer record ID. Absent when the answering address-point layer records none.",
+		}),
+		external_ids: z.record(z.string(), z.string()).optional().openapi({
+			description:
+				"Structured publisher external identifiers for an address match, such as `uprn`, `usrn`, and `toid`. Absent when the answering address-point layer records none.",
+		}),
 	})
 	.openapi("OGCSearchProperties")
 

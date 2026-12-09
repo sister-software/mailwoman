@@ -110,6 +110,37 @@ describe("geocodeSearchHits", () => {
 		])
 	})
 
+	test("projects rooftop sourceRecordID and externalIDs onto house-grade address hits", () => {
+		const hits = geocodeSearchHits(
+			geocodeResult({
+				input: "Flat 2, 42 Fictional Way, Testminster, SW1A 9ZZ",
+				lat: 51.50122,
+				lon: -0.14122,
+				resolution_tier: "address_point",
+				house_number: "42",
+				street: "Fictional Way",
+				unit: "Flat 2",
+				postcode: "SW1A 9ZZ",
+				locality: "Testminster",
+				countryCode: "GB",
+				rooftop: {
+					localityNorm: "testminster",
+					postcode: "SW1A 9ZZ",
+					sourceRecordID: "100099900002",
+					externalIDs: { uprn: "100099900002", usrn: "99000421", toid: "osgb1000009990002" },
+				},
+			})
+		)
+
+		expect(hits[0]).toMatchObject({
+			collectionID: OGCCollectionID.Addresses,
+			lon: -0.14122,
+			lat: 51.50122,
+			sourceRecordID: "100099900002",
+			externalIDs: { uprn: "100099900002", usrn: "99000421", toid: "osgb1000009990002" },
+		})
+	})
+
 	test("a place answer takes its candidate's score, and a second place at the same coordinate stays a match", () => {
 		const localadmin = { ...CAMDEN_NJ, placetype: "localadmin", placeID: "wof:404477989" }
 		const postcode = { ...CAMDEN_NJ, placetype: "postalcode", placeID: "wof:1", lat: 1, lon: 1, score: null }

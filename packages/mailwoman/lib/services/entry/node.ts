@@ -13,6 +13,7 @@ import { resolvePath } from "path-ts"
 
 import { openBANRegionDatabases } from "#geocode/layers/ban"
 import type { LayerContribution, NationalDatabaseSource } from "#geocode/layers/contributions"
+import { openCustomerAddressPointDatabases } from "#geocode/layers/customer-address-points"
 import { OvertureNationalDatabaseProvider } from "#geocode/layers/national-overture"
 import { openOSMRegionDatabases } from "#geocode/layers/osm"
 import { createRegionDatabaseProvider } from "#geocode/layers/regions"
@@ -27,6 +28,14 @@ const S = GenerationServices
 function disposeHandle(handle: Disposable | null | undefined): void {
 	handle?.[Symbol.dispose]()
 }
+
+/**
+ * The token of customer-local BYOD address-point extracts (`custom-address-points`, `os-addressbase`).
+ *
+ * @public
+ */
+export const CustomerAddressPointsLayerService: ServiceToken<NationalDatabaseSource> =
+	createToken("customer-address-points")
 
 /**
  * The token of the national open-register (BAN) extracts.
@@ -49,6 +58,19 @@ export const NationalRegistersLayerService: ServiceToken<NationalDatabaseSource>
  * @public
  */
 export const OvertureLayerService: ServiceToken<NationalDatabaseSource> = createToken("overture")
+
+/**
+ * Customer-local BYOD address-point layers (`custom-address-points` and `os-addressbase`),
+ * consulted before published national and OpenStreetMap tiers for the countries the customer built.
+ */
+export const customerAddressPointsLayer: LayerContribution = ({ registry, options, nationalSource }) => {
+	defineUnlessProvided(registry, CustomerAddressPointsLayerService, {
+		needs: { selection: S.selection },
+		build: ({ selection }) => openCustomerAddressPointDatabases(options.dataRoot, selection.catalog),
+	})
+
+	nationalSource(CustomerAddressPointsLayerService)
+}
 
 /**
  * The national open registers, such as France's BAN, as a national rooftop source.
@@ -144,6 +166,7 @@ export const observationRoutes: LayerContribution = ({ registry, options }) => {
  * The national sources are consulted in this order: the open registers, then Overture.
  */
 export const NODE_LAYER_CONTRIBUTIONS: readonly LayerContribution[] = [
+	customerAddressPointsLayer,
 	banLayer,
 	nationalRegistersLayer,
 	overtureLayer,

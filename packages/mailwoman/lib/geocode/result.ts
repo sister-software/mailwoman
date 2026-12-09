@@ -9,6 +9,7 @@ import type {
 	GeocodeCandidate,
 	GeocodeResult,
 	MatchedKey,
+	Rooftop,
 	SourceCorroboration,
 	UnfollowedComponent,
 } from "@mailwoman/core/geocode"
@@ -505,10 +506,24 @@ interface StreetTierSelection {
 	lon: number
 	tier: "address_point" | "interpolated" | "intersection" | "street"
 	uncertaintyM: number | null
-	rooftop: { localityNorm: string | null; postcode: string | null } | null
+	rooftop: Rooftop | null
 	answeringBasis: string | null
 	coordinateSource: CoordinateSource | null
 	matchedKey: MatchedKey | null
+}
+
+function externalIDsOf(value: unknown): Record<string, string> | undefined {
+	if (!value || typeof value !== "object" || Array.isArray(value)) return undefined
+
+	const entries: Array<[string, string]> = []
+
+	for (const [key, entry] of Object.entries(value as Record<string, unknown>)) {
+		if (typeof entry === "string" && entry.trim()) {
+			entries.push([key, entry.trim()])
+		}
+	}
+
+	return entries.length ? Object.fromEntries(entries) : undefined
 }
 
 function selectStreetTierCoordinate(
@@ -517,10 +532,21 @@ function selectStreetTierCoordinate(
 ): StreetTierSelection | null {
 	if (streetNode?.metadata?.["resolution_tier"] === "address_point") {
 		const ap = streetNode.metadata["address_point"] as
-			| (RegisterRowPoint & { locality_norm?: string; postcode?: string; basis?: string })
+			| (RegisterRowPoint & {
+					locality_norm?: string
+					postcode?: string
+					basis?: string
+					source_record_id?: string
+					external_ids?: Record<string, string>
+			  })
 			| undefined
 
 		if (ap) {
+			const sourceRecordID =
+				typeof ap.source_record_id === "string" && ap.source_record_id.trim() ? ap.source_record_id.trim() : undefined
+
+			const externalIDs = externalIDsOf(ap.external_ids)
+
 			return {
 				lat: ap.lat,
 				lon: ap.lon,
@@ -529,8 +555,13 @@ function selectStreetTierCoordinate(
 				answeringBasis: ap.basis ?? null,
 				coordinateSource: coordinateSourceOf(ap),
 				rooftop:
-					ap.locality_norm || ap.postcode
-						? { localityNorm: ap.locality_norm || null, postcode: ap.postcode || null }
+					ap.locality_norm || ap.postcode || sourceRecordID || externalIDs
+						? {
+								localityNorm: ap.locality_norm || null,
+								postcode: ap.postcode || null,
+								...(sourceRecordID ? { sourceRecordID } : {}),
+								...(externalIDs ? { externalIDs } : {}),
+							}
 						: null,
 				matchedKey: matchedKeysOf(ap),
 			}

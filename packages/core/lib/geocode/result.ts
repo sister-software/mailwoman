@@ -364,9 +364,23 @@ export const MatchedKeySchema = z
 export type MatchedKey = z.infer<typeof MatchedKeySchema>
 
 /**
- * The locality key and postcode stored on the matched address-point row.
+ * The locality key, postcode, and optional external record identifiers stored
+ * on the matched address-point row.
  */
-export const RooftopSchema = z.object({ localityNorm: z.string().nullable(), postcode: z.string().nullable() })
+export const RooftopSchema = z.object({
+	localityNorm: z.string().nullable(),
+	postcode: z.string().nullable(),
+	/**
+	 * Publisher canonical record identifier (for example an Ordnance Survey `UPRN` or customer record ID),
+	 * present when the answering address-point layer stores one.
+	 */
+	sourceRecordID: z.string().optional(),
+	/**
+	 * Structured publisher external identifiers (for example `{ uprn, usrn, toid }`),
+	 * present when the answering address-point layer stores them.
+	 */
+	externalIDs: z.record(z.string(), z.string()).optional(),
+})
 
 export type Rooftop = z.infer<typeof RooftopSchema>
 

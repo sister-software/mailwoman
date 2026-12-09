@@ -32,9 +32,39 @@ export interface SpineAddressPointDatabase extends layerschemadatabase {
 }
 
 /**
+ * Spine address-point table extended with publisher canonical and structured external identifiers.
+ *
+ * @public
+ */
+export interface ExternalIDSpineAddressPointTable extends SpineAddressPointTable {
+	source_record_id: string | null
+	external_ids: string | null
+}
+
+/**
+ * Kysely database schema for spine address-point layers that store external record identifiers.
+ *
+ * @public
+ */
+export interface ExternalIDSpineAddressPointDatabase extends layerschemadatabase {
+	address_point: ExternalIDSpineAddressPointTable
+}
+
+/**
  * Positional insert order: the shared address-point fields followed by the H3 spine.
  */
 export const SPINE_ADDRESS_POINT_COLUMNS = [...ADDRESS_POINT_COLUMNS, "h3_cell"] as const
+
+/**
+ * Positional insert order for builds that also store `source_record_id` and JSON-encoded `external_ids`.
+ *
+ * @public
+ */
+export const EXTERNAL_ID_SPINE_ADDRESS_POINT_COLUMNS = [
+	...SPINE_ADDRESS_POINT_COLUMNS,
+	"source_record_id",
+	"external_ids",
+] as const
 
 /**
  * Create the legacy-compatible domain table plus the H3 spine and the layer-interface tables.
@@ -52,8 +82,33 @@ export async function createSpineAddressPointTables(db: Kysely<SpineAddressPoint
 }
 
 /**
+ * Create the spine address-point tables plus nullable `source_record_id`
+ * and `external_ids` columns for customer BYOD and national-identifier layers.
+ *
+ * @public
+ */
+export async function createExternalIDSpineAddressPointTables(
+	db: Kysely<ExternalIDSpineAddressPointDatabase>
+): Promise<void> {
+	await createAddressPointTable(db)
+
+	await db.schema
+		.alterTable("address_point")
+		.addColumn("h3_cell", "integer", (column) => column.notNull())
+		.execute()
+
+	await db.schema.alterTable("address_point").addColumn("source_record_id", "text").execute()
+	await db.schema.alterTable("address_point").addColumn("external_ids", "text").execute()
+
+	await createLayerManifestTable(db)
+	await createLayerCoverageTable(db)
+}
+
+/**
  * Build after the bulk load so the spine index isn't updated on every streaming insert.
  */
-export async function createSpineAddressPointIndexes(db: Kysely<SpineAddressPointDatabase>): Promise<void> {
+export async function createSpineAddressPointIndexes(
+	db: Pick<Kysely<SpineAddressPointDatabase>, "schema">
+): Promise<void> {
 	await db.schema.createIndex("idx_ap_h3").on("address_point").column("h3_cell").execute()
 }

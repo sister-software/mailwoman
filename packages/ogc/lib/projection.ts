@@ -176,12 +176,21 @@ export function geocodeSearchHits(result: GeocodeResult, ancestorsOf?: Ancestors
 		const houseGrade = collectionID === OGCCollectionID.Addresses
 
 		if (houseGrade || collectionID === OGCCollectionID.Streets) {
+			const sourceRecordID = houseGrade ? result.rooftop?.sourceRecordID : undefined
+
+			const externalIDs =
+				houseGrade && result.rooftop?.externalIDs && Object.keys(result.rooftop.externalIDs).length
+					? result.rooftop.externalIDs
+					: undefined
+
 			hits.push({
 				collectionID,
 				lon: result.lon,
 				lat: result.lat,
 				displayName: addressLabel(result, houseGrade),
 				...scoreOf(answering),
+				...(sourceRecordID ? { sourceRecordID } : {}),
+				...(externalIDs ? { externalIDs } : {}),
 			})
 		} else {
 			hits.push({
