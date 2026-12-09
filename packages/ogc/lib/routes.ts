@@ -510,6 +510,8 @@ export function searchFeature(hit: OGCSearchHit, href?: string): OGCSearchFeatur
 			...(hit.placeID ? { place_id: hit.placeID } : {}),
 			...(hit.placetype ? { placetype: hit.placetype } : {}),
 			...(href ? { href } : {}),
+			...(hit.sourceRecordID ? { source_record_id: hit.sourceRecordID } : {}),
+			...(hit.externalIDs && Object.keys(hit.externalIDs).length ? { external_ids: hit.externalIDs } : {}),
 		},
 	}
 }

@@ -60,6 +60,24 @@ export const spec = {
 			description:
 				"One publisher region every requested country is derived from (e.g. europe/dach). Default: each country's own region",
 		},
+		input: {
+			type: "string",
+			description: "Path to a local customer CSV file for a BYOD build recipe (custom-address-points, os-addressbase)",
+		},
+		"column-map": {
+			type: "string",
+			description:
+				"Path to a JSON column-mapping file for custom-address-points (or to override os-addressbase columns)",
+		},
+		license: {
+			type: "string",
+			description:
+				"SPDX or LicenseRef- identifier recorded in the built layer manifest (default: LicenseRef-Customer-Private for custom-address-points, LicenseRef-OrdnanceSurvey-Customer for os-addressbase)",
+		},
+		"source-id": {
+			type: "string",
+			description: "Source identifier stamped on built address-point rows and in the layer manifest",
+		},
 		"dry-run": {
 			type: "boolean",
 			default: false,
@@ -112,7 +130,27 @@ interface BuildCommandResult {
 async function loadRecipe(
 	name: string,
 	hosts: { geofabrik?: string; geoBoundaries?: string }
-): Promise<{ recipe: BuildRecipe; version: string } | null> {
+): Promise<{ recipe: BuildRecipe; builderSHA: string } | null> {
+	const mailwomanVersion = await readMailwomanVersion()
+
+	if (name === BuildRecipeName.CustomAddressPoints) {
+		const { createCustomAddressPointsRecipe } = await import("#data/build/custom-address-points")
+
+		return {
+			recipe: createCustomAddressPointsRecipe(),
+			builderSHA: `mailwoman@${mailwomanVersion}`,
+		}
+	}
+
+	if (name === BuildRecipeName.OSAddressBase) {
+		const { createOSAddressBaseRecipe } = await import("#data/build/os-addressbase")
+
+		return {
+			recipe: createOSAddressBaseRecipe(),
+			builderSHA: `mailwoman@${mailwomanVersion}`,
+		}
+	}
+
 	if (name !== BuildRecipeName.OSMAddressPoints) {
 		throw new CommandError(`unknown recipe ${name}; the recipes are ${Object.values(BuildRecipeName).join(", ")}`)
 	}
@@ -132,7 +170,7 @@ async function loadRecipe(
 			...(hosts.geofabrik ? { geofabrikBaseURL: hosts.geofabrik } : {}),
 			...(hosts.geoBoundaries ? { geoBoundariesBaseURL: hosts.geoBoundaries } : {}),
 		}),
-		version,
+		builderSHA: `mailwoman@${mailwomanVersion} @mailwoman/osm@${version}`,
 	}
 }
 
@@ -154,9 +192,11 @@ function planChecks(report: BuildReport, dryRun: boolean): Check[] {
 		checks.push({
 			ok: true,
 			check: `${prefix}input ${planned.input.name}`,
-			detail: planned.kept
-				? `kept at ${planned.destination.replace("<release>", planned.kept.release ?? "unreleased")}; verified against the host before reuse`
-				: `download ${planned.input.url}${planned.input.locate ? ` (download URL read from its ${planned.input.locate.field})` : ""}, size unknown until the host answers, to ${planned.destination}`,
+			detail: planned.input.localPath
+				? `local file ${planned.destination} (hashed with SHA-256 without network access)`
+				: planned.kept
+					? `kept at ${planned.destination.replace("<release>", planned.kept.release ?? "unreleased")}; verified against the host before reuse`
+					: `download ${planned.input.url}${planned.input.locate ? ` (download URL read from its ${planned.input.locate.field})` : ""}, size unknown until the host answers, to ${planned.destination}`,
 		})
 	}
 
@@ -178,6 +218,10 @@ async function build(
 	opts: {
 		countries: string[]
 		region: string | null
+		inputPath: string | null
+		columnMapPath: string | null
+		license: string | null
+		sourceID: string | null
 		dryRun: boolean
 		activate: boolean
 		dataRoot: string
@@ -201,7 +245,15 @@ async function build(
 		}
 	}
 
-	const report = await planBuild(opts.dataRoot, loaded.recipe, { countries: opts.countries, region: opts.region })
+	const report = await planBuild(opts.dataRoot, loaded.recipe, {
+		countries: opts.countries,
+		region: opts.region,
+		...(opts.inputPath ? { inputPath: opts.inputPath } : {}),
+		...(opts.columnMapPath ? { columnMapPath: opts.columnMapPath } : {}),
+		...(opts.license ? { license: opts.license } : {}),
+		...(opts.sourceID ? { sourceID: opts.sourceID } : {}),
+	})
+
 	const checks = planChecks(report, opts.dryRun)
 
 	const summary: BuildCommandResult["report"] = {
@@ -226,9 +278,15 @@ async function build(
 		return { ok: !report.problems.length, checks, report: summary }
 	}
 
-	const { APIClient } = await import("@mailwoman/core/api")
+	const needsRemoteClient = report.inputs.some((planned) => !planned.input.localPath)
 
-	await using client = new APIClient({ displayName: "mailwoman data build", minRequestIntervalMs: 150, retry: true })
+	const client = needsRemoteClient
+		? new (await import("@mailwoman/core/api")).APIClient({
+				displayName: "mailwoman data build",
+				minRequestIntervalMs: 150,
+				retry: true,
+			})
+		: undefined
 
 	const controller = new AbortController()
 	const abort = () => controller.abort()
@@ -237,8 +295,8 @@ async function build(
 
 	try {
 		const result = await executeBuild(report, loaded.recipe, {
-			client,
-			builderSHA: `mailwoman@${await readMailwomanVersion()} @mailwoman/osm@${loaded.version}`,
+			...(client ? { client } : {}),
+			builderSHA: loaded.builderSHA,
 			activate: opts.activate,
 			signal: controller.signal,
 			onProgress: opts.onProgress,
@@ -291,6 +349,7 @@ async function build(
 		return { ok: true, checks, report: { ...summary, result } }
 	} finally {
 		process.off("SIGINT", abort)
+		await client?.[Symbol.asyncDispose]()
 	}
 }
 
@@ -313,6 +372,10 @@ const DataBuild: CommandComponent<typeof spec> = ({ options, args }) => {
 			const result = await build(recipe, {
 				countries,
 				region: options.region ?? null,
+				inputPath: options.input ?? null,
+				columnMapPath: options.columnMap ?? null,
+				license: options.license ?? null,
+				sourceID: options.sourceId ?? null,
 				dryRun: options.dryRun,
 				activate: options.activate,
 				dataRoot: (options.dataRoot ?? dataRootPath()).toString(),

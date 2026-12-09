@@ -27,6 +27,14 @@ export const BuildRecipeName = {
 	 * Address points derived from an OpenStreetMap extract, one database per country.
 	 */
 	OSMAddressPoints: "osm-address-points",
+	/**
+	 * Address points derived from a customer-supplied CSV file using an explicit column mapping.
+	 */
+	CustomAddressPoints: "custom-address-points",
+	/**
+	 * Address points derived from a customer-supplied Ordnance Survey AddressBase Core CSV export.
+	 */
+	OSAddressBase: "os-addressbase",
 } as const
 
 export type BuildRecipeName = (typeof BuildRecipeName)[keyof typeof BuildRecipeName]
@@ -43,6 +51,23 @@ export interface BuildRequest {
 	 * The publisher's region to acquire, or `null` to let each country's policy choose its own.
 	 */
 	region: string | null
+	/**
+	 * Path to a customer-supplied local input file for a local BYOD build recipe.
+	 */
+	inputPath?: string | null
+	/**
+	 * Path to a JSON column-mapping file for a custom CSV address-point build,
+	 * or to override a preset mapping.
+	 */
+	columnMapPath?: string | null
+	/**
+	 * Customer-declared SPDX or `LicenseRef-…` expression recorded in the built layer's manifest.
+	 */
+	license?: string | null
+	/**
+	 * Customer-declared source identifier stamped on built rows and recorded in the layer manifest.
+	 */
+	sourceID?: string | null
 }
 
 /**
@@ -91,6 +116,12 @@ export interface BuildInput {
 	 */
 	fileName: string
 	license: string
+	/**
+	 * Filesystem path for a customer-supplied local input file.
+	 *
+	 * When set, the installer reads and hashes this file directly without making network requests.
+	 */
+	localPath?: string | null
 }
 
 /**

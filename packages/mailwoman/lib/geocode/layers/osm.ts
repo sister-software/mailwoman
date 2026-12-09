@@ -27,6 +27,7 @@ import { resolvePathBuilder, type PathBuilderLike } from "path-ts"
 import { LayerCatalog } from "#data/catalog"
 import { assertLayerObligationsAccepted } from "#data/terms/obligations"
 import { $public } from "#env"
+import { isCustomerBuiltArtifact } from "#geocode/layers/customer-address-points"
 
 /**
  * Whether an installed address-point artifact was built by the OpenStreetMap recipe.
@@ -44,10 +45,10 @@ export function isOSMBuiltArtifact(manifest: ArtifactManifest): boolean {
 
 /**
  * Whether an installed address-point artifact is one a national provider reads:
- * any source but an OpenStreetMap build.
+ * any source other than an OpenStreetMap build or a customer-local BYOD build.
  */
 export function isNationalAddressPointArtifact(manifest: ArtifactManifest): boolean {
-	return !isOSMBuiltArtifact(manifest)
+	return !isOSMBuiltArtifact(manifest) && !isCustomerBuiltArtifact(manifest)
 }
 
 /**

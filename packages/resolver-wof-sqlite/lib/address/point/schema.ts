@@ -58,6 +58,17 @@ export interface AddressPointTable {
 	 * (BAN `certification_commune`: 1 certified, 0 not), never inferred from a share.
 	 */
 	certified: number | null
+	/**
+	 * Publisher canonical record identifier (for example an Ordnance Survey `UPRN` or customer record ID),
+	 * present on address-point tables built with external ID columns.
+	 */
+	source_record_id?: string | null
+	/**
+	 * JSON-encoded map of structured publisher external identifiers
+	 * (for example `{"uprn":"...","usrn":"...","toid":"..."}`), present on address-point
+	 * tables built with external ID columns.
+	 */
+	external_ids?: string | null
 }
 
 /**

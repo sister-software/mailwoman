@@ -124,6 +124,19 @@ export interface OGCSearchHit {
 	 * Absent for an address, a street or a plus code.
 	 */
 	placetype?: string
+	/**
+	 * Publisher canonical record identifier for an address match, such as an
+	 * Ordnance Survey `UPRN` or a customer record ID.
+	 *
+	 * Absent when the answering address-point layer records none.
+	 */
+	sourceRecordID?: string
+	/**
+	 * Structured publisher external identifiers for an address match, such as `{ uprn, usrn, toid }`.
+	 *
+	 * Absent when the answering address-point layer records none.
+	 */
+	externalIDs?: Readonly<Record<string, string>>
 }
 
 /**

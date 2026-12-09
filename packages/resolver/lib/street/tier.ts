@@ -133,6 +133,39 @@ function firstOfTag(roots: readonly AddressNode[], tag: AddressNode["tag"]): Add
  * because the ancestor key also matches the same street and number in the ancestor's other parts.
  * A locality without a bounding box gets no retry.
  */
+function nonDirectionalUnitValue(
+	roots: readonly AddressNode[],
+	directionalUnit: AddressNode | undefined
+): string | undefined {
+	for (const node of walkNodes(roots)) {
+		if (node.tag === "unit" && node !== directionalUnit) {
+			const trimmed = node.value.trim()
+
+			if (trimmed) return trimmed
+		}
+	}
+
+	return undefined
+}
+
+function addressPointMetadataOf(hit: NonNullable<Awaited<ReturnType<AddressPointLookup["find"]>>>) {
+	return {
+		lat: hit.lat,
+		lon: hit.lon,
+		source: hit.source,
+		release: hit.release,
+		locality_norm: hit.localityNorm || null,
+		postcode: hit.postcode || null,
+		...(hit.matchedNumber != null ? { matched_number: hit.matchedNumber } : {}),
+		...(hit.numberMatch != null ? { number_match: hit.numberMatch } : {}),
+		...(hit.matchedStreet != null ? { matched_street: hit.matchedStreet } : {}),
+		...(hit.streetMatch != null ? { street_match: hit.streetMatch } : {}),
+		...(hit.sourceDisagreementM != null ? { source_disagreement_m: hit.sourceDisagreementM } : {}),
+		...(hit.sourceRecordID ? { source_record_id: hit.sourceRecordID } : {}),
+		...(hit.externalIDs && Object.keys(hit.externalIDs).length ? { external_ids: hit.externalIDs } : {}),
+	}
+}
+
 export async function applyAddressPoint(
 	roots: AddressNode[],
 	lookup: AddressPointLookup,
@@ -140,6 +173,7 @@ export async function applyAddressPoint(
 ): Promise<void> {
 	const pairs = streetNumberPairs(roots)
 	const directionalUnit = [...walkNodes(roots)].find((n) => n.tag === "unit" && isDirectionalUnit(n.value))
+	const unit = nonDirectionalUnitValue(roots, directionalUnit)
 	const localityNode = firstOfTag(roots, "locality")
 	const locality = localityNode?.value.trim()
 	const postcode = firstOfTag(roots, "postcode")?.value.trim()
@@ -223,6 +257,7 @@ export async function applyAddressPoint(
 		hit = await lookup.find({
 			street: assembleStreetValue(pair.street, directionalUnit),
 			number: pair.houseNumber.value,
+			...(unit ? { unit } : {}),
 			postcode: postcode ?? null,
 			locality: locality ?? null,
 			...(localities.length ? { localities } : {}),
@@ -274,6 +309,7 @@ export async function applyAddressPoint(
 					const candidate = await lookup.find({
 						street: proposed.candidate,
 						number: pair.houseNumber.value,
+						...(unit ? { unit } : {}),
 						postcode: postcode ?? null,
 						locality: locality ?? null,
 						...(localities.length ? { localities } : {}),
@@ -306,6 +342,7 @@ export async function applyAddressPoint(
 				const candidate = await lookup.find({
 					street: assembleStreetValue(pair.street, directionalUnit),
 					number: pair.houseNumber.value,
+					...(unit ? { unit } : {}),
 					postcode: postcode ?? null,
 					locality: name,
 					...(near ? { near } : {}),
@@ -333,19 +370,7 @@ export async function applyAddressPoint(
 
 	street.metadata = {
 		...street.metadata,
-		address_point: {
-			lat: hit.lat,
-			lon: hit.lon,
-			source: hit.source,
-			release: hit.release,
-			locality_norm: hit.localityNorm || null,
-			postcode: hit.postcode || null,
-			...(hit.matchedNumber != null ? { matched_number: hit.matchedNumber } : {}),
-			...(hit.numberMatch != null ? { number_match: hit.numberMatch } : {}),
-			...(hit.matchedStreet != null ? { matched_street: hit.matchedStreet } : {}),
-			...(hit.streetMatch != null ? { street_match: hit.streetMatch } : {}),
-			...(hit.sourceDisagreementM != null ? { source_disagreement_m: hit.sourceDisagreementM } : {}),
-		},
+		address_point: addressPointMetadataOf(hit),
 		resolution_tier: "address_point",
 		...(ancestorLocality ? { address_point_ancestor_locality: ancestorLocality } : {}),
 		...(streetTranscription ? { street_transcription: streetTranscription } : {}),

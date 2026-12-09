@@ -341,20 +341,24 @@ Build a data layer from source data, install it, and optionally activate it
 mailwoman data build [options] <recipe>
 ```
 
-| Argument   | Required | Description                          |
-| ---------- | -------- | ------------------------------------ |
-| `<recipe>` | Yes      | The build recipe: osm-address-points |
+| Argument   | Required | Description                                                                 |
+| ---------- | -------- | --------------------------------------------------------------------------- |
+| `<recipe>` | Yes      | The build recipe: osm-address-points, custom-address-points, os-addressbase |
 
-| Flag                                        | Type    | Default | Description                                                                                                         |
-| ------------------------------------------- | ------- | ------- | ------------------------------------------------------------------------------------------------------------------- |
-| `--countries [countries]`                   | string  | —       | Comma-separated ISO 3166-1 alpha-2 codes to build (e.g. --countries DE,NL)                                          |
-| `--region [region]`                         | string  | —       | One publisher region every requested country is derived from (e.g. europe/dach). Default: each country's own region |
-| `--dry-run`                                 | boolean | `false` | Print the plan and the prerequisite check without network access or data writes                                     |
-| `--activate`                                | boolean | `false` | Select each built layer after it installs, after any source its country already selects                             |
-| `--data-root [data-root]`                   | string  | —       | Override the data root (default: $MAILWOMAN_DATA_ROOT or the built-in default)                                      |
-| `--geofabrik-host [geofabrik-host]`         | string  | —       | A mirror serving Geofabrik's region paths. Default: https://download.geofabrik.de/                                  |
-| `--geoboundaries-host [geoboundaries-host]` | string  | —       | A mirror serving the geoBoundaries API paths. Default: https://www.geoboundaries.org/                               |
-| `--json`                                    | boolean | `false` | Emit the plan, its problems by kind and the build's result as JSON                                                  |
+| Flag                                        | Type    | Default | Description                                                                                                                                                                                 |
+| ------------------------------------------- | ------- | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `--countries [countries]`                   | string  | —       | Comma-separated ISO 3166-1 alpha-2 codes to build (e.g. --countries DE,NL)                                                                                                                  |
+| `--region [region]`                         | string  | —       | One publisher region every requested country is derived from (e.g. europe/dach). Default: each country's own region                                                                         |
+| `--input [input]`                           | string  | —       | Path to a local customer CSV file for a BYOD build recipe (custom-address-points, os-addressbase)                                                                                           |
+| `--column-map [column-map]`                 | string  | —       | Path to a JSON column-mapping file for custom-address-points (or to override os-addressbase columns)                                                                                        |
+| `--license [license]`                       | string  | —       | SPDX or LicenseRef- identifier recorded in the built layer manifest (default: LicenseRef-Customer-Private for custom-address-points, LicenseRef-OrdnanceSurvey-Customer for os-addressbase) |
+| `--source-id [source-id]`                   | string  | —       | Source identifier stamped on built address-point rows and in the layer manifest                                                                                                             |
+| `--dry-run`                                 | boolean | `false` | Print the plan and the prerequisite check without network access or data writes                                                                                                             |
+| `--activate`                                | boolean | `false` | Select each built layer after it installs, after any source its country already selects                                                                                                     |
+| `--data-root [data-root]`                   | string  | —       | Override the data root (default: $MAILWOMAN_DATA_ROOT or the built-in default)                                                                                                              |
+| `--geofabrik-host [geofabrik-host]`         | string  | —       | A mirror serving Geofabrik's region paths. Default: https://download.geofabrik.de/                                                                                                          |
+| `--geoboundaries-host [geoboundaries-host]` | string  | —       | A mirror serving the geoBoundaries API paths. Default: https://www.geoboundaries.org/                                                                                                       |
+| `--json`                                    | boolean | `false` | Emit the plan, its problems by kind and the build's result as JSON                                                                                                                          |
 
 ### `mailwoman data coverage`
 

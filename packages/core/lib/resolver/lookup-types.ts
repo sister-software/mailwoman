@@ -121,6 +121,16 @@ export interface AddressPointHit {
 	 * source under the same key, or `null` when fewer than two distinct sources answered.
 	 */
 	sourceDisagreementM?: number | null
+	/**
+	 * Publisher canonical record identifier for the matched point
+	 * (for example a UK `UPRN` or a customer record ID), when stored by the answering layer.
+	 */
+	sourceRecordID?: string | null
+	/**
+	 * Structured publisher external identifiers for the matched point
+	 * (for example `{ uprn, usrn, toid }`), when stored by the answering layer.
+	 */
+	externalIDs?: Readonly<Record<string, string>> | null
 }
 
 /**
@@ -139,6 +149,7 @@ export interface AddressPointLookup {
 	find(query: {
 		street: string
 		number: string
+		unit?: string | null
 		postcode?: string | null
 		locality?: string | null
 		/**
