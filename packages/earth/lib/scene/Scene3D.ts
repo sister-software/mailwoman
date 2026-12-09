@@ -361,6 +361,30 @@ function markModeledFootprints(
 	const covered = new Set<string | number>()
 
 	if (cityModels.length || landmarks.length) {
+		// Build a coarse degree bounding box over active city models and landmarks so the 99%+
+		// of viewport buildings outside any modeled footprint reject in four float comparisons.
+		const LANDMARK_DEG_MARGIN = 0.005
+		let minLon = Infinity
+		let minLat = Infinity
+		let maxLon = -Infinity
+		let maxLat = -Infinity
+
+		for (const tileset of cityModels) {
+			const [west, south, east, north] = tileset.bounds
+			minLon = Math.min(minLon, west)
+			minLat = Math.min(minLat, south)
+			maxLon = Math.max(maxLon, east)
+			maxLat = Math.max(maxLat, north)
+		}
+
+		for (const landmark of landmarks) {
+			const [lng, lat] = landmark.anchor
+			minLon = Math.min(minLon, lng - LANDMARK_DEG_MARGIN)
+			minLat = Math.min(minLat, lat - LANDMARK_DEG_MARGIN)
+			maxLon = Math.max(maxLon, lng + LANDMARK_DEG_MARGIN)
+			maxLat = Math.max(maxLat, lat + LANDMARK_DEG_MARGIN)
+		}
+
 		for (const feature of map.querySourceFeatures(source, { sourceLayer: "buildings" })) {
 			const { id, geometry } = feature
 
@@ -375,7 +399,14 @@ function markModeledFootprints(
 
 			const vertex = ring?.[0]
 
-			if (vertex && cityModels.some((tileset) => containsPoint(tileset, vertex))) {
+			if (!vertex) continue
+
+			const vLon = vertex[0] ?? 0
+			const vLat = vertex[1] ?? 0
+
+			if (vLon < minLon || vLon > maxLon || vLat < minLat || vLat > maxLat) continue
+
+			if (cityModels.some((tileset) => containsPoint(tileset, vertex))) {
 				covered.add(id)
 
 				continue
@@ -383,11 +414,16 @@ function markModeledFootprints(
 
 			if (ring?.length && landmarks.length) {
 				// A closed ring repeats its first vertex last, so the mean leaves that copy out.
-				const vertices = ring.length > 1 ? ring.slice(0, -1) : ring
-				const longitude = vertices.reduce((sum, [x = 0]) => sum + x, 0) / vertices.length
-				const latitude = vertices.reduce((sum, [, y = 0]) => sum + y, 0) / vertices.length
+				const count = ring.length > 1 ? ring.length - 1 : ring.length
+				let sumLon = 0
+				let sumLat = 0
 
-				if (landmarkCovering(landmarks, longitude, latitude)) {
+				for (let i = 0; i < count; i++) {
+					sumLon += ring[i]![0] ?? 0
+					sumLat += ring[i]![1] ?? 0
+				}
+
+				if (landmarkCovering(landmarks, sumLon / count, sumLat / count)) {
 					covered.add(id)
 				}
 			}

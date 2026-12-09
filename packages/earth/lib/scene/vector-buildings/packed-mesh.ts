@@ -21,12 +21,12 @@ export const BUILDING_VERTEX_BYTES = 16
 /**
  * Fixed-point scale factor applied to clipped tile XY coordinates stored in `Uint16`.
  */
-export const BUILDING_XY_SCALE = 4
+const BUILDING_XY_SCALE = 4
 
 /**
  * Fixed-point scale factor applied to altitudes in meters stored in `Uint16`.
  */
-export const BUILDING_ALT_SCALE = 64
+const BUILDING_ALT_SCALE = 64
 
 const MAX_UINT16 = 65_535
 const NORMAL_BYTE_SCALE = 127

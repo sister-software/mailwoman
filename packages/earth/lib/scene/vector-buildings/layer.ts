@@ -16,7 +16,7 @@ import type { CustomLayerInterface, CustomRenderMethodInput, Map as MapLibreMap,
 import { FULL_OPACITY_THRESHOLD, MIN_DRAW_OPACITY, zoomFadeOpacity } from "../dither.ts"
 import { cameraMercatorPosition, isTileBehindGlobeHorizon, mercatorWorld, tileUnitMeters } from "../mercator-world.ts"
 import { type BuildingOcclusionPrism, findSightlineOccluderAssembly, pitchAccordionFactor } from "./occlusion.ts"
-import { BUILDING_VERTEX_BYTES, finalizePackedBuildingMesh } from "./packed-mesh.ts"
+import { BUILDING_VERTEX_BYTES } from "./packed-mesh.ts"
 import {
 	createBuildingStyleOverlayState,
 	muteExtrudedBuildingLayers,
@@ -24,16 +24,10 @@ import {
 	syncPitchLabels,
 } from "./pitch-labels.ts"
 import { type BuildingProgram, linkBuildingProgram, linkOpaqueBuildingProgram } from "./shader.ts"
-import {
-	buildingTileKey,
-	type BuildingTileExtrusionJob,
-	collectMissingBuildingBuckets,
-	prepareBuildingTileExtrusion,
-	type StagedTileMesh,
-	stepBuildingTileExtrusion,
-	type TileStageBucket,
-} from "./stage.ts"
+import { buildingTileKey, collectMissingBuildingBuckets, type TileStageBucket } from "./stage.ts"
 import { BUILDING_TILE_EXTENT } from "./triangulate.ts"
+import { BuildingExtrudeWorkerPool } from "./worker/pool.ts"
+import { type ExtrudeTileResponse, packBucketForWorker } from "./worker/protocol.ts"
 
 /**
  * The layer's id in the MapLibre style.
@@ -75,6 +69,11 @@ const DESKTOP_BUILDING_GPU_BUDGET_BYTES = 128 * 1024 * 1024
  * Per-frame CPU budget in milliseconds for extruding and uploading queued building tiles.
  */
 const SYNC_FRAME_BUDGET_MS = 6
+
+/**
+ * Maximum building tiles dispatched concurrently to background extrusion workers.
+ */
+const MAX_WORKER_IN_FLIGHT = 4
 
 /**
  * Minimum camera altitude in meters above which foreground tiles can use the discard-free opaque shader.
@@ -210,14 +209,10 @@ export class VectorBuildingsLayer implements CustomLayerInterface {
 		number,
 		{ readonly x: number; readonly y: number; readonly z: number; readonly bucket: TileStageBucket }
 	>()
-	#activeExtrusion: {
-		readonly key: number
-		readonly x: number
-		readonly y: number
-		readonly z: number
-		readonly job: BuildingTileExtrusionJob
-	} | null = null
-	#pendingRev = -1
+	#inFlightKeys = new Set<number>()
+	#readyTiles: ExtrudeTileResponse[] = []
+	#workerPool: BuildingExtrudeWorkerPool | null = null
+	#sourceEpoch = 0
 	#sourceRevision = 0
 	#settledRevision = -1
 	#activeSourceID: string | null = null
@@ -230,6 +225,7 @@ export class VectorBuildingsLayer implements CustomLayerInterface {
 	onAdd(map: MapLibreMap, gl: WebGL2RenderingContext): void {
 		this.#map = map
 		this.#gl = gl
+		this.#workerPool = new BuildingExtrudeWorkerPool(this.#onWorkerTileReady)
 		map.on("sourcedata", this.#onSourceData)
 		map.on("styledata", this.#onStyleData)
 		map.on("move", this.#onMove)
@@ -263,8 +259,11 @@ export class VectorBuildingsLayer implements CustomLayerInterface {
 			this.#opaqueProgram = null
 		}
 
+		this.#workerPool?.[Symbol.dispose]()
+		this.#workerPool = null
 		this.#pendingBuckets.clear()
-		this.#activeExtrusion = null
+		this.#inFlightKeys.clear()
+		this.#readyTiles.length = 0
 		this.#map = null
 		this.#gl = null
 	}
@@ -439,6 +438,15 @@ export class VectorBuildingsLayer implements CustomLayerInterface {
 		})
 	}
 
+	#onWorkerTileReady = (response: ExtrudeTileResponse): void => {
+		this.#inFlightKeys.delete(response.key)
+
+		if (response.rev !== this.#sourceEpoch || this.#tiles.has(response.key)) return
+
+		this.#readyTiles.push(response)
+		this.#scheduleSync()
+	}
+
 	#syncMissingTiles(): void {
 		const map = this.#map
 		const gl = this.#gl
@@ -462,7 +470,10 @@ export class VectorBuildingsLayer implements CustomLayerInterface {
 			this.#clearTiles(gl)
 			this.#emptyAtRev.clear()
 			this.#pendingBuckets.clear()
-			this.#activeExtrusion = null
+			this.#inFlightKeys.clear()
+			this.#readyTiles.length = 0
+
+			this.#sourceEpoch++
 
 			this.#sourceRevision++
 			this.#activeSourceID = sourceID
@@ -489,42 +500,52 @@ export class VectorBuildingsLayer implements CustomLayerInterface {
 
 		this.stats.tileZoom = maxVisibleZ
 
+		const epoch = this.#sourceEpoch
+		const deadline = performance.now() + SYNC_FRAME_BUDGET_MS
+		let uploaded = false
+
+		// Upload completed worker tiles first (each WebGL2 buffer upload takes < 0.5 ms).
+		while (this.#readyTiles.length && performance.now() < deadline) {
+			const ready = this.#readyTiles.shift()!
+
+			if (ready.rev !== epoch || this.#tiles.has(ready.key)) continue
+
+			if (ready.indexCount) {
+				this.#emptyAtRev.delete(ready.key)
+				this.#uploadTile(gl, ready)
+				uploaded = true
+			} else {
+				this.#emptyAtRev.set(ready.key, rev)
+			}
+		}
+
+		if (uploaded) {
+			this.#evict(gl)
+			map.triggerRepaint()
+		}
+
 		if (!missing.size) {
 			this.#pendingBuckets.clear()
-			this.#activeExtrusion = null
 
 			return
 		}
 
-		// Drop queued buckets that moved out of view or belong to an older source revision.
-		if (this.#pendingRev !== rev) {
-			this.#pendingBuckets.clear()
-			this.#activeExtrusion = null
-			this.#pendingRev = rev
-		} else {
-			if (
-				this.#activeExtrusion &&
-				(!visibleKeys.has(this.#activeExtrusion.key) || this.#tiles.has(this.#activeExtrusion.key))
-			) {
-				this.#activeExtrusion = null
-			}
-
-			for (const key of this.#pendingBuckets.keys()) {
-				if (!visibleKeys.has(key) || this.#tiles.has(key)) {
-					this.#pendingBuckets.delete(key)
-				}
+		// Drop queued buckets that moved out of view or were already uploaded.
+		for (const key of this.#pendingBuckets.keys()) {
+			if (!visibleKeys.has(key) || this.#tiles.has(key)) {
+				this.#pendingBuckets.delete(key)
 			}
 		}
 
 		const uncollected = new Map<number, readonly [number, number, number]>()
 
 		for (const [key, coords] of missing) {
-			if (!this.#pendingBuckets.has(key) && this.#activeExtrusion?.key !== key) {
+			if (!this.#pendingBuckets.has(key) && !this.#inFlightKeys.has(key)) {
 				uncollected.set(key, coords)
 			}
 		}
 
-		if (uncollected.size) {
+		if (uncollected.size && performance.now() < deadline) {
 			const collected = collectMissingBuildingBuckets(map, sourceID, uncollected)
 
 			for (const [key, [x, y, z]] of uncollected) {
@@ -540,31 +561,10 @@ export class VectorBuildingsLayer implements CustomLayerInterface {
 			}
 		}
 
-		if (!this.#activeExtrusion && !this.#pendingBuckets.size) return
+		// Dispatch nearest foreground tiles to the worker pool within the frame budget.
+		const pool = this.#workerPool
 
-		const deadline = performance.now() + SYNC_FRAME_BUDGET_MS
-		let uploaded = false
-
-		// Finish or advance any in-progress tile extrusion within this frame's CPU budget.
-		if (this.#activeExtrusion) {
-			const done = stepBuildingTileExtrusion(this.#activeExtrusion.job, deadline)
-
-			if (done) {
-				const finished = this.#activeExtrusion
-				this.#activeExtrusion = null
-
-				if (finished.job.staged.mesh.indexCount) {
-					this.#emptyAtRev.delete(finished.key)
-					this.#uploadTile(gl, finished.key, finished.x, finished.y, finished.z, finished.job.staged)
-					uploaded = true
-				} else {
-					this.#emptyAtRev.set(finished.key, rev)
-				}
-			}
-		}
-
-		// Prioritize foreground tiles closest to the camera and start new extrusion jobs while budget remains.
-		if (!this.#activeExtrusion && this.#pendingBuckets.size && performance.now() < deadline) {
+		if (pool && this.#pendingBuckets.size && this.#inFlightKeys.size < MAX_WORKER_IN_FLIGHT) {
 			const cam = cameraMercatorPosition(map, map.getVerticalFieldOfView())
 
 			const ordered = [...this.#pendingBuckets.entries()].toSorted(([, a], [, b]) => {
@@ -577,67 +577,43 @@ export class VectorBuildingsLayer implements CustomLayerInterface {
 			})
 
 			for (const [key, entry] of ordered) {
+				if (this.#inFlightKeys.size >= MAX_WORKER_IN_FLIGHT) break
 				this.#pendingBuckets.delete(key)
-				const job = prepareBuildingTileExtrusion(entry.bucket, entry.y, entry.z)
 
-				if (!job) {
+				const unitMeters = tileUnitMeters(entry.y, entry.z, BUILDING_TILE_EXTENT)
+				const packed = packBucketForWorker(key, entry.x, entry.y, entry.z, epoch, unitMeters, entry.bucket)
+
+				if (!packed) {
 					this.#emptyAtRev.set(key, rev)
 
 					continue
 				}
 
-				const done = stepBuildingTileExtrusion(job, deadline)
-
-				if (!done) {
-					this.#activeExtrusion = { key, x: entry.x, y: entry.y, z: entry.z, job }
-
-					break
-				}
-
-				if (!job.staged.mesh.indexCount) {
-					this.#emptyAtRev.set(key, rev)
-
-					continue
-				}
-
-				this.#emptyAtRev.delete(key)
-				this.#uploadTile(gl, key, entry.x, entry.y, entry.z, job.staged)
-				uploaded = true
+				this.#inFlightKeys.add(key)
+				pool.dispatch(packed.request, packed.transfer)
 
 				if (performance.now() >= deadline) break
 			}
 		}
 
-		if (uploaded) {
-			this.#evict(gl)
-			map.triggerRepaint()
-		}
-
-		if (this.#activeExtrusion || this.#pendingBuckets.size) {
+		if (this.#readyTiles.length || (this.#pendingBuckets.size && this.#inFlightKeys.size < MAX_WORKER_IN_FLIGHT)) {
 			this.#scheduleSync()
 		}
 	}
 
-	#uploadTile(
-		gl: WebGL2RenderingContext,
-		key: number,
-		x: number,
-		y: number,
-		zoom: number,
-		bucket: StagedTileMesh
-	): void {
-		const finalized = finalizePackedBuildingMesh(bucket.mesh)
+	#uploadTile(gl: WebGL2RenderingContext, ready: ExtrudeTileResponse): void {
+		const { key, x, y, z: zoom } = ready
 
 		const vbo = gl.createBuffer()!
 		gl.bindBuffer(gl.ARRAY_BUFFER, vbo)
-		gl.bufferData(gl.ARRAY_BUFFER, finalized.vertices, gl.STATIC_DRAW)
+		gl.bufferData(gl.ARRAY_BUFFER, ready.vertices, gl.STATIC_DRAW)
 
 		const ibo = gl.createBuffer()!
 		gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, ibo)
-		gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, finalized.indices, gl.STATIC_DRAW)
+		gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, ready.indices, gl.STATIC_DRAW)
 
 		const vao = this.#program ? this.#createTileVAO(gl, this.#program, vbo, ibo) : gl.createVertexArray()!
-		const bytes = finalized.vertices.byteLength + finalized.indices.byteLength
+		const bytes = ready.vertices.byteLength + ready.indices.byteLength
 
 		this.#tiles.set(key, {
 			key,
@@ -647,17 +623,17 @@ export class VectorBuildingsLayer implements CustomLayerInterface {
 			vbo,
 			ibo,
 			vao,
-			indexCount: finalized.indexCount,
-			indexGLType: finalized.usesUint16Indices ? gl.UNSIGNED_SHORT : gl.UNSIGNED_INT,
-			buildingCount: bucket.buildingCount,
+			indexCount: ready.indexCount,
+			indexGLType: ready.usesUint16Indices ? gl.UNSIGNED_SHORT : gl.UNSIGNED_INT,
+			buildingCount: ready.buildingCount,
 			bytes,
 			unitMeters: tileUnitMeters(y, zoom, BUILDING_TILE_EXTENT),
-			prisms: bucket.prisms,
+			prisms: ready.prisms,
 			lastDrawn: this.#frame,
 		})
 
 		this.stats.tilesResident = this.#tiles.size
-		this.stats.buildingsResident += bucket.buildingCount
+		this.stats.buildingsResident += ready.buildingCount
 		this.stats.gpuBytes += bytes
 	}
 
