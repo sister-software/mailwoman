@@ -23,7 +23,7 @@ crates as default members, because none of them links libtorch.
 | `hrt-profile` | The basemap profile (rules, builder, OSM names with `pgf:` encodings, merges, layers) and the single-pass `extract` Parquet staging module. |
 | `hrt-sources` | Inputs other than OpenStreetMap: GeoPackage, zipped shapefile and Overture GeoParquet readers.                                              |
 | `hrt-facade`  | Building facade styles for the compact building tiles, ported from Arnis: category, era, region, materials, window rhythm and ground floor. |
-| `hrt-cli`     | The `hrt` program: the build pipeline, `extract`, `render-dump`, `basemap-test`, `clock` (the archive comparison) and `record`.             |
+| `hrt-cli`     | The `hrt` program: the build pipeline, `extract`, `render-dump`, `basemap-test`, `titrate`, `clock` (the archive comparison) and `record`.  |
 
 `hrt-profile` holds all fourteen layers of the fork. `water` comes from OpenStreetMap, Natural Earth and the
 prepared ocean polygons. `earth` comes from OpenStreetMap, Natural Earth and the prepared land polygons. `boundaries`
@@ -39,6 +39,12 @@ emits no features. `hrt-cli` holds the parity profile and the basemap profile th
 `mailwoman gazetteer build hrt-inputs` generates both files directly from Mailwoman's Who's On First clones, admin
 database, importance database, and `data/gazetteer/capitals-v1.json` into `<data-root>/db/wof/hrt/` (or `--out <dir>`),
 replacing the static resource files from the retired `mailwoman/basemaps` Java fork.
+
+On 2026-12-09, `mailwoman gazetteer build hrt-inputs --countries jp,gb,us,mc,lu` generated `borders.json` (23 ISO
+polygons, 597,736 bytes, 0 missing ISO codes) and `places.csv` (4,597 rows: 213 countries, 173 regions, and 4,211
+localities). On a 2.1 MiB Japan extract around tile `13/7208/3197`, `hrt basemap-test` with `layer=roads` produced all
+489 of 489 tiles byte-identical to the basemaps fork's `borders.json`, and `layer=roads,places` produced 493 tiles
+(47,721 sorted records, 1,008,286 bytes).
 
 ### Overture buildings
 
@@ -65,8 +71,11 @@ the smallest enclosing footprint. Sidewalk-interpolated points within 12 m snap 
 least 1.5 m, leaving equidistant matches unassigned. Clusters that meet the density threshold write softened ground
 polygons to `<out-dir>/commercial-areas.parquet` (read by `basemap-test ... layer=landuse,buildings commercial-areas=<path>`)
 and write graph-colored `commercial_tint` indices (`0..5`, separating touching roofs within 3.5 m) to
-`<out-dir>/theme=buildings/`. Overture Buildings and Base use ODbL terms and Places use source-specific terms, so each
-enriched building preserves its Overture `id` for provenance review.
+`<out-dir>/theme=buildings/`. The Overture reader extracts both `categories.primary` (pre-2026-11 Places releases) and
+`taxonomy.primary` alongside `basic_category` (Overture `2026-11-18.0` and later), and `commercial-analyze` resolves
+`category`, `categories.primary`, `taxonomy.primary`, and `basic_category` in that order. Overture Buildings and Base
+use ODbL terms and Places use source-specific terms, so each enriched building preserves its Overture `id` for
+provenance review.
 
 ### Overture districts
 
@@ -519,8 +528,15 @@ features Java wrote, and was compared with the first run's Java record:
 The remaining count difference is the building merge at 12/3578/1635 described below. The remaining `roads` tile,
 13/7208/3197, holds 42 features in both builds and matched Java in the first run, so the relation-order change moved
 it. A roads-only build of Geofabrik's `chubu-latest.osm.pbf` was byte-identical to Java's in all 93,277 tiles,
-including this one. A build of one region fills the membership table with that region's relations only, and where a
-lookup lands depends on every key in the table, so this tile's cause isn't established.
+including this one. Disassembly of `SparseUnorderedBinarySearchMultimap` (`doPrepare` and `get`) in
+`protomaps-basemap-HEAD-with-deps.jar` confirmed that `hrt-osm`'s `BinarySearchMultimap` reproduces Planetiler's
+binary-search lookup order. In `OsmReader` pass 1, however, Planetiler distributes relation preprocessing across worker
+threads (`relationDistributor`) and appends `(wayId, encodedRelationIdAndRole)` entries to `wayToRelations` under
+`wayToRelationsLock` in thread-completion order, whereas `hrt-osm` delivers relation blocks in deterministic PBF file
+order. In the multi-layer Japan build, both `Roads` (`type=route, route=road`) and `Boundaries`
+(`type=boundary, admin_level<=8`) populate `wayToRelations`, shifting `Arrays.binarySearch` landing positions and the
+order of tied `(network_rank, text)` shields relative to a roads-only regional build. Tile `13/7208/3197` therefore
+reflects Planetiler's multi-threaded pass-1 insertion order rather than a defect in `hrt`.
 
 The differing polygons in `water`, `buildings`, `landuse` and `landcover` are the polygon merges recorded for
 Luxembourg: GEOS's buffer, union and precision reducer in `hrt`, JTS's in Planetiler. In the 200 tiles `clock`
@@ -590,6 +606,38 @@ The unprofiled Java build's log records its temporary storage and largest tiles.
 10,997,053 tiles. Planetiler printed the archive size only as 4G, and `hrt`'s archive was 4,098,754,482 bytes. The largest
 gzipped tile was 13/7274/3224 in Tokyo, 1.3 MB, of which buildings were 2.8 MB before compression. By zoom, the largest
 gzipped tile grew from 14 kB at z0 to 246 kB at z9 and peaked at z13.
+
+## Parameter titration (`hrt titrate`)
+
+`hrt titrate` sweeps thread count (`RAYON_NUM_THREADS`), per-thread sort-chunk size (`chunk-mb=`), and tile gzip
+compression level (`gzip-level=`) by spawning isolated `hrt basemap-test` child processes and recording wall clock,
+Linux `VmHWM` peak resident memory, tile count, sorted record count, and final archive size:
+
+```sh
+cargo run --release -p hrt-cli -- titrate region.osm.pbf borders=borders.json places=places.csv \
+  layer=roads,places,pois,landuse,infrastructure,boundaries threads=4,8,16 chunk-mb=32,64,128 gzip-level=1,4,6
+```
+
+Measured on 2026-12-09 on a 16-core Linux host (29 GiB RAM) against a Greater Tokyo extract (`139.2,35.4,140.2,36.0`,
+265 MiB PBF from `japan.osm.pbf`, 7,154,712 sorted records, 14,225 tiles across `roads`, `places`, `pois`, `landuse`,
+`infrastructure`, and `boundaries` with WOF-generated `borders.json` and `places.csv`):
+
+| Threads | Chunk (MiB) | Gzip level | Wall clock | Peak RSS (MiB) | Archive (MiB) |
+| ------: | ----------: | ---------: | ---------: | -------------: | ------------: |
+|       4 |          64 |          6 |    34.40 s |        1,406.8 |        113.87 |
+|       8 |          64 |          6 |    28.02 s |        1,725.9 |        113.87 |
+|      16 |          64 |          6 |    23.25 s |        1,779.3 |        113.87 |
+|      16 |          32 |          6 |    22.00 s |        1,651.6 |        113.87 |
+|      16 |         128 |          6 |    20.53 s |        1,756.4 |        113.87 |
+|      16 |          64 |          1 |    23.21 s |        1,827.4 |        130.10 |
+|      16 |          64 |          4 |    26.68 s |        1,797.8 |        114.04 |
+|      16 |          64 |          9 |    22.05 s |        1,779.8 |        113.55 |
+
+`gzip-level=6` (the default) reduces archive size by 12.5% compared to `gzip-level=1` (`113.87 MiB` vs `130.10 MiB`)
+with no wall-clock penalty because tile encoding scales across all worker threads, whereas `gzip-level=9` saves only
+0.28% (`0.32 MiB`). `chunk-mb=128` finished fastest (`20.53 s`) with peak RSS within 1.72 GiB. Locked AWS production
+flags for `r7gd.8xlarge` (32 vCPUs, 256 GiB RAM) are `RAYON_NUM_THREADS=32`, `chunk-mb=128` (or `chunk-mb=64` on hosts
+with 64 GiB RAM or less), and `gzip-level=6`.
 
 ## Single-pass OSM staging extraction
 

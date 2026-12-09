@@ -117,6 +117,24 @@ pub struct BuildReport {
 	pub archive: Option<ArchiveSummary>,
 }
 
+/// Tunable build parameters for sorting memory and tile compression.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct PipelineOptions {
+	/// Target memory size of each per-thread sort chunk before flushing to disk.
+	pub sort_chunk_bytes: usize,
+	/// Gzip compression level for encoded tiles (0 to 9).
+	pub gzip_level: u32,
+}
+
+impl Default for PipelineOptions {
+	fn default() -> Self {
+		Self {
+			sort_chunk_bytes: 64 << 20,
+			gzip_level: flate2::Compression::default().level(),
+		}
+	}
+}
+
 fn type_code(geom_type: GeometryType) -> u64 {
 	match geom_type {
 		GeometryType::Unknown => 0,
@@ -211,8 +229,11 @@ pub fn render_config(max_zoom: u8, bounds: Option<[f64; 4]>) -> RenderConfig {
 	}
 }
 
-fn gzip(bytes: &[u8]) -> io::Result<Vec<u8>> {
-	let mut encoder = GzEncoder::new(Vec::with_capacity(bytes.len() / 2 + 64), flate2::Compression::default());
+fn gzip(bytes: &[u8], level: u32) -> io::Result<Vec<u8>> {
+	let mut encoder = GzEncoder::new(
+		Vec::with_capacity(bytes.len() / 2 + 64),
+		flate2::Compression::new(level),
+	);
 	encoder.write_all(bytes)?;
 	encoder.finish()
 }
@@ -372,18 +393,28 @@ fn source_stage(name: &str) -> &'static str {
 	}
 }
 
-/// Builds an archive from the OpenStreetMap file `input`, when given, and the extra sources. The archive covers
-/// `bounds` (`[west, south, east, north]` degrees) when given, else the OpenStreetMap file's header bounds, else the
-/// world.
-pub fn build(
+/// Builds an archive from the OpenStreetMap file `input`, when given, and the extra sources, with explicit sort-chunk
+/// and compression options. The archive covers `bounds` (`[west, south, east, north]` degrees) when given, else the
+/// OpenStreetMap file's header bounds, else the world.
+pub fn build_with_options(
 	input: Option<&Path>,
 	bounds: Option<[f64; 4]>,
 	extra_sources: &[ExtraSource],
 	output: &Path,
 	scratch: &Path,
 	profile: &impl Profile,
+	pipeline_options: PipelineOptions,
 ) -> io::Result<BuildReport> {
-	build_with_observer(input, bounds, extra_sources, output, scratch, profile, &|_| {})
+	build_with_observer_and_options(
+		input,
+		bounds,
+		extra_sources,
+		output,
+		scratch,
+		profile,
+		pipeline_options,
+		&|_| {},
+	)
 }
 
 /// Builds an archive while handing every OpenStreetMap `SourceFeature` from pass 2 to `on_osm_feature` in the same
@@ -397,6 +428,31 @@ pub fn build_with_observer(
 	profile: &impl Profile,
 	on_osm_feature: &(impl Fn(&hrt_osm::SourceFeature<'_>) + Sync),
 ) -> io::Result<BuildReport> {
+	build_with_observer_and_options(
+		input,
+		bounds,
+		extra_sources,
+		output,
+		scratch,
+		profile,
+		PipelineOptions::default(),
+		on_osm_feature,
+	)
+}
+
+/// Builds an archive with explicit pipeline options while handing every OpenStreetMap `SourceFeature` from pass 2 to
+/// `on_osm_feature` in the same pass.
+#[allow(clippy::too_many_arguments)]
+pub fn build_with_observer_and_options(
+	input: Option<&Path>,
+	bounds: Option<[f64; 4]>,
+	extra_sources: &[ExtraSource],
+	output: &Path,
+	scratch: &Path,
+	profile: &impl Profile,
+	pipeline_options: PipelineOptions,
+	on_osm_feature: &(impl Fn(&hrt_osm::SourceFeature<'_>) + Sync),
+) -> io::Result<BuildReport> {
 	let progress = Progress::start();
 	let state = match input {
 		Some(input) => {
@@ -405,7 +461,7 @@ pub fn build_with_observer(
 		}
 		None => None,
 	};
-	let sorter = Sorter::new(scratch, 64 << 20);
+	let sorter = Sorter::new(scratch, pipeline_options.sort_chunk_bytes);
 	let threads = rayon::current_num_threads();
 	let writers: Vec<Mutex<_>> = (0..=threads).map(|_| Mutex::new(sorter.writer())).collect();
 	let render_counts = Mutex::new(RenderCounts::default());
@@ -494,12 +550,18 @@ pub fn build_with_observer(
 					break;
 				};
 				let tile = tile?;
-				let (sequence, sender, times, progress) = (handed_out, sender.clone(), &times, &progress);
+				let (sequence, sender, times, progress, gzip_level) = (
+					handed_out,
+					sender.clone(),
+					&times,
+					&progress,
+					pipeline_options.gzip_level,
+				);
 				handed_out += 1;
 				scope.spawn(move |_| {
 					let working = progress.working(Work::Tile(tile.tile_id));
-					let body =
-						encode(&tile.entries, profile, times).and_then(|bytes| bytes.map(|b| gzip(&b)).transpose());
+					let body = encode(&tile.entries, profile, times)
+						.and_then(|bytes| bytes.map(|b| gzip(&b, gzip_level)).transpose());
 					times.add_tile(tile.tile_id, working.elapsed());
 					drop(working);
 					// The receiver is gone only after an earlier tile failed, and that error is the one reported.
