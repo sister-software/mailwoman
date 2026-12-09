@@ -223,7 +223,7 @@ function GeocoderInner({
 							attributionControl: { compact: true },
 							maplibreLogo: false,
 							onLoad: onMapLoad,
-							maxTileCacheSize: TILE_CACHE_SIZE,
+							maxTileCacheSize: selectTileCacheSize(),
 						}}
 					>
 						<GraticuleLayer beforeID={baseLayerID} />
@@ -256,13 +256,26 @@ function GeocoderInner({
 }
 
 /**
- * The most tiles MapLibre keeps per source for tiles that have left the view.
+ * Off-screen per-source tile cache limits tiered by device class.
  *
- * MapLibre otherwise sizes this cache from the viewport.
- * On a tilted street view over dense building extrusions that kept about 1.2 MB of buffers
- * per cached tile, 64 MB for 52 tiles over central Osaka, all of them out of view.
+ * Phones stay compact to preserve WebContent memory, while desktop retains enough parent zoom
+ * tiles across tilted street views (22–24 visible tiles) so fast zoom-outs do not re-fetch ancestors.
  */
-const TILE_CACHE_SIZE = 16
+const PHONE_TILE_CACHE_SIZE = 24
+const TABLET_TILE_CACHE_SIZE = 48
+const DESKTOP_TILE_CACHE_SIZE = 96
+const TABLET_MIN_SHORT_SIDE = 600
+
+function selectTileCacheSize(): number {
+	const coarse = globalThis.matchMedia?.("(pointer: coarse)").matches ?? false
+
+	if (!coarse) return DESKTOP_TILE_CACHE_SIZE
+
+	const screen = globalThis.screen as Screen | undefined
+	const shortSide = screen ? Math.min(screen.width, screen.height) : 0
+
+	return shortSide >= TABLET_MIN_SHORT_SIDE ? TABLET_TILE_CACHE_SIZE : PHONE_TILE_CACHE_SIZE
+}
 
 // These defaults are module constants so each render sees the same reference and memo dependencies stay stable.
 const NO_PANELS: GeocoderPanels = {}

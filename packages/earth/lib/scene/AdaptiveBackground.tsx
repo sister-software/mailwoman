@@ -1,0 +1,134 @@
+// SPDX-FileCopyrightText: Teffen Ellis and Mailwoman contributors
+// SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
+
+/**
+ *   `<AdaptiveBackground>` updates the style's `background` layer color on `moveend` and `idle` to
+ *   match the viewport's dominant surface (land cream, coastal shelf blue, or deep ocean blue).
+ */
+
+import { MailwomanBaseTileSetID } from "@mailwoman/cartographer/base/theme"
+import type { Map as MapLibreMap } from "maplibre-gl"
+import type React from "react"
+import { useEffect } from "react"
+import { useMap } from "react-map-gl/maplibre"
+
+import { ADAPTIVE_BACKGROUND_MIN_ZOOM, chooseAdaptiveBackgroundColor } from "./adaptive-background.ts"
+
+const BACKGROUND_LAYER_ID = "background"
+const EARTH_LAYER_ID = "earth"
+const OCEAN_FILL_LAYER_ID = `${MailwomanBaseTileSetID}/ocean-fill`
+const INLAND_WATER_LAYER_ID = "water"
+const SAMPLE_GRID_AXIS = 5
+const SAMPLE_MARGIN_RATIO = 0.1
+const TRANSITION_DURATION_MS = 300
+
+function sampleViewportBackground(map: MapLibreMap): string {
+	const zoom = map.getZoom()
+
+	if (zoom < ADAPTIVE_BACKGROUND_MIN_ZOOM) {
+		return chooseAdaptiveBackgroundColor({ zoom, landHits: 0, oceanHits: 0, inlandWaterHits: 0 })
+	}
+
+	const queryLayers = [EARTH_LAYER_ID, OCEAN_FILL_LAYER_ID, INLAND_WATER_LAYER_ID].filter((id) => map.getLayer(id))
+
+	if (!queryLayers.length) {
+		return chooseAdaptiveBackgroundColor({ zoom, landHits: 0, oceanHits: 0, inlandWaterHits: 0 })
+	}
+
+	const canvas = map.getCanvas()
+	const width = canvas.clientWidth || canvas.width
+	const height = canvas.clientHeight || canvas.height
+
+	if (width <= 0 || height <= 0) {
+		return chooseAdaptiveBackgroundColor({ zoom, landHits: 0, oceanHits: 0, inlandWaterHits: 0 })
+	}
+
+	let landHits = 0
+	let oceanHits = 0
+	let inlandWaterHits = 0
+
+	for (let gy = 0; gy < SAMPLE_GRID_AXIS; gy++) {
+		const y = height * (SAMPLE_MARGIN_RATIO + ((1 - 2 * SAMPLE_MARGIN_RATIO) * gy) / (SAMPLE_GRID_AXIS - 1))
+
+		for (let gx = 0; gx < SAMPLE_GRID_AXIS; gx++) {
+			const x = width * (SAMPLE_MARGIN_RATIO + ((1 - 2 * SAMPLE_MARGIN_RATIO) * gx) / (SAMPLE_GRID_AXIS - 1))
+			const features = map.queryRenderedFeatures([x, y], { layers: queryLayers })
+
+			// `queryRenderedFeatures` returns topmost layer first: ocean/inland water draws over `earth`.
+			const topLayerID = features[0]?.layer?.id
+
+			if (topLayerID === OCEAN_FILL_LAYER_ID) {
+				oceanHits++
+			} else if (topLayerID === INLAND_WATER_LAYER_ID) {
+				inlandWaterHits++
+			} else if (topLayerID === EARTH_LAYER_ID) {
+				landHits++
+			}
+		}
+	}
+
+	return chooseAdaptiveBackgroundColor({ zoom, landHits, oceanHits, inlandWaterHits })
+}
+
+/**
+ * Keeps MapLibre's unloaded-tile background color aligned with whether the viewport shows land or ocean.
+ */
+export const AdaptiveBackground: React.FC = () => {
+	const { current: mapRef } = useMap()
+	const map = mapRef?.getMap() ?? null
+
+	useEffect(() => {
+		if (!map) return
+
+		let frame = 0
+		let lastColor: string | null = null
+		let transitionApplied = false
+
+		const update = (): void => {
+			frame = 0
+
+			if (!map.getLayer(BACKGROUND_LAYER_ID)) return
+
+			const nextColor = sampleViewportBackground(map)
+
+			if (nextColor === lastColor) return
+
+			if (!transitionApplied) {
+				map.setPaintProperty(BACKGROUND_LAYER_ID, "background-color-transition", {
+					duration: TRANSITION_DURATION_MS,
+					delay: 0,
+				})
+
+				transitionApplied = true
+			}
+
+			map.setPaintProperty(BACKGROUND_LAYER_ID, "background-color", nextColor)
+			lastColor = nextColor
+		}
+
+		const schedule = (): void => {
+			if (frame) return
+			frame = requestAnimationFrame(update)
+		}
+
+		const onStyleLoad = (): void => {
+			lastColor = null
+			transitionApplied = false
+			schedule()
+		}
+
+		map.on("moveend", schedule)
+		map.on("idle", schedule)
+		map.on("style.load", onStyleLoad)
+		schedule()
+
+		return () => {
+			cancelAnimationFrame(frame)
+			map.off("moveend", schedule)
+			map.off("idle", schedule)
+			map.off("style.load", onStyleLoad)
+		}
+	}, [map])
+
+	return null
+}

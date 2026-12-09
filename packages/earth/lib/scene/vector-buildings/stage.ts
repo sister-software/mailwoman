@@ -16,6 +16,7 @@ import {
 	type BlockColorCandidate,
 	type BuildingOcclusionPrism,
 	groundUnsupportedBuildingParts,
+	groupBuildingAssemblies,
 	resolveBlockBuildingColors,
 } from "./occlusion.ts"
 import { appendExtrudedPolygon, BUILDING_TILE_EXTENT, resolveBuildingColors } from "./triangulate.ts"
@@ -85,6 +86,8 @@ interface ParsedBuildingFeature {
 	readonly rawTopM: number
 	readonly topM: number
 	readonly featureKey: string | null
+	readonly buildingID: string | null
+	readonly isPart: boolean
 	readonly hasExplicitColor: boolean
 	readonly commercialTint: number | null
 	readonly districtTint: number | null
@@ -134,6 +137,9 @@ function parseBuildingFeature(
 	const districtRaw = Number(props["district"])
 	const districtTint = Number.isInteger(districtRaw) && districtRaw >= 0 ? districtRaw : null
 	const featureKey = feature.id != null ? String(feature.id) : null
+	const buildingIDRaw = typeof props["building_id"] === "string" ? props["building_id"].trim() : ""
+	const buildingID = buildingIDRaw.length ? buildingIDRaw : null
+	const isPart = props["kind"] === "building_part" || baseM > 0
 	const topM = Math.max(baseM + MIN_EXTRUDED_HEIGHT_METERS, rawTopM + featureRoofJitter(featureKey))
 
 	return {
@@ -142,6 +148,8 @@ function parseBuildingFeature(
 		rawTopM,
 		topM,
 		featureKey,
+		buildingID,
+		isPart,
 		hasExplicitColor,
 		commercialTint,
 		districtTint,
@@ -252,6 +260,8 @@ function stagePolygonIntoTile(
 			roof: parsed.roof,
 			featureKey: parsed.featureKey,
 			touchesTileEdge,
+			isPart: parsed.isPart,
+			buildingID: parsed.buildingID,
 		},
 		prism: {
 			minX: minMX,
@@ -261,6 +271,7 @@ function stagePolygonIntoTile(
 			baseM: parsed.baseM,
 			topM: parsed.topM,
 			ring: ringMercator,
+			isPart: parsed.isPart,
 		},
 	}
 
@@ -359,11 +370,9 @@ export function buildMissingBuildingTileMeshes(
 		groundUnsupportedBuildingParts(bucket.pending)
 
 		const unitMeters = tileUnitMeters(y, tz, BUILDING_TILE_EXTENT)
-
-		const resolvedColors = resolveBlockBuildingColors(
-			bucket.pending.map((item) => item.candidate),
-			unitMeters
-		)
+		const candidates = bucket.pending.map((item) => item.candidate)
+		const groupIDs = groupBuildingAssemblies(candidates, unitMeters)
+		const resolvedColors = resolveBlockBuildingColors(candidates, unitMeters)
 
 		const staged: StagedTileMesh = {
 			vertices: [],
@@ -375,9 +384,10 @@ export function buildMissingBuildingTileMeshes(
 		for (let i = 0; i < bucket.pending.length; i++) {
 			const item = bucket.pending[i]!
 			const colors = resolvedColors[i]!
+			const groupID = groupIDs[i] ?? 0
 
 			staged.buildingCount++
-			staged.prisms.push({ ...item.prism, baseM: item.baseM })
+			staged.prisms.push({ ...item.prism, baseM: item.baseM, groupID })
 
 			appendExtrudedPolygon(staged, {
 				rings: item.rings,
@@ -388,6 +398,7 @@ export function buildMissingBuildingTileMeshes(
 				topM: item.topM,
 				wallRGB: colors.wall,
 				roofRGB: colors.roof,
+				groupID,
 				...(item.clipBounds ? { clipBounds: item.clipBounds } : {}),
 			})
 		}

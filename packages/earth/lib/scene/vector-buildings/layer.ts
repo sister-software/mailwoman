@@ -23,7 +23,7 @@ import { MIN_DRAW_OPACITY, zoomFadeOpacity } from "../dither.ts"
 import { cameraMercatorPosition, isTileBehindGlobeHorizon, mercatorWorld, tileUnitMeters } from "../mercator-world.ts"
 import {
 	type BuildingOcclusionPrism,
-	firstSightlineBuildingCutoff,
+	findSightlineOccluderAssembly,
 	pitchAccordionFactor,
 	pitchLabelOpacity,
 } from "./occlusion.ts"
@@ -64,7 +64,9 @@ const MAX_TILE_ZOOM = 18
 /**
  * GPU memory budget for resident vector-building tile meshes before off-screen tiles evict LRU.
  */
-const BUILDING_GPU_BUDGET_BYTES = 36 * 1024 * 1024
+const BUILDING_GPU_BUDGET_BYTES = 56 * 1024 * 1024
+
+const EARTH_CIRCUMFERENCE_METERS = 40_075_016.686
 
 const VERTEX_STRIDE = BUILDING_VERTEX_FLOATS * Float32Array.BYTES_PER_ELEMENT
 
@@ -273,6 +275,7 @@ export class VectorBuildingsLayer implements CustomLayerInterface {
 		const pos = program.attributes.get("a_pos") ?? -1
 		const norm = program.attributes.get("a_normal") ?? -1
 		const col = program.attributes.get("a_color") ?? -1
+		const grp = program.attributes.get("a_group") ?? -1
 
 		if (pos >= 0) {
 			gl.enableVertexAttribArray(pos)
@@ -287,6 +290,11 @@ export class VectorBuildingsLayer implements CustomLayerInterface {
 		if (col >= 0) {
 			gl.enableVertexAttribArray(col)
 			gl.vertexAttribPointer(col, 3, gl.FLOAT, false, VERTEX_STRIDE, 24)
+		}
+
+		if (grp >= 0) {
+			gl.enableVertexAttribArray(grp)
+			gl.vertexAttribPointer(grp, 1, gl.FLOAT, false, VERTEX_STRIDE, 36)
 		}
 
 		gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, ibo)
@@ -646,6 +654,75 @@ export class VectorBuildingsLayer implements CustomLayerInterface {
 		this.stats.tilesResident = this.#tiles.size
 	}
 
+	#resolveDrawableTiles(visible: readonly VisibleBuildingTile[]): Array<{
+		readonly tile: ResidentBuildingTile
+		readonly wrap: number
+	}> {
+		const drawable: Array<{ readonly tile: ResidentBuildingTile; readonly wrap: number }> = []
+		const added = new Set<string>()
+
+		const pushTile = (tile: ResidentBuildingTile, wrap: number): void => {
+			const drawKey = `${tile.key}/${wrap}`
+
+			if (added.has(drawKey)) return
+			added.add(drawKey)
+			drawable.push({ tile, wrap })
+		}
+
+		for (const { x, y, z, wrap } of visible) {
+			const exact = this.#tiles.get(buildingTileKey(x, y, z))
+
+			if (exact) {
+				pushTile(exact, wrap)
+
+				continue
+			}
+
+			// When zooming out across any number of integer zoom boundaries, keep resident descendant
+			// tiles visible at their shallowest available zoom until the new parent tile finishes syncing.
+			let shallowestChildZ = Infinity
+			const descendants: ResidentBuildingTile[] = []
+
+			for (const candidate of this.#tiles.values()) {
+				if (candidate.zoom <= z) continue
+				const shift = candidate.zoom - z
+
+				if (candidate.x >> shift !== x || candidate.y >> shift !== y) continue
+
+				if (candidate.zoom < shallowestChildZ) {
+					shallowestChildZ = candidate.zoom
+					descendants.length = 0
+					descendants.push(candidate)
+				} else if (candidate.zoom === shallowestChildZ) {
+					descendants.push(candidate)
+				}
+			}
+
+			if (descendants.length) {
+				for (const child of descendants) {
+					pushTile(child, wrap)
+				}
+
+				continue
+			}
+
+			// When zooming in across an integer zoom boundary, keep the nearest resident
+			// ancestor visible until the finer child tiles finish syncing.
+			for (let ancestorZ = z - 1; ancestorZ >= MIN_TILE_ZOOM; ancestorZ--) {
+				const shift = z - ancestorZ
+				const ancestor = this.#tiles.get(buildingTileKey(x >> shift, y >> shift, ancestorZ))
+
+				if (ancestor) {
+					pushTile(ancestor, wrap)
+
+					break
+				}
+			}
+		}
+
+		return drawable
+	}
+
 	render(gl: WebGL2RenderingContext | WebGLRenderingContext, args: CustomRenderMethodInput): void {
 		if (!(gl instanceof WebGL2RenderingContext) || !this.#map) return
 
@@ -690,29 +767,31 @@ export class VectorBuildingsLayer implements CustomLayerInterface {
 			this.#scheduleSync()
 		}
 
+		const drawable = this.#resolveDrawableTiles(visible)
 		const cam = cameraMercatorPosition(this.#map, args.fov)
 		const center = this.#map.getCenter()
 		const [targetMX, targetMY] = mercatorWorld(center.lng, center.lat)
+		const metersPerMercator = EARTH_CIRCUMFERENCE_METERS * Math.cos((center.lat * Math.PI) / 180)
 
 		const pitch = this.#map.getPitch()
 		const pitchExpand = pitchAccordionFactor(pitch)
 		const sightlineWeight = zoomFadeOpacity(pitch, SIGHTLINE_DITHER_MIN_PITCH, SIGHTLINE_DITHER_FULL_PITCH)
 
-		let sightlineMaxT = 0
+		let occluderGroups: readonly [number, number, number, number] = [0, 0, 0, 0]
+		let occluderAlpha = 1
 
-		if (sightlineWeight > MIN_SIGHTLINE_WEIGHT && cam.altitudeMeters < SIGHTLINE_MAX_CAMERA_ALTITUDE_METERS) {
+		if (
+			(sightlineWeight > MIN_SIGHTLINE_WEIGHT || pitchExpand > MIN_SIGHTLINE_WEIGHT) &&
+			cam.altitudeMeters < SIGHTLINE_MAX_CAMERA_ALTITUDE_METERS
+		) {
 			const visiblePrisms: BuildingOcclusionPrism[] = []
 
-			for (const { x, y, z } of visible) {
-				const tile = this.#tiles.get(buildingTileKey(x, y, z))
-
-				if (!tile) continue
-
+			for (const { tile } of drawable) {
 				// Skip tiles farther than 180 m horizontally from the camera since sightline dithering fades out at 110 m.
-				const tileScale = 2 ** z
+				const tileScale = 2 ** tile.zoom
 				const tileMeters = tile.unitMeters * BUILDING_TILE_EXTENT
-				const dxTiles = Math.max(0, x / tileScale - cam.x, cam.x - (x + 1) / tileScale) * tileScale
-				const dyTiles = Math.max(0, y / tileScale - cam.y, cam.y - (y + 1) / tileScale) * tileScale
+				const dxTiles = Math.max(0, tile.x / tileScale - cam.x, cam.x - (tile.x + 1) / tileScale) * tileScale
+				const dyTiles = Math.max(0, tile.y / tileScale - cam.y, cam.y - (tile.y + 1) / tileScale) * tileScale
 
 				if (Math.hypot(dxTiles, dyTiles) * tileMeters > SIGHTLINE_TILE_MARGIN_METERS) continue
 
@@ -722,16 +801,21 @@ export class VectorBuildingsLayer implements CustomLayerInterface {
 			}
 
 			if (visiblePrisms.length) {
-				sightlineMaxT = firstSightlineBuildingCutoff(
-					cam.x,
-					cam.y,
-					cam.altitudeMeters,
-					targetMX,
-					targetMY,
-					SIGHTLINE_TARGET_ALTITUDE_METERS,
-					visiblePrisms,
-					pitchExpand
-				)
+				const resolved = findSightlineOccluderAssembly({
+					camX: cam.x,
+					camY: cam.y,
+					camAltM: cam.altitudeMeters,
+					targetX: targetMX,
+					targetY: targetMY,
+					targetAltM: SIGHTLINE_TARGET_ALTITUDE_METERS,
+					prisms: visiblePrisms,
+					metersPerMercator,
+					sightlineWeight,
+					pitchExpand,
+				})
+
+				occluderGroups = resolved.groupIDs
+				occluderAlpha = resolved.alpha
 			}
 		}
 
@@ -748,17 +832,22 @@ export class VectorBuildingsLayer implements CustomLayerInterface {
 		gl.uniform1f(uniform("u_height_scale"), heightScale)
 		gl.uniform1f(uniform("u_pitch_expand"), pitchExpand)
 		gl.uniform1f(uniform("u_opacity"), opacity)
-		gl.uniform1f(uniform("u_sightline_weight"), sightlineWeight)
-		gl.uniform1f(uniform("u_sightline_max_t"), sightlineMaxT)
+
+		gl.uniform4f(
+			uniform("u_occluder_groups"),
+			occluderGroups[0],
+			occluderGroups[1],
+			occluderGroups[2],
+			occluderGroups[3]
+		)
+
+		gl.uniform1f(uniform("u_occluder_alpha"), occluderAlpha)
 
 		let trianglesDrawn = 0
 		let culledHorizon = 0
 
-		for (const { x, y, z, wrap } of visible) {
-			const tile = this.#tiles.get(buildingTileKey(x, y, z))
-
-			if (!tile) continue
-
+		for (const { tile, wrap } of drawable) {
+			const { x, y, zoom: z } = tile
 			tile.lastDrawn = this.#frame
 
 			const data = args.getProjectionData({
@@ -785,16 +874,6 @@ export class VectorBuildingsLayer implements CustomLayerInterface {
 			const camTileX = (cam.x * scale - (x + wrap * scale)) * BUILDING_TILE_EXTENT
 			const camTileY = (cam.y * scale - y) * BUILDING_TILE_EXTENT
 			gl.uniform3f(uniform("u_camera_m"), camTileX * tile.unitMeters, camTileY * tile.unitMeters, cam.altitudeMeters)
-
-			const targetTileX = (targetMX * scale - (x + wrap * scale)) * BUILDING_TILE_EXTENT
-			const targetTileY = (targetMY * scale - y) * BUILDING_TILE_EXTENT
-
-			gl.uniform3f(
-				uniform("u_target_m"),
-				targetTileX * tile.unitMeters,
-				targetTileY * tile.unitMeters,
-				SIGHTLINE_TARGET_ALTITUDE_METERS
-			)
 
 			gl.bindVertexArray(tile.vao)
 			gl.drawElements(gl.TRIANGLES, tile.indexCount, gl.UNSIGNED_INT, 0)
