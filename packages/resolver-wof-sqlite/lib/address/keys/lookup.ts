@@ -27,6 +27,7 @@ import { streetLocaleForCountry } from "#labels/street/locale"
 import {
 	normalizeHouseNumberForKey,
 	normalizeLocalityForKey,
+	streetKeyRulesOf,
 	type StreetLocale,
 	streetKeyVariants,
 	streetLocaleForSurface,
@@ -164,6 +165,7 @@ const SELECT_STREET = (table: "street_postcode" | "street_locality" | "street_pl
 const PARENTHETICAL_ALIAS_LIMIT = 16
 const LEADING_LETTER_SUFFIX_STREET = /^([A-Za-z])\s+(.{3,})$/u
 const DIGITS_ONLY = /^\d+$/u
+const SIMPLE_HOUSE_NUMBER = /^\d+[a-z]?$/u
 
 /**
  * Finds address points by the most precise level a parse states: postcode,
@@ -237,8 +239,9 @@ export class AddressKeyLookup {
 		if (!canon.key) return null
 
 		const scopes = this.#aliasScopes(query)
+		const validPlaceIDs = (query.placeIDs ?? []).filter((id) => Number.isSafeInteger(id) && id > 0)
 
-		if (!scopes.length) return null
+		if (!scopes.length && !validPlaceIDs.length) return null
 
 		const tables = await this.#optionalTables()
 		const tried = new Set<string>(variants)
@@ -329,8 +332,64 @@ export class AddressKeyLookup {
 		}
 
 		// Step 4: recover a displaced single-letter house-number suffix prefixed to the street
-		// (for example `C Finkeldeweg 78` to `finkeldeweg` and `78c`), strictly in scope.
-		return this.#probeLeadingLetterSuffix(scopes, query.street, number, surfaceLocale)
+		// (for example `C Finkeldeweg 78` to `finkeldeweg` and `78c`, or `56 e St-5` to `st-5` and `56 e`),
+		// strictly within postcode, locality, or place scope.
+		const suffixAnswer = await this.#probeLeadingLetterSuffix(
+			scopes,
+			validPlaceIDs,
+			tables,
+			query.street,
+			number,
+			surfaceLocale
+		)
+
+		if (suffixAnswer) return suffixAnswer
+
+		// Step 5: for English-keyed layers where records store a literal `house <N>` prefix,
+		// probe `house ${number}` strictly within postcode, locality, or place scope.
+		if (streetKeyRulesOf(this.#locale).englishRespellings && SIMPLE_HOUSE_NUMBER.test(number)) {
+			return this.#probePrefixedNumberInScope(scopes, validPlaceIDs, tables, variants, `house ${number}`)
+		}
+
+		return null
+	}
+
+	/**
+	 * Reports whether `lookup.db` holds at least one row in `key_locality` or `key_place`
+	 * for any of the queried locality names or Who's On First place IDs.
+	 */
+	async hasScopedRows(query: { localities?: readonly string[]; placeIDs?: readonly number[] }): Promise<boolean> {
+		for (const locality of query.localities ?? []) {
+			const key = normalizeLocalityForKey(locality)
+
+			if (!key) continue
+
+			const rows = await this.#runner.query<{ hit: number }>(
+				"SELECT 1 AS hit FROM key_locality WHERE scope = ? LIMIT 1",
+				[key]
+			)
+
+			if (rows.length) return true
+		}
+
+		const validPlaceIDs = (query.placeIDs ?? []).filter((id) => Number.isSafeInteger(id) && id > 0)
+
+		if (validPlaceIDs.length) {
+			const tables = await this.#optionalTables()
+
+			if (tables.has("key_place")) {
+				for (const wofID of validPlaceIDs) {
+					const rows = await this.#runner.query<{ hit: number }>(
+						"SELECT 1 AS hit FROM key_place WHERE wof_id = ? LIMIT 1",
+						[wofID]
+					)
+
+					if (rows.length) return true
+				}
+			}
+		}
+
+		return false
 	}
 
 	/**
@@ -355,6 +414,8 @@ export class AddressKeyLookup {
 
 	async #probeLeadingLetterSuffix(
 		scopes: ReadonlyArray<{ level: AddressKeyLevel; keyTable: "key_postcode" | "key_locality"; value: string }>,
+		placeIDs: readonly number[],
+		tables: ReadonlySet<string>,
 		rawStreet: string,
 		number: string,
 		surfaceLocale: StreetLocale
@@ -365,23 +426,99 @@ export class AddressKeyLookup {
 
 		if (!match?.[1] || !match[2]) return null
 
-		const suffixedNumber = `${number}${match[1].toLowerCase()}`
+		const letter = match[1].toLowerCase()
+		const suffixedNumbers = [`${number}${letter}`, `${number} ${letter}`]
 		const strippedVariants = streetKeyVariants(match[2], surfaceLocale)
 
 		for (const street of strippedVariants) {
 			if (!street) continue
 
+			for (const suffixedNumber of suffixedNumbers) {
+				for (const scope of scopes) {
+					const hits = await this.#scoped(scope.keyTable, scope.level, scope.value, street, suffixedNumber)
+
+					if (hits.length) {
+						return {
+							level: scope.level,
+							hits,
+							matchedNumber: suffixedNumber,
+							numberMatch: "respelled",
+							matchedStreet: street,
+							streetMatch: "respelled",
+						}
+					}
+				}
+
+				if (placeIDs.length && tables.has("key_place")) {
+					for (const wofID of placeIDs) {
+						const rows = await this.#runner.query<KeyRow>(
+							`SELECT lat, lon, address_id, source_id FROM key_place WHERE wof_id = ? AND street = ? AND number = ? LIMIT ${this.#cap}`,
+							[wofID, street, suffixedNumber]
+						)
+
+						if (rows.length) {
+							return {
+								level: AddressKeyLevel.Place,
+								hits: rows.map((row) => toHit(row, AddressKeyLevel.Place)),
+								matchedNumber: suffixedNumber,
+								numberMatch: "respelled",
+								matchedStreet: street,
+								streetMatch: "respelled",
+							}
+						}
+					}
+				}
+			}
+		}
+
+		return null
+	}
+
+	async #probePrefixedNumberInScope(
+		scopes: ReadonlyArray<{ level: AddressKeyLevel; keyTable: "key_postcode" | "key_locality"; value: string }>,
+		placeIDs: readonly number[],
+		tables: ReadonlySet<string>,
+		variants: readonly string[],
+		prefixedNumber: string
+	): Promise<AddressKeyAnswer | null> {
+		for (let i = 0; i < variants.length; i++) {
+			const street = variants[i]!
+
+			if (!street) continue
+
+			const streetMatch: StreetMatchKind = i === 0 ? "written" : "respelled"
+
 			for (const scope of scopes) {
-				const hits = await this.#scoped(scope.keyTable, scope.level, scope.value, street, suffixedNumber)
+				const hits = await this.#scoped(scope.keyTable, scope.level, scope.value, street, prefixedNumber)
 
 				if (hits.length) {
 					return {
 						level: scope.level,
 						hits,
-						matchedNumber: suffixedNumber,
+						matchedNumber: prefixedNumber,
 						numberMatch: "respelled",
 						matchedStreet: street,
-						streetMatch: "respelled",
+						streetMatch,
+					}
+				}
+			}
+
+			if (placeIDs.length && tables.has("key_place")) {
+				for (const wofID of placeIDs) {
+					const rows = await this.#runner.query<KeyRow>(
+						`SELECT lat, lon, address_id, source_id FROM key_place WHERE wof_id = ? AND street = ? AND number = ? LIMIT ${this.#cap}`,
+						[wofID, street, prefixedNumber]
+					)
+
+					if (rows.length) {
+						return {
+							level: AddressKeyLevel.Place,
+							hits: rows.map((row) => toHit(row, AddressKeyLevel.Place)),
+							matchedNumber: prefixedNumber,
+							numberMatch: "respelled",
+							matchedStreet: street,
+							streetMatch,
+						}
 					}
 				}
 			}

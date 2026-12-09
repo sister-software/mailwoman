@@ -61,6 +61,7 @@ export function collectAddressPointScope(roots: readonly AddressNode[], isBlockA
 
 	const localities: string[] = []
 	const seenLocalities = new Set<string>()
+	const dependentLocalities: string[] = []
 	const placeIDs: number[] = []
 	const seenPlaceIDs = new Set<number>()
 	let near: { lat: number; lon: number } | null = null
@@ -78,6 +79,10 @@ export function collectAddressPointScope(roots: readonly AddressNode[], isBlockA
 			if (tag !== "municipality" && value && !seenLocalities.has(value)) {
 				seenLocalities.add(value)
 				localities.push(value)
+
+				if (tag === "dependent_locality") {
+					dependentLocalities.push(value)
+				}
 			}
 
 			const placeID = sprIDFromPlaceID(node.placeID ?? null)
@@ -89,6 +94,21 @@ export function collectAddressPointScope(roots: readonly AddressNode[], isBlockA
 
 			if (!near && node.lat != null && node.lon != null) {
 				near = { lat: node.lat, lon: node.lon }
+			}
+		}
+	}
+
+	// Registers built from `addr:city` can join sub-locality and city (`Bhara Kahu, Islamabad`).
+	// Append the joined form after individual names.
+	if (locality && dependentLocalities.length) {
+		for (const dependent of dependentLocalities) {
+			if (dependent.toLowerCase() === locality.toLowerCase()) continue
+
+			const combined = `${dependent} ${locality}`
+
+			if (!seenLocalities.has(combined)) {
+				seenLocalities.add(combined)
+				localities.push(combined)
 			}
 		}
 	}

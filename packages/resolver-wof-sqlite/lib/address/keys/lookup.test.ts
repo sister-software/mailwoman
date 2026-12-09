@@ -452,4 +452,116 @@ describe("AddressKeyLookup", () => {
 			await lookup.find({ street: "D Finkeldeweg", number: "78", postcode: "12557", localities: ["Berlin"] })
 		).toBeNull()
 	})
+
+	it("recovers spaced leading-letter suffixes in key_place and house-prefixed numbers strictly in scope", async () => {
+		const enLocale = streetLocaleForCountry("PK")
+
+		const pkRecord = (
+			number: string,
+			streetRaw: string,
+			locality: string | null,
+			placeIDs: number[],
+			lat: number
+		): AddressRecord => {
+			const streetKey = normalizeStreetForKeyLocale(streetRaw, enLocale)
+
+			return {
+				source: "openstreetmap:pk",
+				sourceRecordID: `pk-${streetRaw}-${number}-${lat}`,
+				country: "PK",
+				subdivision: null,
+				number,
+				unit: null,
+				streetRaw,
+				streetKey,
+				routeKey: canonicalizeRouteKey(streetKey),
+				postcode: null,
+				names: locality
+					? [
+							{
+								level: "locality",
+								form: AddressNameForm.Written,
+								value: locality,
+								key: normalizeLocalityForKey(locality),
+							},
+						]
+					: [],
+				placeIDs,
+				adminCode: null,
+				lat,
+				lon: 73.06,
+				placement: "rooftop",
+				authority: null,
+			}
+		}
+
+		await using dir = await temporaryDirectory("address-lookup-pk-")
+
+		await buildAddressLayer({
+			records: stream([
+				pkRecord("56 e", "St-5", null, [421_173_213], 33.5628),
+				pkRecord("house 14", "Street 17", "F7/2 Islamabad", [421_168_811], 33.7294),
+				pkRecord("house 99", "Street 99", null, [], 31.4),
+				pkRecord("35", "Street 11", "Islamabad", [421_168_811], 33.7337),
+			]),
+			sources: new Map([["openstreetmap:pk", { license: "ODbL-1.0", authority: null }]]),
+			manifest: {
+				name: "addresses-pk",
+				version: "test",
+				tier: LayerTier.BuildLocal,
+				license: "ODbL-1.0",
+				attribution: null,
+				source: "fixture",
+				sourceVintage: "test",
+				buildCmd: "vitest",
+				buildSHA: "0000000",
+				freshnessPolicy: LayerFreshnessPolicy.Sealed,
+				createdAt: "2026-12-09T00:00:00Z",
+			},
+			lookupPath: dir.path("lookup.db"),
+			detailPath: dir.path("detail.db"),
+		})
+
+		using db = new DatabaseClient<unknown>(dir.path("lookup.db"), { readOnly: true })
+		const lookup = new AddressKeyLookup(localAddressStatementRunner(db), { country: "PK" })
+
+		// Spaced displaced letter suffix (`56 e St-5`) recovers via `key_place`.
+		expect(
+			await lookup.find({ street: "e St-5", number: "56", localities: ["Rawalpindi"], placeIDs: [421_173_213] })
+		).toMatchObject({
+			level: "place",
+			hits: [{ lat: 33.5628 }],
+			matchedNumber: "56 e",
+			numberMatch: "respelled",
+			matchedStreet: "st-5",
+			streetMatch: "respelled",
+		})
+
+		// `house <N>` recovers strictly in scope (locality or place) and never through `key_region`.
+		expect(
+			await lookup.find({ street: "Street 17", number: "14", localities: ["F7/2 Islamabad"], placeIDs: [421_168_811] })
+		).toMatchObject({
+			level: "locality",
+			hits: [{ lat: 33.7294 }],
+			matchedNumber: "house 14",
+			numberMatch: "respelled",
+		})
+
+		expect(await lookup.find({ street: "Street 99", number: "99", localities: ["Sharqpur"] })).toBeNull()
+
+		// An abbreviated leading numbered street (`St 11` -> `street 11`) matches in scope.
+		expect(
+			await lookup.find({ street: "St 11", number: "35", localities: ["Islamabad"], placeIDs: [421_168_811] })
+		).toMatchObject({
+			level: "locality",
+			hits: [{ lat: 33.7337 }],
+			matchedStreet: "street 11",
+			streetMatch: "respelled",
+		})
+
+		// `hasScopedRows` distinguishes indexed localities/places from unindexed ones.
+		expect(await lookup.hasScopedRows({ localities: ["Islamabad"] })).toBe(true)
+		expect(await lookup.hasScopedRows({ placeIDs: [421_173_213] })).toBe(true)
+		expect(await lookup.hasScopedRows({ localities: ["Sharqpur"], placeIDs: [421_172_371] })).toBe(false)
+	})
 })

@@ -188,22 +188,19 @@ export class AddressKeyPointLookup implements AddressPointLookup {
 	}
 
 	/**
-	 * Every region-key row inside `bounds` whose `detail.db` record states no postcode
+	 * Filters region-key rows to those whose `detail.db` record states no postcode
 	 * and no locality, paired with the detail rows read for ranking.
 	 */
-	async #unscopedInside(
-		hits: readonly AddressKeyHit[],
-		bounds: LatLonBounds
+	async #unscopedRows(
+		candidates: readonly AddressKeyHit[]
 	): Promise<{ hits: AddressKeyHit[]; details: Map<number, AddressHitDetail> }> {
-		const inside = hits.filter((candidate) => latLonBoundsContain(bounds, candidate.lat, candidate.lon))
-
-		if (!inside.length) return { hits: [], details: new Map() }
+		if (!candidates.length) return { hits: [], details: new Map() }
 
 		const detail = await this.#openDetail()
 
 		if (!detail) return { hits: [], details: new Map() }
 
-		const placeholders = inside.map(() => "?").join(", ")
+		const placeholders = candidates.map(() => "?").join(", ")
 
 		const rows = await detail.query<{
 			address_id: number
@@ -213,14 +210,14 @@ export class AddressKeyPointLookup implements AddressPointLookup {
 			placement: string | null
 		}>(
 			`SELECT address_id, postcode, names, unit, placement FROM address WHERE address_id IN (${placeholders})`,
-			inside.map((candidate) => candidate.addressID)
+			candidates.map((candidate) => candidate.addressID)
 		)
 
 		const rowByID = new Map(rows.map((row) => [Number(row.address_id), row]))
 		const eligible: AddressKeyHit[] = []
 		const details = new Map<number, AddressHitDetail>()
 
-		for (const candidate of inside) {
+		for (const candidate of candidates) {
 			const row = rowByID.get(candidate.addressID)
 
 			if (!row) throw new Error(`detail.db holds no address ${candidate.addressID} for a lookup.db key row`)
@@ -241,6 +238,69 @@ export class AddressKeyPointLookup implements AddressPointLookup {
 		}
 
 		return { hits: eligible, details }
+	}
+
+	/**
+	 * Every region-key row inside `bounds` whose `detail.db` record states no postcode
+	 * and no locality, paired with the detail rows read for ranking.
+	 */
+	async #unscopedInside(
+		hits: readonly AddressKeyHit[],
+		bounds: LatLonBounds
+	): Promise<{ hits: AddressKeyHit[]; details: Map<number, AddressHitDetail> }> {
+		const inside = hits.filter((candidate) => latLonBoundsContain(bounds, candidate.lat, candidate.lon))
+
+		return this.#unscopedRows(inside)
+	}
+
+	/**
+	 * Recovers unscoped region-key rows outside a tight locality extent when no postcode was stated.
+	 *
+	 * First checks a narrow edge buffer around `extent` for urban-edge points outside a tight gazetteer box.
+	 * When that misses and `lookup.db` holds zero rows under the queried locality names and place IDs,
+	 * checks unscoped rows within {@link UNINDEXED_PLACE_RADIUS_KM} that form one compact cluster.
+	 */
+	async #unscopedNearExtent(
+		hits: readonly AddressKeyHit[],
+		extent: LatLonBounds,
+		near: { lat: number; lon: number },
+		localities: readonly string[],
+		placeIDs: readonly number[] | undefined
+	): Promise<{ hits: AddressKeyHit[]; details: Map<number, AddressHitDetail> }> {
+		const edgeCandidates = hits.filter(
+			(candidate) => distanceToBoundsKm(extent, candidate.lat, candidate.lon) <= EXTENT_EDGE_BUFFER_KM
+		)
+
+		if (edgeCandidates.length) {
+			const edgeScoped = await this.#unscopedRows(edgeCandidates)
+
+			if (edgeScoped.hits.length && maxHitSpreadKm(edgeScoped.hits) <= MAX_UNSCOPED_CLUSTER_SPREAD_KM) {
+				return edgeScoped
+			}
+		}
+
+		if (!localities.length && !placeIDs?.length) return { hits: [], details: new Map() }
+
+		const nearbyCandidates = hits.filter(
+			(candidate) => haversine(near.lat, near.lon, candidate.lat, candidate.lon) <= UNINDEXED_PLACE_RADIUS_KM
+		)
+
+		if (!nearbyCandidates.length) return { hits: [], details: new Map() }
+
+		const hasScoped = await this.#lookup.hasScopedRows({
+			localities,
+			...(placeIDs?.length ? { placeIDs } : {}),
+		})
+
+		if (hasScoped) return { hits: [], details: new Map() }
+
+		const nearbyScoped = await this.#unscopedRows(nearbyCandidates)
+
+		if (!nearbyScoped.hits.length || maxHitSpreadKm(nearbyScoped.hits) > MAX_UNSCOPED_CLUSTER_SPREAD_KM) {
+			return { hits: [], details: new Map() }
+		}
+
+		return nearbyScoped
 	}
 
 	/**
@@ -423,8 +483,18 @@ export class AddressKeyPointLookup implements AddressPointLookup {
 
 			const scoped = await this.#unscopedInside(answer.hits, bounds)
 
-			eligibleHits = scoped.hits
-			details = scoped.details
+			if (scoped.hits.length) {
+				eligibleHits = scoped.hits
+				details = scoped.details
+			} else if (!query.postcode?.trim() && query.extent && near) {
+				const expanded = await this.#unscopedNearExtent(answer.hits, query.extent, near, localities, query.placeIDs)
+
+				eligibleHits = expanded.hits
+				details = expanded.details
+			} else {
+				eligibleHits = []
+				details = new Map()
+			}
 		} else if (
 			answer.level === AddressKeyLevel.Postcode &&
 			localities.length &&
@@ -540,6 +610,35 @@ export class AddressKeyPointLookup implements AddressPointLookup {
 const MAX_STREET_CENTROID_SPAN_KM = 25
 const MIN_STREET_CENTROID_UNCERTAINTY_M = 50
 const POSTCODE_LOCALITY_CHECK_KM = 2
+const EXTENT_EDGE_BUFFER_KM = 2
+const UNINDEXED_PLACE_RADIUS_KM = 15
+const MAX_UNSCOPED_CLUSTER_SPREAD_KM = 2
+
+function distanceToBoundsKm(bounds: LatLonBounds, lat: number, lon: number): number {
+	const clampedLat = Math.min(Math.max(lat, bounds.minLat), bounds.maxLat)
+	const clampedLon = Math.min(Math.max(lon, bounds.minLon), bounds.maxLon)
+
+	return haversine(lat, lon, clampedLat, clampedLon)
+}
+
+function maxHitSpreadKm(hits: readonly AddressKeyHit[]): number {
+	let maxSpread = 0
+
+	for (let i = 0; i < hits.length; i++) {
+		const left = hits[i]!
+
+		for (let j = i + 1; j < hits.length; j++) {
+			const right = hits[j]!
+			const distance = haversine(left.lat, left.lon, right.lat, right.lon)
+
+			if (distance > maxSpread) {
+				maxSpread = distance
+			}
+		}
+	}
+
+	return maxSpread
+}
 
 function minHitDistanceKm(hits: readonly AddressKeyHit[], near: { lat: number; lon: number }): number {
 	let best = Number.POSITIVE_INFINITY

@@ -373,3 +373,102 @@ export function collectStreetCentroidLocalities(roots: readonly AddressNode[]): 
 
 	return { candidateLocalities, placeIDs }
 }
+
+const ADJACENT_STREET_TAIL_GAP = 3
+const STREET_SPAN_TAGS = new Set(["street", "street_prefix", "street_prefix_particle", "street_suffix"])
+
+function streetSpanEnd(streetNode: AddressNode): number {
+	let end = streetNode.end
+
+	for (const node of walkNodes([streetNode])) {
+		if (STREET_SPAN_TAGS.has(node.tag) && node.end > end) {
+			end = node.end
+		}
+	}
+
+	return end
+}
+
+/**
+ * Finds a `dependent_locality` or non-directional `unit` node within three characters after `streetNode`.
+ */
+function adjacentStreetTailNode(
+	roots: readonly AddressNode[],
+	streetNode: AddressNode,
+	directionalUnit: AddressNode | undefined
+): AddressNode | null {
+	const end = streetSpanEnd(streetNode)
+	let best: AddressNode | null = null
+
+	for (const node of walkNodes(roots)) {
+		if (node === directionalUnit) continue
+
+		if (node.tag !== "dependent_locality" && node.tag !== "unit") continue
+
+		if (!node.value.trim()) continue
+
+		const gap = node.start - end
+
+		if (gap < 0 || gap > ADJACENT_STREET_TAIL_GAP) continue
+
+		if (!best || node.start < best.start) {
+			best = node
+		}
+	}
+
+	return best
+}
+
+/**
+ * Retries a missed address-point lookup with an immediately trailing `dependent_locality` or `unit`
+ * appended to the street name, strictly inside the remaining outer postcode, locality, or place scope.
+ */
+export async function probeAdjacentStreetTail(
+	roots: readonly AddressNode[],
+	lookup: AddressPointLookup,
+	pair: { target: AddressNode; surface: string; numberSurface: string },
+	scope: {
+		directionalUnit: AddressNode | undefined
+		unit: string | undefined
+		postcode: string | undefined
+		locality: string | undefined
+		localities: readonly string[]
+		placeIDs: readonly number[]
+		near: { lat: number; lon: number } | null
+		region: string | null
+		subregion: string | undefined
+	}
+): Promise<AddressPointHit | null> {
+	const tailNode = adjacentStreetTailNode(roots, pair.target, scope.directionalUnit)
+
+	if (!tailNode) return null
+
+	const tailValue = tailNode.value.trim()
+
+	const outerLocalities =
+		tailNode.tag === "dependent_locality"
+			? scope.localities.filter((value) => value !== tailValue && !value.startsWith(`${tailValue} `))
+			: scope.localities
+
+	const tailPlaceID = tailNode.tag === "dependent_locality" ? sprIDFromPlaceID(tailNode.placeID ?? null) : null
+	const outerPlaceIDs = tailPlaceID != null ? scope.placeIDs.filter((id) => id !== tailPlaceID) : scope.placeIDs
+
+	if (!scope.postcode && !outerLocalities.length && !outerPlaceIDs.length) return null
+
+	const outerLocality = outerLocalities[0] ?? scope.locality ?? null
+	const candidateUnit = tailNode.tag === "unit" ? undefined : scope.unit
+
+	return lookup.find({
+		street: `${pair.surface} ${tailValue}`,
+		number: pair.numberSurface,
+		...(candidateUnit ? { unit: candidateUnit } : {}),
+		postcode: scope.postcode ?? null,
+		locality: outerLocality,
+		...(outerLocalities.length ? { localities: outerLocalities } : {}),
+		...(outerPlaceIDs.length ? { placeIDs: outerPlaceIDs } : {}),
+		...(scope.near ? { near: scope.near } : {}),
+		region: scope.region,
+		subregion: scope.subregion ?? null,
+		bbox: null,
+	})
+}

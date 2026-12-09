@@ -199,6 +199,13 @@ describe("streetKeyVariants", () => {
 		expect(usVariants("Broadway")).toEqual(["broadway"])
 	})
 
+	it("expands a leading English street-type abbreviation before a street number or No. designator", () => {
+		expect(usVariants("St 11").slice(0, 3)).toEqual(["st 11", "street 11", "saint 11"])
+		expect(usVariants("ST NO. 40G")).toEqual(["st no 40g", "street no 40g", "saint no 40g"])
+		expect(usVariants("Rd 5").slice(0, 2)).toEqual(["rd 5", "road 5"])
+		expect(usVariants("St Pauls Pl")).toEqual(["st pauls place", "saint pauls place"])
+	})
+
 	it("stays single-variant for non-US locales", () => {
 		expect(streetKeyVariants("Rue Saint Honoré", LOCALE.fr)).toHaveLength(1)
 	})

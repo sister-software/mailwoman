@@ -839,6 +839,20 @@ const INTERIOR_FEATURE_CANONICALS: ReadonlySet<string> = new Set([
 	"wells",
 ])
 
+const LEADING_NUMBERED_STREET_ABBREV: ReadonlyMap<string, string> = new Map([
+	["st", "street"],
+	["rd", "road"],
+	["ave", "avenue"],
+	["av", "avenue"],
+	["ln", "lane"],
+	["blvd", "boulevard"],
+	["dr", "drive"],
+	["ct", "court"],
+	["pl", "place"],
+])
+
+const NUMBERED_STREET_TOKEN = /^\d+[a-z]?$/u
+
 const KANJI_DIGITS = ["", "一", "二", "三", "四", "五", "六", "七", "八", "九"] as const
 
 /**
@@ -971,9 +985,28 @@ export function streetKeyVariants(street: string, locale: StreetLocale): StreetK
 
 	for (const variant of preSwap) {
 		const [head, ...rest] = variant.split(" ")
+
+		if (!head || !rest.length) continue
+
+		// Numbered English streets written type-first (`St 11`, `St No. 40G`, `Rd 5`) expand the leading
+		// thoroughfare abbreviation ahead of `st <-> saint` so pre-built keys match `street 11`.
+		const expandedLeading = LEADING_NUMBERED_STREET_ABBREV.get(head)
+
+		const followsNumber =
+			NUMBERED_STREET_TOKEN.test(rest[0]!) ||
+			(rest[0] === "no" && rest[1] != null && NUMBERED_STREET_TOKEN.test(rest[1]))
+
+		if (expandedLeading && followsNumber) {
+			const candidate = [expandedLeading, ...rest].join(" ") as StreetKey
+
+			if (!variants.includes(candidate)) {
+				variants.push(candidate)
+			}
+		}
+
 		const swapped = head === "saint" ? "st" : head === "st" ? "saint" : null
 
-		if (swapped && rest.length) {
+		if (swapped) {
 			const candidate = [swapped, ...rest].join(" ") as StreetKey
 
 			if (!variants.includes(candidate)) {
