@@ -42,8 +42,8 @@ async function createConcordanceAdminDB(path: string): Promise<void> {
 	insertSpr.run(101_750_000, "locality", 1, 0, 0, 0)
 	insertConc.run(101_750_000, "Q228")
 
-	// Distinct neighborhood concordance is retained.
-	insertSpr.run(85_865_579, "neighbourhood", 1, 0, 0, 0)
+	// Distinct borough concordance is retained.
+	insertSpr.run(85_865_579, "borough", 1, 0, 0, 0)
 	insertConc.run(85_865_579, "Q12345")
 
 	// Two active localities sharing one QID are ambiguous and must be omitted.
@@ -68,12 +68,12 @@ describe("buildHRTWOFConcordance", () => {
 		const result = await buildHRTWOFConcordance({ adminDB, out })
 
 		expect(result.total).toBe(2)
-		expect(result.byPlacetype).toEqual({ country: 1, neighbourhood: 1 })
+		expect(result.byPlacetype).toEqual({ country: 1, borough: 1 })
 		expect(result.resolvedByRank).toBe(1)
 		expect(result.droppedAmbiguous).toBe(1)
 
 		const lines = TextSpliterator.from((await readLocalTextFile(out)).trim()).toArray()
 
-		expect(lines).toEqual(["wikidata,wof_id,placetype", "Q12345,85865579,neighbourhood", "Q228,85632615,country"])
+		expect(lines).toEqual(["wikidata,wof_id,placetype", "Q12345,85865579,borough", "Q228,85632615,country"])
 	})
 })
