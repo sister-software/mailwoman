@@ -54,13 +54,15 @@ export async function serveTile(c: Context<TileWorkerHono>, tileSetName: string)
 
 	const manifest = await loadCellManifest(c.env.MAILWOMAN_TILES_BUCKET, c.env.PMTILES_PATH, tileSetName)
 	let resolvedTileSetName = tileSetName
-	let immutableCell = false
 
 	if (manifest != null) {
 		const target = resolveCellArchiveName(manifest, tileSetName, tileCoords)
 
 		if (target == null) {
-			const response = new Response(undefined, { status: 204 })
+			const response = new Response(undefined, {
+				status: 204,
+				headers: { "Cache-Control": "public, max-age=86400" },
+			})
 
 			cacheResponse(c, response)
 
@@ -68,7 +70,6 @@ export async function serveTile(c: Context<TileWorkerHono>, tileSetName: string)
 		}
 
 		resolvedTileSetName = target.archiveName
-		immutableCell = target.immutable
 	}
 
 	const pm = CloudflareWorkerPMTiles.from({
@@ -81,14 +82,17 @@ export async function serveTile(c: Context<TileWorkerHono>, tileSetName: string)
 	const tileRange = await pm.retrieveTile({ tileCoords, tileType })
 
 	if (!tileRange) {
-		const response = new Response(undefined, { status: 204 })
+		const response = new Response(undefined, {
+			status: 204,
+			headers: { "Cache-Control": "public, max-age=86400" },
+		})
 
 		cacheResponse(c, response)
 
 		return response
 	}
 
-	const defaultCacheControl = immutableCell ? "public, max-age=31536000, immutable" : "public, max-age=86400"
+	const defaultCacheControl = "public, max-age=86400"
 
 	const response = new Response(tileRange.data, {
 		headers: [

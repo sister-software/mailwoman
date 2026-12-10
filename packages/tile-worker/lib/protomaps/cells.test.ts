@@ -91,4 +91,26 @@ describe("cell-partitioned PMTiles routing", () => {
 		expect(await loadCellManifest(bucket, "tiles", "planet.v5")).toEqual(loaded)
 		expect(gets).toBe(2)
 	})
+
+	it("deduplicates concurrent manifest probes for the same tileset", async () => {
+		let gets = 0
+
+		const bucket = {
+			get: async () => {
+				gets += 1
+				await Promise.resolve()
+
+				return null
+			},
+		}
+
+		const results = await Promise.all([
+			loadCellManifest(bucket, "tiles-burst", "streets-2026-12"),
+			loadCellManifest(bucket, "tiles-burst", "streets-2026-12"),
+			loadCellManifest(bucket, "tiles-burst", "streets-2026-12"),
+		])
+
+		expect(results).toEqual([null, null, null])
+		expect(gets).toBe(1)
+	})
 })

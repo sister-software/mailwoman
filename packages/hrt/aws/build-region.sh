@@ -19,19 +19,24 @@
 #   OUTPUT_PREFIX   R2 key prefix under tiles/, such as tiles/planet-2026-12
 #
 # Optional environment variables:
-#   LAYERS              Comma-separated split archives to build
-#                       (default: geography,streets,buildings,districts,buildings3d)
-#   BUILDINGS_MODE      "full" to build MVT buildings.pmtiles, or "address-only" to skip MVT footprints (default: full)
-#   HRT_BINARY_KEY      R2 key for a prebuilt arm64 hrt binary (default: bin/hrt-linux-aarch64)
-#   HRT_INPUTS_PREFIX   R2 prefix holding WOF-generated borders.json and places.csv (default: inputs/wof-hrt)
-#   ENABLE_COMMERCIAL   "true" to run hrt commercial-analyze on Overture Places (default: false)
-#   WORLDCOVER_KEY      Optional R2 key for WorldCover GeoParquet when building nature (default: empty)
-#   TREETOPS_KEY        Optional R2 key for canopy treetops GeoParquet when building nature (default: empty)
-#   THREADS             RAYON_NUM_THREADS override (default: nproc, locked at 32 on r7gd.8xlarge)
-#   CHUNK_MB            Sort chunk size in MiB (default: 128 on >= 128 GiB RAM, 64 otherwise)
-#   GZIP_LEVEL          Tile gzip level 0..9 (default: 6)
-#   MAX_HOURS           Hard shutdown timer in hours (default: 12)
-#   BUCKET              Destination R2 bucket (must stay mailwoman-tiles)
+#   LAYERS                  Comma-separated split archives to build
+#                           (default: geography,streets,buildings,districts,buildings3d)
+#   BUILDINGS_MODE          "full" to build MVT buildings.pmtiles, or "address-only" to skip MVT footprints (default: full)
+#   HRT_BINARY_KEY          R2 key for a prebuilt arm64 hrt binary (default: bin/hrt-linux-aarch64)
+#   HRT_INPUTS_PREFIX       R2 prefix holding WOF-generated borders.json, places.csv, and wof-wikidata.csv (default: inputs/wof-hrt)
+#   SSM_PREFIX              SSM Parameter Store prefix for r2-access-key-id, r2-secret-access-key, r2-endpoint (default: /mailwoman/basemaps)
+#   ENABLE_COMMERCIAL       "true" to run hrt commercial-analyze on Overture Places (default: false)
+#   OSM_STAGING_PREFIX      Optional R2 prefix under osm-staging/ (for example osm-staging/2026-12-10) to fuse #3515 hrt extract into the streets PBF pass
+#   ENABLE_WORLDCOVER       "true" to stream ESA WorldCover 2021 GeoTIFFs from s3://esa-worldcover/v200/2021/map/ when building nature (default: false)
+#   WORLDCOVER_CACHE_PREFIX Optional R2 prefix (for example inputs/worldcover-2021-parquet) to reuse/cache extracted WorldCover GeoParquet tiles
+#   WORLDCOVER_JOBS         Concurrent ESA WorldCover tile workers (default: 6; bounded for 36k×36k tiles on 256 GiB RAM)
+#   WORLDCOVER_KEY          Optional single R2 key for pre-extracted WorldCover GeoParquet when building nature (default: empty)
+#   TREETOPS_KEY            Optional R2 key for canopy treetops GeoParquet when building nature (default: empty)
+#   THREADS                 RAYON_NUM_THREADS override (default: nproc, locked at 32 on r7gd.8xlarge)
+#   CHUNK_MB                Sort chunk size in MiB (default: 128 on >= 128 GiB RAM, 64 otherwise)
+#   GZIP_LEVEL              Tile gzip level 0..9 (default: 6)
+#   MAX_HOURS               Hard shutdown timer in hours (default: 36)
+#   BUCKET                  Destination R2 bucket (must stay mailwoman-tiles)
 set -euo pipefail
 
 : "${AREA:?Geofabrik area name, such as japan, or planet}"
@@ -42,15 +47,25 @@ set -euo pipefail
 : "${BUILDINGS_MODE:=full}"
 : "${HRT_BINARY_KEY:=bin/hrt-linux-aarch64}"
 : "${HRT_INPUTS_PREFIX:=inputs/wof-hrt}"
+: "${SSM_PREFIX:=/mailwoman/basemaps}"
 : "${ENABLE_COMMERCIAL:=false}"
+: "${OSM_STAGING_PREFIX:=}"
+: "${ENABLE_WORLDCOVER:=false}"
+: "${WORLDCOVER_CACHE_PREFIX:=}"
+: "${WORLDCOVER_JOBS:=6}"
 : "${WORLDCOVER_KEY:=}"
 : "${TREETOPS_KEY:=}"
 : "${GZIP_LEVEL:=6}"
-: "${MAX_HOURS:=12}"
+: "${MAX_HOURS:=36}"
 : "${BUCKET:=mailwoman-tiles}"
 
 if [[ "$BUCKET" != "mailwoman-tiles" || "$OUTPUT_PREFIX" != tiles/* ]]; then
 	echo "refusing ${BUCKET}/${OUTPUT_PREFIX}: builds go to mailwoman-tiles under tiles/, served only as XYZ tiles"
+	exit 1
+fi
+
+if [[ -n "$OSM_STAGING_PREFIX" && "$OSM_STAGING_PREFIX" != osm-staging/* ]]; then
+	echo "refusing OSM_STAGING_PREFIX=${OSM_STAGING_PREFIX}: must stay under osm-staging/"
 	exit 1
 fi
 
@@ -124,7 +139,7 @@ unzip -o -q duckdb.zip && install duckdb /usr/local/bin/duckdb
 curl -fsSL https://rclone.org/install.sh | bash > /dev/null
 
 param() {
-	aws ssm get-parameter --with-decryption --name "/mailwoman/basemaps/$1" --query Parameter.Value --output text
+	aws ssm get-parameter --with-decryption --name "${SSM_PREFIX}/$1" --query Parameter.Value --output text
 }
 export RCLONE_S3_PROVIDER=Cloudflare RCLONE_S3_REGION=auto RCLONE_S3_NO_CHECK_BUCKET=true
 RCLONE_S3_ACCESS_KEY_ID=$(param r2-access-key-id)
@@ -146,10 +161,16 @@ rclone copyto ":s3:${BUCKET}/${HRT_BINARY_KEY}" "$WORK/hrt"
 chmod +x "$WORK/hrt"
 HRT="$WORK/hrt"
 
-if has_layer streets; then
+if has_layer geography || has_layer streets; then
 	rclone copyto ":s3:${BUCKET}/${HRT_INPUTS_PREFIX}/borders.json" "$WORK/sources/borders.json"
-	rclone copyto ":s3:${BUCKET}/${HRT_INPUTS_PREFIX}/places.csv" "$WORK/sources/places.csv"
 	rclone copyto ":s3:${BUCKET}/${HRT_INPUTS_PREFIX}/wof-wikidata.csv" "$WORK/sources/wof-wikidata.csv" || true
+fi
+if has_layer streets; then
+	rclone copyto ":s3:${BUCKET}/${HRT_INPUTS_PREFIX}/places.csv" "$WORK/sources/places.csv"
+fi
+WOF_WIKIDATA_ARG=()
+if [[ -f "$WORK/sources/wof-wikidata.csv" ]]; then
+	WOF_WIKIDATA_ARG=("wof-wikidata=$WORK/sources/wof-wikidata.csv")
 fi
 
 fetch() {
@@ -176,7 +197,7 @@ PBF="$WORK/sources/${AREA}.osm.pbf"
 			fetch "${AREA}.osm.pbf" "https://download.geofabrik.de/${GEOFABRIK_PATH}-latest.osm.pbf" &
 		fi
 	fi
-	if has_layer geography || (has_layer nature && [[ -n "$WORLDCOVER_KEY" ]]); then
+	if has_layer geography || (has_layer nature && ([[ -n "$WORLDCOVER_KEY" ]] || [[ "$ENABLE_WORLDCOVER" == "true" ]])); then
 		fetch natural_earth_vector.gpkg.zip https://naciscdn.org/naturalearth/packages/natural_earth_vector.gpkg.zip &
 		fetch daylight-landcover.gpkg https://r2-public.protomaps.com/datasets/daylight-landcover.gpkg &
 	fi
@@ -299,6 +320,8 @@ if has_layer geography; then
 	echo "== build geography"
 	"$HRT" basemap-test "$PBF" "$WORK/out/geography.pmtiles" \
 		layer=earth,water,boundaries,landcover \
+		borders="$WORK/sources/borders.json" \
+		"${WOF_WIKIDATA_ARG[@]}" \
 		ne="$WORK/sources/natural_earth_vector.gpkg.zip" \
 		osm-water="$WORK/sources/water-polygons-split-3857.zip" \
 		osm-land="$WORK/sources/land-polygons-split-3857.zip" \
@@ -310,16 +333,37 @@ if has_layer geography; then
 fi
 
 if has_layer streets; then
-	echo "== build streets (includes address_label points via buildings no-footprints)"
-	"$HRT" basemap-test "$PBF" "$WORK/out/streets.pmtiles" \
-		layer=roads,places,pois,landuse,infrastructure,facilities,buildings no-footprints \
-		borders="$WORK/sources/borders.json" \
-		places="$WORK/sources/places.csv" \
-		qrank="$WORK/sources/qrank.csv.gz" \
-		pgf="$WORK/sources/pgf-encoding.zip" \
-		"${COMMERCIAL_AREAS_ARG[@]}" \
-		chunk-mb="$CHUNK_MB" gzip-level="$GZIP_LEVEL" "${BOUNDS_ARG[@]}"
-	verify_and_upload "$WORK/out/streets.pmtiles" streets 1 "roads,places,pois,landuse,buildings"
+	if [[ -n "$OSM_STAGING_PREFIX" ]]; then
+		echo "== build streets + #3515 osm-staging via single-pass hrt extract"
+		rm -rf "$WORK/osm-staging"
+		"$HRT" extract "$PBF" "$WORK/osm-staging" \
+			borders="$WORK/sources/borders.json" \
+			tiles="$WORK/out/streets.pmtiles" \
+			layer=roads,places,pois,landuse,infrastructure,facilities,buildings no-footprints \
+			places="$WORK/sources/places.csv" \
+			"${WOF_WIKIDATA_ARG[@]}" \
+			qrank="$WORK/sources/qrank.csv.gz" \
+			pgf="$WORK/sources/pgf-encoding.zip" \
+			"${COMMERCIAL_AREAS_ARG[@]}" \
+			chunk-mb="$CHUNK_MB" gzip-level="$GZIP_LEVEL" "${BOUNDS_ARG[@]}"
+		verify_and_upload "$WORK/out/streets.pmtiles" streets 1 "roads,places,pois,landuse,buildings"
+		echo "== upload #3515 osm-staging to ${BUCKET}/${OSM_STAGING_PREFIX}"
+		rclone copy --transfers 16 --s3-chunk-size 64M "$WORK/osm-staging" ":s3:${BUCKET}/${OSM_STAGING_PREFIX}"
+		rm -rf "$WORK/osm-staging"
+		df -h "$WORK" | tail -1
+	else
+		echo "== build streets (includes address_label points via buildings no-footprints)"
+		"$HRT" basemap-test "$PBF" "$WORK/out/streets.pmtiles" \
+			layer=roads,places,pois,landuse,infrastructure,facilities,buildings no-footprints \
+			borders="$WORK/sources/borders.json" \
+			places="$WORK/sources/places.csv" \
+			"${WOF_WIKIDATA_ARG[@]}" \
+			qrank="$WORK/sources/qrank.csv.gz" \
+			pgf="$WORK/sources/pgf-encoding.zip" \
+			"${COMMERCIAL_AREAS_ARG[@]}" \
+			chunk-mb="$CHUNK_MB" gzip-level="$GZIP_LEVEL" "${BOUNDS_ARG[@]}"
+		verify_and_upload "$WORK/out/streets.pmtiles" streets 1 "roads,places,pois,landuse,buildings"
+	fi
 	rm -f "$WORK/commercial-out/commercial-areas.parquet"
 fi
 
@@ -331,30 +375,6 @@ if has_layer districts; then
 		chunk-mb="$CHUNK_MB" gzip-level="$GZIP_LEVEL" "${BOUNDS_ARG[@]}"
 	verify_and_upload "$WORK/out/districts.pmtiles" districts 1 "districts"
 	rm -rf "$WORK/sources/overture-divisions"
-fi
-
-if has_layer nature; then
-	echo "== build nature"
-	NATURE_ARGS=(osm="$PBF")
-	NATURE_REQUIRED="trees"
-	if [[ -n "$WORLDCOVER_KEY" ]]; then
-		rclone copyto ":s3:${BUCKET}/${WORLDCOVER_KEY}" "$WORK/sources/worldcover.parquet"
-		NATURE_ARGS+=(
-			worldcover="$WORK/sources/worldcover.parquet"
-			ne="$WORK/sources/natural_earth_vector.gpkg.zip"
-			landcover="$WORK/sources/daylight-landcover.gpkg"
-		)
-		NATURE_REQUIRED="trees,landcover"
-	else
-		echo "WORLDCOVER_KEY unset; omitting low-zoom Daylight landcover from nature.pmtiles to avoid z7 overzoom over z8-z15 streets"
-	fi
-	if [[ -n "$TREETOPS_KEY" ]]; then
-		rclone copyto ":s3:${BUCKET}/${TREETOPS_KEY}" "$WORK/sources/treetops.parquet"
-		NATURE_ARGS+=(treetops="$WORK/sources/treetops.parquet")
-	fi
-	"$HRT" nature "$WORK/out/nature.pmtiles" "${NATURE_ARGS[@]}" "${BOUNDS_ARG[@]}"
-	verify_and_upload "$WORK/out/nature.pmtiles" nature 1 "$NATURE_REQUIRED"
-	rm -f "$WORK/sources/worldcover.parquet" "$WORK/sources/treetops.parquet"
 fi
 
 if has_layer buildings && [[ "$BUILDINGS_MODE" == "full" ]]; then
@@ -371,6 +391,72 @@ if has_layer buildings3d; then
 	"$HRT" building-tiles "$BUILDINGS_DIR" "$WORK/out/buildings3d.pmtiles" \
 		osm="$PBF" coarse=12,13 "${BOUNDS_ARG[@]}"
 	verify_and_upload "$WORK/out/buildings3d.pmtiles" buildings3d 1 ""
+fi
+rm -rf "$WORK/sources/overture-buildings" "$WORK/commercial-out"
+
+if has_layer nature; then
+	echo "== build nature"
+	NATURE_ARGS=(osm="$PBF")
+	NATURE_REQUIRED="trees"
+	WC_PARQUET_DIR="$WORK/sources/worldcover-parquet"
+	if [[ -n "$WORLDCOVER_KEY" ]]; then
+		rclone copyto ":s3:${BUCKET}/${WORLDCOVER_KEY}" "$WORK/sources/worldcover.parquet"
+		NATURE_ARGS+=(
+			worldcover="$WORK/sources/worldcover.parquet"
+			ne="$WORK/sources/natural_earth_vector.gpkg.zip"
+			landcover="$WORK/sources/daylight-landcover.gpkg"
+		)
+		NATURE_REQUIRED="trees,landcover"
+	elif [[ "$ENABLE_WORLDCOVER" == "true" ]]; then
+		mkdir -p "$WC_PARQUET_DIR" "$WORK/sources/worldcover-tif"
+		CACHED_WC=false
+		if [[ -n "$WORLDCOVER_CACHE_PREFIX" ]]; then
+			echo "== checking R2 WorldCover Parquet cache at ${BUCKET}/${WORLDCOVER_CACHE_PREFIX}"
+			if rclone copy --transfers 16 ":s3:${BUCKET}/${WORLDCOVER_CACHE_PREFIX}" "$WC_PARQUET_DIR" && [[ -n "$(find "$WC_PARQUET_DIR" -maxdepth 1 -name '*.parquet' -print -quit)" ]]; then
+				CACHED_WC=true
+				echo "reused cached WorldCover GeoParquet tiles from ${WORLDCOVER_CACHE_PREFIX}"
+			fi
+		fi
+		if ! $CACHED_WC; then
+			echo "== streaming ESA WorldCover 2021 GeoTIFFs (jobs=${WORLDCOVER_JOBS})"
+			AWS_REGION=eu-central-1 aws s3 ls --no-sign-request s3://esa-worldcover/v200/2021/map/ \
+				| awk '$4 ~ /_Map\.tif$/ {print $4}' > "$WORK/sources/worldcover-tiles.txt"
+			echo "listed $(wc -l < "$WORK/sources/worldcover-tiles.txt") ESA WorldCover 2021 tiles"
+			export HRT WORK WC_PARQUET_DIR
+			xargs -P "$WORLDCOVER_JOBS" -I{} bash -c '
+				set -euo pipefail
+				tile="$1"
+				stem="${tile%.tif}"
+				tif="$WORK/sources/worldcover-tif/$tile"
+				out="$WC_PARQUET_DIR/${stem}.parquet"
+				if [[ -f "$out" ]]; then exit 0; fi
+				AWS_REGION=eu-central-1 aws s3 cp --no-sign-request --only-show-errors \
+					"s3://esa-worldcover/v200/2021/map/$tile" "$tif"
+				"$HRT" nature-extract worldcover "$tif" "$out" >/dev/null
+				rm -f "$tif"
+			' _ {} < "$WORK/sources/worldcover-tiles.txt"
+			rm -rf "$WORK/sources/worldcover-tif"
+			if [[ -n "$WORLDCOVER_CACHE_PREFIX" ]]; then
+				echo "== caching extracted WorldCover GeoParquet to ${BUCKET}/${WORLDCOVER_CACHE_PREFIX}"
+				rclone copy --transfers 16 "$WC_PARQUET_DIR" ":s3:${BUCKET}/${WORLDCOVER_CACHE_PREFIX}"
+			fi
+		fi
+		NATURE_ARGS+=(
+			worldcover="$WC_PARQUET_DIR"
+			ne="$WORK/sources/natural_earth_vector.gpkg.zip"
+			landcover="$WORK/sources/daylight-landcover.gpkg"
+		)
+		NATURE_REQUIRED="trees,landcover"
+	else
+		echo "WORLDCOVER_KEY unset and ENABLE_WORLDCOVER=false; omitting low-zoom Daylight landcover from nature.pmtiles"
+	fi
+	if [[ -n "$TREETOPS_KEY" ]]; then
+		rclone copyto ":s3:${BUCKET}/${TREETOPS_KEY}" "$WORK/sources/treetops.parquet"
+		NATURE_ARGS+=(treetops="$WORK/sources/treetops.parquet")
+	fi
+	"$HRT" nature "$WORK/out/nature.pmtiles" "${NATURE_ARGS[@]}" "${BOUNDS_ARG[@]}"
+	verify_and_upload "$WORK/out/nature.pmtiles" nature 1 "$NATURE_REQUIRED"
+	rm -rf "$WORK/sources/worldcover.parquet" "$WC_PARQUET_DIR" "$WORK/sources/treetops.parquet"
 fi
 
 echo "== all requested archives verified and uploaded"

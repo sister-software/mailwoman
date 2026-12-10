@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: Teffen Ellis and Mailwoman contributors
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
-//! Raw Hilbert-range splicing of two PMTiles v3 archives without decompressing or recompressing tile bodies.
+//! Raw Hilbert-range patching of two PMTiles v3 archives without decompressing or recompressing tile bodies.
 
 use std::fs::File;
 use std::io::{self, BufWriter, Write};
@@ -12,9 +12,9 @@ use crate::reader::Reader;
 use crate::tile_id::cell_hilbert_intervals;
 use crate::writer::{ArchiveSummary, Writer, WriterOptions};
 
-/// Counts reported by [`splice_archives`].
+/// Counts reported by [`patch_archives`].
 #[derive(Clone, Debug, PartialEq, Eq)]
-pub struct SpliceSummary {
+pub struct PatchSummary {
 	/// Tiles copied directly from the base archive without recompression.
 	pub base_tiles_kept: u64,
 	/// Tiles written from the patch archive.
@@ -117,18 +117,18 @@ impl<'a> EntryStream<'a> {
 	}
 }
 
-/// Splices `patch_path` over `base_path`, writing a new PMTiles v3 archive atomically to `output_path`.
+/// Patches `patch_path` over `base_path`, writing a new PMTiles v3 archive atomically to `output_path`.
 ///
 /// Outside `replace_cells` and any tile id present in `patch_path`, raw compressed tile bytes are copied straight from
 /// `base_path` without decompressing or recompressing them. Inside `replace_cells`, every base tile (including stale
 /// tiles absent from `patch_path`) is removed and replaced by the patch archive's tiles.
-pub fn splice_archives(
+pub fn patch_archives(
 	base_path: &Path,
 	patch_path: &Path,
 	output_path: &Path,
 	replace_cells: &[(u8, u32, u32)],
 	metadata_override: Option<&[u8]>,
-) -> io::Result<SpliceSummary> {
+) -> io::Result<PatchSummary> {
 	let base = Reader::open(base_path)?;
 	let patch = Reader::open(patch_path)?;
 
@@ -182,7 +182,7 @@ pub fn splice_archives(
 	let parent = output_path.parent().unwrap_or_else(|| Path::new("."));
 	std::fs::create_dir_all(parent)?;
 	let tmp_path = parent.join(format!(
-		".{}.splice-{}.tmp",
+		".{}.patch-{}.tmp",
 		output_path.file_name().and_then(|s| s.to_str()).unwrap_or("archive"),
 		std::process::id()
 	));
@@ -249,7 +249,7 @@ pub fn splice_archives(
 
 	std::fs::rename(&tmp_path, output_path)?;
 
-	Ok(SpliceSummary {
+	Ok(PatchSummary {
 		base_tiles_kept,
 		patch_tiles_written,
 		base_tiles_replaced,
@@ -291,7 +291,7 @@ mod tests {
 	}
 
 	#[test]
-	fn splice_replaces_cell_descendants_drops_stale_tiles_and_preserves_neighbors() {
+	fn patch_replaces_cell_descendants_drops_stale_tiles_and_preserves_neighbors() {
 		let dir = tempfile::tempdir().unwrap();
 		let base_path = dir.path().join("base.pmtiles");
 		let patch_path = dir.path().join("patch.pmtiles");
@@ -319,7 +319,7 @@ mod tests {
 			br#"{"name":"patch"}"#,
 		);
 
-		let summary = splice_archives(&base_path, &patch_path, &out_path, &[(1, 0, 0)], None).unwrap();
+		let summary = patch_archives(&base_path, &patch_path, &out_path, &[(1, 0, 0)], None).unwrap();
 		assert_eq!(summary.base_tiles_kept, 1);
 		assert_eq!(summary.patch_tiles_written, 3);
 		assert_eq!(summary.base_tiles_replaced, 3);
@@ -341,14 +341,14 @@ mod tests {
 	}
 
 	#[test]
-	fn splice_works_in_place_when_output_equals_base() {
+	fn patch_works_in_place_when_output_equals_base() {
 		let dir = tempfile::tempdir().unwrap();
 		let archive = dir.path().join("live.pmtiles");
 		let patch = dir.path().join("patch.pmtiles");
 		write_test_archive(&archive, &[(tile_id(2, 0, 0), b"v1".to_vec())], b"{}");
 		write_test_archive(&patch, &[(tile_id(2, 0, 0), b"v2".to_vec())], b"{}");
 
-		splice_archives(&archive, &patch, &archive, &[], Some(br#"{"v":2}"#)).unwrap();
+		patch_archives(&archive, &patch, &archive, &[], Some(br#"{"v":2}"#)).unwrap();
 		assert_eq!(read_all_tiles(&archive), vec![(tile_id(2, 0, 0), b"v2".to_vec())]);
 		assert_eq!(Reader::open(&archive).unwrap().metadata().unwrap(), br#"{"v":2}"#);
 	}

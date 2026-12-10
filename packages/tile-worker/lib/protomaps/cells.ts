@@ -44,18 +44,38 @@ interface ManifestBucket {
 	get(key: string): Promise<{ json(): Promise<unknown> } | null>
 }
 
-const MANIFEST_CACHE_TTL_MS = 60_000
+const MANIFEST_HIT_TTL_MS = 60_000
+const MANIFEST_MISS_TTL_MS = 900_000
+
+/**
+ * Maximum number of tileset manifest entries retained per Worker isolate so random 404 probes stay bounded.
+ */
+const MANIFEST_CACHE_MAX_ENTRIES = 128
 
 const manifestCache = new Map<string, { manifest: CellTilesetManifest | null; expiresAt: number }>()
+const inFlightManifests = new Map<string, Promise<CellTilesetManifest | null>>()
+
+function setCachedManifest(key: string, manifest: CellTilesetManifest | null, expiresAt: number): void {
+	if (!manifestCache.has(key) && manifestCache.size >= MANIFEST_CACHE_MAX_ENTRIES) {
+		const oldest = manifestCache.keys().next().value
+
+		if (oldest != null) {
+			manifestCache.delete(oldest)
+		}
+	}
+
+	manifestCache.set(key, { manifest, expiresAt })
+}
 
 function stripPMTilesSuffix(path: string): string {
 	return path.endsWith(".pmtiles") ? path.slice(0, -".pmtiles".length) : path
 }
 
 /**
- * Loads `<pathPrefix>/<tileSetName>/cells-manifest.json` from R2 with a short isolate cache.
+ * Loads `<pathPrefix>/<tileSetName>/cells-manifest.json` from R2 with a bounded cache.
  *
- * Returns `null` when the tileset is a direct single-archive PMTiles file without a manifest.
+ * Concurrent callers share one in-flight read per key.
+ * Returns `null` when the tileset is a direct single-archive PMTiles file.
  */
 export async function loadCellManifest(
 	bucket: ManifestBucket,
@@ -70,19 +90,35 @@ export async function loadCellManifest(
 		return cached.manifest
 	}
 
-	const object = await bucket.get(key)
+	const pending = inFlightManifests.get(key)
 
-	if (object == null) {
-		manifestCache.set(key, { manifest: null, expiresAt: now + MANIFEST_CACHE_TTL_MS })
-
-		return null
+	if (pending != null) {
+		return pending
 	}
 
-	const manifest = (await object.json()) as CellTilesetManifest
+	const load = (async (): Promise<CellTilesetManifest | null> => {
+		const object = await bucket.get(key)
 
-	manifestCache.set(key, { manifest, expiresAt: now + MANIFEST_CACHE_TTL_MS })
+		if (object == null) {
+			setCachedManifest(key, null, Date.now() + MANIFEST_MISS_TTL_MS)
 
-	return manifest
+			return null
+		}
+
+		const manifest = (await object.json()) as CellTilesetManifest
+
+		setCachedManifest(key, manifest, Date.now() + MANIFEST_HIT_TTL_MS)
+
+		return manifest
+	})()
+
+	inFlightManifests.set(key, load)
+
+	try {
+		return await load
+	} finally {
+		inFlightManifests.delete(key)
+	}
 }
 
 /**
