@@ -11,7 +11,7 @@
 use std::collections::{BTreeMap, HashMap, VecDeque};
 use std::fs::File;
 use std::io;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
 use arrow_array::builder::{
@@ -1436,10 +1436,8 @@ fn build_bbox_array(boxes: &[[f64; 4]]) -> ArrayRef {
 	))
 }
 
-/// Writes commercial ground corridor polygons to GeoParquet (`kind = "commercial_area"`, `cluster_id`,
-/// `building_count`, `venue_count`, `dominant_category`, `bbox`).
-pub fn write_commercial_areas_parquet(path: &Path, areas: &[CommercialArea]) -> io::Result<()> {
-	let schema = Arc::new(Schema::new(vec![
+fn commercial_areas_schema() -> Arc<Schema> {
+	Arc::new(Schema::new(vec![
 		Field::new("geometry", DataType::Binary, false),
 		Field::new("kind", DataType::Utf8, false),
 		Field::new("cluster_id", DataType::Int32, false),
@@ -1447,8 +1445,10 @@ pub fn write_commercial_areas_parquet(path: &Path, areas: &[CommercialArea]) -> 
 		Field::new("venue_count", DataType::Int32, false),
 		Field::new("dominant_category", DataType::Utf8, false),
 		Field::new("bbox", DataType::Struct(bbox_fields()), false),
-	]));
+	]))
+}
 
+fn commercial_areas_batch(schema: &Arc<Schema>, areas: &[CommercialArea]) -> io::Result<RecordBatch> {
 	let mut geom = BinaryBuilder::with_capacity(areas.len(), areas.len() * 512);
 	let mut kind = StringBuilder::with_capacity(areas.len(), areas.len() * 16);
 	let mut cluster_id = Int32Builder::with_capacity(areas.len());
@@ -1467,7 +1467,7 @@ pub fn write_commercial_areas_parquet(path: &Path, areas: &[CommercialArea]) -> 
 		boxes.push(area.bbox);
 	}
 
-	let batch = RecordBatch::try_new(
+	RecordBatch::try_new(
 		schema.clone(),
 		vec![
 			Arc::new(geom.finish()),
@@ -1479,13 +1479,22 @@ pub fn write_commercial_areas_parquet(path: &Path, areas: &[CommercialArea]) -> 
 			build_bbox_array(&boxes),
 		],
 	)
-	.map_err(io::Error::other)?;
+	.map_err(io::Error::other)
+}
 
-	let props = WriterProperties::builder()
+fn default_parquet_props() -> WriterProperties {
+	WriterProperties::builder()
 		.set_compression(Compression::ZSTD(Default::default()))
-		.build();
+		.build()
+}
+
+/// Writes commercial ground corridor polygons to GeoParquet (`kind = "commercial_area"`, `cluster_id`,
+/// `building_count`, `venue_count`, `dominant_category`, `bbox`).
+pub fn write_commercial_areas_parquet(path: &Path, areas: &[CommercialArea]) -> io::Result<()> {
+	let schema = commercial_areas_schema();
+	let batch = commercial_areas_batch(&schema, areas)?;
 	let file = File::create(path)?;
-	let mut writer = ArrowWriter::try_new(file, schema, Some(props)).map_err(io::Error::other)?;
+	let mut writer = ArrowWriter::try_new(file, schema, Some(default_parquet_props())).map_err(io::Error::other)?;
 	writer.write(&batch).map_err(io::Error::other)?;
 	writer.close().map_err(io::Error::other)?;
 	Ok(())
@@ -1499,6 +1508,257 @@ fn source_struct_fields() -> Fields {
 	])
 }
 
+fn enriched_buildings_schema() -> Arc<Schema> {
+	let source_fields = source_struct_fields();
+	Arc::new(Schema::new(vec![
+		Field::new("id", DataType::Utf8, false),
+		Field::new("geometry", DataType::Binary, false),
+		Field::new("has_parts", DataType::Boolean, true),
+		Field::new("building_id", DataType::Utf8, true),
+		Field::new("class", DataType::Utf8, true),
+		Field::new("subtype", DataType::Utf8, true),
+		Field::new("height", DataType::Float64, true),
+		Field::new("min_height", DataType::Float64, true),
+		Field::new("num_floors", DataType::Int32, true),
+		Field::new("facade_color", DataType::Utf8, true),
+		Field::new("facade_material", DataType::Utf8, true),
+		Field::new("roof_color", DataType::Utf8, true),
+		Field::new("roof_material", DataType::Utf8, true),
+		Field::new("roof_shape", DataType::Utf8, true),
+		Field::new("roof_height", DataType::Float64, true),
+		Field::new("roof_orientation", DataType::Utf8, true),
+		Field::new(
+			"sources",
+			DataType::List(Arc::new(Field::new("item", DataType::Struct(source_fields), true))),
+			true,
+		),
+		Field::new("commercial_cluster", DataType::Int32, true),
+		Field::new("commercial_tint", DataType::Int32, true),
+		Field::new("commercial_venues", DataType::Int32, true),
+		Field::new("commercial_category", DataType::Utf8, true),
+		Field::new("bbox", DataType::Struct(bbox_fields()), false),
+	]))
+}
+
+fn enriched_buildings_batch(
+	schema: &Arc<Schema>,
+	buildings: &[BuildingInput],
+	enrichments: &[BuildingEnrichment],
+	indices: &[usize],
+) -> io::Result<RecordBatch> {
+	let source_fields = source_struct_fields();
+	let n = indices.len();
+	let mut id = StringBuilder::with_capacity(n, n * 36);
+	let mut geom = BinaryBuilder::with_capacity(n, n * 256);
+	let mut has_parts = BooleanBuilder::with_capacity(n);
+	let mut building_id = StringBuilder::with_capacity(n, n * 36);
+	let mut class = StringBuilder::with_capacity(n, n * 12);
+	let mut subtype = StringBuilder::with_capacity(n, n * 12);
+	let mut height = Float64Builder::with_capacity(n);
+	let mut min_height = Float64Builder::with_capacity(n);
+	let mut num_floors = Int32Builder::with_capacity(n);
+	let mut facade_color = StringBuilder::with_capacity(n, n * 8);
+	let mut facade_material = StringBuilder::with_capacity(n, n * 12);
+	let mut roof_color = StringBuilder::with_capacity(n, n * 8);
+	let mut roof_material = StringBuilder::with_capacity(n, n * 12);
+	let mut roof_shape = StringBuilder::with_capacity(n, n * 8);
+	let mut roof_height = Float64Builder::with_capacity(n);
+	let mut roof_orientation = StringBuilder::with_capacity(n, n * 8);
+	let mut sources = ListBuilder::new(StructBuilder::from_fields(source_fields, n));
+	let mut commercial_cluster = Int32Builder::with_capacity(n);
+	let mut commercial_tint = Int32Builder::with_capacity(n);
+	let mut commercial_venues = Int32Builder::with_capacity(n);
+	let mut commercial_category = StringBuilder::with_capacity(n, n * 12);
+	let mut boxes = Vec::with_capacity(n);
+
+	for &i in indices {
+		let b = &buildings[i];
+		let e = &enrichments[i];
+		id.append_value(&b.id);
+		geom.append_value(encode_wkb_polygon(&b.rings));
+		has_parts.append_option((!b.is_part).then_some(b.has_parts));
+		building_id.append_option(b.building_id.as_deref());
+		class.append_option(b.class.as_deref());
+		subtype.append_option(b.subtype.as_deref());
+		height.append_option(b.height);
+		min_height.append_option(e.resolved_min_height.or(b.min_height));
+		num_floors.append_option(b.num_floors);
+		facade_color.append_option(b.facade_color.as_deref());
+		facade_material.append_option(b.facade_material.as_deref());
+		roof_color.append_option(b.roof_color.as_deref());
+		roof_material.append_option(b.roof_material.as_deref());
+		roof_shape.append_option(b.roof_shape.as_deref());
+		roof_height.append_option(b.roof_height);
+		roof_orientation.append_option(b.roof_orientation.as_deref());
+		if b.sources.is_empty() {
+			sources.append(false);
+		} else {
+			let values = sources.values();
+			for (dataset, record_id) in &b.sources {
+				values
+					.field_builder::<StringBuilder>(0)
+					.expect("property field")
+					.append_value("");
+				values
+					.field_builder::<StringBuilder>(1)
+					.expect("dataset field")
+					.append_value(dataset);
+				values
+					.field_builder::<StringBuilder>(2)
+					.expect("record_id field")
+					.append_value(record_id);
+				values.append(true);
+			}
+			sources.append(true);
+		}
+		commercial_cluster.append_option(e.cluster_id);
+		commercial_tint.append_option(e.commercial_tint);
+		commercial_venues.append_option((e.venue_count > 0).then_some(e.venue_count));
+		commercial_category.append_option(e.dominant_category);
+		boxes.push(b.bbox);
+	}
+
+	RecordBatch::try_new(
+		schema.clone(),
+		vec![
+			Arc::new(id.finish()),
+			Arc::new(geom.finish()),
+			Arc::new(has_parts.finish()),
+			Arc::new(building_id.finish()),
+			Arc::new(class.finish()),
+			Arc::new(subtype.finish()),
+			Arc::new(height.finish()),
+			Arc::new(min_height.finish()),
+			Arc::new(num_floors.finish()),
+			Arc::new(facade_color.finish()),
+			Arc::new(facade_material.finish()),
+			Arc::new(roof_color.finish()),
+			Arc::new(roof_material.finish()),
+			Arc::new(roof_shape.finish()),
+			Arc::new(roof_height.finish()),
+			Arc::new(roof_orientation.finish()),
+			Arc::new(sources.finish()),
+			Arc::new(commercial_cluster.finish()),
+			Arc::new(commercial_tint.finish()),
+			Arc::new(commercial_venues.finish()),
+			Arc::new(commercial_category.finish()),
+			build_bbox_array(&boxes),
+		],
+	)
+	.map_err(io::Error::other)
+}
+
+/// Streams per-cell commercial corridor areas and enriched buildings directly into Parquet row groups so planet-scale
+/// runs keep only one cell in memory at a time.
+pub struct CommercialParquetWriter {
+	out_dir: PathBuf,
+	areas_schema: Arc<Schema>,
+	buildings_schema: Arc<Schema>,
+	areas_writer: ArrowWriter<File>,
+	building_writer: Option<ArrowWriter<File>>,
+	part_writer: Option<ArrowWriter<File>>,
+}
+
+impl CommercialParquetWriter {
+	/// Opens the output directory and initializes the `commercial-areas.parquet` writer.
+	pub fn new(out_dir: &Path) -> io::Result<Self> {
+		std::fs::create_dir_all(out_dir)?;
+		let areas_schema = commercial_areas_schema();
+		let buildings_schema = enriched_buildings_schema();
+		let areas_file = File::create(out_dir.join("commercial-areas.parquet"))?;
+		let areas_writer = ArrowWriter::try_new(areas_file, areas_schema.clone(), Some(default_parquet_props()))
+			.map_err(io::Error::other)?;
+		Ok(Self {
+			out_dir: out_dir.to_path_buf(),
+			areas_schema,
+			buildings_schema,
+			areas_writer,
+			building_writer: None,
+			part_writer: None,
+		})
+	}
+
+	/// Appends a cell's deduplicated commercial corridor areas as one row group.
+	pub fn write_areas(&mut self, areas: &[CommercialArea]) -> io::Result<()> {
+		if areas.is_empty() {
+			return Ok(());
+		}
+		let batch = commercial_areas_batch(&self.areas_schema, areas)?;
+		self.areas_writer.write(&batch).map_err(io::Error::other)
+	}
+
+	/// Appends a cell's home buildings and building parts (`include[i] == true` and unsuppressed) into the
+	/// hive-partitioned Overture GeoParquet writers.
+	pub fn write_buildings_filtered(
+		&mut self,
+		buildings: &[BuildingInput],
+		enrichments: &[BuildingEnrichment],
+		include: &[bool],
+	) -> io::Result<()> {
+		let mut building_indices = Vec::new();
+		let mut part_indices = Vec::new();
+		for (i, b) in buildings.iter().enumerate() {
+			if !include[i] || enrichments[i].suppressed {
+				continue;
+			}
+			if b.is_part {
+				part_indices.push(i);
+			} else {
+				building_indices.push(i);
+			}
+		}
+
+		if !building_indices.is_empty() {
+			let batch = enriched_buildings_batch(&self.buildings_schema, buildings, enrichments, &building_indices)?;
+			if self.building_writer.is_none() {
+				let dir = self.out_dir.join("theme=buildings").join("type=building");
+				std::fs::create_dir_all(&dir)?;
+				let file = File::create(dir.join("data.parquet"))?;
+				self.building_writer = Some(
+					ArrowWriter::try_new(file, self.buildings_schema.clone(), Some(default_parquet_props()))
+						.map_err(io::Error::other)?,
+				);
+			}
+			self.building_writer
+				.as_mut()
+				.unwrap()
+				.write(&batch)
+				.map_err(io::Error::other)?;
+		}
+
+		if !part_indices.is_empty() {
+			let batch = enriched_buildings_batch(&self.buildings_schema, buildings, enrichments, &part_indices)?;
+			if self.part_writer.is_none() {
+				let dir = self.out_dir.join("theme=buildings").join("type=building_part");
+				std::fs::create_dir_all(&dir)?;
+				let file = File::create(dir.join("data.parquet"))?;
+				self.part_writer = Some(
+					ArrowWriter::try_new(file, self.buildings_schema.clone(), Some(default_parquet_props()))
+						.map_err(io::Error::other)?,
+				);
+			}
+			self.part_writer
+				.as_mut()
+				.unwrap()
+				.write(&batch)
+				.map_err(io::Error::other)?;
+		}
+		Ok(())
+	}
+
+	/// Flushes Parquet footers and closes every open output file.
+	pub fn finish(self) -> io::Result<()> {
+		self.areas_writer.close().map_err(io::Error::other)?;
+		if let Some(writer) = self.building_writer {
+			writer.close().map_err(io::Error::other)?;
+		}
+		if let Some(writer) = self.part_writer {
+			writer.close().map_err(io::Error::other)?;
+		}
+		Ok(())
+	}
+}
+
 /// Writes commercial-enriched building and building-part footprints into hive-partitioned Overture GeoParquet under
 /// `<out_dir>/theme=buildings/type=building/data.parquet` and `type=building_part/data.parquet`.
 pub fn write_enriched_buildings_parquet(
@@ -1506,6 +1766,7 @@ pub fn write_enriched_buildings_parquet(
 	buildings: &[BuildingInput],
 	enrichments: &[BuildingEnrichment],
 ) -> io::Result<()> {
+	let schema = enriched_buildings_schema();
 	for (part_flag, subdir) in [(false, "type=building"), (true, "type=building_part")] {
 		let indices: Vec<usize> = buildings
 			.iter()
@@ -1518,146 +1779,10 @@ pub fn write_enriched_buildings_parquet(
 		let dir = out_dir.join("theme=buildings").join(subdir);
 		std::fs::create_dir_all(&dir)?;
 		let path = dir.join("data.parquet");
-
-		let source_fields = source_struct_fields();
-		let schema = Arc::new(Schema::new(vec![
-			Field::new("id", DataType::Utf8, false),
-			Field::new("geometry", DataType::Binary, false),
-			Field::new("has_parts", DataType::Boolean, true),
-			Field::new("building_id", DataType::Utf8, true),
-			Field::new("class", DataType::Utf8, true),
-			Field::new("subtype", DataType::Utf8, true),
-			Field::new("height", DataType::Float64, true),
-			Field::new("min_height", DataType::Float64, true),
-			Field::new("num_floors", DataType::Int32, true),
-			Field::new("facade_color", DataType::Utf8, true),
-			Field::new("facade_material", DataType::Utf8, true),
-			Field::new("roof_color", DataType::Utf8, true),
-			Field::new("roof_material", DataType::Utf8, true),
-			Field::new("roof_shape", DataType::Utf8, true),
-			Field::new("roof_height", DataType::Float64, true),
-			Field::new("roof_orientation", DataType::Utf8, true),
-			Field::new(
-				"sources",
-				DataType::List(Arc::new(Field::new(
-					"item",
-					DataType::Struct(source_fields.clone()),
-					true,
-				))),
-				true,
-			),
-			Field::new("commercial_cluster", DataType::Int32, true),
-			Field::new("commercial_tint", DataType::Int32, true),
-			Field::new("commercial_venues", DataType::Int32, true),
-			Field::new("commercial_category", DataType::Utf8, true),
-			Field::new("bbox", DataType::Struct(bbox_fields()), false),
-		]));
-
-		let n = indices.len();
-		let mut id = StringBuilder::with_capacity(n, n * 36);
-		let mut geom = BinaryBuilder::with_capacity(n, n * 256);
-		let mut has_parts = BooleanBuilder::with_capacity(n);
-		let mut building_id = StringBuilder::with_capacity(n, n * 36);
-		let mut class = StringBuilder::with_capacity(n, n * 12);
-		let mut subtype = StringBuilder::with_capacity(n, n * 12);
-		let mut height = Float64Builder::with_capacity(n);
-		let mut min_height = Float64Builder::with_capacity(n);
-		let mut num_floors = Int32Builder::with_capacity(n);
-		let mut facade_color = StringBuilder::with_capacity(n, n * 8);
-		let mut facade_material = StringBuilder::with_capacity(n, n * 12);
-		let mut roof_color = StringBuilder::with_capacity(n, n * 8);
-		let mut roof_material = StringBuilder::with_capacity(n, n * 12);
-		let mut roof_shape = StringBuilder::with_capacity(n, n * 8);
-		let mut roof_height = Float64Builder::with_capacity(n);
-		let mut roof_orientation = StringBuilder::with_capacity(n, n * 8);
-		let mut sources = ListBuilder::new(StructBuilder::from_fields(source_fields, n));
-		let mut commercial_cluster = Int32Builder::with_capacity(n);
-		let mut commercial_tint = Int32Builder::with_capacity(n);
-		let mut commercial_venues = Int32Builder::with_capacity(n);
-		let mut commercial_category = StringBuilder::with_capacity(n, n * 12);
-		let mut boxes = Vec::with_capacity(n);
-
-		for i in indices {
-			let b = &buildings[i];
-			let e = &enrichments[i];
-			id.append_value(&b.id);
-			geom.append_value(encode_wkb_polygon(&b.rings));
-			has_parts.append_option((!b.is_part).then_some(b.has_parts));
-			building_id.append_option(b.building_id.as_deref());
-			class.append_option(b.class.as_deref());
-			subtype.append_option(b.subtype.as_deref());
-			height.append_option(b.height);
-			min_height.append_option(e.resolved_min_height.or(b.min_height));
-			num_floors.append_option(b.num_floors);
-			facade_color.append_option(b.facade_color.as_deref());
-			facade_material.append_option(b.facade_material.as_deref());
-			roof_color.append_option(b.roof_color.as_deref());
-			roof_material.append_option(b.roof_material.as_deref());
-			roof_shape.append_option(b.roof_shape.as_deref());
-			roof_height.append_option(b.roof_height);
-			roof_orientation.append_option(b.roof_orientation.as_deref());
-			if b.sources.is_empty() {
-				sources.append(false);
-			} else {
-				let values = sources.values();
-				for (dataset, record_id) in &b.sources {
-					values
-						.field_builder::<StringBuilder>(0)
-						.expect("property field")
-						.append_value("");
-					values
-						.field_builder::<StringBuilder>(1)
-						.expect("dataset field")
-						.append_value(dataset);
-					values
-						.field_builder::<StringBuilder>(2)
-						.expect("record_id field")
-						.append_value(record_id);
-					values.append(true);
-				}
-				sources.append(true);
-			}
-			commercial_cluster.append_option(e.cluster_id);
-			commercial_tint.append_option(e.commercial_tint);
-			commercial_venues.append_option((e.venue_count > 0).then_some(e.venue_count));
-			commercial_category.append_option(e.dominant_category);
-			boxes.push(b.bbox);
-		}
-
-		let batch = RecordBatch::try_new(
-			schema.clone(),
-			vec![
-				Arc::new(id.finish()),
-				Arc::new(geom.finish()),
-				Arc::new(has_parts.finish()),
-				Arc::new(building_id.finish()),
-				Arc::new(class.finish()),
-				Arc::new(subtype.finish()),
-				Arc::new(height.finish()),
-				Arc::new(min_height.finish()),
-				Arc::new(num_floors.finish()),
-				Arc::new(facade_color.finish()),
-				Arc::new(facade_material.finish()),
-				Arc::new(roof_color.finish()),
-				Arc::new(roof_material.finish()),
-				Arc::new(roof_shape.finish()),
-				Arc::new(roof_height.finish()),
-				Arc::new(roof_orientation.finish()),
-				Arc::new(sources.finish()),
-				Arc::new(commercial_cluster.finish()),
-				Arc::new(commercial_tint.finish()),
-				Arc::new(commercial_venues.finish()),
-				Arc::new(commercial_category.finish()),
-				build_bbox_array(&boxes),
-			],
-		)
-		.map_err(io::Error::other)?;
-
-		let props = WriterProperties::builder()
-			.set_compression(Compression::ZSTD(Default::default()))
-			.build();
+		let batch = enriched_buildings_batch(&schema, buildings, enrichments, &indices)?;
 		let file = File::create(path)?;
-		let mut writer = ArrowWriter::try_new(file, schema, Some(props)).map_err(io::Error::other)?;
+		let mut writer =
+			ArrowWriter::try_new(file, schema.clone(), Some(default_parquet_props())).map_err(io::Error::other)?;
 		writer.write(&batch).map_err(io::Error::other)?;
 		writer.close().map_err(io::Error::other)?;
 	}

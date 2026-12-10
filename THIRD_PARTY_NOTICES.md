@@ -186,6 +186,23 @@ evaluations. Per-source licenses differ; many require attribution and share-alik
 [OpenStreetMap](https://www.openstreetmap.org/) data (via Who's On First and Overture) is
 licensed under the [Open Database License (ODbL)](https://opendatacommons.org/licenses/odbl/1-0/).
 
+### Overture Maps Places — CDLA-Permissive-2.0, Apache-2.0, and CC0-1.0
+
+[Overture Maps Places](https://docs.overturemaps.org/attribution/#places) venue rows are read by
+`hrt commercial-analyze` to derive commercial corridor ground polygons and building commercial
+tint indices (without redistributing raw POI records). Upstream providers include Meta, Microsoft,
+PinMeTo, Krick, RenderSEO, DAC, BrightQuery, Birdeye, Uberall, and OpenTravel Alliance under
+[CDLA-Permissive-2.0](https://cdla.dev/permissive-2-0/), AllThePlaces under
+[CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/), and Foursquare under the
+[Apache License 2.0](https://www.apache.org/licenses/LICENSE-2.0):
+
+> Data from Foursquare. Copyright 2024 Foursquare Labs, Inc. All rights reserved. Available under
+> Apache 2.0. Foursquare data was transformed to the Overture schema. Changed: 2026-03-18.
+> NOTICE.txt.
+
+The retrieved attribution excerpts are recorded at
+`packages/structures/data/licenses/international-overture-places.md`.
+
 ### MapLibre GL JS — BSD-3-Clause
 
 The documentation site renders maps with

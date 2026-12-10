@@ -9,6 +9,7 @@ import {
 	BASEMAP_INPUTS,
 	BATHYMETRY_INPUTS,
 	CITY_MODEL_INPUTS,
+	COMMERCIAL_INPUTS,
 	creditsFor,
 	FEATURE_COLLECTION_INPUTS,
 	HILLSHADE_INPUTS,
@@ -114,6 +115,7 @@ describe("creditsFor", () => {
 		for (const inputs of [
 			...Object.values(BASEMAP_INPUTS),
 			...Object.values(FEATURE_COLLECTION_INPUTS),
+			COMMERCIAL_INPUTS,
 			HILLSHADE_INPUTS,
 			BATHYMETRY_INPUTS,
 			CITY_MODEL_INPUTS,
