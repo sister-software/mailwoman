@@ -12,7 +12,9 @@
  *   result is unknown rather than zero.
  */
 
-import { type OperatorDisposition, type Statement, StatementKind } from "#explanations"
+import { StatementKind } from "@mailwoman/evidence"
+
+import type { OperatorDisposition, Statement } from "#explanations"
 import { distinctSources, type SourceRecordID } from "#sources"
 
 export type BlockerAccuracy =

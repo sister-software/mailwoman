@@ -38,6 +38,8 @@
  *   so neither dates a claim, and a claim with no observation date is printed as undated.
  */
 
+import { StatementKind } from "@mailwoman/evidence"
+
 import type { AvailabilityAnswer } from "#availability"
 import type { Claim } from "#claims"
 import type { UnitTotal } from "#counts"
@@ -51,7 +53,6 @@ import {
 	proseList,
 	type ServiceabilityException,
 	type Statement,
-	StatementKind,
 } from "#explanations"
 import type { EntityID } from "#identifiers"
 import type { AliasResolution } from "#links"

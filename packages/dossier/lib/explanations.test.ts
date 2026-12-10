@@ -1,6 +1,7 @@
 // SPDX-FileCopyrightText: Teffen Ellis and Mailwoman contributors
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
+import { StatementKind } from "@mailwoman/evidence"
 import { describe, expect, test } from "vitest"
 
 import type { LayerReading } from "#coverage"
@@ -14,7 +15,6 @@ import {
 	type ExplanationProbability,
 	rankExplanations,
 	type Statement,
-	StatementKind,
 } from "#explanations"
 import type { SourceRecord } from "#sources"
 import {

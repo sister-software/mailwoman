@@ -1,10 +1,10 @@
 // SPDX-FileCopyrightText: Teffen Ellis and Mailwoman contributors
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
+import { StatementKind } from "@mailwoman/evidence"
 import { describe, expect, test } from "vitest"
 
 import { buildDossier, type Dossier } from "#dossier"
-import { StatementKind } from "#explanations"
 import { renderReport, type ReportLine, ReportLineKind, reportLines, ReportPart } from "#report"
 import {
 	ACCESS_DISPOSITION,
