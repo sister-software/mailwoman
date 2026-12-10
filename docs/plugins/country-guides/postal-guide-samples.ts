@@ -171,6 +171,14 @@ const POSTAL_SAMPLES: Readonly<Partial<Record<string, ComponentDict>>> = {
 	},
 	UA: { street: "Vul. Vatutina", house_number: "4", locality: "KYIV", postcode: "01055" },
 	US: { house_number: "123", street: "MAGNOLIA ST", locality: "HEMPSTEAD", region: "NY", postcode: "11550-1234" },
+	UY: {
+		street: "Chaná",
+		house_number: "1215",
+		unit: "apto. 152",
+		postcode: "70200",
+		locality: "ROSARIO",
+		region: "COLONIA",
+	},
 	ZA: { house_number: "442", street: "Thirteenth Avenue", locality: "FISH HOEK", postcode: "7975" },
 }
 
@@ -251,5 +259,6 @@ export const POSTAL_NOTES: Readonly<Record<string, string>> = {
 	TR: "The neighborhood (Mah.) can go above the street. Keep suffixes such as /A with the building number. The district and province follow the postcode.",
 	TW: "On a horizontal domestic envelope, put the postcode first, the address on the second line, and the recipient or business name on the third.",
 	UA: "Write the street and building number before the city. The postal guide puts the five-digit postcode on a separate line below the city; keep any leading zero.",
+	UY: "Write the street name before the door number and apartment. Separate the five-digit postcode from the locality with a dash, followed by the department.",
 	ZA: "Write the house number before the street name and put the postal town below it. The four-digit postcode goes on a line of its own.",
 }
