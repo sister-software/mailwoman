@@ -40,6 +40,7 @@ export const MUTABLE_CACHE_CONTROL = "public, max-age=60, must-revalidate"
  * to the version rewrites its manifest.
  */
 const MUTABLE_FILES = new Set(["releases.json", "manifest.json"])
+const MUTABLE_PATHS = new Set(["streets/index.json"])
 const VERSIONED_DIRECTORIES = new Set(["pair-index", "autocomplete"])
 
 /**
@@ -142,7 +143,8 @@ function metadataFor(
 
 	return {
 		contentType: CONTENT_TYPES.get(ext) ?? "application/octet-stream",
-		cacheControl: MUTABLE_FILES.has(filename) ? MUTABLE_CACHE_CONTROL : IMMUTABLE_CACHE_CONTROL,
+		cacheControl:
+			MUTABLE_FILES.has(filename) || MUTABLE_PATHS.has(relativePath) ? MUTABLE_CACHE_CONTROL : IMMUTABLE_CACHE_CONTROL,
 		contentEncoding: WHOLE_FETCH_ENCODED_EXTENSIONS.has(ext) ? "gzip" : null,
 	}
 }
@@ -269,9 +271,10 @@ async function assertNotPrecompressed(file: string, relativePath: string): Promi
 }
 
 /**
- * The directory the street tier's per-state databases are published under, such as `street/us/hi/situs.db`.
+ * Directories holding read-only street-tier databases that must be sealed before upload:
+ * legacy per-state `street/us/<state>/situs.db` and manifest-driven `streets/<cc>/<version>/*.db`.
  */
-const STREET_TIER_DIRECTORY = "street"
+const STREET_TIER_DIRECTORIES = new Set(["street", "streets"])
 
 /**
  * Refuses a street-tier database that isn't sealed.
@@ -328,7 +331,7 @@ export async function planPublicBucketUploads(
 				)
 			}
 
-			if (directory === STREET_TIER_DIRECTORY && extension(relativePath) === ".db") {
+			if (STREET_TIER_DIRECTORIES.has(directory ?? "") && extension(relativePath) === ".db") {
 				await assertStreetDatabaseSealed(file, relativePath)
 			}
 

@@ -15,6 +15,7 @@ import { bundleGraphCheck } from "#repo-health/checks/bundle-graph"
 import { cliFlagPropertiesCheck } from "#repo-health/checks/cli-flag-properties"
 import { corpusSourceInputsCheck } from "#repo-health/checks/corpus-source-inputs"
 import { countryBranchesCheck } from "#repo-health/checks/country/branches"
+import { noSingleCountryFoundationalSlotCheck } from "#repo-health/checks/country/foundational-slots"
 import { countryLiteralSetsCheck } from "#repo-health/checks/country/literal-sets"
 import { dataProvenanceCheck } from "#repo-health/checks/data-provenance"
 import { debtCheck } from "#repo-health/checks/debt"
@@ -117,6 +118,7 @@ export const checks: ReadonlyArray<RepoCheck> = [
 	stalePathLiteralsCheck,
 	countryBranchesCheck,
 	countryLiteralSetsCheck,
+	noSingleCountryFoundationalSlotCheck,
 	debtCheck,
 	bundleGraphCheck,
 	sideEffectsCheck,

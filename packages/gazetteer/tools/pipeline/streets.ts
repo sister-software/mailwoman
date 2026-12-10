@@ -30,7 +30,7 @@ import { buildSealedArtifact } from "@mailwoman/sqlite/sealed/build"
 import { cellToParent, latLngToCell } from "@sister.software/h3"
 import type { PathBuilderLike } from "path-ts"
 
-import { readPlaceGrid } from "#tools/pipeline/place-grid"
+import { readPlaceGrid, type PlaceGrid } from "#tools/pipeline/place-grid"
 
 /**
  * One road link from a source, already in latitude and longitude.
@@ -89,6 +89,10 @@ export interface BuildStreetTableOptions {
 	 * lies inside its bounding box, because a box can reach far past the place itself.
 	 */
 	boundariesPath?: PathBuilderLike
+	/**
+	 * Pre-loaded place containment grid reused across multi-region builds of one country.
+	 */
+	placeGrid?: PlaceGrid
 	/**
 	 * Read place memberships directly from each edge's pre-assigned `wofIDs` instead of
 	 * running polygon containment against `candidate.db` and `wof-polygons.db`.
@@ -763,11 +767,12 @@ export async function buildStreetTable(options: BuildStreetTableOptions): Promis
 
 		const placeGrid = useEdgeWOFIDs
 			? null
-			: readPlaceGrid({
+			: (options.placeGrid ??
+				readPlaceGrid({
 					candidatePath: options.candidatePath ?? wofDatabasePath("candidate.db"),
 					boundariesPath: options.boundariesPath,
 					countries: options.countries,
-				})
+				}))
 
 		if (placeGrid) {
 			counts.places = placeGrid.places

@@ -123,6 +123,48 @@ describe("publishToPublicBucket", () => {
 		expect(uploads.map((entry) => entry.key)).toEqual(["mailwoman/street/us/hi/situs.db"])
 	})
 
+	it("marks streets/index.json and streets/<cc>/<ver>/manifest.json mutable and requires sealed streets/*.db files", async () => {
+		await using directory = await temporaryDirectory("mw-public-bucket-streets-")
+		const database = directory.path("streets", "us", "2026-12-10", "us-ny.db")
+
+		await makeDirectories(directory.path("streets", "us", "2026-12-10"))
+		await writeLocalFile("{}", directory.path("streets", "index.json"))
+		await writeLocalFile("{}", directory.path("streets", "us", "2026-12-10", "manifest.json"))
+		await writeLocalFile("", database)
+
+		await expect(planPublicBucketUploads(directory.path, "mailwoman")).rejects.toThrow(
+			/streets\/us\/2026-12-10\/us-ny\.db: the staged database is not sealed/
+		)
+
+		await sealDatabase(database)
+
+		const uploads = await planPublicBucketUploads(directory.path, "mailwoman")
+
+		expect(
+			uploads.map(({ relativePath, cacheControl, contentEncoding }) => ({
+				relativePath,
+				cacheControl,
+				contentEncoding,
+			}))
+		).toEqual([
+			{
+				relativePath: "streets/index.json",
+				cacheControl: MUTABLE_CACHE_CONTROL,
+				contentEncoding: null,
+			},
+			{
+				relativePath: "streets/us/2026-12-10/manifest.json",
+				cacheControl: MUTABLE_CACHE_CONTROL,
+				contentEncoding: null,
+			},
+			{
+				relativePath: "streets/us/2026-12-10/us-ny.db",
+				cacheControl: IMMUTABLE_CACHE_CONTROL,
+				contentEncoding: null,
+			},
+		])
+	})
+
 	it("admits gzip data under an identity-encoded extension", async () => {
 		await using directory = await temporaryDirectory("mw-public-bucket-")
 		await makeDirectories(directory.path("en-us", "v10.0.0"))
