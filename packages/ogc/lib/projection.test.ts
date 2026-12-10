@@ -406,6 +406,30 @@ describe("geocodeSearchHits", () => {
 		expect(hits.map((hit) => hit.displayName)).toEqual(["White House, Robertson, Tennessee, United States"])
 	})
 
+	test("a standalone DIGIPIN answer projects into the digipin collection", () => {
+		const hits = geocodeSearchHits(
+			geocodeResult({
+				input: "39J-49L-L8T4",
+				lat: 28.622788,
+				lon: 77.213033,
+				resolution_tier: "digipin",
+				epistemic_status: "derived",
+				uncertainty_m: 3,
+			})
+		)
+
+		expect(hits).toEqual([
+			{
+				collectionID: OGCCollectionID.DIGIPIN,
+				lon: 77.213033,
+				lat: 28.622788,
+				displayName: "39J-49L-L8T4",
+				score: null,
+				scoreUnmeasured: "unrecorded",
+			},
+		])
+	})
+
 	test("a result without a coordinate or candidates has no match", () => {
 		expect(geocodeSearchHits(geocodeResult({ input: "zzzz" }))).toEqual([])
 	})

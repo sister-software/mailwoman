@@ -4,7 +4,7 @@
 import type { AddressPointLookup, RegionDatabases } from "@mailwoman/core/resolver"
 import { expect, test } from "vitest"
 
-import { OGCCollectionID, servedCollections } from "#index"
+import { collectionOfTier, OGCCollectionID, servedCollections } from "#index"
 
 test("addresses list the regions with an opened layer, and streets are left out when no region has one", () => {
 	const opened: Record<string, RegionDatabases> = { tx: { addressPoints: {} as AddressPointLookup } }
@@ -25,6 +25,7 @@ test("addresses list the regions with an opened layer, and streets are left out 
 		{ id: OGCCollectionID.Postcodes, regions: null },
 		{ id: OGCCollectionID.Places, regions: null },
 		{ id: OGCCollectionID.PlusCodes, regions: null },
+		{ id: OGCCollectionID.DIGIPIN, regions: null },
 	])
 })
 
@@ -32,5 +33,11 @@ test("postcodes are left out when the gazetteer holds no postcode places", () =>
 	expect(servedCollections([], { postcodes: false }).map(({ id }) => id)).toEqual([
 		OGCCollectionID.Places,
 		OGCCollectionID.PlusCodes,
+		OGCCollectionID.DIGIPIN,
 	])
+})
+
+test("collectionOfTier maps digipin to the digipin collection", () => {
+	expect(collectionOfTier("digipin")).toBe(OGCCollectionID.DIGIPIN)
+	expect(collectionOfTier("plus_code")).toBe(OGCCollectionID.PlusCodes)
 })

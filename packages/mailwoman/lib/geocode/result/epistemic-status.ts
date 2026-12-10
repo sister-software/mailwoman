@@ -16,9 +16,9 @@ import { CoverageBasis, EpistemicStatus } from "@mailwoman/evidence"
  *
  * - No coordinate → `unresolved`
  * - A register row whose coverage basis is `designated` → `designated` (an authority assigned it)
- * - `interpolated`, `intersection`, `street`, `postcode`, `plus_code`, `coordinate`,
- *   `h3`, and `geohash` → `derived` (a stated rule computed the point, such as a
- *   street crossing, a street centroid, or a coordinate/cell decoder)
+ * - `interpolated`, `intersection`, `street`, `postcode`, `plus_code`, `digipin`,
+ *   `coordinate`, `h3`, and `geohash` → `derived` (a stated rule computed the point,
+ *   such as a street crossing, a street centroid, or a coordinate/cell decoder)
  * - Everything else → `observed` (an identified source recorded it without claiming authority)
  *
  * `inferred` isn't producible here and stays defined and unused rather than repurposed.
@@ -38,6 +38,7 @@ export function epistemicStatusFor(
 		tier === "street" ||
 		tier === "postcode" ||
 		tier === "plus_code" ||
+		tier === "digipin" ||
 		tier === "coordinate" ||
 		tier === "h3" ||
 		tier === "geohash"

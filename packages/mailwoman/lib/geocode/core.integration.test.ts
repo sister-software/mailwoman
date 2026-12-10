@@ -346,4 +346,139 @@ describe("geocodeAddress intersection resolution through synthetic streets.db", 
 		expect(osmStrict.corroboration?.status).toBe(CORROBORATION_STATUS.Corroborated)
 		expect(osmStrict.corroboration?.secondary?.source).toEqual({ source: "tiger:us", release: "2026" })
 	})
+
+	it("resolves standalone display-form DIGIPINs directly and preserves local suffixes beside plus codes", async () => {
+		const resolver = createWOFResolver(
+			fakeBackend([
+				makePlace({
+					id: 85_918_967,
+					name: "Many Farms",
+					placetype: "locality",
+					lat: 36.350689,
+					lon: -109.62659,
+					country: "US",
+				}),
+				makePlace({
+					id: 85_688_719,
+					name: "AZ",
+					placetype: "region",
+					lat: 34.255149,
+					lon: -111.62621,
+					country: "US",
+				}),
+				makePlace({
+					id: 85_922_355,
+					name: "Mountain View",
+					placetype: "locality",
+					lat: 37.413921,
+					lon: -122.085078,
+					country: "US",
+				}),
+				makePlace({
+					id: 85_688_637,
+					name: "CA",
+					placetype: "region",
+					lat: 36.531544,
+					lon: -119.586168,
+					country: "US",
+				}),
+			])
+		)
+
+		const classifier = {
+			parse: async (text: string): Promise<AddressTree> => {
+				if (text === "89XJ+8MM House 2B, Many Farms, AZ") {
+					return {
+						raw: text,
+						roots: [
+							node({ tag: "postcode", value: "89XJ+8MM", start: 0, end: 8 }),
+							node({ tag: "street", value: "House", start: 9, end: 14 }),
+							node({ tag: "house_number", value: "2B", start: 15, end: 17 }),
+							node({ tag: "locality", value: "Many Farms", start: 19, end: 29 }),
+							node({ tag: "region", value: "AZ", start: 31, end: 33 }),
+						],
+					}
+				}
+
+				if (text === "7JVW52GR+2V Block A Unit 3") {
+					return {
+						raw: text,
+						roots: [
+							node({ tag: "venue", value: "7JVW", start: 0, end: 4 }),
+							node({ tag: "street", value: "52GR+2V Block A", start: 4, end: 19 }),
+							node({ tag: "unit", value: "Unit 3", start: 20, end: 26 }),
+						],
+					}
+				}
+
+				if (text === "849VCWC8+R9 Apt 4B, Mountain View, CA") {
+					return {
+						raw: text,
+						roots: [
+							node({ tag: "unit", value: "849VCWC8+R9 Apt 4B", start: 0, end: 18 }),
+							node({ tag: "locality", value: "Mountain View", start: 20, end: 33 }),
+							node({ tag: "region", value: "CA", start: 35, end: 37 }),
+						],
+					}
+				}
+
+				throw new Error(`unexpected parse input: ${text}`)
+			},
+		}
+
+		const digipin = await geocodeAddress("39J-49L-L8T4", { classifier, resolver, placeCountry: "none" })
+
+		expect(() => GeocodeResultSchema.parse(digipin)).not.toThrow()
+		expect(digipin.resolution_tier).toBe("digipin")
+		expect(digipin.epistemic_status).toBe("derived")
+		expect(digipin.lat).toBeCloseTo(28.622788, 4)
+		expect(digipin.lon).toBeCloseTo(77.213033, 4)
+		expect(digipin.uncertainty_m).toBeGreaterThanOrEqual(2)
+		expect(digipin.uncertainty_m).toBeLessThanOrEqual(4)
+
+		const manyFarms = await geocodeAddress("89XJ+8MM House 2B, Many Farms, AZ", {
+			classifier,
+			resolver,
+			placeCountry: "none",
+		})
+
+		expect(() => GeocodeResultSchema.parse(manyFarms)).not.toThrow()
+		expect(manyFarms.resolution_tier).toBe("plus_code")
+		expect(manyFarms.lat).toBeCloseTo(36.3483375, 5)
+		expect(manyFarms.lon).toBeCloseTo(-109.618328125, 5)
+		expect(manyFarms.house_number).toBe("2B")
+		expect(manyFarms.components.house_number).toBe("2B")
+		expect(manyFarms.street).toBe("House")
+		expect(manyFarms.postcode).toBeNull()
+
+		const tajBlock = await geocodeAddress("7JVW52GR+2V Block A Unit 3", {
+			classifier,
+			resolver,
+			placeCountry: "none",
+		})
+
+		expect(() => GeocodeResultSchema.parse(tajBlock)).not.toThrow()
+		expect(tajBlock.resolution_tier).toBe("plus_code")
+		expect(tajBlock.lat).toBeCloseTo(27.1750625, 5)
+		expect(tajBlock.lon).toBeCloseTo(78.0421875, 5)
+		expect(tajBlock.venue).toBeNull()
+		expect(tajBlock.components.venue).toBeUndefined()
+		expect(tajBlock.street).toBe("Block A")
+		expect(tajBlock.components.street).toBe("Block A")
+		expect(tajBlock.unit).toBe("Unit 3")
+		expect(tajBlock.components.unit).toBe("Unit 3")
+
+		const mountainView = await geocodeAddress("849VCWC8+R9 Apt 4B, Mountain View, CA", {
+			classifier,
+			resolver,
+			placeCountry: "none",
+		})
+
+		expect(() => GeocodeResultSchema.parse(mountainView)).not.toThrow()
+		expect(mountainView.resolution_tier).toBe("plus_code")
+		expect(mountainView.lat).toBeCloseTo(37.4220625, 5)
+		expect(mountainView.lon).toBeCloseTo(-122.0840625, 5)
+		expect(mountainView.unit).toBe("Apt 4B")
+		expect(mountainView.components.unit).toBe("Apt 4B")
+	})
 })

@@ -4,8 +4,9 @@
 /**
  * Direct deterministic resolution for whole-input machine spatial encodings.
  *
- * Covers decimal and DMS coordinate pairs, `geo:` URIs, labeled pairs, Google Maps segments,
- * GeoJSON Points, valid H3 cell indices, prefixed geohashes, and standalone full plus codes.
+ * Covers decimal and DMS coordinate pairs, `geo:` URIs, labeled pairs,
+ * Google Maps segments, GeoJSON Points, valid H3 cell indices, prefixed geohashes,
+ * display-form DIGIPINs, and standalone full plus codes.
  *
  * Recognition delegates to {@link pointFromText} in `@mailwoman/spatial/point/reading`,
  * which runs `@mailwoman/recognizer` over the `coordinates`, `spatial`, and `identifiers`
@@ -16,6 +17,7 @@ import type { ResolutionTier } from "@mailwoman/annotations/geo"
 import type { GeocodeResult } from "@mailwoman/core/geocode"
 import { cellRadiusMeters } from "@mailwoman/spatial/coordinate/cell"
 import { fromGeohash } from "@mailwoman/spatial/coordinate/formats"
+import { DIGIPIN_CELL_DEGREES, getLatLngFromDIGIPIN } from "@mailwoman/spatial/digipin"
 import { haversine } from "@mailwoman/spatial/geometries/point/distance"
 import { decodePlusCode } from "@mailwoman/spatial/open-location-code"
 import { pointFromText } from "@mailwoman/spatial/point/reading"
@@ -112,18 +114,33 @@ function decodeDirectPoint(trimmed: string): DecodedPoint | null {
 			}
 		}
 
-		case "digipin":
+		case "digipin": {
+			const [lon, lat] = getLatLngFromDIGIPIN(reading.code)
+
+			return {
+				lat,
+				lon,
+				tier: "digipin",
+				uncertaintyM: cellRadiusMeters({
+					lat,
+					lon,
+					latSpanDeg: DIGIPIN_CELL_DEGREES,
+					lonSpanDeg: DIGIPIN_CELL_DEGREES,
+				}),
+			}
+		}
+
 		case "wof":
 			return null
 	}
 }
 
 /**
- * Resolves a standalone coordinate, H3 cell, prefixed geohash, or full plus code
- * without running the neural parser or gazetteer resolver.
+ * Resolves a standalone coordinate, H3 cell, prefixed geohash, display-form DIGIPIN,
+ * or full plus code without running the neural parser or gazetteer resolver.
  *
- * Returns `null` for addresses, embedded spatial tokens, short plus codes,
- * invalid H3 indices, bare geohashes, DIGIPINs, and Who's On First identifiers
+ * Returns `null` for addresses, embedded spatial tokens, short plus codes, invalid H3
+ * indices, bare geohashes, compact or all-digit DIGIPINs, and Who's On First identifiers
  * so those inputs continue through the address geocode cascade unchanged.
  */
 export function resolveDirectPointQuery(input: string): GeocodeResult | null {

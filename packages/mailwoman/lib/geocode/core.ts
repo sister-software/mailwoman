@@ -498,7 +498,7 @@ export async function geocodeAddress(
 	context.signal?.throwIfAborted()
 
 	// Direct deterministic resolution for standalone coordinates, H3 cells, prefixed geohashes,
-	// and full plus codes skips neural parsing and gazetteer/POI lookups.
+	// display-form DIGIPINs, and full plus codes skips neural parsing and gazetteer/POI lookups.
 	if (!deps.parsedTree) {
 		const direct = resolveDirectPointQuery(input)
 

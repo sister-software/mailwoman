@@ -13,6 +13,7 @@ export const RESOLUTION_TIERS = [
 	"admin",
 	"venue",
 	"plus_code",
+	"digipin",
 	"coordinate",
 	"h3",
 	"geohash",
