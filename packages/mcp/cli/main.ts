@@ -13,10 +13,13 @@ import { toFRN, type FRN } from "@mailwoman/filer/frn"
 import { getPOICategory } from "@mailwoman/poi-taxonomy"
 import { emitOverpassQL, resolveOverpassTagSet } from "@mailwoman/poi-taxonomy/overpass"
 import { placesIntersecting, WOFPolygonStore, type WOFPlacetype } from "@mailwoman/resolver-wof-sqlite"
+import type { POIRollupDatabase } from "@mailwoman/resolver-wof-sqlite/poi"
+import type { PopulationDatabase } from "@mailwoman/resolver-wof-sqlite/population"
 import type { WOFDatabase } from "@mailwoman/resolver-wof-sqlite/schema"
 import { DatabaseClient } from "@mailwoman/sqlite/client"
 import { tableExists } from "@mailwoman/sqlite/introspection"
 import { createRuntimePipeline, type RuntimePipeline } from "mailwoman/engine/runtime-pipeline"
+import { aggregatePOIs } from "mailwoman/poi/aggregate"
 
 import {
 	closeCore,
@@ -26,6 +29,7 @@ import {
 	loadParserOnly,
 	resolveDefaultAdminDBPath,
 	resolveDefaultPOIDBPath,
+	resolveDefaultPOIRollupsDBPath,
 	resolveDefaultPolygonsDBPath,
 } from "#cli/core"
 import {
@@ -43,6 +47,7 @@ import type { MCPToolDeps } from "#tools"
 const { values } = parseArguments({
 	options: {
 		"poi-db": { type: "string" },
+		"poi-rollups-db": { type: "string" },
 		telecom: { type: "boolean", default: false },
 		"all-tools": { type: "boolean", default: false },
 		help: { type: "boolean", short: "h", default: false },
@@ -59,7 +64,8 @@ if (values.help) {
 			"Usage: mailwoman-mcp [options]",
 			"",
 			"Options:",
-			"  --poi-db <path>  Override poi.db path (default: auto-discovered from $MAILWOMAN_DATA_ROOT/db/poi/poi.db)",
+			"  --poi-db <path>          Override poi.db path (default: auto-discovered from $MAILWOMAN_DATA_ROOT/db/poi/poi.db)",
+			"  --poi-rollups-db <path>  Override poi-rollups.db path (default: auto-discovered from $MAILWOMAN_DATA_ROOT/db/poi/poi-rollups.db)",
 			"  --telecom        Also register the four US FCC broadband/filer tools",
 			"  --all-tools      Alias for --telecom (register every tool)",
 			"  -v, --version    Print server version and exit",
@@ -77,6 +83,7 @@ if (values.version) {
 }
 
 const explicitCLIPOIDB = values["poi-db"] ?? null
+const explicitCLIPOIRollupsDB = values["poi-rollups-db"] ?? null
 const includeTelecom = Boolean(values.telecom || values["all-tools"])
 
 const poiPipelines = new Map<string, RuntimePipeline>()
@@ -170,6 +177,46 @@ const deps: MCPToolDeps = {
 		})
 
 		return result.poiIntent ?? { type: "abstain", reason: "not_poi_shaped" }
+	},
+
+	async poiAggregate(q) {
+		const explicitRollups = q.rollupsDatabasePath ?? explicitCLIPOIRollupsDB
+
+		if (explicitRollups) {
+			await assertDatabaseExists("mailwoman_poi_aggregate", "poi-rollups.db", explicitRollups)
+		}
+
+		const rollupsPath = explicitRollups ?? (await resolveDefaultPOIRollupsDBPath(null))
+
+		if (!rollupsPath) {
+			throw new Error(
+				"mailwoman_poi_aggregate: no poi-rollups.db found. Build it with `mailwoman gazetteer build poi rollups` " +
+					"or pass `rollups_database_path` / `--poi-rollups-db`."
+			)
+		}
+
+		if (q.adminDatabasePath) {
+			await assertDatabaseExists("mailwoman_poi_aggregate", "admin gazetteer", q.adminDatabasePath)
+		}
+
+		const adminPath = await resolveDefaultAdminDBPath(q.adminDatabasePath)
+
+		using rollupsDB = new DatabaseClient<POIRollupDatabase>(rollupsPath, { readOnly: true })
+		using adminDB = adminPath ? new DatabaseClient<PopulationDatabase>(adminPath, { readOnly: true }) : null
+
+		return await aggregatePOIs(
+			{
+				category: q.category,
+				groupBy: q.groupBy,
+				country: q.country ?? null,
+				grouping: q.grouping ?? null,
+				includeTranscontinental: q.includeTranscontinental,
+				metric: q.metric,
+				limit: q.limit,
+				includeDiagnostics: q.includeDiagnostics,
+			},
+			{ rollupsDB, adminDB }
+		)
 	},
 
 	async overpassExport(query) {

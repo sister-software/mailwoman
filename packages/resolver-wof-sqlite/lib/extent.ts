@@ -348,6 +348,36 @@ export function placesIntersecting(
 
 	let kthMinShare = 0
 
+	const recordMatch = (
+		candidate: RawCandidateRow,
+		overlapArea: number,
+		placeArea: number,
+		containment: ExtentContainment
+	): void => {
+		const boxCoverageShare = clampShare(overlapArea / boxArea)
+		const placeShareInBox = placeArea > 0 ? clampShare(overlapArea / placeArea) : 0
+
+		matches.push({
+			id: candidate.id,
+			placetype: candidate.placetype as WOFPlacetype,
+			name: candidate.name ?? "",
+			country: candidate.country ?? "",
+			parentID: candidate.parent_id ?? null,
+			relation: classifyRelation(boxCoverageShare, placeShareInBox),
+			boxCoverageShare,
+			placeShareInBox,
+			containment,
+		})
+
+		if (
+			canPruneByBBoxOrder &&
+			(matches.length === limit || (matches.length > limit && boxCoverageShare > kthMinShare))
+		) {
+			matches.sort((a, b) => b.boxCoverageShare - a.boxCoverageShare)
+			kthMinShare = matches[limit - 1]!.boxCoverageShare
+		}
+	}
+
 	for (const candidate of candidates) {
 		const candidateBounds: LatLonBounds = {
 			minLat: candidate.min_lat,
@@ -391,33 +421,11 @@ export function placesIntersecting(
 
 		if (geometry) {
 			const placeArea = polygonStore!.getAreaM2(candidate.id) ?? 0
-
 			const overlapArea = candidateInsidePart(candidate, parts) ? placeArea : boundsIntersectionAreaM2(geometry, bounds)
 
 			if (overlapArea <= 0) continue
 
-			const boxCoverageShare = clampShare(overlapArea / boxArea)
-			const placeShareInBox = placeArea > 0 ? clampShare(overlapArea / placeArea) : 0
-
-			matches.push({
-				id: candidate.id,
-				placetype: candidate.placetype as WOFPlacetype,
-				name: candidate.name ?? "",
-				country: candidate.country ?? "",
-				parentID: candidate.parent_id ?? null,
-				relation: classifyRelation(boxCoverageShare, placeShareInBox),
-				boxCoverageShare,
-				placeShareInBox,
-				containment: "polygon",
-			})
-
-			if (
-				canPruneByBBoxOrder &&
-				(matches.length === limit || (matches.length > limit && boxCoverageShare > kthMinShare))
-			) {
-				matches.sort((a, b) => b.boxCoverageShare - a.boxCoverageShare)
-				kthMinShare = matches[limit - 1]!.boxCoverageShare
-			}
+			recordMatch(candidate, overlapArea, placeArea, "polygon")
 
 			continue
 		}
@@ -434,29 +442,7 @@ export function placesIntersecting(
 
 		if (overlapArea <= 0) continue
 
-		const placeArea = boundsAreaM2(candidateBounds)
-		const boxCoverageShare = clampShare(overlapArea / boxArea)
-		const placeShareInBox = placeArea > 0 ? clampShare(overlapArea / placeArea) : 0
-
-		matches.push({
-			id: candidate.id,
-			placetype: candidate.placetype as WOFPlacetype,
-			name: candidate.name ?? "",
-			country: candidate.country ?? "",
-			parentID: candidate.parent_id ?? null,
-			relation: classifyRelation(boxCoverageShare, placeShareInBox),
-			boxCoverageShare,
-			placeShareInBox,
-			containment: "bbox",
-		})
-
-		if (
-			canPruneByBBoxOrder &&
-			(matches.length === limit || (matches.length > limit && boxCoverageShare > kthMinShare))
-		) {
-			matches.sort((a, b) => b.boxCoverageShare - a.boxCoverageShare)
-			kthMinShare = matches[limit - 1]!.boxCoverageShare
-		}
+		recordMatch(candidate, overlapArea, boundsAreaM2(candidateBounds), "bbox")
 	}
 
 	matches.sort(

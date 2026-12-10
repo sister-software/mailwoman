@@ -24,7 +24,7 @@ it("prints help and version without hanging on stdio", () => {
 	expect(version).toMatch(/^\d+\.\d+\.\d+/)
 }, 30_000)
 
-it("advertises six default tools, reads layer manifests without coverage, and guards missing databases", async () => {
+it("advertises seven default tools, reads layer manifests without coverage, and guards missing databases", async () => {
 	await using directory = await temporaryDirectory("mcp-default-surface-")
 	const manifestOnlyPath = directory.path("candidate-like.db")
 
@@ -79,6 +79,7 @@ it("advertises six default tools, reads layer manifests without coverage, and gu
 		"mailwoman_parse",
 		"mailwoman_geocode",
 		"mailwoman_poi_search",
+		"mailwoman_poi_aggregate",
 		"mailwoman_overpass_export",
 		"mailwoman_layer_manifest",
 		"mailwoman_places_in_bbox",
@@ -122,6 +123,21 @@ it("advertises six default tools, reads layer manifests without coverage, and gu
 
 	expect(missingPOI.isError).toBe(true)
 	expect((missingPOI.content as Array<{ type: "text"; text: string }>)[0]!.text).toContain("poi.db not found at")
+
+	const missingRollups = await client.callTool({
+		name: "mailwoman_poi_aggregate",
+		arguments: {
+			category: "chinese_restaurant",
+			group_by: "country",
+			rollups_database_path: directory.path("missing-rollups.db").toString(),
+		},
+	})
+
+	expect(missingRollups.isError).toBe(true)
+
+	expect((missingRollups.content as Array<{ type: "text"; text: string }>)[0]!.text).toContain(
+		"poi-rollups.db not found at"
+	)
 })
 
 it("completes BDC and filer queries before closing their connections when --telecom is enabled", async () => {

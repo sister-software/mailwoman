@@ -19,6 +19,8 @@
  *   stay hypotheses about the earlier date.
  */
 
+import { StatementKind } from "@mailwoman/evidence"
+
 import type { ProviderAvailability } from "#availability"
 import { type UnitCount, UnitStage } from "#counts"
 import { classifyReadings, type LayerReading, LayerReadingClass } from "#coverage"
@@ -29,26 +31,6 @@ import type { AliasResolution, Evidence } from "#links"
 import { type ExtentMembership, readingBuildings } from "#placement"
 import { distinctSources, type SourceRecordID } from "#sources"
 import { compareISODate, type ISODate } from "#time"
-
-/**
- * The five kinds of statement the explanation section makes, as wire values.
- *
- * A fact restates an admitted record.
- * A deduction follows from facts by a stated rule.
- *
- * An estimate is an empirical quantity with a documented basis.
- * A hypothesis is an explanation the records support without establishing it.
- * A decision is an operator's recorded disposition.
- */
-export const StatementKind = {
-	Fact: "fact",
-	Deduction: "deduction",
-	Estimate: "estimate",
-	Hypothesis: "hypothesis",
-	Decision: "decision",
-} as const
-
-export type StatementKind = (typeof StatementKind)[keyof typeof StatementKind]
 
 export interface Statement {
 	kind: StatementKind

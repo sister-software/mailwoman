@@ -717,3 +717,22 @@ export function manifestSourceNames(source: string): string[] {
 		)
 		.filter((part) => part.length > 0)
 }
+
+/**
+ * Extracts the value after `prefix` from a manifest's `transformations` array,
+ * returning `null` when absent or stamped as `"none"`.
+ *
+ * @public
+ */
+export function manifestTransformationValue(
+	transformations: readonly string[] | null | undefined,
+	prefix: string
+): string | null {
+	const found = transformations?.find((entry) => entry.startsWith(prefix)) ?? null
+
+	if (!found) return null
+
+	const value = found.slice(prefix.length)
+
+	return value.length && value !== "none" ? value : null
+}

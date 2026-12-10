@@ -9,6 +9,9 @@
  *   `placesIntersecting`, and POI rollup builders.
  */
 
+import { dataRootPath } from "@mailwoman/core/data-root"
+import { sortedGlob } from "@mailwoman/core/fs/readers"
+import { pathExists } from "@mailwoman/core/fs/readers/stat"
 import {
 	readLayerManifest,
 	type LayerManifest,
@@ -20,8 +23,9 @@ import type { ParsedGeometry } from "@mailwoman/spatial"
 import { geometryContains } from "@mailwoman/spatial/geometries/polygon"
 import { polygonAreaM2 } from "@mailwoman/spatial/geometries/ring-blob"
 import { DatabaseClient } from "@mailwoman/sqlite/client"
-import type { PathBuilderLike } from "path-ts"
+import { PathBuilder, type PathBuilderLike } from "path-ts"
 
+import { wofDatabaseRoot } from "#paths"
 import type { PolygonDatabase } from "#schema/polygon"
 
 /**
@@ -212,4 +216,33 @@ export class WOFPolygonStore implements Disposable {
 			this.#db.destroy()
 		}
 	}
+}
+
+/**
+ * Resolves the default WOF polygon sidecar (`wof-polygons.db` or the newest `wof-polygons-*.db`)
+ * under `<dataRoot>/db/wof/`, returning `null` when absent.
+ *
+ * When `explicit` is provided, returns it directly as a `PathBuilder`.
+ *
+ * @public
+ */
+export async function resolveDefaultPolygonsDatabasePath(
+	explicit?: PathBuilderLike | null,
+	dataRoot: PathBuilderLike = dataRootPath()
+): Promise<PathBuilder | null> {
+	if (explicit != null && String(explicit).length) {
+		return PathBuilder.from(explicit)
+	}
+
+	const root = wofDatabaseRoot(dataRoot)
+	const canonical = root("wof-polygons.db")
+
+	if (await pathExists(canonical)) return canonical
+
+	if (!(await pathExists(root))) return null
+
+	const matches = await sortedGlob(root, "wof-polygons-*.db")
+	const latest = matches.at(-1)
+
+	return latest ? PathBuilder.from(latest) : null
 }

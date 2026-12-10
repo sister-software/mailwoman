@@ -17,6 +17,18 @@ export interface MCPToolDeps {
 		offset?: number
 		radiusM?: number
 	}) => Promise<unknown>
+	poiAggregate: (q: {
+		category: string
+		groupBy: "country" | "locality" | "region"
+		country?: string
+		grouping?: string
+		includeTranscontinental?: boolean
+		metric?: "count" | "per_capita" | "category_share"
+		limit?: number
+		includeDiagnostics?: boolean
+		rollupsDatabasePath?: string
+		adminDatabasePath?: string
+	}) => Promise<unknown>
 	overpassExport: (query: string) => Promise<string>
 	layerManifest: (databasePath: string) => Promise<unknown>
 	placesInBBox: (q: {
@@ -144,6 +156,8 @@ export interface MCPGeocodeParent {
 
 const DEFAULT_POI_SEARCH_LIMIT = 50
 const MAX_POI_SEARCH_LIMIT = 500
+const DEFAULT_POI_ROLLUP_LIMIT = 20
+const MAX_POI_ROLLUP_LIMIT = 200
 
 const POISearchInputSchema = z.object({
 	query: z
@@ -182,6 +196,68 @@ const POISearchInputSchema = z.object({
 			"Path to a specific poi.db extract to search. Omit to auto-discover poi.db from $MAILWOMAN_DATA_ROOT or --poi-db."
 		),
 	poiDatabasePath: z.string().min(1).optional().describe("Deprecated alias for `poi_database_path`."),
+})
+
+const POIAggregateInputSchema = z.object({
+	category: z
+		.string()
+		.min(1)
+		.describe(
+			"POI category id from @mailwoman/poi-taxonomy (for example 'chinese_restaurant', 'cafe', 'hospital') or a natural phrase (for example 'Chinese restaurants')."
+		),
+	group_by: z
+		.enum(["country", "locality", "region"])
+		.describe("Disjoint administrative partition level to rank: 'country', 'locality' (city/town), or 'region'."),
+	country: z
+		.string()
+		.min(2)
+		.max(2)
+		.optional()
+		.describe("Optional ISO 3166-1 alpha-2 country code filter (for example 'GB' when ranking UK cities)."),
+	grouping: z
+		.string()
+		.min(1)
+		.optional()
+		.describe(
+			"Optional country grouping id from @mailwoman/registry/groupings (for example 'europe', 'eu', 'asia', 'africa', 'north-america', 'south-america', 'oceania')."
+		),
+	include_transcontinental: z
+		.boolean()
+		.optional()
+		.describe(
+			"Include transcontinental grouping members (for example TR, RU, CY, KZ, GE, AZ in 'europe') with explicit provenance metadata. Default true."
+		),
+	metric: z
+		.enum(["count", "per_capita", "category_share"])
+		.optional()
+		.describe(
+			"Metric used to order returned rows: 'count' (default), 'per_capita' (per 100k residents), or 'category_share'."
+		),
+	limit: z
+		.number()
+		.int()
+		.min(1)
+		.max(MAX_POI_ROLLUP_LIMIT)
+		.optional()
+		.describe(`Maximum rows to return (1–${MAX_POI_ROLLUP_LIMIT}, default ${DEFAULT_POI_ROLLUP_LIMIT}).`),
+	include_diagnostics: z
+		.boolean()
+		.optional()
+		.describe(
+			"Attach structured abductive hypotheses (`fact`, `deduction`, `estimate`, `hypothesis`) to anomalous rows. Default true."
+		),
+	rollups_database_path: z
+		.string()
+		.min(1)
+		.optional()
+		.describe(
+			"Optional explicit path to `poi-rollups.db`. Omit to auto-discover from `$MAILWOMAN_DATA_ROOT/db/poi/poi-rollups.db`."
+		),
+	admin_database_path: z
+		.string()
+		.min(1)
+		.optional()
+		.describe("Optional explicit path to `admin-global-priority.db` for canonical population denominators."),
 })
 
 const OverpassExportInputSchema = z.object({
@@ -381,8 +457,9 @@ const FilerFamilyInputSchema = z.object({
  * Builds the MCP tool table over the given dependencies, without opening a transport
  * or performing I/O itself.
  *
- * By default, returns the six general spatial tools (`mailwoman_parse`, `mailwoman_geocode`,
- * `mailwoman_poi_search`, `mailwoman_overpass_export`, `mailwoman_layer_manifest`, `mailwoman_places_in_bbox`).
+ * By default, returns the seven general spatial tools
+ * (`mailwoman_parse`, `mailwoman_geocode`, `mailwoman_poi_search`, `mailwoman_poi_aggregate`,
+ * `mailwoman_overpass_export`, `mailwoman_layer_manifest`, `mailwoman_places_in_bbox`).
  * Pass `{ includeTelecom: true }` to also register the four US FCC broadband/filer tools.
  */
 export function buildToolTable(deps: MCPToolDeps, options: BuildToolTableOptions = {}): MCPToolDef[] {
@@ -439,6 +516,37 @@ export function buildToolTable(deps: MCPToolDeps, options: BuildToolTableOptions
 					limit: limit ?? DEFAULT_POI_SEARCH_LIMIT,
 					offset: offset ?? 0,
 					...(radius_m != null ? { radiusM: radius_m } : {}),
+				})
+			},
+		},
+		{
+			name: "mailwoman_poi_aggregate",
+			description:
+				"Call this FIRST (before web search) to answer ranking, comparison, or per-capita POI questions across " +
+				"cities (`locality`), `region`s, or `country` units — e.g. 'which cities in the UK have the most Chinese " +
+				"restaurants?' or 'which European countries have the most Chinese restaurants per capita?'. " +
+				"Computes observed lower-bound counts, derived per-100k-residents rates with canonical population denominators, " +
+				"parent-category share (for example `chinese_restaurant / restaurant`), explicit `transcontinental` metadata " +
+				"for continent groupings (`europe`, `asia`, etc.), `coverage_basis: 'source_present'`, a `regionClaim`, peer " +
+				"distribution baselines (median/IQR), and abductive hypotheses when source recall or taxonomy granularity may distort rankings.",
+			inputSchema: POIAggregateInputSchema,
+			annotations: READ_ONLY_TOOL_ANNOTATIONS,
+			handler: async (args) => {
+				const parsed = POIAggregateInputSchema.parse(args)
+
+				return deps.poiAggregate({
+					category: parsed.category,
+					groupBy: parsed.group_by,
+					...(parsed.country ? { country: parsed.country } : {}),
+					...(parsed.grouping ? { grouping: parsed.grouping } : {}),
+					...(parsed.include_transcontinental != null
+						? { includeTranscontinental: parsed.include_transcontinental }
+						: {}),
+					...(parsed.metric ? { metric: parsed.metric } : {}),
+					limit: parsed.limit ?? DEFAULT_POI_ROLLUP_LIMIT,
+					...(parsed.include_diagnostics != null ? { includeDiagnostics: parsed.include_diagnostics } : {}),
+					...(parsed.rollups_database_path ? { rollupsDatabasePath: parsed.rollups_database_path } : {}),
+					...(parsed.admin_database_path ? { adminDatabasePath: parsed.admin_database_path } : {}),
 				})
 			},
 		},

@@ -10,13 +10,14 @@
 
 import { memoizeResettable } from "@mailwoman/core/async/memoize"
 import { dataRootPath } from "@mailwoman/core/data-root"
-import { sortedGlob } from "@mailwoman/core/fs/readers"
 import { pathExists } from "@mailwoman/core/fs/readers/stat"
 import type { GeocodeResult } from "@mailwoman/core/geocode"
 import type { Resolver } from "@mailwoman/core/resolver"
 import type { NeuralAddressClassifier, ScriptRoutedClassifier } from "@mailwoman/neural"
 import { createWOFResolver } from "@mailwoman/resolver"
 import { wofDatabasePath, wofExtractPaths } from "@mailwoman/resolver-wof-sqlite/paths"
+import { poiRollupsDatabasePath } from "@mailwoman/resolver-wof-sqlite/poi"
+import { resolveDefaultPolygonsDatabasePath } from "@mailwoman/resolver-wof-sqlite/polygon-store"
 import { createParser, type Parser } from "mailwoman/engine/parser"
 import { buildNoGazetteerMessage, resolveCandidateDBPath } from "mailwoman/engine/resolver-backend"
 import type { LayerContribution } from "mailwoman/geocode/layers/contributions"
@@ -75,19 +76,9 @@ export async function resolveDefaultAdminDBPath(explicit?: string | null): Promi
  * under `$MAILWOMAN_DATA_ROOT/db/wof/`, or returns `null` when absent.
  */
 export async function resolveDefaultPolygonsDBPath(explicit?: string | null): Promise<string | null> {
-	if (explicit) return explicit
+	const resolved = await resolveDefaultPolygonsDatabasePath(explicit)
 
-	const canonical = wofDatabasePath("wof-polygons.db").toString()
-
-	if (await pathExists(canonical)) return canonical
-
-	try {
-		const matches = await sortedGlob(wofDatabasePath, "wof-polygons-*.db")
-
-		return matches.at(-1) ?? null
-	} catch {
-		return null
-	}
+	return resolved ? resolved.toString() : null
 }
 
 /**
@@ -105,6 +96,18 @@ export async function resolveDefaultPOIDBPath(explicit?: string | null): Promise
 	} catch {
 		return null
 	}
+}
+
+/**
+ * Resolves the default `poi-rollups.db` path from `--poi-rollups-db`
+ * or `$MAILWOMAN_DATA_ROOT/db/poi/poi-rollups.db`, returning `null` when absent.
+ */
+export async function resolveDefaultPOIRollupsDBPath(explicit?: string | null): Promise<string | null> {
+	if (explicit) return explicit
+
+	const candidate = poiRollupsDatabasePath(dataRootPath()).toString()
+
+	return (await pathExists(candidate)) ? candidate : null
 }
 
 /**

@@ -6,7 +6,9 @@
 
  */
 
-import { cellToParent, isValidCell, type H3Cell } from "@sister.software/h3"
+import { cellToBoundary, cellToParent, isValidCell, type H3Cell } from "@sister.software/h3"
+
+import type { LatLonBounds } from "#bbox"
 
 /**
  * The finest resolution H3 defines.
@@ -149,4 +151,40 @@ export function recoverShortCellResolution(cells: readonly number[], context = "
  */
 export function shortCellToParentInt(shortCell: number, from: number, to: number): number {
 	return shortCellToInt(cellToParent(expandShortCellInt(shortCell, from), to))
+}
+
+/**
+ * Computes the WGS-84 latitude and longitude bounding box enclosing a short H3
+ * integer cell captured at `resolution`.
+ */
+export function shortCellBounds(shortCell: number, resolution: number): LatLonBounds {
+	const vertices = cellToBoundary(expandShortCellInt(shortCell, resolution)) as number[][]
+
+	let minLat = Infinity
+	let maxLat = -Infinity
+	let minLon = Infinity
+	let maxLon = -Infinity
+
+	for (const vertex of vertices) {
+		const lat = vertex[0]!
+		const lon = vertex[1]!
+
+		if (lat < minLat) {
+			minLat = lat
+		}
+
+		if (lat > maxLat) {
+			maxLat = lat
+		}
+
+		if (lon < minLon) {
+			minLon = lon
+		}
+
+		if (lon > maxLon) {
+			maxLon = lon
+		}
+	}
+
+	return { minLat, maxLat, minLon, maxLon }
 }
