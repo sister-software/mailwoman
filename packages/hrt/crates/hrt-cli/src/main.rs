@@ -58,7 +58,7 @@
 //! - `hrt build-cells <cells-dir> <out-dir> layer=<name>[,<name>] [cell=<z/x/y>[,...]] [force] [<basemap options>...]`
 //!   builds a two-tier cell-cached tileset (`z0-z6.pmtiles` + `cells/<h6>-<sha8>.pmtiles` + `cells-manifest.json`),
 //!   skipping unchanged cells via `STAGE_COMPLETE.json` and PMTiles metadata derivation stamps.
-//! - `hrt pmtiles-splice <base.pmtiles> <patch.pmtiles> <output.pmtiles> [cell=<z/x/y>[,...]]` splices a patch archive
+//! - `hrt pmtiles-patch <base.pmtiles> <patch.pmtiles> <output.pmtiles> [cell=<z/x/y>[,...]]` patches a replacement archive
 //!   over a base archive by raw compressed tile copy outside the patched Hilbert intervals.
 //! - `hrt titrate <input.osm.pbf> [threads=<n[,n...]>] [chunk-mb=<n[,n...]>] [gzip-level=<0..9[,...]>] [repeat=<n>]
 //!   [<basemap-test options>...]` sweeps thread count, sort-chunk memory, and tile gzip level in isolated child runs
@@ -189,7 +189,7 @@ fn usage() -> ExitCode {
 	eprintln!(
 		"       hrt build-cells <cells-dir> <out-dir> layer=<name>[,<name>] [cell=<z/x/y>[,...]] [force] [<basemap-test options>...]"
 	);
-	eprintln!("       hrt pmtiles-splice <base.pmtiles> <patch.pmtiles> <output.pmtiles> [cell=<z/x/y>[,...]]");
+	eprintln!("       hrt pmtiles-patch <base.pmtiles> <patch.pmtiles> <output.pmtiles> [cell=<z/x/y>[,...]]");
 	eprintln!("       hrt inspect <archive.pmtiles> [min-tiles=<n>] [min-bytes=<n>] [require-layer=<name>[,...]]");
 	eprintln!(
 		"       hrt titrate <input.osm.pbf> [threads=<n[,n...]>] [chunk-mb=<n[,n...]>] [gzip-level=<0..9[,...]>] [repeat=<n>] [<basemap-test options>...]"
@@ -1059,7 +1059,7 @@ fn main() -> ExitCode {
 				}
 			}
 		}
-		Some("pmtiles-splice") if args.len() >= 4 => {
+		Some("pmtiles-patch") if args.len() >= 4 => {
 			let mut replace_cells: Vec<(u8, u32, u32)> = Vec::new();
 			for option in &args[4..] {
 				if let Some(list) = option.strip_prefix("cell=") {
@@ -1075,7 +1075,7 @@ fn main() -> ExitCode {
 					return usage();
 				}
 			}
-			match hrt_pmtiles::splice_archives(
+			match hrt_pmtiles::patch_archives(
 				&PathBuf::from(&args[1]),
 				&PathBuf::from(&args[2]),
 				&PathBuf::from(&args[3]),
@@ -1084,7 +1084,7 @@ fn main() -> ExitCode {
 			) {
 				Ok(summary) => {
 					eprintln!(
-						"spliced {} -> {}: kept={} patch={} replaced={} total_tiles={} bytes={}",
+						"patched {} -> {}: kept={} patch={} replaced={} total_tiles={} bytes={}",
 						args[2],
 						args[3],
 						summary.base_tiles_kept,
@@ -1096,7 +1096,7 @@ fn main() -> ExitCode {
 					ExitCode::SUCCESS
 				}
 				Err(error) => {
-					eprintln!("pmtiles-splice failed: {error}");
+					eprintln!("pmtiles-patch failed: {error}");
 					ExitCode::FAILURE
 				}
 			}

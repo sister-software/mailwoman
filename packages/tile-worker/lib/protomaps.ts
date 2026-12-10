@@ -18,13 +18,24 @@ export interface TileRangeResult extends RangeResponse {
 	contentType: string
 }
 
+/**
+ * Capacity of the shared PMTiles header and directory cache per Worker isolate.
+ *
+ * Holds headers and directories for six split planet archives plus overlays.
+ */
+const SHARED_RESOLVED_VALUE_CACHE_ENTRIES = 256
+
 export class CloudflareWorkerPMTiles extends PMTiles {
 	/**
 	 * A shared cache for resolved PMTiles values.
 	 *
 	 * @singleton
 	 */
-	static readonly SharedResolvedValueCache = new ResolvedValueCache(25, false, decompressPMTileBuffer)
+	static readonly SharedResolvedValueCache = new ResolvedValueCache(
+		SHARED_RESOLVED_VALUE_CACHE_ENTRIES,
+		false,
+		decompressPMTileBuffer
+	)
 	static from(sourceConfig: R2SourceConfig) {
 		const source = new R2Source(sourceConfig)
 
