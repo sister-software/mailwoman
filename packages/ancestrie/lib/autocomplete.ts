@@ -219,7 +219,15 @@ export function autocomplete<TPayload = Uint8Array | JSONValue>(
 			.continuations(prefixState)
 			.filter((cont) => cont.token !== partial && cont.token.startsWith(partial))
 
+		const hasSubtreeRanks = matchingContinuations.some((cont) => typeof cont.maxSubtreeRank === "number")
+
 		for (const cont of sortContinuationsBestFirst(matchingContinuations)) {
+			if (!hasSubtreeRanks) {
+				for (const record of trie.entriesAt(cont.targetState, perBranchLimit)) {
+					addSuggestion(trie, seen, record, complete.length + 1, normalized, [cont.token])
+				}
+			}
+
 			enqueue(cont, 1, [cont.token], complete.length)
 		}
 	}
