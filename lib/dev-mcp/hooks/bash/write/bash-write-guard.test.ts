@@ -332,6 +332,7 @@ describe("bash-write-guard: the work a session actually does", () => {
 		["a Google Docs plugin command", `gdocs readonly read doc-id`],
 		["a Google Drive plugin command", `gdrive readonly ls`],
 		["a Google Slides plugin command", `gslides --version`],
+		["a Codex CLI MCP verification query", `codex exec "find all the Chinese restaurants in London"`],
 	])("admits %s", (_label, command) => {
 		expect(refusalFor(command)).toBeNull()
 	})
