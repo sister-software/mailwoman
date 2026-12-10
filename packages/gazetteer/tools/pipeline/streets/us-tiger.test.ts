@@ -12,142 +12,18 @@ import { describe, expect, it } from "vitest"
 
 import { buildStreetTable } from "#tools/pipeline/streets"
 import {
+	encodeSyntheticDBF,
+	encodeSyntheticPolylineSHP,
+	type SyntheticDBFField,
+} from "#tools/pipeline/streets/test-kit"
+import {
 	discoverTIGERStatePartitions,
 	readTIGEREdges,
 	tigerStreetLayerManifest,
 	type TIGERReadStats,
 } from "#tools/pipeline/streets/us-tiger"
 
-interface SyntheticField {
-	name: string
-	type: "C" | "N"
-	length: number
-}
-
-function encodeDBF(
-	fields: readonly SyntheticField[],
-	rows: ReadonlyArray<{ values: Readonly<Record<string, string>>; deleted?: boolean }>
-): Buffer {
-	const headerLength = 32 + fields.length * 32 + 1
-	const recordLength = 1 + fields.reduce((sum, field) => sum + field.length, 0)
-	const buffer = Buffer.alloc(headerLength + rows.length * recordLength + 1, 0x20)
-
-	buffer[0] = 0x03
-	buffer.writeUInt32LE(rows.length, 4)
-	buffer.writeUInt16LE(headerLength, 8)
-	buffer.writeUInt16LE(recordLength, 10)
-
-	let offset = 32
-
-	for (const field of fields) {
-		buffer.fill(0, offset, offset + 32)
-		buffer.write(field.name.slice(0, 10), offset, "ascii")
-		buffer[offset + 11] = field.type.charCodeAt(0)
-		buffer[offset + 16] = field.length
-		offset += 32
-	}
-
-	buffer[offset] = 0x0d
-
-	for (let rowIndex = 0; rowIndex < rows.length; rowIndex++) {
-		const row = rows[rowIndex]!
-		const recordStart = headerLength + rowIndex * recordLength
-
-		buffer[recordStart] = row.deleted ? 0x2a : 0x20
-
-		let fieldOffset = 1
-
-		for (const field of fields) {
-			const value = (row.values[field.name] ?? "").slice(0, field.length)
-
-			buffer.write(value, recordStart + fieldOffset, field.length, "latin1")
-			fieldOffset += field.length
-		}
-	}
-
-	buffer[buffer.byteLength - 1] = 0x1a
-
-	return buffer
-}
-
-function encodePolylineSHP(shapes: ReadonlyArray<ReadonlyArray<readonly [lon: number, lat: number]> | null>): Buffer {
-	const chunks: Buffer[] = []
-	let minX = Infinity
-	let minY = Infinity
-	let maxX = -Infinity
-	let maxY = -Infinity
-
-	for (let index = 0; index < shapes.length; index++) {
-		const points = shapes[index]
-
-		if (!points || !points.length) {
-			const rec = Buffer.alloc(12)
-
-			rec.writeInt32BE(index + 1, 0)
-			rec.writeInt32BE(2, 4)
-			rec.writeInt32LE(0, 8)
-			chunks.push(rec)
-
-			continue
-		}
-
-		let x0 = Infinity
-		let y0 = Infinity
-		let x1 = -Infinity
-		let y1 = -Infinity
-
-		for (const [lon, lat] of points) {
-			x0 = Math.min(x0, lon)
-			y0 = Math.min(y0, lat)
-			x1 = Math.max(x1, lon)
-			y1 = Math.max(y1, lat)
-		}
-
-		minX = Math.min(minX, x0)
-		minY = Math.min(minY, y0)
-		maxX = Math.max(maxX, x1)
-		maxY = Math.max(maxY, y1)
-
-		const contentBytes = 4 + 32 + 4 + 4 + 4 + points.length * 16
-		const rec = Buffer.alloc(8 + contentBytes)
-
-		rec.writeInt32BE(index + 1, 0)
-		rec.writeInt32BE(contentBytes / 2, 4)
-		rec.writeInt32LE(3, 8)
-		rec.writeDoubleLE(x0, 12)
-		rec.writeDoubleLE(y0, 20)
-		rec.writeDoubleLE(x1, 28)
-		rec.writeDoubleLE(y1, 36)
-		rec.writeInt32LE(1, 44)
-		rec.writeInt32LE(points.length, 48)
-		rec.writeInt32LE(0, 52)
-
-		for (let pointIndex = 0; pointIndex < points.length; pointIndex++) {
-			const [lon, lat] = points[pointIndex]!
-
-			rec.writeDoubleLE(lon, 56 + pointIndex * 16)
-			rec.writeDoubleLE(lat, 56 + pointIndex * 16 + 8)
-		}
-
-		chunks.push(rec)
-	}
-
-	const bodyLength = chunks.reduce((sum, chunk) => sum + chunk.byteLength, 0)
-	const header = Buffer.alloc(100)
-
-	header.writeInt32BE(9994, 0)
-	header.writeInt32BE((100 + bodyLength) / 2, 24)
-	header.writeInt32LE(1000, 28)
-	header.writeInt32LE(3, 32)
-	header.writeDoubleLE(Number.isFinite(minX) ? minX : 0, 36)
-	header.writeDoubleLE(Number.isFinite(minY) ? minY : 0, 44)
-	header.writeDoubleLE(Number.isFinite(maxX) ? maxX : 0, 52)
-	header.writeDoubleLE(Number.isFinite(maxY) ? maxY : 0, 60)
-
-	return Buffer.concat([header, ...chunks])
-}
-
-const EDGES_FIELDS: readonly SyntheticField[] = [
+const EDGES_FIELDS: readonly SyntheticDBFField[] = [
 	{ name: "TLID", type: "N", length: 10 },
 	{ name: "FULLNAME", type: "C", length: 40 },
 	{ name: "ROADFLG", type: "C", length: 1 },
@@ -155,7 +31,7 @@ const EDGES_FIELDS: readonly SyntheticField[] = [
 	{ name: "TNIDT", type: "N", length: 10 },
 ]
 
-const FEATNAMES_FIELDS: readonly SyntheticField[] = [
+const FEATNAMES_FIELDS: readonly SyntheticDBFField[] = [
 	{ name: "TLID", type: "N", length: 10 },
 	{ name: "FULLNAME", type: "C", length: 40 },
 ]
@@ -195,72 +71,80 @@ describe("US TIGER/Line street adapter", () => {
 			],
 		]
 
-		const dbf = encodeDBF(EDGES_FIELDS, [
-			{
-				values: {
-					TLID: "114076917",
-					FULLNAME: "Astor Ct",
-					ROADFLG: "Y",
-					TNIDF: "42887090",
-					TNIDT: "42887091",
+		const dbf = encodeSyntheticDBF(
+			EDGES_FIELDS,
+			[
+				{
+					values: {
+						TLID: "114076917",
+						FULLNAME: "Astor Ct",
+						ROADFLG: "Y",
+						TNIDF: "42887090",
+						TNIDT: "42887091",
+					},
 				},
-			},
-			{
-				values: {
-					TLID: "114239480",
-					FULLNAME: "Dietz Ave",
-					ROADFLG: "Y",
-					TNIDF: "42887090",
-					TNIDT: "42904805",
+				{
+					values: {
+						TLID: "114239480",
+						FULLNAME: "Dietz Ave",
+						ROADFLG: "Y",
+						TNIDF: "42887090",
+						TNIDT: "42904805",
+					},
 				},
-			},
-			{
-				values: {
-					TLID: "114239999",
-					FULLNAME: "Long Island Rail Rd",
-					ROADFLG: "N",
-					TNIDF: "100",
-					TNIDT: "101",
+				{
+					values: {
+						TLID: "114239999",
+						FULLNAME: "Long Island Rail Rd",
+						ROADFLG: "N",
+						TNIDF: "100",
+						TNIDT: "101",
+					},
 				},
-			},
-			{
-				values: {
-					TLID: "114239888",
-					FULLNAME: "",
-					ROADFLG: "Y",
-					TNIDF: "200",
-					TNIDT: "201",
+				{
+					values: {
+						TLID: "114239888",
+						FULLNAME: "",
+						ROADFLG: "Y",
+						TNIDF: "200",
+						TNIDT: "201",
+					},
 				},
-			},
-			{
-				values: {
-					TLID: "114239777",
-					FULLNAME: "",
-					ROADFLG: "Y",
-					TNIDF: "300",
-					TNIDT: "301",
+				{
+					values: {
+						TLID: "114239777",
+						FULLNAME: "",
+						ROADFLG: "Y",
+						TNIDF: "300",
+						TNIDT: "301",
+					},
 				},
-			},
-			{
-				values: {
-					TLID: "114239666",
-					FULLNAME: "Deleted Ln",
-					ROADFLG: "Y",
-					TNIDF: "400",
-					TNIDT: "401",
+				{
+					values: {
+						TLID: "114239666",
+						FULLNAME: "Deleted Ln",
+						ROADFLG: "Y",
+						TNIDF: "400",
+						TNIDT: "401",
+					},
+					deleted: true,
 				},
-				deleted: true,
-			},
-		])
+			],
+			{ encoding: "latin1" }
+		)
 
-		const featnames = encodeDBF(FEATNAMES_FIELDS, [
-			{ values: { TLID: "114239480", FULLNAME: "Dietz Ave" } },
-			{ values: { TLID: "114239480", FULLNAME: "County Rd 16" } },
-			{ values: { TLID: "114239777", FULLNAME: "Hawkins Ave" } },
-		])
+		const featnames = encodeSyntheticDBF(
+			FEATNAMES_FIELDS,
+			[
+				{ values: { TLID: "114239480", FULLNAME: "Dietz Ave" } },
+				{ values: { TLID: "114239480", FULLNAME: "County Rd 16" } },
+				{ values: { TLID: "114239777", FULLNAME: "Hawkins Ave" } },
+			],
+			{ encoding: "latin1" }
+		)
 
 		await Promise.all([
-			writeLocalFile(encodePolylineSHP(shapes), shpPath),
+			writeLocalFile(encodeSyntheticPolylineSHP(shapes), shpPath),
 			writeLocalFile(dbf, dbfPath),
 			writeLocalFile(featnames, featnamesPath),
 		])

@@ -12,12 +12,20 @@ import { readLocalBuffer, sortedGlob } from "@mailwoman/core/fs/readers"
 import { isDirectory, pathExists } from "@mailwoman/core/fs/readers/stat"
 import { LayerTier, type LayerManifest } from "@mailwoman/core/layers"
 import { STAGING_COVERAGE_H3_RESOLUTION } from "@mailwoman/osm/tools/staging/types"
-import { haversine } from "@mailwoman/spatial/geometries/point/distance"
 import { AdminLevel1CodeToAbbreviation, isAdminLevel1FIPSCode } from "@mailwoman/tiger/state"
 import { basename, dirname, resolvePath, type PathBuilderLike } from "path-ts"
 
 import { contributingLayerManifest } from "#tools/pipeline/manifest/stamp-manifest"
 import type { StreetNetworkEdge } from "#tools/pipeline/streets"
+import {
+	DBF_DELETED_FLAG,
+	parseDBFHeader,
+	readDBFField,
+	readShapefilePolyline,
+	resolveDBFDecoder,
+	SHP_FILE_CODE,
+	SHP_HEADER_BYTES,
+} from "#tools/pipeline/streets/shapefile"
 
 /**
  * Provenance source identifier stamped into US TIGER/Line street manifests.
@@ -46,21 +54,6 @@ export const TIGER_STREET_SOURCE_URL =
 	"https://www.census.gov/geographies/mapping-files/time-series/geo/tiger-line-file.html"
 
 const EDGES_FILENAME_PATTERN = /^tl_(\d{4})_(\d{2})(\d{3})_edges\.shp$/iu
-const SHP_FILE_CODE = 9994
-const SHP_HEADER_BYTES = 100
-/**
- * Fixed byte prefix of an ESRI PolyLine record: shapeType (4), bbox (32), numParts (4), numPoints (4).
- */
-const SHP_POLYLINE_HEADER_BYTES = 44
-const DBF_HEADER_BYTES = 32
-const DBF_FIELD_BYTES = 32
-const DBF_DELETED_FLAG = 0x2a
-const DBF_HEADER_TERMINATOR = 0x0d
-
-const POLYLINE_SHAPE_TYPES = new Set([3, 13, 23])
-
-const LATIN1_DECODER = new TextDecoder("windows-1252")
-const UTF8_DECODER = new TextDecoder("utf-8")
 
 /**
  * Build provenance inputs for {@link tigerStreetLayerManifest}.
@@ -136,20 +129,6 @@ export interface ReadTIGEREdgesOptions {
 	stats?: TIGERReadStats
 }
 
-interface DBFField {
-	name: string
-	offset: number
-	length: number
-}
-
-interface ParsedDBF {
-	numRecords: number
-	headerLength: number
-	recordLength: number
-	fields: ReadonlyMap<string, DBFField>
-	decoder: TextDecoder
-}
-
 /**
  * Composes the validated `layer_manifest` row for a US TIGER/Line street table.
  *
@@ -181,62 +160,6 @@ export function tigerStreetLayerManifest(input: TIGERStreetManifestInput): Layer
 	}
 }
 
-function parseDBFHeader(buffer: Buffer, decoder: TextDecoder): ParsedDBF {
-	if (buffer.byteLength < DBF_HEADER_BYTES) {
-		throw new Error(`TIGER DBF header too short (${buffer.byteLength} bytes)`)
-	}
-
-	const numRecords = buffer.readUInt32LE(4)
-	const headerLength = buffer.readUInt16LE(8)
-	const recordLength = buffer.readUInt16LE(10)
-
-	if (headerLength < DBF_HEADER_BYTES || recordLength < 1) {
-		throw new Error(`Invalid TIGER DBF header (headerLength=${headerLength}, recordLength=${recordLength})`)
-	}
-
-	const fields = new Map<string, DBFField>()
-	let offset = DBF_HEADER_BYTES
-	let fieldOffset = 1
-
-	while (offset + DBF_FIELD_BYTES <= headerLength && buffer[offset] !== DBF_HEADER_TERMINATOR) {
-		const rawName = buffer.subarray(offset, offset + 11).toString("ascii")
-		const nul = rawName.indexOf("\0")
-		const name = (nul === -1 ? rawName : rawName.slice(0, nul)).trim().toUpperCase()
-		const length = buffer[offset + 16]!
-
-		if (name) {
-			fields.set(name, { name, offset: fieldOffset, length })
-		}
-
-		fieldOffset += length
-		offset += DBF_FIELD_BYTES
-	}
-
-	return { numRecords, headerLength, recordLength, fields, decoder }
-}
-
-function readDBFField(buffer: Buffer, recordStart: number, field: DBFField | undefined, decoder: TextDecoder): string {
-	if (!field) return ""
-
-	const slice = buffer.subarray(recordStart + field.offset, recordStart + field.offset + field.length)
-
-	return decoder.decode(slice).trim()
-}
-
-async function resolveDBFDecoder(dbfPath: string): Promise<TextDecoder> {
-	const cpgPath = dbfPath.replace(/\.dbf$/iu, ".cpg")
-
-	if (await pathExists(cpgPath)) {
-		const encoding = (await readLocalBuffer(cpgPath)).toString("ascii").trim().toLowerCase()
-
-		if (encoding.replaceAll("-", "") === "utf8") {
-			return UTF8_DECODER
-		}
-	}
-
-	return LATIN1_DECODER
-}
-
 async function readFEATNAMESMap(shpPath: string, featnamesDir?: PathBuilderLike): Promise<Map<string, string[]>> {
 	const fileName = basename(shpPath)
 	const featnamesName = fileName.replace(/_edges\.shp$/iu, "_featnames.dbf")
@@ -248,8 +171,9 @@ async function readFEATNAMESMap(shpPath: string, featnamesDir?: PathBuilderLike)
 
 	if (!(await pathExists(featnamesPath))) return new Map()
 
-	const [buffer, decoder] = await Promise.all([readLocalBuffer(featnamesPath), resolveDBFDecoder(featnamesPath)])
-	const dbf = parseDBFHeader(buffer, decoder)
+	const buffer = await readLocalBuffer(featnamesPath)
+	const decode = await resolveDBFDecoder(featnamesPath, { dbfBuffer: buffer })
+	const dbf = parseDBFHeader(buffer, decode)
 	const tlidField = dbf.fields.get("TLID")
 	const fullNameField = dbf.fields.get("FULLNAME")
 
@@ -264,8 +188,8 @@ async function readFEATNAMESMap(shpPath: string, featnamesDir?: PathBuilderLike)
 
 		if (buffer[recordStart] === DBF_DELETED_FLAG) continue
 
-		const tlid = readDBFField(buffer, recordStart, tlidField, dbf.decoder)
-		const fullName = readDBFField(buffer, recordStart, fullNameField, dbf.decoder)
+		const tlid = readDBFField(buffer, recordStart, tlidField, dbf.decode)
+		const fullName = readDBFField(buffer, recordStart, fullNameField, dbf.decode)
 
 		if (!tlid || !fullName) continue
 
@@ -281,82 +205,6 @@ async function readFEATNAMESMap(shpPath: string, featnamesDir?: PathBuilderLike)
 	}
 
 	return byTLID
-}
-
-function readPolylineGeometry(
-	shpBuffer: Buffer,
-	recordStart: number,
-	contentBytes: number
-): {
-	start: { lat: number; lon: number }
-	middle: { lat: number; lon: number }
-	end: { lat: number; lon: number }
-	meters: number
-} | null {
-	if (contentBytes < SHP_POLYLINE_HEADER_BYTES || recordStart + contentBytes > shpBuffer.byteLength) return null
-
-	const shapeType = shpBuffer.readInt32LE(recordStart)
-
-	if (!POLYLINE_SHAPE_TYPES.has(shapeType)) return null
-
-	const numParts = shpBuffer.readInt32LE(recordStart + 36)
-	const numPoints = shpBuffer.readInt32LE(recordStart + 40)
-
-	if (numParts < 1 || numPoints < 2) return null
-
-	const partsOffset = recordStart + 44
-	const pointsOffset = partsOffset + numParts * 4
-
-	if (pointsOffset + numPoints * 16 > recordStart + contentBytes) return null
-
-	const pointAt = (index: number): { lat: number; lon: number } => {
-		const offset = pointsOffset + index * 16
-
-		return {
-			lon: shpBuffer.readDoubleLE(offset),
-			lat: shpBuffer.readDoubleLE(offset + 8),
-		}
-	}
-
-	let meters = 0
-
-	for (let part = 0; part < numParts; part++) {
-		const startIndex = shpBuffer.readInt32LE(partsOffset + part * 4)
-		const endIndex = part + 1 < numParts ? shpBuffer.readInt32LE(partsOffset + (part + 1) * 4) : numPoints
-
-		for (let pointIndex = startIndex + 1; pointIndex < endIndex; pointIndex++) {
-			const previous = pointAt(pointIndex - 1)
-			const current = pointAt(pointIndex)
-
-			if (
-				!Number.isFinite(previous.lat) ||
-				!Number.isFinite(previous.lon) ||
-				!Number.isFinite(current.lat) ||
-				!Number.isFinite(current.lon)
-			) {
-				return null
-			}
-
-			meters += haversine(previous.lat, previous.lon, current.lat, current.lon, "meters")
-		}
-	}
-
-	const start = pointAt(0)
-	const middle = pointAt(Math.floor(numPoints / 2))
-	const end = pointAt(numPoints - 1)
-
-	if (
-		!Number.isFinite(start.lat) ||
-		!Number.isFinite(start.lon) ||
-		!Number.isFinite(middle.lat) ||
-		!Number.isFinite(middle.lon) ||
-		!Number.isFinite(end.lat) ||
-		!Number.isFinite(end.lon)
-	) {
-		return null
-	}
-
-	return { start, middle, end, meters }
 }
 
 /**
@@ -450,18 +298,19 @@ export async function* readTIGEREdges(
 			throw new Error(`Missing TIGER EDGES attribute table beside ${shpPath}: ${dbfPath}`)
 		}
 
-		const [shpBuffer, dbfBuffer, decoder, featnames] = await Promise.all([
+		const [shpBuffer, dbfBuffer, featnames] = await Promise.all([
 			readLocalBuffer(shpPath),
 			readLocalBuffer(dbfPath),
-			resolveDBFDecoder(dbfPath),
 			readFEATNAMESMap(shpPath, options.featnamesDir),
 		])
+
+		const decode = await resolveDBFDecoder(dbfPath, { dbfBuffer })
 
 		if (shpBuffer.byteLength < SHP_HEADER_BYTES || shpBuffer.readInt32BE(0) !== SHP_FILE_CODE) {
 			throw new Error(`Invalid TIGER EDGES shapefile header at ${shpPath}`)
 		}
 
-		const dbf = parseDBFHeader(dbfBuffer, decoder)
+		const dbf = parseDBFHeader(dbfBuffer, decode)
 		const roadFlagField = dbf.fields.get("ROADFLG")
 		const fullNameField = dbf.fields.get("FULLNAME")
 		const tnidfField = dbf.fields.get("TNIDF")
@@ -496,7 +345,7 @@ export async function* readTIGEREdges(
 				stats.records++
 			}
 
-			const roadFlag = readDBFField(dbfBuffer, dbfRecordStart, roadFlagField, dbf.decoder)
+			const roadFlag = readDBFField(dbfBuffer, dbfRecordStart, roadFlagField, dbf.decode)
 
 			if (roadFlag !== "Y") {
 				if (stats) {
@@ -506,8 +355,8 @@ export async function* readTIGEREdges(
 				continue
 			}
 
-			const tlid = readDBFField(dbfBuffer, dbfRecordStart, tlidField, dbf.decoder)
-			const edgeName = readDBFField(dbfBuffer, dbfRecordStart, fullNameField, dbf.decoder)
+			const tlid = readDBFField(dbfBuffer, dbfRecordStart, tlidField, dbf.decode)
+			const edgeName = readDBFField(dbfBuffer, dbfRecordStart, fullNameField, dbf.decode)
 			const altCandidates = tlid ? (featnames.get(tlid) ?? []) : []
 			const name = edgeName || altCandidates[0] || ""
 
@@ -522,7 +371,7 @@ export async function* readTIGEREdges(
 			const lowerPrimary = name.toLowerCase()
 			const alternateName = altCandidates.find((candidate) => candidate.toLowerCase() !== lowerPrimary) ?? null
 
-			const geometry = readPolylineGeometry(shpBuffer, shapeStart, contentBytes)
+			const geometry = readShapefilePolyline(shpBuffer, shapeStart, contentBytes)
 
 			if (!geometry) {
 				if (stats) {
@@ -532,8 +381,8 @@ export async function* readTIGEREdges(
 				continue
 			}
 
-			const startNode = readDBFField(dbfBuffer, dbfRecordStart, tnidfField, dbf.decoder)
-			const endNode = readDBFField(dbfBuffer, dbfRecordStart, tnidtField, dbf.decoder)
+			const startNode = readDBFField(dbfBuffer, dbfRecordStart, tnidfField, dbf.decode)
+			const endNode = readDBFField(dbfBuffer, dbfRecordStart, tnidtField, dbf.decode)
 
 			if (stats) {
 				stats.keptEdges++

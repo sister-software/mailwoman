@@ -13,7 +13,6 @@ import { currentSourcePath, dataRootPath } from "@mailwoman/core/data-root"
 import { tryReadLocalJSONFile } from "@mailwoman/core/fs/readers"
 import { pathExists, readFileSize } from "@mailwoman/core/fs/readers/stat"
 import { makeDirectories, writeLocalJSONFileAtomically } from "@mailwoman/core/fs/writers"
-import type { LayerManifest } from "@mailwoman/core/layers"
 import { compareByScalarValue } from "@mailwoman/core/strings/compare"
 import { isoDate } from "@mailwoman/core/utils"
 import { stringifyJSON } from "@mailwoman/core/values/json"
@@ -32,7 +31,8 @@ import { DatabaseClient } from "@mailwoman/sqlite/client"
 import { resolvePath, type PathBuilderLike } from "path-ts"
 
 import { readPlaceGrid } from "#tools/pipeline/place-grid"
-import { buildStreetTable, type StreetNetworkEdge, type StreetTableCounts } from "#tools/pipeline/streets"
+import { buildStreetTable, type StreetTableCounts } from "#tools/pipeline/streets"
+import type { StreetBuildAdapter, StreetBuildStamp } from "#tools/pipeline/streets/adapter"
 import {
 	openRoadsAttribution,
 	openRoadsStreetLayerManifest,
@@ -41,6 +41,8 @@ import {
 	OS_OPEN_ROADS_SOURCE,
 	readOpenRoadsEdges,
 } from "#tools/pipeline/streets/gb-os-open-roads"
+import { PERMISSIVE_STREET_ADAPTERS } from "#tools/pipeline/streets/permissive"
+import { PERMISSIVE_STREET_ADAPTER_IDS } from "#tools/pipeline/streets/specs"
 import {
 	discoverTIGERStatePartitions,
 	readTIGEREdges,
@@ -58,42 +60,6 @@ export const STREET_LAYER_CAPABILITIES = ["streets", "crossings", "street-prefix
 
 const STREET_MANIFEST_SCHEMA_VERSION = 2
 const STREET_INDEX_SCHEMA_VERSION = 1
-
-/**
- * Build provenance shared across all regions emitted in one {@link buildStreetSource} invocation.
- */
-export interface StreetBuildStamp {
-	release: string
-	buildCmd: string
-	buildSHA: string
-	createdAt: string
-}
-
-/**
- * One regional (or whole-country) database planned by a {@link StreetBuildAdapter}.
- */
-export interface StreetBuildRegionPlan {
-	region: string
-	subdivision: string | null
-	filename: string
-	edges: () => AsyncIterable<StreetNetworkEdge>
-}
-
-/**
- * National road-network adapter consumed by `mailwoman gazetteer build streets --source <adapter>`.
- */
-export interface StreetBuildAdapter {
-	readonly id: string
-	readonly country: string
-	readonly source: string
-	readonly defaultRelease: string
-	readonly license: string
-	readonly attribution: string
-	readonly epistemicStatus: "designated" | "observed"
-	defaultInput(): string
-	planRegions(input: PathBuilderLike, subdivision?: string): Promise<readonly StreetBuildRegionPlan[]>
-	layerManifest(region: StreetBuildRegionPlan, stamp: StreetBuildStamp): LayerManifest
-}
 
 const gbOSOpenRoadsAdapter: StreetBuildAdapter = {
 	id: "gb-os-open-roads",
@@ -168,6 +134,7 @@ const usTIGERAdapter: StreetBuildAdapter = {
  * Registered national road-network adapters keyed by `--source` name.
  */
 const STREET_BUILD_ADAPTERS: Readonly<Record<string, StreetBuildAdapter>> = {
+	...PERMISSIVE_STREET_ADAPTERS,
 	"gb-os-open-roads": gbOSOpenRoadsAdapter,
 	"us-tiger": usTIGERAdapter,
 }
@@ -175,7 +142,9 @@ const STREET_BUILD_ADAPTERS: Readonly<Record<string, StreetBuildAdapter>> = {
 /**
  * Valid `--source` adapter identifiers for `mailwoman gazetteer build streets`.
  */
-export const STREET_BUILD_ADAPTER_IDS = ["gb-os-open-roads", "us-tiger"] as const
+export const STREET_BUILD_ADAPTER_IDS = [...PERMISSIVE_STREET_ADAPTER_IDS, "gb-os-open-roads", "us-tiger"].toSorted(
+	compareByScalarValue
+) as readonly string[]
 
 /**
  * Resolves a registered {@link StreetBuildAdapter} by identifier.
@@ -204,13 +173,18 @@ export function lookupStreetAdapter(
  */
 export interface BuildStreetSourceOptions {
 	/**
-	 * Registered adapter id (`gb-os-open-roads`, `us-tiger`), used when `adapter` is omitted.
+	 * Registered adapter id (for example `gb-os-open-roads`, `us-tiger`, `mx-inegi`, `nz-linz`),
+	 * used when `adapter` is omitted.
 	 */
 	source?: string
 	/**
 	 * Explicit adapter instance overriding registry lookup.
 	 */
 	adapter?: StreetBuildAdapter
+	/**
+	 * Optional publisher attribution override (for example a specific municipality under `za-municipal`).
+	 */
+	attribution?: string
 	/**
 	 * Source data directory.
 	 * Defaults to `adapter.defaultInput()`.
@@ -418,11 +392,14 @@ export async function buildStreetSource(options: BuildStreetSourceOptions): Prom
 		countries: [adapter.country],
 	})
 
+	const attribution = options.attribution?.trim() || adapter.attribution
+
 	const stamp: StreetBuildStamp = {
 		release,
 		buildCmd: options.buildCmd,
 		buildSHA: options.buildSHA,
 		createdAt,
+		attribution,
 	}
 
 	const builtRegions: Array<{
@@ -491,7 +468,7 @@ export async function buildStreetSource(options: BuildStreetSourceOptions): Prom
 		source: adapter.source,
 		release,
 		license: adapter.license,
-		attribution: adapter.attribution,
+		attribution,
 		epistemicStatus: adapter.epistemicStatus,
 		capabilities: [...STREET_LAYER_CAPABILITIES],
 		regions: [...regionMap.values()].toSorted((left, right) => compareByScalarValue(left.region, right.region)),
