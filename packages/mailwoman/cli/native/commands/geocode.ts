@@ -9,6 +9,7 @@ import { dataRootPath } from "@mailwoman/core/data-root"
 import type { GeocodeResult } from "@mailwoman/core/geocode"
 import type { EngineCoverage } from "@mailwoman/core/license"
 import type { MaskProfile, MaskProfileSnapshot, PipelineTiming } from "@mailwoman/core/pipeline"
+import { ADDRESS_POSITION_PREFERENCES } from "@mailwoman/core/resolver"
 import { prettyJSON, stringifyJSON } from "@mailwoman/core/values/json"
 
 import { resolveEngineStamp } from "#cli/kit/engine-stamp"
@@ -210,6 +211,17 @@ export const spec = {
 			default: defaults.resolverCache,
 			description:
 				"Memoize repeated administrative gazetteer lookups in a bounded in-process LRU cache with second-occurrence admission.",
+		},
+		"position-preference": {
+			type: "string",
+			choices: [...ADDRESS_POSITION_PREFERENCES],
+			description:
+				"Preferred address-point placement class when multiple candidates share one key: entrance, rooftop, parcel, or access.",
+		},
+		"include-positions": {
+			type: "boolean",
+			default: defaults.includePositions,
+			description: "Attach ranked address-point positions candidates onto each GeocodeResult.",
 		},
 		"place-country-threshold": {
 			type: "number",

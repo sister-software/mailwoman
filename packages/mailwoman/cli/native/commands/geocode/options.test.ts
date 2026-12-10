@@ -355,5 +355,21 @@ describe("resolveGeocodeCommandOptions", () => {
 			expect(off.resolverCache).toBe(false)
 			expect(on.resolverCache).toBe(true)
 		})
+
+		test("parses --include-positions and --position-preference", async () => {
+			await using directory = await temporaryDirectory("mw-geocode-positions-")
+
+			const defaulted = await resolveGeocodeCommandOptions(parseCommand(spec, ["10 Rue de Rivoli"]), directory.path)
+
+			const opted = await resolveGeocodeCommandOptions(
+				parseCommand(spec, ["--include-positions", "--position-preference", "entrance", "10 Rue de Rivoli"]),
+				directory.path
+			)
+
+			expect(defaulted.includePositions).toBe(false)
+			expect(defaulted.positionPreference).toBeUndefined()
+			expect(opted.includePositions).toBe(true)
+			expect(opted.positionPreference).toBe("entrance")
+		})
 	})
 })

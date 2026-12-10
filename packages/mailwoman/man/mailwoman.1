@@ -190,6 +190,11 @@ Options:
   \-\-resolver\-cache                            Memoize repeated administrative gazetteer lookups in a
                                               bounded in\-process LRU cache with second\-occurrence
                                               admission. (default: false)
+  \-\-position\-preference <string>              Preferred address\-point placement class when multiple
+                                              candidates share one key: entrance, rooftop, parcel,
+                                              or access.
+  \-\-include\-positions                         Attach ranked address\-point positions candidates onto
+                                              each GeocodeResult. (default: false)
   \-\-place\-country\-threshold <probability>     Coarse\-placer abstention threshold. (default: 0.9)
   \-\-format <string>                           Output format. (default: json)
   \-\-json                                      Shorthand for \-\-format json. (default: false)
