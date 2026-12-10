@@ -119,6 +119,8 @@ const ADMITTED = new Set([
 	"elan",
 	"lake",
 	"lean",
+	// `codex` runs end-to-end MCP client verification queries against `@mailwoman/mcp`.
+	"codex",
 	"docker",
 	"duckdb",
 	// Google Workspace plugin CLIs act on remote Google Docs, Drive, and Slides resources.
