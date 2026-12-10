@@ -15,20 +15,20 @@ import {
 const committedPath = CURRENT_RELEASE_SPEC
 
 describe("validateReleaseSpec", () => {
-	it("accepts the current v23 specification with every threshold registered and per-check admission", async () => {
-		expect(CURRENT_RELEASE_SPEC).toMatch(/release-requirements\.v23\.json$/u)
+	it("accepts the current v24 specification with every threshold registered and per-check admission", async () => {
+		expect(CURRENT_RELEASE_SPEC).toMatch(/release-requirements\.v24\.json$/u)
 
 		const spec = validateReleaseSpec(await readLocalJSONFile<unknown>(committedPath))
 
 		expect(spec.schemaVersion).toBe(4)
-		expect(spec.specVersion).toBe("23")
+		expect(spec.specVersion).toBe("24")
 		expect(spec.statistics.rowsIndependent).toBe(false)
 		expect(spec.statistics.confidenceLevel).not.toBeNull()
 		expect(spec.objective.minimumImprovement).toBe(-0.005)
 		expect(spec.requirements.length).toBeGreaterThan(0)
 		expect(spec.requirements.every((req) => (req.kind === "geocode" ? req.maxLoss : req.minimum) !== null)).toBe(true)
-		expect(spec.identities.published.sha256).toBe("2356049307dadbf302e4ac21424da652751d6456cd1c3599f4aef6bf6ee743b4")
-		expect(spec.identities.candidate.sha256).toBe("bd0adb89882c2fffeae3367f7426af3f787c38d921acb0e3556c7e18e0bd2267")
+		expect(spec.identities.published.sha256).toBe("bd0adb89882c2fffeae3367f7426af3f787c38d921acb0e3556c7e18e0bd2267")
+		expect(spec.identities.candidate.sha256).toBe("fa1ed5327e8ebee8a9c2eacc171dd259570cd9d88b8baeabd09ce26bf4d9e54e")
 
 		expect(spec.provenance.admitted).toEqual({
 			minimum: ["verified_unseen", "unseen_by_candidate"],
