@@ -143,11 +143,11 @@ export function tileJSONFromCellManifest(manifest: CellTilesetManifest, tileSetN
 		attribution: manifest.attribution,
 		scheme: "xyz",
 		tiles: [`https://tiles.mailwoman.post/${tileSetName}/{z}/{x}/{y}.${fileExtension}`],
-		version: manifest.version,
+		version: manifest.version ?? "1.0.0",
 		bounds: manifest.bounds,
 		center: manifest.center,
 		minzoom: manifest.min_zoom,
 		maxzoom: manifest.max_zoom,
-		vector_layers: manifest.vector_layers,
+		vector_layers: manifest.vector_layers ?? [],
 	}
 }

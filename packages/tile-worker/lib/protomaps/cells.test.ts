@@ -20,7 +20,7 @@ const SAMPLE_MANIFEST: CellTilesetManifest = {
 	overview: "z0-z6.pmtiles",
 	bounds: [-180, -85.05112878, 180, 85.05112878],
 	center: [0, 20, 6],
-	vector_layers: [{ id: "roads", fields: {} }],
+	vector_layers: [{ id: "roads", source: "planet.v5", fields: {} }],
 	cells: {
 		"6/31/21": "cells/0009b2-a1b2c3d4.pmtiles",
 		"6/56/25": "cells/000d10-deadbeef.pmtiles",
