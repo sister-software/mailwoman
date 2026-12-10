@@ -24,7 +24,7 @@ it("prints help and version without hanging on stdio", () => {
 	expect(version).toMatch(/^\d+\.\d+\.\d+/)
 }, 30_000)
 
-it("advertises five default tools, reads layer manifests without coverage, and guards missing databases", async () => {
+it("advertises six default tools, reads layer manifests without coverage, and guards missing databases", async () => {
 	await using directory = await temporaryDirectory("mcp-default-surface-")
 	const manifestOnlyPath = directory.path("candidate-like.db")
 
@@ -81,6 +81,7 @@ it("advertises five default tools, reads layer manifests without coverage, and g
 		"mailwoman_poi_search",
 		"mailwoman_overpass_export",
 		"mailwoman_layer_manifest",
+		"mailwoman_places_in_bbox",
 	])
 
 	for (const tool of tools) {
