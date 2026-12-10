@@ -15,6 +15,7 @@ import { makeDirectories, removePathIfPresent } from "@mailwoman/core/fs/writers
 import { sourcePresentCoverageCells } from "@mailwoman/core/layers"
 import { type LayerManifest, writeLayerCoverage, writeLayerManifest } from "@mailwoman/core/layers/manifest"
 import { createLayerCoverageTable, createLayerManifestTable } from "@mailwoman/core/layers/schema"
+import { AddressLifecycleStatus } from "@mailwoman/core/resolver"
 import { parseJSONStrict, stringifyJSON } from "@mailwoman/core/values/json"
 import { shortCellToInt } from "@mailwoman/spatial"
 import { DatabaseClient } from "@mailwoman/sqlite/client"
@@ -100,6 +101,12 @@ interface StagingDatabase extends AddressDetailDatabase {
 	source_ids: {
 		name: string
 		source_id: number
+	}
+	stage_alias: {
+		address_id: number
+		alias_raw: string
+		status: AddressLifecycleStatus | null
+		superseded_by: string | null
 	}
 }
 
@@ -245,6 +252,14 @@ async function createStagingTables(db: Kysely<StagingDatabase>): Promise<void> {
 		.addColumn("source_id", "integer", (c) => c.notNull())
 		.execute()
 
+	await db.schema
+		.createTable("stage_alias")
+		.addColumn("address_id", "integer", (c) => c.notNull())
+		.addColumn("alias_raw", "text", (c) => c.notNull())
+		.addColumn("status", "text")
+		.addColumn("superseded_by", "text")
+		.execute()
+
 	await createAddressDetailTable(db)
 }
 
@@ -336,7 +351,8 @@ async function stageRecords(options: BuildAddressLayerOptions, stagingPath: stri
 	await createStagingTables(db)
 
 	const stage = db.prepare("INSERT INTO stage VALUES (?, ?, ?, ?, ?, ?, ?, ?)")
-	const detail = db.prepare("INSERT INTO address VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)")
+	const stageAlias = db.prepare("INSERT INTO stage_alias VALUES (?, ?, ?, ?)")
+	const detail = db.prepare("INSERT INTO address VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)")
 	const sourceIDs = new Map<string, number>()
 
 	const keys: Record<StagedLevel, number> = {
@@ -440,8 +456,28 @@ async function stageRecords(options: BuildAddressLayerOptions, stagingPath: stri
 			record.lat,
 			record.lon,
 			record.placement,
-			record.authority
+			record.authority,
+			record.status ?? null,
+			record.supersededBy ?? null
 		)
+
+		if (record.streetAliases?.length) {
+			for (const alias of record.streetAliases) {
+				const aliasName = alias.name.trim()
+
+				if (!aliasName) continue
+
+				const aliasStatus = alias.status ?? null
+
+				const supersededBy =
+					alias.supersededBy?.trim() ||
+					(aliasStatus === AddressLifecycleStatus.Retired || aliasStatus === AddressLifecycleStatus.Historical
+						? record.streetRaw
+						: null)
+
+				stageAlias.run(addressID, aliasName, aliasStatus, supersededBy)
+			}
+		}
 
 		if (records % 200_000 === 0) {
 			db.exec("COMMIT; BEGIN")
@@ -501,6 +537,7 @@ async function stageRecords(options: BuildAddressLayerOptions, stagingPath: stri
 		}
 
 		db.exec(`DELETE FROM stage WHERE address_id IN (SELECT address_id FROM ${table})`)
+		db.exec(`DELETE FROM stage_alias WHERE address_id IN (SELECT address_id FROM ${table})`)
 		db.exec(`DELETE FROM address WHERE address_id IN (SELECT address_id FROM ${table})`)
 		db.exec(`DROP TABLE ${table}`)
 		records -= dropped
@@ -748,12 +785,28 @@ async function writeLookup(
 				["street_alias_locality", "key_locality"],
 			] as const) {
 				db.exec(
-					`INSERT OR IGNORE INTO ${table} (scope, street_canon, street)
-					 SELECT scope, street_canon, street FROM (
-					   SELECT scope, canonical_street_key(street_raw, country) AS street_canon, street
+					`INSERT OR IGNORE INTO ${table} (scope, street_canon, street, status, superseded_by)
+					 SELECT scope, street_canon, street, status, superseded_by FROM (
+					   SELECT scope, canonical_street_key(street_raw, country) AS street_canon, street, status, superseded_by
 					   FROM (
-					     SELECT DISTINCT s.scope, s.street, a.street_raw, a.country
+					     SELECT DISTINCT s.scope, s.street, a.street_raw, a.country, a.status, a.superseded_by
 					     FROM staged.stage s JOIN staged.address a USING (address_id)
+					     WHERE s.level = '${level}'
+					   )
+					 )
+					 WHERE street_canon != ''
+					 ORDER BY scope, street_canon, street`
+				)
+
+				db.exec(
+					`INSERT OR IGNORE INTO ${table} (scope, street_canon, street, status, superseded_by)
+					 SELECT scope, street_canon, street, status, superseded_by FROM (
+					   SELECT scope, canonical_street_key(alias_raw, country) AS street_canon, street, status, superseded_by
+					   FROM (
+					     SELECT DISTINCT s.scope, s.street, sa.alias_raw, a.country, sa.status, sa.superseded_by
+					     FROM staged.stage s
+					     JOIN staged.address a USING (address_id)
+					     JOIN staged.stage_alias sa USING (address_id)
 					     WHERE s.level = '${level}'
 					   )
 					 )

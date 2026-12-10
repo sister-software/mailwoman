@@ -780,4 +780,164 @@ describe("AddressKeyLookup", () => {
 			matchedNumber: "nhà 28",
 		})
 	})
+
+	it("resolves historical and retired street aliases with matchedStatus and currentStreet while preferring active streets", async () => {
+		const frLocale = streetLocaleForCountry("FR")
+
+		const frRecord = (
+			number: string,
+			streetRaw: string,
+			postcode: string,
+			locality: string,
+			lat: number,
+			aliases?: AddressRecord["streetAliases"]
+		): AddressRecord => {
+			const streetKey = normalizeStreetForKeyLocale(streetRaw, frLocale)
+
+			return {
+				source: "ban:fr",
+				sourceRecordID: `ban-${streetRaw}-${number}`,
+				country: "FR",
+				subdivision: "FR-IDF",
+				number,
+				unit: null,
+				streetRaw,
+				streetKey,
+				routeKey: canonicalizeRouteKey(streetKey),
+				postcode,
+				names: [
+					{
+						level: "locality",
+						form: AddressNameForm.Bare,
+						value: locality,
+						key: normalizeLocalityForKey(locality),
+					},
+				],
+				adminCode: "75101",
+				lat,
+				lon: 2.34,
+				placement: "entrée",
+				authority: null,
+				status: "current",
+				...(aliases ? { streetAliases: aliases } : {}),
+			}
+		}
+
+		await using dir = await temporaryDirectory("address-lookup-fr-historical-")
+
+		await buildAddressLayer({
+			records: stream([
+				frRecord("10", "Avenue de la Liberté", "75001", "Paris", 48.861, [
+					{ name: "Rue de l'Ancien Moulin", status: "historical", supersededBy: "Avenue de la Liberté" },
+					{ name: "Boulevard Retiré", status: "retired", supersededBy: "Avenue de la Liberté" },
+				]),
+			]),
+			sources: new Map([["ban:fr", { license: "etalab-2.0", authority: "IGN" }]]),
+			manifest: {
+				name: "addresses-fr",
+				version: "test",
+				tier: LayerTier.Shipped,
+				license: "etalab-2.0",
+				attribution: null,
+				source: "fixture",
+				sourceVintage: "test",
+				buildCmd: "vitest",
+				buildSHA: "0000000",
+				freshnessPolicy: LayerFreshnessPolicy.Sealed,
+				createdAt: "2026-12-10T00:00:00Z",
+			},
+			lookupPath: dir.path("lookup.db"),
+			detailPath: dir.path("detail.db"),
+		})
+
+		using db = new DatabaseClient<unknown>(dir.path("lookup.db"), { readOnly: true })
+		const lookup = new AddressKeyLookup(localAddressStatementRunner(db), { country: "FR" })
+
+		// Postcode-scoped historical alias match.
+		expect(
+			await lookup.find({ street: "Rue de l'Ancien Moulin", number: "10", postcode: "75001", localities: ["Paris"] })
+		).toMatchObject({
+			level: "postcode",
+			hits: [{ lat: 48.861 }],
+			matchedStreet: "avenue de la liberte",
+			streetMatch: "canonical-alias",
+			matchedStatus: "historical",
+			currentStreet: "Avenue de la Liberté",
+		})
+
+		// Locality-scoped retired alias match (no postcode).
+		expect(await lookup.find({ street: "Boulevard Retiré", number: "10", localities: ["Paris"] })).toMatchObject({
+			level: "locality",
+			hits: [{ lat: 48.861 }],
+			matchedStreet: "avenue de la liberte",
+			streetMatch: "canonical-alias",
+			matchedStatus: "retired",
+			currentStreet: "Avenue de la Liberté",
+		})
+
+		// Street-only lookup through historical alias returns matchedStatus and currentStreet.
+		expect(await lookup.findStreet({ street: "Rue de l'Ancien Moulin", postcode: "75001" })).toMatchObject({
+			level: "postcode",
+			matchedStreet: "avenue de la liberte",
+			matchedStatus: "historical",
+			currentStreet: "Avenue de la Liberté",
+		})
+
+		// Active street lookup omits matchedStatus and currentStreet.
+		const active = await lookup.find({ street: "Avenue de la Liberté", number: "10", postcode: "75001" })
+
+		expect(active).toMatchObject({ level: "postcode", matchedStreet: "avenue de la liberte", streetMatch: "written" })
+		expect(active?.matchedStatus).toBeUndefined()
+		expect(active?.currentStreet).toBeUndefined()
+	})
+
+	it("reads legacy sealed lookup.db whose street_alias_* tables lack status and superseded_by columns", async () => {
+		await using dir = await temporaryDirectory("address-lookup-legacy-alias-")
+		const lookupPath = dir.path("lookup.db")
+
+		{
+			using db = new DatabaseClient<AddressLookupDatabase>(lookupPath)
+
+			for (const table of ADDRESS_SCOPED_KEY_TABLES) {
+				await createAddressScopedKeyTable(db, table)
+			}
+
+			await createAddressPlaceKeyTable(db)
+			await createAddressRegionKeyTable(db)
+
+			// Legacy 3-column street_alias_* schema without `status` or `superseded_by`.
+			db.exec(
+				"CREATE TABLE street_alias_postcode (scope TEXT NOT NULL, street_canon TEXT NOT NULL, street TEXT NOT NULL, PRIMARY KEY (scope, street_canon, street)) WITHOUT ROWID"
+			)
+
+			db.exec(
+				"CREATE TABLE street_alias_locality (scope TEXT NOT NULL, street_canon TEXT NOT NULL, street TEXT NOT NULL, PRIMARY KEY (scope, street_canon, street)) WITHOUT ROWID"
+			)
+
+			db.prepare(
+				"INSERT INTO key_postcode (scope, street, number, address_id, lat, lon, source_id) VALUES (?, ?, ?, ?, ?, ?, ?)"
+			).run("08001", "calle barcelona", "130", 1, 41.38, 2.17, 1)
+
+			db.prepare("INSERT INTO street_alias_postcode (scope, street_canon, street) VALUES (?, ?, ?)").run(
+				"08001",
+				"way barcelona",
+				"calle barcelona"
+			)
+		}
+
+		using ro = new DatabaseClient<unknown>(lookupPath, { readOnly: true })
+		const lookup = new AddressKeyLookup(localAddressStatementRunner(ro), { country: "ES" })
+
+		const hit = await lookup.find({ street: "Carrer de Barcelona", number: "130", postcode: "08001" })
+
+		expect(hit).toMatchObject({
+			level: "postcode",
+			hits: [{ lat: 41.38, lon: 2.17 }],
+			matchedStreet: "calle barcelona",
+			streetMatch: "canonical-alias",
+		})
+
+		expect(hit?.matchedStatus).toBeUndefined()
+		expect(hit?.currentStreet).toBeUndefined()
+	})
 })

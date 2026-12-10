@@ -95,8 +95,10 @@ export type {
 } from "#resolver/types"
 
 export {
+	ADDRESS_LIFECYCLE_STATUSES,
 	ADDRESS_PLACEMENTS,
 	ADDRESS_POSITION_PREFERENCES,
+	AddressLifecycleStatus,
 	AddressPlacement,
 	NUMBER_MATCH_KINDS,
 	STREET_MATCH_KINDS,

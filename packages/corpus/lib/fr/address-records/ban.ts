@@ -5,9 +5,10 @@
  *   Emits BAN, the French national address register, as address records for the address layer's key tables.
  */
 
-import { type BANAddrRecord, extractBANAddrPoints } from "@mailwoman/ban/sdk/extract"
+import { type BANAddrRecord, cleanStreetAlias, extractBANAddrPoints } from "@mailwoman/ban/sdk/extract"
 import { streetLocaleForBANCountry } from "@mailwoman/ban/street-locale"
 import { departementInfo } from "@mailwoman/codex/fr/departement"
+import { AddressLifecycleStatus } from "@mailwoman/core/resolver"
 import {
 	AddressNameForm,
 	collectAddressNames,
@@ -96,6 +97,7 @@ export function banAddressRecord(record: BANAddrRecord): AddressRecord | null {
 
 	const number = normalizeHouseNumberForKey(record.rep ? `${numero} ${record.rep}` : numero, STREET_LOCALE)
 	const country = countryOfInseeCode(record.codeInsee ?? "")
+	const streetAlias = cleanStreetAlias(record.alias, record.street)
 
 	return {
 		source: BAN_ADDRESS_SOURCE,
@@ -114,6 +116,18 @@ export function banAddressRecord(record: BANAddrRecord): AddressRecord | null {
 		lon: record.lon,
 		placement: record.positionType,
 		authority: null,
+		status: AddressLifecycleStatus.Current,
+		...(streetAlias
+			? {
+					streetAliases: [
+						{
+							name: streetAlias,
+							status: AddressLifecycleStatus.Historical,
+							supersededBy: record.street,
+						},
+					],
+				}
+			: {}),
 	}
 }
 

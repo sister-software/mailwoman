@@ -15,7 +15,7 @@ import { writeLocalTextFile } from "@mailwoman/core/fs/writers"
 import type { PathBuilder } from "path-ts"
 import { afterAll, expect, test } from "vitest"
 
-import { cleanLieuDit, extractBANAddrPoints } from "#sdk/extract"
+import { cleanLieuDit, cleanStreetAlias, extractBANAddrPoints } from "#sdk/extract"
 import { banExtractCountryFor, streetLocaleForBANCountry } from "#street-locale"
 
 const fixtures = new AsyncDisposableStack()
@@ -133,4 +133,42 @@ test("extract: surfaces a clean lieuDit and filters junk end-to-end", async () =
 
 	expect(recs).toHaveLength(5)
 	expect(recs.map((r) => r.lieuDit)).toEqual(["Le Bourg", null, null, null, null])
+})
+
+test("cleanStreetAlias: trims distinct aliases and drops blank or identical street names", () => {
+	expect(cleanStreetAlias(" Ancienne Rue Nationale ", "Avenue de la Liberté")).toBe("Ancienne Rue Nationale")
+	expect(cleanStreetAlias(null, "Avenue de la Liberté")).toBeNull()
+	expect(cleanStreetAlias("   ", "Avenue de la Liberté")).toBeNull()
+	expect(cleanStreetAlias("avenue de la liberte", "Avenue de la Liberté")).toBeNull()
+})
+
+test("extract: reads optional alias column and tolerates headers that omit alias", async () => {
+	const withAlias = await fixtureCSV([
+		"75101_a_1;;10;;Avenue de la Liberté;75001;75101;Paris 1er Arrondissement;;;0;0;2.34;48.86;entrée;Ancienne Rue Nationale;;PARIS;AVENUE DE LA LIBERTE;commune;commune;1;",
+		"75101_a_2;;12;;Avenue de la Liberté;75001;75101;Paris 1er Arrondissement;;;0;0;2.341;48.861;entrée;avenue de la liberte;;PARIS;AVENUE DE LA LIBERTE;commune;commune;1;",
+	])
+
+	const aliased = await Array.fromAsync(extractBANAddrPoints(withAlias))
+
+	expect(aliased.map((r) => r.alias)).toEqual(["Ancienne Rue Nationale", null])
+
+	const dir = fixtures.use(await temporaryDirectory("ban-no-alias-")).path
+	const noAliasPath = dir("adresses-legacy.csv")
+
+	const headerWithoutAlias = HEADER.split(";")
+		.filter((col) => col !== "alias")
+		.join(";")
+
+	await writeLocalTextFile(
+		[
+			headerWithoutAlias,
+			"48004_x_1;;6;;Route de Pomaret;48800;48004;Altier;;;766812;6375458;3.840026;44.474983;entrée;;;;;;1;",
+		],
+		noAliasPath
+	)
+
+	const legacyRecs = await Array.fromAsync(extractBANAddrPoints(noAliasPath))
+
+	expect(legacyRecs).toHaveLength(1)
+	expect(legacyRecs[0]!.alias).toBeNull()
 })

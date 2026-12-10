@@ -722,4 +722,84 @@ describe("openAddressLayerLookup", () => {
 
 		expect(centroid?.sourceSnapshotDate).toBe("2026-11-15")
 	})
+
+	it("surfaces matchedStatus and currentStreet on AddressPointHit when resolving a historical BAN street alias", async () => {
+		await using dir = await temporaryDirectory("address-point-ban-historical-")
+		const frLocale = streetLocaleForCountry("FR")
+		const streetKey = normalizeStreetForKeyLocale("Avenue de la Liberté", frLocale)
+
+		await buildAddressLayer({
+			records: stream([
+				{
+					source: "ban:fr",
+					sourceRecordID: "75101_a_1",
+					country: "FR",
+					subdivision: "FR-IDF",
+					number: "10",
+					unit: null,
+					streetRaw: "Avenue de la Liberté",
+					streetKey,
+					routeKey: canonicalizeRouteKey(streetKey),
+					postcode: "75001",
+					names: [
+						{
+							level: "locality",
+							form: AddressNameForm.Bare,
+							value: "Paris",
+							key: normalizeLocalityForKey("Paris"),
+						},
+					],
+					adminCode: "75101",
+					lat: 48.861,
+					lon: 2.34,
+					placement: "entrée",
+					authority: null,
+					status: "current",
+					streetAliases: [
+						{
+							name: "Ancienne Rue Nationale",
+							status: "historical",
+							supersededBy: "Avenue de la Liberté",
+						},
+					],
+				},
+			]),
+			sources: new Map([["ban:fr", { license: "etalab-2.0", authority: "IGN" }]]),
+			manifest: {
+				name: "addresses-fr",
+				version: "2026-12-10",
+				tier: LayerTier.Shipped,
+				license: "etalab-2.0",
+				attribution: null,
+				source: "fixture",
+				sourceVintage: "test",
+				buildCmd: "vitest",
+				buildSHA: "0000000",
+				freshnessPolicy: LayerFreshnessPolicy.Sealed,
+				createdAt: "2026-12-10T00:00:00Z",
+			},
+			lookupPath: dir.path("lookup.db"),
+			detailPath: dir.path("detail.db"),
+		})
+
+		using lookup = openAddressLayerLookup(dir.path("lookup.db"), "FR")
+
+		const hit = await lookup.find({
+			street: "Ancienne Rue Nationale",
+			number: "10",
+			postcode: "75001",
+			locality: "Paris",
+			bbox: null,
+		})
+
+		expect(hit).toMatchObject({
+			lat: 48.861,
+			lon: 2.34,
+			source: "ban:fr",
+			matchedStreet: "avenue de la liberte",
+			streetMatch: "canonical-alias",
+			matchedStatus: "historical",
+			currentStreet: "Avenue de la Liberté",
+		})
+	})
 })

@@ -21,6 +21,7 @@ import { DroppedSpanSchema } from "#decoder/serialize/json"
 import { ComponentTagSchema } from "#decoder/types"
 import { QueryIntentMarkerSchema } from "#pipeline/types"
 import {
+	ADDRESS_LIFECYCLE_STATUSES,
 	ADDRESS_PLACEMENTS,
 	ADDRESS_POSITION_PREFERENCES,
 	NUMBER_MATCH_KINDS,
@@ -418,8 +419,17 @@ export const AddressPositionSchema = z
 export type AddressPosition = z.infer<typeof AddressPositionSchema>
 
 /**
- * Locality key, postcode, placement, and optional external record identifiers
- * from the matched address-point row.
+ * ISO 19160-1 lifecycle status for a matched street alias.
+ *
+ * @public
+ */
+export const AddressLifecycleStatusSchema = z
+	.enum(ADDRESS_LIFECYCLE_STATUSES)
+	.meta({ id: "AddressLifecycleStatus", description: "ISO 19160-1 lifecycle status for a matched street alias." })
+
+/**
+ * Locality key, postcode, placement, optional external record identifiers,
+ * and optional historical alias provenance from the matched address-point row.
  */
 export const RooftopSchema = z.object({
 	localityNorm: z.string().nullable(),
@@ -439,6 +449,15 @@ export const RooftopSchema = z.object({
 	 * present when the answering address-point layer stores them.
 	 */
 	externalIDs: z.record(z.string(), z.string()).optional(),
+	/**
+	 * Lifecycle status of the matched street alias when the lookup resolved through
+	 * a `retired` or `historical` alias.
+	 */
+	matched_status: AddressLifecycleStatusSchema.optional(),
+	/**
+	 * Canonical active street name that superseded the matched `retired` or `historical` alias.
+	 */
+	current_street: z.string().optional(),
 })
 
 export type Rooftop = z.infer<typeof RooftopSchema>

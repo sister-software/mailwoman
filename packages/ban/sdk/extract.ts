@@ -93,6 +93,11 @@ export interface BANAddrRecord {
 	 * `type_position` — how BAN placed the point, such as `entrée`, `bâtiment` or `parcelle`.
 	 */
 	positionType: string | null
+	/**
+	 * `alias` — alternate or former street name recorded by BAN, cleaned via {@link cleanStreetAlias}.
+	 * Null when absent, blank, or identical to `nom_voie`.
+	 */
+	alias: string | null
 }
 
 /**
@@ -169,6 +174,24 @@ export function cleanLieuDit(raw: string | null, commune: string | null): string
 }
 
 /**
+ * Clean a raw BAN `alias` street-name value.
+ *
+ * Returns `null` when the column is absent, blank, or identical to `street` under
+ * base-character comparison (case and diacritic insensitive).
+ */
+export function cleanStreetAlias(raw: string | null | undefined, street: string | null | undefined): string | null {
+	const trimmed = raw?.trim()
+
+	if (!trimmed) return null
+
+	const activeStreet = street?.trim()
+
+	if (activeStreet && trimmed.localeCompare(activeStreet, undefined, { sensitivity: "base" }) === 0) return null
+
+	return trimmed
+}
+
+/**
  * Throw if the dump's header is missing a required column.
  * A rename upstream mustn't silently skip every row.
  */
@@ -234,6 +257,7 @@ export async function* extractBANAddrPoints(csvPath: PathBuilderLike): AsyncGene
 		const postcode = row.code_postal
 		const city = row.nom_commune
 		const lieuDit = cleanLieuDit(row.nom_ld ?? null, city || null)
+		const alias = cleanStreetAlias(row.alias ?? null, street)
 
 		const certification = row.certification_commune
 
@@ -252,6 +276,7 @@ export async function* extractBANAddrPoints(csvPath: PathBuilderLike): AsyncGene
 			postalCity: row.libelle_acheminement || null,
 			formerCommune: row.nom_ancienne_commune || null,
 			positionType: row.type_position || null,
+			alias,
 		}
 	}
 }

@@ -392,4 +392,93 @@ describe("buildAddressLayer", () => {
 			{ scope: "85867277", street, points: 1, lat: 52.52, lon: 13.388 },
 		])
 	})
+
+	it("writes lifecycle status and superseded_by onto detail.db and street_alias tables", async () => {
+		await using dir = await temporaryDirectory("address-layer-lifecycle-")
+		const streetKey = normalizeStreetForKey("Avenue de la Liberté")
+		const routeKey = canonicalizeRouteKey(streetKey)
+
+		await buildAddressLayer({
+			records: stream([
+				record({
+					source: "ban:fr",
+					sourceRecordID: "75101_a_1",
+					country: "FR",
+					subdivision: "FR-IDF",
+					number: "10",
+					streetRaw: "Avenue de la Liberté",
+					streetKey,
+					routeKey,
+					postcode: "75001",
+					names: [
+						{
+							level: "locality",
+							form: AddressNameForm.Bare,
+							value: "Paris",
+							key: normalizeLocalityForKey("Paris"),
+						},
+					],
+					lat: 48.86,
+					lon: 2.34,
+					status: "current",
+					streetAliases: [
+						{
+							name: "Ancienne Rue Nationale",
+							status: "historical",
+							supersededBy: "Avenue de la Liberté",
+						},
+					],
+				}),
+			]),
+			sources: new Map([["ban:fr", { license: "etalab-2.0", authority: "IGN" }]]),
+			manifest: MANIFEST,
+			lookupPath: dir.path("lookup.db"),
+			detailPath: dir.path("detail.db"),
+		})
+
+		using detail = new DatabaseClient<AddressDetailDatabase>(dir.path("detail.db"), { readOnly: true })
+		const detailRow = await detail.selectFrom("address").select(["status", "superseded_by"]).executeTakeFirstOrThrow()
+
+		expect(detailRow).toEqual({ status: "current", superseded_by: null })
+
+		using lookup = new DatabaseClient<AddressLookupDatabase>(dir.path("lookup.db"), { readOnly: true })
+
+		const postcodeAliases = await lookup
+			.selectFrom("street_alias_postcode")
+			.select(["scope", "street_canon", "street", "status", "superseded_by"])
+			.orderBy("street_canon")
+			.execute()
+
+		expect(postcodeAliases).toEqual([
+			{
+				scope: "75001",
+				street_canon: "ancienne rue nationale",
+				street: "avenue de la liberte",
+				status: "historical",
+				superseded_by: "Avenue de la Liberté",
+			},
+			{
+				scope: "75001",
+				street_canon: "avenue liberte",
+				street: "avenue de la liberte",
+				status: "current",
+				superseded_by: null,
+			},
+		])
+
+		const localityAliases = await lookup
+			.selectFrom("street_alias_locality")
+			.select(["scope", "street_canon", "status", "superseded_by"])
+			.where("status", "=", "historical")
+			.execute()
+
+		expect(localityAliases).toEqual([
+			{
+				scope: "paris",
+				street_canon: "ancienne rue nationale",
+				status: "historical",
+				superseded_by: "Avenue de la Liberté",
+			},
+		])
+	})
 })

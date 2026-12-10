@@ -2,16 +2,20 @@
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
 /**
- *   `@mailwoman/address-id` builds a stable key from a normalized, geocoded
- *   address: `<state>.<H3-cell>.<hash>`.
+ *   `@mailwoman/address-id` builds a stable, content-addressed primary key
+ *   from a normalized, geocoded address.
+ *
+ *   International keys use `<cc>[-<region>].<H3-cell>.<hash>`.
+ *   Legacy US keys omit `country` and use `<state>.<H3-cell>.<hash>`.
  *
  *   Parts (see {@link createPostalAddressID}):
  *
- *   - **state** — 2-letter region prefix (`tx`, `ca`, ...), from input state or ZIP; `xx` if unknown.
+ *   - **scope prefix** — ISO 3166-1 alpha-2 country code with optional
+ *     alphanumeric subdivision (`fr`, `us-tx`, `jp-13`, `in-dl`, `br-sp`),
+ *     or a legacy 2-letter US state prefix (`tx`, `ca`, `xx`).
  *   - **H3 cell** — coarse location from coordinates (`latLngToCell` at {@link ADDRESS_H3_RESOLUTION}).
  *   - **hash** — hash of the normalized address text.
  *     This part identifies the address.
- *
  */
 
 import { us } from "@mailwoman/codex"
@@ -27,15 +31,19 @@ import { latLngToCell } from "@sister.software/h3"
 export const ADDRESS_H3_RESOLUTION = 9
 
 /**
- * A stable address primary key, `<state>.<H3-cell>.<hash>`.
+ * A stable address primary key: `<cc>[-<region>].<H3-cell>.<hash>` or legacy `<state>.<H3-cell>.<hash>`.
  * Branded so it isn't confused with a plain string.
  */
 export type PostalAddressID = string & { readonly __postalAddressID: unique symbol }
 
 /**
- * `<2-letter-state>.<hex-cell>.<hex-hash>` — lowercase, dot-delimited.
+ * Lowercase dot-delimited pattern for international `<cc>[-<region>].<hex-cell>.<hex-hash>`
+ * and legacy `<2-letter-state>.<hex-cell>.<hex-hash>` keys.
  */
-const POSTAL_ADDRESS_ID_PATTERN = /^([a-z]{2})\.([0-9a-f]{1,15})\.([0-9a-f]{8,})$/
+const POSTAL_ADDRESS_ID_PATTERN = /^([a-z]{2})(?:-([a-z0-9]{1,4}))?\.([0-9a-f]{1,15})\.([0-9a-f]{8,})$/
+
+const COUNTRY_CODE_PATTERN = /^[a-z]{2}$/
+const REGION_CODE_PATTERN = /^[a-z0-9]{1,4}$/
 
 /**
  * Number of hex chars from the address hash to keep in the key (64 bits).
@@ -43,7 +51,7 @@ const POSTAL_ADDRESS_ID_PATTERN = /^([a-z]{2})\.([0-9a-f]{1,15})\.([0-9a-f]{8,})
 const HASH_LENGTH = 16
 
 /**
- * Inputs for {@link createPostalAddressID}.
+ * Inputs for {@link createPostalAddressID} and {@link createPostalAddressConcordance}.
  */
 export interface CreatePostalAddressIDInput {
 	/**
@@ -55,10 +63,22 @@ export interface CreatePostalAddressIDInput {
 	 */
 	address: string
 	/**
-	 * 2-letter state/region prefix.
+	 * ISO 3166-1 alpha-2 country code (`"FR"`, `"US"`, `"JP"`, `"IN"`, `"BR"`).
 	 *
-	 * Derive it from ZIP when omitted.
-	 * Use `xx` when no state can be derived.
+	 * When supplied, formats the key as `<cc>.<H3-cell>.<hash>` or `<cc>-<region>.<H3-cell>.<hash>`.
+	 * When omitted, preserves the legacy `<state>.<H3-cell>.<hash>` format.
+	 */
+	country?: string | null
+	/**
+	 * Optional subdivision or state code (`"TX"`, `"75"`, `"13"`, `"DL"`, `"SP"`, or `"US-TX"`),
+	 * normalized to lowercase alphanumeric (`1`–`4` characters) when `country` is supplied.
+	 */
+	region?: string | null
+	/**
+	 * Legacy 2-letter US state prefix (`"TX"`, `"CA"`, …).
+	 *
+	 * Derived from a US ZIP Code when omitted without `country`, falling back to `xx`.
+	 * When `country` is supplied and `region` is omitted, acts as a fallback subdivision code.
 	 */
 	state?: string | null
 	/**
@@ -67,15 +87,56 @@ export interface CreatePostalAddressIDInput {
 	 * @defaultValue {@linkcode ADDRESS_H3_RESOLUTION}
 	 */
 	resolution?: number | null
+	/**
+	 * Optional authoritative external persistent identifier for concordance,
+	 * such as a UK UPRN, French BAN `id`, Australian G-NAF PID, or NAD UUID.
+	 *
+	 * Stored by {@link createPostalAddressConcordance} without altering the
+	 * content-addressed {@link PostalAddressID}.
+	 */
+	externalID?: string | null
+	/**
+	 * Optional wire source identifier for {@link externalID} (such as `"ban:fr"`, `"os:gb"`, `"usgov-nad"`).
+	 */
+	externalSource?: string | null
 }
 
 /**
  * The parsed parts of a {@link PostalAddressID}.
+ *
+ * For hyphenated international keys (`us-tx.<cell>.<hash>`), `country` is `"us"`,
+ * `region` is `"tx"`, and `state` mirrors `"tx"` for backward compatibility.
+ * For bare two-letter prefixes (`fr.<cell>.<hash>` or legacy `tx.<cell>.<hash>`), `country`
+ * holds the prefix (or `null` for `xx`), `region` is `null`, and `state` holds the prefix.
  */
 export interface ParsedPostalAddressID {
+	country: string | null
+	region: string | null
 	state: string
 	cell: string
 	hash: string
+}
+
+/**
+ * A content-addressed {@link PostalAddressID} paired with its parsed scope fields
+ * and an optional authoritative external persistent identifier.
+ *
+ * @public
+ */
+export interface PostalAddressConcordance {
+	id: PostalAddressID
+	country: string | null
+	region: string | null
+	cell: string
+	hash: string
+	/**
+	 * Authoritative external persistent identifier when supplied, or `null` when absent.
+	 */
+	externalID: string | null
+	/**
+	 * Wire source identifier for {@link externalID} when supplied, or `null` when absent.
+	 */
+	externalSource: string | null
 }
 
 /**
@@ -107,10 +168,37 @@ function deriveState(address: string): string | null {
 	return null
 }
 
+function resolveScopePrefix(input: CreatePostalAddressIDInput): string {
+	const rawCountry = input.country?.trim()
+
+	if (rawCountry) {
+		const country = rawCountry.toLowerCase()
+
+		if (!COUNTRY_CODE_PATTERN.test(country)) {
+			throw new Error(`Invalid ISO 3166-1 alpha-2 country code: "${input.country}"`)
+		}
+
+		const rawRegion = (input.region ?? input.state)?.trim()
+
+		if (!rawRegion) return country
+
+		const lowered = rawRegion.toLowerCase()
+		const region = lowered.startsWith(`${country}-`) ? lowered.slice(country.length + 1) : lowered
+
+		if (!REGION_CODE_PATTERN.test(region)) {
+			throw new Error(`Invalid region code "${rawRegion}" for country "${country.toUpperCase()}"`)
+		}
+
+		return `${country}-${region}`
+	}
+
+	return (input.state ?? input.region ?? deriveState(input.address) ?? "xx").toLowerCase()
+}
+
 /**
  * Build a stable {@link PostalAddressID} from a geocoded, canonicalizable address.
  *
- * Same cell + canonical address + state always gives the same key.
+ * Same cell, canonical address, and scope prefix always give the same key.
  */
 export function createPostalAddressID(input: CreatePostalAddressIDInput): PostalAddressID {
 	const cell = latLngToCell(
@@ -120,9 +208,32 @@ export function createPostalAddressID(input: CreatePostalAddressIDInput): Postal
 	)
 
 	const hash = sha256Hex(canonicalizeForHash(input.address)).slice(0, HASH_LENGTH)
-	const state = (input.state ?? deriveState(input.address) ?? "xx").toLowerCase()
+	const prefix = resolveScopePrefix(input)
 
-	return `${state}.${cell}.${hash}` as PostalAddressID
+	return `${prefix}.${cell}.${hash}` as PostalAddressID
+}
+
+/**
+ * Build a {@link PostalAddressConcordance} pairing the content-addressed {@link PostalAddressID}
+ * with its parsed scope fields and nullable external authoritative identifier.
+ *
+ * @public
+ */
+export function createPostalAddressConcordance(input: CreatePostalAddressIDInput): PostalAddressConcordance {
+	const id = createPostalAddressID(input)
+	const parsed = parsePostalAddressID(id)!
+	const externalID = input.externalID?.trim() || null
+	const externalSource = externalID ? input.externalSource?.trim() || null : null
+
+	return {
+		id,
+		country: parsed.country,
+		region: parsed.region,
+		cell: parsed.cell,
+		hash: parsed.hash,
+		externalID,
+		externalSource,
+	}
 }
 
 /**
@@ -133,7 +244,22 @@ export function parsePostalAddressID(id: string): ParsedPostalAddressID | null {
 
 	if (!match) return null
 
-	return { state: match[1]!, cell: match[2]!, hash: match[3]! }
+	const head = match[1]!
+	const region = match[2] ?? null
+	const cell = match[3]!
+	const hash = match[4]!
+
+	if (region !== null) {
+		return { country: head, region, state: region, cell, hash }
+	}
+
+	return {
+		country: head === "xx" ? null : head,
+		region: null,
+		state: head,
+		cell,
+		hash,
+	}
 }
 
 /**

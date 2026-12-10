@@ -6,6 +6,7 @@
  */
 
 import type { ADMIN_HIERARCHY_TAGS } from "@mailwoman/codex/component"
+import type { AddressLifecycleStatus } from "@mailwoman/core/resolver"
 
 import { type NameKey, normalizeLocalityForKey, type RouteKey, type StreetKey } from "#labels/street/normalize"
 
@@ -88,6 +89,24 @@ export function collectAddressNames(): {
 }
 
 /**
+ * One alternate or former street name associated with an address record.
+ */
+export interface AddressStreetAlias {
+	/**
+	 * The alternate or former street name as stated by the publisher.
+	 */
+	name: string
+	/**
+	 * ISO 19160-1 lifecycle status of this street alias, or `null` when unstated.
+	 */
+	status?: AddressLifecycleStatus | null
+	/**
+	 * Canonical active street name that superseded this alias, or `null` when active or unstated.
+	 */
+	supersededBy?: string | null
+}
+
+/**
  * One address point from one source, with every name tagged by its hierarchy level.
  *
  * Two sources' records for one address stay two records.
@@ -157,4 +176,18 @@ export interface AddressRecord {
 	 * or `null` when unstated.
 	 */
 	authority: string | null
+	/**
+	 * Optional ISO 19160-1 lifecycle status for the address record, or `null` when unstated.
+	 */
+	status?: AddressLifecycleStatus | null
+	/**
+	 * Optional canonical street or record identifier that superseded this record, or `null` when active.
+	 */
+	supersededBy?: string | null
+	/**
+	 * Optional alternate or former street names recorded for this address,
+	 * such as French BAN's `alias` column.
+	 * Written into `street_alias_*` during address-layer builds.
+	 */
+	streetAliases?: readonly AddressStreetAlias[]
 }

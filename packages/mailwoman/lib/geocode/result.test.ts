@@ -559,6 +559,39 @@ describe("matched_key provenance and unfollowed_components (#3511, #3509)", () =
 		expect(result.unfollowed_components).toBeNull()
 	})
 
+	it("projects matched_status and current_street onto rooftop when an address_point matches a historical street alias", async () => {
+		const tree = parisTree()
+
+		await applyAddressPoint(
+			tree.roots,
+			lookupAnswering({
+				lat: 48.838023,
+				lon: 2.347122,
+				source: "ban:fr",
+				release: "2026-12-10",
+				localityNorm: "paris",
+				postcode: "75005",
+				matchedNumber: "3 b",
+				numberMatch: "written",
+				matchedStreet: "avenue de la liberte",
+				streetMatch: "canonical-alias",
+				matchedStatus: "historical",
+				currentStreet: "Avenue de la Liberté",
+			})
+		)
+
+		const result = GeocodeResultSchema.parse(extractGeocodeResult(tree.raw, tree))
+
+		expect(result.resolution_tier).toBe("address_point")
+
+		expect(result.rooftop).toEqual({
+			localityNorm: "paris",
+			postcode: "75005",
+			matched_status: "historical",
+			current_street: "Avenue de la Liberté",
+		})
+	})
+
 	it("flags a fuzzy-edit1 address-point street match in unfollowed_components while keeping address_point tier", async () => {
 		const tree = parisTree()
 

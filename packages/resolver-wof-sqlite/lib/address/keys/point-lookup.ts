@@ -8,6 +8,7 @@
 
 import { memoizeResettable } from "@mailwoman/core/async/memoize"
 import type {
+	AddressLifecycleStatus,
 	AddressPointCandidate,
 	AddressPointHit,
 	AddressPointLookup,
@@ -64,6 +65,8 @@ export interface AddressKeyPointRankedAnswer extends RankedAddressResult {
 	numberMatch: NumberMatchKind
 	matchedStreet: string
 	streetMatch: StreetMatchKind
+	matchedStatus?: AddressLifecycleStatus
+	currentStreet?: string
 }
 
 /**
@@ -583,6 +586,8 @@ export class AddressKeyPointLookup implements AddressPointLookup {
 			numberMatch: answer.numberMatch,
 			matchedStreet: answer.matchedStreet,
 			streetMatch: answer.streetMatch,
+			...(answer.matchedStatus != null ? { matchedStatus: answer.matchedStatus } : {}),
+			...(answer.currentStreet != null ? { currentStreet: answer.currentStreet } : {}),
 		}
 	}
 
@@ -619,6 +624,8 @@ export class AddressKeyPointLookup implements AddressPointLookup {
 			numberMatch: ranked.numberMatch,
 			matchedStreet: ranked.matchedStreet,
 			streetMatch: ranked.streetMatch,
+			...(ranked.matchedStatus != null ? { matchedStatus: ranked.matchedStatus } : {}),
+			...(ranked.currentStreet != null ? { currentStreet: ranked.currentStreet } : {}),
 			candidates: projectedCandidates,
 			sourceDisagreementM,
 		}

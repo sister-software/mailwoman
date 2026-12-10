@@ -380,6 +380,8 @@ export function addressPointMetadataOf(
 		...(hit.sourceDisagreementM != null ? { source_disagreement_m: hit.sourceDisagreementM } : {}),
 		...(hit.sourceRecordID ? { source_record_id: hit.sourceRecordID } : {}),
 		...(hit.externalIDs && Object.keys(hit.externalIDs).length ? { external_ids: hit.externalIDs } : {}),
+		...(hit.matchedStatus != null ? { matched_status: hit.matchedStatus } : {}),
+		...(hit.currentStreet != null ? { current_street: hit.currentStreet } : {}),
 		...(positions ? { positions } : {}),
 	}
 }
