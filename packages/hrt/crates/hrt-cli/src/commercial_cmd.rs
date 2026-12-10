@@ -346,7 +346,9 @@ pub fn run(
 ) -> io::Result<CommercialReport> {
 	let config = CommercialConfig::default();
 	let scratch = tempfile::tempdir()?;
-	let sorter = Sorter::new(scratch.path(), 64 << 20);
+	// z9 Hilbert tile IDs span 87,381..=349,524; shifting by 12 gives ~65 monotonic spatial partitions so finished
+	// partitions free scratch disk early while hrt-sort bounds open merge descriptors.
+	let sorter = Sorter::with_key_partition_shift(scratch.path(), 128 << 20, 12);
 	let threads = rayon::current_num_threads();
 	let writers: Vec<Mutex<_>> = (0..=threads).map(|_| Mutex::new(sorter.writer())).collect();
 	let failure: Mutex<Option<io::Error>> = Mutex::new(None);
