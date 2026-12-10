@@ -102,6 +102,12 @@ export interface LayerManifest {
 	 * An empty array means the build recorded that it applied no transformations.
 	 */
 	transformations?: readonly string[] | null
+	/**
+	 * ISO 3166-1 alpha-2 country codes this layer explicitly covers.
+	 *
+	 * `null` or absent means the layer is global or didn't declare a country list.
+	 */
+	countries?: readonly string[] | null
 }
 
 export interface CoverageCell {
@@ -212,6 +218,36 @@ function parseTransformations(raw: string): string[] {
 	return parsed as string[]
 }
 
+const ISO2_COUNTRY_CODE = /^[A-Z]{2}$/
+
+function assertCountriesInvariant(countries: readonly string[] | null | undefined): void {
+	if (countries == null) return
+
+	if (!Array.isArray(countries)) {
+		throw new TypeError("layer manifest: countries must be an array of ISO 3166-1 alpha-2 codes")
+	}
+
+	for (const code of countries) {
+		if (typeof code !== "string" || !ISO2_COUNTRY_CODE.test(code)) {
+			throw new Error(
+				`layer manifest: each country must be an uppercase ISO 3166-1 alpha-2 code, got ${stringifyJSON(code)}`
+			)
+		}
+	}
+}
+
+function parseCountries(raw: string): string[] {
+	const parsed = parseJSONStrict<unknown>(raw)
+
+	if (!Array.isArray(parsed)) {
+		throw new TypeError("layer manifest: countries column must be a JSON array of ISO 3166-1 alpha-2 codes")
+	}
+
+	assertCountriesInvariant(parsed as string[])
+
+	return parsed as string[]
+}
+
 function assertManifestInvariants(
 	manifest: Pick<
 		LayerManifest,
@@ -223,9 +259,11 @@ function assertManifestInvariants(
 		| "sourceFilename"
 		| "sourceSnapshotDate"
 		| "transformations"
+		| "countries"
 	>
 ): void {
 	assertAdmissibleLicenseExpression(manifest.license, "layer manifest")
+	assertCountriesInvariant(manifest.countries)
 
 	if (!TIERS.has(manifest.tier)) {
 		throw new Error(`layer manifest: unknown tier ${stringifyJSON(manifest.tier)}`)
@@ -469,6 +507,7 @@ export async function writeLayerManifest(db: layerschemahandle, manifest: LayerM
 			...(manifest.sourceFilename ? { source_filename: manifest.sourceFilename } : {}),
 			...(manifest.sourceSnapshotDate ? { source_snapshot_date: manifest.sourceSnapshotDate } : {}),
 			...(manifest.transformations != null ? { transformations: stringifyJSON(manifest.transformations) } : {}),
+			...(manifest.countries != null ? { countries: stringifyJSON(manifest.countries) } : {}),
 		})
 		.execute()
 }
@@ -575,6 +614,7 @@ async function readManifestRow(db: layerschemahandle): Promise<LayerManifest> {
 		sourceFilename: row.source_filename ?? null,
 		sourceSnapshotDate: row.source_snapshot_date ?? null,
 		transformations: row.transformations != null ? parseTransformations(row.transformations) : null,
+		countries: row.countries != null ? parseCountries(row.countries) : null,
 	}
 
 	assertManifestInvariants(manifest)
