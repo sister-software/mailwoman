@@ -1,6 +1,6 @@
 {
 	"name": "@mailwoman/soil",
-	"version": "12.5.0",
+	"version": "12.6.0",
 	"description": "USDA NRCS SSURGO soil capability — acquisition, build, and the soil.db layer reader",
 	"keywords": [
 		"farmland",
