@@ -181,7 +181,10 @@ export async function resolveCountryPopulations(
 	db: DatabaseClient<PopulationDatabase>,
 	countryCodes: readonly string[]
 ): Promise<Map<string, PlacePopulationResult>> {
-	const normalized = [...new Set(countryCodes.map((code) => code.trim().toUpperCase()).filter(Boolean))]
+	const normalized = [
+		...new Set(countryCodes.map((code) => code.trim().toUpperCase()).filter((code) => code.length > 0)),
+	]
+
 	const results = new Map<string, PlacePopulationResult>()
 
 	if (!normalized.length) return results
