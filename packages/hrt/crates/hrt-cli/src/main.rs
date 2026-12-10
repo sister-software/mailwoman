@@ -64,6 +64,7 @@ mod extract_cmd;
 mod inspect;
 mod merge_probe;
 mod nature_profile;
+mod osm_style_store;
 mod overlay_profile;
 mod parity_profile;
 mod pgf_probe;
@@ -297,6 +298,9 @@ fn main() -> ExitCode {
 						"walls: {street} street, {rear} rear, {party} party, {open} open; {} attached, {} enclosed",
 						report.attached, report.enclosed
 					);
+					if let Some(rss_kib) = peak_rss_kib() {
+						eprintln!("peak rss: {rss_kib} KiB");
+					}
 					eprintln!("built {} in {:.2?}", args[2], started.elapsed());
 					ExitCode::SUCCESS
 				}
