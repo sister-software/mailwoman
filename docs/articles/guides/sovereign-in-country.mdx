@@ -1,0 +1,160 @@
+---
+title: Deploy a sovereign in-country stack
+description: Run @mailwoman/api and @mailwoman/ogc with zero network egress, offline Ed25519 license verification, local-only Korean Juso street builds, and ISO 19160-3 register audits.
+role: guide
+verified-with: mailwoman v12.6.0 source inspected 2026-12-10 (@mailwoman/api, @mailwoman/ogc, mailwoman register validate, and kr-juso-local)
+---
+
+import { NodeRequirement } from "#partials/runtime"
+
+# Deploy a sovereign in-country stack
+
+Use this procedure when regulatory rules, data-residency statutes, or network-isolation policies require every address parse, geocode, license check, street-network build, and register audit to run inside one national or air-gapped boundary with zero outbound traffic.
+
+Mailwoman separates runtime inference and local SQLite lookups from upstream publication. Model weights ship inside the container image or npm package, Ed25519 license keys (`mwl1`) and commercial training grants (`mwt1`) verify offline against the public key register compiled into each build, and `MAILWOMAN_REFUSE_OBLIGATIONS` blocks prohibited obligation classes before any download or layer load.
+
+## Prerequisites
+
+- <NodeRequirement /> or Docker / Podman on `linux/amd64`.
+- A pre-staged data directory transferred across your approved media boundary containing `candidate.db` and any country-specific address or street databases.
+- Rollback-journal SQLite files for read-only container mounts (`:ro`). A database left in write-ahead-log (WAL) mode requires a writable directory for its `-shm` file.
+
+## 1. Enforce obligation refusals and offline Ed25519 verification
+
+Set `MAILWOMAN_REFUSE_OBLIGATIONS` in the runtime environment before installing or loading data layers:
+
+```sh
+export MAILWOMAN_DATA_ROOT="/srv/mailwoman-data"
+export MAILWOMAN_CONFIG_ROOT="/srv/mailwoman-config"
+export MAILWOMAN_REFUSE_OBLIGATIONS="share-alike,data-residency"
+```
+
+When `share-alike` and `data-residency` are configured, `mailwoman data pull` declines any bundle whose recorded SPDX or `LicenseRef-` expression includes `ODbL-1.0`, `CC-BY-SA`, or `LicenseObligation.DataResidency`. To operate strictly within a domestic residency boundary where local `build-local` residency layers are authorized, set `MAILWOMAN_REFUSE_OBLIGATIONS="share-alike"` inside that domestic enclave while keeping `data-residency` refused on every cross-border or public mirror host.
+
+Verify an offline platform key (`mwl1…`) or commercial training grant (`mwt1…`) without network access by running `mailwoman license verify` without `--online`:
+
+```sh
+export MAILWOMAN_LICENSE_KEY="mwl1.<payload>.<signature>"
+npx mailwoman license verify
+```
+
+To verify a commercial training grant file or token offline, pass `--token`:
+
+```sh
+npx mailwoman license verify --token "mwt1.<payload>.<signature>"
+```
+
+Both checks validate the Ed25519 signature locally against the public key register shipped in `@mailwoman/license/product/trust` and emit zero HTTP requests. Confirm runtime readiness, active license branch, and attached layer obligations with:
+
+```sh
+npx mailwoman doctor --json
+```
+
+## 2. Run `@mailwoman/api` and `@mailwoman/ogc` with zero egress
+
+Start the native `/v1` HTTP server and the OGC API Features / `/search` server inside containers attached to an isolated network (`--network none` for host-bound inspection or an internal-only bridge with no default gateway). Mount the staged data root read-only at `/data`:
+
+```sh
+podman run -d --name mailwoman-api \
+	--network none \
+	-v "$MAILWOMAN_DATA_ROOT":/data:ro \
+	-e MAILWOMAN_DATA_ROOT=/data \
+	-e MAILWOMAN_LICENSE_KEY="$MAILWOMAN_LICENSE_KEY" \
+	-e MAILWOMAN_REFUSE_OBLIGATIONS="share-alike,data-residency" \
+	ghcr.io/sister-software/mailwoman:{{release.version}}
+```
+
+When deploying on Node inside an air-gapped VPC or internal container bridge, start the native API and the OGC API server side by side against the same read-only `MAILWOMAN_DATA_ROOT`:
+
+```sh
+MAILWOMAN_DATA_ROOT=/srv/mailwoman-data \
+MAILWOMAN_REFUSE_OBLIGATIONS=share-alike \
+npx mailwoman serve --host 127.0.0.1 --port 3000
+
+MAILWOMAN_DATA_ROOT=/srv/mailwoman-data \
+MAILWOMAN_REFUSE_OBLIGATIONS=share-alike \
+npx @mailwoman/ogc serve --host 127.0.0.1 --port 8090
+```
+
+Both servers read only local SQLite files and bundled ONNX weights. To expose OGC API Features `/collections/places/items` browsing inside the enclave, add `--serve-items`. To expose `/collections/venues`, mount a local `poi.db` and pass `--poi-db`. See [Deploy the server in a container](./deploy.mdx) for health checks and memory sizing.
+
+## 3. Build Korean Juso street tables locally inside Korean territory
+
+South Korea's Road Name Address Act Article 25(10) (`도로명주소법 제25조 제10항`) prohibits taking disclosure-restricted road-name address base maps (`주소정보기본도`) or guide maps (`주소정보안내도`) out of the Republic of Korea without permission from the Minister of the Interior and Safety. The ministry's entrance-coordinate summary (`도로명주소 위치정보요약DB`) and electronic address map (`도로명주소 전자지도`) also require an application and purpose-of-use review under Enforcement Decree Article 46 (`시행령 제46조`).
+
+Because of those statutory limits, Mailwoman excludes Korean coordinate products from its public bucket and from `STREET_BUILD_ADAPTER_IDS`. Operators who hold authorized local MOIS road-network extracts inside the Republic of Korea can build a local schema v2 street table with `@mailwoman/gazetteer/tools/pipeline/streets/kr-juso-local`:
+
+```ts
+import { buildKRJusoLocalStreets } from "@mailwoman/gazetteer/tools/pipeline/streets/kr-juso-local"
+
+await buildKRJusoLocalStreets({
+	input: "/srv/kr-domestic/juso-roads",
+	out: "/srv/mailwoman-data/db/streets/kr/2026-12-10",
+	version: "2026-12-10",
+	candidatePath: "/srv/mailwoman-data/db/wof/candidate.db",
+	buildCmd: "kr-juso-local domestic build",
+	buildSHA: "local",
+})
+```
+
+The builder accepts local Shapefile (`.shp`), GeoJSON, or GeoPackage extracts in either WGS84 degrees or Korea 2000 / Unified CS (`EPSG:5179`) meters and writes a sealed `streets.db` whose embedded `layer_manifest` records:
+
+- `tier: "build-local"` (never `shipped`)
+- `license: "LicenseRef-KR-Juso-Coordinates-Domestic-Only"`
+
+Three programmatic controls enforce the residency boundary across the repository:
+
+1. `assertTierMatchesLicense` in `@mailwoman/core/layers/publication` admits `LicenseRef-KR-Juso-Coordinates-Domestic-Only` at `tier: "build-local"` and throws if any builder attempts to stamp `tier: "shipped"`.
+2. `refusalsForPublication` and `assertPublishable` refuse any layer with `tier: "build-local"` or `LicenseObligation.DataResidency` before bundle staging or public upload.
+3. `obligationFindings("LicenseRef-KR-Juso-Coordinates-Domestic-Only", ["data-residency"])` flags the layer whenever `data-residency` is refused.
+
+Do not mirror `build-local` South Korea artifacts to external object storage or cross-border CI runners.
+
+## 4. Audit registers and export snapshot diff feeds offline
+
+Inside the air-gapped boundary, run `mailwoman register validate` against any sealed `detail.db` to generate an ISO 19160-3 quality report and a record-level GeoJSON diff feed between consecutive snapshots.
+
+Generate a JSON audit report to stdout or a self-contained HTML report (zero external stylesheets or CDN links) to disk:
+
+```sh
+npx mailwoman register validate \
+	--detail /srv/mailwoman-data/db/address/v2/detail.db \
+	--lookup /srv/mailwoman-data/db/address/v2/lookup.db \
+	--polygons /srv/mailwoman-data/db/wof/wof-polygons.db \
+	--format html \
+	--out /srv/audits/register-audit-v2.html \
+	--strict
+```
+
+The audit reports record completeness (missing postcodes, streets, house numbers, placements, `source_record_id`, localities, and lifecycle `status` breakdowns), WGS84 coordinate validity (out-of-range, non-finite, and `(0, 0)` null-island points), stacked-coordinate clusters and duplicate pairs, junk or concatenation artifacts (such as `_1` placeholders, column-header leaks, and exact street/locality duplicates), optional Who's On First point-in-polygon ancestry mismatches, and `layer_manifest` provenance plus `obligationFindings`. The `--strict` flag exits with code `1` when any error-severity finding occurs.
+
+To emit a record-level GeoJSON diff feed (`added`, `modified`, `retired`, keyed by `(source_id, source_record_id)` with `address_id` fallback) between two consecutive snapshots, pass `--diff-against` and `--diff-out`:
+
+```sh
+npx mailwoman register validate \
+	--detail /srv/mailwoman-data/db/address/v2/detail.db \
+	--format json \
+	--out /srv/audits/register-audit-v2.json \
+	--diff-against /srv/mailwoman-data/db/address/v1/detail.db \
+	--diff-out /srv/audits/register-diff-v1-to-v2.geojson \
+	--profile standard
+```
+
+For Google Maps Content Partners ingestion pipelines, switch `--profile` to `google-content-partners`:
+
+```sh
+npx mailwoman register validate \
+	--detail /srv/mailwoman-data/db/address/v2/detail.db \
+	--out /srv/audits/register-audit-v2.json \
+	--diff-against /srv/mailwoman-data/db/address/v1/detail.db \
+	--diff-out /srv/audits/gcp-feed-v2.geojson \
+	--profile google-content-partners
+```
+
+Each GeoJSON feature in the `google-content-partners` feed maps properties to `operation` (`ADD`, `UPDATE`, or `DELETE`), `source_record_id`, `country`, `street`, `house_number`, `unit`, `postcode`, `locality`, normalized `placement`, and `snapshot_date` read from the companion `lookup.db` manifest when recorded.
+
+## Related references
+
+- [Deploy the server in a container](./deploy.mdx) for container sizing and readiness probes.
+- [Build private address layers and integrate Ordnance Survey APIs](./bring-your-own-address-data.mdx) for private customer CSV layers.
+- [CLI reference](../reference/cli.mdx) for every `mailwoman register` and `mailwoman license` option.

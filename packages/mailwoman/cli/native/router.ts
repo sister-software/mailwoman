@@ -48,6 +48,10 @@ export const nativeCommandRoutes: Readonly<Record<string, NativeCommandRoute>> =
 		summary: "List Who's On First places intersecting a bounding box.",
 		load: () => import("#cli/native/commands/places"),
 	},
+	register: {
+		summary: "Validate an address register and export snapshot diff feeds.",
+		load: () => import("#cli/native/commands/register"),
+	},
 	reverse: {
 		summary: "Resolve a coordinate to its administrative hierarchy.",
 		load: () => import("#cli/native/commands/reverse"),

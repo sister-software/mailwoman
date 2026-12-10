@@ -16,7 +16,7 @@ This page lists the current checkout's `mailwoman` command tree. The command tab
 from compiled command specifications. Published examples are recorded separately below
 because checkout commands can change after release.
 
-The current checkout's generated tree contains 203 commands. This page gives full flags for 33 of those 203 commands. The remaining 170 commands appear by group under [Commands this page omits](#commands-this-page-omits). Some documented commands require repository inputs.
+The current checkout's generated tree contains 204 commands. This page gives full flags for 34 of those 204 commands. The remaining 170 commands appear by group under [Commands this page omits](#commands-this-page-omits). Some documented commands require repository inputs.
 
 Three conventions apply to every table below.
 
@@ -263,6 +263,32 @@ mailwoman poi [options] <query...>
 | `--json`                        | boolean | `false` | Emit raw JSON                            |
 | `--resolve-db [resolve-db]`     | string  | —       | WOF database for anchor resolution       |
 | `--candidate-db [candidate-db]` | string  | —       | Candidate database for anchor resolution |
+
+### `mailwoman register`
+
+Audit a sealed address register (`detail.db`) for ISO 19160-3 quality and optionally export a record-level GeoJSON diff feed against a prior snapshot.
+
+```
+mailwoman register [options] <action>
+```
+
+| Argument   | Required | Description              |
+| ---------- | -------- | ------------------------ |
+| `<action>` | Yes      | Action to run: validate. |
+
+| Flag                            | Type                                              | Default    | Description                                                                                                                                                           |
+| ------------------------------- | ------------------------------------------------- | ---------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `--detail <detail>`             | string                                            | —          | Path to the sealed detail.db SQLite database to audit.                                                                                                                |
+| `--lookup [lookup]`             | string                                            | —          | Optional companion lookup.db path. Defaults to lookup.db beside --detail when present.                                                                                |
+| `--polygons [polygons]`         | string                                            | —          | Optional Who's On First wof-polygons.db path for point-in-polygon ancestry verification.                                                                              |
+| `--format [format]`             | `json` \| `html`                                  | `json`     | Audit report output format (json or html).                                                                                                                            |
+| `--out [out]`                   | string                                            | —          | Write the audit report to this file instead of stdout.                                                                                                                |
+| `--diff-against [diff-against]` | string                                            | —          | Previous sealed detail.db snapshot to compute an added/modified/retired GeoJSON diff feed against.                                                                    |
+| `--diff-out [diff-out]`         | string                                            | —          | Write the GeoJSON diff feed to this file.                                                                                                                             |
+| `--profile [profile]`           | `standard` \| `google-content-partners`           | `standard` | Diff-feed feature property schema (standard or google-content-partners).                                                                                              |
+| `--refuse [refuse...]`          | `share-alike` \| `data-residency` \| `unresolved` | —          | License obligation class to flag in provenance findings (share-alike, data-residency, unresolved). Repeatable. Default: $MAILWOMAN_REFUSE_OBLIGATIONS or all classes. |
+| `--stack-limit [stack-limit]`   | number                                            | `5`        | Distinct addresses at one coordinate before flagging a stacked point.                                                                                                 |
+| `--strict`                      | boolean                                           | `false`    | Exit with status 1 when the audit records any error-severity quality issue.                                                                                           |
 
 ### `mailwoman reverse`
 

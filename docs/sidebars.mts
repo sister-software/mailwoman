@@ -164,6 +164,7 @@ const sidebars: SidebarsConfig = {
 						"guides/use-mcp",
 						"guides/install-coding-skill",
 						"guides/deploy",
+						"guides/sovereign-in-country",
 					],
 				},
 				{
