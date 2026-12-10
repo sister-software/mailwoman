@@ -22,6 +22,8 @@
  *   That differs from a crosswalk this repository hasn't yet read.
  */
 
+import { S42_ADDRESS_LAYOUTS, S42_READ_LAYOUTS } from "#address/layouts/s42"
+
 /**
  * The jurisdictions UPU's current template inventory covers, as ISO 3166-1 alpha-2 codes.
  *
@@ -182,4 +184,63 @@ export function s42CohortForJurisdiction(iso2: string | null): S42Cohort | null 
 	if (COHORT_2010.has(code)) return S42Cohort.Added2010
 
 	return S42Cohort.Current
+}
+
+/**
+ * Whether this repository holds a read UPU S42 template layout for a jurisdiction.
+ *
+ * `read` marks a jurisdiction whose S42 template was read into {@linkcode S42_ADDRESS_LAYOUTS}
+ * or {@linkcode S42_READ_LAYOUTS}.
+ * `unread` marks a jurisdiction in {@linkcode S42_TEMPLATE_JURISDICTIONS} whose
+ * template still awaits retrieval and a primary-document receipt.
+ *
+ * `none` marks a jurisdiction absent from UPU's S42 template inventory.
+ *
+ * @public
+ */
+export const S42TemplateStatus = {
+	Read: "read",
+	Unread: "unread",
+	None: "none",
+} as const
+
+/**
+ * One of the {@link S42TemplateStatus} values.
+ *
+ * @public
+ */
+export type S42TemplateStatus = (typeof S42TemplateStatus)[keyof typeof S42TemplateStatus]
+
+/**
+ * Returns the UPU S42 template read status for `country`, matching case-insensitively.
+ *
+ * A jurisdiction outside {@linkcode S42_TEMPLATE_JURISDICTIONS} returns `"none"`.
+ * A jurisdiction with a read layout in {@linkcode S42_ADDRESS_LAYOUTS}
+ * or {@linkcode S42_READ_LAYOUTS} returns `"read"`.
+ * Every other inventory member returns `"unread"`.
+ *
+ * @public
+ */
+export function s42TemplateStatusOf(country: string | null | undefined): S42TemplateStatus {
+	if (!country) return S42TemplateStatus.None
+
+	const code = country.trim().toUpperCase()
+
+	if (!TEMPLATES.has(code)) return S42TemplateStatus.None
+
+	if (S42_READ_LAYOUTS[code] || S42_ADDRESS_LAYOUTS[code]) return S42TemplateStatus.Read
+
+	return S42TemplateStatus.Unread
+}
+
+/**
+ * Returns the sorted ISO 3166-1 alpha-2 codes in {@linkcode S42_TEMPLATE_JURISDICTIONS} whose UPU S42
+ * templates haven't been read into {@linkcode S42_ADDRESS_LAYOUTS} or {@linkcode S42_READ_LAYOUTS}.
+ *
+ * Computed dynamically from the registered tables so adding a read template removes its code automatically.
+ *
+ * @public
+ */
+export function unreadS42LayoutsMissingFromCodex(): string[] {
+	return S42_TEMPLATE_JURISDICTIONS.filter((code) => s42TemplateStatusOf(code) === S42TemplateStatus.Unread)
 }
