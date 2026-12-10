@@ -121,6 +121,8 @@ extend-ignore-re = [
 	'''Open (?:Government |Data )?Licence''',
 	'''Norwegian Licence for Open Government Data''',
 	'''Singapore Open Data Licence''',
+	'''Nationaal Wegenbestand''',
+	'''Instituto Geográfico Nacional''',
 	'''\bINSERTs\b|\bUPDATEs\b|\bATTACHed\b''',
 	'''\b(?:\d+(?:nd|ND)(?:Order)?|\d+PN|\d+BA)\b''',
 	'''\b[0-9a-f]{7,40}\b''',

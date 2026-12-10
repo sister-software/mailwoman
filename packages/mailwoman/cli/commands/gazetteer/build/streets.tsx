@@ -33,8 +33,27 @@ export const spec = {
 		source: {
 			type: "string",
 			required: true,
-			choices: ["gb-os-open-roads", "us-tiger"],
-			description: "Road-network source adapter (gb-os-open-roads, us-tiger)",
+			choices: [
+				"au-roads",
+				"br-ibge",
+				"ca-statcan",
+				"ch-swisstopo",
+				"es-ign",
+				"fi-digiroad",
+				"fr-bd-topo",
+				"gb-os-open-roads",
+				"jp-gsi",
+				"mx-inegi",
+				"nl-nwb",
+				"no-elveg",
+				"nz-linz",
+				"sg-lta",
+				"tw-moi",
+				"us-tiger",
+				"za-municipal",
+			],
+			description:
+				"Road-network source adapter (au-roads, br-ibge, ca-statcan, ch-swisstopo, es-ign, fi-digiroad, fr-bd-topo, gb-os-open-roads, jp-gsi, mx-inegi, nl-nwb, no-elveg, nz-linz, sg-lta, tw-moi, us-tiger, za-municipal)",
 		},
 		input: {
 			type: "string",
@@ -51,6 +70,10 @@ export const spec = {
 		release: {
 			type: "string",
 			description: "Upstream source release recorded in manifest.json and layer_manifest",
+		},
+		attribution: {
+			type: "string",
+			description: "Optional publisher attribution override recorded in manifest.json and layer_manifest",
 		},
 		subdivision: {
 			type: "string",
@@ -100,6 +123,7 @@ const GazetteerBuildStreets: CommandComponent<typeof spec> = ({ options }) => {
 			out: options.out,
 			version: options.layerVersion,
 			release: options.release,
+			attribution: options.attribution,
 			subdivision: options.subdivision,
 			indexPath,
 			candidatePath: options.candidate,

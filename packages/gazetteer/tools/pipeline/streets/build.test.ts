@@ -4,53 +4,18 @@
 import { readLocalJSONFile } from "@mailwoman/core/fs/readers"
 import { temporaryDirectory } from "@mailwoman/core/fs/temporary"
 import { LayerTier } from "@mailwoman/core/layers"
-import type { CandidateDatabase } from "@mailwoman/resolver-wof-sqlite/candidate/schema"
 import { parseStreetIndex, parseStreetLayerManifest } from "@mailwoman/resolver-wof-sqlite/labels/street/manifest"
-import { DatabaseClient } from "@mailwoman/sqlite/client"
 import { describe, expect, it } from "vitest"
 
 import { contributingLayerManifest } from "#tools/pipeline/manifest/stamp-manifest"
+import type { StreetBuildAdapter } from "#tools/pipeline/streets/adapter"
 import {
 	buildStreetSource,
 	lookupStreetAdapter,
 	STREET_BUILD_ADAPTER_IDS,
 	STREET_LAYER_CAPABILITIES,
-	type StreetBuildAdapter,
 } from "#tools/pipeline/streets/build"
-
-function makeCandidateDB(
-	path: string,
-	rows: ReadonlyArray<[id: number, country: string, minLat: number, maxLat: number, minLon: number, maxLon: number]>
-) {
-	using db = new DatabaseClient<CandidateDatabase>(path)
-
-	db.exec(
-		`CREATE TABLE placetype_codes (id INTEGER, placetype TEXT);
-		 CREATE TABLE country_codes (id INTEGER, code TEXT);
-		 CREATE TABLE candidate (spr_id INTEGER, placetype_id INTEGER, country_id INTEGER, is_primary INTEGER,
-		   min_lat REAL, max_lat REAL, min_lon REAL, max_lon REAL);
-		 INSERT INTO placetype_codes VALUES (1, 'locality');`
-	)
-
-	const countries = [...new Set(rows.map((row) => row[1]))]
-
-	countries.forEach((country, index) => {
-		db.prepare("INSERT INTO country_codes VALUES (?, ?)").run(index + 1, country)
-	})
-
-	for (const [id, country, minLat, maxLat, minLon, maxLon] of rows) {
-		const countryID = countries.indexOf(country) + 1
-
-		db.prepare("INSERT INTO candidate VALUES (?, 1, ?, 1, ?, ?, ?, ?)").run(
-			id,
-			countryID,
-			minLat,
-			maxLat,
-			minLon,
-			maxLon
-		)
-	}
-}
+import { makeSyntheticCandidateDB } from "#tools/pipeline/streets/test-kit"
 
 function makeSyntheticAdapter(
 	country: string,
@@ -120,10 +85,33 @@ function makeSyntheticAdapter(
 }
 
 describe("buildStreetSource", () => {
-	it("registers gb-os-open-roads and us-tiger adapters and refuses unknown ids", () => {
-		expect(STREET_BUILD_ADAPTER_IDS).toEqual(["gb-os-open-roads", "us-tiger"])
+	it("registers Wave 1 and Wave 2 permissive adapters without KR shipped adapters and refuses unknown ids", () => {
+		expect(STREET_BUILD_ADAPTER_IDS).toEqual([
+			"au-roads",
+			"br-ibge",
+			"ca-statcan",
+			"ch-swisstopo",
+			"es-ign",
+			"fi-digiroad",
+			"fr-bd-topo",
+			"gb-os-open-roads",
+			"jp-gsi",
+			"mx-inegi",
+			"nl-nwb",
+			"no-elveg",
+			"nz-linz",
+			"sg-lta",
+			"tw-moi",
+			"us-tiger",
+			"za-municipal",
+		])
+
 		expect(lookupStreetAdapter("gb-os-open-roads").country).toBe("GB")
 		expect(lookupStreetAdapter("us-tiger").country).toBe("US")
+		expect(lookupStreetAdapter("mx-inegi").country).toBe("MX")
+		expect(lookupStreetAdapter("za-municipal").country).toBe("ZA")
+		expect(lookupStreetAdapter("nz-linz").country).toBe("NZ")
+		expect(STREET_BUILD_ADAPTER_IDS.some((id) => id.startsWith("kr-"))).toBe(false)
 		expect(() => lookupStreetAdapter("nonexistent")).toThrow(/Unknown street source adapter/u)
 	})
 
@@ -131,7 +119,7 @@ describe("buildStreetSource", () => {
 		await using directory = await temporaryDirectory("streets-build-")
 		const candidatePath = directory.path("candidate.db")
 
-		makeCandidateDB(candidatePath.toString(), [
+		makeSyntheticCandidateDB(candidatePath.toString(), [
 			[85_978_479, "US", 40.8, 40.9, -73.2, -73],
 			[85_922_583, "US", 34, 34.1, -118.3, -118.2],
 			[101_750_367, "GB", 51.4, 51.6, -0.2, 0],
