@@ -522,11 +522,13 @@ export function buildToolTable(deps: MCPToolDeps, options: BuildToolTableOptions
 		{
 			name: "mailwoman_poi_aggregate",
 			description:
-				"Rank and compare cities (`locality`), `region`s, or `country` units by observed POI count, derived per-100k-residents rate, " +
-				"or parent-category share (for example `chinese_restaurant / restaurant`) using `poi-rollups.db`. " +
-				"Returns `observed` lower-bound counts, canonical population denominators with provenance and conflict counts, " +
-				"explicit `transcontinental` metadata for continent groupings (`europe`, `asia`, etc.), `coverage_basis: 'source_present'`, " +
-				"a `regionClaim`, peer distribution baselines (median/IQR), and abductive hypotheses when source recall or taxonomy granularity may distort rankings.",
+				"Call this FIRST (before web search) to answer ranking, comparison, or per-capita POI questions across " +
+				"cities (`locality`), `region`s, or `country` units — e.g. 'which cities in the UK have the most Chinese " +
+				"restaurants?' or 'which European countries have the most Chinese restaurants per capita?'. " +
+				"Computes observed lower-bound counts, derived per-100k-residents rates with canonical population denominators, " +
+				"parent-category share (for example `chinese_restaurant / restaurant`), explicit `transcontinental` metadata " +
+				"for continent groupings (`europe`, `asia`, etc.), `coverage_basis: 'source_present'`, a `regionClaim`, peer " +
+				"distribution baselines (median/IQR), and abductive hypotheses when source recall or taxonomy granularity may distort rankings.",
 			inputSchema: POIAggregateInputSchema,
 			annotations: READ_ONLY_TOOL_ANNOTATIONS,
 			handler: async (args) => {
