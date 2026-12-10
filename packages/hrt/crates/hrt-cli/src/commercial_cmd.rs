@@ -88,7 +88,13 @@ pub fn run(
 				roof_material: tags.get("roof_material").map(str::to_owned),
 				roof_shape: tags.get("roof_shape").map(str::to_owned),
 				roof_height: parse_double_or_null(tags.get("roof_height")),
+				roof_orientation: tags.get("roof_orientation").map(str::to_owned),
 				source_dataset: tags.get("source_dataset").map(str::to_owned),
+				sources: tags
+					.0
+					.iter()
+					.filter_map(|(k, v)| k.strip_prefix("sources:").map(|ds| (ds.to_owned(), v.clone())))
+					.collect(),
 			});
 		};
 		match &record.geometry {

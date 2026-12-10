@@ -20,14 +20,17 @@
 #
 # Optional environment variables:
 #   LAYERS              Comma-separated split archives to build
-#                       (default: geography,streets,buildings,districts,nature,buildings3d)
+#                       (default: geography,streets,buildings,districts,buildings3d)
+#   BUILDINGS_MODE      "full" to build MVT buildings.pmtiles, or "address-only" to skip MVT footprints (default: full)
 #   HRT_BINARY_KEY      R2 key for a prebuilt arm64 hrt binary (default: bin/hrt-linux-aarch64)
 #   HRT_INPUTS_PREFIX   R2 prefix holding WOF-generated borders.json and places.csv (default: inputs/wof-hrt)
 #   ENABLE_COMMERCIAL   "true" to run hrt commercial-analyze on Overture Places (default: false)
+#   WORLDCOVER_KEY      Optional R2 key for WorldCover GeoParquet when building nature (default: empty)
+#   TREETOPS_KEY        Optional R2 key for canopy treetops GeoParquet when building nature (default: empty)
 #   THREADS             RAYON_NUM_THREADS override (default: nproc, locked at 32 on r7gd.8xlarge)
 #   CHUNK_MB            Sort chunk size in MiB (default: 128 on >= 128 GiB RAM, 64 otherwise)
 #   GZIP_LEVEL          Tile gzip level 0..9 (default: 6)
-#   MAX_HOURS           Hard shutdown timer in hours (default: 8)
+#   MAX_HOURS           Hard shutdown timer in hours (default: 12)
 #   BUCKET              Destination R2 bucket (must stay mailwoman-tiles)
 set -euo pipefail
 
@@ -35,16 +38,24 @@ set -euo pipefail
 : "${GEOFABRIK_PATH:=}"
 : "${BBOX:=}"
 : "${OUTPUT_PREFIX:?R2 key prefix under tiles/, such as tiles/planet-2026-12}"
-: "${LAYERS:=geography,streets,buildings,districts,nature,buildings3d}"
+: "${LAYERS:=geography,streets,buildings,districts,buildings3d}"
+: "${BUILDINGS_MODE:=full}"
 : "${HRT_BINARY_KEY:=bin/hrt-linux-aarch64}"
 : "${HRT_INPUTS_PREFIX:=inputs/wof-hrt}"
 : "${ENABLE_COMMERCIAL:=false}"
+: "${WORLDCOVER_KEY:=}"
+: "${TREETOPS_KEY:=}"
 : "${GZIP_LEVEL:=6}"
-: "${MAX_HOURS:=8}"
+: "${MAX_HOURS:=12}"
 : "${BUCKET:=mailwoman-tiles}"
 
 if [[ "$BUCKET" != "mailwoman-tiles" || "$OUTPUT_PREFIX" != tiles/* ]]; then
 	echo "refusing ${BUCKET}/${OUTPUT_PREFIX}: builds go to mailwoman-tiles under tiles/, served only as XYZ tiles"
+	exit 1
+fi
+
+if [[ "$BUILDINGS_MODE" != "full" && "$BUILDINGS_MODE" != "address-only" ]]; then
+	echo "BUILDINGS_MODE must be full or address-only, got ${BUILDINGS_MODE}"
 	exit 1
 fi
 
@@ -59,9 +70,13 @@ fi
 LOG=/var/log/hrt-build.log
 exec > >(tee -a "$LOG") 2>&1
 
+LOG_SYNC_PID=""
 finish() {
 	local status=$?
 	echo "hrt build exited with status $status"
+	if [[ -n "$LOG_SYNC_PID" ]]; then
+		kill "$LOG_SYNC_PID" 2>/dev/null || true
+	fi
 	if command -v rclone > /dev/null && [[ -n "${RCLONE_S3_ENDPOINT:-}" ]]; then
 		rclone copyto "$LOG" ":s3:${BUCKET}/${OUTPUT_PREFIX}.log" || true
 	fi
@@ -92,10 +107,14 @@ fi
 mkdir -p "$WORK/sources" "$WORK/out" "$TMPDIR"
 cd "$WORK"
 df -h "$WORK" | tail -1
-echo "host config: threads=${RAYON_NUM_THREADS} chunk-mb=${CHUNK_MB} gzip-level=${GZIP_LEVEL} layers=${LAYERS}"
+echo "host config: threads=${RAYON_NUM_THREADS} chunk-mb=${CHUNK_MB} gzip-level=${GZIP_LEVEL} layers=${LAYERS} buildings_mode=${BUILDINGS_MODE}"
 
 has_layer() {
 	[[ ",${LAYERS}," == *",$1,"* ]]
+}
+
+needs_pbf() {
+	has_layer geography || has_layer streets || has_layer nature || has_layer buildings3d
 }
 
 echo "== packages"
@@ -113,35 +132,50 @@ RCLONE_S3_SECRET_ACCESS_KEY=$(param r2-secret-access-key)
 RCLONE_S3_ENDPOINT=$(param r2-endpoint)
 export RCLONE_S3_ACCESS_KEY_ID RCLONE_S3_SECRET_ACCESS_KEY RCLONE_S3_ENDPOINT
 
+# Stream the build log to R2 every 5 minutes so spot interruptions or forced shutdowns keep diagnostic output.
+(
+	while true; do
+		sleep 300
+		rclone copyto "$LOG" ":s3:${BUCKET}/${OUTPUT_PREFIX}.log" || true
+	done
+) &
+LOG_SYNC_PID=$!
+
 echo "== hrt binary and WOF reference inputs"
 rclone copyto ":s3:${BUCKET}/${HRT_BINARY_KEY}" "$WORK/hrt"
 chmod +x "$WORK/hrt"
 HRT="$WORK/hrt"
 
-rclone copyto ":s3:${BUCKET}/${HRT_INPUTS_PREFIX}/borders.json" "$WORK/sources/borders.json"
-rclone copyto ":s3:${BUCKET}/${HRT_INPUTS_PREFIX}/places.csv" "$WORK/sources/places.csv"
+if has_layer streets; then
+	rclone copyto ":s3:${BUCKET}/${HRT_INPUTS_PREFIX}/borders.json" "$WORK/sources/borders.json"
+	rclone copyto ":s3:${BUCKET}/${HRT_INPUTS_PREFIX}/places.csv" "$WORK/sources/places.csv"
+fi
 
 fetch() {
 	curl -fsSL --retry 5 --retry-delay 15 --retry-all-errors --connect-timeout 60 -o "$WORK/sources/$1" "$2"
 }
 
-if ! curl -fsSL --retry 2 --connect-timeout 30 --max-time 900 -o "$WORK/sources/qrank.csv.gz" \
-	https://qrank.toolforge.org/download/qrank.csv.gz; then
-	echo "QRank unavailable; building without POI popularity ranks"
-	printf 'Entity,QRank\n' | gzip > "$WORK/sources/qrank.csv.gz"
+if has_layer streets; then
+	if ! curl -fsSL --retry 2 --connect-timeout 30 --max-time 900 -o "$WORK/sources/qrank.csv.gz" \
+		https://qrank.toolforge.org/download/qrank.csv.gz; then
+		echo "QRank unavailable; building without POI popularity ranks"
+		printf 'Entity,QRank\n' | gzip > "$WORK/sources/qrank.csv.gz"
+	fi
 fi
 
 echo "== static and OSM inputs (background)"
 PBF="$WORK/sources/${AREA}.osm.pbf"
 (
-	if $PLANET; then
-		{ AWS_REGION=us-east-1 aws s3 cp --no-sign-request --only-show-errors \
-			s3://osm-pds/planet-latest.osm.pbf "$PBF" ||
-			fetch "${AREA}.osm.pbf" https://planet.openstreetmap.org/pbf/planet-latest.osm.pbf; } &
-	else
-		fetch "${AREA}.osm.pbf" "https://download.geofabrik.de/${GEOFABRIK_PATH}-latest.osm.pbf" &
+	if needs_pbf; then
+		if $PLANET; then
+			{ AWS_REGION=us-east-1 aws s3 cp --no-sign-request --only-show-errors \
+				s3://osm-pds/planet-latest.osm.pbf "$PBF" ||
+				fetch "${AREA}.osm.pbf" https://planet.openstreetmap.org/pbf/planet-latest.osm.pbf; } &
+		else
+			fetch "${AREA}.osm.pbf" "https://download.geofabrik.de/${GEOFABRIK_PATH}-latest.osm.pbf" &
+		fi
 	fi
-	if has_layer geography || has_layer nature; then
+	if has_layer geography || (has_layer nature && [[ -n "$WORLDCOVER_KEY" ]]); then
 		fetch natural_earth_vector.gpkg.zip https://naciscdn.org/naturalearth/packages/natural_earth_vector.gpkg.zip &
 		fetch daylight-landcover.gpkg https://r2-public.protomaps.com/datasets/daylight-landcover.gpkg &
 	fi
@@ -158,7 +192,7 @@ PBF="$WORK/sources/${AREA}.osm.pbf"
 ) > download.log 2>&1 &
 DOWNLOAD_PID=$!
 
-RELEASE=$(duckdb -noheader -list -c "SELECT latest FROM read_json('https://stac.overturemaps.org/catalog.json')")
+RELEASE=$(duckdb -noheader -list -c "INSTALL httpfs; LOAD httpfs; SELECT latest FROM read_json('https://stac.overturemaps.org/catalog.json')")
 [[ -n "$RELEASE" ]] || { echo "no Overture release found"; exit 1; }
 echo "Overture release: ${RELEASE}"
 
@@ -171,7 +205,7 @@ if ! $PLANET; then
 fi
 
 BUILDINGS_DIR="$WORK/sources/overture-buildings/theme=buildings"
-if has_layer buildings || has_layer buildings3d; then
+if (has_layer buildings && [[ "$BUILDINGS_MODE" == "full" ]]) || has_layer buildings3d; then
 	echo "== Overture buildings"
 	mkdir -p "$BUILDINGS_DIR"
 	if $PLANET; then
@@ -211,6 +245,7 @@ if [[ "$ENABLE_COMMERCIAL" == "true" ]] && (has_layer buildings || has_layer str
 		) TO '${PLACES_DIR}/data.parquet' (FORMAT PARQUET);"
 	fi
 	"$HRT" commercial-analyze "$BUILDINGS_DIR" "$WORK/sources/overture-places/theme=places" "$WORK/commercial-out" "${BOUNDS_ARG[@]}"
+	rm -rf "$WORK/sources/overture-places" "$WORK/sources/overture-buildings"
 	BUILDINGS_DIR="$WORK/commercial-out/theme=buildings"
 	COMMERCIAL_AREAS_ARG=("commercial-areas=$WORK/commercial-out/commercial-areas.parquet")
 fi
@@ -241,13 +276,22 @@ if ! wait "$DOWNLOAD_PID"; then
 	exit 1
 fi
 
-upload_archive() {
+verify_and_upload() {
 	local file="$1"
 	local suffix="$2"
+	local min_tiles="$3"
+	local require_layers="$4"
 	local key="${OUTPUT_PREFIX}-${suffix}.pmtiles"
+	local inspect_args=("min-tiles=${min_tiles}" "min-bytes=1024")
+	if [[ -n "$require_layers" ]]; then
+		inspect_args+=("require-layer=${require_layers}")
+	fi
+	"$HRT" inspect "$file" "${inspect_args[@]}"
 	ls -lh "$file"
 	rclone copyto --s3-chunk-size 64M --s3-upload-concurrency 8 "$file" ":s3:${BUCKET}/${key}"
 	echo "uploaded ${BUCKET}/${key}"
+	rm -f "$file"
+	df -h "$WORK" | tail -1
 }
 
 if has_layer geography; then
@@ -260,29 +304,22 @@ if has_layer geography; then
 		landcover="$WORK/sources/daylight-landcover.gpkg" \
 		pgf="$WORK/sources/pgf-encoding.zip" \
 		chunk-mb="$CHUNK_MB" gzip-level="$GZIP_LEVEL" "${BOUNDS_ARG[@]}"
-	upload_archive "$WORK/out/geography.pmtiles" geography
+	verify_and_upload "$WORK/out/geography.pmtiles" geography 1 "earth,water,boundaries"
+	rm -rf "$WORK/sources/water-polygons-split-3857"* "$WORK/sources/land-polygons-split-3857"*
 fi
 
 if has_layer streets; then
-	echo "== build streets"
+	echo "== build streets (includes address_label points via buildings no-footprints)"
 	"$HRT" basemap-test "$PBF" "$WORK/out/streets.pmtiles" \
-		layer=roads,places,pois,landuse,infrastructure,facilities \
+		layer=roads,places,pois,landuse,infrastructure,facilities,buildings no-footprints \
 		borders="$WORK/sources/borders.json" \
 		places="$WORK/sources/places.csv" \
 		qrank="$WORK/sources/qrank.csv.gz" \
 		pgf="$WORK/sources/pgf-encoding.zip" \
 		"${COMMERCIAL_AREAS_ARG[@]}" \
 		chunk-mb="$CHUNK_MB" gzip-level="$GZIP_LEVEL" "${BOUNDS_ARG[@]}"
-	upload_archive "$WORK/out/streets.pmtiles" streets
-fi
-
-if has_layer buildings; then
-	echo "== build buildings"
-	"$HRT" basemap-test "$PBF" "$WORK/out/buildings.pmtiles" \
-		layer=buildings \
-		overture-buildings="$BUILDINGS_DIR" \
-		chunk-mb="$CHUNK_MB" gzip-level="$GZIP_LEVEL" "${BOUNDS_ARG[@]}"
-	upload_archive "$WORK/out/buildings.pmtiles" buildings
+	verify_and_upload "$WORK/out/streets.pmtiles" streets 1 "roads,places,pois,landuse,buildings"
+	rm -f "$WORK/commercial-out/commercial-areas.parquet"
 fi
 
 if has_layer districts; then
@@ -291,24 +328,48 @@ if has_layer districts; then
 		layer=districts \
 		overture-divisions="$WORK/sources/overture-divisions/theme=divisions" \
 		chunk-mb="$CHUNK_MB" gzip-level="$GZIP_LEVEL" "${BOUNDS_ARG[@]}"
-	upload_archive "$WORK/out/districts.pmtiles" districts
+	verify_and_upload "$WORK/out/districts.pmtiles" districts 1 "districts"
+	rm -rf "$WORK/sources/overture-divisions"
 fi
 
 if has_layer nature; then
 	echo "== build nature"
-	"$HRT" nature "$WORK/out/nature.pmtiles" \
-		osm="$PBF" \
-		ne="$WORK/sources/natural_earth_vector.gpkg.zip" \
-		landcover="$WORK/sources/daylight-landcover.gpkg" \
-		"${BOUNDS_ARG[@]}"
-	upload_archive "$WORK/out/nature.pmtiles" nature
+	NATURE_ARGS=(osm="$PBF")
+	NATURE_REQUIRED="trees"
+	if [[ -n "$WORLDCOVER_KEY" ]]; then
+		rclone copyto ":s3:${BUCKET}/${WORLDCOVER_KEY}" "$WORK/sources/worldcover.parquet"
+		NATURE_ARGS+=(
+			worldcover="$WORK/sources/worldcover.parquet"
+			ne="$WORK/sources/natural_earth_vector.gpkg.zip"
+			landcover="$WORK/sources/daylight-landcover.gpkg"
+		)
+		NATURE_REQUIRED="trees,landcover"
+	else
+		echo "WORLDCOVER_KEY unset; omitting low-zoom Daylight landcover from nature.pmtiles to avoid z7 overzoom over z8-z15 streets"
+	fi
+	if [[ -n "$TREETOPS_KEY" ]]; then
+		rclone copyto ":s3:${BUCKET}/${TREETOPS_KEY}" "$WORK/sources/treetops.parquet"
+		NATURE_ARGS+=(treetops="$WORK/sources/treetops.parquet")
+	fi
+	"$HRT" nature "$WORK/out/nature.pmtiles" "${NATURE_ARGS[@]}" "${BOUNDS_ARG[@]}"
+	verify_and_upload "$WORK/out/nature.pmtiles" nature 1 "$NATURE_REQUIRED"
+	rm -f "$WORK/sources/worldcover.parquet" "$WORK/sources/treetops.parquet"
+fi
+
+if has_layer buildings && [[ "$BUILDINGS_MODE" == "full" ]]; then
+	echo "== build buildings (Overture footprints only; address points live in streets)"
+	"$HRT" basemap-test - "$WORK/out/buildings.pmtiles" \
+		layer=buildings \
+		overture-buildings="$BUILDINGS_DIR" \
+		chunk-mb="$CHUNK_MB" gzip-level="$GZIP_LEVEL" "${BOUNDS_ARG[@]}"
+	verify_and_upload "$WORK/out/buildings.pmtiles" buildings 1 "buildings"
 fi
 
 if has_layer buildings3d; then
 	echo "== build buildings3d (MWB2 coarse=12,13 + z14)"
 	"$HRT" building-tiles "$BUILDINGS_DIR" "$WORK/out/buildings3d.pmtiles" \
 		osm="$PBF" coarse=12,13 "${BOUNDS_ARG[@]}"
-	upload_archive "$WORK/out/buildings3d.pmtiles" buildings3d
+	verify_and_upload "$WORK/out/buildings3d.pmtiles" buildings3d 1 ""
 fi
 
-echo "== all requested archives uploaded"
+echo "== all requested archives verified and uploaded"

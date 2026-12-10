@@ -40,6 +40,7 @@ export const INTERNATIONAL_SOURCES: readonly StructureSource[] = [
 		license: "international-osm",
 		attribution: "© OpenStreetMap contributors, available under the Open Database License",
 		attributionURL: "https://www.openstreetmap.org/copyright",
+		note: "The `hrt` geography build also reads osmdata coastline water and land polygons derived from OpenStreetMap.",
 	},
 	{
 		sourceID: "international-osm-power",
@@ -85,6 +86,22 @@ export const INTERNATIONAL_SOURCES: readonly StructureSource[] = [
 			"2020 / contains modified Copernicus Sentinel data (2020) processed by ESA WorldCover consortium, ETOPO1, " +
 			"GLOBathy",
 		attributionURL: "https://docs.overturemaps.org/attribution/",
+		note: "Used by `planet.v4.pmtiles`. The `hrt` geography build reads osmdata coastline polygons derived from OpenStreetMap.",
+	},
+	{
+		sourceID: "international-overture-divisions",
+		jurisdiction: INTERNATIONAL,
+		name: "Overture Maps divisions theme (boroughs, localities, and neighborhoods)",
+		publisher: "Overture Maps Foundation",
+		datasetURL: "https://docs.overturemaps.org/guides/divisions/",
+		detail: [StructureDetail.District],
+		formats: ["GeoParquet"],
+		license: "international-overture-divisions",
+		attribution:
+			"Overture Maps divisions: OpenStreetMap contributors (ODbL), geoBoundaries (CC BY 4.0), " +
+			"Esri Community Maps contributors (CC BY 4.0), Land Information New Zealand (LINZ) (CC BY 4.0)",
+		attributionURL: "https://docs.overturemaps.org/attribution/#divisions",
+		note: "Supplies `districts.pmtiles` polygon boundaries and interior label points for sub-municipal areas.",
 	},
 	{
 		sourceID: "international-meta-wri-chm",
@@ -225,6 +242,23 @@ export const INTERNATIONAL_LICENSES: readonly LicenseDecision<StructureOperation
 			convert: "The ODbL grants adapting the database.",
 			adapt: "The ODbL grants adapting the database. A derivative database stays under the ODbL.",
 			redistribute: "The ODbL grants distribution with the attribution lists the theme pages give.",
+			"commercial-sublicense": "The ODbL places no restriction on commercial use.",
+		}),
+	},
+	{
+		licenseID: "international-overture-divisions",
+		state: LicenseReviewState.Elected,
+		electedTerms: "Open Data Commons Open Database License, as Overture states for the divisions theme",
+		spdx: "ODbL-1.0",
+		retrievedCopy: `${TERMS}/international-overture-divisions.md`,
+		retrievedAt: "2026-12-10",
+		electedBecause:
+			"Overture publishes the divisions theme under ODbL-1.0 and lists its CC BY 4.0 upstream inputs on the attribution page.",
+		operations: permittedByGrant({
+			fetch: "The divisions theme is released under the ODbL, which grants copying.",
+			convert: "The ODbL grants adapting the database.",
+			adapt: "The ODbL grants adapting the database. A derivative database stays under the ODbL.",
+			redistribute: "The ODbL grants distribution with the attribution list the divisions section gives.",
 			"commercial-sublicense": "The ODbL places no restriction on commercial use.",
 		}),
 	},

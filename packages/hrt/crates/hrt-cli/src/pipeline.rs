@@ -417,29 +417,6 @@ pub fn build_with_options(
 	)
 }
 
-/// Builds an archive while handing every OpenStreetMap `SourceFeature` from pass 2 to `on_osm_feature` in the same
-/// pass.
-pub fn build_with_observer(
-	input: Option<&Path>,
-	bounds: Option<[f64; 4]>,
-	extra_sources: &[ExtraSource],
-	output: &Path,
-	scratch: &Path,
-	profile: &impl Profile,
-	on_osm_feature: &(impl Fn(&hrt_osm::SourceFeature<'_>) + Sync),
-) -> io::Result<BuildReport> {
-	build_with_observer_and_options(
-		input,
-		bounds,
-		extra_sources,
-		output,
-		scratch,
-		profile,
-		PipelineOptions::default(),
-		on_osm_feature,
-	)
-}
-
 /// Builds an archive with explicit pipeline options while handing every OpenStreetMap `SourceFeature` from pass 2 to
 /// `on_osm_feature` in the same pass.
 #[allow(clippy::too_many_arguments)]

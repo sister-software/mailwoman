@@ -50,6 +50,8 @@
 //!   differs.
 //! - `hrt record <archive.pmtiles> <out.jsonl>` writes the per-tile parity record: each layer's feature count and the
 //!   digest of its features in the form `clock` compares.
+//! - `hrt inspect <archive.pmtiles> [min-tiles=<n>] [min-bytes=<n>] [require-layer=<name>[,...]]` reads the PMTiles v3
+//!   header and metadata JSON to verify tile counts, byte floor, and layer presence before upload.
 //! - `hrt titrate <input.osm.pbf> [threads=<n[,n...]>] [chunk-mb=<n[,n...]>] [gzip-level=<0..9[,...]>] [repeat=<n>]
 //!   [<basemap-test options>...]` sweeps thread count, sort-chunk memory, and tile gzip level in isolated child runs
 //!   and prints wall clock, peak RSS, and archive size for each configuration.
@@ -59,6 +61,7 @@ mod building_tiles;
 mod clock;
 mod commercial_cmd;
 mod extract_cmd;
+mod inspect;
 mod merge_probe;
 mod nature_profile;
 mod overlay_profile;
@@ -189,6 +192,7 @@ fn usage() -> ExitCode {
 	eprintln!("       hrt render-dump <input.osm.pbf>");
 	eprintln!("       hrt clock <a.pmtiles> <b.pmtiles> [max details]");
 	eprintln!("       hrt record <archive.pmtiles> <out.jsonl>");
+	eprintln!("       hrt inspect <archive.pmtiles> [min-tiles=<n>] [min-bytes=<n>] [require-layer=<name>[,...]]");
 	eprintln!(
 		"       hrt titrate <input.osm.pbf> [threads=<n[,n...]>] [chunk-mb=<n[,n...]>] [gzip-level=<0..9[,...]>] [repeat=<n>] [<basemap-test options>...]"
 	);
@@ -743,6 +747,7 @@ fn main() -> ExitCode {
 				}
 			}
 		}
+		Some("inspect") if args.len() >= 2 => inspect::run(&args[1..]),
 		Some("titrate") if args.len() >= 2 => titrate::run(&args[1..]),
 		Some("clock") if args.len() == 3 || args.len() == 4 => {
 			let max_details = args.get(3).and_then(|text| text.parse().ok()).unwrap_or(20);
