@@ -1236,3 +1236,71 @@ test("POST /v1/geocode: forwards include_positions and position_preference and p
 
 	expect(bad.status).toBe(400)
 })
+
+test("POST /v1/geocode exposes profile=legal|functional and kind=address|grid_reference", async () => {
+	const received: GeocodeInit[] = []
+
+	const app = createMailwomanAPI({
+		geocode: async (address, init) => {
+			received.push(init)
+
+			if (init.profile === "legal") {
+				return {
+					...fixtureGeocodeResult(address),
+					lat: null,
+					lon: null,
+					resolution_tier: "admin",
+					kind: "grid_reference",
+					epistemic_status: "unresolved",
+					tree: null,
+				}
+			}
+
+			return {
+				...fixtureGeocodeResult(address),
+				lat: 28.622788,
+				lon: 77.213033,
+				resolution_tier: "digipin",
+				kind: "grid_reference",
+				epistemic_status: "derived",
+				tree: null,
+			}
+		},
+	})
+
+	const functionalRes = await app.request("/v1/geocode", {
+		method: "POST",
+		headers: { "content-type": "application/json" },
+		body: stringifyJSON({ address: "39J-49L-L8T4" }),
+	})
+
+	expect(functionalRes.status).toBe(200)
+	const functionalBody = (await functionalRes.json()) as GeocodeResult
+
+	expect(received[0]?.profile).toBeUndefined()
+	expect(functionalBody.kind).toBe("grid_reference")
+	expect(functionalBody.lat).toBeCloseTo(28.622788, 5)
+
+	const legalRes = await app.request("/v1/geocode", {
+		method: "POST",
+		headers: { "content-type": "application/json" },
+		body: stringifyJSON({ address: "39J-49L-L8T4", profile: "legal" }),
+	})
+
+	expect(legalRes.status).toBe(200)
+	const legalBody = (await legalRes.json()) as GeocodeResult
+
+	expect(received[1]?.profile).toBe("legal")
+	expect(legalBody.kind).toBe("grid_reference")
+	expect(legalBody.lat).toBeNull()
+	expect(legalBody.lon).toBeNull()
+	expect(legalBody.epistemic_status).toBe("unresolved")
+
+	const invalidRes = await app.request("/v1/geocode", {
+		method: "POST",
+		headers: { "content-type": "application/json" },
+		body: stringifyJSON({ address: "39J-49L-L8T4", profile: "strict" }),
+	})
+
+	expect(invalidRes.status).toBe(400)
+})

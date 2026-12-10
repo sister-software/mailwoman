@@ -4,7 +4,12 @@
 import { APIErrorSchema, DataAttributionSchema, stampedResponseSchema } from "@mailwoman/api-kit"
 import { type APIOperation, type APIOperationSchema, Ref } from "@mailwoman/api-kit/operation"
 import { AddressTreeSchema } from "@mailwoman/core/decoder"
-import { AddressPositionPreferenceSchema, GeocodeResultSchema } from "@mailwoman/core/geocode"
+import {
+	AddressPositionPreferenceSchema,
+	GeocodeProfile,
+	GeocodeProfileSchema,
+	GeocodeResultSchema,
+} from "@mailwoman/core/geocode"
 import { InputModeSelectionSchema } from "@mailwoman/core/pipeline"
 import { z } from "zod"
 
@@ -105,6 +110,12 @@ export const GeocodeRequestSchema = z
 		 * when multiple candidate positions share one key.
 		 */
 		position_preference: AddressPositionPreferenceSchema.optional(),
+		/**
+		 * Response profile: `functional` (default) resolves spatial grid references.
+		 *
+		 * Under `legal`, bare spatial grid references withhold coordinates.
+		 */
+		profile: GeocodeProfileSchema.default(GeocodeProfile.Functional),
 	})
 	.meta({ id: "GeocodeRequest" })
 

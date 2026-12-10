@@ -30,13 +30,27 @@ import { formatAddressRow } from "@mailwoman/codex/address/format"
 import { readLocalBuffer } from "@mailwoman/core/fs/readers"
 import { tryStat } from "@mailwoman/core/fs/readers/stat"
 import { decodeBytes } from "@mailwoman/core/fs/streams"
+import { AddressLifecycleStatus } from "@mailwoman/core/resolver"
 import { acceptPostcode } from "@mailwoman/postcode/country-formats"
+import {
+	AddressNameForm,
+	type AddressRecord,
+	type AddressStreetAlias,
+	collectAddressNames,
+} from "@mailwoman/resolver-wof-sqlite/address/record"
+import {
+	canonicalizeRouteKey,
+	normalizeHouseNumberForKey,
+	normalizeStreetForKeyLocale,
+	parseStreetLocale,
+} from "@mailwoman/resolver-wof-sqlite/labels/street/normalize"
 import { resolvePath } from "path-ts"
 import { CSVSpliterator } from "spliterator"
 import { Globerator } from "spliterator/node/fs"
 
 import { UnsupportedCountryError } from "#adapters/errors"
 import { present } from "#adapters/present"
+import { rawTextDiscriminator } from "#adapters/record-id"
 import { stableSourceIDFromParts } from "#adapters/source-id"
 import { composeHouseNumber } from "#adapters/street/line"
 import { SourceRegister } from "#registers"
@@ -82,7 +96,12 @@ export interface IDEUruguayRecord {
 	longitud: string
 }
 
+const UY_STREET_LOCALE = parseStreetLocale("es")
 const ABSENT = "N/A"
+const MIN_WGS84_LAT = -90
+const MAX_WGS84_LAT = 90
+const MIN_WGS84_LON = -180
+const MAX_WGS84_LON = 180
 const PRESENT_OPTIONS = { absentValues: [ABSENT] } as const
 
 /**
@@ -99,6 +118,127 @@ const LETTER_SUFFIX = /^(?:BIS|[A-Z])$/u
  */
 const GENERATED_STREET = /_SN_|^[A-Z0-9]+_[A-Z0-9_]+$/u
 
+const ROUTE_KILOMETER_NUMBER = /^(?:km\.?\s*)?(\d+(?:[.,]\d+)?)$/iu
+const QUOTED_NICKNAME_RE = /\s*"[^"]+"\s*/gu
+
+/**
+ * Options controlling how {@link componentsForIDERecord} handles route-kilometer records.
+ *
+ * @public
+ */
+export interface IDEUruguayComponentOptions extends Pick<AdapterOptions, "dropped"> {
+	/**
+	 * When `true`, emit a normalized route-kilometer locator (`Km 200`) as `house_number`
+	 * when `num_puerta` is absent and `km` holds a valid positive kilometer marker.
+	 *
+	 * Defaults to `false` to preserve the committed `ide-uy` corpus recipe's door-number invariant.
+	 */
+	includeRouteKilometers?: boolean
+}
+
+/**
+ * Extracted route-kilometer and street-alias metadata for one IDE Uruguay record.
+ *
+ * @public
+ */
+export interface IDEUruguayMetadata {
+	/**
+	 * Normalized route-kilometer locator (such as `"Km 200"` or `"Km 24.5"`), or `null` when absent.
+	 */
+	routeKilometer: string | null
+	/**
+	 * Alternate street forms extracted from compound route-and-name strings or quoted nicknames.
+	 */
+	streetAliases: readonly string[]
+	/**
+	 * The register's generated code for an unnamed street (such as `"UYARMQA_SN_012"`),
+	 * or `null` when the street has a real name.
+	 */
+	unnamedStreetCode: string | null
+}
+
+/**
+ * Normalizes a positive numeric IDE Uruguay `km` field into `"Km <value>"`.
+ * Returns `null` when absent or non-numeric.
+ *
+ * @public
+ */
+export function normalizeIDEUruguayKilometer(rawKm: string): string | null {
+	const value = present(rawKm, PRESENT_OPTIONS)
+
+	if (!value) return null
+
+	const match = ROUTE_KILOMETER_NUMBER.exec(value)
+
+	if (!match?.[1]) return null
+
+	const canonical = match[1].replace(",", ".")
+	const numeric = Number(canonical)
+
+	if (!Number.isFinite(numeric) || numeric <= 0) return null
+
+	return `Km ${canonical}`
+}
+
+/**
+ * Extracts alternate street names from IDE Uruguay `nombre_via` values.
+ *
+ * Compound route-and-name strings such as `"RUTA 30 - BRIGADIER GENERAL EUGENIO GARZON"`
+ * yield both `"RUTA 30"` and `"BRIGADIER GENERAL EUGENIO GARZON"`.
+ * Quoted nicknames such as `'AVENIDA JOSE "PEPE" D\' ELIA'` yield `"AVENIDA JOSE D' ELIA"`.
+ *
+ * @public
+ */
+export function extractIDEUruguayStreetAliases(nombreVia: string): string[] {
+	const trimmed = present(nombreVia, PRESENT_OPTIONS)
+
+	if (!trimmed || GENERATED_STREET.test(trimmed)) return []
+
+	const aliases: string[] = []
+	const seen = new Set<string>([trimmed.toLowerCase()])
+
+	const push = (candidate: string): void => {
+		const normalized = candidate.replaceAll(/\s+/gu, " ").trim()
+
+		if (!normalized) return
+
+		const key = normalized.toLowerCase()
+
+		if (seen.has(key)) return
+
+		seen.add(key)
+		aliases.push(normalized)
+	}
+
+	if (trimmed.includes(" - ")) {
+		for (const part of trimmed.split(/\s+-\s+/u)) {
+			push(part)
+		}
+	}
+
+	if (trimmed.includes('"')) {
+		push(trimmed.replaceAll(QUOTED_NICKNAME_RE, " "))
+	}
+
+	return aliases
+}
+
+/**
+ * Extracts route-kilometer, street-alias, and unnamed-street-code metadata from one IDE Uruguay record.
+ *
+ * @public
+ */
+export function extractIDEUruguayMetadata(record: IDEUruguayRecord): IDEUruguayMetadata {
+	const street = present(record.nombre_via, PRESENT_OPTIONS)
+	const unnamedStreetCode = street && GENERATED_STREET.test(street) ? street : null
+
+	return {
+		routeKilometer: normalizeIDEUruguayKilometer(record.km),
+		streetAliases: unnamedStreetCode ? [] : extractIDEUruguayStreetAliases(record.nombre_via),
+		unnamedStreetCode,
+	}
+}
+
 /**
  * Maps one record onto the components the corpus asserts, or returns null when the row is refused.
  *
@@ -106,9 +246,9 @@ const GENERATED_STREET = /_SN_|^[A-Z0-9]+_[A-Z0-9_]+$/u
  */
 export function componentsForIDERecord(
 	record: IDEUruguayRecord,
-	dropped?: Pick<AdapterOptions, "dropped">
+	options?: IDEUruguayComponentOptions
 ): CanonicalRow["components"] | null {
-	const tally = dropped ?? {}
+	const tally = options ?? {}
 	const street = present(record.nombre_via, PRESENT_OPTIONS)
 
 	if (!street) {
@@ -124,8 +264,22 @@ export function componentsForIDERecord(
 	}
 
 	const number = present(record.num_puerta, PRESENT_OPTIONS)
+	const routeKilometer = normalizeIDEUruguayKilometer(record.km)
 
-	if (!number) {
+	let houseNumber: string
+
+	if (number) {
+		const letter = present(record.letra_puerta, PRESENT_OPTIONS)
+		const suffix = letter && LETTER_SUFFIX.test(letter) ? letter : ""
+
+		if (letter && !suffix) {
+			countDropped(tally, "component:letra_puerta:code")
+		}
+
+		houseNumber = composeHouseNumber(number, suffix, " ")
+	} else if (options?.includeRouteKilometers && routeKilometer) {
+		houseNumber = routeKilometer
+	} else {
 		countDropped(
 			tally,
 			present(record.km, PRESENT_OPTIONS) ? "row:route-kilometer-without-door-number" : "row:no-door-number"
@@ -134,15 +288,8 @@ export function componentsForIDERecord(
 		return null
 	}
 
-	const letter = present(record.letra_puerta, PRESENT_OPTIONS)
-	const suffix = letter && LETTER_SUFFIX.test(letter) ? letter : ""
-
-	if (letter && !suffix) {
-		countDropped(tally, "component:letra_puerta:code")
-	}
-
 	const components: CanonicalRow["components"] = {
-		house_number: composeHouseNumber(number, suffix, " "),
+		house_number: houseNumber,
 		street,
 	}
 
@@ -187,6 +334,80 @@ export function componentsForIDERecord(
 	}
 
 	return components
+}
+
+/**
+ * Converts one IDE Uruguay CSV record into Mailwoman's {@link AddressRecord} shape,
+ * preserving route-kilometer locators (`km`) and compound/nickname street aliases.
+ *
+ * Returns `null` when coordinates are invalid, when the street is absent or a generated
+ * unnamed code (`UYARCPA_SN_013`), or when both `num_puerta` and `km` are absent.
+ *
+ * @public
+ */
+export function ideUruguayAddressRecord(record: IDEUruguayRecord): AddressRecord | null {
+	const lat = Number(record.latitud)
+	const lon = Number(record.longitud)
+
+	if (
+		!Number.isFinite(lat) ||
+		!Number.isFinite(lon) ||
+		lat < MIN_WGS84_LAT ||
+		lat > MAX_WGS84_LAT ||
+		lon < MIN_WGS84_LON ||
+		lon > MAX_WGS84_LON
+	) {
+		return null
+	}
+
+	const components = componentsForIDERecord(record, { includeRouteKilometers: true })
+
+	if (!components?.street || !components.house_number) return null
+
+	const streetKey = normalizeStreetForKeyLocale(components.street, UY_STREET_LOCALE)
+
+	if (!streetKey) return null
+
+	const number = normalizeHouseNumberForKey(components.house_number, UY_STREET_LOCALE)
+
+	if (!number) return null
+
+	const { names, add } = collectAddressNames()
+
+	add("locality", AddressNameForm.Written, components.locality)
+	add("region", AddressNameForm.Written, components.region)
+
+	const metadata = extractIDEUruguayMetadata(record)
+
+	const streetAliases: AddressStreetAlias[] = metadata.streetAliases.map((alias) => ({
+		name: alias,
+		status: AddressLifecycleStatus.Current,
+		supersededBy: null,
+	}))
+
+	const codigoVia = present(record.codigo_via, PRESENT_OPTIONS)
+	const idSeed = `${codigoVia ?? components.street}|${number}|${lat.toFixed(6)}|${lon.toFixed(6)}`
+
+	return {
+		source: IDE_UY_ADAPTER_ID,
+		sourceRecordID: `uy:${rawTextDiscriminator(idSeed)}`,
+		country: "UY",
+		subdivision: null,
+		number,
+		unit: null,
+		streetRaw: components.street,
+		streetKey,
+		routeKey: canonicalizeRouteKey(streetKey),
+		postcode: components.postcode ?? null,
+		names,
+		adminCode: codigoVia,
+		lat,
+		lon,
+		placement: null,
+		authority: "IDE Uruguay",
+		status: AddressLifecycleStatus.Current,
+		...(streetAliases.length ? { streetAliases } : {}),
+	}
 }
 
 /**

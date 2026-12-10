@@ -16,7 +16,7 @@
 import { placetypeMapForCountry } from "@mailwoman/codex/labels/placetype-map"
 import type { AddressTree } from "@mailwoman/core/decoder"
 import { decodeAsJSON, loneValueNode, walkNodes } from "@mailwoman/core/decoder"
-import type { GeocodeResult } from "@mailwoman/core/geocode"
+import type { GeocodeProfile, GeocodeResult } from "@mailwoman/core/geocode"
 import type { ShapeExposureLookup } from "@mailwoman/core/geocode/shape-exposure"
 import {
 	COARSE_PLACER_ANCHOR_WEIGHT,
@@ -279,6 +279,13 @@ export interface GeocodeDeps extends LayerDesignationRoutes, Partial<GeocodeSwit
 	 * loaded (emitting `status: "unknown"`).
 	 */
 	includeShapeExposure?: boolean
+	/**
+	 * Response profile (`"functional"` by default).
+	 *
+	 * Under `"legal"`, bare spatial grid references withhold coordinates
+	 * and report `epistemic_status: "unresolved"`.
+	 */
+	profile?: GeocodeProfile
 }
 
 /**
@@ -502,7 +509,7 @@ export async function geocodeAddress(
 	// Direct deterministic resolution for standalone coordinates, H3 cells, prefixed geohashes,
 	// display-form DIGIPINs, and full plus codes skips neural parsing and gazetteer/POI lookups.
 	if (!deps.parsedTree) {
-		const direct = resolveDirectPointQuery(input)
+		const direct = resolveDirectPointQuery(input, { profile: deps.profile })
 
 		if (direct) {
 			if (deps.shapeExposureIndex != null || deps.includeShapeExposure) {
@@ -813,32 +820,14 @@ function applyCountryEvidence(opts: ResolveOpts, tree: AddressTree, deps: Geocod
 	const formatCountries = countriesFromPostcodeFormat(treePostcodeValue(tree))
 
 	// `geocodeAddress` decided the scope, so this pass's default country is the resolver's.
-	if (deps.defaultCountry) {
-		opts.defaultCountry = deps.defaultCountry
-	}
-
-	if (deps.softCountryWeight != null) {
-		opts.softCountryWeight = deps.softCountryWeight
-	}
-
-	if (deps.parentPlace) {
-		opts.parentPlace = deps.parentPlace
-	}
-
-	// Pass format-implied countries to postcode probe.
-	if (formatCountries.length) {
-		opts.postcodeFormatCountries = formatCountries
-	}
-
-	// Locale hint for fuzzy matching scope.
-	if (deps.fuzzyCountryScope) {
-		opts.fuzzyCountryScope = deps.fuzzyCountryScope
-	}
-
-	// Capital-level callback for bounded promotion.
-	if (deps.capitalLevel) {
-		opts.capitalLevel = deps.capitalLevel
-	}
+	Object.assign(opts, {
+		...(deps.defaultCountry ? { defaultCountry: deps.defaultCountry } : {}),
+		...(deps.softCountryWeight != null ? { softCountryWeight: deps.softCountryWeight } : {}),
+		...(deps.parentPlace ? { parentPlace: deps.parentPlace } : {}),
+		...(formatCountries.length ? { postcodeFormatCountries: formatCountries } : {}),
+		...(deps.fuzzyCountryScope ? { fuzzyCountryScope: deps.fuzzyCountryScope } : {}),
+		...(deps.capitalLevel ? { capitalLevel: deps.capitalLevel } : {}),
+	})
 }
 
 /**
@@ -1115,11 +1104,10 @@ async function geocodeAddressOnce(
 		extract: extractGeocodeResult,
 	})
 
-	const placeOpts = deps.resolver.findPlace ? { findPlace: deps.resolver.findPlace } : undefined
-	await applyPlusCodeOverride(result, input, resolved, placeOpts)
+	await applyPlusCodeOverride(result, input, resolved, { findPlace: deps.resolver.findPlace, profile: deps.profile })
 
-	// Build intent markers from verdict plus resolve-time checks.
-	const markers = [...(verdict.intentMarkers ?? [])]
+	// Build intent markers from any earlier overrides plus verdict and resolve-time checks.
+	const markers = [...result.intent_markers, ...(verdict.intentMarkers ?? [])]
 
 	// Add ambiguity/coarser-answer markers when those checks fire.
 	const kinds = [verdict.kind, ...verdict.alternatives.map((a) => a.kind)]

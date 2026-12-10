@@ -14,7 +14,12 @@
 
 import { z } from "@hono/zod-openapi"
 import { BBoxSchema, featureCollectionSchema, featureSchema } from "@mailwoman/api-kit"
-import { AddressPlacementSchema, AddressPositionSchema } from "@mailwoman/core/geocode"
+import {
+	AddressPlacementSchema,
+	AddressPositionSchema,
+	GeocodeProfileSchema,
+	GeocodeResultKindSchema,
+} from "@mailwoman/core/geocode"
 import { ADDRESS_POSITION_PREFERENCES } from "@mailwoman/core/resolver"
 
 import { OGCCollectionID } from "#collections"
@@ -300,6 +305,10 @@ export const OGCSearchPropertiesSchema = z
 			description:
 				"The collection the feature belongs to (`addresses`, `streets`, `venues`, `postcodes`, `places`, `plus-codes`, or `digipin`).",
 		}),
+		kind: GeocodeResultKindSchema.optional().openapi({
+			description:
+				"Whether the feature identifies an addressable object (`address`) or a spatial grid or coordinate reference (`grid_reference`).",
+		}),
 		place_id: z.string().optional().openapi({
 			description:
 				"The gazetteer place ID of a place or postcode, such as `wof:85975673`. Absent for an address, a street, a venue, a plus code, a DIGIPIN, or a place the gazetteer gave no ID.",
@@ -444,6 +453,10 @@ export function searchQuerySchema(collectionIDs: readonly string[]) {
 			position_preference: z.enum(ADDRESS_POSITION_PREFERENCES).optional().openapi({
 				description:
 					"Preferred address-point placement class (`entrance`, `rooftop`, `parcel`, `access`) when multiple candidates share one key.",
+			}),
+			profile: GeocodeProfileSchema.optional().openapi({
+				description:
+					"Geocoding response profile: `functional` (default) allows spatial grid references (`plus-codes`, `digipin`); `legal` admits addressable objects only and withholds bare grid references.",
 			}),
 			f: formatParameter,
 			...perCollection,

@@ -6,7 +6,7 @@
  */
 
 import { dataRootPath } from "@mailwoman/core/data-root"
-import type { GeocodeResult } from "@mailwoman/core/geocode"
+import { GeocodeProfile, type GeocodeResult } from "@mailwoman/core/geocode"
 import type { EngineCoverage } from "@mailwoman/core/license"
 import type { MaskProfile, MaskProfileSnapshot, PipelineTiming } from "@mailwoman/core/pipeline"
 import { ADDRESS_POSITION_PREFERENCES } from "@mailwoman/core/resolver"
@@ -222,6 +222,12 @@ export const spec = {
 			type: "boolean",
 			default: defaults.includePositions,
 			description: "Attach ranked address-point positions candidates onto each GeocodeResult.",
+		},
+		profile: {
+			type: "string",
+			choices: [GeocodeProfile.Functional, GeocodeProfile.Legal],
+			description:
+				"Response profile: functional (default) resolves grid references, and legal withholds coordinates for bare spatial grid references.",
 		},
 		"place-country-threshold": {
 			type: "number",
@@ -470,10 +476,10 @@ async function runStdin(options: GeocodeOptions): Promise<void> {
 	if (options.workers > 1) {
 		if (options.timing) throw new CLIUsageError("--timing reports one session's phases; use it without --workers.")
 
-		// The worker stream sends each line as a bare input, so it would drop the outcome fields.
-		if (options.request.outcomeHint || options.request.outcomeFilter) {
+		// The worker stream sends each line as a bare input, so it would drop per-request fields.
+		if (options.request.outcomeHint || options.request.outcomeFilter || options.request.profile) {
 			throw new CLIUsageError(
-				"--outcome-hint and --outcome-filter apply to a single session; use them without --workers."
+				"--outcome-hint, --outcome-filter, and --profile apply to a single session; use them without --workers."
 			)
 		}
 

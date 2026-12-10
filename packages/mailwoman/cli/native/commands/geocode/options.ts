@@ -9,6 +9,7 @@
  *   The output options come from the command's own flags.
  */
 
+import type { GeocodeProfile } from "@mailwoman/core/geocode"
 import type { ScopeStrength } from "@mailwoman/core/resolver"
 import type { OutcomeOptions } from "@mailwoman/core/resolver/outcome"
 import { optionPropertyName } from "@mailwoman/core/scripting/arguments"
@@ -52,9 +53,9 @@ export interface GeocodeOutputOptions {
 	 */
 	maskProfile?: string
 	/**
-	 * The outcome fields every request of the run sends, from `--outcome-hint` and `--outcome-filter`.
+	 * Per-request fields from `--outcome-hint`, `--outcome-filter`, and `--profile`.
 	 */
-	request: OutcomeOptions
+	request: OutcomeOptions & { profile?: GeocodeProfile }
 }
 
 export type GeocodeCommandOptions = GeocodeSessionOptions & GeocodeOutputOptions
@@ -152,17 +153,25 @@ export async function resolveGeocodeCommandOptions(
 		timing: booleanValue(values, "timing"),
 		...(tiles ? { tiles } : {}),
 		...(maskProfile ? { maskProfile } : {}),
-		request: outcomeRequest(stringValue(values, "outcome-hint"), stringValue(values, "outcome-filter")),
+		request: commandRequestOptions(
+			stringValue(values, "outcome-hint"),
+			stringValue(values, "outcome-filter"),
+			stringValue(values, "profile") as GeocodeProfile | null
+		),
 	}
 }
 
 /**
- * The outcome fields of a request, from the two flags as typed.
+ * Per-request fields from the command flags (`--outcome-hint`, `--outcome-filter`, `--profile`).
  *
- * The session checks each id against the vocabulary and refuses an unknown one,
- * so this only splits the list.
+ * The session checks each outcome id against the vocabulary and refuses an unknown one,
+ * so this only splits the list and forwards any typed profile.
  */
-function outcomeRequest(hint: string | null, filter: string | null): OutcomeOptions {
+function commandRequestOptions(
+	hint: string | null,
+	filter: string | null,
+	profile: GeocodeProfile | null
+): OutcomeOptions & { profile?: GeocodeProfile } {
 	const kinds = (filter ?? "")
 		.split(",")
 		.map((kind) => kind.trim())
@@ -171,5 +180,6 @@ function outcomeRequest(hint: string | null, filter: string | null): OutcomeOpti
 	return {
 		...(hint ? { outcomeHint: hint } : {}),
 		...(kinds.length ? { outcomeFilter: kinds } : {}),
+		...(profile ? { profile } : {}),
 	}
 }

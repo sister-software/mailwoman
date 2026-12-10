@@ -8,7 +8,7 @@
  * The `mailwoman` package computes the result and the HTTP surfaces serve it.
  */
 
-import { RESOLUTION_TIERS } from "@mailwoman/annotations/geo"
+import { RESOLUTION_TIERS, type ResolutionTier } from "@mailwoman/annotations/geo"
 import {
 	DerivationProjectionSchema,
 	EpistemicStatusSchema,
@@ -35,6 +35,88 @@ import { ScoreUnmeasuredReason } from "#resolver/types"
 export const ResolutionTierSchema = z
 	.enum(RESOLUTION_TIERS)
 	.meta({ id: "ResolutionTier", description: "The geocoder tier that produced the coordinate." })
+
+/**
+ * Whether a geocode result identifies an addressable object (`address`) or a spatial grid
+ * or coordinate reference (`grid_reference`).
+ *
+ * @public
+ */
+export const GeocodeResultKind = {
+	Address: "address",
+	GridReference: "grid_reference",
+} as const
+
+/**
+ * One of the {@link GeocodeResultKind} values.
+ *
+ * @public
+ */
+export type GeocodeResultKind = (typeof GeocodeResultKind)[keyof typeof GeocodeResultKind]
+
+/**
+ * Zod schema for {@link GeocodeResultKind}.
+ *
+ * @public
+ */
+export const GeocodeResultKindSchema = z.enum([GeocodeResultKind.Address, GeocodeResultKind.GridReference]).meta({
+	id: "GeocodeResultKind",
+	description:
+		"Whether the result identifies an addressable object (`address`) or a spatial grid or coordinate reference (`grid_reference`).",
+})
+
+/**
+ * Response profile governing whether bare spatial grid references may supply coordinates.
+ *
+ * - `functional` (default): returns both addressable objects and spatial grid references.
+ * - `legal`: admits ISO 19160-2 addressable objects only.
+ *   Bare spatial grid references withhold coordinates and report `epistemic_status: "unresolved"`.
+ *
+ * @public
+ */
+export const GeocodeProfile = {
+	Legal: "legal",
+	Functional: "functional",
+} as const
+
+/**
+ * One of the {@link GeocodeProfile} values.
+ *
+ * @public
+ */
+export type GeocodeProfile = (typeof GeocodeProfile)[keyof typeof GeocodeProfile]
+
+/**
+ * Zod schema for {@link GeocodeProfile}.
+ *
+ * @public
+ */
+export const GeocodeProfileSchema = z.enum([GeocodeProfile.Legal, GeocodeProfile.Functional]).meta({
+	id: "GeocodeProfile",
+	description:
+		"Geocoding profile: `functional` (default) allows spatial grid references; `legal` withholds coordinates for bare spatial grid references.",
+})
+
+const GRID_REFERENCE_TIERS: ReadonlySet<ResolutionTier> = new Set<ResolutionTier>([
+	"plus_code",
+	"digipin",
+	"h3",
+	"geohash",
+	"coordinate",
+])
+
+/**
+ * Maps a {@link ResolutionTier} to its {@link GeocodeResultKind}.
+ *
+ * Spatial grid and coordinate tiers (`plus_code`, `digipin`, `h3`, `geohash`, `coordinate`)
+ * map to `"grid_reference"`, and all addressable tiers (`address_point`, `interpolated`,
+ * `intersection`, `street`, `postcode`, `admin`, `venue`) map to `"address"`.
+ *
+ * @public
+ */
+export function resultKindForTier(tier: ResolutionTier): GeocodeResultKind {
+	return GRID_REFERENCE_TIERS.has(tier) ? GeocodeResultKind.GridReference : GeocodeResultKind.Address
+}
 
 /**
  * One entry of {@link GeocodeResult.hierarchy}, locality to country, most specific first.
@@ -749,6 +831,12 @@ export const GeocodeResultSchema = z
 		lat: z.number().nullable(),
 		lon: z.number().nullable(),
 		resolution_tier: ResolutionTierSchema,
+
+		/**
+		 * Whether this result represents an addressable object (`address`) or a spatial grid
+		 * or coordinate reference (`grid_reference`).
+		 */
+		kind: GeocodeResultKindSchema.optional(),
 
 		/**
 		 * What may be claimed about the coordinate.

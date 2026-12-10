@@ -9,7 +9,7 @@
  *   collections its opened layers serve.
  */
 
-import type { AddressPosition } from "@mailwoman/core/geocode"
+import type { AddressPosition, GeocodeProfile, GeocodeResultKind } from "@mailwoman/core/geocode"
 import type { LayerTerms } from "@mailwoman/core/layers/provenance"
 import type { AddressPlacement, AddressPositionPreference } from "@mailwoman/core/resolver"
 
@@ -104,6 +104,11 @@ export interface OGCServedCollection {
  */
 export interface OGCSearchHit {
 	collectionID: OGCCollectionID
+	/**
+	 * Whether the match identifies an addressable object (`address`) or a spatial grid
+	 * or coordinate reference (`grid_reference`).
+	 */
+	kind?: GeocodeResultKind
 	lon: number
 	lat: number
 	displayName: string
@@ -189,6 +194,12 @@ export interface OGCSearchOptions {
 	 * Preferred address-point placement class when multiple candidates share one key.
 	 */
 	positionPreference?: AddressPositionPreference
+	/**
+	 * Response profile (`"functional"` by default).
+	 *
+	 * Under `"legal"`, bare spatial grid references withhold coordinates.
+	 */
+	profile?: GeocodeProfile
 }
 
 /**

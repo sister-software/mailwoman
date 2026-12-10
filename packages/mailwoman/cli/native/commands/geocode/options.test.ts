@@ -44,7 +44,7 @@ const COMMAND_ONLY_FLAGS = [
  *
  * A request option is per call, so the session schema never holds it.
  */
-const REQUEST_FLAGS = ["outcome-hint", "outcome-filter"]
+const REQUEST_FLAGS = ["outcome-hint", "outcome-filter", "profile"]
 
 /**
  * The flags that reach the session outside the schema, each with its reason.

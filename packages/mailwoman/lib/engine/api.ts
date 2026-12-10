@@ -277,6 +277,7 @@ export async function createServeEngine(stated: ServeSessionOptionsInput = {}): 
 				...(init.outcomeFilter ? { outcomeFilter: init.outcomeFilter } : {}),
 				...(init.includePositions ? { includePositions: true } : {}),
 				...(init.positionPreference ? { positionPreference: init.positionPreference } : {}),
+				...(init.profile ? { profile: init.profile } : {}),
 				...(init.signal ? { signal: init.signal } : {}),
 			})
 

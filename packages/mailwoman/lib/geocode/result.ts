@@ -3,16 +3,17 @@
 
 import type { ResolutionTier } from "@mailwoman/annotations/geo"
 import { slotNodes, decodeAsJSON, type AddressNode, type AddressTree } from "@mailwoman/core/decoder"
-import type {
-	AddressPosition,
-	AdminChoice,
-	CoordinateSource,
-	GeocodeCandidate,
-	GeocodeResult,
-	MatchedKey,
-	Rooftop,
-	SourceCorroboration,
-	UnfollowedComponent,
+import {
+	type AddressPosition,
+	type AdminChoice,
+	type CoordinateSource,
+	type GeocodeCandidate,
+	type GeocodeResult,
+	type MatchedKey,
+	resultKindForTier,
+	type Rooftop,
+	type SourceCorroboration,
+	type UnfollowedComponent,
 } from "@mailwoman/core/geocode"
 import {
 	ADDRESS_LIFECYCLE_STATUSES,
@@ -906,6 +907,7 @@ export function extractGeocodeResult(input: string, tree: AddressTree): GeocodeR
 		lat,
 		lon,
 		resolution_tier: tier,
+		kind: resultKindForTier(tier),
 		epistemic_status: epistemicStatusFor(tier, lat, answeringBasis),
 		uncertainty_m: uncertaintyM,
 		locality,

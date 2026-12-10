@@ -50,7 +50,7 @@ export interface OGCGeocoder extends DropInGeocoder {
 	 */
 	geocode(
 		query: string,
-		options?: Pick<GeocodeRequestOptions, "includePositions" | "positionPreference">
+		options?: Pick<GeocodeRequestOptions, "includePositions" | "positionPreference" | "profile">
 	): Promise<GeocodeResult>
 }
 
