@@ -10,7 +10,7 @@
  */
 
 import { UK_POSTCODE_PATTERN } from "@mailwoman/codex/gb"
-import { compactPostcodeKey } from "@mailwoman/codex/labels/postcode/compact"
+import { postcodeCompactKey } from "@mailwoman/codex/labels/postcode/compact"
 import type { AnchorRegionLookupLike } from "@mailwoman/core/pipeline"
 import { stringifyJSON } from "@mailwoman/core/values/json"
 import type { PostcodeBinaryGroup, PostcodeBinaryLookup } from "@mailwoman/postcode/binary-resolver"
@@ -210,7 +210,7 @@ export class BinaryAnchorLookup implements AnchorLookup {
 
 		// A compact postcode binary stores truncated prefix keys (such as GB sector `SW1A1`,
 		// NL PC4 `1012`, CA FSA `M5V`, or IE routing key `D02`) rather than full unit keys.
-		const compact = compactPostcodeKey(postcode)
+		const compact = postcodeCompactKey(postcode)
 
 		if (compact) {
 			return this.#lookupExact(compact.key, compact.country)
@@ -224,7 +224,7 @@ export class BinaryAnchorLookup implements AnchorLookup {
 
 		if (this.#resolvers.some((resolver) => resolver.lookup(postcode).length > 0)) return true
 
-		const compact = compactPostcodeKey(postcode)
+		const compact = postcodeCompactKey(postcode)
 
 		if (!compact) return false
 
@@ -482,7 +482,7 @@ export function anchoredPostcodeSpans(
 			// An unknown unit-grade postcode falls back to its compact prefix key
 			// (such as GB sector `SW1A1`, NL PC4 `1012`, CA FSA `M5V`, or IE routing key `D02`) and
 			// then optional coarser district key (such as GB outward `SW1A`), painting the full unit span.
-			const compact = entry ? null : compactPostcodeKey(key)
+			const compact = entry ? null : postcodeCompactKey(key)
 			const compactEntry = compact ? resolve(compact.key) : undefined
 
 			if (compact && compactEntry) {

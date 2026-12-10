@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: Teffen Ellis and Mailwoman contributors
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
-import { compactPostcodeKey, isCompactablePostcodeCountry } from "@mailwoman/codex/labels/postcode/compact"
+import { postcodeCompactKey, isCompactablePostcodeCountry } from "@mailwoman/codex/labels/postcode/compact"
 import type { PostcodePlace } from "@mailwoman/core/resolver"
 
 /**
@@ -138,11 +138,11 @@ export interface PostcodeBinaryEntry {
  * Truncates a Great Britain unit postcode (`SW1A 1AA` or `SW1A1AA`) to its unspaced
  * outward-plus-sector key (`SW1A1`), or returns `null` when the input isn't a GB unit postcode.
  *
- * @deprecated Prefer `compactPostcodeKey(postcode, "GB")` from `@mailwoman/codex/labels/postcode/compact`.
+ * @deprecated Prefer `postcodeCompactKey(postcode, "GB")` from `@mailwoman/codex/labels/postcode/compact`.
  * @public
  */
 export function gbSectorKey(postcode: string): string | null {
-	return compactPostcodeKey(postcode, "GB")?.key ?? null
+	return postcodeCompactKey(postcode, "GB")?.key ?? null
 }
 
 /**
@@ -192,7 +192,7 @@ export function aggregateCompactPostcodeEntries(
 		const country = entry.country.trim().toUpperCase()
 
 		if (isCompactablePostcodeCountry(country)) {
-			const match = compactPostcodeKey(entry.postcode, country)
+			const match = postcodeCompactKey(entry.postcode, country)
 
 			if (match !== null) {
 				const bucketKey = `${country}:${match.key}`

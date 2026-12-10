@@ -118,7 +118,7 @@ export function isCompactablePostcodeCountry(country: string): boolean {
  * (enabling ambiguous numeric shapes such as Singapore's 6-digit codes).
  * When `country` is omitted, only unambiguous alphanumeric shapes (`GB`, `NL`, `CA`, `IE`) are tested.
  */
-export function compactPostcodeKey(postcode: string, country?: string | null): CompactPostcodeMatch | null {
+export function postcodeCompactKey(postcode: string, country?: string | null): CompactPostcodeMatch | null {
 	const normalized = postcode.trim().toUpperCase().replaceAll(/\s+/gu, "")
 
 	if (!normalized) return null
