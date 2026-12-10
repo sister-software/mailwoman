@@ -1,0 +1,168 @@
+---
+title: Plan fiber MDU builds with premise dossiers and regulatory data
+description: Compose Mailwoman address parsing, typed coordinate placement, regulatory broadband layers, premise dossiers, opportunity maps, and shared-route cash-flow scenarios for MDU planning.
+role: guide
+verified-with: mailwoman v12.6.0 source inspected 2026-12-10 (@mailwoman/dossier, @mailwoman/bdc, @mailwoman/ofcom, @mailwoman/bduk, @mailwoman/opportunity-map, @mailwoman/route-scenarios, and @mailwoman/geocoder-service/os)
+---
+
+import { NodeRequirement } from "#partials/runtime"
+
+# Plan fiber MDU builds with premise dossiers and regulatory data
+
+Use this architecture and workflow when your team evaluates multi-dwelling units (MDUs) for fiber deployment, combining address normalization, typed rooftop and entrance placement, regulatory broadband datasets, auditable premise dossiers, and shared-route build economics.
+
+Two packages in this stack publish to npm (`@mailwoman/dossier` and `@mailwoman/bdc`) beside the core parser and geocoder (`mailwoman`, `@mailwoman/core`, `@mailwoman/spatial`, and `@mailwoman/ogc`). Five enterprise broadband and connector packages live as private monorepo workspaces (`@mailwoman/ofcom`, `@mailwoman/bduk`, `@mailwoman/opportunity-map`, `@mailwoman/route-scenarios`, and `@mailwoman/geocoder-service`). Commercial licensing and pricing terms are governed outside this technical guide.
+
+## Prerequisites
+
+- <NodeRequirement />.
+- An initialized data root with `candidate` installed for administrative hierarchy resolution (see [Install, check, roll back and prune local data](./operate-data.mdx)).
+- For the UK London case study, the extracted May 2026 BDUK London archive under `$MAILWOMAN_DATA_ROOT/bduk/2026-05/london/csv/`, `nsul.db`, and `flood.db` under `$MAILWOMAN_DATA_ROOT/db/`.
+- For US FCC Broadband Data Collection (BDC) queries, a locally built `bdc.db` layer (and `poi.db` when running `nearestInfrastructure`).
+
+## Pack architecture: from free-form address to MDU build dossier
+
+The MDU planning workflow separates parsing, geographic resolution, regulatory data ingestion, dossier auditing, map classification, and route economics into distinct layers so each stage preserves provenance and refuses silent fallbacks.
+
+```mermaid
+flowchart LR
+    Addr["Free-form MDU address"] --> Parse["mailwoman parse & geocode\n(components, placement, positions[])"]
+    Parse --> Auth["Authoritative connector\n(BYOD SQLite or OS Data Hub)"]
+    Parse --> Reg["Regulatory & hazard layers\n(@mailwoman/bdc, @mailwoman/ofcom,\n@mailwoman/bduk, @mailwoman/flood)"]
+    Auth --> Dossier["@mailwoman/dossier\n(asOf cutoff, claims, checks, report)"]
+    Reg --> Dossier
+    Dossier --> Map["@mailwoman/opportunity-map\n(building, district & route GeoJSON)"]
+    Dossier --> Econ["@mailwoman/route-scenarios\n(shared capex, monthly cash flow, NPV)"]
+    Econ --> Map
+```
+
+### 1. Address parsing, typed `placement`, and `positions`
+
+Start by parsing free-form site and unit strings with `mailwoman` so `house_number`, `street`, `unit`, `locality`, and `postcode` are separated before matching against external registers or planning tables. When an address-point layer answers, `GeocodeResult` in `packages/core/lib/geocode/result.ts` exposes three coordinate-precision fields that distinguish building centroids from street entrances:
+
+- `GeocodeResult.placement` (and `GeocodeResult.rooftop.placement`): a normalized `AddressPlacement` value (`entrance`, `rooftop`, `parcel`, `access`, or `unknown`) derived from `detail.db` when recorded, and omitted when absent.
+- `GeocodeResult.positions`: an opt-in array of ranked `AddressPosition` candidates returned when a request sets `includePositions`, with `positionPreference` selecting which placement class ranks first (`lat`, `lon`, `placement`, `rawPlacement`, `source`, `authority`, `unit`, `distanceM`, and `chosen`).
+- `GeocodeResult.coordinate_source.source_snapshot_date`: the `YYYY-MM-DD` input snapshot date from `layer_manifest`, explicitly `null` or omitted when a layer records none.
+
+This distinction between `entrance` and `rooftop` prevents drop-cable length estimates from conflating a parcel centroid with a street-side building entry point.
+
+### 2. Regulatory broadband and physical constraint layers
+
+Each regulatory package reads its publisher's exact schema and enforces epistemic boundaries rather than turning missing filings into zeros:
+
+| Package            | Jurisdiction & source                                 | Primary readers                                                         | Key data boundary                                                                                                                                                      |
+| ------------------ | ----------------------------------------------------- | ----------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `@mailwoman/bdc`   | US FCC Broadband Data Collection                      | `bdcLayerReadings`, `filingLandscape`, `nearestInfrastructure`          | Never ingests or derives the CostQuest Fabric. `location_id` stays an opaque join key, and a zero-row census block on a `source_present` basis leaves absence unknown. |
+| `@mailwoman/ofcom` | UK Ofcom Connected Nations (postcode and output area) | `readOfcomCoverageFile`, `OfcomCoverageField`                           | Throws `OfcomCoverageFieldError` if a caller requests premises counts at postcode level, because Ofcom publishes counts at output-area level and above.                |
+| `@mailwoman/bduk`  | UK Building Digital UK UPRN-level OMR release         | `readBDUKReleaseDirectory`, `readBDUKReleaseFile`, `downloadBDUKRegion` | Preserves `null` separately from `false`, requires exact published filenames for the OMR month, and throws on duplicate UPRNs or row-count mismatches.                 |
+| `@mailwoman/flood` | England Environment Agency Flood Map for Planning     | `FloodZoneLookup`, `floodLayerReading`                                  | Reads sealed `flood.db` with `layer_manifest` vintage dates. Returns a `designated` zero when a coordinate falls in Flood Zone 1.                                      |
+
+In `@mailwoman/bdc`, `bdcLayerReadings` maps technology code `40` to `fcc-bdc-cable` and `50` to `fcc-bdc-fttp` over a 15-digit census block GEOID, pairing each reading with `layer_coverage` at H3 resolution 6. `nearestInfrastructure` queries `poi.db` (`telecom_exchange` and `tower_comms` categories, default `32` H3 resolution-9 rings or roughly `11 km`) and attaches each hit's resolution-6 `CoverageCell` so an unsurveyed cell (`coverage: null`) stays distinct from a surveyed-empty cell.
+
+### 3. Auditable premise dossiers (`@mailwoman/dossier`)
+
+`@mailwoman/dossier` checks all supplied records with `validateRecords` (refusing dangling references, duplicate identifiers, and malformed dates) and projects admitted records into a point-in-time dossier via `buildDossier(records, { asOf })`. Only records whose `availableAt` date falls on or before `asOf` enter the dossier, preventing future filings from leaking into historical evaluations.
+
+Each building section tracks:
+
+- **Identity and placement**: parcels, buildings, entrances, units, namespaced external identifiers with citations, aliases, sourced positions (keeping conflicting positions unresolved and labeling synthetic coordinates), and extent memberships (such as `census-block:<GEOID>`, `planning-authority:<name>`, or `postcode:<code>`).
+- **Unit counts by stage**: `planned`, `completed`, and `occupied` counts stay separate. Two sources that disagree for the same building, stage, date, and membership leave the total `unresolved` with both conflicting counts listed.
+- **Claims across eight axes**: each claim stores an `observed`, `designated`, `derived`, or `inferred` status, an evidence date from `observedAt` (never `availableAt` or `retrievedAt`), parent claim IDs for derived or inferred claims, and an explicit explanation.
+- **Serviceability checks and reports**: `explainCheck` evaluates availability checks and generates hypotheses across `identity`, `access`, `capacity`, `installation`, and `route`, keeping `source_present` zeros as missing evidence rather than proof of absence. `reportLines` and `renderReport` emit structured line records and Markdown reports where every conclusion cites its admitted source IDs.
+
+### 4. Opportunity map and shared-route economics
+
+`@mailwoman/opportunity-map` reads a dossier and optional route scenario to emit GeoJSON feature collections across three scales:
+
+- **Building scale (`buildingFeatures`)**: classifies each building in strict rule order into `unknown_unit_count`, `zero_premises`, `partial_availability`, `known_unserved`, or `unknown_coverage`. Extent-level records don't establish service to every apartment in an MDU, so every building with recorded availability resolves to `partial_availability` rather than a fully served state.
+- **District scale (`districtFeatures`)**: groups buildings by an extent prefix (such as `planning-authority` or `census-tract`), placing buildings with zero or multiple memberships into explicit `unplaced` and `ambiguous` features so every building is counted once and unresolved unit totals never enter resolved sums as zeros.
+- **Route scale (`routeFeatures`, `selectionEconomics`, `portfolioTotals`)**: combines supplied `SegmentPath` geometries with `@mailwoman/route-scenarios` (`validateScenario`, `prepareScenario`, `projectCashFlow`, `scenarioReport`, `renderScenarioReport`).
+
+`@mailwoman/route-scenarios` charges every distinct shared outside-plant segment once for a selected group of buildings rather than summing standalone per-building estimates. Arithmetic uses integer minor currency units and integer basis points so undiscounted totals stay exact. When a selection includes a building with an unresolved unit total, `prepareScenario` throws `UnresolvedUnitTotalError`. When two projects in a portfolio share a building or trench segment, `portfolioTotals` throws `OverlappingProjectsError`.
+
+## Authoritative-provider connector pattern (without dataset commingling)
+
+Telecom operators frequently hold licensed national address files (such as Ordnance Survey AddressBase Core or OS Data Hub API subscriptions), CostQuest BDC Fabric tables, or proprietary plant records that can't mix with `ODbL-1.0` OpenStreetMap overlays or shared model training corpora. Mailwoman keeps restricted data isolated through two code-only paths documented in [Build private address layers and integrate Ordnance Survey APIs](./bring-your-own-address-data.mdx):
+
+1. **Private local SQLite layers (`custom-address-points` and `os-addressbase`)**: stream customer CSV or AddressBase Core exports into sealed local `address-points-<cc>.db` files stamped `tier: "private"` with `LicenseRef-Customer-Private` or `LicenseRef-OrdnanceSurvey-Customer` in `layer_manifest`. When a query matches a private row, `GeocodeResult.rooftop` returns `sourceRecordID` and `externalIDs` (`uprn`, `usrn`, `toid`) without sharing tables with open layers or training corpora.
+2. **Authoritative API delegation (`@mailwoman/geocoder-service/os`)**: wrap your local `GeocoderProvider` with `createOSHybridGeocoderProvider` alongside `createOSPlacesClient`, `createOSLinkedIdentifiersClient`, and `createOSNGDFeaturesClient`. Mailwoman runs locally first across `248` non-GB countries and abstains locally on non-address queries before calling OS Data Hub with your API key, populating `GeocodeResult.authoritative` (`status`, `matches`, `attribution`, `license`, `retrieved_at`, `dataset_version`) and projecting per-feature provenance in `@mailwoman/ogc` `/search`.
+
+To keep external authoritative keys aligned across your dossier without importing restricted Fabric geometries into Mailwoman, store publisher identifiers (such as `nyc:bin`, `uk:uprn`, or an opaque CostQuest `location_id`) in `Entity.externalIDs` with their source citation and perform proprietary joins inside your own boundary.
+
+## Reproducible UK MDU case study: three London residential developments
+
+The workspace fixture `packages/opportunity-map/lib/london-three-buildings.ts` builds a single public-record dossier dated `2026-10-05` across three real Greater London residential MDU developments, backed by `13` admitted public sources: Greater London Authority (GLA) London Development Database (`2jxq0`), GLA Stage 2 referrals (`2w1xz`), ONS Postcode Directory (February 2026), National Statistics UPRN Lookup (`nsul.db`, June 2026), Ofcom Connected Nations fixed coverage (January 2026, all-premises and residential postcode and output-area files), BDUK's May 2026 UPRN-level OMR release for London (`2026-09-10_zipped_files_release_london.zip`), and the Environment Agency Flood Map for Planning (`flood.db`, vintage `2026-05-20`). No economic or synthetic values enter this dossier.
+
+### Observed dossier and regulatory measurements
+
+The full verification suite ran against the local data root on `2026-12-10` and recomputed every flood reading from `flood.db` and every BDUK UPRN count across all `33` London borough CSV files against `nsul.db`:
+
+```sh
+yarn vitest run \
+  packages/opportunity-map/lib/london-three-buildings.test.ts \
+  packages/opportunity-map/lib/london-three-buildings.full.test.ts
+```
+
+Observed results from that run:
+
+- **Unit suite (`london-three-buildings.test.ts`)**: `23` of `23` tests passed in `63 ms`, verifying `validateRecords(LONDON_RECORDS)` returned zero issues and all `13` sources admitted as of `2026-10-05`.
+- **Full data-root suite (`london-three-buildings.full.test.ts`)**: `4` of `4` tests passed in `19,628 ms`.
+- **BDUK archive integrity and scan**: `2026-09-10_zipped_files_release_london.zip` (`57,082,748` bytes) verified at SHA-256 `8ed1fb0b100fa248892be39b9833886066c7c57d8cd1d7e74a7d8bf83eedeb8f`. `readBDUKReleaseDirectory` read all `33` London borough CSV files (`4,478,945` total rows) and matched every postcode's UPRNs within `50 m` of each OSGB36-to-WGS84 planning point via `NSULLookup` in `19,151 ms`.
+- **Flood verification**: `FloodZoneLookup` confirmed `flood-zones-ea-england` (vintage `2026-05-20`) returned `designated` zero records (`FZ1`) at all three building coordinates.
+
+| Building (planning reference)                                 | Site postcode | Planned units (`asOf` `2026-10-05`)                          | Opportunity-map state | BDUK UPRNs within `50 m` (across building postcodes)                                                                                | Ofcom output-area gigabit premises                                                         | Flood zone |
+| ------------------------------------------------------------- | ------------- | ------------------------------------------------------------ | --------------------- | ----------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------ | ---------- |
+| `28-30 Addiscombe Grove` (Croydon `17/02680/FUL`)             | `CR0 5LP`     | `153` (LDD and GLA referral `3831a` agree)                   | `unknown_coverage`    | `CR0 5BX`: `73` (`72` gigabit, `1` White, `72` recognized). `CR0 5BY`: `81` (`81` gigabit, `0` White). `CR0 5LP`: `0` of `2` listed | `E00005233`: `371 / 509` all, `363 / 447` residential                                      | `FZ1`      |
+| `112-132 Cricklewood Lane` (Barnet `16/0601/FUL`)             | `NW2 2DP`     | `122` (LDD only, without a referral row)                     | `unknown_coverage`    | `NW2 2DL`: `77` (`72` gigabit, `5` White). `NW2 2DW`: `21` (`21` gigabit). `NW2 2DP`: `29` (`28` gigabit, `1` Under Review)         | `E00178816`: `126 / 127` all, `121 / 122` residential                                      | `FZ1`      |
+| `130-154, 154a Pentonville Road` (Islington `P2014/1017/FUL`) | `N1 9JE`      | `unresolved` (`119` in LDD vs `118` in GLA referral `2924b`) | `unknown_unit_count`  | `N1 9FS`: `37`, `N1 9FT`: `28`, `N1 9FU`: `30`, `N1 9FW`: `2`, `N1 9JE`: `0` of `1` listed (`97 / 97` gigabit, `51` recognized)     | `E00174805`: `160 / 163` all (`150 / 150` res). `E00174843`: `82 / 88` all (`70 / 74` res) | `FZ1`      |
+
+Two planning findings emerge directly from keeping sources separated in the dossier:
+
+1. **Unit conflicts block silent economic sizing**: `130-154, 154a Pentonville Road` enters `unknown_unit_count` because LDD records `119` planned residential units while GLA referral `2924b` records `118`. `districtFeatures` sums `153` planned units in Croydon, `122` in Barnet, and `0` resolved (`1` unresolved building) in Islington, and `prepareScenario` throws `UnresolvedUnitTotalError` if a caller includes Pentonville Road before resolving the discrepancy.
+2. **Postcode percentages don't erase UPRN-level White gaps**: for `112-132 Cricklewood Lane`, Ofcom reports `100%` gigabit availability on `NW2 2DL`, while BDUK's May 2026 release lists `5` of `77` UPRNs within `50 m` as `Gigabit White` (`72` with `current_gigabit: true`). Both claims appear side by side as inferred network claims with their dates and source IDs.
+
+### Inspect building and district GeoJSON from the London dossier
+
+```ts
+import { UnitStage } from "@mailwoman/dossier"
+import { buildingFeatures, districtFeatures } from "@mailwoman/opportunity-map"
+import { londonDossier } from "@mailwoman/opportunity-map/london-three-buildings"
+
+const dossier = londonDossier()
+
+const buildings = buildingFeatures(dossier, { unitStage: UnitStage.Planned })
+
+const districts = districtFeatures(dossier, {
+	unitStage: UnitStage.Planned,
+	extentKind: "planning-authority",
+})
+
+for (const feature of buildings.features) {
+	console.log(feature.properties.label, feature.properties.state, feature.properties.units.total)
+}
+
+for (const district of districts.features) {
+	console.log(
+		district.properties.extent,
+		district.properties.units.resolved,
+		district.properties.units.unresolvedBuildings
+	)
+}
+```
+
+## US FCC BDC companion example and shared-route economics
+
+For US MDU assessments using `@mailwoman/bdc` and `@mailwoman/dossier`, `packages/dossier/test/fixtures/one-park-point.ts` (`packages/dossier/lib/explanations.test.ts`, `43` of `43` tests passed in `42 ms`) models `11 Ocean Parkway, Brooklyn, NY 11218` (`nyc:bin 3429422`, `nyc:bbl 3053220010`, `375` residential units, census block `360470504012000`) across FCC BDC cable and fiber vintages. As of `2023-06-30`, the block holds `0` FTTP records on a `source_present` basis while the enclosing census tract (`36047050401`) holds `70` records, leaving `installation` and `route` as competing open hypotheses. As of `2026-10-05`, the `2025-12-31` BDC FTTP filing (`6` records, Verizon 2300/2300 Mbps) resolves the exception. At state scale, `@mailwoman/bdc` ingests raw FCC CSV releases such as the Texas December 2025 FTTP file (`bdc_48_FibertothePremises_fixed_broadband_D25_23jun2026.csv`, observed on disk at `10,369,042` data rows plus `1` header line and `964,465,440` bytes) into a sealed H3-indexed SQLite layer without ingesting the CostQuest Fabric.
+
+To verify shared-route build math downstream of a resolved dossier, `packages/route-scenarios/test/fixtures/shared-route.ts` (`packages/route-scenarios/lib/report.test.ts`, `16` of `16` tests passed in `667 ms`) runs a synthetic two-building scenario (`Example Building A` with `24` completed units and `Example Building B` with `16` completed units sharing one `400 m` underground trench at `USD 25.00 / m` plus `USD 1,000.00` mobilization):
+
+- **Standalone capex**: `USD 13,000.00` for Building A by itself, and `USD 14,000.00` for Building B by itself.
+- **Shared-route capex**: `USD 16,000.00` combined (charging the `USD 11,000.00` common trench and mobilization once), giving an incremental cost of `USD 3,000.00` to add Building B to Building A.
+- **48-month discounted cash flow (at `10.00%` effective annual rate)**: NPV `USD 2,676.08`, peak funding `USD 20,285.00` in month `6`, and break-even take rate `45.84%` of occupied units. Every input in `shared-route.ts` is explicitly synthetic and demonstrates the calculator's exact minor-unit accounting rather than a market price quote.
+
+## Related
+
+- [Build private address layers and integrate Ordnance Survey APIs](./bring-your-own-address-data.mdx) covers `custom-address-points`, `os-addressbase`, and `OSHybridGeocoderProvider`.
+- [Run custom regional training with mwt1 grants and mwp1 provenance](./custom-regional-training-runbook.mdx) covers customer-corpus parser training and signed model provenance.
+- [Review a geocoding result's evidence](./review-geocode-evidence.mdx) explains how to inspect `coordinate_source`, `placement`, and installed layers.
+- [Result schema reference](../reference/schema.mdx) documents `GeocodeResult`, `AddressPlacement`, `AddressPosition`, and `AuthoritativeAssertion`.
