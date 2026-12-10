@@ -5,7 +5,7 @@ import { describe, expect, it, vi } from "vitest"
 
 import {
 	classifyAutocompleteQuery,
-	runAutocompleteRouter,
+	routeAutocomplete,
 	type AutocompleteRouterAdapters,
 	type UnifiedAutocompleteSuggestion,
 } from "#autocomplete"
@@ -110,7 +110,7 @@ describe("classifyAutocompleteQuery", () => {
 	})
 })
 
-describe("runAutocompleteRouter", () => {
+describe("routeAutocomplete", () => {
 	it("routes crossings through the crossings adapter and preserves ODbL provenance", async () => {
 		const crossingsSpy = vi.fn(async () => ({
 			suggestions: [
@@ -148,7 +148,7 @@ describe("runAutocompleteRouter", () => {
 			crossings: crossingsSpy,
 		}
 
-		const result = await runAutocompleteRouter("Astor Ct & Die, Lake Grove", adapters)
+		const result = await routeAutocomplete("Astor Ct & Die, Lake Grove", adapters)
 
 		expect(result.shape).toBe("crossing")
 		expect(result.usesOSM).toBe(true)
@@ -200,7 +200,7 @@ describe("runAutocompleteRouter", () => {
 			pois: poisSpy,
 		}
 
-		const result = await runAutocompleteRouter("Eiffel", adapters, { refuseODbL: true })
+		const result = await routeAutocomplete("Eiffel", adapters, { refuseODbL: true })
 
 		expect(result.shape).toBe("general")
 		expect(result.usesOSM).toBe(false)

@@ -90,7 +90,7 @@ export type ClassifiedAutocompleteQuery =
 export type AutocompleteQueryShape = ClassifiedAutocompleteQuery["shape"]
 
 /**
- * Options passed to {@linkcode runAutocompleteRouter} and {@linkcode rankAutocompleteSuggestions}.
+ * Options passed to {@linkcode routeAutocomplete} and {@linkcode rankAutocompleteSuggestions}.
  */
 export interface AutocompleteRouterOptions {
 	limit?: number
@@ -116,7 +116,7 @@ export interface AdapterSuggestionsResult {
 }
 
 /**
- * Pluggable storage adapters consumed by {@linkcode runAutocompleteRouter}.
+ * Pluggable storage adapters consumed by {@linkcode routeAutocomplete}.
  */
 export interface AutocompleteRouterAdapters {
 	places: (query: {
@@ -182,7 +182,7 @@ export interface AutocompleteRouterAdapters {
 }
 
 /**
- * Output of {@linkcode runAutocompleteRouter}.
+ * Output of {@linkcode routeAutocomplete}.
  */
 export interface AutocompleteRouterResult {
 	shape: AutocompleteQueryShape
@@ -677,7 +677,7 @@ async function runGeneralRoute(
  * It classifies `input` without neural inference and runs bounded parallel adapter probes.
  * It returns ranked structured suggestions plus `usesOSM` for ODbL attribution headers.
  */
-export async function runAutocompleteRouter(
+export async function routeAutocomplete(
 	input: string,
 	adapters: AutocompleteRouterAdapters,
 	options: AutocompleteRouterOptions = {}

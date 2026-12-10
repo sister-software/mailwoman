@@ -17,7 +17,7 @@ import {
 } from "@mailwoman/resolver-wof-wasm/remote/autocomplete"
 import { LandmarkSource } from "@mailwoman/resolver-wof-wasm/remote/landmark"
 import {
-	runAutocompleteRouter,
+	routeAutocomplete,
 	type AutocompleteRouterAdapters,
 	type UnifiedAutocompleteSuggestion,
 } from "@mailwoman/resolver/autocomplete"
@@ -469,7 +469,7 @@ export async function runWorkerAutocomplete(
 		},
 	}
 
-	const result = await runAutocompleteRouter(query, adapters, {
+	const result = await routeAutocomplete(query, adapters, {
 		limit: options.limit,
 		...(options.near ? { near: options.near } : {}),
 		...(typeof options.zoom === "number" ? { zoom: options.zoom } : {}),

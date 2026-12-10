@@ -60,7 +60,7 @@ export interface CandidatePrefixResult {
 /**
  * Extracts the normalized 2–4 code-point prefixes of `nameKey` (and 1-char prefixes for CJK/Hangul).
  */
-export function candidatePrefixesOf(nameKey: string): string[] {
+function candidatePrefixesOf(nameKey: string): string[] {
 	const chars = Array.from(nameKey.trim())
 
 	if (!chars.length) return []

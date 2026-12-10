@@ -36,7 +36,7 @@ import {
 } from "@mailwoman/resolver-wof-sqlite/landmark/rows"
 import { wofDatabaseRoot } from "@mailwoman/resolver-wof-sqlite/paths"
 import {
-	runAutocompleteRouter,
+	routeAutocomplete,
 	type AutocompleteRouterAdapters,
 	type AutocompleteRouterOptions,
 	type AutocompleteRouterResult,
@@ -384,7 +384,7 @@ export class NodeAutocompleteEngine implements Disposable {
 					usesOSM: false,
 					suggestions: hits.map((hit, idx) => {
 						const value = `${hit.number} ${hit.street}`
-						const context = [hit.locality, country].filter(Boolean).join(", ")
+						const context = [hit.locality, country].filter((part): part is string => Boolean(part)).join(", ")
 
 						return {
 							id: 0,
@@ -412,9 +412,11 @@ export class NodeAutocompleteEngine implements Disposable {
 
 				if (!key || key.length < 2) return { suggestions: [], usesOSM: false }
 
-				const rows = this.#landmarksDB
-					.prepare(LANDMARK_BY_PREFIX_SQL)
-					.all(key, `${key}\uFFFD`, LANDMARK_PREFIX_SCAN_LIMIT) as unknown as LandmarkNameTable[]
+				const rows = await wrapDatabaseClient(this.#landmarksDB).query<LandmarkNameTable>(LANDMARK_BY_PREFIX_SQL, [
+					key,
+					`${key}\uFFFD`,
+					LANDMARK_PREFIX_SCAN_LIMIT,
+				])
 
 				if (!rows.length) return { suggestions: [], usesOSM: false }
 
@@ -463,7 +465,7 @@ export class NodeAutocompleteEngine implements Disposable {
 			},
 		}
 
-		return runAutocompleteRouter(query, adapters, { ...options, refuseODbL })
+		return routeAutocomplete(query, adapters, { ...options, refuseODbL })
 	}
 
 	async #permissiveStreetTables(scope: {
