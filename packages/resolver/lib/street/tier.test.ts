@@ -1305,6 +1305,30 @@ describe("Italian comune/provincia and unresolved-locality street recovery (#380
 		expect(unitQueries).toHaveLength(2)
 		expect(streetOf(unitTree.roots).metadata?.["resolution_tier"]).toBe("address_point")
 	})
+
+	test("forwards matched_status and current_street onto address_point metadata when a historical alias matches", async () => {
+		const tree = hoodTree({ postcode: true })
+
+		await applyAddressPoint(tree.roots, {
+			find: () => ({
+				lat: 48.861,
+				lon: 2.34,
+				source: "ban:fr",
+				release: "2026-12-10",
+				localityNorm: "paris",
+				postcode: "75001",
+				matchedStreet: "avenue de la liberte",
+				streetMatch: "canonical-alias",
+				matchedStatus: "historical",
+				currentStreet: "Avenue de la Liberté",
+			}),
+		})
+
+		expect(streetOf(tree.roots).metadata?.["address_point"]).toMatchObject({
+			matched_status: "historical",
+			current_street: "Avenue de la Liberté",
+		})
+	})
 })
 
 describe("placement, opt-in positions, and source_snapshot_date forwarding", () => {

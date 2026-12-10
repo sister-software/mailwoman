@@ -72,6 +72,24 @@ export const ADDRESS_POSITION_PREFERENCES = ["entrance", "rooftop", "parcel", "a
 export type AddressPositionPreference = (typeof ADDRESS_POSITION_PREFERENCES)[number]
 
 /**
+ * ISO 19160-1 lifecycle status values for an address record or street alias.
+ */
+export const ADDRESS_LIFECYCLE_STATUSES = ["current", "retired", "historical", "reserved", "unknown"] as const
+
+/**
+ * ISO 19160-1 lifecycle status of an address record or street alias.
+ */
+export const AddressLifecycleStatus = {
+	Current: "current",
+	Retired: "retired",
+	Historical: "historical",
+	Reserved: "reserved",
+	Unknown: "unknown",
+} as const
+
+export type AddressLifecycleStatus = (typeof AddressLifecycleStatus)[keyof typeof AddressLifecycleStatus]
+
+/**
  * One candidate row returned by the answering key level of an address-point lookup.
  *
  * Candidates are ordered best-first under the reader's ranking policy, with `chosen: true`
@@ -185,6 +203,15 @@ export interface AddressPointHit {
 	 * (for example `{ uprn, usrn, toid }`), when stored by the answering layer.
 	 */
 	externalIDs?: Readonly<Record<string, string>> | null
+	/**
+	 * Lifecycle status of the matched street alias when the lookup resolved through
+	 * a `retired` or `historical` alias.
+	 */
+	matchedStatus?: AddressLifecycleStatus
+	/**
+	 * Canonical active street name that superseded the matched `retired` or `historical` alias.
+	 */
+	currentStreet?: string
 }
 
 /**

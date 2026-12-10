@@ -14,6 +14,7 @@
  */
 
 import type { layerschemadatabase } from "@mailwoman/core/layers/schema"
+import type { AddressLifecycleStatus } from "@mailwoman/core/resolver"
 import { type Kysely, sql } from "kysely"
 
 /**
@@ -90,6 +91,15 @@ export interface AddressStreetAliasTable {
 	scope: string
 	street_canon: string
 	street: string
+	/**
+	 * Optional ISO 19160-1 lifecycle status for this street alias, or `null` when unstated.
+	 */
+	status?: AddressLifecycleStatus | null
+	/**
+	 * Optional canonical active street name that superseded this alias when `status`
+	 * is `retired` or `historical`, or `null` when active.
+	 */
+	superseded_by?: string | null
 }
 
 /**
@@ -158,6 +168,14 @@ export interface AddressDetailTable {
 	lon: number
 	placement: string | null
 	authority: string | null
+	/**
+	 * Optional ISO 19160-1 lifecycle status for this address record, or `null` when unstated.
+	 */
+	status?: AddressLifecycleStatus | null
+	/**
+	 * Optional canonical street or record identifier that superseded this record, or `null` when active.
+	 */
+	superseded_by?: string | null
 }
 
 /**
@@ -273,6 +291,8 @@ export async function createAddressStreetAliasTable(
 		.addColumn("scope", "text", (c) => c.notNull())
 		.addColumn("street_canon", "text", (c) => c.notNull())
 		.addColumn("street", "text", (c) => c.notNull())
+		.addColumn("status", "text")
+		.addColumn("superseded_by", "text")
 		.addPrimaryKeyConstraint(`${table}_pk`, ["scope", "street_canon", "street"])
 		.modifyEnd(sql`without rowid`)
 		.execute()
@@ -300,5 +320,7 @@ export async function createAddressDetailTable(db: Kysely<AddressDetailDatabase>
 		.addColumn("lon", "real", (c) => c.notNull())
 		.addColumn("placement", "text")
 		.addColumn("authority", "text")
+		.addColumn("status", "text")
+		.addColumn("superseded_by", "text")
 		.execute()
 }

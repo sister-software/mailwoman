@@ -11,7 +11,12 @@
  */
 
 import { memoizeResettable } from "@mailwoman/core/async/memoize"
-import type { NumberMatchKind, StreetMatchKind } from "@mailwoman/core/resolver"
+import {
+	ADDRESS_LIFECYCLE_STATUSES,
+	AddressLifecycleStatus,
+	type NumberMatchKind,
+	type StreetMatchKind,
+} from "@mailwoman/core/resolver"
 
 import { addressPostcodeKey } from "#address/keys/postcode"
 import { houseNumberForms } from "#address/number-forms"
@@ -77,6 +82,14 @@ export interface AddressStreetHit {
 	points: number
 	level: typeof AddressKeyLevel.Postcode | typeof AddressKeyLevel.Locality | typeof AddressKeyLevel.Place
 	matchedStreet: string
+	/**
+	 * Lifecycle status of the matched alias when resolved through a `retired` or `historical` alias.
+	 */
+	matchedStatus?: AddressLifecycleStatus
+	/**
+	 * Canonical active street name that superseded the matched `retired` or `historical` alias.
+	 */
+	currentStreet?: string
 }
 
 /**
@@ -123,6 +136,14 @@ export interface AddressKeyAnswer {
 	 * How {@link matchedStreet} relates to the query's primary normalized street key.
 	 */
 	streetMatch: StreetMatchKind
+	/**
+	 * Lifecycle status of the matched alias when resolved through a `retired` or `historical` alias.
+	 */
+	matchedStatus?: AddressLifecycleStatus
+	/**
+	 * Canonical active street name that superseded the matched `retired` or `historical` alias.
+	 */
+	currentStreet?: string
 }
 
 export interface AddressKeyLookupOptions {
@@ -158,6 +179,72 @@ interface StreetRow {
 	min_lon: number
 	max_lon: number
 	points: number
+}
+
+interface AliasLifecycleColumns {
+	status: boolean
+	supersededBy: boolean
+}
+
+interface StreetAliasRow {
+	street: string
+	street_canon?: string
+	status?: unknown
+	superseded_by?: unknown
+}
+
+interface FuzzyStreetAliasRow extends ScopedStreetAliasRow {
+	status?: unknown
+	superseded_by?: unknown
+}
+
+function normalizeLifecycleStatus(value: unknown): AddressLifecycleStatus | null {
+	return typeof value === "string" && (ADDRESS_LIFECYCLE_STATUSES as readonly string[]).includes(value)
+		? (value as AddressLifecycleStatus)
+		: null
+}
+
+function isRetiredOrHistorical(status: AddressLifecycleStatus | null): boolean {
+	return status === AddressLifecycleStatus.Retired || status === AddressLifecycleStatus.Historical
+}
+
+function aliasLifecycleMetadata(row: {
+	street: string
+	status?: unknown
+	superseded_by?: unknown
+}): Pick<AddressKeyAnswer, "matchedStatus" | "currentStreet"> {
+	const status = normalizeLifecycleStatus(row.status)
+
+	if (!isRetiredOrHistorical(status)) return {}
+
+	const superseded = typeof row.superseded_by === "string" && row.superseded_by.trim() ? row.superseded_by.trim() : null
+
+	return {
+		matchedStatus: status!,
+		currentStreet: superseded ?? row.street,
+	}
+}
+
+function orderActiveAliasesFirst<Row extends { status?: unknown }>(rows: readonly Row[]): Row[] {
+	const active: Row[] = []
+	const inactive: Row[] = []
+
+	for (const row of rows) {
+		if (isRetiredOrHistorical(normalizeLifecycleStatus(row.status))) {
+			inactive.push(row)
+		} else {
+			active.push(row)
+		}
+	}
+
+	return [...active, ...inactive]
+}
+
+function aliasSelectList(base: string, columns: AliasLifecycleColumns | undefined): string {
+	const statusCol = columns?.status ? ", status" : ""
+	const supersededCol = columns?.supersededBy ? ", superseded_by" : ""
+
+	return `${base}${statusCol}${supersededCol}`
 }
 
 const SELECT_SCOPED = (table: string, cap: number) =>
@@ -257,6 +344,31 @@ export class AddressKeyLookup {
 		return new Set(rows.map((row) => String(row.name)))
 	})
 
+	/**
+	 * Checks once per open handle whether each `street_alias_*` table defines the
+	 * optional ISO 19160-1 `status` and `superseded_by` columns.
+	 *
+	 * Sealed legacy databases without those columns keep answering unchanged.
+	 */
+	readonly #aliasColumns = memoizeResettable(async (): Promise<ReadonlyMap<string, AliasLifecycleColumns>> => {
+		const tables = await this.#optionalTables()
+		const columnsByTable = new Map<string, AliasLifecycleColumns>()
+
+		for (const table of ["street_alias_postcode", "street_alias_locality"] as const) {
+			if (!tables.has(table)) continue
+
+			const rows = await this.#runner.query<{ name: string }>(`SELECT name FROM pragma_table_info('${table}')`, [])
+			const names = new Set(rows.map((row) => String(row.name)))
+
+			columnsByTable.set(table, {
+				status: names.has("status"),
+				supersededBy: names.has("superseded_by"),
+			})
+		}
+
+		return columnsByTable
+	})
+
 	constructor(runner: AddressStatementRunner, options: AddressKeyLookupOptions) {
 		this.#runner = runner
 		this.#country = options.country.toUpperCase()
@@ -313,33 +425,45 @@ export class AddressKeyLookup {
 		for (const scope of scopes) {
 			if (!tables.has(scope.aliasTable)) continue
 
-			const aliasRows = await this.#runner.query<{ street: string }>(
-				`SELECT street FROM ${scope.aliasTable} WHERE scope = ? AND street_canon = ?`,
+			const aliasColumns = await this.#aliasColumns()
+			const scopeAliasCols = aliasColumns.get(scope.aliasTable)
+
+			const aliasRows = await this.#runner.query<StreetAliasRow>(
+				`SELECT ${aliasSelectList("street", scopeAliasCols)} FROM ${scope.aliasTable} WHERE scope = ? AND street_canon = ?`,
 				[scope.value, canon.key]
 			)
 
-			for (const { street } of aliasRows) {
+			for (const aliasRow of orderActiveAliasesFirst(aliasRows)) {
+				const { street } = aliasRow
+
 				if (tried.has(street)) continue
 
 				const hit = await this.#probeScopedNumberForms(scope.keyTable, scope.level, scope.value, street, number)
 
 				if (hit) {
-					return { ...hit, matchedStreet: street, streetMatch: "canonical-alias" }
+					return { ...hit, matchedStreet: street, streetMatch: "canonical-alias", ...aliasLifecycleMetadata(aliasRow) }
 				}
 			}
 
-			const parentheticalRows = await this.#runner.query<{ street_canon: string; street: string }>(
-				`SELECT street_canon, street FROM ${scope.aliasTable} WHERE scope = ? AND street_canon >= ? AND street_canon < ? LIMIT ${PARENTHETICAL_ALIAS_LIMIT}`,
+			const parentheticalRows = await this.#runner.query<StreetAliasRow & { street_canon: string }>(
+				`SELECT ${aliasSelectList("street_canon, street", scopeAliasCols)} FROM ${scope.aliasTable} WHERE scope = ? AND street_canon >= ? AND street_canon < ? LIMIT ${PARENTHETICAL_ALIAS_LIMIT}`,
 				[scope.value, `${canon.key} (`, `${canon.key} )`]
 			)
 
-			for (const { street_canon: streetCanon, street } of parentheticalRows) {
+			for (const parentheticalRow of orderActiveAliasesFirst(parentheticalRows)) {
+				const { street_canon: streetCanon, street } = parentheticalRow
+
 				if (tried.has(street) || !hasTrailingParentheticalDisambiguator(streetCanon, canon.key)) continue
 
 				const hit = await this.#probeScopedNumberForms(scope.keyTable, scope.level, scope.value, street, number)
 
 				if (hit) {
-					return { ...hit, matchedStreet: street, streetMatch: "canonical-alias" }
+					return {
+						...hit,
+						matchedStreet: street,
+						streetMatch: "canonical-alias",
+						...aliasLifecycleMetadata(parentheticalRow),
+					}
 				}
 			}
 		}
@@ -347,11 +471,14 @@ export class AddressKeyLookup {
 		// Step 3: scoped 1-edit fuzzy recovery, unique confirmed street only.
 		if (canon.core.length >= MIN_FUZZY_CORE_LENGTH) {
 			for (const scope of scopes) {
-				let scopeRows: ScopedStreetAliasRow[]
+				let scopeRows: FuzzyStreetAliasRow[]
 
 				if (tables.has(scope.aliasTable)) {
-					scopeRows = await this.#runner.query<ScopedStreetAliasRow>(
-						`SELECT street_canon, street AS street_norm FROM ${scope.aliasTable} WHERE scope = ? LIMIT ${FUZZY_SCOPE_ROW_LIMIT + 1}`,
+					const aliasColumns = await this.#aliasColumns()
+					const scopeAliasCols = aliasColumns.get(scope.aliasTable)
+
+					scopeRows = await this.#runner.query<FuzzyStreetAliasRow>(
+						`SELECT ${aliasSelectList("street_canon, street AS street_norm", scopeAliasCols)} FROM ${scope.aliasTable} WHERE scope = ? LIMIT ${FUZZY_SCOPE_ROW_LIMIT + 1}`,
 						[scope.value]
 					)
 				} else if (tables.has(scope.streetTable)) {
@@ -384,7 +511,21 @@ export class AddressKeyLookup {
 
 					if (confirmedCount > 1) return null
 
-					unique = { ...hit, matchedStreet: candidate }
+					const matchedRows = scopeRows.filter(
+						(row) => row.street_norm === candidate && findFuzzyEdit1Streets(canon, [row]).length > 0
+					)
+
+					const chosenAliasRow = orderActiveAliasesFirst(matchedRows)[0]
+
+					const lifecycle = chosenAliasRow
+						? aliasLifecycleMetadata({
+								street: candidate,
+								status: chosenAliasRow.status,
+								superseded_by: chosenAliasRow.superseded_by,
+							})
+						: {}
+
+					unique = { ...hit, matchedStreet: candidate, ...lifecycle }
 				}
 
 				if (confirmedCount === 1 && unique) {
@@ -716,16 +857,19 @@ export class AddressKeyLookup {
 
 			if (!canon.key) continue
 
-			const aliasRows = await this.#runner.query<{ street: string }>(
-				`SELECT street FROM ${aliasTable} WHERE scope = ? AND street_canon = ?`,
+			const aliasColumns = await this.#aliasColumns()
+			const scopeAliasCols = aliasColumns.get(aliasTable)
+
+			const aliasRows = await this.#runner.query<StreetAliasRow>(
+				`SELECT ${aliasSelectList("street", scopeAliasCols)} FROM ${aliasTable} WHERE scope = ? AND street_canon = ?`,
 				[scope, canon.key]
 			)
 
-			for (const { street } of aliasRows) {
-				const [row] = await this.#runner.query<StreetRow>(SELECT_STREET(streetTable), [scope, street])
+			for (const aliasRow of orderActiveAliasesFirst(aliasRows)) {
+				const [row] = await this.#runner.query<StreetRow>(SELECT_STREET(streetTable), [scope, aliasRow.street])
 
 				if (row && Number(row.points) > 0) {
-					return toStreetHit(row, level, street)
+					return { ...toStreetHit(row, level, aliasRow.street), ...aliasLifecycleMetadata(aliasRow) }
 				}
 			}
 		}

@@ -91,4 +91,36 @@ describe("BAN address records", () => {
 		expect(lieuDit!.names.find((name) => name.level === "dependent_locality")?.value).toBe("Le Chapitre")
 		expect(unnamed!.sourceRecordID).toMatch(/^digest:[0-9a-f]{12}$/u)
 	})
+
+	it("preserves BAN street aliases with historical lifecycle status and supersedes them with the active street", async () => {
+		const csv = scratch.path("adresses-alias.csv")
+
+		await writeLocalTextFile(
+			`${[
+				HEADER,
+				"75101_a_1;;10;;Avenue de la Liberté;75001;75101;Paris 1er Arrondissement;;;0;0;2.34;48.86;entrée;Ancienne Rue Nationale;;PARIS;AVENUE DE LA LIBERTE;commune;commune;1;",
+				"75101_a_2;;12;;Avenue de la Liberté;75001;75101;Paris 1er Arrondissement;;;0;0;2.341;48.861;entrée;;;PARIS;AVENUE DE LA LIBERTE;commune;commune;1;",
+			].join("\n")}\n`,
+			csv
+		)
+
+		const all = await Array.fromAsync(readBANAddressRecords(csv))
+
+		expect(all).toHaveLength(2)
+
+		expect(all[0]).toMatchObject({
+			status: "current",
+			streetRaw: "Avenue de la Liberté",
+			streetAliases: [
+				{
+					name: "Ancienne Rue Nationale",
+					status: "historical",
+					supersededBy: "Avenue de la Liberté",
+				},
+			],
+		})
+
+		expect(all[1]!.status).toBe("current")
+		expect(all[1]!.streetAliases).toBeUndefined()
+	})
 })

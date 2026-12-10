@@ -15,7 +15,9 @@ import type {
 	UnfollowedComponent,
 } from "@mailwoman/core/geocode"
 import {
+	ADDRESS_LIFECYCLE_STATUSES,
 	ADDRESS_PLACEMENTS,
+	type AddressLifecycleStatus,
 	type AddressPlacement,
 	formatPlaceID,
 	landmarkPlaceID,
@@ -152,6 +154,10 @@ function isNumberMatchKind(value: unknown): value is NumberMatchKind {
 
 function isStreetMatchKind(value: unknown): value is StreetMatchKind {
 	return typeof value === "string" && (STREET_MATCH_KINDS as readonly string[]).includes(value)
+}
+
+function isAddressLifecycleStatus(value: unknown): value is AddressLifecycleStatus {
+	return typeof value === "string" && (ADDRESS_LIFECYCLE_STATUSES as readonly string[]).includes(value)
 }
 
 function matchedNumberKeyOf(point: RegisterRowPoint): MatchedKey | null {
@@ -589,6 +595,8 @@ function selectStreetTierCoordinate(
 					basis?: string
 					source_record_id?: string
 					external_ids?: Record<string, string>
+					matched_status?: unknown
+					current_street?: unknown
 			  })
 			| undefined
 
@@ -599,6 +607,10 @@ function selectStreetTierCoordinate(
 			const externalIDs = externalIDsOf(ap.external_ids)
 			const placement = isAddressPlacement(ap.placement) ? ap.placement : undefined
 			const positions = addressPositionsOf(ap.positions)
+			const matchedStatus = isAddressLifecycleStatus(ap.matched_status) ? ap.matched_status : undefined
+
+			const currentStreet =
+				typeof ap.current_street === "string" && ap.current_street.trim() ? ap.current_street.trim() : undefined
 
 			return {
 				lat: ap.lat,
@@ -610,13 +622,21 @@ function selectStreetTierCoordinate(
 				placement: placement ?? null,
 				positions: positions ?? null,
 				rooftop:
-					ap.locality_norm || ap.postcode || placement || sourceRecordID || externalIDs
+					ap.locality_norm ||
+					ap.postcode ||
+					placement ||
+					sourceRecordID ||
+					externalIDs ||
+					matchedStatus ||
+					currentStreet
 						? {
 								localityNorm: ap.locality_norm || null,
 								postcode: ap.postcode || null,
 								...(placement ? { placement } : {}),
 								...(sourceRecordID ? { sourceRecordID } : {}),
 								...(externalIDs ? { externalIDs } : {}),
+								...(matchedStatus ? { matched_status: matchedStatus } : {}),
+								...(currentStreet ? { current_street: currentStreet } : {}),
 							}
 						: null,
 				matchedKey: matchedKeysOf(ap),

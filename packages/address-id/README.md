@@ -9,26 +9,39 @@ entity. `@mailwoman/address-id` produces a content-addressed key that you can
 case where two records share the same canonical address.
 
 ```ts
-import { createPostalAddressID } from "@mailwoman/address-id"
+import { createPostalAddressConcordance, createPostalAddressID } from "@mailwoman/address-id"
 
 const id = createPostalAddressID({
-	address: "123 Main St, Austin, TX 78701",
-	coordinate: { latitude: 30.2672, longitude: -97.7431 },
+	address: "10 Rue de Rivoli, 75001 Paris",
+	coordinate: { latitude: 48.8566, longitude: 2.3522 },
+	country: "FR",
 })
-// → "tx.89489e34677ffff.914a2515aefa50ed"
+// → "fr.891fb466257ffff.…"
+
+const concordance = createPostalAddressConcordance({
+	address: "100 Congress Ave, Austin, TX 78701",
+	coordinate: { latitude: 30.2672, longitude: -97.7431 },
+	country: "US",
+	region: "TX",
+	externalID: "nad-uuid-1234",
+	externalSource: "usgov-nad",
+})
+// → { id: "us-tx.89489e34677ffff.…", country: "us", region: "tx", externalID: "nad-uuid-1234", externalSource: "usgov-nad", … }
 ```
 
 ## Key structure
 
 ```
-<state>.<H3-cell>.<content-hash>
+<cc>[-<region>].<H3-cell>.<content-hash>
 ```
+
+When `country` is omitted, `createPostalAddressID` preserves the legacy `<state>.<H3-cell>.<content-hash>` form.
 
 | Segment          | Purpose                                                                                                                                                                                                               |
 | ---------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **State prefix** | Coarse region (`tx`, `ca`, `ny`, …) from a supplied state or from the ZIP via `@mailwoman/codex`. It is `xx` when the state is unknown. The prefix makes the key sortable by region.                                  |
+| **Scope prefix** | ISO 3166-1 alpha-2 country code with optional alphanumeric subdivision (`fr`, `us-tx`, `jp-13`, `in-dl`, `br-sp`), or a legacy 2-letter US state prefix (`tx`, `ca`, `xx`) when `country` is omitted.                 |
 | **H3 cell**      | Jitter-stable locality token from the resolved coordinate (`@sister.software/h3` `latLngToCell` at resolution 9). The cell is coarse so that two geocodes of the same place a few meters apart land in the same cell. |
-| **Content hash** | Hash of the address canonicalized by `@mailwoman/normalize`, so `123 Main St` and `123 MAIN ST` hash identically. The hash is the identity. The cell and state localize and partition it.                             |
+| **Content hash** | Hash of the address canonicalized by `@mailwoman/normalize`, so `123 Main St` and `123 MAIN ST` hash identically. The hash is the identity. The cell and prefix localize and partition it.                            |
 
 ## API
 
@@ -36,9 +49,12 @@ const id = createPostalAddressID({
 // Create a stable address primary key
 createPostalAddressID(input: CreatePostalAddressIDInput): PostalAddressID
 
+// Create a key paired with parsed scope fields and a nullable external persistent ID
+createPostalAddressConcordance(input: CreatePostalAddressIDInput): PostalAddressConcordance
+
 // Parse a key back into its components
 parsePostalAddressID(id: string): ParsedPostalAddressID | null
-// → { state: "tx", cell: "89489e34677ffff", hash: "914a2515aefa50ed" }
+// → { country: "us", region: "tx", state: "tx", cell: "89489e34677ffff", hash: "914a2515aefa50ed" }
 ```
 
 ## Design
