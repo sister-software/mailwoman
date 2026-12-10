@@ -5,9 +5,10 @@
 # Builds split regional or planet PMTiles archives on an AWS arm64 EC2 instance using the release `hrt` binary and
 # uploads each built archive to the private `mailwoman-tiles` R2 bucket under `tiles/`.
 #
-# Runs as EC2 user data on Amazon Linux 2023 (arm64, recommended r7gd.8xlarge with 32 vCPUs, 256 GiB RAM, and local
-# NVMe instance store). The instance terminates when this script exits, whether the build succeeded or failed, and a
-# timer terminates it after MAX_HOURS regardless.
+# Runs as EC2 user data on Ubuntu 24.04 or Amazon Linux 2023 (arm64, recommended r7gd.8xlarge with 32 vCPUs, 256 GiB
+# RAM, and local NVMe instance store). Use Ubuntu 24.04 when consuming binaries built on GitHub's ubuntu-24.04-arm
+# runner so host glibc matches the binary. The instance terminates when this script exits, whether the build succeeded
+# or failed, and a timer terminates it after MAX_HOURS regardless.
 #
 # Inputs from SSM Parameter Store:
 #   /mailwoman/basemaps/r2-access-key-id, r2-secret-access-key, r2-endpoint
@@ -117,7 +118,12 @@ WORK=/mnt/build
 mkdir -p "$WORK"
 NVME=$(lsblk -dpno NAME,MODEL | awk '/Instance Storage/ {print $1; exit}')
 if [[ -n "$NVME" ]]; then
-	mkfs.xfs -f -q "$NVME" && mount "$NVME" "$WORK"
+	if command -v mkfs.xfs > /dev/null; then
+		mkfs.xfs -f -q "$NVME"
+	else
+		mkfs.ext4 -F -q "$NVME"
+	fi
+	mount -o noatime "$NVME" "$WORK"
 fi
 mkdir -p "$WORK/sources" "$WORK/out" "$TMPDIR"
 cd "$WORK"
@@ -133,7 +139,18 @@ needs_pbf() {
 }
 
 echo "== packages"
-dnf install -y -q unzip
+if command -v dnf > /dev/null; then
+	dnf install -y -q unzip
+elif command -v apt-get > /dev/null; then
+	export DEBIAN_FRONTEND=noninteractive
+	apt-get update -qq
+	apt-get install -y -qq unzip curl ca-certificates
+fi
+if ! command -v aws > /dev/null; then
+	curl -fsSL -o awscliv2.zip https://awscli.amazonaws.com/awscli-exe-linux-aarch64.zip
+	unzip -o -q awscliv2.zip && ./aws/install > /dev/null
+	rm -rf awscliv2.zip aws
+fi
 curl -fsSL -o duckdb.zip https://github.com/duckdb/duckdb/releases/download/v1.2.2/duckdb_cli-linux-aarch64.zip
 unzip -o -q duckdb.zip && install duckdb /usr/local/bin/duckdb
 curl -fsSL https://rclone.org/install.sh | bash > /dev/null
