@@ -9,6 +9,7 @@
  */
 
 import { createToken, type ServiceToken } from "async-init"
+import type { PathBuilderLike } from "path-ts"
 
 import type { LayerContribution, NationalDatabaseSource } from "#geocode/layers/contributions"
 import { openCustomerAddressPointDatabases } from "#geocode/layers/customer-address-points"
@@ -125,6 +126,32 @@ export const forkEntityProbe: LayerContribution = ({ registry, options }) => {
 		build: ({ selection }) => loadForkEntityDeps(options, selection.catalog),
 		release: (probe) => disposeHandle(probe.handle),
 	})
+}
+
+/**
+ * Builds a fork-to-entity layer contribution with explicit `forkEntity` or `poiDB` overrides.
+ *
+ * Used by servers where POI loading is opt-in (such as `@mailwoman/ogc --poi-db`).
+ */
+export function createForkEntityProbeLayer(overrides: {
+	forkEntity?: boolean
+	poiDB?: PathBuilderLike | null
+}): LayerContribution {
+	return ({ registry, options }) => {
+		defineUnlessProvided(registry, S.forkEntity, {
+			needs: { selection: S.selection },
+			build: ({ selection }) =>
+				loadForkEntityDeps(
+					{
+						...options,
+						...(overrides.forkEntity != null ? { forkEntity: overrides.forkEntity } : {}),
+						...(overrides.poiDB != null ? { poiDB: overrides.poiDB } : {}),
+					},
+					selection.catalog
+				),
+			release: (probe) => disposeHandle(probe.handle),
+		})
+	}
 }
 
 /**

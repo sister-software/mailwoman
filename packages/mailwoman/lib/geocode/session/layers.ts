@@ -133,11 +133,53 @@ export async function loadLayerRoutes(
  * Loads the fork-to-entity probe's POI lookup and street-generic test, neither
  * when `poi.db` is absent or the probe is disabled, because the probe needs the
  * street-generic test to keep street queries from matching venues.
+ *
+ * When `options.poiDB` is supplied, opens only that explicit POI database
+ * (plus `osmStreets` for the street tier) without probing sibling station, structure,
+ * landmark, or OSM POI databases under `dataRoot`.
  */
 export async function loadForkEntityDeps(
-	options: { dataRoot: PathBuilderLike; forkEntity: boolean },
+	options: { dataRoot: PathBuilderLike; forkEntity: boolean; poiDB?: PathBuilderLike | null },
 	catalog?: LayerCatalog
 ): Promise<ForkEntityProbe> {
+	const osmStreets = await openOSMStreets(options.dataRoot, catalog)
+	const osmStreetDeps = osmStreets ? { osmStreetTable: () => osmStreets } : {}
+
+	if (options.forkEntity === false) {
+		return { deps: osmStreetDeps, ...(osmStreets ? { handle: osmStreets } : {}) }
+	}
+
+	if (options.poiDB != null) {
+		const [{ POILookup }, { loadStreetMorphologyFST }, { isVenueCategoryWord, rowFitsVenueHead }] = await Promise.all([
+			import("@mailwoman/resolver-wof-sqlite/poi"),
+			import("@mailwoman/resolver-wof-sqlite/labels/street"),
+			import("#poi/venue-head-fit"),
+		])
+
+		const streetMorphologyPath = await selectedStreetMorphologyPath(options.dataRoot, catalog)
+		const morphology = await loadStreetMorphologyFST(streetMorphologyPath ? { artifactPath: streetMorphologyPath } : {})
+		const lookup = new POILookup({ databasePath: options.poiDB })
+
+		return {
+			deps: {
+				poiLookup: {
+					search: (query) => lookup.search(query),
+					release: lookup.release ?? null,
+				},
+				isStreetGeneric: (token: string) => morphology.matcher.walk([token]) !== null,
+				rowFitsVenueHead,
+				isVenueCategoryWord,
+				...osmStreetDeps,
+			},
+			handle: {
+				[Symbol.dispose]: () => {
+					lookup[Symbol.dispose]()
+					osmStreets?.[Symbol.dispose]()
+				},
+			},
+		}
+	}
+
 	const poiDBPath = await resolveLayerDatabasePath(options.dataRoot, "poi", catalog)
 	// The rail-station layer sits beside the conventional poi.db as its own sealed database,
 	// because it is built from OSM under a different license and tier than the Overture places in poi.db.
@@ -152,13 +194,6 @@ export async function loadForkEntityDeps(
 		if (await pathExists(path)) {
 			paths.push(path)
 		}
-	}
-
-	const osmStreets = await openOSMStreets(options.dataRoot, catalog)
-	const osmStreetDeps = osmStreets ? { osmStreetTable: () => osmStreets } : {}
-
-	if (options.forkEntity === false) {
-		return { deps: osmStreetDeps, ...(osmStreets ? { handle: osmStreets } : {}) }
 	}
 
 	// The landmark layer sits beside `poi.db` under the same convention as the stations layer, and answers without it.

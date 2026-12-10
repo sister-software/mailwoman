@@ -22,6 +22,7 @@ import { type Ancestor, isSyntheticPostcodeID, ScoreUnmeasuredReason, sprIDFromP
 
 import { collectionOfPlacetype, collectionOfTier, OGCCollectionID } from "#collections"
 import type { OGCSearchHit } from "#engine"
+import type { OGCSearchComponents } from "#schema"
 
 /**
  * The country a record's ISO 3166-1 alpha-2 code names, read from the code table.
@@ -86,6 +87,81 @@ function addressLabel(result: GeocodeResult, withHouseNumber: boolean): string {
 
 	// A country with no recorded layout renders an empty string, so the parts join in the order they were read.
 	return formatted || Object.values(components).join(", ")
+}
+
+/**
+ * The one-line label for a venue match: the matched POI or venue name, followed by
+ * its resolved hierarchy and country, with repeated names omitted.
+ */
+function venueLabel(result: GeocodeResult): string {
+	const names: string[] = []
+	const primary = result.entity?.name ?? result.venue
+
+	if (primary) {
+		names.push(primary)
+	}
+
+	for (const { name } of result.hierarchy) {
+		if (name && !names.includes(name)) {
+			names.push(name)
+		}
+	}
+
+	const country = countryOfCode(result.entity?.country ?? result.countryCode)?.name
+
+	if (names.length && country && !names.includes(country)) {
+		names.push(country)
+	}
+
+	return names.join(", ") || result.input.trim()
+}
+
+function nonEmpty(value: string | null | undefined): string | undefined {
+	const trimmed = value?.trim()
+
+	return trimmed || undefined
+}
+
+/**
+ * Structured ISO 19160-1 aligned address components extracted from a geocode result.
+ *
+ * Returns undefined when no structured component is present on the result,
+ * so grid-code or bare-text answers omit fabricated fields.
+ */
+function searchComponents(result: GeocodeResult): OGCSearchComponents | undefined {
+	const raw = result.components
+
+	const houseNumber = nonEmpty(result.house_number) ?? nonEmpty(raw.house_number)
+	const street = nonEmpty(result.street) ?? nonEmpty(raw.street)
+	const unit = nonEmpty(result.unit) ?? nonEmpty(raw.unit)
+	const buildingName = nonEmpty(raw.building_name)
+	const buildingNumber = nonEmpty(raw.building_number)
+	const venue = nonEmpty(result.entity?.name) ?? nonEmpty(result.venue) ?? nonEmpty(raw.venue)
+	const poBox = nonEmpty(raw.po_box)
+	const dependentLocality = nonEmpty(result.dependent_locality) ?? nonEmpty(raw.dependent_locality)
+	const locality = nonEmpty(hierarchyName(result, "locality")) ?? nonEmpty(result.locality) ?? nonEmpty(raw.locality)
+	const subregion = nonEmpty(hierarchyName(result, "subregion")) ?? nonEmpty(raw.subregion)
+	const region = nonEmpty(hierarchyName(result, "region")) ?? nonEmpty(result.region) ?? nonEmpty(raw.region)
+	const postcode = nonEmpty(result.postcode) ?? nonEmpty(result.rooftop?.postcode) ?? nonEmpty(raw.postcode)
+	const countryCode = countryOfCode(result.countryCode ?? result.entity?.country ?? null)?.iso2
+
+	const components: OGCSearchComponents = {
+		...(houseNumber ? { house_number: houseNumber } : {}),
+		...(street ? { street } : {}),
+		...(unit ? { unit } : {}),
+		...(buildingName ? { building_name: buildingName } : {}),
+		...(buildingNumber ? { building_number: buildingNumber } : {}),
+		...(venue ? { venue } : {}),
+		...(poBox ? { po_box: poBox } : {}),
+		...(dependentLocality ? { dependent_locality: dependentLocality } : {}),
+		...(locality ? { locality } : {}),
+		...(subregion ? { subregion } : {}),
+		...(region ? { region } : {}),
+		...(postcode ? { postcode } : {}),
+		...(countryCode ? { country_code: countryCode } : {}),
+	}
+
+	return Object.keys(components).length ? components : undefined
 }
 
 /**
@@ -209,6 +285,7 @@ export function geocodeSearchHits(result: GeocodeResult, ancestorsOf?: Ancestors
 
 	if (result.lat != null && result.lon != null && collectionID) {
 		const houseGrade = collectionID === OGCCollectionID.Addresses
+		const components = searchComponents(result)
 
 		if (houseGrade || collectionID === OGCCollectionID.Streets) {
 			const sourceRecordID = houseGrade ? result.rooftop?.sourceRecordID : undefined
@@ -231,6 +308,17 @@ export function geocodeSearchHits(result: GeocodeResult, ancestorsOf?: Ancestors
 				...(externalIDs ? { externalIDs } : {}),
 				...(placement ? { placement } : {}),
 				...(positions ? { positions } : {}),
+				...(components ? { components } : {}),
+				...hitProvenance(result),
+			})
+		} else if (collectionID === OGCCollectionID.Venues) {
+			hits.push({
+				collectionID,
+				lon: result.lon,
+				lat: result.lat,
+				displayName: venueLabel(result),
+				...scoreOf(answering),
+				...(components ? { components } : {}),
 				...hitProvenance(result),
 			})
 		} else {
@@ -241,6 +329,7 @@ export function geocodeSearchHits(result: GeocodeResult, ancestorsOf?: Ancestors
 				displayName: answering ? placeLabel(answering, ancestorsOf) : hierarchyLabel(result) || result.input.trim(),
 				...scoreOf(answering),
 				...(answering ? placeIdentity(answering) : {}),
+				...(components ? { components } : {}),
 			})
 		}
 	}

@@ -15,6 +15,7 @@ import type { AddressPlacement, AddressPositionPreference } from "@mailwoman/cor
 
 import type { OGCBBox } from "#bbox"
 import type { OGCCollectionID } from "#collections"
+import type { OGCSearchComponents } from "#schema"
 
 /**
  * One gazetteer place a collection serves as an item.
@@ -165,6 +166,11 @@ export interface OGCSearchHit {
 	 * Absent when unrecorded.
 	 */
 	sourceSnapshotDate?: string
+	/**
+	 * Structured ISO 19160-1 aligned address components present on the match.
+	 * Absent when no structured component was parsed or resolved.
+	 */
+	components?: OGCSearchComponents
 	/**
 	 * Ranked address-point candidate coordinates, present only when requested with `includePositions`.
 	 */

@@ -17,6 +17,8 @@ import { BBoxSchema, featureCollectionSchema, featureSchema } from "@mailwoman/a
 import { AddressPlacementSchema, AddressPositionSchema } from "@mailwoman/core/geocode"
 import { ADDRESS_POSITION_PREFERENCES } from "@mailwoman/core/resolver"
 
+import { OGCCollectionID } from "#collections"
+
 /**
  * The media types this surface serves, keyed by their role.
  */
@@ -223,6 +225,65 @@ export const OGCCollectionPathSchema = z.object({
 })
 
 /**
+ * Structured ISO 19160-1 aligned address components present on a `/search` match.
+ *
+ * Only components present in the parsed input or resolved record appear.
+ * Absent components are omitted rather than populated with empty strings or null.
+ *
+ * @public
+ */
+export const OGCSearchComponentsSchema = z
+	.object({
+		house_number: z.string().optional().openapi({
+			description: "ISO 19160-1 address number (building or plot number).",
+		}),
+		street: z.string().optional().openapi({
+			description: "ISO 19160-1 thoroughfare name.",
+		}),
+		unit: z.string().optional().openapi({
+			description: "ISO 19160-1 sub-address unit, suite, floor, or apartment identifier.",
+		}),
+		building_name: z.string().optional().openapi({
+			description: "ISO 19160-1 building name.",
+		}),
+		building_number: z.string().optional().openapi({
+			description: "ISO 19160-1 building number.",
+		}),
+		venue: z.string().optional().openapi({
+			description: "Named venue, landmark, or addressable point of interest.",
+		}),
+		po_box: z.string().optional().openapi({
+			description: "ISO 19160-1 postal delivery point (post office box).",
+		}),
+		dependent_locality: z.string().optional().openapi({
+			description: "ISO 19160-1 dependent locality, neighborhood, or village.",
+		}),
+		locality: z.string().optional().openapi({
+			description: "ISO 19160-1 locality, city, or town.",
+		}),
+		subregion: z.string().optional().openapi({
+			description: "ISO 19160-1 secondary administrative area, such as a county or district.",
+		}),
+		region: z.string().optional().openapi({
+			description: "ISO 19160-1 primary administrative area, such as a state, province, or region.",
+		}),
+		postcode: z.string().optional().openapi({
+			description: "ISO 19160-1 postcode or postal routing code.",
+		}),
+		country_code: z.string().optional().openapi({
+			description: "ISO 3166-1 alpha-2 uppercase country code.",
+		}),
+	})
+	.openapi("OGCSearchComponents")
+
+/**
+ * Structured ISO 19160-1 aligned address components on a `/search` feature.
+ *
+ * @public
+ */
+export type OGCSearchComponents = z.infer<typeof OGCSearchComponentsSchema>
+
+/**
  * The properties of one `/search` feature.
  */
 export const OGCSearchPropertiesSchema = z
@@ -235,14 +296,17 @@ export const OGCSearchPropertiesSchema = z
 		score_unmeasured: z.string().optional().openapi({
 			description: "Why `score` is null. Absent when `score` holds a value.",
 		}),
-		collection_id: z.string().openapi({ description: "The collection the feature belongs to." }),
+		collection_id: z.enum(Object.values(OGCCollectionID)).openapi({
+			description:
+				"The collection the feature belongs to (`addresses`, `streets`, `venues`, `postcodes`, `places`, `plus-codes`, or `digipin`).",
+		}),
 		place_id: z.string().optional().openapi({
 			description:
-				"The gazetteer place ID of a place or postcode, such as `wof:85975673`. Absent for an address, a street, a plus code, or a place the gazetteer gave no ID.",
+				"The gazetteer place ID of a place or postcode, such as `wof:85975673`. Absent for an address, a street, a venue, a plus code, a DIGIPIN, or a place the gazetteer gave no ID.",
 		}),
 		placetype: z.string().optional().openapi({
 			description:
-				"The gazetteer placetype of a place or postcode, such as `locality`, `localadmin` or `postalcode`. Absent for an address, a street or a plus code.",
+				"The gazetteer placetype of a place or postcode, such as `locality`, `localadmin` or `postalcode`. Absent for an address, a street, a venue, a plus code, or a DIGIPIN.",
 		}),
 		href: z.string().optional().openapi({
 			description:
@@ -274,6 +338,10 @@ export const OGCSearchPropertiesSchema = z
 		source_snapshot_date: z.string().optional().openapi({
 			description:
 				"Input dataset snapshot date (`YYYY-MM-DD`) read from `layer_manifest.source_snapshot_date`. Absent when unrecorded.",
+		}),
+		components: OGCSearchComponentsSchema.optional().openapi({
+			description:
+				"Structured ISO 19160-1 aligned address components present on the match. Absent when no structured component was parsed or resolved.",
 		}),
 		positions: z.array(AddressPositionSchema).optional().openapi({
 			description:

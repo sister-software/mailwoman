@@ -276,6 +276,9 @@ async function serve(engineStamp: ResolvedEngineStamp): Promise<void> {
 			// The public base URL that link hrefs resolve against, for a deployment behind a reverse proxy.
 			"base-url": { type: "string" },
 			"candidate-db": { type: "string" },
+			// Opt-in path to a POI SQLite database serving the `venues` collection.
+			// Off by default so server memory stays unchanged when omitted.
+			"poi-db": { type: "string" },
 			// Permissive CORS is on by default because OGC API clients run in browsers too.
 			// `--no-cors` turns it off where a reverse proxy already sets the headers.
 			cors: { type: "boolean", default: true },
@@ -290,8 +293,9 @@ async function serve(engineStamp: ResolvedEngineStamp): Promise<void> {
 	const port = readListenPort(values.port)
 	const host = values.host ?? "0.0.0.0"
 	const baseURL = values["base-url"]
+	const poiDBFlag = values["poi-db"] ?? null
 
-	const { gazetteer, session, geocode } = await openOGCGeocoder(values["candidate-db"] ?? null)
+	const { gazetteer, session, geocode } = await openOGCGeocoder(values["candidate-db"] ?? null, poiDBFlag)
 	// The session owns the gazetteer backend and every provider read below, and closes them with itself.
 	const { lookup, regionDatabases, nationalSources, osm } = session.services
 	// The gazetteer's own ancestry reader labels each place match with its region and county.
@@ -327,8 +331,12 @@ async function serve(engineStamp: ResolvedEngineStamp): Promise<void> {
 
 	// The gazetteer collections read the manifests above, and the address and street
 	// collections read the manifests of the region files their providers report.
-	// Plus codes have no layer.
+	// Plus codes and DIGIPIN have no layer.
+	// Venues reads the manifest of `--poi-db` when opened.
 	const regional = await regionLayerTerms(probes, (await readSourceLocations()).table)
+	const poiArtifact = poiDBFlag ? (await readFreshness([{ name: "poi", path: poiDBFlag }])).artifacts[0] : undefined
+	const poiLayers = poiArtifact?.manifest === ManifestState.Present ? [layerTermsOf(poiArtifact)] : undefined
+	const venuesEnabled = session.services.forkEntity.deps.poiLookup != null
 
 	const layersOf = (id: OGCCollectionID): Pick<OGCServedCollection, "layers" | "unreadRegions"> => {
 		switch (id) {
@@ -336,6 +344,8 @@ async function serve(engineStamp: ResolvedEngineStamp): Promise<void> {
 				return { layers: placeLayers }
 			case OGCCollectionID.Postcodes:
 				return { layers: searchLayers }
+			case OGCCollectionID.Venues:
+				return poiLayers ? { layers: poiLayers } : {}
 			case OGCCollectionID.PlusCodes:
 			case OGCCollectionID.DIGIPIN:
 				return { layers: [] }
@@ -346,11 +356,13 @@ async function serve(engineStamp: ResolvedEngineStamp): Promise<void> {
 	}
 
 	const engine: OGCEngine = {
-		collections: servedCollections(probes, { postcodes: postcodeItems.held }).map((collection) => {
-			const items = itemsOf(collection.id)
+		collections: servedCollections(probes, { postcodes: postcodeItems.held, venues: venuesEnabled }).map(
+			(collection) => {
+				const items = itemsOf(collection.id)
 
-			return { ...collection, ...layersOf(collection.id), ...(items ? { items } : {}) }
-		}),
+				return { ...collection, ...layersOf(collection.id), ...(items ? { items } : {}) }
+			}
+		),
 		async search(q, options) {
 			return geocodeSearchHits(await geocode(q, options), ancestorsOf)
 		},
@@ -381,6 +393,12 @@ async function serve(engineStamp: ResolvedEngineStamp): Promise<void> {
 				)
 			}
 
+			console.error(
+				poiDBFlag
+					? `  venues poi: ${poiDBFlag} (${poiArtifact?.license ?? "license unrecorded in layer_manifest"})`
+					: "  venues: off, because POI loading is opt-in; pass --poi-db <path> to serve them"
+			)
+
 			for (const line of [...placeItems.bannerLines, ...postcodeItems.bannerLines]) {
 				console.error(line)
 			}
@@ -402,7 +420,7 @@ await runDropInCLI({
 	openapi: openAPICommand(BINARY_NAME, createOGCApp, OGC_DOC_INFO, DOCUMENTED_ENGINE),
 	serve,
 	usage: [
-		"  serve [--port 8090] [--host 0.0.0.0] [--base-url <url>] [--candidate-db <path>] [--no-cors] [--serve-items]",
+		"  serve [--port 8090] [--host 0.0.0.0] [--base-url <url>] [--candidate-db <path>] [--poi-db <path>] [--no-cors] [--serve-items]",
 		"  openapi [--flavor 3.1|3.0] [--out <path>]",
 	],
 })

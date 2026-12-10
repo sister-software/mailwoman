@@ -97,6 +97,13 @@ describe("geocodeSearchHits", () => {
 				displayName: "Dam 1, 1012JS Amsterdam, Netherlands",
 				score: null,
 				scoreUnmeasured: "unrecorded",
+				components: {
+					house_number: "1",
+					street: "Dam",
+					locality: "Amsterdam",
+					postcode: "1012JS",
+					country_code: "NL",
+				},
 			},
 			{
 				collectionID: OGCCollectionID.Places,
@@ -528,5 +535,130 @@ describe("geocodeSearchHits", () => {
 		expect(unrecordedHits[0]?.placement).toBeUndefined()
 		expect(unrecordedHits[0]?.sourceSnapshotDate).toBeUndefined()
 		expect(unrecordedHits[0]?.positions).toBeUndefined()
+	})
+
+	test("projects venue-tier results into the venues collection with structured components and provenance", () => {
+		const hits = geocodeSearchHits(
+			geocodeResult({
+				input: "Tate Modern, London",
+				lat: 51.5076,
+				lon: -0.0994,
+				resolution_tier: "venue",
+				venue: "Tate Modern",
+				locality: "London",
+				countryCode: "GB",
+				entity: {
+					name: "Tate Modern",
+					categoryID: "museum",
+					confidence: 0.98,
+					country: "GB",
+				},
+				coordinate_source: {
+					source: "overture:places",
+					release: "2026-11-18",
+					source_snapshot_date: "2026-11-18",
+				},
+				hierarchy: [
+					{
+						tag: "locality",
+						value: "London",
+						name: "London",
+						lat: 51.5072,
+						lon: -0.1276,
+						placeID: "wof:101750367",
+						in_winner_lineage: true,
+					},
+				],
+			})
+		)
+
+		expect(hits).toEqual([
+			{
+				collectionID: OGCCollectionID.Venues,
+				lon: -0.0994,
+				lat: 51.5076,
+				displayName: "Tate Modern, London, United Kingdom",
+				score: null,
+				scoreUnmeasured: "unrecorded",
+				source: "overture:places",
+				sourceSnapshotDate: "2026-11-18",
+				components: {
+					venue: "Tate Modern",
+					locality: "London",
+					country_code: "GB",
+				},
+			},
+		])
+	})
+
+	test("projects ISO 19160-1 structured components without fabricating absent fields", () => {
+		const rich = geocodeSearchHits(
+			geocodeResult({
+				input: "Blue Heron Clinic, Building A, Flat 2, 42 Fictional Way, Soho, Westminster, London, SW1A 9ZZ",
+				lat: 51.50122,
+				lon: -0.14122,
+				resolution_tier: "address_point",
+				house_number: "42",
+				street: "Fictional Way",
+				unit: "Flat 2",
+				venue: "Blue Heron Clinic",
+				dependent_locality: "Soho",
+				locality: "London",
+				region: "England",
+				postcode: "SW1A 9ZZ",
+				countryCode: "GB",
+				components: {
+					building_name: "Building A",
+					subregion: "Westminster",
+				},
+			})
+		)
+
+		expect(rich[0]?.components).toEqual({
+			house_number: "42",
+			street: "Fictional Way",
+			unit: "Flat 2",
+			building_name: "Building A",
+			venue: "Blue Heron Clinic",
+			dependent_locality: "Soho",
+			locality: "London",
+			subregion: "Westminster",
+			region: "England",
+			postcode: "SW1A 9ZZ",
+			country_code: "GB",
+		})
+
+		// Hybrid Plus Code retains local suffixes on structured components.
+		// Bare DIGIPIN omits components.
+		const hybridPlusCode = geocodeSearchHits(
+			geocodeResult({
+				input: "89XJ+8MM House 2B, Many Farms, AZ",
+				lat: 36.3483125,
+				lon: -109.6183125,
+				resolution_tier: "plus_code",
+				unit: "House 2B",
+				locality: "Many Farms",
+				region: "Arizona",
+				countryCode: "US",
+			})
+		)
+
+		expect(hybridPlusCode[0]?.components).toEqual({
+			unit: "House 2B",
+			locality: "Many Farms",
+			region: "Arizona",
+			country_code: "US",
+		})
+
+		const barePlusCode = geocodeSearchHits(
+			geocodeResult({
+				input: "8FVC9G8F+6X",
+				lat: 47.3655625,
+				lon: 8.5249375,
+				resolution_tier: "plus_code",
+			})
+		)
+
+		expect(barePlusCode[0]?.components).toBeUndefined()
 	})
 })

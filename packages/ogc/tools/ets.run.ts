@@ -67,6 +67,7 @@ const { values } = parseArguments({
 		out: { type: "string" },
 		iut: { type: "string" },
 		image: { type: "string", default: DEFAULT_IMAGE },
+		"poi-db": { type: "string" },
 	},
 })
 
@@ -230,6 +231,7 @@ if (values.iut) {
 			"--port",
 			values.port,
 			"--serve-items",
+			...(values["poi-db"] ? ["--poi-db", values["poi-db"]] : []),
 		],
 		{ stdout: "ignore", stderr: "inherit", reject: false }
 	)
