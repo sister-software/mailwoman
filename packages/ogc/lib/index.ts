@@ -12,6 +12,7 @@
 
 export * from "#app"
 export * from "#bbox"
+export * from "#building-block"
 export * from "#collections"
 export * from "#engine"
 export * from "#format"

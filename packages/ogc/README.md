@@ -18,12 +18,16 @@ curl "http://localhost:8090/search?q=Dam%201%2C%201012JS%20Amsterdam&limit=2"
 # Bulk browsing is opt-in.
 npx @mailwoman/ogc serve --port 8090 --serve-items
 curl "http://localhost:8090/collections/places/items?bbox=4.7,52.2,5.1,52.5&limit=5"
+
+# Venue matching is also opt-in so default server memory stays unchanged.
+npx @mailwoman/ogc serve --port 8090 --poi-db "$MAILWOMAN_DATA_ROOT/db/poi/poi.db"
+curl "http://localhost:8090/collections/venues"
 ```
 
 `serve` loads the same engine as `@mailwoman/photon` and `@mailwoman/nominatim`: the en-US classifier, the
 gazetteer, and the address-point, interpolation and street-centroid layers under `$MAILWOMAN_DATA_ROOT`. It
 exits with a message naming the missing data when no gazetteer is found. Pass `--candidate-db <path>` to choose
-a candidate gazetteer.
+a candidate gazetteer, and pass `--poi-db <path>` to open a POI SQLite database and expose the `venues` collection.
 
 ## Endpoints
 
@@ -51,7 +55,8 @@ coordinate, and the tier decides the collection:
 | Collection   | Tier                                                         | Served when                                                   |
 | ------------ | ------------------------------------------------------------ | ------------------------------------------------------------- |
 | `addresses`  | `address_point`, `interpolated`                              | a region has an address-point or interpolation layer          |
-| `streets`    | `street`                                                     | a region has a street-centroid layer                          |
+| `streets`    | `street`, `intersection`                                     | a region has a street-centroid layer                          |
+| `venues`     | `venue`                                                      | `--poi-db <path>` opens a POI database                        |
 | `postcodes`  | `postcode`, and postcode places                              | the gazetteer holds postcode places                           |
 | `places`     | `admin`, and the other gazetteer places the resolver weighed | always                                                        |
 | `plus-codes` | `plus_code`                                                  | always, because the engine decodes plus codes without a layer |
@@ -191,6 +196,24 @@ Each feature's properties are:
   and `place_id` is absent for a place the gazetteer gave no ID.
 - `href`: the place's URL under `/collections/places/items`, as on PDOK. It's present only when the collection
   serves items and holds the place, so the link never answers 404.
+- `source_record_id` and `external_ids`: publisher canonical record identifier and structured external identifiers
+  (such as `uprn`, `usrn`, and `toid`) for address-point matches whose layer records them.
+- `placement`: normalized coordinate placement class (`entrance`, `rooftop`, `parcel`, `access`, or `unknown`) when
+  recorded by the answering address-point layer.
+- `source_snapshot_date`: input dataset snapshot date (`YYYY-MM-DD`) read from `layer_manifest.source_snapshot_date`
+  when recorded.
+- `components`: structured ISO 19160-1 aligned address components (`house_number`, `street`, `unit`, `building_name`,
+  `building_number`, `venue`, `po_box`, `dependent_locality`, `locality`, `subregion`, `region`, `postcode`,
+  `country_code`) present on the match. Absent components are omitted.
+- `positions`: ranked address-point candidate coordinates, present only when `include_positions=true` is requested.
+
+## OGC Building Block bundle
+
+`@mailwoman/ogc` exports `buildOGCBuildingBlockBundle`, `buildOGCBuildingBlockSchemas`, `buildOGCBuildingBlockOpenAPI`,
+`serializeOGCBuildingBlockFiles`, and `writeOGCBuildingBlockBundle` from `@mailwoman/ogc` and
+`@mailwoman/ogc/building-block`. They emit OGC Building Blocks `bblock.json` metadata, JSON Schema Draft 2020-12
+definitions (`schema.json`, `schema.yaml`, `search-response.schema.json`, `components.schema.json`), and OpenAPI
+3.0.3 / 3.1.0 reference documents derived directly from the package's Zod schemas and route table.
 
 A place's `display_name` is its name, then the ancestors the gazetteer records between it and its country, most
 specific first, then the country, such as `Camden, Ouachita, Arkansas, United States`. An ancestor that repeats

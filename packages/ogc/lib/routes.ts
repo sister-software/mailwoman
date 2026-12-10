@@ -549,6 +549,7 @@ export function searchFeature(hit: OGCSearchHit, href?: string): OGCSearchFeatur
 			...(hit.attribution ? { attribution: hit.attribution } : {}),
 			...(hit.placement ? { placement: hit.placement } : {}),
 			...(hit.sourceSnapshotDate ? { source_snapshot_date: hit.sourceSnapshotDate } : {}),
+			...(hit.components && Object.keys(hit.components).length ? { components: hit.components } : {}),
 			...(hit.positions?.length ? { positions: [...hit.positions] } : {}),
 		},
 	}
@@ -711,8 +712,12 @@ export function registerOGCRoutes(
 					}
 				: undefined
 
+		const servedCollectionIDs = new Set<string>(collections.map(({ id }) => id))
+
 		const hits = selectHits(
-			searchOptions ? await engine.search(request.q, searchOptions) : await engine.search(request.q),
+			(searchOptions ? await engine.search(request.q, searchOptions) : await engine.search(request.q)).filter((hit) =>
+				servedCollectionIDs.has(hit.collectionID)
+			),
 			request
 		)
 

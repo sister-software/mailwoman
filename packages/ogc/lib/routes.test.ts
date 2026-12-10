@@ -427,6 +427,147 @@ describe("search", () => {
 		}
 	})
 
+	test("serializes structured ISO 19160 components on /search features and omits them when absent", async () => {
+		const compApp = createOGCApp({
+			collections: [
+				{ id: OGCCollectionID.Addresses, regions: ["GB"] },
+				{ id: OGCCollectionID.DIGIPIN, regions: null },
+			],
+			search: async () => [
+				{
+					collectionID: OGCCollectionID.Addresses,
+					lon: -0.14122,
+					lat: 51.50122,
+					displayName: "Flat 2, 42 Fictional Way, Testminster, SW1A 9ZZ, United Kingdom",
+					score: null,
+					scoreUnmeasured: "unrecorded",
+					sourceRecordID: "100099900002",
+					externalIDs: { uprn: "100099900002" },
+					placement: "rooftop",
+					sourceSnapshotDate: "2026-12-01",
+					components: {
+						house_number: "42",
+						street: "Fictional Way",
+						unit: "Flat 2",
+						locality: "Testminster",
+						postcode: "SW1A 9ZZ",
+						country_code: "GB",
+					},
+				},
+				{
+					collectionID: OGCCollectionID.DIGIPIN,
+					lon: 77.213033,
+					lat: 28.622788,
+					displayName: "39J-49L-L8T4",
+					score: null,
+					scoreUnmeasured: "unrecorded",
+				},
+			],
+		})
+
+		const response = await compApp.request("/search?q=Flat+2+42+Fictional+Way")
+		expect(response.status).toBe(200)
+		const body = (await response.json()) as OGCSearchResponse
+
+		expect(body.features[0]?.properties).toMatchObject({
+			collection_id: "addresses",
+			source_record_id: "100099900002",
+			external_ids: { uprn: "100099900002" },
+			placement: "rooftop",
+			source_snapshot_date: "2026-12-01",
+			components: {
+				house_number: "42",
+				street: "Fictional Way",
+				unit: "Flat 2",
+				locality: "Testminster",
+				postcode: "SW1A 9ZZ",
+				country_code: "GB",
+			},
+		})
+
+		expect(body.features[1]?.properties.components).toBeUndefined()
+		expect(body.features[1]?.properties.source_record_id).toBeUndefined()
+		expect(body.features[1]?.properties.placement).toBeUndefined()
+		expect(body.features[1]?.properties.source_snapshot_date).toBeUndefined()
+	})
+
+	test("omits venues when not served, and serves venues under /collections and /search when enabled", async () => {
+		const venueHit: OGCSearchHit = {
+			collectionID: OGCCollectionID.Venues,
+			lon: -0.0994,
+			lat: 51.5076,
+			displayName: "Tate Modern, London, United Kingdom",
+			score: null,
+			scoreUnmeasured: "unrecorded",
+			source: "overture:places",
+			sourceSnapshotDate: "2026-11-18",
+			components: {
+				venue: "Tate Modern",
+				locality: "London",
+				country_code: "GB",
+			},
+		}
+
+		// Default app without venues omits /collections/venues, rejects venues[version]=1,
+		// and excludes venue hits from /search.
+		const withoutVenues = createOGCApp({
+			collections: [{ id: OGCCollectionID.Places, regions: null }],
+			search: async () => [venueHit],
+		})
+
+		expect((await withoutVenues.request("/collections/venues")).status).toBe(404)
+		expect((await withoutVenues.request("/search?q=Tate+Modern&venues[version]=1")).status).toBe(400)
+		const filtered = (await (await withoutVenues.request("/search?q=Tate+Modern")).json()) as OGCSearchResponse
+		expect(filtered.features).toEqual([])
+
+		// Opt-in app with venues collection exposes /collections/venues and returns venue hits on /search.
+		const withVenues = createOGCApp({
+			collections: [
+				{
+					id: OGCCollectionID.Venues,
+					regions: null,
+					layers: [
+						{
+							name: "poi",
+							license: "CDLA-Permissive-2.0",
+							attribution: "Overture Maps Foundation",
+							source: "overture-places",
+						},
+					],
+				},
+				{ id: OGCCollectionID.Places, regions: null },
+			],
+			search: async () => [venueHit],
+		})
+
+		const list = (await (await withVenues.request("/collections?f=json")).json()) as OGCCollections
+		expect(list.collections.map(({ id }) => id)).toContain(OGCCollectionID.Venues)
+
+		const venuesDesc = await withVenues.request("/collections/venues?f=json")
+		expect(venuesDesc.status).toBe(200)
+		const venuesCollection = (await venuesDesc.json()) as OGCCollection
+		expect(venuesCollection.id).toBe(OGCCollectionID.Venues)
+		expect(venuesCollection.links.some((link) => link.rel === OGCLinkRelation.License)).toBe(true)
+
+		const searchRes = await withVenues.request("/search?q=Tate+Modern&venues[version]=1")
+		expect(searchRes.status).toBe(200)
+		const searchBody = (await searchRes.json()) as OGCSearchResponse
+
+		expect(searchBody.features).toHaveLength(1)
+
+		expect(searchBody.features[0]?.properties).toMatchObject({
+			collection_id: OGCCollectionID.Venues,
+			display_name: "Tate Modern, London, United Kingdom",
+			source: "overture:places",
+			source_snapshot_date: "2026-11-18",
+			components: {
+				venue: "Tate Modern",
+				locality: "London",
+				country_code: "GB",
+			},
+		})
+	})
+
 	test("a collection parameter restricts the matches to the named collections", async () => {
 		const body = await search(`${DAM_1_QUERY}&places[version]=1&places[relevance]=0.5`)
 

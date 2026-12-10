@@ -24,6 +24,7 @@ type ResolutionTier = GeocodeResult["resolution_tier"]
 export const OGCCollectionID = {
 	Addresses: "addresses",
 	Streets: "streets",
+	Venues: "venues",
 	Postcodes: "postcodes",
 	Places: "places",
 	PlusCodes: "plus-codes",
@@ -53,6 +54,10 @@ export const OGC_COLLECTION_CATALOG: Readonly<Record<OGCCollectionID, OGCCollect
 		title: "Streets",
 		description: "Street centroids, answering a street named without a house number.",
 	},
+	[OGCCollectionID.Venues]: {
+		title: "Venues",
+		description: "Points of interest and landmarks matched by name against an opened POI database.",
+	},
 	[OGCCollectionID.Postcodes]: {
 		title: "Postcodes",
 		description: "Postcode places from the gazetteer, located at the postcode's own coordinate.",
@@ -75,7 +80,7 @@ export const OGC_COLLECTION_CATALOG: Readonly<Record<OGCCollectionID, OGCCollect
 /**
  * The collection that holds an answer the geocoder placed at `tier`.
  *
- * @returns Null for a tier no collection holds, such as `venue`, whose layer the OGC engine doesn't open.
+ * @returns Null for a tier no collection holds, such as bare coordinates, H3 cells, or geohashes.
  */
 export function collectionOfTier(tier: ResolutionTier): OGCCollectionID | null {
 	switch (tier) {
@@ -85,6 +90,8 @@ export function collectionOfTier(tier: ResolutionTier): OGCCollectionID | null {
 		case "intersection":
 		case "street":
 			return OGCCollectionID.Streets
+		case "venue":
+			return OGCCollectionID.Venues
 		case "postcode":
 			return OGCCollectionID.Postcodes
 		case "admin":
@@ -93,7 +100,6 @@ export function collectionOfTier(tier: ResolutionTier): OGCCollectionID | null {
 			return OGCCollectionID.PlusCodes
 		case "digipin":
 			return OGCCollectionID.DIGIPIN
-		case "venue":
 		case "coordinate":
 		case "h3":
 		case "geohash":
@@ -160,13 +166,19 @@ export function regionLayerFiles(probes: readonly RegionLayerProbe[]): RegionLay
 }
 
 /**
- * What the opened gazetteer holds, for the collections it backs.
+ * What the opened gazetteer and optional POI databases hold, for the collections they back.
  */
 export interface GazetteerHoldings {
 	/**
 	 * Whether the gazetteer holds at least one postcode place.
 	 */
 	postcodes: boolean
+	/**
+	 * Whether a POI database was opened for venue matching.
+	 *
+	 * Absent or false omits the `venues` collection.
+	 */
+	venues?: boolean
 }
 
 /**
@@ -175,6 +187,8 @@ export interface GazetteerHoldings {
  * The gazetteer is always open, because the engine refuses to start without one,
  * so places, plus codes and DIGIPIN are always served.
  * Postcodes are served when the gazetteer holds postcode places.
+ *
+ * Venues are served only when an operator opens a POI database.
  *
  * Addresses and streets are served when some region has an address-point, interpolation
  * or street-centroid layer, and their descriptions name those regions.
@@ -213,6 +227,10 @@ export function servedCollections(
 
 	if (streetRegions.size) {
 		served.push({ id: OGCCollectionID.Streets, regions: [...streetRegions].toSorted() })
+	}
+
+	if (gazetteer.venues) {
+		served.push({ id: OGCCollectionID.Venues, regions: null })
 	}
 
 	if (gazetteer.postcodes) {

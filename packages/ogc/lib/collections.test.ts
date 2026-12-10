@@ -29,15 +29,33 @@ test("addresses list the regions with an opened layer, and streets are left out 
 	])
 })
 
-test("postcodes are left out when the gazetteer holds no postcode places", () => {
+test("postcodes and venues are left out when absent, and venues are served when enabled", () => {
 	expect(servedCollections([], { postcodes: false }).map(({ id }) => id)).toEqual([
 		OGCCollectionID.Places,
 		OGCCollectionID.PlusCodes,
 		OGCCollectionID.DIGIPIN,
 	])
+
+	expect(servedCollections([], { postcodes: false, venues: false }).map(({ id }) => id)).toEqual([
+		OGCCollectionID.Places,
+		OGCCollectionID.PlusCodes,
+		OGCCollectionID.DIGIPIN,
+	])
+
+	expect(servedCollections([], { postcodes: true, venues: true })).toEqual([
+		{ id: OGCCollectionID.Venues, regions: null },
+		{ id: OGCCollectionID.Postcodes, regions: null },
+		{ id: OGCCollectionID.Places, regions: null },
+		{ id: OGCCollectionID.PlusCodes, regions: null },
+		{ id: OGCCollectionID.DIGIPIN, regions: null },
+	])
 })
 
-test("collectionOfTier maps digipin to the digipin collection", () => {
+test("collectionOfTier maps venue, digipin, and plus_code to their collections", () => {
+	expect(collectionOfTier("venue")).toBe(OGCCollectionID.Venues)
 	expect(collectionOfTier("digipin")).toBe(OGCCollectionID.DIGIPIN)
 	expect(collectionOfTier("plus_code")).toBe(OGCCollectionID.PlusCodes)
+	expect(collectionOfTier("coordinate")).toBeNull()
+	expect(collectionOfTier("h3")).toBeNull()
+	expect(collectionOfTier("geohash")).toBeNull()
 })

@@ -404,4 +404,40 @@ describe("OSM streets.db, poi-osm.db, and places-osm.db discovery and obligation
 		await expect(openOSMPOIs(dataRoot)).rejects.toThrow(/ODbL-1\.0|share-alike/i)
 		await expect(loadForkEntityDeps({ dataRoot, forkEntity: true })).rejects.toThrow(/ODbL-1\.0|share-alike/i)
 	})
+
+	it("opens only an explicit poiDB when provided, and skips POI loading when forkEntity is false", async () => {
+		await using dir = await temporaryDirectory("explicit-poi-db-")
+
+		const dataRoot = dir.path("data")
+		const defaultPOIPath = dir.path("data", "db", "poi", "poi.db")
+		const explicitPOIPath = dir.path("custom", "venues.db")
+
+		await writeOSMPOIsDB(defaultPOIPath, { name: "Default Root Venue", version: "2026-10-26" })
+		await writeOSMPOIsDB(explicitPOIPath, { name: "Explicit Custom Venue", version: "2026-11-18" })
+
+		const disabled = await loadForkEntityDeps({ dataRoot, forkEntity: false })
+
+		try {
+			expect(disabled.deps.poiLookup).toBeUndefined()
+			expect(disabled.deps.osmPOILookup).toBeUndefined()
+		} finally {
+			disabled.handle?.[Symbol.dispose]()
+		}
+
+		const explicit = await loadForkEntityDeps({ dataRoot, forkEntity: true, poiDB: explicitPOIPath })
+
+		try {
+			expect(explicit.deps.poiLookup).toBeDefined()
+			expect(explicit.deps.osmPOILookup).toBeUndefined()
+			expect(explicit.deps.poiLookup?.release).toBe("2026-11-18")
+
+			const explicitHits = explicit.deps.poiLookup?.search({ name: "Explicit Custom Venue", country: "LU", limit: 5 })
+			const defaultHits = explicit.deps.poiLookup?.search({ name: "Default Root Venue", country: "LU", limit: 5 })
+
+			expect(explicitHits?.map((hit) => hit.name)).toContain("Explicit Custom Venue")
+			expect(defaultHits ?? []).toEqual([])
+		} finally {
+			explicit.handle?.[Symbol.dispose]()
+		}
+	})
 })
