@@ -472,6 +472,13 @@ export const QueryIntentCode = {
 	 * a placeholder sentinel, keyboard mash, or a non-postal numeric run, so geocoding abstains.
 	 */
 	NonAddressInput: "non_address_input",
+	/**
+	 * The request selected the `legal` profile.
+	 * That profile admits ISO 19160-2 addressable objects only.
+	 *
+	 * A bare spatial grid reference therefore withheld its coordinates.
+	 */
+	GridReferenceWithheld: "grid_reference_withheld",
 } as const
 
 /**

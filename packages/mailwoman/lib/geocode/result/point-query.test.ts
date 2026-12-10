@@ -6,7 +6,8 @@
  * and standalone full plus-code resolution.
  */
 
-import { GeocodeResultSchema } from "@mailwoman/core/geocode"
+import { GeocodeProfile, GeocodeResultKind, GeocodeResultSchema } from "@mailwoman/core/geocode"
+import { QueryIntentCode } from "@mailwoman/core/pipeline"
 import type { Resolver } from "@mailwoman/core/resolver"
 import { getDIGIPIN } from "@mailwoman/spatial/digipin"
 import { describe, expect, it, vi } from "vitest"
@@ -263,6 +264,7 @@ describe("geocodeAddress direct point short-circuit", () => {
 			})
 
 			expect(result.resolution_tier, input).toBe(expectedTier)
+			expect(result.kind, input).toBe(GeocodeResultKind.GridReference)
 			expect(result.epistemic_status, input).toBe("derived")
 			expect(result.lat, input).not.toBeNull()
 			expect(result.lon, input).not.toBeNull()
@@ -271,5 +273,53 @@ describe("geocodeAddress direct point short-circuit", () => {
 		expect(parse).not.toHaveBeenCalled()
 		expect(resolveTree).not.toHaveBeenCalled()
 		expect(classifyKind).not.toHaveBeenCalled()
+	})
+
+	it("withholds coordinates under profile=legal for every standalone grid reference without running the parser", async () => {
+		const parse = vi.fn<GeocodeClassifier["parse"]>(() => {
+			throw new Error("neural parser must not run for standalone grid references under legal profile")
+		})
+
+		const resolveTree = vi.fn<Resolver["resolveTree"]>(() => {
+			throw new Error("gazetteer resolver must not run for standalone grid references under legal profile")
+		})
+
+		const classifier: GeocodeClassifier = { parse }
+		const resolver: Resolver = { resolveTree, artifactCoverage: null }
+
+		for (const [input, suppressedTier] of [
+			["39J-49L-L8T4", "digipin"],
+			["87G8Q23F+8V", "plus_code"],
+			["h3:8928308280fffff", "h3"],
+			["gh:dr5rudu", "geohash"],
+			["40.7533, -73.9753", "coordinate"],
+		] as const) {
+			const result = await geocodeAddress(input, {
+				classifier,
+				resolver,
+				placeCountry: "none",
+				profile: GeocodeProfile.Legal,
+			})
+
+			const parsed = GeocodeResultSchema.parse(result)
+
+			expect(parsed.lat, input).toBeNull()
+			expect(parsed.lon, input).toBeNull()
+			expect(parsed.resolution_tier, input).toBe("admin")
+			expect(parsed.kind, input).toBe(GeocodeResultKind.GridReference)
+			expect(parsed.epistemic_status, input).toBe("unresolved")
+			expect(parsed.uncertainty_m, input).toBeNull()
+
+			expect(parsed.intent_markers, input).toEqual([
+				expect.objectContaining({
+					code: QueryIntentCode.GridReferenceWithheld,
+					mechanism: "profile:legal",
+					evidence: { profile: GeocodeProfile.Legal, suppressed_tier: suppressedTier },
+				}),
+			])
+		}
+
+		expect(parse).not.toHaveBeenCalled()
+		expect(resolveTree).not.toHaveBeenCalled()
 	})
 })

@@ -92,6 +92,7 @@ describe("geocodeSearchHits", () => {
 		expect(hits).toEqual([
 			{
 				collectionID: OGCCollectionID.Addresses,
+				kind: "address",
 				lon: 4.8937175,
 				lat: 52.3732926,
 				displayName: "Dam 1, 1012JS Amsterdam, Netherlands",
@@ -107,6 +108,7 @@ describe("geocodeSearchHits", () => {
 			},
 			{
 				collectionID: OGCCollectionID.Places,
+				kind: "address",
 				lon: 4.89973,
 				lat: 52.37243,
 				displayName: "Amsterdam, Netherlands",
@@ -428,6 +430,7 @@ describe("geocodeSearchHits", () => {
 		expect(hits).toEqual([
 			{
 				collectionID: OGCCollectionID.DIGIPIN,
+				kind: "grid_reference",
 				lon: 77.213033,
 				lat: 28.622788,
 				displayName: "39J-49L-L8T4",
@@ -575,6 +578,7 @@ describe("geocodeSearchHits", () => {
 		expect(hits).toEqual([
 			{
 				collectionID: OGCCollectionID.Venues,
+				kind: "address",
 				lon: -0.0994,
 				lat: 51.5076,
 				displayName: "Tate Modern, London, United Kingdom",

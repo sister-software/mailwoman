@@ -12,6 +12,7 @@
 import { createRoute, type OpenAPIHono, z } from "@hono/zod-openapi"
 import { APIErrorSchema, emitOpenAPIDocuments, errorResponse, type OpenAPIDocInfo } from "@mailwoman/api-kit"
 import { MAX_ADDRESS_LENGTH } from "@mailwoman/api/input-limits"
+import { GeocodeProfile, GeocodeResultKind } from "@mailwoman/core/geocode"
 import type { LayerTerms } from "@mailwoman/core/layers/provenance"
 import {
 	ADDRESS_POSITION_PREFERENCES,
@@ -25,7 +26,7 @@ import { stringifyJSON } from "@mailwoman/core/values/json"
 import type { Context } from "hono"
 
 import { type OGCBBox, parseBBox, searchBoxContains } from "#bbox"
-import { OGC_COLLECTION_CATALOG } from "#collections"
+import { OGC_COLLECTION_CATALOG, OGCCollectionID } from "#collections"
 import type { OGCEngine, OGCItem, OGCSearchHit, OGCServedCollection } from "#engine"
 import { negotiateFormat } from "#format"
 import {
@@ -426,6 +427,7 @@ export interface OGCSearchRequest {
 	collections: ReadonlySet<string> | null
 	includePositions: boolean
 	positionPreference: AddressPositionPreference | null
+	profile: GeocodeProfile | null
 }
 
 /**
@@ -514,15 +516,33 @@ export function parseSearchQuery(
 		positionPreference = rawPositionPreference as AddressPositionPreference
 	}
 
-	return { q, limit, bbox, collections: named.size ? named : null, includePositions, positionPreference }
+	let profile: GeocodeProfile | null = null
+	const rawProfile = query["profile"]
+
+	if (rawProfile != null) {
+		if (rawProfile !== GeocodeProfile.Functional && rawProfile !== GeocodeProfile.Legal) {
+			return `profile: expected ${GeocodeProfile.Functional} or ${GeocodeProfile.Legal}`
+		}
+
+		profile = rawProfile
+	}
+
+	return { q, limit, bbox, collections: named.size ? named : null, includePositions, positionPreference, profile }
 }
 
+const GRID_COLLECTIONS: ReadonlySet<string> = new Set<string>([OGCCollectionID.PlusCodes, OGCCollectionID.DIGIPIN])
+
 /**
- * Keep the hits the request's collections and box admit, up to its limit.
+ * Keep the hits the request's collections, profile, and box admit, up to its limit.
  */
 export function selectHits(hits: readonly OGCSearchHit[], request: OGCSearchRequest): OGCSearchHit[] {
 	return hits
 		.filter((hit) => !request.collections || request.collections.has(hit.collectionID))
+		.filter(
+			(hit) =>
+				request.profile !== GeocodeProfile.Legal ||
+				(hit.kind !== GeocodeResultKind.GridReference && !GRID_COLLECTIONS.has(hit.collectionID))
+		)
 		.filter((hit) => !request.bbox || searchBoxContains(request.bbox, hit.lon, hit.lat))
 		.slice(0, request.limit)
 }
@@ -539,6 +559,7 @@ export function searchFeature(hit: OGCSearchHit, href?: string): OGCSearchFeatur
 			score: hit.score,
 			...(hit.score == null && hit.scoreUnmeasured ? { score_unmeasured: hit.scoreUnmeasured } : {}),
 			collection_id: hit.collectionID,
+			...(hit.kind ? { kind: hit.kind } : {}),
 			...(hit.placeID ? { place_id: hit.placeID } : {}),
 			...(hit.placetype ? { placetype: hit.placetype } : {}),
 			...(href ? { href } : {}),
@@ -705,10 +726,11 @@ export function registerOGCRoutes(
 		if (typeof request === "string") return errorResponse(c, 400, "invalid query parameter", request)
 
 		const searchOptions =
-			request.includePositions || request.positionPreference
+			request.includePositions || request.positionPreference || request.profile
 				? {
 						...(request.includePositions ? { includePositions: true } : {}),
 						...(request.positionPreference ? { positionPreference: request.positionPreference } : {}),
+						...(request.profile ? { profile: request.profile } : {}),
 					}
 				: undefined
 

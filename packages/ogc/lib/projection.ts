@@ -15,8 +15,10 @@ import { ISO2_TO_NAME } from "@mailwoman/codex/country"
 import {
 	type GeocodeCandidate,
 	type GeocodeResult,
+	GeocodeResultKind,
 	isOpenStreetMapSource,
 	OPENSTREETMAP_CREDIT,
+	resultKindForTier,
 } from "@mailwoman/core/geocode"
 import { type Ancestor, isSyntheticPostcodeID, ScoreUnmeasuredReason, sprIDFromPlaceID } from "@mailwoman/core/resolver"
 
@@ -286,6 +288,7 @@ export function geocodeSearchHits(result: GeocodeResult, ancestorsOf?: Ancestors
 	if (result.lat != null && result.lon != null && collectionID) {
 		const houseGrade = collectionID === OGCCollectionID.Addresses
 		const components = searchComponents(result)
+		const kind = result.kind ?? resultKindForTier(result.resolution_tier)
 
 		if (houseGrade || collectionID === OGCCollectionID.Streets) {
 			const sourceRecordID = houseGrade ? result.rooftop?.sourceRecordID : undefined
@@ -300,6 +303,7 @@ export function geocodeSearchHits(result: GeocodeResult, ancestorsOf?: Ancestors
 
 			hits.push({
 				collectionID,
+				kind,
 				lon: result.lon,
 				lat: result.lat,
 				displayName: addressLabel(result, houseGrade),
@@ -314,6 +318,7 @@ export function geocodeSearchHits(result: GeocodeResult, ancestorsOf?: Ancestors
 		} else if (collectionID === OGCCollectionID.Venues) {
 			hits.push({
 				collectionID,
+				kind,
 				lon: result.lon,
 				lat: result.lat,
 				displayName: venueLabel(result),
@@ -324,6 +329,7 @@ export function geocodeSearchHits(result: GeocodeResult, ancestorsOf?: Ancestors
 		} else {
 			hits.push({
 				collectionID,
+				kind,
 				lon: result.lon,
 				lat: result.lat,
 				displayName: answering ? placeLabel(answering, ancestorsOf) : hierarchyLabel(result) || result.input.trim(),
@@ -358,6 +364,7 @@ export function geocodeSearchHits(result: GeocodeResult, ancestorsOf?: Ancestors
 
 		hits.push({
 			collectionID: collectionOfPlacetype(candidate.placetype),
+			kind: GeocodeResultKind.Address,
 			lon: candidate.lon,
 			lat: candidate.lat,
 			displayName: placeLabel(candidate, ancestorsOf),

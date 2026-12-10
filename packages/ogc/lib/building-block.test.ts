@@ -376,6 +376,7 @@ describe("OGC Building Block schema bundle and OpenAPI reference profile", () =>
 		expect(() => OGCSearchResponseSchema.parse(body)).not.toThrow()
 		expect(validateAgainstJSONSchema(bundle.schemas.featureCollection, body)).toEqual([])
 		expect(body.features).toHaveLength(3)
+		expect(body.features.map((feature) => feature.properties.kind)).toEqual(["address", "address", "grid_reference"])
 
 		for (const feature of body.features as OGCSearchFeature[]) {
 			expect(() => OGCSearchFeatureSchema.parse(feature)).not.toThrow()
@@ -415,6 +416,7 @@ describe("OGC Building Block schema bundle and OpenAPI reference profile", () =>
 		expect(serialized["schema.yaml"]).toContain("source_record_id:")
 		expect(serialized["schema.yaml"]).toContain("source_snapshot_date:")
 		expect(serialized["schema.yaml"]).toContain("components:")
+		expect(serialized["schema.yaml"]).toContain("kind:")
 		expect(serialized["schema.yaml"]).toContain("AddressPlacement:")
 		expect(serialized["schema.yaml"]).toContain("AddressPosition:")
 

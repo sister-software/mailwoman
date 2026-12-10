@@ -14,7 +14,8 @@
  */
 
 import type { ResolutionTier } from "@mailwoman/annotations/geo"
-import type { GeocodeResult } from "@mailwoman/core/geocode"
+import { GeocodeProfile, type GeocodeResult, GeocodeResultKind, resultKindForTier } from "@mailwoman/core/geocode"
+import { QueryIntentCode } from "@mailwoman/core/pipeline"
 import { cellRadiusMeters } from "@mailwoman/spatial/coordinate/cell"
 import { fromGeohash } from "@mailwoman/spatial/coordinate/formats"
 import { DIGIPIN_CELL_DEGREES, getLatLngFromDIGIPIN } from "@mailwoman/spatial/digipin"
@@ -136,6 +137,19 @@ function decodeDirectPoint(trimmed: string): DecodedPoint | null {
 }
 
 /**
+ * Options controlling direct deterministic resolution of standalone spatial encodings.
+ */
+export interface DirectPointQueryOptions {
+	/**
+	 * Response profile (`"functional"` by default).
+	 *
+	 * Under `"legal"`, standalone spatial grid references withhold coordinates and emit
+	 * `epistemic_status: "unresolved"` alongside a `grid_reference_withheld` intent marker.
+	 */
+	readonly profile?: GeocodeProfile | undefined
+}
+
+/**
  * Resolves a standalone coordinate, H3 cell, prefixed geohash, display-form DIGIPIN,
  * or full plus code without running the neural parser or gazetteer resolver.
  *
@@ -143,7 +157,7 @@ function decodeDirectPoint(trimmed: string): DecodedPoint | null {
  * indices, bare geohashes, compact or all-digit DIGIPINs, and Who's On First identifiers
  * so those inputs continue through the address geocode cascade unchanged.
  */
-export function resolveDirectPointQuery(input: string): GeocodeResult | null {
+export function resolveDirectPointQuery(input: string, options?: DirectPointQueryOptions): GeocodeResult | null {
 	const trimmed = input.trim()
 
 	if (!trimmed) return null
@@ -151,6 +165,56 @@ export function resolveDirectPointQuery(input: string): GeocodeResult | null {
 	const decoded = decodeDirectPoint(trimmed)
 
 	if (!decoded) return null
+
+	const kind = resultKindForTier(decoded.tier)
+
+	if (options?.profile === GeocodeProfile.Legal && kind === GeocodeResultKind.GridReference) {
+		return {
+			input,
+			components: {},
+			dropped_components: null,
+			unfollowed_components: null,
+			lat: null,
+			lon: null,
+			resolution_tier: "admin",
+			kind,
+			epistemic_status: epistemicStatusFor("admin", null),
+			uncertainty_m: null,
+			locality: null,
+			region: null,
+			postcode: null,
+			house_number: null,
+			street: null,
+			venue: null,
+			dependent_locality: null,
+			unit: null,
+			countryCode: null,
+			hierarchy: [],
+			candidates: [],
+			rooftop: null,
+			coordinate_source: null,
+			admin_coherence: null,
+			admin_choice: null,
+			postcode_country_scope: null,
+			capital_promotion: null,
+			variant_alias_exemption: "not_applied",
+			intent_markers: [
+				{
+					kind: "vague",
+					code: QueryIntentCode.GridReferenceWithheld,
+					mechanism: "profile:legal",
+					message: `The legal geocoding profile withholds coordinates for standalone ${decoded.tier} grid references.`,
+					evidence: {
+						profile: GeocodeProfile.Legal,
+						suppressed_tier: decoded.tier,
+					},
+				},
+			],
+			derivation: null,
+			entity: null,
+			authoritative: null,
+		}
+	}
 
 	return {
 		input,
@@ -160,6 +224,7 @@ export function resolveDirectPointQuery(input: string): GeocodeResult | null {
 		lat: decoded.lat,
 		lon: decoded.lon,
 		resolution_tier: decoded.tier,
+		kind,
 		epistemic_status: epistemicStatusFor(decoded.tier, decoded.lat),
 		uncertainty_m: decoded.uncertaintyM,
 		locality: null,

@@ -9,9 +9,13 @@ import { readCanonicalRows, useScratchDir } from "#test-kit"
 import {
 	componentsForIDERecord,
 	createIDEUruguayAdapter,
+	extractIDEUruguayMetadata,
+	extractIDEUruguayStreetAliases,
 	IDE_UY_ADAPTER_ID,
 	IDE_UY_LICENSE,
+	ideUruguayAddressRecord,
 	type IDEUruguayRecord,
+	normalizeIDEUruguayKilometer,
 } from "#uy/adapters/ide/adapter"
 
 const scratch = useScratchDir("ide-uy")
@@ -116,6 +120,88 @@ describe("componentsForIDERecord", () => {
 			"row:street-generated-code": 1,
 			"row:route-kilometer-without-door-number": 1,
 		})
+	})
+
+	it("preserves route-kilometer locators when includeRouteKilometers is enabled", () => {
+		expect(
+			componentsForIDERecord(
+				record({
+					nombre_via: "RUTA 30 - BRIGADIER GENERAL EUGENIO GARZON",
+					km: "200",
+					codigo_postal: "50000",
+					localidad: "ARTIGAS RURAL",
+					departamento: "ARTIGAS",
+				}),
+				{ includeRouteKilometers: true }
+			)
+		).toEqual({
+			street: "RUTA 30 - BRIGADIER GENERAL EUGENIO GARZON",
+			house_number: "Km 200",
+			postcode: "50000",
+			region: "ARTIGAS",
+		})
+	})
+})
+
+describe("IDE Uruguay route-kilometer, street-alias, and AddressRecord helpers", () => {
+	it("normalizes positive route kilometers and rejects absent or non-positive values", () => {
+		expect(normalizeIDEUruguayKilometer("200")).toBe("Km 200")
+		expect(normalizeIDEUruguayKilometer("24,5")).toBe("Km 24.5")
+		expect(normalizeIDEUruguayKilometer("km 18.2")).toBe("Km 18.2")
+		expect(normalizeIDEUruguayKilometer("N/A")).toBeNull()
+		expect(normalizeIDEUruguayKilometer("0")).toBeNull()
+		expect(normalizeIDEUruguayKilometer("S/N")).toBeNull()
+	})
+
+	it("extracts compound route-and-name aliases and unquoted nickname aliases", () => {
+		expect(extractIDEUruguayStreetAliases("RUTA 30 - BRIGADIER GENERAL EUGENIO GARZON")).toEqual([
+			"RUTA 30",
+			"BRIGADIER GENERAL EUGENIO GARZON",
+		])
+
+		expect(extractIDEUruguayStreetAliases(`AVENIDA JOSE "PEPE" D' ELIA`)).toEqual(["AVENIDA JOSE D' ELIA"])
+		expect(extractIDEUruguayStreetAliases("UYARCPA_SN_013")).toEqual([])
+	})
+
+	it("projects route-kilometer rows and compound street aliases onto AddressRecord", () => {
+		const row = record({
+			latitud: "-30.95",
+			longitud: "-56.14",
+			codigo_postal: "50000",
+			codigo_via: "44868",
+			nombre_via: "RUTA 30 - BRIGADIER GENERAL EUGENIO GARZON",
+			km: "200",
+			localidad: "ARTIGAS RURAL",
+			departamento: "ARTIGAS",
+		})
+
+		const metadata = extractIDEUruguayMetadata(row)
+
+		expect(metadata).toEqual({
+			routeKilometer: "Km 200",
+			streetAliases: ["RUTA 30", "BRIGADIER GENERAL EUGENIO GARZON"],
+			unnamedStreetCode: null,
+		})
+
+		const addressRecord = ideUruguayAddressRecord(row)
+
+		expect(addressRecord).not.toBeNull()
+		expect(addressRecord?.country).toBe("UY")
+		expect(addressRecord?.number).toBe("km 200")
+		expect(addressRecord?.postcode).toBe("50000")
+		expect(addressRecord?.lat).toBeCloseTo(-30.95, 5)
+		expect(addressRecord?.lon).toBeCloseTo(-56.14, 5)
+
+		expect(addressRecord?.streetAliases?.map((alias) => alias.name)).toEqual([
+			"RUTA 30",
+			"BRIGADIER GENERAL EUGENIO GARZON",
+		])
+
+		// Generated unnamed street code is still refused on AddressRecord and reported in metadata.
+		const unnamed = record({ nombre_via: "UYARCPA_SN_013", num_puerta: "12", localidad: "COLONIA PALMA" })
+
+		expect(extractIDEUruguayMetadata(unnamed).unnamedStreetCode).toBe("UYARCPA_SN_013")
+		expect(ideUruguayAddressRecord(unnamed)).toBeNull()
 	})
 })
 

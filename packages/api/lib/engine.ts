@@ -10,6 +10,7 @@
  */
 
 import type { AddressTree } from "@mailwoman/core/decoder"
+import type { GeocodeProfile } from "@mailwoman/core/geocode"
 import type { InputModeSelection } from "@mailwoman/core/pipeline"
 import type { AddressPositionPreference } from "@mailwoman/core/resolver"
 
@@ -79,6 +80,12 @@ export interface GeocodeInit extends Pick<ParseInit, "inputMode"> {
 	 * Preferred address-point placement class when multiple candidates share one key.
 	 */
 	positionPreference?: AddressPositionPreference
+	/**
+	 * Response profile (`"functional"` by default).
+	 *
+	 * Under `"legal"`, bare spatial grid references withhold coordinates.
+	 */
+	profile?: GeocodeProfile
 	/**
 	 * The request's signal.
 	 * The server aborts it when it gives up on the request.

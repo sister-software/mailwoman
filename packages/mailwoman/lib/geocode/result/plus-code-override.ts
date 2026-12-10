@@ -13,7 +13,8 @@
 
 import type { AddressNode, AddressTree } from "@mailwoman/core/decoder"
 import { collectNodes, firstNodeWhere, slotNodes } from "@mailwoman/core/decoder"
-import type { GeocodeResult } from "@mailwoman/core/geocode"
+import { GeocodeProfile, type GeocodeResult, GeocodeResultKind, resultKindForTier } from "@mailwoman/core/geocode"
+import { QueryIntentCode } from "@mailwoman/core/pipeline"
 import type { ResolvedPlace, ResolverBackend } from "@mailwoman/core/resolver"
 import { escapeRegExp } from "@mailwoman/core/strings/regexp"
 import { createRecognizer } from "@mailwoman/recognizer"
@@ -32,7 +33,16 @@ export interface PlusCodeOverrideOptions {
 	 * Direct gazetteer lookup consulted when a short plus code has no resolved locality node
 	 * (for example, when the neural parser merged the short code and city name into one span).
 	 */
-	readonly findPlace?: ResolverBackend["findPlace"]
+	readonly findPlace?: ResolverBackend["findPlace"] | undefined
+	/**
+	 * Response profile (`"functional"` by default).
+	 *
+	 * Under `"legal"`, the plus code leaves parsed components without overriding
+	 * coordinates with a grid-reference cell.
+	 * When no resolved address accompanied the code, coordinates stay null with
+	 * `kind: "grid_reference"` and a `grid_reference_withheld` intent marker.
+	 */
+	readonly profile?: GeocodeProfile | undefined
 }
 
 /**
@@ -572,6 +582,28 @@ export async function applyPlusCodeOverride(
 	// A token the validator rejected is evicted above and has no cell to decode.
 	if (!token.decodable) return
 
+	if (options.profile === GeocodeProfile.Legal) {
+		if (result.lat == null || result.lon == null) {
+			result.kind = GeocodeResultKind.GridReference
+
+			result.intent_markers = [
+				...result.intent_markers,
+				{
+					kind: "vague",
+					code: QueryIntentCode.GridReferenceWithheld,
+					mechanism: "profile:legal",
+					message: "The legal geocoding profile withholds coordinates for plus_code grid references.",
+					evidence: {
+						profile: GeocodeProfile.Legal,
+						suppressed_tier: "plus_code",
+					},
+				},
+			]
+		}
+
+		return
+	}
+
 	const { decodable } = token
 
 	let cell: ReturnType<typeof decodePlusCode> | null
@@ -589,6 +621,7 @@ export async function applyPlusCodeOverride(
 	result.lat = cell.lat
 	result.lon = cell.lon
 	result.resolution_tier = "plus_code"
+	result.kind = resultKindForTier("plus_code")
 	result.epistemic_status = epistemicStatusFor("plus_code", result.lat)
 	result.coordinate_source = null
 	delete result.matched_key

@@ -25,6 +25,7 @@ import {
 	OGCLinkRelation,
 	OGCMediaType,
 	type OGCSearchHit,
+	type OGCSearchOptions,
 	type OGCSearchResponse,
 	searchBoxContains,
 } from "#index"
@@ -420,11 +421,65 @@ describe("search", () => {
 		for (const badQuery of [
 			"q=10+Rue+de+Rivoli&include_positions=maybe",
 			"q=10+Rue+de+Rivoli&position_preference=unknown",
+			"q=10+Rue+de+Rivoli&profile=strict",
 		]) {
 			const badRes = await posApp.request(`/search?${badQuery}`)
 
 			expect(badRes.status, badQuery).toBe(400)
 		}
+	})
+
+	test("forwards profile=legal|functional, emits properties.kind, and withholds grid references under profile=legal", async () => {
+		const seenOptions: Array<OGCSearchOptions | undefined> = []
+
+		const profileApp = createOGCApp({
+			collections: [
+				{ id: OGCCollectionID.Addresses, regions: null },
+				{ id: OGCCollectionID.DIGIPIN, regions: null },
+			],
+			search: async (_q, options) => {
+				seenOptions.push(options)
+
+				return [
+					{
+						collectionID: OGCCollectionID.Addresses,
+						kind: "address",
+						lon: 77.213033,
+						lat: 28.622788,
+						displayName: "Dak Bhawan, New Delhi, India",
+						score: null,
+						scoreUnmeasured: "unrecorded",
+					},
+					{
+						collectionID: OGCCollectionID.DIGIPIN,
+						kind: "grid_reference",
+						lon: 77.213033,
+						lat: 28.622788,
+						displayName: "39J-49L-L8T4",
+						score: null,
+						scoreUnmeasured: "unrecorded",
+					},
+				]
+			},
+		})
+
+		const functionalRes = await profileApp.request("/search?q=39J-49L-L8T4&profile=functional")
+
+		expect(functionalRes.status).toBe(200)
+		const functionalBody = (await functionalRes.json()) as OGCSearchResponse
+
+		expect(seenOptions[0]).toEqual({ profile: "functional" })
+		expect(functionalBody.features.map((f) => f.properties.kind)).toEqual(["address", "grid_reference"])
+
+		const legalRes = await profileApp.request("/search?q=39J-49L-L8T4&profile=legal")
+
+		expect(legalRes.status).toBe(200)
+		const legalBody = (await legalRes.json()) as OGCSearchResponse
+
+		expect(seenOptions[1]).toEqual({ profile: "legal" })
+		expect(legalBody.features).toHaveLength(1)
+		expect(legalBody.features[0]?.properties.kind).toBe("address")
+		expect(legalBody.features[0]?.properties.collection_id).toBe(OGCCollectionID.Addresses)
 	})
 
 	test("serializes structured ISO 19160 components on /search features and omits them when absent", async () => {

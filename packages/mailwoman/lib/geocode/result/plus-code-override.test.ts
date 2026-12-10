@@ -8,7 +8,8 @@
 
 import type { BIOLabel } from "@mailwoman/codex/component"
 import { buildAddressTree, firstNodeWhere, type DecoderToken } from "@mailwoman/core/decoder"
-import type { GeocodeResult } from "@mailwoman/core/geocode"
+import { GeocodeProfile, type GeocodeResult, GeocodeResultKind } from "@mailwoman/core/geocode"
+import { QueryIntentCode } from "@mailwoman/core/pipeline"
 import { EMPTY_PLACE_FIELDS, type ResolvedPlace, type ResolverBackend } from "@mailwoman/core/resolver"
 import { describe, expect, it, vi } from "vitest"
 
@@ -785,10 +786,121 @@ describe("applyPlusCodeOverride", () => {
 		await applyPlusCodeOverride(result, input, tree)
 
 		expect(result.resolution_tier).toBe("plus_code")
+		expect(result.kind).toBe(GeocodeResultKind.GridReference)
 		expect(result.street).toBe("Block A")
 		expect(result.components.street).toBe("Block A")
 		expect(result.components.street_prefix).toBeUndefined()
 		expect(result.unit).toBe("Unit 3")
 		expect(result.components.unit).toBe("Unit 3")
+	})
+
+	it("under profile=legal, keeps resolved address coordinates and withholds coordinates when no address resolved", async () => {
+		const hybridInput = "849VCWC8+R9 Apt 4B, Mountain View, CA"
+
+		const hybridTree = buildAddressTree(hybridInput, [
+			tok("849VCWC8+R9 Apt 4B", 0, 18, "B-unit"),
+			tok("Mountain View", 20, 33, "B-locality"),
+			tok("CA", 35, 37, "B-region"),
+		])
+
+		const hybridResult: GeocodeResult = {
+			input: hybridInput,
+			components: { unit: "849VCWC8+R9 Apt 4B", locality: "Mountain View", region: "CA" },
+			dropped_components: null,
+			unfollowed_components: null,
+			lat: 37.413921,
+			lon: -122.085078,
+			countryCode: "US",
+			resolution_tier: "admin",
+			kind: GeocodeResultKind.Address,
+			epistemic_status: "observed",
+			uncertainty_m: null,
+			locality: "Mountain View",
+			region: "CA",
+			postcode: null,
+			house_number: null,
+			street: null,
+			venue: null,
+			dependent_locality: null,
+			unit: "849VCWC8+R9 Apt 4B",
+			hierarchy: [],
+			candidates: [],
+			rooftop: null,
+			coordinate_source: null,
+			postcode_country_scope: null,
+			capital_promotion: null,
+			variant_alias_exemption: "not_applied",
+			intent_markers: [],
+			admin_coherence: null,
+			derivation: null,
+			entity: null,
+			authoritative: null,
+		}
+
+		await applyPlusCodeOverride(hybridResult, hybridInput, hybridTree, { profile: GeocodeProfile.Legal })
+
+		// Evicts the plus code token from components while keeping the resolved address coordinate.
+		expect(hybridResult.resolution_tier).toBe("admin")
+		expect(hybridResult.kind).toBe(GeocodeResultKind.Address)
+		expect(hybridResult.lat).toBeCloseTo(37.413921, 5)
+		expect(hybridResult.lon).toBeCloseTo(-122.085078, 5)
+		expect(hybridResult.unit).toBe("Apt 4B")
+
+		const unanchoredInput = "7JVW52GR+2V Unit 3"
+
+		const unanchoredTree = buildAddressTree(unanchoredInput, [
+			tok("7JVW52GR+2V", 0, 11, "B-postcode"),
+			tok("Unit 3", 12, 18, "B-unit"),
+		])
+
+		const unanchoredResult: GeocodeResult = {
+			input: unanchoredInput,
+			components: { postcode: "7JVW52GR+2V", unit: "Unit 3" },
+			dropped_components: null,
+			unfollowed_components: null,
+			lat: null,
+			lon: null,
+			countryCode: null,
+			resolution_tier: "admin",
+			kind: GeocodeResultKind.Address,
+			epistemic_status: "unresolved",
+			uncertainty_m: null,
+			locality: null,
+			region: null,
+			postcode: "7JVW52GR+2V",
+			house_number: null,
+			street: null,
+			venue: null,
+			dependent_locality: null,
+			unit: "Unit 3",
+			hierarchy: [],
+			candidates: [],
+			rooftop: null,
+			coordinate_source: null,
+			postcode_country_scope: null,
+			capital_promotion: null,
+			variant_alias_exemption: "not_applied",
+			intent_markers: [],
+			admin_coherence: null,
+			derivation: null,
+			entity: null,
+			authoritative: null,
+		}
+
+		await applyPlusCodeOverride(unanchoredResult, unanchoredInput, unanchoredTree, { profile: GeocodeProfile.Legal })
+
+		expect(unanchoredResult.lat).toBeNull()
+		expect(unanchoredResult.lon).toBeNull()
+		expect(unanchoredResult.resolution_tier).toBe("admin")
+		expect(unanchoredResult.kind).toBe(GeocodeResultKind.GridReference)
+		expect(unanchoredResult.epistemic_status).toBe("unresolved")
+		expect(unanchoredResult.postcode).toBeNull()
+
+		expect(unanchoredResult.intent_markers).toEqual([
+			expect.objectContaining({
+				code: QueryIntentCode.GridReferenceWithheld,
+				mechanism: "profile:legal",
+			}),
+		])
 	})
 })

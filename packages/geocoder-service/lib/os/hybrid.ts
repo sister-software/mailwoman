@@ -165,6 +165,7 @@ function isLocalAbstention(input: string, result: GeocodeResult): boolean {
 	for (const marker of result.intent_markers) {
 		if (
 			marker.code === QueryIntentCode.NonAddressInput ||
+			marker.code === QueryIntentCode.GridReferenceWithheld ||
 			marker.code === "poi_category" ||
 			ABSTENTION_INTENT_KINDS.has(marker.kind)
 		) {

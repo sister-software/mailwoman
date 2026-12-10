@@ -217,7 +217,7 @@ export function buildOGCBuildingBlockSchemas(
 			id: `${base}/search-properties.schema.json`,
 			title: "Mailwoman Address Search Feature Properties",
 			description:
-				"Properties object of one `/search` GeoJSON Feature, including `collection_id`, `placement`, `source_snapshot_date`, `source_record_id`, `external_ids`, `components`, and opt-in `positions`.",
+				"Properties object of one `/search` GeoJSON Feature, including `collection_id`, `kind`, `placement`, `source_snapshot_date`, `source_record_id`, `external_ids`, `components`, and opt-in `positions`.",
 		}),
 		components: toDraft202012Schema(OGCSearchComponentsSchema, {
 			id: `${base}/components.schema.json`,
@@ -291,7 +291,7 @@ export function buildOGCBuildingBlockBundle(options: OGCBuildingBlockOptions = {
 		itemIdentifier: OGC_BUILDING_BLOCK_ID,
 		name: "Mailwoman ISO 19160 Address Search Feature",
 		abstract:
-			"GeoJSON Point Feature and OpenAPI 3.0/3.1 reference profile for ISO 19160-1 aligned address geocoding over OGC API Common and Features, including placement classes, dataset snapshot dates, external identifiers, structured components, venues, and DIGIPIN collections.",
+			"GeoJSON Point Feature and OpenAPI 3.0/3.1 reference profile for ISO 19160-1 aligned address geocoding over OGC API Common and Features, including result kind (`address` vs `grid_reference`), `legal` and `functional` response profiles, placement classes, dataset snapshot dates, external identifiers, structured components, venues, and DIGIPIN collections.",
 		status: "under-development",
 		dateTimeAddition: "2026-12-10T00:00:00Z",
 		dateOfLastChange: "2026-12-10",

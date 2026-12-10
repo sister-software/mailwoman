@@ -170,6 +170,7 @@ export function registerMailwomanAPIRoutes(
 				outcome_filter,
 				include_positions,
 				position_preference,
+				profile,
 			} = c.req.valid("json")
 
 			const trimmed = address.trim()
@@ -187,6 +188,7 @@ export function registerMailwomanAPIRoutes(
 					...(outcome_filter ? { outcomeFilter: outcome_filter } : {}),
 					...(include_positions ? { includePositions: true } : {}),
 					...(position_preference ? { positionPreference: position_preference } : {}),
+					...(profile !== "functional" ? { profile } : {}),
 					signal: c.req.raw.signal,
 				})
 				.then((result) => {

@@ -6,7 +6,7 @@
  */
 
 import { collectNodes, type AddressNode } from "@mailwoman/core/decoder"
-import type { AdminCoherenceReport, CoordinateSource } from "@mailwoman/core/geocode"
+import { type AdminCoherenceReport, type CoordinateSource, GeocodeResultKind } from "@mailwoman/core/geocode"
 import type { NameMatch } from "@mailwoman/evidence"
 import { getPOICategory } from "@mailwoman/poi-taxonomy"
 import { isUnitGradePostcodeHit } from "@mailwoman/postcode/systems"
@@ -40,6 +40,7 @@ export interface ForkEntityAnswerTarget {
 	lat: number | null
 	lon: number | null
 	resolution_tier: string | null
+	kind?: GeocodeResultKind
 	epistemic_status?: string
 	/**
 	 * The register row behind the coordinate, cleared when an entity's coordinate replaces it.
@@ -196,6 +197,7 @@ function applyForkEntityAnswer(
 	result.lat = entity.latitude
 	result.lon = entity.longitude
 	result.resolution_tier = "venue"
+	result.kind = GeocodeResultKind.Address
 	result.epistemic_status = epistemicStatusFor("venue", result.lat)
 	result.coordinate_source = null
 	delete result.matched_key
@@ -274,6 +276,7 @@ export function applyMatchedEntity(
 		result.lat = match.entity.latitude
 		result.lon = match.entity.longitude
 		result.resolution_tier = "venue"
+		result.kind = GeocodeResultKind.Address
 		result.epistemic_status = epistemicStatusFor("venue", result.lat)
 		delete result.matched_key
 		result.admin_choice = null

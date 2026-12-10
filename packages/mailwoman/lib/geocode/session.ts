@@ -10,7 +10,7 @@
 
 import type { AddressTree } from "@mailwoman/core/decoder"
 import { pathExists } from "@mailwoman/core/fs/readers/stat"
-import type { GeocodeResult } from "@mailwoman/core/geocode"
+import type { GeocodeProfile, GeocodeResult } from "@mailwoman/core/geocode"
 import type { ShapeExposureLookup } from "@mailwoman/core/geocode/shape-exposure"
 import {
 	createRequestContext,
@@ -224,6 +224,14 @@ export interface GeocodeRequestOptions extends OutcomeOptions {
 	 * Whether to attach ranked address-point `positions` candidates for this request.
 	 */
 	includePositions?: boolean
+
+	/**
+	 * Response profile (`"functional"` by default).
+	 *
+	 * Under `"legal"`, bare spatial grid references withhold coordinates
+	 * and emit `epistemic_status: "unresolved"`.
+	 */
+	profile?: GeocodeProfile
 
 	/**
 	 * Cancels the request.
@@ -577,7 +585,7 @@ export async function createGeocodeSession(
 		request.signal?.throwIfAborted()
 
 		const startedAt = performance.now()
-		const direct = resolveDirectPointQuery(input)
+		const direct = resolveDirectPointQuery(input, request.profile ? { profile: request.profile } : undefined)
 
 		if (direct) {
 			const emptyTree: AddressTree = { raw: input, roots: [] }
@@ -733,6 +741,7 @@ export async function createGeocodeSession(
 				...(shapeExposureEnabled ? { shapeExposureIndex, includeShapeExposure: true } : {}),
 				...(positionPreference ? { positionPreference } : {}),
 				...(includePositions ? { includePositions: true } : {}),
+				...(request.profile ? { profile: request.profile } : {}),
 
 				...outcomeDepsOf(request, options),
 			},
