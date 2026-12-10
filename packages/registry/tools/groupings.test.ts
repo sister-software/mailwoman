@@ -167,6 +167,80 @@ describe("normalizeGroupings", () => {
 		expect(normalized.records.map((row) => row.code)).toEqual(["AA", "BB"])
 		expect(reports["org"]!.crossCheck).toBeNull()
 	})
+
+	it("normalizes continent groupings from Wikidata P30, cross-checks OurAirports, and flags transcontinental members", () => {
+		const europeDef: GroupingDefinitions["groupings"][number] = {
+			id: "europe",
+			name: "Europe",
+			kind: "continent",
+			source: { type: "wikidata-continent", items: ["Q46"], ourAirportsCode: "EU" },
+		}
+
+		const asiaDef: GroupingDefinitions["groupings"][number] = {
+			id: "asia",
+			name: "Asia",
+			kind: "continent",
+			source: { type: "wikidata-continent", items: ["Q48"], ourAirportsCode: "AS" },
+		}
+
+		const continentsP30: SPARQLResults = {
+			results: {
+				bindings: [
+					{
+						continent: { type: "uri", value: `${ENTITY}Q46` },
+						member: { type: "uri", value: `${ENTITY}Q1` },
+						statement: { type: "uri", value: `${ENTITY}statement/c1` },
+						rank: { type: "uri", value: "http://wikiba.se/ontology#NormalRank" },
+					},
+					{
+						continent: { type: "uri", value: `${ENTITY}Q46` },
+						member: { type: "uri", value: `${ENTITY}Q2` },
+						statement: { type: "uri", value: `${ENTITY}statement/c2` },
+						rank: { type: "uri", value: "http://wikiba.se/ontology#NormalRank" },
+					},
+					{
+						continent: { type: "uri", value: `${ENTITY}Q48` },
+						member: { type: "uri", value: `${ENTITY}Q2` },
+						statement: { type: "uri", value: `${ENTITY}statement/c3` },
+						rank: { type: "uri", value: "http://wikiba.se/ontology#NormalRank" },
+					},
+				],
+			},
+		}
+
+		const ourAirportsCountriesCSV = [
+			'"id","code","name","continent","wikipedia_link","keywords"',
+			'1,"AA","Alpha","EU","",""',
+			'2,"BB","Beta","AS","",""',
+			'3,"CC","Gamma","EU","",""',
+		].join("\n")
+
+		const { normalized, reports } = normalizeGroupings({
+			definitions: definitions([europeDef, asiaDef]),
+			countries: COUNTRIES,
+			p463: results([]),
+			p527: results([]),
+			continentsP30,
+			ourAirportsCountriesCSV,
+			worldbank: [{}, []],
+			worldbankAsOf: null,
+			wikitext: "",
+			wikitextAsOf: null,
+			profile: "test",
+		})
+
+		expect(normalized.groupings.map((g) => g.blockedBy)).toEqual([[], []])
+
+		expect(reports["europe"]?.crossCheck).toEqual({
+			property: "ourairports:continent=EU",
+			otherStates: 2,
+			onlySelected: ["BB"],
+			onlyOther: ["CC"],
+		})
+
+		expect(reports["europe"]?.transcontinental).toEqual({ BB: ["asia", "europe"] })
+		expect(reports["asia"]?.transcontinental).toEqual({ BB: ["asia", "europe"] })
+	})
 })
 
 describe("readIMFAdvanced", () => {

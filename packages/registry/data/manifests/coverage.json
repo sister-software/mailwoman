@@ -116,10 +116,10 @@
 			"missMeans": "not-found-in-snapshot: the registry's File-Date 2026-09-17 edition holds no such subtag"
 		},
 		"country-grouping": {
-			"source": "wikidata-memberships-p463, wikidata-memberships-p527, worldbank-countries, wikipedia-developed-country",
-			"count": 32,
+			"source": "wikidata-memberships-p463, wikidata-memberships-p527, wikidata-continents-p30, ourairports-countries, worldbank-countries, wikipedia-developed-country",
+			"count": 39,
 			"statuses": {
-				"answering": 32,
+				"answering": 39,
 				"blocked": 0
 			},
 			"missMeans": "not-declared: definitions/groupings.json declares no grouping with this id"
@@ -685,6 +685,163 @@
 			"withoutStart": 0,
 			"uncoded": [],
 			"crossCheck": null
+		},
+		"europe": {
+			"roles": {
+				"member": 57
+			},
+			"withoutRole": 57,
+			"withoutStart": 56,
+			"uncoded": [],
+			"crossCheck": {
+				"property": "ourairports:continent=EU",
+				"otherStates": 50,
+				"onlySelected": ["AZ", "CY", "GE", "KZ", "SJ", "TR"],
+				"onlyOther": ["XK"]
+			},
+			"transcontinental": {
+				"AZ": ["asia", "europe"],
+				"CY": ["asia", "europe"],
+				"ES": ["africa", "asia", "europe"],
+				"FR": ["africa", "antarctica", "europe", "oceania"],
+				"GE": ["asia", "europe"],
+				"IT": ["africa", "europe"],
+				"KZ": ["asia", "europe"],
+				"NL": ["europe", "north-america"],
+				"NO": ["antarctica", "europe"],
+				"RU": ["asia", "europe"],
+				"SU": ["asia", "europe"],
+				"TR": ["asia", "europe"]
+			}
+		},
+		"africa": {
+			"roles": {
+				"member": 65
+			},
+			"withoutRole": 65,
+			"withoutStart": 64,
+			"uncoded": [],
+			"crossCheck": {
+				"property": "ourairports:continent=AF",
+				"otherStates": 60,
+				"onlySelected": ["ES", "FR", "IO", "IT", "YE"],
+				"onlyOther": ["ZZ"]
+			},
+			"transcontinental": {
+				"EG": ["africa", "asia"],
+				"ES": ["africa", "asia", "europe"],
+				"FR": ["africa", "antarctica", "europe", "oceania"],
+				"IT": ["africa", "europe"],
+				"TF": ["africa", "antarctica"],
+				"YE": ["africa", "asia"]
+			}
+		},
+		"asia": {
+			"roles": {
+				"member": 58
+			},
+			"withoutRole": 58,
+			"withoutStart": 57,
+			"uncoded": [],
+			"crossCheck": {
+				"property": "ourairports:continent=AS",
+				"otherStates": 55,
+				"onlySelected": ["EG", "ES", "RU"],
+				"onlyOther": ["CC", "IO", "XP"]
+			},
+			"transcontinental": {
+				"AZ": ["asia", "europe"],
+				"CY": ["asia", "europe"],
+				"EG": ["africa", "asia"],
+				"ES": ["africa", "asia", "europe"],
+				"GE": ["asia", "europe"],
+				"ID": ["asia", "oceania"],
+				"KZ": ["asia", "europe"],
+				"RU": ["asia", "europe"],
+				"SU": ["asia", "europe"],
+				"TR": ["asia", "europe"],
+				"YE": ["africa", "asia"]
+			}
+		},
+		"north-america": {
+			"roles": {
+				"member": 44
+			},
+			"withoutRole": 44,
+			"withoutStart": 43,
+			"uncoded": [],
+			"crossCheck": {
+				"property": "ourairports:continent=NA",
+				"otherStates": 41,
+				"onlySelected": ["NL", "UM"],
+				"onlyOther": []
+			},
+			"transcontinental": {
+				"AW": ["north-america", "south-america"],
+				"NL": ["europe", "north-america"],
+				"PA": ["north-america", "south-america"],
+				"UM": ["north-america", "oceania"],
+				"US": ["north-america", "oceania"]
+			}
+		},
+		"south-america": {
+			"roles": {
+				"member": 18
+			},
+			"withoutRole": 18,
+			"withoutStart": 18,
+			"uncoded": [],
+			"crossCheck": {
+				"property": "ourairports:continent=SA",
+				"otherStates": 14,
+				"onlySelected": ["AW", "GS", "PA"],
+				"onlyOther": []
+			},
+			"transcontinental": {
+				"AW": ["north-america", "south-america"],
+				"CL": ["oceania", "south-america"],
+				"PA": ["north-america", "south-america"]
+			}
+		},
+		"oceania": {
+			"roles": {
+				"member": 45
+			},
+			"withoutRole": 45,
+			"withoutStart": 44,
+			"uncoded": [],
+			"crossCheck": {
+				"property": "ourairports:continent=OC",
+				"otherStates": 27,
+				"onlySelected": ["CC", "CL", "FR", "ID", "US"],
+				"onlyOther": ["HM"]
+			},
+			"transcontinental": {
+				"CL": ["oceania", "south-america"],
+				"FR": ["africa", "antarctica", "europe", "oceania"],
+				"ID": ["asia", "oceania"],
+				"UM": ["north-america", "oceania"],
+				"US": ["north-america", "oceania"]
+			}
+		},
+		"antarctica": {
+			"roles": {
+				"member": 5
+			},
+			"withoutRole": 5,
+			"withoutStart": 5,
+			"uncoded": [],
+			"crossCheck": {
+				"property": "ourairports:continent=AN",
+				"otherStates": 2,
+				"onlySelected": ["BV", "FR", "HM", "NO", "TF"],
+				"onlyOther": ["AQ", "GS"]
+			},
+			"transcontinental": {
+				"FR": ["africa", "antarctica", "europe", "oceania"],
+				"NO": ["antarctica", "europe"],
+				"TF": ["africa", "antarctica"]
+			}
 		}
 	}
 }

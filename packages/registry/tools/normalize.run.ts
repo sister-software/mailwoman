@@ -64,6 +64,8 @@ const { normalized: groupings, reports } = normalizeGroupings({
 	countries: countries.records,
 	p463: await readLocalJSONFile<SPARQLResults>(pinnedSourceFile(sourceDefinition("wikidata-memberships-p463"))),
 	p527: await readLocalJSONFile<SPARQLResults>(pinnedSourceFile(sourceDefinition("wikidata-memberships-p527"))),
+	continentsP30: await readLocalJSONFile<SPARQLResults>(pinnedSourceFile(sourceDefinition("wikidata-continents-p30"))),
+	ourAirportsCountriesCSV: await readLocalTextFile(pinnedSourceFile(sourceDefinition("ourairports-countries"))),
 	worldbank: await readLocalJSONFile<unknown>(pinnedSourceFile(sourceDefinition("worldbank-countries"))),
 	worldbankAsOf: publishedOn("worldbank-countries"),
 	wikitext: await readLocalTextFile(pinnedSourceFile(sourceDefinition("wikipedia-developed-country"))),
@@ -72,7 +74,8 @@ const { normalized: groupings, reports } = normalizeGroupings({
 })
 
 coverage.namespaces["country-grouping"] = {
-	source: "wikidata-memberships-p463, wikidata-memberships-p527, worldbank-countries, wikipedia-developed-country",
+	source:
+		"wikidata-memberships-p463, wikidata-memberships-p527, wikidata-continents-p30, ourairports-countries, worldbank-countries, wikipedia-developed-country",
 	count: groupings.groupings.length,
 	statuses: {
 		answering: groupings.groupings.filter((grouping) => !grouping.blockedBy.length).length,

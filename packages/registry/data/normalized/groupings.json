@@ -257,9 +257,643 @@
 			"source": "worldbank-countries LIC",
 			"asOf": "2026-11-23",
 			"blockedBy": []
+		},
+		{
+			"id": "europe",
+			"name": "Europe",
+			"kind": "continent",
+			"source": "wikidata:Q46 P30",
+			"asOf": null,
+			"blockedBy": []
+		},
+		{
+			"id": "africa",
+			"name": "Africa",
+			"kind": "continent",
+			"source": "wikidata:Q15 P30",
+			"asOf": null,
+			"blockedBy": []
+		},
+		{ "id": "asia", "name": "Asia", "kind": "continent", "source": "wikidata:Q48 P30", "asOf": null, "blockedBy": [] },
+		{
+			"id": "north-america",
+			"name": "North America",
+			"kind": "continent",
+			"source": "wikidata:Q49 P30",
+			"asOf": null,
+			"blockedBy": []
+		},
+		{
+			"id": "south-america",
+			"name": "South America",
+			"kind": "continent",
+			"source": "wikidata:Q18 P30",
+			"asOf": null,
+			"blockedBy": []
+		},
+		{
+			"id": "oceania",
+			"name": "Oceania",
+			"kind": "continent",
+			"source": "wikidata:Q55643+Q538+Q3960 P30",
+			"asOf": null,
+			"blockedBy": []
+		},
+		{
+			"id": "antarctica",
+			"name": "Antarctica",
+			"kind": "continent",
+			"source": "wikidata:Q51 P30",
+			"asOf": null,
+			"blockedBy": []
 		}
 	],
 	"records": [
+		{
+			"grouping": "africa",
+			"code": "AO",
+			"codeStatus": "officially-assigned",
+			"role": "member",
+			"start": null,
+			"end": null,
+			"evidence": "wikidata:q916-6ADE155C-5FA0-4A05-9FC5-6FF2200A9CD1"
+		},
+		{
+			"grouping": "africa",
+			"code": "BF",
+			"codeStatus": "officially-assigned",
+			"role": "member",
+			"start": null,
+			"end": null,
+			"evidence": "wikidata:q965-60AEEDAA-EDE7-4867-90B5-FB5E8AB9751B"
+		},
+		{
+			"grouping": "africa",
+			"code": "BI",
+			"codeStatus": "officially-assigned",
+			"role": "member",
+			"start": null,
+			"end": null,
+			"evidence": "wikidata:q967-A0AF6CAA-2E72-47AE-BBD4-C4B5940703C3"
+		},
+		{
+			"grouping": "africa",
+			"code": "BJ",
+			"codeStatus": "officially-assigned",
+			"role": "member",
+			"start": null,
+			"end": null,
+			"evidence": "wikidata:q962-21F6575A-4EF4-479D-AB2F-7D2C1E73A3D1"
+		},
+		{
+			"grouping": "africa",
+			"code": "BW",
+			"codeStatus": "officially-assigned",
+			"role": "member",
+			"start": null,
+			"end": null,
+			"evidence": "wikidata:q963-D36BBF55-324E-4074-AFC4-6FC85D310BD7"
+		},
+		{
+			"grouping": "africa",
+			"code": "CD",
+			"codeStatus": "officially-assigned",
+			"role": "member",
+			"start": null,
+			"end": null,
+			"evidence": "wikidata:q974-F26DCE73-63EC-4EB1-86F8-3446C9EA87A3"
+		},
+		{
+			"grouping": "africa",
+			"code": "CF",
+			"codeStatus": "officially-assigned",
+			"role": "member",
+			"start": null,
+			"end": null,
+			"evidence": "wikidata:q929-86AA1DE3-151E-4033-9DBA-0A2480D2398F"
+		},
+		{
+			"grouping": "africa",
+			"code": "CG",
+			"codeStatus": "officially-assigned",
+			"role": "member",
+			"start": null,
+			"end": null,
+			"evidence": "wikidata:q971-8F6DC291-5640-48F8-83B2-9E9F34DE151C"
+		},
+		{
+			"grouping": "africa",
+			"code": "CI",
+			"codeStatus": "officially-assigned",
+			"role": "member",
+			"start": null,
+			"end": null,
+			"evidence": "wikidata:q1008-1D0325D5-8C39-4046-84CC-BF4E839536E9"
+		},
+		{
+			"grouping": "africa",
+			"code": "CM",
+			"codeStatus": "officially-assigned",
+			"role": "member",
+			"start": null,
+			"end": null,
+			"evidence": "wikidata:q1009-8CDA6120-9749-4C4C-BF7E-66691BE7CE6B"
+		},
+		{
+			"grouping": "africa",
+			"code": "CV",
+			"codeStatus": "officially-assigned",
+			"role": "member",
+			"start": null,
+			"end": null,
+			"evidence": "wikidata:q1011-0BE77550-D342-41CC-9A98-6F9DA98A2759"
+		},
+		{
+			"grouping": "africa",
+			"code": "DJ",
+			"codeStatus": "officially-assigned",
+			"role": "member",
+			"start": null,
+			"end": null,
+			"evidence": "wikidata:q977-262B5B58-A725-4670-83D8-5ABEE2318907"
+		},
+		{
+			"grouping": "africa",
+			"code": "DZ",
+			"codeStatus": "officially-assigned",
+			"role": "member",
+			"start": null,
+			"end": null,
+			"evidence": "wikidata:q262-27DB1E34-FF60-4AA5-BCFB-D4264EE440B2"
+		},
+		{
+			"grouping": "africa",
+			"code": "EG",
+			"codeStatus": "officially-assigned",
+			"role": "member",
+			"start": null,
+			"end": null,
+			"evidence": "wikidata:Q79-bb475323-405c-4eb8-af2d-82da0902461b"
+		},
+		{
+			"grouping": "africa",
+			"code": "EH",
+			"codeStatus": "officially-assigned",
+			"role": "member",
+			"start": null,
+			"end": null,
+			"evidence": "wikidata:q6250-9F0B83C4-152F-4885-BCA6-839C57CD7D07"
+		},
+		{
+			"grouping": "africa",
+			"code": "ER",
+			"codeStatus": "officially-assigned",
+			"role": "member",
+			"start": null,
+			"end": null,
+			"evidence": "wikidata:q986-EB957345-8C5C-4000-BAF6-0221E8585CE9"
+		},
+		{
+			"grouping": "africa",
+			"code": "ES",
+			"codeStatus": "officially-assigned",
+			"role": "member",
+			"start": null,
+			"end": null,
+			"evidence": "wikidata:Q29-563dd3bb-4341-cc6a-dfdf-640e0f9b3221"
+		},
+		{
+			"grouping": "africa",
+			"code": "ET",
+			"codeStatus": "officially-assigned",
+			"role": "member",
+			"start": null,
+			"end": null,
+			"evidence": "wikidata:q115-F8A7F016-FD9F-4323-A167-297A044C582E"
+		},
+		{
+			"grouping": "africa",
+			"code": "FR",
+			"codeStatus": "officially-assigned",
+			"role": "member",
+			"start": null,
+			"end": null,
+			"evidence": "wikidata:Q142-38452aea-45b2-211d-c82a-734b122d4590"
+		},
+		{
+			"grouping": "africa",
+			"code": "GA",
+			"codeStatus": "officially-assigned",
+			"role": "member",
+			"start": null,
+			"end": null,
+			"evidence": "wikidata:q1000-299B2BDC-8BF1-403B-AC71-F232B6C3F091"
+		},
+		{
+			"grouping": "africa",
+			"code": "GH",
+			"codeStatus": "officially-assigned",
+			"role": "member",
+			"start": null,
+			"end": null,
+			"evidence": "wikidata:q117-210ADF36-E576-4AB4-84F7-9C3C29B98565"
+		},
+		{
+			"grouping": "africa",
+			"code": "GM",
+			"codeStatus": "officially-assigned",
+			"role": "member",
+			"start": null,
+			"end": null,
+			"evidence": "wikidata:q1005-985F554D-3079-4810-A3B1-56C4DC68961C"
+		},
+		{
+			"grouping": "africa",
+			"code": "GN",
+			"codeStatus": "officially-assigned",
+			"role": "member",
+			"start": null,
+			"end": null,
+			"evidence": "wikidata:q1006-94066664-54C7-42AD-AE6B-87D47466F4F3"
+		},
+		{
+			"grouping": "africa",
+			"code": "GQ",
+			"codeStatus": "officially-assigned",
+			"role": "member",
+			"start": null,
+			"end": null,
+			"evidence": "wikidata:q983-7B1AF090-9ABA-477E-8752-3E6A1CDDD7ED"
+		},
+		{
+			"grouping": "africa",
+			"code": "GW",
+			"codeStatus": "officially-assigned",
+			"role": "member",
+			"start": null,
+			"end": null,
+			"evidence": "wikidata:q1007-BD904027-D773-4A01-824C-2C27C480781C"
+		},
+		{
+			"grouping": "africa",
+			"code": "IO",
+			"codeStatus": "officially-assigned",
+			"role": "member",
+			"start": null,
+			"end": null,
+			"evidence": "wikidata:Q43448-7cfe844c-40c0-ee83-6352-96ae9f0cc13a"
+		},
+		{
+			"grouping": "africa",
+			"code": "IT",
+			"codeStatus": "officially-assigned",
+			"role": "member",
+			"start": null,
+			"end": null,
+			"evidence": "wikidata:Q38-f017d564-44b0-848c-6355-60a5f74590cf"
+		},
+		{
+			"grouping": "africa",
+			"code": "KE",
+			"codeStatus": "officially-assigned",
+			"role": "member",
+			"start": null,
+			"end": null,
+			"evidence": "wikidata:q114-B6F7FA84-E5DC-4041-94C5-D70400576D13"
+		},
+		{
+			"grouping": "africa",
+			"code": "KM",
+			"codeStatus": "officially-assigned",
+			"role": "member",
+			"start": null,
+			"end": null,
+			"evidence": "wikidata:q970-94454194-ECB8-4806-93E6-8B4C49A9F8E3"
+		},
+		{
+			"grouping": "africa",
+			"code": "LR",
+			"codeStatus": "officially-assigned",
+			"role": "member",
+			"start": null,
+			"end": null,
+			"evidence": "wikidata:q1014-1075619C-0811-40F0-8D95-1460B4E54531"
+		},
+		{
+			"grouping": "africa",
+			"code": "LS",
+			"codeStatus": "officially-assigned",
+			"role": "member",
+			"start": null,
+			"end": null,
+			"evidence": "wikidata:q1013-9166E614-9410-4BA9-AECB-71FE57165D6B"
+		},
+		{
+			"grouping": "africa",
+			"code": "LY",
+			"codeStatus": "officially-assigned",
+			"role": "member",
+			"start": null,
+			"end": null,
+			"evidence": "wikidata:q1016-0145C2B5-1253-4580-A3B5-75B68A937583"
+		},
+		{
+			"grouping": "africa",
+			"code": "MA",
+			"codeStatus": "officially-assigned",
+			"role": "member",
+			"start": null,
+			"end": null,
+			"evidence": "wikidata:q1028-1f5a6494-4157-444d-0e84-870e8bd90e79"
+		},
+		{
+			"grouping": "africa",
+			"code": "MG",
+			"codeStatus": "officially-assigned",
+			"role": "member",
+			"start": null,
+			"end": null,
+			"evidence": "wikidata:q1019-2FAB88CE-B315-4A4E-AA26-2BEB5722D43F"
+		},
+		{
+			"grouping": "africa",
+			"code": "ML",
+			"codeStatus": "officially-assigned",
+			"role": "member",
+			"start": null,
+			"end": null,
+			"evidence": "wikidata:q912-C5AFC2DF-EFA5-49D9-A958-B6E5F781CA77"
+		},
+		{
+			"grouping": "africa",
+			"code": "MR",
+			"codeStatus": "officially-assigned",
+			"role": "member",
+			"start": null,
+			"end": null,
+			"evidence": "wikidata:q1025-9ACBAE60-0D44-4440-A5E6-8928FB537BBA"
+		},
+		{
+			"grouping": "africa",
+			"code": "MU",
+			"codeStatus": "officially-assigned",
+			"role": "member",
+			"start": null,
+			"end": null,
+			"evidence": "wikidata:q1027-C44F50C3-142A-4349-91E9-EB26C8D1B5CB"
+		},
+		{
+			"grouping": "africa",
+			"code": "MW",
+			"codeStatus": "officially-assigned",
+			"role": "member",
+			"start": null,
+			"end": null,
+			"evidence": "wikidata:q1020-BFEA3E9B-E214-4211-AF90-D0812C0F184D"
+		},
+		{
+			"grouping": "africa",
+			"code": "MZ",
+			"codeStatus": "officially-assigned",
+			"role": "member",
+			"start": null,
+			"end": null,
+			"evidence": "wikidata:q1029-4807D056-4AD7-426C-BF98-F320838BA696"
+		},
+		{
+			"grouping": "africa",
+			"code": "NA",
+			"codeStatus": "officially-assigned",
+			"role": "member",
+			"start": null,
+			"end": null,
+			"evidence": "wikidata:q1030-1C419F86-62AE-4ABA-8A5B-B98D8301B7DF"
+		},
+		{
+			"grouping": "africa",
+			"code": "NE",
+			"codeStatus": "officially-assigned",
+			"role": "member",
+			"start": null,
+			"end": null,
+			"evidence": "wikidata:q1032-ED5BA5D3-7CB5-44D2-A3A2-4F2E3605BEBD"
+		},
+		{
+			"grouping": "africa",
+			"code": "NG",
+			"codeStatus": "officially-assigned",
+			"role": "member",
+			"start": null,
+			"end": null,
+			"evidence": "wikidata:q1033-E2316A33-7264-4782-9140-4DF313EAEEC2"
+		},
+		{
+			"grouping": "africa",
+			"code": "NL",
+			"codeStatus": "officially-assigned",
+			"role": "member",
+			"start": { "date": "1598-01-01", "precision": "year" },
+			"end": { "date": "1872-04-06", "precision": "day" },
+			"evidence": "wikidata:Q29999-94df352e-4846-2c9d-4744-c3ac2cbb9f37"
+		},
+		{
+			"grouping": "africa",
+			"code": "RE",
+			"codeStatus": "officially-assigned",
+			"role": "member",
+			"start": null,
+			"end": null,
+			"evidence": "wikidata:q17070-2ceb8ca1-46dc-0c84-9f1d-28669ba9fb31"
+		},
+		{
+			"grouping": "africa",
+			"code": "RW",
+			"codeStatus": "officially-assigned",
+			"role": "member",
+			"start": null,
+			"end": null,
+			"evidence": "wikidata:q1037-BBFEED2C-6F12-48F6-A41A-50D940DC13C4"
+		},
+		{
+			"grouping": "africa",
+			"code": "SC",
+			"codeStatus": "officially-assigned",
+			"role": "member",
+			"start": null,
+			"end": null,
+			"evidence": "wikidata:q1042-CFEA3865-A48D-4360-983A-5845109D6E9C"
+		},
+		{
+			"grouping": "africa",
+			"code": "SD",
+			"codeStatus": "officially-assigned",
+			"role": "member",
+			"start": null,
+			"end": null,
+			"evidence": "wikidata:q1049-D36446AD-6D0D-4D0C-AF4F-A1063541797B"
+		},
+		{
+			"grouping": "africa",
+			"code": "SH",
+			"codeStatus": "officially-assigned",
+			"role": "member",
+			"start": null,
+			"end": null,
+			"evidence": "wikidata:q192184-a69ae96b-42d7-bd25-2628-4a03381f97ac"
+		},
+		{
+			"grouping": "africa",
+			"code": "SL",
+			"codeStatus": "officially-assigned",
+			"role": "member",
+			"start": null,
+			"end": null,
+			"evidence": "wikidata:q1044-1E73E7EE-B5F8-409F-9AC2-F5CA96F96EB5"
+		},
+		{
+			"grouping": "africa",
+			"code": "SN",
+			"codeStatus": "officially-assigned",
+			"role": "member",
+			"start": null,
+			"end": null,
+			"evidence": "wikidata:q1041-8FC94DD3-5A4D-41C3-B776-8193C616086E"
+		},
+		{
+			"grouping": "africa",
+			"code": "SO",
+			"codeStatus": "officially-assigned",
+			"role": "member",
+			"start": null,
+			"end": null,
+			"evidence": "wikidata:q1045-39D576F3-C46F-4B57-BFF1-EA77DC4729A6"
+		},
+		{
+			"grouping": "africa",
+			"code": "SS",
+			"codeStatus": "officially-assigned",
+			"role": "member",
+			"start": null,
+			"end": null,
+			"evidence": "wikidata:q958-38B50244-47D9-4F2E-A754-3E074493B0D4"
+		},
+		{
+			"grouping": "africa",
+			"code": "ST",
+			"codeStatus": "officially-assigned",
+			"role": "member",
+			"start": null,
+			"end": null,
+			"evidence": "wikidata:q1039-6ABD4FD1-F90C-45CA-863B-8D183EC45570"
+		},
+		{
+			"grouping": "africa",
+			"code": "SZ",
+			"codeStatus": "officially-assigned",
+			"role": "member",
+			"start": null,
+			"end": null,
+			"evidence": "wikidata:q1050-4FF34A7E-6E4A-423B-BBF1-8F2C6843330A"
+		},
+		{
+			"grouping": "africa",
+			"code": "TD",
+			"codeStatus": "officially-assigned",
+			"role": "member",
+			"start": null,
+			"end": null,
+			"evidence": "wikidata:q657-28CA1BBA-BFCB-4330-8AC3-93AF25C4259C"
+		},
+		{
+			"grouping": "africa",
+			"code": "TF",
+			"codeStatus": "officially-assigned",
+			"role": "member",
+			"start": null,
+			"end": null,
+			"evidence": "wikidata:Q129003-60732bf5-4151-a601-6be5-c44faf335613"
+		},
+		{
+			"grouping": "africa",
+			"code": "TG",
+			"codeStatus": "officially-assigned",
+			"role": "member",
+			"start": null,
+			"end": null,
+			"evidence": "wikidata:q945-E222D9C7-0F94-4F6B-9719-9A0C252697F9"
+		},
+		{
+			"grouping": "africa",
+			"code": "TN",
+			"codeStatus": "officially-assigned",
+			"role": "member",
+			"start": null,
+			"end": null,
+			"evidence": "wikidata:Q948-5794cc06-4b85-ef50-1a39-05469affe8c1"
+		},
+		{
+			"grouping": "africa",
+			"code": "TZ",
+			"codeStatus": "officially-assigned",
+			"role": "member",
+			"start": null,
+			"end": null,
+			"evidence": "wikidata:q924-5E307641-4D87-421C-A2DB-001AF7AEFA4F"
+		},
+		{
+			"grouping": "africa",
+			"code": "UG",
+			"codeStatus": "officially-assigned",
+			"role": "member",
+			"start": null,
+			"end": null,
+			"evidence": "wikidata:q1036-37C7CD27-CD95-4D88-B130-FC2372EE3AF7"
+		},
+		{
+			"grouping": "africa",
+			"code": "YE",
+			"codeStatus": "officially-assigned",
+			"role": "member",
+			"start": null,
+			"end": null,
+			"evidence": "wikidata:Q805-47b3e7ca-4bcf-76d4-d7f2-8d4cd3240eea"
+		},
+		{
+			"grouping": "africa",
+			"code": "YT",
+			"codeStatus": "officially-assigned",
+			"role": "member",
+			"start": null,
+			"end": null,
+			"evidence": "wikidata:q17063-1527d946-4c27-6460-69ff-94dacb6c5602"
+		},
+		{
+			"grouping": "africa",
+			"code": "ZA",
+			"codeStatus": "officially-assigned",
+			"role": "member",
+			"start": null,
+			"end": null,
+			"evidence": "wikidata:q258-5209D1ED-DCAC-44A0-958A-38518E31029C"
+		},
+		{
+			"grouping": "africa",
+			"code": "ZM",
+			"codeStatus": "officially-assigned",
+			"role": "member",
+			"start": null,
+			"end": null,
+			"evidence": "wikidata:q953-D5AF5039-1819-4E9B-9B27-180609AEB645"
+		},
+		{
+			"grouping": "africa",
+			"code": "ZW",
+			"codeStatus": "officially-assigned",
+			"role": "member",
+			"start": null,
+			"end": null,
+			"evidence": "wikidata:q954-5C8CA02C-5FE1-4F9E-B14F-D2683ED21BE1"
+		},
 		{
 			"grouping": "african-union",
 			"code": "AO",
@@ -828,6 +1462,51 @@
 			"evidence": "wikidata:Q77-47F71721-BDE4-4860-AE96-DB0413A69302"
 		},
 		{
+			"grouping": "antarctica",
+			"code": "BV",
+			"codeStatus": "officially-assigned",
+			"role": "member",
+			"start": null,
+			"end": null,
+			"evidence": "wikidata:Q23408-adb16a13-46e6-230d-0a19-999a362cd502"
+		},
+		{
+			"grouping": "antarctica",
+			"code": "FR",
+			"codeStatus": "officially-assigned",
+			"role": "member",
+			"start": null,
+			"end": null,
+			"evidence": "wikidata:Q142-37b800fa-4f72-2031-f20e-ca677daa64fd"
+		},
+		{
+			"grouping": "antarctica",
+			"code": "HM",
+			"codeStatus": "officially-assigned",
+			"role": "member",
+			"start": null,
+			"end": null,
+			"evidence": "wikidata:Q131198-74da66ca-4b53-8ca3-553b-3e0a073e9551"
+		},
+		{
+			"grouping": "antarctica",
+			"code": "NO",
+			"codeStatus": "officially-assigned",
+			"role": "member",
+			"start": null,
+			"end": null,
+			"evidence": "wikidata:Q20-f322a4b1-45a5-6419-15fc-749b3d8aa4a0"
+		},
+		{
+			"grouping": "antarctica",
+			"code": "TF",
+			"codeStatus": "officially-assigned",
+			"role": "member",
+			"start": null,
+			"end": null,
+			"evidence": "wikidata:Q129003-7D1B06D3-D2DF-4A18-82EC-581F62BB8FFD"
+		},
+		{
 			"grouping": "apec",
 			"code": "AU",
 			"codeStatus": "officially-assigned",
@@ -1330,6 +2009,528 @@
 			"start": { "date": "1995-07-28", "precision": "day" },
 			"end": null,
 			"evidence": "wikidata:q881-C32B9223-3C71-449C-9C71-DD3725E97B46"
+		},
+		{
+			"grouping": "asia",
+			"code": "AE",
+			"codeStatus": "officially-assigned",
+			"role": "member",
+			"start": null,
+			"end": null,
+			"evidence": "wikidata:q878-1cbb1c05-46db-0d03-2952-b64166d5b10c"
+		},
+		{
+			"grouping": "asia",
+			"code": "AF",
+			"codeStatus": "officially-assigned",
+			"role": "member",
+			"start": null,
+			"end": null,
+			"evidence": "wikidata:q889-737D016D-02F1-4B5D-842A-AD23C9A5867E"
+		},
+		{
+			"grouping": "asia",
+			"code": "AM",
+			"codeStatus": "officially-assigned",
+			"role": "member",
+			"start": null,
+			"end": null,
+			"evidence": "wikidata:Q399-73e81bdb-4784-e038-ef7f-45279f22a3c8"
+		},
+		{
+			"grouping": "asia",
+			"code": "AZ",
+			"codeStatus": "officially-assigned",
+			"role": "member",
+			"start": null,
+			"end": null,
+			"evidence": "wikidata:q227-C876EBF1-75E4-4868-BD27-CA5411D25E93"
+		},
+		{
+			"grouping": "asia",
+			"code": "BD",
+			"codeStatus": "officially-assigned",
+			"role": "member",
+			"start": null,
+			"end": null,
+			"evidence": "wikidata:q902-6D176CD0-2139-44C4-A0F5-E3B92ABD3EDB"
+		},
+		{
+			"grouping": "asia",
+			"code": "BH",
+			"codeStatus": "officially-assigned",
+			"role": "member",
+			"start": null,
+			"end": null,
+			"evidence": "wikidata:q398-4FBDC317-F4E8-41CF-AC36-0540589D228C"
+		},
+		{
+			"grouping": "asia",
+			"code": "BN",
+			"codeStatus": "officially-assigned",
+			"role": "member",
+			"start": null,
+			"end": null,
+			"evidence": "wikidata:q921-CAD4B736-B219-430A-BA20-DC7F498BC867"
+		},
+		{
+			"grouping": "asia",
+			"code": "BT",
+			"codeStatus": "officially-assigned",
+			"role": "member",
+			"start": null,
+			"end": null,
+			"evidence": "wikidata:q917-B746DE6E-EC72-4EC7-83BA-22C3361EB1D1"
+		},
+		{
+			"grouping": "asia",
+			"code": "CN",
+			"codeStatus": "officially-assigned",
+			"role": "member",
+			"start": null,
+			"end": null,
+			"evidence": "wikidata:q148-46E9381A-E9A0-4339-AC30-30BFC92B3447"
+		},
+		{
+			"grouping": "asia",
+			"code": "CX",
+			"codeStatus": "officially-assigned",
+			"role": "member",
+			"start": null,
+			"end": null,
+			"evidence": "wikidata:q31063-73574378-48c1-67ee-4e7a-5e6c03552152"
+		},
+		{
+			"grouping": "asia",
+			"code": "CY",
+			"codeStatus": "officially-assigned",
+			"role": "member",
+			"start": null,
+			"end": null,
+			"evidence": "wikidata:q229-99558c71-4df5-39f8-a405-f55f54a9b015"
+		},
+		{
+			"grouping": "asia",
+			"code": "EG",
+			"codeStatus": "officially-assigned",
+			"role": "member",
+			"start": null,
+			"end": null,
+			"evidence": "wikidata:Q79-38b9cb16-4432-f1d7-2c12-7f2d5d757d64"
+		},
+		{
+			"grouping": "asia",
+			"code": "ES",
+			"codeStatus": "officially-assigned",
+			"role": "member",
+			"start": null,
+			"end": null,
+			"evidence": "wikidata:Q29-569d77cd-46c1-3a1f-d594-8fb09e34d8e3"
+		},
+		{
+			"grouping": "asia",
+			"code": "GE",
+			"codeStatus": "officially-assigned",
+			"role": "member",
+			"start": null,
+			"end": null,
+			"evidence": "wikidata:q230-75C85F9E-A72E-4DA6-91CF-333D18929A3E"
+		},
+		{
+			"grouping": "asia",
+			"code": "HK",
+			"codeStatus": "officially-assigned",
+			"role": "member",
+			"start": null,
+			"end": null,
+			"evidence": "wikidata:Q8646-b594a14d-4baa-2767-b780-f239d9fa546a"
+		},
+		{
+			"grouping": "asia",
+			"code": "ID",
+			"codeStatus": "officially-assigned",
+			"role": "member",
+			"start": null,
+			"end": null,
+			"evidence": "wikidata:q252-FB05260F-34F8-4BF7-BD04-0E1249A01354"
+		},
+		{
+			"grouping": "asia",
+			"code": "IL",
+			"codeStatus": "officially-assigned",
+			"role": "member",
+			"start": null,
+			"end": null,
+			"evidence": "wikidata:q801-3CD25F84-C1E9-42BF-9A62-B5259BF2A671"
+		},
+		{
+			"grouping": "asia",
+			"code": "IN",
+			"codeStatus": "officially-assigned",
+			"role": "member",
+			"start": null,
+			"end": null,
+			"evidence": "wikidata:q668-EFFE083D-8F92-4223-8E36-28CB7E71DA16"
+		},
+		{
+			"grouping": "asia",
+			"code": "IQ",
+			"codeStatus": "officially-assigned",
+			"role": "member",
+			"start": null,
+			"end": null,
+			"evidence": "wikidata:q796-23FE8766-6C1F-43FD-8E37-183540250ABB"
+		},
+		{
+			"grouping": "asia",
+			"code": "IR",
+			"codeStatus": "officially-assigned",
+			"role": "member",
+			"start": null,
+			"end": null,
+			"evidence": "wikidata:q794-A2B755C8-A989-4C88-B91E-7AD92BE3C7BC"
+		},
+		{
+			"grouping": "asia",
+			"code": "JO",
+			"codeStatus": "officially-assigned",
+			"role": "member",
+			"start": null,
+			"end": null,
+			"evidence": "wikidata:q810-622C6F52-9F29-4A66-AC66-6A31F9CB505B"
+		},
+		{
+			"grouping": "asia",
+			"code": "JP",
+			"codeStatus": "officially-assigned",
+			"role": "member",
+			"start": null,
+			"end": null,
+			"evidence": "wikidata:q17-6EB4AB9C-4D26-4970-A8FC-C5CF5B47B4D2"
+		},
+		{
+			"grouping": "asia",
+			"code": "KG",
+			"codeStatus": "officially-assigned",
+			"role": "member",
+			"start": null,
+			"end": null,
+			"evidence": "wikidata:q813-835D097E-C6AD-4B73-88BB-CB4CDC863E58"
+		},
+		{
+			"grouping": "asia",
+			"code": "KH",
+			"codeStatus": "officially-assigned",
+			"role": "member",
+			"start": null,
+			"end": null,
+			"evidence": "wikidata:q424-25CDB56B-ECF6-440E-B786-9CEDDC46A130"
+		},
+		{
+			"grouping": "asia",
+			"code": "KP",
+			"codeStatus": "officially-assigned",
+			"role": "member",
+			"start": null,
+			"end": null,
+			"evidence": "wikidata:q423-C90FBBE8-6D5D-4739-A845-67D122AB6B25"
+		},
+		{
+			"grouping": "asia",
+			"code": "KR",
+			"codeStatus": "officially-assigned",
+			"role": "member",
+			"start": null,
+			"end": null,
+			"evidence": "wikidata:q884-005966BF-DDBA-4506-B3C1-BDA29AC481D4"
+		},
+		{
+			"grouping": "asia",
+			"code": "KW",
+			"codeStatus": "officially-assigned",
+			"role": "member",
+			"start": null,
+			"end": null,
+			"evidence": "wikidata:q817-B1A2FBC4-9301-4492-AEA4-9800BD8D4E2D"
+		},
+		{
+			"grouping": "asia",
+			"code": "KZ",
+			"codeStatus": "officially-assigned",
+			"role": "member",
+			"start": null,
+			"end": null,
+			"evidence": "wikidata:q232-BED279CA-B724-4437-8235-3F191E3AB115"
+		},
+		{
+			"grouping": "asia",
+			"code": "LA",
+			"codeStatus": "officially-assigned",
+			"role": "member",
+			"start": null,
+			"end": null,
+			"evidence": "wikidata:q819-20E22CA6-11FE-4EFC-A981-E9B9DB3DCBDC"
+		},
+		{
+			"grouping": "asia",
+			"code": "LB",
+			"codeStatus": "officially-assigned",
+			"role": "member",
+			"start": null,
+			"end": null,
+			"evidence": "wikidata:q822-B098AAEE-C087-4E8F-A385-D69F348EBA05"
+		},
+		{
+			"grouping": "asia",
+			"code": "LK",
+			"codeStatus": "officially-assigned",
+			"role": "member",
+			"start": null,
+			"end": null,
+			"evidence": "wikidata:q854-5de9991a-4579-666b-082b-d325fccb0be1"
+		},
+		{
+			"grouping": "asia",
+			"code": "MM",
+			"codeStatus": "officially-assigned",
+			"role": "member",
+			"start": null,
+			"end": null,
+			"evidence": "wikidata:q836-5B3845D8-0479-401E-ACAD-86370FBE98A1"
+		},
+		{
+			"grouping": "asia",
+			"code": "MN",
+			"codeStatus": "officially-assigned",
+			"role": "member",
+			"start": null,
+			"end": null,
+			"evidence": "wikidata:q711-DE935EEE-E556-4585-BD31-7ED2F76C4134"
+		},
+		{
+			"grouping": "asia",
+			"code": "MO",
+			"codeStatus": "officially-assigned",
+			"role": "member",
+			"start": null,
+			"end": null,
+			"evidence": "wikidata:Q14773-3b904bb7-46ce-8f89-a2a9-f0b2f1c02a27"
+		},
+		{
+			"grouping": "asia",
+			"code": "MV",
+			"codeStatus": "officially-assigned",
+			"role": "member",
+			"start": null,
+			"end": null,
+			"evidence": "wikidata:q826-1aa0234e-4289-9ffb-be05-7ad8d4976f6c"
+		},
+		{
+			"grouping": "asia",
+			"code": "MY",
+			"codeStatus": "officially-assigned",
+			"role": "member",
+			"start": null,
+			"end": null,
+			"evidence": "wikidata:q833-80B68694-4035-48B2-AE43-B31CA4691821"
+		},
+		{
+			"grouping": "asia",
+			"code": "NL",
+			"codeStatus": "officially-assigned",
+			"role": "member",
+			"start": { "date": "1949-01-01", "precision": "year" },
+			"end": { "date": "1962-10-01", "precision": "day" },
+			"evidence": "wikidata:Q29999-8038ae36-406b-1399-ac61-4fd9423d3912"
+		},
+		{
+			"grouping": "asia",
+			"code": "NP",
+			"codeStatus": "officially-assigned",
+			"role": "member",
+			"start": null,
+			"end": null,
+			"evidence": "wikidata:q837-f739d2b5-4e77-7a02-255b-978b9dcb5d4a"
+		},
+		{
+			"grouping": "asia",
+			"code": "OM",
+			"codeStatus": "officially-assigned",
+			"role": "member",
+			"start": null,
+			"end": null,
+			"evidence": "wikidata:q842-CABA0233-1172-4262-A580-BA4EA0C47404"
+		},
+		{
+			"grouping": "asia",
+			"code": "PH",
+			"codeStatus": "officially-assigned",
+			"role": "member",
+			"start": null,
+			"end": null,
+			"evidence": "wikidata:q928-12556E56-85E7-4C67-A828-A0DF40570E6D"
+		},
+		{
+			"grouping": "asia",
+			"code": "PK",
+			"codeStatus": "officially-assigned",
+			"role": "member",
+			"start": null,
+			"end": null,
+			"evidence": "wikidata:q843-e56cd97d-4ada-a511-3cb0-9a8b7180a2d1"
+		},
+		{
+			"grouping": "asia",
+			"code": "PS",
+			"codeStatus": "officially-assigned",
+			"role": "member",
+			"start": null,
+			"end": null,
+			"evidence": "wikidata:q219060-76c83514-4e80-3a5e-2bbc-642cef337130"
+		},
+		{
+			"grouping": "asia",
+			"code": "QA",
+			"codeStatus": "officially-assigned",
+			"role": "member",
+			"start": null,
+			"end": null,
+			"evidence": "wikidata:q846-0c375d71-46b0-d908-eb18-bea7d34e6884"
+		},
+		{
+			"grouping": "asia",
+			"code": "RU",
+			"codeStatus": "officially-assigned",
+			"role": "member",
+			"start": null,
+			"end": null,
+			"evidence": "wikidata:Q159-1df390d5-43d7-4ee0-9457-4b5f9725d013"
+		},
+		{
+			"grouping": "asia",
+			"code": "SA",
+			"codeStatus": "officially-assigned",
+			"role": "member",
+			"start": null,
+			"end": null,
+			"evidence": "wikidata:q851-44470e01-4abb-1d5b-a1d7-b0bdb232627e"
+		},
+		{
+			"grouping": "asia",
+			"code": "SG",
+			"codeStatus": "officially-assigned",
+			"role": "member",
+			"start": null,
+			"end": null,
+			"evidence": "wikidata:Q334-823a6a8c-4dbd-3874-b6ea-2043a94709e5"
+		},
+		{
+			"grouping": "asia",
+			"code": "SU",
+			"codeStatus": "formerly-used",
+			"role": "member",
+			"start": null,
+			"end": null,
+			"evidence": "wikidata:Q15180-7591d706-41c2-852f-abd6-b05ccc97d078"
+		},
+		{
+			"grouping": "asia",
+			"code": "SY",
+			"codeStatus": "officially-assigned",
+			"role": "member",
+			"start": null,
+			"end": null,
+			"evidence": "wikidata:q858-A54AD3A7-5B69-48EE-8146-03309B0D6C9F"
+		},
+		{
+			"grouping": "asia",
+			"code": "TH",
+			"codeStatus": "officially-assigned",
+			"role": "member",
+			"start": null,
+			"end": null,
+			"evidence": "wikidata:q869-409e96f5-4b7a-0a1a-70c4-d7e18ffa2c09"
+		},
+		{
+			"grouping": "asia",
+			"code": "TJ",
+			"codeStatus": "officially-assigned",
+			"role": "member",
+			"start": null,
+			"end": null,
+			"evidence": "wikidata:q863-01A40419-F7FF-4131-B5A1-0D9908E5671A"
+		},
+		{
+			"grouping": "asia",
+			"code": "TL",
+			"codeStatus": "officially-assigned",
+			"role": "member",
+			"start": null,
+			"end": null,
+			"evidence": "wikidata:q574-80356114-DE09-4D96-A525-F9E0138F01C6"
+		},
+		{
+			"grouping": "asia",
+			"code": "TM",
+			"codeStatus": "officially-assigned",
+			"role": "member",
+			"start": null,
+			"end": null,
+			"evidence": "wikidata:q874-24F9D67F-146C-4BEE-A335-97388FE45144"
+		},
+		{
+			"grouping": "asia",
+			"code": "TR",
+			"codeStatus": "officially-assigned",
+			"role": "member",
+			"start": null,
+			"end": null,
+			"evidence": "wikidata:q43-05DBEBB8-5D18-40BB-9A4C-409073AA44F5"
+		},
+		{
+			"grouping": "asia",
+			"code": "TW",
+			"codeStatus": "officially-assigned",
+			"role": "member",
+			"start": null,
+			"end": null,
+			"evidence": "wikidata:q865-9504f664-4412-f2af-5248-f541a86cf196"
+		},
+		{
+			"grouping": "asia",
+			"code": "US",
+			"codeStatus": "officially-assigned",
+			"role": "member",
+			"start": null,
+			"end": { "date": "1946-07-05", "precision": "day" },
+			"evidence": "wikidata:Q30-5453b74c-4a1f-9f63-33f7-3db842a09f6c"
+		},
+		{
+			"grouping": "asia",
+			"code": "UZ",
+			"codeStatus": "officially-assigned",
+			"role": "member",
+			"start": null,
+			"end": null,
+			"evidence": "wikidata:q265-1EC61697-C1D6-4064-A73C-F72E63255CC2"
+		},
+		{
+			"grouping": "asia",
+			"code": "VN",
+			"codeStatus": "officially-assigned",
+			"role": "member",
+			"start": null,
+			"end": null,
+			"evidence": "wikidata:q881-574D1CCB-FF9F-43C5-9CEF-18ABF9DF6F6D"
+		},
+		{
+			"grouping": "asia",
+			"code": "YE",
+			"codeStatus": "officially-assigned",
+			"role": "member",
+			"start": null,
+			"end": null,
+			"evidence": "wikidata:q805-395FDE13-66BB-4D94-90FD-85089678B44A"
 		},
 		{
 			"grouping": "brics",
@@ -3258,6 +4459,519 @@
 			"evidence": "wikidata:q214-98EC44F5-C6FD-441C-9DC9-D229D6187048"
 		},
 		{
+			"grouping": "europe",
+			"code": "AD",
+			"codeStatus": "officially-assigned",
+			"role": "member",
+			"start": null,
+			"end": null,
+			"evidence": "wikidata:q228-FB516DC3-DFCC-473C-90A1-0138E6818A18"
+		},
+		{
+			"grouping": "europe",
+			"code": "AL",
+			"codeStatus": "officially-assigned",
+			"role": "member",
+			"start": null,
+			"end": null,
+			"evidence": "wikidata:q222-8528D1CF-6916-4A13-95A6-E71CBB1D31A7"
+		},
+		{
+			"grouping": "europe",
+			"code": "AT",
+			"codeStatus": "officially-assigned",
+			"role": "member",
+			"start": null,
+			"end": null,
+			"evidence": "wikidata:q40-F4FDD01E-99ED-47AA-85E6-F54F0F124979"
+		},
+		{
+			"grouping": "europe",
+			"code": "AZ",
+			"codeStatus": "officially-assigned",
+			"role": "member",
+			"start": null,
+			"end": null,
+			"evidence": "wikidata:Q227-efc0aaa2-4440-c488-9c53-0cec04f3ab02"
+		},
+		{
+			"grouping": "europe",
+			"code": "BA",
+			"codeStatus": "officially-assigned",
+			"role": "member",
+			"start": null,
+			"end": null,
+			"evidence": "wikidata:q225-898E1F0D-E771-45BD-9A1F-10FD865B6551"
+		},
+		{
+			"grouping": "europe",
+			"code": "BE",
+			"codeStatus": "officially-assigned",
+			"role": "member",
+			"start": null,
+			"end": null,
+			"evidence": "wikidata:q31-639B3CF8-46BA-4888-95FB-E0504D8E7F74"
+		},
+		{
+			"grouping": "europe",
+			"code": "BG",
+			"codeStatus": "officially-assigned",
+			"role": "member",
+			"start": null,
+			"end": null,
+			"evidence": "wikidata:q219-BE6EC90F-13F9-49F8-B473-BA6F1812EE1B"
+		},
+		{
+			"grouping": "europe",
+			"code": "BY",
+			"codeStatus": "officially-assigned",
+			"role": "member",
+			"start": null,
+			"end": null,
+			"evidence": "wikidata:q184-B9A9B256-50A7-4733-BAC1-CAA173264B9F"
+		},
+		{
+			"grouping": "europe",
+			"code": "CH",
+			"codeStatus": "officially-assigned",
+			"role": "member",
+			"start": null,
+			"end": null,
+			"evidence": "wikidata:q39-C373ED9F-F3CE-4831-AF26-E2B894A975BF"
+		},
+		{
+			"grouping": "europe",
+			"code": "CY",
+			"codeStatus": "officially-assigned",
+			"role": "member",
+			"start": null,
+			"end": null,
+			"evidence": "wikidata:Q229-00610c72-4645-22fb-a5a8-a7b34b4b7283"
+		},
+		{
+			"grouping": "europe",
+			"code": "CZ",
+			"codeStatus": "officially-assigned",
+			"role": "member",
+			"start": null,
+			"end": null,
+			"evidence": "wikidata:q213-8EE50E79-C916-4C96-81FA-5EF346CAF415"
+		},
+		{
+			"grouping": "europe",
+			"code": "DD",
+			"codeStatus": "formerly-used",
+			"role": "member",
+			"start": null,
+			"end": null,
+			"evidence": "wikidata:Q16957-d0664089-4b90-c118-6e45-848eb4fc2ce9"
+		},
+		{
+			"grouping": "europe",
+			"code": "DE",
+			"codeStatus": "officially-assigned",
+			"role": "member",
+			"start": null,
+			"end": null,
+			"evidence": "wikidata:q183-76123936-F15F-4D73-BB22-1E86BC0614FE"
+		},
+		{
+			"grouping": "europe",
+			"code": "DK",
+			"codeStatus": "officially-assigned",
+			"role": "member",
+			"start": null,
+			"end": null,
+			"evidence": "wikidata:q35-03139EE4-FFDF-4C41-9CEC-1373AB769D87"
+		},
+		{
+			"grouping": "europe",
+			"code": "EE",
+			"codeStatus": "officially-assigned",
+			"role": "member",
+			"start": null,
+			"end": null,
+			"evidence": "wikidata:q191-F9D2EA8D-AF49-4CF4-A620-EB0420952CC2"
+		},
+		{
+			"grouping": "europe",
+			"code": "ES",
+			"codeStatus": "officially-assigned",
+			"role": "member",
+			"start": null,
+			"end": null,
+			"evidence": "wikidata:q29-A06E990B-9100-4FB2-8AD0-836FFE6BF9B3"
+		},
+		{
+			"grouping": "europe",
+			"code": "FI",
+			"codeStatus": "officially-assigned",
+			"role": "member",
+			"start": null,
+			"end": null,
+			"evidence": "wikidata:q33-07AD9D8C-A845-493D-82DA-862DAD23BC61"
+		},
+		{
+			"grouping": "europe",
+			"code": "FO",
+			"codeStatus": "officially-assigned",
+			"role": "member",
+			"start": null,
+			"end": null,
+			"evidence": "wikidata:Q4628-29ded074-4fd3-a445-57ad-2a05ceb9f05a"
+		},
+		{
+			"grouping": "europe",
+			"code": "FR",
+			"codeStatus": "officially-assigned",
+			"role": "member",
+			"start": null,
+			"end": null,
+			"evidence": "wikidata:q142-CB0749F2-18AD-4CFB-800A-0FFD25D7BD38"
+		},
+		{
+			"grouping": "europe",
+			"code": "GB",
+			"codeStatus": "officially-assigned",
+			"role": "member",
+			"start": null,
+			"end": null,
+			"evidence": "wikidata:q145-39A86E04-9E11-4A28-99A4-85FADDAA3164"
+		},
+		{
+			"grouping": "europe",
+			"code": "GE",
+			"codeStatus": "officially-assigned",
+			"role": "member",
+			"start": null,
+			"end": null,
+			"evidence": "wikidata:Q230-b37da291-41d9-4787-1582-144330653791"
+		},
+		{
+			"grouping": "europe",
+			"code": "GG",
+			"codeStatus": "officially-assigned",
+			"role": "member",
+			"start": null,
+			"end": null,
+			"evidence": "wikidata:q25230-225e25df-457f-6fb6-0746-b52107c4b9e5"
+		},
+		{
+			"grouping": "europe",
+			"code": "GI",
+			"codeStatus": "officially-assigned",
+			"role": "member",
+			"start": null,
+			"end": null,
+			"evidence": "wikidata:q1410-3e798d42-4c04-2768-45fc-63293ae29435"
+		},
+		{
+			"grouping": "europe",
+			"code": "GR",
+			"codeStatus": "officially-assigned",
+			"role": "member",
+			"start": null,
+			"end": null,
+			"evidence": "wikidata:q41-133574D3-C52B-4B2A-9CC9-FCFC7AF656A1"
+		},
+		{
+			"grouping": "europe",
+			"code": "HR",
+			"codeStatus": "officially-assigned",
+			"role": "member",
+			"start": null,
+			"end": null,
+			"evidence": "wikidata:q224-6632BFB6-AD18-483E-A2D0-1B767425A583"
+		},
+		{
+			"grouping": "europe",
+			"code": "HU",
+			"codeStatus": "officially-assigned",
+			"role": "member",
+			"start": null,
+			"end": null,
+			"evidence": "wikidata:q28-37AB4076-B843-48AA-BD19-2DC047FBFEE7"
+		},
+		{
+			"grouping": "europe",
+			"code": "IE",
+			"codeStatus": "officially-assigned",
+			"role": "member",
+			"start": null,
+			"end": null,
+			"evidence": "wikidata:q27-C508966A-66CC-4FB6-803E-990DB80772DD"
+		},
+		{
+			"grouping": "europe",
+			"code": "IM",
+			"codeStatus": "officially-assigned",
+			"role": "member",
+			"start": null,
+			"end": null,
+			"evidence": "wikidata:q9676-9b1acd07-4e39-637e-f48e-defcc6975a30"
+		},
+		{
+			"grouping": "europe",
+			"code": "IS",
+			"codeStatus": "officially-assigned",
+			"role": "member",
+			"start": null,
+			"end": null,
+			"evidence": "wikidata:q189-6A72DFAE-C9D2-44ED-9F42-AA8CD351838A"
+		},
+		{
+			"grouping": "europe",
+			"code": "IT",
+			"codeStatus": "officially-assigned",
+			"role": "member",
+			"start": null,
+			"end": null,
+			"evidence": "wikidata:q38-9348E4E4-1E38-4DAB-A936-8D380370F307"
+		},
+		{
+			"grouping": "europe",
+			"code": "JE",
+			"codeStatus": "officially-assigned",
+			"role": "member",
+			"start": null,
+			"end": null,
+			"evidence": "wikidata:q785-CBE6B016-305F-4035-BC04-ACDD2DE11005"
+		},
+		{
+			"grouping": "europe",
+			"code": "KZ",
+			"codeStatus": "officially-assigned",
+			"role": "member",
+			"start": null,
+			"end": null,
+			"evidence": "wikidata:q232-F2ACAAF2-0B7A-4A6F-AEE2-FD324945AB47"
+		},
+		{
+			"grouping": "europe",
+			"code": "LI",
+			"codeStatus": "officially-assigned",
+			"role": "member",
+			"start": null,
+			"end": null,
+			"evidence": "wikidata:q347-42951041-4b37-5c71-8b90-cabf14c44f1c"
+		},
+		{
+			"grouping": "europe",
+			"code": "LT",
+			"codeStatus": "officially-assigned",
+			"role": "member",
+			"start": null,
+			"end": null,
+			"evidence": "wikidata:q37-ca7c64b9-42a2-804d-adcd-12149c37af80"
+		},
+		{
+			"grouping": "europe",
+			"code": "LU",
+			"codeStatus": "officially-assigned",
+			"role": "member",
+			"start": null,
+			"end": null,
+			"evidence": "wikidata:q32-B5C031D1-D90B-405E-999F-4C9A5B879AD5"
+		},
+		{
+			"grouping": "europe",
+			"code": "LV",
+			"codeStatus": "officially-assigned",
+			"role": "member",
+			"start": null,
+			"end": null,
+			"evidence": "wikidata:q211-0E62E8AC-CE81-4188-80E7-EB9E55F7E405"
+		},
+		{
+			"grouping": "europe",
+			"code": "MC",
+			"codeStatus": "officially-assigned",
+			"role": "member",
+			"start": null,
+			"end": null,
+			"evidence": "wikidata:q235-67D3F2F8-2888-400B-9E80-173865F89B82"
+		},
+		{
+			"grouping": "europe",
+			"code": "MD",
+			"codeStatus": "officially-assigned",
+			"role": "member",
+			"start": null,
+			"end": null,
+			"evidence": "wikidata:q217-2A8CD4D4-DB1A-4490-87BE-2F80F1ED93D2"
+		},
+		{
+			"grouping": "europe",
+			"code": "ME",
+			"codeStatus": "officially-assigned",
+			"role": "member",
+			"start": null,
+			"end": null,
+			"evidence": "wikidata:q236-4a5c3bec-44f0-9c06-f33c-e005046f9802"
+		},
+		{
+			"grouping": "europe",
+			"code": "MK",
+			"codeStatus": "officially-assigned",
+			"role": "member",
+			"start": null,
+			"end": null,
+			"evidence": "wikidata:q221-E39E6ECF-D5DF-45A9-B019-B51A8CFFA02D"
+		},
+		{
+			"grouping": "europe",
+			"code": "MT",
+			"codeStatus": "officially-assigned",
+			"role": "member",
+			"start": null,
+			"end": null,
+			"evidence": "wikidata:q233-F5EB73F2-DBB9-4F5E-A314-984806C0F864"
+		},
+		{
+			"grouping": "europe",
+			"code": "NL",
+			"codeStatus": "officially-assigned",
+			"role": "member",
+			"start": { "date": "1813-11-20", "precision": "day" },
+			"end": null,
+			"evidence": "wikidata:Q29999-a990a5f3-415c-181e-b304-85736ca7648e"
+		},
+		{
+			"grouping": "europe",
+			"code": "NO",
+			"codeStatus": "officially-assigned",
+			"role": "member",
+			"start": null,
+			"end": null,
+			"evidence": "wikidata:q20-66DB3427-EFEB-4AFC-A683-8284A244D7B9"
+		},
+		{
+			"grouping": "europe",
+			"code": "PL",
+			"codeStatus": "officially-assigned",
+			"role": "member",
+			"start": null,
+			"end": null,
+			"evidence": "wikidata:q36-D6FEA2C0-DA81-4C89-97F8-7AFA90B6D12D"
+		},
+		{
+			"grouping": "europe",
+			"code": "PT",
+			"codeStatus": "officially-assigned",
+			"role": "member",
+			"start": null,
+			"end": null,
+			"evidence": "wikidata:q45-07C2A38E-1E81-4E2A-A0E0-A5C4CE78DFF4"
+		},
+		{
+			"grouping": "europe",
+			"code": "RO",
+			"codeStatus": "officially-assigned",
+			"role": "member",
+			"start": null,
+			"end": null,
+			"evidence": "wikidata:q218-61FCBB6D-1C03-4A98-B0B8-413A9F954924"
+		},
+		{
+			"grouping": "europe",
+			"code": "RS",
+			"codeStatus": "officially-assigned",
+			"role": "member",
+			"start": null,
+			"end": null,
+			"evidence": "wikidata:q403-45B82FF2-D95B-4813-9CAF-660FD147511B"
+		},
+		{
+			"grouping": "europe",
+			"code": "RU",
+			"codeStatus": "officially-assigned",
+			"role": "member",
+			"start": null,
+			"end": null,
+			"evidence": "wikidata:Q159-b525fd39-4fac-7688-e7aa-12ed1fe9a298"
+		},
+		{
+			"grouping": "europe",
+			"code": "SE",
+			"codeStatus": "officially-assigned",
+			"role": "member",
+			"start": null,
+			"end": null,
+			"evidence": "wikidata:q34-A34546B8-A940-4ED1-8077-C13C6E55CC58"
+		},
+		{
+			"grouping": "europe",
+			"code": "SI",
+			"codeStatus": "officially-assigned",
+			"role": "member",
+			"start": null,
+			"end": null,
+			"evidence": "wikidata:q215-FB80B6C5-7E6C-4540-B36A-046BC7AC3E0B"
+		},
+		{
+			"grouping": "europe",
+			"code": "SJ",
+			"codeStatus": "officially-assigned",
+			"role": "member",
+			"start": null,
+			"end": null,
+			"evidence": "wikidata:Q842829-cc3a02f1-4cf7-6eb7-4a52-222d8fb70a8f"
+		},
+		{
+			"grouping": "europe",
+			"code": "SK",
+			"codeStatus": "officially-assigned",
+			"role": "member",
+			"start": null,
+			"end": null,
+			"evidence": "wikidata:q214-0929B548-32D0-40EA-80C7-94121CC01421"
+		},
+		{
+			"grouping": "europe",
+			"code": "SM",
+			"codeStatus": "officially-assigned",
+			"role": "member",
+			"start": null,
+			"end": null,
+			"evidence": "wikidata:q238-5AD7F70C-2921-44D2-B657-A2C1F181BDA2"
+		},
+		{
+			"grouping": "europe",
+			"code": "SU",
+			"codeStatus": "formerly-used",
+			"role": "member",
+			"start": null,
+			"end": null,
+			"evidence": "wikidata:Q15180-81ca6cb1-4a28-2b44-60f1-8bb0b339aa3f"
+		},
+		{
+			"grouping": "europe",
+			"code": "TR",
+			"codeStatus": "officially-assigned",
+			"role": "member",
+			"start": null,
+			"end": null,
+			"evidence": "wikidata:q43-06B2B7D5-CFBC-41AA-A3A2-44EB43F08D57"
+		},
+		{
+			"grouping": "europe",
+			"code": "UA",
+			"codeStatus": "officially-assigned",
+			"role": "member",
+			"start": null,
+			"end": null,
+			"evidence": "wikidata:q212-5B70E04E-F40C-40A6-9989-70B289F74F3B"
+		},
+		{
+			"grouping": "europe",
+			"code": "VA",
+			"codeStatus": "officially-assigned",
+			"role": "member",
+			"start": null,
+			"end": null,
+			"evidence": "wikidata:q237-E3074DB1-B840-4B5D-9E73-9F0E5F9174F1"
+		},
+		{
 			"grouping": "eurozone",
 			"code": "AT",
 			"codeStatus": "officially-assigned",
@@ -4500,6 +6214,402 @@
 			"evidence": "wikidata:q30-5095AA4A-CC55-45CB-BAB9-D1AD254DDCC2"
 		},
 		{
+			"grouping": "north-america",
+			"code": "AG",
+			"codeStatus": "officially-assigned",
+			"role": "member",
+			"start": null,
+			"end": null,
+			"evidence": "wikidata:q781-B41CFA18-8732-44F6-B454-82CDA95A8A5E"
+		},
+		{
+			"grouping": "north-america",
+			"code": "AI",
+			"codeStatus": "officially-assigned",
+			"role": "member",
+			"start": null,
+			"end": null,
+			"evidence": "wikidata:q25228-eba31a29-46da-8e02-3e66-47f16b14bec3"
+		},
+		{
+			"grouping": "north-america",
+			"code": "AN",
+			"codeStatus": "formerly-used",
+			"role": "member",
+			"start": null,
+			"end": null,
+			"evidence": "wikidata:q25227-E7F02C60-0147-4FF9-B90D-F194CC869B32"
+		},
+		{
+			"grouping": "north-america",
+			"code": "AW",
+			"codeStatus": "officially-assigned",
+			"role": "member",
+			"start": null,
+			"end": null,
+			"evidence": "wikidata:Q21203-fe6e8550-4f0c-7329-bdad-541b7c94ccc2"
+		},
+		{
+			"grouping": "north-america",
+			"code": "BB",
+			"codeStatus": "officially-assigned",
+			"role": "member",
+			"start": null,
+			"end": null,
+			"evidence": "wikidata:q244-4DEB1C41-160F-4871-8DCC-626937B7A081"
+		},
+		{
+			"grouping": "north-america",
+			"code": "BL",
+			"codeStatus": "officially-assigned",
+			"role": "member",
+			"start": null,
+			"end": null,
+			"evidence": "wikidata:q25362-c75df5a7-4a6a-3787-855a-aa0e498fa95c"
+		},
+		{
+			"grouping": "north-america",
+			"code": "BM",
+			"codeStatus": "officially-assigned",
+			"role": "member",
+			"start": null,
+			"end": null,
+			"evidence": "wikidata:Q23635-ded82fb9-41a9-39da-c1ce-f55559c87b25"
+		},
+		{
+			"grouping": "north-america",
+			"code": "BQ",
+			"codeStatus": "officially-assigned",
+			"role": "member",
+			"start": null,
+			"end": null,
+			"evidence": "wikidata:q27561-BFC5F46A-064B-4655-82F0-F7ABCF407A98"
+		},
+		{
+			"grouping": "north-america",
+			"code": "BS",
+			"codeStatus": "officially-assigned",
+			"role": "member",
+			"start": null,
+			"end": null,
+			"evidence": "wikidata:q778-AB3E13A2-0CB3-40F2-AC7B-6DB9025129F8"
+		},
+		{
+			"grouping": "north-america",
+			"code": "BZ",
+			"codeStatus": "officially-assigned",
+			"role": "member",
+			"start": null,
+			"end": null,
+			"evidence": "wikidata:q242-B44F57E2-A67C-43CD-9256-F2A588C763B2"
+		},
+		{
+			"grouping": "north-america",
+			"code": "CA",
+			"codeStatus": "officially-assigned",
+			"role": "member",
+			"start": null,
+			"end": null,
+			"evidence": "wikidata:q16-4C33130E-3F1B-4249-899B-6698D77B8BF9"
+		},
+		{
+			"grouping": "north-america",
+			"code": "CR",
+			"codeStatus": "officially-assigned",
+			"role": "member",
+			"start": null,
+			"end": null,
+			"evidence": "wikidata:Q800-17645ea4-4f01-4d65-d6be-aca6ceb03359"
+		},
+		{
+			"grouping": "north-america",
+			"code": "CU",
+			"codeStatus": "officially-assigned",
+			"role": "member",
+			"start": null,
+			"end": null,
+			"evidence": "wikidata:q241-7982f8d8-4bab-a3f5-f943-c949b4c0b3c2"
+		},
+		{
+			"grouping": "north-america",
+			"code": "CW",
+			"codeStatus": "officially-assigned",
+			"role": "member",
+			"start": null,
+			"end": null,
+			"evidence": "wikidata:q25279-BD07AAB5-723B-4E09-9BCC-3B5EFBF1367A"
+		},
+		{
+			"grouping": "north-america",
+			"code": "DM",
+			"codeStatus": "officially-assigned",
+			"role": "member",
+			"start": null,
+			"end": null,
+			"evidence": "wikidata:q784-FE7B235E-2F51-4CAB-8CFA-C92460F4CE38"
+		},
+		{
+			"grouping": "north-america",
+			"code": "DO",
+			"codeStatus": "officially-assigned",
+			"role": "member",
+			"start": null,
+			"end": null,
+			"evidence": "wikidata:q786-70565B50-E793-467D-B45D-D407AFE213C5"
+		},
+		{
+			"grouping": "north-america",
+			"code": "GD",
+			"codeStatus": "officially-assigned",
+			"role": "member",
+			"start": null,
+			"end": null,
+			"evidence": "wikidata:q769-8ba2cfac-4b07-5279-54c2-737803682588"
+		},
+		{
+			"grouping": "north-america",
+			"code": "GL",
+			"codeStatus": "officially-assigned",
+			"role": "member",
+			"start": null,
+			"end": null,
+			"evidence": "wikidata:q223-31A4C476-5B19-4BFE-837E-4BFDE977CFF6"
+		},
+		{
+			"grouping": "north-america",
+			"code": "GP",
+			"codeStatus": "officially-assigned",
+			"role": "member",
+			"start": null,
+			"end": null,
+			"evidence": "wikidata:q17012-be081229-4d73-0c54-8197-a57858423d75"
+		},
+		{
+			"grouping": "north-america",
+			"code": "GT",
+			"codeStatus": "officially-assigned",
+			"role": "member",
+			"start": null,
+			"end": null,
+			"evidence": "wikidata:q774-514E9401-AC32-4D9A-91ED-BE8F5203D93C"
+		},
+		{
+			"grouping": "north-america",
+			"code": "HN",
+			"codeStatus": "officially-assigned",
+			"role": "member",
+			"start": null,
+			"end": null,
+			"evidence": "wikidata:q783-E57254DA-8CDD-40EF-9C35-BA9B588A5006"
+		},
+		{
+			"grouping": "north-america",
+			"code": "HT",
+			"codeStatus": "officially-assigned",
+			"role": "member",
+			"start": null,
+			"end": null,
+			"evidence": "wikidata:q790-6BB80AEB-A65F-4ACB-B1AB-617E01F2AF8E"
+		},
+		{
+			"grouping": "north-america",
+			"code": "JM",
+			"codeStatus": "officially-assigned",
+			"role": "member",
+			"start": null,
+			"end": null,
+			"evidence": "wikidata:q766-13622D8E-4C88-49C3-8F1F-1B176DAF298B"
+		},
+		{
+			"grouping": "north-america",
+			"code": "KN",
+			"codeStatus": "officially-assigned",
+			"role": "member",
+			"start": null,
+			"end": null,
+			"evidence": "wikidata:q763-7D1B8D11-DA6A-4004-BCA5-91329827EC2A"
+		},
+		{
+			"grouping": "north-america",
+			"code": "KY",
+			"codeStatus": "officially-assigned",
+			"role": "member",
+			"start": null,
+			"end": null,
+			"evidence": "wikidata:q5785-bf90d704-4bdc-ad7c-d35c-252f570b74e8"
+		},
+		{
+			"grouping": "north-america",
+			"code": "LC",
+			"codeStatus": "officially-assigned",
+			"role": "member",
+			"start": null,
+			"end": null,
+			"evidence": "wikidata:q760-f261c35c-4f47-3b24-9317-fc3a031cac41"
+		},
+		{
+			"grouping": "north-america",
+			"code": "MF",
+			"codeStatus": "officially-assigned",
+			"role": "member",
+			"start": null,
+			"end": null,
+			"evidence": "wikidata:q126125-693c69fe-4df2-6a1c-a1e3-74247ffe7efe"
+		},
+		{
+			"grouping": "north-america",
+			"code": "MQ",
+			"codeStatus": "officially-assigned",
+			"role": "member",
+			"start": null,
+			"end": null,
+			"evidence": "wikidata:q17054-eaed1b8e-47ea-46a8-2b27-4445ab103fab"
+		},
+		{
+			"grouping": "north-america",
+			"code": "MS",
+			"codeStatus": "officially-assigned",
+			"role": "member",
+			"start": null,
+			"end": null,
+			"evidence": "wikidata:q13353-9089bd71-445a-fea1-3fec-036abe796047"
+		},
+		{
+			"grouping": "north-america",
+			"code": "MX",
+			"codeStatus": "officially-assigned",
+			"role": "member",
+			"start": null,
+			"end": null,
+			"evidence": "wikidata:q96-EBF67839-A5C3-4733-851B-B3AC63A27B3F"
+		},
+		{
+			"grouping": "north-america",
+			"code": "NI",
+			"codeStatus": "officially-assigned",
+			"role": "member",
+			"start": null,
+			"end": null,
+			"evidence": "wikidata:q811-32DF46BC-D0ED-4928-8758-060789B06F54"
+		},
+		{
+			"grouping": "north-america",
+			"code": "NL",
+			"codeStatus": "officially-assigned",
+			"role": "member",
+			"start": { "date": "1813-11-20", "precision": "day" },
+			"end": null,
+			"evidence": "wikidata:Q29999-cb007d58-4ec1-fb9c-f7e1-236d992b0145"
+		},
+		{
+			"grouping": "north-america",
+			"code": "PA",
+			"codeStatus": "officially-assigned",
+			"role": "member",
+			"start": null,
+			"end": null,
+			"evidence": "wikidata:Q804-fe5165ac-4a40-fb78-6543-39ee8067e00e"
+		},
+		{
+			"grouping": "north-america",
+			"code": "PM",
+			"codeStatus": "officially-assigned",
+			"role": "member",
+			"start": null,
+			"end": null,
+			"evidence": "wikidata:q34617-B46E360F-7CE8-4BFE-8DBE-1B1398F99D75"
+		},
+		{
+			"grouping": "north-america",
+			"code": "PR",
+			"codeStatus": "officially-assigned",
+			"role": "member",
+			"start": null,
+			"end": null,
+			"evidence": "wikidata:q1183-ffce01f9-440d-4b5b-1c70-384b932058f3"
+		},
+		{
+			"grouping": "north-america",
+			"code": "SV",
+			"codeStatus": "officially-assigned",
+			"role": "member",
+			"start": null,
+			"end": null,
+			"evidence": "wikidata:q792-BB2E3D9F-175C-4A7C-8D3B-9D3DB4853190"
+		},
+		{
+			"grouping": "north-america",
+			"code": "SX",
+			"codeStatus": "officially-assigned",
+			"role": "member",
+			"start": null,
+			"end": null,
+			"evidence": "wikidata:q26273-29C8D7EC-63E2-49D7-903F-4980CC3B3F35"
+		},
+		{
+			"grouping": "north-america",
+			"code": "TC",
+			"codeStatus": "officially-assigned",
+			"role": "member",
+			"start": null,
+			"end": null,
+			"evidence": "wikidata:q18221-86505e3f-4adc-5033-304b-47ed8381b0c6"
+		},
+		{
+			"grouping": "north-america",
+			"code": "TT",
+			"codeStatus": "officially-assigned",
+			"role": "member",
+			"start": null,
+			"end": null,
+			"evidence": "wikidata:q754-9B9377F5-311B-4CEB-9508-D89D372C5850"
+		},
+		{
+			"grouping": "north-america",
+			"code": "UM",
+			"codeStatus": "officially-assigned",
+			"role": "member",
+			"start": null,
+			"end": null,
+			"evidence": "wikidata:q16645-AFE0C16A-AE67-4371-8C48-BF977B785EE1"
+		},
+		{
+			"grouping": "north-america",
+			"code": "US",
+			"codeStatus": "officially-assigned",
+			"role": "member",
+			"start": null,
+			"end": null,
+			"evidence": "wikidata:q30-F21480EF-73A9-44B7-922A-CEE9DE3FA3AC"
+		},
+		{
+			"grouping": "north-america",
+			"code": "VC",
+			"codeStatus": "officially-assigned",
+			"role": "member",
+			"start": null,
+			"end": null,
+			"evidence": "wikidata:q757-01c739f3-495b-d9c9-dfa0-70089cafc0ca"
+		},
+		{
+			"grouping": "north-america",
+			"code": "VG",
+			"codeStatus": "officially-assigned",
+			"role": "member",
+			"start": null,
+			"end": null,
+			"evidence": "wikidata:q25305-1d821ff6-4aac-c1c5-5ebe-90b9209fe526"
+		},
+		{
+			"grouping": "north-america",
+			"code": "VI",
+			"codeStatus": "officially-assigned",
+			"role": "member",
+			"start": null,
+			"end": null,
+			"evidence": "wikidata:q11703-3c073ee4-49d2-9332-c960-2a2cab1814b0"
+		},
+		{
 			"grouping": "oas",
 			"code": "AG",
 			"codeStatus": "officially-assigned",
@@ -4813,6 +6923,411 @@
 			"start": { "date": "1948-01-01", "precision": "year" },
 			"end": { "date": "2017-01-01", "precision": "year" },
 			"evidence": "wikidata:Q717-694FCCD3-0FA7-48CB-AA12-DE78E2334016"
+		},
+		{
+			"grouping": "oceania",
+			"code": "AS",
+			"codeStatus": "officially-assigned",
+			"role": "member",
+			"start": null,
+			"end": null,
+			"evidence": "wikidata:q16641-CD831A33-827F-4F30-BBB9-E425DDED6C76"
+		},
+		{
+			"grouping": "oceania",
+			"code": "AU",
+			"codeStatus": "officially-assigned",
+			"role": "member",
+			"start": null,
+			"end": null,
+			"evidence": "wikidata:q408-2537064E-C71F-49F4-B0BE-97A6D1E4387C"
+		},
+		{
+			"grouping": "oceania",
+			"code": "AU",
+			"codeStatus": "officially-assigned",
+			"role": "member",
+			"start": null,
+			"end": null,
+			"evidence": "wikidata:Q408-51e2d0f8-446f-2dda-48ed-3b56e5b1ff4f"
+		},
+		{
+			"grouping": "oceania",
+			"code": "CC",
+			"codeStatus": "officially-assigned",
+			"role": "member",
+			"start": null,
+			"end": null,
+			"evidence": "wikidata:Q36004-1444036c-468c-32d5-820f-447abf1e2ff6"
+		},
+		{
+			"grouping": "oceania",
+			"code": "CK",
+			"codeStatus": "officially-assigned",
+			"role": "member",
+			"start": null,
+			"end": null,
+			"evidence": "wikidata:q26988-ba610759-4dcb-dc30-7a28-7efab3004c52"
+		},
+		{
+			"grouping": "oceania",
+			"code": "CL",
+			"codeStatus": "officially-assigned",
+			"role": "member",
+			"start": null,
+			"end": null,
+			"evidence": "wikidata:Q298-6bc07ef2-40ce-cdf7-331f-9c6e63d5295c"
+		},
+		{
+			"grouping": "oceania",
+			"code": "FJ",
+			"codeStatus": "officially-assigned",
+			"role": "member",
+			"start": null,
+			"end": null,
+			"evidence": "wikidata:q712-68074BAA-1ABB-4EA6-B63E-C6EEA1B002D0"
+		},
+		{
+			"grouping": "oceania",
+			"code": "FM",
+			"codeStatus": "officially-assigned",
+			"role": "member",
+			"start": null,
+			"end": null,
+			"evidence": "wikidata:q702-B1F4F664-899C-42B7-B9CA-15382326D9F2"
+		},
+		{
+			"grouping": "oceania",
+			"code": "FM",
+			"codeStatus": "officially-assigned",
+			"role": "member",
+			"start": null,
+			"end": null,
+			"evidence": "wikidata:Q702-F0916C92-2C01-431C-960D-010145A693CE"
+		},
+		{
+			"grouping": "oceania",
+			"code": "FR",
+			"codeStatus": "officially-assigned",
+			"role": "member",
+			"start": null,
+			"end": null,
+			"evidence": "wikidata:Q142-7bb03249-4acf-e492-5dea-851dc547c8bc"
+		},
+		{
+			"grouping": "oceania",
+			"code": "GU",
+			"codeStatus": "officially-assigned",
+			"role": "member",
+			"start": null,
+			"end": null,
+			"evidence": "wikidata:q16635-6C675547-C675-4B33-A4B1-8868A1A08432"
+		},
+		{
+			"grouping": "oceania",
+			"code": "ID",
+			"codeStatus": "officially-assigned",
+			"role": "member",
+			"start": null,
+			"end": null,
+			"evidence": "wikidata:Q252-d5e923d6-49ed-b4ff-409b-321148539ddd"
+		},
+		{
+			"grouping": "oceania",
+			"code": "KI",
+			"codeStatus": "officially-assigned",
+			"role": "member",
+			"start": null,
+			"end": null,
+			"evidence": "wikidata:q710-82CB79A7-CF05-4583-A217-A01D47D7CDB8"
+		},
+		{
+			"grouping": "oceania",
+			"code": "KI",
+			"codeStatus": "officially-assigned",
+			"role": "member",
+			"start": null,
+			"end": null,
+			"evidence": "wikidata:Q710-DD78202C-F26D-4474-BCBF-82E08D9EB7E9"
+		},
+		{
+			"grouping": "oceania",
+			"code": "MH",
+			"codeStatus": "officially-assigned",
+			"role": "member",
+			"start": null,
+			"end": null,
+			"evidence": "wikidata:Q709-096e8177-4fb9-b472-15d1-b53017b7896d"
+		},
+		{
+			"grouping": "oceania",
+			"code": "MH",
+			"codeStatus": "officially-assigned",
+			"role": "member",
+			"start": null,
+			"end": null,
+			"evidence": "wikidata:q709-3E2AB364-8D7A-4526-83AF-E28B09D8A09A"
+		},
+		{
+			"grouping": "oceania",
+			"code": "MP",
+			"codeStatus": "officially-assigned",
+			"role": "member",
+			"start": null,
+			"end": null,
+			"evidence": "wikidata:q16644-7790B8C2-780E-4623-8E15-90ED2B83682D"
+		},
+		{
+			"grouping": "oceania",
+			"code": "NC",
+			"codeStatus": "officially-assigned",
+			"role": "member",
+			"start": null,
+			"end": null,
+			"evidence": "wikidata:q33788-86a51416-4da5-95e6-2422-727d2c23c54a"
+		},
+		{
+			"grouping": "oceania",
+			"code": "NF",
+			"codeStatus": "officially-assigned",
+			"role": "member",
+			"start": null,
+			"end": null,
+			"evidence": "wikidata:Q31057-ed72ab77-43d5-a919-597d-2731925b0fae"
+		},
+		{
+			"grouping": "oceania",
+			"code": "NF",
+			"codeStatus": "officially-assigned",
+			"role": "member",
+			"start": null,
+			"end": null,
+			"evidence": "wikidata:Q31057-ef7a0179-4e1c-0ce4-b0e5-e039f491c900"
+		},
+		{
+			"grouping": "oceania",
+			"code": "NR",
+			"codeStatus": "officially-assigned",
+			"role": "member",
+			"start": null,
+			"end": null,
+			"evidence": "wikidata:q697-497D56C7-CE58-4A08-88E6-73BEED62D62B"
+		},
+		{
+			"grouping": "oceania",
+			"code": "NR",
+			"codeStatus": "officially-assigned",
+			"role": "member",
+			"start": null,
+			"end": null,
+			"evidence": "wikidata:Q697-7b8db3e2-4157-3c97-d3c5-bd52a26d3f0c"
+		},
+		{
+			"grouping": "oceania",
+			"code": "NU",
+			"codeStatus": "officially-assigned",
+			"role": "member",
+			"start": null,
+			"end": null,
+			"evidence": "wikidata:q34020-12b55480-4389-f22b-d7fe-fbcd865b4a38"
+		},
+		{
+			"grouping": "oceania",
+			"code": "NZ",
+			"codeStatus": "officially-assigned",
+			"role": "member",
+			"start": null,
+			"end": null,
+			"evidence": "wikidata:q664-A27034DD-1049-44E4-A112-936FD20C25F8"
+		},
+		{
+			"grouping": "oceania",
+			"code": "NZ",
+			"codeStatus": "officially-assigned",
+			"role": "member",
+			"start": null,
+			"end": null,
+			"evidence": "wikidata:Q664-AF506449-9836-4D78-834E-99C5B2CAD78A"
+		},
+		{
+			"grouping": "oceania",
+			"code": "NZ",
+			"codeStatus": "officially-assigned",
+			"role": "member",
+			"start": null,
+			"end": null,
+			"evidence": "wikidata:Q664-bb9274fd-4fa3-18b7-3061-aaf57a9ad683"
+		},
+		{
+			"grouping": "oceania",
+			"code": "PF",
+			"codeStatus": "officially-assigned",
+			"role": "member",
+			"start": null,
+			"end": null,
+			"evidence": "wikidata:q30971-5e22e1f4-4eef-bf9e-84a5-0e9afb3f34c2"
+		},
+		{
+			"grouping": "oceania",
+			"code": "PG",
+			"codeStatus": "officially-assigned",
+			"role": "member",
+			"start": null,
+			"end": null,
+			"evidence": "wikidata:Q691-03f5f28a-49ce-8be4-d159-9acfe47e8e77"
+		},
+		{
+			"grouping": "oceania",
+			"code": "PG",
+			"codeStatus": "officially-assigned",
+			"role": "member",
+			"start": null,
+			"end": null,
+			"evidence": "wikidata:q691-4CFF1D90-1FB8-40AE-91BC-4A2D06774CCA"
+		},
+		{
+			"grouping": "oceania",
+			"code": "PN",
+			"codeStatus": "officially-assigned",
+			"role": "member",
+			"start": null,
+			"end": null,
+			"evidence": "wikidata:q35672-F5B21EE7-023F-460E-A4B9-8D9EA5E9CDE4"
+		},
+		{
+			"grouping": "oceania",
+			"code": "PW",
+			"codeStatus": "officially-assigned",
+			"role": "member",
+			"start": null,
+			"end": null,
+			"evidence": "wikidata:q695-776CBD52-2DFC-4900-8B5A-AEA5A1045824"
+		},
+		{
+			"grouping": "oceania",
+			"code": "PW",
+			"codeStatus": "officially-assigned",
+			"role": "member",
+			"start": null,
+			"end": null,
+			"evidence": "wikidata:Q695-DEF659F4-AF94-4F27-892A-015FC40871D2"
+		},
+		{
+			"grouping": "oceania",
+			"code": "SB",
+			"codeStatus": "officially-assigned",
+			"role": "member",
+			"start": null,
+			"end": null,
+			"evidence": "wikidata:q685-6febe8cf-4d76-fa12-293a-10afc9f04aeb"
+		},
+		{
+			"grouping": "oceania",
+			"code": "SB",
+			"codeStatus": "officially-assigned",
+			"role": "member",
+			"start": null,
+			"end": null,
+			"evidence": "wikidata:Q685-92FACC87-785C-4B86-9230-3684E4806989"
+		},
+		{
+			"grouping": "oceania",
+			"code": "TK",
+			"codeStatus": "officially-assigned",
+			"role": "member",
+			"start": null,
+			"end": null,
+			"evidence": "wikidata:q36823-edb08b42-4d70-c3a5-b453-90a9b9206dd6"
+		},
+		{
+			"grouping": "oceania",
+			"code": "TO",
+			"codeStatus": "officially-assigned",
+			"role": "member",
+			"start": null,
+			"end": null,
+			"evidence": "wikidata:q678-c915bc5d-4796-50e2-b1ad-1ce2fcdf89de"
+		},
+		{
+			"grouping": "oceania",
+			"code": "TO",
+			"codeStatus": "officially-assigned",
+			"role": "member",
+			"start": null,
+			"end": null,
+			"evidence": "wikidata:Q678-ce71a1ca-4d7a-fee3-94a1-e42124a34977"
+		},
+		{
+			"grouping": "oceania",
+			"code": "TV",
+			"codeStatus": "officially-assigned",
+			"role": "member",
+			"start": null,
+			"end": null,
+			"evidence": "wikidata:Q672-4FEA7F3A-B8B5-4013-B157-6DC212049322"
+		},
+		{
+			"grouping": "oceania",
+			"code": "TV",
+			"codeStatus": "officially-assigned",
+			"role": "member",
+			"start": null,
+			"end": null,
+			"evidence": "wikidata:q672-bb32e0f8-4c7b-a4af-9526-97a17d39320c"
+		},
+		{
+			"grouping": "oceania",
+			"code": "UM",
+			"codeStatus": "officially-assigned",
+			"role": "member",
+			"start": null,
+			"end": null,
+			"evidence": "wikidata:q16645-58EE3F1F-3E03-43E4-9355-E0D30362A34C"
+		},
+		{
+			"grouping": "oceania",
+			"code": "US",
+			"codeStatus": "officially-assigned",
+			"role": "member",
+			"start": { "date": "1898-07-07", "precision": "day" },
+			"end": null,
+			"evidence": "wikidata:q30-DAA13428-8FBC-4FCD-B1FD-A40CA26DFD91"
+		},
+		{
+			"grouping": "oceania",
+			"code": "VU",
+			"codeStatus": "officially-assigned",
+			"role": "member",
+			"start": null,
+			"end": null,
+			"evidence": "wikidata:q686-55626d84-4f41-4a59-44c3-628ee77d5efa"
+		},
+		{
+			"grouping": "oceania",
+			"code": "WF",
+			"codeStatus": "officially-assigned",
+			"role": "member",
+			"start": null,
+			"end": null,
+			"evidence": "wikidata:q35555-a30ec065-423c-97ae-5cd1-e18b302274a2"
+		},
+		{
+			"grouping": "oceania",
+			"code": "WS",
+			"codeStatus": "officially-assigned",
+			"role": "member",
+			"start": null,
+			"end": null,
+			"evidence": "wikidata:q683-444F2105-8820-4B0E-9158-99F15C51D7EC"
+		},
+		{
+			"grouping": "oceania",
+			"code": "WS",
+			"codeStatus": "officially-assigned",
+			"role": "member",
+			"start": null,
+			"end": null,
+			"evidence": "wikidata:Q683-fab79fd4-429b-c07f-73c7-5c3f0d42812e"
 		},
 		{
 			"grouping": "oecd",
@@ -5695,6 +8210,168 @@
 			"start": { "date": "2007-12-21", "precision": "day" },
 			"end": null,
 			"evidence": "wikidata:Q214-3459DCD4-2479-4688-ABCA-A6C8749585F9"
+		},
+		{
+			"grouping": "south-america",
+			"code": "AR",
+			"codeStatus": "officially-assigned",
+			"role": "member",
+			"start": null,
+			"end": null,
+			"evidence": "wikidata:q414-91618057-70B5-476E-894C-179120E771F2"
+		},
+		{
+			"grouping": "south-america",
+			"code": "AW",
+			"codeStatus": "officially-assigned",
+			"role": "member",
+			"start": null,
+			"end": null,
+			"evidence": "wikidata:q21203-FEB7C7BB-A9B3-4007-8C7E-A6106CA5453A"
+		},
+		{
+			"grouping": "south-america",
+			"code": "BO",
+			"codeStatus": "officially-assigned",
+			"role": "member",
+			"start": null,
+			"end": null,
+			"evidence": "wikidata:q750-34DACA78-8C1F-4593-BEDD-910D88C19165"
+		},
+		{
+			"grouping": "south-america",
+			"code": "BR",
+			"codeStatus": "officially-assigned",
+			"role": "member",
+			"start": null,
+			"end": null,
+			"evidence": "wikidata:q155-016A03CE-7721-4822-AAD0-B8D1ED814389"
+		},
+		{
+			"grouping": "south-america",
+			"code": "CL",
+			"codeStatus": "officially-assigned",
+			"role": "member",
+			"start": null,
+			"end": null,
+			"evidence": "wikidata:q298-E8EDB8AA-FF49-469E-9B8B-1E16D6E3F4B7"
+		},
+		{
+			"grouping": "south-america",
+			"code": "CO",
+			"codeStatus": "officially-assigned",
+			"role": "member",
+			"start": null,
+			"end": null,
+			"evidence": "wikidata:q739-F75D610E-D311-414B-A693-30419A94D7D0"
+		},
+		{
+			"grouping": "south-america",
+			"code": "EC",
+			"codeStatus": "officially-assigned",
+			"role": "member",
+			"start": null,
+			"end": null,
+			"evidence": "wikidata:Q736-9006c736-4e19-38e4-63b4-b9c7dd7efcd6"
+		},
+		{
+			"grouping": "south-america",
+			"code": "FK",
+			"codeStatus": "officially-assigned",
+			"role": "member",
+			"start": null,
+			"end": null,
+			"evidence": "wikidata:Q9648-74fd6e8f-4c90-cd26-4202-e928c6145ed0"
+		},
+		{
+			"grouping": "south-america",
+			"code": "GF",
+			"codeStatus": "officially-assigned",
+			"role": "member",
+			"start": null,
+			"end": null,
+			"evidence": "wikidata:q3769-F44A9586-0458-4FFC-AD38-395A0EC0BD1E"
+		},
+		{
+			"grouping": "south-america",
+			"code": "GS",
+			"codeStatus": "officially-assigned",
+			"role": "member",
+			"start": null,
+			"end": null,
+			"evidence": "wikidata:Q35086-E5857BF5-291E-4FD9-80A6-9044108E1FE3"
+		},
+		{
+			"grouping": "south-america",
+			"code": "GY",
+			"codeStatus": "officially-assigned",
+			"role": "member",
+			"start": null,
+			"end": null,
+			"evidence": "wikidata:q734-EB47CABC-FCD5-4A48-9523-2E2AA5778D00"
+		},
+		{
+			"grouping": "south-america",
+			"code": "NL",
+			"codeStatus": "officially-assigned",
+			"role": "member",
+			"start": null,
+			"end": { "date": "1975-11-25", "precision": "day" },
+			"evidence": "wikidata:Q29999-173e167f-4b4b-53ef-0dcd-44748d88ed7c"
+		},
+		{
+			"grouping": "south-america",
+			"code": "PA",
+			"codeStatus": "officially-assigned",
+			"role": "member",
+			"start": null,
+			"end": null,
+			"evidence": "wikidata:q804-E86CDB94-7CB0-4F6B-8788-BF9EBA453742"
+		},
+		{
+			"grouping": "south-america",
+			"code": "PE",
+			"codeStatus": "officially-assigned",
+			"role": "member",
+			"start": null,
+			"end": null,
+			"evidence": "wikidata:q419-1F3A6782-C06C-433F-B8F1-4F97EAB5B29E"
+		},
+		{
+			"grouping": "south-america",
+			"code": "PY",
+			"codeStatus": "officially-assigned",
+			"role": "member",
+			"start": null,
+			"end": null,
+			"evidence": "wikidata:q733-EFC9A186-05D9-4D72-A14E-4EFA248CF7C3"
+		},
+		{
+			"grouping": "south-america",
+			"code": "SR",
+			"codeStatus": "officially-assigned",
+			"role": "member",
+			"start": null,
+			"end": null,
+			"evidence": "wikidata:q730-DC05A2CB-2D1C-4CD3-B6C3-6FAA2384D89B"
+		},
+		{
+			"grouping": "south-america",
+			"code": "UY",
+			"codeStatus": "officially-assigned",
+			"role": "member",
+			"start": null,
+			"end": null,
+			"evidence": "wikidata:q77-9E12B775-4F91-4CFB-8064-331E304D8A5A"
+		},
+		{
+			"grouping": "south-america",
+			"code": "VE",
+			"codeStatus": "officially-assigned",
+			"role": "member",
+			"start": null,
+			"end": null,
+			"evidence": "wikidata:q717-2ECF074A-100B-4A20-90F8-D595C3C4E4A6"
 		},
 		{
 			"grouping": "un",

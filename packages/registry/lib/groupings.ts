@@ -28,6 +28,20 @@ export interface GroupingMember {
 	 * The member is then assumed to have joined before the date.
 	 */
 	startUnknown: boolean
+	/**
+	 * The deduplicated statement or source-row references backing this member on the queried date.
+	 */
+	evidence: readonly string[]
+	/**
+	 * Present on members of a `continent` grouping: true when the member belongs to
+	 * more than one continent grouping on the queried date.
+	 */
+	transcontinental?: boolean
+	/**
+	 * Present on members of a `continent` grouping: every continent grouping ID the
+	 * member belongs to on the queried date, sorted alphabetically.
+	 */
+	continents?: readonly GroupingID[]
 }
 
 /**
@@ -72,6 +86,43 @@ function covers(row: MembershipRow, at: string): boolean {
 }
 
 /**
+ * Maps each country code to its active continent grouping IDs on `at`.
+ */
+function activeContinentsByCode(at: string): Map<string, GroupingID[]> {
+	const continentIDs = new Set<string>(
+		groupingRows()
+			.filter((grouping) => grouping.kind === "continent" && !grouping.blockedBy.length)
+			.map((grouping) => grouping.id)
+	)
+
+	const byCode = new Map<string, Set<GroupingID>>()
+
+	for (const row of membershipRows()) {
+		if (!continentIDs.has(row.grouping) || row.role !== "member" || !covers(row, at)) continue
+
+		let continents = byCode.get(row.code)
+
+		if (!continents) {
+			continents = new Set<GroupingID>()
+			byCode.set(row.code, continents)
+		}
+
+		continents.add(row.grouping as GroupingID)
+	}
+
+	const result = new Map<string, GroupingID[]>()
+
+	for (const [code, continents] of byCode) {
+		result.set(
+			code,
+			[...continents].toSorted((a, b) => a.localeCompare(b))
+		)
+	}
+
+	return result
+}
+
+/**
  * Returns the members of `id` on the date `at` (`YYYY-MM-DD`), one entry per code, sorted by code.
  *
  * Associates, observers and suspended members are excluded.
@@ -85,7 +136,17 @@ export function groupingMembers(id: GroupingID, options: { at: string }): Groupi
 
 	if (grouping.blockedBy.length) throw new BlockedGroupingError(id, grouping.blockedBy)
 
-	const members = new Map<string, GroupingMember>()
+	const continentsByCode = grouping.kind === "continent" ? activeContinentsByCode(options.at) : null
+
+	const members = new Map<
+		string,
+		{
+			code: string
+			codeStatus: MembershipRow["codeStatus"]
+			startUnknown: boolean
+			evidence: Set<string>
+		}
+	>()
 
 	for (const row of membershipRows()) {
 		if (row.grouping !== id || row.role !== "member" || !covers(row, options.at)) continue
@@ -93,14 +154,38 @@ export function groupingMembers(id: GroupingID, options: { at: string }): Groupi
 		const earlier = members.get(row.code)
 		const startUnknown = !row.start
 
-		members.set(row.code, {
-			code: row.code,
-			codeStatus: row.codeStatus,
-			startUnknown: earlier ? earlier.startUnknown && startUnknown : startUnknown,
-		})
+		if (earlier) {
+			earlier.startUnknown &&= startUnknown
+			earlier.evidence.add(row.evidence)
+		} else {
+			members.set(row.code, {
+				code: row.code,
+				codeStatus: row.codeStatus,
+				startUnknown,
+				evidence: new Set([row.evidence]),
+			})
+		}
 	}
 
-	return [...members.values()].toSorted((a, b) => a.code.localeCompare(b.code))
+	return [...members.values()]
+		.toSorted((a, b) => a.code.localeCompare(b.code))
+		.map((entry): GroupingMember => {
+			const base: GroupingMember = {
+				code: entry.code,
+				codeStatus: entry.codeStatus,
+				startUnknown: entry.startUnknown,
+				evidence: [...entry.evidence].toSorted(),
+			}
+
+			if (continentsByCode) {
+				const continents = continentsByCode.get(entry.code) ?? [id]
+
+				base.transcontinental = continents.length > 1
+				base.continents = continents
+			}
+
+			return base
+		})
 }
 
 /**

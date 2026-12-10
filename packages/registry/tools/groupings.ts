@@ -20,7 +20,7 @@
 import { stringifyJSON } from "@mailwoman/core/values/json"
 
 import type { GroupingDefinitions } from "#sdk/sources"
-import type { SPARQLResults } from "#tools/normalize"
+import { readOurAirportsContinents, type SPARQLResults } from "#tools/normalize"
 import type { CountryRecord, GroupingRecord, MemberCodeStatus, MembershipRole, MembershipRow, StatedDate } from "#types"
 
 /**
@@ -54,9 +54,15 @@ export interface GroupingReport {
 	 */
 	uncoded: string[]
 	/**
-	 * For an organization: codes the selected property states and the other property doesn't, and the reverse.
+	 * For an organization or continent: codes the selected source states
+	 * and the cross-check source doesn't, and the reverse.
 	 */
 	crossCheck: { property: string; otherStates: number; onlySelected: string[]; onlyOther: string[] } | null
+	/**
+	 * For a continent grouping: active member codes that belong to more than one continent
+	 * grouping, mapped to their sorted continent grouping IDs.
+	 */
+	transcontinental?: Record<string, string[]>
 }
 
 export interface GroupingSources {
@@ -64,6 +70,8 @@ export interface GroupingSources {
 	countries: readonly CountryRecord[]
 	p463: SPARQLResults
 	p527: SPARQLResults
+	continentsP30?: SPARQLResults
+	ourAirportsCountriesCSV?: string
 	worldbank: unknown
 	worldbankAsOf: string | null
 	wikitext: string
@@ -119,7 +127,7 @@ interface Statement {
 /**
  * Folds the query's rows, one per statement and role, into statements, leaving out deprecated ones.
  */
-export function readStatements(results: SPARQLResults): Statement[] {
+export function readStatements(results: SPARQLResults, groupColumn = "org"): Statement[] {
 	const byID = new Map<string, Statement>()
 
 	for (const row of results.results.bindings) {
@@ -138,7 +146,7 @@ export function readStatements(results: SPARQLResults): Statement[] {
 		}
 
 		byID.set(id, {
-			org: row["org"]!.value.replace(ENTITY, ""),
+			org: row[groupColumn]!.value.replace(ENTITY, ""),
 			member: row["member"]!.value.replace(ENTITY, ""),
 			id,
 			roles: role ? [role] : [],
@@ -245,9 +253,21 @@ export function normalizeGroupings(sources: GroupingSources): {
 	const byAlpha2 = new Map(sources.countries.map((record) => [record.alpha2, record]))
 	const byName = new Map(sources.countries.map((record) => [record.name, record]))
 	const statements = { P463: readStatements(sources.p463), P527: readStatements(sources.p527) }
+	const continentStatements = sources.continentsP30 ? readStatements(sources.continentsP30, "continent") : null
+
+	const ourAirportsContinents = sources.ourAirportsCountriesCSV
+		? readOurAirportsContinents(sources.ourAirportsCountriesCSV)
+		: null
+
 	const groupings: GroupingRecord[] = []
 	const records: MembershipRow[] = []
 	const reports: Record<string, GroupingReport> = {}
+
+	const recordOf = (member: string): CountryRecord | undefined => {
+		const alias = sources.definitions.entities[member]
+
+		return alias ? byAlpha2.get(alias) : byEntity.get(member)
+	}
 
 	for (const definition of sources.definitions.groupings) {
 		const report = emptyReport()
@@ -261,12 +281,6 @@ export function normalizeGroupings(sources: GroupingSources): {
 			label = `wikidata:${source.item} ${source.property}`
 
 			const properties = source.property === "both" ? (["P463", "P527"] as const) : [source.property]
-
-			const recordOf = (member: string): CountryRecord | undefined => {
-				const alias = sources.definitions.entities[member]
-
-				return alias ? byAlpha2.get(alias) : byEntity.get(member)
-			}
 
 			const codesOf = (property: "P463" | "P527"): Set<string> => {
 				const codes = new Set<string>()
@@ -342,6 +356,60 @@ export function normalizeGroupings(sources: GroupingSources): {
 					onlyOther: [...other].filter((code) => !selected.has(code)).toSorted(),
 				}
 			}
+		} else if (source.type === "wikidata-continent") {
+			if (!continentStatements) {
+				throw new Error(`grouping ${definition.id} requires continentsP30 source data`)
+			}
+
+			label = `wikidata:${source.items.join("+")} P30`
+
+			const wantedItems = new Set(source.items)
+			const activeSelected = new Set<string>()
+
+			for (const statement of continentStatements) {
+				if (!wantedItems.has(statement.org)) continue
+
+				const record = recordOf(statement.member)
+
+				if (!record) {
+					report.uncoded.push(statement.member)
+
+					continue
+				}
+
+				report.roles.member = (report.roles.member ?? 0) + 1
+
+				report.withoutRole++
+
+				if (!statement.start) {
+					report.withoutStart++
+				}
+
+				if (!statement.end && record.status === "officially-assigned") {
+					activeSelected.add(record.alpha2)
+				}
+
+				rows.push({
+					grouping: definition.id,
+					code: record.alpha2,
+					codeStatus: record.status,
+					role: "member",
+					start: statement.start,
+					end: statement.end,
+					evidence: `wikidata:${statement.id}`,
+				})
+			}
+
+			if (ourAirportsContinents) {
+				const other = ourAirportsContinents.get(source.ourAirportsCode) ?? new Set<string>()
+
+				report.crossCheck = {
+					property: `ourairports:continent=${source.ourAirportsCode}`,
+					otherStates: other.size,
+					onlySelected: other.size ? [...activeSelected].filter((code) => !other.has(code)).toSorted() : [],
+					onlyOther: [...other].filter((code) => !activeSelected.has(code)).toSorted(),
+				}
+			}
 		} else if (source.type === "worldbank-income") {
 			label = `worldbank-countries ${source.level}`
 			asOf = sources.worldbankAsOf
@@ -406,6 +474,37 @@ export function normalizeGroupings(sources: GroupingSources): {
 		if (!blockedBy.length) {
 			records.push(...rows)
 		}
+	}
+
+	const continentIDs = new Set(
+		groupings.filter((grouping) => grouping.kind === "continent").map((grouping) => grouping.id)
+	)
+
+	const activeContinents = new Map<string, Set<string>>()
+
+	for (const row of records) {
+		if (!continentIDs.has(row.grouping) || row.role !== "member" || row.end !== null) continue
+
+		let memberContinents = activeContinents.get(row.code)
+
+		if (!memberContinents) {
+			memberContinents = new Set<string>()
+			activeContinents.set(row.code, memberContinents)
+		}
+
+		memberContinents.add(row.grouping)
+	}
+
+	for (const id of continentIDs) {
+		const transcontinental: Record<string, string[]> = {}
+
+		for (const [code, continents] of [...activeContinents.entries()].toSorted(([a], [b]) => a.localeCompare(b))) {
+			if (continents.size > 1 && continents.has(id)) {
+				transcontinental[code] = [...continents].toSorted()
+			}
+		}
+
+		reports[id]!.transcontinental = transcontinental
 	}
 
 	records.sort(

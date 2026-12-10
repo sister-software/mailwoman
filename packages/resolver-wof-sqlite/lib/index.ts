@@ -128,6 +128,19 @@ export {
 export { PLACETYPE_DEPTH, ancestorLineage, placetypeDepth, type AncestorPlaceRow } from "#ancestry"
 
 export {
+	PopulationAbsenceReason,
+	PopulationStatus,
+	resolveCountryPopulation,
+	resolveCountryPopulations,
+	resolvePlacePopulation,
+	resolvePlacePopulations,
+	selectCanonicalPopulation,
+	type PlacePopulationResult,
+	type PopulationCandidate,
+	type PopulationDatabase,
+} from "#population"
+
+export {
 	WOFReverseGeocoder,
 	type ContainmentKind,
 	type ReverseGeocodeOpts,

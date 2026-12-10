@@ -42,4 +42,45 @@ describe("groupingMembers", () => {
 	it("refuses a date outside YYYY-MM-DD", () => {
 		expect(() => groupingMembers("g7", { at: "2026" })).toThrow(RangeError)
 	})
+
+	it("answers all seven geographic continent groupings with transcontinental metadata and statement provenance", () => {
+		const at = "2026-12-10"
+		const continents = ["europe", "africa", "asia", "north-america", "south-america", "oceania", "antarctica"] as const
+
+		for (const id of continents) {
+			const record = getGrouping(id)
+
+			expect(record.kind).toBe("continent")
+			expect(record.blockedBy).toEqual([])
+			expect(groupingMembers(id, { at }).length).toBeGreaterThan(0)
+		}
+
+		const europe = groupingMembers("europe", { at })
+		const byCode = new Map(europe.map((member) => [member.code, member]))
+
+		expect(byCode.get("GB")?.transcontinental).toBe(false)
+		expect(byCode.get("GB")?.continents).toEqual(["europe"])
+		expect(byCode.get("GB")?.evidence.length).toBeGreaterThan(0)
+
+		for (const code of ["AZ", "CY", "GE", "KZ", "RU", "TR"]) {
+			const member = byCode.get(code)
+
+			expect(member, `${code} in europe`).toBeDefined()
+			expect(member?.transcontinental, `${code} transcontinental`).toBe(true)
+			expect(member?.continents, `${code} continents`).toContain("europe")
+			expect(member?.continents, `${code} continents`).toContain("asia")
+
+			expect(
+				member?.evidence.every((item) => item.startsWith("wikidata:")),
+				`${code} provenance`
+			).toBe(true)
+		}
+
+		// Date scoping excludes ended historical continent claims (US ended Asian territory claim in 1946).
+		const asiaNow = groupingMembers("asia", { at }).map((member) => member.code)
+		const asia1930 = groupingMembers("asia", { at: "1930-01-01" }).map((member) => member.code)
+
+		expect(asiaNow).not.toContain("US")
+		expect(asia1930).toContain("US")
+	})
 })
