@@ -19,7 +19,7 @@ export interface PlaceAutocompleteProps {
 	 * The index highlighted by the keyboard, or `-1` for none.
 	 */
 	activeIndex: number
-	onPick: (value: string) => void
+	onPick: (suggestion: Suggestion) => void
 	onHover?: (index: number) => void
 	/**
 	 * The listbox element id, passed from the hook so it matches the input's `aria-controls`.
@@ -38,7 +38,7 @@ export interface PlaceAutocompleteProps {
 }
 
 /**
- * Renders the suggestion listbox when suggestions exist.
+ * Renders the structured suggestion listbox when suggestions exist.
  * It renders no listbox otherwise.
  */
 export function PlaceAutocomplete({
@@ -57,17 +57,20 @@ export function PlaceAutocomplete({
 			<span className="mw-demo-suggest__label">{caption}</span>
 			{suggestions.map((s, i) => (
 				<button
-					key={`${s.value}-${i}`}
+					key={`${s.id ?? s.value}-${i}`}
 					id={optionID(i)}
 					type="button"
 					role="option"
 					aria-selected={i === activeIndex}
 					className={cx("mw-chip", { "mw-chip--active": i === activeIndex })}
 					onMouseEnter={() => onHover?.(i)}
-					onClick={() => onPick(s.value)}
-					title={s.placetype}
+					onClick={() => onPick(s)}
+					title={s.subtitle ?? s.placetype ?? s.kind}
 				>
-					{s.label ?? s.value}
+					<span className="mw-demo-suggest__primary">{s.label ?? s.value}</span>
+					{s.subtitle && !(s.label ?? s.value).includes(s.subtitle) ? (
+						<span className="mw-demo-suggest__secondary"> · {s.subtitle}</span>
+					) : null}
 				</button>
 			))}
 		</div>

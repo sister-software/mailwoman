@@ -30,7 +30,7 @@ import {
 	del1Keys,
 	firstCodePoint,
 	isWithinOneEdit,
-} from "#candidate/del1"
+} from "#candidate/del1/keys"
 import { CANDIDATE_FTS_TABLE } from "#candidate/fts"
 import { candidateQueryKeyFold } from "#candidate/key-fold"
 import {

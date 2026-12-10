@@ -29,6 +29,7 @@ import { refuseNicknamesOfNamesakes } from "#candidate/nickname-namesakes"
 import { type CandidateOutcomeInputs, type CandidateOutcomeResult, stageCandidateOutcomes } from "#candidate/outcomes"
 import { stageOvertureTwins } from "#candidate/overture-twins"
 import type { PlaceAttrs, StageRowNameMeta } from "#candidate/place-attrs"
+import { createCandidatePrefix } from "#candidate/prefix"
 import {
 	CANDIDATE_COLUMNS,
 	CANDIDATE_CONCORDANCES_TABLE,
@@ -845,6 +846,10 @@ async function buildCandidateIndexes(
 	progress("del1", "building prominent-place SymSpell 1-delete fuzzy index")
 	const del1 = await createCandidateDel1(kdb)
 	progress("del1", `${del1.keys.toLocaleString()} keys, ${del1.rows.toLocaleString()} rows`)
+
+	progress("prefix", "building ranked 2–4 char autocomplete prefix index")
+	const prefix = await createCandidatePrefix(kdb)
+	progress("prefix", `${prefix.prefixes.toLocaleString()} prefixes, ${prefix.rows.toLocaleString()} rows`)
 
 	const postcodePlacetypeID = ptcodes.get(POSTCODE_PLACETYPE)
 

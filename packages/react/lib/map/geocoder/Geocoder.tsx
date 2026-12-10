@@ -10,7 +10,7 @@ import { useCompareState } from "#map/geocoder/useCompareState"
 import { useGeocode } from "#map/geocoder/useGeocode"
 import { usePlaceAutocomplete } from "#map/geocoder/usePlaceAutocomplete"
 import { useMapPlaceRender } from "#map/overlays/useMapPlaceRender"
-import type { GeocoderPanels, GeocoderRuntime, MapBias, PlaceTarget } from "#map/types"
+import type { GeocoderPanels, GeocoderRuntime, MapBias, PlaceTarget, Suggestion } from "#map/types"
 
 import { ClientOnly } from "../../common/ClientOnly.tsx"
 import type { Preset } from "../../common/PresetChips.tsx"
@@ -187,10 +187,33 @@ function GeocoderInner({
 		reportResult(geocode.result)
 	}, [geocode.result])
 
+	const onSelectSuggestion = useCallback(
+		(suggestion: Suggestion) => {
+			if (suggestion.action === "refine") return
+
+			const queryText = suggestion.label ?? suggestion.value
+
+			if (typeof suggestion.lat === "number" && typeof suggestion.lon === "number") {
+				const placeTarget: PlaceTarget = {
+					name: suggestion.value,
+					placetype: suggestion.placetype ?? suggestion.kind ?? null,
+					lngLat: [suggestion.lon, suggestion.lat],
+					wofID: typeof suggestion.id === "number" && suggestion.id > 0 ? suggestion.id : null,
+				}
+
+				onSubmitQuery?.(queryText, placeTarget)
+				void geocode.submit(queryText, placeTarget)
+			}
+		},
+		[geocode, onSubmitQuery]
+	)
+
 	const autocomplete = usePlaceAutocomplete({
 		text: geocode.text,
 		setText: geocode.setText,
 		autocomplete: runtime.autocomplete,
+		getBias,
+		onSelectSuggestion,
 	})
 
 	const spec = useMapPlaceRender(geocode.mapPlace)

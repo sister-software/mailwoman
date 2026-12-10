@@ -9,6 +9,7 @@ import {
 	type RungReading,
 	summarizeArm,
 	type LadderRow,
+	WORLDWIDE_AUTOCOMPLETE_CASES,
 } from "#tools/eval-harness/evaluation/autocomplete-ladder"
 
 const rung = (prefix: string, hit: boolean, answers = hit ? 1 : 0, latencyMs = 10): RungReading => ({
@@ -105,6 +106,7 @@ describe("summarizeArm", () => {
 			fstLocale: "en-us",
 			arms: {
 				parse_resolve: readRow(rungs, 8),
+				unified: readRow(rungs, 8),
 				fst: readRow(
 					rungs.map((r) => ({ ...r, hit: false })),
 					8
@@ -133,6 +135,21 @@ describe("summarizeArm", () => {
 		expect(summary.rows).toBe(1)
 		expect(summary.rowsWithoutArtifact).toBe(1)
 		expect(summarizeArm("parse_resolve", [noArtifact]).rows).toBe(1)
+		expect(summarizeArm("unified", [noArtifact]).rows).toBe(1)
+		expect(summarizeArm("unified", [noArtifact]).rowsWithoutArtifact).toBe(0)
+	})
+
+	it("WORLDWIDE_AUTOCOMPLETE_CASES spans places, streets, intersections, addresses, postcodes, landmarks, and non-Latin scripts", () => {
+		const categories = new Set(WORLDWIDE_AUTOCOMPLETE_CASES.map((entry) => entry.category))
+
+		expect(categories).toEqual(
+			new Set(["place", "street", "intersection", "address", "postcode", "landmark", "non-latin"])
+		)
+
+		expect(WORLDWIDE_AUTOCOMPLETE_CASES.some((entry) => entry.input === "東京")).toBe(true)
+		expect(WORLDWIDE_AUTOCOMPLETE_CASES.some((entry) => entry.input === "القاهرة")).toBe(true)
+		expect(WORLDWIDE_AUTOCOMPLETE_CASES.some((entry) => entry.input === "Москва")).toBe(true)
+		expect(WORLDWIDE_AUTOCOMPLETE_CASES.some((entry) => entry.input === "Hà Nội")).toBe(true)
 	})
 
 	it("reports null medians and zero hits when nothing hit, never a zero fraction", () => {

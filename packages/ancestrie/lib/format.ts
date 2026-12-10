@@ -21,8 +21,10 @@
  *   string table offsets [u32. stringCount + 1] byte offset into data (last = sentinel) data [u8.
  *   stringBytes] concatenated UTF-8, zero-padded to a 4-byte boundary
  *
- *   state table [stateCount × 16 bytes] edgeStart u32 index into edge table edgeCount
- *   u32 entryRefStart u32 index into entry-ref table entryRefCount u32
+ *   state table [stateCount × 20 bytes in version 3, or 16 bytes in versions 1–2].
+ *   Fields are edgeStart u32, edgeCount u32, entryRefStart u32, entryRefCount u32.
+ *
+ *   Version 3 appends maxSubtreeRank f32 holding the maximum entry rank in the subtree.
  *
  *   edge table [edgeCount × 8 bytes] tokenIdx u32 index into string table targetState u32.
  *   Edges within a state are sorted by token (UTF-16 code-unit order), so a walk step
@@ -93,7 +95,7 @@ export const ANCESTRIE_MAGIC: readonly number[] = [0x41, 0x4e, 0x43, 0x54]
  *
  * Published so a freshness guard can call an older artifact format-stale without re-typing the number.
  */
-export const ANCESTRIE_FORMAT_VERSION = 2
+export const ANCESTRIE_FORMAT_VERSION = 3
 
 /**
  * The format version that widened every entry id and parent id from u32 to f64.
@@ -105,13 +107,24 @@ export const ANCESTRIE_FORMAT_VERSION = 2
 export const VERSION_WIDE_IDS = 2
 
 /**
- * Where each field of an entry record sits, and how wide ids are, for one format version.
+ * The format version that stores each trie state's `maxSubtreeRank` (f32) in the state table
+ * so prefix autocomplete expands the highest-ranked subtrees first instead of alphabetical FIFO order.
+ */
+export const VERSION_SUBTREE_RANK = 3
+
+/**
+ * Where each field of an entry record sits and how wide ids and state records are for a version.
  */
 export interface AncestrieLayout {
 	/**
 	 * 8 for f64 ids, 4 for u32 ids, in the entry, parent and id-index tables alike.
 	 */
 	idBytes: 4 | 8
+	/**
+	 * 20 bytes for version 3 (including `maxSubtreeRank` f32 at offset 16), 16 bytes for versions 1–2.
+	 */
+	stateEntrySize: 16 | 20
+	hasSubtreeRank: boolean
 	recordSize: number
 	pre: number
 	post: number
@@ -132,9 +145,14 @@ export interface AncestrieLayout {
  * The record layout of format `version`.
  */
 export function ancestrieLayout(version: number): AncestrieLayout {
+	const hasSubtreeRank = version >= VERSION_SUBTREE_RANK
+	const stateEntrySize = hasSubtreeRank ? 20 : 16
+
 	if (version >= VERSION_WIDE_IDS) {
 		return {
 			idBytes: 8,
+			stateEntrySize,
+			hasSubtreeRank,
 			// 36 bytes of fields, padded to 40 so each record's f64 id starts on an 8-byte boundary.
 			recordSize: 40,
 			pre: 8,
@@ -152,6 +170,8 @@ export function ancestrieLayout(version: number): AncestrieLayout {
 
 	return {
 		idBytes: 4,
+		stateEntrySize,
+		hasSubtreeRank,
 		recordSize: 32,
 		pre: 4,
 		post: 8,
@@ -208,9 +228,16 @@ export function writeID(view: DataView, offset: number, id: number, layout: Ance
 const HEADER_SIZE = 48
 
 /**
- * State-table entry: edge offset/count and entry-ref offset/count, all 32-bit.
+ * State-table entry size in bytes for versions 1–2.
+ *
+ * Version 3 appends a 4-byte `f32` `maxSubtreeRank` at offset 16 (20 bytes total).
  */
 export const STATE_ENTRY_SIZE = 16
+
+/**
+ * Byte offset of `maxSubtreeRank` (f32) within a version 3 state-table entry.
+ */
+export const STATE_MAX_SUBTREE_RANK_OFFSET = 16
 
 /**
  * Edge-table entry: the transition token's string index and the target state index.
@@ -294,7 +321,7 @@ export function computeSections(counts: AncestrieCounts, layout: AncestrieLayout
 	const stringOffsets = HEADER_SIZE
 	const stringData = stringOffsets + (counts.stringCount + 1) * 4
 	const stateTable = stringData + align4(counts.stringBytes)
-	const edgeTable = stateTable + counts.stateCount * STATE_ENTRY_SIZE
+	const edgeTable = stateTable + counts.stateCount * layout.stateEntrySize
 	const entryRefTable = edgeTable + counts.edgeCount * EDGE_ENTRY_SIZE
 	const entryTable = entryRefTable + counts.entryRefCount * ENTRY_REF_SIZE
 	const parentTable = entryTable + counts.entryCount * layout.recordSize

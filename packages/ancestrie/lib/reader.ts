@@ -30,7 +30,7 @@ import {
 	ENTRY_REF_SIZE,
 	readHeader,
 	readID,
-	STATE_ENTRY_SIZE,
+	STATE_MAX_SUBTREE_RANK_OFFSET,
 } from "#format"
 import type { AncestrieContinuation, AncestrieMatch, AncestrieReaderLike, AncestrieRecord, JSONValue } from "#types"
 
@@ -58,6 +58,13 @@ export class Ancestrie implements AncestrieReaderLike {
 		this.sections = sections
 		this.layout = layout
 		this.strings = strings
+	}
+
+	/**
+	 * The byte offset of the state record for `stateID`.
+	 */
+	private stateOffset(stateID: number): number {
+		return this.sections.stateTable + stateID * this.layout.stateEntrySize
 	}
 
 	/**
@@ -153,7 +160,7 @@ export class Ancestrie implements AncestrieReaderLike {
 	 */
 	entriesAt(stateID: number, limit?: number): AncestrieRecord[] {
 		if (stateID < 0 || stateID >= this.header.stateCount) return []
-		const statePos = this.sections.stateTable + stateID * STATE_ENTRY_SIZE
+		const statePos = this.stateOffset(stateID)
 		const refStart = this.view.getUint32(statePos + 8, true)
 		const refCount = this.view.getUint32(statePos + 12, true)
 		const count = typeof limit !== "number" ? refCount : Math.min(limit, refCount)
@@ -168,11 +175,22 @@ export class Ancestrie implements AncestrieReaderLike {
 	}
 
 	/**
+	 * Returns the maximum entry rank in `stateID`'s subtree.
+	 *
+	 * Returns `undefined` on version 1–2 artifacts or out-of-range states.
+	 */
+	maxSubtreeRank(stateID: number): number | undefined {
+		if (!this.layout.hasSubtreeRank || stateID < 0 || stateID >= this.header.stateCount) return undefined
+
+		return this.view.getFloat32(this.stateOffset(stateID) + STATE_MAX_SUBTREE_RANK_OFFSET, true)
+	}
+
+	/**
 	 * The outgoing edges of a state, in token-sorted order.
 	 */
 	continuations(stateID: number): AncestrieContinuation[] {
 		if (stateID < 0 || stateID >= this.header.stateCount) return []
-		const statePos = this.sections.stateTable + stateID * STATE_ENTRY_SIZE
+		const statePos = this.stateOffset(stateID)
 		const edgeStart = this.view.getUint32(statePos, true)
 		const edgeCount = this.view.getUint32(statePos + 4, true)
 		const result: AncestrieContinuation[] = new Array(edgeCount)
@@ -180,11 +198,13 @@ export class Ancestrie implements AncestrieReaderLike {
 		for (let i = 0; i < edgeCount; i++) {
 			const edgePos = this.sections.edgeTable + (edgeStart + i) * EDGE_ENTRY_SIZE
 			const targetState = this.view.getUint32(edgePos + 4, true)
+			const maxSubtreeRank = this.maxSubtreeRank(targetState)
 
 			result[i] = {
 				token: this.strings[this.view.getUint32(edgePos, true)]!,
 				targetState,
 				entryCount: this.entryRefCountOf(targetState),
+				...(typeof maxSubtreeRank === "number" ? { maxSubtreeRank } : {}),
 			}
 		}
 
@@ -300,7 +320,7 @@ export class Ancestrie implements AncestrieReaderLike {
 	 */
 	private findEdge(stateID: number, token: string): number {
 		if (stateID < 0 || stateID >= this.header.stateCount) return -1
-		const statePos = this.sections.stateTable + stateID * STATE_ENTRY_SIZE
+		const statePos = this.stateOffset(stateID)
 		const edgeStart = this.view.getUint32(statePos, true)
 		const edgeCount = this.view.getUint32(statePos + 4, true)
 		let lo = 0
@@ -350,7 +370,7 @@ export class Ancestrie implements AncestrieReaderLike {
 	}
 
 	private entryRefCountOf(stateID: number): number {
-		return this.view.getUint32(this.sections.stateTable + stateID * STATE_ENTRY_SIZE + 12, true)
+		return this.view.getUint32(this.stateOffset(stateID) + 12, true)
 	}
 
 	private recordAt(ordinal: number): AncestrieRecord {

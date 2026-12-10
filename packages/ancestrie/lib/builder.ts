@@ -23,7 +23,7 @@ import {
 	ENTRY_FLAG_HAS_PAYLOAD,
 	ENTRY_FLAG_PAYLOAD_JSON,
 	ENTRY_REF_SIZE,
-	STATE_ENTRY_SIZE,
+	STATE_MAX_SUBTREE_RANK_OFFSET,
 	writeHeader,
 	writeID,
 } from "#format"
@@ -53,12 +53,14 @@ interface EntryMeta {
 }
 
 /**
- * A trie state after canonical renumbering: edges as (token, canonical target index)
- * pairs in sorted-token order, entry ids sorted ascending.
+ * A trie state after canonical renumbering.
+ *
+ * It stores token-sorted edges, ascending entry ids, and the subtree maximum f32 rank.
  */
 interface CanonicalState {
 	edges: Array<[token: string, target: number]>
 	entryIDs: number[]
+	maxSubtreeRank: number
 }
 
 /**
@@ -112,7 +114,7 @@ function encodePayload(payload: Uint8Array | JSONValue | undefined): EntryMeta["
  * Renumber the trie canonically: a pre-order DFS that visits edges in sorted-token
  * order assigns every state its index (root = 0), independent of add order.
  */
-function canonicalizeTrie(root: TrieNode): CanonicalState[] {
+function canonicalizeTrie(root: TrieNode, entriesByID: ReadonlyMap<number, EntryMeta>): CanonicalState[] {
 	const indexOfNode = new Map<TrieNode, number>()
 	const order: TrieNode[] = []
 	const stack: TrieNode[] = [root]
@@ -129,14 +131,44 @@ function canonicalizeTrie(root: TrieNode): CanonicalState[] {
 		}
 	}
 
-	return order.map((node) => {
+	const states: CanonicalState[] = order.map((node) => {
+		let maxRank = Number.NEGATIVE_INFINITY
+
+		for (const id of node.entryIDs) {
+			const rank = Math.fround(entriesByID.get(id)!.rank)
+
+			if (rank > maxRank) {
+				maxRank = rank
+			}
+		}
+
 		return {
 			edges: [...node.edges.keys()].toSorted().map((token): [string, number] => {
 				return [token, indexOfNode.get(node.edges.get(token)!)!]
 			}),
 			entryIDs: node.entryIDs.toSorted((a, b) => a - b),
+			maxSubtreeRank: maxRank,
 		}
 	})
+
+	// Pre-order DFS numbering places every child at a higher index than its parent,
+	// so a single reverse pass propagates `maxSubtreeRank` bottom-up in O(states + edges).
+	for (let si = states.length - 1; si >= 0; si--) {
+		const state = states[si]!
+		let best = state.maxSubtreeRank
+
+		for (const [, target] of state.edges) {
+			const childRank = states[target]!.maxSubtreeRank
+
+			if (childRank > best) {
+				best = childRank
+			}
+		}
+
+		state.maxSubtreeRank = best
+	}
+
+	return states
 }
 
 /**
@@ -301,7 +333,7 @@ export class AncestrieBuilder {
 	 * Doesn't consume the builder — sealing twice yields identical bytes.
 	 */
 	seal(options: SealOptions = {}): Uint8Array {
-		const states = canonicalizeTrie(this.root)
+		const states = canonicalizeTrie(this.root, this.entriesByID)
 		const forest = labelForest(this.entriesByID)
 
 		// Intern the sorted unique edge tokens before writing the string table.
@@ -386,12 +418,16 @@ export class AncestrieBuilder {
 
 		for (let si = 0; si < states.length; si++) {
 			const state = states[si]!
-			const statePos = sections.stateTable + si * STATE_ENTRY_SIZE
+			const statePos = sections.stateTable + si * LAYOUT.stateEntrySize
 
 			view.setUint32(statePos, edgeIdx, true)
 			view.setUint32(statePos + 4, state.edges.length, true)
 			view.setUint32(statePos + 8, entryRefIdx, true)
 			view.setUint32(statePos + 12, state.entryIDs.length, true)
+
+			if (LAYOUT.hasSubtreeRank) {
+				view.setFloat32(statePos + STATE_MAX_SUBTREE_RANK_OFFSET, state.maxSubtreeRank, true)
+			}
 
 			for (const [token, target] of state.edges) {
 				const edgePos = sections.edgeTable + edgeIdx * EDGE_ENTRY_SIZE

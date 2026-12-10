@@ -63,6 +63,7 @@ export type { MapSearchBarProps } from "./map/chrome/MapSearchBar.tsx"
 
 export type {
 	AmbientContext,
+	AutocompleteRequestOptions,
 	CompareContext,
 	GeocoderPanels,
 	GeocoderRuntime,

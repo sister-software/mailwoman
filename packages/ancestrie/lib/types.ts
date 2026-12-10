@@ -91,6 +91,11 @@ export interface AncestrieContinuation {
 	token: string
 	targetState: number
 	entryCount: number
+	/**
+	 * Maximum rank of any entry accepting at `targetState` or in its descendants,
+	 * present on format v3 artifacts so autocomplete expands high-rank branches first.
+	 */
+	maxSubtreeRank?: number
 }
 
 /**

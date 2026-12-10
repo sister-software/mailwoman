@@ -51,7 +51,15 @@ const PLACES: AutocompletePlace[] = [
 		negRank: -6.4,
 		parents: ["Nordrhein-Westfalen", "Deutschland"],
 	}),
-	place({ sprID: 1, name: "Tokyo", nameKey: "東京", country: "JP", negRank: -7, parents: ["Japan"] }),
+	place({
+		sprID: 1,
+		name: "Tokyo",
+		nameKey: "tokyo",
+		country: "JP",
+		negRank: -7,
+		parents: ["Japan"],
+		aliases: [{ nameKey: "東京", display: "東京" }],
+	}),
 ]
 
 describe("autocomplete index build", () => {
@@ -99,19 +107,22 @@ describe("autocomplete index build", () => {
 		expect(autocompleteEntry(place({ sprID: 2, name: "", nameKey: "" }), 0)).toBeNull()
 	})
 
-	it("groupPlacesByPartition groups by the first token's partition in partition order", () => {
+	it("groupPlacesByPartition groups by primary and alias partitions in partition order", () => {
 		const groups = groupPlacesByPartition(PLACES)
+		const tokyoHan = `han-${"東".codePointAt(0)! % 8}`
 
-		expect([...groups.keys()]).toEqual(["k", "l", "u", "u67"])
+		expect([...groups.keys()]).toEqual([tokyoHan, "k", "l", "t", "u"])
 		expect(groups.get("u")!.map((entry) => entry.name)).toEqual(["United Kingdom"])
+		expect(groups.get(tokyoHan)!.map((entry) => entry.name)).toEqual(["Tokyo"])
 	})
 
 	it("writeAutocompleteIndex writes one trie per partition and a manifest the client reads back", async () => {
-		const manifest = await writeAutocompleteIndex(PLACES, { outDir: root.path, version: "test-gen", floor: 20_000 })
+		const manifest = await writeAutocompleteIndex(PLACES, { outDir: root.path, version: "test-gen", floor: 5000 })
+		const tokyoHan = `han-${"東".codePointAt(0)! % 8}`
 
 		expect(manifest.version).toBe("test-gen")
-		expect(manifest.entries).toBe(4)
-		expect(Object.keys(manifest.files)).toEqual(["k", "l", "u", "u67"])
+		expect(manifest.entries).toBe(5)
+		expect(Object.keys(manifest.files)).toEqual([tokyoHan, "k", "l", "t", "u"])
 		expect(manifest.files["l"]!.entries).toBe(1)
 		expect(manifest.files["l"]!.bytes).toBeGreaterThan(0)
 
@@ -135,7 +146,8 @@ describe("autocomplete index build", () => {
 			parents: "Nordrhein-Westfalen, Deutschland",
 		})
 
-		expect((await index.query("東"))[0]).toMatchObject({ name: "Tokyo", country: "JP" })
+		expect((await index.query("東"))[0]).toMatchObject({ name: "Tokyo", country: "JP", matchedAlias: "東京" })
+		expect((await index.query("Tok"))[0]).toMatchObject({ name: "Tokyo", country: "JP" })
 		await expect(index.query("Paris")).resolves.toEqual([])
 	})
 })

@@ -4,37 +4,49 @@
 import { type KeyboardEvent, useCallback, useEffect, useState } from "react"
 
 import { useDebouncedValue } from "#common/useDebouncedValue"
-import type { Suggestion } from "#map/types"
+import type { AutocompleteRequestOptions, MapBias, Suggestion } from "#map/types"
 
 /**
  * Options for {@linkcode usePlaceAutocomplete}.
  */
 export interface UsePlaceAutocompleteOptions {
 	/**
-	 * The controlled input text.
-	 * The segment after the last comma is the query.
+	 * The controlled input text, dispatched in full to `autocomplete`.
 	 */
 	text: string
 
 	/**
-	 * Sets the input text.
-	 * A pick calls it with the last segment replaced.
+	 * Sets the input text when a suggestion is picked.
 	 */
 	setText: (text: string) => void
 
 	/**
-	 * Fetches suggestions for a query.
+	 * Fetches suggestions for a query, receiving viewport bias and an `AbortSignal`.
 	 * Without it the hook never suggests anything.
 	 */
-	autocomplete?: (query: string) => Promise<Suggestion[]>
+	autocomplete?: (query: string, options?: AutocompleteRequestOptions) => Promise<Suggestion[]>
 
 	/**
-	 * @defaultValue `2`
+	 * Optional callback reading the current map viewport center and zoom for proximity biasing.
+	 */
+	getBias?: () => MapBias | null
+
+	/**
+	 * Optional callback fired with the full structured {@link Suggestion} when the user picks an option.
+	 */
+	onSelectSuggestion?: (suggestion: Suggestion) => void
+
+	/**
+	 * Minimum trimmed character length before requesting suggestions.
+	 *
+	 * @defaultValue `1`
 	 */
 	minChars?: number
 
 	/**
-	 * @defaultValue `150`
+	 * Debounce window in milliseconds before dispatching a request.
+	 *
+	 * @defaultValue `80`
 	 */
 	debounceMs?: number
 }
@@ -76,9 +88,9 @@ export interface UsePlaceAutocomplete {
 	onInputKeyDown: (event: KeyboardEvent<HTMLInputElement>) => void
 
 	/**
-	 * Replaces the text after the last comma with the suggestion and closes the list.
+	 * Applies the picked suggestion, closes the list, and notifies `onSelectSuggestion`.
 	 */
-	pick: (value: string) => void
+	pick: (suggestion: Suggestion) => void
 
 	/**
 	 * Closes the list without picking until the query changes.
@@ -104,77 +116,75 @@ const LISTBOX_ID = "mw-demo-suggest-list"
 const NO_SUGGESTIONS: Suggestion[] = []
 const optionID = (index: number) => `mw-demo-suggest-${index}`
 
-function localitySegment(text: string): string {
-	return (text.includes(",") ? text.slice(text.lastIndexOf(",") + 1) : text).trim()
-}
-
-function replaceSegment(current: string, name: string): string {
-	return current.includes(",") ? `${current.slice(0, current.lastIndexOf(",") + 1)} ${name}` : name
-}
-
 /**
- * Fetches debounced place suggestions for the text after the input's last comma.
- *
- * A pick replaces only that segment.
- * A digit-leading segment never reaches `autocomplete`.
+ * Fetches debounced, abort-cancelled suggestions for the full input string as the user types,
+ * including digit-leading addresses and postcodes, forwarding viewport `near` and `zoom`.
  */
 export function usePlaceAutocomplete({
 	text,
 	setText,
 	autocomplete,
-	minChars = 2,
-	debounceMs = 150,
+	getBias,
+	onSelectSuggestion,
+	minChars = 1,
+	debounceMs = 80,
 }: UsePlaceAutocompleteOptions): UsePlaceAutocomplete {
 	const [fetched, setFetched] = useState<{ query: string; suggestions: Suggestion[] } | null>(null)
 
 	const [dismissed, setDismissed] = useState<string | null>(null)
 	const [activeIndex, setActiveIndex] = useState(-1)
 
-	const query = localitySegment(text)
+	const query = text.trim()
 	const debouncedQuery = useDebouncedValue(query, debounceMs)
 
-	const eligible = Boolean(autocomplete) && debouncedQuery.length >= minChars && !/^\d/.test(debouncedQuery)
+	const eligible = Boolean(autocomplete) && debouncedQuery.length >= minChars
 
 	const suggestions =
 		eligible && fetched?.query === debouncedQuery && dismissed !== debouncedQuery ? fetched.suggestions : NO_SUGGESTIONS
 
 	useEffect(() => {
-		if (!autocomplete || debouncedQuery.length < minChars || /^\d/.test(debouncedQuery)) return
+		if (!autocomplete || debouncedQuery.length < minChars) return
 
 		if (dismissed === debouncedQuery) return
 
-		let cancelled = false
+		const controller = new AbortController()
+		const bias = getBias?.() ?? null
+
+		const requestOptions: AutocompleteRequestOptions = {
+			signal: controller.signal,
+			...(bias ? { near: { lat: bias.center[1], lon: bias.center[0] }, zoom: bias.zoom } : {}),
+		}
 
 		void (async () => {
 			try {
-				const next = await autocomplete(debouncedQuery)
+				const next = await autocomplete(debouncedQuery, requestOptions)
 
-				if (cancelled) return
+				if (controller.signal.aborted) return
 				setFetched({ query: debouncedQuery, suggestions: next })
 				setActiveIndex(-1)
 			} catch {
-				if (cancelled) return
+				if (controller.signal.aborted) return
 				setFetched({ query: debouncedQuery, suggestions: [] })
 				setActiveIndex(-1)
 			}
 		})()
 
 		return () => {
-			cancelled = true
+			controller.abort()
 		}
-	}, [debouncedQuery, autocomplete, minChars, dismissed])
+	}, [debouncedQuery, autocomplete, getBias, minChars, dismissed])
 
 	const pick = useCallback(
-		(value: string) => {
-			const next = replaceSegment(text, value)
+		(suggestion: Suggestion) => {
+			const nextText = suggestion.label ?? suggestion.value
 
-			setText(next)
-
-			setDismissed(localitySegment(next))
+			setText(nextText)
+			setDismissed(nextText.trim())
 			setFetched(null)
 			setActiveIndex(-1)
+			onSelectSuggestion?.(suggestion)
 		},
-		[text, setText]
+		[setText, onSelectSuggestion]
 	)
 
 	const dismiss = useCallback(() => {
@@ -198,7 +208,7 @@ export function usePlaceAutocomplete({
 				case "Enter":
 					if (activeIndex >= 0 && activeIndex < suggestions.length) {
 						event.preventDefault()
-						pick(suggestions[activeIndex]!.value)
+						pick(suggestions[activeIndex]!)
 					}
 
 					break

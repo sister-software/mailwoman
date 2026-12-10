@@ -10,8 +10,14 @@ import { readLocalBuffer } from "@mailwoman/core/fs/readers"
 import { pathExists } from "@mailwoman/core/fs/readers/stat"
 import { CommandError } from "@mailwoman/core/scripting/command"
 import { wofDatabaseRoot } from "@mailwoman/resolver-wof-sqlite/paths"
+import type {
+	AutocompleteRouterOptions,
+	AutocompleteRouterResult,
+	UnifiedAutocompleteSuggestion,
+} from "@mailwoman/resolver/autocomplete"
 import type { PathBuilderLike } from "path-ts"
 
+import { NodeAutocompleteEngine, type NodeAutocompleteEngineOptions } from "#autocomplete/engine"
 import { $public } from "#env"
 import { selectedGazetteerFSTPath } from "#geocode/layers/fst"
 
@@ -101,6 +107,37 @@ export async function runAutocomplete(
 		...(suggestion.encyclopedic === null ? {} : { encyclopedic: suggestion.encyclopedic }),
 		completionTokens: suggestion.completionTokens,
 	}))
+}
+
+/**
+ * Runs worldwide multi-layer autocomplete over local SQLite layers.
+ *
+ * It replaces the US-only `fst-en-us.bin` default with global multi-script completion.
+ */
+export async function runUnifiedAutocomplete(
+	query: string,
+	opts: NodeAutocompleteEngineOptions & AutocompleteRouterOptions = {}
+): Promise<AutocompleteRouterResult> {
+	using engine = await NodeAutocompleteEngine.open(opts)
+
+	return await engine.suggest(query, opts)
+}
+
+/**
+ * Render unified worldwide completions for a terminal.
+ */
+export function formatUnifiedAutocomplete(suggestions: readonly UnifiedAutocompleteSuggestion[]): string {
+	if (!suggestions.length) return "(no completions)"
+
+	return suggestions
+		.map((entry, index) => {
+			const detail = entry.subtitle ? `  (${entry.subtitle})` : entry.placetype ? `  (${entry.placetype})` : ""
+			const coords = ` [${entry.lat.toFixed(4)}, ${entry.lon.toFixed(4)}]`
+			const source = entry.source ? ` · ${entry.source}` : ""
+
+			return `${String(index + 1).padStart(2)}. ${entry.label}${detail}${coords}${source}`
+		})
+		.join("\n")
 }
 
 /**

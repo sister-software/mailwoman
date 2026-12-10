@@ -35,12 +35,8 @@ export type {
 	IntervalLabel,
 } from "#candidate/ancestors/schema"
 
-export {
-	CANDIDATE_DEL1_TABLE,
-	createCandidateDel1,
-	type CandidateDel1Result,
-	type CandidateDel1Table,
-} from "#candidate/del1"
+export { createCandidateDel1, type CandidateDel1Result, type CandidateDel1Table } from "#candidate/del1"
+export { CANDIDATE_DEL1_TABLE } from "#candidate/del1/keys"
 
 export { CANDIDATE_FTS_TABLE, createCandidateFTS } from "#candidate/fts"
 

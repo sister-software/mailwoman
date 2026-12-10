@@ -25,7 +25,14 @@ import type {
 } from "@mailwoman/core/pipeline/client-result"
 import type { ReleaseManifest } from "@mailwoman/react"
 import { useReleaseRuntime } from "@mailwoman/react"
-import type { GeocoderRuntime, MapBias, PlaceTarget, ResolvedMapPlace, Suggestion } from "@mailwoman/react/map"
+import type {
+	AutocompleteRequestOptions,
+	GeocoderRuntime,
+	MapBias,
+	PlaceTarget,
+	ResolvedMapPlace,
+	Suggestion,
+} from "@mailwoman/react/map"
 import type { PlaceGeometry } from "@mailwoman/react/map/overlays/geometry"
 import type { PlaceHierarchyStep } from "@mailwoman/react/pipeline/ResolvedPlace"
 import {
@@ -36,6 +43,7 @@ import {
 import type { ResolveBias } from "@mailwoman/resolver-wof-wasm/browser-cascade"
 import { resolvedSpanResults, runCascade, statedStreetScope } from "@mailwoman/resolver-wof-wasm/browser-cascade"
 import { resolveStreet, type StreetResolution } from "@mailwoman/resolver-wof-wasm/httpvfs/street"
+import { RemoteAutocompleteLookup } from "@mailwoman/resolver-wof-wasm/remote/autocomplete"
 import { LandmarkSource } from "@mailwoman/resolver-wof-wasm/remote/landmark"
 import {
 	readStreetFromTable,
@@ -46,6 +54,7 @@ import { postPruneMessage } from "@mailwoman/service-worker-cache/prune"
 import type { Coordinates2D } from "@mailwoman/spatial"
 import { isLatLonBounds, type LatLonBounds } from "@mailwoman/spatial/bbox"
 import type { ServiceRegistry } from "async-init"
+import { openPlaceAutocompleteIndex } from "mailwoman/browser-runtime/autocomplete-index"
 import { parseStageLabelsFor, projectCascadeHits } from "mailwoman/browser-runtime/classify"
 import type { ReleaseInfo, ReleasesManifest } from "mailwoman/browser-runtime/manifest"
 import { fetchReleasesManifest } from "mailwoman/browser-runtime/manifest"
@@ -85,6 +94,11 @@ import {
 	type WorkerReleaseAssets,
 } from "#runtime/use/gazetteer-reload"
 import { useGeoBias, type GeoBiasControl } from "#runtime/use/geo-bias"
+import {
+	AUTOCOMPLETE_LIMIT,
+	mergeUnderseaSuggestions,
+	queryLocalEarthAutocomplete,
+} from "#runtime/use/local-autocomplete"
 import { useEarthMapStyle, useEarthOverlays } from "#runtime/use/map-surface"
 import { readWOFPlace } from "#runtime/wof-place"
 
@@ -244,30 +258,6 @@ export function takeReleasesManifest(): Promise<ReleasesManifest | null> {
 	earlyManifest = null
 
 	return early ?? fetchReleasesManifest()
-}
-
-/**
- * The most suggestions the search field lists.
- */
-export const AUTOCOMPLETE_LIMIT = 6
-
-/**
- * Merges undersea feature suggestions after admin place suggestions without repeating names.
- */
-export async function mergeUnderseaSuggestions(
-	places: readonly Suggestion[],
-	underseaFeaturesURL: URL,
-	query: string,
-	limit = AUTOCOMPLETE_LIMIT
-): Promise<Suggestion[]> {
-	const undersea = await loadUnderseaIndex(underseaFeaturesURL).catch(() => null)
-	const names = new Set(places.map((place) => place.value))
-
-	const features = (undersea?.suggest(query, limit) ?? [])
-		.filter((feature) => !names.has(feature.displayName))
-		.map((feature) => ({ value: feature.displayName, placetype: feature.genericTerm.toLowerCase() }))
-
-	return [...places, ...features].slice(0, limit)
 }
 
 /**
@@ -828,21 +818,26 @@ function useLocalGeocoderCore({
 		[runParseWithBias]
 	)
 
-	const autocomplete = useCallback(
-		async (query: string): Promise<Suggestion[]> => {
-			let places: Suggestion[] = []
+	const localAutocompleteIndex = useMemo(() => openPlaceAutocompleteIndex(), [])
 
-			if (rt.assets?.fstActive) {
-				try {
-					places = await rt.assets.client.autocomplete(query, AUTOCOMPLETE_LIMIT)
-				} catch {
-					places = []
-				}
-			}
+	const remoteAutocompleteLookup = useMemo(
+		() => new RemoteAutocompleteLookup(config.landmarkAPIURL),
+		[config.landmarkAPIURL]
+	)
+
+	const autocomplete = useCallback(
+		async (query: string, options?: AutocompleteRequestOptions): Promise<Suggestion[]> => {
+			const places = await queryLocalEarthAutocomplete({
+				query,
+				limit: AUTOCOMPLETE_LIMIT,
+				...(options ? { requestOptions: options } : {}),
+				localIndex: localAutocompleteIndex,
+				remoteLookup: remoteAutocompleteLookup,
+			})
 
 			return mergeUnderseaSuggestions(places, config.underseaFeaturesURL, query, AUTOCOMPLETE_LIMIT)
 		},
-		[rt.assets, config.underseaFeaturesURL]
+		[localAutocompleteIndex, remoteAutocompleteLookup, config.underseaFeaturesURL]
 	)
 
 	const resolveMapPlace = useCallback(

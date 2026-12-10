@@ -80,21 +80,47 @@ export interface OverlaySpec {
 }
 
 /**
- * One autocomplete suggestion produced by the host's FST prefix-walk.
+ * Options forwarded with an autocomplete request for viewport biasing and cancellation.
+ */
+export interface AutocompleteRequestOptions {
+	near?: { lat: number; lon: number }
+	zoom?: number
+	signal?: AbortSignal
+}
+
+/**
+ * One structured autocomplete suggestion returned by the host's autocomplete engine.
  */
 export interface Suggestion {
 	/**
-	 * The text inserted when the suggestion is picked.
+	 * Stable entity identifier when available (for example a Who's On First id).
+	 */
+	id?: number
+	/**
+	 * The primary name or text inserted when the suggestion is picked.
 	 */
 	value: string
 	/**
-	 * Optional display label if it differs from `value`.
+	 * Optional disambiguated display label if it differs from `value`.
 	 */
 	label?: string
+	/**
+	 * Optional secondary hierarchy / parent context line.
+	 */
+	subtitle?: string
+	/**
+	 * High-level entity kind for badge/icon rendering and selection routing.
+	 */
+	kind?: "place" | "street" | "intersection" | "address" | "postcode" | "landmark" | "poi"
 	/**
 	 * Optional place kind for badge/icon rendering.
 	 */
 	placetype?: string
+	lat?: number
+	lon?: number
+	countryCode?: string
+	source?: string
+	action?: "select" | "refine"
 }
 
 /**
@@ -145,9 +171,9 @@ export interface GeocoderRuntime extends PipelineRuntime {
 		hooks: { onStage: (stage: number) => void; target?: PlaceTarget | null }
 	) => ReturnType<PipelineRuntime["runParse"]>
 	/**
-	 * FST prefix-walk autocomplete, wrapped by the host.
+	 * Worldwide prefix autocomplete, wrapped by the host.
 	 */
-	autocomplete?: (query: string) => Promise<Suggestion[]>
+	autocomplete?: (query: string, options?: AutocompleteRequestOptions) => Promise<Suggestion[]>
 	/**
 	 * Maps a raw model score to a calibrated one; `null` when no calibration table is loaded.
 	 */

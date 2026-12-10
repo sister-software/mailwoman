@@ -20,7 +20,11 @@ import {
 	type SourceCorroboration,
 } from "@mailwoman/core/geocode"
 import type { AddressPointHit, AddressPointLookup } from "@mailwoman/core/resolver"
-import { AddressKeyPointLookup } from "@mailwoman/resolver-wof-sqlite/address/keys/point-lookup"
+import {
+	AddressKeyPointLookup,
+	type AddressPrefixHit,
+	type AddressPrefixQuery,
+} from "@mailwoman/resolver-wof-sqlite/address/keys/point-lookup"
 import {
 	type AddressLayerManifestLike,
 	type AddressLayerRegionEntry,
@@ -359,5 +363,48 @@ export class R2AddressPointReader {
 		const chosen = registerHit && osmHit ? (registerWins ? registerHit : osmHit) : (registerHit ?? osmHit)!
 
 		return corroboration ? { ...chosen, corroboration } : chosen
+	}
+
+	/**
+	 * Queries scoped address-layer prefix completions (`"1600 Penn..."`) across permissive
+	 * and OpenStreetMap layers honoring `sourceOrder`.
+	 */
+	async findAddressPrefixes(
+		query: AddressPrefixQuery & { country: string; subdivision?: string | null; sourceOrder?: SourceOrder }
+	): Promise<{ hits: AddressPrefixHit[]; usesOSM: boolean }> {
+		const sourceOrder = query.sourceOrder ?? this.#defaultSourceOrder
+
+		const runSource = async (source: "public" | "osm"): Promise<AddressPrefixHit[]> => {
+			const manifest = await this.#readManifest(source, query.country)
+
+			if (!manifest) return []
+
+			const region = selectAddressLayerRegion(manifest, {
+				subdivision: query.subdivision,
+				point: query.near ?? null,
+			})
+
+			if (!region) return []
+
+			const lookup = await this.#openRegion(source, manifest.country, region)
+
+			return lookup ? lookup.findAddressPrefixes(query) : []
+		}
+
+		if (isOSMFirstOrder(sourceOrder)) {
+			const osmHits = await runSource("osm")
+
+			if (osmHits.length) return { hits: osmHits, usesOSM: true }
+
+			return { hits: await runSource("public"), usesOSM: false }
+		}
+
+		const registerHits = await runSource("public")
+
+		if (registerHits.length) return { hits: registerHits, usesOSM: false }
+
+		const osmHits = await runSource("osm")
+
+		return { hits: osmHits, usesOSM: osmHits.length > 0 }
 	}
 }

@@ -11,7 +11,7 @@ import { userEvent } from "vitest/browser"
 
 import { FAKE_SUGGESTIONS, makeFakeParseResult } from "#map/geocoder/fake-runtime"
 import { usePlaceAutocomplete } from "#map/geocoder/usePlaceAutocomplete"
-import type { VersionOption, Suggestion } from "#map/types"
+import type { AutocompleteRequestOptions, Suggestion, VersionOption } from "#map/types"
 import { actDelay } from "#test/act"
 import { renderComponent } from "#test/render"
 
@@ -116,9 +116,23 @@ test("ResultPanel renders the injected failure slot when nothing resolved", () =
 	expect(container.querySelector(".mw-resolved")).toBeNull()
 })
 
-function AutocompleteHarness({ autocomplete }: { autocomplete: (q: string) => Promise<Suggestion[]> }) {
+function AutocompleteHarness({
+	autocomplete,
+	onSelectSuggestion,
+}: {
+	autocomplete: (q: string, options?: AutocompleteRequestOptions) => Promise<Suggestion[]>
+	onSelectSuggestion?: (suggestion: Suggestion) => void
+}) {
 	const [text, setText] = useState("")
-	const ac = usePlaceAutocomplete({ text, setText, autocomplete, debounceMs: 10, minChars: 2 })
+
+	const ac = usePlaceAutocomplete({
+		text,
+		setText,
+		autocomplete,
+		onSelectSuggestion,
+		debounceMs: 10,
+		minChars: 1,
+	})
 
 	return (
 		<div>
@@ -141,11 +155,15 @@ function AutocompleteHarness({ autocomplete }: { autocomplete: (q: string) => Pr
 	)
 }
 
-test("usePlaceAutocomplete suggests on type and rewrites the input on pick", async () => {
+test("usePlaceAutocomplete suggests on type, sends full input, and emits structured suggestion on pick", async () => {
+	const onSelectSuggestion = vi.fn()
+
 	const autocomplete = async (q: string): Promise<Suggestion[]> =>
 		FAKE_SUGGESTIONS.filter((s) => s.value.toLowerCase().startsWith(q.toLowerCase()))
 
-	const { container } = renderComponent(<AutocompleteHarness autocomplete={autocomplete} />)
+	const { container } = renderComponent(
+		<AutocompleteHarness autocomplete={autocomplete} onSelectSuggestion={onSelectSuggestion} />
+	)
 
 	const input = container.querySelector('[data-testid="ac-input"]') as HTMLInputElement
 	await userEvent.type(input, "New")
@@ -154,22 +172,36 @@ test("usePlaceAutocomplete suggests on type and rewrites the input on pick", asy
 	await vi.waitFor(() => expect(container.querySelectorAll('[role="option"]')).toHaveLength(3))
 	expect(input.getAttribute("aria-expanded")).toBe("true")
 
-	// The input has no comma, so picking a suggestion replaces the whole value.
+	// A click on an option fills the input and emits the full structured Suggestion object.
 	await userEvent.click(container.querySelectorAll('[role="option"]')[0] as HTMLElement)
 	await vi.waitFor(() => expect(input.value).toBe("New York"))
 	await vi.waitFor(() => expect(container.querySelectorAll('[role="option"]')).toHaveLength(0))
+	expect(onSelectSuggestion).toHaveBeenCalledWith(expect.objectContaining({ value: "New York" }))
 })
 
-test("usePlaceAutocomplete stays closed for numeric input (postcode)", async () => {
-	const autocomplete = vi.fn(async () => FAKE_SUGGESTIONS)
+test("usePlaceAutocomplete dispatches digit-leading queries and aborts superseded requests", async () => {
+	const signals: AbortSignal[] = []
+
+	const autocomplete = vi.fn(async (q: string, options?: AutocompleteRequestOptions): Promise<Suggestion[]> => {
+		if (options?.signal) {
+			signals.push(options.signal)
+		}
+
+		return [{ id: 1, value: q, label: `${q}, US`, kind: "postcode", placetype: "postalcode", lat: 40.86, lon: -73.12 }]
+	})
+
 	const { container } = renderComponent(<AutocompleteHarness autocomplete={autocomplete} />)
 
 	const input = container.querySelector('[data-testid="ac-input"]') as HTMLInputElement
-	await userEvent.type(input, "90210")
+	await userEvent.type(input, "11755")
 
-	// The wait outlasts the debounce and runs inside `act()`, so the hook's state updates settle.
-	// A query that starts with a digit never calls the fetcher.
-	await actDelay(60)
-	expect(autocomplete).not.toHaveBeenCalled()
-	expect(container.querySelectorAll('[role="option"]')).toHaveLength(0)
+	await vi.waitFor(() => expect(autocomplete).toHaveBeenCalled())
+	expect(autocomplete).toHaveBeenLastCalledWith("11755", expect.objectContaining({ signal: expect.any(AbortSignal) }))
+	await vi.waitFor(() => expect(container.querySelectorAll('[role="option"]')).toHaveLength(1))
+
+	// A new keystroke aborts the previous request's AbortSignal.
+	const priorSignal = signals.at(-1)
+	await userEvent.type(input, "0")
+	await actDelay(40)
+	expect(priorSignal?.aborted).toBe(true)
 })

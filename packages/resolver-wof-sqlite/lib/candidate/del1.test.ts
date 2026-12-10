@@ -3,7 +3,7 @@
 
 import { describe, expect, test } from "vitest"
 
-import { CANDIDATE_DEL1_MAX_LENGTH, del1Keys, firstCodePoint, isWithinOneEdit } from "#candidate/del1"
+import { CANDIDATE_DEL1_MAX_LENGTH, del1Keys, firstCodePoint, isWithinOneEdit } from "#candidate/del1/keys"
 
 function sharesDel1Key(query: string, target: string): boolean {
 	const indexSet = new Set(del1Keys(target))
