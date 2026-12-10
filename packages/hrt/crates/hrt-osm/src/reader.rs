@@ -281,6 +281,34 @@ impl<'a> SourceFeature<'a> {
 		}
 	}
 
+	/// Constructs a pre-resolved OpenStreetMap feature (carrying explicit line/polygon eligibility and relation
+	/// memberships) backed by an empty [`NodeStore`], used when replaying cell-partitioned OSM features.
+	#[allow(clippy::too_many_arguments)]
+	pub fn from_resolved(
+		id: i64,
+		kind: ElementKind,
+		source: &'a str,
+		tags: &'a Tags,
+		relations: Vec<RelationMember<'a>>,
+		can_be_line: bool,
+		can_be_polygon: bool,
+		geometry: Geometry,
+		nodes: &'a NodeStore,
+	) -> Self {
+		SourceFeature {
+			id,
+			kind,
+			source,
+			source_layer: "",
+			tags,
+			relations,
+			can_be_line,
+			can_be_polygon,
+			shape: Shape::Fixed(geometry),
+			nodes,
+		}
+	}
+
 	pub fn is_point(&self) -> bool {
 		match &self.shape {
 			Shape::Point(_) => true,
@@ -317,6 +345,12 @@ impl<'a> SourceFeature<'a> {
 				})
 				.collect(),
 			Shape::Fixed(Geometry::LineString(line)) => Ok(line
+				.0
+				.iter()
+				.map(|coord| [world_lon(coord.x), world_lat(coord.y)])
+				.collect()),
+			Shape::Fixed(Geometry::Polygon(poly)) if self.can_be_line => Ok(poly
+				.exterior()
 				.0
 				.iter()
 				.map(|coord| [world_lon(coord.x), world_lat(coord.y)])
@@ -398,7 +432,8 @@ impl<'a> SourceFeature<'a> {
 	pub fn line(&self) -> Result<LineString, GeometryError> {
 		match &self.shape {
 			Shape::Way(ids) if self.can_be_line => Ok(LineString::from(self.way_coordinates(ids)?)),
-			Shape::Fixed(Geometry::LineString(line)) => Ok(line.clone()),
+			Shape::Fixed(Geometry::LineString(line)) if self.can_be_line => Ok(line.clone()),
+			Shape::Fixed(Geometry::Polygon(poly)) if self.can_be_line => Ok(poly.exterior().clone()),
 			_ => Err(GeometryError::WrongType),
 		}
 	}

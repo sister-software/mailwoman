@@ -52,12 +52,21 @@
 //!   digest of its features in the form `clock` compares.
 //! - `hrt inspect <archive.pmtiles> [min-tiles=<n>] [min-bytes=<n>] [require-layer=<name>[,...]]` reads the PMTiles v3
 //!   header and metadata JSON to verify tile counts, byte floor, and layer presence before upload.
+//! - `hrt extract-cells <input.osm.pbf> <cells-dir> [zoom=6] [bounds=<w,s,e,n>] [chunk-mb=<n>]` runs pass 1 and
+//!   pass 2 once and partitions resolved OpenStreetMap features into ZSTD-1 compressed Hilbert cell files plus
+//!   `global.hcf.zst` and `cells-index.json`.
+//! - `hrt build-cells <cells-dir> <out-dir> layer=<name>[,<name>] [cell=<z/x/y>[,...]] [force] [<basemap options>...]`
+//!   builds a two-tier cell-cached tileset (`z0-z6.pmtiles` + `cells/<h6>-<sha8>.pmtiles` + `cells-manifest.json`),
+//!   skipping unchanged cells via `STAGE_COMPLETE.json` and PMTiles metadata derivation stamps.
+//! - `hrt pmtiles-splice <base.pmtiles> <patch.pmtiles> <output.pmtiles> [cell=<z/x/y>[,...]]` splices a patch archive
+//!   over a base archive by raw compressed tile copy outside the patched Hilbert intervals.
 //! - `hrt titrate <input.osm.pbf> [threads=<n[,n...]>] [chunk-mb=<n[,n...]>] [gzip-level=<0..9[,...]>] [repeat=<n>]
 //!   [<basemap-test options>...]` sweeps thread count, sort-chunk memory, and tile gzip level in isolated child runs
 //!   and prints wall clock, peak RSS, and archive size for each configuration.
 
 mod basemap_profile;
 mod building_tiles;
+mod cells;
 mod clock;
 mod commercial_cmd;
 mod extract_cmd;
@@ -78,25 +87,8 @@ use std::path::PathBuf;
 use std::process::ExitCode;
 use std::time::Instant;
 
+use hrt_core::process::peak_rss_kib;
 use hrt_profile::Profile;
-
-/// Returns the process peak resident set size (`VmHWM`) in KiB on Linux.
-#[cfg(target_os = "linux")]
-fn peak_rss_kib() -> Option<u64> {
-	let status = std::fs::read_to_string("/proc/self/status").ok()?;
-	for line in status.lines() {
-		if let Some(rest) = line.strip_prefix("VmHWM:") {
-			let value = rest.split_whitespace().next()?;
-			return value.parse::<u64>().ok();
-		}
-	}
-	None
-}
-
-#[cfg(not(target_os = "linux"))]
-fn peak_rss_kib() -> Option<u64> {
-	None
-}
 
 /// Builds `output` with `profile`. An `input` of `-` reads no OpenStreetMap file, for an archive built from the extra
 /// sources alone.
@@ -193,6 +185,11 @@ fn usage() -> ExitCode {
 	eprintln!("       hrt render-dump <input.osm.pbf>");
 	eprintln!("       hrt clock <a.pmtiles> <b.pmtiles> [max details]");
 	eprintln!("       hrt record <archive.pmtiles> <out.jsonl>");
+	eprintln!("       hrt extract-cells <input.osm.pbf> <cells-dir> [zoom=6] [bounds=<w,s,e,n>] [chunk-mb=<n>]");
+	eprintln!(
+		"       hrt build-cells <cells-dir> <out-dir> layer=<name>[,<name>] [cell=<z/x/y>[,...]] [force] [<basemap-test options>...]"
+	);
+	eprintln!("       hrt pmtiles-splice <base.pmtiles> <patch.pmtiles> <output.pmtiles> [cell=<z/x/y>[,...]]");
 	eprintln!("       hrt inspect <archive.pmtiles> [min-tiles=<n>] [min-bytes=<n>] [require-layer=<name>[,...]]");
 	eprintln!(
 		"       hrt titrate <input.osm.pbf> [threads=<n[,n...]>] [chunk-mb=<n[,n...]>] [gzip-level=<0..9[,...]>] [repeat=<n>] [<basemap-test options>...]"
@@ -778,6 +775,291 @@ fn main() -> ExitCode {
 				}
 				Err(error) => {
 					eprintln!("record failed: {error}");
+					ExitCode::FAILURE
+				}
+			}
+		}
+		Some("extract-cells") if args.len() >= 3 => {
+			let mut cell_zoom = cells::DEFAULT_CELL_ZOOM;
+			let mut bounds = None;
+			let mut chunk_bytes = 64 << 20;
+			for option in &args[3..] {
+				if let Some(text) = option.strip_prefix("zoom=") {
+					match text.parse::<u8>() {
+						Ok(z) if (1..=12).contains(&z) => cell_zoom = z,
+						_ => {
+							eprintln!("zoom must be 1..=12, but was {text}");
+							return ExitCode::FAILURE;
+						}
+					}
+				} else if let Some(text) = option.strip_prefix("bounds=") {
+					match parse_bounds(text) {
+						Some(parsed) => bounds = Some(parsed),
+						None => {
+							eprintln!("bounds must be west,south,east,north degrees, but was {text}");
+							return ExitCode::FAILURE;
+						}
+					}
+				} else if let Some(text) = option.strip_prefix("chunk-mb=") {
+					match text.parse::<usize>() {
+						Ok(mb) if mb >= 1 => chunk_bytes = mb << 20,
+						_ => {
+							eprintln!("chunk-mb must be >= 1, but was {text}");
+							return ExitCode::FAILURE;
+						}
+					}
+				} else {
+					return usage();
+				}
+			}
+			match cells::extract_cells(
+				&PathBuf::from(&args[1]),
+				&PathBuf::from(&args[2]),
+				cell_zoom,
+				bounds,
+				chunk_bytes,
+			) {
+				Ok(_) => {
+					if let Some(rss_kib) = peak_rss_kib() {
+						eprintln!("peak rss: {rss_kib} KiB");
+					}
+					ExitCode::SUCCESS
+				}
+				Err(error) => {
+					eprintln!("extract-cells failed: {error}");
+					ExitCode::FAILURE
+				}
+			}
+		}
+		Some("build-cells") if args.len() >= 4 => {
+			let mut layers: Vec<String> = Vec::new();
+			let mut countries = None;
+			let mut wikidata = None;
+			let mut qrank = None;
+			let mut extra = Vec::new();
+			let mut raw = false;
+			let mut force = false;
+			let mut selected_cells: Option<std::collections::HashSet<String>> = None;
+			let mut fonts = None;
+			let mut footprints = hrt_profile::layers::buildings::Footprints::Osm;
+			let mut pipeline_options = pipeline::PipelineOptions::default();
+			let mut profile_flags = Vec::new();
+
+			for option in &args[3..] {
+				if option == "force" {
+					force = true;
+				} else if option == "raw" {
+					raw = true;
+					profile_flags.push("raw".to_owned());
+				} else if option == "no-footprints" {
+					footprints = hrt_profile::layers::buildings::Footprints::None;
+					profile_flags.push("no-footprints".to_owned());
+				} else if let Some(list) = option.strip_prefix("cell=") {
+					let set = selected_cells.get_or_insert_with(std::collections::HashSet::new);
+					for item in list.split(',').filter(|s| !s.is_empty()) {
+						set.insert(item.to_owned());
+					}
+				} else if let Some(names) = option.strip_prefix("layer=") {
+					layers.extend(names.split(',').map(str::to_owned));
+				} else if let Some(path) = option.strip_prefix("borders=") {
+					match hrt_profile::country::CountryCoder::from_path(&PathBuf::from(path)) {
+						Ok(coder) => {
+							countries = Some(std::sync::Arc::new(coder));
+							profile_flags.push(format!("borders={path}"));
+						}
+						Err(error) => {
+							eprintln!("could not read {path}: {error}");
+							return ExitCode::FAILURE;
+						}
+					}
+				} else if let Some(path) = option.strip_prefix("places=") {
+					match hrt_profile::layers::places::WikidataConfigs::from_path(&PathBuf::from(path)) {
+						Ok(configs) => {
+							wikidata = Some(configs);
+							profile_flags.push(format!("places={path}"));
+						}
+						Err(error) => {
+							eprintln!("could not read {path}: {error}");
+							return ExitCode::FAILURE;
+						}
+					}
+				} else if let Some(path) = option.strip_prefix("qrank=") {
+					match hrt_profile::layers::pois::QrankDb::from_gzip_csv(&PathBuf::from(path)) {
+						Ok(db) => {
+							qrank = Some(db);
+							profile_flags.push(format!("qrank={path}"));
+						}
+						Err(error) => {
+							eprintln!("could not read {path}: {error}");
+							return ExitCode::FAILURE;
+						}
+					}
+				} else if let Some(path) = option.strip_prefix("pgf=") {
+					match hrt_profile::pgf::FontRegistry::from_zip(&PathBuf::from(path), &hrt_profile::pgf::FORK_FONTS)
+					{
+						Ok(registry) => {
+							fonts = Some(registry);
+							profile_flags.push(format!("pgf={path}"));
+						}
+						Err(error) => {
+							eprintln!("could not read the fonts in {path}: {error}");
+							return ExitCode::FAILURE;
+						}
+					}
+				} else if let Some(path) = option.strip_prefix("overture-buildings=") {
+					extra.push(pipeline::ExtraSource {
+						name: "overture_buildings".into(),
+						path: path.into(),
+						format: pipeline::SourceFormat::GeoParquet,
+					});
+					if footprints == hrt_profile::layers::buildings::Footprints::Osm {
+						footprints = hrt_profile::layers::buildings::Footprints::Overture;
+					}
+				} else if let Some(path) = option.strip_prefix("overture-divisions=") {
+					extra.push(pipeline::ExtraSource {
+						name: "overture_divisions".into(),
+						path: path.into(),
+						format: pipeline::SourceFormat::GeoParquet,
+					});
+				} else if let Some(path) = option.strip_prefix("commercial-areas=") {
+					extra.push(pipeline::ExtraSource {
+						name: "commercial_areas".into(),
+						path: path.into(),
+						format: pipeline::SourceFormat::GeoParquet,
+					});
+				} else if let Some(path) = option.strip_prefix("ne=") {
+					extra.push(pipeline::ExtraSource {
+						name: "ne".into(),
+						path: path.into(),
+						format: pipeline::SourceFormat::GeoPackage,
+					});
+				} else if let Some(path) = option.strip_prefix("landcover=") {
+					extra.push(pipeline::ExtraSource {
+						name: "landcover".into(),
+						path: path.into(),
+						format: pipeline::SourceFormat::GeoPackage,
+					});
+				} else if let Some(path) = option.strip_prefix("worldcover=") {
+					extra.push(pipeline::ExtraSource {
+						name: "worldcover".into(),
+						path: path.into(),
+						format: pipeline::SourceFormat::GeoParquet,
+					});
+				} else if let Some(path) = option.strip_prefix("treetops=") {
+					extra.push(pipeline::ExtraSource {
+						name: "treetops".into(),
+						path: path.into(),
+						format: pipeline::SourceFormat::GeoParquet,
+					});
+				} else if let Some(path) = option.strip_prefix("osm-land=") {
+					extra.push(pipeline::ExtraSource {
+						name: "osm_land".into(),
+						path: path.into(),
+						format: pipeline::SourceFormat::ShapefileZip,
+					});
+				} else if let Some(path) = option.strip_prefix("osm-water=") {
+					extra.push(pipeline::ExtraSource {
+						name: "osm_water".into(),
+						path: path.into(),
+						format: pipeline::SourceFormat::ShapefileZip,
+					});
+				} else if let Some(text) = option.strip_prefix("chunk-mb=") {
+					match text.parse::<usize>() {
+						Ok(mb) if mb >= 1 => pipeline_options.sort_chunk_bytes = mb << 20,
+						_ => {
+							eprintln!("chunk-mb must be >= 1, but was {text}");
+							return ExitCode::FAILURE;
+						}
+					}
+				} else if let Some(text) = option.strip_prefix("gzip-level=") {
+					match text.parse::<u32>() {
+						Ok(level) if level <= 9 => pipeline_options.gzip_level = level,
+						_ => {
+							eprintln!("gzip-level must be 0..=9, but was {text}");
+							return ExitCode::FAILURE;
+						}
+					}
+				} else {
+					return usage();
+				}
+			}
+
+			let names: Vec<&str> = layers.iter().map(String::as_str).collect();
+			let Some(mut profile) = basemap_profile::BasemapProfile::new(&names, countries) else {
+				eprintln!("ported layers: {}", basemap_profile::PORTED_LAYERS.join(", "));
+				return usage();
+			};
+			profile.raw = raw;
+			profile.fonts = fonts;
+			profile.footprints = footprints;
+			if let Some(wikidata) = wikidata {
+				profile.wikidata = wikidata;
+			}
+			if let Some(qrank) = qrank {
+				profile.qrank = qrank;
+			}
+			profile_flags.sort();
+			let profile_fp = format!("hrt-v{}:{}", env!("CARGO_PKG_VERSION"), profile_flags.join(";"));
+			match cells::build_cells(
+				&PathBuf::from(&args[1]),
+				&PathBuf::from(&args[2]),
+				&profile,
+				&extra,
+				pipeline_options,
+				selected_cells.as_ref(),
+				&profile_fp,
+				force,
+			) {
+				Ok(_) => {
+					if let Some(rss_kib) = peak_rss_kib() {
+						eprintln!("peak rss: {rss_kib} KiB");
+					}
+					ExitCode::SUCCESS
+				}
+				Err(error) => {
+					eprintln!("build-cells failed: {error}");
+					ExitCode::FAILURE
+				}
+			}
+		}
+		Some("pmtiles-splice") if args.len() >= 4 => {
+			let mut replace_cells: Vec<(u8, u32, u32)> = Vec::new();
+			for option in &args[4..] {
+				if let Some(list) = option.strip_prefix("cell=") {
+					for item in list.split(',').filter(|s| !s.is_empty()) {
+						let parts: Vec<u32> = item.split('/').filter_map(|p| p.parse().ok()).collect();
+						if parts.len() != 3 || parts[0] > u32::from(hrt_pmtiles::MAX_ZOOM) {
+							eprintln!("cell must be z/x/y, but was {item}");
+							return ExitCode::FAILURE;
+						}
+						replace_cells.push((parts[0] as u8, parts[1], parts[2]));
+					}
+				} else {
+					return usage();
+				}
+			}
+			match hrt_pmtiles::splice_archives(
+				&PathBuf::from(&args[1]),
+				&PathBuf::from(&args[2]),
+				&PathBuf::from(&args[3]),
+				&replace_cells,
+				None,
+			) {
+				Ok(summary) => {
+					eprintln!(
+						"spliced {} -> {}: kept={} patch={} replaced={} total_tiles={} bytes={}",
+						args[2],
+						args[3],
+						summary.base_tiles_kept,
+						summary.patch_tiles_written,
+						summary.base_tiles_replaced,
+						summary.archive.addressed_tiles,
+						summary.archive.archive_length,
+					);
+					ExitCode::SUCCESS
+				}
+				Err(error) => {
+					eprintln!("pmtiles-splice failed: {error}");
 					ExitCode::FAILURE
 				}
 			}

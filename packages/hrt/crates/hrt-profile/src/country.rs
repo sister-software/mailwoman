@@ -16,6 +16,20 @@ use geo::{Contains, Coord, LineString, MultiPolygon, Point, Polygon};
 use geos::{Geom as _, Geometry};
 use hrt_render::snap::to_geos;
 use hrt_render::Geom;
+use rstar::{RTree, RTreeObject, AABB};
+
+struct BorderBox {
+	index: usize,
+	envelope: AABB<[f64; 2]>,
+}
+
+impl RTreeObject for BorderBox {
+	type Envelope = AABB<[f64; 2]>;
+
+	fn envelope(&self) -> Self::Envelope {
+		self.envelope
+	}
+}
 
 struct Border {
 	country: String,
@@ -24,14 +38,14 @@ struct Border {
 	iso_country: String,
 	/// Optional Who's On First country id carried by `borders.json` (`properties.wofID`).
 	wof_id: Option<i64>,
-	bounds: [f64; 4],
 	shape: Geometry,
 	geo_shape: MultiPolygon<f64>,
 }
 
-/// The border polygons, searched by bounding box and then by containment.
+/// The border polygons, prefiltered by an R-tree of their bounding boxes and tested by containment in file order.
 pub struct CountryCoder {
 	borders: Vec<Border>,
+	tree: RTree<BorderBox>,
 }
 
 fn polygon_rings(value: &serde_json::Value) -> Option<Vec<Vec<[f64; 2]>>> {
@@ -64,6 +78,7 @@ impl CountryCoder {
 	pub fn from_geojson(text: &str) -> io::Result<Self> {
 		let document: serde_json::Value = serde_json::from_str(text).map_err(io::Error::other)?;
 		let mut borders = Vec::new();
+		let mut boxes = Vec::new();
 		for feature in document["features"].as_array().into_iter().flatten() {
 			let properties = &feature["properties"];
 			let country = properties["iso1A2"]
@@ -117,16 +132,24 @@ impl CountryCoder {
 					.collect(),
 			);
 			let shape = to_geos(&geom).map_err(io::Error::other)?;
+			let bounds = bounds_of(&polygons);
+			let index = borders.len();
 			borders.push(Border {
 				country,
 				iso_country,
 				wof_id,
-				bounds: bounds_of(&polygons),
 				shape,
 				geo_shape,
 			});
+			boxes.push(BorderBox {
+				index,
+				envelope: AABB::from_corners([bounds[0], bounds[1]], [bounds[2], bounds[3]]),
+			});
 		}
-		Ok(CountryCoder { borders })
+		Ok(CountryCoder {
+			borders,
+			tree: RTree::bulk_load(boxes),
+		})
 	}
 
 	pub fn from_path(path: &Path) -> io::Result<Self> {
@@ -137,12 +160,20 @@ impl CountryCoder {
 	/// degrees, without GEOS allocation. Exceptionally reserved codes (`isoStatus: "excRes"`, such as `FX` and `IC`)
 	/// resolve to their parent `country` (`FR`, `ES`).
 	pub fn country_code_point(&self, lon: f64, lat: f64) -> Option<&str> {
+		let query = AABB::from_point([lon, lat]);
+		let mut candidate_indices: Vec<usize> = self
+			.tree
+			.locate_in_envelope_intersecting(&query)
+			.map(|entry| entry.index)
+			.collect();
+		if candidate_indices.is_empty() {
+			return None;
+		}
+		candidate_indices.sort_unstable();
 		let point = Point::new(lon, lat);
-		self.borders
-			.iter()
-			.filter(|border| {
-				lon >= border.bounds[0] && lon <= border.bounds[2] && lat >= border.bounds[1] && lat <= border.bounds[3]
-			})
+		candidate_indices
+			.into_iter()
+			.map(|index| &self.borders[index])
 			.find(|border| border.geo_shape.contains(&point))
 			.map(|border| border.iso_country.as_str())
 	}
@@ -159,22 +190,20 @@ impl CountryCoder {
 
 	fn containing_border(&self, geometry: &Geom) -> Option<&Border> {
 		let [min_x, min_y, max_x, max_y] = geometry.envelope()?;
-		let candidates: Vec<&Border> = self
-			.borders
-			.iter()
-			.filter(|border| {
-				!(border.bounds[0] > max_x
-					|| border.bounds[2] < min_x
-					|| border.bounds[1] > max_y
-					|| border.bounds[3] < min_y)
-			})
+		let query = AABB::from_corners([min_x, min_y], [max_x, max_y]);
+		let mut candidate_indices: Vec<usize> = self
+			.tree
+			.locate_in_envelope_intersecting(&query)
+			.map(|entry| entry.index)
 			.collect();
-		if candidates.is_empty() {
+		if candidate_indices.is_empty() {
 			return None;
 		}
+		candidate_indices.sort_unstable();
 		let shape = to_geos(geometry).ok()?;
-		candidates
+		candidate_indices
 			.into_iter()
+			.map(|index| &self.borders[index])
 			.find(|border| border.shape.contains(&shape).unwrap_or(false))
 	}
 }
@@ -232,5 +261,18 @@ mod tests {
 		.unwrap();
 		assert_eq!(coder.country_code_point(2.35, 48.85), Some("FR"));
 		assert_eq!(coder.country_code(&Geom::Point([2.35, 48.85])), Some("FX"));
+	}
+
+	#[test]
+	fn rtree_prefilter_preserves_file_order_when_borders_overlap() {
+		let coder = CountryCoder::from_geojson(
+			r#"{"type":"FeatureCollection","features":[
+				{"type":"Feature","properties":{"iso1A2":"AA"},"geometry":{"type":"Polygon","coordinates":[[[0,0],[10,0],[10,10],[0,10],[0,0]]]}},
+				{"type":"Feature","properties":{"iso1A2":"BB"},"geometry":{"type":"Polygon","coordinates":[[[2,2],[8,2],[8,8],[2,8],[2,2]]]}}
+			]}"#,
+		)
+		.unwrap();
+		assert_eq!(coder.country_code_point(5.0, 5.0), Some("AA"));
+		assert_eq!(coder.country_code(&Geom::Point([5.0, 5.0])), Some("AA"));
 	}
 }

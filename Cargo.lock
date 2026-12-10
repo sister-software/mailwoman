@@ -1093,6 +1093,7 @@ dependencies = [
  "flate2",
  "geo-types",
  "geos",
+ "hrt-core",
  "hrt-e",
  "hrt-facade",
  "hrt-osm",
@@ -1103,6 +1104,20 @@ dependencies = [
  "hrt-sources",
  "rand 0.9.4",
  "rayon",
+ "serde",
+ "serde_json",
+ "sha2 0.10.9",
+ "tempfile",
+ "zstd 0.14.3",
+]
+
+[[package]]
+name = "hrt-core"
+version = "0.1.0"
+dependencies = [
+ "geo-types",
+ "hrt-osm",
+ "sha2 0.10.9",
  "tempfile",
 ]
 
@@ -1164,6 +1179,7 @@ dependencies = [
  "hrt-sort",
  "parquet",
  "regex",
+ "rstar",
  "rustc-hash",
  "serde",
  "serde_json",
@@ -1191,6 +1207,7 @@ dependencies = [
  "hrt-render",
  "rayon",
  "tempfile",
+ "zstd 0.14.3",
 ]
 
 [[package]]

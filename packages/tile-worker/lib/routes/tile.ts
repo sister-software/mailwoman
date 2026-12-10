@@ -16,6 +16,7 @@ import { TileType } from "pmtiles"
 
 import { cacheResponse, type TileWorkerHono } from "#caching"
 import { CloudflareWorkerPMTiles } from "#protomaps"
+import { loadCellManifest, resolveCellArchiveName, tileJSONFromCellManifest } from "#protomaps/cells"
 import { TileFileExtensionMap, type TileTypeFileExtension } from "#protomaps/files"
 
 /**
@@ -51,10 +52,29 @@ export async function serveTile(c: Context<TileWorkerHono>, tileSetName: string)
 
 	if (!file || !tileCoords) throw ResourceError.from(400, "Invalid tile coordinates")
 
+	const manifest = await loadCellManifest(c.env.MAILWOMAN_TILES_BUCKET, c.env.PMTILES_PATH, tileSetName)
+	let resolvedTileSetName = tileSetName
+	let immutableCell = false
+
+	if (manifest != null) {
+		const target = resolveCellArchiveName(manifest, tileSetName, tileCoords)
+
+		if (target == null) {
+			const response = new Response(undefined, { status: 204 })
+
+			cacheResponse(c, response)
+
+			return response
+		}
+
+		resolvedTileSetName = target.archiveName
+		immutableCell = target.immutable
+	}
+
 	const pm = CloudflareWorkerPMTiles.from({
 		bucket: c.env.MAILWOMAN_TILES_BUCKET,
 		pathPrefix: c.env.PMTILES_PATH,
-		tileSetName,
+		tileSetName: resolvedTileSetName,
 	})
 
 	const tileType = TileFileExtensionMap.get(file.fileExtension as TileTypeFileExtension) || TileType.Unknown
@@ -68,11 +88,13 @@ export async function serveTile(c: Context<TileWorkerHono>, tileSetName: string)
 		return response
 	}
 
+	const defaultCacheControl = immutableCell ? "public, max-age=31536000, immutable" : "public, max-age=86400"
+
 	const response = new Response(tileRange.data, {
 		headers: [
 			["Content-Type", tileRange.contentType],
 			["Etag", tileRange.etag],
-			["Cache-Control", tileRange.cacheControl || "public, max-age=86400"],
+			["Cache-Control", tileRange.cacheControl || defaultCacheControl],
 			["Expires", tileRange.expires],
 		].filter((entry): entry is [string, string] => !!entry[1]),
 	})
@@ -87,13 +109,16 @@ export async function serveTile(c: Context<TileWorkerHono>, tileSetName: string)
  * Clients read it before requesting tiles.
  */
 export async function serveTileMetadata(c: Context<TileWorkerHono>, tileSetName: string): Promise<Response> {
-	const pm = CloudflareWorkerPMTiles.from({
-		bucket: c.env.MAILWOMAN_TILES_BUCKET,
-		pathPrefix: c.env.PMTILES_PATH,
-		tileSetName,
-	})
+	const manifest = await loadCellManifest(c.env.MAILWOMAN_TILES_BUCKET, c.env.PMTILES_PATH, tileSetName)
 
-	const tileMetadata = await pm.retrieveTileJSON(tileSetName)
+	const tileMetadata =
+		manifest != null
+			? tileJSONFromCellManifest(manifest, tileSetName)
+			: await CloudflareWorkerPMTiles.from({
+					bucket: c.env.MAILWOMAN_TILES_BUCKET,
+					pathPrefix: c.env.PMTILES_PATH,
+					tileSetName,
+				}).retrieveTileJSON(tileSetName)
 
 	const response = new Response(stringifyJSON(tileMetadata), {
 		headers: {
