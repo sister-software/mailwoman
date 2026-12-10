@@ -19,7 +19,7 @@ import { latLngToCell } from "@sister.software/h3"
 import type { PathBuilderLike } from "path-ts"
 
 import { readCommittedModel } from "#observations/committed-model"
-import { resolvePOISearchCenter } from "#poi/executor"
+import { resolvePOISearchCenter } from "#poi/scope"
 
 const AFFORDS_RELATION = "affords"
 

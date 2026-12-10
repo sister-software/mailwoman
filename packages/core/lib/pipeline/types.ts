@@ -5,6 +5,7 @@
  *   Declares the types for the runtime pipeline and its injected stages.
  */
 
+import { NegativeOutcomeKindSchema, RegionGeometryRole } from "@mailwoman/evidence"
 import type { BCP47 } from "@mailwoman/registry/types"
 import { z } from "zod"
 
@@ -677,6 +678,76 @@ export const POISearchScopeSchema = z.enum(["bbox", "radius", "brand", "name"])
 export type POISearchScope = z.infer<typeof POISearchScopeSchema>
 
 /**
+ * Explicit caller mobility mode for scope conditioning.
+ *
+ * Never inferred from city density or geographic context.
+ *
+ * @public
+ */
+export const ScopeMobility = {
+	Walking: "walking",
+	Cycling: "cycling",
+	Driving: "driving",
+	Transit: "transit",
+} as const
+
+/**
+ * {@link ScopeMobility} as a schema.
+ */
+export const ScopeMobilitySchema = z.enum(ScopeMobility)
+
+export type ScopeMobility = z.infer<typeof ScopeMobilitySchema>
+
+/**
+ * Declarative constraint set from which POI search scope is derived as a whole.
+ */
+export const POIScopeConstraintSetSchema = z.object({
+	anchor: z.object({ latitude: z.number(), longitude: z.number() }).nullable(),
+	containment: z
+		.object({
+			name: z.string().nullable(),
+			country: z.string().nullable(),
+			bbox: z
+				.object({
+					minLat: z.number(),
+					maxLat: z.number(),
+					minLon: z.number(),
+					maxLon: z.number(),
+				})
+				.nullable(),
+		})
+		.nullable(),
+	mobility: ScopeMobilitySchema.nullable(),
+	categoryIDs: z.array(z.string()).readonly(),
+})
+
+export type POIScopeConstraintSet = z.infer<typeof POIScopeConstraintSetSchema>
+
+/**
+ * Spatial scope exported directly by the POI executor.
+ *
+ * Reported scope matches executed scope by construction.
+ */
+export const POISearchScopeDescriptorSchema = z.object({
+	role: z.literal(RegionGeometryRole.SearchScope),
+	mode: POISearchScopeSchema,
+	center: z.object({ latitude: z.number(), longitude: z.number() }).nullable(),
+	bbox: z
+		.object({
+			minLat: z.number(),
+			maxLat: z.number(),
+			minLon: z.number(),
+			maxLon: z.number(),
+		})
+		.nullable(),
+	radiusM: z.number().nullable(),
+	country: z.string().nullable(),
+	constraints: POIScopeConstraintSetSchema,
+})
+
+export type POISearchScopeDescriptor = z.infer<typeof POISearchScopeDescriptorSchema>
+
+/**
  * Pagination and completeness metadata for an executed POI query.
  */
 export const POISearchMetadataSchema = z.object({
@@ -686,6 +757,7 @@ export const POISearchMetadataSchema = z.object({
 	offset: z.number(),
 	limit: z.number(),
 	truncated: z.boolean(),
+	scopeDescriptor: POISearchScopeDescriptorSchema.optional(),
 })
 
 export type POISearchMetadata = z.infer<typeof POISearchMetadataSchema>
@@ -700,8 +772,13 @@ export const POIQueryResultSchema = z
 			intent: POIIntentSchema,
 			results: z.array(POIResultSchema).nullable(),
 			search: POISearchMetadataSchema.optional(),
+			negativeOutcome: NegativeOutcomeKindSchema.optional(),
 		}),
-		z.object({ type: z.literal("abstain"), reason: z.string() }),
+		z.object({
+			type: z.literal("abstain"),
+			reason: z.string(),
+			negativeOutcome: NegativeOutcomeKindSchema.optional(),
+		}),
 	])
 	.meta({ id: "POIQueryResult", description: "A POI intent with its results, or an abstention." })
 

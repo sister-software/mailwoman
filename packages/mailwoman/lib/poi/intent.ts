@@ -3,6 +3,7 @@
 
 import type { LocaleHint, PipelineOpts, PipelineResult, POIIntent, POIQueryResult } from "@mailwoman/core/pipeline"
 import type { NormalizedInputLite } from "@mailwoman/core/pipeline/types"
+import { NegativeOutcomeKind } from "@mailwoman/evidence"
 import { matchPOISubject, type POIPhraseLookup, type POIPhraseMatch } from "@mailwoman/kind-classifier"
 import {
 	lookupAmbiguousPOIPhrase,
@@ -16,7 +17,7 @@ import { findExitSpans } from "@mailwoman/recognizer/route/exit"
 import type { AliasLookupResult, BrandAlias } from "@mailwoman/variant-aliases"
 import { lookupVariantAliases } from "@mailwoman/variant-aliases"
 
-import { resolvePOIAnchorCountry } from "#poi/executor"
+import { resolvePOIAnchorCountry } from "#poi/scope"
 
 interface POINameSearch {
 	search(query: { name: string; limit?: number }): ReadonlyArray<{ name: string | null; confidence: number }>
@@ -319,7 +320,7 @@ export function createPOIIntentStage(
 				}
 
 				if (!binding.categoryIDs.length) {
-					return { type: "abstain", reason: "country_scope_excluded" }
+					return { type: "abstain", reason: "country_scope_excluded", negativeOutcome: NegativeOutcomeKind.Refusal }
 				}
 
 				intent.subject.categoryIDs = binding.categoryIDs

@@ -3,6 +3,7 @@
 
 import type { AddressTree } from "@mailwoman/core/decoder"
 import type { POIIntent } from "@mailwoman/core/pipeline"
+import { NegativeOutcomeKind, RegionGeometryRole } from "@mailwoman/evidence"
 import type { POISearchHit, POISearchQuery } from "@mailwoman/resolver-wof-sqlite/poi"
 import { describe, expect, it } from "vitest"
 
@@ -277,7 +278,11 @@ describe("createPOIExecutor", () => {
 			limit: null,
 		})
 
-		expect(poiResult).toEqual({ type: "abstain", reason: "requires_build_local_layer" })
+		expect(poiResult).toEqual({
+			type: "abstain",
+			reason: "requires_build_local_layer",
+			negativeOutcome: NegativeOutcomeKind.Refusal,
+		})
 	})
 
 	it("Anchor_required: category subject, lookup present without resolvable center", () => {
@@ -293,7 +298,11 @@ describe("createPOIExecutor", () => {
 			limit: null,
 		})
 
-		expect(poiResult).toEqual({ type: "abstain", reason: "anchor_required" })
+		expect(poiResult).toEqual({
+			type: "abstain",
+			reason: "anchor_required",
+			negativeOutcome: NegativeOutcomeKind.Refusal,
+		})
 	})
 
 	it("anchor_required: a bare biasPoint anchor is honored (no abstain)", () => {
@@ -327,7 +336,11 @@ describe("createPOIExecutor", () => {
 
 		const poiResult = executor(intent)
 
-		expect(poiResult).toEqual({ type: "abstain", reason: "requires_build_local_layer" })
+		expect(poiResult).toEqual({
+			type: "abstain",
+			reason: "requires_build_local_layer",
+			negativeOutcome: NegativeOutcomeKind.Refusal,
+		})
 	})
 
 	it("requires_build_local_layer: fires with NO lookup at all, even with no anchor", () => {
@@ -343,7 +356,11 @@ describe("createPOIExecutor", () => {
 			limit: null,
 		})
 
-		expect(poiResult).toEqual({ type: "abstain", reason: "requires_build_local_layer" })
+		expect(poiResult).toEqual({
+			type: "abstain",
+			reason: "requires_build_local_layer",
+			negativeOutcome: NegativeOutcomeKind.Refusal,
+		})
 	})
 
 	it("intent-only passthrough: no lookup configured, non-build-local category", () => {
@@ -630,6 +647,56 @@ describe("createPOIExecutor area bbox, street passthrough, and search metadata",
 			offset: 10,
 			limit: 50,
 			truncated: true,
+			scopeDescriptor: {
+				role: RegionGeometryRole.SearchScope,
+				mode: "bbox",
+				center: { latitude: 39.78, longitude: -89.65 },
+				bbox: { minLat: 39.7, maxLat: 39.85, minLon: -89.75, maxLon: -89.55 },
+				radiusM: null,
+				country: "US",
+				constraints: {
+					anchor: { latitude: 39.78, longitude: -89.65 },
+					containment: {
+						name: "Springfield",
+						country: "US",
+						bbox: { minLat: 39.7, maxLat: 39.85, minLon: -89.75, maxLon: -89.55 },
+					},
+					mobility: null,
+					categoryIDs: ["hospital"],
+				},
+			},
 		})
+	})
+
+	it("marks zero-hit executed searches as searched_miss and keeps refusal distinct", () => {
+		const lookup: POIExecutorLookup = {
+			search: () => [],
+			searchDetailed: (query) => ({
+				hits: [],
+				totalMatched: 0,
+				truncated: false,
+				scope: "radius",
+				offset: query.offset ?? 0,
+				limit: query.limit ?? 20,
+			}),
+		}
+
+		const executor = createPOIExecutor({ lookup, requiresBuildLocal: NEVER_BUILD_LOCAL })
+
+		const missed = executor({
+			subject: { kind: "category", categoryIDs: ["pharmacy"], matched: "pharmacy", countryBinding: null },
+			relation: "near",
+			anchor: { text: "Springfield IL", tree: SPRINGFIELD_TREE, biasPoint: null, radiusM: 1200 },
+			limit: 20,
+		})
+
+		expect(missed.type).toBe("intent")
+
+		if (missed.type !== "intent") throw new Error("unreachable")
+
+		expect(missed.results).toEqual([])
+		expect(missed.negativeOutcome).toBe(NegativeOutcomeKind.SearchedMiss)
+		expect(missed.search?.scopeDescriptor?.role).toBe(RegionGeometryRole.SearchScope)
+		expect(missed.search?.scopeDescriptor?.radiusM).toBe(1200)
 	})
 })
