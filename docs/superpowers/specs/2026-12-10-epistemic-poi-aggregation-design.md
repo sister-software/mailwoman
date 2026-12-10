@@ -42,7 +42,7 @@ The builder (`packages/gazetteer/tools/pipeline/poi/build/rollups.ts`) scans `po
 
 ### 4. Three-Move Epistemic Aggregation Engine
 
-The query engine lives in `packages/resolver-wof-sqlite/lib/poi/aggregate/` with pure helpers separated from database orchestration:
+The query engine lives in `packages/mailwoman/lib/poi/aggregate/` with pure helpers separated from database orchestration:
 
 - `stats.ts`: deterministic pure statistics (median, first/third quartiles, IQR, percentile rank, rate per 100,000 residents, category share, and rank divergence).
 - `abduction.ts`: deterministic competing-hypothesis builder emitting typed statements tagged with `StatementKind` (`fact`, `deduction`, `estimate`, `hypothesis`).
