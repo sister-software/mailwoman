@@ -154,7 +154,7 @@ export async function loadForkEntityDeps(
 		}
 	}
 
-	const osmStreets = await openOSMStreets(options.dataRoot)
+	const osmStreets = await openOSMStreets(options.dataRoot, catalog)
 	const osmStreetDeps = osmStreets ? { osmStreetTable: () => osmStreets } : {}
 
 	if (options.forkEntity === false) {
@@ -168,7 +168,10 @@ export async function loadForkEntityDeps(
 		? new (await import("@mailwoman/resolver-wof-sqlite/landmark")).LandmarkSqliteLookup(landmarkDBPath)
 		: null
 
-	const [osmPlaces, osmPOIs] = await Promise.all([openOSMPlaces(options.dataRoot), openOSMPOIs(options.dataRoot)])
+	const [osmPlaces, osmPOIs] = await Promise.all([
+		openOSMPlaces(options.dataRoot, catalog),
+		openOSMPOIs(options.dataRoot, catalog),
+	])
 
 	const baseDeps = {
 		...osmStreetDeps,

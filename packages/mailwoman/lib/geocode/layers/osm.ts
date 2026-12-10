@@ -2,13 +2,14 @@
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
 /**
- *   Opens the OpenStreetMap address-point layers an operator built under the data root,
+ *   Opens the OpenStreetMap layers an operator built under the data root,
  *   for the geocode session and the Nominatim and Photon servers alike, so every path
  *   that serves OpenStreetMap rows applies the same license refusal.
  */
 
 import { databaseRootPath } from "@mailwoman/core/data-root"
-import { pathExists } from "@mailwoman/core/fs/readers/stat"
+import { sortedGlob } from "@mailwoman/core/fs/readers"
+import { isDirectory, pathExists } from "@mailwoman/core/fs/readers/stat"
 import {
 	type ArtifactManifest,
 	BuildRecipeName,
@@ -16,18 +17,23 @@ import {
 	probeLayerManifest,
 	ServingRole,
 } from "@mailwoman/core/layers"
+import { compareByScalarValue } from "@mailwoman/core/strings/compare"
 import { parseObligationRefusals } from "@mailwoman/license/refusals"
 import type { OSMRegionDatabaseProvider } from "@mailwoman/osm/region-database-provider"
 import type { StreetTableCentroidLookup } from "@mailwoman/resolver-wof-sqlite/labels/street/table/centroid"
 import type { LandmarkSqliteLookup } from "@mailwoman/resolver-wof-sqlite/landmark"
 import type { POILookup } from "@mailwoman/resolver-wof-sqlite/poi"
 import { DatabaseClient } from "@mailwoman/sqlite/client"
-import { resolvePathBuilder, type PathBuilderLike } from "path-ts"
+import { tableExists } from "@mailwoman/sqlite/introspection"
+import { basename, PathBuilder, resolvePathBuilder, type PathBuilderLike } from "path-ts"
 
+import { OSM_RELEASE } from "#browser-runtime/resources"
 import { LayerCatalog } from "#data/catalog"
 import { assertLayerObligationsAccepted } from "#data/terms/obligations"
 import { $public } from "#env"
 import { isCustomerBuiltArtifact } from "#geocode/layers/customer-address-points"
+
+const PLANET_DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/u
 
 /**
  * Whether an installed address-point artifact was built by the OpenStreetMap recipe.
@@ -43,6 +49,14 @@ export function isOSMBuiltArtifact(manifest: ArtifactManifest): boolean {
 	return manifest.recipe === BuildRecipeName.OSMAddressPoints
 }
 
+function isOSMArtifact(manifest: ArtifactManifest): boolean {
+	if (isOSMBuiltArtifact(manifest)) return true
+
+	if (manifest.recipe?.startsWith("osm")) return true
+
+	return manifest.sources.some((source) => source.publisher.toLowerCase().includes("openstreetmap"))
+}
+
 /**
  * Whether an installed address-point artifact is one a national provider reads:
  * any source other than an OpenStreetMap build or a customer-local BYOD build.
@@ -56,11 +70,7 @@ export function isNationalAddressPointArtifact(manifest: ArtifactManifest): bool
  * rather than an OpenStreetMap or customer-local build.
  */
 export function isNationalStreetArtifact(manifest: ArtifactManifest): boolean {
-	if (isOSMBuiltArtifact(manifest) || isCustomerBuiltArtifact(manifest)) return false
-
-	if (manifest.recipe?.startsWith("osm")) return false
-
-	return !manifest.sources.some((source) => source.publisher.toLowerCase().includes("openstreetmap"))
+	return !isCustomerBuiltArtifact(manifest) && !isOSMArtifact(manifest)
 }
 
 /**
@@ -89,15 +99,77 @@ async function assertOSMLayerAccepted(path: PathBuilderLike): Promise<void> {
 	assertLayerObligationsAccepted(read.manifest, path.toString(), refuse)
 }
 
+async function resolveOSMPlanetFile(dataRoot: PathBuilderLike, filename: string): Promise<string | null> {
+	const planetRoot = PathBuilder.from(resolvePathBuilder(dataRoot))("osm-planet")
+	const pinned = planetRoot(OSM_RELEASE, filename)
+
+	if (await pathExists(pinned)) return pinned.toString()
+
+	if (!(await isDirectory(planetRoot))) return null
+
+	const entries = await sortedGlob(planetRoot, "*", { onlyFiles: false })
+
+	const datedDirs = entries
+		.filter((entry) => PLANET_DATE_PATTERN.test(basename(entry)))
+		.toSorted((left, right) => compareByScalarValue(basename(right), basename(left)))
+
+	for (const directory of datedDirs) {
+		const candidate = PathBuilder.from(directory)(filename)
+
+		if (await pathExists(candidate)) return candidate.toString()
+	}
+
+	return null
+}
+
+async function resolveOSMDatabasePath(
+	dataRoot: PathBuilderLike,
+	options: {
+		filename: string
+		role: ServingRole
+		requiredTable: string
+		catalog?: LayerCatalog
+	}
+): Promise<string | null> {
+	const snapshot = options.catalog ?? (await LayerCatalog.read(dataRoot))
+	const selected = await snapshot.resolve(options.role, { country: null, subdivision: null })
+
+	for (const entry of selected) {
+		if (!isOSMArtifact(entry.manifest)) continue
+
+		using db = new DatabaseClient<never>(entry.path, { readOnly: true })
+
+		if (tableExists(db, options.requiredTable)) {
+			return entry.path
+		}
+	}
+
+	const conventional = databaseRootPath(dataRoot)("osm", options.filename)
+
+	if (await pathExists(conventional)) return conventional.toString()
+
+	return resolveOSMPlanetFile(dataRoot, options.filename)
+}
+
 /**
- * Opens the OpenStreetMap place layer an operator built, or returns `null` when none is built.
+ * Opens the OpenStreetMap place layer an operator built, or returns `null` when absent.
+ *
+ * Checks `LayerCatalog`, then `db/osm/places-osm.db`, then `osm-planet/<OSM_RELEASE>/`.
  *
  * @throws When `MAILWOMAN_REFUSE_OBLIGATIONS` names a class of the layer's recorded license.
  */
-export async function openOSMPlaces(dataRoot: PathBuilderLike): Promise<LandmarkSqliteLookup | null> {
-	const path = databaseRootPath(dataRoot)("osm", OSM_PLACES_DATABASE_FILE)
+export async function openOSMPlaces(
+	dataRoot: PathBuilderLike,
+	catalog?: LayerCatalog
+): Promise<LandmarkSqliteLookup | null> {
+	const path = await resolveOSMDatabasePath(dataRoot, {
+		filename: OSM_PLACES_DATABASE_FILE,
+		role: ServingRole.POI,
+		requiredTable: "landmark_name",
+		catalog,
+	})
 
-	if (!(await pathExists(path))) return null
+	if (!path) return null
 
 	await assertOSMLayerAccepted(path)
 
@@ -107,15 +179,25 @@ export async function openOSMPlaces(dataRoot: PathBuilderLike): Promise<Landmark
 }
 
 /**
- * Opens the OpenStreetMap street table (`db/osm/streets.db`) as a `StreetCentroidLookup`,
- * or returns `null` when absent.
+ * Opens the OpenStreetMap street table as a `StreetCentroidLookup`, or returns `null` when absent.
+ *
+ * Checks the active `LayerCatalog` selection, then `db/osm/streets.db`, then
+ * `osm-planet/<OSM_RELEASE>/streets.db` (or the latest dated planet directory).
  *
  * @throws When `MAILWOMAN_REFUSE_OBLIGATIONS` names a class of the layer's recorded license.
  */
-export async function openOSMStreets(dataRoot: PathBuilderLike): Promise<StreetTableCentroidLookup | null> {
-	const path = databaseRootPath(dataRoot)("osm", OSM_STREETS_DATABASE_FILE)
+export async function openOSMStreets(
+	dataRoot: PathBuilderLike,
+	catalog?: LayerCatalog
+): Promise<StreetTableCentroidLookup | null> {
+	const path = await resolveOSMDatabasePath(dataRoot, {
+		filename: OSM_STREETS_DATABASE_FILE,
+		role: ServingRole.StreetCentroids,
+		requiredTable: "street",
+		catalog,
+	})
 
-	if (!(await pathExists(path))) return null
+	if (!path) return null
 
 	await assertOSMLayerAccepted(path)
 
@@ -125,14 +207,22 @@ export async function openOSMStreets(dataRoot: PathBuilderLike): Promise<StreetT
 }
 
 /**
- * Opens the OpenStreetMap POI layer (`db/osm/poi-osm.db`), or returns `null` when absent.
+ * Opens the OpenStreetMap POI layer, or returns `null` when absent.
+ *
+ * Checks the active `LayerCatalog` selection, then `db/osm/poi-osm.db`, then
+ * `osm-planet/<OSM_RELEASE>/poi-osm.db` (or the latest dated planet directory).
  *
  * @throws When `MAILWOMAN_REFUSE_OBLIGATIONS` names a class of the layer's recorded license.
  */
-export async function openOSMPOIs(dataRoot: PathBuilderLike): Promise<POILookup | null> {
-	const path = databaseRootPath(dataRoot)("osm", OSM_POI_DATABASE_FILE)
+export async function openOSMPOIs(dataRoot: PathBuilderLike, catalog?: LayerCatalog): Promise<POILookup | null> {
+	const path = await resolveOSMDatabasePath(dataRoot, {
+		filename: OSM_POI_DATABASE_FILE,
+		role: ServingRole.POI,
+		requiredTable: "poi",
+		catalog,
+	})
 
-	if (!(await pathExists(path))) return null
+	if (!path) return null
 
 	await assertOSMLayerAccepted(path)
 

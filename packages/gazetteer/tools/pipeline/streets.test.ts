@@ -10,8 +10,10 @@ import { StreetTableCentroidLookup } from "@mailwoman/resolver-wof-sqlite/labels
 import type { PolygonDatabase } from "@mailwoman/resolver-wof-sqlite/schema/polygon"
 import { RangeStreetTable } from "@mailwoman/resolver-wof-wasm/httpvfs/street/table"
 import { readStreetFromTable } from "@mailwoman/resolver-wof-wasm/remote/street"
+import { shortCellToInt } from "@mailwoman/spatial"
 import { rectanglePolygon } from "@mailwoman/spatial/geometries/shapes"
 import { DatabaseClient } from "@mailwoman/sqlite/client"
+import { latLngToCell } from "@sister.software/h3"
 import { describe, expect, it } from "vitest"
 
 import { buildStreetTable, type StreetNetworkEdge } from "#tools/pipeline/streets"
@@ -247,6 +249,201 @@ describe("buildStreetTable", () => {
 			source: "os-open-roads:gb",
 			release: "2026-04",
 		})
+	})
+
+	it("populates schema v2 autocomplete tables (street_place_prefix, bidirectional street_crossing_adj, street_h3_prefix) with index seeks", async () => {
+		await using directory = await temporaryDirectory("streets-v2-")
+		const out = directory.path("streets-v2.db")
+		const lakeGroveID = 85_978_479
+
+		await buildStreetTable({
+			edges: stream([
+				{
+					name: "Astor Ct",
+					startNode: "n1",
+					endNode: "n2",
+					start: { lat: 40.8635, lon: -73.1195 },
+					middle: { lat: 40.8637, lon: -73.1194 },
+					end: { lat: 40.863897, lon: -73.119311 },
+					meters: 85,
+					wofIDs: [lakeGroveID],
+				},
+				{
+					name: "Dietz Ave",
+					startNode: "n2",
+					endNode: "n3",
+					start: { lat: 40.863897, lon: -73.119311 },
+					middle: { lat: 40.8641, lon: -73.1191 },
+					end: { lat: 40.8643, lon: -73.1189 },
+					meters: 140,
+					wofIDs: [lakeGroveID],
+				},
+			]),
+			countries: ["US"],
+			useEdgeWOFIDs: true,
+			out,
+		})
+
+		using db = new DatabaseClient<StreetTableDatabase>(out, { readOnly: true })
+
+		const tables = (
+			db.prepare("SELECT name FROM sqlite_master WHERE type = 'table' ORDER BY name").all() as Array<{ name: string }>
+		).map((row) => row.name)
+
+		expect(tables).not.toContain("street_crossing_adj_stage")
+		expect(tables).not.toContain("street_h3_prefix_stage")
+		expect(tables).toContain("street_place_prefix")
+		expect(tables).toContain("street_crossing_adj")
+		expect(tables).toContain("street_h3_prefix")
+
+		// 1. Place-scoped street prefix seek ("Ast" in Lake Grove).
+		const placePlan = db
+			.prepare(
+				"EXPLAIN QUERY PLAN SELECT street_id, name, latitude, longitude, meters FROM street_place_prefix WHERE place_id = ? AND name_key >= ? AND name_key < ?"
+			)
+			.all(lakeGroveID, "ast", "asu") as Array<{ detail: string }>
+
+		expect(placePlan.every((row) => /SEARCH/u.test(row.detail) && !/SCAN/u.test(row.detail))).toBe(true)
+
+		const astorPrefixRows = db
+			.prepare(
+				"SELECT street_id, name, latitude, longitude, meters FROM street_place_prefix WHERE place_id = ? AND name_key >= ? AND name_key < ?"
+			)
+			.all(lakeGroveID, "ast", "asu") as Array<{ street_id: number; name: string; meters: number }>
+
+		expect(astorPrefixRows).toHaveLength(1)
+		expect(astorPrefixRows[0]).toMatchObject({ name: "Astor Ct", meters: 85 })
+
+		const dietzPrefixRows = db
+			.prepare("SELECT street_id, name FROM street_place_prefix WHERE place_id = ? AND name_key >= ? AND name_key < ?")
+			.all(lakeGroveID, "dietz", "diet{") as Array<{ street_id: number; name: string }>
+
+		expect(dietzPrefixRows).toHaveLength(1)
+		expect(dietzPrefixRows[0]?.name).toBe("Dietz Ave")
+
+		const astorID = astorPrefixRows[0]!.street_id
+		const dietzID = dietzPrefixRows[0]!.street_id
+
+		// 2. Bidirectional street_crossing_adj lookup ("Astor Ct & Dietz" and "Dietz Ave & Ast").
+		const adjPlan = db
+			.prepare(
+				"EXPLAIN QUERY PLAN SELECT other_key, other_name, latitude, longitude, nodes FROM street_crossing_adj WHERE street_id = ? AND other_key >= ? AND other_key < ?"
+			)
+			.all(astorID, "dietz", "diet{") as Array<{ detail: string }>
+
+		expect(adjPlan.every((row) => /SEARCH/u.test(row.detail) && !/SCAN/u.test(row.detail))).toBe(true)
+
+		const forwardAdj = db
+			.prepare(
+				"SELECT other_key, other_name, latitude, longitude, nodes FROM street_crossing_adj WHERE street_id = ? AND other_key >= ? AND other_key < ?"
+			)
+			.all(astorID, "dietz", "diet{") as Array<{
+			other_key: string
+			other_name: string
+			latitude: number
+			longitude: number
+			nodes: number
+		}>
+
+		expect(forwardAdj).toHaveLength(1)
+
+		expect(forwardAdj[0]).toMatchObject({
+			other_key: "dietz avenue",
+			other_name: "Dietz Ave",
+			latitude: 40.863897,
+			longitude: -73.119311,
+			nodes: 1,
+		})
+
+		const reverseAdj = db
+			.prepare(
+				"SELECT other_key, other_name, latitude, longitude, nodes FROM street_crossing_adj WHERE street_id = ? AND other_key >= ? AND other_key < ?"
+			)
+			.all(dietzID, "ast", "asu") as Array<{
+			other_key: string
+			other_name: string
+			latitude: number
+			longitude: number
+			nodes: number
+		}>
+
+		expect(reverseAdj).toHaveLength(1)
+
+		expect(reverseAdj[0]).toMatchObject({
+			other_key: "astor court",
+			other_name: "Astor Ct",
+			latitude: 40.863897,
+			longitude: -73.119311,
+			nodes: 1,
+		})
+
+		// 3. Coarse res-5 H3 spatial street prefix lookup.
+		const cellRes5 = shortCellToInt(latLngToCell(40.8637, -73.1194, 5))
+
+		const h3Plan = db
+			.prepare(
+				"EXPLAIN QUERY PLAN SELECT street_id, name, meters FROM street_h3_prefix WHERE h3_res5 = ? AND name_key >= ? AND name_key < ?"
+			)
+			.all(cellRes5, "ast", "asu") as Array<{ detail: string }>
+
+		expect(h3Plan.every((row) => /SEARCH/u.test(row.detail) && !/SCAN/u.test(row.detail))).toBe(true)
+
+		const h3Rows = db
+			.prepare(
+				"SELECT street_id, name, meters FROM street_h3_prefix WHERE h3_res5 = ? AND name_key >= ? AND name_key < ?"
+			)
+			.all(cellRes5, "ast", "asu") as Array<{ street_id: number; name: string; meters: number }>
+
+		expect(h3Rows).toEqual([{ street_id: astorID, name: "Astor Ct", meters: 85 }])
+	})
+
+	it("keeps StreetTableCentroidLookup and RangeStreetTable backward compatible with v1 streets.db files", async () => {
+		await using directory = await temporaryDirectory("streets-v1-compat-")
+		const v1Path = directory.path("streets-v1.db")
+
+		{
+			using db = new DatabaseClient<StreetTableDatabase>(v1Path)
+
+			db.exec(`
+				CREATE TABLE street (id INTEGER PRIMARY KEY, name TEXT NOT NULL, latitude REAL NOT NULL, longitude REAL NOT NULL, meters REAL NOT NULL, points TEXT NOT NULL);
+				CREATE TABLE street_name (name_key TEXT NOT NULL, street_id INTEGER NOT NULL, min_lat REAL NOT NULL, max_lat REAL NOT NULL, min_lon REAL NOT NULL, max_lon REAL NOT NULL, PRIMARY KEY (name_key, street_id)) WITHOUT ROWID;
+				CREATE TABLE street_place (name_key TEXT NOT NULL, place_id INTEGER NOT NULL, street_id INTEGER NOT NULL, latitude REAL NOT NULL, longitude REAL NOT NULL, PRIMARY KEY (name_key, place_id, street_id)) WITHOUT ROWID;
+				CREATE TABLE street_crossing (a_key TEXT NOT NULL, b_key TEXT NOT NULL, id INTEGER NOT NULL, latitude REAL NOT NULL, longitude REAL NOT NULL, nodes INTEGER NOT NULL, PRIMARY KEY (a_key, b_key, id)) WITHOUT ROWID;
+				CREATE TABLE street_crossing_place (crossing_id INTEGER NOT NULL, place_id INTEGER NOT NULL, PRIMARY KEY (crossing_id, place_id)) WITHOUT ROWID;
+				INSERT INTO street VALUES (1, 'Astor Ct', 40.8637, -73.1194, 85, '[40.8637,-73.1194]');
+				INSERT INTO street_name VALUES ('astor court', 1, 40.8635, 40.8639, -73.1195, -73.1193);
+				INSERT INTO street_place VALUES ('astor court', 85978479, 1, 40.8637, -73.1194);
+				INSERT INTO street_crossing VALUES ('astor court', 'dietz avenue', 42, 40.863897, -73.119311, 1);
+				INSERT INTO street_crossing_place VALUES (42, 85978479);
+			`)
+		}
+
+		using centroidLookup = new StreetTableCentroidLookup(v1Path)
+
+		expect(centroidLookup.find({ street: "Astor Ct", places: [85_978_479] })).toMatchObject({
+			lat: 40.8637,
+			lon: -73.1194,
+		})
+
+		expect(
+			centroidLookup.findCrossings({ first: "Astor Ct", second: "Dietz Ave", places: [85_978_479] })
+		).toMatchObject([{ lat: 40.863897, lon: -73.119311, nodes: 1 }])
+
+		using db = new DatabaseClient<StreetTableDatabase>(v1Path, { readOnly: true })
+
+		const rangeLookup = new RangeStreetTable({
+			query: async <Row>(sql: string, parameters: readonly unknown[] = []) =>
+				db.prepare(sql).all(...(parameters as string[])) as Row[],
+			bytesRead: async () => 0,
+		})
+
+		expect(
+			await rangeLookup.findCrossings({
+				first: "Astor Ct",
+				second: "Dietz Ave",
+				near: { lat: 40.86, lon: -73.12, radiusM: 5000 },
+			})
+		).toEqual([{ lat: 40.863897, lon: -73.119311, nodes: 1 }])
 	})
 })
 

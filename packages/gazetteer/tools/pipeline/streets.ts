@@ -142,6 +142,7 @@ const POINT_DECIMALS = 1e5
 const PROGRESS_INTERVAL_MS = 60_000
 const SQLITE_CACHE_KIB = -2_000_000
 const MAP_BUCKETS = 16
+const AUTOCOMPLETE_H3_RESOLUTION = 5
 
 const STREET_STAGE_DDL = `
 	CREATE TABLE street_name_stage (
@@ -166,6 +167,24 @@ const STREET_STAGE_DDL = `
 		latitude REAL NOT NULL,
 		longitude REAL NOT NULL,
 		nodes INTEGER NOT NULL
+	);
+	CREATE TABLE street_crossing_adj_stage (
+		street_id INTEGER NOT NULL,
+		other_key TEXT NOT NULL,
+		other_name TEXT NOT NULL,
+		crossing_id INTEGER NOT NULL,
+		latitude REAL NOT NULL,
+		longitude REAL NOT NULL,
+		nodes INTEGER NOT NULL
+	);
+	CREATE TABLE street_h3_prefix_stage (
+		h3_res5 INTEGER NOT NULL,
+		name_key TEXT NOT NULL,
+		street_id INTEGER NOT NULL,
+		name TEXT NOT NULL,
+		latitude REAL NOT NULL,
+		longitude REAL NOT NULL,
+		meters REAL NOT NULL
 	);
 `
 
@@ -313,6 +332,7 @@ interface NodeRecord {
 	exact: boolean
 	keys: string[]
 	wofIDs: number[]
+	streets?: Array<{ streetID: number; key: string; name: string }>
 }
 
 interface StreetStatements {
@@ -322,10 +342,13 @@ interface StreetStatements {
 	insertPlace: { run(...params: unknown[]): unknown }
 	insertCrossing: { run(...params: unknown[]): unknown }
 	insertCrossingPlace: { run(...params: unknown[]): unknown }
+	insertCrossingAdj: { run(...params: unknown[]): unknown }
+	insertH3Prefix: { run(...params: unknown[]): unknown }
 }
 
 function flushMergedStreets(
 	streets: readonly Link[][],
+	nodes: readonly NodeRecord[],
 	statements: StreetStatements,
 	counts: StreetTableCounts,
 	coverage: Map<number, number>,
@@ -337,6 +360,7 @@ function flushMergedStreets(
 		const id = ++counts.streets
 		const first = street[0]!
 		const center = middleLink(street)
+		const totalMeters = street.reduce((sum, { meters }) => sum + meters, 0)
 
 		const bounds: [number, number, number, number] = [Infinity, -Infinity, Infinity, -Infinity]
 
@@ -352,7 +376,7 @@ function flushMergedStreets(
 			first.name,
 			center.lat,
 			center.lon,
-			street.reduce((sum, { meters }) => sum + meters, 0),
+			totalMeters,
 			stringifyJSON(street.flatMap(({ lat, lon }) => [round(lat), round(lon)]))
 		)
 
@@ -371,8 +395,32 @@ function flushMergedStreets(
 		}
 
 		const inPlace = new Map<number, Link[]>()
+		const inH3 = new Map<number, Link[]>()
 
 		for (const link of street) {
+			for (const nodeIndex of link.nodes) {
+				const node = nodes[nodeIndex]!
+
+				if (node.keys.length >= 2) {
+					node.streets ??= []
+
+					if (!node.streets.some((entry) => entry.streetID === id && entry.key === link.key)) {
+						node.streets.push({ streetID: id, key: link.key, name: first.name })
+					}
+				}
+			}
+
+			if (Number.isFinite(link.lat) && Number.isFinite(link.lon)) {
+				const h3Res5 = shortCellToInt(latLngToCell(link.lat, link.lon, AUTOCOMPLETE_H3_RESOLUTION))
+				const heldH3 = inH3.get(h3Res5)
+
+				if (heldH3) {
+					heldH3.push(link)
+				} else {
+					inH3.set(h3Res5, [link])
+				}
+			}
+
 			const placeIDs = useEdgeWOFIDs ? link.wofIDs : placesAt(link.lat, link.lon).map((place) => place.id)
 
 			for (const placeID of placeIDs) {
@@ -400,6 +448,14 @@ function flushMergedStreets(
 			}
 		}
 
+		for (const [h3Res5, within] of inH3) {
+			const point = middleLink(within)
+
+			for (const key of keys) {
+				statements.insertH3Prefix.run(h3Res5, key, id, first.name, point.lat, point.lon, totalMeters)
+			}
+		}
+
 		if (id % 100_000 === 0) {
 			statements.exec("COMMIT")
 			statements.exec("BEGIN")
@@ -407,14 +463,42 @@ function flushMergedStreets(
 	}
 }
 
+interface CrossingCluster {
+	lat: number
+	lon: number
+	nodes: number
+	wofIDs: Set<number>
+	streetsA: Map<number, string>
+	streetsB: Map<number, string>
+}
+
+function recordClusterStreets(
+	cluster: CrossingCluster,
+	nodeStreets: readonly { streetID: number; key: string; name: string }[] | undefined,
+	a: string,
+	b: string
+): void {
+	if (!nodeStreets) return
+
+	for (const entry of nodeStreets) {
+		if (entry.key === a && !cluster.streetsA.has(entry.streetID)) {
+			cluster.streetsA.set(entry.streetID, entry.name)
+		} else if (entry.key === b && !cluster.streetsB.has(entry.streetID)) {
+			cluster.streetsB.set(entry.streetID, entry.name)
+		}
+	}
+}
+
 function clusterCrossingPair(
 	pairNodes: readonly number[],
-	nodes: readonly NodeRecord[]
-): Array<{ lat: number; lon: number; nodes: number; wofIDs: Set<number> }> {
-	const clusters: Array<{ lat: number; lon: number; nodes: number; wofIDs: Set<number> }> = []
+	nodes: readonly NodeRecord[],
+	a: string,
+	b: string
+): CrossingCluster[] {
+	const clusters: CrossingCluster[] = []
 
 	for (const node of pairNodes) {
-		const { lat, lon, wofIDs } = nodes[node]!
+		const { lat, lon, wofIDs, streets } = nodes[node]!
 
 		const near = clusters.find(
 			(cluster) => haversine(cluster.lat, cluster.lon, lat, lon, "meters") <= CROSSING_MERGE_METERS
@@ -429,8 +513,20 @@ function clusterCrossingPair(
 			for (const wofID of wofIDs) {
 				near.wofIDs.add(wofID)
 			}
+
+			recordClusterStreets(near, streets, a, b)
 		} else {
-			clusters.push({ lat, lon, nodes: 1, wofIDs: new Set(wofIDs) })
+			const created: CrossingCluster = {
+				lat,
+				lon,
+				nodes: 1,
+				wofIDs: new Set(wofIDs),
+				streetsA: new Map(),
+				streetsB: new Map(),
+			}
+
+			recordClusterStreets(created, streets, a, b)
+			clusters.push(created)
 		}
 	}
 
@@ -473,12 +569,19 @@ function flushCrossings(
 	for (const pairs of pairBuckets) {
 		for (const [pair, pairNodes] of pairs) {
 			const [a, b] = pair.split("|") as [string, string]
-			const clusters = clusterCrossingPair(pairNodes, nodes)
+			const clusters = clusterCrossingPair(pairNodes, nodes, a, b)
 
 			for (const cluster of clusters) {
 				const id = ++counts.crossings
 
 				statements.insertCrossing.run(a, b, id, cluster.lat, cluster.lon, cluster.nodes)
+
+				for (const [streetIDA, nameA] of cluster.streetsA) {
+					for (const [streetIDB, nameB] of cluster.streetsB) {
+						statements.insertCrossingAdj.run(streetIDA, b, nameB, id, cluster.lat, cluster.lon, cluster.nodes)
+						statements.insertCrossingAdj.run(streetIDB, a, nameA, id, cluster.lat, cluster.lon, cluster.nodes)
+					}
+				}
 
 				const placeIDs = useEdgeWOFIDs
 					? [...cluster.wofIDs].toSorted((left, right) => left - right)
@@ -702,6 +805,8 @@ export async function buildStreetTable(options: BuildStreetTableOptions): Promis
 					insertPlace: db.prepare("INSERT INTO street_place_stage VALUES (?, ?, ?, ?, ?)"),
 					insertCrossing: db.prepare("INSERT INTO street_crossing_stage VALUES (?, ?, ?, ?, ?, ?)"),
 					insertCrossingPlace: db.prepare("INSERT OR IGNORE INTO street_crossing_place VALUES (?, ?)"),
+					insertCrossingAdj: db.prepare("INSERT INTO street_crossing_adj_stage VALUES (?, ?, ?, ?, ?, ?, ?)"),
+					insertH3Prefix: db.prepare("INSERT INTO street_h3_prefix_stage VALUES (?, ?, ?, ?, ?, ?, ?)"),
 				}
 
 				const recordCoverage = Boolean(options.manifest)
@@ -726,7 +831,7 @@ export async function buildStreetTable(options: BuildStreetTableOptions): Promis
 					const streets = mergeStreets(links)
 					links.length = 0
 
-					flushMergedStreets(streets, statements, counts, coverage, recordCoverage, useEdgeWOFIDs, placesAt)
+					flushMergedStreets(streets, nodes, statements, counts, coverage, recordCoverage, useEdgeWOFIDs, placesAt)
 					streets.length = 0
 
 					counts.stage = "crossings"
@@ -753,6 +858,10 @@ export async function buildStreetTable(options: BuildStreetTableOptions): Promis
 					"INSERT OR IGNORE INTO street_place SELECT name_key, place_id, street_id, latitude, longitude FROM street_place_stage ORDER BY name_key, place_id, street_id"
 				)
 
+				db.exec(
+					"INSERT OR IGNORE INTO street_place_prefix SELECT p.place_id, p.name_key, p.street_id, s.name, p.latitude, p.longitude, s.meters FROM street_place_stage p JOIN street s ON s.id = p.street_id ORDER BY p.place_id, p.name_key, p.street_id"
+				)
+
 				db.exec("DROP TABLE street_place_stage")
 
 				db.exec(
@@ -760,6 +869,18 @@ export async function buildStreetTable(options: BuildStreetTableOptions): Promis
 				)
 
 				db.exec("DROP TABLE street_crossing_stage")
+
+				db.exec(
+					"INSERT OR IGNORE INTO street_crossing_adj SELECT street_id, other_key, other_name, crossing_id, latitude, longitude, nodes FROM street_crossing_adj_stage ORDER BY street_id, other_key, crossing_id"
+				)
+
+				db.exec("DROP TABLE street_crossing_adj_stage")
+
+				db.exec(
+					"INSERT OR IGNORE INTO street_h3_prefix SELECT h3_res5, name_key, street_id, name, latitude, longitude, meters FROM street_h3_prefix_stage ORDER BY h3_res5, name_key, street_id"
+				)
+
+				db.exec("DROP TABLE street_h3_prefix_stage")
 				db.exec("ANALYZE")
 
 				if (options.manifest) {

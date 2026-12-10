@@ -3,6 +3,7 @@
 
 import { OPENSTREETMAP_CREDIT } from "@mailwoman/core/geocode"
 import { OVERTURE_POSTAL_ID_BASE } from "@mailwoman/core/resolver/synthetic-id-ranges"
+import { stringifyJSON } from "@mailwoman/core/values/json"
 import type { AutocompleteRouteResponse } from "@mailwoman/resolver-wof-wasm/remote/autocomplete"
 import type { PlaceGeometryRouteResponse } from "@mailwoman/resolver-wof-wasm/remote/geometry"
 import type { POIRouteResponse } from "@mailwoman/resolver-wof-wasm/remote/poi"
@@ -22,17 +23,59 @@ import {
 	OSM_POI_DATABASE_KEY,
 	OSM_STREET_TABLE_KEY,
 	polygonsDatabaseKey,
-	STREET_TABLE_KEY,
+	STREET_INDEX_KEY,
 } from "#services"
 
 const bytes = (base64: string) => Uint8Array.from(atob(base64), (character) => character.charCodeAt(0))
+
+const GB_STREET_MANIFEST_KEY = "mailwoman/streets/gb/2026-11-07b/manifest.json"
+const GB_STREET_DB_KEY = "mailwoman/streets/gb/2026-11-07b/streets.db"
 
 beforeAll(async () => {
 	await env.PUBLIC_BUCKET.put(candidateDatabaseKey(), bytes(env.CANDIDATE_FIXTURE_BASE64))
 	await env.PUBLIC_BUCKET.put(polygonsDatabaseKey(), bytes(env.POLYGONS_FIXTURE_BASE64))
 	await env.PUBLIC_BUCKET.put(LANDMARK_DATABASE_KEY, bytes(env.LANDMARK_FIXTURE_BASE64))
 	await env.OSM_PLACES_BUCKET.put(OSM_PLACES_DATABASE_KEY, bytes(env.OSM_PLACES_FIXTURE_BASE64))
-	await env.PUBLIC_BUCKET.put(STREET_TABLE_KEY, bytes(env.STREET_FIXTURE_BASE64))
+
+	await env.PUBLIC_BUCKET.put(
+		STREET_INDEX_KEY,
+		stringifyJSON({
+			schemaVersion: 1,
+			updatedAt: "2026-12-10T00:00:00Z",
+			countries: {
+				GB: {
+					version: "2026-11-07b",
+					manifest: "streets/gb/2026-11-07b/manifest.json",
+					bbox: { minLat: 49.8, maxLat: 60.9, minLon: -8.6, maxLon: 1.8 },
+				},
+			},
+		})
+	)
+
+	await env.PUBLIC_BUCKET.put(
+		GB_STREET_MANIFEST_KEY,
+		stringifyJSON({
+			schemaVersion: 1,
+			country: "GB",
+			version: "2026-11-07b",
+			source: "os-open-roads:gb",
+			release: "2026-11-07b",
+			license: "OGL-UK-3.0",
+			attribution: "Contains OS data © Crown copyright and database right 2026",
+			epistemicStatus: "designated",
+			capabilities: ["streets", "crossings"],
+			regions: [
+				{
+					region: "gb",
+					subdivision: null,
+					bbox: { minLat: 49.8, maxLat: 60.9, minLon: -8.6, maxLon: 1.8 },
+					file: { path: "streets/gb/2026-11-07b/streets.db" },
+				},
+			],
+		})
+	)
+
+	await env.PUBLIC_BUCKET.put(GB_STREET_DB_KEY, bytes(env.STREET_FIXTURE_BASE64))
 	await env.OSM_PLACES_BUCKET.put(OSM_STREET_TABLE_KEY, bytes(env.OSM_STREET_FIXTURE_BASE64))
 	await env.OSM_PLACES_BUCKET.put(OSM_POI_DATABASE_KEY, bytes(env.OSM_POI_FIXTURE_BASE64))
 })
@@ -48,20 +91,21 @@ describe("the street and crossing routes", () => {
 		}
 	}
 
-	test("answers a GB street under registers-first with OS Open Roads credit and zero OSM headers", async () => {
-		const { status, headers, body } = await read("/v1/streets?street=High%20Street&place=85786019")
+	test("answers a country-scoped GB street under registers-first with manifest credit and zero OSM headers", async () => {
+		const { status, headers, body } = await read("/v1/streets?street=High%20Street&place=85786019&country=GB")
 
 		expect(status).toBe(200)
 		expect(body?.hits).toMatchObject([{ streetID: 1, name: "High Street", lat: 51.45, distanceM: null }])
-		expect(body?.source).toBe("os-open-roads")
+		expect(body?.source).toBe("os-open-roads:gb")
+		expect(body?.release).toBe("2026-11-07b")
 		expect(body?.sourceOrder).toBe("registers-first")
 		expect(body?.license).toBe("OGL-UK-3.0")
 		expect(headers.get("X-Data-Attribution")).toBeNull()
 		expect(headers.get("X-OSM-Release")).toBeNull()
 	})
 
-	test("falls back to global OSM streets outside GB under registers-first with ODbL attribution headers", async () => {
-		const { status, headers, body } = await read("/v1/streets?street=Grand-Rue&place=101811727")
+	test("routes non-indexed countries and unscoped queries directly to global OSM without probing GB", async () => {
+		const { status, headers, body } = await read("/v1/streets?street=Grand-Rue&place=101811727&country=LU")
 
 		expect(status).toBe(200)
 		expect(body?.hits).toMatchObject([{ streetID: 103, name: "Grand-Rue", lat: 49.9332 }])
@@ -71,20 +115,63 @@ describe("the street and crossing routes", () => {
 		expect(headers.get("X-Data-Attribution")).toBe(OPENSTREETMAP_CREDIT)
 		expect(headers.get("Link")).toBe('<https://www.openstreetmap.org/copyright>; rel="copyright"')
 		expect(headers.get("X-OSM-Release")).toBe(OSM_RELEASE)
+
+		// Unscoped crossing without country or near routes directly to global OSM instead of GB OS Open Roads.
+		const unscoped = await read("/v1/crossings?first=High%20Street&second=Church%20Lane")
+
+		expect(unscoped.status).toBe(200)
+		expect(unscoped.body?.source).toBe("openstreetmap")
+		expect(unscoped.body?.hits).toMatchObject([{ lat: 51.4501, lon: -2.55, nodes: 2 }])
 	})
 
-	test("corroborates GB and OSM streets under osm-first (register wins) and osm-first-strict (OSM wins)", async () => {
-		const osmFirst = await read("/v1/streets?street=High%20Street&place=85786019&sourceOrder=osm-first")
+	test("forwards country and near on /v1/crossings (including postcode-scoped intersections without place IDs)", async () => {
+		const byPlace = await read("/v1/crossings?first=Astor%20Ct&second=Dietz%20Ave&place=85978479&country=US")
+
+		expect(byPlace.status).toBe(200)
+		expect(byPlace.body?.source).toBe("openstreetmap")
+		expect(byPlace.body?.hits).toEqual([{ lat: 40.863897, lon: -73.119311, nodes: 1 }])
+
+		// Postcode-scoped crossing with near/radius and zero place IDs.
+		const byNear = await read(
+			"/v1/crossings?first=Astor%20Ct&second=Dietz%20Ave&country=US&near=40.863,-73.119&radius=15000"
+		)
+
+		expect(byNear.status).toBe(200)
+		expect(byNear.body?.source).toBe("openstreetmap")
+		expect(byNear.body?.hits).toEqual([{ lat: 40.863897, lon: -73.119311, nodes: 1 }])
+
+		// Also accepts nearLat/nearLon/nearRadiusM query parameters.
+		const byNearFields = await read(
+			"/v1/crossings?first=Astor%20Ct&second=Dietz%20Ave&country=US&nearLat=40.863&nearLon=-73.119&nearRadiusM=15000"
+		)
+
+		expect(byNearFields.status).toBe(200)
+		expect(byNearFields.body?.hits).toEqual([{ lat: 40.863897, lon: -73.119311, nodes: 1 }])
+
+		// Distant near point excludes the Lake Grove crossing and returns null source/license (never GB Crown copyright).
+		const miss = await read(
+			"/v1/crossings?first=Astor%20Ct&second=Dietz%20Ave&country=US&near=59.3326,18.0649&radius=15000"
+		)
+
+		expect(miss.status).toBe(200)
+		expect(miss.body?.hits).toEqual([])
+		expect(miss.body?.source).toBeNull()
+		expect(miss.body?.attribution).toBeNull()
+		expect(miss.body?.license).toBeNull()
+	})
+
+	test("corroborates permissive manifest and OSM streets under osm-first (register wins) and osm-first-strict (OSM wins)", async () => {
+		const osmFirst = await read("/v1/streets?street=High%20Street&place=85786019&country=GB&sourceOrder=osm-first")
 
 		expect(osmFirst.status).toBe(200)
-		expect(osmFirst.body?.source).toBe("os-open-roads")
+		expect(osmFirst.body?.source).toBe("os-open-roads:gb")
 		expect(osmFirst.body?.corroboration?.status).toBe("corroborated")
 		expect(osmFirst.body?.corroboration?.primary.source?.source).toBe("os-open-roads:gb")
 		expect(osmFirst.body?.corroboration?.secondary?.source?.source).toBe("openstreetmap:planet")
 		expect(osmFirst.headers.get("X-Data-Attribution")).toBe(OPENSTREETMAP_CREDIT)
 		expect(osmFirst.headers.get("X-OSM-Release")).toBe(OSM_RELEASE)
 
-		const strict = await read("/v1/streets?street=High%20Street&place=85786019&sourceOrder=osm-first-strict")
+		const strict = await read("/v1/streets?street=High%20Street&place=85786019&country=GB&sourceOrder=osm-first-strict")
 
 		expect(strict.status).toBe(200)
 		expect(strict.body?.source).toBe("openstreetmap")
@@ -94,13 +181,14 @@ describe("the street and crossing routes", () => {
 		expect(strict.body?.corroboration?.secondary?.source?.source).toBe("os-open-roads:gb")
 	})
 
-	test("marks streets farther than 50 m apart as disputed under osm-first", async () => {
+	test("marks streets farther than 50 m apart as disputed under osm-first via near bbox country match", async () => {
 		const { status, body } = await read(
 			"/v1/streets?street=High%20Street&near=53.1,-2.1&radius=1000&sourceOrder=osm-first"
 		)
 
 		expect(status).toBe(200)
 		expect(body?.hits).toMatchObject([{ streetID: 2 }])
+		expect(body?.source).toBe("os-open-roads:gb")
 		expect(body?.corroboration?.status).toBe("disputed")
 		expect(body?.corroboration?.distance_m).toBeGreaterThan(50)
 	})
@@ -109,16 +197,17 @@ describe("the street and crossing routes", () => {
 		const { body } = await read("/v1/streets?street=High%20Street&near=53.1,-2.1&radius=1000")
 
 		expect(body?.hits).toMatchObject([{ streetID: 2 }])
+		expect(body?.source).toBe("os-open-roads:gb")
 	})
 
 	test("answers crossings in registers-first and osm-first-strict with corroboration", async () => {
-		const register = await read("/v1/crossings?first=High%20Street&second=Church%20Lane&place=85786019")
+		const register = await read("/v1/crossings?first=High%20Street&second=Church%20Lane&place=85786019&country=GB")
 
 		expect(register.body?.hits).toMatchObject([{ lat: 51.45, lon: -2.55, nodes: 1 }])
-		expect(register.body?.source).toBe("os-open-roads")
+		expect(register.body?.source).toBe("os-open-roads:gb")
 
 		const strict = await read(
-			"/v1/crossings?first=High%20Street&second=Church%20Lane&place=85786019&sourceOrder=osm-first-strict"
+			"/v1/crossings?first=High%20Street&second=Church%20Lane&place=85786019&country=GB&sourceOrder=osm-first-strict"
 		)
 
 		expect(strict.body?.source).toBe("openstreetmap")
@@ -133,6 +222,7 @@ describe("the street and crossing routes", () => {
 			"/v1/streets?street=High%20Street&near=53.1,-2.1&radius=99999",
 			`/v1/crossings?first=a&second=b&${"place=1&".repeat(9)}`,
 			"/v1/streets?street=High%20Street&place=85786019&sourceOrder=bogus",
+			"/v1/crossings?first=High%20Street&second=Church%20Lane&country=INVALID",
 		]) {
 			const response = await read(path)
 
@@ -404,6 +494,7 @@ describe("the gazetteer Worker's RPC entry point", () => {
 
 		const streets = await exports.default.findStreets({
 			street: "High Street",
+			country: "GB",
 			places: [85_786_019],
 			sourceOrder: "osm-first-strict",
 		})
@@ -414,6 +505,7 @@ describe("the gazetteer Worker's RPC entry point", () => {
 		const crossings = await exports.default.findCrossings({
 			first: "Grand-Rue",
 			second: "Rue de la Poste",
+			country: "LU",
 			places: [101_811_727],
 		})
 
@@ -450,7 +542,7 @@ describe("the gazetteer Worker's RPC entry point", () => {
 		})
 
 		const httpDefault = await worker.fetch(
-			new Request("https://places.invalid/v1/streets?street=High%20Street&place=85786019")
+			new Request("https://places.invalid/v1/streets?street=High%20Street&place=85786019&country=GB")
 		)
 
 		expect(httpDefault.status).toBe(200)
@@ -463,18 +555,20 @@ describe("the gazetteer Worker's RPC entry point", () => {
 
 		// Explicit HTTP query param overrides MAILWOMAN_SOURCE_ORDER.
 		const httpOverride = await worker.fetch(
-			new Request("https://places.invalid/v1/streets?street=High%20Street&place=85786019&sourceOrder=registers-first")
+			new Request(
+				"https://places.invalid/v1/streets?street=High%20Street&place=85786019&country=GB&sourceOrder=registers-first"
+			)
 		)
 
 		expect(httpOverride.status).toBe(200)
 
 		const overrideBody = (await httpOverride.json()) as StreetRouteResponse<Record<string, unknown>>
 
-		expect(overrideBody.source).toBe("os-open-roads")
+		expect(overrideBody.source).toBe("os-open-roads:gb")
 		expect(overrideBody.sourceOrder).toBe("registers-first")
 
 		// RPC inherits MAILWOMAN_SOURCE_ORDER when sourceOrder is omitted and honors explicit overrides.
-		const rpcDefault = await worker.findStreets({ street: "High Street", places: [85_786_019] })
+		const rpcDefault = await worker.findStreets({ street: "High Street", country: "GB", places: [85_786_019] })
 
 		expect(rpcDefault.source).toBe("openstreetmap")
 		expect(rpcDefault.sourceOrder).toBe("osm-first-strict")
@@ -482,6 +576,7 @@ describe("the gazetteer Worker's RPC entry point", () => {
 		const rpcCrossingsDefault = await worker.findCrossings({
 			first: "High Street",
 			second: "Church Lane",
+			country: "GB",
 			places: [85_786_019],
 		})
 
@@ -490,11 +585,12 @@ describe("the gazetteer Worker's RPC entry point", () => {
 
 		const rpcOverride = await worker.findStreets({
 			street: "High Street",
+			country: "GB",
 			places: [85_786_019],
 			sourceOrder: "registers-first",
 		})
 
-		expect(rpcOverride.source).toBe("os-open-roads")
+		expect(rpcOverride.source).toBe("os-open-roads:gb")
 		expect(rpcOverride.sourceOrder).toBe("registers-first")
 	})
 

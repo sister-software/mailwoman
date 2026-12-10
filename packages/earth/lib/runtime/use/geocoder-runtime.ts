@@ -59,6 +59,7 @@ import { pageSearchParam } from "#routes"
 import type { PolygonDB } from "#runtime/basemap"
 import { putBoundedLRU } from "#runtime/bounded-lru"
 import { ClosingLRU } from "#runtime/closing-lru"
+import { buildCrossingCandidate, resolveLocalCrossing } from "#runtime/crossing-lookup"
 import type { LocalFallbackRuntime } from "#runtime/local-fallback"
 import { GazetteerService, PolygonDatabaseService, retireFailedHandle } from "#runtime/page-services"
 import {
@@ -106,6 +107,11 @@ export const POLYGON_CACHE_LIMIT = 64
  * Spans that together make up the street name — assembled in source order for the situs/interp query.
  */
 const STREET_COMPONENT_TAGS = new Set(["street", "street_prefix", "street_prefix_particle", "street_suffix"])
+
+/**
+ * Spans that name the two roads of an intersection.
+ */
+const CROSSING_COMPONENT_TAGS = new Set(["intersection_a", "intersection_b"])
 
 interface CandidateExtras {
 	bbox: ResolvedPlaceView["bbox"] | null
@@ -629,19 +635,41 @@ function useLocalGeocoderCore({
 				}
 			}
 
-			if (streetValue && !streetResolution && !searchedAddressLayer) {
+			let postcodePointResolved = false
+			let cachedPostcodePoint: { lat: number; lon: number } | null = statedPostcodePoint
+
+			const resolvePostcodePoint = async (): Promise<{ lat: number; lon: number } | null> => {
+				if (postcodePointResolved) return cachedPostcodePoint
+
+				postcodePointResolved = true
+
+				if (!cachedPostcodePoint && postcodeNode?.value && assets.hasAnchorLookup) {
+					cachedPostcodePoint = await assets.client.postcodeFallback(
+						postcodeFallbackKeys(String(postcodeNode.value), input, knownFormats)
+					)
+				}
+
+				return cachedPostcodePoint
+			}
+
+			const crossingAnswer = !streetResolution
+				? await resolveLocalCrossing({
+						landmarkAPIURL: config.landmarkAPIURL,
+						resolvedRoots,
+						country,
+						places,
+						resolvePostcodePoint,
+					})
+				: null
+
+			if (streetValue && !streetResolution && !crossingAnswer && !searchedAddressLayer) {
 				// The gazetteer's postcode answers first, and the release's postcode binaries cover the rest.
-				const postcodePoint =
-					statedPostcodePoint ??
-					(postcodeNode?.value && assets.hasAnchorLookup
-						? await assets.client.postcodeFallback(
-								postcodeFallbackKeys(String(postcodeNode.value), input, knownFormats)
-							)
-						: null)
+				const postcodePoint = await resolvePostcodePoint()
 
 				try {
 					tableAnswer = await readStreetFromTable(new RemoteStreetTable(config.landmarkAPIURL), {
 						street: streetValue,
+						country,
 						places,
 						postcodePoint,
 					})
@@ -662,18 +690,22 @@ function useLocalGeocoderCore({
 
 			const streetMatched = streetResolution !== null || tableAnswer !== null
 
-			const matches: ComponentMatch[] = resolvedSpanResults(resolvedRoots).map((match) =>
-				STREET_COMPONENT_TAGS.has(match.tag)
-					? {
-							...match,
-							value: streetValue,
-							matched: streetMatched,
-							placetype: streetResolution?.tier ?? (tableAnswer ? "street" : null),
-							name: tableAnswer?.name ?? (streetResolution ? streetValue : null),
-							note: streetResolution ? null : streetNote,
-						}
-					: match
-			)
+			const matches: ComponentMatch[] = resolvedSpanResults(resolvedRoots).map((match) => {
+				if (crossingAnswer && (CROSSING_COMPONENT_TAGS.has(match.tag) || STREET_COMPONENT_TAGS.has(match.tag))) {
+					return { ...match, matched: true, placetype: "intersection", name: crossingAnswer.name, note: null }
+				}
+
+				if (!STREET_COMPONENT_TAGS.has(match.tag)) return match
+
+				return {
+					...match,
+					value: streetValue,
+					matched: streetMatched,
+					placetype: streetResolution?.tier ?? (tableAnswer ? "street" : null),
+					name: tableAnswer?.name ?? (streetResolution ? streetValue : null),
+					note: streetResolution ? null : streetNote,
+				}
+			})
 
 			const tResolve = performance.now()
 
@@ -726,6 +758,11 @@ function useLocalGeocoderCore({
 				})
 
 				candidates.unshift(streetCandidate)
+			} else if (crossingAnswer) {
+				const crossingCandidate = buildCrossingCandidate(crossingAnswer)
+
+				extrasRef.current.set(crossingCandidate, { bbox: null, tier: null, uncertaintyM: crossingAnswer.uncertaintyM })
+				candidates.unshift(crossingCandidate)
 			} else if (tableAnswer) {
 				// The table locates a street, so the answer holds a radius and no address tier.
 				// Each other street that could match follows it in the candidate list.
@@ -759,7 +796,7 @@ function useLocalGeocoderCore({
 
 			// An input that equals an undersea feature's whole name answers that feature
 			// ahead of the admin matches, after a street-level coordinate.
-			candidates.splice(streetResolution || tableAnswer ? 1 : 0, 0, ...(await underseaPlaces()))
+			candidates.splice(streetResolution || crossingAnswer || tableAnswer ? 1 : 0, 0, ...(await underseaPlaces()))
 
 			return {
 				input,

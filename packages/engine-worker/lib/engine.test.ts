@@ -1068,4 +1068,143 @@ describe("createEngineWorkerEngine", () => {
 		expect(gbOutwardFindStreets).toHaveBeenCalled()
 		expect(gbOutwardRes.resolution_tier).toBe("street")
 	})
+
+	test("passes country and near to findCrossings and resolves postcode-scoped intersections without a locality", async () => {
+		const postcodeCrossingPipeline: ReleasePipeline = {
+			version: "12.5.0",
+			parse: async (input): Promise<AddressTree> => ({
+				raw: input,
+				roots: [
+					node("intersection_a", "Astor Ct", 0, 8),
+					node("intersection_b", "Dietz Ave", 11, 20),
+					node("postcode", "11755", 22, 27),
+				],
+			}),
+		}
+
+		const postcodeLookup: MailwomanLookupLike = {
+			findPlace: vi.fn(async (query: LookupQuery) => {
+				if (query.text === "11755") {
+					return [
+						{
+							id: 420_011_755,
+							name: "11755",
+							placetype: "postalcode",
+							country: "US",
+							lat: 40.8618,
+							lon: -73.1185,
+							score: 1,
+						},
+					]
+				}
+
+				return []
+			}),
+		}
+
+		const corroboration = {
+			status: CORROBORATION_STATUS.ObservedOnly,
+			agreement_threshold_m: 50,
+			distance_m: null,
+			primary: {
+				source: { source: "openstreetmap:planet", release: "2026-10-26" },
+				epistemic_status: "observed" as const,
+				lat: 40.863897,
+				lon: -73.119311,
+			},
+			secondary: null,
+		}
+
+		const findCrossings = vi.fn(async () => ({
+			hits: [{ lat: 40.863897, lon: -73.119311, nodes: 1 }],
+			source: "openstreetmap",
+			release: "2026-10-26",
+			sourceOrder: "registers-first" as const,
+			osmRelease: "2026-10-26",
+			corroboration,
+			attribution: "© OpenStreetMap contributors",
+			license: "ODbL-1.0",
+		}))
+
+		const engine = createEngineWorkerEngine({
+			pipeline: async () => postcodeCrossingPipeline,
+			lookup: postcodeLookup,
+			streetLookup: {
+				findStreets: vi.fn(async () => ({
+					hits: [],
+					source: null,
+					sourceOrder: "registers-first" as const,
+					attribution: null,
+					license: null,
+				})),
+				findCrossings,
+			},
+		})
+
+		const response = await engine.geocode!("Astor Ct & Dietz Ave, 11755", {
+			inputMode: "auto",
+			bias: [],
+			parent: null,
+			includeTree: false,
+		})
+
+		expect(findCrossings).toHaveBeenCalledOnce()
+
+		expect(findCrossings).toHaveBeenCalledWith(
+			expect.objectContaining({
+				first: "Astor Ct",
+				second: "Dietz Ave",
+				country: "US",
+				near: { lat: 40.8618, lon: -73.1185, radiusM: 15_000 },
+			})
+		)
+
+		expect(response).toMatchObject({
+			resolution_tier: "intersection",
+			lat: 40.863897,
+			lon: -73.119311,
+			uncertainty_m: 25,
+			coordinate_source: { source: "openstreetmap", release: "2026-10-26" },
+			corroboration,
+		})
+	})
+
+	test("forwards resolved country to findStreets and preserves manifest release on permissive hits", async () => {
+		const usStreetPipeline: ReleasePipeline = {
+			version: "12.5.0",
+			parse: async (input): Promise<AddressTree> => ({
+				raw: input,
+				roots: [node("street", "Main St", 0, 7), node("locality", "Springfield", 9, 20)],
+			}),
+		}
+
+		const findStreets = vi.fn(async () => ({
+			hits: [{ streetID: 1, name: "Main St", lat: 37.209, lon: -93.292, meters: 320, distanceM: null }],
+			source: "tiger:us",
+			release: "TIGER2023",
+			sourceOrder: "registers-first" as const,
+			attribution: "U.S. Census Bureau TIGER/Line",
+			license: "LicenseRef-USGov-Public-Domain",
+		}))
+
+		const engine = createEngineWorkerEngine({
+			pipeline: async () => usStreetPipeline,
+			lookup: springfieldLookup(),
+			streetLookup: { findStreets },
+		})
+
+		const response = await engine.geocode!("Main St, Springfield", {
+			inputMode: "auto",
+			bias: [],
+			parent: null,
+			includeTree: false,
+		})
+
+		expect(findStreets).toHaveBeenCalledWith(expect.objectContaining({ street: "Main St", country: "US" }))
+
+		expect(response).toMatchObject({
+			resolution_tier: "street",
+			coordinate_source: { source: "tiger:us", release: "TIGER2023" },
+		})
+	})
 })

@@ -32,6 +32,7 @@ import { R2AddressPointReader } from "#address-points"
 import { CandidateAutocompleteLookup } from "#autocomplete"
 import { RangePOILookup } from "#poi"
 import { openR2Database, R2ObjectAbsentError, type R2Database, type R2DatabaseStats } from "#r2-database"
+import { DEFAULT_STREET_INDEX_KEY, R2StreetTableReader } from "#streets"
 
 /**
  * Per-key request budget, matching Cloudflare's Workers Rate Limiting binding (`[[ratelimits]]`).
@@ -46,7 +47,7 @@ export interface GazetteerRequestLimiter {
 export interface GazetteerWorkerEnv {
 	/**
 	 * The public asset bucket holding `candidate.db`, `wof-polygons.db`, Wikidata landmarks,
-	 * and Great Britain OS Open Roads streets.
+	 * manifest-driven permissive address points, and permissive street tables.
 	 */
 	PUBLIC_BUCKET: R2Bucket
 	/**
@@ -106,12 +107,9 @@ export const OSM_PLACES_DATABASE_KEY = osmPlacesDatabaseKey(OSM_RELEASE)
 export const OSM_POI_DATABASE_KEY = osmPOIDatabaseKey(OSM_RELEASE)
 
 /**
- * The key of the permissive OS Open Roads GB street table in the public bucket.
- *
- * Kept beside the ODbL OpenStreetMap planet release so zero-ODbL deployments still
- * resolve Great Britain streets on their own source version.
+ * The key of the top-level permissive street-table catalog in the public bucket.
  */
-export const STREET_TABLE_KEY = "mailwoman/streets/gb-os-open-roads-2026-11-07b/streets.db"
+export const STREET_INDEX_KEY = DEFAULT_STREET_INDEX_KEY
 
 /**
  * The key of the global OpenStreetMap street table, derived from the shared `OSM_RELEASE` planet date.
@@ -126,8 +124,9 @@ export const OSM_STREET_TABLE_KEY = osmStreetTableKey(OSM_RELEASE)
 const LANDMARK_ROW_LIMIT = 100
 
 // Secondary databases probe clustered keys, so 64 chunks of 64 KiB (4 MiB) keep worst-case
-// isolate RAM at 40 MiB across all seven databases, well below the 128 MiB Workers ceiling.
+// isolate RAM below the 128 MiB Workers ceiling (at most 3 permissive street tables = 12 MiB).
 const SECONDARY_DATABASE_CACHE = { maxChunks: 64 }
+const PERMISSIVE_STREET_TABLE_LIMIT = 3
 
 /**
  * The tokens of the Worker's services.
@@ -138,7 +137,7 @@ export const GazetteerServices = {
 	candidateAutocomplete: createToken<CandidateAutocompleteLookup>("candidate-autocomplete"),
 	polygonLookup: createToken<PolygonLookup>("polygon-lookup"),
 	addressPoints: createToken<R2AddressPointReader>("address-points"),
-	streetTable: createToken<RangeStreetTable>("street-table"),
+	streetTables: createToken<R2StreetTableReader>("street-tables"),
 	osmStreetTable: createToken<RangeStreetTable>("osm-street-table"),
 	osmPOILookup: createToken<RangePOILookup>("osm-poi-lookup"),
 } as const
@@ -223,9 +222,13 @@ export function createGazetteerScope(env: GazetteerWorkerEnv): ServiceRegistry {
 			}),
 	})
 
-	scope.define(GazetteerServices.streetTable, {
-		build: async () =>
-			new RangeStreetTable(await openR2Database(env.PUBLIC_BUCKET, STREET_TABLE_KEY, SECONDARY_DATABASE_CACHE)),
+	scope.define(GazetteerServices.streetTables, {
+		build: () =>
+			new R2StreetTableReader(env.PUBLIC_BUCKET, {
+				indexKey: STREET_INDEX_KEY,
+				databaseOptions: SECONDARY_DATABASE_CACHE,
+				maxOpenTables: PERMISSIVE_STREET_TABLE_LIMIT,
+			}),
 	})
 
 	scope.define(GazetteerServices.osmStreetTable, {

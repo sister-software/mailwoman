@@ -113,12 +113,16 @@ const STREET_FIXTURE_SQL = `
 const GRAND_RUE_KEY = String(normalizeStreetForKey("Grand-Rue"))
 const RUE_DE_LA_POSTE_KEY = String(normalizeStreetForKey("Rue de la Poste"))
 const [CROSS_A, CROSS_B] = [GRAND_RUE_KEY, RUE_DE_LA_POSTE_KEY].toSorted()
+const ASTOR_KEY = String(normalizeStreetForKey("Astor Ct"))
+const DIETZ_KEY = String(normalizeStreetForKey("Dietz Ave"))
+const [US_CROSS_A, US_CROSS_B] = [ASTOR_KEY, DIETZ_KEY].toSorted()
 
 /**
  * Global OpenStreetMap street fixture:
  * - High Street in 85786019 lies ~11 m from OS Open Roads (corroborated).
  * - High Street near 53.1,-2.1 lies ~556 m from OS Open Roads (disputed).
  * - Grand-Rue in Luxembourg (101811727) exists only in OSM (observed_only).
+ * - Astor Ct & Dietz Ave in Lake Grove, NY (85978479) exists only in OSM.
  */
 const OSM_STREET_FIXTURE_SQL = `
 	PRAGMA page_size = 4096;
@@ -126,19 +130,23 @@ const OSM_STREET_FIXTURE_SQL = `
 	INSERT INTO street VALUES
 		(101, 'High Street', 51.4501, -2.55, 310, '[51.4501,-2.55]'),
 		(102, 'High Street', 53.105, -2.1, 220, '[53.105,-2.1]'),
-		(103, 'Grand-Rue', 49.9332, 6.2065, 400, '[49.9332,6.2065]');
+		(103, 'Grand-Rue', 49.9332, 6.2065, 400, '[49.9332,6.2065]'),
+		(104, 'Astor Ct', 40.8637, -73.1194, 85, '[40.8637,-73.1194]');
 	INSERT INTO street_name VALUES
 		('high street', 101, 51.45, 51.451, -2.551, -2.549),
 		('high street', 102, 53.1, 53.106, -2.101, -2.099),
-		('${GRAND_RUE_KEY}', 103, 49.93, 49.94, 6.2, 6.21);
+		('${GRAND_RUE_KEY}', 103, 49.93, 49.94, 6.2, 6.21),
+		('${ASTOR_KEY}', 104, 40.863, 40.864, -73.12, -73.119);
 	INSERT INTO street_place VALUES
 		('high street', 85786019, 101, 51.4501, -2.55),
 		('high street', 7, 102, 53.105, -2.1),
-		('${GRAND_RUE_KEY}', 101811727, 103, 49.9332, 6.2065);
+		('${GRAND_RUE_KEY}', 101811727, 103, 49.9332, 6.2065),
+		('${ASTOR_KEY}', 85978479, 104, 40.8637, -73.1194);
 	INSERT INTO street_crossing VALUES
 		('church lane', 'high street', 101, 51.4501, -2.55, 2),
-		('${CROSS_A}', '${CROSS_B}', 102, 49.9332, 6.2065, 1);
-	INSERT INTO street_crossing_place VALUES (101, 85786019), (102, 101811727);
+		('${CROSS_A}', '${CROSS_B}', 102, 49.9332, 6.2065, 1),
+		('${US_CROSS_A}', '${US_CROSS_B}', 103, 40.863897, -73.119311, 1);
+	INSERT INTO street_crossing_place VALUES (101, 85786019), (102, 101811727), (103, 85978479);
 `
 
 const OSM_POI_FIXTURE_SQL = `

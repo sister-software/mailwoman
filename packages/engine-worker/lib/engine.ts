@@ -50,6 +50,12 @@ type CrossingHit = Awaited<ReturnType<RemoteStreetTable["findCrossings"]>>[numbe
 const STREET_MIN_RADIUS_METERS = 25
 
 /**
+ * Search radius in meters around a resolved postcode or place coordinate for crossing lookups,
+ * matching Node's `StreetTableCentroidLookup` near radius and staying within the Worker's 20 km cap.
+ */
+const CROSSING_NEAR_RADIUS_METERS = 15_000
+
+/**
  * Dataset versions reported on `GET /health`.
  */
 export interface EngineDataVersions {
@@ -194,33 +200,41 @@ async function applyWorkerAddressPointLookup(
 }
 
 async function applyWorkerStreetLookup(
-	roots: readonly AddressNode[],
+	resolved: AddressTree,
 	streetLookup: EngineStreetLookup,
 	sourceOrder?: SourceOrder
-): Promise<void> {
-	if (hasStreetResolution(roots)) return
+): Promise<SourceCorroboration | null> {
+	const { roots } = resolved
 
-	const { places, postcodePoint } = statedStreetScope(roots)
+	if (hasStreetResolution(roots)) return null
 
-	if (!places.length && !postcodePoint) return
+	const { places, postcodePoint, country: scopedCountry } = statedStreetScope(roots)
 
+	if (!places.length && !postcodePoint) return null
+
+	const country = resolvedCountryOf(resolved) ?? scopedCountry?.trim().toUpperCase() ?? null
 	const crossingPair = extractCrossingPair(roots)
 
-	if (crossingPair && streetLookup.findCrossings && places.length) {
+	if (crossingPair && streetLookup.findCrossings && (places.length || postcodePoint != null)) {
+		const nearAnchor = postcodePoint ?? places[0]!
+		const near = { lat: nearAnchor.lat, lon: nearAnchor.lon, radiusM: CROSSING_NEAR_RADIUS_METERS }
+
 		const response = await streetLookup.findCrossings({
 			first: crossingPair.first,
 			second: crossingPair.second,
-			places: places.map((place) => place.id),
+			...(country ? { country } : {}),
+			...(places.length ? { places: places.map((place) => place.id) } : {}),
+			near,
 			...(sourceOrder ? { sourceOrder } : {}),
 		})
 
 		if (response.hits.length) {
-			const anchor = places[0]!
+			const sortAnchor = places[0] ?? postcodePoint!
 
 			const nearest = response.hits.toSorted(
 				(a, b) =>
-					haversine(anchor.lat, anchor.lon, a.lat, a.lon, "meters") -
-					haversine(anchor.lat, anchor.lon, b.lat, b.lon, "meters")
+					haversine(sortAnchor.lat, sortAnchor.lon, a.lat, a.lon, "meters") -
+					haversine(sortAnchor.lat, sortAnchor.lon, b.lat, b.lon, "meters")
 			)[0]!
 
 			crossingPair.target.metadata = {
@@ -229,14 +243,14 @@ async function applyWorkerStreetLookup(
 					lat: nearest.lat,
 					lon: nearest.lon,
 					source: response.source,
-					release: response.osmRelease ?? null,
+					release: response.release ?? response.osmRelease ?? null,
 					nodes: nearest.nodes,
 				},
 				resolution_tier: "intersection",
 				uncertainty_m: STREET_MIN_RADIUS_METERS,
 			}
 
-			return
+			return response.corroboration ?? null
 		}
 	}
 
@@ -248,31 +262,34 @@ async function applyWorkerStreetLookup(
 		}
 	}
 
-	if (!streetNodes.length) return
+	if (!streetNodes.length) return null
 
 	const primaryStreet = streetNodes[0]!
 	const streetNames = streetNodes.map((node) => assembleStreetName(node)).filter((name) => name.length > 0)
 
-	if (!streetNames.length) return
+	if (!streetNames.length) return null
 
 	// An exact unit-grade postcode locates a building or walk more tightly than
 	// an un-interpolated street midpoint.
-	if (resolvedUnitPostcodeNode(roots)) return
+	if (resolvedUnitPostcodeNode(roots)) return null
 
 	let matchedSource: string | null = null
 	let matchedRelease: string | null = null
+	let matchedCorroboration: SourceCorroboration | null = null
 
 	const answer = await readStreetFromTable(
 		{
 			findStreets: async (query) => {
 				const response = await streetLookup.findStreets({
 					...query,
+					...(country && !query.country ? { country } : {}),
 					...(sourceOrder ? { sourceOrder } : {}),
 				})
 
 				if (response.hits.length) {
 					matchedSource = response.source
-					matchedRelease = response.osmRelease ?? null
+					matchedRelease = response.release ?? response.osmRelease ?? null
+					matchedCorroboration = response.corroboration ?? null
 				}
 
 				return response.hits
@@ -283,6 +300,7 @@ async function applyWorkerStreetLookup(
 				return (
 					await streetLookup.findCrossings({
 						...query,
+						...(country && !query.country ? { country } : {}),
 						...(sourceOrder ? { sourceOrder } : {}),
 					})
 				).hits
@@ -290,12 +308,13 @@ async function applyWorkerStreetLookup(
 		},
 		{
 			street: streetNames[0]!,
+			country,
 			places,
 			postcodePoint,
 		}
 	)
 
-	if (!answer) return
+	if (!answer) return null
 
 	primaryStreet.metadata = {
 		...primaryStreet.metadata,
@@ -308,6 +327,8 @@ async function applyWorkerStreetLookup(
 		resolution_tier: "street",
 		uncertainty_m: Math.max(STREET_MIN_RADIUS_METERS, Math.round(answer.meters / 2)),
 	}
+
+	return matchedCorroboration
 }
 
 /**
@@ -377,9 +398,11 @@ export function createEngineWorkerEngine({
 				addressCorroboration = await applyWorkerAddressPointLookup(resolved, addressPointLookup, sourceOrder)
 			}
 
+			let streetCorroboration: SourceCorroboration | null = null
+
 			if (streetLookup) {
 				try {
-					await applyWorkerStreetLookup(resolved.roots, streetLookup, sourceOrder)
+					streetCorroboration = await applyWorkerStreetLookup(resolved, streetLookup, sourceOrder)
 				} catch {
 					// A transient street-table lookup error falls back to the admin resolution already on the tree.
 				}
@@ -387,8 +410,15 @@ export function createEngineWorkerEngine({
 
 			const extracted = extractGeocodeResult(address, resolved)
 
-			if (addressCorroboration && extracted.resolution_tier === "address_point" && !extracted.corroboration) {
-				extracted.corroboration = addressCorroboration
+			const corroboration =
+				extracted.resolution_tier === "address_point"
+					? addressCorroboration
+					: extracted.resolution_tier === "intersection" || extracted.resolution_tier === "street"
+						? streetCorroboration
+						: null
+
+			if (corroboration && !extracted.corroboration) {
+				extracted.corroboration = corroboration
 			}
 
 			return { ...extracted, tree: init.includeTree ? tree : null }

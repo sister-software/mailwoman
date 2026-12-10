@@ -34,27 +34,46 @@ export const CROSSING_ROUTE = "/v1/crossings"
 export type StreetSourceOrder = "registers-first" | "osm-first" | "osm-first-strict"
 
 /**
- * The street table source that supplied the winning hits.
+ * Manifest provenance ID of the street table that supplied the winning hits
+ * (for example `"openstreetmap"`, `"os-open-roads:gb"`, or `"tiger:us"`), or `null` on an empty miss.
  */
-export type StreetTableSource = "os-open-roads" | "openstreetmap"
+export type StreetTableSource = string | null
 
 /**
- * One answer from either route, with the winning source's credit, optional corroboration,
- * and `osmRelease` when OpenStreetMap contributed hits or corroboration evidence.
+ * One answer from either route, with the winning source's credit and optional corroboration.
+ *
+ * Includes `release` from the answering manifest and `osmRelease` when OpenStreetMap contributed.
  */
 export interface StreetRouteResponse<Hit> {
 	hits: Hit[]
 	source: StreetTableSource
 	sourceOrder: StreetSourceOrder
+	release?: string
 	corroboration?: SourceCorroboration
 	osmRelease?: string
-	attribution: string
-	license: string
+	attribution: string | null
+	license: string | null
 }
 
 const appendPlaces = (url: URL, places: readonly number[] | undefined) => {
 	for (const place of places ?? []) {
 		url.searchParams.append("place", String(place))
+	}
+}
+
+const appendScopeParams = (
+	url: URL,
+	scope: { country?: string; near?: { lat: number; lon: number; radiusM: number } }
+) => {
+	const country = scope.country?.trim().toUpperCase()
+
+	if (country) {
+		url.searchParams.set("country", country)
+	}
+
+	if (scope.near) {
+		url.searchParams.set("near", `${scope.near.lat},${scope.near.lon}`)
+		url.searchParams.set("radius", String(scope.near.radiusM))
 	}
 }
 
@@ -93,26 +112,23 @@ export class RemoteStreetTable implements StreetTableLookup {
 		return hits
 	}
 
-	findStreets({ street, places, near }: StreetTableQuery): Promise<StreetTableHit[]> {
+	findStreets({ street, country, places, near }: StreetTableQuery): Promise<StreetTableHit[]> {
 		const url = new URL(STREET_ROUTE, this.#baseURL)
 
 		url.searchParams.set("street", street)
 		appendPlaces(url, places)
-
-		if (near) {
-			url.searchParams.set("near", `${near.lat},${near.lon}`)
-			url.searchParams.set("radius", String(near.radiusM))
-		}
+		appendScopeParams(url, { country, near })
 
 		return this.#read(url)
 	}
 
-	findCrossings({ first, second, places }: CrossingTableQuery): Promise<CrossingHit[]> {
+	findCrossings({ first, second, country, places, near }: CrossingTableQuery): Promise<CrossingHit[]> {
 		const url = new URL(CROSSING_ROUTE, this.#baseURL)
 
 		url.searchParams.set("first", first)
 		url.searchParams.set("second", second)
 		appendPlaces(url, places)
+		appendScopeParams(url, { country, near })
 
 		return this.#read(url)
 	}
@@ -187,14 +203,20 @@ const answerFrom = (
  */
 export async function readStreetFromTable(
 	lookup: StreetTableLookup,
-	query: { street: string; places: readonly StatedPlace[]; postcodePoint?: { lat: number; lon: number } | null }
+	query: {
+		street: string
+		country?: string | null
+		places: readonly StatedPlace[]
+		postcodePoint?: { lat: number; lon: number } | null
+	}
 ): Promise<StreetTableAnswer | null> {
 	const { street, places, postcodePoint } = query
+	const country = query.country?.trim().toUpperCase() || undefined
 
 	if (postcodePoint) {
 		const near = { ...postcodePoint, radiusM: POSTCODE_REACH_METERS }
 
-		const answer = answerFrom(await lookup.findStreets({ street, near }), "postcode")
+		const answer = answerFrom(await lookup.findStreets({ street, near, ...(country ? { country } : {}) }), "postcode")
 
 		if (answer) return answer
 	}
@@ -202,7 +224,7 @@ export async function readStreetFromTable(
 	const postcodeDisagrees = Boolean(postcodePoint)
 
 	for (const place of places) {
-		const hits = await lookup.findStreets({ street, places: [place.id] })
+		const hits = await lookup.findStreets({ street, places: [place.id], ...(country ? { country } : {}) })
 
 		if (hits.length) {
 			const distance = ({ lat, lon }: StreetTableHit) => haversine(place.lat, place.lon, lat, lon, "meters")
@@ -217,7 +239,12 @@ export async function readStreetFromTable(
 
 	for (const place of places) {
 		const near = { lat: place.lat, lon: place.lon, radiusM: PLACE_REACH_METERS }
-		const answer = answerFrom(await lookup.findStreets({ street, near }), "near_place", postcodeDisagrees)
+
+		const answer = answerFrom(
+			await lookup.findStreets({ street, near, ...(country ? { country } : {}) }),
+			"near_place",
+			postcodeDisagrees
+		)
 
 		if (answer) return answer
 	}

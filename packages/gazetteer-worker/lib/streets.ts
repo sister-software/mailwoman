@@ -2,16 +2,35 @@
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
 /**
- *   Multi-source street and crossing selection across permissive GB OS Open Roads
- *   and global OpenStreetMap street tables, honoring `#3515` `sourceOrder` and corroboration.
+ *   Manifest-driven permissive street-table reader and multi-source street selection.
+ *
+ *   Queries permissive registers (`PUBLIC_BUCKET`) and OpenStreetMap (`OSM_PLACES_BUCKET`),
+ *   honoring `#3515` `sourceOrder` and corroboration rules.
  */
 
+import type { R2Bucket } from "@cloudflare/workers-types"
 import {
 	CORROBORATION_AGREEMENT_THRESHOLD_M,
 	CORROBORATION_STATUS,
 	type CorroborationEndpoint,
 	type SourceCorroboration,
 } from "@mailwoman/core/geocode"
+import {
+	parseStreetIndex,
+	parseStreetLayerManifest,
+	selectStreetCountriesForPoint,
+	selectStreetLayerRegions,
+	type StreetIndex,
+	type StreetIndexEntry,
+	type StreetLayerManifest,
+} from "@mailwoman/resolver-wof-sqlite/labels/street/manifest"
+import type {
+	CrossingHit,
+	CrossingTableQuery,
+	StreetTableHit,
+	StreetTableQuery,
+} from "@mailwoman/resolver-wof-sqlite/labels/street/table"
+import { RangeStreetTable } from "@mailwoman/resolver-wof-wasm/httpvfs/street/table"
 import type { StreetRouteResponse } from "@mailwoman/resolver-wof-wasm/remote/street"
 import { haversine } from "@mailwoman/spatial/geometries/point/distance"
 import { OSM_RELEASE } from "mailwoman/browser-runtime/resources"
@@ -21,13 +40,7 @@ import {
 	usesDesignatedRegisterPrecedence,
 } from "mailwoman/geocode/options/source-order"
 
-/**
- * The credit OS Open Roads requires beside its answers.
- */
-export const OS_OPEN_ROADS_LICENSE = {
-	attribution: "Contains OS data © Crown copyright and database right 2026",
-	license: "OGL-UK-3.0",
-} as const
+import { openR2Database, R2ObjectAbsentError, type R2DatabaseOptions } from "#r2-database"
 
 /**
  * The credit OpenStreetMap requires beside its answers.
@@ -38,9 +51,242 @@ export const OPENSTREETMAP_LICENSE = {
 } as const
 
 /**
- * Release identifier recorded in corroboration metadata for the permissive GB OS Open Roads table.
+ * Default R2 key for the top-level permissive street-table catalog in `PUBLIC_BUCKET`.
  */
-export const OS_OPEN_ROADS_RELEASE = "gb-os-open-roads-2026-11-07b"
+export const DEFAULT_STREET_INDEX_KEY = "mailwoman/streets/index.json"
+
+const DEFAULT_MAX_OPEN_TABLES = 3
+
+/**
+ * Provenance metadata extracted from the answering permissive street-table manifest.
+ */
+export interface StreetRegisterMetadata {
+	source: string
+	release: string
+	license: string
+	attribution: string
+	epistemicStatus: "designated" | "observed"
+}
+
+/**
+ * Hits from one permissive street table paired with its manifest provenance.
+ */
+export interface StreetRegisterResult<Hit> {
+	hits: Hit[]
+	metadata: StreetRegisterMetadata
+}
+
+/**
+ * Options for {@linkcode R2StreetTableReader}.
+ */
+export interface R2StreetTableReaderOptions {
+	indexKey?: string
+	databaseOptions?: R2DatabaseOptions
+	maxOpenTables?: number
+}
+
+function streetObjectKey(relativePath: string): string {
+	const normalized = relativePath.replace(/^\/+/u, "")
+
+	return normalized.startsWith("mailwoman/") ? normalized : `mailwoman/${normalized}`
+}
+
+/**
+ * Reads `mailwoman/streets/index.json` and per-country manifests from `PUBLIC_BUCKET`.
+ *
+ * Keeps a bounded LRU of open `RangeStreetTable` handles inside the Workers RAM budget.
+ *
+ * When `mailwoman/streets/index.json` is absent, every lookup returns `null`.
+ * Queries then route directly to OpenStreetMap without probing any fixed country.
+ */
+export class R2StreetTableReader {
+	readonly #bucket: R2Bucket
+	readonly #indexKey: string
+	readonly #databaseOptions: R2DatabaseOptions
+	readonly #maxOpenTables: number
+	#indexPromise?: Promise<StreetIndex | null>
+	readonly #manifests = new Map<string, Promise<StreetLayerManifest | null>>()
+	readonly #tables = new Map<string, Promise<RangeStreetTable | null>>()
+
+	constructor(bucket: R2Bucket, options: R2StreetTableReaderOptions = {}) {
+		this.#bucket = bucket
+		this.#indexKey = options.indexKey ?? DEFAULT_STREET_INDEX_KEY
+		this.#databaseOptions = options.databaseOptions ?? { maxChunks: 64 }
+		this.#maxOpenTables = options.maxOpenTables ?? DEFAULT_MAX_OPEN_TABLES
+	}
+
+	/**
+	 * Whether a top-level permissive `streets/index.json` catalog is present in `PUBLIC_BUCKET`.
+	 */
+	async hasCatalog(): Promise<boolean> {
+		return (await this.#readIndex()) !== null
+	}
+
+	async #readIndex(): Promise<StreetIndex | null> {
+		this.#indexPromise ??= (async () => {
+			try {
+				const object = await this.#bucket.get(this.#indexKey)
+
+				if (!object) return null
+
+				const parsed = parseStreetIndex(await object.json())
+
+				if (!parsed) {
+					throw new Error(`Invalid permissive street index JSON at ${this.#indexKey}`)
+				}
+
+				return parsed
+			} catch (error) {
+				if (error instanceof R2ObjectAbsentError) return null
+
+				this.#indexPromise = undefined
+				throw error
+			}
+		})()
+
+		return this.#indexPromise
+	}
+
+	async #readManifest(country: string, entry: StreetIndexEntry): Promise<StreetLayerManifest | null> {
+		const cacheKey = `${country}:${entry.version}`
+		const cached = this.#manifests.get(cacheKey)
+
+		if (cached) return cached
+
+		const manifestKey = streetObjectKey(entry.manifest)
+
+		const loaded = (async () => {
+			try {
+				const object = await this.#bucket.get(manifestKey)
+
+				if (!object) return null
+
+				const parsed = parseStreetLayerManifest(await object.json())
+
+				if (!parsed) {
+					throw new Error(`Invalid permissive street manifest JSON at ${manifestKey}`)
+				}
+
+				return parsed
+			} catch (error) {
+				if (error instanceof R2ObjectAbsentError) return null
+
+				throw error
+			}
+		})().catch((error: unknown) => {
+			this.#manifests.delete(cacheKey)
+			throw error
+		})
+
+		this.#manifests.set(cacheKey, loaded)
+
+		return loaded
+	}
+
+	async #openTable(relativePath: string): Promise<RangeStreetTable | null> {
+		const objectKey = streetObjectKey(relativePath)
+		const cached = this.#tables.get(objectKey)
+
+		if (cached) {
+			this.#tables.delete(objectKey)
+			this.#tables.set(objectKey, cached)
+
+			return cached
+		}
+
+		const opened = (async () => {
+			try {
+				const database = await openR2Database(this.#bucket, objectKey, this.#databaseOptions)
+
+				return new RangeStreetTable(database)
+			} catch (error) {
+				if (error instanceof R2ObjectAbsentError) return null
+
+				throw error
+			}
+		})().catch((error: unknown) => {
+			this.#tables.delete(objectKey)
+			throw error
+		})
+
+		this.#tables.set(objectKey, opened)
+
+		if (this.#tables.size > this.#maxOpenTables) {
+			const oldest = this.#tables.keys().next().value
+
+			if (typeof oldest === "string") {
+				this.#tables.delete(oldest)
+			}
+		}
+
+		return opened
+	}
+
+	async #query<Hit>(
+		scope: { country?: string; near?: { lat: number; lon: number } },
+		run: (table: RangeStreetTable) => Promise<Hit[]>
+	): Promise<StreetRegisterResult<Hit> | null> {
+		const index = await this.#readIndex()
+
+		if (!index) return null
+
+		let countries: string[]
+
+		if (scope.country) {
+			const code = scope.country.trim().toUpperCase()
+
+			countries = index.countries[code] ? [code] : []
+		} else if (scope.near) {
+			countries = selectStreetCountriesForPoint(index, scope.near)
+		} else {
+			// An unscoped query without country or near point never probes a single country's table.
+			return null
+		}
+
+		for (const code of countries) {
+			const entry = index.countries[code]
+
+			if (!entry) continue
+
+			const manifest = await this.#readManifest(code, entry)
+
+			if (!manifest) continue
+
+			const regions = selectStreetLayerRegions(manifest, { point: scope.near ?? null })
+
+			for (const region of regions) {
+				const table = await this.#openTable(region.file.path)
+
+				if (!table) continue
+
+				const hits = await run(table)
+
+				if (hits.length) {
+					return {
+						hits,
+						metadata: {
+							source: manifest.source,
+							release: manifest.release,
+							license: manifest.license,
+							attribution: manifest.attribution,
+							epistemicStatus: manifest.epistemicStatus,
+						},
+					}
+				}
+			}
+		}
+
+		return null
+	}
+
+	findStreets(query: StreetTableQuery): Promise<StreetRegisterResult<StreetTableHit> | null> {
+		return this.#query({ country: query.country, near: query.near }, (table) => table.findStreets(query))
+	}
+
+	findCrossings(query: CrossingTableQuery): Promise<StreetRegisterResult<CrossingHit> | null> {
+		return this.#query({ country: query.country, near: query.near }, (table) => table.findCrossings(query))
+	}
+}
 
 /**
  * Result of resolving one street or crossing query across permissive and OpenStreetMap tables.
@@ -56,21 +302,23 @@ export interface MultiSourceStreetResult<Hit> {
 
 function buildStreetCorroboration(options: {
 	registerHit: { lat: number; lon: number } | null
+	registerMetadata: StreetRegisterMetadata | null
 	osmHit: { lat: number; lon: number } | null
 	registerWins: boolean
 }): SourceCorroboration | undefined {
-	const { registerHit, osmHit, registerWins } = options
+	const { registerHit, registerMetadata, osmHit, registerWins } = options
 
 	if (!registerHit && !osmHit) return undefined
 
-	const registerEndpoint: CorroborationEndpoint | null = registerHit
-		? {
-				source: { source: "os-open-roads:gb", release: OS_OPEN_ROADS_RELEASE },
-				epistemic_status: "designated",
-				lat: registerHit.lat,
-				lon: registerHit.lon,
-			}
-		: null
+	const registerEndpoint: CorroborationEndpoint | null =
+		registerHit && registerMetadata
+			? {
+					source: { source: registerMetadata.source, release: registerMetadata.release },
+					epistemic_status: registerMetadata.epistemicStatus,
+					lat: registerHit.lat,
+					lon: registerHit.lon,
+				}
+			: null
 
 	const osmEndpoint: CorroborationEndpoint | null = osmHit
 		? {
@@ -118,44 +366,58 @@ function buildStreetCorroboration(options: {
 	}
 }
 
+function emptyStreetResponse<Hit>(sourceOrder: SourceOrder): MultiSourceStreetResult<Hit> {
+	return {
+		usesOSM: false,
+		response: {
+			hits: [],
+			source: null,
+			sourceOrder,
+			attribution: null,
+			license: null,
+		},
+	}
+}
+
 /**
- * Selects between permissive OS Open Roads and OpenStreetMap street tables per `sourceOrder`.
+ * Selects between permissive street tables and global OpenStreetMap per `sourceOrder`.
  *
- * Under `registers-first` without `corroborate`, OpenStreetMap opens only after a register miss.
- * That keeps zero OSM reads on GB hits and returns an empty permissive answer when OSM is absent.
+ * Under `registers-first` without `corroborate`, OpenStreetMap opens only after a miss
+ * or when no permissive table covers the requested country or point.
  *
- * Under `osm-first`, `osm-first-strict`, or explicit `corroborate`, both tables are probed.
- * Corroboration metadata is then attached matching `#3515`.
+ * Under `osm-first`, `osm-first-strict`, or explicit `corroborate`, both sources run.
+ * Corroboration metadata is built from the answering manifest and OpenStreetMap release.
+ *
+ * Zero hits across all consulted tables returns null `source`, `attribution`, and `license`.
  */
 export async function resolveMultiSourceStreetQuery<Hit extends { lat: number; lon: number }>(options: {
 	sourceOrder: SourceOrder
 	corroborate?: boolean
-	readRegister: () => Promise<Hit[] | null>
+	hasRegisterCatalog: () => Promise<boolean>
+	readRegister: () => Promise<StreetRegisterResult<Hit> | null>
 	readOSM: () => Promise<Hit[] | null>
 }): Promise<MultiSourceStreetResult<Hit>> {
-	const { sourceOrder, corroborate = false, readRegister, readOSM } = options
+	const { sourceOrder, corroborate = false, hasRegisterCatalog, readRegister, readOSM } = options
 	const dualProbe = corroborate || isOSMFirstOrder(sourceOrder)
 
 	if (!dualProbe) {
-		const registerHits = await readRegister()
+		const registerResult = await readRegister()
 
-		if (registerHits?.length) {
+		if (registerResult?.hits.length) {
 			return {
 				usesOSM: false,
 				response: {
-					hits: registerHits,
-					source: "os-open-roads",
+					hits: registerResult.hits,
+					source: registerResult.metadata.source,
+					release: registerResult.metadata.release,
 					sourceOrder,
-					...OS_OPEN_ROADS_LICENSE,
+					attribution: registerResult.metadata.attribution,
+					license: registerResult.metadata.license,
 				},
 			}
 		}
 
 		const osmHits = await readOSM()
-
-		if (registerHits === null && osmHits === null) {
-			throw new Error("No street table is available in R2")
-		}
 
 		if (osmHits?.length) {
 			return {
@@ -163,6 +425,7 @@ export async function resolveMultiSourceStreetQuery<Hit extends { lat: number; l
 				response: {
 					hits: osmHits,
 					source: "openstreetmap",
+					release: OSM_RELEASE,
 					sourceOrder,
 					osmRelease: OSM_RELEASE,
 					...OPENSTREETMAP_LICENSE,
@@ -170,43 +433,45 @@ export async function resolveMultiSourceStreetQuery<Hit extends { lat: number; l
 			}
 		}
 
-		return {
-			usesOSM: false,
-			response: {
-				hits: [],
-				source: "os-open-roads",
-				sourceOrder,
-				...OS_OPEN_ROADS_LICENSE,
-			},
+		if (osmHits === null && !(await hasRegisterCatalog())) {
+			throw new Error("No street table is available in R2")
 		}
+
+		return emptyStreetResponse(sourceOrder)
 	}
 
-	const [registerHits, osmHits] = await Promise.all([readRegister(), readOSM()])
+	const [registerResult, osmHits] = await Promise.all([readRegister(), readOSM()])
 
-	if (registerHits === null && osmHits === null) {
+	if (registerResult === null && osmHits === null && !(await hasRegisterCatalog())) {
 		throw new Error("No street table is available in R2")
 	}
 
-	const registerList = registerHits ?? []
+	const registerList = registerResult?.hits ?? []
 	const osmList = osmHits ?? []
+
+	if (!registerList.length && !osmList.length) {
+		return emptyStreetResponse(sourceOrder)
+	}
+
 	const registerWins = usesDesignatedRegisterPrecedence(sourceOrder)
 
 	const corroboration = buildStreetCorroboration({
 		registerHit: registerList[0] ?? null,
+		registerMetadata: registerResult?.metadata ?? null,
 		osmHit: osmList[0] ?? null,
 		registerWins,
 	})
 
 	const osmWins = osmList.length > 0 && (!registerList.length || !registerWins)
-	const winningHits = osmWins ? osmList : registerList
 	const usesOSM = osmList.length > 0
 
 	if (osmWins) {
 		return {
-			usesOSM,
+			usesOSM: true,
 			response: {
-				hits: winningHits,
+				hits: osmList,
 				source: "openstreetmap",
+				release: OSM_RELEASE,
 				sourceOrder,
 				...(corroboration ? { corroboration } : {}),
 				osmRelease: OSM_RELEASE,
@@ -215,15 +480,19 @@ export async function resolveMultiSourceStreetQuery<Hit extends { lat: number; l
 		}
 	}
 
+	const metadata = registerResult!.metadata
+
 	return {
 		usesOSM,
 		response: {
-			hits: winningHits,
-			source: "os-open-roads",
+			hits: registerList,
+			source: metadata.source,
+			release: metadata.release,
 			sourceOrder,
 			...(corroboration ? { corroboration } : {}),
 			...(usesOSM ? { osmRelease: OSM_RELEASE } : {}),
-			...OS_OPEN_ROADS_LICENSE,
+			attribution: metadata.attribution,
+			license: metadata.license,
 		},
 	}
 }
