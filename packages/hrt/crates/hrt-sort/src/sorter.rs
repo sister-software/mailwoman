@@ -20,6 +20,9 @@ use rayon::prelude::*;
 
 /// Fast ZSTD compression level for temporary sort chunks.
 const CHUNK_ZSTD_LEVEL: i32 = 1;
+/// Maximum number of chunk files opened simultaneously during a merge pass.
+/// Keeps open file descriptors well below Linux's default 1024 soft limit and caps merge-buffer memory to ~85 MiB.
+pub const MAX_MERGE_FANIN: usize = 128;
 
 /// The sort's shared state: where chunks go and which chunks exist per monotonic key partition.
 pub struct Sorter {
@@ -80,11 +83,23 @@ impl Sorter {
 		self.records.load(AtomicOrdering::Relaxed)
 	}
 
-	/// Opens the first partition's chunks and returns an iterator over all records in ascending sorted order.
+	/// Opens the first partition's chunks and returns an iterator over all records in ascending sorted order,
+	/// reducing any partition with more than [`MAX_MERGE_FANIN`] chunks through intermediate merge passes first.
 	pub fn merge(self) -> io::Result<Merged> {
+		self.merge_with_fanin(MAX_MERGE_FANIN)
+	}
+
+	/// Like [`Self::merge`], with an explicit per-pass open-file cap (`max_fanin >= 2`).
+	pub fn merge_with_fanin(self, max_fanin: usize) -> io::Result<Merged> {
+		assert!(max_fanin >= 2, "merge fan-in must be >= 2");
+		let dir = self.dir;
+		let next_merge_chunk = self.next_chunk.into_inner();
 		let partitions = self.partitions.into_inner().unwrap();
 		let pending: VecDeque<Vec<PathBuf>> = partitions.into_values().collect();
 		let mut merged = Merged {
+			dir,
+			max_fanin,
+			next_merge_chunk,
 			readers: Vec::new(),
 			heap: BinaryHeap::new(),
 			active_paths: Vec::new(),
@@ -221,8 +236,48 @@ impl PartialOrd for Head {
 
 type ChunkReader = BufReader<zstd::stream::read::Decoder<'static, BufReader<File>>>;
 
+fn open_chunk_reader(path: &PathBuf) -> io::Result<ChunkReader> {
+	let file = BufReader::with_capacity(256 << 10, File::open(path)?);
+	let decoder = zstd::stream::read::Decoder::with_buffer(file)?;
+	Ok(BufReader::with_capacity(256 << 10, decoder))
+}
+
+/// Merges a bounded batch of sorted chunk files into one sorted ZSTD-1 chunk file.
+fn merge_chunk_batch(inputs: &[PathBuf], output: &PathBuf) -> io::Result<()> {
+	let mut readers = Vec::with_capacity(inputs.len());
+	let mut heap = BinaryHeap::with_capacity(inputs.len());
+	for (source, path) in inputs.iter().enumerate() {
+		let mut reader = open_chunk_reader(path)?;
+		if let Some((key, value)) = read_record(&mut reader)? {
+			heap.push(Reverse(Head { key, value, source }));
+		}
+		readers.push(reader);
+	}
+	let file = File::create(output)?;
+	let buffered = BufWriter::with_capacity(256 << 10, file);
+	let mut encoder = zstd::stream::write::Encoder::new(buffered, CHUNK_ZSTD_LEVEL)?;
+	while let Some(Reverse(head)) = heap.pop() {
+		encoder.write_all(&head.key.to_le_bytes())?;
+		encoder.write_all(&(head.value.len() as u32).to_le_bytes())?;
+		encoder.write_all(&head.value)?;
+		if let Some((key, value)) = read_record(&mut readers[head.source])? {
+			heap.push(Reverse(Head {
+				key,
+				value,
+				source: head.source,
+			}));
+		}
+	}
+	drop(readers);
+	let mut buffered = encoder.finish()?;
+	buffered.flush()
+}
+
 /// The merged records, in key then value order. Dropping it deletes any remaining chunk files.
 pub struct Merged {
+	dir: PathBuf,
+	max_fanin: usize,
+	next_merge_chunk: usize,
 	readers: Vec<ChunkReader>,
 	heap: BinaryHeap<Reverse<Head>>,
 	active_paths: Vec<PathBuf>,
@@ -238,18 +293,49 @@ impl Merged {
 		}
 	}
 
+	/// Reduces a partition's chunk list in passes of at most `self.max_fanin` open files until one final merge pass
+	/// fits within the descriptor budget. Consumed input chunks are deleted immediately after each batch finishes.
+	fn reduce_chunks(&mut self, mut chunks: Vec<PathBuf>) -> io::Result<Vec<PathBuf>> {
+		while chunks.len() > self.max_fanin {
+			let mut next_level = Vec::with_capacity(chunks.len().div_ceil(self.max_fanin));
+			let mut iter = chunks.into_iter();
+			while iter.len() > 0 {
+				let batch: Vec<PathBuf> = iter.by_ref().take(self.max_fanin).collect();
+				if batch.len() == 1 {
+					next_level.push(batch.into_iter().next().unwrap());
+					continue;
+				}
+				let index = self.next_merge_chunk;
+				self.next_merge_chunk += 1;
+				let out_path = self.dir.join(format!("chunk-merge-{index:06}.zst"));
+				if let Err(error) = merge_chunk_batch(&batch, &out_path) {
+					let _ = std::fs::remove_file(&out_path);
+					for path in batch.into_iter().chain(iter).chain(next_level) {
+						let _ = std::fs::remove_file(path);
+					}
+					return Err(error);
+				}
+				for path in batch {
+					let _ = std::fs::remove_file(path);
+				}
+				next_level.push(out_path);
+			}
+			chunks = next_level;
+		}
+		Ok(chunks)
+	}
+
 	fn advance_partition(&mut self) -> io::Result<bool> {
 		self.cleanup_active();
 		let Some(chunks) = self.pending_partitions.pop_front() else {
 			return Ok(false);
 		};
+		let chunks = self.reduce_chunks(chunks)?;
 		self.readers.reserve(chunks.len());
 		self.heap.reserve(chunks.len());
 		self.active_paths = chunks;
 		for (source, path) in self.active_paths.iter().enumerate() {
-			let file = BufReader::with_capacity(256 << 10, File::open(path)?);
-			let decoder = zstd::stream::read::Decoder::with_buffer(file)?;
-			let mut reader = BufReader::with_capacity(256 << 10, decoder);
+			let mut reader = open_chunk_reader(path)?;
 			if let Some((key, value)) = read_record(&mut reader)? {
 				self.heap.push(Reverse(Head { key, value, source }));
 			}
@@ -400,5 +486,34 @@ mod tests {
 			"finished partition chunks are deleted mid-merge"
 		);
 		assert_eq!(std::fs::read_dir(dir_part.path()).unwrap().count(), 0);
+	}
+
+	#[test]
+	fn multi_pass_merge_caps_fanin_and_preserves_exact_order() {
+		let dir = tempfile::tempdir().unwrap();
+		let sorter = Sorter::new(dir.path(), 32);
+		let mut expected = Vec::new();
+		let mut writer = sorter.writer();
+		for i in 0..300u64 {
+			let key = (i * 41 + 19) % 73;
+			let value = vec![(i % 251) as u8, ((i * 7) % 251) as u8, (key as u8), (i / 10) as u8];
+			writer.add(key, &value).unwrap();
+			expected.push((key, value));
+		}
+		writer.finish().unwrap();
+		let chunk_count = std::fs::read_dir(dir.path()).unwrap().count();
+		assert!(
+			chunk_count > 16,
+			"expected >16 chunks to exercise multi-pass reduction, got {chunk_count}"
+		);
+
+		expected.sort();
+		let actual: Vec<(u64, Vec<u8>)> = sorter.merge_with_fanin(4).unwrap().map(Result::unwrap).collect();
+		assert_eq!(actual, expected);
+		assert_eq!(
+			std::fs::read_dir(dir.path()).unwrap().count(),
+			0,
+			"intermediate and final merge chunks are removed after merging"
+		);
 	}
 }

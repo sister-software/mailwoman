@@ -901,7 +901,8 @@ pub fn build(
 	scratch: &Path,
 	coarse_tiers: &[CoarseTier],
 ) -> io::Result<Report> {
-	let sorter = Sorter::new(scratch, 64 << 20);
+	// z14 Hilbert tile IDs span ~89.5M..=357.9M; shifting by 22 yields ~65 monotonic spatial partitions.
+	let sorter = Sorter::with_key_partition_shift(scratch, 128 << 20, 22);
 	let (style_store, osm_roads) = match osm {
 		Some(path) => ingest_osm(path, bounds, scratch, &sorter)?,
 		None => (OsmStyleStore::default(), 0),

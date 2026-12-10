@@ -39,6 +39,7 @@
 #   MAX_HOURS               Hard shutdown timer in hours (default: 36)
 #   BUCKET                  Destination R2 bucket (must stay mailwoman-tiles)
 set -euo pipefail
+ulimit -n 65536 || true
 
 : "${AREA:?Geofabrik area name, such as japan, or planet}"
 : "${GEOFABRIK_PATH:=}"
