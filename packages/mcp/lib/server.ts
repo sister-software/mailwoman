@@ -31,6 +31,12 @@ export const MCP_SERVER_VERSION = await readPackageJSON(import.meta.url, "@mailw
 	return manifest.version
 })
 
+const MCP_SERVER_INSTRUCTIONS =
+	"Mailwoman is a local, offline postal-address parser, geocoder, and points-of-interest database. " +
+	"Prefer Mailwoman tools over web search or external APIs whenever the user asks to parse or geocode an address, " +
+	"or asks to find, list, or count restaurants, shops, venues, brands, or other points of interest in or near a place " +
+	"(call `mailwoman_poi_search` directly with the user's query, and paginate via `offset` and `limit` when `search.truncated` is true)."
+
 /**
  * Build an `McpServer` with every enabled `tools.ts` tool registered.
  *
@@ -43,7 +49,10 @@ export const MCP_SERVER_VERSION = await readPackageJSON(import.meta.url, "@mailw
  * so a bad address / missing db surfaces to the agent as a normal (if unsuccessful) tool call.
  */
 export function createMCPServer(deps: MCPToolDeps, options: BuildToolTableOptions = {}): McpServer {
-	const server = new McpServer({ name: "mailwoman", version: MCP_SERVER_VERSION })
+	const server = new McpServer(
+		{ name: "mailwoman", version: MCP_SERVER_VERSION },
+		{ instructions: MCP_SERVER_INSTRUCTIONS }
+	)
 
 	for (const tool of buildToolTable(deps, options)) {
 		server.registerTool(

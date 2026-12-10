@@ -71,6 +71,8 @@ it("advertises five default tools, reads layer manifests without coverage, and g
 		})
 	)
 
+	expect(client.getInstructions()).toContain("mailwoman_poi_search")
+
 	const { tools } = await client.listTools()
 
 	expect(tools.map((t) => t.name)).toEqual([
