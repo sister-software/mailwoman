@@ -40,7 +40,7 @@ import { useControl, useMap } from "react-map-gl/maplibre"
 import { PRODUCTION_CONFIG } from "#config"
 import { bytesPerTileset, type ThreeDBudget } from "#memory/device-tier"
 import { beginThreeDPhase } from "#memory/profile"
-import { activeBuildings3dTileset } from "#runtime/basemap/sources"
+import { isPlateauImageryEnabled } from "#runtime/basemap/sources"
 import { DWELL_MIN_PITCH, DWELL_MS, type DwellCriteria, useCameraDwell } from "#scene/camera-dwell"
 import { LANDMARK_MODEL_CACHE_LIMIT, LandmarkModelCache } from "#scene/landmark-cache"
 
@@ -182,13 +182,11 @@ function exposeTransform(map: MapInstance): void {
 }
 
 /**
- * The PLATEAU building tilesets whose CKAN record states the elected site policy.
+ * Whether photographic PLATEAU city models are enabled for the current page.
+ *
+ * Off by default so Japanese cities draw through the map's styled building layer.
  */
-/**
- * Whether the page draws buildings with the GPU building layer.
- * That layer also draws the converted city models.
- */
-const GPU_BUILDINGS = activeBuildings3dTileset(PRODUCTION_CONFIG) !== null
+const PLATEAU_IMAGERY_ENABLED = isPlateauImageryEnabled(PRODUCTION_CONFIG)
 
 const CITY_MODELS = electedPlateauTilesets(
 	plateauTilesets.map(({ bounds: [west = 0, south = 0, east = 0, north = 0], ...tileset }): PlateauTileset => ({
@@ -524,9 +522,9 @@ export const Scene3D: React.FC<{ runtimeReady: boolean; budget: ThreeDBudget }> 
 		exposeTransform(map)
 	}
 
-	// A PLATEAU tileset joins only while the camera rests at street zoom after the runtime loads.
+	// A PLATEAU tileset joins only when `?plateau` opts in and the camera rests at street zoom.
 	// The first join also needs a tilted camera.
-	const cityDwell = useCameraDwell(GPU_BUILDINGS ? null : map, CITY_MODEL_DWELL, runtimeReady)
+	const cityDwell = useCameraDwell(PLATEAU_IMAGERY_ENABLED ? map : null, CITY_MODEL_DWELL, runtimeReady)
 	const joiningRef = useRef(false)
 	const scheduleRef = useRef<(() => void) | null>(null)
 
@@ -619,8 +617,8 @@ export const Scene3D: React.FC<{ runtimeReady: boolean; budget: ThreeDBudget }> 
 				changed = pruneDistant(map, props) || changed
 			}
 
-			// The GPU building layer draws the converted city models itself.
-			const cityModels = GPU_BUILDINGS ? [] : cityModelsToKeep(map, keptCityModels, joiningRef.current)
+			// Photographic PLATEAU tilesets stay off unless `?plateau` opts in.
+			const cityModels = PLATEAU_IMAGERY_ENABLED ? cityModelsToKeep(map, keptCityModels, joiningRef.current) : []
 			const opacity = cityModelOpacity(map.getZoom())
 			const cityModelKey = `${opacity} ${cityModels.map((tileset) => tileset.url).join(" ")}`
 

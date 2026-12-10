@@ -13,6 +13,9 @@ import { electedPlateauTilesets, type PlateauTileset, plateauTilesetsInView } fr
 import { type Landmark, landmarkCovering } from "@mailwoman/structures/landmarks"
 import type { Map as MapLibreMap } from "maplibre-gl"
 
+import { PRODUCTION_CONFIG } from "#config"
+import { isPlateauImageryEnabled } from "#runtime/basemap/sources"
+
 import { mercatorWorld } from "../mercator-world.ts"
 import type { BlockColorCandidate, BuildingOcclusionPrism } from "./occlusion.ts"
 import { BUILDING_TILE_EXTENT, resolveBuildingColors } from "./triangulate.ts"
@@ -306,6 +309,7 @@ export function collectMissingBuildingBuckets(
 	const bounds = map.getBounds()
 
 	const checkModeledState =
+		isPlateauImageryEnabled(PRODUCTION_CONFIG) &&
 		plateauTilesetsInView(CITY_MODELS, [bounds.getWest(), bounds.getSouth(), bounds.getEast(), bounds.getNorth()])
 			.length > 0
 
