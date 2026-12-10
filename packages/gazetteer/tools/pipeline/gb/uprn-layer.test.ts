@@ -173,6 +173,7 @@ describe("buildUPRNLayer (fixture)", () => {
 		expect(manifest.license).toBe("OGL-UK-3.0")
 		expect(manifest.attribution).toContain("© Crown copyright and database right 2026")
 		expect(manifest.spineKeys.h3).toEqual({ column: "h3_cell", resolution: 9 })
+		expect(manifest.countries).toEqual(["GB"])
 
 		// Coverage: the res-6 parent of a fixture point is designated-complete.
 		// An unsurveyed cell is unknown.

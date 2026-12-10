@@ -706,6 +706,7 @@ export async function buildUPRNLayer(options: BuildUPRNLayerOptions): Promise<Bu
 		spineKeys: { h3: { column: "h3_cell", resolution: 9 } },
 		createdAt: options.createdAt ?? now.toISOString(),
 		sourceRecords: null,
+		countries: ["GB"],
 	})
 
 	phase("meta")

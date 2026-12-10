@@ -123,6 +123,11 @@ export interface LayerManifestTable {
 	 * See `LayerManifest.transformations` in `manifest.ts`.
 	 */
 	transformations?: string | null
+	/**
+	 * JSON array of ISO 3166-1 alpha-2 country codes this layer covers, or NULL when global or unstated.
+	 * See `LayerManifest.countries` in `manifest.ts`.
+	 */
+	countries?: string | null
 }
 
 /**
@@ -238,6 +243,7 @@ export async function createLayerManifestTable(db: layerschemahandle): Promise<v
 		.addColumn("source_filename", "text")
 		.addColumn("source_snapshot_date", "text")
 		.addColumn("transformations", "text")
+		.addColumn("countries", "text")
 		.execute()
 }
 

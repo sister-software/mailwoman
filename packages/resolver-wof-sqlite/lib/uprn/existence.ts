@@ -12,12 +12,18 @@
  *   reviewing an exclusion can see it.
  */
 
-import { readLayerCoverage, readLayerManifest, type layerschemahandle } from "@mailwoman/core/layers"
+import {
+	CoverageQuestionKind,
+	defaultLayerCoverageProvider,
+	type LayerCoverageProvider,
+	type layerschemahandle,
+} from "@mailwoman/core/layers"
 import { foldIdentity, requireExclusionBasis, type Exclusion } from "@mailwoman/evidence"
 import { shortCellToParentInt } from "@mailwoman/spatial"
 
 import type { UPRNLookup } from "#uprn/lookup"
 import { UPRN_COVERAGE_H3_RESOLUTION, UPRN_H3_RESOLUTION, uprnH3Cell } from "#uprn/schema"
+
 /**
  * The identity fold, on purpose: this probe keys on a coordinate rather than a name,
  * so there's no string folding for the builder and the probe to disagree about.
@@ -27,17 +33,6 @@ import { UPRN_COVERAGE_H3_RESOLUTION, UPRN_H3_RESOLUTION, uprnH3Cell } from "#up
  * It isn't a stub.
  */
 export const UPRN_EXISTENCE_FOLD = foldIdentity((s) => s)
-
-// country-branch: OS Open UPRN is Ordnance Survey's product, and its coverage is Great Britain.
-// The countries recorded in the layer's manifest would replace the list.
-/**
- * The countries OS Open uprn covers.
- *
- * Northern Ireland is outside the product, so a `null` there's unknown
- * and must never become evidence of absence.
- * The country check is what keeps it out.
- */
-export const UPRN_COVERED_COUNTRIES: ReadonlySet<string> = new Set(["GB"])
 
 export interface UPRNAbsenceInput {
 	lookup: UPRNLookup
@@ -53,6 +48,11 @@ export interface UPRNAbsenceInput {
 	 * ISO-2 country of the thing whose absence is being asserted, when known.
 	 */
 	country?: string
+	/**
+	 * Optional question-keyed coverage provider.
+	 * Defaults to {@link defaultLayerCoverageProvider}.
+	 */
+	coverageProvider?: LayerCoverageProvider
 }
 
 /**
@@ -73,24 +73,30 @@ export function uprnCoverageCell(latitude: number, longitude: number): number {
  * Never throws on a refusal: the caller falls open to the ranking it already had.
  */
 export async function uprnAbsenceAt(input: UPRNAbsenceInput): Promise<Exclusion | null> {
-	const coverageCell = uprnCoverageCell(input.latitude, input.longitude)
-	const coverage = await readLayerCoverage(input.schemadb, coverageCell)
+	if (!input.country) return null
 
-	if (!coverage) return null
+	const coverageCell = uprnCoverageCell(input.latitude, input.longitude)
+	const provider = input.coverageProvider ?? defaultLayerCoverageProvider
+
+	const answer = await provider.answer(input.schemadb, {
+		kind: CoverageQuestionKind.UnitExistence,
+		country: input.country,
+		h3Cell: coverageCell,
+	})
+
+	if (!answer.answerable) return null
 
 	if (input.lookup.nearestUPRN(input.latitude, input.longitude, input.radiusM)) return null
 
-	const manifest = await readLayerManifest(input.schemadb)
-
 	return requireExclusionBasis({
-		layer: manifest.name,
-		source: manifest.source,
-		vintage: manifest.sourceVintage,
+		layer: answer.manifest.name,
+		source: answer.manifest.source,
+		vintage: answer.manifest.sourceVintage,
 		h3Cell: coverageCell,
-		cell: coverage,
+		cell: { basis: answer.basis },
 		probeFold: UPRN_EXISTENCE_FOLD,
 		layerFold: UPRN_EXISTENCE_FOLD,
 		country: input.country,
-		countries: UPRN_COVERED_COUNTRIES,
+		countries: answer.coveredCountries ? new Set(answer.coveredCountries) : null,
 	})
 }

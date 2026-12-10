@@ -40,6 +40,7 @@ const MANIFEST: LayerManifest = {
 	sourceFilename: null,
 	sourceSnapshotDate: null,
 	transformations: null,
+	countries: null,
 }
 
 async function openschemadb(): Promise<DatabaseClient<layerschemadatabase>> {
@@ -84,6 +85,7 @@ describe("layer manifest IO", () => {
 				"centroid building polygons to representative points",
 				"normalize street names by country locale",
 			],
+			countries: ["NZ"],
 		}
 
 		await writeLayerManifest(db, pinned)

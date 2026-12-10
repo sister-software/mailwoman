@@ -50,12 +50,15 @@ beforeAll(async () => {
 	dir = fixtures.use(await temporaryDirectory("uprn-existence-")).path
 })
 
-async function fixture(name: string, basis: CoverageBasis): Promise<PathBuilder> {
+async function fixture(
+	name: string,
+	basis: CoverageBasis,
+	options: { countries?: readonly string[] | null; omitManifest?: boolean } = {}
+): Promise<PathBuilder> {
 	const path = dir(name)
 	using kdb = new DatabaseClient<UPRNDatabase>(path)
 
 	await createUPRNTable(kdb)
-	await createLayerManifestTable(kdb)
 	await createLayerCoverageTable(kdb)
 
 	kdb
@@ -64,22 +67,27 @@ async function fixture(name: string, basis: CoverageBasis): Promise<PathBuilder>
 
 	await createUPRNIndexes(kdb)
 
-	await writeLayerManifest(kdb, {
-		name: "os-open-uprn",
-		version: "fixture",
-		schemaVersion: 1,
-		tier: LayerTier.BuildLocal,
-		license: "OGL-UK-3.0",
-		attribution: "Contains Ordnance Survey data © Crown copyright and database right 2026.",
-		source: "os-open-uprn",
-		sourceVintage: "2026-08",
-		buildCmd: "existence.test.ts",
-		buildSHA: "fixture",
-		freshnessPolicy: LayerFreshnessPolicy.Sealed,
-		spineKeys: { h3: { column: "h3_cell", resolution: 9 } },
-		createdAt: "2026-08-18T00:00:00.000Z",
-		sourceRecords: null,
-	})
+	if (!options.omitManifest) {
+		await createLayerManifestTable(kdb)
+
+		await writeLayerManifest(kdb, {
+			name: "os-open-uprn",
+			version: "fixture",
+			schemaVersion: 1,
+			tier: LayerTier.BuildLocal,
+			license: "OGL-UK-3.0",
+			attribution: "Contains Ordnance Survey data © Crown copyright and database right 2026.",
+			source: "os-open-uprn",
+			sourceVintage: "2026-08",
+			buildCmd: "existence.test.ts",
+			buildSHA: "fixture",
+			freshnessPolicy: LayerFreshnessPolicy.Sealed,
+			spineKeys: { h3: { column: "h3_cell", resolution: 9 } },
+			createdAt: "2026-08-18T00:00:00.000Z",
+			sourceRecords: null,
+			countries: options.countries === undefined ? ["GB"] : options.countries,
+		})
+	}
 
 	// Both cells are covered.
 	// Only one holds a point.
@@ -94,8 +102,12 @@ async function fixture(name: string, basis: CoverageBasis): Promise<PathBuilder>
 	return path
 }
 
-async function open(name: string, basis: CoverageBasis) {
-	const path = await fixture(name, basis)
+async function open(
+	name: string,
+	basis: CoverageBasis,
+	options: { countries?: readonly string[] | null; omitManifest?: boolean } = {}
+) {
+	const path = await fixture(name, basis, options)
 	const lookup = fixtures.use(new UPRNLookup({ databasePath: path }))
 	const schemadb = fixtures.use(new DatabaseClient<UPRNDatabase>(path, { readOnly: true }))
 
@@ -142,5 +154,19 @@ describe("uprnAbsenceAt", () => {
 		const deps = await open("unknown-country.db", CoverageBasis.Designated)
 
 		await expect(uprnAbsenceAt({ ...deps, ...EDINBURGH, radiusM: 250 })).resolves.toBeNull()
+	})
+
+	it("an absent manifest yields null instead of throwing or inventing false", async () => {
+		const deps = await open("no-manifest.db", CoverageBasis.Designated, { omitManifest: true })
+
+		await expect(uprnAbsenceAt({ ...deps, ...EDINBURGH, radiusM: 250, country: "GB" })).resolves.toBeNull()
+	})
+
+	it("a second country declared in layer_manifest becomes answerable without a code change", async () => {
+		const deps = await open("ie-covered.db", CoverageBasis.Designated, { countries: ["GB", "IE"] })
+		const exclusion = await uprnAbsenceAt({ ...deps, ...EDINBURGH, radiusM: 250, country: "IE" })
+
+		expect(exclusion).not.toBeNull()
+		expect(exclusion!.scope.basis).toBe("designated")
 	})
 })
