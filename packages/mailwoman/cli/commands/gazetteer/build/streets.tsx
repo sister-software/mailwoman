@@ -2,32 +2,73 @@
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
 /**
- *   `mailwoman gazetteer build streets` — the street table, merged streets and their
- *   crossings tied to the gazetteer's places, from a road network source.
- *   Sealed 0444.
+ * `mailwoman gazetteer build streets` builds schema v2 permissive street tables.
+ *
+ * It writes a per-country `manifest.json` and optionally updates `streets/index.json`
+ * from any registered national road-network adapter.
+ * Each SQLite artifact is sealed 0444.
  */
 
 import { allKeyed } from "@mailwoman/core/async/promises"
-import { currentSourcePath } from "@mailwoman/core/data-root"
+import { dataRootPath } from "@mailwoman/core/data-root"
 import { stringifyJSON } from "@mailwoman/core/values/json"
 import type { StreetTableCounts } from "@mailwoman/gazetteer/tools/pipeline/streets"
 
-import { type CommandSpec, CommandTaskResult, type CommandComponent, useCommandTask, useStageProgress } from "#cli-kit"
+import {
+	type CommandSpec,
+	CommandSummaryLines,
+	CommandTaskResult,
+	type CommandComponent,
+	useCommandTask,
+	useStageProgress,
+} from "#cli-kit"
 
 /**
  * Native command-line interface consumed by the filesystem command router.
  */
 export const spec = {
 	name: "streets",
-	description: "Build the street table from OS Open Roads, the first road network source.",
+	description: "Build schema v2 street tables and manifests from a national road-network adapter.",
 	options: {
-		out: { type: "string", description: "Output database. Default <data-root>/db/wof/streets-gb-os-open-roads.db" },
+		source: {
+			type: "string",
+			required: true,
+			choices: ["gb-os-open-roads", "us-tiger"],
+			description: "Road-network source adapter (gb-os-open-roads, us-tiger)",
+		},
 		input: {
 			type: "string",
-			description: "Directory of Open Roads GML. Default <cache-root>/sources/gb-os-open/open-roads/data",
+			description: "Source input directory. Defaults to the selected adapter's staged source directory",
 		},
-		boundaries: { type: "string", description: "Boundary file. Default <data-root>/db/wof/wof-polygons.db" },
-		release: { type: "string", description: "OS Open Roads release tag recorded in layer_manifest. Default 2026-04" },
+		out: {
+			type: "string",
+			description: "Output version directory. Defaults to <data-root>/db/streets/<cc>/<version>",
+		},
+		"layer-version": {
+			type: "string",
+			description: "Build version recorded in manifest.json and streets/index.json. Defaults to UTC YYYY-MM-DD",
+		},
+		release: {
+			type: "string",
+			description: "Upstream source release recorded in manifest.json and layer_manifest",
+		},
+		subdivision: {
+			type: "string",
+			description: "Optional region or ISO 3166-2 subdivision filter (for example US-NY or us-ny)",
+		},
+		index: {
+			type: "string",
+			description:
+				"Optional streets/index.json catalog path to update (defaults to <data-root>/db/streets/index.json when --out is omitted)",
+		},
+		candidate: {
+			type: "string",
+			description: "Candidate gazetteer database. Default <data-root>/db/wof/candidate.db",
+		},
+		boundaries: {
+			type: "string",
+			description: "Boundary polygon database. Default <data-root>/db/wof/wof-polygons.db when present",
+		},
 	},
 } as const satisfies CommandSpec
 
@@ -36,45 +77,51 @@ const GazetteerBuildStreets: CommandComponent<typeof spec> = ({ options }) => {
 
 	const state = useCommandTask(async () => {
 		const {
-			streets: { buildStreetTable },
-			gbOsOpenRoads: { openRoadsStreetLayerManifest, readOpenRoadsEdges },
-			paths: { wofDatabasePath },
+			streetsBuild: { buildStreetSource },
 			corePaths: { repoRootPath },
 			stampManifest: { buildSHA },
 		} = await allKeyed({
-			streets: import("@mailwoman/gazetteer/tools/pipeline/streets"),
-			gbOsOpenRoads: import("@mailwoman/gazetteer/tools/pipeline/streets/gb-os-open-roads"),
-			paths: import("@mailwoman/resolver-wof-sqlite/paths"),
+			streetsBuild: import("@mailwoman/gazetteer/tools/pipeline/streets/build"),
 			corePaths: import("@mailwoman/core/paths"),
 			stampManifest: import("@mailwoman/gazetteer/tools/pipeline/manifest/stamp-manifest"),
 		})
 
-		const out = options.out ?? wofDatabasePath("streets-gb-os-open-roads.db")
-		const release = options.release ?? "2026-04"
+		const indexPath = options.index ?? (options.out ? undefined : dataRootPath("db", "streets", "index.json"))
 
-		const manifest = openRoadsStreetLayerManifest({
-			release,
-			buildCmd: "mailwoman gazetteer build streets",
+		const buildCmd = [
+			"mailwoman gazetteer build streets",
+			`--source ${options.source}`,
+			...(options.subdivision ? [`--subdivision ${options.subdivision}`] : []),
+		].join(" ")
+
+		const result = await buildStreetSource({
+			source: options.source,
+			input: options.input,
+			out: options.out,
+			version: options.layerVersion,
+			release: options.release,
+			subdivision: options.subdivision,
+			indexPath,
+			candidatePath: options.candidate,
+			boundariesPath: options.boundaries,
+			buildCmd,
 			buildSHA: buildSHA(repoRootPath()),
-			createdAt: new Date().toISOString(),
+			onRegionProgress: (region, counts) => progress.report(region, counts),
 		})
 
-		const counts = await buildStreetTable({
-			edges: readOpenRoadsEdges(options.input ?? currentSourcePath("gb-os-open", "open-roads", "data")),
-			// country-branch: OS Open Roads is Great Britain's road network,
-			// and it's the one source this command reads.
-			// A country taken from each road source's manifest would replace the literal.
-			countries: ["GB"],
-			boundariesPath: options.boundaries ?? wofDatabasePath("wof-polygons.db"),
-			manifest,
-			out,
-			onProgress: progress.stage("streets"),
-		})
+		const totalStreets = result.regions.reduce((sum, region) => sum + region.counts.streets, 0)
+		const totalCrossings = result.regions.reduce((sum, region) => sum + region.counts.crossings, 0)
 
-		return `streets: ${stringifyJSON(counts)} → ${out} — sealed 0444`
+		return [
+			`streets (${result.adapter}, ${result.country} ${result.version}): ${result.regions.length} region(s), ${totalStreets} streets, ${totalCrossings} crossings`,
+			`manifest → ${result.manifestPath} (${result.manifest.regions.length} region(s))`,
+			...(result.indexPath ? [`index → ${result.indexPath}`] : []),
+		]
 	})
 
-	return <CommandTaskResult state={state} progress={progress} />
+	if (state.status !== "done") return <CommandTaskResult state={state} progress={progress} />
+
+	return <CommandSummaryLines lines={state.result} />
 }
 
 export default GazetteerBuildStreets
