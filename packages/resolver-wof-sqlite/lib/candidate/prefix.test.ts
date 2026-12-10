@@ -6,7 +6,7 @@ import { DatabaseClient } from "@mailwoman/sqlite/client"
 import { describe, expect, it } from "vitest"
 
 import { createCandidateAncestorTable } from "#candidate/ancestors/schema"
-import { CANDIDATE_PREFIX_TABLE, createCandidatePrefix } from "#candidate/prefix"
+import { createCandidatePrefix } from "#candidate/prefix"
 import { type CandidateDatabase, createCandidateStagingTables, createCandidateTable } from "#candidate/schema"
 
 describe("candidate_prefix", () => {
@@ -45,9 +45,7 @@ describe("candidate_prefix", () => {
 		expect(result.prefixes).toBeGreaterThan(0)
 
 		const sanRows = db
-			.prepare(
-				`SELECT spr_id, name, parent_label FROM ${CANDIDATE_PREFIX_TABLE} WHERE prefix = ? ORDER BY neg_rank ASC`
-			)
+			.prepare("SELECT spr_id, name, parent_label FROM candidate_prefix WHERE prefix = ? ORDER BY neg_rank ASC")
 			.all("san") as Array<{ spr_id: number; name: string; parent_label: string }>
 
 		// Top 2 kept in rank order: Santiago and San Francisco.
@@ -58,7 +56,7 @@ describe("candidate_prefix", () => {
 		])
 
 		const singleCharHan = db
-			.prepare(`SELECT spr_id, name FROM ${CANDIDATE_PREFIX_TABLE} WHERE prefix = ? ORDER BY neg_rank ASC`)
+			.prepare("SELECT spr_id, name FROM candidate_prefix WHERE prefix = ? ORDER BY neg_rank ASC")
 			.all("東") as Array<{ spr_id: number; name: string }>
 
 		expect(singleCharHan).toEqual([{ spr_id: 102_030_443, name: "Tokyo" }])

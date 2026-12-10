@@ -11,30 +11,30 @@ import { sql, type Kysely } from "kysely"
 /**
  * Name of the clustered `WITHOUT ROWID` ranked prefix autocomplete table in `candidate.db`.
  *
- * Each 1–4 character prefix stores its top {@link CANDIDATE_PREFIX_TOP_K} ranked candidates.
+ * Each 1–4 character prefix stores its top `CANDIDATE_PREFIX_TOP_K` ranked candidates.
  * Lookups answer `WHERE prefix = ? ORDER BY neg_rank ASC LIMIT ?` in one range read.
  */
-export const CANDIDATE_PREFIX_TABLE = "candidate_prefix"
+const CANDIDATE_PREFIX_TABLE = "candidate_prefix"
 
 /**
- * Minimum Unicode code-point prefix length indexed in {@link CANDIDATE_PREFIX_TABLE}.
+ * Minimum Unicode code-point prefix length indexed in `candidate_prefix`.
  *
  * A 1-code-point minimum enables per-character suggestions (`"S"`, `"P"`, `"N"`, `"東"`).
  */
-export const CANDIDATE_PREFIX_MIN_LEN = 1
+const CANDIDATE_PREFIX_MIN_LEN = 1
 
 /**
- * Maximum Unicode code-point prefix length indexed in {@link CANDIDATE_PREFIX_TABLE}.
+ * Maximum Unicode code-point prefix length indexed in `candidate_prefix`.
  */
-export const CANDIDATE_PREFIX_MAX_LEN = 4
+const CANDIDATE_PREFIX_MAX_LEN = 4
 
 /**
- * Maximum ranked candidates retained per `(prefix)` bucket in {@link CANDIDATE_PREFIX_TABLE}.
+ * Maximum ranked candidates retained per `(prefix)` bucket in `candidate_prefix`.
  */
-export const CANDIDATE_PREFIX_TOP_K = 24
+const CANDIDATE_PREFIX_TOP_K = 24
 
 /**
- * One pre-ranked prefix autocomplete row stored in {@link CANDIDATE_PREFIX_TABLE}.
+ * One pre-ranked prefix autocomplete row stored in `candidate_prefix`.
  */
 export interface CandidatePrefixTable {
 	prefix: string
@@ -80,9 +80,9 @@ function candidatePrefixesOf(nameKey: string): string[] {
 }
 
 /**
- * Creates the clustered `WITHOUT ROWID` {@link CANDIDATE_PREFIX_TABLE}.
+ * Creates the clustered `WITHOUT ROWID` `candidate_prefix` table.
  */
-export async function createCandidatePrefixTable<DB>(db: Kysely<DB>): Promise<void> {
+async function createCandidatePrefixTable<DB>(db: Kysely<DB>): Promise<void> {
 	await db.schema
 		.createTable(CANDIDATE_PREFIX_TABLE)
 		.addColumn("prefix", "text", (c) => c.notNull())
@@ -112,9 +112,9 @@ interface PrefixBucketEntry {
 }
 
 /**
- * Builds or rebuilds {@link CANDIDATE_PREFIX_TABLE} from `candidate` and `candidate_ancestor`.
+ * Builds or rebuilds `candidate_prefix` from `candidate` and `candidate_ancestor`.
  *
- * It keeps the top {@link CANDIDATE_PREFIX_TOP_K} places per 1–4 code-point prefix by `neg_rank`.
+ * It keeps the top `CANDIDATE_PREFIX_TOP_K` places per 1–4 code-point prefix by `neg_rank`.
  */
 export async function createCandidatePrefix<DB>(
 	db: DatabaseClient<DB>,
