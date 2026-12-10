@@ -77,3 +77,21 @@ export function hasColumn<DB>(db: DatabaseClient<DB>, table: string, column: str
 		return false
 	}
 }
+
+/**
+ * Reads `layer_manifest.source_snapshot_date` once at open time, returning `null`
+ * when the database lacks `layer_manifest`, lacks the column, or leaves it unset.
+ */
+export function layerSnapshotDate<DB>(db: DatabaseClient<DB>): string | null {
+	if (!hasTable(db, "layer_manifest") || !hasColumn(db, "layer_manifest", "source_snapshot_date")) {
+		return null
+	}
+
+	const row = db.prepare("SELECT source_snapshot_date FROM layer_manifest LIMIT 1").get() as
+		| { source_snapshot_date?: unknown }
+		| undefined
+
+	return typeof row?.source_snapshot_date === "string" && row.source_snapshot_date.trim().length
+		? row.source_snapshot_date.trim()
+		: null
+}

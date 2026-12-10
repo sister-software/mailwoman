@@ -9,7 +9,9 @@
  *   collections its opened layers serve.
  */
 
+import type { AddressPosition } from "@mailwoman/core/geocode"
 import type { LayerTerms } from "@mailwoman/core/layers/provenance"
+import type { AddressPlacement, AddressPositionPreference } from "@mailwoman/core/resolver"
 
 import type { OGCBBox } from "#bbox"
 import type { OGCCollectionID } from "#collections"
@@ -153,6 +155,34 @@ export interface OGCSearchHit {
 	 * Attribution notice for the match's data source, present when the source requires credit.
 	 */
 	attribution?: string
+	/**
+	 * Normalized coordinate placement class (`entrance`, `rooftop`, `parcel`, `access`, `unknown`),
+	 * absent when unrecorded or not an address-point match.
+	 */
+	placement?: AddressPlacement
+	/**
+	 * Input dataset snapshot date (`YYYY-MM-DD`) from `layer_manifest.source_snapshot_date`.
+	 * Absent when unrecorded.
+	 */
+	sourceSnapshotDate?: string
+	/**
+	 * Ranked address-point candidate coordinates, present only when requested with `includePositions`.
+	 */
+	positions?: readonly AddressPosition[]
+}
+
+/**
+ * Optional query controls passed to {@link OGCEngine.search}.
+ */
+export interface OGCSearchOptions {
+	/**
+	 * Whether to include ranked address-point `positions` on address features.
+	 */
+	includePositions?: boolean
+	/**
+	 * Preferred address-point placement class when multiple candidates share one key.
+	 */
+	positionPreference?: AddressPositionPreference
 }
 
 /**
@@ -168,5 +198,5 @@ export interface OGCEngine {
 	 *
 	 * An empty array means the engine found no match.
 	 */
-	search(q: string): Promise<OGCSearchHit[]>
+	search(q: string, options?: OGCSearchOptions): Promise<OGCSearchHit[]>
 }

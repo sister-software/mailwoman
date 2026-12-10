@@ -603,4 +603,123 @@ describe("openAddressLayerLookup", () => {
 			})
 		).toBeNull()
 	})
+
+	it("reads sourceSnapshotDate from layer_manifest, honors positionPreference, and reads single-hit detail when includePositions is true", async () => {
+		await using dir = await temporaryDirectory("address-point-placement-snapshot-")
+
+		await buildAddressLayer({
+			records: stream([
+				record("50", "53211", "Milwaukee", 43.0701, null, {
+					source: "usgov-nad",
+					placement: "Parcel - Centroid",
+					authority: "co.milwaukee.wi.us",
+				}),
+				record("50", "53211", "Milwaukee", 43.0703, null, {
+					source: "usgov-nad",
+					placement: "Structure - Rooftop",
+					authority: "co.milwaukee.wi.us",
+				}),
+				record("50", "53211", "Milwaukee", 43.0705, null, {
+					source: "usgov-nad",
+					placement: "Building Entrance",
+					authority: "co.milwaukee.wi.us",
+				}),
+				record("60", "53211", "Milwaukee", 43.072, null, {
+					source: "usgov-nad",
+					placement: "entrée",
+					authority: "co.milwaukee.wi.us",
+				}),
+				record("70", "53211", "Milwaukee", 43.073, null, {
+					source: "usgov-nad",
+					placement: null,
+					authority: "co.milwaukee.wi.us",
+				}),
+			]),
+			sources: new Map([["usgov-nad", { license: "public-domain", authority: "co.milwaukee.wi.us" }]]),
+			manifest: {
+				name: "addresses-us-wi",
+				version: "2026-12-01",
+				tier: LayerTier.Shipped,
+				license: "CC0-1.0",
+				attribution: null,
+				source: "fixture",
+				sourceVintage: "test",
+				sourceSnapshotDate: "2026-11-15",
+				buildCmd: "vitest",
+				buildSHA: "0000000",
+				freshnessPolicy: LayerFreshnessPolicy.Sealed,
+				createdAt: "2026-12-01T00:00:00Z",
+			},
+			lookupPath: dir.path("lookup.db"),
+			detailPath: dir.path("detail.db"),
+		})
+
+		using lookup = openAddressLayerLookup(dir.path("lookup.db"), "US")
+
+		const entranceHit = await lookup.find({
+			street: "Main St",
+			number: "50",
+			postcode: "53211",
+			bbox: null,
+			positionPreference: "entrance",
+			includePositions: true,
+		})
+
+		expect(entranceHit).toMatchObject({
+			lat: 43.0705,
+			placement: "entrance",
+			rawPlacement: "Building Entrance",
+			sourceSnapshotDate: "2026-11-15",
+		})
+
+		expect(entranceHit?.candidates).toHaveLength(3)
+
+		expect(entranceHit?.candidates?.[0]).toMatchObject({
+			lat: 43.0705,
+			placement: "Building Entrance",
+			placementClass: "entrance",
+			authority: "co.milwaukee.wi.us",
+			chosen: true,
+		})
+
+		const parcelHit = await lookup.find({
+			street: "Main St",
+			number: "50",
+			postcode: "53211",
+			bbox: null,
+			positionPreference: "parcel",
+		})
+
+		expect(parcelHit).toMatchObject({ lat: 43.0701, placement: "parcel", rawPlacement: "Parcel - Centroid" })
+
+		// Single-hit lookup with includePositions reads detail.db and exposes real placement.
+		const singleWithDetail = await lookup.find({
+			street: "Main St",
+			number: "60",
+			postcode: "53211",
+			bbox: null,
+			includePositions: true,
+		})
+
+		expect(singleWithDetail).toMatchObject({ lat: 43.072, placement: "entrance", rawPlacement: "entrée" })
+
+		// Single-hit row whose detail.db placement is null never fabricates a placement.
+		const singleNullPlacement = await lookup.find({
+			street: "Main St",
+			number: "70",
+			postcode: "53211",
+			bbox: null,
+			includePositions: true,
+		})
+
+		expect(singleNullPlacement?.placement).toBeUndefined()
+		expect(singleNullPlacement?.rawPlacement).toBeUndefined()
+		expect(singleNullPlacement?.candidates?.[0]?.placement).toBeNull()
+		expect(singleNullPlacement?.candidates?.[0]?.placementClass).toBeUndefined()
+
+		// Street centroid also forwards sourceSnapshotDate from layer_manifest.
+		const centroid = await lookup.findStreetCentroid?.({ street: "Main St", postcode: "53211" })
+
+		expect(centroid?.sourceSnapshotDate).toBe("2026-11-15")
+	})
 })

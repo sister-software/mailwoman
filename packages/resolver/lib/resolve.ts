@@ -310,9 +310,17 @@ class WOFResolver implements Resolver {
 		// so a miss retries the ancestors.
 		const ancestorsOf = this.#backend.ancestors?.bind(this.#backend)
 
+		const addressPointOptions =
+			opts.positionPreference || opts.includePositions
+				? {
+						...(opts.positionPreference ? { positionPreference: opts.positionPreference } : {}),
+						...(opts.includePositions ? { includePositions: true } : {}),
+					}
+				: undefined
+
 		// Optional exact address-point tier.
 		if (opts.addressPoints) {
-			await streetTier.applyAddressPoint(newRoots, opts.addressPoints, ancestorsOf)
+			await streetTier.applyAddressPoint(newRoots, opts.addressPoints, ancestorsOf, addressPointOptions)
 		}
 
 		// Optional interpolation tier after exact points.
@@ -343,7 +351,7 @@ class WOFResolver implements Resolver {
 
 		// Retry exact address points after span-rescore recovery, then check rooftop consistency.
 		if (opts.addressPoints) {
-			await streetTier.applyAddressPoint(newRoots, opts.addressPoints, ancestorsOf)
+			await streetTier.applyAddressPoint(newRoots, opts.addressPoints, ancestorsOf, addressPointOptions)
 			await applyRooftopConsistency(newRoots, consistencyThresholdKm, this.#backend)
 		}
 

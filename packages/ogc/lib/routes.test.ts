@@ -340,6 +340,93 @@ describe("search", () => {
 		expect(body.features[1]?.properties.license).toBeUndefined()
 	})
 
+	test("serializes placement, source_snapshot_date, and opt-in positions on /search and forwards query params", async () => {
+		const seenOptions: Array<unknown> = []
+
+		const posApp = createOGCApp({
+			collections: [{ id: OGCCollectionID.Addresses, regions: ["FR"] }],
+			search: async (_q, options) => {
+				seenOptions.push(options)
+
+				return [
+					{
+						collectionID: OGCCollectionID.Addresses,
+						lon: 2.35221,
+						lat: 48.85661,
+						displayName: "10 Rue de Rivoli, 75004 Paris, France",
+						score: null,
+						scoreUnmeasured: "unrecorded",
+						source: "ban:fr",
+						placement: "entrance",
+						sourceSnapshotDate: "2026-11-15",
+						...(options?.includePositions
+							? {
+									positions: [
+										{
+											lat: 48.85661,
+											lon: 2.35221,
+											placement: "entrance" as const,
+											rawPlacement: "entrée",
+											source: "ban:fr",
+											authority: "ign.fr",
+											unit: null,
+											distanceM: 5,
+											chosen: true,
+										},
+									],
+								}
+							: {}),
+					},
+				]
+			},
+		})
+
+		const defaultRes = await posApp.request("/search?q=10+Rue+de+Rivoli")
+		expect(defaultRes.status).toBe(200)
+		const defaultBody = (await defaultRes.json()) as OGCSearchResponse
+
+		expect(seenOptions[0]).toBeUndefined()
+
+		expect(defaultBody.features[0]?.properties).toMatchObject({
+			placement: "entrance",
+			source_snapshot_date: "2026-11-15",
+		})
+
+		expect(defaultBody.features[0]?.properties.positions).toBeUndefined()
+
+		const optInRes = await posApp.request(
+			"/search?q=10+Rue+de+Rivoli&include_positions=true&position_preference=entrance"
+		)
+
+		expect(optInRes.status).toBe(200)
+		const optInBody = (await optInRes.json()) as OGCSearchResponse
+
+		expect(seenOptions[1]).toEqual({ includePositions: true, positionPreference: "entrance" })
+
+		expect(optInBody.features[0]?.properties.positions).toEqual([
+			{
+				lat: 48.85661,
+				lon: 2.35221,
+				placement: "entrance",
+				rawPlacement: "entrée",
+				source: "ban:fr",
+				authority: "ign.fr",
+				unit: null,
+				distanceM: 5,
+				chosen: true,
+			},
+		])
+
+		for (const badQuery of [
+			"q=10+Rue+de+Rivoli&include_positions=maybe",
+			"q=10+Rue+de+Rivoli&position_preference=unknown",
+		]) {
+			const badRes = await posApp.request(`/search?${badQuery}`)
+
+			expect(badRes.status, badQuery).toBe(400)
+		}
+	})
+
 	test("a collection parameter restricts the matches to the named collections", async () => {
 		const body = await search(`${DAM_1_QUERY}&places[version]=1&places[relevance]=0.5`)
 

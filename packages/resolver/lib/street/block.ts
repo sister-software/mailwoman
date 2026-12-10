@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
 import { collectNodes, walkNodes, type AddressNode } from "@mailwoman/core/decoder"
-import { sprIDFromPlaceID } from "@mailwoman/core/resolver"
+import { type AddressPointLookup, sprIDFromPlaceID } from "@mailwoman/core/resolver"
 import type { LatLonBounds } from "@mailwoman/spatial"
 import { isLatLonBounds, latLonBoundsContain } from "@mailwoman/spatial/bbox"
 
@@ -35,7 +35,10 @@ export interface AddressPointScope {
 	bbox: { minLat: number; maxLat: number; minLon: number; maxLon: number } | null
 }
 
-function firstNonEmptyOfTag(roots: readonly AddressNode[], tag: AddressNode["tag"]): AddressNode | null {
+/**
+ * Returns the first node with `tag` whose trimmed value is non-empty, or `null`.
+ */
+export function firstNonEmptyOfTag(roots: readonly AddressNode[], tag: AddressNode["tag"]): AddressNode | null {
 	for (const node of walkNodes(roots)) {
 		if (node.tag === tag && node.value.trim()) return node
 	}
@@ -322,4 +325,61 @@ export function blockAddressCentroidTarget(
 	}
 
 	return null
+}
+
+/**
+ * Formats an address-point lookup hit into the metadata record stored on the resolved street node.
+ */
+export function addressPointMetadataOf(
+	hit: NonNullable<Awaited<ReturnType<AddressPointLookup["find"]>>>,
+	isBlockAddress: boolean,
+	includePositions = false
+) {
+	const positions = includePositions
+		? hit.candidates?.length
+			? hit.candidates.map((candidate) => ({
+					lat: candidate.lat,
+					lon: candidate.lon,
+					placement: candidate.placementClass ?? null,
+					rawPlacement: candidate.placement ?? null,
+					source: candidate.source,
+					authority: candidate.authority ?? null,
+					unit: candidate.unit ?? null,
+					distanceM: candidate.distanceM,
+					chosen: candidate.chosen,
+				}))
+			: [
+					{
+						lat: hit.lat,
+						lon: hit.lon,
+						placement: hit.placement ?? null,
+						rawPlacement: hit.rawPlacement ?? null,
+						source: hit.source,
+						authority: null,
+						unit: null,
+						distanceM: null,
+						chosen: true,
+					},
+				]
+		: undefined
+
+	return {
+		lat: hit.lat,
+		lon: hit.lon,
+		source: hit.source,
+		release: hit.release,
+		...(hit.sourceSnapshotDate ? { source_snapshot_date: hit.sourceSnapshotDate } : {}),
+		locality_norm: hit.localityNorm || null,
+		postcode: hit.postcode || null,
+		...(hit.placement ? { placement: hit.placement } : {}),
+		...(isBlockAddress ? { granularity: "block" } : {}),
+		...(hit.matchedNumber != null ? { matched_number: hit.matchedNumber } : {}),
+		...(hit.numberMatch != null ? { number_match: hit.numberMatch } : {}),
+		...(hit.matchedStreet != null ? { matched_street: hit.matchedStreet } : {}),
+		...(hit.streetMatch != null ? { street_match: hit.streetMatch } : {}),
+		...(hit.sourceDisagreementM != null ? { source_disagreement_m: hit.sourceDisagreementM } : {}),
+		...(hit.sourceRecordID ? { source_record_id: hit.sourceRecordID } : {}),
+		...(hit.externalIDs && Object.keys(hit.externalIDs).length ? { external_ids: hit.externalIDs } : {}),
+		...(positions ? { positions } : {}),
+	}
 }

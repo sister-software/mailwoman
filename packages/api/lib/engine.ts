@@ -11,6 +11,7 @@
 
 import type { AddressTree } from "@mailwoman/core/decoder"
 import type { InputModeSelection } from "@mailwoman/core/pipeline"
+import type { AddressPositionPreference } from "@mailwoman/core/resolver"
 
 import type { EngineGeocodeResponse, GeocodeBiasPoint, GeocodeParent } from "#operations/geocode/address"
 import type { EngineBatchResponse } from "#operations/geocode/batch"
@@ -70,6 +71,14 @@ export interface GeocodeInit extends Pick<ParseInit, "inputMode"> {
 	 * rather than answering without them.
 	 */
 	outcomeFilter?: readonly string[]
+	/**
+	 * Whether to include ranked address-point `positions` candidates on the response.
+	 */
+	includePositions?: boolean
+	/**
+	 * Preferred address-point placement class when multiple candidates share one key.
+	 */
+	positionPreference?: AddressPositionPreference
 	/**
 	 * The request's signal.
 	 * The server aborts it when it gives up on the request.

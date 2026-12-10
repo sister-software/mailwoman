@@ -56,9 +56,23 @@ function corroborationKey(lat: number, lon: number, source: string | null | unde
 	return `${lat},${lon},${source ?? ""}`
 }
 
+function coordinateSourceFromHit(hit: {
+	source: string
+	release: string
+	sourceSnapshotDate?: string | null
+}): CoordinateSource | null {
+	if (!hit.source) return null
+
+	return {
+		source: hit.source,
+		release: hit.release || null,
+		...(hit.sourceSnapshotDate ? { source_snapshot_date: hit.sourceSnapshotDate } : {}),
+	}
+}
+
 function addressEndpointFor(hit: AddressPointHitWithBasis): CorroborationEndpoint {
 	return {
-		source: hit.source ? { source: hit.source, release: hit.release || null } : null,
+		source: coordinateSourceFromHit(hit),
 		epistemic_status: epistemicStatusFor("address_point", hit.lat, hit.basis),
 		lat: hit.lat,
 		lon: hit.lon,
@@ -67,7 +81,7 @@ function addressEndpointFor(hit: AddressPointHitWithBasis): CorroborationEndpoin
 
 function streetEndpointFor(hit: StreetCentroidHit): CorroborationEndpoint {
 	return {
-		source: hit.source ? { source: hit.source, release: hit.release || null } : null,
+		source: coordinateSourceFromHit(hit),
 		epistemic_status: epistemicStatusFor("street", hit.lat),
 		lat: hit.lat,
 		lon: hit.lon,
@@ -76,7 +90,7 @@ function streetEndpointFor(hit: StreetCentroidHit): CorroborationEndpoint {
 
 function crossingEndpointFor(hit: StreetCrossingHit): CorroborationEndpoint {
 	return {
-		source: hit.source ? { source: hit.source, release: hit.release || null } : null,
+		source: coordinateSourceFromHit(hit),
 		epistemic_status: epistemicStatusFor("intersection", hit.lat),
 		lat: hit.lat,
 		lon: hit.lon,
@@ -85,7 +99,7 @@ function crossingEndpointFor(hit: StreetCrossingHit): CorroborationEndpoint {
 
 function interpolationEndpointFor(hit: InterpolatedPointHit): CorroborationEndpoint {
 	return {
-		source: hit.source ? { source: hit.source, release: hit.release || null } : null,
+		source: coordinateSourceFromHit(hit),
 		epistemic_status: epistemicStatusFor("interpolated", hit.lat),
 		lat: hit.lat,
 		lon: hit.lon,

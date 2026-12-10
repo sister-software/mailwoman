@@ -110,6 +110,7 @@ describe("StreetTableCentroidLookup", () => {
 			uncertaintyM: 200,
 			source: "openstreetmap:lu",
 			release: "2026-10-26",
+			sourceSnapshotDate: "2026-10-26",
 		})
 
 		// Near coordinate picks Luxembourg City's Grand-Rue when WOF place IDs are absent.
@@ -121,6 +122,7 @@ describe("StreetTableCentroidLookup", () => {
 			uncertaintyM: 250,
 			source: "openstreetmap:lu",
 			release: "2026-10-26",
+			sourceSnapshotDate: "2026-10-26",
 		})
 
 		// An ambiguous unscoped lookup returns null, while a unique unscoped lookup succeeds.
@@ -279,6 +281,7 @@ describe("StreetTableCentroidLookup", () => {
 			uncertaintyM: 25,
 			source: "openstreetmap:planet",
 			release: "2026-10-26",
+			sourceSnapshotDate: "2026-10-26",
 		})
 
 		// Unincorporated crossing with no place row resolves via the 15 km `near` fallback.
@@ -297,6 +300,7 @@ describe("StreetTableCentroidLookup", () => {
 				uncertaintyM: 25,
 				source: "openstreetmap:planet",
 				release: "2026-10-26",
+				sourceSnapshotDate: "2026-10-26",
 			},
 		])
 

@@ -158,8 +158,11 @@ function placeIdentity(candidate: GeocodeCandidate): Pick<OGCSearchHit, "placeID
 /**
  * The coordinate provenance, license, and attribution of a house-grade or street-grade answer.
  */
-function hitProvenance(result: GeocodeResult): Pick<OGCSearchHit, "source" | "license" | "attribution"> {
+function hitProvenance(
+	result: GeocodeResult
+): Pick<OGCSearchHit, "source" | "sourceSnapshotDate" | "license" | "attribution"> {
 	const source = result.coordinate_source?.source ?? undefined
+	const sourceSnapshotDate = result.coordinate_source?.source_snapshot_date ?? undefined
 
 	const authoritative =
 		result.authoritative && (result.authoritative.status === "matched" || result.authoritative.status === "ambiguous")
@@ -176,6 +179,7 @@ function hitProvenance(result: GeocodeResult): Pick<OGCSearchHit, "source" | "li
 
 	return {
 		...(source ? { source } : {}),
+		...(sourceSnapshotDate ? { sourceSnapshotDate } : {}),
 		...(license ? { license } : {}),
 		...(attribution ? { attribution } : {}),
 	}
@@ -214,6 +218,9 @@ export function geocodeSearchHits(result: GeocodeResult, ancestorsOf?: Ancestors
 					? result.rooftop.externalIDs
 					: undefined
 
+			const placement = houseGrade ? (result.placement ?? result.rooftop?.placement) : undefined
+			const positions = houseGrade && result.positions?.length ? result.positions : undefined
+
 			hits.push({
 				collectionID,
 				lon: result.lon,
@@ -222,6 +229,8 @@ export function geocodeSearchHits(result: GeocodeResult, ancestorsOf?: Ancestors
 				...scoreOf(answering),
 				...(sourceRecordID ? { sourceRecordID } : {}),
 				...(externalIDs ? { externalIDs } : {}),
+				...(placement ? { placement } : {}),
+				...(positions ? { positions } : {}),
 				...hitProvenance(result),
 			})
 		} else {

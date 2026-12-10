@@ -41,6 +41,8 @@ const KNOB_OPTION_KINDS = {
 	capitalLevel: null,
 	hardCountry: "string",
 	addressPoints: null,
+	positionPreference: "string",
+	includePositions: "boolean",
 	interpolation: null,
 	interpolationRadiusCalibration: "number",
 	streetCentroids: null,

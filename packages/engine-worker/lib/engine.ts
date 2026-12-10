@@ -12,7 +12,7 @@
 import type { MailwomanAPIEngine } from "@mailwoman/api/engine"
 import { type AddressNode, type AddressTree, decodeAsTuples, decodeAsXML, walkNodes } from "@mailwoman/core/decoder"
 import type { SourceCorroboration } from "@mailwoman/core/geocode"
-import type { ResolveOpts } from "@mailwoman/core/resolver"
+import type { AddressPositionPreference, ResolveOpts } from "@mailwoman/core/resolver"
 import { OutcomeRefusal, OutcomeRequestError } from "@mailwoman/core/resolver/outcome"
 import type { AddressPointWorkerHit, AddressPointWorkerQuery } from "@mailwoman/gazetteer-worker/address-points"
 import { subdivisionOfResolvedTree } from "@mailwoman/resolver-wof-sqlite/address/keys/select"
@@ -153,7 +153,8 @@ function hasStreetResolution(roots: readonly AddressNode[]): boolean {
 async function applyWorkerAddressPointLookup(
 	resolved: AddressTree,
 	addressPointLookup: EngineAddressPointLookup,
-	sourceOrder?: SourceOrder
+	sourceOrder?: SourceOrder,
+	positionOptions?: { includePositions?: boolean; positionPreference?: AddressPositionPreference }
 ): Promise<SourceCorroboration | null> {
 	if (hasStreetResolution(resolved.roots)) return null
 
@@ -178,23 +179,28 @@ async function applyWorkerAddressPointLookup(
 
 	let matchedCorroboration: SourceCorroboration | null = null
 
-	await applyAddressPoint(resolved.roots, {
-		find: async (query) => {
-			const hit = await addressPointLookup.find({
-				...query,
-				country,
-				...(subdivision ? { subdivision } : {}),
-				...(!query.near && fallbackNear ? { near: fallbackNear } : {}),
-				...(sourceOrder ? { sourceOrder } : {}),
-			})
+	await applyAddressPoint(
+		resolved.roots,
+		{
+			find: async (query) => {
+				const hit = await addressPointLookup.find({
+					...query,
+					country,
+					...(subdivision ? { subdivision } : {}),
+					...(!query.near && fallbackNear ? { near: fallbackNear } : {}),
+					...(sourceOrder ? { sourceOrder } : {}),
+				})
 
-			if (hit?.corroboration) {
-				matchedCorroboration = hit.corroboration
-			}
+				if (hit?.corroboration) {
+					matchedCorroboration = hit.corroboration
+				}
 
-			return hit
+				return hit
+			},
 		},
-	})
+		undefined,
+		positionOptions
+	)
 
 	return matchedCorroboration
 }
@@ -395,7 +401,20 @@ export function createEngineWorkerEngine({
 			let addressCorroboration: SourceCorroboration | null = null
 
 			if (addressPointLookup) {
-				addressCorroboration = await applyWorkerAddressPointLookup(resolved, addressPointLookup, sourceOrder)
+				const positionOptions =
+					init.includePositions || init.positionPreference
+						? {
+								...(init.includePositions ? { includePositions: true } : {}),
+								...(init.positionPreference ? { positionPreference: init.positionPreference } : {}),
+							}
+						: undefined
+
+				addressCorroboration = await applyWorkerAddressPointLookup(
+					resolved,
+					addressPointLookup,
+					sourceOrder,
+					positionOptions
+				)
 			}
 
 			let streetCorroboration: SourceCorroboration | null = null

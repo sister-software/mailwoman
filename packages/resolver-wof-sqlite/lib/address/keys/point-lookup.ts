@@ -59,6 +59,7 @@ export interface AddressKeyPointLookupOptions {
 export interface AddressKeyPointRankedAnswer extends RankedAddressResult {
 	level: AddressKeyLevel
 	release: string
+	sourceSnapshotDate: string | null
 	matchedNumber: string
 	numberMatch: NumberMatchKind
 	matchedStreet: string
@@ -175,17 +176,25 @@ export class AddressKeyPointLookup implements AddressPointLookup {
 	)
 
 	/**
-	 * The layer release version, read once.
+	 * The layer release version and optional snapshot date from `layer_manifest`, read once.
 	 * A failed read is retried by the next lookup.
 	 */
-	readonly #releaseVersion = memoizeResettable(() =>
-		this.#runner.query<{ version: string }>("SELECT version FROM layer_manifest LIMIT 1", []).then((rows) => {
-			const version = rows[0]?.version
+	readonly #manifestProvenance = memoizeResettable(() =>
+		this.#runner
+			.query<{ version?: unknown; source_snapshot_date?: unknown }>("SELECT * FROM layer_manifest LIMIT 1", [])
+			.then((rows) => {
+				const row = rows[0]
+				const version = typeof row?.version === "string" && row.version.trim() ? row.version.trim() : null
 
-			if (!version) throw new Error("lookup.db holds no layer_manifest version")
+				if (!version) throw new Error("lookup.db holds no layer_manifest version")
 
-			return String(version)
-		})
+				const rawSnapshotDate = row?.source_snapshot_date
+
+				const sourceSnapshotDate =
+					typeof rawSnapshotDate === "string" && rawSnapshotDate.trim() ? rawSnapshotDate.trim() : null
+
+				return { release: version, sourceSnapshotDate }
+			})
 	)
 
 	/**
@@ -330,12 +339,16 @@ export class AddressKeyPointLookup implements AddressPointLookup {
 	}
 
 	/**
-	 * Reads `unit` and `placement` from `detail.db` in one query when multiple candidates share one key.
+	 * Reads `unit` and `placement` from `detail.db` in one query for multi-hit keys.
 	 *
-	 * On a single-hit scoped match, `detail.db` stays unopened so browser range reads end at `lookup.db`.
+	 * Reads `detail.db` for a single hit only when `forceDetail` is true.
+	 *
+	 * Default single-hit matches skip `detail.db` so browser reads end at `lookup.db`.
 	 */
-	async #readDetails(hits: readonly AddressKeyHit[]): Promise<Map<number, AddressHitDetail>> {
-		if (hits.length <= 1) return new Map()
+	async #readDetails(hits: readonly AddressKeyHit[], forceDetail = false): Promise<Map<number, AddressHitDetail>> {
+		if (!forceDetail && hits.length <= 1) return new Map()
+
+		if (!hits.length) return new Map()
 
 		const detail = await this.#openDetail()
 
@@ -502,6 +515,8 @@ export class AddressKeyPointLookup implements AddressPointLookup {
 		let eligibleHits: readonly AddressKeyHit[]
 		let details: Map<number, AddressHitDetail>
 
+		const forceDetail = Boolean(query.includePositions || query.positionPreference != null)
+
 		if (answer.level === AddressKeyLevel.Region) {
 			const bounds = query.extent ?? query.bbox
 
@@ -540,28 +555,30 @@ export class AddressKeyPointLookup implements AddressPointLookup {
 				details = resolved.details
 			} else {
 				eligibleHits = answer.hits
-				details = await this.#readDetails(answer.hits)
+				details = await this.#readDetails(answer.hits, forceDetail)
 			}
 		} else {
 			eligibleHits = answer.hits
-			details = await this.#readDetails(answer.hits)
+			details = await this.#readDetails(answer.hits, forceDetail)
 		}
 
 		if (!eligibleHits.length) return null
 
-		const [sources, release] = await Promise.all([this.#sources(), this.#releaseVersion()])
+		const [sources, manifest] = await Promise.all([this.#sources(), this.#manifestProvenance()])
 
 		const ranked = rankAddressKeyHits(eligibleHits, {
 			sources,
 			details,
 			near,
 			...(this.#sourceRank ? { sourceRank: this.#sourceRank } : {}),
+			...(query.positionPreference ? { positionPreference: query.positionPreference } : {}),
 		})
 
 		return {
 			...ranked,
 			level,
-			release,
+			release: manifest.release,
+			sourceSnapshotDate: manifest.sourceSnapshotDate,
 			matchedNumber: answer.matchedNumber,
 			numberMatch: answer.numberMatch,
 			matchedStreet: answer.matchedStreet,
@@ -580,7 +597,10 @@ export class AddressKeyPointLookup implements AddressPointLookup {
 			lat: candidate.hit.lat,
 			lon: candidate.hit.lon,
 			source: candidate.source,
+			...(candidate.authority != null ? { authority: candidate.authority } : {}),
+			...(candidate.unit != null ? { unit: candidate.unit } : {}),
 			placement: candidate.placement,
+			...(candidate.placementClass != null ? { placementClass: candidate.placementClass } : {}),
 			distanceM: candidate.distanceM,
 			chosen: candidate.chosen,
 		}))
@@ -590,6 +610,9 @@ export class AddressKeyPointLookup implements AddressPointLookup {
 			lon: chosen.hit.lon,
 			source: chosen.source,
 			release: ranked.release,
+			...(ranked.sourceSnapshotDate ? { sourceSnapshotDate: ranked.sourceSnapshotDate } : {}),
+			...(chosen.placementClass != null ? { placement: chosen.placementClass } : {}),
+			...(chosen.placement != null ? { rawPlacement: chosen.placement } : {}),
 			localityNorm: null,
 			postcode: ranked.level === AddressKeyLevel.Postcode ? (query.postcode?.trim() ?? null) : null,
 			matchedNumber: ranked.matchedNumber,
@@ -620,7 +643,7 @@ export class AddressKeyPointLookup implements AddressPointLookup {
 
 		if (!Number.isFinite(spanKm) || spanKm > MAX_STREET_CENTROID_SPAN_KM) return null
 
-		const [sources, release] = await Promise.all([this.#sources(), this.#releaseVersion()])
+		const [sources, manifest] = await Promise.all([this.#sources(), this.#manifestProvenance()])
 		const source = sources.size === 1 ? ([...sources.values()][0]?.name ?? "address-layer") : "address-layer"
 
 		return {
@@ -628,7 +651,8 @@ export class AddressKeyPointLookup implements AddressPointLookup {
 			lon: hit.lon,
 			uncertaintyM: Math.max(MIN_STREET_CENTROID_UNCERTAINTY_M, Math.round((spanKm * 1000) / 2)),
 			source,
-			release,
+			release: manifest.release,
+			...(manifest.sourceSnapshotDate ? { sourceSnapshotDate: manifest.sourceSnapshotDate } : {}),
 		}
 	}
 

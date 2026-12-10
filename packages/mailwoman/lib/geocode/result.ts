@@ -4,6 +4,7 @@
 import type { ResolutionTier } from "@mailwoman/annotations/geo"
 import { slotNodes, decodeAsJSON, type AddressNode, type AddressTree } from "@mailwoman/core/decoder"
 import type {
+	AddressPosition,
 	AdminChoice,
 	CoordinateSource,
 	GeocodeCandidate,
@@ -14,6 +15,8 @@ import type {
 	UnfollowedComponent,
 } from "@mailwoman/core/geocode"
 import {
+	ADDRESS_PLACEMENTS,
+	type AddressPlacement,
 	formatPlaceID,
 	landmarkPlaceID,
 	NUMBER_MATCH_KINDS,
@@ -102,10 +105,45 @@ interface RegisterRowPoint {
 	lon: number
 	source?: unknown
 	release?: unknown
+	source_snapshot_date?: unknown
 	matched_number?: unknown
 	number_match?: unknown
 	matched_street?: unknown
 	street_match?: unknown
+}
+
+function isAddressPlacement(value: unknown): value is AddressPlacement {
+	return typeof value === "string" && (ADDRESS_PLACEMENTS as readonly string[]).includes(value)
+}
+
+function addressPositionsOf(value: unknown): AddressPosition[] | undefined {
+	if (!Array.isArray(value) || !value.length) return undefined
+
+	const positions: AddressPosition[] = []
+
+	for (const entry of value) {
+		if (!entry || typeof entry !== "object") continue
+
+		const row = entry as Record<string, unknown>
+
+		if (typeof row["lat"] !== "number" || typeof row["lon"] !== "number" || typeof row["source"] !== "string") {
+			continue
+		}
+
+		positions.push({
+			lat: row["lat"],
+			lon: row["lon"],
+			placement: isAddressPlacement(row["placement"]) ? row["placement"] : null,
+			rawPlacement: typeof row["rawPlacement"] === "string" ? row["rawPlacement"] : null,
+			source: row["source"],
+			authority: typeof row["authority"] === "string" ? row["authority"] : null,
+			unit: typeof row["unit"] === "string" ? row["unit"] : null,
+			distanceM: typeof row["distanceM"] === "number" ? row["distanceM"] : null,
+			chosen: Boolean(row["chosen"]),
+		})
+	}
+
+	return positions.length ? positions : undefined
 }
 
 function isNumberMatchKind(value: unknown): value is NumberMatchKind {
@@ -181,7 +219,16 @@ function unfollowedKeyMatches(
 function coordinateSourceOf(point: RegisterRowPoint): CoordinateSource | null {
 	if (typeof point.source !== "string" || !point.source) return null
 
-	return { source: point.source, release: typeof point.release === "string" ? point.release : null }
+	const sourceSnapshotDate =
+		typeof point.source_snapshot_date === "string" && point.source_snapshot_date.trim()
+			? point.source_snapshot_date.trim()
+			: undefined
+
+	return {
+		source: point.source,
+		release: typeof point.release === "string" ? point.release : null,
+		...(sourceSnapshotDate ? { source_snapshot_date: sourceSnapshotDate } : {}),
+	}
 }
 
 /**
@@ -507,6 +554,8 @@ interface StreetTierSelection {
 	tier: "address_point" | "interpolated" | "intersection" | "street"
 	uncertaintyM: number | null
 	rooftop: Rooftop | null
+	placement: AddressPlacement | null
+	positions: AddressPosition[] | null
 	answeringBasis: string | null
 	coordinateSource: CoordinateSource | null
 	matchedKey: MatchedKey | null
@@ -535,6 +584,8 @@ function selectStreetTierCoordinate(
 			| (RegisterRowPoint & {
 					locality_norm?: string
 					postcode?: string
+					placement?: unknown
+					positions?: unknown
 					basis?: string
 					source_record_id?: string
 					external_ids?: Record<string, string>
@@ -546,6 +597,8 @@ function selectStreetTierCoordinate(
 				typeof ap.source_record_id === "string" && ap.source_record_id.trim() ? ap.source_record_id.trim() : undefined
 
 			const externalIDs = externalIDsOf(ap.external_ids)
+			const placement = isAddressPlacement(ap.placement) ? ap.placement : undefined
+			const positions = addressPositionsOf(ap.positions)
 
 			return {
 				lat: ap.lat,
@@ -554,11 +607,14 @@ function selectStreetTierCoordinate(
 				uncertaintyM: 1,
 				answeringBasis: ap.basis ?? null,
 				coordinateSource: coordinateSourceOf(ap),
+				placement: placement ?? null,
+				positions: positions ?? null,
 				rooftop:
-					ap.locality_norm || ap.postcode || sourceRecordID || externalIDs
+					ap.locality_norm || ap.postcode || placement || sourceRecordID || externalIDs
 						? {
 								localityNorm: ap.locality_norm || null,
 								postcode: ap.postcode || null,
+								...(placement ? { placement } : {}),
 								...(sourceRecordID ? { sourceRecordID } : {}),
 								...(externalIDs ? { externalIDs } : {}),
 							}
@@ -578,6 +634,8 @@ function selectStreetTierCoordinate(
 				tier: "interpolated",
 				uncertaintyM: (streetNode.metadata["uncertainty_m"] as number | null) ?? null,
 				rooftop: null,
+				placement: null,
+				positions: null,
 				answeringBasis: null,
 				coordinateSource: coordinateSourceOf(ip),
 				matchedKey: matchedStreetKeyOf(ip),
@@ -594,6 +652,8 @@ function selectStreetTierCoordinate(
 			tier: "intersection",
 			uncertaintyM: crossing.uncertaintyM,
 			rooftop: null,
+			placement: null,
+			positions: null,
 			answeringBasis: null,
 			coordinateSource: coordinateSourceOf(crossing.point),
 			matchedKey: null,
@@ -609,6 +669,8 @@ function selectStreetTierCoordinate(
 			tier: "street",
 			uncertaintyM: (streetNode?.metadata?.["uncertainty_m"] as number | null) ?? null,
 			rooftop: null,
+			placement: null,
+			positions: null,
 			answeringBasis: null,
 			coordinateSource: coordinateSourceOf(sc),
 			matchedKey: null,
@@ -678,6 +740,21 @@ function adminChoiceOf(
 	return null
 }
 
+function landmarkEntityOf(
+	tier: ResolutionTier,
+	landmarkNode: AddressNode | undefined,
+	countryCode: string | null
+): GeocodeResult["entity"] {
+	if (tier !== "venue" || !landmarkNode) return null
+
+	return {
+		name: (landmarkNode.metadata?.["resolver_name"] as string | undefined) ?? landmarkNode.value,
+		categoryID: null,
+		confidence: 1,
+		country: countryCode ?? "",
+	}
+}
+
 /**
  * Projects a resolved address tree into a geocode result.
  *
@@ -709,6 +786,8 @@ export function extractGeocodeResult(input: string, tree: AddressTree): GeocodeR
 	let tier: ResolutionTier = streetSelection?.tier ?? "admin"
 	let uncertaintyM: number | null = streetSelection?.uncertaintyM ?? null
 	const rooftop = streetSelection?.rooftop ?? null
+	const placement = streetSelection?.placement ?? null
+	const positions = streetSelection?.positions ?? null
 	const answeringBasis = streetSelection?.answeringBasis ?? null
 	let coordinateSource: CoordinateSource | null = streetSelection?.coordinateSource ?? null
 	const matchedKey = streetSelection?.matchedKey ?? null
@@ -820,6 +899,8 @@ export function extractGeocodeResult(input: string, tree: AddressTree): GeocodeR
 		countryCode,
 		hierarchy,
 		candidates,
+		...(placement ? { placement } : {}),
+		...(positions ? { positions } : {}),
 		rooftop,
 		coordinate_source: coordinateSource,
 		...(matchedKey ? { matched_key: matchedKey } : {}),
@@ -833,15 +914,7 @@ export function extractGeocodeResult(input: string, tree: AddressTree): GeocodeR
 
 		intent_markers: [],
 		derivation: null,
-		entity:
-			tier === "venue" && landmarkNode
-				? {
-						name: (landmarkNode.metadata?.["resolver_name"] as string | undefined) ?? landmarkNode.value,
-						categoryID: null,
-						confidence: 1,
-						country: countryCode ?? "",
-					}
-				: null,
+		entity: landmarkEntityOf(tier, landmarkNode, countryCode),
 		authoritative: null,
 		...variantEvidenceFieldsOf(primaryNode, streetNode),
 	}

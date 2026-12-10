@@ -47,6 +47,31 @@ export const STREET_MATCH_KINDS = [
 export type StreetMatchKind = (typeof STREET_MATCH_KINDS)[number]
 
 /**
+ * Normalized coordinate placement classes derived from `detail.db`'s `placement` column.
+ */
+export const ADDRESS_PLACEMENTS = ["entrance", "rooftop", "parcel", "access", "unknown"] as const
+
+/**
+ * Enumerated constants for {@link ADDRESS_PLACEMENTS}.
+ */
+export const AddressPlacement = {
+	Entrance: "entrance",
+	Rooftop: "rooftop",
+	Parcel: "parcel",
+	Access: "access",
+	Unknown: "unknown",
+} as const
+
+export type AddressPlacement = (typeof AddressPlacement)[keyof typeof AddressPlacement]
+
+/**
+ * Caller-selectable placement classes for ranking multi-position address-point candidates.
+ */
+export const ADDRESS_POSITION_PREFERENCES = ["entrance", "rooftop", "parcel", "access"] as const
+
+export type AddressPositionPreference = (typeof ADDRESS_POSITION_PREFERENCES)[number]
+
+/**
  * One candidate row returned by the answering key level of an address-point lookup.
  *
  * Candidates are ordered best-first under the reader's ranking policy, with `chosen: true`
@@ -56,7 +81,22 @@ export interface AddressPointCandidate {
 	lat: number
 	lon: number
 	source: string
+	/**
+	 * Authority recorded for the candidate's source, when present.
+	 */
+	authority?: string | null
+	/**
+	 * Sub-unit designator recorded on the candidate's detail row, when present.
+	 */
+	unit?: string | null
+	/**
+	 * Raw placement string from `detail.db`, or `null` when absent or unread.
+	 */
 	placement: string | null
+	/**
+	 * Normalized placement class derived from `placement`, or `null` when absent or unread.
+	 */
+	placementClass?: AddressPlacement | null
 	/**
 	 * Distance in meters from the resolved place when supplied, or `null`.
 	 */
@@ -84,6 +124,20 @@ export interface AddressPointHit {
 	 * Pinned data release the point came from, e.g. `"2026-05-20.0"`.
 	 */
 	release: string
+	/**
+	 * Input dataset snapshot date (`YYYY-MM-DD`) read from `layer_manifest.source_snapshot_date`,
+	 * omitted when the manifest records none.
+	 */
+	sourceSnapshotDate?: string | null
+	/**
+	 * Normalized placement class derived from the chosen row's `detail.db` placement text,
+	 * omitted when absent or unread.
+	 */
+	placement?: AddressPlacement | null
+	/**
+	 * Raw placement string from `detail.db` for the chosen row, omitted when absent or unread.
+	 */
+	rawPlacement?: string | null
 	/**
 	 * The point's own scope tags, when the extract row contains them.
 	 *
@@ -194,6 +248,14 @@ export interface AddressPointLookup {
 		 * Postcode-radius widening therefore never admits a blank-scope row from another place.
 		 */
 		extent?: { minLat: number; maxLat: number; minLon: number; maxLon: number } | null
+		/**
+		 * Optional placement class preferred when multiple candidate rows share one key.
+		 */
+		positionPreference?: AddressPositionPreference | null
+		/**
+		 * Requests per-candidate detail (`placement`, `unit`, `authority`) on single-hit keys.
+		 */
+		includePositions?: boolean
 	}): AddressPointHit | null | Promise<AddressPointHit | null>
 
 	/**
@@ -262,6 +324,11 @@ export interface InterpolatedPointHit {
 	uncertaintyM: number
 	source: string
 	release: string
+	/**
+	 * Input dataset snapshot date (`YYYY-MM-DD`) read from `layer_manifest.source_snapshot_date`,
+	 * omitted when the manifest records none.
+	 */
+	sourceSnapshotDate?: string | null
 	/**
 	 * The stored street key that answered, when the lookup reports key-match provenance.
 	 */
@@ -336,6 +403,11 @@ export interface StreetCentroidHit {
 	uncertaintyM: number
 	source: string
 	release: string
+	/**
+	 * Input dataset snapshot date (`YYYY-MM-DD`) read from `layer_manifest.source_snapshot_date`,
+	 * omitted when the manifest records none.
+	 */
+	sourceSnapshotDate?: string | null
 }
 
 /**
@@ -354,6 +426,11 @@ export interface StreetCrossingHit {
 	uncertaintyM: number
 	source: string
 	release: string
+	/**
+	 * Input dataset snapshot date (`YYYY-MM-DD`) read from `layer_manifest.source_snapshot_date`,
+	 * omitted when the manifest records none.
+	 */
+	sourceSnapshotDate?: string | null
 }
 
 /**

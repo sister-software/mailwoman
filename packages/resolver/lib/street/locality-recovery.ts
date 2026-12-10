@@ -5,6 +5,7 @@ import { walkNodes, type AddressNode } from "@mailwoman/core/decoder"
 import {
 	type AddressPointHit,
 	type AddressPointLookup,
+	type AddressPositionPreference,
 	sprIDFromPlaceID,
 	type StreetCentroidHit,
 } from "@mailwoman/core/resolver"
@@ -162,6 +163,8 @@ export async function recoverAddressPointFromUnresolvedLocality(
 		unit?: string
 		postcode?: string
 		region?: string
+		positionPreference?: AddressPositionPreference
+		includePositions?: boolean
 		formatMetadata: (hit: AddressPointHit) => Record<string, unknown>
 	}
 ): Promise<void> {
@@ -191,6 +194,8 @@ export async function recoverAddressPointFromUnresolvedLocality(
 				region: scope.region ?? null,
 				subregion: null,
 				bbox: null,
+				...(scope.positionPreference ? { positionPreference: scope.positionPreference } : {}),
+				...(scope.includePositions ? { includePositions: true } : {}),
 			})
 
 			if (!hit) continue
@@ -218,6 +223,8 @@ export async function recoverAddressPointFromUnresolvedLocality(
 				region: scope.region ?? null,
 				subregion: null,
 				bbox: null,
+				...(scope.positionPreference ? { positionPreference: scope.positionPreference } : {}),
+				...(scope.includePositions ? { includePositions: true } : {}),
 			})
 
 			if (!hit) continue
@@ -303,6 +310,7 @@ export async function recoverStreetCentroidFromUnresolvedLocality(
 				lon: recovered.lon,
 				source: recovered.source,
 				release: recovered.release,
+				...(recovered.sourceSnapshotDate ? { source_snapshot_date: recovered.sourceSnapshotDate } : {}),
 			},
 			resolution_tier: "street",
 			street_centroid_from_address_points: true,
@@ -437,6 +445,8 @@ export async function probeAdjacentStreetTail(
 		near: { lat: number; lon: number } | null
 		region: string | null
 		subregion: string | undefined
+		positionPreference?: AddressPositionPreference
+		includePositions?: boolean
 	}
 ): Promise<AddressPointHit | null> {
 	const tailNode = adjacentStreetTailNode(roots, pair.target, scope.directionalUnit)
@@ -470,5 +480,7 @@ export async function probeAdjacentStreetTail(
 		region: scope.region,
 		subregion: scope.subregion ?? null,
 		bbox: null,
+		...(scope.positionPreference ? { positionPreference: scope.positionPreference } : {}),
+		...(scope.includePositions ? { includePositions: true } : {}),
 	})
 }

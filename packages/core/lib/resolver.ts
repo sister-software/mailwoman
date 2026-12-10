@@ -94,12 +94,19 @@ export type {
 	FormerDivisionMatch,
 } from "#resolver/types"
 
-export { NUMBER_MATCH_KINDS, STREET_MATCH_KINDS } from "#resolver/lookup-types"
+export {
+	ADDRESS_PLACEMENTS,
+	ADDRESS_POSITION_PREFERENCES,
+	AddressPlacement,
+	NUMBER_MATCH_KINDS,
+	STREET_MATCH_KINDS,
+} from "#resolver/lookup-types"
 
 export type {
 	AddressPointCandidate,
 	AddressPointHit,
 	AddressPointLookup,
+	AddressPositionPreference,
 	InterpolatedPointHit,
 	InterpolationLookup,
 	NumberMatchKind,

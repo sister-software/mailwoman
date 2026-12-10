@@ -38,7 +38,7 @@ import {
 	stripArrondissement,
 	type StreetLocale,
 } from "#labels/street/normalize"
-import { hasTable, prepareAll, type PreparedAll, prepareGet, type PreparedGet } from "#sqlite-utils"
+import { hasTable, layerSnapshotDate, prepareAll, type PreparedAll, prepareGet, type PreparedGet } from "#sqlite-utils"
 
 /**
  * The columns this lookup reads, typed from the shared {@link AddressPointTable}
@@ -154,6 +154,7 @@ export class AddressPointSqliteLookup<DB extends AddressPointDatabase = AddressP
 	readonly #rules: StreetKeyRules
 	readonly #localityKeys: "full" | "abbreviated"
 	readonly #localityLevel: "place" | "finest"
+	readonly #sourceSnapshotDate: string | null
 	readonly #byPostcode: PreparedGet<[postcode: string, street: StreetKey, number: string], AddressPointRow> | undefined
 	readonly #byPostcodeUnit:
 		| PreparedGet<[postcode: string, street: StreetKey, number: string, unit: string], AddressPointRow>
@@ -255,6 +256,7 @@ export class AddressPointSqliteLookup<DB extends AddressPointDatabase = AddressP
 		this.#rules = streetKeyRulesOf(opts.streetLocale)
 		this.#localityKeys = opts.localityKeys ?? this.#rules.localityKeys
 		this.#localityLevel = opts.localityLevel ?? "place"
+		this.#sourceSnapshotDate = layerSnapshotDate(this.#db)
 
 		// An extract without an `address_point` table, such as an interrupted build, makes every lookup miss.
 		if (hasTable(this.#db, "address_point")) {
@@ -485,6 +487,7 @@ export class AddressPointSqliteLookup<DB extends AddressPointDatabase = AddressP
 			lon: found.row.lon,
 			source: found.row.source,
 			release: found.row.release,
+			...(this.#sourceSnapshotDate ? { sourceSnapshotDate: this.#sourceSnapshotDate } : {}),
 			localityNorm: found.row.locality_norm || null,
 			postcode: found.row.postcode || null,
 			matchedNumber: found.form.number,
@@ -1067,29 +1070,23 @@ export class AddressPointSqliteLookup<DB extends AddressPointDatabase = AddressP
 				}
 			}
 
-			if (
-				!aggregate ||
-				aggregate.n <= 0 ||
-				aggregate.lat == null ||
-				aggregate.lon == null ||
-				aggregate.min_lat == null ||
-				aggregate.max_lat == null ||
-				aggregate.min_lon == null ||
-				aggregate.max_lon == null
-			) {
-				continue
-			}
+			if (!aggregate || aggregate.n <= 0) continue
 
-			const spanKm = haversine(aggregate.min_lat, aggregate.min_lon, aggregate.max_lat, aggregate.max_lon)
+			const { lat, lon, min_lat: minLat, max_lat: maxLat, min_lon: minLon, max_lon: maxLon } = aggregate
+
+			if (lat == null || lon == null || minLat == null || maxLat == null || minLon == null || maxLon == null) continue
+
+			const spanKm = haversine(minLat, minLon, maxLat, maxLon)
 
 			if (spanKm > MAX_STREET_CENTROID_SPAN_KM) continue
 
 			return {
-				lat: aggregate.lat,
-				lon: aggregate.lon,
+				lat,
+				lon,
 				uncertaintyM: Math.max(MIN_STREET_CENTROID_UNCERTAINTY_M, Math.round((spanKm * 1000) / 2)),
 				source: aggregate.source ?? "",
 				release: aggregate.release ?? "",
+				...(this.#sourceSnapshotDate ? { sourceSnapshotDate: this.#sourceSnapshotDate } : {}),
 			}
 		}
 

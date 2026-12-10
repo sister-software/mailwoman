@@ -9,7 +9,9 @@
  */
 
 import type { AddressNode, AddressTree } from "@mailwoman/core/decoder"
+import { temporaryDirectory } from "@mailwoman/core/fs/temporary"
 import { GeocodeResultSchema, isOpenStreetMapSource } from "@mailwoman/core/geocode"
+import { LayerFreshnessPolicy, LayerTier } from "@mailwoman/core/layers"
 import {
 	type AddressPointHit,
 	type AddressPointLookup,
@@ -18,11 +20,21 @@ import {
 	type InterpolationLookup,
 	type ResolvedPlace,
 } from "@mailwoman/core/resolver"
+import { createWOFResolver } from "@mailwoman/resolver"
+import { buildAddressLayer } from "@mailwoman/resolver-wof-sqlite/address/keys/build"
+import { openAddressLayerLookup } from "@mailwoman/resolver-wof-sqlite/address/keys/open"
+import { AddressNameForm, type AddressRecord } from "@mailwoman/resolver-wof-sqlite/address/record"
+import {
+	canonicalizeRouteKey,
+	normalizeLocalityForKey,
+	normalizeStreetForKey,
+} from "@mailwoman/resolver-wof-sqlite/labels/street/normalize"
 import { decorateNode } from "@mailwoman/resolver/decorate-node"
 import { applyExtentAdminWinner } from "@mailwoman/resolver/extent-winner"
 import { applyAddressPoint, applyInterpolation } from "@mailwoman/resolver/street/tier"
 import { describe, expect, it } from "vitest"
 
+import { geocodeAddress } from "#geocode/core"
 import { extractGeocodeResult } from "#geocode/result"
 
 const INPUT = "620B Pollen Street, Thames"
@@ -1129,5 +1141,290 @@ describe("admin_choice provenance (#3508)", () => {
 		expect(result.street).toBeNull()
 		expect(result.house_number).toBe("55-7")
 		expect(result.rooftop).toEqual({ localityNorm: "愛知県江南市", postcode: null })
+	})
+})
+
+describe("typed placement, opt-in multi-position candidates, and source_snapshot_date", () => {
+	async function* streamRecords(records: AddressRecord[]) {
+		yield* records
+	}
+
+	function parsedMilwaukeeTree(): AddressTree {
+		return {
+			raw: "50 Main St, Milwaukee, WI 53211",
+			roots: [
+				{
+					tag: "street",
+					value: "Main St",
+					start: 3,
+					end: 10,
+					confidence: 1,
+					children: [{ tag: "house_number", value: "50", start: 0, end: 2, confidence: 1, children: [] }],
+				},
+				{ tag: "locality", value: "Milwaukee", start: 12, end: 21, confidence: 1, children: [] },
+				{ tag: "region", value: "WI", start: 23, end: 25, confidence: 1, children: [] },
+				{ tag: "postcode", value: "53211", start: 26, end: 31, confidence: 1, children: [] },
+			],
+		}
+	}
+
+	function stubResolver() {
+		return createWOFResolver({
+			findPlace: async ({ placetype }) => {
+				if (placetype === "locality") {
+					return [
+						{
+							...EMPTY_PLACE_FIELDS,
+							id: 85_952_505,
+							name: "Milwaukee",
+							placetype: "locality",
+							country: "US",
+							lat: 43.07,
+							lon: -88,
+							score: 6,
+						},
+					]
+				}
+
+				if (placetype === "region") {
+					return [
+						{
+							...EMPTY_PLACE_FIELDS,
+							id: 85_688_517,
+							name: "Wisconsin",
+							placetype: "region",
+							country: "US",
+							lat: 44.5,
+							lon: -89.5,
+							score: 6,
+						},
+					]
+				}
+
+				if (placetype === "postalcode") {
+					return [
+						{
+							...EMPTY_PLACE_FIELDS,
+							id: 421_111_111,
+							name: "53211",
+							placetype: "postalcode",
+							country: "US",
+							lat: 43.07,
+							lon: -88,
+							score: 5,
+						},
+					]
+				}
+
+				return []
+			},
+		})
+	}
+
+	function stubClassifier() {
+		return { parse: async () => parsedMilwaukeeTree() }
+	}
+
+	it("surfaces normalized placement, source_snapshot_date, positionPreference, and opt-in positions end to end", async () => {
+		await using dir = await temporaryDirectory("geocode-placement-e2e-")
+		const streetKey = normalizeStreetForKey("Main St")
+
+		const makeRecord = (id: string, lat: number, placement: string | null): AddressRecord => ({
+			source: "usgov-nad",
+			sourceRecordID: id,
+			country: "US",
+			subdivision: "US-WI",
+			number: "50",
+			unit: null,
+			streetRaw: "Main St",
+			streetKey,
+			routeKey: canonicalizeRouteKey(streetKey),
+			postcode: "53211",
+			names: [
+				{
+					level: "locality",
+					form: AddressNameForm.Written,
+					value: "Milwaukee",
+					key: normalizeLocalityForKey("Milwaukee"),
+				},
+			],
+			adminCode: null,
+			lat,
+			lon: -88,
+			placement,
+			authority: "co.milwaukee.wi.us",
+		})
+
+		await buildAddressLayer({
+			records: streamRecords([
+				makeRecord("parcel-1", 43.0701, "Parcel - Centroid"),
+				makeRecord("rooftop-1", 43.0703, "Structure - Rooftop"),
+				makeRecord("entrance-1", 43.0705, "Building Entrance"),
+			]),
+			sources: new Map([["usgov-nad", { license: "public-domain", authority: "co.milwaukee.wi.us" }]]),
+			manifest: {
+				name: "addresses-us-wi",
+				version: "2026-12-01",
+				tier: LayerTier.Shipped,
+				license: "CC0-1.0",
+				attribution: null,
+				source: "fixture",
+				sourceVintage: "test",
+				sourceSnapshotDate: "2026-11-15",
+				buildCmd: "vitest",
+				buildSHA: "0000000",
+				freshnessPolicy: LayerFreshnessPolicy.Sealed,
+				createdAt: "2026-12-01T00:00:00Z",
+			},
+			lookupPath: dir.path("lookup.db"),
+			detailPath: dir.path("detail.db"),
+		})
+
+		using lookup = openAddressLayerLookup(dir.path("lookup.db"), "US")
+
+		const baseDeps = {
+			classifier: stubClassifier(),
+			resolver: stubResolver(),
+			databases: () => ({ addressPoints: lookup }),
+			placeCountry: "none" as const,
+		}
+
+		// Default call keeps entrance/rooftop rank parity (rooftop is closer to near 43.07) and omits positions.
+		const defaultRes = GeocodeResultSchema.parse(
+			await geocodeAddress("50 Main St, Milwaukee, WI 53211", { ...baseDeps, parsedTree: parsedMilwaukeeTree() })
+		)
+
+		expect(defaultRes.lat).toBe(43.0703)
+		expect(defaultRes.placement).toBe("rooftop")
+		expect(defaultRes.rooftop?.placement).toBe("rooftop")
+
+		expect(defaultRes.coordinate_source).toEqual({
+			source: "usgov-nad",
+			release: "2026-12-01",
+			source_snapshot_date: "2026-11-15",
+		})
+
+		expect(defaultRes.positions).toBeUndefined()
+
+		// Explicit positionPreference + includePositions selects entrance and exposes all 3 ranked positions.
+		const entranceRes = GeocodeResultSchema.parse(
+			await geocodeAddress("50 Main St, Milwaukee, WI 53211", {
+				...baseDeps,
+				parsedTree: parsedMilwaukeeTree(),
+				positionPreference: "entrance",
+				includePositions: true,
+			})
+		)
+
+		expect(entranceRes.lat).toBe(43.0705)
+		expect(entranceRes.placement).toBe("entrance")
+		expect(entranceRes.rooftop?.placement).toBe("entrance")
+		expect(entranceRes.positions).toHaveLength(3)
+
+		expect(entranceRes.positions?.[0]).toEqual({
+			lat: 43.0705,
+			lon: -88,
+			placement: "entrance",
+			rawPlacement: "Building Entrance",
+			source: "usgov-nad",
+			authority: "co.milwaukee.wi.us",
+			unit: null,
+			distanceM: expect.any(Number),
+			chosen: true,
+		})
+
+		expect(entranceRes.positions?.slice(1).map((position) => [position.placement, position.chosen])).toEqual([
+			["rooftop", false],
+			["parcel", false],
+		])
+
+		// Explicit positionPreference: "parcel" selects the parcel centroid.
+		const parcelRes = GeocodeResultSchema.parse(
+			await geocodeAddress("50 Main St, Milwaukee, WI 53211", {
+				...baseDeps,
+				parsedTree: parsedMilwaukeeTree(),
+				positionPreference: "parcel",
+			})
+		)
+
+		expect(parcelRes.lat).toBe(43.0701)
+		expect(parcelRes.placement).toBe("parcel")
+		expect(parcelRes.positions).toBeUndefined()
+	})
+
+	it("omits placement and source_snapshot_date when unrecorded in detail.db and layer_manifest", async () => {
+		await using dir = await temporaryDirectory("geocode-placement-unrecorded-")
+		const streetKey = normalizeStreetForKey("Main St")
+
+		await buildAddressLayer({
+			records: streamRecords([
+				{
+					source: "usgov-nad",
+					sourceRecordID: "unrecorded-1",
+					country: "US",
+					subdivision: "US-WI",
+					number: "50",
+					unit: null,
+					streetRaw: "Main St",
+					streetKey,
+					routeKey: canonicalizeRouteKey(streetKey),
+					postcode: "53211",
+					names: [],
+					adminCode: null,
+					lat: 43.0701,
+					lon: -88,
+					placement: null,
+					authority: null,
+				},
+			]),
+			sources: new Map([["usgov-nad", { license: "public-domain", authority: null }]]),
+			manifest: {
+				name: "addresses-us-wi",
+				version: "2026-12-01",
+				tier: LayerTier.Shipped,
+				license: "CC0-1.0",
+				attribution: null,
+				source: "fixture",
+				sourceVintage: "test",
+				buildCmd: "vitest",
+				buildSHA: "0000000",
+				freshnessPolicy: LayerFreshnessPolicy.Sealed,
+				createdAt: "2026-12-01T00:00:00Z",
+			},
+			lookupPath: dir.path("lookup.db"),
+			detailPath: dir.path("detail.db"),
+		})
+
+		using lookup = openAddressLayerLookup(dir.path("lookup.db"), "US")
+
+		const res = GeocodeResultSchema.parse(
+			await geocodeAddress("50 Main St, Milwaukee, WI 53211", {
+				classifier: stubClassifier(),
+				resolver: stubResolver(),
+				databases: () => ({ addressPoints: lookup }),
+				placeCountry: "none",
+				parsedTree: parsedMilwaukeeTree(),
+				includePositions: true,
+			})
+		)
+
+		expect(res.placement).toBeUndefined()
+		expect(res.rooftop?.placement).toBeUndefined()
+		expect(res.coordinate_source).toEqual({ source: "usgov-nad", release: "2026-12-01" })
+		expect(res.coordinate_source?.source_snapshot_date).toBeUndefined()
+
+		expect(res.positions).toEqual([
+			{
+				lat: 43.0701,
+				lon: -88,
+				placement: null,
+				rawPlacement: null,
+				source: "usgov-nad",
+				authority: null,
+				unit: null,
+				distanceM: expect.any(Number),
+				chosen: true,
+			},
+		])
 	})
 })

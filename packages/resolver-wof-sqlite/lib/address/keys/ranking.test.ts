@@ -1,12 +1,14 @@
 // SPDX-FileCopyrightText: Teffen Ellis and Mailwoman contributors
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
+import { AddressPlacement } from "@mailwoman/core/resolver"
 import { describe, expect, it } from "vitest"
 
 import { type AddressKeyHit, AddressKeyLevel } from "#address/keys/lookup"
 import {
 	type AddressHitDetail,
 	type AddressSourceInfo,
+	classifyPlacement,
 	placementRankOf,
 	publisherRankOf,
 	rankAddressKeyHits,
@@ -101,5 +103,100 @@ describe("rankAddressKeyHits", () => {
 		expect(ranked.chosen.hit.addressID).toBe(3)
 		expect(ranked.candidates.map((c) => c.hit.addressID)).toEqual([3, 2, 1])
 		expect(ranked.sourceDisagreementM).toBeNull()
+	})
+
+	it("classifies raw placement strings into entrance, rooftop, parcel, access, and unknown", () => {
+		expect(classifyPlacement("entrée")).toBe(AddressPlacement.Entrance)
+		expect(classifyPlacement("Building Entrance")).toBe(AddressPlacement.Entrance)
+		expect(classifyPlacement("cage d'escalier")).toBe(AddressPlacement.Entrance)
+		expect(classifyPlacement("front door")).toBe(AddressPlacement.Entrance)
+
+		expect(classifyPlacement("Structure - Rooftop")).toBe(AddressPlacement.Rooftop)
+		expect(classifyPlacement("bâtiment")).toBe(AddressPlacement.Rooftop)
+		expect(classifyPlacement("logement")).toBe(AddressPlacement.Rooftop)
+		expect(classifyPlacement("building")).toBe(AddressPlacement.Rooftop)
+
+		expect(classifyPlacement("Parcel - Centroid")).toBe(AddressPlacement.Parcel)
+		expect(classifyPlacement("parcelle")).toBe(AddressPlacement.Parcel)
+		expect(classifyPlacement("property")).toBe(AddressPlacement.Parcel)
+		expect(classifyPlacement("site")).toBe(AddressPlacement.Parcel)
+		expect(classifyPlacement("lot 4")).toBe(AddressPlacement.Parcel)
+
+		expect(classifyPlacement("Property Access")).toBe(AddressPlacement.Access)
+		expect(classifyPlacement("driveway")).toBe(AddressPlacement.Access)
+		expect(classifyPlacement("street")).toBe(AddressPlacement.Access)
+		expect(classifyPlacement("segment")).toBe(AddressPlacement.Access)
+		expect(classifyPlacement("délivrance")).toBe(AddressPlacement.Access)
+		expect(classifyPlacement("interpolated")).toBe(AddressPlacement.Access)
+		expect(classifyPlacement("geocoded")).toBe(AddressPlacement.Access)
+
+		expect(classifyPlacement("Unknown")).toBe(AddressPlacement.Unknown)
+		expect(classifyPlacement("custom-unrecognized")).toBe(AddressPlacement.Unknown)
+		expect(classifyPlacement("")).toBe(AddressPlacement.Unknown)
+		expect(classifyPlacement(null)).toBe(AddressPlacement.Unknown)
+		expect(classifyPlacement(undefined)).toBe(AddressPlacement.Unknown)
+	})
+
+	it("preserves default entrance/rooftop rank parity and honors explicit positionPreference overrides", () => {
+		expect(placementRankOf("entrée")).toBe(0)
+		expect(placementRankOf("bâtiment")).toBe(0)
+		expect(placementRankOf("entrée", "entrance")).toBe(0)
+		expect(placementRankOf("bâtiment", "entrance")).toBe(1)
+		expect(placementRankOf("parcelle", "parcel")).toBe(0)
+		expect(placementRankOf("bâtiment", "parcel")).toBe(1)
+
+		const sources = new Map<number, AddressSourceInfo>([
+			[1, { sourceID: 1, name: "usgov-nad", authority: "co.dane.wi.us" }],
+			[2, { sourceID: 2, name: "overture:OpenAddresses/WI", authority: null }],
+		])
+
+		const details = new Map<number, AddressHitDetail>([
+			[10, { addressID: 10, unit: null, placement: "Parcel" }],
+			[20, { addressID: 20, unit: null, placement: "Structure - Rooftop" }],
+			[30, { addressID: 30, unit: null, placement: "Building Entrance" }],
+		])
+
+		const hits = [hit(10, 1, 43.07), hit(20, 2, 43.0702), hit(30, 2, 43.0704)]
+
+		// Default ranking (no positionPreference) keeps authoritative publisher rank ahead of placement.
+		const defaultRanked = rankAddressKeyHits(hits, { sources, details, near: { lat: 43.07, lon: -88 } })
+		expect(defaultRanked.chosen.hit.addressID).toBe(10)
+		expect(defaultRanked.chosen.placementClass).toBe(AddressPlacement.Parcel)
+
+		// Explicit positionPreference promotes matching placement class ahead of other classes.
+		const entranceRanked = rankAddressKeyHits(hits, {
+			sources,
+			details,
+			near: { lat: 43.07, lon: -88 },
+			positionPreference: "entrance",
+		})
+
+		expect(entranceRanked.chosen.hit.addressID).toBe(30)
+		expect(entranceRanked.chosen.placementClass).toBe(AddressPlacement.Entrance)
+
+		const rooftopRanked = rankAddressKeyHits(hits, {
+			sources,
+			details,
+			near: { lat: 43.07, lon: -88 },
+			positionPreference: "rooftop",
+		})
+
+		expect(rooftopRanked.chosen.hit.addressID).toBe(20)
+		expect(rooftopRanked.chosen.placementClass).toBe(AddressPlacement.Rooftop)
+
+		const parcelRanked = rankAddressKeyHits(hits, {
+			sources,
+			details,
+			near: { lat: 43.07, lon: -88 },
+			positionPreference: "parcel",
+		})
+
+		expect(parcelRanked.chosen.hit.addressID).toBe(10)
+		expect(parcelRanked.chosen.placementClass).toBe(AddressPlacement.Parcel)
+
+		// When detail.db omits placement, placementClass remains null rather than fabricated.
+		const unrecorded = rankAddressKeyHits([hit(10, 1, 43.07)], { sources, details: new Map() })
+		expect(unrecorded.chosen.placement).toBeNull()
+		expect(unrecorded.chosen.placementClass).toBeNull()
 	})
 })

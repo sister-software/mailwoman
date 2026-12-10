@@ -14,6 +14,8 @@
 
 import { z } from "@hono/zod-openapi"
 import { BBoxSchema, featureCollectionSchema, featureSchema } from "@mailwoman/api-kit"
+import { AddressPlacementSchema, AddressPositionSchema } from "@mailwoman/core/geocode"
+import { ADDRESS_POSITION_PREFERENCES } from "@mailwoman/core/resolver"
 
 /**
  * The media types this surface serves, keyed by their role.
@@ -265,6 +267,18 @@ export const OGCSearchPropertiesSchema = z
 		attribution: z.string().optional().openapi({
 			description: "Attribution credit required for the match's source data. Absent when the source requires none.",
 		}),
+		placement: AddressPlacementSchema.optional().openapi({
+			description:
+				"Normalized coordinate placement class (`entrance`, `rooftop`, `parcel`, `access`, `unknown`). Absent when unrecorded.",
+		}),
+		source_snapshot_date: z.string().optional().openapi({
+			description:
+				"Input dataset snapshot date (`YYYY-MM-DD`) read from `layer_manifest.source_snapshot_date`. Absent when unrecorded.",
+		}),
+		positions: z.array(AddressPositionSchema).optional().openapi({
+			description:
+				"Ranked address-point candidate coordinates, present only when `include_positions=true` is requested.",
+		}),
 	})
 	.openapi("OGCSearchProperties")
 
@@ -354,6 +368,14 @@ export function searchQuerySchema(collectionIDs: readonly string[]) {
 			bbox: z.string().optional().openapi({
 				description:
 					"Keep only features inside the box `minLon,minLat,maxLon,maxLat`, in WGS 84 longitude and latitude.",
+			}),
+			include_positions: z.string().optional().openapi({
+				description:
+					"Set to `true` to include ranked address-point `positions` candidates on matching address features.",
+			}),
+			position_preference: z.enum(ADDRESS_POSITION_PREFERENCES).optional().openapi({
+				description:
+					"Preferred address-point placement class (`entrance`, `rooftop`, `parcel`, `access`) when multiple candidates share one key.",
 			}),
 			f: formatParameter,
 			...perCollection,

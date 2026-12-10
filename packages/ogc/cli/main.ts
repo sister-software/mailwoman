@@ -350,8 +350,8 @@ async function serve(engineStamp: ResolvedEngineStamp): Promise<void> {
 
 			return { ...collection, ...layersOf(collection.id), ...(items ? { items } : {}) }
 		}),
-		async search(q) {
-			return geocodeSearchHits(await geocode(q), ancestorsOf)
+		async search(q, options) {
+			return geocodeSearchHits(await geocode(q, options), ancestorsOf)
 		},
 	}
 
