@@ -79,12 +79,27 @@ describe("autocomplete index", () => {
 		expect(autocompleteTokens("")).toEqual([])
 	})
 
-	it("partitions file a Latin letter by itself, digits together and another script by its block", () => {
+	it("partitions file Latin letters individually, digits under '0', and non-Latin scripts into balanced buckets", () => {
 		expect(autocompletePartitionOf("london")).toBe("l")
 		expect(autocompletePartitionOf("1600")).toBe("0")
-		expect(autocompletePartitionOf("東京")).toBe("u67")
-		expect(autocompletePartitionOf("москва")).toBe("u04")
+		expect(autocompletePartitionOf("東京")).toBe(`han-${"東".codePointAt(0)! % 8}`)
+		expect(autocompletePartitionOf("москва")).toBe("cyrillic")
+		expect(autocompletePartitionOf("القاهرة")).toBe("arabic")
+		expect(autocompletePartitionOf("とうきょう")).toBe("kana")
+		expect(autocompletePartitionOf("서울")).toBe("hangul")
 		expect(autocompletePartitionOf("")).toBe("_")
+	})
+
+	it("query supports viewport near bias and bounded partition LRU eviction", async () => {
+		const index = new PlaceAutocompleteIndex(
+			async () => manifest,
+			async () => londonTrie(),
+			{ maxPartitions: 1 }
+		)
+
+		const nearCanada = await index.query("London", 2, { near: { lat: 43, lon: -81 }, zoom: 10 })
+
+		expect(nearCanada[0]?.country).toBe("CA")
 	})
 
 	it("query loads the first token's partition once and answers places strongest first, one per id", async () => {

@@ -14,23 +14,33 @@ import { Ancestrie } from "#reader"
 import type { AncestrieEntry } from "#types"
 
 /**
- * Re-encodes a sealed current-version artifact in the version 1 layout (u32 ids), dropping its metadata.
- *
- * Every section before the entry table is the same in both versions and copies across.
+ * Re-encodes a sealed current-version artifact as version `1` or `2`, dropping metadata.
  */
-function downgradeToV1(current: Uint8Array): Uint8Array {
+function downgradeToVersion(current: Uint8Array, targetVersion: 1 | 2): Uint8Array {
 	const source = new DataView(current.buffer, current.byteOffset, current.byteLength)
 	const header = readHeader(source)
 	const from = ancestrieLayout(header.version)
-	const to = ancestrieLayout(1)
+	const to = ancestrieLayout(targetVersion)
 	const fromSections = computeSections(header, from)
 	const toSections = computeSections(header, to)
 	const out = new Uint8Array(toSections.end)
 	const target = new DataView(out.buffer)
 
-	out.set(current.subarray(0, fromSections.entryTable))
-	target.setUint16(4, 1, true)
+	// Header and string tables are identical across versions.
+	out.set(current.subarray(0, fromSections.stateTable))
+	target.setUint16(4, targetVersion, true)
 	target.setUint32(40, 0, true)
+
+	// State table shrinks from 20 bytes (v3) to 16 bytes (v1/v2) by dropping `maxSubtreeRank`.
+	for (let si = 0; si < header.stateCount; si++) {
+		const srcPos = fromSections.stateTable + si * from.stateEntrySize
+		const dstPos = toSections.stateTable + si * to.stateEntrySize
+
+		out.set(current.subarray(srcPos, srcPos + to.stateEntrySize), dstPos)
+	}
+
+	// Edge and entry-ref tables copy verbatim into their shifted offsets.
+	out.set(current.subarray(fromSections.edgeTable, fromSections.entryTable), toSections.edgeTable)
 
 	const fields = ["pre", "post", "rank", "parentStart", "payloadStart", "payloadLength"] as const
 
@@ -105,17 +115,31 @@ describe("wide ids", () => {
 		expect(trie.descendantsOf(101_713_359)).toEqual([9_895_000_000, 9_895_000_001])
 	})
 
-	it("still reads a version 1 artifact", () => {
-		const trie = Ancestrie.from(downgradeToV1(sealFixture()))
+	it("still reads version 1 and version 2 artifacts without subtree max-rank", () => {
+		for (const version of [1, 2] as const) {
+			const trie = Ancestrie.from(downgradeToVersion(sealFixture(), version))
 
-		expect(trie.getEntry(11)).toMatchObject({
-			id: 11,
-			rank: 0.875,
-			parentIDs: [10],
-			payload: { name: "New York City" },
-		})
+			expect(trie.getEntry(11)).toMatchObject({
+				id: 11,
+				rank: 0.875,
+				parentIDs: [10],
+				payload: { name: "New York City" },
+			})
 
-		expect(trie.ancestorsOf(11)).toEqual([10, 100])
+			expect(trie.ancestorsOf(11)).toEqual([10, 100])
+			expect(trie.maxSubtreeRank(0)).toBeUndefined()
+			expect(trie.continuations(0)[0]?.maxSubtreeRank).toBeUndefined()
+		}
+	})
+
+	it("stores maxSubtreeRank per state on format version 3", () => {
+		const trie = Ancestrie.from(sealFixture())
+
+		expect(trie.maxSubtreeRank(0)).toBeCloseTo(0.875, 5)
+		const rootConts = new Map(trie.continuations(0).map((c) => [c.token, c.maxSubtreeRank]))
+		expect(rootConts.get("new")).toBeCloseTo(0.875, 5)
+		expect(rootConts.get("albany")).toBeCloseTo(0.25, 5)
+		expect(rootConts.get("united")).toBeCloseTo(0.75, 5)
 	})
 
 	it("refuses an id the version 1 layout cannot hold rather than storing another id", () => {

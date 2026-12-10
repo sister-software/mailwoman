@@ -88,8 +88,8 @@ vi.mock("@mailwoman/resolver-wof-wasm/remote/geometry", () => ({
 
 vi.mock("@mailwoman/resolver-wof-wasm/remote/autocomplete", () => ({
 	RemoteAutocompleteLookup: class {
-		suggest(query: string, limit?: number) {
-			return autocompleteSuggestMock(query, limit)
+		suggest(query: string, options?: unknown) {
+			return autocompleteSuggestMock(query, options)
 		}
 	},
 }))
@@ -224,13 +224,40 @@ describe("useRemoteGeocoderRuntime", () => {
 
 		beginRender()
 		const handle = useRemoteGeocoderRuntime(CONFIG.geocoderAPIURL, { config: CONFIG, initialCenter: [0, 0] })
-		const suggestions = await handle.runtime.autocomplete!("Par")
+		const controller = new AbortController()
 
-		expect(autocompleteSuggestMock).toHaveBeenCalledWith("Par", 6)
+		const suggestions = await handle.runtime.autocomplete!("Par", {
+			near: { lat: 48.85, lon: 2.35 },
+			zoom: 11,
+			signal: controller.signal,
+		})
+
+		expect(autocompleteSuggestMock).toHaveBeenCalledWith("Par", {
+			limit: 6,
+			near: { lat: 48.85, lon: 2.35 },
+			zoom: 11,
+			signal: controller.signal,
+		})
 
 		expect(suggestions).toEqual([
-			{ value: "Paris", label: "Paris, FR", placetype: "locality" },
-			{ value: "Paris", label: "Paris, US", placetype: "locality" },
+			{
+				id: 101_751_119,
+				value: "Paris",
+				label: "Paris, FR",
+				placetype: "locality",
+				lat: 48.85,
+				lon: 2.35,
+				countryCode: "FR",
+			},
+			{
+				id: 85_988_385,
+				value: "Paris",
+				label: "Paris, US",
+				placetype: "locality",
+				lat: 33.66,
+				lon: -95.55,
+				countryCode: "US",
+			},
 			{ value: "Paris Guyot", placetype: "guyot" },
 		])
 	})

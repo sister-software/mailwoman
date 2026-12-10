@@ -13,14 +13,18 @@
  */
 
 import type { R2Bucket } from "@cloudflare/workers-types"
+import { Ancestrie } from "@mailwoman/ancestrie"
 import { RangeLandmarkLookup } from "@mailwoman/resolver-wof-wasm/httpvfs/landmark"
 import { makeRangePolygonLookup, WOFCandidateTableLookup } from "@mailwoman/resolver-wof-wasm/httpvfs/resolver"
 import { RangeStreetTable } from "@mailwoman/resolver-wof-wasm/httpvfs/street/table"
 import { LandmarkSource } from "@mailwoman/resolver-wof-wasm/remote/landmark"
 import type { AreaGeometry } from "@mailwoman/spatial/geometries/simplify"
 import { createToken, ServiceRegistry, ServiceState, type ServiceToken } from "async-init"
+import { type AutocompleteIndexManifest, PlaceAutocompleteIndex } from "mailwoman/browser-runtime/autocomplete-index"
 import {
 	ADMIN_GAZETTEER_VERSION,
+	AUTOCOMPLETE_INDEX_EXTENSION,
+	AUTOCOMPLETE_INDEX_VERSION,
 	OSM_RELEASE,
 	osmPlacesDatabaseKey,
 	osmPOIDatabaseKey,
@@ -66,6 +70,11 @@ export interface GazetteerWorkerEnv {
 	 * applied when a street or crossing RPC call or HTTP route omits `sourceOrder`.
 	 */
 	MAILWOMAN_SOURCE_ORDER?: string
+	/**
+	 * Optional comma-separated license obligation refusals (for example `share-alike`),
+	 * preventing OpenStreetMap ODbL layers from being consulted.
+	 */
+	MAILWOMAN_REFUSE_OBLIGATIONS?: string
 }
 
 /**
@@ -129,11 +138,24 @@ const SECONDARY_DATABASE_CACHE = { maxChunks: 64 }
 const PERMISSIVE_STREET_TABLE_LIMIT = 3
 
 /**
+ * Maximum `.anct` partitions held in isolate memory (<= ~6 MiB inside the 128 MiB Workers ceiling).
+ */
+const AUTOCOMPLETE_PARTITION_LRU_LIMIT = 8
+
+/**
+ * The R2 key prefix for the partitioned `.anct` autocomplete index in `PUBLIC_BUCKET`.
+ */
+export function autocompleteIndexPrefix(): string {
+	return `mailwoman/autocomplete/${AUTOCOMPLETE_INDEX_VERSION}`
+}
+
+/**
  * The tokens of the Worker's services.
  */
 export const GazetteerServices = {
 	candidateDatabase: createToken<R2Database>("candidate-database"),
 	candidateLookup: createToken<WOFCandidateTableLookup>("candidate-lookup"),
+	ancestrieIndex: createToken<PlaceAutocompleteIndex | null>("ancestrie-index"),
 	candidateAutocomplete: createToken<CandidateAutocompleteLookup>("candidate-autocomplete"),
 	polygonLookup: createToken<PolygonLookup>("polygon-lookup"),
 	addressPoints: createToken<R2AddressPointReader>("address-points"),
@@ -180,9 +202,37 @@ export function createGazetteerScope(env: GazetteerWorkerEnv): ServiceRegistry {
 		build: ({ database }) => new WOFCandidateTableLookup(database),
 	})
 
+	scope.define(GazetteerServices.ancestrieIndex, {
+		build: async () => {
+			const prefix = autocompleteIndexPrefix()
+			const manifestObject = await env.PUBLIC_BUCKET.get(`${prefix}/index.json`)
+
+			if (!manifestObject) return null
+
+			const manifest = (await manifestObject.json()) as AutocompleteIndexManifest
+
+			return new PlaceAutocompleteIndex(
+				async () => manifest,
+				async (partition) => {
+					const object = await env.PUBLIC_BUCKET.get(`${prefix}/${partition}${AUTOCOMPLETE_INDEX_EXTENSION}`)
+
+					if (!object) {
+						throw new R2ObjectAbsentError(`${prefix}/${partition}${AUTOCOMPLETE_INDEX_EXTENSION}`)
+					}
+
+					return Ancestrie.from(new Uint8Array(await object.arrayBuffer()))
+				},
+				{ maxPartitions: AUTOCOMPLETE_PARTITION_LRU_LIMIT }
+			)
+		},
+	})
+
 	scope.define(GazetteerServices.candidateAutocomplete, {
-		needs: { database: GazetteerServices.candidateDatabase },
-		build: ({ database }) => new CandidateAutocompleteLookup(database),
+		needs: {
+			database: GazetteerServices.candidateDatabase,
+			ancestrieIndex: GazetteerServices.ancestrieIndex,
+		},
+		build: ({ database, ancestrieIndex }) => new CandidateAutocompleteLookup(database, { ancestrieIndex }),
 	})
 
 	scope.define(GazetteerServices.polygonLookup, {

@@ -12,6 +12,7 @@ import { serveNode } from "@mailwoman/api-kit"
 import { matchCountry } from "@mailwoman/codex/country"
 import { sprIDFromPlaceID } from "@mailwoman/core/resolver"
 import { parseArguments } from "@mailwoman/core/scripting/arguments"
+import { classifyAutocompleteQuery, type UnifiedAutocompleteSuggestion } from "@mailwoman/resolver/autocomplete"
 import {
 	corsBannerLine,
 	gazetteerBannerLines,
@@ -57,6 +58,35 @@ const MAX_QUERY_LEN = 512
 
 const BINARY_NAME = "mailwoman-photon"
 
+function suggestionToPhotonFeature(suggestion: UnifiedAutocompleteSuggestion) {
+	const country = suggestion.country ? matchCountry(suggestion.country) : null
+
+	const properties: PhotonProperties = {
+		name: suggestion.value,
+		...(country ? { country: country.canonical, countrycode: country.iso2.toUpperCase() } : {}),
+		...photonOSMTags(suggestion.placetype || suggestion.kind),
+	}
+
+	if (suggestion.kind === "street" || suggestion.kind === "intersection") {
+		properties.street = suggestion.value
+	} else if (suggestion.kind === "postcode") {
+		properties.postcode = suggestion.value
+	} else if (suggestion.kind === "address") {
+		const parts = suggestion.value.split(/\s+/u)
+
+		if (parts.length >= 2) {
+			properties.housenumber = parts[0]
+			properties.street = parts.slice(1).join(" ")
+		}
+	}
+
+	if (suggestion.id > 0) {
+		properties.osm_id = suggestion.id
+	}
+
+	return photonFeature(suggestion.lon, suggestion.lat, properties)
+}
+
 async function serve(engineStamp: ResolvedEngineStamp): Promise<void> {
 	const { values } = parseArguments({
 		options: {
@@ -75,7 +105,7 @@ async function serve(engineStamp: ResolvedEngineStamp): Promise<void> {
 	const host = values.host ?? "0.0.0.0"
 
 	const { WOFReverseGeocoder } = await import("@mailwoman/resolver-wof-sqlite")
-	const { gazetteer, geocode } = await openPhotonGeocoder(values["candidate-db"] ?? null)
+	const { gazetteer, autocomplete, geocode } = await openPhotonGeocoder(values["candidate-db"] ?? null)
 	const { adminDBPath } = gazetteer
 	const postcodeOfLocality = await createLocalityPostcodeLookup()
 	const reverseGeo = adminDBPath ? new WOFReverseGeocoder({ adminDBPath }) : null
@@ -87,7 +117,24 @@ async function serve(engineStamp: ResolvedEngineStamp): Promise<void> {
 			if (!query || query.length > MAX_QUERY_LEN) return photonCollection([])
 			// Forward the client's viewport as a proximity bias and apply a soft re-rank that
 			// the resolver folds into candidate scoring, only when both coordinates are present.
-			const bias = params.lat != null && params.lon != null ? [{ lat: params.lat, lon: params.lon }] : undefined
+			const near = params.lat != null && params.lon != null ? { lat: params.lat, lon: params.lon } : undefined
+			const bias = near ? [near] : undefined
+
+			// Run deterministic prefix autocomplete first for typeahead queries.
+			// Multi-segment addresses with 2+ commas or address misses fall through to neural geocode.
+			const commaCount = (query.match(/,/gu) ?? []).length
+			const shape = classifyAutocompleteQuery(query).shape
+
+			if (commaCount < 2) {
+				const fast = await autocomplete(query, {
+					limit: params.limit,
+					...(near ? { near } : {}),
+				})
+
+				if (fast.suggestions.length && (shape !== "address" || fast.suggestions[0]?.kind === "address")) {
+					return photonCollection(fast.suggestions.slice(0, params.limit).map(suggestionToPhotonFeature))
+				}
+			}
 
 			const result = await geocode(query, bias)
 

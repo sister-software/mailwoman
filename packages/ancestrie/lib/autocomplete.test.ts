@@ -91,6 +91,27 @@ describe("char-level partial completion + BFS (#587 ports)", () => {
 		expect(suggestion?.tokens).toEqual(["new", "york", "mills"])
 	})
 
+	it("best-first expansion visits high-rank subtrees ahead of 100 earlier alphabetical branches", () => {
+		// Alphabetical FIFO BFS with maxSuggestions=3 would stall on the 100 "san a..." branches.
+		// Best-first expansion visits "san francisco" and "santiago" immediately.
+		const entries: AncestrieEntry[] = [
+			...Array.from({ length: 100 }, (_, i): AncestrieEntry => ({
+				tokens: ["san", `a${String(i).padStart(3, "0")}`],
+				id: 1000 + i,
+				parentIDs: [],
+				rank: 0.1 + i * 0.001,
+			})),
+			{ tokens: ["san", "francisco"], id: 1, parentIDs: [], rank: 6.5 },
+			{ tokens: ["santiago"], id: 2, parentIDs: [], rank: 6.8 },
+			{ tokens: ["san", "diego"], id: 3, parentIDs: [], rank: 6.3 },
+		]
+
+		const trie = seal(entries)
+		const r = autocomplete(trie, ["san"], { maxSuggestions: 3 })
+
+		expect(r.suggestions.map((s) => s.id)).toEqual([2, 1, 3])
+	})
+
 	it("a dense branch does not starve a high-rank sibling (#587 per-branch cap)", () => {
 		// The per-branch cap keeps a dense low-rank branch from consuming the budget
 		// before a high-rank sibling is visited.

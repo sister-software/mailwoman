@@ -8,7 +8,7 @@ import type { PathBuilder, PathBuilderLike } from "path-ts"
 import { afterAll, beforeAll, describe, expect, test } from "vitest"
 
 import { buildCandidateTable } from "#build/candidate"
-import { CANDIDATE_DEL1_TABLE } from "#candidate/del1"
+import { CANDIDATE_DEL1_TABLE } from "#candidate/del1/keys"
 import { CANDIDATE_FTS_TABLE } from "#candidate/fts"
 import { WOFCandidateTableLookup } from "#candidate/lookup"
 import type { CandidateDatabase } from "#candidate/schema"

@@ -24,9 +24,8 @@ import type {
 } from "@mailwoman/resolver-wof-sqlite/labels/street/table"
 import type { MailwomanLookupLike } from "@mailwoman/resolver-wof-wasm/browser-cascade"
 import {
-	AUTOCOMPLETE_MAX_LIMIT,
 	AUTOCOMPLETE_ROUTE,
-	type AutocompleteRouteResponse,
+	type AutocompleteQueryOptions,
 	type AutocompleteSuggestion,
 } from "@mailwoman/resolver-wof-wasm/remote/autocomplete"
 import {
@@ -44,7 +43,7 @@ import { POI_ROUTE, type POIRouteQuery, type POIRouteResponse } from "@mailwoman
 import { CROSSING_ROUTE, STREET_ROUTE, type StreetRouteResponse } from "@mailwoman/resolver-wof-wasm/remote/street"
 import type { AreaGeometry } from "@mailwoman/spatial/geometries/simplify"
 import { WorkerEntrypoint } from "cloudflare:workers"
-import { OSM_RELEASE } from "mailwoman/browser-runtime/resources"
+import { AUTOCOMPLETE_INDEX_VERSION, OSM_RELEASE } from "mailwoman/browser-runtime/resources"
 import {
 	parseSourceOrder,
 	resolveDefaultSourceOrder,
@@ -53,6 +52,7 @@ import {
 } from "mailwoman/geocode/options/source-order"
 
 import type { AddressPointWorkerHit, AddressPointWorkerQuery } from "#address-points"
+import { answerAutocompleteRoute, buildQuantizedAutocompleteCacheURL, runWorkerAutocomplete } from "#autocomplete/route"
 import { fetchHighlights, parseHighlightsRegion } from "#highlights"
 import { fetchPlaceSummary, parseQID, parseSummaryTitle } from "#place-summary"
 import { POI_MAX_LIMIT } from "#poi"
@@ -136,11 +136,6 @@ const LANDMARK_LICENSES: Record<LandmarkSource, Pick<LandmarkRouteResponse, "att
 const WOF_LICENSE = {
 	attribution: "Who's On First",
 	license: "CC0-1.0",
-} as const
-
-const CANDIDATE_GAZETTEER_LICENSE = {
-	attribution: "Who's On First and GeoNames",
-	license: "CC0-1.0 / CC-BY-4.0",
 } as const
 
 function isLandmarkSource(source: string | null): source is LandmarkSource {
@@ -312,12 +307,19 @@ export default class GazetteerWorker extends WorkerEntrypoint<GazetteerWorkerEnv
 	}
 
 	/**
-	 * Returns prefix suggestions from `candidate.db` without downloading FST binaries.
+	 * Returns ranked, multi-layer autocomplete suggestions over `.anct`, `candidate.db`,
+	 * schema v2 street tables, address layers, and landmarks.
 	 */
-	async autocomplete(query: string, limit?: number): Promise<AutocompleteSuggestion[]> {
-		const lookup = await gazetteerScope(this.env).resolve(GazetteerServices.candidateAutocomplete)
+	async autocomplete(
+		query: string,
+		limitOrOptions?: number | AutocompleteQueryOptions
+	): Promise<AutocompleteSuggestion[]> {
+		const options: AutocompleteQueryOptions =
+			typeof limitOrOptions === "number" ? { limit: limitOrOptions } : (limitOrOptions ?? {})
 
-		return lookup.suggest(query, limit)
+		const { suggestions } = await runWorkerAutocomplete(this.env, query, options)
+
+		return suggestions
 	}
 
 	/**
@@ -442,9 +444,10 @@ export default class GazetteerWorker extends WorkerEntrypoint<GazetteerWorkerEnv
 			return this.#answerCached(request, () => this.#answerPlaceGeometryRoute(placeGeometrySegment), version)
 		}
 
-		const version = candidateDatabaseKey()
+		const version = `${candidateDatabaseKey()}|${AUTOCOMPLETE_INDEX_VERSION}|${STREET_INDEX_KEY}|${OSM_RELEASE}`
+		const quantizedRequest = new Request(buildQuantizedAutocompleteCacheURL(url), { method: "GET" })
 
-		return this.#answerCached(request, () => this.#answerAutocompleteRoute(url), version)
+		return this.#answerCached(quantizedRequest, () => this.#answerAutocompleteRoute(url), version)
 	}
 
 	async #enforceRateLimit(request: Request): Promise<Response | null> {
@@ -735,40 +738,8 @@ export default class GazetteerWorker extends WorkerEntrypoint<GazetteerWorkerEnv
 		}
 	}
 
-	/**
-	 * Answers `GET /v1/autocomplete?q=&limit=` from `candidate.db` prefix range probes.
-	 */
 	async #answerAutocompleteRoute(url: URL): Promise<Response> {
-		const refuse = (message: string) => new Response(message, { status: 400, headers: CROSS_ORIGIN })
-		const query = url.searchParams.get("q")?.trim()
-
-		if (!isWrittenName(query)) {
-			return refuse(`q of 1 to ${QUERY_NAME_LIMIT} characters is required.`)
-		}
-
-		const limit = readBoundedInt(url.searchParams.get("limit"), AUTOCOMPLETE_MAX_LIMIT)
-
-		if (limit === null) {
-			return refuse(`limit must be an integer between 1 and ${AUTOCOMPLETE_MAX_LIMIT}.`)
-		}
-
-		try {
-			const suggestions = await this.autocomplete(query, limit)
-
-			const answer: AutocompleteRouteResponse = {
-				query,
-				suggestions,
-				...CANDIDATE_GAZETTEER_LICENSE,
-			}
-
-			return Response.json(answer, {
-				headers: { ...CROSS_ORIGIN, "Cache-Control": "public, max-age=86400" },
-			})
-		} catch (error) {
-			console.error("The candidate gazetteer could not be read", error)
-
-			return new Response("The candidate gazetteer could not be read.", { status: 503, headers: CROSS_ORIGIN })
-		}
+		return answerAutocompleteRoute(this.env, url, { crossOrigin: CROSS_ORIGIN, osm: OSM_RESPONSE_HEADERS })
 	}
 
 	/**

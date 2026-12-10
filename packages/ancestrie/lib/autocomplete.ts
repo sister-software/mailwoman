@@ -2,15 +2,15 @@
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
 /**
- *   Autocomplete over a sealed ancestrie: prefix walk plus BFS expansion collecting
- *   ranked suggestions, each carrying its containment lineage.
+ * Autocomplete over a sealed ancestrie using prefix walk and best-first expansion.
  *
- *   Both interpretations of the last token always run — it can be a complete edge
- *   and a partial of longer edges at once — because letting a successful walk
- *   short-circuit silently drops every longer completion.
+ * It falls back to BFS when a reader exposes no subtree max-rank.
+ *
+ * Both interpretations of the last token run because it can match a full edge and a prefix.
  */
 
 import type {
+	AncestrieContinuation,
 	AncestrieReaderLike,
 	AncestrieRecord,
 	AncestrieSuggestion,
@@ -24,20 +24,29 @@ const DEFAULT_MAX_SUGGESTIONS = 10
 const DEFAULT_MAX_EXPANSION_DEPTH = 2
 
 /**
- * Default max entries collected per BFS branch, so one dense branch cannot starve a higher-ranked sibling.
+ * Default max entries collected per expanded state, so one dense state cannot starve a sibling.
  */
 const DEFAULT_PER_BRANCH_LIMIT = 4
 
 /**
- * The BFS stops once `maxSuggestions ×` this value in candidates are collected,
+ * The expansion stops once `maxSuggestions ×` this value in candidates are collected,
  * enough surplus for the final sort and dedupe without exhausting a wide trie.
  */
 const SUGGESTION_BUDGET_FACTOR = 4
 
-interface BFSItem {
+interface ExpansionItem {
 	stateID: number
 	depth: number
 	tokens: string[]
+	/**
+	 * Maximum rank reachable in this state's subtree when reported by the reader,
+	 * or `null` when absent (v1/v2 artifacts or custom readers).
+	 */
+	maxSubtreeRank: number | null
+	/**
+	 * Monotonic insertion sequence so equal-rank or unranked items keep deterministic FIFO order.
+	 */
+	order: number
 
 	/**
 	 * Absolute token depth where the item's expansion started.
@@ -45,6 +54,108 @@ interface BFSItem {
 	 * The two seeding interpretations place that depth one token apart.
 	 */
 	base: number
+}
+
+function compareExpansionItems(a: ExpansionItem, b: ExpansionItem): number {
+	const aHas = a.maxSubtreeRank !== null
+	const bHas = b.maxSubtreeRank !== null
+
+	if (aHas && bHas) {
+		if (a.maxSubtreeRank !== b.maxSubtreeRank) {
+			return b.maxSubtreeRank! - a.maxSubtreeRank!
+		}
+	} else if (aHas !== bHas) {
+		return aHas ? -1 : 1
+	}
+
+	if (a.depth !== b.depth) return a.depth - b.depth
+
+	return a.order - b.order
+}
+
+/**
+ * Binary min-heap ordered by {@link compareExpansionItems} so the highest-ranked
+ * continuation always pops first in O(log n).
+ */
+class ExpansionHeap {
+	readonly #items: ExpansionItem[] = []
+
+	get size(): number {
+		return this.#items.length
+	}
+
+	push(item: ExpansionItem): void {
+		const items = this.#items
+		let index = items.length
+
+		items.push(item)
+
+		while (index > 0) {
+			const parent = (index - 1) >>> 1
+
+			if (compareExpansionItems(items[index]!, items[parent]!) >= 0) break
+
+			const tmp = items[parent]!
+
+			items[parent] = items[index]!
+			items[index] = tmp
+			index = parent
+		}
+	}
+
+	pop(): ExpansionItem | undefined {
+		const items = this.#items
+
+		if (!items.length) return undefined
+
+		const top = items[0]!
+		const last = items.pop()!
+
+		if (items.length) {
+			items[0] = last
+			let index = 0
+			const length = items.length
+
+			while (true) {
+				const left = index * 2 + 1
+				const right = left + 1
+				let best = index
+
+				if (left < length && compareExpansionItems(items[left]!, items[best]!) < 0) {
+					best = left
+				}
+
+				if (right < length && compareExpansionItems(items[right]!, items[best]!) < 0) {
+					best = right
+				}
+
+				if (best === index) break
+
+				const tmp = items[index]!
+
+				items[index] = items[best]!
+				items[best] = tmp
+				index = best
+			}
+		}
+
+		return top
+	}
+}
+
+function sortContinuationsBestFirst(continuations: readonly AncestrieContinuation[]): AncestrieContinuation[] {
+	if (continuations.length <= 1) return [...continuations]
+
+	const hasAnyRank = continuations.some((cont) => typeof cont.maxSubtreeRank === "number")
+
+	if (!hasAnyRank) return [...continuations]
+
+	return continuations.toSorted((a, b) => {
+		const ra = a.maxSubtreeRank ?? Number.NEGATIVE_INFINITY
+		const rb = b.maxSubtreeRank ?? Number.NEGATIVE_INFINITY
+
+		return rb - ra || a.token.localeCompare(b.token)
+	})
 }
 
 /**
@@ -67,7 +178,19 @@ export function autocomplete<TPayload = Uint8Array | JSONValue>(
 	}
 
 	const seen = new Map<number, AncestrieSuggestion<TPayload>>()
-	const queue: BFSItem[] = []
+	const frontier = new ExpansionHeap()
+	let nextOrder = 0
+
+	const enqueue = (cont: AncestrieContinuation, depth: number, pathTokens: string[], base: number): void => {
+		frontier.push({
+			stateID: cont.targetState,
+			depth,
+			tokens: pathTokens,
+			maxSubtreeRank: typeof cont.maxSubtreeRank === "number" ? cont.maxSubtreeRank : null,
+			order: nextOrder++,
+			base,
+		})
+	}
 
 	const match = trie.walk(normalized)
 	const complete = normalized.slice(0, -1)
@@ -85,26 +208,34 @@ export function autocomplete<TPayload = Uint8Array | JSONValue>(
 			addSuggestion(trie, seen, record, match.depth, normalized, [])
 		}
 
-		for (const cont of trie.continuations(match.stateID)) {
-			queue.push({ stateID: cont.targetState, depth: 1, tokens: [cont.token], base: match.depth })
+		for (const cont of sortContinuationsBestFirst(trie.continuations(match.stateID))) {
+			enqueue(cont, 1, [cont.token], match.depth)
 		}
 	}
 
 	if (typeof prefixState === "number") {
 		// The exact edge is skipped because the complete-token seeding above already covered that state.
-		for (const cont of trie.continuations(prefixState)) {
-			if (cont.token === partial || !cont.token.startsWith(partial)) continue
+		const matchingContinuations = trie
+			.continuations(prefixState)
+			.filter((cont) => cont.token !== partial && cont.token.startsWith(partial))
 
-			for (const record of trie.entriesAt(cont.targetState, perBranchLimit)) {
-				addSuggestion(trie, seen, record, complete.length + 1, normalized, [cont.token])
+		const hasSubtreeRanks = matchingContinuations.some((cont) => typeof cont.maxSubtreeRank === "number")
+
+		for (const cont of sortContinuationsBestFirst(matchingContinuations)) {
+			if (!hasSubtreeRanks) {
+				for (const record of trie.entriesAt(cont.targetState, perBranchLimit)) {
+					addSuggestion(trie, seen, record, complete.length + 1, normalized, [cont.token])
+				}
 			}
 
-			queue.push({ stateID: cont.targetState, depth: 1, tokens: [cont.token], base: complete.length })
+			enqueue(cont, 1, [cont.token], complete.length)
 		}
 	}
 
-	while (queue.length && seen.size < maxSuggestions * SUGGESTION_BUDGET_FACTOR) {
-		const item = queue.shift()!
+	const budget = maxSuggestions * SUGGESTION_BUDGET_FACTOR
+
+	while (frontier.size && seen.size < budget) {
+		const item = frontier.pop()!
 
 		if (item.depth > maxExpansionDepth) continue
 
@@ -114,12 +245,7 @@ export function autocomplete<TPayload = Uint8Array | JSONValue>(
 
 		if (item.depth < maxExpansionDepth) {
 			for (const cont of trie.continuations(item.stateID)) {
-				queue.push({
-					stateID: cont.targetState,
-					depth: item.depth + 1,
-					tokens: [...item.tokens, cont.token],
-					base: item.base,
-				})
+				enqueue(cont, item.depth + 1, [...item.tokens, cont.token], item.base)
 			}
 		}
 	}

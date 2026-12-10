@@ -31,6 +31,11 @@ export const POI_MAX_LIMIT = 50
  */
 const POI_SCAN_LIMIT = 200
 
+/**
+ * Minimum normalized prefix length required before querying the POI name index.
+ */
+const POI_PREFIX_MIN_LENGTH = 3
+
 interface POIRow {
 	name: string | null
 	category_id: number
@@ -102,6 +107,68 @@ export class RangePOILookup {
 			const distanceM = query.near ? haversine(query.near.lat, query.near.lon, lat, lon, "meters") : null
 
 			if (query.near && distanceM !== null && distanceM > query.near.radiusM) continue
+
+			hits.push({
+				negRank: Number(row.neg_rank),
+				hit: {
+					name: String(row.name),
+					categoryID: row.category_id !== 0 ? (categories.get(Number(row.category_id)) ?? null) : null,
+					brandWikidata: row.brand_wikidata ? String(row.brand_wikidata) : null,
+					lat,
+					lon,
+					country: String(row.country ?? ""),
+					confidence: Number(row.confidence),
+					distanceM,
+					street: hasStreet && typeof row.street === "string" ? row.street : null,
+				},
+			})
+		}
+
+		const sorted = query.near
+			? hits.toSorted((a, b) => (a.hit.distanceM ?? Infinity) - (b.hit.distanceM ?? Infinity))
+			: hits.toSorted((a, b) => a.negRank - b.negRank)
+
+		return sorted.slice(0, limit).map(({ hit }) => hit)
+	}
+
+	/**
+	 * Bounded prefix lookup over `poi_name_key` for autocomplete (`"Eiffel"` -> Eiffel Tower).
+	 */
+	async findPrefixes(query: {
+		prefix: string
+		near?: { lat: number; lon: number; radiusM?: number }
+		country?: string
+		limit?: number
+	}): Promise<POIRouteHit[]> {
+		const nameKey = normalizeLocalityForKey(query.prefix.trim())
+
+		if (!nameKey || nameKey.length < POI_PREFIX_MIN_LENGTH) return []
+
+		const limit = Math.min(POI_MAX_LIMIT, Math.max(1, Math.trunc(query.limit ?? 5)))
+		const country = query.country?.trim() ? query.country.trim().toUpperCase() : null
+		const [categories, hasStreet] = await Promise.all([this.#categories(), this.#hasStreet()])
+
+		const columns = hasStreet
+			? "name, category_id, brand_wikidata, latitude, longitude, country, confidence, neg_rank, street"
+			: "name, category_id, brand_wikidata, latitude, longitude, country, confidence, neg_rank"
+
+		const sql = country
+			? `SELECT ${columns} FROM poi WHERE name_key >= ? AND name_key < ? AND country = ? LIMIT ?`
+			: `SELECT ${columns} FROM poi WHERE name_key >= ? AND name_key < ? LIMIT ?`
+
+		const parameters = country ? [nameKey, `${nameKey}\uFFFD`, country, 60] : [nameKey, `${nameKey}\uFFFD`, 60]
+		const rows = await this.#database.query<POIRow>(sql, parameters)
+
+		const hits: Array<{ hit: POIRouteHit; negRank: number }> = []
+
+		for (const row of rows) {
+			if (!row.name) continue
+
+			const lat = Number(row.latitude)
+			const lon = Number(row.longitude)
+			const distanceM = query.near ? haversine(query.near.lat, query.near.lon, lat, lon, "meters") : null
+
+			if (query.near?.radiusM && distanceM !== null && distanceM > query.near.radiusM) continue
 
 			hits.push({
 				negRank: Number(row.neg_rank),

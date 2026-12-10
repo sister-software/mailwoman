@@ -18,9 +18,17 @@ import type { PathBuilderLike } from "path-ts"
 
 import { normalizeStreetForKey } from "#labels/street/normalize"
 import {
+	clampStreetPrefixLimit,
+	crossingAdjStatement,
+	type CrossingCompletionHit,
+	type CrossingCompletionQuery,
 	crossingKeys,
 	crossingsNearStatement,
 	crossingsStatement,
+	streetH3PrefixStatement,
+	streetPlacePrefixStatement,
+	type StreetPrefixHit,
+	type StreetPrefixQuery,
 	type StreetTableDatabase,
 	streetsInPlacesStatement,
 	streetsNearStatement,
@@ -51,6 +59,31 @@ interface StreetNearRow {
 	name: string
 	points: string
 	meters: number
+}
+
+interface StreetPrefixRow {
+	place_id?: number
+	street_id: number
+	name_key: string
+	name: string
+	latitude: number
+	longitude: number
+	meters: number
+}
+
+interface CrossingAdjRow {
+	street_id: number
+	other_key: string
+	other_name: string
+	crossing_id: number
+	latitude: number
+	longitude: number
+	nodes: number
+}
+
+interface ResolvedStreetSeed {
+	streetID: number
+	name: string
 }
 
 interface StreetNameRow {
@@ -154,6 +187,9 @@ export class StreetTableCentroidLookup implements StreetCentroidLookup, Disposab
 	readonly #hasTables: boolean
 	readonly #hasCrossingTable: boolean
 	readonly #hasCrossingPlaceTable: boolean
+	readonly #hasPlacePrefixTable: boolean
+	readonly #hasCrossingAdjTable: boolean
+	readonly #hasH3PrefixTable: boolean
 	readonly source: string
 	readonly release: string
 
@@ -162,6 +198,9 @@ export class StreetTableCentroidLookup implements StreetCentroidLookup, Disposab
 		this.#hasTables = hasTable(this.#db, "street") && hasTable(this.#db, "street_name")
 		this.#hasCrossingTable = hasTable(this.#db, "street_crossing")
 		this.#hasCrossingPlaceTable = hasTable(this.#db, "street_crossing_place")
+		this.#hasPlacePrefixTable = hasTable(this.#db, "street_place_prefix")
+		this.#hasCrossingAdjTable = hasTable(this.#db, "street_crossing_adj")
+		this.#hasH3PrefixTable = hasTable(this.#db, "street_h3_prefix")
 		const manifest = readStreetTableManifest(this.#db, defaults)
 
 		this.source = manifest.source
@@ -361,6 +400,220 @@ export class StreetTableCentroidLookup implements StreetCentroidLookup, Disposab
 		}
 
 		return []
+	}
+
+	/**
+	 * Queries schema v2 `street_place_prefix` or `street_h3_prefix` for street-name prefix completions.
+	 *
+	 * Degrades to `[]` on v1 street tables lacking those tables.
+	 */
+	findStreetPrefixes(query: StreetPrefixQuery): StreetPrefixHit[] {
+		const key = String(normalizeStreetForKey(query.prefix))
+
+		if (!key) return []
+
+		const limit = clampStreetPrefixLimit(query.limit)
+		const scanLimit = Math.min(50, limit * 3)
+		const h3Cells = query.h3Cells?.length ? query.h3Cells : typeof query.h3Cell === "number" ? [query.h3Cell] : []
+
+		let rows: StreetPrefixRow[] = []
+
+		if (query.places?.length && this.#hasPlacePrefixTable) {
+			const [sql, params] = streetPlacePrefixStatement(query.prefix, query.places, scanLimit)
+
+			rows = allRows<StreetPrefixRow>(this.#db.prepare(sql), ...params)
+		}
+
+		if (!rows.length && h3Cells.length && this.#hasH3PrefixTable) {
+			const [sql, params] = streetH3PrefixStatement(query.prefix, h3Cells, scanLimit)
+
+			rows = allRows<StreetPrefixRow>(this.#db.prepare(sql), ...params)
+		}
+
+		if (!rows.length) return []
+
+		const deduped = new Map<string, StreetPrefixHit>()
+
+		for (const row of rows) {
+			const existing = deduped.get(row.name_key)
+
+			if (!existing || row.meters > existing.meters) {
+				deduped.set(row.name_key, {
+					streetID: row.street_id,
+					name: row.name,
+					nameKey: row.name_key,
+					lat: row.latitude,
+					lon: row.longitude,
+					meters: row.meters,
+					...(typeof row.place_id === "number" ? { placeID: row.place_id } : {}),
+				})
+			}
+		}
+
+		const hits = [...deduped.values()]
+
+		if (query.near && hits.length > 1) {
+			const near = query.near
+
+			hits.sort((a, b) => {
+				const aExact = a.nameKey === key ? 0 : 1
+				const bExact = b.nameKey === key ? 0 : 1
+
+				if (aExact !== bExact) return aExact - bExact
+
+				return (
+					haversine(near.lat, near.lon, a.lat, a.lon, "meters") - haversine(near.lat, near.lon, b.lat, b.lon, "meters")
+				)
+			})
+		} else {
+			hits.sort((a, b) => {
+				const aExact = a.nameKey === key ? 0 : 1
+				const bExact = b.nameKey === key ? 0 : 1
+
+				if (aExact !== bExact) return aExact - bExact
+
+				return b.meters - a.meters || a.nameKey.localeCompare(b.nameKey)
+			})
+		}
+
+		return hits.slice(0, limit)
+	}
+
+	/**
+	 * Queries schema v2 bidirectional `street_crossing_adj` for crossing completions.
+	 *
+	 * Degrades to `[]` on v1 street tables lacking `street_crossing_adj`.
+	 */
+	findCrossingCompletions(query: CrossingCompletionQuery): CrossingCompletionHit[] {
+		if (!this.#hasCrossingAdjTable) return []
+
+		const firstKey = String(normalizeStreetForKey(query.firstStreet))
+
+		if (!firstKey) return []
+
+		const limit = clampStreetPrefixLimit(query.limit)
+		const seeds = this.#resolveFirstStreetSeeds(query.firstStreet, firstKey, query)
+
+		if (!seeds.length) return []
+
+		const seedByID = new Map(seeds.map((seed) => [seed.streetID, seed.name]))
+		const [sql, params] = crossingAdjStatement([...seedByID.keys()], query.secondPrefix, Math.min(50, limit * 4))
+		const rows = allRows<CrossingAdjRow>(this.#db.prepare(sql), ...params)
+
+		if (!rows.length) return []
+
+		const deduped = new Map<string, CrossingCompletionHit>()
+		const near = query.near
+
+		for (const row of rows) {
+			const firstStreet = seedByID.get(row.street_id) ?? query.firstStreet.trim()
+
+			const hit: CrossingCompletionHit = {
+				crossingID: row.crossing_id,
+				firstStreet,
+				secondStreet: row.other_name,
+				secondKey: row.other_key,
+				lat: row.latitude,
+				lon: row.longitude,
+				nodes: row.nodes,
+			}
+
+			const existing = deduped.get(row.other_key)
+
+			if (!existing) {
+				deduped.set(row.other_key, hit)
+
+				continue
+			}
+
+			if (near) {
+				const existingDist = haversine(near.lat, near.lon, existing.lat, existing.lon, "meters")
+				const nextDist = haversine(near.lat, near.lon, hit.lat, hit.lon, "meters")
+
+				if (nextDist < existingDist) {
+					deduped.set(row.other_key, hit)
+				}
+			} else if (hit.nodes > existing.nodes) {
+				deduped.set(row.other_key, hit)
+			}
+		}
+
+		const results = [...deduped.values()]
+
+		if (near) {
+			results.sort(
+				(a, b) =>
+					haversine(near.lat, near.lon, a.lat, a.lon, "meters") - haversine(near.lat, near.lon, b.lat, b.lon, "meters")
+			)
+		} else {
+			results.sort((a, b) => b.nodes - a.nodes || a.secondKey.localeCompare(b.secondKey))
+		}
+
+		return results.slice(0, limit)
+	}
+
+	#resolveFirstStreetSeeds(
+		firstStreet: string,
+		firstKey: string,
+		query: CrossingCompletionQuery
+	): ResolvedStreetSeed[] {
+		const seeds: ResolvedStreetSeed[] = []
+		const seen = new Set<number>()
+
+		const addSeed = (streetID: number, name: string) => {
+			if (seen.has(streetID)) return
+			seen.add(streetID)
+			seeds.push({ streetID, name })
+		}
+
+		if (query.places?.length && hasTable(this.#db, "street_place")) {
+			const [sql, params] = streetsInPlacesStatement(firstStreet, query.places)
+
+			for (const row of allRows<StreetPlaceRow>(this.#db.prepare(sql), ...params)) {
+				addSeed(row.id, row.name)
+			}
+		}
+
+		if (!seeds.length && query.places?.length && this.#hasPlacePrefixTable) {
+			for (const hit of this.findStreetPrefixes({ prefix: firstStreet, places: query.places, limit: 8 })) {
+				addSeed(hit.streetID, hit.name)
+			}
+		}
+
+		if (!seeds.length && typeof query.h3Cell === "number" && this.#hasH3PrefixTable) {
+			for (const hit of this.findStreetPrefixes({ prefix: firstStreet, h3Cell: query.h3Cell, limit: 8 })) {
+				addSeed(hit.streetID, hit.name)
+			}
+		}
+
+		if (!seeds.length && query.near && this.#hasTables) {
+			const area = {
+				lat: query.near.lat,
+				lon: query.near.lon,
+				radiusM: "radiusM" in query.near ? query.near.radiusM : NEAR_SEARCH_RADIUS_M,
+			}
+
+			const [sql, params] = streetsNearStatement(firstStreet, area)
+
+			for (const row of allRows<StreetNearRow>(this.#db.prepare(sql), ...params)) {
+				addSeed(row.id, row.name)
+			}
+		}
+
+		if (!seeds.length && !query.places?.length && !query.near && typeof query.h3Cell !== "number" && this.#hasTables) {
+			const rows = allRows<{ id: number; name: string }>(
+				this.#db.prepare(
+					"SELECT s.id AS id, s.name AS name FROM street_name n JOIN street s ON s.id = n.street_id WHERE n.name_key = ? LIMIT 8"
+				),
+				firstKey
+			)
+
+			for (const row of rows) {
+				addSeed(row.id, row.name)
+			}
+		}
+
+		return seeds.slice(0, 12)
 	}
 
 	#hitOf(lat: number, lon: number, meters: number): StreetCentroidHit {

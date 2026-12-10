@@ -351,4 +351,140 @@ describe("StreetTableCentroidLookup", () => {
 		expect(fromAbbr?.lat).toBeCloseTo(52.50393, 4)
 		expect(fromSS?.lat).toBeCloseTo(52.50393, 4)
 	})
+
+	it("answers schema v2 street_place_prefix, street_h3_prefix, and bidirectional street_crossing_adj queries", async () => {
+		await using dir = await temporaryDirectory("street-table-v2-autocomplete-")
+		const dbPath = dir.path("streets.db")
+		const lakeGroveID = 85_978_479
+		const h3Res5 = 123_456
+
+		{
+			using db = new DatabaseClient<StreetTableDatabase>(dbPath)
+			db.exec(STREET_TABLE_DDL)
+
+			db.prepare("INSERT INTO street (id, name, latitude, longitude, meters, points) VALUES (?, ?, ?, ?, ?, ?)").run(
+				1,
+				"Astor Ct",
+				40.858,
+				-73.118,
+				320,
+				stringifyJSON([40.858, -73.118])
+			)
+
+			db.prepare("INSERT INTO street (id, name, latitude, longitude, meters, points) VALUES (?, ?, ?, ?, ?, ?)").run(
+				2,
+				"Dietz Ave",
+				40.859,
+				-73.119,
+				950,
+				stringifyJSON([40.859, -73.119])
+			)
+
+			const astorKey = String(normalizeStreetForKey("Astor Ct"))
+			const dietzKey = String(normalizeStreetForKey("Dietz Ave"))
+
+			db.prepare("INSERT INTO street_place VALUES (?, ?, ?, ?, ?)").run(astorKey, lakeGroveID, 1, 40.858, -73.118)
+			db.prepare("INSERT INTO street_place VALUES (?, ?, ?, ?, ?)").run(dietzKey, lakeGroveID, 2, 40.859, -73.119)
+
+			db.prepare("INSERT INTO street_place_prefix VALUES (?, ?, ?, ?, ?, ?, ?)").run(
+				lakeGroveID,
+				astorKey,
+				1,
+				"Astor Ct",
+				40.858,
+				-73.118,
+				320
+			)
+
+			db.prepare("INSERT INTO street_place_prefix VALUES (?, ?, ?, ?, ?, ?, ?)").run(
+				lakeGroveID,
+				dietzKey,
+				2,
+				"Dietz Ave",
+				40.859,
+				-73.119,
+				950
+			)
+
+			db.prepare("INSERT INTO street_h3_prefix VALUES (?, ?, ?, ?, ?, ?, ?)").run(
+				h3Res5,
+				astorKey,
+				1,
+				"Astor Ct",
+				40.858,
+				-73.118,
+				320
+			)
+
+			db.prepare("INSERT INTO street_crossing_adj VALUES (?, ?, ?, ?, ?, ?, ?)").run(
+				1,
+				dietzKey,
+				"Dietz Ave",
+				10,
+				40.8585,
+				-73.1185,
+				2
+			)
+
+			db.prepare("INSERT INTO street_crossing_adj VALUES (?, ?, ?, ?, ?, ?, ?)").run(
+				2,
+				astorKey,
+				"Astor Ct",
+				10,
+				40.8585,
+				-73.1185,
+				2
+			)
+		}
+
+		using lookup = new StreetTableCentroidLookup(dbPath)
+
+		const placeHits = lookup.findStreetPrefixes({ prefix: "Ast", places: [lakeGroveID] })
+
+		expect(placeHits).toHaveLength(1)
+		expect(placeHits[0]?.name).toBe("Astor Ct")
+
+		const h3Hits = lookup.findStreetPrefixes({ prefix: "Ast", h3Cell: h3Res5 })
+
+		expect(h3Hits).toHaveLength(1)
+		expect(h3Hits[0]?.name).toBe("Astor Ct")
+
+		// Empty secondPrefix returns all streets crossing Astor Ct ("Astor Ct &").
+		const openCrossings = lookup.findCrossingCompletions({ firstStreet: "Astor Ct", places: [lakeGroveID] })
+
+		expect(openCrossings).toHaveLength(1)
+		expect(openCrossings[0]?.secondStreet).toBe("Dietz Ave")
+
+		// Reverse order ("Dietz Ave & Ast") resolves symmetrically through street_crossing_adj.
+		const reverseCrossings = lookup.findCrossingCompletions({
+			firstStreet: "Dietz Ave",
+			secondPrefix: "Ast",
+			places: [lakeGroveID],
+		})
+
+		expect(reverseCrossings).toHaveLength(1)
+		expect(reverseCrossings[0]?.secondStreet).toBe("Astor Ct")
+	})
+
+	it("degrades gracefully to empty arrays on v1 street tables lacking schema v2 tables", async () => {
+		await using dir = await temporaryDirectory("street-table-v1-fallback-")
+		const dbPath = dir.path("streets-v1.db")
+
+		{
+			using db = new DatabaseClient<StreetTableDatabase>(dbPath)
+
+			db.exec(`
+				CREATE TABLE street (id INTEGER PRIMARY KEY, name TEXT NOT NULL, latitude REAL NOT NULL, longitude REAL NOT NULL, meters REAL NOT NULL, points TEXT NOT NULL);
+				CREATE TABLE street_name (name_key TEXT NOT NULL, street_id INTEGER NOT NULL, min_lat REAL NOT NULL, max_lat REAL NOT NULL, min_lon REAL NOT NULL, max_lon REAL NOT NULL, PRIMARY KEY (name_key, street_id)) WITHOUT ROWID;
+				CREATE TABLE street_place (name_key TEXT NOT NULL, place_id INTEGER NOT NULL, street_id INTEGER NOT NULL, latitude REAL NOT NULL, longitude REAL NOT NULL, PRIMARY KEY (name_key, place_id, street_id)) WITHOUT ROWID;
+				CREATE TABLE street_crossing (a_key TEXT NOT NULL, b_key TEXT NOT NULL, id INTEGER NOT NULL, latitude REAL NOT NULL, longitude REAL NOT NULL, nodes INTEGER NOT NULL, PRIMARY KEY (a_key, b_key, id)) WITHOUT ROWID;
+				CREATE TABLE street_crossing_place (crossing_id INTEGER NOT NULL, place_id INTEGER NOT NULL, PRIMARY KEY (crossing_id, place_id)) WITHOUT ROWID;
+			`)
+		}
+
+		using lookup = new StreetTableCentroidLookup(dbPath)
+
+		expect(lookup.findStreetPrefixes({ prefix: "Ast", places: [1], h3Cell: 1 })).toEqual([])
+		expect(lookup.findCrossingCompletions({ firstStreet: "Astor Ct", secondPrefix: "Die", places: [1] })).toEqual([])
+	})
 })

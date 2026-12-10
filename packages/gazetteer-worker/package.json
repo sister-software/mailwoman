@@ -34,10 +34,13 @@
 	},
 	"dependencies": {
 		"@journeyapps/wa-sqlite": "2.0.10",
+		"@mailwoman/ancestrie": "workspace:*",
 		"@mailwoman/core": "workspace:*",
+		"@mailwoman/resolver": "workspace:*",
 		"@mailwoman/resolver-wof-sqlite": "workspace:*",
 		"@mailwoman/resolver-wof-wasm": "workspace:*",
 		"@mailwoman/spatial": "workspace:*",
+		"@sister.software/h3": "^1.1.0",
 		"async-init": "^2.0.0",
 		"mailwoman": "workspace:*"
 	},

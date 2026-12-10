@@ -32,7 +32,7 @@ import {
 	rankAddressKeyHits,
 	type RankedAddressResult,
 } from "#address/keys/ranking"
-import { normalizeLocalityForKey } from "#labels/street/normalize"
+import { normalizeLocalityForKey, normalizeStreetForKey } from "#labels/street/normalize"
 
 /**
  * Either an already-open `detail.db` statement runner or a lazy opener invoked only when
@@ -63,6 +63,32 @@ export interface AddressKeyPointRankedAnswer extends RankedAddressResult {
 	numberMatch: NumberMatchKind
 	matchedStreet: string
 	streetMatch: StreetMatchKind
+}
+
+/**
+ * One house-number + street prefix completion from `lookup.db`.
+ */
+export interface AddressPrefixHit {
+	number: string
+	street: string
+	lat: number
+	lon: number
+	source: string
+	postcode?: string
+	locality?: string
+}
+
+/**
+ * Query for scoped address-layer prefix autocomplete (`"1600 Penn..."`, `"10 Down..."`).
+ */
+export interface AddressPrefixQuery {
+	houseNumber: string
+	streetPrefix: string
+	postcode?: string | null
+	locality?: string | null
+	placeIDs?: readonly number[]
+	near?: { lat: number; lon: number }
+	limit?: number
 }
 
 function collectQueryLocalities(query: Parameters<AddressPointLookup["find"]>[0]): string[] {
@@ -604,6 +630,127 @@ export class AddressKeyPointLookup implements AddressPointLookup {
 			source,
 			release,
 		}
+	}
+
+	/**
+	 * Completes `"1600 Penn..."` or `"10 Down..."` against existing `lookup.db` tables
+	 * (`key_postcode`, `key_locality`, `key_place`, `key_region`, and `street_*` aggregates)
+	 * in 1–2 B-tree range reads without opening `detail.db`.
+	 */
+	async findAddressPrefixes(query: AddressPrefixQuery): Promise<AddressPrefixHit[]> {
+		const numberKey = query.houseNumber.trim().toLowerCase()
+		const streetKey = String(normalizeStreetForKey(query.streetPrefix))
+
+		if (!numberKey || !streetKey) return []
+
+		const limit = Math.min(20, Math.max(1, Math.trunc(query.limit ?? 8)))
+		const scanLimit = limit * 4
+
+		interface KeyRow {
+			street: string
+			number: string
+			lat: number
+			lon: number
+			source_id: number
+		}
+
+		let rows: KeyRow[] = []
+
+		if (query.postcode) {
+			const pc = addressPostcodeKey(query.postcode, this.#country)
+
+			if (pc) {
+				rows = await this.#runner.query<KeyRow>(
+					"SELECT street, number, lat, lon, source_id FROM key_postcode WHERE scope = ? AND street >= ? AND street < ? AND number >= ? AND number < ? LIMIT ?",
+					[pc, streetKey, `${streetKey}\uFFFD`, numberKey, `${numberKey}\uFFFD`, scanLimit]
+				)
+			}
+		}
+
+		if (!rows.length && query.placeIDs?.length) {
+			const placeholders = query.placeIDs.map(() => "?").join(", ")
+
+			rows = await this.#runner.query<KeyRow>(
+				`SELECT street, number, lat, lon, source_id FROM key_place WHERE wof_id IN (${placeholders}) AND street >= ? AND street < ? AND number >= ? AND number < ? LIMIT ?`,
+				[...query.placeIDs, streetKey, `${streetKey}\uFFFD`, numberKey, `${numberKey}\uFFFD`, scanLimit]
+			)
+		}
+
+		if (!rows.length && query.locality) {
+			const locKey = normalizeLocalityForKey(query.locality)
+
+			if (locKey) {
+				rows = await this.#runner.query<KeyRow>(
+					"SELECT street, number, lat, lon, source_id FROM key_locality WHERE scope = ? AND street >= ? AND street < ? AND number >= ? AND number < ? LIMIT ?",
+					[locKey, streetKey, `${streetKey}\uFFFD`, numberKey, `${numberKey}\uFFFD`, scanLimit]
+				)
+			}
+		}
+
+		if (!rows.length && query.near) {
+			rows = await this.#runner.query<KeyRow>(
+				"SELECT street, number, lat, lon, source_id FROM key_region WHERE street >= ? AND street < ? AND number >= ? AND number < ? LIMIT ?",
+				[streetKey, `${streetKey}\uFFFD`, numberKey, `${numberKey}\uFFFD`, scanLimit * 2]
+			)
+		}
+
+		if (!rows.length) return []
+
+		const sources = await this.#sources().catch(() => new Map<number, AddressSourceInfo>())
+		const deduped = new Map<string, AddressPrefixHit>()
+
+		for (const row of rows) {
+			const key = `${row.number}\u0000${row.street}`
+
+			const hit: AddressPrefixHit = {
+				number: String(row.number),
+				street: String(row.street),
+				lat: Number(row.lat),
+				lon: Number(row.lon),
+				source: sources.get(Number(row.source_id))?.name ?? "address-layer",
+				...(query.postcode ? { postcode: query.postcode } : {}),
+				...(query.locality ? { locality: query.locality } : {}),
+			}
+
+			const existing = deduped.get(key)
+
+			if (!existing) {
+				deduped.set(key, hit)
+			} else if (query.near) {
+				const dOld = haversine(query.near.lat, query.near.lon, existing.lat, existing.lon)
+				const dNew = haversine(query.near.lat, query.near.lon, hit.lat, hit.lon)
+
+				if (dNew < dOld) {
+					deduped.set(key, hit)
+				}
+			}
+		}
+
+		const out = [...deduped.values()]
+
+		if (query.near && out.length > 1) {
+			const near = query.near
+
+			out.sort((a, b) => {
+				const aExactNum = a.number.toLowerCase() === numberKey ? 0 : 1
+				const bExactNum = b.number.toLowerCase() === numberKey ? 0 : 1
+
+				if (aExactNum !== bExactNum) return aExactNum - bExactNum
+
+				return haversine(near.lat, near.lon, a.lat, a.lon) - haversine(near.lat, near.lon, b.lat, b.lon)
+			})
+		} else {
+			out.sort((a, b) => {
+				const aExactNum = a.number.toLowerCase() === numberKey ? 0 : 1
+				const bExactNum = b.number.toLowerCase() === numberKey ? 0 : 1
+
+				if (aExactNum !== bExactNum) return aExactNum - bExactNum
+
+				return a.street.localeCompare(b.street) || a.number.localeCompare(b.number)
+			})
+		}
+
+		return out.slice(0, limit)
 	}
 }
 

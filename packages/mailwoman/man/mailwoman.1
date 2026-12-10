@@ -213,7 +213,8 @@ Options:
 .nf
 Usage: mw autocomplete [prefix...] [options]
 
-Return ranked place\-name completions for a prefix from the FST gazetteer.
+Return ranked worldwide completions across places, streets, intersections, addresses, postcodes, and
+landmarks.
 
 Arguments:
   prefix                    Prefix string to complete.
@@ -221,9 +222,17 @@ Arguments:
 Options:
   \-h, \-\-help                      Show command help.
   \-\-limit <number>                            Maximum number of completions. (default: 10)
-  \-\-fst <path>                                FST binary. The default comes from $MAILWOMAN_FST_BIN.
-  \-\-json                                      Emit { engine, entries } as JSON instead of formatted
-                                              text. (default: false)
+  \-\-near <lat,lon>                            Optional viewport bias point (lat,lon) prioritizing
+                                              closer places, streets, and postcodes.
+  \-\-zoom <number>                             Optional map zoom level (0–24) governing proximity
+                                              decay tightness.
+  \-\-country <cc>                              Optional ISO 3166\-1 alpha\-2 country bias.
+  \-\-candidate\-db <path>                       Candidate gazetteer SQLite path. Defaults to
+                                              $MAILWOMAN_DATA_ROOT/db/wof/candidate.db.
+  \-\-fst <path>                                Optional legacy FST binary override. When set, runs
+                                              FST\-only autocomplete instead of the unified engine.
+  \-\-json                                      Emit { engine, entries } (or { engine, shape,
+                                              suggestions, usesOSM }) as JSON. (default: false)
 .fi
 .SH DOCTOR
 .nf

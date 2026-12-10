@@ -54,6 +54,14 @@ export const LANDMARK_BY_NAME_SQL =
 	"SELECT * FROM landmark_name WHERE name_key = ? ORDER BY is_primary DESC, sitelinks DESC, importance DESC, qid"
 
 /**
+ * Bounded range read over `landmark_name` for prefix autocomplete (`"Eiffel"` -> Eiffel Tower).
+ *
+ * `landmark_name` clusters on `(name_key, qid)`, so the range scan touches 1–2 contiguous pages.
+ */
+export const LANDMARK_BY_PREFIX_SQL =
+	"SELECT * FROM landmark_name WHERE name_key >= ? AND name_key < ? AND kind = 'venue' AND is_primary = 1 LIMIT ?"
+
+/**
  * Returns the key a written name is stored and read under.
  *
  * Canonical Unicode form, a typographic apostrophe and a sentence's closing period do not change

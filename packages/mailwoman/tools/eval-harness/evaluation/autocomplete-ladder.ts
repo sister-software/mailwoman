@@ -15,6 +15,7 @@ import type { WOFDatabase } from "@mailwoman/resolver-wof-sqlite/schema"
 import { haversine } from "@mailwoman/spatial/geometries/point/distance"
 import { DatabaseClient } from "@mailwoman/sqlite/client"
 
+import { NodeAutocompleteEngine } from "#autocomplete/engine"
 import { loadRegressionCases } from "#tools/eval-harness/gauntlet/cases/load"
 import type { SeedCase } from "#tools/eval-harness/gauntlet/cases/seed-case"
 import { DEFAULT_TOL_M } from "#tools/eval-harness/gauntlet/check-case"
@@ -26,12 +27,178 @@ import {
 import { routeCountry } from "#tools/eval-harness/gauntlet/routing"
 
 /**
- * The two arms: `parse_resolve` answers one coordinate.
- * `fst` answers up to {@link LADDER_TOP_K} suggestions.
+ * The three arms graded on the ladder.
+ *
+ * `parse_resolve` runs the neural pipeline, `unified` runs the worldwide router,
+ * and `fst` is the legacy baseline.
  */
-export const LADDER_ARMS = ["parse_resolve", "fst"] as const
+export const LADDER_ARMS = ["parse_resolve", "unified", "fst"] as const
 
 export type LadderArm = (typeof LADDER_ARMS)[number]
+
+/**
+ * Worldwide multi-entity and multi-script evaluation cases spanning places, streets,
+ * intersections, house numbers, postcodes, landmarks, and non-Latin scripts
+ * (Japanese, Arabic, Cyrillic, Vietnamese) beyond the 9-country FST subset.
+ */
+export const WORLDWIDE_AUTOCOMPLETE_CASES: ReadonlyArray<
+	Pick<SeedCase, "id" | "input" | "country" | "status" | "expectLat" | "expectLon" | "expectToleranceM"> & {
+		category: "place" | "street" | "intersection" | "address" | "postcode" | "landmark" | "non-latin"
+		near?: { lat: number; lon: number }
+		zoom?: number
+	}
+> = [
+	{
+		id: "ww-place-san-francisco",
+		input: "San Francisco",
+		country: "US",
+		status: "pass",
+		expectLat: 37.7749,
+		expectLon: -122.4194,
+		expectToleranceM: 20_000,
+		category: "place",
+	},
+	{
+		id: "ww-place-paris",
+		input: "Paris",
+		country: "FR",
+		status: "pass",
+		expectLat: 48.8566,
+		expectLon: 2.3522,
+		expectToleranceM: 20_000,
+		category: "place",
+	},
+	{
+		id: "ww-place-lake-grove",
+		input: "Lake Grove",
+		country: "US",
+		status: "pass",
+		expectLat: 40.8582,
+		expectLon: -73.1173,
+		expectToleranceM: 10_000,
+		category: "place",
+	},
+	{
+		id: "ww-place-santiago",
+		input: "Santiago",
+		country: "CL",
+		status: "pass",
+		expectLat: -33.4489,
+		expectLon: -70.6693,
+		expectToleranceM: 20_000,
+		category: "place",
+	},
+	{
+		id: "ww-nonlatin-tokyo",
+		input: "東京",
+		country: "JP",
+		status: "pass",
+		expectLat: 35.6762,
+		expectLon: 139.6503,
+		expectToleranceM: 25_000,
+		category: "non-latin",
+	},
+	{
+		id: "ww-nonlatin-cairo",
+		input: "القاهرة",
+		country: "EG",
+		status: "pass",
+		expectLat: 30.0444,
+		expectLon: 31.2357,
+		expectToleranceM: 25_000,
+		category: "non-latin",
+	},
+	{
+		id: "ww-nonlatin-moscow",
+		input: "Москва",
+		country: "RU",
+		status: "pass",
+		expectLat: 55.7558,
+		expectLon: 37.6173,
+		expectToleranceM: 25_000,
+		category: "non-latin",
+	},
+	{
+		id: "ww-nonlatin-hanoi",
+		input: "Hà Nội",
+		country: "VN",
+		status: "pass",
+		expectLat: 21.0278,
+		expectLon: 105.8342,
+		expectToleranceM: 25_000,
+		category: "non-latin",
+	},
+	{
+		id: "ww-landmark-eiffel",
+		input: "Eiffel Tower",
+		country: "FR",
+		status: "pass",
+		expectLat: 48.8583,
+		expectLon: 2.2945,
+		expectToleranceM: 2000,
+		category: "landmark",
+	},
+	{
+		id: "ww-postcode-11755",
+		input: "11755",
+		country: "US",
+		status: "pass",
+		expectLat: 40.8582,
+		expectLon: -73.1173,
+		expectToleranceM: 10_000,
+		category: "postcode",
+		near: { lat: 40.86, lon: -73.12 },
+		zoom: 11,
+	},
+	{
+		id: "ww-postcode-sw1a",
+		input: "SW1A",
+		country: "GB",
+		status: "pass",
+		expectLat: 51.501,
+		expectLon: -0.1416,
+		expectToleranceM: 10_000,
+		category: "postcode",
+		near: { lat: 51.5, lon: -0.13 },
+		zoom: 11,
+	},
+	{
+		id: "ww-street-astor",
+		input: "Astor Ct, Lake Grove",
+		country: "US",
+		status: "pass",
+		expectLat: 40.858,
+		expectLon: -73.118,
+		expectToleranceM: 5000,
+		category: "street",
+		near: { lat: 40.86, lon: -73.12 },
+		zoom: 13,
+	},
+	{
+		id: "ww-crossing-astor-dietz",
+		input: "Astor Ct & Dietz Ave, Lake Grove",
+		country: "US",
+		status: "pass",
+		expectLat: 40.8585,
+		expectLon: -73.1185,
+		expectToleranceM: 2000,
+		category: "intersection",
+		near: { lat: 40.86, lon: -73.12 },
+		zoom: 13,
+	},
+	{
+		id: "ww-address-1600-penn",
+		input: "1600 Pennsylvania Ave, Washington",
+		country: "US",
+		status: "pass",
+		expectLat: 38.8977,
+		expectLon: -77.0365,
+		expectToleranceM: 5000,
+		category: "address",
+		near: { lat: 38.9, lon: -77.04 },
+		zoom: 13,
+	},
+]
 
 /**
  * Photon's default `limit`, and the menu depth a hit is graded against on the `fst` arm.
@@ -241,9 +408,15 @@ export interface AutocompleteLadderReport {
 	excluded: Array<{ id: string; reason: string }>
 	summaries: ArmSummary[]
 	/**
-	 * Headline rows where the two arms first hit at different rungs, or one never did.
+	 * Headline rows where the arms first hit at different rungs, or one never did.
 	 */
-	disagreements: Array<{ id: string; input: string; parse_resolve: number | null; fst: number | null }>
+	disagreements: Array<{
+		id: string
+		input: string
+		parse_resolve: number | null
+		unified: number | null
+		fst: number | null
+	}>
 }
 
 export interface AutocompleteLadderOptions extends GauntletDepsOptions {
@@ -259,6 +432,13 @@ export interface AutocompleteLadderOptions extends GauntletDepsOptions {
 	 * The WOF admin database the `fst` arm reads suggestion coordinates from.
 	 */
 	adminDB?: string
+	/**
+	 * When true (default), appends {@link WORLDWIDE_AUTOCOMPLETE_CASES}.
+	 *
+	 * Those cases span worldwide places, streets, intersections, addresses,
+	 * postcodes, landmarks, and non-Latin scripts.
+	 */
+	includeWorldwide?: boolean
 	quiet?: boolean
 }
 
@@ -273,7 +453,31 @@ export async function runAutocompleteLadder(
 	options: AutocompleteLadderOptions = {}
 ): Promise<AutocompleteLadderReport> {
 	const country = options.country?.toUpperCase()
-	const all = await loadRegressionCases()
+	const regression = await loadRegressionCases()
+
+	const worldwideSeedCases: Array<SeedCase & { _near?: { lat: number; lon: number }; _zoom?: number }> =
+		options.includeWorldwide === false
+			? []
+			: WORLDWIDE_AUTOCOMPLETE_CASES.map((entry) => ({
+					id: entry.id,
+					input: entry.input,
+					source: "worldwide-autocomplete",
+					addressKind: "postal",
+					country: entry.country,
+					status: entry.status,
+					addedAt: "2026-12-10",
+					...(entry.expectLat != null ? { expectLat: entry.expectLat } : {}),
+					...(entry.expectLon != null ? { expectLon: entry.expectLon } : {}),
+					...(entry.expectToleranceM != null ? { expectToleranceM: entry.expectToleranceM } : {}),
+					...(entry.near ? { _near: entry.near } : {}),
+					...(typeof entry.zoom === "number" ? { _zoom: entry.zoom } : {}),
+				}))
+
+	const all: Array<SeedCase & { _near?: { lat: number; lon: number }; _zoom?: number }> = [
+		...regression,
+		...worldwideSeedCases,
+	]
+
 	const excluded: AutocompleteLadderReport["excluded"] = []
 
 	const eligible = all.filter((row) => {
@@ -300,6 +504,7 @@ export async function runAutocompleteLadder(
 
 	await using deps = await buildGauntletDeps(options)
 	using admin = new DatabaseClient<WOFDatabase>(adminDB, { readOnly: true })
+	using unifiedEngine = await NodeAutocompleteEngine.open()
 
 	const matchers = new Map<string, FSTMatcher | null>()
 
@@ -369,6 +574,7 @@ export async function runAutocompleteLadder(
 		}
 
 		const parseReadings: RungReading[] = []
+		const unifiedReadings: RungReading[] = []
 		const fstReadings: RungReading[] = []
 
 		for (const prefix of rungs) {
@@ -385,6 +591,30 @@ export async function runAutocompleteLadder(
 				answers: parseAnswers,
 				hit: parseAnswers.some((answer) => within(answer.lat, answer.lon)),
 				latencyMs: parseMs,
+			})
+
+			const startedUnified = performance.now()
+
+			const unifiedResult = await unifiedEngine.suggest(prefix, {
+				limit: LADDER_TOP_K,
+				country: row.country,
+				...(row._near ? { near: row._near } : {}),
+				...(typeof row._zoom === "number" ? { zoom: row._zoom } : {}),
+			})
+
+			const unifiedMs = performance.now() - startedUnified
+
+			const unifiedAnswers = unifiedResult.suggestions.map((suggestion) => ({
+				lat: suggestion.lat,
+				lon: suggestion.lon,
+			}))
+
+			unifiedReadings.push({
+				prefix,
+				chars: prefix.length,
+				answers: unifiedAnswers,
+				hit: unifiedAnswers.some((answer) => within(answer.lat, answer.lon)),
+				latencyMs: unifiedMs,
 			})
 
 			const startedFST = performance.now()
@@ -417,6 +647,7 @@ export async function runAutocompleteLadder(
 			fstLocale: matcher ? fstLocale : null,
 			arms: {
 				parse_resolve: readRow(parseReadings, row.input.length),
+				unified: readRow(unifiedReadings, row.input.length),
 				fst: readRow(fstReadings, row.input.length),
 			},
 		})
@@ -432,12 +663,15 @@ export async function runAutocompleteLadder(
 		disagreements: rows
 			.filter(
 				(row) =>
-					row.headline && row.fstLocale !== null && row.arms.parse_resolve.firstHitChars !== row.arms.fst.firstHitChars
+					row.headline &&
+					(row.arms.parse_resolve.firstHitChars !== row.arms.unified.firstHitChars ||
+						(row.fstLocale !== null && row.arms.unified.firstHitChars !== row.arms.fst.firstHitChars))
 			)
 			.map((row) => ({
 				id: row.id,
 				input: row.input,
 				parse_resolve: row.arms.parse_resolve.firstHitChars,
+				unified: row.arms.unified.firstHitChars,
 				fst: row.arms.fst.firstHitChars,
 			})),
 	}
@@ -523,7 +757,7 @@ export function printAutocompleteLadder(report: AutocompleteLadderReport): void 
 
 		for (const row of report.disagreements.slice(0, 20)) {
 			console.log(
-				`    ${row.id.padEnd(44)} ${stringifyJSON(row.input)}  parse→resolve ${row.parse_resolve ?? "never"} · fst ${row.fst ?? "never"}`
+				`    ${row.id.padEnd(44)} ${stringifyJSON(row.input)}  parse→resolve ${row.parse_resolve ?? "never"} · unified ${row.unified ?? "never"} · fst ${row.fst ?? "never"}`
 			)
 		}
 	}

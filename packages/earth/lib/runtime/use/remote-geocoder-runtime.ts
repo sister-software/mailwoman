@@ -14,7 +14,14 @@ import type { EngineStamp } from "@mailwoman/core/license"
 import { offlineReason } from "@mailwoman/core/network/connectivity"
 import type { ParseResult, ResolvedPlaceView } from "@mailwoman/core/pipeline/client-result"
 import { type GeocoderProvider, GeocoderService, ProviderPlacement } from "@mailwoman/geocoder-service"
-import type { GeocoderRuntime, MapBias, PlaceTarget, ResolvedMapPlace, Suggestion } from "@mailwoman/react/map"
+import type {
+	AutocompleteRequestOptions,
+	GeocoderRuntime,
+	MapBias,
+	PlaceTarget,
+	ResolvedMapPlace,
+	Suggestion,
+} from "@mailwoman/react/map"
 import type { PlaceGeometry } from "@mailwoman/react/map/overlays/geometry"
 import { useConnectivity } from "@mailwoman/react/network/ReachabilityProvider"
 import { RemoteAutocompleteLookup } from "@mailwoman/resolver-wof-wasm/remote/autocomplete"
@@ -39,13 +46,12 @@ import { REMOTE_PARSE_STAGE_LABELS, remoteGeocode } from "#runtime/remote-geocod
 import { usePageScope } from "#runtime/use/gazetteer-reload"
 import { useGeoBias } from "#runtime/use/geo-bias"
 import {
-	AUTOCOMPLETE_LIMIT,
 	explainReadFailure,
 	type GeocoderRuntimeHandle,
 	type GeocoderRuntimeOptions,
-	mergeUnderseaSuggestions,
 	POLYGON_CACHE_LIMIT,
 } from "#runtime/use/geocoder-runtime"
+import { AUTOCOMPLETE_LIMIT, mergeUnderseaSuggestions } from "#runtime/use/local-autocomplete"
 import { useEarthMapStyle, useEarthOverlays } from "#runtime/use/map-surface"
 import { readWOFPlace } from "#runtime/wof-place"
 
@@ -278,18 +284,33 @@ export function useRemoteGeocoderRuntime(
 	)
 
 	const autocomplete = useCallback(
-		async (query: string): Promise<Suggestion[]> => {
+		async (query: string, options?: AutocompleteRequestOptions): Promise<Suggestion[]> => {
 			let places: Suggestion[]
 
 			try {
-				const suggestions = await autocompleteLookup.suggest(query, AUTOCOMPLETE_LIMIT)
+				const suggestions = await autocompleteLookup.suggest(query, {
+					limit: AUTOCOMPLETE_LIMIT,
+					...(options?.near ? { near: options.near } : {}),
+					...(typeof options?.zoom === "number" ? { zoom: options.zoom } : {}),
+					...(options?.signal ? { signal: options.signal } : {}),
+				})
 
 				places = suggestions.map((suggestion) => ({
+					id: suggestion.id,
 					value: suggestion.value,
 					...(suggestion.label ? { label: suggestion.label } : {}),
+					...(suggestion.subtitle ? { subtitle: suggestion.subtitle } : {}),
+					...(suggestion.kind ? { kind: suggestion.kind } : {}),
 					placetype: suggestion.placetype,
+					lat: suggestion.lat,
+					lon: suggestion.lon,
+					...(suggestion.country ? { countryCode: suggestion.country } : {}),
+					...(suggestion.source ? { source: suggestion.source } : {}),
+					...(suggestion.action ? { action: suggestion.action } : {}),
 				}))
-			} catch {
+			} catch (error) {
+				if (options?.signal?.aborted) throw error
+
 				places = []
 			}
 

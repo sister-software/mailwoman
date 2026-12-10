@@ -43,10 +43,10 @@ export function SearchBox({ search, placeholder, onSelect }: SearchBoxProps) {
 
 	const autocomplete = usePlaceAutocomplete({ text, setText, autocomplete: query, minChars: 2 })
 
-	const pick = (value: string) => {
-		const hit = lastHits.current.get(value)
+	const pick = (suggestion: Suggestion) => {
+		const hit = lastHits.current.get(suggestion.value)
 
-		autocomplete.pick(value)
+		autocomplete.pick(suggestion)
 
 		if (hit) {
 			onSelect(hit)
@@ -71,7 +71,7 @@ export function SearchBox({ search, placeholder, onSelect }: SearchBoxProps) {
 					onKeyDown={(event) => {
 						if (event.key === "Enter" && autocomplete.activeIndex < 0 && autocomplete.suggestions[0]) {
 							event.preventDefault()
-							pick(autocomplete.suggestions[0].value)
+							pick(autocomplete.suggestions[0])
 
 							return
 						}

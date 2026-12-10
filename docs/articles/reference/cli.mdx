@@ -46,7 +46,7 @@ The `data status` result describes the empty test directory. The published `serv
 
 ### `mailwoman autocomplete`
 
-Return ranked place-name completions for a prefix from the FST gazetteer.
+Return ranked worldwide completions across places, streets, intersections, addresses, postcodes, and landmarks.
 
 ```
 mailwoman autocomplete [options] [prefix...]
@@ -56,11 +56,15 @@ mailwoman autocomplete [options] [prefix...]
 | ------------- | -------- | -------------------------- |
 | `[prefix...]` | No       | Prefix string to complete. |
 
-| Flag              | Type    | Default | Description                                                           |
-| ----------------- | ------- | ------- | --------------------------------------------------------------------- |
-| `--limit [limit]` | number  | `10`    | Maximum number of completions.                                        |
-| `--fst [fst]`     | string  | —       | FST binary. The default comes from $MAILWOMAN_FST_BIN.                |
-| `--json`          | boolean | `false` | Emit &#123; engine, entries &#125; as JSON instead of formatted text. |
+| Flag                            | Type    | Default | Description                                                                                              |
+| ------------------------------- | ------- | ------- | -------------------------------------------------------------------------------------------------------- |
+| `--limit [limit]`               | number  | `10`    | Maximum number of completions.                                                                           |
+| `--near [near]`                 | string  | —       | Optional viewport bias point (lat,lon) prioritizing closer places, streets, and postcodes.               |
+| `--zoom [zoom]`                 | number  | —       | Optional map zoom level (0–24) governing proximity decay tightness.                                      |
+| `--country [country]`           | string  | —       | Optional ISO 3166-1 alpha-2 country bias.                                                                |
+| `--candidate-db [candidate-db]` | string  | —       | Candidate gazetteer SQLite path. Defaults to $MAILWOMAN_DATA_ROOT/db/wof/candidate.db.                   |
+| `--fst [fst]`                   | string  | —       | Optional legacy FST binary override. When set, runs FST-only autocomplete instead of the unified engine. |
+| `--json`                        | boolean | `false` | Emit &#123; engine, entries &#125; (or &#123; engine, shape, suggestions, usesOSM &#125;) as JSON.       |
 
 ### `mailwoman doctor`
 

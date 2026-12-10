@@ -25,8 +25,12 @@ import {
 	type StreetLayerManifest,
 } from "@mailwoman/resolver-wof-sqlite/labels/street/manifest"
 import type {
+	CrossingCompletionHit,
+	CrossingCompletionQuery,
 	CrossingHit,
 	CrossingTableQuery,
+	StreetPrefixHit,
+	StreetPrefixQuery,
 	StreetTableHit,
 	StreetTableQuery,
 } from "@mailwoman/resolver-wof-sqlite/labels/street/table"
@@ -183,7 +187,7 @@ export class R2StreetTableReader {
 		return loaded
 	}
 
-	async #openTable(relativePath: string): Promise<RangeStreetTable | null> {
+	async #openTable(relativePath: string, capabilities?: readonly string[]): Promise<RangeStreetTable | null> {
 		const objectKey = streetObjectKey(relativePath)
 		const cached = this.#tables.get(objectKey)
 
@@ -198,7 +202,7 @@ export class R2StreetTableReader {
 			try {
 				const database = await openR2Database(this.#bucket, objectKey, this.#databaseOptions)
 
-				return new RangeStreetTable(database)
+				return new RangeStreetTable(database, capabilities ? { capabilities } : {})
 			} catch (error) {
 				if (error instanceof R2ObjectAbsentError) return null
 
@@ -255,7 +259,7 @@ export class R2StreetTableReader {
 			const regions = selectStreetLayerRegions(manifest, { point: scope.near ?? null })
 
 			for (const region of regions) {
-				const table = await this.#openTable(region.file.path)
+				const table = await this.#openTable(region.file.path, manifest.capabilities)
 
 				if (!table) continue
 
@@ -285,6 +289,14 @@ export class R2StreetTableReader {
 
 	findCrossings(query: CrossingTableQuery): Promise<StreetRegisterResult<CrossingHit> | null> {
 		return this.#query({ country: query.country, near: query.near }, (table) => table.findCrossings(query))
+	}
+
+	findStreetPrefixes(query: StreetPrefixQuery): Promise<StreetRegisterResult<StreetPrefixHit> | null> {
+		return this.#query({ country: query.country, near: query.near }, (table) => table.findStreetPrefixes(query))
+	}
+
+	findCrossingCompletions(query: CrossingCompletionQuery): Promise<StreetRegisterResult<CrossingCompletionHit> | null> {
+		return this.#query({ country: query.country, near: query.near }, (table) => table.findCrossingCompletions(query))
 	}
 }
 

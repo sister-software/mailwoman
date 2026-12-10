@@ -290,6 +290,181 @@ export interface StreetTableLookup {
 export const STREET_TABLE_ROW_LIMIT = 50
 
 /**
+ * Default maximum number of street prefix or crossing completions returned.
+ */
+export const STREET_PREFIX_DEFAULT_LIMIT = 10
+
+/**
+ * Query for schema v2 street-prefix autocomplete (`street_place_prefix` / `street_h3_prefix`).
+ */
+export interface StreetPrefixQuery {
+	prefix: string
+	/**
+	 * Optional ISO 3166-1 alpha-2 country code routing the lookup to a country's permissive street table.
+	 */
+	country?: string
+	/**
+	 * Who's On First place IDs to scope `street_place_prefix` lookups.
+	 */
+	places?: readonly number[]
+	/**
+	 * Single short H3 resolution-5 cell (`shortCellToInt(latLngToCell(lat, lon, 5))`) for `street_h3_prefix`.
+	 */
+	h3Cell?: number
+	/**
+	 * Optional list of short H3 resolution-5 cells (such as center + k-ring neighbors) for `street_h3_prefix`.
+	 */
+	h3Cells?: readonly number[]
+	/**
+	 * Optional viewport center for proximity ordering and permissive region selection.
+	 */
+	near?: { lat: number; lon: number }
+	limit?: number
+}
+
+/**
+ * One street prefix completion returned from schema v2 `street_place_prefix` or `street_h3_prefix`.
+ */
+export interface StreetPrefixHit {
+	streetID: number
+	name: string
+	nameKey: string
+	lat: number
+	lon: number
+	meters: number
+	placeID?: number
+}
+
+/**
+ * Query for schema v2 crossing-street autocomplete (`street_crossing_adj`).
+ */
+export interface CrossingCompletionQuery {
+	firstStreet: string
+	/**
+	 * Optional prefix for the intersecting street.
+	 *
+	 * When empty or omitted, the lookup returns every street crossing `firstStreet`.
+	 */
+	secondPrefix?: string
+	/**
+	 * Optional ISO 3166-1 alpha-2 country code routing the lookup to a country's permissive street table.
+	 */
+	country?: string
+	/**
+	 * Who's On First place IDs scoping `firstStreet`.
+	 */
+	places?: readonly number[]
+	/**
+	 * Short H3 resolution-5 cell scoping `firstStreet` when `places` is absent.
+	 */
+	h3Cell?: number
+	/**
+	 * Optional search area / viewport point scoping `firstStreet` and ranking crossings by proximity.
+	 */
+	near?: StreetTableArea | { lat: number; lon: number }
+	limit?: number
+}
+
+/**
+ * One intersecting street completion returned from schema v2 `street_crossing_adj`.
+ */
+export interface CrossingCompletionHit {
+	crossingID: number
+	firstStreet: string
+	secondStreet: string
+	secondKey: string
+	lat: number
+	lon: number
+	nodes: number
+}
+
+/**
+ * Clamps a caller-provided prefix autocomplete limit into `[1, STREET_TABLE_ROW_LIMIT]`.
+ */
+export function clampStreetPrefixLimit(limit: number | undefined): number {
+	if (typeof limit !== "number" || !Number.isFinite(limit)) return STREET_PREFIX_DEFAULT_LIMIT
+
+	return Math.min(STREET_TABLE_ROW_LIMIT, Math.max(1, Math.trunc(limit)))
+}
+
+/**
+ * Statement and parameters for place-scoped street prefix autocomplete over `street_place_prefix`.
+ */
+export function streetPlacePrefixStatement(
+	prefix: string,
+	places: readonly number[],
+	limit = STREET_PREFIX_DEFAULT_LIMIT
+): [string, Array<string | number>] {
+	const key = String(normalizeStreetForKey(prefix))
+	const capped = clampStreetPrefixLimit(limit)
+
+	return [
+		`SELECT place_id, name_key, street_id, name, latitude, longitude, meters
+		 FROM street_place_prefix
+		 WHERE place_id IN (${placeholders(places)})
+		   AND name_key >= ? AND name_key < ?
+		 ORDER BY name_key ASC, meters DESC
+		 LIMIT ?`,
+		[...places, key, `${key}\uFFFD`, capped],
+	]
+}
+
+/**
+ * Statement and parameters for H3 res-5 spatial street prefix autocomplete over `street_h3_prefix`.
+ */
+export function streetH3PrefixStatement(
+	prefix: string,
+	h3Cells: readonly number[],
+	limit = STREET_PREFIX_DEFAULT_LIMIT
+): [string, Array<string | number>] {
+	const key = String(normalizeStreetForKey(prefix))
+	const capped = clampStreetPrefixLimit(limit)
+
+	return [
+		`SELECT street_id, name_key, name, latitude, longitude, meters
+		 FROM street_h3_prefix
+		 WHERE h3_res5 IN (${placeholders(h3Cells)})
+		   AND name_key >= ? AND name_key < ?
+		 ORDER BY name_key ASC, meters DESC
+		 LIMIT ?`,
+		[...h3Cells, key, `${key}\uFFFD`, capped],
+	]
+}
+
+/**
+ * Statement and parameters for bidirectional crossing-street completions over `street_crossing_adj`.
+ */
+export function crossingAdjStatement(
+	streetIDs: readonly number[],
+	secondPrefix: string | undefined,
+	limit = STREET_PREFIX_DEFAULT_LIMIT
+): [string, Array<string | number>] {
+	const key = secondPrefix ? String(normalizeStreetForKey(secondPrefix)) : ""
+	const capped = clampStreetPrefixLimit(limit)
+
+	if (!key) {
+		return [
+			`SELECT street_id, other_key, other_name, crossing_id, latitude, longitude, nodes
+			 FROM street_crossing_adj
+			 WHERE street_id IN (${placeholders(streetIDs)})
+			 ORDER BY nodes DESC, other_key ASC
+			 LIMIT ?`,
+			[...streetIDs, capped],
+		]
+	}
+
+	return [
+		`SELECT street_id, other_key, other_name, crossing_id, latitude, longitude, nodes
+		 FROM street_crossing_adj
+		 WHERE street_id IN (${placeholders(streetIDs)})
+		   AND other_key >= ? AND other_key < ?
+		 ORDER BY other_key ASC, nodes DESC
+		 LIMIT ?`,
+		[...streetIDs, key, `${key}\uFFFD`, capped],
+	]
+}
+
+/**
  * Returns the sorted pair of keys a crossing is stored under.
  */
 export function crossingKeys(first: string, second: string): [string, string] {
