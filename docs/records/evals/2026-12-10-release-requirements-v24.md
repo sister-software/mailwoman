@@ -33,7 +33,7 @@ bound `0.8773 < 0.90`).
 Each collection sits under `/mnt/mw/corpus/heldout` with its overlap audit beside it (`heldout-confirm-v0.9.4*.provenance.json`
 and `heldout-confirm-v0.8.24-in-unseen.provenance-v094.json`). The overlap audits read every split of `v0.9.3-compact`
 and `v0.9.4-compact` with folded text and address keys and class `20,464` of `20,474` rows `verified_unseen` (`10`
-`known_overlap`: `9` group overlaps in `NZ` and `1` text overlap in `FR` capabilities; zero identity or address overlaps).
+`known_overlap`: `9` group overlaps in `NZ`, `1` text overlap in `FR` capabilities, and zero identity or address overlaps).
 
 | Collection                                             |  Rows | How it was drawn                                                                                                                                                 | Overlap audit                                         |
 | ------------------------------------------------------ | ----: | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------- |
