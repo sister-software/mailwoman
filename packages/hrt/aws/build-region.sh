@@ -149,6 +149,7 @@ HRT="$WORK/hrt"
 if has_layer streets; then
 	rclone copyto ":s3:${BUCKET}/${HRT_INPUTS_PREFIX}/borders.json" "$WORK/sources/borders.json"
 	rclone copyto ":s3:${BUCKET}/${HRT_INPUTS_PREFIX}/places.csv" "$WORK/sources/places.csv"
+	rclone copyto ":s3:${BUCKET}/${HRT_INPUTS_PREFIX}/wof-wikidata.csv" "$WORK/sources/wof-wikidata.csv" || true
 fi
 
 fetch() {

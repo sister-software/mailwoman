@@ -16,6 +16,7 @@ use hrt_profile::layers::{
 	transit, trees, water,
 };
 use hrt_profile::pgf::FontRegistry;
+use hrt_profile::wof::{WofContext, WofJoinStats, WofLookup};
 use hrt_profile::{CollectorConfig, Emitted, Input, Profile, TileFeature, TileLayers};
 use hrt_render::snap::SnapCounts;
 
@@ -54,6 +55,10 @@ pub struct BasemapProfile {
 	pub fonts: Option<FontRegistry>,
 	/// Where the `buildings` layer's footprints come from.
 	pub footprints: buildings::Footprints,
+	/// Optional Wikidata-to-WOF id table for `wof:id` joins on `places`, `boundaries`, and `water`.
+	pub wof: WofLookup,
+	/// Per-layer, per-placetype `wof:id` join coverage counters.
+	pub wof_stats: WofJoinStats,
 	pub merge_counts: Mutex<SnapCounts>,
 }
 
@@ -74,8 +79,19 @@ impl BasemapProfile {
 			clip: None,
 			fonts: None,
 			footprints: buildings::Footprints::Osm,
+			wof: WofLookup::default(),
+			wof_stats: WofJoinStats::default(),
 			merge_counts: Mutex::new(SnapCounts::default()),
 		})
+	}
+
+	fn wof_context(&self) -> Option<WofContext<'_>> {
+		let has_border_wof = self.countries.is_some();
+		if self.wof.is_empty() && !has_border_wof {
+			None
+		} else {
+			Some(WofContext::new(&self.wof, Some(&self.wof_stats)))
+		}
 	}
 
 	fn input<'a>(&'a self, source: &'a SourceFeature<'a>) -> Input<'a> {
@@ -149,6 +165,7 @@ impl Profile for BasemapProfile {
 				layer,
 				self.countries.as_deref(),
 				&self.wikidata,
+				self.wof_context(),
 				&mut out,
 				config,
 			);
@@ -158,7 +175,7 @@ impl Profile for BasemapProfile {
 		}
 		if let Some(layer) = self.layer_id(boundaries::LAYER_NAME) {
 			match source.source {
-				"osm" => boundaries::process_osm(&self.input(source), layer, &mut out, config),
+				"osm" => boundaries::process_osm(&self.input(source), layer, self.wof_context(), &mut out, config),
 				"ne" => boundaries::process_ne(&self.input(source), layer, &mut out, config),
 				_ => {}
 			}
@@ -172,7 +189,7 @@ impl Profile for BasemapProfile {
 		if let Some(layer) = self.layer_id(water::LAYER_NAME) {
 			let mut input = self.input(source);
 			match source.source {
-				"osm" => water::process_osm(&mut input, layer, &mut out, config),
+				"osm" => water::process_osm(&mut input, layer, self.wof_context(), &mut out, config),
 				"ne" => water::process_ne(&mut input, layer, &mut out, config),
 				"osm_water" => water::process_prepared_osm(&input, layer, &mut out, config),
 				_ => {}
@@ -235,7 +252,13 @@ impl Profile for BasemapProfile {
 		let layers: Vec<String> = self
 			.layers
 			.iter()
-			.map(|layer| format!(r#"{{"id":"{layer}","fields":{{}}}}"#))
+			.map(|layer| {
+				let fields = match *layer {
+					places::LAYER_NAME | boundaries::LAYER_NAME | water::LAYER_NAME => r#"{"wof:id":"Number"}"#,
+					_ => "{}",
+				};
+				format!(r#"{{"id":"{layer}","fields":{fields}}}"#)
+			})
 			.collect();
 		// The fork's extraArchiveMetadata: each registered font's name and encoding version, which a style needs to
 		// pick the fontstack the `pgf:` codepoints were encoded for.

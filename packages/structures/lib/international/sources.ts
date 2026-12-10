@@ -120,6 +120,20 @@ export const INTERNATIONAL_SOURCES: readonly StructureSource[] = [
 		note: "Used by `hrt commercial-analyze` to compute commercial corridor polygons and building palette indices without redistributing raw POI records.",
 	},
 	{
+		sourceID: "international-koppen-geiger-2023",
+		jurisdiction: INTERNATIONAL,
+		name: "High-resolution Köppen-Geiger climate classification maps (1991–2020, 0.1 degree)",
+		publisher: "GloH2O (Beck et al., 2023)",
+		datasetURL: "https://www.gloh2o.org/koppen/",
+		detail: [StructureDetail.LandCover],
+		formats: ["AGRD v1 ZSTD-tiled raster (from GeoTIFF)"],
+		license: "international-koppen-geiger-2023",
+		attribution:
+			"Köppen-Geiger climate maps: Beck et al. (2023), Scientific Data 10, 724 (CC BY 4.0); tiled for facade rules.",
+		attributionURL: "https://www.gloh2o.org/koppen/",
+		note: "Bundled at `packages/structures/data/facade/koppen.grid` and sampled by `hrt-facade` per building.",
+	},
+	{
 		sourceID: "international-meta-wri-chm",
 		jurisdiction: INTERNATIONAL,
 		name: "High Resolution Canopy Height Maps",
@@ -299,6 +313,23 @@ export const INTERNATIONAL_LICENSES: readonly LicenseDecision<StructureOperation
 				"Apache-2.0 §4 permits redistribution with the Foursquare copyright and modification notice. " +
 				"CDLA-Permissive-2.0 §5.4 imposes no obligations on computational results, and CC0-1.0 waives copyright.",
 			"commercial-sublicense": "None of CDLA-Permissive-2.0, Apache-2.0, or CC0-1.0 restricts commercial use.",
+		}),
+	},
+	{
+		licenseID: "international-koppen-geiger-2023",
+		state: LicenseReviewState.Elected,
+		electedTerms: "Creative Commons Attribution 4.0 International (CC BY 4.0)",
+		spdx: "CC-BY-4.0",
+		retrievedCopy: `${TERMS}/international-koppen-geiger-2023.md`,
+		retrievedAt: "2026-12-10",
+		electedBecause:
+			"GloH2O and the Scientific Data 2023 paper release the Köppen-Geiger maps under CC BY 4.0 with attribution to Beck et al. (2023).",
+		operations: permittedByGrant({
+			fetch: "CC BY 4.0 §2(a)(1)(A) grants reproduction.",
+			convert: "CC BY 4.0 §2(a)(1)(B) grants producing Adapted Material, here the ZSTD-tiled grid.",
+			adapt: "CC BY 4.0 §2(a)(1)(B) grants adapting the grid into per-building facade style bytes.",
+			redistribute: "CC BY 4.0 §2(a)(1) grants sharing, conditioned by §3(a) on attribution and a modification note.",
+			"commercial-sublicense": "CC BY 4.0 places no restriction on commercial use.",
 		}),
 	},
 	{

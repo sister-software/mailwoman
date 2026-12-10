@@ -5,7 +5,7 @@
  *   Builds `places.csv` for `hrt`'s `places` layer from Mailwoman's Who's On First data.
  *
  *   Output rows follow `packages/hrt/crates/hrt-profile/src/layers/places.rs`.
- *   Each row stores `wikidata,minzoom,maxzoom,rankmax`.
+ *   Each row stores `wikidata,minzoom,maxzoom,rankmax,wof_id`.
  *
  *   Countries and `HRT_REGION_COUNTRIES` regions get span-based zooms.
  *   Localities rank by importance, population, and capital status across zooms 2 to 6.
@@ -161,6 +161,7 @@ export interface HRTPlaceRow {
 	minZoom: number
 	maxZoom: number
 	rankMax: number
+	wofID?: number
 }
 
 /**
@@ -400,6 +401,7 @@ export function selectHRTPlaceRows(places: readonly ScoredPlace[]): {
 			minZoom,
 			maxZoom,
 			rankMax: localityRankByWikidata.get(country.wikidata) ?? -1,
+			wofID: country.id,
 		})
 	}
 
@@ -411,6 +413,7 @@ export function selectHRTPlaceRows(places: readonly ScoredPlace[]): {
 			minZoom,
 			maxZoom,
 			rankMax: localityRankByWikidata.get(region.wikidata) ?? -1,
+			wofID: region.id,
 		})
 	}
 
@@ -449,6 +452,7 @@ export function selectHRTPlaceRows(places: readonly ScoredPlace[]): {
 				minZoom: tier.zoom,
 				maxZoom: -1,
 				rankMax: localityRankMax(place),
+				wofID: place.id,
 			})
 		}
 	}
@@ -583,10 +587,12 @@ async function loadImportance(
  * Formats rows into the CSV layout read by `WikidataConfigs::from_csv` in `hrt-profile`.
  */
 export function formatHRTPlacesCSV(rows: readonly HRTPlaceRow[]): string {
-	const lines = ["wikidata,minzoom,maxzoom,rankmax"]
+	const lines = ["wikidata,minzoom,maxzoom,rankmax,wof_id"]
 
 	for (const row of rows) {
-		lines.push(`${row.wikidata},${row.minZoom},${row.maxZoom},${row.rankMax}`)
+		const wofID = row.wofID != null ? String(row.wofID) : ""
+
+		lines.push(`${row.wikidata},${row.minZoom},${row.maxZoom},${row.rankMax},${wofID}`)
 	}
 
 	return `${lines.join("\n")}\n`

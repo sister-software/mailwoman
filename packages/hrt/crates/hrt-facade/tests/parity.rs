@@ -8,7 +8,8 @@
 use hrt_facade::facade::{BayLayout, BayRhythm};
 use hrt_facade::height::{infer_building_height, InferredHeight};
 use hrt_facade::{
-	district_seed, resolve, Block, FacadeInput, MaterialRegion, NeighborFacts, Outline, Tags, WindowArchetype,
+	district_seed, resolve, resolve_with_climate, Block, Climate, FacadeInput, MaterialRegion, NeighborFacts, Outline,
+	RoofType, Tags, WindowArchetype,
 };
 use serde_json::Value;
 
@@ -261,7 +262,9 @@ fn styles_match_arnis_case_by_case() {
 			}),
 			has_mapped_entrance: false,
 		};
-		let got = resolve(&input);
+		// `fixtures/styles.jsonl` was dumped from Arnis at `Climate::Temperate` before the bundled Koppen grid
+		// landed. Test every recorded case against `Temperate` here, and verify the bundled grid path below.
+		let got = resolve_with_climate(&input, Climate::Temperate);
 		let out = &case["out"];
 		let plain = |field: &str| match &out[field] {
 			Value::String(s) => s.clone(),
@@ -406,4 +409,65 @@ fn styles_match_arnis_case_by_case() {
 		mismatches.join("\n")
 	);
 	assert_eq!(checked, 300);
+}
+
+#[test]
+fn resolve_uses_bundled_koppen_grid_for_arid_cities() {
+	assert_eq!(Climate::at(30.04, 31.24), Climate::HotDesert);
+	let mut temperate_cities_checked = 0;
+	let mut cairo_checked = 0;
+	let mut stucco_cairo_roof = None;
+
+	for line in STYLES.lines() {
+		let case: Value = serde_json::from_str(line).unwrap();
+		let name = case["name"].as_str().unwrap();
+		let tags: Tags = case["tags"]
+			.as_object()
+			.unwrap()
+			.iter()
+			.map(|(k, v)| (k.clone(), v.as_str().unwrap().to_string()))
+			.collect();
+		let (w, l) = (case["w"].as_i64().unwrap() as i32, case["l"].as_i64().unwrap() as i32);
+		let outline = Outline {
+			nodes: vec![(0, 0), (w, 0), (w, l), (0, l), (0, 0)],
+			cells: case["cells"].as_u64().unwrap() as usize,
+		};
+		let cell = case["cell"].as_array().unwrap();
+		let input = FacadeInput {
+			seed: case["seed"].as_u64().unwrap(),
+			element_id: case["element_id"].as_u64().unwrap(),
+			tags: &tags,
+			outline,
+			lon: case["lon"].as_f64().unwrap(),
+			lat: case["lat"].as_f64().unwrap(),
+			district_cell: (cell[0].as_i64().unwrap(), cell[1].as_i64().unwrap()),
+			relation_levels: None,
+			neighbors: Some(NeighborFacts {
+				attached: case["attached"].as_bool().unwrap(),
+				enclosed: case["enclosed"].as_bool().unwrap(),
+				has_any_street: case["street"].as_bool().unwrap(),
+				street_corner: case["corner"].as_bool().unwrap(),
+			}),
+			has_mapped_entrance: false,
+		};
+		let got = resolve(&input);
+		if name.ends_with("@cairo") {
+			let expected = resolve_with_climate(&input, Climate::HotDesert);
+			assert_eq!(got.roof_type, expected.roof_type, "{name}");
+			assert_eq!(got.wall, expected.wall, "{name}");
+			if name == "stucco_house@cairo" {
+				stucco_cairo_roof = Some(got.roof_type);
+			}
+			cairo_checked += 1;
+		} else {
+			let expected = resolve_with_climate(&input, Climate::Temperate);
+			assert_eq!(got.roof_type, expected.roof_type, "{name}");
+			assert_eq!(got.wall, expected.wall, "{name}");
+			temperate_cities_checked += 1;
+		}
+	}
+
+	assert_eq!(cairo_checked, 30);
+	assert_eq!(temperate_cities_checked, 270);
+	assert_eq!(stucco_cairo_roof, Some(RoofType::Flat));
 }

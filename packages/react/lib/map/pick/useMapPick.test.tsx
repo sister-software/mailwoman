@@ -204,3 +204,40 @@ test("cancels marker placement when a click turns into a drag or double-click", 
 		vi.useRealTimers()
 	}
 })
+
+test("extracts numeric wof:id from a clicked place label", () => {
+	const london = fakeFeature(
+		"places_locality",
+		{ name: "London", kind: "locality", wikidata: "Q84", "wof:id": 101_750_367 },
+		[-0.1276, 51.5072]
+	)
+
+	const { map, fire } = makeFakeMap({
+		layers: [{ id: "places_locality", type: "symbol" }],
+		query: () => [london],
+	})
+
+	const picks: MapPick[] = []
+
+	vi.useFakeTimers()
+
+	try {
+		renderComponent(<Harness map={map} onPick={(picked) => picks.push(picked)} />)
+
+		fire("click", { point: { x: 100, y: 200 }, lngLat: { lng: -0.1276, lat: 51.5072 } })
+		vi.advanceTimersByTime(200)
+
+		expect(picks).toEqual([
+			{
+				kind: "label",
+				name: "London",
+				placetype: "locality",
+				lngLat: [-0.1276, 51.5072],
+				wikidataID: "Q84",
+				wofID: 101_750_367,
+			},
+		])
+	} finally {
+		vi.useRealTimers()
+	}
+})

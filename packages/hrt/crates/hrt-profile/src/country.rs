@@ -22,6 +22,8 @@ struct Border {
 	/// Officially assigned ISO 3166-1 alpha-2 code: maps exceptionally reserved sub-codes (`isoStatus: "excRes"`, such
 	/// as `FX` for Metropolitan France and `IC` for the Canary Islands) to their parent `country` code (`FR`, `ES`).
 	iso_country: String,
+	/// Optional Who's On First country id carried by `borders.json` (`properties.wofID`).
+	wof_id: Option<i64>,
 	bounds: [f64; 4],
 	shape: Geometry,
 	geo_shape: MultiPolygon<f64>,
@@ -77,6 +79,7 @@ impl CountryCoder {
 			} else {
 				country.clone()
 			};
+			let wof_id = properties["wofID"].as_i64().filter(|&id| id > 0);
 			let geometry_type = feature["geometry"]["type"].as_str().unwrap_or_default();
 			let Some(polygons) = (match geometry_type {
 				"MultiPolygon" => feature["geometry"]["coordinates"]
@@ -117,6 +120,7 @@ impl CountryCoder {
 			borders.push(Border {
 				country,
 				iso_country,
+				wof_id,
 				bounds: bounds_of(&polygons),
 				shape,
 				geo_shape,
@@ -145,6 +149,15 @@ impl CountryCoder {
 
 	/// Returns the country code of the first border polygon containing `geometry`, in longitude and latitude.
 	pub fn country_code(&self, geometry: &Geom) -> Option<&str> {
+		self.containing_border(geometry).map(|border| border.country.as_str())
+	}
+
+	/// Returns the Who's On First country id of the first border polygon containing `geometry`, when present.
+	pub fn country_wof_id(&self, geometry: &Geom) -> Option<i64> {
+		self.containing_border(geometry).and_then(|border| border.wof_id)
+	}
+
+	fn containing_border(&self, geometry: &Geom) -> Option<&Border> {
 		let [min_x, min_y, max_x, max_y] = geometry.envelope()?;
 		let candidates: Vec<&Border> = self
 			.borders
@@ -163,7 +176,6 @@ impl CountryCoder {
 		candidates
 			.into_iter()
 			.find(|border| border.shape.contains(&shape).unwrap_or(false))
-			.map(|border| border.country.as_str())
 	}
 }
 

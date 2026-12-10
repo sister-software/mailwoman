@@ -20,6 +20,7 @@ pub mod climate;
 pub mod color;
 pub mod data;
 pub mod facade;
+pub mod geo_grid;
 pub mod height;
 pub mod region;
 pub mod rng;
@@ -310,8 +311,13 @@ pub fn overture_tags(
 	tags
 }
 
-/// The style of one building, along `generate_buildings`'s decision order.
+/// The style of one building, along `generate_buildings`'s decision order, using the bundled Koppen-Geiger grid.
 pub fn resolve(input: &FacadeInput<'_>) -> FacadeStyle {
+	resolve_with_climate(input, Climate::at(input.lat, input.lon))
+}
+
+/// The style of one building, along `generate_buildings`'s decision order, with an explicit [`Climate`].
+pub fn resolve_with_climate(input: &FacadeInput<'_>, climate: Climate) -> FacadeStyle {
 	let scale_factor = 1.0;
 	let tags = input.tags;
 	let chances = &data::tables().chances;
@@ -406,7 +412,6 @@ pub fn resolve(input: &FacadeInput<'_>) -> FacadeStyle {
 
 	let mut rng = element_rng(group_seed);
 	let has_multiple_floors = building_height > floor_cycle + 2;
-	let climate = Climate::at(input.lat, input.lon);
 	let roof_ctx = RoofContext {
 		enclosed: neighbors.enclosed,
 		region,

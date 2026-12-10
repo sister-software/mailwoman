@@ -78,6 +78,17 @@ function readFeatureQID(feature: MapGeoJSONFeature): string | null {
 	return WIKIDATA_QID.test(trimmed) ? trimmed : null
 }
 
+function readFeatureWOFID(feature: MapGeoJSONFeature): number | null {
+	for (const key of ["wof:id", "wof_id"] as const) {
+		const raw = feature.properties?.[key]
+		const numeric = typeof raw === "number" ? raw : typeof raw === "string" && /^\d+$/u.test(raw) ? Number(raw) : null
+
+		if (numeric != null && Number.isSafeInteger(numeric) && numeric > 0) return numeric
+	}
+
+	return null
+}
+
 /**
  * Selects the rendered place label nearest the center of the viewport for `layerIDs`.
  */
@@ -142,6 +153,7 @@ function centerLabelTarget(map: MapInstance, layerIDs: readonly string[]): Place
 		placetype: kind,
 		lngLat: [lon!, lat!],
 		wikidataID: readFeatureQID(best.feature),
+		wofID: readFeatureWOFID(best.feature),
 	}
 }
 
