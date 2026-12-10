@@ -52,11 +52,18 @@ export function parseStageLabelsFor(hasResolver: boolean): string[] {
 		: ["Analyzing input shape…", "Running neural classifier…"]
 }
 
-// country-branch: the demo opens on the en-us weights.
-// The commit that added the constant recorded no reason, and the first locale
-// of the releases manifest would replace it.
 /**
- * Locale the demo opens on.
+ * Neutral release directory alias for the global byte-stem model family.
+ *
+ * Published beside the historical `en-us` release directory so callers can request
+ * `"global"` without tying global weights to one country tag.
+ */
+export const GLOBAL_RELEASE_LOCALE = "global"
+
+// country-branch: compatibility release directory alias kept for hosts and links targeting `en-us`.
+// Replaced once every caller resolves the neutral `global/releases.json` manifest directly.
+/**
+ * Compatibility release directory alias kept for hosts and links targeting the historical path.
  */
 export const DEFAULT_LOCALE = "en-us"
 

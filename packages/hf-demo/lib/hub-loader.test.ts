@@ -74,60 +74,76 @@ describe("formatModelVersion and buildModelVersions", () => {
 	it("renders dynamic picker labels without hardcoding a version before model-card.json loads", () => {
 		expect(buildModelVersions(null)).toEqual([
 			{ version: "auto", label: "Auto (Global byte-stem)" },
-			{ version: "en-us", label: "Global (byte-stem)" },
+			{ version: "global", label: "Global (byte-stem)" },
 		])
 
 		expect(buildModelVersions("v12.2.0")).toEqual([
 			{ version: "auto", label: "Auto (Global v12.2.0 byte-stem)" },
-			{ version: "en-us", label: "Global v12.2.0 (byte-stem)" },
+			{ version: "global", label: "Global v12.2.0 (byte-stem)" },
 		])
 	})
 })
 
+const SAMPLE_RELEASE = {
+	version: "v12.4.0",
+	label: "v12.4.0",
+	description: "Global byte-stem release",
+	modelSize: "22 MiB",
+	tokenizerVocab: 0,
+	steps: 80_000,
+	hasFST: true,
+	hasWOFDB: false,
+	fstFile: "fst-global.bin",
+	fstSlimFile: "fst-global-slim.bin",
+	postcodeAnchors: ["postcode-us.bin", "postcode-fr.bin", "postcode-de.bin", "postcode-gb.bin"],
+	postcodeAnchorsCompact: { "postcode-gb.bin": "postcode-gb-sectors.bin" },
+	postcodePrefixes: ["postcode-prefix-us.bin", "postcode-prefix-gb-esw.bin"],
+	artifacts: {
+		"pair-index-gb.bin": { bytes: 100, sha256: "a".repeat(64) },
+		"pair-index-in.bin": { bytes: 100, sha256: "b".repeat(64) },
+		"pair-index-us.bin": { bytes: 100, sha256: "c".repeat(64) },
+	},
+}
+
 describe("buildHFModelLoadPlan", () => {
-	it("targets packed MWN1 weights, non-US postcode anchors, slim GB sectors, prefixes, 8 pair indexes, and slim FST", () => {
-		const plan = buildHFModelLoadPlan("en-us")
+	it("derives compact postcode anchors, prefixes, pair indexes, and FST URLs from ReleaseInfo", () => {
+		const plan = buildHFModelLoadPlan("global", { release: SAMPLE_RELEASE })
 
 		expect(plan.modelURL).toBe(`${BASE}/model.mwn1`)
 		expect(plan.modelCardURL).toBe(`${BASE}/model-card.json`)
-		expect(plan.slimFSTURL).toBe(`${BASE}/fst-en-US-slim.bin`)
+		expect(plan.slimFSTURL).toBe(`${BASE}/fst-global-slim.bin`)
 		expect(plan.streetMorphologyFSTURL).toBe(`${BASE}/fst-street-morphology.bin`)
 
 		expect(plan.postcodeBinaryURLs).toEqual([
 			`${BASE}/postcode-us.bin`,
 			`${BASE}/postcode-fr.bin`,
 			`${BASE}/postcode-de.bin`,
-			`${BASE}/postcode-es.bin`,
-			`${BASE}/postcode-it.bin`,
 			`${BASE}/postcode-gb-sectors.bin`,
 		])
 
 		expect(plan.postcodePrefixURLs).toEqual([`${BASE}/postcode-prefix-us.bin`, `${BASE}/postcode-prefix-gb-esw.bin`])
 
 		expect(plan.pairIndexURLs).toEqual([
-			`${BASE}/pair-index-us.bin`,
-			`${BASE}/pair-index-fr.bin`,
 			`${BASE}/pair-index-gb.bin`,
-			`${BASE}/pair-index-de.bin`,
-			`${BASE}/pair-index-es.bin`,
-			`${BASE}/pair-index-it.bin`,
 			`${BASE}/pair-index-in.bin`,
-			`${BASE}/pair-index-nz.bin`,
+			`${BASE}/pair-index-us.bin`,
 		])
 
-		// Never requests ONNX weights, ort-wasm binaries, or the 20 MiB unaggregated GB postcode table.
-		const allURLs = [
-			plan.modelURL,
-			plan.modelCardURL,
-			plan.slimFSTURL,
-			plan.streetMorphologyFSTURL,
-			...plan.postcodeBinaryURLs,
-			...plan.postcodePrefixURLs,
-			...plan.pairIndexURLs,
-		]
-
-		expect(allURLs.every((url) => !url.endsWith(".onnx") && !url.includes("ort-wasm"))).toBe(true)
 		expect(plan.postcodeBinaryURLs).not.toContain(`${BASE}/postcode-gb.bin`)
+
+		// Full postcode anchor filenames stay active when `preferCompactPostcodes` is false.
+		const fullPlan = buildHFModelLoadPlan("en-us", { release: SAMPLE_RELEASE, preferCompactPostcodes: false })
+
+		expect(fullPlan.postcodeBinaryURLs).toContain(`${BASE}/postcode-gb.bin`)
+	})
+
+	it("returns empty auxiliary lists when no releases.json metadata is provided", () => {
+		const plan = buildHFModelLoadPlan("global")
+
+		expect(plan.postcodeBinaryURLs).toEqual([])
+		expect(plan.postcodePrefixURLs).toEqual([])
+		expect(plan.pairIndexURLs).toEqual([])
+		expect(plan.slimFSTURL).toBeNull()
 	})
 })
 
@@ -143,12 +159,20 @@ describe("presetCountryForInput", () => {
 })
 
 describe("loadHFModelBundle", () => {
-	it("propagates the model version from model-card.json, tracks MWN1 bytes, and degrades cleanly when FST is 404", async () => {
+	it("loads asset lists from releases.json, tracks MWN1 bytes, and degrades cleanly when FST is 404", async () => {
 		const progressUpdates: PipelineLoadingState[] = []
 		let capturedOpts: LoadFromURLsOptions | null = null
 
 		const fetchImpl: typeof fetch = vi.fn(async (resource) => {
 			const url = typeof resource === "string" ? resource : resource instanceof URL ? resource.href : resource.url
+
+			if (url.endsWith("/releases.json")) {
+				return Response.json({
+					locale: "global",
+					defaultVersion: "v12.4.0",
+					releases: [SAMPLE_RELEASE],
+				})
+			}
 
 			if (url.endsWith("/model.mwn1")) {
 				const payload = new Uint8Array(1024 * 512)
@@ -169,7 +193,7 @@ describe("loadHFModelBundle", () => {
 			return makeStubLoadResult({ modelVersion: "12.4.0" })
 		})
 
-		const bundle = await loadHFModelBundle("en-us", {
+		const bundle = await loadHFModelBundle("global", {
 			onProgress: (state) => progressUpdates.push(state),
 			fetchImpl,
 			loadClassifier,
@@ -195,13 +219,21 @@ describe("loadHFModelBundle", () => {
 		expect(progressUpdates.at(-1)?.byteFraction).toBe(1)
 	})
 
-	it("deserializes the optional slim FST and street-morphology FST when present on Hub", async () => {
+	it("deserializes the optional slim FST declared in releases.json and street-morphology FST when present on Hub", async () => {
 		const fstBytes = makeTinyFSTBinary()
 
 		const fetchImpl: typeof fetch = vi.fn(async (resource) => {
 			const url = typeof resource === "string" ? resource : resource instanceof URL ? resource.href : resource.url
 
-			if (url.endsWith("/fst-en-US-slim.bin") || url.endsWith("/fst-street-morphology.bin")) {
+			if (url.endsWith("/releases.json")) {
+				return Response.json({
+					locale: "global",
+					defaultVersion: "v12.4.0",
+					releases: [SAMPLE_RELEASE],
+				})
+			}
+
+			if (url.endsWith("/fst-global-slim.bin") || url.endsWith("/fst-street-morphology.bin")) {
 				return new Response(fstBytes.slice(), { status: 200 })
 			}
 
@@ -210,7 +242,7 @@ describe("loadHFModelBundle", () => {
 
 		const loadClassifier = vi.fn(async () => makeStubLoadResult({ modelVersion: "12.2.0" }))
 
-		const bundle = await loadHFModelBundle("en-us", {
+		const bundle = await loadHFModelBundle("global", {
 			fetchImpl,
 			loadClassifier,
 			wasmURL: "https://example.test/assets/neural-infer-simd.wasm",

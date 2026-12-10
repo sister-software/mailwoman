@@ -63,26 +63,32 @@ async function dirEnsure(d: PathBuilder): Promise<PathBuilder> {
 }
 
 describe("resolveDatabasePath", () => {
-	test("prefers the versioned name; falls back to legacy; null if neither", async () => {
+	test("prefers the versioned name; falls back to legacy; supports any <CC>-<SUB> subdivision", async () => {
 		const root = tmp()
 		const apDir = await dirEnsure(addressPointDatabaseRoot(await root))
 		await writeLocalTextFile("", apDir("address-points-us-tx.db"))
 
-		await expect(resolveDatabasePath(await root, "address-points", "tx", null)).resolves.toBe(
+		await expect(resolveDatabasePath(await root, "address-points", "US-TX", null)).resolves.toBe(
 			apDir("address-points-us-tx.db").toString()
 		)
 
 		await writeLocalTextFile("", apDir("address-points-us-tx-v2.db"))
 
-		await expect(resolveDatabasePath(await root, "address-points", "tx", { "address-points": "v2" })).resolves.toBe(
+		await expect(resolveDatabasePath(await root, "address-points", "US-TX", { "address-points": "v2" })).resolves.toBe(
 			apDir("address-points-us-tx-v2.db").toString()
 		)
 
-		await expect(resolveDatabasePath(await root, "address-points", "tx", { "address-points": "v9" })).resolves.toBe(
+		await expect(resolveDatabasePath(await root, "address-points", "US-TX", { "address-points": "v9" })).resolves.toBe(
 			apDir("address-points-us-tx.db").toString()
 		)
 
-		await expect(resolveDatabasePath(await root, "address-points", "zz", null)).resolves.toBeNull()
+		await writeLocalTextFile("", apDir("address-points-ca-on-2026-12.db"))
+
+		await expect(
+			resolveDatabasePath(await root, "address-points", "CA-ON", { "address-points": "2026-12" })
+		).resolves.toBe(apDir("address-points-ca-on-2026-12.db").toString())
+
+		await expect(resolveDatabasePath(await root, "address-points", "US-ZZ", null)).resolves.toBeNull()
 	})
 })
 

@@ -141,7 +141,7 @@ describe("no-single-country-foundational-slot", () => {
 		expect(errors).toEqual([])
 	})
 
-	it("admits tracked #3842 legacy sites, errors on new sites, and warns when a baseline entry is absent", async () => {
+	it("enforces a zero baseline and reports every single-country foundational slot as an error", async () => {
 		const diagnostics = await runFoundationalSlotCheck({
 			"packages/mailwoman/lib/browser-runtime/resources.ts": `
 				export const ADDRESS_LAYER_VERSIONS = { US: "2026-12-03" }
@@ -152,10 +152,15 @@ describe("no-single-country-foundational-slot", () => {
 		const errors = diagnostics.filter((diagnostic) => diagnostic.severity === DiagnosticSeverity.Error)
 		const warnings = diagnostics.filter((diagnostic) => diagnostic.severity === DiagnosticSeverity.Warning)
 
-		expect(errors).toHaveLength(1)
-		expect(errors[0]?.file).toBe("packages/mailwoman/lib/browser-runtime/resources.ts")
-		expect(errors[0]?.message).toContain("streets/gb-new.db")
-		expect(warnings.some((warning) => warning.message.includes("postcode-gb.bin"))).toBe(true)
-		expect(warnings.some((warning) => warning.message.includes("ADDRESS_LAYER_VERSIONS"))).toBe(false)
+		expect(errors).toHaveLength(2)
+
+		expect(errors.map((error) => error.message)).toEqual(
+			expect.arrayContaining([
+				expect.stringContaining("ADDRESS_LAYER_VERSIONS"),
+				expect.stringContaining("streets/gb-new.db"),
+			])
+		)
+
+		expect(warnings).toEqual([])
 	})
 })

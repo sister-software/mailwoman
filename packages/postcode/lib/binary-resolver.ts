@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: Teffen Ellis and Mailwoman contributors
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
-import { UK_POSTCODE_PATTERN } from "@mailwoman/codex/gb"
+import { compactPostcodeKey, isCompactablePostcodeCountry } from "@mailwoman/codex/labels/postcode/compact"
 import type { PostcodePlace } from "@mailwoman/core/resolver"
 
 /**
@@ -21,11 +21,6 @@ const REC_TAIL = 5
  * up to 255 two-letter country codes (510), and keyWidth (1).
  */
 export const PCB1_MAX_HEADER_BYTES = 10 + 255 * 2
-
-/**
- * Length of a GB unit postcode suffix (`[A-Z]{2}`) dropped when truncating to a sector key.
- */
-const GB_UNIT_SUFFIX_LENGTH = 2
 
 /**
  * Parsed metadata from a PCB1 header.
@@ -142,22 +137,27 @@ export interface PostcodeBinaryEntry {
 /**
  * Truncates a Great Britain unit postcode (`SW1A 1AA` or `SW1A1AA`) to its unspaced
  * outward-plus-sector key (`SW1A1`), or returns `null` when the input isn't a GB unit postcode.
+ *
+ * @deprecated Prefer `compactPostcodeKey(postcode, "GB")` from `@mailwoman/codex/labels/postcode/compact`.
+ * @public
  */
 export function gbSectorKey(postcode: string): string | null {
-	const key = postcode.trim().toUpperCase().replaceAll(" ", "")
-
-	if (!UK_POSTCODE_PATTERN.test(key)) return null
-
-	return key.slice(0, -GB_UNIT_SUFFIX_LENGTH)
+	return compactPostcodeKey(postcode, "GB")?.key ?? null
 }
 
 /**
- * Options for {@link aggregateGBSectorEntries}.
+ * Options for {@link aggregateCompactPostcodeEntries} and {@link aggregateGBSectorEntries}.
  */
-export interface AggregateGBSectorOptions {
+export interface AggregateCompactPostcodeOptions {
 	/**
-	 * Whether to retain non-unit GB entries (such as outward districts like `SW1A`)
-	 * alongside the aggregated sector entries.
+	 * Whether to retain non-unit entries of compactable countries
+	 * (such as GB outward districts like `SW1A`) alongside the aggregated compact entries.
+	 *
+	 * @defaultValue `true`
+	 */
+	includeCoarser?: boolean
+	/**
+	 * Alias of {@link includeCoarser} retained for existing callers.
 	 *
 	 * @defaultValue `true`
 	 */
@@ -165,34 +165,42 @@ export interface AggregateGBSectorOptions {
 }
 
 /**
- * Aggregates Great Britain unit postcodes (`SW1A1AA`) into sector-level entries (`SW1A1`)
- * with mean non-zero centroids, shrinking ~1.75M GB unit records to ~11K–14K records.
+ * Aggregates unit-grade postcodes across any country in `@mailwoman/codex/labels/postcode/compact`
+ * (`GB`, `NL`, `CA`, `IE`, `SG`) into compact prefix entries
+ * (`SW1A1`, `1012`, `M5V`, `D02`, `21`) with mean non-zero centroids.
  *
- * Non-GB entries always pass through unchanged.
- * Outward GB district entries pass through when `includeOutward` is true (the default).
+ * Entries for non-compactable countries pass through unchanged.
+ * Non-unit entries of compactable countries pass through when `includeCoarser` is true
+ * (the default) unless already covered by an aggregated compact key for that country.
  *
  * @public
  */
-export function aggregateGBSectorEntries(
+export function aggregateCompactPostcodeEntries(
 	entries: Iterable<PostcodeBinaryEntry>,
-	options: AggregateGBSectorOptions = {}
+	options: AggregateCompactPostcodeOptions = {}
 ): PostcodeBinaryEntry[] {
-	const includeOutward = options.includeOutward ?? true
-	const sectors = new Map<string, { latSum: number; lonSum: number; count: number }>()
+	const includeCoarser = options.includeCoarser ?? options.includeOutward ?? true
+
+	const buckets = new Map<
+		string,
+		{ country: string; postcode: string; latSum: number; lonSum: number; count: number }
+	>()
+
 	const passthrough: PostcodeBinaryEntry[] = []
 
 	for (const entry of entries) {
-		// country-branch: Royal Mail unit postcodes follow outward+sector+unit syntax.
-		// A generic codex truncation table would replace this.
-		if (entry.country === "GB") {
-			const sector = gbSectorKey(entry.postcode)
+		const country = entry.country.trim().toUpperCase()
 
-			if (sector !== null) {
-				let acc = sectors.get(sector)
+		if (isCompactablePostcodeCountry(country)) {
+			const match = compactPostcodeKey(entry.postcode, country)
+
+			if (match !== null) {
+				const bucketKey = `${country}:${match.key}`
+				let acc = buckets.get(bucketKey)
 
 				if (!acc) {
-					acc = { latSum: 0, lonSum: 0, count: 0 }
-					sectors.set(sector, acc)
+					acc = { country, postcode: match.key, latSum: 0, lonSum: 0, count: 0 }
+					buckets.set(bucketKey, acc)
 				}
 
 				if (entry.lat !== 0 || entry.lon !== 0) {
@@ -205,7 +213,7 @@ export function aggregateGBSectorEntries(
 				continue
 			}
 
-			if (!includeOutward) continue
+			if (!includeCoarser) continue
 		}
 
 		passthrough.push(entry)
@@ -213,23 +221,36 @@ export function aggregateGBSectorEntries(
 
 	const result: PostcodeBinaryEntry[] = []
 
-	for (const [postcode, acc] of sectors) {
+	for (const acc of buckets.values()) {
 		result.push({
-			postcode,
-			country: "GB",
+			postcode: acc.postcode,
+			country: acc.country,
 			lat: acc.count > 0 ? acc.latSum / acc.count : 0,
 			lon: acc.count > 0 ? acc.lonSum / acc.count : 0,
 		})
 	}
 
 	for (const entry of passthrough) {
-		// country-branch: skip pre-existing GB sector rows covered by aggregated sectors.
-		// A generic codex truncation table would replace this.
-		if (entry.country === "GB" && sectors.has(entry.postcode)) continue
+		const country = entry.country.trim().toUpperCase()
+
+		if (buckets.has(`${country}:${entry.postcode}`)) continue
 		result.push(entry)
 	}
 
 	return result
+}
+
+/**
+ * Aggregates Great Britain unit postcodes (`SW1A1AA`) into sector-level entries
+ * (`SW1A1`) via {@link aggregateCompactPostcodeEntries}.
+ *
+ * @public
+ */
+export function aggregateGBSectorEntries(
+	entries: Iterable<PostcodeBinaryEntry>,
+	options: AggregateCompactPostcodeOptions = {}
+): PostcodeBinaryEntry[] {
+	return aggregateCompactPostcodeEntries(entries, options)
 }
 
 function encodeKey(s: string, width: number, out: Uint8Array, offset: number): void {

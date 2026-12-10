@@ -11,6 +11,7 @@ import { mulberry32 } from "@mailwoman/core/math/random"
 import { describe, expect, it } from "vitest"
 
 import {
+	aggregateCompactPostcodeEntries,
 	aggregateGBSectorEntries,
 	gbSectorKey,
 	PostcodeBinaryLookup,
@@ -166,5 +167,31 @@ describe("gbSectorKey and aggregateGBSectorEntries", () => {
 		)
 
 		expect(aggregated.map((entry) => entry.postcode)).toEqual(["SW1A1"])
+	})
+})
+
+describe("aggregateCompactPostcodeEntries", () => {
+	it("aggregates unit-grade postcodes across GB, NL, CA, IE, and SG while leaving non-compactable countries intact", () => {
+		const aggregated = aggregateCompactPostcodeEntries([
+			{ postcode: "1012LM", country: "NL", lat: 52.37, lon: 4.89 },
+			{ postcode: "1012AB", country: "NL", lat: 52.39, lon: 4.91 },
+			{ postcode: "M5V3L9", country: "CA", lat: 43.64, lon: -79.38 },
+			{ postcode: "M5V2T6", country: "CA", lat: 43.66, lon: -79.4 },
+			{ postcode: "D02AF30", country: "IE", lat: 53.34, lon: -6.26 },
+			{ postcode: "D02X285", country: "IE", lat: 53.36, lon: -6.24 },
+			{ postcode: "238823", country: "SG", lat: 1.3, lon: 103.83 },
+			{ postcode: "238899", country: "SG", lat: 1.32, lon: 103.85 },
+			{ postcode: "94105", country: "US", lat: 37.789, lon: -122.396 },
+		])
+
+		const lookup = new PostcodeBinaryLookup(serializePostcodeBinary(aggregated))
+
+		expect(lookup.count).toBe(5)
+		expect(lookup.lookup("1012")[0]?.country).toBe("NL")
+		expect(lookup.lookup("1012")[0]?.lat).toBeCloseTo(52.38, 2)
+		expect(lookup.lookup("M5V")[0]?.country).toBe("CA")
+		expect(lookup.lookup("D02")[0]?.country).toBe("IE")
+		expect(lookup.lookup("23")[0]?.country).toBe("SG")
+		expect(lookup.lookup("94105")[0]?.country).toBe("US")
 	})
 })

@@ -27,7 +27,7 @@ import type { StreetLocale } from "@mailwoman/resolver-wof-sqlite/labels/street/
 import { resolvePath, type PathBuilderLike } from "path-ts"
 
 import type { LayerCatalog } from "#data/catalog"
-import { usStateFileSources } from "#geocode/layers/us/state-files"
+import { subdivisionFileSources } from "#geocode/layers/subdivision-files"
 
 /**
  * Returns the databases of one region, by its ISO 3166-2 code such as `US-TX`.
@@ -270,16 +270,12 @@ function keepFirst<Lookup>(
 }
 
 /**
- * Builds the region provider a geocode reads: the address layer of every country that
- * has a manifest, then the older per-state files of the United States.
- *
- * A region the address layer lists reads its address points there, and any other
- * region reads the older per-state file when one exists.
- * Interpolation has no manifest, so every region reads the older per-state file.
+ * Builds the region provider a geocode reads: the address layer of every country that has
+ * a manifest, then subdivision-scoped address-point and interpolation files discovered
+ * from `LayerCatalog`, interpolation manifests, and on-disk subdivision files.
  *
  * @param catalog The snapshot a session already read, so the provider resolves
  * from the session's generation.
- * Absent, the older per-state files are resolved from the active selection.
  */
 export async function createRegionDatabaseProvider(
 	factory: RegionDatabaseFactory,
@@ -292,6 +288,6 @@ export async function createRegionDatabaseProvider(
 		...(openAddressLayerLookup && readLatestAddressLayerManifests
 			? [addressLayerSource({ openAddressLayerLookup, readLatestAddressLayerManifests }, dataRoot)]
 			: []),
-		...usStateFileSources(factory, dataRoot, catalog),
+		...subdivisionFileSources(factory, dataRoot, catalog),
 	])
 }

@@ -40,7 +40,7 @@ export const MUTABLE_CACHE_CONTROL = "public, max-age=60, must-revalidate"
  * to the version rewrites its manifest.
  */
 const MUTABLE_FILES = new Set(["releases.json", "manifest.json"])
-const MUTABLE_PATHS = new Set(["streets/index.json"])
+const MUTABLE_PATHS = new Set(["streets/index.json", "addresses/index.json", "interpolation/index.json"])
 const VERSIONED_DIRECTORIES = new Set(["pair-index", "autocomplete"])
 
 /**
@@ -274,7 +274,7 @@ async function assertNotPrecompressed(file: string, relativePath: string): Promi
  * Directories holding read-only street-tier databases that must be sealed before upload:
  * legacy per-state `street/us/<state>/situs.db` and manifest-driven `streets/<cc>/<version>/*.db`.
  */
-const STREET_TIER_DIRECTORIES = new Set(["street", "streets"])
+const STREET_TIER_DIRECTORIES = new Set(["street", "streets", "interpolation"])
 
 /**
  * Refuses a street-tier database that isn't sealed.

@@ -2,8 +2,8 @@
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
 /**
- *   The street tier's manifest-driven address-layer lookups, opened by byte ranges through the
- *   shared `AddressKeyPointLookup`, with lazy `detail.db` and optional TIGER interpolation fallback.
+ *   The street tier's manifest-driven address-layer lookups, opened by byte ranges through the shared
+ *   `AddressKeyPointLookup`, with lazy `detail.db` and manifest-driven range interpolation fallback.
  */
 
 import { allKeyed } from "@mailwoman/core/async/promises"
@@ -12,20 +12,26 @@ import type {
 	AddressLayerManifestLike,
 	AddressLayerRegionEntry,
 } from "@mailwoman/resolver-wof-sqlite/address/keys/select"
+import type { CountryLayerIndex } from "@mailwoman/resolver-wof-sqlite/country-index"
+import {
+	type InterpolationLayerManifest,
+	selectInterpolationLayerRegion,
+} from "@mailwoman/resolver-wof-sqlite/labels/street/interpolation/manifest"
 import type { RangeDatabase } from "@mailwoman/resolver-wof-wasm/httpvfs/database"
 import type { HTTPVFSInterpolator } from "@mailwoman/resolver-wof-wasm/httpvfs/street"
-import { fetchAddressLayerManifest } from "mailwoman/browser-runtime/manifest"
 import {
-	addressLayerFileURL,
-	addressLayerVersionForCountry,
-	streetExtractURL,
-} from "mailwoman/browser-runtime/resources"
+	fetchAddressLayerIndex,
+	fetchAddressLayerManifestByPath,
+	fetchInterpolationIndex,
+	fetchInterpolationManifestByPath,
+} from "mailwoman/browser-runtime/manifest"
+import { addressLayerFileURL, interpolationFileURL } from "mailwoman/browser-runtime/resources"
 
 /**
  * One region's street lookups, opened together from its address-layer manifest entry.
  *
- * `detail.db` and `interp.db` open lazily on first need so single-hit rooftop
- * queries issue range reads only against `lookup.db`.
+ * `detail.db` and any country interpolation extract open lazily on first need
+ * so single-hit rooftop queries issue range reads only against `lookup.db`.
  */
 export interface StreetLookups {
 	situs: AddressPointLookup
@@ -44,25 +50,53 @@ export interface StreetLookups {
  */
 export const OPEN_STREET_EXTRACT_LIMIT = 2
 
+let addressIndexPromise: Promise<CountryLayerIndex | null> | null = null
+let interpolationIndexPromise: Promise<CountryLayerIndex | null> | null = null
 const manifestCache = new Map<string, Promise<AddressLayerManifestLike | null>>()
+const interpolationManifestCache = new Map<string, Promise<InterpolationLayerManifest | null>>()
+
+function loadAddressLayerIndex(): Promise<CountryLayerIndex | null> {
+	addressIndexPromise ??= fetchAddressLayerIndex().catch((error: unknown) => {
+		console.warn("[mailwoman earth] address-layer catalog unavailable", error)
+
+		addressIndexPromise = null
+
+		return null
+	})
+
+	return addressIndexPromise
+}
+
+function loadInterpolationIndex(): Promise<CountryLayerIndex | null> {
+	interpolationIndexPromise ??= fetchInterpolationIndex().catch((error: unknown) => {
+		console.warn("[mailwoman earth] interpolation catalog unavailable", error)
+
+		interpolationIndexPromise = null
+
+		return null
+	})
+
+	return interpolationIndexPromise
+}
 
 /**
- * Loads and caches a country's address-layer manifest (`addresses/<cc>/<version>/manifest.json`).
+ * Loads and caches a country's address-layer manifest discovered through `addresses/index.json`.
  *
- * Returns `null` when no address-layer version is pinned for `country` or when the manifest cannot be read.
+ * Returns `null` when `addresses/index.json` is absent, omits `country`, or cannot be read.
  */
-export function loadAddressLayerManifest(country: string): Promise<AddressLayerManifestLike | null> {
+export async function loadAddressLayerManifest(country: string): Promise<AddressLayerManifestLike | null> {
 	const cc = country.trim().toUpperCase()
-	const version = addressLayerVersionForCountry(cc)
+	const index = await loadAddressLayerIndex()
+	const entry = index?.countries[cc]
 
-	if (!version) return Promise.resolve(null)
+	if (!entry) return null
 
-	const key = `${cc}:${version}`
+	const key = `${cc}:${entry.version}`
 	const existing = manifestCache.get(key)
 
 	if (existing) return existing
 
-	const loaded = fetchAddressLayerManifest(cc, version).catch((error: unknown) => {
+	const loaded = fetchAddressLayerManifestByPath(entry.manifest).catch((error: unknown) => {
 		console.warn(`[mailwoman earth] address-layer manifest for ${cc} unavailable`, error)
 
 		manifestCache.delete(key)
@@ -75,19 +109,43 @@ export function loadAddressLayerManifest(country: string): Promise<AddressLayerM
 	return loaded
 }
 
-function usInterpolationSlug(country: string, region: AddressLayerRegionEntry): string | null {
-	// country-branch: TIGER range interpolation extracts exist only for United States
-	// subdivisions until the interpolation layer is rekeyed.
-	if (country.trim().toUpperCase() !== "US") return null
+async function loadInterpolationLayerManifest(country: string): Promise<InterpolationLayerManifest | null> {
+	const cc = country.trim().toUpperCase()
+	const index = await loadInterpolationIndex()
+	const entry = index?.countries[cc]
 
-	const match = /^US-([A-Z]{2})$/iu.exec(region.subdivision ?? "")
+	if (!entry) return null
 
-	return match?.[1]?.toLowerCase() ?? null
+	const key = `${cc}:${entry.version}`
+	const existing = interpolationManifestCache.get(key)
+
+	if (existing) return existing
+
+	const loaded = fetchInterpolationManifestByPath(entry.manifest).catch((error: unknown) => {
+		console.warn(`[mailwoman earth] interpolation manifest for ${cc} unavailable`, error)
+
+		interpolationManifestCache.delete(key)
+
+		return null
+	})
+
+	interpolationManifestCache.set(key, loaded)
+
+	return loaded
+}
+
+function regionCenter(region: AddressLayerRegionEntry): { lat: number; lon: number } | null {
+	if (!region.bbox) return null
+
+	return {
+		lat: (region.bbox.minLat + region.bbox.maxLat) / 2,
+		lon: (region.bbox.minLon + region.bbox.maxLon) / 2,
+	}
 }
 
 /**
  * Opens the manifest-listed `lookup.db` for `region` through the shared `AddressKeyPointLookup`,
- * opening `detail.db` and TIGER `interp.db` lazily only when a lookup needs them.
+ * opening `detail.db` and any manifest-listed interpolation extract lazily only when a lookup needs them.
  */
 export async function openStreetLookups(
 	country: string,
@@ -141,37 +199,47 @@ export async function openStreetLookups(
 		detail: openDetail,
 	})
 
-	const interpSlug = usInterpolationSlug(country, region)
+	const interp: Pick<HTTPVFSInterpolator, "find"> = {
+		async find(query) {
+			if (closed) return null
 
-	const interp: Pick<HTTPVFSInterpolator, "find"> | null = interpSlug
-		? {
-				async find(query) {
-					if (closed) return null
+			interpPromise ??= (async () => {
+				const interpManifest = await loadInterpolationLayerManifest(country)
 
-					interpPromise ??= openRangeDatabase(streetExtractURL(interpSlug, "interp"), sqliteRuntimeBaseURL)
-						.then((db) => {
-							if (closed) {
-								db.close?.()
+				if (!interpManifest || closed) return null
 
-								return null
-							}
+				const interpRegion = selectInterpolationLayerRegion(interpManifest, {
+					subdivision: region.subdivision,
+					point: regionCenter(region),
+				})
 
-							interpDB = db
+				if (!interpRegion || closed) return null
 
-							return new HTTPVFSInterpolator(db)
-						})
-						.catch((error: unknown) => {
-							console.warn(`[mailwoman earth] interpolation extract for ${interpSlug} unavailable`, error)
+				const db = await openRangeDatabase(interpolationFileURL(interpRegion.file.path), sqliteRuntimeBaseURL)
 
-							return null
-						})
+				if (closed) {
+					db.close?.()
 
-					const loaded = await interpPromise
+					return null
+				}
 
-					return loaded ? loaded.find(query) : null
-				},
-			}
-		: null
+				interpDB = db
+
+				return new HTTPVFSInterpolator(db, {
+					source: interpManifest.source,
+					release: interpManifest.release,
+				})
+			})().catch((error: unknown) => {
+				console.warn(`[mailwoman earth] interpolation extract for ${region.region} unavailable`, error)
+
+				return null
+			})
+
+			const loaded = await interpPromise
+
+			return loaded ? loaded.find(query) : null
+		},
+	}
 
 	return {
 		situs,

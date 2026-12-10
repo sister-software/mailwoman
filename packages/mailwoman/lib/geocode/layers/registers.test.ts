@@ -11,12 +11,7 @@
 import { temporaryDirectory } from "@mailwoman/core/fs/temporary"
 import { makeDirectories } from "@mailwoman/core/fs/writers"
 import { createLayerManifestTable, LayerFreshnessPolicy, LayerTier, writeLayerManifest } from "@mailwoman/core/layers"
-import {
-	GNAF_ATTRIBUTION,
-	GNAF_LICENSE,
-	GNAF_SOURCE_LOCATIONS,
-	GNAF_SOURCE_NAME,
-} from "@mailwoman/corpus/au/adapters/gnaf/source"
+import { GNAF_ATTRIBUTION, GNAF_LICENSE, GNAF_SOURCE_NAME } from "@mailwoman/corpus/au/adapters/gnaf/source"
 import { ObligationRefusal } from "@mailwoman/license/refusals"
 import {
 	ADDRESS_POINT_COLUMNS,
@@ -80,6 +75,8 @@ async function writeAUFixture(root: string, options: { license?: string | null }
 			attribution: GNAF_ATTRIBUTION,
 			source: `${GNAF_SOURCE_NAME}:au`,
 			sourceVintage: "may26-gda2020",
+			sourceURL: "https://data.gov.au/data/dataset/geocoded-national-address-file-g-naf",
+			localityLevel: "finest",
 			buildCmd: "mailwoman gazetteer build gnaf-rooftop",
 			buildSHA: "0000000000000000000000000000000000000000",
 			freshnessPolicy: LayerFreshnessPolicy.Sealed,
@@ -124,7 +121,16 @@ describe("NationalRegisterDatabaseProvider", () => {
 		).toMatchObject({ lat: -35.27776335, lon: 149.13254498, source: "gnaf:au" })
 
 		expect(provider.layerDatabases("au")).toEqual([
-			{ tier: "addressPoints", path, sourceLocations: GNAF_SOURCE_LOCATIONS },
+			{
+				tier: "addressPoints",
+				path,
+				sourceLocations: {
+					"gnaf:au": {
+						title: GNAF_ATTRIBUTION,
+						url: "https://data.gov.au/data/dataset/geocoded-national-address-file-g-naf",
+					},
+				},
+			},
 		])
 	})
 

@@ -12,9 +12,9 @@ import type { GeocodeResult } from "@mailwoman/core/geocode"
 import { type DropInGeocoder, openDropInGeocoder } from "mailwoman/cli/kit/dropin"
 import type { LayerContribution } from "mailwoman/geocode/layers/contributions"
 import {
-	banLayer,
 	customerAddressPointsLayer,
 	forkEntityProbe,
+	nationalRegistersLayer,
 	observationRoutes,
 	osmLayer,
 	regionDatabases,
@@ -23,13 +23,12 @@ import {
 /**
  * The data layers the OGC server composes.
  *
- * The server consults customer-local BYOD address points, the national open register (BAN),
- * and then the OpenStreetMap tier, as the Photon and Nominatim servers do.
- * It leaves national Overture out, so `/search` reads every collection it lists.
+ * The server consults customer-local BYOD address points, national open registers,
+ * and then the OpenStreetMap tier.
  */
 const OGC_LAYERS: readonly LayerContribution[] = [
 	customerAddressPointsLayer,
-	banLayer,
+	nationalRegistersLayer,
 	osmLayer,
 	regionDatabases,
 	forkEntityProbe,

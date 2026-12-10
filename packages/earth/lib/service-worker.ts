@@ -64,13 +64,11 @@ import { servedFromCachePlugin } from "@mailwoman/service-worker-cache/served-fr
 import { isSkipWaitingMessage } from "@mailwoman/service-worker-cache/skip-waiting"
 import { tornBodyPlugin } from "@mailwoman/service-worker-cache/torn-body"
 import {
-	ADDRESS_LAYER_VERSIONS,
 	ADMIN_GAZETTEER_VERSION,
 	AUTOCOMPLETE_INDEX_VERSION,
 	OSM_RELEASE,
 	PAIR_INDEX_VERSION,
 	POI_LAYER_VERSION,
-	US_INTERPOLATION_EXTRACT_VERSION,
 	WOF_POLYGONS_VERSION,
 } from "mailwoman/browser-runtime/resources"
 import { CacheableResponsePlugin } from "workbox-cacheable-response"
@@ -156,8 +154,6 @@ const ACTIVE_DATED_VERSIONS: readonly string[] = [
 	ADMIN_GAZETTEER_VERSION,
 	WOF_POLYGONS_VERSION,
 	POI_LAYER_VERSION,
-	US_INTERPOLATION_EXTRACT_VERSION,
-	...Object.values(ADDRESS_LAYER_VERSIONS),
 	PAIR_INDEX_VERSION,
 	AUTOCOMPLETE_INDEX_VERSION,
 	OSM_RELEASE,

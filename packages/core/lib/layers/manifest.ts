@@ -108,6 +108,12 @@ export interface LayerManifest {
 	 * `null` or absent means the layer is global or didn't declare a country list.
 	 */
 	countries?: readonly string[] | null
+	/**
+	 * Locality granularity stored in `locality_norm` (`"place"` or `"finest"`).
+	 *
+	 * `null` or absent means the build didn't declare a granularity.
+	 */
+	localityLevel?: "place" | "finest" | null
 }
 
 export interface CoverageCell {
@@ -248,6 +254,14 @@ function parseCountries(raw: string): string[] {
 	return parsed as string[]
 }
 
+function assertLocalityLevelInvariant(level: string | null | undefined): void {
+	if (level == null) return
+
+	if (level !== "place" && level !== "finest") {
+		throw new Error(`layer manifest: localityLevel must be "place" or "finest", got ${stringifyJSON(level)}`)
+	}
+}
+
 function assertManifestInvariants(
 	manifest: Pick<
 		LayerManifest,
@@ -260,10 +274,12 @@ function assertManifestInvariants(
 		| "sourceSnapshotDate"
 		| "transformations"
 		| "countries"
+		| "localityLevel"
 	>
 ): void {
 	assertAdmissibleLicenseExpression(manifest.license, "layer manifest")
 	assertCountriesInvariant(manifest.countries)
+	assertLocalityLevelInvariant(manifest.localityLevel)
 
 	if (!TIERS.has(manifest.tier)) {
 		throw new Error(`layer manifest: unknown tier ${stringifyJSON(manifest.tier)}`)
@@ -357,6 +373,8 @@ export function toLayerManifest(row: Record<string, string | number | null>): La
 		sourceFilename: row.source_filename == null ? null : String(row.source_filename),
 		sourceSnapshotDate: row.source_snapshot_date == null ? null : String(row.source_snapshot_date),
 		transformations: row.transformations == null ? null : parseTransformations(String(row.transformations)),
+		countries: row.countries == null ? null : parseCountries(String(row.countries)),
+		localityLevel: row.locality_level == null ? null : (String(row.locality_level) as "place" | "finest"),
 	}
 
 	assertManifestInvariants(manifest)
@@ -508,6 +526,7 @@ export async function writeLayerManifest(db: layerschemahandle, manifest: LayerM
 			...(manifest.sourceSnapshotDate ? { source_snapshot_date: manifest.sourceSnapshotDate } : {}),
 			...(manifest.transformations != null ? { transformations: stringifyJSON(manifest.transformations) } : {}),
 			...(manifest.countries != null ? { countries: stringifyJSON(manifest.countries) } : {}),
+			...(manifest.localityLevel != null ? { locality_level: manifest.localityLevel } : {}),
 		})
 		.execute()
 }
@@ -615,6 +634,7 @@ async function readManifestRow(db: layerschemahandle): Promise<LayerManifest> {
 		sourceSnapshotDate: row.source_snapshot_date ?? null,
 		transformations: row.transformations != null ? parseTransformations(row.transformations) : null,
 		countries: row.countries != null ? parseCountries(row.countries) : null,
+		localityLevel: row.locality_level != null ? (row.locality_level as "place" | "finest") : null,
 	}
 
 	assertManifestInvariants(manifest)

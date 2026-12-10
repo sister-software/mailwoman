@@ -124,8 +124,9 @@ export function sqliteRuntimeBaseURL(siteBaseURL: string): string {
  * Flip this constant after `mailwoman release verify <date>` passes so every Worker
  * and browser consumer swaps to the new planet release together.
  *
- * Non-OSM permissive layers (`ADMIN_GAZETTEER_VERSION`, `WOF_POLYGONS_VERSION`, `POI_LAYER_VERSION`,
- * `US_INTERPOLATION_EXTRACT_VERSION`, and `ADDRESS_LAYER_VERSIONS`) keep their own source versions.
+ * Non-OSM permissive layers (`ADMIN_GAZETTEER_VERSION`, `WOF_POLYGONS_VERSION`, `POI_LAYER_VERSION`)
+ * keep their own source versions, while per-country address, street, and interpolation
+ * layers are discovered from their top-level `index.json` catalogs.
  */
 export const OSM_RELEASE = "2026-10-26"
 
@@ -193,40 +194,10 @@ export function osmReleaseManifestURL(planetDate: string = OSM_RELEASE): string 
 }
 
 /**
- * Returns a street-extract URL for US interpolation extracts.
+ * Returns the URL of the top-level permissive address-layer catalog (`addresses/index.json`).
  */
-export function streetExtractURL(slug: string, kind: "interp"): string {
-	return `${ASSET_BASE_URL}street/us/${slug}/${US_INTERPOLATION_EXTRACT_VERSION}/${kind}.db`
-}
-
-/**
- * Version of the published US state interpolation extracts.
- *
- * The browser caches range chunks by URL and offset, so a rebuilt extract is published
- * under a new version and never over an existing URL.
- * Update it after uploading rebuilt extracts.
- */
-export const US_INTERPOLATION_EXTRACT_VERSION = "2026-10-02"
-
-/**
- * Published address-layer manifest versions by ISO 3166-1 alpha-2 country code,
- * matching `release.config.json`'s `addressLayers`.
- *
- * Each country's `manifest.json` lists its own region files (`lookup.db` and `detail.db`),
- * so neither the browser nor the Worker keeps a list of states or subdivisions in code.
- */
-export const ADDRESS_LAYER_VERSIONS: Readonly<Record<string, string>> = {
-	US: "2026-12-03",
-}
-
-/**
- * Returns the pinned address-layer version for `country` (ISO 3166-1 alpha-2), or `null`
- * when no address-layer manifest is published for that country.
- */
-export function addressLayerVersionForCountry(country: string | null | undefined): string | null {
-	if (!country) return null
-
-	return ADDRESS_LAYER_VERSIONS[country.trim().toUpperCase()] ?? null
+export function addressLayerIndexURL(): string {
+	return `${ASSET_BASE_URL}addresses/index.json`
 }
 
 /**
@@ -241,6 +212,20 @@ export function addressLayerManifestURL(country: string, version: string): strin
  * (such as `addresses/us-wi/2026-12-03/lookup.db`).
  */
 export function addressLayerFileURL(relativePath: string): string {
+	return `${ASSET_BASE_URL}${relativePath.replace(/^\/+/u, "")}`
+}
+
+/**
+ * Returns the URL of the top-level range-interpolation catalog (`interpolation/index.json`).
+ */
+export function interpolationIndexURL(): string {
+	return `${ASSET_BASE_URL}interpolation/index.json`
+}
+
+/**
+ * Returns the full public asset URL for a manifest-listed interpolation file path.
+ */
+export function interpolationFileURL(relativePath: string): string {
 	return `${ASSET_BASE_URL}${relativePath.replace(/^\/+/u, "")}`
 }
 
@@ -346,19 +331,26 @@ export function neuralClassifierLoadURLs(
 		 */
 		preferPackedModel?: boolean
 		/**
-		 * When true (the default), swaps the full 20 MiB `postcode-gb.bin` unit table for
-		 * the ~126 KiB sector-aggregated `postcode-gb-sectors.bin` sibling.
+		 * Map from full postcode anchor filenames to compact sibling filenames declared
+		 * in `releases.json` (`postcodeAnchorsCompact`).
+		 */
+		postcodeAnchorsCompact?: Readonly<Record<string, string>>
+		/**
+		 * When true (the default), substitutes any compact postcode sibling declared in
+		 * `postcodeAnchorsCompact` for its full unit-grade anchor table.
 		 *
 		 * @defaultValue `true`
 		 */
-		preferGBSectorPostcodes?: boolean
+		preferCompactPostcodes?: boolean
 	}
 ): NeuralClassifierLoadURLs {
-	const preferGBSectorPostcodes = opts.preferGBSectorPostcodes ?? true
+	const preferCompactPostcodes = opts.preferCompactPostcodes ?? true
+	const compactMap = opts.postcodeAnchorsCompact
 
-	const postcodeAnchors = preferGBSectorPostcodes
-		? opts.postcodeAnchors.map((file) => (file === "postcode-gb.bin" ? "postcode-gb-sectors.bin" : file))
-		: opts.postcodeAnchors
+	const postcodeAnchors =
+		preferCompactPostcodes && compactMap
+			? opts.postcodeAnchors.map((file) => compactMap[file] ?? file)
+			: opts.postcodeAnchors
 
 	const usePackedModel = opts.preferPackedModel !== false && !opts.splitEmbeddings && opts.encoder !== "sentencepiece"
 
@@ -493,29 +485,42 @@ export function pairIndexURLs(baseURL: string, countries: readonly string[]): st
 	return countries.map((cc) => `${base}/pair-index-${cc}.bin`)
 }
 
+function defaultFSTFilenameTag(locale: string): string {
+	const parts = locale.trim().split("-")
+
+	if (parts.length === 2 && parts[0] && parts[1] && parts[1].length === 2) {
+		return `${parts[0].toLowerCase()}-${parts[1].toUpperCase()}`
+	}
+
+	return locale.trim().toLowerCase()
+}
+
 /**
  * Loads the release's FST gazetteer and, when the binary includes it, its provenance.
  *
  * `fetchImpl` lets the release loader check the binary against the manifest's integrity record.
- * By default (`options.slim !== false`), tries `fst-en-US-slim.bin` first
- * and falls back to `fst-en-US.bin`.
+ * Reads explicit `fstSlimFile` / `fstFile` filenames from `ReleaseInfo` when supplied,
+ * and derives locale-tagged filenames only when a caller omits them.
  */
 export async function loadFSTGazetteer(
 	locale: string,
 	version: string,
 	fetchImpl: typeof fetch = fetchWithRetry,
-	options?: { slim?: boolean }
+	options?: { slim?: boolean; fstFile?: string | null; fstSlimFile?: string | null }
 ): Promise<{ matcher: FSTMatcherLike; provenance: FSTProvenance | null }> {
 	const slim = options?.slim ?? true
+	const fallbackTag = defaultFSTFilenameTag(locale)
+	const slimFile = options?.fstSlimFile ?? `fst-${fallbackTag}-slim.bin`
+	const fullFile = options?.fstFile ?? `fst-${fallbackTag}.bin`
 
 	const fetchFSTBytes = async (): Promise<ArrayBuffer> => {
-		if (slim) {
-			const slimRes = await fetchImpl(assetURL(locale, version, "fst-en-US-slim.bin"))
+		if (slim && slimFile) {
+			const slimRes = await fetchImpl(assetURL(locale, version, slimFile))
 
 			if (slimRes.ok) return slimRes.arrayBuffer()
 		}
 
-		const res = await fetchImpl(assetURL(locale, version, "fst-en-US.bin"))
+		const res = await fetchImpl(assetURL(locale, version, fullFile))
 
 		if (!res.ok) throw new Error(`FST fetch failed (${res.status})`)
 

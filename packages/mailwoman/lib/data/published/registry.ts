@@ -68,7 +68,7 @@ export function availableDataEntry(bundle: DataBundle): AvailableDataEntry {
 
 		if (!role) throw new Error(`${bundle.name}: ${artifact.remotePath} records no serving role`)
 
-		const subdivision = bundleArtifactSubdivision(artifact)
+		const subdivision = bundleArtifactSubdivision(artifact, bundle)
 		let normalization: NormalizationIdentity | null = null
 
 		if (ROLE_REQUIREMENTS[role].normalization === NormalizationRequirement.Required) {

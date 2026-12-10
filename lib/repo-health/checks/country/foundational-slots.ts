@@ -18,9 +18,8 @@
  *   - `static-country-map`: 1–2 country static layer-discovery maps or lists
  *     (`ADDRESS_LAYER_VERSIONS = { US }`, `NATIONAL_REGISTER_COUNTRIES = ["au"]`, `{ gb: ... }`).
  *
- *   Legacy P2 sites tracked by #3842 sit in {@link FOUNDATIONAL_SLOT_BASELINE}.
- *   Any new violation fails CI immediately.
- *   When a legacy site is removed, a warning reports that the baseline can shrink.
+ *   {@link FOUNDATIONAL_SLOT_BASELINE} is empty (`[]`), so every violation in runtime and
+ *   Worker packages fails CI immediately.
  */
 
 import { hasCountry, worldCountries } from "@mailwoman/codex/country/sets"
@@ -78,139 +77,11 @@ interface FoundationalSlotBaselineEntry {
 }
 
 /**
- * Legacy P2 foundational slots tracked for removal in #3842.
+ * Tracked legacy foundational slots (burned down to zero in #3842).
  *
  * Do not add new entries here.
- * Remove entries as #3842 burns down each legacy site.
  */
-const FOUNDATIONAL_SLOT_BASELINE: readonly FoundationalSlotBaselineEntry[] = [
-	{
-		file: "packages/earth/lib/runtime/street-lookups.ts",
-		kind: "single-country-slot",
-		symbol: "usInterpolationSlug",
-		issue: "#3842",
-	},
-	{
-		file: "packages/engine-worker/lib/release-pipeline.ts",
-		kind: "single-country-slot",
-		symbol: "preferGBSectorPostcodes",
-		issue: "#3842",
-	},
-	{
-		file: "packages/mailwoman/lib/browser-runtime/load-assets.ts",
-		kind: "single-country-slot",
-		symbol: "preferGBSectorPostcodes",
-		issue: "#3842",
-	},
-	{
-		file: "packages/mailwoman/lib/browser-runtime/manifest.ts",
-		kind: "artifact-key",
-		symbol: "postcode-us.bin",
-		issue: "#3842",
-	},
-	{
-		file: "packages/mailwoman/lib/browser-runtime/manifest.ts",
-		kind: "artifact-key",
-		symbol: "postcode-de.bin",
-		issue: "#3842",
-	},
-	{
-		file: "packages/mailwoman/lib/browser-runtime/manifest.ts",
-		kind: "artifact-key",
-		symbol: "postcode-fr.bin",
-		issue: "#3842",
-	},
-	{
-		file: "packages/mailwoman/lib/browser-runtime/resources.ts",
-		kind: "artifact-key",
-		symbol: "street/us/${...}/${...}/${...}.db",
-		issue: "#3842",
-	},
-	{
-		file: "packages/mailwoman/lib/browser-runtime/resources.ts",
-		kind: "single-country-slot",
-		symbol: "US_INTERPOLATION_EXTRACT_VERSION",
-		issue: "#3842",
-	},
-	{
-		file: "packages/mailwoman/lib/browser-runtime/resources.ts",
-		kind: "static-country-map",
-		symbol: "ADDRESS_LAYER_VERSIONS",
-		issue: "#3842",
-	},
-	{
-		file: "packages/mailwoman/lib/browser-runtime/resources.ts",
-		kind: "single-country-slot",
-		symbol: "preferGBSectorPostcodes",
-		issue: "#3842",
-	},
-	{
-		file: "packages/mailwoman/lib/browser-runtime/resources.ts",
-		kind: "artifact-key",
-		symbol: "postcode-gb.bin",
-		issue: "#3842",
-	},
-	{
-		file: "packages/mailwoman/lib/browser-runtime/resources.ts",
-		kind: "artifact-key",
-		symbol: "postcode-gb-sectors.bin",
-		issue: "#3842",
-	},
-	{
-		file: "packages/mailwoman/lib/browser-runtime/resources.ts",
-		kind: "artifact-key",
-		symbol: "fst-en-US-slim.bin",
-		issue: "#3842",
-	},
-	{
-		file: "packages/mailwoman/lib/browser-runtime/resources.ts",
-		kind: "artifact-key",
-		symbol: "fst-en-US.bin",
-		issue: "#3842",
-	},
-	{
-		file: "packages/mailwoman/lib/geocode/layers/paths.ts",
-		kind: "artifact-key",
-		symbol: "coastal-england.db",
-		issue: "#3842",
-	},
-	{
-		file: "packages/mailwoman/lib/geocode/layers/paths.ts",
-		kind: "artifact-key",
-		symbol: "zoning-ireland.db",
-		issue: "#3842",
-	},
-	{
-		file: "packages/mailwoman/lib/geocode/layers/registers.ts",
-		kind: "static-country-map",
-		symbol: "NATIONAL_REGISTER_COUNTRIES",
-		issue: "#3842",
-	},
-	{
-		file: "packages/mailwoman/lib/geocode/layers/registers.ts",
-		kind: "static-country-map",
-		symbol: "REGISTER_SOURCE_LOCATIONS",
-		issue: "#3842",
-	},
-	{
-		file: "packages/mailwoman/lib/geocode/layers/us/state-files.ts",
-		kind: "single-country-slot",
-		symbol: "usStateFileSources",
-		issue: "#3842",
-	},
-	{
-		file: "packages/mailwoman/lib/services/entry/node.ts",
-		kind: "single-country-slot",
-		symbol: "BANLayerService",
-		issue: "#3842",
-	},
-	{
-		file: "packages/resolver-wof-wasm/lib/httpvfs/street.ts",
-		kind: "single-country-slot",
-		symbol: "tiger_range",
-		issue: "#3842",
-	},
-]
+const FOUNDATIONAL_SLOT_BASELINE: readonly FoundationalSlotBaselineEntry[] = []
 
 const ARTIFACT_KEY_PATTERNS: ReadonlyArray<{ pattern: RegExp; reason: string }> = [
 	{

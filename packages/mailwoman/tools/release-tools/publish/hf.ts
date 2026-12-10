@@ -1,6 +1,7 @@
 // SPDX-FileCopyrightText: Teffen Ellis and Mailwoman contributors
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
+import { isCompactablePostcodeCountry } from "@mailwoman/codex/labels/postcode/compact"
 import { APIClient, isSuccessStatus } from "@mailwoman/core/api"
 import { sha256File } from "@mailwoman/core/crypto/hash"
 import { tempRootPath } from "@mailwoman/core/data-root"
@@ -22,7 +23,7 @@ import {
 } from "@mailwoman/neural/channels/gazetteer-inference"
 import { convertONNXToMWN1 } from "@mailwoman/neural/tools/mwn1/convert"
 import {
-	aggregateGBSectorEntries,
+	aggregateCompactPostcodeEntries,
 	type PostcodeBinaryEntry,
 	PostcodeBinaryLookup,
 	serializePostcodeBinary,
@@ -30,6 +31,7 @@ import {
 import { deserializeFST, readFSTProvenance, serializeFST } from "@mailwoman/resolver-wof-sqlite/fst/serialize"
 import { basename, type PathBuilderLike, resolvePath } from "path-ts"
 
+import { DEFAULT_LOCALE, GLOBAL_RELEASE_LOCALE } from "#browser-runtime/classify"
 import type { ArtifactIntegrityTable } from "#browser-runtime/integrity"
 import { publishModelToHFHub } from "#tools/release-tools/publish/hub"
 
@@ -452,33 +454,41 @@ export async function stageSlimReleaseArtifacts(
 		}
 	}
 
-	// 4. Sector-aggregated Great Britain postcode binary (`postcode-gb-sectors.bin`).
+	// 4. Compact postcode binaries for unit-grade postal systems (`GB`, `NL`, `CA`, `IE`, `SG`).
 	const explicitGBSectors = await stageOptionalBinary(input.postcodeGBSectors ?? null, "GB sector postcodes")
-	const hasGBSectorsInList = input.postcodeBins.some((file) => basename(file) === "postcode-gb-sectors.bin")
+	const stagedCompactNames = new Set(input.postcodeBins.map((file) => basename(file)))
 
 	if (explicitGBSectors) {
 		staged.push({ remoteName: "postcode-gb-sectors.bin", localPath: explicitGBSectors })
-	} else if (!hasGBSectorsInList) {
-		const gbFullPath = input.postcodeBins.find((file) => basename(file) === "postcode-gb.bin")
+		stagedCompactNames.add("postcode-gb-sectors.bin")
+	}
 
-		if (gbFullPath) {
-			const lookup = new PostcodeBinaryLookup(new Uint8Array(await readLocalBuffer(gbFullPath)))
-			const entries: PostcodeBinaryEntry[] = []
+	for (const fullPath of input.postcodeBins) {
+		const match = /^postcode-([a-z]{2})\.bin$/u.exec(basename(fullPath))
 
-			for (const group of lookup.groups()) {
-				for (const place of group.places) {
-					entries.push({ postcode: group.postcode, country: place.country, lat: place.lat, lon: place.lon })
-				}
+		if (!match?.[1] || !isCompactablePostcodeCountry(match[1])) continue
+
+		const compactName = `postcode-${match[1]}-sectors.bin`
+
+		if (stagedCompactNames.has(compactName)) continue
+
+		const lookup = new PostcodeBinaryLookup(new Uint8Array(await readLocalBuffer(fullPath)))
+		const entries: PostcodeBinaryEntry[] = []
+
+		for (const group of lookup.groups()) {
+			for (const place of group.places) {
+				entries.push({ postcode: group.postcode, country: place.country, lat: place.lat, lon: place.lon })
 			}
-
-			const sectorBytes = serializePostcodeBinary(aggregateGBSectorEntries(entries))
-			const outPath = resolvePath(stagingDir, "postcode-gb-sectors.bin")
-			await writeLocalFile(sectorBytes, outPath)
-
-			console.error(`  ✓ derived postcode-gb-sectors.bin (${ByteFormatter.formatIEC(sectorBytes.byteLength)})`)
-
-			staged.push({ remoteName: "postcode-gb-sectors.bin", localPath: outPath })
 		}
+
+		const compactBytes = serializePostcodeBinary(aggregateCompactPostcodeEntries(entries))
+		const outPath = resolvePath(stagingDir, compactName)
+		await writeLocalFile(compactBytes, outPath)
+
+		console.error(`  ✓ derived ${compactName} (${ByteFormatter.formatIEC(compactBytes.byteLength)})`)
+
+		staged.push({ remoteName: compactName, localPath: outPath })
+		stagedCompactNames.add(compactName)
 	}
 
 	return staged
@@ -825,6 +835,22 @@ export async function publishReleaseToHF(args: PublishHFOptions): Promise<void> 
 			? { tokenizerVocab: 0, encoder: "byte-stem", requiresRuntime: [...BYTE_STEM_CAPABILITIES] }
 			: { tokenizerVocab: await readTokenizerVocab(args.modelCard!) }
 
+	const compactAnchors: Record<string, string> = {}
+
+	for (const upload of uploads) {
+		const match = /^(postcode-[a-z]{2})-(?:sectors|compact)\.bin$/u.exec(upload.remoteName)
+
+		if (match?.[1]) {
+			compactAnchors[`${match[1]}.bin`] = upload.remoteName
+		}
+	}
+
+	const fstFileName = uploads.find((u) =>
+		/^fst-(?!street-morphology)(?!.*-slim).*\.bin$/u.test(u.remoteName)
+	)?.remoteName
+
+	const fstSlimFileName = uploads.find((u) => /^fst-(?!street-morphology).*-slim\.bin$/u.test(u.remoteName))?.remoteName
+
 	const newEntry: Record<string, unknown> = {
 		version: args.version,
 		label: args.label,
@@ -833,10 +859,13 @@ export async function publishReleaseToHF(args: PublishHFOptions): Promise<void> 
 		...encoderEntry,
 		steps: args.steps ?? 100_000,
 		hasFST: !!fstPath,
+		...(fstFileName ? { fstFile: fstFileName } : {}),
+		...(fstSlimFileName ? { fstSlimFile: fstSlimFileName } : {}),
 		hasWOFDB: true,
 
 		hasAnchor: postcodeBins.length > 0,
 		postcodeAnchors: postcodeBins.map((localPath) => localPath.split("/").pop()!),
+		...(Object.keys(compactAnchors).length ? { postcodeAnchorsCompact: compactAnchors } : {}),
 		postcodePrefixes: postcodePrefixBins.map((localPath) => localPath.split("/").pop()!),
 		postcodeCentroids: postcodeCentroidBins.map((localPath) => localPath.split("/").pop()!),
 		hasPolygons: !!polygonsDB || (await servedOnDemoPath("wof-polygons.db", args.locale, args.version)),
@@ -861,6 +890,16 @@ export async function publishReleaseToHF(args: PublishHFOptions): Promise<void> 
 	const tmpReleases = tempRootPath(`releases-${args.locale}-${Date.now()}.json`)
 	await writeLocalJSONFile(releases, tmpReleases)
 	await run("hf", ["buckets", "cp", tmpReleases, `${BUCKET_PATH}/${args.locale}/releases.json`])
+
+	// Publish a neutral `global` release manifest alias beside the legacy default locale for the global byte-stem model.
+	if (encoderKind === "byte-stem" && args.locale === DEFAULT_LOCALE) {
+		const globalAlias = { ...releases, locale: DEFAULT_LOCALE }
+		const tmpGlobalReleases = tempRootPath(`releases-${GLOBAL_RELEASE_LOCALE}-${Date.now()}.json`)
+		await writeLocalJSONFile(globalAlias, tmpGlobalReleases)
+		await run("hf", ["buckets", "cp", tmpGlobalReleases, `${BUCKET_PATH}/${GLOBAL_RELEASE_LOCALE}/releases.json`])
+
+		console.error(`  ✓ ${GLOBAL_RELEASE_LOCALE}/releases.json alias updated, defaultVersion=${releases.defaultVersion}`)
+	}
 
 	console.error(`  ✓ releases.json updated, defaultVersion=${releases.defaultVersion}`)
 

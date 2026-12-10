@@ -10,9 +10,10 @@
  */
 
 import { UK_POSTCODE_PATTERN } from "@mailwoman/codex/gb"
+import { compactPostcodeKey } from "@mailwoman/codex/labels/postcode/compact"
 import type { AnchorRegionLookupLike } from "@mailwoman/core/pipeline"
 import { stringifyJSON } from "@mailwoman/core/values/json"
-import { gbSectorKey, type PostcodeBinaryGroup, type PostcodeBinaryLookup } from "@mailwoman/postcode/binary-resolver"
+import type { PostcodeBinaryGroup, PostcodeBinaryLookup } from "@mailwoman/postcode/binary-resolver"
 import { findPostcodeSpans } from "@mailwoman/postcode/postal-spans"
 import type { PathBuilderLike } from "path-ts"
 
@@ -207,12 +208,12 @@ export class BinaryAnchorLookup implements AnchorLookup {
 
 		if (exact) return exact
 
-		// A sector-aggregated GB anchor binary stores outward+sector keys (`SW1A1`) rather than
-		// 1.75M unit keys (`SW1A1AA`); fall back to the GB sector key restricted to GB places.
-		const sectorKey = gbSectorKey(postcode)
+		// A compact postcode binary stores truncated prefix keys (such as GB sector `SW1A1`,
+		// NL PC4 `1012`, CA FSA `M5V`, or IE routing key `D02`) rather than full unit keys.
+		const compact = compactPostcodeKey(postcode)
 
-		if (sectorKey) {
-			return this.#lookupExact(sectorKey, "GB")
+		if (compact) {
+			return this.#lookupExact(compact.key, compact.country)
 		}
 
 		return undefined
@@ -223,13 +224,12 @@ export class BinaryAnchorLookup implements AnchorLookup {
 
 		if (this.#resolvers.some((resolver) => resolver.lookup(postcode).length > 0)) return true
 
-		const sectorKey = gbSectorKey(postcode)
+		const compact = compactPostcodeKey(postcode)
 
-		if (!sectorKey) return false
+		if (!compact) return false
 
 		return this.#resolvers.some((resolver) =>
-			// country-branch: Great Britain is the only postcode binary aggregated to outward+sector keys. A generic sector-granularity table in codex would replace this.
-			resolver.lookup(sectorKey).some((place) => place.country === "GB")
+			resolver.lookup(compact.key).some((place) => place.country === compact.country)
 		)
 	}
 
@@ -315,11 +315,6 @@ export function anchorKey(spanText: string): string {
 function asciiUpper(text: string): string {
 	return text.replaceAll(/[a-z]/g, (c) => c.toUpperCase())
 }
-
-/**
- * Length of a GB inward code (`2AA`); the outward district is the rest of the key.
- */
-const GB_INWARD_LENGTH = 3
 
 /**
  * Merges per-binary anchor lookups by unioning the country posteriors per postcode and meaning
@@ -484,23 +479,21 @@ export function anchoredPostcodeSpans(
 			let key = anchorKey(text.slice(match.start, match.end))
 			let entry = resolve(key)
 
-			// An unknown GB unit falls back to its sector (`SW1A1`) and then outward district (`SW1A`),
-			// painting the whole unit span so the painted extent matches what a known unit would have produced.
-			if (!entry && UK_POSTCODE_PATTERN.test(key)) {
-				const sectorKey = gbSectorKey(key)
+			// An unknown unit-grade postcode falls back to its compact prefix key
+			// (such as GB sector `SW1A1`, NL PC4 `1012`, CA FSA `M5V`, or IE routing key `D02`) and
+			// then optional coarser district key (such as GB outward `SW1A`), painting the full unit span.
+			const compact = entry ? null : compactPostcodeKey(key)
+			const compactEntry = compact ? resolve(compact.key) : undefined
 
-				if (sectorKey) {
-					const sectorEntry = resolve(sectorKey)
+			if (compact && compactEntry) {
+				key = compact.key
+				entry = compactEntry
+			} else if (compact?.coarserKey) {
+				const coarserEntry = resolve(compact.coarserKey)
 
-					if (sectorEntry) {
-						key = sectorKey
-						entry = sectorEntry
-					}
-				}
-
-				if (!entry) {
-					key = key.slice(0, -GB_INWARD_LENGTH)
-					entry = resolve(key)
+				if (coarserEntry) {
+					key = compact.coarserKey
+					entry = coarserEntry
 				}
 			}
 

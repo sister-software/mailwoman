@@ -350,22 +350,24 @@ async function formatResult(result: GeocodeResult, format: Format, compact: bool
 	}
 
 	if (format === "jsonld") {
-		const [{ toSchemaOrg }, { formatAddress }] = await Promise.all([
+		const [{ composeStreetAddress, toSchemaOrg }, { formatAddress }] = await Promise.all([
 			import("@mailwoman/annotations"),
 			import("@mailwoman/codex/address/format"),
 		])
 
-		const streetAddress = formatAddress(
-			{
-				...(result.house_number ? { house_number: result.house_number } : {}),
-				...(result.street ? { street: result.street } : {}),
-			},
-			// country-branch: a result without a country is formatted in the US layout.
-			// The commit that added the fallback recorded no reason, and the codex's
-			// generic layout would replace it.
-			result.countryCode ?? "US",
-			{ separator: " " }
-		)
+		const streetAddress = result.countryCode
+			? formatAddress(
+					{
+						...(result.house_number ? { house_number: result.house_number } : {}),
+						...(result.street ? { street: result.street } : {}),
+					},
+					result.countryCode,
+					{ separator: " " }
+				)
+			: composeStreetAddress({
+					houseNumber: result.house_number ?? undefined,
+					street: result.street ?? undefined,
+				})
 
 		const value = toSchemaOrg({
 			lat: result.lat,

@@ -15,12 +15,22 @@ import {
 	type AddressLayerManifestLike,
 	parseAddressLayerManifest,
 } from "@mailwoman/resolver-wof-sqlite/address/keys/select"
+import { type CountryLayerIndex, parseCountryLayerIndex } from "@mailwoman/resolver-wof-sqlite/country-index"
+import {
+	type InterpolationLayerManifest,
+	parseInterpolationIndex,
+	parseInterpolationLayerManifest,
+} from "@mailwoman/resolver-wof-sqlite/labels/street/interpolation/manifest"
 
-import { DEFAULT_LOCALE } from "#browser-runtime/classify"
+import { DEFAULT_LOCALE, GLOBAL_RELEASE_LOCALE } from "#browser-runtime/classify"
 import { fetchWithRetry } from "#browser-runtime/fetch"
 import { type ArtifactIntegrityTable, readArtifactIntegrityTable } from "#browser-runtime/integrity"
 import {
+	addressLayerFileURL,
+	addressLayerIndexURL,
 	addressLayerManifestURL,
+	interpolationFileURL,
+	interpolationIndexURL,
 	pairIndexBaseURL,
 	pairIndexManifestURL,
 	releasesManifestURL,
@@ -44,12 +54,25 @@ export interface ReleaseInfo {
 	tokenizerVocab: number
 	steps: number
 	hasFST: boolean
+	/**
+	 * Filename of the full decoder FST binary inside the release directory.
+	 */
+	fstFile?: string
+	/**
+	 * Filename of the slim decoder FST binary inside the release directory.
+	 */
+	fstSlimFile?: string
 	hasWOFDB: boolean
 	hasAnchor?: boolean
 	/**
-	 * The postcode-anchor binaries in the release directory, such as `postcode-gb.bin`.
+	 * The postcode-anchor binaries in the release directory.
 	 */
 	postcodeAnchors?: string[]
+	/**
+	 * Map from full unit-grade postcode anchor filenames to compact sibling filenames
+	 * stored in the same release directory.
+	 */
+	postcodeAnchorsCompact?: Record<string, string>
 	/**
 	 * The PFX1 postcode-prefix indexes in the release directory, such as `postcode-prefix-us.bin`.
 	 *
@@ -124,24 +147,71 @@ export function runtimeSupports(release: Pick<ReleaseInfo, "requiresRuntime">): 
 	return (release.requiresRuntime ?? []).every((capability) => BROWSER_RUNTIME_CAPABILITIES.includes(capability))
 }
 
-/**
- * The postcode-anchor binaries published before entries had a `postcodeAnchors` field.
- * An entry that sets `hasAnchor` without the list held these.
- */
-const PRE_LIST_POSTCODE_ANCHORS: readonly string[] = ["postcode-us.bin", "postcode-de.bin", "postcode-fr.bin"]
+const POSTCODE_ANCHOR_FILENAME = /^postcode-[a-z]{2}\.bin$/u
+const COMPACT_POSTCODE_FILENAME = /^(postcode-[a-z]{2})-(?:sectors|compact)\.bin$/u
+const SLIM_FST_FILENAME = /^fst-(?!street-morphology).*-slim\.bin$/u
+const FULL_FST_FILENAME = /^fst-(?!street-morphology)(?!.*-slim).*\.bin$/u
 
 /**
  * The postcode-anchor binaries a release's classifier load fetches, as file names in its directory.
  *
- * An entry with `postcodeAnchors` returns that list.
- * An older entry that sets only `hasAnchor` returns the files those releases shipped.
+ * Returns `release.postcodeAnchors` when declared, else discovers `postcode-<cc>.bin`
+ * entries from `release.artifacts`, else an empty list.
  */
 export function postcodeAnchorFilesOf(
-	release: Pick<ReleaseInfo, "hasAnchor" | "postcodeAnchors"> | null
+	release: Pick<ReleaseInfo, "hasAnchor" | "postcodeAnchors" | "artifacts"> | null
 ): readonly string[] {
 	if (release?.postcodeAnchors) return release.postcodeAnchors
 
-	return release?.hasAnchor === true ? PRE_LIST_POSTCODE_ANCHORS : []
+	if (release?.hasAnchor === true && release.artifacts) {
+		return Object.keys(release.artifacts)
+			.filter((name) => POSTCODE_ANCHOR_FILENAME.test(name))
+			.toSorted()
+	}
+
+	return []
+}
+
+/**
+ * Map from full postcode anchor filenames to compact sibling filenames for a release.
+ *
+ * Returns `release.postcodeAnchorsCompact` when declared, else discovers `postcode-<cc>-sectors.bin`
+ * or `postcode-<cc>-compact.bin` siblings present in `release.artifacts`.
+ */
+export function postcodeCompactAnchorsOf(
+	release: Pick<ReleaseInfo, "postcodeAnchorsCompact" | "artifacts"> | null
+): Readonly<Record<string, string>> {
+	if (release?.postcodeAnchorsCompact) return release.postcodeAnchorsCompact
+
+	if (!release?.artifacts) return {}
+
+	const compact: Record<string, string> = {}
+
+	for (const filename of Object.keys(release.artifacts)) {
+		const match = COMPACT_POSTCODE_FILENAME.exec(filename)
+
+		if (match?.[1]) {
+			compact[`${match[1]}.bin`] = filename
+		}
+	}
+
+	return compact
+}
+
+/**
+ * Returns the slim and full decoder FST filenames declared or recorded in `release`.
+ *
+ * Reads explicit `fstSlimFile` / `fstFile` first, then inspects `release.artifacts`.
+ */
+export function fstFilesOf(release: Pick<ReleaseInfo, "fstFile" | "fstSlimFile" | "artifacts"> | null): {
+	slim: string | null
+	full: string | null
+} {
+	const artifactNames = release?.artifacts ? Object.keys(release.artifacts).toSorted() : []
+	const slim = release?.fstSlimFile ?? artifactNames.find((name) => SLIM_FST_FILENAME.test(name)) ?? null
+	const full = release?.fstFile ?? artifactNames.find((name) => FULL_FST_FILENAME.test(name)) ?? null
+
+	return { slim, full }
 }
 
 /**
@@ -269,7 +339,16 @@ export function normalizeReleasesManifest(raw: WireReleasesManifest): ReleasesMa
 }
 
 /**
+ * HTTP status code indicating that the requested release manifest path doesn't exist on the host.
+ */
+const HTTP_NOT_FOUND = 404
+
+/**
  * Fetch + normalize a locale's releases manifest, the base locale's by default.
+ *
+ * When `locale` is `"global"` and `global/releases.json` isn't yet published (404),
+ * falls back to the compatibility `en-us/releases.json` alias so callers can adopt
+ * the neutral `"global"` path ahead of bucket rollout.
  *
  * `cache: "no-store"` bypasses the (immutable-Cache-Control) http cache for the version
  * pointer so a returning visitor sees a `defaultVersion` bump.
@@ -277,10 +356,23 @@ export function normalizeReleasesManifest(raw: WireReleasesManifest): ReleasesMa
  *
  * A locale the bucket publishes no manifest for answers null.
  */
-export async function fetchReleasesManifest(locale: string = DEFAULT_LOCALE): Promise<ReleasesManifest | null> {
-	const res = await fetchWithRetry(releasesManifestURL(locale), { cache: "no-store" })
+export async function fetchReleasesManifest(
+	locale: string = DEFAULT_LOCALE,
+	fetchImpl: typeof fetch = fetchWithRetry
+): Promise<ReleasesManifest | null> {
+	const res = await fetchImpl(releasesManifestURL(locale), { cache: "no-store" })
 
-	return res.ok ? normalizeReleasesManifest((await res.json()) as WireReleasesManifest) : null
+	if (res.ok) {
+		return normalizeReleasesManifest((await res.json()) as WireReleasesManifest)
+	}
+
+	if (locale === GLOBAL_RELEASE_LOCALE && res.status === HTTP_NOT_FOUND) {
+		const compat = await fetchImpl(releasesManifestURL(DEFAULT_LOCALE), { cache: "no-store" })
+
+		return compat.ok ? normalizeReleasesManifest((await compat.json()) as WireReleasesManifest) : null
+	}
+
+	return null
 }
 
 /**
@@ -348,6 +440,62 @@ export async function fetchPairIndexManifest(
 }
 
 /**
+ * Fetches and validates the top-level permissive address-layer catalog (`addresses/index.json`).
+ *
+ * Returns `null` when absent or malformed so callers fall back without probing fixed countries.
+ */
+export async function fetchAddressLayerIndex(
+	fetchImpl: typeof fetch = fetchWithRetry
+): Promise<CountryLayerIndex | null> {
+	const url = addressLayerIndexURL()
+	const res = await fetchImpl(url)
+
+	if (!res.ok) {
+		console.warn(`[browser-runtime] address-layer index ${url} answered ${res.status}`)
+
+		return null
+	}
+
+	const parsed = parseCountryLayerIndex(await res.json())
+
+	if (!parsed) {
+		console.warn(`[browser-runtime] address-layer index ${url} has an invalid shape — ignored`)
+
+		return null
+	}
+
+	return parsed
+}
+
+/**
+ * Fetches and validates an address-layer manifest at a catalog-listed relative
+ * path (such as `addresses/us/2026-12-03/manifest.json`).
+ */
+export async function fetchAddressLayerManifestByPath(
+	relativePath: string,
+	fetchImpl: typeof fetch = fetchWithRetry
+): Promise<AddressLayerManifestLike | null> {
+	const url = addressLayerFileURL(relativePath)
+	const res = await fetchImpl(url)
+
+	if (!res.ok) {
+		console.warn(`[browser-runtime] address-layer manifest ${url} answered ${res.status}`)
+
+		return null
+	}
+
+	const parsed = parseAddressLayerManifest(await res.json())
+
+	if (!parsed) {
+		console.warn(`[browser-runtime] address-layer manifest ${url} has an invalid shape — ignored`)
+
+		return null
+	}
+
+	return parsed
+}
+
+/**
  * Fetches and validates one country's address-layer manifest (`addresses/<cc>/<version>/manifest.json`).
  *
  * Returns `null`, with a warning naming the URL, when the manifest is absent or malformed
@@ -371,6 +519,59 @@ export async function fetchAddressLayerManifest(
 
 	if (!parsed) {
 		console.warn(`[browser-runtime] address-layer manifest ${url} has an invalid shape — ignored`)
+
+		return null
+	}
+
+	return parsed
+}
+
+/**
+ * Fetches and validates the top-level range-interpolation catalog (`interpolation/index.json`).
+ *
+ * Returns `null` when absent or malformed so callers fall back without probing fixed countries.
+ */
+export async function fetchInterpolationIndex(
+	fetchImpl: typeof fetch = fetchWithRetry
+): Promise<CountryLayerIndex | null> {
+	const url = interpolationIndexURL()
+	const res = await fetchImpl(url)
+
+	if (!res.ok) {
+		return null
+	}
+
+	const parsed = parseInterpolationIndex(await res.json())
+
+	if (!parsed) {
+		console.warn(`[browser-runtime] interpolation index ${url} has an invalid shape — ignored`)
+
+		return null
+	}
+
+	return parsed
+}
+
+/**
+ * Fetches and validates a country's range-interpolation manifest at a catalog-listed relative path.
+ */
+export async function fetchInterpolationManifestByPath(
+	relativePath: string,
+	fetchImpl: typeof fetch = fetchWithRetry
+): Promise<InterpolationLayerManifest | null> {
+	const url = interpolationFileURL(relativePath)
+	const res = await fetchImpl(url)
+
+	if (!res.ok) {
+		console.warn(`[browser-runtime] interpolation manifest ${url} answered ${res.status}`)
+
+		return null
+	}
+
+	const parsed = parseInterpolationLayerManifest(await res.json())
+
+	if (!parsed) {
+		console.warn(`[browser-runtime] interpolation manifest ${url} has an invalid shape — ignored`)
 
 		return null
 	}

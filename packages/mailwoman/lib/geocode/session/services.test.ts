@@ -25,11 +25,9 @@ import {
 } from "#geocode/session/services"
 import { ClassifierService } from "#services/classifier"
 import {
-	BANLayerService,
 	NationalRegistersLayerService,
 	NationalStreetsLayerService,
 	NODE_LAYER_CONTRIBUTIONS,
-	OvertureLayerService,
 } from "#services/entry/node"
 import { ParsePriorArtifactsService, ParsePriorsService } from "#services/parse-priors"
 import { ResolverModuleService } from "#services/resolver-module"
@@ -80,10 +78,8 @@ test("the graph holds every session token, and reading it builds no service", as
 		ParsePriorArtifactsService,
 		ParsePriorsService,
 		...Object.values(GenerationServices),
-		BANLayerService,
 		NationalRegistersLayerService,
 		NationalStreetsLayerService,
-		OvertureLayerService,
 	]
 
 	expect(expected.filter((token) => !described.has(token)).map((token) => token.description)).toEqual([])

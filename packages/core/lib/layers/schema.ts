@@ -128,6 +128,11 @@ export interface LayerManifestTable {
 	 * See `LayerManifest.countries` in `manifest.ts`.
 	 */
 	countries?: string | null
+	/**
+	 * Locality granularity stored in `locality_norm` (`"place"` or `"finest"`), or NULL when unstated.
+	 * See `LayerManifest.localityLevel` in `manifest.ts`.
+	 */
+	locality_level?: string | null
 }
 
 /**
@@ -244,6 +249,7 @@ export async function createLayerManifestTable(db: layerschemahandle): Promise<v
 		.addColumn("source_snapshot_date", "text")
 		.addColumn("transformations", "text")
 		.addColumn("countries", "text")
+		.addColumn("locality_level", "text")
 		.execute()
 }
 

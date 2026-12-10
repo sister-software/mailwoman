@@ -2,12 +2,12 @@
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
 /**
- *   Loads the default `en-us` release the way Earth does, without its gazetteer:
+ *   Loads the default global release the way Earth does, without its gazetteer:
  *   the gazetteer Worker answers place lookups, so this isolate holds the classifier,
  *   the FST prior, the street-morphology matcher, the pair indexes and the anchor regions.
  */
 
-import { runClassifyStage } from "mailwoman/browser-runtime/classify"
+import { GLOBAL_RELEASE_LOCALE, runClassifyStage } from "mailwoman/browser-runtime/classify"
 import { silentAssetProgress } from "mailwoman/browser-runtime/family-bundles"
 import { loadReleaseAssets } from "mailwoman/browser-runtime/load-assets"
 import { fetchReleasesManifest } from "mailwoman/browser-runtime/manifest"
@@ -19,18 +19,18 @@ import type { ReleasePipeline } from "#engine"
  * Loads the releases manifest's default release and returns its parse stack.
  *
  * Requests the packed `model.mwn1` weights, zero-copy `GLX1` binary lexicons,
- * sector-aggregated Great Britain postcodes, and the slim v7 decoder FST
- * so the isolate stays inside Cloudflare Workers' 128 MiB memory budget.
+ * compact unit-grade postcodes, and the slim v7 decoder FST so the isolate stays
+ * inside Cloudflare Workers' 128 MiB memory budget.
  *
  * @throws When the manifest is missing or lists no default release.
  */
 export async function loadDefaultReleasePipeline(): Promise<ReleasePipeline> {
 	await installBundledWasm()
 
-	const manifest = await fetchReleasesManifest("en-us")
+	const manifest = await fetchReleasesManifest(GLOBAL_RELEASE_LOCALE)
 	const release = manifest?.releases.find((entry) => entry.version === manifest.defaultVersion)
 
-	if (!release) throw new Error("The en-us releases manifest lists no default release")
+	if (!manifest || !release) throw new Error("The global releases manifest lists no default release")
 
 	const neuralWASMModule = bundledNeuralWASMModule()
 
@@ -38,9 +38,10 @@ export async function loadDefaultReleasePipeline(): Promise<ReleasePipeline> {
 		release,
 		silentAssetProgress(),
 		{
+			locale: manifest.locale,
 			preferPackedModel: true,
 			preferBinaryLexicons: true,
-			preferGBSectorPostcodes: true,
+			preferCompactPostcodes: true,
 			preferSlimFST: true,
 			...(neuralWASMModule ? { neuralWASMModule } : {}),
 		}

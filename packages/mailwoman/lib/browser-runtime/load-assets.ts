@@ -28,7 +28,9 @@ import { DEFAULT_LOCALE } from "#browser-runtime/classify"
 import { prefetchingFetch } from "#browser-runtime/fetch"
 import { artifactLookup, verifyingFetch } from "#browser-runtime/integrity"
 import {
+	postcodeCompactAnchorsOf,
 	fetchPairIndexManifest,
+	fstFilesOf,
 	postcodeAnchorFilesOf,
 	postcodeCentroidFilesOf,
 	postcodePrefixFilesOf,
@@ -186,14 +188,16 @@ export interface LoadReleaseAssetsOptions {
 	preferBinaryLexicons?: boolean
 
 	/**
-	 * When true (the default), substitutes `postcode-gb-sectors.bin` for `postcode-gb.bin`.
+	 * When true (the default), substitutes compact postcode siblings listed in `releases.json`
+	 * (`postcodeAnchorsCompact`) for full unit-grade postcode tables.
 	 *
 	 * @defaultValue `true`
 	 */
-	preferGBSectorPostcodes?: boolean
+	preferCompactPostcodes?: boolean
 
 	/**
-	 * When true (the default), tries `fst-en-US-slim.bin` before falling back to `fst-en-US.bin`.
+	 * When true (the default), prefers the slim decoder FST declared in `releases.json`
+	 * before falling back to the full decoder FST.
 	 *
 	 * @defaultValue `true`
 	 */
@@ -339,7 +343,7 @@ export async function loadReleaseAssets(
 		const neuralWASMURL = options.neuralWASMURL
 		const preferPackedModel = options.preferPackedModel ?? true
 		const preferBinaryLexicons = options.preferBinaryLexicons ?? true
-		const preferGBSectorPostcodes = options.preferGBSectorPostcodes ?? true
+		const preferCompactPostcodes = options.preferCompactPostcodes ?? true
 		const preferSlimFST = options.preferSlimFST ?? true
 
 		const fetchWASMBinary = (url: string): Promise<Uint8Array | null> =>
@@ -373,8 +377,16 @@ export async function loadReleaseAssets(
 
 		// The street-context check needs both matchers, so the morphology matcher is kept only beside the FST.
 		// A release that predates the morphology artifact answers null, and the parse runs with the check off.
+		const fstFiles = fstFilesOf(release)
+
 		const fstLoad = release.hasFST
-			? settleOptional(loadFSTGazetteer(locale, release.version, releaseFetch, { slim: preferSlimFST }))
+			? settleOptional(
+					loadFSTGazetteer(locale, release.version, releaseFetch, {
+						slim: preferSlimFST,
+						...(fstFiles.full ? { fstFile: fstFiles.full } : {}),
+						...(fstFiles.slim ? { fstSlimFile: fstFiles.slim } : {}),
+					})
+				)
 			: null
 
 		const streetMorphologyLoad = release.hasFST
@@ -403,12 +415,13 @@ export async function loadReleaseAssets(
 				? charClassifierLoadURLs(locale, release.version)
 				: neuralClassifierLoadURLs(locale, release.version, {
 						postcodeAnchors: postcodeAnchorFilesOf(release),
+						postcodeAnchorsCompact: postcodeCompactAnchorsOf(release),
 						pairIndexCountries: pairIndexManifest?.countries ?? [],
 						postcodePrefixes: postcodePrefixFilesOf(release),
 						splitEmbeddings: release.splitEmbeddings,
 						encoder: release.encoder,
 						preferPackedModel,
-						preferGBSectorPostcodes,
+						preferCompactPostcodes,
 					})
 
 		// The card, model, embedding and vocabulary URLs are known now.

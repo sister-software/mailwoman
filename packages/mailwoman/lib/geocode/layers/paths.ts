@@ -9,12 +9,12 @@
 import { coastalDatabaseRoot } from "@mailwoman/coastal/paths"
 import { databaseRootPath } from "@mailwoman/core/data-root"
 import { pathExists } from "@mailwoman/core/fs/readers/stat"
-import { ServingRole } from "@mailwoman/core/layers"
+import { type SelectionScope, ServingRole } from "@mailwoman/core/layers"
 import { floodDatabaseRoot } from "@mailwoman/flood/paths"
 import { poiDatabaseRoot } from "@mailwoman/resolver-wof-sqlite/paths"
 import { soilDatabaseRoot } from "@mailwoman/soil/paths"
 import { zoningDatabaseRoot } from "@mailwoman/zoning/paths"
-import type { PathBuilder, PathBuilderLike } from "path-ts"
+import { basename, type PathBuilder, type PathBuilderLike } from "path-ts"
 import { Globerator } from "spliterator/node/fs"
 
 import { LayerCatalog } from "#data/catalog"
@@ -22,30 +22,33 @@ import { LayerCatalog } from "#data/catalog"
 /**
  * The layer databases the session attaches when present, keyed by the layer's short id
  * and each naming its directory through the owning package's `paths` export.
+ *
+ * Jurisdiction-scoped overlays are keyed by country/subdivision in `LayerCatalog`,
+ * with neutral conventional filenames when no catalog selection is present.
  */
 const LAYER_DATABASES = {
 	flood: {
-		label: "Flood zones (EA England)",
+		label: "Flood zones",
 		directory: floodDatabaseRoot,
 		filename: "flood.db",
 		role: ServingRole.FloodOverlay,
 	},
 	soil: {
-		label: "Soil capability (NRCS SSURGO)",
+		label: "Soil capability",
 		directory: soilDatabaseRoot,
 		filename: "soil.db",
 		role: ServingRole.SoilOverlay,
 	},
 	coastal: {
-		label: "Coastal erosion (EA NCERM)",
+		label: "Coastal erosion",
 		directory: coastalDatabaseRoot,
-		filename: "coastal-england.db",
+		filename: "coastal.db",
 		role: ServingRole.CoastalErosionOverlay,
 	},
 	zoning: {
-		label: "Zoning (Ireland)",
+		label: "Zoning",
 		directory: zoningDatabaseRoot,
-		filename: "zoning-ireland.db",
+		filename: "zoning.db",
 		role: ServingRole.ZoningOverlay,
 	},
 	poi: { label: "POI layer", directory: poiDatabaseRoot, filename: "poi.db", role: ServingRole.POI },
@@ -66,32 +69,132 @@ export interface LayerDatabaseRef {
 }
 
 /**
- * The absolute path of one layer database under `dataRoot`.
+ * The absolute conventional path of one layer database under `dataRoot`.
+ *
+ * When `country` is supplied, keys the filename by lowercase ISO 3166-1 alpha-2 code
+ * (`<id>-<cc>.db`) rather than using a jurisdiction-specific literal.
  */
-export function layerDatabasePath(dataRoot: PathBuilderLike, id: LayerID): string {
+export function layerDatabasePath(dataRoot: PathBuilderLike, id: LayerID, country?: string | null): string {
 	const { directory, filename } = LAYER_DATABASES[id]
+
+	if (country?.trim()) {
+		return directory(dataRoot)(`${id}-${country.trim().toLowerCase()}.db`).toString()
+	}
 
 	return directory(dataRoot)(filename).toString()
 }
 
 /**
- * The layer database a reader opens: the one the active selection lists for the
- * layer's role, else its conventional path.
- *
- * Each layer has a serving role of its own, read unscoped.
- * A data root without a selection entry for the role reads the conventional path, as before.
+ * Lists `.db` files directly inside `id`'s layer directory, sorted by filename.
+ */
+async function listLayerDirectoryFiles(dataRoot: PathBuilderLike, id: LayerID): Promise<string[]> {
+	const { directory } = LAYER_DATABASES[id]
+
+	try {
+		return await Globerator.files("db", {
+			cwd: directory(dataRoot),
+			absolute: false,
+			recursive: false,
+		}).toSorted()
+	} catch {
+		return []
+	}
+}
+
+/**
+ * The layer database a reader opens: the one the active selection lists for the layer's role
+ * and scope, else the first country-scoped catalog selection for the role, else the conventional
+ * path (or sole `.db` in the layer directory when the conventional file isn't present).
  *
  * @throws {@link UnreadableArtifactError} when the selection or the selected file cannot be read.
  */
 export async function resolveLayerDatabasePath(
 	dataRoot: PathBuilderLike,
 	id: LayerID,
-	catalog?: LayerCatalog
+	catalog?: LayerCatalog,
+	scope?: Partial<SelectionScope>
 ): Promise<string> {
 	const snapshot = catalog ?? (await LayerCatalog.read(dataRoot))
-	const selected = await snapshot.firstPath(LAYER_DATABASES[id].role, { country: null, subdivision: null })
+	const role = LAYER_DATABASES[id].role
+	const country = scope?.country ? scope.country.trim().toUpperCase() : null
+	const subdivision = scope?.subdivision ? scope.subdivision.trim().toUpperCase() : null
 
-	return selected ?? layerDatabasePath(dataRoot, id)
+	const exact = await snapshot.firstPath(role, { country, subdivision })
+
+	if (exact) return exact
+
+	if (country) {
+		const countryWide = subdivision ? await snapshot.firstPath(role, { country, subdivision: null }) : null
+
+		if (countryWide) return countryWide
+
+		const countryConventional = layerDatabasePath(dataRoot, id, country)
+
+		if (await pathExists(countryConventional)) return countryConventional
+	} else {
+		// Check any jurisdiction-keyed selection entry registered for this overlay role in `LayerCatalog`.
+		for (const entry of snapshot.selection?.entries ?? []) {
+			if (entry.role !== role) continue
+
+			const scoped = await snapshot.firstPath(role, entry.scope)
+
+			if (scoped) return scoped
+		}
+	}
+
+	const conventional = layerDatabasePath(dataRoot, id)
+
+	if (await pathExists(conventional)) return conventional
+
+	if (id !== "poi") {
+		const files = await listLayerDirectoryFiles(dataRoot, id)
+
+		if (files.length === 1) {
+			return LAYER_DATABASES[id].directory(dataRoot)(files[0]!).toString()
+		}
+	}
+
+	return conventional
+}
+
+/**
+ * Resolves all active country/jurisdiction-scoped database paths for an overlay layer from
+ * `LayerCatalog`, keyed by uppercase scope (`US`, `GB`, `IE`, or `"*"` for unscoped).
+ *
+ * @public
+ */
+export async function resolveOverlayDatabasePaths(
+	dataRoot: PathBuilderLike,
+	id: Exclude<LayerID, "poi">,
+	catalog?: LayerCatalog
+): Promise<Map<string, string>> {
+	const snapshot = catalog ?? (await LayerCatalog.read(dataRoot))
+	const role = LAYER_DATABASES[id].role
+	const paths = new Map<string, string>()
+
+	for (const entry of snapshot.selection?.entries ?? []) {
+		if (entry.role !== role) continue
+
+		const resolved = await snapshot.firstPath(role, entry.scope)
+
+		if (!resolved) continue
+
+		const key = entry.scope.subdivision?.toUpperCase() ?? entry.scope.country?.toUpperCase() ?? "*"
+
+		if (!paths.has(key)) {
+			paths.set(key, resolved)
+		}
+	}
+
+	if (!paths.size) {
+		const fallback = await resolveLayerDatabasePath(dataRoot, id, snapshot)
+
+		if (await pathExists(fallback)) {
+			paths.set("*", fallback)
+		}
+	}
+
+	return paths
 }
 
 /**
@@ -116,19 +219,10 @@ export async function layerDatabases(dataRoot: PathBuilderLike): Promise<LayerDa
  * so the doctor reads an alternate name as a name mismatch rather than a coverage fact.
  */
 export async function layerDatabaseAlternates(dataRoot: PathBuilderLike, id: LayerID): Promise<string[]> {
-	const { directory, filename: canonical } = LAYER_DATABASES[id]
+	const activeName = basename(await resolveLayerDatabasePath(dataRoot, id))
+	const files = await listLayerDirectoryFiles(dataRoot, id)
 
-	try {
-		return (
-			await Globerator.files("db", {
-				cwd: directory(dataRoot),
-				absolute: false,
-				recursive: false,
-			}).toSorted()
-		).filter((name) => name !== canonical)
-	} catch {
-		return []
-	}
+	return files.filter((name) => name !== activeName)
 }
 
 /**

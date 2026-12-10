@@ -18,6 +18,7 @@
  *   The column also needs a `street_norm` index before this backend is wired in production.
  */
 
+import { parseJSONStrict } from "@mailwoman/core/values/json"
 import { foldStreetSurface, type StreetEvidenceScope, type StreetLocalityEvidence } from "@mailwoman/resolver"
 import type { DatabaseClient } from "@mailwoman/sqlite/client"
 import { SQLiteLookup } from "@mailwoman/sqlite/lookup"
@@ -26,11 +27,16 @@ import type { PathBuilderLike } from "path-ts"
 import type { WOFDatabase } from "#schema"
 import { hasColumn, hasTable } from "#sqlite-utils"
 
+const ISO2_CODE = /^[A-Z]{2}$/u
+const SOURCE_COUNTRY_SUFFIX = /:([a-z]{2})$/iu
+const NAME_COUNTRY_SUFFIX = /-([a-z]{2})$/iu
+
 export interface SQLiteStreetNameLookupOpts {
 	/**
 	 * ISO-2 (upper-case) countries this index answers for.
 	 *
-	 * @defaultValue `["FR"]` (the BAN street-centroids instance).
+	 * When omitted, covered countries are read from the database's `layer_manifest` table.
+	 * If neither `countries` nor `layer_manifest` declares covered countries, construction throws.
 	 */
 	countries?: Iterable<string>
 	/**
@@ -39,6 +45,51 @@ export interface SQLiteStreetNameLookupOpts {
 	 * @defaultValue `street_centroid`
 	 */
 	table?: string
+}
+
+function readManifestCountries(database: DatabaseClient<WOFDatabase>): string[] | null {
+	if (!hasTable(database, "layer_manifest")) return null
+
+	const columns = ["countries", "source", "name"].filter((column) => hasColumn(database, "layer_manifest", column))
+
+	if (!columns.length) return null
+
+	const row = database.prepare(`SELECT ${columns.join(", ")} FROM layer_manifest LIMIT 1`).get() as
+		| { countries?: string | null; source?: string | null; name?: string | null }
+		| undefined
+
+	if (!row) return null
+
+	if (typeof row.countries === "string" && row.countries.trim()) {
+		const parsed = parseJSONStrict<unknown>(row.countries)
+
+		if (Array.isArray(parsed)) {
+			const codes = parsed
+				.filter((code): code is string => typeof code === "string")
+				.map((code) => code.trim().toUpperCase())
+				.filter((code) => ISO2_CODE.test(code))
+
+			if (codes.length) return codes
+		}
+	}
+
+	if (typeof row.source === "string") {
+		const match = SOURCE_COUNTRY_SUFFIX.exec(row.source.trim())
+
+		if (match?.[1]) {
+			return [match[1].toUpperCase()]
+		}
+	}
+
+	if (typeof row.name === "string") {
+		const match = NAME_COUNTRY_SUFFIX.exec(row.name.trim())
+
+		if (match?.[1]) {
+			return [match[1].toUpperCase()]
+		}
+	}
+
+	return null
 }
 
 /**
@@ -55,9 +106,22 @@ export class SQLiteStreetNameLookup extends SQLiteLookup<WOFDatabase> implements
 
 	constructor(dbPath: PathBuilderLike, opts: SQLiteStreetNameLookupOpts = {}) {
 		super({ databasePath: dbPath })
-		// country-branch: the default instance is the BAN street-centroid extract, a table of French streets.
-		// The countries recorded in the extract's manifest would replace the default.
-		this.countries = new Set([...(opts.countries ?? ["FR"])].map((c) => c.toUpperCase()))
+
+		const explicitCountries = opts.countries
+			? [...opts.countries].map((c) => c.trim().toUpperCase()).filter((c) => ISO2_CODE.test(c))
+			: null
+
+		const resolvedCountries = explicitCountries?.length ? explicitCountries : readManifestCountries(this.database)
+
+		if (!resolvedCountries?.length) {
+			this[Symbol.dispose]()
+
+			throw new Error(
+				`SQLiteStreetNameLookup (${dbPath}) requires \`countries\` or a \`layer_manifest\` declaring covered countries.`
+			)
+		}
+
+		this.countries = new Set(resolvedCountries)
 		const table = opts.table ?? "street_centroid"
 
 		// Degrade gracefully on an empty or tableless extract.
