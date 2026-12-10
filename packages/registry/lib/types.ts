@@ -183,11 +183,12 @@ export interface AirportRecord {
 }
 
 /**
- * Whether a grouping admits members or a publisher assigns countries to it.
+ * Whether a grouping admits members, a publisher assigns countries to it, or it is a geographic continent.
  */
 export const GroupingKind = {
 	Organization: "organization",
 	Classification: "classification",
+	Continent: "continent",
 } as const
 
 export type GroupingKind = (typeof GroupingKind)[keyof typeof GroupingKind]

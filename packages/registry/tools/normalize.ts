@@ -378,6 +378,37 @@ export function compareCountryLists(
 }
 
 /**
+ * Reads OurAirports `countries.csv` into a map from two-letter continent code
+ * (`EU`, `AS`, ...) to the set of country codes assigned to that continent.
+ */
+export function readOurAirportsContinents(countriesCSV: string): Map<string, Set<string>> {
+	const lines = csvLines(countriesCSV)
+	const header = splitQuotedCSVLine(lines[0]!)
+	const codeIndex = columnIndex(header, "code", "countries.csv")
+	const continentIndex = columnIndex(header, "continent", "countries.csv")
+	const byContinent = new Map<string, Set<string>>()
+
+	for (const line of lines.slice(1)) {
+		const cells = splitQuotedCSVLine(line)
+		const code = cells[codeIndex]?.trim()
+		const continent = cells[continentIndex]?.trim()
+
+		if (!code || !continent) continue
+
+		let members = byContinent.get(continent)
+
+		if (!members) {
+			members = new Set<string>()
+			byContinent.set(continent, members)
+		}
+
+		members.add(code)
+	}
+
+	return byContinent
+}
+
+/**
  * The coverage declaration for the open profile.
  */
 export function declareCoverage(

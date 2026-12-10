@@ -60,6 +60,7 @@ export const SOURCE_IDS = [
 	"iana-language-subtags",
 	"ourairports-airports",
 	"ourairports-countries",
+	"wikidata-continents-p30",
 	"wikidata-iso3166-1",
 	"wikidata-memberships-p463",
 	"wikidata-memberships-p527",
@@ -100,9 +101,10 @@ export interface GroupingDefinitions {
 	groupings: Array<{
 		id: string
 		name: string
-		kind: "organization" | "classification"
+		kind: "organization" | "classification" | "continent"
 		source:
 			| { type: "wikidata"; item: string; property: "P463" | "P527" | "both" }
+			| { type: "wikidata-continent"; items: readonly string[]; ourAirportsCode: string }
 			| { type: "worldbank-income"; level: string }
 			| { type: "wikipedia-imf-advanced"; aliases: Record<string, string> }
 	}>
@@ -157,6 +159,22 @@ export function membershipsQuery(property: "P463" | "P527"): string {
 }
 ORDER BY ?org ?member ?statement ?role`
 }
+
+/**
+ * The SPARQL query that reads every P30 ("continent") statement on every ISO 3166-1 country item.
+ *
+ * Each row is one statement with its rank and optional start and end dates at their stated precision.
+ * Transcontinental countries hold multiple P30 statements so each continent grouping keeps full provenance.
+ */
+export const CONTINENTS_P30_QUERY = `SELECT ?continent ?member ?statement ?rank ?start ?startPrecision ?end ?endPrecision WHERE {
+  ?member wdt:P297 ?alpha2; wdt:P298 ?alpha3; wdt:P299 ?numeric.
+  ?member p:P30 ?statement .
+  ?statement ps:P30 ?continent .
+  ?statement wikibase:rank ?rank .
+  OPTIONAL { ?statement pqv:P580 ?startNode . ?startNode wikibase:timeValue ?start ; wikibase:timePrecision ?startPrecision . }
+  OPTIONAL { ?statement pqv:P582 ?endNode . ?endNode wikibase:timeValue ?end ; wikibase:timePrecision ?endPrecision . }
+}
+ORDER BY ?continent ?member ?statement`
 
 /**
  * The revision of the English Wikipedia article "Developed country" whose "IMF
@@ -215,6 +233,18 @@ export const SOURCES: readonly SourceDefinition[] = [
 			elected: true,
 		},
 		feeds: ["iso3166-1-alpha2"],
+	},
+	{
+		id: "wikidata-continents-p30",
+		url: `${WIKIDATA_SPARQL_ENDPOINT}?format=json&query=${encodeURIComponent(CONTINENTS_P30_QUERY)}`,
+		file: "wikidata-continents-p30.json",
+		terms: {
+			statement:
+				"Wikidata publishes its structured data under the Creative Commons CC0 1.0 Universal public domain dedication.",
+			readAt: "https://www.wikidata.org/wiki/Wikidata:Licensing",
+			elected: true,
+		},
+		feeds: ["country-grouping"],
 	},
 	{
 		id: "wikidata-iso3166-1",

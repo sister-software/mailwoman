@@ -131,6 +131,25 @@ describe("countriesOfGrouping", () => {
 		expect(outside).toEqual(["JG", "SU"])
 		expect(() => countriesOfGrouping("eu", "2026", [])).toThrow(TypeError)
 	})
+
+	it("composes continent grouping members with optional transcontinental filtering", () => {
+		const members = [
+			{ code: "GB", transcontinental: false },
+			{ code: "TR", transcontinental: true },
+			{ code: "RU", transcontinental: true },
+		]
+
+		const allEurope = countriesOfGrouping("europe", "2026-12-10", members)
+
+		const coreEurope = countriesOfGrouping(
+			"europe",
+			"2026-12-10",
+			members.filter((member) => !member.transcontinental)
+		)
+
+		expect([...allEurope.set].toSorted()).toEqual(["GB", "RU", "TR"])
+		expect([...coreEurope.set]).toEqual(["GB"])
+	})
 })
 
 describe("set operations", () => {

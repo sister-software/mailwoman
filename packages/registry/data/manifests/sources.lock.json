@@ -37,6 +37,18 @@
 			},
 			"feeds": ["iso3166-1-alpha2"]
 		},
+		"wikidata-continents-p30": {
+			"url": "https://query.wikidata.org/sparql?format=json&query=SELECT%20%3Fcontinent%20%3Fmember%20%3Fstatement%20%3Frank%20%3Fstart%20%3FstartPrecision%20%3Fend%20%3FendPrecision%20WHERE%20%7B%0A%20%20%3Fmember%20wdt%3AP297%20%3Falpha2%3B%20wdt%3AP298%20%3Falpha3%3B%20wdt%3AP299%20%3Fnumeric.%0A%20%20%3Fmember%20p%3AP30%20%3Fstatement%20.%0A%20%20%3Fstatement%20ps%3AP30%20%3Fcontinent%20.%0A%20%20%3Fstatement%20wikibase%3Arank%20%3Frank%20.%0A%20%20OPTIONAL%20%7B%20%3Fstatement%20pqv%3AP580%20%3FstartNode%20.%20%3FstartNode%20wikibase%3AtimeValue%20%3Fstart%20%3B%20wikibase%3AtimePrecision%20%3FstartPrecision%20.%20%7D%0A%20%20OPTIONAL%20%7B%20%3Fstatement%20pqv%3AP582%20%3FendNode%20.%20%3FendNode%20wikibase%3AtimeValue%20%3Fend%20%3B%20wikibase%3AtimePrecision%20%3FendPrecision%20.%20%7D%0A%7D%0AORDER%20BY%20%3Fcontinent%20%3Fmember%20%3Fstatement",
+			"sha256": "c789cffa69b6a383d655ad8366ff6cb741ae5cd887c6e614c3dee01fd1dddd52",
+			"bytes": 149828,
+			"publication": "unstated",
+			"terms": {
+				"statement": "Wikidata publishes its structured data under the Creative Commons CC0 1.0 Universal public domain dedication.",
+				"readAt": "https://www.wikidata.org/wiki/Wikidata:Licensing",
+				"elected": true
+			},
+			"feeds": ["country-grouping"]
+		},
 		"wikidata-iso3166-1": {
 			"url": "https://query.wikidata.org/sparql?format=json&query=SELECT%20%3Fitem%20%3FitemLabel%20%3Falpha2%20%3Falpha3%20%3Fnumeric%20%3Fdissolved%20WHERE%20%7B%0A%20%20%3Fitem%20wdt%3AP297%20%3Falpha2%3B%20wdt%3AP298%20%3Falpha3%3B%20wdt%3AP299%20%3Fnumeric.%0A%20%20OPTIONAL%20%7B%20%3Fitem%20wdt%3AP576%20%3Fdissolved.%20%7D%0A%20%20SERVICE%20wikibase%3Alabel%20%7B%20bd%3AserviceParam%20wikibase%3Alanguage%20%22en%22.%20%7D%0A%7D%0AORDER%20BY%20%3Falpha2%20%3Fitem",
 			"sha256": "d32b79875dd5688e87910af0bd0aa5ef11049b91b7b48e77a9600823b362c9fd",

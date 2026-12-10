@@ -197,6 +197,48 @@
 			"name": "World Bank low income",
 			"kind": "classification",
 			"source": { "type": "worldbank-income", "level": "LIC" }
+		},
+		{
+			"id": "europe",
+			"name": "Europe",
+			"kind": "continent",
+			"source": { "type": "wikidata-continent", "items": ["Q46"], "ourAirportsCode": "EU" }
+		},
+		{
+			"id": "africa",
+			"name": "Africa",
+			"kind": "continent",
+			"source": { "type": "wikidata-continent", "items": ["Q15"], "ourAirportsCode": "AF" }
+		},
+		{
+			"id": "asia",
+			"name": "Asia",
+			"kind": "continent",
+			"source": { "type": "wikidata-continent", "items": ["Q48"], "ourAirportsCode": "AS" }
+		},
+		{
+			"id": "north-america",
+			"name": "North America",
+			"kind": "continent",
+			"source": { "type": "wikidata-continent", "items": ["Q49"], "ourAirportsCode": "NA" }
+		},
+		{
+			"id": "south-america",
+			"name": "South America",
+			"kind": "continent",
+			"source": { "type": "wikidata-continent", "items": ["Q18"], "ourAirportsCode": "SA" }
+		},
+		{
+			"id": "oceania",
+			"name": "Oceania",
+			"kind": "continent",
+			"source": { "type": "wikidata-continent", "items": ["Q55643", "Q538", "Q3960"], "ourAirportsCode": "OC" }
+		},
+		{
+			"id": "antarctica",
+			"name": "Antarctica",
+			"kind": "continent",
+			"source": { "type": "wikidata-continent", "items": ["Q51"], "ourAirportsCode": "AN" }
 		}
 	],
 	"entities": {

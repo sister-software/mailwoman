@@ -55,11 +55,14 @@ pinned bytes. At the pinned publication:
 
 - `country-grouping`: the groupings `definitions/groupings.json` declares. An organization's members are
   Wikidata statements through P463 ("member of") or P527 ("has part(s)"), with their role, start and end
-  qualifiers, read by two pinned queries. The World Bank income groups come from the World Bank country API, and
-  the IMF advanced economies from a pinned Wikipedia revision whose section cites the IMF World Economic Outlook
-  statistical appendix. `data/manifests/coverage.json` records, per grouping, the statements without a role or a
-  start, the Wikidata members with no ISO record, and the codes on which P463 and P527 disagree. A defect there is
-  corrected on Wikidata and repinned.
+  qualifiers, read by two pinned queries. Geographic continent groupings (`europe`, `africa`, `asia`,
+  `north-america`, `south-america`, `oceania`, `antarctica`) are Wikidata statements through P30
+  ("continent"), cross-checked against OurAirports `countries.csv` (`continent` column), with transcontinental
+  states preserved and reported in `data/manifests/coverage.json`. The World Bank income groups come from the
+  World Bank country API, and the IMF advanced economies from a pinned Wikipedia revision whose section cites
+  the IMF World Economic Outlook statistical appendix. `data/manifests/coverage.json` records, per grouping,
+  the statements without a role or a start, the Wikidata members with no ISO record, transcontinental continent
+  memberships, and source disagreements. Defects in that report are corrected on Wikidata and repinned.
 
 A miss means `not-found-in-snapshot`: the source holds no such code. It doesn't claim that the issuing
 authority never assigned the code.
