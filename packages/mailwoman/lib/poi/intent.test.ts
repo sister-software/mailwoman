@@ -456,7 +456,11 @@ describe("The place binding of a country-scoped claim", () => {
 			LOCALE
 		)
 
-		expect(poiResult).toEqual({ type: "abstain", reason: "country_scope_excluded" })
+		expect(poiResult).toEqual({
+			type: "abstain",
+			reason: "country_scope_excluded",
+			negativeOutcome: "refusal",
+		})
 	})
 
 	it("records no binding when no reached category carries a scope — there was nothing to bind", async () => {
@@ -688,7 +692,12 @@ describe("createRuntimePipeline poiQueryKind flag", () => {
 		const result = await pipeline("fire hydrant")
 
 		expect(result.path).toBe("poi")
-		expect(result.poiIntent).toEqual({ type: "abstain", reason: "requires_build_local_layer" })
+
+		expect(result.poiIntent).toEqual({
+			type: "abstain",
+			reason: "requires_build_local_layer",
+			negativeOutcome: "refusal",
+		})
 	})
 
 	it("ON: bare 'exit' abstains on the POI path with an explicit ambiguity marker across both exit classes (#1649)", async () => {
@@ -697,7 +706,12 @@ describe("createRuntimePipeline poiQueryKind flag", () => {
 
 		expect(result.path).toBe("poi")
 		expect(result.kind.kind).toBe("poi_category")
-		expect(result.poiIntent).toEqual({ type: "abstain", reason: "requires_build_local_layer" })
+
+		expect(result.poiIntent).toEqual({
+			type: "abstain",
+			reason: "requires_build_local_layer",
+			negativeOutcome: "refusal",
+		})
 
 		expect(result.intentMarkers).toContainEqual(
 			expect.objectContaining({
@@ -729,7 +743,12 @@ describe("createRuntimePipeline poiQueryKind flag", () => {
 
 			expect(result.path).toBe("poi")
 			expect(result.kind.kind).toBe("poi_category")
-			expect(result.poiIntent).toEqual({ type: "abstain", reason: "requires_build_local_layer" })
+
+			expect(result.poiIntent).toEqual({
+				type: "abstain",
+				reason: "requires_build_local_layer",
+				negativeOutcome: "refusal",
+			})
 
 			const categoryMarker = result.intentMarkers.find((marker) => marker.code === "poi_category")
 
