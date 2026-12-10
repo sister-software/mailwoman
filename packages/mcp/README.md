@@ -57,3 +57,14 @@ MAILWOMAN_DATA_ROOT = "/home/you/mailwoman-data"
 ```
 
 Pass `"--poi-db", "/path/to/poi.db"` or `"--poi-rollups-db", "/path/to/poi-rollups.db"` in `args` to override the auto-discovered POI databases, or `"--telecom"` to enable the four FCC telecom tools. Run `mailwoman-mcp --help` or `mailwoman-mcp --version` to check flags and version.
+
+## Example prompts
+
+Once registered with Codex CLI, Claude Code, or another MCP client, the server answers prompts like these directly from local databases:
+
+- `"find all the Chinese restaurants in London"` routes to `mailwoman_poi_search` with area bounding-box pagination.
+- `"which cities in the uk have the most Chinese restaurants?"` routes to `mailwoman_poi_aggregate` (`group_by: "locality"`, `country: "GB"`), returning observed lower-bound counts, polygon containment provenance, and restaurant category share.
+- `"Which European countries have the most Chinese restaurants? How many Chinese restaurants are there per capita?"` routes to `mailwoman_poi_aggregate` (`group_by: "country"`, `grouping: "europe"`, `metric: "count"` / `"per_capita"`), returning canonical Who's On First population denominators, explicit transcontinental metadata, `source_present` caveats, and abductive coverage hypotheses.
+- `"Which administrative places intersect -0.2, 51.45, 0.05, 51.55?"` routes to `mailwoman_places_in_bbox`, returning ranked places with polygon or bounding-box coverage shares.
+
+See the [MCP guide](https://mailwoman.post/docs/guides/use-mcp), [POI aggregation guide](https://mailwoman.post/docs/guides/aggregate-pois), and [bounding-box places guide](https://mailwoman.post/docs/guides/find-places-in-bbox) for setup and output schemas.

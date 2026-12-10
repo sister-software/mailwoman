@@ -123,3 +123,19 @@ out the 8,276 language rows.
 
 `parseLanguageTag("zh-yue")` gives `yue`, `parseLanguageTag("JA-JPAN-JP")` gives `ja-Jpan-JP`, and a tag with an
 unregistered subtag is refused as `not-found-in-snapshot` with that subtag as `part`.
+
+## Country and continent groupings
+
+`@mailwoman/registry/groupings` provides date-scoped political and geographic country groupings (`eu`, `europe`, `asia`, `africa`, `north-america`, `south-america`, `oceania`, `antarctica`, and regional groups):
+
+```ts
+import { getGrouping, groupingMembers, isGroupingID } from "@mailwoman/registry/groupings"
+
+isGroupingID("europe") // true
+getGrouping("europe").name // "Europe"
+
+// Returns country members active on the requested ISO date, including transcontinental metadata.
+const members = groupingMembers("europe", { at: "2026-12-10" })
+```
+
+Continent memberships are sourced from Wikidata `P30` claims. Transcontinental states (such as `TR`, `RU`, `CY`, `KZ`, `GE`, and `AZ`) appear in every continent asserted by `P30` with `transcontinental: true`, `continents`, and source `evidence` so callers can inspect or filter them without silent omissions.

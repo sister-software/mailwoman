@@ -26,15 +26,19 @@ doesn't match an unknown locale.
 
 ## Category and brand APIs
 
-| API                                 | Purpose                                                                                                     |
-| ----------------------------------- | ----------------------------------------------------------------------------------------------------------- |
-| `getPOICategory(id)`                | Return one category or `null`.                                                                              |
-| `getAllCategories()`                | Enumerate the bundled taxonomy.                                                                             |
-| `resolveOvertureCategories(id)`     | Map a canonical category to the Overture category IDs stored in a POI database. An unknown ID returns `[]`. |
-| `requiresBuildLocalLayer(category)` | Report whether the category requires data available only in a local build.                                  |
-| `lookupPOIBrand(text)`              | Match a complete brand name or alias, ignoring case and surrounding whitespace.                             |
-| `resolveBrandName(text)`            | Return the best exact brand match or `null`.                                                                |
-| `getBrand(wikidata)`                | Retrieve a brand by Wikidata ID.                                                                            |
+| API                                  | Purpose                                                                                                     |
+| ------------------------------------ | ----------------------------------------------------------------------------------------------------------- |
+| `getPOICategory(id)`                 | Return one category or `null`.                                                                              |
+| `getAllCategories()`                 | Enumerate the bundled taxonomy.                                                                             |
+| `resolveOvertureCategories(id)`      | Map a canonical category to the Overture category IDs stored in a POI database. An unknown ID returns `[]`. |
+| `requiresBuildLocalLayer(category)`  | Report whether the category requires data available only in a local build.                                  |
+| `lookupPOIBrand(text)`               | Match a complete brand name or alias, ignoring case and surrounding whitespace.                             |
+| `resolveBrandName(text)`             | Return the best exact brand match or `null`.                                                                |
+| `getBrand(wikidata)`                 | Retrieve a brand by Wikidata ID.                                                                            |
+| `selectDomainParentCategory(cat)`    | Pick the domain peer parent (for example `restaurant` for `chinese_restaurant`) for category-share ratios.  |
+| `selectImmediateParentCategory(cat)` | Pick the immediate taxonomy parent (for example `asian_restaurant`) for granularity diagnostics.            |
+| `buildOvertureRollupAncestry(cats)`  | Map each Overture leaf category to every ancestor category ID incremented during `poi-rollups.db` builds.   |
+| `resolveAggregationCategory(input)`  | Resolve a canonical ID or natural-language phrase (such as `"Chinese restaurants"`) with its parent IDs.    |
 
 Brand matches have confidence `1` and are ordered by observed row count, then
 Wikidata ID. `getAllBrands()` enumerates the brand table.

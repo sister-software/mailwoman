@@ -1,0 +1,142 @@
+---
+title: Rank and compare points of interest across cities and countries
+description: Build poi-rollups.db from poi.db, rank cities and countries by observed POI count, per-capita rate, or category share, and inspect epistemic coverage diagnostics.
+role: guide
+verified-with: mailwoman v12.5.0
+---
+
+import { CommonPrerequisites } from "#partials/runtime"
+
+# Rank and compare points of interest across cities and countries
+
+Use this procedure to answer comparative point-of-interest questions such as "which cities in the UK have the most Chinese restaurants?" or "which European countries have the most Chinese restaurants per capita?" Mailwoman answers those queries from `poi-rollups.db`, a sealed sidecar database built beside `poi.db`, rather than scanning tens of millions of rows at query time.
+
+Every count comes from Overture Maps Places on a `source_present` coverage basis. Each response separates observed lower bounds from derived per-capita rates, adds peer category share so callers can compare concentration against uneven mapping recall, and attaches structured abductive hypotheses whenever sparse coverage, taxonomy granularity, or denominator mismatches may distort a ranking.
+
+## Prerequisites
+
+<CommonPrerequisites />
+
+Install the runtime packages:
+
+```sh npm2yarn
+npm install mailwoman @mailwoman/resolver-wof-sqlite @mailwoman/sqlite
+```
+
+Point `$MAILWOMAN_DATA_ROOT` at a directory holding `db/poi/poi.db`, `db/wof/admin-global-priority.db`, and optionally a Who's On First polygon sidecar (`db/wof/wof-polygons.db` or `db/wof/wof-polygons-*.db`):
+
+```sh
+export MAILWOMAN_DATA_ROOT="$HOME/mailwoman-data"
+```
+
+## 1. Build the sealed `poi-rollups.db` sidecar
+
+Run the rollup builder once after building or refreshing `poi.db`:
+
+```sh
+npx mailwoman gazetteer build poi rollups
+```
+
+The command reads `$MAILWOMAN_DATA_ROOT/db/poi/poi.db`, `$MAILWOMAN_DATA_ROOT/db/wof/admin-global-priority.db`, and the auto-detected polygon sidecar under `$MAILWOMAN_DATA_ROOT/db/wof/`, then writes a read-only sealed artifact to `$MAILWOMAN_DATA_ROOT/db/poi/poi-rollups.db`. Pass `--db`, `--admin-db`, `--polygons-db`, or `--out` to override any path.
+
+Each POI row is assigned to at most one disjoint `locality` and one disjoint `region` using `WOFPolygonStore`, falling back to the smallest intersecting admin bounding box (`containment_basis: "bbox"`) when a place lacks a polygon row. The builder expands every Overture primary category across its `@mailwoman/poi-taxonomy` ancestors so `0 <= category_poi_count <= parent_category_poi_count <= all_poi_count`, writes `layer_coverage`, and stamps `poi_md5`, `admin_md5`, and `polygons_md5` into `layer_manifest`.
+
+On the 2026-11-18.0 global Overture snapshot (`32,729,464` POIs across `439,657` res-6 H3 cells), the build produced a `1.7 GB` sealed `poi-rollups.db` with `125,962` country rollup rows (`246` countries) and `13,079,647` place rollup rows (`260,861` places), assigning `98.25%` of place memberships by polygon containment.
+
+## 2. Rank cities and countries programmatically
+
+Save this script as `poi-rankings.ts` to rank UK cities by observed Chinese restaurant count and European countries by observed venues per 100,000 residents:
+
+```ts
+import { wofExtractPathsByName } from "@mailwoman/resolver-wof-sqlite/paths"
+import { poiRollupsDatabasePath, type POIRollupDatabase } from "@mailwoman/resolver-wof-sqlite/poi"
+import type { PopulationDatabase } from "@mailwoman/resolver-wof-sqlite/population"
+import { openBuiltClient } from "@mailwoman/sqlite/sealed"
+import { aggregatePOIs, POIAggregateGroupBy, POIAggregateMetric } from "mailwoman/poi/aggregate"
+
+using rollupsDB = await openBuiltClient<POIRollupDatabase>(poiRollupsDatabasePath())
+using adminDB = await openBuiltClient<PopulationDatabase>(wofExtractPathsByName().adminGlobalPriority)
+
+const ukCities = await aggregatePOIs(
+	{
+		category: "Chinese restaurants",
+		groupBy: POIAggregateGroupBy.Locality,
+		country: "GB",
+		metric: POIAggregateMetric.Count,
+		limit: 5,
+	},
+	{ rollupsDB, adminDB }
+)
+
+for (const row of ukCities.rows) {
+	const sharePct =
+		row.induction.parentCategoryShare == null ? "n/a" : `${(row.induction.parentCategoryShare * 100).toFixed(1)}%`
+
+	console.log(`${row.name} (${row.id}): >=${row.poiCount} (${sharePct} of restaurants, ${row.containmentBasis})`)
+}
+
+const europePerCapita = await aggregatePOIs(
+	{
+		category: "chinese_restaurant",
+		groupBy: POIAggregateGroupBy.Country,
+		grouping: "europe",
+		metric: POIAggregateMetric.PerCapita,
+		includeTranscontinental: true,
+		limit: 5,
+	},
+	{ rollupsDB, adminDB }
+)
+
+for (const row of europePerCapita.rows) {
+	console.log(
+		`${row.name} (${row.country}): ${row.per100kResidents ?? "n/a"} per 100k (>=${row.poiCount} / pop ${row.population.value ?? "absent"})`
+	)
+}
+```
+
+Run the script:
+
+```sh
+node poi-rankings.ts
+```
+
+Observed output against the 2026-11-18.0 global `poi-rollups.db` and `admin-global-priority.db`:
+
+```text
+London (wof:101750367): >=877 (4.4% of restaurants, polygon)
+Glasgow (wof:1175612707): >=146 (10.5% of restaurants, polygon)
+Birmingham (wof:101750467): >=110 (5.7% of restaurants, polygon)
+Manchester (wof:101750525): >=89 (6.4% of restaurants, polygon)
+Edinburgh (wof:101750629): >=87 (6.5% of restaurants, polygon)
+
+Luxembourg (LU): 14.5647 per 100k (>=94 / pop 645397)
+United Kingdom (GB): 12.1081 per 100k (>=8152 / pop 67326569)
+Isle of Man (IM): 11.8226 per 100k (>=10 / pop 84584)
+Ireland (IE): 9.7035 per 100k (>=491 / pop 5060004)
+Netherlands (NL): 6.6626 per 100k (>=1172 / pop 17590672)
+```
+
+Pass `includeTranscontinental: false` to exclude transcontinental states (`AZ`, `CY`, `ES`, `FR`, `GE`, `IT`, `KZ`, `NL`, `NO`, `RU`, `TR`) from continent groupings. When kept enabled (the default), each transcontinental row includes `transcontinental: { transcontinental: true, continents, evidence }` so callers can inspect or filter without silent omissions.
+
+## 3. Read the three epistemic layers in a response
+
+Each `POIAggregateResult` separates three distinct claims:
+
+| Field                                                                                                                            | Role          | What it establishes                                                                                                                                                                                                                                                                                                                                                                               |
+| -------------------------------------------------------------------------------------------------------------------------------- | ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `poiCount`, `lowerBound`, `per100kResidents`, `population`, `regionClaim`                                                        | **Deduction** | Exact observed counts (`poiCountStatus: "observed"`, `lowerBound: true`), derived rates per 100,000 residents (`per100kStatus: "derived"` or `"unresolved"` when population is absent), canonical Who's On First population provenance (`conflictCount`), and a `RegionClaim` summarizing evaluated places against `coverage_basis: "source_present"`.                                            |
+| `induction` (`parentCategoryShare`, `allPOIShare`, `mappedParentPer100kResidents`, percentiles, `rankDivergence`), `peerSummary` | **Induction** | Local category concentration (`chinese_restaurant / restaurant`) compared against the peer median and IQR. A high `parentCategoryShare` paired with a low `per100kResidents` flags uneven mapping recall rather than physical scarcity.                                                                                                                                                           |
+| `diagnostics` (`triggers`, `facts`, `deductions`, `hypotheses`)                                                                  | **Abduction** | Populated on anomalous rows (zero hits, bottom-quartile per-capita rate, wide rank divergence, missing or conflicting population, or `bbox` containment fallback). Evaluates four competing hypotheses (`lower_local_density`, `sparse_source_coverage`, `taxonomy_granularity`, `boundary_or_denominator_mismatch`) tagged with `StatementKind` (`fact`, `deduction`, `estimate`, `hypothesis`). |
+
+## 4. Query from an MCP client
+
+When `$MAILWOMAN_DATA_ROOT/db/poi/poi-rollups.db` exists, `@mailwoman/mcp` discovers it automatically and exposes `mailwoman_poi_aggregate` as a read-only default tool. Register the server following [Use the Mailwoman MCP server](./use-mcp.mdx), then ask comparative questions directly in Codex CLI, Claude Code, or another MCP client:
+
+- `"which cities in the uk have the most Chinese restaurants?"` calls `mailwoman_poi_aggregate` with `category: "chinese_restaurant"`, `group_by: "locality"`, `country: "GB"`, and `metric: "count"`.
+- `"Which European countries have the most Chinese restaurants? How many Chinese restaurants are there per capita?"` calls `mailwoman_poi_aggregate` with `group_by: "country"`, `grouping: "europe"`, and `metric: "count"` / `"per_capita"`.
+
+## Related
+
+- [Use the Mailwoman MCP server](./use-mcp.mdx) configures `mailwoman-mcp` for Codex CLI and `mcpServers` JSON clients.
+- [Find administrative places inside a bounding box](./find-places-in-bbox.mdx) explains the shared `WOFPolygonStore` and `placesIntersecting` APIs behind polygon containment.
+- [What an address result can establish](../explanation/trust-and-evidence.mdx) explains epistemic statuses, coverage bases, and provenance stamps.

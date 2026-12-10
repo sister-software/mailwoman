@@ -65,9 +65,12 @@ each constraint's contribution. It freezes the projection and copies of the
 constraint nodes. Nested evidence objects are not recursively frozen.
 Use `uncertaintyM: null` when the uncertainty radius is unknown.
 
+`buildRegionClaim()` validates and constructs a `RegionClaim` (`RegionClaimUnit.SquareMeters` or `RegionClaimUnit.Places`) summarizing the spatial domain, evaluated area or place count, excluded subset, remaining unexcluded scope, and coverage fractions. `StatementKind` (`fact`, `deduction`, `estimate`, `hypothesis`) tags epistemic statements in dossiers and abductive POI aggregation diagnostics.
+
 The package root exports the schemas, types and helpers from
 [`evidence`](lib/evidence.ts), [`coverage`](lib/coverage.ts),
-[`status`](lib/status.ts) and [`derivation`](lib/derivation.ts).
+[`status`](lib/status.ts), [`derivation`](lib/derivation.ts),
+[`region-claim`](lib/region-claim.ts), and [`statement`](lib/statement.ts).
 
 ## License
 

@@ -161,3 +161,20 @@ the FTS backend and 50/51 on the candidate backend, where the one failure is `ca
 `"none"` to remove the POI stage and restore the pre-flag, byte-identical address-only
 classification. `forceFullPipeline` doesn't bypass the poi branch, because the branch is a routing
 branch and not a fast-path (decided, and documented on `PipelineOpts`).
+
+## Rollups sidecar (`poi-rollups.db`)
+
+Build the precomputed spatial aggregation sidecar beside `poi.db` whenever `poi.db`, `admin-global-priority.db`, or `wof-polygons*.db` changes:
+
+```sh
+npx mailwoman gazetteer build poi rollups
+```
+
+The builder (`packages/gazetteer/tools/pipeline/poi/build/rollups.ts`) streams `poi.db` once in ascending res-9 `h3_cell` order, queries `place_bbox` once per res-6 parent cell, assigns every POI to at most one disjoint `locality` and one disjoint `region` through `WOFPolygonStore` (falling back to smallest admin bounding box when no polygon row exists), expands every Overture leaf across its `@mailwoman/poi-taxonomy` ancestors, writes `layer_coverage`, and stamps `poi_md5`, `admin_md5`, and `polygons_md5` in `layer_manifest`.
+
+Reference numbers from the 2026-12-10 global build against `poi-2026-11-18-global.db`:
+
+- Input: `32,729,464` POIs across `6,745,397` res-9 cells and `439,657` res-6 cells.
+- Output: `1.7 GB` sealed read-only `poi-rollups.db` in `1,701.5s`, holding `125,962` country rollup rows (`246` countries) and `13,079,647` place rollup rows (`260,861` places).
+- Containment: `60,275,910` polygon assignments (`98.25%`) and `1,072,595` bounding-box fallbacks (`1.75%`).
+- Freshness check: call `inspectPOIRollupsFreshness` (`packages/gazetteer/tools/pipeline/poi/build/rollups/freshness.ts`) to compare the stamped digests against live inputs (`staleReason === null` when current).

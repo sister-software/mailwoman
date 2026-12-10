@@ -106,6 +106,10 @@ for (const [name, args] of [
 	["mailwoman_parse", { text: "10 Downing St, London SW1A 2AA" }],
 	["mailwoman_geocode", { text: "10 Downing St, London SW1A 2AA" }],
 	["mailwoman_poi_search", { query: "find all the Chinese restaurants in London", limit: 20 }],
+	[
+		"mailwoman_poi_aggregate",
+		{ category: "Chinese restaurants", group_by: "locality", country: "GB", metric: "count", limit: 10 },
+	],
 ] as const) {
 	const result = CallToolResultSchema.parse(await client.callTool({ name, arguments: args }))
 
@@ -159,6 +163,8 @@ The server's error message uses "gazetteer" for any resolver database: the candi
 
 ## Related
 
+- [Rank and compare points of interest across cities and countries](./aggregate-pois.mdx) explains how to build `poi-rollups.db` and read the epistemic fields returned by `mailwoman_poi_aggregate`.
+- [Find administrative places inside a bounding box](./find-places-in-bbox.mdx) explains `mailwoman places --bbox`, `placesIntersecting`, and `mailwoman_places_in_bbox`.
 - [Geocode a file of addresses](../tutorials/geocode-a-file.mdx) explains the fields of a geocode result.
 - [Inspect a parse](../tutorials/inspect-a-parse.mdx) explains the parse tree and its offsets.
 - [Data and locales](../reference/data-and-locales.mdx) lists the published data bundles.
