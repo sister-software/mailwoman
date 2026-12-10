@@ -171,6 +171,11 @@ const sidebars: SidebarsConfig = {
 					label: "Match and enrich",
 					items: ["guides/match-records", "guides/annotate-results"],
 				},
+				{
+					type: "category",
+					label: "Enterprise workflows",
+					items: ["guides/fiber-mdu-planning-pack", "guides/custom-regional-training-runbook"],
+				},
 			],
 		},
 		{

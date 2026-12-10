@@ -1,0 +1,234 @@
+---
+title: Run custom regional training with mwt1 grants and mwp1 provenance
+description: Audit customer corpus rights, enforce held-out split hygiene, issue and verify mwt1 training grants and mwp1 model provenance manifests, and grade candidates with Lean-verified release verdicts.
+role: guide
+verified-with: mailwoman v12.6.0 source inspected 2026-12-10 (@mailwoman/license, @mailwoman/core/license, mailwoman license CLI, and release-requirements v24)
+---
+
+import { NodeRequirement } from "#partials/runtime"
+
+# Run custom regional training with `mwt1` grants and `mwp1` provenance
+
+Use this runbook to onboard a customer-supplied or regional address corpus, verify source rights and data-residency limits, issue and check offline `mwt1` commercial training grants, verify exported `mwp1` model provenance manifests, and grade the trained model with a Lean-checked release verdict.
+
+Platform license keys (`mwl1`) govern artifact downloads only and admit zero training permissions, even when `scope` is `"all"`. Commercial training requires a signed `mwt1` training grant issued under a written training agreement, and commercial model exports produce a signed `mwp1` provenance manifest (`<graph>.provenance.json`) bound to the exported ONNX graph and its sidecars. See `docs/engineering/reference/product-license-tokens.mdx` for the wire-format specification and `docs/engineering/HOLDOUT_AND_EVALUATION.mdx` for the split and evaluation rules.
+
+## Prerequisites
+
+- <NodeRequirement />.
+- A written commercial training agreement (checkout and self-service declarations never issue `mwt1` grants).
+- Archived primary license texts for every customer or regional source proposed for training.
+- Access to the commercial trainer build (`trainer-cli` compiled with the `commercial` Cargo feature) or the managed Modal launcher, plus the compiled Lean 4 certificate verifier (`formal/.lake/build/bin/mw-verify-verdict`, built via `yarn ci:formal` or `lake -d formal build mw-verify-verdict`).
+
+## 1. Run pre-training rights, `DataResidency`, and `share-alike` audits
+
+Before ingesting a customer or regional address dataset into a training corpus, archive its primary license text and classify its obligations against `LicenseObligation` in `packages/license/lib/obligations.ts`:
+
+- `attribution`, `use_restriction`, `notice_pass_through`, and `indemnity` travel with the dataset's recorded decision in `packages/corpus/data/license-decisions.json` and `packages/corpus/data/address-source-register.json`.
+- `share_alike` (`ODbL-1.0`, `CC-BY-SA-4.0`, `CC-BY-SA-3.0`, `CC-BY-SA-2.0`) and `source_offer` (`AGPL-3.0-only`) exclude a source from permissive commercial training corpora.
+- `data_residency` (`LicenseObligation.DataResidency`) enforces statutory or contractual territorial bounds, such as `LicenseRef-KR-Juso-Coordinates-Domestic-Only` under South Korea's `도로명주소법 제25조 제10항` and `시행령 제46조`. `assertTierMatchesLicense` in `packages/core/lib/layers/publication.ts` refuses `tier: "shipped"` for any layer carrying `data_residency` while admitting `tier: "build-local"` or `tier: "private"` inside the permitted jurisdiction.
+
+Verify that all registered training manifests, attribution entries, and license obligations pass the repository's rights audit before staging files:
+
+```sh
+yarn mwops release rights-audit
+```
+
+Keep customer-proprietary datasets in an isolated customer corpus manifest rather than mixing them into shared global training manifests.
+
+## 2. Prepare the corpus, held-out splits, and overlap audit
+
+Mailwoman splits every corpus deterministically into `train`, `val`, and `test` using `packages/corpus/lib/utils/split.ts` keyed by record group (`recordIDOf(base_source_id ?? source_id)`), keeping all rendered variants of one source record on the same side of the split.
+
+1. **Admit the staged parquet manifest**: the parquet builder writes `MANIFEST.unchecked.json`, and `admitParquetManifest` (`packages/corpus/lib/build/holdout-check.ts`) runs the two-sided held-out span check, writes `HOLDOUT_CHECK.json`, and promotes the manifest to `MANIFEST.json` only on a pass.
+2. **Freeze development and confirmation collections**: draw frozen, SHA-256-versioned evaluation collections (`<datasetID>@<version>`) with `packages/mailwoman/tools/eval-harness/heldout/dataset/freeze.run.ts`, and compute the validation quota with `packages/mailwoman/tools/dev-tools/corpus/validation/quota.run.ts`. Under the evaluation-group policy, every frozen development and confirmation group goes to `test`, validation quota groups go to `val`, and all remaining rows train.
+3. **Audit overlap against both training lineages**: run `overlap.run.ts` across both the published baseline corpus and the customer candidate corpus using `--match-text`, `--match-address`, and `--refuse-overlap identity,group`:
+
+```sh
+node packages/mailwoman/tools/eval-harness/heldout/dataset/overlap.run.ts \
+  --dataset ./heldout/customer-confirm.manifest.json \
+  --corpora ./corpora/published/MANIFEST.json,./corpora/customer/MANIFEST.json \
+  --model-cards ./published/model-card.json,./customer/model-card.json \
+  --candidate-model-card ./customer/model-card.json \
+  --match-text \
+  --match-address \
+  --refuse-overlap identity,group \
+  --out ./heldout/customer-confirm.provenance.json
+```
+
+Rows present in neither corpus are classified `verified_unseen`; rows present only in the published model's corpus are `unseen_by_candidate`; rows marked `known_overlap` or `unknown` are excluded from every release check. Comparative checks admit `verified_unseen` rows only.
+
+4. **Prove structural grading readiness before spending GPU time**: run the pass proof (`docs/engineering/HOLDOUT_AND_EVALUATION.mdx` principle P3) to confirm the frozen confirmation collections hold enough groups and rows to produce a `pass` verdict under your target specification:
+
+```sh
+node packages/mailwoman/tools/eval-harness/release/pass/proof.run.ts \
+  --datasets ./heldout/customer-confirm.manifest.json \
+  --provenance ./heldout/customer-confirm.provenance.json \
+  --spec ./specs/customer-release-requirements.json \
+  --role confirmation \
+  --out ./audits/pass-proof.json
+```
+
+The command tests a synthetic candidate above baseline (`0.95` vs `0.85`, which must read `pass`) and equal to baseline (`0.85` vs `0.85`, which must fail), exiting `1` if the collections can't separate them.
+
+## 3. Issue, verify, and enforce `mwt1` training grants
+
+`packages/license/lib/product/trust-register.json` stores Mailwoman's Ed25519 public keys in two disjoint lists:
+
+- `license_keys` (`v<major>-<8 hex>`): verify platform keys (`mwl1`) and commercial training grants (`mwt1`).
+- `provenance_keys` (`p<major>-<8 hex>`): verify signed model provenance manifests (`mwp1`).
+
+Because the lists are disjoint, a license key can't verify a provenance manifest and a provenance key can't verify a training grant.
+
+### Issue a training grant (issuer step)
+
+A `mwt1` grant records an inclusive UTC expiry date (`YYYY-MM-DD`) capped at `92` days from issue. Because offline verification checks expiry rather than contacting an online revocation list, renewals pass `--grant <mtg_...>` to retain the same 24-hex-digit grant ID across resumed runs:
+
+```sh
+npx mailwoman license grant-training \
+  --holder "Acme Telecom Ltd" \
+  --expires 2027-03-01 \
+  --permits train,deploy
+```
+
+### Verify a grant offline before launch (operator step)
+
+```sh
+npx mailwoman license verify --key "$MAILWOMAN_TRAINING_GRANT"
+```
+
+The command checks the Ed25519 signature over `mwt1.<payload>` against the embedded `trust-register.json` and exits `0` when admitted or `1` when refused. `EntitlementRefusal` in `packages/license/lib/product/entitlement.ts` defines the closed set of refusal codes shared by the TypeScript and Rust (`packages/license/crates/product-license`) verifiers:
+
+| Refusal code           | Condition                                                                                                   |
+| ---------------------- | ----------------------------------------------------------------------------------------------------------- |
+| `missing`              | No token was supplied in `MAILWOMAN_TRAINING_GRANT`.                                                        |
+| `not_a_training_grant` | The token is an `mwl1` platform key or another non-`mwt1` prefix.                                           |
+| `invalid`              | The token string, UTF-8/JSON payload, schema, or Ed25519 signature is invalid.                              |
+| `unknown_key`          | The payload's `kid` isn't listed as an unrevoked key in `license_keys`.                                     |
+| `expired`              | The inclusive UTC `expires` date has passed.                                                                |
+| `not_permitted`        | The grant verified, and `permits` lacks the required permission (`train` or `deploy`).                      |
+| `other_grant`          | `deploymentAdmission` checked a `deploy` grant whose `grant` ID differs from the model's provenance record. |
+
+### Launch a commercial training run
+
+The commercial trainer (`trainer-cli` built with `--features commercial`) checks `MAILWOMAN_TRAINING_GRANT` inside `trainer authorize` and `trainer train` before reading corpus files, writing checkpoints, or initializing a GPU, exiting `3` on refusal. Managed Modal runs pass `--commercial` explicitly (there's no default branch):
+
+```sh
+node packages/mailwoman/tools/training/launch/launch.run.ts start \
+  --config packages/corpus/data/training-configs/customer-regional.yaml \
+  --commercial
+```
+
+The launcher verifies any local `MAILWOMAN_TRAINING_GRANT` before host preflight, attaches the Modal secret identified by `MAILWOMAN_MODAL_TRAINING_SECRET` to the sandbox without logging the raw token, and records only the secret name. Every `trainer train` start and resume writes or extends `TRAINING.json` (`TrainingRecordSchema`, recording `run_id`, `license_branch`, the admitting grant claims without `holder`, trainer version/build/image, `resolved_config_sha256`, `corpus_manifest_sha256`, `parent`, and each verification event). The trainer refuses to resume an existing output directory under a different license branch or a different grant ID.
+
+## 4. Export, attest, and verify `mwp1` provenance manifests offline
+
+When exporting a commercial checkpoint, `trainer-export export-onnx` copies `TRAINING.json` and `CORPUS.json` beside the ONNX graph, embeds `mailwoman.provenance_id` (`mwprov_<24 hex>`) in the ONNX metadata, binds the graph and every sidecar (relative path, byte length, and SHA-256), and signs `mwp1.<payload>` into `<graph>.provenance.json` (`mailwoman-model-provenance/1`) using `MAILWOMAN_PROVENANCE_SIGNING_KEY` and `MAILWOMAN_PROVENANCE_SIGNING_KID`.
+
+Byte-changing post-export steps (`quantize` and `split-embeddings`) verify their input manifest first and emit a new manifest whose `parent` object records the input `provenance_id`, `manifest_sha256`, and `transformation`. Each manifest records one of three `ProvenanceAttestation` values (`packages/license/lib/product/provenance.ts`):
+
+- `managed`: Sister Software ran training and export in the managed environment and signed the exported bytes.
+- `customer-submitted`: the customer ran training and export in their own environment. The issuer verified the submitted files against the submitted digests and signed via `mailwoman license attest`:
+
+```sh
+npx mailwoman license attest \
+  --manifest ./export/model-int8.provenance.json \
+  --out ./export/model-int8.attested.provenance.json
+```
+
+- `unattested`: no key signed the manifest (`kid` and `signature` are `null`).
+
+### Verify a provenance manifest offline (CLI)
+
+Customers and deployment pipelines verify the ONNX graph and every sidecar offline against the embedded `provenance_keys` with `--require-signature`:
+
+```sh
+npx mailwoman license provenance \
+  --manifest ./export/model-int8.provenance.json \
+  --require-signature
+```
+
+Verification refuses with one of five `ProvenanceRefusal` codes: `malformed`, `unsigned`, `unknown_key`, `bad_signature`, or `artifact_mismatch` (any modified graph, modified sidecar, missing bound file, or manifest moved beside another model). A verified manifest stays verifiable after its admitting training grant expires because provenance records run history rather than active deployment entitlement.
+
+### Verify grants and manifests offline (TypeScript)
+
+```ts
+import { verifyTrainingGrant } from "@mailwoman/core/license/key"
+import { verifyProvenanceManifest } from "@mailwoman/core/license/provenance"
+import { checkTrainingEntitlement } from "@mailwoman/core/license/training"
+import { deploymentAdmission } from "@mailwoman/license/product/entitlement"
+
+const grantToken = process.env["MAILWOMAN_TRAINING_GRANT"] ?? ""
+
+const trainCheck = await checkTrainingEntitlement(grantToken)
+
+if (!trainCheck.admitted) {
+	throw new Error(`Training refused (${trainCheck.refusal}): ${trainCheck.reason}`)
+}
+
+const provenance = await verifyProvenanceManifest("./export/model-int8.provenance.json", {
+	requireSignature: true,
+})
+
+if (provenance.status !== "verified") {
+	throw new Error(`Provenance refused (${provenance.refusal}): ${provenance.reason}`)
+}
+
+const recordedGrantID = provenance.payload.training?.grant?.grant
+
+if (!recordedGrantID) {
+	throw new Error("Provenance manifest records no commercial training grant ID.")
+}
+
+const grantVerification = await verifyTrainingGrant(grantToken)
+const deployCheck = deploymentAdmission(grantVerification, recordedGrantID)
+
+if (!deployCheck.admitted) {
+	throw new Error(`Deployment refused (${deployCheck.refusal}): ${deployCheck.reason}`)
+}
+
+console.log("Verified provenance", provenance.payload.provenance_id, "for grant", deployCheck.grant.grant)
+```
+
+## 5. Grade with paired confirmation verdicts, Lean 4 certificates, and sovereign delivery
+
+Grade every candidate against the published baseline weights on the frozen confirmation collections instead of on training or development splits:
+
+1. **Score paired arms on held-out confirmation collections**:
+
+```sh
+node packages/mailwoman/tools/eval-harness/heldout/per/country.run.ts \
+  --dataset ./heldout/customer-confirm.manifest.json \
+  --provenance ./heldout/customer-confirm.provenance.json \
+  --spec packages/mailwoman/tools/eval-harness/release/specs/release-requirements.v24.json \
+  --baseline ./arms/published \
+  --candidates ./arms/candidate \
+  --geocode \
+  --no-parse-cache \
+  --out ./audits/paired-confirm.json
+```
+
+2. **Compute the release verdict and verify the Lean 4 certificate**:
+
+```sh
+node packages/mailwoman/tools/eval-harness/release/evaluate.run.ts \
+  --spec packages/mailwoman/tools/eval-harness/release/specs/release-requirements.v24.json \
+  --report ./audits/paired-confirm.json \
+  --published-arm ./arms/published \
+  --candidate-arm ./arms/candidate \
+  --verify-certificate \
+  --out ./audits/verdict.json
+```
+
+`--verify-certificate` invokes `verifyVerdictCertificate` (`packages/mailwoman/tools/eval-harness/release/verify-certificate.ts`), which pipes the emitted `ReleaseVerdict` JSON into the compiled Lean 4 binary `formal/.lake/build/bin/mw-verify-verdict` with `--published-sha` and `--candidate-sha` and requires the verifier to accept the certificate and agree on `verdict.outcome`.
+
+For reference, the recorded `v24` confirmation read (`docs/records/evals/2026-12-10-release-requirements-v24.md`) graded `v9.4.0-bytestem-global-v094-s42` (`run mwrun_88596073f409adcce86edc52`, grant `mtg_88553b5da439d4f8dc6c584a`, int8 provenance `mwprov_f8578f98f7556153f456a6ee`, parent fp32 provenance `mwprov_570fabbfa37f2bfec8148f63`) against `12.2.0` across `20,464` `verified_unseen` rows (`10` `known_overlap` rows excluded): all `17` of `17` checks passed, and `mw-verify-verdict` accepted the verdict (`verified: true`, `outcome: "pass"`).
+
+3. **Deliver into sovereign or air-gapped environments**: package the signed int8 ONNX graph, its `<graph>.provenance.json` manifest, `TRAINING.json`, `CORPUS.json`, and any local `tier: "private"` or `tier: "build-local"` SQLite layers into your customer VPC or in-country host. Mount data read-only (see [Deploy the server in a container](./deploy.mdx)), verify `mwl1` / `mwt1` / `mwp1` strictly offline against the embedded trust register with zero outbound telemetry, and keep customer-trained weights separate from published public packages.
+
+## Related
+
+- [Plan fiber MDU builds with premise dossiers and regulatory data](./fiber-mdu-planning-pack.mdx) covers enterprise MDU dossiers, regulatory broadband layers, and authoritative connectors.
+- [Build private address layers and integrate Ordnance Survey APIs](./bring-your-own-address-data.mdx) covers local BYOD SQLite builds without dataset commingling.
+- [Evaluate Mailwoman on your addresses](./evaluate-your-addresses.mdx) covers customer-side evaluation datasets.
+- [Trust and evidence](../explanation/trust-and-evidence.mdx) explains how Mailwoman separates verified observations from unmeasured claims.
