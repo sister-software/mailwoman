@@ -86,6 +86,11 @@ const MAX_REQUESTS = 6
 const HTTP_NO_CONTENT = 204
 
 /**
+ * The tile worker's answer for a zoom outside the archive when the archive starts at a higher minimum zoom.
+ */
+const HTTP_BAD_REQUEST = 400
+
+/**
  * The tile worker's answer for a zoom outside the archive.
  */
 const HTTP_NOT_FOUND = 404
@@ -310,9 +315,9 @@ export class CompactBuildingsLayer implements CustomLayerInterface {
 			try {
 				const response = await fetch(this.#tileURL(z, x, y), { signal: controller.signal })
 
-				if (response.status === HTTP_NOT_FOUND) {
+				if (response.status === HTTP_NOT_FOUND || (z < DETAIL_TILE_ZOOM && response.status === HTTP_BAD_REQUEST)) {
 					if (z < DETAIL_TILE_ZOOM) {
-						// Legacy z14-only archives return 404 outside their zoom range, so subdivide to finer tiers.
+						// Legacy z14-only archives answer 400 or 404 below their min zoom, so subdivide to finer tiers.
 						this.#unavailableZooms.add(z)
 					} else {
 						this.#empty.add(key)

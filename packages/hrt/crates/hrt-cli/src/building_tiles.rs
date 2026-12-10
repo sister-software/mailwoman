@@ -183,16 +183,31 @@ fn read_osm(path: &Path, bounds: Option<[f64; 4]>) -> io::Result<OsmInputs> {
 			_ => return,
 		};
 		if feature.tags.get("building").is_some() || feature.tags.get("building:part").is_some() {
-			let kept = Tags(
-				feature
-					.tags
-					.0
-					.iter()
-					.filter(|(key, _)| OSM_STYLE_KEYS.contains(&key.as_str()))
-					.cloned()
-					.collect(),
-			);
-			buildings.lock().unwrap().insert((kind, feature.id), kept);
+			let in_bounds = match bounds {
+				None => true,
+				Some([west, south, east, north]) => match feature.representative_lon_lat_and_bbox() {
+					Ok((_, [w, s, e, n])) => {
+						const MARGIN_DEG: f64 = 0.002;
+						w <= east + MARGIN_DEG
+							&& e >= west - MARGIN_DEG
+							&& s <= north + MARGIN_DEG
+							&& n >= south - MARGIN_DEG
+					}
+					Err(_) => true,
+				},
+			};
+			if in_bounds {
+				let kept = Tags(
+					feature
+						.tags
+						.0
+						.iter()
+						.filter(|(key, _)| OSM_STYLE_KEYS.contains(&key.as_str()))
+						.cloned()
+						.collect(),
+				);
+				buildings.lock().unwrap().insert((kind, feature.id), kept);
+			}
 		}
 		if kind != 'w' || !feature.can_be_line() {
 			return;

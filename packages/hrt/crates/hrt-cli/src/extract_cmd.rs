@@ -43,6 +43,7 @@ pub fn run(args: &[String]) -> ExitCode {
 	let mut fonts = None;
 	let mut bounds = None;
 	let mut footprints = hrt_profile::layers::buildings::Footprints::Osm;
+	let mut pipeline_options = pipeline::PipelineOptions::default();
 
 	for option in &args[2..] {
 		if let Some(path) = option.strip_prefix("borders=") {
@@ -155,6 +156,28 @@ pub fn run(args: &[String]) -> ExitCode {
 				path: path.into(),
 				format: pipeline::SourceFormat::ShapefileZip,
 			});
+		} else if let Some(path) = option.strip_prefix("commercial-areas=") {
+			extra.push(pipeline::ExtraSource {
+				name: "commercial_areas".into(),
+				path: path.into(),
+				format: pipeline::SourceFormat::GeoParquet,
+			});
+		} else if let Some(text) = option.strip_prefix("chunk-mb=") {
+			match text.parse::<usize>() {
+				Ok(mb) if mb >= 1 => pipeline_options.sort_chunk_bytes = mb << 20,
+				_ => {
+					eprintln!("chunk-mb must be an integer >= 1, but was {text}");
+					return ExitCode::FAILURE;
+				}
+			}
+		} else if let Some(text) = option.strip_prefix("gzip-level=") {
+			match text.parse::<u32>() {
+				Ok(level) if level <= 9 => pipeline_options.gzip_level = level,
+				_ => {
+					eprintln!("gzip-level must be an integer 0 to 9, but was {text}");
+					return ExitCode::FAILURE;
+				}
+			}
 		} else {
 			return usage();
 		}
@@ -200,6 +223,7 @@ pub fn run(args: &[String]) -> ExitCode {
 				&extra,
 				&tiles_output,
 				&profile,
+				pipeline_options,
 			)
 			.map(|(manifest, report)| (manifest, Some((tiles_output, report))))
 		}
@@ -249,6 +273,7 @@ fn extract_with_tiles(
 	extra: &[pipeline::ExtraSource],
 	tiles_output: &Path,
 	profile: &basemap_profile::BasemapProfile,
+	pipeline_options: pipeline::PipelineOptions,
 ) -> io::Result<(StagingManifest, pipeline::BuildReport)> {
 	let staging_dir = config.staging_dir.clone();
 	let options = ExtractOptionsProvenance {
@@ -263,13 +288,14 @@ fn extract_with_tiles(
 
 	let extractor = ExtractProfile::new(countries, config)?;
 	let scratch = tempfile::tempdir()?;
-	let report = pipeline::build_with_observer(
+	let report = pipeline::build_with_observer_and_options(
 		Some(input),
 		bounds,
 		extra,
 		tiles_output,
 		scratch.path(),
 		profile,
+		pipeline_options,
 		&|source| {
 			extractor.process(source);
 		},

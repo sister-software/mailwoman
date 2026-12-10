@@ -14,7 +14,9 @@ use std::io;
 use std::path::Path;
 use std::sync::Arc;
 
-use arrow_array::builder::{BinaryBuilder, BooleanBuilder, Float64Builder, Int32Builder, StringBuilder};
+use arrow_array::builder::{
+	BinaryBuilder, BooleanBuilder, Float64Builder, Int32Builder, ListBuilder, StringBuilder, StructBuilder,
+};
 use arrow_array::{ArrayRef, RecordBatch, StructArray};
 use arrow_schema::{DataType, Field, Fields, Schema};
 use geo::{Contains, Distance, Euclidean, Point, Polygon};
@@ -307,7 +309,10 @@ pub struct BuildingInput {
 	pub roof_material: Option<String>,
 	pub roof_shape: Option<String>,
 	pub roof_height: Option<f64>,
+	pub roof_orientation: Option<String>,
 	pub source_dataset: Option<String>,
+	/// Preserved Overture `sources` `(dataset, record_id)` pairs (such as `("OpenStreetMap", "w123@1")`).
+	pub sources: Vec<(String, String)>,
 }
 
 /// One input public-facing commercial venue point in WGS84 degrees.
@@ -1486,6 +1491,14 @@ pub fn write_commercial_areas_parquet(path: &Path, areas: &[CommercialArea]) -> 
 	Ok(())
 }
 
+fn source_struct_fields() -> Fields {
+	Fields::from(vec![
+		Field::new("property", DataType::Utf8, true),
+		Field::new("dataset", DataType::Utf8, true),
+		Field::new("record_id", DataType::Utf8, true),
+	])
+}
+
 /// Writes commercial-enriched building and building-part footprints into hive-partitioned Overture GeoParquet under
 /// `<out_dir>/theme=buildings/type=building/data.parquet` and `type=building_part/data.parquet`.
 pub fn write_enriched_buildings_parquet(
@@ -1506,6 +1519,7 @@ pub fn write_enriched_buildings_parquet(
 		std::fs::create_dir_all(&dir)?;
 		let path = dir.join("data.parquet");
 
+		let source_fields = source_struct_fields();
 		let schema = Arc::new(Schema::new(vec![
 			Field::new("id", DataType::Utf8, false),
 			Field::new("geometry", DataType::Binary, false),
@@ -1522,6 +1536,16 @@ pub fn write_enriched_buildings_parquet(
 			Field::new("roof_material", DataType::Utf8, true),
 			Field::new("roof_shape", DataType::Utf8, true),
 			Field::new("roof_height", DataType::Float64, true),
+			Field::new("roof_orientation", DataType::Utf8, true),
+			Field::new(
+				"sources",
+				DataType::List(Arc::new(Field::new(
+					"item",
+					DataType::Struct(source_fields.clone()),
+					true,
+				))),
+				true,
+			),
 			Field::new("commercial_cluster", DataType::Int32, true),
 			Field::new("commercial_tint", DataType::Int32, true),
 			Field::new("commercial_venues", DataType::Int32, true),
@@ -1545,6 +1569,8 @@ pub fn write_enriched_buildings_parquet(
 		let mut roof_material = StringBuilder::with_capacity(n, n * 12);
 		let mut roof_shape = StringBuilder::with_capacity(n, n * 8);
 		let mut roof_height = Float64Builder::with_capacity(n);
+		let mut roof_orientation = StringBuilder::with_capacity(n, n * 8);
+		let mut sources = ListBuilder::new(StructBuilder::from_fields(source_fields, n));
 		let mut commercial_cluster = Int32Builder::with_capacity(n);
 		let mut commercial_tint = Int32Builder::with_capacity(n);
 		let mut commercial_venues = Int32Builder::with_capacity(n);
@@ -1569,6 +1595,28 @@ pub fn write_enriched_buildings_parquet(
 			roof_material.append_option(b.roof_material.as_deref());
 			roof_shape.append_option(b.roof_shape.as_deref());
 			roof_height.append_option(b.roof_height);
+			roof_orientation.append_option(b.roof_orientation.as_deref());
+			if b.sources.is_empty() {
+				sources.append(false);
+			} else {
+				let values = sources.values();
+				for (dataset, record_id) in &b.sources {
+					values
+						.field_builder::<StringBuilder>(0)
+						.expect("property field")
+						.append_value("");
+					values
+						.field_builder::<StringBuilder>(1)
+						.expect("dataset field")
+						.append_value(dataset);
+					values
+						.field_builder::<StringBuilder>(2)
+						.expect("record_id field")
+						.append_value(record_id);
+					values.append(true);
+				}
+				sources.append(true);
+			}
 			commercial_cluster.append_option(e.cluster_id);
 			commercial_tint.append_option(e.commercial_tint);
 			commercial_venues.append_option((e.venue_count > 0).then_some(e.venue_count));
@@ -1594,6 +1642,8 @@ pub fn write_enriched_buildings_parquet(
 				Arc::new(roof_material.finish()),
 				Arc::new(roof_shape.finish()),
 				Arc::new(roof_height.finish()),
+				Arc::new(roof_orientation.finish()),
+				Arc::new(sources.finish()),
 				Arc::new(commercial_cluster.finish()),
 				Arc::new(commercial_tint.finish()),
 				Arc::new(commercial_venues.finish()),
@@ -1652,7 +1702,9 @@ mod tests {
 			roof_material: None,
 			roof_shape: None,
 			roof_height: None,
+			roof_orientation: None,
 			source_dataset: Some("OpenStreetMap".into()),
+			sources: Vec::new(),
 		}
 	}
 
@@ -1863,5 +1915,66 @@ mod tests {
 			result.enrichments[1].commercial_tint,
 			result.enrichments[2].commercial_tint
 		);
+	}
+
+	#[test]
+	fn enriched_buildings_parquet_preserves_sources_and_roof_orientation() {
+		let mut building = rect_building("b-osm", -0.1280, 51.5080, -0.1277, 51.5083);
+		building.roof_orientation = Some("along".into());
+		building.sources = vec![("OpenStreetMap".into(), "w12345@2".into())];
+		let enrichments = vec![BuildingEnrichment {
+			cluster_id: Some(1),
+			commercial_tint: Some(3),
+			venue_count: 2,
+			commercial_score: 2.4,
+			dominant_category: Some("dining"),
+			suppressed: false,
+			resolved_min_height: None,
+		}];
+		let dir = tempfile::tempdir().unwrap();
+		write_enriched_buildings_parquet(dir.path(), &[building], &enrichments).unwrap();
+
+		let path = dir
+			.path()
+			.join("theme=buildings")
+			.join("type=building")
+			.join("data.parquet");
+		let file = File::open(path).unwrap();
+		let reader = parquet::arrow::arrow_reader::ParquetRecordBatchReaderBuilder::try_new(file)
+			.unwrap()
+			.build()
+			.unwrap();
+		let batches: Vec<RecordBatch> = reader.map(|b| b.unwrap()).collect();
+		assert_eq!(batches.len(), 1);
+		let batch = &batches[0];
+		let orientation = batch
+			.column_by_name("roof_orientation")
+			.unwrap()
+			.as_any()
+			.downcast_ref::<arrow_array::StringArray>()
+			.unwrap();
+		assert_eq!(orientation.value(0), "along");
+		let sources = batch
+			.column_by_name("sources")
+			.unwrap()
+			.as_any()
+			.downcast_ref::<arrow_array::ListArray>()
+			.unwrap();
+		let entry = sources.value(0);
+		let struct_arr = entry.as_any().downcast_ref::<StructArray>().unwrap();
+		let dataset = struct_arr
+			.column_by_name("dataset")
+			.unwrap()
+			.as_any()
+			.downcast_ref::<arrow_array::StringArray>()
+			.unwrap();
+		let record_id = struct_arr
+			.column_by_name("record_id")
+			.unwrap()
+			.as_any()
+			.downcast_ref::<arrow_array::StringArray>()
+			.unwrap();
+		assert_eq!(dataset.value(0), "OpenStreetMap");
+		assert_eq!(record_id.value(0), "w12345@2");
 	}
 }

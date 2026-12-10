@@ -35,6 +35,7 @@ export const BASEMAP_INPUTS: Readonly<Record<Basemap, readonly string[]>> = {
 		"international-osm",
 		"international-overture-buildings",
 		"international-overture-base",
+		"international-overture-divisions",
 		"international-meta-wri-chm",
 		"international-daylight",
 		"international-natural-earth",
