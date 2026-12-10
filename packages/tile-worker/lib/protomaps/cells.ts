@@ -15,7 +15,7 @@ import { ResourceError } from "@mailwoman/core/errors"
 /**
  * Manifest written by `hrt build-cells` at `<pathPrefix>/<tileSetName>/cells-manifest.json`.
  */
-export interface CellTilesetManifest {
+interface CellTilesetManifest {
 	schema_version: number
 	cell_zoom: number
 	min_zoom: number
@@ -35,22 +35,18 @@ export interface CellTilesetManifest {
 /**
  * Target PMTiles archive resolved from a two-tier cell manifest.
  */
-export interface ResolvedCellArchive {
+interface ResolvedCellArchive {
 	archiveName: string
 	immutable: boolean
+}
+
+interface ManifestBucket {
+	get(key: string): Promise<{ json(): Promise<unknown> } | null>
 }
 
 const MANIFEST_CACHE_TTL_MS = 60_000
 
 const manifestCache = new Map<string, { manifest: CellTilesetManifest | null; expiresAt: number }>()
-
-/**
- * Clears the in-isolate manifest cache.
- * Tests call this between cases to avoid cross-test bleed.
- */
-export function clearCellManifestCache(): void {
-	manifestCache.clear()
-}
 
 function stripPMTilesSuffix(path: string): string {
 	return path.endsWith(".pmtiles") ? path.slice(0, -".pmtiles".length) : path
@@ -62,7 +58,7 @@ function stripPMTilesSuffix(path: string): string {
  * Returns `null` when the tileset is a direct single-archive PMTiles file without a manifest.
  */
 export async function loadCellManifest(
-	bucket: R2Bucket,
+	bucket: ManifestBucket,
 	pathPrefix: string,
 	tileSetName: string
 ): Promise<CellTilesetManifest | null> {

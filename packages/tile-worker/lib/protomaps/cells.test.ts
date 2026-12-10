@@ -1,17 +1,13 @@
 // SPDX-FileCopyrightText: Teffen Ellis and Mailwoman contributors
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
-import { beforeEach, describe, expect, it } from "vitest"
+import { describe, expect, it } from "vitest"
 
-import {
-	clearCellManifestCache,
-	loadCellManifest,
-	resolveCellArchiveName,
-	tileJSONFromCellManifest,
-	type CellTilesetManifest,
-} from "#protomaps/cells"
+import { loadCellManifest, resolveCellArchiveName, tileJSONFromCellManifest } from "#protomaps/cells"
 
-const SAMPLE_MANIFEST: CellTilesetManifest = {
+type Manifest = Parameters<typeof resolveCellArchiveName>[0]
+
+const SAMPLE_MANIFEST: Manifest = {
 	schema_version: 1,
 	cell_zoom: 6,
 	min_zoom: 0,
@@ -28,10 +24,6 @@ const SAMPLE_MANIFEST: CellTilesetManifest = {
 }
 
 describe("cell-partitioned PMTiles routing", () => {
-	beforeEach(() => {
-		clearCellManifestCache()
-	})
-
 	it("routes z0..z6 to the overview archive and z7..z15 to the content-addressed cell archive", () => {
 		expect(resolveCellArchiveName(SAMPLE_MANIFEST, "planet.v5", [0, 0, 0])).toEqual({
 			archiveName: "planet.v5/z0-z6",
@@ -60,7 +52,7 @@ describe("cell-partitioned PMTiles routing", () => {
 		expect(resolveCellArchiveName(SAMPLE_MANIFEST, "planet.v5", [14, 100, 100])).toBeNull()
 		expect(() => resolveCellArchiveName(SAMPLE_MANIFEST, "planet.v5", [16, 0, 0])).toThrow(/above the maximum/)
 
-		const b3dManifest: CellTilesetManifest = {
+		const b3dManifest: Manifest = {
 			...SAMPLE_MANIFEST,
 			min_zoom: 12,
 			max_zoom: 14,
@@ -87,7 +79,7 @@ describe("cell-partitioned PMTiles routing", () => {
 
 				return null
 			},
-		} as unknown as R2Bucket
+		}
 
 		expect(await loadCellManifest(bucket, "tiles", "planet.v4")).toBeNull()
 		expect(await loadCellManifest(bucket, "tiles", "planet.v4")).toBeNull()
