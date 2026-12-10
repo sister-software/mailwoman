@@ -68,7 +68,7 @@ Clients that read an `mcpServers` JSON configuration (such as Claude Code, Claud
 
 Set `MAILWOMAN_DATA_ROOT` to an absolute path, because a client may start the server without your shell's environment. If the client starts the server outside the project where you installed it, give the full path to `node_modules/.bin/mailwoman-mcp` as `command`.
 
-When `$MAILWOMAN_DATA_ROOT/db/poi/poi.db` (or an active POI selection) is present, `mailwoman_poi_search` discovers it automatically. Pass `["mailwoman-mcp", "--poi-db", "/path/to/poi.db"]` in `args` only when you want to point at a different POI database. Pass `"--telecom"` to also expose the four US FCC broadband and filer tools.
+When `$MAILWOMAN_DATA_ROOT/db/poi/poi.db` (or an active POI selection) is present, `mailwoman_poi_search` discovers it automatically. When `$MAILWOMAN_DATA_ROOT/db/poi/poi-rollups.db` is present (built via `mailwoman gazetteer build poi rollups`), `mailwoman_poi_aggregate` discovers it automatically. Pass `["mailwoman-mcp", "--poi-db", "/path/to/poi.db"]` or `["mailwoman-mcp", "--poi-rollups-db", "/path/to/poi-rollups.db"]` in `args` only when you want to point at different POI databases. Pass `"--telecom"` to also expose the four US FCC broadband and filer tools.
 
 ## 2. Check the server with one call
 
@@ -126,10 +126,10 @@ Run the check script:
 node mcp-check.ts
 ```
 
-The first line lists the five default tools:
+The first line lists the seven default tools:
 
 ```text
-tools: mailwoman_parse, mailwoman_geocode, mailwoman_poi_search, mailwoman_overpass_export, mailwoman_layer_manifest
+tools: mailwoman_parse, mailwoman_geocode, mailwoman_places_in_bbox, mailwoman_poi_search, mailwoman_poi_aggregate, mailwoman_overpass_export, mailwoman_layer_manifest
 ```
 
 `mailwoman_parse` returns a compact parse payload (`input`, `normalized`, `locale`, `kind`, `tree`, and `faults`). Pass `verbose: true` to include `offsetMap`, `tokenClasses`, and stage timings.
@@ -138,18 +138,24 @@ tools: mailwoman_parse, mailwoman_geocode, mailwoman_poi_search, mailwoman_overp
 
 `mailwoman_poi_search` accepts natural-language or structured queries (`"find all the Chinese restaurants in London"` or `"Chinese restaurants in London"`). Queries using `in <place>` scan the resolved anchor's bounding box. Queries using `near <place>` search radially around the anchor coordinate. Each executed response includes `results` (with coordinates, `street`, distance, and Who's On First ancestry when available) and `search` metadata (`scope`, `totalMatched`, `returned`, `offset`, `limit`, and `truncated`) for pagination.
 
+`mailwoman_poi_aggregate` ranks cities, regions, or countries by observed POI count, derived per-100k-residents rate, or parent-category share (such as `chinese_restaurant / restaurant`) using `poi-rollups.db`. Each response reports `coverage_basis: "source_present"`, canonical population provenance and conflicts, explicit `transcontinental` metadata for continent groupings (`"europe"`, `"asia"`), a `regionClaim`, and structured abductive hypotheses (`fact`, `deduction`, `estimate`, `hypothesis`) whenever sparse source coverage or taxonomy granularity may distort rankings.
+
+`mailwoman_places_in_bbox` queries Who's On First administrative places intersecting a WGS-84 bounding box (`min_lon`, `min_lat`, `max_lon`, `max_lat`), returning exact polygon intersection area when `wof-polygons*.db` is present or flagging `containment: "bbox"` when a place lacks a polygon.
+
 ## 3. Know which tools need local data
 
 The server's error message uses "gazetteer" for any resolver database: the candidate database or Who's On First extracts. If the server finds neither, `mailwoman_geocode`, `mailwoman_poi_search`, and `mailwoman_overpass_export` return `isError: true` with the `mailwoman data pull candidate` command while the server process stays running.
 
-| Tool                                                                                                                 | Default mode         | Data it needs                                                                                                                   |
-| -------------------------------------------------------------------------------------------------------------------- | -------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
-| `mailwoman_parse`                                                                                                    | Enabled              | None for plain parse. Needs a gazetteer when `poi: true`.                                                                       |
-| `mailwoman_geocode`                                                                                                  | Enabled              | Gazetteer in `$MAILWOMAN_DATA_ROOT`, plus address points for rooftop resolution.                                                |
-| `mailwoman_poi_search`                                                                                               | Enabled              | Gazetteer plus `poi.db` (auto-discovered from `$MAILWOMAN_DATA_ROOT` or passed via `--poi-db` / `poi_database_path`).           |
-| `mailwoman_overpass_export`                                                                                          | Enabled              | Gazetteer for anchor resolution. Prints country-scoped OverpassQL and never executes it.                                        |
-| `mailwoman_layer_manifest`                                                                                           | Enabled              | Path (`database_path`) to a layer database carrying `layer_manifest`. Returns `coverage: null` when `layer_coverage` is absent. |
-| `mailwoman_bdc_filing_landscape`, `mailwoman_plausibility_check`, `mailwoman_filer_lookup`, `mailwoman_filer_family` | Opt-in (`--telecom`) | US FCC `bdc.db` or `filer.db` path (and gazetteer when `mailwoman_plausibility_check` geocodes `address`).                      |
+| Tool                                                                                                                 | Default mode         | Data it needs                                                                                                                    |
+| -------------------------------------------------------------------------------------------------------------------- | -------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
+| `mailwoman_parse`                                                                                                    | Enabled              | None for plain parse. Needs a gazetteer when `poi: true`.                                                                        |
+| `mailwoman_geocode`                                                                                                  | Enabled              | Gazetteer in `$MAILWOMAN_DATA_ROOT`, plus address points for rooftop resolution.                                                 |
+| `mailwoman_places_in_bbox`                                                                                           | Enabled              | `admin-global-priority.db` (plus optional `wof-polygons*.db` for exact polygon containment).                                     |
+| `mailwoman_poi_search`                                                                                               | Enabled              | Gazetteer plus `poi.db` (auto-discovered from `$MAILWOMAN_DATA_ROOT` or passed via `--poi-db` / `poi_database_path`).            |
+| `mailwoman_poi_aggregate`                                                                                            | Enabled              | `poi-rollups.db` plus `admin-global-priority.db` (auto-discovered from `$MAILWOMAN_DATA_ROOT` or passed via `--poi-rollups-db`). |
+| `mailwoman_overpass_export`                                                                                          | Enabled              | Gazetteer for anchor resolution. Prints country-scoped OverpassQL and never executes it.                                         |
+| `mailwoman_layer_manifest`                                                                                           | Enabled              | Path (`database_path`) to a layer database holding `layer_manifest`. Returns `coverage: null` when `layer_coverage` is absent.   |
+| `mailwoman_bdc_filing_landscape`, `mailwoman_plausibility_check`, `mailwoman_filer_lookup`, `mailwoman_filer_family` | Opt-in (`--telecom`) | US FCC `bdc.db` or `filer.db` path (and gazetteer when `mailwoman_plausibility_check` geocodes `address`).                       |
 
 ## Related
 

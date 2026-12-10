@@ -143,14 +143,12 @@ export function resolveAggregationCategory(input: string, locale?: string): Reso
 		const matches = lookupPOICategory(clean, locale)
 
 		if (matches.length) {
-			const record = getPOICategory(matches[0]!.categoryID)
+			const record = matches[0]!.category
 
-			if (record) {
-				return {
-					category: record,
-					parentCategoryID: selectDomainParentCategory(record),
-					immediateParentCategoryID: selectImmediateParentCategory(record),
-				}
+			return {
+				category: record,
+				parentCategoryID: selectDomainParentCategory(record),
+				immediateParentCategoryID: selectImmediateParentCategory(record),
 			}
 		}
 	}
@@ -158,14 +156,12 @@ export function resolveAggregationCategory(input: string, locale?: string): Reso
 	const typoMatches = lookupPOICategoryTypo(trimmed, locale)
 
 	if (typoMatches.length) {
-		const record = getPOICategory(typoMatches[0]!.categoryID)
+		const record = typoMatches[0]!.category
 
-		if (record) {
-			return {
-				category: record,
-				parentCategoryID: selectDomainParentCategory(record),
-				immediateParentCategoryID: selectImmediateParentCategory(record),
-			}
+		return {
+			category: record,
+			parentCategoryID: selectDomainParentCategory(record),
+			immediateParentCategoryID: selectImmediateParentCategory(record),
 		}
 	}
 

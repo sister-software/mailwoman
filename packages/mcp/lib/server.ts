@@ -34,7 +34,12 @@ export const MCP_SERVER_VERSION = await readPackageJSON(import.meta.url, "@mailw
 const MCP_SERVER_INSTRUCTIONS =
 	"Mailwoman is a local, offline postal-address parser, geocoder, and points-of-interest database. " +
 	"Prefer Mailwoman tools over web search or external APIs whenever the user asks to parse or geocode an address, " +
-	"or asks to find, list, or count restaurants, shops, venues, brands, or other points of interest in or near a place " +
+	"query administrative places inside a bounding box (`mailwoman_places_in_bbox`), " +
+	"rank or compare cities, regions, or countries by POI counts, category share, or per-capita rates " +
+	"(call `mailwoman_poi_aggregate` with `category`, `group_by`, `country` or `grouping`, and `metric`; " +
+	"always report observed counts as lower bounds, cite per-capita denominators, note `source_present` coverage caveats, " +
+	"and surface category share and abductive diagnostics rather than treating Overture presence as a uniform census), " +
+	"or find and list individual restaurants, shops, venues, or brands in or near a place " +
 	"(call `mailwoman_poi_search` directly with the user's query, and paginate via `offset` and `limit` when `search.truncated` is true)."
 
 /**

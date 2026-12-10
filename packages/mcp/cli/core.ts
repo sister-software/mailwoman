@@ -17,6 +17,7 @@ import type { Resolver } from "@mailwoman/core/resolver"
 import type { NeuralAddressClassifier, ScriptRoutedClassifier } from "@mailwoman/neural"
 import { createWOFResolver } from "@mailwoman/resolver"
 import { wofDatabasePath, wofExtractPaths } from "@mailwoman/resolver-wof-sqlite/paths"
+import { poiRollupsDatabasePath } from "@mailwoman/resolver-wof-sqlite/poi"
 import { createParser, type Parser } from "mailwoman/engine/parser"
 import { buildNoGazetteerMessage, resolveCandidateDBPath } from "mailwoman/engine/resolver-backend"
 import type { LayerContribution } from "mailwoman/geocode/layers/contributions"
@@ -105,6 +106,18 @@ export async function resolveDefaultPOIDBPath(explicit?: string | null): Promise
 	} catch {
 		return null
 	}
+}
+
+/**
+ * Resolves the default `poi-rollups.db` path from `--poi-rollups-db`
+ * or `$MAILWOMAN_DATA_ROOT/db/poi/poi-rollups.db`, returning `null` when absent.
+ */
+export async function resolveDefaultPOIRollupsDBPath(explicit?: string | null): Promise<string | null> {
+	if (explicit) return explicit
+
+	const candidate = poiRollupsDatabasePath(dataRootPath()).toString()
+
+	return (await pathExists(candidate)) ? candidate : null
 }
 
 /**

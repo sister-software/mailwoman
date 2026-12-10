@@ -26,6 +26,7 @@ function stubDeps(): MCPToolDeps {
 		parse: vi.fn(async () => ({ tag: "parsed" })),
 		geocode: vi.fn(async () => ({ tag: "geocoded" })),
 		poiSearch: vi.fn(async () => ({ tag: "poi-searched" })),
+		poiAggregate: vi.fn(async () => ({ tag: "poi-aggregated", rows: [] })),
 		overpassExport: vi.fn(async () => '[out:json][timeout:25];\nnwr["amenity"="cafe"];\nout center;'),
 		layerManifest: vi.fn(async () => ({ tag: "manifest" })),
 		placesInBBox: vi.fn(async () => ({ bbox: [-0.6, 51, 0.4, 52], count: 1, places: [] })),
@@ -156,7 +157,7 @@ function toolNamed(table: ReturnType<typeof buildToolTable>, name: string) {
 }
 
 describe("buildToolTable", () => {
-	it("registers the five general spatial tools by default and all nine with includeTelecom", () => {
+	it("registers the seven general spatial tools by default and all eleven with includeTelecom", () => {
 		const defaultNames = buildToolTable(stubDeps()).map((t) => t.name)
 		const allNames = buildToolTable(stubDeps(), { includeTelecom: true }).map((t) => t.name)
 
@@ -164,6 +165,7 @@ describe("buildToolTable", () => {
 			"mailwoman_parse",
 			"mailwoman_geocode",
 			"mailwoman_poi_search",
+			"mailwoman_poi_aggregate",
 			"mailwoman_overpass_export",
 			"mailwoman_layer_manifest",
 			"mailwoman_places_in_bbox",
@@ -595,6 +597,66 @@ describe("buildToolTable", () => {
 			})
 
 			expect(result).toBe(await vi.mocked(deps.filerFamily).mock.results[0]?.value)
+		})
+	})
+
+	describe("mailwoman_poi_aggregate", () => {
+		it("accepts country and locality ranking inputs and rejects invalid group_by", () => {
+			const tool = toolNamed(buildToolTable(stubDeps()), "mailwoman_poi_aggregate")
+
+			expect(
+				tool.inputSchema.safeParse({
+					category: "chinese_restaurant",
+					group_by: "locality",
+					country: "GB",
+					metric: "count",
+					limit: 10,
+				}).success
+			).toBe(true)
+
+			expect(
+				tool.inputSchema.safeParse({
+					category: "Chinese restaurants",
+					group_by: "country",
+					grouping: "europe",
+					include_transcontinental: false,
+					metric: "per_capita",
+				}).success
+			).toBe(true)
+
+			expect(tool.inputSchema.safeParse({ category: "chinese_restaurant", group_by: "invalid" }).success).toBe(false)
+			expect(tool.inputSchema.safeParse({ group_by: "country" }).success).toBe(false)
+		})
+
+		it("routes parsed options to deps.poiAggregate and returns its result verbatim", async () => {
+			const deps = stubDeps()
+			const tool = toolNamed(buildToolTable(deps), "mailwoman_poi_aggregate")
+
+			const result = await tool.handler({
+				category: "chinese_restaurant",
+				group_by: "country",
+				grouping: "europe",
+				include_transcontinental: true,
+				metric: "per_capita",
+				limit: 25,
+				include_diagnostics: true,
+				rollups_database_path: "/data/poi-rollups.db",
+				admin_database_path: "/data/admin.db",
+			})
+
+			expect(deps.poiAggregate).toHaveBeenCalledWith({
+				category: "chinese_restaurant",
+				groupBy: "country",
+				grouping: "europe",
+				includeTranscontinental: true,
+				metric: "per_capita",
+				limit: 25,
+				includeDiagnostics: true,
+				rollupsDatabasePath: "/data/poi-rollups.db",
+				adminDatabasePath: "/data/admin.db",
+			})
+
+			expect(result).toBe(await vi.mocked(deps.poiAggregate).mock.results[0]?.value)
 		})
 	})
 })

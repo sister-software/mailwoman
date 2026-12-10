@@ -61,6 +61,7 @@ const MCP_EXPECTED_TOOLS = [
 	"mailwoman_parse",
 	"mailwoman_geocode",
 	"mailwoman_poi_search",
+	"mailwoman_poi_aggregate",
 	"mailwoman_overpass_export",
 	"mailwoman_layer_manifest",
 	"mailwoman_places_in_bbox",
