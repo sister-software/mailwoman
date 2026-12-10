@@ -289,13 +289,16 @@ export function fbihINSPIREAddressRecord(input: FBiHINSPIREAddressInput): Addres
 	}
 }
 
+const XML_ENTITIES: Readonly<Record<string, string>> = {
+	amp: "&",
+	lt: "<",
+	gt: ">",
+	quot: '"',
+	apos: "'",
+}
+
 function decodeXMLEntities(text: string): string {
-	return text
-		.replaceAll("&amp;", "&")
-		.replaceAll("&lt;", "<")
-		.replaceAll("&gt;", ">")
-		.replaceAll("&quot;", '"')
-		.replaceAll("&apos;", "'")
+	return text.replaceAll(/&(amp|lt|gt|quot|apos);/gu, (match, name: string) => XML_ENTITIES[name] ?? match)
 }
 
 function firstTagText(xml: string, localNames: readonly string[]): string | null {
