@@ -11,7 +11,7 @@
  *   which owns the alphabet, the separator and the digit counts.
  */
 
-import type { AddressTree } from "@mailwoman/core/decoder"
+import type { AddressNode, AddressTree } from "@mailwoman/core/decoder"
 import { collectNodes, firstNodeWhere, slotNodes } from "@mailwoman/core/decoder"
 import type { GeocodeResult } from "@mailwoman/core/geocode"
 import type { ResolvedPlace, ResolverBackend } from "@mailwoman/core/resolver"
@@ -136,6 +136,63 @@ function stripCodeFromSpan(value: string, code: string): string {
 	return stripped.replaceAll(/^[\s,;:\-()]+|[\s,;:\-()]+$/gu, "").trim()
 }
 
+function cleanBeforeFragment(raw: string): string {
+	return raw
+		.replaceAll(/\s+/gu, " ")
+		.replaceAll(/^[\s,;:-]+|[\s,;:\-(]+$/gu, "")
+		.trim()
+}
+
+function cleanAfterFragment(raw: string): string {
+	return raw
+		.replaceAll(/\s+/gu, " ")
+		.replaceAll(/^[\s,;:\-)]+|[\s,;:-]+$/gu, "")
+		.trim()
+}
+
+/**
+ * Removes the portion of a parsed node that overlaps a plus-code token, handling both
+ * merged spans (`"QHFJ+X6 San Francisco"`, `"849VCWC8+R9 Apt 4B"`) and tokens the neural
+ * parser split across multiple adjacent spans (`"7JVW"` + `"52GR+2V Block A"`).
+ */
+function stripCodeFromNode(
+	node: AddressNode,
+	treeRaw: string,
+	treeToken: PlusCodeToken | null,
+	upperCode: string
+): { overlaps: boolean; cleaned: string } {
+	if (
+		treeToken != null &&
+		node.start >= 0 &&
+		node.end <= treeRaw.length &&
+		node.start < node.end &&
+		node.start < treeToken.end &&
+		node.end > treeToken.start
+	) {
+		const before = node.start < treeToken.start ? cleanBeforeFragment(treeRaw.slice(node.start, treeToken.start)) : ""
+		const after = node.end > treeToken.end ? cleanAfterFragment(treeRaw.slice(treeToken.end, node.end)) : ""
+		const cleaned = before && after ? `${before} ${after}` : before || after
+
+		return { overlaps: true, cleaned }
+	}
+
+	const trimmed = node.value.trim()
+
+	if (trimmed.toUpperCase() === upperCode) {
+		return { overlaps: true, cleaned: "" }
+	}
+
+	if (trimmed.toUpperCase().includes(upperCode)) {
+		const cleaned = stripCodeFromSpan(trimmed, upperCode)
+
+		if (cleaned !== trimmed) {
+			return { overlaps: true, cleaned }
+		}
+	}
+
+	return { overlaps: false, cleaned: trimmed }
+}
+
 /**
  * Extracts ordered locality/place candidate strings after removing a short plus code from the input.
  *
@@ -172,11 +229,15 @@ function extractStrippedLocalityCandidates(input: string, token: PlusCodeToken, 
 		bucket.push(cleaned)
 	}
 
-	// 1. Substrings peeled from spans where the parser glued the short code to a locality name.
-	for (const node of collectNodes(resolved.roots, (n) => n.value.toUpperCase().includes(token.code))) {
-		const cleaned = stripCodeFromSpan(node.value, token.code)
+	// 1. Substrings peeled from spans where the parser glued the short code or a split half
+	// to a locality name.
+	const treeRaw = resolved.raw
+	const treeToken = treeRaw ? findPlusCodeToken(treeRaw) : null
 
-		if (cleaned && cleaned !== node.value.trim()) {
+	for (const node of collectNodes(resolved.roots, () => true)) {
+		const { overlaps, cleaned } = stripCodeFromNode(node, treeRaw, treeToken, token.code)
+
+		if (overlaps && cleaned && cleaned !== node.value.trim()) {
 			const key = cleaned.toLowerCase()
 
 			if (!resolvedCountries.has(key) && !resolvedRegions.has(key)) {
@@ -552,44 +613,99 @@ const COMPONENT_SLOTS = new Set([
 type ComponentSlot = typeof COMPONENT_SLOTS extends Set<infer T> ? T : never
 
 /**
+ * Street-name tags that `assembleStreetName` combines into `GeocodeResult.street`.
+ */
+const STREET_NAME_TAGS: ReadonlySet<string> = new Set([
+	"street",
+	"street_prefix",
+	"street_prefix_particle",
+	"street_suffix",
+])
+
+/**
+ * Reassembles a `street` node's name-containing subtree after stripping any overlap with the plus code.
+ */
+function cleanStreetName(
+	streetNode: AddressNode,
+	treeRaw: string,
+	treeToken: PlusCodeToken | null,
+	upperCode: string
+): string {
+	const parts = collectNodes([streetNode], (n) => STREET_NAME_TAGS.has(n.tag) && n.value.trim())
+
+	parts.sort((a, b) => a.start - b.start)
+
+	return parts
+		.map((n) => stripCodeFromNode(n, treeRaw, treeToken, upperCode).cleaned)
+		.filter((part) => part.length > 0)
+		.join(" ")
+}
+
+/**
  * A plus code is a coordinate claim and never a component, whatever tag the parse gave it.
  *
- * Evict the token from every slot it landed in and let the next span of that tag
- * take the slot, in the same `slotNodes` order the projections read: grounded first,
- * then text order for an administrative rung and label confidence for every other tag.
+ * Evict the token (and any split fragments overlapping its span) from every slot it landed in
+ * and let the next clean span of that tag take the slot, in the same `slotNodes` order
+ * the projections read: grounded first, then text order for an administrative rung
+ * and label confidence for every other tag.
  * `Simpson's Field, 5G8H+8F5, Douglas, Isle of Man IM2 4RE, Isle of Man` parses the code as
  * `postcode`; without this the row's postcode was the code and `IM2 4RE` was the dropped span.
+ *
+ * When the parser merges the code (or part of it) into a local suffix span such as `Block A`,
+ * `House 2B`, or `Apt 4B`, strip only the code overlap and keep the remaining suffix.
  *
  * Runs whether or not the code decodes: a short code with no reference is still not a postcode.
  */
 function evictCodeFromComponents(result: GeocodeResult, tree: AddressTree, token: string): void {
 	const upper = token.toUpperCase()
-	const isCode = (value: string): boolean => value.trim().toUpperCase() === upper
-
+	const treeRaw = tree.raw
+	const treeToken = treeRaw ? findPlusCodeToken(treeRaw) : null
 	const components = result.components as Partial<Record<string, string>>
+	const orderedNodes = slotNodes(tree.roots)
 
-	for (const node of collectNodes(tree.roots, (n) => n.value.toUpperCase().includes(upper))) {
+	const overlappingNodes = collectNodes(tree.roots, (n) => stripCodeFromNode(n, treeRaw, treeToken, upper).overlaps)
+
+	if (!overlappingNodes.length) return
+
+	const affectedTags = new Set(overlappingNodes.map((n) => n.tag))
+	const evictedValuesByTag = new Map<string, Set<string>>()
+	const promotedValuesByTag = new Map<string, string>()
+
+	for (const node of overlappingNodes) {
+		const { cleaned } = stripCodeFromNode(node, treeRaw, treeToken, upper)
 		const tag = node.tag
+		const rawTrimmed = node.value.trim()
 		const current = components[tag]
 
-		if (isCode(node.value)) {
-			const replacement =
-				slotNodes(tree.roots)
-					.find((n) => n.tag === tag && !isCode(n.value))
-					?.value.trim() || null
+		if (!cleaned) {
+			let evicted = evictedValuesByTag.get(tag)
 
-			if (current && isCode(current)) {
+			if (!evicted) {
+				evicted = new Set()
+				evictedValuesByTag.set(tag, evicted)
+			}
+
+			evicted.add(rawTrimmed)
+
+			const replacement =
+				orderedNodes
+					.filter((n) => n.tag === tag)
+					.map((n) => stripCodeFromNode(n, treeRaw, treeToken, upper).cleaned)
+					.find((value) => value.length > 0) ?? null
+
+			if (current && current.trim() === rawTrimmed) {
 				if (replacement) {
 					components[tag] = replacement
+					promotedValuesByTag.set(tag, replacement)
 				} else {
 					Reflect.deleteProperty(components, tag)
 				}
 			}
 
-			if (COMPONENT_SLOTS.has(tag as ComponentSlot)) {
+			if (COMPONENT_SLOTS.has(tag as ComponentSlot) && tag !== "street") {
 				const slot = tag as ComponentSlot
 
-				if (result[slot] && isCode(result[slot]!)) {
+				if (result[slot] && result[slot]!.trim() === rawTrimmed) {
 					result[slot] = replacement
 				}
 			}
@@ -597,22 +713,46 @@ function evictCodeFromComponents(result: GeocodeResult, tree: AddressTree, token
 			continue
 		}
 
-		// When the parser merged the code into a wider span (for example `"QHFJ+X6 San Francisco"`),
-		// strip the standalone code token while keeping the remaining place text.
-		const cleaned = stripCodeFromSpan(node.value, upper)
+		if (cleaned === rawTrimmed) continue
 
-		if (!cleaned || cleaned === node.value.trim()) continue
-
-		if (current && current.trim() === node.value.trim()) {
+		if (current && current.trim() === rawTrimmed) {
 			components[tag] = cleaned
 		}
 
-		if (COMPONENT_SLOTS.has(tag as ComponentSlot)) {
+		if (COMPONENT_SLOTS.has(tag as ComponentSlot) && tag !== "street") {
 			const slot = tag as ComponentSlot
 
-			if (result[slot] && result[slot]!.trim() === node.value.trim()) {
+			if (result[slot] && result[slot]!.trim() === rawTrimmed) {
 				result[slot] = cleaned
 			}
 		}
+	}
+
+	if (result.street != null && [...affectedTags].some((tag) => STREET_NAME_TAGS.has(tag))) {
+		result.street =
+			orderedNodes
+				.filter((n) => n.tag === "street")
+				.map((n) => cleanStreetName(n, treeRaw, treeToken, upper))
+				.find((value) => value.length > 0) ?? null
+	}
+
+	if (result.dropped_components?.length) {
+		const filtered = result.dropped_components.filter((entry) => {
+			if (evictedValuesByTag.get(entry.tag)?.has(entry.value.trim())) return false
+
+			if (promotedValuesByTag.get(entry.tag) === entry.value.trim()) return false
+
+			return true
+		})
+
+		for (const entry of filtered) {
+			const replacement = components[entry.tag]
+
+			if (replacement && evictedValuesByTag.get(entry.tag)?.has(entry.kept.trim())) {
+				entry.kept = replacement
+			}
+		}
+
+		result.dropped_components = filtered.length ? filtered : null
 	}
 }

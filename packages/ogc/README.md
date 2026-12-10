@@ -55,6 +55,7 @@ coordinate, and the tier decides the collection:
 | `postcodes`  | `postcode`, and postcode places                              | the gazetteer holds postcode places                           |
 | `places`     | `admin`, and the other gazetteer places the resolver weighed | always                                                        |
 | `plus-codes` | `plus_code`                                                  | always, because the engine decodes plus codes without a layer |
+| `digipin`    | `digipin`                                                    | always, because the engine decodes DIGIPINs without a layer   |
 
 At startup the server asks each layer provider for every region it serves and lists `addresses` and `streets`
 only when some region has a layer. Their descriptions name those regions, such as `FR` or `US-TX`, and the
@@ -85,7 +86,7 @@ uses that layer's license links, sources and credit. The address and street coll
 of every region file their providers report, and list each license and source once. If a manifest records no
 license or source, a source has no known location, or a license identifier has no published text, the description
 states that condition instead of linking to it. A region file without a readable `layer_manifest` adds no link,
-and the description counts those regions. `plus-codes` has no layer.
+and the description counts those regions. `plus-codes` and `digipin` have no layer.
 
 ## Where the data comes from
 
@@ -129,7 +130,7 @@ Two collections serve items:
 
 The other collections serve no items:
 
-- `plus-codes`: the engine decodes plus codes and stores none.
+- `plus-codes` and `digipin`: the engine decodes these grid codes and stores none.
 - `addresses` and `streets`: out of scope for now.
 
 | Parameter  | Meaning                                                                                                     |
@@ -186,7 +187,7 @@ Each feature's properties are:
 - `collection_id`: the collection the feature belongs to.
 - `place_id` and `placetype`: the gazetteer place ID, such as `wof:85975673`, and placetype, such as `locality`
   or `localadmin`, of a place or postcode. Two places that share a label, such as a locality and the
-  local-government area of the same name, differ here. Both are absent for an address, a street and a plus code,
+  local-government area of the same name, differ here. Both are absent for an address, a street, a plus code and a DIGIPIN,
   and `place_id` is absent for a place the gazetteer gave no ID.
 - `href`: the place's URL under `/collections/places/items`, as on PDOK. It's present only when the collection
   serves items and holds the place, so the link never answers 404.

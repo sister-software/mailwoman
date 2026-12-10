@@ -153,4 +153,31 @@ describe("candidatesFromGeocode", () => {
 
 		expect(candidates[1]?.id).toBe(85_940_429)
 	})
+
+	it("projects a standalone digipin tier as a non-gazetteer point with id 0 and null score", () => {
+		const candidates = candidatesFromGeocode(
+			springfield({
+				input: "39J-49L-L8T4",
+				resolution_tier: "digipin",
+				lat: 28.622788,
+				lon: 77.213033,
+				uncertainty_m: 3,
+				candidates: [],
+			})
+		)
+
+		expect(candidates).toEqual([
+			{
+				id: 0,
+				name: "39J-49L-L8T4",
+				placetype: "digipin",
+				lat: 28.622788,
+				lon: 77.213033,
+				score: null,
+				bbox: null,
+				tier: null,
+				uncertaintyM: 3,
+			},
+		])
+	})
 })

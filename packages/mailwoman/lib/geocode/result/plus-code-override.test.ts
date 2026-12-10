@@ -358,6 +358,10 @@ describe("applyPlusCodeOverride", () => {
 		expect(result.resolution_tier).toBe("plus_code")
 		expect(result.lat).toBeCloseTo(-8.8093125, 5)
 		expect(result.lon).toBeCloseTo(120.606328125, 5)
+		expect(result.street).toBe("Jl. Lintas Flores No.")
+		expect(result.components.street).toBe("Jl. Lintas Flores No.")
+		expect(result.house_number).toBeNull()
+		expect(result.components.house_number).toBeUndefined()
 	})
 
 	it("prefers a locality match on a later segment over a county match on an earlier segment", async () => {
@@ -584,5 +588,207 @@ describe("applyPlusCodeOverride", () => {
 		expect(result.resolution_tier).toBe("plus_code")
 		expect(result.lat).toBeCloseTo(-8.8093125, 5)
 		expect(result.lon).toBeCloseTo(120.606328125, 5)
+	})
+
+	it("evicts a full plus code split across venue and street while preserving Block A and Unit 3", async () => {
+		const input = "7JVW52GR+2V Block A Unit 3"
+
+		const tree = buildAddressTree(input, [
+			tok("7JVW", 0, 4, "B-venue"),
+			tok("52GR+2V Block A", 4, 19, "B-street"),
+			tok("Unit 3", 20, 26, "B-unit"),
+		])
+
+		const result = {
+			components: { venue: "7JVW", street: "52GR+2V Block A", unit: "Unit 3" },
+			dropped_components: null,
+			lat: null,
+			lon: null,
+			resolution_tier: "admin",
+			epistemic_status: "unresolved",
+			uncertainty_m: null,
+			locality: null,
+			region: null,
+			postcode: null,
+			house_number: null,
+			street: "52GR+2V Block A",
+			venue: "7JVW",
+			dependent_locality: null,
+			unit: "Unit 3",
+			coordinate_source: null,
+		} as GeocodeResult
+
+		await applyPlusCodeOverride(result, input, tree)
+
+		expect(result.resolution_tier).toBe("plus_code")
+		expect(result.epistemic_status).toBe("derived")
+		expect(result.lat).toBeCloseTo(27.1750625, 5)
+		expect(result.lon).toBeCloseTo(78.0421875, 5)
+		expect(result.venue).toBeNull()
+		expect(result.components.venue).toBeUndefined()
+		expect(result.street).toBe("Block A")
+		expect(result.components.street).toBe("Block A")
+		expect(result.unit).toBe("Unit 3")
+		expect(result.components.unit).toBe("Unit 3")
+	})
+
+	it("preserves house_number and building_name suffixes on hybrid short plus-code inputs", async () => {
+		const input = "89XJ+8MM House 2B, Many Farms, AZ"
+
+		const tree = buildAddressTree(input, [
+			tok("89XJ+8MM", 0, 8, "B-house_number"),
+			tok("House", 9, 14, "B-building_name"),
+			tok("2B", 15, 17, "B-house_number"),
+			tok("Many Farms", 19, 29, "B-locality"),
+			tok("AZ", 31, 33, "B-region"),
+		])
+
+		const localityNode = firstNodeWhere(tree.roots, (n) => n.tag === "locality")!
+		localityNode.lat = 36.350689
+		localityNode.lon = -109.62659
+
+		const result = {
+			components: {
+				house_number: "89XJ+8MM",
+				building_name: "House",
+				locality: "Many Farms",
+				region: "AZ",
+			},
+			dropped_components: [{ tag: "house_number", value: "2B", kept: "89XJ+8MM" }],
+			lat: 36.350689,
+			lon: -109.62659,
+			countryCode: "US",
+			resolution_tier: "admin",
+			epistemic_status: "observed",
+			uncertainty_m: null,
+			locality: "Many Farms",
+			region: "AZ",
+			postcode: null,
+			house_number: "89XJ+8MM",
+			street: null,
+			venue: null,
+			dependent_locality: null,
+			unit: null,
+			coordinate_source: null,
+		} as GeocodeResult
+
+		await applyPlusCodeOverride(result, input, tree)
+
+		expect(result.resolution_tier).toBe("plus_code")
+		expect(result.lat).toBeCloseTo(36.3483375, 5)
+		expect(result.lon).toBeCloseTo(-109.618328125, 5)
+		expect(result.house_number).toBe("2B")
+		expect(result.components.house_number).toBe("2B")
+		expect(result.components.building_name).toBe("House")
+		expect(result.dropped_components).toBeNull()
+	})
+
+	it("preserves unit and building_name when a plus code is merged into their spans", async () => {
+		const unitInput = "849VCWC8+R9 Apt 4B, Mountain View, CA"
+
+		const unitTree = buildAddressTree(unitInput, [
+			tok("849VCWC8+R9 Apt 4B", 0, 18, "B-unit"),
+			tok("Mountain View", 20, 33, "B-locality"),
+			tok("CA", 35, 37, "B-region"),
+		])
+
+		const unitResult = {
+			components: { unit: "849VCWC8+R9 Apt 4B", locality: "Mountain View", region: "CA" },
+			dropped_components: null,
+			lat: 37.413921,
+			lon: -122.085078,
+			countryCode: "US",
+			resolution_tier: "admin",
+			epistemic_status: "observed",
+			uncertainty_m: null,
+			locality: "Mountain View",
+			region: "CA",
+			postcode: null,
+			house_number: null,
+			street: null,
+			venue: null,
+			dependent_locality: null,
+			unit: "849VCWC8+R9 Apt 4B",
+			coordinate_source: null,
+		} as GeocodeResult
+
+		await applyPlusCodeOverride(unitResult, unitInput, unitTree)
+
+		expect(unitResult.resolution_tier).toBe("plus_code")
+		expect(unitResult.lat).toBeCloseTo(37.4220625, 5)
+		expect(unitResult.lon).toBeCloseTo(-122.0840625, 5)
+		expect(unitResult.unit).toBe("Apt 4B")
+		expect(unitResult.components.unit).toBe("Apt 4B")
+
+		const buildingInput = "7JVW52GR+2V Block A Unit 3"
+
+		const buildingTree = buildAddressTree(buildingInput, [
+			tok("7JVW52GR+2V Block A", 0, 19, "B-building_name"),
+			tok("Unit 3", 20, 26, "B-unit"),
+		])
+
+		const buildingResult = {
+			components: { building_name: "7JVW52GR+2V Block A", unit: "Unit 3" },
+			dropped_components: null,
+			lat: null,
+			lon: null,
+			resolution_tier: "admin",
+			epistemic_status: "unresolved",
+			uncertainty_m: null,
+			locality: null,
+			region: null,
+			postcode: null,
+			house_number: null,
+			street: null,
+			venue: null,
+			dependent_locality: null,
+			unit: "Unit 3",
+			coordinate_source: null,
+		} as GeocodeResult
+
+		await applyPlusCodeOverride(buildingResult, buildingInput, buildingTree)
+
+		expect(buildingResult.resolution_tier).toBe("plus_code")
+		expect(buildingResult.components.building_name).toBe("Block A")
+		expect(buildingResult.unit).toBe("Unit 3")
+		expect(buildingResult.components.unit).toBe("Unit 3")
+	})
+
+	it("reassembles result.street without a plus-code fragment placed in street_prefix", async () => {
+		const input = "7JVW52GR+2V Block A Unit 3"
+
+		const tree = buildAddressTree(input, [
+			tok("7JVW52GR+2V", 0, 11, "B-street_prefix"),
+			tok("Block A", 12, 19, "B-street"),
+			tok("Unit 3", 20, 26, "B-unit"),
+		])
+
+		const result = {
+			components: { street_prefix: "7JVW52GR+2V", street: "Block A", unit: "Unit 3" },
+			dropped_components: null,
+			lat: null,
+			lon: null,
+			resolution_tier: "admin",
+			epistemic_status: "unresolved",
+			uncertainty_m: null,
+			locality: null,
+			region: null,
+			postcode: null,
+			house_number: null,
+			street: "7JVW52GR+2V Block A",
+			venue: null,
+			dependent_locality: null,
+			unit: "Unit 3",
+			coordinate_source: null,
+		} as GeocodeResult
+
+		await applyPlusCodeOverride(result, input, tree)
+
+		expect(result.resolution_tier).toBe("plus_code")
+		expect(result.street).toBe("Block A")
+		expect(result.components.street).toBe("Block A")
+		expect(result.components.street_prefix).toBeUndefined()
+		expect(result.unit).toBe("Unit 3")
+		expect(result.components.unit).toBe("Unit 3")
 	})
 })

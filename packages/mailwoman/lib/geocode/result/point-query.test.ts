@@ -2,11 +2,13 @@
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
 /**
- * Direct deterministic coordinate, H3 cell, prefixed geohash, and standalone full plus-code resolution.
+ * Direct deterministic coordinate, H3 cell, prefixed geohash, display-form DIGIPIN,
+ * and standalone full plus-code resolution.
  */
 
 import { GeocodeResultSchema } from "@mailwoman/core/geocode"
 import type { Resolver } from "@mailwoman/core/resolver"
+import { getDIGIPIN } from "@mailwoman/spatial/digipin"
 import { describe, expect, it, vi } from "vitest"
 
 import type { GeocodeClassifier } from "#geocode/classifier"
@@ -153,6 +155,54 @@ describe("resolveDirectPointQuery", () => {
 		expect(resolveDirectPointQuery("El Sauce, 764MVFQ6+92P")).toBeNull()
 	})
 
+	it("decodes standalone display-form DIGIPINs with at least one letter and rejects compact, all-digit, or embedded forms", () => {
+		const displayOf = (lat: number, lon: number): string => {
+			const compact = getDIGIPIN(lat, lon)
+
+			return `${compact.slice(0, 3)}-${compact.slice(3, 6)}-${compact.slice(6)}`
+		}
+
+		const cases = [
+			{ input: "39J-49L-L8T4", lat: 28.622788, lon: 77.213033 },
+			{ input: "  39j-49l-l8t4  ", lat: 28.622788, lon: 77.213033 },
+			{ input: displayOf(19.076, 72.8777), lat: 19.076, lon: 72.8777 },
+			{ input: displayOf(12.9716, 77.5946), lat: 12.9716, lon: 77.5946 },
+			{ input: displayOf(13.0827, 80.2707), lat: 13.0827, lon: 80.2707 },
+		]
+
+		for (const { input, lat, lon } of cases) {
+			const result = resolveDirectPointQuery(input)
+
+			expect(result, input).not.toBeNull()
+
+			const parsed = GeocodeResultSchema.parse(result)
+
+			expect(parsed.input, input).toBe(input)
+			expect(parsed.lat, input).toBeCloseTo(lat, 4)
+			expect(parsed.lon, input).toBeCloseTo(lon, 4)
+			expect(parsed.resolution_tier, input).toBe("digipin")
+			expect(parsed.epistemic_status, input).toBe("derived")
+			expect(parsed.uncertainty_m, input).toBeGreaterThanOrEqual(2)
+			expect(parsed.uncertainty_m, input).toBeLessThanOrEqual(4)
+			expect(parsed.postcode, input).toBeNull()
+			expect(parsed.components, input).toEqual({})
+		}
+
+		// Compact 10-char tokens, all-digit phone-number lookalikes, invalid alphabet characters,
+		// and DIGIPINs embedded beside address text must never match as standalone direct points.
+		for (const rejected of [
+			"39J49LL8T4",
+			"234-567-8923",
+			"19J-49L-L8T4",
+			"39A-49L-L8T4",
+			"39J-49L-L8T4 New Delhi",
+			"Dak Bhawan, 39J-49L-L8T4, New Delhi 110001",
+			"110001",
+		]) {
+			expect(resolveDirectPointQuery(rejected), rejected).toBeNull()
+		}
+	})
+
 	it("returns null for postal addresses, postcodes, grid numbers, out-of-range pairs, and spatial queries", () => {
 		for (const input of [
 			"",
@@ -171,7 +221,8 @@ describe("resolveDirectPointQuery", () => {
 			"coffee shop near me",
 			"sushi in london",
 			"wof:85633793",
-			"39J-49L-L8T4",
+			"39J49LL8T4",
+			"234-567-8923",
 		]) {
 			expect(resolveDirectPointQuery(input), input).toBeNull()
 		}
@@ -179,7 +230,7 @@ describe("resolveDirectPointQuery", () => {
 })
 
 describe("geocodeAddress direct point short-circuit", () => {
-	it("resolves coordinates, H3 cells, prefixed geohashes, and full plus codes without calling the neural parser or resolver", async () => {
+	it("resolves coordinates, H3 cells, prefixed geohashes, display-form DIGIPINs, and full plus codes without calling the neural parser or resolver", async () => {
 		const parse = vi.fn<GeocodeClassifier["parse"]>(() => {
 			throw new Error("neural parser must not run for direct point inputs")
 		})
@@ -201,6 +252,7 @@ describe("geocodeAddress direct point short-circuit", () => {
 			["h3:8928308280fffff", "h3"],
 			["8928308280fffff", "h3"],
 			["gh:dr5rudu", "geohash"],
+			["39J-49L-L8T4", "digipin"],
 			["87G8Q23F+8V", "plus_code"],
 		] as const) {
 			const result = await geocodeAddress(input, {
