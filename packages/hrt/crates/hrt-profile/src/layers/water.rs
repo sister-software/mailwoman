@@ -14,6 +14,7 @@ use crate::expr::{from_tag, get_boolean, get_integer, get_string, rule, with, Ex
 use crate::merge::{merge_line_strings, merge_nearby_polygons};
 use crate::names::set_osm_names;
 use crate::parse::parse_int_or_null;
+use crate::wof::WofContext;
 use crate::{feature_id, Collector, Input, TileFeature};
 
 pub const LAYER_NAME: &str = "water";
@@ -249,6 +250,7 @@ pub fn process_ne(
 pub fn process_osm(
 	input: &mut Input<'_>,
 	layer: u32,
+	wof: Option<WofContext<'_>>,
 	features: &mut Vec<crate::Emitted>,
 	config: crate::CollectorConfig,
 ) {
@@ -269,6 +271,7 @@ pub fn process_osm(
 		input.set_tag("name", Some(name));
 	}
 	let input = &*input;
+	let resolved_wof_id = wof.and_then(|ctx| input.tag("wikidata").and_then(|qid| ctx.lookup.get(qid)));
 	let extra_attr_min_zoom = 14;
 	let mut collector = Collector::new(input, config);
 
@@ -299,6 +302,12 @@ pub fn process_osm(
 			.set_min_pixel_size(0.0)
 			.set_pixel_tolerance(0.0)
 			.set_min_zoom(line_min_zoom);
+		if let Some(wof_id) = resolved_wof_id {
+			feature.set_attr("wof:id", wof_id);
+		}
+		if let (Some(ctx), true) = (wof, input.has_tag("name")) {
+			ctx.record(LAYER_NAME, kind.as_str(), resolved_wof_id.is_some());
+		}
 		set_osm_names(feature, input, 0);
 	}
 
@@ -310,6 +319,12 @@ pub fn process_osm(
 			.set_attr("min_zoom", point_min_zoom + 1)
 			.set_sort_key(point_min_zoom)
 			.set_min_zoom(point_min_zoom);
+		if let Some(wof_id) = resolved_wof_id {
+			feature.set_attr("wof:id", wof_id);
+		}
+		if let (Some(ctx), true) = (wof, input.has_tag("name")) {
+			ctx.record(LAYER_NAME, kind.as_str(), resolved_wof_id.is_some());
+		}
 		set_osm_names(feature, input, 0);
 	}
 
@@ -332,6 +347,12 @@ pub fn process_osm(
 			.set_attr("sort_rank", 200)
 			.set_sort_key(name_min_zoom)
 			.set_buffer_pixels(128.0);
+		if let Some(wof_id) = resolved_wof_id {
+			feature.set_attr("wof:id", wof_id);
+		}
+		if let Some(ctx) = wof {
+			ctx.record(LAYER_NAME, kind.as_str(), resolved_wof_id.is_some());
+		}
 		set_osm_names(feature, input, 0);
 	}
 
@@ -359,7 +380,7 @@ mod tests {
 		let source = SourceFeature::fixed(0, ElementKind::Other, ("osm", ""), &tags, geometry, &nodes);
 		let mut input = Input::new(&source);
 		let mut out = Vec::new();
-		process_osm(&mut input, 0, &mut out, CollectorConfig::new(15));
+		process_osm(&mut input, 0, None, &mut out, CollectorConfig::new(15));
 		out
 	}
 

@@ -35,6 +35,8 @@ pub fn run(args: &[String]) -> ExitCode {
 	let mut tiles_path: Option<PathBuf> = None;
 	let mut layers: Vec<String> = Vec::new();
 	let mut wikidata = None;
+	let mut places_path: Option<PathBuf> = None;
+	let mut wof_lookup: Option<hrt_profile::wof::WofLookup> = None;
 	let mut qrank = None;
 	let mut raw = false;
 	let mut extra = Vec::new();
@@ -123,8 +125,17 @@ pub fn run(args: &[String]) -> ExitCode {
 				}
 			}
 		} else if let Some(path) = option.strip_prefix("places=") {
+			places_path = Some(PathBuf::from(path));
 			match hrt_profile::layers::places::WikidataConfigs::from_path(&PathBuf::from(path)) {
 				Ok(configs) => wikidata = Some(configs),
+				Err(error) => {
+					eprintln!("could not read {path}: {error}");
+					return ExitCode::FAILURE;
+				}
+			}
+		} else if let Some(path) = option.strip_prefix("wof-wikidata=") {
+			match hrt_profile::wof::WofLookup::from_path(&PathBuf::from(path)) {
+				Ok(lookup) => wof_lookup = Some(lookup),
 				Err(error) => {
 					eprintln!("could not read {path}: {error}");
 					return ExitCode::FAILURE;
@@ -211,6 +222,23 @@ pub fn run(args: &[String]) -> ExitCode {
 			if let Some(wikidata) = wikidata {
 				profile.wikidata = wikidata;
 			}
+			if let Some(lookup) = wof_lookup {
+				profile.wof = lookup;
+			} else if let Some(sibling) = places_path
+				.as_deref()
+				.and_then(std::path::Path::parent)
+				.map(|dir| dir.join("wof-wikidata.csv"))
+				.filter(|path| path.is_file())
+			{
+				match hrt_profile::wof::WofLookup::from_path(&sibling) {
+					Ok(lookup) => profile.wof = lookup,
+					Err(error) => {
+						eprintln!("could not read {}: {error}", sibling.display());
+						return ExitCode::FAILURE;
+					}
+				}
+			}
+			profile.wof.extend_from_places(&profile.wikidata);
 			if let Some(qrank) = qrank {
 				profile.qrank = qrank;
 			}

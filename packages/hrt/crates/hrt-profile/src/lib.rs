@@ -26,6 +26,7 @@ pub mod pgf;
 pub mod roof_mesh;
 pub mod smoothing;
 pub mod sort_key;
+pub mod wof;
 
 pub use builder::{Attribute, Builder, Collector, CollectorConfig, Emitted};
 pub use input::Input;

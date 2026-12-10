@@ -18,6 +18,7 @@
  */
 
 import { sha256Hex } from "@mailwoman/core/crypto/hash"
+import { readLocalBuffer } from "@mailwoman/core/fs/readers"
 import { writeLocalBuffer, writeLocalTextFile } from "@mailwoman/core/fs/writers"
 import { parseArguments } from "@mailwoman/core/scripting/arguments"
 
@@ -33,27 +34,52 @@ const { values } = parseArguments({
 	options: {
 		out: { type: "string" },
 		url: { type: "string" },
+		from: { type: "string" },
 		verbose: { type: "boolean", default: false },
 	},
 })
 
-if (!values.out || !values.url) {
-	console.error(`Usage: node packages/structures/sdk/koppen/fetch.run.ts --out <dir> --url <archive url>`)
+if (!values.out || (!values.url && !values.from)) {
+	console.error(
+		`Usage: node packages/structures/sdk/koppen/fetch.run.ts --out <dir> (--url <archive url> | --from <koppen.grid>)`
+	)
 
 	console.error(`The archive URL comes from ${LANDING_PAGE}. The 0.1 degree 1991-2020 map is the file wanted.`)
 
 	process.exit(2)
 }
 
-const response = await fetch(values.url)
+/**
+ * Fixed byte size of the AGRD v1 grid header (`magic`, `version`, grid dimensions, and origin).
+ */
+const AGRD_HEADER_BYTES = 24
+
+if (values.from) {
+	const bytes = new Uint8Array(await readLocalBuffer(values.from))
+
+	if (bytes.length < AGRD_HEADER_BYTES || new TextDecoder().decode(bytes.subarray(0, 4)) !== "AGRD") {
+		throw new Error(`${values.from} is not a valid AGRD v1 climate grid`)
+	}
+
+	const sha256 = sha256Hex(bytes)
+
+	await writeLocalBuffer(bytes, values.out, "koppen.grid")
+
+	console.log(`${bytes.length} bytes written to ${values.out}/koppen.grid, sha256 ${sha256}`)
+
+	process.exit(0)
+}
+
+const url = values.url!
+const response = await fetch(url)
 
 if (!response.ok) {
-	throw new Error(`${values.url} answered ${response.status}`)
+	throw new Error(`${url} answered ${response.status}`)
 }
 
 const bytes = new Uint8Array(await response.arrayBuffer())
 const sha256 = sha256Hex(bytes)
-const archive = values.url.split("/").at(-1) || "koppen_geiger.zip"
+const archive = url.split("/").at(-1) || "koppen_geiger.zip"
 
 await writeLocalBuffer(bytes, values.out, archive)
 await writeLocalTextFile(`${sha256}  ${archive}\n`, values.out, `${archive}.sha256`)

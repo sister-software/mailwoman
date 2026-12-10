@@ -18,6 +18,7 @@ use crate::country::CountryCoder;
 use crate::expr::{at_least, from_tag, get_integer, get_string, rule, with, without, Index, Value};
 use crate::names::{set_osm_names, set_osm_refs};
 use crate::sort_key::SortKey;
+use crate::wof::WofContext;
 use crate::{feature_id, Collector, CollectorConfig, Emitted, Input};
 
 pub const LAYER_NAME: &str = "places";
@@ -214,6 +215,7 @@ pub struct WikidataConfig {
 	pub min_zoom: i32,
 	pub max_zoom: i32,
 	pub rank_max: i32,
+	pub wof_id: Option<i64>,
 }
 
 /// The curated places, by Wikidata id.
@@ -221,7 +223,7 @@ pub struct WikidataConfig {
 pub struct WikidataConfigs(HashMap<String, WikidataConfig>);
 
 impl WikidataConfigs {
-	/// Reads `places.csv`: a header, then `wikidata,minzoom,maxzoom,rankmax` rows.
+	/// Reads `places.csv`: a header, then `wikidata,minzoom,maxzoom,rankmax[,wof_id]` rows.
 	pub fn from_csv(text: &str) -> io::Result<Self> {
 		let mut configs = HashMap::new();
 		for line in text.lines().skip(1) {
@@ -232,12 +234,19 @@ impl WikidataConfigs {
 					.and_then(|value| value.parse().ok())
 					.ok_or_else(|| io::Error::other(format!("places.csv row {line:?} lacks column {index}")))
 			};
+			let wof_id = columns
+				.get(4)
+				.map(|value| value.trim())
+				.filter(|value| !value.is_empty())
+				.and_then(|value| value.parse::<i64>().ok())
+				.filter(|&id| id > 0);
 			configs.insert(
 				columns[0].to_owned(),
 				WikidataConfig {
 					min_zoom: number(1)?,
 					max_zoom: number(2)?,
 					rank_max: number(3)?,
+					wof_id,
 				},
 			);
 		}
@@ -246,6 +255,13 @@ impl WikidataConfigs {
 
 	pub fn from_path(path: &Path) -> io::Result<Self> {
 		Self::from_csv(&std::fs::read_to_string(path)?)
+	}
+
+	/// Iterates over `(wikidata, wof_id)` pairs carried by rows that declare a `wof_id` column.
+	pub fn wof_entries(&self) -> impl Iterator<Item = (&str, i64)> {
+		self.0
+			.iter()
+			.filter_map(|(wikidata, config)| config.wof_id.map(|id| (wikidata.as_str(), id)))
 	}
 }
 
@@ -265,17 +281,20 @@ pub fn process_osm(
 	layer: u32,
 	countries: Option<&CountryCoder>,
 	wikidata: &WikidataConfigs,
+	wof: Option<WofContext<'_>>,
 	features: &mut Vec<Emitted>,
 	config: CollectorConfig,
 ) {
 	if !input.is_point() || !input.has_tag("name") || !input.has_tag("place") {
 		return;
 	}
+	let mut country_wof_id = None;
 	if let (Some(countries), Ok(hrt_osm::Geometry::Point(point))) = (countries, input.source.world_geometry()) {
 		let lon_lat = hrt_render::Geom::Point([point.x() * 360.0 - 180.0, hrt_osm::coords::world_lat(point.y())]);
 		if let Some(code) = countries.country_code(&lon_lat) {
 			input.set_tag("pm:country", Some(code.to_owned()));
 		}
+		country_wof_id = countries.country_wof_id(&lon_lat);
 	}
 
 	let matches = OSM_KINDS.matches(input);
@@ -307,7 +326,8 @@ pub fn process_osm(
 	let mut max_zoom = get_integer(input, &zoom_matches, "pm:maxzoom", Some(99)).unwrap_or(99);
 	let kind_rank = get_integer(input, &zoom_matches, "pm:kindRank", Some(99)).unwrap_or(99);
 	let mut population_rank = population_rank(i64::from(population));
-	if let Some(curated) = input.tag("wikidata").and_then(|id| wikidata.0.get(id)) {
+	let curated = input.tag("wikidata").and_then(|id| wikidata.0.get(id));
+	if let Some(curated) = curated {
 		if kind == "country" || kind == "region" {
 			min_zoom = curated.min_zoom;
 			max_zoom = curated.max_zoom;
@@ -316,6 +336,21 @@ pub fn process_osm(
 			min_zoom = curated.min_zoom;
 			population_rank = curated.rank_max;
 		}
+	}
+	let resolved_wof_id = curated
+		.and_then(|entry| entry.wof_id)
+		.or_else(|| {
+			let lookup = wof?.lookup;
+			input.tag("wikidata").and_then(|id| lookup.get(id))
+		})
+		.or_else(|| (kind == "country").then_some(country_wof_id).flatten());
+	if let Some(ctx) = wof {
+		let placetype = if kind_detail.is_empty() {
+			kind.as_str()
+		} else {
+			kind_detail.as_str()
+		};
+		ctx.record(LAYER_NAME, placetype, resolved_wof_id.is_some());
 	}
 	for key in ["pm:kind", "pm:kindDetail", "pm:population", "pm:populationFallback"] {
 		input.set_tag(key, None);
@@ -336,6 +371,9 @@ pub fn process_osm(
 		.set_zoom_range(min_zoom, max_zoom);
 	if input.has_tag("wikidata") {
 		feature.set_attr("wikidata", input.tag("wikidata"));
+	}
+	if let Some(wof_id) = resolved_wof_id {
+		feature.set_attr("wof:id", wof_id);
 	}
 	feature
 		.set_sort_key(key)
@@ -366,7 +404,20 @@ mod tests {
 			Some(&WikidataConfig {
 				min_zoom: 4,
 				max_zoom: 9,
-				rank_max: -1
+				rank_max: -1,
+				wof_id: None,
+			})
+		);
+
+		let with_wof =
+			WikidataConfigs::from_csv("wikidata,minzoom,maxzoom,rankmax,wof_id\nQ84,2,-1,14,101750367\n").unwrap();
+		assert_eq!(
+			with_wof.0.get("Q84"),
+			Some(&WikidataConfig {
+				min_zoom: 2,
+				max_zoom: -1,
+				rank_max: 14,
+				wof_id: Some(101_750_367),
 			})
 		);
 	}
@@ -379,5 +430,50 @@ mod tests {
 		assert!(big_city < small_city);
 		assert!(small_city < later_zoom);
 		assert!(sort_key(7.0, 2, 10_000, Some("Nice")) < sort_key(7.0, 2, 10_000, Some("Nizza")));
+	}
+
+	#[test]
+	fn emits_wof_id_from_concordance_and_records_stats() {
+		use crate::wof::{WofJoinStats, WofLookup};
+		use hrt_e::Value as Attr;
+		use hrt_osm::{ElementKind, Geometry, NodeStore, SourceFeature, Tags};
+
+		let lookup = WofLookup::from_csv("wikidata,wof_id,placetype\nQ84,101750367,locality\n").unwrap();
+		let stats = WofJoinStats::default();
+		let nodes = NodeStore::default();
+		let tags = Tags(
+			[
+				("name", "London"),
+				("place", "city"),
+				("wikidata", "Q84"),
+				("population", "8900000"),
+			]
+			.into_iter()
+			.map(|(k, v)| (k.to_string(), v.to_string()))
+			.collect(),
+		);
+		let source = SourceFeature::fixed(
+			42,
+			ElementKind::Node,
+			("osm", ""),
+			&tags,
+			Geometry::Point(geo::Point::new(0.5, 0.3)),
+			&nodes,
+		);
+		let mut input = Input::new(&source);
+		let mut out = Vec::new();
+		process_osm(
+			&mut input,
+			0,
+			None,
+			&WikidataConfigs::default(),
+			Some(WofContext::new(&lookup, Some(&stats))),
+			&mut out,
+			CollectorConfig::new(15),
+		);
+		assert_eq!(out.len(), 1);
+		let attrs = out[0].attributes_at(14);
+		assert!(attrs.contains(&("wof:id".to_owned(), Attr::Int(101_750_367))));
+		assert_eq!(stats.snapshot(), vec![("places", "city".to_string(), 1, 0)]);
 	}
 }

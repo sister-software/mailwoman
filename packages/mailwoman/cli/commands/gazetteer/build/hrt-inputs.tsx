@@ -2,8 +2,9 @@
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
 /**
- *   `mailwoman gazetteer build hrt-inputs` builds `borders.json` and `places.csv` for
- *   `packages/hrt` from Mailwoman's Who's On First clones, admin SQLite database,
+ *   Builds `borders.json`, `places.csv`, and `wof-wikidata.csv` for `packages/hrt`.
+ *
+ *   Inputs come from Mailwoman's Who's On First clones, admin SQLite database,
  *   importance database, and `data/gazetteer/capitals-v1.json`.
  */
 
@@ -39,6 +40,11 @@ export const spec = {
 			type: "boolean",
 			default: true,
 			description: "Write places.csv from Who's On First importance and capitals.",
+		},
+		concordance: {
+			type: "boolean",
+			default: true,
+			description: "Write wof-wikidata.csv mapping Wikidata QIDs to unambiguous Who's On First IDs.",
 		},
 		repos: { type: "string", description: "Directory of whosonfirst-data-admin-* clones. Default cache root clones" },
 		admin: {
@@ -95,6 +101,20 @@ const GazetteerBuildHRTInputs: CommandComponent<typeof spec> = ({ options }) => 
 			lines.push(
 				`places: ${result.total.toLocaleString()} rows (${result.countries} countries, ${result.regions} regions, ${result.localities.toLocaleString()} localities) → ${result.out}`
 			)
+
+			if (options.concordance !== false) {
+				const { buildHRTWOFConcordance } = await import("@mailwoman/gazetteer/tools/pipeline/hrt/wof-concordance")
+
+				const concordance = await buildHRTWOFConcordance({
+					out: outDir("wof-wikidata.csv"),
+					...(options.admin ? { adminDB: options.admin } : {}),
+					onProgress: progress.stage("concordance"),
+				})
+
+				lines.push(
+					`wof-wikidata: ${concordance.total.toLocaleString()} unambiguous rows (${concordance.droppedAmbiguous.toLocaleString()} ambiguous omitted) → ${concordance.out}`
+				)
+			}
 		}
 
 		return lines

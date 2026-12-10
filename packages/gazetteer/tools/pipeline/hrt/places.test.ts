@@ -161,32 +161,39 @@ describe("buildHRTPlaces", () => {
 		const text = await readLocalTextFile(out)
 		const lines = TextSpliterator.from(text.trim()).toArray()
 
-		expect(lines[0]).toBe("wikidata,minzoom,maxzoom,rankmax")
+		expect(lines[0]).toBe("wikidata,minzoom,maxzoom,rankmax,wof_id")
 
 		const rows = new Map(
 			lines.slice(1).map((line) => {
-				const [wikidata, minZoom, maxZoom, rankMax] = line.split(",")
+				const [wikidata, minZoom, maxZoom, rankMax, wofID] = line.split(",")
 
-				return [wikidata!, { minZoom: Number(minZoom), maxZoom: Number(maxZoom), rankMax: Number(rankMax) }]
+				return [
+					wikidata!,
+					{ minZoom: Number(minZoom), maxZoom: Number(maxZoom), rankMax: Number(rankMax), wofID: Number(wofID) },
+				]
 			})
 		)
 
 		// Australia gets continental z1..5, Andorra keeps its duplicate locality rankMax, and Fiji stays at z3 or deeper.
-		expect(rows.get("Q408")).toEqual({ minZoom: 1, maxZoom: 5, rankMax: -1 })
-		expect(rows.get("Q228")).toEqual({ minZoom: 4, maxZoom: 9, rankMax: placePopulationRank(22_000) })
+		expect(rows.get("Q408")).toEqual({ minZoom: 1, maxZoom: 5, rankMax: -1, wofID: 1 })
+		expect(rows.get("Q228")).toEqual({ minZoom: 4, maxZoom: 9, rankMax: placePopulationRank(22_000), wofID: 2 })
 		expect(rows.get("Q712")?.minZoom).toBeGreaterThanOrEqual(3)
+		expect(rows.get("Q712")?.wofID).toBe(3)
 
 		// Texas is included as a region, and Bavaria is omitted.
-		expect(rows.get("Q1439")).toEqual({ minZoom: 3, maxZoom: 7, rankMax: -1 })
+		expect(rows.get("Q1439")).toEqual({ minZoom: 3, maxZoom: 7, rankMax: -1, wofID: 4 })
 		expect(rows.has("Q980")).toBe(false)
 
 		// Tokyo wins the z2 cell over Yokohama, pushing Yokohama to a deeper zoom.
 		expect(rows.get("Q1490")?.minZoom).toBe(2)
+		expect(rows.get("Q1490")?.wofID).toBe(10)
 		expect(rows.get("Q38283")?.minZoom).toBeGreaterThan(2)
+		expect(rows.get("Q38283")?.wofID).toBe(11)
 		expect(rows.get("Q1490")?.rankMax).toBe(14)
 
 		// Reykjavik promoted at z3 by capital boost + sparse cell.
 		expect(rows.get("Q1764")?.minZoom).toBe(3)
+		expect(rows.get("Q1764")?.wofID).toBe(12)
 		expect(rows.get("Q1764")?.rankMax).toBe(placePopulationRank(135_000) + 1)
 
 		// Inactive locality and wide admin-1 province excluded.

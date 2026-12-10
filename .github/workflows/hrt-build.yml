@@ -1,0 +1,74 @@
+# SPDX-FileCopyrightText: Teffen Ellis and Mailwoman contributors
+# SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
+
+name: Build hrt binaries
+
+on:
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: "Git ref or SHA to build (defaults to triggering ref)"
+        required: false
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: hrt-build-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Build hrt (${{ matrix.target_name }})
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: ubuntu-24.04-arm
+            target_name: linux-aarch64
+            binary_name: hrt-linux-aarch64
+          - runner: ubuntu-latest
+            target_name: linux-x86_64
+            binary_name: hrt-linux-x86_64
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.ref || github.sha }}
+
+      - name: Setup Rust
+        uses: dtolnay/rust-toolchain@master
+        with:
+          toolchain: "1.99.1"
+
+      - name: Cache Cargo
+        uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: .
+          key: hrt-${{ matrix.target_name }}
+
+      - name: Build release hrt binary
+        run: |
+          cargo build --release --locked -p hrt-cli --bin hrt
+          mkdir -p dist-hrt
+          cp target/release/hrt "dist-hrt/${{ matrix.binary_name }}"
+          chmod +x "dist-hrt/${{ matrix.binary_name }}"
+          (cd dist-hrt && sha256sum "${{ matrix.binary_name }}" > "${{ matrix.binary_name }}.sha256")
+          ls -lh dist-hrt
+
+      - name: Smoke-test compiled binary
+        run: |
+          "dist-hrt/${{ matrix.binary_name }}" --help || true
+          cat "dist-hrt/${{ matrix.binary_name }}.sha256"
+
+      - name: Upload hrt binary artifact
+        uses: actions/upload-artifact@v7
+        with:
+          name: ${{ matrix.binary_name }}
+          path: |
+            dist-hrt/${{ matrix.binary_name }}
+            dist-hrt/${{ matrix.binary_name }}.sha256
+          retention-days: 30

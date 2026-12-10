@@ -1123,6 +1123,7 @@ dependencies = [
  "rand_chacha 0.9.0",
  "serde",
  "serde_json",
+ "zstd 0.14.3",
 ]
 
 [[package]]

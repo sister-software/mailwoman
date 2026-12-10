@@ -11,6 +11,7 @@ use hrt_render::snap::SnapCounts;
 
 use crate::merge::merge_line_strings;
 use crate::parse::{parse_double, parse_int_or_null};
+use crate::wof::WofContext;
 use crate::{feature_id, Collector, CollectorConfig, Emitted, Input, TileFeature};
 
 pub const LAYER_NAME: &str = "boundaries";
@@ -115,7 +116,13 @@ pub fn process_ne(input: &Input<'_>, layer: u32, features: &mut Vec<Emitted>, co
 
 /// `Boundaries.processOsm`: each way of an administrative boundary relation, drawn at the lowest admin level among its
 /// relations.
-pub fn process_osm(input: &Input<'_>, layer: u32, features: &mut Vec<Emitted>, config: CollectorConfig) {
+pub fn process_osm(
+	input: &Input<'_>,
+	layer: u32,
+	wof: Option<WofContext<'_>>,
+	features: &mut Vec<Emitted>,
+	config: CollectorConfig,
+) {
 	if !input.can_be_line() {
 		return;
 	}
@@ -123,17 +130,17 @@ pub fn process_osm(input: &Input<'_>, layer: u32, features: &mut Vec<Emitted>, c
 	if input.tag("natural") == Some("coastline") || input.tag("maritime") == Some("yes") {
 		return;
 	}
-	let records: Vec<AdminRecord> = input
+	let records: Vec<(&Relation, AdminRecord)> = input
 		.source
 		.relations
 		.iter()
 		.filter(|member| member.parent_path.is_empty())
-		.filter_map(|member| admin_record(member.relation))
+		.filter_map(|member| admin_record(member.relation).map(|record| (member.relation, record)))
 		.collect();
-	let Some(min_admin_level) = records.iter().map(|record| record.admin_level).min() else {
+	let Some(min_admin_level) = records.iter().map(|(_, record)| record.admin_level).min() else {
 		return;
 	};
-	let disputed_relation = records.iter().any(|record| record.disputed);
+	let disputed_relation = records.iter().any(|(_, record)| record.disputed);
 	let (kind, theme_min_zoom) = match min_admin_level {
 		// Natural Earth draws country and region lines below zoom 6.
 		2 => ("country", 6),
@@ -141,6 +148,26 @@ pub fn process_osm(input: &Input<'_>, layer: u32, features: &mut Vec<Emitted>, c
 		5 | 6 => ("county", 8),
 		_ => ("locality", 10),
 	};
+	// Attach `wof:id` only when the boundary way belongs to one unambiguous relation at its
+	// winning admin level; a shared border between two jurisdictions carries neither side's id.
+	let min_level_relations: Vec<&Relation> = records
+		.iter()
+		.filter(|(_, record)| record.admin_level == min_admin_level)
+		.map(|(relation, _)| *relation)
+		.collect();
+	let resolved_wof_id = if min_level_relations.len() == 1 {
+		wof.and_then(|ctx| {
+			min_level_relations[0]
+				.tags
+				.get("wikidata")
+				.and_then(|qid| ctx.lookup.get(qid))
+		})
+	} else {
+		None
+	};
+	if let Some(ctx) = wof {
+		ctx.record(LAYER_NAME, kind, resolved_wof_id.is_some());
+	}
 	let disputed = disputed_relation
 		|| input.has_tag_in("boundary", &["disputed", "claim"])
 		|| input.tag("disputed") == Some("yes")
@@ -148,7 +175,7 @@ pub fn process_osm(input: &Input<'_>, layer: u32, features: &mut Vec<Emitted>, c
 		|| input.has_tag("claimed_by");
 	let sort_rank = 289 - i32::from(disputed);
 	let mut collector = Collector::new(input, config);
-	collector
+	let feature = collector
 		.line(layer)
 		.set_id(feature_id(input.source))
 		.set_attr("kind", kind)
@@ -158,6 +185,9 @@ pub fn process_osm(input: &Input<'_>, layer: u32, features: &mut Vec<Emitted>, c
 		.set_attr("disputed", disputed.then_some(true))
 		.set_min_pixel_size(0.0)
 		.set_min_zoom(theme_min_zoom);
+	if let Some(wof_id) = resolved_wof_id {
+		feature.set_attr("wof:id", wof_id);
+	}
 	features.extend(collector.finish());
 }
 
@@ -232,5 +262,75 @@ mod tests {
 		assert_eq!(ne_class("Admin-1 boundary"), Some(("region", 4, false)));
 		assert_eq!(ne_class("Line of control (please verify)"), Some(("country", 2, true)));
 		assert_eq!(ne_class("Coastline"), None);
+	}
+
+	#[test]
+	fn single_relation_boundary_gets_wof_id_and_shared_border_omits_it() {
+		use crate::wof::{WofJoinStats, WofLookup};
+		use hrt_e::Value as Attr;
+		use hrt_osm::{Geometry, NodeStore, RelationMember, SourceFeature};
+
+		let lookup =
+			WofLookup::from_csv("wikidata,wof_id,placetype\nQ145,85633159,country\nQ142,85633147,country\n").unwrap();
+		let stats = WofJoinStats::default();
+		let nodes = NodeStore::default();
+		let line = Geometry::LineString(geo::LineString::from(vec![(0.49, 0.33), (0.50, 0.33)]));
+		let way_tags = Tags::default();
+
+		let uk = relation(&[
+			("type", "boundary"),
+			("boundary", "administrative"),
+			("admin_level", "2"),
+			("wikidata", "Q145"),
+		]);
+		let fr = relation(&[
+			("type", "boundary"),
+			("boundary", "administrative"),
+			("admin_level", "2"),
+			("wikidata", "Q142"),
+		]);
+
+		let mut single_source =
+			SourceFeature::fixed(10, ElementKind::Way, ("osm", ""), &way_tags, line.clone(), &nodes);
+		single_source.relations = vec![RelationMember {
+			relation: &uk,
+			role: "outer",
+			parent_path: vec![],
+		}];
+		let mut single_out = Vec::new();
+		process_osm(
+			&Input::new(&single_source),
+			0,
+			Some(WofContext::new(&lookup, Some(&stats))),
+			&mut single_out,
+			CollectorConfig::new(15),
+		);
+		assert!(single_out[0]
+			.attributes_at(10)
+			.contains(&("wof:id".to_owned(), Attr::Int(85_633_159))));
+
+		let mut shared_source = SourceFeature::fixed(11, ElementKind::Way, ("osm", ""), &way_tags, line, &nodes);
+		shared_source.relations = vec![
+			RelationMember {
+				relation: &uk,
+				role: "outer",
+				parent_path: vec![],
+			},
+			RelationMember {
+				relation: &fr,
+				role: "outer",
+				parent_path: vec![],
+			},
+		];
+		let mut shared_out = Vec::new();
+		process_osm(
+			&Input::new(&shared_source),
+			0,
+			Some(WofContext::new(&lookup, Some(&stats))),
+			&mut shared_out,
+			CollectorConfig::new(15),
+		);
+		assert!(!shared_out[0].attributes_at(10).iter().any(|(k, _)| k == "wof:id"));
+		assert_eq!(stats.snapshot(), vec![("boundaries", "country".to_string(), 1, 1)]);
 	}
 }

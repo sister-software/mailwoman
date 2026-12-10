@@ -203,6 +203,17 @@ PinMeTo, Krick, RenderSEO, DAC, BrightQuery, Birdeye, Uberall, and OpenTravel Al
 The retrieved attribution excerpts are recorded at
 `packages/structures/data/licenses/international-overture-places.md`.
 
+### Köppen-Geiger Climate Maps (Beck et al., 2023) — CC BY 4.0
+
+`packages/structures/data/facade/koppen.grid` bundles the 0.1-degree 1991–2020 Köppen-Geiger climate
+classification from Beck et al. (2023), _High-resolution (1 km) Köppen-Geiger maps for 1901–2099
+based on constrained CMIP6 projections_, _Scientific Data_ 10, 724
+([doi:10.1038/s41597-023-02549-6](https://doi.org/10.1038/s41597-023-02549-6)), published by
+[GloH2O](https://www.gloh2o.org/koppen/) under
+[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) and packed into ZSTD-compressed tiles by
+Arnis (Apache-2.0). `hrt-facade` samples the grid per building to select climate-appropriate roofs
+and wall materials.
+
 ### MapLibre GL JS — BSD-3-Clause
 
 The documentation site renders maps with
