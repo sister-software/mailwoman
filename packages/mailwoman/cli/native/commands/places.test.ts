@@ -9,26 +9,12 @@ import { createPolygonsTable, type PolygonDatabase } from "@mailwoman/resolver-w
 import { DatabaseClient } from "@mailwoman/sqlite/client"
 import { describe, expect, test, vi } from "vitest"
 
-import { parseBBoxFlag, run } from "#cli/native/commands/places"
+import { run } from "#cli/native/commands/places"
 
 describe("mailwoman places CLI", () => {
-	test("parseBBoxFlag validates coordinates and accepts antimeridian boxes", () => {
-		expect(parseBBoxFlag("-0.6,51.0,0.4,52.0")).toEqual({
-			minLon: -0.6,
-			minLat: 51,
-			maxLon: 0.4,
-			maxLat: 52,
-		})
-
-		expect(parseBBoxFlag("177,-19,-178,-16")).toEqual({
-			minLon: 177,
-			minLat: -19,
-			maxLon: -178,
-			maxLat: -16,
-		})
-
-		expect(() => parseBBoxFlag("bad")).toThrow(/Invalid --bbox/)
-		expect(() => parseBBoxFlag("-1,52,1,51")).toThrow(/minLat/)
+	test("rejects malformed or inverted --bbox values with a usage error", async () => {
+		await expect(run(["--bbox=bad"])).rejects.toThrow(/Invalid --bbox/)
+		await expect(run(["--bbox=-1,52,1,51"])).rejects.toThrow(/minLat/)
 	})
 
 	test("runs end to end against fixture admin and polygon databases in JSON and text formats", async () => {

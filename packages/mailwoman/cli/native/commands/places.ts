@@ -71,7 +71,7 @@ const BBOX_COORDINATE_COUNT = 4
 /**
  * Parses `minLon,minLat,maxLon,maxLat` into a validated WGS-84 {@link LatLonBounds}.
  */
-export function parseBBoxFlag(raw: string): LatLonBounds {
+function parseBoundsArgument(raw: string): LatLonBounds {
 	const parts = raw.split(",").map((segment) => Number(segment.trim()))
 
 	if (parts.length !== BBOX_COORDINATE_COUNT || parts.some((value) => !Number.isFinite(value))) {
@@ -107,7 +107,7 @@ async function placesCommand(parsed: ParsedCommand): Promise<number> {
 		throw new CLIUsageError("places requires --bbox minLon,minLat,maxLon,maxLat.")
 	}
 
-	const bounds = parseBBoxFlag(rawBBox)
+	const bounds = parseBoundsArgument(rawBBox)
 	const limitRaw = Number(stringValue(parsed.values, "limit") ?? "50")
 
 	if (!Number.isInteger(limitRaw) || limitRaw < 1) {

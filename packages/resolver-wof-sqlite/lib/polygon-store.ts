@@ -33,7 +33,12 @@ export const DEFAULT_POLYGON_CACHE_CAP = 4096
  * Minimal database handle accepted by {@link WOFPolygonStore}, satisfied by any
  * `DatabaseClient` opened over a polygon sidecar without casting.
  */
-export type PolygonStoreDatabaseHandle = Pick<DatabaseClient<PolygonDatabase>, "prepare" | "destroy">
+export type PolygonStoreDatabaseHandle = Pick<DatabaseClient<PolygonDatabase>, "prepare" | "destroy"> &
+	Partial<layerschemahandle>
+
+function isLayerSchemaHandle(db: PolygonStoreDatabaseHandle): db is PolygonStoreDatabaseHandle & layerschemahandle {
+	return typeof db.selectFrom === "function"
+}
 
 /**
  * Construction options for {@link WOFPolygonStore}.
@@ -87,7 +92,7 @@ export class WOFPolygonStore implements Disposable {
 
 		if (opts.database) {
 			this.#db = opts.database
-			this.#manifestHandle = "selectFrom" in opts.database ? (opts.database as unknown as layerschemahandle) : null
+			this.#manifestHandle = isLayerSchemaHandle(opts.database) ? opts.database : null
 			this.#ownsDB = false
 		} else {
 			const opened = new DatabaseClient<PolygonDatabase & layerschemadatabase>(opts.path!, { readOnly: true })
