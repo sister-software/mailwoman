@@ -26,7 +26,7 @@ const CORPUS_SIZE = 1430
  * The hash covers the whole canonical row including `note`, and it also lives in every built
  * `regression.db` as the `gauntlet_meta` stamp, so any corpus edit requires a re-pin and a rebuild.
  */
-const CORPUS_HASH = "582a9fd665f38c249a37e88e7e44bfa560bbfcad13691e8a1f2d907c71a9fde2"
+const CORPUS_HASH = "41cb0e9feb19dc94ce6c17d7f669fc0f271c01a0ba6cabf1f62f7e1bd8546fcc"
 
 /**
  * The id is content-addressed rather than order-addressed, so it holds across file

@@ -237,7 +237,10 @@ function streetRanges(roots: readonly AddressNode[]): Array<[number, number]> {
 
 	for (const n of walkNodes(roots)) {
 		if (
-			(n.tag === "street" || n.tag === "street_prefix" || n.tag === "street_suffix") &&
+			(n.tag === "street" ||
+				n.tag === "street_prefix" ||
+				n.tag === "street_prefix_particle" ||
+				n.tag === "street_suffix") &&
 			Number.isFinite(n.start) &&
 			Number.isFinite(n.end)
 		) {
@@ -253,16 +256,19 @@ function confidentRanges(roots: readonly AddressNode[], threshold: number, raw: 
 	const affix: Array<[number, number]> = []
 
 	for (const n of walkNodes(roots)) {
-		if (
-			(n.tag === "postcode" ||
-				n.tag === "house_number" ||
-				n.tag === "street" ||
-				n.tag === "street_prefix" ||
-				n.tag === "street_suffix") &&
-			(n.confidence ?? 0) >= threshold &&
-			Number.isFinite(n.start) &&
-			Number.isFinite(n.end)
-		) {
+		if (!Number.isFinite(n.start) || !Number.isFinite(n.end)) continue
+
+		// Street affixes such as `Road`, `Ave`, `Rue`, and `de` mark street morphology
+		// rather than standalone localities at any confidence.
+		// A longer span strictly containing the affix (such as `Eden Prairie` over `Prairie`)
+		// remains probeable unless `hard` blocks it.
+		if (n.tag === "street_prefix" || n.tag === "street_prefix_particle" || n.tag === "street_suffix") {
+			affix.push([n.start, n.end])
+
+			continue
+		}
+
+		if ((n.tag === "postcode" || n.tag === "house_number" || n.tag === "street") && (n.confidence ?? 0) >= threshold) {
 			// An unresolved postcode span blocks only its code-shaped tokens.
 			// Resolved postcodes and the street family keep the full-range block.
 			if (n.tag === "postcode" && !n.placeID) {
@@ -271,8 +277,6 @@ function confidentRanges(roots: readonly AddressNode[], threshold: number, raw: 
 						out.push([n.start + t.start, n.start + t.end])
 					}
 				}
-			} else if (n.tag === "street_prefix" || n.tag === "street_suffix") {
-				affix.push([n.start, n.end])
 			} else {
 				out.push([n.start, n.end])
 			}

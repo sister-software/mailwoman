@@ -71,7 +71,7 @@ describe("buildVenueHeadEmissionPriors", () => {
 	})
 
 	it("skips a head followed by a street affix and stops an extension at one", () => {
-		const isStreetAffix = (w: string) => w === "street"
+		const isStreetAffix = (w: string) => w === "street" || w === "rue"
 
 		const streetName = build(lexicon({ first: { museum: 2 } }), pieces("Museum", "Street"), LABELS, {
 			isStreetAffix,
@@ -79,12 +79,45 @@ describe("buildVenueHeadEmissionPriors", () => {
 
 		expect(streetName.flat().every((v) => v === 0)).toBe(true)
 
-		const stopped = build(lexicon({ first: { musée: 2 } }), pieces("Musée", "Rodin", "Street"), LABELS, {
+		const stopped = build(lexicon({ first: { musée: 2 } }), pieces("Musée", "Rodin", "Rue", "Varenne"), LABELS, {
 			isStreetAffix,
 		})
 
+		expect(stopped[0]![B]).toBeCloseTo(2)
 		expect(stopped[1]![I]).toBeCloseTo(2)
 		expect(stopped[2]![I]).toBe(0)
+		expect(stopped[3]![I]).toBe(0)
+	})
+
+	it("skips a first-word head when its segment ends with a pure street affix", () => {
+		const isStreetAffix = (w: string) =>
+			w === "st" || w === "road" || w === "lane" || w === "street" || w === "plaza" || w === "center"
+
+		const lex = lexicon({
+			first: { st: 2.46, the: 1.38 },
+			last: { church: 2.44, plaza: 2.11, center: 2.78 },
+		})
+
+		for (const words of [
+			["St", "Martin's", "Lane"],
+			["St", "Kilda", "Road"],
+			["St", "John's", "Street"],
+		]) {
+			const street = build(lex, pieces(...words), LABELS, { isStreetAffix })
+
+			expect(street.flat().every((v) => v === 0)).toBe(true)
+		}
+
+		// A segment ending on a non-street word or a dual street/venue head keeps the first-word bias.
+		const church = build(lex, pieces("St", "Mary's", "Church"), LABELS, { isStreetAffix })
+
+		expect(church[0]![B]).toBeCloseTo(2.46)
+		expect(church[1]![I]).toBeCloseTo(2.46)
+
+		const center = build(lex, pieces("The", "Art", "Center"), LABELS, { isStreetAffix })
+
+		expect(center[0]![B]).toBeCloseTo(2.78)
+		expect(center[2]![I]).toBeCloseTo(2.78)
 	})
 
 	it("gives no first-word bias to a street type after a street name, and keeps it when the type opens the segment", () => {

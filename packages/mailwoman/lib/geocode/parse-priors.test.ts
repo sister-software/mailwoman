@@ -33,6 +33,23 @@ describe("loadParsePriors", () => {
 		expect(priors.streetMorphology!.walk(["street"])).not.toBeNull()
 	})
 
+	it("loads the street-morphology matcher from an explicit artifact path even without a gazetteer FST", async () => {
+		const warnings: string[] = []
+
+		const priors = await loadParsePriors(
+			{ streetMorphologyPath: "nonexistent-triggers-dictionary-fallback.bin" },
+			{ label: "locale en-AU", onWarn: (message) => warnings.push(message) }
+		)
+
+		expect(priors.fst).toBeNull()
+		expect(priors.streetMorphology).not.toBeNull()
+		expect(priors.venueHeadOptsFor("AU").isStreetAffix!("road")).toBe(true)
+		expect(priors.venueHeadOptsFor("AU").isStreetAffix!("lane")).toBe(true)
+		expect(priors.venueHeadOptsFor("AU").isStreetAffix!("church")).toBe(false)
+		expect(warnings).toHaveLength(1)
+		expect(warnings[0]).toContain("locale en-AU")
+	})
+
 	it("loads nothing when the gazetteer prior is off", async () => {
 		const warnings: string[] = []
 		const priors = await loadParsePriors({}, { gazetteerPrior: false, onWarn: (message) => warnings.push(message) })

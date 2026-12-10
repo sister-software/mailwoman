@@ -254,6 +254,17 @@ const PLACES: FixturePlace[] = [
 		score: 4,
 		exactMatch: true,
 	},
+	{
+		...EMPTY_PLACE_FIELDS,
+		id: 62,
+		name: "Road",
+		placetype: "locality",
+		country: "IN",
+		lat: 21.53825,
+		lon: 74.320444,
+		score: 2,
+		exactMatch: true,
+	},
 ]
 
 async function makeBackend(): Promise<ResolverBackend> {
@@ -527,6 +538,23 @@ describe("findRescoreCandidate", () => {
 			node({ tag: "house_number", value: "350", start: 0, end: 3, confidence: 0.95 }),
 			node({ tag: "street", value: "5th", start: 4, end: 7, confidence: 0.95 }),
 			node({ tag: "street_suffix", value: "Ave", start: 8, end: 11, confidence: 0.95 }),
+		]
+
+		await expect(findRescoreCandidate(raw, roots, await makeBackend(), { thresholdKm: 0 })).resolves.toBeNull()
+	})
+
+	it("refuses a child street_suffix even when its confidence is below confidentThreshold", async () => {
+		const raw = "Elephant and Castle Road"
+
+		const roots: AddressNode[] = [
+			node({
+				tag: "street",
+				value: "Elephant and Castle",
+				start: 0,
+				end: 19,
+				confidence: 0.82,
+				children: [node({ tag: "street_suffix", value: "Road", start: 20, end: 24, confidence: 0.68 })],
+			}),
 		]
 
 		await expect(findRescoreCandidate(raw, roots, await makeBackend(), { thresholdKm: 0 })).resolves.toBeNull()
