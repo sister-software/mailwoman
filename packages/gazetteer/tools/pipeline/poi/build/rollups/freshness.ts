@@ -2,14 +2,12 @@
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
 /**
- *   Freshness verification and default path helpers for `poi-rollups.db`.
+ *   Freshness verification and default output path helpers for `poi-rollups.db`.
  */
 
 import { md5File } from "@mailwoman/core/crypto/hash"
-import { sortedGlob } from "@mailwoman/core/fs/readers"
 import { pathExists } from "@mailwoman/core/fs/readers/stat"
-import { readLayerManifest, type layerschemadatabase } from "@mailwoman/core/layers"
-import { wofDatabasePath } from "@mailwoman/resolver-wof-sqlite/paths"
+import { manifestTransformationValue, readLayerManifest, type layerschemadatabase } from "@mailwoman/core/layers"
 import { poiRollupsDatabasePath } from "@mailwoman/resolver-wof-sqlite/poi"
 import { DatabaseClient } from "@mailwoman/sqlite/client"
 import { tableExists } from "@mailwoman/sqlite/introspection"
@@ -21,7 +19,7 @@ import { PathBuilder, type PathBuilderLike } from "path-ts"
 const MD5_PREVIEW_LENGTH = 12
 
 /**
- * Freshness verdict returned by {@link checkPOIRollupsFreshness}.
+ * Freshness verdict returned by {@link inspectPOIRollupsFreshness}.
  */
 export interface POIRollupsFreshness {
 	artifact: string
@@ -40,34 +38,12 @@ export function defaultPOIRollupsOutPath(): PathBuilder {
 }
 
 /**
- * Resolves the default polygon sidecar path under `$MAILWOMAN_DATA_ROOT/db/wof/`.
- */
-export async function resolveDefaultPolygonsDBPath(): Promise<PathBuilder | null> {
-	const canonical = wofDatabasePath("wof-polygons.db")
-
-	if (await pathExists(canonical)) return canonical
-
-	if (!(await pathExists(wofDatabasePath))) return null
-
-	const matches = await sortedGlob(wofDatabasePath, "wof-polygons-*.db")
-	const latest = matches.at(-1)
-
-	return latest ? PathBuilder.from(latest) : null
-}
-
-function findStampedDigest(transformations: readonly string[] | null | undefined, prefix: string): string | null {
-	const entry = transformations?.find((item) => item.startsWith(prefix)) ?? null
-
-	return entry ? entry.slice(prefix.length) : null
-}
-
-/**
  * Checks whether `poi-rollups.db` matches the live `poi.db`, `admin-global-priority.db`,
  * and optional polygon sidecar by comparing its `layer_manifest` md5 stamps.
  *
  * @public
  */
-export async function checkPOIRollupsFreshness(
+export async function inspectPOIRollupsFreshness(
 	poiDBPath: PathBuilderLike,
 	adminDBPath: PathBuilderLike,
 	rollupsDBPath: PathBuilderLike = defaultPOIRollupsOutPath(),
@@ -113,9 +89,9 @@ export async function checkPOIRollupsFreshness(
 		}
 	}
 
-	const stampedPOIMD5 = findStampedDigest(manifest.transformations, "poi_md5:")
-	const stampedAdminMD5 = findStampedDigest(manifest.transformations, "admin_md5:")
-	const stampedPolygonsMD5 = findStampedDigest(manifest.transformations, "polygons_md5:")
+	const stampedPOIMD5 = manifestTransformationValue(manifest.transformations, "poi_md5:")
+	const stampedAdminMD5 = manifestTransformationValue(manifest.transformations, "admin_md5:")
+	const stampedPolygonsMD5 = manifestTransformationValue(manifest.transformations, "polygons_md5:")
 
 	const hasPolygonsDB = polygonsDBPath != null && (await pathExists(polygonsDBPath))
 

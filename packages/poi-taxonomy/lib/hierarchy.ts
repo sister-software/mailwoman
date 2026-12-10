@@ -110,6 +110,14 @@ export function buildOvertureRollupAncestry(
 	return result
 }
 
+function toResolvedCategory(category: CategoryRecord): ResolvedAggregationCategory {
+	return {
+		category,
+		parentCategoryID: selectDomainParentCategory(category),
+		immediateParentCategoryID: selectImmediateParentCategory(category),
+	}
+}
+
 /**
  * Resolves a caller-supplied category id or natural-language phrase
  * (such as `"chinese_restaurant"` or `"Chinese restaurants"`) to its canonical
@@ -132,38 +140,14 @@ export function resolveAggregationCategory(input: string, locale?: string): Reso
 		const normalizedID = clean.toLowerCase().replaceAll(/[\s-]+/g, "_")
 		const direct = getPOICategory(clean) ?? getPOICategory(normalizedID)
 
-		if (direct) {
-			return {
-				category: direct,
-				parentCategoryID: selectDomainParentCategory(direct),
-				immediateParentCategoryID: selectImmediateParentCategory(direct),
-			}
-		}
+		if (direct) return toResolvedCategory(direct)
 
 		const matches = lookupPOICategory(clean, locale)
 
-		if (matches.length) {
-			const record = matches[0]!.category
-
-			return {
-				category: record,
-				parentCategoryID: selectDomainParentCategory(record),
-				immediateParentCategoryID: selectImmediateParentCategory(record),
-			}
-		}
+		if (matches.length) return toResolvedCategory(matches[0]!.category)
 	}
 
 	const typoMatches = lookupPOICategoryTypo(trimmed, locale)
 
-	if (typoMatches.length) {
-		const record = typoMatches[0]!.category
-
-		return {
-			category: record,
-			parentCategoryID: selectDomainParentCategory(record),
-			immediateParentCategoryID: selectImmediateParentCategory(record),
-		}
-	}
-
-	return null
+	return typoMatches.length ? toResolvedCategory(typoMatches[0]!.category) : null
 }

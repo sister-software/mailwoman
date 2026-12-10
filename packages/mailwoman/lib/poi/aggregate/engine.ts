@@ -11,7 +11,7 @@
  *   so presence-only Overture coverage is never presented as a uniform census.
  */
 
-import { CoverageQuestionKind, defaultLayerCoverageProvider } from "@mailwoman/core/layers"
+import { CoverageQuestionKind, defaultLayerCoverageProvider, manifestTransformationValue } from "@mailwoman/core/layers"
 import { isoDate } from "@mailwoman/core/utils"
 import { buildRegionClaim, EpistemicStatus, RegionClaimUnit } from "@mailwoman/evidence"
 import { POI_TAXONOMY_VERSION, resolveAggregationCategory } from "@mailwoman/poi-taxonomy"
@@ -42,12 +42,12 @@ import {
 /**
  * Default row cap returned by {@link aggregatePOIs}.
  */
-const DEFAULT_AGGREGATE_LIMIT = 20
+const DEFAULT_ROLLUP_ROW_LIMIT = 20
 
 /**
  * Maximum row cap accepted by {@link aggregatePOIs}.
  */
-const MAX_AGGREGATE_LIMIT = 200
+const MAX_ROLLUP_ROW_LIMIT = 200
 
 /**
  * Dependencies injected into {@link aggregatePOIs}.
@@ -68,16 +68,6 @@ export interface AggregatePOIsDeps {
 	 * Defaults to today's UTC date.
 	 */
 	asOf?: string
-}
-
-function parseManifestStamp(transformations: readonly string[] | null | undefined, prefix: string): string | null {
-	const found = transformations?.find((entry) => entry.startsWith(prefix)) ?? null
-
-	if (!found) return null
-
-	const value = found.slice(prefix.length)
-
-	return value === "none" ? null : value
 }
 
 function resolveGroupingScope(
@@ -266,7 +256,7 @@ export async function aggregatePOIs(query: POIAggregateQuery, deps: AggregatePOI
 	const metric = query.metric ?? POIAggregateMetric.Count
 	const includeTranscontinental = query.includeTranscontinental ?? true
 	const includeDiagnostics = query.includeDiagnostics ?? true
-	const limit = Math.min(MAX_AGGREGATE_LIMIT, Math.max(1, Math.floor(query.limit ?? DEFAULT_AGGREGATE_LIMIT)))
+	const limit = Math.min(MAX_ROLLUP_ROW_LIMIT, Math.max(1, Math.floor(query.limit ?? DEFAULT_ROLLUP_ROW_LIMIT)))
 	const normalizedCountry = query.country?.trim().toUpperCase() || null
 
 	const coverage = await defaultLayerCoverageProvider.answer(deps.rollupsDB, {
@@ -286,10 +276,11 @@ export async function aggregatePOIs(query: POIAggregateQuery, deps: AggregatePOI
 		coverageBasis: coverage.basis,
 		supportsExclusion: coverage.supportsExclusion,
 		occupiedCoverageCells: coverage.occupiedCells,
-		poiMD5: parseManifestStamp(coverage.manifest.transformations, "poi_md5:"),
-		adminMD5: parseManifestStamp(coverage.manifest.transformations, "admin_md5:"),
-		polygonsMD5: parseManifestStamp(coverage.manifest.transformations, "polygons_md5:"),
-		taxonomyVersion: parseManifestStamp(coverage.manifest.transformations, "taxonomy_version:") ?? POI_TAXONOMY_VERSION,
+		poiMD5: manifestTransformationValue(coverage.manifest.transformations, "poi_md5:"),
+		adminMD5: manifestTransformationValue(coverage.manifest.transformations, "admin_md5:"),
+		polygonsMD5: manifestTransformationValue(coverage.manifest.transformations, "polygons_md5:"),
+		taxonomyVersion:
+			manifestTransformationValue(coverage.manifest.transformations, "taxonomy_version:") ?? POI_TAXONOMY_VERSION,
 	}
 
 	const scope = resolveGroupingScope(query.grouping, normalizedCountry, includeTranscontinental, asOf)

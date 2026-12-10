@@ -4,7 +4,7 @@
 import { getBaseCellNumber, latLngToCell } from "@sister.software/h3"
 import { expect, test } from "vitest"
 
-import { expandH3Cell, isH3Cell, shortCellToInt, shortenH3Cell, type H3CellShort } from "#h3/cell"
+import { expandH3Cell, isH3Cell, shortCellBounds, shortCellToInt, shortenH3Cell, type H3CellShort } from "#h3/cell"
 // A real resolution-9 cell (White House, 38.8977, -77.0365) from the H3 library itself
 // rather than a synthetic hex string.
 // This exercises the actual encoding shortCellToInt is packing.
@@ -71,4 +71,14 @@ test("isH3Cell rejects well-shaped strings that are not cells", () => {
 	expect(isH3Cell("fffffffffffffff")).toBe(false)
 	expect(isH3Cell("123456789abcdef")).toBe(false)
 	expect(isH3Cell("8f0494516235000")).toBe(true)
+})
+
+test("shortCellBounds: encloses the cell's origin coordinates", () => {
+	const shortInt = shortCellToInt(CELL)
+	const bounds = shortCellBounds(shortInt, 9)
+
+	expect(bounds.minLat).toBeLessThanOrEqual(38.8977)
+	expect(bounds.maxLat).toBeGreaterThanOrEqual(38.8977)
+	expect(bounds.minLon).toBeLessThanOrEqual(-77.0365)
+	expect(bounds.maxLon).toBeGreaterThanOrEqual(-77.0365)
 })

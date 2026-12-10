@@ -41,7 +41,7 @@ import {
 	type POIRollupDatabase,
 	type POIRollupPlacetype,
 } from "@mailwoman/resolver-wof-sqlite/poi"
-import { WOFPolygonStore } from "@mailwoman/resolver-wof-sqlite/polygon-store"
+import { resolveDefaultPolygonsDatabasePath, WOFPolygonStore } from "@mailwoman/resolver-wof-sqlite/polygon-store"
 import type { WOFDatabase } from "@mailwoman/resolver-wof-sqlite/schema"
 import { shortCellToParentInt } from "@mailwoman/spatial/h3/cell"
 import { DatabaseClient } from "@mailwoman/sqlite/client"
@@ -56,16 +56,11 @@ import {
 	type AdminPlaceCandidate,
 	type AssignedAdminPlace,
 } from "./rollups/assign.ts"
-import { defaultPOIRollupsOutPath, resolveDefaultPolygonsDBPath } from "./rollups/freshness.ts"
+import { defaultPOIRollupsOutPath } from "./rollups/freshness.ts"
 
 export type { AssignedAdminPlace } from "./rollups/assign.ts"
 
-export {
-	checkPOIRollupsFreshness,
-	defaultPOIRollupsOutPath,
-	resolveDefaultPolygonsDBPath,
-	type POIRollupsFreshness,
-} from "./rollups/freshness.ts"
+export { defaultPOIRollupsOutPath, inspectPOIRollupsFreshness, type POIRollupsFreshness } from "./rollups/freshness.ts"
 
 /**
  * H3 resolution used to count occupied coverage cells per country and admin place.
@@ -231,7 +226,7 @@ export async function buildPOIRollupsDatabase(opts: BuildPOIRollupsOptions = {})
 
 	const resolvedPolygonsPath =
 		opts.polygonsDBPath === undefined
-			? await resolveDefaultPolygonsDBPath()
+			? await resolveDefaultPolygonsDatabasePath()
 			: opts.polygonsDBPath === null
 				? null
 				: PathBuilder.from(opts.polygonsDBPath)

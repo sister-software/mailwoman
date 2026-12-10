@@ -21,7 +21,7 @@ import { DatabaseClient } from "@mailwoman/sqlite/client"
 import { latLngToCell } from "@sister.software/h3"
 import { describe, expect, test } from "vitest"
 
-import { buildPOIRollupsDatabase, checkPOIRollupsFreshness } from "#tools/pipeline/poi/build/rollups"
+import { buildPOIRollupsDatabase, inspectPOIRollupsFreshness } from "#tools/pipeline/poi/build/rollups"
 
 describe("poi-rollups.db sealed builder", () => {
 	test("builds disjoint polygon and bbox rollups, taxonomy subtree counts, coverage, and freshness", async () => {
@@ -190,7 +190,7 @@ describe("poi-rollups.db sealed builder", () => {
 			}
 		}
 
-		const fresh = await checkPOIRollupsFreshness(poiPath, adminPath, outPath, polyPath)
+		const fresh = await inspectPOIRollupsFreshness(poiPath, adminPath, outPath, polyPath)
 		expect(fresh.present).toBe(true)
 		expect(fresh.manifestPresent).toBe(true)
 		expect(fresh.staleReason).toBeNull()

@@ -10,6 +10,7 @@ import {
 	COVERAGE_INSERT_BATCH,
 	LayerManifestState,
 	manifestSourceNames,
+	manifestTransformationValue,
 	probeLayerManifest,
 	readLayerCoverage,
 	readLayerManifest,
@@ -393,5 +394,16 @@ describe("manifestSourceNames", () => {
 		expect(manifestSourceNames("https://services2.arcgis.com/x/FeatureServer")).toEqual([
 			"https://services2.arcgis.com/x/FeatureServer",
 		])
+	})
+})
+
+describe("manifestTransformationValue", () => {
+	it("extracts prefixed stamps and returns null for absent or 'none' markers", () => {
+		const stamps = ["poi_md5:abcd1234", "polygons_md5:none", "taxonomy_version:2026-12"]
+
+		expect(manifestTransformationValue(stamps, "poi_md5:")).toBe("abcd1234")
+		expect(manifestTransformationValue(stamps, "polygons_md5:")).toBeNull()
+		expect(manifestTransformationValue(stamps, "admin_md5:")).toBeNull()
+		expect(manifestTransformationValue(null, "poi_md5:")).toBeNull()
 	})
 })

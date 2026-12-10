@@ -9,9 +9,8 @@ import { allRows } from "@mailwoman/core/utils"
 import { POIContainmentBasis, type POIRollupPlacetype } from "@mailwoman/resolver-wof-sqlite/poi"
 import type { WOFPolygonStore } from "@mailwoman/resolver-wof-sqlite/polygon-store"
 import type { WOFDatabase } from "@mailwoman/resolver-wof-sqlite/schema"
-import { expandShortCellInt } from "@mailwoman/spatial/h3/cell"
+import { shortCellBounds } from "@mailwoman/spatial/h3/cell"
 import type { DatabaseClient } from "@mailwoman/sqlite/client"
-import { cellToBoundary } from "@sister.software/h3"
 
 /**
  * Minimum bounding-box span fallback used when a place has a degenerate point box.
@@ -43,49 +42,6 @@ export interface AssignedAdminPlace {
 	placetype: POIRollupPlacetype
 	country: string
 	containmentBasis: POIContainmentBasis
-}
-
-/**
- * Computes the latitude and longitude bounding box of a short H3 integer cell at `resolution`.
- */
-export function cellBoundsFromShortH3(
-	shortCell: number,
-	resolution: number
-): {
-	minLat: number
-	maxLat: number
-	minLon: number
-	maxLon: number
-} {
-	const vertices = cellToBoundary(expandShortCellInt(shortCell, resolution)) as number[][]
-
-	let minLat = Infinity
-	let maxLat = -Infinity
-	let minLon = Infinity
-	let maxLon = -Infinity
-
-	for (const vertex of vertices) {
-		const lat = vertex[0]!
-		const lon = vertex[1]!
-
-		if (lat < minLat) {
-			minLat = lat
-		}
-
-		if (lat > maxLat) {
-			maxLat = lat
-		}
-
-		if (lon < minLon) {
-			minLon = lon
-		}
-
-		if (lon > maxLon) {
-			maxLon = lon
-		}
-	}
-
-	return { minLat, maxLat, minLon, maxLon }
 }
 
 /**
@@ -126,7 +82,7 @@ export function queryAdminCandidatesForCell(
 	resolution: number,
 	polygonStore: WOFPolygonStore | null
 ): { localities: AdminPlaceCandidate[]; regions: AdminPlaceCandidate[] } {
-	const bounds = cellBoundsFromShortH3(shortCell, resolution)
+	const bounds = shortCellBounds(shortCell, resolution)
 
 	const raw = allRows<{
 		id: number

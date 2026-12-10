@@ -156,8 +156,8 @@ export interface MCPGeocodeParent {
 
 const DEFAULT_POI_SEARCH_LIMIT = 50
 const MAX_POI_SEARCH_LIMIT = 500
-const DEFAULT_POI_AGGREGATE_LIMIT = 20
-const MAX_POI_AGGREGATE_LIMIT = 200
+const DEFAULT_POI_ROLLUP_LIMIT = 20
+const MAX_POI_ROLLUP_LIMIT = 200
 
 const POISearchInputSchema = z.object({
 	query: z
@@ -237,9 +237,9 @@ const POIAggregateInputSchema = z.object({
 		.number()
 		.int()
 		.min(1)
-		.max(MAX_POI_AGGREGATE_LIMIT)
+		.max(MAX_POI_ROLLUP_LIMIT)
 		.optional()
-		.describe(`Maximum rows to return (1–${MAX_POI_AGGREGATE_LIMIT}, default ${DEFAULT_POI_AGGREGATE_LIMIT}).`),
+		.describe(`Maximum rows to return (1–${MAX_POI_ROLLUP_LIMIT}, default ${DEFAULT_POI_ROLLUP_LIMIT}).`),
 	include_diagnostics: z
 		.boolean()
 		.optional()
@@ -541,7 +541,7 @@ export function buildToolTable(deps: MCPToolDeps, options: BuildToolTableOptions
 						? { includeTranscontinental: parsed.include_transcontinental }
 						: {}),
 					...(parsed.metric ? { metric: parsed.metric } : {}),
-					limit: parsed.limit ?? DEFAULT_POI_AGGREGATE_LIMIT,
+					limit: parsed.limit ?? DEFAULT_POI_ROLLUP_LIMIT,
 					...(parsed.include_diagnostics != null ? { includeDiagnostics: parsed.include_diagnostics } : {}),
 					...(parsed.rollups_database_path ? { rollupsDatabasePath: parsed.rollups_database_path } : {}),
 					...(parsed.admin_database_path ? { adminDatabasePath: parsed.admin_database_path } : {}),
