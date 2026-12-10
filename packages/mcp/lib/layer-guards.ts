@@ -84,6 +84,26 @@ export async function openPlausibilityPOIDeps(
 }
 
 /**
+ * Throws a friendly Error naming the missing database path when `databasePath` doesn't exist.
+ */
+export async function assertDatabaseExists(
+	toolName: string,
+	layerLabel: string,
+	databasePath: PathBuilderLike
+): Promise<void> {
+	if (!(await pathExists(databasePath))) {
+		throw new Error(`${toolName}: ${layerLabel} not found at "${databasePath}"`)
+	}
+}
+
+/**
+ * Throws a friendly Error naming `poi.db` when an explicitly requested POI database doesn't exist.
+ */
+export async function assertPOIDatabaseExists(toolName: string, databasePath: PathBuilderLike): Promise<void> {
+	await assertDatabaseExists(toolName, "poi.db", databasePath)
+}
+
+/**
  * Throws a friendly Error naming the layer when `databasePath` doesn't exist —
  * `mailwoman_bdc_filing_landscape`'s guard (decision 6b).
  *
@@ -91,9 +111,7 @@ export async function openPlausibilityPOIDeps(
  * (today: only `mailwoman_bdc_filing_landscape`).
  */
 export async function assertBDCDatabaseExists(toolName: string, databasePath: PathBuilderLike): Promise<void> {
-	if (!(await pathExists(databasePath))) {
-		throw new Error(`${toolName}: bdc.db not found at "${databasePath}"`)
-	}
+	await assertDatabaseExists(toolName, "bdc.db", databasePath)
 }
 
 /**
@@ -120,7 +138,5 @@ export async function openFilerDatabaseIfPresent(
  * unconditionally, same as bdc.db is for `mailwoman_bdc_filing_landscape`.
  */
 export async function assertFilerDatabaseExists(toolName: string, databasePath: PathBuilderLike): Promise<void> {
-	if (!(await pathExists(databasePath))) {
-		throw new Error(`${toolName}: filer.db not found at "${databasePath}"`)
-	}
+	await assertDatabaseExists(toolName, "filer.db", databasePath)
 }

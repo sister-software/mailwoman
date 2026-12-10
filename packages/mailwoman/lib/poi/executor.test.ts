@@ -557,3 +557,79 @@ describe("resolvePOIAnchorCountry", () => {
 		expect(resolvePOIAnchorCountry(unanchored)).toBeNull()
 	})
 })
+
+describe("createPOIExecutor area bbox, street passthrough, and search metadata", () => {
+	it("passes street through and routes relation 'in' with resolver_bbox to searchDetailed", () => {
+		const seenQueries: POISearchQuery[] = []
+
+		const lookup: POIExecutorLookup = {
+			search: () => [],
+			searchDetailed: (query) => {
+				seenQueries.push(query)
+
+				return {
+					hits: [{ ...HOSPITAL_HIT, street: "100 Main St" }],
+					totalMatched: 42,
+					truncated: true,
+					scope: "bbox",
+					offset: query.offset ?? 0,
+					limit: query.limit ?? 20,
+				}
+			},
+		}
+
+		const executor = createPOIExecutor({ lookup, requiresBuildLocal: NEVER_BUILD_LOCAL })
+
+		const treeWithBBox: AddressTree = {
+			raw: "Springfield",
+			roots: [
+				{
+					tag: "locality",
+					value: "Springfield",
+					start: 0,
+					end: 11,
+					confidence: 0.9,
+					children: [],
+					lat: 39.78,
+					lon: -89.65,
+					metadata: {
+						resolver_country: "US",
+						resolver_bbox: { minLat: 39.7, maxLat: 39.85, minLon: -89.75, maxLon: -89.55 },
+					},
+				},
+			],
+		}
+
+		const result = executor({
+			subject: { kind: "category", categoryIDs: ["hospital"], matched: "hospital", countryBinding: null },
+			relation: "in",
+			anchor: { text: "Springfield", tree: treeWithBBox, biasPoint: null, radiusM: null },
+			limit: 50,
+			offset: 10,
+		})
+
+		expect(result.type).toBe("intent")
+
+		if (result.type !== "intent") throw new Error("unreachable")
+
+		expect(seenQueries[0]).toEqual({
+			categoryIDs: ["hospital"],
+			center: { latitude: 39.78, longitude: -89.65 },
+			bbox: { minLat: 39.7, maxLat: 39.85, minLon: -89.75, maxLon: -89.55 },
+			country: "US",
+			limit: 50,
+			offset: 10,
+		})
+
+		expect(result.results?.[0]?.street).toBe("100 Main St")
+
+		expect(result.search).toEqual({
+			scope: "bbox",
+			totalMatched: 42,
+			returned: 1,
+			offset: 10,
+			limit: 50,
+			truncated: true,
+		})
+	})
+})

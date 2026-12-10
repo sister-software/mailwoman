@@ -2,16 +2,21 @@
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
 import type { AddressNode } from "@mailwoman/core/decoder"
-import type { POIIntent, POIQueryResult, POIResult } from "@mailwoman/core/pipeline"
+import type { POIIntent, POIQueryResult, POIResult, POISearchMetadata } from "@mailwoman/core/pipeline"
 import type { WOFAncestor } from "@mailwoman/core/resolver"
-import type { POISearchHit, POISearchQuery } from "@mailwoman/resolver-wof-sqlite/poi"
+import type { POISearchHit, POISearchPage, POISearchQuery } from "@mailwoman/resolver-wof-sqlite/poi"
+import { isLatLonBounds, type LatLonBounds } from "@mailwoman/spatial/bbox"
 
 /**
- * The single `POILookup` method the executor calls, implemented by test stubs
+ * The `POILookup` methods the executor calls, implemented by test stubs
  * because the class's private fields prevent structural matching.
  */
 export interface POIExecutorLookup {
 	search(query: POISearchQuery): POISearchHit[]
+	/**
+	 * Paginated search returning total-count and truncation metadata alongside hits.
+	 */
+	searchDetailed?(query: POISearchQuery): POISearchPage
 	/**
 	 * Artifact release tag read from `layer_manifest` (for example `"2026-10-26"`), when present.
 	 */
@@ -62,7 +67,32 @@ export function createPOIExecutor(opts: POIExecutorOpts): (intent: POIIntent) =>
 
 	return (intent: POIIntent): POIQueryResult => {
 		const { subject } = intent
-		const limit = { limit: intent.limit }
+
+		const paging: Partial<POISearchQuery> = {
+			limit: intent.limit,
+			...(typeof intent.offset === "number" ? { offset: intent.offset } : {}),
+			...(typeof intent.anchor?.radiusM === "number" ? { radiusM: intent.anchor.radiusM } : {}),
+		}
+
+		const runQuery = (query: POISearchQuery): { hits: POISearchHit[]; search?: POISearchMetadata } => {
+			if (lookup?.searchDetailed) {
+				const page = lookup.searchDetailed(query)
+
+				return {
+					hits: page.hits,
+					search: {
+						scope: page.scope,
+						totalMatched: page.totalMatched,
+						returned: page.hits.length,
+						offset: page.offset,
+						limit: page.limit,
+						truncated: page.truncated,
+					},
+				}
+			}
+
+			return { hits: lookup!.search(query) }
+		}
 
 		const buildLocalCategory = subject.kind === "category" && subject.categoryIDs.every(requiresBuildLocal)
 
@@ -77,13 +107,13 @@ export function createPOIExecutor(opts: POIExecutorOpts): (intent: POIIntent) =>
 		if (subject.kind === "name") {
 			const center = resolvePOISearchCenter(intent)
 
-			const results = lookup.search({
+			const { hits, search } = runQuery({
 				name: subject.text,
 				center,
-				...limit,
+				...paging,
 			})
 
-			return { type: "intent", intent, results: results.map(toResult) }
+			return { type: "intent", intent, results: hits.map(toResult), ...(search ? { search } : {}) }
 		}
 
 		const center = resolvePOISearchCenter(intent)
@@ -92,31 +122,45 @@ export function createPOIExecutor(opts: POIExecutorOpts): (intent: POIIntent) =>
 			return { type: "abstain", reason: "anchor_required" }
 		}
 
+		const areaBBox = intent.relation === "in" && intent.anchor?.radiusM == null ? resolvePOISearchBBox(intent) : null
+		const anchorCountry = areaBBox ? resolvePOIAnchorCountry(intent) : null
+
 		if (subject.kind === "brand") {
 			const query: POISearchQuery = subject.wikidata
-				? { brandWikidata: subject.wikidata, center, ...limit }
-				: { name: subject.name, center, ...limit }
+				? {
+						brandWikidata: subject.wikidata,
+						center,
+						...(areaBBox ? { bbox: areaBBox } : {}),
+						...(anchorCountry ? { country: anchorCountry } : {}),
+						...paging,
+					}
+				: { name: subject.name, center, ...paging }
 
-			return { type: "intent", intent, results: lookup.search(query).map(toResult) }
+			const { hits, search } = runQuery(query)
+
+			return { type: "intent", intent, results: hits.map(toResult), ...(search ? { search } : {}) }
 		}
 
 		const canonicalByLeaf = resolveCanonicalByLeaf(subject.categoryIDs, resolveOvertureCategories)
 
-		const results = lookup.search({
+		const { hits, search } = runQuery({
 			categoryIDs: [...canonicalByLeaf.keys()],
 			center,
-			...limit,
+			...(areaBBox ? { bbox: areaBBox } : {}),
+			...(anchorCountry ? { country: anchorCountry } : {}),
+			...paging,
 		})
 
-		if (buildLocalCategory && !results.length) {
+		if (buildLocalCategory && !hits.length) {
 			return { type: "abstain", reason: "requires_build_local_layer" }
 		}
 
 		return {
 			type: "intent",
 			intent,
+			...(search ? { search } : {}),
 
-			results: results.map((hit) => {
+			results: hits.map((hit) => {
 				const canonical = hit.categoryID ? canonicalByLeaf.get(hit.categoryID) : null
 
 				return canonical ? { ...toResult(hit), categoryID: canonical } : toResult(hit)
@@ -185,6 +229,25 @@ export function resolvePOIAnchorCountry(intent: POIIntent): string | null {
 	return typeof country === "string" && country ? country.toUpperCase() : null
 }
 
+/**
+ * Returns the bounding box of the resolved POI anchor when `resolver_bbox` metadata is attached.
+ */
+export function resolvePOISearchBBox(intent: POIIntent): LatLonBounds | null {
+	const tree = intent.anchor?.tree
+
+	if (!tree) return null
+
+	const node = deepestGeoNode(tree.roots)
+
+	for (const candidate of [node, ...tree.roots]) {
+		const bbox = candidate?.metadata?.["resolver_bbox"]
+
+		if (isLatLonBounds(bbox)) return bbox
+	}
+
+	return null
+}
+
 function deepestGeoNode(roots: AddressNode[]): AddressNode | null {
 	for (const root of roots) {
 		for (const child of root.children) {
@@ -207,5 +270,6 @@ function toPOIResult(hit: POISearchHit): POIResult {
 		gersID: hit.gersID,
 		ancestry: null,
 		distanceM: hit.distanceM,
+		...(typeof hit.street === "string" || hit.street === null ? { street: hit.street } : {}),
 	}
 }

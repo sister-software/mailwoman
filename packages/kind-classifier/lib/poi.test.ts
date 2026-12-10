@@ -633,3 +633,35 @@ describe("default classifyKind is untouched", () => {
 		expect(result.alternatives.map((a) => a.kind)).not.toContain("poi_query")
 	})
 })
+
+describe("matchPOISubject natural-language lead-in stripping", () => {
+	it("strips leading command phrases when followed by an anchored POI query and preserves character offsets", () => {
+		const query = "find all the hospital in Springfield"
+		const matched = matchPOISubject(query, "en-US", LOOKUP)
+
+		expect(matched?.match.categoryID).toBe("hospital")
+		expect(matched?.relation).toBe("in")
+		expect(matched?.remainder).toBe("Springfield")
+
+		expect(matched?.subjectSpan).toEqual({
+			text: "hospital",
+			start: query.indexOf("hospital"),
+			end: query.indexOf("hospital") + "hospital".length,
+		})
+
+		expect(matched?.anchorSpan).toEqual({
+			text: "Springfield",
+			start: query.indexOf("Springfield"),
+			end: query.length,
+		})
+	})
+
+	it("strips show me and all the prefixes for anchored queries, and ignores bare lead-ins without an anchor", () => {
+		expect(matchPOISubject("show me drinking fountain near London", "en-GB", LOOKUP)?.match.categoryID).toBe(
+			"drinking_water"
+		)
+
+		expect(matchPOISubject("all the hospital in Springfield", "en-US", LOOKUP)?.match.categoryID).toBe("hospital")
+		expect(matchPOISubject("find all the hospital", "en-US", LOOKUP)).toBeNull()
+	})
+})

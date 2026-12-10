@@ -3,15 +3,125 @@
 
 import { buildBDCDatabase } from "@mailwoman/bdc/sdk/build-bdc"
 import { temporaryDirectory } from "@mailwoman/core/fs/temporary"
+import { createLayerManifestTable, type layerschemadatabase } from "@mailwoman/core/layers"
+import { runFileSync } from "@mailwoman/core/scripting/process"
 import { parseJSONStrict, stringifyJSON } from "@mailwoman/core/values/json"
 import { createFilerFamilyTable, createFilerManifestTable, type FilerDatabase } from "@mailwoman/filer/schema"
 import { DatabaseClient } from "@mailwoman/sqlite/client"
 import { Client } from "@modelcontextprotocol/sdk/client/index.js"
-import { StdioClientTransport } from "@modelcontextprotocol/sdk/client/stdio.js"
+import { getDefaultEnvironment, StdioClientTransport } from "@modelcontextprotocol/sdk/client/stdio.js"
 import { resolvePath } from "path-ts"
 import { expect, it } from "vitest"
 
-it("completes BDC and filer queries before closing their connections", async () => {
+const MAIN_PATH = resolvePath(import.meta.dirname, "main.ts")
+
+it("prints help and version without hanging on stdio", () => {
+	const help = runFileSync(process.execPath, [MAIN_PATH, "--help"], { encoding: "utf8" })
+	const version = runFileSync(process.execPath, [MAIN_PATH, "--version"], { encoding: "utf8" }).trim()
+
+	expect(help).toContain("mailwoman-mcp")
+	expect(help).toContain("--telecom")
+	expect(version).toMatch(/^\d+\.\d+\.\d+/)
+}, 30_000)
+
+it("advertises five default tools, reads layer manifests without coverage, and guards missing databases", async () => {
+	await using directory = await temporaryDirectory("mcp-default-surface-")
+	const manifestOnlyPath = directory.path("candidate-like.db")
+
+	{
+		using db = new DatabaseClient<layerschemadatabase>(manifestOnlyPath)
+
+		await createLayerManifestTable(db)
+
+		await db
+			.insertInto("layer_manifest")
+			.values({
+				name: "candidate",
+				version: "fixture",
+				schema_version: 1,
+				tier: "shipped",
+				license: "CC0-1.0",
+				attribution: "Fixture",
+				source: "fixture",
+				source_vintage: "2026-12",
+				build_cmd: "test",
+				build_sha: "fixture",
+				freshness_policy: "sealed",
+				spine_keys: '{"wofID":{"column":"spr_id"}}',
+				created_at: "2026-12-09T00:00:00Z",
+			})
+			.execute()
+	}
+
+	await using resources = new AsyncDisposableStack()
+	const client = new Client({ name: "default-surface-test", version: "1.0.0" })
+
+	resources.defer(() => client.close())
+
+	await client.connect(
+		new StdioClientTransport({
+			command: process.execPath,
+			args: [MAIN_PATH],
+			env: {
+				...getDefaultEnvironment(),
+				MAILWOMAN_DATA_ROOT: directory.path("empty-data-root").toString(),
+				MAILWOMAN_CANDIDATE_DB: "",
+				MAILWOMAN_WOF_DB: "",
+			},
+		})
+	)
+
+	const { tools } = await client.listTools()
+
+	expect(tools.map((t) => t.name)).toEqual([
+		"mailwoman_parse",
+		"mailwoman_geocode",
+		"mailwoman_poi_search",
+		"mailwoman_overpass_export",
+		"mailwoman_layer_manifest",
+	])
+
+	for (const tool of tools) {
+		expect(tool.annotations?.readOnlyHint).toBe(true)
+	}
+
+	// Layer manifest works on a database that contains layer_manifest without layer_coverage.
+	const manifest = await client.callTool({
+		name: "mailwoman_layer_manifest",
+		arguments: { database_path: manifestOnlyPath.toString() },
+	})
+
+	expect(manifest.isError, stringifyJSON(manifest)).not.toBe(true)
+
+	const manifestBody = parseJSONStrict<{ manifest: { name: string }; coverage: unknown }>(
+		(manifest.content as Array<{ type: "text"; text: string }>)[0]!.text
+	)
+
+	expect(manifestBody.manifest.name).toBe("candidate")
+	expect(manifestBody.coverage).toBeNull()
+
+	// Absent paths return explicit tool errors rather than raw SQLite messages or silent nulls.
+	const missingManifest = await client.callTool({
+		name: "mailwoman_layer_manifest",
+		arguments: { database_path: directory.path("missing.db").toString() },
+	})
+
+	expect(missingManifest.isError).toBe(true)
+	expect((missingManifest.content as Array<{ type: "text"; text: string }>)[0]!.text).toContain("not found at")
+
+	const missingPOI = await client.callTool({
+		name: "mailwoman_poi_search",
+		arguments: {
+			query: "Chinese restaurants in London",
+			poi_database_path: directory.path("missing-poi.db").toString(),
+		},
+	})
+
+	expect(missingPOI.isError).toBe(true)
+	expect((missingPOI.content as Array<{ type: "text"; text: string }>)[0]!.text).toContain("poi.db not found at")
+})
+
+it("completes BDC and filer queries before closing their connections when --telecom is enabled", async () => {
 	await using directory = await temporaryDirectory("mcp-query-lifetime-")
 	const bdcPath = directory.path("bdc.db")
 	const filerPath = directory.path("filer.db")
@@ -53,7 +163,7 @@ it("completes BDC and filer queries before closing their connections", async () 
 	await client.connect(
 		new StdioClientTransport({
 			command: process.execPath,
-			args: [resolvePath(import.meta.dirname, "main.ts")],
+			args: [MAIN_PATH, "--telecom"],
 		})
 	)
 

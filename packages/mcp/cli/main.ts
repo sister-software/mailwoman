@@ -4,52 +4,81 @@
 
 import { filingLandscape, plausibilityCheck, type BDCDatabase } from "@mailwoman/bdc"
 import { readLayerManifest, type layerschemadatabase } from "@mailwoman/core/layers"
+import type { PipelineResult } from "@mailwoman/core/pipeline"
 import { parseArguments } from "@mailwoman/core/scripting/arguments"
 import { isPresent } from "@mailwoman/core/values/objects"
 import { familyRollup } from "@mailwoman/filer/family-rollup"
 import { filerLookup } from "@mailwoman/filer/filer-lookup"
 import { toFRN, type FRN } from "@mailwoman/filer/frn"
 import { getPOICategory } from "@mailwoman/poi-taxonomy"
-import { emitOverpassQL } from "@mailwoman/poi-taxonomy/overpass"
+import { emitOverpassQL, resolveOverpassTagSet } from "@mailwoman/poi-taxonomy/overpass"
 import { DatabaseClient } from "@mailwoman/sqlite/client"
+import { tableExists } from "@mailwoman/sqlite/introspection"
 import { createRuntimePipeline, type RuntimePipeline } from "mailwoman/engine/runtime-pipeline"
 
-import { closeCore, geocodeRunThroughCore, geocodeThroughCore, loadCore } from "#cli/core"
+import {
+	closeCore,
+	geocodeRunThroughCore,
+	geocodeThroughCore,
+	loadCore,
+	loadParserOnly,
+	resolveDefaultPOIDBPath,
+} from "#cli/core"
 import {
 	assertBDCDatabaseExists,
+	assertDatabaseExists,
 	assertFilerDatabaseExists,
+	assertPOIDatabaseExists,
 	openBDCDatabaseIfPresent,
 	openFilerDatabaseIfPresent,
 	openPlausibilityPOIDeps,
 } from "#layer-guards"
-import { createMCPServer } from "#server"
+import { createMCPServer, MCP_SERVER_VERSION } from "#server"
 import type { MCPToolDeps } from "#tools"
 
 const { values } = parseArguments({
 	options: {
 		"poi-db": { type: "string" },
+		telecom: { type: "boolean", default: false },
+		"all-tools": { type: "boolean", default: false },
+		help: { type: "boolean", short: "h", default: false },
+		version: { type: "boolean", short: "v", default: false },
 	},
 	allowPositionals: true,
 })
 
-const poiDatabasePath = values["poi-db"] ?? null
+if (values.help) {
+	process.stdout.write(
+		[
+			`mailwoman-mcp ${MCP_SERVER_VERSION} — Mailwoman MCP server over stdio`,
+			"",
+			"Usage: mailwoman-mcp [options]",
+			"",
+			"Options:",
+			"  --poi-db <path>  Override poi.db path (default: auto-discovered from $MAILWOMAN_DATA_ROOT/db/poi/poi.db)",
+			"  --telecom        Also register the four US FCC broadband/filer tools",
+			"  --all-tools      Alias for --telecom (register every tool)",
+			"  -v, --version    Print server version and exit",
+			"  -h, --help       Print this help text and exit",
+			"",
+		].join("\n")
+	)
 
-let plainPipeline: RuntimePipeline | null = null
+	process.exit(0)
+}
+
+if (values.version) {
+	process.stdout.write(`${MCP_SERVER_VERSION}\n`)
+	process.exit(0)
+}
+
+const explicitCLIPOIDB = values["poi-db"] ?? null
+const includeTelecom = Boolean(values.telecom || values["all-tools"])
 
 const poiPipelines = new Map<string, RuntimePipeline>()
 
-async function getPlainPipeline(): Promise<RuntimePipeline> {
-	if (!plainPipeline) {
-		const { classifier, resolver } = await loadCore()
-
-		plainPipeline = createRuntimePipeline({ classifier, resolver })
-	}
-
-	return plainPipeline
-}
-
-async function getPoiPipeline(dbPath: string | null): Promise<RuntimePipeline> {
-	const key = dbPath ?? ""
+async function getPoiPipeline(dbPath: string | null, strict: boolean): Promise<RuntimePipeline> {
+	const key = `${strict ? "strict:" : ""}${dbPath ?? ""}`
 	const cached = poiPipelines.get(key)
 
 	if (cached) return cached
@@ -58,7 +87,7 @@ async function getPoiPipeline(dbPath: string | null): Promise<RuntimePipeline> {
 	const pipeline = createRuntimePipeline({
 		classifier,
 		resolver,
-		poiQueryKind: dbPath ? { poiDatabasePath: dbPath } : "extract",
+		poiQueryKind: dbPath ? { poiDatabasePath: dbPath, strict } : "extract",
 	})
 
 	poiPipelines.set(key, pipeline)
@@ -66,11 +95,37 @@ async function getPoiPipeline(dbPath: string | null): Promise<RuntimePipeline> {
 	return pipeline
 }
 
+function compactParseResult(result: PipelineResult) {
+	return {
+		input: result.input,
+		normalized: result.normalized.normalized,
+		locale: result.locale,
+		kind: result.kind,
+		tree: result.tree,
+		...(result.poiIntent ? { poiIntent: result.poiIntent } : {}),
+		faults: result.faults,
+	}
+}
+
 const deps: MCPToolDeps = {
 	async parse(text, opts) {
-		const pipeline = opts?.poi ? await getPoiPipeline(poiDatabasePath) : await getPlainPipeline()
+		let result: PipelineResult
 
-		return pipeline(text)
+		if (opts?.poi) {
+			const dbPath = await resolveDefaultPOIDBPath(explicitCLIPOIDB)
+
+			if (explicitCLIPOIDB) {
+				await assertPOIDatabaseExists("mailwoman_parse", explicitCLIPOIDB)
+			}
+
+			const pipeline = await getPoiPipeline(dbPath, Boolean(explicitCLIPOIDB))
+			result = await pipeline(text)
+		} else {
+			const parser = await loadParserOnly()
+			result = await parser.parse(text)
+		}
+
+		return opts?.verbose ? result : compactParseResult(result)
 	},
 
 	async geocode(text, opts) {
@@ -81,14 +136,28 @@ const deps: MCPToolDeps = {
 	},
 
 	async poiSearch(q) {
-		const pipeline = await getPoiPipeline(q.poiDatabasePath ?? poiDatabasePath)
-		const result = await pipeline(q.query)
+		const explicitPath = q.poiDatabasePath ?? explicitCLIPOIDB
+
+		if (explicitPath) {
+			await assertPOIDatabaseExists("mailwoman_poi_search", explicitPath)
+		}
+
+		const dbPath = explicitPath ?? (await resolveDefaultPOIDBPath(null))
+		const pipeline = await getPoiPipeline(dbPath, Boolean(dbPath))
+
+		const result = await pipeline(q.query, {
+			poi: {
+				...(typeof q.limit === "number" ? { limit: q.limit } : {}),
+				...(typeof q.offset === "number" ? { offset: q.offset } : {}),
+				...(typeof q.radiusM === "number" ? { radiusM: q.radiusM } : {}),
+			},
+		})
 
 		return result.poiIntent ?? { type: "abstain", reason: "not_poi_shaped" }
 	},
 
 	async overpassExport(query) {
-		const pipeline = await getPoiPipeline(poiDatabasePath)
+		const pipeline = await getPoiPipeline(null, false)
 		const result = await pipeline(query)
 		const poiIntent = result.poiIntent
 
@@ -102,30 +171,42 @@ const deps: MCPToolDeps = {
 
 		const { subject } = poiIntent.intent
 
-		const osmTags =
-			subject.kind === "category"
-				? subject.categoryIDs.map((id) => getPOICategory(id)?.osmTag).filter((tag) => typeof tag === "string")
-				: []
+		if (subject.kind === "category") {
+			const tagSets = subject.categoryIDs
+				.map((id) => resolveOverpassTagSet(id, getPOICategory))
+				.filter((set): set is string[] => Array.isArray(set) && set.length > 0)
 
-		return emitOverpassQL(
-			poiIntent.intent,
-			subject.kind === "category" && osmTags.length === subject.categoryIDs.length ? { osmTags } : {}
-		)
+			if (tagSets.length !== subject.categoryIDs.length) {
+				const missing = subject.categoryIDs.filter((id) => !resolveOverpassTagSet(id, getPOICategory))
+
+				throw new Error(
+					`mailwoman_overpass_export: no OpenStreetMap tag mapping exists for category ${missing.join(", ")}`
+				)
+			}
+
+			return emitOverpassQL(poiIntent.intent, { osmTagSets: tagSets })
+		}
+
+		return emitOverpassQL(poiIntent.intent)
 	},
 
 	async layerManifest(databasePath) {
+		await assertDatabaseExists("mailwoman_layer_manifest", "database", databasePath)
+
 		using db = new DatabaseClient<layerschemadatabase>(databasePath, { readOnly: true })
 
 		const manifest = await readLayerManifest(db)
 
-		const coverage = await db
-			.selectFrom("layer_coverage")
-			.select((eb) => [
-				eb.fn.count<number>("h3_cell").as("surveyedCellCount"),
-				eb.fn.avg<number>("completeness").as("averageCompleteness"),
-				eb.fn.sum<number>("observed_rows").as("totalObservedRows"),
-			])
-			.executeTakeFirst()
+		const coverage = tableExists(db, "layer_coverage")
+			? await db
+					.selectFrom("layer_coverage")
+					.select((eb) => [
+						eb.fn.count<number>("h3_cell").as("surveyedCellCount"),
+						eb.fn.avg<number>("completeness").as("averageCompleteness"),
+						eb.fn.sum<number>("observed_rows").as("totalObservedRows"),
+					])
+					.executeTakeFirst()
+			: null
 
 		return { manifest, coverage }
 	},
@@ -200,7 +281,7 @@ const deps: MCPToolDeps = {
 	},
 }
 
-const server = createMCPServer(deps)
+const server = createMCPServer(deps, { includeTelecom })
 const { StdioServerTransport } = await import("@modelcontextprotocol/sdk/server/stdio.js")
 
 let closing = false
@@ -213,9 +294,8 @@ async function shutdown(): Promise<void> {
 
 	closing = true
 
-	const pipelines = [plainPipeline, ...poiPipelines.values()].filter(isPresent)
+	const pipelines = [...poiPipelines.values()].filter(isPresent)
 
-	plainPipeline = null
 	poiPipelines.clear()
 
 	for (const pipeline of pipelines) {

@@ -145,6 +145,45 @@ describe("WOFReverseGeocoder over the fixture gazetteer", () => {
 		await expect(rg.reverseGeocode(91, 0)).rejects.toThrow(RangeError)
 		await expect(rg.reverseGeocode(0, 181)).rejects.toThrow(RangeError)
 	})
+
+	test("replaces a spatially contradicted county ancestor with the containing same-country county", async () => {
+		const admin = DatabaseClient.temp<WOFDatabase>()
+
+		admin.exec(`
+			CREATE TABLE spr (
+				id INTEGER PRIMARY KEY, parent_id INTEGER, name TEXT, placetype TEXT, country TEXT,
+				latitude REAL, longitude REAL,
+				min_latitude REAL, max_latitude REAL, min_longitude REAL, max_longitude REAL,
+				is_current INTEGER, is_deprecated INTEGER
+			);
+			CREATE TABLE ancestors (id INTEGER, ancestor_id INTEGER, ancestor_placetype TEXT);
+			CREATE VIRTUAL TABLE place_bbox USING rtree(id, min_lat, max_lat, min_lon, max_lon);
+
+			INSERT INTO spr VALUES (1, -1, 'United Kingdom', 'country', 'GB', 54.0, -2.0, 49.0, 61.0, -8.0, 2.0, 1, 0);
+			INSERT INTO spr VALUES (2, 1, 'London', 'locality', 'GB', 51.51, -0.1, 51.28, 51.69, -0.51, 0.33, 1, 0);
+			INSERT INTO spr VALUES (10, 2, 'City of London', 'borough', 'GB', 51.515, -0.092, 51.509, 51.522, -0.11, -0.07, 1, 0);
+			INSERT INTO spr VALUES (20, 1, 'Lambeth', 'county', 'GB', 51.46, -0.11, 51.41, 51.509, -0.15, -0.078, 1, 0);
+			INSERT INTO spr VALUES (21, 1, 'City of London', 'county', 'GB', 51.515, -0.092, 51.509, 51.522, -0.11, -0.07, 1, 0);
+
+			INSERT INTO ancestors VALUES
+				(10, 2, 'locality'), (10, 20, 'county'), (10, 1, 'country'),
+				(2, 1, 'country'),
+				(20, 1, 'country'),
+				(21, 1, 'country');
+
+			INSERT INTO place_bbox VALUES (1, 49.0, 61.0, -8.0, 2.0);
+			INSERT INTO place_bbox VALUES (2, 51.28, 51.69, -0.51, 0.33);
+			INSERT INTO place_bbox VALUES (10, 51.509, 51.522, -0.11, -0.07);
+			INSERT INTO place_bbox VALUES (20, 51.41, 51.509, -0.15, -0.078);
+			INSERT INTO place_bbox VALUES (21, 51.509, 51.522, -0.11, -0.07);
+		`)
+
+		using rg = new WOFReverseGeocoder({ adminDatabase: admin })
+		const result = await rg.reverseGeocode(51.512, -0.092)
+		const county = result.hierarchy.find((p) => p.placetype === "county")
+
+		expect(county).toMatchObject({ id: 21, name: "City of London", placetype: "county" })
+	})
 })
 
 const ADMIN_DB = $public.MAILWOMAN_WOF_ADMIN_DB

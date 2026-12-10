@@ -198,7 +198,7 @@ mailwoman poi "gas station near Springfield, IL" --db poi.db
 | [`@mailwoman/un-locode-lookup`](./un-locode-lookup)   | Place → UN/LOCODE trade-location codes                                                      |
 | [`@mailwoman/nuts-lookup`](./nuts-lookup)             | EU coordinate → NUTS statistical regions                                                    |
 | [`@mailwoman/codex`](./codex)                         | Postal address formatter (components → a per-country string) + the reference data behind it |
-| [`@mailwoman/mcp`](./mcp)                             | MCP server exposing parse/geocode/POI-search/OverpassQL-export to agents over stdio         |
+| [`@mailwoman/mcp`](./packages/mcp)                    | MCP server exposing parse/geocode/POI-search/OverpassQL-export to agents over stdio         |
 | [`@mailwoman/poi-taxonomy`](./poi-taxonomy)           | Category lexicon behind POI-query detection: Overture taxonomy snapshot + synonym table     |
 
 ## License

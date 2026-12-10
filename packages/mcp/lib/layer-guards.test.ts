@@ -21,7 +21,9 @@ import { afterEach, describe, expect, it } from "vitest"
 
 import {
 	assertBDCDatabaseExists,
+	assertDatabaseExists,
 	assertFilerDatabaseExists,
+	assertPOIDatabaseExists,
 	openBDCDatabaseIfPresent,
 	openFilerDatabaseIfPresent,
 	openPlausibilityPOIDeps,
@@ -144,5 +146,17 @@ describe("assertFilerDatabaseExists", () => {
 		const path = await emptySqliteFile("filer.db")
 
 		await expect(assertFilerDatabaseExists("mailwoman_filer_lookup", path)).resolves.not.toThrow()
+	})
+})
+
+describe("assertPOIDatabaseExists and assertDatabaseExists", () => {
+	it("throws a friendly error naming poi.db or database when the file is missing", async () => {
+		await expect(assertPOIDatabaseExists("mailwoman_poi_search", "/nonexistent/poi.db")).rejects.toThrow(
+			/mailwoman_poi_search: poi\.db not found at "\/nonexistent\/poi\.db"/
+		)
+
+		await expect(assertDatabaseExists("mailwoman_layer_manifest", "database", "/nonexistent/layer.db")).rejects.toThrow(
+			/mailwoman_layer_manifest: database not found at "\/nonexistent\/layer\.db"/
+		)
 	})
 })

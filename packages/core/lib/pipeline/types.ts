@@ -169,6 +169,14 @@ export interface PipelineOpts {
 	 * Replaces the artifact's hard-country safelist.
 	 */
 	hardCountrySafelist?: ReadonlySet<string>
+	/**
+	 * Overrides for POI query execution when the pipeline runs with a POI stage.
+	 */
+	poi?: {
+		limit?: number
+		offset?: number
+		radiusM?: number
+	}
 	signal?: AbortSignal
 }
 
@@ -621,6 +629,7 @@ export const POIIntentSchema = z
 		 */
 		anchor: POIAnchorSchema.nullable(),
 		limit: z.number().nullable(),
+		offset: z.number().nullable().optional(),
 	})
 	.meta({ id: "POIIntent", description: "A structured POI query." })
 
@@ -651,17 +660,47 @@ export const POIResultSchema = z
 			.readonly()
 			.nullable(),
 		distanceM: z.number().nullable(),
+		/**
+		 * Stored street address when the POI layer includes a street column.
+		 */
+		street: z.string().nullable().optional(),
 	})
 	.meta({ id: "POIResult", description: "One POI search result." })
 
 export type POIResult = z.infer<typeof POIResultSchema>
 
 /**
+ * How a POI query executed spatially.
+ */
+export const POISearchScopeSchema = z.enum(["bbox", "radius", "brand", "name"])
+
+export type POISearchScope = z.infer<typeof POISearchScopeSchema>
+
+/**
+ * Pagination and completeness metadata for an executed POI query.
+ */
+export const POISearchMetadataSchema = z.object({
+	scope: POISearchScopeSchema,
+	totalMatched: z.number(),
+	returned: z.number(),
+	offset: z.number(),
+	limit: z.number(),
+	truncated: z.boolean(),
+})
+
+export type POISearchMetadata = z.infer<typeof POISearchMetadataSchema>
+
+/**
  * The result of POI handling: an intent with optional results, or an abstention with a reason.
  */
 export const POIQueryResultSchema = z
 	.discriminatedUnion("type", [
-		z.object({ type: z.literal("intent"), intent: POIIntentSchema, results: z.array(POIResultSchema).nullable() }),
+		z.object({
+			type: z.literal("intent"),
+			intent: POIIntentSchema,
+			results: z.array(POIResultSchema).nullable(),
+			search: POISearchMetadataSchema.optional(),
+		}),
 		z.object({ type: z.literal("abstain"), reason: z.string() }),
 	])
 	.meta({ id: "POIQueryResult", description: "A POI intent with its results, or an abstention." })
