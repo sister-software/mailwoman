@@ -76886,6 +76886,11 @@
 					"because": "Provisional operator registration on 2026-12-02 permits commercial distribution under attribution with no share-alike."
 				}
 			}
+		},
+		"unchecked-access-restricted-kr-ministry-of-the-interior-and-safety": {
+			"state": "refused",
+			"publisherStatement": "Restricted",
+			"refusedBecause": "The Ministry of the Interior and Safety (행정안전부) provides 도로명주소 위치정보요약DB (entrance coordinates) and 도로명주소 전자지도 only after a separate application and purpose-of-use review by the local government or ministry under 도로명주소법 시행령 제46조 (시행규칙 제53조, 별지 제32호서식), and 도로명주소법 제25조 제10항 prohibits taking 주소정보기본도 or 주소정보안내도 containing disclosure-restricted spatial information out of the Republic of Korea without ministerial permission (up to two years imprisonment or 20,000,000 won fine). OpenAddresses `kr/<province>/provincewide` (`korea-feb2017.zip`, `entrc_<region>.txt`, openaddresses/openaddresses#2688) carries `License: Unknown` with no application on file. These coordinate products are refused for corpus ingest and public distribution; any future in-country customer build must run locally under `LicenseRef-KR-Juso-Coordinates-Domestic-Only` at tier `build-local` (see `docs/superpowers/plans/counsel-dossier.md` §4 and `packages/corpus/lib/kr/AGENTS.md`)."
 		}
 	}
 }

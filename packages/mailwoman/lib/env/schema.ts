@@ -74,10 +74,10 @@ const RuntimeEnvSchema = z.object({
 		.meta({
 			title: "Refused obligation classes",
 			description:
-				"Comma-separated classes of license obligation this installation declines: `share-alike`, `unresolved`. " +
+				"Comma-separated classes of license obligation this installation declines: `share-alike`, `data-residency`, `unresolved`. " +
 				"`mailwoman data pull` refuses a bundle whose recorded expression carries one. `mailwoman doctor` " +
 				"reports whether the layers on disk satisfy the preference.",
-			examples: ["share-alike", "share-alike,unresolved"],
+			examples: ["share-alike", "share-alike,data-residency,unresolved"],
 		}),
 	MAILWOMAN_SOURCE_ORDER: z
 		.string()

@@ -24,7 +24,7 @@
 import { removePathIfPresent } from "@mailwoman/core/fs/writers"
 import { LayerTier } from "@mailwoman/core/layers"
 import { type StructureSource, structureRecordCountry } from "@mailwoman/corpus/structures/source"
-import { carriesShareAlike, readLicenseRecord } from "@mailwoman/license/record"
+import { carriesDataResidency, carriesShareAlike, readLicenseRecord } from "@mailwoman/license/record"
 import type { POISourceRow } from "@mailwoman/osm/sdk/extract/poi"
 import { getPOICategory } from "@mailwoman/poi-taxonomy/lookup"
 import type { POIDatabase } from "@mailwoman/resolver-wof-sqlite/poi"
@@ -62,14 +62,19 @@ export function structureLayerTerms(
 	sourceRecords: Record<string, number>
 ): POILayerTerms {
 	const license = [...new Set(sources.map((source) => source.license))].join(" AND ")
-	const shareAlike = sources.some((source) => carriesShareAlike(readLicenseRecord(source.license)))
+
+	const requiresBuildLocal = sources.some((source) => {
+		const record = readLicenseRecord(source.license)
+
+		return carriesShareAlike(record) || carriesDataResidency(record)
+	})
 
 	return {
 		name: STRUCTURE_LAYER_NAME,
 		source: sources.map((source) => source.id).join("+"),
 		license,
 		attribution: sources.map((source) => source.attribution).join("; "),
-		tier: shareAlike ? LayerTier.BuildLocal : LayerTier.Shipped,
+		tier: requiresBuildLocal ? LayerTier.BuildLocal : LayerTier.Shipped,
 		buildCmd: "mailwoman gazetteer build structures",
 		sourceRecords,
 	}

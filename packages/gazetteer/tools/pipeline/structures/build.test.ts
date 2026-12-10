@@ -247,6 +247,39 @@ describe("buildStructureLayer", () => {
 		expect((await readLayerManifest(kdb)).tier).toBe("build-local")
 	})
 
+	it("marks the layer build-local when a contributing license carries data-residency", async () => {
+		const out = scratch.path("structures-kr.db")
+
+		const krDomestic = testSource(
+			{
+				id: "kr-juso-coords",
+				country: "KR",
+				license: "LicenseRef-KR-Juso-Coordinates-Domestic-Only",
+				provenance: StructureProvenance.MappingAgency,
+			},
+			[
+				{
+					id: "1",
+					name: "서울우체국",
+					category: POST_OFFICE,
+					point: { latitude: 37.561, longitude: 126.982 },
+					address: null,
+				},
+			]
+		)
+
+		await buildStructureLayer({
+			sources: [MAPPING_AGENCY, krDomestic],
+			sourcesRoot: PathBuilder.from(scratch.path("sources")),
+			out,
+			buildSHA: "deadbeef",
+		})
+
+		using kdb = new DatabaseClient<POIDatabase>(out, { readOnly: true })
+
+		expect((await readLayerManifest(kdb)).tier).toBe("build-local")
+	})
+
 	it("refuses to build with no source", async () => {
 		await expect(
 			buildStructureLayer({

@@ -21,6 +21,11 @@ export const ObligationRefusal = {
 	 */
 	ShareAlike: "share-alike",
 	/**
+	 * A territorial or export restriction requiring data to remain within a jurisdiction,
+	 * such as South Korea's Road Name Address Act (`도로명주소법 제25조 제10항`).
+	 */
+	DataResidency: "data-residency",
+	/**
 	 * An identifier whose obligations this repository hasn't recorded.
 	 *
 	 * The repository hasn't recorded the identifier's obligations.
@@ -94,6 +99,17 @@ export function obligationFindings(expression: string, refuse: readonly Obligati
 				refusal: ObligationRefusal.ShareAlike,
 				identifier,
 				reason: `${identifier} carries share-alike`,
+			})
+		}
+
+		if (
+			refuse.includes(ObligationRefusal.DataResidency) &&
+			summary.obligations.includes(LicenseObligation.DataResidency)
+		) {
+			findings.push({
+				refusal: ObligationRefusal.DataResidency,
+				identifier,
+				reason: `${identifier} carries data-residency`,
 			})
 		}
 

@@ -51,6 +51,36 @@ const PRODUCTS = [
 	{ sn: "2", name: "도로명주소 영문" },
 ] as const
 
+/**
+ * The portal product IDs permitted for direct download: `8` (도로명주소 주소DB, text only)
+ * and `2` (도로명주소 영문, text only).
+ *
+ * @public
+ */
+export type UnrestrictedJusoProductID = (typeof PRODUCTS)[number]["sn"]
+
+const UNRESTRICTED_PRODUCT_IDS: ReadonlySet<string> = new Set(PRODUCTS.map((product) => product.sn))
+
+/**
+ * Throws unless `sn` is one of the unrestricted text-only Juso product IDs (`"8"` or `"2"`).
+ *
+ * South Korea's coordinate products (도로명주소 위치정보요약DB and 전자지도) require a separate
+ * application under 도로명주소법 시행령 제46조. 도로명주소법 제25조 제10항 also restricts exporting
+ * spatial address maps without ministerial permission.
+ * This allowlist prevents fetching a coordinate product ID through this module.
+ *
+ * @public
+ */
+export function assertUnrestrictedJusoProductID(sn: string): asserts sn is UnrestrictedJusoProductID {
+	if (!UNRESTRICTED_PRODUCT_IDS.has(sn)) {
+		throw new Error(
+			`${SLUG}: product id ${stringifyJSON(sn)} is refused. Only unrestricted text-only product ids ` +
+				`(${PRODUCTS.map((product) => product.sn).join(", ")}) may be fetched; coordinate products carry ` +
+				"export restrictions under 도로명주소법 제25조 제10항 and require application under 시행령 제46조."
+		)
+	}
+}
+
 const LICENSE =
 	"이용허락범위 제한 없음 (data.go.kr label for 행정안전부_도로명주소 주소DB); 공공누리 attribution to 행정안전부"
 
@@ -94,6 +124,8 @@ const BROWSER_HEADERS = {
  * The monthly full files the portal lists for one product over the twelve months ending at `year`/`month`.
  */
 async function listMonthlyFiles(sn: string, year: number, month: number): Promise<ListedFile[]> {
+	assertUnrestrictedJusoProductID(sn)
+
 	const res = await fetch(LIST_URL, {
 		method: "POST",
 		headers: { ...BROWSER_HEADERS, accept: "application/json", "content-type": "application/json;charset=UTF-8" },

@@ -7,10 +7,9 @@ import { obligationFindings, ObligationRefusal, parseObligationRefusals } from "
 
 describe("parseObligationRefusals", () => {
 	it("reads repeated flags and a comma-separated variable alike, once each", () => {
-		expect(parseObligationRefusals(["share-alike,unresolved", "share-alike"])).toEqual([
-			ObligationRefusal.ShareAlike,
-			ObligationRefusal.Unresolved,
-		])
+		expect(parseObligationRefusals(["share-alike,data-residency,unresolved", "share-alike", "data-residency"])).toEqual(
+			[ObligationRefusal.ShareAlike, ObligationRefusal.DataResidency, ObligationRefusal.Unresolved]
+		)
 	})
 
 	it("reads an empty variable as no refusal", () => {
@@ -47,7 +46,32 @@ describe("obligationFindings", () => {
 
 	it("finds no share-alike or unresolved obligation on LicenseRef-Open-GNAF-EULA-2016", () => {
 		expect(
-			obligationFindings("LicenseRef-Open-GNAF-EULA-2016", [ObligationRefusal.ShareAlike, ObligationRefusal.Unresolved])
+			obligationFindings("LicenseRef-Open-GNAF-EULA-2016", [
+				ObligationRefusal.ShareAlike,
+				ObligationRefusal.DataResidency,
+				ObligationRefusal.Unresolved,
+			])
+		).toEqual([])
+	})
+
+	it("names an identifier that carries data-residency under the data-residency class", () => {
+		const findings = obligationFindings("CC-BY-4.0 AND LicenseRef-KR-Juso-Coordinates-Domestic-Only", [
+			ObligationRefusal.DataResidency,
+		])
+
+		expect(findings).toEqual([
+			{
+				refusal: ObligationRefusal.DataResidency,
+				identifier: "LicenseRef-KR-Juso-Coordinates-Domestic-Only",
+				reason: "LicenseRef-KR-Juso-Coordinates-Domestic-Only carries data-residency",
+			},
+		])
+
+		expect(
+			obligationFindings("LicenseRef-KR-Juso-Coordinates-Domestic-Only", [
+				ObligationRefusal.ShareAlike,
+				ObligationRefusal.Unresolved,
+			])
 		).toEqual([])
 	})
 

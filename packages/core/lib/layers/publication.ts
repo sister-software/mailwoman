@@ -5,22 +5,28 @@
  * @file Whether a layer may cross the boundary from built to published.
  *
  *   `LayerTier` already states the answer. `shipped` is defined as a permissive-license artifact this
- *   project publishes. `build-local` means the sources require share-alike. The builder ships the
- *   build tool. The user builds the data. `private` means the user's own data. Every reader consulted the field for
- *   a purpose beyond publication. One result was `candidate.db` shipping as a bundle while its own manifest
- *   recorded `tier = build-local` and `license = ODbL-1.0 AND CDLA-Permissive-2.0 AND CC-BY-4.0`.
+ *   project publishes. `build-local` means the sources impose share-alike or data-residency obligations.
+ *   The builder ships the build tool. The user builds the data. `private` means the user's own data.
+ *   Every reader consulted the field for a purpose beyond publication. One result was `candidate.db`
+ *   shipping as a bundle while its own manifest recorded `tier = build-local` and
+ *   `license = ODbL-1.0 AND CDLA-Permissive-2.0 AND CC-BY-4.0`.
  *
  *   The tier is the assertion and the license expression is the evidence for it, so this reads both and
  *   reports every way they disagree with publishing. A layer whose tier permits publication while its
- *   license requires share-alike is as much a finding as a `build-local` layer in a bundle: one of the
- *   two fields is wrong and the artifact cannot say which.
+ *   license requires share-alike or data-residency is as much a finding as a `build-local` layer in a
+ *   bundle: one of the two fields is wrong and the artifact cannot say which.
  *
  *   This takes manifests a caller has already read, so it holds no opinion about where they came from
  *   and needs no database to exercise. The caller reading them decides what to do with a refusal.
  */
 
 import { LicenseObligation, summarizeLicense } from "@mailwoman/license/obligations"
-import { carriesShareAlike, LicenseResolution, readLicenseRecord } from "@mailwoman/license/record"
+import {
+	carriesDataResidency,
+	carriesShareAlike,
+	LicenseResolution,
+	readLicenseRecord,
+} from "@mailwoman/license/record"
 
 import { LayerTier } from "#layers/schema"
 import { stringifyJSON } from "#values/json"
@@ -28,9 +34,10 @@ import { stringifyJSON } from "#values/json"
 /**
  * Throws when a manifest's tier contradicts what its license expression establishes.
  *
- * `shipped` requires a resolved expression with no share-alike obligation.
- * `build-local` is the tier for a source that cannot be published, so it refuses a resolved
- * expression whose obligations stop at attribution, because such a layer is publishable.
+ * `shipped` requires a resolved expression with neither share-alike nor data-residency obligations.
+ * `build-local` is the tier for a source that cannot be published.
+ *
+ * It refuses a resolved expression whose obligations include neither share-alike nor data-residency.
  *
  * An unresolved expression is accepted at `build-local`, because unknown obligations
  * are a reason to withhold publication.
@@ -63,17 +70,24 @@ export function assertTierMatchesLicense(
 			)
 		}
 
+		if (carriesDataResidency(record)) {
+			throw new Error(
+				`${context}: license ${subject.license} carries data-residency, so the layer cannot be tier "shipped".${suffix}`
+			)
+		}
+
 		return
 	}
 
 	if (
 		subject.tier === LayerTier.BuildLocal &&
 		record.resolution === LicenseResolution.Resolved &&
-		!carriesShareAlike(record)
+		!carriesShareAlike(record) &&
+		!carriesDataResidency(record)
 	) {
 		throw new Error(
 			`${context}: tier "build-local" was asked for while license ${subject.license} carries no share-alike ` +
-				`obligation. The tier is reserved for a source that cannot be published, and this one can be.${suffix}`
+				`or data-residency obligation. The tier is reserved for a source that cannot be published, and this one can be.${suffix}`
 		)
 	}
 }
@@ -133,7 +147,7 @@ export function refusalsForPublication(subjects: readonly PublicationSubject[]):
 				reason:
 					`tier is ${subject.tier || "absent"}, and only ${LayerTier.Shipped} permits publication. ` +
 					`${LayerTier.BuildLocal} means the builder ships and the user builds, which is what a ` +
-					`share-alike source requires.`,
+					`share-alike or data-residency source requires.`,
 			})
 
 			continue
@@ -148,6 +162,17 @@ export function refusalsForPublication(subjects: readonly PublicationSubject[]):
 				field: "license",
 				reason:
 					`tier is ${LayerTier.Shipped} while license ${subject.license} carries share-alike. ` +
+					`One of the two fields is wrong and the manifest cannot say which.`,
+			})
+		}
+
+		if (summary.obligations.includes(LicenseObligation.DataResidency)) {
+			refusals.push({
+				layer: subject.name,
+				publishedAs: subject.publishedAs,
+				field: "license",
+				reason:
+					`tier is ${LayerTier.Shipped} while license ${subject.license} carries data-residency. ` +
 					`One of the two fields is wrong and the manifest cannot say which.`,
 			})
 		}

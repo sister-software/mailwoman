@@ -6,6 +6,7 @@ import { describe, expect, it } from "vitest"
 import { LicenseObligation } from "#obligations"
 import {
 	attributionEntries,
+	carriesDataResidency,
 	carriesShareAlike,
 	LicenseResolution,
 	licenseNamedIn,
@@ -150,6 +151,22 @@ describe("readLicenseRecord", () => {
 
 		expect(ons.expression).toBe("OGL-UK-3.0")
 		expect(ons.obligations).toEqual([LicenseObligation.Attribution])
+	})
+
+	it("detects data-residency obligations only on resolved identifiers that carry them", () => {
+		const krCoords = readLicenseRecord("LicenseRef-KR-Juso-Coordinates-Domestic-Only")
+		const odbl = readLicenseRecord("ODbL-1.0")
+		const permissive = readLicenseRecord("CC-BY-4.0")
+		const unresolved = readLicenseRecord("Totally-Made-Up-1.0")
+
+		expect(krCoords.resolution).toBe(LicenseResolution.Resolved)
+		expect(krCoords.obligations).toContain(LicenseObligation.DataResidency)
+		expect(carriesDataResidency(krCoords)).toBe(true)
+		expect(carriesShareAlike(krCoords)).toBe(false)
+
+		expect(carriesDataResidency(odbl)).toBe(false)
+		expect(carriesDataResidency(permissive)).toBe(false)
+		expect(carriesDataResidency(unresolved)).toBe(false)
 	})
 })
 

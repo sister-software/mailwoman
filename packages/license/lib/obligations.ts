@@ -16,10 +16,11 @@ import { ExpressionOperator, licenseExpressionTerms, licenseWithoutException } f
  * - `source_offer` requires offering the source, including modifications,
  *   to network users (AGPL-3.0 section 13).
  *
- * Three more classes arise from a publisher's own terms rather than from standard SPDX licenses.
- * A license decision records them in its `obligations` field with the publisher's
- * words, and a repository-defined `LicenseRef-` for a publisher's EULA
- * (such as `LicenseRef-Open-GNAF-EULA-2016`) records `use_restriction` in `KNOWN_OBLIGATIONS`.
+ * Four more classes arise from a publisher's own terms or statutory rules rather than from SPDX licenses.
+ * A license decision records them in its `obligations` field with the publisher's words.
+ *
+ * Repository-defined `LicenseRef-` entries (such as `LicenseRef-Open-GNAF-EULA-2016`
+ * or `LicenseRef-KR-Juso-Coordinates-Domestic-Only`) also record them in `KNOWN_OBLIGATIONS`.
  *
  * - `use_restriction` limits a use of the data without withholding it, such as a
  *   mailing-list ban or `not intended for use in mapping products for resale`.
@@ -29,6 +30,10 @@ import { ExpressionOperator, licenseExpressionTerms, licenseWithoutException } f
  *   The text is printed verbatim wherever the data is passed on.
  * - `indemnity` requires the user to indemnify, defend or hold harmless the publisher.
  *   It allocates liability and restricts no use, so it decides no operation's permission.
+ * - `data_residency` restricts processing, storage, or distribution of the data to one jurisdiction,
+ *   or prohibits cross-border export without statutory approval (such as 도로명주소법 제25조 제10항 and 시행령 제46조).
+ *   A layer with `data_residency` cannot be published at tier `shipped`
+ *   and stays `build-local` or `private`.
  */
 export const LicenseObligation = {
 	Attribution: "attribution",
@@ -37,6 +42,7 @@ export const LicenseObligation = {
 	UseRestriction: "use_restriction",
 	NoticePassThrough: "notice_pass_through",
 	Indemnity: "indemnity",
+	DataResidency: "data_residency",
 } as const
 
 /**
@@ -185,6 +191,16 @@ const KNOWN_OBLIGATIONS: ReadonlyMap<string, readonly LicenseObligation[]> = new
 	// Retained at internal/strategy/rights-receipts/training-sources-2026-10-17/C/ and elected as
 	// `unchecked-corpus-input-au-geoscape-australia` in packages/corpus/data/license-decisions.json.
 	["LicenseRef-Open-GNAF-EULA-2016", [LicenseObligation.Attribution, LicenseObligation.UseRestriction]],
+	// South Korea's Ministry of the Interior and Safety (행정안전부) coordinate and electronic-map
+	// products (도로명주소 위치정보요약DB and 도로명주소 전자지도, including OpenAddresses `kr/*` `entrc_*` extracts).
+	// Provision requires a separate application and purpose-of-use review under 도로명주소법
+	// 시행령 제46조 (시행규칙 제53조). 도로명주소법 제25조 제10항 prohibits taking restricted spatial
+	// address maps out of Korea without ministerial permission.
+	// See `docs/superpowers/plans/counsel-dossier.md` §4 and `packages/corpus/lib/kr/AGENTS.md`.
+	[
+		"LicenseRef-KR-Juso-Coordinates-Domestic-Only",
+		[LicenseObligation.Attribution, LicenseObligation.DataResidency, LicenseObligation.UseRestriction],
+	],
 	// `LicenseRef-US-Mixed`, the US address layer, is deliberately absent.
 	// Its sources owe different obligations, and the build admits only those the register lets it
 	// serve. docs/engineering/reference/layer-interface.mdx counts them by basis and obligation class.

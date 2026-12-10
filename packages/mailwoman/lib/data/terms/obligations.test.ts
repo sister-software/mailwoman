@@ -41,5 +41,27 @@ describe("assertLayerObligationsAccepted", () => {
 	it("accepts the layer when no refused class applies", () => {
 		expect(() => assertLayerObligationsAccepted(manifest, path, [])).not.toThrow()
 		expect(() => assertLayerObligationsAccepted(manifest, path, [ObligationRefusal.Unresolved])).not.toThrow()
+		expect(() => assertLayerObligationsAccepted(manifest, path, [ObligationRefusal.DataResidency])).not.toThrow()
+	})
+
+	it("refuses a data-residency layer under a data-residency refusal and admits it under share-alike", () => {
+		const krManifest: LayerManifest = {
+			...manifest,
+			name: "kr-juso-address-points",
+			license: "LicenseRef-KR-Juso-Coordinates-Domestic-Only",
+			attribution: "행정안전부 (Ministry of the Interior and Safety)",
+			source: "juso-kr:coordinates",
+		}
+
+		expect(() =>
+			assertLayerObligationsAccepted(krManifest, "/data/db/kr/address-points-kr.db", [ObligationRefusal.DataResidency])
+		).toThrow(/LicenseRef-KR-Juso-Coordinates-Domestic-Only carries data-residency/)
+
+		expect(() =>
+			assertLayerObligationsAccepted(krManifest, "/data/db/kr/address-points-kr.db", [
+				ObligationRefusal.ShareAlike,
+				ObligationRefusal.Unresolved,
+			])
+		).not.toThrow()
 	})
 })
