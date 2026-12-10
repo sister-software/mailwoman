@@ -7,6 +7,7 @@ import { isStreetDirectionalToken } from "@mailwoman/codex/us"
 import { walkNodes, type AddressNode } from "@mailwoman/core/decoder"
 import {
 	type AddressPointLookup,
+	type AddressPositionPreference,
 	type Ancestor,
 	type InterpolationLookup,
 	sprIDFromPlaceID,
@@ -22,9 +23,11 @@ import { TextSpliterator } from "spliterator"
 import { resolvedUnitPostcodeNode } from "#admin/winner"
 import { foldName } from "#fold-name"
 import {
+	addressPointMetadataOf,
 	blockAddressCentroidTarget,
 	blockAddressNumberPairs,
 	collectAddressPointScope,
+	firstNonEmptyOfTag,
 	resolvedExtent,
 } from "#street/block"
 import {
@@ -85,14 +88,6 @@ export function streetNumberPairs(roots: readonly AddressNode[]): StreetNumberPa
 	return extractStreetNumberPairs(roots)
 }
 
-function firstOfTag(roots: readonly AddressNode[], tag: AddressNode["tag"]): AddressNode | null {
-	for (const node of walkNodes(roots)) {
-		if (node.tag === tag && node.value.trim()) return node
-	}
-
-	return null
-}
-
 function nonDirectionalUnitValue(
 	roots: readonly AddressNode[],
 	directionalUnit: AddressNode | undefined
@@ -108,26 +103,12 @@ function nonDirectionalUnitValue(
 	return undefined
 }
 
-function addressPointMetadataOf(
-	hit: NonNullable<Awaited<ReturnType<AddressPointLookup["find"]>>>,
-	isBlockAddress: boolean
-) {
-	return {
-		lat: hit.lat,
-		lon: hit.lon,
-		source: hit.source,
-		release: hit.release,
-		locality_norm: hit.localityNorm || null,
-		postcode: hit.postcode || null,
-		...(isBlockAddress ? { granularity: "block" } : {}),
-		...(hit.matchedNumber != null ? { matched_number: hit.matchedNumber } : {}),
-		...(hit.numberMatch != null ? { number_match: hit.numberMatch } : {}),
-		...(hit.matchedStreet != null ? { matched_street: hit.matchedStreet } : {}),
-		...(hit.streetMatch != null ? { street_match: hit.streetMatch } : {}),
-		...(hit.sourceDisagreementM != null ? { source_disagreement_m: hit.sourceDisagreementM } : {}),
-		...(hit.sourceRecordID ? { source_record_id: hit.sourceRecordID } : {}),
-		...(hit.externalIDs && Object.keys(hit.externalIDs).length ? { external_ids: hit.externalIDs } : {}),
-	}
+/**
+ * Optional placement-ranking and multi-position output controls for {@linkcode applyAddressPoint}.
+ */
+export interface ApplyAddressPointOptions {
+	positionPreference?: AddressPositionPreference | null
+	includePositions?: boolean
 }
 
 /**
@@ -145,8 +126,17 @@ function addressPointMetadataOf(
 export async function applyAddressPoint(
 	roots: AddressNode[],
 	lookup: AddressPointLookup,
-	ancestorsOf?: (id: number | string) => Ancestor[]
+	ancestorsOf?: (id: number | string) => Ancestor[],
+	options?: ApplyAddressPointOptions
 ): Promise<void> {
+	const includePositions = Boolean(options?.includePositions)
+	const positionPreference = options?.positionPreference ?? null
+
+	const queryPositionOpts = {
+		...(positionPreference ? { positionPreference } : {}),
+		...(includePositions ? { includePositions: true } : {}),
+	}
+
 	const streetPairs = streetNumberPairs(roots)
 	const blockPairs = streetPairs.length ? [] : blockAddressNumberPairs(roots)
 	const isBlockAddress = !streetPairs.length && blockPairs.length > 0
@@ -176,7 +166,8 @@ export async function applyAddressPoint(
 			...(unit ? { unit } : {}),
 			...(postcode ? { postcode } : {}),
 			...(region ? { region } : {}),
-			formatMetadata: (hit) => addressPointMetadataOf(hit, false),
+			...queryPositionOpts,
+			formatMetadata: (hit) => addressPointMetadataOf(hit, false, includePositions),
 		})
 
 		return
@@ -215,6 +206,7 @@ export async function applyAddressPoint(
 			subregion: subregion ?? null,
 			bbox,
 			...(extent ? { extent } : {}),
+			...queryPositionOpts,
 		})
 
 		if (hit) {
@@ -238,6 +230,7 @@ export async function applyAddressPoint(
 				near,
 				region: effectiveRegion,
 				subregion,
+				...queryPositionOpts,
 			})
 
 			if (hit) {
@@ -292,6 +285,7 @@ export async function applyAddressPoint(
 						subregion: subregion ?? null,
 						bbox,
 						...(extent ? { extent } : {}),
+						...queryPositionOpts,
 					})
 
 					if (candidate) {
@@ -324,6 +318,7 @@ export async function applyAddressPoint(
 					subregion: subregion ?? null,
 					bbox,
 					extent,
+					...queryPositionOpts,
 				})
 
 				if (candidate && latLonBoundsContain(extent, candidate.lat, candidate.lon)) {
@@ -349,7 +344,7 @@ export async function applyAddressPoint(
 
 	street.metadata = {
 		...street.metadata,
-		address_point: addressPointMetadataOf(hit, isBlockAddress),
+		address_point: addressPointMetadataOf(hit, isBlockAddress, includePositions),
 		resolution_tier: "address_point",
 		...(ancestorLocality ? { address_point_ancestor_locality: ancestorLocality } : {}),
 		...(streetTranscription ? { street_transcription: streetTranscription } : {}),
@@ -375,7 +370,7 @@ export function applyInterpolation(
 ): void {
 	const pairs = streetNumberPairs(roots)
 	const directionalUnit = [...walkNodes(roots)].find((n) => n.tag === "unit" && isDirectionalUnit(n.value))
-	const postcode = firstOfTag(roots, "postcode")?.value.trim()
+	const postcode = firstNonEmptyOfTag(roots, "postcode")?.value.trim()
 
 	const resolvedLocality = [...walkNodes(roots)].find((n) => n.tag === "locality" && n.lat != null && n.lon != null)
 
@@ -426,6 +421,7 @@ export function applyInterpolation(
 			lon: hit.lon,
 			source: hit.source,
 			release: hit.release,
+			...(hit.sourceSnapshotDate ? { source_snapshot_date: hit.sourceSnapshotDate } : {}),
 			...(hit.matchedStreet != null ? { matched_street: hit.matchedStreet } : {}),
 			...(hit.streetMatch != null ? { street_match: hit.streetMatch } : {}),
 		},
@@ -808,7 +804,13 @@ export function applyStreetCentroid(
 
 			target.metadata = {
 				...target.metadata,
-				street_centroid: { lat: hit.lat, lon: hit.lon, source: hit.source, release: hit.release },
+				street_centroid: {
+					lat: hit.lat,
+					lon: hit.lon,
+					source: hit.source,
+					release: hit.release,
+					...(hit.sourceSnapshotDate ? { source_snapshot_date: hit.sourceSnapshotDate } : {}),
+				},
 				resolution_tier: "street",
 				uncertainty_m: hit.uncertaintyM,
 				...(options?.fromFallback ? { street_centroid_from_fallback: true } : {}),
@@ -858,7 +860,7 @@ export async function applyAddressPointStreetCentroid(roots: AddressNode[], look
 
 	if (resolvedUnitPostcodeNode(roots)) return
 
-	const streetNode = firstOfTag(roots, "street")
+	const streetNode = firstNonEmptyOfTag(roots, "street")
 	const blockTarget = streetNode ? null : blockAddressCentroidTarget(roots, { allowRegionSubregionLocality: true })
 	const targetNode = streetNode ?? blockTarget?.anchor ?? null
 
@@ -870,7 +872,7 @@ export async function applyAddressPointStreetCentroid(roots: AddressNode[], look
 		}
 	}
 
-	const postcode = firstOfTag(roots, "postcode")?.value.trim()
+	const postcode = firstNonEmptyOfTag(roots, "postcode")?.value.trim()
 
 	if (!targetNode) {
 		await recoverStreetCentroidFromUnresolvedLocality(roots, lookup, postcode)
@@ -880,8 +882,11 @@ export async function applyAddressPointStreetCentroid(roots: AddressNode[], look
 
 	if (streetNode && (streetNode.placeID != null || streetNode.lat != null)) return
 
-	const region = firstOfTag(roots, "region")?.value.trim() ?? firstOfTag(roots, "prefecture")?.value.trim()
-	const subregion = firstOfTag(roots, "subregion")?.value.trim() ?? firstOfTag(roots, "municipality")?.value.trim()
+	const region =
+		firstNonEmptyOfTag(roots, "region")?.value.trim() ?? firstNonEmptyOfTag(roots, "prefecture")?.value.trim()
+
+	const subregion =
+		firstNonEmptyOfTag(roots, "subregion")?.value.trim() ?? firstNonEmptyOfTag(roots, "municipality")?.value.trim()
 
 	const { candidateLocalities, placeIDs } = streetNode
 		? collectStreetCentroidLocalities(roots)
@@ -975,7 +980,13 @@ export async function applyAddressPointStreetCentroid(roots: AddressNode[], look
 
 	targetNode.metadata = {
 		...targetNode.metadata,
-		street_centroid: { lat: hit.lat, lon: hit.lon, source: hit.source, release: hit.release },
+		street_centroid: {
+			lat: hit.lat,
+			lon: hit.lon,
+			source: hit.source,
+			release: hit.release,
+			...(hit.sourceSnapshotDate ? { source_snapshot_date: hit.sourceSnapshotDate } : {}),
+		},
 		resolution_tier: "street",
 		street_centroid_from_address_points: true,
 		uncertainty_m: hit.uncertaintyM,

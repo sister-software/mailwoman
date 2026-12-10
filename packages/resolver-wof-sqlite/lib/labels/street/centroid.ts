@@ -21,7 +21,7 @@ import {
 	type StreetLocale,
 	stripArrondissement,
 } from "#labels/street/normalize"
-import { hasTable, prepareGet, type PreparedGet } from "#sqlite-utils"
+import { hasTable, layerSnapshotDate, prepareGet, type PreparedGet } from "#sqlite-utils"
 
 /**
  * The weighted centroid, extent and provenance an aggregate probe returns;
@@ -62,6 +62,7 @@ function extentRadiusM(minLat: number, maxLat: number, minLon: number, maxLon: n
 export class StreetCentroidSqliteLookup implements StreetCentroidLookup {
 	readonly #db: DatabaseClient<StreetCentroidDatabase>
 	readonly #locale: StreetLocale
+	readonly #sourceSnapshotDate: string | null
 	readonly #byPostcode: PreparedGet<[postcode: string, street: StreetKey], AggRow> | undefined
 	readonly #byLocality: PreparedGet<[locality: NameKey, street: StreetKey], AggRow> | undefined
 	readonly #streetsByPostcode: ReturnType<DatabaseClient["prepare"]> | undefined
@@ -74,6 +75,7 @@ export class StreetCentroidSqliteLookup implements StreetCentroidLookup {
 	constructor(dbPath: PathBuilderLike, opts: { streetLocale: StreetLocale }) {
 		this.#db = new DatabaseClient<StreetCentroidDatabase>(dbPath, { readOnly: true })
 		this.#locale = opts.streetLocale
+		this.#sourceSnapshotDate = layerSnapshotDate(this.#db)
 
 		// An extract without a `street_centroid` table makes every lookup miss.
 		if (hasTable(this.#db, "street_centroid")) {
@@ -122,6 +124,7 @@ export class StreetCentroidSqliteLookup implements StreetCentroidLookup {
 			uncertaintyM: extentRadiusM(row.min_lat!, row.max_lat!, row.min_lon!, row.max_lon!),
 			source: row.source ?? "",
 			release: row.release ?? "",
+			...(this.#sourceSnapshotDate ? { sourceSnapshotDate: this.#sourceSnapshotDate } : {}),
 		}
 	}
 

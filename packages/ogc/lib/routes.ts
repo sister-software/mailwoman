@@ -13,7 +13,13 @@ import { createRoute, type OpenAPIHono, z } from "@hono/zod-openapi"
 import { APIErrorSchema, emitOpenAPIDocuments, errorResponse, type OpenAPIDocInfo } from "@mailwoman/api-kit"
 import { MAX_ADDRESS_LENGTH } from "@mailwoman/api/input-limits"
 import type { LayerTerms } from "@mailwoman/core/layers/provenance"
-import { formatPlaceID, parsePlaceID, sprIDFromPlaceID } from "@mailwoman/core/resolver"
+import {
+	ADDRESS_POSITION_PREFERENCES,
+	type AddressPositionPreference,
+	formatPlaceID,
+	parsePlaceID,
+	sprIDFromPlaceID,
+} from "@mailwoman/core/resolver"
 import { isoSeconds } from "@mailwoman/core/utils"
 import { stringifyJSON } from "@mailwoman/core/values/json"
 import type { Context } from "hono"
@@ -418,6 +424,8 @@ export interface OGCSearchRequest {
 	 * The collections the request names, or null when it names none and every collection is searched.
 	 */
 	collections: ReadonlySet<string> | null
+	includePositions: boolean
+	positionPreference: AddressPositionPreference | null
 }
 
 /**
@@ -482,7 +490,31 @@ export function parseSearchQuery(
 		}
 	}
 
-	return { q, limit, bbox, collections: named.size ? named : null }
+	let includePositions = false
+	const rawIncludePositions = query["include_positions"]
+
+	if (rawIncludePositions != null) {
+		if (rawIncludePositions === "true") {
+			includePositions = true
+		} else if (rawIncludePositions === "false") {
+			includePositions = false
+		} else {
+			return "include_positions: expected true or false"
+		}
+	}
+
+	let positionPreference: AddressPositionPreference | null = null
+	const rawPositionPreference = query["position_preference"]
+
+	if (rawPositionPreference != null) {
+		if (!(ADDRESS_POSITION_PREFERENCES as readonly string[]).includes(rawPositionPreference)) {
+			return `position_preference: expected one of ${ADDRESS_POSITION_PREFERENCES.join(", ")}`
+		}
+
+		positionPreference = rawPositionPreference as AddressPositionPreference
+	}
+
+	return { q, limit, bbox, collections: named.size ? named : null, includePositions, positionPreference }
 }
 
 /**
@@ -515,6 +547,9 @@ export function searchFeature(hit: OGCSearchHit, href?: string): OGCSearchFeatur
 			...(hit.source ? { source: hit.source } : {}),
 			...(hit.license ? { license: hit.license } : {}),
 			...(hit.attribution ? { attribution: hit.attribution } : {}),
+			...(hit.placement ? { placement: hit.placement } : {}),
+			...(hit.sourceSnapshotDate ? { source_snapshot_date: hit.sourceSnapshotDate } : {}),
+			...(hit.positions?.length ? { positions: [...hit.positions] } : {}),
 		},
 	}
 }
@@ -668,7 +703,18 @@ export function registerOGCRoutes(
 
 		if (typeof request === "string") return errorResponse(c, 400, "invalid query parameter", request)
 
-		const hits = selectHits(await engine.search(request.q), request)
+		const searchOptions =
+			request.includePositions || request.positionPreference
+				? {
+						...(request.includePositions ? { includePositions: true } : {}),
+						...(request.positionPreference ? { positionPreference: request.positionPreference } : {}),
+					}
+				: undefined
+
+		const hits = selectHits(
+			searchOptions ? await engine.search(request.q, searchOptions) : await engine.search(request.q),
+			request
+		)
 
 		const features = await Promise.all(
 			hits.map(async (hit) => searchFeature(hit, await searchHitHref(base, hit, collections)))

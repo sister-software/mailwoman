@@ -42,7 +42,7 @@ import type { AddressPointDatabase } from "#address/point/schema"
 import type { InterpolatedHit, InterpolationQuery, StreetInterpolator } from "#labels/street/interpolation"
 import { streetLocaleForCountry } from "#labels/street/locale"
 import { canonicalizeRouteKey, type RouteKey, streetKeyVariants } from "#labels/street/normalize"
-import { hasTable, prepareAll, type PreparedAll } from "#sqlite-utils"
+import { hasTable, layerSnapshotDate, prepareAll, type PreparedAll } from "#sqlite-utils"
 
 // country-branch: this reader is opened over the United States' state extracts only.
 // A street locale passed by the provider that opens an extract would replace the constant.
@@ -90,6 +90,7 @@ export class AddressPointInterpolator<
 	readonly #resources: DisposableStack
 	readonly #fallback: StreetInterpolator | undefined
 	readonly #byPostcode: PreparedAll<[postcode: string, street: RouteKey, number: number], PointRow> | undefined
+	readonly #sourceSnapshotDate: string | null
 
 	constructor(opts: { dbPath?: string; database?: DatabaseClient<DB>; fallback?: StreetInterpolator }) {
 		using resources = new DisposableStack()
@@ -117,6 +118,7 @@ export class AddressPointInterpolator<
 			)
 		}
 
+		this.#sourceSnapshotDate = layerSnapshotDate(this.#db)
 		this.#resources = resources.move()
 	}
 
@@ -149,7 +151,10 @@ export class AddressPointInterpolator<
 			}
 		}
 
-		const hit = rows.length >= 2 && matchedStreet ? interpolateFromNeighbors(rows, n, matchedStreet, streetMatch) : null
+		const hit =
+			rows.length >= 2 && matchedStreet
+				? interpolateFromNeighbors(rows, n, matchedStreet, streetMatch, this.#sourceSnapshotDate)
+				: null
 
 		return hit ?? this.#fallback?.find(query) ?? null
 	}
@@ -190,7 +195,8 @@ function interpolateFromNeighbors(
 	rows: readonly PointRow[],
 	n: number,
 	matchedStreet: string,
-	streetMatch: StreetMatchKind
+	streetMatch: StreetMatchKind,
+	sourceSnapshotDate: string | null
 ): InterpolatedHit | null {
 	const anchors = anchorsByNumber(rows)
 
@@ -223,6 +229,7 @@ function interpolateFromNeighbors(
 			uncertaintyM: Math.round(spanM / 2),
 			source: below.source,
 			release: below.release,
+			...(sourceSnapshotDate ? { sourceSnapshotDate } : {}),
 			matchedStreet,
 			streetMatch,
 		}
@@ -254,6 +261,7 @@ function interpolateFromNeighbors(
 		uncertaintyM: Math.round(pairM + overshootM),
 		source: near.source,
 		release: near.release,
+		...(sourceSnapshotDate ? { sourceSnapshotDate } : {}),
 		matchedStreet,
 		streetMatch,
 	}

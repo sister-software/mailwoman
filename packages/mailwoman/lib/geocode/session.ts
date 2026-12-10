@@ -23,6 +23,7 @@ import {
 	StageID,
 } from "@mailwoman/core/pipeline"
 import {
+	type AddressPositionPreference,
 	clearResolverBackendCache,
 	type DefaultCountry,
 	type ParentPlaceScope,
@@ -212,6 +213,17 @@ export interface GeocodeRequestOptions extends OutcomeOptions {
 	 * The country the typo-fuzzy tier scopes its matches to, in place of the country scope's country.
 	 */
 	fuzzyCountryScope?: string
+
+	/**
+	 * Preferred address-point placement class when multiple candidates share one key,
+	 * overriding the session's `positionPreference` for this request.
+	 */
+	positionPreference?: AddressPositionPreference
+
+	/**
+	 * Whether to attach ranked address-point `positions` candidates for this request.
+	 */
+	includePositions?: boolean
 
 	/**
 	 * Cancels the request.
@@ -665,6 +677,8 @@ export async function createGeocodeSession(
 		const fuzzyCountryScope = request.fuzzyCountryScope ?? countryScope?.country ?? null
 
 		const parentPlace = request.parentPlace ?? options.parentPlace
+		const positionPreference = request.positionPreference ?? options.positionPreference
+		const includePositions = request.includePositions ?? options.includePositions
 
 		const result = await geocodeAddress(
 			input,
@@ -717,6 +731,8 @@ export async function createGeocodeSession(
 				...(trace ? { resolveTraceSink: (record) => resolverTrace.push(record) } : {}),
 				diagnoseUnreachable: !!trace && options.diagnoseUnreachable,
 				...(shapeExposureEnabled ? { shapeExposureIndex, includeShapeExposure: true } : {}),
+				...(positionPreference ? { positionPreference } : {}),
+				...(includePositions ? { includePositions: true } : {}),
 
 				...outcomeDepsOf(request, options),
 			},

@@ -22,7 +22,7 @@ import {
 	streetKeyVariants,
 } from "#labels/street/normalize"
 import type { StreetSegmentDatabase } from "#labels/street/segment-schema"
-import { hasTable, prepareAll, type PreparedAll } from "#sqlite-utils"
+import { hasTable, layerSnapshotDate, prepareAll, type PreparedAll } from "#sqlite-utils"
 
 // country-branch: the segment databases are built from TIGER, the United States' street network.
 // A street locale passed by the provider that opens a database would replace the constant.
@@ -65,6 +65,12 @@ export interface InterpolatedHit {
 	source: string
 
 	release: string
+
+	/**
+	 * Input dataset snapshot date (`YYYY-MM-DD`) read from `layer_manifest.source_snapshot_date`,
+	 * omitted when the manifest records none.
+	 */
+	sourceSnapshotDate?: string | null
 
 	/**
 	 * The stored street key that answered.
@@ -172,6 +178,7 @@ export class StreetInterpolator<
 	 */
 	readonly #storedKeys: PreparedAll<[postcode: string, keys: string], { street_norm: string }> | undefined
 	readonly #radiusCalibration: number | null = null
+	readonly #sourceSnapshotDate: string | null = null
 
 	constructor(opts: { dbPath?: string; database?: DatabaseClient<DB> }) {
 		using resources = new DisposableStack()
@@ -222,6 +229,7 @@ export class StreetInterpolator<
 			}
 		}
 
+		this.#sourceSnapshotDate = layerSnapshotDate(this.#db)
 		this.#resources = resources.move()
 	}
 
@@ -349,6 +357,7 @@ export class StreetInterpolator<
 			uncertaintyM: Math.round((lengthKm * 1000) / 2),
 			source: best.source,
 			release: best.release,
+			...(this.#sourceSnapshotDate ? { sourceSnapshotDate: this.#sourceSnapshotDate } : {}),
 			matchedStreet,
 			streetMatch,
 		}

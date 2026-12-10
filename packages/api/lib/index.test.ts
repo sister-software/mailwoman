@@ -1140,4 +1140,99 @@ test("GET /openapi.json: documents 429 on /v1/geocode and the DataAttribution sc
 
 	expect(doc.paths["/v1/geocode"]?.post?.responses?.["429"]).toBeDefined()
 	expect(doc.components?.schemas?.["DataAttribution"]).toBeDefined()
+	expect(doc.components?.schemas?.["AddressPlacement"]).toBeDefined()
+	expect(doc.components?.schemas?.["AddressPositionPreference"]).toBeDefined()
+	expect(doc.components?.schemas?.["AddressPosition"]).toBeDefined()
+})
+
+test("POST /v1/geocode: forwards include_positions and position_preference and projects placement, source_snapshot_date, and positions", async () => {
+	const received: GeocodeInit[] = []
+
+	const app = createMailwomanAPI({
+		geocode: async (address, init) => {
+			received.push(init)
+
+			const positions = init.includePositions
+				? [
+						{
+							lat: 48.85661,
+							lon: 2.35221,
+							placement: "entrance" as const,
+							rawPlacement: "entrée",
+							source: "ban:fr",
+							authority: "ign.fr",
+							unit: null,
+							distanceM: 4.2,
+							chosen: init.positionPreference !== "rooftop",
+						},
+						{
+							lat: 48.8567,
+							lon: 2.3523,
+							placement: "rooftop" as const,
+							rawPlacement: "bâtiment",
+							source: "ban:fr",
+							authority: "ign.fr",
+							unit: null,
+							distanceM: 8.1,
+							chosen: init.positionPreference === "rooftop",
+						},
+					]
+				: undefined
+
+			return {
+				...fixtureGeocodeResult(address, {
+					source: "ban:fr",
+					release: "2026-12-01",
+					source_snapshot_date: "2026-11-15",
+				}),
+				placement: init.positionPreference === "rooftop" ? "rooftop" : "entrance",
+				rooftop: {
+					localityNorm: "paris",
+					postcode: "75004",
+					placement: init.positionPreference === "rooftop" ? "rooftop" : "entrance",
+				},
+				...(positions ? { positions } : {}),
+				tree: null,
+			}
+		},
+	})
+
+	const res = await app.request("/v1/geocode", {
+		method: "POST",
+		headers: { "content-type": "application/json" },
+		body: stringifyJSON({
+			address: "10 Rue de Rivoli, 75004 Paris",
+			include_positions: true,
+			position_preference: "entrance",
+		}),
+	})
+
+	expect(res.status).toBe(200)
+	const body = (await res.json()) as GeocodeResult
+
+	expect(received[0]).toMatchObject({
+		includePositions: true,
+		positionPreference: "entrance",
+	})
+
+	expect(body.placement).toBe("entrance")
+	expect(body.rooftop?.placement).toBe("entrance")
+
+	expect(body.coordinate_source).toEqual({
+		source: "ban:fr",
+		release: "2026-12-01",
+		source_snapshot_date: "2026-11-15",
+	})
+
+	expect(body.positions).toHaveLength(2)
+	expect(body.positions?.[0]).toMatchObject({ placement: "entrance", rawPlacement: "entrée", chosen: true })
+
+	// Invalid position_preference is refused with 400.
+	const bad = await app.request("/v1/geocode", {
+		method: "POST",
+		headers: { "content-type": "application/json" },
+		body: stringifyJSON({ address: "10 Rue de Rivoli, 75004 Paris", position_preference: "unknown" }),
+	})
+
+	expect(bad.status).toBe(400)
 })

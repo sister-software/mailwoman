@@ -20,7 +20,12 @@ import { z } from "zod"
 import { DroppedSpanSchema } from "#decoder/serialize/json"
 import { ComponentTagSchema } from "#decoder/types"
 import { QueryIntentMarkerSchema } from "#pipeline/types"
-import { NUMBER_MATCH_KINDS, STREET_MATCH_KINDS } from "#resolver/lookup-types"
+import {
+	ADDRESS_PLACEMENTS,
+	ADDRESS_POSITION_PREFERENCES,
+	NUMBER_MATCH_KINDS,
+	STREET_MATCH_KINDS,
+} from "#resolver/lookup-types"
 import { ScoreUnmeasuredReason } from "#resolver/types"
 
 /**
@@ -364,12 +369,66 @@ export const MatchedKeySchema = z
 export type MatchedKey = z.infer<typeof MatchedKeySchema>
 
 /**
- * The locality key, postcode, and optional external record identifiers stored
- * on the matched address-point row.
+ * Normalized placement class for an address-point coordinate.
+ */
+export const AddressPlacementSchema = z
+	.enum(ADDRESS_PLACEMENTS)
+	.meta({ id: "AddressPlacement", description: "Normalized placement class for an address-point coordinate." })
+
+/**
+ * Caller-selectable placement classes for ranking multi-position address-point candidates.
+ */
+export const AddressPositionPreferenceSchema = z.enum(ADDRESS_POSITION_PREFERENCES).meta({
+	id: "AddressPositionPreference",
+	description: "Preferred placement class when multiple candidate positions share one address key.",
+})
+
+/**
+ * One ranked candidate coordinate returned for an address-point lookup when `includePositions` is enabled.
+ */
+export const AddressPositionSchema = z
+	.object({
+		lat: z.number(),
+		lon: z.number(),
+		/**
+		 * Normalized placement class from `detail.db`, or null when unrecorded.
+		 */
+		placement: AddressPlacementSchema.nullable(),
+		/**
+		 * Raw placement string from `detail.db`, or null when unrecorded.
+		 */
+		rawPlacement: z.string().nullable(),
+		source: z.string(),
+		authority: z.string().nullable(),
+		unit: z.string().nullable(),
+		/**
+		 * Distance in meters from the resolved place when supplied, or null.
+		 */
+		distanceM: z.number().nullable(),
+		/**
+		 * True for the single winning candidate selected by the ranking policy.
+		 */
+		chosen: z.boolean(),
+	})
+	.meta({
+		id: "AddressPosition",
+		description: "One ranked candidate coordinate returned for an address-point lookup.",
+	})
+
+export type AddressPosition = z.infer<typeof AddressPositionSchema>
+
+/**
+ * Locality key, postcode, placement, and optional external record identifiers
+ * from the matched address-point row.
  */
 export const RooftopSchema = z.object({
 	localityNorm: z.string().nullable(),
 	postcode: z.string().nullable(),
+	/**
+	 * Normalized coordinate placement class (`entrance`, `rooftop`, `parcel`, `access`, `unknown`),
+	 * present when `detail.db` records a placement string.
+	 */
+	placement: AddressPlacementSchema.optional(),
 	/**
 	 * Publisher canonical record identifier (for example an Ordnance Survey `UPRN` or customer record ID),
 	 * present when the answering address-point layer stores one.
@@ -400,6 +459,12 @@ export const CoordinateSourceSchema = z
 		 * records no release value, as may happen with a tree a client sends to `/v1/resolve`.
 		 */
 		release: z.string().nullable(),
+		/**
+		 * Input dataset snapshot date (`YYYY-MM-DD`) read from `layer_manifest.source_snapshot_date`.
+		 *
+		 * Omitted or null when the answering layer manifest records no snapshot date.
+		 */
+		source_snapshot_date: z.string().nullable().optional(),
 	})
 	.meta({ id: "CoordinateSource", description: "The register row that supplied the coordinate." })
 
@@ -687,6 +752,18 @@ export const GeocodeResultSchema = z
 		 * It is null unless the `venue` tier answered.
 		 */
 		entity: GeocodeEntitySchema.nullable(),
+
+		/**
+		 * Normalized coordinate placement class (`entrance`, `rooftop`, `parcel`, `access`, `unknown`),
+		 * present when an address-point layer recorded a placement string in `detail.db`.
+		 */
+		placement: AddressPlacementSchema.optional(),
+
+		/**
+		 * Ranked address-point candidate coordinates, present only when the request enables
+		 * `includePositions` and an address-point layer answered.
+		 */
+		positions: z.array(AddressPositionSchema).optional(),
 
 		/**
 		 * The locality key and postcode stored on the matched address-point row.

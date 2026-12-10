@@ -13,6 +13,7 @@
  *   5. Lower `address_id` as a deterministic tie-break across Node, browser, and Worker runtimes.
  */
 
+import { AddressPlacement, type AddressPositionPreference } from "@mailwoman/core/resolver"
 import { haversine } from "@mailwoman/spatial/geometries/point/distance"
 
 import type { AddressKeyHit } from "#address/keys/lookup"
@@ -43,7 +44,14 @@ export interface RankedAddressCandidate {
 	source: string
 	authority: string | null
 	unit: string | null
+	/**
+	 * Raw placement text from `detail.db`, or `null` when absent or unread.
+	 */
 	placement: string | null
+	/**
+	 * Normalized placement class derived from `placement`, or `null` when absent or unread.
+	 */
+	placementClass: AddressPlacement | null
 	/**
 	 * Distance in meters from the resolved place when supplied, or `null`.
 	 */
@@ -79,13 +87,18 @@ export interface RankAddressKeyHitsOptions {
 	 * Defaults to {@linkcode publisherRankOf}.
 	 */
 	sourceRank?: (source: AddressSourceInfo) => number
+	/**
+	 * Optional preferred placement class ranked ahead of other placement classes
+	 * while preserving deterministic tie-breaks.
+	 */
+	positionPreference?: AddressPositionPreference | null
 }
 
 const MUNICIPAL_OA_PATTERN = /(?:^|\/)(?:city_of_|town_of_|village_of_|city|town|incorporated)/iu
 const STATEWIDE_OA_PATTERN = /(?:^|\/)(?:statewide|countrywide)/iu
 
-const ROOFTOP_PLACEMENT_PATTERN = /rooftop|structure|building|b[âa]timent|entr[ée]e|entrance|logement|cage d'escalier/iu
-
+const ENTRANCE_PLACEMENT_PATTERN = /entr[ée]e|entrance|cage d'escalier|door/iu
+const ROOFTOP_PLACEMENT_PATTERN = /rooftop|structure|building|b[âa]timent|logement/iu
 const PARCEL_PLACEMENT_PATTERN = /parcel|parcelle|property|site|\blot\b/iu
 const ACCESS_PLACEMENT_PATTERN = /access|driveway|street|segment|interpolat|d[ée]livrance|service|geocod/iu
 
@@ -117,23 +130,60 @@ export function publisherRankOf(source: Pick<AddressSourceInfo, "name">): number
 }
 
 /**
- * Assigns a placement precision rank from `detail.db`'s `placement` text, lower numbers first.
+ * Classifies a raw `detail.db` placement string into a normalized {@link AddressPlacement} class.
  *
- * Rooftop/structure/entrance placements rank 0, parcel/property/site rank 1,
- * access/driveway/street/segment rank 2, and unknown or absent placements rank 3.
+ * Absence and unrecognized strings return {@link AddressPlacement.Unknown}.
  */
-export function placementRankOf(placement: string | null | undefined): number {
-	const text = placement?.trim()
+export function classifyPlacement(raw: string | null | undefined): AddressPlacement {
+	const text = raw?.trim()
 
-	if (!text) return 3
+	if (!text) return AddressPlacement.Unknown
 
-	if (ROOFTOP_PLACEMENT_PATTERN.test(text)) return 0
+	if (ENTRANCE_PLACEMENT_PATTERN.test(text)) return AddressPlacement.Entrance
 
-	if (ACCESS_PLACEMENT_PATTERN.test(text)) return 2
+	if (ROOFTOP_PLACEMENT_PATTERN.test(text)) return AddressPlacement.Rooftop
 
-	if (PARCEL_PLACEMENT_PATTERN.test(text)) return 1
+	// Check access before parcel so composite labels such as "Property Access" classify as access.
+	if (ACCESS_PLACEMENT_PATTERN.test(text)) return AddressPlacement.Access
 
-	return 3
+	if (PARCEL_PLACEMENT_PATTERN.test(text)) return AddressPlacement.Parcel
+
+	return AddressPlacement.Unknown
+}
+
+function defaultPlacementRank(kind: AddressPlacement): number {
+	switch (kind) {
+		case AddressPlacement.Entrance:
+		case AddressPlacement.Rooftop:
+			return 0
+		case AddressPlacement.Parcel:
+			return 1
+		case AddressPlacement.Access:
+			return 2
+		case AddressPlacement.Unknown:
+			return 3
+	}
+}
+
+/**
+ * Assigns a placement precision rank from `detail.db`'s `placement` text, lowest first.
+ *
+ * Without `positionPreference`, entrance and rooftop both rank 0 and parcel ranks 1.
+ * Access ranks 2, and unknown or absent placement ranks 3.
+ *
+ * With `positionPreference`, the matching class ranks 0 ahead of every other class.
+ * The remaining classes keep their relative default precision order.
+ */
+export function placementRankOf(
+	placement: string | null | undefined,
+	positionPreference?: AddressPositionPreference | null
+): number {
+	const kind = classifyPlacement(placement)
+	const base = defaultPlacementRank(kind)
+
+	if (!positionPreference) return base
+
+	return kind === positionPreference ? 0 : base + 1
 }
 
 /**
@@ -161,6 +211,8 @@ export function rankAddressKeyHits(
 		const detail = options.details?.get(hit.addressID)
 		const unit = detail?.unit?.trim() ? detail.unit.trim() : null
 		const placement = detail?.placement?.trim() ? detail.placement.trim() : null
+		const placementClass = placement != null ? classifyPlacement(placement) : null
+		const positionPreference = options.positionPreference ?? null
 
 		const distanceM = options.near
 			? Math.round(haversine(hit.lat, hit.lon, options.near.lat, options.near.lon, "meters") * 100) / 100
@@ -170,11 +222,13 @@ export function rankAddressKeyHits(
 			hit,
 			sourceInfo,
 			hasUnit: unit !== null ? 1 : 0,
+			preferenceMismatch: positionPreference ? (placementClass === positionPreference ? 0 : 1) : 0,
 			sourceRank: rankSource(sourceInfo),
 			hasAuthority: sourceInfo.authority?.trim() ? 0 : 1,
-			placementRank: placementRankOf(placement),
+			placementRank: placementRankOf(placement, positionPreference),
 			unit,
 			placement,
+			placementClass,
 			distanceM,
 		}
 	})
@@ -182,6 +236,7 @@ export function rankAddressKeyHits(
 	entries.sort((left, right) => {
 		return (
 			left.hasUnit - right.hasUnit ||
+			left.preferenceMismatch - right.preferenceMismatch ||
 			left.sourceRank - right.sourceRank ||
 			left.hasAuthority - right.hasAuthority ||
 			left.placementRank - right.placementRank ||
@@ -197,6 +252,7 @@ export function rankAddressKeyHits(
 		authority: entry.sourceInfo.authority,
 		unit: entry.unit,
 		placement: entry.placement,
+		placementClass: entry.placementClass,
 		distanceM: entry.distanceM,
 		chosen: index === 0,
 	}))

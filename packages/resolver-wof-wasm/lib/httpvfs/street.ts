@@ -25,7 +25,7 @@ const SEGMENTS_BY_POSTCODE = `SELECT ${SEGMENT_COLUMNS} FROM street_segment WHER
 
 const SEGMENTS_BY_STREET = `SELECT ${SEGMENT_COLUMNS} FROM street_segment WHERE street_norm = ? AND min_hn <= ? AND max_hn >= ?`
 
-const MANIFEST_PROVENANCE = "SELECT source, version FROM layer_manifest LIMIT 1"
+const MANIFEST_PROVENANCE = "SELECT * FROM layer_manifest LIMIT 1"
 
 export interface StreetInterpHit {
 	lat: number
@@ -36,6 +36,7 @@ export interface StreetInterpHit {
 	uncertaintyM: number
 	source: string
 	release: string
+	sourceSnapshotDate?: string | null
 }
 
 /**
@@ -69,7 +70,11 @@ export class HTTPVFSInterpolator {
 	/**
 	 * One memoized query reading fallback `source` and `version` from `layer_manifest` when present.
 	 */
-	readonly #manifestProvenance: () => Promise<{ source: string; release: string } | null>
+	readonly #manifestProvenance: () => Promise<{
+		source: string
+		release: string
+		sourceSnapshotDate: string | null
+	} | null>
 
 	constructor(database: RangeDatabase, options: HTTPVFSInterpolatorOptions = {}) {
 		this.#database = database
@@ -88,6 +93,10 @@ export class HTTPVFSInterpolator {
 			return {
 				source: typeof row.source === "string" ? row.source : "",
 				release: typeof row.version === "string" ? row.version : "",
+				sourceSnapshotDate:
+					typeof row.source_snapshot_date === "string" && row.source_snapshot_date.trim()
+						? row.source_snapshot_date.trim()
+						: null,
 			}
 		})
 	}
@@ -150,6 +159,7 @@ export class HTTPVFSInterpolator {
 			uncertaintyM: Math.round((lengthKm * 1000) / 2),
 			source: manifest?.source || rowSource || this.#defaultSource,
 			release: manifest?.release || rowRelease || this.#defaultRelease,
+			...(manifest?.sourceSnapshotDate ? { sourceSnapshotDate: manifest.sourceSnapshotDate } : {}),
 		}
 	}
 }

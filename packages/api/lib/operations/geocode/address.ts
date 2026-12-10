@@ -4,7 +4,7 @@
 import { APIErrorSchema, DataAttributionSchema, stampedResponseSchema } from "@mailwoman/api-kit"
 import { type APIOperation, type APIOperationSchema, Ref } from "@mailwoman/api-kit/operation"
 import { AddressTreeSchema } from "@mailwoman/core/decoder"
-import { GeocodeResultSchema } from "@mailwoman/core/geocode"
+import { AddressPositionPreferenceSchema, GeocodeResultSchema } from "@mailwoman/core/geocode"
 import { InputModeSelectionSchema } from "@mailwoman/core/pipeline"
 import { z } from "zod"
 
@@ -96,6 +96,15 @@ export const GeocodeRequestSchema = z
 		 * An id outside the vocabulary, or a hint the filter excludes, fails the request.
 		 */
 		outcome_filter: z.array(z.string()).optional(),
+		/**
+		 * Whether to include ranked address-point `positions` candidates on the response.
+		 */
+		include_positions: z.boolean().default(false),
+		/**
+		 * Preferred address-point placement class (`entrance`, `rooftop`, `parcel`, `access`)
+		 * when multiple candidate positions share one key.
+		 */
+		position_preference: AddressPositionPreferenceSchema.optional(),
 	})
 	.meta({ id: "GeocodeRequest" })
 

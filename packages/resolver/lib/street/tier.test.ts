@@ -1306,3 +1306,182 @@ describe("Italian comune/provincia and unresolved-locality street recovery (#380
 		expect(streetOf(unitTree.roots).metadata?.["resolution_tier"]).toBe("address_point")
 	})
 })
+
+describe("placement, opt-in positions, and source_snapshot_date forwarding", () => {
+	test("forwards placement, source_snapshot_date, positionPreference, and opt-in positions on applyAddressPoint", async () => {
+		const queries: Array<Parameters<AddressPointLookup["find"]>[0]> = []
+
+		const lookup: AddressPointLookup = {
+			find: (query) => {
+				queries.push(query)
+
+				return {
+					lat: 40.7521,
+					lon: -73.9162,
+					source: "usgov-nad",
+					release: "2026-12-01",
+					sourceSnapshotDate: "2026-11-15",
+					placement: "entrance",
+					rawPlacement: "Building Entrance",
+					localityNorm: "hood",
+					postcode: "11101",
+					candidates: [
+						{
+							lat: 40.7521,
+							lon: -73.9162,
+							source: "usgov-nad",
+							authority: "nyc.gov",
+							unit: null,
+							placement: "Building Entrance",
+							placementClass: "entrance",
+							distanceM: 12.4,
+							chosen: true,
+						},
+						{
+							lat: 40.7523,
+							lon: -73.9164,
+							source: "overture:NAD",
+							authority: null,
+							unit: null,
+							placement: "Structure - Rooftop",
+							placementClass: "rooftop",
+							distanceM: 18.1,
+							chosen: false,
+						},
+					],
+				}
+			},
+		}
+
+		// Default call forwards placement and source_snapshot_date, and omits positions.
+		const defaultTree = hoodTree({ postcode: true })
+		await applyAddressPoint(defaultTree.roots, lookup)
+
+		const defaultMeta = streetOf(defaultTree.roots).metadata?.["address_point"] as Record<string, unknown>
+
+		expect(defaultMeta["placement"]).toBe("entrance")
+		expect(defaultMeta["source_snapshot_date"]).toBe("2026-11-15")
+		expect(defaultMeta["positions"]).toBeUndefined()
+		expect(queries[0]?.positionPreference).toBeUndefined()
+		expect(queries[0]?.includePositions).toBeUndefined()
+
+		// Opt-in call forwards positionPreference and includePositions and attaches typed positions.
+		const optInTree = hoodTree({ postcode: true })
+
+		await applyAddressPoint(optInTree.roots, lookup, undefined, {
+			positionPreference: "entrance",
+			includePositions: true,
+		})
+
+		const optInMeta = streetOf(optInTree.roots).metadata?.["address_point"] as Record<string, unknown>
+
+		expect(queries[1]?.positionPreference).toBe("entrance")
+		expect(queries[1]?.includePositions).toBe(true)
+
+		expect(optInMeta["positions"]).toEqual([
+			{
+				lat: 40.7521,
+				lon: -73.9162,
+				placement: "entrance",
+				rawPlacement: "Building Entrance",
+				source: "usgov-nad",
+				authority: "nyc.gov",
+				unit: null,
+				distanceM: 12.4,
+				chosen: true,
+			},
+			{
+				lat: 40.7523,
+				lon: -73.9164,
+				placement: "rooftop",
+				rawPlacement: "Structure - Rooftop",
+				source: "overture:NAD",
+				authority: null,
+				unit: null,
+				distanceM: 18.1,
+				chosen: false,
+			},
+		])
+	})
+
+	test("omits placement and source_snapshot_date when unrecorded on address, interpolation, and street hits", async () => {
+		const bareTree = hoodTree({ postcode: true })
+
+		await applyAddressPoint(
+			bareTree.roots,
+			{
+				find: () => ({
+					lat: 40.752,
+					lon: -73.916,
+					source: "legacy",
+					release: "r1",
+					localityNorm: null,
+					postcode: null,
+				}),
+			},
+			undefined,
+			{ includePositions: true }
+		)
+
+		const apMeta = streetOf(bareTree.roots).metadata?.["address_point"] as Record<string, unknown>
+
+		expect(apMeta["placement"]).toBeUndefined()
+		expect(apMeta["source_snapshot_date"]).toBeUndefined()
+
+		expect(apMeta["positions"]).toEqual([
+			{
+				lat: 40.752,
+				lon: -73.916,
+				placement: null,
+				rawPlacement: null,
+				source: "legacy",
+				authority: null,
+				unit: null,
+				distanceM: null,
+				chosen: true,
+			},
+		])
+
+		const interpTree = hoodTree({ postcode: true })
+
+		applyInterpolation(interpTree.roots, {
+			radiusCalibration: null,
+			find: () => ({
+				...INSIDE,
+				interpolated: true,
+				method: "tiger_range",
+				parityMatched: true,
+				bracket: null,
+				uncertaintyM: 80,
+				source: "usgov-tiger",
+				release: "2023",
+				sourceSnapshotDate: "2023-09-01",
+			}),
+		})
+
+		const interpMeta = streetOf(interpTree.roots).metadata?.["interpolated_point"] as Record<string, unknown>
+
+		expect(interpMeta["source_snapshot_date"]).toBe("2023-09-01")
+
+		const streetTree = hoodTree({ postcode: true })
+
+		applyStreetCentroid(
+			streetTree.roots,
+			streetTree.raw,
+			() => ({
+				find: () => ({
+					...INSIDE,
+					uncertaintyM: 120,
+					source: "usgov-tiger",
+					release: "2026-12-10",
+					sourceSnapshotDate: "2023-09-01",
+				}),
+			}),
+			["us"]
+		)
+
+		const streetMeta = streetOf(streetTree.roots).metadata?.["street_centroid"] as Record<string, unknown>
+
+		expect(streetMeta["source_snapshot_date"]).toBe("2023-09-01")
+	})
+})

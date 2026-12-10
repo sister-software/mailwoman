@@ -275,6 +275,8 @@ export async function createServeEngine(stated: ServeSessionOptionsInput = {}): 
 				...(init.parent ? { parentPlace: { id: init.parent.id, source: "caller", strength: init.parent.scope } } : {}),
 				...(init.outcomeHint != null ? { outcomeHint: init.outcomeHint } : {}),
 				...(init.outcomeFilter ? { outcomeFilter: init.outcomeFilter } : {}),
+				...(init.includePositions ? { includePositions: true } : {}),
+				...(init.positionPreference ? { positionPreference: init.positionPreference } : {}),
 				...(init.signal ? { signal: init.signal } : {}),
 			})
 

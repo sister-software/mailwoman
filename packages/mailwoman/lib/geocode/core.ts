@@ -98,8 +98,10 @@ import type { POIExecutorLookup } from "#poi/executor"
 import type { InterpCalibrationTable } from "#street/interp-calibration"
 import { applyStreetMissFallback } from "#street/miss-fallback"
 
+type PositionResolveOpts = Pick<ResolveOpts, "positionPreference" | "includePositions">
+
 // Spatial layers are passed as one route bundle.
-export interface GeocodeDeps extends LayerDesignationRoutes, Partial<GeocodeSwitches> {
+export interface GeocodeDeps extends LayerDesignationRoutes, Partial<GeocodeSwitches>, PositionResolveOpts {
 	/**
 	 * Poi.db reader for the fork→entity probe.
 	 */
@@ -945,6 +947,8 @@ async function geocodeAddressOnce(
 		includeAncestors: true,
 		...(trace.traceSink ? { traceSink: trace.traceSink } : {}),
 		...(switches.diagnoseUnreachable ? { diagnoseUnreachable: true } : {}),
+		...(deps.positionPreference ? { positionPreference: deps.positionPreference } : {}),
+		...(deps.includePositions ? { includePositions: true } : {}),
 	}
 
 	applyCountryEvidence(opts, tree, deps)

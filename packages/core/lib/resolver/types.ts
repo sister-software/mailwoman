@@ -6,7 +6,12 @@ import type { NameMatch } from "@mailwoman/evidence"
 
 import type { AddressTree } from "#decoder/types"
 import type { GazetteerArtifactCoverage } from "#resolver/coverage-facts"
-import type { AddressPointLookup, InterpolationLookup, StreetCentroidLookup } from "#resolver/lookup-types"
+import type {
+	AddressPointLookup,
+	AddressPositionPreference,
+	InterpolationLookup,
+	StreetCentroidLookup,
+} from "#resolver/lookup-types"
 import type { OutcomeLayer, OutcomeMembership, OutcomeQuery, ResolveOutcome } from "#resolver/outcome"
 
 /**
@@ -611,6 +616,14 @@ export interface ResolveOpts {
 	 * Optional street-level address-point lookup.
 	 */
 	addressPoints?: AddressPointLookup
+	/**
+	 * Preferred address-point placement class when multiple candidates share one key.
+	 */
+	positionPreference?: AddressPositionPreference
+	/**
+	 * When true, attaches ranked address-point candidate positions to the street node's metadata.
+	 */
+	includePositions?: boolean
 	/**
 	 * Optional house-number interpolation lookup.
 	 */

@@ -284,6 +284,7 @@ export function applyStreetCrossing(
 				lon: best.lon,
 				source: best.source,
 				release: best.release,
+				...(best.sourceSnapshotDate ? { source_snapshot_date: best.sourceSnapshotDate } : {}),
 				nodes: best.nodes,
 			},
 			resolution_tier: "intersection",

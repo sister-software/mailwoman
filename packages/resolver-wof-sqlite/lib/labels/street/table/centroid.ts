@@ -126,12 +126,12 @@ function closestPointInFlatList(
 function readStreetTableManifest(
 	db: DatabaseClient<StreetTableDatabase>,
 	defaults?: { source?: string; release?: string }
-): { source: string; release: string } {
+): { source: string; release: string; sourceSnapshotDate: string | null } {
 	const fallbackSource = defaults?.source ?? "openstreetmap:planet"
 	const fallbackRelease = defaults?.release ?? ""
 
 	if (!hasTable(db, "layer_manifest")) {
-		return { source: fallbackSource, release: fallbackRelease }
+		return { source: fallbackSource, release: fallbackRelease, sourceSnapshotDate: null }
 	}
 
 	const row = db.prepare("SELECT * FROM layer_manifest LIMIT 1").get() as
@@ -145,16 +145,21 @@ function readStreetTableManifest(
 
 	const source = typeof row?.source === "string" && row.source.trim().length ? row.source.trim() : fallbackSource
 
+	const sourceSnapshotDate =
+		typeof row?.source_snapshot_date === "string" && row.source_snapshot_date.trim().length
+			? row.source_snapshot_date.trim()
+			: null
+
 	const release =
 		typeof row?.version === "string" && row.version.trim().length
 			? row.version.trim()
-			: typeof row?.source_snapshot_date === "string" && row.source_snapshot_date.trim().length
-				? row.source_snapshot_date.trim()
+			: sourceSnapshotDate != null
+				? sourceSnapshotDate
 				: typeof row?.source_vintage === "string" && row.source_vintage.trim().length
 					? row.source_vintage.trim()
 					: fallbackRelease
 
-	return { source, release }
+	return { source, release, sourceSnapshotDate }
 }
 
 /**
@@ -192,6 +197,7 @@ export class StreetTableCentroidLookup implements StreetCentroidLookup, Disposab
 	readonly #hasH3PrefixTable: boolean
 	readonly source: string
 	readonly release: string
+	readonly sourceSnapshotDate: string | null
 
 	constructor(dbPath: PathBuilderLike, defaults?: { source?: string; release?: string }) {
 		this.#db = new DatabaseClient<StreetTableDatabase>(dbPath, { readOnly: true })
@@ -205,6 +211,7 @@ export class StreetTableCentroidLookup implements StreetCentroidLookup, Disposab
 
 		this.source = manifest.source
 		this.release = manifest.release
+		this.sourceSnapshotDate = manifest.sourceSnapshotDate
 	}
 
 	find(query: {
@@ -623,6 +630,7 @@ export class StreetTableCentroidLookup implements StreetCentroidLookup, Disposab
 			uncertaintyM: Math.max(MIN_STREET_UNCERTAINTY_M, Math.round((meters || 200) / 2)),
 			source: this.source,
 			release: this.release,
+			...(this.sourceSnapshotDate ? { sourceSnapshotDate: this.sourceSnapshotDate } : {}),
 		}
 	}
 
@@ -634,6 +642,7 @@ export class StreetTableCentroidLookup implements StreetCentroidLookup, Disposab
 			uncertaintyM: CROSSING_UNCERTAINTY_M,
 			source: this.source,
 			release: this.release,
+			...(this.sourceSnapshotDate ? { sourceSnapshotDate: this.sourceSnapshotDate } : {}),
 		}
 	}
 

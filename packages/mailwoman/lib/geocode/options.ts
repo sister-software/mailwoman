@@ -9,6 +9,7 @@
  */
 
 import { dataRootPath } from "@mailwoman/core/data-root"
+import { AddressPositionPreferenceSchema } from "@mailwoman/core/geocode"
 import type { ShapeExposureLookup } from "@mailwoman/core/geocode/shape-exposure"
 import type { ChannelPins, MaskProfile } from "@mailwoman/core/pipeline"
 import { type DefaultCountrySource, type ResolverLookupCacheOptions, ScopeStrength } from "@mailwoman/core/resolver"
@@ -270,6 +271,16 @@ export const GeocodeSessionOptionsSchema = z.strictObject({
 	 * Off by default until throughput benchmarks are evaluated.
 	 */
 	resolverCache: z.boolean().default(false),
+
+	/**
+	 * Preferred address-point placement class when multiple candidates share one key.
+	 */
+	positionPreference: AddressPositionPreferenceSchema.optional(),
+
+	/**
+	 * Whether to attach ranked address-point `positions[]` candidates onto each `GeocodeResult`.
+	 */
+	includePositions: z.boolean().default(false),
 })
 
 /**

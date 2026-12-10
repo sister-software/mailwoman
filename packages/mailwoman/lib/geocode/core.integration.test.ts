@@ -273,7 +273,13 @@ describe("geocodeAddress intersection resolution through synthetic streets.db", 
 		expect(sf.lat).toBeCloseTo(37.76267, 5)
 		expect(sf.lon).toBeCloseTo(-122.4352, 5)
 		expect(sf.uncertainty_m).toBe(25)
-		expect(sf.coordinate_source).toEqual({ source: "openstreetmap:planet", release: "2026-10-26" })
+
+		expect(sf.coordinate_source).toEqual({
+			source: "openstreetmap:planet",
+			release: "2026-10-26",
+			source_snapshot_date: "2026-10-26",
+		})
+
 		expect(isOpenStreetMapSource(sf.coordinate_source?.source)).toBe(true)
 
 		const porters = await geocodeAddress("That St & The Other St, Porters Lake, NS B3E 1H3", {
@@ -286,7 +292,12 @@ describe("geocodeAddress intersection resolution through synthetic streets.db", 
 		expect(porters.resolution_tier).toBe("intersection")
 		expect(porters.lat).toBeCloseTo(44.73891, 5)
 		expect(porters.lon).toBeCloseTo(-63.3031, 5)
-		expect(porters.coordinate_source).toEqual({ source: "openstreetmap:planet", release: "2026-10-26" })
+
+		expect(porters.coordinate_source).toEqual({
+			source: "openstreetmap:planet",
+			release: "2026-10-26",
+			source_snapshot_date: "2026-10-26",
+		})
 
 		const paris = await geocodeAddress("Rue de Rivoli & Boulevard de Sébastopol, Paris", {
 			classifier,
@@ -298,7 +309,12 @@ describe("geocodeAddress intersection resolution through synthetic streets.db", 
 		expect(paris.resolution_tier).toBe("intersection")
 		expect(paris.lat).toBeCloseTo(48.85853, 5)
 		expect(paris.lon).toBeCloseTo(2.34816, 5)
-		expect(paris.coordinate_source).toEqual({ source: "openstreetmap:planet", release: "2026-10-26" })
+
+		expect(paris.coordinate_source).toEqual({
+			source: "openstreetmap:planet",
+			release: "2026-10-26",
+			source_snapshot_date: "2026-10-26",
+		})
 
 		// Dual-source crossing corroboration between a permissive register and OSM streets.db.
 		const permissiveLookup: StreetCentroidLookup = {
@@ -342,7 +358,13 @@ describe("geocodeAddress intersection resolution through synthetic streets.db", 
 		})
 
 		expect(osmStrict.resolution_tier).toBe("intersection")
-		expect(osmStrict.coordinate_source).toEqual({ source: "openstreetmap:planet", release: "2026-10-26" })
+
+		expect(osmStrict.coordinate_source).toEqual({
+			source: "openstreetmap:planet",
+			release: "2026-10-26",
+			source_snapshot_date: "2026-10-26",
+		})
+
 		expect(osmStrict.corroboration?.status).toBe(CORROBORATION_STATUS.Corroborated)
 		expect(osmStrict.corroboration?.secondary?.source).toEqual({ source: "tiger:us", release: "2026" })
 	})

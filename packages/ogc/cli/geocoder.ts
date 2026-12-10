@@ -11,6 +11,7 @@
 import type { GeocodeResult } from "@mailwoman/core/geocode"
 import { type DropInGeocoder, openDropInGeocoder } from "mailwoman/cli/kit/dropin"
 import type { LayerContribution } from "mailwoman/geocode/layers/contributions"
+import type { GeocodeRequestOptions } from "mailwoman/geocode/session"
 import {
 	customerAddressPointsLayer,
 	forkEntityProbe,
@@ -42,7 +43,10 @@ export interface OGCGeocoder extends DropInGeocoder {
 	/**
 	 * Geocodes one query.
 	 */
-	geocode(query: string): Promise<GeocodeResult>
+	geocode(
+		query: string,
+		options?: Pick<GeocodeRequestOptions, "includePositions" | "positionPreference">
+	): Promise<GeocodeResult>
 }
 
 /**
@@ -53,5 +57,5 @@ export interface OGCGeocoder extends DropInGeocoder {
 export async function openOGCGeocoder(candidateDBFlag: string | null): Promise<OGCGeocoder> {
 	const opened = await openDropInGeocoder(candidateDBFlag, OGC_LAYERS)
 
-	return { ...opened, geocode: async (query) => (await opened.session.geocode(query)).result }
+	return { ...opened, geocode: async (query, options) => (await opened.session.geocode(query, options)).result }
 }

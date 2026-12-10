@@ -433,4 +433,100 @@ describe("geocodeSearchHits", () => {
 	test("a result without a coordinate or candidates has no match", () => {
 		expect(geocodeSearchHits(geocodeResult({ input: "zzzz" }))).toEqual([])
 	})
+
+	test("projects placement, source_snapshot_date, and opt-in positions onto address and street hits when present", () => {
+		const positions = [
+			{
+				lat: 48.85661,
+				lon: 2.35221,
+				placement: "entrance" as const,
+				rawPlacement: "entrée",
+				source: "ban:fr",
+				authority: "ign.fr",
+				unit: null,
+				distanceM: 5,
+				chosen: true,
+			},
+			{
+				lat: 48.8567,
+				lon: 2.3523,
+				placement: "rooftop" as const,
+				rawPlacement: "bâtiment",
+				source: "ban:fr",
+				authority: "ign.fr",
+				unit: null,
+				distanceM: 9,
+				chosen: false,
+			},
+		]
+
+		const addressHits = geocodeSearchHits(
+			geocodeResult({
+				input: "10 Rue de Rivoli, 75004 Paris",
+				lat: 48.85661,
+				lon: 2.35221,
+				resolution_tier: "address_point",
+				house_number: "10",
+				street: "Rue de Rivoli",
+				postcode: "75004",
+				locality: "Paris",
+				countryCode: "FR",
+				placement: "entrance",
+				positions,
+				rooftop: { localityNorm: "paris", postcode: "75004", placement: "entrance" },
+				coordinate_source: { source: "ban:fr", release: "2026-12-01", source_snapshot_date: "2026-11-15" },
+			})
+		)
+
+		expect(addressHits[0]).toMatchObject({
+			collectionID: OGCCollectionID.Addresses,
+			placement: "entrance",
+			source: "ban:fr",
+			sourceSnapshotDate: "2026-11-15",
+			positions,
+		})
+
+		const streetHits = geocodeSearchHits(
+			geocodeResult({
+				input: "Rue de Rivoli, 75004 Paris",
+				lat: 48.8566,
+				lon: 2.3522,
+				resolution_tier: "street",
+				street: "Rue de Rivoli",
+				postcode: "75004",
+				locality: "Paris",
+				countryCode: "FR",
+				coordinate_source: { source: "ign:bdtopo", release: "2026-12-01", source_snapshot_date: "2026-10-01" },
+			})
+		)
+
+		expect(streetHits[0]).toMatchObject({
+			collectionID: OGCCollectionID.Streets,
+			source: "ign:bdtopo",
+			sourceSnapshotDate: "2026-10-01",
+		})
+
+		expect(streetHits[0]?.placement).toBeUndefined()
+		expect(streetHits[0]?.positions).toBeUndefined()
+
+		// Unrecorded placement and source_snapshot_date stay omitted.
+		const unrecordedHits = geocodeSearchHits(
+			geocodeResult({
+				input: "Dam 1, 1012JS Amsterdam",
+				lat: 52.3732926,
+				lon: 4.8937175,
+				resolution_tier: "address_point",
+				house_number: "1",
+				street: "Dam",
+				postcode: "1012JS",
+				locality: "Amsterdam",
+				countryCode: "NL",
+				coordinate_source: { source: "bag:nl", release: "2026-11-01" },
+			})
+		)
+
+		expect(unrecordedHits[0]?.placement).toBeUndefined()
+		expect(unrecordedHits[0]?.sourceSnapshotDate).toBeUndefined()
+		expect(unrecordedHits[0]?.positions).toBeUndefined()
+	})
 })

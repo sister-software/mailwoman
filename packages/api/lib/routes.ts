@@ -160,7 +160,18 @@ export function registerMailwomanAPIRoutes(
 				return geocoderUnavailableError(c)
 			}
 
-			const { address, input_mode, bias, parent, include_tree, outcome_hint, outcome_filter } = c.req.valid("json")
+			const {
+				address,
+				input_mode,
+				bias,
+				parent,
+				include_tree,
+				outcome_hint,
+				outcome_filter,
+				include_positions,
+				position_preference,
+			} = c.req.valid("json")
+
 			const trimmed = address.trim()
 
 			if (!trimmed) return c.json({ error: "address is required", detail: null }, 400)
@@ -174,6 +185,8 @@ export function registerMailwomanAPIRoutes(
 					includeTree: include_tree,
 					...(outcome_hint != null ? { outcomeHint: outcome_hint } : {}),
 					...(outcome_filter ? { outcomeFilter: outcome_filter } : {}),
+					...(include_positions ? { includePositions: true } : {}),
+					...(position_preference ? { positionPreference: position_preference } : {}),
 					signal: c.req.raw.signal,
 				})
 				.then((result) => {
