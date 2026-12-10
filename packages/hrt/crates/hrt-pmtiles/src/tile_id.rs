@@ -12,8 +12,27 @@
 pub const MAX_ZOOM: u8 = 26;
 
 /// The number of tiles in all zooms below `z`.
-fn zoom_base(z: u8) -> u64 {
+pub fn zoom_base(z: u8) -> u64 {
 	((1u64 << (2 * z as u32)) - 1) / 3
+}
+
+/// Returns the half-open Hilbert tile-id intervals `[start, end)` covering `(z0, x0, y0)` and all of its descendants
+/// through `max_zoom` inclusive, sorted in ascending tile-id order.
+pub fn cell_hilbert_intervals(z0: u8, x0: u32, y0: u32, max_zoom: u8) -> Vec<(u64, u64)> {
+	assert!(z0 <= MAX_ZOOM && max_zoom <= MAX_ZOOM, "zoom exceeds {MAX_ZOOM}");
+	if max_zoom < z0 {
+		return Vec::new();
+	}
+	let h0 = tile_id(z0, x0, y0) - zoom_base(z0);
+	let mut intervals = Vec::with_capacity(usize::from(max_zoom - z0) + 1);
+	for z in z0..=max_zoom {
+		let shift = 2 * u32::from(z - z0);
+		let base = zoom_base(z);
+		let start = base + (h0 << shift);
+		let end = base + ((h0 + 1) << shift);
+		intervals.push((start, end));
+	}
+	intervals
 }
 
 /// Rotates a quadrant so the curve's sub-square is oriented as the parent's.
@@ -128,5 +147,23 @@ mod tests {
 		ids.sort_unstable();
 		let base = zoom_base(4);
 		assert_eq!(ids, (base..base + 256).collect::<Vec<_>>());
+	}
+
+	#[test]
+	fn cell_hilbert_intervals_match_exact_descendants() {
+		let (z0, x0, y0) = (2u8, 1u32, 2u32);
+		let intervals = cell_hilbert_intervals(z0, x0, y0, 6);
+		for z in z0..=6u8 {
+			let shift = z - z0;
+			let (start, end) = intervals[usize::from(shift)];
+			let size = 1u32 << z;
+			for x in 0..size {
+				for y in 0..size {
+					let tid = tile_id(z, x, y);
+					let is_descendant = (x >> shift) == x0 && (y >> shift) == y0;
+					assert_eq!(tid >= start && tid < end, is_descendant, "mismatch at {z}/{x}/{y}");
+				}
+			}
+		}
 	}
 }

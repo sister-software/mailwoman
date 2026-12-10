@@ -8,6 +8,4 @@ repository.workspace = true
 
 [dependencies]
 flate2 = "1"
-
-[dev-dependencies]
 tempfile = "3"

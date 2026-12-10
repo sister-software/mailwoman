@@ -1,0 +1,15 @@
+[package]
+name = "hrt-core"
+description = "Shared low-level utilities for the Hilbert Rust Tiler crates: binary wire encoding, atomic file writes, SHA-256 fingerprinting, Web Mercator cell bounds, and process peak RSS."
+version.workspace = true
+edition.workspace = true
+license = "AGPL-3.0-only OR LicenseRef-Commercial"
+repository.workspace = true
+
+[dependencies]
+geo-types = "0.7"
+hrt-osm = { path = "../hrt-osm" }
+sha2 = "0.10"
+
+[dev-dependencies]
+tempfile = "3"

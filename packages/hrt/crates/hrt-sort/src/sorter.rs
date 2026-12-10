@@ -3,11 +3,13 @@
 
 //! An external merge sort of `(key, value)` records, ordered by key and then by value bytes.
 //!
-//! Each writer collects records until it holds `chunk_bytes`, sorts them and writes them to a chunk file. Reading merges every chunk with a heap. A chunk file is a run of records, each an 8-byte little-endian
-//! key, a 4-byte little-endian value length and the value.
+//! Each writer collects records until it holds `chunk_bytes`, sorts them and writes them to ZSTD-1 compressed chunk
+//! files (optionally partitioned by monotonic coarse key prefix `key >> partition_shift`, such as coarse Hilbert cell
+//! ranges). Reading merges one partition at a time with a binary heap and deletes each partition's chunk files as soon
+//! as its last record is yielded.
 
 use std::cmp::{Ordering, Reverse};
-use std::collections::BinaryHeap;
+use std::collections::{BTreeMap, BinaryHeap, VecDeque};
 use std::fs::File;
 use std::io::{self, BufReader, BufWriter, Read, Write};
 use std::path::PathBuf;
@@ -16,11 +18,15 @@ use std::sync::Mutex;
 
 use rayon::prelude::*;
 
-/// The sort's shared state: where chunks go and which chunks exist.
+/// Fast ZSTD compression level for temporary sort chunks.
+const CHUNK_ZSTD_LEVEL: i32 = 1;
+
+/// The sort's shared state: where chunks go and which chunks exist per monotonic key partition.
 pub struct Sorter {
 	dir: PathBuf,
 	chunk_bytes: usize,
-	chunks: Mutex<Vec<PathBuf>>,
+	partition_shift: Option<u32>,
+	partitions: Mutex<BTreeMap<u64, Vec<PathBuf>>>,
 	next_chunk: AtomicUsize,
 	records: AtomicU64,
 }
@@ -33,12 +39,28 @@ pub struct ChunkWriter<'a> {
 }
 
 impl Sorter {
-	/// Creates a sort that writes chunk files into `dir`, each holding about `chunk_bytes` of values.
+	/// Creates a sort that writes ZSTD-1 compressed chunk files into `dir`, each holding about `chunk_bytes` of values.
 	pub fn new(dir: impl Into<PathBuf>, chunk_bytes: usize) -> Self {
 		Sorter {
 			dir: dir.into(),
 			chunk_bytes,
-			chunks: Mutex::new(Vec::new()),
+			partition_shift: None,
+			partitions: Mutex::new(BTreeMap::new()),
+			next_chunk: AtomicUsize::new(0),
+			records: AtomicU64::new(0),
+		}
+	}
+
+	/// Creates a sort that partitions flushed runs by `key >> shift` (monotonic in `key`, so merging partitions in
+	/// ascending order yields the exact global key order while bounding open chunk files and deleting finished
+	/// partitions early).
+	pub fn with_key_partition_shift(dir: impl Into<PathBuf>, chunk_bytes: usize, shift: u32) -> Self {
+		assert!(shift < 64, "partition shift must be < 64");
+		Sorter {
+			dir: dir.into(),
+			chunk_bytes,
+			partition_shift: Some(shift),
+			partitions: Mutex::new(BTreeMap::new()),
 			next_chunk: AtomicUsize::new(0),
 			records: AtomicU64::new(0),
 		}
@@ -58,24 +80,33 @@ impl Sorter {
 		self.records.load(AtomicOrdering::Relaxed)
 	}
 
-	/// Opens every chunk and returns the records in sorted order.
+	/// Opens the first partition's chunks and returns an iterator over all records in ascending sorted order.
 	pub fn merge(self) -> io::Result<Merged> {
-		let chunks = self.chunks.into_inner().unwrap();
-		let mut readers = Vec::with_capacity(chunks.len());
-		let mut heap = BinaryHeap::with_capacity(chunks.len());
-		for (source, path) in chunks.iter().enumerate() {
-			let mut reader = BufReader::with_capacity(1 << 20, File::open(path)?);
-			if let Some((key, value)) = read_record(&mut reader)? {
-				heap.push(Reverse(Head { key, value, source }));
-			}
-			readers.push(reader);
-		}
-		Ok(Merged {
-			readers,
-			heap,
-			paths: chunks,
-		})
+		let partitions = self.partitions.into_inner().unwrap();
+		let pending: VecDeque<Vec<PathBuf>> = partitions.into_values().collect();
+		let mut merged = Merged {
+			readers: Vec::new(),
+			heap: BinaryHeap::new(),
+			active_paths: Vec::new(),
+			pending_partitions: pending,
+		};
+		merged.advance_partition()?;
+		Ok(merged)
 	}
+}
+
+fn write_chunk_slice(path: &PathBuf, entries: &[(u64, u32, u32)], data: &[u8]) -> io::Result<()> {
+	let file = File::create(path)?;
+	let buffered = BufWriter::with_capacity(256 << 10, file);
+	let mut encoder = zstd::stream::write::Encoder::new(buffered, CHUNK_ZSTD_LEVEL)?;
+	for &(key, offset, length) in entries {
+		let bytes = &data[offset as usize..(offset + length) as usize];
+		encoder.write_all(&key.to_le_bytes())?;
+		encoder.write_all(&length.to_le_bytes())?;
+		encoder.write_all(bytes)?;
+	}
+	let mut buffered = encoder.finish()?;
+	buffered.flush()
 }
 
 impl ChunkWriter<'_> {
@@ -93,8 +124,8 @@ impl ChunkWriter<'_> {
 		Ok(())
 	}
 
-	/// Sorts the buffer and writes it to a chunk. Records that compare equal have equal bytes, so the sequential and
-	/// parallel sorts write the same chunk.
+	/// Sorts the buffer and writes it to one or more ZSTD-1 compressed chunk files. Records that compare equal have
+	/// equal bytes, so the sequential and parallel sorts write identical runs.
 	fn flush(&mut self, parallel: bool) -> io::Result<()> {
 		if self.entries.is_empty() {
 			return Ok(());
@@ -108,26 +139,43 @@ impl ChunkWriter<'_> {
 			self.entries.sort_unstable_by(order);
 		}
 
-		let index = self.sorter.next_chunk.fetch_add(1, AtomicOrdering::Relaxed);
-		let path = self.sorter.dir.join(format!("chunk-{index:06}.bin"));
-		let mut out = BufWriter::with_capacity(1 << 20, File::create(&path)?);
-		for entry in &self.entries {
-			let bytes = value(entry);
-			out.write_all(&entry.0.to_le_bytes())?;
-			out.write_all(&(bytes.len() as u32).to_le_bytes())?;
-			out.write_all(bytes)?;
+		let mut written: Vec<(u64, PathBuf)> = Vec::new();
+		if let Some(shift) = self.sorter.partition_shift {
+			let mut start = 0usize;
+			while start < self.entries.len() {
+				let partition = self.entries[start].0 >> shift;
+				let mut end = start + 1;
+				while end < self.entries.len() && (self.entries[end].0 >> shift) == partition {
+					end += 1;
+				}
+				let index = self.sorter.next_chunk.fetch_add(1, AtomicOrdering::Relaxed);
+				let path = self.sorter.dir.join(format!("chunk-p{partition:06}-{index:06}.zst"));
+				write_chunk_slice(&path, &self.entries[start..end], data)?;
+				written.push((partition, path));
+				start = end;
+			}
+		} else {
+			let index = self.sorter.next_chunk.fetch_add(1, AtomicOrdering::Relaxed);
+			let path = self.sorter.dir.join(format!("chunk-{index:06}.zst"));
+			write_chunk_slice(&path, &self.entries, data)?;
+			written.push((0, path));
 		}
-		out.flush()?;
+
 		self.sorter
 			.records
 			.fetch_add(self.entries.len() as u64, AtomicOrdering::Relaxed);
-		self.sorter.chunks.lock().unwrap().push(path);
+		let mut partitions = self.sorter.partitions.lock().unwrap();
+		for (partition, path) in written {
+			partitions.entry(partition).or_default().push(path);
+		}
+		drop(partitions);
+
 		self.entries.clear();
 		self.data.clear();
 		Ok(())
 	}
 
-	/// Writes the remaining records to a final chunk, sorting them on rayon's threads.
+	/// Writes the remaining records to final chunk(s), sorting them on rayon's threads.
 	///
 	/// The caller must not hold a lock that a rayon job may ask for.
 	pub fn finish(mut self) -> io::Result<()> {
@@ -171,35 +219,79 @@ impl PartialOrd for Head {
 	}
 }
 
-/// The merged records, in key then value order. Dropping it deletes the chunk files.
+type ChunkReader = BufReader<zstd::stream::read::Decoder<'static, BufReader<File>>>;
+
+/// The merged records, in key then value order. Dropping it deletes any remaining chunk files.
 pub struct Merged {
-	readers: Vec<BufReader<File>>,
+	readers: Vec<ChunkReader>,
 	heap: BinaryHeap<Reverse<Head>>,
-	paths: Vec<PathBuf>,
+	active_paths: Vec<PathBuf>,
+	pending_partitions: VecDeque<Vec<PathBuf>>,
+}
+
+impl Merged {
+	fn cleanup_active(&mut self) {
+		self.readers.clear();
+		self.heap.clear();
+		for path in self.active_paths.drain(..) {
+			let _ = std::fs::remove_file(path);
+		}
+	}
+
+	fn advance_partition(&mut self) -> io::Result<bool> {
+		self.cleanup_active();
+		let Some(chunks) = self.pending_partitions.pop_front() else {
+			return Ok(false);
+		};
+		self.readers.reserve(chunks.len());
+		self.heap.reserve(chunks.len());
+		self.active_paths = chunks;
+		for (source, path) in self.active_paths.iter().enumerate() {
+			let file = BufReader::with_capacity(256 << 10, File::open(path)?);
+			let decoder = zstd::stream::read::Decoder::with_buffer(file)?;
+			let mut reader = BufReader::with_capacity(256 << 10, decoder);
+			if let Some((key, value)) = read_record(&mut reader)? {
+				self.heap.push(Reverse(Head { key, value, source }));
+			}
+			self.readers.push(reader);
+		}
+		Ok(true)
+	}
 }
 
 impl Iterator for Merged {
 	type Item = io::Result<(u64, Vec<u8>)>;
 
 	fn next(&mut self) -> Option<Self::Item> {
-		let Reverse(head) = self.heap.pop()?;
-		match read_record(&mut self.readers[head.source]) {
-			Ok(Some((key, value))) => self.heap.push(Reverse(Head {
-				key,
-				value,
-				source: head.source,
-			})),
-			Ok(None) => {}
-			Err(error) => return Some(Err(error)),
+		loop {
+			if let Some(Reverse(head)) = self.heap.pop() {
+				match read_record(&mut self.readers[head.source]) {
+					Ok(Some((key, value))) => self.heap.push(Reverse(Head {
+						key,
+						value,
+						source: head.source,
+					})),
+					Ok(None) => {}
+					Err(error) => return Some(Err(error)),
+				}
+				return Some(Ok((head.key, head.value)));
+			}
+			match self.advance_partition() {
+				Ok(true) => continue,
+				Ok(false) => return None,
+				Err(error) => return Some(Err(error)),
+			}
 		}
-		Some(Ok((head.key, head.value)))
 	}
 }
 
 impl Drop for Merged {
 	fn drop(&mut self) {
-		for path in &self.paths {
-			let _ = std::fs::remove_file(path);
+		self.cleanup_active();
+		while let Some(paths) = self.pending_partitions.pop_front() {
+			for path in paths {
+				let _ = std::fs::remove_file(path);
+			}
 		}
 	}
 }
@@ -269,5 +361,44 @@ mod tests {
 			.recv_timeout(std::time::Duration::from_secs(60))
 			.expect("the writers finished within 60 s");
 		assert_eq!(records, 800_000);
+	}
+
+	#[test]
+	fn partitioned_zstd_merge_matches_unpartitioned_order_and_frees_finished_partitions() {
+		let dir_plain = tempfile::tempdir().unwrap();
+		let dir_part = tempfile::tempdir().unwrap();
+		let plain = Sorter::new(dir_plain.path(), 64);
+		let part = Sorter::with_key_partition_shift(dir_part.path(), 64, 4);
+
+		let mut w_plain = plain.writer();
+		let mut w_part = part.writer();
+		for i in 0..400u64 {
+			let key = (i * 29 + 17) % 128;
+			let value = [(i % 251) as u8, ((i * 3) % 251) as u8, (key as u8)];
+			w_plain.add(key, &value).unwrap();
+			w_part.add(key, &value).unwrap();
+		}
+		w_plain.finish().unwrap();
+		w_part.finish().unwrap();
+
+		let expected: Vec<(u64, Vec<u8>)> = plain.merge().unwrap().map(Result::unwrap).collect();
+		let mut iter = part.merge().unwrap();
+		let initial_files = std::fs::read_dir(dir_part.path()).unwrap().count();
+		assert!(initial_files > 1);
+		let mut actual = Vec::with_capacity(expected.len());
+		let mut mid_files = initial_files;
+		for item in &mut iter {
+			let rec = item.unwrap();
+			if actual.len() == expected.len() / 2 {
+				mid_files = std::fs::read_dir(dir_part.path()).unwrap().count();
+			}
+			actual.push(rec);
+		}
+		assert_eq!(actual, expected);
+		assert!(
+			mid_files < initial_files,
+			"finished partition chunks are deleted mid-merge"
+		);
+		assert_eq!(std::fs::read_dir(dir_part.path()).unwrap().count(), 0);
 	}
 }

@@ -257,11 +257,37 @@ pub struct ExtraSource {
 	pub format: SourceFormat,
 }
 
+/// Optional zoom and ancestor-cell filter applied before sorting so a coarse overview or single-cell build sorts and
+/// encodes only tiles in its exact target range.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct TileScope {
+	pub min_zoom: u8,
+	pub max_zoom: u8,
+	pub cell: Option<(u8, u32, u32)>,
+}
+
+impl TileScope {
+	fn accepts(self, z: u8, x: u32, y: u32) -> bool {
+		if z < self.min_zoom || z > self.max_zoom {
+			return false;
+		}
+		if let Some((cz, cx, cy)) = self.cell {
+			if z < cz {
+				return false;
+			}
+			let shift = z - cz;
+			return (x >> shift) == cx && (y >> shift) == cy;
+		}
+		true
+	}
+}
+
 /// Renders a profile's features into the per-thread sort writers.
 struct Emitter<'a, 's> {
 	writers: &'a [Mutex<hrt_sort::ChunkWriter<'s>>],
 	threads: usize,
 	config: RenderConfig,
+	scope: Option<TileScope>,
 	render_counts: &'a Mutex<RenderCounts>,
 	failure: &'a Mutex<Option<io::Error>>,
 }
@@ -275,8 +301,18 @@ impl Emitter<'_, '_> {
 		let mut writer = self.writers[slot].lock().unwrap();
 		let mut bytes = Vec::new();
 		for emitted in emitted {
+			if let Some(scope) = self.scope {
+				if emitted.feature.min_zoom > scope.max_zoom || emitted.feature.max_zoom < scope.min_zoom {
+					continue;
+				}
+			}
 			let mut zoom_attributes: Option<(u8, Vec<(String, Value)>)> = None;
 			let mut sink = |rendered: hrt_render::RenderedFeature| {
+				if let Some(scope) = self.scope {
+					if !scope.accepts(rendered.z, rendered.x as u32, rendered.y as u32) {
+						return;
+					}
+				}
 				// The renderer works from the highest zoom down, so the attributes are computed once per zoom.
 				if zoom_attributes.as_ref().is_none_or(|(zoom, _)| *zoom != rendered.z) {
 					zoom_attributes = Some((rendered.z, emitted.attributes_at(rendered.z)));
@@ -301,7 +337,17 @@ impl Emitter<'_, '_> {
 				}
 			};
 			let mut renderer = Renderer::new(self.config, &mut sink);
-			renderer.render(&emitted.feature);
+			if let Some(scope) = self.scope {
+				if emitted.feature.max_zoom > scope.max_zoom {
+					let mut clamped = emitted.feature.clone();
+					clamped.max_zoom = scope.max_zoom;
+					renderer.render(&clamped);
+				} else {
+					renderer.render(&emitted.feature);
+				}
+			} else {
+				renderer.render(&emitted.feature);
+			}
 			let counts = renderer.counts;
 			self.render_counts.lock().unwrap().add(&counts);
 		}
@@ -438,7 +484,9 @@ pub fn build_with_observer_and_options(
 		}
 		None => None,
 	};
-	let sorter = Sorter::new(scratch, pipeline_options.sort_chunk_bytes);
+	// Coarse Hilbert partitioning (key >> 54 groups z0..z15 into ~171 monotonic buckets) bounds open chunk readers
+	// and deletes finished ZSTD-1 chunk files progressively during merge.
+	let sorter = Sorter::with_key_partition_shift(scratch, pipeline_options.sort_chunk_bytes, 54);
 	let threads = rayon::current_num_threads();
 	let writers: Vec<Mutex<_>> = (0..=threads).map(|_| Mutex::new(sorter.writer())).collect();
 	let render_counts = Mutex::new(RenderCounts::default());
@@ -453,6 +501,7 @@ pub fn build_with_observer_and_options(
 		writers: &writers,
 		threads,
 		config,
+		scope: None,
 		render_counts: &render_counts,
 		failure: &failure,
 	};
@@ -578,5 +627,124 @@ pub fn build_with_observer_and_options(
 	let mut out = BufWriter::new(File::create(output)?);
 	report.archive = Some(archive.finish(profile.metadata().as_bytes(), &mut out)?);
 	out.flush()?;
+	Ok(report)
+}
+
+/// Builds a scoped PMTiles archive (for example a `z0..=6` overview or a single `z6` cell's `z7..=15` tiles) from a
+/// pre-extracted feature stream plus optional extra sources, writing atomically to `output` with optional metadata JSON
+/// override (carrying a derivation digest).
+#[allow(clippy::too_many_arguments)]
+pub fn build_scoped_from_stream(
+	feed_osm: impl FnOnce(&(dyn Fn(&hrt_osm::SourceFeature<'_>) + Sync)) -> io::Result<()>,
+	bounds: Option<[f64; 4]>,
+	extra_sources: &[ExtraSource],
+	output: &Path,
+	scratch: &Path,
+	profile: &impl Profile,
+	pipeline_options: PipelineOptions,
+	scope: TileScope,
+	metadata_override: Option<&str>,
+) -> io::Result<BuildReport> {
+	let progress = Progress::start();
+	let sorter = Sorter::with_key_partition_shift(scratch, pipeline_options.sort_chunk_bytes, 54);
+	let threads = rayon::current_num_threads();
+	let writers: Vec<Mutex<_>> = (0..=threads).map(|_| Mutex::new(sorter.writer())).collect();
+	let render_counts = Mutex::new(RenderCounts::default());
+	let failure: Mutex<Option<io::Error>> = Mutex::new(None);
+	let config = render_config(profile.max_zoom(), bounds);
+	let emitter = Emitter {
+		writers: &writers,
+		threads,
+		config,
+		scope: Some(scope),
+		render_counts: &render_counts,
+		failure: &failure,
+	};
+
+	let on_feature = |source: &hrt_osm::SourceFeature<'_>| {
+		emitter.emit(&profile.process(source));
+	};
+	feed_osm(&on_feature)?;
+
+	for source in extra_sources {
+		process_extra_source(source, bounds, profile, &emitter, &progress)?;
+	}
+	for writer in writers {
+		writer.into_inner().unwrap().finish()?;
+	}
+	if let Some(error) = failure.into_inner().unwrap() {
+		return Err(error);
+	}
+
+	let mut report = BuildReport {
+		pass2: None,
+		render: render_counts.into_inner().unwrap(),
+		records: sorter.records(),
+		..BuildReport::default()
+	};
+	let mut options = WriterOptions {
+		zoom_range: Some((scope.min_zoom, scope.max_zoom.min(profile.max_zoom()))),
+		..WriterOptions::default()
+	};
+	if let Some(bounds) = bounds {
+		options.bounds = bounds;
+	}
+	let mut archive = Writer::new(options, tempfile::tempfile_in(scratch)?);
+	let window = (threads * 1024) as u64;
+	let times = ZoomTimes::new();
+	let mut tiles = Tiles::new(sorter.merge()?);
+	type Encoded = (u64, io::Result<Option<Vec<u8>>>);
+	let (sender, receiver) = mpsc::channel::<(u64, Encoded)>();
+	rayon::in_place_scope(|scope_pool| -> io::Result<()> {
+		let mut pending: BTreeMap<u64, Encoded> = BTreeMap::new();
+		let (mut handed_out, mut written) = (0u64, 0u64);
+		let mut exhausted = false;
+		loop {
+			while !exhausted && handed_out - written < window {
+				let Some(tile) = tiles.next() else {
+					exhausted = true;
+					break;
+				};
+				let tile = tile?;
+				let (sequence, sender, times, gzip_level) =
+					(handed_out, sender.clone(), &times, pipeline_options.gzip_level);
+				handed_out += 1;
+				scope_pool.spawn(move |_| {
+					let body = encode(&tile.entries, profile, times)
+						.and_then(|bytes| bytes.map(|b| gzip(&b, gzip_level)).transpose());
+					let _ = sender.send((sequence, (tile.tile_id, body)));
+				});
+			}
+			if written == handed_out {
+				break;
+			}
+			let (sequence, encoded) = receiver.recv().map_err(io::Error::other)?;
+			pending.insert(sequence, encoded);
+			while let Some((tile_id, body)) = pending.remove(&written) {
+				if let Some(body) = body? {
+					archive.add_tile(tile_id, &body)?;
+					report.tiles += 1;
+				}
+				written += 1;
+			}
+		}
+		Ok(())
+	})?;
+
+	let parent = output.parent().unwrap_or_else(|| Path::new("."));
+	std::fs::create_dir_all(parent)?;
+	let tmp_path = parent.join(format!(
+		".{}.build-{}.tmp",
+		output.file_name().and_then(|s| s.to_str()).unwrap_or("tile"),
+		std::process::id()
+	));
+	let metadata = metadata_override
+		.map(str::to_owned)
+		.unwrap_or_else(|| profile.metadata());
+	let mut out = BufWriter::new(File::create(&tmp_path)?);
+	report.archive = Some(archive.finish(metadata.as_bytes(), &mut out)?);
+	out.flush()?;
+	drop(out);
+	std::fs::rename(&tmp_path, output)?;
 	Ok(report)
 }

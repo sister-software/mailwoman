@@ -14,7 +14,8 @@ use std::io::{self, BufWriter, Write};
 use std::path::Path;
 
 use hrt_e::decode_tile;
-use hrt_pmtiles::{tile_id_to_zxy, Reader};
+use hrt_pmtiles::{tile_id_to_zxy, Reader, TileType};
+use sha2::{Digest, Sha256};
 
 use crate::clock::canonical;
 
@@ -86,4 +87,51 @@ pub fn write_record(archive: &Path, out: &Path) -> io::Result<u64> {
 	}
 	writer.flush()?;
 	Ok(tiles)
+}
+
+/// Computes a deterministic SHA-256 semantic digest over all tiles in `archive` (using canonical decoded features for
+/// MVT archives and raw tile bodies for binary archives), returning `(tile_count, sha256_hex)`.
+pub fn archive_record_digest(archive: &Path) -> io::Result<(u64, String)> {
+	let reader = Reader::open(archive)?;
+	let is_mvt = reader.header.tile_type == TileType::Mvt;
+	let mut hasher = Sha256::new();
+	let mut tiles = 0u64;
+	for entry in reader.entries()? {
+		if is_mvt {
+			let layers = decode_tile(&reader.tile(&entry)?).map_err(|error| io::Error::other(error.0))?;
+			let mut summary: BTreeMap<String, (usize, u64)> = BTreeMap::new();
+			for layer in &layers {
+				let mut features: Vec<String> = layer
+					.features
+					.iter()
+					.map(|feature| format!("{:?}", canonical(feature)))
+					.collect();
+				features.sort();
+				let mut hash = FNV_OFFSET;
+				for feature in &features {
+					fnv1a(&mut hash, feature.as_bytes());
+					fnv1a(&mut hash, b"\n");
+				}
+				summary.insert(layer.name.clone(), (features.len(), hash));
+			}
+			for offset in 0..u64::from(entry.run_length) {
+				let (z, x, y) = tile_id_to_zxy(entry.tile_id + offset);
+				hasher.update(format!("{z}/{x}/{y}:").as_bytes());
+				for (name, (count, hash)) in &summary {
+					hasher.update(format!("{name}={count}:{hash:016x};").as_bytes());
+				}
+				hasher.update(b"\n");
+				tiles += 1;
+			}
+		} else {
+			let body = reader.tile_body(&entry)?;
+			hasher.update(entry.tile_id.to_le_bytes());
+			hasher.update(entry.run_length.to_le_bytes());
+			hasher.update((body.len() as u64).to_le_bytes());
+			hasher.update(&body);
+			tiles += u64::from(entry.run_length);
+		}
+	}
+	let digest = hasher.finalize().iter().map(|b| format!("{b:02x}")).collect::<String>();
+	Ok((tiles, digest))
 }
