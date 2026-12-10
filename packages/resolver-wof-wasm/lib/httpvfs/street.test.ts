@@ -214,12 +214,51 @@ describe("HTTPVFSInterpolator", () => {
 		const hit = await lk.find({ street: "Main St", number: "150", postcode: "10001" }) // even, mid-range
 
 		expect(hit?.interpolated).toBe(true)
-		expect(hit?.method).toBe("tiger_range")
+		expect(hit?.method).toBe("range_interpolation")
 		expect(hit?.parityMatched).toBe(true)
+		expect(hit?.source).toBe("tiger:edges")
+		expect(hit?.release).toBe("TIGER2023")
 		// 150 is the midpoint of 100..200 → ~halfway along the polyline (lon ~ -73.985)
 		expect(hit!.lon).toBeGreaterThan(-73.99)
 		expect(hit!.lon).toBeLessThan(-73.98)
 		expect(hit!.uncertaintyM).toBeGreaterThan(0)
+	})
+
+	test("reads source and release from layer_manifest when present", async () => {
+		const withManifest = db((d) => {
+			d.exec(
+				"CREATE TABLE street_segment(street_norm TEXT, from_hn INTEGER, to_hn INTEGER, min_hn INTEGER, max_hn INTEGER, parity TEXT, postcode TEXT, geometry TEXT, source TEXT, release TEXT)"
+			)
+
+			d.exec("CREATE TABLE layer_manifest(source TEXT, version TEXT)")
+			d.prepare("INSERT INTO layer_manifest VALUES(?, ?)").run("statcan:nrn", "2026-11")
+
+			d.prepare("INSERT INTO street_segment VALUES(?,?,?,?,?,?,?,?,?,?)").run(
+				"queen street",
+				10,
+				50,
+				10,
+				50,
+				"even",
+				"M5V",
+				stringifyJSON([
+					[-79.39, 43.65],
+					[-79.38, 43.65],
+				]),
+				"",
+				""
+			)
+		})
+
+		const lk = new HTTPVFSInterpolator(stubRangeDatabase(withManifest))
+		const hit = await lk.find({ street: "Queen St", number: "30", postcode: "M5V" })
+
+		expect(hit).toMatchObject({
+			interpolated: true,
+			method: "range_interpolation",
+			source: "statcan:nrn",
+			release: "2026-11",
+		})
 	})
 
 	test("rejects non-numeric house numbers and tableless extracts", async () => {

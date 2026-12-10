@@ -26,7 +26,13 @@ import { relative, resolvePath } from "path-ts"
 import { catalogPaths, LayerCatalog, readActiveSelection } from "#data/catalog"
 import { probeManifest } from "#data/catalog/inventory"
 import { readReleaseManifest, resolveDatabasePath } from "#data/catalog/release"
-import { bundleArtifactPath, BUNDLES, type DataBundle, resolveBundleArtifacts } from "#data/published/bundles"
+import {
+	bundleArtifactPath,
+	bundleArtifactSubdivision,
+	BUNDLES,
+	type DataBundle,
+	resolveBundleArtifacts,
+} from "#data/published/bundles"
 import { availableDataEntry, selectionScopeOf } from "#data/published/registry"
 import { conventionCandidateDBPath, resolveWOFDatabasePaths } from "#engine/resolver-backend"
 import { $public } from "#env"
@@ -248,16 +254,12 @@ export async function planMigration(
 
 			const scope = selectionScopeOf(available)
 
-			if (artifact.family && artifact.stateSlug) {
-				// The same resolution the per-state provider runs, without the selection,
+			const subdivision = bundleArtifactSubdivision(artifact, bundle)
+
+			if (artifact.family && subdivision) {
+				// The same resolution the subdivision provider runs, without the selection,
 				// so a file selected through active.json is left to the catalog.
-				const legacy = await resolveDatabasePath(
-					root,
-					artifact.family,
-					artifact.stateSlug,
-					releases,
-					LayerCatalog.empty(root)
-				)
+				const legacy = await resolveDatabasePath(root, artifact.family, subdivision, releases, LayerCatalog.empty(root))
 
 				if (legacy) {
 					await add(legacy, "us-state", available.role, scope, true)

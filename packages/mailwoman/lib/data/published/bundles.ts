@@ -10,7 +10,7 @@ import { ServingRole } from "@mailwoman/core/layers"
 import { summarizeLicense } from "@mailwoman/license/obligations"
 import type { PathBuilderLike } from "path-ts"
 
-import { ADMIN_GAZETTEER_VERSION, US_INTERPOLATION_EXTRACT_VERSION } from "#browser-runtime/resources"
+import { ADMIN_GAZETTEER_VERSION } from "#browser-runtime/resources"
 import type { DataReleaseManifest } from "#data/catalog/release"
 
 /**
@@ -63,8 +63,12 @@ export interface BundleArtifact {
 	expression?: string
 
 	/**
-	 * Gives the lowercase US state or territory slug, such as `ca`.
-	 * The `--only` option can match this value.
+	 * ISO 3166-2 subdivision code (such as `US-CA` or `CA-ON`) for a subdivision-scoped artifact.
+	 */
+	subdivision?: string
+
+	/**
+	 * Lowercase subdivision suffix (such as `ca`), retained for `--only` filtering.
 	 */
 	stateSlug?: string
 }
@@ -243,14 +247,45 @@ export function bundleArtifactRole(bundle: DataBundle, artifact: BundleArtifact)
 	return artifact.family ?? bundle.role ?? null
 }
 
+const SUBDIVISION_PATH_COUNTRY = /(?:^|\/)(?:address-points|interpolation)-([a-z]{2})-([a-z0-9]+)(?:-|\.)/iu
+
 /**
- * The ISO 3166-2 code of a per-state US artifact, such as `US-DC`, or `null` for any other artifact.
+ * The ISO 3166-2 subdivision code of a subdivision-scoped artifact (such as `US-DC` or `CA-ON`),
+ * or `null` for a whole-country or global artifact.
+ *
+ * Reads `artifact.subdivision` first, then derives `<CC>-<SUB>` from `bundle.countries`
+ * or the artifact's path when only a legacy `stateSlug` is supplied.
  */
-export function bundleArtifactSubdivision(artifact: BundleArtifact): string | null {
-	// country-branch: the per-state street databases are the US bundle's.
-	// Their slug is the ISO 3166-2 suffix.
-	return artifact.stateSlug ? `US-${artifact.stateSlug.toUpperCase()}` : null
+export function bundleArtifactSubdivision(
+	artifact: BundleArtifact,
+	bundle?: Pick<DataBundle, "countries">
+): string | null {
+	if (artifact.subdivision) {
+		return artifact.subdivision.trim().toUpperCase()
+	}
+
+	if (!artifact.stateSlug) return null
+
+	const slug = artifact.stateSlug.trim().toUpperCase()
+
+	if (/^[A-Z]{2}-[A-Z0-9]+$/u.test(slug)) return slug
+
+	const bundleCountry = bundle?.countries?.length === 1 ? bundle.countries[0]!.trim().toUpperCase() : null
+
+	if (bundleCountry) {
+		return `${bundleCountry}-${slug}`
+	}
+
+	const pathMatch = SUBDIVISION_PATH_COUNTRY.exec(artifact.localPath)
+
+	if (pathMatch?.[1]) {
+		return `${pathMatch[1].toUpperCase()}-${slug}`
+	}
+
+	return null
 }
+
+const US_INTERPOLATION_BUNDLE_VERSION = "2026-10-02"
 
 const US_INTERPOLATION_DATABASE_SIZES: Record<string, number> = {
 	ak: 27_258_880,
@@ -308,13 +343,14 @@ const US_INTERPOLATION_DATABASE_SIZES: Record<string, number> = {
 
 function usStreetArtifacts(): BundleArtifact[] {
 	return Object.entries(US_INTERPOLATION_DATABASE_SIZES).map(([slug, approxBytes]) => ({
-		remotePath: `street/us/${slug}/${US_INTERPOLATION_EXTRACT_VERSION}/interp.db`,
+		remotePath: `street/us/${slug}/${US_INTERPOLATION_BUNDLE_VERSION}/interp.db`,
 		localPath: `interpolation/interpolation-us-${slug}.db`,
 		md5Sidecar: false,
 		approxBytes,
 		family: "interpolation",
 		// `situs interpolation` reads no input but TIGER/Line edges and stamps this expression in its `layer_manifest`.
 		expression: "LicenseRef-USGov-Public-Domain",
+		subdivision: `US-${slug.toUpperCase()}`,
 		stateSlug: slug,
 	}))
 }
@@ -646,20 +682,26 @@ export function artifactURL(artifact: BundleArtifact, baseURL: string = PUBLIC_B
 }
 
 /**
- * Rewrites family-tagged per-state artifacts to the local paths of the versions
+ * Rewrites family-tagged subdivision artifacts to the local paths of the versions
  * pinned in `manifest`, leaving other artifacts unchanged.
  */
 export function resolveBundleArtifacts(bundle: DataBundle, manifest: DataReleaseManifest | null): BundleArtifact[] {
 	return bundle.artifacts.map((artifact) => {
-		if (!artifact.family || !artifact.stateSlug) return artifact
+		if (!artifact.family) return artifact
+
+		const subdivision = bundleArtifactSubdivision(artifact, bundle)
+
+		if (!subdivision) return artifact
 
 		const version = manifest?.[artifact.family]
 
 		if (!version) return artifact
 
+		const slug = subdivision.toLowerCase()
+
 		return {
 			...artifact,
-			localPath: `${artifact.family}/${artifact.family}-us-${artifact.stateSlug}-${version}.db`,
+			localPath: `${artifact.family}/${artifact.family}-${slug}-${version}.db`,
 		}
 	})
 }
@@ -684,6 +726,7 @@ export function filterArtifacts(artifacts: readonly BundleArtifact[], only: stri
 		(a) =>
 			a.remotePath.toLowerCase().includes(needle) ||
 			a.localPath.toLowerCase().includes(needle) ||
+			a.subdivision?.toLowerCase() === needle ||
 			a.stateSlug?.toLowerCase() === needle
 	)
 }

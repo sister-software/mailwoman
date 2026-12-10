@@ -4,8 +4,8 @@
 /**
  *   Hugging Face Hub artifact planning and client-side model loading for the Static Space demo.
  *
- *   Fetches `model.mwn1`, `model-card.json`, non-US postcode anchors, slim GB sector postcodes,
- *   pair indexes, and optional slim decoder FST from `huggingface.co/sister-software/mailwoman-en-us`.
+ *   Discovers `model.mwn1`, `model-card.json`, compact postcode anchors, postcode prefixes,
+ *   pair indexes, and optional slim decoder FST from `releases.json` on the Hub repository.
  *   The Space executes locally via Mailwoman's Rust `wasm32-simd128` kernel without calling R2 or Workers.
  */
 
@@ -14,9 +14,18 @@ import { loadNeuralClassifierFromURLs, type LoadFromURLsOptions, type LoadResult
 import type { Preset } from "@mailwoman/react/common/PresetChips"
 import type { VersionPickerProps } from "@mailwoman/react/map/geocoder/VersionPicker"
 import type { PipelineLoadingState } from "@mailwoman/react/pipeline/types"
+import {
+	postcodeCompactAnchorsOf,
+	fstFilesOf,
+	normalizeReleasesManifest,
+	postcodeAnchorFilesOf,
+	postcodePrefixFilesOf,
+	type ReleaseInfo,
+	type WireReleasesManifest,
+} from "mailwoman/browser-runtime/manifest"
 import type { FSTMatcherLike } from "mailwoman/browser-runtime/types"
 
-export type ModelFamily = "en-us"
+export type ModelFamily = "global" | "en-us"
 
 export type ModelSelection = "auto" | ModelFamily
 
@@ -34,8 +43,28 @@ export interface HFModelLoadPlan {
 	postcodeBinaryURLs: readonly string[]
 	postcodePrefixURLs: readonly string[]
 	pairIndexURLs: readonly string[]
-	slimFSTURL: string
+	slimFSTURL: string | null
 	streetMorphologyFSTURL: string
+}
+
+export interface BuildHFModelLoadPlanOptions {
+	/**
+	 * Release descriptor parsed from `releases.json`, driving postcode anchors, prefixes,
+	 * pair indexes, and FST filenames without hardcoded country lists.
+	 */
+	release?: ReleaseInfo | null
+	/**
+	 * Optional list of lowercase ISO 3166-1 alpha-2 country codes for pair indexes
+	 * when not already listed under `release.artifacts`.
+	 */
+	pairIndexCountries?: readonly string[]
+	/**
+	 * When true (the default), substitutes compact postcode siblings listed in
+	 * `release.postcodeAnchorsCompact` (or discovered from `release.artifacts`).
+	 *
+	 * @defaultValue `true`
+	 */
+	preferCompactPostcodes?: boolean
 }
 
 export interface LoadedHFModelBundle {
@@ -51,48 +80,30 @@ export interface LoadHFModelBundleOptions {
 	fetchImpl?: typeof fetch
 	loadClassifier?: (opts: LoadFromURLsOptions) => Promise<LoadResult>
 	wasmURL?: string
+	/**
+	 * Optional pre-fetched `ReleaseInfo` to bypass fetching `${base}/releases.json`.
+	 */
+	release?: ReleaseInfo | null
+	preferCompactPostcodes?: boolean
+}
+
+const GLOBAL_HUB_SPEC: HFModelSpec = {
+	baseURL: "https://huggingface.co/sister-software/mailwoman-en-us/resolve/main",
+	repo: "sister-software/mailwoman-en-us",
+	sizeLabel: "~22 MiB",
 }
 
 /**
  * Published Hugging Face Hub repositories available in the Static Space demo.
+ *
+ * `"global"` is the neutral alias beside the historical `"en-us"` identifier.
  */
 export const HF_MODEL_SPECS: Readonly<Record<ModelFamily, HFModelSpec>> = {
-	"en-us": {
-		baseURL: "https://huggingface.co/sister-software/mailwoman-en-us/resolve/main",
-		repo: "sister-software/mailwoman-en-us",
-		sizeLabel: "~22 MiB",
-	},
+	global: GLOBAL_HUB_SPEC,
+	"en-us": GLOBAL_HUB_SPEC,
 }
 
-/**
- * Postcode anchor binaries loaded beside `model.mwn1`.
- *
- * Uses the slim sector-aggregated `postcode-gb-sectors.bin` (~129 KiB) instead of the full
- * 20 MiB `postcode-gb.bin` unit table so the browser keeps its download budget compact.
- */
-const POSTCODE_ANCHOR_FILES = [
-	"postcode-us.bin",
-	"postcode-fr.bin",
-	"postcode-de.bin",
-	"postcode-es.bin",
-	"postcode-it.bin",
-	"postcode-gb-sectors.bin",
-] as const
-
-const POSTCODE_PREFIX_FILES = ["postcode-prefix-us.bin", "postcode-prefix-gb-esw.bin"] as const
-
-const PAIR_INDEX_FILES = [
-	"pair-index-us.bin",
-	"pair-index-fr.bin",
-	"pair-index-gb.bin",
-	"pair-index-de.bin",
-	"pair-index-es.bin",
-	"pair-index-it.bin",
-	"pair-index-in.bin",
-	"pair-index-nz.bin",
-] as const
-
-const SLIM_FST_FILE = "fst-en-US-slim.bin"
+const PAIR_INDEX_FILENAME = /^pair-index-[a-z]{2}\.bin$/u
 const STREET_MORPHOLOGY_FST_FILE = "fst-street-morphology.bin"
 
 /**
@@ -135,7 +146,7 @@ export function buildModelVersions(version: string | null): VersionPickerProps["
 
 	return [
 		{ version: "auto", label: `Auto (Global${suffix} byte-stem)` },
-		{ version: "en-us", label: `Global${suffix} (byte-stem)` },
+		{ version: "global", label: `Global${suffix} (byte-stem)` },
 	]
 }
 
@@ -149,23 +160,65 @@ export function presetCountryForInput(input: string): string | undefined {
 	return DEMO_PRESETS.find((preset) => preset.value.trim() === trimmed)?.country
 }
 
+function pairIndexFilesFromRelease(
+	release: ReleaseInfo | null | undefined,
+	explicitCountries?: readonly string[]
+): readonly string[] {
+	if (explicitCountries?.length) {
+		return explicitCountries.map((cc) => `pair-index-${cc.trim().toLowerCase()}.bin`)
+	}
+
+	if (!release?.artifacts) return []
+
+	return Object.keys(release.artifacts)
+		.filter((name) => PAIR_INDEX_FILENAME.test(name))
+		.toSorted()
+}
+
 /**
- * Builds the complete set of Hugging Face Hub resolve URLs for one model family.
+ * Builds the complete set of Hugging Face Hub resolve URLs for one model family
+ * from its `releases.json` {@link ReleaseInfo}.
  */
-export function buildHFModelLoadPlan(family: ModelFamily): HFModelLoadPlan {
+export function buildHFModelLoadPlan(family: ModelFamily, options: BuildHFModelLoadPlanOptions = {}): HFModelLoadPlan {
 	const spec = HF_MODEL_SPECS[family]
 	const base = spec.baseURL
+	const release = options.release ?? null
+	const preferCompact = options.preferCompactPostcodes ?? true
+	const compactMap = postcodeCompactAnchorsOf(release)
+
+	const postcodeAnchors = postcodeAnchorFilesOf(release).map((file) =>
+		preferCompact ? (compactMap[file] ?? file) : file
+	)
+
+	const postcodePrefixes = postcodePrefixFilesOf(release)
+	const pairIndexFiles = pairIndexFilesFromRelease(release, options.pairIndexCountries)
+	const fstFiles = fstFilesOf(release)
+	const selectedFST = fstFiles.slim ?? fstFiles.full
 
 	return {
 		family,
 		spec,
 		modelURL: `${base}/model.mwn1`,
 		modelCardURL: `${base}/model-card.json`,
-		postcodeBinaryURLs: POSTCODE_ANCHOR_FILES.map((file) => `${base}/${file}`),
-		postcodePrefixURLs: POSTCODE_PREFIX_FILES.map((file) => `${base}/${file}`),
-		pairIndexURLs: PAIR_INDEX_FILES.map((file) => `${base}/${file}`),
-		slimFSTURL: `${base}/${SLIM_FST_FILE}`,
+		postcodeBinaryURLs: postcodeAnchors.map((file) => `${base}/${file}`),
+		postcodePrefixURLs: postcodePrefixes.map((file) => `${base}/${file}`),
+		pairIndexURLs: pairIndexFiles.map((file) => `${base}/${file}`),
+		slimFSTURL: selectedFST ? `${base}/${selectedFST}` : null,
 		streetMorphologyFSTURL: `${base}/${STREET_MORPHOLOGY_FST_FILE}`,
+	}
+}
+
+async function fetchHubDefaultRelease(baseURL: string, fetchImpl: typeof fetch): Promise<ReleaseInfo | null> {
+	try {
+		const res = await fetchImpl(`${baseURL}/releases.json`)
+
+		if (!res.ok) return null
+
+		const manifest = normalizeReleasesManifest((await res.json()) as WireReleasesManifest)
+
+		return manifest.releases.find((entry) => entry.version === manifest.defaultVersion) ?? manifest.releases[0] ?? null
+	} catch {
+		return null
 	}
 }
 
@@ -252,9 +305,18 @@ export async function loadHFModelBundle(
 	family: ModelFamily,
 	options: LoadHFModelBundleOptions = {}
 ): Promise<LoadedHFModelBundle> {
-	const plan = buildHFModelLoadPlan(family)
-	const label = `${plan.spec.repo} (${plan.spec.sizeLabel})`
+	const spec = HF_MODEL_SPECS[family]
 	const baseFetch = options.fetchImpl ?? globalThis.fetch
+
+	const release =
+		options.release !== undefined ? options.release : await fetchHubDefaultRelease(spec.baseURL, baseFetch)
+
+	const plan = buildHFModelLoadPlan(family, {
+		release,
+		preferCompactPostcodes: options.preferCompactPostcodes,
+	})
+
+	const label = `${plan.spec.repo} (${plan.spec.sizeLabel})`
 	const loadClassifier = options.loadClassifier ?? loadNeuralClassifierFromURLs
 	const onProgress = options.onProgress
 
@@ -294,7 +356,7 @@ export async function loadHFModelBundle(
 			...(options.wasmURL ? { wasmRunner: { wasmURL: options.wasmURL } } : {}),
 			fetchImpl,
 		}),
-		loadOptionalFST(plan.slimFSTURL, baseFetch),
+		plan.slimFSTURL ? loadOptionalFST(plan.slimFSTURL, baseFetch) : Promise.resolve(null),
 		loadOptionalFST(plan.streetMorphologyFSTURL, baseFetch),
 	])
 

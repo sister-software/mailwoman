@@ -59,7 +59,7 @@ import { openOSMRegionDatabases } from "#geocode/layers/osm"
 import { layerDatabasePath, layerDatabases, resolveLayerDatabasePath } from "#geocode/layers/paths"
 import { createGeocodeSessionOptions } from "#geocode/options"
 import { GenerationServices, registerGenerationServices } from "#geocode/session/services"
-import { banLayer, BANLayerService, osmLayer } from "#services/entry/node"
+import { nationalRegistersLayer, NationalRegistersLayerService, osmLayer } from "#services/entry/node"
 import { installFixtureArtifact } from "#test-kit/fixture-registry"
 import { buildFixtureFST, FIXTURE_FST_PLACES } from "#test-kit/fst-fixture"
 
@@ -461,14 +461,17 @@ describe("each overlay on its own role", () => {
 async function openRooftopLayers(root: PathBuilderLike) {
 	const registry = new ServiceRegistry()
 
-	registerGenerationServices(registry, createGeocodeSessionOptions({ dataRoot: root }), [banLayer, osmLayer])
+	registerGenerationServices(registry, createGeocodeSessionOptions({ dataRoot: root }), [
+		nationalRegistersLayer,
+		osmLayer,
+	])
 
 	try {
 		const selection = await registry.resolve(GenerationServices.selection)
 
 		return {
 			generation: selection.catalog.generation,
-			national: await registry.resolve(BANLayerService),
+			national: await registry.resolve(NationalRegistersLayerService),
 			osm: await registry.resolve(GenerationServices.osm),
 			[Symbol.asyncDispose]: () => registry[Symbol.asyncDispose](),
 		}

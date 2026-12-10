@@ -13,13 +13,19 @@
 
 import { describe, expect, test } from "vitest"
 
-import { postcodeAnchorFilesOf, postcodePrefixFilesOf } from "#browser-runtime/manifest"
 import {
-	ADDRESS_LAYER_VERSIONS,
+	postcodeCompactAnchorsOf,
+	fstFilesOf,
+	postcodeAnchorFilesOf,
+	postcodePrefixFilesOf,
+} from "#browser-runtime/manifest"
+import {
 	addressLayerFileURL,
+	addressLayerIndexURL,
 	addressLayerManifestURL,
-	addressLayerVersionForCountry,
 	assetURL,
+	interpolationFileURL,
+	interpolationIndexURL,
 	neuralClassifierLoadURLs,
 	OSM_RELEASE,
 	osmPlacesDatabaseKey,
@@ -30,7 +36,6 @@ import {
 	pairIndexBaseURL,
 	pairIndexManifestURL,
 	pairIndexURLs,
-	streetExtractURL,
 } from "#browser-runtime/resources"
 
 describe("pair-index URL construction", () => {
@@ -70,37 +75,53 @@ describe("neuralClassifierLoadURLs — one configuration for the primary and com
 		expect(urls.postcodeBinaryURLs).toEqual([])
 	})
 
-	test("substitutes postcode-gb-sectors.bin for postcode-gb.bin by default and allows opting out", () => {
-		const defaultURLs = neuralClassifierLoadURLs("en-US", "v1", {
-			postcodeAnchors: ["postcode-gb.bin"],
+	test("substitutes compact postcode siblings declared in postcodeAnchorsCompact by default and allows opting out", () => {
+		const compactMap = {
+			"postcode-gb.bin": "postcode-gb-sectors.bin",
+			"postcode-nl.bin": "postcode-nl-compact.bin",
+		}
+
+		const defaultURLs = neuralClassifierLoadURLs("global", "v1", {
+			postcodeAnchors: ["postcode-gb.bin", "postcode-nl.bin", "postcode-us.bin"],
+			postcodeAnchorsCompact: compactMap,
 			pairIndexCountries: [],
 		})
 
-		expect(defaultURLs.postcodeBinaryURLs).toEqual([assetURL("en-US", "v1", "postcode-gb-sectors.bin")])
+		expect(defaultURLs.postcodeBinaryURLs).toEqual([
+			assetURL("global", "v1", "postcode-gb-sectors.bin"),
+			assetURL("global", "v1", "postcode-nl-compact.bin"),
+			assetURL("global", "v1", "postcode-us.bin"),
+		])
+
 		expect(defaultURLs.postcodePrefixURLs).toEqual([])
 
-		const fullURLs = neuralClassifierLoadURLs("en-US", "v1", {
-			postcodeAnchors: ["postcode-gb.bin"],
+		const fullURLs = neuralClassifierLoadURLs("global", "v1", {
+			postcodeAnchors: ["postcode-gb.bin", "postcode-nl.bin"],
+			postcodeAnchorsCompact: compactMap,
 			pairIndexCountries: [],
-			preferGBSectorPostcodes: false,
+			preferCompactPostcodes: false,
 		})
 
-		expect(fullURLs.postcodeBinaryURLs).toEqual([assetURL("en-US", "v1", "postcode-gb.bin")])
+		expect(fullURLs.postcodeBinaryURLs).toEqual([
+			assetURL("global", "v1", "postcode-gb.bin"),
+			assetURL("global", "v1", "postcode-nl.bin"),
+		])
 	})
 
 	test("requests each postcode-prefix index the release lists, from the release directory", () => {
-		const urls = neuralClassifierLoadURLs("en-US", "v1", {
+		const urls = neuralClassifierLoadURLs("global", "v1", {
 			postcodeAnchors: [],
 			pairIndexCountries: [],
 			postcodePrefixes: ["postcode-prefix-us.bin"],
 		})
 
-		expect(urls.postcodePrefixURLs).toEqual([assetURL("en-US", "v1", "postcode-prefix-us.bin")])
+		expect(urls.postcodePrefixURLs).toEqual([assetURL("global", "v1", "postcode-prefix-us.bin")])
 	})
 
 	test("defaults byte-stem releases to model.mwn1 without tokenizerURL, and includes tokenizerURL only for SentencePiece", () => {
-		const byteStem = neuralClassifierLoadURLs("en-us", "v12.2.0", {
+		const byteStem = neuralClassifierLoadURLs("global", "v12.2.0", {
 			postcodeAnchors: ["postcode-us.bin", "postcode-gb.bin"],
+			postcodeAnchorsCompact: { "postcode-gb.bin": "postcode-gb-sectors.bin" },
 			pairIndexCountries: ["gb"],
 			encoder: "byte-stem",
 		})
@@ -112,12 +133,12 @@ describe("neuralClassifierLoadURLs — one configuration for the primary and com
 		})
 
 		expect(byteStem.tokenizerURL).toBeUndefined()
-		expect(byteStem.modelURL).toBe(assetURL("en-us", "v12.2.0", "model.mwn1"))
-		expect(byteStem.packedModelURL).toBe(assetURL("en-us", "v12.2.0", "model.mwn1"))
+		expect(byteStem.modelURL).toBe(assetURL("global", "v12.2.0", "model.mwn1"))
+		expect(byteStem.packedModelURL).toBe(assetURL("global", "v12.2.0", "model.mwn1"))
 
 		expect(byteStem.postcodeBinaryURLs).toEqual([
-			assetURL("en-us", "v12.2.0", "postcode-us.bin"),
-			assetURL("en-us", "v12.2.0", "postcode-gb-sectors.bin"),
+			assetURL("global", "v12.2.0", "postcode-us.bin"),
+			assetURL("global", "v12.2.0", "postcode-gb-sectors.bin"),
 		])
 
 		expect(sentencePiece.tokenizerURL).toBe(assetURL("en-us", "v11.2.0", "tokenizer.model"))
@@ -134,26 +155,54 @@ describe("postcodePrefixFilesOf", () => {
 	})
 })
 
-describe("postcodeAnchorFilesOf", () => {
-	test("reads the entry's list", () => {
+describe("postcodeAnchorFilesOf, postcodeCompactAnchorsOf, and fstFilesOf", () => {
+	test("reads explicit lists and discovers anchors, compact siblings, and FST filenames from artifacts", () => {
+		const sha256 = "0".repeat(64)
+
 		expect(postcodeAnchorFilesOf({ hasAnchor: true, postcodeAnchors: ["postcode-gb.bin"] })).toEqual([
 			"postcode-gb.bin",
 		])
-	})
 
-	test("reads an entry without a list as the files those releases shipped", () => {
-		expect(postcodeAnchorFilesOf({ hasAnchor: true })).toEqual([
-			"postcode-us.bin",
-			"postcode-de.bin",
-			"postcode-fr.bin",
-		])
+		expect(
+			postcodeAnchorFilesOf({
+				hasAnchor: true,
+				artifacts: {
+					"postcode-fr.bin": { bytes: 1, sha256 },
+					"postcode-gb-sectors.bin": { bytes: 1, sha256 },
+					"postcode-us.bin": { bytes: 1, sha256 },
+				},
+			})
+		).toEqual(["postcode-fr.bin", "postcode-us.bin"])
 
+		expect(postcodeAnchorFilesOf({ hasAnchor: true })).toEqual([])
 		expect(postcodeAnchorFilesOf({ hasAnchor: false })).toEqual([])
 		expect(postcodeAnchorFilesOf(null)).toEqual([])
+
+		expect(
+			postcodeCompactAnchorsOf({
+				artifacts: {
+					"postcode-gb-sectors.bin": { bytes: 1, sha256 },
+					"postcode-nl-compact.bin": { bytes: 1, sha256 },
+				},
+			})
+		).toEqual({
+			"postcode-gb.bin": "postcode-gb-sectors.bin",
+			"postcode-nl.bin": "postcode-nl-compact.bin",
+		})
+
+		expect(
+			fstFilesOf({
+				artifacts: {
+					"fst-global.bin": { bytes: 1, sha256 },
+					"fst-global-slim.bin": { bytes: 1, sha256 },
+					"fst-street-morphology.bin": { bytes: 1, sha256 },
+				},
+			})
+		).toEqual({ slim: "fst-global-slim.bin", full: "fst-global.bin" })
 	})
 })
 
-describe("OSM_RELEASE key derivation and US street extract URLs", () => {
+describe("OSM_RELEASE key derivation and catalog-driven layer URLs", () => {
 	test("derives places, street, and manifest keys from one OSM_RELEASE planet date", () => {
 		expect(OSM_RELEASE).toBe("2026-10-26")
 		expect(osmPlacesDatabaseKey()).toBe("osm-places/planet-2026-10-26/places-osm.db")
@@ -169,16 +218,8 @@ describe("OSM_RELEASE key derivation and US street extract URLs", () => {
 		)
 	})
 
-	test("formats versioned US interpolation extract URLs", () => {
-		expect(streetExtractURL("dc", "interp")).toBe(
-			"https://public.mailwoman.post/mailwoman/street/us/dc/2026-10-02/interp.db"
-		)
-	})
-
-	test("formats address-layer manifest and region file URLs from pinned versions", () => {
-		expect(ADDRESS_LAYER_VERSIONS["US"]).toBe("2026-12-03")
-		expect(addressLayerVersionForCountry("us")).toBe("2026-12-03")
-		expect(addressLayerVersionForCountry("ZZ")).toBeNull()
+	test("formats address-layer and interpolation catalog, manifest, and file URLs", () => {
+		expect(addressLayerIndexURL()).toBe("https://public.mailwoman.post/mailwoman/addresses/index.json")
 
 		expect(addressLayerManifestURL("US", "2026-12-03")).toBe(
 			"https://public.mailwoman.post/mailwoman/addresses/us/2026-12-03/manifest.json"
@@ -186,6 +227,12 @@ describe("OSM_RELEASE key derivation and US street extract URLs", () => {
 
 		expect(addressLayerFileURL("addresses/us-wi/2026-12-03/lookup.db")).toBe(
 			"https://public.mailwoman.post/mailwoman/addresses/us-wi/2026-12-03/lookup.db"
+		)
+
+		expect(interpolationIndexURL()).toBe("https://public.mailwoman.post/mailwoman/interpolation/index.json")
+
+		expect(interpolationFileURL("interpolation/ca-on/2026-12-10/interp.db")).toBe(
+			"https://public.mailwoman.post/mailwoman/interpolation/ca-on/2026-12-10/interp.db"
 		)
 	})
 })

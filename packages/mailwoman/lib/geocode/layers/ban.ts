@@ -24,6 +24,7 @@ import { isNationalAddressPointArtifact } from "#geocode/layers/osm"
  * The import stays dynamic so a parse-only command doesn't load the provider.
  *
  * @throws When the package fails to load, or when the provider cannot read the extract directory.
+ * @public
  */
 export async function openBANRegionDatabases(
 	dataRoot: PathBuilderLike,

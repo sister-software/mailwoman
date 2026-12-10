@@ -2,14 +2,19 @@
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
 /**
- *   Opens national open-register address-point databases stored under `<data-root>/db/address-points/`,
- *   such as Australia's Geoscape G-NAF (`address-points-au.db`), outside the OpenStreetMap directory.
+ *   Unified manifest- and catalog-driven national address-point and street-centroid provider.
  *
- *   Each registered country's database is checked against `MAILWOMAN_REFUSE_OBLIGATIONS`
- *   before attaching, so an installation that refuses share-alike terms still serves
- *   permissive registers and still stops if a share-alike artifact sits at a register path.
+ *   Discovers national open-register and Overture address-point databases across all countries from:
+ *   1. `LayerCatalog` active selection (`ServingRole.AddressPoints` and `ServingRole.StreetCentroids`).
+ *   2. Conventional national register directories (`db/ban/` and `db/address-points/`).
+ *
+ *   Reads `localityLevel`, `countries`, and `sourceLocations` from each artifact's
+ *   `layer_manifest` and enforces `MAILWOMAN_REFUSE_OBLIGATIONS` before attaching.
  */
 
+import { banDatabaseRoot } from "@mailwoman/ban/paths"
+import { banExtractCountryFor } from "@mailwoman/ban/street-locale"
+import { sortedGlob } from "@mailwoman/core/fs/readers"
 import { pathExists } from "@mailwoman/core/fs/readers/stat"
 import {
 	LayerManifestState,
@@ -24,42 +29,53 @@ import type {
 	RegionLayerDatabase,
 	SourceLocation,
 } from "@mailwoman/core/resolver"
-import { GNAF_SOURCE_LOCATIONS } from "@mailwoman/corpus/au/adapters/gnaf/source"
+import { compareByScalarValue } from "@mailwoman/core/strings/compare"
 import { parseObligationRefusals } from "@mailwoman/license/refusals"
-import { AddressPointSqliteLookup } from "@mailwoman/resolver-wof-sqlite"
-import { createStreetLocaleRegistry } from "@mailwoman/resolver-wof-sqlite/labels/street"
+import { AddressPointSqliteLookup, StreetCentroidSqliteLookup } from "@mailwoman/resolver-wof-sqlite"
+import { streetLocaleForCountry } from "@mailwoman/resolver-wof-sqlite/labels/street"
+import { addressPointDatabaseRoot } from "@mailwoman/resolver-wof-sqlite/paths"
 import { DatabaseClient } from "@mailwoman/sqlite/client"
-import { resolvePathBuilder, type PathBuilderLike } from "path-ts"
+import { tableExists } from "@mailwoman/sqlite/introspection"
+import { basename, resolvePathBuilder, type PathBuilderLike } from "path-ts"
 
 import { LayerCatalog } from "#data/catalog"
 import { assertLayerObligationsAccepted } from "#data/terms/obligations"
 import { $public } from "#env"
-import { nationalAddressPointsPath } from "#geocode/layers/national-overture"
-import { isNationalAddressPointArtifact } from "#geocode/layers/osm"
+import { isNationalAddressPointArtifact, isNationalStreetArtifact } from "#geocode/layers/osm"
 
-/**
- * The countries with a national open-register address-point database under
- * `db/address-points/`, in ISO 3166-1 alpha-2.
- */
-// country-branch: the list records which non-Overture national registers live under `db/address-points/`.
-// A read of the layer catalog's national address-point artifacts would replace it.
-const NATIONAL_REGISTER_COUNTRIES = ["au"] as const
-
-type NationalRegisterCountry = (typeof NATIONAL_REGISTER_COUNTRIES)[number]
-
-const registry = createStreetLocaleRegistry(
-	NATIONAL_REGISTER_COUNTRIES,
-	"Build its national register address-point database and add it to NATIONAL_REGISTER_COUNTRIES in registers.ts."
-)
-
-const REGISTER_SOURCE_LOCATIONS: Readonly<Record<NationalRegisterCountry, Readonly<Record<string, SourceLocation>>>> = {
-	au: GNAF_SOURCE_LOCATIONS,
-}
+const COUNTRY_CODE_PATTERN = /^[a-z]{2}$/u
+const ADDRESS_POINTS_FILENAME = /^address-points-([a-z]{2})\.db$/u
+const STREET_CENTROIDS_FILENAME = /^street-centroids-([a-z]{2})\.db$/u
 
 type RegisterAdmission = (manifest: LayerManifest, path: string) => void
 
+interface ResolvedRegisterFile {
+	path: string
+	localityLevel: "place" | "finest"
+	sourceLocations: Readonly<Record<string, SourceLocation>>
+}
+
+interface ResolvedCountryRegisters {
+	addressPoints?: ResolvedRegisterFile
+	streetCentroids?: ResolvedRegisterFile
+}
+
+function sourceLocationsFromManifest(manifest: LayerManifest | null): Readonly<Record<string, SourceLocation>> {
+	if (!manifest?.source || !manifest.sourceURL) return {}
+
+	return {
+		[manifest.source]: {
+			title: manifest.attribution?.trim() || manifest.source,
+			url: manifest.sourceURL,
+		},
+	}
+}
+
 /**
- * Opens and caches national open-register address-point lookups by country.
+ * Opens and caches national open-register address-point and street-centroid lookups by country.
+ *
+ * Discovers artifacts dynamically from `LayerCatalog`, `db/ban/`, and `db/address-points/`,
+ * reading `localityLevel`, `countries`, and `sourceLocations` from each database's `layer_manifest`.
  *
  * Use {@link NationalRegisterDatabaseProvider.create} or {@link openNationalRegisterDatabases},
  * because `for` answers only from the paths `warm` verified on disk.
@@ -71,8 +87,8 @@ export class NationalRegisterDatabaseProvider implements RegionDatabaseProvider<
 	readonly #catalog: LayerCatalog | undefined
 	readonly #admit: RegisterAdmission | undefined
 	readonly #cache = new Map<string, RegionDatabases>()
-	readonly #onDisk = new Set<string>()
-	readonly #selected = new Map<string, string>()
+	readonly #resolved = new Map<string, ResolvedCountryRegisters>()
+	readonly #aliases = new Map<string, string>()
 	#warmPromise?: Promise<void>
 
 	constructor(dataRoot: PathBuilderLike, options: { catalog?: LayerCatalog; admit?: RegisterAdmission } = {}) {
@@ -82,7 +98,7 @@ export class NationalRegisterDatabaseProvider implements RegionDatabaseProvider<
 	}
 
 	/**
-	 * Constructs a provider and warms its on-disk map before answering queries.
+	 * Constructs a provider and warms its verified register map before answering queries.
 	 *
 	 * @throws When an admission policy refuses an on-disk database or cannot read its manifest.
 	 */
@@ -99,68 +115,216 @@ export class NationalRegisterDatabaseProvider implements RegionDatabaseProvider<
 
 	readonly warm = (): Promise<void> => (this.#warmPromise ??= this.#probe())
 
-	#path(cc: string): string {
-		return this.#selected.get(cc) ?? nationalAddressPointsPath(this.#dataRoot, cc)
+	#record(
+		cc: string,
+		tier: "addressPoints" | "streetCentroids",
+		file: ResolvedRegisterFile,
+		coveredCountries: readonly string[] | null
+	): void {
+		const existing = this.#resolved.get(cc) ?? {}
+
+		if (existing[tier]) return
+
+		existing[tier] = file
+		this.#resolved.set(cc, existing)
+
+		if (coveredCountries) {
+			for (const covered of coveredCountries) {
+				const lowered = covered.toLowerCase()
+
+				if (COUNTRY_CODE_PATTERN.test(lowered) && lowered !== cc && !this.#aliases.has(lowered)) {
+					this.#aliases.set(lowered, cc)
+				}
+			}
+		}
+	}
+
+	async #verifyDatabase(
+		path: string,
+		options: { defaultLocalityLevel: "place" | "finest"; requiredTable?: string }
+	): Promise<{ file: ResolvedRegisterFile; countries: readonly string[] | null } | null> {
+		if (!(await pathExists(path))) return null
+
+		using db = new DatabaseClient<layerschemadatabase>(path, { readOnly: true })
+
+		if (options.requiredTable && !tableExists(db, options.requiredTable)) {
+			return null
+		}
+
+		const read = await probeLayerManifest(db)
+
+		if (this.#admit) {
+			if (read.state === LayerManifestState.Absent) {
+				throw new Error(
+					`MAILWOMAN_REFUSE_OBLIGATIONS is set, and ${path} can't be checked against it: ${read.reason}. ` +
+						"Rebuild the layer, or unset MAILWOMAN_REFUSE_OBLIGATIONS."
+				)
+			}
+
+			this.#admit(read.manifest, path)
+		}
+
+		const manifest = read.state === LayerManifestState.Present ? read.manifest : null
+
+		return {
+			file: {
+				path,
+				localityLevel: manifest?.localityLevel ?? options.defaultLocalityLevel,
+				sourceLocations: sourceLocationsFromManifest(manifest),
+			},
+			countries: manifest?.countries ?? null,
+		}
 	}
 
 	async #probe(): Promise<void> {
 		const catalog = this.#catalog ?? (await LayerCatalog.read(this.#dataRoot))
 
-		for (const cc of registry.supported()) {
+		// 1. Active LayerCatalog selections for whole-country address points and street centroids.
+		const catalogAddressCountries = new Set<string>()
+		const catalogStreetCountries = new Set<string>()
+
+		for (const entry of catalog.selection?.entries ?? []) {
+			if (!entry.scope.country || entry.scope.subdivision !== null) continue
+
+			const lowered = entry.scope.country.toLowerCase()
+
+			if (!COUNTRY_CODE_PATTERN.test(lowered)) continue
+
+			if (entry.role === ServingRole.AddressPoints) {
+				catalogAddressCountries.add(lowered)
+			} else if (entry.role === ServingRole.StreetCentroids) {
+				catalogStreetCountries.add(lowered)
+			}
+		}
+
+		for (const cc of [...catalogAddressCountries].toSorted(compareByScalarValue)) {
 			const selected = await catalog.firstPath(
 				ServingRole.AddressPoints,
 				{ country: cc.toUpperCase(), subdivision: null },
 				isNationalAddressPointArtifact
 			)
 
-			if (selected) {
-				this.#selected.set(cc, selected)
+			if (!selected) continue
+
+			const verified = await this.#verifyDatabase(selected, { defaultLocalityLevel: "finest" })
+
+			if (verified) {
+				this.#record(cc, "addressPoints", verified.file, verified.countries)
 			}
+		}
 
-			const path = this.#path(cc)
+		for (const cc of [...catalogStreetCountries].toSorted(compareByScalarValue)) {
+			const selected = await catalog.firstPath(
+				ServingRole.StreetCentroids,
+				{ country: cc.toUpperCase(), subdivision: null },
+				isNationalStreetArtifact
+			)
 
-			if (!(await pathExists(path))) continue
+			if (!selected) continue
 
-			if (this.#admit) {
-				using db = new DatabaseClient<layerschemadatabase>(path, { readOnly: true })
-				const read = await probeLayerManifest(db)
+			// Attach only `street_centroid`-schema extracts here.
+			// Full `street`/`street_name` tables belong to `NationalStreetDatabaseProvider`.
+			const verified = await this.#verifyDatabase(selected, {
+				defaultLocalityLevel: "place",
+				requiredTable: "street_centroid",
+			})
 
-				if (read.state === LayerManifestState.Absent) {
-					throw new Error(
-						`MAILWOMAN_REFUSE_OBLIGATIONS is set, and ${path} can't be checked against it: ${read.reason}. ` +
-							"Rebuild the layer, or unset MAILWOMAN_REFUSE_OBLIGATIONS."
-					)
+			if (verified) {
+				this.#record(cc, "streetCentroids", verified.file, verified.countries)
+			}
+		}
+
+		// 2. Conventional national register directory `db/ban/` (rooftop points and street centroids).
+		const banRoot = banDatabaseRoot(this.#dataRoot)
+
+		if (await pathExists(banRoot)) {
+			for (const entry of await sortedGlob(banRoot, "address-points-*.db")) {
+				const match = ADDRESS_POINTS_FILENAME.exec(basename(entry.toString()))
+
+				if (!match?.[1] || this.#resolved.get(match[1])?.addressPoints) continue
+
+				const verified = await this.#verifyDatabase(entry.toString(), { defaultLocalityLevel: "place" })
+
+				if (verified) {
+					this.#record(match[1], "addressPoints", verified.file, verified.countries)
 				}
-
-				this.#admit(read.manifest, path)
 			}
 
-			this.#onDisk.add(path)
+			for (const entry of await sortedGlob(banRoot, "street-centroids-*.db")) {
+				const match = STREET_CENTROIDS_FILENAME.exec(basename(entry.toString()))
+
+				if (!match?.[1] || this.#resolved.get(match[1])?.streetCentroids) continue
+
+				const verified = await this.#verifyDatabase(entry.toString(), {
+					defaultLocalityLevel: "place",
+					requiredTable: "street_centroid",
+				})
+
+				if (verified) {
+					this.#record(match[1], "streetCentroids", verified.file, verified.countries)
+				}
+			}
+		}
+
+		// 3. Conventional national register / Overture directory `db/address-points/`.
+		const addressPointsRoot = addressPointDatabaseRoot(this.#dataRoot)
+
+		if (await pathExists(addressPointsRoot)) {
+			for (const entry of await sortedGlob(addressPointsRoot, "address-points-*.db")) {
+				const match = ADDRESS_POINTS_FILENAME.exec(basename(entry.toString()))
+
+				if (!match?.[1] || this.#resolved.get(match[1])?.addressPoints) continue
+
+				const verified = await this.#verifyDatabase(entry.toString(), { defaultLocalityLevel: "finest" })
+
+				if (verified) {
+					this.#record(match[1], "addressPoints", verified.file, verified.countries)
+				}
+			}
 		}
 	}
 
+	#resolveCountryKey(country: string): string {
+		const lowered = country.trim().toLowerCase()
+
+		if (this.#resolved.has(lowered)) return lowered
+
+		const manifestAlias = this.#aliases.get(lowered)
+
+		if (manifestAlias) return manifestAlias
+
+		const banAlias = banExtractCountryFor(lowered)
+
+		if (banAlias && this.#resolved.has(banAlias)) return banAlias
+
+		return lowered
+	}
+
 	/**
-	 * Returns the rooftop lookup for an ISO 3166-1 alpha-2 country, or `{}`
-	 * when the country is unsupported or its database isn't on disk.
+	 * Returns the rooftop and street-centroid lookups for an ISO 3166-1 alpha-2 country,
+	 * or `{}` when no national register database is available for that country.
 	 */
 	readonly for = (country: string): RegionDatabases => {
-		const cc = country.toLowerCase()
+		const cc = this.#resolveCountryKey(country)
 		const cached = this.#cache.get(cc)
 
 		if (cached) return cached
 
 		const entry: RegionDatabases = {}
+		const target = this.#resolved.get(cc)
 
-		if (registry.supported().includes(cc)) {
-			const path = this.#path(cc)
+		if (target) {
+			const streetLocale = streetLocaleForCountry(cc)
 
-			if (this.#onDisk.has(path)) {
-				// G-NAF stores suburb-level locality names in `locality_norm`, which can be a part of
-				// the broader city an address line gives (for example `city` under `Canberra ACT 2601`).
-				entry.addressPoints = new AddressPointSqliteLookup(path, {
-					streetLocale: registry.localeFor(cc),
-					localityLevel: "finest",
+			if (target.addressPoints) {
+				entry.addressPoints = new AddressPointSqliteLookup(target.addressPoints.path, {
+					streetLocale,
+					localityLevel: target.addressPoints.localityLevel,
 				})
+			}
+
+			if (target.streetCentroids) {
+				entry.streetCentroids = new StreetCentroidSqliteLookup(target.streetCentroids.path, { streetLocale })
 			}
 		}
 
@@ -170,25 +334,39 @@ export class NationalRegisterDatabaseProvider implements RegionDatabaseProvider<
 	}
 
 	/**
-	 * The address-point file `for(country)` reads, from the record `warm` made.
+	 * The address-point and street-centroid files `for(country)` reads, from the record `warm` made.
 	 */
 	readonly layerDatabases = (country: string): RegionLayerDatabase[] => {
-		const cc = country.toLowerCase()
+		const cc = this.#resolveCountryKey(country)
+		const target = this.#resolved.get(cc)
 
-		if (!registry.supported().includes(cc)) return []
+		if (!target) return []
 
-		const path = this.#path(cc)
+		const files: RegionLayerDatabase[] = []
 
-		if (!this.#onDisk.has(path)) return []
+		if (target.addressPoints) {
+			files.push({
+				tier: "addressPoints",
+				path: target.addressPoints.path,
+				sourceLocations: target.addressPoints.sourceLocations,
+			})
+		}
 
-		const sourceLocations = REGISTER_SOURCE_LOCATIONS[cc as NationalRegisterCountry] ?? {}
+		if (target.streetCentroids) {
+			files.push({
+				tier: "streetCentroids",
+				path: target.streetCentroids.path,
+				sourceLocations: target.streetCentroids.sourceLocations,
+			})
+		}
 
-		return [{ tier: "addressPoints", path, sourceLocations }]
+		return files
 	};
 
 	[Symbol.dispose](): void {
 		for (const entry of this.#cache.values()) {
 			;(entry.addressPoints as Disposable | undefined)?.[Symbol.dispose]()
+			;(entry.streetCentroids as Disposable | undefined)?.[Symbol.dispose]()
 		}
 
 		this.#cache.clear()
@@ -196,8 +374,8 @@ export class NationalRegisterDatabaseProvider implements RegionDatabaseProvider<
 }
 
 /**
- * Opens the national open-register address-point databases under `dataRoot`, enforcing
- * `MAILWOMAN_REFUSE_OBLIGATIONS` against each database's recorded `layer_manifest`.
+ * Opens national open-register and Overture address-point databases under `dataRoot`,
+ * enforcing `MAILWOMAN_REFUSE_OBLIGATIONS` against each database's recorded `layer_manifest`.
  *
  * @param catalog One reading of the active selection, read from `dataRoot` when omitted.
  * @throws When `MAILWOMAN_REFUSE_OBLIGATIONS` refuses a database's recorded license

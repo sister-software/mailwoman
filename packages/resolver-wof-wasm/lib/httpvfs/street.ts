@@ -6,9 +6,8 @@
  *
  * Exact address-point lookups run through `@mailwoman/resolver-wof-sqlite/address/keys/point-lookup`'s
  * `AddressKeyPointLookup` directly over a {@link RangeDatabase} (which satisfies `AddressStatementRunner`).
- * TIGER range interpolation stays here in `HTTPVFSInterpolator` until the interpolation layer is rekeyed.
- *
- * It must keep its parity preference and range scoping in lockstep with `StreetInterpolator`.
+ * Segment range interpolation runs through {@link HTTPVFSInterpolator}, keeping parity
+ * preference and range scoping in lockstep with `StreetInterpolator`.
  */
 
 import { memoizeResettable } from "@mailwoman/core/async/memoize"
@@ -26,11 +25,13 @@ const SEGMENTS_BY_POSTCODE = `SELECT ${SEGMENT_COLUMNS} FROM street_segment WHER
 
 const SEGMENTS_BY_STREET = `SELECT ${SEGMENT_COLUMNS} FROM street_segment WHERE street_norm = ? AND min_hn <= ? AND max_hn >= ?`
 
+const MANIFEST_PROVENANCE = "SELECT source, version FROM layer_manifest LIMIT 1"
+
 export interface StreetInterpHit {
 	lat: number
 	lon: number
 	interpolated: true
-	method: "tiger_range"
+	method: "range_interpolation"
 	parityMatched: boolean
 	uncertaintyM: number
 	source: string
@@ -38,20 +39,57 @@ export interface StreetInterpHit {
 }
 
 /**
- * Tiger-range interpolation, the async twin of `StreetInterpolator`.
+ * Options for {@linkcode HTTPVFSInterpolator}.
+ */
+export interface HTTPVFSInterpolatorOptions {
+	/**
+	 * Fallback source identifier used when a row omits `source` and `layer_manifest` is absent.
+	 */
+	source?: string
+	/**
+	 * Fallback release identifier used when a row omits `release` and `layer_manifest` is absent.
+	 */
+	release?: string
+}
+
+/**
+ * Segment range interpolation over a byte-range SQLite database, the async twin of `StreetInterpolator`.
  *
- * Postcode-scoped, abstaining on cross-ZIP ambiguity.
+ * Postcode-scoped, abstaining on cross-postcode ambiguity, and reading provenance
+ * defaults from `layer_manifest` when present.
  */
 export class HTTPVFSInterpolator {
 	readonly #database: RangeDatabase
+	readonly #defaultSource: string
+	readonly #defaultRelease: string
 	/**
 	 * One memoized query to confirm the extract includes `street_segment`.
 	 */
 	readonly #hasTable: () => Promise<boolean>
+	/**
+	 * One memoized query reading fallback `source` and `version` from `layer_manifest` when present.
+	 */
+	readonly #manifestProvenance: () => Promise<{ source: string; release: string } | null>
 
-	constructor(database: RangeDatabase) {
+	constructor(database: RangeDatabase, options: HTTPVFSInterpolatorOptions = {}) {
 		this.#database = database
+		this.#defaultSource = options.source ?? ""
+		this.#defaultRelease = options.release ?? ""
 		this.#hasTable = memoizeResettable(() => tableExists(database, "street_segment"))
+
+		this.#manifestProvenance = memoizeResettable(async () => {
+			if (!(await tableExists(database, "layer_manifest"))) return null
+
+			const rows = await database.query(MANIFEST_PROVENANCE)
+			const row = rows[0]
+
+			if (!row) return null
+
+			return {
+				source: typeof row.source === "string" ? row.source : "",
+				release: typeof row.version === "string" ? row.version : "",
+			}
+		})
 	}
 
 	async find(query: { street: string; number: string; postcode?: string | null }): Promise<StreetInterpHit | null> {
@@ -69,7 +107,7 @@ export class HTTPVFSInterpolator {
 		} else {
 			rows = await this.#database.query(SEGMENTS_BY_STREET, [streetNorm, n, n])
 
-			// No scope: a name matching ranges across several ZIPs is ambiguous, so abstain.
+			// No scope: a name matching ranges across several postcodes is ambiguous, so abstain.
 			if (new Set(rows.map((r) => String(r.postcode ?? ""))).size > 1) return null
 		}
 
@@ -99,15 +137,19 @@ export class HTTPVFSInterpolator {
 		const t = span === 0 ? 0.5 : clampFraction((n - Number(best.from_hn)) / span)
 		const [lon, lat, lengthKm] = pointAlong(polyline, t)
 
+		const manifest = await this.#manifestProvenance()
+		const rowSource = typeof best.source === "string" && best.source.trim() ? best.source.trim() : ""
+		const rowRelease = typeof best.release === "string" && best.release.trim() ? best.release.trim() : ""
+
 		return {
 			lat,
 			lon,
 			interpolated: true,
-			method: "tiger_range",
+			method: "range_interpolation",
 			parityMatched,
 			uncertaintyM: Math.round((lengthKm * 1000) / 2),
-			source: String(best.source),
-			release: String(best.release),
+			source: manifest?.source || rowSource || this.#defaultSource,
+			release: manifest?.release || rowRelease || this.#defaultRelease,
 		}
 	}
 }

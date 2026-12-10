@@ -86,8 +86,8 @@ export interface GeocodeStreamOptions extends GeocodeBatchPoolOptions {
 	/**
 	 * The sessions each worker builds.
 	 *
-	 * A record ingest resolves under a default country and leaves the coarse placer off,
-	 * so an unstated `defaultCountry` is `"US"` and an unstated `placeCountry` is off.
+	 * A record ingest leaves the coarse placer off by default (`placeCountry: false`)
+	 * and applies `defaultCountry` only when the caller specifies one.
 	 */
 	geocode: GeocodeBatchConfig
 }
@@ -277,10 +277,6 @@ export function geocodeStream(
 		geocode: {
 			...opts.geocode,
 			session: {
-				// country-branch: a batch run that states no country resolves every row as a US address.
-				// The commit that added the fallback recorded no reason, and the region
-				// of the locale would replace it.
-				defaultCountry: "US",
 				placeCountry: false,
 				...session,
 			},

@@ -65,7 +65,7 @@ function initialLoadingState(family: ModelFamily): PipelineLoadingState {
 function chooseFamily(_text: string, selection: ModelSelection): ModelFamily {
 	if (selection !== "auto") return selection
 
-	return "en-us"
+	return "global"
 }
 
 function defaultNeuralWASMURL(): string {
@@ -93,7 +93,7 @@ function loadCachedBundle(
 }
 
 export function useHFParseRuntime(selection: ModelSelection): HFParseRuntimeHandle {
-	const preloadFamily: ModelFamily = "en-us"
+	const preloadFamily: ModelFamily = "global"
 	const [reloadNonce, setReloadNonce] = useState(0)
 
 	const [loadState, setLoadState] = useState<LoadState>(() => ({

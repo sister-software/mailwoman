@@ -4,20 +4,27 @@
 import { CORROBORATION_STATUS } from "@mailwoman/core/geocode"
 import { parseJSONStrict, stringifyJSON } from "@mailwoman/core/values/json"
 import { env, exports } from "cloudflare:workers"
-import {
-	ADDRESS_LAYER_VERSIONS,
-	OSM_RELEASE,
-	osmAddressLayerManifestKey,
-	osmAddressLayerObjectKey,
-} from "mailwoman/browser-runtime/resources"
+import { OSM_RELEASE, osmAddressLayerManifestKey, osmAddressLayerObjectKey } from "mailwoman/browser-runtime/resources"
 import { beforeAll, describe, expect, test } from "vitest"
 
 const bytes = (base64: string) => Uint8Array.from(atob(base64), (character) => character.charCodeAt(0))
-const US_VERSION = ADDRESS_LAYER_VERSIONS["US"]!
+const US_VERSION = "2026-12-03"
 const LOOKUP_PATH = `addresses/us-wi/${US_VERSION}/lookup.db`
 const DETAIL_PATH = `addresses/us-wi/${US_VERSION}/detail.db`
 
 beforeAll(async () => {
+	const index = {
+		schemaVersion: 1,
+		updatedAt: "2026-12-10T00:00:00Z",
+		countries: {
+			US: {
+				version: US_VERSION,
+				manifest: `addresses/us/${US_VERSION}/manifest.json`,
+				bbox: { minLat: 42.49, maxLat: 47.08, minLon: -92.89, maxLon: -86.25 },
+			},
+		},
+	}
+
 	const manifest = {
 		country: "US",
 		version: US_VERSION,
@@ -34,6 +41,7 @@ beforeAll(async () => {
 		],
 	}
 
+	await env.PUBLIC_BUCKET.put("mailwoman/addresses/index.json", stringifyJSON(index))
 	await env.PUBLIC_BUCKET.put(`mailwoman/addresses/us/${US_VERSION}/manifest.json`, stringifyJSON(manifest))
 	await env.PUBLIC_BUCKET.put(`mailwoman/${LOOKUP_PATH}`, bytes(env.ADDRESS_LOOKUP_FIXTURE_BASE64))
 	await env.PUBLIC_BUCKET.put(`mailwoman/${DETAIL_PATH}`, bytes(env.ADDRESS_DETAIL_FIXTURE_BASE64))

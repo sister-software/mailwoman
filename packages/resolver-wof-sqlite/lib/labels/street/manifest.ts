@@ -11,31 +11,24 @@
 
 import { isLatLonBounds, type LatLonBounds, latLonBoundsContain } from "@mailwoman/spatial/bbox"
 
+import {
+	type CountryLayerIndex,
+	type CountryLayerIndexEntry,
+	parseCountryLayerIndex,
+	selectIndexCountriesForPoint,
+} from "#country-index"
+
 const COUNTRY_CODE_PATTERN = /^[A-Z]{2}$/u
 
 /**
  * One country's entry in the top-level `streets/index.json` catalog.
  */
-export interface StreetIndexEntry {
-	version: string
-	/**
-	 * Relative path to the country's `manifest.json` (for example `streets/gb/2026-11-07b/manifest.json`).
-	 */
-	manifest: string
-	/**
-	 * Optional geographic extent covering the country's permissive street tables.
-	 */
-	bbox?: LatLonBounds
-}
+export type StreetIndexEntry = CountryLayerIndexEntry
 
 /**
  * Top-level permissive street-table catalog (`mailwoman/streets/index.json` or `db/streets/index.json`).
  */
-export interface StreetIndex {
-	schemaVersion: number
-	updatedAt?: string
-	countries: Readonly<Record<string, StreetIndexEntry>>
-}
+export type StreetIndex = CountryLayerIndex
 
 /**
  * One regional (or whole-country) street table file inside a country's `manifest.json`.
@@ -80,52 +73,7 @@ export interface StreetLayerManifest {
  * Validates an unknown JSON payload as a {@linkcode StreetIndex}, returning `null` on mismatch.
  */
 export function parseStreetIndex(raw: unknown): StreetIndex | null {
-	if (typeof raw !== "object" || raw === null) return null
-
-	const doc = raw as Record<string, unknown>
-	const schemaVersion = doc["schemaVersion"]
-	const rawCountries = doc["countries"]
-
-	if (
-		typeof schemaVersion !== "number" ||
-		!Number.isSafeInteger(schemaVersion) ||
-		schemaVersion < 1 ||
-		typeof rawCountries !== "object" ||
-		rawCountries === null ||
-		Array.isArray(rawCountries)
-	) {
-		return null
-	}
-
-	const countries: Record<string, StreetIndexEntry> = {}
-
-	for (const [rawCode, rawEntry] of Object.entries(rawCountries as Record<string, unknown>)) {
-		const code = rawCode.trim().toUpperCase()
-
-		if (!COUNTRY_CODE_PATTERN.test(code)) return null
-
-		if (typeof rawEntry !== "object" || rawEntry === null) return null
-
-		const entry = rawEntry as Record<string, unknown>
-
-		if (typeof entry["version"] !== "string" || !entry["version"].trim()) return null
-
-		if (typeof entry["manifest"] !== "string" || !entry["manifest"].trim()) return null
-
-		const bbox = isLatLonBounds(entry["bbox"]) ? entry["bbox"] : undefined
-
-		countries[code] = {
-			version: entry["version"].trim(),
-			manifest: entry["manifest"].trim(),
-			...(bbox ? { bbox } : {}),
-		}
-	}
-
-	return {
-		schemaVersion,
-		...(typeof doc["updatedAt"] === "string" && doc["updatedAt"].trim() ? { updatedAt: doc["updatedAt"].trim() } : {}),
-		countries,
-	}
+	return parseCountryLayerIndex(raw)
 }
 
 /**
@@ -268,8 +216,5 @@ export function selectStreetLayerRegions(
  * Returns country codes in `index` whose bounding box contains `point`, smallest area first.
  */
 export function selectStreetCountriesForPoint(index: StreetIndex, point: { lat: number; lon: number }): string[] {
-	return Object.entries(index.countries)
-		.filter(([, entry]) => entry.bbox != null && latLonBoundsContain(entry.bbox, point.lat, point.lon))
-		.toSorted(([, left], [, right]) => bboxArea(left.bbox!) - bboxArea(right.bbox!))
-		.map(([code]) => code)
+	return selectIndexCountriesForPoint(index, point)
 }

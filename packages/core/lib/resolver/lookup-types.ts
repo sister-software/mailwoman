@@ -242,10 +242,10 @@ export interface InterpolatedPointHit {
 	/**
 	 * `address_point` is bracketed between real neighbor points.
 	 *
-	 * `tiger_range` is linear within a segment range.
+	 * `range_interpolation` (and legacy `tiger_range`) is linear within a segment range.
 	 * `osm_interpolation` is interpolated along an OpenStreetMap `addr:interpolation` way.
 	 */
-	method: "address_point" | "tiger_range" | "osm_interpolation"
+	method: "address_point" | "range_interpolation" | "tiger_range" | "osm_interpolation"
 	/**
 	 * False when only the opposite side's range contained the number (right block, wrong side).
 	 */

@@ -2,13 +2,13 @@
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
 /**
- *   Databases are addressed as `db/<family>/<family>-us-<slug>-<version>.db`, with a
+ *   Databases are addressed as `db/<family>/<family>-<cc>-<sub>-<version>.db`, with a
  *   `releases.json` manifest at the data root pinning each family to its current version,
  *   so a new build publishes alongside the old and flipping the manifest (one atomic file write)
  *   switches traffic over with the version travelling in the filename.
  *
  *   With no manifest, or a family unlisted, resolution falls back to the legacy unversioned
- *   `<family>-us-<slug>.db`, so the current national build output works unchanged.
+ *   `<family>-<cc>-<sub>.db`, so existing national build output works unchanged.
  *
  *   Example `releases.json`: { "address-points": "2026-05-20.0", "interpolation": "TIGER2023" }
  */
@@ -21,7 +21,7 @@ import { addressPointDatabaseRoot, interpolationDatabaseRoot } from "@mailwoman/
 import { resolvePathBuilder, type PathBuilder, type PathBuilderLike } from "path-ts"
 
 import { LayerCatalog } from "#data/catalog"
-import type { BundleArtifact, DataBundle } from "#data/published/bundles"
+import { bundleArtifactSubdivision, type BundleArtifact, type DataBundle } from "#data/published/bundles"
 import { availableDataEntry, selectionScopeOf } from "#data/published/registry"
 
 /**
@@ -88,15 +88,19 @@ const FAMILY_DIRECTORIES = {
 	interpolation: interpolationDatabaseRoot,
 } as const satisfies Record<DatabaseFamily, (dataRoot: PathBuilderLike) => PathBuilder>
 
+const SUBDIVISION_CODE_PATTERN = /^([A-Za-z]{2})-([A-Za-z0-9]+)$/u
+
 /**
- * Resolve a database's on-disk path: the artifact the active selection names for the family's role
- * and the state, else the manifest-pinned `<family>-us-<slug>-<version>.db` when present,
- * else the legacy unversioned `<family>-us-<slug>.db`, else null if none exists.
+ * Resolve a subdivision database's on-disk path: the artifact the active selection
+ * names for the family's role and ISO 3166-2 subdivision (`<CC>-<SUB>`),
+ * else the manifest-pinned `<family>-<cc>-<sub>-<version>.db` when present,
+ * else the unversioned `<family>-<cc>-<sub>.db`, else null if none exists.
  *
  * A data root without `active.json` resolves as it did before the selection existed.
  *
- * @param catalog One reading of the catalog, so a caller resolving every state
- * and territory slug reads `active.json` once.
+ * @param subdivision ISO 3166-2 subdivision identifier such as `US-TX` or `CA-ON`.
+ * @param catalog One reading of the catalog, so a caller resolving every
+ * subdivision reads `active.json` once.
  * Read here when omitted.
  * @throws {@link UnreadableArtifactError} when the selection or a selected
  * artifact exists and cannot be read.
@@ -104,13 +108,20 @@ const FAMILY_DIRECTORIES = {
 export async function resolveDatabasePath(
 	dataRoot: PathBuilderLike,
 	family: DatabaseFamily,
-	slug: string,
+	subdivision: string,
 	manifest: DataReleaseManifest | null,
 	catalog?: LayerCatalog
 ): Promise<string | null> {
+	const match = SUBDIVISION_CODE_PATTERN.exec(subdivision.trim())
+
+	if (!match?.[1] || !match[2]) return null
+
+	const country = match[1].toUpperCase()
+	const normalizedSubdivision = `${country}-${match[2].toUpperCase()}`
+	const fileSlug = `${match[1].toLowerCase()}-${match[2].toLowerCase()}`
+
 	const snapshot = catalog ?? (await LayerCatalog.read(dataRoot))
-	// country-branch: the per-state street databases are the US bundle's, and the slug is the ISO 3166-2 suffix.
-	const selected = await snapshot.firstPath(family, { country: "US", subdivision: `US-${slug.toUpperCase()}` })
+	const selected = await snapshot.firstPath(family, { country, subdivision: normalizedSubdivision })
 
 	if (selected) return selected
 
@@ -118,18 +129,18 @@ export async function resolveDatabasePath(
 	const version = manifest?.[family]
 
 	if (version) {
-		const versioned = directory(`${family}-us-${slug}-${version}.db`)
+		const versioned = directory(`${family}-${fileSlug}-${version}.db`)
 
 		if (await pathExists(versioned)) return versioned.toString()
 	}
 
-	const legacy = directory(`${family}-us-${slug}.db`)
+	const legacy = directory(`${family}-${fileSlug}.db`)
 
 	return (await pathExists(legacy)) ? legacy.toString() : null
 }
 
 /**
- * The path a `us`-family artifact already occupies on disk (versioned or legacy), or the
+ * The path a subdivision-family artifact already occupies on disk (versioned or legacy), or the
  * artifact's own resolved path for a non-family artifact, or `null` when no artifact is there yet.
  *
  * Shared by `data pull` and `data status`, so "already present" means the same thing to both.
@@ -142,8 +153,10 @@ export async function existingLocalPath(
 	bundle?: DataBundle,
 	catalog?: LayerCatalog
 ): Promise<string | null> {
-	if (artifact.family && artifact.stateSlug) {
-		return resolveDatabasePath(dataRoot, artifact.family, artifact.stateSlug, manifest, catalog)
+	const subdivision = bundleArtifactSubdivision(artifact, bundle)
+
+	if (artifact.family && subdivision) {
+		return resolveDatabasePath(dataRoot, artifact.family, subdivision, manifest, catalog)
 	}
 
 	if (bundle?.activation === "selection") {

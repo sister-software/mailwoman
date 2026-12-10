@@ -14,7 +14,10 @@ import { type RecordedFile, sha256File } from "@mailwoman/core/crypto/hash"
 import { readLocalJSONFile, sortedGlob } from "@mailwoman/core/fs/readers"
 import { isDirectory, pathExists, statPath } from "@mailwoman/core/fs/readers/stat"
 import { writeLocalJSONFile } from "@mailwoman/core/fs/writers"
+import type { LatLonBounds } from "@mailwoman/spatial/bbox"
 import { relative, resolvePathBuilder, type PathBuilder, type PathBuilderLike } from "path-ts"
+
+import { type CountryLayerIndex, type CountryLayerIndexEntry, unionLayerBounds } from "#country-index"
 
 /**
  * The row count above which a country is written one file per first-level subdivision.
@@ -117,6 +120,10 @@ export interface AddressLayerCountryManifest {
 			lookup: RecordedFile
 			detail: RecordedFile
 			/**
+			 * Optional geographic extent covering the region's address points.
+			 */
+			bbox?: LatLonBounds
+			/**
 			 * Records the build left out of the region, per source id and reason.
 			 */
 			refused?: Record<string, Record<string, number>>
@@ -212,6 +219,58 @@ export async function writeAddressLayerManifest(
 	const path = addressLayerManifestPath(root, manifest.country, manifest.version)
 
 	await writeLocalJSONFile<AddressLayerCountryManifest>(manifest, path)
+
+	return path
+}
+
+/**
+ * Where the top-level permissive address-layer catalog (`addresses/index.json`) lives under `root`.
+ *
+ * @public
+ */
+export function addressLayerIndexPath(root: PathBuilderLike): PathBuilder {
+	return resolvePathBuilder(root, "addresses", "index.json")
+}
+
+/**
+ * Builds the top-level `addresses/index.json` catalog from per-country address-layer manifests,
+ * recording each country's version, manifest path, and union bounding box.
+ *
+ * @public
+ */
+export function buildAddressLayerIndex(
+	manifests: readonly AddressLayerCountryManifest[],
+	options: { updatedAt?: string } = {}
+): CountryLayerIndex {
+	const countries: Record<string, CountryLayerIndexEntry> = {}
+
+	for (const manifest of [...manifests].toSorted((left, right) => left.country.localeCompare(right.country))) {
+		const code = manifest.country.trim().toUpperCase()
+		const bbox = unionLayerBounds(manifest.regions.map((region) => region.bbox))
+
+		countries[code] = {
+			version: manifest.version,
+			manifest: `addresses/${code.toLowerCase()}/${manifest.version}/manifest.json`,
+			...(bbox ? { bbox } : {}),
+		}
+	}
+
+	return {
+		schemaVersion: 1,
+		...(options.updatedAt ? { updatedAt: options.updatedAt } : {}),
+		countries,
+	}
+}
+
+/**
+ * Writes `addresses/index.json` under `root` from the latest manifests discovered or supplied.
+ *
+ * @public
+ */
+export async function writeAddressLayerIndex(root: PathBuilderLike, index: CountryLayerIndex): Promise<PathBuilder> {
+	const path = addressLayerIndexPath(root)
+
+	await writeLocalJSONFile<CountryLayerIndex>(index, path)
 
 	return path
 }

@@ -32,41 +32,42 @@ import {
 	overtureCountryLicense,
 	OvertureNationalDatabaseProvider,
 	streetLocaleForOvertureCountry,
-	supportedOvertureCountries,
 } from "#geocode"
+
+const LICENSED_COUNTRIES = [
+	"tw",
+	"it",
+	"es",
+	"nl",
+	"mx",
+	"nz",
+	"cz",
+	"fi",
+	"no",
+	"pt",
+	"dk",
+	"be",
+	"at",
+	"ch",
+	"pl",
+	"jp",
+	"ca",
+	"br",
+	"lu",
+	"lv",
+	"si",
+	"sg",
+	"li",
+] as const
 
 const fixtures = new AsyncDisposableStack()
 
 afterAll(() => fixtures.disposeAsync())
 
 describe("OvertureNationalDatabaseProvider", () => {
-	it("registers supported countries under their street locales and refuses an unregistered country loudly", () => {
-		for (const cc of [
-			"tw",
-			"it",
-			"es",
-			"nl",
-			"mx",
-			"nz",
-			"cz",
-			"fi",
-			"no",
-			"pt",
-			"dk",
-			"be",
-			"at",
-			"ch",
-			"pl",
-			"jp",
-			"ca",
-			"br",
-			"lu",
-			"lv",
-			"si",
-			"sg",
-			"li",
-		]) {
-			expect(supportedOvertureCountries(), cc).toContain(cc)
+	it("maps countries dynamically to their street locales and records Overture country licenses", () => {
+		for (const cc of LICENSED_COUNTRIES) {
+			expect(overtureCountryLicense(cc), cc).toBeDefined()
 		}
 
 		expect(streetLocaleForOvertureCountry("TW")).toBe("zh")
@@ -92,14 +93,14 @@ describe("OvertureNationalDatabaseProvider", () => {
 		expect(streetLocaleForOvertureCountry("SI")).toBe("und")
 		expect(streetLocaleForOvertureCountry("SG")).toBe("und")
 		expect(streetLocaleForOvertureCountry("LI")).toBe("de")
-		expect(() => streetLocaleForOvertureCountry("kr")).toThrow(/NATIONAL_OVERTURE_COUNTRIES/)
+		expect(streetLocaleForOvertureCountry("kr")).toBe("und")
 	})
 
 	it("carries the upstream register's license alone, without an Overture addresses-theme grant", () => {
 		// Overture declares no addresses-theme grant, so a CDLA expression here would assert a places grant.
 		// Read through `overtureCountryLicense` because `licenseForOvertureCountry`
 		// refuses an unsettled country.
-		for (const country of supportedOvertureCountries()) {
+		for (const country of LICENSED_COUNTRIES) {
 			const entry = overtureCountryLicense(country)
 
 			expect(entry, country).toBeDefined()

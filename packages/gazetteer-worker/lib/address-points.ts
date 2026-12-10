@@ -31,13 +31,9 @@ import {
 	parseAddressLayerManifest,
 	selectAddressLayerRegion,
 } from "@mailwoman/resolver-wof-sqlite/address/keys/select"
+import { type CountryLayerIndex, parseCountryLayerIndex } from "@mailwoman/resolver-wof-sqlite/country-index"
 import { haversine } from "@mailwoman/spatial/geometries/point/distance"
-import {
-	addressLayerVersionForCountry,
-	OSM_RELEASE,
-	osmAddressLayerManifestKey,
-	osmAddressLayerObjectKey,
-} from "mailwoman/browser-runtime/resources"
+import { OSM_RELEASE, osmAddressLayerManifestKey, osmAddressLayerObjectKey } from "mailwoman/browser-runtime/resources"
 import {
 	isOSMFirstOrder,
 	SOURCE_ORDER,
@@ -81,6 +77,12 @@ export type AddressPointWorkerHit = AddressPointHit & {
  */
 export interface R2AddressPointReaderOptions {
 	/**
+	 * Top-level R2 key for the permissive address-layer catalog in `PUBLIC_BUCKET`.
+	 *
+	 * @defaultValue {@link DEFAULT_ADDRESS_INDEX_KEY}
+	 */
+	indexKey?: string
+	/**
 	 * Private R2 bucket holding OpenStreetMap address-point layers (`osm-planet/<release>/address/...`).
 	 */
 	osmBucket?: R2Bucket
@@ -101,17 +103,17 @@ export interface R2AddressPointReaderOptions {
 }
 
 /**
- * Bucket-relative key of a country's address-layer manifest in `PUBLIC_BUCKET`.
+ * Default R2 key for the top-level permissive address-layer catalog in `PUBLIC_BUCKET`.
  */
-function addressLayerManifestKey(country: string, version: string): string {
-	return `mailwoman/addresses/${country.trim().toLowerCase()}/${version}/manifest.json`
-}
+export const DEFAULT_ADDRESS_INDEX_KEY = "mailwoman/addresses/index.json"
 
 /**
- * Bucket-relative key of a manifest-listed address-layer database in `PUBLIC_BUCKET`.
+ * Bucket-relative key of a manifest-listed address-layer object in `PUBLIC_BUCKET`.
  */
 function addressLayerObjectKey(relativePath: string): string {
-	return `mailwoman/${relativePath.replace(/^\/+/u, "")}`
+	const normalized = relativePath.replace(/^\/+/u, "")
+
+	return normalized.startsWith("mailwoman/") ? normalized : `mailwoman/${normalized}`
 }
 
 const DEFAULT_MAX_OPEN_REGIONS = 4
@@ -195,21 +197,43 @@ function resolveRegionPoint(query: AddressPointWorkerQuery): { lat: number; lon:
  */
 export class R2AddressPointReader {
 	readonly #bucket: R2Bucket
+	readonly #indexKey: string
 	readonly #osmBucket: R2Bucket | null
 	readonly #osmRelease: string
 	readonly #defaultSourceOrder: SourceOrder
 	readonly #databaseOptions: R2DatabaseOptions
 	readonly #maxOpenRegions: number
+	#indexPromise?: Promise<CountryLayerIndex | null>
 	readonly #manifests = new Map<string, Promise<AddressLayerManifestLike | null>>()
 	readonly #regions = new Map<string, Promise<AddressKeyPointLookup | null>>()
 
 	constructor(bucket: R2Bucket, options: R2AddressPointReaderOptions = {}) {
 		this.#bucket = bucket
+		this.#indexKey = options.indexKey ?? DEFAULT_ADDRESS_INDEX_KEY
 		this.#osmBucket = options.osmBucket ?? null
 		this.#osmRelease = options.osmRelease ?? OSM_RELEASE
 		this.#defaultSourceOrder = options.defaultSourceOrder ?? SOURCE_ORDER.RegistersFirst
 		this.#databaseOptions = options.databaseOptions ?? { maxChunks: 64 }
 		this.#maxOpenRegions = options.maxOpenRegions ?? DEFAULT_MAX_OPEN_REGIONS
+	}
+
+	async #readIndex(): Promise<CountryLayerIndex | null> {
+		this.#indexPromise ??= (async () => {
+			try {
+				const object = await this.#bucket.get(this.#indexKey)
+
+				if (!object) return null
+
+				return parseCountryLayerIndex(await object.json())
+			} catch (error) {
+				if (error instanceof R2ObjectAbsentError) return null
+
+				this.#indexPromise = undefined
+				throw error
+			}
+		})()
+
+		return this.#indexPromise
 	}
 
 	async #readManifest(source: "public" | "osm", country: string): Promise<AddressLayerManifestLike | null> {
@@ -222,13 +246,14 @@ export class R2AddressPointReader {
 		let cacheKey: string
 
 		if (source === "public") {
-			const version = addressLayerVersionForCountry(cc)
+			const index = await this.#readIndex()
+			const entry = index?.countries[cc]
 
-			if (!version) return null
+			if (!entry) return null
 
 			bucket = this.#bucket
-			manifestKey = addressLayerManifestKey(cc, version)
-			cacheKey = `public:${cc}:${version}`
+			manifestKey = addressLayerObjectKey(entry.manifest)
+			cacheKey = `public:${cc}:${entry.version}`
 		} else {
 			if (!this.#osmBucket) return null
 

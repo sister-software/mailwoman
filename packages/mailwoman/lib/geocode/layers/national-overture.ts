@@ -10,11 +10,7 @@ import { pathExists } from "@mailwoman/core/fs/readers/stat"
 import { ServingRole } from "@mailwoman/core/layers"
 import type { RegionDatabaseProvider, RegionDatabases } from "@mailwoman/core/resolver"
 import { AddressPointSqliteLookup } from "@mailwoman/resolver-wof-sqlite"
-import {
-	createStreetLocaleRegistry,
-	streetLocaleForCountry,
-	type StreetLocale,
-} from "@mailwoman/resolver-wof-sqlite/labels/street"
+import { streetLocaleForCountry, type StreetLocale } from "@mailwoman/resolver-wof-sqlite/labels/street"
 import { addressPointDatabaseRoot } from "@mailwoman/resolver-wof-sqlite/paths"
 import { basename, type PathBuilderLike } from "path-ts"
 
@@ -22,49 +18,10 @@ import { LayerCatalog } from "#data/catalog"
 import { isNationalAddressPointArtifact } from "#geocode/layers/osm"
 
 /**
- * The countries with a national address-point database built from Overture, in ISO 3166-1 alpha-2.
- */
-// country-branch: the list records which countries have a built database,
-// a fact about the data root's contents.
-// A read of the layer catalog's national address-point artifacts would replace it.
-const NATIONAL_OVERTURE_COUNTRIES = [
-	"tw",
-	"it",
-	"es",
-	"nl",
-	"mx",
-	"nz",
-	"cz",
-	"fi",
-	"no",
-	"pt",
-	"dk",
-	"be",
-	"at",
-	"ch",
-	"pl",
-	"jp",
-	"ca",
-	"br",
-	"lu",
-	"lv",
-	"si",
-	"sg",
-	"li",
-] as const
-
-const registry = createStreetLocaleRegistry(
-	NATIONAL_OVERTURE_COUNTRIES,
-	"Build its national address-point database and add it to NATIONAL_OVERTURE_COUNTRIES in national-overture.ts."
-)
-
-/**
  * Returns the street locale a country's national address-point database folds under.
- *
- * @throws For a country without a national address-point database.
  */
 export function streetLocaleForOvertureCountry(countryCode: string): StreetLocale {
-	return registry.localeFor(countryCode)
+	return streetLocaleForCountry(countryCode)
 }
 
 /**
@@ -467,15 +424,7 @@ export function licenseForOvertureCountry(countryCode: string): string {
 }
 
 /**
- * Lists the lowercase country codes that have a registered national Overture address-point locale.
- */
-export function supportedOvertureCountries(): string[] {
-	return registry.supported()
-}
-
-/**
- * Returns the path of a country's national address-point database, in the same directory
- * the older per-state files of `#geocode/layers/us/state-files` sit in.
+ * Returns the path of a country's national address-point database under `db/address-points/`.
  *
  * The provider treats a missing file as no rooftop tier, so a path anywhere
  * else would hide an existing database.
@@ -496,6 +445,8 @@ const COUNTRY_CODE_PATTERN = /^[a-z]{2}$/u
  *
  * Use {@link OvertureNationalDatabaseProvider.create}, because `for` answers
  * only from what `warm` found on disk.
+ *
+ * @public
  */
 export class OvertureNationalDatabaseProvider implements RegionDatabaseProvider<string, RegionDatabases> {
 	readonly #dataRoot: PathBuilderLike

@@ -46,6 +46,9 @@ beforeAll(async () => {
 		ins.run("ZZ-wrong-street-norm", pc, foldStreetSurface(loc), foldStreetSurface(raw))
 	}
 
+	seed.exec("CREATE TABLE layer_manifest (countries TEXT, source TEXT)")
+	seed.prepare("INSERT INTO layer_manifest (countries, source) VALUES (?, ?)").run('["FR"]', "ban:fr")
+
 	emptyPath = dir.path("empty.db")
 	using empty = new DatabaseClient<StreetCentroidDatabase>(emptyPath)
 	empty.exec("CREATE TABLE unrelated (x)")
@@ -101,22 +104,24 @@ describe("SQLiteStreetNameLookup", () => {
 			.prepare("INSERT INTO street_centroid (street_norm, postcode, locality_base) VALUES (?, ?, ?)")
 			.run(foldStreetSurface("Rue Corsier"), "75001", foldStreetSurface("Paris"))
 
-		using lk = new SQLiteStreetNameLookup(legacyPath)
+		using lk = new SQLiteStreetNameLookup(legacyPath, { countries: ["FR"] })
 		expect(lk.hasStreetName("Rue Corsier")).toBe(true)
 		expect(lk.hasStreetName("Rue Nonexistent")).toBe(false)
 	})
 
 	test("graceful degrade: a tableless db is a no-op miss, not a crash", () => {
-		using lk = new SQLiteStreetNameLookup(emptyPath)
+		using lk = new SQLiteStreetNameLookup(emptyPath, { countries: ["FR"] })
 		expect(lk.hasStreetName("Rue Corsier")).toBe(false)
 	})
 
-	test("countries defaults to FR, upper-cased, and is configurable", () => {
-		using fr = new SQLiteStreetNameLookup(dbPath)
-		expect(fr.countries.has("FR")).toBe(true)
+	test("reads countries from layer_manifest, accepts explicit overrides, and throws when neither is present", () => {
+		using manifestBacked = new SQLiteStreetNameLookup(dbPath)
+		expect(manifestBacked.countries.has("FR")).toBe(true)
 
 		using us = new SQLiteStreetNameLookup(dbPath, { countries: ["us"] })
 		expect(us.countries.has("US")).toBe(true)
 		expect(us.countries.has("FR")).toBe(false)
+
+		expect(() => new SQLiteStreetNameLookup(emptyPath)).toThrow(/requires `countries` or a `layer_manifest`/u)
 	})
 })

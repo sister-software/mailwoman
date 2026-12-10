@@ -11,18 +11,21 @@
 import type { GeocodeResult } from "@mailwoman/core/geocode"
 import { type DropInGeocoder, openDropInGeocoder } from "mailwoman/cli/kit/dropin"
 import type { LayerContribution } from "mailwoman/geocode/layers/contributions"
-import { banLayer, forkEntityProbe, observationRoutes, osmLayer, regionDatabases } from "mailwoman/services/entry/node"
+import {
+	forkEntityProbe,
+	nationalRegistersLayer,
+	observationRoutes,
+	osmLayer,
+	regionDatabases,
+} from "mailwoman/services/entry/node"
 
 /**
  * The data layers Nominatim composes.
  *
- * The server consults the national open register (BAN) and then the OpenStreetMap tier.
- * It leaves national Overture out.
- *
- * That order is the one it had before the active selection existed.
+ * The server consults national open registers and then the OpenStreetMap tier.
  */
 const NOMINATIM_LAYERS: readonly LayerContribution[] = [
-	banLayer,
+	nationalRegistersLayer,
 	osmLayer,
 	regionDatabases,
 	forkEntityProbe,

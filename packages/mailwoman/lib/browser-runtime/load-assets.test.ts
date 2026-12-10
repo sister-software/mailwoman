@@ -143,7 +143,7 @@ describe("loadReleaseAssets", () => {
 		expect(requested).not.toContain(WASM_URL)
 	})
 
-	test("a byte-stem release defaults to model.mwn1, binary lexicons, GB sector postcodes, and slim FST with zero model.onnx requests", async () => {
+	test("a byte-stem release defaults to model.mwn1, binary lexicons, compact postcodes, and slim FST with zero model.onnx requests", async () => {
 		const requested: string[] = []
 
 		vi.stubGlobal("fetch", async (input: string | URL | Request) => {
@@ -172,13 +172,20 @@ describe("loadReleaseAssets", () => {
 			{
 				version: "v12.2.0",
 				label: "v12.2.0",
+				description: "",
+				modelSize: "21.9 MiB",
+				tokenizerVocab: 0,
+				steps: 80_000,
 				encoder: "byte-stem",
 				hasFST: true,
 				hasWOFDB: false,
 				hasCalibration: false,
 				splitEmbeddings: false,
 				postcodeAnchors: ["postcode-us.bin", "postcode-gb.bin"],
-			} as Parameters<typeof loadReleaseAssets>[0],
+				postcodeAnchorsCompact: { "postcode-gb.bin": "postcode-gb-sectors.bin" },
+				fstFile: "fst-global.bin",
+				fstSlimFile: "fst-global-slim.bin",
+			},
 			makeProgress([])
 		)
 
@@ -195,7 +202,11 @@ describe("loadReleaseAssets", () => {
 			"https://public.mailwoman.post/mailwoman/en-us/v12.2.0/postcode-gb-sectors.bin",
 		])
 
-		expect(fstLoad).toHaveBeenCalledWith("en-us", "v12.2.0", expect.any(Function), { slim: true })
+		expect(fstLoad).toHaveBeenCalledWith("en-us", "v12.2.0", expect.any(Function), {
+			slim: true,
+			fstFile: "fst-global.bin",
+			fstSlimFile: "fst-global-slim.bin",
+		})
 	})
 
 	test("verifyingFetch passes slim artifacts when absent from v12.2.0 artifacts and checks sha256 when listed", async () => {
