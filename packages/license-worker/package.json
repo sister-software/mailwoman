@@ -47,7 +47,7 @@
 		"@mailwoman/license": "workspace:*",
 		"@react-email/components": "^1.0.12",
 		"aws4fetch": "^1.0.20",
-		"hono": "^4.13.23",
+		"hono": "^4.13.24",
 		"kysely": "^0.29.9",
 		"kysely-d1": "^0.4.0",
 		"react": "^19.3.1",

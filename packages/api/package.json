@@ -53,7 +53,7 @@
 		"@mailwoman/codex": "workspace:*",
 		"@mailwoman/core": "workspace:*",
 		"@mailwoman/registry": "workspace:*",
-		"hono": "^4.13.23",
+		"hono": "^4.13.24",
 		"zod": "^4.6.7"
 	}
 }
