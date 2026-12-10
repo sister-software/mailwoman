@@ -14,6 +14,10 @@ const ADMIN_LICENSE = "LicenseRef-WhosOnFirst-Mixed AND ODbL-1.0 AND CC-BY-4.0"
 describe("itemsRefusal", () => {
 	test("a refused class the license carries keeps items off and states why", () => {
 		expect(itemsRefusal(ADMIN_LICENSE, [ObligationRefusal.ShareAlike])).toContain("ODbL-1.0 carries share-alike")
+
+		expect(itemsRefusal("LicenseRef-KR-Juso-Coordinates-Domestic-Only", [ObligationRefusal.DataResidency])).toContain(
+			"LicenseRef-KR-Juso-Coordinates-Domestic-Only carries data-residency"
+		)
 	})
 
 	test("an identifier with no recorded obligations keeps items off under unresolved", () => {

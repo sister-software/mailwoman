@@ -73,6 +73,22 @@ describe("summarizeLicense", () => {
 		expect(() => assertAdmissibleLicenseExpression("LicenseRef-Open-GNAF-EULA-2016")).not.toThrow()
 	})
 
+	it("records attribution, data_residency, and use_restriction without share_alike for LicenseRef-KR-Juso-Coordinates-Domestic-Only", () => {
+		const summary = summarizeLicense("LicenseRef-KR-Juso-Coordinates-Domestic-Only")
+
+		expect(summary.recognized).toBe(true)
+		expect(summary.unrecognized).toEqual([])
+
+		expect(summary.obligations).toEqual([
+			LicenseObligation.Attribution,
+			LicenseObligation.DataResidency,
+			LicenseObligation.UseRestriction,
+		])
+
+		expect(summary.obligations).not.toContain(LicenseObligation.ShareAlike)
+		expect(() => assertAdmissibleLicenseExpression("LicenseRef-KR-Juso-Coordinates-Domestic-Only")).not.toThrow()
+	})
+
 	it("recognizes verified national address-register LicenseRef identifiers with zero share-alike", () => {
 		for (const id of [
 			"LicenseRef-Vlaanderen-Gratis-Hergebruik-1.0",

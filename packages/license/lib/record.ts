@@ -200,6 +200,15 @@ export function carriesShareAlike(record: LicenseRecord): boolean {
 }
 
 /**
+ * Whether a record establishes a data-residency or export-restriction obligation on the rows it labels.
+ *
+ * True only for a resolved expression whose obligations include {@link LicenseObligation.DataResidency}.
+ */
+export function carriesDataResidency(record: LicenseRecord): boolean {
+	return record.obligations.includes(LicenseObligation.DataResidency)
+}
+
+/**
  * Whether a record's text mentions a share-alike license without establishing it as the grant.
  *
  * This is the case `/^ODbL/` over the raw column could never see: a row whose license reads

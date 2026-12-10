@@ -151,6 +151,30 @@ describe("the committed address-source register", () => {
 		}
 	})
 
+	it("separates South Korea's text-only 주소DB from refused Juso coordinate products", () => {
+		const textDB = register.sources.find((source) => source.sourceID === "kr-property-building-1")
+		const coordDB = register.sources.find((source) => source.sourceID === "kr-property-building-2")
+
+		expect(textDB).toBeDefined()
+		expect(textDB!.geometry).toBe(SourceGeometry.Absent)
+
+		expect(coordDB).toBeDefined()
+		expect(coordDB!.geometry).toBe(SourceGeometry.Present)
+
+		const coordDecision = register.licenses.find((decision) => decision.licenseID === coordDB!.license)
+
+		expect(coordDecision).toBeDefined()
+		expect(coordDecision!.state).toBe(LicenseReviewState.Refused)
+
+		if (coordDecision!.state === LicenseReviewState.Refused) {
+			expect(coordDecision!.refusedBecause).toContain("도로명주소법 제25조 제10항")
+			expect(coordDecision!.refusedBecause).toContain("시행령 제46조")
+			expect(coordDecision!.refusedBecause).toContain("LicenseRef-KR-Juso-Coordinates-Domestic-Only")
+		}
+
+		expect(ingestEligibilityProblems(coordDB!, register).join("\n")).toMatch(/is refused/u)
+	})
+
 	it("gives each SIRENE territory its own decision carrying one shared reading of INSEE's terms", async () => {
 		// One publisher holds SIRENE across mainland France and its overseas territories,
 		// and a decision is scoped to one publisher in one jurisdiction.

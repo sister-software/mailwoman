@@ -48,6 +48,47 @@ describe("refusalsForPublication", () => {
 		expect(refusal!.reason).toMatch(/carries share-alike/)
 	})
 
+	it("refuses a shipped layer whose license carries data-residency, standalone or in an AND expression", () => {
+		const [standalone] = refusalsForPublication([
+			{
+				name: "kr-juso-coords",
+				tier: "shipped",
+				license: "LicenseRef-KR-Juso-Coordinates-Domestic-Only",
+				publishedAs: "bundle kr-juso-coords",
+			},
+		])
+
+		expect(standalone!.field).toBe("license")
+		expect(standalone!.reason).toMatch(/carries data-residency/)
+
+		const [compound] = refusalsForPublication([
+			{
+				name: "kr-mixed",
+				tier: "shipped",
+				license: "CC-BY-4.0 AND LicenseRef-KR-Juso-Coordinates-Domestic-Only",
+				publishedAs: "bundle kr-mixed",
+			},
+		])
+
+		expect(compound!.field).toBe("license")
+		expect(compound!.reason).toMatch(/carries data-residency/)
+	})
+
+	it("refuses a build-local layer carrying data-residency on the tier field", () => {
+		const [refusal, ...rest] = refusalsForPublication([
+			{
+				name: "kr-juso-coords",
+				tier: "build-local",
+				license: "LicenseRef-KR-Juso-Coordinates-Domestic-Only",
+				publishedAs: "bundle kr-juso-coords",
+			},
+		])
+
+		expect(rest).toHaveLength(0)
+		expect(refusal!.field).toBe("tier")
+		expect(refusal!.reason).toMatch(/only shipped permits publication/)
+	})
+
 	it("refuses an identifier with no recorded obligations rather than reading it as unobliged", () => {
 		// `Licence Ouverte 2.0` is the free-text spelling in 145,193,536 corpus rows,
 		// where `KNOWN_OBLIGATIONS` keys the SPDX identifier `etalab-2.0`.

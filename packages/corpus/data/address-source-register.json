@@ -1,7 +1,7 @@
 {
 	"registerID": "address-source-register",
 	"version": "0.1.0",
-	"contentDigest": "0c422df57b621c03ab69ea88a0266eb189fc89e8f51457afb03cab97b81c6ea0",
+	"contentDigest": "9e5663d037ae21537ba1b4ccce742aa47f46af876bce09855aecc0b77bf0e3bd",
 	"provenance": {
 		"source": "mailwoman-research",
 		"sourceVersion": "global-address-corpus-spec-v3",
@@ -5201,6 +5201,12 @@
 			"state": "unchecked",
 			"publisherStatement": "Restricted",
 			"note": "An access label: access is restricted. It states no grant. The research pass recorded no publisher, so this decision is scoped to in-business-legal-2 alone."
+		},
+		{
+			"state": "refused",
+			"publisherStatement": "Restricted",
+			"refusedBecause": "The Ministry of the Interior and Safety (행정안전부) provides 도로명주소 위치정보요약DB (entrance coordinates) and 도로명주소 전자지도 only after a separate application and purpose-of-use review by the local government or ministry under 도로명주소법 시행령 제46조 (시행규칙 제53조, 별지 제32호서식), and 도로명주소법 제25조 제10항 prohibits taking 주소정보기본도 or 주소정보안내도 containing disclosure-restricted spatial information out of the Republic of Korea without ministerial permission (up to two years imprisonment or 20,000,000 won fine). OpenAddresses `kr/<province>/provincewide` (`korea-feb2017.zip`, `entrc_<region>.txt`, openaddresses/openaddresses#2688) carries `License: Unknown` with no application on file. These coordinate products are refused for corpus ingest and public distribution; any future in-country customer build must run locally under `LicenseRef-KR-Juso-Coordinates-Domestic-Only` at tier `build-local` (see `docs/superpowers/plans/counsel-dossier.md` §4 and `packages/corpus/lib/kr/AGENTS.md`).",
+			"licenseID": "unchecked-access-restricted-kr-ministry-of-the-interior-and-safety"
 		},
 		{
 			"licenseID": "unchecked-access-restricted-ng-ng-business-legal-1",
@@ -96037,7 +96043,7 @@
 			"status": "verified-corpus",
 			"asserts": ["observation"],
 			"authorityBasis": "The ministry keeps the road-name address system",
-			"geometry": "present",
+			"geometry": "absent",
 			"license": "unchecked-corpus-input-kr-ministry-of-the-interior-and-safety",
 			"researchPass": "2026-10-17-corpus-input-mapping",
 			"access": "Monthly ALLMTCHG archive",
@@ -122402,6 +122408,22 @@
 			"publisher": "Ministry of Land, Infrastructure, Transport and Tourism (MLIT)",
 			"sourceURL": "https://nlftp.mlit.go.jp/ksj/other/agreement.html",
 			"note": "Primary ISJ page, MLIT terms page, and Digital Agency PDL 1.0 text retrieved 2026-12-02 and archived at packages/corpus/data/licenses/jp-mlit-isj-pdl-1.0.md."
+		},
+		{
+			"sourceID": "kr-property-building-2",
+			"iso2": "KR",
+			"sector": "property-building",
+			"name": "Road-name address coordinate products (도로명주소 위치정보요약DB / 전자지도, including OpenAddresses kr/* entrc_* extracts)",
+			"status": "verified-authority",
+			"asserts": ["observation"],
+			"authorityBasis": "The Ministry of the Interior and Safety (행정안전부) maintains the national road-name address entrance-coordinate summaries (위치정보요약DB) and electronic address maps (전자지도)",
+			"geometry": "present",
+			"license": "unchecked-access-restricted-kr-ministry-of-the-interior-and-safety",
+			"researchPass": "2026-09-30-rights-review",
+			"access": "Restricted: provided only after separate application and purpose-of-use review under 도로명주소법 시행령 제46조 (시행규칙 제53조, 별지 제32호서식); OpenAddresses kr/* provincewide files contain a 2017 contributor upload of entrc_<region>.txt",
+			"publisher": "Ministry of the Interior and Safety",
+			"sourceURL": "https://business.juso.go.kr/",
+			"note": "No corpus source reads these coordinate products. Export outside the Republic of Korea without ministerial approval is restricted under 도로명주소법 제25조 제10항. Tracked under LicenseRef-KR-Juso-Coordinates-Domestic-Only (data_residency); in-country build-local use only."
 		}
 	]
 }

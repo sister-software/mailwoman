@@ -524,6 +524,18 @@ describe("obligationPostureCheck (informational)", () => {
 		expect(check.fix).toContain("MAILWOMAN_REFUSE_OBLIGATIONS")
 	})
 
+	it("degraded when a layer carries a refused data-residency obligation", () => {
+		const check = obligationPostureCheck({
+			refuse: ["data-residency"],
+			layers: [{ subject: "kr-coords", expression: "LicenseRef-KR-Juso-Coordinates-Domestic-Only" }],
+			unreadable: [],
+		})
+
+		expect(check.status).toBe(CheckStatus.Degraded)
+		expect(check.detail).toContain("kr-coords: LicenseRef-KR-Juso-Coordinates-Domestic-Only carries data-residency")
+		expect(check.fix).toContain("MAILWOMAN_REFUSE_OBLIGATIONS")
+	})
+
 	it("degraded when a layer states no readable terms, because it cannot be said to satisfy anything", () => {
 		const check = obligationPostureCheck({
 			refuse: ["unresolved"],

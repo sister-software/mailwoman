@@ -14,7 +14,7 @@ import { docsSiteURL, readInstallationID, verifyConfiguredLicenseKey } from "@ma
 import { confirmLicenseKeyPublished, type LicenseKeyPublication } from "@mailwoman/core/license/publication"
 import { checkLicenseStatus, type LicenseStatusAnswer } from "@mailwoman/core/license/status"
 import { isSelfServicePayload, type LicenseKeyVerification } from "@mailwoman/license/product/token"
-import { type ObligationRefusal, parseObligationRefusals } from "@mailwoman/license/refusals"
+import { OBLIGATION_REFUSALS, type ObligationRefusal, parseObligationRefusals } from "@mailwoman/license/refusals"
 import { resolveWeights, weightsPackageName } from "@mailwoman/neural/weights"
 import { DatabaseClient } from "@mailwoman/sqlite/client"
 import { resolvePathBuilder, type PathBuilderLike } from "path-ts"
@@ -557,7 +557,7 @@ async function gatherObligationPosture(
 			license: null,
 			status: CheckStatus.Degraded,
 			detail: `MAILWOMAN_REFUSE_OBLIGATIONS could not be read: ${error instanceof Error ? error.message : String(error)}`,
-			fix: "set MAILWOMAN_REFUSE_OBLIGATIONS to a comma-separated list of share-alike, unresolved",
+			fix: `set MAILWOMAN_REFUSE_OBLIGATIONS to a comma-separated list of ${OBLIGATION_REFUSALS.join(", ")}`,
 		}
 	}
 
