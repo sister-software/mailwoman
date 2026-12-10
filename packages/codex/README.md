@@ -108,6 +108,25 @@ formatAddressRow({ locality: "Paris", region: "Île-de-France", postcode: "75008
 
 It returns `null` when the render produced no output.
 
+### `validateRequiredComponents(components, country, options?)`
+
+`validateRequiredComponents` checks whether a component map provides every core slot required by
+`country`'s registered postal layout. It excludes fixed fallback slots (such as Puerto Rico's
+`fixedSlot("region", "PR")`) and optional secondary slots (`attention`, `venue`, `unit`, `country`,
+street affixes, and `dependent_locality`), accepts any complete branch of an alternation or a
+`po_box` when the layout declares one, and returns `status: "no_layout"` alongside
+`s42TemplateStatus` when no layout is registered for `country`.
+
+```ts
+import { validateRequiredComponents } from "@mailwoman/codex/address/validate"
+
+validateRequiredComponents(
+	{ house_number: "1600", street: "Pennsylvania Ave NW", locality: "Washington", region: "DC", postcode: "20500" },
+	"US"
+)
+// → { status: "valid", country: "US", missing: [], present: [...], expected: [...], s42TemplateStatus: "unread" }
+```
+
 ### `canonicalKey(components, options?)`
 
 `canonicalKey` builds a deterministic match key for record linkage. The key is lowercased,
@@ -269,10 +288,12 @@ with one observation per source kind: `national-postal-authority` (authoritative
 sources is kept as it stands rather than reconciled into one basis field, and `ObservationStance`
 distinguishes `silent`, `unread`, `contradicts` and the absence of an observation.
 
-S42 templates are restricted to registered users, so every `upu-s42` observation reads `unread`
-until someone with a UPU account reads the template. The eight jurisdictions with a template and no
-layout (BW, DJ, KM, LC, QA, TT, UG and ZW) have a null libaddressinput `fmt`, so the template is their
-only source of order.
+S42 templates are restricted to registered users. Nine of the 72 inventory jurisdictions (`GB` in
+`S42_READ_LAYOUTS`, plus `BW`, `DJ`, `KM`, `LC`, `QA`, `TT`, `UG`, and `ZW` in
+`S42_ADDRESS_LAYOUTS`) have read SAFD layouts, and the remaining `upu-s42` observations read
+`unread` until retrieved. Call `s42TemplateStatusOf(country)` and
+`unreadS42LayoutsMissingFromCodex()` from `@mailwoman/codex/address/s42-templates` to inspect the
+current read state programmatically.
 
 ### Postal regimes the country code doesn't name
 
