@@ -36,6 +36,8 @@ use hrt_profile::facade_plan::{
 use hrt_sort::Sorter;
 use rayon::prelude::*;
 
+use crate::osm_style_store::{encode_style_tags, pack_key, OsmStyleStore};
+
 /// How far around a tile, in meters, the grid reaches for neighbor footprints and road surfaces. It covers Arnis's
 /// 8 m street setback, its 2-cell party test and a road's widest half-width of 8 m.
 pub const MARGIN_METERS: f64 = 24.0;
@@ -120,14 +122,48 @@ struct RoadLine {
 	half_width: i32,
 }
 
-/// What the OpenStreetMap file gives the build.
-#[derive(Default)]
-struct OsmInputs {
-	/// Style tags by `('w' | 'r', id)`.
-	buildings: HashMap<(char, i64), Tags>,
-	roads: Vec<RoadLine>,
-	/// Road indexes by z14 tile id.
-	roads_by_tile: HashMap<u64, Vec<u32>>,
+/// Tag byte identifying a road-mask record inside the z14 external sorter (`0` and `1` are context/home buildings).
+const RECORD_KIND_ROAD: u8 = 2;
+
+/// Encodes one road polyline for streaming through the z14 external sorter.
+fn encode_road(half_width: i32, points: &[[f64; 2]]) -> Vec<u8> {
+	let mut out = Vec::with_capacity(1 + 4 + 4 + points.len() * 16);
+	out.push(RECORD_KIND_ROAD);
+	out.extend_from_slice(&half_width.to_le_bytes());
+	out.extend_from_slice(&(points.len() as u32).to_le_bytes());
+	for [x, y] in points {
+		out.extend_from_slice(&x.to_le_bytes());
+		out.extend_from_slice(&y.to_le_bytes());
+	}
+	out
+}
+
+fn decode_road(bytes: &[u8]) -> io::Result<RoadLine> {
+	let mut reader = Reader(bytes);
+	let kind = reader.take(1)?[0];
+	if kind != RECORD_KIND_ROAD {
+		return Err(io::Error::other(format!("expected road record kind 2, got {kind}")));
+	}
+	let half_width = i32::from_le_bytes(reader.take(4)?.try_into().unwrap());
+	let point_count = reader.u32()? as usize;
+	let mut points = Vec::with_capacity(point_count);
+	for _ in 0..point_count {
+		points.push([reader.f64()?, reader.f64()?]);
+	}
+	Ok(RoadLine { points, half_width })
+}
+
+enum SortedTileItem {
+	Building(SortedRow),
+	Road(RoadLine),
+}
+
+fn decode_item(bytes: &[u8]) -> io::Result<SortedTileItem> {
+	match bytes.first().copied() {
+		Some(0 | 1) => Ok(SortedTileItem::Building(decode_row(bytes)?)),
+		Some(RECORD_KIND_ROAD) => Ok(SortedTileItem::Road(decode_road(bytes)?)),
+		other => Err(io::Error::other(format!("unknown sorted tile item tag: {other:?}"))),
+	}
 }
 
 /// The z14 tiles whose square, widened by `margin` world units, meets the world-coordinate box.
@@ -170,84 +206,99 @@ fn meets(box_: [f64; 4], bounds: Option<[f64; 4]>) -> bool {
 	box_[0] <= x1 && box_[2] >= x0 && box_[1] <= y1 && box_[3] >= y0
 }
 
-/// Reads building tags and road lines from an OpenStreetMap file.
-fn read_osm(path: &Path, bounds: Option<[f64; 4]>) -> io::Result<OsmInputs> {
-	let state = hrt_osm::reader::pass1(path, |_| false)?;
-	let buildings = Mutex::new(HashMap::new());
-	let roads = Mutex::new(Vec::new());
-	hrt_osm::reader::pass2(path, &state, |feature| {
-		let tag = |key: &str| feature.tags.get(key).map(str::to_owned);
-		let kind = match feature.kind {
-			ElementKind::Way => 'w',
-			ElementKind::Relation => 'r',
-			_ => return,
-		};
-		if feature.tags.get("building").is_some() || feature.tags.get("building:part").is_some() {
-			let in_bounds = match bounds {
-				None => true,
-				Some([west, south, east, north]) => match feature.representative_lon_lat_and_bbox() {
-					Ok((_, [w, s, e, n])) => {
-						const MARGIN_DEG: f64 = 0.002;
-						w <= east + MARGIN_DEG
-							&& e >= west - MARGIN_DEG
-							&& s <= north + MARGIN_DEG
-							&& n >= south - MARGIN_DEG
-					}
-					Err(_) => true,
-				},
+/// Streams OpenStreetMap building style tags into a disk-backed [`OsmStyleStore`] and streams road polylines
+/// directly into `z14_sorter` so `Pass1` (`NodeStore`) drops before Overture ingestion and global heap maps stay
+/// bounded at planet scale.
+fn ingest_osm(
+	path: &Path,
+	bounds: Option<[f64; 4]>,
+	scratch: &Path,
+	z14_sorter: &Sorter,
+) -> io::Result<(OsmStyleStore, u64)> {
+	let tag_scratch = tempfile::tempdir_in(scratch)?;
+	let tag_sorter = Sorter::new(tag_scratch.path(), 32 << 20);
+	let threads = rayon::current_num_threads();
+	let osm_roads = std::sync::atomic::AtomicU64::new(0);
+	let failure: Mutex<Option<io::Error>> = Mutex::new(None);
+	{
+		let state = hrt_osm::reader::pass1(path, |_| false)?;
+		let tag_writers: Vec<Mutex<_>> = (0..=threads).map(|_| Mutex::new(tag_sorter.writer())).collect();
+		let z14_writers: Vec<Mutex<_>> = (0..=threads).map(|_| Mutex::new(z14_sorter.writer())).collect();
+		hrt_osm::reader::pass2(path, &state, |feature| {
+			let tag = |key: &str| feature.tags.get(key).map(str::to_owned);
+			let kind = match feature.kind {
+				ElementKind::Way => 'w',
+				ElementKind::Relation => 'r',
+				_ => return,
 			};
-			if in_bounds {
-				let kept = Tags(
-					feature
-						.tags
-						.0
-						.iter()
-						.filter(|(key, _)| OSM_STYLE_KEYS.contains(&key.as_str()))
-						.cloned()
-						.collect(),
-				);
-				buildings.lock().unwrap().insert((kind, feature.id), kept);
+			let slot = rayon::current_thread_index().map_or(threads, |index| index.min(threads));
+			if feature.tags.get("building").is_some() || feature.tags.get("building:part").is_some() {
+				let in_bounds = match bounds {
+					None => true,
+					Some([west, south, east, north]) => match feature.representative_lon_lat_and_bbox() {
+						Ok((_, [w, s, e, n])) => {
+							const MARGIN_DEG: f64 = 0.002;
+							w <= east + MARGIN_DEG
+								&& e >= west - MARGIN_DEG
+								&& s <= north + MARGIN_DEG
+								&& n >= south - MARGIN_DEG
+						}
+						Err(_) => true,
+					},
+				};
+				if in_bounds {
+					if let Some(key) = pack_key(kind, feature.id) {
+						let payload = encode_style_tags(feature.tags, OSM_STYLE_KEYS);
+						let mut writer = tag_writers[slot].lock().unwrap();
+						if let Err(error) = writer.add(key, &payload) {
+							failure.lock().unwrap().get_or_insert(error);
+						}
+					}
+				}
 			}
+			if kind != 'w' || !feature.can_be_line() {
+				return;
+			}
+			let Some(highway) = surface_highway_type(&tag) else {
+				return;
+			};
+			let Ok(line) = feature.line() else {
+				return;
+			};
+			let box_ = bounds_of(line.0.iter().copied());
+			if !meets(box_, bounds) {
+				return;
+			}
+			let road_tags = |key: &str| {
+				OSM_ROAD_KEYS
+					.contains(&key)
+					.then(|| feature.tags.get(key).map(str::to_owned))
+					.flatten()
+			};
+			let points: Vec<[f64; 2]> = line.0.iter().map(|point| [point.x, point.y]).collect();
+			let half_width = highway_block_range(&highway, &road_tags);
+			let encoded = encode_road(half_width, &points);
+			osm_roads.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+			let mut writer = z14_writers[slot].lock().unwrap();
+			for (x, y) in tiles_near(box_, margin_world((box_[1] + box_[3]) / 2.0)) {
+				if let Err(error) = writer.add(hrt_pmtiles::tile_id(TILE_ZOOM, x, y), &encoded) {
+					failure.lock().unwrap().get_or_insert(error);
+				}
+			}
+		})?;
+		for writer in tag_writers {
+			writer.into_inner().unwrap().finish()?;
 		}
-		if kind != 'w' || !feature.can_be_line() {
-			return;
+		for writer in z14_writers {
+			writer.into_inner().unwrap().finish()?;
 		}
-		let Some(highway) = surface_highway_type(&tag) else {
-			return;
-		};
-		let Ok(line) = feature.line() else {
-			return;
-		};
-		if !meets(bounds_of(line.0.iter().copied()), bounds) {
-			return;
-		}
-		let road_tags = |key: &str| {
-			OSM_ROAD_KEYS
-				.contains(&key)
-				.then(|| feature.tags.get(key).map(str::to_owned))
-				.flatten()
-		};
-		roads.lock().unwrap().push(RoadLine {
-			points: line.0.iter().map(|point| [point.x, point.y]).collect(),
-			half_width: highway_block_range(&highway, &road_tags),
-		});
-	})?;
-	let roads: Vec<RoadLine> = roads.into_inner().unwrap();
-	let mut roads_by_tile: HashMap<u64, Vec<u32>> = HashMap::new();
-	for (index, road) in roads.iter().enumerate() {
-		let box_ = bounds_of(road.points.iter().map(|[x, y]| Coord { x: *x, y: *y }));
-		for (x, y) in tiles_near(box_, margin_world((box_[1] + box_[3]) / 2.0)) {
-			roads_by_tile
-				.entry(hrt_pmtiles::tile_id(TILE_ZOOM, x, y))
-				.or_default()
-				.push(index as u32);
-		}
+		// `state` (`NodeStore`) drops here before the style store merges or Overture rows are read.
 	}
-	Ok(OsmInputs {
-		buildings: buildings.into_inner().unwrap(),
-		roads,
-		roads_by_tile,
-	})
+	if let Some(error) = failure.into_inner().unwrap() {
+		return Err(error);
+	}
+	let style_store = OsmStyleStore::build_from_sorter(tag_sorter, tempfile::tempfile_in(scratch)?)?;
+	Ok((style_store, osm_roads.into_inner()))
 }
 
 /// The `(kind, id)` an Overture `sources:OpenStreetMap` record id names, such as `w783697382@1`.
@@ -711,7 +762,12 @@ struct TileOutput {
 
 /// Classifies and writes the home buildings of tile `(tx, ty)` among the rows the sort gave it, and emits simplified
 /// coarse-tier records for every polygon whose z14 home tile is `(tx, ty)`.
-fn process_tile((tx, ty): (u32, u32), rows: &[SortedRow], osm: &OsmInputs, coarse_tiers: &[CoarseTier]) -> TileOutput {
+fn process_tile(
+	(tx, ty): (u32, u32),
+	rows: &[SortedRow],
+	tile_roads: &[RoadLine],
+	coarse_tiers: &[CoarseTier],
+) -> TileOutput {
 	let tile_id = hrt_pmtiles::tile_id(TILE_ZOOM, tx, ty);
 	let unit = unit_meters(ty);
 	let nodes = hrt_osm::NodeStore::default();
@@ -758,8 +814,7 @@ fn process_tile((tx, ty): (u32, u32), rows: &[SortedRow], osm: &OsmInputs, coars
 	}
 	let mut roads = Bitmap::new(min, max);
 	let scale = f64::from(1u32 << TILE_ZOOM);
-	for &index in osm.roads_by_tile.get(&tile_id).map(Vec::as_slice).unwrap_or(&[]) {
-		let road = &osm.roads[index as usize];
+	for road in tile_roads {
 		let points: Vec<(i32, i32)> = road
 			.points
 			.iter()
@@ -846,12 +901,13 @@ pub fn build(
 	scratch: &Path,
 	coarse_tiers: &[CoarseTier],
 ) -> io::Result<Report> {
-	let osm_inputs = match osm {
-		Some(path) => read_osm(path, bounds)?,
-		None => OsmInputs::default(),
-	};
-	let joined = std::sync::atomic::AtomicU64::new(0);
 	let sorter = Sorter::new(scratch, 64 << 20);
+	let (style_store, osm_roads) = match osm {
+		Some(path) => ingest_osm(path, bounds, scratch, &sorter)?,
+		None => (OsmStyleStore::default(), 0),
+	};
+	let osm_buildings = style_store.len();
+	let joined = std::sync::atomic::AtomicU64::new(0);
 	let threads = rayon::current_num_threads();
 	let writers: Vec<Mutex<_>> = (0..=threads).map(|_| Mutex::new(sorter.writer())).collect();
 	let failure: Mutex<Option<io::Error>> = Mutex::new(None);
@@ -862,18 +918,22 @@ pub fn build(
 			_ => return,
 		};
 		let mut tags = record.tags;
-		if let Some(osm_tags) = tags
-			.get("sources:OpenStreetMap")
-			.and_then(osm_element)
-			.and_then(|key| osm_inputs.buildings.get(&key))
-		{
-			joined.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
-			let extra: Vec<(String, String)> = osm_tags
-				.0
-				.iter()
-				.map(|(key, value)| (format!("osm:{key}"), value.clone()))
-				.collect();
-			tags.0.extend(extra);
+		if let Some((kind, id)) = tags.get("sources:OpenStreetMap").and_then(osm_element) {
+			match style_store.get(kind, id, OSM_STYLE_KEYS) {
+				Ok(Some(osm_tags)) => {
+					joined.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+					let extra: Vec<(String, String)> = osm_tags
+						.0
+						.iter()
+						.map(|(key, value)| (format!("osm:{key}"), value.clone()))
+						.collect();
+					tags.0.extend(extra);
+				}
+				Ok(None) => {}
+				Err(error) => {
+					failure.lock().unwrap().get_or_insert(error);
+				}
+			}
 		}
 		let mut homes: Vec<(u32, u32)> = polygons.iter().map(home_tile).collect();
 		homes.sort_unstable();
@@ -897,6 +957,7 @@ pub fn build(
 			}
 		}
 	})?;
+	drop(style_store);
 	for writer in writers {
 		writer.into_inner().unwrap().finish()?;
 	}
@@ -905,8 +966,8 @@ pub fn build(
 	}
 	let mut report = Report {
 		rows,
-		osm_buildings: osm_inputs.buildings.len() as u64,
-		osm_roads: osm_inputs.roads.len() as u64,
+		osm_buildings,
+		osm_roads,
 		joined: joined.into_inner(),
 		..Report::default()
 	};
@@ -941,13 +1002,14 @@ pub fn build(
 	let mut z14_spool = has_coarse.then(|| tempfile::tempfile_in(scratch)).transpose()?;
 	let mut z14_index: Vec<(u64, u32)> = Vec::new();
 
-	let mut batch: Vec<(u64, Vec<SortedRow>)> = Vec::new();
-	let mut flush = |batch: &mut Vec<(u64, Vec<SortedRow>)>, report: &mut Report| -> io::Result<()> {
+	let mut batch: Vec<(u64, Vec<SortedRow>, Vec<RoadLine>)> = Vec::new();
+	let mut flush = |batch: &mut Vec<(u64, Vec<SortedRow>, Vec<RoadLine>)>, report: &mut Report| -> io::Result<()> {
 		let outputs: Vec<(u64, TileOutput)> = batch
 			.par_iter()
-			.map(|(tile, rows)| {
+			.filter(|(_, rows, _)| !rows.is_empty())
+			.map(|(tile, rows, roads)| {
 				let (_, x, y) = hrt_pmtiles::tile_id_to_zxy(*tile);
-				(*tile, process_tile((x, y), rows, &osm_inputs, coarse_tiers))
+				(*tile, process_tile((x, y), rows, roads, coarse_tiers))
 			})
 			.collect();
 		for (tile, output) in outputs {
@@ -981,15 +1043,17 @@ pub fn build(
 	};
 	for entry in sorter.merge()? {
 		let (tile, bytes) = entry?;
-		let row = decode_row(&bytes)?;
-		match batch.last_mut() {
-			Some((current, rows)) if *current == tile => rows.push(row),
-			_ => {
-				if batch.len() == TILES_PER_BATCH {
-					flush(&mut batch, &mut report)?;
-				}
-				batch.push((tile, vec![row]));
+		let item = decode_item(&bytes)?;
+		if batch.last().is_none_or(|(current, _, _)| *current != tile) {
+			if batch.len() == TILES_PER_BATCH {
+				flush(&mut batch, &mut report)?;
 			}
+			batch.push((tile, Vec::new(), Vec::new()));
+		}
+		let (_, rows, roads) = batch.last_mut().unwrap();
+		match item {
+			SortedTileItem::Building(row) => rows.push(row),
+			SortedTileItem::Road(road) => roads.push(road),
 		}
 	}
 	flush(&mut batch, &mut report)?;
@@ -1087,6 +1151,15 @@ mod tests {
 		assert_eq!(row.id, 7);
 		assert_eq!(row.tags, tags);
 		assert_eq!(row.polygons, [polygon]);
+
+		let road_bytes = encode_road(5, &[[0.1, 0.2], [0.3, 0.4]]);
+		match decode_item(&road_bytes).unwrap() {
+			SortedTileItem::Road(road) => {
+				assert_eq!(road.half_width, 5);
+				assert_eq!(road.points, vec![[0.1, 0.2], [0.3, 0.4]]);
+			}
+			SortedTileItem::Building(_) => panic!("expected road item"),
+		}
 	}
 
 	#[test]
@@ -1211,7 +1284,7 @@ mod tests {
 				rect(40.0, 0.0, 4.0, 4.0),
 			),
 		];
-		let output = process_tile(tile, &rows, &OsmInputs::default(), &DEFAULT_COARSE_TIERS);
+		let output = process_tile(tile, &rows, &[], &DEFAULT_COARSE_TIERS);
 		// z14 keeps both parts plus the tiny shed (3 records).
 		assert_eq!(output.records.len(), 3);
 		// Coarse tiers drop the tiny shed and keep both assembly parts at z13 (20x20=400 m², 10x20=200 m²) and z12 (both >= 180 m² and >= 8 m).
