@@ -3,6 +3,7 @@
 
 import { parseJSONStrict } from "@mailwoman/core/values/json"
 import {
+	crossingsNearStatement,
 	crossingsStatement,
 	streetsInPlacesStatement,
 	streetsNearStatement,
@@ -88,6 +89,43 @@ export class RangeStreetTable implements StreetTableLookup {
 	}
 
 	async findCrossings(query: CrossingTableQuery): Promise<CrossingHit[]> {
+		if (query.places?.length) {
+			const rows = await this.#database.query<{ latitude: number; longitude: number; nodes: number }>(
+				...crossingsStatement({ first: query.first, second: query.second, places: query.places })
+			)
+
+			if (rows.length) {
+				const hits = rows.map(({ latitude, longitude, nodes }) => ({ lat: latitude, lon: longitude, nodes }))
+
+				if (query.near && hits.length > 1) {
+					return hits.toSorted(
+						(left, right) =>
+							haversine(query.near!.lat, query.near!.lon, left.lat, left.lon, "meters") -
+							haversine(query.near!.lat, query.near!.lon, right.lat, right.lon, "meters")
+					)
+				}
+
+				return hits
+			}
+		}
+
+		if (query.near) {
+			const rows = await this.#database.query<{ latitude: number; longitude: number; nodes: number }>(
+				...crossingsNearStatement(query.first, query.second, query.near)
+			)
+
+			return rows
+				.map(({ latitude, longitude, nodes }) => ({
+					hit: { lat: latitude, lon: longitude, nodes },
+					distanceM: haversine(query.near!.lat, query.near!.lon, latitude, longitude, "meters"),
+				}))
+				.filter(({ distanceM }) => distanceM <= query.near!.radiusM)
+				.toSorted((left, right) => left.distanceM - right.distanceM)
+				.map(({ hit }) => hit)
+		}
+
+		if (query.places?.length) return []
+
 		const rows = await this.#database.query<{ latitude: number; longitude: number; nodes: number }>(
 			...crossingsStatement(query)
 		)

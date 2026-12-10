@@ -81,16 +81,58 @@ export interface StreetCrossingPlaceTable {
 	place_id: number
 }
 
+/**
+ * One covering place-scoped street prefix row for autocomplete range seeks by `(place_id, name_key)`.
+ */
+export interface StreetPlacePrefixTable {
+	place_id: number
+	name_key: string
+	street_id: number
+	name: string
+	latitude: number
+	longitude: number
+	meters: number
+}
+
+/**
+ * One bidirectional crossing adjacency row for autocomplete range seeks by `(street_id, other_key)`.
+ */
+export interface StreetCrossingAdjTable {
+	street_id: number
+	other_key: string
+	other_name: string
+	crossing_id: number
+	latitude: number
+	longitude: number
+	nodes: number
+}
+
+/**
+ * One covering H3 resolution-5 spatial street prefix row for viewport-scoped autocomplete.
+ */
+export interface StreetH3PrefixTable {
+	h3_res5: number
+	name_key: string
+	street_id: number
+	name: string
+	latitude: number
+	longitude: number
+	meters: number
+}
+
 export interface StreetTableDatabase {
 	street: StreetTable
 	street_name: StreetNameTable
 	street_place: StreetPlaceTable
 	street_crossing: StreetCrossingTable
 	street_crossing_place: StreetCrossingPlaceTable
+	street_place_prefix: StreetPlacePrefixTable
+	street_crossing_adj: StreetCrossingAdjTable
+	street_h3_prefix: StreetH3PrefixTable
 }
 
 /**
- * Creates the tables, clustered on the keys the reads below seek.
+ * Creates the schema v2 tables, clustered on the keys the geocoding and autocomplete reads seek.
  */
 export const STREET_TABLE_DDL = `
 	CREATE TABLE street (
@@ -132,6 +174,36 @@ export const STREET_TABLE_DDL = `
 		place_id INTEGER NOT NULL,
 		PRIMARY KEY (crossing_id, place_id)
 	) WITHOUT ROWID;
+	CREATE TABLE street_place_prefix (
+		place_id INTEGER NOT NULL,
+		name_key TEXT NOT NULL,
+		street_id INTEGER NOT NULL,
+		name TEXT NOT NULL,
+		latitude REAL NOT NULL,
+		longitude REAL NOT NULL,
+		meters REAL NOT NULL,
+		PRIMARY KEY (place_id, name_key, street_id)
+	) WITHOUT ROWID;
+	CREATE TABLE street_crossing_adj (
+		street_id INTEGER NOT NULL,
+		other_key TEXT NOT NULL,
+		other_name TEXT NOT NULL,
+		crossing_id INTEGER NOT NULL,
+		latitude REAL NOT NULL,
+		longitude REAL NOT NULL,
+		nodes INTEGER NOT NULL,
+		PRIMARY KEY (street_id, other_key, crossing_id)
+	) WITHOUT ROWID;
+	CREATE TABLE street_h3_prefix (
+		h3_res5 INTEGER NOT NULL,
+		name_key TEXT NOT NULL,
+		street_id INTEGER NOT NULL,
+		name TEXT NOT NULL,
+		latitude REAL NOT NULL,
+		longitude REAL NOT NULL,
+		meters REAL NOT NULL,
+		PRIMARY KEY (h3_res5, name_key, street_id)
+	) WITHOUT ROWID;
 `
 
 /**
@@ -170,6 +242,10 @@ export interface StreetTableArea {
 export interface StreetTableQuery {
 	street: string
 	/**
+	 * Optional ISO 3166-1 alpha-2 country code routing the lookup to that country's permissive street table.
+	 */
+	country?: string
+	/**
 	 * The Who's On First ids of the places that may hold the street.
 	 */
 	places?: readonly number[]
@@ -184,9 +260,18 @@ export interface CrossingTableQuery {
 	first: string
 	second: string
 	/**
+	 * Optional ISO 3166-1 alpha-2 country code routing the lookup to that country's permissive street table.
+	 */
+	country?: string
+	/**
 	 * The places that may hold the crossing, or every place when absent.
 	 */
 	places?: readonly number[]
+	/**
+	 * Optional search area restricting crossings to a radius around a point,
+	 * used for postcode-scoped intersections or places outside a polygon.
+	 */
+	near?: StreetTableArea
 }
 
 /**

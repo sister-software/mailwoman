@@ -69,7 +69,7 @@ import {
 	polygonsDatabaseKey,
 	readCandidateDatabaseStats,
 	resolveOptionalService,
-	STREET_TABLE_KEY,
+	STREET_INDEX_KEY,
 } from "#services"
 import { OPENSTREETMAP_LICENSE, resolveMultiSourceStreetQuery } from "#streets"
 
@@ -172,21 +172,38 @@ function readPlaces(url: URL): number[] | null {
 }
 
 /**
- * Reads the route's `near` and `radius` parameters, undefined when absent and null when malformed.
+ * Reads the route's area parameters (`near` + `radius`, or `nearLat=...`, `nearLon=...`, `nearRadiusM=...`).
+ * Returns `undefined` when absent and `null` when malformed.
  */
 function readArea(url: URL, radiusLimit: number): StreetTableArea | undefined | null {
 	const near = url.searchParams.get("near")
 
-	if (!near) return undefined
+	if (near) {
+		const [lat, lon] = near.split(",").map(Number)
+		const radiusM = Number(url.searchParams.get("radius"))
 
-	const [lat, lon] = near.split(",").map(Number)
-	const radiusM = Number(url.searchParams.get("radius"))
+		if (!Number.isFinite(lat) || !Number.isFinite(lon)) return null
+
+		if (!(radiusM > 0 && radiusM <= radiusLimit)) return null
+
+		return { lat: lat!, lon: lon!, radiusM }
+	}
+
+	const rawLat = url.searchParams.get("nearLat")
+	const rawLon = url.searchParams.get("nearLon")
+	const rawRadius = url.searchParams.get("nearRadiusM")
+
+	if (rawLat === null && rawLon === null && rawRadius === null) return undefined
+
+	const lat = Number(rawLat)
+	const lon = Number(rawLon)
+	const radiusM = Number(rawRadius)
 
 	if (!Number.isFinite(lat) || !Number.isFinite(lon)) return null
 
 	if (!(radiusM > 0 && radiusM <= radiusLimit)) return null
 
-	return { lat: lat!, lon: lon!, radiusM }
+	return { lat, lon, radiusM }
 }
 
 /**
@@ -304,7 +321,7 @@ export default class GazetteerWorker extends WorkerEntrypoint<GazetteerWorkerEnv
 	}
 
 	/**
-	 * Answers a street query across permissive GB OS Open Roads and OpenStreetMap street tables.
+	 * Answers a street query across manifest-discovered permissive street tables and global OpenStreetMap.
 	 */
 	async findStreets(query: StreetTableQuery & StreetSourceOptions): Promise<StreetRouteResponse<StreetTableHit>> {
 		const { response } = await this.#findStreetsInternal(query)
@@ -313,7 +330,7 @@ export default class GazetteerWorker extends WorkerEntrypoint<GazetteerWorkerEnv
 	}
 
 	/**
-	 * Answers a street-crossing query across permissive GB OS Open Roads and OpenStreetMap street tables.
+	 * Answers a street-crossing query across permissive street tables and global OpenStreetMap.
 	 */
 	async findCrossings(query: CrossingTableQuery & StreetSourceOptions): Promise<StreetRouteResponse<CrossingHit>> {
 		const { response } = await this.#findCrossingsInternal(query)
@@ -408,7 +425,7 @@ export default class GazetteerWorker extends WorkerEntrypoint<GazetteerWorkerEnv
 
 		if (url.pathname === STREET_ROUTE || url.pathname === CROSSING_ROUTE) {
 			const defaultOrder = this.env.MAILWOMAN_SOURCE_ORDER?.trim() || SOURCE_ORDER.RegistersFirst
-			const version = `${STREET_TABLE_KEY}|${OSM_STREET_TABLE_KEY}|${defaultOrder}`
+			const version = `${STREET_INDEX_KEY}|${OSM_STREET_TABLE_KEY}|${defaultOrder}`
 
 			return this.#answerCached(request, () => this.#answerStreetRoute(url), version)
 		}
@@ -490,14 +507,13 @@ export default class GazetteerWorker extends WorkerEntrypoint<GazetteerWorkerEnv
 			env: this.env.MAILWOMAN_SOURCE_ORDER,
 		})
 
+		const reader = await scope.resolve(GazetteerServices.streetTables)
+
 		return resolveMultiSourceStreetQuery<StreetTableHit>({
 			sourceOrder,
 			corroborate: query.corroborate,
-			readRegister: async () => {
-				const table = await resolveOptionalService(scope, GazetteerServices.streetTable)
-
-				return table ? table.findStreets(query) : null
-			},
+			hasRegisterCatalog: () => reader.hasCatalog(),
+			readRegister: () => reader.findStreets(query),
 			readOSM: async () => {
 				const table = await resolveOptionalService(scope, GazetteerServices.osmStreetTable)
 
@@ -514,14 +530,13 @@ export default class GazetteerWorker extends WorkerEntrypoint<GazetteerWorkerEnv
 			env: this.env.MAILWOMAN_SOURCE_ORDER,
 		})
 
+		const reader = await scope.resolve(GazetteerServices.streetTables)
+
 		return resolveMultiSourceStreetQuery<CrossingHit>({
 			sourceOrder,
 			corroborate: query.corroborate,
-			readRegister: async () => {
-				const table = await resolveOptionalService(scope, GazetteerServices.streetTable)
-
-				return table ? table.findCrossings(query) : null
-			},
+			hasRegisterCatalog: () => reader.hasCatalog(),
+			readRegister: () => reader.findCrossings(query),
 			readOSM: async () => {
 				const table = await resolveOptionalService(scope, GazetteerServices.osmStreetTable)
 
@@ -531,17 +546,23 @@ export default class GazetteerWorker extends WorkerEntrypoint<GazetteerWorkerEnv
 	}
 
 	/**
-	 * Answers `GET /v1/streets` and `GET /v1/crossings` with optional `sourceOrder`.
+	 * Answers `GET /v1/streets` and `GET /v1/crossings` with optional `country`, `near`, and `sourceOrder`.
 	 */
 	async #answerStreetRoute(url: URL): Promise<Response> {
 		const places = readPlaces(url)
 		const near = readArea(url, STREET_RADIUS_LIMIT)
+		const rawCountry = url.searchParams.get("country")?.trim()
+		const country = rawCountry ? rawCountry.toUpperCase() : undefined
 		const rawSourceOrder = url.searchParams.get("sourceOrder")
 		const corroborate = url.searchParams.get("corroborate") === "true"
 		const refuse = (message: string) => new Response(message, { status: 400, headers: CROSS_ORIGIN })
 
 		if (!places || near === null) {
 			return refuse(`At most ${STREET_PLACE_LIMIT} place ids and a radius up to ${STREET_RADIUS_LIMIT} m are allowed.`)
+		}
+
+		if (country && !/^[A-Z]{2}$/.test(country)) {
+			return refuse("country must be a two-letter ISO 3166-1 alpha-2 code.")
 		}
 
 		let sourceOrder: SourceOrder
@@ -580,6 +601,7 @@ export default class GazetteerWorker extends WorkerEntrypoint<GazetteerWorkerEnv
 				result = await this.#findStreetsInternal({
 					street,
 					places,
+					...(country ? { country } : {}),
 					...(near ? { near } : {}),
 					sourceOrder,
 					corroborate,
@@ -592,7 +614,15 @@ export default class GazetteerWorker extends WorkerEntrypoint<GazetteerWorkerEnv
 					return refuse(`first and second of 1 to ${QUERY_NAME_LIMIT} characters are required.`)
 				}
 
-				result = await this.#findCrossingsInternal({ first, second, places, sourceOrder, corroborate })
+				result = await this.#findCrossingsInternal({
+					first,
+					second,
+					places,
+					...(country ? { country } : {}),
+					...(near ? { near } : {}),
+					sourceOrder,
+					corroborate,
+				})
 			}
 
 			const headers: Record<string, string> = {
