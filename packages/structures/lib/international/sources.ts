@@ -104,6 +104,22 @@ export const INTERNATIONAL_SOURCES: readonly StructureSource[] = [
 		note: "Supplies `districts.pmtiles` polygon boundaries and interior label points for sub-municipal areas.",
 	},
 	{
+		sourceID: "international-overture-places",
+		jurisdiction: INTERNATIONAL,
+		name: "Overture Maps places theme (commercial corridor density input)",
+		publisher: "Overture Maps Foundation",
+		datasetURL: "https://docs.overturemaps.org/guides/places/",
+		detail: [StructureDetail.Cartographic],
+		formats: ["GeoParquet"],
+		license: "international-overture-places",
+		attribution:
+			"Overture Maps places: Meta, Microsoft, PinMeTo, Krick, RenderSEO, DAC, BrightQuery, Birdeye, Uberall, " +
+			"OpenTravel Alliance (CDLA Permissive 2.0); Foursquare, Copyright 2024 Foursquare Labs, Inc. (Apache 2.0, " +
+			"modified); AllThePlaces (CC0 1.0)",
+		attributionURL: "https://docs.overturemaps.org/attribution/#places",
+		note: "Used by `hrt commercial-analyze` to compute commercial corridor polygons and building palette indices without redistributing raw POI records.",
+	},
+	{
 		sourceID: "international-meta-wri-chm",
 		jurisdiction: INTERNATIONAL,
 		name: "High Resolution Canopy Height Maps",
@@ -260,6 +276,29 @@ export const INTERNATIONAL_LICENSES: readonly LicenseDecision<StructureOperation
 			adapt: "The ODbL grants adapting the database. A derivative database stays under the ODbL.",
 			redistribute: "The ODbL grants distribution with the attribution list the divisions section gives.",
 			"commercial-sublicense": "The ODbL places no restriction on commercial use.",
+		}),
+	},
+	{
+		licenseID: "international-overture-places",
+		state: LicenseReviewState.Elected,
+		electedTerms:
+			"CDLA-Permissive-2.0 (Meta, Microsoft, PinMeTo, Krick, RenderSEO, DAC, BrightQuery, Birdeye, Uberall, " +
+			"OpenTravel Alliance), Apache-2.0 (Foursquare, Copyright 2024 Foursquare Labs, Inc.), and CC0-1.0 " +
+			"(AllThePlaces)",
+		spdx: "CDLA-Permissive-2.0 AND Apache-2.0 AND CC0-1.0",
+		retrievedCopy: `${TERMS}/international-overture-places.md`,
+		retrievedAt: "2026-12-10",
+		electedBecause:
+			"Every listed upstream provider in Overture's Places theme grants permissive use, adaptation, and redistribution " +
+			"compatible with ODbL-1.0 basemap outputs when Apache-2.0 Foursquare copyright and notice credits are kept.",
+		operations: permittedByGrant({
+			fetch: "CDLA-Permissive-2.0 §3.1, Apache-2.0 §2, and CC0-1.0 §2 grant copying the dataset.",
+			convert: "CDLA-Permissive-2.0 §3.1, Apache-2.0 §2, and CC0-1.0 §2 grant transforming the data.",
+			adapt: "CDLA-Permissive-2.0 §3.1 and §5.4 (Results), Apache-2.0 §2, and CC0-1.0 §2 grant derivative outputs.",
+			redistribute:
+				"Apache-2.0 §4 permits redistribution with the Foursquare copyright and modification notice. " +
+				"CDLA-Permissive-2.0 §5.4 imposes no obligations on computational results, and CC0-1.0 waives copyright.",
+			"commercial-sublicense": "None of CDLA-Permissive-2.0, Apache-2.0, or CC0-1.0 restricts commercial use.",
 		}),
 	},
 	{

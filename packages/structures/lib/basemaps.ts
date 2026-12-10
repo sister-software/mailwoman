@@ -43,6 +43,12 @@ export const BASEMAP_INPUTS: Readonly<Record<Basemap, readonly string[]>> = {
 }
 
 /**
+ * The register sources used when commercial corridor analysis (`ENABLE_COMMERCIAL=true`)
+ * enriches building tiles.
+ */
+export const COMMERCIAL_INPUTS: readonly string[] = ["international-overture-places"]
+
+/**
  * The register sources the hillshade layer reads.
  */
 export const HILLSHADE_INPUTS: readonly string[] = ["international-terrain-tiles"]
