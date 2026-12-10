@@ -58,10 +58,6 @@ import {
 } from "./rollups/assign.ts"
 import { defaultPOIRollupsOutPath } from "./rollups/freshness.ts"
 
-export type { AssignedAdminPlace } from "./rollups/assign.ts"
-
-export { defaultPOIRollupsOutPath, inspectPOIRollupsFreshness, type POIRollupsFreshness } from "./rollups/freshness.ts"
-
 /**
  * H3 resolution used to count occupied coverage cells per country and admin place.
  */

@@ -21,7 +21,8 @@ import { DatabaseClient } from "@mailwoman/sqlite/client"
 import { latLngToCell } from "@sister.software/h3"
 import { describe, expect, test } from "vitest"
 
-import { buildPOIRollupsDatabase, inspectPOIRollupsFreshness } from "#tools/pipeline/poi/build/rollups"
+import { buildPOIRollupsDatabase } from "#tools/pipeline/poi/build/rollups"
+import { inspectPOIRollupsFreshness } from "#tools/pipeline/poi/build/rollups/freshness"
 
 describe("poi-rollups.db sealed builder", () => {
 	test("builds disjoint polygon and bbox rollups, taxonomy subtree counts, coverage, and freshness", async () => {
