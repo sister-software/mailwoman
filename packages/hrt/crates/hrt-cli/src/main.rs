@@ -835,6 +835,8 @@ fn main() -> ExitCode {
 			let mut layers: Vec<String> = Vec::new();
 			let mut countries = None;
 			let mut wikidata = None;
+			let mut places_path: Option<PathBuf> = None;
+			let mut wof_lookup: Option<hrt_profile::wof::WofLookup> = None;
 			let mut qrank = None;
 			let mut extra = Vec::new();
 			let mut raw = false;
@@ -873,10 +875,22 @@ fn main() -> ExitCode {
 						}
 					}
 				} else if let Some(path) = option.strip_prefix("places=") {
+					places_path = Some(PathBuf::from(path));
 					match hrt_profile::layers::places::WikidataConfigs::from_path(&PathBuf::from(path)) {
 						Ok(configs) => {
 							wikidata = Some(configs);
 							profile_flags.push(format!("places={path}"));
+						}
+						Err(error) => {
+							eprintln!("could not read {path}: {error}");
+							return ExitCode::FAILURE;
+						}
+					}
+				} else if let Some(path) = option.strip_prefix("wof-wikidata=") {
+					match hrt_profile::wof::WofLookup::from_path(&PathBuf::from(path)) {
+						Ok(lookup) => {
+							wof_lookup = Some(lookup);
+							profile_flags.push(format!("wof-wikidata={path}"));
 						}
 						Err(error) => {
 							eprintln!("could not read {path}: {error}");
@@ -995,6 +1009,26 @@ fn main() -> ExitCode {
 			if let Some(wikidata) = wikidata {
 				profile.wikidata = wikidata;
 			}
+			if let Some(lookup) = wof_lookup {
+				profile.wof = lookup;
+			} else if let Some(sibling) = places_path
+				.as_deref()
+				.and_then(std::path::Path::parent)
+				.map(|dir| dir.join("wof-wikidata.csv"))
+				.filter(|path| path.is_file())
+			{
+				match hrt_profile::wof::WofLookup::from_path(&sibling) {
+					Ok(lookup) => {
+						profile.wof = lookup;
+						profile_flags.push(format!("wof-wikidata={}", sibling.display()));
+					}
+					Err(error) => {
+						eprintln!("could not read {}: {error}", sibling.display());
+						return ExitCode::FAILURE;
+					}
+				}
+			}
+			profile.wof.extend_from_places(&profile.wikidata);
 			if let Some(qrank) = qrank {
 				profile.qrank = qrank;
 			}
@@ -1011,6 +1045,9 @@ fn main() -> ExitCode {
 				force,
 			) {
 				Ok(_) => {
+					if !profile.wof_stats.is_empty() {
+						eprintln!("{}", profile.wof_stats.format_report());
+					}
 					if let Some(rss_kib) = peak_rss_kib() {
 						eprintln!("peak rss: {rss_kib} KiB");
 					}
