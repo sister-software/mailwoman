@@ -104,9 +104,12 @@ export interface ParsePriors {
 	 */
 	fst: FSTMatcherLike | null
 	/**
-	 * The street-morphology matcher, or `null` when the FST is absent or the matcher didn't load.
+	 * The street-morphology matcher, or `null` when neither an FST nor a morphology
+	 * artifact was supplied or the matcher failed to load.
 	 *
-	 * The street-context check needs both matchers, so the matcher is loaded only beside an FST.
+	 * The street-context check requires both matchers.
+	 * The venue-head prior reads this matcher directly to recognize street types
+	 * even for locales without a gazetteer FST.
 	 */
 	streetMorphology: FSTMatcherLike | null
 	/**
@@ -218,7 +221,7 @@ export async function loadParsePriors(
 			)
 		}
 
-		if (fst) {
+		if (fst || artifacts.streetMorphologyPath) {
 			try {
 				streetMorphology = (
 					await loadStreetMorphologyFST({
@@ -229,7 +232,9 @@ export async function loadParsePriors(
 			} catch (error) {
 				warn(`street-morphology FST unavailable: ${(error as Error).message} — check off`)
 			}
+		}
 
+		if (fst) {
 			const directory = options.postcodePrefixDirectory ?? POSTCODE_PREFIX_DIRECTORY
 
 			try {

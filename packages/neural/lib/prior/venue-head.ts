@@ -86,9 +86,14 @@ export function buildVenueHeadEmissionPriors(
 	// A segment that's a country name holds no venue head: `america` heads `Bank of America`,
 	// and `United States of America` is the country.
 	const segmentTexts = new Map<number, string[]>()
+	const segmentLastNonIdentifier = new Map<number, SegmentWord>()
 
 	for (const word of words) {
 		segmentTexts.set(word.segment, [...(segmentTexts.get(word.segment) ?? []), word.group.fstToken])
+
+		if (!word.isIdentifier) {
+			segmentLastNonIdentifier.set(word.segment, word)
+		}
 	}
 
 	const countrySegments = new Set(
@@ -151,7 +156,17 @@ export function buildVenueHeadEmissionPriors(
 		// A street type reads as a first-word head only when it opens its segment or a dash-separated
 		// decoration, as `St` does in `St Mary's Church` and in `Mischicks Day Spa - St Andrews Lakes`.
 		// After a street name, as in `6th St SW`, it is the street's type.
+		// A segment closing on a street type that lacks a venue-head `last` or `suffix` entry,
+		// as in `St Martin's Lane` or `St Kilda Road`, names a street rather than a venue.
 		const previous = words[index - 1]
+		const segmentTail = segmentLastNonIdentifier.get(word.segment)
+		const tailToken = segmentTail && segmentTail !== word ? segmentTail.group.fstToken : null
+
+		const segmentEndsWithStreetAffix =
+			tailToken !== null &&
+			isStreetAffix(tailToken) &&
+			lexicon.last(tailToken) === null &&
+			lexicon.suffix(tailToken) === null
 
 		const opensSegment =
 			!previous ||
@@ -159,7 +174,9 @@ export function buildVenueHeadEmissionPriors(
 			followsDecorationSeparator(pieces, previous.group.pieceIndices.at(-1)!, word.group.pieceIndices[0]!)
 
 		const first =
-			sameSegment(words[index + 1]) && (opensSegment || !isStreetAffix(token)) ? scaled(lexicon.first(token)) : null
+			sameSegment(words[index + 1]) && (opensSegment || !isStreetAffix(token)) && !segmentEndsWithStreetAffix
+				? scaled(lexicon.first(token))
+				: null
 
 		if (first !== null && first > 0) {
 			extend(index, 1, first)
