@@ -88,6 +88,20 @@ export function activeBuildings3dTileset(config: EarthConfig): string | null {
 	return pageTilesetParam("buildings3d") ?? config.splitTilesets?.buildings3dTileset ?? null
 }
 
+/**
+ * Whether photographic PLATEAU 3D Tiles city models are enabled for the current page.
+ *
+ * Photographic PLATEAU meshes stay off by default so Japanese cities use styled buildings.
+ * Pass `?plateau` to opt in while compact `buildings3d` tiles and `?no-3d` are inactive.
+ */
+export function isPlateauImageryEnabled(config: EarthConfig): boolean {
+	if (pageSearchParam("no-3d") !== null) return false
+
+	if (activeBuildings3dTileset(config) !== null) return false
+
+	return pageSearchParam("plateau") !== null
+}
+
 function basemapTileJSONURL(config: EarthConfig): URL {
 	const name = pageTilesetParam("basemap")
 

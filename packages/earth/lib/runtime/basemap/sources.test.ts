@@ -5,7 +5,7 @@ import { stringifyJSON } from "@mailwoman/core/values/json"
 import { afterEach, describe, expect, test, vi } from "vitest"
 
 import type { EarthConfig } from "#config"
-import { activeBuildings3dTileset, readBasemapSources } from "#runtime/basemap/sources"
+import { activeBuildings3dTileset, isPlateauImageryEnabled, readBasemapSources } from "#runtime/basemap/sources"
 
 const TEST_CONFIG = {
 	tileWorkerURL: new URL("https://tiles.mailwoman.post/"),
@@ -237,5 +237,22 @@ describe("readBasemapSources", () => {
 
 		vi.stubGlobal("location", { search: "?buildings3d=nyc-mwb2&no-3d" })
 		expect(activeBuildings3dTileset(splitConfig)).toBeNull()
+	})
+
+	test("isPlateauImageryEnabled stays off by default and requires ?plateau without buildings3d or ?no-3d", () => {
+		const splitConfig = {
+			...TEST_CONFIG,
+			splitTilesets: { buildings3dTileset: "buildings3d-2026-12" },
+		} as EarthConfig
+
+		vi.stubGlobal("location", { search: "" })
+		expect(isPlateauImageryEnabled(TEST_CONFIG)).toBe(false)
+
+		vi.stubGlobal("location", { search: "?plateau" })
+		expect(isPlateauImageryEnabled(TEST_CONFIG)).toBe(true)
+		expect(isPlateauImageryEnabled(splitConfig)).toBe(false)
+
+		vi.stubGlobal("location", { search: "?plateau&no-3d" })
+		expect(isPlateauImageryEnabled(TEST_CONFIG)).toBe(false)
 	})
 })
