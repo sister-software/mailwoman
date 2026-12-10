@@ -86,7 +86,7 @@ export const spec = {
 			type: "string",
 			hint: "path",
 			description:
-				"Optional legacy FST binary override; when set, runs FST-only autocomplete instead of the unified engine.",
+				"Optional legacy FST binary override. When set, runs FST-only autocomplete instead of the unified engine.",
 		},
 		json: {
 			type: "boolean",
