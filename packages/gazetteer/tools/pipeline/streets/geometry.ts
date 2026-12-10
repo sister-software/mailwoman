@@ -9,29 +9,22 @@
  */
 
 import { haversine } from "@mailwoman/spatial/geometries/point/distance"
-
-/**
- * WGS84 coordinate pair on a street link.
- */
-export interface StreetPoint {
-	lat: number
-	lon: number
-}
+import type { LatLon } from "@mailwoman/spatial/position"
 
 /**
  * Summarized geometry required by {@link StreetNetworkEdge}.
  */
 export interface PolylineSummary {
-	start: StreetPoint
-	middle: StreetPoint
-	end: StreetPoint
+	start: LatLon
+	middle: LatLon
+	end: LatLon
 	meters: number
 }
 
 /**
  * Projects a raw `(x, y)` source coordinate pair into WGS84 `(lat, lon)`.
  */
-export type CoordinateTransform = (x: number, y: number) => StreetPoint | null
+export type CoordinateTransform = (x: number, y: number) => LatLon | null
 
 /**
  * One vector road feature paired with its summarized polyline geometry.
@@ -67,7 +60,7 @@ export function isValidWGS84Point(lat: number, lon: number): boolean {
  * Road centerlines without publisher node IDs still form intersections and merge connected
  * segments when their endpoints meet at the same quantized coordinate.
  */
-export function coordinateNodeID(point: StreetPoint): string {
+export function coordinateNodeID(point: LatLon): string {
 	return `pt:${Math.round(point.lat * NODE_QUANTIZATION_SCALE)},${Math.round(point.lon * NODE_QUANTIZATION_SCALE)}`
 }
 
@@ -81,13 +74,13 @@ export function summarizePolylineParts(
 	transform?: CoordinateTransform
 ): PolylineSummary | null {
 	const toWGS84: CoordinateTransform = transform ?? ((x, y) => ({ lat: y, lon: x }))
-	const flattened: StreetPoint[] = []
+	const flattened: LatLon[] = []
 	let meters = 0
 
 	for (const part of parts) {
 		if (!part.length) continue
 
-		let previous: StreetPoint | null = null
+		let previous: LatLon | null = null
 
 		for (const vertex of part) {
 			const projected = toWGS84(vertex[0], vertex[1])

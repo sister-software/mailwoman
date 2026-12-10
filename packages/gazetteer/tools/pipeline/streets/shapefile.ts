@@ -13,14 +13,10 @@ import { readLocalBuffer } from "@mailwoman/core/fs/readers"
 import { pathExists } from "@mailwoman/core/fs/readers/stat"
 import { decodeBytes } from "@mailwoman/core/fs/streams"
 import { haversine } from "@mailwoman/spatial/geometries/point/distance"
+import type { LatLon } from "@mailwoman/spatial/position"
 import { resolvePath, type PathBuilderLike } from "path-ts"
 
-import {
-	isValidWGS84Point,
-	type CoordinateTransform,
-	type PolylineSummary,
-	type StreetPoint,
-} from "#tools/pipeline/streets/geometry"
+import { isValidWGS84Point, type CoordinateTransform, type PolylineSummary } from "#tools/pipeline/streets/geometry"
 
 /**
  * Big-endian ESRI shapefile magic code stored at byte 0 of every `.shp` header.
@@ -279,7 +275,7 @@ export function readShapefilePolyline(
 
 	const toWGS84: CoordinateTransform = transform ?? ((x, y) => ({ lat: y, lon: x }))
 
-	const pointAt = (index: number): StreetPoint | null => {
+	const pointAt = (index: number): LatLon | null => {
 		const offset = pointsOffset + index * 16
 		const point = toWGS84(shpBuffer.readDoubleLE(offset), shpBuffer.readDoubleLE(offset + 8))
 
