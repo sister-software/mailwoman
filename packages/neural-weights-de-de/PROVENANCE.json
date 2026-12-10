@@ -10,12 +10,12 @@
 	"inherited_lineage": {
 		"package": "@mailwoman/neural-weights-en-us",
 		"package_version": "12.5.0",
-		"model_card_version": "12.2.0",
+		"model_card_version": "12.6.0",
 		"chain": ["@mailwoman/neural-weights-de-de", "@mailwoman/neural-weights-en-us"],
 		"note": "These entries are @mailwoman/neural-weights-en-us's record of what its model graph was trained on. This package ships no graph and contributed none of these rows. Read them as the base's lineage rather than as a claim about this package's own artifacts, which are listed under artifacts and attributed under training_attribution.",
 		"attribution": [
 			{
-				"text": "OpenStreetMap contributors (ODbL-1.0): the training extracts of the 100 ODbL sources of corpus v0.7.10-gb-county, the per-country `osm-*` extracts read from Geofabrik extracts (the 2026-10-02 extracts for RU, IN, ID, NG, PK, VN and BD, and the 2026-10-16 and 2026-10-17 extracts for the countries added in #2663 and #2665), the `rendered-pk-register` and `rendered-bd-register` extracts rendered from OSM tuples, the 49,219 `spliced-sub-venue` rows that carry an OpenStreetMap venue or sub-venue name, and the 137 `coarse-placer-cn-units` rows (combined with Who's On First and CC-BY-4.0 inputs). © OpenStreetMap contributors, https://www.openstreetmap.org/copyright. Corpus v0.9.3-compact carries v0.8.18's osm extracts, which render 30% of the osm sources' rows with a trailing country name. The extracts are Derivative Databases under ODbL 1.0, the effective training manifest packages/corpus/data/training-manifests/v0.9.3-compact.effective.json records what reached the trainer, and the OSM training extract dataset is published under ODbL 1.0 at https://huggingface.co/datasets/sister-software/mailwoman-osm-training-extract.",
+				"text": "OpenStreetMap contributors (ODbL-1.0): the training extracts of the 100 ODbL sources of corpus v0.7.10-gb-county, the per-country `osm-*` extracts read from Geofabrik extracts (the 2026-10-02 extracts for RU, IN, ID, NG, PK, VN and BD, and the 2026-10-16 and 2026-10-17 extracts for the countries added in #2663 and #2665), the rebuilt `rendered-pk-register` (82,989 corpus rows) and `rendered-bd-register` (4,507 corpus rows) extracts and the new `rendered-vn-register` extract (32,031 corpus rows) rendered from OSM tuples, the 52,243 `fragment-street-locality` rows (combined with US public-domain and Overture Maps inputs), the 49,219 `spliced-sub-venue` rows that carry an OpenStreetMap venue or sub-venue name, and the 137 `coarse-placer-cn-units` rows (combined with Who's On First and CC-BY-4.0 inputs). © OpenStreetMap contributors, https://www.openstreetmap.org/copyright. Corpus v0.9.4-compact carries v0.8.18's osm extracts, which render 30% of the osm sources' rows with a trailing country name. The extracts are Derivative Databases under ODbL 1.0, the effective training manifest packages/corpus/data/training-manifests/v0.9.4-compact.effective.json records what reached the trainer, and the OSM training extract dataset is published under ODbL 1.0 at https://huggingface.co/datasets/sister-software/mailwoman-osm-training-extract.",
 				"license_named": "ODbL-1.0"
 			},
 			{
@@ -295,6 +295,11 @@
 				"statement": null
 			},
 			{
+				"license": "LicenseRef-USGov-Public-Domain AND LicenseRef-unchecked-corpus-input-us-overture-maps-foundation AND ODbL-1.0",
+				"sources": ["fragment-street-locality"],
+				"statement": null
+			},
+			{
 				"license": "none-recorded-on-rows",
 				"sources": ["invented-anchor-absorption"],
 				"statement": null
@@ -303,6 +308,7 @@
 				"license": "ODbL-1.0",
 				"sources": [
 					"coarse-placer-cn-units",
+					"fragment-street-locality",
 					"osm-ae",
 					"osm-al",
 					"osm-am",
@@ -402,6 +408,7 @@
 					"osm-zw",
 					"rendered-bd-register",
 					"rendered-pk-register",
+					"rendered-vn-register",
 					"spliced-sub-venue"
 				],
 				"statement": "© OpenStreetMap contributors. Data licensed under the Open Database License (ODbL) 1.0 (https://opendatacommons.org/licenses/odbl/1-0/); see https://www.openstreetmap.org/copyright."
