@@ -22,11 +22,8 @@
  */
 
 import { allRows } from "@mailwoman/core/utils"
-import { tryParsingJSON } from "@mailwoman/core/values/json"
-import type { ParsedGeometry } from "@mailwoman/spatial"
 import { bboxAround } from "@mailwoman/spatial/bbox"
 import { haversine } from "@mailwoman/spatial/geometries/point/distance"
-import { geometryContains } from "@mailwoman/spatial/geometries/polygon"
 import { DatabaseClient } from "@mailwoman/sqlite/client"
 import { tableExists } from "@mailwoman/sqlite/introspection"
 import type { PathBuilderLike } from "path-ts"
@@ -34,6 +31,7 @@ import type { PathBuilderLike } from "path-ts"
 import { ancestorLineage, placetypeDepth } from "#ancestry"
 import { PLACE_BBOX_TABLE } from "#fts"
 import type { PlaceCandidate, WOFPlacetype } from "#lookup/types"
+import { WOFPolygonStore } from "#polygon-store"
 import type { WOFDatabase } from "#schema"
 /**
  * Largest absolute latitude in WGS-84 degrees.
@@ -99,6 +97,10 @@ export interface WOFReverseGeocoderOpts {
 	 * Pre-opened polygon DB, primarily for tests.
 	 */
 	polygonDatabase?: DatabaseClient<WOFDatabase>
+	/**
+	 * Caller-owned shared polygon store, mutually exclusive with `polygonDBPath` and `polygonDatabase`.
+	 */
+	polygonStore?: WOFPolygonStore
 }
 
 export interface ReverseGeocodeOpts {
@@ -199,18 +201,8 @@ function toPlaceCandidate(row: CandidateRow, distanceKm: number | null = null): 
 export class WOFReverseGeocoder implements Disposable {
 	readonly #admin: DatabaseClient<WOFDatabase>
 	readonly #ownsAdmin: boolean
-	readonly #polygons: DatabaseClient<WOFDatabase> | null
-	readonly #ownsPolygons: boolean
-	/**
-	 * Parsed-geometry cache.
-	 *
-	 * Reverse queries cluster geographically, so caching the JSON.parse avoids repeated work.
-	 * The cache is bounded and clears wholesale at the cap.
-	 *
-	 * The polygons are DP-simplified and small, so the cap only bounds a long-lived server process.
-	 */
-	readonly #geometryCache = new Map<number, ParsedGeometry | null>()
-	static readonly #GEOMETRY_CACHE_CAP = 4096
+	readonly #polygonStore: WOFPolygonStore | null
+	readonly #ownsPolygonStore: boolean
 	readonly #hasBBoxStmt: ReturnType<DatabaseClient<WOFDatabase>["prepare"]>
 
 	constructor(opts: WOFReverseGeocoderOpts) {
@@ -222,33 +214,45 @@ export class WOFReverseGeocoder implements Disposable {
 			throw new Error("WOFReverseGeocoder: one of `adminDatabase` or `adminDBPath` is required")
 		}
 
-		if (opts.polygonDatabase && opts.polygonDBPath) {
-			throw new Error("WOFReverseGeocoder: pass either `polygonDatabase` or `polygonDBPath`, not both")
+		const polygonSources =
+			Number(Boolean(opts.polygonStore)) + Number(Boolean(opts.polygonDatabase)) + Number(Boolean(opts.polygonDBPath))
+
+		if (polygonSources > 1) {
+			throw new Error("WOFReverseGeocoder: pass at most one of `polygonStore`, `polygonDatabase`, or `polygonDBPath`")
 		}
 
 		this.#admin = opts.adminDatabase ?? new DatabaseClient<WOFDatabase>(opts.adminDBPath!, { readOnly: true })
 		this.#ownsAdmin = !opts.adminDatabase
 
-		this.#polygons =
-			opts.polygonDatabase ??
-			(opts.polygonDBPath ? new DatabaseClient<WOFDatabase>(opts.polygonDBPath, { readOnly: true }) : null)
+		if (opts.polygonStore) {
+			this.#polygonStore = opts.polygonStore
+			this.#ownsPolygonStore = false
+		} else if (opts.polygonDatabase || opts.polygonDBPath) {
+			this.#polygonStore = new WOFPolygonStore(
+				opts.polygonDatabase ? { database: opts.polygonDatabase } : { path: opts.polygonDBPath! }
+			)
 
-		this.#ownsPolygons = !opts.polygonDatabase && Boolean(opts.polygonDBPath)
+			this.#ownsPolygonStore = true
+		} else {
+			this.#polygonStore = null
+			this.#ownsPolygonStore = false
+		}
 
 		// Fail loudly up front.
 		// The R*Tree is a build artifact and isn't part of the upstream WOF distribution,
 		// so a missing index would otherwise surface as an opaque SQL error per query.
 		if (!tableExists(this.#admin, PLACE_BBOX_TABLE)) {
+			if (this.#ownsPolygonStore) {
+				this.#polygonStore?.[Symbol.dispose]()
+			}
+
+			if (this.#ownsAdmin) {
+				this.#admin.destroy()
+			}
+
 			throw new Error(
 				`WOFReverseGeocoder: the admin DB has no \`${PLACE_BBOX_TABLE}\` R*Tree. Build it with ` +
 					"`mailwoman gazetteer build fts <path-to-wof.db>` (see resolver-wof-sqlite/README.md)."
-			)
-		}
-
-		if (this.#polygons && !tableExists(this.#polygons, "polygons")) {
-			throw new Error(
-				"WOFReverseGeocoder: the polygon DB has no `polygons` table. Expected a `wof-polygons.db` " +
-					"built by scripts/build-wof-polygons.mjs."
 			)
 		}
 
@@ -297,7 +301,7 @@ export class WOFReverseGeocoder implements Disposable {
 		const pointOnly: CandidateRow[] = []
 
 		for (const c of candidates) {
-			const contains = geometryContains(this.#geometry(c.id), lon, lat)
+			const contains = this.#polygonStore?.containsPoint(c.id, lon, lat) ?? null
 
 			if (contains === true) {
 				winner = c
@@ -343,7 +347,7 @@ export class WOFReverseGeocoder implements Disposable {
 			let bestKm = Infinity
 
 			for (const k of kids) {
-				const contains = geometryContains(this.#geometry(k.id), lon, lat)
+				const contains = this.#polygonStore?.containsPoint(k.id, lon, lat) ?? null
 
 				if (contains === true) {
 					next = k
@@ -444,7 +448,9 @@ export class WOFReverseGeocoder implements Disposable {
 
 		const sameCountryCounties = candidates.filter(
 			(c) =>
-				c.placetype === "county" && c.country === country && geometryContains(this.#geometry(c.id), lon, lat) !== false
+				c.placetype === "county" &&
+				c.country === country &&
+				(this.#polygonStore?.containsPoint(c.id, lon, lat) ?? null) !== false
 		)
 
 		if (!sameCountryCounties.length) return
@@ -455,7 +461,7 @@ export class WOFReverseGeocoder implements Disposable {
 
 		const pickBestCounty = (): CandidateRow | null => {
 			for (const c of sameCountryCounties) {
-				if (geometryContains(this.#geometry(c.id), lon, lat) === true) return c
+				if ((this.#polygonStore?.containsPoint(c.id, lon, lat) ?? null) === true) return c
 			}
 
 			if (boroughNames.size) {
@@ -482,7 +488,7 @@ export class WOFReverseGeocoder implements Disposable {
 		for (const [id, entry] of Array.from(byID.entries())) {
 			if (entry.placetype !== "county") continue
 
-			const polyContains = geometryContains(this.#geometry(id), lon, lat)
+			const polyContains = this.#polygonStore?.containsPoint(id, lon, lat) ?? null
 
 			if (polyContains === true) continue
 
@@ -576,36 +582,13 @@ export class WOFReverseGeocoder implements Disposable {
 		)
 	}
 
-	/**
-	 * Parsed GeoJSON geometry for a WOF id, or null when absent / unparseable / no polygon DB.
-	 */
-	#geometry(id: number): ParsedGeometry | null {
-		if (!this.#polygons) return null
-		const cached = this.#geometryCache.get(id)
-
-		if (cached) return cached
-
-		if (this.#geometryCache.size >= WOFReverseGeocoder.#GEOMETRY_CACHE_CAP) {
-			this.#geometryCache.clear()
-		}
-
-		const row = this.#polygons.prepare(`SELECT geom FROM polygons WHERE id = ?`).get(id) as { geom: string } | undefined
-		// Malformed row parses to null.
-		// Treat it as no-polygon so the query doesn't fail.
-		const geometry = row ? tryParsingJSON<ParsedGeometry>(row.geom) : null
-
-		this.#geometryCache.set(id, geometry)
-
-		return geometry
-	}
-
 	[Symbol.dispose](): void {
 		if (this.#ownsAdmin) {
 			this.#admin.destroy()
 		}
 
-		if (this.#ownsPolygons) {
-			this.#polygons?.destroy()
+		if (this.#ownsPolygonStore) {
+			this.#polygonStore?.[Symbol.dispose]()
 		}
 	}
 }

@@ -19,6 +19,14 @@ export interface MCPToolDeps {
 	}) => Promise<unknown>
 	overpassExport: (query: string) => Promise<string>
 	layerManifest: (databasePath: string) => Promise<unknown>
+	placesInBBox: (q: {
+		bbox: [number, number, number, number]
+		depth?: string
+		placetypes?: string[]
+		limit?: number
+		adminDatabasePath?: string
+		polygonsDatabasePath?: string
+	}) => Promise<unknown>
 	bdcFilingLandscape: (q: {
 		databasePath: string
 		geoids?: string[] | null
@@ -194,6 +202,48 @@ const LayerManifestInputSchema = z.object({
 	databasePath: z.string().min(1).optional().describe("Deprecated alias for `database_path`."),
 })
 
+const PlacesInBBoxInputSchema = z.object({
+	bbox: z
+		.array(z.number())
+		.length(4)
+		.describe(
+			"WGS-84 bounding box as [minLon, minLat, maxLon, maxLat]. A zero-width box queries a single point, and minLon > maxLon splits across the antimeridian."
+		),
+	depth: z
+		.string()
+		.min(1)
+		.optional()
+		.describe(
+			"Finest Who's On First administrative placetype depth to include (`country` through `microhood`, such as `country`, `region`, `county`, `locality`, `borough`). Default 'locality'."
+		),
+	placetypes: z
+		.array(z.string().min(1))
+		.min(1)
+		.optional()
+		.describe("Optional explicit allow-list of Who's On First placetypes (overrides `depth`)."),
+	limit: z
+		.number()
+		.int()
+		.min(1)
+		.max(500)
+		.optional()
+		.describe("Maximum intersecting places to return, ranked by box coverage share (default 50, max 500)."),
+	admin_database_path: z
+		.string()
+		.min(1)
+		.optional()
+		.describe(
+			"Path to an admin gazetteer SQLite DB with a `place_bbox` R*Tree. Omit to auto-discover `admin-global-priority.db` under `$MAILWOMAN_DATA_ROOT/db/wof/`."
+		),
+	polygons_database_path: z
+		.string()
+		.min(1)
+		.optional()
+		.describe(
+			"Path to a polygon sidecar SQLite DB (`wof-polygons.db`). Omit to auto-discover under `$MAILWOMAN_DATA_ROOT/db/wof/`."
+		),
+})
+
 const BDCFilingLandscapeInputSchema = z.object({
 	database_path: z
 		.string()
@@ -331,8 +381,8 @@ const FilerFamilyInputSchema = z.object({
  * Builds the MCP tool table over the given dependencies, without opening a transport
  * or performing I/O itself.
  *
- * By default, returns the five general spatial tools (`mailwoman_parse`, `mailwoman_geocode`,
- * `mailwoman_poi_search`, `mailwoman_overpass_export`, `mailwoman_layer_manifest`).
+ * By default, returns the six general spatial tools (`mailwoman_parse`, `mailwoman_geocode`,
+ * `mailwoman_poi_search`, `mailwoman_overpass_export`, `mailwoman_layer_manifest`, `mailwoman_places_in_bbox`).
  * Pass `{ includeTelecom: true }` to also register the four US FCC broadband/filer tools.
  */
 export function buildToolTable(deps: MCPToolDeps, options: BuildToolTableOptions = {}): MCPToolDef[] {
@@ -425,6 +475,28 @@ export function buildToolTable(deps: MCPToolDeps, options: BuildToolTableOptions
 				}
 
 				return deps.layerManifest(resolved)
+			},
+		},
+		{
+			name: "mailwoman_places_in_bbox",
+			description:
+				"Return Who's On First administrative places intersecting a WGS-84 bounding box [minLon, minLat, maxLon, maxLat] " +
+				"or point, with each place's id, placetype, name, country, ancestor chain, spatial relation (`contains`, `within`, " +
+				'`overlaps`), box coverage share, place share inside the box, and `containment: "polygon" | "bbox"`.',
+			inputSchema: PlacesInBBoxInputSchema,
+			annotations: READ_ONLY_TOOL_ANNOTATIONS,
+			handler: async (args) => {
+				const { bbox, depth, placetypes, limit, admin_database_path, polygons_database_path } =
+					PlacesInBBoxInputSchema.parse(args)
+
+				return deps.placesInBBox({
+					bbox: bbox as [number, number, number, number],
+					...(depth ? { depth } : {}),
+					...(placetypes?.length ? { placetypes } : {}),
+					...(typeof limit === "number" ? { limit } : {}),
+					...(admin_database_path ? { adminDatabasePath: admin_database_path } : {}),
+					...(polygons_database_path ? { polygonsDatabasePath: polygons_database_path } : {}),
+				})
 			},
 		},
 	]

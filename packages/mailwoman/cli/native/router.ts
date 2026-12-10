@@ -44,6 +44,10 @@ export const nativeCommandRoutes: Readonly<Record<string, NativeCommandRoute>> =
 		summary: "Emit the native API OpenAPI document.",
 		load: () => import("#cli/native/commands/openapi"),
 	},
+	places: {
+		summary: "List Who's On First places intersecting a bounding box.",
+		load: () => import("#cli/native/commands/places"),
+	},
 	reverse: {
 		summary: "Resolve a coordinate to its administrative hierarchy.",
 		load: () => import("#cli/native/commands/reverse"),

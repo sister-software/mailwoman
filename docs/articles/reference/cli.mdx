@@ -16,7 +16,7 @@ This page lists the current checkout's `mailwoman` command tree. The command tab
 from compiled command specifications. Published examples are recorded separately below
 because checkout commands can change after release.
 
-The current checkout's generated tree contains 201 commands. This page gives full flags for 32 of those 201 commands. The remaining 169 commands appear by group under [Commands this page omits](#commands-this-page-omits). Some documented commands require repository inputs.
+The current checkout's generated tree contains 202 commands. This page gives full flags for 33 of those 202 commands. The remaining 169 commands appear by group under [Commands this page omits](#commands-this-page-omits). Some documented commands require repository inputs.
 
 Three conventions apply to every table below.
 
@@ -218,6 +218,24 @@ mailwoman parse [options] <address...>
 | `--no-street-evidence-rerank`         | boolean                                 | `true`  | Rerank street from atlas evidence                                                 |
 | `--candidates [candidates]`           | number                                  | —       | Alternative resolutions per node                                                  |
 | `--benchmark [benchmark]`             | number                                  | —       | Benchmark iteration count                                                         |
+
+### `mailwoman places`
+
+List Who's On First administrative places intersecting a WGS-84 bounding box.
+
+```
+mailwoman places [options]
+```
+
+| Flag                          | Type             | Default    | Description                                                                        |
+| ----------------------------- | ---------------- | ---------- | ---------------------------------------------------------------------------------- |
+| `--bbox [bbox]`               | string           | —          | WGS-84 bounding box as four comma-separated numbers (minLon,minLat,maxLon,maxLat). |
+| `--depth [depth]`             | string           | `locality` | Finest admin placetype depth to include (country through microhood).               |
+| `--placetypes [placetypes]`   | string           | —          | Optional comma-separated allow-list of placetypes (overrides --depth).             |
+| `--limit [limit]`             | string           | `50`       | Maximum places to return (default 50).                                             |
+| `--admin-db [admin-db]`       | string           | —          | Admin gazetteer SQLite DB carrying the place_bbox R\*Tree.                         |
+| `--polygons-db [polygons-db]` | string           | —          | Optional polygon sidecar DB. Without it, containment is bbox.                      |
+| `--format [format]`           | `json` \| `text` | `json`     | Machine-readable JSON or a human-readable table.                                   |
 
 ### `mailwoman poi`
 

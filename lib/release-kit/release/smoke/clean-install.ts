@@ -63,6 +63,7 @@ const MCP_EXPECTED_TOOLS = [
 	"mailwoman_poi_search",
 	"mailwoman_overpass_export",
 	"mailwoman_layer_manifest",
+	"mailwoman_places_in_bbox",
 ]
 
 async function checkMCPBin(projDir: PathBuilder, timeoutMs = 30_000): Promise<number> {

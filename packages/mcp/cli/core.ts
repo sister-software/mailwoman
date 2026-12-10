@@ -10,12 +10,13 @@
 
 import { memoizeResettable } from "@mailwoman/core/async/memoize"
 import { dataRootPath } from "@mailwoman/core/data-root"
+import { sortedGlob } from "@mailwoman/core/fs/readers"
 import { pathExists } from "@mailwoman/core/fs/readers/stat"
 import type { GeocodeResult } from "@mailwoman/core/geocode"
 import type { Resolver } from "@mailwoman/core/resolver"
 import type { NeuralAddressClassifier, ScriptRoutedClassifier } from "@mailwoman/neural"
 import { createWOFResolver } from "@mailwoman/resolver"
-import { wofExtractPaths } from "@mailwoman/resolver-wof-sqlite/paths"
+import { wofDatabasePath, wofExtractPaths } from "@mailwoman/resolver-wof-sqlite/paths"
 import { createParser, type Parser } from "mailwoman/engine/parser"
 import { buildNoGazetteerMessage, resolveCandidateDBPath } from "mailwoman/engine/resolver-backend"
 import type { LayerContribution } from "mailwoman/geocode/layers/contributions"
@@ -56,6 +57,38 @@ export const loadParserOnly = memoizeResettable(async (): Promise<Parser> => {
 
 	return parser
 })
+
+/**
+ * Resolves the default `admin-global-priority.db` path under `$MAILWOMAN_DATA_ROOT/db/wof/`,
+ * or returns `null` when absent.
+ */
+export async function resolveDefaultAdminDBPath(explicit?: string | null): Promise<string | null> {
+	if (explicit) return explicit
+
+	const candidate = wofDatabasePath("admin-global-priority.db").toString()
+
+	return (await pathExists(candidate)) ? candidate : null
+}
+
+/**
+ * Resolves the default polygon sidecar (`wof-polygons.db` or the newest `wof-polygons-*.db`)
+ * under `$MAILWOMAN_DATA_ROOT/db/wof/`, or returns `null` when absent.
+ */
+export async function resolveDefaultPolygonsDBPath(explicit?: string | null): Promise<string | null> {
+	if (explicit) return explicit
+
+	const canonical = wofDatabasePath("wof-polygons.db").toString()
+
+	if (await pathExists(canonical)) return canonical
+
+	try {
+		const matches = await sortedGlob(wofDatabasePath, "wof-polygons-*.db")
+
+		return matches.at(-1) ?? null
+	} catch {
+		return null
+	}
+}
 
 /**
  * Resolves the default `poi.db` path from `--poi-db` or `$MAILWOMAN_DATA_ROOT`.

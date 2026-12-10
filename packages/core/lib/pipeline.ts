@@ -17,6 +17,9 @@ export {
 	runPipeline,
 } from "#pipeline/runtime-pipeline"
 
+export { DEFAULT_DOMINANT_MINIMUM_SHARE, deriveFocusHints, focusToBounds } from "#pipeline/focus"
+export type { DerivedFocusHints } from "#pipeline/focus"
+
 export { EMPTY_SPAN_PROPOSER_LEXICON, proposeSpans } from "#pipeline/span-proposer"
 export type { ProposedSpan, ProposedSpanKind, SpanProposerLexicon } from "#pipeline/span-proposer"
 
@@ -55,6 +58,8 @@ export type {
 	ClassifierOpts,
 	AnchorRegionAncestor,
 	AnchorRegionLookupLike,
+	FocusHintPolicy,
+	FocusPlaceShare,
 	FSTMatcherLike,
 	InputMode,
 	InputModeSelection,
@@ -63,6 +68,7 @@ export type {
 	PhraseGrouper,
 	PhraseKind,
 	PhraseProposal,
+	PipelineFocus,
 	PipelineOpts,
 	PipelineTiming,
 	PlacetypePairSelection,

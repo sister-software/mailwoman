@@ -131,6 +131,16 @@ export {
 
 export { PLACETYPE_DEPTH, ancestorLineage, placetypeDepth, type AncestorPlaceRow } from "#ancestry"
 
+export { DEFAULT_POLYGON_CACHE_CAP, WOFPolygonStore, type WOFPolygonStoreOpts } from "#polygon-store"
+
+export {
+	ExtentRelation,
+	placesIntersecting,
+	type ExtentContainment,
+	type IntersectingPlace,
+	type PlacesIntersectingOpts,
+} from "#extent"
+
 export {
 	WOFReverseGeocoder,
 	type ContainmentKind,

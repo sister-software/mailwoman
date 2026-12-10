@@ -10,6 +10,7 @@ import type { ComponentTag } from "@mailwoman/codex/component"
 
 import { isBareTreeOf } from "#decoder/tree/shape"
 import type { AddressNode, AddressTree } from "#decoder/types"
+import { deriveFocusHints, focusToBounds } from "#pipeline/focus"
 import type { PipelineResult } from "#pipeline/result"
 import {
 	createRequestContext,
@@ -433,6 +434,15 @@ export async function runPipeline<FaultStage extends string = PipelineFaultStage
 	let tree: AddressTree = { raw: normalized.normalized, roots: [] }
 
 	if (stages.classifier) {
+		const focusHint =
+			!opts?.localeHint &&
+			opts?.focus &&
+			(opts.focus.hintPolicy === "dominant" || opts.focus.hintPolicy === "each") &&
+			stages.resolveFocusCountries
+				? deriveFocusHints(opts.focus, stages.resolveFocusCountries(focusToBounds(opts.focus)), opts.localeHint)
+						.localeHint
+				: null
+
 		tree = await runStage(
 			classifyStage(stages.classifier, queryShape, {
 				fst: stages.fst ?? null,
@@ -442,7 +452,7 @@ export async function runPipeline<FaultStage extends string = PipelineFaultStage
 				anchorRegions: stages.anchorRegions ?? null,
 				venueHead: stages.venueHead?.(locale) ?? null,
 				inputMode: deriveInputMode(opts?.inputMode ?? "auto", kind.kind),
-				localeHint: opts?.localeHint ?? null,
+				localeHint: opts?.localeHint ?? focusHint,
 			}),
 			normalized.normalized,
 			context

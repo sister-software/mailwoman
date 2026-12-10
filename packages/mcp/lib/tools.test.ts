@@ -28,6 +28,7 @@ function stubDeps(): MCPToolDeps {
 		poiSearch: vi.fn(async () => ({ tag: "poi-searched" })),
 		overpassExport: vi.fn(async () => '[out:json][timeout:25];\nnwr["amenity"="cafe"];\nout center;'),
 		layerManifest: vi.fn(async () => ({ tag: "manifest" })),
+		placesInBBox: vi.fn(async () => ({ bbox: [-0.6, 51, 0.4, 52], count: 1, places: [] })),
 		// Mirrors the real `filingLandscape`'s own XOR throw (`bdc/sdk/filing-landscape.ts`)
 		// so the dispatch tests below can exercise "the handler propagates a deps-level
 		// rejection" without reaching for a real bdc.db.
@@ -165,6 +166,7 @@ describe("buildToolTable", () => {
 			"mailwoman_poi_search",
 			"mailwoman_overpass_export",
 			"mailwoman_layer_manifest",
+			"mailwoman_places_in_bbox",
 		])
 
 		expect(allNames).toEqual([
@@ -331,6 +333,40 @@ describe("buildToolTable", () => {
 			await tool.handler({ databasePath: "/data/candidate.db" })
 			expect(deps.layerManifest).toHaveBeenNthCalledWith(1, "/data/poi.db")
 			expect(deps.layerManifest).toHaveBeenNthCalledWith(2, "/data/candidate.db")
+		})
+	})
+
+	describe("mailwoman_places_in_bbox", () => {
+		it("validates bbox length and routes optional depth, placetypes, limit, and database paths", async () => {
+			const deps = stubDeps()
+			const tool = toolNamed(buildToolTable(deps), "mailwoman_places_in_bbox")
+
+			expect(tool.annotations).toEqual({
+				readOnlyHint: true,
+				destructiveHint: false,
+				idempotentHint: true,
+				openWorldHint: false,
+			})
+
+			expect(tool.inputSchema.safeParse({ bbox: [-0.6, 51, 0.4, 52] }).success).toBe(true)
+			expect(tool.inputSchema.safeParse({ bbox: [-0.6, 51, 0.4] }).success).toBe(false)
+			expect(tool.inputSchema.safeParse({ bbox: [-0.6, 51, 0.4, 52], limit: 0 }).success).toBe(false)
+
+			await tool.handler({
+				bbox: [-0.6, 51, 0.4, 52],
+				depth: "locality",
+				limit: 10,
+				admin_database_path: "/data/admin.db",
+				polygons_database_path: "/data/polygons.db",
+			})
+
+			expect(deps.placesInBBox).toHaveBeenCalledWith({
+				bbox: [-0.6, 51, 0.4, 52],
+				depth: "locality",
+				limit: 10,
+				adminDatabasePath: "/data/admin.db",
+				polygonsDatabasePath: "/data/polygons.db",
+			})
 		})
 	})
 

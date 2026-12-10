@@ -1,8 +1,10 @@
 // SPDX-FileCopyrightText: Teffen Ellis and Mailwoman contributors
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
+import { md5File } from "@mailwoman/core/crypto/hash"
 import { temporaryDirectory } from "@mailwoman/core/fs/temporary"
 import { createSymbolicLink, writeLocalTextFile } from "@mailwoman/core/fs/writers"
+import { readLayerManifest, type layerschemadatabase } from "@mailwoman/core/layers"
 import { parseJSONStrict, stringifyJSON } from "@mailwoman/core/values/json"
 import type { CandidateDatabase } from "@mailwoman/resolver-wof-sqlite/candidate/schema"
 import type { WOFDatabase } from "@mailwoman/resolver-wof-sqlite/schema"
@@ -11,7 +13,7 @@ import { multiPolygon, regularPolygon, squarePolygon } from "@mailwoman/spatial/
 import { DatabaseClient } from "@mailwoman/sqlite/client"
 import { describe, expect, it } from "vitest"
 
-import { buildPolygonsDatabase } from "#tools/pipeline/admin/polygons"
+import { buildPolygonsDatabase, checkPolygonSidecarFreshness } from "#tools/pipeline/admin/polygons"
 
 const SQUARE = squarePolygon(0, 0, 1)
 
@@ -91,10 +93,34 @@ describe("buildPolygonsDatabase", () => {
 			pointOnly: 1,
 		})
 
-		using built = new DatabaseClient<PolygonDatabase>(out, { readOnly: true })
+		using built = new DatabaseClient<PolygonDatabase & layerschemadatabase>(out, { readOnly: true })
 		const rows = built.prepare("SELECT id FROM polygons ORDER BY id").all() as Array<{ id: number }>
 
 		expect(rows.map(({ id }) => id)).toEqual([1, 6, 9000, 9001, 9002])
+
+		const manifest = await readLayerManifest(built)
+
+		expect(manifest?.name).toBe("wof-polygons")
+		expect(manifest?.buildSHA).toBe(await md5File(adminPath))
+		expect(manifest?.transformations).toContain(`admin_md5:${await md5File(adminPath)}`)
+		expect(manifest?.transformations).toContain(`candidate_md5:${await md5File(candidatePath)}`)
+		expect(manifest?.transformations).toContain("tolerance_deg:0.001")
+		expect(manifest?.sourceRecords).toEqual({ country: 1, dependency: 1 })
+
+		const fresh = await checkPolygonSidecarFreshness(adminPath, out)
+
+		expect(fresh.present).toBe(true)
+		expect(fresh.manifestPresent).toBe(true)
+		expect(fresh.staleReason).toBeNull()
+
+		// Freshness check reports a stale sidecar when compared against a different admin DB.
+		const otherAdmin = directory.path("other-admin.db")
+
+		await writeLocalTextFile("different-bytes", otherAdmin)
+
+		const stale = await checkPolygonSidecarFreshness(otherAdmin, out)
+
+		expect(stale.staleReason).toMatch(/differs from live admin/)
 	})
 
 	it("coarsens a boundary until it fits the size limit, and counts it", async () => {
