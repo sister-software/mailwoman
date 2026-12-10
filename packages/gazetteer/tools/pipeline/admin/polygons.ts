@@ -9,8 +9,19 @@
  *   or deprecated record the same way.
  */
 
+import { md5File } from "@mailwoman/core/crypto/hash"
 import { wofReposPath } from "@mailwoman/core/data-root"
 import { readLocalTextFile } from "@mailwoman/core/fs/readers"
+import { pathExists } from "@mailwoman/core/fs/readers/stat"
+import {
+	createLayerManifestTable,
+	LayerFreshnessPolicy,
+	LayerTier,
+	readLayerManifest,
+	writeLayerManifest,
+	type layerschemadatabase,
+} from "@mailwoman/core/layers"
+import { isoDate } from "@mailwoman/core/utils"
 import { parseJSONStrict } from "@mailwoman/core/values/json"
 import type { CandidateDatabase } from "@mailwoman/resolver-wof-sqlite/candidate/schema"
 import { wofDatabasePath } from "@mailwoman/resolver-wof-sqlite/paths"
@@ -18,6 +29,7 @@ import type { WOFDatabase } from "@mailwoman/resolver-wof-sqlite/schema"
 import { createPolygonsTable, type PolygonDatabase } from "@mailwoman/resolver-wof-sqlite/schema/polygon"
 import { asAreaGeometry, fitAreaGeometry, type AreaGeometry } from "@mailwoman/spatial/geometries/simplify"
 import { DatabaseClient } from "@mailwoman/sqlite/client"
+import { tableExists } from "@mailwoman/sqlite/introspection"
 import { buildSealedArtifact } from "@mailwoman/sqlite/sealed/build"
 import { PathBuilder, type PathBuilderLike } from "path-ts"
 import { parallelMap } from "spliterator"
@@ -88,6 +100,24 @@ export interface PolygonBuildCounts {
 	unreadable: number
 	geometryBytes: number
 	inputGeometryBytes: number
+	/**
+	 * Written polygon counts grouped by WOF placetype.
+	 */
+	perPlacetype: Record<string, number>
+}
+
+type PolygonLayerDatabase = PolygonDatabase & layerschemadatabase
+
+/**
+ * Advisory freshness check result for a `wof-polygons.db` sidecar against an admin DB.
+ */
+export interface PolygonSidecarFreshness {
+	artifact: string
+	present: boolean
+	manifestPresent: boolean
+	builtAt: string | null
+	staleReason: string | null
+	rebuildCommand: string
 }
 
 /**
@@ -216,13 +246,11 @@ export async function buildPolygonsDatabase(
 	const reposDir = options.reposDir ?? wofReposPath
 	const tolerance = options.tolerance ?? DEFAULT_TOLERANCE_DEGREES
 	const candidatePath = options.candidatePath ?? wofDatabasePath("candidate.db")
+	const adminPath = options.adminPath ?? wofDatabasePath("admin-global-priority.db")
 	const gazetteerIDs = readGazetteerIDs(candidatePath)
 	const countryPlaces = readCountryPlaces(candidatePath)
-
-	const wikidataLinks = readWikidataLinks(
-		options.adminPath ?? wofDatabasePath("admin-global-priority.db"),
-		gazetteerIDs
-	)
+	const wikidataLinks = readWikidataLinks(adminPath, gazetteerIDs)
+	const [adminMD5, candidateMD5] = await Promise.all([md5File(adminPath), md5File(candidatePath)])
 
 	const counts: PolygonBuildCounts = {
 		read: 0,
@@ -237,6 +265,7 @@ export async function buildPolygonsDatabase(
 		unreadable: 0,
 		geometryBytes: 0,
 		inputGeometryBytes: 0,
+		perPlacetype: {},
 	}
 
 	const paths = Globerator.from(repositoryPatterns(options), {
@@ -248,9 +277,12 @@ export async function buildPolygonsDatabase(
 		followSymlinks: true,
 	})
 
-	return buildSealedArtifact<PolygonDatabase, PolygonBuildCounts, { out: string; counts: PolygonBuildCounts }>({
+	return buildSealedArtifact<PolygonLayerDatabase, PolygonBuildCounts, { out: string; counts: PolygonBuildCounts }>({
 		out,
-		createTables: (db) => createPolygonsTable(db),
+		createTables: async (db) => {
+			await createPolygonsTable(db)
+			await createLayerManifestTable(db)
+		},
 		ingest: async (db) => {
 			const insert = db.prepare("INSERT OR REPLACE INTO polygons (id, geom) VALUES (?, ?)")
 			// A place's own record outranks a boundary reached through a shared Wikidata id.
@@ -314,18 +346,32 @@ export async function buildPolygonsDatabase(
 
 					counts.coarsened += Number(coarsened)
 
+					let written = 0
+
 					if (held) {
 						insert.run(id, geom)
 
 						counts.kept++
+
+						written++
 					}
 
 					for (const place of linked) {
-						counts.linkedByWikidata += Number(insertLinked.run(place, geom).changes)
+						const added = Number(insertLinked.run(place, geom).changes)
+
+						counts.linkedByWikidata += added
+						written += added
 					}
 
 					for (const place of sameCountry) {
-						counts.linkedByCountryCode += Number(insertLinked.run(place, geom).changes)
+						const added = Number(insertLinked.run(place, geom).changes)
+
+						counts.linkedByCountryCode += added
+						written += added
+					}
+
+					if (written > 0 && placetype) {
+						counts.perPlacetype[placetype] = (counts.perPlacetype[placetype] ?? 0) + written
 					}
 
 					counts.geometryBytes += geom.length
@@ -337,6 +383,95 @@ export async function buildPolygonsDatabase(
 
 			return counts
 		},
-		finish: async (_db, streamed) => ({ out, counts: streamed }),
+		finish: async (db, streamed) => {
+			const today = isoDate(new Date())
+
+			await writeLayerManifest(db, {
+				name: "wof-polygons",
+				version: today,
+				schemaVersion: 1,
+				tier: LayerTier.Shipped,
+				license: "CC0-1.0",
+				attribution: "Who's On First contributors",
+				source: "whosonfirst-data-admin",
+				sourceVintage: today,
+				buildCmd: `mailwoman gazetteer build polygons --tolerance ${tolerance}`,
+				buildSHA: adminMD5,
+				freshnessPolicy: LayerFreshnessPolicy.Sealed,
+				spineKeys: { wofID: "polygons.id" },
+				createdAt: new Date().toISOString(),
+				sourceRecords: streamed.perPlacetype,
+				transformations: [`admin_md5:${adminMD5}`, `candidate_md5:${candidateMD5}`, `tolerance_deg:${tolerance}`],
+			})
+
+			return { out, counts: streamed }
+		},
 	})
+}
+
+/**
+ * Checks whether a `wof-polygons.db` sidecar matches `adminDBPath` by comparing its
+ * stamped `admin_md5` in `layer_manifest` against the live admin database MD5.
+ *
+ * @public
+ */
+export async function checkPolygonSidecarFreshness(
+	adminDBPath: PathBuilderLike,
+	polygonDBPath: PathBuilderLike = wofDatabasePath("wof-polygons.db")
+): Promise<PolygonSidecarFreshness> {
+	const artifact = String(PathBuilder.from(polygonDBPath))
+	const rebuildCommand = "mailwoman gazetteer build polygons"
+
+	if (!(await pathExists(polygonDBPath))) {
+		return {
+			artifact,
+			present: false,
+			manifestPresent: false,
+			builtAt: null,
+			staleReason: null,
+			rebuildCommand,
+		}
+	}
+
+	using db = new DatabaseClient<layerschemadatabase>(polygonDBPath, { readOnly: true })
+
+	if (!tableExists(db, "layer_manifest")) {
+		return {
+			artifact,
+			present: true,
+			manifestPresent: false,
+			builtAt: null,
+			staleReason: "missing layer_manifest (legacy polygon sidecar predates provenance stamping)",
+			rebuildCommand,
+		}
+	}
+
+	const manifest = await readLayerManifest(db)
+
+	const stampedEntry = manifest?.transformations?.find((item) => item.startsWith("admin_md5:")) ?? null
+	const stampedAdminMD5 = stampedEntry ? stampedEntry.slice("admin_md5:".length) : (manifest?.buildSHA ?? null)
+	const liveAdminMD5 = await md5File(adminDBPath)
+
+	if (!manifest || !stampedAdminMD5) {
+		return {
+			artifact,
+			present: true,
+			manifestPresent: Boolean(manifest),
+			builtAt: manifest?.createdAt ?? null,
+			staleReason: "layer_manifest omits admin_md5",
+			rebuildCommand,
+		}
+	}
+
+	return {
+		artifact,
+		present: true,
+		manifestPresent: true,
+		builtAt: manifest.createdAt,
+		staleReason:
+			stampedAdminMD5 === liveAdminMD5
+				? null
+				: `adminMD5 ${stampedAdminMD5.slice(0, 12)} differs from live admin ${liveAdminMD5.slice(0, 12)}`,
+		rebuildCommand,
+	}
 }

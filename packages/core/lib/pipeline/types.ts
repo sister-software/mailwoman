@@ -116,6 +116,40 @@ export interface WordConsistencyOpts {
 export type WordConsistencySetting = "off" | WordConsistencyOpts
 
 /**
+ * How a spatial `focus` option feeds a country `localeHint` into the classifier.
+ *
+ * - `"none"` (default): never derives a classifier hint from `focus`.
+ * - `"dominant"`: passes the top intersecting country when its box coverage
+ *   share meets `dominantMinimumShare`.
+ * - `"each"`: returns all intersecting countries ordered by coverage share
+ *   and passes the top country as the primary hint.
+ */
+export type FocusHintPolicy = "none" | "dominant" | "each"
+
+/**
+ * Minimal country coverage share consumed by {@link deriveFocusHints}.
+ */
+export interface FocusPlaceShare {
+	country: string
+	boxCoverageShare: number
+}
+
+/**
+ * Opt-in spatial viewport or point focus on {@link PipelineOpts}.
+ */
+export type PipelineFocus =
+	| {
+			bbox: readonly [minLon: number, minLat: number, maxLon: number, maxLat: number]
+			hintPolicy?: FocusHintPolicy
+			dominantMinimumShare?: number
+	  }
+	| {
+			point: { lat: number; lon: number }
+			hintPolicy?: FocusHintPolicy
+			dominantMinimumShare?: number
+	  }
+
+/**
  * Per-call options for the runtime pipeline.
  */
 export interface PipelineOpts {
@@ -124,10 +158,16 @@ export interface PipelineOpts {
 	/**
 	 * The ISO 3166-1 alpha-2 country passed to the classifier as its locale hint, such as `US`.
 	 *
-	 * When it is unset, the classifier receives no hint.
+	 * When it is unset, the classifier receives no hint unless an opted-in `focus` policy supplies one.
 	 * The pipeline derives no hint from `locale` or `userLocation`, so a caller states it explicitly.
 	 */
 	localeHint?: string
+	/**
+	 * Opt-in spatial focus (`{ bbox }` or `{ point }`) for deriving country hints
+	 * when `hintPolicy` is `"dominant"` or `"each"`.
+	 * Defaults to `"none"`.
+	 */
+	focus?: PipelineFocus
 	/**
 	 * What the pipeline parses a line break as.
 	 *
@@ -1108,6 +1148,12 @@ export interface RuntimePipelineStages {
 	 * The backend for resolver candidate and parent-chain lookups during reconciliation.
 	 */
 	resolverBackend?: ResolverBackend
+	/**
+	 * Optional spatial extent lookup returning intersecting country shares for an opted-in `focus`.
+	 */
+	resolveFocusCountries?: (
+		bbox: readonly [minLon: number, minLat: number, maxLon: number, maxLat: number]
+	) => readonly FocusPlaceShare[]
 }
 
 /**

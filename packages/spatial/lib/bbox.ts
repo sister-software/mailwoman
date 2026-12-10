@@ -484,10 +484,76 @@ export function isLatLonBounds(input: unknown): input is LatLonBounds {
 }
 
 /**
+ * Mean WGS-84 spherical Earth radius in meters, shared by bounding-box and ring area math.
+ */
+export const MEAN_EARTH_RADIUS_M = 6_371_008.8
+
+/**
  * Whether the bounds contain the point, edges included.
  */
 export function latLonBoundsContain(bounds: LatLonBounds, lat: number, lon: number): boolean {
 	return lat >= bounds.minLat && lat <= bounds.maxLat && lon >= bounds.minLon && lon <= bounds.maxLon
+}
+
+/**
+ * Splits `bounds` at the antimeridian (`±180°`) when `minLon > maxLon`.
+ *
+ * Non-wrapping bounds return as a single-element array.
+ * Antimeridian-crossing bounds return `[easternHalf, westernHalf]`, each with `minLon <= maxLon`.
+ *
+ * @public
+ */
+export function splitBoundsAtAntimeridian(bounds: LatLonBounds): LatLonBounds[] {
+	if (bounds.minLon <= bounds.maxLon) {
+		return [bounds]
+	}
+
+	return [
+		{ minLat: bounds.minLat, maxLat: bounds.maxLat, minLon: bounds.minLon, maxLon: 180 },
+		{ minLat: bounds.minLat, maxLat: bounds.maxLat, minLon: -180, maxLon: bounds.maxLon },
+	]
+}
+
+/**
+ * Returns the rectangular intersection of two non-wrapping {@linkcode LatLonBounds},
+ * or `null` when the boxes are disjoint or have zero overlap on either axis.
+ *
+ * @public
+ */
+export function boundsIntersect(a: LatLonBounds, b: LatLonBounds): LatLonBounds | null {
+	const minLat = Math.max(a.minLat, b.minLat)
+	const maxLat = Math.min(a.maxLat, b.maxLat)
+	const minLon = Math.max(a.minLon, b.minLon)
+	const maxLon = Math.min(a.maxLon, b.maxLon)
+
+	if (minLat > maxLat || minLon > maxLon) return null
+
+	return { minLat, maxLat, minLon, maxLon }
+}
+
+/**
+ * Spherical surface area of a lat/lon bounding box in square meters on the mean Earth sphere.
+ *
+ * Antimeridian-crossing boxes (`minLon > maxLon`) split across `±180°` and sum both halves.
+ * Zero-width or inverted-latitude boxes return `0`.
+ *
+ * @public
+ */
+export function boundsAreaM2(bounds: LatLonBounds): number {
+	if (bounds.maxLat <= bounds.minLat) return 0
+
+	let total = 0
+
+	for (const part of splitBoundsAtAntimeridian(bounds)) {
+		const lonSpanRad = toRad(Math.max(0, part.maxLon - part.minLon))
+		const sinSpan = Math.sin(toRad(part.maxLat)) - Math.sin(toRad(part.minLat))
+
+		if (lonSpanRad > 0 && sinSpan > 0) {
+			total += MEAN_EARTH_RADIUS_M * MEAN_EARTH_RADIUS_M * lonSpanRad * sinSpan
+		}
+	}
+
+	return total
 }
 
 /**

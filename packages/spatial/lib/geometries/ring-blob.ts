@@ -7,7 +7,7 @@
  *   view; `polygonIndex` is required because one feature's rings belong to several polygons.
  */
 
-import type { LatLonBounds } from "#bbox"
+import { MEAN_EARTH_RADIUS_M, type LatLonBounds } from "#bbox"
 import { arealPolygons, type MultiPolygonRings, type ParsedGeometry } from "#geometries/polygon"
 
 /**
@@ -210,11 +210,6 @@ export function decodeRings(blob: Uint8Array): DecodedRings {
 }
 
 /**
- * Mean Earth radius in meters, the sphere the ring areas are measured on.
- */
-const EARTH_RADIUS_M = 6_371_008.8
-
-/**
  * Signed spherical area of one linear ring, in square meters, with clockwise positive
  * and counter-clockwise negative.
  */
@@ -229,7 +224,7 @@ export function ringSignedAreaM2(ring: ReadonlyArray<readonly number[]>): number
 			(((lonI - lonJ) * Math.PI) / 180) * (2 + Math.sin((latJ * Math.PI) / 180) + Math.sin((latI * Math.PI) / 180))
 	}
 
-	return (total * EARTH_RADIUS_M * EARTH_RADIUS_M) / 2
+	return (total * MEAN_EARTH_RADIUS_M * MEAN_EARTH_RADIUS_M) / 2
 }
 
 /**

@@ -12,6 +12,8 @@ import { filerLookup } from "@mailwoman/filer/filer-lookup"
 import { toFRN, type FRN } from "@mailwoman/filer/frn"
 import { getPOICategory } from "@mailwoman/poi-taxonomy"
 import { emitOverpassQL, resolveOverpassTagSet } from "@mailwoman/poi-taxonomy/overpass"
+import { placesIntersecting, WOFPolygonStore, type WOFPlacetype } from "@mailwoman/resolver-wof-sqlite"
+import type { WOFDatabase } from "@mailwoman/resolver-wof-sqlite/schema"
 import { DatabaseClient } from "@mailwoman/sqlite/client"
 import { tableExists } from "@mailwoman/sqlite/introspection"
 import { createRuntimePipeline, type RuntimePipeline } from "mailwoman/engine/runtime-pipeline"
@@ -22,7 +24,9 @@ import {
 	geocodeThroughCore,
 	loadCore,
 	loadParserOnly,
+	resolveDefaultAdminDBPath,
 	resolveDefaultPOIDBPath,
+	resolveDefaultPolygonsDBPath,
 } from "#cli/core"
 import {
 	assertBDCDatabaseExists,
@@ -76,6 +80,18 @@ const explicitCLIPOIDB = values["poi-db"] ?? null
 const includeTelecom = Boolean(values.telecom || values["all-tools"])
 
 const poiPipelines = new Map<string, RuntimePipeline>()
+const polygonStores = new Map<string, WOFPolygonStore>()
+
+function getPolygonStore(dbPath: string): WOFPolygonStore {
+	let store = polygonStores.get(dbPath)
+
+	if (!store) {
+		store = new WOFPolygonStore({ path: dbPath })
+		polygonStores.set(dbPath, store)
+	}
+
+	return store
+}
 
 async function getPoiPipeline(dbPath: string | null, strict: boolean): Promise<RuntimePipeline> {
 	const key = `${strict ? "strict:" : ""}${dbPath ?? ""}`
@@ -211,6 +227,47 @@ const deps: MCPToolDeps = {
 		return { manifest, coverage }
 	},
 
+	async placesInBBox(q) {
+		const adminPath = await resolveDefaultAdminDBPath(q.adminDatabasePath)
+
+		if (!adminPath) {
+			throw new Error(
+				"mailwoman_places_in_bbox: no admin gazetteer database found. Pass `admin_database_path` or place " +
+					"`admin-global-priority.db` under `$MAILWOMAN_DATA_ROOT/db/wof/` (built with `mailwoman gazetteer build admin` and `mailwoman gazetteer build fts`)."
+			)
+		}
+
+		await assertDatabaseExists("mailwoman_places_in_bbox", "admin gazetteer", adminPath)
+
+		const polygonsPath = await resolveDefaultPolygonsDBPath(q.polygonsDatabasePath)
+
+		if (q.polygonsDatabasePath) {
+			await assertDatabaseExists("mailwoman_places_in_bbox", "polygon sidecar", q.polygonsDatabasePath)
+		}
+
+		using adminDB = new DatabaseClient<WOFDatabase>(adminPath, { readOnly: true })
+		const polygonStore = polygonsPath ? getPolygonStore(polygonsPath) : null
+		const [minLon, minLat, maxLon, maxLat] = q.bbox
+
+		const places = placesIntersecting(
+			adminDB,
+			{ minLon, minLat, maxLon, maxLat },
+			{
+				...(q.depth ? { depth: q.depth as WOFPlacetype } : {}),
+				...(q.placetypes?.length ? { placetypes: q.placetypes as WOFPlacetype[] } : {}),
+				...(typeof q.limit === "number" ? { limit: q.limit } : {}),
+				polygonStore,
+			}
+		)
+
+		return {
+			bbox: q.bbox,
+			count: places.length,
+			polygonsAvailable: Boolean(polygonStore),
+			places,
+		}
+	},
+
 	async bdcFilingLandscape(q) {
 		await assertBDCDatabaseExists("mailwoman_bdc_filing_landscape", q.databasePath)
 
@@ -301,6 +358,12 @@ async function shutdown(): Promise<void> {
 	for (const pipeline of pipelines) {
 		await pipeline[Symbol.asyncDispose]()
 	}
+
+	for (const store of polygonStores.values()) {
+		store[Symbol.dispose]()
+	}
+
+	polygonStores.clear()
 
 	await closeCore()
 }

@@ -77,6 +77,18 @@ const GazetteerVerify: CommandComponent<typeof spec> = ({ options }) => {
 				console.error(
 					`  ${stale.length} stale, ${missing.length} absent, ${rows.length - stale.length - missing.length} current`
 				)
+
+				const { checkPolygonSidecarFreshness } = await import("@mailwoman/gazetteer/tools/pipeline/admin/polygons")
+				const polygonStatus = await checkPolygonSidecarFreshness(dbPath)
+
+				if (!polygonStatus.present) {
+					console.error(`  – ${polygonStatus.artifact}: absent`)
+				} else if (polygonStatus.staleReason) {
+					console.error(`  ✗ ${polygonStatus.artifact}: ${polygonStatus.staleReason}`)
+					console.error(`      rebuild: ${polygonStatus.rebuildCommand}`)
+				} else {
+					console.error(`  ✓ ${polygonStatus.artifact}: built ${polygonStatus.builtAt} from this database`)
+				}
 			}
 
 			return { ok, checks }

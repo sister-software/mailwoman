@@ -5,6 +5,7 @@
  *   This module exports the GeoJSON geometry types and utilities.
  */
 
+export * from "#geometries/clip"
 export * from "#geometries/collection"
 export * from "#geometries/line-string"
 export * from "#geometries/point"
