@@ -5,15 +5,10 @@
  * Self-contained HTML5 formatter for ISO 19160-3 address-register quality audit reports.
  */
 
+import { formatPercent } from "@mailwoman/core/math/stats"
 import { escapeHTML } from "@mailwoman/core/strings/escape"
 
 import type { AddressRegisterAuditReport } from "#register/audit"
-
-function formatPercent(count: number, total: number): string {
-	if (total <= 0) return "0.0%"
-
-	return `${((count / total) * 100).toFixed(1)}%`
-}
 
 function renderKVRow(label: string, value: string): string {
 	return `<tr><th>${escapeHTML(label)}</th><td>${escapeHTML(value)}</td></tr>`
