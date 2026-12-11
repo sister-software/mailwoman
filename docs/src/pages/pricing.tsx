@@ -22,17 +22,23 @@ import styles from "./pricing.module.css"
 
 const SALES_MAILTO = "mailto:hello@sister.software?subject=Mailwoman%20licensing"
 
+interface TierLink {
+	label: string
+	to: string
+}
+
 interface TierProps {
 	name: string
 	price: string
 	basis: string
 	audience: string
 	points: readonly string[]
-	cta: { label: string; to: string }
+	guides?: readonly TierLink[]
+	cta: TierLink
 	featured?: boolean
 }
 
-const Tier = ({ name, price, basis, audience, points, cta, featured }: TierProps): ReactNode => (
+const Tier = ({ name, price, basis, audience, points, guides, cta, featured }: TierProps): ReactNode => (
 	<article className={clsx(styles.tier, "mw-glass-surface", featured && styles.tierFeatured)}>
 		<Heading as="h2" className={styles.tierName}>
 			{name}
@@ -45,6 +51,18 @@ const Tier = ({ name, price, basis, audience, points, cta, featured }: TierProps
 				<li key={point}>{point}</li>
 			))}
 		</ul>
+		{guides?.length ? (
+			<div className={styles.tierGuides}>
+				<p className={styles.tierGuidesHeading}>Enterprise guides</p>
+				<ul className={styles.tierGuideList}>
+					{guides.map((guide) => (
+						<li key={guide.to}>
+							<Link to={guide.to}>{guide.label}</Link>
+						</li>
+					))}
+				</ul>
+			</div>
+		) : null}
 		<Link className={clsx("button", featured ? "button--primary" : "button--secondary", styles.tierCTA)} to={cta.to}>
 			{cta.label}
 		</Link>
@@ -114,6 +132,11 @@ export default function Pricing(): ReactNode {
 							"OEM redistribution by agreement",
 							"Custom models and acceptance tests by agreement",
 							"Named support contacts and agreed response times",
+						]}
+						guides={[
+							{ label: "Fiber MDU planning pack", to: "/docs/guides/fiber-mdu-planning-pack" },
+							{ label: "Custom regional training runbook", to: "/docs/guides/custom-regional-training-runbook" },
+							{ label: "Sovereign in-country deployment", to: "/docs/guides/sovereign-in-country" },
 						]}
 						cta={{ label: "Contact licensing", to: SALES_MAILTO }}
 					/>

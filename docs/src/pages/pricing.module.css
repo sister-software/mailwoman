@@ -96,6 +96,32 @@
 	font-weight: var(--ifm-font-weight-bold);
 }
 
+.tierGuides {
+	margin: 0 0 1.5rem;
+	padding-top: 1rem;
+	border-top: 1px solid var(--ss-color-rule);
+}
+
+.tierGuidesHeading {
+	margin: 0 0 0.5rem;
+	font-size: 0.85rem;
+	font-weight: var(--ifm-font-weight-semibold);
+	letter-spacing: 0.04em;
+	text-transform: uppercase;
+	color: var(--ifm-color-emphasis-700);
+}
+
+.tierGuideList {
+	margin: 0;
+	padding: 0;
+	list-style: none;
+	font-size: 0.9rem;
+}
+
+.tierGuideList li {
+	margin-bottom: 0.35rem;
+}
+
 .tierCTA {
 	margin-top: auto;
 	width: 100%;
