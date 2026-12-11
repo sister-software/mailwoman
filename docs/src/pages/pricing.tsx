@@ -199,9 +199,9 @@ export default function Pricing(): ReactNode {
 					</p>
 					<p>
 						The subscription rate stays fixed while active. The{" "}
-						<Link to="/license/terms/commercial-2026-11">commercial agreement</Link> excludes standalone resale,
+						<Link to="/license/terms/commercial-2026-12">commercial agreement</Link> excludes standalone resale,
 						sublicensing, and commercial training. Training requires a{" "}
-						<Link to="/license/terms/commercial-training-2026-11">separate written agreement</Link>.
+						<Link to="/license/terms/commercial-training-2026-12">separate written agreement</Link>.
 					</p>
 					<p>
 						Third-party components and reference data retain their{" "}

@@ -5,8 +5,8 @@
 			"commercial-yearly-v1": "price_1UCTF8ANyI6tE9BzmJnVxNiS"
 		},
 		"paymentLinks": {
-			"commercial-monthly-v1": "https://buy.stripe.com/test_9B6bJ01F7be6dns9D90RG02",
-			"commercial-yearly-v1": "https://buy.stripe.com/test_bJe6oGgA16XQbfk6qX0RG03"
+			"commercial-monthly-v1": "https://buy.stripe.com/test_3cIaEW83v0zscjo7v10RG04",
+			"commercial-yearly-v1": "https://buy.stripe.com/test_9B68wOgA181U5V08z50RG05"
 		},
 		"portalURL": "https://billing.stripe.com/p/login/test_bJe00iabDeqibfk9D90RG00"
 	},
@@ -16,8 +16,8 @@
 			"commercial-yearly-v1": "price_1UCmj9PAQ5sFXKKVjnI8Fpko"
 		},
 		"paymentLinks": {
-			"commercial-monthly-v1": "https://buy.stripe.com/eVq28tfho05x987bA99oc02",
-			"commercial-yearly-v1": "https://buy.stripe.com/bJe6oJ8T07xZesr6fP9oc03"
+			"commercial-monthly-v1": "https://buy.stripe.com/7sYfZjd9gaKb843bA99oc04",
+			"commercial-yearly-v1": "https://buy.stripe.com/4gMdRbc5c9G7987fQp9oc05"
 		},
 		"portalURL": "https://billing.stripe.com/p/login/00weVffho9G7bgfeMl9oc00"
 	}

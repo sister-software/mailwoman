@@ -16,7 +16,7 @@ The checkout agreement covers platform use and inference with this pretrained mo
 fine-tuning a model with the commercial training stack takes a separate written training agreement.
 
 - Open-source terms: https://github.com/sister-software/mailwoman/blob/main/LICENSE.md
-- Commercial terms, as executed at checkout: https://mailwoman.post/license/terms/commercial-2026-11
+- Commercial terms, as executed at checkout: https://mailwoman.post/license/terms/commercial-2026-12
 - Commercial terms, as a reference template that does not itself execute:
   https://github.com/sister-software/mailwoman/blob/main/COMMERCIAL-LICENSE.md
 
