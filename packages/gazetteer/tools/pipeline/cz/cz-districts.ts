@@ -22,17 +22,24 @@ import { allKeyed } from "@mailwoman/core/async/promises"
 import { md5Hex } from "@mailwoman/core/crypto/hash"
 import { dataRootPath } from "@mailwoman/core/data-root"
 import { readLocalTextFile } from "@mailwoman/core/fs/readers"
+import { pathExists } from "@mailwoman/core/fs/readers/stat"
 import { removePathIfPresent } from "@mailwoman/core/fs/writers"
 import { LayerTier } from "@mailwoman/core/layers"
 import { repoRootPath } from "@mailwoman/core/paths"
-import { CZ_DISTRICT_ID_BASE } from "@mailwoman/core/resolver/synthetic-id-ranges"
-import { isoDate } from "@mailwoman/core/utils"
+import { CZ_DISTRICT_ID_BASE, OVERTURE_ID_BASE } from "@mailwoman/core/resolver/synthetic-id-ranges"
+import { getRow, isoDate } from "@mailwoman/core/utils"
 import { wofDatabasePath } from "@mailwoman/resolver-wof-sqlite/paths"
 import type { WOFDatabase } from "@mailwoman/resolver-wof-sqlite/schema"
 import { DatabaseClient } from "@mailwoman/sqlite/client"
 import { sealDatabase, swapDatabaseIntoPlace } from "@mailwoman/sqlite/sealed/db"
 
 import { buildSHA, contributingLayerManifest, stampLayerManifest } from "#tools/pipeline/manifest/stamp-manifest"
+import { DEFAULT_ADMIN_DB } from "#tools/pipeline/recipe/defaults"
+
+/**
+ * Canonical Who's On First id for Prague's region (`Hlavní město Praha`, `CZ`).
+ */
+const PRAGUE_REGION_WOF_ID = 85_682_437
 
 /**
  * The license grant the artifact records.
@@ -47,11 +54,54 @@ export interface BuildCZDistrictsOptions {
 	 */
 	sourcePath?: string
 	/**
+	 * Admin WOF database used to look up Prague's WOF region (`Hlavní město Praha`).
+	 *
+	 * Pass `false` to omit admin lookup and stamp {@link PRAGUE_REGION_WOF_ID} directly.
+	 *
+	 * @defaultValue `<data-root>/db/wof/admin-global-priority.db` when present on disk.
+	 */
+	adminPath?: string | false
+	/**
 	 * Output database.
 	 *
 	 * @defaultValue `<data-root>/db/wof/localities-cz-districts.db`
 	 */
 	out?: string
+}
+
+async function resolvePragueRegionID(adminPath: string | false | undefined): Promise<number> {
+	if (adminPath === false) return PRAGUE_REGION_WOF_ID
+
+	const candidatePath = adminPath ?? wofDatabasePath(DEFAULT_ADMIN_DB).toString()
+
+	if (!(await pathExists(candidatePath))) {
+		if (adminPath != null) {
+			throw new Error(`buildCZDistrictsDatabase: admin database not found at ${candidatePath}`)
+		}
+
+		return PRAGUE_REGION_WOF_ID
+	}
+
+	using admin = new DatabaseClient<WOFDatabase>(candidatePath, { readOnly: true })
+
+	const row = getRow<{ id: number }>(
+		admin.prepare(
+			`SELECT id FROM spr
+			 WHERE country = 'CZ' AND placetype = 'region' AND is_current != 0 AND is_deprecated = 0
+			   AND id < ${OVERTURE_ID_BASE}
+			   AND (id = ? OR name = 'Hlavní město Praha')
+			 ORDER BY CASE WHEN id = ? THEN 0 ELSE 1 END, id ASC
+			 LIMIT 1`
+		),
+		PRAGUE_REGION_WOF_ID,
+		PRAGUE_REGION_WOF_ID
+	)
+
+	if (!row) {
+		throw new Error(`buildCZDistrictsDatabase: Prague region (Hlavní město Praha) not found in ${candidatePath}`)
+	}
+
+	return Number(row.id)
 }
 
 /**
@@ -74,6 +124,7 @@ export async function buildCZDistrictsDatabase(
 	const sourcePath = opts.sourcePath ?? dataRootPath("geonames", "CZ.txt")
 	const outPath = opts.out ?? wofDatabasePath("localities-cz-districts.db")
 	const tmpPath = `${outPath}.tmp`
+	const pragueRegionID = await resolvePragueRegionID(opts.adminPath)
 
 	const raw = await readLocalTextFile(sourcePath)
 	const sourceMD5 = md5Hex(raw)
@@ -118,19 +169,24 @@ export async function buildCZDistrictsDatabase(
 		meta.run("selection", String.raw`name ~ ^Praha \d+$, A-feature preferred per name`)
 
 		const sprInsert = db.prepare(
-			`INSERT OR REPLACE INTO spr (id, parent_id, name, placetype, country, latitude, longitude, min_latitude, min_longitude, max_latitude, max_longitude, is_current, is_deprecated, is_ceased, is_superseded, is_superseding, lastmodified) VALUES (?, -1, ?, 'locality', 'CZ', ?, ?, ?, ?, ?, ?, 1, 0, 0, 0, 0, 0)`
+			`INSERT OR REPLACE INTO spr (id, parent_id, name, placetype, country, latitude, longitude, min_latitude, min_longitude, max_latitude, max_longitude, is_current, is_deprecated, is_ceased, is_superseded, is_superseding, lastmodified) VALUES (?, ?, ?, 'locality', 'CZ', ?, ?, ?, ?, ?, ?, 1, 0, 0, 0, 0, 0)`
 		)
 
 		const namesInsert = db.prepare(
 			`INSERT INTO names (id, name, placetype, country, language, lastmodified) VALUES (?, ?, 'locality', 'CZ', '', 0)`
 		)
 
+		const ancestorInsert = db.prepare(
+			`INSERT INTO ancestors (id, ancestor_id, ancestor_placetype, lastmodified) VALUES (?, ?, 'region', 0)`
+		)
+
 		db.exec("BEGIN")
 
 		for (const r of [...byName.values()].toSorted((a, b) => a.name.localeCompare(b.name, "en", { numeric: true }))) {
 			const id = CZ_DISTRICT_ID_BASE + inserted
-			sprInsert.run(id, r.name, r.lat, r.lon, r.lat, r.lon, r.lat, r.lon)
+			sprInsert.run(id, pragueRegionID, r.name, r.lat, r.lon, r.lat, r.lon, r.lat, r.lon)
 			namesInsert.run(id, r.name)
+			ancestorInsert.run(id, pragueRegionID)
 
 			inserted++
 		}

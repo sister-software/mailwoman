@@ -10,6 +10,7 @@ import { EpistemicStatus, NameKind } from "@mailwoman/evidence"
 import type { DatabaseClient } from "@mailwoman/sqlite/client"
 import { tableExists } from "@mailwoman/sqlite/introspection"
 
+import { repairCandidateMojibake } from "#candidate/mojibake"
 import type { PlaceAttrs, StageRow } from "#candidate/place-attrs"
 import type { CandidateDatabase } from "#candidate/schema"
 import { ALIAS_SEPARATOR } from "#fts"
@@ -154,7 +155,8 @@ export function explodeAliasBags(
 		// The writer space-pads each separator and appends a trailing one, so every piece
 		// includes surrounding whitespace and the last one is empty.
 		// `normalizeLocalityForKey` folds both away.
-		for (const piece of alt?.split(ALIAS_SEPARATOR) ?? []) {
+		for (const rawPiece of alt?.split(ALIAS_SEPARATOR) ?? []) {
+			const piece = repairCandidateMojibake(rawPiece)
 			const bare = opts.bareName?.(a.cid, piece.trim())
 			const keys = [normalizeLocalityForKey(piece), bare ? normalizeLocalityForKey(bare) : ""]
 

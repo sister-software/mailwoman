@@ -11,6 +11,7 @@ import type { PathBuilderLike } from "path-ts"
 
 import { placetypeDepth } from "#ancestry"
 import { discoverSecondaryCountyAncestors, type SecondaryCountyOverlap } from "#candidate/ancestors/county-overlaps"
+import { applyConflatedParentRepairs } from "#candidate/ancestors/repairs"
 import {
 	CANDIDATE_ANCESTOR_COLUMNS,
 	CANDIDATE_ANCESTOR_TABLE,
@@ -56,6 +57,51 @@ interface AncestorEdge {
 }
 
 /**
+ * Enforces {@link MAX_ANCESTOR_DEPTH} without allowing secondary polygon-overlap
+ * edges to evict primary hierarchy edges.
+ *
+ * A metropolis such as Seoul, Busan, London, or Istanbul can overlap more than 15 secondary counties.
+ * This pass keeps the first (primary) edge for every distinct placetype first.
+ *
+ * It then fills remaining slots in canonical sorted order, preferring recorded
+ * edges ahead of unrecorded polygon overlaps.
+ */
+function capAncestorEdges(sortedEdges: AncestorEdge[], maxDepth: number): AncestorEdge[] {
+	if (sortedEdges.length <= maxDepth) return sortedEdges
+
+	const keep = new Set<number>()
+	const seenPlacetypes = new Set<string>()
+
+	for (const [index, edge] of sortedEdges.entries()) {
+		if (seenPlacetypes.has(edge.apt)) continue
+		seenPlacetypes.add(edge.apt)
+		keep.add(index)
+
+		if (keep.size >= maxDepth) break
+	}
+
+	if (keep.size < maxDepth) {
+		for (const [index, edge] of sortedEdges.entries()) {
+			if (keep.has(index) || !edge.recorded) continue
+			keep.add(index)
+
+			if (keep.size >= maxDepth) break
+		}
+	}
+
+	if (keep.size < maxDepth) {
+		for (const [index] of sortedEdges.entries()) {
+			if (keep.has(index)) continue
+			keep.add(index)
+
+			if (keep.size >= maxDepth) break
+		}
+	}
+
+	return sortedEdges.filter((_, index) => keep.has(index))
+}
+
+/**
  * Build the ancestors sidecar (closure rows and interval labels) from `ancestors`.
  *
  * Excludes self rows and placetypes outside the containment ladder.
@@ -72,6 +118,7 @@ export async function buildAncestorsSidecar(ctx: {
 	out: DatabaseClient<CandidateDatabase>
 	attrs: Map<number, PlaceAttrs>
 	ptID: (pt: string | null) => number
+	placetypeByID?: ReadonlyMap<number, string>
 	boundariesPath?: PathBuilderLike
 	minSecondaryCountyShare?: number
 	progress: (phase: string, message: string) => void
@@ -89,7 +136,18 @@ export async function buildAncestorsSidecar(ctx: {
 	await createCandidateIntervalTable(ctx.out)
 
 	const countryPtID = ptID("country")
+	const countryDepth = placetypeDepth("country")
 	const countriesByPart = indexUniqueCountries(attrs, countryPtID)
+
+	const isSubCountryPlace = (place: PlaceAttrs): boolean => {
+		if (place.ptid === countryPtID) return false
+
+		const pt = ctx.placetypeByID?.get(place.ptid)
+
+		if (!pt) return true
+
+		return placetypeDepth(pt) > countryDepth
+	}
 
 	const primaryParentOf = new Map<number, number>()
 
@@ -146,12 +204,28 @@ export async function buildAncestorsSidecar(ctx: {
 	const resolveDependencyCountry = (id: number): number | null => {
 		const child = attrs.get(id)
 
-		if (!child || child.ptid === countryPtID) return null
+		if (!child || !isSubCountryPlace(child)) return null
 
 		const countryID = isOverturePartID(id)
 			? countriesByPart.overture.has(child.cid)
 				? countriesByPart.overture.get(child.cid)
 				: countriesByPart.rest.get(child.cid)
+			: countriesByPart.rest.get(child.cid)
+
+		return typeof countryID === "number" && countryID !== id ? countryID : null
+	}
+
+	// Same-part fallback for sub-country places whose `ancestors` rows omit `country`.
+	// Strict part isolation preserves the Collective Database boundary.
+	// An Overture row links only to an Overture country row and a non-Overture
+	// row links only to a non-Overture one.
+	const resolveSamePartCountry = (id: number): number | null => {
+		const child = attrs.get(id)
+
+		if (!child || !isSubCountryPlace(child)) return null
+
+		const countryID = isOverturePartID(id)
+			? countriesByPart.overture.get(child.cid)
 			: countriesByPart.rest.get(child.cid)
 
 		return typeof countryID === "number" && countryID !== id ? countryID : null
@@ -171,24 +245,52 @@ export async function buildAncestorsSidecar(ctx: {
 	let ancestorRows = 0
 	let ancestorPlaces = 0
 	let dependencyFallbacks = 0
+	let countryFallbacks = 0
+	let repairedParents = 0
 	let droppedParents = 0
 
 	// The stream is grouped by child id, so each flush owns one place.
 	let childID = -1
 	let edges: AncestorEdge[] = []
 	let hasDependency = false
-	const mergedSecondaryIDs = new Set<number>()
+	const flushedIDs = new Set<number>()
 
 	const flush = (): void => {
 		if (childID < 0) return
 
-		if (hasDependency && !edges.some((edge) => edge.apt === "country")) {
-			const countryID = resolveDependencyCountry(childID)
+		const child = attrs.get(childID)
 
-			if (typeof countryID === "number") {
-				edges.push({ aid: countryID, apt: "country", recorded: true, overlapShare: 0 })
+		if (!child) return
 
-				dependencyFallbacks++
+		flushedIDs.add(childID)
+
+		if (edges.length) {
+			const repairResult = applyConflatedParentRepairs(child, edges, attrs)
+
+			if (repairResult.repaired) {
+				edges = repairResult.edges
+
+				repairedParents++
+			}
+		}
+
+		if (!edges.some((edge) => edge.apt === "country")) {
+			if (hasDependency) {
+				const countryID = resolveDependencyCountry(childID)
+
+				if (typeof countryID === "number") {
+					edges.push({ aid: countryID, apt: "country", recorded: true, overlapShare: 0 })
+
+					dependencyFallbacks++
+				}
+			} else {
+				const countryID = resolveSamePartCountry(childID)
+
+				if (typeof countryID === "number") {
+					edges.push({ aid: countryID, apt: "country", recorded: true, overlapShare: 0 })
+
+					countryFallbacks++
+				}
 			}
 		}
 
@@ -204,8 +306,6 @@ export async function buildAncestorsSidecar(ctx: {
 		const secondary = secondaryByLocality?.get(childID)
 
 		if (secondary) {
-			mergedSecondaryIDs.add(childID)
-
 			for (const overlap of secondary) {
 				if (!seenIDs.has(overlap.countyID) && attrs.has(overlap.countyID)) {
 					edges.push({
@@ -235,9 +335,7 @@ export async function buildAncestorsSidecar(ctx: {
 				a.aid - b.aid
 		)
 
-		if (edges.length > MAX_ANCESTOR_DEPTH) {
-			edges = edges.slice(0, MAX_ANCESTOR_DEPTH)
-		}
+		edges = capAncestorEdges(edges, MAX_ANCESTOR_DEPTH)
 
 		ancestorPlaces++
 
@@ -316,18 +414,21 @@ export async function buildAncestorsSidecar(ctx: {
 
 	flush()
 
-	// Emit polygon-discovered county edges for any locality that had no rows in `ancestors`.
-	if (secondaryByLocality) {
-		for (const locID of secondaryByLocality.keys()) {
-			if (mergedSecondaryIDs.has(locID) || !attrs.has(locID)) continue
-			childID = locID
-			edges = []
-			hasDependency = false
-			flush()
-		}
+	// Emit country fallback and polygon-discovered county edges for places absent from `ancestors`.
+	// This covers localities storing only a self row and supplemented postal island regions.
+	for (const id of attrs.keys()) {
+		if (flushedIDs.has(id)) continue
+		childID = id
+		edges = []
+		hasDependency = false
+		flush()
 	}
 
 	out.exec("COMMIT")
+
+	flushedIDs.clear()
+	primaryParentOf.clear()
+	secondaryByLocality?.clear()
 
 	// Interval labels are a pre/post-order DFS over the canonical-parent forest, with root
 	// and child order id-ascending so labels stay stable across rebuilds.
@@ -399,6 +500,10 @@ export async function buildAncestorsSidecar(ctx: {
 				: "") +
 			(dependencyFallbacks
 				? `; ${dependencyFallbacks.toLocaleString()} dependency ancestors resolved to territory country rows`
+				: "") +
+			(countryFallbacks ? `; ${countryFallbacks.toLocaleString()} places received same-part country fallback` : "") +
+			(repairedParents
+				? `; ${repairedParents.toLocaleString()} places repaired from conflated intermediate parents`
 				: "") +
 			(droppedParents ? `; ${droppedParents.toLocaleString()} edges dropped (parent has no current spr row)` : "") +
 			(cycleSkipped ? `; ${cycleSkipped.toLocaleString()} places skipped (canonical-parent cycle)` : "")

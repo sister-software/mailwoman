@@ -44,15 +44,31 @@ afterAll(() => root[Symbol.asyncDispose]())
 test("buildCZDistrictsDatabase: one row per district, and the artifact states its terms in both tables", async () => {
 	const out = root.path("localities-cz-districts.db").toString()
 
-	const result = await buildCZDistrictsDatabase({ sourcePath: root.path("CZ.txt").toString(), out })
+	const result = await buildCZDistrictsDatabase({
+		sourcePath: root.path("CZ.txt").toString(),
+		adminPath: false,
+		out,
+	})
 
 	expect(result.inserted).toBe(2)
 
 	using db = new DatabaseClient<layerschemadatabase>(out, { readOnly: true })
 
-	const praha1 = db.prepare("SELECT latitude FROM spr WHERE name = 'Praha 1'").get() as { latitude: number }
+	const praha1 = db.prepare("SELECT id, parent_id, latitude FROM spr WHERE name = 'Praha 1'").get() as {
+		id: number
+		parent_id: number
+		latitude: number
+	}
 
 	expect(praha1.latitude).toBe(50.09)
+	expect(praha1.parent_id).toBe(85_682_437)
+
+	const ancestor = db.prepare("SELECT ancestor_id, ancestor_placetype FROM ancestors WHERE id = ?").get(praha1.id) as {
+		ancestor_id: number
+		ancestor_placetype: string
+	}
+
+	expect(ancestor).toEqual({ ancestor_id: 85_682_437, ancestor_placetype: "region" })
 
 	const meta = db.prepare("SELECT value FROM database_meta WHERE key = 'license'").get() as { value: string }
 
