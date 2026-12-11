@@ -111,6 +111,13 @@ export type PointReading = {
 	  }
 	| {
 			/**
+			 * A Japan Ouranos Spatial ID v1.2 voxel identifier (`z/f/x/y`, or polar `-z/f/x/y`).
+			 */
+			readonly kind: "spatial_id"
+			readonly code: Validated.SpatialID
+	  }
+	| {
+			/**
 			 * An H3 cell index in its hexadecimal form, lower-cased.
 			 *
 			 * The validator checks the shape, and the H3 library decides validity when it decodes the cell.
@@ -255,6 +262,16 @@ const handlers = {
 		kind: "not_a_point",
 		recognized: recognition.kind,
 		reason: "ambiguous_without_prefix",
+	}),
+	"spatial_id.bare": (recognition): PointReading => ({
+		kind: "spatial_id",
+		recognized: recognition.kind,
+		code: payloadOf(recognition).code,
+	}),
+	"spatial_id.prefixed": (recognition): PointReading => ({
+		kind: "spatial_id",
+		recognized: recognition.kind,
+		code: payloadOf(recognition).code,
 	}),
 	// A GeoJSON `Point` is the point.
 	// Every other GeoJSON type is a document with no single position.

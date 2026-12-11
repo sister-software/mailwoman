@@ -209,6 +209,7 @@ describe("OGC Building Block schema bundle and OpenAPI reference profile", () =>
 			"components",
 			"iso19160_4",
 			"positions",
+			"altitude_bounds_m",
 		]) {
 			expect(props[field], `missing property ${field}`).toBeDefined()
 		}
@@ -216,6 +217,7 @@ describe("OGC Building Block schema bundle and OpenAPI reference profile", () =>
 		expect(props["collection_id"]?.["enum"]).toEqual(Object.values(OGCCollectionID))
 		expect(props["collection_id"]?.["enum"]).toContain("venues")
 		expect(props["collection_id"]?.["enum"]).toContain("digipin")
+		expect(props["collection_id"]?.["enum"]).toContain("spatial-id")
 
 		const componentProps = schemas.components["properties"] as Record<string, Record<string, unknown>>
 
@@ -276,6 +278,8 @@ describe("OGC Building Block schema bundle and OpenAPI reference profile", () =>
 				"venues[relevance]",
 				"digipin[version]",
 				"digipin[relevance]",
+				"spatial-id[version]",
+				"spatial-id[relevance]",
 			])
 		)
 
@@ -366,9 +370,21 @@ describe("OGC Building Block schema bundle and OpenAPI reference profile", () =>
 			})
 		)
 
+		const spatialIDHits = geocodeSearchHits(
+			sampleGeocodeResult({
+				input: "20/0/931389/412906",
+				lat: 35.681236,
+				lon: 139.767125,
+				altitude_m: 16,
+				altitude_bounds_m: [0, 32],
+				resolution_tier: "spatial_id",
+				epistemic_status: "derived",
+			})
+		)
+
 		const app = createOGCApp({
 			collections: Object.values(OGCCollectionID).map((id) => ({ id, regions: null })),
-			search: async () => [...addressHits, ...venueHits, ...digipinHits],
+			search: async () => [...addressHits, ...venueHits, ...digipinHits, ...spatialIDHits],
 		})
 
 		const response = await app.request("/search?q=test&include_positions=true")
@@ -377,8 +393,24 @@ describe("OGC Building Block schema bundle and OpenAPI reference profile", () =>
 
 		expect(() => OGCSearchResponseSchema.parse(body)).not.toThrow()
 		expect(validateAgainstJSONSchema(bundle.schemas.featureCollection, body)).toEqual([])
-		expect(body.features).toHaveLength(3)
-		expect(body.features.map((feature) => feature.properties.kind)).toEqual(["address", "address", "grid_reference"])
+		expect(body.features).toHaveLength(4)
+
+		expect(body.features.map((feature) => feature.properties.kind)).toEqual([
+			"address",
+			"address",
+			"grid_reference",
+			"grid_reference",
+		])
+
+		// 2D features keep 2-element coordinates and omit altitude_bounds_m.
+		expect(body.features[0]?.geometry.coordinates).toHaveLength(2)
+		expect(body.features[0]?.properties.altitude_bounds_m).toBeUndefined()
+		expect(body.features[2]?.geometry.coordinates).toHaveLength(2)
+		expect(body.features[2]?.properties.altitude_bounds_m).toBeUndefined()
+		// 3D Spatial ID feature emits [lon, lat, altitude_m] and altitude_bounds_m.
+		expect(body.features[3]?.geometry.coordinates).toEqual([139.767125, 35.681236, 16])
+		expect(body.features[3]?.properties.altitude_bounds_m).toEqual([0, 32])
+		expect(body.features[3]?.properties.collection_id).toBe(OGCCollectionID.SpatialID)
 
 		for (const feature of body.features as OGCSearchFeature[]) {
 			expect(() => OGCSearchFeatureSchema.parse(feature)).not.toThrow()

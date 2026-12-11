@@ -97,6 +97,54 @@
 				"invalid_suffix_length"
 			],
 			"validator": "PlusCode"
+		},
+		{
+			"captures": [],
+			"handler": null,
+			"id": "spatial_id.bare",
+			"kind": "SpatialIDBare",
+			"payload": [
+				{
+					"name": "code",
+					"type": "spatial_i_d",
+					"optional": false
+				}
+			],
+			"rejections": [
+				"capture_limit",
+				"capture_mismatch",
+				"f_out_of_range",
+				"invalid_format",
+				"leading_zero",
+				"x_out_of_range",
+				"y_out_of_range",
+				"zoom_out_of_range"
+			],
+			"validator": "SpatialID"
+		},
+		{
+			"captures": [],
+			"handler": null,
+			"id": "spatial_id.prefixed",
+			"kind": "SpatialIDPrefixed",
+			"payload": [
+				{
+					"name": "code",
+					"type": "spatial_i_d",
+					"optional": false
+				}
+			],
+			"rejections": [
+				"capture_limit",
+				"capture_mismatch",
+				"f_out_of_range",
+				"invalid_format",
+				"leading_zero",
+				"x_out_of_range",
+				"y_out_of_range",
+				"zoom_out_of_range"
+			],
+			"validator": "SpatialID"
 		}
 	]
 }

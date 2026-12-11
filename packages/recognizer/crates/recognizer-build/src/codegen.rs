@@ -216,6 +216,7 @@ fn payload_type(kind: FieldType) -> &'static str {
 		FieldType::FullPlusCode => "Validated.FullPlusCode",
 		FieldType::ShortPlusCode => "Validated.ShortPlusCode",
 		FieldType::Digipin => "Validated.Digipin",
+		FieldType::SpatialID => "Validated.SpatialID",
 		FieldType::AxisOrder => "AxisOrder",
 		FieldType::Boolean => "boolean",
 	}

@@ -131,12 +131,13 @@ export function collectionHTML(collection: OGCCollection): string {
 }
 
 function searchFeatureItem(feature: OGCSearchFeature): string {
-	const [lon, lat] = feature.geometry.coordinates
+	const [lon, lat, altitude] = feature.geometry.coordinates
 	const { display_name, score, score_unmeasured, collection_id, place_id, placetype, href } = feature.properties
 	const scoreText = score == null ? `score null (${score_unmeasured ?? "unmeasured"})` : `score ${score}`
 	const identity = [placetype, place_id].filter((part): part is string => typeof part === "string")
+	const coordText = typeof altitude === "number" ? `${lat}, ${lon}, ${altitude} m` : `${lat}, ${lon}`
 
-	const meta = [collection_id, ...identity, `${lat}, ${lon}`, scoreText].map(escapeHTML).join(" &middot; ")
+	const meta = [collection_id, ...identity, coordText, scoreText].map(escapeHTML).join(" &middot; ")
 	const label = href ? `<a href="${escapeHTML(href)}">${escapeHTML(display_name)}</a>` : escapeHTML(display_name)
 
 	return `<li>${label} <span class="meta">${meta}</span></li>`

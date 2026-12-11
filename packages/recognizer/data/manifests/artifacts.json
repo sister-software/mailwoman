@@ -80,24 +80,24 @@
 			"automata": [
 				{
 					"backend": "sparse",
-					"bytes": 20302,
-					"patterns": 4,
+					"bytes": 22259,
+					"patterns": 6,
 					"role": "whole",
-					"states": 227
+					"states": 272
 				},
 				{
 					"backend": "dense",
-					"bytes": 8944,
-					"patterns": 2,
+					"bytes": 15624,
+					"patterns": 3,
 					"role": "embedded",
-					"states": 31
+					"states": 57
 				}
 			],
-			"bytes": 35424,
+			"bytes": 47344,
 			"compilerVersion": "0.1.0",
-			"declarationsHash": "1d85275060cde50d8080e9ae55108ac8210aa146f95766ca6cd16fe8150c4dec",
-			"irHash": "db029986231222e5b5a6b669e1f311671cb280a327ebd67ed7e9afca06b4e569",
-			"sha256": "d56ac45cbe859db852a035c6039a74623726229603ba0a464cb07d91cdb9cd70",
+			"declarationsHash": "4a53bda168e2901128c521a5d8d13d0c2b483d028eabac0866b65db012a3218b",
+			"irHash": "7893da5f1071dd601ee5c4d29fd5a570ab7c1e8ba9f783f2d186898547906e64",
+			"sha256": "fc437c6d3978381b98d89bf24955afadc7fa550b0fa8afd2586c6ab33110f483",
 			"unicodeVersion": "16.0.0"
 		},
 		"structure": {

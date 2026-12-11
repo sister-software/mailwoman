@@ -100,6 +100,7 @@ export const GeocodeProfileSchema = z.enum([GeocodeProfile.Legal, GeocodeProfile
 const GRID_REFERENCE_TIERS: ReadonlySet<ResolutionTier> = new Set<ResolutionTier>([
 	"plus_code",
 	"digipin",
+	"spatial_id",
 	"h3",
 	"geohash",
 	"coordinate",
@@ -108,7 +109,7 @@ const GRID_REFERENCE_TIERS: ReadonlySet<ResolutionTier> = new Set<ResolutionTier
 /**
  * Maps a {@link ResolutionTier} to its {@link GeocodeResultKind}.
  *
- * Spatial grid and coordinate tiers (`plus_code`, `digipin`, `h3`, `geohash`, `coordinate`)
+ * Spatial grid and coordinate tiers (`plus_code`, `digipin`, `spatial_id`, `h3`, `geohash`, `coordinate`)
  * map to `"grid_reference"`, and all addressable tiers (`address_point`, `interpolated`,
  * `intersection`, `street`, `postcode`, `admin`, `venue`) map to `"address"`.
  *
@@ -830,6 +831,21 @@ export const GeocodeResultSchema = z
 		unfollowed_components: z.array(UnfollowedComponentSchema).nullable(),
 		lat: z.number().nullable(),
 		lon: z.number().nullable(),
+
+		/**
+		 * Altitude in meters above the geoid, present when a 3D volumetric tier supplies elevation.
+		 *
+		 * Omitted or null on 2D tiers without fabricating elevation.
+		 */
+		altitude_m: z.number().nullable().optional(),
+
+		/**
+		 * Vertical altitude interval `[minAltitudeM, maxAltitudeM]` in meters above the geoid,
+		 * present when a 3D volumetric tier supplies vertical bounds.
+		 *
+		 * Omitted or null on 2D tiers without fabricating elevation.
+		 */
+		altitude_bounds_m: z.tuple([z.number(), z.number()]).nullable().optional(),
 		resolution_tier: ResolutionTierSchema,
 
 		/**

@@ -348,6 +348,7 @@ async function serve(engineStamp: ResolvedEngineStamp): Promise<void> {
 				return poiLayers ? { layers: poiLayers } : {}
 			case OGCCollectionID.PlusCodes:
 			case OGCCollectionID.DIGIPIN:
+			case OGCCollectionID.SpatialID:
 				return { layers: [] }
 			case OGCCollectionID.Addresses:
 			case OGCCollectionID.Streets:

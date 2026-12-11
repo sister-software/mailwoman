@@ -16,6 +16,7 @@ import { Globerator } from "spliterator/node/fs"
 import { describe, expect, it } from "vitest"
 
 import { parseForGeocode } from "#geocode"
+import { resolveDirectPointQuery } from "#geocode/result/point-query"
 import { CASES_DIR } from "#tools/eval-harness/gauntlet/cases/load"
 
 async function weightsPresent(): Promise<boolean> {
@@ -114,6 +115,9 @@ describe.skipIf(!(await weightsPresent()))("board structural validity", () => {
 		const invalid: string[] = []
 
 		for (const row of rows) {
+			// Standalone coordinates and spatial grid codes short-circuit before `parseForGeocode`.
+			if (resolveDirectPointQuery(row.input)) continue
+
 			// The tree AS the resolver sees IT — after the postcode and stranded-affix repairs.
 			const tree = await parseForGeocode(row.input, { classifier })
 

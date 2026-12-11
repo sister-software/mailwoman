@@ -174,6 +174,46 @@ fn a_compact_digipin_is_whole_input_only_and_the_display_form_is_embedded() {
 }
 
 #[test]
+fn spatial_ids_recognize_prefixed_anywhere_and_bare_whole_input_only() {
+	let engine = engine();
+
+	assert_eq!(
+		payload(&engine, "20/0/930992/413456", "spatial_id.bare"),
+		serde_json::json!({ "code": "20/0/930992/413456" })
+	);
+	assert_eq!(
+		payload(&engine, "-3/0/4/1", "spatial_id.bare"),
+		serde_json::json!({ "code": "-3/0/4/1" })
+	);
+	assert_eq!(
+		payload(&engine, "spatial-id:20/-3/930992/413456", "spatial_id.prefixed"),
+		serde_json::json!({ "code": "20/-3/930992/413456" })
+	);
+	assert_eq!(
+		payload(&engine, "ZFXY:-20/0/524288/262144", "spatial_id.prefixed"),
+		serde_json::json!({ "code": "-20/0/524288/262144" })
+	);
+	assert!(matches!(
+		validation(
+			&engine,
+			"Tokyo voxel spatial-id:20/0/930992/413456 here",
+			"spatial_id.prefixed",
+			12,
+			41
+		),
+		Some(ValidationResult::Validated(_))
+	));
+	assert!(shapes(&engine, "Plot 10/2/3/4 Main St")
+		.iter()
+		.all(|shape| !shape.starts_with("spatial_id.")));
+	assert!(shapes(&engine, "12/05/2026")
+		.iter()
+		.all(|shape| !shape.starts_with("spatial_id.")));
+	assert_eq!(rejection(&engine, "10/0/12/2026", "spatial_id.bare"), "y_out_of_range");
+	assert_eq!(rejection(&engine, "2026/05/12/01", "spatial_id.bare"), "leading_zero");
+}
+
+#[test]
 fn a_geojson_text_is_parsed_and_a_near_miss_is_rejected_by_type() {
 	let engine = engine();
 

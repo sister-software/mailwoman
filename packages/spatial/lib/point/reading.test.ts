@@ -293,6 +293,8 @@ describe("the handler map", () => {
 			"plus_code.token": () => 1,
 			"digipin.compact": () => 1,
 			"digipin.display": () => 1,
+			"spatial_id.bare": () => 1,
+			"spatial_id.prefixed": () => 1,
 			"geojson.object": () => 1,
 			"census.geoid_block": () => 1,
 			"census.geoid_block_group": () => 1,
@@ -308,6 +310,6 @@ describe("the handler map", () => {
 			// @ts-expect-error `wof.spelunker_url` has no handler
 		} satisfies HandlerMap<typeof families>
 
-		expect(Object.keys(missing)).toHaveLength(22)
+		expect(Object.keys(missing)).toHaveLength(24)
 	})
 })

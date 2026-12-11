@@ -29,6 +29,7 @@ export const OGCCollectionID = {
 	Places: "places",
 	PlusCodes: "plus-codes",
 	DIGIPIN: "digipin",
+	SpatialID: "spatial-id",
 } as const
 
 export type OGCCollectionID = (typeof OGCCollectionID)[keyof typeof OGCCollectionID]
@@ -75,6 +76,11 @@ export const OGC_COLLECTION_CATALOG: Readonly<Record<OGCCollectionID, OGCCollect
 		description:
 			"India Post Digital Postal Index Numbers the engine decodes to the center of their cell. No data layer backs it.",
 	},
+	[OGCCollectionID.SpatialID]: {
+		title: "Spatial ID",
+		description:
+			"Japan Ouranos Spatial ID v1.2 3D voxels the engine decodes to the center of their volume with vertical bounds. No data layer backs it.",
+	},
 }
 
 /**
@@ -100,6 +106,8 @@ export function collectionOfTier(tier: ResolutionTier): OGCCollectionID | null {
 			return OGCCollectionID.PlusCodes
 		case "digipin":
 			return OGCCollectionID.DIGIPIN
+		case "spatial_id":
+			return OGCCollectionID.SpatialID
 		case "coordinate":
 		case "h3":
 		case "geohash":
@@ -185,7 +193,7 @@ export interface GazetteerHoldings {
  * The collections an engine serves, from the layers its providers opened.
  *
  * The gazetteer is always open, because the engine refuses to start without one,
- * so places, plus codes and DIGIPIN are always served.
+ * so places, plus codes, DIGIPIN, and Spatial ID are always served.
  * Postcodes are served when the gazetteer holds postcode places.
  *
  * Venues are served only when an operator opens a POI database.
@@ -240,7 +248,8 @@ export function servedCollections(
 	served.push(
 		{ id: OGCCollectionID.Places, regions: null },
 		{ id: OGCCollectionID.PlusCodes, regions: null },
-		{ id: OGCCollectionID.DIGIPIN, regions: null }
+		{ id: OGCCollectionID.DIGIPIN, regions: null },
+		{ id: OGCCollectionID.SpatialID, regions: null }
 	)
 
 	return served
