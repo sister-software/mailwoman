@@ -11,6 +11,10 @@
 //!   a phone number, a postcode or a count, so no embedded search reads them. `digipin.display`: the display form with
 //!   hyphens after the third and sixth characters, whole-input and embedded, because the hyphens make it a code. The
 //!   `DIGIPIN` validator reads both.
+//! - `spatial_id.bare`: a bare Japan Ouranos Spatial ID v1.2 (`z/f/x/y` or polar `-z/f/x/y`), whole-input only,
+//!   validated against `0 <= z <= 35` (`1 <= z <= 35` when polar), `0 <= x < 2^z`, `0 <= y < 2^z`, and `|f| < 2^z`.
+//! - `spatial_id.prefixed`: a Spatial ID behind `spatial-id:` or `zfxy:` in any case, whole-input and embedded with the
+//!   `token` boundary.
 //! - `geojson.object`: a GeoJSON text. The grammar is the cheap structural test: the text is a JSON object that holds a
 //!   `"type"` member with the name of one of the nine GeoJSON objects. A finite automaton cannot check the nesting of
 //!   brackets, so the `GeoJSON` validator parses the text with `serde_json`. It is whole-input only, and the engine
@@ -25,8 +29,9 @@
 //! another family's shape, because both forms carry a character the other families do not combine with these
 //! alphabets.
 
-use crate::ast::{choice, class, literal, reference, repeat, sequence, zero_or_more, Node};
+use crate::ast::{choice, class, literal, one_or_more, optional, reference, repeat, sequence, zero_or_more, Node};
 use crate::family::{shape, term, Family};
+use crate::grammars::coordinates::word_insensitive;
 use crate::ir::{Boundary, Scope};
 
 pub const FAMILY: &str = "spatial";
@@ -48,6 +53,23 @@ const GEOJSON_TYPES: [&str; 9] = [
 	"Point",
 	"Polygon",
 ];
+
+/// Four slash-separated integers for a Spatial ID (`[-]z/[-]f/x/y`).
+fn spatial_id_body() -> Node {
+	let digits = || one_or_more(reference("ascii_digit"));
+
+	sequence([
+		optional(literal("-")),
+		digits(),
+		literal("/"),
+		optional(literal("-")),
+		digits(),
+		literal("/"),
+		digits(),
+		literal("/"),
+		digits(),
+	])
+}
 
 /// Builds the family. The grammars are valid by construction, and the module's tests hold that.
 pub fn family() -> Family {
@@ -90,6 +112,8 @@ pub fn family() -> Family {
 				('t', 't'),
 			]),
 		))
+		// ASCII decimal digits for Spatial ID voxel indices.
+		.term(term("ascii_digit", class(&[('0', '9')])))
 		// The white space JSON allows between tokens (RFC 8259 section 2).
 		.term(term(
 			"json_whitespace",
@@ -128,6 +152,22 @@ pub fn family() -> Family {
 				.boundary(Boundary::Token),
 		)
 		.shape(
+			shape("spatial_id.bare")
+				.grammar(spatial_id_body())
+				.validator("SpatialID")
+				.scope(Scope::Whole),
+		)
+		.shape(
+			shape("spatial_id.prefixed")
+				.grammar(sequence([
+					choice([word_insensitive("spatial-id:"), word_insensitive("zfxy:")]),
+					spatial_id_body(),
+				]))
+				.validator("SpatialID")
+				.scope(Scope::WholeOrEmbedded)
+				.boundary(Boundary::Token),
+		)
+		.shape(
 			shape("geojson.object")
 				.grammar(sequence([
 					whitespace(),
@@ -158,7 +198,7 @@ mod tests {
 		let document = family().build().expect("the spatial family validates");
 
 		assert_eq!(document.family, FAMILY);
-		assert_eq!(document.shapes.len(), 4);
+		assert_eq!(document.shapes.len(), 6);
 		assert_eq!(document.hash, document.content_hash());
 	}
 }

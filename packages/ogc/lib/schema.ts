@@ -315,7 +315,7 @@ export const OGCSearchPropertiesSchema = z
 		}),
 		collection_id: z.enum(Object.values(OGCCollectionID)).openapi({
 			description:
-				"The collection the feature belongs to (`addresses`, `streets`, `venues`, `postcodes`, `places`, `plus-codes`, or `digipin`).",
+				"The collection the feature belongs to (`addresses`, `streets`, `venues`, `postcodes`, `places`, `plus-codes`, `digipin`, or `spatial-id`).",
 		}),
 		kind: GeocodeResultKindSchema.optional().openapi({
 			description:
@@ -323,11 +323,11 @@ export const OGCSearchPropertiesSchema = z
 		}),
 		place_id: z.string().optional().openapi({
 			description:
-				"The gazetteer place ID of a place or postcode, such as `wof:85975673`. Absent for an address, a street, a venue, a plus code, a DIGIPIN, or a place the gazetteer gave no ID.",
+				"The gazetteer place ID of a place or postcode, such as `wof:85975673`. Absent for an address, a street, a venue, a plus code, a DIGIPIN, a Spatial ID, or a place the gazetteer gave no ID.",
 		}),
 		placetype: z.string().optional().openapi({
 			description:
-				"The gazetteer placetype of a place or postcode, such as `locality`, `localadmin` or `postalcode`. Absent for an address, a street, a venue, a plus code, or a DIGIPIN.",
+				"The gazetteer placetype of a place or postcode, such as `locality`, `localadmin` or `postalcode`. Absent for an address, a street, a venue, a plus code, a DIGIPIN, or a Spatial ID.",
 		}),
 		href: z.string().optional().openapi({
 			description:
@@ -372,15 +372,36 @@ export const OGCSearchPropertiesSchema = z
 			description:
 				"Ranked address-point candidate coordinates, present only when `include_positions=true` is requested.",
 		}),
+		altitude_bounds_m: z.tuple([z.number(), z.number()]).optional().openapi({
+			description:
+				"Vertical altitude interval `[minAltitudeM, maxAltitudeM]` in meters above the geoid for 3D volumetric tiers such as `spatial-id`. Absent on 2D matches.",
+		}),
 	})
 	.openapi("OGCSearchProperties")
 
 export type OGCSearchProperties = z.infer<typeof OGCSearchPropertiesSchema>
 
 /**
- * One `/search` feature, a GeoJSON point.
+ * A GeoJSON Point geometry carrying 2D `[lon, lat]` or 3D `[lon, lat, altitude_m]`
+ * coordinates (RFC 7946 section 3.1.1).
  */
-export const OGCSearchFeatureSchema = featureSchema(OGCSearchPropertiesSchema).openapi("OGCSearchFeature")
+export const OGCSearchPointGeometrySchema = z
+	.object({
+		type: z.literal("Point"),
+		coordinates: z.union([z.tuple([z.number(), z.number()]), z.tuple([z.number(), z.number(), z.number()])]),
+	})
+	.openapi("OGCSearchPointGeometry")
+
+/**
+ * One `/search` feature, a 2D or 3D GeoJSON point.
+ */
+export const OGCSearchFeatureSchema = z
+	.object({
+		type: z.literal("Feature"),
+		geometry: OGCSearchPointGeometrySchema,
+		properties: OGCSearchPropertiesSchema,
+	})
+	.openapi("OGCSearchFeature")
 
 export type OGCSearchFeature = z.infer<typeof OGCSearchFeatureSchema>
 
@@ -476,7 +497,7 @@ export function searchQuerySchema(collectionIDs: readonly string[]) {
 			}),
 			profile: GeocodeProfileSchema.optional().openapi({
 				description:
-					"Geocoding response profile: `functional` (default) allows spatial grid references (`plus-codes`, `digipin`); `legal` admits addressable objects only and withholds bare grid references.",
+					"Geocoding response profile: `functional` (default) allows spatial grid references (`plus-codes`, `digipin`, `spatial-id`); `legal` admits addressable objects only and withholds bare grid references.",
 			}),
 			f: formatParameter,
 			...perCollection,

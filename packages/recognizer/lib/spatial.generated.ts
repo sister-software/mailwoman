@@ -24,7 +24,7 @@ export const SPATIAL_FAMILY_ID = "spatial"
  *
  * The artifact embeds the same value, and the loader refuses an artifact whose hash differs.
  */
-export const SPATIAL_DECLARATIONS_HASH = "1d85275060cde50d8080e9ae55108ac8210aa146f95766ca6cd16fe8150c4dec"
+export const SPATIAL_DECLARATIONS_HASH = "4a53bda168e2901128c521a5d8d13d0c2b483d028eabac0866b65db012a3218b"
 
 /**
  * Every kind of recognition the family reports, by name.
@@ -35,6 +35,8 @@ export const SpatialKind = {
 	DigipinDisplay: "digipin.display",
 	GeoJSONObject: "geojson.object",
 	PlusCodeToken: "plus_code.token",
+	SpatialIDBare: "spatial_id.bare",
+	SpatialIDPrefixed: "spatial_id.prefixed",
 } as const
 
 export type SpatialKind = (typeof SpatialKind)[keyof typeof SpatialKind]
@@ -107,6 +109,46 @@ export type PlusCodeTokenRejection =
 	| "invalid_suffix_length"
 
 /**
+ * The validated payload of `spatial_id.bare`.
+ */
+export interface SpatialIDBarePayload {
+	readonly code: Validated.SpatialID
+}
+
+/**
+ * The code of every rejection a recognition of `spatial_id.bare` can return.
+ */
+export type SpatialIDBareRejection =
+	| "capture_limit"
+	| "capture_mismatch"
+	| "f_out_of_range"
+	| "invalid_format"
+	| "leading_zero"
+	| "x_out_of_range"
+	| "y_out_of_range"
+	| "zoom_out_of_range"
+
+/**
+ * The validated payload of `spatial_id.prefixed`.
+ */
+export interface SpatialIDPrefixedPayload {
+	readonly code: Validated.SpatialID
+}
+
+/**
+ * The code of every rejection a recognition of `spatial_id.prefixed` can return.
+ */
+export type SpatialIDPrefixedRejection =
+	| "capture_limit"
+	| "capture_mismatch"
+	| "f_out_of_range"
+	| "invalid_format"
+	| "leading_zero"
+	| "x_out_of_range"
+	| "y_out_of_range"
+	| "zoom_out_of_range"
+
+/**
  * The payload of each kind that declares a validator.
  * A kind with no entry has its span and text only.
  */
@@ -115,6 +157,8 @@ export interface SpatialPayloads {
 	readonly "digipin.display": DigipinDisplayPayload
 	readonly "geojson.object": GeoJSONObjectPayload
 	readonly "plus_code.token": PlusCodeTokenPayload
+	readonly "spatial_id.bare": SpatialIDBarePayload
+	readonly "spatial_id.prefixed": SpatialIDPrefixedPayload
 }
 
 /**
@@ -125,6 +169,8 @@ export interface SpatialRejections {
 	readonly "digipin.display": DigipinDisplayRejection
 	readonly "geojson.object": GeoJSONObjectRejection
 	readonly "plus_code.token": PlusCodeTokenRejection
+	readonly "spatial_id.bare": SpatialIDBareRejection
+	readonly "spatial_id.prefixed": SpatialIDPrefixedRejection
 }
 
 /**

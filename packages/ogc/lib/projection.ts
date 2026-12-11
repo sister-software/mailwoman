@@ -396,6 +396,8 @@ export function geocodeSearchHits(
 				kind,
 				lon: result.lon,
 				lat: result.lat,
+				...(typeof result.altitude_m === "number" ? { altitudeM: result.altitude_m } : {}),
+				...(result.altitude_bounds_m != null ? { altitudeBoundsM: result.altitude_bounds_m } : {}),
 				displayName: answering ? placeLabel(answering, ancestorsOf) : hierarchyLabel(result) || result.input.trim(),
 				...scoreOf(answering),
 				...(answering ? placeIdentity(answering) : {}),

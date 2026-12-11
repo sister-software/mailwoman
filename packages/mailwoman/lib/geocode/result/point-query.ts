@@ -4,9 +4,9 @@
 /**
  * Direct deterministic resolution for whole-input machine spatial encodings.
  *
- * Covers decimal and DMS coordinate pairs, `geo:` URIs, labeled pairs,
- * Google Maps segments, GeoJSON Points, valid H3 cell indices, prefixed geohashes,
- * display-form DIGIPINs, and standalone full plus codes.
+ * Covers decimal and DMS coordinate pairs, `geo:` URIs, labeled pairs, Google Maps segments,
+ * GeoJSON Points, valid H3 cell indices, prefixed geohashes, display-form DIGIPINs,
+ * standalone full plus codes, and Japan Ouranos Spatial ID v1.2 voxels.
  *
  * Recognition delegates to {@link pointFromText} in `@mailwoman/spatial/point/reading`,
  * which runs `@mailwoman/recognizer` over the `coordinates`, `spatial`, and `identifiers`
@@ -22,6 +22,7 @@ import { DIGIPIN_CELL_DEGREES, getLatLngFromDIGIPIN } from "@mailwoman/spatial/d
 import { haversine } from "@mailwoman/spatial/geometries/point/distance"
 import { decodePlusCode } from "@mailwoman/spatial/open-location-code"
 import { pointFromText } from "@mailwoman/spatial/point/reading"
+import { decodeSpatialID } from "@mailwoman/spatial/spatial-id"
 import { cellToBoundary, cellToLatLng, isValidCell } from "@sister.software/h3"
 
 import { epistemicStatusFor } from "#geocode/result/epistemic-status"
@@ -31,6 +32,8 @@ interface DecodedPoint {
 	readonly lon: number
 	readonly tier: ResolutionTier
 	readonly uncertaintyM: number
+	readonly altitudeM?: number
+	readonly altitudeBoundsM?: readonly [number, number]
 }
 
 /**
@@ -131,6 +134,19 @@ function decodeDirectPoint(trimmed: string): DecodedPoint | null {
 			}
 		}
 
+		case "spatial_id": {
+			const voxel = decodeSpatialID(reading.code)
+
+			return {
+				lat: voxel.center[1],
+				lon: voxel.center[0],
+				tier: "spatial_id",
+				uncertaintyM: voxel.uncertaintyM,
+				altitudeM: voxel.center[2],
+				altitudeBoundsM: voxel.altitudeBoundsM,
+			}
+		}
+
 		case "wof":
 			return null
 	}
@@ -151,7 +167,7 @@ export interface DirectPointQueryOptions {
 
 /**
  * Resolves a standalone coordinate, H3 cell, prefixed geohash, display-form DIGIPIN,
- * or full plus code without running the neural parser or gazetteer resolver.
+ * Spatial ID, or full plus code without running the neural parser or gazetteer resolver.
  *
  * Returns `null` for addresses, embedded spatial tokens, short plus codes, invalid H3
  * indices, bare geohashes, compact or all-digit DIGIPINs, and Who's On First identifiers
@@ -223,6 +239,10 @@ export function resolveDirectPointQuery(input: string, options?: DirectPointQuer
 		unfollowed_components: null,
 		lat: decoded.lat,
 		lon: decoded.lon,
+		...(decoded.altitudeM != null ? { altitude_m: decoded.altitudeM } : {}),
+		...(decoded.altitudeBoundsM != null
+			? { altitude_bounds_m: [decoded.altitudeBoundsM[0], decoded.altitudeBoundsM[1]] as [number, number] }
+			: {}),
 		resolution_tier: decoded.tier,
 		kind,
 		epistemic_status: epistemicStatusFor(decoded.tier, decoded.lat),

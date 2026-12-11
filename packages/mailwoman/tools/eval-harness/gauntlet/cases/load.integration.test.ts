@@ -20,19 +20,19 @@ const fixtures = new AsyncDisposableStack()
 
 afterAll(() => fixtures.disposeAsync())
 
-const CORPUS_SIZE = 1437
+const CORPUS_SIZE = 1441
 
 /**
  * The hash covers the whole canonical row including `note`, and it also lives in every built
  * `regression.db` as the `gauntlet_meta` stamp, so any corpus edit requires a re-pin and a rebuild.
  */
-const CORPUS_HASH = "b8373b5c62293d72cff69f1804581f143fcaaabd2fe96519cdb4bc60f7b5e074"
+const CORPUS_HASH = "8b03e69bc8ef71bd1ca0c0a98b00ff0cff7f34851243566b257af7dcc0eb8f09"
 
 /**
  * The id is content-addressed rather than order-addressed, so it holds across file
  * reorganization but moves when rows are added or removed.
  */
-const BOARD_ID = "gauntlet-regression@1437:333ec7c37eed"
+const BOARD_ID = "gauntlet-regression@1441:9a198dc9b2d0"
 
 const SAMPLE = {
 	id: "xx-sample",

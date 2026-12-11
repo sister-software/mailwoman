@@ -204,6 +204,63 @@ describe("resolveDirectPointQuery", () => {
 		}
 	})
 
+	it("decodes standalone bare and prefixed Spatial IDs with 3D altitude and bounds while rejecting slash collisions", () => {
+		const cases = [
+			{ input: "20/0/931389/412906", lat: 35.681236, lon: 139.767125, alt: 16, bounds: [0, 32] as const },
+			{
+				input: "spatial-id:20/118/928360/414053",
+				lat: 35.3606,
+				lon: 138.7274,
+				alt: 3792,
+				bounds: [3776, 3808] as const,
+			},
+			{ input: "zfxy:20/-2/931389/412906", lat: 35.681236, lon: 139.767125, alt: -48, bounds: [-64, -32] as const },
+			{ input: "-20/0/524288/262144", lat: 89.9997, lon: 45, alt: 16, bounds: [0, 32] as const },
+			{ input: "spatial-id:-20/-2/524288/786432", lat: -89.9997, lon: 45, alt: -48, bounds: [-64, -32] as const },
+		]
+
+		for (const { input, lat, alt, bounds } of cases) {
+			const result = resolveDirectPointQuery(input)
+
+			expect(result, input).not.toBeNull()
+
+			const parsed = GeocodeResultSchema.parse(result)
+
+			expect(parsed.input, input).toBe(input)
+			expect(parsed.lat, input).toBeCloseTo(lat, 2)
+			expect(parsed.altitude_m, input).toBe(alt)
+			expect(parsed.altitude_bounds_m, input).toEqual([bounds[0], bounds[1]])
+			expect(parsed.resolution_tier, input).toBe("spatial_id")
+			expect(parsed.kind, input).toBe(GeocodeResultKind.GridReference)
+			expect(parsed.epistemic_status, input).toBe("derived")
+			expect(parsed.uncertainty_m, input).toBeGreaterThanOrEqual(1)
+			expect(parsed.components, input).toEqual({})
+		}
+
+		// Two-dimensional tiers omit altitude_m and altitude_bounds_m without fabricating elevation.
+		const digipin = resolveDirectPointQuery("39J-49L-L8T4")
+
+		expect(digipin?.altitude_m).toBeUndefined()
+		expect(digipin?.altitude_bounds_m).toBeUndefined()
+
+		// Dates, fractions, lot numbers, and embedded Spatial IDs mustn't hijack address resolution.
+		for (const rejected of [
+			"12/05/2026",
+			"2026/05/12/01",
+			"10/0/12/2026",
+			"02/0/1/1",
+			"20/00/12/2026",
+			"3/4",
+			"Plot 10/2/3/4 Main St",
+			"Tokyo 20/0/930992/413456",
+			"Tokyo spatial-id:20/0/930992/413456",
+			"12/34/56 Prague",
+			"36/0/0/0",
+		]) {
+			expect(resolveDirectPointQuery(rejected), rejected).toBeNull()
+		}
+	})
+
 	it("returns null for postal addresses, postcodes, grid numbers, out-of-range pairs, and spatial queries", () => {
 		for (const input of [
 			"",
@@ -255,6 +312,8 @@ describe("geocodeAddress direct point short-circuit", () => {
 			["gh:dr5rudu", "geohash"],
 			["39J-49L-L8T4", "digipin"],
 			["87G8Q23F+8V", "plus_code"],
+			["20/0/930992/413456", "spatial_id"],
+			["spatial-id:-20/0/524288/262144", "spatial_id"],
 		] as const) {
 			const result = await geocodeAddress(input, {
 				classifier,
@@ -290,6 +349,7 @@ describe("geocodeAddress direct point short-circuit", () => {
 		for (const [input, suppressedTier] of [
 			["39J-49L-L8T4", "digipin"],
 			["87G8Q23F+8V", "plus_code"],
+			["20/0/930992/413456", "spatial_id"],
 			["h3:8928308280fffff", "h3"],
 			["gh:dr5rudu", "geohash"],
 			["40.7533, -73.9753", "coordinate"],

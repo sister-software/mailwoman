@@ -24,6 +24,7 @@ const loc = parseCoordinateString("37.7749° N, 122.4194° W")
 | **Coordinate math**    | Haversine distance, direction, bounding-box containment                              |
 | **H3 indexing**        | Hexagonal grid indexing via `@sister.software/h3` — spatial blocking for the matcher |
 | **DIGIPIN**            | Encode and decode geographic coordinates using the DIGIPIN system                    |
+| **Spatial ID v1.2**    | Encode, decode, bound, and traverse Japan Ouranos Spatial ID v1.2 3D voxels          |
 | **WKB/WKT geometry**   | Parse/format Well-Known Binary geometry via `wkx`                                    |
 | **Coordinate parsing** | Parse decimal, DMS, and UTM coordinate strings via `geo-coordinates-parser`          |
 | **GeoJSON**            | GeoJSON Feature/FeatureCollection types and utilities                                |
@@ -35,6 +36,15 @@ const loc = parseCoordinateString("37.7749° N, 122.4194° W")
 - [`geo-coordinates-parser`](https://github.com/geops/geo-coordinates-parser) — coordinate string parsing
 
 - [`@types/google.maps`](https://www.npmjs.com/package/@types/google.maps) — type declarations for the Google Maps `LatLngLiteral` shape that `GeoPoint` accepts and returns
+
+## Spatial ID v1.2 and 3D Tiles 2.0 hook
+
+`@mailwoman/spatial/spatial-id` implements Japan's IPA Ouranos Spatial ID v1.2 (`z/f/x/y` standard Web Mercator and `-z/f/x/y` Polar Transverse Mercator) as pure arithmetic with `parseSpatialID`, `encodeSpatialID`, `decodeSpatialID`, `spatialIDBounds`, `spatialIDParent`, and `spatialIDChildren`.
+
+Consumers building 3D Tiles 2.0 implicit octree tilesets (including `@mailwoman/structures` and `@mailwoman/earth`, tracking Cesium `#13130`) can map a Spatial ID directly to a 3D Tiles bounding region and implicit tile coordinate:
+
+- `decodeSpatialID(code).bbox` supplies the horizontal WGS 84 `[west, south, east, north]` degrees and `altitudeBoundsM` supplies the vertical `[minHeight, maxHeight]` in meters above the geoid, which converts directly to a 3D Tiles `boundingVolume.region` (`[westRad, southRad, eastRad, northRad, minHeight, maxHeight]`).
+- `spatialIDParent` and `spatialIDChildren` walk the exact 8-voxel octree hierarchy (`(z, f, x, y)` to `(z + 1, 2f + df, 2x + dx, 2y + dy)`), matching implicit octree tile subdivision without re-projecting coordinates.
 
 ## Related
 

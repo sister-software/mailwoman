@@ -38,6 +38,7 @@ const COORDINATE_PAIR = { label: "coordinates", phrase: "a coordinate pair" } as
 const CENSUS_GEOID = { label: "Census GEOID", phrase: "a Census GEOID" } as const
 const GNIS_ID = { label: "GNIS id", phrase: "a GNIS feature id" } as const
 const H3_CELL = { label: "H3 cell", phrase: "an H3 cell" } as const
+const SPATIAL_ID = { label: "Spatial ID", phrase: "a Spatial ID" } as const
 const WOF_ID = { label: "Who's On First id", phrase: "a Who's On First id" } as const
 
 /**
@@ -54,6 +55,8 @@ export const POINT_QUERY_DESCRIPTIONS = {
 	"plus_code.token": { label: "plus code", phrase: "a plus code" },
 	"digipin.compact": { label: "DIGIPIN", phrase: "a DIGIPIN" },
 	"digipin.display": { label: "DIGIPIN", phrase: "a DIGIPIN" },
+	"spatial_id.bare": SPATIAL_ID,
+	"spatial_id.prefixed": SPATIAL_ID,
 	"geojson.object": { label: "GeoJSON", phrase: "a GeoJSON object" },
 	"census.geoid_block": CENSUS_GEOID,
 	"census.geoid_block_group": CENSUS_GEOID,

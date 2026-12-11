@@ -4,9 +4,9 @@
 /**
  *   The `spatial` family: its compiled artifact, its kinds and its payload types.
  *
- *   The family reads the grid codes and documents that stand for a place: the Open
- *   Location Code (`plus_code.token`), DIGIPIN (`digipin.compact` and `digipin.display`)
- *   and a GeoJSON text (`geojson.object`).
+ *   The family reads grid codes and documents that stand for a place: Open Location Code
+ *   (`plus_code.token`), DIGIPIN (`digipin.compact` and `digipin.display`), Japan Ouranos Spatial
+ *   ID v1.2 (`spatial_id.bare` and `spatial_id.prefixed`), and GeoJSON text (`geojson.object`).
  *   It decodes none of them: decoding a code to its cell is arithmetic that stays in `@mailwoman/spatial`.
  *
  *   Import `spatial` and pass it to `createRecognizer`.

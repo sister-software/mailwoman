@@ -13,7 +13,7 @@ import {
 } from "#geocode/result"
 
 describe("resultKindForTier", () => {
-	const GRID_TIERS: readonly ResolutionTier[] = ["plus_code", "digipin", "h3", "geohash", "coordinate"]
+	const GRID_TIERS: readonly ResolutionTier[] = ["plus_code", "digipin", "spatial_id", "h3", "geohash", "coordinate"]
 
 	const ADDRESS_TIERS: readonly ResolutionTier[] = [
 		"address_point",

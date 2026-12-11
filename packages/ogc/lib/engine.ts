@@ -112,6 +112,16 @@ export interface OGCSearchHit {
 	kind?: GeocodeResultKind
 	lon: number
 	lat: number
+	/**
+	 * Altitude in meters above the geoid, present for 3D volumetric tiers such as `spatial-id`.
+	 */
+	altitudeM?: number
+	/**
+	 * Vertical altitude interval `[minAltitudeM, maxAltitudeM]` in meters above the geoid.
+	 *
+	 * Present for 3D volumetric tiers such as `spatial-id` and omitted for 2D tiers.
+	 */
+	altitudeBoundsM?: readonly [number, number]
 	displayName: string
 	/**
 	 * The engine's ranking score for the match, or null when the engine measured none.

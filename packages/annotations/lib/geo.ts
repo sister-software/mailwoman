@@ -14,6 +14,7 @@ export const RESOLUTION_TIERS = [
 	"venue",
 	"plus_code",
 	"digipin",
+	"spatial_id",
 	"coordinate",
 	"h3",
 	"geohash",

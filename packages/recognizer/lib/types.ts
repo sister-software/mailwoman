@@ -26,6 +26,7 @@ export declare namespace Validated {
 	const $FullPlusCode: unique symbol
 	const $ShortPlusCode: unique symbol
 	const $Digipin: unique symbol
+	const $SpatialID: unique symbol
 
 	/**
 	 * A latitude in WGS84 degrees, finite and from -90 to 90 inclusive.
@@ -66,6 +67,12 @@ export declare namespace Validated {
 	 * The `DIGIPIN` validator accepted it.
 	 */
 	type Digipin = string & { readonly [$Digipin]: true }
+
+	/**
+	 * A canonical Japan Ouranos Spatial ID v1.2 (`z/f/x/y`, or `-z/f/x/y` for a Polar Spatial ID).
+	 * The `SpatialID` validator accepted it.
+	 */
+	type SpatialID = string & { readonly [$SpatialID]: true }
 
 	/**
 	 * A finite number the engine parsed from a capture.
