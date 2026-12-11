@@ -1896,7 +1896,7 @@
 				{
 					"registerSource": "kr-property-building-1",
 					"license": "unchecked-corpus-input-kr-ministry-of-the-interior-and-safety",
-					"reads": "the road-name address database"
+					"reads": "the coordinate-free Korean road-name address database (도로명주소 주소DB, ALLMTCHG) and English road-name address database (영문도로명주소DB, RN_ENG)"
 				}
 			]
 		},

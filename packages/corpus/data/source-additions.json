@@ -514,16 +514,16 @@
 		{
 			"iso2": "KR",
 			"sector": "property_building",
-			"source": "Road-name address database (주소DB)",
+			"source": "Road-name address text databases (도로명주소 한글 주소DB / 영문도로명주소DB)",
 			"owner": "Ministry of the Interior and Safety",
 			"role": "OBSERVATION",
 			"authority_basis": "The ministry keeps the road-name address system",
-			"access": "Monthly ALLMTCHG archive",
+			"access": "Monthly ALLMTCHG (product ID 8) and ALLRNADR_ENG / RN_ENG (product ID 2) text archives",
 			"license": "CORPUS INPUT, TERMS UNREAD",
 			"geometry": "N",
 			"status": "VERIFIED_CORPUS",
 			"source_url": "https://business.juso.go.kr/",
-			"notes": "Read by the Korea corpus and as the alignment key of the localdata permits.",
+			"notes": "Coordinate-free text-only address registers (no lat/lon/x/y; zero DataResidency exposure) read by the Korea corpus and as the alignment key of the localdata permits. Retires the legacy 2017 OpenAddresses korea-feb2017.zip (entrc_*.txt) text lineage. Primary receipts archived at internal/records/evidence/rights/kr-juso-text-2026-12-11/.",
 			"origin": "2026-10-17_corpus_input_mapping"
 		},
 		{
