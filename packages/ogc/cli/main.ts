@@ -285,6 +285,9 @@ async function serve(engineStamp: ResolvedEngineStamp): Promise<void> {
 			// Serve the `places` collection's items for bulk browsing.
 			// Off by default.
 			"serve-items": { type: "boolean", default: false },
+			// Serve opt-in read-only OGC API - DGGS Part 1 routes (`/dggs*`).
+			// Off by default so startup memory and conformance declarations stay unchanged.
+			"serve-dggs": { type: "boolean", default: false },
 		},
 		allowNegative: true,
 		allowPositionals: true,
@@ -373,11 +376,14 @@ async function serve(engineStamp: ResolvedEngineStamp): Promise<void> {
 		},
 	}
 
+	const serveDGGS = values["serve-dggs"]
+
 	const app = createOGCApp(engine, {
 		cors: values.cors,
 		engine: engineStamp.stamp,
 		baseURL,
 		serveItems: placeItems.source != null || postcodeItems.source != null,
+		serveDGGS,
 	})
 
 	await serveNode({
@@ -408,13 +414,21 @@ async function serve(engineStamp: ResolvedEngineStamp): Promise<void> {
 				console.error(line)
 			}
 
+			console.error(
+				serveDGGS
+					? "  dggs: on (h3, spatial-id-v1.2, plus-codes, digipin)"
+					: "  dggs: off, because OGC API - DGGS routes are opt-in; pass --serve-dggs to serve them"
+			)
+
 			const itemRoutes = engine.collections
 				.filter(({ items }) => items)
 				.map(({ id }) => `  GET /collections/${id}/items  GET /collections/${id}/items/{featureId}`)
 
+			const dggsRoutes = serveDGGS ? ["  GET /dggs  GET /dggs/{dggrsId}  GET /dggs/{dggrsId}/zones/{zoneId}"] : []
+
 			console.error(corsBannerLine(values.cors))
 			console.error(
-				`  endpoints: GET /  GET /conformance  GET /api  GET /collections  GET /search  GET /openapi.json${itemRoutes.join("")}`
+				`  endpoints: GET /  GET /conformance  GET /api  GET /collections  GET /search  GET /openapi.json${itemRoutes.join("")}${dggsRoutes.join("")}`
 			)
 		},
 	})
@@ -425,7 +439,7 @@ await runDropInCLI({
 	openapi: openAPICommand(BINARY_NAME, createOGCApp, OGC_DOC_INFO, DOCUMENTED_ENGINE),
 	serve,
 	usage: [
-		"  serve [--port 8090] [--host 0.0.0.0] [--base-url <url>] [--candidate-db <path>] [--poi-db <path>] [--no-cors] [--serve-items]",
+		"  serve [--port 8090] [--host 0.0.0.0] [--base-url <url>] [--candidate-db <path>] [--poi-db <path>] [--no-cors] [--serve-items] [--serve-dggs]",
 		"  openapi [--flavor 3.1|3.0] [--out <path>]",
 	],
 })

@@ -12,6 +12,8 @@ import {
 } from "@mailwoman/api-kit"
 import { cors } from "hono/cors"
 
+import { registerDGGSRoutes, registerDGGSRoutesNotFound } from "#dggs/routes"
+import type { DGGSH3LayerSummaryReader } from "#dggs/schema"
 import type { OGCEngine } from "#engine"
 import { registerOGCRoutes } from "#routes"
 
@@ -65,6 +67,20 @@ export interface OGCAppOptions extends CompatibilityAppOptions {
 	 * @defaultValue `false`
 	 */
 	serveItems?: boolean
+	/**
+	 * Serve opt-in read-only OGC API - DGGS Part 1 routes (`/dggs*`).
+	 *
+	 * Also advertises the implemented DGGS conformance URIs.
+	 *
+	 * @defaultValue `false`
+	 */
+	serveDGGS?: boolean
+	/**
+	 * Optional reader supplying summaries from opened local spatial layers for H3 zones.
+	 *
+	 * Used only when `serveDGGS` is enabled.
+	 */
+	dggsLayerReader?: DGGSH3LayerSummaryReader
 }
 
 /**
@@ -96,11 +112,42 @@ export function createOGCApp(engine: OGCEngine, options: OGCAppOptions = {}): Op
 
 	app.onError((_error, c) => errorResponse(c, 500, "internal error"))
 
-	const docInfo: OpenAPIDocInfo = options.baseURL
-		? { ...OGC_DOC_INFO, servers: [{ url: options.baseURL }] }
+	const serveDGGS = options.serveDGGS === true
+
+	const baseDocInfo: OpenAPIDocInfo = serveDGGS
+		? {
+				...OGC_DOC_INFO,
+				tags: [
+					...(OGC_DOC_INFO.tags ?? []),
+					{ name: "dggs", description: "Opt-in read-only OGC API - DGGS Part 1 discrete global grid resources." },
+				],
+			}
 		: OGC_DOC_INFO
 
-	registerOGCRoutes(app, engine, { baseURL: options.baseURL, docInfo, serveItems: options.serveItems === true })
+	const docInfo: OpenAPIDocInfo = options.baseURL
+		? { ...baseDocInfo, servers: [{ url: options.baseURL }] }
+		: baseDocInfo
+
+	registerOGCRoutes(app, engine, {
+		baseURL: options.baseURL,
+		docInfo,
+		serveItems: options.serveItems === true,
+		serveDGGS,
+	})
+
+	if (serveDGGS) {
+		const baseOf = (url: string) => options.baseURL ?? new URL(url).origin
+		const knownLayers = engine.collections.flatMap((collection) => collection.layers ?? [])
+
+		registerDGGSRoutes(app, {
+			baseOf,
+			knownLayers,
+			layerReader: options.dggsLayerReader,
+		})
+	} else {
+		registerDGGSRoutesNotFound(app)
+	}
+
 	attachOpenAPIDocs(app, docInfo)
 
 	return app

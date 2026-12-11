@@ -295,6 +295,28 @@ describe("OGC Building Block schema bundle and OpenAPI reference profile", () =>
 				"OGCCollections",
 			])
 		)
+
+		// Default profile keeps opt-in DGGS routes omitted.
+		expect(paths30.some((path) => path.startsWith("/dggs"))).toBe(false)
+	})
+
+	test("emits OpenAPI 3.0.3 (strictly 3.0-clean) and 3.1.0 profiles with DGGS routes when serveDGGS is enabled", () => {
+		const { v30, v31 } = buildOGCBuildingBlockOpenAPI({
+			baseURL: "https://ogc.example.org/",
+			serveDGGS: true,
+		})
+
+		expect(v30.openapi).toBe("3.0.3")
+		expect(openAPI31OnlyPaths(v30)).toEqual([])
+		expect(v31["openapi"]).toBe("3.1.0")
+
+		const paths30 = Object.keys(v30.paths ?? {})
+
+		expect(paths30).toEqual(expect.arrayContaining(["/dggs", "/dggs/{dggrsId}", "/dggs/{dggrsId}/zones/{zoneId}"]))
+
+		expect(Object.keys((v31["paths"] as Record<string, unknown> | undefined) ?? {})).toEqual(
+			expect.arrayContaining(["/dggs", "/dggs/{dggrsId}", "/dggs/{dggrsId}/zones/{zoneId}"])
+		)
 	})
 
 	test("validates projected /search GeoJSON features (address, venue, DIGIPIN) against emitted Draft 2020-12 JSON Schemas", async () => {

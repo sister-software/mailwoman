@@ -27,6 +27,8 @@ import type { Context } from "hono"
 
 import { type OGCBBox, parseBBox, searchBoxContains } from "#bbox"
 import { OGC_COLLECTION_CATALOG, OGCCollectionID } from "#collections"
+import { dggsLandingLinks } from "#dggs/routes"
+import { OGCDGGSConformanceClass } from "#dggs/schema"
 import type { OGCEngine, OGCItem, OGCSearchHit, OGCServedCollection } from "#engine"
 import { negotiateFormat } from "#format"
 import {
@@ -105,6 +107,12 @@ export interface OGCRouteOptions {
 	 * @defaultValue `false`
 	 */
 	serveItems?: boolean
+	/**
+	 * Advertise OGC API - DGGS Part 1 conformance URIs and landing-page link.
+	 *
+	 * @defaultValue `false`
+	 */
+	serveDGGS?: boolean
 }
 
 /**
@@ -118,15 +126,29 @@ const FEATURES_CLASSES: ReadonlySet<string> = new Set([
 ])
 
 /**
+ * Options controlling optional conformance declarations in {@link conformanceOf}.
+ *
+ * @public
+ */
+export interface OGCConformanceOptions {
+	readonly serveDGGS?: boolean
+}
+
+/**
  * The conformance classes the routes implement for a service whose collections are `collections`.
  *
  * The OGC API Features Part 1 classes need a collection with items, so a service with none omits them.
+ * The OGC API - DGGS Part 1 classes (`core`, `root-dggs`) are declared only when `serveDGGS` is true.
  */
-export function conformanceOf(collections: readonly OGCServedCollection[]): OGCConformance {
+export function conformanceOf(
+	collections: readonly OGCServedCollection[],
+	options?: OGCConformanceOptions
+): OGCConformance {
 	const servesItems = collections.some((collection) => collection.items)
+	const base = Object.values(OGCConformanceClass).filter((uri) => servesItems || !FEATURES_CLASSES.has(uri))
 
 	return {
-		conformsTo: Object.values(OGCConformanceClass).filter((uri) => servesItems || !FEATURES_CLASSES.has(uri)),
+		conformsTo: options?.serveDGGS ? [...base, ...Object.values(OGCDGGSConformanceClass)] : base,
 	}
 }
 
@@ -298,7 +320,12 @@ function selfLinks(
 /**
  * The landing page for a request served in `format`.
  */
-export function buildLandingPage(base: string, docInfo: OpenAPIDocInfo, format: OGCFormat): OGCLandingPage {
+export function buildLandingPage(
+	base: string,
+	docInfo: OpenAPIDocInfo,
+	format: OGCFormat,
+	options?: { readonly serveDGGS?: boolean }
+): OGCLandingPage {
 	const conformanceHref = hrefOf(base, "conformance", OGCFormat.JSON)
 	const conformanceTitle = "Conformance declaration"
 	const collectionsHref = hrefOf(base, "collections", OGCFormat.JSON)
@@ -325,6 +352,7 @@ export function buildLandingPage(base: string, docInfo: OpenAPIDocInfo, format: 
 			{ href: conformanceHref, rel: OGCLinkRelation.OGCConformance, type: OGCMediaType.JSON, title: conformanceTitle },
 			{ href: collectionsHref, rel: OGCLinkRelation.Data, type: OGCMediaType.JSON, title: collectionsTitle },
 			{ href: collectionsHref, rel: OGCLinkRelation.OGCData, type: OGCMediaType.JSON, title: collectionsTitle },
+			...dggsLandingLinks(base, options?.serveDGGS),
 			{
 				href: hrefOf(base, "search", OGCFormat.HTML),
 				rel: OGCLinkRelation.Search,
@@ -676,7 +704,7 @@ function queryPairsOf(c: Context): Array<[string, string]> {
 export function registerOGCRoutes(
 	app: OpenAPIHono,
 	engine: OGCEngine,
-	{ baseURL, docInfo, serveItems = false }: OGCRouteOptions
+	{ baseURL, docInfo, serveItems = false, serveDGGS = false }: OGCRouteOptions
 ): void {
 	const baseOf = (url: string) => baseURL ?? new URL(url).origin
 
@@ -685,7 +713,7 @@ export function registerOGCRoutes(
 		? engine.collections
 		: engine.collections.map(({ items: _, ...served }) => served)
 
-	const conformance = conformanceOf(collections)
+	const conformance = conformanceOf(collections, { serveDGGS })
 	// The route table is complete once the app is built, so the document is
 	// emitted once, at the first request.
 	let document: OpenAPI30Document | undefined
@@ -719,7 +747,7 @@ export function registerOGCRoutes(
 
 	app.openapi(landingRoute, (c) => {
 		const format = negotiateFormat(c, c.req.valid("query").f)
-		const landing = buildLandingPage(baseOf(c.req.url), docInfo, format)
+		const landing = buildLandingPage(baseOf(c.req.url), docInfo, format, { serveDGGS })
 
 		return format === OGCFormat.HTML ? c.html(landingPageHTML(landing), 200) : c.json(landing, 200)
 	})

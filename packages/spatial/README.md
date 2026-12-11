@@ -25,6 +25,7 @@ const loc = parseCoordinateString("37.7749° N, 122.4194° W")
 | **H3 indexing**        | Hexagonal grid indexing via `@sister.software/h3` — spatial blocking for the matcher |
 | **DIGIPIN**            | Encode and decode geographic coordinates using the DIGIPIN system                    |
 | **Spatial ID v1.2**    | Encode, decode, bound, and traverse Japan Ouranos Spatial ID v1.2 3D voxels          |
+| **Unified grid codec** | `SpatialGridCodec` contract across H3, Open Location Code, DIGIPIN, and Spatial ID   |
 | **WKB/WKT geometry**   | Parse/format Well-Known Binary geometry via `wkx`                                    |
 | **Coordinate parsing** | Parse decimal, DMS, and UTM coordinate strings via `geo-coordinates-parser`          |
 | **GeoJSON**            | GeoJSON Feature/FeatureCollection types and utilities                                |

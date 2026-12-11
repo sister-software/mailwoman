@@ -113,6 +113,12 @@ export interface OGCBuildingBlockOptions {
 	 */
 	serveItems?: boolean
 	/**
+	 * Include opt-in OGC API - DGGS Part 1 `/dggs` routes in the emitted OpenAPI reference profile.
+	 *
+	 * @defaultValue `false`
+	 */
+	serveDGGS?: boolean
+	/**
 	 * Base URI prefix for `$id` fields in emitted JSON Schema Draft 2020-12 documents.
 	 *
 	 * @defaultValue `${OGC_BUILDING_BLOCK_BASE_URI}/v${OGC_BUILDING_BLOCK_VERSION}`
@@ -240,6 +246,7 @@ export function buildOGCBuildingBlockOpenAPI(options: OGCBuildingBlockOptions = 
 } {
 	const collectionIDs = options.collections ?? Object.values(OGCCollectionID)
 	const serveItems = options.serveItems ?? true
+	const serveDGGS = options.serveDGGS === true
 
 	const collections: OGCServedCollection[] = collectionIDs.map((id) => ({
 		id,
@@ -257,11 +264,22 @@ export function buildOGCBuildingBlockOpenAPI(options: OGCBuildingBlockOptions = 
 	const app = createOGCApp(referenceEngine, {
 		baseURL: options.baseURL,
 		serveItems,
+		serveDGGS,
 	})
 
-	const docInfo: OpenAPIDocInfo = options.baseURL
-		? { ...OGC_DOC_INFO, servers: [{ url: options.baseURL }] }
+	const baseDocInfo: OpenAPIDocInfo = serveDGGS
+		? {
+				...OGC_DOC_INFO,
+				tags: [
+					...(OGC_DOC_INFO.tags ?? []),
+					{ name: "dggs", description: "Opt-in read-only OGC API - DGGS Part 1 discrete global grid resources." },
+				],
+			}
 		: OGC_DOC_INFO
+
+	const docInfo: OpenAPIDocInfo = options.baseURL
+		? { ...baseDocInfo, servers: [{ url: options.baseURL }] }
+		: baseDocInfo
 
 	const documents = emitOpenAPIDocuments(app, docInfo)
 
