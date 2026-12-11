@@ -49,6 +49,7 @@ const SUMMARY_SKIP_PLACETYPES = new Set([
 	"h3",
 	"geohash",
 	"digipin",
+	"spatial_id",
 ])
 
 function formatWebsiteHost(url: string): string {

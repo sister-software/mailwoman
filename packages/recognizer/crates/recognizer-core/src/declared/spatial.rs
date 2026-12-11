@@ -5,7 +5,7 @@
 
 crate::declare_family! {
 	family: "spatial",
-	declarations_hash: "1d85275060cde50d8080e9ae55108ac8210aa146f95766ca6cd16fe8150c4dec",
+	declarations_hash: "4a53bda168e2901128c521a5d8d13d0c2b483d028eabac0866b65db012a3218b",
 	shapes: {
 		DigipinCompact = "digipin.compact" => {
 			validator: DIGIPIN,
@@ -18,6 +18,12 @@ crate::declare_family! {
 		},
 		PlusCodeToken = "plus_code.token" => {
 			validator: PlusCode,
+		},
+		SpatialIDBare = "spatial_id.bare" => {
+			validator: SpatialID,
+		},
+		SpatialIDPrefixed = "spatial_id.prefixed" => {
+			validator: SpatialID,
 		},
 	}
 }

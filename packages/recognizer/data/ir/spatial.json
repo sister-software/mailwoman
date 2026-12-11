@@ -1,9 +1,21 @@
 {
 	"format": "mailwoman.recognizer.ir",
 	"version": 1,
-	"hash": "db029986231222e5b5a6b669e1f311671cb280a327ebd67ed7e9afca06b4e569",
+	"hash": "7893da5f1071dd601ee5c4d29fd5a570ab7c1e8ba9f783f2d186898547906e64",
 	"family": "spatial",
 	"terms": [
+		{
+			"id": "ascii_digit",
+			"grammar": {
+				"op": "class",
+				"ranges": [["0", "9"]],
+				"negated": false
+			},
+			"source": {
+				"file": "packages/recognizer/crates/recognizer-core/src/grammars/spatial.rs",
+				"line": 116
+			}
+		},
 		{
 			"id": "digipin_character",
 			"grammar": {
@@ -25,7 +37,7 @@
 			},
 			"source": {
 				"file": "packages/recognizer/crates/recognizer-core/src/grammars/spatial.rs",
-				"line": 77
+				"line": 99
 			}
 		},
 		{
@@ -41,7 +53,7 @@
 			},
 			"source": {
 				"file": "packages/recognizer/crates/recognizer-core/src/grammars/spatial.rs",
-				"line": 94
+				"line": 118
 			}
 		},
 		{
@@ -67,7 +79,7 @@
 			},
 			"source": {
 				"file": "packages/recognizer/crates/recognizer-core/src/grammars/spatial.rs",
-				"line": 58
+				"line": 80
 			}
 		}
 	],
@@ -93,7 +105,7 @@
 			},
 			"source": {
 				"file": "packages/recognizer/crates/recognizer-core/src/grammars/spatial.rs",
-				"line": 110
+				"line": 134
 			}
 		},
 		{
@@ -148,7 +160,7 @@
 			"boundary": "token",
 			"source": {
 				"file": "packages/recognizer/crates/recognizer-core/src/grammars/spatial.rs",
-				"line": 118
+				"line": 142
 			}
 		},
 		{
@@ -288,7 +300,7 @@
 			},
 			"source": {
 				"file": "packages/recognizer/crates/recognizer-core/src/grammars/spatial.rs",
-				"line": 131
+				"line": 171
 			}
 		},
 		{
@@ -330,7 +342,309 @@
 			"boundary": "token",
 			"source": {
 				"file": "packages/recognizer/crates/recognizer-core/src/grammars/spatial.rs",
-				"line": 99
+				"line": 123
+			}
+		},
+		{
+			"id": "spatial_id.bare",
+			"grammar": {
+				"op": "sequence",
+				"items": [
+					{
+						"op": "optional",
+						"node": {
+							"op": "literal",
+							"value": "-"
+						}
+					},
+					{
+						"op": "repeat",
+						"node": {
+							"op": "reference",
+							"id": "ascii_digit"
+						},
+						"min": 1,
+						"max": null
+					},
+					{
+						"op": "literal",
+						"value": "/"
+					},
+					{
+						"op": "optional",
+						"node": {
+							"op": "literal",
+							"value": "-"
+						}
+					},
+					{
+						"op": "repeat",
+						"node": {
+							"op": "reference",
+							"id": "ascii_digit"
+						},
+						"min": 1,
+						"max": null
+					},
+					{
+						"op": "literal",
+						"value": "/"
+					},
+					{
+						"op": "repeat",
+						"node": {
+							"op": "reference",
+							"id": "ascii_digit"
+						},
+						"min": 1,
+						"max": null
+					},
+					{
+						"op": "literal",
+						"value": "/"
+					},
+					{
+						"op": "repeat",
+						"node": {
+							"op": "reference",
+							"id": "ascii_digit"
+						},
+						"min": 1,
+						"max": null
+					}
+				]
+			},
+			"captures": [],
+			"scope": "whole",
+			"validator": "SpatialID",
+			"handler": null,
+			"ambiguity": {
+				"policy": "exclusive"
+			},
+			"source": {
+				"file": "packages/recognizer/crates/recognizer-core/src/grammars/spatial.rs",
+				"line": 155
+			}
+		},
+		{
+			"id": "spatial_id.prefixed",
+			"grammar": {
+				"op": "sequence",
+				"items": [
+					{
+						"op": "choice",
+						"alternatives": [
+							{
+								"op": "sequence",
+								"items": [
+									{
+										"op": "class",
+										"ranges": [
+											["S", "S"],
+											["s", "s"]
+										],
+										"negated": false
+									},
+									{
+										"op": "class",
+										"ranges": [
+											["P", "P"],
+											["p", "p"]
+										],
+										"negated": false
+									},
+									{
+										"op": "class",
+										"ranges": [
+											["A", "A"],
+											["a", "a"]
+										],
+										"negated": false
+									},
+									{
+										"op": "class",
+										"ranges": [
+											["T", "T"],
+											["t", "t"]
+										],
+										"negated": false
+									},
+									{
+										"op": "class",
+										"ranges": [
+											["I", "I"],
+											["i", "i"]
+										],
+										"negated": false
+									},
+									{
+										"op": "class",
+										"ranges": [
+											["A", "A"],
+											["a", "a"]
+										],
+										"negated": false
+									},
+									{
+										"op": "class",
+										"ranges": [
+											["L", "L"],
+											["l", "l"]
+										],
+										"negated": false
+									},
+									{
+										"op": "class",
+										"ranges": [["-", "-"]],
+										"negated": false
+									},
+									{
+										"op": "class",
+										"ranges": [
+											["I", "I"],
+											["i", "i"]
+										],
+										"negated": false
+									},
+									{
+										"op": "class",
+										"ranges": [
+											["D", "D"],
+											["d", "d"]
+										],
+										"negated": false
+									},
+									{
+										"op": "class",
+										"ranges": [[":", ":"]],
+										"negated": false
+									}
+								]
+							},
+							{
+								"op": "sequence",
+								"items": [
+									{
+										"op": "class",
+										"ranges": [
+											["Z", "Z"],
+											["z", "z"]
+										],
+										"negated": false
+									},
+									{
+										"op": "class",
+										"ranges": [
+											["F", "F"],
+											["f", "f"]
+										],
+										"negated": false
+									},
+									{
+										"op": "class",
+										"ranges": [
+											["X", "X"],
+											["x", "x"]
+										],
+										"negated": false
+									},
+									{
+										"op": "class",
+										"ranges": [
+											["Y", "Y"],
+											["y", "y"]
+										],
+										"negated": false
+									},
+									{
+										"op": "class",
+										"ranges": [[":", ":"]],
+										"negated": false
+									}
+								]
+							}
+						]
+					},
+					{
+						"op": "sequence",
+						"items": [
+							{
+								"op": "optional",
+								"node": {
+									"op": "literal",
+									"value": "-"
+								}
+							},
+							{
+								"op": "repeat",
+								"node": {
+									"op": "reference",
+									"id": "ascii_digit"
+								},
+								"min": 1,
+								"max": null
+							},
+							{
+								"op": "literal",
+								"value": "/"
+							},
+							{
+								"op": "optional",
+								"node": {
+									"op": "literal",
+									"value": "-"
+								}
+							},
+							{
+								"op": "repeat",
+								"node": {
+									"op": "reference",
+									"id": "ascii_digit"
+								},
+								"min": 1,
+								"max": null
+							},
+							{
+								"op": "literal",
+								"value": "/"
+							},
+							{
+								"op": "repeat",
+								"node": {
+									"op": "reference",
+									"id": "ascii_digit"
+								},
+								"min": 1,
+								"max": null
+							},
+							{
+								"op": "literal",
+								"value": "/"
+							},
+							{
+								"op": "repeat",
+								"node": {
+									"op": "reference",
+									"id": "ascii_digit"
+								},
+								"min": 1,
+								"max": null
+							}
+						]
+					}
+				]
+			},
+			"captures": [],
+			"scope": "whole_or_embedded",
+			"validator": "SpatialID",
+			"handler": null,
+			"ambiguity": {
+				"policy": "exclusive"
+			},
+			"boundary": "token",
+			"source": {
+				"file": "packages/recognizer/crates/recognizer-core/src/grammars/spatial.rs",
+				"line": 161
 			}
 		}
 	]

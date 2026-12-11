@@ -85,6 +85,7 @@ const NON_GAZETTEER_TIERS = new Set<GeocodeResponse["resolution_tier"]>([
 	"venue",
 	"plus_code",
 	"digipin",
+	"spatial_id",
 	"coordinate",
 	"h3",
 	"geohash",

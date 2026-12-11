@@ -20,6 +20,7 @@ import { DIGIPIN_CELL_DEGREES, getLatLngFromDIGIPIN } from "@mailwoman/spatial/d
 import { decodePlusCode, recoverNearestPlusCode } from "@mailwoman/spatial/open-location-code"
 import type { PointReading } from "@mailwoman/spatial/point/reading"
 import { coordinatePairText, POINT_QUERY_DESCRIPTIONS } from "@mailwoman/spatial/point/text"
+import { decodeSpatialID } from "@mailwoman/spatial/spatial-id"
 
 /**
  * The `kindResult.kind` of a point result, so a renderer can tell it from a classified address.
@@ -118,6 +119,23 @@ export async function locatePointQuery(
 				latSpanDeg: DIGIPIN_CELL_DEGREES,
 				lonSpanDeg: DIGIPIN_CELL_DEGREES,
 			})
+		}
+
+		case "spatial_id": {
+			const voxel = decodeSpatialID(query.code)
+			const [west, south, east, north] = voxel.bbox
+
+			return {
+				id: 0,
+				name: voxel.code,
+				placetype: label,
+				lat: voxel.center[1],
+				lon: voxel.center[0],
+				score: 1,
+				bbox: { minLat: south, maxLat: north, minLon: west, maxLon: east },
+				tier: null,
+				uncertaintyM: voxel.uncertaintyM,
+			}
 		}
 
 		case "plus_code": {

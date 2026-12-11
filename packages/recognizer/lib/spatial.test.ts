@@ -115,5 +115,83 @@ describe("when a spatial recognition may be trusted", () => {
 		expect(trusted("234-567-89T3", "digipin.display")).toBe(true)
 		expect(trusted("2345678923", "digipin.compact")).toBe(false)
 		expect(trusted("Managua, VFQ6+92P", "plus_code.token")).toBe(false)
+		expect(trusted("20/0/930992/413456", "spatial_id.bare")).toBe(true)
+		expect(trusted("spatial-id:20/0/930992/413456", "spatial_id.prefixed")).toBe(true)
+		expect(trusted("zfxy:-3/0/4/1", "spatial_id.prefixed")).toBe(true)
+		expect(trusted("10/0/12/2026", "spatial_id.bare")).toBe(false)
+		expect(trusted("Tokyo spatial-id:20/0/930992/413456", "spatial_id.prefixed")).toBe(false)
+	})
+})
+
+describe("Spatial ID", () => {
+	it("recognizes bare whole-input and prefixed Spatial IDs in standard and v1.2 polar forms", () => {
+		expect(only("20/0/930992/413456", "spatial_id.bare")?.validation).toEqual({
+			status: "validated",
+			payload: { code: "20/0/930992/413456" },
+		})
+
+		expect(only("20/-3/930992/413456", "spatial_id.bare")?.validation).toEqual({
+			status: "validated",
+			payload: { code: "20/-3/930992/413456" },
+		})
+
+		expect(only("-3/0/4/1", "spatial_id.bare")?.validation).toEqual({
+			status: "validated",
+			payload: { code: "-3/0/4/1" },
+		})
+
+		expect(only("spatial-id:20/0/930992/413456", "spatial_id.prefixed")?.validation).toEqual({
+			status: "validated",
+			payload: { code: "20/0/930992/413456" },
+		})
+
+		expect(only("ZFXY:-20/0/524288/262144", "spatial_id.prefixed")?.validation).toEqual({
+			status: "validated",
+			payload: { code: "-20/0/524288/262144" },
+		})
+	})
+
+	it("recognizes prefixed Spatial IDs embedded in text and rejects embedded bare slashes", () => {
+		const text = "Tokyo voxel spatial-id:20/0/930992/413456 near station"
+		const found = only(text, "spatial_id.prefixed")
+
+		expect(found).toMatchObject({ start: 12, end: 41, text: "spatial-id:20/0/930992/413456" })
+		expect(found?.validation).toEqual({ status: "validated", payload: { code: "20/0/930992/413456" } })
+
+		for (const embedded of [
+			"Plot 10/2/3/4 Main St",
+			"Tokyo 20/0/930992/413456",
+			"Date 20/0/12/2026 Tokyo",
+			"12/05/2026",
+			"3/4",
+			"1-2-3 Chiyoda, Tokyo",
+			"123/45/67 Rue de Paris",
+			"xspatial-id:20/0/930992/413456",
+		]) {
+			expect(only(embedded, "spatial_id.bare"), embedded).toBeUndefined()
+			expect(only(embedded, "spatial_id.prefixed"), embedded).toBeUndefined()
+		}
+	})
+
+	it("rejects out-of-bounds and leading-zero slash strings with typed codes", () => {
+		for (const [text, code] of [
+			["36/0/0/0", "zoom_out_of_range"],
+			["-36/0/0/0", "zoom_out_of_range"],
+			["2026/05/12/01", "leading_zero"],
+			["2026/5/12/1", "zoom_out_of_range"],
+			["02/0/1/1", "leading_zero"],
+			["20/00/12/2026", "leading_zero"],
+			["-0/0/0/0", "leading_zero"],
+			["10/0/12/2026", "y_out_of_range"],
+			["1/2/0/0", "f_out_of_range"],
+			["1/-2/0/0", "f_out_of_range"],
+			["1/0/2/0", "x_out_of_range"],
+			["1/0/0/2", "y_out_of_range"],
+		] as const) {
+			expect(only(text, "spatial_id.bare")?.validation, text).toMatchObject({
+				status: "rejected",
+				rejection: { code },
+			})
+		}
 	})
 })

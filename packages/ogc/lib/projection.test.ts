@@ -440,6 +440,35 @@ describe("geocodeSearchHits", () => {
 		])
 	})
 
+	test("a standalone Spatial ID answer projects into spatial-id with altitude and vertical bounds", () => {
+		const hits = geocodeSearchHits(
+			geocodeResult({
+				input: "20/118/928360/414053",
+				lat: 35.3606,
+				lon: 138.7274,
+				altitude_m: 3792,
+				altitude_bounds_m: [3776, 3808],
+				resolution_tier: "spatial_id",
+				epistemic_status: "derived",
+				uncertainty_m: 23,
+			})
+		)
+
+		expect(hits).toEqual([
+			{
+				collectionID: OGCCollectionID.SpatialID,
+				kind: "grid_reference",
+				lon: 138.7274,
+				lat: 35.3606,
+				altitudeM: 3792,
+				altitudeBoundsM: [3776, 3808],
+				displayName: "20/118/928360/414053",
+				score: null,
+				scoreUnmeasured: "unrecorded",
+			},
+		])
+	})
+
 	test("a result without a coordinate or candidates has no match", () => {
 		expect(geocodeSearchHits(geocodeResult({ input: "zzzz" }))).toEqual([])
 	})

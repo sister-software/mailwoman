@@ -26,6 +26,7 @@ test("addresses list the regions with an opened layer, and streets are left out 
 		{ id: OGCCollectionID.Places, regions: null },
 		{ id: OGCCollectionID.PlusCodes, regions: null },
 		{ id: OGCCollectionID.DIGIPIN, regions: null },
+		{ id: OGCCollectionID.SpatialID, regions: null },
 	])
 })
 
@@ -34,12 +35,14 @@ test("postcodes and venues are left out when absent, and venues are served when 
 		OGCCollectionID.Places,
 		OGCCollectionID.PlusCodes,
 		OGCCollectionID.DIGIPIN,
+		OGCCollectionID.SpatialID,
 	])
 
 	expect(servedCollections([], { postcodes: false, venues: false }).map(({ id }) => id)).toEqual([
 		OGCCollectionID.Places,
 		OGCCollectionID.PlusCodes,
 		OGCCollectionID.DIGIPIN,
+		OGCCollectionID.SpatialID,
 	])
 
 	expect(servedCollections([], { postcodes: true, venues: true })).toEqual([
@@ -48,12 +51,14 @@ test("postcodes and venues are left out when absent, and venues are served when 
 		{ id: OGCCollectionID.Places, regions: null },
 		{ id: OGCCollectionID.PlusCodes, regions: null },
 		{ id: OGCCollectionID.DIGIPIN, regions: null },
+		{ id: OGCCollectionID.SpatialID, regions: null },
 	])
 })
 
-test("collectionOfTier maps venue, digipin, and plus_code to their collections", () => {
+test("collectionOfTier maps venue, digipin, spatial_id, and plus_code to their collections", () => {
 	expect(collectionOfTier("venue")).toBe(OGCCollectionID.Venues)
 	expect(collectionOfTier("digipin")).toBe(OGCCollectionID.DIGIPIN)
+	expect(collectionOfTier("spatial_id")).toBe(OGCCollectionID.SpatialID)
 	expect(collectionOfTier("plus_code")).toBe(OGCCollectionID.PlusCodes)
 	expect(collectionOfTier("coordinate")).toBeNull()
 	expect(collectionOfTier("h3")).toBeNull()

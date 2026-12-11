@@ -834,11 +834,12 @@ export function collapseCoincident(places: readonly AblationPlace[]): AblationPl
  */
 export function tierRank(tier: ResolutionTier): number {
 	switch (tier) {
-		// A resolved entity is house-grade. The poi row is the venue's own point, peer of a situs hit. A decoded coordinate, plus code, DIGIPIN, H3 cell, or geohash is the caller's own spatial claim, peer of both.
+		// A resolved entity is house-grade. The poi row is the venue's own point, peer of a situs hit. A decoded coordinate, plus code, DIGIPIN, Spatial ID, H3 cell, or geohash is the caller's own spatial claim, peer of both.
 		case "venue":
 		case "address_point":
 		case "plus_code":
 		case "digipin":
+		case "spatial_id":
 		case "coordinate":
 		case "h3":
 		case "geohash":

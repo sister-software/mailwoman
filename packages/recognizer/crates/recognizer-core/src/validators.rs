@@ -46,7 +46,7 @@ pub use identifiers::{
 	CensusGEOID, CensusParts, GNISFeatureID, GNISIdentifier, Geohash, GeohashText, H3Cell, H3Index, WOFIdentifier,
 	WhosOnFirstID,
 };
-pub use spatial::{DigipinValue, PlusCode, PlusCodeValue, DIGIPIN};
+pub use spatial::{DigipinValue, PlusCode, PlusCodeValue, SpatialID, SpatialIDValue, DIGIPIN};
 /// A validator bound to one `ValidatorID`.
 pub trait Validator {
 	/// The typed payload a validated span carries.
@@ -83,6 +83,8 @@ pub enum FieldType {
 	ShortPlusCode,
 	/// A DIGIPIN as ten upper-case characters, validated by `DIGIPIN`.
 	Digipin,
+	/// A canonical Japan Ouranos Spatial ID v1.2 (`z/f/x/y` or polar `-z/f/x/y`), validated by `SpatialID`.
+	SpatialID,
 	AxisOrder,
 	Boolean,
 }
@@ -126,6 +128,7 @@ pub fn schema(id: &str) -> Option<Schema> {
 		SpacedPair::ID => Some(schema_of::<SpacedPair>()),
 		PlusCode::ID => Some(schema_of::<PlusCode>()),
 		DIGIPIN::ID => Some(schema_of::<DIGIPIN>()),
+		SpatialID::ID => Some(schema_of::<SpatialID>()),
 		GeoJSON::ID => Some(schema_of::<GeoJSON>()),
 		H3Cell::ID => Some(schema_of::<H3Cell>()),
 		Geohash::ID => Some(schema_of::<Geohash>()),

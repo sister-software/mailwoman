@@ -554,7 +554,11 @@ export function parseSearchQuery(
 	}
 }
 
-const GRID_COLLECTIONS: ReadonlySet<string> = new Set<string>([OGCCollectionID.PlusCodes, OGCCollectionID.DIGIPIN])
+const GRID_COLLECTIONS: ReadonlySet<string> = new Set<string>([
+	OGCCollectionID.PlusCodes,
+	OGCCollectionID.DIGIPIN,
+	OGCCollectionID.SpatialID,
+])
 
 /**
  * Keep the hits the request's collections, profile, and box admit, up to its limit.
@@ -607,9 +611,12 @@ export function searchFeature(hit: OGCSearchHit, href?: string, options?: OGCSea
 
 	const iso19160Part4 = rawISO19160Part4 ? compactRecord(rawISO19160Part4) : undefined
 
+	const coordinates: [number, number] | [number, number, number] =
+		typeof hit.altitudeM === "number" ? [hit.lon, hit.lat, hit.altitudeM] : [hit.lon, hit.lat]
+
 	return {
 		type: "Feature",
-		geometry: { type: "Point", coordinates: [hit.lon, hit.lat] },
+		geometry: { type: "Point", coordinates },
 		properties: {
 			display_name: hit.displayName,
 			score: hit.score,
@@ -629,6 +636,9 @@ export function searchFeature(hit: OGCSearchHit, href?: string, options?: OGCSea
 			...(hit.components && Object.keys(hit.components).length ? { components: hit.components } : {}),
 			...(iso19160Part4 ? { iso19160_4: iso19160Part4 } : {}),
 			...(hit.positions?.length ? { positions: [...hit.positions] } : {}),
+			...(hit.altitudeBoundsM != null
+				? { altitude_bounds_m: [hit.altitudeBoundsM[0], hit.altitudeBoundsM[1]] as [number, number] }
+				: {}),
 		},
 	}
 }

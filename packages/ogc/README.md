@@ -52,15 +52,16 @@ invalid value returns a 400 with the native error body, `{ "error": "invalid que
 A collection groups the answers one kind of layer produces. The geocoder reports which tier placed each
 coordinate, and the tier decides the collection:
 
-| Collection   | Tier                                                         | Served when                                                   |
-| ------------ | ------------------------------------------------------------ | ------------------------------------------------------------- |
-| `addresses`  | `address_point`, `interpolated`                              | a region has an address-point or interpolation layer          |
-| `streets`    | `street`, `intersection`                                     | a region has a street-centroid layer                          |
-| `venues`     | `venue`                                                      | `--poi-db <path>` opens a POI database                        |
-| `postcodes`  | `postcode`, and postcode places                              | the gazetteer holds postcode places                           |
-| `places`     | `admin`, and the other gazetteer places the resolver weighed | always                                                        |
-| `plus-codes` | `plus_code`                                                  | always, because the engine decodes plus codes without a layer |
-| `digipin`    | `digipin`                                                    | always, because the engine decodes DIGIPINs without a layer   |
+| Collection   | Tier                                                         | Served when                                                    |
+| ------------ | ------------------------------------------------------------ | -------------------------------------------------------------- |
+| `addresses`  | `address_point`, `interpolated`                              | a region has an address-point or interpolation layer           |
+| `streets`    | `street`, `intersection`                                     | a region has a street-centroid layer                           |
+| `venues`     | `venue`                                                      | `--poi-db <path>` opens a POI database                         |
+| `postcodes`  | `postcode`, and postcode places                              | the gazetteer holds postcode places                            |
+| `places`     | `admin`, and the other gazetteer places the resolver weighed | always                                                         |
+| `plus-codes` | `plus_code`                                                  | always, because the engine decodes plus codes without a layer  |
+| `digipin`    | `digipin`                                                    | always, because the engine decodes DIGIPINs without a layer    |
+| `spatial-id` | `spatial_id`                                                 | always, because the engine decodes Spatial IDs without a layer |
 
 At startup the server asks each layer provider for every region it serves and lists `addresses` and `streets`
 only when some region has a layer. Their descriptions name those regions, such as `FR` or `US-TX`, and the
@@ -91,7 +92,7 @@ uses that layer's license links, sources and credit. The address and street coll
 of every region file their providers report, and list each license and source once. If a manifest records no
 license or source, a source has no known location, or a license identifier has no published text, the description
 states that condition instead of linking to it. A region file without a readable `layer_manifest` adds no link,
-and the description counts those regions. `plus-codes` and `digipin` have no layer.
+and the description counts those regions. `plus-codes`, `digipin`, and `spatial-id` have no layer.
 
 ## Where the data comes from
 
@@ -135,7 +136,7 @@ Two collections serve items:
 
 The other collections serve no items:
 
-- `plus-codes` and `digipin`: the engine decodes these grid codes and stores none.
+- `plus-codes`, `digipin`, and `spatial-id`: the engine decodes these grid codes and stores none.
 - `addresses` and `streets`: out of scope for now.
 
 | Parameter  | Meaning                                                                                                     |
@@ -192,7 +193,7 @@ Each feature's properties are:
 - `collection_id`: the collection the feature belongs to.
 - `place_id` and `placetype`: the gazetteer place ID, such as `wof:85975673`, and placetype, such as `locality`
   or `localadmin`, of a place or postcode. Two places that share a label, such as a locality and the
-  local-government area of the same name, differ here. Both are absent for an address, a street, a plus code and a DIGIPIN,
+  local-government area of the same name, differ here. Both are absent for an address, a street, a plus code, a DIGIPIN, and a Spatial ID,
   and `place_id` is absent for a place the gazetteer gave no ID.
 - `href`: the place's URL under `/collections/places/items`, as on PDOK. It's present only when the collection
   serves items and holds the place, so the link never answers 404.
@@ -206,6 +207,11 @@ Each feature's properties are:
   `building_number`, `venue`, `po_box`, `dependent_locality`, `locality`, `subregion`, `region`, `postcode`,
   `country_code`) present on the match. Absent components are omitted.
 - `positions`: ranked address-point candidate coordinates, present only when `include_positions=true` is requested.
+- `altitude_bounds_m`: vertical altitude interval `[minAltitudeM, maxAltitudeM]` in meters above the geoid for 3D volumetric tiers such as `spatial-id` (whose GeoJSON Point geometry carries 3D `[lon, lat, altitude_m]` coordinates). Absent on 2D matches.
+
+### 3D Tiles 2.0 voxel-to-tile hook
+
+When `/search` resolves a `spatial-id` voxel, the feature carries 3D GeoJSON coordinates `[lon, lat, altitude_m]` and `properties.altitude_bounds_m`. Downstream 3D Tiles 2.0 consumers (`@mailwoman/structures` and `@mailwoman/earth`, tracking Cesium `#13130`) can pass the Spatial ID string to `decodeSpatialID`, `spatialIDParent`, and `spatialIDChildren` in `@mailwoman/spatial/spatial-id` to derive a 3D Tiles `boundingVolume.region` (`[westRad, southRad, eastRad, northRad, minAltitudeM, maxAltitudeM]`) and traverse the 8-voxel octree hierarchy.
 
 ## OGC Building Block bundle
 
