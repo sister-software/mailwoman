@@ -475,36 +475,6 @@ export const UPU_PAS_LAYOUT_RECORDS: Readonly<Record<string, UPUPostalAddressing
 			["no house number in the example (`Bay Front`), so the number-first street line is this layout's choice"]
 		)
 	),
-	EC: described(
-		FormatContradictsOrder,
-		"before-locality",
-		upuDescription(
-			"ecu",
-			"2018-9",
-			"2a516a61498559ffbb17f8add23b3fcfe70338ce8e8bf2905f6164fd5adc250e",
-			[
-				[
-					"Sra. Julia Andrade",
-					"9 de Octubre 425 y Boyacá",
-					"Edificio Gran Pasaje, piso 3",
-					"090306 - GUAYAQUIL",
-					"ECUADOR",
-				],
-				[
-					"Sr. José Guzmán",
-					"Francisco Dalmau 547 y Calle 2",
-					"Conjunto Real Audiencia, Bloque 3",
-					"Conocoto",
-					"170303 - QUITO",
-					"ECUADOR",
-				],
-			],
-			[
-				"the intersecting street after the number (`425 y Boyacá`)",
-				"the building and floor line below the street (`Edificio Gran Pasaje, piso 3`); this layout prints the unit on the street line",
-			]
-		)
-	),
 	ER: described(
 		NoFormat,
 		"absent",
@@ -942,23 +912,6 @@ export const UPU_PAS_LAYOUT_RECORDS: Readonly<Record<string, UPUPostalAddressing
 			"the sub-locality example's line break: `Valdemāra street 42, Ainaži,` then `SALACGRIVAS NOV., LV–4035`; the national register's one-line form (`Dzirnavu iela 1, Mazsalaca, Valmieras nov., LV-4215`) is the one kept",
 			"the apartment after the number (`dz. 1`)",
 			"the en dash in `LV–1050`; the postcode's `LV-` is written with the hyphen the national register prints (`LV-4215`)",
-		],
-	},
-	RO: {
-		admittedBecause: UPUAdmission.FormatContradictsOrder,
-		documentDate: "2007-10",
-		url: "https://www.upu.int/UPU/media/upu/PostalEntitiesFiles/addressingUnit/rouEn.pdf",
-		sha256: "a59ca12648bd36f39d90be6f5f40bb50193462267d7f4e2dc3741e99f21babfa",
-		source: ConventionSource.PostalAddressingSystems,
-		retrievedAt: "2026-11-24",
-		examples: [
-			["Posta Romana S.A.", "Calea Giulesti 6–8", "060274 BUCHAREST", "ROMANIA"],
-			["ASTRA", "Drumul Taberei nr. 35, bl. F5, sc. 2, parter, ap. 23", "Sector 6", "061357 BUCHAREST", "ROMANIA"],
-		],
-		postcode: "before-locality",
-		unexpressed: [
-			"the county (județ), which no example prints; libaddressinput's `%Z %S %C` wrote it between the postcode and the locality",
-			"the block, staircase, floor and apartment after the number (`bl. F5, sc. 2, parter, ap. 23`)",
 		],
 	},
 	...L_Z_DESCRIPTION_RECORDS,

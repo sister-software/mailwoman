@@ -120,6 +120,7 @@ export const S42_LAYOUT_RECORDS_M_Z: Readonly<Record<string, S42LayoutRecord>> =
 		sha256: "0aa06b9da122bd1b50fd5421f6a8fcb52c3fc519e3f71e8422df57d63e53867c",
 		unexpressed: [
 			"building information line printed above the thoroughfare and extension designation on the thoroughfare line",
+			"optional province (`region`) printed in 6 of 36 examples for homonymous towns, whereas PostNL's 2016-5 UPU description prints no province",
 			"Section 2 lists no national element mappings",
 		],
 	},
@@ -216,6 +217,7 @@ export const S42_LAYOUT_RECORDS_M_Z: Readonly<Record<string, S42LayoutRecord>> =
 		unexpressed: [
 			"district appended to the thoroughfare line with `' - '` and unit (`door`) on its own line below",
 			"two-part postcode joined with `' - '` (`postcode pos 1 part 1 - postcode pos 1 part 2`) and Section 2 lists no national element mappings",
+			"timeliness drift: this 2014-4 SAFD prints `town postcode` on one line and predates Saudi Post's 2025-4 UPU description (`12987` above `RIYADH`), which active rendering keeps",
 		],
 	},
 	SK: {
@@ -300,6 +302,7 @@ export const S42_LAYOUT_RECORDS_M_Z: Readonly<Record<string, S42LayoutRecord>> =
 		unexpressed: [
 			"SAFD prints `-` for APPROVAL DATE",
 			"postcode printed after a comma on the town, post office, or region lev 1 line, plus a separate `Region level2` line",
+			"timeliness drift: this 2015-11 SAFD prints `town, postcode` on one line and predates Ukrposhta's 2023-7 UPU description (`KYIV` above `01055`), which active rendering keeps",
 		],
 	},
 	UG: {
@@ -381,7 +384,7 @@ export const S42_LAYOUT_RECORDS_M_Z: Readonly<Record<string, S42LayoutRecord>> =
 		retrievedAt: "2026-12-11",
 		sha256: "ceea10188536d5c289121cd32c30ea3ff812b67fd5b772a6ba489e9fe92fdd47",
 		unexpressed: [
-			"2015-4 SAFD defines no postcode element, predating Vietnam's later 5-digit postcode rollout",
+			"timeliness drift: this 2015-4 SAFD defines no postcode element and predates Vietnam Post's 2021-5 UPU description (`HANOI 11517`), which active rendering keeps",
 			"building and complex lines above the street, tertiary/secondary thoroughfares, and `region lev 3, region lev 2` above `region lev 1`",
 		],
 	},

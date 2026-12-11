@@ -186,6 +186,7 @@ export const S42_LAYOUT_RECORDS_A_L: Readonly<Record<string, S42LayoutRecord>> =
 		unexpressed: [
 			"sec thoro printed on the same line between prim thoro and prem id",
 			"PATDL element substitution populating `district lev 1 pos 1` from `town` on `postcode-line`",
+			"reconciliation note: SAFD prints `postcode town` on one line and omits region in 12 of 16 examples, while active rendering keeps Correos de Costa Rica's `region, locality, dependent_locality` above an own-line 5-digit postcode",
 		],
 	},
 	CU: {
@@ -198,6 +199,7 @@ export const S42_LAYOUT_RECORDS_A_L: Readonly<Record<string, S42LayoutRecord>> =
 		unexpressed: [
 			"SAFD prints `-` for APPROVAL DATE and LAST REVIEWED DATE",
 			"building, supp del point data (cross-streets), postal zone (`del serv qualifier`), and region lev 2 lines between street and region lev 1",
+			"source PDF defect: Section 3 prints `town: prem id &` with a trailing operator, and this unapproved draft prints `Codigo Postal` on its own line below region rather than Correos de Cuba's `CP 10600 CIUDAD HABANA`",
 		],
 	},
 	CZ: {
@@ -247,6 +249,7 @@ export const S42_LAYOUT_RECORDS_A_L: Readonly<Record<string, S42LayoutRecord>> =
 		sha256: "64a198f687caa7d52888a098c233214307520de14238cdbbe471606a70a35184",
 		unexpressed: [
 			"building and wing lines above the thoroughfare and multi-part building detail lines below district",
+			"optional wilaya (`region`) appended after a comma in 42 of 61 non-capital examples, while Algérie Poste's 2002-7 UPU description omits it because the first two postcode digits encode the wilaya",
 			"Section 2 lists no national element mappings",
 		],
 	},

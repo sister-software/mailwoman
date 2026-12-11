@@ -10,7 +10,7 @@
  * Each string is one printed line.
  */
 
-import type { LayoutCitation } from "#address/convention-claims"
+import { ConventionSource, type LayoutCitation } from "#address/convention-claims"
 import { upuDescription } from "#address/layouts/citations/upu-description"
 
 /**
@@ -196,6 +196,23 @@ export const AC_GE_LAYOUT_CITATIONS: Readonly<Record<string, LayoutCitation>> = 
 		[["Dominica L. Hernandez", "C/45 # 33", "Katanga, Los Minas", "11903 SANTO DOMINGO", "DOMINICAN REP."]],
 		["the `#` between the street and the number (`C/45 # 33`)"]
 	),
+	EC: {
+		source: ConventionSource.PostalStandardS42,
+		url: "https://www.upu.int/UPU/media/upu/PostalEntitiesFiles/s42/ecuEn.pdf",
+		documentDate: "2019-3",
+		retrievedAt: "2026-12-11",
+		sha256: "c7162c2c4d139603edac09e311fc856c0698bce97f527035c1980a7d8559bb01",
+		examples: [
+			["José F. Guzmán", "Francisco Dalmau 547 y Calle 2", "Conjunto Real Audencia", "170303 Quito"],
+			["Sra. Daniela Jimenez Torres", "Panamerica Sur Km. 8.5", "010210 CUENCA", "AZUAY", "ECUADOR"],
+			["Sr. Edgar Manuel Garcia Reyes", "10 de Agosto 1926 y Los Rios", "090303 GUAYAQUIL", "GUAYAS"],
+		],
+		unexpressed: [
+			"the cross-street joined with ` y ` on the thoroughfare line (`Francisco Dalmau 547 y Calle 2`)",
+			"the building and floor line below the street (`Conjunto Real Audencia`); this layout prints the unit on the street line",
+			"the earlier 2018-9 UPU description (`ecuEn.pdf`, sha256 2a516a61498559ffbb17f8add23b3fcfe70338ce8e8bf2905f6164fd5adc250e) wrote a spaced hyphen (`170303 - QUITO`) and omitted the province; this 2019-3 SAFD (citing NTE INEN 2989) prints `postcode town` without a hyphen in 40 of 40 examples and prints the optional province below in 10 of 40",
+		],
+	},
 	EG: upuDescription(
 		"egy",
 		"2023-7",

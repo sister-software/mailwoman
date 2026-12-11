@@ -46,7 +46,7 @@ function corpusFormDraw(country: string, components: ComponentDict): number {
  * The share of corpus rows that print a region their postal layout leaves out, after the
  * locality, in a country whose writers print it (`writersPrintRegionBesideLayout`).
  *
- * The postal layouts of Argentina, Romania, Lithuania and others omit the region
+ * The postal layouts of Argentina, Lithuania and others omit the region
  * because the operator's examples don't print it.
  * Writers in those countries print it, as in `6400 Trenque Lauquen, Buenos Aires`.
  *

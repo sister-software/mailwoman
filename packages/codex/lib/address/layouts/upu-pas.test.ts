@@ -49,9 +49,9 @@ describe("layouts read from a UPU Postal Addressing Systems description", () => 
 	})
 
 	it("writes the locality right after the postcode where the description prints `postcode locality`", () => {
-		// Romania's examples print `060274 BUCHAREST`; libaddressinput's `%Z %S %C` put the county between them.
-		expect(rendered("RO")).toContain("ZZ1 1ZZ Springfield")
-		expect(rendered("RO")).not.toContain("Shelbyville")
+		// Argentina's examples print `Y5900FNF VILLA MARIA` without the province, where libaddressinput's `%S` added it.
+		expect(rendered("AR")).toContain("ZZ1 1ZZ Springfield")
+		expect(rendered("AR")).not.toContain("Shelbyville")
 		// Latvia's national register writes the municipality between the locality and the postcode,
 		// and the description prints `LV–` before the postcode (`RIGA, LV–1050`).
 		expect(rendered("LV")).toContain("Springfield, Shelbyville, LV-ZZ1 1ZZ")
