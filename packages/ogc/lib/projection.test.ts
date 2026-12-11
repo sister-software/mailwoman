@@ -5,7 +5,7 @@ import type { GeocodeResult } from "@mailwoman/core/geocode"
 import type { Ancestor } from "@mailwoman/core/resolver"
 import { describe, expect, test } from "vitest"
 
-import { geocodeSearchHits, OGCCollectionID } from "#index"
+import { geocodeSearchHits, OGCCollectionID, toISO19160Part4Elements } from "#index"
 
 /**
  * A geocode result with every field the projection doesn't read left empty.
@@ -664,5 +664,114 @@ describe("geocodeSearchHits", () => {
 		)
 
 		expect(barePlusCode[0]?.components).toBeUndefined()
+	})
+
+	test("emits optional ISO 19160-4 / UPU S42 U40.* elements only when includeISO19160Part4 is true", () => {
+		const ukResult = geocodeResult({
+			input: "Flat 2, 42 Fictional Way, Testminster, SW1A 9ZZ",
+			lat: 51.50122,
+			lon: -0.14122,
+			resolution_tier: "address_point",
+			house_number: "42",
+			street: "Fictional Way",
+			unit: "Flat 2",
+			postcode: "SW1A 9ZZ",
+			locality: "Testminster",
+			countryCode: "GB",
+		})
+
+		const defaultHits = geocodeSearchHits(ukResult)
+
+		expect(defaultHits[0]?.iso19160Part4).toBeUndefined()
+
+		const s42Hits = geocodeSearchHits(ukResult, undefined, { includeISO19160Part4: true })
+
+		expect(s42Hits[0]?.iso19160Part4).toEqual({
+			"U40.24.00.00": "42",
+			"U40.21.00.00": "Fictional Way",
+			"U40.32.00.00": "Flat 2",
+			"U40.16.00.00": "Testminster",
+			"U40.13.00.00": "SW1A 9ZZ",
+			"U40.41.00.00": "GB",
+		})
+
+		// Applies per-country semantic overrides.
+		// UG swaps locality -> U40.15.00.00 and dependent_locality -> U40.16.00.00.
+		const ugHits = geocodeSearchHits(
+			geocodeResult({
+				input: "22 Kampala Road, Nabbingo Village, Kampala 10000",
+				lat: 0.3136,
+				lon: 32.5811,
+				resolution_tier: "address_point",
+				house_number: "22",
+				street: "Kampala Road",
+				dependent_locality: "Nabbingo Village",
+				locality: "Kampala",
+				postcode: "10000",
+				countryCode: "UG",
+			}),
+			undefined,
+			{ includeISO19160Part4: true }
+		)
+
+		expect(ugHits[0]?.iso19160Part4).toEqual({
+			"U40.24.00.00": "22",
+			"U40.21.00.00": "Kampala Road",
+			"U40.15.00.00": "Kampala",
+			"U40.16.00.00": "Nabbingo Village",
+			"U40.13.00.00": "10000",
+			"U40.41.00.00": "UG",
+		})
+
+		// Bare grid references have no components, so iso19160Part4 stays undefined.
+		const bareGrid = geocodeSearchHits(
+			geocodeResult({
+				input: "39J-49L-L8T4",
+				lat: 28.622788,
+				lon: 77.213033,
+				resolution_tier: "digipin",
+			}),
+			undefined,
+			{ includeISO19160Part4: true }
+		)
+
+		expect(bareGrid[0]?.iso19160Part4).toBeUndefined()
+	})
+})
+
+describe("toISO19160Part4Elements", () => {
+	test("maps OGCSearchComponents to UPU S42 U40.* codes with country overrides and returns undefined when empty", () => {
+		expect(toISO19160Part4Elements({})).toBeUndefined()
+
+		expect(
+			toISO19160Part4Elements({
+				house_number: "4211",
+				street: "Stavbařů",
+				locality: "PRAHA 916",
+				dependent_locality: "Roprachtice",
+				postcode: "190 16",
+				country_code: "CZ",
+			})
+		).toEqual({
+			"U40.24.00.00": "4211",
+			"U40.21.00.00": "Stavbařů",
+			"U40.35.00.00": "PRAHA 916",
+			"U40.16.00.00": "Roprachtice",
+			"U40.13.00.00": "190 16",
+			"U40.41.00.00": "CZ",
+		})
+
+		expect(
+			toISO19160Part4Elements(
+				{
+					region: "Grand Cayman",
+					postcode: "KY1-1104",
+				},
+				{ country: "KY" }
+			)
+		).toEqual({
+			"U40.16.00.00": "Grand Cayman",
+			"U40.13.00.00": "KY1-1104",
+		})
 	})
 })

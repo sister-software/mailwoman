@@ -9,6 +9,7 @@
  *   collections its opened layers serve.
  */
 
+import type { S42ElementMap } from "@mailwoman/codex/address/crosswalk"
 import type { AddressPosition, GeocodeProfile, GeocodeResultKind } from "@mailwoman/core/geocode"
 import type { LayerTerms } from "@mailwoman/core/layers/provenance"
 import type { AddressPlacement, AddressPositionPreference } from "@mailwoman/core/resolver"
@@ -177,6 +178,11 @@ export interface OGCSearchHit {
 	 */
 	components?: OGCSearchComponents
 	/**
+	 * Optional ISO 19160-4 / UPU S42 `U40.*` delivery-point elements derived from `components`.
+	 * Present only when requested with `includeISO19160Part4`.
+	 */
+	iso19160Part4?: S42ElementMap
+	/**
 	 * Ranked address-point candidate coordinates, present only when requested with `includePositions`.
 	 */
 	positions?: readonly AddressPosition[]
@@ -190,6 +196,10 @@ export interface OGCSearchOptions {
 	 * Whether to include ranked address-point `positions` on address features.
 	 */
 	includePositions?: boolean
+	/**
+	 * Whether to include ISO 19160-4 / UPU S42 `U40.*` delivery-point elements on matching features.
+	 */
+	includeISO19160Part4?: boolean
 	/**
 	 * Preferred address-point placement class when multiple candidates share one key.
 	 */

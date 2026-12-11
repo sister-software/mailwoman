@@ -289,6 +289,18 @@ export const OGCSearchComponentsSchema = z
 export type OGCSearchComponents = z.infer<typeof OGCSearchComponentsSchema>
 
 /**
+ * ISO 19160-4 / UPU S42 delivery-point address elements keyed by `U40.*` element code.
+ *
+ * Present only when requested via `include_iso19160_4=true` or the projection option `includeISO19160Part4`.
+ *
+ * @public
+ */
+export const OGCISO19160Part4Schema = z.record(z.string(), z.string()).openapi("OGCISO19160Part4Elements", {
+	description:
+		"ISO 19160-4 / UPU S42 delivery-point address elements keyed by `U40.*` code, with per-country crosswalk overrides applied when a country code is present.",
+})
+
+/**
  * The properties of one `/search` feature.
  */
 export const OGCSearchPropertiesSchema = z
@@ -351,6 +363,10 @@ export const OGCSearchPropertiesSchema = z
 		components: OGCSearchComponentsSchema.optional().openapi({
 			description:
 				"Structured ISO 19160-1 aligned address components present on the match. Absent when no structured component was parsed or resolved.",
+		}),
+		iso19160_4: OGCISO19160Part4Schema.optional().openapi({
+			description:
+				"ISO 19160-4 / UPU S42 `U40.*` delivery-point elements derived from the structured components. Present only when `include_iso19160_4=true` is requested.",
 		}),
 		positions: z.array(AddressPositionSchema).optional().openapi({
 			description:
@@ -449,6 +465,10 @@ export function searchQuerySchema(collectionIDs: readonly string[]) {
 			include_positions: z.string().optional().openapi({
 				description:
 					"Set to `true` to include ranked address-point `positions` candidates on matching address features.",
+			}),
+			include_iso19160_4: z.string().optional().openapi({
+				description:
+					"Set to `true` to include ISO 19160-4 / UPU S42 `U40.*` delivery-point elements (`iso19160_4`) on matching features.",
 			}),
 			position_preference: z.enum(ADDRESS_POSITION_PREFERENCES).optional().openapi({
 				description:
