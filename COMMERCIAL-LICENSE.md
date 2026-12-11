@@ -30,6 +30,19 @@ Upon payment of applicable fees and subject to this Agreement, Licensor grants L
 
 This grant covers only the code and model artifacts that Licensor has authority to license: those authored by Teffen Ellis, and contributions licensed to Teffen Ellis under the contributor terms in `CONTRIBUTING.md`, which Licensor licenses with her permission. It does not extend to third-party components bundled with Mailwoman (including libpostal dictionaries, Google libaddressinput metadata, and Who's On First reference data), which remain governed by their own licenses. Any attribution, share-alike, or other obligations attaching to those third-party components continue to apply and are not waived or relicensed by this Agreement. See `THIRD_PARTY_NOTICES.md`.
 
+### 2a. The commercial training stack is excluded
+
+This Agreement grants no right to use the Mailwoman training stack, and no right to use a model it produces, outside
+AGPL-3.0-only. The training stack is the trainer (`packages/trainer`), the training launcher and its managed training
+service, the training configurations and corpus recipes, and the model export, quantization and embedding tools,
+whether used to train a model from scratch, to fine-tune or continue training a pretrained model, or to export the
+result. Commercial use of the training stack and of the models it produces is granted only by a separate written
+training agreement with Licensor.
+
+Licensee may still use the training stack under AGPL-3.0-only. A model Licensee trains or fine-tunes that way, and
+that qualifies as a covered work, is governed by AGPL-3.0-only; this Agreement doesn't release it from AGPL
+obligations, during or after the term.
+
 ---
 
 ## 3. Restrictions
@@ -79,6 +92,27 @@ impose the same requirement.
 The canonical, versioned attribution text for each dataset ships with that dataset and is generated from its recorded
 provenance. This section exists so that a construction of this Agreement as a data sublicense does not make it a
 defective one.
+
+---
+
+## 4b. Licensee-Supplied Data and Indemnification
+
+Licensee is solely responsible for all data Licensee supplies, ingests, indexes, queries, retrieves, geocodes, trains
+on, exports, or distributes using Mailwoman ("Licensee Data"), including verifying and holding all rights, licenses,
+consents, and written third-party authorizations required for those uses.
+
+This includes compliance with upstream dataset licenses, confidentiality obligations, deletion-on-termination terms,
+third-party software restrictions (such as prohibitions on loading data into third-party software without licensor
+consent), data-residency requirements, intellectual-property rights, and privacy or data-protection laws.
+
+Licensor does not audit Licensee Data, makes no warranty regarding the legality of processing Licensee Data with
+Mailwoman, and has no liability for legal outcomes, claims, penalties, or damages arising from Licensee Data or its
+ingestion, training, indexing, retrieval, or redistribution.
+
+Licensee will defend, indemnify, and hold harmless Licensor (Nirrius LLC d/b/a Sister Software) and its officers,
+contributors, and affiliates from and against any third-party claim, demand, fine, loss, or reasonable legal expense
+arising out of or relating to Licensee Data or Licensee's breach of third-party data or software restrictions when using
+Mailwoman.
 
 ---
 
