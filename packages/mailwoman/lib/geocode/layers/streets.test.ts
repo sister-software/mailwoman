@@ -303,6 +303,7 @@ describe("NationalStreetDatabaseProvider", () => {
 			uncertaintyM: 110,
 			source: "os-open-roads:gb",
 			release: "2026-04",
+			matchScope: "place",
 		})
 
 		expect(provider.for("JP").streetCentroids?.find({ street: "Chuo-dori", places: [102_030_657] })).toMatchObject({

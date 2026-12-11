@@ -813,6 +813,7 @@ export function applyStreetCentroid(
 				},
 				resolution_tier: "street",
 				uncertainty_m: hit.uncertaintyM,
+				...(hit.matchScope === "near" ? { street_centroid_from_near: true } : {}),
 				...(options?.fromFallback ? { street_centroid_from_fallback: true } : {}),
 				...(streetTranscription ? { street_transcription: streetTranscription } : {}),
 			}

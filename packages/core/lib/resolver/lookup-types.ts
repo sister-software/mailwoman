@@ -435,6 +435,11 @@ export interface StreetCentroidHit {
 	 * omitted when the manifest records none.
 	 */
 	sourceSnapshotDate?: string | null
+	/**
+	 * Whether the lookup matched an explicit place/postcode/locality key (`"place"`)
+	 * or fell back to a proximity radius search around `query.near` (`"near"`).
+	 */
+	matchScope?: "place" | "near"
 }
 
 /**
@@ -458,6 +463,10 @@ export interface StreetCrossingHit {
 	 * omitted when the manifest records none.
 	 */
 	sourceSnapshotDate?: string | null
+	/**
+	 * Whether the lookup matched an explicit place key (`"place"`) or fell back to `query.near` (`"near"`).
+	 */
+	matchScope?: "place" | "near"
 }
 
 /**

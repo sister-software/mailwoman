@@ -78,6 +78,7 @@ import {
 	rewriteGluedHouseNumber,
 } from "#geocode/rewrites/glued-house-number"
 import {
+	hasNearOnlyStreetTier,
 	inferredScopeYieldsOnMiss,
 	largerNamesakeChecksInCountryStreet,
 	resolvedStreetInCountry,
@@ -627,12 +628,17 @@ export async function geocodeAddress(
 	return first
 }
 
+interface GeocodePassOutcome {
+	result: GeocodeResult
+	streetFromNear: boolean
+}
+
 async function geocodeAddressWithArbitration(
 	input: string,
 	tree: AddressTree,
 	deps: GeocodeDeps,
 	context: GeocodeRequestContext
-): Promise<GeocodeResult> {
+): Promise<GeocodePassOutcome> {
 	const { resolveTraceSink, ...baseDeps } = deps
 	const firstTrace: Parameters<NonNullable<typeof resolveTraceSink>>[0][] = []
 
@@ -646,7 +652,7 @@ async function geocodeAddressWithArbitration(
 		context
 	)
 
-	const hypothesis = buildVenueStreetHypothesis(tree, first)
+	const hypothesis = buildVenueStreetHypothesis(tree, first.result)
 
 	if (!hypothesis) {
 		for (const record of firstTrace) {
@@ -668,7 +674,7 @@ async function geocodeAddressWithArbitration(
 		context
 	)
 
-	if (shouldAdoptVenueStreetHypothesis(hypothesis.kind, candidate, first)) {
+	if (shouldAdoptVenueStreetHypothesis(hypothesis.kind, candidate.result, first.result)) {
 		for (const record of altTrace) {
 			resolveTraceSink?.(record)
 		}
@@ -711,7 +717,7 @@ async function geocodeAddressResolved(
 	// The first pass's resolver records reach the caller only when its answer is the one returned.
 	const firstPassTrace: Parameters<NonNullable<typeof resolveTraceSink>>[0][] = []
 
-	const result = await geocodeAddressWithArbitration(
+	const { result, streetFromNear } = await geocodeAddressWithArbitration(
 		input,
 		tree,
 		{
@@ -723,7 +729,7 @@ async function geocodeAddressResolved(
 	)
 
 	if (checkInCountryStreet && given) {
-		if (resolvedStreetInCountry(result, given.country)) {
+		if (resolvedStreetInCountry(result, given.country, { streetFromNear })) {
 			// The address matched a street or premise inside the locale's country, so the inferred scope stands.
 			context.trace?.(countryScopeRecord({ resolver: given, withheld: null }))
 
@@ -735,16 +741,13 @@ async function geocodeAddressResolved(
 		}
 
 		// The locale's country had no street or premise match, so the withheld decision from the stage stands.
-		return geocodeAddressWithArbitration(
-			input,
-			tree,
-			{
-				...unscoped,
-				...(scope.resolver ? { defaultCountry: scope.resolver } : {}),
-				...(resolveTraceSink ? { resolveTraceSink } : {}),
-			},
-			context
-		)
+		const fallbackOpts = {
+			...unscoped,
+			...(scope.resolver ? { defaultCountry: scope.resolver } : {}),
+			...(resolveTraceSink ? { resolveTraceSink } : {}),
+		}
+
+		return (await geocodeAddressWithArbitration(input, tree, fallbackOpts, context)).result
 	}
 
 	if (result.lat != null || !scope.resolver || !inferredScopeYieldsOnMiss(tree, scope)) {
@@ -764,12 +767,9 @@ async function geocodeAddressResolved(
 		})
 	)
 
-	return geocodeAddressWithArbitration(
-		input,
-		tree,
-		{ ...unscoped, ...(resolveTraceSink ? { resolveTraceSink } : {}) },
-		context
-	)
+	const retryOpts = { ...unscoped, ...(resolveTraceSink ? { resolveTraceSink } : {}) }
+
+	return (await geocodeAddressWithArbitration(input, tree, retryOpts, context)).result
 }
 
 /**
@@ -917,7 +917,7 @@ async function geocodeAddressOnce(
 	input: string,
 	deps: GeocodeDeps,
 	context: GeocodeRequestContext
-): Promise<GeocodeResult> {
+): Promise<GeocodePassOutcome> {
 	// Normalize input for parse/placer while keeping raw input for output.
 	const switches = geocodeSwitches(deps)
 	const activeClassifier = await classifierForInput(deps.classifier, input)
@@ -1175,5 +1175,5 @@ async function geocodeAddressOnce(
 		})
 	}
 
-	return trace.attach(result)
+	return { result: trace.attach(result), streetFromNear: hasNearOnlyStreetTier(resolved) }
 }

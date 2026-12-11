@@ -111,6 +111,7 @@ describe("StreetTableCentroidLookup", () => {
 			source: "openstreetmap:lu",
 			release: "2026-10-26",
 			sourceSnapshotDate: "2026-10-26",
+			matchScope: "place",
 		})
 
 		// Near coordinate picks Luxembourg City's Grand-Rue when WOF place IDs are absent.
@@ -123,6 +124,7 @@ describe("StreetTableCentroidLookup", () => {
 			source: "openstreetmap:lu",
 			release: "2026-10-26",
 			sourceSnapshotDate: "2026-10-26",
+			matchScope: "near",
 		})
 
 		// An ambiguous unscoped lookup returns null, while a unique unscoped lookup succeeds.
@@ -282,6 +284,7 @@ describe("StreetTableCentroidLookup", () => {
 			source: "openstreetmap:planet",
 			release: "2026-10-26",
 			sourceSnapshotDate: "2026-10-26",
+			matchScope: "place",
 		})
 
 		// Unincorporated crossing with no place row resolves via the 15 km `near` fallback.
@@ -301,6 +304,7 @@ describe("StreetTableCentroidLookup", () => {
 				source: "openstreetmap:planet",
 				release: "2026-10-26",
 				sourceSnapshotDate: "2026-10-26",
+				matchScope: "near",
 			},
 		])
 
@@ -490,5 +494,105 @@ describe("StreetTableCentroidLookup", () => {
 
 		expect(lookup.findStreetPrefixes({ prefix: "Ast", places: [1], h3Cell: 1 })).toEqual([])
 		expect(lookup.findCrossingCompletions({ firstStreet: "Astor Ct", secondPrefix: "Die", places: [1] })).toEqual([])
+	})
+
+	it("rejects disjoint-place streets and crossings on point-only near fallbacks while keeping unincorporated roads", async () => {
+		await using dir = await temporaryDirectory("street-table-disjoint-near-")
+		const dbPath = dir.path("streets.db")
+
+		const americanCanyonID = 85_922_095
+		const vallejoPointOnlyID = 420_552_931
+
+		{
+			using db = new DatabaseClient<StreetTableDatabase>(dbPath)
+
+			db.exec(STREET_TABLE_DDL)
+
+			const mainKey = String(normalizeStreetForKey("Main St"))
+			const ruralKey = String(normalizeStreetForKey("County Line Rd"))
+			const [crossA, crossB] = crossingKeys("Main St", "1st St")
+
+			// Main St belongs to American Canyon (8.7 km north of Vallejo's point-only neighborhood).
+			db.prepare("INSERT INTO street (id, name, latitude, longitude, meters, points) VALUES (?, ?, ?, ?, ?, ?)").run(
+				1258,
+				"Main St",
+				38.182858,
+				-122.254675,
+				800,
+				stringifyJSON([38.18032, -122.25349, 38.182858, -122.254675])
+			)
+
+			db.prepare(
+				"INSERT INTO street_name (name_key, street_id, min_lat, max_lat, min_lon, max_lon) VALUES (?, ?, ?, ?, ?, ?)"
+			).run(mainKey, 1258, 38.18, 38.185, -122.256, -122.252)
+
+			db.prepare(
+				"INSERT INTO street_place (name_key, place_id, street_id, latitude, longitude) VALUES (?, ?, ?, ?, ?)"
+			).run(mainKey, americanCanyonID, 1258, 38.182858, -122.254675)
+
+			// An unincorporated road near Vallejo has zero street_place rows.
+			db.prepare("INSERT INTO street (id, name, latitude, longitude, meters, points) VALUES (?, ?, ?, ?, ?, ?)").run(
+				2001,
+				"County Line Rd",
+				38.11,
+				-122.25,
+				400,
+				stringifyJSON([38.11, -122.25])
+			)
+
+			db.prepare(
+				"INSERT INTO street_name (name_key, street_id, min_lat, max_lat, min_lon, max_lon) VALUES (?, ?, ?, ?, ?, ?)"
+			).run(ruralKey, 2001, 38.109, 38.111, -122.251, -122.249)
+
+			// A crossing assigned to American Canyon mustn't match a query scoped to Vallejo.
+			db.prepare(
+				"INSERT INTO street_crossing (a_key, b_key, id, latitude, longitude, nodes) VALUES (?, ?, ?, ?, ?, ?)"
+			).run(crossA, crossB, 700, 38.181, -122.254, 1)
+
+			db.prepare("INSERT INTO street_crossing_place (crossing_id, place_id) VALUES (?, ?)").run(700, americanCanyonID)
+		}
+
+		using lookup = new StreetTableCentroidLookup(dbPath, { source: "tiger:us", release: "TIGER2023" })
+
+		// Point-only place without extent or postcode mustn't snap to Main St in neighboring American Canyon.
+		expect(
+			lookup.find({
+				street: "Main St",
+				places: [vallejoPointOnlyID],
+				near: { lat: 38.104288, lon: -122.254849 },
+				extent: null,
+			})
+		).toBeNull()
+
+		// A postcode-anchored rural query still permits near fallback across municipal boundaries.
+		const ruralPostcodeHit = lookup.find({
+			street: "Main St",
+			postcode: "94503",
+			places: [vallejoPointOnlyID],
+			near: { lat: 38.104288, lon: -122.254849 },
+			extent: null,
+		})
+
+		expect(ruralPostcodeHit).toMatchObject({ lat: 38.18032, lon: -122.25349, matchScope: "near" })
+
+		// An unincorporated road with zero street_place rows still resolves via near fallback.
+		const unincorporatedHit = lookup.find({
+			street: "County Line Rd",
+			places: [vallejoPointOnlyID],
+			near: { lat: 38.104288, lon: -122.254849 },
+			extent: null,
+		})
+
+		expect(unincorporatedHit).toMatchObject({ lat: 38.11, lon: -122.25, matchScope: "near" })
+
+		// A crossing assigned to American Canyon doesn't answer for Vallejo.
+		expect(
+			lookup.findCrossings({
+				first: "Main St",
+				second: "1st St",
+				places: [vallejoPointOnlyID],
+				near: { lat: 38.104288, lon: -122.254849 },
+			})
+		).toEqual([])
 	})
 })

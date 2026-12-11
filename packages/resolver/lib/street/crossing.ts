@@ -289,6 +289,7 @@ export function applyStreetCrossing(
 			},
 			resolution_tier: "intersection",
 			uncertainty_m: best.uncertaintyM,
+			...(best.matchScope === "near" ? { street_crossing_from_near: true } : {}),
 		}
 
 		return
