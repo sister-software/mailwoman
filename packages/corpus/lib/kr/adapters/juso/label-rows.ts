@@ -17,6 +17,7 @@ import type { PathBuilderLike } from "path-ts"
 import { TextSpliterator } from "spliterator"
 
 import { formatKAddressBuildingNumber } from "#k-address/normalize"
+import { assertCoordinateFreeJusoArchive, assertCoordinateFreeJusoRow } from "#kr/adapters/juso/coordinate-check"
 
 /**
  * The publisher's encoding; `cp949` rather than `euc-kr`, because the register's UHC extension appears
@@ -120,6 +121,11 @@ async function* fields(archivePath: PathBuilderLike, member: string): AsyncGener
 	}
 }
 
+const ROAD_CODE_COLUMN_COUNTS = [13, 17] as const
+const ADDRESS_COLUMN_COUNTS = [11] as const
+const LOT_COLUMN_COUNTS = [11] as const
+const SUPPLEMENT_COLUMN_COUNTS = [9] as const
+
 /**
  * The road-code table keyed by {@link roadCodeKey}, held whole because every region's
  * addresses join against it and read as one composite string key rather than a nested map.
@@ -128,6 +134,8 @@ async function loadRoadCodes(archivePath: PathBuilderLike, member: string): Prom
 	const codes = new Map<string, string[]>()
 
 	for await (const row of fields(archivePath, member)) {
+		assertCoordinateFreeJusoRow(member, row, ROAD_CODE_COLUMN_COUNTS)
+
 		if (row.length <= RC.kind) continue
 
 		codes.set(roadCodeKey(row[RC.code]!, row[RC.serial]!), [
@@ -145,7 +153,7 @@ async function loadRoadCodes(archivePath: PathBuilderLike, member: string): Prom
 /**
  * A house or lot number as the register writes it: leading zeros dropped, a `-<부번>` only when there's one.
  */
-function joinNumber(main: string, sub: string): string {
+export function joinJusoNumber(main: string, sub: string): string {
 	return formatKAddressBuildingNumber(main, sub) || "0"
 }
 
@@ -173,6 +181,8 @@ export async function* readJusoLabelRows(
 
 	const names = (await listZipEntries(archivePath, { filenameEncoding: ENCODING })).map((entry) => entry.name)
 
+	assertCoordinateFreeJusoArchive(archivePath, names)
+
 	const roadCodeMember = names.find((name) => name.includes("도로명코드") && !name.includes("변동"))
 
 	if (!roadCodeMember) {
@@ -194,9 +204,11 @@ export async function* readJusoLabelRows(
 		const lots = new Map<string, [string, string, string]>()
 
 		for await (const row of fields(archivePath, lotMember)) {
+			assertCoordinateFreeJusoRow(lotMember, row, LOT_COLUMN_COUNTS)
+
 			if (row.length <= LOT.primary || row[LOT.primary] !== "1") continue
 
-			const lot = `${row[LOT.mountain] === "1" ? "산" : ""}${joinNumber(row[LOT.main]!, row[LOT.sub]!)}`
+			const lot = `${row[LOT.mountain] === "1" ? "산" : ""}${joinJusoNumber(row[LOT.main]!, row[LOT.sub]!)}`
 
 			lots.set(row[LOT.id]!, [row[LOT.dong]!, row[LOT.ri]!, lot])
 		}
@@ -204,6 +216,8 @@ export async function* readJusoLabelRows(
 		const supplements = new Map<string, [string, string]>()
 
 		for await (const row of fields(archivePath, supplementMember)) {
+			assertCoordinateFreeJusoRow(supplementMember, row, SUPPLEMENT_COLUMN_COUNTS)
+
 			if (row.length <= SUP.apartment) continue
 
 			supplements.set(row[SUP.id]!, [row[SUP.postcode]!, row[SUP.buildingLocal] || row[SUP.buildingRegister]!])
@@ -212,6 +226,8 @@ export async function* readJusoLabelRows(
 		let emitted = 0
 
 		for await (const row of fields(archivePath, member)) {
+			assertCoordinateFreeJusoRow(member, row, ADDRESS_COLUMN_COUNTS)
+
 			if (row.length <= AD.postcode) continue
 
 			const code = codes.get(roadCodeKey(row[AD.roadCode]!, row[AD.serial]!))
@@ -229,7 +245,7 @@ export async function* readJusoLabelRows(
 				dong,
 				ri,
 				road,
-				number: joinNumber(row[AD.main]!, row[AD.sub]!),
+				number: joinJusoNumber(row[AD.main]!, row[AD.sub]!),
 				postcode: postcode || row[AD.postcode]!,
 				building,
 				lot,

@@ -17,6 +17,7 @@ import { splitWhitespace } from "@mailwoman/core/strings/unicode"
 
 import { type CJKRecord, labelTokensByFirstSpan, MAX_RENDERED_CHARS, RowRenderer } from "#cjk/builder"
 import { normalizeCJKText } from "#cjk/text"
+import type { JusoEnglishRow } from "#kr/adapters/juso/english-rows"
 import { type JusoLabelRow, parenthetical, REGION_ALIASES } from "#kr/adapters/juso/label-rows"
 import { type Aligned, alignLotAddress, alignRoadAddress } from "#kr/adapters/localdata/align"
 import type { KeyIndex } from "#kr/adapters/localdata/key-index"
@@ -274,6 +275,144 @@ export function krHoldoutKey(region: string, sigungu: string): string {
  */
 export function krRegistryRecord(aligned: Aligned): CJKRecord {
 	return { ...alignedToCJKRow(aligned), source: KR_REGISTRY_SOURCE }
+}
+
+/**
+ * Each English road-name register's weight.
+ */
+export const KR_ENGLISH_REGISTER_WEIGHTS = new Map<string, number>([
+	["english_official", 0.45],
+	["english_postcode", 0.35],
+	["english_country", 0.2],
+])
+
+const ENGLISH_COUNTRY_NAME = "South Korea"
+
+/**
+ * Options for {@linkcode renderKREnglishRow}.
+ */
+export interface KREnglishRenderOptions {
+	register: string
+}
+
+/**
+ * Renders one English road-name address row (`영문도로명주소DB`) as a span-labeled corpus record.
+ *
+ * A compound 시군구 (`Jangan-gu, Suwon-si`) splits on `, ` into two adjacent `subregion` spans.
+ * An 읍 or 면 (`Sinbuk-eup`, `Sillim-myeon`) appears before the 시군구 as `dependent_locality`.
+ */
+export function renderKREnglishRow(row: JusoEnglishRow, options: KREnglishRenderOptions): CJKRecord {
+	const renderer = new RowRenderer()
+	const { register } = options
+
+	if (row.underground) {
+		renderer.glue("Jiha ")
+	}
+
+	renderer.put("house_number", row.number)
+	renderer.glue(" ")
+	renderer.put("street", row.road)
+
+	if (row.eupmyeondong.endsWith("-eup") || row.eupmyeondong.endsWith("-myeon")) {
+		renderer.glue(", ")
+		renderer.put("dependent_locality", row.eupmyeondong)
+	}
+
+	if (row.sigungu) {
+		for (const part of row.sigungu.split(",")) {
+			const trimmed = part.trim()
+
+			if (!trimmed) continue
+
+			renderer.glue(", ")
+			renderer.put("subregion", trimmed)
+		}
+	}
+
+	renderer.glue(", ")
+	renderer.put("region", row.region)
+
+	if ((register === "english_postcode" || register === "english_country") && row.postcode) {
+		renderer.glue(" ")
+		renderer.put("postcode", row.postcode)
+	}
+
+	if (register === "english_country") {
+		renderer.glue(", ")
+		renderer.put("country", ENGLISH_COUNTRY_NAME)
+	}
+
+	return {
+		raw: renderer.raw,
+		...labelTokensByFirstSpan(renderer.raw, renderer.starts, renderer.ends, renderer.tags),
+		span_starts: renderer.starts,
+		span_ends: renderer.ends,
+		span_tags: renderer.tags,
+		country: COUNTRY,
+		source: KR_CORPUS_SOURCE,
+		register,
+	}
+}
+
+/**
+ * Draws one English KR register according to {@linkcode KR_ENGLISH_REGISTER_WEIGHTS}.
+ */
+export function chooseKREnglishRegister(rng: SeededRandom): string {
+	const names = [...KR_ENGLISH_REGISTER_WEIGHTS.keys()]
+
+	return rng.weightedChoice(
+		names,
+		names.map((name) => KR_ENGLISH_REGISTER_WEIGHTS.get(name)!)
+	)
+}
+
+function maxEnglishRenderedLength(row: JusoEnglishRow): number {
+	let length = (row.underground ? "Jiha ".length : 0) + codePointLength(row.number) + 1 + codePointLength(row.road)
+
+	if (row.eupmyeondong.endsWith("-eup") || row.eupmyeondong.endsWith("-myeon")) {
+		length += 2 + codePointLength(row.eupmyeondong)
+	}
+
+	if (row.sigungu) {
+		for (const part of row.sigungu.split(",")) {
+			const trimmed = part.trim()
+
+			if (!trimmed) continue
+
+			length += 2 + codePointLength(trimmed)
+		}
+	}
+
+	length += 2 + codePointLength(row.region)
+
+	if (row.postcode) {
+		length += 1 + codePointLength(row.postcode)
+	}
+
+	return length + 2 + ENGLISH_COUNTRY_NAME.length
+}
+
+/**
+ * Returns the drop reason for an English road-name register row, or `null` when it renders.
+ */
+export function krEnglishIneligibility(row: JusoEnglishRow, maxFieldChars: number): string | null {
+	if (!(row.region && row.road && row.number && row.postcode)) return "missing_field"
+
+	if (
+		[row.region, row.sigungu, row.eupmyeondong, row.road, row.number].some(
+			(value) => codePointLength(value) > maxFieldChars
+		)
+	) {
+		return "field_too_long"
+	}
+
+	if (row.number.includes(" ")) return "whitespace_shape"
+
+	if (maxEnglishRenderedLength(row) > MAX_RENDERED_CHARS) {
+		return "row_too_long"
+	}
+
+	return null
 }
 
 /**

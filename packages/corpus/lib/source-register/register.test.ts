@@ -158,6 +158,19 @@ describe("the committed address-source register", () => {
 		expect(textDB).toBeDefined()
 		expect(textDB!.geometry).toBe(SourceGeometry.Absent)
 
+		const textDecision = register.licenses.find((decision) => decision.licenseID === textDB!.license)
+
+		expect(textDecision).toBeDefined()
+		expect(textDecision!.state).toBe(LicenseReviewState.Elected)
+
+		if (textDecision!.state === LicenseReviewState.Elected) {
+			expect(textDecision!.retrievedCopy).toBe("internal/records/evidence/rights/kr-juso-text-2026-12-11/")
+			expect(textDecision!.electedBecause).toContain("15050417")
+			expect(textDecision!.electedBecause).toContain("15050414")
+			expect(textDecision!.electedBecause).toContain("korea-feb2017.zip")
+			expect(textDecision!.electedBecause).toContain("DataResidency")
+		}
+
 		expect(coordDB).toBeDefined()
 		expect(coordDB!.geometry).toBe(SourceGeometry.Present)
 

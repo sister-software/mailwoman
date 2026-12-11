@@ -8,8 +8,16 @@
 import { beforeAll, describe, expect, it } from "vitest"
 
 import { CJK_LABEL_SET_NAME, readLabelSetTags, verifyCJKRecord, type CJKRecord } from "#cjk/builder"
+import type { JusoEnglishRow } from "#kr/adapters/juso/english-rows"
 import type { JusoLabelRow } from "#kr/adapters/juso/label-rows"
-import { availableKRRegisters, KR_REGISTER_WEIGHTS, krIneligibility, renderKRRow } from "#kr/corpus/rows"
+import {
+	availableKRRegisters,
+	KR_REGISTER_WEIGHTS,
+	krEnglishIneligibility,
+	krIneligibility,
+	renderKREnglishRow,
+	renderKRRow,
+} from "#kr/corpus/rows"
 
 /**
  * The Jongno-gu row of the census: a 동 area, so the parenthetical is the 법정동.
@@ -215,5 +223,125 @@ describe("krIneligibility", () => {
 		[{}, null],
 	] as Array<[Partial<JusoLabelRow>, string | null]>)("answers %j with %s", (overrides, reason) => {
 		expect(krIneligibility(labelRow(overrides), 64)).toBe(reason)
+	})
+})
+
+function englishRow(overrides: Partial<JusoEnglishRow> = {}): JusoEnglishRow {
+	return {
+		region: "Seoul",
+		sigungu: "Jongno-gu",
+		eupmyeondong: "Cheongun-dong",
+		ri: "",
+		road: "Jahamun-ro",
+		number: "94",
+		postcode: "03047",
+		lot: "144-3",
+		underground: false,
+		...overrides,
+	}
+}
+
+describe("renderKREnglishRow", () => {
+	it("renders official, postcode, and country English road-name forms with verified spans", () => {
+		const official = renderKREnglishRow(englishRow(), { register: "english_official" })
+
+		verifyCJKRecord(official, tags)
+		expect(official.raw).toBe("94 Jahamun-ro, Jongno-gu, Seoul")
+
+		expect(spans(official)).toEqual([
+			["house_number", "94"],
+			["street", "Jahamun-ro"],
+			["subregion", "Jongno-gu"],
+			["region", "Seoul"],
+		])
+
+		const withPostcode = renderKREnglishRow(englishRow(), { register: "english_postcode" })
+
+		verifyCJKRecord(withPostcode, tags)
+		expect(withPostcode.raw).toBe("94 Jahamun-ro, Jongno-gu, Seoul 03047")
+
+		const withCountry = renderKREnglishRow(englishRow(), { register: "english_country" })
+
+		verifyCJKRecord(withCountry, tags)
+		expect(withCountry.raw).toBe("94 Jahamun-ro, Jongno-gu, Seoul 03047, South Korea")
+	})
+
+	it("splits compound sigungu, includes eup/myeon as dependent_locality, and omits empty sigungu for Sejong", () => {
+		const suwon = renderKREnglishRow(
+			englishRow({
+				region: "Gyeonggi-do",
+				sigungu: "Jangan-gu, Suwon-si",
+				road: "Gyeongsu-daero",
+				number: "1021",
+				postcode: "16351",
+			}),
+			{ register: "english_official" }
+		)
+
+		verifyCJKRecord(suwon, tags)
+		expect(suwon.raw).toBe("1021 Gyeongsu-daero, Jangan-gu, Suwon-si, Gyeonggi-do")
+
+		expect(spans(suwon)).toEqual([
+			["house_number", "1021"],
+			["street", "Gyeongsu-daero"],
+			["subregion", "Jangan-gu"],
+			["subregion", "Suwon-si"],
+			["region", "Gyeonggi-do"],
+		])
+
+		const gangwon = renderKREnglishRow(
+			englishRow({
+				region: "Gangwon-do",
+				sigungu: "Chuncheon-si",
+				eupmyeondong: "Sinbuk-eup",
+				ri: "Yulmun-ri",
+				road: "Sinbuk-ro",
+				number: "6",
+				postcode: "24205",
+			}),
+			{ register: "english_official" }
+		)
+
+		verifyCJKRecord(gangwon, tags)
+		expect(gangwon.raw).toBe("6 Sinbuk-ro, Sinbuk-eup, Chuncheon-si, Gangwon-do")
+		expect(spans(gangwon)).toContainEqual(["dependent_locality", "Sinbuk-eup"])
+
+		const sejong = renderKREnglishRow(
+			englishRow({
+				region: "Sejong-si",
+				sigungu: "",
+				eupmyeondong: "Bangok-dong",
+				road: "Hannuri-daero",
+				number: "1811",
+				postcode: "30145",
+				underground: true,
+			}),
+			{ register: "english_official" }
+		)
+
+		verifyCJKRecord(sejong, tags)
+		expect(sejong.raw).toBe("Jiha 1811 Hannuri-daero, Sejong-si")
+		expect(sejong.span_tags).not.toContain("subregion")
+	})
+
+	it("drops incomplete or oversized English register rows", () => {
+		expect(krEnglishIneligibility(englishRow(), 64)).toBeNull()
+		expect(krEnglishIneligibility(englishRow({ postcode: "" }), 64)).toBe("missing_field")
+		expect(krEnglishIneligibility(englishRow({ road: "a".repeat(65) }), 64)).toBe("field_too_long")
+		expect(krEnglishIneligibility(englishRow({ number: "1 2" }), 64)).toBe("whitespace_shape")
+
+		expect(
+			krEnglishIneligibility(
+				englishRow({
+					region: "Chungcheongbuk-do",
+					sigungu: "Cheongwon-gu, Cheongju-si",
+					eupmyeondong: "Ochang-eup",
+					road: "Dureung 1-gil",
+					number: "61-105",
+					postcode: "28104",
+				}),
+				64
+			)
+		).toBe("row_too_long")
 	})
 })

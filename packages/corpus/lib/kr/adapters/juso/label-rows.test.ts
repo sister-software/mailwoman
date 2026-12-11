@@ -5,6 +5,7 @@ import { readLocalTextFile } from "@mailwoman/core/fs/readers"
 import { temporaryDirectory } from "@mailwoman/core/fs/temporary"
 import { writeLocalBuffer } from "@mailwoman/core/fs/writers"
 import { resolvePackagePath } from "@mailwoman/core/module/resolvers"
+import ADMZip from "adm-zip"
 import { expect, test } from "vitest"
 
 import { parenthetical, readJusoLabelRows } from "#kr/adapters/juso/label-rows"
@@ -72,4 +73,21 @@ test("a negative or fractional row limit is refused rather than read as one row 
 			/maxRowsPerRegion must be a non-negative integer/
 		)
 	}
+})
+
+test("refuses archives containing entrc_* entrance-coordinate files or korea-feb2017.zip", async () => {
+	await using scratch = await temporaryDirectory("mailwoman-kr-juso-refuse-")
+	const entrcZip = scratch.path("202611ALLMTCHG00.zip").toString()
+	const zip = new ADMZip()
+
+	zip.addFile("entrc_seoul.txt", Buffer.from("11110|953891.123456|1952012.654321\n", "utf8"))
+	zip.writeZip(entrcZip)
+
+	await expect(Array.fromAsync(readJusoLabelRows(entrcZip))).rejects.toThrow(/도로명주소법 제25조 제10항/u)
+
+	const legacyZip = scratch.path("korea-feb2017.zip").toString()
+	const validBytes = Buffer.from((await readLocalTextFile(FIXTURE)).trim(), "base64")
+
+	await writeLocalBuffer(validBytes, legacyZip)
+	await expect(Array.fromAsync(readJusoLabelRows(legacyZip))).rejects.toThrow(/korea-feb2017/u)
 })
