@@ -9,6 +9,7 @@
  *   each in the collection its placetype names.
  */
 
+import { toS42Elements, type S42ElementMap } from "@mailwoman/codex/address/crosswalk"
 import { formatAddress } from "@mailwoman/codex/address/format"
 import type { ComponentDict } from "@mailwoman/codex/address/render"
 import { ISO2_TO_NAME } from "@mailwoman/codex/country"
@@ -167,6 +168,57 @@ function searchComponents(result: GeocodeResult): OGCSearchComponents | undefine
 }
 
 /**
+ * Options accepted by {@linkcode toISO19160Part4Elements}.
+ *
+ * @public
+ */
+export interface OGCISO19160Part4Options {
+	/**
+	 * ISO 3166-1 alpha-2 country code overriding `components.country_code`
+	 * when selecting per-country UPU S42 crosswalk rules.
+	 */
+	readonly country?: string | null
+}
+
+/**
+ * Translates structured ISO 19160-1 {@link OGCSearchComponents} into ISO 19160-4 / UPU
+ * S42 `U40.*` delivery-point elements via `@mailwoman/codex/address/crosswalk`.
+ *
+ * Maps `country_code` to `U40.41.00.00` (`country code`) without fabricating a country name.
+ * Returns `undefined` when no element is populated.
+ *
+ * @public
+ */
+export function toISO19160Part4Elements(
+	components: OGCSearchComponents,
+	options?: OGCISO19160Part4Options
+): S42ElementMap | undefined {
+	const country = nonEmpty(options?.country) ?? nonEmpty(components.country_code) ?? null
+	const mapped: S42ElementMap = toS42Elements(components, { country })
+	const countryCode = nonEmpty(components.country_code)?.toUpperCase()
+
+	if (countryCode) {
+		mapped["U40.41.00.00"] = countryCode
+	}
+
+	return Object.keys(mapped).length ? mapped : undefined
+}
+
+/**
+ * Optional projection flags accepted by {@linkcode geocodeSearchHits}.
+ *
+ * @public
+ */
+export interface OGCGeocodeSearchHitsOptions {
+	/**
+	 * Include ISO 19160-4 / UPU S42 `U40.*` elements on projected hits that hold structured components.
+	 *
+	 * @defaultValue `false`
+	 */
+	readonly includeISO19160Part4?: boolean
+}
+
+/**
  * The candidate the answer's coordinate came from, when the coordinate is a gazetteer place's.
  */
 function answeringCandidate(result: GeocodeResult): GeocodeCandidate | null {
@@ -280,7 +332,11 @@ function hitProvenance(
  * Absent, a place's label is its name and its country.
  * @returns An empty array when the result has no coordinate.
  */
-export function geocodeSearchHits(result: GeocodeResult, ancestorsOf?: AncestorsOf): OGCSearchHit[] {
+export function geocodeSearchHits(
+	result: GeocodeResult,
+	ancestorsOf?: AncestorsOf,
+	options?: OGCGeocodeSearchHitsOptions
+): OGCSearchHit[] {
 	const hits: OGCSearchHit[] = []
 	const answering = answeringCandidate(result)
 	const collectionID = collectionOfTier(result.resolution_tier)
@@ -288,6 +344,12 @@ export function geocodeSearchHits(result: GeocodeResult, ancestorsOf?: Ancestors
 	if (result.lat != null && result.lon != null && collectionID) {
 		const houseGrade = collectionID === OGCCollectionID.Addresses
 		const components = searchComponents(result)
+
+		const iso19160Part4 =
+			options?.includeISO19160Part4 && components
+				? toISO19160Part4Elements(components, { country: result.countryCode ?? result.entity?.country ?? null })
+				: undefined
+
 		const kind = result.kind ?? resultKindForTier(result.resolution_tier)
 
 		if (houseGrade || collectionID === OGCCollectionID.Streets) {
@@ -313,6 +375,7 @@ export function geocodeSearchHits(result: GeocodeResult, ancestorsOf?: Ancestors
 				...(placement ? { placement } : {}),
 				...(positions ? { positions } : {}),
 				...(components ? { components } : {}),
+				...(iso19160Part4 ? { iso19160Part4 } : {}),
 				...hitProvenance(result),
 			})
 		} else if (collectionID === OGCCollectionID.Venues) {
@@ -324,6 +387,7 @@ export function geocodeSearchHits(result: GeocodeResult, ancestorsOf?: Ancestors
 				displayName: venueLabel(result),
 				...scoreOf(answering),
 				...(components ? { components } : {}),
+				...(iso19160Part4 ? { iso19160Part4 } : {}),
 				...hitProvenance(result),
 			})
 		} else {
@@ -336,6 +400,7 @@ export function geocodeSearchHits(result: GeocodeResult, ancestorsOf?: Ancestors
 				...scoreOf(answering),
 				...(answering ? placeIdentity(answering) : {}),
 				...(components ? { components } : {}),
+				...(iso19160Part4 ? { iso19160Part4 } : {}),
 			})
 		}
 	}

@@ -207,6 +207,7 @@ describe("OGC Building Block schema bundle and OpenAPI reference profile", () =>
 			"placement",
 			"source_snapshot_date",
 			"components",
+			"iso19160_4",
 			"positions",
 		]) {
 			expect(props[field], `missing property ${field}`).toBeDefined()
@@ -269,6 +270,7 @@ describe("OGC Building Block schema bundle and OpenAPI reference profile", () =>
 				"limit",
 				"bbox",
 				"include_positions",
+				"include_iso19160_4",
 				"position_preference",
 				"venues[version]",
 				"venues[relevance]",

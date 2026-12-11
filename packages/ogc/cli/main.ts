@@ -364,7 +364,11 @@ async function serve(engineStamp: ResolvedEngineStamp): Promise<void> {
 			}
 		),
 		async search(q, options) {
-			return geocodeSearchHits(await geocode(q, options), ancestorsOf)
+			return geocodeSearchHits(
+				await geocode(q, options),
+				ancestorsOf,
+				options?.includeISO19160Part4 ? { includeISO19160Part4: true } : undefined
+			)
 		},
 	}
 

@@ -41,6 +41,7 @@ import {
 	searchHTML,
 } from "#html"
 import { itemFeature, itemPlaceID, parseItemsQuery } from "#items"
+import { toISO19160Part4Elements } from "#projection"
 import { collectionTerms } from "#provenance"
 import {
 	type OGCExtent,
@@ -426,6 +427,7 @@ export interface OGCSearchRequest {
 	 */
 	collections: ReadonlySet<string> | null
 	includePositions: boolean
+	includeISO19160Part4: boolean
 	positionPreference: AddressPositionPreference | null
 	profile: GeocodeProfile | null
 }
@@ -505,6 +507,19 @@ export function parseSearchQuery(
 		}
 	}
 
+	let includeISO19160Part4 = false
+	const rawIncludeISO19160Part4 = query["include_iso19160_4"]
+
+	if (rawIncludeISO19160Part4 != null) {
+		if (rawIncludeISO19160Part4 === "true") {
+			includeISO19160Part4 = true
+		} else if (rawIncludeISO19160Part4 === "false") {
+			includeISO19160Part4 = false
+		} else {
+			return "include_iso19160_4: expected true or false"
+		}
+	}
+
 	let positionPreference: AddressPositionPreference | null = null
 	const rawPositionPreference = query["position_preference"]
 
@@ -527,7 +542,16 @@ export function parseSearchQuery(
 		profile = rawProfile
 	}
 
-	return { q, limit, bbox, collections: named.size ? named : null, includePositions, positionPreference, profile }
+	return {
+		q,
+		limit,
+		bbox,
+		collections: named.size ? named : null,
+		includePositions,
+		includeISO19160Part4,
+		positionPreference,
+		profile,
+	}
 }
 
 const GRID_COLLECTIONS: ReadonlySet<string> = new Set<string>([OGCCollectionID.PlusCodes, OGCCollectionID.DIGIPIN])
@@ -548,9 +572,41 @@ export function selectHits(hits: readonly OGCSearchHit[], request: OGCSearchRequ
 }
 
 /**
+ * Optional serialization flags accepted by {@linkcode searchFeature}.
+ *
+ * @public
+ */
+export interface OGCSearchFeatureOptions {
+	/**
+	 * Include ISO 19160-4 / UPU S42 `U40.*` elements under `properties.iso19160_4`.
+	 *
+	 * @defaultValue `false`
+	 */
+	readonly includeISO19160Part4?: boolean
+}
+
+function compactRecord(input: Readonly<Record<string, string | undefined>>): Record<string, string> | undefined {
+	const out: Record<string, string> = {}
+
+	for (const [key, value] of Object.entries(input)) {
+		if (typeof value === "string" && value.length) {
+			out[key] = value
+		}
+	}
+
+	return Object.keys(out).length ? out : undefined
+}
+
+/**
  * One hit as a GeoJSON feature.
  */
-export function searchFeature(hit: OGCSearchHit, href?: string): OGCSearchFeature {
+export function searchFeature(hit: OGCSearchHit, href?: string, options?: OGCSearchFeatureOptions): OGCSearchFeature {
+	const rawISO19160Part4 =
+		hit.iso19160Part4 ??
+		(options?.includeISO19160Part4 && hit.components ? toISO19160Part4Elements(hit.components) : undefined)
+
+	const iso19160Part4 = rawISO19160Part4 ? compactRecord(rawISO19160Part4) : undefined
+
 	return {
 		type: "Feature",
 		geometry: { type: "Point", coordinates: [hit.lon, hit.lat] },
@@ -571,6 +627,7 @@ export function searchFeature(hit: OGCSearchHit, href?: string): OGCSearchFeatur
 			...(hit.placement ? { placement: hit.placement } : {}),
 			...(hit.sourceSnapshotDate ? { source_snapshot_date: hit.sourceSnapshotDate } : {}),
 			...(hit.components && Object.keys(hit.components).length ? { components: hit.components } : {}),
+			...(iso19160Part4 ? { iso19160_4: iso19160Part4 } : {}),
 			...(hit.positions?.length ? { positions: [...hit.positions] } : {}),
 		},
 	}
@@ -726,9 +783,10 @@ export function registerOGCRoutes(
 		if (typeof request === "string") return errorResponse(c, 400, "invalid query parameter", request)
 
 		const searchOptions =
-			request.includePositions || request.positionPreference || request.profile
+			request.includePositions || request.includeISO19160Part4 || request.positionPreference || request.profile
 				? {
 						...(request.includePositions ? { includePositions: true } : {}),
+						...(request.includeISO19160Part4 ? { includeISO19160Part4: true } : {}),
 						...(request.positionPreference ? { positionPreference: request.positionPreference } : {}),
 						...(request.profile ? { profile: request.profile } : {}),
 					}
@@ -743,8 +801,10 @@ export function registerOGCRoutes(
 			request
 		)
 
+		const featureOptions = request.includeISO19160Part4 ? { includeISO19160Part4: true } : undefined
+
 		const features = await Promise.all(
-			hits.map(async (hit) => searchFeature(hit, await searchHitHref(base, hit, collections)))
+			hits.map(async (hit) => searchFeature(hit, await searchHitHref(base, hit, collections), featureOptions))
 		)
 
 		const body: OGCSearchResponse = {

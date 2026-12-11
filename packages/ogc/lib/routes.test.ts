@@ -541,9 +541,83 @@ describe("search", () => {
 		})
 
 		expect(body.features[1]?.properties.components).toBeUndefined()
+		expect(body.features[1]?.properties.iso19160_4).toBeUndefined()
 		expect(body.features[1]?.properties.source_record_id).toBeUndefined()
 		expect(body.features[1]?.properties.placement).toBeUndefined()
 		expect(body.features[1]?.properties.source_snapshot_date).toBeUndefined()
+	})
+
+	test("emits optional ISO 19160-4 U40.* elements on /search only when include_iso19160_4=true", async () => {
+		const seenOptions: Array<OGCSearchOptions | undefined> = []
+
+		const s42App = createOGCApp({
+			collections: [
+				{ id: OGCCollectionID.Addresses, regions: ["CZ"] },
+				{ id: OGCCollectionID.DIGIPIN, regions: null },
+			],
+			search: async (_q, options) => {
+				seenOptions.push(options)
+
+				return [
+					{
+						collectionID: OGCCollectionID.Addresses,
+						lon: 14.4208,
+						lat: 50.088,
+						displayName: "Stavbařů 4211, 190 16 PRAHA 916, Czechia",
+						score: null,
+						scoreUnmeasured: "unrecorded",
+						components: {
+							house_number: "4211",
+							street: "Stavbařů",
+							locality: "PRAHA 916",
+							postcode: "190 16",
+							country_code: "CZ",
+						},
+					},
+					{
+						collectionID: OGCCollectionID.DIGIPIN,
+						lon: 77.213033,
+						lat: 28.622788,
+						displayName: "39J-49L-L8T4",
+						score: null,
+						scoreUnmeasured: "unrecorded",
+					},
+				]
+			},
+		})
+
+		// Default omits iso19160_4 completely.
+		const defaultRes = await s42App.request("/search?q=Stavbaru+4211")
+
+		expect(defaultRes.status).toBe(200)
+		const defaultBody = (await defaultRes.json()) as OGCSearchResponse
+
+		expect(seenOptions[0]).toBeUndefined()
+		expect(defaultBody.features[0]?.properties.iso19160_4).toBeUndefined()
+
+		// Opt-in include_iso19160_4=true forwards option and emits U40.* elements with CZ override.
+		const optInRes = await s42App.request("/search?q=Stavbaru+4211&include_iso19160_4=true")
+
+		expect(optInRes.status).toBe(200)
+		const optInBody = (await optInRes.json()) as OGCSearchResponse
+
+		expect(seenOptions[1]).toEqual({ includeISO19160Part4: true })
+
+		expect(optInBody.features[0]?.properties.iso19160_4).toEqual({
+			"U40.24.00.00": "4211",
+			"U40.21.00.00": "Stavbařů",
+			"U40.35.00.00": "PRAHA 916",
+			"U40.13.00.00": "190 16",
+			"U40.41.00.00": "CZ",
+		})
+
+		expect(optInBody.features[1]?.properties.iso19160_4).toBeUndefined()
+
+		// Invalid boolean string answers 400.
+		const invalidRes = await s42App.request("/search?q=Stavbaru+4211&include_iso19160_4=maybe")
+
+		expect(invalidRes.status).toBe(400)
+		expect(await invalidRes.json()).toMatchObject({ error: "invalid query parameter" })
 	})
 
 	test("omits venues when not served, and serves venues under /collections and /search when enabled", async () => {
