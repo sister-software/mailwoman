@@ -124,7 +124,7 @@ validateRequiredComponents(
 	{ house_number: "1600", street: "Pennsylvania Ave NW", locality: "Washington", region: "DC", postcode: "20500" },
 	"US"
 )
-// → { status: "valid", country: "US", missing: [], present: [...], expected: [...], s42TemplateStatus: "unread" }
+// → { status: "valid", country: "US", missing: [], present: [...], expected: [...], s42TemplateStatus: "read" }
 ```
 
 ### `canonicalKey(components, options?)`
@@ -288,12 +288,13 @@ with one observation per source kind: `national-postal-authority` (authoritative
 sources is kept as it stands rather than reconciled into one basis field, and `ObservationStance`
 distinguishes `silent`, `unread`, `contradicts` and the absence of an observation.
 
-S42 templates are restricted to registered users. Nine of the 72 inventory jurisdictions (`GB` in
-`S42_READ_LAYOUTS`, plus `BW`, `DJ`, `KM`, `LC`, `QA`, `TT`, `UG`, and `ZW` in
-`S42_ADDRESS_LAYOUTS`) have read SAFD layouts, and the remaining `upu-s42` observations read
-`unread` until retrieved. Call `s42TemplateStatusOf(country)` and
-`unreadS42LayoutsMissingFromCodex()` from `@mailwoman/codex/address/s42-templates` to inspect the
-current read state programmatically.
+All 72 public UPU S42 SAFD documents in `S42_TEMPLATE_JURISDICTIONS` have been read: eight
+rendered layouts (`BW`, `DJ`, `KM`, `LC`, `QA`, `TT`, `UG`, and `ZW`) live in
+`S42_ADDRESS_LAYOUTS`, the remaining 64 comparison layouts live in `S42_READ_LAYOUTS`, and
+`S42_LAYOUT_RECORDS` records registration metadata and archive digests for all 72. Call
+`s42TemplateStatusOf(country)` and `unreadS42LayoutsMissingFromCodex()` from
+`@mailwoman/codex/address/s42-templates` to inspect read coverage programmatically (currently `[]`
+unread). XML PATDL template access remains restricted to registered UPU users.
 
 ### Postal regimes the country code doesn't name
 

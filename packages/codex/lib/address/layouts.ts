@@ -55,7 +55,7 @@ import {
 	HAND_AUTHORED_FORMAT_SKELETONS,
 } from "#address/layouts/generated"
 import { READ_LATIN_ADDRESS_LAYOUTS } from "#address/layouts/latin-readings"
-import { S42_ADDRESS_LAYOUTS, S42_READ_LAYOUTS } from "#address/layouts/s42"
+import { S42_ADDRESS_LAYOUTS, S42_LAYOUT_RECORDS, S42_READ_LAYOUTS } from "#address/layouts/s42"
 import { UNADDRESSED_JURISDICTIONS } from "#address/layouts/unaddressed"
 import { UPU_PAS_ADDRESS_LAYOUTS } from "#address/layouts/upu-pas"
 import { s42CohortForJurisdiction } from "#address/s42-templates"
@@ -661,8 +661,7 @@ export function uncitedLayoutJurisdictions(): string[] {
  * and a board entry states what real addresses do.
  *
  * A jurisdiction in UPU's S42 template inventory contributes an `upu-s42` observation
- * whose stance is `unread`: an approved crosswalk of its address semantics exists,
- * and this repository hasn't retrieved it.
+ * read from its retrieved SAFD layout when present, or `unread` before retrieval.
  * A jurisdiction outside that inventory contributes none.
  *
  * That states that no crosswalk exists, rather than that one went unread.
@@ -793,12 +792,14 @@ export function conventionClaimForCountry(
 	const cohort = s42CohortForJurisdiction(code)
 
 	if (cohort) {
+		const s42Record = S42_LAYOUT_RECORDS[code]
+
 		observations.push(
 			s42
 				? conventionObservation(
 						ConventionSource.PostalStandardS42,
 						stanceFromLayout(claim, s42, printedTags(s42)),
-						`UPU Standardized Address Format Description for ${code}, cohort ${cohort}, retrieved 2026-09-30`
+						`UPU Standardized Address Format Description for ${code}, cohort ${cohort}, retrieved ${s42Record?.retrievedAt ?? "2026-12-11"}`
 					)
 				: conventionObservation(
 						ConventionSource.PostalStandardS42,

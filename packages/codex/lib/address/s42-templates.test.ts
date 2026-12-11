@@ -95,23 +95,18 @@ describe("S42 template read tracking", () => {
 	it("normalizes case and surrounding whitespace in s42TemplateStatusOf", () => {
 		expect(s42TemplateStatusOf(" gb ")).toBe(S42TemplateStatus.Read)
 		expect(s42TemplateStatusOf(" bw ")).toBe(S42TemplateStatus.Read)
-		expect(s42TemplateStatusOf(" us ")).toBe(S42TemplateStatus.Unread)
+		expect(s42TemplateStatusOf(" us ")).toBe(S42TemplateStatus.Read)
 		expect(s42TemplateStatusOf(" jp ")).toBe(S42TemplateStatus.None)
 	})
 
-	it("computes unread S42 layouts dynamically from S42_TEMPLATE_JURISDICTIONS minus read tables", () => {
+	it("reports zero unread S42 layouts once all 72 SAFD templates are read", () => {
 		const unread = unreadS42LayoutsMissingFromCodex()
-		const expected = S42_TEMPLATE_JURISDICTIONS.filter((code) => !readCodes.has(code))
 
-		expect(unread).toEqual(expected)
-		expect(unread).toEqual([...unread].toSorted())
+		expect(unread).toEqual([])
+		expect(readCodes.size).toBe(S42_TEMPLATE_JURISDICTIONS.length)
 
-		for (const code of readCodes) {
-			expect(unread).not.toContain(code)
-		}
-
-		for (const code of unread) {
-			expect(s42TemplateStatusOf(code), code).toBe(S42TemplateStatus.Unread)
+		for (const code of S42_TEMPLATE_JURISDICTIONS) {
+			expect(s42TemplateStatusOf(code), code).toBe(S42TemplateStatus.Read)
 		}
 	})
 })

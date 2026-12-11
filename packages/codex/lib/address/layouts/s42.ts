@@ -2,19 +2,24 @@
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
 /**
- * Layouts for countries where libaddressinput has `fmt: null`.
+ * Layouts and metadata read from UPU Standardized Address Format Descriptions (SAFDs).
  *
- * These were read from each country's UPU Standardized Address Format Description (SAFD),
- * using its line-structure table and examples.
+ * `S42_ADDRESS_LAYOUTS` holds the eight countries where libaddressinput has `fmt: null`
+ * (`BW`, `DJ`, `KM`, `LC`, `QA`, `TT`, `UG`, `ZW`).
+ * `layoutForCountry` reads only that table.
  *
- * SAFD-based layouts are kept separate from generated `fmt` layouts.
- * If they differ, both are kept as-is.
+ * `S42_READ_LAYOUTS` holds the remaining 64 jurisdictions in `S42_TEMPLATE_JURISDICTIONS`
+ * for source comparison in `conventionClaimForCountry` without changing active rendering.
  *
- * Of these eight countries, Botswana, Qatar, and Zimbabwe have no postcode element.
- * Three place postcode before locality, two after.
+ * `S42_LAYOUT_RECORDS` records registration metadata, postcode placement, retrieval date,
+ * SHA-256 digest, and unexpressed details for all 72 SAFD jurisdictions.
  */
 
 import { addr, numberFirstCommaStreet, numberFirstStreet, SLOTS, type AddressLayout } from "#address/layout"
+import { S42_READ_LAYOUTS_A_L } from "#address/layouts/s42/read/a-l"
+import { S42_READ_LAYOUTS_M_Z } from "#address/layouts/s42/read/m-z"
+import { S42_LAYOUT_RECORDS_A_L } from "#address/layouts/s42/records/a-l"
+import { S42_LAYOUT_RECORDS_M_Z } from "#address/layouts/s42/records/m-z"
 
 const { attention, country, dependent_locality, locality, postcode, region, venue } = SLOTS
 
@@ -23,17 +28,17 @@ const { attention, country, dependent_locality, locality, postcode, region, venu
  */
 export interface S42LayoutRecord {
 	/**
-	 * SAFD `APPROVAL DATE`, as `YYYY-M`.
+	 * SAFD `APPROVAL DATE`, as `YYYY-M`, or `null` when the SAFD prints `-`.
 	 */
-	approvedAt: string
+	approvedAt: string | null
 	/**
-	 * SAFD `LAST REVIEWED DATE`, as `YYYY-M`.
+	 * SAFD `LAST REVIEWED DATE`, as `YYYY-M`, or `null` when the SAFD prints `-`.
 	 */
-	reviewedAt: string
+	reviewedAt: string | null
 	/**
 	 * SAFD `SAMPLE SIZE`.
 	 *
-	 * Note: Zimbabwe records 0 even though examples are printed.
+	 * Note: Zimbabwe records 0 even though 39 examples are printed, and Mongolia records 48 while printing 46.
 	 */
 	sampleSize: number
 	/**
@@ -41,122 +46,39 @@ export interface S42LayoutRecord {
 	 */
 	postcode: "before-locality" | "after-locality" | "absent"
 	/**
+	 * Date the archived SAFD PDF was retrieved, as `YYYY-MM-DD`.
+	 */
+	retrievedAt: string
+	/**
+	 * SHA-256 digest of the archived `<iso3>En.pdf` file.
+	 */
+	sha256: string
+	/**
 	 * Details in the SAFD this layout cannot represent.
 	 */
 	unexpressed: readonly string[]
 }
 
 /**
- * Per-country SAFD metadata and known details that are not representable here.
+ * Per-country SAFD metadata and unexpressed details for all 72 S42 jurisdictions.
  */
 export const S42_LAYOUT_RECORDS: Readonly<Record<string, S42LayoutRecord>> = {
-	BW: {
-		approvedAt: "2014-11",
-		reviewedAt: "2014-11",
-		sampleSize: 57,
-		postcode: "absent",
-		unexpressed: [
-			"district lev 2 pos 1, the ward, which has no tag distinct from the neighborhood",
-			"del serv qualifier, the post office name, printed on its own line above the town",
-			"prem id pos 1, the plot or portion number, printed on its own line above the street",
-		],
-	},
-	DJ: {
-		approvedAt: "2021-8",
-		reviewedAt: "2021-8",
-		sampleSize: 25,
-		postcode: "before-locality",
-		unexpressed: [
-			"sec thoro, a second thoroughfare line beneath the first",
-			"district lev2, a sub-district above the district",
-			"del serv qualifier, printed on the postcode and town line",
-		],
-	},
-	KM: {
-		approvedAt: "2021-9",
-		reviewedAt: "2021-9",
-		sampleSize: 17,
-		postcode: "before-locality",
-		unexpressed: ["floor and wing, printed as one building-details line above the building"],
-	},
-	LC: {
-		approvedAt: "2019-12",
-		reviewedAt: "2019-12",
-		sampleSize: 4,
-		postcode: "after-locality",
-		unexpressed: [
-			"del serv qualifier, the post office name, printed with the postcode",
-			"door type and door ind, printed with the building",
-		],
-	},
-	QA: {
-		approvedAt: "2019-5",
-		reviewedAt: "2019-5",
-		sampleSize: 40,
-		postcode: "absent",
-		unexpressed: [
-			"prem id, the building number, printed on its own line above the street rather than within it",
-			"supp DP data, a telephone number printed as an address line",
-		],
-	},
-	TT: {
-		approvedAt: "2012-2",
-		reviewedAt: "2018-9",
-		sampleSize: 13,
-		postcode: "after-locality",
-		unexpressed: [
-			"district lev 2 pos 1, the sub-community, which has no tag distinct from the community",
-			"wing and floor, printed with the building",
-		],
-	},
-	UG: {
-		approvedAt: "2012-2",
-		reviewedAt: "2015-3",
-		sampleSize: 68,
-		postcode: "before-locality",
-		unexpressed: [
-			"town, which Uganda maps to the village name rather than to the city; its examples print the postcode against `region`, which Uganda maps to the locality",
-			"district, the zone name, printed with the premises identifier",
-		],
-	},
-	ZW: {
-		approvedAt: "2015-4",
-		reviewedAt: "2015-4",
-		sampleSize: 0,
-		postcode: "absent",
-		unexpressed: [
-			"district lev 1 pos 2, a second district position beneath the first",
-			"street no pos 2, a rural plot number printed on its own line",
-			"del serv qual, the post office name",
-		],
-	},
+	...S42_LAYOUT_RECORDS_A_L,
+	...S42_LAYOUT_RECORDS_M_Z,
 }
 
 /**
  * SAFD layouts kept for comparison rather than for rendering.
  *
  * `layoutForCountry` reads only {@linkcode S42_ADDRESS_LAYOUTS}.
- * This table sets the approved crosswalk against libaddressinput and the board.
+ * This table sets the approved crosswalk against libaddressinput, UPU descriptions, and the board.
  *
- * That comparison turns the `upu-s42` observation from `unread` into a stance.
- *
- * It holds the eight countries below plus the United Kingdom.
- * Its template was retrieved.
- * The board already states its printed order.
+ * Together with {@linkcode S42_ADDRESS_LAYOUTS}, these 64 comparison layouts cover
+ * all 72 jurisdictions in `S42_TEMPLATE_JURISDICTIONS`.
  */
 export const S42_READ_LAYOUTS: Readonly<Record<string, AddressLayout>> = {
-	// SAFD lines: PO-BOX, SUB-BLDG-NAME, BLDG-NAME, BLDG-NO-THORO, DEP-LOC,
-	// POST-TOWN, COUNTY, POSTCODE, COUNTRY.
-	// `BLDG-NO-THORO-LINE` prints `prem id & prim thoro name & succ prim thoro type`.
-	// Postcode is on its own line under county.
-	GB: addr`${attention}
-${venue}
-${numberFirstStreet}
-${dependent_locality}
-${locality}
-${region}
-${postcode}
-${country}`,
+	...S42_READ_LAYOUTS_A_L,
+	...S42_READ_LAYOUTS_M_Z,
 }
 
 /**

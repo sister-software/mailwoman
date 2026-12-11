@@ -5,7 +5,7 @@ import { describe, expect, it } from "vitest"
 
 import { addr, either, fixedSlot, SLOTS } from "#address/layout"
 import { ADDRESS_LAYOUTS, addressSystemMembers, layoutForCountry } from "#address/layouts"
-import { S42_ADDRESS_LAYOUTS, S42_LAYOUT_RECORDS } from "#address/layouts/s42"
+import { S42_ADDRESS_LAYOUTS, S42_LAYOUT_RECORDS, S42_READ_LAYOUTS } from "#address/layouts/s42"
 import { UNADDRESSED_JURISDICTIONS } from "#address/layouts/unaddressed"
 import { S42TemplateStatus } from "#address/s42-templates"
 import { RequiredComponentsStatus, validateRequiredComponents, type ValidationComponentInput } from "#address/validate"
@@ -30,7 +30,7 @@ describe("validateRequiredComponents across postal regimes", () => {
 			missing: [],
 			present: ["house_number", "street", "locality", "region", "postcode"],
 			expected: ["house_number", "street", "locality", "region", "postcode"],
-			s42TemplateStatus: S42TemplateStatus.Unread,
+			s42TemplateStatus: S42TemplateStatus.Read,
 		})
 
 		const intersection = validateRequiredComponents(
@@ -112,25 +112,25 @@ describe("validateRequiredComponents across postal regimes", () => {
 					postcode: "75008",
 				},
 				omittedTag: "postcode",
-				s42: S42TemplateStatus.Unread,
+				s42: S42TemplateStatus.Read,
 			},
 			{
 				country: "DE",
 				valid: { street: "Pariser Platz", house_number: "1", locality: "Berlin", postcode: "10117" },
 				omittedTag: "street",
-				s42: S42TemplateStatus.Unread,
+				s42: S42TemplateStatus.Read,
 			},
 			{
 				country: "ZA",
 				valid: { house_number: "1", street: "Adderley Street", locality: "Cape Town", postcode: "8001" },
 				omittedTag: "postcode",
-				s42: S42TemplateStatus.Unread,
+				s42: S42TemplateStatus.Read,
 			},
 			{
 				country: "NZ",
 				valid: { house_number: "31", street: "Rawene Road", locality: "Auckland", postcode: "0626" },
 				omittedTag: "locality",
-				s42: S42TemplateStatus.Unread,
+				s42: S42TemplateStatus.Read,
 			},
 		]
 
@@ -184,7 +184,7 @@ describe("validateRequiredComponents across postal regimes", () => {
 		)
 
 		expect(brazil.status).toBe(RequiredComponentsStatus.Valid)
-		expect(brazil.s42TemplateStatus).toBe(S42TemplateStatus.Unread)
+		expect(brazil.s42TemplateStatus).toBe(S42TemplateStatus.Read)
 
 		expect(
 			validateRequiredComponents({ street: "Avenida Paulista", house_number: "1578", locality: "São Paulo" }, "BR")
@@ -203,7 +203,7 @@ describe("validateRequiredComponents across postal regimes", () => {
 		)
 
 		expect(korea.status).toBe(RequiredComponentsStatus.Valid)
-		expect(korea.s42TemplateStatus).toBe(S42TemplateStatus.Unread)
+		expect(korea.s42TemplateStatus).toBe(S42TemplateStatus.Read)
 
 		expect(
 			validateRequiredComponents(
@@ -323,19 +323,22 @@ describe("validateRequiredComponents across postal regimes", () => {
 		expect(gi.expected).not.toContain("locality")
 	})
 
-	it("validates all SAFD-read S42 layouts according to their documented postcode presence", () => {
+	it("validates all 72 SAFD-read S42 layouts according to their documented postcode presence", () => {
 		for (const [code, record] of Object.entries(S42_LAYOUT_RECORDS)) {
-			expect(S42_ADDRESS_LAYOUTS[code], code).toBeDefined()
+			const layout = S42_ADDRESS_LAYOUTS[code] ?? S42_READ_LAYOUTS[code]
+
+			expect(layout, code).toBeDefined()
 
 			const base: ValidationComponentInput = {
 				house_number: "10",
 				street: "Main Road",
+				po_box: "PO Box 10",
 				locality: "Capital",
-				...(code === "KM" ? { region: "Anjouan" } : {}),
+				region: "Central",
 				...(record.postcode === "absent" ? {} : { postcode: "10001" }),
 			}
 
-			const result = validateRequiredComponents(base, code)
+			const result = validateRequiredComponents(base, code, { layout })
 
 			expect(result.status, code).toBe(RequiredComponentsStatus.Valid)
 			expect(result.s42TemplateStatus, code).toBe(S42TemplateStatus.Read)
