@@ -19,6 +19,7 @@ use std::fs::File;
 use std::io::{self, BufReader, BufWriter, Read, Seek, SeekFrom, Write};
 use std::path::Path;
 use std::sync::Mutex;
+use std::time::{Duration, Instant};
 
 use geo_types::{Coord, Geometry, LineString, MultiPolygon, Polygon};
 use hrt_facade::{FacadeInput, FacadeStyle, NeighborFacts, Outline, RoofType};
@@ -41,8 +42,12 @@ use crate::osm_style_store::{encode_style_tags, pack_key, OsmStyleStore};
 /// How far around a tile, in meters, the grid reaches for neighbor footprints and road surfaces. It covers Arnis's
 /// 8 m street setback, its 2-cell party test and a road's widest half-width of 8 m.
 pub const MARGIN_METERS: f64 = 24.0;
-/// Tiles processed together on rayon's threads before their bodies are written in tile order.
-const TILES_PER_BATCH: usize = 64;
+/// z14 tiles processed and gzipped together on rayon's threads before their bodies are written in tile order.
+const TILES_PER_BATCH: usize = 512;
+/// Coarse z12/z13 tiles sorted and gzipped together on rayon's threads before appending to the archive.
+const COARSE_TILES_PER_BATCH: usize = 512;
+/// Minimum interval between progress lines emitted during the z14 tile merge and encode pass.
+const PROGRESS_INTERVAL: Duration = Duration::from_secs(60);
 /// The OpenStreetMap keys a building keeps for style resolution.
 const OSM_STYLE_KEYS: &[&str] = &[
 	"building",
@@ -216,7 +221,7 @@ fn ingest_osm(
 	z14_sorter: &Sorter,
 ) -> io::Result<(OsmStyleStore, u64)> {
 	let tag_scratch = tempfile::tempdir_in(scratch)?;
-	let tag_sorter = Sorter::new(tag_scratch.path(), 32 << 20);
+	let tag_sorter = Sorter::new(tag_scratch.path(), 128 << 20);
 	let threads = rayon::current_num_threads();
 	let osm_roads = std::sync::atomic::AtomicU64::new(0);
 	let failure: Mutex<Option<io::Error>> = Mutex::new(None);
@@ -901,6 +906,7 @@ pub fn build(
 	scratch: &Path,
 	coarse_tiers: &[CoarseTier],
 ) -> io::Result<Report> {
+	let build_started = Instant::now();
 	// z14 Hilbert tile IDs span ~89.5M..=357.9M; shifting by 22 yields ~65 monotonic spatial partitions.
 	let sorter = Sorter::with_key_partition_shift(scratch, 128 << 20, 22);
 	let (style_store, osm_roads) = match osm {
@@ -908,6 +914,12 @@ pub fn build(
 		None => (OsmStyleStore::default(), 0),
 	};
 	let osm_buildings = style_store.len();
+	if osm.is_some() {
+		eprintln!(
+			"building-tiles: osm ingest complete ({osm_buildings} buildings, {osm_roads} roads in {:.1}s)",
+			build_started.elapsed().as_secs_f64()
+		);
+	}
 	let joined = std::sync::atomic::AtomicU64::new(0);
 	let threads = rayon::current_num_threads();
 	let writers: Vec<Mutex<_>> = (0..=threads).map(|_| Mutex::new(sorter.writer())).collect();
@@ -972,6 +984,11 @@ pub fn build(
 		joined: joined.into_inner(),
 		..Report::default()
 	};
+	eprintln!(
+		"building-tiles: overture read complete ({rows} rows, {} osm-joined in {:.1}s)",
+		report.joined,
+		build_started.elapsed().as_secs_f64()
+	);
 	let min_zoom = coarse_tiers.iter().map(|tier| tier.zoom).min().unwrap_or(TILE_ZOOM);
 	let mut options = WriterOptions {
 		tile_type: TileType::Unknown,
@@ -998,22 +1015,52 @@ pub fn build(
 	};
 
 	let has_coarse = !coarse_tiers.is_empty();
-	let coarse_sorter = has_coarse.then(|| Sorter::new(scratch, 32 << 20));
+	// Coarse z12/z13 Hilbert tile IDs span 0..~89.5M; shifting by 20 yields ~86 monotonic spatial partitions.
+	let coarse_sorter = has_coarse.then(|| Sorter::with_key_partition_shift(scratch, 128 << 20, 20));
 	let mut coarse_writer = coarse_sorter.as_ref().map(Sorter::writer);
-	let mut z14_spool = has_coarse.then(|| tempfile::tempfile_in(scratch)).transpose()?;
+	let mut z14_spool = has_coarse
+		.then(|| tempfile::tempfile_in(scratch).map(|file| BufWriter::with_capacity(4 << 20, file)))
+		.transpose()?;
 	let mut z14_index: Vec<(u64, u32)> = Vec::new();
+	let z14_started = Instant::now();
+	let mut last_progress = z14_started;
+
+	struct EncodedTileOutput {
+		tile: u64,
+		edges: [u64; 4],
+		attached: u64,
+		enclosed: u64,
+		coarse: Vec<(u64, Vec<u8>)>,
+		record_count: u64,
+		body: Option<Vec<u8>>,
+	}
 
 	let mut batch: Vec<(u64, Vec<SortedRow>, Vec<RoadLine>)> = Vec::new();
 	let mut flush = |batch: &mut Vec<(u64, Vec<SortedRow>, Vec<RoadLine>)>, report: &mut Report| -> io::Result<()> {
-		let outputs: Vec<(u64, TileOutput)> = batch
+		let outputs: Vec<EncodedTileOutput> = batch
 			.par_iter()
 			.filter(|(_, rows, _)| !rows.is_empty())
-			.map(|(tile, rows, roads)| {
+			.map(|(tile, rows, roads)| -> io::Result<EncodedTileOutput> {
 				let (_, x, y) = hrt_pmtiles::tile_id_to_zxy(*tile);
-				(*tile, process_tile((x, y), rows, roads, coarse_tiers))
+				let output = process_tile((x, y), rows, roads, coarse_tiers);
+				let record_count = output.records.len() as u64;
+				let body = if output.records.is_empty() {
+					None
+				} else {
+					Some(tile_body(&output.records)?)
+				};
+				Ok(EncodedTileOutput {
+					tile: *tile,
+					edges: output.edges,
+					attached: output.attached,
+					enclosed: output.enclosed,
+					coarse: output.coarse,
+					record_count,
+					body,
+				})
 			})
-			.collect();
-		for (tile, output) in outputs {
+			.collect::<io::Result<Vec<_>>>()?;
+		for output in outputs {
 			for (total, count) in report.edges.iter_mut().zip(output.edges) {
 				*total += count;
 			}
@@ -1024,20 +1071,31 @@ pub fn build(
 					writer.add(*coarse_tile, record)?;
 				}
 			}
-			if output.records.is_empty() {
+			let Some(body) = output.body else {
 				continue;
-			}
-			let body = tile_body(&output.records)?;
-			let count = output.records.len() as u64;
-			report.records += count;
+			};
+			report.records += output.record_count;
 			report.tiles += 1;
-			record_zoom(&mut zoom_stats, TILE_ZOOM, count, body.len() as u64);
+			record_zoom(&mut zoom_stats, TILE_ZOOM, output.record_count, body.len() as u64);
 			if let Some(spool) = z14_spool.as_mut() {
 				spool.write_all(&body)?;
-				z14_index.push((tile, body.len() as u32));
+				z14_index.push((output.tile, body.len() as u32));
 			} else {
-				archive.add_tile(tile, &body)?;
+				archive.add_tile(output.tile, &body)?;
 			}
+		}
+		if last_progress.elapsed() >= PROGRESS_INTERVAL {
+			let elapsed = z14_started.elapsed().as_secs_f64();
+			let rate = if elapsed > 0.0 {
+				report.tiles as f64 / elapsed
+			} else {
+				0.0
+			};
+			eprintln!(
+				"building-tiles: z14 {} tiles ({} records, {rate:.0} tiles/s, {elapsed:.0}s)",
+				report.tiles, report.records
+			);
+			last_progress = Instant::now();
 		}
 		batch.clear();
 		Ok(())
@@ -1058,51 +1116,65 @@ pub fn build(
 		}
 	}
 	flush(&mut batch, &mut report)?;
+	eprintln!(
+		"building-tiles: z14 complete ({} tiles, {} records in {:.1}s)",
+		report.tiles,
+		report.records,
+		z14_started.elapsed().as_secs_f64()
+	);
 
 	if let Some(writer) = coarse_writer {
 		writer.finish()?;
 	}
 	if let Some(coarse) = coarse_sorter {
-		let mut current_tile: Option<u64> = None;
-		let mut records: Vec<Vec<u8>> = Vec::new();
-		let flush_coarse = |tile_id: u64,
-		                    records: &mut Vec<Vec<u8>>,
-		                    archive: &mut Writer,
-		                    report: &mut Report,
-		                    zoom_stats: &mut BTreeMap<u8, ZoomStats>|
+		let coarse_started = Instant::now();
+		let mut coarse_batch: Vec<(u64, Vec<Vec<u8>>)> = Vec::new();
+		let flush_coarse_batch = |coarse_batch: &mut Vec<(u64, Vec<Vec<u8>>)>,
+		                          archive: &mut Writer,
+		                          report: &mut Report,
+		                          zoom_stats: &mut BTreeMap<u8, ZoomStats>|
 		 -> io::Result<()> {
-			if records.is_empty() {
-				return Ok(());
+			let encoded: Vec<(u64, u64, Vec<u8>)> = coarse_batch
+				.par_iter_mut()
+				.filter(|(_, records)| !records.is_empty())
+				.map(|(tile_id, records)| -> io::Result<(u64, u64, Vec<u8>)> {
+					records.sort();
+					let body = tile_body(records)?;
+					Ok((*tile_id, records.len() as u64, body))
+				})
+				.collect::<io::Result<Vec<_>>>()?;
+			for (tile_id, count, body) in encoded {
+				let (zoom, _, _) = hrt_pmtiles::tile_id_to_zxy(tile_id);
+				archive.add_tile(tile_id, &body)?;
+				report.coarse_records += count;
+				report.coarse_tiles += 1;
+				record_zoom(zoom_stats, zoom, count, body.len() as u64);
 			}
-			records.sort();
-			let body = tile_body(records)?;
-			let (zoom, _, _) = hrt_pmtiles::tile_id_to_zxy(tile_id);
-			let count = records.len() as u64;
-			archive.add_tile(tile_id, &body)?;
-			report.coarse_records += count;
-			report.coarse_tiles += 1;
-			record_zoom(zoom_stats, zoom, count, body.len() as u64);
-			records.clear();
+			coarse_batch.clear();
 			Ok(())
 		};
 		for entry in coarse.merge()? {
 			let (tile_id, record) = entry?;
-			if current_tile != Some(tile_id) {
-				if let Some(prev) = current_tile {
-					flush_coarse(prev, &mut records, &mut archive, &mut report, &mut zoom_stats)?;
+			if coarse_batch.last().is_none_or(|(current, _)| *current != tile_id) {
+				if coarse_batch.len() == COARSE_TILES_PER_BATCH {
+					flush_coarse_batch(&mut coarse_batch, &mut archive, &mut report, &mut zoom_stats)?;
 				}
-				current_tile = Some(tile_id);
+				coarse_batch.push((tile_id, Vec::new()));
 			}
-			records.push(record);
+			coarse_batch.last_mut().unwrap().1.push(record);
 		}
-		if let Some(prev) = current_tile {
-			flush_coarse(prev, &mut records, &mut archive, &mut report, &mut zoom_stats)?;
-		}
+		flush_coarse_batch(&mut coarse_batch, &mut archive, &mut report, &mut zoom_stats)?;
+		eprintln!(
+			"building-tiles: coarse complete ({} tiles, {} records in {:.1}s)",
+			report.coarse_tiles,
+			report.coarse_records,
+			coarse_started.elapsed().as_secs_f64()
+		);
 	}
-	if let Some(mut spool) = z14_spool {
-		spool.flush()?;
+	if let Some(spool) = z14_spool {
+		let mut spool = spool.into_inner().map_err(io::IntoInnerError::into_error)?;
 		spool.seek(SeekFrom::Start(0))?;
-		let mut reader = BufReader::new(spool);
+		let mut reader = BufReader::with_capacity(4 << 20, spool);
 		let mut body = Vec::new();
 		for (tile_id, length) in z14_index {
 			body.resize(length as usize, 0);
@@ -1120,10 +1192,15 @@ pub fn build(
 	let metadata = format!(
 		r#"{{"name":"mailwoman buildings","format":"mwb2","tile_zoom":{TILE_ZOOM},"coarse_zooms":[{coarse_list}],"description":"Overture building footprints for GPU extrusion with facade classes per wall, gzipped MWB2 bodies across coarse and z14 tiers","vector_layers":[]}}"#
 	);
-	let mut out = BufWriter::new(File::create(output)?);
+	let mut out = BufWriter::with_capacity(4 << 20, File::create(output)?);
 	let summary = archive.finish(metadata.as_bytes(), &mut out)?;
 	out.flush()?;
 	report.archive_bytes = summary.archive_length;
+	eprintln!(
+		"building-tiles: wrote {} bytes in {:.1}s",
+		report.archive_bytes,
+		build_started.elapsed().as_secs_f64()
+	);
 	Ok(report)
 }
 

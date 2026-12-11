@@ -20,9 +20,12 @@ use rayon::prelude::*;
 
 /// Fast ZSTD compression level for temporary sort chunks.
 const CHUNK_ZSTD_LEVEL: i32 = 1;
-/// Maximum number of chunk files opened simultaneously during a merge pass.
+/// Maximum number of chunk files opened simultaneously during a single merge batch.
 /// Keeps open file descriptors well below Linux's default 1024 soft limit and caps merge-buffer memory to ~85 MiB.
 pub const MAX_MERGE_FANIN: usize = 128;
+/// Maximum number of merge batches executed concurrently during multi-pass chunk reduction.
+/// Four waves of 128 stay within Linux's default 1024 soft limit (~516 FDs) while parallelizing ZSTD merge passes.
+const MAX_PARALLEL_MERGE_BATCHES: usize = 4;
 
 /// The sort's shared state: where chunks go and which chunks exist per monotonic key partition.
 pub struct Sorter {
@@ -294,31 +297,64 @@ impl Merged {
 	}
 
 	/// Reduces a partition's chunk list in passes of at most `self.max_fanin` open files until one final merge pass
-	/// fits within the descriptor budget. Consumed input chunks are deleted immediately after each batch finishes.
+	/// fits within the descriptor budget. Independent batches run in bounded parallel waves and consumed input chunks
+	/// are deleted immediately after each wave finishes.
 	fn reduce_chunks(&mut self, mut chunks: Vec<PathBuf>) -> io::Result<Vec<PathBuf>> {
 		while chunks.len() > self.max_fanin {
-			let mut next_level = Vec::with_capacity(chunks.len().div_ceil(self.max_fanin));
+			let mut planned: Vec<(Vec<PathBuf>, Option<PathBuf>)> =
+				Vec::with_capacity(chunks.len().div_ceil(self.max_fanin));
 			let mut iter = chunks.into_iter();
 			while iter.len() > 0 {
 				let batch: Vec<PathBuf> = iter.by_ref().take(self.max_fanin).collect();
 				if batch.len() == 1 {
-					next_level.push(batch.into_iter().next().unwrap());
-					continue;
+					planned.push((batch, None));
+				} else {
+					let index = self.next_merge_chunk;
+					self.next_merge_chunk += 1;
+					let out_path = self.dir.join(format!("chunk-merge-{index:06}.zst"));
+					planned.push((batch, Some(out_path)));
 				}
-				let index = self.next_merge_chunk;
-				self.next_merge_chunk += 1;
-				let out_path = self.dir.join(format!("chunk-merge-{index:06}.zst"));
-				if let Err(error) = merge_chunk_batch(&batch, &out_path) {
-					let _ = std::fs::remove_file(&out_path);
-					for path in batch.into_iter().chain(iter).chain(next_level) {
+			}
+			let mut next_level = Vec::with_capacity(planned.len());
+			let mut planned_iter = planned.into_iter();
+			while planned_iter.len() > 0 {
+				let wave: Vec<(Vec<PathBuf>, Option<PathBuf>)> =
+					planned_iter.by_ref().take(MAX_PARALLEL_MERGE_BATCHES).collect();
+				let results: Vec<io::Result<()>> = wave
+					.par_iter()
+					.map(|(batch, out_path)| match out_path {
+						Some(path) => merge_chunk_batch(batch, path),
+						None => Ok(()),
+					})
+					.collect();
+				let first_error = results.into_iter().find_map(Result::err);
+				if let Some(error) = first_error {
+					for (batch, out_path) in wave.into_iter().chain(planned_iter) {
+						if let Some(path) = out_path {
+							let _ = std::fs::remove_file(path);
+						}
+						for path in batch {
+							let _ = std::fs::remove_file(path);
+						}
+					}
+					for path in next_level {
 						let _ = std::fs::remove_file(path);
 					}
 					return Err(error);
 				}
-				for path in batch {
-					let _ = std::fs::remove_file(path);
+				for (batch, out_path) in wave {
+					match out_path {
+						Some(path) => {
+							for input_path in batch {
+								let _ = std::fs::remove_file(input_path);
+							}
+							next_level.push(path);
+						}
+						None => {
+							next_level.push(batch.into_iter().next().unwrap());
+						}
+					}
 				}
-				next_level.push(out_path);
 			}
 			chunks = next_level;
 		}
