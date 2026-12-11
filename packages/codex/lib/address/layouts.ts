@@ -55,7 +55,12 @@ import {
 	HAND_AUTHORED_FORMAT_SKELETONS,
 } from "#address/layouts/generated"
 import { READ_LATIN_ADDRESS_LAYOUTS } from "#address/layouts/latin-readings"
-import { S42_ADDRESS_LAYOUTS, S42_LAYOUT_RECORDS, S42_READ_LAYOUTS } from "#address/layouts/s42"
+import {
+	S42_ADDRESS_LAYOUTS,
+	S42_LAYOUT_RECORDS,
+	S42_READ_LAYOUTS,
+	S42_SUPERSEDING_LAYOUTS,
+} from "#address/layouts/s42"
 import { UNADDRESSED_JURISDICTIONS } from "#address/layouts/unaddressed"
 import { UPU_PAS_ADDRESS_LAYOUTS } from "#address/layouts/upu-pas"
 import { s42CohortForJurisdiction } from "#address/s42-templates"
@@ -479,8 +484,9 @@ export function layoutWithRegionAfterLocality(layout: AddressLayout): AddressLay
 /**
  * Whether writers in `countryCode` print a region its postal layout leaves out.
  *
- * It holds where libaddressinput's layout prints the region and the cited layout doesn't, as for
- * Argentina's province and Romania's county. libaddressinput records what address forms in use print.
+ * It holds where libaddressinput's layout prints the region and the cited layout doesn't,
+ * as for Argentina's province and Lithuania's municipality. libaddressinput
+ * records what address forms in use print.
  * It's no citation for a postal layout, and it is evidence that writers print the region.
  *
  * France's and Great Britain's print none there, so a region never enters their rows.
@@ -568,8 +574,13 @@ export function writtenLayoutForCountry(countryCode: string | null, draw: number
  * Callers treat them as small-first.
  */
 export const LARGEST_FIRST_SYSTEMS: ReadonlySet<string> = new Set(
-	// Spread in `layoutForCountry`'s precedence, so a UPU reading replaces the skeleton it overrides.
-	Object.entries({ ...GENERATED_ADDRESS_LAYOUTS, ...UPU_PAS_ADDRESS_LAYOUTS, ...ADDRESS_LAYOUTS })
+	// Spread in `layoutForCountry`'s precedence, so a UPU or S42 reading replaces the skeleton it overrides.
+	Object.entries({
+		...GENERATED_ADDRESS_LAYOUTS,
+		...UPU_PAS_ADDRESS_LAYOUTS,
+		...S42_SUPERSEDING_LAYOUTS,
+		...ADDRESS_LAYOUTS,
+	})
 		.filter(([, layout]) => layoutPrintsLargestFirst(layout) === true)
 		.map(([countryCode]) => countryCode)
 )
@@ -610,11 +621,19 @@ export function layoutForCountry(countryCode: string | null, script?: AddressScr
 		return local
 	}
 
-	// A SAFD entry is last because it exists only where libaddressinput states `fmt: null`.
-	// A SAFD entry read ahead of a generated skeleton would replace a stated order with a second reading.
-	// A UPU description is read ahead of the skeleton because it is admitted only where the skeleton
-	// leaves out a line the postal operator prints or orders it against every printed example.
-	return hand ?? UPU_PAS_ADDRESS_LAYOUTS[code] ?? GENERATED_ADDRESS_LAYOUTS[code] ?? S42_ADDRESS_LAYOUTS[code] ?? null
+	// `S42_ADDRESS_LAYOUTS` is last because it fills only jurisdictions
+	// where libaddressinput states `fmt: null`.
+	// `S42_SUPERSEDING_LAYOUTS` and `UPU_PAS_ADDRESS_LAYOUTS` sit ahead of the
+	// skeleton where the skeleton leaves out a line the postal operator prints
+	// or orders it against the primary document's examples.
+	return (
+		hand ??
+		S42_SUPERSEDING_LAYOUTS[code] ??
+		UPU_PAS_ADDRESS_LAYOUTS[code] ??
+		GENERATED_ADDRESS_LAYOUTS[code] ??
+		S42_ADDRESS_LAYOUTS[code] ??
+		null
+	)
 }
 
 /**
@@ -909,6 +928,7 @@ export function addressSystemMembers(): AddressSystemMember[] {
 		...Object.keys(ADDRESS_LAYOUTS),
 		...Object.keys(GENERATED_ADDRESS_LAYOUTS),
 		...Object.keys(S42_ADDRESS_LAYOUTS),
+		...Object.keys(S42_SUPERSEDING_LAYOUTS),
 		...Object.keys(UPU_PAS_ADDRESS_LAYOUTS),
 	])
 

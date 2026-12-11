@@ -119,6 +119,23 @@ const OPTIONAL_SLOTS: ReadonlySet<ComponentTag> = new Set([
 	"building_number",
 ])
 
+/**
+ * Jurisdictions whose postal layout includes a `region` slot for provincial
+ * or outer-island mail while valid capital-city or urban domestic addresses omit it.
+ *
+ * - `AZ`: UPU PAS (2019-7) and SAFD (2015-2, 15 of 17 examples) omit region for Baku.
+ * - `BY`: UPU PAS (2018-7) and SAFD (2013-10, 24 of 34 examples) omit oblast for Minsk.
+ * - `CR`: UPU S42 SAFD (2021-7, 12 of 16 examples) omits region when the 5-digit
+ *   postcode encodes the province.
+ * - `EC`: UPU S42 SAFD (2019-3, 30 of 40 examples) omits province when the 6-digit postcode encodes it.
+ * - `KM`: UPU S42 SAFD (2021-9, 13 of 17 examples) omits island name for Moroni
+ *   and Grande Comore addresses.
+ * - `RO`: Poșta Română and UPU S42 SAFD (2021-11, 6 of 38 Bucharest examples)
+ *   omit județ for Bucharest sectors.
+ */
+// country-branch: each entry cites a primary postal document showing valid domestic addresses without region.
+const OPTIONAL_REGION_COUNTRIES: ReadonlySet<string> = new Set(["AZ", "BY", "CR", "EC", "KM", "RO"])
+
 interface SlotRequirement {
 	readonly kind: "slot"
 	readonly tag: ComponentTag
@@ -133,13 +150,22 @@ interface ChoiceRequirement {
 
 type LayoutRequirement = SlotRequirement | ChoiceRequirement
 
-function collectLayoutFlags(layout: AddressLayout): { hasSubregionSlot: boolean; hasPoBoxSlot: boolean } {
+function collectLayoutFlags(layout: AddressLayout): {
+	hasLocalitySlot: boolean
+	hasSubregionSlot: boolean
+	hasPoBoxSlot: boolean
+} {
+	let hasLocalitySlot = false
 	let hasSubregionSlot = false
 	let hasPoBoxSlot = false
 
 	const visit = (atom: AddressAtom): void => {
 		if (isSlot(atom)) {
 			if (atom.fallback) return
+
+			if (atom.tag === "locality") {
+				hasLocalitySlot = true
+			}
 
 			if (atom.tag === "subregion") {
 				hasSubregionSlot = true
@@ -163,7 +189,7 @@ function collectLayoutFlags(layout: AddressLayout): { hasSubregionSlot: boolean;
 
 	visit(layout)
 
-	return { hasSubregionSlot, hasPoBoxSlot }
+	return { hasLocalitySlot, hasSubregionSlot, hasPoBoxSlot }
 }
 
 function collectRequiredBranchTags(layout: AddressLayout): ComponentTag[] {
@@ -211,23 +237,39 @@ function selectCanonicalBranch(branches: readonly (readonly ComponentTag[])[]): 
 	return branches.find((branch) => !isIntersectionBranch(branch)) ?? branches[0] ?? []
 }
 
-function extractRequirements(layout: AddressLayout): LayoutRequirement[] {
-	const { hasSubregionSlot, hasPoBoxSlot } = collectLayoutFlags(layout)
+function extractRequirements(layout: AddressLayout, optionalRegion: boolean): LayoutRequirement[] {
+	const { hasLocalitySlot, hasSubregionSlot, hasPoBoxSlot } = collectLayoutFlags(layout)
 	const requirements: LayoutRequirement[] = []
 	const seenSlots = new Set<ComponentTag>()
 
 	const visit = (atom: AddressAtom): void => {
 		if (isSlot(atom)) {
-			if (atom.fallback || OPTIONAL_SLOTS.has(atom.tag) || seenSlots.has(atom.tag)) return
+			if (
+				atom.fallback ||
+				OPTIONAL_SLOTS.has(atom.tag) ||
+				(optionalRegion && atom.tag === "region") ||
+				seenSlots.has(atom.tag)
+			) {
+				return
+			}
 
 			seenSlots.add(atom.tag)
+
+			// Layouts declaring both `subregion` and `locality` (JP, TW) allow either
+			// tier for the municipality rung.
+			// Layouts declaring `region` with no `locality` slot (KY, where Cayman Post prints the island
+			// name beside the postcode and UPU S42 maps it to `town`) allow either `region` or `locality`.
+			const satisfiedBy: readonly ComponentTag[] =
+				atom.tag === "locality" && hasSubregionSlot
+					? ["locality", "subregion"]
+					: atom.tag === "region" && !hasLocalitySlot
+						? ["region", "locality"]
+						: [atom.tag]
 
 			requirements.push({
 				kind: "slot",
 				tag: atom.tag,
-				// Layouts that declare both `subregion` and `locality` (such as JP and TW)
-				// allow either tier to satisfy the municipality rung.
-				satisfiedBy: atom.tag === "locality" && hasSubregionSlot ? ["locality", "subregion"] : [atom.tag],
+				satisfiedBy,
 			})
 		} else if (isLayout(atom)) {
 			for (const line of atom.lines) {
@@ -339,7 +381,7 @@ export function validateRequiredComponents(
 	}
 
 	const presentSet = new Set<ComponentTag>(present)
-	const requirements = extractRequirements(layout)
+	const requirements = extractRequirements(layout, OPTIONAL_REGION_COUNTRIES.has(code))
 
 	const expected: ComponentTag[] = []
 	const expectedSeen = new Set<ComponentTag>()

@@ -630,21 +630,4 @@ export const L_Z_DESCRIPTION_RECORDS: Readonly<Record<string, UPUPostalAddressin
 			[`the only address printed is the operator's contact block, a P.O. Box; ${NO_STREET_EXAMPLE}`]
 		)
 	),
-	ZM: described(
-		FormatContradictsOrder,
-		"after-locality",
-		upuDescription(
-			"zmb",
-			"2013-1",
-			"68ed14ab0a822b8a23e0700402b89a265c3cafdba88e5dedb3ade60f7adf6a9a",
-			[
-				["Mr. Mwelwa Mwansa", "21 Independence Avenue", "KITWE 23456", "ZAMBIA"],
-				["Mwila Mwila", "Flat 23A Walcourt Estate", "456 8th Street", "Northmead", "LUSAKA 12345", "ZAMBIA"],
-			],
-			[
-				"the header's `5 digits to the left of the locality name`, which every one of the eleven examples contradicts; the description also states the postcodes weren't yet assigned",
-				"the flat and building line above the street (`Flat 23A Walcourt Estate`)",
-			]
-		)
-	),
 }

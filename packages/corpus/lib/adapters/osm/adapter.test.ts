@@ -493,7 +493,7 @@ describe("osm adapter", () => {
 
 		expect(tulcan?.source_id).toBe("osm-406750bfc746")
 		expect(tulcan?.country).toBe("EC")
-		expect(tulcan?.raw).toBe("Pablo Neruda, 040102 - TULCAN, Ecuador")
+		expect(tulcan?.raw).toBe("Pablo Neruda, 040102 TULCAN, Ecuador")
 		expect(tulcan?.components.country).toBe("Ecuador")
 
 		// Chile Chico (`osm-43b5825341eb`) in the Argentina extract: country comes from its coordinate (CL), not AR.

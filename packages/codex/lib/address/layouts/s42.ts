@@ -15,7 +15,14 @@
  * SHA-256 digest, and unexpressed details for all 72 SAFD jurisdictions.
  */
 
-import { addr, numberFirstCommaStreet, numberFirstStreet, SLOTS, type AddressLayout } from "#address/layout"
+import {
+	addr,
+	numberFirstCommaStreet,
+	numberFirstStreet,
+	numberLastStreet,
+	SLOTS,
+	type AddressLayout,
+} from "#address/layout"
 import { S42_READ_LAYOUTS_A_L } from "#address/layouts/s42/read/a-l"
 import { S42_READ_LAYOUTS_M_Z } from "#address/layouts/s42/read/m-z"
 import { S42_LAYOUT_RECORDS_A_L } from "#address/layouts/s42/records/a-l"
@@ -79,6 +86,42 @@ export const S42_LAYOUT_RECORDS: Readonly<Record<string, S42LayoutRecord>> = {
 export const S42_READ_LAYOUTS: Readonly<Record<string, AddressLayout>> = {
 	...S42_READ_LAYOUTS_A_L,
 	...S42_READ_LAYOUTS_M_Z,
+}
+
+/**
+ * Active layouts read from approved UPU S42 SAFDs that supersede an older UPU Postal Addressing
+ * Systems description where libaddressinput's `fmt` skeleton also disagrees with the operator.
+ *
+ * Each entry's primary citation (`ConventionSource.PostalStandardS42`) sits in `LAYOUT_CITATIONS`.
+ * `layoutForCountry` checks this table ahead of `UPU_PAS_ADDRESS_LAYOUTS` and `GENERATED_ADDRESS_LAYOUTS`.
+ */
+export const S42_SUPERSEDING_LAYOUTS: Readonly<Record<string, AddressLayout>> = {
+	// SAFD (2019-3, citing NTE INEN 2989) prints `postcode town` without a hyphen
+	// in 40 of 40 examples (`170303 Quito`).
+	// It also prints the province (`region`) on its own line below in 10 of 40 examples.
+	// This supersedes the 2018-9 UPU PAS (`170303 - QUITO` without region),
+	// while libaddressinput's `%Z%n%C` puts postcode on its own line.
+	EC: addr`${attention}
+${venue}
+${numberLastStreet}
+${dependent_locality}
+${postcode} ${locality}
+${region}
+${country}`,
+
+	// SAFD (2021-11, citing posta-romana.ro) prints county (`județ`) in 32 of 38 non-Bucharest examples.
+	// It omits county for Bucharest sectors (`013037 Bucuresti Sector 1`).
+	// Poșta Română prints county below postcode and locality, so Bucharest renders
+	// unchanged when `region` is absent.
+	// This supersedes the 2007-10 UPU PAS (Bucharest-only examples), while libaddressinput's
+	// `%Z %S %C` put county between postcode and locality.
+	RO: addr`${attention}
+${venue}
+${numberLastStreet}
+${dependent_locality}
+${postcode} ${locality}
+${region}
+${country}`,
 }
 
 /**

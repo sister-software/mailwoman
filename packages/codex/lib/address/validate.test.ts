@@ -414,6 +414,177 @@ ${SLOTS.locality}`
 		expect(jpLatin.expected).toContain("locality")
 	})
 
+	it("treats region as optional for capital-city and domestic postal rules in AZ, BY, CR, EC, KM, and RO", () => {
+		const cases: ReadonlyArray<{
+			readonly country: string
+			readonly withoutRegion: ValidationComponentInput
+			readonly withRegion: ValidationComponentInput
+		}> = [
+			{
+				country: "AZ",
+				withoutRegion: {
+					street: "Zərifə Əliyeva küç.",
+					house_number: "9",
+					postcode: "AZ1000",
+					locality: "Bakı şəh.",
+				},
+				withRegion: {
+					street: "Rashid Behbudov küç.",
+					house_number: "55",
+					postcode: "AZ6715",
+					locality: "Nehrəm kəndi",
+					region: "Naxçivan Muxtar Respublikasi",
+				},
+			},
+			{
+				country: "BY",
+				withoutRegion: {
+					street: "пр-т Машерова",
+					house_number: "1",
+					postcode: "220005",
+					locality: "г. Минск",
+				},
+				withRegion: {
+					street: "пр-т Мира",
+					house_number: "28",
+					postcode: "223709",
+					locality: "г. Солигорск",
+					region: "Минская обл.",
+				},
+			},
+			{
+				country: "CR",
+				withoutRegion: {
+					street: "Av 16 Ca 50",
+					house_number: "#50",
+					locality: "Mata Redonda",
+					postcode: "10108",
+				},
+				withRegion: {
+					street: "Ca 15 Av 37",
+					house_number: "#55",
+					region: "Heredia",
+					locality: "San Rafael",
+					postcode: "40501",
+				},
+			},
+			{
+				country: "EC",
+				withoutRegion: {
+					street: "Francisco Dalmau",
+					house_number: "547",
+					postcode: "170303",
+					locality: "Quito",
+				},
+				withRegion: {
+					street: "10 de Agosto",
+					house_number: "1926",
+					postcode: "090303",
+					locality: "GUAYAQUIL",
+					region: "GUAYAS",
+				},
+			},
+			{
+				country: "KM",
+				withoutRegion: {
+					house_number: "15",
+					street: "Rue Ahmed Djoumoi",
+					postcode: "KM 30141",
+					locality: "Moroni",
+				},
+				withRegion: {
+					po_box: "BP 53",
+					postcode: "KM 20110",
+					locality: "Fomboni",
+					region: "Mohéli",
+				},
+			},
+			{
+				country: "RO",
+				withoutRegion: {
+					street: "Calea Giulesti",
+					house_number: "6-8",
+					postcode: "060274",
+					locality: "BUCHAREST",
+				},
+				withRegion: {
+					street: "Bulevard Averescu Alexandru",
+					house_number: "3-A",
+					postcode: "435602",
+					locality: "Baia Mare",
+					region: "Jud. Maramureş",
+				},
+			},
+		]
+
+		for (const entry of cases) {
+			const noRegion = validateRequiredComponents(entry.withoutRegion, entry.country)
+
+			expect(noRegion.status, `${entry.country} without region`).toBe(RequiredComponentsStatus.Valid)
+			expect(noRegion.missing, `${entry.country} without region`).toEqual([])
+			expect(noRegion.expected, `${entry.country} expected`).not.toContain("region")
+
+			const full = validateRequiredComponents(entry.withRegion, entry.country)
+
+			expect(full.status, `${entry.country} with region`).toBe(RequiredComponentsStatus.Valid)
+			expect(full.missing, `${entry.country} with region`).toEqual([])
+		}
+	})
+
+	it("validates KY island-as-region semantics without requiring a separate locality", () => {
+		const poBoxWithRegion = validateRequiredComponents(
+			{
+				po_box: "P.O. Box 802",
+				region: "Grand Cayman",
+				postcode: "KY1-1103",
+			},
+			"KY"
+		)
+
+		expect(poBoxWithRegion.status).toBe(RequiredComponentsStatus.Valid)
+		expect(poBoxWithRegion.missing).toEqual([])
+		expect(poBoxWithRegion.expected).toEqual(["house_number", "street", "region", "postcode"])
+		expect(poBoxWithRegion.expected).not.toContain("locality")
+
+		const streetWithRegion = validateRequiredComponents(
+			{
+				house_number: "121",
+				street: "South Church Street",
+				region: "Cayman Brac",
+				postcode: "KY2-2101",
+			},
+			"KY"
+		)
+
+		expect(streetWithRegion.status).toBe(RequiredComponentsStatus.Valid)
+		expect(streetWithRegion.missing).toEqual([])
+
+		// UPU S42 (`cymEn.pdf`) maps the island name to `town` (`locality`); accept it for the island slot too.
+		const s42WithLocality = validateRequiredComponents(
+			{
+				house_number: "27",
+				street: "Hospital Road",
+				locality: "Grand Cayman",
+				postcode: "KY1-9001",
+			},
+			"KY"
+		)
+
+		expect(s42WithLocality.status).toBe(RequiredComponentsStatus.Valid)
+		expect(s42WithLocality.missing).toEqual([])
+
+		const missingIsland = validateRequiredComponents(
+			{
+				po_box: "P.O. Box 802",
+				postcode: "KY1-1103",
+			},
+			"KY"
+		)
+
+		expect(missingIsland.status).toBe(RequiredComponentsStatus.Incomplete)
+		expect(missingIsland.missing).toEqual(["region"])
+	})
+
 	it("validates every registered country layout cleanly when fed its expected slots", () => {
 		for (const code of Object.keys(ADDRESS_LAYOUTS)) {
 			const empty = validateRequiredComponents({}, code)

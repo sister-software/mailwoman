@@ -3,9 +3,15 @@
 
 import { describe, expect, it } from "vitest"
 
-import { layoutForCountry } from "#address/layouts"
+import { ConventionSource } from "#address/convention-claims"
+import { layoutCitationForCountry, layoutForCountry } from "#address/layouts"
 import { GENERATED_ADDRESS_LAYOUTS } from "#address/layouts/generated"
-import { S42_ADDRESS_LAYOUTS, S42_LAYOUT_RECORDS, S42_READ_LAYOUTS } from "#address/layouts/s42"
+import {
+	S42_ADDRESS_LAYOUTS,
+	S42_LAYOUT_RECORDS,
+	S42_READ_LAYOUTS,
+	S42_SUPERSEDING_LAYOUTS,
+} from "#address/layouts/s42"
 import { joinRendering, renderAddress } from "#address/render"
 import { S42_TEMPLATE_JURISDICTIONS } from "#address/s42-templates"
 
@@ -103,5 +109,80 @@ describe("layouts read from a UPU Standardized Address Format Description", () =
 				expect(postcodeAt, code).toBeGreaterThan(localityAt)
 			}
 		}
+	})
+
+	it("renders reconciled S42 active layouts for RO, EC, and ZM with S42 primary citations", () => {
+		for (const code of Object.keys(S42_SUPERSEDING_LAYOUTS)) {
+			expect(layoutForCountry(code), code).toBe(S42_SUPERSEDING_LAYOUTS[code])
+		}
+
+		for (const code of ["EC", "RO", "ZM"]) {
+			const citation = layoutCitationForCountry(code)
+
+			expect(citation, code).not.toBeNull()
+			expect(citation!.source, code).toBe(ConventionSource.PostalStandardS42)
+			expect(citation!.sha256, code).toBe(S42_LAYOUT_RECORDS[code]!.sha256)
+		}
+
+		// Romania prints county on its own line when present and omits it for Bucharest.
+		const bucharest = joinRendering(
+			renderAddress(layoutForCountry("RO")!, {
+				street: "Calea Giulesti",
+				house_number: "6-8",
+				postcode: "060274",
+				locality: "BUCHAREST",
+			})
+		)
+
+		expect(bucharest).toBe("Calea Giulesti 6-8\n060274 BUCHAREST")
+
+		const cluj = joinRendering(
+			renderAddress(layoutForCountry("RO")!, {
+				street: "Bd. Libertății",
+				house_number: "25",
+				postcode: "400015",
+				locality: "Cluj-Napoca",
+				region: "Jud. Cluj",
+			})
+		)
+
+		expect(cluj).toBe("Bd. Libertății 25\n400015 Cluj-Napoca\nJud. Cluj")
+
+		// Ecuador drops the literal hyphen between postcode and locality and prints optional province below.
+		const quito = joinRendering(
+			renderAddress(layoutForCountry("EC")!, {
+				street: "Francisco Dalmau",
+				house_number: "547",
+				postcode: "170303",
+				locality: "Quito",
+			})
+		)
+
+		expect(quito).toBe("Francisco Dalmau 547\n170303 Quito")
+
+		const cuenca = joinRendering(
+			renderAddress(layoutForCountry("EC")!, {
+				street: "Av. 12 de Abril",
+				house_number: "233",
+				postcode: "010203",
+				locality: "CUENCA",
+				region: "AZUAY",
+			})
+		)
+
+		expect(cuenca).toBe("Av. 12 de Abril 233\n010203 CUENCA\nAZUAY")
+
+		// Zambia prints the 5-digit postcode before the locality (`10101 LUSAKA`).
+		const lusaka = joinRendering(
+			renderAddress(layoutForCountry("ZM")!, {
+				house_number: "148A",
+				street: "Cairo Road",
+				dependent_locality: "Northmead",
+				postcode: "10101",
+				locality: "LUSAKA",
+			})
+		)
+
+		expect(lusaka).toBe("148A Cairo Road\nNorthmead\n10101 LUSAKA")
 	})
 })

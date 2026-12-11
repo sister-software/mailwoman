@@ -12,8 +12,8 @@
  * This table includes a country only where libaddressinput states no `fmt`, where its
  * `fmt` omits the locality line in the operator's own examples, or where its `fmt`
  * and street order print a line or a field in a place no example the operator prints puts it.
- * The United Arab Emirates uses `%N%n%O%n%A%n%S`, and Romania's `%Z %S %C` writes the
- * county between the postcode and the locality, a line none of its examples prints.
+ * The United Arab Emirates uses `%N%n%O%n%A%n%S`, and Lithuania's `%Z %C %S` writes the region
+ * after the locality on one line, a form none of its examples prints.
  *
  * Each layout transcribes the examples' line order.
  * The dependent-locality line follows the generated tables' convention: it renders a district
@@ -365,15 +365,6 @@ ${dependent_locality}
 ${locality}
 ${country}`,
 
-	// addressee / street + premises + intersection / building details / sub-locality
-	// (Conocoto) / postcode + locality (170303 - QUITO) / country.
-	EC: addr`${attention}
-${venue}
-${numberLastStreet}
-${dependent_locality}
-${postcode} - ${locality}
-${country}`,
-
 	// Mr. Samuel Habte / Awet Street 4 / ASMARA / ERITREA.
 	ER: addr`${attention}
 ${venue}
@@ -710,16 +701,6 @@ ${locality}
 ${region} ${postcode}
 ${country}`,
 
-	// Posta Romana S.A. / Calea Giulesti 6–8 / 060274 BUCHAREST / ROMANIA.
-	// ASTRA / Drumul Taberei nr. 35, bl.
-	// F5, sc. 2, parter, ap. 23 / Sector 6 / 061357 BUCHAREST / ROMANIA.
-	RO: addr`${attention}
-${venue}
-${numberLastStreet}
-${dependent_locality}
-${postcode} ${locality}
-${country}`,
-
 	// addressee / building number + street (3909 Abdullhamid Alkatib St) / additional number +
 	// district name (7318 Azahrah Dist.) / postcode (12987) / locality (RIYADH) / country.
 	SA: addr`${attention}
@@ -881,7 +862,4 @@ ${country}`,
 
 	// `See contact address`: Organisme général des postes / B.P. 1993 / SANA'A / YEMEN.
 	YE: NUMBER_FIRST_COMMA_LOCALITY,
-
-	// addressee / premise + street (21 Independence Avenue) / locality + postcode (KITWE 23456) / country.
-	ZM: LOCALITY_THEN_POSTCODE,
 }

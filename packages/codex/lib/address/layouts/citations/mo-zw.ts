@@ -216,6 +216,27 @@ export const MO_ZW_LAYOUT_CITATIONS: Readonly<Record<string, LayoutCitation>> = 
 		[["Monsieur Jean DURAND", "7 AVENUE JEAN ALBANY", "97400 ST DENIS", "FRANCE"], ["See France."]],
 		[SEE_FRANCE]
 	),
+	RO: {
+		source: ConventionSource.PostalStandardS42,
+		url: "https://www.upu.int/UPU/media/upu/PostalEntitiesFiles/s42/rouEn.pdf",
+		documentDate: "2021-11",
+		retrievedAt: "2026-12-11",
+		sha256: "d47fe607c7f3c5536716fc57334ad24aeef027388701fb4035a4efb0a763ad2c",
+		examples: [
+			[
+				"Romacris SRL",
+				"Bulevard Averescu Alexandru, mareşal 3-A",
+				"Bloc 112, sc. 1, et. 1, ap. 2",
+				"435602 Baia Mare Jud. Maramureş",
+			],
+			["Dl. Avram Ion", "Soseaua Kiseleff Pavel Dimitrievici, g-ral 7", "Bl.1, ap. 4", "013037 Bucuresti Sector 1"],
+		],
+		unexpressed: [
+			"the SAFD prints `district-județ` at the end of the locality line (`435602 Baia Mare Jud. Maramureş`), whereas Poșta Română's envelope format prints the county on its own line below `postcode locality` and omits it for Bucharest sectors; this layout keeps the separate county line",
+			"the building, staircase, floor and apartment line below the street (`Bloc 112, sc. 1, et. 1, ap. 2`); this layout prints the unit on the street line",
+			"the earlier 2007-10 UPU description (`rouEn.pdf`, sha256 a59ca12648bd36f39d90be6f5f40bb50193462267d7f4e2dc3741e99f21babfa) printed only two Bucharest examples and omitted the county; this 2021-11 SAFD includes `județ` in 32 of 38 non-Bucharest examples",
+		],
+	},
 	SJ: upuDescription(
 		"sjm",
 		"2004-5",
@@ -364,6 +385,21 @@ export const MO_ZW_LAYOUT_CITATIONS: Readonly<Record<string, LayoutCitation>> = 
 		[["Monsieur Jean DURAND", "5 RUE DE L OCEAN", "97600 MAMOUDZOU", "FRANCE"], ["See France."]],
 		[SEE_FRANCE]
 	),
+	ZM: {
+		source: ConventionSource.PostalStandardS42,
+		url: "https://www.upu.int/UPU/media/upu/PostalEntitiesFiles/s42/zmbEn.pdf",
+		documentDate: "2012-2",
+		retrievedAt: "2026-12-11",
+		sha256: "b5f98bdab503f3466f5644054768466ad758239e79f0d4ffbb86a138751fe20d",
+		examples: [
+			["Mr. B Mwansa", "P.O. Box 71845", "50101 Kansenshi", "ZAMBIA"],
+			["Mr. B Mwansa", "Stanbic Bank House", "148A Cairo Road", "Northmead", "12345 LUSAKA"],
+		],
+		unexpressed: [
+			"the building and door line above the street (`Stanbic Bank House`), postal agency lines, and non-street plot lines",
+			"the 2013-1 UPU description (`zmbEn.pdf`, sha256 68ed14ab0a822b8a23e0700402b89a265c3cafdba88e5dedb3ade60f7adf6a9a) states `5 digits to the left of the locality name` in its header while printing unassigned examples in reverse order (`KITWE 23456`); all 90 examples in this SAFD and ZamPost's current format print `postcode town` (`10101 LUSAKA`)",
+		],
+	},
 	ZW: upuDescription(
 		"zwe",
 		"2005-3",

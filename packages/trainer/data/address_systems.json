@@ -538,7 +538,7 @@
 		{
 			"country": "EC",
 			"script": "local",
-			"system": 8
+			"system": 6
 		},
 		{
 			"country": "EE",
@@ -1183,7 +1183,7 @@
 		{
 			"country": "RO",
 			"script": "local",
-			"system": 8
+			"system": 6
 		},
 		{
 			"country": "RS",
@@ -1483,7 +1483,7 @@
 		{
 			"country": "ZM",
 			"script": "local",
-			"system": 0
+			"system": 1
 		},
 		{
 			"country": "ZW",
