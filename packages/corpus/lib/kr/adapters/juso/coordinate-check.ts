@@ -29,18 +29,16 @@ const RESTRICTED_NAME_PATTERNS: ReadonlyArray<readonly [pattern: RegExp, label: 
 ]
 
 /**
- * Column header tokens that identify coordinate fields in delimited tables.
+ * Unambiguous column header tokens that identify coordinate fields on their own.
+ *
+ * Short words that also appear as Korean place or building names (`경도`, `위도`, `x`, `y`, `lat`, `lon`, `lng`)
+ * are matched only when both axes of a coordinate pair appear in the same row.
  */
 const COORDINATE_HEADER_NAMES: ReadonlySet<string> = new Set([
 	"x좌표",
 	"y좌표",
 	"출입구x좌표",
 	"출입구y좌표",
-	"경도",
-	"위도",
-	"lat",
-	"lon",
-	"lng",
 	"latitude",
 	"longitude",
 	"entrc_x",
@@ -121,6 +119,10 @@ export function assertCoordinateFreeJusoRow(
 	let tmFloatCount = 0
 	let hasBareXHeader = false
 	let hasBareYHeader = false
+	let hasShortLonHeader = false
+	let hasShortLatHeader = false
+	let hasKrLonHeader = false
+	let hasKrLatHeader = false
 
 	for (const rawValue of columns) {
 		const value = rawValue.trim()
@@ -141,6 +143,22 @@ export function assertCoordinateFreeJusoRow(
 			hasBareYHeader = true
 		}
 
+		if (lowered === "lon" || lowered === "lng") {
+			hasShortLonHeader = true
+		}
+
+		if (lowered === "lat") {
+			hasShortLatHeader = true
+		}
+
+		if (value === "경도") {
+			hasKrLonHeader = true
+		}
+
+		if (value === "위도") {
+			hasKrLatHeader = true
+		}
+
 		if (value.includes(".")) {
 			if (KOREA_WGS84_LON.test(value)) {
 				hasWgsLon = true
@@ -156,7 +174,15 @@ export function assertCoordinateFreeJusoRow(
 		}
 	}
 
-	if ((hasBareXHeader && hasBareYHeader) || (hasWgsLon && hasWgsLat) || tmFloatCount >= 2) {
+	if (
+		(hasBareXHeader && hasBareYHeader) ||
+		(hasShortLonHeader && hasShortLatHeader) ||
+		(hasKrLonHeader && hasKrLatHeader)
+	) {
+		throw new Error(`juso-kr: member ${memberName} contains coordinate header columns. ${STATUTE_NOTICE}`)
+	}
+
+	if ((hasWgsLon && hasWgsLat) || tmFloatCount >= 2) {
 		throw new Error(`juso-kr: member ${memberName} contains coordinate-valued columns. ${STATUTE_NOTICE}`)
 	}
 }

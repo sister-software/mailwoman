@@ -42,6 +42,7 @@ describe("assertCoordinateFreeJusoRow", () => {
 	it("admits text-only 주소DB and 영문도로명주소DB rows with expected column counts", () => {
 		const addressRow = "1111011900102150000000001|111102005001|01|0|145|2|03186||||0".split("|")
 		const supplementRow = "1111010100100010000030843|1111051500|청운효자동|03046|||X|X|1".split("|")
+		const gyeongdoBuildingRow = "4723031033102970000017104|4723031000|청통면|38868||||경도|0".split("|")
 
 		const englishRow =
 			"11110101310001200009400000|1111010100|Seoul|Jongno-gu|Cheongun-dong||111103100012|Jahamun-ro|0|94|0|03047|0|144|3|20110729|".split(
@@ -50,6 +51,7 @@ describe("assertCoordinateFreeJusoRow", () => {
 
 		expect(() => assertCoordinateFreeJusoRow("주소_서울특별시.txt", addressRow, [11])).not.toThrow()
 		expect(() => assertCoordinateFreeJusoRow("부가정보_서울특별시.txt", supplementRow, [9])).not.toThrow()
+		expect(() => assertCoordinateFreeJusoRow("부가정보_경상북도.txt", gyeongdoBuildingRow, [9])).not.toThrow()
 		expect(() => assertCoordinateFreeJusoRow("rneng_seoul.txt", englishRow, [17])).not.toThrow()
 	})
 
@@ -79,6 +81,7 @@ describe("assertCoordinateFreeJusoRow", () => {
 
 	it("refuses rows with coordinate header labels", () => {
 		const krHeader = "관리번호|도로명코드|일련번호|지하|본번|부번|우편번호|X좌표|Y좌표||비고".split("|")
+		const krLonLatHeader = "관리번호|도로명코드|일련번호|지하|본번|부번|우편번호|경도|위도||비고".split("|")
 		const enHeader = "id|code|seq|ug|main|sub|postcode|lon|lat|a|b".split("|")
 		const xyHeader = "id|code|seq|ug|main|sub|postcode|x|y|a|b".split("|")
 
@@ -86,12 +89,16 @@ describe("assertCoordinateFreeJusoRow", () => {
 			/coordinate header column/u
 		)
 
+		expect(() => assertCoordinateFreeJusoRow("주소_서울특별시.txt", krLonLatHeader, [11])).toThrow(
+			/coordinate header columns/u
+		)
+
 		expect(() => assertCoordinateFreeJusoRow("주소_서울특별시.txt", enHeader, [11])).toThrow(
-			/coordinate header column/u
+			/coordinate header columns/u
 		)
 
 		expect(() => assertCoordinateFreeJusoRow("주소_서울특별시.txt", xyHeader, [11])).toThrow(
-			/coordinate-valued columns/u
+			/coordinate header columns/u
 		)
 	})
 })
