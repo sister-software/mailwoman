@@ -366,6 +366,32 @@ export function chooseKREnglishRegister(rng: SeededRandom): string {
 	)
 }
 
+function maxEnglishRenderedLength(row: JusoEnglishRow): number {
+	let length = (row.underground ? "Jiha ".length : 0) + codePointLength(row.number) + 1 + codePointLength(row.road)
+
+	if (row.eupmyeondong.endsWith("-eup") || row.eupmyeondong.endsWith("-myeon")) {
+		length += 2 + codePointLength(row.eupmyeondong)
+	}
+
+	if (row.sigungu) {
+		for (const part of row.sigungu.split(",")) {
+			const trimmed = part.trim()
+
+			if (!trimmed) continue
+
+			length += 2 + codePointLength(trimmed)
+		}
+	}
+
+	length += 2 + codePointLength(row.region)
+
+	if (row.postcode) {
+		length += 1 + codePointLength(row.postcode)
+	}
+
+	return length + 2 + ENGLISH_COUNTRY_NAME.length
+}
+
 /**
  * Returns the drop reason for an English road-name register row, or `null` when it renders.
  */
@@ -381,6 +407,10 @@ export function krEnglishIneligibility(row: JusoEnglishRow, maxFieldChars: numbe
 	}
 
 	if (row.number.includes(" ")) return "whitespace_shape"
+
+	if (maxEnglishRenderedLength(row) > MAX_RENDERED_CHARS) {
+		return "row_too_long"
+	}
 
 	return null
 }

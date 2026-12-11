@@ -329,5 +329,19 @@ describe("renderKREnglishRow", () => {
 		expect(krEnglishIneligibility(englishRow({ postcode: "" }), 64)).toBe("missing_field")
 		expect(krEnglishIneligibility(englishRow({ road: "a".repeat(65) }), 64)).toBe("field_too_long")
 		expect(krEnglishIneligibility(englishRow({ number: "1 2" }), 64)).toBe("whitespace_shape")
+
+		expect(
+			krEnglishIneligibility(
+				englishRow({
+					region: "Chungcheongbuk-do",
+					sigungu: "Cheongwon-gu, Cheongju-si",
+					eupmyeondong: "Ochang-eup",
+					road: "Dureung 1-gil",
+					number: "61-105",
+					postcode: "28104",
+				}),
+				64
+			)
+		).toBe("row_too_long")
 	})
 })
