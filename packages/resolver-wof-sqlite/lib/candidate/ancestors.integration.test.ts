@@ -650,4 +650,205 @@ describe("the candidate ancestors sidecar", () => {
 			buildCandidateTable({ input, output: scratch.path("bad-out.db"), boundaries: badBounds })
 		).rejects.toThrow(/has no `polygons` table/u)
 	})
+
+	test("preserves region and country ancestors when a metropolis overlaps more than MAX_ANCESTOR_DEPTH counties", async () => {
+		const input = scratch.path("megacity-admin.db")
+		const boundaries = scratch.path("megacity-polygons.db")
+		const output = scratch.path("megacity-candidate.db")
+
+		const KR_COUNTRY = 85_632_231
+		const SEOUL_REGION = 85_673_185
+		const SEOUL_LOCALITY = 102_026_327
+		const FIRST_COUNTY = 890_470_000
+		const COUNTY_COUNT = 20
+
+		using admin = new DatabaseClient<WOFDatabase>(input)
+
+		admin.exec(`
+			CREATE TABLE spr (
+				id INTEGER PRIMARY KEY, parent_id INTEGER, name TEXT, placetype TEXT, country TEXT,
+				latitude REAL, longitude REAL,
+				min_latitude REAL, min_longitude REAL, max_latitude REAL, max_longitude REAL,
+				is_current INTEGER, is_deprecated INTEGER
+			);
+			CREATE TABLE place_population (id INTEGER PRIMARY KEY, population INTEGER NOT NULL DEFAULT 0);
+			CREATE TABLE place_search (wof_id INTEGER PRIMARY KEY, alt_names TEXT);
+			CREATE TABLE place_abbr (id INTEGER PRIMARY KEY, abbr TEXT);
+			CREATE TABLE ancestors (id INTEGER, ancestor_id INTEGER, ancestor_placetype TEXT);
+
+			INSERT INTO spr VALUES (${KR_COUNTRY}, -1, 'South Korea', 'country', 'KR', 36.5, 127.8, 33.0, 124.5, 38.6, 130.9, 1, 0);
+			INSERT INTO spr VALUES (${SEOUL_REGION}, ${KR_COUNTRY}, 'Seoul', 'region', 'KR', 37.56, 126.98, 37.4, 126.7, 37.7, 127.2, 1, 0);
+			INSERT INTO spr VALUES (${SEOUL_LOCALITY}, ${FIRST_COUNTY}, 'Seoul', 'locality', 'KR', 37.56, 126.98, 37.45, 126.8, 37.65, 127.2, 1, 0);
+			INSERT INTO place_population VALUES (${SEOUL_LOCALITY}, 10349312);
+
+			INSERT INTO ancestors VALUES (${SEOUL_REGION}, ${KR_COUNTRY}, 'country');
+			INSERT INTO ancestors VALUES (${SEOUL_LOCALITY}, ${FIRST_COUNTY}, 'county');
+			INSERT INTO ancestors VALUES (${SEOUL_LOCALITY}, ${SEOUL_REGION}, 'region');
+			INSERT INTO ancestors VALUES (${SEOUL_LOCALITY}, ${KR_COUNTRY}, 'country');
+		`)
+
+		const insSPR = admin.prepare("INSERT INTO spr VALUES (?, ?, ?, 'county', 'KR', 37.55, ?, 37.45, ?, 37.65, ?, 1, 0)")
+
+		const insAnc = admin.prepare("INSERT INTO ancestors VALUES (?, ?, ?)")
+
+		using poly = new DatabaseClient<PolygonDatabase>(boundaries)
+		await createPolygonsTable(poly)
+		const insPoly = poly.prepare("INSERT INTO polygons (id, geom) VALUES (?, ?)")
+
+		insPoly.run(SEOUL_LOCALITY, stringifyJSON(rectanglePolygon(126.8, 37.45, 127.2, 37.65)))
+
+		const sliceWidth = 0.4 / COUNTY_COUNT
+
+		for (let i = 0; i < COUNTY_COUNT; i++) {
+			const cid = FIRST_COUNTY + i
+			const minLon = 126.8 + i * sliceWidth
+			const maxLon = minLon + sliceWidth
+			const midLon = (minLon + maxLon) / 2
+
+			insSPR.run(cid, SEOUL_REGION, `Gu-${i}`, midLon, minLon, maxLon)
+			insAnc.run(cid, SEOUL_REGION, "region")
+			insAnc.run(cid, KR_COUNTRY, "country")
+			insPoly.run(cid, stringifyJSON(rectanglePolygon(minLon, 37.45, maxLon, 37.65)))
+		}
+
+		await buildCandidateTable({ input, output, boundaries })
+
+		using lk = new WOFCandidateTableLookup({ databasePath: output })
+		const chain = lk.ancestors!(SEOUL_LOCALITY)
+
+		expect(chain).toHaveLength(16)
+		expect(chain[0]).toEqual({ id: FIRST_COUNTY, placetype: "county", name: "Gu-0", isPrimary: true })
+		expect(chain.some((a) => a.id === SEOUL_REGION && a.placetype === "region")).toBe(true)
+		expect(chain.at(-1)).toEqual({ id: KR_COUNTRY, placetype: "country", name: "South Korea" })
+	})
+
+	test("repairs mojibake, conflated parents, country-less localities, MN kh variants, KY postal islands, and CL populations end to end", async () => {
+		const input = scratch.path("s42-fixes-admin.db")
+		const output = scratch.path("s42-fixes-candidate.db")
+
+		using admin = new DatabaseClient<WOFDatabase>(input)
+
+		admin.exec(`
+			CREATE TABLE spr (
+				id INTEGER PRIMARY KEY, parent_id INTEGER, name TEXT, placetype TEXT, country TEXT,
+				latitude REAL, longitude REAL,
+				min_latitude REAL, min_longitude REAL, max_latitude REAL, max_longitude REAL,
+				is_current INTEGER, is_deprecated INTEGER
+			);
+			CREATE TABLE place_population (id INTEGER PRIMARY KEY, population INTEGER NOT NULL DEFAULT 0);
+			CREATE TABLE place_search (wof_id INTEGER PRIMARY KEY, alt_names TEXT);
+			CREATE TABLE place_abbr (id INTEGER PRIMARY KEY, abbr TEXT);
+			CREATE TABLE ancestors (id INTEGER, ancestor_id INTEGER, ancestor_placetype TEXT);
+
+			-- RS: Niµ mojibake + conflated Palilula (1108810015) under Grad Beograd (85688279)
+			INSERT INTO spr VALUES (85633755, -1, 'Serbia', 'country', 'RS', 44.0, 21.0, 42.2, 18.8, 46.2, 23.0, 1, 0);
+			INSERT INTO spr VALUES (85688279, 85633755, 'Grad Beograd', 'region', 'RS', 44.67, 20.41, 44.26, 19.98, 45.10, 20.85, 1, 0);
+			INSERT INTO spr VALUES (85688285, 85633755, 'Nišavski upravni okrug', 'region', 'RS', 43.34, 21.94, 43.06, 21.46, 43.82, 22.35, 1, 0);
+			INSERT INTO spr VALUES (1108810015, 85688279, 'Palilula', 'localadmin', 'RS', 44.92, 20.45, 43.23, 20.29, 45.10, 21.98, 1, 0);
+			INSERT INTO spr VALUES (101911139, 1108810015, 'Ni\u00B5', 'locality', 'RS', 43.31274, 21.875424, 43.28, 21.85, 43.33, 21.96, 1, 0);
+			INSERT INTO place_population VALUES (101911139, 250000);
+			INSERT INTO ancestors VALUES (85688279, 85633755, 'country');
+			INSERT INTO ancestors VALUES (85688285, 85633755, 'country');
+			INSERT INTO ancestors VALUES (1108810015, 85688279, 'region');
+			INSERT INTO ancestors VALUES (1108810015, 85633755, 'country');
+			INSERT INTO ancestors VALUES (101911139, 1108810015, 'localadmin');
+			INSERT INTO ancestors VALUES (101911139, 85688279, 'region');
+			INSERT INTO ancestors VALUES (101911139, 85633755, 'country');
+
+			-- UG: Wakiso (890433275) misparented under Busiro (1092074461) -> Bugiri (85679975) -> Eastern Region
+			INSERT INTO spr VALUES (85632625, -1, 'Uganda', 'country', 'UG', 1.37, 32.29, -1.48, 29.57, 4.23, 35.04, 1, 0);
+			INSERT INTO spr VALUES (9895094866, 85632625, 'Central Region', 'macroregion', 'UG', 0.5, 32.5, -1.0, 31.0, 1.5, 33.5, 1, 0);
+			INSERT INTO spr VALUES (9895094867, 85632625, 'Eastern Region', 'macroregion', 'UG', 0.5, 33.8, -1.0, 33.0, 2.0, 35.0, 1, 0);
+			INSERT INTO spr VALUES (85679879, 9895094866, 'Wakiso', 'region', 'UG', 0.48, 32.57, -0.15, 32.19, 0.59, 32.69, 1, 0);
+			INSERT INTO spr VALUES (85679975, 9895094867, 'Bugiri', 'region', 'UG', -0.17, 33.82, -1.0, 33.61, 0.73, 33.98, 1, 0);
+			INSERT INTO spr VALUES (1092074461, 85679975, 'Busiro', 'county', 'UG', -0.17, 33.82, -1.0, 32.19, 0.73, 33.98, 1, 0);
+			INSERT INTO spr VALUES (890433275, 1092074461, 'Wakiso', 'locality', 'UG', 0.40444, 32.45944, 0.40444, 32.45944, 0.40444, 32.45944, 1, 0);
+			INSERT INTO place_population VALUES (890433275, 20530);
+			INSERT INTO ancestors VALUES (85679879, 9895094866, 'macroregion');
+			INSERT INTO ancestors VALUES (85679879, 85632625, 'country');
+			INSERT INTO ancestors VALUES (85679975, 9895094867, 'macroregion');
+			INSERT INTO ancestors VALUES (85679975, 85632625, 'country');
+			INSERT INTO ancestors VALUES (890433275, 1092074461, 'county');
+			INSERT INTO ancestors VALUES (890433275, 85679975, 'region');
+			INSERT INTO ancestors VALUES (890433275, 9895094867, 'macroregion');
+			INSERT INTO ancestors VALUES (890433275, 85632625, 'country');
+
+			-- KY: country present, West Bay (421173021) has only self row in ancestors, islands absent
+			INSERT INTO spr VALUES (9000003580718, -1, 'Cayman Islands', 'country', 'KY', 19.5, -80.67, 19.26, -81.43, 19.76, -79.72, 1, 0);
+			INSERT INTO spr VALUES (421173021, -1, 'West Bay', 'locality', 'KY', 19.38, -81.39, 19.37, -81.40, 19.39, -81.38, 1, 0);
+			INSERT INTO place_population VALUES (421173021, 10768);
+			INSERT INTO ancestors VALUES (421173021, 421173021, 'locality');
+
+			-- MN: Ulaanbaatar Bayanzu'rx (1092034375) vs Hövsgöl Bayanzu'rx (1092034423)
+			INSERT INTO spr VALUES (85632439, -1, 'Mongolia', 'country', 'MN', 46.8, 103.8, 41.5, 87.7, 52.2, 119.9, 1, 0);
+			INSERT INTO spr VALUES (85674783, 85632439, 'Ulaanbaatar', 'region', 'MN', 47.97, 106.98, 47.3, 106.3, 48.3, 108.5, 1, 0);
+			INSERT INTO spr VALUES (85674741, 85632439, 'Hövsgöl', 'region', 'MN', 50.3, 100.1, 48.2, 96.8, 52.1, 102.8, 1, 0);
+			INSERT INTO spr VALUES (1092034375, 85674783, 'Bayanzu''rx', 'county', 'MN', 47.95, 107.17, 47.8, 106.9, 48.1, 107.4, 1, 0);
+			INSERT INTO spr VALUES (1092034423, 85674741, 'Bayanzu''rx', 'county', 'MN', 50.26, 98.67, 50.0, 98.2, 50.6, 99.1, 1, 0);
+			INSERT INTO ancestors VALUES (85674783, 85632439, 'country');
+			INSERT INTO ancestors VALUES (85674741, 85632439, 'country');
+			INSERT INTO ancestors VALUES (1092034375, 85674783, 'region');
+			INSERT INTO ancestors VALUES (1092034375, 85632439, 'country');
+			INSERT INTO ancestors VALUES (1092034423, 85674741, 'region');
+			INSERT INTO ancestors VALUES (1092034423, 85632439, 'country');
+
+			-- CL: Santiago Providencia (102017173, null pop) vs rural hamlet (8302626772440, pop 123)
+			INSERT INTO spr VALUES (85633057, -1, 'Chile', 'country', 'CL', -35.7, -71.5, -56.0, -76.0, -17.5, -66.4, 1, 0);
+			INSERT INTO spr VALUES (102017173, 85633057, 'Providencia', 'locality', 'CL', -33.43, -70.60, -33.44, -70.62, -33.42, -70.59, 1, 0);
+			INSERT INTO spr VALUES (8302626772440, 85633057, 'Providencia', 'locality', 'CL', -35.40, -71.58, -35.41, -71.59, -35.39, -71.57, 1, 0);
+			INSERT INTO place_population VALUES (8302626772440, 123);
+			INSERT INTO ancestors VALUES (102017173, 85633057, 'country');
+			INSERT INTO ancestors VALUES (8302626772440, 85633057, 'country');
+		`)
+
+		await buildCandidateTable({ input, output })
+
+		using built = new DatabaseClient<WOFDatabase>(output, { readOnly: true })
+		using lk = new WOFCandidateTableLookup({ databasePath: output })
+
+		// RS Niš repaired from Niµ and reparented to Nišavski upravni okrug (not Grad Beograd)
+		const nisHits = await lk.findPlace({ text: "Nis", country: "RS", placetype: "locality", limit: 5 })
+		expect(nisHits[0]?.id).toBe(101_911_139)
+		expect(nisHits[0]?.name).toBe("Niš")
+		expect(lk.ancestors!(101_911_139).map((a) => a.id)).toEqual([85_688_285, 85_633_755])
+
+		const nisRegion = getRow<{ region_id: number }>(
+			built.prepare("SELECT region_id FROM candidate WHERE spr_id = 101911139 AND is_primary = 1")
+		)
+
+		expect(nisRegion?.region_id).toBe(85_688_285)
+
+		// UG Wakiso reparented to region Wakiso -> Central Region -> Uganda
+		expect(lk.ancestors!(890_433_275).map((a) => a.id)).toEqual([85_679_879, 9_895_094_866, 85_632_625])
+
+		const wakisoRegion = getRow<{ region_id: number }>(
+			built.prepare("SELECT region_id FROM candidate WHERE spr_id = 890433275 AND is_primary = 1")
+		)
+
+		expect(wakisoRegion?.region_id).toBe(85_679_879)
+
+		// KY West Bay receives country fallback and Grand Cayman / Cayman Brac resolve under KY
+		expect(lk.ancestors!(421_173_021)).toEqual([
+			{ id: 9_000_003_580_718, placetype: "country", name: "Cayman Islands" },
+		])
+
+		const grandCayman = await lk.findPlace({ text: "Grand Cayman", country: "KY", placetype: "region", limit: 5 })
+		expect(grandCayman[0]?.name).toBe("Grand Cayman")
+
+		expect(lk.ancestors!(Number(grandCayman[0]!.id))).toEqual([
+			{ id: 9_000_003_580_718, placetype: "country", name: "Cayman Islands" },
+		])
+
+		const caymanBrac = await lk.findPlace({ text: "Cayman Brac", country: "KY", placetype: "region", limit: 5 })
+		expect(caymanBrac[0]?.name).toBe("Cayman Brac")
+
+		// MN Bayanzurkh matches Ulaanbaatar duureg (1092034375) ahead of Hövsgöl (1092034423)
+		const mnHits = await lk.findPlace({ text: "Bayanzurkh", country: "MN", placetype: "county", limit: 5 })
+		expect(mnHits[0]?.id).toBe(1_092_034_375)
+		expect(lk.ancestors!(1_092_034_375).map((a) => a.id)).toEqual([85_674_783, 85_632_439])
+
+		// CL Providencia Santiago (102017173) outranks rural hamlet (8302626772440)
+		const clHits = await lk.findPlace({ text: "Providencia", country: "CL", placetype: "locality", limit: 5 })
+		expect(clHits[0]?.id).toBe(102_017_173)
+	})
 })

@@ -14,6 +14,7 @@ import type { PathBuilderLike } from "path-ts"
 import { POPULATION_CORRECTIONS } from "#build/population-corrections"
 import { explodeAliasBags } from "#candidate/alias-bags"
 import { MIN_SECONDARY_COUNTY_SHARE } from "#candidate/ancestors/county-overlaps"
+import { repairRegionAncestryMap } from "#candidate/ancestors/repairs"
 import { buildAncestorsSidecar } from "#candidate/ancestors/sidecar"
 import { stageBareAdminNames } from "#candidate/bare-admin-names"
 import { createCapitalTable } from "#candidate/capital-schema"
@@ -24,11 +25,14 @@ import { stageExtractRows } from "#candidate/extract-rows"
 import { createCandidateFTS } from "#candidate/fts"
 import { IMPORTANCE_JOIN_RADIUS_KM, loadImportanceIndex } from "#candidate/importance"
 import { applyCandidateKeyFold, type CandidateKeyFold } from "#candidate/key-fold"
+import { repairCandidateMojibake } from "#candidate/mojibake"
+import { stageMongolianLatinVariants } from "#candidate/mongolian-variants"
 import { GLOSS_KEY_THRESHOLD, stampNameRoles } from "#candidate/name-roles"
 import { refuseNicknamesOfNamesakes } from "#candidate/nickname-namesakes"
 import { type CandidateOutcomeInputs, type CandidateOutcomeResult, stageCandidateOutcomes } from "#candidate/outcomes"
 import { stageOvertureTwins } from "#candidate/overture-twins"
 import type { PlaceAttrs, StageRowNameMeta } from "#candidate/place-attrs"
+import { stagePostalIslandRegions } from "#candidate/postal-islands"
 import { createCandidatePrefix } from "#candidate/prefix"
 import {
 	CANDIDATE_COLUMNS,
@@ -340,7 +344,11 @@ export interface BuildCandidateResult {
  * Each place's region from the admin database's `ancestors`, the lowest id
  * when it has more than one, with the count of places that have more than one.
  */
-function loadRegionAncestry(src: DatabaseClient<WOFDatabase>): { regionOf: Map<number, number>; multiRegion: number } {
+function loadRegionAncestry(src: DatabaseClient<WOFDatabase>): {
+	regionOf: Map<number, number>
+	multiRegion: number
+	repaired: number
+} {
 	const regionOf = new Map<number, number>()
 	let multiRegion = 0
 
@@ -357,7 +365,9 @@ function loadRegionAncestry(src: DatabaseClient<WOFDatabase>): { regionOf: Map<n
 		}
 	}
 
-	return { regionOf, multiRegion }
+	const repaired = repairRegionAncestryMap(src, regionOf)
+
+	return { regionOf, multiRegion, repaired }
 }
 
 /**
@@ -394,6 +404,65 @@ async function refuseNicknamesAndTwins(
 	}
 
 	return { nicknames, twins }
+}
+
+/**
+ * Stages derived surface variants (country display names, bare admin names, Mongolian `kh` transliterations)
+ * and supplemental postal island regions before alias expansion and ancestry closure.
+ */
+function stageDerivedNamesAndSupplements(ctx: {
+	attrs: Map<number, PlaceAttrs>
+	ccodes: ReadonlyMap<string, number>
+	ptID: (pt: string | null) => number
+	stageRow: (k: string, a: PlaceAttrs, sid: number, isPrimary: number, meta?: StageRowNameMeta) => void
+	kdb: DatabaseClient<CandidateDatabase>
+	progress: (phase: string, message: string) => void
+}): void {
+	const iso2ByID = new Map([...ctx.ccodes].map(([code, id]) => [id, code]))
+
+	ctx.progress(
+		"country-display-names",
+		`${stageCountryDisplayNames({
+			attrs: ctx.attrs,
+			iso2ByID,
+			countryPtID: ctx.ptID("country"),
+			stageRow: ctx.stageRow,
+			tx: ctx.kdb,
+		}).toLocaleString()} country surfaces`
+	)
+
+	ctx.progress(
+		"bare-admin-names",
+		`${stageBareAdminNames({
+			attrs: ctx.attrs,
+			iso2ByID,
+			stageRow: ctx.stageRow,
+			tx: ctx.kdb,
+		}).toLocaleString()} bare admin names`
+	)
+
+	ctx.progress(
+		"mongolian-variants",
+		`${stageMongolianLatinVariants({
+			attrs: ctx.attrs,
+			iso2ByID,
+			stageRow: ctx.stageRow,
+			tx: ctx.kdb,
+		}).toLocaleString()} Mongolian Latin kh variants`
+	)
+
+	const stagedIslands = stagePostalIslandRegions({
+		attrs: ctx.attrs,
+		ccodes: ctx.ccodes,
+		countryPtID: ctx.ptID("country"),
+		regionPtID: ctx.ptID("region"),
+		stageRow: ctx.stageRow,
+		tx: ctx.kdb,
+	})
+
+	if (stagedIslands > 0) {
+		ctx.progress("postal-islands", `${stagedIslands.toLocaleString()} postal island regions`)
+	}
 }
 
 /**
@@ -464,12 +533,13 @@ export async function buildCandidateTable(opts: BuildCandidateOptions): Promise<
 	}
 
 	progress("region", "loading region ancestry")
-	const { regionOf, multiRegion } = loadRegionAncestry(src)
+	const { regionOf, multiRegion, repaired: repairedRegions } = loadRegionAncestry(src)
 
 	progress(
 		"region",
 		`${regionOf.size.toLocaleString()} places carry a region` +
-			(multiRegion ? ` (${multiRegion.toLocaleString()} carry more than one; stamped with the lowest id)` : "")
+			(multiRegion ? ` (${multiRegion.toLocaleString()} carry more than one; stamped with the lowest id)` : "") +
+			(repairedRegions ? `; ${repairedRegions.toLocaleString()} repaired from conflated intermediate parents` : "")
 	)
 
 	const insStage = kdb.prepare(`INSERT INTO cand_stage VALUES (${CANDIDATE_COLUMNS.map(() => "?").join(", ")})`)
@@ -501,7 +571,7 @@ export async function buildCandidateTable(opts: BuildCandidateOptions): Promise<
 			(wofPop === null && r.placetype === "country" ? (COUNTRY_POPULATION[String(r.country ?? "")] ?? null) : wofPop)
 
 		const neg = -Math.log10((pop ?? importance?.estimatedPopulation(sid) ?? 0) + 1)
-		const name = String(r.name ?? "")
+		const name = repairCandidateMojibake(String(r.name ?? ""))
 		const pkey = normalizeLocalityForKey(name)
 		const lat = r.lat as number
 		const lon = r.lon as number
@@ -597,26 +667,7 @@ export async function buildCandidateTable(opts: BuildCandidateOptions): Promise<
 		)
 	}
 
-	progress(
-		"country-display-names",
-		`${stageCountryDisplayNames({
-			attrs,
-			iso2ByID: new Map([...ccodes].map(([code, id]) => [id, code])),
-			countryPtID: ptID("country"),
-			stageRow,
-			tx: kdb,
-		}).toLocaleString()} country surfaces`
-	)
-
-	progress(
-		"bare-admin-names",
-		`${stageBareAdminNames({
-			attrs,
-			iso2ByID: new Map([...ccodes].map(([code, id]) => [id, code])),
-			stageRow,
-			tx: kdb,
-		}).toLocaleString()} bare admin names`
-	)
+	stageDerivedNamesAndSupplements({ attrs, ccodes, ptID, stageRow, kdb, progress })
 
 	progress("aliases", "exploding alias bags")
 
@@ -675,11 +726,14 @@ export async function buildCandidateTable(opts: BuildCandidateOptions): Promise<
 
 	stampNameVariants({ src, out: kdb, attrs, progress })
 
+	const placetypeByID = new Map([...ptcodes].map(([pt, id]) => [id, pt]))
+
 	const sidecar = await buildAncestorsSidecar({
 		src,
 		out: kdb,
 		attrs,
 		ptID,
+		placetypeByID,
 		...(opts.boundaries ? { boundariesPath: opts.boundaries } : {}),
 		minSecondaryCountyShare: opts.minSecondaryCountyShare ?? MIN_SECONDARY_COUNTY_SHARE,
 		progress,
