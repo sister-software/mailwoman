@@ -17,22 +17,22 @@
  * and excludes the commercial training stack.
  * The checkout writes it into Payment Link metadata, and fulfillment records it on every purchased key.
  */
-export const AGREEMENT_VERSION = "commercial-2026-11"
+export const AGREEMENT_VERSION = "commercial-2026-12"
 
 /**
- * The platform agreement checkout sold before {@linkcode AGREEMENT_VERSION}.
+ * The platform agreements checkout sold before {@linkcode AGREEMENT_VERSION}.
  *
- * Keys issued under it keep it.
- * Its page stays published at its own address.
+ * Keys issued under them keep them.
+ * Their pages stay published at their own addresses.
  */
-export const PREVIOUS_AGREEMENT_VERSIONS = ["commercial-2026-10"] as const
+export const PREVIOUS_AGREEMENT_VERSIONS = ["commercial-2026-10", "commercial-2026-11"] as const
 
 /**
  * The written training agreement a commercial training grant is issued under.
  *
  * It is negotiated and signed outside checkout, and the issuer writes its version into every grant.
  */
-export const TRAINING_AGREEMENT_VERSION = "commercial-training-2026-11"
+export const TRAINING_AGREEMENT_VERSION = "commercial-training-2026-12"
 
 /**
  * The site path of an agreement version's page.

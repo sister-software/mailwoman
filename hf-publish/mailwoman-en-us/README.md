@@ -177,7 +177,7 @@ The training corpus `v0.9.4-compact` combines open national address registers, O
 This model is dual-licensed under **`AGPL-3.0-only OR LicenseRef-Commercial`**. Hugging Face YAML metadata accepts a single primary license identifier (`license: agpl-3.0`); the commercial license option granted by Nirrius LLC (d/b/a Sister Software) applies as stated in [`LICENSE`](./LICENSE).
 
 - Open-source terms: https://github.com/sister-software/mailwoman/blob/main/LICENSE.md
-- Commercial terms: https://mailwoman.post/license/terms/commercial-2026-11
+- Commercial terms: https://mailwoman.post/license/terms/commercial-2026-12
 
 Third-party training data attributions and ODbL obligations remain governed by their respective licenses under both branches.
 

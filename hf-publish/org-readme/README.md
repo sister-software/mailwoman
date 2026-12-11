@@ -24,7 +24,7 @@ Sister Software builds [**Mailwoman**](https://github.com/sister-software/mailwo
 | [`sister-software/mailwoman-en-us`](https://huggingface.co/sister-software/mailwoman-en-us) | `v12.0.0`               | Byte-CNN stem + 8-layer RoPE/RelPos + CRF (21.9 MiB int8 ONNX) | Global and Latin-script postal addresses across 143+ countries |
 | [`sister-software/mailwoman-cjk`](https://huggingface.co/sister-software/mailwoman-cjk)     | `v0.0.3` (npm `12.0.0`) | Character-window Transformer (29.8 MiB fp32 ONNX, 4,451 chars) | Japanese, Korean, Taiwanese, and Chinese addresses             |
 
-Both models are dual-licensed under **`AGPL-3.0-only OR LicenseRef-Commercial`**. Commercial licenses are granted by Nirrius LLC (d/b/a Sister Software) at [mailwoman.post/license/terms/commercial-2026-11](https://mailwoman.post/license/terms/commercial-2026-11).
+Both models are dual-licensed under **`AGPL-3.0-only OR LicenseRef-Commercial`**. Commercial licenses are granted by Nirrius LLC (d/b/a Sister Software) at [mailwoman.post/license/terms/commercial-2026-12](https://mailwoman.post/license/terms/commercial-2026-12).
 
 ## Open Datasets and ODbL 1.0 Section 4.6 Offers
 
