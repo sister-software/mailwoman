@@ -25380,6 +25380,36 @@
 			"source_url": "https://business.juso.go.kr/",
 			"notes": "No corpus source reads these coordinate products. Export outside the Republic of Korea without ministerial approval is restricted under 도로명주소법 제25조 제10항. Tracked under LicenseRef-KR-Juso-Coordinates-Domestic-Only (data_residency); in-country build-local use only.",
 			"origin": "2026-12-10_rights_review"
+		},
+		{
+			"iso2": "CH",
+			"sector": "postal",
+			"source": "POST*CODE® Universal DataBase",
+			"owner": "Universal Postal Union",
+			"role": "OBSERVATION",
+			"authority_basis": "The Universal Postal Union (UPU) compiles and commercially licenses the global POST*CODE® Universal DataBase from member postal operators",
+			"access": "Licensed commercial subscription database; proprietary contract prohibits loading, merging, or processing in third-party software without explicit written authorization from the UPU",
+			"license": "Licensed",
+			"geometry": "N",
+			"status": "VERIFIED_AUTHORITY",
+			"source_url": "https://www.upu.int/en/postal-solutions/programmes-services/addressing-solutions",
+			"notes": "No corpus source reads this database. Refused for corpus ingest, neural training, public/shipped/hosted distribution, and customer BYOL ingestion without explicit written UPU authorization. Tracked under LicenseRef-UPU-POSTCODE-Proprietary (confidentiality, deletion_on_termination, third_party_software_restriction, use_restriction). See internal/records/research/2026-12-11-upu-postcode-data-and-license-review.md.",
+			"origin": "2026-12-11_rights_review"
+		},
+		{
+			"iso2": "CH",
+			"sector": "postal",
+			"source": "Thoroughfare Types and Abbreviations compilation",
+			"owner": "Universal Postal Union",
+			"role": "OBSERVATION",
+			"authority_basis": "The Universal Postal Union (UPU) publishes the Thoroughfare Types and Abbreviations reference compilation under all-rights-reserved terms",
+			"access": "Restricted: unlicensed all-rights-reserved UPU compilation with no adaptation or lexicon-extraction grant",
+			"license": "Restricted",
+			"geometry": "N",
+			"status": "VERIFIED_AUTHORITY",
+			"source_url": "https://www.upu.int/en/postal-solutions/programmes-services/addressing-solutions",
+			"notes": "No corpus source or lexicon builder reads this compilation. Refused for corpus ingest and thoroughfare lexicon extraction because the UPU compilation reserves all rights and grants no open license. See internal/records/research/2026-12-11-upu-postcode-data-and-license-review.md.",
+			"origin": "2026-12-11_rights_review"
 		}
 	]
 }

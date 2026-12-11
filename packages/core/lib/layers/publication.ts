@@ -5,15 +5,19 @@
  * @file Whether a layer may cross the boundary from built to published.
  *
  *   `LayerTier` already states the answer. `shipped` is defined as a permissive-license artifact this
- *   project publishes. `build-local` means the sources impose share-alike or data-residency obligations.
- *   The builder ships the build tool. The user builds the data. `private` means the user's own data.
- *   Every reader consulted the field for a purpose beyond publication. One result was `candidate.db`
- *   shipping as a bundle while its own manifest recorded `tier = build-local` and
+ *   project publishes. `build-local` means the sources impose share-alike, data-residency,
+ *   confidentiality, or deletion-on-termination obligations. The builder ships the build tool. The
+ *   user builds the data. `private` means the user's own data. A source carrying
+ *   `third_party_software_restriction` cannot be built or loaded in any tier without explicit
+ *   written authorization from the upstream licensor. Every reader consulted the field for a purpose
+ *   beyond publication. One result was `candidate.db` shipping as a bundle while its own manifest
+ *   recorded `tier = build-local` and
  *   `license = ODbL-1.0 AND CDLA-Permissive-2.0 AND CC-BY-4.0`.
  *
  *   The tier is the assertion and the license expression is the evidence for it, so this reads both and
  *   reports every way they disagree with publishing. A layer whose tier permits publication while its
- *   license requires share-alike or data-residency is as much a finding as a `build-local` layer in a
+ *   license requires share-alike, data-residency, confidentiality, deletion-on-termination, or
+ *   third-party-software-restriction is as much a finding as a `build-local` layer in a
  *   bundle: one of the two fields is wrong and the artifact cannot say which.
  *
  *   This takes manifests a caller has already read, so it holds no opinion about where they came from
@@ -22,8 +26,11 @@
 
 import { LicenseObligation, summarizeLicense } from "@mailwoman/license/obligations"
 import {
+	carriesConfidentiality,
 	carriesDataResidency,
+	carriesDeletionOnTermination,
 	carriesShareAlike,
+	carriesThirdPartySoftwareRestriction,
 	LicenseResolution,
 	readLicenseRecord,
 } from "@mailwoman/license/record"
@@ -34,14 +41,19 @@ import { stringifyJSON } from "#values/json"
 /**
  * Throws when a manifest's tier contradicts what its license expression establishes.
  *
- * `shipped` requires a resolved expression with neither share-alike nor data-residency obligations.
+ * `shipped` requires a resolved expression carrying none of share-alike, data-residency,
+ * confidentiality, deletion-on-termination, or third-party-software-restriction.
  * `build-local` is the tier for a source that cannot be published.
  *
- * It refuses a resolved expression whose obligations include neither share-alike nor data-residency.
+ * It refuses a resolved expression carrying none of share-alike, data-residency,
+ * confidentiality, or deletion-on-termination.
  *
  * An unresolved expression is accepted at `build-local`, because unknown obligations
  * are a reason to withhold publication.
- * `private` makes no claim about the license.
+ * A license carrying `third_party_software_restriction` is refused at every tier
+ * (`shipped`, `build-local`, and `private`), because the upstream contract prohibits
+ * processing the dataset in third-party software without explicit written authorization.
+ * `private` makes no other claim about the license.
  *
  * @param subject The tier and license expression about to be stamped.
  * @param context The build the error message identifies.
@@ -64,30 +76,44 @@ export function assertTierMatchesLicense(
 			)
 		}
 
-		if (carriesShareAlike(record)) {
-			throw new Error(
-				`${context}: license ${subject.license} carries share-alike, so the layer cannot be tier "shipped".${suffix}`
-			)
-		}
+		const blocking = [
+			carriesShareAlike(record) ? "share-alike" : null,
+			carriesDataResidency(record) ? "data-residency" : null,
+			carriesConfidentiality(record) ? "confidentiality" : null,
+			carriesDeletionOnTermination(record) ? "deletion-on-termination" : null,
+			carriesThirdPartySoftwareRestriction(record) ? "third-party-software-restriction" : null,
+		].filter((label): label is string => label !== null)
 
-		if (carriesDataResidency(record)) {
+		if (blocking.length) {
 			throw new Error(
-				`${context}: license ${subject.license} carries data-residency, so the layer cannot be tier "shipped".${suffix}`
+				`${context}: license ${subject.license} carries ${blocking.join(", ")}, so the layer cannot be tier "shipped".${suffix}`
 			)
 		}
 
 		return
 	}
 
+	if (carriesThirdPartySoftwareRestriction(record)) {
+		const deletionClause = carriesDeletionOnTermination(record) ? " and deletion-on-termination" : ""
+
+		throw new Error(
+			`${context}: license ${subject.license} carries third-party-software-restriction${deletionClause}, ` +
+				`which prohibits loading or processing the dataset in third-party software without explicit ` +
+				`written authorization from the upstream licensor, so the layer cannot be tier ${stringifyJSON(subject.tier)}.${suffix}`
+		)
+	}
+
 	if (
 		subject.tier === LayerTier.BuildLocal &&
 		record.resolution === LicenseResolution.Resolved &&
 		!carriesShareAlike(record) &&
-		!carriesDataResidency(record)
+		!carriesDataResidency(record) &&
+		!carriesConfidentiality(record) &&
+		!carriesDeletionOnTermination(record)
 	) {
 		throw new Error(
-			`${context}: tier "build-local" was asked for while license ${subject.license} carries no share-alike ` +
-				`or data-residency obligation. The tier is reserved for a source that cannot be published, and this one can be.${suffix}`
+			`${context}: tier "build-local" was asked for while license ${subject.license} carries no share-alike, ` +
+				`data-residency, confidentiality, or deletion-on-termination obligation. The tier is reserved for a source that cannot be published, and this one can be.${suffix}`
 		)
 	}
 }
@@ -139,6 +165,8 @@ export function refusalsForPublication(subjects: readonly PublicationSubject[]):
 	const refusals: PublicationRefusal[] = []
 
 	for (const subject of subjects) {
+		const summary = summarizeLicense(subject.license)
+
 		if (subject.tier !== LayerTier.Shipped) {
 			refusals.push({
 				layer: subject.name,
@@ -147,13 +175,27 @@ export function refusalsForPublication(subjects: readonly PublicationSubject[]):
 				reason:
 					`tier is ${subject.tier || "absent"}, and only ${LayerTier.Shipped} permits publication. ` +
 					`${LayerTier.BuildLocal} means the builder ships and the user builds, which is what a ` +
-					`share-alike or data-residency source requires.`,
+					`share-alike, data-residency, confidentiality, or deletion-on-termination source requires.`,
 			})
+
+			if (summary.obligations.includes(LicenseObligation.ThirdPartySoftwareRestriction)) {
+				const deletionClause = summary.obligations.includes(LicenseObligation.DeletionOnTermination)
+					? " and deletion-on-termination"
+					: ""
+
+				refusals.push({
+					layer: subject.name,
+					publishedAs: subject.publishedAs,
+					field: "license",
+					reason:
+						`license ${subject.license} carries third-party-software-restriction${deletionClause}, ` +
+						`which prohibits loading or processing the dataset in third-party software without explicit ` +
+						`written authorization from the upstream licensor, even at tier ${subject.tier || "absent"}.`,
+				})
+			}
 
 			continue
 		}
-
-		const summary = summarizeLicense(subject.license)
 
 		if (summary.obligations.includes(LicenseObligation.ShareAlike)) {
 			refusals.push({
@@ -173,6 +215,39 @@ export function refusalsForPublication(subjects: readonly PublicationSubject[]):
 				field: "license",
 				reason:
 					`tier is ${LayerTier.Shipped} while license ${subject.license} carries data-residency. ` +
+					`One of the two fields is wrong and the manifest cannot say which.`,
+			})
+		}
+
+		if (summary.obligations.includes(LicenseObligation.Confidentiality)) {
+			refusals.push({
+				layer: subject.name,
+				publishedAs: subject.publishedAs,
+				field: "license",
+				reason:
+					`tier is ${LayerTier.Shipped} while license ${subject.license} carries confidentiality. ` +
+					`One of the two fields is wrong and the manifest cannot say which.`,
+			})
+		}
+
+		if (summary.obligations.includes(LicenseObligation.DeletionOnTermination)) {
+			refusals.push({
+				layer: subject.name,
+				publishedAs: subject.publishedAs,
+				field: "license",
+				reason:
+					`tier is ${LayerTier.Shipped} while license ${subject.license} carries deletion-on-termination. ` +
+					`One of the two fields is wrong and the manifest cannot say which.`,
+			})
+		}
+
+		if (summary.obligations.includes(LicenseObligation.ThirdPartySoftwareRestriction)) {
+			refusals.push({
+				layer: subject.name,
+				publishedAs: subject.publishedAs,
+				field: "license",
+				reason:
+					`tier is ${LayerTier.Shipped} while license ${subject.license} carries third-party-software-restriction. ` +
 					`One of the two fields is wrong and the manifest cannot say which.`,
 			})
 		}

@@ -1,7 +1,7 @@
 {
 	"registerID": "address-source-register",
 	"version": "0.1.0",
-	"contentDigest": "9e5663d037ae21537ba1b4ccce742aa47f46af876bce09855aecc0b77bf0e3bd",
+	"contentDigest": "e68b18131b420abe497f5334e96eaf76a94abddebf6fac44ebc475a149d671c4",
 	"provenance": {
 		"source": "mailwoman-research",
 		"sourceVersion": "global-address-corpus-spec-v3",
@@ -5173,6 +5173,12 @@
 			"licenseID": "unchecked-access-free-yt-institut-national-de-l-information-g-ographiq"
 		},
 		{
+			"state": "refused",
+			"publisherStatement": "Licensed",
+			"refusedBecause": "The Universal Postal Union (UPU) POST*CODE® Universal DataBase is governed by a proprietary commercial license tracked as `LicenseRef-UPU-POSTCODE-Proprietary` carrying `confidentiality`, `deletion_on_termination`, `third_party_software_restriction`, and `use_restriction` obligations. Confidentiality bars disclosure or embedding in public, commercial, or shipped artifacts; deletion-on-termination (often with written certification upon expiry or termination) structurally bars irreversible neural training and distributed static binaries; and third-party-software-restriction prohibits loading, merging, or processing the dataset in Mailwoman without explicit written authorization from the UPU. Refused for corpus ingest, neural training, public/shipped/hosted distribution, and customer BYOL use without explicit written UPU authorization (see `internal/records/research/2026-12-11-upu-postcode-data-and-license-review.md`).",
+			"licenseID": "unchecked-access-licensed-ch-universal-postal-union"
+		},
+		{
 			"licenseID": "unchecked-access-licensed-cn-cn-business-legal-3",
 			"state": "unchecked",
 			"publisherStatement": "Licensed",
@@ -5195,6 +5201,12 @@
 			"state": "unchecked",
 			"publisherStatement": "Free-reg/Licensed",
 			"note": "An access label: free after registration, or licensed. It states no grant. The research pass recorded no publisher, so this decision is scoped to sg-business-legal-1 alone."
+		},
+		{
+			"state": "refused",
+			"publisherStatement": "Restricted",
+			"refusedBecause": "The Universal Postal Union (UPU) `Thoroughfare Types and Abbreviations` compilation is an unlicensed, all-rights-reserved UPU compilation that grants no open license for adaptation, derivative works, or thoroughfare lexicon extraction. Refused for corpus ingest and lexicon extraction without explicit written UPU authorization (see `internal/records/research/2026-12-11-upu-postcode-data-and-license-review.md`).",
+			"licenseID": "unchecked-access-restricted-ch-universal-postal-union"
 		},
 		{
 			"licenseID": "unchecked-access-restricted-in-in-business-legal-2",
@@ -122424,6 +122436,38 @@
 			"publisher": "Ministry of the Interior and Safety",
 			"sourceURL": "https://business.juso.go.kr/",
 			"note": "No corpus source reads these coordinate products. Export outside the Republic of Korea without ministerial approval is restricted under 도로명주소법 제25조 제10항. Tracked under LicenseRef-KR-Juso-Coordinates-Domestic-Only (data_residency); in-country build-local use only."
+		},
+		{
+			"sourceID": "ch-postal-2",
+			"iso2": "CH",
+			"sector": "postal",
+			"name": "POST*CODE® Universal DataBase",
+			"status": "verified-authority",
+			"asserts": ["observation"],
+			"authorityBasis": "The Universal Postal Union (UPU) compiles and commercially licenses the global POST*CODE® Universal DataBase from member postal operators",
+			"geometry": "absent",
+			"license": "unchecked-access-licensed-ch-universal-postal-union",
+			"researchPass": "2026-09-30-rights-review",
+			"access": "Licensed commercial subscription database; proprietary contract prohibits loading, merging, or processing in third-party software without explicit written authorization from the UPU",
+			"publisher": "Universal Postal Union",
+			"sourceURL": "https://www.upu.int/en/postal-solutions/programmes-services/addressing-solutions",
+			"note": "No corpus source reads this database. Refused for corpus ingest, neural training, public/shipped/hosted distribution, and customer BYOL ingestion without explicit written UPU authorization. Tracked under LicenseRef-UPU-POSTCODE-Proprietary (confidentiality, deletion_on_termination, third_party_software_restriction, use_restriction). See internal/records/research/2026-12-11-upu-postcode-data-and-license-review.md."
+		},
+		{
+			"sourceID": "ch-postal-3",
+			"iso2": "CH",
+			"sector": "postal",
+			"name": "Thoroughfare Types and Abbreviations compilation",
+			"status": "verified-authority",
+			"asserts": ["observation"],
+			"authorityBasis": "The Universal Postal Union (UPU) publishes the Thoroughfare Types and Abbreviations reference compilation under all-rights-reserved terms",
+			"geometry": "absent",
+			"license": "unchecked-access-restricted-ch-universal-postal-union",
+			"researchPass": "2026-09-30-rights-review",
+			"access": "Restricted: unlicensed all-rights-reserved UPU compilation with no adaptation or lexicon-extraction grant",
+			"publisher": "Universal Postal Union",
+			"sourceURL": "https://www.upu.int/en/postal-solutions/programmes-services/addressing-solutions",
+			"note": "No corpus source or lexicon builder reads this compilation. Refused for corpus ingest and thoroughfare lexicon extraction because the UPU compilation reserves all rights and grants no open license. See internal/records/research/2026-12-11-upu-postcode-data-and-license-review.md."
 		}
 	]
 }

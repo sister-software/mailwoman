@@ -209,6 +209,33 @@ export function carriesDataResidency(record: LicenseRecord): boolean {
 }
 
 /**
+ * Whether a record establishes a confidentiality obligation on the rows it labels.
+ *
+ * True only for a resolved expression whose obligations include {@link LicenseObligation.Confidentiality}.
+ */
+export function carriesConfidentiality(record: LicenseRecord): boolean {
+	return record.obligations.includes(LicenseObligation.Confidentiality)
+}
+
+/**
+ * Whether a record establishes a deletion-on-termination obligation on the rows it labels.
+ *
+ * True only for a resolved expression whose obligations include `deletion_on_termination`.
+ */
+export function carriesDeletionOnTermination(record: LicenseRecord): boolean {
+	return record.obligations.includes(LicenseObligation.DeletionOnTermination)
+}
+
+/**
+ * Whether a record establishes a third-party-software-restriction obligation on the rows.
+ *
+ * True only for a resolved expression with `third_party_software_restriction`.
+ */
+export function carriesThirdPartySoftwareRestriction(record: LicenseRecord): boolean {
+	return record.obligations.includes(LicenseObligation.ThirdPartySoftwareRestriction)
+}
+
+/**
  * Whether a record's text mentions a share-alike license without establishing it as the grant.
  *
  * This is the case `/^ODbL/` over the raw column could never see: a row whose license reads

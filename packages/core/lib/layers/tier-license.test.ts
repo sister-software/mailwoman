@@ -36,6 +36,27 @@ describe("assertTierMatchesLicense", () => {
 		).toThrow(/carries data-residency.*cannot be tier "shipped"/u)
 	})
 
+	it("refuses shipped, build-local, and private tiers for LicenseRef-UPU-POSTCODE-Proprietary", () => {
+		expect(() =>
+			assertTierMatchesLicense({ tier: LayerTier.Shipped, license: "LicenseRef-UPU-POSTCODE-Proprietary" }, "t")
+		).toThrow(/confidentiality.*deletion-on-termination.*third-party-software-restriction.*cannot be tier "shipped"/u)
+
+		expect(() =>
+			assertTierMatchesLicense(
+				{ tier: LayerTier.Shipped, license: "CC-BY-4.0 AND LicenseRef-UPU-POSTCODE-Proprietary" },
+				"t"
+			)
+		).toThrow(/third-party-software-restriction.*cannot be tier "shipped"/u)
+
+		expect(() =>
+			assertTierMatchesLicense({ tier: LayerTier.BuildLocal, license: "LicenseRef-UPU-POSTCODE-Proprietary" }, "t")
+		).toThrow(/third-party-software-restriction.*deletion-on-termination.*cannot be tier "build-local"/u)
+
+		expect(() =>
+			assertTierMatchesLicense({ tier: LayerTier.Private, license: "LicenseRef-UPU-POSTCODE-Proprietary" }, "t")
+		).toThrow(/third-party-software-restriction.*deletion-on-termination.*cannot be tier "private"/u)
+	})
+
 	it("refuses a shipped tier on an unresolved license and appends the caller's detail", () => {
 		expect(() =>
 			assertTierMatchesLicense({ tier: LayerTier.Shipped, license: "NOASSERTION" }, "t", "Three statements disagree.")
@@ -57,7 +78,7 @@ describe("assertTierMatchesLicense", () => {
 
 	it("refuses a build-local tier on an attribution-only grant", () => {
 		expect(() => assertTierMatchesLicense({ tier: LayerTier.BuildLocal, license: "etalab-2.0" }, "t")).toThrow(
-			/carries no share-alike or data-residency obligation/u
+			/carries no share-alike, data-residency, confidentiality, or deletion-on-termination obligation/u
 		)
 	})
 

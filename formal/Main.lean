@@ -594,6 +594,10 @@ private def obligationToString : Formal.License.Spdx.Obligation → String
   | .useRestriction => "use_restriction"
   | .noticePassThrough => "notice_pass_through"
   | .indemnity => "indemnity"
+  | .dataResidency => "data_residency"
+  | .confidentiality => "confidentiality"
+  | .deletionOnTermination => "deletion_on_termination"
+  | .thirdPartySoftwareRestriction => "third_party_software_restriction"
 
 private def parseObligationStr (s : String) : Except String Formal.License.Spdx.Obligation :=
   match s with
@@ -603,6 +607,10 @@ private def parseObligationStr (s : String) : Except String Formal.License.Spdx.
   | "use_restriction" => pure .useRestriction
   | "notice_pass_through" => pure .noticePassThrough
   | "indemnity" => pure .indemnity
+  | "data_residency" => pure .dataResidency
+  | "confidentiality" => pure .confidentiality
+  | "deletion_on_termination" => pure .deletionOnTermination
+  | "third_party_software_restriction" => pure .thirdPartySoftwareRestriction
   | _ => .error s!"unknown Obligation: {s}"
 
 private def handleSpdxEval (req : Json) : Except String Json := do

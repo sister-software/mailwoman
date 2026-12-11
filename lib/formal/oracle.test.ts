@@ -1244,6 +1244,21 @@ describe.skipIf(!HAS_ORACLE_BINARY)("Lean 4 formal oracle differential checks", 
 			{ expression: "MIT AND NOASSERTION", admitted: ["attribution"], expectedSatisfies: false },
 			{ expression: "LicenseRef-USGov-Public-Domain", admitted: [], expectedSatisfies: true },
 			{ expression: "ODC-By-1.0 OR CC-BY-SA-4.0", admitted: ["attribution"], expectedSatisfies: true },
+			{
+				expression: "LicenseRef-KR-Juso-Coordinates-Domestic-Only",
+				admitted: ["attribution", "use_restriction"],
+				expectedSatisfies: false,
+			},
+			{
+				expression: "LicenseRef-UPU-POSTCODE-Proprietary",
+				admitted: ["attribution", "use_restriction", "notice_pass_through", "indemnity"],
+				expectedSatisfies: false,
+			},
+			{
+				expression: "LicenseRef-UPU-POSTCODE-Proprietary",
+				admitted: ["confidentiality", "deletion_on_termination", "third_party_software_restriction", "use_restriction"],
+				expectedSatisfies: true,
+			},
 		]
 
 		const malformedCases = ["MIT AND", "A AND OR B", "(MIT OR Apache-2.0", ""]

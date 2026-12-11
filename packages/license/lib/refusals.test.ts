@@ -7,9 +7,21 @@ import { obligationFindings, ObligationRefusal, parseObligationRefusals } from "
 
 describe("parseObligationRefusals", () => {
 	it("reads repeated flags and a comma-separated variable alike, once each", () => {
-		expect(parseObligationRefusals(["share-alike,data-residency,unresolved", "share-alike", "data-residency"])).toEqual(
-			[ObligationRefusal.ShareAlike, ObligationRefusal.DataResidency, ObligationRefusal.Unresolved]
-		)
+		expect(
+			parseObligationRefusals([
+				"share-alike,data-residency,confidentiality,deletion-on-termination,third-party-software-restriction,unresolved",
+				"share-alike",
+				"data-residency",
+				"confidentiality",
+			])
+		).toEqual([
+			ObligationRefusal.ShareAlike,
+			ObligationRefusal.DataResidency,
+			ObligationRefusal.Confidentiality,
+			ObligationRefusal.DeletionOnTermination,
+			ObligationRefusal.ThirdPartySoftwareRestriction,
+			ObligationRefusal.Unresolved,
+		])
 	})
 
 	it("reads an empty variable as no refusal", () => {
@@ -70,6 +82,40 @@ describe("obligationFindings", () => {
 		expect(
 			obligationFindings("LicenseRef-KR-Juso-Coordinates-Domestic-Only", [
 				ObligationRefusal.ShareAlike,
+				ObligationRefusal.Unresolved,
+			])
+		).toEqual([])
+	})
+
+	it("names confidentiality, deletion-on-termination, and third-party-software-restriction on LicenseRef-UPU-POSTCODE-Proprietary", () => {
+		const findings = obligationFindings("CC-BY-4.0 AND LicenseRef-UPU-POSTCODE-Proprietary", [
+			ObligationRefusal.Confidentiality,
+			ObligationRefusal.DeletionOnTermination,
+			ObligationRefusal.ThirdPartySoftwareRestriction,
+		])
+
+		expect(findings).toEqual([
+			{
+				refusal: ObligationRefusal.Confidentiality,
+				identifier: "LicenseRef-UPU-POSTCODE-Proprietary",
+				reason: "LicenseRef-UPU-POSTCODE-Proprietary carries confidentiality",
+			},
+			{
+				refusal: ObligationRefusal.DeletionOnTermination,
+				identifier: "LicenseRef-UPU-POSTCODE-Proprietary",
+				reason: "LicenseRef-UPU-POSTCODE-Proprietary carries deletion-on-termination",
+			},
+			{
+				refusal: ObligationRefusal.ThirdPartySoftwareRestriction,
+				identifier: "LicenseRef-UPU-POSTCODE-Proprietary",
+				reason: "LicenseRef-UPU-POSTCODE-Proprietary carries third-party-software-restriction",
+			},
+		])
+
+		expect(
+			obligationFindings("LicenseRef-UPU-POSTCODE-Proprietary", [
+				ObligationRefusal.ShareAlike,
+				ObligationRefusal.DataResidency,
 				ObligationRefusal.Unresolved,
 			])
 		).toEqual([])

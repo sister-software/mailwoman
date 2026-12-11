@@ -64,4 +64,24 @@ describe("assertLayerObligationsAccepted", () => {
 			])
 		).not.toThrow()
 	})
+
+	it("refuses LicenseRef-UPU-POSTCODE-Proprietary under confidentiality, deletion-on-termination, or third-party-software-restriction", () => {
+		const upuManifest: LayerManifest = {
+			...manifest,
+			name: "upu-postcode",
+			license: "LicenseRef-UPU-POSTCODE-Proprietary",
+			attribution: "Universal Postal Union",
+			source: "upu:postcode-udb",
+		}
+
+		expect(() =>
+			assertLayerObligationsAccepted(upuManifest, "/data/db/upu/postcode.db", [
+				ObligationRefusal.Confidentiality,
+				ObligationRefusal.DeletionOnTermination,
+				ObligationRefusal.ThirdPartySoftwareRestriction,
+			])
+		).toThrow(
+			/LicenseRef-UPU-POSTCODE-Proprietary carries confidentiality.*deletion-on-termination.*third-party-software-restriction/
+		)
+	})
 })

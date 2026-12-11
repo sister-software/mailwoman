@@ -6,8 +6,11 @@ import { describe, expect, it } from "vitest"
 import { LicenseObligation } from "#obligations"
 import {
 	attributionEntries,
+	carriesConfidentiality,
 	carriesDataResidency,
+	carriesDeletionOnTermination,
 	carriesShareAlike,
+	carriesThirdPartySoftwareRestriction,
 	LicenseResolution,
 	licenseNamedIn,
 	mentionsShareAlike,
@@ -167,6 +170,26 @@ describe("readLicenseRecord", () => {
 		expect(carriesDataResidency(odbl)).toBe(false)
 		expect(carriesDataResidency(permissive)).toBe(false)
 		expect(carriesDataResidency(unresolved)).toBe(false)
+	})
+
+	it("detects confidentiality, deletion-on-termination, and third-party-software-restriction on resolved identifiers", () => {
+		const upu = readLicenseRecord("LicenseRef-UPU-POSTCODE-Proprietary")
+		const krCoords = readLicenseRecord("LicenseRef-KR-Juso-Coordinates-Domestic-Only")
+		const permissive = readLicenseRecord("CC-BY-4.0")
+		const unresolved = readLicenseRecord("Totally-Made-Up-1.0")
+
+		expect(upu.resolution).toBe(LicenseResolution.Resolved)
+		expect(carriesConfidentiality(upu)).toBe(true)
+		expect(carriesDeletionOnTermination(upu)).toBe(true)
+		expect(carriesThirdPartySoftwareRestriction(upu)).toBe(true)
+		expect(carriesShareAlike(upu)).toBe(false)
+		expect(carriesDataResidency(upu)).toBe(false)
+
+		for (const other of [krCoords, permissive, unresolved]) {
+			expect(carriesConfidentiality(other)).toBe(false)
+			expect(carriesDeletionOnTermination(other)).toBe(false)
+			expect(carriesThirdPartySoftwareRestriction(other)).toBe(false)
+		}
 	})
 })
 

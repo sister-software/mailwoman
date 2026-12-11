@@ -89,6 +89,23 @@ describe("summarizeLicense", () => {
 		expect(() => assertAdmissibleLicenseExpression("LicenseRef-KR-Juso-Coordinates-Domestic-Only")).not.toThrow()
 	})
 
+	it("records confidentiality, deletion_on_termination, third_party_software_restriction, and use_restriction for LicenseRef-UPU-POSTCODE-Proprietary", () => {
+		const summary = summarizeLicense("LicenseRef-UPU-POSTCODE-Proprietary")
+
+		expect(summary.recognized).toBe(true)
+		expect(summary.unrecognized).toEqual([])
+
+		expect(summary.obligations).toEqual([
+			LicenseObligation.Confidentiality,
+			LicenseObligation.DeletionOnTermination,
+			LicenseObligation.ThirdPartySoftwareRestriction,
+			LicenseObligation.UseRestriction,
+		])
+
+		expect(summary.obligations).not.toContain(LicenseObligation.ShareAlike)
+		expect(() => assertAdmissibleLicenseExpression("LicenseRef-UPU-POSTCODE-Proprietary")).not.toThrow()
+	})
+
 	it("recognizes verified national address-register LicenseRef identifiers with zero share-alike", () => {
 		for (const id of [
 			"LicenseRef-Vlaanderen-Gratis-Hergebruik-1.0",
