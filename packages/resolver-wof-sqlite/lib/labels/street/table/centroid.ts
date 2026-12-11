@@ -40,6 +40,7 @@ const MIN_STREET_UNCERTAINTY_M = 50
 const CROSSING_UNCERTAINTY_M = 25
 
 interface CrossingRow {
+	id?: number
 	latitude: number
 	longitude: number
 	nodes: number
@@ -284,7 +285,7 @@ export class StreetTableCentroidLookup implements StreetCentroidLookup, Disposab
 				// closest to the postcode anchor instead of returning the whole-city street midpoint.
 				const coord = query.postcode && pickedSnapped ? pickedSnapped : { lat: picked.latitude, lon: picked.longitude }
 
-				return this.#hitOf(coord.lat, coord.lon, picked.meters)
+				return this.#hitOf(coord.lat, coord.lon, picked.meters, "place")
 			}
 		}
 
@@ -298,10 +299,19 @@ export class StreetTableCentroidLookup implements StreetCentroidLookup, Disposab
 			const rows = allRows<StreetNearRow>(this.#db.prepare(sql), ...params)
 
 			if (rows.length) {
+				// Skip streets assigned to a disjoint place when point-only `places` missed `street_place`.
+				// A point-only neighborhood then cannot match a namesake street in another municipality.
+				const disjointPlaceStreetIDs =
+					!query.extent && query.places?.length && !query.postcode && hasTable(this.#db, "street_place")
+						? this.#streetIDsAssignedInPlaceTable(key, rows)
+						: null
+
 				let bestPoint: { lat: number; lon: number; meters: number } | null = null
 				let bestDist = Number.POSITIVE_INFINITY
 
 				for (const row of rows) {
+					if (disjointPlaceStreetIDs?.has(row.id)) continue
+
 					const pt = closestPointInFlatList(row.points, query.near)
 
 					if (!pt) continue
@@ -319,7 +329,7 @@ export class StreetTableCentroidLookup implements StreetCentroidLookup, Disposab
 				}
 
 				if (bestPoint) {
-					return this.#hitOf(bestPoint.lat, bestPoint.lon, bestPoint.meters)
+					return this.#hitOf(bestPoint.lat, bestPoint.lon, bestPoint.meters, "near")
 				}
 			}
 		}
@@ -368,7 +378,7 @@ export class StreetTableCentroidLookup implements StreetCentroidLookup, Disposab
 							)
 						: rows
 
-				return ordered.map((row) => this.#crossingHitOf(row))
+				return ordered.map((row) => this.#crossingHitOf(row, "place"))
 			}
 		}
 
@@ -379,7 +389,15 @@ export class StreetTableCentroidLookup implements StreetCentroidLookup, Disposab
 				radiusM: NEAR_SEARCH_RADIUS_M,
 			})
 
-			const rows = allRows<CrossingRow>(this.#db.prepare(sql), ...params)
+			const nearRows = allRows<CrossingRow>(this.#db.prepare(sql), ...params)
+
+			// Skip crossings assigned to a disjoint place when `street_crossing_place` missed.
+			// Unplaced unincorporated crossings stay eligible for the near fallback.
+			const disjointPlaceCrossingIDs =
+				query.places?.length && this.#hasCrossingPlaceTable ? this.#crossingIDsAssignedInPlaceTable(nearRows) : null
+
+			const rows = nearRows
+				.filter((row) => !(typeof row.id === "number" && disjointPlaceCrossingIDs?.has(row.id)))
 				.map((row) => ({
 					row,
 					distM: haversine(query.near!.lat, query.near!.lon, row.latitude, row.longitude, "meters"),
@@ -388,7 +406,7 @@ export class StreetTableCentroidLookup implements StreetCentroidLookup, Disposab
 				.toSorted((left, right) => left.distM - right.distM)
 
 			if (rows.length) {
-				return rows.map((entry) => this.#crossingHitOf(entry.row))
+				return rows.map((entry) => this.#crossingHitOf(entry.row, "near"))
 			}
 		}
 
@@ -623,7 +641,38 @@ export class StreetTableCentroidLookup implements StreetCentroidLookup, Disposab
 		return seeds.slice(0, 12)
 	}
 
-	#hitOf(lat: number, lon: number, meters: number): StreetCentroidHit {
+	#streetIDsAssignedInPlaceTable(nameKey: string, rows: readonly StreetNearRow[]): Set<number> {
+		if (!rows.length) return new Set()
+
+		const placeholders = rows.map(() => "?").join(", ")
+
+		const assigned = allRows<{ street_id: number }>(
+			this.#db.prepare(
+				`SELECT DISTINCT street_id FROM street_place WHERE name_key = ? AND street_id IN (${placeholders})`
+			),
+			nameKey,
+			...rows.map((row) => row.id)
+		)
+
+		return new Set(assigned.map((row) => row.street_id))
+	}
+
+	#crossingIDsAssignedInPlaceTable(rows: readonly CrossingRow[]): Set<number> {
+		const ids = rows.map((row) => row.id).filter((id): id is number => typeof id === "number")
+
+		if (!ids.length) return new Set()
+
+		const placeholders = ids.map(() => "?").join(", ")
+
+		const assigned = allRows<{ crossing_id: number }>(
+			this.#db.prepare(`SELECT DISTINCT crossing_id FROM street_crossing_place WHERE crossing_id IN (${placeholders})`),
+			...ids
+		)
+
+		return new Set(assigned.map((row) => row.crossing_id))
+	}
+
+	#hitOf(lat: number, lon: number, meters: number, matchScope?: "place" | "near"): StreetCentroidHit {
 		return {
 			lat,
 			lon,
@@ -631,10 +680,11 @@ export class StreetTableCentroidLookup implements StreetCentroidLookup, Disposab
 			source: this.source,
 			release: this.release,
 			...(this.sourceSnapshotDate ? { sourceSnapshotDate: this.sourceSnapshotDate } : {}),
+			...(matchScope ? { matchScope } : {}),
 		}
 	}
 
-	#crossingHitOf(row: CrossingRow): StreetCrossingHit {
+	#crossingHitOf(row: CrossingRow, matchScope?: "place" | "near"): StreetCrossingHit {
 		return {
 			lat: row.latitude,
 			lon: row.longitude,
@@ -643,6 +693,7 @@ export class StreetTableCentroidLookup implements StreetCentroidLookup, Disposab
 			source: this.source,
 			release: this.release,
 			...(this.sourceSnapshotDate ? { sourceSnapshotDate: this.sourceSnapshotDate } : {}),
+			...(matchScope ? { matchScope } : {}),
 		}
 	}
 

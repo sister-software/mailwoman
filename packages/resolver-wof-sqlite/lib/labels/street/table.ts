@@ -548,7 +548,7 @@ export function crossingsNearStatement(
 	const lonSpan = latSpan / Math.max(Math.cos((area.lat * Math.PI) / 180), 0.01)
 
 	return [
-		`SELECT latitude, longitude, nodes
+		`SELECT id, latitude, longitude, nodes
 		 FROM street_crossing
 		 WHERE a_key = ? AND b_key = ?
 		   AND latitude >= ? AND latitude <= ?

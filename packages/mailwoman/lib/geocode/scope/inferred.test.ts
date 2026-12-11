@@ -364,4 +364,30 @@ describe("resolvedStreetInCountry", () => {
 			false
 		)
 	})
+
+	it("rejects proximity-only near street and intersection fallbacks while keeping place-scoped and premise matches", () => {
+		expect(
+			resolvedStreetInCountry({ lat: 38.18, countryCode: "US", resolution_tier: "street" }, "US", {
+				streetFromNear: true,
+			})
+		).toBe(false)
+
+		expect(
+			resolvedStreetInCountry({ lat: 38.18, countryCode: "US", resolution_tier: "intersection" }, "US", {
+				streetFromNear: true,
+			})
+		).toBe(false)
+
+		expect(
+			resolvedStreetInCountry({ lat: 38.18, countryCode: "US", resolution_tier: "street" }, "US", {
+				streetFromNear: false,
+			})
+		).toBe(true)
+
+		expect(
+			resolvedStreetInCountry({ lat: -44.137, countryCode: "NZ", resolution_tier: "address_point" }, "NZ", {
+				streetFromNear: true,
+			})
+		).toBe(true)
+	})
 })

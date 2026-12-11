@@ -357,15 +357,42 @@ export function largerNamesakeChecksInCountryStreet(
 }
 
 /**
+ * Whether `tree` resolved its street or crossing coordinate only through a proximity `near` fallback.
+ */
+export function hasNearOnlyStreetTier(tree: AddressTree): boolean {
+	for (const node of walkNodes(tree.roots)) {
+		if (node.metadata?.["resolution_tier"] === "street" && node.metadata?.["street_centroid_from_near"] === true) {
+			return true
+		}
+
+		if (
+			node.metadata?.["resolution_tier"] === "intersection" &&
+			node.metadata?.["street_crossing_from_near"] === true
+		) {
+			return true
+		}
+	}
+
+	return false
+}
+
+/**
  * Whether a resolve pass matched at street or premise level inside `country`.
  *
- * An admin or postcode fallback inside a smaller domestic namesake doesn't outweigh a larger namesake
- * abroad, whereas an address-point, interpolated or street match inside the locale's own country does.
+ * An admin or postcode fallback in a domestic namesake doesn't outweigh a larger one.
+ * A premise or place-scoped street match inside the locale's own country does.
+ *
+ * A proximity-only `near` fallback doesn't override `LargerNamesakeAbroad`.
  */
 export function resolvedStreetInCountry(
 	result: Pick<GeocodeResult, "lat" | "countryCode" | "resolution_tier">,
-	country: string
+	country: string,
+	options?: { streetFromNear?: boolean }
 ): boolean {
+	if (options?.streetFromNear && (result.resolution_tier === "street" || result.resolution_tier === "intersection")) {
+		return false
+	}
+
 	return (
 		result.lat != null &&
 		result.countryCode?.toUpperCase() === country.toUpperCase() &&

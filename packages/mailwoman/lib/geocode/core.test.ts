@@ -1742,6 +1742,75 @@ describe("geocodeAddress larger_namesake_abroad street verification", () => {
 			withheld: { country: "NZ", reason: "larger_namesake_abroad" },
 		})
 	})
+
+	it("falls back abroad and keeps larger_namesake_abroad when the inferred country only reaches a near-fallback street hit", async () => {
+		const seenCountries: Array<string | null> = []
+		const stageRecords: GeocodeStageRecord[] = []
+
+		const resolver: Resolver = {
+			artifactCoverage: null,
+			findPlace: async (query) => (query.country === "NZ" ? [orariNZ] : [orariPA]),
+			resolveTree: async (_tree, opts) => {
+				const country = opts?.defaultCountry?.country ?? null
+
+				seenCountries.push(country)
+
+				const winner = country === "NZ" ? orariNZ : orariPA
+
+				return {
+					raw: "2 Orari Station Road, Orari",
+					roots: [
+						node({
+							tag: "locality",
+							value: "Orari",
+							lat: winner.lat,
+							lon: winner.lon,
+							placeID: String(winner.id),
+							metadata: { resolver_name: winner.name, resolver_country: winner.country },
+							...(country === "NZ"
+								? {
+										children: [
+											node({
+												tag: "street",
+												value: "Orari Station Road",
+												metadata: {
+													resolution_tier: "street",
+													street_centroid_from_near: true,
+													street_centroid: { lat: -44.2, lon: 171.3, source: "test:nz", release: "2026" },
+												},
+											}),
+										],
+									}
+								: {}),
+						}),
+					],
+				}
+			},
+		}
+
+		const result = await geocodeAddress(
+			"2 Orari Station Road, Orari",
+			{
+				classifier: dummyClassifier,
+				resolver,
+				placeCountry: "none",
+				parsedTree: streetTree(),
+				defaultCountry: { country: "NZ", source: "inferred" },
+			},
+			createRequestContext({ trace: (record) => void stageRecords.push(record) })
+		)
+
+		expect(seenCountries).toEqual(["NZ", null])
+		expect(result.countryCode).toBe("PA")
+		expect(result.resolution_tier).toBe("admin")
+
+		const scopeRecords = stageRecords.filter((record) => record.kind === "country-scope")
+
+		expect(scopeRecords.at(-1)).toMatchObject({
+			resolver: null,
+			withheld: { country: "NZ", reason: "larger_namesake_abroad" },
+		})
+	})
 })
 
 describe("geocodeAddress — gluedHouseNumberRetry (#3502)", () => {
