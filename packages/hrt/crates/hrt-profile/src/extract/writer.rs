@@ -26,13 +26,15 @@ use crate::extract::schema::{
 };
 
 /// Default rows buffered per `(kind, country)` partition before flushing a part file.
-pub const DEFAULT_FLUSH_ROWS: usize = 131_072;
+pub const DEFAULT_FLUSH_ROWS: usize = 524_288;
 
 /// Default row group size inside each Parquet part file.
 pub const DEFAULT_ROW_GROUP_ROWS: usize = 65_536;
 
 /// Default global cap on buffered rows across all open partitions before evicting the largest partition.
-pub const DEFAULT_MAX_BUFFERED_ROWS: usize = 1_048_576;
+/// Sized for ~1,250 simultaneous `(kind, country)` planet partitions so eviction does not fragment staging into
+/// ~100k tiny files.
+pub const DEFAULT_MAX_BUFFERED_ROWS: usize = 16_777_216;
 
 /// Default ZSTD compression level (good ratio vs speed for staging Parquet).
 pub const DEFAULT_ZSTD_LEVEL: i32 = 3;

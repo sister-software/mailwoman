@@ -23,7 +23,7 @@ use geo::{Contains, Distance, Euclidean, Point, Polygon};
 use geo_types::Coord;
 use geos::{CoordSeq, Geom as _, Geometry as GeosGeometry};
 use parquet::arrow::ArrowWriter;
-use parquet::basic::Compression;
+use parquet::basic::{Compression, ZstdLevel};
 use parquet::file::properties::WriterProperties;
 
 /// Broad public-facing commercial category used to weight and label clusters.
@@ -1488,6 +1488,13 @@ fn default_parquet_props() -> WriterProperties {
 		.build()
 }
 
+fn fast_scratch_parquet_props() -> WriterProperties {
+	WriterProperties::builder()
+		.set_compression(Compression::ZSTD(ZstdLevel::try_new(1).expect("valid ZSTD level 1")))
+		.set_max_row_group_row_count(Some(65_536))
+		.build()
+}
+
 /// Writes commercial ground corridor polygons to GeoParquet (`kind = "commercial_area"`, `cluster_id`,
 /// `building_count`, `venue_count`, `dominant_category`, `bbox`).
 pub fn write_commercial_areas_parquet(path: &Path, areas: &[CommercialArea]) -> io::Result<()> {
@@ -1749,6 +1756,104 @@ impl CommercialParquetWriter {
 	/// Flushes Parquet footers and closes every open output file.
 	pub fn finish(self) -> io::Result<()> {
 		self.areas_writer.close().map_err(io::Error::other)?;
+		if let Some(writer) = self.building_writer {
+			writer.close().map_err(io::Error::other)?;
+		}
+		if let Some(writer) = self.part_writer {
+			writer.close().map_err(io::Error::other)?;
+		}
+		Ok(())
+	}
+}
+
+/// Worker-local streaming writer for one part of commercial-enriched Overture GeoParquet under
+/// `<out_dir>/theme=buildings/type={building,building_part}/part-{part_index:03}.parquet`.
+///
+/// Uses ZSTD level 1 so parallel workers can compress planet-scale building footprints at full core throughput without
+/// sharing a single writer lock.
+pub struct CommercialBuildingsPartWriter {
+	out_dir: PathBuf,
+	part_name: String,
+	buildings_schema: Arc<Schema>,
+	props: WriterProperties,
+	building_writer: Option<ArrowWriter<File>>,
+	part_writer: Option<ArrowWriter<File>>,
+}
+
+impl CommercialBuildingsPartWriter {
+	/// Initializes a worker-local writer that lazily creates `part-{part_index:03}.parquet` files on first write.
+	pub fn new(out_dir: &Path, part_index: usize) -> Self {
+		Self {
+			out_dir: out_dir.to_path_buf(),
+			part_name: format!("part-{part_index:03}.parquet"),
+			buildings_schema: enriched_buildings_schema(),
+			props: fast_scratch_parquet_props(),
+			building_writer: None,
+			part_writer: None,
+		}
+	}
+
+	/// Appends a cell's home buildings and building parts (`include[i] == true` and unsuppressed) into this worker's
+	/// part files.
+	pub fn write_buildings_filtered(
+		&mut self,
+		buildings: &[BuildingInput],
+		enrichments: &[BuildingEnrichment],
+		include: &[bool],
+	) -> io::Result<()> {
+		let mut building_indices = Vec::new();
+		let mut part_indices = Vec::new();
+		for (i, b) in buildings.iter().enumerate() {
+			if !include[i] || enrichments[i].suppressed {
+				continue;
+			}
+			if b.is_part {
+				part_indices.push(i);
+			} else {
+				building_indices.push(i);
+			}
+		}
+
+		if !building_indices.is_empty() {
+			let batch = enriched_buildings_batch(&self.buildings_schema, buildings, enrichments, &building_indices)?;
+			if self.building_writer.is_none() {
+				let dir = self.out_dir.join("theme=buildings").join("type=building");
+				std::fs::create_dir_all(&dir)?;
+				let file = File::create(dir.join(&self.part_name))?;
+				self.building_writer = Some(
+					ArrowWriter::try_new(file, self.buildings_schema.clone(), Some(self.props.clone()))
+						.map_err(io::Error::other)?,
+				);
+			}
+			self.building_writer
+				.as_mut()
+				.unwrap()
+				.write(&batch)
+				.map_err(io::Error::other)?;
+		}
+
+		if !part_indices.is_empty() {
+			let batch = enriched_buildings_batch(&self.buildings_schema, buildings, enrichments, &part_indices)?;
+			if self.part_writer.is_none() {
+				let dir = self.out_dir.join("theme=buildings").join("type=building_part");
+				std::fs::create_dir_all(&dir)?;
+				let file = File::create(dir.join(&self.part_name))?;
+				self.part_writer = Some(
+					ArrowWriter::try_new(file, self.buildings_schema.clone(), Some(self.props.clone()))
+						.map_err(io::Error::other)?,
+				);
+			}
+			self.part_writer
+				.as_mut()
+				.unwrap()
+				.write(&batch)
+				.map_err(io::Error::other)?;
+		}
+		Ok(())
+	}
+
+	/// Flushes Parquet footers and closes any open part files.
+	pub fn finish(self) -> io::Result<()> {
 		if let Some(writer) = self.building_writer {
 			writer.close().map_err(io::Error::other)?;
 		}

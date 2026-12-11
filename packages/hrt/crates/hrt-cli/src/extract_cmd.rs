@@ -31,6 +31,7 @@ pub fn run(args: &[String]) -> ExitCode {
 	let mut borders_path: Option<PathBuf> = None;
 	let mut countries: Option<Arc<CountryCoder>> = None;
 	let mut writer_config = WriterConfig::new(staging_dir.clone());
+	let mut explicit_max_buffered = false;
 
 	let mut tiles_path: Option<PathBuf> = None;
 	let mut layers: Vec<String> = Vec::new();
@@ -62,9 +63,25 @@ pub fn run(args: &[String]) -> ExitCode {
 			}
 		} else if let Some(text) = option.strip_prefix("flush-rows=") {
 			match text.parse::<usize>() {
-				Ok(value) if value > 0 => writer_config.flush_rows = value,
+				Ok(value) if value > 0 => {
+					writer_config.flush_rows = value;
+					if !explicit_max_buffered {
+						writer_config.max_buffered_rows = writer_config.max_buffered_rows.max(value.saturating_mul(16));
+					}
+				}
 				_ => {
 					eprintln!("flush-rows must be a positive integer, but was {text}");
+					return ExitCode::FAILURE;
+				}
+			}
+		} else if let Some(text) = option.strip_prefix("max-buffered-rows=") {
+			match text.parse::<usize>() {
+				Ok(value) if value > 0 => {
+					writer_config.max_buffered_rows = value;
+					explicit_max_buffered = true;
+				}
+				_ => {
+					eprintln!("max-buffered-rows must be a positive integer, but was {text}");
 					return ExitCode::FAILURE;
 				}
 			}
