@@ -189,7 +189,7 @@ export interface KAddressInput {
 }
 
 /**
- * Dual-regime corpus record emitted by {@link kAddressToCorpusRow}.
+ * Dual-regime corpus record emitted by {@link buildKAddressCorpusRow}.
  *
  * Retains both the K-Address road-name rendering and any legacy plot/block/woreda rendering,
  * alongside the geocoded {@link AddressRecord} when valid coordinates are present.
@@ -399,7 +399,7 @@ function fallbackSingleLine(parts: ReadonlyArray<string | null | undefined>): st
  *
  * @public
  */
-export function kAddressToCorpusRow(input: KAddressInput): KAddressCorpusRow | null {
+export function buildKAddressCorpusRow(input: KAddressInput): KAddressCorpusRow | null {
 	const country = input.country.trim().toUpperCase()
 	const tier = input.tier ?? K_ADDRESS_DEFAULT_TIER
 
@@ -557,7 +557,7 @@ function parseCoordinate(raw: string | null): number | null {
  *
  * @public
  */
-export function kAddressCSVRowToInput(row: Record<string, string>, defaults: KAddressRowDefaults): KAddressInput {
+export function kAddressInputFromCSV(row: Record<string, string>, defaults: KAddressRowDefaults): KAddressInput {
 	const country = pickField(row, ["country", "country_code", "iso2"]) ?? defaults.country
 
 	return {
@@ -656,14 +656,14 @@ export function* parseKAddressGeoJSON(geojson: unknown, defaults: KAddressRowDef
 			stringProps["id"] = String(feature.id)
 		}
 
-		const input = kAddressCSVRowToInput(stringProps, defaults)
+		const input = kAddressInputFromCSV(stringProps, defaults)
 
 		if (lat != null && lon != null) {
 			input.lat = lat
 			input.lon = lon
 		}
 
-		const row = kAddressToCorpusRow(input)
+		const row = buildKAddressCorpusRow(input)
 
 		if (row) {
 			yield row
@@ -700,7 +700,7 @@ export async function* readKAddressRecords(
 
 			if (typeof options.limit === "number" && yielded >= options.limit) return
 
-			const record = kAddressToCorpusRow(kAddressCSVRowToInput(rawRow, options))
+			const record = buildKAddressCorpusRow(kAddressInputFromCSV(rawRow, options))
 
 			if (!record) continue
 

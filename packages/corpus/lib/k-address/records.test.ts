@@ -10,8 +10,8 @@ import { describe, expect, it } from "vitest"
 import { KR_DOMESTIC_COORDINATES_LICENSE } from "#k-address/normalize"
 import {
 	KAddressFormat,
+	buildKAddressCorpusRow,
 	kAddressToAddressRecord,
-	kAddressToCorpusRow,
 	parseKAddressGeoJSON,
 	readKAddressRecords,
 } from "#k-address/records"
@@ -129,7 +129,7 @@ describe("ISO 19160-1 / K-Address corpus schema mapper across BW, MN, ET, TZ, UZ
 		] as const
 
 		for (const sample of samples) {
-			const row = kAddressToCorpusRow(sample)
+			const row = buildKAddressCorpusRow(sample)
 
 			expect(row, sample.country).not.toBeNull()
 			expect(row!.country).toBe(sample.country)
@@ -154,7 +154,7 @@ describe("ISO 19160-1 / K-Address corpus schema mapper across BW, MN, ET, TZ, UZ
 	})
 
 	it("supports text-only records and object addresses without requiring coordinates", () => {
-		const textOnly = kAddressToCorpusRow({
+		const textOnly = buildKAddressCorpusRow({
 			country: "BW",
 			legacyIdentifier: "Plot 1234",
 			admin3: "Gaborone",
@@ -166,7 +166,7 @@ describe("ISO 19160-1 / K-Address corpus schema mapper across BW, MN, ET, TZ, UZ
 		expect(textOnly!.rawLegacy).toBe("Plot 1234, Gaborone")
 		expect(textOnly!.addressRecord).toBeNull()
 
-		const objectAddress = kAddressToCorpusRow({
+		const objectAddress = buildKAddressCorpusRow({
 			country: "MN",
 			objectAddressName: "Sukhbaatar Square Bus Stop",
 			buildingMainNumber: "1",
@@ -270,7 +270,7 @@ describe("ISO 19160-1 / K-Address corpus schema mapper across BW, MN, ET, TZ, UZ
 		).toThrow(/no elected shipped license/u)
 
 		expect(() =>
-			kAddressToCorpusRow({
+			buildKAddressCorpusRow({
 				country: "MN",
 				roadName: "Chingis Avenue",
 				buildingMainNumber: "23",
