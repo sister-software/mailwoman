@@ -14,7 +14,7 @@ import {
 	buildMatrikkelenAddressLayer,
 	createMatrikkelenReadCounts,
 	MATRIKKELEN_ADDRESS_SOURCE,
-	matrikkelenCSVRowToAddressRecord,
+	matrikkelenAddressRecord,
 	readMatrikkelenAddressRecords,
 } from "#no/address-records/matrikkelen"
 
@@ -39,23 +39,23 @@ const HEADER = [
 const SAMPLE_CSV = [
 	`\uFEFF${HEADER}`,
 	"11089940;1119;HÅ;matrikkeladresse;;;;4258;58.538031;5.905859;4375;HELLVIK;;11089940;3cb5d982",
-	"285717926;0301;OSLO;vegadresse;Karl Johans gate;22;;4258;59.913213;10.740325;0026;OSLO;Oslo;285717926;c19cfe57",
+	"285717926;0301;OSLO;vegadresse;Drammensveien;22;;4258;59.913213;10.740325;0026;OSLO;Oslo;285717926;c19cfe57",
 	"256945866;4601;BERGEN;vegadresse;Bryggen;7;B;4258;60.396248;5.325302;5003;BERGEN;Bergen;256945866;091e70ed",
-	"26596865;3105;SARPSBORG;vegadresse;Karl Johans gate;10;;4258;59.284373;11.111065;1706;SARPSBORG;Fredrikstad/Sarpsborg;26596865;6ec22b94",
+	"26596865;3105;SARPSBORG;vegadresse;Storgata;10;;4258;59.284373;11.111065;1706;SARPSBORG;Fredrikstad/Sarpsborg;26596865;6ec22b94",
 	"99900001;2100;SVALBARD;vegadresse;Vei 222;1;;4258;78.223200;15.626700;9170;LONGYEARBYEN;Longyearbyen;99900001;svalbard-1",
 	"99900002;0301;OSLO;vegadresse;Projected Vei;1;;25833;6642000;597000;0026;OSLO;Oslo;99900002;utm-1",
 ].join("\n")
 
-describe("matrikkelenCSVRowToAddressRecord", () => {
+describe("matrikkelenAddressRecord", () => {
 	it("projects vegadresse rows, skips cadastral and wrong-projection rows, and preserves leading-zero postcodes", () => {
 		const counts = createMatrikkelenReadCounts()
 
-		const oslo = matrikkelenCSVRowToAddressRecord(
+		const oslo = matrikkelenAddressRecord(
 			{
 				kommunenummer: "0301",
 				kommunenavn: "OSLO",
 				adressetype: "vegadresse",
-				adressenavn: "Karl Johans gate",
+				adressenavn: "Drammensveien",
 				nummer: "22",
 				bokstav: "",
 				"EPSG-kode": "4258",
@@ -74,12 +74,12 @@ describe("matrikkelenCSVRowToAddressRecord", () => {
 		expect(oslo?.country).toBe("NO")
 		expect(oslo?.postcode).toBe("0026")
 		expect(oslo?.number).toBe("22")
-		expect(oslo?.streetRaw).toBe("Karl Johans gate")
+		expect(oslo?.streetRaw).toBe("Drammensveien")
 		expect(oslo?.adminCode).toBe("0301")
 		expect(oslo?.lat).toBeCloseTo(59.913213, 6)
 		expect(oslo?.lon).toBeCloseTo(10.740325, 6)
 
-		const cadastral = matrikkelenCSVRowToAddressRecord(
+		const cadastral = matrikkelenAddressRecord(
 			{
 				kommunenummer: "1119",
 				adressetype: "matrikkeladresse",
@@ -92,11 +92,11 @@ describe("matrikkelenCSVRowToAddressRecord", () => {
 
 		expect(cadastral).toBeNull()
 
-		const projected = matrikkelenCSVRowToAddressRecord(
+		const projected = matrikkelenAddressRecord(
 			{
 				kommunenummer: "0301",
 				adressetype: "vegadresse",
-				adressenavn: "Karl Johans gate",
+				adressenavn: "Drammensveien",
 				nummer: "1",
 				"EPSG-kode": "25833",
 				Nord: "6642000",
@@ -126,7 +126,7 @@ describe("buildMatrikkelenAddressLayer", () => {
 			streamed.push(`${rec.streetRaw} ${rec.number} ${rec.postcode}`)
 		}
 
-		expect(streamed).toEqual(["Karl Johans gate 22 0026", "Bryggen 7b 5003", "Karl Johans gate 10 1706"])
+		expect(streamed).toEqual(["Drammensveien 22 0026", "Bryggen 7b 5003", "Storgata 10 1706"])
 
 		const built = await buildMatrikkelenAddressLayer({
 			csvPath,
@@ -175,7 +175,7 @@ describe("buildMatrikkelenAddressLayer", () => {
 		using lookup = openAddressLayerLookup(built.lookupPath, "NO")
 
 		const osloHit = await lookup.find({
-			street: "Karl Johans gate",
+			street: "Drammensveien",
 			number: "22",
 			postcode: "0026",
 			locality: "Oslo",

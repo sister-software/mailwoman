@@ -196,7 +196,7 @@ function isGeographicPoint(lat: number, lon: number): boolean {
  *
  * @public
  */
-export function matrikkelenCSVRowToAddressRecord(
+export function matrikkelenAddressRecord(
 	row: MatrikkelenCSVRecord,
 	options: { country?: string; counts?: MatrikkelenReadCounts } = {}
 ): AddressRecord | null {
@@ -340,7 +340,7 @@ export async function* readMatrikkelenAddressRecords(
 
 		if (typeof options.limit === "number" && yielded >= options.limit) return
 
-		const record = matrikkelenCSVRowToAddressRecord(raw, {
+		const record = matrikkelenAddressRecord(raw, {
 			country: filterCountry,
 			counts: options.counts,
 		})
