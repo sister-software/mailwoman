@@ -100,7 +100,7 @@ function pointInBounds(lat: number, lon: number, box: BoundingBox): boolean {
 	return lat >= box.mnLat && lat <= box.mxLat && lon >= box.mnLon && lon <= box.mxLon
 }
 
-function childMatchesRepairSpatialGate(
+function childMatchesRepairBounds(
 	lat: number,
 	lon: number,
 	replacementBounds: BoundingBox | undefined,
@@ -167,7 +167,7 @@ export function repairRegionAncestryMap(src: DatabaseClient<WOFDatabase>, region
 			const lat = Number(row.lat)
 			const lon = Number(row.lon)
 
-			if (childMatchesRepairSpatialGate(lat, lon, replacementBounds, wrongBounds)) {
+			if (childMatchesRepairBounds(lat, lon, replacementBounds, wrongBounds)) {
 				regionOf.set(id, rule.replacementRegionID)
 
 				repaired++
@@ -195,7 +195,7 @@ export function applyConflatedParentRepairs<
 		const replacement = attrs.get(rule.replacementRegionID)
 		const wrong = attrs.get(rule.wrongRegionID)
 
-		if (!childMatchesRepairSpatialGate(child.lat, child.lon, replacement, wrong)) continue
+		if (!childMatchesRepairBounds(child.lat, child.lon, replacement, wrong)) continue
 
 		const dropSet = new Set(rule.dropAncestorIDs)
 		const kept = current.filter((edge) => !dropSet.has(edge.aid))
