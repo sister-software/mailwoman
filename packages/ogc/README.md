@@ -22,6 +22,11 @@ curl "http://localhost:8090/collections/places/items?bbox=4.7,52.2,5.1,52.5&limi
 # Venue matching is also opt-in so default server memory stays unchanged.
 npx @mailwoman/ogc serve --port 8090 --poi-db "$MAILWOMAN_DATA_ROOT/db/poi/poi.db"
 curl "http://localhost:8090/collections/venues"
+
+# Read-only OGC API - DGGS Part 1 routes are also opt-in.
+npx @mailwoman/ogc serve --port 8090 --serve-dggs
+curl "http://localhost:8090/dggs"
+curl "http://localhost:8090/dggs/h3/zones/87390d509ffffff"
 ```
 
 `serve` loads the same engine as `@mailwoman/photon` and `@mailwoman/nominatim`: the en-US classifier, the
@@ -41,6 +46,9 @@ a candidate gazetteer, and pass `--poi-db <path>` to open a POI SQLite database 
 | `/collections/{collectionId}/items`             | One page of a collection's places, as a GeoJSON FeatureCollection                  |
 | `/collections/{collectionId}/items/{featureId}` | One place, as a GeoJSON Feature                                                    |
 | `/search`                                       | Forward geocoding, as a GeoJSON FeatureCollection (`application/geo+json`)         |
+| `/dggs`                                         | Opt-in (`--serve-dggs`) list of Discrete Global Grid Reference Systems             |
+| `/dggs/{dggrsId}`                               | Opt-in (`--serve-dggs`) DGGRS definition, resolution table, and axis bounds        |
+| `/dggs/{dggrsId}/zones/{zoneId}`                | Opt-in (`--serve-dggs`) GeoJSON zone footprint, uncertainty, and navigation links  |
 | `/openapi.json`                                 | The same routes as OpenAPI 3.1, the document every Mailwoman HTTP surface serves   |
 
 Every resource accepts `f=json` or `f=html`. Without `f`, the `Accept` header decides, and JSON answers a
@@ -263,6 +271,13 @@ When a collection serves items, it adds four OGC API Features Part 1 classes, ea
 
 A server whose collections serve no items declares none of the four and registers no items routes.
 `/search` is PDOK's convention. OGC publishes no conformance class for it, so the declaration lists none.
+
+When `--serve-dggs` (or `serveDGGS: true` in `createOGCApp`) is enabled, the landing page links `/dggs` with relation `http://www.opengis.net/def/rel/ogc/1.0/dggrs-list` and `/conformance` adds two verified OGC API - DGGS Part 1 classes:
+
+- `https://www.opengis.net/spec/ogcapi-dggs-1/1.0/conf/core`
+- `https://www.opengis.net/spec/ogcapi-dggs-1/1.0/conf/root-dggs`
+
+The opt-in bridge exposes `h3`, `spatial-id-v1.2`, `plus-codes`, and `digipin`. For `h3`, parent and child links follow native H3 index lineage (`cellToParent` and `cellToChildren`), geometric sub-zone overlap tests polygon interiors independently of lineage, and geographic point counts index each original point directly at the target resolution. South Korea's 3D Spatial Grid (`kr-grid3d-tta-2026-0684`) remains deferred pending an open normative encoding specification receipt for `TTA 2026-0684`.
 
 ## The OGC test suite
 

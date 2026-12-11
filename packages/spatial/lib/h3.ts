@@ -8,6 +8,7 @@ import type { PointLiteral } from "#geometries/point/coordinates"
 import { type H3CellShort, expandH3Cell } from "#h3/cell"
 
 export * from "#h3/cell"
+export * from "#h3/hierarchy"
 export * from "#h3/interior-cells"
 export * from "#h3/polygon-cells"
 
