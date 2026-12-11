@@ -22,6 +22,10 @@ inductive Obligation where
   | useRestriction
   | noticePassThrough
   | indemnity
+  | dataResidency
+  | confidentiality
+  | deletionOnTermination
+  | thirdPartySoftwareRestriction
   deriving DecidableEq, Repr
 
 /-- SPDX license expression AST with `WITH`, `AND`, and `OR` combinators. -/
@@ -57,6 +61,9 @@ def knownObligations : String → Option (List Obligation)
   | "LicenseRef-GEBCO-Operator-Election" => some [.attribution]
   | "LicenseRef-OurAirports-Public-Domain" => some []
   | "LicenseRef-WhosOnFirst-Mixed" => some [.attribution]
+  | "LicenseRef-KR-Juso-Coordinates-Domestic-Only" => some [.attribution, .dataResidency, .useRestriction]
+  | "LicenseRef-UPU-POSTCODE-Proprietary" =>
+      some [.confidentiality, .deletionOnTermination, .thirdPartySoftwareRestriction, .useRestriction]
   | "MIT" => some [.attribution]
   | "Apache-2.0" => some [.attribution]
   | _ => none
@@ -351,6 +358,30 @@ theorem mailwoman_dual_license_commercial_branch :
       Obligation.sourceOffer ∈ flatUnionObligations expr := by
   refine ⟨?_, ?_, ?_⟩
   · simp [satisfies, satisfiesWith, knownObligations]
+  · simp [flatUnionObligations, flatUnionObligationsWith, knownObligations]
+  · simp [flatUnionObligations, flatUnionObligationsWith, knownObligations]
+
+/-- `LicenseRef-UPU-POSTCODE-Proprietary` is unsatisfiable whenever any one of
+    `confidentiality`, `deletionOnTermination`, or `thirdPartySoftwareRestriction` is refused,
+    and its flat union carries all four recorded obligations. -/
+theorem upu_postcode_refused_without_contract_obligations (admitted : Obligation → Bool)
+    (hRefused :
+      admitted .confidentiality = false ∨
+      admitted .deletionOnTermination = false ∨
+      admitted .thirdPartySoftwareRestriction = false) :
+    let expr := SpdxExpr.atom "LicenseRef-UPU-POSTCODE-Proprietary"
+    satisfies admitted expr = false ∧
+      Obligation.confidentiality ∈ flatUnionObligations expr ∧
+      Obligation.deletionOnTermination ∈ flatUnionObligations expr ∧
+      Obligation.thirdPartySoftwareRestriction ∈ flatUnionObligations expr ∧
+      Obligation.useRestriction ∈ flatUnionObligations expr := by
+  refine ⟨?_, ?_, ?_, ?_, ?_⟩
+  · rcases hRefused with hC | hD | hT
+    · simp [satisfies, satisfiesWith, knownObligations, hC]
+    · simp [satisfies, satisfiesWith, knownObligations, hD]
+    · simp [satisfies, satisfiesWith, knownObligations, hT]
+  · simp [flatUnionObligations, flatUnionObligationsWith, knownObligations]
+  · simp [flatUnionObligations, flatUnionObligationsWith, knownObligations]
   · simp [flatUnionObligations, flatUnionObligationsWith, knownObligations]
   · simp [flatUnionObligations, flatUnionObligationsWith, knownObligations]
 

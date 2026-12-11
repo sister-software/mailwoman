@@ -89,6 +89,45 @@ describe("refusalsForPublication", () => {
 		expect(refusal!.reason).toMatch(/only shipped permits publication/)
 	})
 
+	it("refuses a shipped layer carrying confidentiality, deletion-on-termination, and third-party-software-restriction", () => {
+		const refusals = refusalsForPublication([
+			{
+				name: "upu-postcode",
+				tier: "shipped",
+				license: "LicenseRef-UPU-POSTCODE-Proprietary",
+				publishedAs: "bundle upu-postcode",
+			},
+		])
+
+		expect(refusals).toHaveLength(3)
+		expect(refusals.every((refusal) => refusal.field === "license")).toBe(true)
+
+		expect(refusals.map((refusal) => refusal.reason)).toEqual([
+			expect.stringMatching(/carries confidentiality/),
+			expect.stringMatching(/carries deletion-on-termination/),
+			expect.stringMatching(/carries third-party-software-restriction/),
+		])
+	})
+
+	it("surfaces third-party-software-restriction and deletion-on-termination even for private and build-local layers", () => {
+		for (const tier of ["build-local", "private"] as const) {
+			const refusals = refusalsForPublication([
+				{
+					name: "upu-postcode",
+					tier,
+					license: "LicenseRef-UPU-POSTCODE-Proprietary",
+					publishedAs: "bundle upu-postcode",
+				},
+			])
+
+			expect(refusals).toHaveLength(2)
+			expect(refusals[0]!.field).toBe("tier")
+			expect(refusals[1]!.field).toBe("license")
+			expect(refusals[1]!.reason).toMatch(/third-party-software-restriction/)
+			expect(refusals[1]!.reason).toMatch(/deletion-on-termination/)
+		}
+	})
+
 	it("refuses an identifier with no recorded obligations rather than reading it as unobliged", () => {
 		// `Licence Ouverte 2.0` is the free-text spelling in 145,193,536 corpus rows,
 		// where `KNOWN_OBLIGATIONS` keys the SPDX identifier `etalab-2.0`.

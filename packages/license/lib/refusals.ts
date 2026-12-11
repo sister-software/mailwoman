@@ -26,6 +26,20 @@ export const ObligationRefusal = {
 	 */
 	DataResidency: "data-residency",
 	/**
+	 * A confidentiality obligation barring disclosure in public or shipped artifacts.
+	 */
+	Confidentiality: "confidentiality",
+	/**
+	 * A deletion-on-termination obligation requiring removal upon expiry or termination.
+	 *
+	 * It bars irreversible neural training and distributed static binaries.
+	 */
+	DeletionOnTermination: "deletion-on-termination",
+	/**
+	 * A prohibition against processing the dataset in third-party software without written consent.
+	 */
+	ThirdPartySoftwareRestriction: "third-party-software-restriction",
+	/**
 	 * An identifier whose obligations this repository hasn't recorded.
 	 *
 	 * The repository hasn't recorded the identifier's obligations.
@@ -110,6 +124,39 @@ export function obligationFindings(expression: string, refuse: readonly Obligati
 				refusal: ObligationRefusal.DataResidency,
 				identifier,
 				reason: `${identifier} carries data-residency`,
+			})
+		}
+
+		if (
+			refuse.includes(ObligationRefusal.Confidentiality) &&
+			summary.obligations.includes(LicenseObligation.Confidentiality)
+		) {
+			findings.push({
+				refusal: ObligationRefusal.Confidentiality,
+				identifier,
+				reason: `${identifier} carries confidentiality`,
+			})
+		}
+
+		if (
+			refuse.includes(ObligationRefusal.DeletionOnTermination) &&
+			summary.obligations.includes(LicenseObligation.DeletionOnTermination)
+		) {
+			findings.push({
+				refusal: ObligationRefusal.DeletionOnTermination,
+				identifier,
+				reason: `${identifier} carries deletion-on-termination`,
+			})
+		}
+
+		if (
+			refuse.includes(ObligationRefusal.ThirdPartySoftwareRestriction) &&
+			summary.obligations.includes(LicenseObligation.ThirdPartySoftwareRestriction)
+		) {
+			findings.push({
+				refusal: ObligationRefusal.ThirdPartySoftwareRestriction,
+				identifier,
+				reason: `${identifier} carries third-party-software-restriction`,
 			})
 		}
 

@@ -76891,6 +76891,16 @@
 			"state": "refused",
 			"publisherStatement": "Restricted",
 			"refusedBecause": "The Ministry of the Interior and Safety (행정안전부) provides 도로명주소 위치정보요약DB (entrance coordinates) and 도로명주소 전자지도 only after a separate application and purpose-of-use review by the local government or ministry under 도로명주소법 시행령 제46조 (시행규칙 제53조, 별지 제32호서식), and 도로명주소법 제25조 제10항 prohibits taking 주소정보기본도 or 주소정보안내도 containing disclosure-restricted spatial information out of the Republic of Korea without ministerial permission (up to two years imprisonment or 20,000,000 won fine). OpenAddresses `kr/<province>/provincewide` (`korea-feb2017.zip`, `entrc_<region>.txt`, openaddresses/openaddresses#2688) carries `License: Unknown` with no application on file. These coordinate products are refused for corpus ingest and public distribution; any future in-country customer build must run locally under `LicenseRef-KR-Juso-Coordinates-Domestic-Only` at tier `build-local` (see `docs/superpowers/plans/counsel-dossier.md` §4 and `packages/corpus/lib/kr/AGENTS.md`)."
+		},
+		"unchecked-access-licensed-ch-universal-postal-union": {
+			"state": "refused",
+			"publisherStatement": "Licensed",
+			"refusedBecause": "The Universal Postal Union (UPU) POST*CODE® Universal DataBase is governed by a proprietary commercial license tracked as `LicenseRef-UPU-POSTCODE-Proprietary` carrying `confidentiality`, `deletion_on_termination`, `third_party_software_restriction`, and `use_restriction` obligations. Confidentiality bars disclosure or embedding in public, commercial, or shipped artifacts; deletion-on-termination (often with written certification upon expiry or termination) structurally bars irreversible neural training and distributed static binaries; and third-party-software-restriction prohibits loading, merging, or processing the dataset in Mailwoman without explicit written authorization from the UPU. Refused for corpus ingest, neural training, public/shipped/hosted distribution, and customer BYOL use without explicit written UPU authorization (see `internal/records/research/2026-12-11-upu-postcode-data-and-license-review.md`)."
+		},
+		"unchecked-access-restricted-ch-universal-postal-union": {
+			"state": "refused",
+			"publisherStatement": "Restricted",
+			"refusedBecause": "The Universal Postal Union (UPU) `Thoroughfare Types and Abbreviations` compilation is an unlicensed, all-rights-reserved UPU compilation that grants no open license for adaptation, derivative works, or thoroughfare lexicon extraction. Refused for corpus ingest and lexicon extraction without explicit written UPU authorization (see `internal/records/research/2026-12-11-upu-postcode-data-and-license-review.md`)."
 		}
 	}
 }

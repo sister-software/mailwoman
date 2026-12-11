@@ -97,6 +97,7 @@ const RESEARCH_PASS_BY_ORIGIN: Readonly<Record<string, ResearchPass>> = {
 	"2026-11-23_rights_review": ResearchPass.RightsReview,
 	"2026-12-02_rights_review": ResearchPass.RightsReview,
 	"2026-12-10_rights_review": ResearchPass.RightsReview,
+	"2026-12-11_rights_review": ResearchPass.RightsReview,
 	"2026-10-03_decoder_exposure": ResearchPass.DecoderExposureSurvey,
 	"2026-10-17_corpus_input_mapping": ResearchPass.CorpusInputMapping,
 }

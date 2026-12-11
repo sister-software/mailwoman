@@ -175,6 +175,47 @@ describe("the committed address-source register", () => {
 		expect(ingestEligibilityProblems(coordDB!, register).join("\n")).toMatch(/is refused/u)
 	})
 
+	it("refuses UPU POST*CODE® Universal DataBase and Thoroughfare Types and Abbreviations compilation", () => {
+		const postcodeDB = register.sources.find(
+			(source) => source.license === "unchecked-access-licensed-ch-universal-postal-union"
+		)
+
+		const thoroughfares = register.sources.find(
+			(source) => source.license === "unchecked-access-restricted-ch-universal-postal-union"
+		)
+
+		expect(postcodeDB).toBeDefined()
+		expect(thoroughfares).toBeDefined()
+
+		const postcodeDecision = register.licenses.find((decision) => decision.licenseID === postcodeDB!.license)
+		const thoroughfaresDecision = register.licenses.find((decision) => decision.licenseID === thoroughfares!.license)
+
+		expect(postcodeDecision?.state).toBe(LicenseReviewState.Refused)
+		expect(thoroughfaresDecision?.state).toBe(LicenseReviewState.Refused)
+
+		if (postcodeDecision?.state === LicenseReviewState.Refused) {
+			expect(postcodeDecision.refusedBecause).toContain("LicenseRef-UPU-POSTCODE-Proprietary")
+			expect(postcodeDecision.refusedBecause).toContain("confidentiality")
+			expect(postcodeDecision.refusedBecause).toContain("deletion_on_termination")
+			expect(postcodeDecision.refusedBecause).toContain("third_party_software_restriction")
+
+			expect(postcodeDecision.refusedBecause).toContain(
+				"internal/records/research/2026-12-11-upu-postcode-data-and-license-review.md"
+			)
+		}
+
+		if (thoroughfaresDecision?.state === LicenseReviewState.Refused) {
+			expect(thoroughfaresDecision.refusedBecause).toContain("Thoroughfare Types and Abbreviations")
+
+			expect(thoroughfaresDecision.refusedBecause).toContain(
+				"internal/records/research/2026-12-11-upu-postcode-data-and-license-review.md"
+			)
+		}
+
+		expect(ingestEligibilityProblems(postcodeDB!, register).join("\n")).toMatch(/is refused/u)
+		expect(ingestEligibilityProblems(thoroughfares!, register).join("\n")).toMatch(/is refused/u)
+	})
+
 	it("gives each SIRENE territory its own decision carrying one shared reading of INSEE's terms", async () => {
 		// One publisher holds SIRENE across mainland France and its overseas territories,
 		// and a decision is scoped to one publisher in one jurisdiction.

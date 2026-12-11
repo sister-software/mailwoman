@@ -24,7 +24,14 @@
 import { removePathIfPresent } from "@mailwoman/core/fs/writers"
 import { LayerTier } from "@mailwoman/core/layers"
 import { type StructureSource, structureRecordCountry } from "@mailwoman/corpus/structures/source"
-import { carriesDataResidency, carriesShareAlike, readLicenseRecord } from "@mailwoman/license/record"
+import {
+	carriesConfidentiality,
+	carriesDataResidency,
+	carriesDeletionOnTermination,
+	carriesShareAlike,
+	carriesThirdPartySoftwareRestriction,
+	readLicenseRecord,
+} from "@mailwoman/license/record"
 import type { POISourceRow } from "@mailwoman/osm/sdk/extract/poi"
 import { getPOICategory } from "@mailwoman/poi-taxonomy/lookup"
 import type { POIDatabase } from "@mailwoman/resolver-wof-sqlite/poi"
@@ -66,7 +73,13 @@ export function structureLayerTerms(
 	const requiresBuildLocal = sources.some((source) => {
 		const record = readLicenseRecord(source.license)
 
-		return carriesShareAlike(record) || carriesDataResidency(record)
+		return (
+			carriesShareAlike(record) ||
+			carriesDataResidency(record) ||
+			carriesConfidentiality(record) ||
+			carriesDeletionOnTermination(record) ||
+			carriesThirdPartySoftwareRestriction(record)
+		)
 	})
 
 	return {

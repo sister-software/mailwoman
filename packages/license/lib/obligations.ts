@@ -16,11 +16,12 @@ import { ExpressionOperator, licenseExpressionTerms, licenseWithoutException } f
  * - `source_offer` requires offering the source, including modifications,
  *   to network users (AGPL-3.0 section 13).
  *
- * Four more classes arise from a publisher's own terms or statutory rules rather than from SPDX licenses.
+ * Seven more classes arise from a publisher's own terms or statutory rules rather than from SPDX licenses.
  * A license decision records them in its `obligations` field with the publisher's words.
  *
- * Repository-defined `LicenseRef-` entries (such as `LicenseRef-Open-GNAF-EULA-2016`
- * or `LicenseRef-KR-Juso-Coordinates-Domestic-Only`) also record them in `KNOWN_OBLIGATIONS`.
+ * Repository-defined `LicenseRef-` entries (such as `LicenseRef-Open-GNAF-EULA-2016`,
+ * `LicenseRef-KR-Juso-Coordinates-Domestic-Only`, or `LicenseRef-UPU-POSTCODE-Proprietary`)
+ * also record them in `KNOWN_OBLIGATIONS`.
  *
  * - `use_restriction` limits a use of the data without withholding it, such as a
  *   mailing-list ban or `not intended for use in mapping products for resale`.
@@ -34,6 +35,12 @@ import { ExpressionOperator, licenseExpressionTerms, licenseWithoutException } f
  *   or prohibits cross-border export without statutory approval (such as 도로명주소법 제25조 제10항 and 시행령 제46조).
  *   A layer with `data_residency` cannot be published at tier `shipped`
  *   and stays `build-local` or `private`.
+ * - `confidentiality` treats the dataset or its terms as confidential or trade-secret material.
+ *   It bars disclosure or embedding in public, commercial, or shipped artifacts.
+ * - `deletion_on_termination` requires complete deletion upon expiry or termination.
+ *   That duty bars irreversible neural training and distributed static binaries.
+ * - `third_party_software_restriction` prohibits loading, merging, or processing the dataset
+ *   in third-party software without explicit written authorization from the upstream licensor.
  */
 export const LicenseObligation = {
 	Attribution: "attribution",
@@ -43,6 +50,9 @@ export const LicenseObligation = {
 	NoticePassThrough: "notice_pass_through",
 	Indemnity: "indemnity",
 	DataResidency: "data_residency",
+	Confidentiality: "confidentiality",
+	DeletionOnTermination: "deletion_on_termination",
+	ThirdPartySoftwareRestriction: "third_party_software_restriction",
 } as const
 
 /**
@@ -200,6 +210,20 @@ const KNOWN_OBLIGATIONS: ReadonlyMap<string, readonly LicenseObligation[]> = new
 	[
 		"LicenseRef-KR-Juso-Coordinates-Domestic-Only",
 		[LicenseObligation.Attribution, LicenseObligation.DataResidency, LicenseObligation.UseRestriction],
+	],
+	// Universal Postal Union (UPU) POST*CODE® Universal DataBase proprietary contract.
+	// The contract treats the dataset and terms as confidential material.
+	// It requires complete deletion upon expiry or termination and restricts use.
+	// It prohibits processing the dataset in third-party software without written consent.
+	// Refused under `unchecked-access-licensed-ch-universal-postal-union` in license-decisions.json.
+	[
+		"LicenseRef-UPU-POSTCODE-Proprietary",
+		[
+			LicenseObligation.Confidentiality,
+			LicenseObligation.DeletionOnTermination,
+			LicenseObligation.ThirdPartySoftwareRestriction,
+			LicenseObligation.UseRestriction,
+		],
 	],
 	// `LicenseRef-US-Mixed`, the US address layer, is deliberately absent.
 	// Its sources owe different obligations, and the build admits only those the register lets it

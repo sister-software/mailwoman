@@ -70,6 +70,10 @@ private def obligationToString : Obligation → String
   | .useRestriction => "use_restriction"
   | .noticePassThrough => "notice_pass_through"
   | .indemnity => "indemnity"
+  | .dataResidency => "data_residency"
+  | .confidentiality => "confidentiality"
+  | .deletionOnTermination => "deletion_on_termination"
+  | .thirdPartySoftwareRestriction => "third_party_software_restriction"
 
 private def knownLicenseIDs : List String :=
   [ "AGPL-3.0-only"
@@ -94,6 +98,8 @@ private def knownLicenseIDs : List String :=
   , "LicenseRef-GEBCO-Operator-Election"
   , "LicenseRef-OurAirports-Public-Domain"
   , "LicenseRef-WhosOnFirst-Mixed"
+  , "LicenseRef-KR-Juso-Coordinates-Domestic-Only"
+  , "LicenseRef-UPU-POSTCODE-Proprietary"
   , "MIT"
   , "Apache-2.0"
   ]

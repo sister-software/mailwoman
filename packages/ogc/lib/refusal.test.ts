@@ -18,6 +18,14 @@ describe("itemsRefusal", () => {
 		expect(itemsRefusal("LicenseRef-KR-Juso-Coordinates-Domestic-Only", [ObligationRefusal.DataResidency])).toContain(
 			"LicenseRef-KR-Juso-Coordinates-Domestic-Only carries data-residency"
 		)
+
+		expect(
+			itemsRefusal("LicenseRef-UPU-POSTCODE-Proprietary", [
+				ObligationRefusal.Confidentiality,
+				ObligationRefusal.DeletionOnTermination,
+				ObligationRefusal.ThirdPartySoftwareRestriction,
+			])
+		).toContain("LicenseRef-UPU-POSTCODE-Proprietary carries third-party-software-restriction")
 	})
 
 	test("an identifier with no recorded obligations keeps items off under unresolved", () => {
