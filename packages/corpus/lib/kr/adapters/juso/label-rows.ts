@@ -16,6 +16,8 @@ import { listZipEntries, readZipEntry } from "@mailwoman/core/fs/zip"
 import type { PathBuilderLike } from "path-ts"
 import { TextSpliterator } from "spliterator"
 
+import { formatKAddressBuildingNumber } from "#k-address/normalize"
+
 /**
  * The publisher's encoding; `cp949` rather than `euc-kr`, because the register's UHC extension appears
  * in about one row in 48,000 and Node's whatwg `euc-kr` decodes it to a different string with no error.
@@ -144,10 +146,7 @@ async function loadRoadCodes(archivePath: PathBuilderLike, member: string): Prom
  * A house or lot number as the register writes it: leading zeros dropped, a `-<부번>` only when there's one.
  */
 function joinNumber(main: string, sub: string): string {
-	const head = main.replace(/^0+/u, "") || "0"
-	const tail = sub.replace(/^0+/u, "")
-
-	return tail && tail !== "0" ? `${head}-${tail}` : head
+	return formatKAddressBuildingNumber(main, sub) || "0"
 }
 
 export interface ReadJusoOptions {

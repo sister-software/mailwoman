@@ -56,6 +56,8 @@ const KNOWN_INVALID: Record<string, string> = {
 		"`12 Sector Road, Gurugram, Haryana 122001, India`: `Gurugram` reads as a dependent_locality and `Haryana` as a region with no locality.",
 	"jp-cs-shibuya-tokyo":
 		"`Shibuya, Tokyo`: `Shibuya` reads as a dependent_locality and `Tokyo` as a region with no locality.",
+	"mn-kaddress-legacy-khoroolol":
+		"`10-р хороолол, 8-р хороо, Баянгол дүүрэг, Улаанбаатар 13345, Монгол Улс`: `8-р хороо` and `Баянгол дүүрэг` read as dependent_locality and `Улаанбаатар` as a region with no locality.",
 	"mw-thin-system-02":
 		"`SUITE B21, GOLDEN PEACOCK SHOPPING COMPLEX, LILONGWE, Malawi`: `LILONGWE` reads as a dependent_locality with no locality.",
 	"qa-thin-system-10":
