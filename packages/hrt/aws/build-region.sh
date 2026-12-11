@@ -366,7 +366,7 @@ if has_layer streets; then
 			chunk-mb="$CHUNK_MB" gzip-level="$GZIP_LEVEL" "${BOUNDS_ARG[@]}"
 		verify_and_upload "$WORK/out/streets.pmtiles" streets 1 "roads,places,pois,landuse,buildings"
 		echo "== upload #3515 osm-staging to ${BUCKET}/${OSM_STAGING_PREFIX}"
-		rclone copy --transfers 16 --s3-chunk-size 64M "$WORK/osm-staging" ":s3:${BUCKET}/${OSM_STAGING_PREFIX}"
+		rclone copy --transfers 64 --checkers 64 --fast-list --s3-chunk-size 64M "$WORK/osm-staging" ":s3:${BUCKET}/${OSM_STAGING_PREFIX}"
 		rm -rf "$WORK/osm-staging"
 		df -h "$WORK" | tail -1
 	else
@@ -430,7 +430,7 @@ if has_layer nature; then
 		CACHED_WC=false
 		if [[ -n "$WORLDCOVER_CACHE_PREFIX" ]]; then
 			echo "== checking R2 WorldCover Parquet cache at ${BUCKET}/${WORLDCOVER_CACHE_PREFIX}"
-			if rclone copy --transfers 16 ":s3:${BUCKET}/${WORLDCOVER_CACHE_PREFIX}" "$WC_PARQUET_DIR" && [[ -n "$(find "$WC_PARQUET_DIR" -maxdepth 1 -name '*.parquet' -print -quit)" ]]; then
+			if rclone copy --transfers 64 --checkers 64 --fast-list ":s3:${BUCKET}/${WORLDCOVER_CACHE_PREFIX}" "$WC_PARQUET_DIR" && [[ -n "$(find "$WC_PARQUET_DIR" -maxdepth 1 -name '*.parquet' -print -quit)" ]]; then
 				CACHED_WC=true
 				echo "reused cached WorldCover GeoParquet tiles from ${WORLDCOVER_CACHE_PREFIX}"
 			fi
@@ -456,7 +456,7 @@ if has_layer nature; then
 			rm -rf "$WORK/sources/worldcover-tif"
 			if [[ -n "$WORLDCOVER_CACHE_PREFIX" ]]; then
 				echo "== caching extracted WorldCover GeoParquet to ${BUCKET}/${WORLDCOVER_CACHE_PREFIX}"
-				rclone copy --transfers 16 "$WC_PARQUET_DIR" ":s3:${BUCKET}/${WORLDCOVER_CACHE_PREFIX}"
+				rclone copy --transfers 64 --checkers 64 --fast-list "$WC_PARQUET_DIR" ":s3:${BUCKET}/${WORLDCOVER_CACHE_PREFIX}"
 			fi
 		fi
 		NATURE_ARGS+=(

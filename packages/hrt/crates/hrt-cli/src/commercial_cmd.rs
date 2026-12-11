@@ -10,14 +10,15 @@
 use std::collections::{BTreeMap, HashMap};
 use std::io;
 use std::path::Path;
-use std::sync::Mutex;
+use std::sync::atomic::{AtomicI32, AtomicUsize, Ordering};
+use std::sync::{mpsc, Mutex};
 
 use geo_types::{Geometry, Polygon};
 use hrt_osm::coords::{world_lat, world_x, world_y};
 use hrt_pmtiles::tile_id;
 use hrt_profile::commercial::{
-	analyze_commercial_areas, classify_commercial_venue, BuildingInput, CommercialArea, CommercialConfig,
-	CommercialParquetWriter, CommercialReport, CommercialVenueKind, VenueInput,
+	analyze_commercial_areas, classify_commercial_venue, BuildingInput, CommercialArea, CommercialBuildingsPartWriter,
+	CommercialConfig, CommercialParquetWriter, CommercialReport, CommercialVenueKind, VenueInput,
 };
 use hrt_profile::parse::{parse_double_or_null, parse_int_or_null};
 use hrt_sort::Sorter;
@@ -337,7 +338,8 @@ fn decode_item(bytes: &[u8]) -> io::Result<CellItem> {
 }
 
 /// Runs the open-data commercial area analysis per coarse `z9` Hilbert cell with a 200 m overlap halo, writing
-/// `<out_dir>/commercial-areas.parquet` and `<out_dir>/theme=buildings/type={building,building_part}/data.parquet`.
+/// `<out_dir>/commercial-areas.parquet` and `<out_dir>/theme=buildings/type={building,building_part}/part-*.parquet`
+/// across worker threads.
 pub fn run(
 	buildings_path: &Path,
 	places_path: &Path,
@@ -479,102 +481,194 @@ pub fn run(
 		return Err(error);
 	}
 
-	let mut out_writer = CommercialParquetWriter::new(out_dir)?;
-	let mut report = CommercialReport {
-		buildings_total: total_home_buildings.into_inner(),
-		qualifying_venues: total_qualifying_venues.into_inner(),
-		..CommercialReport::default()
-	};
-	let mut category_summary: BTreeMap<&'static str, usize> = BTreeMap::new();
-	let mut next_cluster_id: i32 = 1;
-	let mut cells_processed: usize = 0;
+	std::fs::create_dir_all(out_dir.join("theme=buildings").join("type=building"))?;
+	std::fs::create_dir_all(out_dir.join("theme=buildings").join("type=building_part"))?;
+	let areas_writer = Mutex::new(CommercialParquetWriter::new(out_dir)?);
+	let next_cluster_id = AtomicI32::new(1);
+	let cells_done = AtomicUsize::new(0);
+	let worker_count = threads.clamp(1, 32);
+	let (tx, rx) = mpsc::sync_channel::<(u64, Vec<Vec<u8>>)>(worker_count * 2);
+	let rx = Mutex::new(rx);
 
-	let mut flush_cell = |cell_tid: u64,
-	                      buildings: &mut Vec<BuildingInput>,
-	                      is_home: &mut Vec<bool>,
-	                      venues: &mut Vec<VenueInput>|
-	 -> io::Result<()> {
-		if !is_home.iter().any(|&h| h) {
-			buildings.clear();
-			is_home.clear();
-			venues.clear();
-			return Ok(());
-		}
-		cells_processed += 1;
-		let (_, cx, cy) = hrt_pmtiles::tile_id_to_zxy(cell_tid);
-		let mut analysis = analyze_commercial_areas(buildings, venues, &config);
-
-		// Keep only areas whose midpoint lies in this cell and assign globally unique cluster IDs.
-		let mut cluster_remap: HashMap<i32, i32> = HashMap::new();
-		let mut home_areas: Vec<CommercialArea> = Vec::new();
-		for mut area in analysis.areas {
-			let mid = cell_coord((area.bbox[0] + area.bbox[2]) * 0.5, (area.bbox[1] + area.bbox[3]) * 0.5);
-			let global_id = next_cluster_id;
-			next_cluster_id += 1;
-			cluster_remap.insert(area.cluster_id, global_id);
-			if mid == (cx, cy) {
-				area.cluster_id = global_id;
-				*category_summary.entry(area.dominant_category).or_insert(0) += 1;
-				home_areas.push(area);
-			}
-		}
-		for (i, enrichment) in analysis.enrichments.iter_mut().enumerate() {
-			if let Some(local_cid) = enrichment.cluster_id {
-				if let Some(&global_cid) = cluster_remap.get(&local_cid) {
-					enrichment.cluster_id = Some(global_cid);
-				}
-			}
-			if is_home[i] && !enrichment.suppressed {
-				if enrichment.venue_count > 0 {
-					report.seed_buildings += 1;
-				}
-				if enrichment.cluster_id.is_some() {
-					report.clustered_buildings += 1;
-				}
-			}
-		}
-		report.clusters_found += home_areas.len();
-		report.contained_matches += analysis.report.contained_matches;
-		report.snapped_matches += analysis.report.snapped_matches;
-		report.ambiguous_venues += analysis.report.ambiguous_venues;
-		report.unmatched_venues += analysis.report.unmatched_venues;
-		report.adjacent_pairs += analysis.report.adjacent_pairs;
-		report.adjacent_tint_collisions += analysis.report.adjacent_tint_collisions;
-
-		out_writer.write_areas(&home_areas)?;
-		out_writer.write_buildings_filtered(buildings, &analysis.enrichments, is_home)?;
-
-		buildings.clear();
-		is_home.clear();
-		venues.clear();
-		Ok(())
-	};
-
-	let mut current_cell: Option<u64> = None;
-	let mut cell_buildings: Vec<BuildingInput> = Vec::new();
-	let mut cell_is_home: Vec<bool> = Vec::new();
-	let mut cell_venues: Vec<VenueInput> = Vec::new();
-
-	for entry in sorter.merge()? {
-		let (cell_tid, bytes) = entry?;
-		if current_cell != Some(cell_tid) {
-			if let Some(prev) = current_cell {
-				flush_cell(prev, &mut cell_buildings, &mut cell_is_home, &mut cell_venues)?;
-			}
-			current_cell = Some(cell_tid);
-		}
-		match decode_item(&bytes)? {
-			CellItem::Building { home, building } => {
-				cell_buildings.push(*building);
-				cell_is_home.push(home);
-			}
-			CellItem::Venue(venue) => cell_venues.push(venue),
-		}
+	#[derive(Default)]
+	struct WorkerTotals {
+		report: CommercialReport,
+		categories: BTreeMap<&'static str, usize>,
+		cells: usize,
 	}
-	if let Some(prev) = current_cell {
-		flush_cell(prev, &mut cell_buildings, &mut cell_is_home, &mut cell_venues)?;
-	}
-	out_writer.finish()?;
+
+	let merge_outcome: io::Result<WorkerTotals> = std::thread::scope(|scope| {
+		let mut handles = Vec::with_capacity(worker_count);
+		for worker_idx in 0..worker_count {
+			let rx_ref = &rx;
+			let areas_ref = &areas_writer;
+			let cluster_id_ref = &next_cluster_id;
+			let cells_done_ref = &cells_done;
+			let config_ref = &config;
+			handles.push(scope.spawn(move || -> io::Result<WorkerTotals> {
+				let mut part_writer = CommercialBuildingsPartWriter::new(out_dir, worker_idx);
+				let mut totals = WorkerTotals::default();
+				let mut buildings: Vec<BuildingInput> = Vec::new();
+				let mut is_home: Vec<bool> = Vec::new();
+				let mut venues: Vec<VenueInput> = Vec::new();
+
+				loop {
+					let item = {
+						let guard = rx_ref.lock().unwrap();
+						guard.recv()
+					};
+					let Ok((cell_tid, raw_records)) = item else {
+						break;
+					};
+					buildings.clear();
+					is_home.clear();
+					venues.clear();
+					for bytes in &raw_records {
+						match decode_item(bytes)? {
+							CellItem::Building { home, building } => {
+								buildings.push(*building);
+								is_home.push(home);
+							}
+							CellItem::Venue(venue) => venues.push(venue),
+						}
+					}
+					if !is_home.iter().any(|&h| h) {
+						continue;
+					}
+					totals.cells += 1;
+					let (_, cx, cy) = hrt_pmtiles::tile_id_to_zxy(cell_tid);
+					let mut analysis = analyze_commercial_areas(&buildings, &venues, config_ref);
+
+					let base_id = if analysis.areas.is_empty() {
+						0
+					} else {
+						cluster_id_ref.fetch_add(analysis.areas.len() as i32, Ordering::Relaxed)
+					};
+					let mut cluster_remap: HashMap<i32, i32> = HashMap::with_capacity(analysis.areas.len());
+					let mut home_areas: Vec<CommercialArea> = Vec::new();
+					for (offset, mut area) in analysis.areas.into_iter().enumerate() {
+						let mid = cell_coord((area.bbox[0] + area.bbox[2]) * 0.5, (area.bbox[1] + area.bbox[3]) * 0.5);
+						let global_id = base_id + offset as i32;
+						cluster_remap.insert(area.cluster_id, global_id);
+						if mid == (cx, cy) {
+							area.cluster_id = global_id;
+							*totals.categories.entry(area.dominant_category).or_insert(0) += 1;
+							home_areas.push(area);
+						}
+					}
+					for (i, enrichment) in analysis.enrichments.iter_mut().enumerate() {
+						if let Some(local_cid) = enrichment.cluster_id {
+							if let Some(&global_cid) = cluster_remap.get(&local_cid) {
+								enrichment.cluster_id = Some(global_cid);
+							}
+						}
+						if is_home[i] && !enrichment.suppressed {
+							if enrichment.venue_count > 0 {
+								totals.report.seed_buildings += 1;
+							}
+							if enrichment.cluster_id.is_some() {
+								totals.report.clustered_buildings += 1;
+							}
+						}
+					}
+					totals.report.clusters_found += home_areas.len();
+					totals.report.contained_matches += analysis.report.contained_matches;
+					totals.report.snapped_matches += analysis.report.snapped_matches;
+					totals.report.ambiguous_venues += analysis.report.ambiguous_venues;
+					totals.report.unmatched_venues += analysis.report.unmatched_venues;
+					totals.report.adjacent_pairs += analysis.report.adjacent_pairs;
+					totals.report.adjacent_tint_collisions += analysis.report.adjacent_tint_collisions;
+
+					if !home_areas.is_empty() {
+						areas_ref.lock().unwrap().write_areas(&home_areas)?;
+					}
+					part_writer.write_buildings_filtered(&buildings, &analysis.enrichments, &is_home)?;
+
+					let completed = cells_done_ref.fetch_add(1, Ordering::Relaxed) + 1;
+					if completed.is_multiple_of(2_000) {
+						eprintln!("commercial-analyze: processed {completed} z{COMMERCIAL_CELL_ZOOM} cells");
+					}
+				}
+				part_writer.finish()?;
+				Ok(totals)
+			}));
+		}
+
+		let mut merge_err: Option<io::Error> = None;
+		let mut current_cell: Option<u64> = None;
+		let mut current_records: Vec<Vec<u8>> = Vec::new();
+		match sorter.merge() {
+			Ok(iter) => {
+				for entry in iter {
+					match entry {
+						Ok((cell_tid, bytes)) => {
+							if current_cell != Some(cell_tid) {
+								if let Some(prev) = current_cell {
+									let batch = std::mem::take(&mut current_records);
+									if tx.send((prev, batch)).is_err() {
+										break;
+									}
+								}
+								current_cell = Some(cell_tid);
+							}
+							current_records.push(bytes);
+						}
+						Err(error) => {
+							merge_err = Some(error);
+							break;
+						}
+					}
+				}
+				if merge_err.is_none() {
+					if let Some(prev) = current_cell {
+						let _ = tx.send((prev, current_records));
+					}
+				}
+			}
+			Err(error) => {
+				merge_err = Some(error);
+			}
+		}
+		drop(tx);
+
+		let mut combined = WorkerTotals::default();
+		let mut worker_err: Option<io::Error> = None;
+		for handle in handles {
+			match handle.join().expect("commercial worker panicked") {
+				Ok(part) => {
+					combined.cells += part.cells;
+					combined.report.clusters_found += part.report.clusters_found;
+					combined.report.seed_buildings += part.report.seed_buildings;
+					combined.report.clustered_buildings += part.report.clustered_buildings;
+					combined.report.contained_matches += part.report.contained_matches;
+					combined.report.snapped_matches += part.report.snapped_matches;
+					combined.report.ambiguous_venues += part.report.ambiguous_venues;
+					combined.report.unmatched_venues += part.report.unmatched_venues;
+					combined.report.adjacent_pairs += part.report.adjacent_pairs;
+					combined.report.adjacent_tint_collisions += part.report.adjacent_tint_collisions;
+					for (cat, count) in part.categories {
+						*combined.categories.entry(cat).or_insert(0) += count;
+					}
+				}
+				Err(error) => {
+					worker_err.get_or_insert(error);
+				}
+			}
+		}
+		if let Some(error) = merge_err.or(worker_err) {
+			return Err(error);
+		}
+		Ok(combined)
+	});
+
+	let combined = merge_outcome?;
+	areas_writer.into_inner().unwrap().finish()?;
+
+	let mut report = combined.report;
+	report.buildings_total = total_home_buildings.into_inner();
+	report.qualifying_venues = total_qualifying_venues.into_inner();
+	let category_summary = combined.categories;
+	let cells_processed = combined.cells;
 
 	eprintln!(
 		"commercial analysis ({cells_processed} z{COMMERCIAL_CELL_ZOOM} cells): {} buildings, {} qualifying venues ({} contained, {} snapped, {} ambiguous, {} unmatched)",
@@ -665,5 +759,83 @@ mod tests {
 		let cells = cells_with_halo([-0.0005, 51.5, 0.0005, 51.5005]);
 		assert!(cells.iter().any(|(x, _)| *x == 255));
 		assert!(cells.iter().any(|(x, _)| *x == 256));
+	}
+
+	#[test]
+	fn parallel_workers_write_readable_overture_building_parts_across_cells() {
+		let input_dir = tempfile::tempdir().unwrap();
+		let places_dir = tempfile::tempdir().unwrap();
+		let out_dir = tempfile::tempdir().unwrap();
+
+		// Write two buildings in distinct z9 cells using CommercialBuildingsPartWriter (produces valid Overture schema).
+		let b1 = BuildingInput {
+			id: "west-bldg".into(),
+			rings: vec![vec![
+				[-0.1280, 51.5080],
+				[-0.1278, 51.5080],
+				[-0.1278, 51.5082],
+				[-0.1280, 51.5082],
+				[-0.1280, 51.5080],
+			]],
+			bbox: [-0.1280, 51.5080, -0.1278, 51.5082],
+			is_part: false,
+			has_parts: false,
+			building_id: None,
+			class: Some("commercial".into()),
+			subtype: None,
+			height: Some(15.0),
+			min_height: None,
+			num_floors: Some(4),
+			facade_color: None,
+			facade_material: None,
+			roof_color: None,
+			roof_material: None,
+			roof_shape: None,
+			roof_height: None,
+			roof_orientation: None,
+			source_dataset: Some("OpenStreetMap".into()),
+			sources: vec![("OpenStreetMap".into(), "w1@1".into())],
+		};
+		let mut b2 = b1.clone();
+		b2.id = "east-bldg".into();
+		b2.rings = vec![vec![
+			[1.1280, 51.5080],
+			[1.1282, 51.5080],
+			[1.1282, 51.5082],
+			[1.1280, 51.5082],
+			[1.1280, 51.5080],
+		]];
+		b2.bbox = [1.1280, 51.5080, 1.1282, 51.5082];
+
+		let enrichments = vec![
+			hrt_profile::commercial::BuildingEnrichment::default(),
+			hrt_profile::commercial::BuildingEnrichment::default(),
+		];
+		let mut seed_writer = CommercialBuildingsPartWriter::new(input_dir.path(), 0);
+		seed_writer
+			.write_buildings_filtered(&[b1, b2], &enrichments, &[true, true])
+			.unwrap();
+		seed_writer.finish().unwrap();
+
+		let report = run(
+			&input_dir.path().join("theme=buildings"),
+			places_dir.path(),
+			out_dir.path(),
+			None,
+		)
+		.unwrap();
+		assert_eq!(report.buildings_total, 2);
+		assert!(out_dir.path().join("commercial-areas.parquet").is_file());
+
+		let seen_ids: Mutex<Vec<String>> = Mutex::new(Vec::new());
+		hrt_sources::overture::read(&out_dir.path().join("theme=buildings"), None, |record| {
+			if let Some(id) = record.tags.get("id") {
+				seen_ids.lock().unwrap().push(id.to_owned());
+			}
+		})
+		.unwrap();
+		let mut seen_ids = seen_ids.into_inner().unwrap();
+		seen_ids.sort();
+		assert_eq!(seen_ids, vec!["east-bldg".to_owned(), "west-bldg".to_owned()]);
 	}
 }
