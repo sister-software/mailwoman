@@ -150,12 +150,17 @@ describe("conventionClaimForCountry", () => {
 		expect(lines.observations.map((entry) => entry.source)).not.toContain(ConventionSource.OpenCageAddressFormatting)
 	})
 
-	it("reads a retrieved S42 template and marks the rest unread", () => {
-		// The stance separates three states a single boolean would merge.
-		// A template this repository has read can be set against the other sources.
-		// A template this repository hasn't read stays unread.
-		// A jurisdiction outside the inventory has no such document at all.
-		const codes = [...new Set([...Object.keys(GENERATED_ADDRESS_LAYOUTS), ...Object.keys(ADDRESS_LAYOUTS)])]
+	it("reads a retrieved S42 template with a measured stance for every inventory jurisdiction", () => {
+		// Every jurisdiction in S42_TEMPLATE_JURISDICTIONS has a retrieved SAFD layout in
+		// S42_ADDRESS_LAYOUTS or S42_READ_LAYOUTS, so every inventory member gets a measured stance
+		// rather than `unread`, while jurisdictions outside the inventory get none.
+		const codes = [
+			...new Set([
+				...Object.keys(GENERATED_ADDRESS_LAYOUTS),
+				...Object.keys(ADDRESS_LAYOUTS),
+				...Object.keys(S42_ADDRESS_LAYOUTS),
+			]),
+		]
 
 		for (const code of codes) {
 			const observations = conventionClaimForCountry(ConventionClaimID.PostcodePrecedesLocality, code)!.observations
@@ -169,13 +174,9 @@ describe("conventionClaimForCountry", () => {
 
 			expect(s42, code).toBeDefined()
 			expect(s42!.kind, code).toBe(ObservationKind.ApprovedCrosswalk)
-
-			if (S42_READ_LAYOUTS[code] || S42_ADDRESS_LAYOUTS[code]) {
-				expect(s42!.stance, code).not.toBe(ObservationStance.Unread)
-				expect(s42!.readFrom, code).toMatch(/retrieved/u)
-			} else {
-				expect(s42!.stance, code).toBe(ObservationStance.Unread)
-			}
+			expect(S42_READ_LAYOUTS[code] ?? S42_ADDRESS_LAYOUTS[code], code).toBeDefined()
+			expect(s42!.stance, code).not.toBe(ObservationStance.Unread)
+			expect(s42!.readFrom, code).toMatch(/retrieved \d{4}-\d{2}-\d{2}/u)
 		}
 	})
 
