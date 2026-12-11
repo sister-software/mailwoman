@@ -209,14 +209,8 @@ fn spatial_ids_recognize_prefixed_anywhere_and_bare_whole_input_only() {
 	assert!(shapes(&engine, "12/05/2026")
 		.iter()
 		.all(|shape| !shape.starts_with("spatial_id.")));
-	assert_eq!(
-		rejection(&engine, "10/0/12/2026", "spatial_id.bare"),
-		"y_out_of_range"
-	);
-	assert_eq!(
-		rejection(&engine, "2026/05/12/01", "spatial_id.bare"),
-		"leading_zero"
-	);
+	assert_eq!(rejection(&engine, "10/0/12/2026", "spatial_id.bare"), "y_out_of_range");
+	assert_eq!(rejection(&engine, "2026/05/12/01", "spatial_id.bare"), "leading_zero");
 }
 
 #[test]
