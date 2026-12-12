@@ -25410,6 +25410,21 @@
 			"source_url": "https://www.upu.int/en/postal-solutions/programmes-services/addressing-solutions",
 			"notes": "No corpus source or lexicon builder reads this compilation. Refused for corpus ingest and thoroughfare lexicon extraction because the UPU compilation reserves all rights and grants no open license. See internal/records/research/2026-12-11-upu-postcode-data-and-license-review.md.",
 			"origin": "2026-12-11_rights_review"
+		},
+		{
+			"iso2": "BA",
+			"sector": "property_building",
+			"source": "Adresni registar Federacije BiH (IPP FBiH INSPIRE Address)",
+			"owner": "Federal Administration for Geodetic and Real Property Affairs",
+			"role": "OBSERVATION",
+			"authority_basis": "The Federal Administration for Geodetic and Real Property Affairs (FGU FBiH) maintains the Federation of Bosnia and Herzegovina address register published via IPP FBiH metadata record a1b99f36-6471-470f-a48b-bd5c2f2029c4",
+			"access": "Restricted: public Geoportal access is viewing-only; bulk data or web-service access requires a written purpose-limited application and municipal fee tariffs under katastar.ba/koristenje",
+			"license": "Restricted",
+			"geometry": "Y",
+			"status": "VERIFIED_AUTHORITY",
+			"source_url": "https://www.katastar.ba/koristenje",
+			"notes": "No corpus source or shipped layer reads FGU FBiH data. Refused for corpus ingest and public distribution because IPP FBiH metadata and katastar.ba/koristenje restrict public access to viewing only and require written purpose-limited applications plus municipal fee tariffs (and cover only the FBiH entity). packages/corpus/lib/ba/address-records/fbih-inspire.ts is strictly a build-local or private adapter for authorized operators. See internal/records/evidence/rights/ba-fgu-fbih-2026-12-11/README.md.",
+			"origin": "2026-12-11_rights_review"
 		}
 	]
 }

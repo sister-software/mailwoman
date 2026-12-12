@@ -146,3 +146,11 @@ test("countryRenderForms with afterPostcode restores safe own alpha-2 codes with
 		"GB",
 	])
 })
+
+test("matchCountry recognizes Mongolian, Kyrgyz, Uzbek, and Ethiopian endonyms", () => {
+	expect(matchCountry("Монгол Улс")).toEqual({ iso2: "MN", canonical: "Mongolia", matched: "Монгол Улс" })
+	expect(matchCountry("Монгол")).toEqual({ iso2: "MN", canonical: "Mongolia", matched: "Монгол" })
+	expect(matchCountry("Кыргызстан")).toEqual({ iso2: "KG", canonical: "Kyrgyzstan", matched: "Кыргызстан" })
+	expect(matchCountry("O'zbekiston")).toEqual({ iso2: "UZ", canonical: "Uzbekistan", matched: "O'zbekiston" })
+	expect(matchCountry("ኢትዮጵያ")).toEqual({ iso2: "ET", canonical: "Ethiopia", matched: "ኢትዮጵያ" })
+})

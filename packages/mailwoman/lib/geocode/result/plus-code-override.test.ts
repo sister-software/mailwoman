@@ -903,4 +903,54 @@ describe("applyPlusCodeOverride", () => {
 			}),
 		])
 	})
+
+	it("prefers a resolved locality node over an earlier out-of-lineage dependent_locality namesake", async () => {
+		const input = "WW99+93, 6-r khoroo, Sukhbaatar District, Ulaanbaatar 14200, Mongolia"
+
+		const tree = buildAddressTree(input, [
+			tok("WW99+93", 0, 7, "B-street"),
+			tok("Sukhbaatar District", 21, 40, "B-dependent_locality"),
+			tok("Ulaanbaatar", 42, 53, "B-locality"),
+			tok("14200", 54, 59, "B-postcode"),
+			tok("Mongolia", 61, 69, "B-country"),
+		])
+
+		const depNode = firstNodeWhere(tree.roots, (n) => n.tag === "dependent_locality")!
+		depNode.lat = 50.23139
+		depNode.lon = 106.20778
+
+		const locNode = firstNodeWhere(tree.roots, (n) => n.tag === "locality")!
+		locNode.lat = 47.90771
+		locNode.lon = 106.88324
+
+		const result = {
+			input,
+			components: {
+				dependent_locality: "Sukhbaatar District",
+				locality: "Ulaanbaatar",
+				postcode: "14200",
+				country: "Mongolia",
+			},
+			lat: 47.90771,
+			lon: 106.88324,
+			countryCode: "MN",
+			resolution_tier: "admin",
+			uncertainty_m: 15_000,
+			locality: "Ulaanbaatar",
+			region: null,
+			postcode: "14200",
+			house_number: null,
+			street: null,
+			venue: null,
+			dependent_locality: "Sukhbaatar District",
+			unit: null,
+			coordinate_source: null,
+		} as GeocodeResult
+
+		await applyPlusCodeOverride(result, input, tree)
+
+		expect(result.resolution_tier).toBe("plus_code")
+		expect(result.lat).toBeCloseTo(47.9184375, 5)
+		expect(result.lon).toBeCloseTo(106.9176875, 5)
+	})
 })

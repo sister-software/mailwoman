@@ -76901,6 +76901,13 @@
 			"state": "refused",
 			"publisherStatement": "Restricted",
 			"refusedBecause": "The Universal Postal Union (UPU) `Thoroughfare Types and Abbreviations` compilation is an unlicensed, all-rights-reserved UPU compilation that grants no open license for adaptation, derivative works, or thoroughfare lexicon extraction. Refused for corpus ingest and lexicon extraction without explicit written UPU authorization (see `internal/records/research/2026-12-11-upu-postcode-data-and-license-review.md`)."
+		},
+		"unchecked-access-restricted-ba-federal-administration-for-geodetic-and-real": {
+			"state": "refused",
+			"publisherStatement": "Restricted",
+			"retrievedCopy": "internal/records/evidence/rights/ba-fgu-fbih-2026-12-11/",
+			"retrievedAt": "2026-12-11",
+			"refusedBecause": "The Federal Administration for Geodetic and Real Property Affairs (FGU FBiH) publishes `Adresni registar Federacije BiH` (`IPP FBiH` ISO 19139 record `a1b99f36-6471-470f-a48b-bd5c2f2029c4`, `csw-adrese-v110.xml`, 330,316 bytes, sha256 `52dc66ba5a2401cd3588e5f9d6722edb8d26d681f1ede89b93d79140c4725ac3`) with no open bulk download and explicit viewing-only and tariff restrictions: `gmd:accessConstraints` states `Nema ograničenja javnom uvidu putem Geoportala FGU/IPP.` and `gmd:useConstraints` states `Ograničeno korištenje i pristup podacima u skladu sa važećim propisima i tarifama jedinica lokalne samouprave u Federaciji BiH.` FGU's data-use notice (`https://www.katastar.ba/koristenje`, 10,919 bytes) further requires a written application stating the intended purpose (`podnosi se pismeni zahtjev... U zahtjevu se navodi koji se podaci traže i u koje svrhe`), limits use to that stated purpose (`Geodetska dokumentacija može se koristi samo za namjene za koje je izdata`), and applies statutory fee tariffs. The register also covers only the Federation of Bosnia and Herzegovina entity (excluding Republika Srpska and Brčko District). Refused for corpus ingest and shipped layers; `packages/corpus/lib/ba/address-records/fbih-inspire.ts` remains strictly a `build-local` or `private` parser for operators holding written FGU or municipal authorization."
 		}
 	}
 }

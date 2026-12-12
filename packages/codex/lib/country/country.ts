@@ -46,6 +46,10 @@ export const COUNTRY_SURFACE_FORMS = {
 	// The ISO table lists `ROU`, and the retired code stays resolvable here
 	// because address data outlives a standard's revisions.
 	RO: ["Romania", "RO", "ROU", "ROM"],
+	MN: ["Mongolia", "Монгол Улс", "Монгол", "MN", "MNG"],
+	KG: ["Kyrgyzstan", "Кыргызстан", "Кыргыз Республикасы", "KG", "KGZ"],
+	UZ: ["Uzbekistan", "O'zbekiston", "Oʻzbekiston", "Ўзбекистон", "Узбекистан", "UZ", "UZB"],
+	ET: ["Ethiopia", "ኢትዮጵያ", "ET", "ETH"],
 } as const satisfies Partial<Record<CountryISO2, readonly string[]>>
 
 export type CountrySurfaceISO2 = keyof typeof COUNTRY_SURFACE_FORMS

@@ -19,6 +19,10 @@
 		{ "country": "PT", "input": "pt-Latn", "embeddedNameScripts": [], "depth": "locality" },
 		{ "country": "SE", "input": "sv-Latn", "embeddedNameScripts": [], "depth": "locality" },
 		{ "country": "NO", "input": "nb-Latn", "embeddedNameScripts": [], "depth": "address-point" },
+		{ "country": "CA", "input": "en-Latn", "embeddedNameScripts": [], "depth": "street" },
+		{ "country": "BR", "input": "pt-Latn", "embeddedNameScripts": [], "depth": "street" },
+		{ "country": "MX", "input": "es-Latn", "embeddedNameScripts": [], "depth": "street" },
+		{ "country": "ZA", "input": "en-Latn", "embeddedNameScripts": [], "depth": "street" },
 		{ "country": "UY", "input": "es-Latn", "embeddedNameScripts": [], "depth": "locality" },
 		{ "country": "JP", "input": "ja-Jpan", "embeddedNameScripts": [], "depth": "postcode" }
 	]
