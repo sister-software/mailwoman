@@ -16,11 +16,11 @@ use std::panic::{catch_unwind, AssertUnwindSafe};
 use geos::{CoordSeq, Geom as _, Geometry, GeometryTypes, MakeValidMethod, MakeValidParams, Precision};
 use i_float::int::point::IntPoint;
 use i_overlay::core::fill_rule::FillRule;
-use i_overlay::core::overlay::{Overlay, ShapeType};
+use i_overlay::core::overlay::{ContourDirection, IntOverlayOptions, Overlay, ShapeType};
 use i_overlay::core::overlay_rule::OverlayRule;
 use i_overlay::core::solver::{Precision as OverlayPrecision, Solver, Strategy};
 
-use crate::geom::{build_geometry, is_ccw, java_round, ring_signed_area, Geom, Line, Polygon, Seq};
+use crate::geom::{build_geometry, is_ccw, java_round, Geom, Line, Polygon, Seq};
 
 /// The grid scale of a tile: 4096 units over 256 pixels.
 const TILE_SCALE: f64 = 4096.0 / 256.0;
@@ -351,7 +351,7 @@ pub fn snap_and_fix_polygon(geom: &Geom, counts: &mut SnapCounts) -> Result<Geom
 	repair().map_err(|second| SnapError(format!("{error}; {second}")))
 }
 
-fn push_ring_to_overlay(overlay: &mut Overlay, seq: &Seq, want_cw: bool) {
+fn push_ring_to_overlay(overlay: &mut Overlay<i32>, seq: &Seq, want_ccw: bool) {
 	if seq.len() < 4 {
 		return;
 	}
@@ -363,19 +363,19 @@ fn push_ring_to_overlay(overlay: &mut Overlay, seq: &Seq, want_cw: bool) {
 	if points.len() < 3 {
 		return;
 	}
-	let is_cw = ring_signed_area(seq) > 0.0;
+	let ring_is_ccw = is_ccw(seq);
 	let to_int = |&[x, y]: &crate::geom::Xy| IntPoint {
 		x: java_round(x * TILE_SCALE) as i32,
 		y: java_round(y * TILE_SCALE) as i32,
 	};
-	if is_cw == want_cw {
+	if ring_is_ccw == want_ccw {
 		overlay.add_path_iter(points.iter().map(to_int), ShapeType::Subject);
 	} else {
 		overlay.add_path_iter(points.iter().rev().map(to_int), ShapeType::Subject);
 	}
 }
 
-fn add_geom_to_overlay(overlay: &mut Overlay, geom: &Geom) {
+fn add_geom_to_overlay(overlay: &mut Overlay<i32>, geom: &Geom) {
 	match geom {
 		Geom::Polygon(polygon) => {
 			push_ring_to_overlay(overlay, &polygon.shell, true);
@@ -400,8 +400,8 @@ fn add_geom_to_overlay(overlay: &mut Overlay, geom: &Geom) {
 	}
 }
 
-fn shapes_to_geom(shapes: Vec<Vec<Vec<IntPoint>>>) -> Geom {
-	let to_seq = |contour: &[IntPoint]| -> Option<Seq> {
+fn shapes_to_geom(shapes: Vec<Vec<Vec<IntPoint<i32>>>>) -> Geom {
+	let to_seq = |contour: &[IntPoint<i32>]| -> Option<Seq> {
 		if contour.len() < 3 {
 			return None;
 		}
@@ -433,30 +433,32 @@ fn shapes_to_geom(shapes: Vec<Vec<Vec<IntPoint>>>) -> Geom {
 
 const SINGLE_THREAD_SOLVER: Solver = Solver {
 	strategy: Strategy::Auto,
-	precision: OverlayPrecision::Auto,
+	precision: OverlayPrecision::HIGH,
 	multithreading: None,
 };
 
-/// Maximum vertex count for GEOS fallback inside [`snap_polygon_integer`], avoiding multi-minute `buffer(0)` stalls
-/// and multi-gigabyte C++ heap growth on million-vertex WorldCover tiles.
-const MAX_GEOS_FALLBACK_POINTS: usize = 100_000;
+/// Maximum vertex count for GEOS fallback inside [`snap_polygon_integer`] and `render_line_or_polygon`, avoiding
+/// multi-minute `buffer(0)` stalls and multi-gigabyte C++ heap growth on million-vertex WorldCover polygons.
+pub(crate) const MAX_GEOS_FALLBACK_POINTS: usize = 100_000;
 
 fn overlay_shapes_safe(geometries: &[&Geom], fill_rule: FillRule, min_area_grid: usize) -> Result<Geom, ()> {
 	let total_points: usize = geometries.iter().map(|geom| geom.num_points()).sum();
 	if total_points < 4 {
 		return Ok(Geom::empty());
 	}
+	let options = IntOverlayOptions {
+		preserve_input_collinear: false,
+		output_direction: ContourDirection::Clockwise,
+		preserve_output_collinear: false,
+		min_output_area: min_area_grid as u64,
+		ogc: true,
+	};
 	catch_unwind(AssertUnwindSafe(|| {
-		let mut overlay = Overlay::new(total_points);
+		let mut overlay = Overlay::<i32>::new_custom(total_points, options, SINGLE_THREAD_SOLVER);
 		for geom in geometries {
 			add_geom_to_overlay(&mut overlay, geom);
 		}
-		shapes_to_geom(overlay.overlay_with_min_area_and_solver(
-			OverlayRule::Subject,
-			fill_rule,
-			min_area_grid,
-			SINGLE_THREAD_SOLVER,
-		))
+		shapes_to_geom(overlay.overlay(OverlayRule::Subject, fill_rule))
 	}))
 	.map_err(|_| ())
 }
@@ -590,5 +592,18 @@ mod tests {
 		};
 		assert_eq!(cleaned.holes.len(), 1);
 		assert!((Geom::Polygon(cleaned).area() - 300.0).abs() < 1.0);
+
+		// Two holes meeting at a shared cross-node vertex and touching the outer boundary resolve to OGC-valid
+		// polygons without entering a graph traversal cycle.
+		let pinched = Geom::Polygon(Polygon {
+			shell: vec![[0.0, 0.0], [0.0, 20.0], [20.0, 20.0], [20.0, 0.0], [0.0, 0.0]],
+			holes: vec![
+				vec![[0.0, 10.0], [10.0, 10.0], [10.0, 16.0], [4.0, 16.0], [0.0, 10.0]],
+				vec![[10.0, 4.0], [16.0, 4.0], [16.0, 10.0], [10.0, 10.0], [10.0, 4.0]],
+			],
+		});
+		let resolved = snap_polygon_integer(&pinched, &mut counts).unwrap();
+		assert!(!resolved.is_empty());
+		assert!(is_valid(&resolved).unwrap());
 	}
 }

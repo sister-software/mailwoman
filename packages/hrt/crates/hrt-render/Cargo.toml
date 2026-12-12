@@ -10,8 +10,8 @@ repository.workspace = true
 
 [dependencies]
 geo-types = "0.7"
-i_float = "1.6"
-i_overlay = "1.9"
+i_float = "5.0"
+i_overlay = "9.3"
 robust = "1"
 rstar = "0.12"
 # GEOS ports JTS, so its validity test and precision reducer follow the JTS code Planetiler calls. The static build
