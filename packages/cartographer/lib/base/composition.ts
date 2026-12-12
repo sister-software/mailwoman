@@ -21,6 +21,7 @@ import {
 	MailwomanDistrictsTileSetID,
 	MailwomanNatureTileSetID,
 	MailwomanStreetsTileSetID,
+	MailwomanTreesTileSetID,
 } from "#base/theme"
 import { PROTOMAPS_GLYPHS_URL, PROTOMAPS_SPRITE_URL } from "#styles/assets"
 import {
@@ -142,12 +143,12 @@ export class StyleSpecificationComposer {
 	/**
 	 * The composed layers.
 	 *
-	 * Without a separate streets, buildings, commercial, districts, or nature tileset among
-	 * the sources, those layers fall back to the basemap's own source layers.
+	 * An omitted split source falls back to its combined parent tileset or the basemap.
 	 */
 	public get layers(): LayerSpecificationListItem[] {
 		const layers = Array.from(this.layersList)
 		const hasStreets = MailwomanStreetsTileSetID in this.sources
+		const hasNature = MailwomanNatureTileSetID in this.sources
 
 		const fallbackSources = [
 			MailwomanStreetsTileSetID,
@@ -155,6 +156,7 @@ export class StyleSpecificationComposer {
 			MailwomanCommercialTileSetID,
 			MailwomanDistrictsTileSetID,
 			MailwomanNatureTileSetID,
+			MailwomanTreesTileSetID,
 		].filter((id) => !(id in this.sources))
 
 		if (!fallbackSources.length) return layers
@@ -165,10 +167,13 @@ export class StyleSpecificationComposer {
 			if (!("source" in layer)) return layer
 
 			if (fallbackSet.has(layer.source)) {
-				const fallbackSource =
-					layer.source === MailwomanCommercialTileSetID && hasStreets
-						? MailwomanStreetsTileSetID
-						: MailwomanBaseTileSetID
+				let fallbackSource: string = MailwomanBaseTileSetID
+
+				if (layer.source === MailwomanCommercialTileSetID && hasStreets) {
+					fallbackSource = MailwomanStreetsTileSetID
+				} else if (layer.source === MailwomanTreesTileSetID && hasNature) {
+					fallbackSource = MailwomanNatureTileSetID
+				}
 
 				return { ...layer, source: fallbackSource }
 			}

@@ -53,6 +53,11 @@ pub trait Profile: Sync {
 	fn layers(&self) -> &[&'static str];
 	/// The highest zoom the build renders.
 	fn max_zoom(&self) -> u8;
+	/// Whether clipped polygons snap via the pure-Rust integer sweep-line overlay instead of GEOS precision reduction.
+	/// Planetiler-parity profiles keep this `false`; high-volume raster-derived profiles such as `nature` enable it.
+	fn use_integer_polygon_snap(&self) -> bool {
+		false
+	}
 	/// Returns whether pass 1 keeps a relation for membership lookups.
 	fn keep_relation(&self, _relation: &Relation) -> bool {
 		false

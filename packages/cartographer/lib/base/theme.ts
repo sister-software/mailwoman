@@ -35,13 +35,18 @@ export const MailwomanStreetsTileSetID = TileSetSourceID("mailwoman-streets")
 export const MailwomanBuildingsTileSetID = TileSetSourceID("mailwoman-buildings")
 
 /**
- * Identifier for the source the nature layers (`trees` and high-zoom `landcover`) read:
- * a separate `nature.pmtiles` archive updated independently of human-development basemap layers.
+ * Identifier for the separate `nature.pmtiles` landcover source (Daylight z0–z7 and WorldCover z8–z13).
  *
- * A style whose sources lack it reads `trees` and `landcover` from {@linkcode MailwomanBaseTileSetID}
- * instead, as `StyleSpecificationComposer` arranges.
+ * Without it, `StyleSpecificationComposer` reads `landcover` from {@linkcode MailwomanBaseTileSetID}.
  */
 export const MailwomanNatureTileSetID = TileSetSourceID("mailwoman-nature")
+
+/**
+ * Identifier for the separate z15 `trees.pmtiles` source.
+ *
+ * Without it, `StyleSpecificationComposer` falls back to `mailwoman-nature`, then the basemap.
+ */
+export const MailwomanTreesTileSetID = TileSetSourceID("mailwoman-trees")
 
 /**
  * Identifier for the source the `districts` layers (sub-municipal wards and neighborhoods) read:

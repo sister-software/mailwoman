@@ -17,7 +17,15 @@ import { CLOUD_BOOTSTRAP_LINES } from "#tools/tiles/cloud/bootstrap"
 /**
  * Split basemap layers that a cloud `hrt` build can produce, in upload priority order.
  */
-export const CLOUD_TILE_LAYERS = ["geography", "streets", "districts", "buildings", "buildings3d", "nature"] as const
+export const CLOUD_TILE_LAYERS = [
+	"geography",
+	"streets",
+	"districts",
+	"buildings",
+	"buildings3d",
+	"nature",
+	"trees",
+] as const
 
 export type CloudTileLayer = (typeof CLOUD_TILE_LAYERS)[number]
 
@@ -186,7 +194,7 @@ export function buildNeedsPBF(layers: readonly CloudTileLayer[]): boolean {
 	return (
 		layers.includes("geography") ||
 		layers.includes("streets") ||
-		layers.includes("nature") ||
+		layers.includes("trees") ||
 		layers.includes("buildings3d")
 	)
 }

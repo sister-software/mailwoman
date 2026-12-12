@@ -12,6 +12,7 @@ import {
 	MailwomanDistrictsTileSetID,
 	MailwomanNatureTileSetID,
 	MailwomanStreetsTileSetID,
+	MailwomanTreesTileSetID,
 } from "#base/theme"
 
 test("createLightSpec: an override shadows the matching default key", () => {
@@ -167,26 +168,44 @@ test("Composer: footprint layers read a separate buildings source when the style
 	)
 })
 
-test("Composer: nature layers read a separate nature source when the style has one, else the basemap", () => {
+test("Composer: nature and trees layers resolve dedicated sources and fall back through nature to basemap", () => {
 	const base: SourceSpecification = { type: "vector", url: "https://tiles.mailwoman.post/planet.json" }
 	const nature: SourceSpecification = { type: "vector", url: "https://tiles.mailwoman.post/nature.json" }
+	const trees: SourceSpecification = { type: "vector", url: "https://tiles.mailwoman.post/trees.json" }
 
-	const natureSources = (sources: Record<string, SourceSpecification>): Set<string> =>
+	const sourcesFor = (
+		sources: Record<string, SourceSpecification>,
+		predicate: (layer: { id: string; "source-layer"?: string }) => boolean
+	): Set<string> =>
 		new Set(
 			new StyleSpecificationComposer({ sources })
 				.toJSON()
-				.layers.filter(
-					(layer) =>
-						"source-layer" in layer && (layer["source-layer"] === "trees" || layer.id === "landcover_nature_detail")
-				)
+				.layers.filter((layer) => "source-layer" in layer && predicate(layer))
 				.map((layer) => ("source" in layer ? String(layer.source) : ""))
 		)
 
-	expect(natureSources({ [MailwomanBaseTileSetID]: base })).toEqual(new Set([MailwomanBaseTileSetID]))
+	const isLandcover = (layer: { id: string }) => layer.id === "landcover_nature_detail"
+	const isTrees = (layer: { "source-layer"?: string }) => layer["source-layer"] === "trees"
 
-	expect(natureSources({ [MailwomanBaseTileSetID]: base, [MailwomanNatureTileSetID]: nature })).toEqual(
+	expect(sourcesFor({ [MailwomanBaseTileSetID]: base }, isLandcover)).toEqual(new Set([MailwomanBaseTileSetID]))
+	expect(sourcesFor({ [MailwomanBaseTileSetID]: base }, isTrees)).toEqual(new Set([MailwomanBaseTileSetID]))
+
+	expect(sourcesFor({ [MailwomanBaseTileSetID]: base, [MailwomanNatureTileSetID]: nature }, isLandcover)).toEqual(
 		new Set([MailwomanNatureTileSetID])
 	)
+
+	expect(sourcesFor({ [MailwomanBaseTileSetID]: base, [MailwomanNatureTileSetID]: nature }, isTrees)).toEqual(
+		new Set([MailwomanNatureTileSetID])
+	)
+
+	const splitSources = {
+		[MailwomanBaseTileSetID]: base,
+		[MailwomanNatureTileSetID]: nature,
+		[MailwomanTreesTileSetID]: trees,
+	}
+
+	expect(sourcesFor(splitSources, isLandcover)).toEqual(new Set([MailwomanNatureTileSetID]))
+	expect(sourcesFor(splitSources, isTrees)).toEqual(new Set([MailwomanTreesTileSetID]))
 })
 
 test("Composer: districts and commercial area layers read their separate sources when present, else the basemap", () => {

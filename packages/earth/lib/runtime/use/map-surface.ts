@@ -15,6 +15,7 @@ import {
 	MailwomanDistrictsTileSetID,
 	MailwomanNatureTileSetID,
 	MailwomanStreetsTileSetID,
+	MailwomanTreesTileSetID,
 	StyleSpecificationComposer,
 } from "@mailwoman/cartographer/base"
 import { GuideMapLight, GuideMapSky } from "@mailwoman/cartographer/base/theme"
@@ -117,7 +118,7 @@ export function useEarthMapStyle(config: EarthConfig): MapCanvasStyle | null {
 	return useMemo<MapCanvasStyle | null>(() => {
 		if (sources === null) return null
 
-		const { baseURL, baseLayers, overlay, postcodes, streets, buildings, districts, nature } = sources
+		const { baseURL, baseLayers, overlay, postcodes, streets, buildings, districts, nature, trees } = sources
 		const commercialURL = buildings?.layers.has("landuse") ? buildings.url : null
 
 		const optionalSourceLayers = new Map<string, ReadonlySet<string>>()
@@ -142,6 +143,10 @@ export function useEarthMapStyle(config: EarthConfig): MapCanvasStyle | null {
 			optionalSourceLayers.set(MailwomanNatureTileSetID, nature.layers)
 		}
 
+		if (trees) {
+			optionalSourceLayers.set(MailwomanTreesTileSetID, trees.layers)
+		}
+
 		const style = new StyleSpecificationComposer({
 			sources: {
 				[MailwomanBaseTileSetID]: { type: "vector", url: baseURL },
@@ -152,6 +157,7 @@ export function useEarthMapStyle(config: EarthConfig): MapCanvasStyle | null {
 				...(commercialURL ? { [MailwomanCommercialTileSetID]: { type: "vector", url: commercialURL } as const } : {}),
 				...(districts ? { [MailwomanDistrictsTileSetID]: { type: "vector", url: districts.url } as const } : {}),
 				...(nature ? { [MailwomanNatureTileSetID]: { type: "vector", url: nature.url } as const } : {}),
+				...(trees ? { [MailwomanTreesTileSetID]: { type: "vector", url: trees.url } as const } : {}),
 				[UnderseaTileSetID]: createUnderseaLabelSource(EMPTY_UNDERSEA_ASSET),
 			},
 			// Undersea names draw under the ocean and island labels, so a sea's name wins a collision with a seamount's.

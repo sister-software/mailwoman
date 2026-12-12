@@ -11,8 +11,8 @@
 /**
  * Optional independent tileset archives layered over the geography basemap.
  *
- * When omitted, Earth loads every vector layer from `basemapTileJSONURL` unless a page parameter
- * (`?streets=`, `?buildings=`, `?districts=`, `?nature=`, `?buildings3d=`) supplies an archive override.
+ * When omitted, Earth loads every vector layer from `basemapTileJSONURL`.
+ * Query parameters override individual archives (such as `?streets=`, `?nature=`, or `?trees=`).
  */
 export interface SplitBasemapConfig {
 	/**
@@ -29,9 +29,13 @@ export interface SplitBasemapConfig {
 	 */
 	districtsTileJSONURL?: URL
 	/**
-	 * Separate nature tileset TileJSON (`trees` and high-zoom `landcover`).
+	 * Separate nature tileset TileJSON (high-zoom `landcover`, plus fallback `trees` in combined archives).
 	 */
 	natureTileJSONURL?: URL
+	/**
+	 * Separate z15 trees tileset TileJSON (`trees`).
+	 */
+	treesTileJSONURL?: URL
 	/**
 	 * Default compact `MWB2` 3D buildings tileset name on the tile worker, overridden by `?buildings3d=`.
 	 */
@@ -52,7 +56,7 @@ export interface EarthConfig {
 	 */
 	basemapTileJSONURL: URL
 	/**
-	 * Independent per-cadence tilesets (`streets`, `buildings`, `districts`, `nature`, `buildings3d`)
+	 * Independent per-cadence tilesets (`streets`, `buildings`, `districts`, `nature`, `trees`, `buildings3d`)
 	 * layered over `basemapTileJSONURL` once split planet archives are published.
 	 */
 	splitTilesets?: SplitBasemapConfig
