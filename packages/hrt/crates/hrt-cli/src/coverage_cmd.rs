@@ -552,7 +552,7 @@ fn scan_street_source(source: &StreetSource, res: Resolution) -> io::Result<Hash
 	Ok(local)
 }
 
-fn load_postcode_cells(
+fn load_halo_domain_cells(
 	candidate_db: Option<&Path>,
 	geonames_postal: Option<&Path>,
 	domain_res: Resolution,
@@ -785,12 +785,13 @@ pub fn build(opts: &CoverageOptions, scratch: &Path) -> io::Result<CoverageRepor
 
 	// 3. Load global postcode + salience holes (cells outside fine_domain_parents).
 	let mut hole_cells: Vec<(CellIndex, f64)> = Vec::new();
-	let mut postcode_cell_count = 0usize;
+	let mut halo_cell_count = 0usize;
 	if opts.include_postcode_holes {
 		if let Some(imp_path) = importance_db.as_deref() {
 			let t_holes = Instant::now();
-			let pc_cells = load_postcode_cells(candidate_db.as_deref(), opts.geonames_postal.as_deref(), domain_res)?;
-			postcode_cell_count = pc_cells.len();
+			let pc_cells =
+				load_halo_domain_cells(candidate_db.as_deref(), opts.geonames_postal.as_deref(), domain_res)?;
+			halo_cell_count = pc_cells.len();
 			let sal_cells = load_salience_cells(imp_path, domain_res, opts.salience_floor)?;
 			for (raw, salience) in sal_cells {
 				if fine_domain_parents.contains(&raw) {
@@ -809,9 +810,9 @@ pub fn build(opts: &CoverageOptions, scratch: &Path) -> io::Result<CoverageRepor
 				}
 			}
 			eprintln!(
-				"computed {} uncovered-civilization holes ({} postcode halo cells) in {:.2?}",
+				"computed {} uncovered-civilization holes ({} halo cells) in {:.2?}",
 				hole_cells.len(),
-				postcode_cell_count,
+				halo_cell_count,
 				t_holes.elapsed()
 			);
 		}
@@ -1028,7 +1029,7 @@ pub fn build(opts: &CoverageOptions, scratch: &Path) -> io::Result<CoverageRepor
 		street_dbs: street_sources.len(),
 		fine_occupied_cells: fine_counts.len(),
 		fine_emitted_cells,
-		postcode_cells: postcode_cell_count,
+		postcode_cells: halo_cell_count,
 		hole_cells: hole_cells.len(),
 		features,
 		tiles: report.tiles,
