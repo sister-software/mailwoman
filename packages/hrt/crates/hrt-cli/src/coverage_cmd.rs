@@ -149,7 +149,8 @@ pub struct CoverageReport {
 }
 
 fn to_resolution(res: u8) -> io::Result<Resolution> {
-	Resolution::try_from(res).map_err(|_| io::Error::new(io::ErrorKind::InvalidInput, format!("invalid H3 resolution {res}")))
+	Resolution::try_from(res)
+		.map_err(|_| io::Error::new(io::ErrorKind::InvalidInput, format!("invalid H3 resolution {res}")))
 }
 
 fn res_onset_zoom(res: u8) -> u8 {
@@ -226,7 +227,10 @@ pub fn h3_cell_to_geom(cell: CellIndex) -> Geom {
 		degs.push((lon, lat));
 	}
 	let to_ring = |shift: fn(f64) -> f64| -> Vec<[f64; 2]> {
-		let mut ring: Vec<[f64; 2]> = degs.iter().map(|&(lon, lat)| [world_x(shift(lon)), world_y(lat)]).collect();
+		let mut ring: Vec<[f64; 2]> = degs
+			.iter()
+			.map(|&(lon, lat)| [world_x(shift(lon)), world_y(lat)])
+			.collect();
 		if let Some(&first) = ring.first() {
 			ring.push(first);
 		}
@@ -445,9 +449,9 @@ fn discover_sources(opts: &CoverageOptions) -> io::Result<DiscoveredSources> {
 				let mut candidates: Vec<PathBuf> = fs::read_dir(&wof_dir)?
 					.filter_map(|e| e.ok().map(|entry| entry.path()))
 					.filter(|p| {
-						p.file_name().and_then(|s| s.to_str()).is_some_and(|n| {
-							n.starts_with("admin-global-priority-importance-") && n.ends_with(".db")
-						})
+						p.file_name()
+							.and_then(|s| s.to_str())
+							.is_some_and(|n| n.starts_with("admin-global-priority-importance-") && n.ends_with(".db"))
 					})
 					.collect();
 				candidates.sort();
@@ -466,7 +470,10 @@ fn discover_sources(opts: &CoverageOptions) -> io::Result<DiscoveredSources> {
 
 fn scan_point_source(source: &PointSource, res: Resolution) -> io::Result<HashMap<u64, CellCounts>> {
 	let (path, sql) = match source {
-		PointSource::UnifiedAddress(p) => (p, "SELECT lat, lon FROM address WHERE lat IS NOT NULL AND lon IS NOT NULL"),
+		PointSource::UnifiedAddress(p) => (
+			p,
+			"SELECT lat, lon FROM address WHERE lat IS NOT NULL AND lon IS NOT NULL",
+		),
 		PointSource::AddressPoint(p) => (
 			p,
 			"SELECT lat, lon FROM address_point WHERE lat IS NOT NULL AND lon IS NOT NULL",
@@ -545,7 +552,11 @@ fn scan_street_source(source: &StreetSource, res: Resolution) -> io::Result<Hash
 	Ok(local)
 }
 
-fn load_postcode_cells(candidate_db: Option<&Path>, geonames_postal: Option<&Path>, domain_res: Resolution) -> io::Result<HashSet<u64>> {
+fn load_postcode_cells(
+	candidate_db: Option<&Path>,
+	geonames_postal: Option<&Path>,
+	domain_res: Resolution,
+) -> io::Result<HashSet<u64>> {
 	let mut raw_cells: HashSet<CellIndex> = HashSet::new();
 	if let Some(path) = candidate_db {
 		let conn = open_ro(path)?;
@@ -589,7 +600,11 @@ fn load_postcode_cells(candidate_db: Option<&Path>, geonames_postal: Option<&Pat
 	Ok(spread)
 }
 
-fn load_salience_cells(importance_db: &Path, domain_res: Resolution, salience_floor: f64) -> io::Result<HashMap<u64, f64>> {
+fn load_salience_cells(
+	importance_db: &Path,
+	domain_res: Resolution,
+	salience_floor: f64,
+) -> io::Result<HashMap<u64, f64>> {
 	let conn = open_ro(importance_db)?;
 	let sql = "SELECT s.latitude, s.longitude, imp.importance FROM spr s JOIN place_importance imp ON imp.id = s.id WHERE s.placetype IN ('locality','localadmin','borough','neighbourhood','macrohood','microhood') AND s.is_current = 1 AND s.latitude IS NOT NULL AND s.longitude IS NOT NULL AND imp.importance >= ?1";
 	let mut stmt = conn
@@ -664,12 +679,36 @@ fn make_hex_emitted(
 			source_size,
 		},
 		attributes: vec![
-			Attribute { key: "fog".to_owned(), value: Value::Double(fog_r), min_zoom: 0 },
-			Attribute { key: "fog_opt".to_owned(), value: Value::Double(fog_opt_r), min_zoom: 0 },
-			Attribute { key: "pt".to_owned(), value: Value::Int(pt as i64), min_zoom: 0 },
-			Attribute { key: "seg".to_owned(), value: Value::Int(seg as i64), min_zoom: 0 },
-			Attribute { key: "pc".to_owned(), value: Value::Int(pc as i64), min_zoom: 0 },
-			Attribute { key: "res".to_owned(), value: Value::Int(i64::from(res)), min_zoom: 0 },
+			Attribute {
+				key: "fog".to_owned(),
+				value: Value::Double(fog_r),
+				min_zoom: 0,
+			},
+			Attribute {
+				key: "fog_opt".to_owned(),
+				value: Value::Double(fog_opt_r),
+				min_zoom: 0,
+			},
+			Attribute {
+				key: "pt".to_owned(),
+				value: Value::Int(pt as i64),
+				min_zoom: 0,
+			},
+			Attribute {
+				key: "seg".to_owned(),
+				value: Value::Int(seg as i64),
+				min_zoom: 0,
+			},
+			Attribute {
+				key: "pc".to_owned(),
+				value: Value::Int(pc as i64),
+				min_zoom: 0,
+			},
+			Attribute {
+				key: "res".to_owned(),
+				value: Value::Int(i64::from(res)),
+				min_zoom: 0,
+			},
 		],
 	}
 }
@@ -679,7 +718,11 @@ pub fn build(opts: &CoverageOptions, scratch: &Path) -> io::Result<CoverageRepor
 	let fine_res = to_resolution(opts.fine_res)?;
 	let halo_res = to_resolution(opts.halo_res)?;
 	let domain_res = to_resolution(opts.domain_res)?;
-	let rollup_res: Vec<Resolution> = opts.rollup.iter().map(|&r| to_resolution(r)).collect::<io::Result<_>>()?;
+	let rollup_res: Vec<Resolution> = opts
+		.rollup
+		.iter()
+		.map(|&r| to_resolution(r))
+		.collect::<io::Result<_>>()?;
 	let mut all_res = vec![opts.fine_res];
 	all_res.extend_from_slice(&opts.rollup);
 	let bands = build_bands(&all_res, opts.max_zoom);
@@ -694,8 +737,12 @@ pub fn build(opts: &CoverageOptions, scratch: &Path) -> io::Result<CoverageRepor
 		"coverage sources: {} rooftop DB(s), {} street/interp DB(s), candidate={}, importance={}",
 		point_sources.len(),
 		street_sources.len(),
-		candidate_db.as_ref().map_or("none".to_owned(), |p| p.display().to_string()),
-		importance_db.as_ref().map_or("none".to_owned(), |p| p.display().to_string()),
+		candidate_db
+			.as_ref()
+			.map_or("none".to_owned(), |p| p.display().to_string()),
+		importance_db
+			.as_ref()
+			.map_or("none".to_owned(), |p| p.display().to_string()),
 	);
 
 	// 1. Scan all rooftop and street databases in parallel into fine H3 cells.
@@ -749,7 +796,11 @@ pub fn build(opts: &CoverageOptions, scratch: &Path) -> io::Result<CoverageRepor
 				if fine_domain_parents.contains(&raw) {
 					continue;
 				}
-				let cov = if pc_cells.contains(&raw) { opts.postcode_ceiling } else { 0.0 };
+				let cov = if pc_cells.contains(&raw) {
+					opts.postcode_ceiling
+				} else {
+					0.0
+				};
 				let fog = salience * (1.0 - cov);
 				if fog > 0.05 {
 					if let Ok(cell) = CellIndex::try_from(raw) {
@@ -874,7 +925,11 @@ pub fn build(opts: &CoverageOptions, scratch: &Path) -> io::Result<CoverageRepor
 						.iter()
 						.map(|&(raw, acc)| {
 							let cell = CellIndex::try_from(raw).expect("valid H3 cell");
-							let mean_cov = if acc.cells > 0 { acc.cov_sum / f64::from(acc.cells) } else { 0.0 };
+							let mean_cov = if acc.cells > 0 {
+								acc.cov_sum / f64::from(acc.cells)
+							} else {
+								0.0
+							};
 							make_hex_emitted(
 								cell,
 								band.0,

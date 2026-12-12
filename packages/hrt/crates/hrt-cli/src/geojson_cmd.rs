@@ -149,7 +149,12 @@ fn parse_attributes(
 	attrs
 }
 
-fn build_zooms(max_zoom: u8, min_pixel_size: f64, pixel_tolerance: f64, buffer_pixels: f64) -> [ZoomSettings; MAX_ZOOM as usize + 1] {
+fn build_zooms(
+	max_zoom: u8,
+	min_pixel_size: f64,
+	pixel_tolerance: f64,
+	buffer_pixels: f64,
+) -> [ZoomSettings; MAX_ZOOM as usize + 1] {
 	let mut zooms = [ZoomSettings {
 		buffer_pixels,
 		min_pixel_size,
@@ -173,7 +178,12 @@ pub fn build(opts: &GeoJsonOptions, scratch: &Path) -> io::Result<(usize, u64, u
 		.and_then(JsonValue::as_array)
 		.ok_or_else(|| io::Error::new(io::ErrorKind::InvalidData, "GeoJSON must hold a features array"))?;
 
-	let zooms = build_zooms(opts.max_zoom, opts.min_pixel_size, opts.pixel_tolerance, opts.buffer_pixels);
+	let zooms = build_zooms(
+		opts.max_zoom,
+		opts.min_pixel_size,
+		opts.pixel_tolerance,
+		opts.buffer_pixels,
+	);
 	let mut field_types: BTreeMap<String, &'static str> = BTreeMap::new();
 	let mut emitted_all: Vec<Emitted> = Vec::with_capacity(features_json.len());
 
@@ -181,7 +191,10 @@ pub fn build(opts: &GeoJsonOptions, scratch: &Path) -> io::Result<(usize, u64, u
 		let Some(geometry) = feature.get("geometry").and_then(parse_geometry) else {
 			continue;
 		};
-		let attributes = parse_attributes(feature.get("properties").and_then(JsonValue::as_object), &mut field_types);
+		let attributes = parse_attributes(
+			feature.get("properties").and_then(JsonValue::as_object),
+			&mut field_types,
+		);
 		let source_size = geometry.area().abs().sqrt();
 		let id = feature
 			.get("id")

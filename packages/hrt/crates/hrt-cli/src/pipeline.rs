@@ -855,8 +855,13 @@ pub fn build_from_emitted(
 					break;
 				};
 				let tile = tile?;
-				let (sequence, sender, times, profile_ref, gzip_level) =
-					(handed_out, sender.clone(), &times, &profile, pipeline_options.gzip_level);
+				let (sequence, sender, times, profile_ref, gzip_level) = (
+					handed_out,
+					sender.clone(),
+					&times,
+					&profile,
+					pipeline_options.gzip_level,
+				);
 				handed_out += 1;
 				scope_pool.spawn(move |_| {
 					let body = encode(&tile.entries, profile_ref, times)
