@@ -2,40 +2,57 @@
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
 /**
- *   The jurisdiction coverage layer: one Natural Earth map unit per jurisdiction,
- *   carrying what a training run drew from it, the address sources the register
- *   holds for it, its address system, and its board rows.
+ *   The jurisdiction coverage layer: one Natural Earth map unit per jurisdiction, carrying what a
+ *   training run drew from it, the address sources the register holds for it, its address system,
+ *   its support-target depth, its published rooftop and street layers, and its board rows.
  *
  *   The training numbers come from a run's realized-draws exposure report,
  *   the rows the trainer drew, rather than from a corpus census.
  *   A census counts rows a run may never sample.
  */
 
+import type { SupportDepth } from "@mailwoman/codex/support"
+import { readLocalJSONFile } from "@mailwoman/core/fs/readers"
+import { pathExists, statPath } from "@mailwoman/core/fs/readers/stat"
+import { makeDirectories, writeLocalJSONFile } from "@mailwoman/core/fs/writers"
+import { runProcess } from "@mailwoman/core/scripting/process"
 import {
+	type AddressSourceRegister,
 	ingestEligibilityProblems,
 	readAddressSourceRegister,
-	type AddressSourceRegister,
 } from "@mailwoman/corpus/source-register"
-import { readLocalJSONFile } from "@mailwoman/core/fs/readers"
 import { LicenseAction } from "@mailwoman/license/actions"
-import { statPath } from "@mailwoman/core/fs/readers/stat"
-import { makeDirectories, writeLocalJSONFile } from "@mailwoman/core/fs/writers"
+import type { AddressSystemRegistry } from "@mailwoman/neural/tools/address-system-registry"
 import { createFeature, createFeatureCollection } from "@mailwoman/spatial/feature"
-import { dirname, type PathBuilderLike } from "path-ts"
-import { runProcess } from "@mailwoman/core/scripting/process"
+import { dirname, type PathBuilderLike, resolvePathBuilder } from "path-ts"
+import { Globerator } from "spliterator/node/fs"
 
 import { readAdmittedCountries, readBoardCoverage } from "#tools/coverage/census"
+import { resolveHRTBinary } from "#tools/coverage/core"
+import { deepestSupportTargets } from "#tools/coverage/groupings"
 import {
 	mapUnitJurisdiction,
-	type NaturalEarthUnit,
 	NATURAL_EARTH_RELEASE,
+	type NaturalEarthUnit,
 } from "#tools/coverage/natural-earth"
-import type { AddressSystemRegistry } from "@mailwoman/neural/tools/address-system-registry"
 
 /**
  * The source-layer name the jurisdiction tiles use.
  */
 export const JURISDICTION_SOURCE_LAYER = "jurisdictions"
+
+/**
+ * Numeric rank for each support-target depth, ordered shallowest to deepest so stepped
+ * choropleth fills read monotonically (`0` means no support target declared).
+ */
+export const SUPPORT_TARGET_RANK: Readonly<Record<SupportDepth, number>> = {
+	country: 1,
+	region: 2,
+	locality: 3,
+	postcode: 4,
+	street: 5,
+	"address-point": 6,
+}
 
 /**
  * The unary phenomena whose forms the layer counts, from the exposure report's `phenomena` section.
@@ -104,6 +121,18 @@ export interface JurisdictionProperties {
 	backbone: string
 	board_rows: number
 	board_checking_rows: number
+	/**
+	 * Numeric support-target rank (`0` untargeted, `1` country .. `6` address-point).
+	 */
+	support_target_rank: number
+	/**
+	 * Whether a permissive rooftop address-point layer exists for this jurisdiction.
+	 */
+	rooftop_layer: boolean
+	/**
+	 * Whether a permissive road-network street table is published for this jurisdiction.
+	 */
+	street_layer: boolean
 }
 
 /**
@@ -125,6 +154,64 @@ export interface JurisdictionInputs {
 	systems: AddressSystemRegistry
 	admitted: ReadonlySet<string>
 	board: ReadonlyMap<string, { rows: number; passed: number }>
+	supportTargets?: ReadonlyMap<string, SupportDepth>
+	rooftopCountries?: ReadonlySet<string>
+	streetCountries?: ReadonlySet<string>
+}
+
+interface CatalogIndexJSON {
+	countries?: Record<string, unknown>
+}
+
+/**
+ * Reads the ISO-2 countries that hold permissive rooftop or street-network layers under `dataRoot/db`.
+ */
+export async function readPublishedLayerCountries(dataRoot: PathBuilderLike): Promise<{
+	rooftopCountries: Set<string>
+	streetCountries: Set<string>
+}> {
+	const dbRoot = resolvePathBuilder(dataRoot, "db")
+	const rooftopCountries = new Set<string>()
+	const streetCountries = new Set<string>()
+
+	const addrIndex = dbRoot("addresses", "index.json")
+
+	if (await pathExists(addrIndex)) {
+		const parsed = await readLocalJSONFile<CatalogIndexJSON>(addrIndex)
+
+		for (const cc of Object.keys(parsed.countries ?? {})) {
+			rooftopCountries.add(cc.toUpperCase())
+		}
+	}
+
+	const apDir = dbRoot("address-points")
+
+	if (await pathExists(apDir)) {
+		const files = await Globerator.from("address-points-*.db", { cwd: apDir.toString(), absolute: false }).toArray()
+
+		for (const file of files) {
+			const stem = file.replaceAll(/^address-points-|\.db$/gu, "")
+			const cc = stem.split("-")[0]?.toUpperCase() ?? ""
+
+			if (cc.length === 2) { rooftopCountries.add(cc) }
+		}
+	}
+
+	if (await pathExists(dbRoot("ban", "address-points-fr.db"))) {
+		rooftopCountries.add("FR")
+	}
+
+	const streetIndex = dbRoot("streets", "index.json")
+
+	if (await pathExists(streetIndex)) {
+		const parsed = await readLocalJSONFile<CatalogIndexJSON>(streetIndex)
+
+		for (const cc of Object.keys(parsed.countries ?? {})) {
+			streetCountries.add(cc.toUpperCase())
+		}
+	}
+
+	return { rooftopCountries, streetCountries }
 }
 
 /**
@@ -179,6 +266,10 @@ export function jurisdictionProperties(inputs: JurisdictionInputs): Map<string, 
 			.map((member) => [member.country, member.system])
 	)
 
+	const targets = inputs.supportTargets ?? deepestSupportTargets()
+	const rooftopCountries = inputs.rooftopCountries ?? new Set<string>()
+	const streetCountries = inputs.streetCountries ?? new Set<string>()
+
 	const result = new Map<string, JurisdictionProperties>()
 
 	for (const jurisdiction of inputs.jurisdictions) {
@@ -187,6 +278,7 @@ export function jurisdictionProperties(inputs: JurisdictionInputs): Map<string, 
 		const draws = exposure?.stages.realized_draws?.total ?? 0
 		const sources = inputs.sources.get(code)
 		const board = inputs.board.get(code)
+		const targetDepth = targets.get(code) ?? null
 
 		const forms = SHAPE_PHENOMENA.flatMap((phenomenon) =>
 			Object.entries(exposure?.phenomena[phenomenon]?.realized_draws ?? {}).filter(([, count]) => count > 0)
@@ -204,17 +296,28 @@ export function jurisdictionProperties(inputs: JurisdictionInputs): Map<string, 
 			backbone: jurisdiction.backboneState,
 			board_rows: board?.rows ?? 0,
 			board_checking_rows: board?.passed ?? 0,
+			support_target_rank: targetDepth ? SUPPORT_TARGET_RANK[targetDepth] : 0,
+			rooftop_layer: rooftopCountries.has(code),
+			street_layer: streetCountries.has(code),
+		}
+
+		if (targetDepth) {
+			properties["support_target"] = targetDepth
 		}
 
 		const postcode = exposure?.phenomena["postcode-precedes-locality"]?.realized_draws
 		const postcodeFirst = share(postcode?.["before"] ?? 0, postcode?.["after"] ?? 0)
 
-		if (postcodeFirst !== null) { properties["postcode_first_share"] = postcodeFirst }
+		if (postcodeFirst !== null) {
+			properties["postcode_first_share"] = postcodeFirst
+		}
 
 		const houseNumber = exposure?.phenomena["house-number-precedes-street"]?.realized_draws
 		const houseNumberFirst = share(houseNumber?.["before"] ?? 0, houseNumber?.["after"] ?? 0)
 
-		if (houseNumberFirst !== null) { properties["house_number_first_share"] = houseNumberFirst }
+		if (houseNumberFirst !== null) {
+			properties["house_number_first_share"] = houseNumberFirst
+		}
 
 		const system = localSystem.get(code)
 
@@ -287,6 +390,14 @@ export interface JurisdictionTileOptions {
 	configPath: PathBuilderLike
 	casesRoot: PathBuilderLike
 	systems: AddressSystemRegistry
+	/**
+	 * Optional data root used to inspect published permissive rooftop and street catalogs.
+	 */
+	dataRoot?: PathBuilderLike
+	/**
+	 * Optional explicit path to the `hrt` binary.
+	 */
+	hrt?: string
 	out: PathBuilderLike
 	maxZoom: number
 }
@@ -304,9 +415,9 @@ export interface JurisdictionTileResult {
 }
 
 /**
- * Builds the jurisdiction coverage PMTiles.
+ * Builds the jurisdiction coverage PMTiles via `hrt geojson`.
  *
- * @throws When the exposure report isn't a `mailwoman.exposure/v1` report, or tippecanoe fails.
+ * @throws When the exposure report isn't a `mailwoman.exposure/v1` report, or `hrt geojson` fails.
  */
 export async function buildJurisdictionTiles(options: JurisdictionTileOptions): Promise<JurisdictionTileResult> {
 	const exposure = await readLocalJSONFile<ExposureReport>(options.exposurePath)
@@ -317,6 +428,10 @@ export async function buildJurisdictionTiles(options: JurisdictionTileOptions): 
 
 	const register = await readAddressSourceRegister()
 
+	const layers = options.dataRoot
+		? await readPublishedLayerCountries(options.dataRoot)
+		: { rooftopCountries: new Set<string>(), streetCountries: new Set<string>() }
+
 	const properties = jurisdictionProperties({
 		exposure,
 		jurisdictions: register.jurisdictions,
@@ -324,6 +439,9 @@ export async function buildJurisdictionTiles(options: JurisdictionTileOptions): 
 		systems: options.systems,
 		admitted: await readAdmittedCountries(options.configPath),
 		board: await readBoardCoverage(options.casesRoot),
+		supportTargets: deepestSupportTargets(),
+		rooftopCountries: layers.rooftopCountries,
+		streetCountries: layers.streetCountries,
 	})
 
 	const joined = jurisdictionFeatures(options.units, properties)
@@ -332,30 +450,22 @@ export async function buildJurisdictionTiles(options: JurisdictionTileOptions): 
 	await makeDirectories(dirname(options.out))
 	await writeLocalJSONFile(createFeatureCollection(joined.features), geojsonPath)
 
-	const tipArgs = [
-		"-o",
-		String(options.out),
-		"-l",
-		JURISDICTION_SOURCE_LAYER,
-		"-n",
-		"Mailwoman jurisdiction coverage",
-		"-A",
-		`Natural Earth ${NATURAL_EARTH_RELEASE} (public domain) · Sister Software`,
-		"--minimum-zoom",
-		"0",
-		"--maximum-zoom",
-		String(options.maxZoom),
-		"--detect-shared-borders",
-		"--no-tile-size-limit",
-		"--no-progress-indicator",
-		"--force",
+	const hrtBin = await resolveHRTBinary(options.hrt)
+
+	const hrtArgs = [
+		"geojson",
 		geojsonPath,
+		String(options.out),
+		`layer=${JURISDICTION_SOURCE_LAYER}`,
+		`max-zoom=${options.maxZoom}`,
+		"name=Mailwoman jurisdiction coverage",
+		`attribution=Natural Earth ${NATURAL_EARTH_RELEASE} (public domain) · Sister Software`,
 	]
 
-	const tip = await runProcess("tippecanoe", tipArgs, { reject: false })
+	const run = await runProcess(hrtBin, hrtArgs, { reject: false })
 
-	if (tip.exitCode !== 0) {
-		throw new Error(`tippecanoe exited ${tip.exitCode}: ${tip.stderr.slice(-400)}`)
+	if (run.exitCode !== 0) {
+		throw new Error(`hrt geojson exited ${run.exitCode}: ${run.stderr.slice(-400)}`)
 	}
 
 	return {

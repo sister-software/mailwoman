@@ -8,7 +8,7 @@
  *   or the variety of address shapes among its drawn rows.
  *
  *   Each fill is a default-off layer.
- *   Tiles are served from `jurisdictions-v1.pmtiles`.
+ *   Tiles are served from `jurisdictions-v2.pmtiles`.
  */
 
 import type {
@@ -22,9 +22,9 @@ import { interpolateSinebow, interpolateViridis } from "d3-scale-chromatic"
 import { TileSetSourceID } from "#styles/sources"
 
 /**
- * MapLibre source ID for the v1 jurisdiction tiles.
+ * MapLibre source ID for the v2 jurisdiction tiles.
  */
-export const JurisdictionTileSetID = TileSetSourceID("jurisdictions-v1")
+export const JurisdictionTileSetID = TileSetSourceID("jurisdictions-v2")
 
 /**
  * Source-layer name stored in the jurisdiction archive.
@@ -47,6 +47,7 @@ const FILL_OPACITY = 0.7
  * Each fill shares the `jurisdictions-` prefix with the outline.
  */
 export const JurisdictionLayerID = {
+	supportTarget: "jurisdictions-support-target",
 	draws: "jurisdictions-draws",
 	sources: "jurisdictions-sources",
 	addressSystem: "jurisdictions-address-system",
@@ -115,6 +116,20 @@ function viridisSteps(
 		},
 	}
 }
+
+const supportTarget = viridisSteps(
+	"support_target_rank",
+	[
+		[1, "country"],
+		[2, "region"],
+		[3, "locality"],
+		[4, "postcode"],
+		[5, "street"],
+		[6, "address-point"],
+	],
+	"Tested to (support target)",
+	"not targeted"
+)
 
 const draws = viridisSteps(
 	"draws",
@@ -200,6 +215,7 @@ const addressSystemFill = addressSystemMatch()
  * The legend for each jurisdiction fill, keyed by layer ID.
  */
 export const JurisdictionLegends: Record<string, JurisdictionLegend> = {
+	[JurisdictionLayerID.supportTarget]: supportTarget.legend,
 	[JurisdictionLayerID.draws]: draws.legend,
 	[JurisdictionLayerID.sources]: sources.legend,
 	[JurisdictionLayerID.shapes]: shapes.legend,
@@ -223,6 +239,7 @@ const outline: LineLayerSpecification = {
  * The hidden jurisdiction layers, each a fill by one measure plus a shared outline.
  */
 export const JurisdictionLayers: Array<FillLayerSpecification | LineLayerSpecification> = [
+	jurisdictionFill(JurisdictionLayerID.supportTarget, supportTarget.color),
 	jurisdictionFill(JurisdictionLayerID.draws, draws.color),
 	jurisdictionFill(JurisdictionLayerID.sources, sources.color),
 	jurisdictionFill(JurisdictionLayerID.addressSystem, addressSystemFill),

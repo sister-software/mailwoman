@@ -185,6 +185,13 @@ export const LAYER_TOGGLE_GROUPS: readonly LayerToggleGroup[] = [
 				groupDefault: false,
 			},
 			{
+				key: "jurisdiction-support-target",
+				label: "Jurisdictions · tested to",
+				match: /^jurisdictions-support-target$/,
+				exclusive: "jurisdictions",
+				groupDefault: false,
+			},
+			{
 				key: "jurisdiction-draws",
 				label: "Jurisdictions · training draws",
 				match: /^jurisdictions-draws$/,

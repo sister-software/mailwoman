@@ -2,28 +2,28 @@
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
 
 /**
- *   Implements `mailwoman coverage jurisdictions`, which builds the jurisdiction
- *   coverage PMTiles: Natural Earth map units carrying a training run's realized draws,
- *   the register's sources, the address system and the board rows of each jurisdiction.
+ *   Implements `mailwoman coverage jurisdictions`, which builds the jurisdiction coverage
+ *   PMTiles through `hrt geojson`: Natural Earth map units carrying a training run's
+ *   realized draws, the register's sources, the address system, support-target depth,
+ *   published rooftop and street layer presence, and board rows of each jurisdiction.
  *
- *   The command requires `tippecanoe` on the path.
  *   `mailwoman tiles publish` uploads the result.
  */
 
-import { ByteFormatter } from "@mailwoman/core/fs/formatters"
+import { allKeyed } from "@mailwoman/core/async/promises"
 import { dataRootPath } from "@mailwoman/core/data-root"
+import { ByteFormatter } from "@mailwoman/core/fs/formatters"
 import { repoRootPath } from "@mailwoman/core/paths"
 import { readScopeConfig } from "@mailwoman/core/repo/scope-config"
 import { Box, Text } from "ink"
 import { resolvePath } from "path-ts"
 
-import { type CommandSpec, CommandTaskResult, type CommandComponent, useCommandTask } from "#cli-kit"
-import { allKeyed } from "@mailwoman/core/async/promises"
+import { type CommandComponent, type CommandSpec, CommandTaskResult, useCommandTask } from "#cli-kit"
 
 /**
- * The maximum zoom level that Tippecanoe supports.
+ * The highest tile zoom that `hrt` renders.
  */
-const MAX_TILE_ZOOM = 22
+const MAX_TILE_ZOOM = 16
 
 /**
  * The command specification for `mailwoman coverage jurisdictions`.
@@ -34,23 +34,29 @@ const MAX_TILE_ZOOM = 22
  */
 export const spec = {
 	name: "jurisdictions",
-	description: "Build jurisdiction coverage PMTiles.",
+	description: "Build jurisdiction coverage PMTiles via hrt.",
 	options: {
 		exposure: {
 			type: "string",
-			default: resolvePath(dataRootPath("exposure", "exposure-realized-v720.json")),
+			default: resolvePath(dataRootPath("exposure", "exposure-realized-v940.json")),
 			description: "Realized-draws report",
 		},
 		config: { type: "string", description: "Training config" },
+		"data-root": {
+			type: "string",
+			default: resolvePath(dataRootPath()),
+			description: "Mailwoman data root holding db/",
+		},
 		"max-zoom": {
 			type: "number",
 			default: 7,
 			validate: (value) => Number.isInteger(value) && value >= 0 && value <= MAX_TILE_ZOOM,
 			description: "Max zoom",
 		},
+		hrt: { type: "string", description: "Path to hrt binary" },
 		out: {
 			type: "string",
-			default: resolvePath(dataRootPath("coverage", "jurisdictions-v1.pmtiles")),
+			default: resolvePath(dataRootPath("coverage", "jurisdictions-v2.pmtiles")),
 			description: "Output PMTiles",
 		},
 	},
@@ -61,7 +67,15 @@ export const spec = {
  */
 const CoverageJurisdictions: CommandComponent<typeof spec> = ({ options }) => {
 	const state = useCommandTask(async () => {
-		const { jurisdictions: { buildJurisdictionTiles }, naturalEarth: { fetchNaturalEarthFile, readNaturalEarthMapUnits }, addressSystemRegistry: { readAddressSystemRegistry } } = await allKeyed({ jurisdictions: import("#tools/coverage/jurisdictions"), naturalEarth: import("#tools/coverage/natural-earth"), addressSystemRegistry: import("@mailwoman/neural/tools/address-system-registry") })
+		const {
+			jurisdictions: { buildJurisdictionTiles },
+			naturalEarth: { fetchNaturalEarthFile, readNaturalEarthMapUnits },
+			addressSystemRegistry: { readAddressSystemRegistry },
+		} = await allKeyed({
+			jurisdictions: import("#tools/coverage/jurisdictions"),
+			naturalEarth: import("#tools/coverage/natural-earth"),
+			addressSystemRegistry: import("@mailwoman/neural/tools/address-system-registry"),
+		})
 
 		const systems = await readAddressSystemRegistry()
 
@@ -76,6 +90,8 @@ const CoverageJurisdictions: CommandComponent<typeof spec> = ({ options }) => {
 			configPath,
 			casesRoot: repoRootPath("packages", "mailwoman", "tools", "eval-harness", "gauntlet", "cases"),
 			systems,
+			dataRoot: options.dataRoot,
+			hrt: options.hrt,
 			out: options.out,
 			maxZoom: options.maxZoom,
 		})
@@ -89,14 +105,14 @@ const CoverageJurisdictions: CommandComponent<typeof spec> = ({ options }) => {
 		return (
 			<Box flexDirection="column">
 				<Text>
-					<Text color="green">✓</Text> {done.features.toLocaleString()} map units ·{" "}
-					{done.jurisdictions.toLocaleString()} jurisdictions · {ByteFormatter.formatIEC(done.pmtilesBytes)}
-				</Text>
-				<Text dimColor>
-					{done.unownedUnits.length} units without a jurisdiction · jurisdictions without a unit:{" "}
-					{done.unmappedJurisdictions.join(" ") || "none"}
+					<Text color="green">✓</Text> {done.features} map units covering {done.jurisdictions} jurisdictions ·{" "}
+					{ByteFormatter.formatIEC(done.pmtilesBytes)}
 				</Text>
 				<Text dimColor>{done.out}</Text>
+				{done.unownedUnits.length ? <Text dimColor>unowned units: {done.unownedUnits.join(", ")}</Text> : null}
+				{done.unmappedJurisdictions.length ? (
+					<Text dimColor>unmapped jurisdictions: {done.unmappedJurisdictions.join(", ")}</Text>
+				) : null}
 			</Box>
 		)
 	}
